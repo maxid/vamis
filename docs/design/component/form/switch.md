@@ -1,12 +1,12 @@
 # Switch 开关 · `switch` 设计
 
-> 状态：**进行中 88%** · 复杂度：**L 重**
+> 状态：**进行中 93%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/switch) · Amis：`/zh-CN/components/form/switch`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性/事件/动作表以在线文档为准。
 
 ## 0. 一页结论
 
-Switch 当前是**布尔开关**（260 行）：trueValue/falseValue、onText/offText、size、loading、option 位置、static、change 可阻止、clear/reset/setValue、组件 API。主路径成熟；缺 themeCss/深色逐项。
+Switch 当前是**布尔开关**（260 行）：trueValue/falseValue、onText/offText、size、loading、option 位置、static、change 可阻止、clear/reset/setValue、组件 API。主路径、键盘焦点、深色 / 375px 成熟；仅缺 themeCss。
 
 ## 1. 边界与优先级（先读）
 
@@ -21,7 +21,7 @@ Switch 当前是**布尔开关**（260 行）：trueValue/falseValue、onText/of
 - 空/true/false/0/1/自定义值
 - on/off 文本 Schema/位置/size/loading
 - change 阻止/disabled/static
-- themeCss/深色/窄屏
+- themeCss
 
 ### 优先级
 
@@ -51,11 +51,11 @@ Switch 当前是**布尔开关**（260 行）：trueValue/falseValue、onText/of
 
 ## 5. 样式
 
-- 开关轨道/圆点/文本 token；无 `<style>`；深色/窄屏单独核。
+- 开关轨道/圆点/文本 token；无 `<style>`。原生 checkbox 键盘聚焦时，共享 focus ring 画在轨道；深色 / 375px 已核。
 
 ## 6. 缺口
 
-themeCss/深色逐项。
+仅缺继承 FormItem 的 `themeCss`。
 
 ## 7. 验收
 
@@ -66,19 +66,19 @@ themeCss/深色逐项。
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page switch` 桌面
+- [x] `pnpm compare --page switch --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-themeCss/深色随主题批次；保持值映射。
+themeCss 随 FormItem / 主题批次；保持值映射。
 
 ---
 

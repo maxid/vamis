@@ -5,8 +5,8 @@ outline: deep
 
 # Radio 单选框
 
-::: info 实现进度 90% · 进行中
-主路径已对齐：Combo / `input-table` 整列互斥、`trueValue` / `falseValue`、`option`、`change`、`clear` / `reset` / `setValue`。圆点 18 / 内点 10（`--radio-*`）；键盘可操作性增强已接。缺 `themeCss`、深色 / 375px / 错误态专项。
+::: info 实现进度 92% · 进行中
+主路径已对齐：Combo / `input-table` 整列互斥、`trueValue` / `falseValue`、`option`、`change`、`clear` / `reset` / `setValue`。圆点 18 / 内点 10（`--radio-*`）；键盘可操作性增强、错误态与深色 / 375px 已核。仅缺继承 FormItem 的 `themeCss`。
 :::
 
 实现组合中的单选功能，此组件只有在 `combo` 和 `input-table` 中有意义。不是选项组（那是 [`radios`](./radios)）。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。

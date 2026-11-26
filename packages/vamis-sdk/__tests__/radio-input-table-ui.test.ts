@@ -18,7 +18,76 @@ function mount(schema: unknown) {
   return { host, scoped }
 }
 
-describe('InputTable radio', () => {
+describe('Radio and InputTable', () => {
+  it('lets checked override the visual state without changing the declared value', async () => {
+    const { host, scoped } = mount({
+      type: 'form',
+      name: 'radioCheckedForm',
+      actions: [],
+      body: {
+        type: 'radio',
+        name: 'enabled',
+        option: '启用',
+        value: false,
+        checked: true,
+      },
+    })
+
+    await nextTick()
+    const radio = host.querySelector<HTMLInputElement>('input[type="radio"]')
+    expect(radio?.checked).toBe(true)
+    expect(host.querySelector('.vamis-radio__mark')?.classList.contains('is-checked')).toBe(true)
+
+    const form = scoped.getComponentByName('radioCheckedForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    expect(form?.getData?.()?.enabled).toBe(false)
+  })
+
+  it('puts labelClassName on the radio text span in button mode', async () => {
+    const { host } = mount({
+      type: 'form',
+      body: {
+        type: 'radio',
+        name: 'enabled',
+        option: '启用',
+        optionType: 'button',
+        labelClassName: 'radio-copy',
+      },
+    })
+
+    await nextTick()
+    const button = host.querySelector<HTMLElement>('.vamis-radio--button')
+    expect(button?.classList.contains('radio-copy')).toBe(false)
+    expect(button?.querySelector('span.radio-copy')?.textContent).toBe('启用')
+  })
+
+  it('keeps required errors on FormItem instead of painting text-input borders around the radio', async () => {
+    const { host, scoped } = mount({
+      type: 'form',
+      name: 'radioRequiredForm',
+      actions: [],
+      body: {
+        type: 'radio',
+        name: 'enabled',
+        label: '启用',
+        option: '启用',
+        required: true,
+      },
+    })
+
+    await nextTick()
+    const form = scoped.getComponentByName('radioRequiredForm') as {
+      validate?: () => boolean
+    }
+    expect(form?.validate?.()).toBe(false)
+    await nextTick()
+    const item = host.querySelector('.vamis-form-item')
+    expect(item?.classList.contains('is-error')).toBe(true)
+    expect(item?.querySelector('.vamis-form__error')?.textContent?.trim()).toBe('这是必填项')
+    expect(item?.querySelector('.vamis-radio__mark.is-error')).toBeNull()
+  })
+
   it('keeps the native radio named and keyboard focusable', async () => {
     const { host } = mount({
       type: 'form',

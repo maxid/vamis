@@ -46,6 +46,11 @@ describe('switch chrome', () => {
     expect(vue).not.toContain('SwitchRoot')
   })
 
+  it('puts the shared focus ring on the switch track for keyboard focus', () => {
+    expect(css).toContain('.vamis-switch:has(.vamis-switch__input:focus-visible)')
+    expect(css).toContain('box-shadow: var(--control-focus-glow)')
+  })
+
   it('doc covers the Amis switch chapters', () => {
     for (const heading of [
       '## 基本用法',

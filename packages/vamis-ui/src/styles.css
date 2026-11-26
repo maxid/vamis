@@ -6762,6 +6762,9 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   cursor: not-allowed;
   opacity: 0.4;
 }
+.vamis-switch:has(.vamis-switch__input:focus-visible) {
+  box-shadow: var(--control-focus-glow);
+}
 .vamis-switch__input {
   position: absolute;
   width: 1px;
