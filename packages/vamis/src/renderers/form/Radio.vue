@@ -184,9 +184,9 @@ function resolveOption(raw: unknown, ctx: Record<string, unknown>) {
             ref="nativeEl"
             class="vamis-checkbox__native"
             type="radio"
+            :name="fieldName || undefined"
             :checked="checked"
             :disabled="locked"
-            tabindex="-1"
             @change="onNativeChange"
           />
           <span v-if="optionNode?.kind === 'text'">{{ optionNode.text }}</span>
@@ -202,9 +202,9 @@ function resolveOption(raw: unknown, ctx: Record<string, unknown>) {
             ref="nativeEl"
             class="vamis-checkbox__native"
             type="radio"
+            :name="fieldName || undefined"
             :checked="checked"
             :disabled="locked"
-            tabindex="-1"
             @change="onNativeChange"
           />
           <i class="vamis-radio__mark" :class="markClass" aria-hidden="true">

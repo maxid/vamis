@@ -6595,6 +6595,19 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   color: var(--checkbox-text);
   cursor: pointer;
 }
+.vamis-radio-option > .vamis-checkbox__native,
+.vamis-radio--button > .vamis-checkbox__native {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}
 .vamis-radio-option.is-disabled {
   cursor: not-allowed;
   color: var(--control-disabled-color);
@@ -6640,6 +6653,10 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   background: var(--radio-bg);
   border-color: var(--primary);
   color: var(--primary);
+}
+.vamis-radio-option:has(> .vamis-checkbox__native:focus-visible) > .vamis-radio__mark,
+.vamis-radio--button:has(> .vamis-checkbox__native:focus-visible) {
+  box-shadow: var(--control-focus-glow);
 }
 .vamis-radio__mark.is-disabled {
   cursor: not-allowed;

@@ -1,6 +1,6 @@
 # Radio 单选框 · `radio` 设计
 
-> 状态：**进行中 89%** · 复杂度：**L 重**
+> 状态：**进行中 90%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/radio) · Amis：`/zh-CN/components/form/radio`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -85,7 +85,7 @@ onToggle → combo.onChange? false ← stop
 ## 6. 当前状态与缺口
 
 - 已接：true/false、option、按钮、锁定/静态、Combo 互斥、input-table 整列互斥、change、clear/reset/setValue、API。
-- 缺口：themeCss、深色/无障碍细节。
+- 缺口：themeCss、深色 / 375px / 错误态。
 - 对照：桌面 / 移动 **4/7**（P0 0，余 3 为 Amis 空值与 line-height 既有探针项）。
 
 ## 7. 验收计划与完成度
