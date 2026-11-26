@@ -351,6 +351,9 @@
   --select-clear-color: var(--colors-neutral-text-7);
   --select-clear-hover-color: var(--colors-neutral-text-4);
   --select-clear-active-color: var(--colors-neutral-text-3);
+  --textarea-clear-size: 18px;
+  --textarea-clear-icon-size: 14px;
+  --textarea-counter-right: 17px;
   --select-popover-gap: 4px;
   --overlay-popover-gap: 4px;
   --input-password-icon-size: 16px;
@@ -5158,6 +5161,18 @@
     box-shadow: none;
     padding: 0;
   }
+  .vamis-form-item .vamis-textarea-control__native {
+    border: none;
+    border-radius: 0;
+    background: var(--card);
+    box-shadow: none;
+    padding: 0 var(--control-px) 0 0;
+    font-size: var(--fontSizeLg);
+    line-height: var(--lineHeightBase);
+  }
+  .vamis-form-item .vamis-textarea-control.is-counter .vamis-textarea-control__native {
+    padding-bottom: 0;
+  }
   .vamis-form-item .vamis-text-control.is-focused:not(.is-disabled):has(> .vamis-text-control__input--full) {
     border-radius: 0;
     box-shadow: none;
@@ -7756,20 +7771,32 @@ html.theme-changing *::after {
   cursor: not-allowed;
 }
 .vamis-textarea-control.is-counter .vamis-textarea-control__native {
-  padding-bottom: 27px;
+  padding-bottom: 23px;
 }
 .vamis-textarea-control__clear {
   position: absolute;
   top: 4px;
   right: 4px;
+  width: var(--textarea-clear-size);
+  height: var(--textarea-clear-size);
+  padding: 2px;
+}
+.vamis-textarea-control__clear svg {
+  width: var(--textarea-clear-icon-size);
+  height: var(--textarea-clear-icon-size);
 }
 .vamis-textarea-control__counter {
   position: absolute;
-  right: 10px;
-  bottom: 4px;
-  color: var(--select-clear-color);
-  font-size: var(--fontSizeSm);
-  line-height: 15px;
+  left: 1px;
+  bottom: 1px;
+  right: var(--textarea-counter-right);
+  display: block;
+  padding-bottom: var(--gap-xs);
+  color: var(--text-tertiary);
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  text-align: right;
+  border-radius: 3px;
   pointer-events: none;
 }
 .vamis-textarea-control__counter.is-over {
