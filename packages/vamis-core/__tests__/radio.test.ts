@@ -21,14 +21,14 @@ describe('radio chrome', () => {
     expect(css).toMatch(/\.vamis-radio-option \{[^}]*display: inline-block/)
   })
 
-  it('form radio keeps native radio, no name, combo inject, no RadioGroup', () => {
+  it('form radio keeps a named focusable native radio, combo inject, no RadioGroup', () => {
     const vue = readFileSync(resolve(here, '../../vamis/src/renderers/form/Radio.vue'), 'utf8')
     expect(vue).toContain('BadgeHost')
     expect(vue).toContain('useComboRadio')
     expect(vue).toContain('type="radio"')
     expect(vue).toContain('vamis-radio__mark')
     expect(vue).toContain('vamis-radio--button')
-    expect(vue).not.toContain(':name="fieldName')
+    expect(vue).toContain(':name="fieldName || undefined"')
     expect(vue).not.toContain('RadioGroup')
     expect(vue).not.toContain("|| '选项'")
     expect(vue).not.toMatch(/import \{[^}]*\bRadioGroup\b/)

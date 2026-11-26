@@ -5,8 +5,8 @@ outline: deep
 
 # Radio 单选框
 
-::: info 实现进度 89% · 进行中
-主路径已对齐：Combo / `input-table` 整列互斥、`trueValue` / `falseValue`、`option`、`change`、`clear` / `reset` / `setValue`。圆点 18 / 内点 10（`--radio-*`）。缺 `themeCss`。
+::: info 实现进度 90% · 进行中
+主路径已对齐：Combo / `input-table` 整列互斥、`trueValue` / `falseValue`、`option`、`change`、`clear` / `reset` / `setValue`。圆点 18 / 内点 10（`--radio-*`）；键盘可操作性增强已接。缺 `themeCss`、深色 / 375px / 错误态专项。
 :::
 
 实现组合中的单选功能，此组件只有在 `combo` 和 `input-table` 中有意义。不是选项组（那是 [`radios`](./radios)）。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -234,6 +234,6 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- `input-table` 单元格互斥 **未接**。
+- 键盘可操作性增强：原生 radio 视觉隐藏但保持 Tab / 方向键语义，焦点环落到自定义圆点或按钮；amis 的原生 input 为 `display:none`。
 - `themeCss` **未接**。
 - 不搬 shadcn `RadioGroup`；圆点走 `--radio-*`，不要用 checkbox 方盒或按钮角标冒充。

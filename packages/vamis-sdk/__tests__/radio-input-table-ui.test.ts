@@ -19,6 +19,25 @@ function mount(schema: unknown) {
 }
 
 describe('InputTable radio', () => {
+  it('keeps the native radio named and keyboard focusable', async () => {
+    const { host } = mount({
+      type: 'form',
+      body: {
+        type: 'radio',
+        name: 'enabled',
+        option: '启用',
+        value: false,
+      },
+    })
+
+    await nextTick()
+    const radio = host.querySelector<HTMLInputElement>('input[type="radio"]')
+    expect(radio?.name).toBe('enabled')
+    expect(radio?.tabIndex).toBe(0)
+    radio?.focus()
+    expect(document.activeElement).toBe(radio)
+  })
+
   it('keeps one radio selected per column across rows', async () => {
     const { host, scoped } = mount({
       type: 'page',
