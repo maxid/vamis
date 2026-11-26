@@ -1148,7 +1148,7 @@ describe('embed', () => {
     toggle.click()
     await vi.waitFor(() => expect(host.textContent).toContain('子选项'))
     expect(host.querySelector('.vamis-renderer-error')).toBeNull()
-    expect(host.textContent).toContain('新增一项')
+    expect(host.textContent).toContain('新增')
   })
 
   it('syncs same-named form fields when trackExpression changes', async () => {

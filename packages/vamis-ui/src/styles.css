@@ -637,10 +637,11 @@
   --checkbox-checked-hover: var(--colors-brand-6);
   --checkbox-checked-active: var(--colors-brand-4);
   --checkbox-font-size: var(--fontSizeBase);
-  /* Amis `_checks.scss` radio：18 圆、10 实心点、缝 10。选中只改边和点，底仍 fill-11。按钮模式选中是实心 brand，不是 checkbox 透明+角标。 */
-  --radio-size: 18px;
-  --radio-dot: 10px;
-  --radio-gap: 10px;
+  /* Amis `_checks.scss` radio：16 圆、8 实心点、点与文案缝 8，整颗选项右缝 8。 */
+  --radio-size: 16px;
+  --radio-dot: 8px;
+  --radio-gap: 8px;
+  --radio-option-gap: 8px;
   --radio-mark-shift: -2px;
   --radio-bg: var(--checkbox-bg);
   --radio-border: var(--checkbox-border);
@@ -655,6 +656,8 @@
   --radio-button-disabled-checked-bg: var(--colors-neutral-fill-7);
   --radio-button-disabled-checked-fg: var(--text-tertiary);
   --radio-button-disabled-checked-border: var(--colors-neutral-line-6);
+  --combo-item-gap: var(--gap-xs);
+  --combo-items-margin-bottom: var(--gap-sm);
   /*
    * Amis `_switch.scss` / cxd：轨道 44×20、滑块 16 + 2px 边、30 圆角；
    * 选中 brand-5，hover/active brand-4；关闭 neutral-fill-7，hover fill-6。
@@ -1436,6 +1439,7 @@
   }
   .vamis-combo-items {
     min-width: 0;
+    margin-bottom: var(--combo-items-margin-bottom);
   }
   .vamis-combo--hor .vamis-combo-item {
     display: flex;
@@ -1443,7 +1447,7 @@
     align-items: flex-start;
   }
   .vamis-combo--hor .vamis-combo-item + .vamis-combo-item {
-    margin-top: var(--gap-sm, 8px);
+    margin-top: var(--combo-item-gap);
   }
   .vamis-combo-item-inner {
     flex-basis: 0;
@@ -1459,17 +1463,27 @@
     margin-right: 12px;
   }
   .vamis-combo-del {
+    display: flex;
+    width: var(--icon-size);
+    align-items: flex-start;
+    justify-content: center;
     margin-left: var(--gap-xs, 4px);
     padding-top: var(--form-label-padding-top);
     height: 30px;
     border: 0;
     background: transparent;
-    color: var(--form-item-color);
+    color: var(--icon-color);
     cursor: pointer;
     white-space: nowrap;
   }
+  .vamis-combo-del svg {
+    display: block;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    margin-top: calc(var(--gap-xs) / 2);
+  }
   .vamis-combo-del:hover {
-    color: var(--destructive);
+    color: var(--text-color);
   }
   .vamis-number__handler {
     user-select: none;
@@ -1939,6 +1953,15 @@
   background: transparent;
   border-color: transparent;
   border-width: 0;
+}
+/* Amis Combo-addBtn：默认 32 高、4×12 padding、14px plus 图标，Button utilities 之后覆盖。 */
+.vamis-combo .vamis-combo-add {
+  gap: var(--gap-xs);
+  padding: var(--gap-xs) var(--gap-base);
+}
+.vamis-combo .vamis-combo-add svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 /* unlayered：Teleport 关闭钮 / 工具栏 hover 不被 @layer components 丢掉滑入。 */
@@ -4951,6 +4974,33 @@
     padding: var(--form-item-mobile-gap) 0;
     gap: 0;
   }
+  .vamis-combo--hor .vamis-form-row {
+    display: block;
+    margin: 0;
+  }
+  .vamis-combo--hor .vamis-form-col {
+    flex: none;
+    width: 100%;
+    padding: 0;
+  }
+  .vamis-combo--hor .vamis-combo-item {
+    position: relative;
+    align-items: center;
+  }
+  .vamis-combo-del {
+    height: 20px;
+    align-self: center;
+    padding-top: 0;
+  }
+  .vamis-combo-del svg {
+    margin-top: 0;
+  }
+  .vamis-combo--hor .vamis-radio-control {
+    padding-top: 3px;
+  }
+  .vamis-combo--hor .vamis-radio-option {
+    margin-top: var(--gap-xs);
+  }
   .vamis-form-item::after {
     position: absolute;
     right: 0;
@@ -6588,12 +6638,15 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-radio-option {
   display: inline-block;
   position: relative;
-  margin: 0;
+  margin: var(--form-label-padding-top) var(--radio-option-gap) 0 0;
   font-size: var(--checkbox-font-size);
   font-weight: var(--fontWeightNormal);
   line-height: var(--lineHeightBase);
   color: var(--checkbox-text);
   cursor: pointer;
+}
+.vamis-radio-control {
+  padding-top: 0;
 }
 .vamis-radio-option > .vamis-checkbox__native,
 .vamis-radio--button > .vamis-checkbox__native {
@@ -6614,12 +6667,8 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 }
 .vamis-radio-option > .vamis-radio__mark {
   margin-top: var(--radio-mark-shift);
-  margin-right: 0;
+  margin-right: var(--radio-gap);
   vertical-align: text-bottom;
-}
-.vamis-radio-option > span,
-.vamis-radio-option > .vamis-node {
-  margin-left: var(--radio-gap);
 }
 .vamis-radio__mark {
   box-sizing: border-box;
@@ -6691,7 +6740,7 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   text-align: center;
   min-width: var(--radio-button-min-w);
   height: var(--radio-button-h);
-  margin: 0;
+  margin: var(--form-label-padding-top) calc(var(--checkbox-border-width) * -1) 0 0;
   padding: var(--radio-button-pad-y) var(--radio-button-pad-x);
   border: var(--checkbox-border-width) solid var(--radio-border);
   border-radius: var(--radio-button-radius);

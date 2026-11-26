@@ -5,8 +5,8 @@ outline: deep
 
 # Combo 组合
 
-::: warning 实现进度 55% · 进行中
-默认 `multiple: false`、内嵌 `mode: row` 横排（对齐 Amis Combo）；每行应用 items 默认值，支持 Definitions 条件递归展开。缺 multiLine / 拖拽 / 子项 api / 扁平模式、独立 Scope
+::: warning 实现进度 57% · 进行中
+默认 `multiple: false`、内嵌 `mode: row` 横排；每行应用 items 默认值，支持 Definitions 条件递归展开。横排行距 4、items 底距 8、删除 14×30 图标、新增 72×32 默认按钮已对齐 Amis；375px 内部 Form-row 改为整行堆叠，删除降为 14×20。缺 multiLine / 拖拽 / 子项 api / 扁平模式、独立 Scope
 :::
 
 `combo` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。

@@ -112,7 +112,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Checkboxes 复选框](form/checkboxes.md) — `checkboxes` · L 重 · 55%
 - [InputCity 城市选择器](form/input-city.md) — `input-city` · L 重 · 25%
 - [InputColor 颜色选择器](form/input-color.md) — `input-color` · M 中 · 50%
-- [Combo 组合](form/combo.md) — `combo` · XL 特重 · 55%
+- [Combo 组合](form/combo.md) — `combo` · XL 特重 · 57%
 - [ConditionBuilder 条件组合](form/condition-builder.md) — `condition-builder` · XL 特重 · 35%
 - [InputDate 日期选择器](form/input-date.md) — `input-date` · XL 特重 · 92%
 - [InputDatetime 日期时间](form/input-datetime.md) — `input-datetime` · XL 特重 · 62%
