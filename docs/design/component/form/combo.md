@@ -1,12 +1,12 @@
 # Combo 组合 · `combo` 设计
 
-> 状态：**进行中 55%** · 复杂度：**XL 特重**
+> 状态：**进行中 57%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/combo) · Amis：`/zh-CN/components/form/combo`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
 ## 0. 一页结论
 
-Combo 当前是**最小实现**：`multiple` 单条/多条、`mode: row` 横排、增删行、radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。Combo.vue 只有 124 行，而 Amis `Form/Combo.tsx` 有 2154 行；多行、拖拽、tabs、分页、唯一校验、子项 api、扁平模式、事件/动作都未接。
+Combo 当前是**最小实现**：`multiple` 单条/多条、`mode: row` 横排、增删行、radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。横排 Chrome 已按 Amis 实测量齐，但 Combo.vue 仍远小于 Amis `Form/Combo.tsx`；多行、拖拽、tabs、分页、唯一校验、子项 api、扁平模式、事件/动作都未接。
 
 因此本设计文档的重点不是“如何补样式”，而是**先定义 Combo 的数据域/行作用域**，再按能力分批补齐；不要按在线属性表声称已支持。
 
@@ -116,16 +116,16 @@ persist ──> fieldApi.setValue(name)
 
 ## 5. 样式与边界
 
-- 默认类：`.vamis-combo`、`.vamis-combo-items`、`.vamis-combo-item`、`.vamis-combo-del`。
-- 行横排/多行/删除按钮走 token；渲染器无 `<style>`。
+- 默认类：`.vamis-combo`、`.vamis-combo-items`、`.vamis-combo-item`、`.vamis-combo-del`、`.vamis-combo-add`。
+- Amis 横排实测：行间距 4、items 底距 8、Radio 列 42、删除 `14×30` 图标、新增 `72×32`（4×12 padding / 14px plus）。渲染器无 `<style>`。
 - 窄屏横向溢出、删除按钮位置、深色需单独看。
 - 作者 className 只落 `div.vamis-node`。
 
 ## 6. 当前状态与缺口
 
-- 已接：multiple 单/多值、items/columns、row 模式、增删、radio 互斥、FormItem 壳。
+- 已接：multiple 单/多值、items/columns、row 模式、增删、radio 互斥、FormItem 壳；横排 item 间距、items 底距、删除图标、新增按钮盒模型。
 - 未接：multiLine、拖拽、tabs、分页、唯一校验、syncFields/子项 api、扁平模式、conditions、min/max、scaffold、事件/动作。
-- 对照：TODO 记录 combo 主路径；本轮未重跑。
+- 对照：桌面 / 移动 **15/30**（P0 0；余为未接事件 / 动作 / 高级模式）。
 - 进度 55% 与 Amis 能力差距大；不要用样式修补代替能力实现。
 
 ## 7. 验收计划与完成度
@@ -138,12 +138,12 @@ persist ──> fieldApi.setValue(name)
 - [ ] schema 属性 / 默认值逐项核对
 - [ ] 事件 / 动作逐项核对（当前未接）
 - [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（Combo 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page combo` 桌面
-- [ ] `pnpm compare --page combo --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（Combo 相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page combo` 桌面
+- [x] `pnpm compare --page combo --mobile`
+- [x] 深色 / 375px 窄屏
 
 ### 验收重点
 

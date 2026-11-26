@@ -9,7 +9,7 @@ import {
   comboItemMode,
   type SchemaObject,
 } from '@vamis/core'
-import { Button } from '@vamis/ui'
+import { Button, VamisIcon } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
@@ -109,21 +109,25 @@ function handleRadioChange(ctx: {
             type="button"
             class="vamis-combo-del"
             :disabled="disabled"
+            aria-label="删除"
+            title="删除"
             @click="remove(i)"
           >
-            删除
+            <VamisIcon name="status-close" />
           </button>
         </div>
       </div>
       <Button
         v-if="multiple"
+        class="vamis-combo-add"
         type="button"
-        size="sm"
+        size="default"
         variant="outline"
         :disabled="disabled"
         @click="add"
       >
-        新增一项
+        <VamisIcon name="plus-fine" />
+        <span>新增</span>
       </Button>
     </div>
   </FormItem>

@@ -173,7 +173,7 @@ function resolveOption(raw: unknown, ctx: Record<string, unknown>) {
 <template>
   <FormItem :schema="formItemSchema">
     <BadgeHost :schema="schema" :data="data">
-      <div class="vamis-checkbox-control">
+      <div class="vamis-checkbox-control vamis-radio-control">
         <label
           v-if="buttonMode"
           class="vamis-radio--button"

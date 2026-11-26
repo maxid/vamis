@@ -14,7 +14,7 @@
 - [Checkboxes 复选框](checkboxes.md) — `checkboxes` · L 重 · 55%
 - [InputCity 城市选择器](input-city.md) — `input-city` · L 重 · 25%
 - [InputColor 颜色选择器](input-color.md) — `input-color` · M 中 · 50%
-- [Combo 组合](combo.md) — `combo` · XL 特重 · 55%
+- [Combo 组合](combo.md) — `combo` · XL 特重 · 57%
 - [ConditionBuilder 条件组合](condition-builder.md) — `condition-builder` · XL 特重 · 35%
 - [InputDate 日期选择器](input-date.md) — `input-date` · XL 特重 · 92%
 - [InputDatetime 日期时间](input-datetime.md) — `input-datetime` · XL 特重 · 62%

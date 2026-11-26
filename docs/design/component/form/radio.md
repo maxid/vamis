@@ -16,7 +16,7 @@ Radio 与 Checkbox 共用同一套值/锁定/option/API 逻辑，差异是**单�
 2. **Combo 互斥**：`useComboRadio` 存在时，先调 `combo.onChange`；返回 false 时 Radio 不再自己写值（由 Combo 整列写回）。
 3. **事件先于写值**：change prevented 不写；payload 含 value/[name]。
 4. **锁定**：disabled/readOnly/readOnlyOn/static 全部禁止写。
-5. **圆点**：18px 圆、内点 10；按钮模式与 Checkbox 按钮同构。
+5. **圆点**：16px 圆、内点 8、点与文案缝 8、选项右缝 8；按钮模式与 Checkbox 按钮同构。
 6. **包边界**：无 `<style>`、无 fetch；`--checkbox-*`/radio token。
 
 ### 1.2 边界用例
@@ -79,7 +79,7 @@ onToggle → combo.onChange? false ← stop
 
 ## 5. 样式与边界
 
-- 18/10 圆点、按钮模式、禁用灰；无 `<style>`。
+- 16/8 圆点，选项 `margin-top` 走 `--form-label-padding-top`，右缝 8；按钮模式、禁用灰；无 `<style>`。
 - 深色/焦点/键盘/无障碍单独核；themeCss 未接。
 
 ## 6. 当前状态与缺口
