@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { cn, VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@vamis/ui'
 import {
   SchemaRenderer,
   checkboxClearValue,
@@ -177,7 +177,7 @@ function resolveOption(raw: unknown, ctx: Record<string, unknown>) {
         <label
           v-if="buttonMode"
           class="vamis-radio--button"
-          :class="[cn(optionClass), { 'is-checked': checked, 'is-disabled': locked }]"
+          :class="{ 'is-checked': checked, 'is-disabled': locked }"
           @click.prevent="onToggle(!checked)"
         >
           <input
@@ -189,8 +189,10 @@ function resolveOption(raw: unknown, ctx: Record<string, unknown>) {
             :disabled="locked"
             @change="onNativeChange"
           />
-          <span v-if="optionNode?.kind === 'text'">{{ optionNode.text }}</span>
-          <SchemaRenderer v-else-if="optionNode?.kind === 'schema'" :schema="optionNode.schema" :extra-data="data" />
+          <span v-if="optionNode?.kind === 'text'" :class="optionClass">{{ optionNode.text }}</span>
+          <span v-else-if="optionNode?.kind === 'schema'" :class="optionClass">
+            <SchemaRenderer :schema="optionNode.schema" :extra-data="data" />
+          </span>
         </label>
         <label
           v-else
@@ -211,7 +213,9 @@ function resolveOption(raw: unknown, ctx: Record<string, unknown>) {
             <VamisIcon name="radio-dot" class="vamis-radio__dot" />
           </i>
           <span v-if="optionNode?.kind === 'text'" :class="optionClass">{{ optionNode.text }}</span>
-          <SchemaRenderer v-else-if="optionNode?.kind === 'schema'" :schema="optionNode.schema" :extra-data="data" />
+          <span v-else-if="optionNode?.kind === 'schema'" :class="optionClass">
+            <SchemaRenderer :schema="optionNode.schema" :extra-data="data" />
+          </span>
         </label>
       </div>
     </BadgeHost>

@@ -1,6 +1,6 @@
 # Radio 单选框 · `radio` 设计
 
-> 状态：**进行中 90%** · 复杂度：**L 重**
+> 状态：**进行中 92%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/radio) · Amis：`/zh-CN/components/form/radio`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -85,7 +85,7 @@ onToggle → combo.onChange? false ← stop
 ## 6. 当前状态与缺口
 
 - 已接：true/false、option、按钮、锁定/静态、Combo 互斥、input-table 整列互斥、change、clear/reset/setValue、API。
-- 缺口：themeCss、深色 / 375px / 错误态。
+- 缺口：仅剩继承 FormItem 的 themeCss。
 - 对照：桌面 / 移动 **4/7**（P0 0，余 3 为 Amis 空值与 line-height 既有探针项）。
 
 ## 7. 验收计划与完成度
@@ -95,7 +95,7 @@ onToggle → combo.onChange? false ← stop
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis Radio / comboRadio 已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
+- [x] schema 属性 / 默认值逐项核对
 - [ ] 事件 / 动作逐项核对
 - [ ] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
@@ -103,7 +103,7 @@ onToggle → combo.onChange? false ← stop
 - [x] `pnpm typecheck` 0
 - [x] `pnpm compare --page radio` 桌面
 - [x] `pnpm compare --page radio --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] 深色 / 375px 窄屏 / 错误态
 
 ### 验收重点
 

@@ -5,8 +5,8 @@ outline: deep
 
 # Switch 开关
 
-::: info 实现进度 88% · 进行中
-主路径已对齐：`trueValue` / `falseValue`、`option`、`onText` / `offText`（字符串 / IconSchema / SchemaCollection）、`size`、`loading` / `loadingOn`、`change`、`clear` / `reset` / `setValue`、静态态。cxd 盒模型 44×20 / 滑块 16 + 2px 边 / 30 圆角（`--switch-*`）。缺 `themeCss`。
+::: info 实现进度 93% · 进行中
+主路径已对齐：`trueValue` / `falseValue`、`option`、`onText` / `offText`（字符串 / IconSchema / SchemaCollection）、`size`、`loading` / `loadingOn`、`change`、`clear` / `reset` / `setValue`、静态态。cxd 盒模型 44×20 / 滑块 16 + 2px 边 / 30 圆角（`--switch-*`）；键盘焦点与深色 / 375px 已核。仅缺 `themeCss`。
 :::
 
 开关组件，用于布尔值切换。属于普通表单项，通用属性见 [FormItem](./formitem)；Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -342,5 +342,6 @@ body:
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `loadingOn` 在 Vamis 按表达式求值（Amis 6.13.0 的开关源码只读 `loading`，文档里的 `loadingOn` 不生效）；这是 Vamis 的增强，不改变 `loading` 语义。
 - `static` 静态态显示 `onText` / `offText`，都没配时显示「开 / 关」。
+- 键盘可操作性增强：原生 checkbox 聚焦时，共享 3px focus ring 画在整条开关轨道上。
 - 动作表 `clear` / `reset` / `setValue` 与 Amis 一致走 `componentId`（按 id 跨数据域），也支持 `componentName`。Amis `change` 示例用 CRUD + `confirmDialog`；本页该示例改成 form + `toast` 展示同一事件。
 - 未接 `themeCss`；`size` 文档值只支持 `sm` / `md`（Amis UI 的 `lg` 不在 schema 类型里）。

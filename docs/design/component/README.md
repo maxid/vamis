@@ -143,7 +143,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Picker 列表选择器](form/picker.md) — `picker` · XL 特重 · 65%
 - [InputQuarter 季度](form/input-quarter.md) — `input-quarter` · XL 特重 · 45%
 - [InputQuarterRange 季度范围](form/input-quarter-range.md) — `input-quarter-range` · M 中 · 45%
-- [Radio 单选框](form/radio.md) — `radio` · M 中 · 88%
+- [Radio 单选框](form/radio.md) — `radio` · M 中 · 92%
 - [Radios 单选框](form/radios.md) — `radios` · L 重 · 55%
 - [ChartRadios 图表单选框](form/chart-radios.md) — `chart-radios` · L 重 · 35%
 - [InputRating 评分](form/input-rating.md) — `input-rating` · M 中 · 55%
@@ -152,7 +152,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [InputRichText 富文本](form/input-rich-text.md) — `input-rich-text` · XL 特重 · 25%
 - [Select 下拉框](form/select.md) — `select` · XL 特重 · 99%
 - [InputSubForm 子表单](form/input-sub-form.md) — `input-sub-form` · L 重 · 45%
-- [Switch 开关](form/switch.md) — `switch` · M 中 · 88%
+- [Switch 开关](form/switch.md) — `switch` · M 中 · 93%
 - [Static 静态展示](form/static.md) — `static` · M 中 · 85%
 - [InputTable 表格](form/input-table.md) — `input-table` · XL 特重 · 45%
 - [InputTag 标签选择器](form/input-tag.md) — `input-tag` · L 重 · 50%
