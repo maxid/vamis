@@ -44,7 +44,6 @@ const placeholder = computed(() =>
   props.schema.placeholder != null ? filterTpl(String(props.schema.placeholder), data.value) : '',
 )
 const readOnly = computed(() => props.schema.readOnly === true)
-const locked = computed(() => props.disabled || readOnly.value)
 const clearable = computed(() => props.schema.clearable === true)
 const showCounter = computed(() => props.schema.showCounter === true)
 const trimContents = computed(() => props.schema.trimContents !== false)
@@ -64,11 +63,15 @@ const borderMode = computed(() => {
   const raw = String(props.schema.borderMode || 'full')
   return raw === 'half' || raw === 'none' ? raw : 'full'
 })
-const showClear = computed(() => clearable.value && !locked.value && displayValue.value !== '')
+const showClear = computed(() => clearable.value && !props.disabled && displayValue.value !== '')
 const counterText = computed(() => {
   const len = displayValue.value.length
   return maxLength.value != null ? `${len}/${maxLength.value}` : String(len)
 })
+const counterEmpty = computed(() => displayValue.value.length === 0)
+const counterClearable = computed(
+  () => clearable.value && !props.disabled && displayValue.value !== '',
+)
 const counterOver = computed(() => maxLength.value != null && displayValue.value.length > maxLength.value)
 const isStatic = computed(() =>
   formItemStatic(props.schema, data.value, form?.isStatic?.() === true, undefined),
@@ -97,7 +100,7 @@ const controlClass = computed(() => [
   `vamis-textarea-control--${borderMode.value}`,
   {
     'is-focused': focused.value,
-    'is-disabled': props.disabled,
+    'is-disabled': props.disabled || readOnly.value,
     'is-readonly': readOnly.value,
     'is-counter': showCounter.value,
   },
@@ -192,12 +195,6 @@ async function onKeydown(event: KeyboardEvent) {
   })
 }
 
-async function resetValue() {
-  const next = pristine.value !== undefined ? pristine.value : props.schema.resetValue ?? props.schema.value ?? ''
-  if (!(await emitEvent('change', next))) return
-  writeValue(next)
-}
-
 function focus() {
   const el = inputEl.value
   if (!el) return
@@ -223,8 +220,13 @@ function contentHeight(el: HTMLTextAreaElement): number {
 function resize() {
   const el = inputEl.value
   if (!el) return
-  const lineHeight = 21
-  const chrome = 10 // padding 4+4 + border 1+1
+  const styles = getComputedStyle(el)
+  const lineHeight = Number.parseFloat(styles.lineHeight) || 21
+  const chrome =
+    (Number.parseFloat(styles.paddingTop) || 0) +
+    (Number.parseFloat(styles.paddingBottom) || 0) +
+    (Number.parseFloat(styles.borderTopWidth) || 0) +
+    (Number.parseFloat(styles.borderBottomWidth) || 0)
   const minHeight = minRows.value * lineHeight + chrome
   const maxHeight = maxRows.value * lineHeight + chrome
   const content = contentHeight(el)
@@ -254,6 +256,7 @@ async function doAction(raw: unknown) {
     focus()
   } else if (type === 'reset') {
     writeValue(pristine.value !== undefined ? pristine.value : props.schema.resetValue ?? props.schema.value ?? '')
+    await nextTick(focus)
   } else if (type === 'focus') {
     await nextTick(focus)
   } else if (type === 'setValue') {
@@ -295,6 +298,9 @@ onBeforeUnmount(() => {
         :readonly="readOnly"
         :maxlength="maxLength"
         :rows="minRows"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
         @input="onInput"
         @focus="onFocus"
         @blur="onBlur"
@@ -313,7 +319,11 @@ onBeforeUnmount(() => {
       <span
         v-if="showCounter"
         class="vamis-textarea-control__counter"
-        :class="{ 'is-over': counterOver }"
+        :class="{
+          'is-over': counterOver,
+          'is-empty': counterEmpty,
+          'is-clearable': counterClearable,
+        }"
       >{{ counterText }}</span>
     </div>
   </FormItem>

@@ -5,8 +5,8 @@ outline: deep
 
 # Textarea 多行文本输入框
 
-::: info 实现进度 85% · 进行中
-主路径已对齐：`minRows` / `maxRows` 自适应高度（清空时 0.2s 收缩过渡）、`trimContents`、`readOnly`、`showCounter` / `maxLength`、`clearable` / `resetValue`、`borderMode`、静态 `multiline-text`；`change` / `focus` / `blur`、`clear` / `reset` / `focus` / `setValue`。清空后支持 **Ctrl/⌘+Z** 撤销（Vamis 增强）。缺 `themeCss`。
+::: info 实现进度 92% · 进行中
+主路径已对齐：`minRows` / `maxRows` 自适应高度（清空时 0.2s 收缩过渡）、`trimContents`、`readOnly`、`showCounter` / `maxLength`、`clearable` / `resetValue`、`borderMode`、静态 `multiline-text`；`change` / `focus` / `blur`、`clear` / `reset` / `focus` / `setValue`。桌面 counter、reset 焦点、只读、错误态、深色与 375px 已核；清空后支持 **Ctrl/⌘+Z** 撤销（Vamis 增强）。仅缺 `themeCss`。
 :::
 
 多行文本输入框。属于普通表单项，通用属性见 [FormItem](./formitem)；Vamis 用 YAML 或 JSON 书写，字段名不改写。JSON 同等有效。
@@ -197,6 +197,7 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 与 Amis 一致：`clearable` 的清除钮回填 `resetValue`；动作 `clear` 清空为空串；`trimContents` 在失焦时裁剪；静态态用 `multiline-text`（`staticSchema.limit` 控制行数，默认 5）。
-- 清空按钮回填 `resetValue`、动作 `clear` 写空串、失焦裁剪、0.2s 高度收缩动画均对齐 Amis。
+- 清空按钮回填 `resetValue`、动作 `clear` 写空串、失焦裁剪、0.2s 高度收缩动画均对齐 Amis；readOnly 使用 disabled 皮并保留 clearable 钮，reset 动作完成后重新聚焦。
+- 计数器是 textarea 底部整条覆盖层；375px textarea 无边框、card 底、字号 16 / 行高 24。
 - **Vamis 增强**：清空后支持 `Ctrl/⌘+Z` 恢复被清掉的内容（重新输入后交还原生 undo）；Amis 的程序化清空会冲掉原生 undo 栈。
 - `themeCss` 未接；Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

@@ -1,12 +1,12 @@
 # Textarea 多行输入 · `textarea` 设计
 
-> 状态：**进行中 85%** · 复杂度：**L 重**
+> 状态：**进行中 92%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/textarea) · Amis：`/zh-CN/components/form/textarea`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性/事件/动作表以在线文档为准。
 
 ## 0. 一页结论
 
-Textarea 当前是**多行文本**（320 行）：minRows/maxRows 自适应、trim、clear、counter、maxLength、focus/blur/change/clear、reset/undo。主路径较完整；themeCss/深色/无障碍缺口。
+Textarea 当前是**多行文本**（320 行）：minRows/maxRows 自适应、trim、clear、counter、maxLength、focus/blur/change/clear、reset/undo。主路径、只读、计数器、错误态、深色与 375px 已核；仅缺 themeCss。
 
 ## 1. 边界与优先级（先读）
 
@@ -52,11 +52,11 @@ Textarea 当前是**多行文本**（320 行）：minRows/maxRows 自适应、tr
 
 ## 5. 样式
 
-- textarea/计数器 token；无 `<style>`；深色/窄屏单独核。
+- textarea/计数器 token；无 `<style>`。桌面 counter 为整条底部覆盖层（左 1 / 右 17 / 底 1 / 14-21）；readOnly 使用 disabled 皮并保留 clearable；375px 去边框、card 底、16/24。
 
 ## 6. 缺口
 
-themeCss/深色/无障碍。
+仅缺继承 FormItem 的 `themeCss`。
 
 ## 7. 验收
 
@@ -67,19 +67,19 @@ themeCss/深色/无障碍。
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
+- [x] schema 属性 / 默认值逐项核对
 - [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（组件相关；运行时 pnpm 版本漂移时用现有 vitest 二进制）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page textarea` 桌面
+- [x] `pnpm compare --page textarea --mobile`
+- [x] 深色 / 375px 窄屏 / 错误态核对
 
 ## 8. 后续
 
-themeCss/无障碍随主题批次；保持自动高度。
+themeCss 随 FormItem / 主题批次；保持动态 chrome 自动高度。
 
 ---
 

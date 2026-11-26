@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-11-26（汇总 **62%**、≥80% **49**、≥50% **111**；已完成 9；测试 **1477**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 / 移动 **15/30**，P0 0）
+- 最近核对：2026-11-26（汇总 **62%**、≥80% **49**、≥50% **111**；已完成 9；测试 **1479**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、Textarea **8/8**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 / 移动 **15/30**，P0 0）
 
 ## 怎么读
 
@@ -125,7 +125,7 @@
 | `switch` | 93% | 已核 | 2026-11-26。无独立浮层；浅 `#d4d6d9` / 深 `#84878c`，滑块 16 白 / 深 `#f7f8fa`，选中走 `--primary`；原生 checkbox 键盘焦点把共享 focus ring 画在 44×20 轨道，375px 已核；`change` 示例的 toast 属全局 |
 | `hidden` | 100% | 无需核 | 2026-11-12。`wrap: false` 不落 DOM，无可视默认皮与浮层 |
 | `input-image` | 80% | 已核 | 2026-11-12。`--input-image-*` 走 `--card` / `--border` / `--primary`；无浮层（点击缩略图新窗口） |
-| `textarea` | 85% | 已核 | 2026-11-12。textarea 走 `--card` / `--input` / `--foreground`；无浮层 |
+| `textarea` | 92% | 已核 | 2026-11-26。桌面 counter / readOnly / clear / reset 焦点、375px 无边框 16/24 与深色已核；无独立浮层 |
 | `editor` `code` `diff-editor` | 85% / 92% / 65% | 未核 | Monaco 有自己的 vs-dark |
 | `collapse` / `tabs` / `portlet` | 70% / 95% / 65% | tabs 已核 | 2026-11-13。`showTip` 深色 tooltip 底 `#182230` / 字 `#f7f8fa`，不写死白盒。collapse / portlet 未核 |
 | `panel` `wrapper` `flex` `grid` `grid-2d` `hbox` | 均为 65% | 未核 | |
@@ -243,7 +243,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `input-table` | InputTable 表格 | `/components/form/input-table` | `/zh-CN/components/form/input-table` | 进行中 | 46% | 能行内编辑，单元格 `radio` 支持整列互斥；子 api、增删校验未齐 | P0 |
 | `input-tag` | InputTag 标签选择器 | `/components/form/input-tag` | `/zh-CN/components/form/input-tag` | 进行中 | 50% | 能回车加标签 | P0 |
 | `input-text` | InputText 输入框 | `/components/form/input-text` | `/zh-CN/components/form/input-text` | 进行中 | 92% | 主路径已齐（addOn/清值/计数/边框/事件动作）；hover 走 `--primary`、half 保留圆角、addOn 1px 竖缝；focus 3px glow 包整组；选择器 CONTAINS 排序+高亮，贴输入框 `VamisOverlay`（窄屏也是）；`creatable: false` 选中 focus 仍显示 `TextControl-value`；多选 tag 小叉 `VamisClose`、label 60px 才省略；`revealPassword` 已接；`source` reload 时控件右侧 `Spinner icon=reload size=sm`。缺 `themeCss` | P0 |
-| `textarea` | Textarea 多行输入框 | `/components/form/textarea` | `/zh-CN/components/form/textarea` | 进行中 | 85% | 主路径已对齐：`minRows` / `maxRows` 自适应高度（默认 3/20）、`trimContents` 失焦裁剪、`readOnly`、`showCounter` / `maxLength` 计数器、`clearable` / `resetValue`（清除钮回填 resetValue；动作 clear 写空串）、`borderMode`、静态 `multiline-text`；`change` / `focus` / `blur`、`clear` / `reset` / `focus` / `setValue`；清空时高度 0.2s 过渡，清空后 **Ctrl/⌘+Z** 撤销（Vamis 增强）。文档按 Amis 章节改写。对照桌面 **8/8**、移动 **8/8**（P0 0）。缺 `themeCss` | P0 |
+| `textarea` | Textarea 多行输入框 | `/components/form/textarea` | `/zh-CN/components/form/textarea` | 进行中 | 92% | 主路径已对齐：`minRows` / `maxRows` 自适应高度（默认 3/20）、`trimContents` 失焦裁剪、`readOnly`、`showCounter` / `maxLength`、`clearable` / `resetValue`、`borderMode`、静态 `multiline-text`；`change` / `focus` / `blur`、`clear` / `reset` / `focus` / `setValue`。桌面 counter 为整条底部覆盖层，textarea 计数态底 padding 23；readOnly 使用 disabled 皮并保留 clearable；reset 后聚焦；375px 无边框、card 底、16/24。清空高度 0.2s 过渡，Ctrl/⌘+Z 撤销（Vamis 增强）。对照桌面 / 移动 **8/8**（P0 0）。仅缺 `themeCss` | P0 |
 | `input-time` | InputTime 时间 | `/components/form/input-time` | `/zh-CN/components/form/input-time` | 进行中 | 60% | `input-date` 别名，已接时间面板与窄屏滚轮；桌面仍是下拉，时间约束未齐 | P0 |
 | `input-time-range` | InputTimeRange 时间范围 | `/components/form/input-time-range` | `/zh-CN/components/form/input-time-range` | 进行中 | 45% | 已注册 | P0 |
 | `transfer` | Transfer 穿梭器 | `/components/form/transfer` | `/zh-CN/components/form/transfer` | 已完成 | 100% | `selectMode` 的 list/table/tree/chained/associated 已接，`mode` 为兼容别名；基础 list 按 Amis `GroupedSelection + ResultList` 对齐双栏、固定 300px / 上限 400px、统计、header checkbox、分组、option checkbox、checked 保留、清除和单项移除。table 复用 `SelectTablePane`，消费 `columns`、行 checkbox 与虚拟窗口；tree 复用 `SelectTreePane`，节点 checkbox、展开、query、虚拟窗口和 `initiallyOpen` / `autoCheckChildren` / `onlyChildren` 已接。`searchApi` 按 term debounce 请求并支持搜索分页；`searchResultMode` 覆盖 list/table/tree/chained，table 使用 `searchResultColumns`，远程搜索清空后恢复基础选项。`resultSearchable` 按 label / value 过滤；结果树只搜已选叶子、保留祖先并支持 clear。`resultListModeFollowSelect` 的 table 结果使用共享表格原语和 columns，tree 无 defer 时使用独立结果树并过滤未选分支。chained / associated 复用共享 pane，支持 source 信封；可选项统计与全选按 Amis 过滤 disabled / `valueField === undefined` 的组描述符，关联 defer 占位不再写 `undefined`。文档示例与 Amis 章节重排，编辑器补全与属性表列全 `AMISTransferSchemaBase`。`change` / `selectAll` 与五项动作已接。`showArrow`、`menuTpl` / `valueTpl`、`showInvalidMatch`、与 Cards / Tabs 共用的 SortableJS 结果拖拽、API / 数据域变量分页已接；`perpage` 通过受控 Select 显示和切换每页条数。未匹配已选值保留并可按配置标红，完整 option 值会还原 label。list / table / tree 实际滚动宿主在内容溢出时使用应用层 `VamisScrollbar`。375px 双栏换成堆叠、间距 0、pane 去固定最小高，搜索框对齐 Amis 无外框下划线。对照桌面 / 移动 **17/20**（P0 0；余 3 为 Amis `rendered:false` 探针） | P0 |
@@ -353,7 +353,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 - 优先级 `#1` 最先做，`#154` 最后做。分类表 `P` 列仍是项目阶段（全表 P0）。侧栏把速览四段收成 **P0 / P1 / P2**（解锁主干 / 主路径容器 / 零被依赖+`app`）；全量顺序的「侧栏」列与站点左侧导航同口径（`playground/src/docs/component-priority.ts` 的 `STAGE_RANK_MAX`）；**执行顺序看全量顺序**。
 - `FormItem` / `Options` 是契约节点；`toast` 是动作；`badge` / `popOver` 是属性型节点，均按组件计入。
 - `office-viewer` 的 Word/Excel 两行共用一个 type，只列一次；主表 155 行对应 154 个 type 节点。
-- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`panel`（#18，72%，余主题色档）、`input-number`（#20，89%）、`input-image`（#24，80%）、`textarea`（#25，85%，下一刀核键盘 / 错误态 / 375px）。
+- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`panel`（#18，72%，余主题色档）、`input-number`（#20，89%）、`input-image`（#24，80%，下一刀核上传 / 预览 / 375px）、`switch`（#22，93%）。
 - 示例：`icon → badge → tpl → tooltip-wrapper → remark → FormItem`；`action → {icon, tpl, tooltip-wrapper, badge, toast}`；`form → panel / spinner / FormItem / Options + input-*`；`calendar → input-date`。
 - 重算：`node scripts/component-priority.mjs`（读本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
 
@@ -446,7 +446,7 @@ flowchart LR
 | 22 | `switch` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 93% |
 | 23 | `hidden` | FormItem | 6 | 1 | 19 | 134 | P1 | 已完成 | 100% |
 | 24 | `input-image` | FormItem、`image` | 6 | 1 | 19 | 134 | P1 | 进行中 | 80% |
-| 25 | `textarea` | FormItem | 6 | 1 | 19 | 134 | P1 | 进行中 | 85% |
+| 25 | `textarea` | FormItem | 6 | 1 | 19 | 134 | P1 | 进行中 | 92% |
 | 26 | `static` | FormItem、`popOver`、`tpl` | 6 | 1 | 19 | 134 | P1 | 进行中 | 85% |
 | 27 | `form` | FormItem、Options、`action`、`container`、`input-text`、`textarea`、`input-number`、`select`、`checkbox`、`radio`、`switch`、`hidden`、`static`、`input-date`、`input-file`、`input-image`、`panel`、`spinner` | 4 | 10 | 134 | 134 | P1 | 进行中 | 75% |
 | 28 | `mapping` | — | 12 | 5 | 77 | 77 | P1 | 进行中 | 85% |

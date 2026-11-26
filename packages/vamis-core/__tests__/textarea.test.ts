@@ -16,9 +16,41 @@ describe('textarea', () => {
     expect(vue).toContain('vamis-textarea-control__counter')
     expect(vue).toContain('vamis-textarea-control__clear')
     expect(vue).toContain('multiline-text')
+    expect(vue).toContain('autocomplete="off"')
+    expect(vue).toContain('autocorrect="off"')
+    expect(vue).toContain('spellcheck="false"')
+    expect(vue).toContain('getComputedStyle(el)')
     const css = read('../../vamis-ui/src/styles.css')
     expect(css).toContain('.vamis-textarea-control__native')
-    expect(css).toContain('padding-bottom: 27px')
+    expect(css).toContain('padding-bottom: 23px')
+    expect(css).toContain('--textarea-clear-size: 18px')
+    expect(css).toContain('--textarea-clear-icon-size: 14px')
+    expect(css).toContain('--textarea-counter-right: 17px')
+    expect(css).toMatch(
+      /@media \(max-width: 767px\)[\s\S]*\.vamis-form-item \.vamis-textarea-control__native \{[^}]*border: none/,
+    )
+    expect(css).toMatch(
+      /@media \(max-width: 767px\)[\s\S]*\.vamis-form-item \.vamis-textarea-control__native \{[^}]*font-size: var\(--fontSizeLg\)[^}]*line-height: var\(--lineHeightBase\)/,
+    )
+    expect(css).toMatch(
+      /@media \(max-width: 767px\)[\s\S]*\.vamis-form-item \.vamis-textarea-control__native \{[^}]*background: var\(--card\)/,
+    )
+    expect(css).toMatch(
+      /@media \(max-width: 767px\)[\s\S]*\.vamis-form-item \.vamis-textarea-control\.is-counter \.vamis-textarea-control__native \{[^}]*padding-bottom: 0/,
+    )
+    const counterStart = css.indexOf('.vamis-textarea-control__counter {')
+    const counterRule = css.slice(counterStart, css.indexOf('}', counterStart) + 1)
+    for (const declaration of [
+      'left: 1px',
+      'right: var(--textarea-counter-right)',
+      'bottom: 1px',
+      'padding-bottom: var(--gap-xs)',
+      'font-size: var(--fontSizeBase)',
+      'line-height: var(--lineHeightBase)',
+      'color: var(--text-tertiary)',
+    ]) {
+      expect(counterRule).toContain(declaration)
+    }
   })
 
   it('clear button fills resetValue; action clear writes empty string', () => {

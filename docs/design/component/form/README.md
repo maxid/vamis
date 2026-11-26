@@ -59,7 +59,7 @@
 - [InputTable 表格](input-table.md) — `input-table` · XL 特重 · 45%
 - [InputTag 标签选择器](input-tag.md) — `input-tag` · L 重 · 50%
 - [InputText 输入框](input-text.md) — `input-text` · XL 特重 · 92%
-- [Textarea 多行输入框](textarea.md) — `textarea` · L 重 · 85%
+- [Textarea 多行输入框](textarea.md) — `textarea` · L 重 · 92%
 - [InputTime 时间](input-time.md) — `input-time` · XL 特重 · 60%
 - [InputTimeRange 时间范围](input-time-range.md) — `input-time-range` · L 重 · 45%
 - [Transfer 穿梭器](transfer.md) — `transfer` · XL 特重 · 65%
