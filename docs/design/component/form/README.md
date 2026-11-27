@@ -33,7 +33,7 @@
 - [Formula 公式](formula.md) — `formula` · M 中 · 65%
 - [Group 表单项组](group.md) — `group` · M 中 · 75%
 - [Hidden 隐藏字段](hidden.md) — `hidden` · M 中 · 100%
-- [InputImage 图片](input-image.md) — `input-image` · XL 特重 · 80%
+- [InputImage 图片](input-image.md) — `input-image` · XL 特重 · 88%
 - [InputGroup 输入框组合](input-group.md) — `input-group` · M 中 · 55%
 - [ListSelect 选择器](list-select.md) — `list-select` · M 中 · 50%
 - [LocationPicker 地理位置](location-picker.md) — `location-picker` · L 重 · 25%

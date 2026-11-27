@@ -131,7 +131,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Formula 公式](form/formula.md) — `formula` · M 中 · 65%
 - [Group 表单项组](form/group.md) — `group` · M 中 · 75%
 - [Hidden 隐藏字段](form/hidden.md) — `hidden` · M 中 · 100%
-- [InputImage 图片](form/input-image.md) — `input-image` · XL 特重 · 80%
+- [InputImage 图片](form/input-image.md) — `input-image` · XL 特重 · 88%
 - [InputGroup 输入框组合](form/input-group.md) — `input-group` · M 中 · 55%
 - [ListSelect 选择器](form/list-select.md) — `list-select` · M 中 · 50%
 - [LocationPicker 地理位置](form/location-picker.md) — `location-picker` · L 重 · 25%
