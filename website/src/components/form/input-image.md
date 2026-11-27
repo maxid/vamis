@@ -5,9 +5,9 @@ outline: deep
 
 # InputImage 图片
 
-::: info 实现进度 82% · 进行中
+::: info 实现进度 88% · 进行中
 Form submit 会等待 pending 图片上传，失败时阻止提交；上传管线继续复用 InputFile。
-主路径已对齐：`receiver` 上传（POST form-data、返回 `data.value` / `data.url`）、`autoUpload` / 手动上传、`multiple` / `joinValues` / `extractValue` / `delimiter`、`accept` / `capture`、`maxSize` / `maxLength`、`limit` 尺寸校验、`frameImage` / `fixedSize`、`uploadBtnText`、`autoFill` / `initAutoFill`、`draggable` 排序、`change` / `remove` / `success` / `fail`、`clear`；缩略图 120 方块（`--input-image-*`）。缺 `crop` / `dropCrop` / `initCrop` / `cropFormat` / `cropQuality`、`allowInput`、图片预览画廊。
+主路径已对齐：`receiver` 上传（POST form-data、返回 `data.value` / `data.url`）、`autoUpload` / 手动上传、`multiple` / `joinValues` / `extractValue` / `delimiter`、`accept` / `capture`、`maxSize` / `maxLength`、`limit` 尺寸校验、`frameImage` / `fixedSize`、`uploadBtnText`（字符串 / Schema）、`imageClassName`、`autoFill` / `initAutoFill`、`draggable` 排序、`change` / `remove` / `success` / `fail`、`clear`；缩略图点击使用共享 ImageGallery。缺 `crop` / `dropCrop` / `initCrop` / `cropFormat` / `cropQuality` 与 fixedSize 实际尺寸。
 :::
 
 图片格式输入。选中文件后按 `receiver` 上传，**提交的是接口返回的图片 url**；如果需要以表单文件方式提交，用 [InputFile](./input-file)。属于普通表单项，通用属性见 [FormItem](./formitem)；YAML / JSON 同等有效。
@@ -495,5 +495,7 @@ body:
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 上传管线复用 InputFile：`receiver` 返回 `data.value` / `data.url` 作为图片地址；`change` / `remove` / `success` / `fail` 与 `clear` 对齐。
-- **未接**：`crop` 系列（Vamis 不内置 cropper）、`allowInput`（手填图片地址）、图片预览画廊（点击缩略图目前是新窗口打开原图）；`uploadBtnText` 只收字符串（SchemaNode 未接），`fixedSize` 只加类名、未按占位图换算宽度。
+- **未接**：`crop` 系列（Vamis 不内置 cropper）；`fixedSize` 当前只加类名、未按占位图换算宽度。
+- `allowInput` 在 Amis 6.13 只有接口声明、源码没有消费，不计 Vamis 差异。
+- 缩略图点击已改走共享 ImageGallery；`uploadBtnText` 支持 Schema/Tpl，`imageClassName` 落到缩略图。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

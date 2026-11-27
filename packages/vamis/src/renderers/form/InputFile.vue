@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
+  SchemaRenderer,
   createObject,
   createVamisEvent,
   dataMapping,
@@ -23,6 +24,7 @@ import {
   parseFileValue,
   prettyBytes,
   requestApi,
+  resolveClassName,
   runOnEvent,
   useData,
   useEnv,
@@ -37,6 +39,7 @@ import {
 import { Button, VamisClose, VamisIcon } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import ImageGallery, { type ImageGalleryItem } from '../../overlay/ImageGallery.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 
@@ -128,11 +131,22 @@ const uploadLabel = computed(() => {
   if (raw != null && raw !== '' && typeof raw !== 'object') return filterTpl(String(raw), viewData.value)
   return '图片上传'
 })
+const uploadTextSchemas = computed<SchemaObject[]>(() => {
+  const raw = props.schema.uploadBtnText
+  if (!raw || typeof raw !== 'object') return []
+  const list = Array.isArray(raw) ? raw : [raw]
+  return list.map((item) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? ({ inline: true, ...(item as SchemaObject), type: String((item as SchemaObject).type || 'tpl') } as SchemaObject)
+      : ({ type: 'tpl', tpl: String(item ?? ''), inline: true } as SchemaObject),
+  )
+})
 const frameImageSrc = computed(() => {
   const raw = props.schema.frameImage
   if (typeof raw !== 'string' || !raw) return ''
   return filterTpl(raw, viewData.value)
 })
+const imageClass = computed(() => resolveClassName(props.schema.imageClassName, viewData.value))
 const canAddImage = computed(() => {
   if (props.disabled) return false
   if (multiple.value && maxLength.value) return files.value.length < maxLength.value
@@ -140,6 +154,20 @@ const canAddImage = computed(() => {
 })
 const dragIndex = ref<number | null>(null)
 const previewUrls = new Set<string>()
+const galleryOpen = ref(false)
+const galleryIndex = ref(0)
+const galleryItems = computed<ImageGalleryItem[]>(() =>
+  files.value
+    .map((item) => {
+      const src = imageSrcOf(item)
+      return {
+        src,
+        originalSrc: src,
+        title: fileItemName(item, props.schema),
+      }
+    })
+    .filter((item) => !!item.src),
+)
 
 function currentFormValue(): unknown {
   return name.value ? fieldApi.getValue(name.value) : props.schema.value
@@ -243,7 +271,10 @@ function imageSrcOf(item: FileItem): string {
 
 function openImage(item: FileItem) {
   const src = imageSrcOf(item)
-  if (src && typeof window !== 'undefined') window.open(src, '_blank', 'noopener')
+  if (!src) return
+  const index = galleryItems.value.findIndex((entry) => entry.src === src)
+  galleryIndex.value = index >= 0 ? index : 0
+  galleryOpen.value = true
 }
 
 function imageSizeOf(file: File): Promise<{ width: number; height: number }> {
@@ -904,6 +935,7 @@ onMounted(() => {
               <img
                 v-if="imageSrcOf(item)"
                 class="vamis-image-control__img"
+                :class="imageClass"
                 :src="imageSrcOf(item)"
                 :alt="String(item.name || '')"
                 @click="openImage(item)"
@@ -939,7 +971,15 @@ onMounted(() => {
           >
             <img v-if="frameImageSrc" :src="frameImageSrc" class="vamis-image-control__frame" alt="">
             <VamisIcon name="plus-fine" class="vamis-image-control__plus" />
-            <span class="vamis-image-control__add-text">{{ uploadLabel }}</span>
+            <span class="vamis-image-control__add-text">
+              <SchemaRenderer
+                v-for="(node, i) in uploadTextSchemas"
+                :key="i"
+                :schema="node"
+                :extra-data="viewData"
+              />
+              <template v-if="!uploadTextSchemas.length">{{ uploadLabel }}</template>
+            </span>
           </label>
           <div v-if="maxSize" class="vamis-file__size">{{ sizeLimitTip() }}</div>
           <div v-if="failedCount" class="vamis-file__sum">
@@ -960,5 +1000,11 @@ onMounted(() => {
         </div>
       </template>
     </div>
+    <ImageGallery
+      v-if="galleryOpen"
+      :items="galleryItems"
+      :index="galleryIndex"
+      @close="galleryOpen = false"
+    />
   </FormItem>
 </template>

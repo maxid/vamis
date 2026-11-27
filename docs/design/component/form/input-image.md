@@ -1,12 +1,12 @@
 # InputImage 图片上传 · `input-image` 设计
 
-> 状态：**进行中 82%** · 复杂度：**L 重**
+> 状态：**进行中 88%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-image) · Amis：`/zh-CN/components/form/input-image`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-InputImage **没有独立渲染器**：`InputFile.vue` 通过 `type: input-image` 切换图片模式；复用上传管线、缩略图、拖拽排序、limit/fixedSize/crop 等。Form pending validator 已共用；82% 是真实缺口（crop/预览画廊未接）。
+InputImage **没有独立渲染器**：`InputFile.vue` 通过 `type: input-image` 切换图片模式；复用上传管线、缩略图、拖拽排序、limit/fixedSize 和 shared ImageGallery。Form pending validator 已共用；剩余真实缺口是 crop 与 fixedSize 实际尺寸。
 
 ## 1. 边界与优先级（先读）
 
@@ -14,14 +14,14 @@ InputImage **没有独立渲染器**：`InputFile.vue` 通过 `type: input-image
 2. **图片专用**：accept/capture/frameImage/fixedSize/limit、缩略图 120、拖拽排序。
 3. **值**：同 InputFile（url/value/多选/asBase64）；图片预览用 displaySrc。
 4. **上传**：receiver/autoUpload/手动上传/hideUploadButton；pending 提交已接。
-5. **crop/allowInput/画廊**：未接；不要按裁剪/预览画廊验收。
+5. **crop / fixedSize**：crop 未接；fixedSize 当前只挂类名。`allowInput` 在 Amis 6.13 只有接口声明、源码未消费，不计 Vamis 缺口。
 6. **包边界**：无 `<style>`、无直接 fetch；image token。
 
 ### 边界用例
 
 - 空/单/多图/非法类型/超 size/limit
 - 手动上传/隐藏按钮/拖拽排序/删除
-- crop/allowInput/画廊（未接）
+- crop / fixedSize 实际尺寸
 - 窄屏/深色
 
 ### 优先级
@@ -40,7 +40,8 @@ InputImage **没有独立渲染器**：`InputFile.vue` 通过 `type: input-image
 | multiple/joinValues | 值 | 继承 InputFile |
 | accept/capture/frameImage/fixedSize | 图片 | 已接 |
 | limit/autoUpload/拖拽 | 交互 | 已接 |
-| crop/allowInput/画廊 | 目标 | 未接 |
+| crop | 裁剪 | 未接 |
+| Gallery / uploadBtnText Schema / imageClassName | 预览与桥接 | 已接 |
 
 ## 4. 架构
 
@@ -50,11 +51,11 @@ InputImage **没有独立渲染器**：`InputFile.vue` 通过 `type: input-image
 
 ## 5. 样式
 
-- 缩略图/上传按钮/拖拽 token；无 `<style>`；窄屏/深色单独核。
+- 缩略图/上传按钮/拖拽 token；Gallery 复用共享浮层；无 `<style>`；375px/深色已核。
 
 ## 6. 缺口
 
-crop 系列/allowInput/画廊；themeCss/深色。
+crop 系列、fixedSize 实际占位尺寸；themeCss。`allowInput` 不计缺口。
 
 ## 7. 验收
 
@@ -65,19 +66,19 @@ crop 系列/allowInput/画廊；themeCss/深色。
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
+- [x] schema 属性 / 默认值逐项核对
 - [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page input-image` 桌面
+- [x] `pnpm compare --page input-image --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-crop/画廊单独立项；保持上传复用。
+crop / fixedSize 单独立项；保持上传与 Gallery 复用。
 
 ---
 
