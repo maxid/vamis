@@ -14,7 +14,7 @@
 - [Checkboxes 复选框](checkboxes.md) — `checkboxes` · L 重 · 55%
 - [InputCity 城市选择器](input-city.md) — `input-city` · L 重 · 25%
 - [InputColor 颜色选择器](input-color.md) — `input-color` · M 中 · 50%
-- [Combo 组合](combo.md) — `combo` · XL 特重 · 57%
+- [Combo 组合](combo.md) — `combo` · XL 特重 · 72%
 - [ConditionBuilder 条件组合](condition-builder.md) — `condition-builder` · XL 特重 · 35%
 - [InputDate 日期选择器](input-date.md) — `input-date` · XL 特重 · 92%
 - [InputDatetime 日期时间](input-datetime.md) — `input-datetime` · XL 特重 · 62%
@@ -39,9 +39,9 @@
 - [LocationPicker 地理位置](location-picker.md) — `location-picker` · L 重 · 25%
 - [UUID 随机 ID](uuid.md) — `uuid` · M 中 · 70%
 - [MatrixCheckboxes 矩阵勾选](matrix-checkboxes.md) — `matrix-checkboxes` · L 重 · 40%
-- [NestedSelect 级联选择器](nestedselect.md) — `nested-select` · XL 特重 · 45%
+- [NestedSelect 级联选择器](nestedselect.md) — `nested-select` · XL 特重 · 48%
 - [InputNumber 数字输入](input-number.md) — `input-number` · L 重 · 88%
-- [InputPassword 密码](input-password.md) — `input-password` · XL 特重 · 90%
+- [InputPassword 密码](input-password.md) — `input-password` · XL 特重 · 94%
 - [Picker 列表选择器](picker.md) — `picker` · XL 特重 · 65%
 - [InputQuarter 季度](input-quarter.md) — `input-quarter` · XL 特重 · 45%
 - [InputQuarterRange 季度范围](input-quarter-range.md) — `input-quarter-range` · M 中 · 45%
@@ -56,9 +56,9 @@
 - [InputSubForm 子表单](input-sub-form.md) — `input-sub-form` · L 重 · 45%
 - [Switch 开关](switch.md) — `switch` · M 中 · 93%
 - [Static 静态展示](static.md) — `static` · M 中 · 85%
-- [InputTable 表格](input-table.md) — `input-table` · XL 特重 · 45%
+- [InputTable 表格](input-table.md) — `input-table` · XL 特重 · 51%
 - [InputTag 标签选择器](input-tag.md) — `input-tag` · L 重 · 50%
-- [InputText 输入框](input-text.md) — `input-text` · XL 特重 · 92%
+- [InputText 输入框](input-text.md) — `input-text` · XL 特重 · 94%
 - [Textarea 多行输入框](textarea.md) — `textarea` · L 重 · 92%
 - [InputTime 时间](input-time.md) — `input-time` · XL 特重 · 60%
 - [InputTimeRange 时间范围](input-time-range.md) — `input-time-range` · L 重 · 45%

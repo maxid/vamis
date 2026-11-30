@@ -112,6 +112,7 @@
   --json-rjv-collapsed: #2aa198;
   --json-rjv-object-size: rgba(0, 0, 0, 0.3);
   --json-rjv-object-border: rgba(0, 0, 0, 0.2);
+  --json-rjv-indent: 20px;
   --fontSizeBase: 14px;
   --lineHeightBase: 1.5;
   /*
@@ -356,8 +357,13 @@
   --textarea-counter-right: 17px;
   --select-popover-gap: 4px;
   --overlay-popover-gap: 4px;
-  --input-password-icon-size: 16px;
+  --input-password-icon-size: 14px;
   --input-password-icon-color: var(--muted-foreground);
+  --input-password-toggle-width: 20px;
+  --input-password-toggle-height: 14px;
+  --input-password-toggle-padding: 0 3px;
+  --control-pad-y: 4px;
+  --control-native-h: 23px;
   --control-h: 32px;
   --control-h-sm: 28px;
   --control-h-lg: 36px;
@@ -661,6 +667,11 @@
   --radio-button-disabled-checked-border: var(--colors-neutral-line-6);
   --combo-item-gap: var(--gap-xs);
   --combo-items-margin-bottom: var(--gap-sm);
+  --combo-vertical-border-color: var(--border);
+  --combo-vertical-border-width: 1px;
+  --combo-vertical-padding: 10px;
+  --combo-vertical-radius: 0;
+  --combo-vertical-gap: calc(var(--combo-item-gap) * 2);
   /*
    * Amis `_switch.scss` / cxd：轨道 44×20、滑块 16 + 2px 边、30 圆角；
    * 选中 brand-5，hover/active brand-4；关闭 neutral-fill-7，hover fill-6。
@@ -1452,6 +1463,123 @@
   .vamis-combo--hor .vamis-combo-item + .vamis-combo-item {
     margin-top: var(--combo-item-gap);
   }
+  .vamis-combo--ver:not(.vamis-combo--no-border) > .vamis-combo-items > .vamis-combo-item {
+    position: relative;
+    border: var(--combo-vertical-border-width) dashed var(--combo-vertical-border-color);
+    border-radius: var(--combo-vertical-radius);
+    padding: var(--combo-vertical-padding);
+    background: var(--card);
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border) > .vamis-combo-items > .vamis-combo-item:hover {
+    border-color: var(--primary);
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border).vamis-combo--multiple > .vamis-combo-items {
+    margin:
+      calc(var(--combo-vertical-gap) * -1)
+      calc(var(--combo-vertical-gap) * -1)
+      0
+      calc(var(--combo-vertical-gap) * -1);
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border).vamis-combo--multiple
+    > .vamis-combo-items
+    > .vamis-combo-item {
+    margin: var(--combo-vertical-gap);
+  }
+  .vamis-combo--ver:not(.vamis-combo--multiple) > .vamis-combo-items {
+    margin-bottom: 0;
+  }
+  .vamis-combo-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm);
+  }
+  .vamis-combo-add-group,
+  .vamis-combo-item-tag,
+  .vamis-combo-tabs-head,
+  .vamis-combo-tabs-add {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+  }
+  .vamis-combo-item-tag {
+    margin-bottom: var(--gap-sm);
+  }
+  .vamis-combo-item-tag > label {
+    color: var(--info);
+  }
+  .vamis-combo-condition-trigger {
+    min-width: 96px;
+  }
+  .vamis-combo-drag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--gap-xl);
+    width: var(--gap-xl);
+    height: var(--control-h);
+    margin-right: var(--gap-xs);
+    border: 0;
+    background: transparent;
+    color: var(--icon-color);
+    cursor: move;
+  }
+  .vamis-combo-drag:hover {
+    color: var(--icon-hover-color);
+  }
+  .vamis-combo-drag svg {
+    width: var(--icon-size);
+    height: var(--icon-size);
+  }
+  .vamis-combo--ver .vamis-combo-item {
+    display: flex;
+    align-items: flex-start;
+  }
+  .vamis-combo-item.is-dragging {
+    opacity: 0.45;
+  }
+  .vamis-combo-tabs-head {
+    justify-content: space-between;
+  }
+  .vamis-combo-tabs-list {
+    flex: 1 1 auto;
+  }
+  .vamis-combo-tab {
+    justify-content: space-between;
+  }
+  .vamis-combo-tab-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    margin-left: var(--gap-sm);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-tertiary);
+    cursor: pointer;
+  }
+  .vamis-combo-tab-del:hover {
+    color: var(--text-color);
+  }
+  .vamis-combo-tab-del svg {
+    width: var(--icon-size);
+    height: var(--icon-size);
+  }
+  .vamis-combo-tabs-content {
+    padding-top: var(--gap-sm);
+  }
+  .vamis-combo-tabs--card .vamis-combo-tabs-content,
+  .vamis-combo-tabs--radio .vamis-combo-tabs-content {
+    padding: var(--gap-base);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+  .vamis-combo-pager {
+    margin-left: auto;
+  }
   .vamis-combo-item-inner {
     flex-basis: 0;
     flex-grow: 1;
@@ -1857,70 +1985,6 @@
     font-size: 0.875em;
   }
 
-  /* Amis [data-tooltip] / data-position. Dialog.close 默认 left。动画在 unlayered @keyframes tooltipIn。 */
-  [data-tooltip] {
-    position: relative;
-  }
-  [data-tooltip]::after {
-    pointer-events: none;
-    position: absolute;
-    content: attr(data-tooltip);
-    font-size: var(--fontSizeSm);
-    line-height: 1.5;
-    text-align: left;
-    white-space: normal;
-    width: max-content;
-    box-sizing: content-box;
-    max-width: 300px;
-    background: var(--tooltip-attr-bg);
-    border-radius: var(--radius);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
-    left: 100%;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--tooltip-attr-fg);
-    padding: 2px 10px;
-    display: none;
-    z-index: var(--z-tooltip);
-    animation-duration: var(--animation-duration);
-    animation-fill-mode: both;
-  }
-  [data-tooltip]:not(.is-disabled):hover::after {
-    display: inline-block;
-    animation-name: tooltipIn;
-    margin: 0 0 0 var(--tooltip-attr-gap);
-  }
-  [data-tooltip][data-position='bottom']::after {
-    left: 50%;
-    top: 100%;
-    transform: translateX(-50%);
-  }
-  [data-tooltip][data-position='bottom']:hover::after {
-    margin: var(--tooltip-attr-gap) 0 0 0;
-  }
-  [data-tooltip][data-position='left']::after {
-    top: 50%;
-    right: 100%;
-    left: auto;
-    transform: translateY(-50%);
-  }
-  [data-tooltip][data-position='left']:hover::after {
-    margin: 0 var(--tooltip-attr-gap) 0 0;
-  }
-  [data-tooltip][data-position='top']::after {
-    left: 50%;
-    top: auto;
-    bottom: 100%;
-    transform: translateX(-50%);
-  }
-  [data-tooltip][data-position='top']:hover::after {
-    margin: calc(var(--tooltip-attr-gap) * -1) 0 0 0;
-  }
-  [data-tooltip]:hover:active::after {
-    content: '';
-    display: none !important;
-  }
-
   /* Amis Modal `media-breakpoint-down(sm)` = <576。对照「移动」/ helper `m:` 都落在这档。
      底栏始终横排；窄屏按钮均分、高 44px。不要用 Tailwind `sm:`（640）把按钮竖起来。 */
   [data-slot='dialog-footer'] {
@@ -1928,13 +1992,6 @@
     flex-direction: row;
     align-items: center;
     justify-content: flex-end;
-  }
-}
-
-@keyframes tooltipIn {
-  from {
-    opacity: 0;
-    margin: 0;
   }
 }
 
@@ -1967,13 +2024,17 @@
   height: var(--icon-size);
 }
 
-/* unlayered：Teleport 关闭钮 / 工具栏 hover 不被 @layer components 丢掉滑入。 */
-[data-tooltip]:not(.is-disabled):hover::after {
-  display: inline-block;
-  animation-name: tooltipIn;
+.vamis-input-table__tree-cell {
+  display: flex;
+  min-width: 0;
+  align-items: center;
 }
-[data-tooltip][data-position='left']:hover::after {
-  margin: 0 var(--tooltip-attr-gap) 0 0;
+.vamis-input-table__tree-cell > :last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vamis-input-table tr.is-pending {
+  background: var(--table-hover-bg);
 }
 
 /* Dialog 桌面默认 500px（Amis Modal）。窄屏 100% 只写在下面 `<576`，不要把 DialogContent 默认改成 max-w-none。 */
@@ -2209,7 +2270,7 @@
     min-width: 0;
     min-height: var(--control-h);
     height: var(--control-h);
-    padding: 0 var(--control-px);
+    padding: var(--control-pad-y) var(--control-px);
     border: 1px solid var(--input);
     border-radius: var(--radius);
     background: var(--card);
@@ -2259,14 +2320,24 @@
     background: var(--control-disabled-bg);
     border-color: var(--input);
     color: var(--control-disabled-color);
+  }
+  .vamis-text-control.is-disabled:not(.is-readonly) .vamis-text-control__input {
     pointer-events: none;
     cursor: not-allowed;
+  }
+  .vamis-text-control.is-readonly .vamis-text-control__input {
+    cursor: auto;
   }
   .vamis-text-control.is-disabled .vamis-text-control__input:hover {
     border-color: var(--input);
   }
   .vamis-text-control.is-disabled .vamis-text-control__native:disabled {
     opacity: 1;
+    color: var(--control-disabled-color);
+    -webkit-text-fill-color: var(--control-disabled-color);
+    background: transparent;
+  }
+  .vamis-text-control.is-disabled .vamis-text-control__native:read-only {
     color: var(--control-disabled-color);
     -webkit-text-fill-color: var(--control-disabled-color);
     background: transparent;
@@ -2290,9 +2361,9 @@
     flex: 1 1 auto;
     min-width: 0;
     width: 100%;
-    height: calc(var(--control-h) - 2px);
+    height: var(--control-native-h);
     margin: 0;
-    padding: 0;
+    padding: 1px 2px;
     border: 0;
     border-radius: 0;
     appearance: none;
@@ -2327,10 +2398,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
+    width: var(--input-password-toggle-width);
+    height: var(--input-password-toggle-height);
     margin-left: auto;
-    padding: 0;
+    padding: var(--input-password-toggle-padding);
     border: 0;
     border-radius: var(--borderRadiusFull);
     background: transparent;
@@ -2391,6 +2462,10 @@
   }
   .vamis-text-control__reveal:hover {
     color: var(--foreground);
+  }
+  .vamis-text-control.is-disabled .vamis-text-control__reveal,
+  .vamis-text-control.is-disabled .vamis-text-control__reveal:hover {
+    color: var(--control-disabled-color);
   }
   .vamis-text-control__chip-remove:hover {
     color: var(--select-chip-close-hover);
@@ -3075,6 +3150,21 @@
     background: var(--tooltip-bg-dark);
     border: none;
     box-shadow: var(--tooltip-shadow-dark);
+  }
+  /* [data-tooltip] 由共享 Teleport Host 渲染，避免被 preview / transform / overflow 裁剪。 */
+  .vamis-tooltip-attr-host .vamis-tooltip {
+    max-width: 300px;
+    color: var(--tooltip-attr-fg);
+    background: var(--tooltip-attr-bg);
+    border: 0;
+    border-radius: var(--radius);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .vamis-tooltip-attr-host .vamis-tooltip__body {
+    padding: 2px 10px;
+    font-size: var(--fontSizeSm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
   }
   .vamis-tooltip__title {
     padding: var(--tooltip-title-padding);
@@ -5883,11 +5973,11 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   color: var(--table-expand-btn-color);
 }
 .vamis-table__expand-btn .vamis-caret svg {
-  transform: rotate(90deg);
+  transform: rotate(0deg);
   transition: transform ease-in-out var(--animation-duration);
 }
 .vamis-table__expand-btn.is-active .vamis-caret svg {
-  transform: rotate(-90deg);
+  transform: rotate(90deg);
 }
 .vamis-table__primary-cell {
   white-space: nowrap;
@@ -12278,7 +12368,6 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   cursor: default;
 }
 .vamis-breadcrumb__menu {
-  z-index: var(--z-dropdown);
   background: var(--card);
 }
 .vamis-breadcrumb__option {
@@ -12359,7 +12448,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   margin-left: 6px;
 }
 .vamis-json-node__children > .vamis-json-node {
-  padding: 3px 5px 3px 4px;
+  padding: 3px 5px 3px var(--json-rjv-indent);
   border-left: 1px solid var(--json-rjv-object-border);
 }
 .vamis-json-node__value {
@@ -12385,9 +12474,6 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--text-muted);
 }
 .vamis-nested-select__menu {
-  position: absolute;
-  z-index: var(--z-dropdown);
-  margin-top: var(--gap-xs);
   display: flex;
   max-height: 14rem;
   overflow: auto;
@@ -14035,4 +14121,67 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-form-debug .vamis-json-node {
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
+}
+
+/* unlayered：Combo Tabs 要压过 shadcn Tabs 的 flex-1 / utility 背景。 */
+.vamis-combo-tabs {
+  display: block;
+  width: 100%;
+  gap: 0;
+}
+.vamis-combo-tabs .vamis-combo-tabs-list {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  height: 48px;
+  padding: 6px 10px 0;
+  border-radius: 0;
+  background: transparent;
+}
+.vamis-combo-tabs .vamis-combo-tab {
+  flex: 0 0 auto;
+  height: 41px;
+  min-height: 41px;
+  margin: 0 10px 0 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightNormal);
+  line-height: var(--lineHeightBase);
+}
+.vamis-combo-tabs .vamis-combo-tab[data-state='active'] {
+  background: var(--card);
+  box-shadow: none;
+}
+.vamis-combo-tabs .vamis-combo-tabs-add {
+  flex: 0 0 auto;
+  height: 41px;
+  margin-right: 10px;
+  gap: 0;
+}
+.vamis-combo-tabs .vamis-combo-tabs-add [data-slot='button'] {
+  height: 41px;
+  padding: 10px;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightNormal);
+}
+.vamis-combo-tabs .vamis-combo-tabs-content {
+  flex: 0 1 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+}
+.vamis-combo-tabs .vamis-combo-tab-del.is-disabled {
+  pointer-events: none;
+  opacity: 0.5;
 }

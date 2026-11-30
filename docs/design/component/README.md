@@ -89,7 +89,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [App 多页应用](functional/app.md) — `app` · L 重 · 55%
 - [Button 按钮](functional/button.md) — `button` · XL 特重 · 96%
 - [ButtonGroup 按钮组](functional/button-group.md) — `button-group` · M 中 · 92%
-- [Breadcrumb 面包屑](functional/breadcrumb.md) — `breadcrumb` · M 中 · 65%
+- [Breadcrumb 面包屑](functional/breadcrumb.md) — `breadcrumb` · M 中 · 68%
 - [Custom 自定义组件](functional/custom.md) — `custom` · M 中 · 15%
 - [DropDownButton 下拉按钮](functional/dropdown-button.md) — `dropdown-button` · L 重 · 88%
 - [Service 功能型容器](functional/service.md) — `service` · XL 特重 · 70%
@@ -112,7 +112,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Checkboxes 复选框](form/checkboxes.md) — `checkboxes` · L 重 · 55%
 - [InputCity 城市选择器](form/input-city.md) — `input-city` · L 重 · 25%
 - [InputColor 颜色选择器](form/input-color.md) — `input-color` · M 中 · 50%
-- [Combo 组合](form/combo.md) — `combo` · XL 特重 · 57%
+- [Combo 组合](form/combo.md) — `combo` · XL 特重 · 72%
 - [ConditionBuilder 条件组合](form/condition-builder.md) — `condition-builder` · XL 特重 · 35%
 - [InputDate 日期选择器](form/input-date.md) — `input-date` · XL 特重 · 92%
 - [InputDatetime 日期时间](form/input-datetime.md) — `input-datetime` · XL 特重 · 62%
@@ -137,9 +137,9 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [LocationPicker 地理位置](form/location-picker.md) — `location-picker` · L 重 · 25%
 - [UUID 随机 ID](form/uuid.md) — `uuid` · M 中 · 70%
 - [MatrixCheckboxes 矩阵勾选](form/matrix-checkboxes.md) — `matrix-checkboxes` · L 重 · 40%
-- [NestedSelect 级联选择器](form/nestedselect.md) — `nested-select` · XL 特重 · 45%
+- [NestedSelect 级联选择器](form/nestedselect.md) — `nested-select` · XL 特重 · 48%
 - [InputNumber 数字输入](form/input-number.md) — `input-number` · L 重 · 88%
-- [InputPassword 密码](form/input-password.md) — `input-password` · XL 特重 · 90%
+- [InputPassword 密码](form/input-password.md) — `input-password` · XL 特重 · 94%
 - [Picker 列表选择器](form/picker.md) — `picker` · XL 特重 · 65%
 - [InputQuarter 季度](form/input-quarter.md) — `input-quarter` · XL 特重 · 45%
 - [InputQuarterRange 季度范围](form/input-quarter-range.md) — `input-quarter-range` · M 中 · 45%
@@ -154,9 +154,9 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [InputSubForm 子表单](form/input-sub-form.md) — `input-sub-form` · L 重 · 45%
 - [Switch 开关](form/switch.md) — `switch` · M 中 · 93%
 - [Static 静态展示](form/static.md) — `static` · M 中 · 85%
-- [InputTable 表格](form/input-table.md) — `input-table` · XL 特重 · 45%
+- [InputTable 表格](form/input-table.md) — `input-table` · XL 特重 · 51%
 - [InputTag 标签选择器](form/input-tag.md) — `input-tag` · L 重 · 50%
-- [InputText 输入框](form/input-text.md) — `input-text` · XL 特重 · 92%
+- [InputText 输入框](form/input-text.md) — `input-text` · XL 特重 · 94%
 - [Textarea 多行输入框](form/textarea.md) — `textarea` · L 重 · 92%
 - [InputTime 时间](form/input-time.md) — `input-time` · XL 特重 · 60%
 - [InputTimeRange 时间范围](form/input-time-range.md) — `input-time-range` · L 重 · 45%
@@ -177,7 +177,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 
 - [CRUD 增删改查](display/crud.md) — `crud` · XL 特重 · 65%
 - [Table 表格](display/table.md) — `table` · XL 特重 · 88%
-- [Table2 表格](display/table2.md) — `table2` · XL 特重 · 70%
+- [Table2 表格](display/table2.md) — `table2` · XL 特重 · 72%
 - [Table View 表格视图](display/table-view.md) — `table-view` · M 中 · 65%
 - [Calendar 日历日程](display/calendar.md) — `calendar` · M 中 · 88%
 - [Card 卡片](display/card.md) — `card` · XL 特重 · 70%

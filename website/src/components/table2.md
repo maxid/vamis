@@ -5,8 +5,8 @@ outline: deep
 
 # Table2 表格
 
-::: warning 实现进度 70% · 进行中
-文档主路径已对齐：`source` 默认 `${items}`、`title` / `footer`、列 `title`/`name`/`type`、`rowSelection` 多选/单选/`rowClick`/`selectedRowKeys`/`disableOn`/选择菜单/`maxKeepItemSelectionLength`、`bordered`、`placeholder`、`size`、`columnsTogglable` auto（叶列 > 5）。缺展开行、树、固定列、表头分组、拖拽、总结栏、列宽拖、quickEdit、行悬浮操作、粘性头、列搜索。
+::: warning 实现进度 72% · 进行中
+文档主路径已对齐：`source` 默认 `${items}`、`title` / `footer`、列 `title`/`name`/`type`、`rowSelection` 多选/单选/`rowClick`/`selectedRowKeys`/`disableOn`/选择菜单/`maxKeepItemSelectionLength`、`bordered`、`placeholder`、`size`、`columnsTogglable` auto（叶列 > 5）；选择菜单走共享 `VamisOverlay` Teleport。缺展开行、树、固定列、表头分组、拖拽、总结栏、列宽拖、quickEdit、行悬浮操作、粘性头、列搜索。
 :::
 
 表格展示。不配初始化接口，需要搭配 [Service](./service) 拉数据，或手动初始化数据域，再用 `source` 从数据链取行。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。

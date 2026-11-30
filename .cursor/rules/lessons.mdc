@@ -454,9 +454,15 @@ alwaysApply: true
 
 ### 表单 mode:row 是 Combo 横排，不要用 horizontal 28% 冒充
 - 踩过：`clearValueOnEmpty` 示例里 group 两项竖排、combo 姓名/性别/年龄各占一行。根因是缺 Amis 的 `mode: row`（Form-row + Form-col flex:1，项内标签贴控件左），又用 `.vamis-node { width:100% }` 把 Group 子项撑成整表宽。Combo 还把 `multiple` 默认成 true，画出卡片 +「新增一项」。
-- 稳定做法：五种 mode 分开——`normal` 标签在上竖排；`horizontal` 才是 28% 左标签；`inline` 项并排；`row` 是列均分 + 项内左右；`flex` 另刀。Group ≥768 子项包 `Form-groupColumn`（flex 1），`width:100%` 相对列。Combo 默认 `multiple: false`、内嵌 `mode: row`；横排行距 4、items 底距 8，删除是 `14×30` status-close 图标，新增是 `72×32` 默认按钮（4×12 padding、14px plus、“新增”）。不要改示例 schema 去凑外观。
+- 稳定做法：五种 mode 分开——`normal` 标签在上竖排；`horizontal` 才是 28% 左标签；`inline` 项并排；`row` 是列均分 + 项内左右；`flex` 另刀。Group ≥768 子项包 `Form-groupColumn`（flex 1），`width:100%` 相对列。Combo 默认 `multiple: false`、内嵌 `mode: row`；横排行距 4、items 底距 8，删除是 `14×30` status-close 图标，新增是 `72×32` 默认按钮（4×12 padding、14px plus、“新增”）。`multiLine: true` 的虚线不是外围大框，而是每个 `Combo-item`：`1px dashed var(--border)`、`padding:10px`、直角、card 底；多选 items 负 8px、item 8px margin，`noBorder` 整套跳过。`minLength` / `maxLength` 先解析纯变量再比当前行数：下限达到不渲染删除，上限达到不渲染新增；处理函数仍要 guard。Form 校验必须用 Combo 专属 `comboMinLength` / `comboMaxLength`，不能落到普通字符串 `minLength` 规则；文案用 `Combo.minLength` / `Combo.maxLength`。`flat` 只在 multiple + 单字段时生效：编辑行内部统一用 `{flat: value}`，持久化取 `row.flat` 成数组；`joinValues` 再按 delimiter join，输入字符串先 split。拖拽复用 `useSortableDrag` + `consumeSortableDrag`，Handle 放在 item 内，按当前页偏移映射回完整数组后一次写值；分页只切展示行，Pagination 复用共享组件；条件分支按 `evalExpression(test, row)` 选 items，切换条件以 scaffold 重置行；tabsMode 复用共享 Tabs 原语但必须对齐 Amis：默认标题是纯索引，trigger 内容宽不 `flex-1`，新增入口在同一个 links 列表内，card links 48 高 / 单 tab 41 高 / padding 10 / 右距 10 / 上圆角 4，content 不再画额外边框和 padding；不要把新增按钮挪到列表外。`unique` 由 Combo pending validator 查整列值，错误写外层 FormItem 的 `Form.unique`；Select 的 unique 在渲染节点时把其他行已选 value 标记 disabled，不要为每行建独立 OptionStore。不要改示例 schema 去凑外观。
 - 触及：`form` FormItem `group` `combo` `input-number`
 - 规则：本文；Amis `Form.tsx` `mode === 'row'`；`Item.tsx` `row:`；`Group.tsx` `Form-groupColumn`；`Combo.tsx` `multiLine ? subFormMode : 'row'`
+
+### 行删除按钮不要用原生 title，按 Amis 的 tooltip 通道区分
+- 踩过：Combo 删除图标只写 `title="删除"`，没有 Amis `[data-tooltip]` 的 bottom 动效；InputTable 文本“删”也没有表头删除工具提示。另一个极端是把 ArrayInput / SubForm / ConditionBuilder 的纯文本删除也批量塞 tooltip，但 Amis 源码并没有这些提示。
+- 稳定做法：Combo 默认删除走 `data-tooltip="删除"` + `data-position="bottom"`，`mobileUI` 时省略 tooltip；`multiple` 每一行都显示删除按钮，只剩 1 行也保留，删除后继续回到 `[{}]`。InputTable 不能无条件生成操作列：`addable` 才在每行放链接型 `plus` + `Table.addRow` top tooltip，`removable` 才放 `minus` + `Table.deleteRow` top tooltip，底栏蓝色“新增”也只由 `addable` 控制。`children` 行树复用共享 `tableBuildRows` / `tableFlattenRows`，缩进与展开钮放在第一列内，默认收起，表头展开钮可全开 / 全收；折叠箭头必须右→下，不能画反。`needConfirm !== false` 时新行是本地 pending 草稿，不能先写表单：该行显示 check / close，其他行增删钮隐藏，底栏新增禁用，确认才插入目标路径，取消直接丢弃。通用 locale 使用 `delete` / `Table.add` / `Table.addRow` / `Table.deleteRow` / `Table.operation`，不要继续用原生 title 或文字“删”。
+- 触及：`combo` `input-table` i18n
+- 规则：Amis `Form/Combo.tsx` `renderDelBtn`、`Form/InputTable.tsx` row delete Button；`packages/vamis/src/renderers/form/Combo.vue`；`InputTable.vue`
 
 ### 对标 Amis 默认 normal 时不要用 scope=form-item
 - 踩过：`scope="form-item"` 包装层强制 `mode: horizontal`，未写 mode 的「常规」变成左右；Amis `scope="body"` 的 form 默认 `normal` 是上下。内联项本身是左右（≥576 `Form-item--inline`）。
@@ -674,6 +680,12 @@ alwaysApply: true
 - 触及：`input-date` `dialog` `drawer` `toast` `action` `tooltip-wrapper` `table`
 - 规则：`.cursor/rules/reuse-overlay.mdc`
 
+### Tooltip / PopOver 是共享 Teleport 系统，不是组件 CSS
+- 踩过：`[data-tooltip]::after` 看起来统一，实际是触发元素子级，被 preview 的 `overflow: clip` / transform / stacking context 裁掉，提高 `--z-tooltip` 也逃不出去。NestedSelect、Table2 选择菜单、Breadcrumb dropdown 又在组件里写 absolute，形成第二套浮层。
+- 稳定做法：`VamisApp` 单例 `DataTooltipHost` 统一监听 `data-tooltip`，Teleport 到 body；组件只留属性。所有完成态菜单必须走 `VamisOverlay` / `VamisPopUp`，组件内只负责 trigger、内容 schema 和开关状态。新增 PopOver 先写 `overflow: clip` 回归，证明 layer 出现在 body。禁止恢复 `[data-tooltip]::after`、`<details>` 菜单或 `absolute z-20`。
+- 触及：`combo` `input-table` `dialog` `image` `nested-select` `table2` `breadcrumb` 及所有浮层组件
+- 规则：`.cursor/rules/reuse-overlay.mdc`；`overlay-system.test.ts` / `data-tooltip-ui.test.ts` / `overlay-portal-ui.test.ts`
+
 ### Action tooltip 是 TooltipObject，不要压成一句纯文本
 - 踩过：只抽 `content`/`title` 当字符串，`tooltipTheme` / `title`+`content` / `showArrow` / delay / trigger 全部丢掉。Amis 该对象就是 tooltip-wrapper 配置（去掉 type/body/wrapperComponent/className/inline）。
 - 稳定做法：`actionTooltipConfig` 收 string 或对象，字段复用 `tooltip-wrapper.ts` 辅助函数；浮层仍走 `VamisOverlay` + `--z-tooltip`，不要用 tooltip-wrapper 那套 `absolute z-50`。禁用时只认 `disabledTip`，不回落到 `tooltip`。
@@ -748,7 +760,7 @@ alwaysApply: true
 
 ### Image 放大走独立 Gallery，不要 Dialog 塞一张图
 - 踩过：用普通 Dialog 预览对不上 Amis ImageGallery（黑底舞台、标题/说明、工具栏、Esc/点遮罩关）。`href` 和 `enlargeAble` 叠在一起还会抢点击。黑舞台一度按图片缩成 320px 矮条，关闭钮贴在条上，和 Amis `Modal size=full` 的 1010×（视口-60）对不上。
-- 稳定做法：`enlargeAble` 开独立 Teleport 层（`--z-modal`，永远黑底白字，不跟 `.dark` 换肤）。盒模型对齐 `Modal--full` + `.ImageGallery`：外边距 30、宽 `min(1010, 100%-60)`、高吃满视口减 60；舞台 `flex-grow:1; height:0`；关闭钮绝对定位在这块面板右上（标题行始终占 18+18，即使没文案）。关闭钮（含 Dialog / Drawer）走 Amis `[data-tooltip="关闭"][data-position=left]` + `tooltipIn`（从 margin:0 滑到左侧 gap），不要原生 `title`。工具栏是白底 4px 圆角条、40×40 SVG（rotate/zoom/scale-origin），标签只进 tooltip，不要中文当按钮。`href` 与放大互斥。`click` 由组件自己派（宿主 `SELF_CLICK` 跳过），先 `onEvent` 再 `clickAction`；动作上下文要同时带 `overlay`，否则 `clickAction: dialog` 会空过。`type: images` 要做图集也挂同一层。
+- 稳定做法：`enlargeAble` 开独立 Teleport 层（`--z-modal`，永远黑底白字，不跟 `.dark` 换肤）。盒模型对齐 `Modal--full` + `.ImageGallery`：外边距 30、宽 `min(1010, 100%-60)`、高吃满视口减 60；舞台 `flex-grow:1; height:0`；关闭钮绝对定位在这块面板右上（标题行始终占 18+18，即使没文案）。关闭钮（含 Dialog / Drawer）只写 `data-tooltip="关闭"` / `data-position=left`，由共享 `DataTooltipHost` Teleport；不要原生 `title`，也不要恢复 CSS 伪元素。工具栏是白底 4px 圆角条、40×40 SVG（rotate/zoom/scale-origin），标签只进 tooltip，不要中文当按钮。`href` 与放大互斥。`click` 由组件自己派（宿主 `SELF_CLICK` 跳过），先 `onEvent` 再 `clickAction`；动作上下文要同时带 `overlay`，否则 `clickAction: dialog` 会空过。`type: images` 要做图集也挂同一层。
 - 触及：`image` `static-image` `chart`
 - 规则：本文；Amis `ImageGallery.tsx` `size="full"` / `_modal.scss` `Modal--full` / `_image-gallery.scss`
 
@@ -921,6 +933,12 @@ alwaysApply: true
 - 稳定做法：schema `revealPassword` 默认 true 画钮（`false` 关掉）；组件 state 才是当前是否明文。图标共用 `VamisPasswordToggle`（Amis 16×16 路径），尺寸/色走 `--input-password-icon-*`。切换派发 `review` / `encrypt`，被 prevent 不切。
 - 触及：`input-password` `input-text`
 - 规则：本文；Amis `InputText.tsx` `toggleRevealPassword`
+
+### InputText 的 readOnly / IME / 密码盒模型放在共用壳处理
+- 踩过：只按 `disabled` 管输入壳，`readOnly` 既不挂原生 readonly 也不关建议 / 清除；把 readOnly 直接并进 `is-disabled` 又给整壳 `pointer-events:none`，密码显隐钮被一起废掉。Vue `:value` 在 IME 合成时没有本地 draft，会把每个中间字符逐次写进表单。显隐钮只按 16×16 设计，和 Amis 实测 20×14 / 图标 14 / 横内边距 3 不一致。
+- 稳定做法：共享 `InputText` 上 `readOnly` 同时挂原生属性、`is-disabled` 皮和 `is-readonly`；只有真 disabled 才 `pointer-events:none`。建议 / 清除在 readOnly 关闭，reveal 保留。composition 期间只更新本地 draft，`compositionend` 一次走 change；随后浏览器补发的同值 input 要忽略。`review` / `encrypt` 组件动作直接切 state，事件切换则同时看 `prevented` / `stopped`。密码输入内盒按 Amis 计算值走 `4×10`、native 23，显隐钮 `20×14` / 图标 14。
+- 触及：`input-text` `input-password` `input-email` `input-url` `native-*`
+- 规则：Amis `InputText.tsx` `doAction` / `toggleRevealPassword` / `renderNormal`；`packages/vamis/src/renderers/form/InputText.vue`；`packages/vamis-ui/src/styles.css`
 
 ### 对照 iframe 资源不要写 ./sdk.css
 - 踩过：手机 WebView 把 `./sdk.css` 解析成站点根 `/sdk.css`（404），对照 Vamis 栏红字 `css http://host/sdk.css`；Amis 走 unpkg 所以没事。`sdk.css` 约 1.7MB，4G 再叠超时。
@@ -1707,7 +1725,7 @@ alwaysApply: true
 
 ### Form debug 走 json SchemaRenderer，不要 `<pre>` 绕过 JSON 树
 - 踩过：Vamis 把 `schema.debug` 渲染成表单项之后的 `<pre>{{ JSON.stringify }}</pre>`，而 Amis 在 form body 顶部 `render('form-debug-json', { type: 'json', ...debugConfig })`；结果既错位，也没有 key / string / number / boolean / null 的语法着色。
-- 稳定做法：`debug` 生成 `type: json` schema，值取当前公开表单域，默认 `ellipsisThreshold: 120`，再展开 `debugConfig`；在 Form body 最前面用 `SchemaRenderer` 渲染，内层复用 `JsonNode`，不加载 Monaco。JSON 树按 `react-json-view rjv-default` 对齐方形 `+/-` 折叠、`{ N items` / `{ ... } N items` 摘要、闭合括号、14px / 21px 等宽行和 key / string / integer / boolean / null 色号；`Form--debug` 只做 Amis 盒子。内层 `[data-slot=json]` 的黑框必须用 unlayered 规则压掉 utilities 层的 `.border`，scroll-area 的 `p-3` 也要清零。
+- 稳定做法：`debug` 生成 `type: json` schema，值取当前公开表单域，默认 `ellipsisThreshold: 120`，再展开 `debugConfig`；在 Form body 最前面用 `SchemaRenderer` 渲染，内层复用 `JsonNode`，不加载 Monaco。JSON 树按 `react-json-view rjv-default` 对齐方形 `+/-` 折叠、`{ N items` / `{ ... } N items` 摘要、闭合括号、14px / 21px 等宽行和 key / string / integer / boolean / null 色号；嵌套 `object-key-val` 每级是 6px 外层边线间距 + 20px 内容 padding，根到下一级 key 实测 44px，不要只给 4px 冒充缩进；`Form--debug` 只做 Amis 盒子。内层 `[data-slot=json]` 的黑框必须用 unlayered 规则压掉 utilities 层的 `.border`，scroll-area 的 `p-3` 也要清零。
 - 触及：`form` `json` `json-node` debug
 - 规则：Amis `Form.tsx` `renderBody` / `Json.tsx`；`packages/vamis/src/renderers/Form.vue`；`packages/vamis/src/renderers/display/Json.vue`；`packages/vamis/src/renderers/display/JsonNode.vue`
 

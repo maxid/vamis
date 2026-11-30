@@ -81,4 +81,20 @@ describe('form validations', () => {
       '输入的不是直辖市',
     )
   })
+
+  it('validates Combo item counts with Amis min/max copy', () => {
+    const schema = {
+      type: 'combo',
+      name: 'rows',
+      minLength: 2,
+      maxLength: 3,
+    }
+    expect(parseValidations(schema)).toMatchObject({
+      comboMinLength: 2,
+      comboMaxLength: 3,
+    })
+    expect(validateValue(schema, [{}])).toBe('组合表单数量不足2个，请添加更多')
+    expect(validateValue(schema, [{}, {}, {}, {}])).toBe('组合表单超出3个，请删除')
+    expect(validateValue(schema, [{}, {}])).toBeNull()
+  })
 })

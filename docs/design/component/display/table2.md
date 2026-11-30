@@ -1,6 +1,6 @@
 # Table2 表格 · `table2` 设计
 
-> 状态：**进行中 70%** · 复杂度：**XL 特重**
+> 状态：**进行中 72%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/table2) · Amis：`/zh-CN/components/table2`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -43,7 +43,7 @@ Table2 是 **CRUD 的轻量列表实现**：手写表格、只有基础列/选�
 
 ## 2. 复杂度
 
-- 等级：**XL 特重**（Amis `Table2/index.tsx` 2352 行；Vamis 373 行）
+- 等级：**XL 特重**（Amis `Table2/index.tsx` 2352 行；Vamis 387 行）
 - 依赖：`action`、`badge`、`checkbox`、`mapping`、`popOver`、`tpl`
 - 风险：与 Table/CRUD 的职责重叠；能力分叉
 
@@ -66,7 +66,7 @@ Table2 是 **CRUD 的轻量列表实现**：手写表格、只有基础列/选�
 | `bordered` / `size` / `placeholder` / `columnsTogglable` | 外观 | 已接 |
 | `sortable` / `perPage` | 本地排序/分页 | 已接 |
 | `expandable` / tree / fixed columns / group header / summary / drag / quickEdit | Table2 文档能力 | **未接** |
-| `loading` / `selections` | 加载/菜单 | 部分接 |
+| `loading` / `selections` | 加载/菜单 | 部分接；选择菜单走共享 Overlay |
 
 ### 3.3 事件/动作
 
@@ -110,10 +110,10 @@ selection: localSelected 或 CrudHost.selectedItems
 
 ## 6. 当前状态与缺口
 
-- 已对齐：source/title/footer/placeholder、选择 checkbox/radio、rowClick、selectedRowKeys、disableOn、maxKeep、选择菜单、bordered、size、columnsTogglable auto、本地排序/分页。
+- 已对齐：source/title/footer/placeholder、选择 checkbox/radio、rowClick、selectedRowKeys、disableOn、maxKeep、选择菜单 Teleport、bordered、size、columnsTogglable auto、本地排序/分页。
 - 未接：展开行、树、固定列、表头分组、拖拽、总结栏、quickEdit、完整事件/动作。
 - 与 Table 的边界：Table2 是轻量实现，不共享 Table 的快速编辑/合并/固定列；不要用 Table 文档做 Table2 验收。
-- 对照：TODO 记录 table2 主路径；本轮未重跑。
+- 对照：TODO 72% 记录 table2 主路径；选择菜单裁切回归已接，桌面 / 移动待重跑。
 
 ## 7. 验收计划与完成度
 

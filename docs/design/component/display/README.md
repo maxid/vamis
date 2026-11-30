@@ -4,7 +4,7 @@
 
 - [CRUD 增删改查](crud.md) — `crud` · XL 特重 · 65%
 - [Table 表格](table.md) — `table` · XL 特重 · 88%
-- [Table2 表格](table2.md) — `table2` · XL 特重 · 70%
+- [Table2 表格](table2.md) — `table2` · XL 特重 · 72%
 - [Table View 表格视图](table-view.md) — `table-view` · M 中 · 65%
 - [Calendar 日历日程](calendar.md) — `calendar` · M 中 · 88%
 - [Card 卡片](card.md) — `card` · XL 特重 · 70%

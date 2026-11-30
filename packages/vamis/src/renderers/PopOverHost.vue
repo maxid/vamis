@@ -20,6 +20,7 @@ import {
   useData,
   useEnv,
   useOverlay,
+  useOverlayOwner,
   SchemaRenderer,
   type SchemaObject,
 } from '@vamis/core'
@@ -39,6 +40,7 @@ const props = defineProps<{
 const injected = useData()
 const env = useEnv()
 const overlay = useOverlay()
+const overlayOwner = useOverlayOwner()
 const data = computed(() => ({ ...injected.value, ...(props.data || {}) }))
 const enabled = computed(() => popOverEnabled(props.schema, data.value))
 const trigger = computed(() => popOverTrigger(props.schema))
@@ -243,6 +245,7 @@ onBeforeUnmount(() => {
       <div
         class="vamis-popover-fixed"
         :class="`vamis-popover-fixed--${position}`"
+        :data-vamis-overlay-owner="overlayOwner || undefined"
         role="dialog"
         data-vamis-popover-layer
         @mouseenter="onEnter"

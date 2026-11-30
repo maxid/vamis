@@ -31,6 +31,7 @@ import {
   runOnEvent,
   useEnv,
   useOverlay,
+  useOverlayOwner,
   useScoped,
   type OverlayLayerState,
   type ScopedComponent,
@@ -55,6 +56,7 @@ import { provideActionLoading } from './actionLoadingContext'
 const overlay = useOverlay()
 const env = useEnv()
 const scoped = useScoped()
+const overlayOwner = useOverlayOwner()
 const drawer = computed(() => overlay?.state.drawer || null)
 const extra = computed(() => overlay?.state.data || {})
 const dialogLayers = computed<OverlayLayerState[]>(() => {
@@ -379,6 +381,7 @@ onBeforeUnmount(() => {
   >
     <DialogContent
       data-vamis-overlay="dialog"
+      :data-vamis-overlay-owner="overlayOwner || undefined"
       :data-vamis-dialog-key="layer.key"
       :class="dialogClass(layer)"
       :style="dialogStyle(layer, index)"
@@ -445,6 +448,7 @@ onBeforeUnmount(() => {
     <SheetContent
       v-if="drawer"
       data-vamis-overlay="drawer"
+      :data-vamis-overlay-owner="overlayOwner || undefined"
       :side="drawerPosition(drawer)"
       :class="drawerSizeClass(drawer)"
       :style="overlayFrameStyle(drawer, 'drawer')"

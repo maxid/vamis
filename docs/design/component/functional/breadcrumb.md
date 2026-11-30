@@ -1,12 +1,12 @@
 # Breadcrumb 面包屑 · `breadcrumb` 设计
 
-> 状态：**进行中 65%** · 复杂度：**M 中**
+> 状态：**进行中 68%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/breadcrumb) · Amis：`/zh-CN/components/breadcrumb`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 1. 一页结论
 
-Breadcrumb 当前是**扁平面包屑**（93 行）：items、separator、label 截断、icon、href 跳转、dropdown 菜单。没有折叠/路由联动/分隔符 Schema；65% 是真实缺口。
+Breadcrumb 当前是**扁平面包屑**（121 行）：items、separator、label 截断、icon、href 跳转、dropdown 菜单。dropdown 已改走 `VamisOverlay` Teleport；没有折叠/路由联动/分隔符 Schema；68% 是真实缺口。
 
 ## 1. 边界与优先级（先读）
 
@@ -28,7 +28,7 @@ Breadcrumb 当前是**扁平面包屑**（93 行）：items、separator、label 
 
 ## 2. 复杂度
 
-- 等级：**M 中**（Amis 168 行；Vamis 93 行）；依赖 icon。
+- 等级：**M 中**（Amis 168 行；Vamis 121 行）；依赖 icon、Overlay。
 - 风险：截断/最后一项/dropdown。
 
 ## 3. 契约
@@ -37,7 +37,7 @@ Breadcrumb 当前是**扁平面包屑**（93 行）：items、separator、label 
 |---|---|---|
 | items | 路径 | 已接 |
 | separator/maxLength | 展示 | 已接 |
-| href/dropdown | 跳转 | 已接 |
+| href/dropdown | 跳转 | 已接；dropdown 走共享 Overlay |
 | 折叠/路由联动 | 目标 | 未接 |
 
 ## 4. 架构
@@ -47,11 +47,11 @@ Breadcrumb 当前是**扁平面包屑**（93 行）：items、separator、label 
 
 ## 5. 样式
 
-- 面包屑/分隔符/dropdown token；无 `<style>`；窄屏/深色单独核。
+- 面包屑/分隔符/dropdown token；无 `<style>`；dropdown Teleport 不被 preview 裁切。
 
 ## 6. 缺口
 
-折叠/路由联动/disabled/深色。
+折叠/路由联动/disabled/tooltip；dropdown 裁切已收口。
 
 ## 7. 验收
 

@@ -30,15 +30,22 @@ export function parseValidations(schema: SchemaObject): ValidationRules {
   if (schema.required === true) rules.isRequired = true
   const type = String(schema.type || '')
   const treeSelection = type === 'input-tree' || type === 'tree-select'
+  const combo = type === 'combo'
   if (schema.minLength != null) {
-    rules[treeSelection ? 'treeMinLength' : 'minLength'] = treeSelection
-      ? [schema.minLength, schema.delimiter || ',']
-      : schema.minLength
+    if (combo) rules.comboMinLength = schema.minLength
+    else {
+      rules[treeSelection ? 'treeMinLength' : 'minLength'] = treeSelection
+        ? [schema.minLength, schema.delimiter || ',']
+        : schema.minLength
+    }
   }
   if (schema.maxLength != null) {
-    rules[treeSelection ? 'treeMaxLength' : 'maxLength'] = treeSelection
-      ? [schema.maxLength, schema.delimiter || ',']
-      : schema.maxLength
+    if (combo) rules.comboMaxLength = schema.maxLength
+    else {
+      rules[treeSelection ? 'treeMaxLength' : 'maxLength'] = treeSelection
+        ? [schema.maxLength, schema.delimiter || ',']
+        : schema.maxLength
+    }
   }
   if (schema.maximum != null) rules.maximum = schema.maximum
   if (schema.minimum != null) rules.minimum = schema.minimum
@@ -185,6 +192,8 @@ export const validateMessageKeys: Record<string, string> = {
   matchRegexp: 'validate.matchRegexp',
   minLength: 'validate.minLength',
   maxLength: 'validate.maxLength',
+  comboMinLength: 'Combo.minLength',
+  comboMaxLength: 'Combo.maxLength',
   treeMinLength: '已选择数量低于设定的最小个数$1，请选择更多的选项。',
   treeMaxLength: '已选择数量超出设定的最大个数$1，请取消选择超出的选项。',
   minLengthArray: 'validate.array.minLength',
@@ -255,6 +264,8 @@ export const validateLocaleZh: Record<string, string> = {
   'validate.minimum': '当前输入值低于最小值 $1',
   'validate.minLength': '请输入更多的内容，至少输入 $1 个字符。',
   'validate.array.minLength': '请添加更多的成员，成员数至少 $1 个。',
+  'Combo.minLength': '组合表单数量不足$1个，请添加更多',
+  'Combo.maxLength': '组合表单超出$1个，请删除',
   'validate.notEmptyString': '请不要全输入空白字符',
   'validate.isDateTimeSame': '当前日期值不合法，请输入和 $1 相同的日期值',
   'validate.isDateTimeBefore': '当前日期值不合法，请输入 $1 之前的日期值',
@@ -307,6 +318,18 @@ const validations: Record<string, ValidateFn> = {
     !isExisty(value) || valueToString(value).length <= Number(length),
   minLength: (_values, value, length) =>
     !isExisty(value) || isEmptyValue(value) || valueToString(value).length >= Number(length),
+  comboMinLength: (_values, value, length) => {
+    const min = Number(length)
+    if (!min) return true
+    const count = Array.isArray(value) ? value.length : isExisty(value) && value !== '' ? 1 : 0
+    return count >= min
+  },
+  comboMaxLength: (_values, value, length) => {
+    const max = Number(length)
+    if (!max) return true
+    const count = Array.isArray(value) ? value.length : isExisty(value) && value !== '' ? 1 : 0
+    return count <= max
+  },
   treeMinLength: (_values, value, length, delimiter) =>
     selectedTreeCount(value, delimiter) >= Number(length),
   treeMaxLength: (_values, value, length, delimiter) =>

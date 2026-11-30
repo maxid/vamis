@@ -74,6 +74,10 @@ const remote = ref<OptionItem[]>([])
 const loading = ref(false)
 const pristine = ref<unknown>(undefined)
 let autoCompleteTimer: ReturnType<typeof setTimeout> | undefined
+let composing = false
+let compositionJustEnded = false
+let compositionValue = ''
+let compositionDraft = ''
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const labelField = computed(() => String(props.schema.labelField || 'label'))
@@ -84,6 +88,7 @@ const joinValues = computed(() => props.schema.joinValues !== false)
 const extractValue = computed(() => props.schema.extractValue === true)
 const creatable = computed(() => props.schema.creatable !== false)
 const clearable = computed(() => props.schema.clearable === true)
+const readOnly = computed(() => props.schema.readOnly === true)
 const showCounter = computed(() => props.schema.showCounter === true)
 const trimContents = computed(() => props.schema.trimContents !== false)
 const clearValueOnEmpty = computed(() => props.schema.clearValueOnEmpty === true)
@@ -167,7 +172,12 @@ const counterText = computed(() => {
 })
 const counterOver = computed(() => maxLength.value != null && displayValue.value.length > maxLength.value)
 const showClear = computed(
-  () => clearable.value && !props.disabled && rawValue.value != null && rawValue.value !== '',
+  () =>
+    clearable.value &&
+    !props.disabled &&
+    !readOnly.value &&
+    rawValue.value != null &&
+    rawValue.value !== '',
 )
 const selectedValues = computed(() => (multiple.value ? selected.value.map((item) => item.value) : []))
 const filteredOptions = computed(() => {
@@ -219,7 +229,12 @@ function eventPayload(value: unknown) {
   }
 }
 
-async function emitEvent(eventName: string, value: unknown, native?: Event): Promise<boolean> {
+async function emitEvent(
+  eventName: string,
+  value: unknown,
+  native?: Event,
+  vetoStopped = false,
+): Promise<boolean> {
   const event = createVamisEvent(eventName, eventPayload(value), native)
   await runOnEvent(props.schema, eventName, {
     env,
@@ -230,7 +245,7 @@ async function emitEvent(eventName: string, value: unknown, native?: Event): Pro
     scope: scope.value,
     event,
   })
-  return !event.prevented
+  return !event.prevented && !(vetoStopped && event.stopped)
 }
 
 function writeValue(next: unknown) {
@@ -253,7 +268,7 @@ function measureTrigger() {
 }
 
 function openSuggest() {
-  if (!suggest.value || props.disabled) return
+  if (!suggest.value || props.disabled || readOnly.value) return
   open.value = true
   measureTrigger()
 }
@@ -262,7 +277,7 @@ function syncHighlight() {
   highlight.value = filteredOptions.value.length ? 0 : -1
 }
 
-async function onInput(event: Event) {
+async function commitInput(event: Event) {
   const el = event.target as HTMLInputElement
   const typed = transformInputText(el.value, transform.value)
   if (suggest.value && (multiple.value || !creatable.value)) {
@@ -281,6 +296,40 @@ async function onInput(event: Event) {
     syncHighlight()
     scheduleAutoComplete(typed)
   }
+}
+
+async function onInput(event: Event) {
+  const native = event as InputEvent
+  const el = event.target as HTMLInputElement
+  if (composing || native.isComposing) {
+    compositionDraft = el.value
+    return
+  }
+  if (compositionJustEnded) {
+    compositionJustEnded = false
+    if (el.value === compositionValue) return
+  }
+  await commitInput(event)
+}
+
+function onCompositionStart() {
+  composing = true
+  compositionJustEnded = false
+  compositionDraft = ''
+}
+
+function onCompositionUpdate(event: CompositionEvent) {
+  composing = true
+  compositionDraft = (event.target as HTMLInputElement).value
+}
+
+async function onCompositionEnd(event: CompositionEvent) {
+  composing = false
+  compositionJustEnded = true
+  const el = event.target as HTMLInputElement
+  compositionValue = compositionDraft || el.value
+  el.value = compositionValue
+  await commitInput(event)
 }
 
 async function onFocus(event: FocusEvent) {
@@ -309,7 +358,7 @@ async function onBlur(event: FocusEvent) {
 }
 
 async function onClick(event: MouseEvent) {
-  if (!suggest.value || props.disabled) return
+  if (!suggest.value || props.disabled || readOnly.value) return
   openSuggest()
   if (!focused.value) inputEl.value?.focus()
   await emitEvent('click', rawValue.value, event)
@@ -318,7 +367,7 @@ async function onClick(event: MouseEvent) {
 async function toggleRevealPassword() {
   if (!canRevealPassword.value) return
   const eventName = revealed.value ? 'encrypt' : 'review'
-  if (!(await emitEvent(eventName, rawValue.value))) return
+  if (!(await emitEvent(eventName, rawValue.value, undefined, true))) return
   revealed.value = !revealed.value
 }
 
@@ -493,6 +542,8 @@ const textApi = {
     if (type === 'clear') await clearValue()
     else if (type === 'reset') await resetValue()
     else if (type === 'focus') await nextTick(focus)
+    else if (type === 'review') revealed.value = true
+    else if (type === 'encrypt') revealed.value = false
   },
 }
 
@@ -532,7 +583,8 @@ watch(
       :class="{
         'vamis-text-control--with-addon': !!addOn,
         'is-focused': focused,
-        'is-disabled': disabled,
+        'is-disabled': disabled || readOnly,
+        'is-readonly': readOnly,
       }"
     >
       <div
@@ -574,11 +626,15 @@ watch(
           :size="suggest ? 10 : undefined"
           :placeholder="nativePlaceholder"
           :disabled="disabled"
+          :readonly="readOnly"
           :maxlength="maxLength"
           :minlength="minLength"
           :autocomplete="nativeAutoComplete"
           :class="nativeClass"
           @input="onInput"
+          @compositionstart="onCompositionStart"
+          @compositionupdate="onCompositionUpdate"
+          @compositionend="onCompositionEnd"
           @focus="onFocus"
           @blur="onBlur"
           @keydown="onKeydown"

@@ -5,8 +5,8 @@ outline: deep
 
 # InputPassword 密码输入框
 
-::: info 实现进度 90% · 进行中
-`input-text` 别名。主路径已对齐：默认 `revealPassword` 显隐钮、`revealPassword: false` 关掉。事件 / 动作与输入框相同。缺 `themeCss`。
+::: info 实现进度 94% · 进行中
+`input-text` 别名。主路径已对齐：默认 `revealPassword` 显隐钮、`revealPassword: false` 关掉；`readOnly`、IME 合成态、`review` / `encrypt` 事件与组件动作均已接。缺 `themeCss`。
 :::
 
 `input-password` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -48,15 +48,16 @@ body:
 
 ## 事件表
 
-请参考[输入框](./input-text)。点显隐钮会派发 `review`（切到明文）/ `encrypt`（切回密文）；动作被 `prevented` 时不切换。
+请参考[输入框](./input-text)。点显隐钮会派发 `review`（切到明文）/ `encrypt`（切回密文）；事件被 `prevented` 或 `stopped` 时不切换。
 
 ## 动作表
 
-请参考[输入框](./input-text)。
+请参考[输入框](./input-text)。密码另有 `review`（切明文）/ `encrypt`（切密文）组件动作，即使 `revealPassword: false` 隐藏了按钮也可由其他组件触发。
 
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- `review` / `encrypt` 对齐 Amis 源码，Amis 文档页未列这两条。
+- `review` / `encrypt` 对齐 Amis 源码，Amis 文档页未列这两条；组件动作与事件同名。
+- `readOnly` 使用 disabled 皮但保留显隐钮；IME 合成结束后才写表单。
 - 焦点环走 token `box-shadow`，不搬 `.cxd-TextControl`。

@@ -6,6 +6,7 @@ import {
   releaseConfirmHost,
   settleConfirm,
   useConfirmState,
+  useOverlayOwner,
 } from '@vamis/core'
 import {
   Button,
@@ -19,6 +20,7 @@ import {
 } from '@vamis/ui'
 
 const state = useConfirmState()
+const overlayOwner = useOverlayOwner()
 const hostId = ref(0)
 const current = computed(() => (state.primaryHost === hostId.value ? state.current : null))
 let settling = false
@@ -57,6 +59,7 @@ function preventOutside(event: Event) {
     <DialogContent
       v-if="current"
       data-vamis-confirm
+      :data-vamis-overlay-owner="overlayOwner || undefined"
       overlay-class="vamis-confirm-overlay"
       :class="[dialogSizeClass({ size: current.size }), current.className]"
       :show-close-button="false"

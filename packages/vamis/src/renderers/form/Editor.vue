@@ -9,6 +9,7 @@ import {
   runOnEvent,
   useFormApi,
   useOverlay,
+  useOverlayOwner,
   useScope,
   useScoped,
   type SchemaObject,
@@ -29,6 +30,7 @@ const props = defineProps<{
   data?: Record<string, any>
   disabled?: boolean
 }>()
+const overlayOwner = useOverlayOwner()
 
 const emit = defineEmits<{
   change: [string]
@@ -256,6 +258,7 @@ watch(fullscreen, async () => {
     <Teleport to="body" :disabled="!fullscreen">
       <div
         class="vamis-monaco relative w-full min-w-0 overflow-visible rounded-md border"
+        :data-vamis-overlay-owner="overlayOwner || undefined"
         :class="{
           'ring-1 ring-ring': focused,
           'vamis-monaco--fullscreen': fullscreen,

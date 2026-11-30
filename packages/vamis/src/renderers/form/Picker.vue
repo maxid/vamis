@@ -34,6 +34,7 @@ import {
   useEnv,
   useFormApi,
   useOverlay,
+  useOverlayOwner,
   useScope,
   useScoped,
   type SchemaObject,
@@ -53,6 +54,7 @@ const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 const fieldApi = useFieldValue()
 const env = useEnv()
+const overlayOwner = useOverlayOwner()
 const viewData = useData()
 const scoped = useScoped()
 const overlay = useOverlay()
@@ -699,7 +701,11 @@ watch(
       :open="open"
       @update:open="open = $event"
     >
-      <DialogContent class="vamis-picker__dialog" :show-close-button="false">
+      <DialogContent
+        class="vamis-picker__dialog"
+        :data-vamis-overlay-owner="overlayOwner || undefined"
+        :show-close-button="false"
+      >
         <DialogHeader class="vamis-picker__dialog-header">
           <DialogTitle>{{ schema.modalTitle || '请选择' }}</DialogTitle>
           <DialogCloseButton class="vamis-picker__dialog-close" />
@@ -724,6 +730,7 @@ watch(
       <SheetContent
         class="vamis-picker__drawer"
         :class="pickerDrawerClass"
+        :data-vamis-overlay-owner="overlayOwner || undefined"
         :style="pickerDrawerStyle"
         side="right"
         :show-close-button="false"
