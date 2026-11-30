@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-11-26（汇总 **62%**、≥80% **49**、≥50% **111**；已完成 9；测试 **1482**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 / 移动 **15/30**，P0 0）
+- 最近核对：2026-11-30（汇总 **64%**、≥80% **51**、≥50% **111**；已完成 9；测试 **1514**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **14/30** / 移动 **14/30**、InputTable 桌面 / 移动 **8/48**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -66,13 +66,13 @@
 
 | 分类 | 已完成 / 总数 | 进行中 | 未开始 | 平均进度 | ≥50%（主路径可用） | ≥80%（接近标准） |
 |------|---------------|--------|--------|----------|-------------------|------------------|
-| 布局 | 2 / 15 | 13 | 0 | 73% | 15 | 4 |
-| 功能 | 0 / 12 | 12 | 0 | 72% | 11 | 6 |
-| 数据输入 | 4 / 72 | 68 | 0 | 58% | 44 | 19 |
+| 布局 | 1 / 15 | 14 | 0 | 74% | 15 | 4 |
+| 功能 | 0 / 12 | 12 | 0 | 73% | 11 | 6 |
+| 数据输入 | 5 / 72 | 67 | 0 | 60% | 44 | 21 |
 | 数据展示 | 0 / 44 | 44 | 0 | 62% | 32 | 14 |
 | 反馈 | 3 / 5 | 2 | 0 | 92% | 5 | 4 |
 | 其他 | 0 / 7 | 7 | 0 | 58% | 4 | 2 |
-| **合计** | **9 / 155** | **146** | **0** | **62%** | **111** | **49** |
+| **合计** | **9 / 155** | **146** | **0** | **64%** | **111** | **51** |
 
 侧栏已无未开始项。当前已完成 `container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`；`page` 因 `pullRefresh` 未接按标准降为进行中。2026-11-16 把「主路径 + 缺 themeCss」顶到 80%+ 的一批打回 40–70%（布局壳、包装器、对照大面积失败）。≥80 只留给双站核过、剩余缺口可数的项。
 
@@ -137,7 +137,7 @@
 
 ---
 
-## 布局（1/15，均 73%）
+## 布局（1/15，均 74%）
 
 侧栏 14 项 + 文档有页但未进侧栏的 `switch-container`。
 
@@ -161,7 +161,7 @@
 
 ---
 
-## 功能（0/12，均 72%）
+## 功能（0/12，均 73%）
 
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
@@ -169,7 +169,7 @@
 | `app` | App 多页应用 | `/components/app` | `/zh-CN/components/app` | 进行中 | 55% | 主路径可交互（未逐章节两站核完，不进 80%）：`pages` 分组 / 相对 `url`、`schema` 内嵌、`link`、`visible: false`、`isDefaultPage` 当 404、`brandName` / 槽位。缺 hash 路由、`schemaApi` / `api`、`redirect` / `rewrite` | P0 |
 | `button` | Button 按钮 | `/components/button` | `/zh-CN/components/button` | 进行中 | 96% | `action` 别名，同一渲染器。文档主路径已对齐 `level` / `size` / `block`、`loading` / `loadingOn`、`tooltip` / `disabledTip` / `tooltipPlacement`。`secondary` / `dark` / `light` 与尺寸阶梯按 cxd 转写；空 label + icon 默认 32×32。复杂行为见 Action | P0 |
 | `button-group` | ButtonGroup 按钮组 | `/components/button-group` | `/zh-CN/components/button-group` | 进行中 | 92% | `buttons` / `body`、`vertical`、`tiled`、`btnLevel`；相邻 `.vamis-node` 1px 负缝 + 首尾圆角；hover/focus 抬 wrapper 避免缺边。`btnActiveLevel` 归 ButtonGroupSelect。对照桌面 **4/4**、移动 **4/4**（P0 0） | P0 |
-| `breadcrumb` | Breadcrumb 面包屑 | `/components/breadcrumb` | `/zh-CN/components/breadcrumb` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`items` / `source`、默认 `>`、`dropdown`、中间项 `labelMaxLength`。缺 tooltip 浮层 | P0 |
+| `breadcrumb` | Breadcrumb 面包屑 | `/components/breadcrumb` | `/zh-CN/components/breadcrumb` | 进行中 | 68% | 主路径可交互（未逐章节两站核完，不进 80%）：`items` / `source`、默认 `>`、`dropdown`、中间项 `labelMaxLength`；dropdown 改用 `VamisOverlay` Teleport，不被裁切。桌面 / 移动 **5/5**。缺独立 tooltip / fontawesome 专项 | P0 |
 | `custom` | Custom 自定义组件 | `/components/custom` | `/zh-CN/components/custom` | 进行中 | 15% | **占位**：`html` 直通或渲染 `body`，不执行 onMount JS | P0 |
 | `dropdown-button` | DropDownButton 下拉按钮 | `/components/dropdown-button` | `/zh-CN/components/dropdown-button` | 进行中 | 88% | 文档主路径已对齐：`buttons` 分组、`closeOnClick` / `closeOnOutside`、`trigger: hover`、`hideCaret`、`defaultIsOpened`、`tooltip` / `placement` / `disabledTip`。菜单 `ul>li` + Action `isMenuItem`（不是完整 Button），贴触发器 `VamisOverlay`。缺菜单进出动画 | P0 |
 | `service` | Service 功能型容器 | `/components/service` | `/zh-CN/components/service` | 进行中 | 70% | 主路径已对齐：独立 Scope（私有值不写回 Page）、静态 `data`、`api` 拉数、`schemaApi` 子 schema（含 `controls` 表单项）、`initFetch` / `initFetchSchema`、`reload` / `rebuild` / `setValue`、接口联动（`isApiOutdated` 只比父域，请求 `{ ...store, ...props.data }` 父域后写）、`interval` 轮询 / `silentPolling` / `stopAutoRefreshWhen`、顶部错误 Alert、`init` / `fetchInited` / `fetchSchemaInited`。Spinner overlay 绝对定位，不改已渲染盒模型。文档章节对标 Amis（jsonp / js / ws / dataProvider 未接占位）。对照桌面 **8/14**、移动 **8/14**（P0 0）。缺 `dataProvider` / `ws` / jsonp / `js:` schemaApi | P0 |
@@ -180,7 +180,7 @@
 
 ---
 
-## 数据输入（3/72，均 58%）
+## 数据输入（5/72，均 60%）
 
 Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表单项（D6），必须进清单。
 
@@ -198,7 +198,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `checkboxes` | Checkboxes 复选框 | `/components/form/checkboxes` | `/zh-CN/components/form/checkboxes` | 进行中 | 55% | 能多选；列数/全选未齐 | P0 |
 | `input-city` | InputCity 城市选择器 | `/components/form/input-city` | `/zh-CN/components/form/input-city` | 进行中 | 25% | **精简**：内置 3 省示例，非全国数据 | P0 |
 | `input-color` | InputColor 颜色选择器 | `/components/form/input-color` | `/zh-CN/components/form/input-color` | 进行中 | 50% | 能选色；预设/格式未齐 | P0 |
-| `combo` | Combo 组合 | `/components/form/combo` | `/zh-CN/components/form/combo` | 进行中 | 57% | 默认 `multiple: false`、内嵌 `mode: row` 横排；每行应用 items 默认值，支持 Definitions 条件递归展开。横排行距 4、items 底距 8、删除 14×30 图标、新增 72×32 默认按钮；Radio 列按 16 圆点 / 8 内缝 / 8 外缝收口。375px 内部 Form-row 堆叠、删除降为 14×20。对照桌面 / 移动 **15/30**（P0 0）。缺 multiLine / 拖拽 / 子项 api / 扁平模式、独立 Scope | P0 |
+| `combo` | Combo 组合 | `/components/form/combo` | `/zh-CN/components/form/combo` | 进行中 | 72% | 默认 `multiple: false`、内嵌 `mode: row`；`multiLine`、`minLength` / `maxLength`、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique` 主路径已接。Tabs 使用纯索引标题、内容宽 Tab，新增项位于 links 列表内；拖拽、分页、add / delete / tabsChange 已接；unique 提交校验并禁用其他行已选 Select。对照桌面 **14/30**、移动 **14/30**（P0 0）。缺父级同步、子项 api、组件动作 | P0 |
 | `condition-builder` | ConditionBuilder 条件组合 | `/components/form/condition-builder` | `/zh-CN/components/form/condition-builder` | 进行中 | 35% | **精简**：基础规则组；缺公式/嵌套组/日期控件 | P0 |
 | `input-date` | InputDate 日期选择器 | `/components/form/input-date` | `/zh-CN/components/form/input-date` | 进行中 | 92% | 日历点选、format/inputFormat、相对值、minDate/maxDate（日 + 年/月面板都禁范围外）、shortcuts、utc/embed、change/focus/blur、clear/reset/setValue 已接。弹层 Teleport 到 body（z-index 1000 / popOverContainerSelector）；Amis auto 翻转（下左→下右→上左→上右）；日历层 240×290，popover padding 0。与 calendar 共用 DateCalendarPanel。弹层 `--cal-*`（深色 alias Select 菜单 `#182230`）。窄屏默认滚轮 PopUp（320px / 年/月/日 / 取消确认；PopUp height 进出动画）。缺 `mobileCalendarMode: calendar`、schedules | P0 |
 | `input-datetime` | InputDatetime 日期时间 | `/components/form/input-datetime` | `/zh-CN/components/form/input-datetime` | 进行中 | 62% | `input-date` 别名，已接日期+时分秒与窄屏滚轮；时分秒约束与 `mobileCalendarMode: calendar` 未齐 | P0 |
@@ -223,9 +223,9 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `location-picker` | LocationPicker 地理位置 | `/components/form/location-picker` | `/zh-CN/components/form/location-picker` | 进行中 | 25% | **精简**：地址/经/纬三个输入框，无地图 | P0 |
 | `uuid` | UUID 随机 ID | `/components/form/uuid` | `/zh-CN/components/form/uuid` | 进行中 | 70% | 能生成；仍走扁平 name | P0 |
 | `matrix-checkboxes` | MatrixCheckboxes 矩阵勾选 | `/components/form/matrix-checkboxes` | `/zh-CN/components/form/matrix-checkboxes` | 进行中 | 40% | 已注册，行列数据精简 | P0 |
-| `nested-select` | NestedSelect 级联选择器 | `/components/form/nestedselect` | `/zh-CN/components/form/nestedselect` | 进行中 | 45% | 能级联；`cascader-select` 别名未注册 | P0 |
+| `nested-select` | NestedSelect 级联选择器 | `/components/form/nestedselect` | `/zh-CN/components/form/nestedselect` | 进行中 | 48% | 能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 别名未注册 | P0 |
 | `input-number` | InputNumber 数字输入 | `/components/form/input-number` | `/zh-CN/components/form/input-number` | 进行中 | 89% | 主路径已对齐：步进/精度/min-max、前后缀与千分位、单位、enhance、大数、resetValue / clearValueOnEmpty、change/blur/focus、clear/reset/setValue；单位选择桌面 Overlay / 移动 `VamisPopUp`，深色与 375px 已核，两端 UI 回归已接。缺 themeCss 与单位弹层焦点细节 | P0 |
-| `input-password` | InputPassword 密码 | `/components/form/input-password` | `/zh-CN/components/form/input-password` | 进行中 | 90% | `input-text` 别名；默认 `revealPassword` 显隐钮，`false` 关掉。缺 `themeCss` | P0 |
+| `input-password` | InputPassword 密码 | `/components/form/input-password` | `/zh-CN/components/form/input-password` | 进行中 | 94% | `input-text` 别名；默认 `revealPassword` 显隐钮，`false` 关掉；`review` / `encrypt` 同时支持事件和组件动作，事件 `prevented` / `stopped` 均阻止切换。`readOnly` 落原生 readonly 与 `is-disabled` 皮，保留显隐钮、去掉清除钮；IME 合成结束才写表单。显隐钮 `20×14` / 图标 14 / 横内边距 3，输入内盒 `4×10` / native 23 与 Amis 实测一致。桌面 / 移动 **2/2**、深色 / 375px 已核。缺 `themeCss` | P0 |
 | `picker` | Picker 列表选择器 | `/components/form/picker` | `/zh-CN/components/form/picker` | 进行中 | 99% | 默认 trigger 对齐 Amis 单输入框：tag 内嵌 × / label 点击 itemClick / picker icon，`size` 不锁宽，trigger 满值列。默认弹框按 Amis `Picker.buildSchema()` 生成 CRUD `mode: list`：500px 内容、42.5 行高、brand-10 / brand-4 选中行、15px 列表右缩；`value + primaryField` 回填已有选中，分页切换不覆盖完整 option，source 后到时会用完整 option pool 把 `{id}` 描述符 enrich 成 label；无 bulkActions 不显示普通计数，多选另显示 `Crud-selection`。`modalMode: drawer` 桌面 500px / header 54 / footer 57，375px 全宽；`overflowConfig.maxTagCount` / `displayPosition` / `overflowTagPopover` / `overflowTagPopoverInCRUD`、`itemClearable`、`strictMode`、`staticItemClick` 已接。`pickerSchema` 注入 checkOnItemClick / pickerMode / keepItemSelectionOnPageChange，完整 selectedItems 写回；`change` 写值前派发。CRUD `mode: table/list/cards` 均可通过 same selectedItems 桥接；`table` 的 `children` 行树默认折叠、单分支展开、多选级联，树表 375 / 深色已核；文档主 TOC、内嵌模式、visibleOn 与 maxTagCount 两节均已挂 live schema，mock `/api/mock2/crud/tree` 返回树行；sample 无 perPage 返回全量。对照桌面 / 移动 **8/9**（P0 0；余 1 为 Amis `${selectedValue}` 对比器读数差）。 | P0 |
 | `input-quarter` | InputQuarter 季度 | `/components/form/input-quarter` | `/zh-CN/components/form/input-quarter` | 进行中 | 45% | DatePart 精简 | P0 |
 | `input-quarter-range` | InputQuarterRange 季度范围 | `/components/form/input-quarter-range` | `/zh-CN/components/form/input-quarter-range` | 进行中 | 45% | DatePartRange 精简 | P0 |
@@ -240,9 +240,9 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `input-sub-form` | InputSubForm 子表单 | `/components/form/input-sub-form` | `/zh-CN/components/form/input-sub-form` | 进行中 | 45% | 能嵌表单；弹层/多选未齐 | P0 |
 | `switch` | Switch 开关 | `/components/form/switch` | `/zh-CN/components/form/switch` | 进行中 | 93% | 主路径已对齐：`trueValue` / `falseValue`（宽松相等，默认 true/false）、`option` 右侧说明、`onText` / `offText`（字符串 / IconSchema / SchemaCollection）、`size` sm/md（44×20 / 28×16，滑块 16/12 + 2px 边、30 圆角，`--switch-*`）、`loading` / `loadingOn`（不可操作，转圈画在滑块位）、`change`、`clear` / `reset` / `setValue`（`componentId` 按 id 跨数据域，form 外按钮可点 form 内；`componentName` 沿父链）、静态态。原生 checkbox 的 `:focus-visible` 把共享 focus ring 画在开关轨道；深色 / 375px 已核。文档按 Amis 章节改写（含 `id` + `componentId` 动作示例、`loadingOn` + ajax 异步链），属性 / 事件 / 动作表齐全。对照桌面 **14/14**、移动 **14/14**（P0 0）。缺 `themeCss` | P0 |
 | `static` | Static 静态展示 | `/components/form/static` | `/zh-CN/components/form/static` | 进行中 | 85% | 主路径已对齐：`value` / `name` 数据域映射、`text` / `tpl`、`static-xxx` 泛型（`static-json` / `static-date` / `static-datetime` / `static-mapping` / `static-progress` / `static-images` 等经 test 兜底）、`copyable`（默认 `${name \| raw}`，content/tooltip）、`popOver` 右侧、`borderMode` full/half/none、空值 `-`、整表单 `static` 仍展示。文档按 Amis 章节改写。对照桌面 **5/5**、移动 **5/5**（P0 0）。缺 `quickEdit`（快速编辑 / saveImmediately / mode） | P0 |
-| `input-table` | InputTable 表格 | `/components/form/input-table` | `/zh-CN/components/form/input-table` | 进行中 | 46% | 能行内编辑，单元格 `radio` 支持整列互斥；子 api、增删校验未齐 | P0 |
+| `input-table` | InputTable 表格 | `/components/form/input-table` | `/zh-CN/components/form/input-table` | 进行中 | 51% | 能行内编辑，单元格 `radio` 支持整列互斥；`addable` / `removable` 控制行级增删，操作列按能力显隐；`children` 行树支持展开 / 收起，新增行默认进入 check / close 待确认态。桌面 / 移动 **8/48**（P0 0）；子 api、编辑确认与增删校验未齐 | P0 |
 | `input-tag` | InputTag 标签选择器 | `/components/form/input-tag` | `/zh-CN/components/form/input-tag` | 进行中 | 50% | 能回车加标签 | P0 |
-| `input-text` | InputText 输入框 | `/components/form/input-text` | `/zh-CN/components/form/input-text` | 进行中 | 92% | 主路径已齐（addOn/清值/计数/边框/事件动作）；hover 走 `--primary`、half 保留圆角、addOn 1px 竖缝；focus 3px glow 包整组；选择器 CONTAINS 排序+高亮，贴输入框 `VamisOverlay`（窄屏也是）；`creatable: false` 选中 focus 仍显示 `TextControl-value`；多选 tag 小叉 `VamisClose`、label 60px 才省略；`revealPassword` 已接；`source` reload 时控件右侧 `Spinner icon=reload size=sm`。缺 `themeCss` | P0 |
+| `input-text` | InputText 输入框 | `/components/form/input-text` | `/zh-CN/components/form/input-text` | 进行中 | 94% | 主路径已齐（addOn/清值/计数/边框/事件动作）；hover 走 `--primary`、half 保留圆角、addOn 1px 竖缝；focus 3px glow 包整组；选择器 CONTAINS 排序+高亮，贴输入框 `VamisOverlay`（窄屏也是）；`creatable: false` 选中 focus 仍显示 `TextControl-value`；多选 tag 小叉 `VamisClose`、label 60px 才省略；`revealPassword` / `review` / `encrypt` 已接；`readOnly`、IME 合成态与 Amis 输入内盒已对齐；`source` reload 时控件右侧 `Spinner icon=reload size=sm`。桌面 / 移动 **24/24**。缺 `themeCss` | P0 |
 | `textarea` | Textarea 多行输入框 | `/components/form/textarea` | `/zh-CN/components/form/textarea` | 进行中 | 92% | 主路径已对齐：`minRows` / `maxRows` 自适应高度（默认 3/20）、`trimContents` 失焦裁剪、`readOnly`、`showCounter` / `maxLength`、`clearable` / `resetValue`、`borderMode`、静态 `multiline-text`；`change` / `focus` / `blur`、`clear` / `reset` / `focus` / `setValue`。桌面 counter 为整条底部覆盖层，textarea 计数态底 padding 23；readOnly 使用 disabled 皮并保留 clearable；reset 后聚焦；375px 无边框、card 底、16/24。清空高度 0.2s 过渡，Ctrl/⌘+Z 撤销（Vamis 增强）。对照桌面 / 移动 **8/8**（P0 0）。仅缺 `themeCss` | P0 |
 | `input-time` | InputTime 时间 | `/components/form/input-time` | `/zh-CN/components/form/input-time` | 进行中 | 60% | `input-date` 别名，已接时间面板与窄屏滚轮；桌面仍是下拉，时间约束未齐 | P0 |
 | `input-time-range` | InputTimeRange 时间范围 | `/components/form/input-time-range` | `/zh-CN/components/form/input-time-range` | 进行中 | 45% | 已注册 | P0 |
@@ -267,7 +267,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 |------|------|------|------|------|------|------|------|
 | `crud` | CRUD 增删改查 | `/components/crud` | `/zh-CN/components/crud` | 进行中 | 73% | 文档基本用法对标 Amis：`api` + sample 列（engine/browser/…）+ operation 详情/删除。operation 按钮逐项进入 `SchemaRenderer`，共用 `visibleOn` / `hiddenOn` / `disabledOn` 与 `runAction`，不再由手写 `runColumnAction` 绕过动作传播；AJAX 默认刷新内部 `crudTarget`。桌面 **63/92** / 移动 **63/92**（P0 0）。`mode: cards` 的 headerToolbar 注入 Cards-toolbar（默认 bulkActions）。补 `mode: list` 的 Amis ListItem 行盒模型、`pickerMode` single/multiple 整行选择、`value + primaryField` 选中回填、多选 `Crud-selection`（已选统计 / 标签删除 / 清空 / 收纳浮层）、`getData().selectedItems`、无 API 本地分页与远程 API 翻页都保留完整 selected option，不把旧标签退化为 id/value。`footerToolbar` 支持 statistics / pagination / 自定义节点，保留作者 `layout` 与 `showPageInput`。`mode: table` 的 `children` 行树按 Amis 默认折叠、单分支展开、父/子级联选择，并复用 core `tableBuildRows/tableFlattenRows`。`columns-toggler` 支持显式工具栏节点和 `columnsTogglable` auto 注入。底栏 40px float+clearfix；切页表格区 `Spinner overlay`。toolbar 高走 `--crud-toolbar-h`（紧凑 30 / 舒适 36）。补 `loadDataOnce` / `syncLocation` / quickEdit / 表达式 matchFunc；缺 Amis JS 函数匹配（D10）、列拖拽排序、table 模式 headerToolbar 关键字 | P0 |
 | `table` | Table 表格 | `/components/table` | `/zh-CN/components/table` | 进行中 | 88% | 2026-11-17 修：`isHead` 列表头底边改回灰 `--border`（表头样式示例行线）、指定行 setValue 始终 merge、田图标列显隐、超级表头 resizer、`rowClassNameExpr` 高亮、总结行 `|sum`、无外边框、固定列 sticky、首行/空态无顶边。对照桌面 **65/65**（P0 0）。未接 `reUseRow`、`export-excel`；逐章节的深色双站核对没做完 | P0 |
-| `table2` | Table2 表格 | `/components/table2` | `/zh-CN/components/table2` | 进行中 | 70% | 文档主路径已对齐：`source` 默认 `${items}`、`title` / `footer`、列 `title`/`name`/`type`、`rowSelection` 多选/单选/`rowClick`/`selectedRowKeys`/`disableOn`/选择菜单/`maxKeepItemSelectionLength`、`bordered`、`placeholder`、`size`、`columnsTogglable` auto。行高/padding/`size` small·large 走密度 token。多选行间 1px 100% 缩放已修（`separate` / td 底边 / `--table-checked-bg`）。缺展开行、树、固定列、表头分组、拖拽、总结栏、quickEdit | P0 |
+| `table2` | Table2 表格 | `/components/table2` | `/zh-CN/components/table2` | 进行中 | 72% | 文档主路径已对齐：`source` 默认 `${items}`、`title` / `footer`、列 `title`/`name`/`type`、`rowSelection` 多选/单选/`rowClick`/`selectedRowKeys`/`disableOn`/选择菜单/`maxKeepItemSelectionLength`、`bordered`、`placeholder`、`size`、`columnsTogglable` auto；选择菜单改走 `VamisOverlay` Teleport。桌面 / 移动 **64/73**（P0 0）。行高/padding/`size` small·large 走密度 token。多选行间 1px 100% 缩放已修（`separate` / td 底边 / `--table-checked-bg`）。缺展开行、树、固定列、表头分组、拖拽、总结栏、quickEdit | P0 |
 | `table-view` | Table View 表格视图 | `/components/table-view` | `/zh-CN/components/table-view` | 进行中 | 65% | 对照 7 例盒模型已齐：边框/内边距 token、colspan/rowspan（缺省不再写成 0）、caption 居中。缺编辑器拖格子 | P0 |
 | `calendar` | Calendar 日历日程 | `/components/calendar` | `/zh-CN/components/calendar` | 进行中 | 88% | 周一 7 列紧凑月历，与 input-date 共用 DateCalendarPanel。SVG 箭头；点年/月切换（窄屏 取消/确认）；点击日程点弹出内容（默认 dialog，可 scheduleAction）。largeMode 跨日连条；后一天透明占位可点，payload 是当天重叠日程。面板 `--cal-*`（深色跟 Select 菜单）。缺 change/click / setValue | P0 |
 | `card` | Card 卡片 | `/components/card` | `/zh-CN/components/card` | 进行中 | 70% | 主路径可交互（未逐章节两站核完，不进 80%）：header/body/actions、href 优先于 itemAction、media、toolbar、标签/按钮/文本/单元格、配置工具栏、属性表四列。actions 走 Card-action `<a>`，dropdown 跟 `--primary`；副标题 text-6。缺 `themeCss`、Cards 拖拽排序 | P0 |
@@ -284,7 +284,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `image` | Image 图片 | `/components/image` | `/zh-CN/components/image` | 进行中 | 90% | `src`/`name`、标题/说明、默认 110px 缩略图、`thumbMode`/`thumbRatio`、高宽、`imageMode: original`、`enlargeAble` 放大层、`originalSrc`、`href`、`clickAction`、click/mouseenter/mouseleave、`preview`/`zoom`、放大工具栏（白底 40px SVG + 关闭钮左滑 tooltip）。`h-stretch` 吃满父级（包装层不再 inline-block）。`static-image` 走 FormItem。缺 CRUD `enlargeWithGallary` 图集、`hoverMode`、`themeCss` | P0 |
 | `images` | Images 图片集 | `/components/images` | `/zh-CN/components/images` | 进行中 | 50% | 能平铺 | P0 |
 | `grid-nav` | GridNav 宫格导航 | `/components/grid-nav` | `/zh-CN/components/grid-nav` | 进行中 | 50% | 能宫格；仅此处读了 `badge` | P0 |
-| `json` | Json | `/components/json` | `/zh-CN/components/json` | 进行中 | 50% | 轻量递归树：JSON.parse / levelExpand / displayDataTypes / sortKeys / enableClipboard / quotesOnKeys / ellipsisThreshold；折叠、`{ N items` 摘要、闭合括号和 key / string / integer / boolean / null 色号对齐 `react-json-view rjv-default`，使用方形 `+/-`。Form debug 复用本渲染器；缺编辑、搜索、路径复制、大对象虚拟化 | P0 |
+| `json` | Json | `/components/json` | `/zh-CN/components/json` | 进行中 | 50% | 轻量递归树：JSON.parse / levelExpand / displayDataTypes / sortKeys / enableClipboard / quotesOnKeys / ellipsisThreshold；折叠、`{ N items` 摘要、闭合括号、每级 20px 嵌套缩进和 key / string / integer / boolean / null 色号对齐 `react-json-view rjv-default`，使用方形 `+/-`。Form debug 复用本渲染器；缺编辑、搜索、路径复制、大对象虚拟化 | P0 |
 | `link` | Link 链接 | `/components/link` | `/zh-CN/components/link` | 进行中 | 85% | 主路径已对齐：`href` 插值 / `body` 与 SchemaNode、`blank`（默认 true）/ `htmlTarget`、`title`、`disabled`（`--link-disabled-color` `#b8babf`，无下划线）、`icon` / `rightIcon`、`badge`、`className` / `style`、`static-link`；文档按 Amis 章节改写。对照桌面 **5/5**、移动 **5/5**（P0 0）。余项：`env.tracker` 埋点 | P0 |
 | `list` | List 列表 | `/components/list` | `/zh-CN/components/list` | 进行中 | 90% | 文档主路径已对齐：Service `source`、选择 / `itemAction`、字母索引条、`itemClick`、`select` / `selectAll` / `clearAll` / `initDrag` / `setValue`。行 flex 垂直居中；勾选与 Table2 共用 Checkbox / `.vamis-radio-dot`；点行可选；索引条 sticky 随页面滚动并自动定位（不要 400px 内部滚动）；`initDrag` 整行可拖。对照桌面 **20/20**、移动 **20/20**（P0 0，含 typography list-style；字母索引条已收割）。缺 `submitQuickEdit`、CRUD list 模式联动 | P0 |
 | `log` | Log 实时日志 | `/components/log` | `/zh-CN/components/log` | 进行中 | 25% | **精简**：静态分行，无轮询/ANSI | P0 |
@@ -432,7 +432,7 @@ flowchart LR
 | 8 | `action` | `icon`、`tpl`、`tooltip-wrapper`、`badge`、`toast` | 8 | 33 | 437 | 437 | P0 | 进行中 | 95% |
 | 9 | `container` | `tpl` | 9 | 23 | 308 | 308 | P0 | 已完成 | 100% |
 | 10 | Options（契约） | FormItem | 6 | 9 | 123 | 161 | P0 | 进行中 | 95% |
-| 11 | `input-text` | FormItem、Options、`action` | 5 | 12 | 161 | 161 | P1 | 进行中 | 92% |
+| 11 | `input-text` | FormItem、Options、`action` | 5 | 12 | 161 | 161 | P1 | 进行中 | 94% |
 | 12 | `spinner` | `tpl` | 9 | 7 | 100 | 148 | P1 | 已完成 | 100% |
 | 13 | `select` | FormItem、Options、`spinner` | 5 | 11 | 148 | 148 | P1 | 已完成 | 100% |
 | 14 | `checkbox` | FormItem | 6 | 8 | 110 | 134 | P1 | 进行中 | 90% |
@@ -550,7 +550,7 @@ flowchart LR
 | 126 | `input-group` | `container`、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 55% |
 | 127 | `location-picker` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 25% |
 | 128 | `uuid` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 70% |
-| 129 | `input-password` | `input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 90% |
+| 129 | `input-password` | `input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 94% |
 | 130 | `input-repeat` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 40% |
 | 131 | `input-verification-code` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 50% |
 | 132 | `chained-select` | `select` | 4 | 0 | 4 | 4 | P2 | 进行中 | 50% |
@@ -568,9 +568,9 @@ flowchart LR
 | 144 | `list-select` | `select`、`list` | 4 | 0 | 4 | 4 | P2 | 进行中 | 50% |
 | 145 | `input-kvs` | `input-kv`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 45% |
 | 146 | `input-array` | `form`、`action`、`input-text`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 50% |
-| 147 | `combo` | `form`、`action`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 57% |
+| 147 | `combo` | `form`、`action`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 72% |
 | 148 | `input-sub-form` | `form`、`action`、`service`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 45% |
-| 149 | `input-table` | `form`、`table`、`action`、`input-text`、`select`、`checkbox` | 3 | 0 | 3 | 3 | P2 | 进行中 | 46% |
+| 149 | `input-table` | `form`、`table`、`action`、`input-text`、`select`、`checkbox` | 3 | 0 | 3 | 3 | P2 | 进行中 | 51% |
 | 150 | `json-schema-editor` | `json-schema`、`form`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 30% |
 | 151 | `wizard` | `form`、`action`、`panel` | 3 | 0 | 3 | 3 | P2 | 进行中 | 50% |
 | 152 | `transfer-picker` | `transfer`、`picker` | 3 | 0 | 3 | 3 | P2 | 进行中 | 45% |
@@ -593,7 +593,7 @@ flowchart LR
 | `list-item` / `flex-item` | 布局/展示 | 子节点 type | 40% | `/components/list、/components/flex` | `/zh-CN/components/list、/zh-CN/components/flex` |
 | `users-select` | 数据输入 | **精简**：内置 3 个用户 | 25% | — | — |
 | `icon-picker` / `icon-select` | 数据输入 | **精简**：8 个字符图标 | 25% | — | — |
-| `input-email` / `input-url` / `text` / `native-*` | 数据输入 | `input-text` 别名 | 92% | `/components/form/input-text` | `/zh-CN/components/form/input-text` |
+| `input-email` / `input-url` / `text` / `native-*` | 数据输入 | `input-text` 别名 | 94% | `/components/form/input-text` | `/zh-CN/components/form/input-text` |
 | `multi-select` | 数据输入 | `select` 别名 | 100% | `/components/form/select` | `/zh-CN/components/form/select` |
 | `qr-code` | 数据展示 | `qrcode` 别名 | 45% | `/components/qrcode` | `/zh-CN/components/qrcode` |
 | `static-json` / `static-table` | 数据展示 | json/table 别名 | 50% | `/components/json、/components/table` | `/zh-CN/components/json、/zh-CN/components/table` |
@@ -680,7 +680,7 @@ flowchart LR
 | 17 | 功能 | App 多页应用 | `app` | P2 | L 重 | 582 | 95 | 3 | 数据域/子 Schema | [设计](../../design/component/functional/app.md) |
 | 18 | 功能 | Button 按钮 | `button` | P1 | XL 特重 | 1005 | 391 | 1 | 数据域/浮层/动作/子 Schema | [设计](../../design/component/functional/button.md) |
 | 19 | 功能 | ButtonGroup 按钮组 | `button-group` | P1 | M 中 | 94 | 29 | 2 | 子 Schema | [设计](../../design/component/functional/button-group.md) |
-| 20 | 功能 | Breadcrumb 面包屑 | `breadcrumb` | P2 | M 中 | 168 | 93 | 2 | 数据域 | [设计](../../design/component/functional/breadcrumb.md) |
+| 20 | 功能 | Breadcrumb 面包屑 | `breadcrumb` | P2 | M 中 | 168 | 121 | 2 | 数据域 | [设计](../../design/component/functional/breadcrumb.md) |
 | 21 | 功能 | Custom 自定义组件 | `custom` | P2 | M 中 | 235 | 14 | 1 | 子 Schema | [设计](../../design/component/functional/custom.md) |
 | 22 | 功能 | DropDownButton 下拉按钮 | `dropdown-button` | P2 | L 重 | 608 | 251 | 4 | 数据域/浮层/子 Schema | [设计](../../design/component/functional/dropdown-button.md) |
 | 23 | 功能 | Service 功能型容器 | `service` | P1 | XL 特重 | 932 | 303 | 4 | 数据域/浮层/API/动作/子 Schema | [设计](../../design/component/functional/service.md) |
@@ -700,7 +700,7 @@ flowchart LR
 | 37 | 数据输入 | Checkboxes 复选框 | `checkboxes` | P2 | L 重 | 544 | 52 | 3 | 表单 | [设计](../../design/component/form/checkboxes.md) |
 | 38 | 数据输入 | InputCity 城市选择器 | `input-city` | P2 | L 重 | 633 | 50 | 2 | 表单 | [设计](../../design/component/form/input-city.md) |
 | 39 | 数据输入 | InputColor 颜色选择器 | `input-color` | P2 | M 中 | 118 | 48 | 1 | 表单 | [设计](../../design/component/form/input-color.md) |
-| 40 | 数据输入 | Combo 组合 | `combo` | P2 | XL 特重 | 2154 | 124 | 3 | 表单/子 Schema | [设计](../../design/component/form/combo.md) |
+| 40 | 数据输入 | Combo 组合 | `combo` | P2 | XL 特重 | 2154 | 690 | 3 | 表单/子 Schema | [设计](../../design/component/form/combo.md) |
 | 41 | 数据输入 | ConditionBuilder 条件组合 | `condition-builder` | P2 | XL 特重 | 257 | 121 | 5 | 表单 | [设计](../../design/component/form/condition-builder.md) |
 | 42 | 数据输入 | InputDate 日期选择器 | `input-date` | P1 | XL 特重 | 824 | 552 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/input-date.md) |
 | 43 | 数据输入 | InputDatetime 日期时间 | `input-datetime` | P1 | XL 特重 | 824 | 552 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/input-datetime.md) |
@@ -725,7 +725,7 @@ flowchart LR
 | 62 | 数据输入 | LocationPicker 地理位置 | `location-picker` | P2 | L 重 | 216 | 29 | 2 | 表单 | [设计](../../design/component/form/location-picker.md) |
 | 63 | 数据输入 | UUID 随机 ID | `uuid` | P2 | M 中 | 54 | 24 | 2 | 表单 | [设计](../../design/component/form/uuid.md) |
 | 64 | 数据输入 | MatrixCheckboxes 矩阵勾选 | `matrix-checkboxes` | P2 | L 重 | 587 | 54 | 1 | 表单 | [设计](../../design/component/form/matrix-checkboxes.md) |
-| 65 | 数据输入 | NestedSelect 级联选择器 | `nested-select` | P2 | XL 特重 | 1120 | 71 | 1 | 表单 | [设计](../../design/component/form/nestedselect.md) |
+| 65 | 数据输入 | NestedSelect 级联选择器 | `nested-select` | P2 | XL 特重 | 1120 | 81 | 1 | 表单 | [设计](../../design/component/form/nestedselect.md) |
 | 66 | 数据输入 | InputNumber 数字输入 | `input-number` | P1 | L 重 | 703 | 549 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/input-number.md) |
 | 67 | 数据输入 | InputPassword 密码 | `input-password` | P2 | XL 特重 | 1387 | 656 | 1 | 表单/数据域/浮层/API/动作/子 Schema | [设计](../../design/component/form/input-password.md) |
 | 68 | 数据输入 | Picker 列表选择器 | `picker` | P1 | XL 特重 | 911 | 280 | 2 | 表单/数据域/浮层/API/子 Schema | [设计](../../design/component/form/picker.md) |
@@ -742,7 +742,7 @@ flowchart LR
 | 79 | 数据输入 | InputSubForm 子表单 | `input-sub-form` | P2 | L 重 | 648 | 71 | 4 | 表单/子 Schema | [设计](../../design/component/form/input-sub-form.md) |
 | 80 | 数据输入 | Switch 开关 | `switch` | P1 | M 中 | 207 | 260 | 1 | 表单/数据域/浮层/动作/子 Schema | [设计](../../design/component/form/switch.md) |
 | 81 | 数据输入 | Static 静态展示 | `static` | P1 | M 中 | 236 | 139 | 3 | 表单/数据域/浮层/子 Schema | [设计](../../design/component/form/static.md) |
-| 82 | 数据输入 | InputTable 表格 | `input-table` | P2 | XL 特重 | 2412 | 68 | 6 | 表单/子 Schema | [设计](../../design/component/form/input-table.md) |
+| 82 | 数据输入 | InputTable 表格 | `input-table` | P2 | XL 特重 | 2412 | 392 | 6 | 表单/子 Schema | [设计](../../design/component/form/input-table.md) |
 | 83 | 数据输入 | InputTag 标签选择器 | `input-tag` | P2 | L 重 | 786 | 91 | 2 | 表单 | [设计](../../design/component/form/input-tag.md) |
 | 84 | 数据输入 | InputText 输入框 | `input-text` | P1 | XL 特重 | 1387 | 656 | 3 | 表单/数据域/浮层/API/动作/子 Schema | [设计](../../design/component/form/input-text.md) |
 | 85 | 数据输入 | Textarea 多行输入框 | `textarea` | P1 | L 重 | 258 | 320 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/textarea.md) |
@@ -762,7 +762,7 @@ flowchart LR
 | 99 | 数据输入 | InputVerificationCode 验证码 | `input-verification-code` | P2 | M 中 | 103 | 37 | 2 | 表单 | [设计](../../design/component/form/input-verification-code.md) |
 | 100 | 数据展示 | CRUD 增删改查 | `crud` | P1 | XL 特重 | 3359 | 692 | 11 | 浮层/API/动作/子 Schema | [设计](../../design/component/display/crud.md) |
 | 101 | 数据展示 | Table 表格 | `table` | P1 | XL 特重 | 3223 | 2074 | 5 | 浮层/API/动作/子 Schema | [设计](../../design/component/display/table.md) |
-| 102 | 数据展示 | Table2 表格 | `table2` | P2 | XL 特重 | 2352 | 373 | 6 | 子 Schema | [设计](../../design/component/display/table2.md) |
+| 102 | 数据展示 | Table2 表格 | `table2` | P2 | XL 特重 | 2352 | 387 | 6 | 子 Schema | [设计](../../design/component/display/table2.md) |
 | 103 | 数据展示 | Table View 表格视图 | `table-view` | P2 | M 中 | 352 | 59 | 3 | 子 Schema | [设计](../../design/component/display/table-view.md) |
 | 104 | 数据展示 | Calendar 日历日程 | `calendar` | P2 | M 中 | 59 | 188 | 2 | 数据域/浮层 | [设计](../../design/component/display/calendar.md) |
 | 105 | 数据展示 | Card 卡片 | `card` | P1 | XL 特重 | 940 | 319 | 5 | 浮层/子 Schema | [设计](../../design/component/display/card.md) |

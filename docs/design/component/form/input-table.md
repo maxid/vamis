@@ -1,12 +1,12 @@
 # InputTable 表格输入 · `input-table` 设计
 
-> 状态：**进行中 46%** · 复杂度：**XL 特重**
+> 状态：**进行中 51%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-table) · Amis：`/zh-CN/components/form/input-table`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
 ## 0. 一页结论
 
-InputTable 当前是**最小行内编辑表格**（68 行）：用 UI Table 手画列、NestedFormScope 行作用域、增删行；没有子 api、确认模式、分页、过滤/排序、拖拽、树、校验汇总、事件/动作。45% 是真实缺口，不是样式差异。
+InputTable 当前是**最小行内编辑表格**（392 行）：用 UI Table 手画列、NestedFormScope 行作用域、增删行；`addable` 逐行显示 plus「新增一行」，`removable` 逐行显示 minus「删除当前行」，只有任一能力开启时才生成操作列；底栏新增按钮同样由 `addable` 控制。`children` 行树支持逐级展开 / 收起与表头全展开，`needConfirm` 默认开启时新增行先进入待确认态，显示 check / close，底栏新增禁用，取消不写表单。没有子 api、完整编辑确认、分页、过滤/排序、拖拽、校验汇总、事件/动作。51% 是真实缺口，不是样式差异。
 
 ## 1. 边界与优先级（先读）
 
@@ -41,7 +41,7 @@ InputTable 当前是**最小行内编辑表格**（68 行）：用 UI Table 手�
 
 ## 2. 复杂度
 
-- 等级：**XL 特重**（Amis 2412 行；Vamis 68 行）
+- 等级：**XL 特重**（Amis 2412 行；Vamis 392 行）
 - 依赖：`form`、`table`、`action`、`input-text`、`select`、`checkbox`
 - 风险：当前只有基座；Amis 文档大量能力未接
 
@@ -59,13 +59,13 @@ InputTable 当前是**最小行内编辑表格**（68 行）：用 UI Table 手�
 |---|---|---|
 | `columns` / `items` | 列 | 已接基础 |
 | `name` / `value` | 字段值 | 已接（对象数组） |
-| `addable` / `removable` | 增删 | 基础按钮；文案/位置未完全接 |
-| `needConfirm` | 编辑确认 | 未接 |
+| `addable` / `removable` | 增删 | `addable` 逐行 plus + `Table.addRow` tooltip，`removable` 逐行 minus + `Table.deleteRow` tooltip；字符串表达式按行求值，操作列按能力显隐，底栏新增由 `addable` 控制；自定义按钮配置未接 |
+| `needConfirm` | 编辑确认 | 新增行已接 check / close 待确认态，确认才写值、取消移除草稿、待确认时其他行操作隐藏且底栏禁用；编辑已有行、事件 / API 未接 |
 | `addApi` / `updateApi` / `deleteApi` | 行级 API | 未接 |
 | `perPage` / 分页 | 分页 | 未接 |
 | `filter` / 排序 | 前端过滤排序 | 未接 |
 | `draggable` | 拖拽 | 未接 |
-| `tree` / `childrenColumnName` | 树 | 未接 |
+| `tree` / `childrenColumnName` | 树 | `children` 行树、首列缩进、逐级展开 / 收起、表头全展开已接；`childrenAddable`、懒加载、子行 API 未接 |
 | `showIndex` / `showFooter` | 序号/底栏 | 未接 |
 | `minLength` / `maxLength` | 行数限制 | 未接 |
 | `copyable` / 复制行 | 复制 | 未接 |
@@ -91,7 +91,7 @@ InputTable 当前是**最小行内编辑表格**（68 行）：用 UI Table 手�
 
 ```text
 field value ──> rows：array 或 [{}]
-rows ──add/remove/persistCurrent──> fieldApi.setValue(name, next)
+rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, next)
 每行 NestedFormScope(row) → SchemaRenderer(cellSchema)
 ```
 
@@ -116,13 +116,13 @@ rows ──add/remove/persistCurrent──> fieldApi.setValue(name, next)
 
 ## 6. 当前状态与缺口
 
-- 已接：行内编辑、增删行、FormItem 壳、行作用域、基础列；单元格 `radio` 已按行注入 ComboRadio 回调并整列互斥。
-- 未接：子 api/needConfirm/分页/过滤排序/拖拽/树/校验汇总/事件/动作/行身份。
-- 对照：TODO 46% 记录“能行内编辑 + radio 整列互斥；子 api、增删校验未齐”；本轮未重跑。
+- 已接：行内编辑、增删行、FormItem 壳、行作用域、基础列；单元格 `radio` 已按行注入 ComboRadio 回调并整列互斥；`addable` 的行级 plus / 底栏新增与 `removable` 的行级 minus 已分开，操作列按能力显隐，tooltip 使用 Amis locale key；`children` 行树可展开 / 收起，新增行默认进入 check / close 待确认态。
+- 未接：子 api/编辑确认/分页/过滤排序/拖拽/childrenAddable/懒加载/校验汇总/事件/动作/稳定行身份。
+- 对照：TODO 51% 记录“能行内编辑 + radio 整列互斥 + addable/removable 操作列 + children 展开 + 新增待确认；子 api、编辑确认与增删校验未齐”；本轮重跑 `input-table` 桌面 / 移动均为 8/48、P0 0。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：6 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis InputTable / NestedFormScope 已定位
@@ -131,10 +131,10 @@ rows ──add/remove/persistCurrent──> fieldApi.setValue(name, next)
 - [ ] 事件 / 动作逐项核对（当前未接）
 - [ ] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（InputTable 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page input-table` 桌面
-- [ ] `pnpm compare --page input-table --mobile`
+- [x] `pnpm test`（InputTable 相关，全量 1502 通过）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page input-table` 桌面（8/48，P0 0）
+- [x] `pnpm compare --page input-table --mobile`（8/48，P0 0）
 - [ ] 深色 / 375px 窄屏
 
 ### 验收重点

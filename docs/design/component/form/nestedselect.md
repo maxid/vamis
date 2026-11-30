@@ -1,12 +1,12 @@
 # NestedSelect 级联选择 · `nested-select` 设计
 
-> 状态：**进行中 45%** · 复杂度：**L 重**
+> 状态：**进行中 48%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/nested-select) · Amis：`/zh-CN/components/form/nested-select`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-NestedSelect 当前是**多列级联菜单**（71 行）：tree options → 逐列推进，叶子写值、父节点展开。它与 `cascader-select` 目标语义接近，但当前没有搜索/远程 source/多选/路径值/点击外部关闭/键盘，弹层也没有复用 VamisOverlay。
+NestedSelect 当前是**多列级联菜单**（81 行）：tree options → 逐列推进，叶子写值、父节点展开。菜单已复用 `VamisOverlay`，支持外部点击关闭；仍没有搜索/远程 source/多选/路径值/键盘。
 
 ## 1. 边界与优先级（先读）
 
@@ -15,7 +15,7 @@ NestedSelect 当前是**多列级联菜单**（71 行）：tree options → 逐�
 1. **值形态**：当前只写叶子 value（string，joinValues true）；父路径不写入；多选/onlyChildren 未接。
 2. **列状态**：`stack` 与 `path` 必须同步；选父节点只推列、不写值；选叶子关闭并写值。
 3. **标签**：有 path 显示 path 拼接，否则显示 value/placeholder；不要用 label 反查值（options 可能异步）。
-4. **弹层**：当前是自身 menu，不是 VamisOverlay；点击外部/滚动/窄屏/层级未统一。
+4. **弹层**：必须走 `VamisOverlay` Teleport，不能在控件内写 absolute menu；点击外部由 Overlay 关闭。
 5. **选项**：`normalizeOptions`；children 递归；空 children/重复 value 要兜底。
 6. **包边界**：无 `<style>`、无 fetch；菜单/按钮走 token。
 
@@ -24,7 +24,7 @@ NestedSelect 当前是**多列级联菜单**（71 行）：tree options → 逐�
 - 单层 options / 多层 children / 空 children
 - 空值 / 父节点值 / 叶子值 / 重复 value
 - 点击父节点推进/回退；选叶子关闭
-- 点击外部关闭（当前未接）
+- 点击外部关闭
 - 多选/路径/onlyChildren（未接）
 - 远程/变量 options、失败
 - 弹层层级/窄屏/深色
@@ -39,7 +39,7 @@ NestedSelect 当前是**多列级联菜单**（71 行）：tree options → 逐�
 
 ## 2. 复杂度
 
-- 等级：**L 重**（Amis `Form/NestedSelect.tsx` 1120 行；Vamis 71 行）
+- 等级：**L 重**（Amis `Form/NestedSelect.tsx` 1120 行；Vamis 81 行）
 - 依赖：`FormItem`、`Options`、`popover`/`button`
 - 风险：当前是精简级联；Amis 能力多未接
 
@@ -61,7 +61,7 @@ NestedSelect 当前是**多列级联菜单**（71 行）：tree options → 逐�
 | `onlyChildren` / `withChildren` | 父值 | 未接 |
 | `labelField` / `valueField` | 映射 | normalizeOptions 默认 |
 | `searchable` / `searchApi` | 搜索 | 未接 |
-| `autoClose` / 外部点击 | 关闭 | 未接 |
+| `autoClose` / 外部点击 | 关闭 | Overlay outside 已接；autoClose 选项未细核 |
 | `cascaderSelect` 别名 | 注册 | 未注册 |
 | 事件/动作 | 目标 | 未接 |
 
@@ -91,7 +91,7 @@ pick(leaf) → selected=[value] + close
 ```
 
 - `isActive` 用 path[depth] 或 selected[0] 比较 value。
-- 无滚动/键盘/外部点击；关闭只靠再点按钮或选叶子。
+- 外部点击由 `VamisOverlay @outside` 关闭；键盘/滚动策略仍未接。
 - 无数据域缓存/远程；options 重算即重渲染。
 
 ## 5. 样式与边界
@@ -102,9 +102,9 @@ pick(leaf) → selected=[value] + close
 
 ## 6. 当前状态与缺口
 
-- 已接：options 树、逐列推进、叶子写值、label/path、打开关闭按钮。
-- 未接：source/搜索、多选/onlyChildren/withChildren、外部点击关闭、cascader-select 别名、事件/动作、键盘/无障碍。
-- 对照：TODO 45%；本轮未重跑。
+- 已接：options 树、逐列推进、叶子写值、label/path、打开关闭按钮、共享 Overlay Teleport / 外部点击。
+- 未接：source/搜索、多选/onlyChildren/withChildren、cascader-select 别名、事件/动作、键盘/无障碍。
+- 对照：TODO 48%；共享遮罩/裁切回归已接，组件桌面 / 移动待重跑。
 
 ## 7. 验收计划与完成度
 
@@ -125,7 +125,7 @@ pick(leaf) → selected=[value] + close
 
 ## 8. 后续
 
-1. 先补外部点击关闭与键盘导航（不改值模型）。
+1. 先补键盘导航（外部点击已走共享 Overlay，不改值模型）。
 2. 再补多选/onlyChildren/withChildren（需定值格式）。
 3. source/搜索/cascader-select 别名最后评估。
 

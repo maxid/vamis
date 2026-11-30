@@ -5,10 +5,12 @@ import type { SchemaObject } from '@vamis/core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import { dumpJoined, normalizeOptions, optionValuesEqual, parseJoined, type OptionItem } from '../../options'
+import VamisOverlay from '../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 const fieldApi = useFieldValue()
+const rootEl = ref<HTMLElement | null>(null)
 const open = ref(false)
 const stack = ref<OptionItem[][]>([])
 const path = ref<OptionItem[]>([])
@@ -46,26 +48,34 @@ function toggle() {
 
 <template>
   <FormItem :schema="schema">
-    <div class="relative">
+    <div ref="rootEl" class="relative">
       <Button type="button" variant="outline" class="w-full justify-between" :disabled="disabled" @click="toggle">
         <span class="truncate">{{ label }}</span>
         <span class="vamis-nested-select__hint">级联</span>
       </Button>
-      <div v-if="open" class="vamis-nested-select__menu">
-        <ul v-for="(col, depth) in columns" :key="depth" class="vamis-nested-select__col">
-          <li v-for="item in col" :key="String(item.value)">
-            <button
-              type="button"
-              class="vamis-nested-select__option"
-              :class="isActive(item, depth) ? 'is-active' : ''"
-              @click="pick(item, depth)"
-            >
-              <span>{{ item.label }}</span>
-              <VamisCaret v-if="item.children?.length" variant="tree" class="vamis-nested-select__caret" />
-            </button>
-          </li>
-        </ul>
-      </div>
+      <VamisOverlay
+        :show="open"
+        :target="rootEl"
+        :gap="4"
+        layer-class="vamis-overlay--popover"
+        @outside="open = false"
+      >
+        <div class="vamis-nested-select__menu">
+          <ul v-for="(col, depth) in columns" :key="depth" class="vamis-nested-select__col">
+            <li v-for="item in col" :key="String(item.value)">
+              <button
+                type="button"
+                class="vamis-nested-select__option"
+                :class="isActive(item, depth) ? 'is-active' : ''"
+                @click="pick(item, depth)"
+              >
+                <span>{{ item.label }}</span>
+                <VamisCaret v-if="item.children?.length" variant="tree" class="vamis-nested-select__caret" />
+              </button>
+            </li>
+          </ul>
+        </div>
+      </VamisOverlay>
     </div>
   </FormItem>
 </template>

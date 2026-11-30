@@ -51,10 +51,20 @@ Vamis 入口（不要再新开月历）：
 非 embed 的下拉 / 日期弹层：
 
 - 用 `VamisOverlay`（Vue `Teleport`）挂到 `env.getModalContainer()`（默认 `document.body`），或 schema `popOverContainerSelector`
+- 完成态的下拉菜单 / Breadcrumb dropdown / Table2 选择菜单也必须走这条；不要用原生 `<details>` 或组件内 `absolute z-20`
 - **禁止**只写 `position: absolute; z-index: 20` 挂在 overflow 父级里（文档预览框会裁切）
 - 定位跟触发器（`overlayPosition`，page 坐标）；点击外部关闭时 overlay 与 trigger 都算内部
 
 对标 Amis：`DatePicker` 用 `Overlay` + `PopOver`，`container={popOverContainer || getParent}`，而 InputDate 传入 `popOverContainer={env.getModalContainer}`。
+
+`data-tooltip` 不是 CSS 伪元素：
+
+- 组件只输出 `data-tooltip` / `data-position`，由 `VamisApp` 挂载的 `DataTooltipHost` 统一 hover/focus、Teleport、定位、主题和卸载
+- Host 内部复用 `VamisTooltipLayer` / `VamisOverlay`，`z-index: var(--z-tooltip)` 发生在 body 层
+- 禁止恢复 `[data-tooltip]::after`；伪元素无法逃出 `overflow: clip` / transform / stacking context
+- `mobileUI` 可省略 tooltip 的规则仍由组件决定；但浮层渲染与定位不得由组件自定义
+
+守卫：`packages/vamis-core/__tests__/overlay-system.test.ts`、`packages/vamis-sdk/__tests__/data-tooltip-ui.test.ts`、`overlay-portal-ui.test.ts`。任何新 PopOver 至少补一条 `overflow: clip` 下仍 Teleport 到 body 的回归。
 
 ## 弹层翻转（所有浮层共用）
 

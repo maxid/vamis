@@ -85,6 +85,10 @@ describe('image renderer / docs', () => {
     const gallery = readFileSync(resolve(here, '../../vamis/src/overlay/ImageGallery.vue'), 'utf8')
     const register = readFileSync(resolve(here, '../../vamis/src/register.ts'), 'utf8')
     const host = readFileSync(resolve(here, '../src/SchemaRenderer.vue'), 'utf8')
+    const tooltipHost = readFileSync(
+      resolve(here, '../../vamis/src/overlay/DataTooltipHost.vue'),
+      'utf8',
+    )
     const css = readFileSync(resolve(here, '../../vamis-ui/src/styles.css'), 'utf8')
     const docs = readFileSync(resolve(here, '../../../website/src/components/image.md'), 'utf8')
     expect(image).toContain('enlargeAble')
@@ -107,7 +111,8 @@ describe('image renderer / docs', () => {
     expect(css).toContain('--image-gallery-gutter: 30px')
     expect(css).toContain('--image-gallery-toolbar-bg: var(--white)')
     expect(css).toContain('--image-gallery-tool: 40px')
-    expect(css).toContain('animation-name: tooltipIn')
+    expect(tooltipHost).toContain('VamisTooltipLayer')
+    expect(css).toContain('.vamis-tooltip-attr-host .vamis-tooltip')
     expect(gallery).toContain('vamis-image-gallery__title')
     expect(gallery).not.toContain('v-if="item?.title"')
     expect(schemaNodeDisplayClass({ type: 'image' })).toBe('inline-block')

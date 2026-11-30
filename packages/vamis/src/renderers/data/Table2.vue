@@ -40,6 +40,7 @@ import {
   TableRow,
   VamisIcon,
 } from '@vamis/ui'
+import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import ColumnToggler from './ColumnToggler.vue'
 import {
   colKey,
@@ -56,6 +57,7 @@ const props = defineProps<{
 }>()
 
 const host = useCrudHost()
+const menuTriggerEl = ref<HTMLElement | null>(null)
 const columns = computed(() => table2LeafColumns(props.schema) as SchemaObject[])
 const injectedToggle = useInjectedColumnToggle()
 const localToggle = useColumnToggle(columns)
@@ -259,23 +261,35 @@ function cellWidth(col: SchemaObject) {
                 @update:model-value="toggleAll($event === true)"
               />
               <div v-if="selections.length" class="relative">
-                <button type="button" class="vamis-table2-menu-btn px-0.5 inline-flex items-center" @click.stop="menuOpen = !menuOpen">
+                <button
+                  ref="menuTriggerEl"
+                  type="button"
+                  class="vamis-table2-menu-btn px-0.5 inline-flex items-center"
+                  @click.stop="menuOpen = !menuOpen"
+                >
                   <VamisCaret variant="dropdown" :open="menuOpen" />
                 </button>
-                <div
-                  v-if="menuOpen"
-                  class="vamis-table2-menu absolute left-0 z-20 mt-1 min-w-28 rounded-md border p-1 shadow-md"
+                <VamisOverlay
+                  :show="menuOpen"
+                  :target="menuTriggerEl"
+                  :gap="4"
+                  layer-class="vamis-overlay--popover"
+                  @outside="menuOpen = false"
                 >
-                  <button
-                    v-for="item in selections"
-                    :key="item.key"
-                    type="button"
-                    class="vamis-table2-menu-item block w-full rounded px-2 py-1 text-left"
-                    @click="applyMenu(item.key)"
+                  <div
+                    class="vamis-table2-menu min-w-28 rounded-md border p-1 shadow-md"
                   >
-                    {{ item.text }}
-                  </button>
-                </div>
+                    <button
+                      v-for="item in selections"
+                      :key="item.key"
+                      type="button"
+                      class="vamis-table2-menu-item block w-full rounded px-2 py-1 text-left"
+                      @click="applyMenu(item.key)"
+                    >
+                      {{ item.text }}
+                    </button>
+                  </div>
+                </VamisOverlay>
               </div>
             </div>
           </TableHead>

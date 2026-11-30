@@ -5,6 +5,7 @@ import {
   overlayPosition,
   overlayTooltipSide,
   resolveOverlayContainer,
+  useOverlayOwner,
   type OverlayContainer,
 } from '@vamis/core'
 
@@ -22,6 +23,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ outside: []; placed: [] }>()
+const overlayOwner = useOverlayOwner()
 
 const layerEl = ref<HTMLElement | null>(null)
 const coords = ref({ top: 0, left: 0 })
@@ -124,6 +126,7 @@ onBeforeUnmount(() => {
       class="vamis-overlay"
       :class="[layerClass, ready ? 'is-placed' : '']"
       data-vamis-overlay-layer
+      :data-vamis-overlay-owner="overlayOwner || undefined"
       :style="{ top: `${coords.top}px`, left: `${coords.left}px`, visibility: ready ? 'visible' : 'hidden' }"
       @mousedown.stop
     >

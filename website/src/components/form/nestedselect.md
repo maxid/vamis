@@ -5,8 +5,8 @@ outline: deep
 
 # NestedSelect 级联选择器
 
-::: warning 实现进度 45% · 进行中
-能级联；`cascader-select` 别名未注册
+::: warning 实现进度 48% · 进行中
+能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 别名未注册
 :::
 
 `nested-select` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1123,4 +1123,4 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能级联；`cascader-select` 别名未注册。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 别名未注册。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。

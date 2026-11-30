@@ -147,4 +147,209 @@ describe('Radio and InputTable', () => {
       ]),
     )
   })
+
+  it('renders row add controls for addable InputTable and inserts after the clicked row', async () => {
+    const { host, scoped } = mount({
+      type: 'form',
+      name: 'inputTableAddForm',
+      actions: [],
+      body: {
+        type: 'input-table',
+        name: 'rows',
+        value: [
+          { answer: 'A' },
+          { answer: 'B' },
+        ],
+        addable: true,
+        needConfirm: false,
+        columns: [{ type: 'input-text', name: 'answer', label: '' }],
+      },
+    })
+
+    await nextTick()
+    const headers = [...host.querySelectorAll<HTMLTableCellElement>('th')]
+    expect(headers.at(-1)?.textContent?.trim()).toBe('操作')
+
+    const rowAdds = host.querySelectorAll<HTMLButtonElement>('.vamis-input-table-add-row')
+    expect(rowAdds).toHaveLength(2)
+    expect(host.querySelector('.vamis-input-table-del')).toBeNull()
+    expect(rowAdds[0].getAttribute('aria-label')).toBe('新增一行')
+    expect(rowAdds[0].getAttribute('data-tooltip')).toBe('新增一行')
+    expect(rowAdds[0].getAttribute('data-position')).toBe('top')
+
+    const add = host.querySelector<HTMLButtonElement>('.vamis-input-table-add')
+    expect(add?.getAttribute('data-variant')).toBe('default')
+    expect(add?.getAttribute('data-size')).toBe('sm')
+    expect(add?.querySelector('svg')).not.toBeNull()
+
+    rowAdds[0].click()
+    const form = scoped.getComponentByName('inputTableAddForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() =>
+      expect(form?.getData?.()?.rows).toEqual([
+        { answer: 'A' },
+        {},
+        { answer: 'B' },
+      ]),
+    )
+  })
+
+  it('renders row delete controls only when removable is enabled', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'input-table',
+        name: 'rows',
+        value: [
+          { answer: 'A' },
+          { answer: 'B' },
+        ],
+        removable: true,
+        columns: [{ type: 'input-text', name: 'answer' }],
+      },
+    })
+
+    await nextTick()
+    expect([...host.querySelectorAll<HTMLTableCellElement>('th')].at(-1)?.textContent?.trim()).toBe(
+      '操作',
+    )
+    expect(host.querySelectorAll('.vamis-input-table-del')).toHaveLength(2)
+    expect(host.querySelector('.vamis-input-table-add-row')).toBeNull()
+    expect(host.querySelector('.vamis-input-table-add')).toBeNull()
+
+    const remove = host.querySelector<HTMLButtonElement>('.vamis-input-table-del')
+    expect(remove?.textContent?.trim()).toBe('')
+    expect(remove?.querySelector('svg')).not.toBeNull()
+    expect(remove?.getAttribute('aria-label')).toBe('删除当前行')
+    expect(remove?.getAttribute('data-tooltip')).toBe('删除当前行')
+    expect(remove?.getAttribute('data-position')).toBe('top')
+  })
+
+  it('omits the operation column when neither addable nor removable is enabled', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'input-table',
+        name: 'rows',
+        value: [{ answer: 'A' }],
+        columns: [{ type: 'input-text', name: 'answer' }],
+      },
+    })
+
+    await nextTick()
+    const headers = [...host.querySelectorAll<HTMLTableCellElement>('th')]
+    expect(headers).toHaveLength(1)
+    expect(headers[0]?.textContent?.trim()).toBe('answer')
+    expect(host.querySelector('.vamis-input-table-add-row')).toBeNull()
+    expect(host.querySelector('.vamis-input-table-del')).toBeNull()
+    expect(host.querySelector('.vamis-input-table-add')).toBeNull()
+  })
+
+  it('expands and collapses nested InputTable children from the first column', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'input-table',
+        name: 'rows',
+        value: [
+          { answer: 'A' },
+          {
+            answer: 'B',
+            children: [
+              { answer: 'B-1' },
+              { answer: 'B-2' },
+            ],
+          },
+        ],
+        addable: true,
+        columns: [{ type: 'input-text', name: 'answer', label: '' }],
+      },
+    })
+
+    await nextTick()
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(host.querySelector('th')?.textContent?.trim()).toBe('')
+
+    const expand = host.querySelector<HTMLElement>('.vamis-input-table-expand')
+    expect(expand?.getAttribute('aria-expanded')).toBe('false')
+    expand?.click()
+    await nextTick()
+
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(4)
+    expect(
+      [...host.querySelectorAll<HTMLInputElement>('tbody input')].map((input) => input.value),
+    ).toEqual(['A', 'B', 'B-1', 'B-2'])
+    expect(expand?.getAttribute('aria-expanded')).toBe('true')
+
+    expand?.click()
+    await nextTick()
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(2)
+
+    const expandAll = host.querySelector<HTMLElement>('.vamis-input-table-expand-all')
+    expect(expandAll?.getAttribute('aria-expanded')).toBe('false')
+    expandAll?.click()
+    await nextTick()
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(4)
+    expect(expandAll?.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('keeps a new row pending with confirm and cancel controls by default', async () => {
+    const { host, scoped } = mount({
+      type: 'form',
+      name: 'inputTablePendingForm',
+      actions: [],
+      body: {
+        type: 'input-table',
+        name: 'rows',
+        value: [{ answer: 'A' }],
+        addable: true,
+        columns: [{ type: 'input-text', name: 'answer' }],
+      },
+    })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-input-table-add')?.click()
+    await nextTick()
+
+    const form = scoped.getComponentByName('inputTablePendingForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    expect(form?.getData?.()?.rows).toEqual([{ answer: 'A' }])
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(host.querySelector('.vamis-input-table-add-row')).toBeNull()
+    expect(host.querySelector('.vamis-input-table-del')).toBeNull()
+    expect(host.querySelector<HTMLButtonElement>('.vamis-input-table-add')?.disabled).toBe(true)
+    expect(host.querySelector('.vamis-input-table-confirm')?.getAttribute('aria-label')).toBe('保存')
+    expect(host.querySelector('.vamis-input-table-cancel')?.getAttribute('aria-label')).toBe('取消')
+
+    const pendingInput = host.querySelector<HTMLInputElement>('tbody tr.is-pending input')
+    expect(pendingInput).not.toBeNull()
+    if (pendingInput) {
+      pendingInput.value = 'C'
+      pendingInput.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    host.querySelector<HTMLButtonElement>('.vamis-input-table-confirm')?.click()
+    await vi.waitFor(() =>
+      expect(form?.getData?.()?.rows).toEqual([
+        { answer: 'A' },
+        { answer: 'C' },
+      ]),
+    )
+    expect(host.querySelector('.vamis-input-table-confirm')).toBeNull()
+
+    host.querySelector<HTMLButtonElement>('.vamis-input-table-add')?.click()
+    await nextTick()
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(3)
+    host.querySelector<HTMLButtonElement>('.vamis-input-table-cancel')?.click()
+    await nextTick()
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(form?.getData?.()?.rows).toEqual([
+      { answer: 'A' },
+      { answer: 'C' },
+    ])
+  })
 })

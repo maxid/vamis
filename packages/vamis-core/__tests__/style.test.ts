@@ -741,9 +741,16 @@ describe('Amis width helpers', () => {
     expect(theme).toContain(".vamis-form-debug [data-slot='json']")
     expect(theme).toContain('.vamis-form-debug .vamis-json-node')
     expect(theme).toContain('.vamis-json-node__toggle-box')
+    expect(theme).toContain('--json-rjv-indent: 20px')
+    expect(theme).toContain('padding: 3px 5px 3px var(--json-rjv-indent)')
     expect(theme).toContain('.vamis-json-node__ellipsis')
     expect(theme).toContain('.vamis-json-node__value.is-boolean')
     expect(theme).toContain('.vamis-json-node__value.is-null')
+    expect(theme).toContain('--combo-vertical-padding: 10px')
+    expect(theme).toContain('.vamis-combo--ver:not(.vamis-combo--no-border)')
+    expect(theme).toContain(
+      'border: var(--combo-vertical-border-width) dashed var(--combo-vertical-border-color)',
+    )
   })
 
   it('wires Form / FormItem / Panel xxxClassName onto child regions', () => {

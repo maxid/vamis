@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { POPUP_DEFAULT_HEIGHT, resolveOverlayContainer, type OverlayContainer } from '@vamis/core'
+import {
+  POPUP_DEFAULT_HEIGHT,
+  resolveOverlayContainer,
+  useOverlayOwner,
+  type OverlayContainer,
+} from '@vamis/core'
 
 const props = withDefaults(
   defineProps<{
@@ -16,6 +21,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
+const overlayOwner = useOverlayOwner()
 
 const target = computed(() => resolveOverlayContainer(props.container))
 const visible = ref(false)
@@ -87,6 +93,7 @@ onBeforeUnmount(() => {
     <div
       v-if="visible"
       class="vamis-popup"
+      :data-vamis-overlay-owner="overlayOwner || undefined"
       :class="[
         panelClassName,
         { 'is-in': phase === 'in', 'is-out': phase === 'out' },

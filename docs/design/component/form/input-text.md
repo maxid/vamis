@@ -1,6 +1,6 @@
 # InputText 输入框 · `input-text` 设计
 
-> 状态：**进行中 92%** · 复杂度：**XL 特重**
+> 状态：**进行中 94%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-text) · Amis：`/zh-CN/components/form/input-text`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -91,7 +91,7 @@ InputText 同时承担三种形态：**普通输入**、**选择器模式**（`o
 
 ### 3.4 动作/API
 
-已接：`clear`、`reset`、`focus`、`reload`、`setValue`。
+已接：`clear`、`reset`、`focus`、`reload`、`setValue`；密码额外支持 `review` / `encrypt`。
 
 组件 API：`getData()` 返回 `{ value }`；`setData({ value })` 或 `{ [name]: value }` 写值；`doAction(clear|reset|focus)`。
 
@@ -123,10 +123,11 @@ input draft ──> suggest/multiple ? draft : commitNormal
 
 ### 4.3 交互
 
-- **普通输入**：input → transform/trim/empty → change 事件 → 写值；blur 再 trim。
+- **普通输入**：input → transform/trim/empty → change 事件 → 写值；blur 再 trim。IME 合成期间保留 draft，`compositionend` 才提交。
 - **选择器**：focus/click 打开；输入 draft；上下键 highlight；Enter 选中；Esc 关闭；outside 关闭。
 - **多选**：已选项显示标签；选择/移除均派发 change；`joinValues`/`extractValue` 决定值形态。
-- **密码**：`review`/`encrypt` 先事件后切换；disabled 不 reveal。
+- **密码**：`review`/`encrypt` 先事件后切换，`prevented` / `stopped` 均可阻断；组件动作直接切换；disabled 不画按钮，readOnly 仍可查看明文。
+- **只读**：原生 input 挂 `readonly`，外壳用 `is-disabled` 皮但不把整个输入容器设为 `pointer-events:none`，否则显隐钮不可点。
 - **addOn**：按 schema 渲染 button/text；addOn 点击不能冒泡成 input click。
 
 ## 5. 样式与边界
@@ -134,34 +135,34 @@ input draft ──> suggest/multiple ? draft : commitNormal
 - 默认类：`.vamis-text-control`、`__addon`、`__affix`、`__counter`、`__chip` 等，位于 `@vamis/ui/styles.css`。
 - 输入框/前后缀/addOn/计数器/标签走 token；渲染器无 `<style>`。
 - 选择器弹层复用 `VamisOverlay` / popup 样式，不写第二套。
-- 窄屏、密码 reveal、深色、错误态需单独截图核对。
+- 窄屏、密码 reveal、深色、错误态已实测；输入内盒与显隐钮尺寸按 Amis 计算样式落到 token。
 
 ## 6. 当前状态与缺口
 
-- 已对齐：普通输入、clearing、trim/transform、空值、计数器、前后缀、addOn、选择器 suggest/远程/自动补全、多选标签、密码 reveal、鼠标/键盘事件、clear/reset/focus 动作。
-- 对照：TODO 记录 input-text 主路径；本轮未重跑。
+- 已对齐：普通输入、clearing、trim/transform、空值、计数器、前后缀、addOn、选择器 suggest/远程/自动补全、多选标签、密码 reveal、readOnly、IME、鼠标/键盘事件、clear/reset/focus/review/encrypt 动作。
+- 对照：桌面 / 移动 **24/24**（P0 0）；浅色、深色、375px 已核。
 - 风险/缺口：
   - `multiple` 与 `options` / `source` 组合的边界需补测试；
-  - `autoComplete` 竞态、IME、`creatable: false` 只选预设；
+  - `autoComplete` 竞态仍需专项；
   - addOn 按钮与点击事件冒泡；
-  - 密码 reveal 在 disabled/static 下不出现。
+  - `themeCss` 未接。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器 / text 工具已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无控制台 error
-- [ ] `pnpm test`（InputText/Options 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page input-text` 桌面
-- [ ] `pnpm compare --page input-text --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无控制台 error
+- [x] `pnpm test`（InputText/Options 相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page input-text` 桌面
+- [x] `pnpm compare --page input-text --mobile`
+- [x] 深色 / 375px 窄屏
 
 ### 验收重点
 
@@ -174,8 +175,8 @@ input draft ──> suggest/multiple ? draft : commitNormal
 ## 8. 后续
 
 1. 先补多选 × source 的值/标签/远程边界测试。
-2. autoComplete 竞态与 IME 单独立项（与 Select 共用）。
-3. addOn/按钮/密码 reveal 走交互专项，不混在样式刀。
+2. autoComplete 竞态单独立项（与 Select 共用）；IME 已在共享 InputText 收口。
+3. 下一刀补 `input-file` 深色 / 375px 与浏览器属性收口；addOn 事件冒泡随共享输入后续专项。
 
 ---
 

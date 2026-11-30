@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { VamisRoot } from '@vamis/core'
 import OverlayHost from './OverlayHost.vue'
 import ConfirmHost from './ConfirmHost.vue'
+import DataTooltipHost from './overlay/DataTooltipHost.vue'
 import ToastHost from './ToastHost.vue'
 import type { PlainObject, RendererEnv, ScopedContext, TranslateFn } from '@vamis/core'
 
@@ -25,6 +26,7 @@ defineExpose({
 <template>
   <VamisRoot ref="rootRef" :schema="schema" :data="data" :locale="locale" :translate="translate" :env="env">
     <OverlayHost />
+    <DataTooltipHost />
     <ConfirmHost />
     <ToastHost />
   </VamisRoot>

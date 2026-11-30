@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { overlayContainerFrom, overlayIsMobile, useEnv, type ImageToolbarAction } from '@vamis/core'
+import {
+  overlayContainerFrom,
+  overlayIsMobile,
+  useEnv,
+  useOverlayOwner,
+  type ImageToolbarAction,
+} from '@vamis/core'
 import { VamisClose, VamisGalleryToolIcon, VamisIcon } from '@vamis/ui'
 
 export type ImageGalleryItem = {
@@ -20,6 +26,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>()
 const env = useEnv()
+const overlayOwner = useOverlayOwner()
 const container = computed(() => overlayContainerFrom(undefined, env) || 'body')
 const current = ref(props.index ?? 0)
 const scale = ref(1)
@@ -150,7 +157,13 @@ const mobile = overlayIsMobile(undefined, env)
 
 <template>
   <Teleport :to="container">
-    <div class="vamis-image-gallery" :class="{ 'is-mobile': mobile }" role="dialog" aria-modal="true">
+    <div
+      class="vamis-image-gallery"
+      :class="{ 'is-mobile': mobile }"
+      :data-vamis-overlay-owner="overlayOwner || undefined"
+      role="dialog"
+      aria-modal="true"
+    >
       <div class="vamis-image-gallery__mask" @click="close" />
       <div class="vamis-image-gallery__panel">
         <button

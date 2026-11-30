@@ -6,7 +6,14 @@ import { createDefaultEnv } from './env'
 import { getDefaultLocale, makeTranslator, normalizeLocale, type TranslateFn } from './locale'
 import { applySchemaLocale, replaceSchemaText } from './utils/schema-locale'
 import { themeTokens } from './theme'
-import { provideEnv, provideData, provideScope, provideDefinitions, ParentStoreIdKey } from './context'
+import {
+  provideEnv,
+  provideData,
+  provideScope,
+  provideDefinitions,
+  provideOverlayOwner,
+  ParentStoreIdKey,
+} from './context'
 import { createScope, parseSearch } from './scope'
 import { provideScoped } from './scoped'
 import { provideOverlay } from './overlay'
@@ -35,6 +42,7 @@ watch(currentLocale, (locale) => {
   env.locale = locale
 })
 provideEnv(env)
+provideOverlayOwner()
 
 const hub = useRendererHub()
 const rootId = createStoreId('root')

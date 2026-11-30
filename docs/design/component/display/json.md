@@ -6,14 +6,14 @@
 
 ## 0. 一页结论
 
-Json 当前是**轻量递归 JSON 树展示**：readRaw/JSON.parse、levelExpand、displayDataTypes、sortKeys、enableClipboard、quotesOnKeys、ellipsisThreshold，以及对齐 `react-json-view rjv-default` 的方形 `+/-` 折叠、`{ N items` / `{ ... } N items` 摘要、闭合括号和 key / string / integer / boolean / null 色号。没有编辑/搜索/路径复制/大对象虚拟化；50% 是真实缺口。Form `debug` 复用本渲染器，不加载 Monaco。
+Json 当前是**轻量递归 JSON 树展示**：readRaw/JSON.parse、levelExpand、displayDataTypes、sortKeys、enableClipboard、quotesOnKeys、ellipsisThreshold，以及对齐 `react-json-view rjv-default` 的方形 `+/-` 折叠、`{ N items` / `{ ... } N items` 摘要、闭合括号、每级 20px 内容缩进和 key / string / integer / boolean / null 色号。没有编辑/搜索/路径复制/大对象虚拟化；50% 是真实缺口。Form `debug` 复用本渲染器，不加载 Monaco。
 
 ## 1. 边界与优先级（先读）
 
 1. **值**：readRaw；字符串尝试 JSON.parse，失败按字符串；null 空态。
 2. **非对象**：包装 `{type: value}`；数组/对象递归。
 3. **levelExpand**：默认 1；仅影响初始展开，不改变数据。
-4. **展示**：displayDataTypes/sortKeys/quotesOnKeys；字符串按 ellipsisThreshold 截断；key / string / integer / boolean / null 走 `rjv-default` token；对象摘要显示 `{ N items` 并有闭合括号；折叠钮是方形 `+/-`；Form debug 使用 14px / 21px 等宽行。复制 JSON.stringify，剪贴板失败静默。
+4. **展示**：displayDataTypes/sortKeys/quotesOnKeys；字符串按 ellipsisThreshold 截断；key / string / integer / boolean / null 走 `rjv-default` token；对象摘要显示 `{ N items` 并有闭合括号；折叠钮是方形 `+/-`；嵌套层复用 `object-key-val` 的 20px 内容缩进，折叠钮外层另有 6px 层级边线间距；Form debug 使用 14px / 21px 等宽行。复制 JSON.stringify，剪贴板失败静默。
 5. **包边界**：无 `<style>`、无 fetch；json token。
 
 ### 边界用例
@@ -51,7 +51,7 @@ Json 当前是**轻量递归 JSON 树展示**：readRaw/JSON.parse、levelExpand
 
 ## 5. 样式
 
-- json 边框/滚动/节点 token；无 `<style>`；深色/窄屏单独核。
+- json 边框/滚动/节点 token；`--json-rjv-indent: 20px` 管嵌套缩进，无 `<style>`；深色/窄屏单独核。
 
 ## 6. 缺口
 

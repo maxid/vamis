@@ -9,6 +9,19 @@ export const ScopeKey: InjectionKey<MaybeRef<Scope | undefined>> = Symbol('vamis
 export const PathKey: InjectionKey<string> = Symbol('vamis-path')
 export const ParentStoreIdKey: InjectionKey<string> = Symbol('vamis-parent-store')
 export const DefinitionsKey: InjectionKey<ComputedRef<Record<string, SchemaObject>>> = Symbol('vamis-definitions')
+export const OverlayOwnerKey: InjectionKey<string> = Symbol('vamis-overlay-owner')
+
+let overlayOwnerSeed = 0
+
+export function provideOverlayOwner(id?: string) {
+  const owner = id || `vamis-overlay-${++overlayOwnerSeed}`
+  provide(OverlayOwnerKey, owner)
+  return owner
+}
+
+export function useOverlayOwner(): string {
+  return inject(OverlayOwnerKey, '')
+}
 
 export function provideDefinitions(definitions: ComputedRef<Record<string, SchemaObject>>) {
   provide(DefinitionsKey, definitions)

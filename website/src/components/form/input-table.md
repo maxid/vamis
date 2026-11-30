@@ -5,8 +5,8 @@ outline: deep
 
 # InputTable 表格
 
-::: warning 实现进度 46% · 进行中
-能行内编辑，`radio` 列支持整列互斥；子 api、增删校验未齐
+::: warning 实现进度 51% · 进行中
+能行内编辑，单元格 `radio` 支持整列互斥；`addable` / `removable` 控制行级增删，`children` 行树可逐级展开，新增行默认进入 check / close 待确认态。桌面 / 移动 **8/48**（P0 0）；子 api、编辑确认与增删校验未齐
 :::
 
 `input-table` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -2928,4 +2928,4 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能行内编辑；子 api、增删校验未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：能行内编辑，单元格 `radio` 支持整列互斥；`addable` / `removable` 分别控制行级新增与删除，操作列不再无条件出现，按钮 tooltip 使用 Amis locale key；`children` 行树支持展开 / 收起，新增行默认进入待确认态，确认才写表单。桌面 / 移动 **8/48**（P0 0）；子 api、编辑确认与增删校验未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。

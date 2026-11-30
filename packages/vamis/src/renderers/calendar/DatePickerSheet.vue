@@ -5,6 +5,7 @@ import {
   CALENDAR_PICKER_VISIBLE,
   resolveOverlayContainer,
   useEnv,
+  useOverlayOwner,
   type CalendarPickerOption,
 } from '@vamis/core'
 import CalendarWheel from '../display/CalendarWheel.vue'
@@ -23,6 +24,7 @@ const emit = defineEmits<{
   confirm: []
   'update:values': [number[]]
 }>()
+const overlayOwner = useOverlayOwner()
 
 const pickerHeight = CALENDAR_PICKER_ITEM_HEIGHT * CALENDAR_PICKER_VISIBLE
 const env = useEnv()
@@ -98,6 +100,7 @@ onBeforeUnmount(() => {
       v-if="visible"
       class="vamis-date-sheet"
       :class="{ 'is-in': phase === 'in', 'is-out': phase === 'out' }"
+      :data-vamis-overlay-owner="overlayOwner || undefined"
       role="presentation"
     >
       <div class="vamis-date-sheet__mask" @click="emit('cancel')" />
