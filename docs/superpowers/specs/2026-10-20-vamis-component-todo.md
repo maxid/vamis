@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-11-30（汇总 **64%**、≥80% **51**、≥50% **111**；已完成 9；测试 **1514**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **14/30** / 移动 **14/30**、InputTable 桌面 / 移动 **8/48**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-01（汇总 **64%**、≥80% **51**、≥50% **111**；已完成 9；测试 **1522**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **22/30**、InputTable 桌面 / 移动 **8/48**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -198,7 +198,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `checkboxes` | Checkboxes 复选框 | `/components/form/checkboxes` | `/zh-CN/components/form/checkboxes` | 进行中 | 55% | 能多选；列数/全选未齐 | P0 |
 | `input-city` | InputCity 城市选择器 | `/components/form/input-city` | `/zh-CN/components/form/input-city` | 进行中 | 25% | **精简**：内置 3 省示例，非全国数据 | P0 |
 | `input-color` | InputColor 颜色选择器 | `/components/form/input-color` | `/zh-CN/components/form/input-color` | 进行中 | 50% | 能选色；预设/格式未齐 | P0 |
-| `combo` | Combo 组合 | `/components/form/combo` | `/zh-CN/components/form/combo` | 进行中 | 72% | 默认 `multiple: false`、内嵌 `mode: row`；`multiLine`、`minLength` / `maxLength`、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique` 主路径已接。Tabs 使用纯索引标题、内容宽 Tab，新增项位于 links 列表内；拖拽、分页、add / delete / tabsChange 已接；unique 提交校验并禁用其他行已选 Select。对照桌面 **14/30**、移动 **14/30**（P0 0）。缺父级同步、子项 api、组件动作 | P0 |
+| `combo` | Combo 组合 | `/components/form/combo` | `/zh-CN/components/form/combo` | 进行中 | 79% | 默认 `multiple: false`、内嵌 `mode: row`；multiple 空数组显示 `<空>` 占位，新增后才有首行。multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、自定义 addBtn 主路径已接。对照桌面 **22/30**、移动 **22/30**（P0 0）。缺子项 api、组件动作 | P0 |
 | `condition-builder` | ConditionBuilder 条件组合 | `/components/form/condition-builder` | `/zh-CN/components/form/condition-builder` | 进行中 | 35% | **精简**：基础规则组；缺公式/嵌套组/日期控件 | P0 |
 | `input-date` | InputDate 日期选择器 | `/components/form/input-date` | `/zh-CN/components/form/input-date` | 进行中 | 92% | 日历点选、format/inputFormat、相对值、minDate/maxDate（日 + 年/月面板都禁范围外）、shortcuts、utc/embed、change/focus/blur、clear/reset/setValue 已接。弹层 Teleport 到 body（z-index 1000 / popOverContainerSelector）；Amis auto 翻转（下左→下右→上左→上右）；日历层 240×290，popover padding 0。与 calendar 共用 DateCalendarPanel。弹层 `--cal-*`（深色 alias Select 菜单 `#182230`）。窄屏默认滚轮 PopUp（320px / 年/月/日 / 取消确认；PopUp height 进出动画）。缺 `mobileCalendarMode: calendar`、schedules | P0 |
 | `input-datetime` | InputDatetime 日期时间 | `/components/form/input-datetime` | `/zh-CN/components/form/input-datetime` | 进行中 | 62% | `input-date` 别名，已接日期+时分秒与窄屏滚轮；时分秒约束与 `mobileCalendarMode: calendar` 未齐 | P0 |
@@ -568,7 +568,7 @@ flowchart LR
 | 144 | `list-select` | `select`、`list` | 4 | 0 | 4 | 4 | P2 | 进行中 | 50% |
 | 145 | `input-kvs` | `input-kv`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 45% |
 | 146 | `input-array` | `form`、`action`、`input-text`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 50% |
-| 147 | `combo` | `form`、`action`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 72% |
+| 147 | `combo` | `form`、`action`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 79% |
 | 148 | `input-sub-form` | `form`、`action`、`service`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 45% |
 | 149 | `input-table` | `form`、`table`、`action`、`input-text`、`select`、`checkbox` | 3 | 0 | 3 | 3 | P2 | 进行中 | 51% |
 | 150 | `json-schema-editor` | `json-schema`、`form`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 30% |
@@ -700,7 +700,7 @@ flowchart LR
 | 37 | 数据输入 | Checkboxes 复选框 | `checkboxes` | P2 | L 重 | 544 | 52 | 3 | 表单 | [设计](../../design/component/form/checkboxes.md) |
 | 38 | 数据输入 | InputCity 城市选择器 | `input-city` | P2 | L 重 | 633 | 50 | 2 | 表单 | [设计](../../design/component/form/input-city.md) |
 | 39 | 数据输入 | InputColor 颜色选择器 | `input-color` | P2 | M 中 | 118 | 48 | 1 | 表单 | [设计](../../design/component/form/input-color.md) |
-| 40 | 数据输入 | Combo 组合 | `combo` | P2 | XL 特重 | 2154 | 690 | 3 | 表单/子 Schema | [设计](../../design/component/form/combo.md) |
+| 40 | 数据输入 | Combo 组合 | `combo` | P2 | XL 特重 | 2154 | 827 | 3 | 表单/子 Schema | [设计](../../design/component/form/combo.md) |
 | 41 | 数据输入 | ConditionBuilder 条件组合 | `condition-builder` | P2 | XL 特重 | 257 | 121 | 5 | 表单 | [设计](../../design/component/form/condition-builder.md) |
 | 42 | 数据输入 | InputDate 日期选择器 | `input-date` | P1 | XL 特重 | 824 | 552 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/input-date.md) |
 | 43 | 数据输入 | InputDatetime 日期时间 | `input-datetime` | P1 | XL 特重 | 824 | 552 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/input-datetime.md) |

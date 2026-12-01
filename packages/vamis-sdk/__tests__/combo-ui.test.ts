@@ -28,6 +28,11 @@ function scopeOf(host: HTMLElement) {
   return scopes.get(host)
 }
 
+function activateTab(trigger: HTMLElement) {
+  trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+  trigger.click()
+}
+
 describe('Combo chrome', () => {
   it('renders Amis icon delete and default-size add controls', async () => {
     const host = mount({
@@ -68,6 +73,146 @@ describe('Combo chrome', () => {
     expect(add?.getAttribute('data-size')).toBe('default')
   })
 
+  it('exposes the zero-based row index to Tpl expressions', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: {
+        rows: [{}, {}],
+      },
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        items: [
+          { type: 'tpl', tpl: '${ index + 1 }' },
+          { type: 'input-text', name: 'text', label: '第 ${ index + 1 } 项' },
+        ],
+      },
+    })
+
+    await vi.waitFor(() => {
+      expect(
+        [...host.querySelectorAll('.vamis-combo-item .vamis-html')]
+          .map((node) => node.textContent?.trim()),
+      ).toEqual(['1', '2'])
+      expect(
+        [...host.querySelectorAll('.vamis-combo-item .vamis-form-item__label-inner')]
+          .map((node) => node.textContent?.trim()),
+      ).toEqual(['第 1 项', '第 2 项'])
+    })
+
+    host.querySelector<HTMLButtonElement>('.vamis-combo-del')?.click()
+    await vi.waitFor(() => {
+      expect(host.querySelector('.vamis-combo-item .vamis-html')?.textContent?.trim()).toBe('1')
+      expect(
+        host.querySelector('.vamis-combo-item .vamis-form-item__label-inner')?.textContent?.trim(),
+      ).toBe('第 1 项')
+    })
+  })
+
+  it('renders string deleteBtn as a button label and removes the row', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: {
+        rows: [{ text: 'A' }],
+      },
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        deleteBtn: '删除',
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    const button = host.querySelector<HTMLButtonElement>(
+      '.vamis-combo-del-controller [data-slot="button"]',
+    )
+    expect(button?.textContent?.trim()).toBe('删除')
+    expect(host.querySelector('.vamis-combo-del')).toBeNull()
+    button?.click()
+    await vi.waitFor(() => expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(0))
+  })
+
+  it('renders Button deleteBtn with row-aware disabledOn and custom onClick', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: {
+        rows: [{ text: 'A' }, { text: 'B' }],
+      },
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        deleteBtn: {
+          type: 'button',
+          label: 'delete',
+          level: 'danger',
+          onClick: 'window.__vamisComboDeleteIndex = index',
+          disabledOn: '${index % 2 === 1}',
+        },
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    }, undefined, { trusted: true })
+
+    await nextTick()
+    const buttons = [
+      ...host.querySelectorAll<HTMLButtonElement>(
+        '.vamis-combo-del-controller [data-slot="button"]',
+      ),
+    ]
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['delete', 'delete'])
+    expect(buttons.map((button) => button.disabled)).toEqual([false, true])
+
+    buttons[0].click()
+    await vi.waitFor(() => expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(1))
+    expect(
+      (window as Window & { __vamisComboDeleteIndex?: number }).__vamisComboDeleteIndex,
+    ).toBe(0)
+    expect(
+      host.querySelector<HTMLButtonElement>(
+        '.vamis-combo-del-controller [data-slot="button"]',
+      )?.disabled,
+    ).toBe(false)
+    delete (window as Window & { __vamisComboDeleteIndex?: number }).__vamisComboDeleteIndex
+  })
+
+  it('renders object addBtn with a block modifier and adds a row', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: {
+        rows: [],
+      },
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        addBtn: {
+          type: 'button',
+          label: '增加',
+          level: 'default',
+          block: true,
+        },
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    expect(host.querySelector('.vamis-combo-add-group.is-block')).not.toBeNull()
+    expect(host.querySelector('.vamis-combo-add-controller.is-block')).not.toBeNull()
+    const button = host.querySelector<HTMLButtonElement>(
+      '.vamis-combo-add-controller [data-slot="button"]',
+    )
+    expect(button?.textContent?.trim()).toBe('增加')
+    button?.click()
+    await vi.waitFor(() => expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(1))
+  })
+
   it('keeps the row delete control when only one row remains', async () => {
     const host = mount({
       type: 'form',
@@ -94,8 +239,9 @@ describe('Combo chrome', () => {
     expect(host.querySelector<HTMLInputElement>('input')?.value).toBe('B')
 
     host.querySelector<HTMLButtonElement>('.vamis-combo-del')?.click()
-    await vi.waitFor(() => expect(host.querySelector<HTMLInputElement>('input')?.value).toBe(''))
-    expect(host.querySelectorAll('.vamis-combo-del')).toHaveLength(1)
+    await vi.waitFor(() => expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(0))
+    expect(host.querySelectorAll('.vamis-combo-del')).toHaveLength(0)
+    expect(host.querySelector('.vamis-combo-placeholder')?.textContent?.trim()).toBe('<空>')
   })
 
   it('omits the hover tooltip in mobile UI like Amis', async () => {
@@ -386,7 +532,7 @@ describe('Combo chrome', () => {
         '[data-slot="tabs-content"][data-state="active"] input',
       )?.value,
     ).toBe('A')
-    triggers[1].click()
+    activateTab(triggers[1])
     await vi.waitFor(() =>
       expect(
         host.querySelector<HTMLInputElement>(
@@ -394,6 +540,34 @@ describe('Combo chrome', () => {
         )?.value,
       ).toBe('B'),
     )
+  })
+
+  it('fires tabsChange once for a tab switch', async () => {
+    const notify = vi.fn()
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        tabsMode: true,
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text' }],
+        onEvent: {
+          tabsChange: {
+            actions: [{ actionType: 'toast', args: { msg: 'tab changed' } }],
+          },
+        },
+      },
+    }, undefined, { notify })
+
+    await nextTick()
+    const triggers = host.querySelectorAll<HTMLElement>('[data-slot="tabs-trigger"]')
+    activateTab(triggers[1])
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(1))
+    activateTab(triggers[0])
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(2))
   })
 
   it('renders drag handles for draggable Combo rows', async () => {
@@ -470,5 +644,87 @@ describe('Combo chrome', () => {
       expect(disabled.map((item) => item.textContent?.trim())).toContain('a')
       expect(disabled.map((item) => item.textContent?.trim())).not.toContain('b')
     })
+  })
+
+  it('does not inherit parent data unless canAccessSuperData is enabled', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: { super_text: '123' },
+      body: [
+        { type: 'input-text', name: 'super_text' },
+        {
+          type: 'combo',
+          name: 'rows',
+          multiple: true,
+          items: [{ type: 'input-text', name: 'super_text' }],
+        },
+      ],
+    })
+
+    await nextTick()
+    expect(host.querySelector('.vamis-combo-placeholder')?.textContent?.trim()).toBe('<空>')
+    host.querySelector<HTMLButtonElement>('.vamis-combo-add')?.click()
+    await nextTick()
+    const inputs = [...host.querySelectorAll<HTMLInputElement>('input')]
+    expect(inputs[0].value).toBe('123')
+    expect(inputs[1].value).toBe('')
+  })
+
+  it('maps parent values on init but keeps them static in strict mode', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: { super_text: '123' },
+      body: [
+        { type: 'input-text', name: 'super_text' },
+        {
+          type: 'combo',
+          name: 'rows',
+          multiple: true,
+          canAccessSuperData: true,
+          items: [{ type: 'input-text', name: 'super_text' }],
+        },
+      ],
+    })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-combo-add')?.click()
+    await nextTick()
+    const inputs = [...host.querySelectorAll<HTMLInputElement>('input')]
+    expect(inputs[1].value).toBe('123')
+    inputs[0].value = '456'
+    inputs[0].dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    expect(inputs[1].value).toBe('123')
+  })
+
+  it('syncs configured parent fields when strictMode is false', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: { super_text: '123' },
+      body: [
+        { type: 'input-text', name: 'super_text' },
+        {
+          type: 'combo',
+          name: 'rows',
+          multiple: true,
+          canAccessSuperData: true,
+          strictMode: false,
+          syncFields: ['super_text'],
+          items: [{ type: 'input-text', name: 'super_text' }],
+        },
+      ],
+    })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-combo-add')?.click()
+    await nextTick()
+    const inputs = [...host.querySelectorAll<HTMLInputElement>('input')]
+    expect(inputs[1].value).toBe('123')
+    inputs[0].value = '456'
+    inputs[0].dispatchEvent(new Event('input', { bubbles: true }))
+    await vi.waitFor(() => expect(inputs[1].value).toBe('456'))
   })
 })

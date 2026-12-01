@@ -174,6 +174,19 @@ function makeCtx(native?: Event, type = 'click') {
 
 async function runSchemaOnClick(native: Event): Promise<boolean> {
   const raw = props.schema.onClick
+  if (typeof raw === 'function') {
+    try {
+      const result = await (raw as (event: Event, props: Record<string, unknown>) => unknown)(native, {
+        ...props.schema,
+        data: data.value,
+        formStore: form ? { setValues: (values: Record<string, unknown>) => form.setData?.(values) } : undefined,
+      })
+      return result !== false
+    } catch (error) {
+      env.notify('error', error instanceof Error ? error.message : '操作失败')
+      return false
+    }
+  }
   if (typeof raw !== 'string' || !raw || !env.trusted) return true
   try {
     const fn = new Function('event', 'props', raw)

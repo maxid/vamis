@@ -1144,6 +1144,9 @@ describe('embed', () => {
       body: { type: 'form', actions: [], body: { $ref: 'options', label: '选项' } },
     })
     await nextTick()
+    expect(host.querySelector('.vamis-combo-placeholder')?.textContent?.trim()).toBe('<空>')
+    host.querySelector<HTMLButtonElement>('.vamis-combo-add')?.click()
+    await nextTick()
     const toggle = host.querySelector('input[type="checkbox"]') as HTMLInputElement
     toggle.click()
     await vi.waitFor(() => expect(host.textContent).toContain('子选项'))

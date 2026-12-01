@@ -15,3 +15,4 @@ coverage
 .xcodemap
 .cursor/skills/xcodemap-observe
 .gstack/
+.pnpm-store
