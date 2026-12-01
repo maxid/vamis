@@ -1,6 +1,11 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
-import { provideFormApi, type NodeState } from '@vamis/core'
+import { reactive, watch } from 'vue'
+import {
+  getPathValue,
+  provideFormApi,
+  setPathValue,
+  type NodeState,
+} from '@vamis/core'
 import { provideComboRadio, provideForm, type ComboRadioApi } from './formContext'
 
 const props = defineProps<{
@@ -9,13 +14,34 @@ const props = defineProps<{
   mode?: string
   index?: number
   onRadioChange?: ComboRadioApi['onChange']
+  superData?: Record<string, any>
+  canAccessSuperData?: boolean
 }>()
 
 const errors = reactive<Record<string, string>>({})
+const inheritedData = {
+  ...(props.canAccessSuperData ? props.superData || {} : {}),
+}
+const rowData = reactive<Record<string, any>>({})
+function syncRowData() {
+  const next = {
+    ...(props.index == null ? {} : { index: props.index, __index: props.index }),
+    ...props.row,
+  }
+  for (const key of Object.keys(rowData)) {
+    if (!(key in next)) delete rowData[key]
+  }
+  Object.assign(rowData, next)
+}
+watch(
+  () => [props.row, props.index] as const,
+  syncRowData,
+  { immediate: true, deep: true },
+)
 const store = {
   id: 'combo-row',
   type: 'combo-row',
-  data: props.row,
+  data: rowData,
   pristine: props.row,
   fetching: false,
   saving: false,
@@ -30,11 +56,15 @@ const store = {
 } as NodeState
 
 function getValue(name: string) {
-  return props.row[name]
+  const own = getPathValue(props.row, name)
+  if (own !== undefined) return own
+  if (name === 'index' || name === '__index') return props.index
+  if (!props.canAccessSuperData) return own
+  return getPathValue(inheritedData, name)
 }
 
 function setValue(name: string, value: unknown) {
-  props.row[name] = value
+  setPathValue(props.row, name, value)
   if (errors[name]) delete errors[name]
   props.persist()
 }
@@ -62,7 +92,7 @@ provideFormApi({
   getValue,
   setValue,
   setData,
-  getData: () => ({ ...props.row }),
+  getData: () => ({ ...inheritedData, ...props.row }),
 })
 provideComboRadio({
   index: props.index ?? 0,

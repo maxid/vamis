@@ -14,6 +14,7 @@ import {
   getByPath,
   resolveValue,
   runOnEvent,
+  setPathValue,
   useEnv,
   useFormApi,
   useOverlay,
@@ -54,17 +55,40 @@ const multiLine = computed(() => props.schema.multiLine === true)
 const noBorder = computed(() => props.schema.noBorder === true)
 const addable = computed(() => props.schema.addable !== false)
 const removable = computed(() => props.schema.removable !== false)
+const canAccessSuperData = computed(() => props.schema.canAccessSuperData === true)
+const syncFields = computed(() =>
+  Array.isArray(props.schema.syncFields)
+    ? props.schema.syncFields.map(String).filter(Boolean)
+    : [],
+)
+const parentData = computed<Record<string, any>>(() => form?.store.data || {})
 const mobileUI = computed(() => props.schema.mobileUI ?? env.mobileUI === true)
 const deleteTip = computed(() => (mobileUI.value ? undefined : env.translate('delete')))
 const itemMode = computed(() => comboItemMode(props.schema))
 const tabsMode = computed(() => props.schema.tabsMode === true && multiple.value)
 const draggable = computed(() => props.schema.draggable === true && multiple.value && !tabsMode.value)
+const customDeleteButton = computed(() => (
+  typeof props.schema.deleteBtn === 'string'
+  || (
+    !!props.schema.deleteBtn
+    && typeof props.schema.deleteBtn === 'object'
+    && !Array.isArray(props.schema.deleteBtn)
+  )
+))
 const fields = computed(() => asArray(props.schema.items || props.schema.columns))
 const conditions = computed(() =>
   asArray(props.schema.conditions).filter(
     (item): item is SchemaObject => !!item && typeof item === 'object' && !Array.isArray(item),
   ),
 )
+const customAddButton = computed<SchemaObject | null>(() => {
+  if (tabsMode.value || conditions.value.length) return null
+  const raw = props.schema.addBtn
+  return raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? raw as SchemaObject
+    : null
+})
+const customAddBlock = computed(() => customAddButton.value?.block === true)
 const flat = computed(
   () => props.schema.flat === true && multiple.value && fields.value.length === 1,
 )
@@ -99,10 +123,10 @@ const rows = computed<Record<string, any>[]>(() => {
   )
   if (flat.value) {
     const list = flatValues(value)
-    return (list.length ? list : ['']).map((item) => withDefaults({ flat: item }))
+    return list.map((item) => withDefaults({ flat: item }))
   }
   if (multiple.value) {
-    const list = Array.isArray(value) && value.length ? (value as Record<string, any>[]) : [{}]
+    const list = Array.isArray(value) ? (value as Record<string, any>[]) : []
     return list.map(withDefaults)
   }
   return [withDefaults(value && typeof value === 'object' ? (value as Record<string, any>) : {})]
@@ -150,6 +174,31 @@ watch(
   },
   { immediate: true },
 )
+watch(
+  () => syncFields.value.map((field) => [field, getByPath(parentData.value, field)] as const),
+  (fields) => {
+    if (
+      !canAccessSuperData.value
+      || props.schema.strictMode !== false
+      || !fields.length
+    ) {
+      return
+    }
+    let changed = false
+    const next = rows.value.map((row) => {
+      let copy: Record<string, any> | null = null
+      for (const [field, value] of fields) {
+        if (Object.is(getByPath(row, field), value)) continue
+        copy ||= { ...row }
+        setPathValue(copy, field, value)
+        changed = true
+      }
+      return copy || row
+    })
+    if (changed) persist(next)
+  },
+  { immediate: true, deep: true },
+)
 
 function resolveLimit(key: 'minLength' | 'maxLength', fallback: number) {
   const raw = props.schema[key]
@@ -189,6 +238,74 @@ function nodesForRow(row: Record<string, any>, index: number) {
       ),
     ]
   })
+}
+
+function rowDataAt(row: Record<string, any>, index: number) {
+  return { index, __index: index, ...row }
+}
+
+async function runDeleteBtnOnClick(
+  raw: unknown,
+  event: Event,
+  index: number,
+  row: Record<string, any>,
+) {
+  if (typeof raw !== 'function' && (typeof raw !== 'string' || !raw || !env.trusted)) return
+  const data = rowDataAt(row, index)
+  const actionProps = {
+    ...props.schema,
+    data,
+    index,
+  }
+  if (typeof raw === 'function') {
+    await (raw as (event: Event, index: number, props: Record<string, any>) => unknown)(
+      event,
+      index,
+      actionProps,
+    )
+    return
+  }
+  const fn = new Function('e', 'index', 'props', raw)
+  await fn(event, index, actionProps)
+}
+
+function customDeleteSchema(row: Record<string, any>, index: number): SchemaObject | null {
+  const raw = props.schema.deleteBtn
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? raw as SchemaObject
+    : null
+  if (!source && typeof raw !== 'string') return null
+  const sourceClass = source && typeof source.className === 'string' ? source.className : ''
+  return {
+    ...(source || {}),
+    type: 'button',
+    label: source ? source.label : raw,
+    className: ['vamis-combo-del-controller', sourceClass].filter(Boolean).join(' '),
+    disabled: props.disabled === true || source?.disabled === true,
+    onClick: async (event: Event) => {
+      await runDeleteBtnOnClick(source?.onClick, event, index, row)
+      await remove(index)
+      return true
+    },
+  }
+}
+
+function customAddSchema(): SchemaObject {
+  const source = customAddButton.value || {}
+  const sourceClass = typeof source.className === 'string' ? source.className : ''
+  return {
+    ...source,
+    type: 'button',
+    className: [
+      'vamis-combo-add-controller',
+      customAddBlock.value ? 'is-block' : '',
+      sourceClass,
+    ].filter(Boolean).join(' '),
+    onClick: async () => {
+      await add()
+      return false
+    },
+  }
 }
 
 function patchUniqueOptions(
@@ -315,14 +432,13 @@ async function remove(index: number) {
   if (!canRemove.value) return
   const item = rows.value[index]
   const next = rows.value.filter((_, i) => i !== index)
-  const normalized = next.length ? next : [flat.value ? { flat: '' } : {}]
-  persist(normalized)
+  persist(next)
   await emitComboEvent('delete', {
     key: index,
     index,
     item,
-    value: serializeRows(normalized),
-    [String(props.schema.name || '')]: serializeRows(normalized),
+    value: serializeRows(next),
+    [String(props.schema.name || '')]: serializeRows(next),
   })
 }
 
@@ -458,7 +574,6 @@ useSortableDrag({
           :key="index"
           :value="String(index)"
           class="vamis-combo-tab"
-          @click="selectTab(index)"
         >
           <span>{{ tabLabel(row, index) }}</span>
           <span
@@ -537,18 +652,20 @@ useSortableDrag({
             :persist="persistCurrent"
             :mode="itemMode"
             :on-radio-change="handleRadioChange"
+            :super-data="parentData"
+            :can-access-super-data="canAccessSuperData"
           >
             <FormRow
               v-if="itemMode === 'row'"
               :nodes="nodesForRow(row, index)"
-              :extra-data="row"
+              :extra-data="rowDataAt(row, index)"
             />
             <template v-else>
               <SchemaRenderer
                 v-for="(node, nodeIndex) in nodesForRow(row, index)"
                 :key="nodeIndex"
                 :schema="node"
-                :extra-data="row"
+                :extra-data="rowDataAt(row, index)"
               />
             </template>
           </NestedFormScope>
@@ -566,6 +683,9 @@ useSortableDrag({
       ]"
     >
       <div ref="itemsEl" class="vamis-combo-items">
+        <div v-if="!rows.length" class="vamis-combo-placeholder">
+          {{ env.translate(schema.placeholder || 'placeholder.empty') }}
+        </div>
         <div
           v-for="entry in rowEntries"
           :key="entry.index"
@@ -616,24 +736,31 @@ useSortableDrag({
               :persist="persistCurrent"
               :mode="itemMode"
               :on-radio-change="handleRadioChange"
+              :super-data="parentData"
+              :can-access-super-data="canAccessSuperData"
             >
               <FormRow
                 v-if="itemMode === 'row'"
                 :nodes="nodesForRow(entry.row, entry.index)"
-                :extra-data="entry.row"
+                :extra-data="rowDataAt(entry.row, entry.index)"
               />
               <template v-else>
                 <SchemaRenderer
                   v-for="(node, nodeIndex) in nodesForRow(entry.row, entry.index)"
                   :key="nodeIndex"
                   :schema="node"
-                  :extra-data="entry.row"
+                  :extra-data="rowDataAt(entry.row, entry.index)"
                 />
               </template>
             </NestedFormScope>
           </div>
+          <SchemaRenderer
+            v-if="multiple && canRemove && customDeleteButton"
+            :schema="customDeleteSchema(entry.row, entry.index)"
+            :extra-data="rowDataAt(entry.row, entry.index)"
+          />
           <button
-            v-if="multiple && canRemove"
+            v-else-if="multiple && canRemove"
             type="button"
             class="vamis-combo-del"
             :disabled="disabled"
@@ -647,7 +774,11 @@ useSortableDrag({
         </div>
       </div>
       <div class="vamis-combo-toolbar">
-        <div v-if="canAdd" class="vamis-combo-add-group">
+        <div
+          v-if="canAdd"
+          class="vamis-combo-add-group"
+          :class="{ 'is-block': customAddBlock }"
+        >
           <Select
             v-if="conditions.length"
             :model-value="selectedCondition"
@@ -666,7 +797,13 @@ useSortableDrag({
               </SelectItem>
             </SelectContent>
           </Select>
+          <SchemaRenderer
+            v-if="customAddButton"
+            :schema="customAddSchema()"
+            :extra-data="parentData"
+          />
           <Button
+            v-else
             class="vamis-combo-add"
             type="button"
             size="default"

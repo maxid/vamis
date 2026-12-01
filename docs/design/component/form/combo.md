@@ -1,12 +1,12 @@
 # Combo 组合 · `combo` 设计
 
-> 状态：**进行中 72%** · 复杂度：**XL 特重**
+> 状态：**进行中 79%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/combo) · Amis：`/zh-CN/components/form/combo`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
 ## 0. 一页结论
 
-Combo 当前是**最小实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine` 纵向虚线框、`minLength` / `maxLength` 增删门控与表单校验、单字段 `flat`、`draggable`、`perPage`、`conditions`、`tabsMode`、`unique` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs 和唯一验证主路径已接，但 Combo.vue 仍小于 Amis `Form/Combo.tsx`；父级同步、子项 api、自定义按钮和组件动作仍有缺口。
+Combo 当前是**最小实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域和自定义删除、自定义新增主路径已接，但 Combo.vue 仍小于 Amis `Form/Combo.tsx`；子项 api 和组件动作仍有缺口。
 
 因此本设计文档的重点不是“如何补样式”，而是**先定义 Combo 的数据域/行作用域**，再按能力分批补齐；不要按在线属性表声称已支持。
 
@@ -32,7 +32,7 @@ Combo 当前是**最小实现**：`multiple` 单条/多条、`mode: row` 横排�
 - 子项 `visibleOn` / `hiddenOn` / `disabled` / `static`
 - 值从外部 setValue/reset 后行数/行数据同步
 - 移动端横向溢出、深色
-- 未接能力的明确降级：唯一校验/子项 api/父级同步/组件动作
+- 未接能力的明确降级：子项 api/组件动作
 
 ### 1.3 优先级
 
@@ -44,9 +44,9 @@ Combo 当前是**最小实现**：`multiple` 单条/多条、`mode: row` 横排�
 
 ## 2. 复杂度
 
-- 等级：**XL 特重**（Amis 2154 行；Vamis 690 行）
+- 等级：**XL 特重**（Amis 2154 行；Vamis 827 行）
 - 依赖：`form`、`action`、`container`、`FormRow`、`NestedFormScope`、core `combo*`
-- 风险：当前是基座实现；Amis 文档仍有高级能力未接，进度 72% 是真实缺口而非样式差异
+- 风险：当前是基座实现；Amis 文档仍有高级能力未接，进度 79% 是真实缺口而非样式差异
 
 ## 3. Amis 契约
 
@@ -63,16 +63,20 @@ Combo 当前是**最小实现**：`multiple` 单条/多条、`mode: row` 横排�
 | `multiple` | 单对象 / 对象数组 | 已接 |
 | `items` / `columns` | 子项 schema | 已接（comboChildSchema） |
 | `mode` / `multiLine` | 横排/多行 | row 模式已接；`multiLine` 纵向布局、虚线 item 框、10px padding、多选 8px item 间距与 `noBorder` 已接 |
-| `addable` / `removable` / 按钮文案 | 增删 | 默认新增/删除按钮；桌面删除 tooltip、移动端省略；单行仍保留删除；自定义未接 |
+| `addable` / `removable` / 按钮文案 | 增删 | 默认新增/删除按钮；桌面删除 tooltip、移动端省略；单行仍保留删除；自定义 `deleteBtn` / `addBtn` 已接 |
 | `draggable` / `draggableTip` | 行拖拽 | 已接 SortableJS、Handle、整行重排和 `dragEnd` |
-| `tabsMode` / `tabsStyle` | tabs 行 | 已接 shared Tabs 原语；默认标题为纯索引，Tab 内容宽、新增项位于 Tabs 列表内，支持切换、增删和 `tabsChange` |
+| `tabsMode` / `tabsStyle` | tabs 行 | 已接 shared Tabs 原语；默认标题为纯索引，Tab 内容宽、新增项位于 Tabs 列表内，支持切换、增删和 `tabsChange`；root 左右下 1px 外框对齐 Amis ComboTabs |
 | `perPage` | 行分页 | 已接共享 Pagination、当前页切片、新增跳末页和页码回夹 |
 | `unique` | 字段唯一校验 | 已接：提交时整列重复校验并显示 `Form.unique`，Select 选项会禁用其他行已选值；远程 source 和 NestedSelect 未覆盖 |
-| `syncFields` / 子项 api | 行间联动/子项请求 | 未接 |
+| `canAccessSuperData` | 父域同名映射 | 已接：默认关闭；空集合先显示 `<空>`，新增首行后 NestedFormScope 快照父域同名值，strict mode 下后续父值变化不刷新 |
+| `strictMode` / `syncFields` | 行内同步 | 已接：`strictMode:false + syncFields` 时监听父域指定字段并写回每行；子项 api 未接 |
+| `index` / `__index` | 行内序号 | 已接：每行注入可读元数据，Tpl、FormItem 表达式、行事件与重排后的序号共用同一上下文；不写回 Combo 值 |
 | `flat` / 扁平模式 | 扁平字段 | 已接：仅 `multiple + 单字段` 生效，内部字段名映射为 `flat`，输出标量数组；`joinValues` / `delimiter` 可输出拼接字符串 |
 | `scaffold` | 新增默认行 | 未接 |
 | `minLength` / `maxLength` | 行数限制 | 已接：数字、纯变量表达式、运行时增删门控、`Combo.minLength` / `Combo.maxLength` 表单校验；事件 / API 联动未接 |
 | `conditions` / `typeSwitchable` | 行条件分支 | 已接 `test` 匹配、按行 items、类型选择新增和行内切换 |
+| `deleteBtn` | 自定义删除按钮 | 已接 string / Button；Button 合并 `type: button`，按行求值 `disabledOn`，执行自定义 `onClick(e,index,props)` 后删除当前行 |
+| `addBtn` | 自定义新增按钮 | 已接非 Tabs / 非条件分支对象；合并 `type: button`，保留 Button 属性，`block: true` 时 toolbar、Action 外壳与按钮本体同宽 |
 
 ### 3.3 事件/动作（目标）
 
@@ -101,8 +105,8 @@ rows ──add/remove/radio──> persist：
 persist ──> fieldApi.setValue(name)
 ```
 
-- `rows` 为空时用 `[{}]`；删除最后一行仍保留空行；每行先 `applyFormItemDefaults(items)`，避免递归条件继承父行开关。
-- `multiple` 时每行都渲染默认删除按钮；只剩 1 行也保留，点击后回到 `[{}]` 空行，和 Amis 一致。
+- `rows` 为空时按 Amis 显示 `<空>` 占位；新增才创建首行；每行先 `applyFormItemDefaults(items)`，避免递归条件继承父行开关。
+- `multiple` 时每行都渲染默认删除按钮；只剩 1 行也保留，删除末行后回到 `<空>` 占位，和 Amis 一致。
 - `multiLine: true` 时每个 item 使用 `1px dashed var(--border)`、直角、`10px` padding、card 底；`multiple` 时 items 外围负 8px、item 8px margin；`noBorder` 跳过整套 vertical box。
 - `minLength` 达到时不再渲染删除按钮，`maxLength` 达到时不再渲染新增按钮；字符串值通过 `resolveValue` 从当前表单域解析。Form 提交校验把数量不足 / 超出挂到 Combo FormItem，文案使用 Amis `Combo.minLength` / `Combo.maxLength`。
 - `flat: true` 只在 `multiple` 且仅一个子项时生效。子项 schema 在行内映射为 `name: flat`，持久化时取每行 `flat` 值输出 `unknown[]`；`joinValues: true` 时按 `delimiter` 输出字符串。
@@ -110,7 +114,14 @@ persist ──> fieldApi.setValue(name)
 - `perPage` 只裁剪展示行，完整值仍保存在表单域；新增后跳到末页，删除后页码自动回夹。
 - `conditions` 按每行 `test` 选择 items；新增时先选择条件，行内可在 `typeSwitchable !== false` 时切换条件 scaffold。
 - `tabsMode` 使用共享 Tabs 原语，默认标签是 Amis 的纯索引 `1` / `2`；Tab 不拉满整行，新增入口是 links 列表内的下一项，支持 `tabsLabelTpl`、增删和 `tabsChange`。
+- `tabsChange` 只由 `Tabs @update:model-value` 驱动；`TabsTrigger` 不再额外绑定 click，否则一次切换会重复派发事件和 toast。删除按钮的 `@click.stop` 仍单独保留。
+- Combo Tabs 外框写在 root 的 `border-left/right/bottom`，card 模式顶边写在内部 links 列表的 `border-top`；content 保留 `12px` padding 对应 Amis `Tabs-pane`，含外框后 root 高度与 Amis 一致。
 - `unique: true` 的字段由 Combo pending validator 在提交时查整列重复；Select 渲染前会把其他行已选值标 disabled，不复制第二套 Options 状态。
+- `canAccessSuperData:true` 时 NestedFormScope 对行内缺失字段回退到父域快照，因此输入能显示父值但不随后续父值变化；配置 `strictMode:false + syncFields` 后，指定字段由 Combo watch 主动写回每行。
+- multiple Combo 的空数组不伪造 `[{}]` 行，而是渲染 `Combo-placeholder`，默认文案 `placeholder.empty`（中文 `<空>`）；新增后才产生第一行，删除最后一行也回到占位态。
+- 每行按 Amis `formatValue()` 合并 `{ index, __index, ...row }`：`NestedFormScope.store.data` 维护同样元数据，Combo 传给 FormRow / SchemaRenderer 的 `extraData` 也带同一组值。元数据只存在于表达式作用域，不写回 form value。
+- `deleteBtn` 的 string / Button 都生成内部 `type: button` schema：string 使用默认文本，Button 保留属性并包裹当前行数据；`disabledOn` 在行上下文求值，原 `onClick` 完成后走同一个 `remove()`。
+- `addBtn` 对象在非 Tabs / 非条件分支时生成内部 `type: button`，默认动作固定走 `add()`；`block: true` 同时给 add-group 和 SchemaRenderer 外壳标记 `is-block`，宽度和 Amis toolbar 一致。
 - 删除按钮桌面使用 `data-tooltip="删除"` + `data-position="bottom"`，对齐 Amis；`mobileUI` 不渲染 hover tooltip。
 - `rowNodes` 每次从 items/columns 派生；`NestedFormScope` 提供行数据与 persist。
 - `handleRadioChange` 仅 multiple 时用 `comboApplyRadio` 写回整列并返回 false 阻止默认 radio 写值。
@@ -121,7 +132,7 @@ persist ──> fieldApi.setValue(name)
 - **拖拽余项**：跨页重排与稳定 `$id` 未接；当前只处理可见页内排序。
 - **tabs 余项**：Amis 自定义 tab toolbar 和 unique 场景的全量挂载仍未接。
 - **唯一校验余项**：本地 options 与普通输入已接；远程 source 的已选值合并、NestedSelect 暂未覆盖。
-- **子项 api**：行内子项按行数据请求，需独立 loading/竞态，不要污染父表单。
+- **子项 api**：父域映射与 syncFields 已接；行内子项请求仍需独立 loading/竞态，不要污染父表单。
 - **分页/扁平**：分页只影响展示；扁平模式改变值路径，必须先定 schema。
 
 ## 5. 样式与边界
@@ -135,10 +146,10 @@ persist ──> fieldApi.setValue(name)
 
 ## 6. 当前状态与缺口
 
-- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、tabsMode、四类组件事件、增删、radio 互斥、FormItem 壳。
-- 未接：canAccessSuperData / syncFields、子项 api、通用 scaffold、自定义 add/delete button、组件动作。
-- 对照：桌面 / 移动 **14/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
-- 进度 72% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
+- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳。
+- 未接：子项 api、通用 scaffold、组件动作。
+- 对照：桌面 **22/30**、移动 **22/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
+- 进度 79% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
 
 ## 7. 验收计划与完成度
 
@@ -161,7 +172,9 @@ persist ──> fieldApi.setValue(name)
 
 - 单对象/对象数组值形态
 - 行作用域/路径/radio 互斥
-- 删除最后一行仍保留空行
+- 删除最后一行回到 `<空>` 占位
+- 行 `index` / `__index` 在 Tpl、FormItem 和重排后仍可读，且不写回值
+- `deleteBtn` string / Button 的文案、样式、逐行 `disabledOn` 与自定义 `onClick` 都走行上下文
 - 事件/动作缺口不要误标
 - 外部 setValue/reset 同步
 

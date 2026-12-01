@@ -1455,6 +1455,10 @@
     min-width: 0;
     margin-bottom: var(--combo-items-margin-bottom);
   }
+  .vamis-combo-placeholder {
+    padding-top: var(--form-label-padding-top);
+    color: var(--text-muted);
+  }
   .vamis-combo--hor .vamis-combo-item {
     display: flex;
     flex-wrap: nowrap;
@@ -1501,6 +1505,19 @@
     display: flex;
     align-items: center;
     gap: var(--gap-sm);
+  }
+  .vamis-combo-add-group.is-block {
+    display: block;
+    width: 100%;
+  }
+  .vamis-combo-add-controller.is-block {
+    display: block;
+    width: 100%;
+  }
+  .vamis-combo-add-controller.is-block > [data-vamis-action],
+  .vamis-combo-add-controller.is-block [data-slot='button'] {
+    display: block;
+    width: 100%;
   }
   .vamis-combo-item-tag {
     margin-bottom: var(--gap-sm);
@@ -1570,13 +1587,6 @@
   .vamis-combo-tabs-content {
     padding-top: var(--gap-sm);
   }
-  .vamis-combo-tabs--card .vamis-combo-tabs-content,
-  .vamis-combo-tabs--radio .vamis-combo-tabs-content {
-    padding: var(--gap-base);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--card);
-  }
   .vamis-combo-pager {
     margin-left: auto;
   }
@@ -1590,8 +1600,16 @@
     flex-grow: unset !important;
     flex-basis: unset !important;
   }
-  .vamis-combo-item:has(.vamis-combo-del) .vamis-combo-item-inner {
+  .vamis-combo-item:has(.vamis-combo-del, .vamis-combo-del-controller) .vamis-combo-item-inner {
     margin-right: 12px;
+  }
+  .vamis-combo-del-controller {
+    flex: none;
+    align-self: flex-start;
+    margin-left: var(--gap-xs, 4px);
+  }
+  .vamis-combo-del-controller [data-slot='button'][data-variant='destructive'] {
+    border-width: 0;
   }
   .vamis-combo-del {
     display: flex;
@@ -14128,6 +14146,9 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   display: block;
   width: 100%;
   gap: 0;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 .vamis-combo-tabs .vamis-combo-tabs-list {
   display: flex;
@@ -14176,10 +14197,83 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-combo-tabs .vamis-combo-tabs-content {
   flex: 0 1 auto;
-  padding: 0;
+  padding: var(--gap-base);
   border: 0;
   border-radius: 0;
   background: var(--card);
+}
+.vamis-combo-tabs--card .vamis-combo-tabs-list {
+  border-top: 1px solid var(--border);
+  background: var(--tabs-card-bg);
+}
+.vamis-combo-tabs--card .vamis-combo-tab[data-state='active'] {
+  background: var(--tabs-card-active-bg);
+}
+.vamis-combo-tabs--line .vamis-combo-tabs-list {
+  height: auto;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--tabs-line-border);
+  background: transparent;
+}
+.vamis-combo-tabs--line .vamis-combo-tab {
+  height: 40px;
+  min-height: 40px;
+  margin-right: 8px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+}
+.vamis-combo-tabs--line .vamis-combo-tab[data-state='active'] {
+  border-bottom-color: var(--tabs-line-active);
+  background: transparent;
+  color: var(--tabs-line-active);
+}
+.vamis-combo-tabs--line .vamis-combo-tabs-add {
+  height: 40px;
+}
+.vamis-combo-tabs--line .vamis-combo-tabs-add [data-slot='button'] {
+  height: 40px;
+  border-radius: 0;
+}
+.vamis-combo-tabs--line .vamis-combo-tabs-content {
+  background: transparent;
+}
+.vamis-combo-tabs--radio .vamis-combo-tabs-list {
+  height: auto;
+  padding: 0 0 10px;
+  background: transparent;
+}
+.vamis-combo-tabs--radio .vamis-combo-tab {
+  height: var(--tabs-radio-h);
+  min-height: var(--tabs-radio-h);
+  min-width: 68px;
+  margin: 0 0 0 -1px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--card);
+}
+.vamis-combo-tabs--radio .vamis-combo-tab:first-child {
+  margin-left: 0;
+}
+.vamis-combo-tabs--radio .vamis-combo-tab[data-state='active'] {
+  z-index: 1;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.vamis-combo-tabs--radio .vamis-combo-tabs-add {
+  height: var(--tabs-radio-h);
+  margin-left: 8px;
+}
+.vamis-combo-tabs--radio .vamis-combo-tabs-add [data-slot='button'] {
+  height: var(--tabs-radio-h);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--card);
+}
+.vamis-combo-tabs--radio .vamis-combo-tabs-content {
+  background: transparent;
 }
 .vamis-combo-tabs .vamis-combo-tab-del.is-disabled {
   pointer-events: none;
