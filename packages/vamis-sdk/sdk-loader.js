@@ -32,6 +32,7 @@
       updateSchema: wrapScoped('updateSchema'),
       unmount: wrapScoped('unmount'),
       getComponentByName: wrapScoped('getComponentByName'),
+      getComponentById: wrapScoped('getComponentById'),
       getComponents: wrapScoped('getComponents'),
       doAction: wrapScoped('doAction'),
       __bind: function (scoped) {

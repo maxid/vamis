@@ -51,7 +51,7 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 | Expression | `evalFormula` + `evalExpression` + `filterTpl` + `evalTemplate` + `resolveValue`，引擎是仓内 `@vamis/formula` | D2 P0：Tpl 对齐 Amis，始终 HTML 插入，插值默认 `|html` 转义，`\|raw` 才不转义；过滤器 `raw/html/json/date/datetime/number/percent/default/truncate/first`。Amis 扩展过滤器（`map`/`bytes` 等）已接 |
 | API | 字符串/对象、method/url/data/headers、GET 拼 query、`normalizePayload` | `requestApi` 已接 sendOn/cache/adaptor/`responseData`/`replaceData`/`messages`/`responseType`/`dataType`/GET `api.data`；page/form/service/select 已接 url 自动刷新。`qsOptions` 常用数组格式已接；全局 adaptor、blob 附件头仍 P1 |
 | Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接；可视化 Debug 面板仍缺 |
-| Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName`/`doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；combo 独立域仍等 D6 |
+| Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；combo 独立域仍等 D6 |
 | Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展 | Combo 独立域与嵌套路径级报错仍缺；异步自定义规则未齐 |
 | CRUD | api/分页/filter/sort/selection/bulkActions/headerToolbar/弹窗编辑；`loadDataOnce` / `syncLocation` / `quickEdit` / 表达式 `matchFunc` 已接；filter 是内嵌独立表单域 | `autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API 仍缺 |
 | Renderer | `registerRenderer({type, alias, component, isFormItem, scope, test, weight, isolateScope})`；`isolateScope` 不再向上查 | 无注入 `dispatch` / `reload`；渲染错误边界已接（D8）；未知 type 仍占位 |
@@ -155,7 +155,7 @@ export type ChangeReason = 'init' | 'input' | 'api' | 'formula' | 'hide' | 'acti
 
 站点概念页只给使用者列名单。做对应 type 时看这张表：独立 Scope = 写 `data` / `initApi` 会建本层；行 / 浮层 = 组件自己的 `data` 不建域，子节点能读写行记录或 overlay。
 
-**回写（强制）**：名单里的 type 一旦接上独立 Scope 或行 / 浮层数据链，当轮必须改本表的 ✓ / × 和注意，不要只改组件 TODO。概念页 `/concepts/datascope-and-datachain` 的实现进度按本表缺口重算（`trackExpression` 仍属 D9，单独记）。独立 Scope 现 **6 / 18**（含 Card），行 / 浮层现 **10**。
+**回写（强制）**：名单里的 type 一旦接上独立 Scope 或行 / 浮层数据链，当轮必须改本表的 ✓ / × 和注意，不要只改组件 TODO。概念页 `/concepts/datascope-and-datachain` 的实现进度按本表缺口重算（`trackExpression` 仍属 D9，单独记）。独立 Scope 现 **6 / 18**（含 Card），行 / 浮层现 **11**。
 
 | 组件 | 独立 Scope | 行 / 浮层 | 注意 |
 |------|:----------:|:---------:|------|
@@ -165,7 +165,7 @@ export type ChangeReason = 'init' | 'input' | 'api' | 'formula' | 'hide' | 'acti
 | Chart | × | × | option 读父域，接口结果不进本层 Scope |
 | CRUD | ✓ | — | `scope: self`。`filter` 默认渲成 form，是第二层 |
 | CRUD2 | ✓ | — | `scope: self` |
-| Dialog | × | ✓ | 打开后 overlay 压栈，关掉恢复上一层。触发器节点本身不建域 |
+| Dialog | × | ✓ | 打开后 overlay 压栈并保留发起动作的 `ScopedContext`，关掉恢复上一层；`validateSucc` / dialog actions 继续按来源行解析 `componentName` |
 | Drawer | × | ✓ | 同 Dialog |
 | List | × | ✓ | 集合不建域。每行 extraData + RowValueHost |
 | Form | ✓ | — | `scope: self`。store 只收本域，查找才沿 `__super` |
@@ -174,6 +174,7 @@ export type ChangeReason = 'init' | 'input' | 'api' | 'formula' | 'hide' | 'acti
 | Wizard | × | ✓ | 自身只下发 `currentStep`；步骤内容包 form |
 | Combo | × | ✓ | 行 NestedFormScope 写回数组项；每行应用 items 默认值，支持 Definitions 条件递归；独立 Scope 仍缺（D6） |
 | InputArray | × | ✓ | 同行 NestedFormScope |
+| InputTable | × | ✓ | 每行 NestedFormScope 同时提供行数据 / Form / Scoped；列按 quickEdit 推断，operation 合并行级按钮，scoped `setData(index)` 可被 dialog 回写 |
 | Table | × | ✓ | 集合不建域。单元格 extraData 是行记录 |
 | Table2 | × | ✓ | 同 Table |
 | Card | ✓ | — | Amis 名单没有 Card。Vamis `scope: self`，Cards 里每张卡是这一层 |

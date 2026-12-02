@@ -154,7 +154,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [InputSubForm 子表单](form/input-sub-form.md) — `input-sub-form` · L 重 · 45%
 - [Switch 开关](form/switch.md) — `switch` · M 中 · 93%
 - [Static 静态展示](form/static.md) — `static` · M 中 · 85%
-- [InputTable 表格](form/input-table.md) — `input-table` · XL 特重 · 51%
+- [InputTable 表格](form/input-table.md) — `input-table` · XL 特重 · 54%
 - [InputTag 标签选择器](form/input-tag.md) — `input-tag` · L 重 · 50%
 - [InputText 输入框](form/input-text.md) — `input-text` · XL 特重 · 94%
 - [Textarea 多行输入框](form/textarea.md) — `textarea` · L 重 · 92%

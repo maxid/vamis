@@ -15,7 +15,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 ### 1.1 P0 不可破坏边界
 
 1. **值的顶层形态**：`multiple: false` 时 Combo 值是对象；`multiple: true` 时是对象数组。写回走 `fieldApi.setValue(name, value)`；无 name 不写。
-2. **行作用域**：每行用 `NestedFormScope` 提供行数据和独立 `ScopedContext`；子项 `name` 是行内相对路径，不能被当成顶层表单名。`componentName` 只命中当前行，`componentId` 仍通过共享 registry 跨域查找；radio 互斥通过 `comboApplyRadio` 写回整列。
+2. **行作用域**：每行用 `NestedFormScope` 提供行数据、FormContext 和独立 `ScopedContext`；子项 `name` 是行内相对路径，不能被当成顶层表单名。`componentName` 只命中当前行，`componentId` 仍通过共享 registry 跨域查找；radio 互斥通过 `comboApplyRadio` 写回整列。行内操作打开的 dialog 必须继承发起动作的 scoped，`validateSucc` 才能继续命中当前行组件。
 3. **增删语义**：`add` 追加 `{}`；`remove` 至少保留一行（空对象），并同步整个对象数组；删除/新增必须走同一 persist。
 4. **子 schema**：`items` / `columns` 经 `comboChildSchema` 继承 mode；不要直接拿父 schema 渲染。
 5. **事件/动作**：`add` / `delete` / `dragEnd` / `tabsChange` 已接；`addItem` / `clear` / `reset` / `setValue` 动作已接。`setValue` 走组件 `setData`，其余走 `doAction`。
@@ -122,7 +122,7 @@ persist ──> fieldApi.setValue(name)
 - `canAccessSuperData:true` 时 NestedFormScope 对行内缺失字段回退到父域快照，因此输入能显示父值但不随后续父值变化；配置 `strictMode:false + syncFields` 后，指定字段由 Combo watch 主动写回每行。
 - multiple Combo 的空数组不伪造 `[{}]` 行，而是渲染 `Combo-placeholder`，默认文案 `placeholder.empty`（中文 `<空>`）；新增后才产生第一行，删除最后一行也回到占位态。
 - 每行按 Amis `formatValue()` 合并 `{ index, __index, ...row }`：`NestedFormScope.store.data` 维护同样元数据，Combo 传给 FormRow / SchemaRenderer 的 `extraData` 也带同一组值。元数据只存在于表达式作用域，不写回 form value。
-- `NestedFormScope` 同时 `provideScoped(useScoped())`。同名 `select_2` 在每行各有局部 registry；行内 `componentName` 命中本行，父级仍可被向上查找，`componentId` 不受隔离影响。
+- `NestedFormScope` 同时 `provideScoped(useScoped())` 与 `provideData(rowData)`。同名 `select_2` 在每行各有局部 registry；行内 `componentName` 命中本行，父级仍可被向上查找，`componentId` 不受隔离影响。OverlayHost 为每层 dialog / drawer 恢复发起动作的 scope，嵌套 InputTable 的“修改”弹框可带入当前行并在确认后回写。
 - `deleteBtn` 的 string / Button 都生成内部 `type: button` schema：string 使用默认文本，Button 保留属性并包裹当前行数据；`disabledOn` 在行上下文求值，原 `onClick` 完成后走同一个 `remove()`。
 - `addBtn` 对象在非 Tabs / 非条件分支时生成内部 `type: button`，默认动作固定走 `add()`；`block: true` 同时给 add-group 和 SchemaRenderer 外壳标记 `is-block`，宽度和 Amis toolbar 一致。
 - 删除按钮桌面使用 `data-tooltip="删除"` + `data-position="bottom"`，对齐 Amis；`mobileUI` 不渲染 hover tooltip。
@@ -153,7 +153,7 @@ persist ──> fieldApi.setValue(name)
 
 - 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作。
 - 未接：子项 api、通用 scaffold、跨页拖拽。
-- 对照：桌面 **21/30**、移动 **21/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
+- 对照：桌面 **21/30**、移动 **22/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
 - 进度 79% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
 
 ## 7. 验收计划与完成度

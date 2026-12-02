@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, reactive, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef } from 'vue'
 import {
   SchemaRenderer,
   asArray,
   comboApplyRadio,
   evalExpression,
+  isFormItemType,
   tableBuildRows,
   tableFlattenRows,
   useEnv,
+  useScoped,
   type SchemaObject,
   type TableRowNode,
 } from '@vamis/core'
@@ -25,10 +27,12 @@ import {
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
+import InputTableRowActions from './InputTableRowActions.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 const env = useEnv()
+const scoped = useScoped()
 const fieldApi = useFieldValue()
 const columns = computed(() => asArray(props.schema.columns || props.schema.items) as SchemaObject[])
 const childrenField = computed(() => String(props.schema.childrenColumnName || 'children'))
@@ -52,6 +56,12 @@ type PendingRow = {
 const pendingRow = shallowRef<PendingRow | null>(null)
 const expandedPaths = ref<Set<string>>(new Set())
 const showOperation = computed(() => showTableAdd.value || removable.value || !!pendingRow.value)
+const operationColumnIndex = computed(() =>
+  columns.value.findIndex((column) => column.type === 'operation'),
+)
+const showGeneratedOperation = computed(
+  () => showOperation.value && operationColumnIndex.value === -1,
+)
 
 const sourceRows = computed(() => {
   const pending = pendingRow.value
@@ -199,6 +209,46 @@ function persistCurrent() {
   persist(baseRows.value.map((row) => ({ ...row })))
 }
 
+const inputTableApi = {
+  get name() {
+    return String(props.schema.name || props.schema.id || '')
+  },
+  get id() {
+    return props.schema.id == null || props.schema.id === ''
+      ? undefined
+      : String(props.schema.id)
+  },
+  schema: props.schema,
+  getData: () => ({
+    value: baseRows.value,
+    ...(props.schema.name ? { [String(props.schema.name)]: baseRows.value } : {}),
+  }),
+  setData(values: unknown, replace?: boolean, index?: unknown) {
+    if (!values || typeof values !== 'object' || Array.isArray(values)) return
+    const rows = baseRows.value.map((row) => ({ ...row }))
+    const rowIndex = Number(index)
+    if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < rows.length) {
+      rows[rowIndex] = replace
+        ? { ...(values as Record<string, any>) }
+        : { ...rows[rowIndex], ...(values as Record<string, any>) }
+      persist(rows)
+      return
+    }
+    const nextValue = (values as Record<string, any>).value
+    if (Array.isArray(nextValue)) {
+      persist(nextValue as Record<string, any>[])
+      return
+    }
+    if (!rows.length) rows.push({})
+    rows[0] = replace
+      ? { ...(values as Record<string, any>) }
+      : { ...rows[0], ...(values as Record<string, any>) }
+    persist(rows)
+  },
+}
+scoped?.register(inputTableApi)
+onBeforeUnmount(() => scoped?.unregister(inputTableApi))
+
 function handleRadioChange(
   row: TableRowNode,
   ctx: {
@@ -243,7 +293,35 @@ function toggleExpandAll() {
 }
 
 function cellSchema(col: SchemaObject): SchemaObject {
-  return { ...col, label: false }
+  const type = String(col.type || '')
+  if (type === 'operation') return { ...col, label: false }
+
+  const { quickEdit, ...column } = col
+  if (quickEdit === false) {
+    if (type && !isFormItemType(type) && type !== 'group') {
+      return { ...col, label: false }
+    }
+    return { ...column, type: 'static', label: false }
+  }
+
+  const quickEditSchema =
+    quickEdit && typeof quickEdit === 'object' && !Array.isArray(quickEdit)
+      ? (quickEdit as SchemaObject)
+      : {}
+  const base =
+    type && (isFormItemType(type) || type === 'group')
+      ? { ...col }
+      : { ...column, type: 'input-text' }
+
+  return {
+    ...base,
+    ...quickEditSchema,
+    label: false,
+  }
+}
+
+function isOperationColumn(col: SchemaObject) {
+  return col.type === 'operation'
 }
 </script>
 
@@ -266,7 +344,9 @@ function cellSchema(col: SchemaObject): SchemaObject {
               </a>
               {{ col.label ?? col.name }}
             </TableHead>
-            <TableHead v-if="showOperation" class="w-[150px]">{{ env.translate('Table.operation') }}</TableHead>
+            <TableHead v-if="showGeneratedOperation" class="w-[150px]">
+              {{ env.translate('Table.operation') }}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -301,7 +381,24 @@ function cellSchema(col: SchemaObject): SchemaObject {
                   :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                   :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
                 >
-                  <SchemaRenderer :schema="cellSchema(col)" />
+                  <div
+                    v-if="isOperationColumn(col)"
+                    class="flex flex-wrap items-center gap-1"
+                  >
+                    <InputTableRowActions
+                      v-if="showOperation"
+                      :pending="isPendingRow(row)"
+                      :can-add="canAddRow(row)"
+                      :can-remove="canRemoveRow(row)"
+                      :disabled="disabled"
+                      @confirm="confirmPending"
+                      @cancel="cancelPending"
+                      @add="addAfter(row)"
+                      @remove="remove(row)"
+                    />
+                    <SchemaRenderer :schema="cellSchema(col)" />
+                  </div>
+                  <SchemaRenderer v-else :schema="cellSchema(col)" />
                 </NestedFormScope>
               </div>
               <NestedFormScope
@@ -311,66 +408,44 @@ function cellSchema(col: SchemaObject): SchemaObject {
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
               >
-                <SchemaRenderer :schema="cellSchema(col)" />
+                <div
+                  v-if="isOperationColumn(col)"
+                  class="flex flex-wrap items-center gap-1"
+                >
+                  <InputTableRowActions
+                    v-if="showOperation"
+                    :pending="isPendingRow(row)"
+                    :can-add="canAddRow(row)"
+                    :can-remove="canRemoveRow(row)"
+                    :disabled="disabled"
+                    @confirm="confirmPending"
+                    @cancel="cancelPending"
+                    @add="addAfter(row)"
+                    @remove="remove(row)"
+                  />
+                  <SchemaRenderer :schema="cellSchema(col)" />
+                </div>
+                <SchemaRenderer v-else :schema="cellSchema(col)" />
               </NestedFormScope>
             </TableCell>
-            <TableCell v-if="showOperation" class="w-[150px]">
-              <template v-if="isPendingRow(row)">
-                <Button
-                  class="vamis-input-table-confirm"
-                  type="button"
-                  size="icon-sm"
-                  variant="link"
-                  :disabled="disabled"
-                  :data-tooltip="env.translate('save')"
-                  data-position="top"
-                  :aria-label="env.translate('save')"
-                  @click="confirmPending"
-                >
-                  <VamisIcon name="check" />
-                </Button>
-                <Button
-                  class="vamis-input-table-cancel"
-                  type="button"
-                  size="icon-sm"
-                  variant="link"
-                  :disabled="disabled"
-                  :data-tooltip="env.translate('cancel')"
-                  data-position="top"
-                  :aria-label="env.translate('cancel')"
-                  @click="cancelPending"
-                >
-                  <VamisIcon name="close" />
-                </Button>
-              </template>
-              <Button
-                v-if="canAddRow(row)"
-                class="vamis-input-table-add-row"
-                type="button"
-                size="icon-sm"
-                variant="link"
-                :disabled="disabled"
-                :data-tooltip="env.translate('Table.addRow')"
-                data-position="top"
-                :aria-label="env.translate('Table.addRow')"
-                @click="addAfter(row)"
+            <TableCell v-if="showGeneratedOperation" class="w-[150px]">
+              <NestedFormScope
+                :row="row.data"
+                :index="row.index"
+                :persist="isPendingRow(row) ? () => undefined : persistCurrent"
+                :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
               >
-                <VamisIcon name="plus" />
-              </Button>
-              <Button
-                v-if="canRemoveRow(row)"
-                class="vamis-input-table-del"
-                type="button"
-                size="icon-sm"
-                variant="link"
-                :disabled="disabled"
-                :data-tooltip="env.translate('Table.deleteRow')"
-                data-position="top"
-                :aria-label="env.translate('Table.deleteRow')"
-                @click="remove(row)"
-              >
-                <VamisIcon name="minus" />
-              </Button>
+                <InputTableRowActions
+                  :pending="isPendingRow(row)"
+                  :can-add="canAddRow(row)"
+                  :can-remove="canRemoveRow(row)"
+                  :disabled="disabled"
+                  @confirm="confirmPending"
+                  @cancel="cancelPending"
+                  @add="addAfter(row)"
+                  @remove="remove(row)"
+                />
+              </NestedFormScope>
             </TableCell>
           </TableRow>
         </TableBody>

@@ -109,7 +109,10 @@ async function openActionFeedback(
 ): Promise<boolean | null> {
   const feedback = feedbackDialog(action.feedback)
   if (!feedback || !ctx.overlay || !isVisible(feedback, data)) return null
-  return (await ctx.overlay.openDialog(feedback, data)) !== false
+  const pending = ctx.scoped
+    ? ctx.overlay.openDialog(feedback, data, ctx.scoped)
+    : ctx.overlay.openDialog(feedback, data)
+  return (await pending) !== false
 }
 
 function skipAfterFeedback(
@@ -580,7 +583,9 @@ function registerBuiltinActions() {
         },
       )
     } else {
-      const result = await ctx.overlay?.openDialog(modal as SchemaObject, data)
+      const result = ctx.scoped
+        ? await ctx.overlay?.openDialog(modal as SchemaObject, data, ctx.scoped)
+        : await ctx.overlay?.openDialog(modal as SchemaObject, data)
       confirmed = result !== false
       if (result && typeof result === 'object') ctx.event?.setData(result)
     }
@@ -634,7 +639,10 @@ function registerBuiltinActions() {
 
   registerAction('dialog', async (action, ctx) => {
     const dialog = (action.dialog || action.args?.dialog || action) as SchemaObject
-    const pending = ctx.overlay?.openDialog(dialog, actionData(action, ctx))
+    const data = actionData(action, ctx)
+    const pending = ctx.scoped
+      ? ctx.overlay?.openDialog(dialog, data, ctx.scoped)
+      : ctx.overlay?.openDialog(dialog, data)
     if (!action.waitForAction || !pending) return
     const value = await pending
     const confirmed = value !== false
@@ -648,7 +656,10 @@ function registerBuiltinActions() {
 
   registerAction('drawer', async (action, ctx) => {
     const drawer = (action.drawer || action.args?.drawer || action) as SchemaObject
-    const pending = ctx.overlay?.openDrawer(drawer, actionData(action, ctx))
+    const data = actionData(action, ctx)
+    const pending = ctx.scoped
+      ? ctx.overlay?.openDrawer(drawer, data, ctx.scoped)
+      : ctx.overlay?.openDrawer(drawer, data)
     if (!action.waitForAction || !pending) return
     const value = await pending
     const confirmed = value !== false

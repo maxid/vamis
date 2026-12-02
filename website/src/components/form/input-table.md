@@ -5,8 +5,8 @@ outline: deep
 
 # InputTable 表格
 
-::: warning 实现进度 51% · 进行中
-能行内编辑，单元格 `radio` 支持整列互斥；`addable` / `removable` 控制行级增删，`children` 行树可逐级展开，新增行默认进入 check / close 待确认态。桌面 / 移动 **8/48**（P0 0）；子 api、编辑确认与增删校验未齐
+::: warning 实现进度 54% · 进行中
+能行内编辑，单元格 `radio` 支持整列互斥；无 `type` 列按 `quickEdit` 推断 `input-text` / 静态值，`addable` / `removable` 与显式 `operation` 列合并，`children` 行树可逐级展开，新增行默认进入 check / close 待确认态。已注册 `setData(index)` scoped API，对话框动作可按 `componentName` 回写当前行。桌面 / 移动 **8/48**（P0 0）；子 api、编辑确认与增删校验未齐
 :::
 
 `input-table` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
