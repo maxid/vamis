@@ -59,19 +59,16 @@ export function getNameFromUrl(url: string): string {
   return text
 }
 
-/** Amis `prettyBytes(n, 1024)`：B / KB / MB。 */
+/** Amis `prettyBytes(n, 1024)`：B / KB / MB，`toPrecision(3)` 不补尾零。 */
 export function prettyBytes(num: number, units = 1024): string {
   if (!Number.isFinite(num)) return '0 B'
   const neg = num < 0
-  let n = Math.abs(num)
-  const names = ['B', 'KB', 'MB', 'GB', 'TB']
-  let i = 0
-  while (n >= units && i < names.length - 1) {
-    n /= units
-    i += 1
-  }
-  const text = i === 0 ? String(Math.round(n)) : n >= 10 ? n.toFixed(0) : n.toFixed(1)
-  return `${neg ? '-' : ''}${text} ${names[i]}`
+  const n = Math.abs(num)
+  const names = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB']
+  if (n < 1) return `${neg ? '-' : ''}${n} B`
+  const exponent = Math.min(Math.floor(Math.log(n) / Math.log(units)), names.length - 1)
+  const text = Number((n / units ** exponent).toPrecision(3))
+  return `${neg ? '-' : ''}${text} ${names[exponent]}`
 }
 
 export function interpolateFileMsg(tpl: string, vars: Record<string, unknown>): string {

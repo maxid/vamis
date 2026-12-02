@@ -715,10 +715,11 @@
    * Action / tooltip-wrapper / remark 共用；选择器只 var()。
    */
   --tooltip-max-width: 240px;
-  --tooltip-radius: var(--borderRadiusLg);
+  --tooltip-radius: var(--radius);
   --tooltip-bg: var(--card);
   --tooltip-fg: var(--text-loud);
-  --tooltip-border: 1px solid var(--fill-9);
+  --tooltip-border-color: var(--fill-9);
+  --tooltip-border: 1px solid var(--tooltip-border-color);
   --tooltip-shadow: 0 4px 6px 1px rgb(8 14 26 / 6%),
     0 1px 10px 0 rgb(8 14 26 / 5%), 0 2px 4px -1px rgb(8 14 26 / 4%);
   --tooltip-title-padding: var(--gap-sm) var(--gap-base) 0;
@@ -862,8 +863,9 @@
   --file-list-mt: 8px;
   --file-list-mb: 8px;
   --file-list-max-h: 144px;
-  --file-list-pad-y: 4px;
-  --file-list-pad-x: 6px;
+  --file-list-pad-y: 2px;
+  --file-list-pad-x: 4px;
+  --file-list-hover-radius: 2px;
   --file-list-color: var(--primary);
   --file-list-size: 12px;
   --file-list-weight: 400;
@@ -871,20 +873,20 @@
   --file-list-hover-bg: var(--fill-9);
   --file-icon-size: 12px;
   --file-icon-color: var(--text-loud);
-  --file-icon-gap: 6px;
+  --file-icon-gap: 4px;
   --file-clear-size: 12px;
   --file-clear-color: var(--colors-neutral-text-5);
-  --file-clear-hover: var(--colors-neutral-fill-4);
+  --file-clear-hover: var(--colors-neutral-text-4);
   --file-drag-h: 180px;
-  --file-drag-border: 1px dashed var(--border);
+  --file-drag-border: 1px dashed var(--colors-neutral-line-8);
   --file-drag-radius: var(--radius);
   --file-drag-bg: var(--card);
-  --file-drag-hover-bg: var(--fill-9);
-  --file-drag-color: var(--colors-neutral-text-4);
+  --file-drag-hover-bg: var(--colors-neutral-text-11);
+  --file-drag-color: var(--colors-neutral-text-3);
   --file-drag-size: 12px;
   --file-drag-icon: 48px;
-  --file-drag-icon-color: var(--colors-neutral-text-7);
-  --file-drag-icon-gap: 10px;
+  --file-drag-icon-color: var(--colors-neutral-fill-8);
+  --file-drag-icon-gap: 8px;
   --file-progress-h: 5px;
   --file-progress-bg: #ebebeb;
   --file-progress-fill: var(--info);
@@ -1056,17 +1058,13 @@
   --select-check-border: var(--colors-neutral-line-8);
   --select-chip-hover-bg: var(--colors-neutral-fill-9);
   --select-chip-close: var(--colors-neutral-text-7);
-  --tooltip-border: 1px solid var(--colors-neutral-line-9);
+  --tooltip-bg: var(--background);
+  --tooltip-border-color: var(--colors-neutral-line-9);
+  --tooltip-border: 1px solid var(--tooltip-border-color);
   --tag-rounded-border: var(--colors-neutral-line-8);
   --tag-checkable-bg: var(--colors-neutral-fill-9);
   --tag-checkable-hover: var(--colors-neutral-fill-8);
-  --file-list-hover-bg: var(--colors-neutral-fill-10);
-  --file-icon-color: var(--colors-neutral-text-4);
-  --file-clear-color: var(--colors-neutral-text-7);
-  --file-drag-bg: var(--background);
-  --file-drag-hover-bg: var(--card);
-  --file-drag-color: var(--colors-neutral-text-6);
-  --file-drag-icon-color: var(--colors-neutral-line-7);
+  /* 进度条轨道 Amis 固定 #ebebeb；深色保留暗色轨道。 */
   --file-progress-bg: var(--colors-neutral-fill-9);
   --number-enhance-color: var(--colors-neutral-text-4);
   --accent: var(--colors-neutral-fill-9);
@@ -3226,6 +3224,7 @@
   }
   .vamis-tooltip--top .vamis-tooltip__arrow::before {
     bottom: 0;
+    border-top-color: var(--tooltip-border-color);
   }
   .vamis-tooltip--top .vamis-tooltip__arrow::after {
     bottom: 1px;
@@ -3247,6 +3246,7 @@
   }
   .vamis-tooltip--bottom .vamis-tooltip__arrow::before {
     top: 0;
+    border-bottom-color: var(--tooltip-border-color);
   }
   .vamis-tooltip--bottom .vamis-tooltip__arrow::after {
     top: 1px;
@@ -3274,6 +3274,7 @@
   }
   .vamis-tooltip--left .vamis-tooltip__arrow::before {
     right: 0;
+    border-left-color: var(--tooltip-border-color);
   }
   .vamis-tooltip--left .vamis-tooltip__arrow::after {
     right: 1px;
@@ -3300,6 +3301,7 @@
   }
   .vamis-tooltip--right .vamis-tooltip__arrow::before {
     left: 0;
+    border-right-color: var(--tooltip-border-color);
   }
   .vamis-tooltip--right .vamis-tooltip__arrow::after {
     left: 1px;
@@ -7922,11 +7924,14 @@ html.theme-changing *::after {
 }
 .vamis-file__select {
   display: inline-flex;
+  gap: 0;
+  padding: 4px 12px;
   margin-right: var(--file-select-gap);
+  cursor: pointer;
 }
 .vamis-file__select .vamis-file__upload {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   margin-right: 4px;
   display: inline;
   vertical-align: baseline;
@@ -7955,7 +7960,7 @@ html.theme-changing *::after {
   background: var(--file-list-bg);
 }
 .vamis-file__list > li:hover {
-  border-radius: var(--borderRadiusSm);
+  border-radius: var(--file-list-hover-radius);
   background: var(--file-list-hover-bg);
 }
 .vamis-file__item {
@@ -8100,6 +8105,14 @@ html.theme-changing *::after {
 }
 .vamis-file__upload-btn {
   margin-top: 8px;
+}
+/* Amis `.FileControl-list-tooltip`：内容 span 12 / 1.5，错误态 danger。 */
+.vamis-file-tooltip .vamis-tooltip__body > span {
+  font-size: var(--fontSizeSm);
+  line-height: 1.5;
+}
+.vamis-file-tooltip.is-invalid .vamis-tooltip__body > span {
+  color: var(--file-danger);
 }
 
 

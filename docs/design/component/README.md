@@ -127,7 +127,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Editor 代码编辑器](form/editor.md) — `editor` · XL 特重 · 85%
 - [FieldSet 表单项集合](form/fieldset.md) — `fieldset` · M 中 · 55%
 - [InputExcel Excel 解析](form/input-excel.md) — `input-excel` · XL 特重 · 20%
-- [InputFile 文件上传](form/input-file.md) — `input-file` · XL 特重 · 88%
+- [InputFile 文件上传](form/input-file.md) — `input-file` · XL 特重 · 94%
 - [Formula 公式](form/formula.md) — `formula` · M 中 · 65%
 - [Group 表单项组](form/group.md) — `group` · M 中 · 75%
 - [Hidden 隐藏字段](form/hidden.md) — `hidden` · M 中 · 100%

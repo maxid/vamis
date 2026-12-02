@@ -802,7 +802,7 @@ onMounted(() => {
     <div class="vamis-file" :class="{ 'is-disabled': disabled }">
       <input
         ref="inputEl"
-        class="sr-only"
+        hidden
         type="file"
         :accept="accept"
         :capture="captureAttr"
@@ -861,7 +861,11 @@ onMounted(() => {
           <div
             class="vamis-file__item"
             :class="{ 'is-invalid': item.state === 'invalid' || item.state === 'error' }"
-            :title="item.state === 'invalid' || item.state === 'error' ? item.error : fileItemName(item, schema)"
+            :data-tooltip="item.state === 'invalid' || item.state === 'error' ? item.error : fileItemName(item, schema)"
+            data-position="top"
+            data-tooltip-theme="light"
+            data-tooltip-arrow
+            :data-tooltip-class="item.state === 'invalid' || item.state === 'error' ? 'vamis-file-tooltip is-invalid' : 'vamis-file-tooltip'"
           >
             <span class="vamis-file__icon">
               <VamisIcon name="file" />

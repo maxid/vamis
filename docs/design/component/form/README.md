@@ -29,7 +29,7 @@
 - [Editor 代码编辑器](editor.md) — `editor` · XL 特重 · 85%
 - [FieldSet 表单项集合](fieldset.md) — `fieldset` · M 中 · 55%
 - [InputExcel Excel 解析](input-excel.md) — `input-excel` · XL 特重 · 20%
-- [InputFile 文件上传](input-file.md) — `input-file` · XL 特重 · 88%
+- [InputFile 文件上传](input-file.md) — `input-file` · XL 特重 · 94%
 - [Formula 公式](formula.md) — `formula` · M 中 · 65%
 - [Group 表单项组](group.md) — `group` · M 中 · 75%
 - [Hidden 隐藏字段](hidden.md) — `hidden` · M 中 · 100%

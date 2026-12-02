@@ -5,8 +5,8 @@ outline: deep
 
 # InputFile 文件上传
 
-::: info 实现进度 92% · 进行中
-主路径已对齐：`receiver` POST form-data、默认 `autoUpload`、`accept` / `maxSize` / 多选 `joinValues`、`asBlob` / `asBase64`、拖拽、分片 start/chunk/finish、`change` / `success` / `fail` / `remove`、`clear`。Form submit 会等待 pending 上传，上传失败时阻止提交；InputImage 复用同一门控。缺 `themeCss`、深色 / 窄屏专项。
+::: info 实现进度 94% · 进行中
+主路径已对齐：`receiver` POST form-data、默认 `autoUpload`、`accept` / `maxSize` / 多选 `joinValues`、`asBlob` / `asBase64`、拖拽、分片 start/chunk/finish、`change` / `success` / `fail` / `remove`、`clear`。Form submit 会等待 pending 上传，上传失败时阻止提交；InputImage 复用同一门控。深色 / 375px 与浏览器属性已按 Amis 核过；缺 `themeCss`。
 :::
 
 用来负责文件上传。文件上传成功后会返回文件地址，这个地址会作为表单项的值；整个表单提交时提交的是文件地址，上传已经在这个控件里完成。
@@ -452,7 +452,8 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 盒模型按 Amis `_file.scss` 落到 `--file-*`，不搬 `.cxd-FileControl`。
+- 盒模型按 Amis `_file.scss` 落到 `--file-*`，不搬 `.cxd-FileControl`：文件行高 28、图标缝 4、拖拽区 180 / 1px dashed、选择按钮 92×32。
+- `maxSize` 文案按 Amis `prettyBytes` 输出（`1 MB`，不补 `.0`）；文件项 tooltip 走共享 `data-tooltip`（top，light + 箭头 + 12px 内容，错误态标红；深色底走画布色，箭头 1px 描边为 Vamis 优化），原生 `input[type=file]` 用 `hidden` 对齐 `display:none`。
 - `accept` 源码默认是空串（任意类型），与文档表里的 `text/plain` 不一致；本页按源码。
 - `themeCss` 未接。
 - 提交时若仍有 `pending` 文件，会像 Amis 一样自动开始上传并等待队列完成；失败文件会阻止 Form 提交。外部独立 validate 动作目前仍只做同步规则校验。
