@@ -463,6 +463,7 @@ alwaysApply: true
 - Combo Tabs 盒模型补充：Amis `ComboTabs` 的左右下 1px 在 Tabs root，顶部 1px 在 card 模式的内部 `Tabs-links` 列表；不要只看外层 wrapper，也不要把顶边重复画到 root。content 自身必须保留 `padding: var(--gap-base)`（12px），对应 Amis `Tabs-pane`，少这一层会让 Tabs card 整高少 24px。Vamis 的 unlayered content 规则会压过 `@layer components`，所以 root 外框、card list top border 和 content padding 都必须写进 unlayered Combo Tabs 规则。
 - Combo 单值模式补充：`multiple:false` 是单个对象编辑器，Amis `renderSingle()` 没有 toolbar / add。`canAdd` 必须同时要求 `multiple:true`，非 Tabs toolbar 也只能在 multiple 下渲染；否则同 schema 会比 Amis 多出“新增”。
 - Combo 组件动作补充：通用 `setValue` 走 `ScopedComponent.setData(values, replace, index, condition)`，不是 `doAction`。`setData` 要接受整数组替换、单行对象 merge、动态 `index`（数字 / `"1,3"` / 表达式）与 `condition`（表达式或条件组）；`index` 先由 action context 解析，不能只拿外层 form data。`addItem` / `clear` / `reset` 才走 `doAction`，`clear` 只清目标 Combo，`reset` 优先 form pristine 再 `resetValue`。注册 API 时同时暴露真实 `name` 和 `id`，不要二选一。
+- Combo 行内组件名补充：每个 `NestedFormScope` 必须再 `provideScoped(useScoped())`，否则同名子项全部注册在 Combo 父 scope，`componentName: select_2` 永远命中第一行。行 scope 的父链仍可向上找，`componentId` 仍走共享 registry；不要靠给示例加 `id="${index}"` 掩盖作用域错误。
 - 触及：`form` FormItem `group` `combo` `input-number`
 - 规则：本文；Amis `Form.tsx` `mode === 'row'`；`Item.tsx` `row:`；`Group.tsx` `Form-groupColumn`；`Combo.tsx` `multiLine ? subFormMode : 'row'`
 
