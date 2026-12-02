@@ -3,7 +3,9 @@ import { reactive, watch } from 'vue'
 import {
   getPathValue,
   provideFormApi,
+  provideScoped,
   setPathValue,
+  useScoped,
   type NodeState,
 } from '@vamis/core'
 import { provideComboRadio, provideForm, type ComboRadioApi } from './formContext'
@@ -17,6 +19,9 @@ const props = defineProps<{
   superData?: Record<string, any>
   canAccessSuperData?: boolean
 }>()
+
+// Each Combo row is its own name scope; componentId still uses the shared registry.
+provideScoped(useScoped())
 
 const errors = reactive<Record<string, string>>({})
 const inheritedData = {

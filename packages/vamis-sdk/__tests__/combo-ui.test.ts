@@ -278,6 +278,80 @@ describe('Combo chrome', () => {
     })
   })
 
+  it('resolves componentName inside the changed Combo row', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboRowLinkForm',
+      actions: [],
+      data: {
+        combo: [
+          { select_1: 'A', select_2: 'c' },
+          { select_1: 'A', select_2: 'd' },
+        ],
+      },
+      body: {
+        type: 'combo',
+        name: 'combo',
+        multiple: true,
+        items: [
+          {
+            type: 'select',
+            name: 'select_1',
+            options: [
+              { label: '选项A', value: 'A' },
+              { label: '选项B', value: 'B' },
+            ],
+            onEvent: {
+              change: {
+                actions: [
+                  {
+                    componentName: 'select_2',
+                    actionType: 'setValue',
+                    args: {
+                      value: "${IF(event.data.value==='A','c','d')}",
+                    },
+                  },
+                ],
+              },
+            },
+          },
+          {
+            type: 'select',
+            name: 'select_2',
+            options: [
+              { label: 'C', value: 'c' },
+              { label: 'D', value: 'd' },
+            ],
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    const rows = host.querySelectorAll<HTMLElement>('.vamis-combo-item')
+    rows[1]?.querySelector<HTMLElement>('.vamis-select__input')?.click()
+    await vi.waitFor(() => {
+      expect(
+        [...document.querySelectorAll('.vamis-select__item-label')]
+          .some((item) => item.textContent?.trim() === '选项B'),
+      ).toBe(true)
+    })
+    const optionB = [...document.querySelectorAll<HTMLElement>('.vamis-select__item')].find(
+      (item) => item.querySelector('.vamis-select__item-label')?.textContent?.trim() === '选项B',
+    )
+    optionB?.click()
+
+    const form = scopeOf(host)?.getComponentByName('comboRowLinkForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()?.combo).toEqual([
+        { select_1: 'A', select_2: 'c' },
+        { select_1: 'B', select_2: 'd' },
+      ])
+    })
+  })
+
   it('adds a supplied item through the Combo addItem action', async () => {
     const host = mount({
       type: 'form',
