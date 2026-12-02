@@ -24,8 +24,10 @@ function item(over: Partial<FileItem> = {}): FileItem {
 describe('input-file values', () => {
   it('prettyBytes uses 1024 units', () => {
     expect(prettyBytes(0)).toBe('0 B')
-    expect(prettyBytes(1024)).toBe('1.0 KB')
-    expect(prettyBytes(1048576)).toBe('1.0 MB')
+    expect(prettyBytes(1024)).toBe('1 KB')
+    expect(prettyBytes(1048576)).toBe('1 MB')
+    expect(prettyBytes(1536)).toBe('1.5 KB')
+    expect(prettyBytes(1234567)).toBe('1.18 MB')
   })
 
   it('parses joinValues strings and file objects', () => {

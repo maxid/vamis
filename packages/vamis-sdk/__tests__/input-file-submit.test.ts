@@ -123,3 +123,41 @@ describe('InputFile pending submit', () => {
     expect(order).toEqual(['upload'])
   })
 })
+
+describe('InputFile chrome', () => {
+  it('formats the size tip and file tooltip like Amis', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'input-file',
+        name: 'file',
+        label: '文件',
+        receiver: '/api/upload',
+        accept: 'text/plain',
+        maxSize: 1048576,
+        autoUpload: false,
+      },
+    })
+
+    await nextTick()
+    expect(host.querySelector('.vamis-file__size')?.textContent?.trim()).toBe('文件大小不超过 1 MB')
+
+    selectFile(host)
+    await nextTick()
+    const item = host.querySelector('.vamis-file__item')
+    expect(item?.getAttribute('data-tooltip')).toBe('hello.txt')
+    expect(item?.getAttribute('data-position')).toBe('top')
+    expect(item?.getAttribute('data-tooltip-theme')).toBe('light')
+    expect(item?.hasAttribute('data-tooltip-arrow')).toBe(true)
+    expect(item?.getAttribute('data-tooltip-class')).toBe('vamis-file-tooltip')
+    expect(item?.hasAttribute('title')).toBe(false)
+
+    item?.dispatchEvent(new Event('pointerover', { bubbles: true }))
+    await vi.waitFor(() => {
+      const tooltip = document.querySelector('.vamis-file-tooltip .vamis-tooltip')
+      expect(tooltip?.classList.contains('vamis-tooltip--light')).toBe(true)
+      expect(tooltip?.querySelector('.vamis-tooltip__arrow')).toBeTruthy()
+    })
+  })
+})

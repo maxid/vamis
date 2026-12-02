@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-02（汇总 **64%**、≥80% **51**、≥50 **111**；已完成 9；测试 **1539**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **21/30** / 移动 **22/30**、InputTable 桌面 / 移动 **8/48**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-02（汇总 **64%**、≥80% **51**、≥50 **111**；已完成 9；测试 **1540**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **21/30** / 移动 **22/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -213,7 +213,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `editor` | Editor 代码编辑器 | `/components/form/editor` | `/zh-CN/components/form/editor` | 进行中 | 85% | Monaco 编辑器：`hideButtons`、`size: full`、`intellisense: schema`（`registerRenderer` 自述即感知；按组件树定位 type，JSON Schema `$defs`+`if/then`）。文档「编辑 Schema」只消费。`editorDidMount` 未接；动作仍缺 D7 | P0 |
 | `fieldset` | FieldSet 表单项集合 | `/components/form/fieldset` | `/zh-CN/components/form/fieldset` | 进行中 | 55% | 能分组折叠 | P0 |
 | `input-excel` | InputExcel Excel 解析 | `/components/form/input-excel` | `/zh-CN/components/form/input-excel` | 进行中 | 20% | **精简**：只记文件名/大小，不解析表格 | P0 |
-| `input-file` | InputFile 文件上传 | `/components/form/input-file` | `/zh-CN/components/form/input-file` | 进行中 | 92% | 主路径已对齐：receiver POST form-data、默认 autoUpload、accept/maxSize、多选 joinValues、asBlob/asBase64、拖拽、分片 start/chunk/finish、change/success/fail/remove、clear。Form submit 的 pending validator 会自动开传并等待队列完成，失败阻止提交；InputImage 复用同一门控。缺 themeCss、深色 / 窄屏专项；独立 validate 动作仍是同步规则校验 | P0 |
+| `input-file` | InputFile 文件上传 | `/components/form/input-file` | `/zh-CN/components/form/input-file` | 进行中 | 94% | 主路径已对齐：receiver POST form-data、默认 autoUpload、accept/maxSize、多选 joinValues、asBlob/asBase64、拖拽、分片 start/chunk/finish、change/success/fail/remove、clear。Form submit 的 pending validator 会自动开传并等待队列完成，失败阻止提交；InputImage 复用同一门控。深色 / 375px 已按 Amis token 语义对齐（列表行 `2px 4px` / 高 28、图标缝 4、hover 圆角 2；拖拽文案 text-3、图标 fill-8、间距 8、边框 line-8）；`maxSize` 文案走 Amis `prettyBytes`（`1 MB`），文件项 tooltip 走共享 `data-tooltip`，原生 input 用 `hidden` 对齐 `display:none`。缺 themeCss；独立 validate 动作仍是同步规则校验 | P0 |
 | `formula` | Formula 公式 | `/components/form/formula` | `/zh-CN/components/form/formula` | 进行中 | 65% | 基本用法对标 Amis 自动 A+B（隐藏 formula + 只读和），Formula 写值记 `__changeReason.type = formula`。对照桌面 **2/3**（P0 0；空值示例 Amis `rendered` 常假红）。缺 input-formula 编辑器与表达式层统一（D2） | P0 |
 | `group` | Group 表单项组 | `/components/form/group` | `/zh-CN/components/form/group` | 进行中 | 75% | ≥768 横排 `Form-groupColumn` 均分，`mode` / `subFormMode` 传给未写 mode 的子项；`columnRatio` 按 12 等分控制宽度。缺 gap 档 / 组标签 | P0 |
 | `hidden` | Hidden 隐藏字段 | `/components/form/hidden` | `/zh-CN/components/form/hidden` | 已完成 | 100% | 与 Amis 一致：渲染 null、`wrap: false`（SchemaRenderer 直接挂组件，不落 `.vamis-node`）、值随表单初始化/提交、`name` 支持 `a.b[0]` 路径、`value` 支持 `${}` 表达式；文档覆盖基本用法 / 属性 / 事件 / 动作表。对照桌面 **1/1**、移动 **1/1**（P0 0） | P0 |
@@ -353,7 +353,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 - 优先级 `#1` 最先做，`#154` 最后做。分类表 `P` 列仍是项目阶段（全表 P0）。侧栏把速览四段收成 **P0 / P1 / P2**（解锁主干 / 主路径容器 / 零被依赖+`app`）；全量顺序的「侧栏」列与站点左侧导航同口径（`playground/src/docs/component-priority.ts` 的 `STAGE_RANK_MAX`）；**执行顺序看全量顺序**。
 - `FormItem` / `Options` 是契约节点；`toast` 是动作；`badge` / `popOver` 是属性型节点，均按组件计入。
 - `office-viewer` 的 Word/Excel 两行共用一个 type，只列一次；主表 155 行对应 154 个 type 节点。
-- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`panel`（#18，72%，余主题色档）、`input-number`（#20，89%）、`textarea`（#25，92%）、`switch`（#22，93%）。
+- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`panel`（#18，65%）、`input-number`（#20，89%）、`input-image`（#24，88%）、`static`（#26，85%）、`form`（#27，75%）、`mapping`（#28，85%）、`link`（#30，85%）、`service`（#31，70%）。
 - 示例：`icon → badge → tpl → tooltip-wrapper → remark → FormItem`；`action → {icon, tpl, tooltip-wrapper, badge, toast}`；`form → panel / spinner / FormItem / Options + input-*`；`calendar → input-date`。
 - 重算：`node scripts/component-priority.mjs`（读本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
 
@@ -362,7 +362,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | 段 | 序号 | 侧栏 | 代表 |
 |----|------|------|------|
 | 解锁主干 | #1–#10 | **P0** | `icon`、`badge`、`tpl`、`tooltip-wrapper`、`remark`、FormItem、`toast`、`action`、`container`、Options |
-| 主路径容器 | #11–#65 | **P1** | #16 `image`、#31 `service`、#37 `table`、#33 `list`、#27 `form`、#44 `dialog`、#64 `crud`、#65 `page` |
+| 主路径容器 | #11–#65 | **P1** | #16 `image`、#31 `service`、#37 `table`、#33 `list`、#27 `form`、#43 `dialog`、#46 `crud`、#65 `page` |
 | 零被依赖 | #66–#153 | **P2** | 展示叶子与其余组合件（含 Custom / office / pdf，实施时跳过） |
 | 最后 | #154 | **P2** | `app` |
 
@@ -412,11 +412,11 @@ flowchart LR
 | 5 | 7 | 15 | #6–#104 | FormItem、panel、service、list |
 | 6 | 6 | 27 | #10–#118 | Options、checkbox、input-date、input-file |
 | 7 | 5 | 18 | #11–#125 | input-text、select、input-date-range、transfer |
-| 8 | 4 | 24 | #27–#144 | form、picker、input-kv、json-schema |
-| 9 | 3 | 11 | #44–#153 | dialog、drawer、input-kvs、input-array |
-| 10 | 2 | 1 | #64–#64 | CRUD / 组合容器 |
-| 11 | 1 | 1 | #65–#65 | 页面 |
-| 12 | 0 | 1 | #154–#154 | 应用 |
+| 8 | 4 | 23 | #27–#144 | form、input-kv、json-schema、tabs-transfer |
+| 9 | 3 | 9 | #43–#151 | dialog、drawer、input-kvs、input-array |
+| 10 | 2 | 1 | #46–#46 | CRUD / 组合容器 |
+| 11 | 1 | 2 | #47–#65 | 页面 |
+| 12 | 0 | 3 | #152–#154 | 应用 |
 
 ### 全量顺序
 
@@ -433,14 +433,14 @@ flowchart LR
 | 9 | `container` | `tpl` | 9 | 23 | 308 | 308 | P0 | 已完成 | 100% |
 | 10 | Options（契约） | FormItem | 6 | 9 | 123 | 161 | P0 | 进行中 | 95% |
 | 11 | `input-text` | FormItem、Options、`action` | 5 | 12 | 161 | 161 | P1 | 进行中 | 94% |
-| 12 | `spinner` | `tpl` | 9 | 7 | 100 | 148 | P1 | 已完成 | 100% |
-| 13 | `select` | FormItem、Options、`spinner` | 5 | 11 | 148 | 148 | P1 | 已完成 | 100% |
+| 12 | `spinner` | `tpl` | 9 | 7 | 100 | 135 | P1 | 已完成 | 100% |
+| 13 | `select` | FormItem、Options、`spinner` | 5 | 10 | 135 | 135 | P1 | 已完成 | 100% |
 | 14 | `checkbox` | FormItem | 6 | 8 | 110 | 134 | P1 | 进行中 | 90% |
 | 15 | `input-date` | FormItem | 6 | 8 | 110 | 134 | P1 | 进行中 | 92% |
 | 16 | `image` | — | 12 | 5 | 77 | 134 | P1 | 进行中 | 90% |
 | 17 | `popOver` | `tpl` | 9 | 5 | 74 | 134 | P1 | 进行中 | 90% |
 | 18 | `panel` | `container`、`action`、`tpl` | 7 | 3 | 46 | 134 | P1 | 进行中 | 65% |
-| 19 | `input-file` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 88% |
+| 19 | `input-file` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 94% |
 | 20 | `input-number` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 89% |
 | 21 | `radio` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 92% |
 | 22 | `switch` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 93% |
@@ -464,28 +464,28 @@ flowchart LR
 | 40 | `button` | `action` | 7 | 1 | 20 | 32 | P1 | 进行中 | 96% |
 | 41 | `button-group` | `action`、`button` | 6 | 2 | 32 | 32 | P1 | 进行中 | 92% |
 | 42 | `transfer` | `list`、`checkbox`、Options | 5 | 2 | 31 | 31 | P1 | 进行中 | 70% |
-| 43 | `picker` | `crud`、`list` | 4 | 2 | 30 | 30 | P1 | 进行中 | 99% |
-| 44 | `dialog` | `action`、`form`、`container`、`tpl`、`spinner` | 3 | 2 | 29 | 29 | P1 | 已完成 | 100% |
-| 45 | `drawer` | `action`、`form`、`container`、`tpl`、`spinner` | 3 | 2 | 29 | 29 | P1 | 进行中 | 88% |
-| 46 | `formula` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 65% |
-| 47 | `chart` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 65% |
-| 48 | `progress` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 85% |
-| 49 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 75% |
-| 50 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
-| 51 | `grid` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
-| 52 | `nav` | `icon`、`action`、`tpl`、`link`、`badge` | 7 | 1 | 20 | 20 | P1 | 进行中 | 55% |
-| 53 | `cards` | `card`、`list`、`popOver` | 6 | 1 | 19 | 19 | P1 | 进行中 | 70% |
-| 54 | `input-datetime` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 62% |
-| 55 | `input-month` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
-| 56 | `input-quarter` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
-| 57 | `radios` | `radio`、Options | 5 | 1 | 18 | 18 | P1 | 进行中 | 55% |
-| 58 | `input-time` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 60% |
-| 59 | `input-tree` | FormItem、`checkbox`、Options | 5 | 1 | 18 | 18 | P1 | 已完成 | 100% |
-| 60 | `input-year` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
-| 61 | `input-kv` | FormItem、`input-text`、`action` | 4 | 1 | 17 | 17 | P1 | 进行中 | 50% |
-| 62 | `json-schema` | FormItem、`input-text`、`input-number`、`checkbox`、`switch`、`select` | 4 | 1 | 17 | 17 | P1 | 进行中 | 30% |
-| 63 | `tabs-transfer` | `transfer`、`tabs` | 4 | 1 | 17 | 17 | P1 | 进行中 | 40% |
-| 64 | `crud` | `form`、`table`、`pagination`、`action`、`dialog`、`drawer`、`service`、`mapping`、`tpl`、`cards`、`spinner` | 2 | 1 | 15 | 15 | P1 | 进行中 | 73% |
+| 43 | `dialog` | `action`、`form`、`container`、`tpl`、`spinner` | 3 | 2 | 29 | 29 | P1 | 已完成 | 100% |
+| 44 | `drawer` | `action`、`form`、`container`、`tpl`、`spinner` | 3 | 2 | 29 | 29 | P1 | 进行中 | 88% |
+| 45 | `cards` | `card`、`list`、`popOver` | 6 | 1 | 19 | 28 | P1 | 进行中 | 70% |
+| 46 | `crud` | `form`、`table`、`pagination`、`action`、`dialog`、`drawer`、`service`、`mapping`、`tpl`、`cards`、`spinner` | 2 | 2 | 28 | 28 | P1 | 进行中 | 73% |
+| 47 | `picker` | `crud`、`list` | 1 | 2 | 27 | 27 | P1 | 进行中 | 99% |
+| 48 | `formula` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 65% |
+| 49 | `chart` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 65% |
+| 50 | `progress` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 85% |
+| 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 75% |
+| 52 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
+| 53 | `grid` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
+| 54 | `nav` | `icon`、`action`、`tpl`、`link`、`badge` | 7 | 1 | 20 | 20 | P1 | 进行中 | 55% |
+| 55 | `input-datetime` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 62% |
+| 56 | `input-month` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
+| 57 | `input-quarter` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
+| 58 | `radios` | `radio`、Options | 5 | 1 | 18 | 18 | P1 | 进行中 | 55% |
+| 59 | `input-time` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 60% |
+| 60 | `input-tree` | FormItem、`checkbox`、Options | 5 | 1 | 18 | 18 | P1 | 已完成 | 100% |
+| 61 | `input-year` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
+| 62 | `input-kv` | FormItem、`input-text`、`action` | 4 | 1 | 17 | 17 | P1 | 进行中 | 50% |
+| 63 | `json-schema` | FormItem、`input-text`、`input-number`、`checkbox`、`switch`、`select` | 4 | 1 | 17 | 17 | P1 | 进行中 | 30% |
+| 64 | `tabs-transfer` | `transfer`、`tabs` | 4 | 1 | 17 | 17 | P1 | 进行中 | 40% |
 | 65 | `page` | `container`、`panel`、`flex`、`grid`、`tabs`、`action`、`service`、`dialog`、`drawer`、`crud`、`form`、`tpl`、`spinner`、`remark` | 1 | 1 | 14 | 14 | P1 | 进行中 | 95% |
 | 66 | `divider` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 65% |
 | 67 | `custom` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 15% |
@@ -573,8 +573,8 @@ flowchart LR
 | 149 | `input-table` | `form`、`table`、`action`、`input-text`、`select`、`checkbox` | 3 | 0 | 3 | 3 | P2 | 进行中 | 54% |
 | 150 | `json-schema-editor` | `json-schema`、`form`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 30% |
 | 151 | `wizard` | `form`、`action`、`panel` | 3 | 0 | 3 | 3 | P2 | 进行中 | 50% |
-| 152 | `transfer-picker` | `transfer`、`picker` | 3 | 0 | 3 | 3 | P2 | 进行中 | 45% |
-| 153 | `tabs-transfer-picker` | `tabs-transfer`、`picker` | 3 | 0 | 3 | 3 | P2 | 进行中 | 35% |
+| 152 | `transfer-picker` | `transfer`、`picker` | 0 | 0 | 0 | 0 | P2 | 进行中 | 45% |
+| 153 | `tabs-transfer-picker` | `tabs-transfer`、`picker` | 0 | 0 | 0 | 0 | P2 | 进行中 | 35% |
 | 154 | `app` | `page`、`nav`、`service` | 0 | 0 | 0 | 0 | P2 | 进行中 | 55% |
 
 

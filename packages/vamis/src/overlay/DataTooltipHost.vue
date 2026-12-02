@@ -9,15 +9,20 @@ const activeEl = ref<HTMLElement | null>(null)
 const show = ref(false)
 const text = ref('')
 const position = ref('right')
+const theme = ref<'dark' | 'light'>('dark')
+const arrow = ref(false)
+const extraClass = ref('')
 const overlayOwner = useOverlayOwner()
 const container = computed(() => (typeof document === 'undefined' ? undefined : document.body))
 
 const tooltip = computed(() => ({
   placement: position.value,
-  tooltipTheme: 'dark',
-  showArrow: false,
+  tooltipTheme: theme.value,
+  showArrow: arrow.value,
   enterable: false,
-  tooltipClassName: 'vamis-tooltip-attr-host',
+  tooltipClassName: [theme.value === 'dark' && !arrow.value ? 'vamis-tooltip-attr-host' : '', extraClass.value]
+    .filter(Boolean)
+    .join(' '),
 }))
 
 function triggerFrom(target: EventTarget | null): HTMLElement | null {
@@ -39,6 +44,9 @@ function showFor(trigger: HTMLElement) {
   activeEl.value = trigger
   text.value = trigger.getAttribute('data-tooltip') || ''
   position.value = trigger.getAttribute('data-position') || 'right'
+  theme.value = trigger.getAttribute('data-tooltip-theme') === 'light' ? 'light' : 'dark'
+  arrow.value = trigger.hasAttribute('data-tooltip-arrow')
+  extraClass.value = trigger.getAttribute('data-tooltip-class') || ''
   show.value = true
 }
 

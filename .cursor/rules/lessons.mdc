@@ -655,7 +655,7 @@ alwaysApply: true
 
 ### Overlay Tooltip 按 `_tooltip.scss` 转写，量进 :root，不要自造一款
 - 踩过：用 shadcn `--popover` / `--radius` 画 12px、padding 6×10、圆角 4、5px 实心三角；对齐后又把 `#fff` / `8px` 写死在 `.vamis-tooltip`。文档示例改成「上/左/右/下」丢掉 FA 图标。宿主 `style` 漏进浮层。
-- 稳定做法：先读 `_tooltip.scss` + 文档 ```schema。量落到 `:root` `--tooltip-*`（圆角 8 是 Amis `--borderRadiusLg`，不是全局 `--radius` 4）。选择器只 `var()`。浮层只收 tooltipObj（`tooltipLayerSchema`）。`inline` 是 `inline-block`。`.dark` 必须覆盖 `--tooltip-bg` / `--tooltip-fg` / `--tooltip-border`（Amis `--Tooltip-bg: var(--background)`），不要把浅色 `#fff` / `#151b26` 留到深色页。
+- 稳定做法：先读 `_tooltip.scss` + 文档 ```schema。量落到 `:root` `--tooltip-*`（外框圆角用 Amis `.Tooltip` 的 `var(--borderRadius)`；`--Tooltip-borderRadius` 8 只作用于 title 内角）。选择器只 `var()`。浮层只收 tooltipObj（`tooltipLayerSchema`）。`inline` 是 `inline-block`。`.dark` 必须覆盖 `--tooltip-bg` / `--tooltip-fg` / `--tooltip-border`（Amis `--Tooltip-bg: var(--background)`），不要把浅色 `#fff` / `#151b26` 留到深色页；深色 tooltip 底不要用与卡片同色的 `--card`，否则箭头会和卡片融为一体。**Vamis 优化（非 Amis）**：箭头 `::before` 用 `--tooltip-border-color` 画 1px 描边，浅 / 深各走自己的边框 token；`tooltipTheme: dark` 的纯暗色变体盒子无边框，保持无描边。
 - 触及：`tooltip-wrapper` `action` `button` `remark` `select`
 - 规则：`.cursor/rules/style.mdc`；`packages/vamis-ui/src/styles.css` `:root --tooltip-*`
 
@@ -691,7 +691,7 @@ alwaysApply: true
 
 ### Tooltip / PopOver 是共享 Teleport 系统，不是组件 CSS
 - 踩过：`[data-tooltip]::after` 看起来统一，实际是触发元素子级，被 preview 的 `overflow: clip` / transform / stacking context 裁掉，提高 `--z-tooltip` 也逃不出去。NestedSelect、Table2 选择菜单、Breadcrumb dropdown 又在组件里写 absolute，形成第二套浮层。
-- 稳定做法：`VamisApp` 单例 `DataTooltipHost` 统一监听 `data-tooltip`，Teleport 到 body；组件只留属性。所有完成态菜单必须走 `VamisOverlay` / `VamisPopUp`，组件内只负责 trigger、内容 schema 和开关状态。新增 PopOver 先写 `overflow: clip` 回归，证明 layer 出现在 body。禁止恢复 `[data-tooltip]::after`、`<details>` 菜单或 `absolute z-20`。
+- 稳定做法：`VamisApp` 单例 `DataTooltipHost` 统一监听 `data-tooltip`，Teleport 到 body；组件只留属性。触发元素可用 `data-tooltip-theme`（light）/ `data-tooltip-arrow` / `data-tooltip-class` 覆盖皮肤与内容样式；默认仍是暗色 attr tooltip。所有完成态菜单必须走 `VamisOverlay` / `VamisPopUp`，组件内只负责 trigger、内容 schema 和开关状态。新增 PopOver 先写 `overflow: clip` 回归，证明 layer 出现在 body。禁止恢复 `[data-tooltip]::after`、`<details>` 菜单或 `absolute z-20`。
 - 触及：`combo` `input-table` `dialog` `image` `nested-select` `table2` `breadcrumb` 及所有浮层组件
 - 规则：`.cursor/rules/reuse-overlay.mdc`；`overlay-system.test.ts` / `data-tooltip-ui.test.ts` / `overlay-portal-ui.test.ts`
 
@@ -1769,8 +1769,8 @@ alwaysApply: true
 - 规则：`packages/vamis/src/renderers/form/Textarea.vue`；Amis `TextAreaControl` / `Textarea.tsx`
 
 ### FileControl 默认 chrome 走 `--file-*`，不要 Tailwind dropzone
-- 踩过：占位用 dashed muted 卡片 +「点击或拖拽」；Amis 是 32 高 enhance 钮、列表 max-height 144、拖拽区 180 / 1px dashed。
-- 稳定做法：量进 `:root` / `.dark` 的 `--file-*`，选择器只 `var()`。拖拽文案「将文件拖到此处，或」和「点击上传」不要换行，否则会多一个空格。
+- 踩过：占位用 dashed muted 卡片 +「点击或拖拽」；Amis 是 32 高 enhance 钮、列表 max-height 144、拖拽区 180 / 1px dashed。深色曾手写 text-4 / text-7 / fill-10 覆盖，行 `4px 6px`、图标缝 6、拖拽文案 text-4 / 10px，`prettyBytes` 补 `.0`，都与 Amis token 角色或实测不一致。
+- 稳定做法：量进 `:root` / `.dark` 的 `--file-*`，选择器只 `var()`。拖拽文案「将文件拖到此处，或」和「点击上传」不要换行，否则会多一个空格。列表行 `2px 4px`（高 28）、图标缝 4、hover 圆角 **2**；拖拽文案 `neutral-text-3`、图标 `neutral-fill-8`、间距 **8**、边框 `neutral-line-8`、hover 底 `neutral-text-11`；`.dark` 只保留进度条轨道一条覆盖。`maxSize` 用 Amis `prettyBytes`（`toPrecision(3)`，`1 MB` 不补 `.0`）。文件项 tooltip 走共享 `data-tooltip`（top），但 Amis 用的是 TooltipWrapper：必须 `data-tooltip-theme="light"` + `data-tooltip-arrow` + `data-tooltip-class`（内容 span 12 / 1.5、错误态 danger），不能用默认暗色 attr 皮肤；深色底按 Amis `--Tooltip-bg: var(--background)`，不要用与卡片同色的 `--card`。箭头 1px 描边走 `--tooltip-border-color`（Vamis 优化，Amis 无）。原生 file input 用 `hidden`；不要给渲染器加内联 `style`（style-system 守卫）。
 - 触及：`input-file`
 - 规则：`.cursor/rules/style.mdc`；Amis `_file.scss`
 

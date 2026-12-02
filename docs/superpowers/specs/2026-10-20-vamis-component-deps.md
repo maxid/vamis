@@ -46,25 +46,25 @@ TODO 里的拓扑图只画**主干**。这里每个 type 一张 **开工前置�
 - [#40 `button`](#button)
 - [#41 `button-group`](#button-group)
 - [#42 `transfer`](#transfer)
-- [#43 `picker`](#picker)
-- [#44 `dialog`](#dialog)
-- [#45 `drawer`](#drawer)
-- [#49 `status`](#status)
-- [#50 `flex`](#flex)
-- [#51 `grid`](#grid)
-- [#52 `nav`](#nav)
-- [#53 `cards`](#cards)
-- [#54 `input-datetime`](#input-datetime)
-- [#55 `input-month`](#input-month)
-- [#56 `input-quarter`](#input-quarter)
-- [#57 `radios`](#radios)
-- [#58 `input-time`](#input-time)
-- [#59 `input-tree`](#input-tree)
-- [#60 `input-year`](#input-year)
-- [#61 `input-kv`](#input-kv)
-- [#62 `json-schema`](#json-schema)
-- [#63 `tabs-transfer`](#tabs-transfer)
-- [#64 `crud`](#crud)
+- [#43 `dialog`](#dialog)
+- [#44 `drawer`](#drawer)
+- [#45 `cards`](#cards)
+- [#46 `crud`](#crud)
+- [#47 `picker`](#picker)
+- [#51 `status`](#status)
+- [#52 `flex`](#flex)
+- [#53 `grid`](#grid)
+- [#54 `nav`](#nav)
+- [#55 `input-datetime`](#input-datetime)
+- [#56 `input-month`](#input-month)
+- [#57 `input-quarter`](#input-quarter)
+- [#58 `radios`](#radios)
+- [#59 `input-time`](#input-time)
+- [#60 `input-tree`](#input-tree)
+- [#61 `input-year`](#input-year)
+- [#62 `input-kv`](#input-kv)
+- [#63 `json-schema`](#json-schema)
+- [#64 `tabs-transfer`](#tabs-transfer)
 - [#65 `page`](#page)
 - [#88 `images`](#images)
 - [#89 `table-view`](#table-view)
@@ -140,9 +140,9 @@ TODO 里的拓扑图只画**主干**。这里每个 type 一张 **开工前置�
 - #16 `image`
 - #28 `mapping`
 - #34 `tag`
-- #46 `formula`
-- #47 `chart`
-- #48 `progress`
+- #48 `formula`
+- #49 `chart`
+- #50 `progress`
 - #66 `divider`
 - #67 `custom`
 - #68 `code`
@@ -181,7 +181,7 @@ flowchart LR
   class t_badge self
 ```
 
-解锁：#3 `tpl`、#8 `action`、#30 `link`、#37 `table`、#38 `avatar`、#52 `nav`、#122 `table2`
+解锁：#3 `tpl`、#8 `action`、#30 `link`、#37 `table`、#38 `avatar`、#54 `nav`、#122 `table2`
 
 ## tpl
 
@@ -200,7 +200,7 @@ flowchart LR
   class t_tpl self
 ```
 
-解锁：#4 `tooltip-wrapper`、#5 `remark`、#7 `toast`、#8 `action`、#9 `container`、#12 `spinner`、#17 `popOver`、#18 `panel`、#26 `static`、#31 `service`、#32 `each`、#33 `list`、#35 `tabs`、#37 `table`、#39 `card`、#44 `dialog`、#45 `drawer`、#52 `nav`、#64 `crud`、#65 `page`、#89 `table-view`、#90 `steps`、#91 `property`、#94 `grid-nav`、#95 `collapse`、#101 `carousel`、#105 `timeline`、#122 `table2`、#125 `calendar`
+解锁：#4 `tooltip-wrapper`、#5 `remark`、#7 `toast`、#8 `action`、#9 `container`、#12 `spinner`、#17 `popOver`、#18 `panel`、#26 `static`、#31 `service`、#32 `each`、#33 `list`、#35 `tabs`、#37 `table`、#39 `card`、#43 `dialog`、#44 `drawer`、#46 `crud`、#54 `nav`、#65 `page`、#89 `table-view`、#90 `steps`、#91 `property`、#94 `grid-nav`、#95 `collapse`、#101 `carousel`、#105 `timeline`、#122 `table2`、#125 `calendar`
 
 ## tooltip-wrapper
 
@@ -273,7 +273,7 @@ flowchart LR
   class t_FormItem self
 ```
 
-解锁：#10 `Options`、#11 `input-text`、#13 `select`、#14 `checkbox`、#15 `input-date`、#19 `input-file`、#20 `input-number`、#21 `radio`、#22 `switch`、#23 `hidden`、#24 `input-image`、#25 `textarea`、#26 `static`、#27 `form`、#29 `input-date-range`、#59 `input-tree`、#61 `input-kv`、#62 `json-schema`、#106 `control`、#107 `input-color`、#108 `input-formula`、#109 `diff-editor`、#110 `editor`、#111 `input-rating`、#112 `input-range`、#113 `input-rich-text`、#114 `input-signature`、#115 `fieldset`、#116 `group`、#119 `checkboxes`、#120 `input-excel`、#124 `button-group-select`、#127 `location-picker`、#128 `uuid`、#130 `input-repeat`、#131 `input-verification-code`、#133 `input-city`、#134 `condition-builder`
+解锁：#10 `Options`、#11 `input-text`、#13 `select`、#14 `checkbox`、#15 `input-date`、#19 `input-file`、#20 `input-number`、#21 `radio`、#22 `switch`、#23 `hidden`、#24 `input-image`、#25 `textarea`、#26 `static`、#27 `form`、#29 `input-date-range`、#60 `input-tree`、#62 `input-kv`、#63 `json-schema`、#106 `control`、#107 `input-color`、#108 `input-formula`、#109 `diff-editor`、#110 `editor`、#111 `input-rating`、#112 `input-range`、#113 `input-rich-text`、#114 `input-signature`、#115 `fieldset`、#116 `group`、#119 `checkboxes`、#120 `input-excel`、#124 `button-group-select`、#127 `location-picker`、#128 `uuid`、#130 `input-repeat`、#131 `input-verification-code`、#133 `input-city`、#134 `condition-builder`
 
 ## toast
 
@@ -325,7 +325,7 @@ flowchart LR
   class t_action self
 ```
 
-解锁：#11 `input-text`、#18 `panel`、#27 `form`、#31 `service`、#33 `list`、#35 `tabs`、#36 `pagination`、#37 `table`、#39 `card`、#40 `button`、#41 `button-group`、#44 `dialog`、#45 `drawer`、#52 `nav`、#61 `input-kv`、#64 `crud`、#65 `page`、#100 `button-toolbar`、#101 `carousel`、#102 `search-box`、#103 `alert`、#104 `tasks`、#118 `portlet`、#122 `table2`、#123 `dropdown-button`、#134 `condition-builder`、#145 `input-kvs`、#146 `input-array`、#147 `combo`、#148 `input-sub-form`、#149 `input-table`、#150 `json-schema-editor`、#151 `wizard`
+解锁：#11 `input-text`、#18 `panel`、#27 `form`、#31 `service`、#33 `list`、#35 `tabs`、#36 `pagination`、#37 `table`、#39 `card`、#40 `button`、#41 `button-group`、#43 `dialog`、#44 `drawer`、#46 `crud`、#54 `nav`、#62 `input-kv`、#65 `page`、#100 `button-toolbar`、#101 `carousel`、#102 `search-box`、#103 `alert`、#104 `tasks`、#118 `portlet`、#122 `table2`、#123 `dropdown-button`、#134 `condition-builder`、#145 `input-kvs`、#146 `input-array`、#147 `combo`、#148 `input-sub-form`、#149 `input-table`、#150 `json-schema-editor`、#151 `wizard`
 
 ## container
 
@@ -346,11 +346,11 @@ flowchart LR
   class t_container self
 ```
 
-解锁：#18 `panel`、#27 `form`、#31 `service`、#35 `tabs`、#44 `dialog`、#45 `drawer`、#50 `flex`、#51 `grid`、#65 `page`、#95 `collapse`、#96 `grid-2d`、#97 `hbox`、#98 `wrapper`、#99 `switch-container`、#100 `button-toolbar`、#115 `fieldset`、#116 `group`、#117 `pagination-wrapper`、#118 `portlet`、#126 `input-group`、#146 `input-array`、#147 `combo`、#148 `input-sub-form`
+解锁：#18 `panel`、#27 `form`、#31 `service`、#35 `tabs`、#43 `dialog`、#44 `drawer`、#52 `flex`、#53 `grid`、#65 `page`、#95 `collapse`、#96 `grid-2d`、#97 `hbox`、#98 `wrapper`、#99 `switch-container`、#100 `button-toolbar`、#115 `fieldset`、#116 `group`、#117 `pagination-wrapper`、#118 `portlet`、#126 `input-group`、#146 `input-array`、#147 `combo`、#148 `input-sub-form`
 
 ## Options
 
-#10 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 9 · 89% 进行中
+#10 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 9 · 95% 进行中
 
 直接依赖：`FormItem`
 
@@ -375,11 +375,11 @@ flowchart LR
   class t_Options self
 ```
 
-解锁：#11 `input-text`、#13 `select`、#27 `form`、#42 `transfer`、#57 `radios`、#59 `input-tree`、#119 `checkboxes`、#124 `button-group-select`、#134 `condition-builder`
+解锁：#11 `input-text`、#13 `select`、#27 `form`、#42 `transfer`、#58 `radios`、#60 `input-tree`、#119 `checkboxes`、#124 `button-group-select`、#134 `condition-builder`
 
 ## input-text
 
-#11 · H=7 · 前置 9 · 直接依赖 3 · 被依赖 12 · 92% 进行中
+#11 · H=7 · 前置 9 · 直接依赖 3 · 被依赖 12 · 94% 进行中
 
 直接依赖：`FormItem`、`Options`、`action`
 
@@ -417,7 +417,7 @@ flowchart LR
   class t_input_text self
 ```
 
-解锁：#27 `form`、#61 `input-kv`、#62 `json-schema`、#126 `input-group`、#127 `location-picker`、#128 `uuid`、#129 `input-password`、#130 `input-repeat`、#131 `input-verification-code`、#134 `condition-builder`、#146 `input-array`、#149 `input-table`
+解锁：#27 `form`、#62 `input-kv`、#63 `json-schema`、#126 `input-group`、#127 `location-picker`、#128 `uuid`、#129 `input-password`、#130 `input-repeat`、#131 `input-verification-code`、#134 `condition-builder`、#146 `input-array`、#149 `input-table`
 
 ## spinner
 
@@ -438,11 +438,11 @@ flowchart LR
   class t_spinner self
 ```
 
-解锁：#13 `select`、#27 `form`、#31 `service`、#44 `dialog`、#45 `drawer`、#64 `crud`、#65 `page`
+解锁：#13 `select`、#27 `form`、#31 `service`、#43 `dialog`、#44 `drawer`、#46 `crud`、#65 `page`
 
 ## select
 
-#13 · H=7 · 前置 8 · 直接依赖 3 · 被依赖 11 · 98% 进行中
+#13 · H=7 · 前置 8 · 直接依赖 3 · 被依赖 10 · 100% 已完成
 
 直接依赖：`FormItem`、`Options`、`spinner`
 
@@ -473,7 +473,7 @@ flowchart LR
   class t_select self
 ```
 
-解锁：#27 `form`、#43 `picker`、#62 `json-schema`、#132 `chained-select`、#133 `input-city`、#134 `condition-builder`、#137 `nested-select`、#140 `input-tag`、#142 `tree-select`、#144 `list-select`、#149 `input-table`
+解锁：#27 `form`、#63 `json-schema`、#132 `chained-select`、#133 `input-city`、#134 `condition-builder`、#137 `nested-select`、#140 `input-tag`、#142 `tree-select`、#144 `list-select`、#149 `input-table`
 
 ## checkbox
 
@@ -502,7 +502,7 @@ flowchart LR
   class t_checkbox self
 ```
 
-解锁：#27 `form`、#42 `transfer`、#59 `input-tree`、#62 `json-schema`、#119 `checkboxes`、#121 `matrix-checkboxes`、#122 `table2`、#149 `input-table`
+解锁：#27 `form`、#42 `transfer`、#60 `input-tree`、#63 `json-schema`、#119 `checkboxes`、#121 `matrix-checkboxes`、#122 `table2`、#149 `input-table`
 
 ## input-date
 
@@ -531,7 +531,7 @@ flowchart LR
   class t_input_date self
 ```
 
-解锁：#27 `form`、#29 `input-date-range`、#54 `input-datetime`、#55 `input-month`、#56 `input-quarter`、#58 `input-time`、#60 `input-year`、#125 `calendar`
+解锁：#27 `form`、#29 `input-date-range`、#55 `input-datetime`、#56 `input-month`、#57 `input-quarter`、#59 `input-time`、#61 `input-year`、#125 `calendar`
 
 ## popOver
 
@@ -552,7 +552,7 @@ flowchart LR
   class t_popOver self
 ```
 
-解锁：#26 `static`、#33 `list`、#37 `table`、#53 `cards`、#122 `table2`
+解锁：#26 `static`、#33 `list`、#37 `table`、#45 `cards`、#122 `table2`
 
 ## panel
 
@@ -592,7 +592,7 @@ flowchart LR
 
 ## input-file
 
-#19 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 88% 进行中
+#19 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 94% 进行中
 
 直接依赖：`FormItem`
 
@@ -621,7 +621,7 @@ flowchart LR
 
 ## input-number
 
-#20 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 88% 进行中
+#20 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 89% 进行中
 
 直接依赖：`FormItem`
 
@@ -646,11 +646,11 @@ flowchart LR
   class t_input_number self
 ```
 
-解锁：#27 `form`、#62 `json-schema`
+解锁：#27 `form`、#63 `json-schema`
 
 ## radio
 
-#21 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 88% 进行中
+#21 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 92% 进行中
 
 直接依赖：`FormItem`
 
@@ -675,11 +675,11 @@ flowchart LR
   class t_radio self
 ```
 
-解锁：#27 `form`、#57 `radios`
+解锁：#27 `form`、#58 `radios`
 
 ## switch
 
-#22 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 88% 进行中
+#22 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 2 · 93% 进行中
 
 直接依赖：`FormItem`
 
@@ -704,7 +704,7 @@ flowchart LR
   class t_switch self
 ```
 
-解锁：#27 `form`、#62 `json-schema`
+解锁：#27 `form`、#63 `json-schema`
 
 ## hidden
 
@@ -737,7 +737,7 @@ flowchart LR
 
 ## input-image
 
-#24 · H=6 · 前置 7 · 直接依赖 2 · 被依赖 1 · 80% 进行中
+#24 · H=6 · 前置 7 · 直接依赖 2 · 被依赖 1 · 88% 进行中
 
 直接依赖：`FormItem`、`image`
 
@@ -768,7 +768,7 @@ flowchart LR
 
 ## textarea
 
-#25 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 1 · 85% 进行中
+#25 · H=6 · 前置 6 · 直接依赖 1 · 被依赖 1 · 92% 进行中
 
 直接依赖：`FormItem`
 
@@ -925,7 +925,7 @@ flowchart TB
   class t_form self
 ```
 
-解锁：#44 `dialog`、#45 `drawer`、#64 `crud`、#65 `page`、#146 `input-array`、#147 `combo`、#148 `input-sub-form`、#149 `input-table`、#150 `json-schema-editor`、#151 `wizard`
+解锁：#43 `dialog`、#44 `drawer`、#46 `crud`、#65 `page`、#146 `input-array`、#147 `combo`、#148 `input-sub-form`、#149 `input-table`、#150 `json-schema-editor`、#151 `wizard`
 
 ## input-date-range
 
@@ -977,7 +977,7 @@ flowchart LR
   class t_link self
 ```
 
-解锁：#52 `nav`、#92 `breadcrumb`、#93 `anchor-nav`、#94 `grid-nav`
+解锁：#54 `nav`、#92 `breadcrumb`、#93 `anchor-nav`、#94 `grid-nav`
 
 ## service
 
@@ -1016,7 +1016,7 @@ flowchart LR
   class t_service self
 ```
 
-解锁：#64 `crud`、#65 `page`、#148 `input-sub-form`、#154 `app`
+解锁：#46 `crud`、#65 `page`、#148 `input-sub-form`、#154 `app`
 
 ## each
 
@@ -1076,7 +1076,7 @@ flowchart LR
   class t_list self
 ```
 
-解锁：#42 `transfer`、#43 `picker`、#53 `cards`、#144 `list-select`
+解锁：#42 `transfer`、#45 `cards`、#47 `picker`、#144 `list-select`
 
 ## tabs
 
@@ -1112,7 +1112,7 @@ flowchart LR
   class t_tabs self
 ```
 
-解锁：#63 `tabs-transfer`、#65 `page`、#118 `portlet`
+解锁：#64 `tabs-transfer`、#65 `page`、#118 `portlet`
 
 ## pagination
 
@@ -1144,7 +1144,7 @@ flowchart LR
   class t_pagination self
 ```
 
-解锁：#64 `crud`、#117 `pagination-wrapper`
+解锁：#46 `crud`、#117 `pagination-wrapper`
 
 ## table
 
@@ -1183,7 +1183,7 @@ flowchart LR
   class t_table self
 ```
 
-解锁：#64 `crud`、#149 `input-table`
+解锁：#46 `crud`、#149 `input-table`
 
 ## avatar
 
@@ -1247,7 +1247,7 @@ flowchart LR
   class t_card self
 ```
 
-解锁：#53 `cards`、#105 `timeline`
+解锁：#45 `cards`、#105 `timeline`
 
 ## button
 
@@ -1318,7 +1318,7 @@ flowchart LR
 
 ## transfer
 
-#42 · H=7 · 前置 13 · 直接依赖 3 · 被依赖 2 · 65% 进行中
+#42 · H=7 · 前置 13 · 直接依赖 3 · 被依赖 2 · 70% 进行中
 
 直接依赖：`list`、`checkbox`、`Options`
 
@@ -1367,67 +1367,11 @@ flowchart LR
   class t_transfer self
 ```
 
-解锁：#63 `tabs-transfer`、#152 `transfer-picker`
-
-## picker
-
-#43 · H=8 · 前置 14 · 直接依赖 2 · 被依赖 2 · 65% 进行中
-
-直接依赖：`select`、`list`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_toast["#7 toast"]
-  t_action["#8 action"]
-  t_Options["#10 Options"]
-  t_spinner["#12 spinner"]
-  t_select["#13 select"]
-  t_popOver["#17 popOver"]
-  t_each["#32 each"]
-  t_list["#33 list"]
-  t_picker["#43 picker"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_icon --> t_toast
-  t_tpl --> t_toast
-  t_icon --> t_action
-  t_tpl --> t_action
-  t_tooltip_wrapper --> t_action
-  t_badge --> t_action
-  t_toast --> t_action
-  t_FormItem --> t_Options
-  t_tpl --> t_spinner
-  t_FormItem --> t_select
-  t_Options --> t_select
-  t_spinner --> t_select
-  t_tpl --> t_popOver
-  t_tpl --> t_each
-  t_each --> t_list
-  t_tpl --> t_list
-  t_action --> t_list
-  t_popOver --> t_list
-  t_select --> t_picker
-  t_list --> t_picker
-  classDef self stroke-width:3px
-  class t_picker self
-```
-
-解锁：#152 `transfer-picker`、#153 `tabs-transfer-picker`
+解锁：#64 `tabs-transfer`、#152 `transfer-picker`
 
 ## dialog
 
-#44 · H=9 · 前置 27 · 直接依赖 5 · 被依赖 2 · 100% 已完成
+#43 · H=9 · 前置 27 · 直接依赖 5 · 被依赖 2 · 100% 已完成
 
 直接依赖：`action`、`form`、`container`、`tpl`、`spinner`
 
@@ -1460,7 +1404,7 @@ flowchart TB
   t_textarea["#25 textarea"]
   t_static["#26 static"]
   t_form["#27 form"]
-  t_dialog["#44 dialog"]
+  t_dialog["#43 dialog"]
   t_icon --> t_badge
   t_badge --> t_tpl
   t_tpl --> t_tooltip_wrapper
@@ -1528,11 +1472,11 @@ flowchart TB
   class t_dialog self
 ```
 
-解锁：#64 `crud`、#65 `page`
+解锁：#46 `crud`、#65 `page`
 
 ## drawer
 
-#45 · H=9 · 前置 27 · 直接依赖 5 · 被依赖 2 · 88% 进行中
+#44 · H=9 · 前置 27 · 直接依赖 5 · 被依赖 2 · 88% 进行中
 
 直接依赖：`action`、`form`、`container`、`tpl`、`spinner`
 
@@ -1565,7 +1509,7 @@ flowchart TB
   t_textarea["#25 textarea"]
   t_static["#26 static"]
   t_form["#27 form"]
-  t_drawer["#45 drawer"]
+  t_drawer["#44 drawer"]
   t_icon --> t_badge
   t_badge --> t_tpl
   t_tpl --> t_tooltip_wrapper
@@ -1633,113 +1577,11 @@ flowchart TB
   class t_drawer self
 ```
 
-解锁：#64 `crud`、#65 `page`
-
-## status
-
-#49 · H=1 · 前置 1 · 直接依赖 1 · 被依赖 1 · 75% 进行中
-
-直接依赖：`icon`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_status["#49 status"]
-  t_icon --> t_status
-  classDef self stroke-width:3px
-  class t_status self
-```
-
-解锁：#104 `tasks`
-
-## flex
-
-#50 · H=4 · 前置 4 · 直接依赖 1 · 被依赖 1 · 65% 进行中
-
-直接依赖：`container`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_container["#9 container"]
-  t_flex["#50 flex"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_container
-  t_container --> t_flex
-  classDef self stroke-width:3px
-  class t_flex self
-```
-
-解锁：#65 `page`
-
-## grid
-
-#51 · H=4 · 前置 4 · 直接依赖 1 · 被依赖 1 · 65% 进行中
-
-直接依赖：`container`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_container["#9 container"]
-  t_grid["#51 grid"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_container
-  t_container --> t_grid
-  classDef self stroke-width:3px
-  class t_grid self
-```
-
-解锁：#65 `page`
-
-## nav
-
-#52 · H=5 · 前置 7 · 直接依赖 5 · 被依赖 1 · 55% 进行中
-
-直接依赖：`icon`、`action`、`tpl`、`link`、`badge`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_toast["#7 toast"]
-  t_action["#8 action"]
-  t_link["#30 link"]
-  t_nav["#52 nav"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_icon --> t_toast
-  t_tpl --> t_toast
-  t_icon --> t_action
-  t_tpl --> t_action
-  t_tooltip_wrapper --> t_action
-  t_badge --> t_action
-  t_toast --> t_action
-  t_icon --> t_link
-  t_badge --> t_link
-  t_icon --> t_nav
-  t_action --> t_nav
-  t_tpl --> t_nav
-  t_link --> t_nav
-  t_badge --> t_nav
-  classDef self stroke-width:3px
-  class t_nav self
-```
-
-解锁：#154 `app`
+解锁：#46 `crud`、#65 `page`
 
 ## cards
 
-#53 · H=6 · 前置 13 · 直接依赖 3 · 被依赖 1 · 70% 进行中
+#45 · H=6 · 前置 13 · 直接依赖 3 · 被依赖 1 · 70% 进行中
 
 直接依赖：`card`、`list`、`popOver`
 
@@ -1758,7 +1600,7 @@ flowchart LR
   t_tag["#34 tag"]
   t_avatar["#38 avatar"]
   t_card["#39 card"]
-  t_cards["#53 cards"]
+  t_cards["#45 cards"]
   t_icon --> t_badge
   t_badge --> t_tpl
   t_tpl --> t_tooltip_wrapper
@@ -1790,404 +1632,11 @@ flowchart LR
   class t_cards self
 ```
 
-解锁：#64 `crud`
-
-## input-datetime
-
-#54 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 62% 进行中
-
-直接依赖：`input-date`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_input_date["#15 input-date"]
-  t_input_datetime["#54 input-datetime"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_FormItem --> t_input_date
-  t_input_date --> t_input_datetime
-  classDef self stroke-width:3px
-  class t_input_datetime self
-```
-
-解锁：#135 `input-datetime-range`
-
-## input-month
-
-#55 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 45% 进行中
-
-直接依赖：`input-date`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_input_date["#15 input-date"]
-  t_input_month["#55 input-month"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_FormItem --> t_input_date
-  t_input_date --> t_input_month
-  classDef self stroke-width:3px
-  class t_input_month self
-```
-
-解锁：#136 `input-month-range`
-
-## input-quarter
-
-#56 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 45% 进行中
-
-直接依赖：`input-date`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_input_date["#15 input-date"]
-  t_input_quarter["#56 input-quarter"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_FormItem --> t_input_date
-  t_input_date --> t_input_quarter
-  classDef self stroke-width:3px
-  class t_input_quarter self
-```
-
-解锁：#138 `input-quarter-range`
-
-## radios
-
-#57 · H=7 · 前置 8 · 直接依赖 2 · 被依赖 1 · 55% 进行中
-
-直接依赖：`radio`、`Options`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_Options["#10 Options"]
-  t_radio["#21 radio"]
-  t_radios["#57 radios"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_FormItem --> t_Options
-  t_FormItem --> t_radio
-  t_radio --> t_radios
-  t_Options --> t_radios
-  classDef self stroke-width:3px
-  class t_radios self
-```
-
-解锁：#139 `chart-radios`
-
-## input-time
-
-#58 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 60% 进行中
-
-直接依赖：`input-date`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_input_date["#15 input-date"]
-  t_input_time["#58 input-time"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_FormItem --> t_input_date
-  t_input_date --> t_input_time
-  classDef self stroke-width:3px
-  class t_input_time self
-```
-
-解锁：#141 `input-time-range`
-
-## input-tree
-
-#59 · H=7 · 前置 8 · 直接依赖 3 · 被依赖 1 · 78% 进行中
-
-直接依赖：`FormItem`、`checkbox`、`Options`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_Options["#10 Options"]
-  t_checkbox["#14 checkbox"]
-  t_input_tree["#59 input-tree"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_FormItem --> t_Options
-  t_FormItem --> t_checkbox
-  t_FormItem --> t_input_tree
-  t_checkbox --> t_input_tree
-  t_Options --> t_input_tree
-  classDef self stroke-width:3px
-  class t_input_tree self
-```
-
-解锁：#142 `tree-select`
-
-## input-year
-
-#60 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 45% 进行中
-
-直接依赖：`input-date`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_input_date["#15 input-date"]
-  t_input_year["#60 input-year"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_FormItem --> t_input_date
-  t_input_date --> t_input_year
-  classDef self stroke-width:3px
-  class t_input_year self
-```
-
-解锁：#143 `input-year-range`
-
-## input-kv
-
-#61 · H=8 · 前置 10 · 直接依赖 3 · 被依赖 1 · 50% 进行中
-
-直接依赖：`FormItem`、`input-text`、`action`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_toast["#7 toast"]
-  t_action["#8 action"]
-  t_Options["#10 Options"]
-  t_input_text["#11 input-text"]
-  t_input_kv["#61 input-kv"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_icon --> t_toast
-  t_tpl --> t_toast
-  t_icon --> t_action
-  t_tpl --> t_action
-  t_tooltip_wrapper --> t_action
-  t_badge --> t_action
-  t_toast --> t_action
-  t_FormItem --> t_Options
-  t_FormItem --> t_input_text
-  t_Options --> t_input_text
-  t_action --> t_input_text
-  t_FormItem --> t_input_kv
-  t_input_text --> t_input_kv
-  t_action --> t_input_kv
-  classDef self stroke-width:3px
-  class t_input_kv self
-```
-
-解锁：#145 `input-kvs`
-
-## json-schema
-
-#62 · H=8 · 前置 15 · 直接依赖 6 · 被依赖 1 · 30% 进行中
-
-直接依赖：`FormItem`、`input-text`、`input-number`、`checkbox`、`switch`、`select`
-
-```mermaid
-flowchart LR
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_toast["#7 toast"]
-  t_action["#8 action"]
-  t_Options["#10 Options"]
-  t_input_text["#11 input-text"]
-  t_spinner["#12 spinner"]
-  t_select["#13 select"]
-  t_checkbox["#14 checkbox"]
-  t_input_number["#20 input-number"]
-  t_switch["#22 switch"]
-  t_json_schema["#62 json-schema"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_icon --> t_toast
-  t_tpl --> t_toast
-  t_icon --> t_action
-  t_tpl --> t_action
-  t_tooltip_wrapper --> t_action
-  t_badge --> t_action
-  t_toast --> t_action
-  t_FormItem --> t_Options
-  t_FormItem --> t_input_text
-  t_Options --> t_input_text
-  t_action --> t_input_text
-  t_tpl --> t_spinner
-  t_FormItem --> t_select
-  t_Options --> t_select
-  t_spinner --> t_select
-  t_FormItem --> t_checkbox
-  t_FormItem --> t_input_number
-  t_FormItem --> t_switch
-  t_FormItem --> t_json_schema
-  t_input_text --> t_json_schema
-  t_input_number --> t_json_schema
-  t_checkbox --> t_json_schema
-  t_switch --> t_json_schema
-  t_select --> t_json_schema
-  classDef self stroke-width:3px
-  class t_json_schema self
-```
-
-解锁：#150 `json-schema-editor`
-
-## tabs-transfer
-
-#63 · H=8 · 前置 16 · 直接依赖 2 · 被依赖 1 · 40% 进行中
-
-直接依赖：`transfer`、`tabs`
-
-```mermaid
-flowchart TB
-  t_icon["#1 icon"]
-  t_badge["#2 badge"]
-  t_tpl["#3 tpl"]
-  t_tooltip_wrapper["#4 tooltip-wrapper"]
-  t_remark["#5 remark"]
-  t_FormItem["#6 FormItem"]
-  t_toast["#7 toast"]
-  t_action["#8 action"]
-  t_container["#9 container"]
-  t_Options["#10 Options"]
-  t_checkbox["#14 checkbox"]
-  t_popOver["#17 popOver"]
-  t_each["#32 each"]
-  t_list["#33 list"]
-  t_tabs["#35 tabs"]
-  t_transfer["#42 transfer"]
-  t_tabs_transfer["#63 tabs-transfer"]
-  t_icon --> t_badge
-  t_badge --> t_tpl
-  t_tpl --> t_tooltip_wrapper
-  t_tooltip_wrapper --> t_remark
-  t_icon --> t_remark
-  t_tpl --> t_remark
-  t_remark --> t_FormItem
-  t_icon --> t_toast
-  t_tpl --> t_toast
-  t_icon --> t_action
-  t_tpl --> t_action
-  t_tooltip_wrapper --> t_action
-  t_badge --> t_action
-  t_toast --> t_action
-  t_tpl --> t_container
-  t_FormItem --> t_Options
-  t_FormItem --> t_checkbox
-  t_tpl --> t_popOver
-  t_tpl --> t_each
-  t_each --> t_list
-  t_tpl --> t_list
-  t_action --> t_list
-  t_popOver --> t_list
-  t_container --> t_tabs
-  t_action --> t_tabs
-  t_tpl --> t_tabs
-  t_list --> t_transfer
-  t_checkbox --> t_transfer
-  t_Options --> t_transfer
-  t_transfer --> t_tabs_transfer
-  t_tabs --> t_tabs_transfer
-  classDef self stroke-width:3px
-  class t_tabs_transfer self
-```
-
-解锁：#153 `tabs-transfer-picker`
+解锁：#46 `crud`
 
 ## crud
 
-#64 · H=10 · 前置 39 · 直接依赖 11 · 被依赖 1 · 65% 进行中
+#46 · H=10 · 前置 39 · 直接依赖 11 · 被依赖 2 · 73% 进行中
 
 直接依赖：`form`、`table`、`pagination`、`action`、`dialog`、`drawer`、`service`、`mapping`、`tpl`、`cards`、`spinner`
 
@@ -2229,10 +1678,10 @@ flowchart TB
   t_table["#37 table"]
   t_avatar["#38 avatar"]
   t_card["#39 card"]
-  t_dialog["#44 dialog"]
-  t_drawer["#45 drawer"]
-  t_cards["#53 cards"]
-  t_crud["#64 crud"]
+  t_dialog["#43 dialog"]
+  t_drawer["#44 drawer"]
+  t_cards["#45 cards"]
+  t_crud["#46 crud"]
   t_icon --> t_badge
   t_badge --> t_tpl
   t_tpl --> t_tooltip_wrapper
@@ -2342,7 +1791,664 @@ flowchart TB
   class t_crud self
 ```
 
+解锁：#47 `picker`、#65 `page`
+
+## picker
+
+#47 · H=11 · 前置 40 · 直接依赖 2 · 被依赖 2 · 99% 进行中
+
+直接依赖：`crud`、`list`
+
+```mermaid
+flowchart TB
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_toast["#7 toast"]
+  t_action["#8 action"]
+  t_container["#9 container"]
+  t_Options["#10 Options"]
+  t_input_text["#11 input-text"]
+  t_spinner["#12 spinner"]
+  t_select["#13 select"]
+  t_checkbox["#14 checkbox"]
+  t_input_date["#15 input-date"]
+  t_image["#16 image"]
+  t_popOver["#17 popOver"]
+  t_panel["#18 panel"]
+  t_input_file["#19 input-file"]
+  t_input_number["#20 input-number"]
+  t_radio["#21 radio"]
+  t_switch["#22 switch"]
+  t_hidden["#23 hidden"]
+  t_input_image["#24 input-image"]
+  t_textarea["#25 textarea"]
+  t_static["#26 static"]
+  t_form["#27 form"]
+  t_mapping["#28 mapping"]
+  t_service["#31 service"]
+  t_each["#32 each"]
+  t_list["#33 list"]
+  t_tag["#34 tag"]
+  t_pagination["#36 pagination"]
+  t_table["#37 table"]
+  t_avatar["#38 avatar"]
+  t_card["#39 card"]
+  t_dialog["#43 dialog"]
+  t_drawer["#44 drawer"]
+  t_cards["#45 cards"]
+  t_crud["#46 crud"]
+  t_picker["#47 picker"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_icon --> t_toast
+  t_tpl --> t_toast
+  t_icon --> t_action
+  t_tpl --> t_action
+  t_tooltip_wrapper --> t_action
+  t_badge --> t_action
+  t_toast --> t_action
+  t_tpl --> t_container
+  t_FormItem --> t_Options
+  t_FormItem --> t_input_text
+  t_Options --> t_input_text
+  t_action --> t_input_text
+  t_tpl --> t_spinner
+  t_FormItem --> t_select
+  t_Options --> t_select
+  t_spinner --> t_select
+  t_FormItem --> t_checkbox
+  t_FormItem --> t_input_date
+  t_tpl --> t_popOver
+  t_container --> t_panel
+  t_action --> t_panel
+  t_tpl --> t_panel
+  t_FormItem --> t_input_file
+  t_FormItem --> t_input_number
+  t_FormItem --> t_radio
+  t_FormItem --> t_switch
+  t_FormItem --> t_hidden
+  t_FormItem --> t_input_image
+  t_image --> t_input_image
+  t_FormItem --> t_textarea
+  t_FormItem --> t_static
+  t_popOver --> t_static
+  t_tpl --> t_static
+  t_FormItem --> t_form
+  t_Options --> t_form
+  t_action --> t_form
+  t_container --> t_form
+  t_input_text --> t_form
+  t_textarea --> t_form
+  t_input_number --> t_form
+  t_select --> t_form
+  t_checkbox --> t_form
+  t_radio --> t_form
+  t_switch --> t_form
+  t_hidden --> t_form
+  t_static --> t_form
+  t_input_date --> t_form
+  t_input_file --> t_form
+  t_input_image --> t_form
+  t_panel --> t_form
+  t_spinner --> t_form
+  t_container --> t_service
+  t_action --> t_service
+  t_tpl --> t_service
+  t_spinner --> t_service
+  t_tpl --> t_each
+  t_each --> t_list
+  t_tpl --> t_list
+  t_action --> t_list
+  t_popOver --> t_list
+  t_action --> t_pagination
+  t_tpl --> t_table
+  t_mapping --> t_table
+  t_action --> t_table
+  t_popOver --> t_table
+  t_badge --> t_table
+  t_image --> t_avatar
+  t_icon --> t_avatar
+  t_badge --> t_avatar
+  t_image --> t_card
+  t_avatar --> t_card
+  t_action --> t_card
+  t_tag --> t_card
+  t_tpl --> t_card
+  t_action --> t_dialog
+  t_form --> t_dialog
+  t_container --> t_dialog
+  t_tpl --> t_dialog
+  t_spinner --> t_dialog
+  t_action --> t_drawer
+  t_form --> t_drawer
+  t_container --> t_drawer
+  t_tpl --> t_drawer
+  t_spinner --> t_drawer
+  t_card --> t_cards
+  t_list --> t_cards
+  t_popOver --> t_cards
+  t_form --> t_crud
+  t_table --> t_crud
+  t_pagination --> t_crud
+  t_action --> t_crud
+  t_dialog --> t_crud
+  t_drawer --> t_crud
+  t_service --> t_crud
+  t_mapping --> t_crud
+  t_tpl --> t_crud
+  t_cards --> t_crud
+  t_spinner --> t_crud
+  t_crud --> t_picker
+  t_list --> t_picker
+  classDef self stroke-width:3px
+  class t_picker self
+```
+
+解锁：#152 `transfer-picker`、#153 `tabs-transfer-picker`
+
+## status
+
+#51 · H=1 · 前置 1 · 直接依赖 1 · 被依赖 1 · 75% 进行中
+
+直接依赖：`icon`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_status["#51 status"]
+  t_icon --> t_status
+  classDef self stroke-width:3px
+  class t_status self
+```
+
+解锁：#104 `tasks`
+
+## flex
+
+#52 · H=4 · 前置 4 · 直接依赖 1 · 被依赖 1 · 65% 进行中
+
+直接依赖：`container`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_container["#9 container"]
+  t_flex["#52 flex"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_container
+  t_container --> t_flex
+  classDef self stroke-width:3px
+  class t_flex self
+```
+
 解锁：#65 `page`
+
+## grid
+
+#53 · H=4 · 前置 4 · 直接依赖 1 · 被依赖 1 · 65% 进行中
+
+直接依赖：`container`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_container["#9 container"]
+  t_grid["#53 grid"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_container
+  t_container --> t_grid
+  classDef self stroke-width:3px
+  class t_grid self
+```
+
+解锁：#65 `page`
+
+## nav
+
+#54 · H=5 · 前置 7 · 直接依赖 5 · 被依赖 1 · 55% 进行中
+
+直接依赖：`icon`、`action`、`tpl`、`link`、`badge`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_toast["#7 toast"]
+  t_action["#8 action"]
+  t_link["#30 link"]
+  t_nav["#54 nav"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_icon --> t_toast
+  t_tpl --> t_toast
+  t_icon --> t_action
+  t_tpl --> t_action
+  t_tooltip_wrapper --> t_action
+  t_badge --> t_action
+  t_toast --> t_action
+  t_icon --> t_link
+  t_badge --> t_link
+  t_icon --> t_nav
+  t_action --> t_nav
+  t_tpl --> t_nav
+  t_link --> t_nav
+  t_badge --> t_nav
+  classDef self stroke-width:3px
+  class t_nav self
+```
+
+解锁：#154 `app`
+
+## input-datetime
+
+#55 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 62% 进行中
+
+直接依赖：`input-date`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_input_date["#15 input-date"]
+  t_input_datetime["#55 input-datetime"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_FormItem --> t_input_date
+  t_input_date --> t_input_datetime
+  classDef self stroke-width:3px
+  class t_input_datetime self
+```
+
+解锁：#135 `input-datetime-range`
+
+## input-month
+
+#56 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 45% 进行中
+
+直接依赖：`input-date`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_input_date["#15 input-date"]
+  t_input_month["#56 input-month"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_FormItem --> t_input_date
+  t_input_date --> t_input_month
+  classDef self stroke-width:3px
+  class t_input_month self
+```
+
+解锁：#136 `input-month-range`
+
+## input-quarter
+
+#57 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 45% 进行中
+
+直接依赖：`input-date`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_input_date["#15 input-date"]
+  t_input_quarter["#57 input-quarter"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_FormItem --> t_input_date
+  t_input_date --> t_input_quarter
+  classDef self stroke-width:3px
+  class t_input_quarter self
+```
+
+解锁：#138 `input-quarter-range`
+
+## radios
+
+#58 · H=7 · 前置 8 · 直接依赖 2 · 被依赖 1 · 55% 进行中
+
+直接依赖：`radio`、`Options`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_Options["#10 Options"]
+  t_radio["#21 radio"]
+  t_radios["#58 radios"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_FormItem --> t_Options
+  t_FormItem --> t_radio
+  t_radio --> t_radios
+  t_Options --> t_radios
+  classDef self stroke-width:3px
+  class t_radios self
+```
+
+解锁：#139 `chart-radios`
+
+## input-time
+
+#59 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 60% 进行中
+
+直接依赖：`input-date`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_input_date["#15 input-date"]
+  t_input_time["#59 input-time"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_FormItem --> t_input_date
+  t_input_date --> t_input_time
+  classDef self stroke-width:3px
+  class t_input_time self
+```
+
+解锁：#141 `input-time-range`
+
+## input-tree
+
+#60 · H=7 · 前置 8 · 直接依赖 3 · 被依赖 1 · 100% 已完成
+
+直接依赖：`FormItem`、`checkbox`、`Options`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_Options["#10 Options"]
+  t_checkbox["#14 checkbox"]
+  t_input_tree["#60 input-tree"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_FormItem --> t_Options
+  t_FormItem --> t_checkbox
+  t_FormItem --> t_input_tree
+  t_checkbox --> t_input_tree
+  t_Options --> t_input_tree
+  classDef self stroke-width:3px
+  class t_input_tree self
+```
+
+解锁：#142 `tree-select`
+
+## input-year
+
+#61 · H=7 · 前置 7 · 直接依赖 1 · 被依赖 1 · 45% 进行中
+
+直接依赖：`input-date`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_input_date["#15 input-date"]
+  t_input_year["#61 input-year"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_FormItem --> t_input_date
+  t_input_date --> t_input_year
+  classDef self stroke-width:3px
+  class t_input_year self
+```
+
+解锁：#143 `input-year-range`
+
+## input-kv
+
+#62 · H=8 · 前置 10 · 直接依赖 3 · 被依赖 1 · 50% 进行中
+
+直接依赖：`FormItem`、`input-text`、`action`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_toast["#7 toast"]
+  t_action["#8 action"]
+  t_Options["#10 Options"]
+  t_input_text["#11 input-text"]
+  t_input_kv["#62 input-kv"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_icon --> t_toast
+  t_tpl --> t_toast
+  t_icon --> t_action
+  t_tpl --> t_action
+  t_tooltip_wrapper --> t_action
+  t_badge --> t_action
+  t_toast --> t_action
+  t_FormItem --> t_Options
+  t_FormItem --> t_input_text
+  t_Options --> t_input_text
+  t_action --> t_input_text
+  t_FormItem --> t_input_kv
+  t_input_text --> t_input_kv
+  t_action --> t_input_kv
+  classDef self stroke-width:3px
+  class t_input_kv self
+```
+
+解锁：#145 `input-kvs`
+
+## json-schema
+
+#63 · H=8 · 前置 15 · 直接依赖 6 · 被依赖 1 · 30% 进行中
+
+直接依赖：`FormItem`、`input-text`、`input-number`、`checkbox`、`switch`、`select`
+
+```mermaid
+flowchart LR
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_toast["#7 toast"]
+  t_action["#8 action"]
+  t_Options["#10 Options"]
+  t_input_text["#11 input-text"]
+  t_spinner["#12 spinner"]
+  t_select["#13 select"]
+  t_checkbox["#14 checkbox"]
+  t_input_number["#20 input-number"]
+  t_switch["#22 switch"]
+  t_json_schema["#63 json-schema"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_icon --> t_toast
+  t_tpl --> t_toast
+  t_icon --> t_action
+  t_tpl --> t_action
+  t_tooltip_wrapper --> t_action
+  t_badge --> t_action
+  t_toast --> t_action
+  t_FormItem --> t_Options
+  t_FormItem --> t_input_text
+  t_Options --> t_input_text
+  t_action --> t_input_text
+  t_tpl --> t_spinner
+  t_FormItem --> t_select
+  t_Options --> t_select
+  t_spinner --> t_select
+  t_FormItem --> t_checkbox
+  t_FormItem --> t_input_number
+  t_FormItem --> t_switch
+  t_FormItem --> t_json_schema
+  t_input_text --> t_json_schema
+  t_input_number --> t_json_schema
+  t_checkbox --> t_json_schema
+  t_switch --> t_json_schema
+  t_select --> t_json_schema
+  classDef self stroke-width:3px
+  class t_json_schema self
+```
+
+解锁：#150 `json-schema-editor`
+
+## tabs-transfer
+
+#64 · H=8 · 前置 16 · 直接依赖 2 · 被依赖 1 · 40% 进行中
+
+直接依赖：`transfer`、`tabs`
+
+```mermaid
+flowchart TB
+  t_icon["#1 icon"]
+  t_badge["#2 badge"]
+  t_tpl["#3 tpl"]
+  t_tooltip_wrapper["#4 tooltip-wrapper"]
+  t_remark["#5 remark"]
+  t_FormItem["#6 FormItem"]
+  t_toast["#7 toast"]
+  t_action["#8 action"]
+  t_container["#9 container"]
+  t_Options["#10 Options"]
+  t_checkbox["#14 checkbox"]
+  t_popOver["#17 popOver"]
+  t_each["#32 each"]
+  t_list["#33 list"]
+  t_tabs["#35 tabs"]
+  t_transfer["#42 transfer"]
+  t_tabs_transfer["#64 tabs-transfer"]
+  t_icon --> t_badge
+  t_badge --> t_tpl
+  t_tpl --> t_tooltip_wrapper
+  t_tooltip_wrapper --> t_remark
+  t_icon --> t_remark
+  t_tpl --> t_remark
+  t_remark --> t_FormItem
+  t_icon --> t_toast
+  t_tpl --> t_toast
+  t_icon --> t_action
+  t_tpl --> t_action
+  t_tooltip_wrapper --> t_action
+  t_badge --> t_action
+  t_toast --> t_action
+  t_tpl --> t_container
+  t_FormItem --> t_Options
+  t_FormItem --> t_checkbox
+  t_tpl --> t_popOver
+  t_tpl --> t_each
+  t_each --> t_list
+  t_tpl --> t_list
+  t_action --> t_list
+  t_popOver --> t_list
+  t_container --> t_tabs
+  t_action --> t_tabs
+  t_tpl --> t_tabs
+  t_list --> t_transfer
+  t_checkbox --> t_transfer
+  t_Options --> t_transfer
+  t_transfer --> t_tabs_transfer
+  t_tabs --> t_tabs_transfer
+  classDef self stroke-width:3px
+  class t_tabs_transfer self
+```
+
+解锁：#153 `tabs-transfer-picker`
 
 ## page
 
@@ -2389,12 +2495,12 @@ flowchart TB
   t_table["#37 table"]
   t_avatar["#38 avatar"]
   t_card["#39 card"]
-  t_dialog["#44 dialog"]
-  t_drawer["#45 drawer"]
-  t_flex["#50 flex"]
-  t_grid["#51 grid"]
-  t_cards["#53 cards"]
-  t_crud["#64 crud"]
+  t_dialog["#43 dialog"]
+  t_drawer["#44 drawer"]
+  t_cards["#45 cards"]
+  t_crud["#46 crud"]
+  t_flex["#52 flex"]
+  t_grid["#53 grid"]
   t_page["#65 page"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -2490,8 +2596,6 @@ flowchart TB
   t_container --> t_drawer
   t_tpl --> t_drawer
   t_spinner --> t_drawer
-  t_container --> t_flex
-  t_container --> t_grid
   t_card --> t_cards
   t_list --> t_cards
   t_popOver --> t_cards
@@ -2506,6 +2610,8 @@ flowchart TB
   t_tpl --> t_crud
   t_cards --> t_crud
   t_spinner --> t_crud
+  t_container --> t_flex
+  t_container --> t_grid
   t_container --> t_page
   t_panel --> t_page
   t_flex --> t_page
@@ -2919,8 +3025,8 @@ flowchart LR
   t_tooltip_wrapper["#4 tooltip-wrapper"]
   t_toast["#7 toast"]
   t_action["#8 action"]
-  t_progress["#48 progress"]
-  t_status["#49 status"]
+  t_progress["#50 progress"]
+  t_status["#51 status"]
   t_tasks["#104 tasks"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -3052,7 +3158,7 @@ flowchart LR
   t_tooltip_wrapper["#4 tooltip-wrapper"]
   t_remark["#5 remark"]
   t_FormItem["#6 FormItem"]
-  t_formula["#46 formula"]
+  t_formula["#48 formula"]
   t_input_formula["#108 input-formula"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -3747,7 +3853,7 @@ flowchart LR
 
 ## input-password
 
-#129 · H=8 · 前置 10 · 直接依赖 1 · 被依赖 0 · 90% 进行中
+#129 · H=8 · 前置 10 · 直接依赖 1 · 被依赖 0 · 94% 进行中
 
 直接依赖：`input-text`
 
@@ -4012,7 +4118,7 @@ flowchart LR
   t_FormItem["#6 FormItem"]
   t_input_date["#15 input-date"]
   t_input_date_range["#29 input-date-range"]
-  t_input_datetime["#54 input-datetime"]
+  t_input_datetime["#55 input-datetime"]
   t_input_datetime_range["#135 input-datetime-range"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4047,7 +4153,7 @@ flowchart LR
   t_FormItem["#6 FormItem"]
   t_input_date["#15 input-date"]
   t_input_date_range["#29 input-date-range"]
-  t_input_month["#55 input-month"]
+  t_input_month["#56 input-month"]
   t_input_month_range["#136 input-month-range"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4117,7 +4223,7 @@ flowchart LR
   t_FormItem["#6 FormItem"]
   t_input_date["#15 input-date"]
   t_input_date_range["#29 input-date-range"]
-  t_input_quarter["#56 input-quarter"]
+  t_input_quarter["#57 input-quarter"]
   t_input_quarter_range["#138 input-quarter-range"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4152,8 +4258,8 @@ flowchart LR
   t_FormItem["#6 FormItem"]
   t_Options["#10 Options"]
   t_radio["#21 radio"]
-  t_chart["#47 chart"]
-  t_radios["#57 radios"]
+  t_chart["#49 chart"]
+  t_radios["#58 radios"]
   t_chart_radios["#139 chart-radios"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4225,7 +4331,7 @@ flowchart LR
   t_FormItem["#6 FormItem"]
   t_input_date["#15 input-date"]
   t_input_date_range["#29 input-date-range"]
-  t_input_time["#58 input-time"]
+  t_input_time["#59 input-time"]
   t_input_time_range["#141 input-time-range"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4246,7 +4352,7 @@ flowchart LR
 
 ## tree-select
 
-#142 · H=8 · 前置 11 · 直接依赖 2 · 被依赖 0 · 78% 进行中
+#142 · H=8 · 前置 11 · 直接依赖 2 · 被依赖 0 · 100% 已完成
 
 直接依赖：`select`、`input-tree`
 
@@ -4262,7 +4368,7 @@ flowchart LR
   t_spinner["#12 spinner"]
   t_select["#13 select"]
   t_checkbox["#14 checkbox"]
-  t_input_tree["#59 input-tree"]
+  t_input_tree["#60 input-tree"]
   t_tree_select["#142 tree-select"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4302,7 +4408,7 @@ flowchart LR
   t_FormItem["#6 FormItem"]
   t_input_date["#15 input-date"]
   t_input_date_range["#29 input-date-range"]
-  t_input_year["#60 input-year"]
+  t_input_year["#61 input-year"]
   t_input_year_range["#143 input-year-range"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4393,7 +4499,7 @@ flowchart LR
   t_action["#8 action"]
   t_Options["#10 Options"]
   t_input_text["#11 input-text"]
-  t_input_kv["#61 input-kv"]
+  t_input_kv["#62 input-kv"]
   t_input_kvs["#145 input-kvs"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -4526,7 +4632,7 @@ flowchart TB
 
 ## combo
 
-#147 · H=9 · 前置 27 · 直接依赖 3 · 被依赖 0 · 55% 进行中
+#147 · H=9 · 前置 27 · 直接依赖 3 · 被依赖 0 · 79% 进行中
 
 直接依赖：`form`、`action`、`container`
 
@@ -4734,7 +4840,7 @@ flowchart TB
 
 ## input-table
 
-#149 · H=9 · 前置 29 · 直接依赖 6 · 被依赖 0 · 45% 进行中
+#149 · H=9 · 前置 29 · 直接依赖 6 · 被依赖 0 · 54% 进行中
 
 直接依赖：`form`、`table`、`action`、`input-text`、`select`、`checkbox`
 
@@ -4878,7 +4984,7 @@ flowchart TB
   t_textarea["#25 textarea"]
   t_static["#26 static"]
   t_form["#27 form"]
-  t_json_schema["#62 json-schema"]
+  t_json_schema["#63 json-schema"]
   t_json_schema_editor["#150 json-schema-editor"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -5054,7 +5160,7 @@ flowchart TB
 
 ## transfer-picker
 
-#152 · H=9 · 前置 17 · 直接依赖 2 · 被依赖 0 · 45% 进行中
+#152 · H=12 · 前置 42 · 直接依赖 2 · 被依赖 0 · 45% 进行中
 
 直接依赖：`transfer`、`picker`
 
@@ -5068,15 +5174,40 @@ flowchart TB
   t_FormItem["#6 FormItem"]
   t_toast["#7 toast"]
   t_action["#8 action"]
+  t_container["#9 container"]
   t_Options["#10 Options"]
+  t_input_text["#11 input-text"]
   t_spinner["#12 spinner"]
   t_select["#13 select"]
   t_checkbox["#14 checkbox"]
+  t_input_date["#15 input-date"]
+  t_image["#16 image"]
   t_popOver["#17 popOver"]
+  t_panel["#18 panel"]
+  t_input_file["#19 input-file"]
+  t_input_number["#20 input-number"]
+  t_radio["#21 radio"]
+  t_switch["#22 switch"]
+  t_hidden["#23 hidden"]
+  t_input_image["#24 input-image"]
+  t_textarea["#25 textarea"]
+  t_static["#26 static"]
+  t_form["#27 form"]
+  t_mapping["#28 mapping"]
+  t_service["#31 service"]
   t_each["#32 each"]
   t_list["#33 list"]
+  t_tag["#34 tag"]
+  t_pagination["#36 pagination"]
+  t_table["#37 table"]
+  t_avatar["#38 avatar"]
+  t_card["#39 card"]
   t_transfer["#42 transfer"]
-  t_picker["#43 picker"]
+  t_dialog["#43 dialog"]
+  t_drawer["#44 drawer"]
+  t_cards["#45 cards"]
+  t_crud["#46 crud"]
+  t_picker["#47 picker"]
   t_transfer_picker["#152 transfer-picker"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -5092,22 +5223,101 @@ flowchart TB
   t_tooltip_wrapper --> t_action
   t_badge --> t_action
   t_toast --> t_action
+  t_tpl --> t_container
   t_FormItem --> t_Options
+  t_FormItem --> t_input_text
+  t_Options --> t_input_text
+  t_action --> t_input_text
   t_tpl --> t_spinner
   t_FormItem --> t_select
   t_Options --> t_select
   t_spinner --> t_select
   t_FormItem --> t_checkbox
+  t_FormItem --> t_input_date
   t_tpl --> t_popOver
+  t_container --> t_panel
+  t_action --> t_panel
+  t_tpl --> t_panel
+  t_FormItem --> t_input_file
+  t_FormItem --> t_input_number
+  t_FormItem --> t_radio
+  t_FormItem --> t_switch
+  t_FormItem --> t_hidden
+  t_FormItem --> t_input_image
+  t_image --> t_input_image
+  t_FormItem --> t_textarea
+  t_FormItem --> t_static
+  t_popOver --> t_static
+  t_tpl --> t_static
+  t_FormItem --> t_form
+  t_Options --> t_form
+  t_action --> t_form
+  t_container --> t_form
+  t_input_text --> t_form
+  t_textarea --> t_form
+  t_input_number --> t_form
+  t_select --> t_form
+  t_checkbox --> t_form
+  t_radio --> t_form
+  t_switch --> t_form
+  t_hidden --> t_form
+  t_static --> t_form
+  t_input_date --> t_form
+  t_input_file --> t_form
+  t_input_image --> t_form
+  t_panel --> t_form
+  t_spinner --> t_form
+  t_container --> t_service
+  t_action --> t_service
+  t_tpl --> t_service
+  t_spinner --> t_service
   t_tpl --> t_each
   t_each --> t_list
   t_tpl --> t_list
   t_action --> t_list
   t_popOver --> t_list
+  t_action --> t_pagination
+  t_tpl --> t_table
+  t_mapping --> t_table
+  t_action --> t_table
+  t_popOver --> t_table
+  t_badge --> t_table
+  t_image --> t_avatar
+  t_icon --> t_avatar
+  t_badge --> t_avatar
+  t_image --> t_card
+  t_avatar --> t_card
+  t_action --> t_card
+  t_tag --> t_card
+  t_tpl --> t_card
   t_list --> t_transfer
   t_checkbox --> t_transfer
   t_Options --> t_transfer
-  t_select --> t_picker
+  t_action --> t_dialog
+  t_form --> t_dialog
+  t_container --> t_dialog
+  t_tpl --> t_dialog
+  t_spinner --> t_dialog
+  t_action --> t_drawer
+  t_form --> t_drawer
+  t_container --> t_drawer
+  t_tpl --> t_drawer
+  t_spinner --> t_drawer
+  t_card --> t_cards
+  t_list --> t_cards
+  t_popOver --> t_cards
+  t_form --> t_crud
+  t_table --> t_crud
+  t_pagination --> t_crud
+  t_action --> t_crud
+  t_dialog --> t_crud
+  t_drawer --> t_crud
+  t_service --> t_crud
+  t_mapping --> t_crud
+  t_tpl --> t_crud
+  t_cards --> t_crud
+  t_spinner --> t_crud
+  t_crud --> t_picker
   t_list --> t_picker
   t_transfer --> t_transfer_picker
   t_picker --> t_transfer_picker
@@ -5117,7 +5327,7 @@ flowchart TB
 
 ## tabs-transfer-picker
 
-#153 · H=9 · 前置 20 · 直接依赖 2 · 被依赖 0 · 35% 进行中
+#153 · H=12 · 前置 44 · 直接依赖 2 · 被依赖 0 · 35% 进行中
 
 直接依赖：`tabs-transfer`、`picker`
 
@@ -5133,16 +5343,40 @@ flowchart TB
   t_action["#8 action"]
   t_container["#9 container"]
   t_Options["#10 Options"]
+  t_input_text["#11 input-text"]
   t_spinner["#12 spinner"]
   t_select["#13 select"]
   t_checkbox["#14 checkbox"]
+  t_input_date["#15 input-date"]
+  t_image["#16 image"]
   t_popOver["#17 popOver"]
+  t_panel["#18 panel"]
+  t_input_file["#19 input-file"]
+  t_input_number["#20 input-number"]
+  t_radio["#21 radio"]
+  t_switch["#22 switch"]
+  t_hidden["#23 hidden"]
+  t_input_image["#24 input-image"]
+  t_textarea["#25 textarea"]
+  t_static["#26 static"]
+  t_form["#27 form"]
+  t_mapping["#28 mapping"]
+  t_service["#31 service"]
   t_each["#32 each"]
   t_list["#33 list"]
+  t_tag["#34 tag"]
   t_tabs["#35 tabs"]
+  t_pagination["#36 pagination"]
+  t_table["#37 table"]
+  t_avatar["#38 avatar"]
+  t_card["#39 card"]
   t_transfer["#42 transfer"]
-  t_picker["#43 picker"]
-  t_tabs_transfer["#63 tabs-transfer"]
+  t_dialog["#43 dialog"]
+  t_drawer["#44 drawer"]
+  t_cards["#45 cards"]
+  t_crud["#46 crud"]
+  t_picker["#47 picker"]
+  t_tabs_transfer["#64 tabs-transfer"]
   t_tabs_transfer_picker["#153 tabs-transfer-picker"]
   t_icon --> t_badge
   t_badge --> t_tpl
@@ -5160,12 +5394,52 @@ flowchart TB
   t_toast --> t_action
   t_tpl --> t_container
   t_FormItem --> t_Options
+  t_FormItem --> t_input_text
+  t_Options --> t_input_text
+  t_action --> t_input_text
   t_tpl --> t_spinner
   t_FormItem --> t_select
   t_Options --> t_select
   t_spinner --> t_select
   t_FormItem --> t_checkbox
+  t_FormItem --> t_input_date
   t_tpl --> t_popOver
+  t_container --> t_panel
+  t_action --> t_panel
+  t_tpl --> t_panel
+  t_FormItem --> t_input_file
+  t_FormItem --> t_input_number
+  t_FormItem --> t_radio
+  t_FormItem --> t_switch
+  t_FormItem --> t_hidden
+  t_FormItem --> t_input_image
+  t_image --> t_input_image
+  t_FormItem --> t_textarea
+  t_FormItem --> t_static
+  t_popOver --> t_static
+  t_tpl --> t_static
+  t_FormItem --> t_form
+  t_Options --> t_form
+  t_action --> t_form
+  t_container --> t_form
+  t_input_text --> t_form
+  t_textarea --> t_form
+  t_input_number --> t_form
+  t_select --> t_form
+  t_checkbox --> t_form
+  t_radio --> t_form
+  t_switch --> t_form
+  t_hidden --> t_form
+  t_static --> t_form
+  t_input_date --> t_form
+  t_input_file --> t_form
+  t_input_image --> t_form
+  t_panel --> t_form
+  t_spinner --> t_form
+  t_container --> t_service
+  t_action --> t_service
+  t_tpl --> t_service
+  t_spinner --> t_service
   t_tpl --> t_each
   t_each --> t_list
   t_tpl --> t_list
@@ -5174,10 +5448,48 @@ flowchart TB
   t_container --> t_tabs
   t_action --> t_tabs
   t_tpl --> t_tabs
+  t_action --> t_pagination
+  t_tpl --> t_table
+  t_mapping --> t_table
+  t_action --> t_table
+  t_popOver --> t_table
+  t_badge --> t_table
+  t_image --> t_avatar
+  t_icon --> t_avatar
+  t_badge --> t_avatar
+  t_image --> t_card
+  t_avatar --> t_card
+  t_action --> t_card
+  t_tag --> t_card
+  t_tpl --> t_card
   t_list --> t_transfer
   t_checkbox --> t_transfer
   t_Options --> t_transfer
-  t_select --> t_picker
+  t_action --> t_dialog
+  t_form --> t_dialog
+  t_container --> t_dialog
+  t_tpl --> t_dialog
+  t_spinner --> t_dialog
+  t_action --> t_drawer
+  t_form --> t_drawer
+  t_container --> t_drawer
+  t_tpl --> t_drawer
+  t_spinner --> t_drawer
+  t_card --> t_cards
+  t_list --> t_cards
+  t_popOver --> t_cards
+  t_form --> t_crud
+  t_table --> t_crud
+  t_pagination --> t_crud
+  t_action --> t_crud
+  t_dialog --> t_crud
+  t_drawer --> t_crud
+  t_service --> t_crud
+  t_mapping --> t_crud
+  t_tpl --> t_crud
+  t_cards --> t_crud
+  t_spinner --> t_crud
+  t_crud --> t_picker
   t_list --> t_picker
   t_transfer --> t_tabs_transfer
   t_tabs --> t_tabs_transfer
@@ -5233,13 +5545,13 @@ flowchart TB
   t_table["#37 table"]
   t_avatar["#38 avatar"]
   t_card["#39 card"]
-  t_dialog["#44 dialog"]
-  t_drawer["#45 drawer"]
-  t_flex["#50 flex"]
-  t_grid["#51 grid"]
-  t_nav["#52 nav"]
-  t_cards["#53 cards"]
-  t_crud["#64 crud"]
+  t_dialog["#43 dialog"]
+  t_drawer["#44 drawer"]
+  t_cards["#45 cards"]
+  t_crud["#46 crud"]
+  t_flex["#52 flex"]
+  t_grid["#53 grid"]
+  t_nav["#54 nav"]
   t_page["#65 page"]
   t_app["#154 app"]
   t_icon --> t_badge
@@ -5338,13 +5650,6 @@ flowchart TB
   t_container --> t_drawer
   t_tpl --> t_drawer
   t_spinner --> t_drawer
-  t_container --> t_flex
-  t_container --> t_grid
-  t_icon --> t_nav
-  t_action --> t_nav
-  t_tpl --> t_nav
-  t_link --> t_nav
-  t_badge --> t_nav
   t_card --> t_cards
   t_list --> t_cards
   t_popOver --> t_cards
@@ -5359,6 +5664,13 @@ flowchart TB
   t_tpl --> t_crud
   t_cards --> t_crud
   t_spinner --> t_crud
+  t_container --> t_flex
+  t_container --> t_grid
+  t_icon --> t_nav
+  t_action --> t_nav
+  t_tpl --> t_nav
+  t_link --> t_nav
+  t_badge --> t_nav
   t_container --> t_page
   t_panel --> t_page
   t_flex --> t_page
