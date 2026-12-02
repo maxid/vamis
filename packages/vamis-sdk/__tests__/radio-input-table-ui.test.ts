@@ -148,6 +148,183 @@ describe('Radio and InputTable', () => {
     )
   })
 
+  it('renders typeless InputTable columns with Amis quickEdit defaults', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'input-table',
+        name: 'table',
+        needConfirm: false,
+        value: [{ name: 'vamis', age: '18' }],
+        columns: [
+          {
+            label: '姓名',
+            name: 'name',
+            quickEdit: false,
+          },
+          {
+            label: '年龄',
+            name: 'age',
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    const cells = host.querySelectorAll<HTMLTableCellElement>('tbody tr:first-child td')
+    expect(host.querySelector('[data-slot="unknown-renderer"]')).toBeNull()
+    expect(cells[0]?.textContent?.trim()).toBe('vamis')
+    expect(cells[0]?.querySelector('input')).toBeNull()
+    expect(cells[1]?.querySelector<HTMLInputElement>('input')?.value).toBe('18')
+  })
+
+  it('merges InputTable row controls into an explicit operation column', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'input-table',
+        name: 'rows',
+        needConfirm: false,
+        addable: true,
+        removable: true,
+        value: [{ name: 'vamis', age: '18' }],
+        columns: [
+          {
+            label: '姓名',
+            name: 'name',
+            quickEdit: false,
+          },
+          {
+            type: 'operation',
+            label: '操作',
+            quickEdit: false,
+            buttons: [{ type: 'button', label: '修改' }],
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    const headers = [...host.querySelectorAll<HTMLTableCellElement>('th')]
+    expect(headers.filter((header) => header.textContent?.trim() === '操作')).toHaveLength(1)
+
+    const cells = host.querySelectorAll<HTMLTableCellElement>('tbody tr:first-child td')
+    expect(cells).toHaveLength(2)
+    expect(cells[1]?.textContent).toContain('修改')
+    expect(cells[1]?.querySelector('.vamis-input-table-add-row')).not.toBeNull()
+    expect(cells[1]?.querySelector('.vamis-input-table-del')).not.toBeNull()
+    expect(
+      [...(cells[1]?.querySelectorAll('button') || [])].map(
+        (button) => button.getAttribute('aria-label') || button.textContent?.trim(),
+      ),
+    ).toEqual(['新增一行', '删除当前行', '修改'])
+  })
+
+  it('passes the current InputTable row into an operation dialog', async () => {
+    const { host, scoped } = mount({
+      type: 'form',
+      name: 'nestedInputTableForm',
+      actions: [],
+      data: {
+        table: [{ name: 'vamis', age: '18' }],
+      },
+      body: {
+        type: 'input-table',
+        name: 'table',
+        needConfirm: false,
+        columns: [
+          {
+            label: '姓名',
+            name: 'name',
+            quickEdit: false,
+          },
+          {
+            label: '年龄',
+            name: 'age',
+          },
+          {
+            type: 'operation',
+            label: '操作',
+            quickEdit: false,
+            buttons: [
+              {
+                type: 'button',
+                label: '修改',
+                actionType: 'dialog',
+                dialog: {
+                  title: '行记录',
+                  withDefaultData: true,
+                  body: {
+                    type: 'form',
+                    id: 'rowDialogForm',
+                    onEvent: {
+                      validateSucc: {
+                        actions: [
+                          { actionType: 'closeDialog' },
+                          {
+                            actionType: 'setValue',
+                            componentName: 'table',
+                            args: {
+                              index: '${index}',
+                              value: {
+                                name: '$name',
+                                age: '$age',
+                              },
+                            },
+                          },
+                        ],
+                      },
+                    },
+                    body: [
+                      { type: 'input-text', name: 'name', label: '姓名' },
+                      { type: 'input-text', name: 'age', label: '年龄' },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    const edit = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent?.trim() === '修改',
+    )
+    edit?.click()
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeNull()
+    })
+    const inputs = document.querySelectorAll<HTMLInputElement>(
+      '[data-slot="dialog-content"] input',
+    )
+    expect([...inputs].map((input) => input.value)).toEqual(['vamis', '18'])
+
+    const dialogForm = scoped.getComponentById('rowDialogForm') as {
+      setData?: (values: Record<string, unknown>) => void
+      getData?: () => Record<string, unknown>
+      validate?: () => boolean
+    }
+    expect(dialogForm?.setData).toBeTypeOf('function')
+    expect(dialogForm?.validate).toBeTypeOf('function')
+    dialogForm?.setData?.({ name: 'vamis-updated', age: '20' })
+    expect(dialogForm?.getData?.()).toMatchObject({ name: 'vamis-updated', age: '20' })
+    await nextTick()
+    dialogForm?.validate?.()
+
+    const form = scoped.getComponentByName('nestedInputTableForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()?.table).toEqual([
+        { name: 'vamis-updated', age: '20' },
+      ])
+    })
+  })
+
   it('renders row add controls for addable InputTable and inserts after the clicked row', async () => {
     const { host, scoped } = mount({
       type: 'form',

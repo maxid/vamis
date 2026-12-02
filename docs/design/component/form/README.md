@@ -56,7 +56,7 @@
 - [InputSubForm 子表单](input-sub-form.md) — `input-sub-form` · L 重 · 45%
 - [Switch 开关](switch.md) — `switch` · M 中 · 93%
 - [Static 静态展示](static.md) — `static` · M 中 · 85%
-- [InputTable 表格](input-table.md) — `input-table` · XL 特重 · 51%
+- [InputTable 表格](input-table.md) — `input-table` · XL 特重 · 54%
 - [InputTag 标签选择器](input-tag.md) — `input-tag` · L 重 · 50%
 - [InputText 输入框](input-text.md) — `input-text` · XL 特重 · 94%
 - [Textarea 多行输入框](textarea.md) — `textarea` · L 重 · 92%

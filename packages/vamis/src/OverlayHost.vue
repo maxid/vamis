@@ -51,6 +51,7 @@ import {
 } from '@vamis/ui'
 import RowValueHost from './renderers/data/RowValueHost.vue'
 import Spinner from './renderers/Spinner.vue'
+import OverlayScope from './OverlayScope.vue'
 import { provideActionLoading } from './actionLoadingContext'
 
 const overlay = useOverlay()
@@ -59,6 +60,7 @@ const scoped = useScoped()
 const overlayOwner = useOverlayOwner()
 const drawer = computed(() => overlay?.state.drawer || null)
 const extra = computed(() => overlay?.state.data || {})
+const drawerScoped = computed(() => overlay?.state.drawers?.at(-1)?.scoped)
 const dialogLayers = computed<OverlayLayerState[]>(() => {
   if (overlay?.state.dialogs?.length) return overlay.state.dialogs
   const schema = overlay?.state.dialog
@@ -373,109 +375,115 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Dialog
+  <OverlayScope
     v-for="(layer, index) in dialogLayers"
     :key="layer.key"
-    :open="true"
-    @update:open="setDialogOpen(layer, $event)"
+    :scoped="layer.scoped"
   >
-    <DialogContent
-      data-vamis-overlay="dialog"
-      :data-vamis-overlay-owner="overlayOwner || undefined"
-      :data-vamis-dialog-key="layer.key"
-      :class="dialogClass(layer)"
-      :style="dialogStyle(layer, index)"
-      :show-close-button="false"
-      @pointer-down-outside="onDialogOutside(layer, $event)"
-      @escape-key-down="onDialogEscape(layer, $event)"
+    <Dialog
+      :open="true"
+      @update:open="setDialogOpen(layer, $event)"
     >
-      <DialogHeader
-        v-if="
-          dialogTitleNode(layer.schema) ||
-          overlayDialogTitle(layer) ||
-          (dialogShowClose(layer.schema) && !dialogBusy(layer))
-        "
-        :class="dialogDraggable(layer.schema) && 'cursor-move select-none'"
-        @pointerdown="startDialogDrag(layer, $event)"
+      <DialogContent
+        data-vamis-overlay="dialog"
+        :data-vamis-overlay-owner="overlayOwner || undefined"
+        :data-vamis-dialog-key="layer.key"
+        :class="dialogClass(layer)"
+        :style="dialogStyle(layer, index)"
+        :show-close-button="false"
+        @pointer-down-outside="onDialogOutside(layer, $event)"
+        @escape-key-down="onDialogEscape(layer, $event)"
       >
-        <DialogTitle v-if="dialogTitleNode(layer.schema) || overlayDialogTitle(layer)">
-          <SchemaRenderer
-            v-if="dialogTitleNode(layer.schema)"
-            :schema="dialogTitleNode(layer.schema)"
-            :extra-data="layer.data"
+        <DialogHeader
+          v-if="
+            dialogTitleNode(layer.schema) ||
+            overlayDialogTitle(layer) ||
+            (dialogShowClose(layer.schema) && !dialogBusy(layer))
+          "
+          :class="dialogDraggable(layer.schema) && 'cursor-move select-none'"
+          @pointerdown="startDialogDrag(layer, $event)"
+        >
+          <DialogTitle v-if="dialogTitleNode(layer.schema) || overlayDialogTitle(layer)">
+            <SchemaRenderer
+              v-if="dialogTitleNode(layer.schema)"
+              :schema="dialogTitleNode(layer.schema)"
+              :extra-data="layer.data"
+            />
+            <template v-else>{{ overlayDialogTitle(layer) }}</template>
+          </DialogTitle>
+          <DialogTitle v-else class="sr-only">对话框</DialogTitle>
+          <DialogCloseButton
+            v-if="dialogShowClose(layer.schema) && !dialogBusy(layer)"
           />
-          <template v-else>{{ overlayDialogTitle(layer) }}</template>
-        </DialogTitle>
-        <DialogTitle v-else class="sr-only">对话框</DialogTitle>
-        <DialogCloseButton
-          v-if="dialogShowClose(layer.schema) && !dialogBusy(layer)"
-        />
-      </DialogHeader>
-      <div
-        data-vamis-overlay-body="dialog"
-        class="min-h-0 flex-1 overflow-auto"
-        :class="dialogBodyClass(layer)"
-      >
-        <RowValueHost @change="onOverlayFieldChange(layer.key, $event)">
-          <SchemaRenderer
-            v-for="(node, i) in dialogBody(layer.schema, layerDisabled(layer))"
-            :key="`${layer.key}-${i}`"
-            :schema="node"
-            :extra-data="layer.data"
-          />
-        </RowValueHost>
-      </div>
-      <DialogFooter v-if="dialogActions(layer.schema).length || dialogInfo(layer)">
-        <div v-if="dialogInfo(layer)" class="vamis-dialog-info">
-          <Spinner
-            v-if="dialogShowLoading(layer.schema) && dialogBusy(layer)"
-            :schema="{ type: 'spinner', show: true, size: 'sm' }"
-          />
-          <span v-if="dialogShowError(layer.schema) && layer.error" class="vamis-dialog-error">
-            {{ layer.error }}
-          </span>
+        </DialogHeader>
+        <div
+          data-vamis-overlay-body="dialog"
+          class="min-h-0 flex-1 overflow-auto"
+          :class="dialogBodyClass(layer)"
+        >
+          <RowValueHost @change="onOverlayFieldChange(layer.key, $event)">
+            <SchemaRenderer
+              v-for="(node, i) in dialogBody(layer.schema, layerDisabled(layer))"
+              :key="`${layer.key}-${i}`"
+              :schema="node"
+              :extra-data="layer.data"
+            />
+          </RowValueHost>
         </div>
-        <SchemaRenderer
-          v-for="(node, i) in dialogActions(layer.schema, layerDisabled(layer))"
-          :key="i"
-          :schema="node"
-          :extra-data="layer.data"
-        />
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
-  <Sheet :open="!!drawer" @update:open="setDrawerOpen">
-    <SheetContent
-      v-if="drawer"
-      data-vamis-overlay="drawer"
-      :data-vamis-overlay-owner="overlayOwner || undefined"
-      :side="drawerPosition(drawer)"
-      :class="drawerSizeClass(drawer)"
-      :style="overlayFrameStyle(drawer, 'drawer')"
-      :show-close-button="drawerShowClose(drawer)"
-      :overlay="drawerShowOverlay(drawer)"
-      @pointer-down-outside="preventIf(!drawerCloseOnOutside(drawer), $event)"
-      @escape-key-down="preventIf(!drawerCloseOnEsc(drawer), $event)"
-    >
-      <SheetHeader>
-        <SheetTitle>
-          <SchemaRenderer v-if="drawerTitleNode(drawer)" :schema="drawerTitleNode(drawer)" :extra-data="extra" />
-          <template v-else>{{ drawerTitle(drawer, extra) || '抽屉' }}</template>
-        </SheetTitle>
-      </SheetHeader>
-      <div class="min-h-0 flex-1 overflow-auto px-4">
-        <RowValueHost @change="onTopOverlayFieldChange">
+        <DialogFooter v-if="dialogActions(layer.schema).length || dialogInfo(layer)">
+          <div v-if="dialogInfo(layer)" class="vamis-dialog-info">
+            <Spinner
+              v-if="dialogShowLoading(layer.schema) && dialogBusy(layer)"
+              :schema="{ type: 'spinner', show: true, size: 'sm' }"
+            />
+            <span v-if="dialogShowError(layer.schema) && layer.error" class="vamis-dialog-error">
+              {{ layer.error }}
+            </span>
+          </div>
           <SchemaRenderer
-            v-for="(node, i) in drawerBody(drawer)"
-            :key="`${overlay?.state.seq}-${i}`"
+            v-for="(node, i) in dialogActions(layer.schema, layerDisabled(layer))"
+            :key="i"
             :schema="node"
-            :extra-data="extra"
+            :extra-data="layer.data"
           />
-        </RowValueHost>
-      </div>
-      <SheetFooter v-if="drawerActions(drawer).length" class="flex-row justify-end gap-2">
-        <SchemaRenderer v-for="(node, i) in drawerActions(drawer)" :key="i" :schema="node" :extra-data="extra" />
-      </SheetFooter>
-    </SheetContent>
-  </Sheet>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </OverlayScope>
+  <OverlayScope :scoped="drawerScoped">
+    <Sheet :open="!!drawer" @update:open="setDrawerOpen">
+      <SheetContent
+        v-if="drawer"
+        data-vamis-overlay="drawer"
+        :data-vamis-overlay-owner="overlayOwner || undefined"
+        :side="drawerPosition(drawer)"
+        :class="drawerSizeClass(drawer)"
+        :style="overlayFrameStyle(drawer, 'drawer')"
+        :show-close-button="drawerShowClose(drawer)"
+        :overlay="drawerShowOverlay(drawer)"
+        @pointer-down-outside="preventIf(!drawerCloseOnOutside(drawer), $event)"
+        @escape-key-down="preventIf(!drawerCloseOnEsc(drawer), $event)"
+      >
+        <SheetHeader>
+          <SheetTitle>
+            <SchemaRenderer v-if="drawerTitleNode(drawer)" :schema="drawerTitleNode(drawer)" :extra-data="extra" />
+            <template v-else>{{ drawerTitle(drawer, extra) || '抽屉' }}</template>
+          </SheetTitle>
+        </SheetHeader>
+        <div class="min-h-0 flex-1 overflow-auto px-4">
+          <RowValueHost @change="onTopOverlayFieldChange">
+            <SchemaRenderer
+              v-for="(node, i) in drawerBody(drawer)"
+              :key="`${overlay?.state.seq}-${i}`"
+              :schema="node"
+              :extra-data="extra"
+            />
+          </RowValueHost>
+        </div>
+        <SheetFooter v-if="drawerActions(drawer).length" class="flex-row justify-end gap-2">
+          <SchemaRenderer v-for="(node, i) in drawerActions(drawer)" :key="i" :schema="node" :extra-data="extra" />
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  </OverlayScope>
 </template>

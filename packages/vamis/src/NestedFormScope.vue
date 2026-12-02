@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import {
   getPathValue,
+  provideData,
   provideFormApi,
   provideScoped,
   setPathValue,
@@ -43,6 +44,7 @@ watch(
   syncRowData,
   { immediate: true, deep: true },
 )
+provideData(computed(() => ({ ...inheritedData, ...rowData })))
 const store = {
   id: 'combo-row',
   type: 'combo-row',

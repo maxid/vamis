@@ -1,5 +1,6 @@
 import { inject, provide, reactive, type InjectionKey } from 'vue'
 import { getByPath, setByPathCopy } from './scope'
+import type { ScopedContext } from './scoped'
 import type { PlainObject, SchemaObject } from './types'
 import { dataMapping } from './utils/data-mapping'
 
@@ -9,6 +10,7 @@ export interface OverlayLayerState {
   data: PlainObject
   loading: boolean
   error: string
+  scoped?: ScopedContext
 }
 
 export interface OverlayState {
@@ -27,8 +29,16 @@ export interface OverlaySubmitResult {
 
 export interface OverlayApi {
   state: OverlayState
-  openDialog: (schema: SchemaObject, data?: PlainObject) => Promise<PlainObject | false>
-  openDrawer: (schema: SchemaObject, data?: PlainObject) => Promise<PlainObject | false>
+  openDialog: (
+    schema: SchemaObject,
+    data?: PlainObject,
+    scoped?: ScopedContext,
+  ) => Promise<PlainObject | false>
+  openDrawer: (
+    schema: SchemaObject,
+    data?: PlainObject,
+    scoped?: ScopedContext,
+  ) => Promise<PlainObject | false>
   closeDialog: (result?: PlainObject | false) => void
   closeDrawer: (result?: PlainObject | false) => void
   closeDialogByKey?: (key: number, result?: PlainObject | false) => void
@@ -62,6 +72,7 @@ interface OverlayFrame {
   data: PlainObject
   loading: boolean
   error: string
+  scoped?: ScopedContext
   resolve?: (value: PlainObject | false) => void
   submitForm?: (close?: boolean) => Promise<boolean | void> | boolean | void
   beginFormLoading?: () => () => void
@@ -94,6 +105,7 @@ function layerState(frame: OverlayFrame): OverlayLayerState {
     data: frame.data,
     loading: frame.loading,
     error: frame.error,
+    scoped: frame.scoped,
   }
 }
 
@@ -145,7 +157,7 @@ export function createOverlay(): OverlayApi {
 
   return {
     state,
-    openDialog(schema, data = {}) {
+    openDialog(schema, data = {}, scoped) {
       let resolve!: (value: PlainObject | false) => void
       const done = new Promise<PlainObject | false>((r) => {
         resolve = r
@@ -157,12 +169,13 @@ export function createOverlay(): OverlayApi {
         data: frameData(schema, dialogs.at(-1)?.data, data),
         loading: false,
         error: '',
+        scoped,
         resolve,
       })
       sync()
       return done
     },
-    openDrawer(schema, data = {}) {
+    openDrawer(schema, data = {}, scoped) {
       let resolve!: (value: PlainObject | false) => void
       const done = new Promise<PlainObject | false>((r) => {
         resolve = r
@@ -174,6 +187,7 @@ export function createOverlay(): OverlayApi {
         data: frameData(schema, drawers.at(-1)?.data, data),
         loading: false,
         error: '',
+        scoped,
         resolve,
       })
       sync()

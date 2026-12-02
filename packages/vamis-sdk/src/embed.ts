@@ -48,6 +48,7 @@ export type VamisScoped = {
   updateSchema(schema: unknown, props?: EmbedProps): void
   unmount(): void
   getComponentByName(name: string): unknown
+  getComponentById(id: string): unknown
   getComponents(): unknown[]
   doAction(actions: unknown, ctx?: PlainObject): Promise<void>
 }
@@ -167,6 +168,10 @@ export function embed(
     getComponentByName(name: string) {
       assertAlive()
       return rootScoped()?.getComponentByName(name)
+    },
+    getComponentById(id: string) {
+      assertAlive()
+      return rootScoped()?.getComponentById(id)
     },
     getComponents() {
       assertAlive()
