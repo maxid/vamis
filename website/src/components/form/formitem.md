@@ -203,7 +203,7 @@ body:
               "type": "input-text",
               "label": "姓名",
               "name": "name",
-              "value": "amis",
+              "value": "vamis",
               "disabled": true
             }
           ]
@@ -558,8 +558,8 @@ body:
 type: form
 data:
   item1: hello world!
-  item2: hello amis!
-  item3: hello amis-editor!
+  item2: hello vamis!
+  item3: hello vamis-editor!
 body:
   - type: input-text
     label: test1

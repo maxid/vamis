@@ -440,9 +440,9 @@
 
 对文本长度进行截断。
 
-示例 `TRUNCATE("amis.baidu.com", 6)`，
+示例 `TRUNCATE("vamis.example", 8)`，
 
-返回 `amis...`。
+返回 `vamis...`。
 
 ### BEFORELAST
 
@@ -490,9 +490,9 @@
 
 去除文本中的 HTML 标签。
 
-示例：`STRIPTAG("<b>amis</b>")`，
+示例：`STRIPTAG("<b>vamis</b>")`，
 
-返回：`amis`。
+返回：`vamis`。
 
 ### LINEBREAK
 
@@ -577,9 +577,9 @@
 
 返回文本字符串中从指定位置开始的特定数目的字符。
 
-示例：`MID("amis.baidu.com", 6, 3)`，
+示例：`MID("vamis.example", 6, 3)`，
 
-返回 `aid`。
+返回 `exa`。
 
 ### BASENAME
 
@@ -591,7 +591,7 @@
 
 返回路径中的文件名。
 
-示例：`/home/amis/a.json`，
+示例：`/home/vamis/a.json`，
 
 返回：`a.json`。
 
@@ -1152,7 +1152,7 @@ ARRAYUPDATEBY([{id: 1, status: 'pending'}, {id: 2, status: 'active'}], item => i
 
 ### ENCODEJSON
 
-用法：`ENCODEJSON({name: 'amis'})`
+用法：`ENCODEJSON({name: 'vamis'})`
 
  * `obj:object` JS对象
 
@@ -1162,11 +1162,11 @@ ARRAYUPDATEBY([{id: 1, status: 'pending'}, {id: 2, status: 'active'}], item => i
 
 示例：
 
-ENCODEJSON({name: 'amis'}) 得到 '{"name":"amis"}'。
+ENCODEJSON({name: 'vamis'}) 得到 '{"name":"vamis"}'。
 
 ### DECODEJSON
 
-用法：`DECODEJSON('{\"name\": "amis"}')`
+用法：`DECODEJSON('{\"name\": "vamis"}')`
 
  * `str:string` 字符串
 
@@ -1176,7 +1176,7 @@ ENCODEJSON({name: 'amis'}) 得到 '{"name":"amis"}'。
 
 示例：
 
-DECODEJSON('{\"name\": "amis"}') 得到 {name: 'amis'}。
+DECODEJSON('{\"name\": "vamis"}') 得到 {name: 'vamis'}。
 
 ## 其他
 
@@ -1194,11 +1194,11 @@ DECODEJSON('{\"name\": "amis"}') 得到 {name: 'amis'}。
 
 示例：
 
-GET([0, 2, {name: 'amis', age: 18}], 1) 得到 2，
-GET([0, 2, {name: 'amis', age: 18}], '2.name') 得到 'amis'，
-GET({arr: [{name: 'amis', age: 18}]}, 'arr[0].name') 得到 'amis'，
-GET({arr: [{name: 'amis', age: 18}]}, 'arr.0.name') 得到 'amis'，
-GET({arr: [{name: 'amis', age: 18}]}, 'arr.1.name', 'not-found') 得到 'not-found'。
+GET([0, 2, {name: 'vamis', age: 18}], 1) 得到 2，
+GET([0, 2, {name: 'vamis', age: 18}], '2.name') 得到 'vamis'，
+GET({arr: [{name: 'vamis', age: 18}]}, 'arr[0].name') 得到 'vamis'，
+GET({arr: [{name: 'vamis', age: 18}]}, 'arr.0.name') 得到 'vamis'，
+GET({arr: [{name: 'vamis', age: 18}]}, 'arr.1.name', 'not-found') 得到 'not-found'。
 
 ### ISTYPE
 

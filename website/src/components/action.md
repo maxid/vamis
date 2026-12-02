@@ -283,7 +283,7 @@ blank: true
 label: 发送邮件
 type: button
 actionType: email
-to: amis@baidu.com
+to: vamis@example.com
 cc: baidu@baidu.com
 subject: 这是邮件主题
 body: 这是邮件正文
@@ -381,7 +381,7 @@ body:
     label: 邮箱
   - type: button
     label: 修改姓名
-    onClick: "props.formStore.setValues({name: 'amis', email: 'amis@baidu.com'});"
+    onClick: "props.formStore.setValues({name: 'vamis', email: 'vamis@example.com'});"
 ```
 
 ## 全局键盘快捷键触发

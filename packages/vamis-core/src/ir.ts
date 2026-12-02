@@ -105,7 +105,7 @@ export function jsonToIr(input: unknown): IrDocument {
       name: slugify(title),
       description: title,
       labels: {
-        source: 'amis',
+        source: 'vamis',
         vamisKind: String(widget.type || 'page'),
       },
       style: cssVars || density ? { cssVars, density } : undefined,

@@ -91,9 +91,10 @@ function asActions(value: unknown): ActionSchema[] {
 function actionData(action: ActionSchema, ctx: ActionContext): PlainObject {
   const base = { ...ctx.data, ...(ctx.event?.data || {}) }
   const extra = action.data && typeof action.data === 'object' ? dataMapping(action.data, base) as PlainObject : {}
-  const args = action.args && typeof action.args === 'object' ? dataMapping(action.args, base) as PlainObject : {}
+  const mapped = { ...base, ...extra }
+  const args = action.args && typeof action.args === 'object' ? dataMapping(action.args, mapped) as PlainObject : {}
   if (action.actionType === 'custom' && action.args?.script != null) args.script = action.args.script
-  return { ...base, ...extra, ...args }
+  return { ...mapped, ...args }
 }
 
 function feedbackDialog(raw: ActionSchema['feedback']): SchemaObject | null {
@@ -385,6 +386,12 @@ function applySetValue(action: ActionSchema, data: PlainObject, ctx: ActionConte
     (action.args && !action.args.value ? action.args : undefined)
   const target = action.componentId || action.componentName || action.target
   const args = (action.args && typeof action.args === 'object' ? action.args : {}) as PlainObject
+  const hasArg = (key: string) => (
+    !!action.args
+    && Object.prototype.hasOwnProperty.call(action.args, key)
+  )
+  const index = hasArg('index') ? data.index : undefined
+  const condition = hasArg('condition') ? args.condition : undefined
   const replace = action.dataMergeMode === 'override' || args.replace === true
   const dialog = ctx.overlay?.state.dialog
   const dialogTarget =
@@ -402,8 +409,8 @@ function applySetValue(action: ActionSchema, data: PlainObject, ctx: ActionConte
     if (target) {
       for (const item of resolveTargets(target, data)) {
         const component = findTargetComponent(ctx, action, item.name)
-        if (args.index != null || args.condition != null) {
-          component?.setData?.(values, replace, args.index, args.condition)
+        if (index != null || condition != null) {
+          component?.setData?.(values, replace, index, condition)
         } else {
           component?.setData?.(values, replace)
         }

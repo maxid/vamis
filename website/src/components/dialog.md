@@ -843,7 +843,7 @@ feedback 支持 `visibleOn`，条件不成立时不会打开。
 
 当前组件会对外派发以下事件，可以通过`onEvent`来监听这些事件，并通过`actions`来配置执行的动作，在`actions`中可以通过`${事件参数名}`或`${event.data.[事件参数名]}`来获取事件产生的数据，详细请查看[事件动作](/concepts/event-action)。
 
-> `[name]`为当前数据域中的字段名，例如：当前数据域为 {username: 'amis'}，则可以通过${username}获取对应的值。
+> `[name]`为当前数据域中的字段名，例如：当前数据域为 {username: 'vamis'}，则可以通过${username}获取对应的值。
 
 | 事件名称 | 事件参数                                                                 | 说明               |
 | -------- | ------------------------------------------------------------------------ | ------------------ |
@@ -883,7 +883,7 @@ feedback 支持 `visibleOn`，条件不成立时不会打开。
                       "id": "u:00ef9e3fe9db",
                       "mode": "horizontal",
                       "size": "md",
-                      "value": "Amis"
+                      "value": "Vamis"
                     }
                   ],
                   "id": "u:f4b2a90b685b"
@@ -1083,13 +1083,13 @@ feedback 支持 `visibleOn`，条件不成立时不会打开。
     "title": "在弹框中的表单",
     "id": "dialog_setvalue",
     "data": {
-      "username": "amis",
-      "password": "amis@baidu.com"
+      "username": "vamis",
+      "password": "vamis@example.com"
     },
     "body": [
       {
         "type": "alert",
-        "body": "初始化时，弹窗的数据data为{username: 'amis', password: 'fex'}，表单内或者表单外都可以读取这些数据，当点击【更新弹窗数据】按钮后，弹窗的数据被更新为{username: 'aisuda', password: 'aisuda@baidu.com'}"
+        "body": "初始化时，弹窗的数据data为{username: 'vamis', password: 'vamis'}，表单内或者表单外都可以读取这些数据，当点击【更新弹窗数据】按钮后，弹窗的数据被更新为{username: 'vamis', password: 'vamis@example.com'}"
       },
       {
         "type": "input-text",
@@ -1130,8 +1130,8 @@ feedback 支持 `visibleOn`，条件不成立时不会打开。
                 "componentId": "dialog_setvalue",
                 "args": {
                   "value": {
-                    "username": "aisuda",
-                    "password": "aisuda@baidu.com"
+                    "username": "vamis",
+                    "password": "vamis@example.com"
                   }
                 }
               }
@@ -1157,13 +1157,13 @@ feedback 支持 `visibleOn`，条件不成立时不会打开。
     "title": "在弹框中的表单",
     "id": "dialog_setvalue2",
     "data": {
-      "username": "amis",
-      "password": "amis@baidu.com"
+      "username": "vamis",
+      "password": "vamis@example.com"
     },
     "body": [
       {
         "type": "alert",
-        "body": "初始化时，弹窗的数据data为{username: 'amis', password: 'fex'}，表单内或者表单外都可以读取这些数据，当点击【更新弹窗数据】按钮后，弹窗的数据被更新为{username: 'aisuda'}，即password将被删除"
+        "body": "初始化时，弹窗的数据data为{username: 'vamis', password: 'vamis'}，表单内或者表单外都可以读取这些数据，当点击【更新弹窗数据】按钮后，弹窗的数据被更新为{username: 'vamis'}，即password将被删除"
       },
       {
         "type": "input-text",
@@ -1204,7 +1204,7 @@ feedback 支持 `visibleOn`，条件不成立时不会打开。
                 "componentId": "dialog_setvalue2",
                 "args": {
                   "value": {
-                    "username": "aisuda"
+                    "username": "vamis"
                   }
                 },
                 "dataMergeMode": "override"

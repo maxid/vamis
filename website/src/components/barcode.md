@@ -18,7 +18,7 @@ outline: deep
 ```schema: scope="body"
 {
   "type": "barcode",
-  "value": "amis"
+  "value": "vamis"
 }
 ```
 

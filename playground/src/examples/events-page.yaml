@@ -4,7 +4,7 @@ metadata:
   name: events-page
   description: onEvent 动作与 CRUD 筛选联动
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 事件与列表

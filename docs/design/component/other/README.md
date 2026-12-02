@@ -8,4 +8,4 @@
 - [Badge 角标](badge.md) — `badge` · L 重 · 95%
 - [Wizard 向导](wizard.md) — `wizard` · XL 特重 · 50%
 - [Web Component](web-component.md) — `web-component` · S 轻 · 35%
-- [amis 渲染器](amis.md) — `amis` · S 轻 · 40%
+- [Schema 内嵌渲染器](amis.md) — `amis` · S 轻 · 40%

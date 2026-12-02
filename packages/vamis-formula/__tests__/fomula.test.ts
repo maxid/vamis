@@ -170,10 +170,10 @@ test('formula:text', () => {
   expect(evalFormual('PADSTART(5, 3, 0)')).toBe('005');
   expect(evalFormual('CAPITALIZE("star")')).toBe('Star');
   expect(evalFormual('ESCAPE("&")')).toBe('&amp;');
-  expect(evalFormual('TRUNCATE("amis.baidu.com", 7)')).toBe('amis...');
-  expect(evalFormual('BEFORELAST("amis.baidu.com", ".")')).toBe('amis.baidu');
-  expect(evalFormual('BEFORELAST("amis", ".")')).toBe('amis');
-  expect(evalFormual('STRIPTAG("<b>amis</b>")')).toBe('amis');
+  expect(evalFormual('TRUNCATE("vamis.example", 8)')).toBe('vamis...');
+  expect(evalFormual('BEFORELAST("vamis.example", ".")')).toBe('vamis');
+  expect(evalFormual('BEFORELAST("vamis", ".")')).toBe('vamis');
+  expect(evalFormual('STRIPTAG("<b>vamis</b>")')).toBe('vamis');
   expect(evalFormual('LINEBREAK("am\nis")')).toBe('am<br/>is');
   expect(evalFormual('CONTAINS("xab", "x")')).toBe(true);
   expect(evalFormual('CONTAINS("xab", "b")')).toBe(true);
@@ -353,7 +353,7 @@ test('formula:last', () => {
 });
 
 test('formula:basename', () => {
-  expect(evalFormual('BASENAME("/home/amis/a.json")')).toBe('a.json');
+  expect(evalFormual('BASENAME("/home/vamis/a.json")')).toBe('a.json');
 });
 
 test('formula:customFunction', () => {

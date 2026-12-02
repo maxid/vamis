@@ -2488,7 +2488,7 @@ body:
             componentId: table_setvalue_item
             args:
               value:
-                engine: amis
+                engine: vamis
                 browser: Chrome
                 platform: Mac Pro
                 version: "8"
@@ -2505,7 +2505,7 @@ body:
             componentId: table_setvalue_item
             args:
               value:
-                engine: amis
+                engine: vamis
                 id: 1234
               index: ${i}
               replace: true
@@ -2518,7 +2518,7 @@ body:
             componentId: table_setvalue_item
             args:
               value:
-                engine: amis
+                engine: vamis
                 browser: Chrome
                 platform: Mac Pro
                 version: "4"
@@ -2535,7 +2535,7 @@ body:
             componentId: table_setvalue_item
             args:
               value:
-                engine: amis
+                engine: vamis
                 browser: Chrome
                 platform: Mac Pro
                 version: "4"

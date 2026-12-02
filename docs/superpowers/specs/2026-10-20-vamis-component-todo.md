@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-01（汇总 **64%**、≥80% **51**、≥50% **111**；已完成 9；测试 **1522**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **22/30**、InputTable 桌面 / 移动 **8/48**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-02（汇总 **64%**、≥80% **51**、≥50% **111**；已完成 9；测试 **1523**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -198,7 +198,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `checkboxes` | Checkboxes 复选框 | `/components/form/checkboxes` | `/zh-CN/components/form/checkboxes` | 进行中 | 55% | 能多选；列数/全选未齐 | P0 |
 | `input-city` | InputCity 城市选择器 | `/components/form/input-city` | `/zh-CN/components/form/input-city` | 进行中 | 25% | **精简**：内置 3 省示例，非全国数据 | P0 |
 | `input-color` | InputColor 颜色选择器 | `/components/form/input-color` | `/zh-CN/components/form/input-color` | 进行中 | 50% | 能选色；预设/格式未齐 | P0 |
-| `combo` | Combo 组合 | `/components/form/combo` | `/zh-CN/components/form/combo` | 进行中 | 79% | 默认 `multiple: false`、内嵌 `mode: row`；multiple 空数组显示 `<空>` 占位，新增后才有首行。multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、自定义 addBtn 主路径已接。对照桌面 **22/30**、移动 **22/30**（P0 0）。缺子项 api、组件动作 | P0 |
+| `combo` | Combo 组合 | `/components/form/combo` | `/zh-CN/components/form/combo` | 进行中 | 79% | 默认 `multiple: false`、内嵌 `mode: row`；multiple 空数组显示 `<空>` 占位，新增后才有首行。单值模式不渲染新增；multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、自定义 addBtn 主路径已接。组件动作 addItem / clear / reset / setValue 已接；setValue 支持整体替换、动态 index 与条件匹配。对照桌面 **22/30**、移动 **21/30**（P0 0）。缺子项 api、通用 scaffold、跨页拖拽 | P0 |
 | `condition-builder` | ConditionBuilder 条件组合 | `/components/form/condition-builder` | `/zh-CN/components/form/condition-builder` | 进行中 | 35% | **精简**：基础规则组；缺公式/嵌套组/日期控件 | P0 |
 | `input-date` | InputDate 日期选择器 | `/components/form/input-date` | `/zh-CN/components/form/input-date` | 进行中 | 92% | 日历点选、format/inputFormat、相对值、minDate/maxDate（日 + 年/月面板都禁范围外）、shortcuts、utc/embed、change/focus/blur、clear/reset/setValue 已接。弹层 Teleport 到 body（z-index 1000 / popOverContainerSelector）；Amis auto 翻转（下左→下右→上左→上右）；日历层 240×290，popover padding 0。与 calendar 共用 DateCalendarPanel。弹层 `--cal-*`（深色 alias Select 菜单 `#182230`）。窄屏默认滚轮 PopUp（320px / 年/月/日 / 取消确认；PopUp height 进出动画）。缺 `mobileCalendarMode: calendar`、schedules | P0 |
 | `input-datetime` | InputDatetime 日期时间 | `/components/form/input-datetime` | `/zh-CN/components/form/input-datetime` | 进行中 | 62% | `input-date` 别名，已接日期+时分秒与窄屏滚轮；时分秒约束与 `mobileCalendarMode: calendar` 未齐 | P0 |
@@ -334,7 +334,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `badge` | Badge 角标 | `/components/badge` | `/zh-CN/components/badge` | 进行中 | 95% | 不是独立 type。文档主路径已对齐：dot/text/ribbon、position、offset、overflowCount、visibleOn、size、level、animation、style。盒模型转写 `_badge.scss`（`--badge-*`）。缺 `themeCss` | P0 |
 | `wizard` | Wizard 向导 | `/components/wizard` | `/zh-CN/components/wizard` | 进行中 | 50% | 主路径可交互（未逐章节两站核完，不进 80%）：steps title/body、上一步/下一步/完成、startStep 字符串、mode。缺 initApi/api 提交、自定义 actions 接线 | P0 |
 | `web-component` | Web Component | `/components/web-component` | `/zh-CN/components/web-component` | 进行中 | 35% | 主路径可交互（未逐章节两站核完，不进 80%）：`tag` 默认 div、`props` 字符串走 `${}`、`body` 子节点。缺宿主 customElements.define 生命周期、自定义事件回写 | P0 |
-| `amis` | amis 渲染器 | `/components/amis` | `/zh-CN/components/amis` | 进行中 | 40% | 主路径可交互（未逐章节两站核完，不进 80%）：`schema` / `value` / `name`（对象或 JSON 字符串）、`props` 盖到内层。缺 editor 同 name 实时编辑、非法 JSON 诊断 | P0 |
+| `amis` | Schema 内嵌渲染器 | `/components/amis` | `/zh-CN/components/amis` | 进行中 | 40% | 主路径可交互（未逐章节两站核完，不进 80%）：`schema` / `value` / `name`（对象或 JSON 字符串）、`props` 盖到内层。缺 editor 同 name 实时编辑、非法 JSON 诊断 | P0 |
 
 ---
 
@@ -700,7 +700,7 @@ flowchart LR
 | 37 | 数据输入 | Checkboxes 复选框 | `checkboxes` | P2 | L 重 | 544 | 52 | 3 | 表单 | [设计](../../design/component/form/checkboxes.md) |
 | 38 | 数据输入 | InputCity 城市选择器 | `input-city` | P2 | L 重 | 633 | 50 | 2 | 表单 | [设计](../../design/component/form/input-city.md) |
 | 39 | 数据输入 | InputColor 颜色选择器 | `input-color` | P2 | M 中 | 118 | 48 | 1 | 表单 | [设计](../../design/component/form/input-color.md) |
-| 40 | 数据输入 | Combo 组合 | `combo` | P2 | XL 特重 | 2154 | 827 | 3 | 表单/子 Schema | [设计](../../design/component/form/combo.md) |
+| 40 | 数据输入 | Combo 组合 | `combo` | P2 | XL 特重 | 2154 | 829 | 3 | 表单/子 Schema | [设计](../../design/component/form/combo.md) |
 | 41 | 数据输入 | ConditionBuilder 条件组合 | `condition-builder` | P2 | XL 特重 | 257 | 121 | 5 | 表单 | [设计](../../design/component/form/condition-builder.md) |
 | 42 | 数据输入 | InputDate 日期选择器 | `input-date` | P1 | XL 特重 | 824 | 552 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/input-date.md) |
 | 43 | 数据输入 | InputDatetime 日期时间 | `input-datetime` | P1 | XL 特重 | 824 | 552 | 1 | 表单/数据域/浮层/动作 | [设计](../../design/component/form/input-datetime.md) |
@@ -815,7 +815,7 @@ flowchart LR
 | 152 | 其他 | Badge 角标 | `badge` | P0 | L 重 | 253 | 100 | 1 | 数据域 | [设计](../../design/component/other/badge.md) |
 | 153 | 其他 | Wizard 向导 | `wizard` | P2 | XL 特重 | 1369 | 120 | 3 | 数据域/子 Schema | [设计](../../design/component/other/wizard.md) |
 | 154 | 其他 | Web Component | `web-component` | P2 | S 轻 | 71 | 34 | 1 | 子 Schema | [设计](../../design/component/other/web-component.md) |
-| 155 | 其他 | amis 渲染器 | `amis` | P2 | S 轻 | 58 | 11 | 1 | 子 Schema | [设计](../../design/component/other/amis.md) |
+| 155 | 其他 | Schema 内嵌渲染器 | `amis` | P2 | S 轻 | 58 | 11 | 1 | 子 Schema | [设计](../../design/component/other/amis.md) |
 
 > 自动盘点的局限：Amis 入口文件 LOC 会包含共享基类/变体；`office-viewer` 等 HOC/占位按注册与源码量评估，不等同于运行能力。逐项人工复核时请同步本表与设计文档。
 

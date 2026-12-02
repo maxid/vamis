@@ -1,11 +1,11 @@
 apiVersion: lcdp.ir/v1
 kind: UiPage
 metadata:
-  name: amis-rest
-  description: Amis 补齐控件
+  name: vamis-rest
+  description: 补齐控件
 spec:
   type: page
-  title: Amis 补齐控件
+  title: 补齐控件
   data:
     now: "2026-10-20T10:30:00"
     pwd: secret

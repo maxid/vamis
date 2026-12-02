@@ -4,11 +4,11 @@ metadata:
   name: widgets-page
   description: 展示类控件黄金样例
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 展示控件
-  subTitle: 对齐 Amis image/nav/progress/status/mapping/chart 等常见结构
+  subTitle: 覆盖 image/nav/progress/status/mapping/chart 等常见结构
   data:
     status: online
     progress: 72
@@ -55,8 +55,8 @@ spec:
         - type: icon
           icon: fa fa-bolt
         - type: link
-          href: https://baidu.github.io/amis
-          body: Amis 文档
+          href: https://github.com/maxid/vamis
+          body: Vamis 文档
         - type: spinner
           tip: 同步中
     - type: images

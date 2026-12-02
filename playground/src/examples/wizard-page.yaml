@@ -4,11 +4,11 @@ metadata:
   name: wizard-page
   description: 向导分步表单
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 设备接入向导
-  subTitle: 对齐 Amis Wizard 常见结构，步骤切换不依赖 cxd
+  subTitle: 覆盖 Wizard 常见结构，步骤切换不依赖 cxd
   body:
     - type: wizard
       steps:

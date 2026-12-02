@@ -6,7 +6,7 @@ metadata:
   businessTerms:
     - device
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 设备清单

@@ -1,6 +1,6 @@
 import { jsonToIr, yamlFromIr } from '@vamis/core'
 import { yamlSamples } from '../samples'
-import amisForm from '../examples/amis-form.json?raw'
+import vamisForm from '../examples/vamis-form.json?raw'
 import type { CatalogGroup, CatalogLeaf } from './types'
 
 interface ExampleRef {
@@ -17,9 +17,9 @@ interface ExampleGroupDef {
 
 const yamlByFile = new Map(yamlSamples.map((item) => [item.file, item]))
 
-const amisFormYaml = yamlFromIr(jsonToIr(JSON.parse(amisForm)))
+const vamisFormYaml = yamlFromIr(jsonToIr(JSON.parse(vamisForm)))
 
-/** 对齐 amis-r/examples/components/Example.jsx 侧栏分类，叶子用现有 playground yaml。 */
+/** 对齐上游 examples 侧栏分类，叶子用现有 playground yaml。 */
 const EXAMPLE_DEFS: ExampleGroupDef[] = [
   {
     id: 'page',
@@ -34,8 +34,8 @@ const EXAMPLE_DEFS: ExampleGroupDef[] = [
       { file: 'combo-form.yaml', label: '组合类型' },
       { file: 'pickers-page.yaml', label: '穿梭器与树选择' },
       { file: 'form-extra.yaml', label: '表单扩展控件' },
-      { file: 'amis-semantic.yaml', label: '表单语义加深' },
-      { file: 'amis-form.json', label: 'Amis JSON 表单', yaml: amisFormYaml },
+      { file: 'vamis-semantic.yaml', label: '表单语义加深' },
+      { file: 'vamis-form.json', label: 'Vamis JSON 表单', yaml: vamisFormYaml },
     ],
   },
   {
@@ -72,7 +72,7 @@ const EXAMPLE_DEFS: ExampleGroupDef[] = [
   {
     id: 'rest',
     label: '其他',
-    items: [{ file: 'amis-rest.yaml', label: 'Amis 补齐控件' }],
+    items: [{ file: 'vamis-rest.yaml', label: '补齐控件' }],
   },
 ]
 

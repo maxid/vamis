@@ -4,11 +4,11 @@ metadata:
   name: form-page
   description: 表单页面
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 表单页面
-  subTitle: 从 Amis examples/components/Page/Form.jsx 转出的黄金样例
+  subTitle: 页面 / 表单黄金样例
   body:
     - type: form
       mode: horizontal

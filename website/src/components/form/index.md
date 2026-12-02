@@ -1130,11 +1130,11 @@ body:
       name: name
       label: 姓名
       validateOnChange: true
-      value: amis
+      value: vamis
     - type: input-text
       name: email
       label: 邮箱
-      value: amis@baidu.com
+      value: vamis@example.com
       validateOnChange: true
       required: true
       validations:
@@ -1180,11 +1180,11 @@ body:
     - type: input-text
       name: name
       label: 姓名
-      value: amis
+      value: vamis
     - type: input-text
       name: email
       label: 邮箱
-      value: amis@baidu.com
+      value: vamis@example.com
       required: true
       validations:
         isEmail: true
@@ -1212,11 +1212,11 @@ body:
     - type: input-text
       name: name
       label: 姓名
-      value: amis
+      value: vamis
     - type: input-text
       name: email
       label: 邮箱
-      value: amis
+      value: vamis
       required: true
       validations:
         isEmail: true
@@ -1243,11 +1243,11 @@ body:
     - type: input-text
       name: name
       label: 姓名
-      value: amis
+      value: vamis
     - type: input-text
       name: email
       label: 邮箱
-      value: amis@baidu.com
+      value: vamis@example.com
   onEvent:
     submit:
       actions:
@@ -1272,11 +1272,11 @@ body:
     - type: input-text
       name: name
       label: 姓名
-      value: amis
+      value: vamis
     - type: input-text
       name: email
       label: 邮箱
-      value: amis@baidu.com
+      value: vamis@example.com
   onEvent:
     submitSucc:
       actions:
@@ -1301,11 +1301,11 @@ body:
     - type: input-text
       name: name
       label: 姓名
-      value: amis
+      value: vamis
     - type: input-text
       name: email
       label: 邮箱
-      value: amis@baidu.com
+      value: vamis@example.com
   onEvent:
     submitFail:
       actions:
@@ -1412,8 +1412,8 @@ onEvent:
     "email": ["Email 格式不正确"]
   },
   "payload": {
-    "name": "amis",
-    "email": "amis@baidu"
+    "name": "vamis",
+    "email": "vamis@example.com"
   }
 }
 ```
@@ -1462,8 +1462,8 @@ onEvent:
   "error": "依赖的部分字段没有通过验证",
   "errors": {},
   "payload": {
-    "name": "amis",
-    "email": "amis@baidu.com"
+    "name": "vamis",
+    "email": "vamis@example.com"
   },
   "responseData": {
     "id": "1"
@@ -1525,13 +1525,13 @@ onEvent:
           componentId: form_setvalue
           args:
             value:
-              name: aisuda
-              email: aisuda@baidu.com
+              name: vamis
+              email: vamis@example.com
 - type: form
   id: form_setvalue
   data:
-    name: amis
-    email: amis@baidu.com
+    name: vamis
+    email: vamis@example.com
   body:
     - type: input-text
       name: name
@@ -1556,13 +1556,13 @@ onEvent:
           componentId: form_setvalue_override
           args:
             value:
-              name: aisuda
+              name: vamis
           dataMergeMode: override
 - type: form
   id: form_setvalue_override
   data:
-    name: amis
-    email: amis@baidu.com
+    name: vamis
+    email: vamis@example.com
   body:
     - type: input-text
       name: name

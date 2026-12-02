@@ -1,4 +1,4 @@
-# Amis 嵌入 · `amis` 设计
+# Schema 内嵌渲染器 · `amis` 兼容 type 设计
 
 > 状态：**进行中 40%** · 复杂度：**S 轻**
 > 文档：[在线 API 手册](/components/amis) · Amis：`/zh-CN/components/amis`
@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Amis 当前是**内嵌 schema 包装**（11 行）：amisEmbedInner 解析后交给 SchemaRenderer。没有外部 Amis 运行时/iframe/跨版本兼容；40% 是精简。
+当前是**内嵌 schema 包装**（11 行）：amisEmbedInner 解析后交给 SchemaRenderer。没有外部运行时 / iframe / 跨版本兼容；40% 是精简。
 
 ## 1. 边界与优先级（先读）
 
@@ -48,7 +48,7 @@ Amis 当前是**内嵌 schema 包装**（11 行）：amisEmbedInner 解析后交
 
 ### 验收清单（文档核对：3 / 12）
 
-- [x] Amis 入口 / 文档章节已定位
+- [x] 上游入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
 - [ ] schema 属性 / 默认值逐项核对

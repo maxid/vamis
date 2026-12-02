@@ -938,7 +938,7 @@ const OTHER: ComponentDef[] = [
   { type: 'web-component', label: 'Web Component', snippet: { type: 'web-component', tag: 'div', props: { class: 'text-sm' } } },
   {
     type: 'amis',
-    label: 'amis 渲染器',
+    label: 'Schema 内嵌渲染器',
     snippet: { type: 'amis', schema: { type: 'tpl', tpl: '内层 schema' } },
   },
 ]

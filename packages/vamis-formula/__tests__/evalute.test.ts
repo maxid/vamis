@@ -444,7 +444,7 @@ test('evalute:array:func', () => {
         },
         {
           p41: 'baidu',
-          p42: 'amis'
+          p42: 'vamis'
         }
       ]
     }
@@ -518,13 +518,13 @@ test('evalute:array:func', () => {
   expect(evaluate('${GET(arr5, "[2].name")}', data)).toBe(1.3);
   expect(evaluate('${GET(arr5, "2.name")}', data)).toBe(1.3);
   expect(evaluate('${GET(obj1, "p2")}', data)).toBe('age');
-  expect(evaluate('${GET(obj1, "p4.1.p42")}', data)).toBe('amis');
-  expect(evaluate('${GET(obj1, "p4[1].p42")}', data)).toBe('amis');
+  expect(evaluate('${GET(obj1, "p4.1.p42")}', data)).toBe('vamis');
+  expect(evaluate('${GET(obj1, "p4[1].p42")}', data)).toBe('vamis');
 
   expect(evaluate('${ENCODEJSON(obj1)}', data)).toBe(JSON.stringify(data.obj1));
   expect(
-    evaluate('${DECODEJSON("{\\"name\\":\\"amis\\"}")}', data)
-  ).toMatchObject(JSON.parse('{"name":"amis"}'));
+    evaluate('${DECODEJSON("{\\"name\\":\\"vamis\\"}")}', data)
+  ).toMatchObject(JSON.parse('{"name":"vamis"}'));
 });
 
 test('evalute:ISTYPE', () => {

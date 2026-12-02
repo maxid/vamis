@@ -24,7 +24,7 @@ export function buildSearchIndex(): SearchHit[] {
         group: `文档 · ${group.text}`,
         keywords:
           item.link.includes('/start/sdk')
-            ? `${item.text} ${item.link} ${group.text} embed sdk.js amis.embed vamis.embed`
+            ? `${item.text} ${item.link} ${group.text} embed sdk.js vamis.embed`
             : item.link.includes('/concepts/schema')
               ? `${item.text} ${item.link} ${group.text} LazyComponent lazyLoad unMountOnHidden 懒加载 可视 initApi Schema`
               : `${item.text} ${item.link} ${group.text}`,

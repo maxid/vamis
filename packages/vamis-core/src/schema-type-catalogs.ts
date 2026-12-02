@@ -630,7 +630,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     props: '传到元素上的属性。字符串走模板。',
     body: '子节点。',
   }, { slots: ['body'] }),
-  amis: fields('AmisEmbed', {
+  amis: fields('Schema 内嵌渲染器', {
     name: '从数据域取内层 schema。',
     schema: '要嵌套渲染的 schema。对象或 JSON 字符串。',
     value: '同 schema。',

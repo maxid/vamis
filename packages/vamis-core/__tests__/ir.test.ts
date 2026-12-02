@@ -13,7 +13,7 @@ import { registerRenderer, rendererScopeMode, resolveRenderer, unRegisterRendere
 import { evalExpression, filterTpl, isVisible } from '../src/formula'
 
 describe('IR envelope', () => {
-  it('wraps Amis JSON into lcdp.ir/v1 UiPage', () => {
+  it('wraps widget JSON into lcdp.ir/v1 UiPage', () => {
     const ir = jsonToIr({
       type: 'page',
       title: '表单页面',
@@ -22,6 +22,7 @@ describe('IR envelope', () => {
     expect(ir.apiVersion).toBe(IR_API_VERSION)
     expect(ir.kind).toBe('UiPage')
     expect(ir.metadata.name).toBeTruthy()
+    expect((ir.metadata as any).labels?.source).toBe('vamis')
     expect((ir.spec as any).type).toBe('page')
   })
 

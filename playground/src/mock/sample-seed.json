@@ -1,5 +1,5 @@
 {
-  "source": "amis/mock/cfc/mock/sample.db.js#list",
+  "source": "upstream/mock/sample.db.js#list",
   "rows": [
     {
       "engine": "Trident",

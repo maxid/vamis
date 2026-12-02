@@ -37,6 +37,7 @@ alwaysApply: true
 - **每个语义示例只写一份活围栏**（`schema`）。不要为对照再复制一份只改甲/乙（或 JSON/YAML）的孪生围栏；解析后相同的 schema 对照本来就会去重。切格式走「编辑 Schema」双 Tab。这些围栏是对照收割源；改完必须按 `.cursor/rules/compare.mdc` 更新对照。
 - **示例文案对标 Amis 文档主路径**（按钮 / Nav 1 / 提示类文案 / HOT）。禁止用甲、乙、丙当唯一后缀去「制造」对照差异
 - **对标文档要改写成 Vamis，禁止整节粘贴。** 先读两边 markdown：章节、活示例 schema、规则表业务对齐；Amis 产品版本号（`1.4.0` / `2.2.0`）、`github.com/baidu/amis`、自称「amis 会有…」改掉。没有 Vamis 对应版本就删掉「版本」列。locale / 源码链到本仓（如 `@vamis/core` 的 `validateLocaleZh`），不要链到 Amis GitHub
+- **schema 围栏里的用户可见数据也要换品牌。** `schema` / YAML / JSON 围栏中的名称、账号、文案、假 URL 一律用 `vamis` / `Vamis`，不要保留 `amis` / `fex` / `amis@baidu.com`。只保留兼容契约 `type: amis`、`amis:init`、入站 `/api/amis-mock/` 和真实 CDN 资源路径
 - **编辑 Schema** 必须是 YAML / JSON **两个 Tab**，改一边立刻同步（`syncAuthoringText`）。解析失败时保留对侧上次有效文本，预览停在上一份能跑的 schema
 - 活示例「编辑 Schema」按钮放在预览**框外**（框上右对齐），不要绝对定位进画布、不要 `pr-24` 给按钮留宽
 - 桌面/移动切到**站点顶栏**（浅色/深色旁边），一次管整页示例，默认桌面。移动走独立 `preview-frame.html` + **375×812** iframe（iPhone X CSS / 对照 `--mobile`）+ `env.mobileUI` + 手机壳。文档里直接嵌的运行时 iframe（如 SDK `hello.html`）不走这条预览框：顶栏为桌面且外框宽 &lt; 768 时，必须把 iframe 布局宽撑到 **768** 再用 `scale` 缩进外框，否则内部 `@media (max-width: 767px)` 仍画成移动表单。
@@ -60,7 +61,7 @@ alwaysApply: true
 - 源码注释「对齐 Amis `mock/cfc/...`」
 - 真图床 URL（`internal-amis-res.cdn.bcebos.com`、`suda.cdn.bcebos.com/amis/images`），改了图会 404
 
-禁止：响应 payload 里出现 Amis 产品自称或假主机。守卫 `packages/vamis-core/__tests__/mock-brand.test.ts`。
+禁止：响应 payload、schema 围栏或用户可见示例里出现 Amis 产品自称、账号或假主机。守卫 `packages/vamis-core/__tests__/mock-brand.test.ts` 覆盖 mock、website schema / 正文、Playground examples / catalog / search、公式手册与宿主全局名。
 
 ## 宿主 API 品牌
 

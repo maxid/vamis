@@ -557,7 +557,7 @@ outline: deep
               "actionType": "setValue",
               "componentId": "s02",
               "args": {
-                "value": "amis"
+                "value": "vamis"
               }
             }
           ]

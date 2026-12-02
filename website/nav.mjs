@@ -369,7 +369,7 @@ export const componentNav = [
       { text: 'Badge 角标', link: '/components/badge', type: 'badge', role: 'docs' },
       { text: 'Wizard 向导', link: '/components/wizard', type: 'wizard' },
       { text: 'Web Component', link: '/components/web-component', type: 'web-component' },
-      { text: 'amis 渲染器', link: '/components/amis', type: 'amis' },
+      { text: 'Schema 内嵌渲染器', link: '/components/amis', type: 'amis' },
     ],
   },
 ]

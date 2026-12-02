@@ -234,6 +234,6 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 键盘可操作性增强：原生 radio 视觉隐藏但保持 Tab / 方向键语义，焦点环落到自定义圆点或按钮；amis 的原生 input 为 `display:none`。
+- 键盘可操作性增强：原生 radio 视觉隐藏但保持 Tab / 方向键语义，焦点环落到自定义圆点或按钮；Vamis 的原生 input 为 `display:none`。
 - `themeCss` **未接**。
 - 不搬 shadcn `RadioGroup`；圆点走 `--radio-*`，不要用 checkbox 方盒或按钮角标冒充。

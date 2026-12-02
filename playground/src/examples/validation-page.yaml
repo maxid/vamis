@@ -4,7 +4,7 @@ metadata:
   name: validation-page
   description: 从表单验证官方样例抽出
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 表单验证

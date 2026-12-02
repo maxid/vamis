@@ -149,7 +149,7 @@ outline: deep
         "title": "标题",
         "subTitle": "副标题",
         "description": "这是一段描述",
-        "avatarText": "AMIS"
+        "avatarText": "VAMIS"
     },
     "body": "这里是内容"
 }

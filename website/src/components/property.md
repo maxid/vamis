@@ -94,7 +94,7 @@ outline: deep
 
 ## 使用其它展现
 
-`label` 和 `content` 均支持使用 `amis` 其它渲染组件，比如
+`label` 和 `content` 均支持使用其它 Vamis 渲染组件，比如
 
 ```schema: scope="body"
 {
@@ -134,7 +134,7 @@ outline: deep
 1. label 固定、content 不同
 2. label 和 content 都不确定
 
-第一种情况只需要在 content 里使用变量即可，因为可以用任意 amis 节点。
+第一种情况只需要在 content 里使用变量即可，因为可以用任意 Vamis 节点。
 
 ```schema
 {

@@ -15,6 +15,7 @@ import {
   resolveValue,
   runOnEvent,
   setPathValue,
+  tableConditionMatch,
   useEnv,
   useFormApi,
   useOverlay,
@@ -149,7 +150,9 @@ const rowEntries = computed(() => {
 })
 const minLength = computed(() => resolveLimit('minLength', 0))
 const maxLength = computed(() => resolveLimit('maxLength', Infinity))
-const canAdd = computed(() => addable.value && rows.value.length < maxLength.value)
+const canAdd = computed(() => (
+  multiple.value && addable.value && rows.value.length < maxLength.value
+))
 const canRemove = computed(() => removable.value && rows.value.length > minLength.value)
 const pagerSchema = computed<SchemaObject>(() => ({
   type: 'pagination',
@@ -404,19 +407,86 @@ function serializeRows(next: Record<string, any>[]) {
   return multiple.value ? next : next[0] || {}
 }
 
+function unwrapSetValue(raw: unknown) {
+  if (
+    raw
+    && typeof raw === 'object'
+    && !Array.isArray(raw)
+    && Object.keys(raw).length === 1
+    && Object.prototype.hasOwnProperty.call(raw, 'value')
+  ) {
+    return (raw as Record<string, unknown>).value
+  }
+  return raw
+}
+
+function selectedRowIndexes(index: unknown, condition: unknown) {
+  const indexes = new Set<number>()
+  if (index != null && index !== '') {
+    const resolved = typeof index === 'string'
+      ? filterTpl(index, parentData.value)
+      : String(index)
+    for (const part of resolved.split(',')) {
+      const value = Number.parseInt(part.trim(), 10)
+      if (Number.isInteger(value) && value >= 0 && value < rows.value.length) {
+        indexes.add(value)
+      }
+    }
+  }
+  if (!indexes.size && condition != null && condition !== '') {
+    rows.value.forEach((row, rowIndex) => {
+      if (tableConditionMatch(condition, { ...parentData.value, ...row })) {
+        indexes.add(rowIndex)
+      }
+    })
+  }
+  return [...indexes].sort((a, b) => a - b)
+}
+
 function persist(next: Record<string, any>[]) {
   if (!props.schema.name) return
   fieldApi.setValue(props.schema.name, serializeRows(next))
 }
 
-async function add() {
+function setComboValue(
+  raw: unknown,
+  replace = false,
+  index?: unknown,
+  condition?: unknown,
+) {
+  const value = unwrapSetValue(raw)
+  if (Array.isArray(value)) {
+    persist(value.filter(
+      (item): item is Record<string, any> => (
+        !!item && typeof item === 'object' && !Array.isArray(item)
+      ),
+    ))
+    return
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return
+  const patch = value as Record<string, any>
+  if (index != null || condition != null) {
+    const targets = selectedRowIndexes(index, condition)
+    if (!targets.length) return
+    const targetSet = new Set(targets)
+    persist(rows.value.map((row, rowIndex) => (
+      targetSet.has(rowIndex)
+        ? replace ? { ...patch } : { ...row, ...patch }
+        : row
+    )))
+    return
+  }
+  persist([patch])
+}
+
+async function addItemValue(rawItem: unknown) {
   if (!canAdd.value) return
-  const next = [
-    ...rows.value.map((row) => ({ ...row })),
-    conditions.value.length
-      ? scaffoldForCondition(selectedCondition.value)
-      : flat.value ? { flat: '' } : {},
-  ]
+  const item = flat.value
+    ? { flat: rawItem ?? '' }
+    : rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)
+      ? { ...(rawItem as Record<string, any>) }
+      : {}
+  const next = [...rows.value.map((row) => ({ ...row })), item]
   persist(next)
   if (perPage.value) page.value = Math.ceil(next.length / perPage.value)
   activeTab.value = next.length - 1
@@ -426,6 +496,34 @@ async function add() {
     value: serializeRows(next),
     [String(props.schema.name || '')]: serializeRows(next),
   })
+}
+
+async function add() {
+  await addItemValue(
+    conditions.value.length
+      ? scaffoldForCondition(selectedCondition.value)
+      : flat.value ? '' : {},
+  )
+}
+
+function clearCombo() {
+  if (!props.schema.name) return
+  fieldApi.setValue(props.schema.name, '')
+  page.value = 1
+  activeTab.value = 0
+}
+
+function resetCombo() {
+  if (!props.schema.name) return
+  const pristine = form?.store.pristine
+    ? getByPath(form.store.pristine, String(props.schema.name))
+    : undefined
+  const next = pristine !== undefined ? pristine : props.schema.resetValue
+  if (next == null || next === '') {
+    clearCombo()
+    return
+  }
+  setComboValue(next, true)
 }
 
 async function remove(index: number) {
@@ -524,6 +622,47 @@ async function selectTab(raw: unknown) {
 function onPageChange(nextPage: number) {
   page.value = nextPage
 }
+
+const comboApi = {
+  get name() {
+    return String(props.schema.name || props.schema.id || '')
+  },
+  get id() {
+    return props.schema.id == null || props.schema.id === ''
+      ? undefined
+      : String(props.schema.id)
+  },
+  schema: props.schema,
+  getData: () => ({
+    value: serializeRows(rows.value),
+    ...(props.schema.name ? { [String(props.schema.name)]: serializeRows(rows.value) } : {}),
+  }),
+  setData(values: unknown, replace?: boolean, index?: unknown, condition?: unknown) {
+    setComboValue(values, replace, index, condition)
+  },
+  async doAction(action: unknown, data?: Record<string, unknown>) {
+    const rec = action && typeof action === 'object'
+      ? action as Record<string, any>
+      : {}
+    const type = String(rec.actionType || '')
+    if (type === 'addItem') {
+      await addItemValue(data?.item ?? rec.args?.item)
+    } else if (type === 'clear') {
+      clearCombo()
+    } else if (type === 'reset') {
+      resetCombo()
+    } else if (type === 'setValue') {
+      setComboValue(
+        data?.value ?? rec.args?.value ?? rec.value,
+        rec.dataMergeMode === 'override',
+        data?.index,
+        rec.args?.condition,
+      )
+    }
+  },
+}
+scoped?.register(comboApi)
+onBeforeUnmount(() => scoped?.unregister(comboApi))
 
 useSortableDrag({
   target: () => itemsEl.value,
@@ -773,7 +912,7 @@ useSortableDrag({
           </button>
         </div>
       </div>
-      <div class="vamis-combo-toolbar">
+      <div v-if="multiple" class="vamis-combo-toolbar">
         <div
           v-if="canAdd"
           class="vamis-combo-add-group"

@@ -626,13 +626,13 @@ Amis 的 `resizable` 暂未接；需要固定尺寸请用 `width` / `height`。
     "title": "在抽屉中的表单",
     "id": "drawer_setvalue",
     "data": {
-      "username": "amis",
-      "password": "amis@baidu.com"
+      "username": "vamis",
+      "password": "vamis@example.com"
     },
     "body": [
       {
         "type": "alert",
-        "body": "初始化时，抽屉的数据 data 为 {username: 'amis', password: 'fex'}，表单内或者表单外都可以读取这些数据，当点击【更新抽屉数据】按钮后，抽屉的数据被更新为 {username: 'aisuda', password: 'aisuda@baidu.com'}"
+        "body": "初始化时，抽屉的数据 data 为 {username: 'vamis', password: 'vamis'}，表单内或者表单外都可以读取这些数据，当点击【更新抽屉数据】按钮后，抽屉的数据被更新为 {username: 'vamis', password: 'vamis@example.com'}"
       },
       {
         "type": "input-text",
@@ -673,8 +673,8 @@ Amis 的 `resizable` 暂未接；需要固定尺寸请用 `width` / `height`。
                 "componentId": "drawer_setvalue",
                 "args": {
                   "value": {
-                    "username": "aisuda",
-                    "password": "aisuda@baidu.com"
+                    "username": "vamis",
+                    "password": "vamis@example.com"
                   }
                 }
               }
@@ -700,13 +700,13 @@ Amis 的 `resizable` 暂未接；需要固定尺寸请用 `width` / `height`。
     "title": "在抽屉中的表单",
     "id": "drawer_setvalue2",
     "data": {
-      "username": "amis",
-      "password": "amis@baidu.com"
+      "username": "vamis",
+      "password": "vamis@example.com"
     },
     "body": [
       {
         "type": "alert",
-        "body": "初始化时，抽屉的数据 data 为 {username: 'amis', password: 'fex'}，表单内或者表单外都可以读取这些数据，当点击【更新抽屉数据】按钮后，抽屉的数据被更新为 {username: 'aisuda'}，即 password 将被删除"
+        "body": "初始化时，抽屉的数据 data 为 {username: 'vamis', password: 'vamis'}，表单内或者表单外都可以读取这些数据，当点击【更新抽屉数据】按钮后，抽屉的数据被更新为 {username: 'vamis'}，即 password 将被删除"
       },
       {
         "type": "input-text",
@@ -747,7 +747,7 @@ Amis 的 `resizable` 暂未接；需要固定尺寸请用 `width` / `height`。
                 "componentId": "drawer_setvalue2",
                 "args": {
                   "value": {
-                    "username": "aisuda"
+                    "username": "vamis"
                   }
                 },
                 "dataMergeMode": "override"

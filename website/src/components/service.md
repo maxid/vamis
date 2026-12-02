@@ -702,8 +702,8 @@ body:
               "componentId": "service-setvalue",
               "args": {
                 "value": {
-                  "name": "aisuda",
-                  "email": "aisuda@baidu.com"
+                  "name": "vamis",
+                  "email": "vamis@example.com"
                 }
               }
             }
@@ -716,8 +716,8 @@ body:
       "id": "service-setvalue",
       "name": "service-setvalue",
       "data": {
-        "name": "amis",
-        "email": "amis@baidu.com"
+        "name": "vamis",
+        "email": "vamis@example.com"
       },
       "body": [
         {
@@ -746,7 +746,7 @@ body:
               "componentId": "service-setvalue",
               "args": {
                 "value": {
-                  "name": "aisuda"
+                  "name": "vamis"
                 }
               },
               "dataMergeMode": "override"
@@ -760,8 +760,8 @@ body:
       "id": "service-setvalue",
       "name": "service-setvalue",
       "data": {
-        "name": "amis",
-        "email": "amis@baidu.com"
+        "name": "vamis",
+        "email": "vamis@example.com"
       },
       "body": [
         {

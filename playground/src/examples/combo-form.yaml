@@ -4,14 +4,14 @@ metadata:
   name: combo-form
   description: 组合字段与可编辑表格
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 巡检清单
   body:
     - type: alert
       title: Combo / input-table
-      body: 来自 Amis 表单组合录入的常见后台形态
+      body: 常见后台表单组合形态
     - type: form
       name: inspectForm
       api: /api/mock2/form/saveForm

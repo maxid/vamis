@@ -1302,7 +1302,7 @@ Vamis 也保留 `env.debug: true` 作为简写。日志按动作分组，只包�
 
 | 属性名     | 类型     | 默认值 | 说明                                                                                                                          |
 | ---------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| link       | `string` | `link` | 用来指定跳转地址，跟 url 不同的是，这是单页跳转方式，不会渲染浏览器，请指定 amis 平台内的页面。可用 `${xxx}` 取值             |
+| link       | `string` | `link` | 用来指定跳转地址，跟 url 不同的是，这是单页跳转方式，不会渲染浏览器，请指定 Vamis 平台内的页面。可用 `${xxx}` 取值             |
 | params     | `object` | -      | 页面参数`{key:value}`，支持数据映射，`>`                                                                     |
 | targetType | `string` | `page` | 默认为内容区打开`page`，可设置为新窗口打开`blank`，当前页签打开`self`，`blank\|self` 方式会重新渲染浏览器`>` |
 
@@ -1544,7 +1544,7 @@ Vamis 也保留 `env.debug: true` 作为简写。日志按动作分组，只包�
             {
               "actionType": "email",
               "args": {
-                "to": "amis@baidu.com",
+                "to": "vamis@example.com",
                 "cc": "baidu@baidu.com",
                 "subject": "这是邮件主题",
                 "body": "这是邮件正文"
@@ -1834,7 +1834,7 @@ Vamis 也保留 `env.debug: true` 作为简写。日志按动作分组，只包�
 - 数据类型支持范围：`基础类型`、`对象类型`、`数组类型`，数据类型取决于目标组件所需数据值类型
 - 目标组件支持范围：`form`、`dialog`、`drawer`、`wizard`、`service`、`page`、`app`、`chart`，以及数据`输入类`组件
 - < 2.3.2 及以下版本，虽然更新数据可以实现对组件数据域的更新，但如果更新数据动作的数据值来自前面的异步动作（例如 发送 http 请求、自定义 JS（异步）），则后面的动作只能通过事件变量`${event.data.xxx}`来获取异步动作产生的数据，无法通过当前数据域`${xxx}`直接获取更新后的数据。
-- 它的值通常都是对象形式，比如 form 传递的值应该是类似 `{"user": "amis"}`，这时就会更新表单里的 `user` 字段值为 `amis`
+- 它的值通常都是对象形式，比如 form 传递的值应该是类似 `{"user": "vamis"}`，这时就会更新表单里的 `user` 字段值为 `vamis`
 
 ```schema
 {
@@ -1950,7 +1950,7 @@ Vamis 也保留 `env.debug: true` 作为简写。日志按动作分组，只包�
 {
   "type": "page",
   "data": {
-    "name": "amis",
+    "name": "vamis",
     "age": 18,
     "date": "2023-6-6"
   },
@@ -2673,13 +2673,13 @@ scoped.doAction({ actionType: 'toast', msg: '外部触发' })
     "wrapWithPanel": false,
     "data": {
       "expression": "okk",
-      "name": "amis",
+      "name": "vamis",
       "features": [
         "flexible",
         "powerful"
       ],
-      "tool": "amis-editor",
-      "platform": "aisuda",
+      "tool": "vamis-editor",
+      "platform": "vamis",
       "detail": {
         "version": "2.8.0",
         "github": "https://github.com/maxid/vamis"
@@ -2725,7 +2725,7 @@ scoped.doAction({ actionType: 'toast', msg: '外部触发' })
                         "field": "name"
                       },
                       "op": "equal",
-                      "right": "amis"
+                      "right": "vamis"
                     },
                     {
                       "id": "3779845521db",
@@ -3266,7 +3266,7 @@ scoped.doAction({ actionType: 'toast', msg: '外部触发' })
         }
       ],
       "data": {
-        "name": "amis"
+        "name": "vamis"
       },
       "onEvent": {
         "broadcast_1": {
@@ -3357,7 +3357,7 @@ http 请求动作执行结束后，后面的动作可以通过 `${responseResult
       "id": "form_get_render",
       "wrapWithPanel": false,
       "data": {
-        "name": "amis",
+        "name": "vamis",
         "age": "18"
       },
       "body": [

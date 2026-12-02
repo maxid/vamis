@@ -43,7 +43,7 @@ outline: deep
 
 ```
 |名称|网址|
-|amis|https://baidu.gitee.io/amis|
+|vamis|https://github.com/maxid/vamis|
 |百度|https://www.baidu.com|
 ```
 
@@ -52,8 +52,8 @@ outline: deep
 ```json
 [
   {
-    "名称": "amis",
-    "网址": "https://baidu.gitee.io/amis"
+    "名称": "vamis",
+    "网址": "https://github.com/maxid/vamis"
   },
   {
     "名称": "百度",
@@ -123,7 +123,7 @@ outline: deep
 ```json
 [
   ["名称", "网址"],
-  ["amis", "https://baidu.gitee.io/amis"],
+  ["vamis", "https://github.com/maxid/vamis"],
   ["百度", "https://www.baidu.com"]
 ]
 ```
@@ -156,8 +156,8 @@ outline: deep
     "sheetName": "Sheet1",
     "data": [
       {
-        "名称": "amis",
-        "网址": "https://baidu.gitee.io/amis"
+        "名称": "vamis",
+        "网址": "https://github.com/maxid/vamis"
       },
       {
         "名称": "百度",
@@ -289,7 +289,7 @@ interface InputExcelData {
       "name": "excel",
       "label": "上传 Excel",
       "autoFill": {
-        "operator": "amis",
+        "operator": "vamis",
         "time": "${DATETOSTR(NOW(), 'YYYY-MM-DD HH:mm:ss')}",
         "fileName": "${filename}"
       }
@@ -379,7 +379,7 @@ interface InputExcelData {
       "value": [
         {
           "ID": "1",
-          "NAME": "amis"
+          "NAME": "vamis"
         }
       ]
     },
@@ -427,7 +427,7 @@ interface InputExcelData {
                 "value": [
                   {
                     "ID": "1",
-                    "NAME": "amis"
+                    "NAME": "vamis"
                   }
                 ]
               }
