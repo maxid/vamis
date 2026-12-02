@@ -725,7 +725,7 @@ bulkRegisterFunctionDoc([
   {
     name: 'TRUNCATE',
     description:
-      '对文本长度进行截断。\n\n示例 `TRUNCATE("amis.baidu.com", 6)`，\n\n返回 `amis...`。',
+      '对文本长度进行截断。\n\n示例 `TRUNCATE("vamis.example", 8)`，\n\n返回 `vamis...`。',
     example: 'TRUNCATE(text, 6)',
     params: [
       {
@@ -810,7 +810,7 @@ bulkRegisterFunctionDoc([
   {
     name: 'STRIPTAG',
     description:
-      '去除文本中的 HTML 标签。\n\n示例：`STRIPTAG("<b>amis</b>")`，\n\n返回：`amis`。',
+      '去除文本中的 HTML 标签。\n\n示例：`STRIPTAG("<b>vamis</b>")`，\n\n返回：`vamis`。',
     example: 'STRIPTAG(text)',
     params: [
       {
@@ -969,7 +969,7 @@ bulkRegisterFunctionDoc([
   {
     name: 'MID',
     description:
-      '返回文本字符串中从指定位置开始的特定数目的字符。\n\n示例：`MID("amis.baidu.com", 6, 3)`，\n\n返回 `aid`。',
+      '返回文本字符串中从指定位置开始的特定数目的字符。\n\n示例：`MID("vamis.example", 6, 3)`，\n\n返回 `exa`。',
     example: 'MID(text, from, len)',
     params: [
       {
@@ -997,7 +997,7 @@ bulkRegisterFunctionDoc([
   {
     name: 'BASENAME',
     description:
-      '返回路径中的文件名。\n\n示例：`/home/amis/a.json`，\n\n返回：`a.json`。',
+      '返回路径中的文件名。\n\n示例：`/home/vamis/a.json`，\n\n返回：`a.json`。',
     example: 'BASENAME(text)',
     params: [
       {
@@ -1949,8 +1949,8 @@ bulkRegisterFunctionDoc([
   {
     name: 'ENCODEJSON',
     description:
-      '将JS对象转换成JSON字符串。\n\n示例：\n\nENCODEJSON({name: \'amis\'}) 得到 \'{"name":"amis"}\'。',
-    example: "ENCODEJSON({name: 'amis'})",
+      '将JS对象转换成JSON字符串。\n\n示例：\n\nENCODEJSON({name: \'vamis\'}) 得到 \'{"name":"vamis"}\'。',
+    example: "ENCODEJSON({name: 'vamis'})",
     params: [
       {
         type: 'object',
@@ -1967,8 +1967,8 @@ bulkRegisterFunctionDoc([
   {
     name: 'DECODEJSON',
     description:
-      '解析JSON编码数据，返回JS对象。\n\n示例：\n\nDECODEJSON(\'{\\"name\\": "amis"}\') 得到 {name: \'amis\'}。',
-    example: 'DECODEJSON(\'{\\"name\\": "amis"}\')',
+      '解析JSON编码数据，返回JS对象。\n\n示例：\n\nDECODEJSON(\'{\\"name\\": "vamis"}\') 得到 {name: \'vamis\'}。',
+    example: 'DECODEJSON(\'{\\"name\\": "vamis"}\')',
     params: [
       {
         type: 'string',
@@ -1985,7 +1985,7 @@ bulkRegisterFunctionDoc([
   {
     name: 'GET',
     description:
-      "根据对象或者数组的path路径获取值。 如果解析 value 是 undefined 会以 defaultValue 取代。\n\n示例：\n\nGET([0, 2, {name: 'amis', age: 18}], 1) 得到 2，\nGET([0, 2, {name: 'amis', age: 18}], '2.name') 得到 'amis'，\nGET({arr: [{name: 'amis', age: 18}]}, 'arr[0].name') 得到 'amis'，\nGET({arr: [{name: 'amis', age: 18}]}, 'arr.0.name') 得到 'amis'，\nGET({arr: [{name: 'amis', age: 18}]}, 'arr.1.name', 'not-found') 得到 'not-found'。",
+      "根据对象或者数组的path路径获取值。 如果解析 value 是 undefined 会以 defaultValue 取代。\n\n示例：\n\nGET([0, 2, {name: 'vamis', age: 18}], 1) 得到 2，\nGET([0, 2, {name: 'vamis', age: 18}], '2.name') 得到 'vamis'，\nGET({arr: [{name: 'vamis', age: 18}]}, 'arr[0].name') 得到 'vamis'，\nGET({arr: [{name: 'vamis', age: 18}]}, 'arr.0.name') 得到 'vamis'，\nGET({arr: [{name: 'vamis', age: 18}]}, 'arr.1.name', 'not-found') 得到 'not-found'。",
     example: 'GET(arr, 2)',
     params: [
       {

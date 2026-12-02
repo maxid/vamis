@@ -6,7 +6,7 @@ outline: deep
 # Combo 组合
 
 ::: warning 实现进度 79% · 进行中
-默认 `multiple: false`、内嵌 `mode: row` 横排；`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` / `addBtn` 主路径已接。multiple 空数组显示 `<空>` 占位，不自动伪造空行；新增后才创建第一行。父域默认不映射，开启 canAccessSuperData 后新增行初始化同名值；strictMode false + syncFields 可继续同步。拖拽、分页、Tabs、add / delete 事件已接，tabsChange 每次切换只派发一次，Tabs root 左右下外框、内部 links 顶部 1px 与 content 12px padding 均与 Amis 一致；unique 提交校验并禁用其他行已选 Select。对照桌面 **22/30**、移动 **22/30**（P0 0）。缺子项 api、组件动作
+默认 `multiple: false`、单值模式无新增按钮、内嵌 `mode: row` 横排；`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` / `addBtn` 主路径已接。multiple 空数组显示 `<空>` 占位，不自动伪造空行；新增后才创建第一行。父域默认不映射，开启 canAccessSuperData 后新增行初始化同名值；strictMode false + syncFields 可继续同步。拖拽、分页、Tabs、add / delete 事件已接，tabsChange 每次切换只派发一次，Tabs root 左右下外框、内部 links 顶部 1px 与 content 12px padding 均与 Amis 一致；`addItem` / `clear` / `reset` / `setValue` 组件动作已接，setValue 支持整体替换、动态 index 与条件匹配。对照桌面 **22/30**、移动 **21/30**（P0 0）。缺子项 api、通用 scaffold
 :::
 
 `combo` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1307,7 +1307,7 @@ combo 还有一个作用是增加层级，比如返回的数据是一个深层�
         }
       ],
       "value": {
-        "text": "amis",
+        "text": "vamis",
         "gender": "男"
       }
     },
@@ -1360,7 +1360,7 @@ combo 还有一个作用是增加层级，比如返回的数据是一个深层�
         }
       ],
       "value": {
-        "text": "amis",
+        "text": "vamis",
         "gender": "男"
       }
     },
@@ -1929,7 +1929,7 @@ combo 还有一个作用是增加层级，比如返回的数据是一个深层�
       {
         "table": [
           {
-            "name": "amis",
+            "name": "vamis",
             "age": "18"
           }
         ]
@@ -2064,4 +2064,4 @@ combo 还有一个作用是增加层级，比如返回的数据是一个深层�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：默认 `multiple: false`、内嵌 `mode: row` 横排；multiple 空数组显示 `<空>` 占位，不自动伪造空行；新增后才创建第一行。父域默认不映射，开启 canAccessSuperData 后新增行初始化同名值；strictMode false + syncFields 可继续同步。行内 `index` / `__index` 按 Amis `formatValue()` 注入 Tpl、FormItem 表达式与行事件，删除或重排后实时更新，且不写回 Combo 值。`deleteBtn` string / Button 均已接：string 为默认按钮文本，Button 保留样式和动作属性，`disabledOn` 按行求值，自定义 `onClick` 执行后删除当前行。`addBtn` 对象在非 Tabs / 非条件分支时也已接；`block: true` 会拉满 Combo toolbar，与 Amis 的输入区宽度对齐。`tabsChange` 只由 Tabs 受控更新派发，trigger 不再重复绑定 click；Tabs root 的左右下 1px 外框、内部 links 列表顶部 1px、content 12px padding 与 Amis ComboTabs / Tabs-pane 盒模型一致。多行、min/max、flat、draggable、perPage、conditions、Tabs、unique 主路径已接。对照桌面 **22/30**、移动 **22/30**（P0 0）。缺子项 api、组件动作。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：默认 `multiple: false`、单值模式无 toolbar / 新增按钮、内嵌 `mode: row` 横排；multiple 空数组显示 `<空>` 占位，不自动伪造空行；新增后才创建第一行。父域默认不映射，开启 canAccessSuperData 后新增行初始化同名值；strictMode false + syncFields 可继续同步。行内 `index` / `__index` 按 Amis `formatValue()` 注入 Tpl、FormItem 表达式与行事件，删除或重排后实时更新，且不写回 Combo 值。`deleteBtn` string / Button 均已接：string 为默认按钮文本，Button 保留样式和动作属性，`disabledOn` 按行求值，自定义 `onClick` 执行后删除当前行。`addBtn` 对象在非 Tabs / 非条件分支时也已接；`block: true` 会拉满 Combo toolbar，与 Amis 的输入区宽度对齐。`tabsChange` 只由 Tabs 受控更新派发，trigger 不再重复绑定 click；Tabs root 的左右下 1px 外框、内部 links 列表顶部 1px、content 12px padding 与 Amis ComboTabs / Tabs-pane 盒模型一致。多行、min/max、flat、draggable、perPage、conditions、Tabs、unique 主路径已接；`addItem` 追加指定项，`clear` / `reset` 只作用于目标 Combo，`setValue` 支持整体替换、动态 index 和条件匹配。对照桌面 **22/30**、移动 **21/30**（P0 0）。缺子项 api、通用 scaffold。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。

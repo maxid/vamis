@@ -43,7 +43,7 @@ svg 折线精简
 
 ## 点击行为
 
-可以通过配置`"clickAction": {}`，来指定图表节点的点击行为，支持 amis 的 [行为](./action)。
+可以通过配置`"clickAction": {}`，来指定图表节点的点击行为，支持 Vamis 的 [行为](./action)。
 
 ```schema
 {

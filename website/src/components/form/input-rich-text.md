@@ -64,7 +64,7 @@ outline: deep
   "body": [
     {
       "type": "input-rich-text",
-      "receiver": "/api/mock2/sample/mirror?json={%22link%22:%22/amis/static/logo_c812f54.png%22}",
+      "receiver": "/api/mock2/sample/mirror?json={%22link%22:%22/vamis/static/logo_c812f54.png%22}",
       "name": "rich",
       "label": "Rich Text"
     }
@@ -124,7 +124,7 @@ outline: deep
 
 ## 关于 tinymce 粘贴 word 的问题
 
-因为 amis 中使用的是开源版本 tinymce，没有商业版本功能，导致比如从 Word 中粘贴表格会看不到边框，解决方法是自己
+因为 Vamis 中使用的是开源版本 TinyMCE，没有商业版本功能，导致比如从 Word 中粘贴表格会看不到边框，解决方法是自己
 
 ```json
 {
@@ -189,7 +189,7 @@ table tr {
 
 ## 扩充 tinymce 插件
 
-需要在调用 amis 的时候，通过 `env.loadTinymcePlugin` 来加载自定义插件，可以查考： examples/components/SchemaRender.jsx 文件中的示例。
+需要在调用 Vamis 的时候，通过 `env.loadTinymcePlugin` 来加载自定义插件，可以参考 `examples/components/SchemaRender.jsx` 文件中的示例。
 
 ```schema
 {

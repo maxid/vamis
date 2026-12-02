@@ -1,9 +1,9 @@
 ---
-title: amis 渲染器
+title: Schema 内嵌渲染器
 outline: deep
 ---
 
-# amis 渲染器
+# Schema 内嵌渲染器
 
 ::: warning 实现进度 40% · 进行中
 主路径可交互（未逐章节两站核完，不进 80%）：`schema` / `value` / `name` 取内层配置（对象或 JSON 字符串）、`props` 向下覆盖。缺和 `editor` 同一 `name` 的实时编辑、非法 JSON 诊断。
@@ -21,7 +21,7 @@ outline: deep
 type: amis
 schema:
   type: tpl
-  tpl: amis render
+  tpl: vamis render
 ```
 
 ## 通过 name 绑定动态数据
@@ -31,12 +31,12 @@ schema:
 ```schema
 type: page
 data:
-  amis:
+  vamis:
     type: tpl
-    tpl: amis render
+    tpl: vamis render
 body:
   type: amis
-  name: amis
+  name: vamis
 ```
 
 ## 向下传递 props
@@ -46,7 +46,7 @@ body:
 ```schema: scope="body"
 type: amis
 props:
-  tpl: amis render
+  tpl: vamis render
 value:
   type: tpl
 ```
@@ -55,7 +55,7 @@ value:
 
 | 属性名 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| type | `string` | `"amis"` | 指定为 amis 渲染器 |
+| type | `string` | `"amis"` | 兼容 type；显示为 Schema 内嵌渲染器 |
 | name | `string` | | 绑定上下文变量名 |
 | schema | `object` / `string` | | 要渲染的 schema |
 | value | `object` / `string` | | 同 schema，走 getPropValue |

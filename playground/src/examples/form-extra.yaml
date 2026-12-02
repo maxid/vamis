@@ -4,7 +4,7 @@ metadata:
   name: form-extra
   description: 表单扩展控件
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: 表单扩展控件

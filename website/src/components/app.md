@@ -50,7 +50,7 @@ type: app
 brandName: 外链示例
 pages:
   - label: 文档
-    link: https://aisuda.bce.baidu.com/amis
+    link: https://github.com/maxid/vamis
   - label: 隐藏页
     visible: false
     schema:

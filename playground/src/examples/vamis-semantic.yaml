@@ -1,11 +1,11 @@
 apiVersion: lcdp.ir/v1
 kind: UiPage
 metadata:
-  name: amis-semantic
-  description: Amis 语义加深
+  name: vamis-semantic
+  description: 表单语义加深
 spec:
   type: page
-  title: Amis 语义加深
+  title: 表单语义加深
   toolbar:
     - type: button
       label: 需确认

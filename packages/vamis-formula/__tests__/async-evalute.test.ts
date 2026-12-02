@@ -462,7 +462,7 @@ test('evalute:array:func', async () => {
         },
         {
           p41: 'baidu',
-          p42: 'amis'
+          p42: 'vamis'
         }
       ]
     }
@@ -562,17 +562,17 @@ test('evalute:array:func', async () => {
   expect(await evaluateForAsync('${GET(arr5, "[2].name")}', data)).toBe(1.3);
   expect(await evaluateForAsync('${GET(arr5, "2.name")}', data)).toBe(1.3);
   expect(await evaluateForAsync('${GET(obj1, "p2")}', data)).toBe('age');
-  expect(await evaluateForAsync('${GET(obj1, "p4.1.p42")}', data)).toBe('amis');
+  expect(await evaluateForAsync('${GET(obj1, "p4.1.p42")}', data)).toBe('vamis');
   expect(await evaluateForAsync('${GET(obj1, "p4[1].p42")}', data)).toBe(
-    'amis'
+    'vamis'
   );
 
   expect(await evaluateForAsync('${ENCODEJSON(obj1)}', data)).toBe(
     JSON.stringify(data.obj1)
   );
   expect(
-    await evaluateForAsync('${DECODEJSON("{\\"name\\":\\"amis\\"}")}', data)
-  ).toMatchObject(JSON.parse('{"name":"amis"}'));
+    await evaluateForAsync('${DECODEJSON("{\\"name\\":\\"vamis\\"}")}', data)
+  ).toMatchObject(JSON.parse('{"name":"vamis"}'));
 });
 
 test('evalute:ISTYPE', async () => {

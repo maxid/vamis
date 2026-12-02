@@ -6,7 +6,7 @@ metadata:
   businessTerms:
     - device
   labels:
-    source: amis
+    source: vamis
 spec:
   type: page
   title: CRUD 进阶

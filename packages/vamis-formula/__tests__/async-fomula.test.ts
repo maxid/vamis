@@ -176,12 +176,12 @@ test('formula:text', async () => {
   expect(await evalFormual('PADSTART(5, 3, 0)')).toBe('005');
   expect(await evalFormual('CAPITALIZE("star")')).toBe('Star');
   expect(await evalFormual('ESCAPE("&")')).toBe('&amp;');
-  expect(await evalFormual('TRUNCATE("amis.baidu.com", 7)')).toBe('amis...');
-  expect(await evalFormual('BEFORELAST("amis.baidu.com", ".")')).toBe(
-    'amis.baidu'
+  expect(await evalFormual('TRUNCATE("vamis.example", 8)')).toBe('vamis...');
+  expect(await evalFormual('BEFORELAST("vamis.example", ".")')).toBe(
+    'vamis'
   );
-  expect(await evalFormual('BEFORELAST("amis", ".")')).toBe('amis');
-  expect(await evalFormual('STRIPTAG("<b>amis</b>")')).toBe('amis');
+  expect(await evalFormual('BEFORELAST("vamis", ".")')).toBe('vamis');
+  expect(await evalFormual('STRIPTAG("<b>vamis</b>")')).toBe('vamis');
   expect(await evalFormual('LINEBREAK("am\nis")')).toBe('am<br/>is');
   expect(await evalFormual('CONTAINS("xab", "x")')).toBe(true);
   expect(await evalFormual('CONTAINS("xab", "b")')).toBe(true);
@@ -373,7 +373,7 @@ test('formula:last', async () => {
 });
 
 test('formula:basename', async () => {
-  expect(await evalFormual('BASENAME("/home/amis/a.json")')).toBe('a.json');
+  expect(await evalFormual('BASENAME("/home/vamis/a.json")')).toBe('a.json');
 });
 
 test('formula:customFunction', async () => {
@@ -381,7 +381,7 @@ test('formula:customFunction', async () => {
     const response = await Promise.resolve({
       status: 0,
       data: {
-        name: 'amis'
+        name: 'vamis'
       }
     });
     return response;
@@ -390,7 +390,7 @@ test('formula:customFunction', async () => {
   expect(await evalFormual('ASYNCFUNCTION()')).toMatchObject({
     status: 0,
     data: {
-      name: 'amis'
+      name: 'vamis'
     }
   });
 });

@@ -539,7 +539,7 @@ body:
     id: setvalue_text
     type: input-text
     label: text
-    value: amis
+    value: vamis
   - type: button
     label: 赋值
     onEvent:
@@ -548,7 +548,7 @@ body:
           - actionType: setValue
             componentId: setvalue_text
             args:
-              value: amis go go go!
+              value: vamis go go go!
 ```
 
 ## 和 Amis 文档的差异

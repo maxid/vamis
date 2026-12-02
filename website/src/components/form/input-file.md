@@ -92,21 +92,21 @@ api: /api/mock2/form/saveForm
 data:
   file:
     id: 2ba48d02d348
-    value: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
-    url: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
+    value: https://vamis.example/upload/fis3-react.md
+    url: https://vamis.example/upload/fis3-react.md
     filename: file(single).md
     name: file(single).md
     state: uploaded
   files:
     - id: 2ba48d02d349
-      value: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
-      url: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
+      value: https://vamis.example/upload/fis3-react.md
+      url: https://vamis.example/upload/fis3-react.md
       filename: file1.md
       name: file1.md
       state: uploaded
     - id: "14723e0bc640"
-      value: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
-      url: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
+      value: https://vamis.example/upload/fis3-react.md
+      url: https://vamis.example/upload/fis3-react.md
       filename: file2.md
       name: file2.md
       state: uploaded
@@ -336,14 +336,14 @@ debug: true
 data:
   files:
     - id: 2ba48d02d349
-      value: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
-      url: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
+      value: https://vamis.example/upload/fis3-react.md
+      url: https://vamis.example/upload/fis3-react.md
       filename: file1.md
       name: file1.md
       state: uploaded
     - id: "14723e0bc640"
-      value: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
-      url: http://amis.bj.bcebos.com/amis/2017-11/1510713111265/fis3-react.md
+      value: https://vamis.example/upload/fis3-react.md
+      url: https://vamis.example/upload/fis3-react.md
       filename: file2.md
       name: file2.md
       state: uploaded

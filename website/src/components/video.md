@@ -18,7 +18,7 @@ outline: deep
 ```schema: scope="body"
 {
   "type": "video",
-  "src": "raw:https://amis.bj.bcebos.com/amis/2019-12/1577157317579/trailer_hd.mp4",
+  "src": "raw:https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
   "poster": "raw:https://internal-amis-res.cdn.bcebos.com/images/2019-12/1577157239810/da6376bf988c.png"
 }
 ```
@@ -37,7 +37,7 @@ outline: deep
 ```schema: scope="body"
 {
   "type": "video",
-  "src": "https://amis.bj.bcebos.com/amis/2019-12/1577157317579/trailer_hd.mp4",
+  "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
   "poster": "https://internal-amis-res.cdn.bcebos.com/images/2019-12/1577157239810/da6376bf988c.png",
   "jumpFrame": true,
   "jumpBufferDuration": 0,
@@ -54,7 +54,7 @@ outline: deep
 ```schema: scope="body"
 {
   "type": "video",
-  "src": "https://amis.bj.bcebos.com/amis/2019-12/1577157317579/trailer_hd.mp4",
+  "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
   "poster": "https://internal-amis-res.cdn.bcebos.com/images/2019-12/1577157239810/da6376bf988c.png",
   "jumpFrame": true,
   "jumpBufferDuration": 0,

@@ -4,7 +4,7 @@ metadata:
   name: display-extra
   description: 展示/富媒体 extras：video/audio/iframe/carousel/slider/markdown/code/json/qrcode/barcode/calendar/sparkline 与 office/pdf 占位
   labels:
-    source: amis
+    source: vamis
     lane: display
 spec:
   type: page

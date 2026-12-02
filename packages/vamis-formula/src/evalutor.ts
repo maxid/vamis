@@ -1285,9 +1285,9 @@ export class Evaluator {
   /**
    * 对文本长度进行截断。
    *
-   * 示例 `TRUNCATE("amis.baidu.com", 6)`，
+   * 示例 `TRUNCATE("vamis.example", 8)`，
    *
-   * 返回 `amis...`。
+   * 返回 `vamis...`。
    *
    * @example TRUNCATE(text, 6)
    * @param {string} text - 文本
@@ -1353,9 +1353,9 @@ export class Evaluator {
   /**
    * 去除文本中的 HTML 标签。
    *
-   * 示例：`STRIPTAG("<b>amis</b>")`，
+   * 示例：`STRIPTAG("<b>vamis</b>")`，
    *
-   * 返回：`amis`。
+   * 返回：`vamis`。
    *
    * @example STRIPTAG(text)
    * @param {string} text - 文本
@@ -1517,9 +1517,9 @@ export class Evaluator {
   /**
    * 返回文本字符串中从指定位置开始的特定数目的字符。
    *
-   * 示例：`MID("amis.baidu.com", 6, 3)`，
+   * 示例：`MID("vamis.example", 6, 3)`，
    *
-   * 返回 `aid`。
+   * 返回 `exa`。
    *
    * @example MID(text, from, len)
    * @param {string} text - 要处理的文本
@@ -1539,7 +1539,7 @@ export class Evaluator {
   /**
    * 返回路径中的文件名。
    *
-   * 示例：`/home/amis/a.json`，
+   * 示例：`/home/vamis/a.json`，
    *
    * 返回：`a.json`。
    *
@@ -2409,11 +2409,11 @@ export class Evaluator {
    *
    * 示例：
    *
-   * ENCODEJSON({name: 'amis'}) 得到 '{"name":"amis"}'。
+   * ENCODEJSON({name: 'vamis'}) 得到 '{"name":"vamis"}'。
    *
    * @param {object} obj JS对象
    * @namespace 编码
-   * @example ENCODEJSON({name: 'amis'})
+   * @example ENCODEJSON({name: 'vamis'})
    * @returns {string} 结果
    */
   fnENCODEJSON(obj: object): string {
@@ -2425,11 +2425,11 @@ export class Evaluator {
    *
    * 示例：
    *
-   * DECODEJSON('{\"name\": "amis"}') 得到 {name: 'amis'}。
+   * DECODEJSON('{\"name\": "vamis"}') 得到 {name: 'vamis'}。
    *
    * @param {string} str 字符串
    * @namespace 编码
-   * @example DECODEJSON('{\"name\": "amis"}')
+   * @example DECODEJSON('{\"name\": "vamis"}')
    * @returns {object} 结果
    */
   fnDECODEJSON(str: string): object {
@@ -2441,11 +2441,11 @@ export class Evaluator {
    *
    * 示例：
    *
-   * GET([0, 2, {name: 'amis', age: 18}], 1) 得到 2，
-   * GET([0, 2, {name: 'amis', age: 18}], '2.name') 得到 'amis'，
-   * GET({arr: [{name: 'amis', age: 18}]}, 'arr[0].name') 得到 'amis'，
-   * GET({arr: [{name: 'amis', age: 18}]}, 'arr.0.name') 得到 'amis'，
-   * GET({arr: [{name: 'amis', age: 18}]}, 'arr.1.name', 'not-found') 得到 'not-found'。
+   * GET([0, 2, {name: 'vamis', age: 18}], 1) 得到 2，
+   * GET([0, 2, {name: 'vamis', age: 18}], '2.name') 得到 'vamis'，
+   * GET({arr: [{name: 'vamis', age: 18}]}, 'arr[0].name') 得到 'vamis'，
+   * GET({arr: [{name: 'vamis', age: 18}]}, 'arr.0.name') 得到 'vamis'，
+   * GET({arr: [{name: 'vamis', age: 18}]}, 'arr.1.name', 'not-found') 得到 'not-found'。
    *
    * @param {any} obj 对象或数组
    * @param {string} path 路径

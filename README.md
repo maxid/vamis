@@ -164,7 +164,7 @@ spec:
 | `FormDef` / `TableDef` | 已能编译成 form / crud 预览 |
 | 存储 | 不实现 `lcdp_ir_def`；宿主把 `UiPage` 注册成 `LcdpIrKind` 即可收纳 |
 
-黄金样例（`playground/src/examples/`，共 14 个 YAML）：`form-page.yaml`（从 Amis `examples/components/Page/Form.jsx` 转出）、`amis-form.json`（原始 JSON）、`crud-page.yaml`（查询表 + 表格 + 弹窗编辑）。
+黄金样例（`playground/src/examples/`，共 14 个 YAML）：`form-page.yaml`（从 Amis `examples/components/Page/Form.jsx` 转出）、`vamis-form.json`（原始 JSON）、`crud-page.yaml`（查询表 + 表格 + 弹窗编辑）。
 
 </details>
 

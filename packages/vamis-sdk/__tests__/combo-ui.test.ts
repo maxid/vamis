@@ -73,6 +73,375 @@ describe('Combo chrome', () => {
     expect(add?.getAttribute('data-size')).toBe('default')
   })
 
+  it('does not render an add control for single Combo', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'user',
+        label: '用户',
+        items: [
+          { type: 'input-text', name: 'name', label: '名字' },
+          { type: 'select', name: 'gender', label: '性别', options: ['男', '女'] },
+        ],
+      },
+    })
+
+    await nextTick()
+    expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(1)
+    expect(host.querySelector('.vamis-combo-add-group')).toBeNull()
+    expect(host.querySelector('.vamis-combo-add')).toBeNull()
+  })
+
+  it('replaces all Combo rows through componentId setValue', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboSetValueForm',
+      actions: [],
+      data: {
+        combo: [
+          { select_1: 'A', select_2: 'c' },
+          { select_1: 'A', select_2: 'd' },
+          { select_1: 'B', select_2: 'd' },
+        ],
+      },
+      body: [
+        {
+          type: 'button',
+          label: '更新所有记录',
+          onEvent: {
+            click: {
+              actions: [
+                {
+                  componentId: 'combo_setvalue_item',
+                  actionType: 'setValue',
+                  args: {
+                    value: [
+                      { select_1: 'B', select_2: 'a' },
+                      { select_1: 'D', select_2: 'c' },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        },
+        {
+          type: 'combo',
+          name: 'combo',
+          id: 'combo_setvalue_item',
+          multiple: true,
+          items: [
+            { type: 'input-text', name: 'select_1' },
+            { type: 'input-text', name: 'select_2' },
+          ],
+        },
+      ],
+    })
+
+    await nextTick()
+    const button = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) => item.textContent?.trim() === '更新所有记录',
+    )
+    button?.click()
+
+    const form = scopeOf(host)?.getComponentByName('comboSetValueForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()?.combo).toEqual([
+        { select_1: 'B', select_2: 'a' },
+        { select_1: 'D', select_2: 'c' },
+      ])
+    })
+  })
+
+  it('updates Combo rows through a context-resolved setValue index', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboSetValueIndexForm',
+      actions: [],
+      data: {
+        combo: [
+          { text: 'A' },
+          { text: 'B' },
+          { text: 'C' },
+          { text: 'D' },
+        ],
+      },
+      body: [
+        {
+          type: 'button',
+          label: '更新指定行',
+          onEvent: {
+            click: {
+              actions: [
+                {
+                  componentId: 'combo_setvalue_index',
+                  actionType: 'setValue',
+                  data: { targetIndex: '1,3' },
+                  args: {
+                    index: '${targetIndex}',
+                    value: { text: 'updated' },
+                  },
+                },
+              ],
+            },
+          },
+        },
+        {
+          type: 'combo',
+          name: 'combo',
+          id: 'combo_setvalue_index',
+          multiple: true,
+          items: [{ type: 'input-text', name: 'text' }],
+        },
+      ],
+    })
+
+    await nextTick()
+    const button = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) => item.textContent?.trim() === '更新指定行',
+    )
+    button?.click()
+
+    const form = scopeOf(host)?.getComponentByName('comboSetValueIndexForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()?.combo).toEqual([
+        { text: 'A' },
+        { text: 'updated' },
+        { text: 'C' },
+        { text: 'updated' },
+      ])
+    })
+  })
+
+  it('updates Combo rows through a row condition setValue', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboSetValueConditionForm',
+      actions: [],
+      data: {
+        combo: [
+          { select_1: 'A', text: 'first' },
+          { select_1: 'B', text: 'second' },
+          { select_1: 'A', text: 'third' },
+        ],
+      },
+      body: [
+        {
+          type: 'button',
+          label: '更新选项 A',
+          onEvent: {
+            click: {
+              actions: [
+                {
+                  componentId: 'combo_setvalue_condition',
+                  actionType: 'setValue',
+                  args: {
+                    condition: "${select_1 === 'A'}",
+                    value: { text: 'updated' },
+                  },
+                },
+              ],
+            },
+          },
+        },
+        {
+          type: 'combo',
+          name: 'combo',
+          id: 'combo_setvalue_condition',
+          multiple: true,
+          items: [{ type: 'input-text', name: 'text' }],
+        },
+      ],
+    })
+
+    await nextTick()
+    const button = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) => item.textContent?.trim() === '更新选项 A',
+    )
+    button?.click()
+
+    const form = scopeOf(host)?.getComponentByName('comboSetValueConditionForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()?.combo).toEqual([
+        { select_1: 'A', text: 'updated' },
+        { select_1: 'B', text: 'second' },
+        { select_1: 'A', text: 'updated' },
+      ])
+    })
+  })
+
+  it('adds a supplied item through the Combo addItem action', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboAddItemForm',
+      actions: [],
+      data: {
+        combo: [{ text: 'A' }],
+      },
+      body: [
+        {
+          type: 'button',
+          label: '添加指定项',
+          onEvent: {
+            click: {
+              actions: [
+                {
+                  componentId: 'combo_add_item',
+                  actionType: 'addItem',
+                  args: { item: { text: 'B' } },
+                },
+              ],
+            },
+          },
+        },
+        {
+          type: 'combo',
+          name: 'combo',
+          id: 'combo_add_item',
+          multiple: true,
+          items: [{ type: 'input-text', name: 'text' }],
+        },
+      ],
+    })
+
+    await nextTick()
+    const button = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) => item.textContent?.trim() === '添加指定项',
+    )
+    button?.click()
+
+    const form = scopeOf(host)?.getComponentByName('comboAddItemForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()?.combo).toEqual([
+        { text: 'A' },
+        { text: 'B' },
+      ])
+    })
+  })
+
+  it('clears only the target Combo through the clear action', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboClearForm',
+      actions: [],
+      data: {
+        combo: [{ text: 'A' }],
+        other: 'keep',
+      },
+      body: [
+        {
+          type: 'button',
+          label: '清空 Combo',
+          onEvent: {
+            click: {
+              actions: [{ componentId: 'combo_clear', actionType: 'clear' }],
+            },
+          },
+        },
+        {
+          type: 'combo',
+          name: 'combo',
+          id: 'combo_clear',
+          multiple: true,
+          items: [{ type: 'input-text', name: 'text' }],
+        },
+        { type: 'input-text', name: 'other' },
+      ],
+    })
+
+    await nextTick()
+    const button = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) => item.textContent?.trim() === '清空 Combo',
+    )
+    button?.click()
+
+    const form = scopeOf(host)?.getComponentByName('comboClearForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()).toMatchObject({
+        combo: '',
+        other: 'keep',
+      })
+    })
+  })
+
+  it('resets Combo to resetValue through the reset action', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboResetForm',
+      actions: [],
+      data: {},
+      body: [
+        {
+          type: 'button',
+          label: '修改 Combo',
+          onEvent: {
+            click: {
+              actions: [
+                {
+                  componentId: 'combo_reset',
+                  actionType: 'setValue',
+                  args: { value: [{ text: 'changed' }] },
+                },
+              ],
+            },
+          },
+        },
+        {
+          type: 'button',
+          label: '重置 Combo',
+          onEvent: {
+            click: {
+              actions: [{ componentId: 'combo_reset', actionType: 'reset' }],
+            },
+          },
+        },
+        {
+          type: 'combo',
+          name: 'combo',
+          id: 'combo_reset',
+          multiple: true,
+          resetValue: [{ text: 'reset' }],
+          items: [{ type: 'input-text', name: 'text' }],
+        },
+      ],
+    })
+
+    await nextTick()
+    const changeButton = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) => item.textContent?.trim() === '修改 Combo',
+    )
+    changeButton?.click()
+    const resetButton = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) => item.textContent?.trim() === '重置 Combo',
+    )
+    await vi.waitFor(() => {
+      const form = scopeOf(host)?.getComponentByName('comboResetForm') as {
+        getData?: () => Record<string, unknown>
+      }
+      expect(form?.getData?.()?.combo).toEqual([{ text: 'changed' }])
+    })
+    resetButton?.click()
+
+    const form = scopeOf(host)?.getComponentByName('comboResetForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(form?.getData?.()?.combo).toEqual([{ text: 'reset' }])
+    })
+  })
+
   it('exposes the zero-based row index to Tpl expressions', async () => {
     const host = mount({
       type: 'form',

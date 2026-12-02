@@ -585,7 +585,7 @@ outline: deep
               "title": "标题",
               "subTitle": "副标题",
               "description": "这是一段描述",
-              "avatarText": "AMIS"
+              "avatarText": "VAMIS"
             },
             "body": "这里是内容"
           }
@@ -599,7 +599,7 @@ outline: deep
               "title": "标题",
               "subTitle": "副标题",
               "description": "这是一段描述",
-              "avatarText": "AMIS"
+              "avatarText": "VAMIS"
             },
             "body": "这里是内容"
           }
@@ -646,7 +646,7 @@ outline: deep
             "title": "标题",
             "subTitle": "副标题",
             "description": "这是一段描述",
-            "avatarText": "AMIS"
+            "avatarText": "VAMIS"
           },
           "body": "这里是内容"
         }
@@ -687,7 +687,7 @@ outline: deep
 
 "source": "/api/mock2/timeline/timelineItems",
 
-远程拉取接口时，返回的数据结构除了需要满足 amis 接口要求的基本数据结构 以外，必须用"items"作为时间轴数据的 key 值，如下：
+远程拉取接口时，返回的数据结构除了需要满足 Vamis 接口要求的基本数据结构以外，必须用 `items` 作为时间轴数据的 key 值，如下：
 
 ```json
 {
