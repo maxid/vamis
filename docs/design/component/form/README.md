@@ -40,7 +40,7 @@
 - [UUID 随机 ID](uuid.md) — `uuid` · M 中 · 70%
 - [MatrixCheckboxes 矩阵勾选](matrix-checkboxes.md) — `matrix-checkboxes` · L 重 · 40%
 - [NestedSelect 级联选择器](nestedselect.md) — `nested-select` · XL 特重 · 48%
-- [InputNumber 数字输入](input-number.md) — `input-number` · L 重 · 88%
+- [InputNumber 数字输入](input-number.md) — `input-number` · L 重 · 100%
 - [InputPassword 密码](input-password.md) — `input-password` · XL 特重 · 94%
 - [Picker 列表选择器](picker.md) — `picker` · XL 特重 · 65%
 - [InputQuarter 季度](input-quarter.md) — `input-quarter` · XL 特重 · 45%

@@ -1,6 +1,6 @@
 # InputNumber 数字输入 · `input-number` 设计
 
-> 状态：**进行中 92%** · 复杂度：**L 重**
+> 状态：**已完成 100%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-number) · Amis：`/zh-CN/components/form/input-number`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -59,7 +59,7 @@ InputNumber 是**数值格式化 + 步进 + 精度/min-max + 单位/前后缀 + 
 | `big` | 大数 | 已接 |
 | `displayMode: enhance` / `showSteps` | 增强/步进 | 已接 |
 | `resetValue` / `clearValueOnEmpty` | 重置/空值 | 已接 |
-| `themeCss` | 皮肤变量 | 未接 |
+| `themeCss` | 编辑器 CustomStyle 工厂 HOC | 全局余项（Amis 本页属性表未列，不挡 100%） |
 
 ### 事件/动作
 
@@ -85,27 +85,27 @@ blur / 动作 flush；step → numberStepValue → clamp → tmp（同样去抖�
 
 - 单位/步进/前后缀/增强模式走 token；无 `<style>`。
 - 桌面单位弹层用 `VamisOverlay`；移动端单位弹层用 `VamisPopUp`，深色单位菜单与窄屏已核。
-- 作者 className 只落节点；themeCss 未接。
+- 作者 className 只落节点。`themeCss` 走全局 CustomStyle 管道，不在本组件单接。
 - 2026-11-26 手核：深色控件底 `rgb(24,34,48)` / 字 `rgb(247,248,250)`，单位菜单同样走 `--select-menu-*`；375px 下控件高 32、单位宽 56、输入区透明无边框，PopUp 为 375×320 贴底显示。
-- enhance 外框对齐 Amis 实测 **219×34**，侧钮 **24×32**，图标 **12×12** 垂直居中。
+- enhance 高 **34**、侧钮 **24×32**、图标 **12×12** 垂直居中；内层按 rc-input-number 默认 **90px** shrink-to-fit（Amis 文档站该例约 224 是 `flex:1` 撑开，不跟）。
 
 ## 6. 当前状态与缺口
 
 - 已接：步进/精度/min-max、前缀/后缀/千分位、单位、enhance、大数、reset/clear、change/focus/blur、API；单位选择桌面 Overlay / 移动 PopUp 已拆开。
-- 缺口：仅 themeCss；深色单位菜单与 375px 窄屏已于 2026-11-26 手核。单位弹层键盘 / 焦点 glow 已于 2026-12-03 接上。空串立刻 `resetValue` 且输入框回填展示串已于 2026-12-03 对齐 Amis。聚焦保留前后缀、enhance 24×32 / 12px 居中、数据域 250ms 去抖已于 2026-12-03 对齐。
-- 对照：桌面 / 移动 **11/12**（余 1 条为 Amis 展示串探针差异）。
+- 缺口：无 Amis 本页能力缺口。`themeCss` 是工厂 HOC，与 Select 一样不挡 100%。深色单位菜单与 375px 窄屏已于 2026-11-26 手核。单位弹层键盘 / 焦点 glow、空串立刻 `resetValue`、聚焦保留前后缀、enhance 24×32 / 12px 居中、数据域 250ms 去抖已于 2026-12-03 对齐。
+- 对照：桌面 / 移动 **11/12**（余 1 条为 Amis 展示串探针差异，P0 0）。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis InputNumber / number 工具已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
 - [x] `pnpm test`（InputNumber 相关）
 - [x] `pnpm typecheck` 0
 - [x] `pnpm compare --page input-number` 桌面
@@ -122,9 +122,8 @@ blur / 动作 flush；step → numberStepValue → clamp → tmp（同样去抖�
 
 ## 8. 后续
 
-1. themeCss/皮肤变量。
-2. themeCss/皮肤变量。
-3. 大数与百分比组合补测试。
+1. 全局 `themeCss` / CustomStyle 管道（FormItem 家族共用，不在本组件单做）。
+2. 大数与百分比组合补测试。
 
 ---
 

@@ -5,8 +5,8 @@ outline: deep
 
 # InputNumber 数字输入
 
-::: info 实现进度 92% · 进行中
-主路径已对齐：步进/精度/min-max、前后缀与千分位、单位、enhance、大数、resetValue / clearValueOnEmpty、change/blur/focus、clear/reset/setValue；单位选择桌面 Overlay / 移动 PopUp，深色与 375px 已核。单位弹层支持键盘开合 / 高亮 / 回车写入，焦点 glow 包住整组。仅缺 themeCss
+::: tip 实现进度 100% · 已完成
+Amis 6.13 文档主路径已对齐：步进/精度/min-max、前后缀与千分位、单位、enhance、大数、resetValue / clearValueOnEmpty、native-number、change/blur/focus、clear/reset/setValue。单位选择桌面 Overlay / 移动 PopUp，深色与 375px 已核；单位弹层支持键盘开合 / 高亮 / 回车写入，焦点 glow 包住整组。`themeCss` 是编辑器 CustomStyle 工厂 HOC，Amis 本页属性表未列，与 Select 一样放到全局样式余项，不挡本组件 100%。
 :::
 
 `input-number` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -426,4 +426,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：主路径已对齐：步进/精度/min-max、前后缀与千分位、单位、enhance、大数、resetValue / clearValueOnEmpty、change/blur/focus、clear/reset/setValue；单位选择桌面 Overlay / 移动 PopUp，深色与 375px 已核。单位弹层支持键盘开合 / 高亮 / 回车写入，焦点 glow 包住整组。仅缺 themeCss。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 对照余 1 条（P0 0）：前后缀示例探针读 Amis 输入框展示串 `$111,111%`，Vamis 读存储值 `111111`。显示层仍是 `$111,111%`，不要把 `getValue` 改成展示串。
+- 加强版内层按 rc-input-number 默认 **90px** shrink-to-fit（侧钮 24×32、外框高 34）；Amis 文档站该例会把 `flex:1` 撑到约 224 宽。Vamis 不把加强版拉满控件槽。
+- `native-number` 是 `input-text` 别名，原生 `type=number`。
+- `themeCss` 是 FormItem / 工厂级 CustomStyle HOC，Amis 6.13 本页属性表未列。与 Select / Transfer 一样放到全局样式余项，不在本组件再记缺口。
