@@ -89,3 +89,34 @@ describe('Panel region control className', () => {
     ).toBe(true)
   })
 })
+
+describe('Panel color variants', () => {
+  it('copies Amis Panel--* theme class onto the inner chrome', async () => {
+    const host = mount({
+      type: 'panel',
+      className: 'Panel--primary',
+      title: '主色',
+      body: '色档',
+    })
+
+    await nextTick()
+
+    const panel = host.querySelector('[data-vamis-panel]')
+    expect(panel?.classList.contains('Panel--primary')).toBe(true)
+    expect(panel?.classList.contains('Panel--default')).toBe(false)
+  })
+
+  it('defaults inner chrome to Panel--default', async () => {
+    const host = mount({
+      type: 'panel',
+      title: '面板标题',
+      body: '面板内容',
+    })
+
+    await nextTick()
+
+    expect(
+      host.querySelector('[data-vamis-panel]')?.classList.contains('Panel--default'),
+    ).toBe(true)
+  })
+})

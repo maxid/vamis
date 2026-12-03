@@ -8,6 +8,7 @@ import {
   panelHeader,
   panelShowBody,
   panelShowHeading,
+  panelThemeClass,
   panelTitle,
 } from '../src/utils/panel'
 
@@ -63,5 +64,25 @@ describe('panel affixFooter / collapsible', () => {
   it('keeps collapsible opt-in', () => {
     expect(panelCollapsible({})).toBe(false)
     expect(panelCollapsible({ collapsible: true })).toBe(true)
+  })
+})
+
+describe('panelThemeClass', () => {
+  it('defaults to Panel--default like Amis empty className', () => {
+    expect(panelThemeClass({})).toBe('Panel--default')
+    expect(panelThemeClass({ className: 'mb-0' })).toBe('Panel--default')
+  })
+
+  it('picks Amis editor color variants from className', () => {
+    expect(panelThemeClass({ className: 'Panel--primary' })).toBe('Panel--primary')
+    expect(panelThemeClass({ className: 'mb-0 Panel--success' })).toBe('Panel--success')
+    expect(panelThemeClass({ className: { 'Panel--danger': true } })).toBe('Panel--danger')
+  })
+
+  it('falls back to panelClassName and interpolates templates', () => {
+    expect(panelThemeClass({ panelClassName: 'Panel--info' })).toBe('Panel--info')
+    expect(panelThemeClass({ className: 'Panel--${level}' }, { level: 'warning' })).toBe(
+      'Panel--warning',
+    )
   })
 })

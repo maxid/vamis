@@ -1,6 +1,9 @@
 /** Panel。对齐 Amis heading / body / footer / actions / affixFooter。 */
 
-import type { SchemaCollection, SchemaNode, SchemaObject } from '../types'
+import { resolveClassName } from '../style'
+import type { PlainObject, SchemaCollection, SchemaNode, SchemaObject } from '../types'
+
+const PANEL_THEME_RE = /(?:^|\s)(Panel--(?:default|primary|info|success|warning|danger))(?:\s|$)/
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
@@ -65,4 +68,15 @@ export function panelAffixFooter(schema: unknown): boolean {
 
 export function panelCollapsible(schema: unknown): boolean {
   return asRecord(schema).collapsible === true
+}
+
+function pickPanelTheme(className: unknown, data: PlainObject = {}): string {
+  const matched = resolveClassName(className, data).match(PANEL_THEME_RE)
+  return matched?.[1] ?? ''
+}
+
+/** Amis `cx('Panel', className || 'Panel--default')`。色档要落到内层 chrome。 */
+export function panelThemeClass(schema: unknown, data: PlainObject = {}): string {
+  const rec = asRecord(schema)
+  return pickPanelTheme(rec.className, data) || pickPanelTheme(rec.panelClassName, data) || 'Panel--default'
 }

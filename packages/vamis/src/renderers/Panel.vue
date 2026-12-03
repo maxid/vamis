@@ -13,6 +13,7 @@ import {
   panelHeader,
   panelShowBody,
   panelShowHeading,
+  panelThemeClass,
   panelTitle,
   resolveClassName,
   useData,
@@ -82,6 +83,7 @@ const actionsControlClass = computed(() =>
   resolveClassName(props.schema.actionsControlClassName, data.value),
 )
 const footerWrapClass = computed(() => resolveClassName(props.schema.footerWrapClassName, data.value))
+const themeClass = computed(() => panelThemeClass(props.schema, data.value))
 
 function toggle() {
   if (!collapsible.value) return
@@ -90,7 +92,7 @@ function toggle() {
 </script>
 
 <template>
-  <div data-vamis-panel>
+  <div data-vamis-panel :class="themeClass">
     <div
       v-if="showHeading"
       data-vamis-panel-heading
