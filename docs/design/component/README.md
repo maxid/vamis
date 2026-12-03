@@ -138,7 +138,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [UUID 随机 ID](form/uuid.md) — `uuid` · M 中 · 70%
 - [MatrixCheckboxes 矩阵勾选](form/matrix-checkboxes.md) — `matrix-checkboxes` · L 重 · 40%
 - [NestedSelect 级联选择器](form/nestedselect.md) — `nested-select` · XL 特重 · 48%
-- [InputNumber 数字输入](form/input-number.md) — `input-number` · L 重 · 88%
+- [InputNumber 数字输入](form/input-number.md) — `input-number` · L 重 · 100%
 - [InputPassword 密码](form/input-password.md) — `input-password` · XL 特重 · 94%
 - [Picker 列表选择器](form/picker.md) — `picker` · XL 特重 · 65%
 - [InputQuarter 季度](form/input-quarter.md) — `input-quarter` · XL 特重 · 45%
