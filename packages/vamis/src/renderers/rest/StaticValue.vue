@@ -2,12 +2,12 @@
 import { computed } from 'vue'
 import { filterTpl, type SchemaObject } from '@vamis/core'
 import { Badge } from '@vamis/ui'
-import { defaultDatePattern, formatDate, readValue } from './format'
+import { formatDate, formatStaticDate, readValue } from './format'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const type = computed(() => {
   const kind = String(props.schema.type || 'date')
-  if (kind === 'static-date') return 'date'
+  if (kind.startsWith('static-')) return kind.slice(7) || 'date'
   return kind
 })
 const raw = computed(() => readValue(props.schema, props.data))
@@ -34,7 +34,7 @@ const text = computed(() => {
     return [formatDate(start, pattern), formatDate(end, pattern)].filter(Boolean).join(' ~ ')
   }
   if (['date', 'datetime', 'time', 'month'].includes(type.value)) {
-    return formatDate(value, props.schema.format || defaultDatePattern(type.value))
+    return formatStaticDate(value, type.value, props.schema)
   }
   return value == null ? '' : String(value)
 })

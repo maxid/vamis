@@ -3,19 +3,31 @@ import { computed } from 'vue'
 import {
   SchemaRenderer,
   filterTpl,
+  getQuickEditApi,
+  quickEditConfig,
   resolveIcon,
+  runAction,
   useData,
+  useEnv,
+  useOverlay,
+  useScoped,
+  type ActionSchema,
+  type PlainObject,
+  type SchemaApi,
   type SchemaObject,
 } from '@vamis/core'
-import { useFieldValue, useForm } from '../../formContext'
+import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import IconMark from '../IconMark.vue'
 import PopOverHost from '../PopOverHost.vue'
+import QuickEditHost from '../QuickEditHost.vue'
 
 const props = defineProps<{ schema: SchemaObject; data?: Record<string, any> }>()
-const form = useForm()
 const fieldApi = useFieldValue()
 const injected = useData()
+const env = useEnv()
+const scoped = useScoped()
+const overlay = useOverlay()
 
 const watchData = computed(() => ({ ...injected.value, ...(props.data || {}) }))
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
@@ -102,38 +114,65 @@ const borderMode = computed(() => {
   return raw === 'full' || raw === 'half' ? raw : ''
 })
 const formItemSchema = computed(() => ({ ...props.schema, static: false }))
+
+async function onQuickChange(
+  values: PlainObject,
+  saveImmediately?: boolean | { api?: unknown },
+) {
+  const conf = quickEditConfig(props.schema)
+  const api = getQuickEditApi(
+    saveImmediately ?? conf?.saveImmediately,
+    props.schema.quickSaveItemApi as SchemaApi | undefined,
+  )
+  if (api) {
+    const ok = await runAction(
+      {
+        actionType: 'ajax',
+        api,
+        reload: conf?.reload,
+      } as ActionSchema,
+      { env, data: { ...watchData.value, ...values }, scoped, overlay },
+    )
+    if (!ok && conf?.resetOnFailed) return
+  }
+  for (const [key, val] of Object.entries(values)) {
+    fieldApi.setValue(key, val, 'action')
+  }
+}
 </script>
 
 <template>
   <FormItem :schema="formItemSchema">
-    <PopOverHost :schema="schema" :data="watchData" default-position="right">
-      <div
-        class="vamis-form-static vamis-static"
-        :class="borderMode ? `vamis-static--border-${borderMode}` : ''"
-      >
-        <span
-          v-if="subType === 'plain'"
-          class="vamis-static__text"
-          :class="{ 'vamis-form-static__placeholder': !textValue }"
-        >{{ textValue || schema.placeholder || '-' }}</span>
-        <SchemaRenderer
-          v-else-if="subType === 'tpl'"
-          :schema="tplSchema"
-          :extra-data="watchData"
-        />
-        <SchemaRenderer v-else :schema="targetSchema" :extra-data="targetData" />
-        <button
-          v-if="copyable && copyContent"
-          type="button"
-          class="vamis-static__copy"
-          :data-tooltip="copyTip"
-          data-position="right"
-          :aria-label="copyTip"
-          @click.stop="copyText"
+    <QuickEditHost :schema="schema" :data="watchData" :value="rawValue" @change="onQuickChange">
+      <PopOverHost :schema="schema" :data="watchData" default-position="right">
+        <div
+          class="vamis-form-static vamis-static"
+          :class="borderMode ? `vamis-static--border-${borderMode}` : ''"
         >
-          <IconMark :icon="copyIcon" img-class="inline-block size-4" />
-        </button>
-      </div>
-    </PopOverHost>
+          <span
+            v-if="subType === 'plain'"
+            class="vamis-static__text"
+            :class="{ 'vamis-form-static__placeholder': !textValue }"
+          >{{ textValue || schema.placeholder || '-' }}</span>
+          <SchemaRenderer
+            v-else-if="subType === 'tpl'"
+            :schema="tplSchema"
+            :extra-data="watchData"
+          />
+          <SchemaRenderer v-else :schema="targetSchema" :extra-data="targetData" />
+          <button
+            v-if="copyable && copyContent"
+            type="button"
+            class="vamis-static__copy"
+            :data-tooltip="copyTip"
+            data-position="right"
+            :aria-label="copyTip"
+            @click.stop="copyText"
+          >
+            <IconMark :icon="copyIcon" img-class="inline-block size-4" />
+          </button>
+        </div>
+      </PopOverHost>
+    </QuickEditHost>
   </FormItem>
 </template>

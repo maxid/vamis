@@ -89,4 +89,26 @@ describe('PopOver portal contract', () => {
     })
     expect(menu.closest('.overlay-preview-clip')).toBeNull()
   })
+
+  it('teleports Static quickEdit popovers outside clipped ancestors', async () => {
+    const host = mountInClip({
+      type: 'form',
+      body: {
+        type: 'static',
+        name: 'static',
+        label: '静态展示',
+        value: 'aaa',
+        quickEdit: { type: 'number' },
+      },
+    })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-field-quick-edit-btn')?.click()
+    const layer = await vi.waitFor(() => {
+      const next = document.querySelector<HTMLElement>('.vamis-overlay .vamis-quick-edit-popover')
+      expect(next).toBeTruthy()
+      return next!
+    })
+    expect(layer.closest('.overlay-preview-clip')).toBeNull()
+  })
 })

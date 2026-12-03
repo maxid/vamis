@@ -210,10 +210,22 @@ alwaysApply: true
 - 触及：`panel` `form` `formitem`
 - 规则：Amis `Panel.tsx` `renderBody` / control className；`packages/vamis/src/renderers/Panel.vue`
 
+### static-xxx 不要再精确注册一份，否则绕过 Static 的 popOver
+- 踩过：`static-image` 精确注册 `StaticImage.vue`（只有 FormItem + Image），`static-date` 当 `date` 别名，Static 的 `test` 兜底吃不到。文档「展示其他组件」第一张图没有右侧放大镜，日期也可能丢掉表单项标签。
+- 稳定做法：`static-xxx` 一律走 Static 泛型（`alias` / `test`），子件用 `type: image` / `date` / `images` / `progress`。不要给 `static-image` 再注册一份壳。
+- 触及：`static` `image` `images` `date`
+- 规则：本文；`packages/vamis/src/register.ts`
+
+### static-xxx 子件按 Amis 字段读值，进度文案不要 round
+- 踩过：Static「展示其他组件」把 macaw / 五张图集改瘦，Images stub 还用 `item.src` + Tailwind `h-20 w-20`，进度条 `Math.round(66.66)` 变成 67%。
+- 稳定做法：文档主路径 schema 对标 Amis 同页。图集列表走 `name` / `value`，缩略图 `item.image`、原图 `originalSrc` 模板，复用 `Image`。默认进度文案 `${value}%`。Image `src` 对齐 `getPropValue`：先 `src`，再 `value`，再 `name`。
+- 触及：`static` `images` `progress` `image`
+- 规则：`.cursor/rules/site.mdc`；本文
+
 ### 活示例不要为对照制造差异
 - 踩过：复制 JSON/YAML 孪生围栏、用甲/乙当唯一后缀，对照去重后仍像「少了示例」，目录虚高。Service 曾把 Amis 的 `api` + Panel 改成静态 `data` + tpl，文档站文案/盒模型和 Amis 对不上。
 - 稳定做法：每个语义只留一份 `schema` 围栏；文案和 schema 对标 Amis 主路径；切格式走「编辑 Schema」双 Tab。对照对齐 mock，不要为了对照把活示例改瘦。
-- 触及：文档活示例（`badge` `nav` `wizard` `service` `button-group` `each` `list` `pagination` `chart` `picker` `transfer` `formula` `table` `tag` `crud`）
+- 触及：文档活示例（`badge` `nav` `wizard` `service` `button-group` `each` `list` `pagination` `chart` `picker` `transfer` `formula` `table` `tag` `crud` `static`）
 - 规则：`.cursor/rules/site.mdc`
 
 ### mock 响应与 schema 示例文案用 Vamis，不要抄 Amis 品牌
@@ -266,8 +278,8 @@ alwaysApply: true
 
 ### 表格列 PopOver 定位目标是整格 td；表单 static 是 right + 放大镜
 - 踩过：Amis `TableCell` `@PopOverable({ targetOutter: true })` 把 Overlay target 钉在单元格上，`placement: center` 相对列宽居中。Vamis 有 icon 时曾跟点击点走。后来又把表单 static 锚到 `width:100%` 的 host 上 `center`，320 层盖住整行控件槽，看起来像输入框。Amis `StaticFieldRenderer` 是 `@PopOver({ position: 'right' })`，target 仍是 14px 放大镜，层贴图标右缘。
-- 稳定做法：`td`/`th` 里 overlay target 用 `closest('td, th')`。表单 static / list / cards 锚按钮或 wrap，不要锚 100% host。static 默认 `defaultPosition: right`（作者 `popOver.position` 覆盖）。`left`/`right`/`top`/`bottom` 要进 `popOverPosition` 白名单。不要改 `overlayPosition` 的 center 算法去猜点击坐标。
-- 触及：`popOver` `table` `crud` `table2` `static` `list`
+- 稳定做法：`td`/`th` 里 overlay target 用 `closest('td, th')`。表单 static / list / cards 锚按钮或 wrap，不要锚 100% host。static 默认 `defaultPosition: right`（作者 `popOver.position` 覆盖）。`left`/`right`/`top`/`bottom` 要进 `popOverPosition` 白名单。不要改 `overlayPosition` 的 center 算法去猜点击坐标。表单 `.vamis-form-item .vamis-popover-host` 用 `align-items: flex-end`，放大镜贴图卡下沿（标题/说明那一行）；全局 `align-items: center` 会把图标垂直居中到缩略图。
+- 触及：`popOver` `table` `crud` `table2` `static` `list` `static-image`
 - 规则：本文；Amis `PopOver.tsx` `targetOutter`；`Form/Static.tsx` `@PopOver({ position: 'right' })`
 
 ### CRUD 底栏用 Pagination + statistics，不要自制上一页下一页
@@ -302,9 +314,14 @@ alwaysApply: true
 
 ### Amis 视觉 HOC 走 xxxHost，wrapControl 走 useFieldValue
 - 踩过：InputNumber 私有 250ms timer 对齐 wrapControl 后，InputText / Select 仍会立刻写 FormStore，debug JSON 狂刷；若把写域也做成 Host 又会多一层 fragment。
-- 稳定做法：有独立 DOM / 浮层才 `xxxHost`（`BadgeHost` / `PopOverHost`，单元格 Copyable / QuickEdit 应收成 Host）。`wrapControl` 的 tmp / 250ms / 提交 flush 只进 `useFieldValue`。只有连续输入显式 `reason: 'input'` 才去抖；省略 reason 立即写（Checkbox / Transfer / Combo 点选不能默認 lazy）。Combo 行域和表格 ValueHost 没有 submit flush，立即写。控件禁止再抄 `setTimeout(250)`。对照表见 HOC 映射 spec。
-- 触及：`input-number` `input-text` `textarea` `editor` FormItem `checkbox` `transfer` `combo`
-- 规则：`docs/superpowers/specs/2026-12-03-vamis-amis-hoc-mapping.md`；`packages/vamis/src/formContext.ts`
+- 稳定做法：有独立 DOM / 浮层才 `xxxHost`（`BadgeHost` / `PopOverHost` / `QuickEditHost`，单元格 Copyable 仍待收成 Host）。`wrapControl` 的 tmp / 250ms / 提交 flush 只进 `useFieldValue`。只有连续输入显式 `reason: 'input'` 才去抖；省略 reason 立即写（Checkbox / Transfer / Combo 点选不能默認 lazy）。Combo 行域和表格 ValueHost 没有 submit flush，立即写。控件禁止再抄 `setTimeout(250)`。对照表见 HOC 映射 spec。
+- 触及：`input-number` `input-text` `textarea` `editor` FormItem `checkbox` `transfer` `combo` `static`
+
+### QuickEdit 浮层切断父 Form，Host 不要 provideValueHost 包静态槽
+- 踩过：Teleport 仍走 provide/inject，浮层里的 InputNumber 会立刻写进外层 Form；`provide(undefined)` 切不断祖先，inject 会穿过吃到父表单。若 Host 自己 `provideValueHost` 包 slot，静态槽里别的表单项也会被抢走。嵌套 `wrapWithPanel` Form 还会 toast `Form.submitWithoutApi`。确认钮若立刻 snapshot，InputNumber 的 `await change` 还没 write。
+- 稳定做法：`QuickEditPane` 调 `provideQuickEditDraft(draft)`（完整 FormContext、无 flush hook，立即写草稿）+ 独立 ValueHost + `provideScoped(useScoped())`。Host 确认先 blur 再等微任务再 snapshot。Host 只包铅笔和 Overlay，不 provide 写域。文档 `type: number` 映射成 `input-number`，Amis 展示用 `number` 在 Vamis 不能编辑。
+- 触及：`static` `quickEdit`
+- 规则：`docs/superpowers/specs/2026-12-03-vamis-amis-hoc-mapping.md`；`packages/vamis/src/formContext.ts`；`packages/vamis/src/renderers/QuickEditHost.vue`
 
 ### 脱离表单的表单项走 useFieldValue，不要 `form?.setValue`
 - 踩过：表格列类型示例里开关和状态是同一个字段，开关改了状态列不动。不是 Table 或 Switch 单点：表单项只会 `form?.getValue` / `form?.setValue`，没有祖先表单时读不到数据链、写的值直接丢掉（约 130 处），Switch 退回组件本地态所以自己会动。Amis `wrapControl` 没有 formStore 时把变化交给最近的 `onChange`：`TableRow` 写回行，`Page` / `Service` / `Dialog` 写进本层 store；`TableCell` 也保留列 `name`。
@@ -775,8 +792,8 @@ alwaysApply: true
 
 ### Image 放大走独立 Gallery，不要 Dialog 塞一张图
 - 踩过：用普通 Dialog 预览对不上 Amis ImageGallery（黑底舞台、标题/说明、工具栏、Esc/点遮罩关）。`href` 和 `enlargeAble` 叠在一起还会抢点击。黑舞台一度按图片缩成 320px 矮条，关闭钮贴在条上，和 Amis `Modal size=full` 的 1010×（视口-60）对不上。
-- 稳定做法：`enlargeAble` 开独立 Teleport 层（`--z-modal`，永远黑底白字，不跟 `.dark` 换肤）。盒模型对齐 `Modal--full` + `.ImageGallery`：外边距 30、宽 `min(1010, 100%-60)`、高吃满视口减 60；舞台 `flex-grow:1; height:0`；关闭钮绝对定位在这块面板右上（标题行始终占 18+18，即使没文案）。关闭钮（含 Dialog / Drawer）只写 `data-tooltip="关闭"` / `data-position=left`，由共享 `DataTooltipHost` Teleport；不要原生 `title`，也不要恢复 CSS 伪元素。工具栏是白底 4px 圆角条、40×40 SVG（rotate/zoom/scale-origin），标签只进 tooltip，不要中文当按钮。`href` 与放大互斥。`click` 由组件自己派（宿主 `SELF_CLICK` 跳过），先 `onEvent` 再 `clickAction`；动作上下文要同时带 `overlay`，否则 `clickAction: dialog` 会空过。`type: images` 要做图集也挂同一层。
-- 触及：`image` `static-image` `chart`
+- 稳定做法：`enlargeAble` 开独立 Teleport 层（`--z-modal`，永远黑底白字，不跟 `.dark` 换肤）。盒模型对齐 `Modal--full` + `.ImageGallery`：外边距 30、宽 `min(1010, 100%-60)`、高吃满视口减 60；舞台 `flex-grow:1; height:0`；关闭钮绝对定位在这块面板右上（标题行始终占 18+18，即使没文案）。关闭钮（含 Dialog / Drawer）只写 `data-tooltip="关闭"` / `data-position=left`，由共享 `DataTooltipHost` Teleport；不要原生 `title`，也不要恢复 CSS 伪元素。缩略图放大入口对齐 Amis `Image-overlay-view-icon`：`data-tooltip` 走 `Image.zoomIn`（中文「查看大图」）、`data-position="bottom"`，不要只写 `aria-label`。工具栏是白底 4px 圆角条、40×40 SVG（rotate/zoom/scale-origin），标签只进 tooltip，不要中文当按钮。`href` 与放大互斥。`click` 由组件自己派（宿主 `SELF_CLICK` 跳过），先 `onEvent` 再 `clickAction`；动作上下文要同时带 `overlay`，否则 `clickAction: dialog` 会空过。`type: images` 要做图集也挂同一层。
+- 触及：`image` `static-image` `images` `chart`
 - 规则：本文；Amis `ImageGallery.tsx` `size="full"` / `_modal.scss` `Modal--full` / `_image-gallery.scss`
 
 ### 未注册的 actionType + componentId 要落到目标 doAction

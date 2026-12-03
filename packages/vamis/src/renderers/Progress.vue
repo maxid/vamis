@@ -2,9 +2,9 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   eachResolvedValue,
-  filterTpl,
   isProgressBgClass,
   progressCircleStroke,
+  progressLabel,
   progressMapColor,
   resolveValue,
   useData,
@@ -35,8 +35,7 @@ const strokeWidth = computed(() => {
 const showLabel = computed(() => props.schema.showLabel !== false)
 const label = computed(() => {
   if (!showLabel.value) return ''
-  if (props.schema.valueTpl != null) return filterTpl(String(props.schema.valueTpl), { ...data.value, value: value.value })
-  return `${Math.round(value.value)}%`
+  return progressLabel(value.value, props.schema.valueTpl, data.value)
 })
 /** 对齐 Amis Progress.getLevelColor：字符串档位阈值 `(index+1)*span`，不是 floor。`bg-*` 是 class。 */
 const mapColor = computed(() => progressMapColor(props.schema.map, value.value))
@@ -105,7 +104,7 @@ onBeforeUnmount(() => scoped?.unregister(progressApi as never))
             class="vamis-progress__bar"
             :class="[barClass, { 'vamis-progress__stripe': stripe, 'vamis-progress__animate': animate }]"
             :style="{ width: `${value}%`, height: `${strokeWidth}px`, background: barBackground }"
-            :title="`${Math.round(value)}%`"
+            :title="progressLabel(value, schema.valueTpl, data)"
           />
         </div>
       </div>

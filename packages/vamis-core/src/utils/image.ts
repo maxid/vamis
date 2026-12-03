@@ -1,6 +1,6 @@
 /** Image 展示。对齐 Amis：默认 110×110 缩略图；height/width / thumbMode 走模板插值。 */
 
-import { filterTpl } from '../formula'
+import { filterTpl, resolveValue } from '../formula'
 import type { PlainObject } from '../types'
 
 export type ImageThumbMode = 'contain' | 'cover' | 'w-full' | 'h-full' | 'h-stretch'
@@ -76,6 +76,9 @@ export function imageSrc(schema: unknown, data: PlainObject = {}): string {
   if (fromSchema != null && fromSchema !== false && fromSchema !== '') {
     return filterTpl(String(fromSchema), data)
   }
+  if (rec.value != null && rec.value !== false && rec.value !== '') {
+    return typeof rec.value === 'string' ? filterTpl(rec.value, data) : String(rec.value)
+  }
   const name = String(rec.name || '')
   if (name && data[name] != null) return filterTpl(String(data[name]), data)
   return ''
@@ -146,6 +149,54 @@ export function imageScaleNumber(raw: unknown, data: PlainObject, fallback: numb
   const text = tpl(raw, data)
   const num = text ? Number(text) : Number(raw)
   return Number.isFinite(num) ? num : fallback
+}
+
+function isPlainItem(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Amis Images：`source` 变量 / `value` / `name` / `options`；字符串按 delimiter 拆。 */
+export function imagesList(schema: unknown, data: PlainObject = {}): unknown[] {
+  const rec = asRecord(schema)
+  const source = rec.source
+  let list: unknown
+  if (typeof source === 'string' && (source.includes('${') || /^\$[A-Za-z_]/.test(source))) {
+    list = resolveValue(source, data)
+  } else {
+    const value =
+      rec.value !== undefined && rec.value !== null
+        ? rec.value
+        : typeof rec.name === 'string' && rec.name
+          ? data[rec.name]
+          : undefined
+    if (Array.isArray(value) || typeof value === 'string') list = value
+    else if (Array.isArray(rec.options)) list = rec.options
+  }
+  const delimiter = rec.delimiter == null || rec.delimiter === '' ? ',' : String(rec.delimiter)
+  if (typeof list === 'string') list = list.split(delimiter)
+  else if (list != null && !Array.isArray(list)) list = [list]
+  return Array.isArray(list) ? list : []
+}
+
+/** Amis Images 缩略图：作者 `src` 模板，否则 `item.image`，不要先读原图 `item.src`。 */
+export function imagesItemSrc(schema: unknown, item: unknown): string {
+  const rec = asRecord(schema)
+  const data = isPlainItem(item) ? item : {}
+  if (rec.src != null && rec.src !== false && rec.src !== '') return filterTpl(String(rec.src), data)
+  if (typeof item === 'string') return item
+  if (isPlainItem(item) && item.image != null && item.image !== '') return String(item.image)
+  return item == null ? '' : String(item)
+}
+
+/** Amis Images 原图：作者 `originalSrc` 模板，否则 `item.src`。 */
+export function imagesItemOriginalSrc(schema: unknown, item: unknown, fallback = ''): string {
+  const rec = asRecord(schema)
+  const data = isPlainItem(item) ? item : {}
+  if (rec.originalSrc != null && rec.originalSrc !== false && rec.originalSrc !== '') {
+    return filterTpl(String(rec.originalSrc), data)
+  }
+  if (isPlainItem(item) && item.src != null && item.src !== '') return String(item.src)
+  return fallback
 }
 
 /** Amis ImageField zoom：`scale` 是百分点，正放大负缩小；夹在 minScale/maxScale。 */

@@ -115,6 +115,8 @@ describe('popOver renderer / docs', () => {
     expect(css).toContain('.vamis-overlay--popover')
     expect(css).toContain('z-index: var(--z-popover, 1400)')
     expect(css).toContain('.vamis-list-field__value .vamis-popover-host')
+    expect(css).toContain('.vamis-form-item .vamis-popover-host')
+    expect(css).toMatch(/\.vamis-form-item \.vamis-popover-host \{[^}]*align-items: flex-end/)
     expect(css).toContain('top: 0.125em')
     expect(css).toContain('.vamis-list-field__label')
     expect(css).toContain('[data-vamis-list-items]')

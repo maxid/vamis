@@ -1,29 +1,13 @@
+import { filterTpl, formatInputDate, normalizeDate, type SchemaObject } from '@vamis/core'
+
 export function pad(value: number) {
   return String(value).padStart(2, '0')
 }
 
 export function parseDate(raw: unknown): Date | null {
-  if (raw == null || raw === '') return null
-  if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw
-  if (typeof raw === 'number') {
-    const ms = raw < 1e12 ? raw * 1000 : raw
-    const date = new Date(ms)
-    return Number.isNaN(date.getTime()) ? null : date
-  }
-  const date = new Date(String(raw))
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
-export function formatDate(raw: unknown, pattern: string): string {
-  const date = parseDate(raw)
-  if (!date) return raw == null ? '' : String(raw)
-  return pattern
-    .replace(/YYYY/g, String(date.getFullYear()))
-    .replace(/MM/g, pad(date.getMonth() + 1))
-    .replace(/DD/g, pad(date.getDate()))
-    .replace(/HH/g, pad(date.getHours()))
-    .replace(/mm/g, pad(date.getMinutes()))
-    .replace(/ss/g, pad(date.getSeconds()))
+  const date = normalizeDate(raw, typeof raw === 'number' && raw < 1e12 ? 'X' : undefined)
+  if (!date || !date.isValid()) return null
+  return date.toDate()
 }
 
 export function defaultDatePattern(type?: string) {
@@ -33,7 +17,25 @@ export function defaultDatePattern(type?: string) {
   return 'YYYY-MM-DD'
 }
 
-import { filterTpl } from '@vamis/core'
+/** Amis DateField：默认 `valueFormat: X`，展示 `format` / `displayFormat`。 */
+export function formatStaticDate(
+  raw: unknown,
+  type?: string,
+  schema?: SchemaObject | { format?: unknown; displayFormat?: unknown; valueFormat?: unknown },
+): string {
+  if (raw == null || raw === '') return ''
+  const rec = schema || {}
+  const valueFormat =
+    rec.valueFormat != null && rec.valueFormat !== '' ? String(rec.valueFormat) : 'X'
+  const pattern = String(rec.displayFormat || rec.format || defaultDatePattern(type))
+  const date = normalizeDate(raw, valueFormat)
+  if (!date || !date.isValid()) return String(raw)
+  return formatInputDate(date, pattern)
+}
+
+export function formatDate(raw: unknown, pattern: string): string {
+  return formatStaticDate(raw, undefined, { format: pattern })
+}
 
 export function readValue(schema: { value?: unknown; name?: string }, data: Record<string, any>) {
   const value =

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { isProgressBgClass, progressCircleStroke, progressMapColor } from '../src/utils/progress'
+import { isProgressBgClass, progressCircleStroke, progressLabel, progressMapColor } from '../src/utils/progress'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => readFileSync(resolve(here, rel), 'utf8')
@@ -15,6 +15,7 @@ describe('progress', () => {
       "'dashboard'",
       'gapDegree',
       'valueTpl',
+      'progressLabel',
       'threshold',
       'showThresholdText',
       "action?.actionType === 'reset'",
@@ -37,6 +38,12 @@ describe('progress', () => {
       '## 动作表',
     ])
       expect(doc).toContain(h)
+  })
+
+  it('default valueTpl keeps 66.66 instead of rounding to 67', () => {
+    expect(progressLabel(66.66)).toBe('66.66%')
+    expect(progressLabel(66.66, '${value}%')).toBe('66.66%')
+    expect(progressLabel(80, '${value}%')).toBe('80%')
   })
 
   it('getLevelColor buckets match Amis (index+1)*span, not floor', () => {

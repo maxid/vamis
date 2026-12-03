@@ -17,6 +17,7 @@ describe('static', () => {
     expect(vue).toContain('copyable')
     expect(vue).toContain('schema.placeholder || \'-\'')
     expect(vue).toContain('borderMode')
+    expect(vue).toContain('QuickEditHost')
   })
 
   it('reads static form item values through the shared data chain', () => {
@@ -27,22 +28,23 @@ describe('static', () => {
     expect(vue).not.toContain('form?.getValue')
   })
 
-  it('doc covers the Amis static chapters and the quickEdit gap', () => {
+  it('doc covers the Amis static chapters including live quickEdit', () => {
     const doc = read('../../../website/src/components/form/static.md')
     for (const heading of [
       '## 基本用法',
       '## 数据域变量映射',
       '## 展示其他组件',
-      '## 快速编辑（未接）',
+      '## 快速编辑',
       '## 弹出框（popOver）',
       '## 属性表',
       '## 和 Amis 文档的差异',
     ]) {
       expect(doc).toContain(heading)
     }
+    expect(doc).not.toContain('## 快速编辑（未接）')
     expect(doc).toContain('static-json')
     expect(doc).toContain('copyable')
     expect(doc).toContain('quickEdit')
-    expect(doc).toContain('**未接**')
+    expect(doc).toContain('"type": "number"')
   })
 })
