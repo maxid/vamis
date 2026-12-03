@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { computed } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   applyFormItemDefaults,
   applyServerErrors,
@@ -27,12 +30,102 @@ import {
 } from '../src/utils/form-item'
 import { comboApplyRadio, comboChildSchema, comboItemMode, formLayoutSkipCol, groupChildSchema, groupFormMode } from '../src/utils/form-group'
 import { resetStatusStore, setStatusStatic, statusStaticOf } from '../src/status-store'
+import { createFormItemLazyWrite } from '../src/utils/form-item-lazy'
 import { getPathValue } from '../src/utils/path-value'
 import { validateValue } from '../src/validate'
+
+const here = dirname(fileURLToPath(import.meta.url))
 
 describe('form lazy change', () => {
   it('matches Amis wrapControl lazyEmitChange 250ms', () => {
     expect(FORM_ITEM_LAZY_CHANGE_MS).toBe(250)
+  })
+
+  it('keeps tmp immediately and commits after trailing delay', () => {
+    vi.useFakeTimers()
+    try {
+      const store: Record<string, unknown> = {}
+      const writer = createFormItemLazyWrite({
+        getCommitted: (name) => store[name],
+        commit: (name, value) => {
+          store[name] = value
+        },
+      })
+      writer.set('n', '12', 'input')
+      expect(writer.get('n')).toBe('12')
+      expect(store.n).toBeUndefined()
+      vi.advanceTimersByTime(249)
+      expect(store.n).toBeUndefined()
+      vi.advanceTimersByTime(1)
+      expect(store.n).toBe('12')
+      expect(writer.get('n')).toBe('12')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('resets the trailing timer and flushes on demand', () => {
+    vi.useFakeTimers()
+    try {
+      const store: Record<string, unknown> = {}
+      const writer = createFormItemLazyWrite({
+        getCommitted: (name) => store[name],
+        commit: (name, value) => {
+          store[name] = value
+        },
+      })
+      writer.set('n', '1', 'input')
+      vi.advanceTimersByTime(200)
+      writer.set('n', '12', 'input')
+      vi.advanceTimersByTime(249)
+      expect(store.n).toBeUndefined()
+      writer.flush()
+      expect(store.n).toBe('12')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('writes immediately for omitted reason and non-input reasons', () => {
+    const store: Record<string, unknown> = {}
+    const writer = createFormItemLazyWrite({
+      getCommitted: (name) => store[name],
+      commit: (name, value) => {
+        store[name] = value
+      },
+    })
+    writer.set('n', 1)
+    expect(store.n).toBe(1)
+    expect(writer.pending('n')).toBe(false)
+    writer.set('n', 0, 'action')
+    expect(store.n).toBe(0)
+    expect(writer.pending('n')).toBe(false)
+  })
+
+  it('does not keep wrapControl debounce inside InputNumber', () => {
+    const vue = readFileSync(
+      resolve(here, '../../vamis/src/renderers/form/InputNumber.vue'),
+      'utf8',
+    )
+    expect(vue).not.toMatch(/writeTimer|FORM_ITEM_LAZY_CHANGE_MS/)
+  })
+
+  it('typing controls opt into wrapControl debounce with reason input', () => {
+    const files = [
+      'InputNumber.vue',
+      'InputText.vue',
+      'Textarea.vue',
+      'Editor.vue',
+      'DiffEditor.vue',
+      'InputRichText.vue',
+      'InputVerificationCode.vue',
+    ]
+    for (const file of files) {
+      const vue = readFileSync(resolve(here, '../../vamis/src/renderers/form', file), 'utf8')
+      expect(vue, file).toMatch(/setValue[\s\S]{0,80}['"]input['"]|writeValue[\s\S]{0,40}['"]input['"]/)
+    }
+    const search = readFileSync(resolve(here, '../../vamis/src/renderers/SearchBox.vue'), 'utf8')
+    expect(search).toMatch(/setValue\([^;]*['"]input['"]/)
   })
 })
 

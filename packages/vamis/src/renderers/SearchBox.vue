@@ -15,7 +15,7 @@ const local = ref(props.schema.value ?? '')
 const value = computed({
   get: () => controlInputValue(props.schema.name && form ? fieldApi.getValue(props.schema.name) : local.value),
   set: (next) => {
-    if (props.schema.name && form) fieldApi.setValue(props.schema.name, next)
+    if (props.schema.name && form) fieldApi.setValue(props.schema.name, next, 'input')
     else local.value = next
   },
 })
