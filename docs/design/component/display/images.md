@@ -1,19 +1,19 @@
 # Images 图片集 · `images` 设计
 
-> 状态：**进行中 50%** · 复杂度：**XL 特重**
+> 状态：**进行中 58%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/images) · Amis：`/zh-CN/components/images`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Images 当前是**缩略图平铺**（32 行）：source 变量/options/list/value，固定 80×80 object-cover。没有画廊/预览/删除/排序/标题/列数/懒加载；50% 是真实缺口。
+Images 缩略图平铺已复用 `Image`（`item.image` / `originalSrc` / `thumbRatio`）。`enlargeAble` 放大走共享 ImageGallery，整组 list 进底栏缩略图条。仍缺 `displayMode: full`、瀑布流 `sortType`、删除/排序。
 
 ## 1. 边界与优先级（先读）
 
 1. **数据**：source `$var` 从 data 取；否则 options/list/value；非数组兜底。
 2. **项**：string 或 `{src,url,image}`；空 src 仍渲染 img（浏览器裂图），需明确。
 3. **布局**：固定 h-20 w-20；没有列数/响应式/标题。
-4. **交互**：无预览/画廊/删除/排序；不要按 gallery 验收。
+4. **交互**：`enlargeAble` 放大已接整组图集底栏；删除/排序/`displayMode: full` 未接。
 5. **包边界**：无 `<style>`、无 fetch；images token。
 
 ### 边界用例
@@ -38,13 +38,14 @@ Images 当前是**缩略图平铺**（32 行）：source 变量/options/list/val
 |---|---|---|
 | source/options/list | 数据 | 已接 |
 | 项 src/url/image | 项 | 已接 |
-| 列数/预览/删除/排序 | 目标 | 未接 |
+| enlargeAble / enlargeWithGallary | 放大图集 | 已接 |
+| 列数/删除/排序/`displayMode: full` | 目标 | 未接 |
 | 事件/动作 | 目标 | 未接 |
 
 ## 4. 架构
 
-- [`Images.vue`](../../../../packages/vamis/src/renderers/Images.vue)：list/srcOf。
-- [`Image`](image.md)：单图（未复用）。
+- [`Images.vue`](../../../../packages/vamis/src/renderers/Images.vue)：list + `imagesGalleryItems` 传给 Image。
+- [`Image`](image.md) / [`ImageGallery.vue`](../../../../packages/vamis/src/overlay/ImageGallery.vue)：单图与放大层。
 
 ## 5. 样式
 
@@ -52,7 +53,7 @@ Images 当前是**缩略图平铺**（32 行）：source 变量/options/list/val
 
 ## 6. 缺口
 
-画廊/删除/排序/列数/裂图/深色。
+`displayMode: full`、瀑布流 `sortType`、删除/排序、`hoverMode`、`themeCss`。
 
 ## 7. 验收
 

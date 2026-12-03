@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   overlayContainerFrom,
   overlayIsMobile,
@@ -36,6 +36,11 @@ const ty = ref(0)
 const dragging = ref(false)
 const start = { x: 0, y: 0, tx: 0, ty: 0 }
 const stage = ref<HTMLElement | null>(null)
+const scrollBar = ref<HTMLElement | null>(null)
+const scrollLeading = ref(true)
+const scrollTrailing = ref(true)
+let scrollHoldTimer: ReturnType<typeof setInterval> | undefined
+let scrollBarObserver: ResizeObserver | undefined
 
 const item = computed(() => props.items[current.value] || props.items[0])
 const showStrip = computed(
@@ -69,6 +74,50 @@ function go(next: number) {
   if (next < 0 || next >= props.items.length) return
   current.value = next
   resetView()
+  nextTick(() => {
+    scrollActiveIntoView()
+    updateScrollBar()
+  })
+}
+
+function updateScrollBar() {
+  const el = scrollBar.value
+  if (!el) {
+    scrollLeading.value = true
+    scrollTrailing.value = true
+    return
+  }
+  const inner = el.firstElementChild as HTMLElement | null
+  if (!inner) return
+  scrollLeading.value = el.scrollLeft <= 0
+  scrollTrailing.value = el.offsetWidth + el.scrollLeft >= inner.offsetWidth - 1
+}
+
+function scrollActiveIntoView() {
+  const item = scrollBar.value?.querySelector(`[data-index="${current.value}"]`)
+  item?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
+}
+
+function stopScrollHold() {
+  if (scrollHoldTimer) {
+    clearInterval(scrollHoldTimer)
+    scrollHoldTimer = undefined
+  }
+  window.removeEventListener('mouseup', stopScrollHold)
+}
+
+function scrollHold(direction: 1 | -1) {
+  const el = scrollBar.value
+  if (!el) return
+  const inner = el.firstElementChild as HTMLElement | null
+  if (!inner) return
+  const gap = inner.offsetWidth - el.offsetWidth
+  el.scrollTo({ left: el.scrollLeft + gap * 0.1 * direction, top: 0, behavior: 'smooth' })
+  stopScrollHold()
+  scrollHoldTimer = setInterval(() => {
+    el.scrollTo({ left: el.scrollLeft + 5 * direction, top: 0, behavior: 'smooth' })
+  }, 50)
+  window.addEventListener('mouseup', stopScrollHold)
 }
 
 function onToolbar(action: ImageToolbarAction) {
@@ -144,11 +193,21 @@ function onKey(event: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   stage.value?.addEventListener('wheel', onWheel, { passive: false })
+  nextTick(() => {
+    updateScrollBar()
+    scrollActiveIntoView()
+    if (scrollBar.value && typeof ResizeObserver !== 'undefined') {
+      scrollBarObserver = new ResizeObserver(() => updateScrollBar())
+      scrollBarObserver.observe(scrollBar.value)
+    }
+  })
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('mousemove', onMouseMove)
   window.removeEventListener('mouseup', onMouseUp)
+  stopScrollHold()
+  scrollBarObserver?.disconnect()
   stage.value?.removeEventListener('wheel', onWheel)
 })
 
@@ -228,14 +287,39 @@ const mobile = overlayIsMobile(undefined, env)
         </div>
         <div v-if="showStrip" class="vamis-image-gallery__footer">
           <button
-            v-for="(thumb, i) in items"
-            :key="i"
             type="button"
-            class="vamis-image-gallery__thumb"
-            :class="{ 'is-active': i === current }"
-            @click="go(i)"
+            class="vamis-image-gallery__list-nav is-prev"
+            :class="{ 'is-disabled': scrollLeading }"
+            :disabled="scrollLeading"
+            aria-label="向左滚动"
+            @mousedown.prevent="scrollHold(-1)"
           >
-            <img :src="thumb.src" alt="" />
+            <VamisIcon name="left-arrow" />
+          </button>
+          <div ref="scrollBar" class="vamis-image-gallery__items-wrap" @scroll="updateScrollBar">
+            <div class="vamis-image-gallery__items">
+              <button
+                v-for="(thumb, i) in items"
+                :key="i"
+                type="button"
+                class="vamis-image-gallery__thumb"
+                :class="{ 'is-active': i === current }"
+                :data-index="i"
+                @click="go(i)"
+              >
+                <img :src="thumb.src" alt="" />
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="vamis-image-gallery__list-nav is-next"
+            :class="{ 'is-disabled': scrollTrailing }"
+            :disabled="scrollTrailing"
+            aria-label="向右滚动"
+            @mousedown.prevent="scrollHold(1)"
+          >
+            <VamisIcon name="right-arrow" />
           </button>
         </div>
       </div>

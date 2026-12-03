@@ -792,8 +792,8 @@ alwaysApply: true
 
 ### Image 放大走独立 Gallery，不要 Dialog 塞一张图
 - 踩过：用普通 Dialog 预览对不上 Amis ImageGallery（黑底舞台、标题/说明、工具栏、Esc/点遮罩关）。`href` 和 `enlargeAble` 叠在一起还会抢点击。黑舞台一度按图片缩成 320px 矮条，关闭钮贴在条上，和 Amis `Modal size=full` 的 1010×（视口-60）对不上。
-- 稳定做法：`enlargeAble` 开独立 Teleport 层（`--z-modal`，永远黑底白字，不跟 `.dark` 换肤）。盒模型对齐 `Modal--full` + `.ImageGallery`：外边距 30、宽 `min(1010, 100%-60)`、高吃满视口减 60；舞台 `flex-grow:1; height:0`；关闭钮绝对定位在这块面板右上（标题行始终占 18+18，即使没文案）。关闭钮（含 Dialog / Drawer）只写 `data-tooltip="关闭"` / `data-position=left`，由共享 `DataTooltipHost` Teleport；不要原生 `title`，也不要恢复 CSS 伪元素。缩略图放大入口对齐 Amis `Image-overlay-view-icon`：`data-tooltip` 走 `Image.zoomIn`（中文「查看大图」）、`data-position="bottom"`，不要只写 `aria-label`。工具栏是白底 4px 圆角条、40×40 SVG（rotate/zoom/scale-origin），标签只进 tooltip，不要中文当按钮。`href` 与放大互斥。`click` 由组件自己派（宿主 `SELF_CLICK` 跳过），先 `onEvent` 再 `clickAction`；动作上下文要同时带 `overlay`，否则 `clickAction: dialog` 会空过。`type: images` 要做图集也挂同一层。
-- 触及：`image` `static-image` `images` `chart`
+- 稳定做法：`enlargeAble` 开独立 Teleport 层（`--z-modal`，永远黑底白字，不跟 `.dark` 换肤）。盒模型对齐 `Modal--full` + `.ImageGallery`：外边距 30、宽 `min(1010, 100%-60)`、高吃满视口减 60；舞台 `flex-grow:1; height:0`；关闭钮绝对定位在这块面板右上（标题行始终占 18+18，即使没文案）。关闭钮（含 Dialog / Drawer）只写 `data-tooltip="关闭"` / `data-position=left`，由共享 `DataTooltipHost` Teleport；不要原生 `title`，也不要恢复 CSS 伪元素。缩略图放大入口对齐 Amis `Image-overlay-view-icon`：`data-tooltip` 走 `Image.zoomIn`（中文「查看大图」）、`data-position="bottom"`，不要只写 `aria-label`。工具栏是白底 4px 圆角条、40×40 SVG（rotate/zoom/scale-origin），标签只进 tooltip，不要中文当按钮。`href` 与放大互斥。`click` 由组件自己派（宿主 `SELF_CLICK` 跳过），先 `onEvent` 再 `clickAction`；动作上下文要同时带 `overlay`，否则 `clickAction: dialog` 会空过。`type: images` 必须把整组 `list` 传给 Image（`galleryItems` + `galleryIndex`），对齐 Amis `Images.handleEnlarge` 的 `info.list`；只传当前一张时 `items.length === 1`，底栏缩略图条不会出现。`enlargeWithGallary === false` 才关底栏。底栏盒模型对齐 `_image-gallery.scss`：`#222` / min 74 / 54 缩略图 / 左右 list 箭头。
+- 触及：`image` `static-image` `images` `static-images` `chart`
 - 规则：本文；Amis `ImageGallery.tsx` `size="full"` / `_modal.scss` `Modal--full` / `_image-gallery.scss`
 
 ### 未注册的 actionType + componentId 要落到目标 doAction

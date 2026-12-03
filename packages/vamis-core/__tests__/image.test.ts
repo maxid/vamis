@@ -14,6 +14,8 @@ import {
   imageThumbRatio,
   imageTitle,
   imageZoomNext,
+  imageEnlargeWithGallary,
+  imagesGalleryItems,
   imagesItemOriginalSrc,
   imagesItemSrc,
   imagesList,
@@ -95,11 +97,27 @@ describe('images list', () => {
     expect(imagesItemSrc({}, thumbs[0])).toBe('a-thumb.jpg')
     expect(imagesItemOriginalSrc({ originalSrc: '${src}' }, thumbs[0], 'a-thumb.jpg')).toBe('a.jpg')
   })
+
+  it('builds the enlarge gallery list so the footer strip has every thumb', () => {
+    expect(imagesGalleryItems({}, thumbs)).toEqual([
+      { src: 'a-thumb.jpg', originalSrc: 'a.jpg', title: undefined, caption: undefined },
+      { src: 'b-thumb.jpg', originalSrc: 'b.jpg', title: undefined, caption: undefined },
+    ])
+    expect(
+      imagesGalleryItems(
+        {},
+        [{ image: 't.jpg', src: 'o.jpg', title: '湖', description: '岸边' }],
+      ),
+    ).toEqual([{ src: 't.jpg', originalSrc: 'o.jpg', title: '湖', caption: '岸边' }])
+    expect(imageEnlargeWithGallary({})).toBe(true)
+    expect(imageEnlargeWithGallary({ enlargeWithGallary: false })).toBe(false)
+  })
 })
 
 describe('image renderer / docs', () => {
   it('registers enlarge overlay, original mode, static-image, and gallery', () => {
     const image = readFileSync(resolve(here, '../../vamis/src/renderers/Image.vue'), 'utf8')
+    const images = readFileSync(resolve(here, '../../vamis/src/renderers/Images.vue'), 'utf8')
     const gallery = readFileSync(resolve(here, '../../vamis/src/overlay/ImageGallery.vue'), 'utf8')
     const register = readFileSync(resolve(here, '../../vamis/src/register.ts'), 'utf8')
     const host = readFileSync(resolve(here, '../src/SchemaRenderer.vue'), 'utf8')
@@ -114,10 +132,17 @@ describe('image renderer / docs', () => {
     expect(image).toContain('data-tooltip')
     expect(image).toContain('data-position="bottom"')
     expect(image).toContain('ImageGallery')
+    expect(image).toContain('galleryItems')
+    expect(images).toContain('gallery-items')
+    expect(images).toContain('gallery-index')
+    expect(images).toContain('imagesGalleryItems')
     expect(image).toContain("actionType === 'preview'")
     expect(image).toContain("actionType === 'zoom'")
     expect(image).toContain('clickAction')
     expect(gallery).toContain('vamis-image-gallery')
+    expect(gallery).toContain('vamis-image-gallery__footer')
+    expect(gallery).toContain('vamis-image-gallery__list-nav')
+    expect(gallery).toContain('vamis-image-gallery__items-wrap')
     expect(gallery).toContain('rotateLeft')
     expect(gallery).toContain('data-tooltip="关闭"')
     expect(gallery).toContain('data-position="left"')
@@ -132,6 +157,9 @@ describe('image renderer / docs', () => {
     expect(css).toContain('--image-gallery-gutter: 30px')
     expect(css).toContain('--image-gallery-toolbar-bg: var(--white)')
     expect(css).toContain('--image-gallery-tool: 40px')
+    expect(css).toContain('--image-gallery-footer-bg:')
+    expect(css).toContain('--image-gallery-thumb: 54px')
+    expect(css).toMatch(/\.vamis-image-gallery__footer \{[^}]*min-height:\s*var\(--image-gallery-footer-min\)/)
     expect(tooltipHost).toContain('VamisTooltipLayer')
     expect(css).toContain('.vamis-tooltip-attr-host .vamis-tooltip')
     expect(gallery).toContain('vamis-image-gallery__title')

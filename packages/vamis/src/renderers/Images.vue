@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
+  imageEnlargeWithGallary,
+  imagesGalleryItems,
   imagesItemOriginalSrc,
   imagesItemSrc,
   imagesList,
@@ -11,6 +13,7 @@ import Image from './Image.vue'
 const props = defineProps<{ schema: SchemaObject; data?: Record<string, any> }>()
 const data = computed(() => props.data || {})
 const list = computed(() => imagesList(props.schema, data.value))
+const galleryItems = computed(() => imagesGalleryItems(props.schema, list.value))
 const placeholder = computed(() => {
   const raw = props.schema.placeholder
   return raw == null || raw === '' ? '暂无图片' : String(raw)
@@ -28,6 +31,7 @@ function itemSchema(item: unknown): SchemaObject {
     thumbMode: props.schema.thumbMode,
     thumbRatio: props.schema.thumbRatio,
     enlargeAble: props.schema.enlargeAble === true,
+    enlargeWithGallary: imageEnlargeWithGallary(props.schema),
     showToolbar: props.schema.showToolbar === true,
     toolbarActions: props.schema.toolbarActions,
   } as SchemaObject
@@ -42,7 +46,12 @@ function itemData(item: unknown): Record<string, unknown> {
   <div class="vamis-images-field">
     <div v-if="list.length" class="vamis-images">
       <div v-for="(item, i) in list" :key="i" class="vamis-images__item">
-        <Image :schema="itemSchema(item)" :data="itemData(item)" />
+        <Image
+          :schema="itemSchema(item)"
+          :data="itemData(item)"
+          :gallery-items="galleryItems"
+          :gallery-index="i"
+        />
       </div>
     </div>
     <p v-else class="vamis-images__empty">{{ placeholder }}</p>

@@ -84,6 +84,7 @@ flowchart LR
 
 **最近交付**
 
+- **图集放大底栏缩略图条（2026-12-03）**：Amis `Images.handleEnlarge` 把整组 `list` 交给 ImageGallery，底栏才画 `ImageGallery-footer`。Vamis 原先每张图只传自己，`items.length === 1` 底栏不出。现在 `imagesGalleryItems` 生成整组，`Images` 把 `galleryItems` + `galleryIndex` 传给 `Image`；底栏对齐 74 高 / `#222` / 54 缩略图 / 左右滚动箭头。`enlargeWithGallary: false` 才关底栏。
 - **Static「展示其他组件」对齐 Amis 同页（2026-12-03）**：文档主路径恢复 macaw / 五张图集 / 图片自带放大；进度文案 `${value}%` 不再 `Math.round`（66.66%）；图集缩略图读 `item.image` 并复用 `Image`。`static-image` / `static-date` 收回 Static 泛型，第一张图才有右侧 popOver 放大镜；表单 host `align-items: flex-end`，图标贴图卡下沿。`enlargeAble` 悬停入口走 `data-tooltip` + `Image.zoomIn`（「查看大图」/ bottom），与 Amis `Image-overlay-view-icon` 同一条通道。Image `src` 对齐 `getPropValue`（src → value → name）。
 - **Static quickEdit 收口 100%（2026-12-03）**：对齐 Amis `@QuickEdit()`，共享 `QuickEditHost` + `QuickEditPane`。默认 PopOver 铅笔（`VamisIcon edit`）、取消/确认、Esc、同时只开一层；`type: number` 映射 `input-number`；`mode: inline` 直接换控件；`saveImmediately.api` 先 ajax 再写字段。Pane `provideQuickEditDraft`，不套父 Form、不 toast「已提交」。文档主路径补「可快速编辑」活示例，章节顺序跟 Amis（基本用法 → 数据域变量映射 → 展示其他组件 → 快速编辑 → popOver）。双站已核；深色浮层底 `fill-11`、z 1400、min 320 / max 640。对照桌面 / 移动 **6/6**（P0 0）。Table / CRUD 仍私有行内编辑；`themeCss` 不计本页缺口。
 - **InputNumber 收口 100%（2026-12-03）**：Amis 6.13 本页属性表没有 `themeCss`，它是编辑器 CustomStyle 工厂 HOC，不是 Number 专属缺口。Select / Transfer 早已 100% 且同样没接这条管道；把 Number 停在 92% 是误用了「布局壳不得用缺 themeCss 进 80%」那条打回。双站章节、属性/事件/动作、native-number、单位 Overlay、深色均已核。对照桌面 / 移动 **11/12**（P0 0，余 Amis 展示串 `$111,111%` 探针）。进度 92%→**100%**。
