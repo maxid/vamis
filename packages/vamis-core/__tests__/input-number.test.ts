@@ -8,6 +8,7 @@ import {
   NUMBER_STEP_INTERVAL,
   decimalAdd,
   filterNumberProp,
+  formatNumberAffixed,
   formatNumberValue,
   getNumberPrecision,
   normalizeNumberPrecision,
@@ -62,6 +63,12 @@ describe('input-number math', () => {
     expect(numberFormatter(1234.5, 2)).toBe('1,234.50')
   })
 
+  it('keeps suffix on focus and hides it only while typing at the end', () => {
+    expect(formatNumberAffixed('111,111', '$', '%', false, true)).toBe('$111,111%')
+    expect(formatNumberAffixed('111,111', '$', '%', true, true)).toBe('$111,111')
+    expect(formatNumberAffixed('111,111', '$', '%', true, false)).toBe('$111,111%')
+  })
+
   it('decimalAdd avoids 0.1 + 0.2 drift', () => {
     expect(decimalAdd(0.1, 0.2)).toBe('0.3')
     expect(numberStepValue(1, 0.1, 1, 1, false)).toBe(1.1)
@@ -91,6 +98,8 @@ describe('input-number chrome', () => {
     expect(css).toContain('--number-handler-w: 24px')
     expect(css).toContain('--number-unit-min: 56px')
     expect(css).toContain('--number-pad-x: 10px')
+    expect(css).toContain('--number-enhance-btn: 24px')
+    expect(css).toContain('--number-enhance-icon: var(--fontSizeSm)')
   })
 
   it('focus glow wraps the whole Number group; enhance stays shrink-to-fit', () => {
@@ -101,8 +110,10 @@ describe('input-number chrome', () => {
     expect(css).toContain('.vamis-number-control.is-unit-focus')
     expect(css).toContain('.vamis-select__item.is-highlight')
     expect(css).toContain('.vamis-number-control:has(> .vamis-number.is-enhance):not(.is-with-unit)')
-    expect(css).toContain('.vamis-number.is-enhance {\n  display: inline-flex')
-    expect(css).toContain('.vamis-number.is-enhance .vamis-number__native {\n  /* block + width:auto')
+    expect(css).toContain('.vamis-number.is-enhance {')
+    expect(css).toContain('align-items: center')
+    expect(css).toContain('.vamis-number__enhance-btn {')
+    expect(css).toContain('.vamis-number.is-enhance .vamis-number__native {')
   })
 
   it('right-side handlers long-press like rc-input-number StepHandler', () => {

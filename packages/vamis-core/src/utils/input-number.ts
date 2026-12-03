@@ -232,6 +232,22 @@ export function formatKilobitTyping(value: string): string {
   return parts.join('.')
 }
 
+/**
+ * 对齐 Amis InputNumber formatter：聚焦未输入仍带前后缀；
+ * 只有 `userTyping` 且光标在末尾才藏 suffix，避免 `%` 挡住继续输入。
+ */
+export function formatNumberAffixed(
+  body: string,
+  prefix: string,
+  suffix: string,
+  userTyping: boolean,
+  caretAtEnd: boolean,
+): string {
+  if (!body) return ''
+  if (suffix && userTyping && caretAtEnd) return `${prefix}${body}`
+  return `${prefix}${body}${suffix}`
+}
+
 export function numberStepValue(
   value: unknown,
   step: number,

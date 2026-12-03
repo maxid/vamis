@@ -6,7 +6,9 @@ import {
   filterNumberProp,
   filterTpl,
   formatKilobitTyping,
+  formatNumberAffixed,
   formatNumberValue,
+  FORM_ITEM_LAZY_CHANGE_MS,
   NUMBER_STEP_DELAY,
   NUMBER_STEP_INTERVAL,
   numberAttachUnit,
@@ -53,6 +55,8 @@ const inputEl = ref<HTMLInputElement | null>(null)
 const unitEl = ref<HTMLElement | null>(null)
 const unitMenuEl = ref<HTMLElement | null>(null)
 const focused = ref(false)
+const tmpValue = ref<unknown>(undefined)
+const hasTmp = ref(false)
 const unitFocused = ref(false)
 const unitOpen = ref(false)
 const unitHighlight = ref(-1)
@@ -61,6 +65,7 @@ const unit = ref('')
 const pristine = ref<unknown>(undefined)
 const unitListId = `vamis-number-units-${useId()}`
 let unitBlurFrame = 0
+let writeTimer = 0
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const big = computed(() => props.schema.big === true)
@@ -106,8 +111,12 @@ const mobile = computed(() => overlayIsMobile(props.schema, env))
 const overlayContainer = computed(() => overlayContainerFrom(props.schema, env))
 const showHandlers = computed(() => showSteps.value && !readOnly.value && displayMode.value !== 'enhance')
 
-function currentFormValue(): unknown {
+function storeValue(): unknown {
   return name.value ? fieldApi.getValue(name.value) : props.schema.value
+}
+
+function currentFormValue(): unknown {
+  return hasTmp.value ? tmpValue.value : storeValue()
 }
 
 function numericPart(raw: unknown): unknown {
@@ -136,19 +145,20 @@ function displayPrecision(): number {
   return precision.value
 }
 
-function formatDisplay(raw: unknown, typing: boolean): string {
+function formatDisplay(raw: unknown, typing: boolean, caretAtEnd = true): string {
   let value = numericPart(raw)
   value = percentView(value)
   let text = numberDisplayRaw(value)
   if (!text) return ''
   if (kilobit.value && text) {
-    text = typing ? formatKilobitTyping(text.replace(/,/g, '')) : numberFormatter(text, displayPrecision())
+    text = typing
+      ? formatKilobitTyping(String(text).replace(/,/g, ''))
+      : numberFormatter(text, displayPrecision())
   } else if (!typing && !hasUnits.value && !big.value && numberIsNumeric(value)) {
     const p = displayPrecision()
     if (p > 0) text = Number(value).toFixed(p)
   }
-  if (typing) return `${prefix.value}${text}`
-  return `${prefix.value}${text}${suffix.value}`
+  return formatNumberAffixed(text, prefix.value, suffix.value, typing, caretAtEnd)
 }
 
 const inputText = computed(() => (focused.value ? draft.value : formatDisplay(currentFormValue(), false)))
@@ -181,9 +191,30 @@ async function emitEvent(eventName: string, value: unknown): Promise<boolean> {
   return !event.prevented
 }
 
-function write(next: unknown) {
-  if (!name.value) return
+function cancelScheduledWrite() {
+  if (!writeTimer) return
+  window.clearTimeout(writeTimer)
+  writeTimer = 0
+}
+
+function flushFormValue() {
+  cancelScheduledWrite()
+  if (!hasTmp.value || !name.value) return
+  const next = tmpValue.value
+  if (storeValue() === next) return
   fieldApi.setValue(name.value, next)
+}
+
+function write(next: unknown, flush = false) {
+  tmpValue.value = next
+  hasTmp.value = true
+  if (!name.value) return
+  if (flush) {
+    flushFormValue()
+    return
+  }
+  cancelScheduledWrite()
+  writeTimer = window.setTimeout(flushFormValue, FORM_ITEM_LAZY_CHANGE_MS)
 }
 
 function finalize(raw: unknown): unknown {
@@ -205,39 +236,32 @@ function finalize(raw: unknown): unknown {
   return next
 }
 
-async function commit(raw: unknown) {
+async function commit(raw: unknown, flush = false) {
   const next = finalize(raw)
   if (!(await emitEvent('change', next))) return
-  write(next)
+  write(next, flush)
 }
 
 function parseDraft(text: string): string {
   return parseNumberInput(text, prefix.value, suffix.value, kilobit.value)
 }
 
-function syncFocusedDraft() {
-  const raw = numericPart(currentFormValue())
-  const view = percentView(raw)
-  let text = numberDisplayRaw(view)
-  if (kilobit.value && text) text = formatKilobitTyping(String(text).replace(/,/g, ''))
-  draft.value = text ? `${prefix.value}${text}` : ''
+function applyTypingDraft(typed: string, caretAtEnd: boolean) {
+  const body = kilobit.value ? formatKilobitTyping(typed) : typed
+  draft.value = formatNumberAffixed(body, prefix.value, suffix.value, true, caretAtEnd)
 }
 
 async function onInput(event: Event) {
   const el = event.target as HTMLInputElement
-  let typed = parseDraft(el.value)
-  if (kilobit.value) {
-    const shown = `${prefix.value}${formatKilobitTyping(typed)}`
-    draft.value = shown
-    if (el.value !== shown) el.value = shown
-  } else {
-    draft.value = `${prefix.value}${typed}`
-  }
+  const caretAtEnd = el.selectionStart == null || el.selectionStart === el.value.length
+  const typed = parseDraft(el.value)
+  applyTypingDraft(typed, caretAtEnd)
+  if (el.value !== draft.value) el.value = draft.value
   // Amis rc-input-number 清空时立刻 onChange(null) → normalizeValue(resetValue)，
   // 受控 value 把 0 / 夹过 min 的 100 刷回输入框。中间态 "-" / "." / "-." / 末尾 "." 仍等补全或 blur。
   if (typed === '') {
-    await commit('')
-    syncFocusedDraft()
+    await commit('', true)
+    draft.value = formatDisplay(currentFormValue(), true, true)
     if (el.value !== draft.value) el.value = draft.value
     return
   }
@@ -248,7 +272,7 @@ async function onInput(event: Event) {
 
 async function onFocus() {
   focused.value = true
-  syncFocusedDraft()
+  draft.value = formatDisplay(currentFormValue(), false)
   await emitEvent('focus', currentFormValue())
 }
 
@@ -256,9 +280,9 @@ async function onBlur() {
   focused.value = false
   const typed = parseDraft(draft.value)
   if (typed === '' || typed === '-' || typed === '.' || typed === '-.' || !numberIsNumeric(typed) && !/^-?\d+(\.\d+)?$/.test(typed)) {
-    await commit(typed === '' ? '' : typed)
+    await commit(typed === '' ? '' : typed, true)
   } else {
-    await commit(big.value ? typed : Number(typed))
+    await commit(big.value ? typed : Number(typed), true)
   }
   draft.value = formatDisplay(currentFormValue(), false)
   await emitEvent('blur', currentFormValue())
@@ -441,7 +465,7 @@ function setData(values: Record<string, unknown>) {
     name.value && Object.prototype.hasOwnProperty.call(values, name.value) ? values[name.value] : values.value
   if (next === undefined) return
   syncUnitFromValue(next)
-  write(next)
+  write(next, true)
 }
 
 async function doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {
@@ -449,20 +473,20 @@ async function doAction(action: { actionType?: string; value?: unknown; args?: {
   if (type === 'clear') {
     const next = clearValueOnEmpty.value ? undefined : ''
     if (!(await emitEvent('change', next))) return
-    write(next)
+    write(next, true)
     return
   }
   if (type === 'reset') {
     const pristineVal = pristine.value ?? resetValue.value
     const next = finalize(numberStripUnit(pristineVal, unit.value))
     if (!(await emitEvent('change', next))) return
-    write(next)
+    write(next, true)
     return
   }
   if (type === 'setValue') {
     const next = action.args?.value ?? action.value
     syncUnitFromValue(next)
-    write(next)
+    write(next, true)
   }
 }
 
@@ -485,23 +509,32 @@ const apis = [
 for (const api of apis) scoped?.register(api)
 onBeforeUnmount(() => {
   stopHold()
+  flushFormValue()
   if (unitBlurFrame) window.cancelAnimationFrame(unitBlurFrame)
   for (const api of apis) scoped?.unregister(api)
 })
 
 onMounted(() => {
-  const raw = currentFormValue()
+  const raw = storeValue()
+  tmpValue.value = raw
+  hasTmp.value = true
   pristine.value = raw
   syncUnitFromValue(raw)
   if (!hasUnits.value && raw != null && raw !== '' && !big.value) {
     const next = formatNumberValue(raw, precision.value, false)
-    if (next !== raw && name.value) fieldApi.setValue(name.value, next)
+    if (next !== raw && name.value) {
+      tmpValue.value = next
+      fieldApi.setValue(name.value, next)
+    }
   }
 })
 
 watch(
-  () => currentFormValue(),
+  () => storeValue(),
   (raw) => {
+    if (writeTimer) return
+    tmpValue.value = raw
+    hasTmp.value = true
     syncUnitFromValue(raw)
     if (!focused.value) draft.value = formatDisplay(raw, false)
   },

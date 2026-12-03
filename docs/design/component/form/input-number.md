@@ -12,7 +12,7 @@ InputNumber 是**数值格式化 + 步进 + 精度/min-max + 单位/前后缀 + 
 
 ### 1.1 P0 不可破坏边界
 
-1. **存储值 vs 显示值**：聚焦时 `draft` 用原始输入，失焦才格式化；格式化不能写回字符串（除非 schema 明确），提交仍走 `normalizeNumberValue`。退格到空串立刻按 `resetValue` 写回数据域（对齐 rc-input-number `onChange(null)`），不要等 blur；写回后聚焦草稿也刷成 `0` / 夹过 min 的 `100`，对齐受控输入框。
+1. **存储值 vs 显示值**：聚焦未输入仍带 prefix / kilobit / suffix（`$111,111%`）；只有正在输入且光标在末尾才藏 suffix。退格到空串立刻按 `resetValue` 写回（对齐 rc-input-number `onChange(null)`），不要等 blur；写回后聚焦草稿也刷成 `0` / 夹过 min 的 `100`。`change` 事件即时，表单数据域 250ms trailing 去抖（Amis wrapControl `lazyEmitChange`），空串 / blur / 动作 flush。
 2. **精度/步长**：precision 默认由 step 推；step 0 兜底 1；步进不能越过 min/max，也不能破坏精度。
 3. **min/max**：`filterNumberProp` 解析变量/表达式；clamp 在提交/步进/失焦都生效。
 4. **百分比**：`showAsPercent` 显示 ×100，存储仍是原值；聚焦/失焦要成对换算，避免重复乘除。
@@ -76,9 +76,9 @@ InputNumber 是**数值格式化 + 步进 + 精度/min-max + 单位/前后缀 + 
 
 ```text
 field value → numberStripUnit/percentView/formatDisplay → 显示
-focus → draft（原始输入）
-input 空串 / blur / 合法数字 → parseNumberInput → normalize/clamp（空串立刻 resetValue）→ percentStore/attachUnit → setValue → 空串时 syncFocusedDraft 回填展示串
-step → numberStepValue → clamp → setValue
+focus → draft 仍带前后缀 / 千分位
+input 空串立刻 flush resetValue；合法数字先 tmp 再 250ms 写 store
+blur / 动作 flush；step → numberStepValue → clamp → tmp（同样去抖写 store）
 ```
 
 ## 5. 样式与边界
@@ -87,11 +87,12 @@ step → numberStepValue → clamp → setValue
 - 桌面单位弹层用 `VamisOverlay`；移动端单位弹层用 `VamisPopUp`，深色单位菜单与窄屏已核。
 - 作者 className 只落节点；themeCss 未接。
 - 2026-11-26 手核：深色控件底 `rgb(24,34,48)` / 字 `rgb(247,248,250)`，单位菜单同样走 `--select-menu-*`；375px 下控件高 32、单位宽 56、输入区透明无边框，PopUp 为 375×320 贴底显示。
+- enhance 外框对齐 Amis 实测 **219×34**，侧钮 **24×32**，图标 **12×12** 垂直居中。
 
 ## 6. 当前状态与缺口
 
 - 已接：步进/精度/min-max、前缀/后缀/千分位、单位、enhance、大数、reset/clear、change/focus/blur、API；单位选择桌面 Overlay / 移动 PopUp 已拆开。
-- 缺口：仅 themeCss；深色单位菜单与 375px 窄屏已于 2026-11-26 手核。单位弹层键盘 / 焦点 glow 已于 2026-12-03 接上。空串立刻 `resetValue` 且输入框回填展示串已于 2026-12-03 对齐 Amis。
+- 缺口：仅 themeCss；深色单位菜单与 375px 窄屏已于 2026-11-26 手核。单位弹层键盘 / 焦点 glow 已于 2026-12-03 接上。空串立刻 `resetValue` 且输入框回填展示串已于 2026-12-03 对齐 Amis。聚焦保留前后缀、enhance 24×32 / 12px 居中、数据域 250ms 去抖已于 2026-12-03 对齐。
 - 对照：桌面 / 移动 **11/12**（余 1 条为 Amis 展示串探针差异）。
 
 ## 7. 验收计划与完成度
