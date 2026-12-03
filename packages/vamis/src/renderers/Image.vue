@@ -10,6 +10,7 @@ import {
   imageCaption,
   imageDefaultSrc,
   imageEnlargeAble,
+  imageEnlargeWithGallary,
   imageFillsParent,
   imageHref,
   imageMode,
@@ -35,9 +36,14 @@ import {
   type ActionSchema,
   type SchemaObject,
 } from '@vamis/core'
-import ImageGallery from '../overlay/ImageGallery.vue'
+import ImageGallery, { type ImageGalleryItem } from '../overlay/ImageGallery.vue'
 
-const props = defineProps<{ schema: SchemaObject; data?: Record<string, any> }>()
+const props = defineProps<{
+  schema: SchemaObject
+  data?: Record<string, any>
+  galleryItems?: ImageGalleryItem[]
+  galleryIndex?: number
+}>()
 
 const env = useEnv()
 const scoped = useScoped()
@@ -92,14 +98,19 @@ const ratioClass = computed(() => `is-ratio-${thumbRatio.value.replace(':', '-')
 const scale = ref(1)
 const galleryOpen = ref(false)
 const zoomStyle = computed(() => (scale.value !== 1 ? { transform: `scale(${scale.value})` } : undefined))
-const galleryItems = computed(() => [
-  {
-    src: displaySrc.value,
-    originalSrc: originalSrc.value || displaySrc.value,
-    title: enlargeTitle.value,
-    caption: enlargeCaption.value,
-  },
-])
+const enlargeWithGallary = computed(() => imageEnlargeWithGallary(props.schema))
+const galleryItems = computed<ImageGalleryItem[]>(() => {
+  if (props.galleryItems?.length) return props.galleryItems
+  return [
+    {
+      src: displaySrc.value,
+      originalSrc: originalSrc.value || displaySrc.value,
+      title: enlargeTitle.value,
+      caption: enlargeCaption.value,
+    },
+  ]
+})
+const galleryIndex = computed(() => (props.galleryItems?.length ? props.galleryIndex ?? 0 : 0))
 
 function openGallery() {
   if (!displaySrc.value || isPlaceholder.value) return
@@ -211,7 +222,9 @@ onBeforeUnmount(() => {
   <ImageGallery
     v-if="galleryOpen"
     :items="galleryItems"
+    :index="galleryIndex"
     :show-toolbar="showToolbar"
+    :enlarge-with-gallary="enlargeWithGallary"
     :toolbar-actions="toolbarActions"
     @close="galleryOpen = false"
   />

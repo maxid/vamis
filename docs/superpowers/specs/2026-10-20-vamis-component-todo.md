@@ -282,7 +282,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `icon` | Icon 图标 | `/components/icon` | `/zh-CN/components/icon` | 进行中 | 90% | 文档主路径已对齐：FA v4 名称、颜色/字号、URL、FA v5/v6 `vendor: ""`、click / mouseenter / mouseleave。缺 Amis 自有 iconfont 字体、registerIcon 组件表、iconContent CSS 变量 | P0 |
 | `iframe` | iFrame | `/components/iframe` | `/zh-CN/components/iframe` | 进行中 | 55% | 能嵌页 | P0 |
 | `image` | Image 图片 | `/components/image` | `/zh-CN/components/image` | 进行中 | 90% | `src`/`name`、标题/说明、默认 110px 缩略图、`thumbMode`/`thumbRatio`、高宽、`imageMode: original`、`enlargeAble` 放大层、`originalSrc`、`href`、`clickAction`、click/mouseenter/mouseleave、`preview`/`zoom`、放大工具栏（白底 40px SVG + 关闭钮左滑 tooltip）。`h-stretch` 吃满父级（包装层不再 inline-block）。`static-image` 走 FormItem。缺 CRUD `enlargeWithGallary` 图集、`hoverMode`、`themeCss` | P0 |
-| `images` | Images 图片集 | `/components/images` | `/zh-CN/components/images` | 进行中 | 50% | 能平铺 | P0 |
+| `images` | Images 图片集 | `/components/images` | `/zh-CN/components/images` | 进行中 | 58% | 缩略图平铺复用 `Image`（`item.image` / `originalSrc`）；`enlargeAble` 放大走共享 ImageGallery，整组 list 进底栏缩略图条（`enlargeWithGallary` 可关）。缺 `displayMode: full` 轮播、瀑布流 `sortType`、删除/排序、`hoverMode`、`themeCss` | P0 |
 | `grid-nav` | GridNav 宫格导航 | `/components/grid-nav` | `/zh-CN/components/grid-nav` | 进行中 | 50% | 能宫格；仅此处读了 `badge` | P0 |
 | `json` | Json | `/components/json` | `/zh-CN/components/json` | 进行中 | 50% | 轻量递归树：JSON.parse / levelExpand / displayDataTypes / sortKeys / enableClipboard / quotesOnKeys / ellipsisThreshold；折叠、`{ N items` 摘要、闭合括号、每级 20px 嵌套缩进和 key / string / integer / boolean / null 色号对齐 `react-json-view rjv-default`，使用方形 `+/-`。Form debug 复用本渲染器；缺编辑、搜索、路径复制、大对象虚拟化 | P0 |
 | `link` | Link 链接 | `/components/link` | `/zh-CN/components/link` | 进行中 | 85% | 主路径已对齐：`href` 插值 / `body` 与 SchemaNode、`blank`（默认 true）/ `htmlTarget`、`title`、`disabled`（`--link-disabled-color` `#b8babf`，无下划线）、`icon` / `rightIcon`、`badge`、`className` / `style`、`static-link`；文档按 Amis 章节改写。对照桌面 **5/5**、移动 **5/5**（P0 0）。余项：`env.tracker` 埋点 | P0 |
@@ -509,7 +509,7 @@ flowchart LR
 | 85 | `audio` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 50% |
 | 86 | `web-component` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 35% |
 | 87 | `amis` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 40% |
-| 88 | `images` | `image` | 11 | 0 | 11 | 11 | P2 | 进行中 | 50% |
+| 88 | `images` | `image` | 11 | 0 | 11 | 11 | P2 | 进行中 | 58% |
 | 89 | `table-view` | `tpl`、`mapping`、`tag` | 9 | 0 | 9 | 9 | P2 | 进行中 | 65% |
 | 90 | `steps` | `icon`、`tpl` | 9 | 0 | 9 | 9 | P2 | 进行中 | 55% |
 | 91 | `property` | `tpl`、`mapping` | 9 | 0 | 9 | 9 | P2 | 进行中 | 50% |

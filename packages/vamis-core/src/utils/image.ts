@@ -199,6 +199,34 @@ export function imagesItemOriginalSrc(schema: unknown, item: unknown, fallback =
   return fallback
 }
 
+export type ImagesGalleryItem = {
+  src: string
+  originalSrc: string
+  title?: string
+  caption?: string
+}
+
+/** Amis Images.handleEnlarge：放大层吃整组 list，底栏才有缩略图条。 */
+export function imagesGalleryItems(schema: unknown, list: unknown[]): ImagesGalleryItem[] {
+  return list.map(item => {
+    const src = imagesItemSrc(schema, item)
+    const rec = isPlainItem(item) ? item : {}
+    const title = rec.enlargeTitle ?? rec.title
+    const caption = rec.enlargeCaption ?? rec.description ?? rec.caption
+    return {
+      src,
+      originalSrc: imagesItemOriginalSrc(schema, item, src),
+      title: title == null || title === false ? undefined : String(title),
+      caption: caption == null || caption === false ? undefined : String(caption),
+    }
+  })
+}
+
+/** Amis ImageGallery：未写或非 false 时，多图放大显示底栏图集。 */
+export function imageEnlargeWithGallary(schema: unknown): boolean {
+  return asRecord(schema).enlargeWithGallary !== false
+}
+
 /** Amis ImageField zoom：`scale` 是百分点，正放大负缩小；夹在 minScale/maxScale。 */
 export function imageZoomNext(current: number, deltaPercent: number, minScale = 50, maxScale = 200): number {
   const next = current + deltaPercent / 100

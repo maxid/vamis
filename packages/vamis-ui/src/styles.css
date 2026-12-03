@@ -857,6 +857,23 @@
   --image-gallery-tool-hover: #f2f3f5;
   --image-gallery-tool-fg: #151b26;
   --image-gallery-tool-disabled: #b8babf;
+  /* Amis `.ImageGallery-footer` / `&-item`：底栏永远暗底，不跟 .dark 换肤。 */
+  --image-gallery-footer-bg: var(--cal-picker-title);
+  --image-gallery-footer-min: 74px;
+  --image-gallery-thumb: 54px;
+  --image-gallery-thumb-gap-y: 10px;
+  --image-gallery-thumb-gap-x: 5px;
+  --image-gallery-thumb-border: var(--cal-picker-cancel);
+  --image-gallery-thumb-border-hover: var(--border);
+  --image-gallery-thumb-mask: rgba(0, 0, 0, 0.5);
+  --image-gallery-list-nav: var(--gap-md);
+  --image-gallery-list-nav-bg: rgba(0, 0, 0, 0.3);
+  --image-gallery-list-nav-hover: var(--black);
+  --image-gallery-list-nav-fg: var(--white);
+  --image-gallery-list-nav-disabled: rgba(255, 255, 255, 0.1);
+  --image-gallery-list-nav-icon: 12px;
+  --image-gallery-items-scrollbar: 10px;
+  --image-gallery-scrollbar-thumb: var(--colors-neutral-text-2);
   /* Amis `--PopOver-bg` / `--PopOverAble-*`。不要用 shadcn `--popover`。 */
   --popover-layer-bg: var(--card);
   --popover-layer-fg: var(--select-menu-color);
@@ -7711,26 +7728,103 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   right: 16px;
 }
 .vamis-image-gallery__footer {
+  flex: 0 0 auto;
+  min-height: var(--image-gallery-footer-min);
+  background: var(--image-gallery-footer-bg);
   display: flex;
-  gap: 8px;
+  flex-direction: row;
+  user-select: none;
+}
+.vamis-image-gallery__list-nav {
+  flex: 0 0 var(--image-gallery-list-nav);
+  width: var(--image-gallery-list-nav);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: var(--image-gallery-list-nav-bg);
+  color: var(--image-gallery-list-nav-fg);
+  cursor: pointer;
+  line-height: 0;
+}
+.vamis-image-gallery__list-nav > svg {
+  display: block;
+  width: var(--image-gallery-list-nav-icon);
+  height: var(--image-gallery-list-nav-icon);
+}
+.vamis-image-gallery__list-nav:hover:not(.is-disabled) {
+  background: var(--image-gallery-list-nav-hover);
+  color: var(--image-gallery-list-nav-fg);
+}
+.vamis-image-gallery__list-nav.is-disabled {
+  background: var(--image-gallery-list-nav-bg);
+  color: var(--image-gallery-list-nav-disabled);
+  pointer-events: none;
+}
+.vamis-image-gallery__items-wrap {
+  flex-grow: 1;
+  flex-basis: 0;
+  width: 0;
   overflow-x: auto;
-  padding: 10px 0 0;
+  overflow-y: hidden;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  scrollbar-width: thin;
+  scrollbar-color: var(--image-gallery-scrollbar-thumb) transparent;
+}
+.vamis-image-gallery__items-wrap::-webkit-scrollbar {
+  background-color: transparent;
+  width: 6px;
+  height: var(--image-gallery-items-scrollbar);
+}
+.vamis-image-gallery__items-wrap::-webkit-scrollbar-thumb {
+  background-color: var(--image-gallery-scrollbar-thumb);
+  border-radius: 6px;
+}
+.vamis-image-gallery__items {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0 auto;
 }
 .vamis-image-gallery__thumb {
-  flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
+  margin: var(--image-gallery-thumb-gap-y) var(--image-gallery-thumb-gap-x) 0;
+  width: var(--image-gallery-thumb);
+  height: var(--image-gallery-thumb);
   padding: 0;
-  border: 2px solid transparent;
+  display: inline-flex;
+  position: relative;
+  border: 1px solid var(--image-gallery-thumb-border);
+  justify-content: center;
+  align-items: center;
   background: transparent;
   cursor: pointer;
   overflow: hidden;
+  vertical-align: top;
+}
+.vamis-image-gallery__thumb::after {
+  position: absolute;
+  content: '';
+  display: block;
+  background: var(--image-gallery-thumb-mask);
+  z-index: 1;
+  inset: 0;
+}
+.vamis-image-gallery__thumb:hover {
+  border-color: var(--image-gallery-thumb-border-hover);
+}
+.vamis-image-gallery__thumb:hover::after,
+.vamis-image-gallery__thumb.is-active::after {
+  display: none;
 }
 .vamis-image-gallery__thumb.is-active {
-  border-color: var(--image-gallery-fg);
+  border-color: var(--primary);
 }
 .vamis-image-gallery__thumb img {
   display: block;
+  max-width: 100%;
+  max-height: 100%;
   width: 100%;
   height: 100%;
   object-fit: cover;
