@@ -1,6 +1,6 @@
 # InputNumber 数字输入 · `input-number` 设计
 
-> 状态：**进行中 89%** · 复杂度：**L 重**
+> 状态：**进行中 92%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-number) · Amis：`/zh-CN/components/form/input-number`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -12,7 +12,7 @@ InputNumber 是**数值格式化 + 步进 + 精度/min-max + 单位/前后缀 + 
 
 ### 1.1 P0 不可破坏边界
 
-1. **存储值 vs 显示值**：聚焦时 `draft` 用原始输入，失焦才格式化；格式化不能写回字符串（除非 schema 明确），提交仍走 `normalizeNumberValue`。
+1. **存储值 vs 显示值**：聚焦时 `draft` 用原始输入，失焦才格式化；格式化不能写回字符串（除非 schema 明确），提交仍走 `normalizeNumberValue`。退格到空串立刻按 `resetValue` 写回数据域（对齐 rc-input-number `onChange(null)`），不要等 blur；写回后聚焦草稿也刷成 `0` / 夹过 min 的 `100`，对齐受控输入框。
 2. **精度/步长**：precision 默认由 step 推；step 0 兜底 1；步进不能越过 min/max，也不能破坏精度。
 3. **min/max**：`filterNumberProp` 解析变量/表达式；clamp 在提交/步进/失焦都生效。
 4. **百分比**：`showAsPercent` 显示 ×100，存储仍是原值；聚焦/失焦要成对换算，避免重复乘除。
@@ -77,7 +77,7 @@ InputNumber 是**数值格式化 + 步进 + 精度/min-max + 单位/前后缀 + 
 ```text
 field value → numberStripUnit/percentView/formatDisplay → 显示
 focus → draft（原始输入）
-blur/commit → parseNumberInput → normalize/clamp → percentStore/attachUnit → setValue
+input 空串 / blur / 合法数字 → parseNumberInput → normalize/clamp（空串立刻 resetValue）→ percentStore/attachUnit → setValue → 空串时 syncFocusedDraft 回填展示串
 step → numberStepValue → clamp → setValue
 ```
 
@@ -91,7 +91,7 @@ step → numberStepValue → clamp → setValue
 ## 6. 当前状态与缺口
 
 - 已接：步进/精度/min-max、前缀/后缀/千分位、单位、enhance、大数、reset/clear、change/focus/blur、API；单位选择桌面 Overlay / 移动 PopUp 已拆开。
-- 缺口：themeCss、单位弹层焦点细节；深色单位菜单与 375px 窄屏已于 2026-11-26 手核。
+- 缺口：仅 themeCss；深色单位菜单与 375px 窄屏已于 2026-11-26 手核。单位弹层键盘 / 焦点 glow 已于 2026-12-03 接上。空串立刻 `resetValue` 且输入框回填展示串已于 2026-12-03 对齐 Amis。
 - 对照：桌面 / 移动 **11/12**（余 1 条为 Amis 展示串探针差异）。
 
 ## 7. 验收计划与完成度
@@ -122,7 +122,7 @@ step → numberStepValue → clamp → setValue
 ## 8. 后续
 
 1. themeCss/皮肤变量。
-2. 单位弹层焦点细节与 themeCss。
+2. themeCss/皮肤变量。
 3. 大数与百分比组合补测试。
 
 ---

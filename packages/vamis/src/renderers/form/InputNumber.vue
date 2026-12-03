@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import {
   createVamisEvent,
   eventEvalData,
@@ -51,11 +51,16 @@ const viewData = useData()
 
 const inputEl = ref<HTMLInputElement | null>(null)
 const unitEl = ref<HTMLElement | null>(null)
+const unitMenuEl = ref<HTMLElement | null>(null)
 const focused = ref(false)
+const unitFocused = ref(false)
 const unitOpen = ref(false)
+const unitHighlight = ref(-1)
 const draft = ref('')
 const unit = ref('')
 const pristine = ref<unknown>(undefined)
+const unitListId = `vamis-number-units-${useId()}`
+let unitBlurFrame = 0
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const big = computed(() => props.schema.big === true)
@@ -210,6 +215,14 @@ function parseDraft(text: string): string {
   return parseNumberInput(text, prefix.value, suffix.value, kilobit.value)
 }
 
+function syncFocusedDraft() {
+  const raw = numericPart(currentFormValue())
+  const view = percentView(raw)
+  let text = numberDisplayRaw(view)
+  if (kilobit.value && text) text = formatKilobitTyping(String(text).replace(/,/g, ''))
+  draft.value = text ? `${prefix.value}${text}` : ''
+}
+
 async function onInput(event: Event) {
   const el = event.target as HTMLInputElement
   let typed = parseDraft(el.value)
@@ -220,18 +233,22 @@ async function onInput(event: Event) {
   } else {
     draft.value = `${prefix.value}${typed}`
   }
-  if (typed === '' || typed === '-' || typed === '.' || typed === '-.' || typed.endsWith('.')) return
+  // Amis rc-input-number 清空时立刻 onChange(null) → normalizeValue(resetValue)，
+  // 受控 value 把 0 / 夹过 min 的 100 刷回输入框。中间态 "-" / "." / "-." / 末尾 "." 仍等补全或 blur。
+  if (typed === '') {
+    await commit('')
+    syncFocusedDraft()
+    if (el.value !== draft.value) el.value = draft.value
+    return
+  }
+  if (typed === '-' || typed === '.' || typed === '-.' || typed.endsWith('.')) return
   if (!numberIsNumeric(typed) && !(big.value && /^-?\d+(\.\d+)?$/.test(typed))) return
   await commit(big.value ? typed : Number(typed))
 }
 
 async function onFocus() {
   focused.value = true
-  const raw = numericPart(currentFormValue())
-  const view = percentView(raw)
-  let text = numberDisplayRaw(view)
-  if (kilobit.value && text) text = formatKilobitTyping(String(text).replace(/,/g, ''))
-  draft.value = `${prefix.value}${text}`
+  syncFocusedDraft()
   await emitEvent('focus', currentFormValue())
 }
 
@@ -326,8 +343,90 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'ArrowDown') void stepBy(-1, event)
 }
 
-async function pickUnit(next: string) {
+function currentUnitIndex(): number {
+  const index = units.value.findIndex((item) => String(item.value) === unit.value)
+  return index >= 0 ? index : 0
+}
+
+function moveUnitHighlight(delta: 1 | -1) {
+  const list = units.value
+  if (!list.length) return
+  const start = unitHighlight.value < 0 ? currentUnitIndex() : unitHighlight.value
+  unitHighlight.value = (start + delta + list.length) % list.length
+}
+
+function focusUnitTrigger() {
+  void nextTick(() => unitEl.value?.focus())
+}
+
+function openUnitMenu() {
+  if (props.disabled || !hasUnits.value || singleUnit.value) return
+  unitHighlight.value = currentUnitIndex()
+  unitOpen.value = true
+  focusUnitTrigger()
+}
+
+function closeUnitMenu() {
   unitOpen.value = false
+  unitHighlight.value = -1
+}
+
+function toggleUnitMenu() {
+  if (unitOpen.value) closeUnitMenu()
+  else openUnitMenu()
+}
+
+function onUnitFocus() {
+  unitFocused.value = true
+}
+
+function onUnitBlur(event: FocusEvent) {
+  unitFocused.value = false
+  const next = event.relatedTarget as Node | null
+  if (unitMenuEl.value?.contains(next)) return
+  if (unitBlurFrame) window.cancelAnimationFrame(unitBlurFrame)
+  unitBlurFrame = window.requestAnimationFrame(() => {
+    unitBlurFrame = 0
+    if (unitEl.value === document.activeElement) return
+    if (unitMenuEl.value?.contains(document.activeElement)) return
+    closeUnitMenu()
+  })
+}
+
+function onUnitKeydown(event: KeyboardEvent) {
+  if (props.disabled) return
+  const key = event.key
+  if (key === 'Escape') {
+    if (!unitOpen.value) return
+    event.preventDefault()
+    event.stopPropagation()
+    closeUnitMenu()
+    unitEl.value?.focus()
+    return
+  }
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    event.preventDefault()
+    event.stopPropagation()
+    if (!unitOpen.value) {
+      openUnitMenu()
+      moveUnitHighlight(key === 'ArrowDown' ? 1 : -1)
+      return
+    }
+    moveUnitHighlight(key === 'ArrowDown' ? 1 : -1)
+    return
+  }
+  if (key === 'Enter' || key === ' ') {
+    if (!unitOpen.value) return
+    event.preventDefault()
+    event.stopPropagation()
+    const item = units.value[unitHighlight.value] ?? units.value[currentUnitIndex()]
+    if (item) void pickUnit(String(item.value))
+  }
+}
+
+async function pickUnit(next: string) {
+  closeUnitMenu()
+  focusUnitTrigger()
   if (next === unit.value) return
   const prev = unit.value
   unit.value = next
@@ -386,6 +485,7 @@ const apis = [
 for (const api of apis) scoped?.register(api)
 onBeforeUnmount(() => {
   stopHold()
+  if (unitBlurFrame) window.cancelAnimationFrame(unitBlurFrame)
   for (const api of apis) scoped?.unregister(api)
 })
 
@@ -425,13 +525,21 @@ const numberClass = computed(() => [
     'is-enhance': displayMode.value === 'enhance',
   },
 ])
+
+const unitFocusActive = computed(
+  () =>
+    !props.disabled &&
+    (unitFocused.value || unitOpen.value) &&
+    borderMode.value !== 'none' &&
+    !mobile.value,
+)
 </script>
 
 <template>
   <FormItem :schema="schema">
     <div
       class="vamis-number-control"
-      :class="{ 'is-with-unit': hasUnits }"
+      :class="{ 'is-with-unit': hasUnits, 'is-unit-focus': unitFocusActive }"
     >
       <div :class="numberClass">
         <button
@@ -521,8 +629,14 @@ const numberClass = computed(() => [
         type="button"
         class="vamis-number__unit"
         :disabled="disabled"
+        :aria-haspopup="'listbox'"
+        :aria-expanded="unitOpen"
+        :aria-controls="unitListId"
         @mousedown.stop
-        @click.stop="unitOpen = !unitOpen"
+        @click.stop="toggleUnitMenu"
+        @focus="onUnitFocus"
+        @blur="onUnitBlur"
+        @keydown="onUnitKeydown"
       >
         <span>{{ units.find((item) => String(item.value) === unit)?.label ?? unit }}</span>
         <VamisCaret :open="unitOpen" />
@@ -534,15 +648,25 @@ const numberClass = computed(() => [
         :show-confirm="false"
         :container="overlayContainer"
         panel-class-name="vamis-number__unit-popup"
-        @cancel="unitOpen = false"
+        @cancel="closeUnitMenu"
       >
-        <div class="vamis-select__popover vamis-select__popover--sheet vamis-number__unit-menu">
+        <div
+          :id="unitListId"
+          ref="unitMenuEl"
+          class="vamis-select__popover vamis-select__popover--sheet vamis-number__unit-menu"
+          role="listbox"
+        >
           <button
-            v-for="item in units"
+            v-for="(item, index) in units"
             :key="String(item.value)"
             type="button"
             class="vamis-select__item"
-            :class="{ 'is-active': String(item.value) === unit }"
+            :class="{
+              'is-active': String(item.value) === unit,
+              'is-highlight': unitHighlight === index,
+            }"
+            role="option"
+            :aria-selected="String(item.value) === unit"
             @click="pickUnit(String(item.value))"
           >
             <span class="vamis-select__item-label">{{ item.label }}</span>
@@ -554,18 +678,29 @@ const numberClass = computed(() => [
         :show="unitOpen"
         :target="unitEl"
         :container="overlayContainer"
-        @outside="unitOpen = false"
+        @outside="closeUnitMenu"
       >
-        <div class="vamis-select__popover vamis-number__unit-menu">
-          <div
-            v-for="item in units"
+        <div
+          :id="unitListId"
+          ref="unitMenuEl"
+          class="vamis-select__popover vamis-number__unit-menu"
+          role="listbox"
+        >
+          <button
+            v-for="(item, index) in units"
             :key="String(item.value)"
+            type="button"
             class="vamis-select__item"
-            :class="{ 'is-active': String(item.value) === unit }"
+            :class="{
+              'is-active': String(item.value) === unit,
+              'is-highlight': unitHighlight === index,
+            }"
+            role="option"
+            :aria-selected="String(item.value) === unit"
             @mousedown.prevent="pickUnit(String(item.value))"
           >
             <span class="vamis-select__item-label">{{ item.label }}</span>
-          </div>
+          </button>
         </div>
       </VamisOverlay>
     </div>

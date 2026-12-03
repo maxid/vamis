@@ -3956,16 +3956,19 @@
     background: var(--select-option-active-bg);
   }
   .vamis-select__item.is-active .vamis-select__item-label,
-  .vamis-select__item.is-active:hover .vamis-select__item-label {
+  .vamis-select__item.is-active:hover .vamis-select__item-label,
+  .vamis-select__item.is-active.is-highlight .vamis-select__item-label {
     color: var(--select-option-active-color);
   }
   .vamis-select__item:hover,
+  .vamis-select__item.is-highlight,
   .vamis-select__checkall:hover,
   .vamis-select__create-btn:hover {
     color: var(--select-option-hover-color);
     background: var(--select-option-hover-bg);
   }
-  .vamis-select__item:hover .vamis-select__item-label {
+  .vamis-select__item:hover .vamis-select__item-label,
+  .vamis-select__item.is-highlight .vamis-select__item-label {
     color: var(--select-option-hover-color);
   }
   .vamis-select__item.is-disabled,
@@ -4635,11 +4638,13 @@
   max-width: 100%;
   vertical-align: top;
 }
-.vamis-number-control:has(> .vamis-number.is-focused:not(.is-disabled):not(.vamis-number--border-none):not(.is-mobile)) {
+.vamis-number-control:has(> .vamis-number.is-focused:not(.is-disabled):not(.vamis-number--border-none):not(.is-mobile)),
+.vamis-number-control.is-unit-focus {
   border-radius: var(--radius);
   box-shadow: var(--control-focus-glow);
 }
-.vamis-number-control.is-with-unit:has(> .vamis-number.is-focused:not(.is-disabled)) .vamis-number__unit {
+.vamis-number-control.is-with-unit:has(> .vamis-number.is-focused:not(.is-disabled)) .vamis-number__unit,
+.vamis-number-control.is-with-unit.is-unit-focus .vamis-number__unit {
   border-color: var(--control-focus-border);
   color: var(--control-focus-addon-color);
   transition: none;
@@ -8483,6 +8488,11 @@ html.theme-changing *::after {
   box-sizing: border-box;
   cursor: pointer;
   gap: 4px;
+  outline: none;
+}
+.vamis-number__unit:focus,
+.vamis-number__unit:focus-visible {
+  outline: none;
 }
 .vamis-number__unit.is-single {
   cursor: default;
@@ -8492,7 +8502,8 @@ html.theme-changing *::after {
 .vamis-number-control.is-with-unit:hover .vamis-number__unit {
   border-color: var(--control-hover-border);
 }
-.vamis-number-control.is-with-unit .vamis-number.is-focused + .vamis-number__unit {
+.vamis-number-control.is-with-unit .vamis-number.is-focused + .vamis-number__unit,
+.vamis-number-control.is-with-unit.is-unit-focus .vamis-number__unit {
   border-color: var(--control-focus-border);
 }
 .vamis-number-control.is-with-unit .vamis-number.is-enhance {
