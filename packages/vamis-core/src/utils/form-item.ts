@@ -35,6 +35,9 @@ export const FORM_ITEM_STATIC_WORDS_TYPES = new Set([
   'picker',
 ])
 
+/** Amis wrapControl `lazyEmitChange`：trailing 250ms，输入框 tmp 即时、表单数据域去抖。 */
+export const FORM_ITEM_LAZY_CHANGE_MS = 250
+
 export function isFormValueExpr(value: unknown): boolean {
   return typeof value === 'string' && value.includes('${') && !value.startsWith('\\${')
 }

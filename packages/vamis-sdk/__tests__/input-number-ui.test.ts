@@ -169,4 +169,78 @@ describe('InputNumber UI', () => {
     expect(document.activeElement).toBe(inputs[1])
     await vi.waitFor(() => expect(inputs[1].value).toBe('100'))
   })
+
+  it('keeps prefix, kilobit commas and suffix on focus', async () => {
+    const { host } = mount({
+      type: 'page',
+      body: {
+        type: 'form',
+        name: 'numberForm',
+        actions: [],
+        body: {
+          type: 'input-number',
+          name: 'number',
+          label: '数字',
+          value: 111111,
+          prefix: '$',
+          suffix: '%',
+          kilobitSeparator: true,
+        },
+      },
+    })
+    await nextTick()
+
+    const input = host.querySelector('.vamis-number__native') as HTMLInputElement
+    expect(input.value).toBe('$111,111%')
+    input.focus()
+    input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
+    await nextTick()
+    expect(input.value).toBe('$111,111%')
+  })
+
+  it('debounces form data writes like Amis wrapControl lazyEmitChange', async () => {
+    const { host, scoped } = mount({
+      type: 'page',
+      body: {
+        type: 'form',
+        name: 'numberForm',
+        debug: true,
+        actions: [],
+        body: {
+          type: 'input-number',
+          name: 'number',
+          label: '数字',
+          big: true,
+        },
+      },
+    })
+    await nextTick()
+
+    const formData = () =>
+      (
+        scoped.getComponentByName('numberForm') as {
+          getData?: () => Record<string, unknown>
+        }
+      )?.getData?.()
+
+    const input = host.querySelector('.vamis-number__native') as HTMLInputElement
+    input.focus()
+    input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
+    await nextTick()
+
+    vi.useFakeTimers()
+    try {
+      input.value = '12'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      expect(formData()?.number).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(249)
+      expect(formData()?.number).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1)
+      await nextTick()
+      expect(formData()?.number).toBe('12')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

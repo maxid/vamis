@@ -8,6 +8,7 @@ import {
   autoFillRow,
   clearHiddenFormValues,
   collectFormItems,
+  FORM_ITEM_LAZY_CHANGE_MS,
   formItemDescriptionHtml,
   formItemDescriptionNode,
   formItemHideLabel,
@@ -28,6 +29,12 @@ import { comboApplyRadio, comboChildSchema, comboItemMode, formLayoutSkipCol, gr
 import { resetStatusStore, setStatusStatic, statusStaticOf } from '../src/status-store'
 import { getPathValue } from '../src/utils/path-value'
 import { validateValue } from '../src/validate'
+
+describe('form lazy change', () => {
+  it('matches Amis wrapControl lazyEmitChange 250ms', () => {
+    expect(FORM_ITEM_LAZY_CHANGE_MS).toBe(250)
+  })
+})
 
 describe('formItemHideLabel', () => {
   it('only drops the label column when label is false', () => {

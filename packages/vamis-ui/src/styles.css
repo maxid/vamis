@@ -917,7 +917,7 @@
   --number-unit-bg: var(--fill-10);
   --number-unit-pad-x: 12px;
   --number-enhance-btn: 24px;
-  --number-enhance-icon: 14px;
+  --number-enhance-icon: var(--fontSizeSm);
   --number-enhance-color: var(--colors-neutral-text-2);
   --number-pad-x: 10px;
   --popover-layer-border: 1px solid var(--border);
@@ -8421,16 +8421,20 @@ html.theme-changing *::after {
   vertical-align: middle;
 }
 .vamis-number.is-enhance {
+  /* Amis `.Number--enhance`：外框 1px + 内层 32 → 实测 34；侧钮 24×32，不要 stretch 进边框里。 */
   display: inline-flex;
-  align-items: stretch;
+  align-items: center;
   width: auto;
   max-width: 100%;
+  height: auto;
+  line-height: var(--control-h);
   overflow: hidden;
   vertical-align: middle;
 }
 .vamis-number.is-enhance .vamis-number__input-wrap {
   flex: 1 1 auto;
   width: auto;
+  height: var(--control-h);
   border-left: 1px solid var(--input);
   border-right: 1px solid var(--input);
 }
@@ -8438,21 +8442,27 @@ html.theme-changing *::after {
   /* block + width:auto 会吃满父级；Amis enhance 内层 Number 是 shrink-to-fit（rc 默认约 90）。 */
   width: 90px;
   min-width: 0;
+  height: 100%;
   text-align: center;
   padding: 0;
 }
 .vamis-number__enhance-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 var(--number-enhance-btn);
   width: var(--number-enhance-btn);
-  align-self: stretch;
+  height: var(--control-h);
+  align-self: center;
   padding: 0;
   margin: 0;
   border: 0;
   background: var(--fill-10);
   color: var(--number-enhance-color);
   cursor: pointer;
-  line-height: calc(var(--control-h) - 2px);
+  line-height: 1;
   text-align: center;
+  box-sizing: border-box;
 }
 .vamis-number__enhance-btn:hover:not(:disabled) {
   background: var(--card);
@@ -8465,10 +8475,10 @@ html.theme-changing *::after {
   pointer-events: none;
 }
 .vamis-number__enhance-icon {
-  display: inline;
+  display: block;
   width: var(--number-enhance-icon);
   height: var(--number-enhance-icon);
-  vertical-align: middle;
+  flex: none;
 }
 .vamis-number__unit {
   flex: 0 0 auto;
