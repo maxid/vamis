@@ -148,7 +148,7 @@ async function mount() {
   modifiedEditor.onDidChangeModelContent(() => {
     if (applying || !session) return
     const next = session.modified.getValue()
-    if (props.schema.name) fieldApi.setValue(props.schema.name, next)
+    if (props.schema.name) fieldApi.setValue(props.schema.name, next, 'input')
     void emitEvent('change', next)
   })
   modifiedEditor.onDidFocusEditorWidget(() => {

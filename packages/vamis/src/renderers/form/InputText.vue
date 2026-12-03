@@ -19,6 +19,7 @@ import {
   useOverlay,
   useScope,
   useScoped,
+  type ChangeReason,
   type SchemaObject,
 } from '@vamis/core'
 import { cn, VamisClear, VamisClose, VamisPasswordToggle } from '@vamis/ui'
@@ -248,9 +249,9 @@ async function emitEvent(
   return !event.prevented && !(vetoStopped && event.stopped)
 }
 
-function writeValue(next: unknown) {
+function writeValue(next: unknown, reason: ChangeReason = 'action') {
   if (!name.value) return
-  fieldApi.setValue(name.value, next)
+  fieldApi.setValue(name.value, next, reason)
 }
 
 function commitNormal(raw: string, fromSelect = false) {
@@ -290,7 +291,7 @@ async function commitInput(event: Event) {
   }
   const next = commitNormal(typed)
   if (!(await emitEvent('change', next, event))) return
-  writeValue(next)
+  writeValue(next, 'input')
   if (suggest.value) {
     openSuggest()
     syncHighlight()
@@ -350,7 +351,7 @@ async function onBlur(event: FocusEvent) {
     const trimmed = rawValue.value.trim()
     if (trimmed !== rawValue.value) {
       const next = applyTextEmptyValue(trimmed, clearValueOnEmpty.value)
-      writeValue(next)
+      writeValue(next, 'input')
     }
   }
   if (suggest.value && (multiple.value || !creatable.value)) draft.value = ''

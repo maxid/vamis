@@ -8,7 +8,6 @@ import {
   formatKilobitTyping,
   formatNumberAffixed,
   formatNumberValue,
-  FORM_ITEM_LAZY_CHANGE_MS,
   NUMBER_STEP_DELAY,
   NUMBER_STEP_INTERVAL,
   numberAttachUnit,
@@ -55,8 +54,6 @@ const inputEl = ref<HTMLInputElement | null>(null)
 const unitEl = ref<HTMLElement | null>(null)
 const unitMenuEl = ref<HTMLElement | null>(null)
 const focused = ref(false)
-const tmpValue = ref<unknown>(undefined)
-const hasTmp = ref(false)
 const unitFocused = ref(false)
 const unitOpen = ref(false)
 const unitHighlight = ref(-1)
@@ -65,7 +62,6 @@ const unit = ref('')
 const pristine = ref<unknown>(undefined)
 const unitListId = `vamis-number-units-${useId()}`
 let unitBlurFrame = 0
-let writeTimer = 0
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const big = computed(() => props.schema.big === true)
@@ -111,12 +107,8 @@ const mobile = computed(() => overlayIsMobile(props.schema, env))
 const overlayContainer = computed(() => overlayContainerFrom(props.schema, env))
 const showHandlers = computed(() => showSteps.value && !readOnly.value && displayMode.value !== 'enhance')
 
-function storeValue(): unknown {
-  return name.value ? fieldApi.getValue(name.value) : props.schema.value
-}
-
 function currentFormValue(): unknown {
-  return hasTmp.value ? tmpValue.value : storeValue()
+  return name.value ? fieldApi.getValue(name.value) : props.schema.value
 }
 
 function numericPart(raw: unknown): unknown {
@@ -191,30 +183,9 @@ async function emitEvent(eventName: string, value: unknown): Promise<boolean> {
   return !event.prevented
 }
 
-function cancelScheduledWrite() {
-  if (!writeTimer) return
-  window.clearTimeout(writeTimer)
-  writeTimer = 0
-}
-
-function flushFormValue() {
-  cancelScheduledWrite()
-  if (!hasTmp.value || !name.value) return
-  const next = tmpValue.value
-  if (storeValue() === next) return
-  fieldApi.setValue(name.value, next)
-}
-
 function write(next: unknown, flush = false) {
-  tmpValue.value = next
-  hasTmp.value = true
   if (!name.value) return
-  if (flush) {
-    flushFormValue()
-    return
-  }
-  cancelScheduledWrite()
-  writeTimer = window.setTimeout(flushFormValue, FORM_ITEM_LAZY_CHANGE_MS)
+  fieldApi.setValue(name.value, next, flush ? 'action' : 'input')
 }
 
 function finalize(raw: unknown): unknown {
@@ -509,32 +480,23 @@ const apis = [
 for (const api of apis) scoped?.register(api)
 onBeforeUnmount(() => {
   stopHold()
-  flushFormValue()
   if (unitBlurFrame) window.cancelAnimationFrame(unitBlurFrame)
   for (const api of apis) scoped?.unregister(api)
 })
 
 onMounted(() => {
-  const raw = storeValue()
-  tmpValue.value = raw
-  hasTmp.value = true
+  const raw = currentFormValue()
   pristine.value = raw
   syncUnitFromValue(raw)
   if (!hasUnits.value && raw != null && raw !== '' && !big.value) {
     const next = formatNumberValue(raw, precision.value, false)
-    if (next !== raw && name.value) {
-      tmpValue.value = next
-      fieldApi.setValue(name.value, next)
-    }
+    if (next !== raw && name.value) fieldApi.setValue(name.value, next, 'init')
   }
 })
 
 watch(
-  () => storeValue(),
+  () => currentFormValue(),
   (raw) => {
-    if (writeTimer) return
-    tmpValue.value = raw
-    hasTmp.value = true
     syncUnitFromValue(raw)
     if (!focused.value) draft.value = formatDisplay(raw, false)
   },

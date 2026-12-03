@@ -1,5 +1,11 @@
-import { inject, provide, type InjectionKey } from 'vue'
-import { getByPath, useData, useScope, useValueHost } from '@vamis/core'
+import { inject, onBeforeUnmount, provide, ref, type InjectionKey } from 'vue'
+import {
+  createFormItemLazyWrite,
+  getByPath,
+  useData,
+  useScope,
+  useValueHost,
+} from '@vamis/core'
 import type { FormHorizontal, NodeState } from '@vamis/core'
 import type { ChangeReason, PlainObject } from '@vamis/core'
 
@@ -20,6 +26,9 @@ export interface FormContext {
     validate: () => boolean | string | Promise<boolean | string>,
   ) => void
   unregisterPendingValidator?: (key: PropertyKey) => void
+  /** Amis wrapControl addHook('flush')：提交前把 tmp 写进 store。 */
+  registerFlushHook?: (fn: () => void) => void
+  unregisterFlushHook?: (fn: () => void) => void
 }
 
 export const FormContextKey: InjectionKey<FormContext> = Symbol('vamis-form')
@@ -35,27 +44,69 @@ export function useForm(): FormContext | undefined {
 export interface FieldValueApi {
   getValue: (name: string) => unknown
   setValue: (name: string, value: unknown, reason?: ChangeReason) => void
+  flush: () => void
 }
 
 /**
- * 表单项的取值 / 写值口，表单项一律走它，不要直接 `form?.getValue` / `form?.setValue`。
- * 有祖先表单时就是表单自己。脱离表单时（表格单元格、page / service 里直接放表单项）对齐 Amis `wrapControl`：
- * 值从数据链读（`data[name]`，行记录也在里面），变化交给最近的 ValueHost（表格行 → 行数据，否则 → 本层数据域）。
- * 只写 `form?.setValue` 的话，脱离表单时值会被直接丢掉，同一字段的其他组件也不会跟着变。
+ * 表单项的取值 / 写值口，表单项一律走它，不要直接 `form?.setValue`。
+ * 有祖先表单且该表单能在提交前 flush 时，对齐 Amis wrapControl：
+ * 连续输入传 `reason: 'input'` → tmp 即时、store 250ms trailing；省略 reason 立即写。
+ * Combo 行域 / 表格 ValueHost 没有 submit flush，立即写以免同行字段不同步。
  */
 export function useFieldValue(): FieldValueApi {
   const form = useForm()
-  if (form) return form
   const data = useData()
   const host = useValueHost()
   const scope = useScope()
+  const tick = ref(0)
+  const lazy =
+    form?.registerFlushHook &&
+    createFormItemLazyWrite({
+      getCommitted: (name) => form.getValue(name),
+      commit: (name, value, reason) => form.setValue(name, value, reason),
+      onTmpChange: () => {
+        tick.value += 1
+      },
+    })
+
+  if (form?.registerFlushHook && lazy) {
+    form.registerFlushHook(lazy.flush)
+    onBeforeUnmount(() => {
+      lazy.flush()
+      form.unregisterFlushHook?.(lazy.flush)
+      lazy.dispose()
+    })
+    return {
+      getValue(name) {
+        tick.value
+        return name ? lazy.get(name) : undefined
+      },
+      setValue(name, value, reason = 'action') {
+        if (!name) return
+        lazy.set(name, value, reason)
+      },
+      flush: () => lazy.flush(),
+    }
+  }
+
+  onBeforeUnmount(() => undefined)
+
+  if (form) {
+    return {
+      getValue: form.getValue,
+      setValue: form.setValue,
+      flush: () => undefined,
+    }
+  }
+
   return {
     getValue: (name) => (name ? getByPath(data.value, name) : undefined),
-    setValue(name, value, reason = 'input') {
+    setValue(name, value, reason = 'action') {
       if (!name) return
       if (host) host.setValue(name, value, reason)
       else scope.value?.set(name, value, reason)
     },
+    flush: () => undefined,
   }
 }
 

@@ -419,6 +419,7 @@ const pendingValidators = new Map<
   PropertyKey,
   () => boolean | string | Promise<boolean | string>
 >()
+const flushHooks = new Set<() => void>()
 
 function registerPendingValidator(
   key: PropertyKey,
@@ -431,7 +432,20 @@ function unregisterPendingValidator(key: PropertyKey) {
   pendingValidators.delete(key)
 }
 
+function registerFlushHook(fn: () => void) {
+  flushHooks.add(fn)
+}
+
+function unregisterFlushHook(fn: () => void) {
+  flushHooks.delete(fn)
+}
+
+function flushPendingFields() {
+  for (const flush of flushHooks) flush()
+}
+
 function validate(extraRequired: string[] = []): boolean {
+  flushPendingFields()
   store.errors = {}
   let ok = true
   const extra = new Set(extraRequired)
@@ -536,6 +550,7 @@ function setDialogStatus(status: { loading?: boolean; error?: string }) {
 }
 
 async function submit(closeDialog = true): Promise<boolean> {
+  flushPendingFields()
   setDialogStatus({ loading: true, error: '' })
   if (props.schema.trimValues === true) {
     store.data = trimDeep(store.data) as Record<string, any>
@@ -718,6 +733,8 @@ provideForm({
   setError,
   registerPendingValidator,
   unregisterPendingValidator,
+  registerFlushHook,
+  unregisterFlushHook,
 })
 provideFormApi(formApi)
 parentScoped?.register(formApi)

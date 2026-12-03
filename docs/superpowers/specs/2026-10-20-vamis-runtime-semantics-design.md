@@ -10,6 +10,7 @@
   - 组件 P0 TODO（amis 文档侧栏分类）：`docs/superpowers/specs/2026-10-20-vamis-component-todo.md`
   - 主题映射（Amis 样式 → shadcn token）：`docs/superpowers/specs/2026-10-21-vamis-theme-shadcn.md`、`docs/superpowers/specs/2026-10-21-vamis-style-system.md`
   - JS SDK（任意 HTML 嵌入）：`docs/superpowers/specs/2026-10-21-vamis-js-sdk.md`
+  - Amis HOC → Vamis Host / composable：`docs/superpowers/specs/2026-12-03-vamis-amis-hoc-mapping.md`
 
 ## 0. 摘要
 
@@ -351,6 +352,7 @@ export interface FormStore {
 - `validateOnChange`、`requiredOn`、`clearValueOnHidden` 作为 FormItem 通用属性（P1）。
 - 校验函数签名为 `(value, values, schema) => boolean | string | {error: true, msg} | Promise<...>`，支持跨字段校验；`registerValidator` 注册后可在 `validations` 里按名引用。
 - `pipeIn` / `pipeOut` 作为表单值适配器（同名字段多类型、日期字符串互转等）：YAML 里写函数体或已注册函数名，受 `env.trusted` 约束。
+- Amis `wrapControl` 的 tmp / 250ms trailing / 提交 flush 落在 `useFieldValue`，不要进单个输入控件；对照表见 [HOC 映射](./2026-12-03-vamis-amis-hoc-mapping.md)。
 - 嵌套：Combo/InputArray/InputTable 创建子 Scope 与子 FormStore，校验递归收集。
 - P2：`persistData`、离开页面提示、`resetAfterSubmit`、`redirect`/`reload` 提交后行为、服务端校验、`wrapperComponent` 换表单标签。
 

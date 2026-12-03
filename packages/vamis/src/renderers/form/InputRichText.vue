@@ -10,7 +10,7 @@ const form = useForm()
 const fieldApi = useFieldValue()
 const value = computed({
   get: () => controlInputValue(props.schema.name ? fieldApi.getValue(props.schema.name) : undefined),
-  set: (v) => props.schema.name && fieldApi.setValue(props.schema.name, v),
+  set: (v) => props.schema.name && fieldApi.setValue(props.schema.name, v, 'input'),
 })
 </script>
 

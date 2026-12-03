@@ -13,6 +13,7 @@ import {
   useOverlay,
   useScope,
   useScoped,
+  type ChangeReason,
   type SchemaObject,
 } from '@vamis/core'
 import { VamisClear } from '@vamis/ui'
@@ -133,8 +134,8 @@ async function emitEvent(eventName: string, value: unknown, native?: Event) {
   return !event.prevented
 }
 
-function writeValue(next: unknown) {
-  if (name.value) fieldApi.setValue(name.value, next)
+function writeValue(next: unknown, reason: ChangeReason = 'action') {
+  if (name.value) fieldApi.setValue(name.value, next, reason)
 }
 
 async function onInput(event: Event) {
@@ -146,7 +147,7 @@ async function onInput(event: Event) {
     el.value = displayValue.value
     return
   }
-  writeValue(next)
+  writeValue(next, 'input')
   await nextTick(resize)
 }
 

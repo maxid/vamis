@@ -12,7 +12,7 @@ InputNumber 是**数值格式化 + 步进 + 精度/min-max + 单位/前后缀 + 
 
 ### 1.1 P0 不可破坏边界
 
-1. **存储值 vs 显示值**：聚焦未输入仍带 prefix / kilobit / suffix（`$111,111%`）；只有正在输入且光标在末尾才藏 suffix。退格到空串立刻按 `resetValue` 写回（对齐 rc-input-number `onChange(null)`），不要等 blur；写回后聚焦草稿也刷成 `0` / 夹过 min 的 `100`。`change` 事件即时，表单数据域 250ms trailing 去抖（Amis wrapControl `lazyEmitChange`），空串 / blur / 动作 flush。
+1. **存储值 vs 显示值**：聚焦未输入仍带 prefix / kilobit / suffix（`$111,111%`）；只有正在输入且光标在末尾才藏 suffix。退格到空串立刻按 `resetValue` 写回（对齐 rc-input-number `onChange(null)`），不要等 blur；写回后聚焦草稿也刷成 `0` / 夹过 min 的 `100`。`change` 事件即时，表单数据域走共享 `useFieldValue`（Amis wrapControl 250ms trailing），空串 / blur / 动作 flush。禁止控件私有 `writeTimer`。
 2. **精度/步长**：precision 默认由 step 推；step 0 兜底 1；步进不能越过 min/max，也不能破坏精度。
 3. **min/max**：`filterNumberProp` 解析变量/表达式；clamp 在提交/步进/失焦都生效。
 4. **百分比**：`showAsPercent` 显示 ×100，存储仍是原值；聚焦/失焦要成对换算，避免重复乘除。
@@ -77,7 +77,7 @@ InputNumber 是**数值格式化 + 步进 + 精度/min-max + 单位/前后缀 + 
 ```text
 field value → numberStripUnit/percentView/formatDisplay → 显示
 focus → draft 仍带前后缀 / 千分位
-input 空串立刻 flush resetValue；合法数字先 tmp 再 250ms 写 store
+input 空串立刻 flush resetValue；合法数字走 useFieldValue（tmp 即时、FormStore 250ms）
 blur / 动作 flush；step → numberStepValue → clamp → tmp（同样去抖写 store）
 ```
 
