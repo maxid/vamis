@@ -19,6 +19,7 @@ import {
   fileShouldChunk,
   filesToFormValue,
   filterTpl,
+  frameImageWidthFrom,
   interpolateFileMsg,
   nativeFilesFromList,
   parseFileValue,
@@ -32,6 +33,11 @@ import {
   useOverlay,
   useScope,
   useScoped,
+  buildImageCrop,
+  imageCropFormat,
+  imageCropQuality,
+  imageDropCrop,
+  imageReCropable,
   type FileItem,
   type SchemaApi,
   type SchemaObject,
@@ -39,6 +45,7 @@ import {
 import { Button, VamisClose, VamisIcon } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import ImageCropper from './ImageCropper.vue'
 import ImageGallery, { type ImageGalleryItem } from '../../overlay/ImageGallery.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
@@ -151,6 +158,25 @@ const canAddImage = computed(() => {
   if (props.disabled) return false
   if (multiple.value && maxLength.value) return files.value.length < maxLength.value
   return multiple.value || files.value.length === 0
+})
+const cropOptions = computed(() => buildImageCrop(props.schema.crop, multiple.value))
+const cropFile = ref<{ preview?: string; name?: string; file?: File } | null>(null)
+const cropFileName = ref('')
+const cropFormat = computed(() => imageCropFormat(props.schema, cropFile.value?.file?.type))
+const cropQuality = computed(() => imageCropQuality(props.schema))
+const showRecrop = computed(
+  () => !!cropOptions.value && imageReCropable(props.schema) && !props.disabled,
+)
+const addEl = ref<HTMLLabelElement | null>(null)
+const cropperRef = ref<{ confirm(): void } | null>(null)
+const frameImageWidth = ref(0)
+const frameImageStyle = computed(() => {
+  if (props.schema.fixedSize !== true || !props.schema.fixedSizeClassName || !frameImageWidth.value) return undefined
+  return { width: `${frameImageWidth.value}px` }
+})
+const fixedSizeClass = computed(() => {
+  if (props.schema.fixedSize !== true) return ''
+  return resolveClassName(props.schema.fixedSizeClassName, viewData.value)
 })
 const dragIndex = ref<number | null>(null)
 const previewUrls = new Set<string>()
@@ -347,7 +373,49 @@ function onImageDragEnd() {
   dragIndex.value = null
 }
 
-async function addFiles(picked: File[]) {
+function openCrop(file: File) {
+  cropFile.value = {
+    preview: rememberPreview(file),
+    name: file.name,
+    file,
+  }
+  cropFileName.value = file.name
+}
+
+function editImage(index: number) {
+  const item = files.value[index]
+  if (!item || !cropOptions.value) return
+  const preview = imageSrcOf(item)
+  if (!preview) return
+  cropFile.value = { preview, name: item.name }
+  cropFileName.value = String(item.name || '')
+}
+
+function cancelCrop() {
+  const preview = cropFile.value?.preview
+  cropFile.value = null
+  cropFileName.value = ''
+  if (typeof preview === 'string') releasePreview(preview)
+  void commitChange()
+  if (pendingSubmitResolvers.size) settlePendingSubmit(true)
+}
+
+async function onCropped(file: File) {
+  const preview = cropFile.value?.preview
+  cropFile.value = null
+  if (typeof preview === 'string') releasePreview(preview)
+  await addFiles([file], { skipCrop: true })
+  if (pendingSubmitResolvers.size && !uploading.value && hasPending.value) void startUpload()
+}
+
+function onFrameImageLoad(event: Event) {
+  const img = event.currentTarget as HTMLImageElement
+  const host = addEl.value
+  if (!host || !img.naturalHeight) return
+  frameImageWidth.value = frameImageWidthFrom(img.naturalWidth, img.naturalHeight, host.clientHeight)
+}
+
+async function addFiles(picked: File[], opts?: { skipCrop?: boolean }) {
   if (!picked.length || props.disabled) return
   const allowed = multiple.value && maxLength.value ? Math.max(0, maxLength.value - files.value.length) : picked.length
   const accepted: File[] = []
@@ -358,6 +426,16 @@ async function addFiles(picked: File[]) {
   }
   if (rejected.length) rejectTypeAlert(rejected)
   if (!accepted.length) return
+  if (
+    imageMode.value &&
+    cropOptions.value &&
+    imageDropCrop(props.schema) &&
+    !opts?.skipCrop &&
+    !multiple.value
+  ) {
+    openCrop(accepted[0]!)
+    return
+  }
   const incoming: FileItem[] = accepted.map((file) => {
     const oversize = maxSize.value > 0 && file.size > maxSize.value
     return {
@@ -694,6 +772,12 @@ async function startUpload(retry = false) {
 }
 
 function validatePendingSubmit(): boolean | string | Promise<boolean | string> {
+  if (cropFile.value) {
+    return new Promise<boolean | string>((resolve) => {
+      pendingSubmitResolvers.add(resolve)
+      cropperRef.value?.confirm()
+    })
+  }
   if (!hasPending.value && !uploading.value) {
     const failed = files.value.find((item) => item.state === 'error')
     return failed ? failed.error || '文件上传失败，请重试' : true
@@ -789,11 +873,20 @@ watch(
   },
 )
 
+watch(
+  () => [props.schema.crop, multiple.value] as const,
+  ([crop, many]) => {
+    if (crop && many) env.alert(env.translate('Image.configError'))
+  },
+  { immediate: true },
+)
+
 onMounted(() => {
   form?.registerPendingValidator?.(pendingValidationKey, validatePendingSubmit)
   pristine.value = currentFormValue()
   hydrate(pristine.value)
   if (initAutoFill.value) syncAutoFill()
+  if (imageMode.value && props.schema.initCrop && files.value.length) editImage(0)
 })
 </script>
 
@@ -911,7 +1004,19 @@ onMounted(() => {
       </Button>
       </template>
       <template v-else>
+        <ImageCropper
+          v-if="cropFile && cropOptions"
+          ref="cropperRef"
+          :src="String(cropFile.preview || '')"
+          :options="cropOptions"
+          :format="cropFormat"
+          :quality="cropQuality"
+          :file-name="cropFileName"
+          @confirm="onCropped"
+          @cancel="cancelCrop"
+        />
         <div
+          v-else
           class="vamis-image-control"
           :class="{ 'is-disabled': disabled, 'is-active': dragging }"
           @dragover.prevent="!selectDisabled && (dragging = true)"
@@ -923,12 +1028,16 @@ onMounted(() => {
               v-for="(item, index) in files"
               :key="item.id"
               class="vamis-image-control__item"
-              :class="{
-                'is-invalid': item.state === 'invalid' || item.state === 'error',
-                'is-uploading': item.state === 'uploading',
-                'is-dragging': dragIndex === index,
-                [String(schema.fixedSizeClassName || '')]: schema.fixedSize === true,
-              }"
+              :class="[
+                {
+                  'is-invalid': item.state === 'invalid' || item.state === 'error',
+                  'is-uploading': item.state === 'uploading',
+                  'is-dragging': dragIndex === index,
+                  'is-fixed-size': schema.fixedSize === true,
+                },
+                fixedSizeClass,
+              ]"
+              :style="frameImageStyle"
               :draggable="imageDraggable && !disabled"
               :data-tooltip="imageDraggable ? imageDraggableTip : undefined"
               @dragstart="onImageDragStart(index, $event)"
@@ -939,7 +1048,7 @@ onMounted(() => {
               <img
                 v-if="imageSrcOf(item)"
                 class="vamis-image-control__img"
-                :class="imageClass"
+                :class="[imageClass, schema.fixedSize === true ? 'is-fixed-thumb' : '']"
                 :src="imageSrcOf(item)"
                 :alt="String(item.name || '')"
                 @click="openImage(item)"
@@ -956,6 +1065,16 @@ onMounted(() => {
                 class="vamis-image-control__error"
               >{{ item.error }}</span>
               <a
+                v-if="showRecrop"
+                href="#"
+                class="vamis-image-control__recrop"
+                :data-tooltip="env.translate('Image.crop')"
+                data-position="bottom"
+                @click.prevent.stop="editImage(index)"
+              >
+                <VamisIcon name="pencil" />
+              </a>
+              <a
                 v-if="!disabled"
                 href="#"
                 class="vamis-image-control__remove"
@@ -969,11 +1088,20 @@ onMounted(() => {
           </div>
           <label
             v-if="canAddImage"
+            ref="addEl"
             class="vamis-image-control__add"
-            :class="{ 'is-disabled': selectDisabled }"
+            :class="[{ 'is-disabled': selectDisabled, 'is-fixed-size': schema.fixedSize === true }, fixedSizeClass]"
+            :style="frameImageStyle"
             @click.prevent="openPicker"
           >
-            <img v-if="frameImageSrc" :src="frameImageSrc" class="vamis-image-control__frame" alt="">
+            <img
+              v-if="frameImageSrc"
+              :src="frameImageSrc"
+              class="vamis-image-control__frame"
+              :class="{ 'is-fixed-thumb': schema.fixedSize === true }"
+              alt=""
+              @load="onFrameImageLoad"
+            >
             <VamisIcon name="plus-fine" class="vamis-image-control__plus" />
             <span class="vamis-image-control__add-text">
               <SchemaRenderer

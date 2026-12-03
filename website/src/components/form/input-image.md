@@ -5,9 +5,9 @@ outline: deep
 
 # InputImage 图片
 
-::: info 实现进度 88% · 进行中
+::: info 实现进度 92% · 进行中
 Form submit 会等待 pending 图片上传，失败时阻止提交；上传管线继续复用 InputFile。
-主路径已对齐：`receiver` 上传（POST form-data、返回 `data.value` / `data.url`）、`autoUpload` / 手动上传、`multiple` / `joinValues` / `extractValue` / `delimiter`、`accept` / `capture`、`maxSize` / `maxLength`、`limit` 尺寸校验、`frameImage` / `fixedSize`、`uploadBtnText`（字符串 / Schema）、`imageClassName`、`autoFill` / `initAutoFill`、`draggable` 排序、`change` / `remove` / `success` / `fail`、`clear`；缩略图点击使用共享 ImageGallery。缺 `crop` / `dropCrop` / `initCrop` / `cropFormat` / `cropQuality` 与 fixedSize 实际尺寸。
+主路径已对齐：`receiver` 上传（POST form-data、返回 `data.value` / `data.url`）、`autoUpload` / 手动上传、`multiple` / `joinValues` / `extractValue` / `delimiter`、`accept` / `capture`、`maxSize` / `maxLength`、`limit` 尺寸校验、`frameImage` / `fixedSize`（按占位图宽高比换算宽度）、`crop` / `dropCrop` / `initCrop` / `cropFormat` / `cropQuality` / `reCropable`（cropperjs 1.x）、`uploadBtnText`（字符串 / Schema）、`imageClassName`、`autoFill` / `initAutoFill`、`draggable` 排序、`change` / `remove` / `success` / `fail`、`clear`；缩略图点击使用共享 ImageGallery。缺 `themeCss`。
 :::
 
 图片格式输入。选中文件后按 `receiver` 上传，**提交的是接口返回的图片 url**；如果需要以表单文件方式提交，用 [InputFile](./input-file)。属于普通表单项，通用属性见 [FormItem](./formitem)；YAML / JSON 同等有效。
@@ -76,9 +76,63 @@ body:
     receiver: /api/upload/file
 ```
 
-## 支持裁剪（未接）
+## 支持裁剪
 
-Amis 通过 `crop` / `cropFormat` / `cropQuality` / `dropCrop` / `initCrop` 接 cropper。Vamis 暂不内置裁剪器，这些字段不生效，已列入 TODO；需要裁剪请宿主侧处理后再写入图片地址。
+```schema: scope="body"
+{
+  "type": "form",
+  "api": "/api/mock2/form/saveForm",
+  "body": [
+    {
+      "type": "input-image",
+      "name": "image",
+      "label": "上传后裁剪",
+      "receiver": "/api/upload/file",
+      "crop": true
+    }
+  ]
+}
+```
+
+设置裁剪比例等配置，具体细节可以参考 [cropperjs 选项](https://github.com/fengyuanchen/cropperjs#options)。`crop` 与 `multiple` 互斥。`dropCrop` 默认 true，选图后进入裁剪；`dropCrop: false` 跳过裁剪面板，悬停铅笔仍可再裁。`initCrop: true` 会在有初始图时打开第一张的裁剪。表单提交时若裁剪面板还开着，会先确认裁剪再等上传。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "api": "/api/mock2/form/saveForm",
+  "body": [
+    {
+      "type": "input-image",
+      "name": "image",
+      "label": "上传后裁剪",
+      "receiver": "/api/upload/file",
+      "crop": {
+        "aspectRatio": 1.7777
+      }
+    }
+  ]
+}
+```
+
+默认情况下裁剪结果是 `png` 格式，如果要支持其它格式，请设置 `cropFormat`，比如下面设置为 `jpeg` 格式，同时设置质量为 `0.9`
+
+```schema: scope="body"
+{
+  "type": "form",
+  "api": "/api/mock2/form/saveForm",
+  "body": [
+    {
+      "type": "input-image",
+      "name": "image",
+      "label": "上传后裁剪",
+      "receiver": "/api/upload/file",
+      "crop": true,
+      "cropFormat": "image/jpeg",
+      "cropQuality": 0.9
+    }
+  ]
+}
+```
 
 ## 手动上传
 
@@ -352,64 +406,6 @@ body:
     draggable: true
 ```
 
-## 支持裁剪
-
-```schema: scope="body"
-{
-  "type": "form",
-  "api": "/api/mock2/form/saveForm",
-  "body": [
-    {
-      "type": "input-image",
-      "name": "image",
-      "label": "上传后裁剪",
-      "receiver": "/api/upload/file",
-      "crop": true
-    }
-  ]
-}
-```
-
-设置裁剪比例等配置，具体细节可以参考[这里](https://github.com/fengyuanchen/cropperjs#options)。
-
-```schema: scope="body"
-{
-  "type": "form",
-  "api": "/api/mock2/form/saveForm",
-  "body": [
-    {
-      "type": "input-image",
-      "name": "image",
-      "label": "上传后裁剪",
-      "receiver": "/api/upload/file",
-      "crop": {
-        "aspectRatio": 1.7777
-      }
-    }
-  ]
-}
-```
-
-默认情况下裁剪结果是 `png` 格式，如果要支持其它格式，请设置 `cropFormat`，比如下面设置为 `jpeg` 格式，同时设置质量为 `0.9`
-
-```schema: scope="body"
-{
-  "type": "form",
-  "api": "/api/mock2/form/saveForm",
-  "body": [
-    {
-      "type": "input-image",
-      "name": "image",
-      "label": "上传后裁剪",
-      "receiver": "/api/upload/file",
-      "crop": true,
-      "cropFormat": "image/jpeg",
-      "cropQuality": 0.9
-    }
-  ]
-}
-```
-
 ## 属性表
 
 除了支持 [普通表单项属性表](./formitem#属性表) 中的配置以外，还支持：
@@ -436,7 +432,12 @@ body:
 | `initAutoFill` | `boolean` | `true`（源码） | 反显时是否执行 autoFill |
 | `draggable` | `boolean` | `false` | 拖拽排序 |
 | `draggableTip` | `string` | `拖拽排序` | 拖拽提示 |
-| `crop` / `cropFormat` / `cropQuality` / `dropCrop` / `initCrop` | | | **未接** |
+| `crop` | `boolean \| object` | | 开启裁剪。`true` 用默认 cropperjs 1.x 选项；对象可写 `aspectRatio` / `rotatable` 等。与 `multiple` 互斥 |
+| `dropCrop` | `boolean` | `true` | 选图后是否进入裁剪 |
+| `initCrop` | `boolean` | `false` | 有初始值时是否自动打开第一张裁剪 |
+| `cropFormat` | `string` | 原图 MIME 或 `image/png` | 裁剪输出类型 |
+| `cropQuality` | `number` | `1` | 裁剪质量 |
+| `reCropable` | `boolean` | `true` | 已上传图是否可再裁 |
 | `showErrorModal` / `invalidTypeMessage` / `invalidSizeMessage` | | | 校验失败提示（沿用 FileControl） |
 
 ### Limit 属性表
@@ -495,7 +496,9 @@ body:
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 上传管线复用 InputFile：`receiver` 返回 `data.value` / `data.url` 作为图片地址；`change` / `remove` / `success` / `fail` 与 `clear` 对齐。
-- **未接**：`crop` 系列（Vamis 不内置 cropper）；`fixedSize` 当前只加类名、未按占位图换算宽度。
+- 裁剪引擎是 **cropperjs 1.6.2**（与 Amis `react-cropper` 同一套 1.x API），不是 cropperjs 2。
+- `fixedSize` 按占位图宽高比 ×（添加块高度 − 2px）写 inline 宽度，并给 item / add 加 `is-fixed-size`。
+- **未接**：`themeCss`。
 - `allowInput` 在 Amis 6.13 只有接口声明、源码没有消费，不计 Vamis 差异。
 - 缩略图点击已改走共享 ImageGallery；`uploadBtnText` 支持 Schema/Tpl，`imageClassName` 落到缩略图。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

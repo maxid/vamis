@@ -16,6 +16,9 @@ importers:
       '@vamis/ui':
         specifier: workspace:*
         version: link:../vamis-ui
+      cropperjs:
+        specifier: 1.6.2
+        version: 1.6.2
       echarts:
         specifier: ^5.6.0
         version: 5.6.0
@@ -1277,6 +1280,9 @@ packages:
   copy-anything@4.1.5:
     resolution: {integrity: sha512-vePst2VLTSqPglW7Q98VwFpGiGpOHTyXIo81MO5VyLecA5zMbZw/P/V1vmwD1jksa2iJpn/YkDrJ3XhTfzUyhQ==}
     engines: {node: '>=18'}
+
+  cropperjs@1.6.2:
+    resolution: {integrity: sha512-nhymn9GdnV3CqiEHJVai54TULFAE3VshJTXSqSJKa8yXAKyBKDWdhHarnlIPrshJ0WMFTGuFvG02YjLXfPiuOA==}
 
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
@@ -2775,6 +2781,8 @@ snapshots:
   comma-separated-tokens@2.0.3: {}
 
   copy-anything@4.1.5: {}
+
+  cropperjs@1.6.2: {}
 
   csstype@3.2.3: {}
 

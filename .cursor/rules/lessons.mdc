@@ -873,7 +873,7 @@ alwaysApply: true
 
 ### chrome 图标只有一个登记表，不要在渲染器里内联 svg 或用字符
 - 踩过：同一个勾 / 叉 / 翻页箭头在 24 个渲染器里各抄一份 `<svg>`，另有 8 个文件拿 `×` `›` `▾` `+` 当图标（吃宿主字族，粗细和基线不稳），再加 lucide，四套并存。改一个字形要找十几处。
-- 稳定做法：静态 chrome 图标走 `<VamisIcon name>`，字形登记在 `@vamis/ui` 的 `vamis-icons.ts`（已合并 amis-r `amis-ui/src/icons/*.svg` 全部 103 个，加 Vamis 专用项共 115；沿用上游名字）。有展开 / 动画 / 两态的才写专用 `Vamis*` 组件。渲染器里的 `<svg>` 只留数据图形（进度环、迷你图、二维码、形状）。尺寸和颜色写在调用处的 class 上，字形用 `currentColor`。`font-size: 0` + 固定盒的热区里放 SVG 时，SVG 自己要有宽高，不要靠 `1em`。树箭头用 `down-arrow-bold`（折叠 -90°），节点按 folder/file 选图标，不要用通用 caret 或漏掉节点图标。
+- 稳定做法：静态 chrome 图标走 `<VamisIcon name>`，字形登记在 `@vamis/ui` 的 `vamis-icons.ts`（已合并 amis-r `amis-ui/src/icons/*.svg` 全部 103 个，加 Vamis 专用项共 115；沿用上游名字）。有展开 / 动画 / 两态的才写专用 `Vamis*` 组件。渲染器里的 `<svg>` 只留数据图形（进度环、迷你图、二维码、形状）。`VamisIcon` 根是裸 `<svg>`，没有 `.vamis-icon` class；尺寸选择器必须打在宿主 `svg` 上并给宽高（`1em` 或 px），不要写成 `.vamis-icon`。`font-size: 0` + 固定盒的热区里放 SVG 时，SVG 自己要有宽高，不要靠 `1em`。树箭头用 `down-arrow-bold`（折叠 -90°），节点按 folder/file 选图标，不要用通用 caret 或漏掉节点图标。
 - 触及：`select` `pagination` `input-number` `cards` `card` `tabs` `input-file` `input-image` `image` `checkbox` `radio` `input-date` `input-date-range` `tag` `remark` `table2` `carousel` `input-tag` `transfer` `nested-select` `toast` `alert` `wizard` `audio` `crud` `input-tree` `tree-select`
 - 规则：`.cursor/rules/style.mdc`「图标」；`packages/vamis-core/__tests__/style-system.test.ts`
 
@@ -1780,11 +1780,17 @@ alwaysApply: true
 - 触及：`input-file`
 - 规则：`.cursor/rules/style.mdc`；Amis `_file.scss`
 
+### 图片裁剪用 cropperjs 1.x，不要 cropperjs 2
+- 踩过：Amis `react-cropper` 2.1.8 包的是 cropperjs 1.x（`rotate` / `getCroppedCanvas`）；cropperjs 2 是另一套 API。
+- 稳定做法：`vamis` 依赖 `cropperjs@1.6.2`，Vue 包装 `ImageCropper.vue` 动态 `import('cropperjs')` + `cropperjs/dist/cropper.css`，不要再引 react-cropper。工具栏尺寸打在 `.vamis-image-control__crop-tool svg`（`VamisIcon` 是裸 svg，没有 `.vamis-icon`）。
+- 触及：`input-image`
+- 规则：本文；`packages/vamis/src/renderers/form/ImageCropper.vue`
+
 ### InputImage 复用 FileControl 上传管线，不要另起一套
 - 踩过：`input-image` 原先是独立 stub（本地 objectURL + 假值），没有 receiver / 多选 / 事件 / autoFill；`receiver` 返回的 url 也没回填。
-- 稳定做法：`registerRenderer({ type: 'input-image', component: InputFile })`，组件内按 `schema.type === 'input-image'` 走图片分支：默认 `accept` 图片 MIME、默认 `receiver /api/upload`、`initAutoFill` 默认 **true**（Amis 源码；属性表写 false 是笔误）、120 方块缩略图 + 添加块、`limit` 尺寸校验、`draggable` 排序、`frameImage` / `fixedSize`。`uploadBtnText` 对象 / 数组走 SchemaRenderer，`imageClassName` 落缩略图 `<img>`。缩略图预览复用 shared `ImageGallery`，不要 `window.open` 新窗口。上传、事件、autoFill、clear 继续用 InputFile 同一套；crop 和 fixedSize 实际尺寸未接要写进文档差异。Amis 6.13 `allowInput` 只有类型声明、没有运行时消费，不能当缺口。
+- 稳定做法：`registerRenderer({ type: 'input-image', component: InputFile })`，组件内按 `schema.type === 'input-image'` 走图片分支：默认 `accept` 图片 MIME、默认 `receiver /api/upload`、`initAutoFill` 默认 **true**（Amis 源码；属性表写 false 是笔误）、120 方块缩略图 + 添加块、`limit` 尺寸校验、`draggable` 排序、`frameImage` / `fixedSize`。`uploadBtnText` 对象 / 数组走 SchemaRenderer，`imageClassName` 落缩略图 `<img>`。缩略图预览复用 shared `ImageGallery`，不要 `window.open` 新窗口。上传、事件、autoFill、clear 继续用 InputFile 同一套。裁剪走 `cropperjs@1.6.2`（Amis `react-cropper` 包的是 1.x，不要 cropperjs 2）+ `ImageCropper.vue` 动态 import：`buildImageCrop` 默认 `guides/dragMode:move/viewMode:1/rotatable/scalable`，`crop && multiple` 时 `env.alert(Image.configError)` 并关掉 crop；`dropCrop` 只拦选图/拖入，`reCropable` / `initCrop` 仍开面板；确认 `getCroppedCanvas().toBlob(cropFormat||origin, cropQuality||1)` 再 `addFiles(..., { skipCrop: true })`；Form submit 裁剪开着时先 `cropper.confirm()`。`fixedSize` 不只挂 class：`frameImageWidthFrom` 用占位图宽高比 ×（添加块 `clientHeight - 2`）写 item/add 的 inline width，并加 `is-fixed-size`。Amis 6.13 `allowInput` 只有类型声明、没有运行时消费，不能当缺口。
 - 触及：`input-image` `input-file`
-- 规则：`packages/vamis/src/renderers/form/InputFile.vue`；`packages/vamis-ui/src/styles.css` `--input-image-*`
+- 规则：`packages/vamis/src/renderers/form/InputFile.vue`；`packages/vamis/src/renderers/form/ImageCropper.vue`；`packages/vamis-core/src/utils/input-image.ts`；`packages/vamis-ui/src/styles.css` `--input-image-*`
 
 ### helper `bg-secondary` 不要改成组件专用色
 - 踩过：日历条要 Amis 灰 `#5c5f66`，若改 helper `bg-secondary` 会冲掉 Button/Badge。
