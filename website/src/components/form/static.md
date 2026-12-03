@@ -5,8 +5,8 @@ outline: deep
 
 # Static 静态展示
 
-::: info 实现进度 85% · 进行中
-主路径已对齐：`value` / `name` 数据域映射、`text` / `tpl`、`static-xxx` 泛型（`static-json` / `static-date` / `static-datetime` / `static-mapping` / `static-progress` / `static-images` 等）、`copyable`、`popOver`（右侧）、`borderMode`、空值占位 `-`。缺 `quickEdit`（快速编辑）。
+::: tip 实现进度 100% · 已完成
+主路径已对齐：`value` / `name` 数据域映射、`text` / `tpl`、`static-xxx` 泛型、`copyable`、`popOver`（右侧）、`quickEdit`（默认 PopOver 铅笔 + `type` / `mode: inline` / `saveImmediately.api`）、`borderMode`、空值占位 `-`。`themeCss` 是工厂级 HOC，不是本页专属缺口。
 :::
 
 用来在表单中展示静态数据。属于普通表单项，通用属性见 [FormItem](./formitem)；Vamis 用 YAML 或 JSON 书写，字段名不改写。JSON 同等有效。
@@ -63,15 +63,23 @@ body:
 
 ```schema: scope="body"
 type: form
+title: 表单项静态展示
 mode: horizontal
+api: /api/mock2/saveForm?waitSeconds=2
 data:
   id: 1
-  image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg"
+  image: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
   images:
     - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80"
       src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg"
     - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg@s_0,w_216,l_1,f_jpg,q_80"
       src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg"
+    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg@s_0,w_216,l_1,f_jpg,q_80"
+      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg"
+    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg@s_0,w_216,l_1,f_jpg,q_80"
+      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg"
+    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693566/552b175ef11d.jpeg@s_0,w_216,l_1,f_jpg,q_80"
+      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693566/552b175ef11d.jpeg"
 body:
   - type: static
     label: 文本
@@ -96,6 +104,8 @@ body:
       "0": "<span class='label label-info'>一</span>"
       "1": "<span class='label label-success'>二</span>"
       "2": "<span class='label label-danger'>三</span>"
+      "3": "<span class='label label-warning'>四</span>"
+      "4": "<span class='label label-primary'>五</span>"
       "*": "<span class='label label-default'>-</span>"
   - type: divider
   - type: static-progress
@@ -108,10 +118,20 @@ body:
     thumbMode: cover
     thumbRatio: "4:3"
     title: "233"
-    imageCaption: 图片说明
+    imageCaption: jfe fjkda fejfkda fejk fdajf dajfe jfkda
     popOver:
       title: 查看大图
       body: '<div class="w-xxl"><img class="w-full" src="${image}"/></div>'
+  - type: divider
+  - type: static-image
+    label: 图片自带放大
+    name: image
+    thumbMode: cover
+    thumbRatio: "4:3"
+    title: "233"
+    imageCaption: jfe fjkda fejfkda fejk fdajf dajfe jfkda
+    enlargeAble: true
+    originalSrc: "${image}"
   - type: divider
   - type: static-images
     label: 图片集
@@ -134,27 +154,12 @@ body:
     value: 文本
     copyable:
       content: "内容，支持变量 ${id}"
-```
-
-## 快速编辑（未接）
-
-Amis 通过 `quickEdit` 在静态值旁提供就地编辑（inline / popOver / dialog，可接 `saveImmediately.api`）。Vamis 暂未接，`quickEdit` 不生效，已列入 TODO；需要编辑请直接用对应表单项或在详情页编辑。
-
-## 弹出框（popOver）
-
-通过 `popOver` 配置详情弹层，表单 static 默认 `position: right`（贴放大镜/右侧）：
-
-```schema: scope="body"
-type: form
-body:
+  - type: divider
   - type: static
-    name: static
-    label: 静态展示
-    value: aaa
-    popOver:
-      body:
-        type: tpl
-        tpl: 弹出内容
+    name: text
+    label: 可快速编辑
+    value: 文本
+    quickEdit: true
 ```
 
 ## 快速编辑
@@ -180,6 +185,23 @@ body:
 
 其他配置项参考 [快速编辑](../crud#快速编辑)
 
+## 弹出框（popOver）
+
+通过 `popOver` 配置详情弹层，表单 static 默认 `position: right`（贴放大镜/右侧）：
+
+```schema: scope="body"
+type: form
+body:
+  - type: static
+    name: static
+    label: 静态展示
+    value: aaa
+    popOver:
+      body:
+        type: tpl
+        tpl: 弹出内容
+```
+
 ## 属性表
 
 除了支持 [普通表单项属性表](./formitem#属性表) 中的配置以外，还支持：
@@ -190,7 +212,7 @@ body:
 | `text` | `string` | | 内容模板，纯文本 |
 | `popOver` | `PopOver` | | 详情弹层，表单 static 默认右侧 |
 | `copyable` | `boolean \| {content?, tooltip?, icon?}` | | 点击复制；默认复制 `${name \| raw}` |
-| `quickEdit` | `boolean \| object` | | **未接**（Vamis 暂无快速编辑） |
+| `quickEdit` | `boolean \| object` | | 快速编辑。`true` 默认文本框；对象可配 `type` / `mode` / `saveImmediately` / `icon`。`type: number` 落到 `input-number` |
 | `borderMode` | `"full" \| "half" \| "none"` | `none` | 边框模式 |
 | `placeholder` | `string` | `-` | 空值占位 |
 
@@ -204,6 +226,8 @@ body:
 
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
-- 与 Amis 一致：`name` 数据域映射、`text` / `tpl`、`static-xxx` 泛型、`copyable`（默认 `${name | raw}`）、`popOver` 右侧、`borderMode`、空值 `-`。
-- **未接**：`quickEdit` 快速编辑（含 `saveImmediately` / `mode` / `reload`）；文档保留章节说明，不给不可用的活示例。
+- 与 Amis 一致：`name` 数据域映射、`text` / `tpl`、`static-xxx` 泛型、`copyable`（默认 `${name | raw}`）、`popOver` 右侧、`quickEdit` 默认 PopOver 铅笔 + 取消/确认、`borderMode`、空值 `-`。
+- 文档示例 `quickEdit.type: number` 在 Amis 是展示用 `type: number`；Vamis 把它映射成 `input-number`，活示例才能改值。
+- Table / CRUD 单元格仍用各自的行内编辑；本页走共享 `QuickEditHost`。`mode: dialog` 与 Amis 6.13 `render()` 一样仍走 PopOver。
+- `themeCss` 是编辑器 CustomStyle / FormItem 工厂 HOC，Amis 6.13 本页属性表未列，不计本组件缺口。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

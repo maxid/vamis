@@ -1,4 +1,4 @@
-import { inject, onBeforeUnmount, provide, ref, type InjectionKey } from 'vue'
+import { inject, onBeforeUnmount, provide, reactive, ref, type InjectionKey } from 'vue'
 import {
   createFormItemLazyWrite,
   getByPath,
@@ -35,6 +35,48 @@ export const FormContextKey: InjectionKey<FormContext> = Symbol('vamis-form')
 
 export function provideForm(ctx: FormContext) {
   provide(FormContextKey, ctx)
+}
+
+/** 切断祖先 Form，给 QuickEdit 浮层草稿用。Teleport 仍走 provide 链。 */
+export function isolateFormContext() {
+  provide(FormContextKey, undefined as unknown as FormContext)
+}
+
+/**
+ * QuickEdit 浮层自己的写域：确认前控件写这里，不进父 Form，也不走 250ms tmp。
+ * 必须提供完整 FormContext（不要 `provide(undefined)`），否则 inject 会穿过 Teleport 吃到父表单。
+ */
+export function provideQuickEditDraft(
+  draft: PlainObject,
+  onSet?: (name: string, value: unknown) => void,
+): FormContext {
+  const store = reactive({
+    data: draft,
+    errors: {} as Record<string, string>,
+  }) as FormContext['store']
+  const ctx: FormContext = {
+    store,
+    getValue(name) {
+      return name ? draft[name] : undefined
+    },
+    setValue(name, value) {
+      if (!name) return
+      draft[name] = value
+      onSet?.(name, value)
+    },
+    submit: async () => true,
+    reset() {
+      return undefined
+    },
+    clear() {
+      return undefined
+    },
+    setError(name, message) {
+      store.errors[name] = message
+    },
+  }
+  provideForm(ctx)
+  return ctx
 }
 
 export function useForm(): FormContext | undefined {

@@ -1,6 +1,16 @@
 /** Progress 配色。对齐 Amis `amis-ui` `Progress.getColorArray` / `getLevelColor`。 */
 
+import { filterTpl } from '../formula'
+import type { PlainObject } from '../types'
+
 export const PROGRESS_DEFAULT_MAP = ['bg-danger', 'bg-warning', 'bg-info', 'bg-success', 'bg-success'] as const
+export const PROGRESS_DEFAULT_VALUE_TPL = '${value}%'
+
+/** Amis `valueTpl` 默认 `${value}%`，不要 Math.round。 */
+export function progressLabel(value: number, valueTpl?: unknown, data: PlainObject = {}): string {
+  const tpl = valueTpl == null || valueTpl === '' ? PROGRESS_DEFAULT_VALUE_TPL : String(valueTpl)
+  return filterTpl(tpl, { ...data, value })
+}
 
 export type ProgressColorStop = { color: string; value: number }
 

@@ -1397,7 +1397,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     tpl: '内容模板，支持 HTML。',
     text: '内容模板，纯文本。',
     value: '静态值；name 存在时优先映射表单域。',
-    quickEdit: '快速编辑配置。**未接**。',
+    quickEdit: '快速编辑：true 打开默认文本框；对象可配 type / mode / saveImmediately / icon。文档 `type: number` 落到 input-number。',
     popOver: '详情弹层。表单 static 默认 position: right。',
     copyable: '可复制：boolean 或 { content, tooltip, icon }，默认复制 ${name | raw}。',
     borderMode: '边框模式：full / half / none。',

@@ -190,9 +190,15 @@ onBeforeUnmount(() => {
             <img :src="displaySrc" :alt="alt" :class="imageClass" />
           </span>
           <span v-if="enlargeAble" class="vamis-image-overlay">
-            <button type="button" class="vamis-image-overlay__view" aria-label="查看大图" @click.stop="openGallery">
+            <a
+              class="vamis-image-overlay__view"
+              :data-tooltip="env.translate('Image.zoomIn')"
+              data-position="bottom"
+              :aria-label="env.translate('Image.zoomIn')"
+              @click.stop.prevent="openGallery"
+            >
               <VamisIcon name="view" class="vamis-image-view" />
-            </button>
+            </a>
           </span>
         </span>
         <span v-if="title || caption" class="vamis-image-info">

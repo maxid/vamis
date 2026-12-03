@@ -14,6 +14,9 @@ import {
   imageThumbRatio,
   imageTitle,
   imageZoomNext,
+  imagesItemOriginalSrc,
+  imagesItemSrc,
+  imagesList,
 } from '../src/utils/image'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -50,8 +53,9 @@ describe('imageThumbMode', () => {
 })
 
 describe('imageSrc', () => {
-  it('reads src then name from data', () => {
+  it('reads src, then value, then name from data', () => {
     expect(imageSrc({ src: '${image}' }, { image: 'a.jpg' })).toBe('a.jpg')
+    expect(imageSrc({ value: 'https://cdn.example/macaw.jpg' }, {})).toBe('https://cdn.example/macaw.jpg')
     expect(imageSrc({ name: 'imageUrl' }, { imageUrl: 'b.jpg' })).toBe('b.jpg')
   })
 })
@@ -79,6 +83,20 @@ describe('imageMode / ratio / href / caption', () => {
   })
 })
 
+describe('images list', () => {
+  const thumbs = [
+    { image: 'a-thumb.jpg', src: 'a.jpg' },
+    { image: 'b-thumb.jpg', src: 'b.jpg' },
+  ]
+
+  it('reads name / value and uses item.image as the thumb', () => {
+    expect(imagesList({ name: 'images' }, { images: thumbs })).toEqual(thumbs)
+    expect(imagesList({ value: thumbs }, {})).toEqual(thumbs)
+    expect(imagesItemSrc({}, thumbs[0])).toBe('a-thumb.jpg')
+    expect(imagesItemOriginalSrc({ originalSrc: '${src}' }, thumbs[0], 'a-thumb.jpg')).toBe('a.jpg')
+  })
+})
+
 describe('image renderer / docs', () => {
   it('registers enlarge overlay, original mode, static-image, and gallery', () => {
     const image = readFileSync(resolve(here, '../../vamis/src/renderers/Image.vue'), 'utf8')
@@ -92,6 +110,9 @@ describe('image renderer / docs', () => {
     const css = readFileSync(resolve(here, '../../vamis-ui/src/styles.css'), 'utf8')
     const docs = readFileSync(resolve(here, '../../../website/src/components/image.md'), 'utf8')
     expect(image).toContain('enlargeAble')
+    expect(image).toContain("translate('Image.zoomIn')")
+    expect(image).toContain('data-tooltip')
+    expect(image).toContain('data-position="bottom"')
     expect(image).toContain('ImageGallery')
     expect(image).toContain("actionType === 'preview'")
     expect(image).toContain("actionType === 'zoom'")
@@ -102,7 +123,7 @@ describe('image renderer / docs', () => {
     expect(gallery).toContain('data-position="left"')
     expect(gallery).toContain('VamisGalleryToolIcon')
     expect(gallery).not.toContain('{{ action.label')
-    expect(register).toContain("type: 'static-image'")
+    expect(register).toContain("'static-image'")
     expect(host).toContain("'image'")
     expect(host).toContain("'static-image'")
     expect(css).toContain('--image-thumb: 110px')

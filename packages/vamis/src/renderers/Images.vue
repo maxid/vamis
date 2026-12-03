@@ -1,32 +1,50 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { asArray, type SchemaObject } from '@vamis/core'
+import {
+  imagesItemOriginalSrc,
+  imagesItemSrc,
+  imagesList,
+  type SchemaObject,
+} from '@vamis/core'
+import Image from './Image.vue'
 
-const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
-const list = computed(() => {
-  const source = props.schema.source
-  if (typeof source === 'string' && source.includes('$')) {
-    const key = source.replace(/^\$\{?|\}$/g, '')
-    return asArray(props.data?.[key] as any)
-  }
-  return asArray(props.schema.options || props.schema.list || props.schema.value)
+const props = defineProps<{ schema: SchemaObject; data?: Record<string, any> }>()
+const data = computed(() => props.data || {})
+const list = computed(() => imagesList(props.schema, data.value))
+const placeholder = computed(() => {
+  const raw = props.schema.placeholder
+  return raw == null || raw === '' ? '暂无图片' : String(raw)
 })
-function srcOf(item: unknown) {
-  if (typeof item === 'string') return item
-  if (item && typeof item === 'object') return String((item as any).src || (item as any).url || (item as any).image || '')
-  return ''
+
+function itemSchema(item: unknown): SchemaObject {
+  const src = imagesItemSrc(props.schema, item)
+  const rec = item && typeof item === 'object' && !Array.isArray(item) ? (item as Record<string, unknown>) : {}
+  return {
+    type: 'image',
+    src,
+    originalSrc: imagesItemOriginalSrc(props.schema, item, src),
+    title: rec.title,
+    imageCaption: rec.description ?? rec.caption,
+    thumbMode: props.schema.thumbMode,
+    thumbRatio: props.schema.thumbRatio,
+    enlargeAble: props.schema.enlargeAble === true,
+    showToolbar: props.schema.showToolbar === true,
+    toolbarActions: props.schema.toolbarActions,
+  } as SchemaObject
+}
+
+function itemData(item: unknown): Record<string, unknown> {
+  return item && typeof item === 'object' && !Array.isArray(item) ? (item as Record<string, unknown>) : {}
 }
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2">
-    <img
-      v-for="(item, i) in list"
-      :key="i"
-      :src="srcOf(item)"
-      class="h-20 w-20 rounded-md border object-cover"
-      alt=""
-    />
-    <p v-if="!list.length" class="vamis-images__empty">暂无图片</p>
+  <div class="vamis-images-field">
+    <div v-if="list.length" class="vamis-images">
+      <div v-for="(item, i) in list" :key="i" class="vamis-images__item">
+        <Image :schema="itemSchema(item)" :data="itemData(item)" />
+      </div>
+    </div>
+    <p v-else class="vamis-images__empty">{{ placeholder }}</p>
   </div>
 </template>

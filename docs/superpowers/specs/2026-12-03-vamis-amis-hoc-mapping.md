@@ -1,7 +1,7 @@
 # Amis HOC → Vamis Host / composable
 
 - 日期：2026-12-03
-- 状态：部分落地（视觉 Host 与 `wrapControl` 写域已接；单元格 `Copyable` / `QuickEdit` Host、`pipeIn` / `pipeOut` 仍缺）
+- 状态：部分落地（视觉 Host 与 `wrapControl` 写域已接；`QuickEditHost` 已接 Static；单元格 `Copyable` Host、`pipeIn` / `pipeOut` 仍缺）
 - 范围：所有渲染器共用的包装层，禁止在单个 type 里再发现一遍
 - 参考：Amis 6.13.0 `factory.tsx` / `wrapControl.tsx` / `Item.tsx` / `Options.tsx` / `StaticHoc.tsx` / `PopOver.tsx` / `QuickEdit.tsx` / `Copyable.tsx` / `Badge.tsx` / `Scoped.tsx` / `WithStore.tsx`
 - 关联：[运行时语义 D6 / D7](./2026-10-20-vamis-runtime-semantics-design.md)、[包分工](../../../.cursor/rules/packages.mdc)
@@ -42,7 +42,7 @@ SchemaRenderer
 | `PopOverable` | `renderers/PopOverHost.vue` | 已接 |
 | TooltipWrapper / `[data-tooltip]` | `overlay/DataTooltipHost.vue` | 已接 |
 | `Copyable` | 应收成 `CopyableHost` | Table / CRUD / List / Static 仍各写 |
-| `QuickEdit` | 应收成 `QuickEditHost` | 同上 |
+| `QuickEdit` | `renderers/QuickEditHost.vue` | 已接 Static；Table / CRUD 仍私有行内编辑 |
 | `FormItemWrap` | `FormItem.vue` | 已接 |
 | **`wrapControl`** | **`useFieldValue` + Form flush 钩子** | 本刀落地 |
 | `OptionsControl` | `useOptionsControl` | 已接 |
@@ -75,7 +75,7 @@ Vamis：
 2. 要写表单值吗？要 → `useFieldValue()`，不要 `form?.setValue`，不要私有去抖。连续键盘输入必须 `setValue(name, next, 'input')`；点选 / 动作省略 reason。
 3. 是选择器吗？→ `useOptionsControl`。
 4. 静态展示？→ 走 FormItem 静态映射，不要第二套文本。
-5. 单元格 copy / quickEdit？→ 等 Host 收口前可以复用 Table 子件，禁止再复制第三套。
+5. 单元格 copy / quickEdit？→ `QuickEdit` 走 `QuickEditHost`（Static 已接）。Table / CRUD 尚未迁，禁止再复制第四套。Copyable 仍待收成 Host。
 
 ## 5. 验收
 

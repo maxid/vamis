@@ -930,6 +930,10 @@
   --popover-layer-max: 640px;
   --popover-layer-title-pad: 8px 12px;
   --popover-layer-body-pad: 12px;
+  /* Amis `--QuickEdit-iconSize` / `--QuickEdit-onFocus-*`。 */
+  --quick-edit-icon-size: var(--icon-size);
+  --quick-edit-focus-color: var(--info);
+  --quick-edit-focus-width: 1px;
   --tooltip-attr-bg: rgba(0, 0, 0, 0.7);
   --tooltip-attr-fg: var(--white);
   --tooltip-attr-gap: var(--gap-sm);
@@ -1697,7 +1701,9 @@
     vertical-align: top;
   }
   .vamis-form-static > .vamis-node:has(> .vamis-words),
-  .vamis-form-static > .vamis-node:has(.vamis-progress) {
+  .vamis-form-static > .vamis-node:has(.vamis-progress),
+  .vamis-form-static > .vamis-node:has(.vamis-images),
+  .vamis-form-static > .vamis-node:has([data-slot='json']) {
     min-width: 0;
     width: 100%;
     flex: 1 1 auto;
@@ -2671,6 +2677,11 @@
     align-items: center;
     max-width: 100%;
     outline: none;
+  }
+  /* Amis 放大镜贴图卡下沿（标题/说明那一行）。全局 host 是 inline-flex + center，
+   * 会把 14px 图标垂直居中到整张缩略图；表单 static 改 flex-end。 */
+  .vamis-form-item .vamis-popover-host {
+    align-items: flex-end;
   }
   .vamis-list-field__value .vamis-popover-host {
     display: block;
@@ -7838,6 +7849,66 @@ html.theme-changing *::after {
 }
 .vamis-static__copy:hover {
   color: var(--primary);
+}
+
+/* Amis `_quick-edit.scss`：铅笔 14、focus 虚线、popover 320–640。 */
+.vamis-field--quick-editable {
+  outline: none;
+  position: relative;
+}
+.vamis-field--quick-editable:focus::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  border: var(--quick-edit-focus-width) dashed var(--quick-edit-focus-color);
+}
+.vamis-field-quick-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: var(--gap-xs);
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  vertical-align: text-bottom;
+  cursor: pointer;
+}
+.vamis-field-quick-edit-btn svg,
+.vamis-field-quick-edit-btn i {
+  width: var(--quick-edit-icon-size);
+  height: var(--quick-edit-icon-size);
+  font-size: var(--quick-edit-icon-size);
+  color: currentColor;
+  fill: currentColor;
+}
+.vamis-quick-edit-popover {
+  min-width: var(--popover-layer-min);
+  max-width: var(--popover-layer-max);
+  background: var(--popover-layer-bg);
+  color: var(--popover-layer-fg);
+  border: var(--popover-layer-border);
+  border-radius: var(--radius);
+  box-shadow: var(--popover-layer-shadow);
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  box-sizing: border-box;
+}
+.vamis-quick-edit-popover__body {
+  padding: var(--popover-layer-body-pad);
+}
+.vamis-quick-edit-popover__body .vamis-form-item {
+  margin-bottom: 0;
+}
+.vamis-quick-edit-popover__footer {
+  padding: var(--panel-footer-padding-y) var(--panel-footer-padding-x);
+  text-align: right;
+}
+.vamis-quick-edit-popover__footer [data-slot='button'] + [data-slot='button'] {
+  margin-left: var(--panel-footer-button-gap);
 }
 
 /* Amis `.TextareaControl`：多行文本；行高由 JS 在 minRows–maxRows 间自适应。 */
@@ -14062,6 +14133,18 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   border-radius: var(--borderRadiusMd);
 }
 
+.vamis-images-field {
+  display: block;
+}
+.vamis-images {
+  display: flex;
+  flex-wrap: wrap;
+  margin: calc(var(--gap-xs) * -1);
+}
+.vamis-images__item {
+  display: flex;
+  margin: var(--gap-xs);
+}
 .vamis-images__empty {
   margin: 0;
   font-size: var(--fontSizeSm);
