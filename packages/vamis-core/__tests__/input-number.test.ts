@@ -47,6 +47,8 @@ describe('input-number math', () => {
     expect(normalizeNumberValue(5, 10, 20, 0, '', false, false)).toBe(10)
     expect(normalizeNumberValue(50, 0, 20, 0, '', false, false)).toBe(20)
     expect(normalizeNumberValue('abc', undefined, undefined, 0, 0, false, false)).toBe(0)
+    expect(normalizeNumberValue('', undefined, undefined, 0, 0, false, false)).toBe(0)
+    expect(normalizeNumberValue('', 100, undefined, 0, 0, false, false)).toBe(100)
     expect(normalizeNumberValue('abc', undefined, undefined, 0, 'x', true, false)).toBeUndefined()
   })
 
@@ -96,6 +98,8 @@ describe('input-number chrome', () => {
     expect(css).toContain(
       '.vamis-number-control:has(> .vamis-number.is-focused:not(.is-disabled):not(.vamis-number--border-none):not(.is-mobile))',
     )
+    expect(css).toContain('.vamis-number-control.is-unit-focus')
+    expect(css).toContain('.vamis-select__item.is-highlight')
     expect(css).toContain('.vamis-number-control:has(> .vamis-number.is-enhance):not(.is-with-unit)')
     expect(css).toContain('.vamis-number.is-enhance {\n  display: inline-flex')
     expect(css).toContain('.vamis-number.is-enhance .vamis-number__native {\n  /* block + width:auto')

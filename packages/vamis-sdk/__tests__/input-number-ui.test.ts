@@ -54,6 +54,38 @@ describe('InputNumber UI', () => {
     expect(document.querySelector('.vamis-popup')).toBeNull()
   })
 
+  it('ArrowDown opens the unit menu, Enter picks the highlighted unit, Escape closes', async () => {
+    const { host, scoped } = mount(inputNumberForm())
+    await nextTick()
+
+    const unit = host.querySelector('.vamis-number__unit') as HTMLButtonElement
+    expect(unit).toBeTruthy()
+    unit.focus()
+    unit.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
+    await nextTick()
+
+    unit.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('.vamis-number__unit-menu')).toBeTruthy())
+    expect(host.querySelector('.vamis-number-control')?.classList.contains('is-unit-focus')).toBe(true)
+    expect(document.querySelector('.vamis-select__item.is-highlight')?.textContent?.trim()).toBe('%')
+
+    unit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await vi.waitFor(() => {
+      const form = scoped.getComponentByName('numberForm') as {
+        getData?: () => Record<string, unknown>
+      }
+      expect(form?.getData?.()?.number).toBe('12%')
+    })
+    expect(document.querySelector('.vamis-number__unit-menu')).toBeNull()
+    expect(document.activeElement).toBe(unit)
+
+    unit.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('.vamis-number__unit-menu')).toBeTruthy())
+    unit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('.vamis-number__unit-menu')).toBeNull())
+    expect(document.activeElement).toBe(unit)
+  })
+
   it('uses the mobile bottom popup and writes the selected unit', async () => {
     const { host, scoped } = mount(inputNumberForm(), { mobileUI: true })
     await nextTick()
@@ -79,5 +111,62 @@ describe('InputNumber UI', () => {
       }
       expect(form?.getData?.()?.number).toBe('12%')
     })
+  })
+
+  it('applies resetValue as soon as the input is cleared, without waiting for blur', async () => {
+    const { host, scoped } = mount({
+      type: 'page',
+      body: {
+        type: 'form',
+        name: 'numberForm',
+        actions: [],
+        body: [
+          {
+            type: 'input-number',
+            name: 'zero',
+            label: '数字resetValue为0',
+            resetValue: 0,
+            value: 1234,
+          },
+          {
+            type: 'input-number',
+            name: 'min',
+            label: '数字带有min',
+            min: 100,
+            resetValue: 0,
+            value: 1234,
+          },
+        ],
+      },
+    })
+    await nextTick()
+
+    const inputs = [...host.querySelectorAll('.vamis-number__native')] as HTMLInputElement[]
+    expect(inputs).toHaveLength(2)
+
+    const formData = () =>
+      (
+        scoped.getComponentByName('numberForm') as {
+          getData?: () => Record<string, unknown>
+        }
+      )?.getData?.()
+
+    async function clearWhileFocused(input: HTMLInputElement) {
+      input.focus()
+      input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
+      await nextTick()
+      input.value = ''
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+
+    await clearWhileFocused(inputs[0])
+    await vi.waitFor(() => expect(formData()?.zero).toBe(0))
+    expect(document.activeElement).toBe(inputs[0])
+    await vi.waitFor(() => expect(inputs[0].value).toBe('0'))
+
+    await clearWhileFocused(inputs[1])
+    await vi.waitFor(() => expect(formData()?.min).toBe(100))
+    expect(document.activeElement).toBe(inputs[1])
+    await vi.waitFor(() => expect(inputs[1].value).toBe('100'))
   })
 })
