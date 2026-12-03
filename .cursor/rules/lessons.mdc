@@ -1799,9 +1799,9 @@ alwaysApply: true
 - 规则：本文
 
 ### 作者 className 在包装层，卡片 chrome 要让 helper 打穿
-- 踩过：`className: border-0` / `bodyClassName: p-0` 打在 `div.vamis-node`，内层 `.vamis-card` 仍有 1px 边和 16px 垫；unlayered 组件 padding 压过 helper。
-- 稳定做法：`.vamis-node.border-0 > .vamis-card` 清边；heading/body 的 `p-0` 在组件 CSS 显式覆盖。
-- 触及：`card`
+- 踩过：`className: border-0` / `bodyClassName: p-0` 打在 `div.vamis-node`，内层 `.vamis-card` 仍有 1px 边和 16px 垫；unlayered 组件 padding 压过 helper。`Panel--primary` 这类主题 class 同样只在包装层，内层 heading 吃不到。
+- 稳定做法：`.vamis-node.border-0 > .vamis-card` 清边；heading/body 的 `p-0` 在组件 CSS 显式覆盖。色档从 `className` / `panelClassName` 抽出 `Panel--*` 拷到内层 chrome，并写 `.vamis-node.Panel--primary > [data-vamis-panel]` 打穿。
+- 触及：`card` `panel`
 - 规则：`.cursor/rules/component.mdc` 作者 className 打在 `div.vamis-node`
 
 ### helper `b-Nx` 单独不加边，要配 `.b` / `.b-a`

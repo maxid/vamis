@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-02（汇总 **64%**、≥80% **51**、≥50 **111**；已完成 9；测试 **1540**、`typecheck` 0；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **21/30** / 移动 **22/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-03（汇总 **64%**、≥80% **51**、≥50 **111**；已完成 9；测试 **1545**、`typecheck` 0；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 **40/58** / 移动 **41/58**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **21/30** / 移动 **22/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -128,7 +128,7 @@
 | `textarea` | 92% | 已核 | 2026-11-26。桌面 counter / readOnly / clear / reset 焦点、375px 无边框 16/24 与深色已核；无独立浮层 |
 | `editor` `code` `diff-editor` | 85% / 92% / 65% | 未核 | Monaco 有自己的 vs-dark |
 | `collapse` / `tabs` / `portlet` | 70% / 95% / 65% | tabs 已核 | 2026-11-13。`showTip` 深色 tooltip 底 `#182230` / 字 `#f7f8fa`，不写死白盒。collapse / portlet 未核 |
-| `panel` `wrapper` `flex` `grid` `grid-2d` `hbox` | 均为 65% | 未核 | |
+| `panel` `wrapper` `flex` `grid` `grid-2d` `hbox` | panel 76%，其余 65% | panel 已核 2026-12-03；其余未核 | panel 色档走 `--primary` 等 token，深色标题栏跟品牌色 |
 | `divider` `pagination` `pagination-wrapper` `switch-container` | 65% / 98% / 65% / 65% | pagination 已核；其余未核 | |
 | `button-group` | 92% | 已核 | 邻钮 1px 负缝打在 `.vamis-node`，hover 抬 wrapper；无独立浮层 |
 | `table-view` | 65% | 未核 | |
@@ -153,7 +153,7 @@
 | `hbox` | HBox 布局 | `/components/hbox` | `/zh-CN/components/hbox` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：列均分、`width` / `auto`、默认 `gap: xs`、`align` / `valign`、`columnClassName`。缺 `themeCss`、列 `mode` / `horizontal` | P0 |
 | `pagination` | Pagination 分页 | `/components/pagination` | `/zh-CN/components/pagination` | 进行中 | 98% | 主路径与双站已核：layout / mode / size / buttonType、total·perPage、省略号与跳页上限、change 的 setValue / reload 联动；mobileUI 使用箭头 + 输入，支持方向键 / 回车。perPage 复用 Vamis Select，盒模型 / 文字 / 色号已核；缺 `themeCss` | P0 |
 | `pagination-wrapper` | PaginationWrapper 分页容器 | `/components/pagination-wrapper` | `/zh-CN/components/pagination-wrapper` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`inputName` / `outputName` 客户端切片、`perPage`、`position`、内嵌 `pagination`。缺 `themeCss`；CRUD `loadDataOnce` 仍属 D10 | P0 |
-| `panel` | Panel 面板 | `/components/panel` | `/zh-CN/components/panel` | 进行中 | 72% | 主路径可交互（未逐章节两站核完，不进 80%）：`title` / `header` / `body` / `footer` / `actions`、`affixFooter`、区域 `*ClassName`、Amis `headerControlClassName` / `headerTitleControlClassName` / `bodyControlClassName` / `actionsControlClassName`，以及只作用于当前 Panel 子项的 `subFormMode` / `subFormHorizontal` 已接。移动端 Form 面板契约已接；缺 `themeCss`、色档、深色专项 | P0 |
+| `panel` | Panel 面板 | `/components/panel` | `/zh-CN/components/panel` | 进行中 | 76% | 主路径可交互（未逐章节两站核完，不进 80%）：`title` / `header` / `body` / `footer` / `actions`、`affixFooter`、区域 `*ClassName`、Amis 控制区类名、`subFormMode` / `subFormHorizontal`、`Panel--primary` 等色档已接。移动端 Form 面板契约已接；缺 `themeCss` | P0 |
 | `tabs` | Tabs 选项卡 | `/components/tabs` | `/zh-CN/components/tabs` | 进行中 | 95% | 文档主路径已对齐：`tabs[].body` / `tab`、`source`、`activeKey` / `defaultKey`、`disabled`、九种 `tabsMode`（`mode` 别名）、工具栏、图标、`showTip`、表单及独立数据域 `name`（已有值选中标签、切换写回）、增删改拖（Sortable 250ms，拖完按对象重绑选中）、折叠「更多」/`collapseBtnLabel`、默认按容器溢出（不用写字段）、地址栏 `#hash` 来回同步、sidebar 内侧竖线、`change` / `delete`、`changeActiveKey` / `deleteTab`。line 未激活文字矮 1px；切页下划线滑动（优化，非 Amis）。缺 `swipeable`、chrome 耳朵 SVG、`themeCss`、单项 `unmountOnExit` | P0 |
 | `wrapper` | Wrapper 包裹容器 | `/components/wrapper` | `/zh-CN/components/wrapper` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`body`、默认 `size: md` 内边距、`xs`–`lg` / `none`、`style` 对象与 `${style}`、`wrap`。缺 `themeCss` | P0 |
 | `portlet` | Portlet 门户栏目 | `/components/portlet` | `/zh-CN/components/portlet` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`tabs[].body` / `tab`、`source`、`description`、`hideHeader`、默认分隔线 / `divider: false`、全局与 tab 级 `toolbar`、`mountOnEnter` 默认 false、`change`。缺 `themeCss`、icon 像素、`scrollable` | P0 |
@@ -353,7 +353,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 - 优先级 `#1` 最先做，`#154` 最后做。分类表 `P` 列仍是项目阶段（全表 P0）。侧栏把速览四段收成 **P0 / P1 / P2**（解锁主干 / 主路径容器 / 零被依赖+`app`）；全量顺序的「侧栏」列与站点左侧导航同口径（`playground/src/docs/component-priority.ts` 的 `STAGE_RANK_MAX`）；**执行顺序看全量顺序**。
 - `FormItem` / `Options` 是契约节点；`toast` 是动作；`badge` / `popOver` 是属性型节点，均按组件计入。
 - `office-viewer` 的 Word/Excel 两行共用一个 type，只列一次；主表 155 行对应 154 个 type 节点。
-- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`panel`（#18，65%）、`input-number`（#20，89%）、`input-image`（#24，88%）、`static`（#26，85%）、`form`（#27，75%）、`mapping`（#28，85%）、`link`（#30，85%）、`service`（#31，70%）。
+- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`input-number`（#20，89%）、`input-image`（#24，88%）、`static`（#26，85%）、`form`（#27，75%）、`mapping`（#28，85%）、`link`（#30，85%）、`service`（#31，70%）。`panel`（#18，76%）余 `themeCss`。
 - 示例：`icon → badge → tpl → tooltip-wrapper → remark → FormItem`；`action → {icon, tpl, tooltip-wrapper, badge, toast}`；`form → panel / spinner / FormItem / Options + input-*`；`calendar → input-date`。
 - 重算：`node scripts/component-priority.mjs`（读本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
 
@@ -439,7 +439,7 @@ flowchart LR
 | 15 | `input-date` | FormItem | 6 | 8 | 110 | 134 | P1 | 进行中 | 92% |
 | 16 | `image` | — | 12 | 5 | 77 | 134 | P1 | 进行中 | 90% |
 | 17 | `popOver` | `tpl` | 9 | 5 | 74 | 134 | P1 | 进行中 | 90% |
-| 18 | `panel` | `container`、`action`、`tpl` | 7 | 3 | 46 | 134 | P1 | 进行中 | 65% |
+| 18 | `panel` | `container`、`action`、`tpl` | 7 | 3 | 46 | 134 | P1 | 进行中 | 76% |
 | 19 | `input-file` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 94% |
 | 20 | `input-number` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 89% |
 | 21 | `radio` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 92% |

@@ -201,6 +201,7 @@
   --accent: var(--colors-brand-10);
   --accent-foreground: var(--colors-brand-2);
   --destructive: var(--colors-error-5);
+  --danger: var(--destructive);
   --destructive-foreground: var(--colors-neutral-text-11);
   --success: var(--colors-success-5);
   --success-foreground: var(--colors-neutral-text-11);
@@ -10368,8 +10369,89 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 [data-vamis-panel-footer-wrap][data-affix] {
   position: sticky;
   bottom: 0;
-  z-index: 10;
+  z-index: var(--z-sticky);
   background: var(--card);
+}
+
+/* Amis `_panel.scss` `Panel--primary|success|info|warning|danger`。className 打在
+ * `.vamis-node`，色档拷到内层 chrome 并打穿包装层。danger 走 `--danger`（= `--destructive`）。 */
+[data-vamis-panel].Panel--primary,
+.vamis-node.Panel--primary > [data-vamis-panel] {
+  --panel-theme: var(--primary);
+}
+[data-vamis-panel].Panel--success,
+.vamis-node.Panel--success > [data-vamis-panel] {
+  --panel-theme: var(--success);
+}
+[data-vamis-panel].Panel--info,
+.vamis-node.Panel--info > [data-vamis-panel] {
+  --panel-theme: var(--info);
+}
+[data-vamis-panel].Panel--warning,
+.vamis-node.Panel--warning > [data-vamis-panel] {
+  --panel-theme: var(--warning);
+}
+[data-vamis-panel].Panel--danger,
+.vamis-node.Panel--danger > [data-vamis-panel] {
+  --panel-theme: var(--danger);
+}
+:is(
+  [data-vamis-panel].Panel--primary,
+  [data-vamis-panel].Panel--success,
+  [data-vamis-panel].Panel--info,
+  [data-vamis-panel].Panel--warning,
+  [data-vamis-panel].Panel--danger,
+  .vamis-node.Panel--primary > [data-vamis-panel],
+  .vamis-node.Panel--success > [data-vamis-panel],
+  .vamis-node.Panel--info > [data-vamis-panel],
+  .vamis-node.Panel--warning > [data-vamis-panel],
+  .vamis-node.Panel--danger > [data-vamis-panel]
+) {
+  border-color: var(--panel-theme);
+}
+:is(
+  [data-vamis-panel].Panel--primary,
+  [data-vamis-panel].Panel--success,
+  [data-vamis-panel].Panel--info,
+  [data-vamis-panel].Panel--warning,
+  [data-vamis-panel].Panel--danger,
+  .vamis-node.Panel--primary > [data-vamis-panel],
+  .vamis-node.Panel--success > [data-vamis-panel],
+  .vamis-node.Panel--info > [data-vamis-panel],
+  .vamis-node.Panel--warning > [data-vamis-panel],
+  .vamis-node.Panel--danger > [data-vamis-panel]
+) :is([data-vamis-panel-heading], [data-vamis-panel-footer], [data-vamis-panel-actions]) {
+  border-color: var(--panel-theme);
+}
+:is(
+  [data-vamis-panel].Panel--primary,
+  [data-vamis-panel].Panel--success,
+  [data-vamis-panel].Panel--info,
+  [data-vamis-panel].Panel--warning,
+  [data-vamis-panel].Panel--danger,
+  .vamis-node.Panel--primary > [data-vamis-panel],
+  .vamis-node.Panel--success > [data-vamis-panel],
+  .vamis-node.Panel--info > [data-vamis-panel],
+  .vamis-node.Panel--warning > [data-vamis-panel],
+  .vamis-node.Panel--danger > [data-vamis-panel]
+) > [data-vamis-panel-heading] {
+  background: var(--panel-theme);
+  color: var(--white);
+}
+:is(
+  [data-vamis-panel].Panel--primary,
+  [data-vamis-panel].Panel--success,
+  [data-vamis-panel].Panel--info,
+  [data-vamis-panel].Panel--warning,
+  [data-vamis-panel].Panel--danger,
+  .vamis-node.Panel--primary > [data-vamis-panel],
+  .vamis-node.Panel--success > [data-vamis-panel],
+  .vamis-node.Panel--info > [data-vamis-panel],
+  .vamis-node.Panel--warning > [data-vamis-panel],
+  .vamis-node.Panel--danger > [data-vamis-panel]
+) > [data-vamis-panel-heading] :is(.label, .vamis-badge) {
+  color: var(--panel-theme);
+  background: var(--white);
 }
 
 /* ---- Progress.vue（原组件内 <style scoped>，2026-11 迁入） ---- */

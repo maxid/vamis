@@ -1,12 +1,12 @@
 # Panel 面板 · `panel` 设计
 
-> 状态：**进行中 72%** · 复杂度：**L 重**
+> 状态：**进行中 76%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/panel) · Amis：`/zh-CN/components/panel`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Panel 当前是**带标题/体/脚/操作的面板**（99 行）：title/header、body、footer、actions、collapsible、affixFooter、区域 className。没有 themeCss/色档/移动端 Panel--form 专项；65% 是真实缺口。
+Panel 当前是**带标题/体/脚/操作的面板**：title/header、body、footer、actions、collapsible、affixFooter、区域 className、`Panel--*` 色档。没有 themeCss 内核；移动端 Form 面板走 Form chrome。
 
 ## 1. 边界与优先级（先读）
 
@@ -23,7 +23,7 @@ Panel 当前是**带标题/体/脚/操作的面板**（99 行）：title/header�
 - collapsible/affixFooter
 - title SchemaNode/模板/空标题
 - 区域 class/嵌套面板
-- 窄屏/深色/Panel--form（未接）
+- 窄屏/深色/`Panel--primary` 色档
 
 ### 优先级
 
@@ -45,7 +45,8 @@ Panel 当前是**带标题/体/脚/操作的面板**（99 行）：title/header�
 | 区域 className | 样式 | 已接 |
 | 区域 control className | header/title/body/actions+footer | 已接 |
 | `subFormMode` / `subFormHorizontal` | 当前 Panel 子项覆盖 | 已接 |
-| themeCss/色档 | 目标 | 未接 |
+| `Panel--*` 色档 | 编辑器主题 class | 已接 |
+| themeCss | 目标 | 未接 |
 
 ## 4. 架构
 
@@ -55,34 +56,34 @@ Panel 当前是**带标题/体/脚/操作的面板**（99 行）：title/header�
 
 ## 5. 样式
 
-- panel heading/body/footer/actions token；无 `<style>`；移动端 Form 面板已走 Form chrome，色档/深色仍单独核。
+- panel heading/body/footer/actions token；无 `<style>`；移动端 Form 面板已走 Form chrome。`Panel--primary` 等色档拷到内层 `[data-vamis-panel]`，选择器只 `var()`。
 
 ## 6. 缺口
 
-themeCss、`Panel--primary/success/info/warning/danger` 等色档、深色逐项。
+themeCss。色档与深色默认皮已核。
 
 ## 7. 验收
 
 - 区域/折叠/affix/空态/嵌套/窄屏；未接不误标。
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对（Amis 本页无独立事件/动作表）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page <type>` 桌面
+- [x] `pnpm compare --page <type> --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-补 themeCss/色档；深色单独核。
+补 themeCss 内核。
 
 ---
 
