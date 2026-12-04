@@ -547,6 +547,9 @@
   --panel-footer-padding-y: var(--gap-sm);
   --panel-footer-padding-x: var(--gap-base);
   --panel-footer-button-gap: var(--gap-sm);
+  /* Amis `_properties.scss` `--affix-offset-*`：宿主可抬吸顶/贴底偏移。 */
+  --affix-offset-top: 0px;
+  --affix-offset-bottom: 0px;
   /* Amis $zindex-* 阶梯。浮层 Teleport 到 body 后仍吃 :root。 */
   --z-dropdown: 1000;
   --z-sticky: 900;
@@ -10710,9 +10713,11 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 [data-vamis-panel-actions] > * {
   margin-left: var(--panel-footer-button-gap);
 }
-[data-vamis-panel-footer-wrap][data-affix] {
+/* Amis `_panel.scss` `Panel-fixedBottom`。Form 底栏不是 Panel 渲染器，同一套 sticky。 */
+[data-vamis-panel-footer-wrap][data-affix],
+.vamis-form-footer-wrap[data-affix] {
   position: sticky;
-  bottom: 0;
+  bottom: var(--affix-offset-bottom);
   z-index: var(--z-sticky);
   background: var(--card);
 }

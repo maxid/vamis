@@ -32,6 +32,7 @@ import {
   isEffectiveApi,
   isVisible,
   mergeApiData,
+  panelAffixFooter,
   publicScopeData,
   provideFormApi,
   requestApi,
@@ -266,9 +267,12 @@ const panelTitle = computed(() => {
   return String(title)
 })
 const showReset = computed(() => props.schema.reset === true)
+/** Amis Form 把 affixFooter 交给 Panel `Panel-fixedBottom`。true / always。 */
+const affixFooter = computed(() => panelAffixFooter(props.schema))
 const panelClass = computed(() =>
   cn(
-    'vamis-form-panel w-full min-w-0 mb-[var(--panel-margin-bottom)] overflow-hidden shadow-none',
+    'vamis-form-panel w-full min-w-0 mb-[var(--panel-margin-bottom)] shadow-none',
+    affixFooter.value ? 'overflow-visible' : 'overflow-hidden',
     props.schema.rounded === true ? 'is-rounded' : 'rounded',
     resolveClassName(props.schema.panelClassName, props.data),
   ),
@@ -1019,7 +1023,11 @@ onBeforeUnmount(() => {
           </template>
         </CardContent>
         <p v-if="store.errors.__form" class="vamis-form__error">{{ store.errors.__form }}</p>
-        <div v-if="showActionBar" :class="footerWrapClass">
+        <div
+          v-if="showActionBar"
+          :class="footerWrapClass"
+          :data-affix="affixFooter ? 'true' : undefined"
+        >
           <CardFooter :class="actionsClass">
             <template v-if="hasCustomActions">
               <SchemaRenderer v-for="(node, i) in actions" :key="'a'+i" :schema="node" :extra-data="store.data" />

@@ -5,8 +5,8 @@ outline: deep
 
 # Form 表单
 
-::: warning 实现进度 82% · 进行中
-主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`。缺 `affixFooter`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`、combo 独立域。
+::: info 实现进度 85% · 进行中
+主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`。缺 `promptPageLeave`、`inheritData`、`closeDialogOnSubmit`、combo 独立域。
 :::
 
 表单是数据输入的根，主要作用是提交或者展示表单数据。子节点是表单项（`name` 写入表单数据）。提交走 `api` + `env.fetcher`。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。默认吃满布局槽，不必先写 `size` / `w-full`。
@@ -394,7 +394,40 @@ body:
 
 ### 固定底部栏
 
-如果表单项较多导致表单过长，可以配置 `"affixFooter": true`，将底部按钮栏固定在浏览器底部。**未接**。
+如果表单项较多导致表单过长，可以配置 `"affixFooter": true`，将底部按钮栏固定在浏览器底部（`position: sticky`，对齐 Amis Panel `Panel-fixedBottom`）。`wrapWithPanel: false` 时没有按钮栏，此配置无效。Amis 该节没有活示例，下面这份方便对照滚动贴底。文档预览井限高 360px，井内滚动即可看到贴底；真实页面贴的是浏览器视口底。
+
+```schema: scope="body"
+type: form
+title: 表单
+affixFooter: true
+mode: horizontal
+api: /api/mock2/form/saveForm
+body:
+  - type: input-text
+    name: name
+    label: 姓名
+  - type: input-email
+    name: email
+    label: 邮箱
+  - type: input-text
+    name: phone
+    label: 手机
+  - type: input-text
+    name: company
+    label: 公司
+  - type: input-text
+    name: title
+    label: 职位
+  - type: input-text
+    name: city
+    label: 城市
+  - type: textarea
+    name: address
+    label: 地址
+  - type: textarea
+    name: remark
+    label: 备注
+```
 
 ## 表单静态展示
 
@@ -1037,7 +1070,7 @@ body:
 | lazyLoad | `boolean` | `false` | 源码已接。进视口再绘制；`initApi` 仍在挂载时发。Amis 属性表未列 |
 | wrapperComponent | `"form"` / `"div"` | 顶层 `form`，嵌套 `div` | 禁止嵌套 HTML form |
 | reset | `boolean` | `false` | 默认底栏显示重置钮 |
-| affixFooter | `boolean` | `false` | **未接**。固定底部栏 |
+| affixFooter | `boolean` | `false` | 表单项较多时把底部按钮栏 sticky 贴在视口底。`true` / `always`。`wrapWithPanel: false` 无底栏时无效 |
 | onEvent | `object` | | 见事件表 |
 
 ## 事件表
@@ -1781,7 +1814,8 @@ onEvent:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `submit` 事件不会拦掉默认提交；Vamis 先校验并保存，再发事件。
-- 未接：`affixFooter`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- 未接：`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- `affixFooter` 走 Form 自己的 `.vamis-form-footer-wrap` sticky（Amis 是把字段交给 Panel `Panel-fixedBottom`）。Amis 文档该节没有活示例；Vamis 补了一份长表单方便滚动核贴底。
 - `interval` 仍走 Amis 路径 `/api/mock2/page/initData`，但 `date` 每次带当前时分秒（Amis 仓是静态 `2017-10-13`），禁止还原。`asyncApi` 活示例走 `/api/mock2/form/asyncCheck`（立刻 `finished: true`），避免 Amis 把 `asyncApi` 也写成 `/page/initData` 导致提交钮一直转圈。`checkInterval` / `initCheckInterval` 未写时跟 Amis `until()` 源码默认 5000，不是文档表的 3000。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。
 - 默认 panel 圆角对齐 Amis（`--radius` 4px），不是 shadcn Card 的 `rounded-lg` 8px。schema `rounded` / `panelClassName: rounded-lg` 是过渡写法；直角 / 圆角将改成 Vamis chrome 全局开关，不再按 type 声明。

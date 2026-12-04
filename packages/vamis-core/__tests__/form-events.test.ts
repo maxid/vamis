@@ -77,6 +77,24 @@ describe('form lifecycle / submission', () => {
     expect(mock).toContain('禁止还原成静态日期')
   })
 
+  it('affixes the footer like Amis Panel-fixedBottom', () => {
+    expect(vue).toContain('panelAffixFooter')
+    expect(vue).toContain(':data-affix="affixFooter ? \'true\' : undefined"')
+    expect(vue).toContain("affixFooter.value ? 'overflow-visible' : 'overflow-hidden'")
+    const css = read('../../vamis-ui/src/styles.css')
+    expect(css).toContain('.vamis-form-footer-wrap[data-affix]')
+    expect(css).toContain('--affix-offset-bottom:')
+    const doc = read('../../../website/src/components/form/index.md')
+    expect(doc).toContain('### 固定底部栏')
+    expect(doc).toContain('affixFooter: true')
+    expect(doc).toContain('文档预览井限高 360px')
+    expect(doc).not.toContain('**未接**。固定底部栏')
+    expect(doc).not.toContain('缺 `affixFooter`')
+    const play = read('../../../playground/src/style.css')
+    expect(play).toContain('.doc-play__preview:has(.vamis-form-footer-wrap[data-affix])')
+    expect(play).toContain('max-height: 360px')
+  })
+
   it('supports persistence, enter guard, autofocus and submit aftermath', () => {
     expect(vue).toContain('readPersisted')
     expect(vue).toContain('persistDataKeys')
@@ -98,6 +116,7 @@ describe('form lifecycle / submission', () => {
       '### 内联模式',
       '### 底部按钮栏',
       '### 去掉表单边框',
+      '### 固定底部栏',
       '## 表单静态展示',
       '## 表单项数据初始化',
       '## 表单提交',
