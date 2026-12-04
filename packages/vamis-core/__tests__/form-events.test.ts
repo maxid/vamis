@@ -95,6 +95,25 @@ describe('form lifecycle / submission', () => {
     expect(play).toContain('max-height: 360px')
   })
 
+  it('prompts before leaving a dirty form', () => {
+    expect(vue).toContain('promptPageLeave')
+    expect(vue).toContain('formIsModified')
+    expect(vue).toContain('formPromptPageLeaveMessage')
+    expect(vue).toContain('beforeunload')
+    expect(vue).toContain('env.blockRouting')
+    expect(vue).toContain('snapshotPristine')
+    expect(vue).toContain("if (trigger === 'init') snapshotPristine()")
+    expect(vue).toContain('markSaved()')
+    expect(vue).toContain('cloneData(store.pristine || initialFormData)')
+    const env = read('../src/env.ts')
+    expect(env).toContain('overrides.blockRouting')
+    expect(env).toContain('opts?.blank')
+    const doc = read('../../../website/src/components/form/index.md')
+    expect(doc).not.toContain('**未接**。未保存离开')
+    expect(doc).not.toContain('缺 `promptPageLeave`')
+    expect(doc).toContain('promptPageLeaveMessage')
+  })
+
   it('supports persistence, enter guard, autofocus and submit aftermath', () => {
     expect(vue).toContain('readPersisted')
     expect(vue).toContain('persistDataKeys')
