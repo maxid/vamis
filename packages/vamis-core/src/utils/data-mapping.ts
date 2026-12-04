@@ -1,6 +1,7 @@
 import type { PlainObject } from '../types'
 import { createObject } from '../context'
 import { resolveValue } from '../formula'
+import { publicScopeData } from '../scope'
 
 function isBinaryLike(value: unknown): boolean {
   if (typeof Blob !== 'undefined' && value instanceof Blob) return true
@@ -61,7 +62,9 @@ export function dataMapping(
   if (amp >= 0) {
     const value = to['&']
     if (value === '$$' || value === '$$$$') {
-      ret = { ...from }
+      // Amis `__super` 不可枚举；Vamis resolved() 会把它摊成自有字段。
+      // 请求体只展开公开数据域，否则 hasFile / JSON.stringify 会沿数据链递归到爆栈。
+      ret = publicScopeData(from)
     } else {
       const mapped = dataMapping(value, from, convertKeyToPath)
       ret = Array.isArray(mapped) || typeof mapped === 'string' ? mapped : { ...mapped }
@@ -73,7 +76,7 @@ export function dataMapping(
   for (const key of rest) {
     const value = to[key]
     let mapped: unknown
-    if (value === '$$' || value === '$$$$') mapped = from
+    if (value === '$$' || value === '$$$$') mapped = publicScopeData(from)
     else if (isPlainObject(value) || Array.isArray(value)) mapped = dataMapping(value, from, convertKeyToPath)
     else if (typeof value === 'string') mapped = resolveValue(value, from)
     else mapped = value

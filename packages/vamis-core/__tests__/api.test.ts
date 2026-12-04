@@ -103,6 +103,18 @@ describe('requestApi', () => {
     expect(fetcher.mock.calls[0][0].url).toContain('q=hi')
   })
 
+  it('PUT & $$$$ copies public fields and does not walk a cyclic data chain', async () => {
+    const fetcher = vi.fn(async (api) => ({ status: 0, data: { name: 'Ada' } }))
+    const parent: Record<string, unknown> = { word: 'page' }
+    const from: Record<string, unknown> = { email: 'a@x', __super: parent }
+    parent.__super = from
+    await requestApi(
+      { method: 'put', url: '/api/mock2/page/initData', data: { '&': '$$$$', _from: 'browser' } },
+      { env: env(fetcher), data: from },
+    )
+    expect(fetcher.mock.calls[0][0].data).toEqual({ email: 'a@x', _from: 'browser' })
+  })
+
   it('does not append the data domain to GET initApi when autoAppend is off', async () => {
     const fetcher = vi.fn(async (api) => ({ status: 0, data: { url: api.url } }))
     await requestApi('/api/mock2/page/initData', {

@@ -113,7 +113,7 @@ describe('input-text renderer reuse', () => {
     expect(vue).toContain('highlightTextMatches')
     expect(vue).toContain('showTextSelectedMarks')
     expect(vue).toContain('vamis-text-control__value')
-    expect(vue).toContain(':size="suggest ? 10 : undefined"')
+    expect(vue).toContain(':size="10"')
     expect(vue).not.toContain('z-index: 20')
   })
 

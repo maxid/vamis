@@ -16,6 +16,20 @@ describe('dataMapping', () => {
     })
   })
 
+  it('spreads public fields for & $$$$ and skips the data chain', () => {
+    const parent = { word: 'page' }
+    const from = {
+      name: 'Ada',
+      __super: parent,
+      __prev: {},
+      __changeReason: { type: 'init' },
+    }
+    expect(dataMapping({ '&': '$$$$', _from: 'browser' }, from)).toEqual({
+      name: 'Ada',
+      _from: 'browser',
+    })
+  })
+
   it('converts dotted keys to nested objects by default', () => {
     expect(dataMapping({ 'a.b': '${name}' }, { name: 'x' })).toEqual({ a: { b: 'x' } })
   })

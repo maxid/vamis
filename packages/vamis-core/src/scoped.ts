@@ -14,6 +14,10 @@ export interface ScopedComponent {
   setData?(values: PlainObject, replace?: boolean, index?: unknown, condition?: unknown): void
   submit?(closeDialog?: boolean): Promise<boolean | void> | boolean | void
   validate?(): boolean | Promise<boolean>
+  validateItem?(name: string): { error: string; value: unknown }
+  validateFormItem?(): { error: string; value: unknown }
+  getErrors?(): Record<string, string>
+  clearErrors?(): void
   type?: string
   schema?: PlainObject
   doAction?(actions: unknown, ctx?: PlainObject): Promise<void> | void

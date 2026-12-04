@@ -75,10 +75,13 @@ describe('formLabelAlignOf', () => {
 })
 
 describe('formLabelWidthCss', () => {
-  it('only emits item-level width', () => {
+  it('emits item-level width and falls back to form-level like Amis Item.tsx', () => {
     expect(formLabelWidthCss({})).toBeUndefined()
+    expect(formLabelWidthCss({}, 120)).toEqual({ width: '120px' })
     expect(formLabelWidthCss({ labelWidth: 200 })).toEqual({ width: '200px' })
+    expect(formLabelWidthCss({ labelWidth: 200 }, 120)).toEqual({ width: '200px' })
     expect(formLabelWidthCss({ labelWidth: '80' })).toEqual({ width: '80px' })
     expect(formLabelWidthCss({ labelWidth: '10%' })).toEqual({ width: '10%' })
+    expect(formLabelWidthCss({ labelWidth: 0 }, 120)).toEqual({ width: '120px' })
   })
 })

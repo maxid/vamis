@@ -1,6 +1,6 @@
 # Form 表单 · `form` 设计
 
-> 状态：**进行中 75%** · 复杂度：**XL 特重**
+> 状态：**进行中 78%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form) · Amis：`/zh-CN/components/form`
 > 盘点日期：2026-11-18。本文是**研发设计文档**；属性 / 事件 / 动作全表以在线文档为准，这里只写实现必须遵守的边界、状态机与验收口径。
 
@@ -98,9 +98,7 @@ Form 是 Vamis 表单项的根数据域与提交/校验壳。它自身不画具�
 
 ### 3.4 动作
 
-已接：`submit`、`setValue`、`reload`、`reset`、`clear`、`static`、`nonstatic`。
-
-未接：`validate`、`validateFormItem`、`clearError`（在线文档标未接）。`submit` 的 `outputVar` 未接。
+已接：`submit`、`setValue`、`reload`、`reset`、`clear`、`static`、`nonstatic`、`validate`、`validateFormItem`、`clearError`。`validate` / `submit` 的 `outputVar` 已接（Amis 形状：成功 `error: ''`，失败 `error` 文案 + `errors` 数组）。
 
 组件 API：
 
@@ -167,9 +165,9 @@ props.data + schema.data + initFormStoreData
 
 ## 6. 当前状态与缺口
 
-- TODO：主路径已对齐（initApi / 提交 API / 校验 / 重置 / 调试 / 生命周期事件 / rules / submitOnInit / submitOnChange / resetAfterSubmit / redirect / messages / trimValues / persistData / preventEnterSubmit / autoFocus / static / target / reload / debug / canAccessSuperData / 水平比例与 labelWidth）。
-- 对照记录：桌面 **40/58**（P0 0，`components-form-index-0` 的 Amis rendered 探针偶发 false）、移动 **41/58**（P0 0，2026-11-20 重跑；Debug 改用顶部 JSON 树）。
-- 缺：`interval` / `silentPolling` / `asyncApi` / `initAsyncApi`、`promptPageLeave`、`columnCount`、`inheritData`、`validate` / `validateFormItem` / `clearError` 动作、combo 独立域。
+- TODO：主路径已对齐（initApi / 提交 API / 校验 / 重置 / 调试 / 生命周期事件 / rules / submitOnInit / submitOnChange / resetAfterSubmit / redirect / messages / trimValues / persistData / preventEnterSubmit / autoFocus / static / target / reload / debug / canAccessSuperData / 水平比例与 `labelWidth`（表单项 > 表单，horizontal / inline / row） / `columnCount` / `validate` / `validateFormItem` / `clearError`）。
+- 对照记录：桌面 / 移动 **41/58**（P0 0，2026-12-03 一对一截图后重跑；余项多为事件动作探针 `rendered` 假红）。
+- 缺：`interval` / `silentPolling` / `asyncApi` / `initAsyncApi`、`promptPageLeave`、`inheritData`、combo 独立域。
 - 文档已标：`submit` 事件在 Vamis 是先校验保存后触发，与 Amis 不同；`submitText: ""` / body 自带动作 / `wrapWithPanel: false` 的按钮规则。
 
 ## 7. 验收计划与完成度
@@ -200,10 +198,9 @@ props.data + schema.data + initFormStoreData
 
 ## 8. 后续
 
-1. 先补 `validate` / `validateFormItem` / `clearError` 动作（需先定 outputVar 与 scoped API 契约）。
-2. 再评估 `asyncApi` / `initAsyncApi` / `interval` / `silentPolling`（属 API 管线，不要和 Form 样式混刀）。
-3. `columnCount` / `inheritData` / `promptPageLeave` 单独立项。
-4. combo 独立域属于 D1/Combo，不在 Form 内硬塞。
+1. 再评估 `asyncApi` / `initAsyncApi` / `interval` / `silentPolling`（属 API 管线，不要和 Form 样式混刀）。
+2. `inheritData` / `promptPageLeave` 单独立项。
+3. combo 独立域属于 D1/Combo，不在 Form 内硬塞。
 
 ---
 

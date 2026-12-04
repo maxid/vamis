@@ -5,8 +5,8 @@ outline: deep
 
 # Form 表单
 
-::: warning 实现进度 75% · 进行中
-主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / 表单项 `labelWidth`。缺 `interval` / `silentPolling` / `asyncApi` / `initAsyncApi`、`promptPageLeave`、`columnCount`、`inheritData`、`validate` / `validateFormItem` / `clearError` 动作、combo 独立域。
+::: warning 实现进度 78% · 进行中
+主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`。缺 `interval` / `silentPolling` / `asyncApi` / `initAsyncApi`、`promptPageLeave`、`inheritData`、combo 独立域。
 :::
 
 表单是数据输入的根，主要作用是提交或者展示表单数据。子节点是表单项（`name` 写入表单数据）。提交走 `api` + `env.fetcher`。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。默认吃满布局槽，不必先写 `size` / `w-full`。
@@ -209,7 +209,7 @@ body:
 
 ### 自定义 label 宽度
 
-水平模式下 `labelWidth` 可以设置标签文本的自定义宽度，默认单位为 `px`。表单级写入 `--form-label-width`；表单项级打在该行 label 上。
+水平模式下 `labelWidth` 可以设置标签文本的自定义宽度，默认单位为 `px`。该属性的优先级：表单项 > 表单。
 
 ```schema: scope="body"
 type: form
@@ -248,7 +248,7 @@ body:
 
 ### 实现一行展示多个表单项
 
-有两种方法，一个是通过 `columnCount` 来控制表单显示几列。**未接** `columnCount`（下面示例会竖排）。
+有两种方法，一个是通过 `columnCount` 来控制表单显示几列。
 
 ```schema: scope="body"
 type: form
@@ -983,7 +983,7 @@ body:
 | mode | `string` | `normal` | 表单展示方式：`normal`、`horizontal` 或者 `inline` |
 | horizontal | `Object` | `{"left":2, "right":10, "justify": false}` | `mode: horizontal` 时控制标签列。未写时走云舍 `leftFixed: true`（98px）；`left` / `right` 按 12 栏；`leftFixed` 为 `true` / `xs` / `sm` / `md` / `lg`；`justify` 两端对齐。`offset` 对齐 Amis 源码（未启用） |
 | labelAlign | `"right"` \| `"left"` | `"right"` | 表单项标签对齐，仅 `horizontal` 生效。优先级：表单项 > 表单 |
-| labelWidth | `number` \| `string` | | 标签自定义宽度。表单级改 `--form-label-width`，表单项级打在该行 label 上 |
+| labelWidth | `number` \| `string` | | 标签自定义宽度。优先级：表单项 > 表单；水平 / 内联 / row 的侧栏 label 都吃到 |
 | title | `string` | `"表单"` | Form 的标题。`false` 或 `""` 隐藏 |
 | submitText | `string` | `"提交"` | 默认提交按钮名称，设置成空则去掉默认按钮 |
 | className | [`ClassName`](/types/classname) | | 外层 Dom 的类名 |
@@ -1027,7 +1027,7 @@ body:
 | preventEnterSubmit | `boolean` | `false` | 禁用回车提交表单 |
 | trimValues | `boolean` | `false` | trim 当前表单项的每一个值 |
 | promptPageLeave | `boolean` | `false` | **未接**。未保存离开页面前是否弹框确认 |
-| columnCount | `number` | 0 | **未接**。表单项显示为几列 |
+| columnCount | `number` | 0 | 表单项显示为几列，`1`–`10`。未写或 `0` 关闭 |
 | inheritData | `boolean` | `true` | **未接**。`false` 时共用上层数据域 |
 | static | `boolean` | | 整个表单静态方式展示 |
 | staticClassName | [`ClassName`](/types/classname) | | 表单静态展示时使用的类名 |
@@ -1390,20 +1390,20 @@ onEvent:
 
 | 动作名称 | 动作配置 | 说明 |
 |----------|----------|------|
-| validate | `outputVar: string` 校验结果，默认为 validateResult | **未接**为组件动作 |
-| submit | `outputVar: string` 提交结果，默认为 submitResult | 提交表单。`outputVar` **未接** |
+| validate | `outputVar: string` 校验结果，默认为 validateResult | 校验表单 |
+| submit | `outputVar: string` 提交结果，默认为 submitResult | 提交表单 |
 | setValue | `value: object` 更新的表单数据 | 更新数据，对数据进行 merge |
 | reload | - | 刷新（重新加载） |
 | reset | - | 重置表单 |
 | clear | - | 清空表单 |
 | static | - | 表单切换为静态展示 |
 | nonstatic | - | 表单切换为普通输入态 |
-| validateFormItem | `componentId` 要校验的表单项 id；`outputVar` | **未接** |
-| clearError | - | **未接**。清除表单校验错误状态 |
+| validateFormItem | `componentId` 要校验的表单项 id；`outputVar` | 校验表单项 |
+| clearError | - | 清除表单校验错误状态 |
 
 ### validate
 
-**未接**。校验结果默认缓存在 `${event.data.validateResult}`，可以通过 `outputVar` 修改。结构如下：
+校验结果默认缓存在 `${event.data.validateResult}`，可以通过 `outputVar` 修改。`error` 非空表示失败。结构如下：
 
 ```json
 {
@@ -1455,7 +1455,7 @@ onEvent:
 
 ### submit
 
-提交结果默认缓存在 `${event.data.submitResult}`，可以通过 `outputVar` 修改。`outputVar` **未接**。结构如下：
+提交结果默认缓存在 `${event.data.submitResult}`，可以通过 `outputVar` 修改。结构如下：
 
 ```json
 {
@@ -1716,7 +1716,7 @@ onEvent:
 
 ### validateFormItem
 
-**未接**。对单个表单项进行校验，校验结果默认缓存在 `${event.data.validateFormItemResult}`。
+对单个表单项进行校验，校验结果默认缓存在 `${event.data.validateFormItemResult}`。
 
 ```json
 {
@@ -1757,7 +1757,7 @@ onEvent:
 
 ### clearError
 
-**未接**。清除表单校验产生的错误状态。
+清除表单校验产生的错误状态。
 
 ```schema: scope="body"
 - type: form
@@ -1783,6 +1783,6 @@ onEvent:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `submit` 事件不会拦掉默认提交；Vamis 先校验并保存，再发事件。
-- 未接：`columnCount`、`affixFooter`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`asyncApi` / `initAsyncApi`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`、`validate` / `validateFormItem` / `clearError` 动作、`submit`/`validate` 的 `outputVar`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。
+- 未接：`affixFooter`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`asyncApi` / `initAsyncApi`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。
 - 默认 panel 圆角对齐 Amis（`--radius` 4px），不是 shadcn Card 的 `rounded-lg` 8px。schema `rounded` / `panelClassName: rounded-lg` 是过渡写法；直角 / 圆角将改成 Vamis chrome 全局开关，不再按 type 声明。

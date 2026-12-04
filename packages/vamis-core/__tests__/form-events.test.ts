@@ -39,6 +39,15 @@ describe('form lifecycle / submission', () => {
     expect(vue).toContain('if (!succ.prevented && success)')
   })
 
+  it('exposes validateItem / clearErrors for form actions', () => {
+    expect(vue).toContain('function validateItem(')
+    expect(vue).toContain('function clearErrors(')
+    expect(vue).toContain('function doAction(')
+    const item = read('../../vamis/src/renderers/FormItem.vue')
+    expect(item).toContain('validateFormItem')
+    expect(item).toContain('attachFormItemValidate')
+  })
+
   it('supports persistence, enter guard, autofocus and submit aftermath', () => {
     expect(vue).toContain('readPersisted')
     expect(vue).toContain('persistDataKeys')
