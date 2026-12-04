@@ -223,6 +223,11 @@ a.bg-primary .doc-side-rank {
   /* clip 到 rounded-lg，不建滚动包含块（overflow:hidden 会裁死 sticky）。 */
   overflow: clip;
 }
+/* affixFooter 活示例：井必须短于表单才滚得起来。overflow:auto 把滚动包含块收进井里，sticky 贴井底。真实页面仍贴浏览器底。 */
+.doc-play__preview:has(.vamis-form-footer-wrap[data-affix]) {
+  overflow: auto;
+  max-height: 360px;
+}
 .doc-play__stage {
   position: relative;
 }
