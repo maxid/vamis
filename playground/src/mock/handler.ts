@@ -252,7 +252,18 @@ export function handleMockApi(input: {
   }
 
   if (pathname === '/api/mapping') {
-    return { status: 0, data: { id: 1 } }
+    // 对齐 Amis mock/cfc/mock/mapping.json
+    return {
+      status: 0,
+      msg: '',
+      data: {
+        '1': "<span class='label label-info'>漂亮</span>",
+        '2': "<span class='label label-success'>开心</span>",
+        '3': "<span class='label label-danger'>惊吓</span>",
+        '4': "<span class='label label-warning'>紧张</span>",
+        '*': '其他：${type}',
+      },
+    }
   }
 
   if (pathname === '/api/download') {

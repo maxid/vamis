@@ -30,6 +30,13 @@ function setPath(target: PlainObject, key: string, value: unknown, convertKeyToP
   cursor[parts[parts.length - 1]] = value
 }
 
+/** Amis `resolveMapping`：含 `$` 才展开；`"2"` 这种字面量不要当数据域 key。 */
+function mapString(value: string, from: PlainObject): unknown {
+  if (value === '$$' || value === '$$$$') return publicScopeData(from)
+  if (value.includes('$')) return resolveValue(value, from)
+  return value
+}
+
 /** Amis `dataMapping`：`api.data` / `responseData` / `&: $$` 展开 / `$rows` 数组提取。 */
 export function dataMapping(
   to: unknown,
@@ -37,7 +44,7 @@ export function dataMapping(
   convertKeyToPath?: boolean,
 ): any {
   if (Array.isArray(to)) return to.map((item) => dataMapping(item, from, convertKeyToPath))
-  if (typeof to === 'string') return resolveValue(to, from)
+  if (typeof to === 'string') return mapString(to, from)
   if (!isPlainObject(to)) return to
 
   const keys = Object.keys(to)
@@ -78,7 +85,7 @@ export function dataMapping(
     let mapped: unknown
     if (value === '$$' || value === '$$$$') mapped = publicScopeData(from)
     else if (isPlainObject(value) || Array.isArray(value)) mapped = dataMapping(value, from, convertKeyToPath)
-    else if (typeof value === 'string') mapped = resolveValue(value, from)
+    else if (typeof value === 'string') mapped = mapString(value, from)
     else mapped = value
     if (mapped === undefined) continue
     setPath(ret, key, mapped, convertKeyToPath)

@@ -818,7 +818,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     value: '要映射的值。',
     map: '映射表。',
     mapping: '同 map。',
-    source: '动态映射。',
+    source: '动态映射：纯变量或远程 API。远程默认缓存 30 秒，可用 cache 覆盖（0 关闭）。',
     placeholder: '未命中时的占位。',
   }),
   link: fields('Link', {

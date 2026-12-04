@@ -1298,6 +1298,12 @@ alwaysApply: true
 - 触及：`form` `initApi` dataMapping API
 - 规则：Amis `createObject` `__super` enumerable:false；`packages/vamis-core/src/utils/data-mapping.ts`
 
+### dataMapping 无 `$` 的字符串保持字面量
+- 踩过：Mapping `responseData: { type: "2", zidian: $$$$ }` 经 `resolveValue` 把 `"2"` 当数据域 key，读到字典里的 HTML；「关联上下文变量」画出 `其他：<span…开心>`。Amis `resolveMapping` 只对含 `$` 的字符串展开。
+- 稳定做法：`dataMapping` 的字符串走 `mapString`：`$$` / `$$$$` 展开公开域，含 `$` 才 `resolveValue`，否则原样留下。不要用 `hasOwnProperty(data, "2")` 去替换字面量。
+- 触及：`mapping` Form `initApi` `responseData`
+- 规则：Amis `dataMapping.ts` `resolveMapping`；`packages/vamis-core/src/utils/data-mapping.ts`
+
 ### dataMapping 不要把 File / Blob 当普通对象
 - 踩过：`receiver` POST `{ file: File }` 经 `dataMapping` 把 File 当 plain object 枚举，文件体变成空对象，FormData 里没有文件。
 - 稳定做法：`isPlainObject` 排除 `Blob` / `FormData`（File 是 Blob）。上传 payload 才能原样进 `toFormBody`。
@@ -1796,6 +1802,12 @@ alwaysApply: true
 - 稳定做法：`debug` 生成 `type: json` schema，值取当前公开表单域，默认 `ellipsisThreshold: 120`，再展开 `debugConfig`；在 Form body 最前面用 `SchemaRenderer` 渲染，内层复用 `JsonNode`，不加载 Monaco。JSON 树按 `react-json-view rjv-default` 对齐方形 `+/-` 折叠、`{ N items` / `{ ... } N items` 摘要、闭合括号、14px / 21px 等宽行和 key / string / integer / boolean / null 色号；嵌套 `object-key-val` 每级是 6px 外层边线间距 + 20px 内容 padding，根到下一级 key 实测 44px，不要只给 4px 冒充缩进；`Form--debug` 只做 Amis 盒子。内层 `[data-slot=json]` 的黑框必须用 unlayered 规则压掉 utilities 层的 `.border`，scroll-area 的 `p-3` 也要清零。
 - 触及：`form` `json` `json-node` debug
 - 规则：Amis `Form.tsx` `renderBody` / `Json.tsx`；`packages/vamis/src/renderers/Form.vue`；`packages/vamis/src/renderers/display/Json.vue`；`packages/vamis/src/renderers/display/JsonNode.vue`
+
+### Mapping 远程 source 默认 cache 30s，不要交给宿主 env
+- 踩过：`requestApi` 已有 TTL，但 Mapping 没写 `cache`，文档还写成「由宿主 env 控制」；`/api/mapping` mock 只回 `{id:1}`，远程活示例对不上字典。
+- 稳定做法：对齐 Amis `Mapping.reload`：`api.cache = api.cache ?? 30 * 1000`。抽 `mappingSourceApi`，作者写了 `cache`（含 `0`）保留。mock 返回 k-v 字典。
+- 触及：`mapping`
+- 规则：Amis `packages/amis/src/renderers/Mapping.tsx` `reload`；`packages/vamis-core/src/utils/mapping-source.ts`
 
 ### initApiFinished 的 payload 是表单域，不要把 inited 的 responseData 摊进去
 - 踩过：`emitFormEvent('initApiFinished', { ...last, __trigger })` 把 `responseData` / `responseStatus` / `error` 写进 `event.data`，活示例 `${event.data|json}` 比 Amis 多一截；`__trigger` 若可枚举还会进 json。`asyncApiFinished` 活示例改成立刻 finished 的 `/form/asyncCheck`，Amis 是 `mockResponse` + `/page/initData`，`setValue` 的 `id` 也对不上。
