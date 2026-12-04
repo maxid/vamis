@@ -4989,6 +4989,73 @@
   width: 100%;
   max-width: 100%;
 }
+/*
+  内联：Amis Form-item--inline 是 inline-block，控件 intrinsic 宽。
+  不要用 CardContent `flex flex-wrap` 排：flex item 会被 blockify，`.vamis-text-control { width:100% }` 把两项撑到折行。
+  unlayered 压过 @layer components 的 text-control 100% 和节点 width:100%。
+*/
+.vamis-form .vamis-node:has(> .vamis-form-item--inline) {
+  display: inline-block;
+  vertical-align: top;
+  width: auto;
+  max-width: 100%;
+}
+.vamis-form-item--inline .vamis-form-item__value,
+.vamis-form-item--inline .vamis-control--fluid,
+.vamis-form-item--inline .vamis-text-control {
+  width: auto;
+  max-width: 100%;
+}
+.vamis-form-item--inline .vamis-text-control__native {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+/* Amis `.Form--column` / `.Form--column-N`：挂在真正盛放表单项的 body 上，不是 form 根。 */
+.vamis-form-body--column {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(var(--form-group-gutter) / -2);
+  margin-right: calc(var(--form-group-gutter) / -2);
+}
+.vamis-form-body--column > .vamis-node,
+.vamis-form-body--column > .vamis-form-col-pad {
+  flex-shrink: 0;
+  flex-grow: 1;
+  min-width: 0;
+  padding-left: calc(var(--form-group-gutter) / 2);
+  padding-right: calc(var(--form-group-gutter) / 2);
+}
+.vamis-form-body--column-1 > .vamis-node,
+.vamis-form-body--column-1 > .vamis-form-col-pad { width: 100%; }
+.vamis-form-body--column-2 > .vamis-node,
+.vamis-form-body--column-2 > .vamis-form-col-pad { width: 50%; }
+.vamis-form-body--column-3 > .vamis-node,
+.vamis-form-body--column-3 > .vamis-form-col-pad { width: calc(100% / 3); }
+.vamis-form-body--column-4 > .vamis-node,
+.vamis-form-body--column-4 > .vamis-form-col-pad { width: 25%; }
+.vamis-form-body--column-5 > .vamis-node,
+.vamis-form-body--column-5 > .vamis-form-col-pad { width: 20%; }
+.vamis-form-body--column-6 > .vamis-node,
+.vamis-form-body--column-6 > .vamis-form-col-pad { width: calc(100% / 6); }
+.vamis-form-body--column-7 > .vamis-node,
+.vamis-form-body--column-7 > .vamis-form-col-pad { width: calc(100% / 7); }
+.vamis-form-body--column-8 > .vamis-node,
+.vamis-form-body--column-8 > .vamis-form-col-pad { width: 12.5%; }
+.vamis-form-body--column-9 > .vamis-node,
+.vamis-form-body--column-9 > .vamis-form-col-pad { width: calc(100% / 9); }
+.vamis-form-body--column-10 > .vamis-node,
+.vamis-form-body--column-10 > .vamis-form-col-pad { width: 10%; }
+.vamis-form-body--column-1 > .vamis-node:nth-last-child(-n + 1) > .vamis-form-item,
+.vamis-form-body--column-2 > .vamis-node:nth-last-child(-n + 2) > .vamis-form-item,
+.vamis-form-body--column-3 > .vamis-node:nth-last-child(-n + 3) > .vamis-form-item,
+.vamis-form-body--column-4 > .vamis-node:nth-last-child(-n + 4) > .vamis-form-item,
+.vamis-form-body--column-5 > .vamis-node:nth-last-child(-n + 5) > .vamis-form-item,
+.vamis-form-body--column-6 > .vamis-node:nth-last-child(-n + 6) > .vamis-form-item,
+.vamis-form-body--column-7 > .vamis-node:nth-last-child(-n + 7) > .vamis-form-item,
+.vamis-form-body--column-8 > .vamis-node:nth-last-child(-n + 8) > .vamis-form-item,
+.vamis-form-body--column-9 > .vamis-node:nth-last-child(-n + 9) > .vamis-form-item,
+.vamis-form-body--column-10 > .vamis-node:nth-last-child(-n + 10) > .vamis-form-item { margin-bottom: 0; }
 .vamis-form-item--horizontal,
 .vamis-form-item--normal {
   width: 100%;
@@ -5019,11 +5086,13 @@
     margin-right: var(--form-label-gap);
     padding-top: var(--form-label-padding-top);
   }
-  .vamis-form-item--horizontal > .vamis-form-item__label .vamis-form-item__label-inner {
+  .vamis-form-item--horizontal > .vamis-form-item__label .vamis-form-item__label-inner,
+  .vamis-form-item--normal > .vamis-form-item__label .vamis-form-item__label-inner {
     position: relative;
     display: inline-block;
   }
-  .vamis-form-item--horizontal > .vamis-form-item__label .vamis-form-item__star {
+  .vamis-form-item--horizontal > .vamis-form-item__label .vamis-form-item__star,
+  .vamis-form-item--normal > .vamis-form-item__label .vamis-form-item__star {
     position: absolute;
     left: -6px;
     top: 3px;
@@ -5049,6 +5118,12 @@
   .vamis-form-item--horizontal > .vamis-form-col--md { width: var(--form-label-width-md); }
   .vamis-form-item--horizontal > .vamis-form-col--lg { width: var(--form-label-width-lg); }
   .vamis-form-item--horizontal > .vamis-form-col--auto { width: auto; }
+  /* Amis Item.tsx inline width：压过 leftFixed 98 和 row `width: auto`。窄屏 767 再改回 28%。 */
+  .vamis-form-item--has-label-width > .vamis-form-item__label {
+    width: var(--form-item-label-width);
+    flex-shrink: 0;
+    max-width: none;
+  }
   .vamis-form-item--horizontal > .vamis-form-col--1 { flex: 0 0 calc(100% / 12); max-width: calc(100% / 12); }
   .vamis-form-item--horizontal > .vamis-form-col--2 { flex: 0 0 calc(100% * 2 / 12); max-width: calc(100% * 2 / 12); }
   .vamis-form-item--horizontal > .vamis-form-col--3 { flex: 0 0 calc(100% * 3 / 12); max-width: calc(100% * 3 / 12); }
@@ -5173,6 +5248,15 @@
     width: 100%;
     max-width: 100%;
   }
+  .vamis-form-item--inline .vamis-form-item__value,
+  .vamis-form-item--inline .vamis-control--fluid,
+  .vamis-form-item--inline .vamis-text-control {
+    width: 100%;
+  }
+  .vamis-form-item--inline .vamis-text-control__native {
+    flex: 1 1 auto;
+    width: 100%;
+  }
   .vamis-form-item__label {
     flex: 0 0 28%;
     justify-content: flex-start;
@@ -5186,8 +5270,9 @@
     text-align: left;
     white-space: normal;
   }
-  /* 压过桌面 Form-itemColumn 档宽 / 12 栏，窄屏一律 28%。 */
-  .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label {
+  /* 压过桌面 Form-itemColumn 档宽 / 12 栏 / 自定义 labelWidth，窄屏一律 28%。 */
+  .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label,
+  .vamis-form-item--has-label-width > .vamis-form-item__label {
     flex: 0 0 28%;
     max-width: 28%;
     width: auto;

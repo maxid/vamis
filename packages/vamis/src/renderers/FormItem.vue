@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted } from 'vue'
 import { Label, cn } from '@vamis/ui'
 import {
   SchemaRenderer,
@@ -21,6 +21,7 @@ import {
   resolveClassName,
   statusStaticOf,
   useData,
+  useScoped,
   type SchemaObject,
 } from '@vamis/core'
 import { useFieldValue, useForm } from '../formContext'
@@ -32,6 +33,25 @@ const props = defineProps<{
 const form = useForm()
 const field = useFieldValue()
 const data = useData()
+const scoped = useScoped()
+
+function attachFormItemValidate() {
+  const key = String(props.schema.id || props.schema.name || '')
+  if (!key || !form?.validateItem) return
+  const component = scoped?.getComponentById(key)
+  if (!component) return
+  component.schema = props.schema
+  component.validateFormItem = () => {
+    const name = String(props.schema.name || '')
+    if (!name || !form.validateItem) return { error: '', value: undefined }
+    return form.validateItem(name)
+  }
+}
+
+attachFormItemValidate()
+onMounted(() => {
+  void nextTick(attachFormItemValidate)
+})
 const itemData = computed(() => form?.store.data ?? data.value)
 const error = computed(() =>
   props.schema.name ? form?.store.errors[String(props.schema.name)] : '',
@@ -75,7 +95,11 @@ const horizontalConfig = computed(() =>
   horizontal.value ? formHorizontalOf(props.schema, form?.horizontal) : null,
 )
 const labelAlign = computed(() => formLabelAlignOf(props.schema, form?.labelAlign))
-const labelWidthStyle = computed(() => formLabelWidthCss(props.schema))
+const labelWidthStyle = computed(() => formLabelWidthCss(props.schema, form?.labelWidth))
+const labelWidthVarStyle = computed(() => {
+  const width = labelWidthStyle.value?.width
+  return width ? { '--form-item-label-width': width } : undefined
+})
 const labelClass = computed(() => {
   const h = horizontalConfig.value
   return cn(
@@ -139,7 +163,8 @@ const paintLabel = computed(() => {
 <template>
   <div
     class="vamis-form-item"
-    :class="[itemLayoutClass, { 'is-error': !!error }]"
+    :class="[itemLayoutClass, { 'is-error': !!error, 'vamis-form-item--has-label-width': !!labelWidthStyle }]"
+    :style="labelWidthVarStyle"
     :data-name="schema.inputOnly ? undefined : schema.name"
   >
     <Label

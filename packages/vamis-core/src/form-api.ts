@@ -2,15 +2,24 @@ import { inject, provide, type InjectionKey } from 'vue'
 import type { ChangeReason } from './scope'
 import type { PlainObject } from './types'
 
+export interface FormItemValidateResult {
+  error: string
+  value: unknown
+}
+
 export interface FormApiLike {
   getValue?(name: string): unknown
   setValue?(name: string, value: unknown): void
   setData?(values: PlainObject, replace?: boolean, reason?: ChangeReason): void
   getData?(): PlainObject
+  getErrors?(): Record<string, string>
   submit?(closeDialog?: boolean): Promise<boolean | void> | boolean | void
   reset?(): void
   clear?(): void
+  clearErrors?(): void
   validate?(extraRequired?: string[]): boolean
+  validateItem?(name: string): FormItemValidateResult
+  doAction?(action: unknown, ctx?: PlainObject): Promise<void> | void
 }
 
 export const FormApiKey: InjectionKey<FormApiLike> = Symbol('vamis-form-api')

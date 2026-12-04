@@ -85,6 +85,15 @@ function setError(name: string, message: string) {
   errors[name] = message
 }
 
+function clearErrors() {
+  for (const key of Object.keys(errors)) delete errors[key]
+}
+
+function validateItem(name: string) {
+  if (name && errors[name]) delete errors[name]
+  return { error: '', value: getValue(name) }
+}
+
 provideForm({
   store,
   mode: props.mode,
@@ -94,6 +103,8 @@ provideForm({
   reset: () => undefined,
   clear: () => undefined,
   setError,
+  clearErrors,
+  validateItem,
 })
 provideFormApi({
   getValue,

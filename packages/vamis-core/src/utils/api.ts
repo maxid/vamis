@@ -115,12 +115,15 @@ function hasCustomData(api: SchemaApi): boolean {
   return typeof api === 'object' && !!api.data
 }
 
-function hasFile(value: unknown): boolean {
+function hasFile(value: unknown, seen?: WeakSet<object>): boolean {
   if (typeof File !== 'undefined' && value instanceof File) return true
   if (typeof Blob !== 'undefined' && value instanceof Blob) return true
-  if (Array.isArray(value)) return value.some(hasFile)
-  if (isPlainObject(value)) return Object.values(value).some(hasFile)
-  return false
+  if (Array.isArray(value)) return value.some((item) => hasFile(item, seen))
+  if (!isPlainObject(value)) return false
+  const visiting = seen ?? new WeakSet<object>()
+  if (visiting.has(value)) return false
+  visiting.add(value)
+  return Object.entries(value).some(([key, item]) => !key.startsWith('__') && hasFile(item, visiting))
 }
 
 type FormQsOptions = { arrayFormat?: 'indices' | 'repeat' | 'brackets' | 'comma'; encodeValuesOnly?: boolean }

@@ -99,7 +99,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       mode: doc('mode', 'Form', 'normal / horizontal / inline。'),
       horizontal: doc('horizontal', 'Form', 'horizontal 时标签列：left/right 12 栏，leftFixed xs/sm/md/lg/true，justify。'),
       labelAlign: doc('labelAlign', 'Form', 'horizontal 标签对齐 left / right，默认 right。'),
-      labelWidth: doc('labelWidth', 'Form', '标签列宽。表单级写 --form-label-width，表单项级打在 label 上。'),
+      labelWidth: doc('labelWidth', 'Form', '标签自定义宽度，默认 px。优先级：表单项 > 表单。'),
       submitText: doc('submitText', 'Form', '默认提交按钮文案。'),
       target: doc('target', 'Form', '提交后把数据发给该 name 的组件并刷新。支持动态名和 name?a=${a}。'),
       debug: doc('debug', 'Form', 'true 时在表单顶部展示当前公开数据域的 JSON 树。'),

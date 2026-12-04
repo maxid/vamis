@@ -48,9 +48,16 @@ export function formLabelAlignOf(item: PlainObject = {}, formAlign?: string): Fo
   return raw === 'left' ? 'left' : 'right'
 }
 
-/** 表单项级 `labelWidth` 打在 label 上；表单级走 `--form-label-width`。 */
-export function formLabelWidthCss(item: PlainObject = {}): Record<string, string> | undefined {
-  const w = item.labelWidth
+/**
+ * Amis `Item.tsx`：`props.labelWidth || props.formLabelWidth` 打在 label 的 inline width 上。
+ * 水平 / 内联 / row 都走这条，不要只把表单级写进 `--form-label-width`
+ * （那只会改 `.vamis-form-col--normal`，内联和 row 吃不到）。
+ */
+export function formLabelWidthCss(
+  item: PlainObject = {},
+  formLabelWidth?: unknown,
+): Record<string, string> | undefined {
+  const w = item.labelWidth || formLabelWidth
   if (w == null || w === '' || w === false) return undefined
   const px = typeof w === 'number' ? `${w}px` : /^\d+(\.\d+)?$/.test(String(w)) ? `${w}px` : String(w)
   return { width: px }

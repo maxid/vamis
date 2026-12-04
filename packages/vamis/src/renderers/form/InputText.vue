@@ -624,7 +624,7 @@ watch(
           :value="controlInputValue(inputModel)"
           :type="nativeType"
           :name="schema.name"
-          :size="suggest ? 10 : undefined"
+          :size="10"
           :placeholder="nativePlaceholder"
           :disabled="disabled"
           :readonly="readOnly"

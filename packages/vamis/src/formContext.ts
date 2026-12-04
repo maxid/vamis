@@ -14,6 +14,8 @@ export interface FormContext {
   mode?: string
   horizontal?: FormHorizontal | null
   labelAlign?: string
+  /** Amis `formLabelWidth`：表单级 `labelWidth`，项级未写时落到 label。 */
+  labelWidth?: unknown
   isStatic?: () => boolean
   getValue: (name: string) => unknown
   setValue: (name: string, value: unknown, reason?: ChangeReason) => void
@@ -21,6 +23,8 @@ export interface FormContext {
   reset: () => void
   clear: () => void
   setError: (name: string, message: string) => void
+  clearErrors?: () => void
+  validateItem?: (name: string) => { error: string; value: unknown }
   registerPendingValidator?: (
     key: PropertyKey,
     validate: () => boolean | string | Promise<boolean | string>,
@@ -73,6 +77,12 @@ export function provideQuickEditDraft(
     },
     setError(name, message) {
       store.errors[name] = message
+    },
+    clearErrors() {
+      store.errors = {}
+    },
+    validateItem(name) {
+      return { error: '', value: name ? draft[name] : undefined }
     },
   }
   provideForm(ctx)

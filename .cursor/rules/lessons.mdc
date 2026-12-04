@@ -204,6 +204,12 @@ alwaysApply: true
 - 触及：`input-file` `input-image` `form`
 - 规则：Amis `InputFile.validate`；`packages/vamis/src/renderers/Form.vue`、`formContext.ts`、`form/InputFile.vue`
 
+### 表单校验动作的 outputVar 是对象，不要写 boolean；FormItem 不要另注册同 id
+- 踩过：Vamis `validate` 曾写 `{ error: !valid }`，文档活示例 `|json` 和 Amis 对不上。Amis CmptAction 成功是 `error: ''`，失败是校验失败文案 + `errors` 字段数组。若 FormItem 再用同一个 `id` 注册一份 scoped API，会排在控件前面，`setValue` 丢 `setData`。
+- 稳定做法：`validate` / `submit` 的 `outputVar` 对齐 Amis：成功 `{ error: '', payload }`，失败 `{ error: Form.validateFailed, errors: { name: [msg] }, payload }`。`validateFormItem` 是 `{ error, value }`。把 `validateFormItem` 挂到控件已有的 scoped 对象上，不要让 FormItem 再 register 一次。`Form.validate()` 继续返回同步 boolean，不要改成 Promise。
+- 触及：`form` FormItem `action`
+- 规则：Amis `CmptAction.ts` / `Form.tsx` `actionType === 'validate'`；`packages/vamis-core/src/actions/run.ts`
+
 ### Panel 的 control className 与 subFormMode 都是局部覆盖
 - 踩过：只接 `headerClassName` / `bodyClassName` / `actionsClassName`，漏掉 Amis 的 `*ControlClassName`；`actionsControlClassName` 只打 actions 没打 footer。另一个误区是把 `subFormMode` 写到全表单或直接改外层 FormContext，导致 Panel 外的字段也变布局。
 - 稳定做法：heading 叠加 `headerControlClassName`，标题叠加 `headerTitleControlClassName`，body 叠加 `bodyControlClassName`；`actionsControlClassName` 同时落 actions 与 footer。`subFormMode` / `subFormHorizontal` 通过 Panel 内局部 FormContext 覆盖，沿用同一 store / 方法，只改 mode / horizontal，不污染外层 Form。移动端 Panel--form 仍由 Form chrome 负责，不要给 Panel 渲染器再长一套窄屏卡。
@@ -441,9 +447,15 @@ alwaysApply: true
 
 ### 外层永远是 div.vamis-node，伪类要算包装层
 - 踩过：FormItem 自己写 `:last-child { margin-bottom: 0 }`，但每项都被 `div.vamis-node` 包着，每一项都是 last-child，24px 缝全被清掉。`mode: inline` 只改内层，水平表单里仍竖排。又把 `type: image` 的 `inline-block` 打到 `static-image` 的包装层，水平表缩成缩略图宽、折成 2×2。
-- 稳定做法：作者 `className` 打在外层 `div.vamis-node`。看「是不是最后一个 / 是不是 inline」时，对包装层写选择器（`:has(> .vamis-form-item--inline)`、只清 form body 最后一个 node）。horizontal / normal 包装层必须块级 100%；只有 `--inline` 才给包装层 `inline-block`。叶子（`.vamis-image`、Button）自己 inline-block。不要把 SchemaRenderer 外层改成非 `div`。
+- 稳定做法：作者 `className` 打在外层 `div.vamis-node`。看「是不是最后一个 / 是不是 inline」时，对包装层写选择器（`:has(> .vamis-form-item--inline)`、只清 form body 最后一个 node）。horizontal / normal 包装层必须块级 100%；只有 `--inline` 才给包装层 `inline-block`。叶子（`.vamis-image`、Button）自己 inline-block。不要把 SchemaRenderer 外层改成非 `div`。不要给 Form body 写 `flex flex-wrap` 排内联项：flex item 会被 blockify，再叠 `.vamis-text-control { width:100% }` 就把邮箱/密码撑到折行。内联控件 `width:auto`，native `size=10` 对齐 Amis InputText。
 - 触及：`form` FormItem `input-text` `checkbox` `static-image` `image` `tag`
 - 规则：`.cursor/rules/component.mdc`
+
+### columnCount 打在盛放表单项的 body 上
+- 踩过：文档「一行展示多个」是 `columnCount: 2` + 默认 normal（标签在上），不是 `mode: inline`。class 若打在 `<form>` 根上，中间还隔着 Card，子项仍竖排。
+- 稳定做法：对齐 Amis `Form.tsx`：N 列 flex 挂在真正包含 items 的 wrapper（Vamis `CardContent` / 无 panel 的 body），class `vamis-form-body--column-N`，不足一行用 pad div。1–10 列宽 `100/N%`。
+- 触及：`form`
+- 规则：Amis `_form.scss` `.Form--column`；`packages/vamis/src/renderers/Form.vue`
 
 ### Image `h-stretch` 要打穿包装层 inline-block
 - 踩过：瀑布流偶数卡右侧留白。根因是 `type: image` 一律给 `.vamis-node` 打 `inline-block`（对齐页里并排缩略图），内层 `.is-fill` 的 `width:100%` 相对 shrink-wrap 父级解不成卡片列宽。不是 Cards `gap` / masonry 的问题。
@@ -641,8 +653,8 @@ alwaysApply: true
 - 规则：本文；Amis `_panel.scss` / `_components.scss` `--Panel-headingPadding` / `--Panel-heading-color`
 
 ### 水平表单默认 leftFixed 98px，作者 horizontal 才走 12 栏
-- 踩过：文档第二例 `left: 2` 仍是 98px。云舍主题默认 `form.horizontal.leftFixed: true`，未写 `horizontal` 才是 `--form-label-width` 98；写了 `left` / `right` 要按 12 栏 flex，`leftFixed: sm` 走档宽。
-- 稳定做法：无 `horizontal` → `{ leftFixed: true }`。有 `leftFixed` 用 `vamis-form-col--xs|sm|normal|md|lg`；否则 `vamis-form-col--N`。`labelAlign` 表单项覆盖表单，默认 right。表单项 `labelWidth` 打在 label 上。窄屏 767 仍一律 28%，压过档宽。必填星包在 `position:relative; display:inline-block` 的内层 span 里再 `absolute; left:-6px`，贴在文案左侧，不要相对 98px 列。
+- 踩过：文档第二例 `left: 2` 仍是 98px。云舍主题默认 `form.horizontal.leftFixed: true`，未写 `horizontal` 才是 `--form-label-width` 98；写了 `left` / `right` 要按 12 栏 flex，`leftFixed: sm` 走档宽。另一个误区是表单级 `labelWidth` 只写 `--form-label-width`：那只会改 `.vamis-form-col--normal`，内联 / row 的地址、邮编、性别吃不到，邮箱 200 也压不过 leftFixed。
+- 稳定做法：无 `horizontal` → `{ leftFixed: true }`。有 `leftFixed` 用 `vamis-form-col--xs|sm|normal|md|lg`；否则 `vamis-form-col--N`。`labelAlign` 表单项覆盖表单，默认 right。`labelWidth` 对齐 Amis `Item.tsx`：`item.labelWidth || form.labelWidth` 打在每一项 label 上（horizontal / inline / row / flex），CSS 用 `--form-item-label-width` 压过 leftFixed。窄屏 767 仍一律 28%，压过档宽和自定义宽度。必填星包在 `position:relative; display:inline-block` 的内层 span 里再 `absolute; left:-6px`，贴在文案左侧，不要相对 98px 列。
 - 触及：`form` FormItem
 - 规则：Amis `Item.tsx` / `cxd.ts` `renderers.form.horizontal`；`packages/vamis-core/src/utils/form-horizontal.ts`
 
@@ -1267,6 +1279,12 @@ alwaysApply: true
 - 稳定做法：`type: radio` 是 Combo / input-table 里的布尔圆点（16 / 内点 8 / 内缝 8 / 选项右缝 8，`--radio-*`），不是 `radios` 组。真假值复用 checkbox helpers；`checked` 只覆盖视觉态，不篡改表单值。未写 `option` 只画圆点。`labelClassName` 和 Amis `Checkbox` 一样落选项文案的 `<span>`，按钮模式与 Schema option 都不能改挂到 `<label>`。按钮选中 `--primary` 实心底 + `--primary-foreground` 字，不要角标。Combo `multiple` 与 InputTable 都通过 `NestedFormScope` 注入 `ComboRadio`，行数 ≥2 且首项对象时复用 `comboApplyRadio`（当前行 trueValue、其余 falseValue）；返回 `false` 时 Radio 不再自己写字段、也不派 `change`。原生 radio 只做视觉隐藏但保持可聚焦，并写同名 `name` 让键盘方向键成组；`:focus-visible` 把共享焦点环画在自定义圆点/按钮上。required 错误只挂 `FormItem.is-error` / 错误文案，不要把圆点或按钮误画成文本输入红框。
 - 触及：`radio` `combo`
 - 规则：本文；Amis `Radio.tsx` / `Combo.tsx` `handleRadioChange` / `_checks.scss` `&--radio`
+
+### `&: $$` / `$$$$` 只展开公开数据域，不要拷 `__super`
+- 踩过：Form「更改请求方法为 PUT」`initApi.data: { "&": "$$$$" }` 渲染栈溢出。Amis `createObject` 的 `__super` 不可枚举，`{ ...from }` 带不走数据链；Vamis `resolved()` 把 `__super` / `__prev` 摊成自有字段。拷完整 `from` 后 `hasFile` 沿链 `Object.values` 递归到爆栈。
+- 稳定做法：`dataMapping` 遇到 `&: $$` / `$$$$` 以及字段值 `$$` 都走 `publicScopeData(from)`。`hasFile` 跳过 `__*` 并用 WeakSet 防环。不要把数据链对象当请求体。
+- 触及：`form` `initApi` dataMapping API
+- 规则：Amis `createObject` `__super` enumerable:false；`packages/vamis-core/src/utils/data-mapping.ts`
 
 ### dataMapping 不要把 File / Blob 当普通对象
 - 踩过：`receiver` POST `{ file: File }` 经 `dataMapping` 把 File 当 plain object 枚举，文件体变成空对象，FormData 里没有文件。

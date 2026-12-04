@@ -176,6 +176,18 @@ const showActionBar = computed(() => {
 const lazyLoad = computed(() => props.schema.lazyLoad === true)
 const isInline = computed(() => String(props.schema.mode || '') === 'inline')
 const isRow = computed(() => String(props.schema.mode || '') === 'row')
+/** Amis Form `columnCount`：body 直接子项按 N 列 flex。0 / 未写关闭。 */
+const columnCount = computed(() => {
+  const raw = props.schema.columnCount
+  const n = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(n) || n < 1) return 0
+  return Math.min(10, Math.floor(n))
+})
+const columnPad = computed(() => {
+  if (!columnCount.value) return 0
+  const n = body.value.length
+  return (columnCount.value - (n % columnCount.value)) % columnCount.value
+})
 const panelTitle = computed(() => {
   const title = props.schema.title
   if (title === false || title === '') return ''
@@ -196,7 +208,8 @@ const headerClass = computed(() =>
 const titleClass = computed(() => resolveClassName(props.schema.titleClassName, props.data))
 const bodyClass = computed(() =>
   cn(
-    isInline.value ? 'flex flex-wrap items-end' : 'space-y-0',
+    'space-y-0',
+    columnCount.value ? `vamis-form-body--column vamis-form-body--column-${columnCount.value}` : '',
     resolveClassName(props.schema.bodyClassName, props.data),
   ),
 )
@@ -358,6 +371,63 @@ async function runAutoFill(item: SchemaObject, value: unknown) {
 
 function setError(name: string, message: string) {
   store.errors[name] = message
+}
+
+function clearErrors() {
+  store.errors = {}
+}
+
+function getErrors() {
+  return { ...store.errors }
+}
+
+function validateItem(name: string): { error: string; value: unknown } {
+  flushPendingFields()
+  const itemName = String(name || '')
+  const value = itemName ? getPathValue(store.data, itemName) : undefined
+  if (!itemName) return { error: '', value }
+  const item = itemByName(itemName)
+  if (!item || !isVisible(item, store.data)) {
+    delete store.errors[itemName]
+    return { error: '', value }
+  }
+  const message = validateValue(item, value, store.data, env.translate)
+  if (message) {
+    store.errors[itemName] = message
+    void emitFormEvent('formItemValidateError', {
+      __formName: itemName,
+      __formValue: value,
+      __errors: message,
+    })
+    return { error: message, value }
+  }
+  delete store.errors[itemName]
+  void emitFormEvent('formItemValidateSucc', {
+    __formName: itemName,
+    __formValue: value,
+  })
+  return { error: '', value }
+}
+
+async function doAction(action: unknown) {
+  const type =
+    action && typeof action === 'object'
+      ? String((action as { actionType?: string }).actionType || '')
+      : ''
+  if (type === 'clearError' || type === 'clearErrors') {
+    clearErrors()
+    return
+  }
+  if (type === 'validate') {
+    validate()
+    return
+  }
+  if (type === 'submit') {
+    await submit()
+    return
+  }
+  if (type === 'reset') reset()
+  else if (type === 'clear') clear()
 }
 
 function formEventCtx(eventName: string, extra: Record<string, unknown> = {}) {
@@ -691,6 +761,7 @@ async function runInitApi(
 
 const formApi = {
   name: String(props.schema.id || props.schema.name || ''),
+  id: props.schema.id == null || props.schema.id === '' ? undefined : String(props.schema.id),
   type: 'form',
   schema: props.schema,
   context: scoped,
@@ -698,6 +769,10 @@ const formApi = {
   setValue,
   reset,
   clear,
+  clearErrors,
+  getErrors,
+  validateItem,
+  doAction,
   reload: async (extra?: Record<string, any>, replace = false) => {
     await runInitApi('reload', extra, replace)
   },
@@ -718,6 +793,7 @@ provideForm({
   mode: String(props.schema.mode || 'normal'),
   horizontal: formHorizontalFromSchema(props.schema),
   labelAlign: props.schema.labelAlign === 'left' ? 'left' : 'right',
+  labelWidth: props.schema.labelWidth,
   isStatic: () =>
     formItemStatic(
       props.schema,
@@ -731,6 +807,8 @@ provideForm({
   reset,
   clear,
   setError,
+  clearErrors,
+  validateItem,
   registerPendingValidator,
   unregisterPendingValidator,
   registerFlushHook,
@@ -843,6 +921,12 @@ onBeforeUnmount(() => {
           <FormRow v-if="isRow" :nodes="body" :extra-data="store.data" />
           <template v-else>
             <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :extra-data="store.data" />
+            <div
+              v-for="i in columnPad"
+              :key="'col-pad-'+i"
+              class="vamis-form-col-pad"
+              aria-hidden="true"
+            />
           </template>
         </CardContent>
         <p v-if="store.errors.__form" class="vamis-form__error">{{ store.errors.__form }}</p>
@@ -877,6 +961,12 @@ onBeforeUnmount(() => {
           <FormRow v-if="isRow" :nodes="body" :extra-data="store.data" />
           <template v-else>
             <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :extra-data="store.data" />
+            <div
+              v-for="i in columnPad"
+              :key="'col-pad-'+i"
+              class="vamis-form-col-pad"
+              aria-hidden="true"
+            />
           </template>
         </div>
         <div v-if="showActionBar" :class="cn(actionsClass, 'flex gap-2 border-t-0 pt-3')">

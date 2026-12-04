@@ -7,9 +7,9 @@ import { printElements } from './print'
 import { createEventDebounce, type EventDebounceConfig } from '../event-debounce'
 import { isVamisDebugEnabled, reportDiagnostic } from '../diagnostic'
 import { publicScopeData, setByPathCopy } from '../scope'
-import { resolveTargets, type ScopedContext } from '../scoped'
+import { resolveTargets, type ScopedComponent, type ScopedContext } from '../scoped'
 import type { OverlayApi } from '../overlay'
-import type { FormApiLike } from '../form-api'
+import type { FormApiLike, FormItemValidateResult } from '../form-api'
 import type { Scope } from '../scope'
 import {
   actionBlank,
@@ -26,6 +26,7 @@ import { notifyToasts } from '../utils/toast'
 import { setStatusDisabled, setStatusStatic, setStatusVisible } from '../status-store'
 import { createVamisEvent, eventEvalData, type VamisEvent } from './event'
 import { getAction, registerAction } from './registry'
+import { isFormItemType } from '../factory'
 
 export type { VamisEvent } from './event'
 export { createVamisEvent, eventEvalData } from './event'
@@ -347,6 +348,55 @@ function findTargetComponent(ctx: ActionContext, action: ActionSchema, name: str
     return ctx.scoped.getComponentById?.(name) ?? ctx.scoped.getComponentByName(name)
   }
   return ctx.scoped.getComponentByName(name)
+}
+
+function failedValidateMessage(ctx: ActionContext) {
+  return ctx.env.translate?.('Form.validateFailed') || '依赖的部分字段没有通过验证'
+}
+
+function formErrorMap(errors: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  if (!errors || typeof errors !== 'object' || Array.isArray(errors)) return out
+  for (const [key, value] of Object.entries(errors as Record<string, unknown>)) {
+    if (value == null || value === '') continue
+    out[key] = Array.isArray(value) ? value.map(String) : [String(value)]
+  }
+  return out
+}
+
+type ActionTarget = (ScopedComponent | FormApiLike) & {
+  schema?: PlainObject
+  type?: string
+  validateFormItem?(): FormItemValidateResult
+}
+
+function actionComponents(action: ActionSchema, ctx: ActionContext): Array<ActionTarget | undefined> {
+  const target = action.componentId || action.componentName || action.target
+  if (!target) return [ctx.form]
+  return resolveTargets(target, actionData(action, ctx)).map((item) =>
+    findTargetComponent(ctx, action, item.name),
+  )
+}
+
+function writeFormActionResult(
+  action: ActionSchema,
+  ctx: ActionContext,
+  ok: boolean,
+  payload: PlainObject,
+  errors?: Record<string, unknown>,
+) {
+  const key = String(action.outputVar || `${action.actionType || 'validate'}Result`)
+  if (ok) {
+    ctx.event?.setData({ [key]: { error: '', payload } })
+    return
+  }
+  ctx.event?.setData({
+    [key]: {
+      error: failedValidateMessage(ctx),
+      errors: formErrorMap(errors),
+      payload,
+    },
+  })
 }
 
 function closeAfterAction(action: ActionSchema, ctx: ActionContext) {
@@ -699,20 +749,54 @@ function registerBuiltinActions() {
   registerAction('submit', async (action, ctx) => {
     const dialogResult = await submitDialogAction(action, ctx)
     if (dialogResult !== undefined) return dialogResult
-    await ctx.form?.submit?.()
+    const target = action.componentId || action.componentName || action.target
+    const form = target
+      ? actionComponents(action, ctx).find((item) => item?.submit) || ctx.form
+      : ctx.form
+    if (!form?.submit) return
+    const ok = await form.submit()
+    writeFormActionResult(
+      { ...action, actionType: action.actionType || 'submit' },
+      ctx,
+      ok !== false,
+      form.getData?.() || {},
+      form.getErrors?.(),
+    )
   })
   registerAction('validate', async (action, ctx) => {
-    const target = action.componentId || action.componentName || action.target
-    const components = target
-      ? resolveTargets(target, actionData(action, ctx)).map((item) => findTargetComponent(ctx, action, item.name))
-      : [ctx.form]
+    const components = actionComponents(action, ctx)
     for (const component of components) {
       if (!component?.validate) continue
       const valid = await component.validate()
       const payload = component.getData?.() || {}
+      writeFormActionResult(action, ctx, !!valid, payload, component.getErrors?.())
+      if (!valid) ctx.env.notify('error', failedValidateMessage(ctx))
+    }
+  })
+  registerAction('validateFormItem', async (action, ctx) => {
+    const key = String(action.outputVar || 'validateFormItemResult')
+    for (const component of actionComponents(action, ctx)) {
+      if (!component) continue
+      const type = String(component.schema?.type || component.type || '')
+      if (type && !isFormItemType(type) && !component.validateFormItem) continue
+      const name = String(component.schema?.name || '')
+      const result = component.validateFormItem
+        ? component.validateFormItem()
+        : name && ctx.form?.validateItem
+          ? ctx.form.validateItem(name)
+          : { error: '', value: component.getData?.()?.value }
       ctx.event?.setData({
-        [action.outputVar || 'validateResult']: { error: !valid, payload },
+        [key]: {
+          error: result?.error || '',
+          value: result?.value,
+        },
       })
+    }
+  })
+  registerAction('clearError', async (action, ctx) => {
+    for (const component of actionComponents(action, ctx)) {
+      if (component?.clearErrors) component.clearErrors()
+      else await component?.doAction?.(action)
     }
   })
   registerAction('reset', async (action, ctx) => {

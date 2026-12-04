@@ -124,12 +124,60 @@ describe('control flow and browser actions', () => {
       name: 'form',
       validate: () => false,
       getData: () => ({ name: 'Ada' }),
+      getErrors: () => ({ email: '邮箱格式不正确' }),
     })
     const context = ctx({ scoped, event })
     await runAction({ actionType: 'ajax', api: { url: '/api/silent', silent: true } }, context)
     expect(context.env.notify).not.toHaveBeenCalled()
     await runAction({ actionType: 'validate', componentName: 'form', outputVar: 'result' }, context)
-    expect(event.data.result).toEqual({ error: true, payload: { name: 'Ada' } })
+    expect(event.data.result).toEqual({
+      error: '依赖的部分字段没有通过验证',
+      errors: { email: ['邮箱格式不正确'] },
+      payload: { name: 'Ada' },
+    })
+    expect(context.env.notify).toHaveBeenCalledWith('error', '依赖的部分字段没有通过验证')
+  })
+
+  it('writes Amis-shaped validate / validateFormItem / clearError results', async () => {
+    const event = createVamisEvent('click', {})
+    const scoped = new ScopedContext()
+    const errors: Record<string, string> = { name: '这是必填项' }
+    scoped.register({
+      name: 'form_validate',
+      id: 'form_validate',
+      type: 'form',
+      validate: () => Object.keys(errors).length === 0,
+      getData: () => ({ name: '' }),
+      getErrors: () => ({ ...errors }),
+      clearErrors: () => {
+        for (const key of Object.keys(errors)) delete errors[key]
+      },
+    })
+    scoped.register({
+      name: 'required',
+      id: 'required',
+      type: 'input-text',
+      schema: { type: 'input-text', name: 'required' },
+      validateFormItem: () => ({ error: '这是必填项', value: '' }),
+    })
+    const context = ctx({ scoped, event })
+    await runAction({ actionType: 'validate', componentId: 'form_validate' }, context)
+    expect(event.data.validateResult).toEqual({
+      error: '依赖的部分字段没有通过验证',
+      errors: { name: ['这是必填项'] },
+      payload: { name: '' },
+    })
+    await runAction({ actionType: 'validateFormItem', componentId: 'required' }, context)
+    expect(event.data.validateFormItemResult).toEqual({ error: '这是必填项', value: '' })
+    await runAction({ actionType: 'clearError', componentId: 'form_validate' }, context)
+    expect(errors).toEqual({})
+    scoped.components[0].validate = () => true
+    await runAction({
+      actionType: 'validate',
+      componentId: 'form_validate',
+      outputVar: 'form_validate_result',
+    }, context)
+    expect(event.data.form_validate_result).toEqual({ error: '', payload: { name: '' } })
   })
 
   it('silent ajax still writes responseResult and does not throw on !ok', async () => {
