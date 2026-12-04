@@ -22,7 +22,7 @@
 - [Images 图片集](images.md) — `images` · XL 特重 · 50%
 - [GridNav 宫格导航](grid-nav.md) — `grid-nav` · M 中 · 50%
 - [Json](json.md) — `json` · M 中 · 50%
-- [Link 链接](link.md) — `link` · M 中 · 85%
+- [Link 链接](link.md) — `link` · M 中 · 100%
 - [List 列表](list.md) — `list` · XL 特重 · 90%
 - [Log 实时日志](log.md) — `log` · L 重 · 25%
 - [Mapping 映射](mapping.md) — `mapping` · M 中 · 85%

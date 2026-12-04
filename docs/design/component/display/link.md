@@ -1,12 +1,12 @@
 # Link 链接 · `link` 设计
 
-> 状态：**进行中 85%** · 复杂度：**M 中**
+> 状态：**已完成 100%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/link) · Amis：`/zh-CN/components/link`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Link 当前是**链接渲染**（76 行）：href 插值/body SchemaNode、blank/htmlTarget、title、disabled、icon/rightIcon、badge、className/style、static-link。主路径较完整；缺口是 `env.tracker` 埋点。
+Link 是**链接渲染**：href 插值/body SchemaNode、blank/htmlTarget、title、disabled、icon/rightIcon、badge、className/style、static-link。点击走 `env.tracker`（`eventType: url`）。
 
 ## 1. 边界与优先级（先读）
 
@@ -22,7 +22,7 @@ Link 当前是**链接渲染**（76 行）：href 插值/body SchemaNode、blank
 - 空/插值/disabled/body/label/icon/badge
 - blank true/false/htmlTarget/title/static-link
 - 非法协议/外部链接/窄屏/深色
-- tracker 埋点（未接）
+- tracker 埋点（`eventType: url`）
 
 ### 优先级
 
@@ -41,12 +41,12 @@ Link 当前是**链接渲染**（76 行）：href 插值/body SchemaNode、blank
 | label/body | 内容 | 已接 |
 | disabled/title | 状态 | 已接 |
 | icon/rightIcon/badge | 附属 | 已接 |
-| tracker | 埋点 | 未接 |
+| tracker | 埋点 | 已接 |
 
 ## 4. 架构
 
-- [`Link.vue`](../../../../packages/vamis/src/renderers/Link.vue)：href/label/body/target/disabled/icon。
-- ``link.ts``：href/目标/class。
+- [`Link.vue`](../../../../packages/vamis/src/renderers/Link.vue)：href/label/body/target/disabled/icon，点击 `env.tracker`。
+- [`link.ts`](../../../../packages/vamis-core/src/utils/link.ts)：`linkTrackEvent`（`eventType: url`，`blank` 默认 true）。
 - [`SchemaRenderer`](../../../../packages/vamis-core/src/SchemaRenderer.vue)：body SchemaNode。
 
 ## 5. 样式
@@ -55,30 +55,30 @@ Link 当前是**链接渲染**（76 行）：href 插值/body SchemaNode、blank
 
 ## 6. 缺口
 
-env.tracker；协议安全策略未定义；深色逐项。
+协议安全策略未定义（Amis Link 也未过滤 `javascript:`）；不要声称已拦截。
 
 ## 7. 验收
 
-- href/目标/内容/禁用/icon/badge/窄屏；未接不误标。
+- href/目标/内容/禁用/icon/badge/tracker/窄屏。
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page <type>` 桌面
+- [x] `pnpm compare --page <type> --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-补 tracker 与协议安全（若需要），不要改默认 link 语义。
+不要改默认 link 语义。Action / Nav 的 `eventType: link` 埋点另刀。
 
 ---
 

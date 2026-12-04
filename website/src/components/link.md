@@ -5,8 +5,8 @@ outline: deep
 
 # Link 链接
 
-::: info 实现进度 85% · 进行中
-主路径已对齐：`href`（按数据域插值）、`body` / 默认文本、`blank` / `htmlTarget` 打开方式、`title`、`disabled`（无下划线、禁用灰 `#b8babf`）、`icon` / `rightIcon`、`badge`、`className` / `style`，也可在 Form 中用 `static-link` 静态展示。对照见下。
+::: tip 实现进度 100% · 已完成
+主路径已对齐：`href`（按数据域插值）、`body` / 默认文本、`blank` / `htmlTarget` 打开方式、`title`、`disabled`（无下划线、禁用灰 `#b8babf`）、`icon` / `rightIcon`、`badge`、`className` / `style`，也可在 Form 中用 `static-link` 静态展示。点击走 `env.tracker`（`eventType: url`）。对照见下。
 :::
 
 `link` 渲染一个超链接。可作为 Table 列、List / Card 内容或独立展示组件。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -94,5 +94,5 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 与 Amis 一致：`href` / `body`、`blank`（默认 `true`）、`htmlTarget`、`title`、`disabled`、`icon` / `rightIcon`、`badge`。
-- 未接 Amis 的 `env.tracker` 埋点；`static-link` 由 Static 泛型转到 `link` 渲染。
+- 点击对齐 Amis `Link.handleClick`：`env.tracker({ eventType: 'url', eventData: { url, blank, label } }, props)`。`url` / `label` 用 schema 原值；禁用 span 不发。`static-link` 由 Static 泛型转到 `link` 渲染。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

@@ -1391,6 +1391,34 @@ describe('embed', () => {
     expect(notify).toHaveBeenCalledWith('info', 'ab', expect.any(Object))
   })
 
+  it('tracks link clicks as eventType url with href/blank/body', async () => {
+    const tracker = vi.fn()
+    const { host } = mount(
+      {
+        type: 'page',
+        body: {
+          type: 'link',
+          href: '#tracker-link',
+          body: '打开文档',
+          id: 'doc-link',
+        },
+      },
+      undefined,
+      { tracker },
+    )
+    await nextTick()
+    const anchor = host.querySelector('a.vamis-link') as HTMLAnchorElement
+    expect(anchor).toBeTruthy()
+    anchor.addEventListener('click', (event) => event.preventDefault())
+    anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    expect(tracker).toHaveBeenCalledTimes(1)
+    expect(tracker.mock.calls[0][0]).toEqual({
+      eventType: 'url',
+      eventData: { url: '#tracker-link', blank: true, label: '打开文档' },
+    })
+    expect(tracker.mock.calls[0][1]).toMatchObject({ type: 'link', href: '#tracker-link', id: 'doc-link' })
+  })
+
   it('gives custom renderers schema/data props and injected env', async () => {
     const notify = vi.fn()
     registerRenderer({

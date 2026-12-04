@@ -195,7 +195,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Images 图片集](display/images.md) — `images` · XL 特重 · 50%
 - [GridNav 宫格导航](display/grid-nav.md) — `grid-nav` · M 中 · 50%
 - [Json](display/json.md) — `json` · M 中 · 50%
-- [Link 链接](display/link.md) — `link` · M 中 · 85%
+- [Link 链接](display/link.md) — `link` · M 中 · 100%
 - [List 列表](display/list.md) — `list` · XL 特重 · 90%
 - [Log 实时日志](display/log.md) — `log` · L 重 · 25%
 - [Mapping 映射](display/mapping.md) — `mapping` · M 中 · 85%

@@ -192,6 +192,12 @@ export type NotifyConf = {
   data?: PlainObject
 }
 
+/** 对齐 Amis `EventTrack`。`eventData` 随 eventType 变化，不只是 onEvent.track。 */
+export interface EventTrack {
+  eventType: string
+  eventData: PlainObject
+}
+
 export interface RendererEnv {
   /** 返回原始响应体；`requestApi` 再 `normalizePayload`。 */
   fetcher: (api: ApiObject, data?: PlainObject) => Promise<unknown>
@@ -232,8 +238,11 @@ export interface RendererEnv {
   enableVamisDebug?: boolean
   /** 结构化诊断回调；无论是否开启控制台调试都会调用。 */
   onDiagnostic?: (diagnostic: VamisDiagnostic) => void
-  /** onEvent.track 的埋点回调。 */
-  tracker?: (event: { eventType: string; eventData: { trackId: string; trackName: string } }) => void
+  /**
+   * 对齐 Amis `env.tracker`。`onEvent.track` 发 `{ trackId, trackName }`；
+   * Link 点击发 `{ eventType: 'url', eventData: { url, blank, label } }`，第二参是组件 props。
+   */
+  tracker?: (eventTrack: EventTrack, props?: PlainObject) => void
   /** 当前 VamisRoot 的广播总线；多实例之间不共享。 */
   bus?: VamisEventBus
   /** 允许 schema 里的 requestAdaptor / adaptor 字符串函数体。Playground 文档预览默认开。 */

@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, filterTpl, resolveClassName, resolveIcon, type SchemaObject } from '@vamis/core'
+import {
+  SchemaRenderer,
+  filterTpl,
+  linkTrackEvent,
+  resolveClassName,
+  resolveIcon,
+  useEnv,
+  type SchemaObject,
+} from '@vamis/core'
 import { cn } from '@vamis/ui'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 
+const env = useEnv()
 const data = computed(() => props.data || {})
 const hrefRaw = computed(() => {
   const href = props.schema.href
@@ -49,6 +58,10 @@ const className = computed(() => resolveClassName(props.schema.className, data.v
 const linkClass = computed(() =>
   cn('vamis-link', disabled.value && 'is-disabled', className.value),
 )
+
+function onClick() {
+  env.tracker?.(linkTrackEvent(props.schema), { ...props.schema, data: data.value })
+}
 </script>
 
 <template>
@@ -60,6 +73,7 @@ const linkClass = computed(() =>
       :title="title"
       :class="linkClass"
       :style="schema.style"
+      @click="onClick"
     >
       <IconMark v-if="icon" :icon="icon" img-class="vamis-link__icon" />
       <SchemaRenderer v-if="bodyNode" :schema="bodyNode" :extra-data="data" />
