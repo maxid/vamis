@@ -1,13 +1,43 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { requestApi } from '../src/utils/api'
+import { mappingSourceApi } from '../src/utils/mapping-source'
+import type { RendererEnv } from '../src/types'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => readFileSync(resolve(here, rel), 'utf8')
 
+function env(fetcher: RendererEnv['fetcher']): RendererEnv {
+  return {
+    fetcher,
+    notify: vi.fn(),
+    jumpTo: vi.fn(),
+    alert: vi.fn(),
+    confirm: vi.fn(async () => true),
+  }
+}
+
 describe('mapping', () => {
   const vue = read('../../vamis/src/renderers/Mapping.vue')
+
+  it('defaults remote source cache to 30s like Amis Mapping.reload', () => {
+    expect(mappingSourceApi('/api/mapping').cache).toBe(30_000)
+    expect(mappingSourceApi({ url: '/api/mapping' }).cache).toBe(30_000)
+    expect(mappingSourceApi({ url: '/api/mapping', cache: 0 }).cache).toBe(0)
+    expect(mappingSourceApi({ url: '/api/mapping', cache: 5_000 }).cache).toBe(5_000)
+    expect(vue).toContain('mappingSourceApi')
+  })
+
+  it('reuses the mapping source request within the default ttl', async () => {
+    const fetcher = vi.fn(async () => ({ status: 0, data: { '1': '第一' } }))
+    const context = { env: env(fetcher), data: {} }
+    const api = mappingSourceApi('/api/mapping-cache-once')
+    await requestApi(api, context)
+    await requestApi(api, context)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
 
   it('supports map shapes, source, itemSchema and placeholder', () => {
     expect(vue).toContain('normalizeMap')
@@ -65,5 +95,15 @@ describe('mapping', () => {
     expect(doc).toContain('itemSchema')
     expect(doc).toContain('valueField')
     expect(doc).toContain('placeholder')
+    expect(doc).toContain('默认缓存 30 秒')
+    expect(doc).not.toContain('30s 缓存未单独实现')
+    expect(doc).not.toContain('由宿主 env 控制')
+    const mock = read('../../../playground/src/mock/handler.ts')
+    const mappingMock = mock.slice(
+      mock.indexOf("pathname === '/api/mapping'"),
+      mock.indexOf("pathname === '/api/download'"),
+    )
+    expect(mappingMock).toContain("label-success")
+    expect(mappingMock).toContain('开心')
   })
 })

@@ -5,8 +5,8 @@ outline: deep
 
 # Mapping 映射
 
-::: info 实现进度 85% · 进行中
-主路径已对齐：`map` 的 k-v 对象 / 单 key 对象数组 / 多 key 对象数组（`valueField` / `labelField`）、`source`（纯变量 / 远程字典）、字符串 / HTML 模板、schema 组件值、`itemSchema`（字符串或 SchemaNode）、数组值映射多个、布尔 `1` / `0`、`placeholder`。HTML `.label-*` 与 `type: tag`（rounded / color）盒模型已对齐。余项 source 30s 缓存未单实现。
+::: tip 实现进度 100% · 已完成
+主路径已对齐：`map` 的 k-v 对象 / 单 key 对象数组 / 多 key 对象数组（`valueField` / `labelField`）、`source`（纯变量 / 远程字典，远程默认缓存 30 秒）、字符串 / HTML 模板、schema 组件值、`itemSchema`（字符串或 SchemaNode）、数组值映射多个、布尔 `1` / `0`、`placeholder`。HTML `.label-*` 与 `type: tag`（rounded / color）盒模型已对齐。远程 `/api/mapping` 与 Amis `mapping.json` 同字典。
 :::
 
 `mapping` 把值按 `map` 字典映射成展示文本或组件。属于数据展示；也可作为 Table 列、Form 的 `static-mapping` 使用。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -260,7 +260,7 @@ body:
 
 ### 远程拉取字典
 
-`source` 可以是一个 API，返回字典对象或对象数组（默认 30s 缓存由宿主 env 控制）：
+`source` 可以是一个 API，返回字典对象或对象数组。远程默认缓存 **30 秒**（字典通常不常变）；要改间隔或关掉，在 API 对象上写 `cache`（毫秒，`0` 关闭），见 [API](/types/api)。
 
 ```schema: scope="body"
 type: form
@@ -275,21 +275,21 @@ body:
 
 ### 关联上下文变量
 
-`source` 是纯变量时直接取数据域里的对象；`$${zidian}` 表示取原始变量值：
+`source` 是纯变量时直接取数据域里的对象；`$${zidian}` 表示取原始变量值。下面用 `initApi` 把远程字典整包写进 `zidian`：
 
 ```schema: scope="body"
 type: form
-data:
-  dict:
-    "1": 第一
-    "2": 第二
-    "*": 其他
-  type: "2"
+initApi:
+  url: /api/mapping
+  method: get
+  responseData:
+    zidian: $$$$
+    type: "2"
 body:
   - type: static-mapping
     name: type
     label: 映射
-    source: "${dict}"
+    source: "$${zidian}"
 ```
 
 ## 占位文本
@@ -307,93 +307,6 @@ body:
     "*": 其他
 ```
 
-## 渲染 自定义模板
-
-可配置`itemSchema` 渲染自定义模板，支持`HTML`或`schema`；  
-当映射值是`非object`时，可使用`${item}`获取映射值；
-
-### html 或字符串模板
-
-使用`${item}` 获取映射值
-
-```schema
-{
-  "type": "page",
-  "body": {
-    "type": "mapping",
-    "value": "1",
-    "map": {
-      "1": "第一",
-      "2": "第二",
-      "3": "第三",
-      "*": "其他"
-    },
-    "itemSchema": "自定义模板：<span style='color: red'>${item}</span>"
-  }
-}
-```
-
-### SchemaNode 模板
-
-```schema
-{
-  "type": "page",
-  "body": {
-    "type": "mapping",
-    "value": "1",
-    "map": {
-      "1": "第一",
-      "2": "第二",
-      "3": "第三",
-      "*": "其他"
-    },
-    "itemSchema": {
-      "type": "tag",
-      "label": "${item}"
-    }
-  }
-}
-```
-
-### 在模板中渲染数据
-
-- 当映射值是`object`时，使用模板语法可获取`object`属性值
-- 当映射值是`非object`时，使用`${item}` 获取映射值
-- 也可以获取数据域中的其他数据
-
-```schema
-{
-  "type": "page",
-  "data": {
-    "myName": "cat"
-  },
-  "body": {
-    "type": "mapping",
-    "value": "1",
-    "map": {
-      "1": {
-        "label": "开心",
-        "color": "red"
-      },
-      "2": {
-        "label": "伤心",
-        "color": "blue"
-      },
-      "3": {
-        "label": "冷漠",
-        "color": "gray"
-      },
-      "*": "其他"
-    },
-    "itemSchema": {
-      "type": "tag",
-      "label": "${myName} ${label}",
-      "color": "${color}"
-    }
-  }
-}
-```
-
 ## 属性表
 
 | 属性名 | 类型 | 默认值 | 说明 |
@@ -401,7 +314,7 @@ body:
 | `value` | `any` | | 要映射的值；不写则取 `name` 对应数据域 |
 | `name` | `string` | | 关联字段名，用作 Field / 静态展示时使用 |
 | `map` / `mapping` | `object` / `Array<object>` | | 映射配置 |
-| `source` | `string` / `API` | | 字典来源：纯变量或远程 API |
+| `source` | `string` / [API](/types/api) | | 字典来源：纯变量或远程 API。远程默认缓存 30 秒，可用 `cache` 覆盖（`0` 关闭） |
 | `valueField` | `string` | `value` | 对象数组作 map 源时用于匹配的字段 |
 | `labelField` | `string` | `label` | 对象数组作 map 源时用于展示的字段 |
 | `itemSchema` | `string` / [SchemaNode](/types/schemanode) | | 自定义渲染模板；非 object 值用 `${item}` 取值 |
@@ -414,5 +327,5 @@ body:
 - 与 Amis 一致：k-v / 对象数组 / 多 key 数组、`source` 变量与 API、`itemSchema` 字符串与 SchemaNode、数组多值、布尔 `1`/`0`、`placeholder`。
 - `labelField` 配置后映射值不再作为 schema 渲染。映射到 `type: tag` 时把 `label` 落到 Tag 的 `value`（对齐 Amis 渲染 tag 时 `value: null`，避免从表单域抢值）。
 - HTML 映射里的 `.label` / `.label-*` 走 `--label-*` token（对齐 Amis `--label--*-bg`），不是 Overlay Badge。
-- `source` 的 30s 缓存未单独实现，缓存策略交给宿主 env；远程字典失败时保留占位。
+- 远程 `source` 默认 `cache: 30000`（对齐 Amis `Mapping.reload`）；作者写了 `cache`（含 `0`）则不覆盖。远程字典失败时保留占位。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

@@ -76,4 +76,16 @@ describe('dataMapping', () => {
       ),
     ).toEqual({ name: 'Ada', e: '3', f: '4' })
   })
+
+  it('keeps literal strings that happen to be keys in the payload', () => {
+    const from = {
+      '1': "<span class='label label-info'>漂亮</span>",
+      '2': "<span class='label label-success'>开心</span>",
+      '*': '其他：${type}',
+    }
+    expect(dataMapping({ zidian: '$$$$', type: '2' }, from)).toEqual({
+      zidian: from,
+      type: '2',
+    })
+  })
 })

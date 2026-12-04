@@ -5,6 +5,7 @@ import {
   filterTpl,
   isApiOutdated,
   isEffectiveApi,
+  mappingSourceApi,
   requestApi,
   resolveClassName,
   resolveValue,
@@ -150,7 +151,11 @@ async function loadSource() {
   if (!source || typeof source === 'string' && source.trim().startsWith('$')) return
   if (!isEffectiveApi(source, data.value)) return
   try {
-    const result = await requestApi(source, { env, data: data.value, reason: 'init' })
+    const result = await requestApi(mappingSourceApi(source, data.value), {
+      env,
+      data: data.value,
+      reason: 'init',
+    })
     if (result.skipped || !result.ok) return
     const payload = (result.data || {}) as Record<string, unknown>
     const options = Array.isArray(payload)

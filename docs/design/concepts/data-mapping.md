@@ -1,6 +1,6 @@
 # 数据映射设计
 
-> 状态：**进行中 90%** · source 缓存等余项未齐 · 对应站点：`/concepts/data-mapping` · 源码：[website/src/concepts/data-mapping.md](../../../website/src/concepts/data-mapping.md)
+> 状态：**进行中 90%** · 对应站点：`/concepts/data-mapping` · 源码：[website/src/concepts/data-mapping.md](../../../website/src/concepts/data-mapping.md)
 
 ## 0. 设计结论
 
@@ -12,7 +12,7 @@ Data Mapping 页解决**接口/字典/字段值 → 组件消费值**的转换�
 2. **形态**：k-v、单 key 对象数组、多 key 对象数组；匹配先精确后字符串。
 3. **字段**：`valueField` / `labelField` 决定对象数组；缺省 value/label。
 4. **多值**：数组按多值映射，不把数组字符串化成一个 key。
-5. **远程**：source API 失败不覆盖旧值；30s 缓存是待实现项。
+5. **远程**：source API 失败不覆盖旧值；Mapping 远程默认缓存 30 秒。
 6. **安全**：映射出的 HTML 只信作者配置。
 
 ## 2. 内容契约
@@ -30,7 +30,6 @@ Data Mapping 页解决**接口/字典/字段值 → 组件消费值**的转换�
 
 ## 4. 缺口
 
-- `source` 30s 缓存未单实现。
 - 多 key 对象数组的冲突策略未文档化。
 
 ## 5. 验收清单（文档核对：3 / 12）
