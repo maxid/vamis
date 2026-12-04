@@ -106,6 +106,8 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       actionsClassName: doc('actionsClassName', 'Form', '底栏按钮区 class（Panel-btnToolbar）。'),
       footerWrapClassName: doc('footerWrapClassName', 'Form', '底栏外包 class（Panel-footerWrap）。'),
       affixFooter: doc('affixFooter', 'Form', 'true / always 时底栏 sticky 贴视口底。wrapWithPanel: false 无底栏时无效。'),
+      promptPageLeave: doc('promptPageLeave', 'Form', 'true 时未保存离开走 beforeunload，并注册 env.blockRouting。'),
+      promptPageLeaveMessage: doc('promptPageLeaveMessage', 'Form', '离开确认文案，默认「新的修改没有保存，确认要离开？」'),
       mode: doc('mode', 'Form', 'normal / horizontal / inline。'),
       horizontal: doc('horizontal', 'Form', 'horizontal 时标签列：left/right 12 栏，leftFixed xs/sm/md/lg/true，justify。'),
       labelAlign: doc('labelAlign', 'Form', 'horizontal 标签对齐 left / right，默认 right。'),

@@ -24,8 +24,10 @@ import {
   formFinishedField,
   formHorizontalFromSchema,
   formItemStatic,
+  formIsModified,
   formItemSubmitOnChange,
   formItemValidateOnChange,
+  formPromptPageLeaveMessage,
   getPathValue,
   initFormStoreData,
   isApiOutdated,
@@ -149,6 +151,32 @@ const store = hub.add({
   name: props.schema.name,
   data: readPersisted(initialFormData),
 })
+store.pristine = cloneData(store.data)
+let savedData: Record<string, any> | undefined
+let unBlockRouting: (() => void) | undefined
+
+function snapshotPristine() {
+  store.pristine = cloneData(store.data)
+}
+
+function markSaved() {
+  savedData = cloneData(store.data)
+}
+
+function formDirty(): boolean {
+  return formIsModified(store.data, store.pristine || {}, savedData)
+}
+
+function blockRouting(): void | string {
+  if (!props.schema.promptPageLeave || !formDirty()) return
+  return formPromptPageLeaveMessage(props.schema, (key) => env.translate(key))
+}
+
+function beforePageUnload(event: BeforeUnloadEvent) {
+  if (!blockRouting()) return
+  event.preventDefault()
+  event.returnValue = ''
+}
 
 const rootEl = ref<HTMLElement | null>(null)
 let initedFired = false
@@ -644,7 +672,7 @@ function validate(extraRequired: string[] = []): boolean {
 }
 
 function reset() {
-  store.data = cloneData(initialFormData)
+  store.data = cloneData(store.pristine || initialFormData)
   store.errors = {}
 }
 
@@ -780,6 +808,7 @@ async function submit(closeDialog = true): Promise<boolean> {
     }
     if (props.schema.clearPersistDataAfterSubmit !== false) clearPersisted()
     if (props.schema.resetAfterSubmit === true) reset()
+    markSaved()
     const redirect = props.schema.redirect
     if (typeof redirect === 'string' && redirect) {
       const payload = (result.payload || {}) as unknown as Record<string, unknown>
@@ -836,6 +865,7 @@ async function runInitApi(
         }
         await pollFinished('init', props.schema.initAsyncApi)
         ok = true
+        if (trigger === 'init') snapshotPristine()
       } else {
         env.notify('error', messageOf('fetchFailed', apiMessage(props.schema.initApi, result.payload, 'failed')))
       }
@@ -945,6 +975,10 @@ onMounted(async () => {
   await nextTick()
   if (props.schema.autoFocus === true) focusFirstField()
   if (props.schema.submitOnInit === true) void submit()
+  if (props.schema.promptPageLeave) {
+    window.addEventListener('beforeunload', beforePageUnload)
+    unBlockRouting = env.blockRouting?.(blockRouting)
+  }
 })
 watch(
   () => store.data,
@@ -976,6 +1010,9 @@ onBeforeUnmount(() => {
   mounted = false
   clearInitInterval()
   stopAsyncPoll()
+  window.removeEventListener('beforeunload', beforePageUnload)
+  unBlockRouting?.()
+  unBlockRouting = undefined
   if (dialogFormBound) overlay?.unregisterDialogForm(submit)
   dialogFormBound = false
   dialogFormKey = undefined

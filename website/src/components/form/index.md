@@ -5,8 +5,8 @@ outline: deep
 
 # Form 表单
 
-::: info 实现进度 85% · 进行中
-主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`。缺 `promptPageLeave`、`inheritData`、`closeDialogOnSubmit`、combo 独立域。
+::: info 实现进度 88% · 进行中
+主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`。缺 `inheritData`、`closeDialogOnSubmit`、combo 独立域。
 :::
 
 表单是数据输入的根，主要作用是提交或者展示表单数据。子节点是表单项（`name` 写入表单数据）。提交走 `api` + `env.fetcher`。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。默认吃满布局槽，不必先写 `size` / `w-full`。
@@ -1059,7 +1059,7 @@ body:
 | clearPersistDataAfterSubmit | `boolean` | `true` | 提交成功后是否清除本地缓存 |
 | preventEnterSubmit | `boolean` | `false` | 禁用回车提交表单 |
 | trimValues | `boolean` | `false` | trim 当前表单项的每一个值 |
-| promptPageLeave | `boolean` | `false` | **未接**。未保存离开页面前是否弹框确认 |
+| promptPageLeave | `boolean` | `false` | 未保存离开页面前是否弹框确认。关标签走 `beforeunload`；站内 `url` / `link` / `redirect` 走 `env.blockRouting`（默认 ConfirmHost）。文案 `promptPageLeaveMessage`，默认「新的修改没有保存，确认要离开？」 |
 | columnCount | `number` | 0 | 表单项显示为几列，`1`–`10`。未写或 `0` 关闭 |
 | inheritData | `boolean` | `true` | **未接**。`false` 时共用上层数据域 |
 | static | `boolean` | | 整个表单静态方式展示 |
@@ -1814,7 +1814,8 @@ onEvent:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `submit` 事件不会拦掉默认提交；Vamis 先校验并保存，再发事件。
-- 未接：`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- 未接：`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- `promptPageLeave` 已接。脏检测深比较公开数据域（Vamis 原地改 `store.data`，不能用 Amis 的 `savedData !== data` 引用）。`initApi` 首次成功才刷新 pristine，轮询 / `reload` 不刷（轮询回写也会算脏，对齐 Amis `fetchData`）。远程 `api` 保存成功（含 `resetAfterSubmit`）后 `markSaved`，`redirect` 不再弹。默认 env 拦 `jumpTo`；宿主自带 `blockRouting` 时不包。侧栏路由不经 `jumpTo`，文档页切菜单不会拦。没有活示例（行为在关标签 / `url` 跳转，对照探针会点活按钮）。
 - `affixFooter` 走 Form 自己的 `.vamis-form-footer-wrap` sticky（Amis 是把字段交给 Panel `Panel-fixedBottom`）。Amis 文档该节没有活示例；Vamis 补了一份长表单方便滚动核贴底。
 - `interval` 仍走 Amis 路径 `/api/mock2/page/initData`，但 `date` 每次带当前时分秒（Amis 仓是静态 `2017-10-13`），禁止还原。`asyncApi` 活示例走 `/api/mock2/form/asyncCheck`（立刻 `finished: true`），避免 Amis 把 `asyncApi` 也写成 `/page/initData` 导致提交钮一直转圈。`checkInterval` / `initCheckInterval` 未写时跟 Amis `until()` 源码默认 5000，不是文档表的 3000。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。

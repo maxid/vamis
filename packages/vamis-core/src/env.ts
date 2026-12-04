@@ -86,5 +86,36 @@ export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): Renderer
     },
     ...overrides,
   }
+  if (typeof overrides.blockRouting !== 'function') {
+    const blockers = new Set<(targetLocation?: unknown) => void | string>()
+    env.blockRouting = (fn) => {
+      blockers.add(fn)
+      return () => {
+        blockers.delete(fn)
+      }
+    }
+    const jumpToImpl = env.jumpTo
+    env.jumpTo = (to, opts) => {
+      if (opts?.blank) {
+        jumpToImpl(to, opts)
+        return
+      }
+      let msg: string | undefined
+      for (const fn of blockers) {
+        const next = fn(to)
+        if (typeof next === 'string' && next) {
+          msg = next
+          break
+        }
+      }
+      if (!msg) {
+        jumpToImpl(to, opts)
+        return
+      }
+      void Promise.resolve(env.confirm(msg)).then((ok) => {
+        if (ok) jumpToImpl(to, opts)
+      })
+    }
+  }
   return env
 }

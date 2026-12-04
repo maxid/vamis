@@ -199,6 +199,11 @@ export interface RendererEnv {
   jumpTo: (to: string, opts?: JumpToOptions) => void
   /** 对齐 Amis `env.updateLocation`。Tabs `hash` 写 `#key`；`replace` 走 `history.replaceState`。 */
   updateLocation?: (to: string, replace?: boolean) => void
+  /**
+   * 对齐 Amis `env.blockRouting`。Form `promptPageLeave` 在脏时返回确认文案。
+   * 宿主不传时，默认 env 用它拦 `jumpTo` / `updateLocation`（新窗口 `blank` 不拦）。
+   */
+  blockRouting?: (fn: (targetLocation?: unknown) => void | string) => () => void
   alert: (msg: string, title?: string, className?: string) => void
   /** 对齐 Amis `Alert.confirm`：默认 Modal，不是 `window.confirm`。第三参为按钮文案 / Esc / size。 */
   confirm: (

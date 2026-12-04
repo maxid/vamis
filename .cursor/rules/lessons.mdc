@@ -445,6 +445,12 @@ alwaysApply: true
 - 触及：FormItem `button-toolbar` `button` `action`
 - 规则：本文；Amis `Item.tsx` `label !== false`；`ButtonToolbar.tsx` `@FormItem`
 
+### Form promptPageLeave 用深比较 + env.blockRouting，不要引用相等
+- 踩过：Amis `savedData !== data` 靠 MST 换对象；Vamis 原地改 `store.data`，引用永远相等，关页永远不弹。`initApi` 轮询若也刷 pristine，用户改过的表会被接口回写洗成未脏。对照若加 `url` 离开按钮会被 `shouldProbe` 点掉。
+- 稳定做法：`formValuesEqual` 跳过 `__*` 深比较。`pristine` 只在挂载和 `initApi` 首次成功后 snapshot，`reload` / `interval` 不刷。远程 `api` 保存成功（含 `resetAfterSubmit`）再 `markSaved`，然后才 `redirect`。`reset()` 从 `store.pristine` 回填。默认 env 拦 `jumpTo`（`blank` 不拦）；宿主自带 `blockRouting` 时不包。不要加活 `url` 示例。侧栏不经 `jumpTo`，文档切页不会拦。
+- 触及：`form` `redirect` `url` `link`
+- 规则：Amis `Form.tsx` `blockRouting` / `store.modified`；`packages/vamis-core/src/utils/form-leave.ts`；`packages/vamis-core/src/env.ts`
+
 ### Form affixFooter 复用 Panel sticky，Card overflow-hidden 会废掉
 - 踩过：Form 自己画 Card chrome，不走 Panel 渲染器；面板还写 `overflow-hidden` 裁圆角。只给 Panel 接 `affixFooter`、或把底栏 Teleport 出去，都对不上 Amis `Panel-fixedBottom`。`overflow-hidden` 会让 sticky 的包含块变成整张卡，页面滚了底栏仍停在卡底。文档预览井默认随内容长高，8 个字段仍矮于 article，sticky 永远不触发；井再 `overflow: clip` 也接不住滚动。
 - 稳定做法：`panelAffixFooter` 写到 `.vamis-form-footer-wrap[data-affix]`，CSS 与 Panel 共用 `position: sticky`、`bottom: var(--affix-offset-bottom)`、`z-index: var(--z-sticky)`、`background: var(--card)`。affix 时把 Card 改 `overflow-visible`。`wrapWithPanel: false` 无底栏则无效。文档活示例给 `.doc-play__preview:has([data-affix])` 限高 + `overflow: auto`，让 sticky 贴井底；真实页面贴浏览器底，不要改 Form 去迁就预览壳。
