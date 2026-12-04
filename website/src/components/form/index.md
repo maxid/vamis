@@ -5,8 +5,8 @@ outline: deep
 
 # Form 表单
 
-::: warning 实现进度 78% · 进行中
-主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`。缺 `interval` / `silentPolling` / `asyncApi` / `initAsyncApi`、`promptPageLeave`、`inheritData`、combo 独立域。
+::: warning 实现进度 82% · 进行中
+主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`。缺 `affixFooter`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`、combo 独立域。
 :::
 
 表单是数据输入的根，主要作用是提交或者展示表单数据。子节点是表单项（`name` 写入表单数据）。提交走 `api` + `env.fetcher`。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。默认吃满布局槽，不必先写 `size` / `w-full`。
@@ -514,7 +514,7 @@ body:
 
 ### 轮询初始化请求
 
-Form 支持轮询初始化接口。**未接** `interval` / `stopAutoRefreshWhen`（下面示例只会拉一次 `initApi`）。
+Form 支持轮询初始化接口。配置 `interval` 后会按间隔重拉 `initApi`（最小 `1000` ms）。`silentPolling: true` 时不显示 loading。接口继续用 Amis 的 `/api/mock2/page/initData`；`date` 每次带当前时分秒，输入框才会看得出刷新。不要还原成仓里的静态 `2017-10-13`。
 
 1. 配置 `initApi`
 2. 配置 `interval`：单位为毫秒，最小 `1000`
@@ -683,12 +683,12 @@ body:
 
 ### 轮询提交请求
 
-通过设置 `asyncApi`，当表单提交发送保存接口后，还会继续轮询请求该接口，默认间隔 3 秒，直到返回 `finished` 为 `true` 才结束。**未接** `asyncApi`。
+通过设置 `asyncApi`，当表单提交发送保存接口后，还会继续轮询请求该接口，直到返回 `finished` 为 `true` 才结束。未写 `checkInterval` 时对齐 Amis `until()` 默认 **5000** ms。
 
 ```schema: scope="body"
 type: form
 api: /api/mock2/form/saveForm
-asyncApi: /api/mock2/page/initData
+asyncApi: /api/mock2/form/asyncCheck
 title: 用户信息
 body:
   - type: input-text
@@ -1001,21 +1001,21 @@ body:
 | api | [API](/types/api) | | Form 用来保存数据的 api |
 | initApi | [API](/types/api) | | Form 用来获取初始数据的 api |
 | rules | `Array<{rule,message,name?}>` | | 表单组合校验规则 |
-| interval | `number` | `3000` | **未接**。刷新时间（最低 3000） |
-| silentPolling | `boolean` | `false` | **未接**。刷新时是否显示加载动画 |
-| stopAutoRefreshWhen | `string` | `""` | **未接**。通过[表达式](/concepts/expression)配置停止刷新的条件 |
-| initAsyncApi | [API](/types/api) | | **未接**。轮询初始数据直到 finished |
+| interval | `number` | | 轮询 `initApi` 的间隔，最小 `1000`。未写不轮询 |
+| silentPolling | `boolean` | `false` | `true` 时轮询不显示 loading |
+| stopAutoRefreshWhen | `string` | `""` | 通过[表达式](/concepts/expression)配置停止刷新的条件 |
+| initAsyncApi | [API](/types/api) | | `initApi` 成功后再轮询该接口，直到 `finished` |
 | initFetch | `boolean` | `true` | 设置了 initApi 后默认发请求，`false` 则不立刻请求 |
 | initFetchOn | `string` | | 用表达式来配置是否首次拉取 |
-| initFinishedField | `string` | `finished` | **未接**（`initAsyncApi` 未做） |
-| initCheckInterval | `number` | `3000` | **未接** |
-| asyncApi | [API](/types/api) | | **未接**。提交后轮询直到 `finished` |
-| checkInterval | `number` | 3000 | **未接** |
-| finishedField | `string` | `"finished"` | **未接** |
+| initFinishedField | `string` | `finished` | `initAsyncApi` 完成字段 |
+| initCheckInterval | `number` | `5000` | `initAsyncApi` 间隔。未写对齐 Amis `until()` 默认 5000（文档表写 3000） |
+| asyncApi | [API](/types/api) | | 提交成功后再轮询直到 `finished` |
+| checkInterval | `number` | 5000 | `asyncApi` 间隔。未写对齐 Amis `until()` 默认 5000（文档表写 3000） |
+| finishedField | `string` | `"finished"` | `asyncApi` 完成字段 |
 | submitOnChange | `boolean` | `false` | 表单修改即提交 |
 | submitOnInit | `boolean` | `false` | 初始就提交一次 |
 | resetAfterSubmit | `boolean` | `false` | 提交后是否重置表单 |
-| primaryField | `string` | `"id"` | **未接**（`asyncApi` 未做） |
+| primaryField | `string` | `"id"` | Amis 6.13 类型有，`Form.tsx` 未消费，Vamis 同样不裁请求体 |
 | target | `string` | | 提交后把数据发给目标组件并刷新。目标是 Form 会重触发 `initApi`；目标是 CRUD 会重新搜索；`window` 会附带到页面地址 |
 | redirect | `string` | | 保存成功后跳转（支持相对 / 绝对地址） |
 | reload | `string` | | 操作完后刷新目标对象（填组件 `name`；`window` 整页刷新） |
@@ -1056,7 +1056,7 @@ body:
 | submitSucc | `event.data.result` api 远程请求成功后返回的结果 | 提交成功时触发 |
 | submitFail | `event.data.error` api 远程请求失败后返回的错误 | 提交失败时触发 |
 | initApiFinished | `[name]` 当前数据域字段<br />`event.data.__trigger`：`init` \| `reload` | initApi 请求完成后触发（初始化与后续刷新都会） |
-| asyncApiFinished | `[name]` 当前数据域字段 | **未接**（`asyncApi` 未做） |
+| asyncApiFinished | `[name]` 当前数据域字段 | 提交后 `asyncApi` 轮询结束 |
 
 ### inited
 
@@ -1355,14 +1355,12 @@ onEvent:
 
 ### asyncApiFinished
 
-**未接**。下面示例提交后不会轮询，也不会派发该事件。
-
 ```schema: scope="body"
 - type: form
   title: 尝试提交表单
   api: /api/mock2/form/saveForm
   asyncApi:
-    url: /api/mock2/page/initData
+    url: /api/mock2/form/asyncCheck
   body:
     - type: input-text
       name: name
@@ -1783,6 +1781,7 @@ onEvent:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `submit` 事件不会拦掉默认提交；Vamis 先校验并保存，再发事件。
-- 未接：`affixFooter`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`asyncApi` / `initAsyncApi`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。
+- 未接：`affixFooter`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- `interval` 仍走 Amis 路径 `/api/mock2/page/initData`，但 `date` 每次带当前时分秒（Amis 仓是静态 `2017-10-13`），禁止还原。`asyncApi` 活示例走 `/api/mock2/form/asyncCheck`（立刻 `finished: true`），避免 Amis 把 `asyncApi` 也写成 `/page/initData` 导致提交钮一直转圈。`checkInterval` / `initCheckInterval` 未写时跟 Amis `until()` 源码默认 5000，不是文档表的 3000。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。
 - 默认 panel 圆角对齐 Amis（`--radius` 4px），不是 shadcn Card 的 `rounded-lg` 8px。schema `rounded` / `panelClassName: rounded-lg` 是过渡写法；直角 / 圆角将改成 Vamis chrome 全局开关，不再按 type 声明。

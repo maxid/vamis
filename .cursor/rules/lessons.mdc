@@ -254,8 +254,8 @@ alwaysApply: true
 
 ### 属性表要对齐 Amis 列结构，章节不能少
 - 踩过：FormItem 属性表收成两列「属性 / 说明」，漏掉类型链接、`autoFill.*`、`staticClassName`，文末也没有「支持静态展示的表单项」。Toast 的 `position` / `level` 只写「提示位置」不列枚举。
-- 稳定做法：先读 Amis 同名 md 的「属性表 / 事件表 / 动作表」和文末清单。四列（属性名 / 类型 / 默认值 / 说明），类型链 `/types/` `/concepts/`。枚举字段说明里列出全部可选值（Toast `position` 七档、`level` 四档）。Amis 有的章节要有；版本号、Amis GitHub、Amis 示例仓路径改写成 Vamis（本节链到本页活示例，不要 `examples/form/switchDisplay`）。未接字段在说明里写 **未接**，并进差异表。默认值跟源码（Toast 超时 4000 不是文档 5000）。
-- 触及：FormItem `toast`
+- 稳定做法：先读 Amis 同名 md 的「属性表 / 事件表 / 动作表」和文末清单。四列（属性名 / 类型 / 默认值 / 说明），类型链 `/types/` `/concepts/`。枚举字段说明里列出全部可选值（Toast `position` 七档、`level` 四档）。Amis 有的章节要有；版本号、Amis GitHub、Amis 示例仓路径改写成 Vamis（本节链到本页活示例，不要 `examples/form/switchDisplay`）。未接字段在说明里写 **未接**，并进差异表。默认值跟源码（Toast 超时 4000 不是文档 5000；Form `checkInterval` / `initCheckInterval` 未写走 `until()` 默认 5000，不是文档表的 3000）。
+- 触及：FormItem `toast` `form`
 - 规则：`.cursor/rules/site.mdc`；组件 P0 TODO「实现标准」
 
 ### 属性表里的 SchemaNode / API 必须链到类型页
@@ -1730,6 +1730,12 @@ alwaysApply: true
 - 稳定做法：`startPolling` 只在 `interval >= 1000` 时 `setInterval`，每次先 `evalExpression(stopAutoRefreshWhen, data)`，命中就 `clearInterval`；轮询 reload 把 `silentPolling` 传给 `fetchOne` 决定是否置 `store.fetching`；api / schemaApi 请求完成无论成败都派发 `fetchInited` / `fetchSchemaInited`（带 responseData/Status/Msg/error），挂载后先发 `init`；失败始终 toast，`showErrorMsg` 只控制顶部 Alert（`false` 对齐 Amis「仅保留 toast」），`messages.fetchSuccess` 才成功提示。卸载时 `onBeforeUnmount(stopPolling)`。
 - 触及：`service`
 - 规则：`packages/vamis/src/renderers/Service.vue`；Amis `Service.tsx`
+
+### Form 轮询走 until() 源码默认，活示例必须能结束
+- 踩过：Amis 文档写 `checkInterval` 3000、活示例 `asyncApi: /page/initData` 永不 `finished`，提交钮一直转圈。`until()` 未写间隔是 **5000**；Form `initInterval` 是成功后再 `setTimeout`（最小 1000），不是 Service 那种 `setInterval`。
+- 稳定做法：共享 `until` / `formCheckInterval`（默认 5000）。`initApi` 成功后才 `scheduleInitInterval`；`initAsyncApi` / `asyncApi` 先把 finished 置 false，合并后若已 true 跳过 until，否则 `checkRemote` 直到字段为真再派 `asyncApiFinished`。`interval` 活示例继续走 Amis 路径 `/api/mock2/page/initData`，但 `date` 必须每次带当前时分秒，禁止还原成仓里的静态 `2017-10-13`。`asyncApi` 才用立刻 `finished: true` 的 `/api/mock2/form/asyncCheck`，不要把初始化刷新改到那条。`primaryField` 类型有、`Form.tsx` 未消费，不要假装裁请求体。
+- 触及：`form` `page` `service`
+- 规则：Amis `helper.until` / `Form.initInterval` / `checkRemote`；`packages/vamis-core/src/utils/until.ts`；`playground/src/mock/handler.ts` `pageInitDateTime`
 
 ### Link 的 href 取名字段兜底，禁用态输出 span
 - 踩过：`href` 未写时 Link 直接拿 `body` 当 href；`blank` 默认被写成当前页；`disabled` 仍渲染 `<a href>`。

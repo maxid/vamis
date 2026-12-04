@@ -66,10 +66,12 @@ body: date is ${date}
   "msg": "",
   "data": {
     "title": "Test Page Component",
-    "date": "2017-10-13"
+    "date": "2026-12-04 10:01:23"
   }
 }
 ```
+
+活接口的 `date` 每次带当前时分秒，不要还原成 Amis 仓里的静态 `2017-10-13`。
 
 > 下一节是 [模板](/concepts/template)。`body` 字符串本身支持模板；很多组件的文本属性也一样。
 
