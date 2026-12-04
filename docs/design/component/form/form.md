@@ -88,13 +88,13 @@ Form 是 Vamis 表单项的根数据域与提交/校验壳。它自身不画具�
 | 事件 | 触发 | 备注 |
 |---|---|---|
 | `inited` | 初始化完成（无论有没有 initApi） | 参数含 responseData/Status/Msg/error + 字段 |
-| `initApiFinished` | initApi 完成（init/reload） | `__trigger` 区分 |
+| `initApiFinished` | initApi 完成（init/reload） | payload 是当前 store；`__trigger` 非枚举；init 含失败，reload 只有 ok |
 | `change` | 表单值变化 | 当前数据域 |
 | `formItemValidateSucc` / `formItemValidateError` | 单项校验 | `__formName` / `__formValue` / `__errors` |
 | `validateSucc` / `validateError` | 整表本地校验 | 当前数据域 |
 | `submit` | 提交触发 | **Vamis 先校验/保存再发**；与 Amis 自定义提交语义不同 |
 | `submitSucc` / `submitFail` | 远程提交结果 | result / error |
-| `asyncApiFinished` | 提交后 `asyncApi` 轮询结束 | `until()` 完成才派发；合并后已 finished 则跳过 |
+| `asyncApiFinished` | 提交后 `asyncApi` 轮询结束 | payload 是 `until()` 结束后的 store；合并后已 finished 则跳过 |
 
 ### 3.4 动作
 

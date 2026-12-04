@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createVamisEvent, eventEvalData } from '../src/actions/event'
+import { createVamisEvent, eventEvalData, hideEventFields } from '../src/actions/event'
 import { runActions, runOnEvent } from '../src/actions/run'
 import type { ActionContext } from '../src/actions/run'
 import { createScope } from '../src/scope'
@@ -50,6 +50,15 @@ describe('VamisEvent', () => {
     const event = createVamisEvent('inited', { date: 'old' })
     event.setData({ date: 'now' })
     expect(event.data.date).toBe('now')
+  })
+
+  it('hides chain fields from JSON but keeps dotted access', () => {
+    const event = createVamisEvent('initApiFinished', { date: 'now', name: '' })
+    hideEventFields(event.data, { __trigger: 'init' })
+    expect(event.data.__trigger).toBe('init')
+    expect(JSON.stringify(event.data)).toBe('{"date":"now","name":""}')
+    expect(JSON.stringify(event.data)).not.toContain('__trigger')
+    expect(Object.keys(event.data)).not.toContain('__trigger')
   })
 
   it('preventDefault on an action stops the host default and stopPropagation skips later actions', async () => {

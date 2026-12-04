@@ -125,7 +125,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     events: {
       change: doc('change', 'Form 事件', '任意表单项变化。'),
       inited: doc('inited', 'Form 事件', 'initApi 结束。'),
-      initApiFinished: doc('initApiFinished', 'Form 事件', 'initApi（含 initAsyncApi）结束。__trigger: init | reload。'),
+      initApiFinished: doc('initApiFinished', 'Form 事件', 'initApi（含 initAsyncApi）结束。event.data 是当前表单域；__trigger: init | reload（不进 |json）。'),
       asyncApiFinished: doc('asyncApiFinished', 'Form 事件', '提交后 asyncApi 轮询结束。'),
       submitSucc: doc('submitSucc', 'Form 事件', '提交成功。'),
       submitFail: doc('submitFail', 'Form 事件', '提交失败。'),

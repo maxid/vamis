@@ -26,6 +26,13 @@ describe('form lifecycle / submission', () => {
     }
   })
 
+  it('initApiFinished payload is the form store plus a hidden __trigger', () => {
+    expect(vue).toContain("emitFormEvent('initApiFinished', {}, { __trigger: trigger })")
+    expect(vue).not.toContain("emitFormEvent('initApiFinished', { ...last, __trigger: trigger })")
+    expect(vue).toContain("last && (trigger === 'init' || ok)")
+    expect(vue).toContain('hideEventFields')
+  })
+
   it('submitSucc puts API data on event.data.result and toasts only after the event', () => {
     expect(vue).toContain('createVamisEvent')
     expect(vue).toContain('eventEvalData')
@@ -65,6 +72,10 @@ describe('form lifecycle / submission', () => {
     expect(doc).toContain('### asyncApiFinished')
     expect(doc).toContain('/api/mock2/form/asyncCheck')
     expect(doc).toContain('/api/mock2/page/initData')
+    const asyncFinished = doc.slice(doc.indexOf('### asyncApiFinished'), doc.indexOf('## 动作表'))
+    expect(asyncFinished).toContain('mockResponse')
+    expect(asyncFinished).toContain('finished: true')
+    expect(asyncFinished).not.toContain('/api/mock2/form/asyncCheck')
     expect(doc).not.toContain('**未接** `asyncApi`')
     expect(doc).not.toContain('**未接** `interval`')
     const mock = read('../../../playground/src/mock/handler.ts')
