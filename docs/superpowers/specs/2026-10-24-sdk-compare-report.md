@@ -3,7 +3,7 @@
 - 日期：2026-12-04
 - 视口：移动 375×812（Amis <768 表单）
 - 状态：自动生成。`pnpm compare` 用同一份 schema 跑 `amis.embed` / `vamis.embed`，判定是 **Vamis 是否对齐 Amis 实测**。移动端加 `--mobile`。
-- 合计 **59** · 通过 **42** · 失败 **17**（P0 0）· Vamis 多出 extra **0**
+- 合计 **61** · 通过 **44** · 失败 **17**（P0 0）· Vamis 多出 extra **0**
 
 ## 问题分类
 
@@ -17,8 +17,8 @@
 
 html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。
 
-- `components-form-index-47` fontSize: Amis `12px` / Vamis `14px`
-- `components-form-index-48` fontSize: Amis `12px` / Vamis `14px`
+- `components-form-index-49` fontSize: Amis `12px` / Vamis `14px`
+- `components-form-index-50` fontSize: Amis `12px` / Vamis `14px`
 
 整改：
 - html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。
@@ -34,17 +34,17 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。
 
 - `components-form-index-21` page/body/0:form/body/0:select.value: Amis `` / Vamis `["a","c"]`
-- `components-form-index-31` page/body/1:service.named: Amis `false` / Vamis `true`
-- `components-form-index-33` page/body/1:form.named: Amis `false` / Vamis `true`
-- `components-form-index-34` page/body/1:form.named: Amis `false` / Vamis `true`
-- `components-form-index-37` page/body/1:input-text.rendered: Amis `false` / Vamis `true`
-- `components-form-index-37` page/body/1:input-text.value: Amis `responseData: {},responseStatus: 0,responseMsg: ` / Vamis `上下文-`
-- `components-form-index-38` page/body/1:input-text.rendered: Amis `false` / Vamis `true`
-- `components-form-index-38` page/body/1:input-text.value: Amis `` / Vamis `上下文-`
+- `components-form-index-33` page/body/1:service.named: Amis `false` / Vamis `true`
+- `components-form-index-35` page/body/1:form.named: Amis `false` / Vamis `true`
+- `components-form-index-36` page/body/1:form.named: Amis `false` / Vamis `true`
 - `components-form-index-39` page/body/1:input-text.rendered: Amis `false` / Vamis `true`
-- `components-form-index-39` page/body/1:input-text.value: Amis `` / Vamis `上下文-`
+- `components-form-index-39` page/body/1:input-text.value: Amis `responseData: {},responseStatus: 0,responseMsg: ` / Vamis `上下文-`
 - `components-form-index-40` page/body/1:input-text.rendered: Amis `false` / Vamis `true`
 - `components-form-index-40` page/body/1:input-text.value: Amis `` / Vamis `上下文-`
+- `components-form-index-41` page/body/1:input-text.rendered: Amis `false` / Vamis `true`
+- `components-form-index-41` page/body/1:input-text.value: Amis `` / Vamis `上下文-`
+- `components-form-index-42` page/body/1:input-text.rendered: Amis `false` / Vamis `true`
+- `components-form-index-42` page/body/1:input-text.value: Amis `` / Vamis `上下文-`
 - …其余 22 条见 last-report.json
 
 整改：
@@ -59,7 +59,7 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 | 面 | 合计 | 失败 |
 |----|------|------|
 | 文档 | 0 | 0 |
-| 组件 | 59 | 17 |
+| 组件 | 61 | 17 |
 | 样式 | 0 | 0 |
 
 Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不删。
@@ -68,7 +68,7 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 
 | 组 | 合计 | 失败 |
 |----|------|------|
-| 组件 / 数据输入 | 59 | 17 |
+| 组件 / 数据输入 | 61 | 17 |
 
 ## P0 失败（驱动下一刀）
 
@@ -77,22 +77,22 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 ## 文档 smoke 失败（最多 20 条）
 
 - `components-form-index-21` Form 表单 #22 — page/body/0:form/body/0:select.value: Amis `` / Vamis `["a","c"]`
-- `components-form-index-31` Form 表单 #32 — page/body/1:service.named: Amis `false` / Vamis `true`
-- `components-form-index-33` Form 表单 #34 — page/body/1:form.named: Amis `false` / Vamis `true`
-- `components-form-index-34` Form 表单 #35 — page/body/1:form.named: Amis `false` / Vamis `true`
-- `components-form-index-37` Form 表单 #38 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `responseData: {},responseStatus: 0,responseMsg: ` / Vamis `上下文-`
-- `components-form-index-38` Form 表单 #39 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
-- `components-form-index-39` Form 表单 #40 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
+- `components-form-index-33` Form 表单 #34 — page/body/1:service.named: Amis `false` / Vamis `true`
+- `components-form-index-35` Form 表单 #36 — page/body/1:form.named: Amis `false` / Vamis `true`
+- `components-form-index-36` Form 表单 #37 — page/body/1:form.named: Amis `false` / Vamis `true`
+- `components-form-index-39` Form 表单 #40 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `responseData: {},responseStatus: 0,responseMsg: ` / Vamis `上下文-`
 - `components-form-index-40` Form 表单 #41 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
 - `components-form-index-41` Form 表单 #42 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
 - `components-form-index-42` Form 表单 #43 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
 - `components-form-index-43` Form 表单 #44 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
 - `components-form-index-44` Form 表单 #45 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
-- `components-form-index-45` Form 表单 #46 — page/body/0:form.toast: Amis `false` / Vamis `true`
+- `components-form-index-45` Form 表单 #46 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
 - `components-form-index-46` Form 表单 #47 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
-- `components-form-index-47` Form 表单 #48 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.named: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `校验结果：-`
-- `components-form-index-48` Form 表单 #49 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.named: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `提交结果：-`
-- `components-form-index-56` Form 表单 #57 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.named: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `校验结果：-`
+- `components-form-index-47` Form 表单 #48 — page/body/0:form.toast: Amis `false` / Vamis `true`
+- `components-form-index-48` Form 表单 #49 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `上下文-`
+- `components-form-index-49` Form 表单 #50 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.named: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `校验结果：-`
+- `components-form-index-50` Form 表单 #51 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.named: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `提交结果：-`
+- `components-form-index-58` Form 表单 #59 — page/body/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/1:input-text.named: Amis `false` / Vamis `true`；page/body/1:input-text.value: Amis `` / Vamis `校验结果：-`
 
 ## 重跑口径
 
@@ -102,11 +102,9 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 
 - `pnpm compare --mobile` — 全局修完必须重跑全部移动端用例
 - `pnpm compare --page "components-form-index-21" --mobile` — 只重跑「components-form-index-21」自身
-- `pnpm compare --page "components-form-index-31" --mobile` — 只重跑「components-form-index-31」自身
 - `pnpm compare --page "components-form-index-33" --mobile` — 只重跑「components-form-index-33」自身
-- `pnpm compare --page "components-form-index-34" --mobile` — 只重跑「components-form-index-34」自身
-- `pnpm compare --page "components-form-index-37" --mobile` — 只重跑「components-form-index-37」自身
-- `pnpm compare --page "components-form-index-38" --mobile` — 只重跑「components-form-index-38」自身
+- `pnpm compare --page "components-form-index-35" --mobile` — 只重跑「components-form-index-35」自身
+- `pnpm compare --page "components-form-index-36" --mobile` — 只重跑「components-form-index-36」自身
 - `pnpm compare --page "components-form-index-39" --mobile` — 只重跑「components-form-index-39」自身
 - `pnpm compare --page "components-form-index-40" --mobile` — 只重跑「components-form-index-40」自身
 - `pnpm compare --page "components-form-index-41" --mobile` — 只重跑「components-form-index-41」自身
@@ -117,5 +115,7 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 - `pnpm compare --page "components-form-index-46" --mobile` — 只重跑「components-form-index-46」自身
 - `pnpm compare --page "components-form-index-47" --mobile` — 只重跑「components-form-index-47」自身
 - `pnpm compare --page "components-form-index-48" --mobile` — 只重跑「components-form-index-48」自身
-- `pnpm compare --page "components-form-index-56" --mobile` — 只重跑「components-form-index-56」自身
+- `pnpm compare --page "components-form-index-49" --mobile` — 只重跑「components-form-index-49」自身
+- `pnpm compare --page "components-form-index-50" --mobile` — 只重跑「components-form-index-50」自身
+- `pnpm compare --page "components-form-index-58" --mobile` — 只重跑「components-form-index-58」自身
 

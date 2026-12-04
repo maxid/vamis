@@ -894,7 +894,7 @@ alwaysApply: true
 
 ### 浮层里的 Form 与数据栈
 - 踩过：Dialog body 是 `type: form` 时画出默认「提交」；关掉后上一张卡片字段留在 `state.data`。footer 的确认钮在 form 外面，`useFormApi` 拿不到内层表单，点确认只会关层、带不回值；无 api 的浮层表单还会 toast「已提交」。
-- 稳定做法：对齐 Amis `renderBody`：默认 `mode: horizontal`、`wrapWithPanel: false`；未写 `actions` 不要默认提交。浮层 `data` 按层压栈，关掉恢复上一层。`openDialog` 返回 Promise；Form 挂进 overlay 时 `registerDialogForm(submit)`，确认钮先 `submitDialogForm`，把 `store.data` 交给 `closeDialog(result)`。无 Host 表单才 toast。
+- 稳定做法：对齐 Amis `renderBody`：默认 `mode: horizontal`、`wrapWithPanel: false`；未写 `actions` 不要默认提交。浮层 `data` 按层压栈，关掉恢复上一层。`openDialog` 返回 Promise；Form 挂进 overlay 时 `registerDialogForm(submit)`，确认钮先 `submitDialogForm`，把 `store.data` 交给 `closeDialog(result)`。无 Host 表单才 toast。Form `closeDialogOnSubmit: false` 时 Form 自己和 Dialog 底栏确认（含 feedback 后）都不关层；Drawer 不读这个字段。
 - 触及：`dialog` `drawer` `form` `cards` `card` Options `select`
 - 规则：`.cursor/rules/component.mdc`；`packages/vamis-core/src/overlay.ts`
 
@@ -1787,7 +1787,7 @@ alwaysApply: true
 
 ### 表单 store 只收本域，不要摊父域
 - 踩过：`{...parentData, ...mappedSchemaData}` 把 page `arr` 写进 `store.data`，动态表单项 debug / persist / 提交都带上父域结构。Amis FormStore 是 `createObject(super, own)`，debug「只会展示当前表单的数据域」。
-- 稳定做法：`initFormStoreData`：own = `dataMapping(schema.data, parent)`；`canAccessSuperData !== false` 只拷**同名**表单项；`applyFormItemDefaults` 写 own，表达式 lookup 才叠父域。Each `${arr}` 靠 SchemaRenderer 父域 overlay，不要把 `arr` 变成表单字段。`trackExpression` 同步也只在表达式结果变化时写已声明的同名字段，不要摊整份父域。`inheritData: false`（共用上层域提交）仍未接。
+- 稳定做法：`initFormStoreData`：own = `dataMapping(schema.data, parent)`；`canAccessSuperData !== false` 只拷**同名**表单项；`applyFormItemDefaults` 写 own，表达式 lookup 才叠父域。Each `${arr}` 靠 SchemaRenderer 父域 overlay，不要把 `arr` 变成表单字段。`trackExpression` 同步也只在表达式结果变化时写已声明的同名字段，不要摊整份父域。只有 `inheritData: false` 才 `publicScopeData(parent)` 摊进本域（提交 / debug 带上）；父域更新走 `syncInheritedParentData`，公开字段盖进来、表单自有字段留下。不要改 Form `scope: 'self'` / isolateScope 去「共用」父域。
 - 触及：`form` `each`
 - 规则：本文；Amis `FormStore` `canAccessSuperData` / `createObject`；`packages/vamis-core/src/utils/form-item.ts` `initFormStoreData`
 

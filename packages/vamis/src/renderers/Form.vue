@@ -21,6 +21,7 @@ import {
   formAsyncFinished,
   formBodyHidesDefaultActions,
   formCheckInterval,
+  formClosesDialogOnSubmit,
   formFinishedField,
   formHorizontalFromSchema,
   formItemStatic,
@@ -44,6 +45,7 @@ import {
   setPathValue,
   statusStaticOf,
   syncFormItemsOnTrack,
+  syncInheritedParentData,
   until,
   validateApiMessage,
   useEnv,
@@ -135,6 +137,7 @@ const initialFormData = initFormStoreData(
   parentData,
   props.schema.data,
   props.schema.canAccessSuperData !== false,
+  props.schema.inheritData !== false,
 )
 
 function cloneData(data: Record<string, any>): Record<string, any> {
@@ -707,7 +710,7 @@ provideActionLoading({
 })
 
 function closeOverlayDialog(values: Record<string, unknown>, close = true) {
-  if (!close || !dialogFormBound || !overlay?.state.dialog) return false
+  if (!formClosesDialogOnSubmit(props.schema, close) || !dialogFormBound || !overlay?.state.dialog) return false
   if (
     dialogFormKey != null &&
     overlay.getActiveDialogKey &&
@@ -954,7 +957,12 @@ function focusFirstField() {
 onMounted(async () => {
   mounted = true
   if (overlay?.state.dialog) {
-    dialogFormKey = overlay.registerDialogForm(submit, beginActionLoading) || undefined
+    dialogFormKey =
+      overlay.registerDialogForm(
+        submit,
+        beginActionLoading,
+        formClosesDialogOnSubmit(props.schema),
+      ) || undefined
     dialogFormBound = true
   }
   let initResult: Record<string, unknown> | null = null
@@ -992,7 +1000,12 @@ watch(
 watch(
   () => [props.schema.trackExpression, props.data] as const,
   (curr, prev) => {
-    if (!prev || props.schema.canAccessSuperData === false) return
+    if (!prev) return
+    if (props.schema.inheritData === false) {
+      syncInheritedParentData(store.data, curr[1] || {})
+      return
+    }
+    if (props.schema.canAccessSuperData === false) return
     syncFormItemsOnTrack(formItems(), store.data, curr[0], prev[1] || {}, curr[1] || {})
   },
   { deep: true },
