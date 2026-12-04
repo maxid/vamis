@@ -20,6 +20,7 @@ describe('form lifecycle / submission', () => {
       "emitFormEvent('submitFail'",
       "emitFormEvent('formItemValidateSucc'",
       "emitFormEvent('formItemValidateError'",
+      "emitFormEvent('asyncApiFinished'",
     ]) {
       expect(vue).toContain(event)
     }
@@ -46,6 +47,34 @@ describe('form lifecycle / submission', () => {
     const item = read('../../vamis/src/renderers/FormItem.vue')
     expect(item).toContain('validateFormItem')
     expect(item).toContain('attachFormItemValidate')
+  })
+
+  it('polls initApi / asyncApi until finished', () => {
+    expect(vue).toContain('scheduleInitInterval')
+    expect(vue).toContain('silentPolling')
+    expect(vue).toContain('stopAutoRefreshWhen')
+    expect(vue).toContain('pollFinished')
+    expect(vue).toContain('initAsyncApi')
+    expect(vue).toContain('asyncApi')
+    expect(vue).toContain('formFinishedField')
+    expect(vue).toContain('checkRemote')
+    expect(vue).toContain("formFinishedField(props.schema, 'submit')")
+    const doc = read('../../../website/src/components/form/index.md')
+    expect(doc).toContain('### 轮询初始化请求')
+    expect(doc).toContain('### 轮询提交请求')
+    expect(doc).toContain('### asyncApiFinished')
+    expect(doc).toContain('/api/mock2/form/asyncCheck')
+    expect(doc).toContain('/api/mock2/page/initData')
+    expect(doc).not.toContain('**未接** `asyncApi`')
+    expect(doc).not.toContain('**未接** `interval`')
+    const mock = read('../../../playground/src/mock/handler.ts')
+    const pageInit = mock.slice(
+      mock.indexOf("pathname === '/api/mock2/page/initData'"),
+      mock.indexOf("pathname === '/api/mock2/page/initDataError'"),
+    )
+    expect(pageInit).toContain('pageInitDateTime')
+    expect(pageInit).not.toContain('2017-10-13')
+    expect(mock).toContain('禁止还原成静态日期')
   })
 
   it('supports persistence, enter guard, autofocus and submit aftermath', () => {

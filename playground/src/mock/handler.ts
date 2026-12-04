@@ -82,6 +82,17 @@ function listPayload(rows: SampleRow[], query: Record<string, string>): MockPayl
   }
 }
 
+/**
+ * Amis `mock/cfc/mock/page/initData.json` 把 `date` 钉死成 `2017-10-13`（只有日期）。
+ * Form `interval` / Page / Service 轮询、以及「时间戳」输入框，都要靠时分秒才看得出刷新。
+ * 这条 URL 对齐 Amis，不要另起 mock；payload 带当前时间是 Vamis 可见刷新，禁止还原成静态日期。
+ */
+function pageInitDateTime(): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
 function treePayload(query: Record<string, string>): MockPayload {
   const rows = cloneRows(sampleRows)
   const suffix = (row: SampleRow) => {
@@ -254,17 +265,19 @@ export function handleMockApi(input: {
   }
 
   if (pathname === '/api/mock2/page/initData') {
+    // 对齐 Amis 路径 `/api/mock2/page/initData`（优先用这条）。date 必须每次带时分秒，见 pageInitDateTime。
     return {
       status: 0,
       msg: '',
       data: {
         title: 'Test Page Component',
-        date: '2017-10-13',
+        date: pageInitDateTime(),
       },
     }
   }
 
   if (pathname === '/api/mock2/page/initDataError') {
+    // 对齐 Amis `initDataError.json` 的失败夹具，这里可以保持静态日期。
     return {
       status: 404,
       msg: '测试返回错误',
@@ -385,6 +398,13 @@ export function handleMockApi(input: {
   if (pathname === '/api/mock2/form/saveForm') {
     // 对齐 Amis `mock/cfc/mock/form/saveForm.json`：只回 `{ id: 1 }`，不要把请求体再摊进 data。
     return { status: 0, msg: '保存成功', data: { id: 1 } }
+  }
+
+  if (pathname === '/api/mock2/form/asyncCheck') {
+    // Form asyncApi / initAsyncApi：立刻 finished，活示例才不会一直转圈。
+    // Amis 文档把 asyncApi 也写成 /page/initData，那条没有 finished，会轮询到卸载。
+    // interval 轮询仍走 /page/initData（Amis 路径优先），不要把初始化刷新改到这条。
+    return { status: 0, msg: '', data: { finished: true, id: 1 } }
   }
 
   if (pathname === '/api/upload/file' || pathname === '/api/mock2/upload/file') {

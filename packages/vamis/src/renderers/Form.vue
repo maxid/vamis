@@ -18,7 +18,10 @@ import {
   dataMapping,
   evalExpression,
   filterTpl,
+  formAsyncFinished,
   formBodyHidesDefaultActions,
+  formCheckInterval,
+  formFinishedField,
   formHorizontalFromSchema,
   formItemStatic,
   formItemSubmitOnChange,
@@ -38,6 +41,7 @@ import {
   setPathValue,
   statusStaticOf,
   syncFormItemsOnTrack,
+  until,
   validateApiMessage,
   useEnv,
   useOverlay,
@@ -147,6 +151,73 @@ const store = hub.add({
 
 const rootEl = ref<HTMLElement | null>(null)
 let initedFired = false
+let mounted = false
+let pollTimer: ReturnType<typeof setTimeout> | undefined
+let cancelAsyncPoll: (() => void) | undefined
+let checkingRemote = false
+
+function clearInitInterval() {
+  if (pollTimer != null) {
+    clearTimeout(pollTimer)
+    pollTimer = undefined
+  }
+}
+
+function stopAsyncPoll() {
+  cancelAsyncPoll?.()
+  cancelAsyncPoll = undefined
+}
+
+function scheduleInitInterval(ok: boolean) {
+  clearInitInterval()
+  if (!ok || !mounted) return
+  const interval = Number(props.schema.interval)
+  if (!Number.isFinite(interval) || interval <= 0) return
+  const stop = props.schema.stopAutoRefreshWhen
+  const data = { ...props.data, ...store.data }
+  if (typeof stop === 'string' && stop && evalExpression(stop, data)) return
+  pollTimer = setTimeout(() => {
+    void runInitApi('reload', undefined, false, !!props.schema.silentPolling)
+  }, Math.max(interval, 1000))
+}
+
+async function checkRemote(api: SchemaObject['initApi']): Promise<Record<string, unknown> | undefined> {
+  if (checkingRemote) return undefined
+  checkingRemote = true
+  try {
+    const result = await requestApi(api, { env, data: { ...props.data, ...store.data }, reason: 'reload' })
+    if (result.skipped) return undefined
+    if (!result.ok) {
+      throw new Error(apiMessage(api, result.payload, 'failed') || env.translate('fetchFailed'))
+    }
+    mergeApiData(store.data, result)
+    if (result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
+      scope.value?.merge(result.data as Record<string, unknown>, result.replaceData ? 'override' : 'merge', 'api')
+    }
+    return result.data && typeof result.data === 'object' && !Array.isArray(result.data)
+      ? (result.data as Record<string, unknown>)
+      : {}
+  } finally {
+    checkingRemote = false
+  }
+}
+
+async function pollFinished(kind: 'init' | 'submit', api: SchemaObject['initApi']): Promise<boolean> {
+  const field = formFinishedField(props.schema, kind)
+  if (!isEffectiveApi(api, { ...props.data, ...store.data })) return false
+  // Amis：initApi / 提交合并后若 finished 已真，跳过 until，也不派 asyncApiFinished。
+  if (formAsyncFinished(store.data, field)) return false
+  stopAsyncPoll()
+  await until(
+    () => checkRemote(api),
+    ret => formAsyncFinished(ret, field),
+    cancel => {
+      cancelAsyncPoll = cancel
+    },
+    formCheckInterval(props.schema, kind),
+  )
+  return true
+}
 const body = computed(() => asArray(props.schema.body || props.schema.controls))
 const actions = computed(() => asArray(props.schema.actions))
 const actionsDefined = computed(() => Array.isArray(props.schema.actions))
@@ -672,6 +743,9 @@ async function submit(closeDialog = true): Promise<boolean> {
   }
   store.saving = true
   try {
+    if (isEffectiveApi(props.schema.asyncApi, { ...props.data, ...store.data })) {
+      store.data[formFinishedField(props.schema, 'submit')] = false
+    }
     const result = await requestApi(api, { env, data: store.data, reason: 'submit' }, {
       defaultMethod: 'post',
       autoAppend: true,
@@ -692,8 +766,10 @@ async function submit(closeDialog = true): Promise<boolean> {
       await scoped.reload(props.schema.reload, store.data)
     }
     await runOnEvent(props.schema, 'submit', formEventCtx('submit'))
-    // 对齐 Amis saveRemote onSuccess：先 submitSucc（event.data.result = 接口 data），prevented 才跳过「保存成功」。
+    // 对齐 Amis saveRemote onSuccess：先 submitSucc（event.data.result = 接口 data），再等 asyncApi，prevented 才跳过「保存成功」。
     const succ = await emitFormEvent('submitSucc', { result: result.data })
+    const polled = await pollFinished('submit', props.schema.asyncApi)
+    if (polled) await emitFormEvent('asyncApiFinished')
     const success = successMessage(result.payload)
     if (!succ.prevented && success) {
       env.notify('success', success)
@@ -723,6 +799,7 @@ async function runInitApi(
   trigger: 'init' | 'reload',
   extra?: Record<string, any>,
   replace = false,
+  silent = false,
 ): Promise<Record<string, unknown> | null> {
   if (extra && typeof extra === 'object') {
     if (replace) {
@@ -732,7 +809,12 @@ async function runInitApi(
   }
   if (!isEffectiveApi(props.schema.initApi, { ...props.data, ...store.data })) return null
   let last: Record<string, unknown> | null = null
-  store.fetching = true
+  let ok = false
+  clearInitInterval()
+  if (isEffectiveApi(props.schema.initAsyncApi, { ...props.data, ...store.data })) {
+    store.data[formFinishedField(props.schema, 'init')] = false
+  }
+  if (!silent) store.fetching = true
   try {
     const result = await requestApi(props.schema.initApi, { env, data: { ...props.data, ...store.data }, reason: 'init' })
     if (!result.skipped) {
@@ -748,6 +830,8 @@ async function runInitApi(
         if (result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
           scope.value?.merge(result.data as Record<string, unknown>, result.replaceData ? 'override' : 'merge', 'api')
         }
+        await pollFinished('init', props.schema.initAsyncApi)
+        ok = true
       } else {
         env.notify('error', messageOf('fetchFailed', apiMessage(props.schema.initApi, result.payload, 'failed')))
       }
@@ -756,6 +840,7 @@ async function runInitApi(
     store.fetching = false
   }
   if (last) await emitFormEvent('initApiFinished', { ...last, __trigger: trigger })
+  scheduleInitInterval(ok)
   return last
 }
 
@@ -833,6 +918,7 @@ function focusFirstField() {
 }
 
 onMounted(async () => {
+  mounted = true
   if (overlay?.state.dialog) {
     dialogFormKey = overlay.registerDialogForm(submit, beginActionLoading) || undefined
     dialogFormBound = true
@@ -883,6 +969,9 @@ watch(
   },
 )
 onBeforeUnmount(() => {
+  mounted = false
+  clearInitInterval()
+  stopAsyncPoll()
   if (dialogFormBound) overlay?.unregisterDialogForm(submit)
   dialogFormBound = false
   dialogFormKey = undefined
