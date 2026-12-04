@@ -164,10 +164,12 @@ async function submitDialogAction(
   const feedback = feedbackDialog(action.feedback)
   let found = false
   let ok = true
+  let closeOnSubmit = true
   if (ctx.overlay.submitDialogFormResult) {
     const result = await ctx.overlay.submitDialogFormResult(feedback ? false : close)
     found = result.found
     ok = result.ok
+    closeOnSubmit = result.closeOnSubmit !== false
   } else {
     found = (await ctx.overlay.submitDialogForm?.()) === true
   }
@@ -176,7 +178,7 @@ async function submitDialogAction(
   const confirmed = await openActionFeedback(action, ctx, data)
   if (confirmed != null && skipAfterFeedback(action, ctx, confirmed)) return false
   if (found) {
-    if (feedback && close) ctx.overlay.closeDialog({ ...data })
+    if (feedback && close && closeOnSubmit) ctx.overlay.closeDialog({ ...data })
     return true
   }
   if (close) ctx.overlay.closeDialog({ ...data })

@@ -334,6 +334,32 @@ describe('onEvent actions', () => {
     expect(notify).toHaveBeenCalledWith('info', '取消事件', expect.any(Object))
   })
 
+  it('does not close after feedback when form closeOnSubmit is false', async () => {
+    const closeDialog = vi.fn()
+    const openDialog = vi.fn(async () => true as const)
+    const submitDialogFormResult = vi.fn(async () => ({
+      found: true,
+      ok: true,
+      closeOnSubmit: false,
+    }))
+    const context = ctx({
+      overlay: {
+        state: { dialog: { title: '编辑' }, drawer: null, data: { name: 'Ada' } },
+        openDialog,
+        openDrawer: vi.fn(),
+        closeDialog,
+        closeDrawer: vi.fn(),
+        closeById: vi.fn(),
+        close: vi.fn(),
+        submitDialogFormResult,
+      },
+    })
+    await runAction({ actionType: 'confirm', feedback: { body: '已保存' } }, context)
+    expect(submitDialogFormResult).toHaveBeenCalledWith(false)
+    expect(openDialog).toHaveBeenCalled()
+    expect(closeDialog).not.toHaveBeenCalled()
+  })
+
   it('keeps a dialog open when confirm has close false and respects the submit close flag', async () => {
     const closeDialog = vi.fn()
     const submitDialogFormResult = vi.fn(async () => ({ found: true, ok: true }))

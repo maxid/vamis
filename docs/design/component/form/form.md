@@ -1,6 +1,6 @@
 # Form 表单 · `form` 设计
 
-> 状态：**进行中 88%** · 复杂度：**XL 特重**
+> 状态：**进行中 94%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form) · Amis：`/zh-CN/components/form`
 > 盘点日期：2026-11-18。本文是**研发设计文档**；属性 / 事件 / 动作全表以在线文档为准，这里只写实现必须遵守的边界、状态机与验收口径。
 
@@ -21,7 +21,7 @@ Form 是 Vamis 表单项的根数据域与提交/校验壳。它自身不画具�
 ### 1.1 P0 不可破坏边界
 
 1. **顶层 form / 嵌套降级**：只有没有父 Form 时用 `<form>`；嵌套 Form 必须是 `div`，`submit` 按钮 `type="button"`，Enter 要 `preventDefault + stopPropagation` 后走本表单 `submit()`（`preventEnterSubmit` 优先）。
-2. **数据域边界**：初始值 = 父数据 + `schema.data` + `initFormStoreData`（`canAccessSuperData !== false` 才映射同名父字段）；提交/调试不能把父域其它字段带进本表单。
+2. **数据域边界**：初始值 = `schema.data` + `initFormStoreData`（`canAccessSuperData !== false` 才映射同名父字段）；默认提交/调试不能把父域其它字段带进本表单。`inheritData: false` 才把上层公开字段摊进本域。
 3. **值路径**：所有子项通过 `formContext` / `useFieldValue` 读写；有 Form 走 `form.getValue/setValue`，脱离 Form（表格单元格、Page/Service 内）走 ValueHost / Scope，不能只写 Form 而丢值。
 4. **提交时序**：`trimValues` → 本地校验 → 异步 `validateApi` → `target` / `api` → 数据合并 → `submit` 事件 → `submitSucc` / `submitFail` → `clearPersistDataAfterSubmit` / `resetAfterSubmit` / `redirect` / 关闭弹层。不要把事件放到 API 前面（与 Amis 的差异已写在在线文档）。
 5. **错误形状**：`store.errors` 以字段名为键；`rules` 命中 `name` 时高亮对应项，否则错误挂 `__form`；远程提交错误按字段回填。FormItem 的错误态统一落到 `is-error`，控件边框和 Dialog footer 的 `Dialog-error` 共用 `--destructive`，摘要走 `Form.validateFailed` locale。
@@ -153,7 +153,7 @@ props.data + schema.data + initFormStoreData
 
 - 有 Form：`useFieldValue` 返回 Form 的 `getValue/setValue`。
 - 无 Form（表格单元格、Page/Service 内）：从 `useData` 读，写最近的 ValueHost（表格行）或 Scope；不要在控件里直接读 `props.data`。
-- `canAccessSuperData` 只让**同名**父字段进入初始值/联动，父域其它字段不进入表单提交。
+- `canAccessSuperData` 只让**同名**父字段进入初始值/联动，父域其它字段不进入表单提交。`inheritData: false` 才摊整份上层公开字段。
 - `persistData` 只缓存表单值；`persistDataKeys` 限定字段，`clearPersistDataAfterSubmit` 默认清。
 
 ## 5. 样式与边界
@@ -165,9 +165,9 @@ props.data + schema.data + initFormStoreData
 
 ## 6. 当前状态与缺口
 
-- TODO：主路径已对齐（initApi / 提交 API / 校验 / 重置 / 调试 / 生命周期事件 / rules / submitOnInit / submitOnChange / resetAfterSubmit / redirect / messages / trimValues / persistData / preventEnterSubmit / autoFocus / static / target / reload / debug / canAccessSuperData / 水平比例与 `labelWidth`（表单项 > 表单，horizontal / inline / row） / `columnCount` / `validate` / `validateFormItem` / `clearError` / `interval` / `silentPolling` / `stopAutoRefreshWhen` / `initAsyncApi` / `asyncApi` / `asyncApiFinished` / `affixFooter` / `promptPageLeave`）。
-- 对照记录：桌面 / 移动 **42/59**（P0 0，2026-12-04 轮询刀后重跑；余项多为事件动作探针 `rendered` 假红）。
-- 缺：`inheritData`、`closeDialogOnSubmit`、combo 独立域。
+- TODO：主路径已对齐（initApi / 提交 API / 校验 / 重置 / 调试 / 生命周期事件 / rules / submitOnInit / submitOnChange / resetAfterSubmit / redirect / messages / trimValues / persistData / preventEnterSubmit / autoFocus / static / target / reload / debug / canAccessSuperData / inheritData / 水平比例与 `labelWidth`（表单项 > 表单，horizontal / inline / row） / `columnCount` / `validate` / `validateFormItem` / `clearError` / `interval` / `silentPolling` / `stopAutoRefreshWhen` / `initAsyncApi` / `asyncApi` / `asyncApiFinished` / `affixFooter` / `promptPageLeave` / `closeDialogOnSubmit`）。
+- 对照记录：桌面 / 移动 **44/61**（P0 0，2026-12-04 closeDialogOnSubmit 刀后重跑；余项多为事件动作探针 `rendered` 假红）。
+- 缺：combo 独立域。
 - 文档已标：`submit` 事件在 Vamis 是先校验保存后触发，与 Amis 不同；`submitText: ""` / body 自带动作 / `wrapWithPanel: false` 的按钮规则。
 
 ## 7. 验收计划与完成度
@@ -193,13 +193,13 @@ props.data + schema.data + initFormStoreData
 
 - 提交/校验时序、远程失败回填、`target` / `reload`
 - 嵌套 Form、弹层 Form 关闭回写、Enter 提交
-- `canAccessSuperData` / Scope / persistData 的字段隔离
+- `canAccessSuperData` / `inheritData` / Scope / persistData 的字段隔离
 - 缺动作不要写进“已支持”清单
 
 ## 8. 后续
 
-1. `inheritData` / `closeDialogOnSubmit` 单独立项，不要和 Form 样式混刀。
-2. combo 独立域属于 D1/Combo，不在 Form 内硬塞。
+1. combo 独立域属于 D1/Combo，不在 Form 内硬塞。
+2. 不要把 Form 推到 100%：combo D6 仍缺。
 
 ---
 

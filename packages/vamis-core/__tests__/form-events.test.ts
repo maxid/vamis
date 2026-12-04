@@ -114,6 +114,34 @@ describe('form lifecycle / submission', () => {
     expect(doc).toContain('promptPageLeaveMessage')
   })
 
+  it('flattens parent keys when inheritData is false', () => {
+    expect(vue).toContain('inheritData !== false')
+    expect(vue).toContain('syncInheritedParentData')
+    const core = read('../src/utils/form-item.ts')
+    expect(core).toContain('inheritData === false')
+    expect(core).toContain('publicScopeData(parentData)')
+    const doc = read('../../../website/src/components/form/index.md')
+    expect(doc).not.toContain('**未接**。`false` 时共用上层数据域')
+    expect(doc).not.toContain('缺 `inheritData`')
+    expect(doc).toContain('inheritData: false')
+  })
+
+  it('honors closeDialogOnSubmit when a dialog form finishes', () => {
+    expect(vue).toContain('formClosesDialogOnSubmit')
+    expect(vue).toContain('formClosesDialogOnSubmit(props.schema, close)')
+    expect(vue).toContain('formClosesDialogOnSubmit(props.schema)')
+    const core = read('../src/utils/form-item.ts')
+    expect(core).toContain('schema?.closeDialogOnSubmit !== false')
+    const overlay = read('../src/overlay.ts')
+    expect(overlay).toContain('closeOnSubmit')
+    const run = read('../src/actions/run.ts')
+    expect(run).toContain('closeOnSubmit')
+    const doc = read('../../../website/src/components/form/index.md')
+    expect(doc).not.toContain('**未接**。提交时是否关闭弹窗')
+    expect(doc).not.toContain('缺 `closeDialogOnSubmit`')
+    expect(doc).toContain('closeDialogOnSubmit: false')
+  })
+
   it('supports persistence, enter guard, autofocus and submit aftermath', () => {
     expect(vue).toContain('readPersisted')
     expect(vue).toContain('persistDataKeys')

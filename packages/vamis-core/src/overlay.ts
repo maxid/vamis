@@ -25,6 +25,8 @@ export interface OverlayState {
 export interface OverlaySubmitResult {
   found: boolean
   ok: boolean
+  /** Form `closeDialogOnSubmit !== false`。无表单时省略。 */
+  closeOnSubmit?: boolean
 }
 
 export interface OverlayApi {
@@ -58,6 +60,7 @@ export interface OverlayApi {
   registerDialogForm: (
     submit: (close?: boolean) => Promise<boolean | void> | boolean | void,
     beginLoading?: () => () => void,
+    closeOnSubmit?: boolean,
   ) => number | void
   unregisterDialogForm: (submit: (close?: boolean) => Promise<boolean | void> | boolean | void) => void
   submitDialogForm: () => Promise<boolean>
@@ -76,6 +79,7 @@ interface OverlayFrame {
   resolve?: (value: PlainObject | false) => void
   submitForm?: (close?: boolean) => Promise<boolean | void> | boolean | void
   beginFormLoading?: () => () => void
+  closeOnSubmit?: boolean
 }
 
 function overlayPayload(data: PlainObject = {}): PlainObject {
@@ -152,7 +156,7 @@ export function createOverlay(): OverlayApi {
     const top = dialogs.at(-1)
     if (!top?.submitForm) return { found: false, ok: false }
     const result = await top.submitForm(close)
-    return { found: true, ok: result !== false }
+    return { found: true, ok: result !== false, closeOnSubmit: top.closeOnSubmit !== false }
   }
 
   return {
@@ -272,11 +276,12 @@ export function createOverlay(): OverlayApi {
     getActiveDialogKey() {
       return dialogs.at(-1)?.key
     },
-    registerDialogForm(submit, beginLoading) {
+    registerDialogForm(submit, beginLoading, closeOnSubmit = true) {
       const top = dialogs.at(-1)
       if (!top) return
       top.submitForm = submit
       top.beginFormLoading = beginLoading
+      top.closeOnSubmit = closeOnSubmit
       return top.key
     },
     unregisterDialogForm(submit) {
@@ -284,6 +289,7 @@ export function createOverlay(): OverlayApi {
       if (bound) {
         bound.submitForm = undefined
         bound.beginFormLoading = undefined
+        bound.closeOnSubmit = undefined
       }
     },
     async submitDialogForm() {

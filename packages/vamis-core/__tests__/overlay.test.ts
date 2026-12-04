@@ -143,8 +143,27 @@ describe('overlay stack', () => {
     api.openDialog({ title: '编辑' })
     expect(await api.submitDialogFormResult?.(false)).toEqual({ found: false, ok: false })
     api.registerDialogForm(async () => false)
-    expect(await api.submitDialogFormResult?.(false)).toEqual({ found: true, ok: false })
+    expect(await api.submitDialogFormResult?.(false)).toEqual({
+      found: true,
+      ok: false,
+      closeOnSubmit: true,
+    })
     api.registerDialogForm(async () => true)
-    expect(await api.submitDialogFormResult?.(true)).toEqual({ found: true, ok: true })
+    expect(await api.submitDialogFormResult?.(true)).toEqual({
+      found: true,
+      ok: true,
+      closeOnSubmit: true,
+    })
+  })
+
+  it('reports closeOnSubmit false when the dialog form opts out', async () => {
+    const api = createOverlay()
+    api.openDialog({ title: '编辑' })
+    api.registerDialogForm(async () => true, undefined, false)
+    expect(await api.submitDialogFormResult?.(true)).toEqual({
+      found: true,
+      ok: true,
+      closeOnSubmit: false,
+    })
   })
 })

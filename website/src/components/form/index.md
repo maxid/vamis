@@ -5,8 +5,8 @@ outline: deep
 
 # Form 表单
 
-::: info 实现进度 88% · 进行中
-主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`。缺 `inheritData`、`closeDialogOnSubmit`、combo 独立域。
+::: info 实现进度 94% · 进行中
+主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`inheritData`（默认 true；`false` 把上层公开字段摊进本域）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`、`closeDialogOnSubmit`。缺 combo 独立域。
 :::
 
 表单是数据输入的根，主要作用是提交或者展示表单数据。子节点是表单项（`name` 写入表单数据）。提交走 `api` + `env.fetcher`。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。默认吃满布局槽，不必先写 `size` / `w-full`。
@@ -823,11 +823,52 @@ body:
 
 ## 禁用数据链
 
-默认表单可以获取到完整数据链中的数据。例如在 CRUD 列表项弹框里放表单，同 `name` 表单项会按上层行数据初始化。如果是新建而不是编辑，可以设置 `"canAccessSuperData": false` 关闭该行为。父域其它字段不会写进表单数据域：`debug` 只展示当前表单本域，提交 payload 也不带上。`inheritData: false`（共用上层域提交）仍**未接**。
+默认表单可以获取到完整数据链中的数据。例如在 CRUD 列表项弹框里放表单，同 `name` 表单项会按上层行数据初始化。如果是新建而不是编辑，可以设置 `"canAccessSuperData": false` 关闭该行为。父域其它字段默认不会写进表单数据域：`debug` 只展示当前表单本域，提交 payload 也不带上。
+
+若希望提交时带上上层字段、不必再写 hidden 或显式映射，设 `"inheritData": false`。这会把上层**公开**字段摊进本域（跳过 `__*`），`debug` / 提交都能看见。默认 `inheritData: true` 仍是独立本域。Amis 该节没有活示例，下面这份方便看 debug JSON。
+
+```schema
+type: page
+data:
+  engine: Chromium
+  version: '120'
+body:
+  type: form
+  title: 表单
+  inheritData: false
+  debug: true
+  api: /api/mock2/form/saveForm
+  body:
+    - type: input-text
+      name: name
+      label: 姓名：
+```
 
 ## 提交后行为
 
 表单提交成功后，可以执行一些行为。
+
+Dialog 内的 Form 提交成功默认关层（底栏确认同样）。设 `"closeDialogOnSubmit": false` 保持弹层打开，方便连续提交。Drawer 不读这个字段。Amis 属性表有、没有活示例。
+
+```schema
+type: page
+body:
+  type: button
+  label: 打开弹窗
+  actionType: dialog
+  dialog:
+    title: 编辑
+    body:
+      type: form
+      api: /api/mock2/form/saveForm
+      closeDialogOnSubmit: false
+      body:
+        - type: input-text
+          name: name
+          label: 姓名：
+```
+
+点确认会提交并 toast，弹层仍开着。
 
 ### 重置表单
 
@@ -1061,10 +1102,10 @@ body:
 | trimValues | `boolean` | `false` | trim 当前表单项的每一个值 |
 | promptPageLeave | `boolean` | `false` | 未保存离开页面前是否弹框确认。关标签走 `beforeunload`；站内 `url` / `link` / `redirect` 走 `env.blockRouting`（默认 ConfirmHost）。文案 `promptPageLeaveMessage`，默认「新的修改没有保存，确认要离开？」 |
 | columnCount | `number` | 0 | 表单项显示为几列，`1`–`10`。未写或 `0` 关闭 |
-| inheritData | `boolean` | `true` | **未接**。`false` 时共用上层数据域 |
+| inheritData | `boolean` | `true` | 默认用数据链建独立本域，提交只发本域。`false` 时把上层公开字段摊进本域，提交 / debug 带上，不必 hidden 或显式映射 |
 | static | `boolean` | | 整个表单静态方式展示 |
 | staticClassName | [`ClassName`](/types/classname) | | 表单静态展示时使用的类名 |
-| closeDialogOnSubmit | `boolean` | | **未接**。提交时是否关闭弹窗 |
+| closeDialogOnSubmit | `boolean` | | 提交成功是否关闭弹窗。未写或 true：Dialog 内 Form 提交 / 底栏确认后关层；`false` 保持打开。Drawer 不读。 |
 | debug | `boolean` | `false` | 在表单顶部展示当前公开数据域的 JSON 树 |
 | debugConfig | `object` | | debug JSON 配置，支持 `levelExpand` / `displayDataTypes` / `enableClipboard` / `sortKeys` / `quotesOnKeys` / `ellipsisThreshold` |
 | lazyLoad | `boolean` | `false` | 源码已接。进视口再绘制；`initApi` 仍在挂载时发。Amis 属性表未列 |
@@ -1814,7 +1855,9 @@ onEvent:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `submit` 事件不会拦掉默认提交；Vamis 先校验并保存，再发事件。
-- 未接：`inheritData`、`closeDialogOnSubmit`；combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- 未接：combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- `closeDialogOnSubmit` 已接。对齐 Amis Dialog `handleChildFinished` / 底栏确认：未写或 true 关层，`false` 保持打开。Amis 文档写成「form 里面有且只有一个弹窗」，源码实际是 Dialog 内 Form；Vamis 跟源码。Drawer 不读这个字段。Amis 没有活示例，Vamis 在「提交后行为」补了一份。
+- `inheritData` 已接。默认 true 仍只收本域（同名表单项走 `canAccessSuperData`）。`false` 对齐 Amis WithStore `extendsData === false`：`publicScopeData(parent)` 摊进 store，schema.data 覆盖同名字段；父域后续更新时公开字段盖进本域，表单自有字段留下。Amis「禁用数据链」节没有活示例，Vamis 补了一份 `debug` 页。
 - `promptPageLeave` 已接。脏检测深比较公开数据域（Vamis 原地改 `store.data`，不能用 Amis 的 `savedData !== data` 引用）。`initApi` 首次成功才刷新 pristine，轮询 / `reload` 不刷（轮询回写也会算脏，对齐 Amis `fetchData`）。远程 `api` 保存成功（含 `resetAfterSubmit`）后 `markSaved`，`redirect` 不再弹。默认 env 拦 `jumpTo`；宿主自带 `blockRouting` 时不包。侧栏路由不经 `jumpTo`，文档页切菜单不会拦。没有活示例（行为在关标签 / `url` 跳转，对照探针会点活按钮）。
 - `affixFooter` 走 Form 自己的 `.vamis-form-footer-wrap` sticky（Amis 是把字段交给 Panel `Panel-fixedBottom`）。Amis 文档该节没有活示例；Vamis 补了一份长表单方便滚动核贴底。
 - `interval` 仍走 Amis 路径 `/api/mock2/page/initData`，但 `date` 每次带当前时分秒（Amis 仓是静态 `2017-10-13`），禁止还原。`asyncApi` 活示例走 `/api/mock2/form/asyncCheck`（立刻 `finished: true`），避免 Amis 把 `asyncApi` 也写成 `/page/initData` 导致提交钮一直转圈。`checkInterval` / `initCheckInterval` 未写时跟 Amis `until()` 源码默认 5000，不是文档表的 3000。

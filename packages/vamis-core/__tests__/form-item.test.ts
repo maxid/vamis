@@ -20,12 +20,14 @@ import {
   formItemStaticSchema,
   formItemStaticSelectorNode,
   formBodyHidesDefaultActions,
+  formClosesDialogOnSubmit,
   formItemStaticWords,
   formItemSubmitOnChange,
   formItemValidateOnChange,
   hiddenFieldsToClear,
   initFormStoreData,
   syncFormItemsOnTrack,
+  syncInheritedParentData,
   validateApiMessage,
 } from '../src/utils/form-item'
 import { comboApplyRadio, comboChildSchema, comboItemMode, formLayoutSkipCol, groupChildSchema, groupFormMode } from '../src/utils/form-group'
@@ -296,6 +298,59 @@ describe('initFormStoreData', () => {
     expect(
       initFormStoreData([{ type: 'input-text', name: 'pick', value: '${arr}' }], { arr: ['A', 'B'] }),
     ).toEqual({ pick: ['A', 'B'] })
+  })
+
+  it('flattens public parent keys when inheritData is false', () => {
+    expect(
+      initFormStoreData(
+        [{ type: 'input-text', name: 'name' }],
+        { name: 'Ada', engine: 'Chromium', __super: { secret: 1 } },
+        undefined,
+        true,
+        false,
+      ),
+    ).toEqual({ name: 'Ada', engine: 'Chromium' })
+    expect(
+      initFormStoreData(
+        [{ type: 'input-text', name: 'name' }],
+        { name: 'Ada', engine: 'Chromium' },
+        undefined,
+        false,
+        false,
+      ),
+    ).toEqual({ name: 'Ada', engine: 'Chromium' })
+    expect(
+      initFormStoreData(
+        [{ type: 'input-text', name: 'name' }],
+        { name: 'page', engine: 'Chromium' },
+        { name: 'form' },
+        true,
+        false,
+      ),
+    ).toEqual({ name: 'form', engine: 'Chromium' })
+  })
+})
+
+describe('formClosesDialogOnSubmit', () => {
+  it('closes unless the flag is false or the action forbids close', () => {
+    expect(formClosesDialogOnSubmit(undefined)).toBe(true)
+    expect(formClosesDialogOnSubmit({})).toBe(true)
+    expect(formClosesDialogOnSubmit({ closeDialogOnSubmit: true })).toBe(true)
+    expect(formClosesDialogOnSubmit({ closeDialogOnSubmit: false })).toBe(false)
+    expect(formClosesDialogOnSubmit({ closeDialogOnSubmit: false }, true)).toBe(false)
+    expect(formClosesDialogOnSubmit({}, false)).toBe(false)
+    expect(formClosesDialogOnSubmit({ closeDialogOnSubmit: true }, false)).toBe(false)
+  })
+})
+
+describe('syncInheritedParentData', () => {
+  it('lets parent keys win and keeps form-only fields', () => {
+    const target = { name: 'Ada', engine: 'old', extra: 1 }
+    expect(
+      syncInheritedParentData(target, { name: 'Bob', engine: 'Chromium', __hidden: true }),
+    ).toBe(true)
+    expect(target).toEqual({ name: 'Bob', engine: 'Chromium', extra: 1 })
+    expect(syncInheritedParentData(target, { name: 'Bob', engine: 'Chromium' })).toBe(false)
   })
 })
 

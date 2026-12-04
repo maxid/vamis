@@ -1,6 +1,7 @@
 /** FormItem 通用契约：必填表达式、默认值、隐藏清值、改值校验。 */
 
 import { evalExpression, filterTpl, isVisible, resolveValue } from '../formula'
+import { publicScopeData } from '../scope'
 import type { Payload, SchemaApi, SchemaObject } from '../types'
 import type { PlainObject } from '../types'
 import { dataMapping } from './data-mapping'
@@ -278,18 +279,21 @@ function asOwnObject(value: unknown): PlainObject {
 }
 
 /**
- * Amis FormStore：本域 = schema.data（经 dataMapping）+ 表单项默认值。
+ * Amis FormStore：默认本域 = schema.data（经 dataMapping）+ 表单项默认值。
  * 父域不摊进 store（debug / persist / 提交只见本域）。
  * `canAccessSuperData` 默认 true：只把**同名**表单项从父域拷进来；Each 的 `${arr}` 仍走 SchemaRenderer 父域 overlay。
+ * `inheritData: false` 对齐 WithStore `extendsData === false`：上层公开字段摊进本域，提交/debug 带上。
  */
 export function initFormStoreData(
   items: SchemaObject[],
   parentData: PlainObject = {},
   schemaData?: unknown,
   canAccessSuperData = true,
+  inheritData = true,
 ): PlainObject {
-  const own = asOwnObject(dataMapping(schemaData || {}, parentData))
-  if (canAccessSuperData) {
+  const mapped = asOwnObject(dataMapping(schemaData || {}, parentData))
+  const own = inheritData === false ? { ...publicScopeData(parentData), ...mapped } : mapped
+  if (inheritData !== false && canAccessSuperData) {
     for (const item of items) {
       const name = String(item.name || '')
       if (!name) continue
@@ -298,8 +302,21 @@ export function initFormStoreData(
       if (fromParent !== undefined) setPathValue(own, name, fromParent)
     }
   }
-  const lookup = canAccessSuperData ? { ...parentData, ...own } : own
+  const lookup = inheritData === false || canAccessSuperData ? { ...parentData, ...own } : own
   return applyFormItemDefaults(items, own, lookup)
+}
+
+/** Amis WithStore inheritData false：父域更新时公开字段盖进本域，表单自有字段留下。 */
+export function syncInheritedParentData(target: PlainObject, parentData: PlainObject): boolean {
+  const pub = publicScopeData(parentData)
+  let changed = false
+  for (const [key, value] of Object.entries(pub)) {
+    if (target[key] !== value) {
+      target[key] = value
+      changed = true
+    }
+  }
+  return changed
 }
 
 export function hiddenFieldsToClear(items: SchemaObject[], data: PlainObject): string[] {
@@ -406,4 +423,14 @@ function formBodyNodeType(node: unknown): string {
 export function formBodyHidesDefaultActions(body: unknown): boolean {
   const items = Array.isArray(body) ? body : body != null ? [body] : []
   return items.some((item) => FORM_BODY_ACTION_TYPES.has(formBodyNodeType(item)))
+}
+
+/**
+ * 对齐 Amis Dialog `handleChildFinished` / 底栏确认：
+ * 未写或 true 时提交成功关层；`closeDialogOnSubmit: false` 保持打开。
+ * Drawer 源码不读这个字段。`close` 动作旗标为 false 时一律不关。
+ */
+export function formClosesDialogOnSubmit(schema: PlainObject | undefined, close = true): boolean {
+  if (!close) return false
+  return schema?.closeDialogOnSubmit !== false
 }

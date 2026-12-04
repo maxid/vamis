@@ -1324,7 +1324,9 @@ describe('embed', () => {
     await nextTick()
     const button = [...host.querySelectorAll('button')].find((item) => item.textContent?.includes('校验并提示'))
     button?.click()
-    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith('info', 'true', expect.any(Object)))
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith('info', '"依赖的部分字段没有通过验证"', expect.any(Object)),
+    )
     const field = host.querySelector('#requiredName')
     expect(field).toBeNull()
   })
