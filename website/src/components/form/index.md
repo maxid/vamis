@@ -1129,7 +1129,7 @@ body:
 | submit | `event.data` 当前表单数据 | 点击提交或触发表单提交动作时触发。**差异**：Vamis 先校验并保存，再发事件（Amis 配了 submit 事件会改成自定义提交，不再走默认 api） |
 | submitSucc | `event.data.result` api 远程请求成功后返回的结果 | 提交成功时触发 |
 | submitFail | `event.data.error` api 远程请求失败后返回的错误 | 提交失败时触发 |
-| initApiFinished | `[name]` 当前数据域字段<br />`event.data.__trigger`：`init` \| `reload` | initApi 请求完成后触发（初始化与后续刷新都会） |
+| initApiFinished | `[name]` 当前数据域字段<br />`event.data.__trigger`：`init` \| `reload`（数据链上，json 过滤器看不到） | initApi 请求完成后触发（初始化与后续刷新都会） |
 | asyncApiFinished | `[name]` 当前数据域字段 | 提交后 `asyncApi` 轮询结束 |
 
 ### inited
@@ -1396,7 +1396,7 @@ body:
 
 ### initApiFinished
 
-initApi 请求完成后触发，包括初始化过程和后续的重新刷新都会触发。可以通过 `event.data.__trigger` 来判断，分别是 `init` 和 `reload`。
+initApi 请求完成后触发，包括初始化过程和后续的重新刷新都会触发。可以通过 `event.data.__trigger` 来判断，分别是 `init` 和 `reload`。`__trigger` 在数据链上，`${event.data|json}` 里看不到这一项。
 
 ```schema: scope="body"
 type: form
@@ -1429,12 +1429,22 @@ onEvent:
 
 ### asyncApiFinished
 
+提交后 `asyncApi` 轮询结束时触发。`event.data` 是当时的表单数据域。Amis 事件表把这条和 `initApiFinished` 都写成「asyncApi 轮训结束」是笔误；源码里只在提交 `until()` 完成后派发。
+
 ```schema: scope="body"
 - type: form
   title: 尝试提交表单
   api: /api/mock2/form/saveForm
   asyncApi:
-    url: /api/mock2/form/asyncCheck
+    url: /api/mock2/page/initData
+    mockResponse:
+      status: 200
+      data:
+        status: 0
+        msg: ok
+        data:
+          id: 2
+          finished: true
   body:
     - type: input-text
       name: name
@@ -1860,6 +1870,6 @@ onEvent:
 - `inheritData` 已接。默认 true 仍只收本域（同名表单项走 `canAccessSuperData`）。`false` 对齐 Amis WithStore `extendsData === false`：`publicScopeData(parent)` 摊进 store，schema.data 覆盖同名字段；父域后续更新时公开字段盖进本域，表单自有字段留下。Amis「禁用数据链」节没有活示例，Vamis 补了一份 `debug` 页。
 - `promptPageLeave` 已接。脏检测深比较公开数据域（Vamis 原地改 `store.data`，不能用 Amis 的 `savedData !== data` 引用）。`initApi` 首次成功才刷新 pristine，轮询 / `reload` 不刷（轮询回写也会算脏，对齐 Amis `fetchData`）。远程 `api` 保存成功（含 `resetAfterSubmit`）后 `markSaved`，`redirect` 不再弹。默认 env 拦 `jumpTo`；宿主自带 `blockRouting` 时不包。侧栏路由不经 `jumpTo`，文档页切菜单不会拦。没有活示例（行为在关标签 / `url` 跳转，对照探针会点活按钮）。
 - `affixFooter` 走 Form 自己的 `.vamis-form-footer-wrap` sticky（Amis 是把字段交给 Panel `Panel-fixedBottom`）。Amis 文档该节没有活示例；Vamis 补了一份长表单方便滚动核贴底。
-- `interval` 仍走 Amis 路径 `/api/mock2/page/initData`，但 `date` 每次带当前时分秒（Amis 仓是静态 `2017-10-13`），禁止还原。`asyncApi` 活示例走 `/api/mock2/form/asyncCheck`（立刻 `finished: true`），避免 Amis 把 `asyncApi` 也写成 `/page/initData` 导致提交钮一直转圈。`checkInterval` / `initCheckInterval` 未写时跟 Amis `until()` 源码默认 5000，不是文档表的 3000。
+- `interval` 仍走 Amis 路径 `/api/mock2/page/initData`，但 `date` 每次带当前时分秒（Amis 仓是静态 `2017-10-13`），禁止还原。「轮询提交请求」活示例走 `/api/mock2/form/asyncCheck`（立刻 `finished: true`），避免 Amis 把 `asyncApi` 也写成 `/page/initData` 导致提交钮一直转圈。`asyncApiFinished` 事件示例跟 Amis，用 `mockResponse` 让 `until()` 第一次检查就结束。`checkInterval` / `initCheckInterval` 未写时跟 Amis `until()` 源码默认 5000，不是文档表的 3000。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。
 - 默认 panel 圆角对齐 Amis（`--radius` 4px），不是 shadcn Card 的 `rounded-lg` 8px。schema `rounded` / `panelClassName: rounded-lg` 是过渡写法；直角 / 圆角将改成 Vamis chrome 全局开关，不再按 type 声明。

@@ -29,7 +29,7 @@ import { getAction, registerAction } from './registry'
 import { isFormItemType } from '../factory'
 
 export type { VamisEvent } from './event'
-export { createVamisEvent, eventEvalData } from './event'
+export { createVamisEvent, eventEvalData, hideEventFields } from './event'
 export { registerAction, getAction, unregisterAction } from './registry'
 
 type LoopFlow = { status: 'normal' | 'break' | 'continue' }

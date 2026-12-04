@@ -30,6 +30,7 @@ import {
   formItemValidateOnChange,
   formPromptPageLeaveMessage,
   getPathValue,
+  hideEventFields,
   initFormStoreData,
   isApiOutdated,
   isEffectiveApi,
@@ -552,8 +553,13 @@ function formEventCtx(eventName: string, extra: Record<string, unknown> = {}) {
 }
 
 /** 对齐 Amis onEvent：inited / change / validate* / submit* / initApiFinished。 */
-async function emitFormEvent(eventName: string, extra: Record<string, unknown> = {}) {
+async function emitFormEvent(
+  eventName: string,
+  extra: Record<string, unknown> = {},
+  hidden?: Record<string, unknown>,
+) {
   const ctx = formEventCtx(eventName, extra)
+  if (hidden) hideEventFields(ctx.event.data, hidden)
   await runOnEvent(props.schema, eventName, ctx)
   return ctx.event
 }
@@ -876,7 +882,11 @@ async function runInitApi(
   } finally {
     store.fetching = false
   }
-  if (last) await emitFormEvent('initApiFinished', { ...last, __trigger: trigger })
+  // Amis：init 在 fetchInitData.then 后必派（含失败）；reload 只有 result.ok。
+  // payload 是 store.data，__trigger 走 injectObjectChain，不进 |json。
+  if (last && (trigger === 'init' || ok)) {
+    await emitFormEvent('initApiFinished', {}, { __trigger: trigger })
+  }
   scheduleInitInterval(ok)
   return last
 }

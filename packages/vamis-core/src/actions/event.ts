@@ -26,6 +26,19 @@ function nativeEventTarget(target: NativeEventLike['target']): { className: stri
   return { className: '' }
 }
 
+/** 对齐 Amis `injectObjectChain`：额外字段可点取，但不进 `JSON.stringify` / `|json`。 */
+export function hideEventFields(data: PlainObject, extra: PlainObject): PlainObject {
+  for (const [key, value] of Object.entries(extra)) {
+    Object.defineProperty(data, key, {
+      value,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    })
+  }
+  return data
+}
+
 export function createVamisEvent(
   type: string,
   payload: PlainObject = {},

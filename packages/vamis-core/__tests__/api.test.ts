@@ -214,6 +214,23 @@ describe('requestApi', () => {
     expect(trusted.data).toEqual({ hack: 1 })
   })
 
+  it('honors mockResponse on the api object', async () => {
+    const fetcher = vi.fn(async () => ({ status: 0, data: { real: true } }))
+    const result = await requestApi(
+      {
+        url: '/api/mock2/page/initData',
+        mockResponse: {
+          status: 200,
+          data: { status: 0, msg: 'ok', data: { id: 2, finished: true } },
+        },
+      },
+      { env: env(fetcher), data: {} },
+    )
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(result.ok).toBe(true)
+    expect(result.data).toEqual({ id: 2, finished: true })
+  })
+
   it('honors mockResponse from requestAdaptor', async () => {
     const fetcher = vi.fn(async () => ({ status: 0, data: { real: true } }))
     const result = await requestApi(
