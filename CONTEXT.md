@@ -65,7 +65,7 @@ flowchart LR
 | **占位 / 精简** | 占位：明确未接入；精简：能绑值渲染但缺真实能力（`editor` Monaco 编辑器、地图、Office 预览等） |
 | **JS SDK** | 任意 HTML 用 `vamis.embed` 挂运行时（对齐 Amis `amis.embed`）。规格见 [JS SDK](docs/superpowers/specs/2026-10-21-vamis-js-sdk.md)；P0 已落地 |
 
-## 当前进度（2026-12-04）
+## 当前进度（2026-12-05）
 
 回写时更新日期，并同步组件 TODO 汇总行、同步状态里的覆盖数字（若 type 有增减）。
 
@@ -84,6 +84,7 @@ flowchart LR
 
 **最近交付**
 
+- **Service 验图自检（2026-12-05）**：按 `amis-visual-verify.mdc` 并排拍了 `/components/service`。dataProvider 现/计时器、函数触发事件三条 `p`、隐藏错误 Alert、schemaApi Tabs、接口联动、轮询停在 6、WebSocket 占位均对上。补 `schema?type=controls` 的 `static` 本仓 URL（Amis `AMIS_HOST`）。展示列表 Vamis 认 `perPage=5`、Amis mock 钉死 10，不改 Vamis。jsonp / `js:` / `ws` 仍是 80% 可数缺口。本刀不进 combo。
 - **收工必须 Amis 验图 / 录像（2026-12-05）**：新增始终生效规则 `.cursor/rules/amis-visual-verify.mdc`。动了渲染器 / 活示例 / chrome，声称完成前必须拍 Amis 对应示例 + Vamis 同一交互（静态截图，浮层 / 动画用打开后截图或短录像），放进当轮回复。`pnpm compare` 不能代替。Amis 8888 没起来不得写「双站已核」。
 - **Service dataProvider（2026-12-04）**：对齐 Amis `initFetch`。字符串仅 `env.trusted` 编译 `AsyncFunction(data, setData, env)`；函数类型不看 trusted。`inited` 与首次请求并行；`onApiFetched` / `onSchemaApiFetched` 只在挂载那一次 initFetch 后，轮询和动作 `reload` 不跑；返回函数卸载时执行；`rebuild` 再跑 `inited`。文档「调用外部函数获取数据」现/计时器/事件集合活示例已接。Tpl `wrapperComponent: p` 白名单 + 块级包装层不再 `inline`（事件示例三条 `p` 竖排）。对照桌面 / 移动 **11/17**（P0 0；既有 `service-2` 动态表单项 rendered、`service-12..16` reload named）。双站已核：H2 同序（Vamis 末节差异）；深色 Page heading fill-10、面板 fill-11，不是白盒。进度 70%→**80%**，不进 100%（余 `ws` / jsonp / `js:`）。
 - **Link 收口 100%（2026-12-04）**：对齐 Amis `Link.handleClick`。点击可点 `<a>` 发 `env.tracker({ eventType: 'url', eventData: { url, blank, label } }, props)`；`url`/`label` 用 schema 原值，`blank` 默认 true；禁用 span 不发。放宽 `EventTrack`，`onEvent.track` 仍兼容。对照桌面 / 移动 **5/5**（P0 0）。双站已核：章节同序；浅色链接 `#2468f2`、禁用 span `#b8babf` 无下划线；深色禁用 `#788595`；`fa-search` / `fa-external-link`。未点「百度一下」。进度 85%→**100%**。

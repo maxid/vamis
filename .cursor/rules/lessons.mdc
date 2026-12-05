@@ -1446,8 +1446,8 @@ alwaysApply: true
 
 ### 照搬 Amis live schema 时先过 Vamis 严格 JSON 与 mock
 - 踩过：Amis Markdown 的 schema 能接受尾逗号、未引号对象 key，Vamis 文档解析器按严格 JSON 会整块报错；`/api/mock2/crud/tree` 在 Amis mock 存在，Vamis 站直接 404，导致内嵌与 maxTagCount 看起来“未实现”。
-- 稳定做法：同步 `schema: scope="body"` 后先跑 `pnpm sdk:build` 收割，再在文档站滚动到每块确认无 `Expected ... in JSON` / `未实现的 mock`。严格化 tail comma、未引号 key；常用 Amis mock 路径不足时在 `playground/src/mock/handler.ts` 补对应语义的 mock（如 `crud/tree` 返回 `rows + children`），不要用扁平 sample 冒充树源，也不要退回普通 yaml 代码块。
-- 触及：`picker` 文档 / mock
+- 稳定做法：同步 `schema: scope="body"` 后先跑 `pnpm sdk:build` 收割，再在文档站滚动到每块确认无 `Expected ... in JSON` / `未实现的 mock`。严格化 tail comma、未引号 key；常用 Amis mock 路径不足时在 `playground/src/mock/handler.ts` 补对应语义的 mock（如 `crud/tree` 返回 `rows + children`），不要用扁平 sample 冒充树源，也不要退回普通 yaml 代码块。对齐 mock 要读 `../amis/mock/cfc/mock/...` 源文件字段，不要只抄文档 JSON 示例：`service/schema.js` 的 `controls` 末项是 `static` + `AMIS_HOST`（Play.jsx 换成 gitee 站），漏掉就会比 Amis 少一行链接。本仓换成 `https://github.com/maxid/vamis`，不要抄 gitee。Amis `crud/table.js` 把 `perPage` 钉死 10、忽略 query，Vamis 认 `?perPage=5` 是更正确的行为，不要为了截图像 10 行去关掉分页。
+- 触及：`picker` 文档 / mock `service`
 - 规则：`website/src/components/form/picker.md`；`playground/src/mock/handler.ts`；`pnpm sdk:build` + `pnpm compare --page picker`
 
 ### Amis sample mock 不传 perPage 时返回全量

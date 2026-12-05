@@ -382,9 +382,11 @@ export function handleMockApi(input: {
       },
       controls: {
         controls: [
-          { label: '名称', type: 'input-text', name: 'name' },
-          { label: '作者', type: 'input-text', name: 'author' },
-          { label: '请求时间', type: 'input-datetime', name: 'date' },
+          { label: '名称', type: 'input-text', labelClassName: 'text-muted', name: 'name' },
+          { label: '作者', type: 'input-text', labelClassName: 'text-muted', name: 'author' },
+          { label: '请求时间', type: 'input-datetime', labelClassName: 'text-muted', name: 'date' },
+          // 对齐 Amis `service/schema.js` 的 `static` + `AMIS_HOST`（文档站换成 gitee 站）；品牌换成本仓。
+          { type: 'static', value: 'https://github.com/maxid/vamis' },
         ],
       },
     }
