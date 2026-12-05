@@ -837,3 +837,5 @@ body:
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 已接 `interval` 轮询 / `silentPolling` / `stopAutoRefreshWhen`、错误 Alert、`init` / `fetchInited` / `fetchSchemaInited`、`reload` / `rebuild` / `setValue`、`dataProvider`（字符串需 `env.trusted`）。
 - 未接 jsonp / `js:` schema、`ws` / `env.wsFetcher`。`onWsFetched` 事件名已预留，等 `ws` 接入才触发。
+- 展示列表 schema 写 `perPage=5`：Vamis mock 认 query，两表各 5 行；Amis `crud/table.js` 把 `perPage` 钉死 10。`engine` 随机后缀对齐 sample mock。
+- 动态渲染表单项 mock 末项 `static`：Amis 文档站把 `AMIS_HOST` 换成 `https://baidu.gitee.io/amis`，Vamis 换成 `https://github.com/maxid/vamis`。
