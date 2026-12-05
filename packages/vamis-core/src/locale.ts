@@ -132,6 +132,8 @@ registerLocale('zh-CN', {
   'Table.deleteRow': '删除当前行',
   'Table.editing': '请先处理表格编辑项',
   'Table.operation': '操作',
+  'Table.valueField': '请配置 valueField',
+  'Table.playload': 'action 上请配置 payload, 否则不清楚要删除哪个',
   'InputTable.uniqueError': '列`{{label}}`没有通过唯一验证',
 })
 
@@ -201,6 +203,8 @@ registerLocale('en-US', {
   'Table.deleteRow': 'Delete current row',
   'Table.editing': 'You should finished editing',
   'Table.operation': 'Operation',
+  'Table.valueField': 'Must have valueField',
+  'Table.playload': 'Must have playload',
   'InputTable.uniqueError': 'Column `{{label}}` unique validate failed',
   'validate.equals': 'value must be $1',
   'validate.equalsField': 'value must be $1',

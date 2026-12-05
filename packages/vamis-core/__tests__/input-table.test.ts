@@ -6,12 +6,21 @@ import {
   inputTableCanRemove,
   inputTableCellMode,
   inputTableCellSchema,
+  inputTableComparePaths,
+  inputTableDeleteByCondition,
+  inputTableDeleteByIndexes,
   inputTableEnsureTreeKeys,
+  inputTableFindPathByValue,
+  inputTableGetAt,
+  inputTableIncomingItems,
   inputTableInsertKey,
+  inputTableInsertPath,
   inputTableKeyAt,
   inputTableMergeRemote,
+  inputTableParseIndexPaths,
   inputTableRemoveKey,
   inputTableResolveLimit,
+  inputTableSplice,
   inputTableUniqueError,
   inputTableValidateRows,
 } from '../src/utils/input-table'
@@ -221,5 +230,43 @@ describe('parseValidations input-table', () => {
     expect(parseValidations(schema).comboMinLength).toBeUndefined()
     expect(parseValidations(schema).maxLength).toBeUndefined()
     expect(validateValue(schema, [{}, {}])).toBeNull()
+  })
+})
+
+describe('inputTable public action helpers', () => {
+  const rows = [{ a: 'a1' }, { a: 'a2' }, { a: 'a3' }, { a: 'a4' }]
+
+  it('parses addItem index and deleteItem comma / tree paths', () => {
+    expect(inputTableInsertPath(3)).toEqual([3])
+    expect(inputTableInsertPath('1.2')).toEqual([1, 2])
+    expect(inputTableInsertPath(undefined)).toEqual([])
+    expect(inputTableParseIndexPaths('1,2,3')).toEqual([[1], [2], [3]])
+    expect(inputTableParseIndexPaths('1.2')).toEqual([[1, 2]])
+    expect(inputTableComparePaths([2], [1])).toBeLessThan(0)
+  })
+
+  it('inserts at a path and appends when index is omitted', () => {
+    expect(inputTableSplice(rows, [3], 0, [{ a: 'a5' }])).toEqual([
+      { a: 'a1' },
+      { a: 'a2' },
+      { a: 'a3' },
+      { a: 'a5' },
+      { a: 'a4' },
+    ])
+    expect(inputTableGetAt(rows, [2])).toEqual({ a: 'a3' })
+  })
+
+  it('deletes by indexes from right to left and by condition', () => {
+    expect(inputTableDeleteByIndexes(rows, '1,2,3').items).toEqual([{ a: 'a1' }])
+    expect(
+      inputTableDeleteByCondition(rows, "${a === 'a3' || a === 'a4'}").items,
+    ).toEqual([{ a: 'a1' }, { a: 'a2' }])
+  })
+
+  it('dedupes incoming rows by valueField and finds payload rows in a tree', () => {
+    expect(inputTableIncomingItems({ a: 'a2' }, rows, 'a')).toEqual([])
+    expect(inputTableIncomingItems({ a: 'a5' }, rows, 'a')).toEqual([{ a: 'a5' }])
+    const tree = [{ id: 'p', children: [{ id: 'c' }] }]
+    expect(inputTableFindPathByValue(tree, 'c', 'id')).toEqual([0, 0])
   })
 })

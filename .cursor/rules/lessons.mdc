@@ -521,7 +521,7 @@ alwaysApply: true
 - Combo Tabs 事件补充：`tabsChange` 只能由共享 Tabs 的 `update:model-value` 驱动，不要再给 `TabsTrigger` 绑定 click。Reka Tabs 在真实浏览器里先发 `mousedown` 更新模型，click 再调用一次会让 toast / 事件双发；单测要模拟 `mousedown + click`，不能用 happy-dom 的裸 `.click()` 判断事件次数。
 - Combo Tabs 盒模型补充：Amis `ComboTabs` 的左右下 1px 在 Tabs root，顶部 1px 在 card 模式的内部 `Tabs-links` 列表；不要只看外层 wrapper，也不要把顶边重复画到 root。content 自身必须保留 `padding: var(--gap-base)`（12px），对应 Amis `Tabs-pane`，少这一层会让 Tabs card 整高少 24px。Vamis 的 unlayered content 规则会压过 `@layer components`，所以 root 外框、card list top border 和 content padding 都必须写进 unlayered Combo Tabs 规则。
 - Combo 单值模式补充：`multiple:false` 是单个对象编辑器，Amis `renderSingle()` 没有 toolbar / add。`canAdd` 必须同时要求 `multiple:true`，非 Tabs toolbar 也只能在 multiple 下渲染；否则同 schema 会比 Amis 多出“新增”。
-- Combo 组件动作补充：通用 `setValue` 走 `ScopedComponent.setData(values, replace, index, condition)`，不是 `doAction`。`setData` 要接受整数组替换、单行对象 merge、动态 `index`（数字 / `"1,3"` / 表达式）与 `condition`（表达式或条件组）；`index` 先由 action context 解析，不能只拿外层 form data。`addItem` / `clear` / `reset` 才走 `doAction`，`clear` 只清目标 Combo，`reset` 优先 form pristine 再 `resetValue`。注册 API 时同时暴露真实 `name` 和 `id`，不要二选一。
+- Combo 组件动作补充：通用 `setValue` 走 `ScopedComponent.setData(values, replace, index, condition)`，不是 `doAction`。`setData` 要接受整数组替换、单行对象 merge、动态 `index`（数字 / `"1,3"` / 表达式）与 `condition`（表达式或条件组）；`index` 先由 action context 解析，不能只拿外层 form data。`addItem` / `clear` / `reset` 才走 `doAction`，`clear` 只清目标 Combo，`reset` 优先 form pristine 再 `resetValue`。注册 API 时同时暴露真实 `name` 和 `id`，不要二选一。InputTable 同样：`add` / `addItem` / `deleteItem` / `clear` / `reset` 走 `doAction`，`setValue` 仍走 `setData`。
 - Combo 行内组件名补充：每个 `NestedFormScope` 必须再 `provideScoped(useScoped())`，同时 `provideData()` 暴露含 `index` 的行数据，否则同名子项全部注册在 Combo 父 scope，动作也拿不到行记录。行 scope 的父链仍可向上找，`componentId` 仍走共享 registry；dialog / drawer 打开时还要把发起动作的 `scoped` 存进 overlay frame，由 `OverlayScope` 在新层恢复，不能让 `validateSucc` 里的 `componentName` 回到根域。不要靠给示例加 `id="${index}"` 掩盖作用域错误。
 - Combo 独立域补充：`collectFormItems` 不得走进 `combo` / `input-array` / `input-table` 的 items，否则 required 子项会按顶层 name 校验。新增行走 `comboRowScaffold`（顶层 / 条件 `scaffold`，flat 回落空串）。`Form.validate` 要同步跑 pending validator，行错误写 `NestedFormScope.fieldErrors`，Combo 外壳才是 Amis `validateFailed`。
 - Combo 子项 api 补充：`deleteApi` 顺序是 `delete` 事件（可 prevent）→ confirm → fetcher 成功才 persist，失败 notify `messages.failed ?? deleteFailed`，不要先 splice。行内 `autoFill.api` / `validateApi` 走 NestedFormScope 自有 `fetching`，不要写父 Form `store.fetching`（会弹出整表 overlay）；卸载 `alive=false` 丢迟到响应，删行后不能写剩下的行。Select `source` 继续用行域 `useData()`。InputTable 行级 `addApi` / `updateApi` / `deleteApi` 同一顺序，请求上下文摊成可枚举的 parent+row。
@@ -853,8 +853,20 @@ alwaysApply: true
 ### 未注册的 actionType + componentId 要落到目标 doAction
 - 踩过：Image 写了 `preview` / `zoom` 的 `doAction`，文档按钮点了没反应。`runAction` 只跑 `getAction(type)`，内置表没有的类型直接空过。
 - 稳定做法：对齐 Amis `runActions`：找不到内置动作时走 `runComponentAction`（按 `componentId` / `target` 找 scoped 组件再 `doAction`）。不要给每个组件动作单独 `registerAction`。组件用 `schema.id` 当 scoped `name` 注册。
-- 触及：`image` `action`
+- 触及：`image` `action` `input-table`
 - 规则：本文；Amis `Action.ts` `runActions` / `CmptAction`
+
+### 按行求值的 condition 不要走 actionData 映射
+- 踩过：InputTable `deleteItem` 的 `args.condition: "${a === 'a3' || b === 'b4'}"` 经 `actionData` `dataMapping` 在表单域上先求值成 false，再按行匹配全 miss。
+- 稳定做法：对当前行 / 当前项求值的表达式读 `action.args.condition` 原文，再 `evalExpression` / `tableConditionMatch`。不要用摊进 ctx 后的 `data.condition`。
+- 触及：`input-table` `combo` `action`
+- 规则：本文；`packages/vamis-core/src/actions/run.ts` `actionData`
+
+### InputTable 底栏新增要吃 footerAddBtn.hidden
+- 踩过：addItem 活示例 `footerAddBtn: { hidden: true }` 时 Amis 不画底栏钮，Vamis 仍画蓝色「新增」。
+- 稳定做法：对齐 Amis 把 `footerAddBtn` 摊进 button schema；`showFooterAdd` 用 `isVisible` 判断合并后的按钮，并认 `showFooterAddBtn !== false`。不要无条件按 `addable` 画底栏。
+- 触及：`input-table`
+- 规则：本文；Amis `InputTable.tsx` `footerAddBtnVisible`
 
 ### Toast 对齐 Amis，不要用 vue-sonner 冒充
 - 踩过：用 vue-sonner 顶替；`center` 被映射成 `top-center`。

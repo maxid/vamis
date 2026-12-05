@@ -6,6 +6,7 @@ import { isFormItemType } from '../schema-type-catalog'
 import type { PlainObject, SchemaObject } from '../types'
 import { validateValue } from '../validate'
 import { getPathValue } from './path-value'
+import { tableConditionMatch } from './table'
 
 export type InputTableRowError = {
   rowPath: string
@@ -234,6 +235,172 @@ export function inputTableUniqueError(
       }
       exists.push(value)
     }
+  }
+  return null
+}
+
+function childrenRows(row: PlainObject, childrenField: string): PlainObject[] {
+  return asRows(childrenOf(row, childrenField))
+}
+
+/** 对齐 Amis `spliceTree`：`path` 末位是 splice 下标，`deleteCount=0` 为插入。 */
+export function inputTableSplice(
+  items: PlainObject[],
+  path: number[],
+  deleteCount: number,
+  inserts: PlainObject[] = [],
+  childrenField = 'children',
+): PlainObject[] {
+  if (!path.length) return items.slice()
+  const list = items.map((row) => ({ ...row }))
+  if (path.length === 1) {
+    list.splice(path[0], deleteCount, ...inserts)
+    return list
+  }
+  const [head, ...rest] = path
+  return list.map((item, i) => {
+    if (i !== head) return item
+    return {
+      ...item,
+      [childrenField]: inputTableSplice(
+        childrenRows(item, childrenField),
+        rest,
+        deleteCount,
+        inserts,
+        childrenField,
+      ),
+    }
+  })
+}
+
+export function inputTableGetAt(
+  items: PlainObject[],
+  path: number[],
+  childrenField = 'children',
+): PlainObject | undefined {
+  let list: PlainObject[] | undefined = items
+  let node: PlainObject | undefined
+  for (const index of path) {
+    node = list?.[index]
+    if (!node) return undefined
+    list = childrenRows(node, childrenField)
+  }
+  return node
+}
+
+/** `addItem` 单点插入：数字或 `"1.2"` 树路径。没写则追加。 */
+export function inputTableInsertPath(index: unknown): number[] {
+  if (typeof index === 'number' && Number.isInteger(index) && index >= 0) return [index]
+  if (typeof index === 'string' && /^\d+(\.\d+)*$/.test(index.trim())) {
+    return index.trim().split('.').map((n) => Number.parseInt(n, 10))
+  }
+  return []
+}
+
+/** `deleteItem`：`"1,2,3"` 或 `"1.2"` 多路径。 */
+export function inputTableParseIndexPaths(index: unknown): number[][] {
+  if (typeof index === 'number' && Number.isInteger(index) && index >= 0) return [[index]]
+  if (index == null || index === '') return []
+  return String(index)
+    .split(',')
+    .map((part) => part.trim().split('.').map((n) => Number.parseInt(n, 10)))
+    .filter((path) => path.length > 0 && path.every((n) => Number.isInteger(n) && n >= 0))
+}
+
+/** 从右向左删，避免下标失效。对齐 Amis deleteItem indexes.sort。 */
+export function inputTableComparePaths(a: number[], b: number[]): number {
+  const len = Math.max(a.length, b.length)
+  for (let i = 0; i < len; i++) {
+    const aVal = a[i] || 0
+    const bVal = b[i] || 0
+    if (aVal !== bVal) return bVal - aVal
+  }
+  return 0
+}
+
+export function inputTableIncomingItems(
+  incoming: unknown,
+  existing: PlainObject[],
+  valueField?: string,
+): PlainObject[] {
+  const list = (Array.isArray(incoming) ? incoming : [incoming]).filter(
+    (item): item is PlainObject => !!item && typeof item === 'object' && !Array.isArray(item),
+  )
+  if (!valueField) return list
+  return list.filter(
+    (item) => !existing.some((row) => row[valueField] == item[valueField]),
+  )
+}
+
+export function inputTableDeleteByIndexes(
+  items: PlainObject[],
+  index: unknown,
+  childrenField = 'children',
+): { items: PlainObject[]; deleted: PlainObject[] } {
+  const deleted: PlainObject[] = []
+  let next = items
+  for (const path of inputTableParseIndexPaths(index).sort(inputTableComparePaths)) {
+    const found = inputTableGetAt(next, path, childrenField)
+    if (!found) continue
+    deleted.push(found)
+    next = inputTableSplice(next, path, 1, [], childrenField)
+  }
+  return { items: next, deleted }
+}
+
+function walkRows(
+  items: PlainObject[],
+  childrenField: string,
+  parent: number[] = [],
+): { path: number[]; item: PlainObject }[] {
+  const out: { path: number[]; item: PlainObject }[] = []
+  items.forEach((item, index) => {
+    const path = [...parent, index]
+    out.push({ path, item })
+    const kids = childrenRows(item, childrenField)
+    if (kids.length) out.push(...walkRows(kids, childrenField, path))
+  })
+  return out
+}
+
+export function inputTableDeleteByCondition(
+  items: PlainObject[],
+  condition: unknown,
+  childrenField = 'children',
+): { items: PlainObject[]; deleted: PlainObject[] } {
+  const deleted: PlainObject[] = []
+  const matches = walkRows(items, childrenField)
+    .filter((entry) => tableConditionMatch(condition, entry.item))
+    .map((entry) => entry.path)
+    .sort(inputTableComparePaths)
+  let next = items
+  for (const path of matches) {
+    const found = inputTableGetAt(next, path, childrenField)
+    if (!found) continue
+    deleted.push(found)
+    next = inputTableSplice(next, path, 1, [], childrenField)
+  }
+  return { items: next, deleted }
+}
+
+export function inputTableFindPathByValue(
+  items: PlainObject[],
+  value: unknown,
+  valueField: string,
+  childrenField = 'children',
+  parent: number[] = [],
+): number[] | null {
+  for (let i = 0; i < items.length; i++) {
+    const path = [...parent, i]
+    if (items[i]?.[valueField] == value) return path
+    const found = inputTableFindPathByValue(
+      childrenRows(items[i], childrenField),
+      value,
+      valueField,
+      childrenField,
+      path,
+    )
+    if (found) return found
   }
   return null
 }

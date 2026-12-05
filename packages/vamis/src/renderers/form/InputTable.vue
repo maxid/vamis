@@ -7,22 +7,31 @@ import {
   comboRowRequestData,
   comboRowScaffold,
   createVamisEvent,
+  dataMapping,
   evalExpression,
   eventEvalData,
   filterTpl,
+  getByPath,
   inputTableCanAdd,
   inputTableCanRemove,
   inputTableCellMode,
   inputTableCellSchema,
+  inputTableDeleteByCondition,
+  inputTableDeleteByIndexes,
   inputTableEnsureTreeKeys,
+  inputTableFindPathByValue,
+  inputTableIncomingItems,
   inputTableInsertKey,
+  inputTableInsertPath,
   inputTableKeyAt,
   inputTableMergeRemote,
   inputTableRemoveKey,
   inputTableResolveLimit,
+  inputTableSplice,
   inputTableUniqueError,
   inputTableValidateRows,
   isEffectiveApi,
+  isVisible,
   requestApi,
   runOnEvent,
   tableBuildRows,
@@ -75,7 +84,23 @@ const needConfirm = computed(() => props.schema.needConfirm !== false)
 const editLabel = computed(() => String(props.schema.updateBtnLabel || props.schema.editBtnLabel || ''))
 const showEditIcon = computed(() => props.schema.editBtnIcon !== false && props.schema.updateBtnIcon !== false)
 const showTableAdd = computed(() => addable.value && props.schema.showTableAddBtn !== false)
-const showFooterAdd = computed(() => addable.value && props.schema.showFooterAddBtn !== false)
+const footerAddSchema = computed(() => {
+  const extra = props.schema.footerAddBtn
+  return extra && typeof extra === 'object' && !Array.isArray(extra)
+    ? extra as SchemaObject
+    : {}
+})
+const showFooterAdd = computed(() => {
+  if (!addable.value || props.schema.showFooterAddBtn === false) return false
+  return isVisible(
+    { type: 'button', ...footerAddSchema.value } as SchemaObject,
+    data.value,
+  )
+})
+const footerAddLabel = computed(() => {
+  const label = footerAddSchema.value.label
+  return label != null && String(label) !== '' ? String(label) : env.translate('Table.add')
+})
 
 const valueRows = computed<Record<string, any>[]>(() => {
   const value = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
@@ -560,6 +585,163 @@ function persistCurrent() {
   persist(baseRows.value.map((row) => ({ ...row })))
 }
 
+async function resolveIncoming(
+  addApi: SchemaApi | undefined,
+  payload: unknown,
+  ctx: Record<string, any>,
+) {
+  if (isEffectiveApi(addApi, ctx)) {
+    const remote = await requestApi(addApi, { env, data: ctx, reason: 'action' }, { autoAppend: true })
+    if (remote.skipped) return null
+    if (!remote.ok) {
+      notifyApiFailed(addApi, remote.payload.msg, 'saveFailed')
+      return null
+    }
+    return remote.data
+  }
+  if (payload != null) return dataMapping(payload as Record<string, any>, ctx)
+  return undefined
+}
+
+function insertIncomingKeys(parentPath: number[], start: number, count: number) {
+  let keys = keyTree.value
+  for (let i = 0; i < count; i++) {
+    keys = inputTableInsertKey(keys, parentPath, start + i)
+  }
+  keyTree.value = keys
+}
+
+async function addIncoming(
+  incoming: unknown,
+  current: Record<string, any>[],
+  index?: unknown,
+) {
+  if (incoming == null || pendingRow.value) return
+  const valueField = props.schema.valueField ? String(props.schema.valueField) : undefined
+  const toAdd = inputTableIncomingItems(incoming, current, valueField)
+  if (!toAdd.length) return
+  const path = inputTableInsertPath(index)
+  const parentPath = path.slice(0, -1)
+  const at = path.length ? path[path.length - 1] : current.length
+  const next = path.length
+    ? inputTableSplice(current, path, 0, toAdd, childrenField.value)
+    : current.concat(toAdd)
+  insertIncomingKeys(parentPath, at, toAdd.length)
+  if (toAdd.length === 1 && needConfirm.value) {
+    pendingRow.value = {
+      kind: 'add',
+      parentPath,
+      index: at,
+      row: reactive({ ...toAdd[0] }),
+    }
+    return
+  }
+  persist(next)
+}
+
+async function doTableAction(action: unknown, ctx?: Record<string, unknown>) {
+  const rec = action && typeof action === 'object' ? action as Record<string, any> : {}
+  const type = String(rec.actionType || '')
+  const data = ctx && typeof ctx === 'object' ? ctx : {}
+  const args = rec.args && typeof rec.args === 'object' ? rec.args : {}
+  const current = valueRows.value.slice()
+  const children = childrenField.value
+
+  if (type === 'add') {
+    if (props.schema.addable === false) return
+    const addApi = props.schema.addApi as SchemaApi | undefined
+    if (isEffectiveApi(addApi, data) || rec.payload) {
+      await addIncoming(await resolveIncoming(addApi, rec.payload, data), current)
+      return
+    }
+    add()
+    return
+  }
+
+  if (type === 'addItem') {
+    const addApi = props.schema.addApi as SchemaApi | undefined
+    const item = data.item ?? args.item
+    if (isEffectiveApi(addApi, data) || item != null) {
+      const incoming = isEffectiveApi(addApi, data)
+        ? await resolveIncoming(addApi, undefined, data)
+        : item
+      await addIncoming(incoming, current, data.index ?? args.index)
+      return
+    }
+    add()
+    return
+  }
+
+  if (type === 'deleteItem') {
+    const index = data.index ?? args.index
+    // condition 里的 `${a === 'a3'}` 必须按行求值；actionData 会先 dataMapping 成 false。
+    const condition = args.condition ?? rec.condition
+    const result = index !== undefined && index !== null && index !== ''
+      ? inputTableDeleteByIndexes(current, index, children)
+      : inputTableDeleteByCondition(current, condition, children)
+    const ctxWithDeleted = { ...data, deletedItems: result.deleted }
+    const deleteApi = props.schema.deleteApi as SchemaApi | undefined
+    if (isEffectiveApi(deleteApi, ctxWithDeleted)) {
+      try {
+        const remote = await requestApi(
+          deleteApi,
+          { env, data: ctxWithDeleted, reason: 'action' },
+          { autoAppend: true },
+        )
+        if (remote.skipped) return
+        if (!remote.ok) {
+          notifyApiFailed(deleteApi, remote.payload.msg, 'deleteFailed')
+          return
+        }
+      } catch {
+        notifyApiFailed(deleteApi, undefined, 'deleteFailed')
+        return
+      }
+    }
+    pendingRow.value = null
+    persist(result.items)
+    return
+  }
+
+  if (type === 'remove' || type === 'delete') {
+    const valueField = props.schema.valueField ? String(props.schema.valueField) : ''
+    if (!valueField) {
+      env.alert(env.translate('Table.valueField'))
+      return
+    }
+    if (!rec.payload) {
+      env.alert(env.translate('Table.playload'))
+      return
+    }
+    const toRemove = inputTableIncomingItems(dataMapping(rec.payload, data), [], undefined)
+    let next = current
+    for (const item of toRemove) {
+      const path = inputTableFindPathByValue(next, item[valueField], valueField, children)
+      if (!path) continue
+      next = inputTableSplice(next, path, 1, [], children)
+    }
+    pendingRow.value = null
+    persist(next)
+    return
+  }
+
+  if (type === 'clear') {
+    pendingRow.value = null
+    persist([])
+    return
+  }
+
+  if (type === 'reset') {
+    const name = String(props.schema.name || '')
+    const pristine = name && form?.store.pristine
+      ? getByPath(form.store.pristine, name)
+      : undefined
+    const raw = pristine !== undefined ? pristine : props.schema.resetValue
+    pendingRow.value = null
+    persist(Array.isArray(raw) ? raw as Record<string, any>[] : [])
+  }
+}
+
 const inputTableApi = {
   get name() {
     return String(props.schema.name || props.schema.id || '')
@@ -595,6 +777,9 @@ const inputTableApi = {
       ? { ...(values as Record<string, any>) }
       : { ...rows[0], ...(values as Record<string, any>) }
     persist(rows)
+  },
+  doAction(action: unknown, data?: Record<string, unknown>) {
+    return doTableAction(action, data)
   },
 }
 scoped?.register(inputTableApi)
@@ -829,7 +1014,7 @@ function isOperationColumn(col: SchemaObject) {
         @click="add"
       >
         <VamisIcon name="plus" />
-        <span>{{ env.translate('Table.add') }}</span>
+        <span>{{ footerAddLabel }}</span>
       </Button>
     </div>
   </FormItem>
