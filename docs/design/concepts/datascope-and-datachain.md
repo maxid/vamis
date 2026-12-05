@@ -32,7 +32,7 @@
 ## 4. 边界余项
 
 - 子域写值不冒泡到 Page / Service；只有行宿主显式允许时才回写行记录。
-- Combo 行 NestedFormScope / 子项 api 已接；跨页拖拽仍属 Combo 组件任务，不影响本页概念主路径完成状态。
+- Combo 行 NestedFormScope / 子项 api / 跨页拖拽已接；`lazyLoad` 仍属 Combo 组件任务，不影响本页概念主路径完成状态。
 
 ## 5. 验收清单（文档核对：7 / 7）
 

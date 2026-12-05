@@ -1,5 +1,6 @@
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import Sortable from 'sortablejs'
 import { embed } from '../src/embed'
 import 'vamis'
 
@@ -1030,6 +1031,85 @@ describe('Combo chrome', () => {
     await nextTick()
     expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(2)
     expect(host.querySelectorAll('.vamis-combo-drag')).toHaveLength(2)
+  })
+
+  it('maps page-local drag indexes onto the full Combo array', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboPageDragForm',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        draggable: true,
+        perPage: 5,
+        value: Array.from({ length: 7 }, (_, index) => ({ text: String(index + 1) })),
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    await host.querySelector<HTMLElement>('.vamis-combo-pager [data-pager="next"]')?.click()
+    await vi.waitFor(() =>
+      expect(host.querySelector<HTMLInputElement>('.vamis-combo-item input')?.value).toBe('6'),
+    )
+    expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(2)
+    expect(host.querySelectorAll('.vamis-combo-drag')).toHaveLength(2)
+
+    const list = host.querySelector('.vamis-combo-items')
+    await vi.waitFor(() => expect(Sortable.get(list as HTMLElement)).toBeTruthy())
+    const sortable = Sortable.get(list as HTMLElement)
+    const items = [...host.querySelectorAll('.vamis-combo-item')]
+    const moved = items[0] as HTMLElement
+    list?.insertBefore(moved, items[1].nextSibling)
+    sortable?.options.onEnd?.({
+      item: moved,
+      from: list,
+      to: list,
+      oldIndex: 0,
+      newIndex: 1,
+    })
+
+    const form = scopeOf(host)?.getComponentByName('comboPageDragForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() =>
+      expect(
+        (form.getData?.()?.rows as Record<string, unknown>[])?.map((row) => row.text),
+      ).toEqual(['1', '2', '3', '4', '5', '7', '6']),
+    )
+    await vi.waitFor(() =>
+      expect(
+        [...host.querySelectorAll<HTMLInputElement>('.vamis-combo-item input')].map(
+          (input) => input.value,
+        ),
+      ).toEqual(['7', '6']),
+    )
+  })
+
+  it('hides Combo drag handles when the current page has a single row', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        draggable: true,
+        perPage: 5,
+        value: Array.from({ length: 6 }, (_, index) => ({ text: String(index + 1) })),
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    expect(host.querySelectorAll('.vamis-combo-drag')).toHaveLength(5)
+    await host.querySelector<HTMLElement>('.vamis-combo-pager [data-pager="next"]')?.click()
+    await vi.waitFor(() =>
+      expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(1),
+    )
+    expect(host.querySelectorAll('.vamis-combo-drag')).toHaveLength(0)
   })
 
   it('seeds a new Combo row from the top-level scaffold', async () => {

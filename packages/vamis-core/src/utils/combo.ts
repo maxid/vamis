@@ -61,6 +61,67 @@ export function comboRowRequestData(parent: PlainObject, row: unknown): PlainObj
   return { ...parent, ...own }
 }
 
+let comboRowKeySeq = 0
+
+/** Amis Combo `this.keys` 的 guid：只给 Vue key 用，不写进表单值。 */
+export function comboRowKey(): string {
+  comboRowKeySeq += 1
+  return `combo-row-${comboRowKeySeq}`
+}
+
+export function comboEnsureRowKeys(
+  keys: readonly string[],
+  length: number,
+  makeKey: () => string = comboRowKey,
+): string[] {
+  const size = Math.max(0, length)
+  const next = keys.slice(0, size).map((key) => key || makeKey())
+  while (next.length < size) next.push(makeKey())
+  return next
+}
+
+/**
+ * Sortable 只看见当前页 DOM。页内 from/to 要加上 offset 才是完整 Combo 数组下标。
+ * 对齐 Amis ComboStore.offset + getRangeByPage；Amis onEnd 漏了 offset，Vamis 补上。
+ */
+export function comboDragIndexes(
+  localFrom: number,
+  localTo: number,
+  options: { page?: number; perPage?: number; length: number },
+): { from: number; to: number } | null {
+  const perPage = options.perPage && options.perPage > 0 ? options.perPage : 0
+  const page = options.page && options.page > 0 ? options.page : 1
+  const offset = perPage > 0 ? (page - 1) * perPage : 0
+  const from = offset + localFrom
+  const to = offset + localTo
+  if (
+    from === to
+    || from < 0
+    || to < 0
+    || from >= options.length
+    || to >= options.length
+  ) {
+    return null
+  }
+  return { from, to }
+}
+
+export function comboMoveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = list.slice()
+  if (
+    from === to
+    || from < 0
+    || to < 0
+    || from >= next.length
+    || to >= next.length
+  ) {
+    return next
+  }
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
 export function comboChildByName(items: SchemaObject[], name: string): SchemaObject | undefined {
   if (!name) return undefined
   return items.find((item) => String(item.name || '') === name)

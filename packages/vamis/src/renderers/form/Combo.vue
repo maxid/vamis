@@ -6,7 +6,11 @@ import {
   asArray,
   comboApplyRadio,
   comboChildSchema,
+  comboDragIndexes,
+  comboEnsureRowKeys,
   comboItemMode,
+  comboMoveItem,
+  comboRowKey,
   comboRowRequestData,
   comboRowScaffold,
   comboValidateRows,
@@ -115,6 +119,7 @@ const editFields = computed(() =>
 )
 const itemsEl = ref<HTMLElement | null>(null)
 const page = ref(1)
+const rowKeys = ref<string[]>([])
 const activeTab = ref(0)
 const selectedCondition = ref('')
 const uniqueValidatorKey = Symbol('combo-unique')
@@ -171,6 +176,13 @@ const pagerSchema = computed<SchemaObject>(() => ({
 watch(pageCount, (count) => {
   if (page.value > count) page.value = count
 })
+watch(
+  () => rows.value.length,
+  (length) => {
+    rowKeys.value = comboEnsureRowKeys(rowKeys.value, length)
+  },
+  { immediate: true },
+)
 watch(rows, (list) => {
   if (activeTab.value >= list.length) activeTab.value = Math.max(0, list.length - 1)
 })
@@ -502,6 +514,7 @@ async function addItemValue(rawItem: unknown) {
       ? { ...(rawItem as Record<string, any>) }
       : {}
   const next = [...rows.value.map((row) => ({ ...row })), item]
+  rowKeys.value = [...rowKeys.value, comboRowKey()]
   persist(next)
   if (perPage.value) page.value = Math.ceil(next.length / perPage.value)
   activeTab.value = next.length - 1
@@ -572,6 +585,7 @@ async function remove(index: number) {
       return
     }
   }
+  rowKeys.value = rowKeys.value.filter((_, i) => i !== index)
   persist(rows.value.filter((_, i) => i !== index))
 }
 
@@ -735,8 +749,8 @@ onBeforeUnmount(() => scoped?.unregister(comboApi))
 
 useSortableDrag({
   target: () => itemsEl.value,
-  enabled: () => draggable.value && rows.value.length > 1,
-  deps: () => [rows.value.length, page.value, perPage.value],
+  enabled: () => draggable.value && rowEntries.value.length > 1,
+  deps: () => [rows.value.length, page.value, perPage.value, rowEntries.value.length],
   options: () => ({
     animation: 150,
     handle: '.vamis-combo-drag',
@@ -745,19 +759,20 @@ useSortableDrag({
     onEnd(event) {
       const indexes = consumeSortableDrag(event)
       if (!indexes) return
-      const start = perPage.value ? (page.value - 1) * perPage.value : 0
-      const from = start + indexes.from
-      const to = start + indexes.to
-      if (from === to) return
+      const mapped = comboDragIndexes(indexes.from, indexes.to, {
+        page: page.value,
+        perPage: perPage.value,
+        length: rows.value.length,
+      })
+      if (!mapped) return
       const oldValue = serializeRows(rows.value)
-      const next = rows.value.slice()
-      const [item] = next.splice(from, 1)
-      next.splice(to, 0, item)
+      const next = comboMoveItem(rows.value, mapped.from, mapped.to)
+      rowKeys.value = comboMoveItem(rowKeys.value, mapped.from, mapped.to)
       persist(next)
       void emitComboEvent('dragEnd', {
-        index: to,
-        oldIndex: from,
-        item,
+        index: mapped.to,
+        oldIndex: mapped.from,
+        item: next[mapped.to],
         value: serializeRows(next),
         oldValue,
         [String(props.schema.name || '')]: serializeRows(next),
@@ -826,7 +841,7 @@ useSortableDrag({
       </TabsList>
       <TabsContent
         v-for="(row, index) in rows"
-        :key="index"
+        :key="rowKeys[index] || index"
         :value="String(index)"
         class="vamis-combo-tabs-content"
       >
@@ -897,12 +912,12 @@ useSortableDrag({
         </div>
         <div
           v-for="entry in rowEntries"
-          :key="entry.index"
+          :key="rowKeys[entry.index] || entry.index"
           class="vamis-combo-item"
           :data-index="entry.index"
         >
           <button
-            v-if="draggable && rows.length > 1"
+            v-if="draggable && rowEntries.length > 1"
             type="button"
             class="vamis-combo-drag"
             aria-label="拖拽排序"
