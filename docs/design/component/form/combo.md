@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接，但 Combo.vue 仍小于 Amis `Form/Combo.tsx`；子项 api 和通用 scaffold 仍有缺口。
+Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接，但 Combo.vue 仍小于 Amis `Form/Combo.tsx`；子项 api 仍有缺口。
 
 因此本设计文档的重点不是“如何补样式”，而是**先定义 Combo 的数据域/行作用域**，再按能力分批补齐；不要按在线属性表声称已支持。
 
@@ -16,7 +16,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 
 1. **值的顶层形态**：`multiple: false` 时 Combo 值是对象；`multiple: true` 时是对象数组。写回走 `fieldApi.setValue(name, value)`；无 name 不写。
 2. **行作用域**：每行用 `NestedFormScope` 提供行数据、FormContext 和独立 `ScopedContext`；子项 `name` 是行内相对路径，不能被当成顶层表单名。`componentName` 只命中当前行，`componentId` 仍通过共享 registry 跨域查找；radio 互斥通过 `comboApplyRadio` 写回整列。行内操作打开的 dialog 必须继承发起动作的 scoped，`validateSucc` 才能继续命中当前行组件。
-3. **增删语义**：`add` 追加 `{}`；`remove` 至少保留一行（空对象），并同步整个对象数组；删除/新增必须走同一 persist。
+3. **增删语义**：`add` 追加 `comboRowScaffold`（顶层 / 条件 `scaffold`，flat 回落 `''`）；multiple 删除末行回到 `<空>` 占位；删除/新增必须走同一 persist。
 4. **子 schema**：`items` / `columns` 经 `comboChildSchema` 继承 mode；不要直接拿父 schema 渲染。
 5. **事件/动作**：`add` / `delete` / `dragEnd` / `tabsChange` 已接；`addItem` / `clear` / `reset` / `setValue` 动作已接。`setValue` 走组件 `setData`，其余走 `doAction`。
 6. **与 Form 的关系**：Combo 是表单项，不是独立 Form；不要为多行自建第二套提交/校验；校验/错误仍由 FormItem/Form 承担。
@@ -32,7 +32,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 - 子项 `visibleOn` / `hiddenOn` / `disabled` / `static`
 - 值从外部 setValue/reset 后行数/行数据同步
 - 移动端横向溢出、深色
-- 未接能力的明确降级：子项 api / 通用 scaffold
+- 未接能力的明确降级：子项 api / 跨页拖拽
 
 ### 1.3 优先级
 
@@ -72,7 +72,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 | `strictMode` / `syncFields` | 行内同步 | 已接：`strictMode:false + syncFields` 时监听父域指定字段并写回每行；子项 api 未接 |
 | `index` / `__index` | 行内序号 | 已接：每行注入可读元数据，Tpl、FormItem 表达式、行事件与重排后的序号共用同一上下文；不写回 Combo 值 |
 | `flat` / 扁平模式 | 扁平字段 | 已接：仅 `multiple + 单字段` 生效，内部字段名映射为 `flat`，输出标量数组；`joinValues` / `delimiter` 可输出拼接字符串 |
-| `scaffold` | 新增默认行 | 未接 |
+| `scaffold` | 新增默认行 | 已接：顶层与 `conditions[].scaffold` 共用 `comboRowScaffold`；flat 回落空串 |
 | `minLength` / `maxLength` | 行数限制 | 已接：数字、纯变量表达式、运行时增删门控、`Combo.minLength` / `Combo.maxLength` 表单校验；事件 / API 联动未接 |
 | `conditions` / `typeSwitchable` | 行条件分支 | 已接 `test` 匹配、按行 items、类型选择新增和行内切换 |
 | `deleteBtn` | 自定义删除按钮 | 已接 string / Button；Button 合并 `type: button`，按行求值 `disabledOn`，执行自定义 `onClick(e,index,props)` 后删除当前行 |
@@ -137,7 +137,7 @@ persist ──> fieldApi.setValue(name)
 - **拖拽余项**：跨页重排与稳定 `$id` 未接；当前只处理可见页内排序。
 - **tabs 余项**：Amis 自定义 tab toolbar 和 unique 场景的全量挂载仍未接。
 - **唯一校验余项**：本地 options 与普通输入已接；远程 source 的已选值合并、NestedSelect 暂未覆盖。
-- **子项 api**：父域映射与 syncFields 已接；行内子项请求仍需独立 loading/竞态，不要污染父表单。
+- **子项 api**：父域映射、syncFields、通用 scaffold 与行内校验已接；行内子项请求仍需独立 loading/竞态，不要污染父表单。
 - **分页/扁平**：分页只影响展示；扁平模式改变值路径，必须先定 schema。
 
 ## 5. 样式与边界
@@ -151,8 +151,8 @@ persist ──> fieldApi.setValue(name)
 
 ## 6. 当前状态与缺口
 
-- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作。
-- 未接：子项 api、通用 scaffold、跨页拖拽。
+- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验。
+- 未接：子项 api、跨页拖拽。
 - 对照：桌面 **21/30**、移动 **22/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
 - 进度 79% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
 
@@ -185,7 +185,7 @@ persist ──> fieldApi.setValue(name)
 
 ## 8. 后续
 
-1. 下一刀补子项 api 与通用 `scaffold`，先把行内请求竞态和新增默认值收口。
+1. 下一刀补子项 api，把行内请求竞态从父表单 loading 里拆开。
 2. 再评估跨页拖拽、稳定行 key 与 tabs 全量挂载。
 3. 唯一校验余项只覆盖远程 source / NestedSelect，先不要动值路径。
 4. 深度修改前继续补 Combo 组件级测试，不要只靠手点。

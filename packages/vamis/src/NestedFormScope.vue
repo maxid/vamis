@@ -19,6 +19,7 @@ const props = defineProps<{
   onRadioChange?: ComboRadioApi['onChange']
   superData?: Record<string, any>
   canAccessSuperData?: boolean
+  fieldErrors?: Record<string, string>
 }>()
 
 // Each Combo row is its own name scope; componentId still uses the shared registry.
@@ -42,6 +43,17 @@ function syncRowData() {
 watch(
   () => [props.row, props.index] as const,
   syncRowData,
+  { immediate: true, deep: true },
+)
+watch(
+  () => props.fieldErrors,
+  (next) => {
+    for (const key of Object.keys(errors)) {
+      if (!next?.[key]) delete errors[key]
+    }
+    if (!next) return
+    for (const [key, message] of Object.entries(next)) errors[key] = message
+  },
   { immediate: true, deep: true },
 )
 provideData(computed(() => ({ ...inheritedData, ...rowData })))

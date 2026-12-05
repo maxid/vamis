@@ -494,6 +494,27 @@ describe('collectFormItems / validateOnChange', () => {
     ])
     expect(items.map((item) => item.name)).toEqual([])
   })
+
+  it('does not collect combo / input-array / input-table items as parent form fields', () => {
+    const items = collectFormItems([
+      {
+        type: 'combo',
+        name: 'rows',
+        items: [{ type: 'input-text', name: 'text', required: true }],
+      },
+      {
+        type: 'input-array',
+        name: 'tags',
+        items: { type: 'input-text', name: 'tag' },
+      },
+      {
+        type: 'input-table',
+        name: 'table',
+        columns: [{ type: 'input-text', name: 'engine' }],
+      },
+    ])
+    expect(items.map((item) => item.name)).toEqual(['rows', 'tags', 'table'])
+  })
 })
 
 describe('server errors / autoFill', () => {

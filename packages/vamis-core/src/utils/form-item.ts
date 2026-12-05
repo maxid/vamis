@@ -230,9 +230,11 @@ export function formItemValidateOnChange(item: SchemaObject, form: SchemaObject)
   return form.validateOnChange === true
 }
 
+const NESTED_ISOLATE_FORM_TYPES = new Set(['each', 'combo', 'input-array', 'input-table'])
+
 function nestedFormNodes(item: SchemaObject): unknown[] {
-  // Each 的 items 是循环体，要等渲染时按成员 clone；不要把 `text${index}` 收成一个字段。
-  if (String(item.type || '').toLowerCase() === 'each') return []
+  // Each / Combo / InputArray / InputTable 的 items 是子域，不能收成父表单字段。
+  if (NESTED_ISOLATE_FORM_TYPES.has(String(item.type || '').toLowerCase())) return []
   const out: unknown[] = []
   for (const key of ['body', 'controls', 'columns', 'items'] as const) {
     const raw = item[key]
