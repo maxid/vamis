@@ -834,7 +834,7 @@ alwaysApply: true
 
 ### Alert 用 Amis flex/content 盒模型，warning 文案不能走白字 utility
 - 踩过：Vamis 直接套 shadcn Alert grid / `text-sm` / `rounded-lg`；warning variant 用 `text-warning-foreground`，文案变白。正常态 padding、标题字号、正文行高、底边距和关闭钮位置都与 Amis 不一致。
-- 稳定做法：根节点固定 flex row + `align-items:flex-start`；无标题 `4×16` padding，有标题 `16`；font 12/400、标题 14/500。无标题 title/desc 均 24px 行高；有标题 title 22px / desc 20px。默认 margin-bottom 16、radius 4；Amis 文档示例用 `className: mb-1` / `mb-3` 调成 4 / 12。四档背景走 brand / success / warning / error fill-10，文字统一 neutral-text-2，warning 不得用 white / warning-foreground。图标槽是 `16×24` flex 居中，16px SVG 上下各余 4px，右缝 8；`icon` 先查 `VAMIS_ICONS`，再走 URL / `resolveIcon`，不要把非 URL 一律回落 level 图标。自定义 glyph 沿用 neutral-text-2，只有默认 level 图标按级别着色。关闭钮正常流内黑字 opacity 0.2 / hover 0.5，不用绝对定位和额外 `pr-8`。
+- 稳定做法：根节点固定 flex row + `align-items:flex-start`；无标题 `4×16` padding，有标题 `16`；font 12/400、标题 14/500。无标题 title/desc 均 24px 行高；有标题 title 22px / desc 20px。默认 margin-bottom 16、radius 4；Amis 文档示例用 `className: mb-1` / `mb-3` 调成 4 / 12。四档背景走 brand / success / warning / error fill-10，文字统一 neutral-text-2，warning 不得用 white / warning-foreground。图标槽是 `16×24` flex 居中，16px SVG 上下各余 4px，右缝 8；`icon` 先查 `VAMIS_ICONS`，再走 URL / `resolveIcon`，不要把非 URL 一律回落 level 图标。自定义 glyph 沿用 neutral-text-2，只有默认 level 图标按级别着色。关闭钮是正常流 `display:block` + `line-height: 24`（与 desc 同行），黑字 opacity 0.2 / hover 0.5，不用绝对定位和额外 `pr-8`。叉走 Amis `svg.icon`：`display:inline`、`1em`（12）、`top: 0.125em`。禁止 `inline-flex` + `--icon-size` 14 的 block SVG——flex item 会把钮收成图标高，叉贴行顶，看起来没和文案垂直居中。
 - 触及：`alert` `warning` `close`
 - 规则：Amis `_alert.scss` / `_components.scss` `Alert-*`；`packages/vamis/src/renderers/Alert.vue`；`packages/vamis-ui/src/styles.css`
 

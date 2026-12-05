@@ -1,7 +1,7 @@
 # SDK 对照报告
 
-- 日期：2026-12-04
-- 视口：移动 375×812（Amis <768 表单）
+- 日期：2026-12-05
+- 视口：桌面 1100×800
 - 状态：自动生成。`pnpm compare` 用同一份 schema 跑 `amis.embed` / `vamis.embed`，判定是 **Vamis 是否对齐 Amis 实测**。移动端加 `--mobile`。
 - 合计 **17** · 通过 **11** · 失败 **6**（P0 0）· Vamis 多出 extra **0**
 
@@ -9,23 +9,19 @@
 
 | 范围 | 条数 | 怎么改 |
 |------|------|--------|
-| 全局 | 9 | html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。 |
+| 全局 | 5 | html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。 |
 | 样式 helper | 0 | schema className 工具类，对标 Amis helper SCSS / 计算样式。 |
-| 组件 | 15 | 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。 |
+| 组件 | 11 | 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。 |
 
-### 全局（9）
+### 全局（5）
 
 html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。
 
-- `src-components-service-0` fontSize: Amis `16px` / Vamis `12px`
-- `src-components-service-1` fontSize: Amis `16px` / Vamis `12px`
-- `src-components-service-5` fontSize: Amis `16px` / Vamis `14px`
-- `src-components-service-6` fontSize: Amis `16px` / Vamis `14px`
-- `src-components-service-7` fontSize: Amis `16px` / Vamis `12px`
-- `src-components-service-8` fontSize: Amis `16px` / Vamis `14px`
-- `src-components-service-9` fontSize: Amis `16px` / Vamis `14px`
-- `src-components-service-10` fontSize: Amis `16px` / Vamis `12px`
-- `src-components-service-11` fontSize: Amis `16px` / Vamis `12px`
+- `src-components-service-0` fontSize: Amis `14px` / Vamis `12px`
+- `src-components-service-1` fontSize: Amis `14px` / Vamis `12px`
+- `src-components-service-7` fontSize: Amis `14px` / Vamis `12px`
+- `src-components-service-10` fontSize: Amis `14px` / Vamis `12px`
+- `src-components-service-11` fontSize: Amis `14px` / Vamis `12px`
 
 整改：
 - html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。
@@ -36,23 +32,21 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 
 - 无。
 
-### 组件（15）
+### 组件（11）
 
 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。
 
-- `src-components-service-0` lineHeight: Amis `24px` / Vamis `18px`
-- `src-components-service-1` lineHeight: Amis `24px` / Vamis `18px`
+- `src-components-service-0` lineHeight: Amis `21px` / Vamis `18px`
+- `src-components-service-1` lineHeight: Amis `21px` / Vamis `18px`
 - `src-components-service-2` page/body/0:form/body/1:service/body/2:input-datetime.rendered: Amis `false` / Vamis `true`
-- `src-components-service-5` lineHeight: Amis `24px` / Vamis `21px`
-- `src-components-service-6` lineHeight: Amis `24px` / Vamis `21px`
-- `src-components-service-7` lineHeight: Amis `24px` / Vamis `18px`
-- `src-components-service-8` lineHeight: Amis `24px` / Vamis `21px`
-- `src-components-service-9` lineHeight: Amis `24px` / Vamis `21px`
-- `src-components-service-10` lineHeight: Amis `24px` / Vamis `18px`
-- `src-components-service-11` lineHeight: Amis `24px` / Vamis `18px`
+- `src-components-service-7` lineHeight: Amis `21px` / Vamis `18px`
+- `src-components-service-10` lineHeight: Amis `21px` / Vamis `18px`
+- `src-components-service-11` lineHeight: Amis `21px` / Vamis `18px`
 - `src-components-service-12` page/body/1:service.named: Amis `false` / Vamis `true`
 - `src-components-service-13` page/body/1:service.named: Amis `false` / Vamis `true`
-- …其余 3 条见 last-report.json
+- `src-components-service-14` page/body/2:service.named: Amis `false` / Vamis `true`
+- `src-components-service-15` page/body/1:service.named: Amis `false` / Vamis `true`
+- `src-components-service-16` page/body/1:service.named: Amis `false` / Vamis `true`
 
 整改：
 - 控件行高跟该 type 默认走，不要改 html 行高。对照 Amis 该 type 的计算样式。
@@ -94,10 +88,10 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 - **组件**修完：只重跑自身 `pnpm compare --page button`（或 `--id src-components-button-0`）。移动端再加 `--mobile`。
 - **样式 helper** 修完：只重跑该页 `pnpm compare --page margin`。
 
-- `pnpm compare --page "src-components-service-2" --mobile` — 只重跑「src-components-service-2」自身
-- `pnpm compare --page "src-components-service-12" --mobile` — 只重跑「src-components-service-12」自身
-- `pnpm compare --page "src-components-service-13" --mobile` — 只重跑「src-components-service-13」自身
-- `pnpm compare --page "src-components-service-14" --mobile` — 只重跑「src-components-service-14」自身
-- `pnpm compare --page "src-components-service-15" --mobile` — 只重跑「src-components-service-15」自身
-- `pnpm compare --page "src-components-service-16" --mobile` — 只重跑「src-components-service-16」自身
+- `pnpm compare --page "src-components-service-2"` — 只重跑「src-components-service-2」自身
+- `pnpm compare --page "src-components-service-12"` — 只重跑「src-components-service-12」自身
+- `pnpm compare --page "src-components-service-13"` — 只重跑「src-components-service-13」自身
+- `pnpm compare --page "src-components-service-14"` — 只重跑「src-components-service-14」自身
+- `pnpm compare --page "src-components-service-15"` — 只重跑「src-components-service-15」自身
+- `pnpm compare --page "src-components-service-16"` — 只重跑「src-components-service-16」自身
 

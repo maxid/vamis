@@ -110,6 +110,17 @@ describe('style ruler: styles.css', () => {
     expect(css).toContain('--muted-foreground: var(--text-secondary)')
   })
 
+  it('Alert close button matches the 24px desc row, not a 14px flex icon', () => {
+    const close = css.match(/\.vamis-alert__close\s*\{([^}]*)\}/)?.[1] ?? ''
+    const closeSvg = css.match(/\.vamis-alert__close svg\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(close).toMatch(/display:\s*block/)
+    expect(close).toMatch(/line-height:\s*var\(--gap-xl\)/)
+    expect(close).not.toMatch(/inline-flex/)
+    expect(closeSvg).toMatch(/display:\s*inline/)
+    expect(closeSvg).toMatch(/width:\s*1em/)
+    expect(closeSvg).toMatch(/top:\s*0\.125em/)
+  })
+
   it('tree inline editing keeps the focus glow inside the 32px row', () => {
     const itemInput = css.match(/\.vamis-tree__item-input\s*\{([^}]*)\}/)?.[1] ?? ''
     const nativeInput = css.match(/\.vamis-tree__native\s*\{([^}]*)\}/)?.[1] ?? ''
