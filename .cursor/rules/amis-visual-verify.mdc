@@ -1,0 +1,26 @@
+---
+description: 改完组件必须用 Amis 对应页截图或录像与 Vamis 并排对比；Playwright 对照不能代替
+alwaysApply: true
+---
+
+# 开发成果自检：Amis 验图 / 录像
+
+动了渲染器、chrome、活示例、helper 盒模型或交互，**声称完成前**必须用 Amis 对应部分的截图或录像和 Vamis 对比。不要等用户贴 URL。仓位置与同路径页见 [amis-lookup.mdc](./amis-lookup.mdc)。
+
+## 必须
+
+1. 并排打开 Amis `http://localhost:8888/zh-CN/…` 与 Vamis `http://127.0.0.1:5173/…` **同路径**（侧栏以 `Components.tsx` 为准）。
+2. 对本刀改动的章节 / 活示例：**先拍 Amis，再拍 Vamis 同一交互**。静态用截图；hover / 打开浮层 / 动画 / 轮询 / 滚轮 / 拖拽用打开后截图或短录像。有 Tooltip / PopOver / 下拉再切 Vamis「深色」拍一次浮层。
+3. 把两边图或录像放进当轮回复，写清对上了什么、差在哪。有可见差异先修再重拍，禁止只写「双站已核」。
+4. 核：示例文案、图标、布局、盒模型、打开后的浮层。计算样式仍以对照 / DevTools 为准，验图管肉眼差。
+
+## 禁止
+
+- 只跑 `pnpm compare`、只读 CDP `innerText`、只截 Vamis，就声称视觉对齐
+- Amis 文档站没起来仍写「双站已核」——先起 `../amis` 的 `npm start`（8888），起不来就停在未核，不要假装过了
+- 把 Playwright 对照 pass 当成文档站 / 深色浮层 / 文案对齐（对照默认浅色、不探 hover）
+- 把验图文件提交进 git
+
+## 可跳过
+
+纯 `typecheck` / 纯错字 / 纯单测、且本轮没有用户可见 UI 变化。kernel 纯函数若文档活示例会变，仍要拍该示例。

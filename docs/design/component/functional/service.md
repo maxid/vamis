@@ -1,6 +1,6 @@
 # Service 服务 · `service` 设计
 
-> 状态：**进行中 70%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/service) · Amis：`/zh-CN/components/service`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -30,7 +30,7 @@ Service 是**带独立数据域的数据加载容器**：`api` 拉数据、`sche
 - 错误 alert / hideError / 重试
 - 表单存在时 setData 同步；无表单时 Scope
 - 父域字段、同名覆盖、独立数据域
-- WebSocket / 外部函数（文档章节，当前未接要注明）
+- WebSocket / jsonp / `js:` schemaApi（文档章节，当前未接要注明）；`dataProvider` 已接
 - 窄屏/深色/loading
 
 ### 1.3 优先级
@@ -39,7 +39,7 @@ Service 是**带独立数据域的数据加载容器**：`api` 拉数据、`sche
 2. 轮询与清理
 3. 错误/加载/数据合并
 4. 事件/动作
-5. WebSocket/外部数据源（后续）
+5. WebSocket / jsonp / `js:` schemaApi（后续）
 6. 样式/窄屏
 
 ## 2. 复杂度
@@ -70,6 +70,7 @@ Service 是**带独立数据域的数据加载容器**：`api` 拉数据、`sche
 | `body` / `schema` | 子内容 | SchemaRenderer 渲染 |
 | `data` | 初始数据 | 进独立 Scope |
 | `name` / `id` | 组件 API 目标 | setValue/reload/rebuild |
+| `dataProvider` | 外部取数 | 字符串仅 `env.trusted`；默认挂 `inited`；`onApiFetched` 不跟轮询 |
 
 ### 3.3 事件
 
@@ -96,10 +97,10 @@ Service 是**带独立数据域的数据加载容器**：`api` 拉数据、`sche
 
 ```text
 onMounted:
-  init 事件 → reload(api/schemaApi per initFetch) → startPolling
-watch api/schemaApi/data → isApiOutdated → reload
+  init 事件 → reload(api/schemaApi per initFetch, provider) 并行 inited → startPolling
+watch api/schemaApi/data → isApiOutdated → reload（不跑 onApiFetched）
 watch interval/stopAutoRefreshWhen → startPolling
-unmount → stopPolling + unregister + hub.remove
+unmount → stopPolling + dataProvider cleanup + unregister + hub.remove
 ```
 
 - `fetchOne` 负责单请求/错误/loading；`reload` 串行 api → schemaApi，各派发事件。
@@ -121,12 +122,12 @@ unmount → stopPolling + unregister + hub.remove
 ## 6. 当前状态与缺口
 
 - 已对齐：独立 Scope、api/schemaApi、initFetch、interval/stopAutoRefresh/silentPolling、错误 alert、loading、reload/rebuild/setValue、init/fetchInited/fetchSchemaInited。
-- 缺/未核：WebSocket、外部函数数据源、隐藏错误细化、轮询竞态/重叠请求、schemaApi 重建时的滚动/焦点、深色窄屏。
-- 对照：TODO 记录 service 主路径；本轮未重跑。
+- 已接 `dataProvider`（字符串需 `env.trusted`；`inited` / `onApiFetched` / `onSchemaApiFetched`；清理函数卸载执行）。
+- 缺/未核：WebSocket / `onWsFetched`、jsonp / `js:` schemaApi、轮询竞态/重叠请求、schemaApi 重建时的滚动/焦点。深色桌面已核。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：9 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis Service / scoped API 已定位
@@ -134,12 +135,12 @@ unmount → stopPolling + unregister + hub.remove
 - [ ] schema 属性 / 默认值逐项核对
 - [ ] 事件 / 动作逐项核对
 - [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（Service 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page service` 桌面
-- [ ] `pnpm compare --page service --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（Service 相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page service` 桌面
+- [x] `pnpm compare --page service --mobile`
+- [x] 深色 / 375px 窄屏（深色双站已核；375 走对照 `--mobile`）
 
 ### 验收重点
 
@@ -151,9 +152,9 @@ unmount → stopPolling + unregister + hub.remove
 
 ## 8. 后续
 
-1. 先补轮询竞态/重叠请求（Abort/序号），再谈 WebSocket。
-2. schemaApi 重建的滚动/焦点单独立项。
-3. WebSocket/外部函数数据源属新能力，先定 schema 与安全边界。
+1. `dataProvider` 已接。余 `ws` / jsonp / `js:` schemaApi；无示例服务的 `ws` 不跟本刀。
+2. 轮询竞态/重叠请求（Abort/序号）单独立项。
+3. schemaApi 重建的滚动/焦点单独立项。
 
 ---
 

@@ -8,6 +8,7 @@ import {
   runOnEvent,
   createStoreId,
   filterTpl,
+  initServiceDataProviders,
   isApiOutdated,
   requestApi,
   replaceSchemaText,
@@ -21,6 +22,8 @@ import {
   type SchemaApi,
   type SchemaNode,
   type SchemaObject,
+  type ServiceDataProviderCollection,
+  type ServiceProviderEvent,
 } from '@vamis/core'
 import Spinner from './Spinner.vue'
 
@@ -51,6 +54,10 @@ const remoteSchema = computed(() => replaceSchemaText(
 const errorKey = ref(0)
 let pollTimer: ReturnType<typeof setInterval> | undefined
 const firedInit = ref(false)
+const dataProviders = ref<ServiceDataProviderCollection>(
+  initServiceDataProviders(props.schema.dataProvider, env.trusted === true),
+)
+const dataProviderUnsubscribe: Partial<Record<ServiceProviderEvent, () => void>> = {}
 
 /** 对齐 Amis hasRemoteData 同步：本域在前，父域/表单后写，避免上次接口的 `tpl` 盖住联动字段。 */
 function layerData(extra: Record<string, unknown> = {}): PlainObject {
@@ -193,7 +200,40 @@ function setData(values: PlainObject, replace = false) {
   scope.value?.merge(values, replace ? 'override' : 'merge', 'action')
 }
 
-async function reload(extra?: Record<string, any>, replace = false, silent = false, flags?: { api?: boolean; schema?: boolean }) {
+function dataProviderSetData(data: PlainObject) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return
+  setData(data)
+}
+
+function runDataProviderUnsubscribe(event?: ServiceProviderEvent) {
+  const dispose = (fn?: () => void) => {
+    if (typeof fn !== 'function') return
+    try {
+      fn()
+    } catch (error) {
+      console.error(error)
+    }
+  }
+  if (event) {
+    dispose(dataProviderUnsubscribe[event])
+    delete dataProviderUnsubscribe[event]
+    return
+  }
+  for (const key of Object.keys(dataProviderUnsubscribe) as ServiceProviderEvent[]) {
+    dispose(dataProviderUnsubscribe[key])
+    delete dataProviderUnsubscribe[key]
+  }
+}
+
+async function runDataProvider(event: ServiceProviderEvent) {
+  runDataProviderUnsubscribe(event)
+  const fn = dataProviders.value[event]
+  if (typeof fn !== 'function') return
+  const unsubscribe = await fn({ ...store.data }, dataProviderSetData, env)
+  if (typeof unsubscribe === 'function') dataProviderUnsubscribe[event] = unsubscribe as () => void
+}
+
+async function reload(extra?: Record<string, any>, replace = false, silent = false, flags?: { api?: boolean; schema?: boolean; provider?: boolean }) {
   if (extra && typeof extra === 'object') setData(extra, replace)
   const loadApi = flags?.api !== false && props.schema.api
   const loadSchema = flags?.schema !== false && props.schema.schemaApi
@@ -201,6 +241,7 @@ async function reload(extra?: Record<string, any>, replace = false, silent = fal
     const result = await fetchOne(props.schema.api, 'reload', silent)
     if (result && !result.skipped) {
       if (result.ok) applyFetchedData(result.data, result.replaceData)
+      if (flags?.provider) void runDataProvider('onApiFetched')
       void emitServiceEvent('fetchInited', {
         responseData: result.data,
         responseStatus: result.payload?.status,
@@ -213,6 +254,7 @@ async function reload(extra?: Record<string, any>, replace = false, silent = fal
     const result = await fetchOne(props.schema.schemaApi, 'reload', silent)
     if (result && !result.skipped) {
       if (result.ok) applySchemaResult(result.data)
+      if (flags?.provider) void runDataProvider('onSchemaApiFetched')
       void emitServiceEvent('fetchSchemaInited', {
         responseData: result.data,
         responseStatus: result.payload?.status,
@@ -230,6 +272,7 @@ async function rebuild(args?: PlainObject) {
     const result = await fetchOne(props.schema.schemaApi, 'reload')
     if (result && !result.skipped) {
       if (result.ok) applySchemaResult(result.data)
+      void runDataProvider('onSchemaApiFetched')
       void emitServiceEvent('fetchSchemaInited', {
         responseData: result.data,
         responseStatus: result.payload?.status,
@@ -238,6 +281,7 @@ async function rebuild(args?: PlainObject) {
       })
     }
   }
+  void runDataProvider('inited')
   startPolling()
 }
 
@@ -276,9 +320,23 @@ onMounted(async () => {
   }
   const loadApi = props.schema.initFetch !== false
   const loadSchema = props.schema.initFetchSchema !== false
-  if (loadApi || loadSchema) await reload(undefined, false, false, { api: loadApi, schema: loadSchema })
+  const pending =
+    loadApi || loadSchema
+      ? reload(undefined, false, false, { api: loadApi, schema: loadSchema, provider: true })
+      : Promise.resolve()
+  void runDataProvider('inited')
+  await pending
   startPolling()
 })
+watch(
+  () => props.schema.dataProvider,
+  (curr, prev) => {
+    if (curr === prev) return
+    runDataProviderUnsubscribe()
+    dataProviders.value = initServiceDataProviders(curr, env.trusted === true)
+    if (dataProviders.value.inited) void runDataProvider('inited')
+  },
+)
 watch(
   () => [props.schema.api, props.schema.schemaApi, props.data] as const,
   (curr, prev) => {
@@ -296,6 +354,7 @@ watch(
 )
 onBeforeUnmount(stopPolling)
 onBeforeUnmount(() => {
+  runDataProviderUnsubscribe()
   scoped?.unregister(api)
   hub.remove(store.id)
 })

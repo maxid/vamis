@@ -824,6 +824,7 @@ describe('isInlineSchema', () => {
     expect(isInlineSchema({ type: 'html' })).toBe(true)
     expect(isInlineSchema({ type: 'mapping' })).toBe(true)
     expect(isInlineSchema({ type: 'tpl', inline: false })).toBe(false)
+    expect(isInlineSchema({ type: 'tpl', wrapperComponent: 'p' })).toBe(false)
     expect(isInlineSchema({ type: 'each' })).toBe(false)
     expect(isInlineSchema({ type: 'each', inline: true })).toBe(true)
   })

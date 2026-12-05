@@ -5,8 +5,8 @@ outline: deep
 
 # Service 功能型容器
 
-::: warning 实现进度 70% · 进行中
-主路径已对齐：独立 Scope、`api` / `schemaApi`、接口联动（url `${}` 随父域变化重拉）、轮询、错误 Alert、`reload` / `rebuild` / `setValue`。文档章节对标 Amis。未接 `dataProvider` / `ws` / jsonp / `js:` schemaApi。
+::: info 实现进度 80% · 进行中
+主路径已对齐：独立 Scope、`api` / `schemaApi`、接口联动、轮询、错误 Alert、`reload` / `rebuild` / `setValue`、`dataProvider`（字符串需 `env.trusted`；`inited` 与首次请求并行，`onApiFetched` 不跟轮询）。未接 `ws` / jsonp / `js:` schemaApi。双站已核，不进 100%。
 :::
 
 部分展示组件自己不会拉接口，要用 `source` 从数据链取数。例如 [Table](./table)、[Cards](./cards)、[List](./list)。`Service` 负责配置初始化接口、写入本域，子组件再按数据链取值。
@@ -343,38 +343,96 @@ body:
 
 ## 调用外部函数获取数据
 
-::: warning 未接
-`dataProvider`（字符串 / 函数 / 按事件 `inited` · `onApiFetched` · `onSchemaApiFetched` · `onWsFetched`）尚未接入。下面是对标 schema，当前不会跑函数。
-:::
+更复杂的取数可以用 `dataProvider`：支持字符串和函数。字符串函数体只在 `env.trusted` 下编译（文档预览 / Playground 默认开；SDK 默认关）。参数是 `data`、`setData`，以及 `env`。
 
-```yaml
-type: service
-dataProvider: "setData({ now: new Date().toString() })"
-body:
-  type: tpl
-  tpl: 现在是：${now}
+```schema: scope="body"
+{
+    "type": "service",
+    "dataProvider": "setData({ now: new Date().toString() })",
+    "body": {
+        "type": "tpl",
+        "tpl": "现在是：${now}"
+    }
+}
 ```
 
-函数参数是 `data`、`setData`；可返回清理函数，组件销毁时执行。函数类型只能在 JS SDK / Vue 宿主里传，不能写进 JSON。字符串形式在受信任模式下才应编译（对齐 `env.trusted`）。
+`data` 是当前 Service 数据域，`setData` 写回本域。函数可以返回清理函数，组件销毁时执行：
 
-按事件触发的写法（未接）：
+```schema: scope="body"
+{
+    "type": "service",
+    "dataProvider": "const timer = setInterval(() => { setData({date: new Date().toString()}) }, 1000); return () => { clearInterval(timer) }",
+    "body": {
+        "type": "tpl",
+        "tpl": "现在是：${date}"
+    }
+}
+```
 
-```yaml
-type: service
-api: /api/mock2/page/initData
-dataProvider:
-  inited: "setData({ addedNumber: data.number + 1  })"
-  onApiFetched: "setData({ year: new Date(data.date).getFullYear() })"
-data:
-  number: 8887
-body:
-  type: panel
-  title: $title
-  body:
-    - type: tpl
-      tpl: 静态数字为：${addedNumber}
-    - type: tpl
-      tpl: 接口返回值的日期为：${date}
+函数类型只能在 JS SDK 或 Vue 宿主里传，不能写进 JSON：
+
+```javascript
+{
+    "type": "service",
+    "dataProvider": (data, setData) => {
+      const timer = setInterval(() => {
+        setData({date: new Date().toString()})
+      }, 1000);
+      return () => { clearInterval(timer) }
+    },
+    "body": {
+        "type": "tpl",
+        "tpl": "现在是：${date}"
+    }
+}
+```
+
+第三个参数是 `env`，例如 `env.notify`：
+
+```javascript
+{
+    "type": "service",
+    "dataProvider": "env.notify('info', 'msg')"
+}
+```
+
+### 函数触发事件
+
+字符串也可以按事件挂：`inited`（默认）、`onApiFetched`、`onSchemaApiFetched`、`onWsFetched`。`inited` 不跟接口完成，和 Amis 一样与首次请求并行；`onApiFetched` / `onSchemaApiFetched` 只在挂载那一次 `initFetch` 后跑，轮询和动作 `reload` 不再跑。
+
+```schema: scope="body"
+{
+    "type": "service",
+    "api": "/api/mock2/page/initData",
+    "dataProvider": {
+        "inited": "setData({ addedNumber: data.number + 1  })",
+        "onApiFetched": "setData({ year: new Date(data.date).getFullYear(),  })"
+    },
+    "data": {
+        "number": 8887
+    },
+    "body": {
+        "type": "panel",
+        "title": "$title",
+        "body": [
+            {
+                "type": "tpl",
+                "wrapperComponent": "p",
+                "tpl": "静态数字为：<strong>${addedNumber}</strong>"
+            },
+            {
+                "type": "tpl",
+                "wrapperComponent": "p",
+                "tpl": "接口返回值的日期为：<strong>${date}</strong>"
+            },
+            {
+                "type": "tpl",
+                "wrapperComponent": "p",
+                "tpl": "接口返回值的年份为：<strong>${year}</strong>"
+            }
+        ]
+    }
+}
 ```
 
 ## 隐藏错误信息
@@ -421,7 +479,7 @@ body:
 | body | `[SchemaNode](/types/schemanode)` | | 静态内容；有 schemaApi 结果时被替换 |
 | api | `[API](/types/api)` | | 初始化数据域 |
 | ws | `string` / `object` | | WebSocket 地址。**未接** |
-| dataProvider | `string` 或按事件的函数表 | | 外部取数。**未接** |
+| dataProvider | `string` / 函数 / `{ inited, onApiFetched, onSchemaApiFetched, onWsFetched }` | | 外部取数。字符串需 `env.trusted`；函数只能在 JS SDK / Vue 宿主传入 |
 | initFetch | `boolean` | `true` | `false` 时挂载不拉 `api` |
 | schemaApi | `[API](/types/api)` | | 远程子 schema。jsonp / `js:` **未接** |
 | initFetchSchema | `boolean` | `true` | `false` 时挂载不拉 `schemaApi` |
@@ -777,5 +835,5 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 已接 `interval` 轮询 / `silentPolling` / `stopAutoRefreshWhen`、错误 Alert、`init` / `fetchInited` / `fetchSchemaInited`、`reload` / `rebuild` / `setValue`。
-- 未接 `dataProvider`、jsonp / `js:` schema、`ws` / `env.wsFetcher`。
+- 已接 `interval` 轮询 / `silentPolling` / `stopAutoRefreshWhen`、错误 Alert、`init` / `fetchInited` / `fetchSchemaInited`、`reload` / `rebuild` / `setValue`、`dataProvider`（字符串需 `env.trusted`）。
+- 未接 jsonp / `js:` schema、`ws` / `env.wsFetcher`。`onWsFetched` 事件名已预留，等 `ws` 接入才触发。

@@ -1958,6 +1958,11 @@
   .vamis-html :where(p) {
     margin: 1em 0;
   }
+  /* Tpl `wrapperComponent: p` 是宿主自己，不是岛内后代；Preflight 把 p margin 清成 0。 */
+  p.vamis-html {
+    display: block;
+    margin: 1em 0;
+  }
   /* Preflight 清掉 button 的 UA 边框/内边距。Amis 样式页的 <button class="Button">
      仍走 UA（2px outset + 1px 6px），helper 只改颜色。岛内还原，不碰 shadcn Button。 */
   .vamis-html :where(button) {

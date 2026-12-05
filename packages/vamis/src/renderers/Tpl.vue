@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { eachResolvedValue, evalTemplate, tplMaxLine, tplPlainText, type SchemaObject } from '@vamis/core'
+import { eachResolvedValue, evalTemplate, tplMaxLine, tplPlainText, tplWrapperTag, type SchemaObject } from '@vamis/core'
 import PopOverHost from './PopOverHost.vue'
 import BadgeHost from './BadgeHost.vue'
 
@@ -11,11 +11,7 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 
-const tag = computed(() => {
-  const wrap = props.schema.wrapperComponent
-  if (wrap === 'div' || wrap === 'span') return wrap
-  return props.schema.inline === false ? 'div' : 'span'
-})
+const tag = computed(() => tplWrapperTag(props.schema))
 
 const rendered = computed(() => {
   if (props.schema.raw != null && props.schema.raw !== '') {

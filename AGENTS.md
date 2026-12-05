@@ -68,7 +68,7 @@ pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 
 - **`pnpm typecheck` 必须保持 0。** 改 TS / Vue / playground 收工前再跑；非 0 不许声称完成、不许合入。规则：`.cursor/rules/typecheck.mdc`。
 - Mock / schema / 用户可见示例文案用 Vamis 品牌，不要出现 Amis 自称、`fex` 或 `amis.example` 假主机；守卫覆盖 Playground、公式手册、website 正文与宿主全局名。入站 `/api/amis-mock/` 别名、兼容 type / 事件和真 CDN 图床可留。规则：`.cursor/rules/site.mdc`「Mock API 品牌」。
 - 宿主 API / env / 全局变量 / URL 开关与函数签名默认用 Vamis 品牌（如 `enableVamisDebug`、`vamisDebug=1`）；Amis schema 兼容字段不改名。规则：`.cursor/rules/site.mdc`「宿主 API 品牌」。
-- 站点 / 样式 / 组件 / 对照约定见项目规则：`.cursor/rules/site.mdc`、`style.mdc`、`component.mdc`、`compare.mdc`。Amis 对照仓位置与查阅见 `amis-lookup.mdc`。包分工见 `packages.mdc`。日期/日历复用链与浮层 z-index 见 `reuse-overlay.mdc`。任务收工见 `update-progress.mdc`。组件修复后的稳定经验见 `lessons.mdc`（去重回写，不要另起流水账）。
+- 站点 / 样式 / 组件 / 对照约定见项目规则：`.cursor/rules/site.mdc`、`style.mdc`、`component.mdc`、`compare.mdc`。Amis 对照仓位置与查阅见 `amis-lookup.mdc`。改完组件必须用 Amis 对应页截图或录像自检，见 `amis-visual-verify.mdc`。包分工见 `packages.mdc`。日期/日历复用链与浮层 z-index 见 `reuse-overlay.mdc`。任务收工见 `update-progress.mdc`。组件修复后的稳定经验见 `lessons.mdc`（去重回写，不要另起流水账）。
 
 ## 关键文档
 
@@ -96,7 +96,7 @@ pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 
 1. **`pnpm typecheck` 必须为 0**（动过会被 `vue-tsc` 扫到的文件时必跑）。非 0 不许声称完成。见 `.cursor/rules/typecheck.mdc`。
 2. 回写完成状态与进度（禁止代码已合入仍写「未开始」，禁止未做写成「已完成」）。
 3. 规划并写下一条后续计划（下一刀做什么、为何、卡在哪）。
-4. 若动了渲染器 / 活示例 / 样式 helper：先按需 `pnpm sdk:build`，再 `pnpm compare --page <type>`。`compare-cases.js` 与 `dist/sdk.js` 都是生成资产，不进 git；不跑这一步对照页不会更新。见 `.cursor/rules/compare.mdc`。
+4. 若动了渲染器 / 活示例 / 样式 helper：先按需 `pnpm sdk:build`，再 `pnpm compare --page <type>`。`compare-cases.js` 与 `dist/sdk.js` 都是生成资产，不进 git；不跑这一步对照页不会更新。见 `.cursor/rules/compare.mdc`。对照过了还要拍 Amis 对应示例 + Vamis 同一交互（截图或短录像）放进回复，见 `.cursor/rules/amis-visual-verify.mdc`。
 5. 若修复过组件：把可复用经验去重回写 `.cursor/rules/lessons.mdc`（先搜已有条目，同一根因只追加 `触及` 或改「稳定做法」）。
 6. 具体改哪些文件见项目规则 `.cursor/rules/update-progress.mdc`。
 
