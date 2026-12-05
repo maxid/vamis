@@ -25,8 +25,12 @@ import {
   inputTableInsertPath,
   inputTableKeyAt,
   inputTableMergeRemote,
+  inputTablePageCount,
+  inputTablePageForIndex,
+  inputTablePerPage,
   inputTableRemoveKey,
   inputTableResolveLimit,
+  inputTableSlice,
   inputTableSplice,
   inputTableUniqueError,
   inputTableValidateRows,
@@ -63,6 +67,7 @@ import {
 } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import Pagination from '../Pagination.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
 import InputTableRowActions from './InputTableRowActions.vue'
 
@@ -128,6 +133,7 @@ type PendingRow = {
 }
 
 const pendingRow = shallowRef<PendingRow | null>(null)
+const page = ref(1)
 const expandedPaths = ref<Set<string>>(new Set())
 const keyTree = ref<InputTableKeyNode[]>([])
 const rowErrors = reactive<Record<string, Record<string, string>>>({})
@@ -169,10 +175,37 @@ const tree = computed(() =>
     inputTableKeyAt(keyTree.value, parsePath(path)),
   ),
 )
+const perPage = computed(() =>
+  inputTablePerPage(props.schema, form?.store.data || data.value),
+)
+const pageCount = computed(() => inputTablePageCount(tree.value.length, perPage.value))
+const pagedTree = computed(() => inputTableSlice(tree.value, page.value, perPage.value))
+const showPager = computed(() => perPage.value > 0)
+const pagerSchema = computed<SchemaObject>(() => ({
+  type: 'pagination',
+  activePage: page.value,
+  perPage: perPage.value,
+  total: tree.value.length,
+  layout: ['pager'],
+  disabled: !!pendingRow.value,
+}))
 const allTreeRows = computed(() => tableFlattenRows(tree.value))
 const visibleRows = computed(() =>
-  tableFlattenRows(tree.value, (row) => expandedPaths.value.has(row.path)),
+  tableFlattenRows(pagedTree.value, (row) => expandedPaths.value.has(row.path)),
 )
+
+watch(pageCount, (count) => {
+  if (page.value > count) page.value = count
+})
+
+function goToTopIndex(index: number) {
+  if (!perPage.value) return
+  page.value = inputTablePageForIndex(index, perPage.value)
+}
+
+function onPageChange(nextPage: number) {
+  page.value = nextPage
+}
 const isNested = computed(() => tree.value.some((row) => row.children.length > 0))
 const expandablePaths = computed(() =>
   allTreeRows.value.filter((row) => row.children.length > 0).map((row) => row.path),
@@ -448,6 +481,7 @@ async function addAfterPath(rowPath: number[]) {
     const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, row)
     await emitTableEvent('add', eventPayload(path, row, { value: next }))
     persist(next)
+    if (!parentPath.length) goToTopIndex(index)
     return
   }
   pendingRow.value = {
@@ -456,6 +490,7 @@ async function addAfterPath(rowPath: number[]) {
     index,
     row: reactive(row),
   }
+  if (!parentPath.length) goToTopIndex(index)
   await emitTableEvent('add', eventPayload(path, row))
 }
 
@@ -634,9 +669,11 @@ async function addIncoming(
       index: at,
       row: reactive({ ...toAdd[0] }),
     }
+    if (!parentPath.length) goToTopIndex(at)
     return
   }
   persist(next)
+  if (!parentPath.length) goToTopIndex(at)
 }
 
 async function doTableAction(action: unknown, ctx?: Record<string, unknown>) {
@@ -727,6 +764,7 @@ async function doTableAction(action: unknown, ctx?: Record<string, unknown>) {
 
   if (type === 'clear') {
     pendingRow.value = null
+    page.value = 1
     persist([])
     return
   }
@@ -856,7 +894,7 @@ function isOperationColumn(col: SchemaObject) {
 
 <template>
   <FormItem :schema="schema">
-    <div class="space-y-2">
+    <div class="vamis-input-table-wrap">
       <Table class="vamis-input-table">
         <TableHeader>
           <TableRow>
@@ -1002,20 +1040,31 @@ function isOperationColumn(col: SchemaObject) {
           </TableRow>
         </TableBody>
       </Table>
-      <Button
-        v-if="showFooterAdd && canAddMore"
-        class="vamis-input-table-add"
-        type="button"
-        size="sm"
-        variant="default"
-        :class="{ 'is-disabled': footerAddDisabled }"
-        :aria-disabled="footerAddDisabled ? 'true' : undefined"
-        :disabled="footerAddDisabled"
-        @click="add"
+      <div
+        v-if="(showFooterAdd && canAddMore) || showPager"
+        class="vamis-input-table-toolbar"
       >
-        <VamisIcon name="plus" />
-        <span>{{ footerAddLabel }}</span>
-      </Button>
+        <Button
+          v-if="showFooterAdd && canAddMore"
+          class="vamis-input-table-add"
+          type="button"
+          size="sm"
+          variant="default"
+          :class="{ 'is-disabled': footerAddDisabled }"
+          :aria-disabled="footerAddDisabled ? 'true' : undefined"
+          :disabled="footerAddDisabled"
+          @click="add"
+        >
+          <VamisIcon name="plus" />
+          <span>{{ footerAddLabel }}</span>
+        </Button>
+        <Pagination
+          v-if="showPager"
+          class="vamis-input-table-pager"
+          :schema="pagerSchema"
+          @page-change="onPageChange"
+        />
+      </div>
     </div>
   </FormItem>
 </template>

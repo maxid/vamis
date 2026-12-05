@@ -70,6 +70,42 @@ export function inputTableCanRemove(minLength: number, count: number): boolean {
   return !minLength || minLength < count
 }
 
+/**
+ * 对齐 Amis InputTable `perPage`：表达式先 resolve，正整数才分页。
+ * 未写 / 非法回落 0（不显示分页器）。
+ */
+export function inputTablePerPage(schema: SchemaObject, data: PlainObject): number {
+  const raw = schema.perPage
+  if (raw == null || raw === '' || raw === false) return 0
+  const resolved = typeof raw === 'string' ? resolveValue(raw, data) : raw
+  const parsed = typeof resolved === 'number'
+    ? resolved
+    : Number.parseInt(String(resolved), 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+}
+
+export function inputTablePageCount(total: number, perPage: number): number {
+  if (!perPage) return 1
+  return Math.max(1, Math.ceil(Math.max(0, total) / perPage))
+}
+
+/** 对齐 Amis `transformState`：只 slice 顶层 items，length ≤ perPage 不切。 */
+export function inputTableSlice<T>(items: T[], page: number, perPage: number): T[] {
+  if (!perPage || items.length <= perPage) return items
+  const current = Math.min(
+    Math.max(1, page || 1),
+    inputTablePageCount(items.length, perPage),
+  )
+  const start = (current - 1) * perPage
+  return items.slice(start, start + perPage)
+}
+
+/** 对齐 Amis `activeRow`：`page = Math.ceil((index + 1) / perPage)`。 */
+export function inputTablePageForIndex(index: number, perPage: number): number {
+  if (!perPage || index < 0) return 1
+  return Math.max(1, Math.ceil((index + 1) / perPage))
+}
+
 export type InputTableCellMode = 'edit' | 'static' | 'idle'
 
 /**

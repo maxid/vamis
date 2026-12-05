@@ -862,6 +862,12 @@ alwaysApply: true
 - 触及：`input-table` `combo` `action`
 - 规则：本文；`packages/vamis-core/src/actions/run.ts` `actionData`
 
+### InputTable 分页切顶层行，新增跳到所在页
+- 踩过：若按 flatten 后的可见行 slice，嵌套 children 会被拆到别的页；新增行停在第 1 页看不见。
+- 稳定做法：`perPage` 只 slice `tableBuildRows` 后的顶层 tree，再 flatten 当前页（children 跟着父行）。只要解析出正整数就画分页器（对齐 Amis `typeof perPage === 'number'`）。新增 / `addItem` 用 `ceil((index+1)/perPage)` 跳页；`needConfirm` 草稿期间 pager `disabled`。Pagination 复用共享组件，toolbar flex `space-between`，pager `margin-left: auto`。
+- 触及：`input-table`
+- 规则：Amis `InputTable.tsx` `transformState` / `InputTable-toolbar`；本文
+
 ### InputTable 底栏新增要吃 footerAddBtn.hidden
 - 踩过：addItem 活示例 `footerAddBtn: { hidden: true }` 时 Amis 不画底栏钮，Vamis 仍画蓝色「新增」。
 - 稳定做法：对齐 Amis 把 `footerAddBtn` 摊进 button schema；`showFooterAdd` 用 `isVisible` 判断合并后的按钮，并认 `showFooterAddBtn !== false`。不要无条件按 `addable` 画底栏。

@@ -17,9 +17,13 @@ import {
   inputTableInsertPath,
   inputTableKeyAt,
   inputTableMergeRemote,
+  inputTablePageCount,
+  inputTablePageForIndex,
   inputTableParseIndexPaths,
+  inputTablePerPage,
   inputTableRemoveKey,
   inputTableResolveLimit,
+  inputTableSlice,
   inputTableSplice,
   inputTableUniqueError,
   inputTableValidateRows,
@@ -230,6 +234,33 @@ describe('parseValidations input-table', () => {
     expect(parseValidations(schema).comboMinLength).toBeUndefined()
     expect(parseValidations(schema).maxLength).toBeUndefined()
     expect(validateValue(schema, [{}, {}])).toBeNull()
+  })
+})
+
+describe('inputTable pagination helpers', () => {
+  const six = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']
+
+  it('resolves perPage and skips paging when missing or invalid', () => {
+    expect(inputTablePerPage({ type: 'input-table' }, {})).toBe(0)
+    expect(inputTablePerPage({ type: 'input-table', perPage: 5 }, {})).toBe(5)
+    expect(inputTablePerPage({ type: 'input-table', perPage: '${size}' }, { size: 10 })).toBe(10)
+    expect(inputTablePerPage({ type: 'input-table', perPage: 0 }, {})).toBe(0)
+    expect(inputTablePerPage({ type: 'input-table', perPage: -2 }, {})).toBe(0)
+  })
+
+  it('slices top-level rows only when length exceeds perPage', () => {
+    expect(inputTableSlice(six, 1, 5)).toEqual(['a1', 'a2', 'a3', 'a4', 'a5'])
+    expect(inputTableSlice(six, 2, 5)).toEqual(['a6'])
+    expect(inputTableSlice(six, 9, 5)).toEqual(['a6'])
+    expect(inputTableSlice(six.slice(0, 5), 1, 5)).toEqual(['a1', 'a2', 'a3', 'a4', 'a5'])
+    expect(inputTableSlice(six, 1, 0)).toEqual(six)
+  })
+
+  it('jumps to the page that contains a top-level index', () => {
+    expect(inputTablePageForIndex(4, 5)).toBe(1)
+    expect(inputTablePageForIndex(5, 5)).toBe(2)
+    expect(inputTablePageCount(6, 5)).toBe(2)
+    expect(inputTablePageCount(5, 5)).toBe(1)
   })
 })
 
