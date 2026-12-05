@@ -838,4 +838,4 @@ body:
 - 已接 `interval` 轮询 / `silentPolling` / `stopAutoRefreshWhen`、错误 Alert、`init` / `fetchInited` / `fetchSchemaInited`、`reload` / `rebuild` / `setValue`、`dataProvider`（字符串需 `env.trusted`）。
 - 未接 jsonp / `js:` schema、`ws` / `env.wsFetcher`。`onWsFetched` 事件名已预留，等 `ws` 接入才触发。
 - 展示列表 schema 写 `perPage=5`：Vamis mock 认 query，两表各 5 行；Amis `crud/table.js` 把 `perPage` 钉死 10。`engine` 随机后缀对齐 sample mock。
-- 动态渲染表单项 mock 末项 `static`：Amis 文档站把 `AMIS_HOST` 换成 `https://baidu.gitee.io/amis`，Vamis 换成 `https://github.com/maxid/vamis`。
+- 动态渲染表单项、rebuild「构建 form」mock 末项 `static`：Amis 文档站把 `AMIS_HOST` 换成 `https://baidu.gitee.io/amis`，Vamis 换成文档站 `https://maxid.github.io/vamis/`（不是仓库 `github.com/maxid/vamis`）。rebuild「构建 crud」对齐 Amis `service/schema.js` 全表（条件搜索 / 批量 / 7 列 + 操作），接口走 `/api/mock2/sample`；Amis 走 baidubce sample。`bulkActions` 补了 `type: button`（Amis Action 可省略 type）。filter 标题栏 / CRUD 工具栏盒模型仍走 CRUD 缺口，本刀不改 CRUD。

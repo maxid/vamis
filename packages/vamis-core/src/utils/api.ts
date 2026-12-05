@@ -435,9 +435,13 @@ export async function requestApi(
   return fetchAndFinalize(built, ctx)
 }
 
+function fetcherPayload(api: ApiObject, ctx: ApiContext): PlainObject {
+  return isPlainObject(api.data) ? api.data : publicScopeData(ctx.data)
+}
+
 async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiResult> {
   try {
-    const raw = await ctx.env.fetcher(api, isPlainObject(api.data) ? api.data : ctx.data)
+    const raw = await ctx.env.fetcher(api, fetcherPayload(api, ctx))
     const result = await finalize(raw, api, ctx)
     reportDiagnostic(ctx.env, {
       type: 'api',
@@ -488,7 +492,8 @@ export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promis
   const url = new URL(api.url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
   let body: BodyInit | undefined
   const headers: Record<string, string> = { ...(api.headers || {}) }
-  const payloadData = isPlainObject(api.data) ? api.data : isGet ? undefined : data
+  const rawPayload = isPlainObject(api.data) ? api.data : isGet ? undefined : data
+  const payloadData = isPlainObject(rawPayload) ? publicScopeData(rawPayload) : rawPayload
 
   if (!isGet && payloadData) {
     const dataType = api.dataType || (hasFile(payloadData) ? 'form-data' : 'json')

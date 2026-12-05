@@ -84,6 +84,7 @@ flowchart LR
 
 **最近交付**
 
+- **Service rebuild 活示例（2026-12-05）**：`/api/mock2/service/schema` 的 `form` / `crud` 对齐 Amis `service/schema.js`。构建 form 补 `static` 文档站 `https://maxid.github.io/vamis/`（对标 Amis `AMIS_HOST` → gitee 文档站，不是仓库 URL）；构建 crud 不再瘦成两列，改为条件搜索 / 批量 / sample 7 列 + 操作（`perPage: 50`，接口 `/api/mock2/sample`）。第二次 POST 曾把 `__scoped` 写进 JSON body 撞环，`fetchAndFinalize` / `defaultFetcher` 改为只 stringify 公开数据域，Service `fetchOne` `autoAppend: true`。
 - **Alert 关闭钮盒模型（2026-12-05）**：Service 错误条的叉要和 24px 文案行垂直居中。Amis 关闭钮是 `display:block` + `line-height:24`，`svg.icon` 12px / `top: 0.125em`。Vamis 曾用 `inline-flex` + 14px block SVG，flex item 把钮收成 14 高，叉贴行顶。已改回同一套。
 - **Service 验图自检（2026-12-05）**：按 `amis-visual-verify.mdc` 并排拍了 `/components/service`。dataProvider 现/计时器、函数触发事件三条 `p`、隐藏错误 Alert、schemaApi Tabs、接口联动、轮询停在 6、WebSocket 占位均对上。补 `schema?type=controls` 的 `static` 本仓 URL（Amis `AMIS_HOST`）。展示列表 Vamis 认 `perPage=5`、Amis mock 钉死 10，不改 Vamis。jsonp / `js:` / `ws` 仍是 80% 可数缺口。本刀不进 combo。
 - **收工必须 Amis 验图 / 录像（2026-12-05）**：新增始终生效规则 `.cursor/rules/amis-visual-verify.mdc`。动了渲染器 / 活示例 / chrome，声称完成前必须拍 Amis 对应示例 + Vamis 同一交互（静态截图，浮层 / 动画用打开后截图或短录像），放进当轮回复。`pnpm compare` 不能代替。Amis 8888 没起来不得写「双站已核」。

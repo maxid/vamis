@@ -137,11 +137,15 @@ async function fetchOne(api: SchemaApi | undefined, reason: 'init' | 'reload', s
   if (!api) return null
   if (!silent) store.fetching = true
   try {
-    const result = await requestApi(api, {
-      env,
-      data: layerData(),
-      reason,
-    })
+    const result = await requestApi(
+      api,
+      {
+        env,
+        data: layerData(),
+        reason,
+      },
+      { autoAppend: true },
+    )
     if (!result.skipped && !result.ok) {
       const msg = result.payload.msg || failMessage('加载失败')
       setError(msg)
