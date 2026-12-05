@@ -110,6 +110,11 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       promptPageLeaveMessage: doc('promptPageLeaveMessage', 'Form', '离开确认文案，默认「新的修改没有保存，确认要离开？」'),
       inheritData: doc('inheritData', 'Form', '默认 true：本域独立，提交只发本域。false 时把上层公开字段摊进本域，提交/debug 带上。'),
       closeDialogOnSubmit: doc('closeDialogOnSubmit', 'Form', 'Dialog 内提交成功是否关层。未写或 true 关；false 保持打开。Drawer 不读。'),
+      onValidate: doc(
+        'onValidate',
+        'Form',
+        '提交/校验时的自定义钩子 (values, form)。可返回 { [name]: 文案 } 或 Promise；字符串函数体需 env.trusted。',
+      ),
       canAccessSuperData: doc('canAccessSuperData', 'Form', '默认 true：同名父字段映射到表单项。父域其它字段默认不进本域。'),
       mode: doc('mode', 'Form', 'normal / horizontal / inline。'),
       horizontal: doc('horizontal', 'Form', 'horizontal 时标签列：left/right 12 栏，leftFixed xs/sm/md/lg/true，justify。'),

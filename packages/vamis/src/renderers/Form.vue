@@ -57,6 +57,8 @@ import {
   useScoped,
   provideScoped,
   validateValue,
+  compileFormOnValidate,
+  runFormOnValidate,
   type ChangeReason,
   type SchemaCollection,
   type SchemaObject,
@@ -526,7 +528,7 @@ async function doAction(action: unknown) {
     return
   }
   if (type === 'validate') {
-    validate()
+    await validateAsync()
     return
   }
   if (type === 'submit') {
@@ -626,7 +628,7 @@ function flushPendingFields() {
   for (const flush of flushHooks) flush()
 }
 
-function validate(extraRequired: string[] = []): boolean {
+function collectValidate(extraRequired: string[] = []): boolean {
   flushPendingFields()
   store.errors = {}
   let ok = true
@@ -676,11 +678,33 @@ function validate(extraRequired: string[] = []): boolean {
       store.errors.__form = message
     }
   }
+  return ok
+}
+
+function isThenable(value: unknown): value is Promise<boolean | string> {
+  return !!value && typeof value === 'object' && 'then' in value
+}
+
+/** 同步 boolean，给 Combo 单测 / action.required / Wizard。异步 pending 跳过。 */
+function validate(extraRequired: string[] = []): boolean {
+  let ok = collectValidate(extraRequired)
   for (const validatePending of pendingValidators.values()) {
     const result = validatePending()
-    if (result && typeof result === 'object' && 'then' in result) continue
+    if (isThenable(result)) continue
     if (result !== true) ok = false
   }
+  void emitFormEvent(ok ? 'validateSucc' : 'validateError')
+  return ok
+}
+
+/** 独立异步契约：await FormItem.validate / Form.onValidate / pending。 */
+async function validateAsync(extraRequired: string[] = []): Promise<boolean> {
+  let ok = collectValidate(extraRequired)
+  for (const validatePending of pendingValidators.values()) {
+    const result = await validatePending()
+    if (result !== true) ok = false
+  }
+  if (Object.keys(store.errors).length) ok = false
   void emitFormEvent(ok ? 'validateSucc' : 'validateError')
   return ok
 }
@@ -742,22 +766,11 @@ async function submit(closeDialog = true): Promise<boolean> {
   if (props.schema.trimValues === true) {
     store.data = trimDeep(store.data) as Record<string, any>
   }
-  if (!validate()) {
-    setDialogStatus({ loading: false, error: validationFailedMessage() })
-    env.notify('error', validationFailedMessage())
+  if (!(await validateAsync())) {
+    const pendingMessage = Object.values(store.errors).find((item) => item) || validationFailedMessage()
+    setDialogStatus({ loading: false, error: pendingMessage })
+    env.notify('error', pendingMessage)
     return false
-  }
-  for (const validatePending of pendingValidators.values()) {
-    const pendingResult = await validatePending()
-    if (pendingResult !== true) {
-      const message =
-        typeof pendingResult === 'string'
-          ? pendingResult
-          : validationFailedMessage()
-      setDialogStatus({ loading: false, error: message })
-      env.notify('error', message)
-      return false
-    }
   }
   let remoteOk = true
   for (const item of formItems()) {
@@ -923,7 +936,34 @@ const formApi = {
   },
   submit,
   validate,
+  validateAsync,
 }
+
+const formOnValidateKey = Symbol('form-on-validate')
+
+async function runFormOnValidateHook() {
+  const fn = compileFormOnValidate(props.schema.onValidate, env.trusted === true)
+  if (!fn) return true
+  const names = formItems()
+    .map((item) => item.name)
+    .filter((name): name is string => typeof name === 'string' && !!name)
+  const extra = await runFormOnValidate(fn, store.data, formApi, names)
+  let failed = false
+  for (const [key, message] of Object.entries(extra)) {
+    if (key === '__form' && message === '') {
+      failed = true
+      if (!store.errors.__form) store.errors.__form = validationFailedMessage()
+      continue
+    }
+    if (message) {
+      store.errors[key] = message
+      failed = true
+    }
+  }
+  return failed ? false : true
+}
+
+registerPendingValidator(formOnValidateKey, runFormOnValidateHook)
 
 provideForm({
   store,

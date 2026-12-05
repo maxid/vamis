@@ -4,8 +4,8 @@ title: FormItem 表单项通用
 
 # FormItem 表单项通用
 
-::: info 实现进度 90% · 进行中
-路径值、`requiredOn`、`validateOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（含选择器 `limit`，脱离 Form 也读当前数据链）、事件动作 `static` / `nonstatic`、`submitOnChange`、`validateApi`、提交接口 `errors`、`autoFill`（不含参照录入弹层）、`validations` / `validationErrors`（含默认 `validate.*` key）。未写 `label` 仍占标签列（`label: false` 才去掉）。窄屏 ≤767 默认 `normal` 也改成标签 28% 与控件同行（对齐 Amis Form-item）。缺 combo/table 路径级报错、`autoFill.showSuggestion`。
+::: info 实现进度 91% · 进行中
+路径值、`requiredOn`、`validateOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（含选择器 `limit`，脱离 Form 也读当前数据链）、事件动作 `static` / `nonstatic`、`submitOnChange`、`validateApi`、提交接口 `errors`、`autoFill`（不含参照录入弹层）、`validations` / `validationErrors`（含默认 `validate.*` key）、表单项 `validate`（函数 / 受信任字符串，可 Promise；对齐 wrapControl，只有字符串 / 字符串数组才报错）。未写 `label` 仍占标签列（`label: false` 才去掉）。窄屏 ≤767 默认 `normal` 也改成标签 28% 与控件同行（对齐 Amis Form-item）。缺 table 路径级报错、`autoFill.showSuggestion`。
 :::
 
 > 所有派生自 FormItem 的组件，都具有 FormItem 的特性。FormItem 不是独立 `type`，字段仍然用各自的 `type`（`input-text`、`select`…）。
@@ -878,7 +878,24 @@ isUrl 可以配置如下参数
 
 ### 自定义校验函数
 
-可以自己写代码扩展表单验证，请参考 [这里](/extend/custom#扩展表单验证)
+可以自己写代码扩展表单验证，请参考 [这里](/extend/custom#扩展表单验证)（`addRule`）。
+
+表单项还可以写 `validate`：函数或字符串函数体，参数是 `values, value, name`。对齐 Amis wrapControl：只有返回 **字符串 / 字符串数组** 才当错误；`true` / `false` / 空都不写错误。可以 `return` 一个 Promise。字符串函数体只在 `env.trusted` 时编译（文档预览 / 对照已打开）。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "debug": true,
+  "body": [
+    {
+      "type": "input-text",
+      "name": "city",
+      "label": "城市",
+      "validate": "if (value === '北京') return true; return '只能填北京'"
+    }
+  ]
+}
+```
 
 ## 服务端校验
 
@@ -1028,6 +1045,7 @@ body:
 | required | `boolean` | | 是否为必填 |
 | requiredOn | [表达式](/concepts/expression) | | 当前表单项是否为必填的条件 |
 | validations | `object` \| `string` | | 表单项值格式验证，支持设置多个，多个规则用英文逗号隔开 |
+| validate | `string` \| `Function` | | 自定义校验 `(values, value, name)`。返回字符串 / 字符串数组才报错，可 Promise。字符串函数体需 `env.trusted` |
 | validationErrors | `object` | | 自定义校验文案，可用 `$1` 或 `validate.*` key |
 | validateOnChange | `boolean` | | 改值即校验；表单级也可开 |
 | validateApi | [API](/types/api) | | 表单项校验接口 |
@@ -1108,5 +1126,5 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 已接路径值、`requiredOn`、`validateOnChange`、`submitOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（选择器 `limit` → `tags` / `words`）、事件动作 `static` / `nonstatic`、`disabled` / `hidden`、`validateApi`、提交 `errors`、`autoFill`（无弹层）、`debug`、`validations` / `validationErrors`（对象与逗号字符串、`$1`、默认 `validate.*` key、中文文案、`isUrl.schemes`）。未写 `label` 仍占水平表单标签列；`button-toolbar` 是表单项，`button` / `action` 不是。默认 `mode: normal` 标签在上；`mode: inline` 项并排且项内左右；`type: group` 把 `mode` 传给子项。链接走 `--link-color` `#2468f2`、无下划线。属性表四列对齐 Amis（类型链到 `/types/`、`/concepts/`），并保留 Vamis 字段（`mode` / `size` / `staticOn` / `hidden` / `validationErrors` 等）。没有 Amis 版本列，也不链到 Amis 示例页。
+- 已接路径值、`requiredOn`、`validateOnChange`、`submitOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（选择器 `limit` → `tags` / `words`）、事件动作 `static` / `nonstatic`、`disabled` / `hidden`、`validateApi`、提交 `errors`、`autoFill`（无弹层）、`debug`、`validations` / `validationErrors`（对象与逗号字符串、`$1`、默认 `validate.*` key、中文文案、`isUrl.schemes`）、表单项 `validate`（函数 / 受信任字符串，可 Promise）。未写 `label` 仍占水平表单标签列；`button-toolbar` 是表单项，`button` / `action` 不是。默认 `mode: normal` 标签在上；`mode: inline` 项并排且项内左右；`type: group` 把 `mode` 传给子项。链接走 `--link-color` `#2468f2`、无下划线。属性表四列对齐 Amis（类型链到 `/types/`、`/concepts/`），并保留 Vamis 字段（`mode` / `size` / `staticOn` / `hidden` / `validationErrors` 等）。没有 Amis 版本列，也不链到 Amis 示例页。
 - 未接：`autoFill.showSuggestion` 参照录入（含 `trigger` / `mode` / `labelField` / `position` / `size` / `columns` / `filter`）、`autoFill.silent`、Combo/Table 路径级服务端报错、`staticClassName` / `staticLabelClassName` / `staticInputClassName`。

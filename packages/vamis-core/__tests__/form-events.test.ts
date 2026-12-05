@@ -56,6 +56,25 @@ describe('form lifecycle / submission', () => {
     expect(item).toContain('attachFormItemValidate')
   })
 
+  it('awaits schema validate / onValidate through validateAsync', () => {
+    expect(vue).toContain('async function validateAsync(')
+    expect(vue).toContain('compileFormOnValidate')
+    expect(vue).toContain('runFormOnValidate')
+    expect(vue).toContain('await validateAsync()')
+    expect(vue).toContain('if (!(await validateAsync()))')
+    const item = read('../../vamis/src/renderers/FormItem.vue')
+    expect(item).toContain('compileSchemaValidate')
+    expect(item).toContain('runSchemaValidate')
+    expect(item).toContain('schema.validate')
+    const run = read('../src/actions/run.ts')
+    expect(run).toContain('validateAsync')
+    const doc = read('../../../website/src/components/form/formitem.md')
+    expect(doc).toContain('### 自定义校验函数')
+    expect(doc).toContain('"validate":')
+    const formDoc = read('../../../website/src/components/form/index.md')
+    expect(formDoc).toContain('onValidate:')
+  })
+
   it('polls initApi / asyncApi until finished', () => {
     expect(vue).toContain('scheduleInitInterval')
     expect(vue).toContain('silentPolling')

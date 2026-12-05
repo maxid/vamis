@@ -1,6 +1,6 @@
 # Form 表单 · `form` 设计
 
-> 状态：**进行中 94%** · 复杂度：**XL 特重**
+> 状态：**进行中 95%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form) · Amis：`/zh-CN/components/form`
 > 盘点日期：2026-11-18。本文是**研发设计文档**；属性 / 事件 / 动作全表以在线文档为准，这里只写实现必须遵守的边界、状态机与验收口径。
 
@@ -10,7 +10,7 @@ Form 是 Vamis 表单项的根数据域与提交/校验壳。它自身不画具�
 
 1. **数据域**：父数据、`schema.data`、初始化值、`canAccessSuperData`、Scope 与表单 store 的边界；
 2. **注册生命周期**：`initApi` → `inited` → 子项注册 → 提交/重置/清空；
-3. **校验**：本地 `validateValue`、异步 `validateApi`、`rules` 组合校验、错误回填；
+3. **校验**：本地 `validateValue`、表单项 `validate` / 表单 `onValidate`（可 Promise）、异步 `validateApi`、`rules` 组合校验、错误回填；
 4. **提交时序**：校验 → 远程提交 → 数据合并 / `target` / `reload` → `submit` / `submitSucc` / `submitFail` → 持久化 / 重定向 / 关闭弹层；
 5. **嵌套与浮层**：顶层 `<form>`、嵌套降级 `<div>`、弹层内表单绑定。
 
@@ -110,6 +110,7 @@ setData(values, replace, reason)
 reload(extra, replace)
 submit()
 validate()
+validateAsync()
 reset()
 clear()
 ```
@@ -140,8 +141,9 @@ props.data + schema.data + initFormStoreData
 
 ### 4.3 校验与提交
 
-- `validate()`：先清 `store.errors`，遍历可见且有 `name` 的表单项，`validateValue` → `store.errors[name]`；`rules` 表达式失败按 `name` / `__form` 回填；派发 `formItemValidate*` 和 `validateSucc/Error`。
-- `submit()`：`trimValues` → `validate()` → 逐项 `validateApi` → `target` / `api`；远程成功 `mergeApiData` + Scope merge，派发 `submit` / `submitSucc`；失败回填字段错误并派发 `submitFail`。
+- `validate()`：先清 `store.errors`，遍历可见且有 `name` 的表单项，`validateValue` → `store.errors[name]`；`rules` 表达式失败按 `name` / `__form` 回填；同步 pending（Combo unique / 行校验）一并跑，thenable 跳过；派发 `formItemValidate*` 和 `validateSucc/Error`。返回同步 boolean（Combo 单测 / `action.required` / Wizard）。
+- `validateAsync()`：同一套内置规则后 **await 全部 pending**（FormItem `validate`、Form `onValidate`、InputFile、Combo unique）。`true` / `false` / `undefined` 不是错误，只有字符串 / 非空数组才写 `store.errors`。
+- `submit()`：`trimValues` → `validateAsync()` → 逐项 `validateApi` → `target` / `api`；远程成功 `mergeApiData` + Scope merge，派发 `submit` / `submitSucc`；失败回填字段错误并派发 `submitFail`。`validate` 动作同样走 `validateAsync`，不要再另跑一遍 pending。
 - 成功提示遵循 Amis `FormStore.saveRemote`：优先非空接口 `msg`，其次显式 `messages.saveSuccess`，最后 `defaultMsg`；三者都为空时不生成“保存成功”。feedback 的 `visibleOn` 只控制二级反馈弹框，不能替代 Form 的消息判定。
 - `debug` 对齐 Amis `renderBody`：在 Form body 顶部渲染 `type: json`，传入当前公开数据、`ellipsisThreshold: 120` 和 `debugConfig`。使用轻量递归 `JsonNode`，不加载 Monaco；语法 token、键引号、类型徽标和折叠由普通 Json 渲染器负责。debug 内文字使用 14px / 21px 等宽排版，根对象展开显示 `{ N items` 与闭合括号，收起显示 `{ ... } N items`，折叠钮对齐 `rjv-default` 的方形 `+/-`，内层 JSON 不再叠加边框或 12px scroll padding。
 
@@ -165,9 +167,9 @@ props.data + schema.data + initFormStoreData
 
 ## 6. 当前状态与缺口
 
-- TODO：主路径已对齐（initApi / 提交 API / 校验 / 重置 / 调试 / 生命周期事件 / rules / submitOnInit / submitOnChange / resetAfterSubmit / redirect / messages / trimValues / persistData / preventEnterSubmit / autoFocus / static / target / reload / debug / canAccessSuperData / inheritData / 水平比例与 `labelWidth`（表单项 > 表单，horizontal / inline / row） / `columnCount` / `validate` / `validateFormItem` / `clearError` / `interval` / `silentPolling` / `stopAutoRefreshWhen` / `initAsyncApi` / `asyncApi` / `asyncApiFinished` / `affixFooter` / `promptPageLeave` / `closeDialogOnSubmit`）。
-- 对照记录：桌面 / 移动 **44/61**（P0 0，2026-12-04 closeDialogOnSubmit 刀后重跑；余项多为事件动作探针 `rendered` 假红）。
-- 缺：combo 独立域。
+- TODO：主路径已对齐（initApi / 提交 API / 校验 / 重置 / 调试 / 生命周期事件 / rules / submitOnInit / submitOnChange / resetAfterSubmit / redirect / messages / trimValues / persistData / preventEnterSubmit / autoFocus / static / target / reload / debug / canAccessSuperData / inheritData / 水平比例与 `labelWidth`（表单项 > 表单，horizontal / inline / row） / `columnCount` / `validate` / `validateFormItem` / `clearError` / `interval` / `silentPolling` / `stopAutoRefreshWhen` / `initAsyncApi` / `asyncApi` / `asyncApiFinished` / `affixFooter` / `promptPageLeave` / `closeDialogOnSubmit` / FormItem `validate` / Form `onValidate` / `validateAsync`）。
+- 对照记录：桌面 / 移动 **43/62**（P0 1：`form-default` Amis `rendered=false` 探针；新 `onValidate` 活示例过了）。
+- 缺：InputTable 行内校验（另刀，不与 Form 混批）。Combo 独立域已接，文档尚未逐章节双站核完。
 - 文档已标：`submit` 事件在 Vamis 是先校验保存后触发，与 Amis 不同；`submitText: ""` / body 自带动作 / `wrapWithPanel: false` 的按钮规则。
 
 ## 7. 验收计划与完成度
@@ -198,8 +200,8 @@ props.data + schema.data + initFormStoreData
 
 ## 8. 后续
 
-1. combo 独立域属于 D1/Combo，不在 Form 内硬塞。
-2. 不要把 Form 推到 100%：异步自定义规则仍缺。Combo unique 远程已接。
+1. Combo 独立域属于 Combo，不在 Form 内硬塞。
+2. 不要把 Form 推到 100%：InputTable 行内校验另刀；Combo 文档尚未逐章节双站核完。异步自定义规则已接。
 
 ---
 

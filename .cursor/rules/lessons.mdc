@@ -212,9 +212,15 @@ alwaysApply: true
 
 ### 表单校验动作的 outputVar 是对象，不要写 boolean；FormItem 不要另注册同 id
 - 踩过：Vamis `validate` 曾写 `{ error: !valid }`，文档活示例 `|json` 和 Amis 对不上。Amis CmptAction 成功是 `error: ''`，失败是校验失败文案 + `errors` 字段数组。若 FormItem 再用同一个 `id` 注册一份 scoped API，会排在控件前面，`setValue` 丢 `setData`。
-- 稳定做法：`validate` / `submit` 的 `outputVar` 对齐 Amis：成功 `{ error: '', payload }`，失败 `{ error: Form.validateFailed, errors: { name: [msg] }, payload }`。`validateFormItem` 是 `{ error, value }`。把 `validateFormItem` 挂到控件已有的 scoped 对象上，不要让 FormItem 再 register 一次。`Form.validate()` 继续返回同步 boolean，不要改成 Promise。
+- 稳定做法：`validate` / `submit` 的 `outputVar` 对齐 Amis：成功 `{ error: '', payload }`，失败 `{ error: Form.validateFailed, errors: { name: [msg] }, payload }`。`validateFormItem` 是 `{ error, value }`。把 `validateFormItem` 挂到控件已有的 scoped 对象上，不要让 FormItem 再 register 一次。`Form.validate()` 继续返回同步 boolean，不要改成 Promise。异步自定义规则走独立 `validateAsync()`。
 - 触及：`form` FormItem `action`
 - 规则：Amis `CmptAction.ts` / `Form.tsx` `actionType === 'validate'`；`packages/vamis-core/src/actions/run.ts`
+
+### Form 自定义校验走 validateAsync，不要把 validate() 改成 Promise
+- 踩过：Amis wrapControl `schema.validate` / Form `onValidate` 是 `addHook` + promisify；Vamis Combo 单测 / `action.required` / Wizard 依赖同步 boolean。把 `validate()` 改成 async 会整片红。submit 若先 `validate()` 再另跑 pending，还会提前派 `validateSucc`。
+- 稳定做法：`validate()` 仍返回 boolean，thenable pending 跳过。独立 `validateAsync()` await 全部 pending（FormItem `validate` / Form `onValidate` / InputFile / Combo unique）。submit 与 `validate` 动作只走 `validateAsync`，不要再另跑一遍。字符串函数体仅 `env.trusted`；只有 string / 非空 array 才当错误（`true` / `false` / `undefined` 都不失败）。参数对齐 wrapControl：`(values, value, name)`。
+- 触及：`form` FormItem
+- 规则：Amis `wrapControl.tsx` / `Form.tsx` `onValidate`；`packages/vamis-core/src/utils/form-validate.ts`
 
 ### Panel 的 control className 与 subFormMode 都是局部覆盖
 - 踩过：只接 `headerClassName` / `bodyClassName` / `actionsClassName`，漏掉 Amis 的 `*ControlClassName`；`actionsControlClassName` 只打 actions 没打 footer。另一个误区是把 `subFormMode` 写到全表单或直接改外层 FormContext，导致 Panel 外的字段也变布局。
