@@ -7,6 +7,7 @@ import {
   comboApplyRadio,
   comboChildSchema,
   comboItemMode,
+  comboRowRequestData,
   comboRowScaffold,
   comboValidateRows,
   createVamisEvent,
@@ -14,6 +15,8 @@ import {
   eventEvalData,
   filterTpl,
   getByPath,
+  isEffectiveApi,
+  requestApi,
   resolveValue,
   runOnEvent,
   setPathValue,
@@ -231,6 +234,12 @@ function pickCondition(row: Record<string, any>) {
 function schemaNodesForRow(row: Record<string, any>) {
   const condition = pickCondition(row)
   return condition ? asArray(condition.items) : editFields.value
+}
+
+function rowItems(row: Record<string, any>): SchemaObject[] {
+  return schemaNodesForRow(row).filter(
+    (node): node is SchemaObject => !!node && typeof node === 'object' && !Array.isArray(node),
+  )
 }
 
 function nodesForRow(row: Record<string, any>, index: number) {
@@ -531,15 +540,39 @@ function resetCombo() {
 async function remove(index: number) {
   if (!canRemove.value) return
   const item = rows.value[index]
-  const next = rows.value.filter((_, i) => i !== index)
-  persist(next)
-  await emitComboEvent('delete', {
+  if (!item) return
+  const current = rows.value.map((row) => ({ ...row }))
+  const event = await emitComboEvent('delete', {
     key: index,
     index,
     item,
-    value: serializeRows(next),
-    [String(props.schema.name || '')]: serializeRows(next),
+    value: serializeRows(current),
+    [String(props.schema.name || '')]: serializeRows(current),
   })
+  if (event.prevented) return
+  const ctx = comboRowRequestData(parentData.value, item)
+  const deleteApi = props.schema.deleteApi
+  if (isEffectiveApi(deleteApi, ctx)) {
+    const confirmText = props.schema.deleteConfirmText
+      ? String(filterTpl(String(props.schema.deleteConfirmText), ctx) ?? '')
+      : env.translate('deleteConfirm')
+    if (!(await env.confirm(confirmText))) return
+    const result = await requestApi(deleteApi, { env, data: ctx, reason: 'action' })
+    if (result.skipped) return
+    if (!result.ok) {
+      const apiObj = deleteApi && typeof deleteApi === 'object' ? deleteApi : undefined
+      if (!apiObj?.silent) {
+        env.notify(
+          'error',
+          (typeof apiObj?.messages?.failed === 'string' && apiObj.messages.failed)
+            ? String(filterTpl(apiObj.messages.failed, ctx) ?? '')
+            : env.translate('deleteFailed'),
+        )
+      }
+      return
+    }
+  }
+  persist(rows.value.filter((_, i) => i !== index))
 }
 
 function persistCurrent() {
@@ -829,6 +862,7 @@ useSortableDrag({
             :on-radio-change="handleRadioChange"
             :super-data="parentData"
             :can-access-super-data="canAccessSuperData"
+            :items="rowItems(row)"
           >
             <FormRow
               v-if="itemMode === 'row'"
@@ -914,6 +948,7 @@ useSortableDrag({
               :super-data="parentData"
               :can-access-super-data="canAccessSuperData"
               :field-errors="memberErrors[entry.index]"
+              :items="rowItems(entry.row)"
             >
               <FormRow
                 v-if="itemMode === 'row'"

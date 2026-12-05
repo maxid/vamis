@@ -50,6 +50,22 @@ export function comboRowScaffold(
   return {}
 }
 
+/**
+ * Amis Combo deleteItem 用 `createObject(data, value[key])`（父域在原型上）。
+ * Vamis `filterTpl` 只读自有字段，所以这里摊成可枚举副本，行字段覆盖父域。
+ */
+export function comboRowRequestData(parent: PlainObject, row: unknown): PlainObject {
+  const own = row && typeof row === 'object' && !Array.isArray(row)
+    ? { ...(row as PlainObject) }
+    : {}
+  return { ...parent, ...own }
+}
+
+export function comboChildByName(items: SchemaObject[], name: string): SchemaObject | undefined {
+  if (!name) return undefined
+  return items.find((item) => String(item.name || '') === name)
+}
+
 export function comboValidateRows(
   items: SchemaObject[],
   rows: unknown[],

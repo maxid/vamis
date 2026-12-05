@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comboRowScaffold, comboValidateRows } from '../src/utils/combo'
+import { comboChildByName, comboRowRequestData, comboRowScaffold, comboValidateRows } from '../src/utils/combo'
 
 describe('comboRowScaffold', () => {
   it('copies the top-level scaffold object for a new Combo row', () => {
@@ -26,6 +26,32 @@ describe('comboRowScaffold', () => {
   it('uses scaffold or empty string in flat mode', () => {
     expect(comboRowScaffold({ type: 'combo', scaffold: 'x' }, { flat: true })).toBe('x')
     expect(comboRowScaffold({ type: 'combo' }, { flat: true })).toBe('')
+  })
+})
+
+describe('comboRowRequestData', () => {
+  it('puts row fields over parent data for Combo item APIs', () => {
+    const ctx = comboRowRequestData({ kind: 'parent', keep: 1 }, { kind: 'fruit', id: 9 })
+    expect(ctx.kind).toBe('fruit')
+    expect(ctx.id).toBe(9)
+    expect(ctx.keep).toBe(1)
+    expect(Object.prototype.hasOwnProperty.call(ctx, 'kind')).toBe(true)
+    expect(Object.prototype.hasOwnProperty.call(ctx, 'keep')).toBe(true)
+  })
+})
+
+describe('comboChildByName', () => {
+  it('finds the Combo item schema by name', () => {
+    expect(
+      comboChildByName(
+        [
+          { type: 'input-text', name: 'code' },
+          { type: 'input-text', name: 'title' },
+        ],
+        'title',
+      ),
+    ).toEqual({ type: 'input-text', name: 'title' })
+    expect(comboChildByName([{ type: 'input-text', name: 'code' }], 'missing')).toBeUndefined()
   })
 })
 
