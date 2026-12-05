@@ -28,7 +28,7 @@ Cursor 可能把 `PLAYWRIGHT_BROWSERS_PATH` 指到空的 sandbox-cache，报 `Ex
 PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" pnpm compare --page <type>
 ```
 
-对照默认浅色、不打开 hover 浮层。深色 Tooltip / PopOver / 下拉要对文档站手核，口径见 `.cursor/rules/style.mdc`「深色主题」。
+对照默认浅色、不打开 hover 浮层。深色 Tooltip / PopOver / 下拉要对文档站手核，口径见 `.cursor/rules/style.mdc`「深色主题」。**对照 pass 不能代替 Amis 验图 / 录像**：本刀改动的活示例必须拍 Amis 对应部分 + Vamis 同一交互，见 `.cursor/rules/amis-visual-verify.mdc`。
 
 ## 禁止
 
@@ -36,7 +36,8 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" pnpm compare --pag
 - 为对照去重改甲/乙文案（见 `.cursor/rules/site.mdc`）
 - 提交 `compare-cases.js`、`dist/sdk.js`、`dist/sdk.css`、chunks 等生成资产
 - 手改 `compare-cases.js` 冒充重新收割
-- 对照过了就当深色浮层也过了（对照不切 `.dark`、不探 tooltip）
+- 对照过了就当深色浮层 / 文档站 / 文案也过了（对照不切 `.dark`、不探 tooltip、不对活示例文案）
+- 只跑对照、不拍 Amis 对应示例就声称视觉完成（见 `amis-visual-verify.mdc`）
 
 ## 回写
 

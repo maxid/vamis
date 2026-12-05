@@ -19,7 +19,7 @@ alwaysApply: true
 
 - 状态：`已完成` / `进行中` / `未开始`
 - callout：已完成 → `tip`；未开始 → `danger`；进行中且 ≥80 → `info`（接近标准）；≥40 → `warning`（主路径）；否则 `danger`（占位/精简）
-- **80% 门槛**：必须双站逐章节核过，剩余缺口可数。禁止用「文档主路径已对齐 + 缺 themeCss」进 80。对照条数全过也不能当 80%
+- **80% 门槛**：必须双站逐章节核过（Amis 对应示例截图或录像，见 `amis-visual-verify.mdc`），剩余缺口可数。禁止用「文档主路径已对齐 + 缺 themeCss」进 80。对照条数全过也不能当 80%
 - **已注册 ≠ 已完成**。只有文档主路径对齐才能标「已完成」/ 100%
 - 组件页由 `website/scripts/gen-component-pages.mjs` 读 P0 TODO 生成；手写页（`page` / `container`、types、concepts、start、style、extend）手改本条
 - **章节顺序对标 Amis**：组件页示例章节按 Amis 同名页主路径顺序排列；「与 Amis 的差异」/「和 Amis 文档的差异」必须是最后一节，放在属性表、事件表、动作表之后。生成器负责归位，禁止把差异节插在示例或表格中间

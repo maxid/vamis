@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
-import { serviceRemoteSchema } from '../src/utils/service'
+import { describe, expect, it, vi } from 'vitest'
+import { initServiceDataProviders, serviceRemoteSchema } from '../src/utils/service'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => readFileSync(resolve(here, rel), 'utf8')
@@ -21,6 +21,10 @@ describe('service', () => {
       'rebuild',
       'setData',
       'data-vamis-service',
+      'runDataProvider',
+      "runDataProvider('inited')",
+      "runDataProvider('onApiFetched')",
+      "runDataProvider('onSchemaApiFetched')",
     ]) {
       expect(vue).toContain(token)
     }
@@ -49,6 +53,44 @@ describe('service', () => {
       { type: 'input-text', name: 'author' },
     ])
   })
+  it('compiles trusted string dataProvider and skips it when untrusted', async () => {
+    const setData = vi.fn()
+    const trusted = initServiceDataProviders('setData({ now: "ok" })', true)
+    await trusted.inited?.({}, setData, {})
+    expect(setData).toHaveBeenCalledWith({ now: 'ok' })
+    expect(initServiceDataProviders('setData({ now: "nope" })', false)).toEqual({})
+  })
+
+  it('keeps function dataProvider without trusted and maps event collection', async () => {
+    const fn = vi.fn()
+    const fromFn = initServiceDataProviders(fn, false)
+    await fromFn.inited?.({ n: 1 }, () => {}, { notify: true })
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn.mock.calls[0][0]).toEqual({ n: 1 })
+
+    const setData = vi.fn()
+    const mapped = initServiceDataProviders(
+      {
+        inited: 'setData({ a: 1 })',
+        onApiFetched: 'setData({ b: data.n + 1 })',
+        bogus: 'setData({ c: 3 })',
+      },
+      true,
+    )
+    expect(Object.keys(mapped).sort()).toEqual(['inited', 'onApiFetched'])
+    await mapped.onApiFetched?.({ n: 8 }, setData, {})
+    expect(setData).toHaveBeenCalledWith({ b: 9 })
+  })
+
+  it('returns a cleanup function from async dataProvider strings', async () => {
+    const providers = initServiceDataProviders(
+      'const timer = 1; return () => { timer }',
+      true,
+    )
+    const cleanup = await providers.inited?.({}, () => {}, {})
+    expect(typeof cleanup).toBe('function')
+  })
+
   it('doc covers service chapters', () => {
     const doc = read('../../../website/src/components/service.md')
     for (const heading of [
@@ -69,5 +111,8 @@ describe('service', () => {
     ]) {
       expect(doc).toContain(heading)
     }
+    expect(doc).toContain('```schema')
+    expect(doc).toMatch(/"dataProvider":\s*"setData/)
+    expect(doc).not.toMatch(/dataProvider[\s\S]{0,240}尚未接入/)
   })
 })

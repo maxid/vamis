@@ -264,11 +264,11 @@ alwaysApply: true
 - 触及：`tooltip-wrapper` SchemaNode `toast`
 - 规则：`.cursor/rules/site.mdc`；`website/src/types/`
 
-### 对照过了 ≠ 文档站对齐；必须并排开两边同路径页
-- 踩过：`pnpm compare --page tooltip` 11/11，文档示例仍是短文案、无 FA 图标十字布局；浮层皮肤也偏。对照默认不打开 hover 浮层、不对活示例文案。用户每次都要贴 Amis / Vamis 两个 URL。
-- 稳定做法：改组件或活示例，声称完成前打开 Amis `localhost:8888/zh-CN/components/<type>` 与 Vamis `localhost:5173/components/<type>`（路径以侧栏为准，tooltip 是 `/tooltip` 不是 `/tooltip-wrapper`）。对：示例文案、图标、布局、打开后的浮层盒模型。不要等用户提醒。
+### 对照过了 ≠ 文档站对齐；必须拍 Amis 对应示例
+- 踩过：`pnpm compare --page tooltip` 11/11，文档示例仍是短文案、无 FA 图标十字布局；浮层皮肤也偏。对照默认不打开 hover 浮层、不对活示例文案。只开两边页面或只读 CDP 文本也会漏肉眼差。用户每次都要贴 Amis / Vamis 两个 URL。
+- 稳定做法：改组件或活示例，声称完成前打开 Amis `localhost:8888/zh-CN/components/<type>` 与 Vamis `localhost:5173/components/<type>`（路径以侧栏为准，tooltip 是 `/tooltip` 不是 `/tooltip-wrapper`）。对本刀章节 **先拍 Amis、再拍 Vamis 同一交互**（静态截图；浮层 / 动画 / 轮询用打开后截图或短录像），放进当轮回复。对：示例文案、图标、布局、打开后的浮层盒模型。不要等用户提醒。
 - 触及：`tooltip-wrapper` `action` `button` `badge` `remark` FormItem `popOver` 及所有有文档活示例的 type
-- 规则：`.cursor/rules/amis-lookup.mdc`；`.cursor/rules/update-progress.mdc`
+- 规则：`.cursor/rules/amis-visual-verify.mdc`；`.cursor/rules/amis-lookup.mdc`
 
 ### CRUD 普通列也要走 PopOverHost，卡片合成 tpl 要带上 popOver
 - 踩过：Table 包了宿主，CRUD 自写单元格把无 type 列收成纯 span；`cardFieldValueSchema` 合成 `{type:tpl}` 时丢掉 `popOver`。文档 CRUD / cards 示例没有放大镜。
@@ -905,6 +905,12 @@ alwaysApply: true
 - 稳定做法：行内 `</span>{{ label }}` 紧贴，不要换行；量宽时对 `textContent` 里的空白节点。
 - 触及：`tag`
 - 规则：本文
+
+### Tpl wrapperComponent 认 p，块级时包装层不要 inline
+- 踩过：Service `dataProvider` 事件示例写 `wrapperComponent: p`，Vamis 只认 div/span，三个 tpl 挤成一行。就算内层换成 p，外层 `div.vamis-node.inline` 仍会并排。
+- 稳定做法：`tplWrapperTag` 白名单（含 `p`）；`p` / `div` 等块级标签时 `isInlineSchema` 为 false，包装层块级。不要改文档 schema 去凑外观。
+- 触及：`tpl` `service`
+- 规则：Amis `Tpl.tsx` `wrapperComponent`；`packages/vamis-core/src/utils/tpl.ts`
 
 ### 图标走 resolveIcon，字形走字体
 - 踩过：用 `/` 判断 URL（Amis 看 `.`）；CSS mask 给每个 `fa-*` 画一套；`fa fa-plus` 再叠 `vendor: fa`；未写 `label` 补了「按钮」。
@@ -1748,6 +1754,12 @@ alwaysApply: true
 - 稳定做法：`startPolling` 只在 `interval >= 1000` 时 `setInterval`，每次先 `evalExpression(stopAutoRefreshWhen, data)`，命中就 `clearInterval`；轮询 reload 把 `silentPolling` 传给 `fetchOne` 决定是否置 `store.fetching`；api / schemaApi 请求完成无论成败都派发 `fetchInited` / `fetchSchemaInited`（带 responseData/Status/Msg/error），挂载后先发 `init`；失败始终 toast，`showErrorMsg` 只控制顶部 Alert（`false` 对齐 Amis「仅保留 toast」），`messages.fetchSuccess` 才成功提示。卸载时 `onBeforeUnmount(stopPolling)`。
 - 触及：`service`
 - 规则：`packages/vamis/src/renderers/Service.vue`；Amis `Service.tsx`
+
+### Service dataProvider 字符串只 trusted；onApiFetched 不跟轮询
+- 踩过：把 `onApiFetched` 挂进共用 `reload` 会让 `interval` 每秒跑一遍外部函数；字符串 `Function` 未开 trusted 会当 XSS。
+- 稳定做法：对齐 Amis `initFetch`。字符串走 `AsyncFunction(data, setData, env)`，仅 `env.trusted`；函数类型不看 trusted。`inited` 与首次请求并行；`onApiFetched` / `onSchemaApiFetched` 只在挂载那一次 initFetch 后；轮询和动作 `reload` 不跑。返回函数卸载时执行。`rebuild` 再跑 `inited`。
+- 触及：`service`
+- 规则：Amis `Service.tsx` `initDataProviders` / `runDataProvider`；`packages/vamis-core/src/utils/service.ts`
 
 ### Form 轮询走 until() 源码默认，活示例必须能结束
 - 踩过：Amis 文档写 `checkInterval` 3000、活示例 `asyncApi: /page/initData` 永不 `finished`，提交钮一直转圈。`until()` 未写间隔是 **5000**；Form `initInterval` 是成功后再 `setTimeout`（最小 1000），不是 Service 那种 `setInterval`。

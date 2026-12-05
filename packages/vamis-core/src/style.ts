@@ -1,6 +1,7 @@
 import type { PlainObject } from './types'
 import { evalExpression, filterTpl, resolveValue } from './formula'
 import { imageFillsParent, imageThumbMode } from './utils/image'
+import { tplWrapperIsInline } from './utils/tpl'
 
 const GAP_HELPER =
   /^(m|p)(?:-(t|b|l|r|x|y))?(?:-(none|xxs|xs|sm|base|md|lg|xl|xxl))?$/
@@ -125,11 +126,16 @@ const INLINE_BLOCK_SCHEMA_TYPES = new Set([
   'words',
 ])
 
-export function isInlineSchema(schema?: { type?: string; inline?: unknown } | null): boolean {
+export function isInlineSchema(schema?: { type?: string; inline?: unknown; wrapperComponent?: unknown } | null): boolean {
   if (!schema) return false
+  const type = String(schema.type || '').toLowerCase()
+  if (type === 'tpl' || type === 'html') {
+    if (schema.inline === false) return false
+    return tplWrapperIsInline(schema)
+  }
   if (schema.inline === false) return false
   if (schema.inline === true) return true
-  return INLINE_SCHEMA_TYPES.has(String(schema.type || '').toLowerCase())
+  return INLINE_SCHEMA_TYPES.has(type)
 }
 
 type SchemaDisplayNode = {
