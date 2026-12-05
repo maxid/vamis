@@ -18,6 +18,8 @@ export interface FormApiLike {
   clear?(): void
   clearErrors?(): void
   validate?(extraRequired?: string[]): boolean
+  /** 独立异步校验契约：await 自定义 validate / onValidate / pending。sync `validate()` 仍返回 boolean。 */
+  validateAsync?(extraRequired?: string[]): Promise<boolean>
   validateItem?(name: string): FormItemValidateResult
   doAction?(action: unknown, ctx?: PlainObject): Promise<void> | void
 }

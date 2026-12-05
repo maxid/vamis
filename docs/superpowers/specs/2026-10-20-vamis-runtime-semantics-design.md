@@ -1,7 +1,7 @@
 # Vamis 运行时语义设计（amis 文档对齐）
 
 - 日期：2026-10-20
-- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api 已接；D7–D8 见 [CONTEXT.md](../../../CONTEXT.md)）
+- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api / 异步自定义规则已接；D7–D8 见 [CONTEXT.md](../../../CONTEXT.md)）
 - 范围：数据域、表达式/模板、API、事件动作、表单、CRUD、渲染器契约、扩展、主题/i18n、诊断、IR
 - 参考：`../amis/docs/zh-CN`（amis 6.13.0 / master `43a33ee06`）
 - 关联：
@@ -53,7 +53,7 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 | API | 字符串/对象、method/url/data/headers、GET 拼 query、`normalizePayload` | `requestApi` 已接 sendOn/cache/adaptor/`responseData`/`replaceData`/`messages`/`responseType`/`dataType`/GET `api.data`；page/form/service/select 已接 url 自动刷新。`qsOptions` 常用数组格式已接；全局 adaptor、blob 附件头仍 P1 |
 | Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接；可视化 Debug 面板仍缺 |
 | Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；Combo 行域 scaffold / 嵌套校验 / 子项 api 已接 |
-| Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展 | Combo 行域 scaffold / 嵌套校验 / 子项 api 已接；异步自定义规则未齐 |
+| Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展；FormItem `validate` / Form `onValidate` 走 `validateAsync` | Combo 行域 scaffold / 嵌套校验 / 子项 api 已接；InputTable 行内校验未齐 |
 | CRUD | api/分页/filter/sort/selection/bulkActions/headerToolbar/弹窗编辑；`loadDataOnce` / `syncLocation` / `quickEdit` / 表达式 `matchFunc` 已接；filter 是内嵌独立表单域 | `autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API 仍缺 |
 | Renderer | `registerRenderer({type, alias, component, isFormItem, scope, test, weight, isolateScope})`；`isolateScope` 不再向上查 | 无注入 `dispatch` / `reload`；渲染错误边界已接（D8）；未知 type 仍占位 |
 | Extension | core 已接 `registerRenderer` / `registerAction` / `registerFilter` / `addRule` / `registerTheme` / `registerLocale`；SDK 暴露 `registerRenderer` / `addRule` / `registerTheme` / `registerLocale` | SDK 尚未暴露 action/filter 注册与插件生命周期 |
@@ -491,7 +491,7 @@ export function usePlugin(plugin: VamisPlugin): void
 | 广播/自定义动作 | 有 | 当前根广播总线 + 权重监听已接；自定义字符串脚本仅 trusted | D4 | 主路径完成 |
 | 表单值路径 | `a.b[0]` | `getPathValue` / `setPathValue` | D6 | P0 完成 |
 | 提交合并 | payload.data 入表单域 | `mergeApiData` 已写入表单域 | D3/D6 | P0 完成 |
-| 表单校验 | 规则注册/异步/服务端 | 内置规则 + `addRule` + `validateApi` + 提交 `errors`；Combo 行内校验 / 行 `validateApi` 已接 | D6 | P0 部分（异步自定义规则仍缺） |
+| 表单校验 | 规则注册/异步/服务端 | 内置规则 + `addRule` + `validateApi` + 提交 `errors`；Combo 行内校验 / 行 `validateApi` 已接；FormItem `validate` / Form `onValidate` 走 `validateAsync` | D6 | P0 部分（InputTable 行内校验仍缺） |
 | 隐藏清值 | clearValueOnHidden | Form 已接 | D6 | P0 完成 |
 | CRUD 高级 | loadDataOnce/syncLocation/quickEdit | 三项及表达式 `matchFunc` 已接；`autoGenerateFilter`、JS 函数 `matchFunc`、完整 quickSave API 仍缺 | D10 | P1 部分完成 |
 | 渲染器 API | dispatch/reload/doAction | `test`/`weight`/`isolateScope` 已接；仍无注入 dispatch | D7 | P0 部分 |
@@ -520,7 +520,7 @@ export function usePlugin(plugin: VamisPlugin): void
 
 - 通用 `Scope.track` 依赖收集与去抖；接口 / 表单 `trackExpression` 已接。
 - 动作主路径与监听器高级配置已接；后续主要是诊断与可观测性。
-- 表单：异步自定义校验、InputTable 行内校验。
+- 表单：异步自定义校验已接；余 InputTable 行内校验。
 - CRUD：`autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API。
 - 扩展：插件 API；SDK 暴露 action/filter 注册；locale/theme 注册已接。
 - 主题/i18n：其余 `xxxClassName` 子节点、剩余组件内置文案抽取与 RTL。

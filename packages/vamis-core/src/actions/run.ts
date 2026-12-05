@@ -768,8 +768,8 @@ function registerBuiltinActions() {
   registerAction('validate', async (action, ctx) => {
     const components = actionComponents(action, ctx)
     for (const component of components) {
-      if (!component?.validate) continue
-      const valid = await component.validate()
+      if (!component?.validate && !component?.validateAsync) continue
+      const valid = await (component.validateAsync?.() ?? component.validate?.())
       const payload = component.getData?.() || {}
       writeFormActionResult(action, ctx, !!valid, payload, component.getErrors?.())
       if (!valid) ctx.env.notify('error', failedValidateMessage(ctx))

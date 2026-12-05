@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { Label, cn } from '@vamis/ui'
 import {
   SchemaRenderer,
@@ -20,7 +20,10 @@ import {
   isControlSize,
   resolveClassName,
   statusStaticOf,
+  compileSchemaValidate,
+  runSchemaValidate,
   useData,
+  useEnv,
   useScoped,
   type SchemaObject,
 } from '@vamis/core'
@@ -33,7 +36,27 @@ const props = defineProps<{
 const form = useForm()
 const field = useFieldValue()
 const data = useData()
+const env = useEnv()
 const scoped = useScoped()
+const schemaValidateKey = Symbol('schema-validate')
+
+async function runItemSchemaValidate() {
+  const name = String(props.schema.name || '')
+  if (!name || !form) return true
+  const fn = compileSchemaValidate(props.schema.validate, env.trusted === true)
+  if (!fn) return true
+  const message = await runSchemaValidate(fn, form.store.data, form.getValue(name), name)
+  if (!message) return true
+  form.setError(name, message)
+  return message
+}
+
+if (form?.registerPendingValidator && props.schema.validate) {
+  form.registerPendingValidator(schemaValidateKey, runItemSchemaValidate)
+}
+onBeforeUnmount(() => {
+  form?.unregisterPendingValidator?.(schemaValidateKey)
+})
 
 function attachFormItemValidate() {
   const key = String(props.schema.id || props.schema.name || '')

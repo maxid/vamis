@@ -5,8 +5,8 @@ outline: deep
 
 # Form 表单
 
-::: info 实现进度 94% · 进行中
-主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`inheritData`（默认 true；`false` 把上层公开字段摊进本域）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`、`closeDialogOnSubmit`。缺 combo 独立域。
+::: info 实现进度 95% · 进行中
+主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`inheritData`（默认 true；`false` 把上层公开字段摊进本域）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`、`closeDialogOnSubmit`、表单项 `validate` / 表单 `onValidate`（可 Promise；`validate()` 仍同步 boolean，提交与 validate 动作走 `validateAsync`）。不进 100%：InputTable 行内校验、Combo 文档尚未逐章节双站核完。
 :::
 
 表单是数据输入的根，主要作用是提交或者展示表单数据。子节点是表单项（`name` 写入表单数据）。提交走 `api` + `env.fetcher`。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。默认吃满布局槽，不必先写 `size` / `w-full`。
@@ -777,6 +777,26 @@ body:
     label: B
 ```
 
+### 自定义校验函数
+
+表单级 `onValidate` 在内置规则之后跑，可返回 `{ 字段: 文案 }` 或 Promise。字符串函数体参数是 `values, form`，只在 `env.trusted` 时编译。表单项自己的 `validate` 见 [自定义校验函数](./formitem#自定义校验函数)。
+
+```schema: scope="body"
+type: form
+debug: true
+data:
+  a: '1'
+  b: '2'
+onValidate: "if (values.a === values.b) return true; return { a: 'a 必须等于 b' }"
+body:
+  - type: input-text
+    name: a
+    label: A
+  - type: input-text
+    name: b
+    label: B
+```
+
 ## 重置表单
 
 配置 `"type": "reset"` 或者 `"actionType": "reset"` 的按钮，可以实现点击重置表单项值。
@@ -1075,6 +1095,7 @@ body:
 | api | [API](/types/api) | | Form 用来保存数据的 api |
 | initApi | [API](/types/api) | | Form 用来获取初始数据的 api |
 | rules | `Array<{rule,message,name?}>` | | 表单组合校验规则 |
+| onValidate | `string` \| `Function` | | 内置规则之后的自定义钩子 `(values, form)`。可返回 `{ 字段: 文案 }` 或 Promise。字符串函数体需 `env.trusted` |
 | interval | `number` | | 轮询 `initApi` 的间隔，最小 `1000`。未写不轮询 |
 | silentPolling | `boolean` | `false` | `true` 时轮询不显示 loading |
 | stopAutoRefreshWhen | `string` | `""` | 通过[表达式](/concepts/expression)配置停止刷新的条件 |
@@ -1865,7 +1886,8 @@ onEvent:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `submit` 事件不会拦掉默认提交；Vamis 先校验并保存，再发事件。
-- 未接：combo 独立数据域（D6）。 `horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。
+- 已接 FormItem `validate` / Form `onValidate`（可 Promise；字符串函数体需 `env.trusted`）。`validate()` 仍返回同步 boolean（Combo / `action.required` / Wizard）；`validate` 动作与提交走 `validateAsync`。
+- Combo 独立数据域（scaffold / 行校验 / 子项 api / unique 远程）已接，文档主路径尚未逐章节双站核完。`horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。InputTable 行内校验另刀，不与 Form 混批。
 - `closeDialogOnSubmit` 已接。对齐 Amis Dialog `handleChildFinished` / 底栏确认：未写或 true 关层，`false` 保持打开。Amis 文档写成「form 里面有且只有一个弹窗」，源码实际是 Dialog 内 Form；Vamis 跟源码。Drawer 不读这个字段。Amis 没有活示例，Vamis 在「提交后行为」补了一份。
 - `inheritData` 已接。默认 true 仍只收本域（同名表单项走 `canAccessSuperData`）。`false` 对齐 Amis WithStore `extendsData === false`：`publicScopeData(parent)` 摊进 store，schema.data 覆盖同名字段；父域后续更新时公开字段盖进本域，表单自有字段留下。Amis「禁用数据链」节没有活示例，Vamis 补了一份 `debug` 页。
 - `promptPageLeave` 已接。脏检测深比较公开数据域（Vamis 原地改 `store.data`，不能用 Amis 的 `savedData !== data` 引用）。`initApi` 首次成功才刷新 pristine，轮询 / `reload` 不刷（轮询回写也会算脏，对齐 Amis `fetchData`）。远程 `api` 保存成功（含 `resetAfterSubmit`）后 `markSaved`，`redirect` 不再弹。默认 env 拦 `jumpTo`；宿主自带 `blockRouting` 时不包。侧栏路由不经 `jumpTo`，文档页切菜单不会拦。没有活示例（行为在关标签 / `url` 跳转，对照探针会点活按钮）。
