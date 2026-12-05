@@ -69,17 +69,34 @@ export function inputTableCanRemove(minLength: number, count: number): boolean {
   return !minLength || minLength < count
 }
 
-/** 对齐 Amis `columnToQuickEdit()`：无 type 补 input-text，`quickEdit: false` 走 static。 */
-export function inputTableCellSchema(col: SchemaObject): SchemaObject {
+export type InputTableCellMode = 'edit' | 'static' | 'idle'
+
+/**
+ * 对齐 Amis `buildColumns` + `columnToQuickEdit()` + `buildItemProps.quickEditEnabled`。
+ * - `edit`：确认态当前行 / `needConfirm: false`，无 type 补 input-text
+ * - `static`：确认态其它行（quickEdit 关掉），表单项收成 static
+ * - `idle`：未开 addable/editable，无 type 当文本，显式表单项仍可点
+ */
+export function inputTableCellSchema(
+  col: SchemaObject,
+  mode: InputTableCellMode = 'edit',
+): SchemaObject {
   const type = String(col.type || '')
   if (type === 'operation') return { ...col, label: false }
 
   const { quickEdit, ...column } = col
-  if (quickEdit === false) {
+  if (quickEdit === false || mode === 'static') {
     if (type && !isFormItemType(type) && type !== 'group') {
       return { ...col, label: false }
     }
     return { ...column, type: 'static', label: false }
+  }
+
+  if (mode === 'idle') {
+    if (!type || type === 'text' || type === 'tpl' || type === 'plain') {
+      return { ...column, type: 'static', label: false }
+    }
+    return { ...col, label: false }
   }
 
   const quickEditSchema =
@@ -96,6 +113,32 @@ export function inputTableCellSchema(col: SchemaObject): SchemaObject {
     ...quickEditSchema,
     label: false,
   }
+}
+
+/**
+ * 对齐 Amis InputTable `needConfirm` + addable/editable：
+ * 非确认模式或当前草稿行走 edit；确认态其它行 static；未开增删改走 idle。
+ */
+export function inputTableCellMode(options: {
+  needConfirm: boolean
+  editing: boolean
+  wrapped: boolean
+}): InputTableCellMode {
+  if (!options.needConfirm || options.editing) return 'edit'
+  if (options.wrapped) return 'static'
+  return 'idle'
+}
+
+/** 对齐 Amis confirmEdit：成功响应按 replaceData 盖回当前行。 */
+export function inputTableMergeRemote(
+  item: PlainObject,
+  remote: { ok?: boolean; data?: unknown; replaceData?: boolean } | null | undefined,
+): PlainObject {
+  if (!remote?.ok) return { ...item }
+  const data = remote.data && typeof remote.data === 'object' && !Array.isArray(remote.data)
+    ? (remote.data as PlainObject)
+    : {}
+  return remote.replaceData ? { ...data } : { ...item, ...data }
 }
 
 export function inputTableEnsureTreeKeys(
@@ -203,7 +246,7 @@ export function inputTableValidateRows(
   childrenField = 'children',
   pathPrefix = '',
 ): InputTableRowError[] {
-  const items = columns.map(inputTableCellSchema)
+  const items = columns.map(col => inputTableCellSchema(col))
   const failures: InputTableRowError[] = []
   asRows(rows).forEach((row, index) => {
     const rowPath = pathPrefix ? `${pathPrefix}.${index}` : String(index)

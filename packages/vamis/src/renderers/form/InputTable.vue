@@ -1,27 +1,42 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import {
   SchemaRenderer,
   asArray,
   comboApplyRadio,
+  comboRowRequestData,
   comboRowScaffold,
+  createVamisEvent,
   evalExpression,
+  eventEvalData,
+  filterTpl,
   inputTableCanAdd,
   inputTableCanRemove,
+  inputTableCellMode,
   inputTableCellSchema,
   inputTableEnsureTreeKeys,
   inputTableInsertKey,
   inputTableKeyAt,
+  inputTableMergeRemote,
   inputTableRemoveKey,
   inputTableResolveLimit,
   inputTableUniqueError,
   inputTableValidateRows,
+  isEffectiveApi,
+  requestApi,
+  runOnEvent,
   tableBuildRows,
   tableFlattenRows,
+  useData,
   useEnv,
+  useFormApi,
+  useOverlay,
+  useScope,
   useScoped,
   validateValue,
+  type ApiObject,
   type InputTableKeyNode,
+  type SchemaApi,
   type SchemaObject,
   type TableRowNode,
 } from '@vamis/core'
@@ -35,6 +50,7 @@ import {
   TableRow,
   VamisCaret,
   VamisIcon,
+  VamisTableEmptyIcon,
 } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
@@ -45,12 +61,19 @@ const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 const env = useEnv()
 const scoped = useScoped()
+const overlay = useOverlay()
+const formApi = useFormApi()
+const scope = useScope()
+const data = useData()
 const fieldApi = useFieldValue()
 const columns = computed(() => asArray(props.schema.columns || props.schema.items) as SchemaObject[])
 const childrenField = computed(() => String(props.schema.childrenColumnName || 'children'))
 const addable = computed(() => !!props.schema.addable)
+const editable = computed(() => !!props.schema.editable)
 const removable = computed(() => !!props.schema.removable)
 const needConfirm = computed(() => props.schema.needConfirm !== false)
+const editLabel = computed(() => String(props.schema.updateBtnLabel || props.schema.editBtnLabel || ''))
+const showEditIcon = computed(() => props.schema.editBtnIcon !== false && props.schema.updateBtnIcon !== false)
 const showTableAdd = computed(() => addable.value && props.schema.showTableAddBtn !== false)
 const showFooterAdd = computed(() => addable.value && props.schema.showFooterAddBtn !== false)
 
@@ -58,9 +81,13 @@ const valueRows = computed<Record<string, any>[]>(() => {
   const value = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
   return Array.isArray(value) ? (value as Record<string, any>[]) : []
 })
-const baseRows = computed<Record<string, any>[]>(() => (
-  valueRows.value.length ? valueRows.value : [{}]
-))
+const wrapped = computed(() => addable.value || editable.value || removable.value)
+const baseRows = computed<Record<string, any>[]>(() => {
+  if (valueRows.value.length) return valueRows.value
+  // addable / editable 空表对齐 Amis：desk-empty + `<空>`，不要假一行 `{}`
+  if (wrapped.value) return []
+  return [{}]
+})
 const itemCount = computed(() => valueRows.value.length)
 const minLength = computed(() => inputTableResolveLimit(props.schema, form?.store.data || {}, 'minLength'))
 const maxLength = computed(() => inputTableResolveLimit(props.schema, form?.store.data || {}, 'maxLength'))
@@ -68,9 +95,11 @@ const canAddMore = computed(() => inputTableCanAdd(maxLength.value, itemCount.va
 const canRemoveMore = computed(() => inputTableCanRemove(minLength.value, itemCount.value))
 
 type PendingRow = {
+  kind: 'add' | 'edit'
   parentPath: number[]
   index: number
   row: Record<string, any>
+  original?: Record<string, any>
 }
 
 const pendingRow = shallowRef<PendingRow | null>(null)
@@ -78,21 +107,34 @@ const expandedPaths = ref<Set<string>>(new Set())
 const keyTree = ref<InputTableKeyNode[]>([])
 const rowErrors = reactive<Record<string, Record<string, string>>>({})
 const tableValidatorKey = Symbol('input-table-validate')
-const showOperation = computed(() => showTableAdd.value || removable.value || !!pendingRow.value)
+const showOperation = computed(
+  () => showTableAdd.value || removable.value || editable.value || !!pendingRow.value,
+)
 const operationColumnIndex = computed(() =>
   columns.value.findIndex((column) => column.type === 'operation'),
 )
 const showGeneratedOperation = computed(
   () => showOperation.value && operationColumnIndex.value === -1,
 )
+const footerAddDisabled = computed(() => !!props.disabled || !!pendingRow.value)
+const colSpan = computed(
+  () => columns.value.length + (showGeneratedOperation.value ? 1 : 0),
+)
 
 const sourceRows = computed(() => {
   const pending = pendingRow.value
   if (!pending) return baseRows.value
-  return insertRowAtPath(
+  if (pending.kind === 'add') {
+    return insertRowAtPath(
+      valueRows.value,
+      pending.parentPath,
+      pending.index,
+      pending.row,
+    )
+  }
+  return replaceRowAtPath(
     valueRows.value,
-    pending.parentPath,
-    pending.index,
+    [...pending.parentPath, pending.index],
     pending.row,
   )
 })
@@ -136,6 +178,24 @@ function insertRowAtPath(
     return {
       ...item,
       [childrenField.value]: insertRowAtPath(children, rest, index, row),
+    }
+  })
+}
+
+function replaceRowAtPath(
+  items: Record<string, any>[],
+  path: number[],
+  row: Record<string, any>,
+): Record<string, any>[] {
+  if (!path.length) return items
+  const [head, ...rest] = path
+  if (!rest.length) return items.map((item, i) => (i === head ? row : item))
+  return items.map((item, i) => {
+    if (i !== head) return item
+    const children = asArray(item[childrenField.value]) as Record<string, any>[]
+    return {
+      ...item,
+      [childrenField.value]: replaceRowAtPath(children, rest, row),
     }
   })
 }
@@ -186,6 +246,14 @@ function canRemoveRow(row: TableRowNode) {
     && canRemoveMore.value
     && removable.value
     && rowEnabled(props.schema.removable, row.data)
+  )
+}
+
+function canEditRow(row: TableRowNode) {
+  return (
+    !pendingRow.value
+    && editable.value
+    && rowEnabled(props.schema.editable, row.data)
   )
 }
 
@@ -262,69 +330,230 @@ function persist(next: Record<string, any>[]) {
   fieldApi.setValue(props.schema.name, next)
 }
 
+function pendingPath(pending: PendingRow) {
+  return [...pending.parentPath, pending.index]
+}
+
+function eventPayload(path: number[], item: Record<string, any>, extra?: Record<string, unknown>) {
+  const list = valueRows.value
+  const name = String(props.schema.name || '')
+  return {
+    value: list,
+    index: path[path.length - 1],
+    indexPath: path.join('.'),
+    item,
+    ...(name ? { [name]: list } : {}),
+    ...extra,
+  }
+}
+
+async function emitTableEvent(
+  name: string,
+  payload: Record<string, any>,
+) {
+  const event = createVamisEvent(name, payload)
+  await runOnEvent(props.schema, name, {
+    env,
+    data: eventEvalData(payload, event),
+    scoped,
+    overlay,
+    form: formApi,
+    scope: scope.value,
+    event,
+  })
+  return event
+}
+
+function apiObject(api: SchemaApi | undefined): ApiObject | undefined {
+  return api && typeof api === 'object' ? api : undefined
+}
+
+function requestCtx(row: Record<string, any>) {
+  return comboRowRequestData(data.value || {}, row)
+}
+
+async function fetchRowApi(api: SchemaApi | undefined, row: Record<string, any>) {
+  const ctx = requestCtx(row)
+  if (!isEffectiveApi(api, ctx)) return null
+  const result = await requestApi(api, { env, data: ctx, reason: 'action' }, { autoAppend: true })
+  if (result.skipped) return null
+  return result
+}
+
+function notifyApiFailed(api: SchemaApi | undefined, message: string | undefined, fallback: string) {
+  const apiObj = apiObject(api)
+  if (apiObj?.silent) return
+  const custom = typeof apiObj?.messages?.failed === 'string' ? apiObj.messages.failed : ''
+  env.notify('error', custom || message || env.translate(fallback))
+}
+
+async function commitValue(
+  next: Record<string, any>[],
+  path: number[],
+  item: Record<string, any>,
+) {
+  const event = await emitTableEvent('change', eventPayload(path, item, { value: next }))
+  if (event.prevented) return false
+  persist(next)
+  return true
+}
+
 function add() {
   if (pendingRow.value) return
   if (!itemCount.value) {
-    addAfterPath([-1])
+    void addAfterPath([-1])
     return
   }
-  addAfterPath([itemCount.value - 1])
+  void addAfterPath([itemCount.value - 1])
 }
 
 function addAfter(row: TableRowNode) {
   if (pendingRow.value) return
-  addAfterPath(parsePath(row.path))
+  void addAfterPath(parsePath(row.path))
 }
 
-function addAfterPath(rowPath: number[]) {
+async function addAfterPath(rowPath: number[]) {
   if (!canAddMore.value) return
   const parentPath = rowPath.slice(0, -1)
   const index = rowPath[rowPath.length - 1] + 1
   const row = scaffoldRow()
+  const path = [...parentPath, index]
   keyTree.value = inputTableInsertKey(keyTree.value, parentPath, index)
   if (!needConfirm.value) {
-    persist(insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, row))
+    const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, row)
+    await emitTableEvent('add', eventPayload(path, row, { value: next }))
+    persist(next)
     return
   }
   pendingRow.value = {
+    kind: 'add',
     parentPath,
     index,
     row: reactive(row),
   }
+  await emitTableEvent('add', eventPayload(path, row))
 }
 
-function confirmPending() {
+async function startEdit(row: TableRowNode) {
+  if (pendingRow.value) return
+  const path = parsePath(row.path)
+  const item = { ...row.data }
+  const event = await emitTableEvent('edit', eventPayload(path, item))
+  if (event.prevented) return
+  pendingRow.value = {
+    kind: 'edit',
+    parentPath: path.slice(0, -1),
+    index: path[path.length - 1],
+    row: reactive({ ...item }),
+    original: { ...item },
+  }
+}
+
+async function confirmPending() {
   const pending = pendingRow.value
   if (!pending) return
-  const next = insertRowAtPath(
-    valueRows.value.length ? valueRows.value : [],
-    pending.parentPath,
-    pending.index,
-    { ...pending.row },
-  )
+  // InputText change 先 await 再写行。同一次同步里点确认时要先刷掉进行中的 input。
+  await nextTick()
+  await nextTick()
+  if (pendingRow.value !== pending) return
+  const path = pendingPath(pending)
+  const draft = { ...pending.row }
+  const displayPath = path.join('.')
+  const failures = inputTableValidateRows(
+    columns.value,
+    [draft],
+    env.translate,
+    childrenField.value,
+  ).map((fail) => ({
+    ...fail,
+    rowPath: fail.rowPath.replace(/^0(?=\.|$)/, displayPath),
+  }))
+  applyRowErrors(failures)
+  if (failures.length) return
+  const isNew = pending.kind === 'add'
+  const confirmName = isNew ? 'addConfirm' : 'editConfirm'
+  const confirmEvent = await emitTableEvent(confirmName, eventPayload(path, draft))
+  if (confirmEvent.prevented) return
+  const api = isNew ? props.schema.addApi : props.schema.updateApi
+  let item = draft
+  try {
+    const remote = await fetchRowApi(api as SchemaApi | undefined, item)
+    if (remote && !remote.ok) {
+      notifyApiFailed(api as SchemaApi | undefined, remote.payload.msg, 'saveFailed')
+      await emitTableEvent(isNew ? 'addFail' : 'editFail', eventPayload(path, item, {
+        error: remote.payload,
+      }))
+      return
+    }
+    if (remote?.ok) {
+      item = inputTableMergeRemote(item, {
+        ok: true,
+        data: remote.data,
+        replaceData: remote.replaceData,
+      })
+    }
+  } catch (error) {
+    notifyApiFailed(api as SchemaApi | undefined, undefined, 'saveFailed')
+    await emitTableEvent(isNew ? 'addFail' : 'editFail', eventPayload(path, item, { error }))
+    return
+  }
+  const next = isNew
+    ? insertRowAtPath(valueRows.value.length ? valueRows.value : [], pending.parentPath, pending.index, item)
+    : replaceRowAtPath(valueRows.value, path, item)
   pendingRow.value = null
-  persist(next)
+  clearRowErrors()
+  const committed = await commitValue(next, path, item)
+  if (!committed) return
+  await emitTableEvent(isNew ? 'addSuccess' : 'editSuccess', eventPayload(path, item, { value: next }))
 }
 
 function cancelPending() {
   const pending = pendingRow.value
   if (!pending) return
-  keyTree.value = inputTableRemoveKey(keyTree.value, [...pending.parentPath, pending.index])
+  if (pending.kind === 'add') {
+    keyTree.value = inputTableRemoveKey(keyTree.value, pendingPath(pending))
+  }
   pendingRow.value = null
+  clearRowErrors()
 }
 
-function remove(row: TableRowNode) {
+async function remove(row: TableRowNode) {
   if (!canRemoveMore.value) return
   const path = parsePath(row.path)
   const parentPath = path.slice(0, -1)
-  const siblings = siblingRows(parentPath)
-  const next = siblings.filter((_, i) => i !== row.index)
-  keyTree.value = inputTableRemoveKey(keyTree.value, path)
-  if (!parentPath.length) {
-    persist(next)
-    return
+  const item = { ...row.data }
+  const event = await emitTableEvent('delete', eventPayload(path, item))
+  if (event.prevented) return
+  const deleteApi = props.schema.deleteApi as SchemaApi | undefined
+  const ctx = requestCtx(item)
+  if (isEffectiveApi(deleteApi, ctx)) {
+    const confirmText = props.schema.deleteConfirmText
+      ? String(filterTpl(String(props.schema.deleteConfirmText), ctx) ?? '')
+      : env.translate('deleteConfirm')
+    if (!(await env.confirm(confirmText))) return
+    try {
+      const result = await requestApi(deleteApi, { env, data: ctx, reason: 'action' }, { autoAppend: true })
+      if (result.skipped) return
+      if (!result.ok) {
+        notifyApiFailed(deleteApi, result.payload.msg, 'deleteFailed')
+        await emitTableEvent('deleteFail', eventPayload(path, item, { error: result.payload }))
+        return
+      }
+    } catch (error) {
+      notifyApiFailed(deleteApi, undefined, 'deleteFailed')
+      await emitTableEvent('deleteFail', eventPayload(path, item, { error }))
+      return
+    }
   }
-  persist(replaceRowsAtPath(valueRows.value, parentPath, next))
+  const siblings = siblingRows(parentPath)
+  const nextSiblings = siblings.filter((_, i) => i !== row.index)
+  keyTree.value = inputTableRemoveKey(keyTree.value, path)
+  const next = parentPath.length
+    ? replaceRowsAtPath(valueRows.value, parentPath, nextSiblings)
+    : nextSiblings
+  const committed = await commitValue(next, path, item)
+  if (!committed) return
+  await emitTableEvent('deleteSuccess', eventPayload(path, item, { value: next }))
 }
 
 function persistCurrent() {
@@ -427,8 +656,12 @@ function toggleExpandAll() {
   expandedPaths.value = allExpanded.value ? new Set() : new Set(expandablePaths.value)
 }
 
-function cellSchema(col: SchemaObject): SchemaObject {
-  return inputTableCellSchema(col)
+function cellSchema(col: SchemaObject, row: TableRowNode): SchemaObject {
+  return inputTableCellSchema(col, inputTableCellMode({
+    needConfirm: needConfirm.value,
+    editing: isPendingRow(row),
+    wrapped: wrapped.value || !!pendingRow.value,
+  }))
 }
 
 function isOperationColumn(col: SchemaObject) {
@@ -461,6 +694,12 @@ function isOperationColumn(col: SchemaObject) {
           </TableRow>
         </TableHeader>
         <TableBody>
+          <TableRow v-if="!visibleRows.length" class="vamis-table__placeholder">
+            <TableCell :colspan="colSpan" class="vamis-table__empty">
+              <VamisTableEmptyIcon />
+              {{ env.translate(String(schema.placeholder || 'placeholder.empty')) }}
+            </TableCell>
+          </TableRow>
           <TableRow
             v-for="row in visibleRows"
             :key="row.id"
@@ -489,7 +728,7 @@ function isOperationColumn(col: SchemaObject) {
                 <NestedFormScope
                   :row="row.data"
                   :index="row.index"
-                  :items="[cellSchema(col)]"
+                  :items="[cellSchema(col, row)]"
                   :field-errors="rowErrors[row.path]"
                   :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                   :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
@@ -502,23 +741,27 @@ function isOperationColumn(col: SchemaObject) {
                       v-if="showOperation"
                       :pending="isPendingRow(row)"
                       :can-add="canAddRow(row)"
+                      :can-edit="canEditRow(row)"
                       :can-remove="canRemoveRow(row)"
                       :disabled="disabled"
+                      :edit-label="editLabel"
+                      :show-edit-icon="showEditIcon"
                       @confirm="confirmPending"
                       @cancel="cancelPending"
                       @add="addAfter(row)"
+                      @edit="startEdit(row)"
                       @remove="remove(row)"
                     />
-                    <SchemaRenderer :schema="cellSchema(col)" />
+                    <SchemaRenderer :schema="cellSchema(col, row)" />
                   </div>
-                  <SchemaRenderer v-else :schema="cellSchema(col)" />
+                  <SchemaRenderer v-else :schema="cellSchema(col, row)" />
                 </NestedFormScope>
               </div>
               <NestedFormScope
                 v-else
                 :row="row.data"
                 :index="row.index"
-                :items="[cellSchema(col)]"
+                :items="[cellSchema(col, row)]"
                 :field-errors="rowErrors[row.path]"
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
@@ -531,16 +774,20 @@ function isOperationColumn(col: SchemaObject) {
                     v-if="showOperation"
                     :pending="isPendingRow(row)"
                     :can-add="canAddRow(row)"
+                    :can-edit="canEditRow(row)"
                     :can-remove="canRemoveRow(row)"
                     :disabled="disabled"
+                    :edit-label="editLabel"
+                    :show-edit-icon="showEditIcon"
                     @confirm="confirmPending"
                     @cancel="cancelPending"
                     @add="addAfter(row)"
+                    @edit="startEdit(row)"
                     @remove="remove(row)"
                   />
-                  <SchemaRenderer :schema="cellSchema(col)" />
+                  <SchemaRenderer :schema="cellSchema(col, row)" />
                 </div>
-                <SchemaRenderer v-else :schema="cellSchema(col)" />
+                <SchemaRenderer v-else :schema="cellSchema(col, row)" />
               </NestedFormScope>
             </TableCell>
             <TableCell v-if="showGeneratedOperation" class="w-[150px]">
@@ -554,11 +801,15 @@ function isOperationColumn(col: SchemaObject) {
                 <InputTableRowActions
                   :pending="isPendingRow(row)"
                   :can-add="canAddRow(row)"
+                  :can-edit="canEditRow(row)"
                   :can-remove="canRemoveRow(row)"
                   :disabled="disabled"
+                  :edit-label="editLabel"
+                  :show-edit-icon="showEditIcon"
                   @confirm="confirmPending"
                   @cancel="cancelPending"
                   @add="addAfter(row)"
+                  @edit="startEdit(row)"
                   @remove="remove(row)"
                 />
               </NestedFormScope>
@@ -572,7 +823,9 @@ function isOperationColumn(col: SchemaObject) {
         type="button"
         size="sm"
         variant="default"
-        :disabled="disabled || !!pendingRow"
+        :class="{ 'is-disabled': footerAddDisabled }"
+        :aria-disabled="footerAddDisabled ? 'true' : undefined"
+        :disabled="footerAddDisabled"
         @click="add"
       >
         <VamisIcon name="plus" />
