@@ -538,6 +538,12 @@ alwaysApply: true
 - 触及：`combo` `input-table` i18n
 - 规则：Amis `Form/Combo.tsx` `renderDelBtn`、`Form/InputTable.tsx` row delete Button；`packages/vamis/src/renderers/form/Combo.vue`；`InputTable.vue`
 
+### InputTable 行内校验走 pending，不要把 minLength 交给 parseValidations
+- 踩过：列 `required` 若靠 `collectFormItems` 会把行字段收成顶层；`minLength` 若进 `parseValidations` 会当字符长度，且 Form `collectValidate` 会抢在 `Table.editing` 前面。
+- 稳定做法：`type === 'input-table'` 跳过 min/max 规则。pending 顺序对齐 Amis `validate()`：先 `Table.editing`，再 resolved 数字走 `Combo.minLength` / `Combo.maxLength`，再 `inputTableValidateRows`（错误写 `NestedFormScope.field-errors`），最后列 `unique`（空值也撞）。`itemCount` 用真实 `value.length`，不要把展示用的 phantom `[{}]` 算进去。Vue `:key` 用 guid 树 splice，不要 `row.path`；`$id` 不写进表单值。外壳 `setError(Form.validateFailed)` 会给表格 FormItem 加 `is-error`：错误边框选择器必须再排除嵌套 `:not(.is-error)` 的单元格，否则合法 Select 也会被刷红。
+- 触及：`input-table` `form` Combo FormItem
+- 规则：Amis `InputTable.tsx` `validate`；`packages/vamis-core/src/utils/input-table.ts`；`packages/vamis/src/renderers/form/InputTable.vue`
+
 ### 对标 Amis 默认 normal 时不要用 scope=form-item
 - 踩过：`scope="form-item"` 包装层强制 `mode: horizontal`，未写 mode 的「常规」变成左右；Amis `scope="body"` 的 form 默认 `normal` 是上下。内联项本身是左右（≥576 `Form-item--inline`）。
 - 稳定做法：Amis 文档 `scope="body"` 且 form 未写 mode 时，Vamis 也用 `scope="body"`，不要套 `form-item`。`mode: inline` 才是项内左右；`type: group` 把 `mode` / `subFormMode` 传给未写 mode 的子项，group 外壳不要 `inline-block`。

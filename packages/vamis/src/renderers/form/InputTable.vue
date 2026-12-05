@@ -1,15 +1,27 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import {
   SchemaRenderer,
   asArray,
   comboApplyRadio,
+  comboRowScaffold,
   evalExpression,
-  isFormItemType,
+  inputTableCanAdd,
+  inputTableCanRemove,
+  inputTableCellSchema,
+  inputTableEnsureTreeKeys,
+  inputTableInsertKey,
+  inputTableKeyAt,
+  inputTableRemoveKey,
+  inputTableResolveLimit,
+  inputTableUniqueError,
+  inputTableValidateRows,
   tableBuildRows,
   tableFlattenRows,
   useEnv,
   useScoped,
+  validateValue,
+  type InputTableKeyNode,
   type SchemaObject,
   type TableRowNode,
 } from '@vamis/core'
@@ -42,10 +54,18 @@ const needConfirm = computed(() => props.schema.needConfirm !== false)
 const showTableAdd = computed(() => addable.value && props.schema.showTableAddBtn !== false)
 const showFooterAdd = computed(() => addable.value && props.schema.showFooterAddBtn !== false)
 
-const baseRows = computed<Record<string, any>[]>(() => {
+const valueRows = computed<Record<string, any>[]>(() => {
   const value = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
-  return Array.isArray(value) && value.length ? (value as Record<string, any>[]) : [{}]
+  return Array.isArray(value) ? (value as Record<string, any>[]) : []
 })
+const baseRows = computed<Record<string, any>[]>(() => (
+  valueRows.value.length ? valueRows.value : [{}]
+))
+const itemCount = computed(() => valueRows.value.length)
+const minLength = computed(() => inputTableResolveLimit(props.schema, form?.store.data || {}, 'minLength'))
+const maxLength = computed(() => inputTableResolveLimit(props.schema, form?.store.data || {}, 'maxLength'))
+const canAddMore = computed(() => inputTableCanAdd(maxLength.value, itemCount.value))
+const canRemoveMore = computed(() => inputTableCanRemove(minLength.value, itemCount.value))
 
 type PendingRow = {
   parentPath: number[]
@@ -55,6 +75,9 @@ type PendingRow = {
 
 const pendingRow = shallowRef<PendingRow | null>(null)
 const expandedPaths = ref<Set<string>>(new Set())
+const keyTree = ref<InputTableKeyNode[]>([])
+const rowErrors = reactive<Record<string, Record<string, string>>>({})
+const tableValidatorKey = Symbol('input-table-validate')
 const showOperation = computed(() => showTableAdd.value || removable.value || !!pendingRow.value)
 const operationColumnIndex = computed(() =>
   columns.value.findIndex((column) => column.type === 'operation'),
@@ -65,12 +88,20 @@ const showGeneratedOperation = computed(
 
 const sourceRows = computed(() => {
   const pending = pendingRow.value
-  return pending
-    ? insertRowAtPath(baseRows.value, pending.parentPath, pending.index, pending.row)
-    : baseRows.value
+  if (!pending) return baseRows.value
+  return insertRowAtPath(
+    valueRows.value,
+    pending.parentPath,
+    pending.index,
+    pending.row,
+  )
 })
 
-const tree = computed(() => tableBuildRows(sourceRows.value, childrenField.value))
+const tree = computed(() =>
+  tableBuildRows(sourceRows.value, childrenField.value, (_row, path) =>
+    inputTableKeyAt(keyTree.value, parsePath(path)),
+  ),
+)
 const allTreeRows = computed(() => tableFlattenRows(tree.value))
 const visibleRows = computed(() =>
   tableFlattenRows(tree.value, (row) => expandedPaths.value.has(row.path)),
@@ -141,11 +172,89 @@ function rowEnabled(rule: unknown, row: Record<string, any>) {
 }
 
 function canAddRow(row: TableRowNode) {
-  return !pendingRow.value && showTableAdd.value && rowEnabled(props.schema.addable, row.data)
+  return (
+    !pendingRow.value
+    && canAddMore.value
+    && showTableAdd.value
+    && rowEnabled(props.schema.addable, row.data)
+  )
 }
 
 function canRemoveRow(row: TableRowNode) {
-  return !pendingRow.value && removable.value && rowEnabled(props.schema.removable, row.data)
+  return (
+    !pendingRow.value
+    && canRemoveMore.value
+    && removable.value
+    && rowEnabled(props.schema.removable, row.data)
+  )
+}
+
+function scaffoldRow(): Record<string, any> {
+  const seeded = comboRowScaffold(props.schema)
+  return seeded && typeof seeded === 'object' && !Array.isArray(seeded)
+    ? { ...(seeded as Record<string, any>) }
+    : {}
+}
+
+function clearRowErrors() {
+  for (const key of Object.keys(rowErrors)) delete rowErrors[key]
+}
+
+function applyRowErrors(failures: { rowPath: string; name: string; message: string }[]) {
+  clearRowErrors()
+  for (const fail of failures) {
+    const bucket = rowErrors[fail.rowPath] || (rowErrors[fail.rowPath] = {})
+    bucket[fail.name] = fail.message
+  }
+}
+
+function validateTable() {
+  if (pendingRow.value) {
+    const message = env.translate('Table.editing')
+    if (props.schema.name) form?.setError(String(props.schema.name), message)
+    return message
+  }
+  const list = valueRows.value
+  const min = minLength.value
+  const max = maxLength.value
+  if (min && list.length < min) {
+    const message = validateValue(
+      { type: 'combo', name: String(props.schema.name || ''), minLength: min },
+      list,
+      form?.store.data || {},
+      env.translate,
+    ) || env.translate('Combo.minLength').replace('$1', String(min))
+    if (props.schema.name) form?.setError(String(props.schema.name), message)
+    return message
+  }
+  if (max && Number.isFinite(max) && list.length > max) {
+    const message = validateValue(
+      { type: 'combo', name: String(props.schema.name || ''), maxLength: max },
+      list,
+      form?.store.data || {},
+      env.translate,
+    ) || env.translate('Combo.maxLength').replace('$1', String(max))
+    if (props.schema.name) form?.setError(String(props.schema.name), message)
+    return message
+  }
+  const failures = inputTableValidateRows(
+    columns.value,
+    list,
+    env.translate,
+    childrenField.value,
+  )
+  applyRowErrors(failures)
+  if (failures.length) {
+    const message = env.translate('Form.validateFailed')
+    if (props.schema.name) form?.setError(String(props.schema.name), message)
+    return message
+  }
+  const unique = inputTableUniqueError(columns.value, list, env.translate)
+  if (unique) {
+    if (props.schema.name) form?.setError(String(props.schema.name), unique)
+    return unique
+  }
+  return true
 }
 
 function persist(next: Record<string, any>[]) {
@@ -155,7 +264,11 @@ function persist(next: Record<string, any>[]) {
 
 function add() {
   if (pendingRow.value) return
-  addAfterPath([baseRows.value.length - 1])
+  if (!itemCount.value) {
+    addAfterPath([-1])
+    return
+  }
+  addAfterPath([itemCount.value - 1])
 }
 
 function addAfter(row: TableRowNode) {
@@ -164,16 +277,19 @@ function addAfter(row: TableRowNode) {
 }
 
 function addAfterPath(rowPath: number[]) {
+  if (!canAddMore.value) return
   const parentPath = rowPath.slice(0, -1)
   const index = rowPath[rowPath.length - 1] + 1
+  const row = scaffoldRow()
+  keyTree.value = inputTableInsertKey(keyTree.value, parentPath, index)
   if (!needConfirm.value) {
-    persist(insertRowAtPath(baseRows.value, parentPath, index, {}))
+    persist(insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, row))
     return
   }
   pendingRow.value = {
     parentPath,
     index,
-    row: reactive({}),
+    row: reactive(row),
   }
 }
 
@@ -181,7 +297,7 @@ function confirmPending() {
   const pending = pendingRow.value
   if (!pending) return
   const next = insertRowAtPath(
-    baseRows.value,
+    valueRows.value.length ? valueRows.value : [],
     pending.parentPath,
     pending.index,
     { ...pending.row },
@@ -191,18 +307,24 @@ function confirmPending() {
 }
 
 function cancelPending() {
+  const pending = pendingRow.value
+  if (!pending) return
+  keyTree.value = inputTableRemoveKey(keyTree.value, [...pending.parentPath, pending.index])
   pendingRow.value = null
 }
 
 function remove(row: TableRowNode) {
-  const parentPath = parsePath(row.path).slice(0, -1)
+  if (!canRemoveMore.value) return
+  const path = parsePath(row.path)
+  const parentPath = path.slice(0, -1)
   const siblings = siblingRows(parentPath)
   const next = siblings.filter((_, i) => i !== row.index)
+  keyTree.value = inputTableRemoveKey(keyTree.value, path)
   if (!parentPath.length) {
-    persist(next.length ? next : [{}])
+    persist(next)
     return
   }
-  persist(replaceRowsAtPath(baseRows.value, parentPath, next))
+  persist(replaceRowsAtPath(valueRows.value, parentPath, next))
 }
 
 function persistCurrent() {
@@ -247,7 +369,20 @@ const inputTableApi = {
   },
 }
 scoped?.register(inputTableApi)
-onBeforeUnmount(() => scoped?.unregister(inputTableApi))
+if (form?.registerPendingValidator) {
+  form.registerPendingValidator(tableValidatorKey, validateTable)
+}
+watch(
+  () => sourceRows.value,
+  (rows) => {
+    keyTree.value = inputTableEnsureTreeKeys(keyTree.value, rows, childrenField.value)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  scoped?.unregister(inputTableApi)
+  form?.unregisterPendingValidator?.(tableValidatorKey)
+})
 
 function handleRadioChange(
   row: TableRowNode,
@@ -293,31 +428,7 @@ function toggleExpandAll() {
 }
 
 function cellSchema(col: SchemaObject): SchemaObject {
-  const type = String(col.type || '')
-  if (type === 'operation') return { ...col, label: false }
-
-  const { quickEdit, ...column } = col
-  if (quickEdit === false) {
-    if (type && !isFormItemType(type) && type !== 'group') {
-      return { ...col, label: false }
-    }
-    return { ...column, type: 'static', label: false }
-  }
-
-  const quickEditSchema =
-    quickEdit && typeof quickEdit === 'object' && !Array.isArray(quickEdit)
-      ? (quickEdit as SchemaObject)
-      : {}
-  const base =
-    type && (isFormItemType(type) || type === 'group')
-      ? { ...col }
-      : { ...column, type: 'input-text' }
-
-  return {
-    ...base,
-    ...quickEditSchema,
-    label: false,
-  }
+  return inputTableCellSchema(col)
 }
 
 function isOperationColumn(col: SchemaObject) {
@@ -352,7 +463,7 @@ function isOperationColumn(col: SchemaObject) {
         <TableBody>
           <TableRow
             v-for="row in visibleRows"
-            :key="row.path"
+            :key="row.id"
             :class="{
               'is-expanded': isExpanded(row),
               'is-pending': isPendingRow(row),
@@ -378,6 +489,8 @@ function isOperationColumn(col: SchemaObject) {
                 <NestedFormScope
                   :row="row.data"
                   :index="row.index"
+                  :items="[cellSchema(col)]"
+                  :field-errors="rowErrors[row.path]"
                   :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                   :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
                 >
@@ -405,6 +518,8 @@ function isOperationColumn(col: SchemaObject) {
                 v-else
                 :row="row.data"
                 :index="row.index"
+                :items="[cellSchema(col)]"
+                :field-errors="rowErrors[row.path]"
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
               >
@@ -432,6 +547,7 @@ function isOperationColumn(col: SchemaObject) {
               <NestedFormScope
                 :row="row.data"
                 :index="row.index"
+                :field-errors="rowErrors[row.path]"
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
               >
@@ -451,7 +567,7 @@ function isOperationColumn(col: SchemaObject) {
         </TableBody>
       </Table>
       <Button
-        v-if="showFooterAdd"
+        v-if="showFooterAdd && canAddMore"
         class="vamis-input-table-add"
         type="button"
         size="sm"

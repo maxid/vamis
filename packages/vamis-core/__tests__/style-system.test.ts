@@ -110,6 +110,12 @@ describe('style ruler: styles.css', () => {
     expect(css).toContain('--muted-foreground: var(--text-secondary)')
   })
 
+  it('nested FormItem is-error does not paint sibling controls', () => {
+    expect(css).toMatch(
+      /\.vamis-form-item\.is-error \.vamis-form-item:not\(\.is-error\) \.vamis-select__input/,
+    )
+  })
+
   it('Alert close button matches the 24px desc row, not a 14px flex icon', () => {
     const close = css.match(/\.vamis-alert__close\s*\{([^}]*)\}/)?.[1] ?? ''
     const closeSvg = css.match(/\.vamis-alert__close svg\s*\{([^}]*)\}/)?.[1] ?? ''

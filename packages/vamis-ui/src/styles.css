@@ -4979,6 +4979,39 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-item-on-error-border-color) 18%, transparent);
 }
 
+/*
+  InputTable / Combo 外壳 is-error 只画摘要文案。
+  后代选择器会把嵌套合法单元格也刷红（表单项校验第一行 Select）。
+  嵌套 FormItem 自己的 is-error 仍走上面那组。
+*/
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-text-control__input,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-textarea-control__native,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-select__input,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-number,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-date-range__input,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-input-tree__control,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-search-box__input,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='input'],
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='textarea'],
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='select-trigger'] {
+  border: 1px solid var(--input) !important;
+  background-color: var(--card);
+  box-shadow: none;
+}
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-text-control__input:focus-within,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-textarea-control__native:focus,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-select__input.is-focused,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-number.is-focused,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-date-range__input:focus-within,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-input-tree__control:focus-within,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-search-box__input:focus-within,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='input']:focus,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='textarea']:focus,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='select-trigger']:focus-visible {
+  border-color: var(--control-focus-border) !important;
+  box-shadow: var(--control-focus-glow);
+}
+
 /* 对齐 Amis `.Form-description`：字符串 description 走 innerHTML，不要 muted 工具类。 */
 .vamis-form-description {
   display: block;

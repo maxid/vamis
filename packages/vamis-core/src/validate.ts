@@ -31,9 +31,10 @@ export function parseValidations(schema: SchemaObject): ValidationRules {
   const type = String(schema.type || '')
   const treeSelection = type === 'input-tree' || type === 'tree-select'
   const combo = type === 'combo'
+  const inputTable = type === 'input-table'
   if (schema.minLength != null) {
     if (combo) rules.comboMinLength = schema.minLength
-    else {
+    else if (!inputTable) {
       rules[treeSelection ? 'treeMinLength' : 'minLength'] = treeSelection
         ? [schema.minLength, schema.delimiter || ',']
         : schema.minLength
@@ -41,7 +42,7 @@ export function parseValidations(schema: SchemaObject): ValidationRules {
   }
   if (schema.maxLength != null) {
     if (combo) rules.comboMaxLength = schema.maxLength
-    else {
+    else if (!inputTable) {
       rules[treeSelection ? 'treeMaxLength' : 'maxLength'] = treeSelection
         ? [schema.maxLength, schema.delimiter || ',']
         : schema.maxLength

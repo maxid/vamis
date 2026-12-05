@@ -1,12 +1,12 @@
 # InputTable 表格输入 · `input-table` 设计
 
-> 状态：**进行中 54%** · 复杂度：**XL 特重**
+> 状态：**进行中 62%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-table) · Amis：`/zh-CN/components/form/input-table`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
 ## 0. 一页结论
 
-InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列、NestedFormScope 行数据 / Form / Scoped 作用域、增删行；`addable` 逐行显示 plus「新增一行」，`removable` 逐行显示 minus「删除当前行」，已有显式 `operation` 列时与自定义按钮合并，只有任一能力开启且无 operation 列时才生成操作列；底栏新增按钮同样由 `addable` 控制。普通无 `type` 列按 Amis `columnToQuickEdit()` 补 `input-text`，`quickEdit:false` 显示静态值。`children` 行树支持逐级展开 / 收起与表头全展开，`needConfirm` 默认开启时新增行先进入待确认态，显示 check / close，底栏新增禁用，取消不写表单。已注册 `getData/setData(index)` scoped API，对话框里通过 `componentName` 的 `setValue` 能回写当前 InputTable 行。仍没有子 api、完整编辑确认、分页、过滤/排序、拖拽、校验汇总和公开事件/动作。
+InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列、NestedFormScope 行数据 / Form / Scoped 作用域、增删行；`addable` 逐行显示 plus「新增一行」，`removable` 逐行显示 minus「删除当前行」，已有显式 `operation` 列时与自定义按钮合并，只有任一能力开启且无 operation 列时才生成操作列；底栏新增按钮同样由 `addable` 控制。普通无 `type` 列按 Amis `columnToQuickEdit()` 补 `input-text`，`quickEdit:false` 显示静态值。`children` 行树支持逐级展开 / 收起与表头全展开，`needConfirm` 默认开启时新增行先进入待确认态，显示 check / close，底栏新增禁用，取消不写表单。行内 `required` / `validations`、`minLength` / `maxLength`、列 `unique` 已接（pending validator，顺序对齐 Amis `validate()`）；Vue 行 key 用 guid 树，不写进表单值。已注册 `getData/setData(index)` scoped API。仍没有子 api、编辑已有行确认、分页、过滤/排序、拖拽和公开事件/动作。
 
 ## 1. 边界与优先级（先读）
 
@@ -15,7 +15,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 1. **值形态**：字段值是对象数组；无 name 不写；空数组用 `[{}]` 占位；增删/编辑都走同一 persist。
 2. **行作用域**：每行 `NestedFormScope` 提供行数据；列子项 `name` 是行内字段；表单路径/校验不能把行内字段写到顶层。
 3. **列 schema**：`columns` / `items` 只取列定义，`label: false` 用于单元格；无 `type` 时按 `quickEdit` 推断 `input-text` / `static`，显式 `operation` 保留并承载行级按钮。
-4. **校验**：行内字段的 required/validations 归属 FormItem/表单；InputTable 不能只写值不触发校验。
+4. **校验**：行内 required/validations 走 InputTable pending，不把列字段收成顶层 FormItem；`minLength` / `maxLength` 不进 `parseValidations`（会变成字符长度，且抢在 `Table.editing` 前面）。
 5. **当前无公开事件/动作**：`addApi/updateApi/deleteApi`、change/add/delete/edit 事件、addItem/deleteItem 动作未接；仅注册 `getData/setData` scoped API，供通用 `setValue` 定位当前表格行。
 6. **包边界**：无 `<style>`、无直接 fetch；表格/按钮样式走 `@vamis/ui` token。
 
@@ -68,7 +68,8 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 | `draggable` | 拖拽 | 未接 |
 | `tree` / `childrenColumnName` | 树 | `children` 行树、首列缩进、逐级展开 / 收起、表头全展开已接；`childrenAddable`、懒加载、子行 API 未接 |
 | `showIndex` / `showFooter` | 序号/底栏 | 未接 |
-| `minLength` / `maxLength` | 行数限制 | 未接 |
+| `minLength` / `maxLength` | 行数限制 | 已接：表达式从当前表单域解析；0 视为不限制；达到 max 隐藏新增、达到 min 隐藏删除；Form 校验文案走 `Combo.minLength` / `Combo.maxLength` |
+| 列 `unique` | 列值唯一 | 已接：空值也参与比较，文案 `InputTable.uniqueError` |
 | `copyable` / 复制行 | 复制 | 未接 |
 
 ### 3.3 事件/动作
@@ -85,7 +86,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 |---|---|
 | [`InputTable.vue`](../../../../packages/vamis/src/renderers/form/InputTable.vue) | 行数组/增删/表格渲染/行作用域 |
 | [`NestedFormScope.vue`](../../../../packages/vamis/src/NestedFormScope.vue) | 行作用域/persist |
-| [`input-table.ts`](https://github.com/baidu/amis) | Amis 目标工具；Vamis 目前无独立 helper |
+| [`input-table.ts`](../../../../packages/vamis-core/src/utils/input-table.ts) | 行 key 树、min/max 解析、单元格 schema、行内校验 / unique |
 | [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | 表格/按钮 token |
 
 ### 4.2 状态
@@ -96,7 +97,7 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 每行 NestedFormScope(row) → SchemaRenderer(cellSchema)
 ```
 
-- 行用 index 作 key；没有业务主键/行 id。
+- 行 Vue key 用 `inputTableEnsureTreeKeys` guid 树，增删按路径 splice；不把 `$id` 写进表单值。展开仍用 index `path`。
 - 单元格 schema 按 Amis `columnToQuickEdit()` 推断：普通无 `type` 列补 `input-text`，`quickEdit:false` 走 `static`，显式 form-item 保留原 renderer；所有列 `label:false`。
 - 显式 `operation` 列与行级新增 / 删除按钮合并，顺序为行级按钮在前、自定义操作按钮在后；不再生成第二个操作列。
 - InputTable 注册 `name` / `id` / `getData` / `setData` scoped API；`setData` 支持指定行 merge，对话框 overlay 继承发起动作的 row scope。
@@ -104,8 +105,8 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ### 4.3 关键缺口设计
 
-- **行身份**：子 api/选择/拖拽前必须先有稳定 key（id 或索引路径）。
-- **needConfirm**：行编辑草稿 + 确认/取消；不能边输入边写正式值。
+- **行身份**：guid 树已接，给 Vue key / 后续子 api、拖拽复用；不要改回 `:key="row.path"`。
+- **needConfirm**：新增行草稿已接；编辑已有行仍待齐。
 - **子 api**：行级 add/update/delete 的 loading/error/回滚；与表单整体提交分开。
 - **分页/过滤/排序/拖拽/树**：应复用 Table 能力或抽取，不要在手写 Table 上继续堆。
 - **事件/动作**：先定 payload 与 scoped API，再实现。
@@ -119,9 +120,9 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ## 6. 当前状态与缺口
 
-- 已接：行内编辑、增删行、FormItem 壳、行数据 / Form / Scoped 作用域、基础列；单元格 `radio` 已按行注入 ComboRadio 回调并整列互斥；`addable` 的行级 plus / 底栏新增与 `removable` 的行级 minus 已分开，操作列按能力显隐，显式 operation 合并，tooltip 使用 Amis locale key；`children` 行树可展开 / 收起，新增行默认进入 check / close 待确认态；`quickEdit` 默认推断、scoped `setData(index)` 与对话框当前行回写已接。
-- 未接：子 api/编辑已有行确认/分页/过滤排序/拖拽/childrenAddable/懒加载/校验汇总/公开事件/公开动作/稳定行身份。
-- 对照：TODO 54% 记录“能行内编辑 + radio 整列互斥 + quickEdit 列推断 + operation 合并 + children 展开 + 新增待确认 + scoped setData”；本轮重跑 `input-table` 桌面 / 移动均为 8/48、P0 0。
+- 已接：行内编辑、增删行、FormItem 壳、行数据 / Form / Scoped 作用域、基础列；单元格 `radio` 已按行注入 ComboRadio 回调并整列互斥；`addable` 的行级 plus / 底栏新增与 `removable` 的行级 minus 已分开，操作列按能力显隐，显式 operation 合并，tooltip 使用 Amis locale key；`children` 行树可展开 / 收起，新增行默认进入 check / close 待确认态；`quickEdit` 默认推断、scoped `setData(index)` 与对话框当前行回写已接；行内 required / validations、`minLength` / `maxLength`、列 unique、稳定行 key。
+- 未接：子 api/编辑已有行确认/分页/过滤排序/拖拽/childrenAddable/懒加载/公开事件/公开动作。
+- 对照：本轮重跑 `input-table` 桌面 / 移动见 TODO。
 
 ## 7. 验收计划与完成度
 
@@ -149,7 +150,7 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ## 8. 后续
 
-1. 先定稳定行身份（id/路径）与编辑已有行的 needConfirm 草稿模型。
+1. 把同一套 guid / 草稿模型扩到编辑已有行。
 2. 再抽子 api 的 loading/error/回滚。
 3. 分页/过滤/排序/拖拽/树优先复用 Table，不在 68 行基座上重写。
 4. 最后补事件/动作与窄屏/深色。

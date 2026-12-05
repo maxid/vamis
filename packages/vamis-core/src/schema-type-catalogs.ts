@@ -1521,6 +1521,9 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     removable: '可删除。',
     needConfirm: '编辑是否需确认。',
     scaffold: '新增行默认值。',
+    minLength: '最少行数；数字或表达式从当前表单域解析。0 / 未写视为不限制。',
+    maxLength: '最多行数；达到后隐藏新增。0 / 未写视为不限制。',
+    unique: '列 unique：空值也参与比较，文案走 InputTable.uniqueError。',
   }, { slots: ['columns'], formItem: true }),
   transfer: fields('Transfer', {
     options: `静态选项数组 \`{ label, value }\`。`,
