@@ -519,6 +519,7 @@ alwaysApply: true
 - Combo 行内组件名补充：每个 `NestedFormScope` 必须再 `provideScoped(useScoped())`，同时 `provideData()` 暴露含 `index` 的行数据，否则同名子项全部注册在 Combo 父 scope，动作也拿不到行记录。行 scope 的父链仍可向上找，`componentId` 仍走共享 registry；dialog / drawer 打开时还要把发起动作的 `scoped` 存进 overlay frame，由 `OverlayScope` 在新层恢复，不能让 `validateSucc` 里的 `componentName` 回到根域。不要靠给示例加 `id="${index}"` 掩盖作用域错误。
 - Combo 独立域补充：`collectFormItems` 不得走进 `combo` / `input-array` / `input-table` 的 items，否则 required 子项会按顶层 name 校验。新增行走 `comboRowScaffold`（顶层 / 条件 `scaffold`，flat 回落空串）。`Form.validate` 要同步跑 pending validator，行错误写 `NestedFormScope.fieldErrors`，Combo 外壳才是 Amis `validateFailed`。
 - Combo 子项 api 补充：`deleteApi` 顺序是 `delete` 事件（可 prevent）→ confirm → fetcher 成功才 persist，失败 notify `messages.failed ?? deleteFailed`，不要先 splice。行内 `autoFill.api` / `validateApi` 走 NestedFormScope 自有 `fetching`，不要写父 Form `store.fetching`（会弹出整表 overlay）；卸载 `alive=false` 丢迟到响应，删行后不能写剩下的行。Select `source` 继续用行域 `useData()`。
+- Combo 跨页拖拽补充：Sortable 只看见当前页 DOM，页内 from/to 必须加 `comboDragIndexes` 的 offset 再 splice 完整数组；Amis 6.13 `onEnd` 漏了 offset，Vamis 要补。Vue `:key` 不能用 `entry.index`，否则 persist 后 NestedFormScope 会串行。稳定 key 对齐 Amis `this.keys` guid，只给组件本地用，文档说的 `$id` 不要写进表单值。拖拽手柄看当前页 `thelist.length > 1`，不要看总行数。
 - 触及：`form` FormItem `group` `combo` `input-number`
 - 规则：本文；Amis `Form.tsx` `mode === 'row'`；`Item.tsx` `row:`；`Group.tsx` `Form-groupColumn`；`Combo.tsx` `multiLine ? subFormMode : 'row'`
 

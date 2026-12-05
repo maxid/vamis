@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { comboChildByName, comboRowRequestData, comboRowScaffold, comboValidateRows } from '../src/utils/combo'
+import {
+  comboChildByName,
+  comboDragIndexes,
+  comboEnsureRowKeys,
+  comboMoveItem,
+  comboRowRequestData,
+  comboRowScaffold,
+  comboValidateRows,
+} from '../src/utils/combo'
 
 describe('comboRowScaffold', () => {
   it('copies the top-level scaffold object for a new Combo row', () => {
@@ -52,6 +60,33 @@ describe('comboChildByName', () => {
       ),
     ).toEqual({ type: 'input-text', name: 'title' })
     expect(comboChildByName([{ type: 'input-text', name: 'code' }], 'missing')).toBeUndefined()
+  })
+})
+
+describe('comboDragIndexes', () => {
+  it('maps page-local Sortable indexes onto the full Combo array', () => {
+    expect(comboDragIndexes(0, 1, { page: 2, perPage: 5, length: 12 })).toEqual({
+      from: 5,
+      to: 6,
+    })
+    expect(comboDragIndexes(1, 0, { page: 1, perPage: 5, length: 7 })).toEqual({
+      from: 1,
+      to: 0,
+    })
+    expect(comboDragIndexes(0, 1, { length: 3 })).toEqual({ from: 0, to: 1 })
+    expect(comboDragIndexes(0, 0, { page: 2, perPage: 5, length: 7 })).toBeNull()
+    expect(comboDragIndexes(0, 1, { page: 2, perPage: 5, length: 6 })).toBeNull()
+  })
+})
+
+describe('comboMoveItem / comboEnsureRowKeys', () => {
+  it('moves a Combo row and keeps row keys aligned', () => {
+    const rows = [{ id: 1 }, { id: 2 }, { id: 3 }]
+    const seeded = ['a', 'b', 'c']
+    expect(comboMoveItem(rows, 2, 0).map((row) => row.id)).toEqual([3, 1, 2])
+    expect(comboMoveItem(seeded, 2, 0)).toEqual(['c', 'a', 'b'])
+    expect(comboEnsureRowKeys(['a', 'b'], 4, () => 'x')).toEqual(['a', 'b', 'x', 'x'])
+    expect(comboEnsureRowKeys(['a', 'b', 'c'], 2)).toEqual(['a', 'b'])
   })
 })
 
