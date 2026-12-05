@@ -199,7 +199,7 @@ props.data + schema.data + initFormStoreData
 ## 8. 后续
 
 1. combo 独立域属于 D1/Combo，不在 Form 内硬塞。
-2. 不要把 Form 推到 100%：Combo Tabs 全量挂载 / unique 远程与异步自定义规则仍缺。
+2. 不要把 Form 推到 100%：异步自定义规则仍缺。Combo unique 远程已接。
 
 ---
 

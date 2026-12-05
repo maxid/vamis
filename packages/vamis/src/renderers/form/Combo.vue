@@ -14,6 +14,8 @@ import {
   comboRowKey,
   comboRowRequestData,
   comboRowScaffold,
+  comboUniqueGroupFull,
+  comboUniqueUsedValues,
   comboValidateRows,
   createVamisEvent,
   evalExpression,
@@ -46,7 +48,7 @@ import {
   TabsTrigger,
   VamisIcon,
 } from '@vamis/ui'
-import { useFieldValue, useForm } from '../../formContext'
+import { provideComboUniqueHost, useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
 import FormRow from './FormRow.vue'
@@ -165,8 +167,22 @@ const rowEntries = computed(() => {
 })
 const minLength = computed(() => resolveLimit('minLength', 0))
 const maxLength = computed(() => resolveLimit('maxLength', Infinity))
+const uniqueOptionState = reactive(
+  new Map<string, Map<number, { options: unknown[]; selected: number }>>(),
+)
+const uniqueOptionTick = ref(0)
+const uniqueOptionsFull = computed(() => {
+  uniqueOptionTick.value
+  for (const group of uniqueOptionState.values()) {
+    if (comboUniqueGroupFull([...group.values()])) return true
+  }
+  return false
+})
 const canAdd = computed(() => (
-  multiple.value && addable.value && rows.value.length < maxLength.value
+  multiple.value
+  && addable.value
+  && rows.value.length < maxLength.value
+  && !uniqueOptionsFull.value
 ))
 const canRemove = computed(() => removable.value && rows.value.length > minLength.value)
 const pagerSchema = computed<SchemaObject>(() => ({
@@ -258,16 +274,10 @@ function rowItems(row: Record<string, any>): SchemaObject[] {
   )
 }
 
-function nodesForRow(row: Record<string, any>, index: number) {
+function nodesForRow(row: Record<string, any>, _index: number) {
   return schemaNodesForRow(row).flatMap((node) => {
     if (!node || typeof node !== 'object' || Array.isArray(node)) return []
-    return [
-      patchUniqueOptions(
-        comboChildSchema(node, itemMode.value) as SchemaObject,
-        row,
-        index,
-      ),
-    ]
+    return [comboChildSchema(node, itemMode.value) as SchemaObject]
   })
 }
 
@@ -339,41 +349,28 @@ function customAddSchema(): SchemaObject {
   }
 }
 
-function patchUniqueOptions(
-  node: SchemaObject,
-  _row: Record<string, any>,
-  index: number,
-) {
-  if (
-    !node
-    || typeof node !== 'object'
-    || node.unique !== true
-    || String(node.type || '') !== 'select'
-    || !Array.isArray(node.options)
-  ) {
-    return node
-  }
-  const name = String(node.name || '')
-  if (!name) return node
-  const valueField = String(node.valueField || 'value')
-  const used = rows.value
-    .filter((_, rowIndex) => rowIndex !== index)
-    .map((candidate) => getByPath(candidate, name))
-    .filter((value) => value !== undefined && value !== null && value !== '')
-  return {
-    ...node,
-    options: node.options.map((option) => {
-      const value = option && typeof option === 'object' && !Array.isArray(option)
-        ? getByPath(option as Record<string, any>, valueField)
-        : option
-      const disabled = used.some((item) => Object.is(item, value))
-      if (!disabled) return option
-      return option && typeof option === 'object' && !Array.isArray(option)
-        ? { ...(option as Record<string, any>), disabled: true }
-        : { label: String(option ?? ''), value: option, disabled: true }
-    }),
-  }
-}
+provideComboUniqueHost({
+  usedValues(name, exceptIndex) {
+    return comboUniqueUsedValues(rows.value, name, exceptIndex)
+  },
+  bindOptions(name, index, options, selectedCount) {
+    if (!name) return
+    let group = uniqueOptionState.get(name)
+    if (!group) {
+      group = reactive(new Map())
+      uniqueOptionState.set(name, group)
+    }
+    group.set(index, { options, selected: selectedCount })
+    uniqueOptionTick.value += 1
+  },
+  unbindOptions(name, index) {
+    const group = uniqueOptionState.get(name)
+    if (!group) return
+    group.delete(index)
+    if (!group.size) uniqueOptionState.delete(name)
+    uniqueOptionTick.value += 1
+  },
+})
 
 function conditionLabel(row: Record<string, any>) {
   const condition = pickCondition(row)
@@ -626,6 +623,43 @@ function uniqueFields() {
   )
 }
 
+const hasUnique = computed(() => uniqueFields().length > 0)
+const unmountOnExit = false
+const mountedTabKeys = ref(new Set<string>())
+
+function tabKeyAt(index: number) {
+  return rowKeys.value[index] || String(index)
+}
+
+function keepComboTab(index: number) {
+  if (hasUnique.value) return true
+  if (unmountOnExit) return index === activeTab.value
+  return mountedTabKeys.value.has(tabKeyAt(index))
+}
+
+function tabHasError(index: number) {
+  const bucket = memberErrors[index]
+  return !!bucket && Object.keys(bucket).length > 0
+}
+
+watch(
+  [hasUnique, activeTab, rowKeys],
+  () => {
+    const next = new Set<string>()
+    if (hasUnique.value) {
+      for (let i = 0; i < rows.value.length; i++) next.add(tabKeyAt(i))
+    }
+    else {
+      for (const key of mountedTabKeys.value) {
+        if (rowKeys.value.includes(key)) next.add(key)
+      }
+      if (rows.value.length) next.add(tabKeyAt(activeTab.value))
+    }
+    mountedTabKeys.value = next
+  },
+  { immediate: true },
+)
+
 function clearMemberErrors() {
   for (const key of Object.keys(memberErrors)) delete memberErrors[Number(key)]
 }
@@ -801,6 +835,7 @@ useSortableDrag({
           :key="index"
           :value="String(index)"
           class="vamis-combo-tab"
+          :class="{ 'has-error': tabHasError(index) }"
         >
           <span>{{ tabLabel(row, index) }}</span>
           <span
@@ -848,8 +883,10 @@ useSortableDrag({
         :key="rowKeys[index] || index"
         :value="String(index)"
         class="vamis-combo-tabs-content"
+        :class="{ 'has-error': tabHasError(index) }"
+        :force-mount="keepComboTab(index)"
       >
-        <div class="vamis-combo-item-inner">
+        <div v-if="keepComboTab(index)" class="vamis-combo-item-inner">
           <div
             v-if="conditions.length && schema.typeSwitchable !== false && conditionLabel(row)"
             class="vamis-combo-item-tag"
@@ -881,6 +918,7 @@ useSortableDrag({
             :on-radio-change="handleRadioChange"
             :super-data="parentData"
             :can-access-super-data="canAccessSuperData"
+            :field-errors="memberErrors[index]"
             :items="rowItems(row)"
           >
             <FormRow

@@ -34,6 +34,10 @@ function activateTab(trigger: HTMLElement) {
   trigger.click()
 }
 
+function comboTabInputs(host: HTMLElement) {
+  return [...host.querySelectorAll<HTMLInputElement>('[data-slot="tabs-content"] input')]
+}
+
 describe('Combo chrome', () => {
   it('renders Amis icon delete and default-size add controls', async () => {
     const host = mount({
@@ -1014,6 +1018,71 @@ describe('Combo chrome', () => {
     await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(2))
   })
 
+  it('keeps visited Combo tab panes mounted after switching away', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        tabsMode: true,
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    expect(comboTabInputs(host).map((input) => input.value)).toEqual(['A'])
+    activateTab(host.querySelectorAll<HTMLElement>('[data-slot="tabs-trigger"]')[1])
+    await vi.waitFor(() =>
+      expect(comboTabInputs(host).map((input) => input.value)).toEqual(['A', 'B']),
+    )
+    activateTab(host.querySelectorAll<HTMLElement>('[data-slot="tabs-trigger"]')[0])
+    await nextTick()
+    expect(comboTabInputs(host).map((input) => input.value)).toEqual(['A', 'B'])
+  })
+
+  it('mounts every Combo tab pane immediately when a field is unique', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        tabsMode: true,
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text', unique: true }],
+      },
+    })
+
+    await nextTick()
+    expect(comboTabInputs(host).map((input) => input.value)).toEqual(['A', 'B'])
+  })
+
+  it('hides inactive Combo tab panes without unmounting them', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        tabsMode: true,
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text', unique: true }],
+      },
+    })
+
+    await nextTick()
+    const panes = [...host.querySelectorAll<HTMLElement>('[data-slot="tabs-content"]')]
+    expect(panes).toHaveLength(2)
+    expect(panes[0].getAttribute('data-state')).toBe('active')
+    expect(panes[1].getAttribute('data-state')).toBe('inactive')
+    expect(comboTabInputs(host).map((input) => input.value)).toEqual(['A', 'B'])
+  })
+
   it('renders drag handles for draggable Combo rows', async () => {
     const host = mount({
       type: 'form',
@@ -1221,6 +1290,128 @@ describe('Combo chrome', () => {
       expect(disabled.map((item) => item.textContent?.trim())).toContain('a')
       expect(disabled.map((item) => item.textContent?.trim())).not.toContain('b')
     })
+  })
+
+  it('disables unique Combo Select options loaded from source', async () => {
+    const fetcher = vi.fn(async () => ({
+      status: 0,
+      msg: '',
+      data: {
+        options: [
+          { label: 'Apple', value: 'a' },
+          { label: 'Banana', value: 'b' },
+          { label: 'Cherry', value: 'c' },
+        ],
+      },
+    }))
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        value: [{ choice: 'a' }, { choice: 'b' }],
+        items: [
+          {
+            type: 'select',
+            name: 'choice',
+            unique: true,
+            source: '/api/combo-unique-opts',
+          },
+        ],
+      },
+    }, undefined, { fetcher })
+
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalled())
+    host.querySelectorAll<HTMLElement>('.vamis-select__input')[1]?.click()
+    await vi.waitFor(() => {
+      const disabled = [
+        ...document.querySelectorAll<HTMLElement>('.vamis-select__item.is-disabled'),
+      ].map((item) => item.textContent?.trim())
+      expect(disabled).toContain('Apple')
+      expect(disabled).not.toContain('Banana')
+      expect(disabled).not.toContain('Cherry')
+    })
+  })
+
+  it('disables unique Combo NestedSelect leaves already used by other rows', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        value: [{ city: 'bj' }, { city: 'tj' }],
+        items: [
+          {
+            type: 'nested-select',
+            name: 'city',
+            unique: true,
+            options: [
+              {
+                label: '华北',
+                value: 'north',
+                children: [
+                  { label: '北京', value: 'bj' },
+                  { label: '天津', value: 'tj' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    host.querySelectorAll<HTMLButtonElement>('.vamis-nested-select__hint')[1]
+      ?.closest('button')
+      ?.click()
+    await vi.waitFor(() => {
+      expect(document.querySelector('.vamis-nested-select__menu')).not.toBeNull()
+    })
+    document.querySelectorAll<HTMLButtonElement>('.vamis-nested-select__option')[0]?.click()
+    await vi.waitFor(() => {
+      const labels = [
+        ...document.querySelectorAll<HTMLButtonElement>('.vamis-nested-select__option'),
+      ].map((item) => ({
+        text: item.textContent?.trim(),
+        disabled: item.classList.contains('is-disabled') || item.disabled,
+      }))
+      expect(labels).toEqual(expect.arrayContaining([
+        expect.objectContaining({ text: expect.stringContaining('北京'), disabled: true }),
+        expect.objectContaining({ text: expect.stringContaining('天津'), disabled: false }),
+      ]))
+    })
+  })
+
+  it('hides Combo add when unique Select options are exhausted', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        addable: true,
+        value: [{ choice: 'a' }, { choice: 'b' }],
+        items: [
+          {
+            type: 'select',
+            name: 'choice',
+            unique: true,
+            options: ['a', 'b'],
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    const add = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent?.trim() === '新增',
+    )
+    expect(add).toBeUndefined()
   })
 
   it('does not inherit parent data unless canAccessSuperData is enabled', async () => {

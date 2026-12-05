@@ -6,7 +6,11 @@ import {
   comboMoveItem,
   comboRowRequestData,
   comboRowScaffold,
+  comboUniqueGroupFull,
+  comboUniqueOptionCount,
+  comboUniqueUsedValues,
   comboValidateRows,
+  disableComboUniqueOptions,
 } from '../src/utils/combo'
 
 describe('comboRowScaffold', () => {
@@ -118,5 +122,57 @@ describe('comboValidateRows', () => {
     ).toEqual([
       { index: 0, name: 'title', path: '0.kids.0.title', message: '这是必填项' },
     ])
+  })
+})
+
+describe('combo unique options', () => {
+  it('collects other rows selected values, including nested-select objects', () => {
+    expect(
+      comboUniqueUsedValues(
+        [{ choice: 'a' }, { choice: 'b' }, { choice: 'c' }],
+        'choice',
+        1,
+      ),
+    ).toEqual(['a', 'c'])
+    expect(
+      comboUniqueUsedValues(
+        [{ city: { label: '北京', value: 'bj' } }, { city: 'sh' }],
+        'city',
+        1,
+      ),
+    ).toEqual(['bj'])
+  })
+
+  it('disables used values on resolved trees, not just the current schema.options array', () => {
+    const tree = disableComboUniqueOptions(
+      [
+        {
+          label: '华北',
+          value: 'north',
+          children: [
+            { label: '北京', value: 'bj' },
+            { label: '天津', value: 'tj' },
+          ],
+        },
+      ],
+      ['bj'],
+    )
+    expect(tree[0].disabled).toBeUndefined()
+    expect(tree[0].children?.[0]).toMatchObject({ value: 'bj', disabled: true })
+    expect(tree[0].children?.[1].disabled).toBeUndefined()
+  })
+
+  it('treats unique option trees as full like Amis ComboStore.addable', () => {
+    const options = [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }]
+    expect(comboUniqueOptionCount(options)).toBe(2)
+    expect(comboUniqueGroupFull([
+      { options, selected: 1 },
+      { options, selected: 1 },
+    ])).toBe(true)
+    expect(comboUniqueGroupFull([
+      { options, selected: 1 },
+      { options, selected: 0 },
+    ])).toBe(false)
+    expect(comboUniqueGroupFull([{ options: [], selected: 2 }])).toBe(false)
   })
 })

@@ -183,6 +183,43 @@ export function useComboRadio(): ComboRadioApi | undefined {
   return inject(ComboRadioKey, undefined)
 }
 
+/**
+ * Combo unique：Amis ComboStore UniqueGroup + FormItem.syncOptions。
+ * Host 挂在 Combo，行级 API 由 NestedFormScope 带 index 再 provide。
+ */
+export interface ComboUniqueHost {
+  usedValues(name: string, exceptIndex: number): unknown[]
+  bindOptions(name: string, index: number, options: unknown[], selectedCount: number): void
+  unbindOptions(name: string, index: number): void
+}
+
+export const ComboUniqueHostKey: InjectionKey<ComboUniqueHost> = Symbol('vamis-combo-unique-host')
+
+export function provideComboUniqueHost(api: ComboUniqueHost) {
+  provide(ComboUniqueHostKey, api)
+}
+
+export function useComboUniqueHost(): ComboUniqueHost | undefined {
+  return inject(ComboUniqueHostKey, undefined)
+}
+
+export interface ComboUniqueApi {
+  index: number
+  usedValues(name: string): unknown[]
+  bindOptions(name: string, options: unknown[], selectedCount: number): void
+  unbindOptions(name: string): void
+}
+
+export const ComboUniqueKey: InjectionKey<ComboUniqueApi> = Symbol('vamis-combo-unique')
+
+export function provideComboUnique(api: ComboUniqueApi) {
+  provide(ComboUniqueKey, api)
+}
+
+export function useComboUnique(): ComboUniqueApi | undefined {
+  return inject(ComboUniqueKey, undefined)
+}
+
 export function useFormData(): PlainObject {
   return useForm()?.store.data || {}
 }
