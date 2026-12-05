@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接；`deleteApi` 与行内 `autoFill.api` / `validateApi` 已接；跨页拖拽按当前页偏移映射完整数组，行 key 用组件本地 guid（不写 `$id` 进表单值）。Combo.vue 仍小于 Amis `Form/Combo.tsx`，`lazyLoad` 仍有缺口。
+Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接；`deleteApi` 与行内 `autoFill.api` / `validateApi` 已接；跨页拖拽按当前页偏移映射完整数组，行 key 用组件本地 guid（不写 `$id` 进表单值）；`lazyLoad` 已接（只包多行非 Tabs 的 NestedFormScope）。Combo.vue 仍小于 Amis `Form/Combo.tsx`，Tabs 全量挂载 / unique 远程仍有缺口。
 
 因此本设计文档的重点不是“如何补样式”，而是**先定义 Combo 的数据域/行作用域**，再按能力分批补齐；不要按在线属性表声称已支持。
 
@@ -32,7 +32,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 - 子项 `visibleOn` / `hiddenOn` / `disabled` / `static`
 - 值从外部 setValue/reset 后行数/行数据同步
 - 移动端横向溢出、深色
-- 未接能力的明确降级：`lazyLoad`
+- 未接能力的明确降级：Tabs 自定义 toolbar 全量挂载、unique 远程 source / NestedSelect
 
 ### 1.3 优先级
 
@@ -137,7 +137,8 @@ persist ──> fieldApi.setValue(name)
 - **拖拽余项**：已接。页内 Sortable 下标经 `comboDragIndexes` 映射完整数组；行 key 对齐 Amis `this.keys`，不把 `$id` 写进表单值。Amis 6.13 没有拖到下一页的 hover 行为。
 - **tabs 余项**：Amis 自定义 tab toolbar 和 unique 场景的全量挂载仍未接。
 - **唯一校验余项**：本地 options 与普通输入已接；远程 source 的已选值合并、NestedSelect 暂未覆盖。
-- **子项 api**：已接。`deleteApi` / `deleteConfirmText` 顺序是 `delete` 事件 → confirm → fetcher 成功才 persist。行内 `autoFill.api` / `validateApi` 走 NestedFormScope 自有 fetching，迟到响应在行卸载后丢弃。请求上下文 `comboRowRequestData` 摊成可枚举父域+行字段。`lazyLoad` 未接。
+- **子项 api**：已接。`deleteApi` / `deleteConfirmText` 顺序是 `delete` 事件 → confirm → fetcher 成功才 persist。行内 `autoFill.api` / `validateApi` 走 NestedFormScope 自有 fetching，迟到响应在行卸载后丢弃。请求上下文 `comboRowRequestData` 摊成可枚举父域+行字段。
+- **lazyLoad**：已接。`schema.lazyLoad === true && multiple && !tabsMode` 时用共享 `LazyComponent` 包 NestedFormScope；单值 / Tabs 不传，对齐 Amis `renderItems`。拖拽 / 删除 / 条件切换留在外面。
 - **分页/扁平**：分页只影响展示；扁平模式改变值路径，必须先定 schema。
 
 ## 5. 样式与边界
@@ -151,8 +152,8 @@ persist ──> fieldApi.setValue(name)
 
 ## 6. 当前状态与缺口
 
-- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验、`deleteApi` / 行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key。
-- 未接：`lazyLoad`。
+- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验、`deleteApi` / 行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`。
+- 未接：Tabs 自定义 toolbar 全量挂载、unique 远程 source / NestedSelect。
 - 对照：桌面 **19/30**、移动 **19/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
 - 进度 79% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
 
@@ -185,9 +186,9 @@ persist ──> fieldApi.setValue(name)
 
 ## 8. 后续
 
-1. 下一刀补 Combo `lazyLoad`。
-2. 再评估 tabs 全量挂载。
-3. 唯一校验余项只覆盖远程 source / NestedSelect，先不要动值路径。
+1. 下一刀补 Combo Tabs 全量挂载。
+2. 唯一校验余项只覆盖远程 source / NestedSelect，先不要动值路径。
+3. 不要把 Combo 推到 80%/100%，也不要把 Form 推到 100%。
 4. 深度修改前继续补 Combo 组件级测试，不要只靠手点。
 
 ---

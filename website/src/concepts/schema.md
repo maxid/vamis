@@ -272,6 +272,7 @@ const schema = {
 | 字段 | 组件 | 默认 | 作用 |
 |------|------|------|------|
 | `lazyLoad` | [Form](/components/form/) | `false` | `true` 时整棵表单（含面板）进视口再画。`initApi` 仍随 Form 挂载发出 |
+| `lazyLoad` | [Combo](/components/form/combo) | `false` | 多行非 Tabs 时每行 NestedFormScope 进视口再画。单值 / `tabsMode` 不传 |
 | `unMountOnHidden` | [Chart](/components/chart) | `false` | Chart 画布始终包一层；为 `true` 时滚出卸载 echarts。`api` 仍随 Chart 挂载发出 |
 
 重组件也可以自己包，见 [自定义组件](/extend/custom)。Vue 用默认槽，没有 Amis 的 `getComponent`；异步拆包用 `defineAsyncComponent`。

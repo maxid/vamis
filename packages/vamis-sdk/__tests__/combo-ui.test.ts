@@ -1545,4 +1545,86 @@ describe('Combo chrome', () => {
       ).toContain('Apple')
     })
   })
+
+  it('wraps multiple Combo row fields with LazyComponent when lazyLoad is on', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        lazyLoad: true,
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    const sensors = host.querySelectorAll('.vamis-combo-item .visibility-sensor')
+    expect(sensors).toHaveLength(2)
+    expect(host.querySelectorAll('.vamis-combo-item .visibility-sensor.in')).toHaveLength(2)
+    expect(
+      [...host.querySelectorAll<HTMLInputElement>('.vamis-combo-item input')].map(
+        (input) => input.value,
+      ),
+    ).toEqual(['A', 'B'])
+    expect(host.querySelector('.visibility-sensor .vamis-combo-del')).toBeNull()
+    expect(host.querySelectorAll('.vamis-combo-item .vamis-combo-del')).toHaveLength(2)
+  })
+
+  it('does not wrap Combo rows without lazyLoad', async () => {
+    const host = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        value: [{ text: 'A' }],
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    expect(host.querySelector('.vamis-combo-item .visibility-sensor')).toBeNull()
+    expect(host.querySelector<HTMLInputElement>('.vamis-combo-item input')?.value).toBe('A')
+  })
+
+  it('does not wrap single Combo or tabsMode even when lazyLoad is true', async () => {
+    const single = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'user',
+        lazyLoad: true,
+        value: { text: 'solo' },
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+    const tabs = mount({
+      type: 'form',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        tabsMode: true,
+        lazyLoad: true,
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    expect(single.querySelector('.vamis-combo-item .visibility-sensor')).toBeNull()
+    expect(single.querySelector<HTMLInputElement>('.vamis-combo-item input')?.value).toBe('solo')
+    expect(tabs.querySelector('.vamis-combo-tabs-content .visibility-sensor')).toBeNull()
+    expect(
+      tabs.querySelector<HTMLInputElement>(
+        '[data-slot="tabs-content"][data-state="active"] input',
+      )?.value,
+    ).toBe('A')
+  })
 })

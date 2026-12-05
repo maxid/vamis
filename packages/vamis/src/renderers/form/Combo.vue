@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import {
+  LazyComponent,
   SchemaRenderer,
   applyFormItemDefaults,
   asArray,
@@ -76,6 +77,9 @@ const mobileUI = computed(() => props.schema.mobileUI ?? env.mobileUI === true)
 const deleteTip = computed(() => (mobileUI.value ? undefined : env.translate('delete')))
 const itemMode = computed(() => comboItemMode(props.schema))
 const tabsMode = computed(() => props.schema.tabsMode === true && multiple.value)
+const lazyLoad = computed(
+  () => props.schema.lazyLoad === true && multiple.value && !tabsMode.value,
+)
 const draggable = computed(() => props.schema.draggable === true && multiple.value && !tabsMode.value)
 const customDeleteButton = computed(() => (
   typeof props.schema.deleteBtn === 'string'
@@ -954,31 +958,33 @@ useSortableDrag({
                 </SelectContent>
               </Select>
             </div>
-            <NestedFormScope
-              :row="entry.row"
-              :index="entry.index"
-              :persist="persistCurrent"
-              :mode="itemMode"
-              :on-radio-change="handleRadioChange"
-              :super-data="parentData"
-              :can-access-super-data="canAccessSuperData"
-              :field-errors="memberErrors[entry.index]"
-              :items="rowItems(entry.row)"
-            >
-              <FormRow
-                v-if="itemMode === 'row'"
-                :nodes="nodesForRow(entry.row, entry.index)"
-                :extra-data="rowDataAt(entry.row, entry.index)"
-              />
-              <template v-else>
-                <SchemaRenderer
-                  v-for="(node, nodeIndex) in nodesForRow(entry.row, entry.index)"
-                  :key="nodeIndex"
-                  :schema="node"
+            <LazyComponent :default-visible="!lazyLoad">
+              <NestedFormScope
+                :row="entry.row"
+                :index="entry.index"
+                :persist="persistCurrent"
+                :mode="itemMode"
+                :on-radio-change="handleRadioChange"
+                :super-data="parentData"
+                :can-access-super-data="canAccessSuperData"
+                :field-errors="memberErrors[entry.index]"
+                :items="rowItems(entry.row)"
+              >
+                <FormRow
+                  v-if="itemMode === 'row'"
+                  :nodes="nodesForRow(entry.row, entry.index)"
                   :extra-data="rowDataAt(entry.row, entry.index)"
                 />
-              </template>
-            </NestedFormScope>
+                <template v-else>
+                  <SchemaRenderer
+                    v-for="(node, nodeIndex) in nodesForRow(entry.row, entry.index)"
+                    :key="nodeIndex"
+                    :schema="node"
+                    :extra-data="rowDataAt(entry.row, entry.index)"
+                  />
+                </template>
+              </NestedFormScope>
+            </LazyComponent>
           </div>
           <SchemaRenderer
             v-if="multiple && canRemove && customDeleteButton"

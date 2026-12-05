@@ -1505,6 +1505,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     scaffold: '新增行默认值。',
     deleteApi: '删除行前先请求，成功才真正删除。',
     deleteConfirmText: '配置 deleteApi 时的确认文案，默认「确认要删除？」。',
+    lazyLoad: '多行非 Tabs 时每行进视口再画。单值 / tabsMode 不传。',
     columns: '多列布局时的列。',
   }, { slots: ['items'], formItem: true }),
   'input-table': fields('InputTable', {
