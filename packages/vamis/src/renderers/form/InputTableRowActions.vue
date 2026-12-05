@@ -5,14 +5,18 @@ import { Button, VamisIcon } from '@vamis/ui'
 defineProps<{
   pending?: boolean
   canAdd?: boolean
+  canEdit?: boolean
   canRemove?: boolean
   disabled?: boolean
+  editLabel?: string
+  showEditIcon?: boolean
 }>()
 
 const emit = defineEmits<{
   confirm: []
   cancel: []
   add: []
+  edit: []
   remove: []
 }>()
 
@@ -62,6 +66,21 @@ const env = useEnv()
       @click="emit('add')"
     >
       <VamisIcon name="plus" />
+    </Button>
+    <Button
+      v-if="canEdit"
+      class="vamis-input-table-edit"
+      type="button"
+      size="icon-sm"
+      variant="link"
+      :disabled="disabled"
+      :data-tooltip="editLabel || env.translate('Table.editRow')"
+      data-position="top"
+      :aria-label="editLabel || env.translate('Table.editRow')"
+      @click="emit('edit')"
+    >
+      <VamisIcon v-if="showEditIcon !== false" name="pencil" />
+      <span v-if="editLabel">{{ editLabel }}</span>
     </Button>
     <Button
       v-if="canRemove"

@@ -443,6 +443,7 @@ describe('Radio and InputTable', () => {
           },
         ],
         addable: true,
+        needConfirm: false,
         columns: [{ type: 'input-text', name: 'answer', label: '' }],
       },
     })

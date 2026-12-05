@@ -4,10 +4,12 @@ import { parseValidations, validateValue } from '../src/validate'
 import {
   inputTableCanAdd,
   inputTableCanRemove,
+  inputTableCellMode,
   inputTableCellSchema,
   inputTableEnsureTreeKeys,
   inputTableInsertKey,
   inputTableKeyAt,
+  inputTableMergeRemote,
   inputTableRemoveKey,
   inputTableResolveLimit,
   inputTableUniqueError,
@@ -71,6 +73,44 @@ describe('inputTableCellSchema', () => {
       required: true,
       label: false,
     })
+    expect(inputTableCellSchema({ name: 'a', label: 'A' }, 'static')).toEqual({
+      name: 'a',
+      label: false,
+      type: 'static',
+    })
+    expect(inputTableCellSchema({ name: 'a', type: 'radio' }, 'idle')).toMatchObject({
+      type: 'radio',
+      name: 'a',
+      label: false,
+    })
+    expect(inputTableCellSchema({ name: 'a' }, 'idle')).toEqual({
+      name: 'a',
+      type: 'static',
+      label: false,
+    })
+  })
+})
+
+describe('inputTableCellMode', () => {
+  it('keeps Amis needConfirm / addable wrapping', () => {
+    expect(inputTableCellMode({ needConfirm: false, editing: false, wrapped: false })).toBe('edit')
+    expect(inputTableCellMode({ needConfirm: true, editing: true, wrapped: true })).toBe('edit')
+    expect(inputTableCellMode({ needConfirm: true, editing: false, wrapped: true })).toBe('static')
+    expect(inputTableCellMode({ needConfirm: true, editing: false, wrapped: false })).toBe('idle')
+  })
+})
+
+describe('inputTableMergeRemote', () => {
+  it('merges or replaces the row from a successful payload', () => {
+    expect(inputTableMergeRemote({ a: '1', b: '2' }, null)).toEqual({ a: '1', b: '2' })
+    expect(inputTableMergeRemote({ a: '1' }, { ok: false, data: { a: 'x' } })).toEqual({ a: '1' })
+    expect(inputTableMergeRemote({ a: '1', b: '2' }, { ok: true, data: { a: 'x' } })).toEqual({
+      a: 'x',
+      b: '2',
+    })
+    expect(
+      inputTableMergeRemote({ a: '1', b: '2' }, { ok: true, replaceData: true, data: { a: 'x' } }),
+    ).toEqual({ a: 'x' })
   })
 })
 
