@@ -20,6 +20,7 @@ import {
   inputTableDeleteByIndexes,
   inputTableEnsureTreeKeys,
   inputTableFindPathByValue,
+  inputTableApplyPageOrder,
   inputTableIncomingItems,
   inputTableInsertKey,
   inputTableInsertPath,
@@ -29,6 +30,7 @@ import {
   inputTablePageForIndex,
   inputTablePerPage,
   inputTableRemoveKey,
+  inputTableReorder,
   inputTableResolveLimit,
   inputTableSlice,
   inputTableSplice,
@@ -36,6 +38,7 @@ import {
   inputTableValidateRows,
   isEffectiveApi,
   isVisible,
+  overlayContainerFrom,
   requestApi,
   runOnEvent,
   tableBuildRows,
@@ -64,11 +67,13 @@ import {
   VamisCaret,
   VamisIcon,
   VamisTableEmptyIcon,
+  VamisTableIcon,
 } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import Pagination from '../Pagination.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
+import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import InputTableRowActions from './InputTableRowActions.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
@@ -134,6 +139,11 @@ type PendingRow = {
 
 const pendingRow = shallowRef<PendingRow | null>(null)
 const page = ref(1)
+const dragging = ref(false)
+const dragId = ref('')
+const dragOrderIds = ref<string[] | null>(null)
+const dragBtnEl = ref<HTMLElement | null>(null)
+const dragTipOpen = ref(false)
 const expandedPaths = ref<Set<string>>(new Set())
 const keyTree = ref<InputTableKeyNode[]>([])
 const rowErrors = reactive<Record<string, Record<string, string>>>({})
@@ -149,7 +159,7 @@ const showGeneratedOperation = computed(
 )
 const footerAddDisabled = computed(() => !!props.disabled || !!pendingRow.value)
 const colSpan = computed(
-  () => columns.value.length + (showGeneratedOperation.value ? 1 : 0),
+  () => columns.value.length + (showGeneratedOperation.value ? 1 : 0) + (dragging.value ? 1 : 0),
 )
 
 const sourceRows = computed(() => {
@@ -190,13 +200,34 @@ const pagerSchema = computed<SchemaObject>(() => ({
   disabled: !!pendingRow.value,
 }))
 const allTreeRows = computed(() => tableFlattenRows(tree.value))
+const displayTree = computed(() => {
+  const ids = dragOrderIds.value
+  if (!ids) return pagedTree.value
+  const byId = new Map(pagedTree.value.map((row) => [row.id, row]))
+  const next = ids.map((id) => byId.get(id)).filter((row): row is TableRowNode => !!row)
+  return next.length ? next : pagedTree.value
+})
 const visibleRows = computed(() =>
-  tableFlattenRows(pagedTree.value, (row) => expandedPaths.value.has(row.path)),
+  tableFlattenRows(displayTree.value, (row) => expandedPaths.value.has(row.path)),
 )
 
 watch(pageCount, (count) => {
   if (page.value > count) page.value = count
 })
+watch(pendingRow, (pending) => {
+  if (!pending) return
+  setDragging(false)
+  dragOrderIds.value = null
+})
+watch(page, () => {
+  dragOrderIds.value = null
+})
+watch(
+  () => tree.value.map((row) => row.id).join('\0'),
+  () => {
+    dragOrderIds.value = null
+  },
+)
 
 function goToTopIndex(index: number) {
   if (!perPage.value) return
@@ -207,6 +238,107 @@ function onPageChange(nextPage: number) {
   page.value = nextPage
 }
 const isNested = computed(() => tree.value.some((row) => row.children.length > 0))
+const schemaDraggable = computed(() => !!props.schema.draggable)
+const showDragToggler = computed(
+  () =>
+    schemaDraggable.value
+    && !isNested.value
+    && tree.value.length > 1
+    && !pendingRow.value,
+)
+const showDragChrome = computed(() => showDragToggler.value || dragging.value)
+const movedCount = computed(() => {
+  const ids = dragOrderIds.value
+  if (!ids) return 0
+  const origin = pagedTree.value.map((row) => row.id)
+  let count = 0
+  ids.forEach((id, index) => {
+    if (id !== origin[index]) count += 1
+  })
+  return count
+})
+const wrapClass = computed(() => [
+  'vamis-input-table-wrap',
+  {
+    'is-dragging': dragging.value,
+    'is-unsaved': movedCount.value > 0,
+  },
+])
+const popContainer = computed(() => overlayContainerFrom(props.schema, env))
+const dragTip = computed(() => ({
+  content: env.translate('Table.startSort'),
+  placement: 'bottom',
+}))
+
+function setDragBtnEl(el: unknown) {
+  dragBtnEl.value = (el as HTMLElement | null) || null
+}
+
+function setDragging(next: boolean) {
+  dragging.value = next
+  if (!next) dragId.value = ''
+}
+
+function rowDraggable(row: TableRowNode) {
+  if (row.depth !== 1) return false
+  const expr = props.schema.itemDraggableOn
+  return typeof expr === 'string' && expr ? evalExpression(expr, row.data) : true
+}
+
+function isMovedRow(row: TableRowNode) {
+  const ids = dragOrderIds.value
+  if (!ids) return false
+  return ids.indexOf(row.id) !== pagedTree.value.findIndex((item) => item.id === row.id)
+}
+
+function onDragStartRow(row: TableRowNode, event: DragEvent) {
+  if (!dragging.value || !rowDraggable(row)) {
+    event.preventDefault()
+    return
+  }
+  dragId.value = row.id
+  event.dataTransfer?.setData('text/plain', row.path)
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+}
+
+function onDragEnterRow(row: TableRowNode) {
+  if (!dragId.value || row.depth !== 1 || row.id === dragId.value) return
+  const list = (dragOrderIds.value ?? pagedTree.value.map((item) => item.id)).slice()
+  const from = list.indexOf(dragId.value)
+  const to = list.indexOf(row.id)
+  if (from < 0 || to < 0) return
+  dragOrderIds.value = inputTableReorder(list, from, to)
+}
+
+function onDragEndRow() {
+  dragId.value = ''
+  if (dragOrderIds.value && !movedCount.value) dragOrderIds.value = null
+}
+
+async function saveOrder() {
+  if (!dragOrderIds.value || !movedCount.value) return
+  const origin = pagedTree.value
+  const order = displayTree.value
+  const movedItems = order
+    .filter((row, index) => row.id !== origin[index]?.id)
+    .map((row) => row.data)
+  const next = inputTableApplyPageOrder(
+    valueRows.value,
+    order.map((row) => row.data),
+    { page: page.value, perPage: perPage.value },
+  )
+  const event = await emitTableEvent('orderChange', {
+    movedItems,
+    value: next,
+  })
+  if (event.prevented) return
+  persist(next.map((item) => (item && typeof item === 'object' ? { ...item } : item)))
+  dragOrderIds.value = null
+}
+
+function discardOrder() {
+  dragOrderIds.value = null
+}
 const expandablePaths = computed(() =>
   allTreeRows.value.filter((row) => row.children.length > 0).map((row) => row.path),
 )
@@ -777,6 +909,18 @@ async function doTableAction(action: unknown, ctx?: Record<string, unknown>) {
     const raw = pristine !== undefined ? pristine : props.schema.resetValue
     pendingRow.value = null
     persist(Array.isArray(raw) ? raw as Record<string, any>[] : [])
+    return
+  }
+
+  if (type === 'initDrag') {
+    if (pendingRow.value) return
+    setDragging(true)
+    return
+  }
+
+  if (type === 'cancelDrag') {
+    setDragging(false)
+    return
   }
 }
 
@@ -894,10 +1038,64 @@ function isOperationColumn(col: SchemaObject) {
 
 <template>
   <FormItem :schema="schema">
-    <div class="vamis-input-table-wrap">
+    <div :class="wrapClass">
+      <div
+        v-if="showDragChrome"
+        class="vamis-table__toolbar vamis-table__head-toolbar"
+      >
+        <div v-if="showDragToggler" class="vamis-table__actions">
+          <button
+            type="button"
+            class="vamis-table__toolbar-btn vamis-table__drag-toggler"
+            :ref="setDragBtnEl"
+            :class="{ 'is-active': dragging }"
+            :aria-label="env.translate('Table.startSort')"
+            :aria-pressed="dragging"
+            @click.stop="setDragging(!dragging)"
+            @mouseenter="dragTipOpen = true"
+            @mouseleave="dragTipOpen = false"
+            @focus="dragTipOpen = true"
+            @blur="dragTipOpen = false"
+          >
+            <VamisTableIcon name="drag" class="vamis-table__drag-toggler-icon" />
+          </button>
+        </div>
+        <VamisTooltipLayer
+          :show="dragTipOpen && !!dragBtnEl"
+          :target="dragBtnEl"
+          :container="popContainer"
+          :tooltip="dragTip"
+          @outside="dragTipOpen = false"
+        />
+        <div v-if="dragging" class="vamis-table__drag-tip">
+          {{ env.translate('Table.dragTip') }}
+        </div>
+      </div>
+      <div v-if="movedCount" class="vamis-table__heading">
+        {{ env.translate('Table.moved', { moved: movedCount }) }}
+        <Button
+          type="button"
+          size="xs"
+          variant="success"
+          class="m-l-sm vamis-input-table-save-order"
+          @click="saveOrder"
+        >
+          <VamisTableIcon name="check" />{{ env.translate('Form.submit') }}
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          variant="destructive"
+          class="m-l-sm vamis-input-table-discard-order"
+          @click="discardOrder"
+        >
+          <VamisTableIcon name="close" />{{ env.translate('Table.discard') }}
+        </Button>
+      </div>
       <Table class="vamis-input-table">
         <TableHeader>
           <TableRow>
+            <TableHead v-if="dragging" class="vamis-table__drag-cell" />
             <TableHead v-for="(col, ci) in columns" :key="`${col.name || col.label || ''}`">
               <a
                 v-if="ci === 0 && isNested"
@@ -926,11 +1124,23 @@ function isOperationColumn(col: SchemaObject) {
           <TableRow
             v-for="row in visibleRows"
             :key="row.id"
+            class="vamis-table__tr"
             :class="{
               'is-expanded': isExpanded(row),
               'is-pending': isPendingRow(row),
+              'is-dragging': dragId === row.id,
+              'is-moved': isMovedRow(row),
             }"
+            :draggable="dragging && rowDraggable(row)"
+            @dragstart="onDragStartRow(row, $event)"
+            @dragenter="onDragEnterRow(row)"
+            @dragover.prevent
+            @drop.prevent="onDragEndRow"
+            @dragend="onDragEndRow"
           >
+            <TableCell v-if="dragging" class="vamis-table__drag-cell">
+              <VamisTableIcon v-if="rowDraggable(row)" name="drag-bar" />
+            </TableCell>
             <TableCell v-for="(col, ci) in columns" :key="`${col.name || col.label || ''}`">
               <div v-if="ci === 0 && isNested" class="vamis-input-table__tree-cell">
                 <span

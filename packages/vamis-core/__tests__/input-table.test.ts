@@ -17,11 +17,13 @@ import {
   inputTableInsertPath,
   inputTableKeyAt,
   inputTableMergeRemote,
+  inputTableApplyPageOrder,
   inputTablePageCount,
   inputTablePageForIndex,
   inputTableParseIndexPaths,
   inputTablePerPage,
   inputTableRemoveKey,
+  inputTableReorder,
   inputTableResolveLimit,
   inputTableSlice,
   inputTableSplice,
@@ -261,6 +263,35 @@ describe('inputTable pagination helpers', () => {
     expect(inputTablePageForIndex(5, 5)).toBe(2)
     expect(inputTablePageCount(6, 5)).toBe(2)
     expect(inputTablePageCount(5, 5)).toBe(1)
+  })
+})
+
+describe('inputTableReorder / inputTableApplyPageOrder', () => {
+  const four = ['a1', 'a2', 'a3', 'a4']
+
+  it('moves an item inside the current list and copies on no-op', () => {
+    expect(inputTableReorder(four, 0, 1)).toEqual(['a2', 'a1', 'a3', 'a4'])
+    expect(inputTableReorder(four, 2, 0)).toEqual(['a3', 'a1', 'a2', 'a4'])
+    expect(inputTableReorder(four, 1, 1)).toEqual(four)
+    expect(inputTableReorder(four, 1, 1)).not.toBe(four)
+    expect(inputTableReorder(four, -1, 1)).toEqual(four)
+    expect(inputTableReorder(four, 1, 9)).toEqual(four)
+  })
+
+  it('splices the current-page order back into the full array', () => {
+    expect(inputTableApplyPageOrder(four, ['a2', 'a1'])).toEqual(['a2', 'a1'])
+    expect(inputTableApplyPageOrder(four, ['a4', 'a3'], { page: 2, perPage: 2 })).toEqual([
+      'a1',
+      'a2',
+      'a4',
+      'a3',
+    ])
+    expect(
+      inputTableApplyPageOrder(['a1', 'a2', 'a3', 'a4', 'a5'], ['a3', 'a1', 'a2'], {
+        page: 1,
+        perPage: 3,
+      }),
+    ).toEqual(['a3', 'a1', 'a2', 'a4', 'a5'])
   })
 })
 

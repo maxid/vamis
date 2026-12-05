@@ -106,6 +106,42 @@ export function inputTablePageForIndex(index: number, perPage: number): number {
   return Math.max(1, Math.ceil((index + 1) / perPage))
 }
 
+/** 当前页 / 当前列表里把 from 挪到 to。越界或同位返回副本。 */
+export function inputTableReorder<T>(items: readonly T[], from: number, to: number): T[] {
+  const next = items.slice()
+  if (
+    from === to
+    || from < 0
+    || to < 0
+    || from >= next.length
+    || to >= next.length
+  ) {
+    return next
+  }
+  const [moved] = next.splice(from, 1)
+  next.splice(to, 0, moved)
+  return next
+}
+
+/**
+ * 把当前页顶层重排写回完整数组。无 perPage 时 pageOrder 就是整表。
+ * Amis InputTable `onChange(rows)` 只看见当前页，会把其它页冲掉；Vamis 补 offset。
+ */
+export function inputTableApplyPageOrder<T>(
+  items: readonly T[],
+  pageOrder: readonly T[],
+  options: { page?: number; perPage?: number } = {},
+): T[] {
+  const perPage = options.perPage && options.perPage > 0 ? options.perPage : 0
+  if (!perPage) return pageOrder.slice() as T[]
+  const page = options.page && options.page > 0 ? options.page : 1
+  const offset = (page - 1) * perPage
+  if (offset < 0 || offset > items.length) return items.slice()
+  const next = items.slice()
+  next.splice(offset, pageOrder.length, ...pageOrder)
+  return next
+}
+
 export type InputTableCellMode = 'edit' | 'static' | 'idle'
 
 /**
