@@ -5879,7 +5879,8 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   line-height: 1.5;
 }
 /* Amis `.Table--unsaved .Table-heading`：有未提交的修改 / 排序时换底色和字色。 */
-.vamis-table-wrap.is-unsaved .vamis-table__heading {
+.vamis-table-wrap.is-unsaved .vamis-table__heading,
+.vamis-input-table-wrap.is-unsaved .vamis-table__heading {
   background: var(--table-unsaved-heading-bg);
   color: var(--table-unsaved-heading-color);
 }
@@ -5996,7 +5997,8 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   position: relative;
   transition: none;
 }
-.vamis-table-wrap tbody > tr.vamis-table__tr > [data-slot="table-cell"] {
+.vamis-table-wrap tbody > tr.vamis-table__tr > [data-slot="table-cell"],
+.vamis-input-table-wrap tbody > tr.vamis-table__tr > [data-slot="table-cell"] {
   background-color: inherit;
 }
 .vamis-table-wrap tbody > tr.vamis-table__tr:hover,
@@ -6010,15 +6012,20 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   color: var(--table-checked-color);
 }
 .vamis-table-wrap tbody > tr.vamis-table__tr.is-modified,
-.vamis-table-wrap tbody > tr.vamis-table__tr.is-moved {
+.vamis-table-wrap tbody > tr.vamis-table__tr.is-moved,
+.vamis-input-table-wrap tbody > tr.vamis-table__tr.is-modified,
+.vamis-input-table-wrap tbody > tr.vamis-table__tr.is-moved {
   background: var(--table-modified-bg);
   color: var(--table-modified-color);
 }
 .vamis-table-wrap tbody > tr.vamis-table__tr.is-modified > [data-slot="table-cell"],
-.vamis-table-wrap tbody > tr.vamis-table__tr.is-moved > [data-slot="table-cell"] {
+.vamis-table-wrap tbody > tr.vamis-table__tr.is-moved > [data-slot="table-cell"],
+.vamis-input-table-wrap tbody > tr.vamis-table__tr.is-modified > [data-slot="table-cell"],
+.vamis-input-table-wrap tbody > tr.vamis-table__tr.is-moved > [data-slot="table-cell"] {
   border-top-color: var(--table-modified-border);
 }
-.vamis-table-wrap tbody > tr.vamis-table__tr.is-dragging {
+.vamis-table-wrap tbody > tr.vamis-table__tr.is-dragging,
+.vamis-input-table-wrap tbody > tr.vamis-table__tr.is-dragging {
   opacity: 1;
   background: var(--table-hover-bg);
 }
@@ -6077,17 +6084,21 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   padding-right: var(--table-cell-px);
 }
 .vamis-table-wrap .vamis-table__drag-cell,
-.vamis-table-wrap .vamis-table__expand-cell {
+.vamis-table-wrap .vamis-table__expand-cell,
+.vamis-input-table-wrap .vamis-table__drag-cell,
+.vamis-input-table-wrap .vamis-table__expand-cell {
   width: 1px;
   padding-right: 0;
   border-right: 0;
   white-space: nowrap;
 }
-.vamis-table-wrap td.vamis-table__drag-cell {
+.vamis-table-wrap td.vamis-table__drag-cell,
+.vamis-input-table-wrap td.vamis-table__drag-cell {
   cursor: move;
   color: var(--table-thead-icon-color);
 }
-.vamis-table-wrap td.vamis-table__drag-cell > svg.icon {
+.vamis-table-wrap td.vamis-table__drag-cell > svg.icon,
+.vamis-input-table-wrap td.vamis-table__drag-cell > svg.icon {
   display: inline-block;
   width: var(--table-thead-icon-size);
   height: var(--table-thead-icon-size);

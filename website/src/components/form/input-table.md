@@ -5,8 +5,8 @@ outline: deep
 
 # InputTable 表格
 
-::: warning 实现进度 77% · 进行中
-能行内编辑，单元格 `radio` 支持整列互斥；无 `type` 列按 `quickEdit` 推断 `input-text` / 静态值，`addable` / `removable` / `editable` 与显式 `operation` 列合并，`children` 行树可逐级展开。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才写表单；`addApi` / `updateApi` / `deleteApi` 失败不 persist。行内校验、min/max、列 unique 与稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` 已接。`perPage` 分页已接（切顶层行、新增跳页、pending 禁用分页器）。桌面 / 移动对照见 TODO；拖拽 / copyable / showIndex / 前端过滤排序未齐，未逐章节双站核完所以不进 80%
+::: warning 实现进度 79% · 进行中
+能行内编辑，单元格 `radio` 支持整列互斥；无 `type` 列按 `quickEdit` 推断 `input-text` / 静态值，`addable` / `removable` / `editable` 与显式 `operation` 列合并，`children` 行树可逐级展开。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才写表单；`addApi` / `updateApi` / `deleteApi` 失败不 persist。行内校验、min/max、列 unique 与稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接（当前页顺序 splice 进完整数组；嵌套不画 toggler；pending 关掉拖拽）。桌面 / 移动对照见 TODO；copyable / showIndex / 前端过滤排序未齐，未逐章节双站核完所以不进 80%
 :::
 
 `input-table` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -2928,4 +2928,4 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能行内编辑，单元格 `radio` 支持整列互斥；`addable` / `removable` / `editable` 分别控制行级新增、删除与铅笔编辑，操作列不再无条件出现，按钮 tooltip 使用 Amis locale key；`children` 行树支持展开 / 收起。`needConfirm` 默认对新增和已有行都走草稿，确认才写表单；确认态其它行收成 static。`addApi` / `updateApi` / `deleteApi` 与 `add` / `edit` / `delete` / `change` 及 `*Confirm` / `*Success` / `*Fail` 已接，失败不 persist。行内校验、min/max、列 unique 已接。Vue 行 key 用 guid 树，不把 `$id` 写进表单值。公开动作 `add`（`target` + `actionType: add`，未写 `addable` 也可用）/ `addItem` / `deleteItem` / `clear` / `reset` 已接；`initDrag` / `cancelDrag` 未接。`perPage` 分页已接（只切顶层行，新增跳到所在页，pending 禁用分页器）。过滤排序、拖拽、`copyable` / `showIndex` 未齐。属性表里其余未接字段预览可能无对应行为。
+- 当前实现：能行内编辑，单元格 `radio` 支持整列互斥；`addable` / `removable` / `editable` 分别控制行级新增、删除与铅笔编辑，操作列不再无条件出现，按钮 tooltip 使用 Amis locale key；`children` 行树支持展开 / 收起。`needConfirm` 默认对新增和已有行都走草稿，确认才写表单；确认态其它行收成 static。`addApi` / `updateApi` / `deleteApi` 与 `add` / `edit` / `delete` / `change` 及 `*Confirm` / `*Success` / `*Fail` 已接，失败不 persist。行内校验、min/max、列 unique 已接。Vue 行 key 用 guid 树，不把 `$id` 写进表单值。公开动作 `add`（`target` + `actionType: add`，未写 `addable` 也可用）/ `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页已接（只切顶层行，新增跳到所在页，pending 禁用分页器）。扁平 `draggable` 已接：复用 Table 的 drag-toggler / drag-cell / moved heading，HTML5 拖完先本地换位，提交才 persist；当前页顺序按 `perPage` offset splice 进完整数组（其它页不会被冲掉）；嵌套行不画 toggler；`needConfirm` 草稿期间关掉拖拽。过滤排序、`copyable` / `showIndex` 未齐。属性表里其余未接字段预览可能无对应行为。

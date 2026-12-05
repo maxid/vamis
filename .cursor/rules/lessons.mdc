@@ -868,6 +868,12 @@ alwaysApply: true
 - 触及：`input-table`
 - 规则：Amis `InputTable.tsx` `transformState` / `InputTable-toolbar`；本文
 
+### InputTable 拖拽复用 Table HTML5，按页 splice 完整数组
+- 踩过：Amis InputTable 把 `draggable` 交给 Table，drop 后 `onChange(当前页 rows)` 会冲掉其它页；若再套 SortableJS 会和 Table 原生指针拖拽分叉。
+- 稳定做法：扁平路径复用 Table 的 drag-toggler / drag-cell / moved heading / HTML5 `dragenter` 即时换位，提交才 persist 并派可 prevent 的 `orderChange`。当前页顺序经 `inputTableApplyPageOrder` 按 `perPage` offset splice 进完整 value。嵌套不画 toggler。pending 草稿关掉拖拽。`initDrag` / `cancelDrag` 走 `doAction`，未写 `draggable` 也能开启。外壳是 `.vamis-input-table-wrap`，行态 `is-moved` / `is-modified` 选择器必须同时挂这份 wrap，单元格 `background-color: inherit`，否则蓝底只写在 Table 上、InputTable 改序行仍是白的。不要 `watch(valueRows)` 清草稿顺序：行 v-for 一换位，表单域常换新数组，heading 会闪一下就没；只在 `tree` 行 id 签名变化时清。
+- 触及：`input-table`
+- 规则：Amis `InputTable.handleSaveTableOrder` / `Table.initDragging`；本文；`useSortableDrag` 不用于 Table / InputTable
+
 ### InputTable 底栏新增要吃 footerAddBtn.hidden
 - 踩过：addItem 活示例 `footerAddBtn: { hidden: true }` 时 Amis 不画底栏钮，Vamis 仍画蓝色「新增」。
 - 稳定做法：对齐 Amis 把 `footerAddBtn` 摊进 button schema；`showFooterAdd` 用 `isVisible` 判断合并后的按钮，并认 `showFooterAddBtn !== false`。不要无条件按 `addable` 画底栏。
@@ -1441,8 +1447,8 @@ alwaysApply: true
 
 ### SortableJS 组件共用 `useSortableDrag`，不要各自复制生命周期
 - 踩过：Cards / Tabs / Transfer 各写一份 `new Sortable`、destroy、watch 重绑和 DOM 回滚；修一个组件的 animation / handle / ghost 或卸载清理时，下一个拖拽组件仍会重复踩。Transfer 还曾退化成原生 drag/drop，丢掉 Amis `ResultList` 的 150ms 位移与 ghost。
-- 稳定做法：需要 SortableJS 的渲染器统一走 `packages/vamis/src/renderers/useSortable.ts` 的 `useSortableDrag`，由 Vue scope 的 `watchEffect` 自动按 target / enabled / deps 重建并在卸载时 destroy。onEnd 先用 `consumeSortableDrag` 还原 Sortable 的 DOM 外变更并拿到 `{from,to}`，再更新响应式列表。Amis 配置各自保留：Cards 150 / is-dragging，Tabs 250 / tabs link ghost，Transfer 150 / dragbar + result-row ghost。List / Table 的原生指针与层级拖拽语义不同，不硬塞进 SortableJS。
-- 触及：`cards` `tabs` `transfer`
+- 稳定做法：需要 SortableJS 的渲染器统一走 `packages/vamis/src/renderers/useSortable.ts` 的 `useSortableDrag`，由 Vue scope 的 `watchEffect` 自动按 target / enabled / deps 重建并在卸载时 destroy。onEnd 先用 `consumeSortableDrag` 还原 Sortable 的 DOM 外变更并拿到 `{from,to}`，再更新响应式列表。Amis 配置各自保留：Cards 150 / is-dragging，Tabs 250 / tabs link ghost，Transfer 150 / dragbar + result-row ghost。List / Table / InputTable 的原生指针与层级拖拽语义不同，不硬塞进 SortableJS。
+- 触及：`cards` `tabs` `transfer` `input-table` `table`
 - 规则：`packages/vamis/src/renderers/useSortable.ts`；Amis `Cards.tsx` / `Tabs.tsx` / `ResultList.tsx`
 
 ### Transfer 分页同时维护当前页与累积选项

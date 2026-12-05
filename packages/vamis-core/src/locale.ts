@@ -134,6 +134,10 @@ registerLocale('zh-CN', {
   'Table.operation': '操作',
   'Table.valueField': '请配置 valueField',
   'Table.playload': 'action 上请配置 payload, 否则不清楚要删除哪个',
+  'Table.dragTip': '请拖动左边的按钮进行排序',
+  'Table.moved': '当前有 {{moved}} 条记录修改了顺序但没有提交，你可以：',
+  'Table.startSort': '点击开始排序',
+  'Table.discard': '放弃',
   'InputTable.uniqueError': '列`{{label}}`没有通过唯一验证',
 })
 
@@ -205,6 +209,10 @@ registerLocale('en-US', {
   'Table.operation': 'Operation',
   'Table.valueField': 'Must have valueField',
   'Table.playload': 'Must have playload',
+  'Table.dragTip': 'Drag the button on the left to sort',
+  'Table.moved': 'There are {{moved}} records changed the order, you can:',
+  'Table.startSort': 'Click to start sorting',
+  'Table.discard': 'Discard',
   'InputTable.uniqueError': 'Column `{{label}}` unique validate failed',
   'validate.equals': 'value must be $1',
   'validate.equalsField': 'value must be $1',
