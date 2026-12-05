@@ -1032,6 +1032,60 @@ describe('Combo chrome', () => {
     expect(host.querySelectorAll('.vamis-combo-drag')).toHaveLength(2)
   })
 
+  it('seeds a new Combo row from the top-level scaffold', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboScaffoldForm',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        scaffold: { text: 'preset', extra: 2 },
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-combo-add')?.click()
+    const form = scopeOf(host)?.getComponentByName('comboScaffoldForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() =>
+      expect(form.getData?.()?.rows).toEqual([{ text: 'preset', extra: 2 }]),
+    )
+    expect(host.querySelector<HTMLInputElement>('.vamis-combo-item input')?.value).toBe('preset')
+  })
+
+  it('validates Combo row fields on form validate and paints the nested error', async () => {
+    const host = mount({
+      type: 'form',
+      name: 'comboNestedValidateForm',
+      actions: [],
+      data: {
+        rows: [{ text: '' }],
+      },
+      body: {
+        type: 'combo',
+        name: 'rows',
+        label: '组合',
+        multiple: true,
+        items: [{ type: 'input-text', name: 'text', label: '文本', required: true }],
+      },
+    })
+
+    await nextTick()
+    const form = scopeOf(host)?.getComponentByName('comboNestedValidateForm') as {
+      validate?: () => boolean
+    }
+    expect(form.validate?.()).toBe(false)
+    await nextTick()
+    expect(host.querySelector('.vamis-form-item.is-error')?.textContent).toContain('这是必填项')
+    expect(host.querySelector('.vamis-combo-item .vamis-form__error')?.textContent?.trim()).toBe(
+      '这是必填项',
+    )
+  })
+
   it('rejects duplicate values for unique Combo fields on submit', async () => {
     const host = mount({
       type: 'form',

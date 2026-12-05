@@ -676,6 +676,11 @@ function validate(extraRequired: string[] = []): boolean {
       store.errors.__form = message
     }
   }
+  for (const validatePending of pendingValidators.values()) {
+    const result = validatePending()
+    if (result && typeof result === 'object' && 'then' in result) continue
+    if (result !== true) ok = false
+  }
   void emitFormEvent(ok ? 'validateSucc' : 'validateError')
   return ok
 }

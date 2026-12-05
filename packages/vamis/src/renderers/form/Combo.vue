@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import {
   SchemaRenderer,
   applyFormItemDefaults,
@@ -7,6 +7,8 @@ import {
   comboApplyRadio,
   comboChildSchema,
   comboItemMode,
+  comboRowScaffold,
+  comboValidateRows,
   createVamisEvent,
   evalExpression,
   eventEvalData,
@@ -113,6 +115,7 @@ const page = ref(1)
 const activeTab = ref(0)
 const selectedCondition = ref('')
 const uniqueValidatorKey = Symbol('combo-unique')
+const memberErrors = reactive<Record<number, Record<string, string>>>({})
 
 const rows = computed<Record<string, any>[]>(() => {
   const value = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
@@ -357,19 +360,21 @@ function switchCondition(index: number, label: unknown) {
   const row = rows.value[index]
   if (!condition || !row) return
   const next = rows.value.slice()
-  next.splice(index, 1, {
-    ...(condition.scaffold && typeof condition.scaffold === 'object'
-      ? condition.scaffold as Record<string, any>
-      : {}),
-  })
+  const seeded = comboRowScaffold(props.schema, { condition })
+  next.splice(index, 1, seeded && typeof seeded === 'object' && !Array.isArray(seeded)
+    ? seeded as Record<string, any>
+    : {})
   persist(next)
 }
 
-function scaffoldForCondition(label: unknown) {
-  const condition = conditions.value.find((item) => String(item.label ?? '') === String(label))
-  return condition?.scaffold && typeof condition.scaffold === 'object'
-    ? { ...(condition.scaffold as Record<string, any>) }
-    : {}
+function scaffoldForAdd() {
+  const condition = conditions.value.length
+    ? conditions.value.find((item) => String(item.label ?? '') === String(selectedCondition.value))
+    : undefined
+  return comboRowScaffold(props.schema, {
+    condition,
+    flat: flat.value,
+  })
 }
 
 async function emitComboEvent(
@@ -444,6 +449,7 @@ function selectedRowIndexes(index: unknown, condition: unknown) {
 }
 
 function persist(next: Record<string, any>[]) {
+  clearMemberErrors()
   if (!props.schema.name) return
   fieldApi.setValue(props.schema.name, serializeRows(next))
 }
@@ -499,11 +505,7 @@ async function addItemValue(rawItem: unknown) {
 }
 
 async function add() {
-  await addItemValue(
-    conditions.value.length
-      ? scaffoldForCondition(selectedCondition.value)
-      : flat.value ? '' : {},
-  )
+  await addItemValue(scaffoldForAdd())
 }
 
 function clearCombo() {
@@ -573,6 +575,40 @@ function uniqueFields() {
   )
 }
 
+function clearMemberErrors() {
+  for (const key of Object.keys(memberErrors)) delete memberErrors[Number(key)]
+}
+
+function applyMemberErrors(failures: { index: number; name: string; path: string; message: string }[]) {
+  clearMemberErrors()
+  for (const fail of failures) {
+    if (fail.path.split('.').length !== 2) continue
+    const bucket = memberErrors[fail.index] || (memberErrors[fail.index] = {})
+    bucket[fail.name] = fail.message
+  }
+}
+
+function validateMembers() {
+  const failures = rows.value.flatMap((row, index) => {
+    const items = schemaNodesForRow(row).filter(
+      (node): node is SchemaObject => !!node && typeof node === 'object' && !Array.isArray(node),
+    )
+    return comboValidateRows(items, [row], env.translate).map((fail) => ({
+      ...fail,
+      index,
+      path: `${index}${fail.path.slice(fail.path.indexOf('.'))}`,
+    }))
+  })
+  applyMemberErrors(failures)
+  const unique = validateUnique()
+  if (unique !== true) return unique
+  if (!failures.length) return true
+  if (perPage.value) page.value = Math.ceil((failures[0].index + 1) / perPage.value)
+  const message = env.translate('validateFailed')
+  if (props.schema.name) form?.setError(String(props.schema.name), message)
+  return message
+}
+
 function validateUnique() {
   const seen = new Map<string, Set<string>>()
   for (const field of uniqueFields()) {
@@ -595,7 +631,7 @@ function validateUnique() {
 }
 
 if (form?.registerPendingValidator) {
-  form.registerPendingValidator(uniqueValidatorKey, validateUnique)
+  form.registerPendingValidator(uniqueValidatorKey, validateMembers)
 }
 onBeforeUnmount(() => {
   form?.unregisterPendingValidator?.(uniqueValidatorKey)
@@ -877,6 +913,7 @@ useSortableDrag({
               :on-radio-change="handleRadioChange"
               :super-data="parentData"
               :can-access-super-data="canAccessSuperData"
+              :field-errors="memberErrors[entry.index]"
             >
               <FormRow
                 v-if="itemMode === 'row'"

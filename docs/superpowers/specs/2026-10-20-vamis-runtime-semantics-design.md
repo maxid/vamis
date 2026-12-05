@@ -1,7 +1,7 @@
 # Vamis 运行时语义设计（amis 文档对齐）
 
 - 日期：2026-10-20
-- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` 已接，combo 独立域仍缺；D7–D8 见 [CONTEXT.md](../../../CONTEXT.md)）
+- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold 与嵌套校验已接，Combo 子项 api 仍缺；D7–D8 见 [CONTEXT.md](../../../CONTEXT.md)）
 - 范围：数据域、表达式/模板、API、事件动作、表单、CRUD、渲染器契约、扩展、主题/i18n、诊断、IR
 - 参考：`../amis/docs/zh-CN`（amis 6.13.0 / master `43a33ee06`）
 - 关联：
@@ -52,8 +52,8 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 | Expression | `evalFormula` + `evalExpression` + `filterTpl` + `evalTemplate` + `resolveValue`，引擎是仓内 `@vamis/formula` | D2 P0：Tpl 对齐 Amis，始终 HTML 插入，插值默认 `|html` 转义，`\|raw` 才不转义；过滤器 `raw/html/json/date/datetime/number/percent/default/truncate/first`。Amis 扩展过滤器（`map`/`bytes` 等）已接 |
 | API | 字符串/对象、method/url/data/headers、GET 拼 query、`normalizePayload` | `requestApi` 已接 sendOn/cache/adaptor/`responseData`/`replaceData`/`messages`/`responseType`/`dataType`/GET `api.data`；page/form/service/select 已接 url 自动刷新。`qsOptions` 常用数组格式已接；全局 adaptor、blob 附件头仍 P1 |
 | Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接；可视化 Debug 面板仍缺 |
-| Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；combo 独立域仍等 D6 |
-| Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展 | Combo 独立域与嵌套路径级报错仍缺；异步自定义规则未齐 |
+| Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；Combo 行域 scaffold / 嵌套校验已接，子项 api 仍等 D6 |
+| Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展 | Combo 行域 scaffold / 嵌套校验已接；Combo 子项 api 与异步自定义规则未齐 |
 | CRUD | api/分页/filter/sort/selection/bulkActions/headerToolbar/弹窗编辑；`loadDataOnce` / `syncLocation` / `quickEdit` / 表达式 `matchFunc` 已接；filter 是内嵌独立表单域 | `autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API 仍缺 |
 | Renderer | `registerRenderer({type, alias, component, isFormItem, scope, test, weight, isolateScope})`；`isolateScope` 不再向上查 | 无注入 `dispatch` / `reload`；渲染错误边界已接（D8）；未知 type 仍占位 |
 | Extension | core 已接 `registerRenderer` / `registerAction` / `registerFilter` / `addRule` / `registerTheme` / `registerLocale`；SDK 暴露 `registerRenderer` / `addRule` / `registerTheme` / `registerLocale` | SDK 尚未暴露 action/filter 注册与插件生命周期 |
@@ -173,7 +173,7 @@ export type ChangeReason = 'init' | 'input' | 'api' | 'formula' | 'hide' | 'acti
 | PaginationWrapper | × | ✓ | 切片结果和页码 extraData 下发 |
 | Service | ✓ | — | `scope: self`；私有字段写入本层，不进 Page；行宿主需显式 `forwardFromChildScope` 才允许子域回写 |
 | Wizard | × | ✓ | 自身只下发 `currentStep`；步骤内容包 form |
-| Combo | × | ✓ | 行 NestedFormScope 写回数组项；每行应用 items 默认值，支持 Definitions 条件递归；独立 Scope 仍缺（D6） |
+| Combo | × | ✓ | 行 NestedFormScope 写回数组项；每行独立 ScopedContext / FormContext；通用 scaffold；`validate` 递归收集行内错误。Combo 本身不是 isolateScope；子项 api 仍缺 |
 | InputArray | × | ✓ | 同行 NestedFormScope |
 | InputTable | × | ✓ | 每行 NestedFormScope 同时提供行数据 / Form / Scoped；列按 quickEdit 推断，operation 合并行级按钮，scoped `setData(index)` 可被 dialog 回写 |
 | Table | × | ✓ | 集合不建域。单元格 extraData 是行记录 |
@@ -353,7 +353,7 @@ export interface FormStore {
 - 校验函数签名为 `(value, values, schema) => boolean | string | {error: true, msg} | Promise<...>`，支持跨字段校验；`registerValidator` 注册后可在 `validations` 里按名引用。
 - `pipeIn` / `pipeOut` 作为表单值适配器（同名字段多类型、日期字符串互转等）：YAML 里写函数体或已注册函数名，受 `env.trusted` 约束。
 - Amis `wrapControl` 的 tmp / 250ms trailing / 提交 flush 落在 `useFieldValue`，不要进单个输入控件；对照表见 [HOC 映射](./2026-12-03-vamis-amis-hoc-mapping.md)。
-- 嵌套：Combo/InputArray/InputTable 创建子 Scope 与子 FormStore，校验递归收集。
+- 嵌套：Combo 行 NestedFormScope + `comboValidateRows` 已递归收集；InputArray 复用同行；InputTable 行内校验仍待齐。
 - P2：`persistData`、离开页面提示、`resetAfterSubmit`、`redirect`/`reload` 提交后行为、服务端校验、`wrapperComponent` 换表单标签。
 
 ## 10. 数据容器：CRUD / Table（D10）
@@ -520,7 +520,7 @@ export function usePlugin(plugin: VamisPlugin): void
 
 - 通用 `Scope.track` 依赖收集与去抖；接口 / 表单 `trackExpression` 已接。
 - 动作主路径与监听器高级配置已接；后续主要是诊断与可观测性。
-- 表单：异步自定义校验、Combo 独立域与嵌套路径级报错。
+- 表单：异步自定义校验、Combo 子项 api、InputTable 行内校验。
 - CRUD：`autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API。
 - 扩展：插件 API；SDK 暴露 action/filter 注册；locale/theme 注册已接。
 - 主题/i18n：其余 `xxxClassName` 子节点、剩余组件内置文案抽取与 RTL。
