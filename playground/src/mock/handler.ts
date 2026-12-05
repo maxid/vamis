@@ -368,16 +368,149 @@ export function handleMockApi(input: {
         body: [
           { type: 'input-email', name: 'email', required: true, placeholder: '请输入邮箱', label: '邮箱' },
           { type: 'input-password', name: 'password', label: '密码', required: true, placeholder: '请输入密码' },
-          { type: 'checkbox', name: 'rememberMe', option: '记住登录' },
+          // Amis 源码 `label: 记住登录`；本表 `mode: normal`，标签在上，不要用 `option` 把文案贴到勾选盒右侧。
+          { type: 'checkbox', name: 'rememberMe', label: '记住登录' },
+          { type: 'static', value: 'https://maxid.github.io/vamis/' },
         ],
       },
       crud: {
         type: 'crud',
-        api: '/api/mock2/crud/table?perPage=5',
+        draggable: true,
+        api: '/api/mock2/sample',
         syncLocation: false,
+        perPage: 50,
+        filter: {
+          title: '条件搜索',
+          submitText: '',
+          body: [
+            {
+              type: 'input-text',
+              name: 'keywords',
+              placeholder: '通过关键字搜索',
+              addOn: { label: '搜索', type: 'submit' },
+            },
+            { type: 'plain', text: '这里的表单项可以配置多个' },
+          ],
+        },
+        bulkActions: [
+          {
+            type: 'button',
+            label: '批量删除',
+            actionType: 'ajax',
+            api: 'delete:/api/mock2/sample$ids',
+            confirmText: '确定要批量删除?',
+          },
+          {
+            type: 'button',
+            label: '批量修改',
+            actionType: 'dialog',
+            dialog: {
+              title: '批量编辑',
+              name: 'sample-bulk-edit',
+              body: {
+                type: 'form',
+                api: '/api/mock2/samplebulkUpdate2',
+                body: [
+                  { type: 'hidden', name: 'ids' },
+                  { type: 'input-text', name: 'engine', label: 'Engine' },
+                ],
+              },
+            },
+          },
+        ],
+        quickSaveApi: '/api/mock2/samplebulkUpdate',
+        quickSaveItemApi: '/api/mock2/sample$id',
         columns: [
-          { name: 'engine', label: 'Engine' },
-          { name: 'version', label: 'Version' },
+          { name: 'id', label: 'ID', width: 30, sortable: true, type: 'text', toggled: true },
+          {
+            name: 'engine',
+            label: 'Rendering engine',
+            sortable: true,
+            searchable: true,
+            type: 'text',
+            toggled: true,
+          },
+          { name: 'browser', label: 'Browser', sortable: true, type: 'text', toggled: true },
+          { name: 'platform', label: 'Platform(s)', sortable: true, type: 'text', toggled: true },
+          { name: 'version', label: 'Engine version', quickEdit: true, type: 'text', toggled: true },
+          {
+            name: 'grade',
+            label: 'CSS grade',
+            quickEdit: {
+              mode: 'inline',
+              type: 'select',
+              options: ['A', 'B', 'C', 'D', 'X'],
+              saveImmediately: true,
+            },
+            type: 'text',
+            toggled: true,
+          },
+          {
+            type: 'operation',
+            label: '操作',
+            width: 130,
+            buttons: [
+              {
+                type: 'button',
+                icon: 'fa fa-eye',
+                actionType: 'dialog',
+                dialog: {
+                  title: '查看',
+                  body: {
+                    type: 'form',
+                    body: [
+                      { type: 'static', name: 'engine', label: 'Engine' },
+                      { type: 'divider' },
+                      { type: 'static', name: 'browser', label: 'Browser' },
+                      { type: 'divider' },
+                      { type: 'static', name: 'platform', label: 'Platform(s)' },
+                      { type: 'divider' },
+                      { type: 'static', name: 'version', label: 'Engine version' },
+                      { type: 'divider' },
+                      { type: 'static', name: 'grade', label: 'CSS grade' },
+                      { type: 'divider' },
+                      {
+                        type: 'html',
+                        html: '<p>添加其他 <span>Html 片段</span> 需要支持变量替换（todo）.</p>',
+                      },
+                    ],
+                  },
+                },
+              },
+              {
+                type: 'button',
+                icon: 'fa fa-pencil',
+                actionType: 'dialog',
+                dialog: {
+                  title: '编辑',
+                  body: {
+                    type: 'form',
+                    name: 'sample-edit-form',
+                    api: '/api/mock2/sample$id',
+                    body: [
+                      { type: 'input-text', name: 'engine', label: 'Engine', required: true },
+                      { type: 'divider' },
+                      { type: 'input-text', name: 'browser', label: 'Browser', required: true },
+                      { type: 'divider' },
+                      { type: 'input-text', name: 'platform', label: 'Platform(s)', required: true },
+                      { type: 'divider' },
+                      { type: 'input-text', name: 'version', label: 'Engine version' },
+                      { type: 'divider' },
+                      { type: 'input-text', name: 'grade', label: 'CSS grade' },
+                    ],
+                  },
+                },
+              },
+              {
+                type: 'button',
+                icon: 'fa fa-times text-danger',
+                actionType: 'ajax',
+                confirmText: '您确认要删除?',
+                api: 'delete:/api/mock2/sample$id',
+              },
+            ],
+            toggled: true,
+          },
         ],
       },
       controls: {
@@ -385,8 +518,8 @@ export function handleMockApi(input: {
           { label: '名称', type: 'input-text', labelClassName: 'text-muted', name: 'name' },
           { label: '作者', type: 'input-text', labelClassName: 'text-muted', name: 'author' },
           { label: '请求时间', type: 'input-datetime', labelClassName: 'text-muted', name: 'date' },
-          // 对齐 Amis `service/schema.js` 的 `static` + `AMIS_HOST`（文档站换成 gitee 站）；品牌换成本仓。
-          { type: 'static', value: 'https://github.com/maxid/vamis' },
+          // 对齐 Amis `service/schema.js` 的 `static` + `AMIS_HOST`（Play.jsx 换成 gitee 文档站）；Vamis 换成 GitHub Pages 文档站，不是仓库 URL。
+          { type: 'static', value: 'https://maxid.github.io/vamis/' },
         ],
       },
     }

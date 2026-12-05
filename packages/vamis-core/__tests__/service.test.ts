@@ -25,6 +25,7 @@ describe('service', () => {
       "runDataProvider('inited')",
       "runDataProvider('onApiFetched')",
       "runDataProvider('onSchemaApiFetched')",
+      'autoAppend: true',
     ]) {
       expect(vue).toContain(token)
     }
@@ -114,5 +115,16 @@ describe('service', () => {
     expect(doc).toContain('```schema')
     expect(doc).toMatch(/"dataProvider":\s*"setData/)
     expect(doc).not.toMatch(/dataProvider[\s\S]{0,240}尚未接入/)
+  })
+
+  it('rebuild schema mock keeps Amis form static and full crud', () => {
+    const handler = read('../../../playground/src/mock/handler.ts')
+    expect(handler).toContain("value: 'https://maxid.github.io/vamis/'")
+    expect(handler).toContain("title: '条件搜索'")
+    expect(handler).toContain("label: 'Rendering engine'")
+    expect(handler).toContain('perPage: 50')
+    expect(handler).toContain("label: '批量删除'")
+    expect(handler).toMatch(/bulkActions:[\s\S]*type: 'button'/)
+    expect(handler).not.toMatch(/crud:\s*\{[\s\S]{0,180}label: 'Engine'/)
   })
 })

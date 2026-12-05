@@ -148,6 +148,24 @@ describe('requestApi', () => {
     expect(fetcher.mock.calls[0][0].url).not.toContain('extra=')
   })
 
+  it('POST without api.data does not send scoped internals', async () => {
+    const scoped: Record<string, unknown> = { name: 'ScopedContext' }
+    scoped.parent = scoped
+    const fetcher = vi.fn(async (_api, data) => {
+      expect(() => JSON.stringify(data)).not.toThrow()
+      return { status: 0, data: { type: 'tpl' } }
+    })
+    await requestApi(
+      { method: 'post', url: '/api/mock2/service/schema?type=crud' },
+      {
+        env: env(fetcher),
+        data: { schemaType: 'crud', __scoped: scoped, __env: { x: 1 } },
+      },
+    )
+    expect(fetcher.mock.calls[0][1]).toEqual({ schemaType: 'crud' })
+    expect(fetcher.mock.calls[0][1]).not.toHaveProperty('__scoped')
+  })
+
   it('emptyDataIfUnset keeps ajax POST from sending the data domain', async () => {
     const fetcher = vi.fn(async () => ({ status: 0, msg: 'ok', data: {} }))
     await requestApi(
@@ -343,6 +361,24 @@ describe('qsOptions', () => {
         qsOptions: { arrayFormat: 'brackets', encodeValuesOnly: false },
       })
       expect(seen).toEqual(['tags%5B0%5D=a&tags%5B1%5D=b', 'tags%5B%5D=a&tags%5B%5D=b', 'tags=a%2Cb', 'tags[]=a'])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('JSON body strips __scoped so circular scoped graphs do not throw', async () => {
+    const scoped: Record<string, unknown> = {}
+    scoped.parent = scoped
+    const fetch = vi.fn(async () => ({ json: async () => ({ status: 0, data: {} }) }))
+    vi.stubGlobal('fetch', fetch)
+    try {
+      await expect(
+        defaultFetcher(
+          { url: '/api/x', method: 'post' },
+          { schemaType: 'crud', __scoped: scoped },
+        ),
+      ).resolves.toMatchObject({ ok: true })
+      expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ schemaType: 'crud' })
     } finally {
       vi.unstubAllGlobals()
     }

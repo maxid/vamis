@@ -164,8 +164,8 @@ alwaysApply: true
 
 ### `__rendererData` 只给公开自有数据，不要给整条 resolved 数据链
 - 踩过：事件上下文直接挂 `scope.resolved()`，把 `__super` / `__prev` / `__changeReason` 和父域字段带进 Toast / 日志；表单 change 在写 store 前派发时，当前字段还可能停在旧值。后又把事件 payload 的 `value` 写进 `__rendererData`，年龄 change 的 `${__rendererData|json}` 多出 `"value":"2"`，Amis `resolveEventData` 没有这一项。
-- 稳定做法：`__rendererData` 用 `publicScopeData` 过滤 `__*`；`runOnEvent` 优先取 `form.getData()` / 当前 `scope.data`，只按 `name` 从事件 payload 补当前字段（change 写 store 前也能读到新值）。`value` 留在 `event.data`，不要摊进数据域快照。显式 `${__super}` 数据链不变；API 请求也复用同一个公开数据过滤。
-- 触及：FormItem `input-text` 事件动作 SDK
+- 稳定做法：`__rendererData` 用 `publicScopeData` 过滤 `__*`；`runOnEvent` 优先取 `form.getData()` / 当前 `scope.data`，只按 `name` 从事件 payload 补当前字段（change 写 store 前也能读到新值）。`value` 留在 `event.data`，不要摊进数据域快照。显式 `${__super}` 数据链不变；API 请求也复用同一个公开数据过滤（`fetchAndFinalize` / `defaultFetcher` stringify 前同样剥 `__scoped`）。
+- 触及：FormItem `input-text` 事件动作 SDK `service`
 - 规则：`packages/vamis-core/src/actions/event.ts`；`packages/vamis-core/src/actions/run.ts`；Amis `resolveEventData`
 
 ### 渲染器自己派发的事件，宿主不要再派一次
@@ -1304,6 +1304,12 @@ alwaysApply: true
 - 触及：`form` `initApi` dataMapping API
 - 规则：Amis `createObject` `__super` enumerable:false；`packages/vamis-core/src/utils/data-mapping.ts`
 
+### POST body 不要 stringify `__scoped`
+- 踩过：Service rebuild 先构建 form 再构建 crud 时，`schemaApi` POST 把 SchemaRenderer 挂在数据域上的 `__scoped` 整棵 ScopedContext 写进 JSON body；`parent` 成环，`JSON.stringify` 报 `Converting circular structure to JSON`，crud schema 落不下来。第一次 form 请求时常还没挂上完整 scope 链，看起来像偶发。
+- 稳定做法：`fetchAndFinalize` 回落 `ctx.data` 时走 `publicScopeData`；`defaultFetcher` stringify 前再滤一遍 `__*`。Service `fetchOne` 显式 `autoAppend: true`，POST 只带公开 store（对齐 Amis `fetchSchema(store.data)`）。不要把 `__scoped` / `__env` 当请求体。
+- 触及：`service` schemaApi API
+- 规则：本文；`packages/vamis-core/src/utils/api.ts` `fetcherPayload`
+
 ### dataMapping 无 `$` 的字符串保持字面量
 - 踩过：Mapping `responseData: { type: "2", zidian: $$$$ }` 经 `resolveValue` 把 `"2"` 当数据域 key，读到字典里的 HTML；「关联上下文变量」画出 `其他：<span…开心>`。Amis `resolveMapping` 只对含 `$` 的字符串展开。
 - 稳定做法：`dataMapping` 的字符串走 `mapString`：`$$` / `$$$$` 展开公开域，含 `$` 才 `resolveValue`，否则原样留下。不要用 `hasOwnProperty(data, "2")` 去替换字面量。
@@ -1446,8 +1452,8 @@ alwaysApply: true
 
 ### 照搬 Amis live schema 时先过 Vamis 严格 JSON 与 mock
 - 踩过：Amis Markdown 的 schema 能接受尾逗号、未引号对象 key，Vamis 文档解析器按严格 JSON 会整块报错；`/api/mock2/crud/tree` 在 Amis mock 存在，Vamis 站直接 404，导致内嵌与 maxTagCount 看起来“未实现”。
-- 稳定做法：同步 `schema: scope="body"` 后先跑 `pnpm sdk:build` 收割，再在文档站滚动到每块确认无 `Expected ... in JSON` / `未实现的 mock`。严格化 tail comma、未引号 key；常用 Amis mock 路径不足时在 `playground/src/mock/handler.ts` 补对应语义的 mock（如 `crud/tree` 返回 `rows + children`），不要用扁平 sample 冒充树源，也不要退回普通 yaml 代码块。对齐 mock 要读 `../amis/mock/cfc/mock/...` 源文件字段，不要只抄文档 JSON 示例：`service/schema.js` 的 `controls` 末项是 `static` + `AMIS_HOST`（Play.jsx 换成 gitee 站），漏掉就会比 Amis 少一行链接。本仓换成 `https://github.com/maxid/vamis`，不要抄 gitee。Amis `crud/table.js` 把 `perPage` 钉死 10、忽略 query，Vamis 认 `?perPage=5` 是更正确的行为，不要为了截图像 10 行去关掉分页。
-- 触及：`picker` 文档 / mock `service`
+- 稳定做法：同步 `schema: scope="body"` 后先跑 `pnpm sdk:build` 收割，再在文档站滚动到每块确认无 `Expected ... in JSON` / `未实现的 mock`。严格化 tail comma、未引号 key；常用 Amis mock 路径不足时在 `playground/src/mock/handler.ts` 补对应语义的 mock（如 `crud/tree` 返回 `rows + children`），不要用扁平 sample 冒充树源，也不要退回普通 yaml 代码块。对齐 mock 要读 `../amis/mock/cfc/mock/...` 源文件字段，不要只抄文档 JSON 示例：`service/schema.js` 的 `controls` 和 rebuild `form` 末项都是 `static` + `AMIS_HOST`（Play.jsx 换成 gitee **文档站**），漏掉就会比 Amis 少一行链接。rebuild `crud` 是带 filter / bulk / 7 列 + 操作的 sample 表，不要收成两列瘦表。`AMIS_HOST` 换成文档站 `https://maxid.github.io/vamis/`，不要写成仓库 `https://github.com/maxid/vamis`。围栏里的 Amis **仓库** URL 才换成 `github.com/maxid/vamis`。Amis `crud/table.js` 把 `perPage` 钉死 10、忽略 query，Vamis 认 `?perPage=5` 是更正确的行为，不要为了截图像 10 行去关掉分页。
+- 触及：`picker` 文档 / mock `service` `rebuild`
 - 规则：`website/src/components/form/picker.md`；`playground/src/mock/handler.ts`；`pnpm sdk:build` + `pnpm compare --page picker`
 
 ### Amis sample mock 不传 perPage 时返回全量
