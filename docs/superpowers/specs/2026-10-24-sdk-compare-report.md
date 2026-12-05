@@ -3,7 +3,7 @@
 - 日期：2026-12-05
 - 视口：移动 375×812（Amis <768 表单）
 - 状态：自动生成。`pnpm compare` 用同一份 schema 跑 `amis.embed` / `vamis.embed`，判定是 **Vamis 是否对齐 Amis 实测**。移动端加 `--mobile`。
-- 合计 **30** · 通过 **22** · 失败 **8**（P0 0）· Vamis 多出 extra **0**
+- 合计 **30** · 通过 **21** · 失败 **9**（P0 0）· Vamis 多出 extra **0**
 
 ## 问题分类
 
@@ -11,7 +11,7 @@
 |------|------|--------|
 | 全局 | 1 | html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。 |
 | 样式 helper | 0 | schema className 工具类，对标 Amis helper SCSS / 计算样式。 |
-| 组件 | 14 | 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。 |
+| 组件 | 15 | 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。 |
 
 ### 全局（1）
 
@@ -28,10 +28,11 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 
 - 无。
 
-### 组件（14）
+### 组件（15）
 
 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。
 
+- `components-form-combo-0` page/body/0:form/body/0:combo/items/0:input-text.rendered: Amis `false` / Vamis `true`
 - `components-form-combo-22` page/body/0:form/body/0:combo.rendered: Amis `false` / Vamis `true`
 - `components-form-combo-23` page/body/0:form/body/0:combo.rendered: Amis `false` / Vamis `true`
 - `components-form-combo-24` page/body/0:form/body/0:combo.rendered: Amis `false` / Vamis `true`
@@ -43,8 +44,7 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 - `components-form-combo-27` page/body/0:form/body/0:combo.value: Amis `` / Vamis `[{"select_1":"A","select_2":"c"},{"select_1":"A","select_2":"d"}]`
 - `components-form-combo-28` page/body/0:form/body/0:combo.value: Amis `` / Vamis `[{"select_1":"A","select_2":"c"},{"select_1":"A","select_2":"d"}]`
 - `components-form-combo-28` page/body/0:form/body/0:combo/items/1:select.rendered: Amis `false` / Vamis `true`
-- `components-form-combo-28` page/body/0:form/body/0:combo/items/1:select.value: Amis `` / Vamis `C`
-- …其余 2 条见 last-report.json
+- …其余 3 条见 last-report.json
 
 整改：
 - schema 树该结点要能在 DOM 里定位（name / label）。
@@ -56,7 +56,7 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 | 面 | 合计 | 失败 |
 |----|------|------|
 | 文档 | 0 | 0 |
-| 组件 | 30 | 8 |
+| 组件 | 30 | 9 |
 | 样式 | 0 | 0 |
 
 Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不删。
@@ -65,7 +65,7 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 
 | 组 | 合计 | 失败 |
 |----|------|------|
-| 组件 / 数据输入 | 30 | 8 |
+| 组件 / 数据输入 | 30 | 9 |
 
 ## P0 失败（驱动下一刀）
 
@@ -73,6 +73,7 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 
 ## 文档 smoke 失败（最多 20 条）
 
+- `components-form-combo-0` Combo 组合 #1 — page/body/0:form/body/0:combo/items/0:input-text.rendered: Amis `false` / Vamis `true`
 - `components-form-combo-22` Combo 组合 #23 — page/body/0:form/body/0:combo.rendered: Amis `false` / Vamis `true`
 - `components-form-combo-23` Combo 组合 #24 — page/body/0:form/body/0:combo.rendered: Amis `false` / Vamis `true`
 - `components-form-combo-24` Combo 组合 #25 — page/body/0:form/body/0:combo.rendered: Amis `false` / Vamis `true`；page/body/0:form/body/0:combo/items/1:button.toast: Amis `true` / Vamis `false`
@@ -89,6 +90,7 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 - **样式 helper** 修完：只重跑该页 `pnpm compare --page margin`。
 
 - `pnpm compare --mobile` — 全局修完必须重跑全部移动端用例
+- `pnpm compare --page "components-form-combo-0" --mobile` — 只重跑「components-form-combo-0」自身
 - `pnpm compare --page "components-form-combo-22" --mobile` — 只重跑「components-form-combo-22」自身
 - `pnpm compare --page "components-form-combo-23" --mobile` — 只重跑「components-form-combo-23」自身
 - `pnpm compare --page "components-form-combo-24" --mobile` — 只重跑「components-form-combo-24」自身

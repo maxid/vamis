@@ -1503,6 +1503,8 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     minLength: '最少行。',
     maxLength: '最多行。',
     scaffold: '新增行默认值。',
+    deleteApi: '删除行前先请求，成功才真正删除。',
+    deleteConfirmText: '配置 deleteApi 时的确认文案，默认「确认要删除？」。',
     columns: '多列布局时的列。',
   }, { slots: ['items'], formItem: true }),
   'input-table': fields('InputTable', {

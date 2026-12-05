@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接，但 Combo.vue 仍小于 Amis `Form/Combo.tsx`；子项 api 仍有缺口。
+Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接；`deleteApi` 与行内 `autoFill.api` / `validateApi` 已接。Combo.vue 仍小于 Amis `Form/Combo.tsx`，跨页拖拽仍有缺口。
 
 因此本设计文档的重点不是“如何补样式”，而是**先定义 Combo 的数据域/行作用域**，再按能力分批补齐；不要按在线属性表声称已支持。
 
@@ -32,7 +32,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 - 子项 `visibleOn` / `hiddenOn` / `disabled` / `static`
 - 值从外部 setValue/reset 后行数/行数据同步
 - 移动端横向溢出、深色
-- 未接能力的明确降级：子项 api / 跨页拖拽
+- 未接能力的明确降级：跨页拖拽
 
 ### 1.3 优先级
 
@@ -69,7 +69,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 | `perPage` | 行分页 | 已接共享 Pagination、当前页切片、新增跳末页和页码回夹 |
 | `unique` | 字段唯一校验 | 已接：提交时整列重复校验并显示 `Form.unique`，Select 选项会禁用其他行已选值；远程 source 和 NestedSelect 未覆盖 |
 | `canAccessSuperData` | 父域同名映射 | 已接：默认关闭；空集合先显示 `<空>`，新增首行后 NestedFormScope 快照父域同名值，strict mode 下后续父值变化不刷新 |
-| `strictMode` / `syncFields` | 行内同步 | 已接：`strictMode:false + syncFields` 时监听父域指定字段并写回每行；子项 api 未接 |
+| `strictMode` / `syncFields` | 行内同步 | 已接：`strictMode:false + syncFields` 时监听父域指定字段并写回每行 |
 | `index` / `__index` | 行内序号 | 已接：每行注入可读元数据，Tpl、FormItem 表达式、行事件与重排后的序号共用同一上下文；不写回 Combo 值 |
 | `flat` / 扁平模式 | 扁平字段 | 已接：仅 `multiple + 单字段` 生效，内部字段名映射为 `flat`，输出标量数组；`joinValues` / `delimiter` 可输出拼接字符串 |
 | `scaffold` | 新增默认行 | 已接：顶层与 `conditions[].scaffold` 共用 `comboRowScaffold`；flat 回落空串 |
@@ -137,7 +137,7 @@ persist ──> fieldApi.setValue(name)
 - **拖拽余项**：跨页重排与稳定 `$id` 未接；当前只处理可见页内排序。
 - **tabs 余项**：Amis 自定义 tab toolbar 和 unique 场景的全量挂载仍未接。
 - **唯一校验余项**：本地 options 与普通输入已接；远程 source 的已选值合并、NestedSelect 暂未覆盖。
-- **子项 api**：父域映射、syncFields、通用 scaffold 与行内校验已接；行内子项请求仍需独立 loading/竞态，不要污染父表单。
+- **子项 api**：已接。`deleteApi` / `deleteConfirmText` 顺序是 `delete` 事件 → confirm → fetcher 成功才 persist。行内 `autoFill.api` / `validateApi` 走 NestedFormScope 自有 fetching，迟到响应在行卸载后丢弃。请求上下文 `comboRowRequestData` 摊成可枚举父域+行字段。`lazyLoad` 未接。
 - **分页/扁平**：分页只影响展示；扁平模式改变值路径，必须先定 schema。
 
 ## 5. 样式与边界
@@ -151,9 +151,9 @@ persist ──> fieldApi.setValue(name)
 
 ## 6. 当前状态与缺口
 
-- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验。
-- 未接：子项 api、跨页拖拽。
-- 对照：桌面 **21/30**、移动 **22/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
+- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验、`deleteApi` / 行内 `autoFill.api` / `validateApi`。
+- 未接：跨页拖拽；`lazyLoad`。
+- 对照：桌面 **22/30**、移动 **21/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
 - 进度 79% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
 
 ## 7. 验收计划与完成度
@@ -185,8 +185,8 @@ persist ──> fieldApi.setValue(name)
 
 ## 8. 后续
 
-1. 下一刀补子项 api，把行内请求竞态从父表单 loading 里拆开。
-2. 再评估跨页拖拽、稳定行 key 与 tabs 全量挂载。
+1. 下一刀补跨页拖拽与稳定行 key。
+2. 再评估 tabs 全量挂载。
 3. 唯一校验余项只覆盖远程 source / NestedSelect，先不要动值路径。
 4. 深度修改前继续补 Combo 组件级测试，不要只靠手点。
 

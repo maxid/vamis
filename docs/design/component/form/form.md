@@ -199,7 +199,7 @@ props.data + schema.data + initFormStoreData
 ## 8. 后续
 
 1. combo 独立域属于 D1/Combo，不在 Form 内硬塞。
-2. 不要把 Form 推到 100%：combo D6 仍缺。
+2. 不要把 Form 推到 100%：Combo 跨页拖拽与异步自定义规则仍缺。
 
 ---
 

@@ -1,15 +1,30 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import {
+  FORM_ITEM_LAZY_CHANGE_MS,
+  autoFillApi,
+  autoFillMapping,
+  autoFillRow,
+  comboChildByName,
+  comboRowRequestData,
+  dataMapping,
+  formItemValidateOnChange,
   getPathValue,
+  isEffectiveApi,
+  isVisible,
   provideData,
   provideFormApi,
   provideScoped,
+  requestApi,
   setPathValue,
+  useEnv,
   useScoped,
+  validateApiMessage,
+  validateValue,
   type NodeState,
+  type SchemaObject,
 } from '@vamis/core'
-import { provideComboRadio, provideForm, type ComboRadioApi } from './formContext'
+import { provideComboRadio, provideForm, useForm, type ComboRadioApi } from './formContext'
 
 const props = defineProps<{
   row: Record<string, any>
@@ -20,8 +35,11 @@ const props = defineProps<{
   superData?: Record<string, any>
   canAccessSuperData?: boolean
   fieldErrors?: Record<string, string>
+  items?: SchemaObject[]
 }>()
 
+const parentForm = useForm()
+const env = useEnv()
 // Each Combo row is its own name scope; componentId still uses the shared registry.
 provideScoped(useScoped())
 
@@ -30,6 +48,35 @@ const inheritedData = {
   ...(props.canAccessSuperData ? props.superData || {} : {}),
 }
 const rowData = reactive<Record<string, any>>({})
+const store = reactive({
+  id: 'combo-row',
+  type: 'combo-row',
+  data: rowData,
+  pristine: props.row,
+  fetching: false,
+  saving: false,
+  errors,
+  items: [],
+  page: 1,
+  perPage: 10,
+  total: 0,
+  query: {},
+  selectedItems: [],
+  inited: true,
+}) as NodeState
+
+let alive = true
+let inFlight = 0
+const pendingKey = Symbol('combo-row-api')
+const autoFillTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const items = computed(() => (
+  Array.isArray(props.items)
+    ? props.items.filter(
+        (node): node is SchemaObject => !!node && typeof node === 'object' && !Array.isArray(node),
+      )
+    : []
+))
+
 function syncRowData() {
   const next = {
     ...(props.index == null ? {} : { index: props.index, __index: props.index }),
@@ -57,22 +104,92 @@ watch(
   { immediate: true, deep: true },
 )
 provideData(computed(() => ({ ...inheritedData, ...rowData })))
-const store = {
-  id: 'combo-row',
-  type: 'combo-row',
-  data: rowData,
-  pristine: props.row,
-  fetching: false,
-  saving: false,
-  errors,
-  items: [],
-  page: 1,
-  perPage: 10,
-  total: 0,
-  query: {},
-  selectedItems: [],
-  inited: true,
-} as NodeState
+
+function rowCtx(extra?: Record<string, unknown>) {
+  return comboRowRequestData(inheritedData, { ...props.row, ...extra })
+}
+
+function beginFetch() {
+  inFlight += 1
+  store.fetching = true
+}
+
+function endFetch() {
+  inFlight = Math.max(0, inFlight - 1)
+  if (!inFlight) store.fetching = false
+}
+
+function persistRow() {
+  if (!alive) return
+  props.persist()
+}
+
+function itemByName(name: string) {
+  return comboChildByName(items.value, name)
+}
+
+function scheduleAutoFill(item: SchemaObject, value: unknown) {
+  const name = String(item.name || '')
+  if (!name || !autoFillMapping(item)) return
+  const prev = autoFillTimers.get(name)
+  if (prev) clearTimeout(prev)
+  autoFillTimers.set(
+    name,
+    setTimeout(() => {
+      autoFillTimers.delete(name)
+      void runAutoFill(item, value)
+    }, FORM_ITEM_LAZY_CHANGE_MS),
+  )
+}
+
+async function runAutoFill(item: SchemaObject, value: unknown) {
+  const mapping = autoFillMapping(item)
+  const name = String(item.name || '')
+  if (!mapping || !name || !alive) return
+  const api = autoFillApi(item)
+  if ((item.options || item.source || item.autoComplete) && !api) return
+  let ctx: Record<string, unknown> = rowCtx({ [name]: value, __term: value })
+  if (api && isEffectiveApi(api, ctx)) {
+    beginFetch()
+    try {
+      const result = await requestApi(api, { env, data: ctx, reason: 'reload' })
+      if (!alive || result.skipped || !result.ok) return
+      const row = autoFillRow(result.data)
+      if (!row) return
+      ctx = comboRowRequestData(ctx, { ...row, items: [row] })
+    } finally {
+      endFetch()
+    }
+  }
+  if (!alive) return
+  const filled = dataMapping(mapping, ctx)
+  if (!filled || typeof filled !== 'object' || Array.isArray(filled)) return
+  for (const [key, next] of Object.entries(filled as Record<string, unknown>)) {
+    if (!key || key.startsWith('__')) continue
+    setPathValue(props.row, key, next)
+  }
+  persistRow()
+}
+
+async function runValidateApi(item: SchemaObject): Promise<boolean> {
+  const name = String(item.name || '')
+  if (!name || !alive) return true
+  const ctx = rowCtx({ [name]: getValue(name) })
+  if (!isEffectiveApi(item.validateApi, ctx)) return true
+  beginFetch()
+  try {
+    const result = await requestApi(item.validateApi, { env, data: ctx, reason: 'action' })
+    if (!alive || result.skipped) return true
+    if (!result.ok) {
+      errors[name] = validateApiMessage(result.payload, `表单项「${name}」校验失败`)
+      return false
+    }
+    if (errors[name]) delete errors[name]
+    return true
+  } finally {
+    endFetch()
+  }
+}
 
 function getValue(name: string) {
   const own = getPathValue(props.row, name)
@@ -85,12 +202,19 @@ function getValue(name: string) {
 function setValue(name: string, value: unknown) {
   setPathValue(props.row, name, value)
   if (errors[name]) delete errors[name]
-  props.persist()
+  persistRow()
+  const item = itemByName(name)
+  if (!item) return
+  scheduleAutoFill(item, value)
+  if (!formItemValidateOnChange(item, {})) return
+  const message = validateValue(item, getPathValue(props.row, name), props.row, env.translate)
+  if (message) errors[name] = message
+  else void runValidateApi(item)
 }
 
 function setData(values: Record<string, any>) {
   Object.assign(props.row, values)
-  props.persist()
+  persistRow()
 }
 
 function setError(name: string, message: string) {
@@ -105,6 +229,25 @@ function validateItem(name: string) {
   if (name && errors[name]) delete errors[name]
   return { error: '', value: getValue(name) }
 }
+
+parentForm?.registerPendingValidator?.(pendingKey, async () => {
+  for (const item of items.value) {
+    if (!item.name || !isVisible(item, props.row)) continue
+    if (!(await runValidateApi(item))) {
+      return errors[String(item.name)] || env.translate('validateFailed')
+    }
+  }
+  return true
+})
+
+onBeforeUnmount(() => {
+  alive = false
+  inFlight = 0
+  store.fetching = false
+  for (const timer of autoFillTimers.values()) clearTimeout(timer)
+  autoFillTimers.clear()
+  parentForm?.unregisterPendingValidator?.(pendingKey)
+})
 
 provideForm({
   store,

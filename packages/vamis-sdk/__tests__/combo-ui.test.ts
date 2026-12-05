@@ -1224,4 +1224,245 @@ describe('Combo chrome', () => {
     inputs[0].dispatchEvent(new Event('input', { bubbles: true }))
     await vi.waitFor(() => expect(inputs[1].value).toBe('456'))
   })
+
+  it('deletes a Combo row only after deleteApi succeeds', async () => {
+    const confirm = vi.fn(async () => true)
+    const fetcher = vi.fn(async (api: { url?: string }) => {
+      expect(String(api.url)).toContain('/api/combo-delete')
+      expect(String(api.url)).toContain('id=1')
+      expect(String(api.url)).toContain('name=keep-me')
+      return { status: 0, msg: '', data: {} }
+    })
+    const host = mount({
+      type: 'form',
+      name: 'comboDeleteApiForm',
+      actions: [],
+      data: { name: 'keep-me' },
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        deleteApi: '/api/combo-delete?id=${id}&name=${name}',
+        deleteConfirmText: '确认删除 ${name}？',
+        value: [{ id: 1, text: 'A' }, { id: 2, text: 'B' }],
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    }, undefined, { confirm, fetcher })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-combo-del')?.click()
+    const form = scopeOf(host)?.getComponentByName('comboDeleteApiForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(confirm).toHaveBeenCalledWith('确认删除 keep-me？')
+      expect(fetcher).toHaveBeenCalledTimes(1)
+      expect(form.getData?.()?.rows).toEqual([{ id: 2, text: 'B' }])
+    })
+  })
+
+  it('keeps the Combo row when deleteApi fails or confirm is cancelled', async () => {
+    const notify = vi.fn()
+    const confirm = vi.fn(async () => true)
+    const fetcher = vi.fn(async () => ({ status: 422, msg: '不行', data: {} }))
+    const host = mount({
+      type: 'form',
+      name: 'comboDeleteFailForm',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        deleteApi: '/api/combo-delete',
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text' }],
+      },
+    }, undefined, { confirm, fetcher, notify })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-combo-del')?.click()
+    const form = scopeOf(host)?.getComponentByName('comboDeleteFailForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith('error', '删除失败'))
+    expect(form.getData?.()?.rows).toEqual([{ text: 'A' }, { text: 'B' }])
+
+    confirm.mockResolvedValueOnce(false)
+    fetcher.mockClear()
+    host.querySelector<HTMLButtonElement>('.vamis-combo-del')?.click()
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(form.getData?.()?.rows).toEqual([{ text: 'A' }, { text: 'B' }])
+  })
+
+  it('does not delete a Combo row when the delete event is prevented', async () => {
+    const confirm = vi.fn(async () => true)
+    const fetcher = vi.fn(async () => ({ status: 0, msg: '', data: {} }))
+    const host = mount({
+      type: 'form',
+      name: 'comboDeletePreventForm',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        deleteApi: '/api/combo-delete',
+        value: [{ text: 'A' }, { text: 'B' }],
+        items: [{ type: 'input-text', name: 'text' }],
+        onEvent: {
+          delete: {
+            actions: [{ actionType: 'preventDefault' }],
+          },
+        },
+      },
+    }, undefined, { confirm, fetcher })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-combo-del')?.click()
+    await vi.waitFor(() => expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(2))
+    expect(confirm).not.toHaveBeenCalled()
+    expect(fetcher).not.toHaveBeenCalled()
+    const form = scopeOf(host)?.getComponentByName('comboDeletePreventForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    expect(form.getData?.()?.rows).toEqual([{ text: 'A' }, { text: 'B' }])
+  })
+
+  it('fills Combo row autoFill.api into the row without parent Form fetching', async () => {
+    const fetcher = vi.fn(async (api: { url?: string }) => {
+      expect(String(api.url)).toContain('/api/combo-fill')
+      return { status: 0, msg: '', data: { title: 'Apple' } }
+    })
+    const host = mount({
+      type: 'form',
+      name: 'comboAutoFillForm',
+      actions: [],
+      data: { parentTitle: '', kind: 'parent' },
+      body: [
+        { type: 'input-text', name: 'parentTitle' },
+        {
+          type: 'combo',
+          name: 'rows',
+          multiple: true,
+          value: [{ code: 'a', title: '' }],
+          items: [
+            {
+              type: 'input-text',
+              name: 'code',
+              autoFill: {
+                api: '/api/combo-fill?q=${code}',
+                fillMapping: { title: '${title}' },
+              },
+            },
+            { type: 'input-text', name: 'title' },
+          ],
+        },
+      ],
+    }, undefined, { fetcher })
+
+    await nextTick()
+    const inputs = [...host.querySelectorAll<HTMLInputElement>('input')]
+    inputs[1].value = 'b'
+    inputs[1].dispatchEvent(new Event('input', { bubbles: true }))
+    const form = scopeOf(host)?.getComponentByName('comboAutoFillForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => {
+      expect(fetcher).toHaveBeenCalled()
+      expect(form.getData?.()).toMatchObject({
+        parentTitle: '',
+        kind: 'parent',
+        rows: [{ code: 'b', title: 'Apple' }],
+      })
+    })
+    expect(host.querySelector('.vamis-form .vamis-spinner__overlay')).toBeNull()
+  })
+
+  it('drops Combo row autoFill after the row is removed', async () => {
+    let resolveFill: ((payload: { status: number; msg: string; data: Record<string, string> }) => void) | undefined
+    const fetcher = vi.fn(async (api: { url?: string }) => {
+      if (String(api.url).includes('/api/combo-fill')) {
+        return await new Promise<{ status: number; msg: string; data: Record<string, string> }>((resolve) => {
+          resolveFill = resolve
+        })
+      }
+      return { status: 0, msg: '', data: {} }
+    })
+    const host = mount({
+      type: 'form',
+      name: 'comboAutoFillRaceForm',
+      actions: [],
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        value: [{ code: 'a', title: '' }, { code: 'z', title: 'keep' }],
+        items: [
+          {
+            type: 'input-text',
+            name: 'code',
+            autoFill: {
+              api: '/api/combo-fill',
+              fillMapping: { title: '${title}' },
+            },
+          },
+          { type: 'input-text', name: 'title' },
+        ],
+      },
+    }, undefined, { fetcher })
+
+    await nextTick()
+    const inputs = [...host.querySelectorAll<HTMLInputElement>('input')]
+    inputs[0].value = 'b'
+    inputs[0].dispatchEvent(new Event('input', { bubbles: true }))
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalled())
+    host.querySelector<HTMLButtonElement>('.vamis-combo-del')?.click()
+    await vi.waitFor(() => expect(host.querySelectorAll('.vamis-combo-item')).toHaveLength(1))
+    resolveFill?.({ status: 0, msg: '', data: { title: 'late' } })
+    await nextTick()
+    await nextTick()
+    const form = scopeOf(host)?.getComponentByName('comboAutoFillRaceForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    expect(form.getData?.()?.rows).toEqual([{ code: 'z', title: 'keep' }])
+  })
+
+  it('loads Combo Select source from row data without parent Form fetching', async () => {
+    const fetcher = vi.fn(async (api: { url?: string }) => {
+      expect(String(api.url)).toContain('q=fruit')
+      expect(String(api.url)).not.toContain('q=parent')
+      return {
+        status: 0,
+        msg: '',
+        data: { options: [{ label: 'Apple', value: 'apple' }] },
+      }
+    })
+    const host = mount({
+      type: 'form',
+      name: 'comboSourceForm',
+      actions: [],
+      data: { kind: 'parent' },
+      body: {
+        type: 'combo',
+        name: 'rows',
+        multiple: true,
+        value: [{ kind: 'fruit', opt: '' }],
+        items: [
+          { type: 'input-text', name: 'kind' },
+          { type: 'select', name: 'opt', source: '/api/combo-opts?q=${kind}' },
+        ],
+      },
+    }, undefined, { fetcher })
+
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalled())
+    expect(host.querySelector('.vamis-form .vamis-spinner__overlay')).toBeNull()
+    host.querySelector<HTMLElement>('.vamis-select__input')?.click()
+    await vi.waitFor(() => {
+      expect(
+        [...document.querySelectorAll<HTMLElement>('.vamis-select__item')].map(
+          (item) => item.textContent?.trim(),
+        ),
+      ).toContain('Apple')
+    })
+  })
 })
