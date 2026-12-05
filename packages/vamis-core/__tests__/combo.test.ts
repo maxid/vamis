@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const css = readFileSync(resolve(here, '../../vamis-ui/src/styles.css'), 'utf8')
+const comboVue = readFileSync(resolve(here, '../../vamis/src/renderers/form/Combo.vue'), 'utf8')
 
 describe('combo chrome', () => {
   it('matches Amis horizontal item gap and toolbar spacing', () => {
@@ -41,5 +42,19 @@ describe('combo chrome', () => {
     expect(css).toMatch(
       /@media \(max-width: 767px\)[\s\S]*\.vamis-combo-del \{[^}]*height: 20px[^}]*padding-top: 0/,
     )
+  })
+})
+
+describe('combo lazyLoad', () => {
+  it('gates nested-row LazyComponent like Amis multiple Form, not tabs or single', () => {
+    expect(comboVue).toContain('LazyComponent')
+    expect(comboVue).toContain('schema.lazyLoad === true')
+    expect(comboVue).toContain('multiple.value && !tabsMode.value')
+    expect(comboVue).toContain(':default-visible="!lazyLoad"')
+    const tabsBlock = comboVue.slice(
+      comboVue.indexOf('v-if="tabsMode"'),
+      comboVue.indexOf('v-else'),
+    )
+    expect(tabsBlock).not.toContain('LazyComponent')
   })
 })
