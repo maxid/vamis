@@ -12987,6 +12987,16 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-nested-select__option.is-active {
   color: var(--select-option-active-color);
 }
+.vamis-nested-select__option.is-disabled,
+.vamis-nested-select__option:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.vamis-nested-select__option.is-disabled:hover,
+.vamis-nested-select__option:disabled:hover {
+  background: transparent;
+  color: var(--text-muted);
+}
 
 .vamis-steps {
   display: flex;
@@ -14644,6 +14654,9 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: var(--card);
   box-shadow: none;
 }
+.vamis-combo-tabs .vamis-combo-tab.has-error {
+  color: var(--destructive);
+}
 .vamis-combo-tabs .vamis-combo-tabs-add {
   flex: 0 0 auto;
   height: 41px;
@@ -14667,6 +14680,9 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   border: 0;
   border-radius: 0;
   background: var(--card);
+}
+.vamis-combo-tabs .vamis-combo-tabs-content[data-state='inactive'] {
+  display: none;
 }
 .vamis-combo-tabs--card .vamis-combo-tabs-list {
   border-top: 1px solid var(--border);

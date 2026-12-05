@@ -4,6 +4,7 @@ import { isVisible } from '../formula'
 import type { TranslateFn } from '../locale'
 import type { PlainObject, SchemaObject } from '../types'
 import { validateValue } from '../validate'
+import type { OptionItem } from './options'
 import { getPathValue } from './path-value'
 
 export type ComboRowError = {
@@ -165,4 +166,87 @@ export function comboValidateRows(
     }
   })
   return failures
+}
+
+/** Amis UniqueGroup：其它行已选值，当前行自己的值不进禁用名单。 */
+export function comboUniqueFlattenValue(value: unknown, valueField = 'value'): unknown[] {
+  if (value === undefined || value === null || value === '') return []
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => comboUniqueFlattenValue(item, valueField))
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const inner = (value as PlainObject)[valueField]
+    return inner === undefined ? [] : [inner]
+  }
+  return [value]
+}
+
+export function comboUniqueUsedValues(
+  rows: unknown[],
+  name: string,
+  exceptIndex: number,
+  valueField = 'value',
+): unknown[] {
+  if (!name) return []
+  const used: unknown[] = []
+  rows.forEach((row, index) => {
+    if (index === exceptIndex) return
+    used.push(...comboUniqueFlattenValue(getPathValue(asRowData(row), name), valueField))
+  })
+  return used
+}
+
+/**
+ * 对齐 Amis FormItemStore.syncOptions：`mapTree` 把其它行已选 value 标 disabled。
+ * 作用在 resolved options（含 source / NestedSelect 树），不是 schema.options。
+ */
+export function disableComboUniqueOptions(
+  options: OptionItem[],
+  used: unknown[],
+  valueField = 'value',
+): OptionItem[] {
+  if (!used.length || !options.length) return options
+  return options.map((item) => {
+    const value = item && typeof item === 'object' && !Array.isArray(item)
+      ? (item as PlainObject)[valueField]
+      : item
+    const hit = used.some((candidate) => candidate === value)
+    const nextChildren = Array.isArray(item.children) && item.children.length
+      ? disableComboUniqueOptions(item.children, used, valueField)
+      : item.children
+    if (!hit && nextChildren === item.children) return item
+    return {
+      ...item,
+      ...(hit ? { disabled: true } : {}),
+      ...(nextChildren !== item.children ? { children: nextChildren } : {}),
+    }
+  })
+}
+
+/** Amis ComboStore.addable：`countTree(options, value !== undefined)`。 */
+export function comboUniqueOptionCount(options: unknown[] | undefined): number {
+  let count = 0
+  const walk = (nodes: unknown[] | undefined) => {
+    if (!Array.isArray(nodes)) return
+    for (const node of nodes) {
+      if (node && typeof node === 'object' && !Array.isArray(node)) {
+        if ((node as OptionItem).value !== undefined) count += 1
+        walk((node as OptionItem).children)
+      } else if (node !== undefined && node !== null) {
+        count += 1
+      }
+    }
+  }
+  walk(options)
+  return count
+}
+
+/** Amis `total && selected >= total`：选项树耗尽后不可再新增。 */
+export function comboUniqueGroupFull(
+  items: Array<{ options: unknown[]; selected: number }>,
+): boolean {
+  if (!items.length) return false
+  const total = comboUniqueOptionCount(items[0].options)
+  const current = items.reduce((sum, item) => sum + item.selected, 0)
+  return Boolean(total && current >= total)
 }

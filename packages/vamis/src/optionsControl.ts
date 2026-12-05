@@ -5,6 +5,7 @@ import {
   applyOptionsAutoFill,
   autoFillMapping,
   createVamisEvent,
+  disableComboUniqueOptions,
   dumpOptionsValue,
   eventEvalData,
   filterOptionTree,
@@ -50,7 +51,7 @@ import {
   type OptionsControlConfig,
   type SchemaObject,
 } from '@vamis/core'
-import { useFieldValue, useForm } from './formContext'
+import { useComboUnique, useFieldValue, useForm } from './formContext'
 
 export interface OptionsControlValueBinding {
   value: () => unknown
@@ -64,6 +65,7 @@ export function useOptionsControl(
 ) {
   const form = useForm()
   const fieldApi = useFieldValue()
+  const comboUnique = useComboUnique()
   const env = useEnv()
   const scoped = useScoped()
   const scope = useScope()
@@ -100,8 +102,13 @@ export function useOptionsControl(
       ? normalizeOptions(schema.value.options, labelField, valueField)
       : []
     const base = override.value ?? (remote.value.length ? remote.value : local)
-    if (!extra.value.length) return base
-    return [...base, ...extra.value]
+    const merged = extra.value.length ? [...base, ...extra.value] : base
+    if (schema.value.unique !== true || !comboUnique || !name.value) return merged
+    return disableComboUniqueOptions(
+      merged,
+      comboUnique.usedValues(name.value),
+      valueField,
+    )
   })
 
   const rawValue = computed(() =>
@@ -651,6 +658,7 @@ export function useOptionsControl(
   onBeforeUnmount(() => {
     scoped?.unregister(api)
     if (autoCompleteTimer) clearTimeout(autoCompleteTimer)
+    if (name.value) comboUnique?.unbindOptions(name.value)
   })
 
   watch(
@@ -675,6 +683,24 @@ export function useOptionsControl(
   watch(open, (now) => {
     void emitNamed(now ? 'focus' : 'blur')
   })
+
+  watch(
+    () => [
+      schema.value.unique === true,
+      name.value,
+      options.value,
+      selected.value.length,
+    ] as const,
+    ([unique, field, opts, count], prev) => {
+      if (prev?.[1] && prev[1] !== field) comboUnique?.unbindOptions(prev[1])
+      if (!comboUnique || unique !== true || !field) {
+        if (field) comboUnique?.unbindOptions(field)
+        return
+      }
+      comboUnique.bindOptions(field, opts, count)
+    },
+    { immediate: true },
+  )
 
   return {
     name,

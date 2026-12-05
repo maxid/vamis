@@ -24,7 +24,14 @@ import {
   type NodeState,
   type SchemaObject,
 } from '@vamis/core'
-import { provideComboRadio, provideForm, useForm, type ComboRadioApi } from './formContext'
+import {
+  provideComboRadio,
+  provideComboUnique,
+  provideForm,
+  useComboUniqueHost,
+  useForm,
+  type ComboRadioApi,
+} from './formContext'
 
 const props = defineProps<{
   row: Record<string, any>
@@ -271,6 +278,22 @@ provideComboRadio({
   index: props.index ?? 0,
   onChange: props.onRadioChange,
 })
+const comboUniqueHost = useComboUniqueHost()
+if (comboUniqueHost) {
+  const rowIndex = () => props.index ?? 0
+  provideComboUnique({
+    index: rowIndex(),
+    usedValues(name) {
+      return comboUniqueHost.usedValues(name, rowIndex())
+    },
+    bindOptions(name, options, selectedCount) {
+      comboUniqueHost.bindOptions(name, rowIndex(), options, selectedCount)
+    },
+    unbindOptions(name) {
+      comboUniqueHost.unbindOptions(name, rowIndex())
+    },
+  })
+}
 </script>
 
 <template>

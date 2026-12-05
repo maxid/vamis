@@ -58,3 +58,30 @@ describe('combo lazyLoad', () => {
     expect(tabsBlock).not.toContain('LazyComponent')
   })
 })
+
+describe('combo tabs mount', () => {
+  it('keeps visited panes and mounts all when unique, matching Amis Tab props', () => {
+    expect(comboVue).toContain('force-mount')
+    expect(comboVue).toContain('keepComboTab')
+    expect(comboVue).toContain('hasUnique')
+    expect(comboVue).toContain('unmountOnExit')
+    const tabsBlock = comboVue.slice(
+      comboVue.indexOf('v-if="tabsMode"'),
+      comboVue.indexOf('v-else'),
+    )
+    expect(tabsBlock).toContain(':force-mount="keepComboTab(index)"')
+    expect(tabsBlock).toContain(':field-errors="memberErrors[index]"')
+    expect(css).toMatch(
+      /\.vamis-combo-tabs \.vamis-combo-tabs-content\[data-state='inactive'\] \{[^}]*display: none/,
+    )
+  })
+})
+
+describe('combo unique remote', () => {
+  it('provides ComboUniqueHost instead of patching static schema.options', () => {
+    expect(comboVue).toContain('provideComboUniqueHost')
+    expect(comboVue).toContain('comboUniqueUsedValues')
+    expect(comboVue).toContain('uniqueOptionsFull')
+    expect(comboVue).not.toContain('patchUniqueOptions')
+  })
+})

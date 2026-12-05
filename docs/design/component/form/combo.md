@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接；`deleteApi` 与行内 `autoFill.api` / `validateApi` 已接；跨页拖拽按当前页偏移映射完整数组，行 key 用组件本地 guid（不写 `$id` 进表单值）；`lazyLoad` 已接（只包多行非 Tabs 的 NestedFormScope）。Combo.vue 仍小于 Amis `Form/Combo.tsx`，Tabs 全量挂载 / unique 远程仍有缺口。
+Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接；`deleteApi` 与行内 `autoFill.api` / `validateApi` 已接；跨页拖拽按当前页偏移映射完整数组，行 key 用组件本地 guid（不写 `$id` 进表单值）；`lazyLoad` 已接（只包多行非 Tabs 的 NestedFormScope）；Tabs 全量挂载已接（`unique` 时所有 pane 立刻挂，否则进过的 pane 不卸）；unique 远程 source / NestedSelect 已接（resolved options 禁用 + 选项耗尽隐藏新增）。Combo.vue 仍小于 Amis `Form/Combo.tsx`，文档主路径尚未逐章节两站核完，保持 79%。
 
 因此本设计文档的重点不是“如何补样式”，而是**先定义 Combo 的数据域/行作用域**，再按能力分批补齐；不要按在线属性表声称已支持。
 
@@ -32,7 +32,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 - 子项 `visibleOn` / `hiddenOn` / `disabled` / `static`
 - 值从外部 setValue/reset 后行数/行数据同步
 - 移动端横向溢出、深色
-- 未接能力的明确降级：Tabs 自定义 toolbar 全量挂载、unique 远程 source / NestedSelect
+- 未接能力的明确降级：无（unique 远程 source / NestedSelect 已接）；进度 79% 是因为尚未逐章节双站核完，不要标 80%
 
 ### 1.3 优先级
 
@@ -67,7 +67,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 | `draggable` / `draggableTip` | 行拖拽 | 已接 SortableJS、Handle、页内下标映射完整数组、稳定行 key 和 `dragEnd`；手柄看当前页行数 |
 | `tabsMode` / `tabsStyle` | tabs 行 | 已接 shared Tabs 原语；默认标题为纯索引，Tab 内容宽、新增项位于 Tabs 列表内，支持切换、增删和 `tabsChange`；root 左右下 1px 外框对齐 Amis ComboTabs |
 | `perPage` | 行分页 | 已接共享 Pagination、当前页切片、新增跳末页和页码回夹 |
-| `unique` | 字段唯一校验 | 已接：提交时整列重复校验并显示 `Form.unique`，Select 选项会禁用其他行已选值；远程 source 和 NestedSelect 未覆盖 |
+| `unique` | 字段唯一校验 | 已接：提交时整列重复校验并显示 `Form.unique`；Select / NestedSelect 在 resolved options（含 `source`）上禁用其他行已选值；选项树耗尽时隐藏新增 |
 | `canAccessSuperData` | 父域同名映射 | 已接：默认关闭；空集合先显示 `<空>`，新增首行后 NestedFormScope 快照父域同名值，strict mode 下后续父值变化不刷新 |
 | `strictMode` / `syncFields` | 行内同步 | 已接：`strictMode:false + syncFields` 时监听父域指定字段并写回每行 |
 | `index` / `__index` | 行内序号 | 已接：每行注入可读元数据，Tpl、FormItem 表达式、行事件与重排后的序号共用同一上下文；不写回 Combo 值 |
@@ -118,7 +118,7 @@ persist ──> fieldApi.setValue(name)
 - `tabsMode` 使用共享 Tabs 原语，默认标签是 Amis 的纯索引 `1` / `2`；Tab 不拉满整行，新增入口是 links 列表内的下一项，支持 `tabsLabelTpl`、增删和 `tabsChange`。
 - `tabsChange` 只由 `Tabs @update:model-value` 驱动；`TabsTrigger` 不再额外绑定 click，否则一次切换会重复派发事件和 toast。删除按钮的 `@click.stop` 仍单独保留。
 - Combo Tabs 外框写在 root 的 `border-left/right/bottom`，card 模式顶边写在内部 links 列表的 `border-top`；content 保留 `12px` padding 对应 Amis `Tabs-pane`，含外框后 root 高度与 Amis 一致。
-- `unique: true` 的字段由 Combo pending validator 在提交时查整列重复；Select 渲染前会把其他行已选值标 disabled，不复制第二套 Options 状态。
+- `unique: true` 的字段由 Combo pending validator 在提交时查整列重复；Select / NestedSelect 经 ComboUnique 在 resolved options 上禁用其他行已选值（含 `source` 与树），不复制第二套 Options 状态。选项树耗尽时 `canAdd` 为 false。
 - `canAccessSuperData:true` 时 NestedFormScope 对行内缺失字段回退到父域快照，因此输入能显示父值但不随后续父值变化；配置 `strictMode:false + syncFields` 后，指定字段由 Combo watch 主动写回每行。
 - multiple Combo 的空数组不伪造 `[{}]` 行，而是渲染 `Combo-placeholder`，默认文案 `placeholder.empty`（中文 `<空>`）；新增后才产生第一行，删除最后一行也回到占位态。
 - 每行按 Amis `formatValue()` 合并 `{ index, __index, ...row }`：`NestedFormScope.store.data` 维护同样元数据，Combo 传给 FormRow / SchemaRenderer 的 `extraData` 也带同一组值。元数据只存在于表达式作用域，不写回 form value。
@@ -135,8 +135,8 @@ persist ──> fieldApi.setValue(name)
 
 - **flat 余项**：基础标量数组与 joinValues 已接；后续随 conditions / 事件动作再补条件 scaffold 与值迁移策略。
 - **拖拽余项**：已接。页内 Sortable 下标经 `comboDragIndexes` 映射完整数组；行 key 对齐 Amis `this.keys`，不把 `$id` 写进表单值。Amis 6.13 没有拖到下一页的 hover 行为。
-- **tabs 余项**：Amis 自定义 tab toolbar 和 unique 场景的全量挂载仍未接。
-- **唯一校验余项**：本地 options 与普通输入已接；远程 source 的已选值合并、NestedSelect 暂未覆盖。
+- **tabs 余项**：已接。对齐 Amis Tab `mountOnEnter={!hasUnique}` / `unmountOnExit={false}`：有 `unique` 时全部 pane 立刻 `force-mount` NestedFormScope；否则按行 key 记住进过的 pane，切换后不卸。删除钮仍在 TabsTrigger 上（Amis `Tab.toolbar`）。
+- **唯一校验余项**：已接。ComboUnique 作用在 resolved options：静态 Select、远程 `source`、NestedSelect 树同一套 `disableComboUniqueOptions`；`canAdd` 对齐 Amis ComboStore.addable。
 - **子项 api**：已接。`deleteApi` / `deleteConfirmText` 顺序是 `delete` 事件 → confirm → fetcher 成功才 persist。行内 `autoFill.api` / `validateApi` 走 NestedFormScope 自有 fetching，迟到响应在行卸载后丢弃。请求上下文 `comboRowRequestData` 摊成可枚举父域+行字段。
 - **lazyLoad**：已接。`schema.lazyLoad === true && multiple && !tabsMode` 时用共享 `LazyComponent` 包 NestedFormScope；单值 / Tabs 不传，对齐 Amis `renderItems`。拖拽 / 删除 / 条件切换留在外面。
 - **分页/扁平**：分页只影响展示；扁平模式改变值路径，必须先定 schema。
@@ -152,9 +152,9 @@ persist ──> fieldApi.setValue(name)
 
 ## 6. 当前状态与缺口
 
-- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验、`deleteApi` / 行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`。
-- 未接：Tabs 自定义 toolbar 全量挂载、unique 远程 source / NestedSelect。
-- 对照：桌面 **19/30**、移动 **19/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
+- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique（含远程 source / NestedSelect）、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验、`deleteApi` / 行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`、Tabs 全量挂载。
+- 未接：文档主路径尚未逐章节双站核完，不把 Combo 标 80%。
+- 对照：桌面 **19/30**、移动 **18/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
 - 进度 79% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
 
 ## 7. 验收计划与完成度
@@ -186,10 +186,9 @@ persist ──> fieldApi.setValue(name)
 
 ## 8. 后续
 
-1. 下一刀补 Combo Tabs 全量挂载。
-2. 唯一校验余项只覆盖远程 source / NestedSelect，先不要动值路径。
-3. 不要把 Combo 推到 80%/100%，也不要把 Form 推到 100%。
-4. 深度修改前继续补 Combo 组件级测试，不要只靠手点。
+1. Combo unique 远程已接。下一刀是 Form 异步自定义规则 / InputTable 行内校验，不主动做 CRUD。
+2. 不要把 Combo 推到 80%/100%，也不要把 Form 推到 100%。
+3. 深度修改前继续补 Combo 组件级测试，不要只靠手点。
 
 ---
 
