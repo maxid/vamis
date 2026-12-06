@@ -41,6 +41,8 @@ const props = defineProps<{
   onRadioChange?: ComboRadioApi['onChange']
   superData?: Record<string, any>
   canAccessSuperData?: boolean
+  /** Combo 默认 true：父域快照，避免 strictMode 下偷偷同步。InputTable `strictMode: false` 才 live-read。 */
+  strictMode?: boolean
   fieldErrors?: Record<string, string>
   items?: SchemaObject[]
 }>()
@@ -51,9 +53,14 @@ const env = useEnv()
 provideScoped(useScoped())
 
 const errors = reactive<Record<string, string>>({})
-const inheritedData = {
+const inheritedSnapshot = {
   ...(props.canAccessSuperData ? props.superData || {} : {}),
 }
+const inheritedData = computed(() => {
+  if (!props.canAccessSuperData) return {}
+  if (props.strictMode === false) return { ...(props.superData || {}) }
+  return inheritedSnapshot
+})
 const rowData = reactive<Record<string, any>>({})
 const store = reactive({
   id: 'combo-row',
@@ -110,10 +117,10 @@ watch(
   },
   { immediate: true, deep: true },
 )
-provideData(computed(() => ({ ...inheritedData, ...rowData })))
+provideData(computed(() => ({ ...inheritedData.value, ...rowData })))
 
 function rowCtx(extra?: Record<string, unknown>) {
-  return comboRowRequestData(inheritedData, { ...props.row, ...extra })
+  return comboRowRequestData(inheritedData.value, { ...props.row, ...extra })
 }
 
 function beginFetch() {
@@ -203,7 +210,13 @@ function getValue(name: string) {
   if (own !== undefined) return own
   if (name === 'index' || name === '__index') return props.index
   if (!props.canAccessSuperData) return own
-  return getPathValue(inheritedData, name)
+  // 表单项只吃初始映射。FormItem `value` 可能比 NestedFormScope 更晚写入父域，
+  // 首次读到的父值冻进 snapshot，之后父域变化不再改表单项。
+  const fromSnap = getPathValue(inheritedSnapshot, name)
+  if (fromSnap !== undefined) return fromSnap
+  const live = getPathValue(inheritedData.value, name)
+  if (live !== undefined) inheritedSnapshot[name] = live
+  return live
 }
 
 function setValue(name: string, value: unknown) {
@@ -272,7 +285,7 @@ provideFormApi({
   getValue,
   setValue,
   setData,
-  getData: () => ({ ...inheritedData, ...props.row }),
+  getData: () => ({ ...inheritedData.value, ...props.row }),
 })
 provideComboRadio({
   index: props.index ?? 0,

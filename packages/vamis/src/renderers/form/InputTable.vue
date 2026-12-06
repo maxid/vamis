@@ -102,6 +102,9 @@ const formApi = useFormApi()
 const scope = useScope()
 const data = useData()
 const fieldApi = useFieldValue()
+const parentData = computed<Record<string, any>>(() => form?.store.data || {})
+const canAccessSuperData = computed(() => props.schema.canAccessSuperData === true)
+const superDataStrict = computed(() => props.schema.strictMode !== false)
 const columns = computed(() => asArray(props.schema.columns || props.schema.items) as SchemaObject[])
 const childrenField = computed(() => String(props.schema.childrenColumnName || 'children'))
 const addable = computed(() => !!props.schema.addable)
@@ -1738,6 +1741,9 @@ function isOperationColumn(col: SchemaObject) {
                   :field-errors="rowErrors[row.path]"
                   :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                   :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
+                  :super-data="parentData"
+                  :can-access-super-data="canAccessSuperData"
+                  :strict-mode="superDataStrict"
                 >
                   <div
                     v-if="isOperationColumn(col)"
@@ -1787,6 +1793,9 @@ function isOperationColumn(col: SchemaObject) {
                 :field-errors="rowErrors[row.path]"
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
+                :super-data="parentData"
+                :can-access-super-data="canAccessSuperData"
+                :strict-mode="superDataStrict"
               >
                 <div
                   v-if="isOperationColumn(col)"
@@ -1835,6 +1844,9 @@ function isOperationColumn(col: SchemaObject) {
                 :field-errors="rowErrors[row.path]"
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
+                :super-data="parentData"
+                :can-access-super-data="canAccessSuperData"
+                :strict-mode="superDataStrict"
               >
                 <InputTableRowActions
                   :pending="isPendingRow(row)"
