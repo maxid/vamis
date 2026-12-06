@@ -1,6 +1,6 @@
 # SDK 对照报告
 
-- 日期：2026-12-05
+- 日期：2026-12-06
 - 视口：移动 375×812（Amis <768 表单）
 - 状态：自动生成。`pnpm compare` 用同一份 schema 跑 `amis.embed` / `vamis.embed`，判定是 **Vamis 是否对齐 Amis 实测**。移动端加 `--mobile`。
 - 合计 **48** · 通过 **8** · 失败 **40**（P0 0）· Vamis 多出 extra **0**
@@ -11,7 +11,7 @@
 |------|------|--------|
 | 全局 | 0 | html/body、SDK 根、主题 token。修一处会大面积变化，不要逐组件打补丁。 |
 | 样式 helper | 0 | schema className 工具类，对标 Amis helper SCSS / 计算样式。 |
-| 组件 | 52 | 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。 |
+| 组件 | 48 | 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。 |
 
 ### 全局（0）
 
@@ -25,15 +25,11 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 
 - 无。
 
-### 组件（52）
+### 组件（48）
 
 某个 type 的默认外观。只改该渲染器 / cva，不要改全局 token。
 
 - `components-form-input-table-0` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1","c":{"c1":"123","c2":"222"}}]`
-- `components-form-input-table-0` page/body/0:form/body/0:input-table/columns/2:combo/items/0:input-text.rendered: Amis `false` / Vamis `true`
-- `components-form-input-table-0` page/body/0:form/body/0:input-table/columns/2:combo/items/0:input-text.value: Amis `` / Vamis `123`
-- `components-form-input-table-0` page/body/0:form/body/0:input-table/columns/2:combo/items/1:input-text.rendered: Amis `false` / Vamis `true`
-- `components-form-input-table-0` page/body/0:form/body/0:input-table/columns/2:combo/items/1:input-text.value: Amis `` / Vamis `222`
 - `components-form-input-table-1` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
 - `components-form-input-table-5` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
 - `components-form-input-table-6` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
@@ -41,7 +37,11 @@ schema className 工具类，对标 Amis helper SCSS / 计算样式。
 - `components-form-input-table-8` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
 - `components-form-input-table-9` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"},{"a":"a4","b":"b4"},{"a":"a5","b":"b5"},{"a":"a6","b":"b6"}]`
 - `components-form-input-table-12` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
-- …其余 40 条见 last-report.json
+- `components-form-input-table-13` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
+- `components-form-input-table-14` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
+- `components-form-input-table-15` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
+- `components-form-input-table-16` page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
+- …其余 36 条见 last-report.json
 
 整改：
 - 运行时值应对齐 Amis：schema.value / 表单域 / 控件当前值，不要只看能不能画出。
@@ -69,7 +69,7 @@ Vamis 可以比 Amis 多（尤其是样式）。多出来的页标 extra，不�
 
 ## 文档 smoke 失败（最多 20 条）
 
-- `components-form-input-table-0` InputTable 表格 #1 — page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1","c":{"c1":"123","c2":"222"}}]`；page/body/0:form/body/0:input-table/columns/2:combo/items/0:input-text.rendered: Amis `false` / Vamis `true`；page/body/0:form/body/0:input-table/columns/2:combo/items/0:input-text.value: Amis `` / Vamis `123`；page/body/0:form/body/0:input-table/columns/2:combo/items/1:input-text.rendered: Amis `false` / Vamis `true`；page/body/0:form/body/0:input-table/columns/2:combo/items/1:input-text.value: Amis `` / Vamis `222`
+- `components-form-input-table-0` InputTable 表格 #1 — page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1","c":{"c1":"123","c2":"222"}}]`
 - `components-form-input-table-1` InputTable 表格 #2 — page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
 - `components-form-input-table-5` InputTable 表格 #6 — page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`
 - `components-form-input-table-6` InputTable 表格 #7 — page/body/0:form/body/0:input-table.value: Amis `` / Vamis `[{"a":"a1","b":"b1"},{"a":"a2","b":"b2"},{"a":"a3","b":"b3"}]`

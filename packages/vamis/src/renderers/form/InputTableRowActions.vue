@@ -5,6 +5,7 @@ import { Button, VamisIcon } from '@vamis/ui'
 defineProps<{
   pending?: boolean
   canAdd?: boolean
+  canAddChild?: boolean
   canCopy?: boolean
   canEdit?: boolean
   canRemove?: boolean
@@ -13,12 +14,15 @@ defineProps<{
   showEditIcon?: boolean
   copyLabel?: string
   showCopyIcon?: boolean
+  subAddLabel?: string
+  showSubAddIcon?: boolean
 }>()
 
 const emit = defineEmits<{
   confirm: []
   cancel: []
   add: []
+  addChild: []
   copy: []
   edit: []
   remove: []
@@ -28,7 +32,7 @@ const env = useEnv()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-1">
+  <div class="vamis-input-table-actions">
     <template v-if="pending">
       <Button
         class="vamis-input-table-confirm"
@@ -70,6 +74,21 @@ const env = useEnv()
       @click="emit('add')"
     >
       <VamisIcon name="plus" />
+    </Button>
+    <Button
+      v-if="canAddChild"
+      class="vamis-input-table-sub-add"
+      type="button"
+      size="icon-sm"
+      variant="link"
+      :disabled="disabled"
+      :data-tooltip="subAddLabel || env.translate('Table.subAddRow')"
+      data-position="top"
+      :aria-label="subAddLabel || env.translate('Table.subAddRow')"
+      @click="emit('addChild')"
+    >
+      <VamisIcon v-if="showSubAddIcon !== false" name="sub-plus" />
+      <span v-if="subAddLabel">{{ subAddLabel }}</span>
     </Button>
     <Button
       v-if="canCopy"
