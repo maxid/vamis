@@ -211,4 +211,37 @@ describe('InputTable copy / index / filter / resize', () => {
     await nextTick()
     expect(firstValues(host)).toEqual(['A', 'A'])
   })
+
+  it('renders add/copy/edit as text when BtnIcon is false', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      data: { table: [{ a: 'a1', b: 'b1' }] },
+      body: {
+        type: 'input-table',
+        name: 'table',
+        addable: true,
+        addBtnLabel: '添加',
+        addBtnIcon: false,
+        copyable: true,
+        copyBtnLabel: '复制',
+        copyBtnIcon: false,
+        editable: true,
+        editBtnLabel: '编辑',
+        editBtnIcon: false,
+        columns: [
+          { name: 'a', label: 'A' },
+          { name: 'b', label: 'B' },
+        ],
+      },
+    })
+
+    await nextTick()
+    const actions = host.querySelector('.vamis-input-table-actions')
+    expect(
+      [...(actions?.querySelectorAll('button') ?? [])].map((btn) => btn.textContent?.trim()),
+    ).toEqual(['添加', '复制', '编辑'])
+    expect(actions?.querySelector('svg')).toBeNull()
+    expect(host.querySelector('.vamis-input-table-add')?.textContent?.trim()).toBe('新增')
+  })
 })

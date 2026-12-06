@@ -10,12 +10,20 @@ defineProps<{
   canEdit?: boolean
   canRemove?: boolean
   disabled?: boolean
+  addLabel?: string
+  showAddIcon?: boolean
   editLabel?: string
   showEditIcon?: boolean
   copyLabel?: string
   showCopyIcon?: boolean
   subAddLabel?: string
   showSubAddIcon?: boolean
+  deleteLabel?: string
+  showDeleteIcon?: boolean
+  confirmLabel?: string
+  showConfirmIcon?: boolean
+  cancelLabel?: string
+  showCancelIcon?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -40,12 +48,13 @@ const env = useEnv()
         size="icon-sm"
         variant="link"
         :disabled="disabled"
-        :data-tooltip="env.translate('save')"
+        :data-tooltip="confirmLabel || env.translate('save')"
         data-position="top"
-        :aria-label="env.translate('save')"
+        :aria-label="confirmLabel || env.translate('save')"
         @click="emit('confirm')"
       >
-        <VamisIcon name="check" />
+        <VamisIcon v-if="showConfirmIcon !== false" name="check" />
+        <span v-if="confirmLabel">{{ confirmLabel }}</span>
       </Button>
       <Button
         class="vamis-input-table-cancel"
@@ -53,12 +62,13 @@ const env = useEnv()
         size="icon-sm"
         variant="link"
         :disabled="disabled"
-        :data-tooltip="env.translate('cancel')"
+        :data-tooltip="cancelLabel || env.translate('cancel')"
         data-position="top"
-        :aria-label="env.translate('cancel')"
+        :aria-label="cancelLabel || env.translate('cancel')"
         @click="emit('cancel')"
       >
-        <VamisIcon name="close" />
+        <VamisIcon v-if="showCancelIcon !== false" name="close" />
+        <span v-if="cancelLabel">{{ cancelLabel }}</span>
       </Button>
     </template>
     <Button
@@ -68,12 +78,13 @@ const env = useEnv()
       size="icon-sm"
       variant="link"
       :disabled="disabled"
-      :data-tooltip="env.translate('Table.addRow')"
+      :data-tooltip="addLabel || env.translate('Table.addRow')"
       data-position="top"
-      :aria-label="env.translate('Table.addRow')"
+      :aria-label="addLabel || env.translate('Table.addRow')"
       @click="emit('add')"
     >
-      <VamisIcon name="plus" />
+      <VamisIcon v-if="showAddIcon !== false" name="plus" />
+      <span v-if="addLabel">{{ addLabel }}</span>
     </Button>
     <Button
       v-if="canAddChild"
@@ -127,12 +138,13 @@ const env = useEnv()
       size="icon-sm"
       variant="link"
       :disabled="disabled"
-      :data-tooltip="env.translate('Table.deleteRow')"
-      data-position="top"
-      :aria-label="env.translate('Table.deleteRow')"
-      @click="emit('remove')"
-    >
-      <VamisIcon name="minus" />
-    </Button>
+        :data-tooltip="deleteLabel || env.translate('Table.deleteRow')"
+        data-position="top"
+        :aria-label="deleteLabel || env.translate('Table.deleteRow')"
+        @click="emit('remove')"
+      >
+        <VamisIcon v-if="showDeleteIcon !== false" name="minus" />
+        <span v-if="deleteLabel">{{ deleteLabel }}</span>
+      </Button>
   </div>
 </template>

@@ -59,7 +59,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 |---|---|---|
 | `columns` / `items` | 列 | 已接基础 |
 | `name` / `value` | 字段值 | 已接（对象数组） |
-| `addable` / `removable` | 增删 | `addable` 逐行 plus + `Table.addRow` tooltip，`removable` 逐行 minus + `Table.deleteRow` tooltip；字符串表达式按行求值，操作列按能力显隐，底栏新增由 `addable` 控制；自定义按钮配置未接 |
+| `addable` / `removable` | 增删 | `addable` 逐行 plus + `Table.addRow` tooltip，`removable` 逐行 minus + `Table.deleteRow` tooltip；`addBtnLabel` / `addBtnIcon` / `deleteBtnLabel` / `deleteBtnIcon` 与 copy/edit 同一套：`false` 藏图标、有 Label 画文字。字符串表达式按行求值，操作列按能力显隐，底栏新增由 `addable` 控制 |
 | `needConfirm` | 编辑确认 | 新增和已有行都走 check / close 草稿；确认态其它行无 type 走 plain；`needConfirm: false` 才即时写值 |
 | `quickEdit` | 展现 / 编辑分离 | 无 `type` 且 `quickEdit:false` 走静态值；其余无 `type` 默认 `input-text`；对象配置可覆盖生成单元格 schema |
 | `addApi` / `updateApi` / `deleteApi` | 行级 API | 已接：事件可 prevent → confirm → fetcher 成功才 persist，失败 notify `saveFailed` / `deleteFailed` |
@@ -122,7 +122,7 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 ## 6. 当前状态与缺口
 
 - 已接：行内编辑、增删改行、FormItem 壳、行数据 / Form / Scoped 作用域、基础列；单元格 `radio` 整列互斥；`addable` / `removable` / `editable` 操作列按能力显隐；`needConfirm` 新增和已有行草稿；`addApi` / `updateApi` / `deleteApi` 与行级事件；行内校验、min/max、列 unique、稳定行 key；公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag`；`perPage` 分页；扁平 `draggable`；表头列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽；`rowClick` / `rowDbClick` / `rowMouseEnter` / `rowMouseLeave`；Table `deferApi` 子行懒加载。
-- 未接：文档未逐章节双站核完；Amis InputTable 不消费 Combo `lazyLoad`，不计缺口。
+- 未接：文档未整页逐章节双站核完（本刀已核「配置按钮为文字」）；Amis InputTable 不消费 Combo `lazyLoad`，不计缺口。自定义 `BtnIcon` 字符串（非 false）未接到 `VamisIcon name`。
 - 对照：本轮重跑 `input-table` 桌面 / 移动见 TODO。
 
 ## 7. 验收计划与完成度
@@ -151,7 +151,7 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ## 8. 后续
 
-1. 下一刀逐章节双站核 InputTable 文档，数清剩余可数缺口；未核完不进 80%。不主动做 CRUD。
+1. 继续逐章节双站核 InputTable 剩余示例（可编辑内容 / 分页 / 过滤 / 拖拽 / 树 / 父级数据 / 校验 / extraName）；未核完不进 80%。不主动做 CRUD。
 2. 不把 Combo `lazyLoad` 接到 InputTable。
 
 ---
