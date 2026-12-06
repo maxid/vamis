@@ -868,6 +868,12 @@ alwaysApply: true
 - 触及：`input-table`
 - 规则：Amis `InputTable.tsx` `transformState` / `InputTable-toolbar`；本文
 
+### InputTable 列宽拖拽是表头 resizer，要套 `.vamis-table-wrap`
+- 踩过：表头竖缝、单元格 padding、Combo 叠在一格、列宽拖拽都只挂在 `.vamis-table-wrap` 上；InputTable 手画 Table 原语只有 `.vamis-input-table-wrap`，基本用法看起来完全没对标。用户要的是 Amis Table 默认 `resizable` 的 `.Table-content-colDragLine`，不是行拖拽 toggler。
+- 稳定做法：内层再套 `.vamis-table-wrap`（底栏 toolbar 留在外面）。`resizable !== false` 时每个数据列 `th` 放 `.vamis-table__col-resizer`，宽度写 `<colgroup>`。未写 `label` 的表头留空，不要回落 `name`（基本用法 Combo 列 Amis 是空 th）。Combo 单元格 `.vamis-form-item { margin-bottom: 0 }`，宿主 `.vamis-node:has(.vamis-combo)` 块级 100%，不要让 nowrap 把 c1/c2 挤成「多出来的行」。
+- 触及：`input-table` `table`
+- 规则：Amis InputTable 渲 `type: table`（`resizable` 默认 true）；本文
+
 ### InputTable 拖拽复用 Table HTML5，按页 splice 完整数组
 - 踩过：Amis InputTable 把 `draggable` 交给 Table，drop 后 `onChange(当前页 rows)` 会冲掉其它页；若再套 SortableJS 会和 Table 原生指针拖拽分叉。
 - 稳定做法：扁平路径复用 Table 的 drag-toggler / drag-cell / moved heading / HTML5 `dragenter` 即时换位，提交才 persist 并派可 prevent 的 `orderChange`。当前页顺序经 `inputTableApplyPageOrder` 按 `perPage` offset splice 进完整 value。嵌套不画 toggler。pending 草稿关掉拖拽。`initDrag` / `cancelDrag` 走 `doAction`，未写 `draggable` 也能开启。外壳是 `.vamis-input-table-wrap`，行态 `is-moved` / `is-modified` 选择器必须同时挂这份 wrap，单元格 `background-color: inherit`，否则蓝底只写在 Table 上、InputTable 改序行仍是白的。不要 `watch(valueRows)` 清草稿顺序：行 v-for 一换位，表单域常换新数组，heading 会闪一下就没；只在 `tree` 行 id 签名变化时清。
@@ -1675,7 +1681,7 @@ alwaysApply: true
 ### Table 表头默认可拖列宽；空状态要 desk-empty 图
 - 踩过：文档基本用法 Amis `th` 右侧有 `.Table-content-colDragLine`（7px / hover `--primary`），Vamis 没有；空状态只有一行灰字，缺 200px 高、12px / text-6、74px `desk-empty` SVG。拖拽条默认无底色，用户看不见热区。超级表头有 `groupName` colspan 时，只把 width 写在第二行 `th` 上，浏览器按第一行合并格算列宽，看起来 resizer 拖不动。
 - 稳定做法：`resizable !== false` 时每个数据列 `th` 绝对定位拖拽条（末列 4px `right:0`），mousedown 记宽、mousemove `Math.max(30, start+delta)` 写进 `colWidths`，拖过之后 `table-layout:fixed`。**列宽同时打在 `<col>` 上**（`colGroupStyle`），超级表头 colspan 才吃得到。可见分隔不要画在 resizer 上：thead `th:not(:last-child)` 走 `--table-thead-sep`（= fill-11 白）+ `--table-thead-bg`（fill-10 灰），对齐 `--Table-thead-borderColor`。空状态 `tr.vamis-table__placeholder` 打穿 TableCell 的 40px 行高，SVG 从 Amis `desk-empty.svg` 原样拷，渐变 id 用 `useId()` 防多实例冲突。
-- 触及：`table`
+- 触及：`table` `input-table`
 - 规则：Amis `handleColResizeMouseDown` / `_table.scss` `&-content-colDragLine` / `thead th:not(:last-child)` / `&-placeholder`；本文
 
 ### Table 田在 toolbar，不要塞进 heading
@@ -1704,7 +1710,7 @@ alwaysApply: true
 
 ### 表格行默认底放 @layer components，否则 sticky 透底或压过 helper
 - 踩过：unlayered `.vamis-table__tr { background }` 压过 `rowClassNameExpr` 的 `.bg-success`。拿掉后又让 sticky `background: inherit` 变透明，滚动列文字穿过来像盖在固定列上。
-- 稳定做法：默认行底写 `@layer components` 的 `--table-bg`；helper 在 `@layer utilities` 仍能压过。悬停 / 勾选 / 修改仍 unlayered。sticky `inherit` + `z-index: 20`，非 sticky 格 `z-index: 0`（Amis 全格 `position: relative`）。CRUD / InputTable / Tasks 不走 `.vamis-table-wrap`、无固定列；table2 固定列未接。
+- 稳定做法：默认行底写 `@layer components` 的 `--table-bg`；helper 在 `@layer utilities` 仍能压过。悬停 / 勾选 / 修改仍 unlayered。sticky `inherit` + `z-index: 20`，非 sticky 格 `z-index: 0`（Amis 全格 `position: relative`）。CRUD / Tasks 不走 `.vamis-table-wrap`、无固定列；InputTable 内层要套 wrap 才能吃表头分隔 / 列宽拖拽，仍无固定列；table2 固定列未接。
 - 触及：`table`
 - 规则：`.cursor/rules/style.mdc` helper 层；Amis `_table.scss` `.Table-table-tr` / `is-sticky`
 

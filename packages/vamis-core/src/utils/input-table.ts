@@ -1,12 +1,14 @@
 /** InputTable 行身份、行数限制与行内校验：对齐 Amis InputTable.validate / entityId。 */
 
+import { createObject } from '../context'
 import { isVisible, resolveValue } from '../formula'
 import type { TranslateFn } from '../locale'
 import { isFormItemType } from '../schema-type-catalog'
 import type { PlainObject, SchemaObject } from '../types'
 import { validateValue } from '../validate'
+import { dataMapping } from './data-mapping'
 import { getPathValue } from './path-value'
-import { tableConditionMatch } from './table'
+import { tableConditionMatch, tableSortRows } from './table'
 
 export type InputTableRowError = {
   rowPath: string
@@ -504,4 +506,114 @@ export function inputTableValidateRows(
     }
   })
   return failures
+}
+
+export type InputTableMatchFn = (
+  items: PlainObject[],
+  itemsRaw: PlainObject[],
+  options: { query: PlainObject; columns: SchemaObject[]; matchSorter?: unknown },
+) => PlainObject[]
+
+/** 对齐 Amis InputTable `copyItem`：`copyData` 默认 `{&: $$}`，在 `createObject(parent, src)` 上 mapping。 */
+export function inputTableCopyData(
+  copyData: unknown,
+  parent: PlainObject,
+  src: PlainObject,
+): PlainObject {
+  const mapping = copyData && typeof copyData === 'object' && !Array.isArray(copyData)
+    ? copyData
+    : { '&': '$$' }
+  const mapped = dataMapping(mapping, createObject(parent, src))
+  if (mapped && typeof mapped === 'object' && !Array.isArray(mapped)) {
+    return { ...(mapped as PlainObject) }
+  }
+  return { ...src }
+}
+
+/** 函数直接用；字符串只在 `env.trusted` 编译。签名对齐 Amis `matchFunc(items, itemsRaw, options)`。 */
+export function compileInputTableMatchFunc(raw: unknown, trusted: boolean): InputTableMatchFn | null {
+  if (typeof raw === 'function') return raw as InputTableMatchFn
+  if (typeof raw !== 'string' || !raw.trim() || !trusted) return null
+  try {
+    return new Function('items', 'itemsRaw', 'options', raw) as InputTableMatchFn
+  } catch {
+    return null
+  }
+}
+
+function queryHasValue(value: unknown): boolean {
+  if (value == null || value === '') return false
+  return !(Array.isArray(value) && value.length === 0)
+}
+
+function filterTokens(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter(queryHasValue).map(String)
+  if (typeof value === 'string' && value.includes(',')) {
+    return value.split(',').map((item) => item.trim()).filter(Boolean)
+  }
+  return [String(value)]
+}
+
+function applyColumnFilters<T extends PlainObject>(
+  items: T[],
+  query: PlainObject,
+  columns: SchemaObject[],
+): T[] {
+  let next = items
+  for (const column of columns) {
+    const key = column.name == null ? '' : String(column.name)
+    if (!key || (!column.searchable && !column.filterable)) continue
+    const value = Object.prototype.hasOwnProperty.call(query, key)
+      ? query[key]
+      : getPathValue(query, key)
+    if (!queryHasValue(value)) continue
+    const tokens = filterTokens(value).map((token) => token.toLowerCase())
+    if (!tokens.length) continue
+    next = next.filter((item) => {
+      const hay = String(getPathValue(item, key) ?? '').toLowerCase()
+      return tokens.some((token) => hay.includes(token))
+    })
+  }
+  return next
+}
+
+/**
+ * 对齐 Amis `transformState` / `applyFilters`：先去掉 `orderBy` / `orderDir`，
+ * 剩余 query 按列 `searchable` / `filterable` 做 CONTAINS（或 `matchFunc`），再 `sortArray`。
+ * 分页仍由 `inputTableSlice` 负责。
+ */
+export function inputTableApplyQuery<T extends PlainObject>(
+  items: readonly T[],
+  query: PlainObject | undefined,
+  columns: SchemaObject[],
+  matchFunc?: InputTableMatchFn | null,
+): T[] {
+  const raw = query && typeof query === 'object' ? query : {}
+  const rest: PlainObject = { ...raw }
+  const orderBy = rest.orderBy
+  const orderDir = rest.orderDir
+  delete rest.orderBy
+  delete rest.orderDir
+
+  let next = items.slice() as T[]
+  const hasFilter = Object.keys(rest).some((key) => queryHasValue(rest[key]))
+  if (hasFilter) {
+    if (matchFunc) {
+      try {
+        const result = matchFunc(next, items.slice() as T[], { query: rest, columns })
+        if (Array.isArray(result)) next = result as T[]
+      } catch {
+        next = applyColumnFilters(next, rest, columns)
+      }
+    } else {
+      next = applyColumnFilters(next, rest, columns)
+    }
+  }
+
+  if (orderBy != null && String(orderBy) !== '') {
+    const dir = typeof orderDir === 'string' && /desc/i.test(String(orderDir)) ? 'desc' : 'asc'
+    const key = String(orderBy)
+    next = tableSortRows(next, dir, (row) => getPathValue(row, key))
+  }
+  return next
 }
