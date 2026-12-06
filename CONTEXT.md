@@ -1,6 +1,6 @@
 # 项目领域上下文 (CONTEXT)
 
-> Vamis：Vue 3 低代码运行时。本文档是术语表与**进度真源**；任务结束必须回写「当前进度」和「后续计划」。
+> Vamis：Vue 3 低代码运行时。本文档是术语表与**进度真源**；每刀收工只改「最近交付」一句和「后续计划」一条。
 
 ## 文档定位
 
@@ -12,7 +12,7 @@
 | 计划 | `docs/superpowers/plans/` | 可执行任务清单 |
 | 在线文档 | `website/src` + playground 路由 | 与示例同端口；进度仍以本文件为准 |
 | 对标查阅 | `.cursor/rules/amis-lookup.mdc` | Amis 仓相对位置（默认 `../amis`）；文档 / 样式 / 核心 / 组件怎么查 |
-| 历史教训 | `.cursor/rules/lessons.mdc` | 稳定开发经验；**组件修复后必须去重回写**（不是进度流水） |
+| 历史教训 | `.cursor/rules/lessons.mdc` | 稳定开发经验；**新的可复用根因**才写（不是进度流水） |
 
 > **图表**：优先 mermaid。
 
@@ -84,6 +84,7 @@ flowchart LR
 
 **最近交付**
 
+- **收工改三档（2026-12-06）**：每刀只做 typecheck + CONTEXT 一句 + 可见 UI 双站验图；TODO / lessons 按需；对照改到 type 告一段落或冲 80% 再跑。质量门槛不变。
 - **InputTable 可新增行保存后行高（2026-12-06）**：确认态无 type 列曾收成 FormItem `static`（`min-height: 32` + td 11×2 = 55px），Amis TableCell 默认 `plain` 是行内 `PlainField` `-`（约 42px）。已改 `inputTableCellSchema` static/idle 无 type 走 `type: plain`，空值 `tplPlainPlaceholder` + `text-muted`。表单项列仍收成 static。进度保持 **79%**，不进 80%。不把 Form 推到 100%。Combo 保持 **79%**。
 - **InputTable Combo 内输入间距（2026-12-06）**：基本用法第三列 123 / 222 贴死，不是 Combo 缺表格专用 CSS。根因是表格后代 `.vamis-table-wrap [data-slot="table-cell"] .vamis-form-item { margin-bottom: 0 }` 把 Combo 里的 `--form-item-gap` 清成 0；修列宽时只改了直系 `width` / `minmax`，这条一直在。已改成只打 `td > .vamis-node > .vamis-form-item`，Combo 自己补 last-child 底缝（对齐 Amis Combo-form）。双站实测输入缝都是 **33px**（24 底缝 + 9 控件余量）。进度保持 **79%**，不进 80%。不把 Form 推到 100%。Combo 保持 **79%**。
 - **InputTable 基本用法列宽自适应（2026-12-06）**：上一刀 Combo `width:100%` 仍三列均分。根因不是 Combo 缺专用表格 CSS，而是（1）静态 a1/b1 也被打上 Form-control 200 地板（Amis `Form-static` 不是 Form-control）；（2）FormItem `minmax(0, 1fr)` 把格子 min-content 压成 0。已排除 `:has(.vamis-form-static)`，表格 FormItem 改 `minmax(min-content, 1fr)`；Combo 仍走自己的 `display:block; width:100%`。双站实测 Vamis 61/54/336 vs Amis 67/58/389（预览井宽度不同，leftover 都给 Combo）。进度保持 **79%**，不进 80%。不把 Form 推到 100%。Combo 保持 **79%**。
@@ -762,7 +763,7 @@ flowchart LR
 
 ## 后续计划
 
-按「契约先于组件数量」排序。做完当前刀立刻改本段，把已完成的挪到「最近交付」。**每一刀收工 `pnpm typecheck` 必须仍为 0**（规则 `.cursor/rules/typecheck.mdc`）。
+按「契约先于组件数量」排序。已完成的从本段划到「最近交付」。**不要**每刀把同一句进度复制进 0a / 1 / 1a / 3。收工三档见 `.cursor/rules/update-progress.mdc`；`pnpm typecheck` 仍须为 0。
 
 0. **样式系统统一 · 皮肤迁出模板（已完）**：第十二刀已把 Dialog / Drawer / DiffEditor / InputColor / InputSignature / Shape 收掉。模板 Tailwind 字号 **0**，语义色 **1**（Progress 脚本里的 Amis `bg-primary` map 键，永远不迁）。`SelectItem` 里 lucide `Check` 仍是 shadcn 原语内部，不进渲染器守卫。TreeSelect 下拉已走 Overlay；NestedSelect 仍可能是 `absolute`，要对齐 Amis Overlay 另刀。评分仍用字符 ★，没换成 Amis SVG。
 0a. **文档主线**：Concepts / Start / Types / Extend 的主路径与活示例均已完成；Definitions `$ref` 已落地。Dialog / Select / TreeSelect / InputTree / Transfer / InputNumber / Static 均已按 Amis 完成 100% 收口。Picker 默认弹框已由 CRUD list 承载，trigger、已有值回填、选中行、`modalMode: drawer`、`overflowConfig.maxTagCount`、`itemClearable`、`pickerSchema` 对象值、数据链 source、change / itemClick、`pickerSchema.mode: table` 的 children 行树、`mode: cards` host 回写均已对齐，CRUD `columns-toggler` 显隐也已接，树表 375 / 深色已核；文档主 TOC 与 Amis 同序。Form `validate` / `validateFormItem` / `clearError`、`columnCount`、内联布局、表单级 `labelWidth`、`interval` / `initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit` 已接；`initApiFinished` / `asyncApiFinished` 的 payload 与活示例已按 Amis 源码收口。`mapping` / `link` 已 **100%**。`service` `dataProvider` 已接（**80%**；余 `ws` / jsonp / `js:`）。Combo 行域 scaffold / 嵌套校验 / 子项 api / 跨页拖拽 / `lazyLoad` / Tabs 全量挂载 / unique 远程已接（**79%**）。Form 异步自定义规则已接（**95%**）。InputTable 行内校验、编辑已有行确认、行级 API、公开动作、`perPage` 分页、扁平拖拽、表头列宽拖拽（thead stacking / 序号 50px / auto min-width 已修）、Combo 单元格走独立盒模型吃满列宽（内层 FormItem 保留 `--form-item-gap`）、确认态无 type 列走 PlainField、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽、`rowClick` 家族与 Table `deferApi` 已接（**79%**）。下一刀逐章节双站核 InputTable 文档，数清剩余可数缺口；未核完不进 80%。不主动做 CRUD。不把 Form 推到 100%。

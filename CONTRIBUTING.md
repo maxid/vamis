@@ -5,7 +5,7 @@
 ## 先读
 
 - [README.md](README.md)：项目是什么、怎么跑、包结构。
-- [AGENTS.md](AGENTS.md)：命令、约定、任务收工必须回写进度。
+- [AGENTS.md](AGENTS.md)：命令、约定、收工三档（每刀一句进度，对照按批次）。
 - [CONTEXT.md](CONTEXT.md)：术语、当前进度、后续计划（进度真源）。
 - [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)：155 项侧栏组件的状态。
 

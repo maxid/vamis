@@ -6,8 +6,8 @@
 
 - [README.md](README.md) — 怎么跑、包结构（改结构先改它）
 - [CONTEXT.md](CONTEXT.md) — 术语、模块层次、**当前进度与后续计划**
-- [历史教训](.cursor/rules/lessons.mdc) — 稳定开发经验；**组件修复后必须去重回写**
-- 本文件 — 命令、约定、提交、任务收工必须回写文档
+- [历史教训](.cursor/rules/lessons.mdc) — 稳定开发经验；**新的可复用根因**才写
+- 本文件 — 命令、约定、提交、收工三档
 - `docs/superpowers/` — 规格 / 计划正文
 
 ## 项目概述
@@ -62,19 +62,19 @@ pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 
 - 渲染器只消费 `schema` / `data` / `env`；禁止组件内直接 `fetch`。
 - 状态用 Pinia hub，不引入 MST。
 - 嵌入必须两条入口：Vue `VamisRoot` 和 JS SDK `vamis.embed`。SDK 不另做渲染器，不搬 `amisRequire`。 `pnpm --filter @vamis/sdk build` 打 `sdk.js`。
-- 对照重跑：`compare-cases.js` 是 `/sdk/compare.html` 的生成运行资产，不是源文件，**不进 git**；`pnpm dev` / `pnpm docs` / `pnpm sdk:build` / `pnpm compare` 会重建。改完组件必须本机更新对照。改运行时先 `pnpm sdk:build`；再 `pnpm compare --page <type>`（内部重收割完整目录）。全局 token/字体才 `pnpm compare` 全量。动到窄屏 / `m:` 再 `--mobile`。规则：`.cursor/rules/compare.mdc`。
-- 组件同步按复杂度串行分批：轻 2–3、中 2、重（`action` 行为枢纽、`table` / `table2` / `crud` / `form` / `chart`）1 个。一批做完再对照。口径见 `.cursor/rules/component.mdc`「串行分批」。依赖顺序按解锁分 U + 综合分，见组件 TODO「依赖与优先级」。
+- 对照是**批次档**，不是每刀必跑：`compare-cases.js` 是 `/sdk/compare.html` 的生成运行资产，不进 git。该 type 告一段落、冲 80%、或改了探针能扫到的静态 schema / 全局 token 才 `pnpm sdk:build` + `pnpm compare --page <type>`；窄屏再 `--mobile`。单刀交互 / 盒模型以双站验图为准。规则：`.cursor/rules/compare.mdc`。
+- 组件同步按复杂度串行分批：轻 2–3、中 2、重（`action` 行为枢纽、`table` / `table2` / `crud` / `form` / `chart`）1 个切片。对照跟 type 告一段落 / 冲 80%，不要每刀对照。口径见 `.cursor/rules/component.mdc`「串行分批」。依赖顺序按解锁分 U + 综合分，见组件 TODO「依赖与优先级」。
 - 图标对齐 Amis：`icon` 落到 `<i>` / `<img>` / SVG，字形走 Font Awesome（打进 `sdk.css`），不要用 CSS mask 画 `fa-*`。规则：`.cursor/rules/style.mdc`「图标」。
 - **`pnpm typecheck` 必须保持 0。** 改 TS / Vue / playground 收工前再跑；非 0 不许声称完成、不许合入。规则：`.cursor/rules/typecheck.mdc`。
 - Mock / schema / 用户可见示例文案用 Vamis 品牌，不要出现 Amis 自称、`fex` 或 `amis.example` 假主机；守卫覆盖 Playground、公式手册、website 正文与宿主全局名。入站 `/api/amis-mock/` 别名、兼容 type / 事件和真 CDN 图床可留。规则：`.cursor/rules/site.mdc`「Mock API 品牌」。
 - 宿主 API / env / 全局变量 / URL 开关与函数签名默认用 Vamis 品牌（如 `enableVamisDebug`、`vamisDebug=1`）；Amis schema 兼容字段不改名。规则：`.cursor/rules/site.mdc`「宿主 API 品牌」。
-- 站点 / 样式 / 组件 / 对照约定见项目规则：`.cursor/rules/site.mdc`、`style.mdc`、`component.mdc`、`compare.mdc`。Amis 对照仓位置与查阅见 `amis-lookup.mdc`。改完组件必须用 Amis 对应页截图或录像自检，见 `amis-visual-verify.mdc`。包分工见 `packages.mdc`。日期/日历复用链与浮层 z-index 见 `reuse-overlay.mdc`。任务收工见 `update-progress.mdc`。组件修复后的稳定经验见 `lessons.mdc`（去重回写，不要另起流水账）。
+- 站点 / 样式 / 组件 / 对照约定见项目规则：`.cursor/rules/site.mdc`、`style.mdc`、`component.mdc`、`compare.mdc`。Amis 对照仓位置与查阅见 `amis-lookup.mdc`。可见 UI 必须用 Amis 对应页截图或录像自检，见 `amis-visual-verify.mdc`。包分工见 `packages.mdc`。日期/日历复用链与浮层 z-index 见 `reuse-overlay.mdc`。收工按三档，见 `update-progress.mdc`。可复用根因才写 `lessons.mdc`，不要每刀流水账。
 
 ## 关键文档
 
 | 文档 | 用途 |
 |------|------|
-| [CONTEXT.md](CONTEXT.md) | 术语 + **进度 / 后续计划**（每任务必改） |
+| [CONTEXT.md](CONTEXT.md) | 术语 + **进度 / 后续计划**（每刀一句交付 + 一条下一步） |
 | [发布材料](docs/marketing/README.md) | 首发文案 / 检查清单 / 截图 / npm 清单（推广用，非运行时） |
 | [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md) | 155 项侧栏组件状态、百分比与实现复杂度表 |
 | [设计文档总索引](docs/design/README.md) | 组件 + 概念 / 样式 / 扩展 / 开始 / 类型六个文档域 |
@@ -85,20 +85,17 @@ pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 
 | [样式规范](docs/superpowers/specs/2026-11-15-vamis-style-standard.md) | 标尺（字号 / 色号 / 圆角）、图标通道、`:style`、原语配方、守卫上限；写组件样式照它做 |
 | [在线文档](docs/superpowers/specs/2026-10-21-vamis-online-docs.md) | 与 Playground 同端口的文档结构 |
 | [JS SDK](docs/superpowers/specs/2026-10-21-vamis-js-sdk.md) | 任意 HTML `vamis.embed`；与 `VamisRoot` 同一内核 |
-| [历史教训](.cursor/rules/lessons.mdc) | 稳定开发经验；组件修复后必须去重回写 |
+| [历史教训](.cursor/rules/lessons.mdc) | 稳定开发经验；**新的可复用根因**才写 |
 
 ## 任务开始与结束（强制）
 
 **开始**：先读 `CONTEXT.md` 的「当前进度 / 后续计划」、[历史教训](.cursor/rules/lessons.mdc) 和相关 spec 状态行，对照代码。范围以文档为准，未列入的不擅自扩大。
 
-**结束（每一项已交付的任务，不论大小）**：
+**结束（三档，不要每刀全套；细则 `.cursor/rules/update-progress.mdc`）**：
 
-1. **`pnpm typecheck` 必须为 0**（动过会被 `vue-tsc` 扫到的文件时必跑）。非 0 不许声称完成。见 `.cursor/rules/typecheck.mdc`。
-2. 回写完成状态与进度（禁止代码已合入仍写「未开始」，禁止未做写成「已完成」）。
-3. 规划并写下一条后续计划（下一刀做什么、为何、卡在哪）。
-4. 若动了渲染器 / 活示例 / 样式 helper：先按需 `pnpm sdk:build`，再 `pnpm compare --page <type>`。`compare-cases.js` 与 `dist/sdk.js` 都是生成资产，不进 git；不跑这一步对照页不会更新。见 `.cursor/rules/compare.mdc`。对照过了还要拍 Amis 对应示例 + Vamis 同一交互（截图或短录像）放进回复，见 `.cursor/rules/amis-visual-verify.mdc`。
-5. 若修复过组件：把可复用经验去重回写 `.cursor/rules/lessons.mdc`（先搜已有条目，同一根因只追加 `触及` 或改「稳定做法」）。
-6. 具体改哪些文件见项目规则 `.cursor/rules/update-progress.mdc`。
+1. **档 1 必做**：动过会被 `vue-tsc` 扫到的文件 → `pnpm typecheck` 必须为 **0**。CONTEXT「最近交付」一句 + 「后续计划」一条（不要把同一句复制进多段）。动了可见 UI → 对本刀示例拍 Amis + Vamis（见 `amis-visual-verify.mdc`）。
+2. **档 2 按需**：内核契约变了才补单测；**新的**可复用根因才写 `lessons.mdc`；百分比或状态变了才改 TODO / banner。
+3. **档 3 批次**：该 type 告一段落、冲 80%、或改了探针能扫到的静态 schema / 全局 token 才 `pnpm sdk:build` + `pnpm compare --page <type>`。不要因为重组件「一批 1 刀」就每刀对照。见 `.cursor/rules/compare.mdc`。
 
 未合入的项保持原状态并注明阻塞。不要 git commit / push，除非用户当轮明确要求。未经当轮明确批准，禁止执行云端任务（Cloud Agent / 云端子代理）；规则见 `.cursor/rules/cloud-approval.mdc`。
 

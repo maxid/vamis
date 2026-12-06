@@ -1,36 +1,59 @@
 ---
-description: 每完成一项任务必须回写进度/完成状态，并规划后续计划
+description: 收工按三档：每刀必做 / 按需 / 批次。不要每刀全套。
 alwaysApply: true
 ---
 
-# 任务收工：更新进度并规划下一步
+# 任务收工：三档，不要每刀全套
 
-任何已交付的实现、修复或文档任务，**在声称完成之前**必须回写进度，并写下后续计划。不要等用户提醒。
+质量门槛**不变**：`typecheck` 0、可见 UI 双站验图、80% = 整页逐章节核完。简化的是「同一事实写五处」和「对照每刀空跑」。
 
-## 必须更新
+按本刀改动选档，**不要默认全做**。细则见下；对照何时跑见 [compare.mdc](./compare.mdc)，验图见 [amis-visual-verify.mdc](./amis-visual-verify.mdc)。
 
-0. **`pnpm typecheck` 必须为 0。** 动过 `packages/` / `playground/` / 会被 `vue-tsc` 扫到的文件时，收工再跑一遍；非 0 先修，禁止「既有报错」交差。口径见 [typecheck.mdc](./typecheck.mdc)。CI 同样按 0 门禁。
-1. [CONTEXT.md](../../CONTEXT.md)
-   - 「当前进度」表格与日期
-   - 「最近交付」：本轮实际做了什么（一句）
-   - 「后续计划」：下 1–5 步，按优先级；已做完的从计划里划走
-2. 若动了渲染器 / type：[组件 P0 TODO](../../docs/superpowers/specs/2026-10-20-vamis-component-todo.md) 的该行 **状态、进度、原因**，以及文首分类汇总。不要改侧栏分类。
-3. 若增减 type/alias：[同步状态](../../docs/superpowers/specs/2026-10-20-amis-sync-status.md) 的覆盖数字。
-4. 若改了某份 spec 的范围：更新该文档状态行（草案 / 进行中 / 部分落地 / 已完成）。
-5. 若动了对外文档站点：更新 [在线文档 spec](../../docs/superpowers/specs/2026-10-21-vamis-online-docs.md)；组件页进度仍以组件 TODO 为准，生成器 `website/scripts/gen-component-pages.mjs` 会读它。
-6. 对外文档页标题下的 **实现进度 / 完成状态** banner。组件页走生成器；手写页手改。格式见 `.cursor/rules/site.mdc`。
-7. 若动了渲染器 / 组件文档活示例 / 样式 helper：**必须更新对照**，并且 **Amis 验图 / 录像**。`compare-cases.js` 是生成运行资产，`dist/sdk.js` 是构建产物，两者都不入库；`pnpm dev` / `pnpm docs` 会先生成目录。改运行时先 `pnpm sdk:build`，再 `pnpm compare --page <type>`；全局才全量。口径见 `.cursor/rules/compare.mdc`。不跑对照不得声称完成。**对照过了不等于文档站对齐**，也不能只开两边页面口头说「已核」：对本刀改动的章节必须拍 Amis 对应示例 + Vamis 同一交互（静态截图，浮层 / 动画 / 轮询用打开后截图或短录像），放进当轮回复。口径见 `.cursor/rules/amis-visual-verify.mdc`。不要等用户贴两个 URL。
-8. 若**修复过组件**（渲染器 / type 行为 / 盒模型 / 浮层 / 对照失败根因）：必须把可复用经验去重回写 [历史教训](./lessons.mdc)。先搜已有条目，同一根因只改「稳定做法」或追加 `触及`；不要把「最近交付」整段搬过去。口径见该文件「何时必须写 / 怎么写」。
-9. 若该 type 在「具备数据域的组件」名单里，且本轮接了独立 Scope / 行域 / overlay 数据链：必须回写 [运行时语义 D1 实现表](../../docs/superpowers/specs/2026-10-20-vamis-runtime-semantics-design.md#d1-scope-table) 的 ✓ / × 与注意；并按该表缺口重算概念页 `website/src/concepts/datascope-and-datachain.md` 的实现进度 banner（`trackExpression` 仍属 D9）。不要只改进度 TODO。
+## 档 1 · 每刀必做
 
-## 口径
+1. **`pnpm typecheck` 必须为 0。** 动过会被 `vue-tsc` 扫到的文件时收工再跑；非 0 先修。口径见 [typecheck.mdc](./typecheck.mdc)。
+2. [CONTEXT.md](../../CONTEXT.md) 只改两处，**一句 / 一条**：
+   - 「最近交付」本轮做了什么（一句）
+   - 「后续计划」下一刀是什么（一条；已做完的划走）
+   - **禁止**把同一句复制进 0a / 1 / 1a / 3 等多段
+3. 动了渲染器 / chrome / 活示例 / helper 盒模型或交互：对本刀章节 **双站验图**（先 Amis 再 Vamis 同一交互）。不要等用户贴 URL。纯错字 / 纯单测 / 纯规则文案且无用户可见 UI 变化可跳过。
+
+## 档 2 · 按需（条件命中才做）
+
+| 条件 | 才更新 |
+|------|--------|
+| 内核纯函数 / 契约变了 | 单测；不要为纯视觉刀补仪式红绿 |
+| **新的**可复用根因（换组件还会踩） | [lessons.mdc](./lessons.mdc)；已有条目只追加 `触及` 或改那一句稳定做法。一次性漏挂 / 已有条目能覆盖 → **不写** |
+| 该 type **百分比或状态变了** | [组件 P0 TODO](../../docs/superpowers/specs/2026-10-20-vamis-component-todo.md) 该行 + 文首汇总。**没变就不要改** TODO / 设计文档 / 文档 banner |
+| 增减 type / alias | [同步状态](../../docs/superpowers/specs/2026-10-20-amis-sync-status.md) 覆盖数字 |
+| 某份 spec 的范围变了 | 该文档状态行 |
+| 新手写对外页，或手写页进度数字变了 | 实现进度 banner；组件页仍走生成器读 TODO |
+| 新接独立 Scope / 行域 / overlay 数据链 | [D1 实现表](../../docs/superpowers/specs/2026-10-20-vamis-runtime-semantics-design.md#d1-scope-table) |
+
+## 档 3 · 批次（不要每刀）
+
+下面任一才 `pnpm sdk:build` + `pnpm compare --page <type>`（窄屏 / `m:` 再加 `--mobile`）：
+
+- 该 type **告一段落**（一批功能切片做完，准备切下一 type 或下一章）
+- 准备把进度标到 **80% / 100%**（此时还要整页逐章节双站核）
+- 改了对照探针能扫到的**静态**活示例，或全局 token / helper
+- 用户当轮点名要跑对照
+
+重组件（`table` / `input-table` / `crud` / `form` / `chart`）串行一次 1 个**切片**，对照仍跟「告一段落 / 冲 80%」走，**不要**因为「一批 = 1 刀」就每刀对照。交互路径（新增后保存、hover、拖拽）以双站验图为准；静态对照扫不到就不要拿 8/48 空跑充收工。
+
+口径见 [compare.mdc](./compare.mdc)。
+
+## 进度口径（不变）
 
 - **已注册 ≠ 已完成**。只有文档主路径对齐才能标「已完成」/ 100%。
 - 占位 10–15%；精简 20–35%；主路径可交互但缺契约 / 未逐章节两站核完 40–70%。**80% 必须双站逐章节核过**，剩余只是可数差异；禁止「主路径 + 缺 themeCss」进 80。对照全过也不能当 80%。
-- `/style` helper 页：未对齐 Amis 计算样式/盒模型不得标「已完成」。口径见 `.cursor/rules/style.mdc`。
+- `/style` helper 页：未对齐 Amis 计算样式/盒模型不得标「已完成」。
 - 禁止代码已合入仍写「未开始」；禁止没做写成「已完成」。
-- 被 kernel D1–D8 挡住时，进度可以升，但状态保持「进行中」，原因写清挡住的决策号。
+- 被 kernel D1–D8 挡住时，进度可以升，状态保持「进行中」，原因写决策号。
 
-## 后续计划
+## 禁止
 
-计划写在 `CONTEXT.md`「后续计划」，不要只放在聊天里。写清：下一刀是什么、为什么现在做、还缺什么。
+- 每刀把同一句进度写进 CONTEXT 多段、TODO、设计文档、差异节、lessons
+- 对照过了就当文档站 / 深色浮层 / 文案对齐
+- 百分比没变仍改 TODO「原因」灌流水账
+- 为对照去重改活示例文案
