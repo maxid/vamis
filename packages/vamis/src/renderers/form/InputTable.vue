@@ -24,6 +24,9 @@ import {
   inputTableEnsureTreeKeys,
   inputTableFindPathByValue,
   inputTableApplyPageOrder,
+  inputTableApplySiblingOrder,
+  inputTableCanAddChild,
+  inputTableChildPath,
   inputTableIncomingItems,
   inputTableInsertKey,
   inputTableInsertPath,
@@ -35,6 +38,7 @@ import {
   inputTableRemoveKey,
   inputTableReorder,
   inputTableResolveLimit,
+  inputTableScaffoldRow,
   inputTableSlice,
   inputTableSplice,
   inputTableUniqueError,
@@ -102,9 +106,14 @@ const needConfirm = computed(() => props.schema.needConfirm !== false)
 const editLabel = computed(() => String(props.schema.updateBtnLabel || props.schema.editBtnLabel || ''))
 const showEditIcon = computed(() => props.schema.editBtnIcon !== false && props.schema.updateBtnIcon !== false)
 const showTableAdd = computed(() => addable.value && props.schema.showTableAddBtn !== false)
+const childrenAddableOn = computed(
+  () => !!props.schema.childrenAddable && props.schema.showTableAddBtn !== false,
+)
 const copyable = computed(() => !!props.schema.copyable && props.schema.showCopyBtn !== false)
 const copyLabel = computed(() => String(props.schema.copyBtnLabel || ''))
 const showCopyIcon = computed(() => props.schema.copyBtnIcon !== false)
+const subAddLabel = computed(() => String(props.schema.subAddBtnLabel || ''))
+const showSubAddIcon = computed(() => props.schema.subAddBtnIcon !== false)
 const showIndex = computed(() => props.schema.showIndex === true)
 const resizable = computed(() => props.schema.resizable !== false)
 const footerAddSchema = computed(() => {
@@ -155,6 +164,7 @@ const page = ref(1)
 const dragging = ref(false)
 const dragId = ref('')
 const dragOrderIds = ref<string[] | null>(null)
+const dragParentPath = ref<number[] | null>(null)
 const dragBtnEl = ref<HTMLElement | null>(null)
 const dragTipOpen = ref(false)
 const expandedPaths = ref<Set<string>>(new Set())
@@ -162,7 +172,13 @@ const keyTree = ref<InputTableKeyNode[]>([])
 const rowErrors = reactive<Record<string, Record<string, string>>>({})
 const tableValidatorKey = Symbol('input-table-validate')
 const showOperation = computed(
-  () => showTableAdd.value || copyable.value || removable.value || editable.value || !!pendingRow.value,
+  () =>
+    showTableAdd.value
+    || childrenAddableOn.value
+    || copyable.value
+    || removable.value
+    || editable.value
+    || !!pendingRow.value,
 )
 const operationColumnIndex = computed(() =>
   columns.value.findIndex((column) => column.type === 'operation'),
@@ -171,13 +187,6 @@ const showGeneratedOperation = computed(
   () => showOperation.value && operationColumnIndex.value === -1,
 )
 const footerAddDisabled = computed(() => !!props.disabled || !!pendingRow.value)
-const colSpan = computed(
-  () =>
-    columns.value.length
-    + (showGeneratedOperation.value ? 1 : 0)
-    + (dragging.value ? 1 : 0)
-    + (showIndex.value ? 1 : 0),
-)
 
 const sourceRows = computed(() => {
   const pending = pendingRow.value
@@ -254,9 +263,13 @@ const allTreeRows = computed(() => tableFlattenRows(tree.value))
 const displayTree = computed(() => {
   const ids = dragOrderIds.value
   if (!ids) return pagedTree.value
-  const byId = new Map(pagedTree.value.map((row) => [row.id, row]))
-  const next = ids.map((id) => byId.get(id)).filter((row): row is TableRowNode => !!row)
-  return next.length ? next : pagedTree.value
+  const parentPath = dragParentPath.value
+  if (!parentPath?.length) {
+    const byId = new Map(pagedTree.value.map((row) => [row.id, row]))
+    const next = ids.map((id) => byId.get(id)).filter((row): row is TableRowNode => !!row)
+    return next.length ? next : pagedTree.value
+  }
+  return applySiblingIdsToTree(pagedTree.value, parentPath.join('.'), ids)
 })
 const visibleRows = computed(() =>
   tableFlattenRows(displayTree.value, (row) => expandedPaths.value.has(row.path)),
@@ -268,15 +281,15 @@ watch(pageCount, (count) => {
 watch(pendingRow, (pending) => {
   if (!pending) return
   setDragging(false)
-  dragOrderIds.value = null
+  clearDragOrder()
 })
 watch(page, () => {
-  dragOrderIds.value = null
+  clearDragOrder()
 })
 watch(
   () => tree.value.map((row) => row.id).join('\0'),
   () => {
-    dragOrderIds.value = null
+    clearDragOrder()
   },
 )
 
@@ -303,11 +316,22 @@ const showDragToggler = computed(
     && filteredTree.value.length > 1
     && !pendingRow.value,
 )
+const showDragColumn = computed(() => dragging.value && !isNested.value)
+const showNestedDrag = computed(
+  () => isNested.value && schemaDraggable.value && !pendingRow.value,
+)
 const showDragChrome = computed(() => showDragToggler.value || dragging.value)
+const colSpan = computed(
+  () =>
+    columns.value.length
+    + (showGeneratedOperation.value ? 1 : 0)
+    + (showDragColumn.value ? 1 : 0)
+    + (showIndex.value ? 1 : 0),
+)
 const movedCount = computed(() => {
   const ids = dragOrderIds.value
   if (!ids) return 0
-  const origin = pagedTree.value.map((row) => row.id)
+  const origin = dragSiblings().map((row) => row.id)
   let count = 0
   ids.forEach((id, index) => {
     if (id !== origin[index]) count += 1
@@ -458,31 +482,88 @@ function setDragging(next: boolean) {
   if (!next) dragId.value = ''
 }
 
+function clearDragOrder() {
+  dragOrderIds.value = null
+  dragParentPath.value = null
+}
+
+function parentPathOf(row: TableRowNode): number[] {
+  return parsePath(row.path).slice(0, -1)
+}
+
+function siblingsAt(parentPath: number[]): TableRowNode[] {
+  if (!parentPath.length) return pagedTree.value
+  const key = parentPath.join('.')
+  const parent = tableFlattenRows(pagedTree.value).find((item) => item.path === key)
+  return parent?.children ?? []
+}
+
+function dragSiblings(): TableRowNode[] {
+  return siblingsAt(dragParentPath.value ?? [])
+}
+
+function applySiblingIdsToTree(
+  nodes: TableRowNode[],
+  parentKey: string,
+  ids: string[],
+): TableRowNode[] {
+  return nodes.map((node) => {
+    if (node.path === parentKey) {
+      const byId = new Map(node.children.map((child) => [child.id, child]))
+      const next = ids.map((id) => byId.get(id)).filter((row): row is TableRowNode => !!row)
+      return { ...node, children: next.length ? next : node.children }
+    }
+    if (!node.children.length) return node
+    return { ...node, children: applySiblingIdsToTree(node.children, parentKey, ids) }
+  })
+}
+
 function rowDraggable(row: TableRowNode) {
-  if (row.depth !== 1) return false
+  if (pendingRow.value) return false
+  if (isNested.value) {
+    if (!showNestedDrag.value) return false
+  } else if (row.depth !== 1) {
+    return false
+  }
   const expr = props.schema.itemDraggableOn
   return typeof expr === 'string' && expr ? evalExpression(expr, row.data) : true
+}
+
+function rowIsDragging(row: TableRowNode) {
+  return (isNested.value ? showNestedDrag.value : dragging.value) && rowDraggable(row)
 }
 
 function isMovedRow(row: TableRowNode) {
   const ids = dragOrderIds.value
   if (!ids) return false
-  return ids.indexOf(row.id) !== pagedTree.value.findIndex((item) => item.id === row.id)
+  return ids.indexOf(row.id) !== siblingsAt(parentPathOf(row)).findIndex((item) => item.id === row.id)
 }
 
 function onDragStartRow(row: TableRowNode, event: DragEvent) {
-  if (!dragging.value || !rowDraggable(row)) {
+  if (!rowIsDragging(row)) {
     event.preventDefault()
     return
   }
+  const parentPath = parentPathOf(row)
   dragId.value = row.id
+  if (
+    !dragOrderIds.value
+    || (dragParentPath.value ?? []).join('.') !== parentPath.join('.')
+  ) {
+    dragParentPath.value = parentPath
+    dragOrderIds.value = siblingsAt(parentPath).map((item) => item.id)
+  } else {
+    dragParentPath.value = parentPath
+  }
   event.dataTransfer?.setData('text/plain', row.path)
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
 }
 
 function onDragEnterRow(row: TableRowNode) {
-  if (!dragId.value || row.depth !== 1 || row.id === dragId.value) return
-  const list = (dragOrderIds.value ?? pagedTree.value.map((item) => item.id)).slice()
+  if (!dragId.value || row.id === dragId.value) return
+  const parentPath = parentPathOf(row)
+  if (parentPath.join('.') !== (dragParentPath.value ?? []).join('.')) return
+  const list = (dragOrderIds.value ?? siblingsAt(parentPath).map((item) => item.id)).slice()
   const from = list.indexOf(dragId.value)
   const to = list.indexOf(row.id)
   if (from < 0 || to < 0) return
@@ -491,32 +572,45 @@ function onDragEnterRow(row: TableRowNode) {
 
 function onDragEndRow() {
   dragId.value = ''
-  if (dragOrderIds.value && !movedCount.value) dragOrderIds.value = null
+  if (dragOrderIds.value && !movedCount.value) clearDragOrder()
 }
 
 async function saveOrder() {
   if (!dragOrderIds.value || !movedCount.value) return
-  const origin = pagedTree.value
-  const order = displayTree.value
+  const parentPath = dragParentPath.value ?? []
+  const origin = siblingsAt(parentPath)
+  const order = parentPath.length
+    ? (
+      tableFlattenRows(displayTree.value).find((row) => row.path === parentPath.join('.'))?.children
+      ?? origin
+    )
+    : displayTree.value
   const movedItems = order
     .filter((row, index) => row.id !== origin[index]?.id)
     .map((row) => row.data)
-  const next = inputTableApplyPageOrder(
-    valueRows.value,
-    order.map((row) => row.data),
-    { page: page.value, perPage: perPage.value },
-  )
+  const next = parentPath.length
+    ? inputTableApplySiblingOrder(
+        valueRows.value,
+        parentPath,
+        order.map((row) => ({ ...row.data })),
+        childrenField.value,
+      )
+    : inputTableApplyPageOrder(
+        valueRows.value,
+        order.map((row) => row.data),
+        { page: page.value, perPage: perPage.value },
+      )
   const event = await emitTableEvent('orderChange', {
     movedItems,
     value: next,
   })
   if (event.prevented) return
   persist(next.map((item) => (item && typeof item === 'object' ? { ...item } : item)))
-  dragOrderIds.value = null
+  clearDragOrder()
 }
 
 function discardOrder() {
-  dragOrderIds.value = null
+  clearDragOrder()
 }
 const expandablePaths = computed(() =>
   allTreeRows.value.filter((row) => row.children.length > 0).map((row) => row.path),
@@ -629,6 +723,17 @@ function canEditRow(row: TableRowNode) {
 function canCopyRow(row: TableRowNode) {
   if (pendingRow.value || !canAddMore.value || !copyable.value) return false
   return rowEnabled(props.schema.copyable, row.data)
+}
+
+function canAddChild(row: TableRowNode) {
+  if (pendingRow.value) return false
+  return inputTableCanAddChild(props.schema, { ...row.data, index: row.index })
+}
+
+function expandRow(row: TableRowNode) {
+  const next = new Set(expandedPaths.value)
+  next.add(row.path)
+  expandedPaths.value = next
 }
 
 function scaffoldRow(): Record<string, any> {
@@ -784,6 +889,29 @@ function add() {
 function addAfter(row: TableRowNode) {
   if (pendingRow.value) return
   void addAfterPath(parsePath(row.path))
+}
+
+async function addChild(row: TableRowNode) {
+  if (!canAddChild(row)) return
+  const parentPath = parsePath(row.path)
+  const index = 0
+  const item = inputTableScaffoldRow(props.schema, data.value || {}, row.data) as Record<string, any>
+  const path = inputTableChildPath(parentPath)
+  keyTree.value = inputTableInsertKey(keyTree.value, parentPath, index)
+  expandRow(row)
+  if (!needConfirm.value) {
+    const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, item)
+    await emitTableEvent('add', eventPayload(path, item, { value: next }))
+    persist(next)
+    return
+  }
+  pendingRow.value = {
+    kind: 'add',
+    parentPath,
+    index,
+    row: reactive(item),
+  }
+  await emitTableEvent('add', eventPayload(path, item))
 }
 
 async function addAfterPath(rowPath: number[]) {
@@ -1306,7 +1434,7 @@ function isOperationColumn(col: SchemaObject) {
       </div>
       <Table class="vamis-input-table">
         <colgroup>
-          <col v-if="dragging" data-col="drag">
+          <col v-if="showDragColumn" data-col="drag">
           <col v-if="showIndex" data-col="index">
           <col
             v-for="(col, ci) in columns"
@@ -1320,7 +1448,7 @@ function isOperationColumn(col: SchemaObject) {
         </colgroup>
         <TableHeader>
           <TableRow>
-            <TableHead v-if="dragging" class="vamis-table__drag-cell" />
+            <TableHead v-if="showDragColumn" class="vamis-table__drag-cell" />
             <TableHead v-if="showIndex" class="vamis-table__index-cell">序号</TableHead>
             <TableHead
               v-for="(col, ci) in columns"
@@ -1411,14 +1539,14 @@ function isOperationColumn(col: SchemaObject) {
               'is-dragging': dragId === row.id,
               'is-moved': isMovedRow(row),
             }"
-            :draggable="dragging && rowDraggable(row)"
+            :draggable="rowIsDragging(row)"
             @dragstart="onDragStartRow(row, $event)"
             @dragenter="onDragEnterRow(row)"
             @dragover.prevent
             @drop.prevent="onDragEndRow"
             @dragend="onDragEndRow"
           >
-            <TableCell v-if="dragging" class="vamis-table__drag-cell">
+            <TableCell v-if="showDragColumn" class="vamis-table__drag-cell">
               <VamisTableIcon v-if="rowDraggable(row)" name="drag-bar" />
             </TableCell>
             <TableCell v-if="showIndex" class="vamis-table__index-cell">{{ tableIndexText(row.path) }}</TableCell>
@@ -1439,6 +1567,12 @@ function isOperationColumn(col: SchemaObject) {
                   <VamisCaret variant="tree" />
                 </a>
                 <span v-else class="vamis-table__expand-space" />
+                <span
+                  v-if="showNestedDrag && rowDraggable(row)"
+                  class="vamis-table__drag-btn"
+                >
+                  <VamisTableIcon name="drag-bar" />
+                </span>
                 <NestedFormScope
                   :row="row.data"
                   :index="row.index"
@@ -1455,6 +1589,7 @@ function isOperationColumn(col: SchemaObject) {
                       v-if="showOperation"
                       :pending="isPendingRow(row)"
                       :can-add="canAddRow(row)"
+                      :can-add-child="canAddChild(row)"
                       :can-copy="canCopyRow(row)"
                       :can-edit="canEditRow(row)"
                       :can-remove="canRemoveRow(row)"
@@ -1463,9 +1598,12 @@ function isOperationColumn(col: SchemaObject) {
                       :show-edit-icon="showEditIcon"
                       :copy-label="copyLabel"
                       :show-copy-icon="showCopyIcon"
+                      :sub-add-label="subAddLabel"
+                      :show-sub-add-icon="showSubAddIcon"
                       @confirm="confirmPending"
                       @cancel="cancelPending"
                       @add="addAfter(row)"
+                      @add-child="addChild(row)"
                       @copy="copyRow(row)"
                       @edit="startEdit(row)"
                       @remove="remove(row)"
@@ -1492,6 +1630,7 @@ function isOperationColumn(col: SchemaObject) {
                     v-if="showOperation"
                     :pending="isPendingRow(row)"
                     :can-add="canAddRow(row)"
+                    :can-add-child="canAddChild(row)"
                     :can-copy="canCopyRow(row)"
                     :can-edit="canEditRow(row)"
                     :can-remove="canRemoveRow(row)"
@@ -1500,9 +1639,12 @@ function isOperationColumn(col: SchemaObject) {
                     :show-edit-icon="showEditIcon"
                     :copy-label="copyLabel"
                     :show-copy-icon="showCopyIcon"
+                    :sub-add-label="subAddLabel"
+                    :show-sub-add-icon="showSubAddIcon"
                     @confirm="confirmPending"
                     @cancel="cancelPending"
                     @add="addAfter(row)"
+                    @add-child="addChild(row)"
                     @copy="copyRow(row)"
                     @edit="startEdit(row)"
                     @remove="remove(row)"
@@ -1523,6 +1665,7 @@ function isOperationColumn(col: SchemaObject) {
                 <InputTableRowActions
                   :pending="isPendingRow(row)"
                   :can-add="canAddRow(row)"
+                  :can-add-child="canAddChild(row)"
                   :can-copy="canCopyRow(row)"
                   :can-edit="canEditRow(row)"
                   :can-remove="canRemoveRow(row)"
@@ -1531,9 +1674,12 @@ function isOperationColumn(col: SchemaObject) {
                   :show-edit-icon="showEditIcon"
                   :copy-label="copyLabel"
                   :show-copy-icon="showCopyIcon"
+                  :sub-add-label="subAddLabel"
+                  :show-sub-add-icon="showSubAddIcon"
                   @confirm="confirmPending"
                   @cancel="cancelPending"
                   @add="addAfter(row)"
+                  @add-child="addChild(row)"
                   @copy="copyRow(row)"
                   @edit="startEdit(row)"
                   @remove="remove(row)"

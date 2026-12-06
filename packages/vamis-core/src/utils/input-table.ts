@@ -1,11 +1,12 @@
 /** InputTable 行身份、行数限制与行内校验：对齐 Amis InputTable.validate / entityId。 */
 
 import { createObject } from '../context'
-import { isVisible, resolveValue } from '../formula'
+import { evalExpression, isVisible, resolveValue } from '../formula'
 import type { TranslateFn } from '../locale'
 import { isFormItemType } from '../schema-type-catalog'
 import type { PlainObject, SchemaObject } from '../types'
 import { validateValue } from '../validate'
+import { comboRowScaffold } from './combo'
 import { dataMapping } from './data-mapping'
 import { getPathValue } from './path-value'
 import { tableConditionMatch, tableSortRows } from './table'
@@ -515,6 +516,71 @@ export type InputTableMatchFn = (
 ) => PlainObject[]
 
 /** 对齐 Amis InputTable `copyItem`：`copyData` 默认 `{&: $$}`，在 `createObject(parent, src)` 上 mapping。 */
+/**
+ * 对齐 Amis InputTable `childrenAddable`：boolean 或行表达式，且 `showTableAddBtn !== false`。
+ * 行数据需带 `index`（Amis `row.locals`）。
+ */
+export function inputTableCanAddChild(
+  schema: SchemaObject,
+  row: PlainObject,
+): boolean {
+  if (schema.showTableAddBtn === false) return false
+  const rule = schema.childrenAddable
+  if (!rule) return false
+  return typeof rule === 'string' ? evalExpression(rule, row) : true
+}
+
+/** Amis `subAddItem(index + '.-1')`：splice 下标是父路径再跟 0，插成第一个孩子。 */
+export function inputTableChildPath(parentPath: number[]): number[] {
+  return [...parentPath, 0]
+}
+
+/**
+ * 对齐 Amis `addItem` scaffold：`dataMapping(scaffold, injectObjectChain(data, { parent }))`。
+ * 子行才传 parent；兄弟新增 parent 可省略。
+ */
+export function inputTableScaffoldRow(
+  schema: SchemaObject,
+  data: PlainObject,
+  parent?: PlainObject,
+): PlainObject {
+  const seeded = comboRowScaffold(schema)
+  const raw = seeded && typeof seeded === 'object' && !Array.isArray(seeded)
+    ? { ...(seeded as PlainObject) }
+    : {}
+  const mapped = dataMapping(raw, createObject(data, parent ? { parent } : {}))
+  if (mapped && typeof mapped === 'object' && !Array.isArray(mapped)) {
+    return mapped as PlainObject
+  }
+  return raw
+}
+
+/** 只替换 `parentPath` 下那一层兄弟，不拍扁整棵树。顶层 `parentPath=[]`。 */
+export function inputTableApplySiblingOrder<T extends PlainObject>(
+  items: readonly T[],
+  parentPath: number[],
+  siblingOrder: readonly T[],
+  childrenField = 'children',
+): T[] {
+  if (!parentPath.length) return siblingOrder.slice() as T[]
+  const [head, ...rest] = parentPath
+  return items.map((item, i) => {
+    if (i !== head) return item
+    if (!rest.length) {
+      return { ...item, [childrenField]: siblingOrder.slice() }
+    }
+    return {
+      ...item,
+      [childrenField]: inputTableApplySiblingOrder(
+        childrenRows(item, childrenField) as T[],
+        rest,
+        siblingOrder,
+        childrenField,
+      ),
+    }
+  }) as T[]
+}
+
 export function inputTableCopyData(
   copyData: unknown,
   parent: PlainObject,

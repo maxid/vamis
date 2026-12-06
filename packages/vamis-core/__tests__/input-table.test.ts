@@ -32,6 +32,10 @@ import {
   compileInputTableMatchFunc,
   inputTableApplyQuery,
   inputTableCopyData,
+  inputTableApplySiblingOrder,
+  inputTableCanAddChild,
+  inputTableChildPath,
+  inputTableScaffoldRow,
 } from '../src/utils/input-table'
 
 const translate = makeTranslator('zh-CN')
@@ -391,5 +395,65 @@ describe('inputTableApplyQuery', () => {
     expect(
       inputTableApplyQuery(items, { grade: 'A' }, columns, fn).map((row) => row.version),
     ).toEqual(['21'])
+  })
+})
+
+describe('inputTable childrenAddable / nested sibling order', () => {
+  it('gates childrenAddable by boolean, expression and showTableAddBtn', () => {
+    const schema = { type: 'input-table', childrenAddable: true }
+    expect(inputTableCanAddChild(schema, { a: 'a2', index: 1 })).toBe(true)
+    expect(
+      inputTableCanAddChild(
+        { type: 'input-table', childrenAddable: "${a === 'a1' || index === 0}" },
+        { a: 'a1', index: 2 },
+      ),
+    ).toBe(true)
+    expect(
+      inputTableCanAddChild(
+        { type: 'input-table', childrenAddable: "${a === 'a1' || index === 0}" },
+        { a: 'a2', index: 1 },
+      ),
+    ).toBe(false)
+    expect(
+      inputTableCanAddChild(
+        { type: 'input-table', childrenAddable: true, showTableAddBtn: false },
+        { a: 'a1' },
+      ),
+    ).toBe(false)
+    expect(inputTableCanAddChild({ type: 'input-table' }, { a: 'a1' })).toBe(false)
+  })
+
+  it('inserts a new child at path 0 of the parent (Amis index + .-1)', () => {
+    expect(inputTableChildPath([0])).toEqual([0, 0])
+    expect(inputTableChildPath([1, 2])).toEqual([1, 2, 0])
+  })
+
+  it('maps scaffold against parent via injectObjectChain parent', () => {
+    expect(
+      inputTableScaffoldRow(
+        { type: 'input-table', scaffold: { parentA: '${parent.a}' } },
+        {},
+        { a: 'a1' },
+      ),
+    ).toEqual({ parentA: 'a1' })
+    expect(
+      inputTableScaffoldRow({ type: 'input-table', scaffold: { a: 'x' } }, {}),
+    ).toEqual({ a: 'x' })
+  })
+
+  it('reorders siblings under a parent without flattening the tree', () => {
+    const tree = [
+      { a: 'a1', children: [{ a: 'a1-1' }, { a: 'a1-2' }] },
+      { a: 'a2' },
+    ]
+    expect(
+      inputTableApplySiblingOrder(tree, [0], [{ a: 'a1-2' }, { a: 'a1-1' }]),
+    ).toEqual([
+      { a: 'a1', children: [{ a: 'a1-2' }, { a: 'a1-1' }] },
+      { a: 'a2' },
+    ])
+    expect(
+      inputTableApplySiblingOrder(tree, [], [{ a: 'a2' }, tree[0]]),
+    ).toEqual([{ a: 'a2' }, { a: 'a1', children: [{ a: 'a1-1' }, { a: 'a1-2' }] }])
   })
 })
