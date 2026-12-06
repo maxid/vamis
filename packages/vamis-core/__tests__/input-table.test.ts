@@ -89,7 +89,7 @@ describe('inputTableCellSchema', () => {
     })
     expect(inputTableCellSchema({ name: 'b', label: 'B', quickEdit: false })).toEqual({
       name: 'b',
-      type: 'static',
+      type: 'plain',
       label: false,
     })
     expect(inputTableCellSchema({ name: 'n', type: 'input-number', required: true })).toMatchObject({
@@ -101,7 +101,12 @@ describe('inputTableCellSchema', () => {
     expect(inputTableCellSchema({ name: 'a', label: 'A' }, 'static')).toEqual({
       name: 'a',
       label: false,
+      type: 'plain',
+    })
+    expect(inputTableCellSchema({ name: 'a', type: 'radio' }, 'static')).toEqual({
+      name: 'a',
       type: 'static',
+      label: false,
     })
     expect(inputTableCellSchema({ name: 'a', type: 'radio' }, 'idle')).toMatchObject({
       type: 'radio',
@@ -110,7 +115,7 @@ describe('inputTableCellSchema', () => {
     })
     expect(inputTableCellSchema({ name: 'a' }, 'idle')).toEqual({
       name: 'a',
-      type: 'static',
+      type: 'plain',
       label: false,
     })
   })

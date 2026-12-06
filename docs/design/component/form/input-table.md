@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列、NestedFormScope 行数据 / Form / Scoped 作用域、增删改行；`addable` 逐行 plus，`removable` 逐行 minus，`editable` 逐行铅笔；已有显式 `operation` 列时与自定义按钮合并。普通无 `type` 列按 Amis `columnToQuickEdit()` 补 `input-text`，`quickEdit:false` 与确认态其它行走静态值。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才 persist。`addApi` / `updateApi` / `deleteApi` 失败不写表单。行内校验、min/max、列 unique、稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接。内层套 `.vamis-table-wrap`：默认列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽、行事件 `rowClick` 家族、Table `deferApi` 子行懒加载已接。Combo 单元格走 Combo / FormItem 自己的盒模型吃满剩余列宽，内层输入保留 `--form-item-gap`，不给表格另写一套 Combo CSS。不把 Combo `lazyLoad` 接到 InputTable。
+InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列、NestedFormScope 行数据 / Form / Scoped 作用域、增删改行；`addable` 逐行 plus，`removable` 逐行 minus，`editable` 逐行铅笔；已有显式 `operation` 列时与自定义按钮合并。普通无 `type` 列按 Amis `columnToQuickEdit()` 补 `input-text`，`quickEdit:false` 与确认态其它行走 `plain`（Amis TableCell 默认 PlainField）。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才 persist。`addApi` / `updateApi` / `deleteApi` 失败不写表单。行内校验、min/max、列 unique、稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接。内层套 `.vamis-table-wrap`：默认列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽、行事件 `rowClick` 家族、Table `deferApi` 子行懒加载已接。Combo 单元格走 Combo / FormItem 自己的盒模型吃满剩余列宽，内层输入保留 `--form-item-gap`，不给表格另写一套 Combo CSS。不把 Combo `lazyLoad` 接到 InputTable。
 
 ## 1. 边界与优先级（先读）
 
@@ -14,7 +14,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 
 1. **值形态**：字段值是对象数组；无 name 不写；空数组用 `[{}]` 占位；增删/编辑都走同一 persist。
 2. **行作用域**：每行 `NestedFormScope` 提供行数据；列子项 `name` 是行内字段；表单路径/校验不能把行内字段写到顶层。
-3. **列 schema**：`columns` / `items` 只取列定义，`label: false` 用于单元格；无 `type` 时按 `quickEdit` 推断 `input-text` / `static`，显式 `operation` 保留并承载行级按钮。
+3. **列 schema**：`columns` / `items` 只取列定义，`label: false` 用于单元格；无 `type` 时按 `quickEdit` 推断 `input-text` / `plain`，显式 `operation` 保留并承载行级按钮。
 4. **校验**：行内 required/validations 走 InputTable pending，不把列字段收成顶层 FormItem；`minLength` / `maxLength` 不进 `parseValidations`（会变成字符长度，且抢在 `Table.editing` 前面）。
 5. **公开事件与公开动作**：`addApi/updateApi/deleteApi` 与 `add` / `edit` / `delete` / `change` / `orderChange` 及 Confirm/Success/Fail 已接；`doAction` 已接 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag`（以及按 `valueField` + `payload` 的 `remove`/`delete`）。仍注册 `getData/setData` scoped API。
 6. **包边界**：无 `<style>`、无直接 fetch；表格/按钮样式走 `@vamis/ui` token。
@@ -60,7 +60,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 | `columns` / `items` | 列 | 已接基础 |
 | `name` / `value` | 字段值 | 已接（对象数组） |
 | `addable` / `removable` | 增删 | `addable` 逐行 plus + `Table.addRow` tooltip，`removable` 逐行 minus + `Table.deleteRow` tooltip；字符串表达式按行求值，操作列按能力显隐，底栏新增由 `addable` 控制；自定义按钮配置未接 |
-| `needConfirm` | 编辑确认 | 新增和已有行都走 check / close 草稿；确认态其它行 static；`needConfirm: false` 才即时写值 |
+| `needConfirm` | 编辑确认 | 新增和已有行都走 check / close 草稿；确认态其它行无 type 走 plain；`needConfirm: false` 才即时写值 |
 | `quickEdit` | 展现 / 编辑分离 | 无 `type` 且 `quickEdit:false` 走静态值；其余无 `type` 默认 `input-text`；对象配置可覆盖生成单元格 schema |
 | `addApi` / `updateApi` / `deleteApi` | 行级 API | 已接：事件可 prevent → confirm → fetcher 成功才 persist，失败 notify `saveFailed` / `deleteFailed` |
 | `perPage` / 分页 | 分页 | 已接：只 slice 顶层 tree，再 flatten 当前页；新增跳 `ceil((index+1)/perPage)`；pending 禁用分页器 |
@@ -99,7 +99,7 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 ```
 
 - 行 Vue key 用 `inputTableEnsureTreeKeys` guid 树，增删按路径 splice；不把 `$id` 写进表单值。展开仍用 index `path`。
-- 单元格 schema 按 Amis `columnToQuickEdit()` 推断：普通无 `type` 列补 `input-text`，`quickEdit:false` 走 `static`，显式 form-item 保留原 renderer；所有列 `label:false`。
+- 单元格 schema 按 Amis `columnToQuickEdit()` 推断：普通无 `type` 列补 `input-text`，`quickEdit:false` / 确认态其它行走 `plain`（空值 `-`），显式 form-item 保留原 renderer；所有列 `label:false`。
 - 显式 `operation` 列与行级新增 / 删除按钮合并，顺序为行级按钮在前、自定义操作按钮在后；不再生成第二个操作列。
 - InputTable 注册 `name` / `id` / `getData` / `setData` / `doAction` scoped API；`setData` 支持指定行 merge，对话框 overlay 继承发起动作的 row scope。
 - `needConfirm !== false` 时增改走本地 pending 草稿，确认才 persist；`needConfirm: false` 才即时写值。addable 空表是 desk-empty + `<空>`，不要假一行。

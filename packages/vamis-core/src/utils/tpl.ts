@@ -1,6 +1,7 @@
 /** Tpl / Html：行数截断与原生 title。对齐 Amis Tpl.tsx `maxLine` / `showNativeTitle`。 */
 
 import type { PlainObject } from '../types'
+import { getPathValue } from './path-value'
 
 /** Amis Tpl `wrapperComponent || (inline ? span : div)`。Vamis 白名单，避开 script / iframe。 */
 const TPL_WRAPPER_TAGS = new Set([
@@ -22,6 +23,33 @@ const TPL_WRAPPER_TAGS = new Set([
   'article',
   'section',
 ])
+
+/**
+ * Amis `Plain.tsx`：`type: plain` 且没写 tpl/text/html 时，空值画 placeholder（默认 `-`）。
+ * `type: tpl` 空着就是空，不要走这条。
+ */
+export function tplPlainPlaceholder(
+  schema: PlainObject | null | undefined,
+  value: unknown,
+): string | undefined {
+  if (String(schema?.type || '') !== 'plain') return undefined
+  if (schema?.html != null || schema?.tpl != null || schema?.text != null) return undefined
+  if (value !== undefined && value !== null && value !== '') return undefined
+  return typeof schema?.placeholder === 'string' ? schema.placeholder : '-'
+}
+
+/**
+ * Amis Plain `getPropValue`：`value` 或按 `name` 读数据域。
+ * 不要走 `resolveValue(name)`——缺字段时它会把 `"a"` 当字面量留下。
+ */
+export function tplPlainValue(
+  schema: PlainObject | null | undefined,
+  data: PlainObject = {},
+): unknown {
+  if (schema?.value !== undefined && schema?.value !== null) return schema.value
+  if (typeof schema?.name === 'string' && schema.name) return getPathValue(data, schema.name)
+  return undefined
+}
 
 export function tplWrapperTag(schema: PlainObject | null | undefined): string {
   const raw = schema?.wrapperComponent
