@@ -108,8 +108,16 @@ const addable = computed(() => !!props.schema.addable)
 const editable = computed(() => !!props.schema.editable)
 const removable = computed(() => !!props.schema.removable)
 const needConfirm = computed(() => props.schema.needConfirm !== false)
+const addLabel = computed(() => String(props.schema.addBtnLabel || ''))
+const showAddIcon = computed(() => props.schema.addBtnIcon !== false)
 const editLabel = computed(() => String(props.schema.updateBtnLabel || props.schema.editBtnLabel || ''))
 const showEditIcon = computed(() => props.schema.editBtnIcon !== false && props.schema.updateBtnIcon !== false)
+const deleteLabel = computed(() => String(props.schema.deleteBtnLabel || ''))
+const showDeleteIcon = computed(() => props.schema.deleteBtnIcon !== false)
+const confirmLabel = computed(() => String(props.schema.confirmBtnLabel || ''))
+const showConfirmIcon = computed(() => props.schema.confirmBtnIcon !== false)
+const cancelLabel = computed(() => String(props.schema.cancelBtnLabel || ''))
+const showCancelIcon = computed(() => props.schema.cancelBtnIcon !== false)
 const showTableAdd = computed(() => addable.value && props.schema.showTableAddBtn !== false)
 const childrenAddableOn = computed(
   () => !!props.schema.childrenAddable && props.schema.showTableAddBtn !== false,
@@ -1742,12 +1750,20 @@ function isOperationColumn(col: SchemaObject) {
                       :can-edit="canEditRow(row)"
                       :can-remove="canRemoveRow(row)"
                       :disabled="disabled"
+                      :add-label="addLabel"
+                      :show-add-icon="showAddIcon"
                       :edit-label="editLabel"
                       :show-edit-icon="showEditIcon"
                       :copy-label="copyLabel"
                       :show-copy-icon="showCopyIcon"
                       :sub-add-label="subAddLabel"
                       :show-sub-add-icon="showSubAddIcon"
+                      :delete-label="deleteLabel"
+                      :show-delete-icon="showDeleteIcon"
+                      :confirm-label="confirmLabel"
+                      :show-confirm-icon="showConfirmIcon"
+                      :cancel-label="cancelLabel"
+                      :show-cancel-icon="showCancelIcon"
                       @confirm="confirmPending"
                       @cancel="cancelPending"
                       @add="addAfter(row)"
@@ -1783,12 +1799,20 @@ function isOperationColumn(col: SchemaObject) {
                     :can-edit="canEditRow(row)"
                     :can-remove="canRemoveRow(row)"
                     :disabled="disabled"
+                    :add-label="addLabel"
+                    :show-add-icon="showAddIcon"
                     :edit-label="editLabel"
                     :show-edit-icon="showEditIcon"
                     :copy-label="copyLabel"
                     :show-copy-icon="showCopyIcon"
                     :sub-add-label="subAddLabel"
                     :show-sub-add-icon="showSubAddIcon"
+                    :delete-label="deleteLabel"
+                    :show-delete-icon="showDeleteIcon"
+                    :confirm-label="confirmLabel"
+                    :show-confirm-icon="showConfirmIcon"
+                    :cancel-label="cancelLabel"
+                    :show-cancel-icon="showCancelIcon"
                     @confirm="confirmPending"
                     @cancel="cancelPending"
                     @add="addAfter(row)"
@@ -1818,12 +1842,20 @@ function isOperationColumn(col: SchemaObject) {
                   :can-edit="canEditRow(row)"
                   :can-remove="canRemoveRow(row)"
                   :disabled="disabled"
+                  :add-label="addLabel"
+                  :show-add-icon="showAddIcon"
                   :edit-label="editLabel"
                   :show-edit-icon="showEditIcon"
                   :copy-label="copyLabel"
                   :show-copy-icon="showCopyIcon"
                   :sub-add-label="subAddLabel"
                   :show-sub-add-icon="showSubAddIcon"
+                  :delete-label="deleteLabel"
+                  :show-delete-icon="showDeleteIcon"
+                  :confirm-label="confirmLabel"
+                  :show-confirm-icon="showConfirmIcon"
+                  :cancel-label="cancelLabel"
+                  :show-cancel-icon="showCancelIcon"
                   @confirm="confirmPending"
                   @cancel="cancelPending"
                   @add="addAfter(row)"
