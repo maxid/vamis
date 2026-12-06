@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列、NestedFormScope 行数据 / Form / Scoped 作用域、增删改行；`addable` 逐行 plus，`removable` 逐行 minus，`editable` 逐行铅笔；已有显式 `operation` 列时与自定义按钮合并。普通无 `type` 列按 Amis `columnToQuickEdit()` 补 `input-text`，`quickEdit:false` 与确认态其它行走静态值。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才 persist。`addApi` / `updateApi` / `deleteApi` 失败不写表单。行内校验、min/max、列 unique、稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接。内层套 `.vamis-table-wrap`：默认列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽已接。仍缺 lazyLoad / 子行 API / rowClick。
+InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列、NestedFormScope 行数据 / Form / Scoped 作用域、增删改行；`addable` 逐行 plus，`removable` 逐行 minus，`editable` 逐行铅笔；已有显式 `operation` 列时与自定义按钮合并。普通无 `type` 列按 Amis `columnToQuickEdit()` 补 `input-text`，`quickEdit:false` 与确认态其它行走静态值。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才 persist。`addApi` / `updateApi` / `deleteApi` 失败不写表单。行内校验、min/max、列 unique、稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接。内层套 `.vamis-table-wrap`：默认列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽、行事件 `rowClick` 家族、Table `deferApi` 子行懒加载已接。不把 Combo `lazyLoad` 接到 InputTable。
 
 ## 1. 边界与优先级（先读）
 
@@ -29,7 +29,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 - 父级值外部 setValue/reset 后行同步
 - 非对象行、重复主键（当前无主键概念）
 - 窄屏横向滚动/深色
-- 未接：lazyLoad、子行 API、rowClick
+- 行事件 / 子行 API 已接：`rowClick` 家族 + Table `deferApi`。Combo `lazyLoad` 不是 InputTable 字段
 
 ### 1.3 优先级
 
@@ -67,7 +67,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 | `filter` / 排序 | 前端过滤排序 | 已接：表头 searchable CONTAINS / filterable / sortable，再 slice 分页 |
 | `draggable` | 行拖拽 | 已接扁平路径：toggler + HTML5 换位 + 提交 persist；当前页 splice 进完整数组。嵌套不画 toggler，首列手柄只换兄弟 |
 | `resizable` | 表头列宽拖拽 | 已接：默认 true；内层 `.vamis-table-wrap` + `col-resizer` + colgroup |
-| `tree` / `childrenColumnName` | 树 | `children` 行树、首列缩进、逐级展开 / 收起、表头全展开、`childrenAddable` 已接；懒加载、子行 API 未接 |
+| `tree` / `childrenColumnName` | 树 | `children` 行树、首列缩进、逐级展开 / 收起、表头全展开、`childrenAddable` 已接；`defer: true` + `deferApi` 子行懒加载已接 |
 | `showIndex` / `showFooter` | 序号/底栏 | `showIndex` 已接（原始 path 1-based）；底栏新增仍由 addable / footerAddBtn 控制 |
 | `minLength` / `maxLength` | 行数限制 | 已接：表达式从当前表单域解析；0 视为不限制；达到 max 隐藏新增、达到 min 隐藏删除；Form 校验文案走 `Combo.minLength` / `Combo.maxLength` |
 | 列 `unique` | 列值唯一 | 已接：空值也参与比较，文案 `InputTable.uniqueError` |
@@ -77,7 +77,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 
 目标事件：`add`、`addConfirm`、`addSuccess`、`addFail`、`edit*`、`delete*`、`change`、`orderChange`、`rowClick` 等；目标动作：`addItem`、`deleteItem`、`setValue`、`clear`、`reset`、`initDrag`、`cancelDrag`。
 
-行级 `add` / `edit` / `delete` / `change` / `orderChange` 及 `*Confirm` / `*Success` / `*Fail` 已接，payload 含 `index` / `indexPath` / `item` / `value`，支持 preventDefault。公开动作 `add`（按钮 `target` + `actionType: add`，`addable === false` 才拦）/ `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`deleteItem.condition` 按行求值，不走 `actionData` 映射。已注册 `getData/setData(values, replace, index)` 与 `doAction` scoped API。
+行级 `add` / `edit` / `delete` / `change` / `orderChange` 及 `*Confirm` / `*Success` / `*Fail` 已接，payload 含 `index` / `indexPath` / `item` / `value`，支持 preventDefault。`rowClick` / `rowDbClick` / `rowMouseEnter` / `rowMouseLeave` 已接，payload 对齐 Table（`item` / `index` / `indexPath`，`rowClick` 另带 `rowItem`）；点控件不派 `rowClick`。公开动作 `add`（按钮 `target` + `actionType: add`，`addable === false` 才拦）/ `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`deleteItem.condition` 按行求值，不走 `actionData` 映射。已注册 `getData/setData(values, replace, index)` 与 `doAction` scoped API。
 
 ## 4. Vamis 架构
 
@@ -87,7 +87,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 |---|---|
 | [`InputTable.vue`](../../../../packages/vamis/src/renderers/form/InputTable.vue) | 行数组/增删/表格渲染/行作用域 |
 | [`NestedFormScope.vue`](../../../../packages/vamis/src/NestedFormScope.vue) | 行作用域/persist |
-| [`input-table.ts`](../../../../packages/vamis-core/src/utils/input-table.ts) | 行 key 树、min/max 解析、单元格 schema、行内校验 / unique、公开动作 splice / 条件删除、分页 slice、当前页 reorder splice、childrenAddable / 兄弟序 |
+| [`input-table.ts`](../../../../packages/vamis-core/src/utils/input-table.ts) | 行 key 树、min/max 解析、单元格 schema、行内校验 / unique、公开动作 splice / 条件删除、分页 slice、当前页 reorder splice、childrenAddable / 兄弟序、行事件 payload / deferApi |
 | [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | 表格/按钮 token |
 
 ### 4.2 状态
@@ -121,8 +121,8 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ## 6. 当前状态与缺口
 
-- 已接：行内编辑、增删改行、FormItem 壳、行数据 / Form / Scoped 作用域、基础列；单元格 `radio` 整列互斥；`addable` / `removable` / `editable` 操作列按能力显隐；`needConfirm` 新增和已有行草稿；`addApi` / `updateApi` / `deleteApi` 与行级事件；行内校验、min/max、列 unique、稳定行 key；公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag`；`perPage` 分页；扁平 `draggable`；表头列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽。
-- 未接：lazyLoad / 子行 API / rowClick。
+- 已接：行内编辑、增删改行、FormItem 壳、行数据 / Form / Scoped 作用域、基础列；单元格 `radio` 整列互斥；`addable` / `removable` / `editable` 操作列按能力显隐；`needConfirm` 新增和已有行草稿；`addApi` / `updateApi` / `deleteApi` 与行级事件；行内校验、min/max、列 unique、稳定行 key；公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag`；`perPage` 分页；扁平 `draggable`；表头列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽；`rowClick` / `rowDbClick` / `rowMouseEnter` / `rowMouseLeave`；Table `deferApi` 子行懒加载。
+- 未接：文档未逐章节双站核完；Amis InputTable 不消费 Combo `lazyLoad`，不计缺口。
 - 对照：本轮重跑 `input-table` 桌面 / 移动见 TODO。
 
 ## 7. 验收计划与完成度
@@ -151,8 +151,8 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ## 8. 后续
 
-1. 下一刀行事件 `rowClick` / lazyLoad / 子行 API，不主动做 CRUD。
-2. 逐章节双站核完才能进 80%。
+1. 下一刀逐章节双站核 InputTable 文档，数清剩余可数缺口；未核完不进 80%。不主动做 CRUD。
+2. 不把 Combo `lazyLoad` 接到 InputTable。
 
 ---
 

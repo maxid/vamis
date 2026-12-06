@@ -683,3 +683,38 @@ export function inputTableApplyQuery<T extends PlainObject>(
   }
   return next
 }
+
+export type InputTableRowEventName = 'rowClick' | 'rowDbClick' | 'rowMouseEnter' | 'rowMouseLeave'
+
+/**
+ * 对齐 Amis Table `handleRowClick` / `handleRowDbClick` / `handleRowMouseEnter` / `handleRowMouseLeave`。
+ * InputTable 把 `onEvent` 转给内层 Table，所以 payload 跟 Table 一样；只有 `rowClick` 带兼容字段 `rowItem`。
+ */
+export function inputTableRowEventPayload(
+  row: { data: PlainObject; index: number; path: string },
+  kind: InputTableRowEventName,
+): PlainObject {
+  if (kind === 'rowClick') {
+    return {
+      rowItem: row.data,
+      item: row.data,
+      index: row.index,
+      indexPath: row.path,
+    }
+  }
+  return {
+    item: row.data,
+    index: row.index,
+    indexPath: row.path,
+  }
+}
+
+/** 对齐 Amis Table：`defer: true` 且还没拉过时也算可展开。 */
+export function inputTableIsDeferred(data: PlainObject, loaded = false): boolean {
+  return !!data.defer && !loaded
+}
+
+/** 对齐 Amis `loadDeferredRow`：行上的 `deferApi` 优先于表格。 */
+export function inputTableDeferApiOf(row: PlainObject, schema: SchemaObject): unknown {
+  return row.deferApi || schema.deferApi
+}

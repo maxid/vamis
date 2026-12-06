@@ -892,6 +892,12 @@ alwaysApply: true
 - 触及：`input-table`
 - 规则：本文；Amis `InputTable.tsx` `footerAddBtnVisible`
 
+### InputTable 行事件自己派，子行懒加载是 Table deferApi
+- 踩过：Amis InputTable 渲 `type: table` 并转发 `onEvent`，文档 `rowClick` 实际是内层 Table 派的。Vamis 手画 Table 原语，Table.vue 罩不到。CONTEXT 的 lazyLoad 也容易和 Combo「进视口再画」搞混；Amis InputTable.tsx 没有 lazyLoad。
+- 稳定做法：在 InputTable 的 `<tr>` 上派 `rowClick` / `rowDbClick` / `rowMouseEnter` / `rowMouseLeave`，payload 对齐 Table `handleRowClick`（只有 `rowClick` 带 `rowItem`）。输入框 / 操作列 / 展开钮走 `closest(button,a,input,…)`，不要点控件也 toast。子行 API 对齐 Table `loadDeferredRow`：行 `defer: true` 可展开，`row.deferApi || schema.deferApi`，详情 merge 进该行（children 在详情里）。不要把 Combo `lazyLoad` 接到 InputTable。
+- 触及：`input-table` `table`
+- 规则：Amis `InputTable.tsx` `onEvent`；`Table.loadDeferredRow`；本文
+
 ### Toast 对齐 Amis，不要用 vue-sonner 冒充
 - 踩过：用 vue-sonner 顶替；`center` 被映射成 `top-center`。
 - 稳定做法：跟 Amis `Toast.tsx` / `_toast.scss`。桌面 400px 白底可叠；移动（≤768）暗底居中一次一条。无 `closeButton` 时点击关闭。Host 挂 `VamisApp` 并 Teleport 到 body。图标与 Alert 共用 `levelToFeedbackIcon`。
@@ -1741,7 +1747,7 @@ alwaysApply: true
 ### Table 行选择与 rowClick：checkpoint 用原生 checkbox
 - 踩过：只在表头画勾选列、body 没有对应 td，列对不齐；曾把 `multiple` 默认写成 false（单选圆点），Amis 源码默认是多选；嵌套行 `v-for` 写在 `</TableRow>` 后面，`row`/`i` 出了作用域。
 - 稳定做法：表头 / 行 / 嵌套行同一套额外列（拖拽、勾选、序号）。`multiple` 默认 **true**（checkbox + 全选），`multiple: false` 才是单选圆点；默认值以 Amis 源码和渲染出的 DOM 为准，不要凭印象。点行勾选只认 `checkOnItemClick`，且与 `itemAction` 互斥。`rowClick` 的 `prevented` 才挡住 itemAction。勾选列用原生 checkbox / `.vamis-radio-dot`，不要 shadcn Checkbox、不要 `name`、不要 `translate-y`。嵌套行必须包在父行 `template v-for` 里。文档选择示例用静态 data。
-- 触及：`table`
+- 触及：`table` `input-table`
 - 规则：Amis `Table/Cell.tsx` `__checkme` / `__index` / `__dragme`；本文
 
 ### ButtonGroup 拼缝用邻钮负 margin + 首尾圆角；hover 抬 wrapper
