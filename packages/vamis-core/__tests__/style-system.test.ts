@@ -260,6 +260,15 @@ describe('style ruler: table primitive', () => {
     for (const name of ['Table.vue', 'TableHeader.vue', 'TableRow.vue', 'TableHead.vue', 'TableCell.vue'])
       expect(ui(name), name).not.toMatch(/text-(?:xs|sm)|bg-muted|text-muted-foreground|font-medium/)
   })
+
+  it('thead cells do not create a stacking context that covers overflow resizers', () => {
+    // thead th `z-index:0` 会把下一列 th 盖在上一列 `right:-4px` 的 resizer 上，拖拽点不中。
+    expect(css).not.toMatch(
+      /\.vamis-table-wrap \[data-slot="table-cell"\],\s*\.vamis-table-wrap \[data-slot="table-head"\] \{[^}]*z-index:\s*0/,
+    )
+    expect(css).toMatch(/\.vamis-table-wrap tbody \[data-slot="table-cell"\][\s\S]{0,120}z-index:\s*0/)
+    expect(css).toContain('--table-index-w: 50px')
+  })
 })
 
 describe('style ruler: renderers (legacy ceilings, shrink only)', () => {

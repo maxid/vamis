@@ -870,9 +870,15 @@ alwaysApply: true
 
 ### InputTable 列宽拖拽是表头 resizer，要套 `.vamis-table-wrap`
 - 踩过：表头竖缝、单元格 padding、Combo 叠在一格、列宽拖拽都只挂在 `.vamis-table-wrap` 上；InputTable 手画 Table 原语只有 `.vamis-input-table-wrap`，基本用法看起来完全没对标。用户要的是 Amis Table 默认 `resizable` 的 `.Table-content-colDragLine`，不是行拖拽 toggler。
-- 稳定做法：内层再套 `.vamis-table-wrap`（底栏 toolbar 留在外面）。`resizable !== false` 时每个数据列 `th` 放 `.vamis-table__col-resizer`，宽度写 `<colgroup>`。未写 `label` 的表头留空，不要回落 `name`（基本用法 Combo 列 Amis 是空 th）。Combo 单元格 `.vamis-form-item { margin-bottom: 0 }`，宿主 `.vamis-node:has(.vamis-combo)` 块级 100%，不要让 nowrap 把 c1/c2 挤成「多出来的行」。
+- 稳定做法：内层再套 `.vamis-table-wrap`（底栏 toolbar 留在外面）。`resizable !== false` 时每个数据列 `th` 放 `.vamis-table__col-resizer`，宽度写 `<colgroup>`。未写 `label` 的表头留空，不要回落 `name`（基本用法 Combo 列 Amis 是空 th）。Combo 单元格只清 FormItem 底缝；宽走 Combo / FormItem 自己的盒模型，不要 `:has(.vamis-combo)`。nowrap 不要把 c1/c2 挤成「多出来的行」。
 - 触及：`input-table` `table`
 - 规则：Amis InputTable 渲 `type: table`（`resizable` 默认 true）；本文
+
+### 表格单元格走 FormItem / Combo 自己的盒模型，不要另写一套宽
+- 踩过：InputTable 基本用法 Combo 虚线框缩在「111 / 222」上。表格把 `.vamis-form-item` 改成 `inline-block; width:auto`，`td > .vamis-node` 又是 shrink-wrap；再给 `.vamis-table-wrap .vamis-combo { width:100% }` 也打不穿 FormItem。另一面是后代 `.vamis-table-wrap [data-slot="table-cell"] .vamis-form-item { margin-bottom: 0 }` 把 Combo 里 c1/c2 的 `--form-item-gap` 清成 0，123 / 222 贴死；修列宽时没改这条，间距就被一直拖着。
+- 稳定做法：Combo 自己 `display:block; width:100%`（跟 InputText）。表格 FormItem 清底缝并 `width:auto` 压过表单槽 100%，**不要** `display:inline-block`（块级 grid + auto 事后拉满格子，inline-block 会 shrink-wrap）。`td > .vamis-node:has(> .vamis-form-item)` 块级 `width:auto`，并且 **`max-width: none`** 打穿格子叶子的 `max-width:100%`——百分比 max-width 会把 auto 表 min-content 压成 0，三列均分。表单槽 `minmax(0, 1fr)` 同样把格子 min-content 压成 0，表格里改 `minmax(min-content, 1fr)`。Amis `Form-static` 不是 Form-control，静态格不要 widthBase 200 地板。直系 Form-control `min-width: var(--form-control-width)` 让 Combo 列吃 leftover。禁止 `:has(.vamis-combo)` 专用选择器。表格 `margin-bottom:0` **只打直系** `td > .vamis-node > .vamis-form-item`；Combo 内项走自己的 `--form-item-gap`，末项用 Combo 自己的 `.vamis-combo-item-inner .vamis-node:last-child > .vamis-form-item`（对齐 Amis `.Combo-form .Form-item:last-child`）。
+- 触及：`input-table` `combo` `table` FormItem
+- 规则：本文；Amis `_table.scss` td Form-item / Form-control；`_combo.scss` 只有 `ComboControl.is-inline` 才 shrink
 
 ### InputTable 拖拽复用 Table HTML5，按页 splice 完整数组
 - 踩过：Amis InputTable 把 `draggable` 交给 Table，drop 后 `onChange(当前页 rows)` 会冲掉其它页；若再套 SortableJS 会和 Table 原生指针拖拽分叉。
@@ -1692,7 +1698,7 @@ alwaysApply: true
 
 ### Table 表头默认可拖列宽；空状态要 desk-empty 图
 - 踩过：文档基本用法 Amis `th` 右侧有 `.Table-content-colDragLine`（7px / hover `--primary`），Vamis 没有；空状态只有一行灰字，缺 200px 高、12px / text-6、74px `desk-empty` SVG。拖拽条默认无底色，用户看不见热区。超级表头有 `groupName` colspan 时，只把 width 写在第二行 `th` 上，浏览器按第一行合并格算列宽，看起来 resizer 拖不动。
-- 稳定做法：`resizable !== false` 时每个数据列 `th` 绝对定位拖拽条（末列 4px `right:0`），mousedown 记宽、mousemove `Math.max(30, start+delta)` 写进 `colWidths`，拖过之后 `table-layout:fixed`。**列宽同时打在 `<col>` 上**（`colGroupStyle`），超级表头 colspan 才吃得到。可见分隔不要画在 resizer 上：thead `th:not(:last-child)` 走 `--table-thead-sep`（= fill-11 白）+ `--table-thead-bg`（fill-10 灰），对齐 `--Table-thead-borderColor`。空状态 `tr.vamis-table__placeholder` 打穿 TableCell 的 40px 行高，SVG 从 Amis `desk-empty.svg` 原样拷，渐变 id 用 `useId()` 防多实例冲突。
+- 稳定做法：`resizable !== false` 时每个数据列 **和序号列** `th` 绝对定位拖拽条（末列 4px `right:0`），mousedown 记宽、mousemove `Math.max(30, start+delta)` 写进 `colWidths`。**保持 `table-layout: auto`**，对齐 Amis ColGroup：拖过的 `<col>` 同时写 `width` + `min-width`；不要因为 `colWidths` 非空就切 `is-fixed`，否则未指定列会跳宽。序号默认 `--table-index-w` 50px（Amis `__index` `width: 50`）。**列宽同时打在 `<col>` 上**，超级表头 colspan 才吃得到。thead `th` 只要 `position: relative`，**不要 `z-index: 0`**：那会给每个 th 建 stacking context，后一列盖住上一列溢出的 `right:-4px` resizer，指针点不中。`z-index: 0` 只打在 tbody 格上伺候 sticky。可见分隔不要画在 resizer 上：thead `th:not(:last-child)` 走 `--table-thead-sep`（= fill-11 白）+ `--table-thead-bg`（fill-10 灰）。空状态 `tr.vamis-table__placeholder` 打穿 TableCell 的 40px 行高，SVG 从 Amis `desk-empty.svg` 原样拷，渐变 id 用 `useId()` 防多实例冲突。
 - 触及：`table` `input-table`
 - 规则：Amis `handleColResizeMouseDown` / `_table.scss` `&-content-colDragLine` / `thead th:not(:last-child)` / `&-placeholder`；本文
 

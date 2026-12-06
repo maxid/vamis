@@ -361,9 +361,8 @@ const wrapClass = computed(() => [
 ])
 const colWidths = ref<Record<string, number>>({})
 const resizingKey = ref('')
-const tableFixed = computed(
-  () => props.schema.tableLayout === 'fixed' || Object.keys(colWidths.value).length > 0,
-)
+const tableFixed = computed(() => props.schema.tableLayout === 'fixed')
+const indexResizeCol = { name: '__index' } as SchemaObject
 const tableWrapClass = computed(() => [
   'vamis-table-wrap',
   {
@@ -397,6 +396,11 @@ function onColResizeUp() {
   document.removeEventListener('mouseup', onColResizeUp)
 }
 
+function measuredColWidth(th: HTMLElement | null) {
+  const measured = th?.getBoundingClientRect().width ?? 0
+  return measured > 0 ? measured : 80
+}
+
 function onColResizeDown(col: SchemaObject, index: number, event: MouseEvent) {
   if (!resizable.value) return
   event.preventDefault()
@@ -404,18 +408,33 @@ function onColResizeDown(col: SchemaObject, index: number, event: MouseEvent) {
   const key = colKey(col, index)
   const th = (event.currentTarget as HTMLElement).closest('th')
   resizeStartX = event.clientX
-  resizeStartW = colWidths.value[key] ?? th?.getBoundingClientRect().width ?? 80
+  resizeStartW = colWidths.value[key] ?? measuredColWidth(th)
   resizingKey.value = key
   document.addEventListener('mousemove', onColResizeMove)
   document.addEventListener('mouseup', onColResizeUp)
 }
 
+function draggedColStyle(key: string) {
+  const dragged = colWidths.value[key]
+  if (dragged == null) return undefined
+  const value = `${dragged}px`
+  return { width: value, minWidth: value }
+}
+
+function indexColStyle() {
+  return draggedColStyle(colKey(indexResizeCol, -1)) ?? {
+    width: 'var(--table-index-w)',
+    minWidth: 'var(--table-index-w)',
+  }
+}
+
 function colGroupStyle(col: SchemaObject, index: number) {
-  const dragged = colWidths.value[colKey(col, index)]
-  if (dragged != null) return { width: `${dragged}px` }
+  const dragged = draggedColStyle(colKey(col, index))
+  if (dragged) return dragged
   const w = col.width
   if (w == null || w === '') return undefined
-  return { width: typeof w === 'number' ? `${w}px` : String(w) }
+  const value = typeof w === 'number' ? `${w}px` : String(w)
+  return { width: value, minWidth: value }
 }
 
 function headClass(col: SchemaObject) {
@@ -1538,7 +1557,7 @@ function isOperationColumn(col: SchemaObject) {
       <Table class="vamis-input-table">
         <colgroup>
           <col v-if="showDragColumn" data-col="drag">
-          <col v-if="showIndex" data-col="index">
+          <col v-if="showIndex" data-col="index" :style="indexColStyle()">
           <col
             v-for="(col, ci) in columns"
             :key="colKey(col, ci)"
@@ -1552,7 +1571,16 @@ function isOperationColumn(col: SchemaObject) {
         <TableHeader>
           <TableRow>
             <TableHead v-if="showDragColumn" class="vamis-table__drag-cell" />
-            <TableHead v-if="showIndex" class="vamis-table__index-cell">序号</TableHead>
+            <TableHead v-if="showIndex" class="vamis-table__index-cell">
+              序号
+              <div
+                v-if="resizable"
+                class="vamis-table__col-resizer"
+                :class="{ 'is-resizing': resizingKey === colKey(indexResizeCol, -1) }"
+                @mousedown="onColResizeDown(indexResizeCol, -1, $event)"
+                @click.stop
+              />
+            </TableHead>
             <TableHead
               v-for="(col, ci) in columns"
               :key="colKey(col, ci)"

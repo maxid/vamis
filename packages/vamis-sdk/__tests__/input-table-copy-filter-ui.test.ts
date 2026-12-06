@@ -80,11 +80,14 @@ describe('InputTable copy / index / filter / resize', () => {
     expect(
       [...(row?.querySelectorAll('input') ?? [])].map((input) => input.value),
     ).toEqual(expect.arrayContaining(['123', '222']))
+    const firstCol = host.querySelector<HTMLTableColElement>('colgroup col')
     resizers[0]?.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, bubbles: true }))
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 160, bubbles: true }))
     document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
     await nextTick()
-    expect(host.querySelector('.vamis-table-wrap.is-fixed')).not.toBeNull()
+    expect(firstCol?.style.width).toMatch(/px$/)
+    expect(firstCol?.style.minWidth).toBe(firstCol?.style.width)
+    expect(host.querySelector('.vamis-table-wrap.is-fixed')).toBeNull()
   })
 
   it('renders original 1-based index numbers', async () => {
@@ -106,6 +109,41 @@ describe('InputTable copy / index / filter / resize', () => {
     expect(
       [...host.querySelectorAll('tbody .vamis-table__index-cell')].map((cell) => cell.textContent?.trim()),
     ).toEqual(['1', '2', '3'])
+    expect(host.querySelector('thead .vamis-table__index-cell .vamis-table__col-resizer')).not.toBeNull()
+    const indexCol = host.querySelector<HTMLTableColElement>('col[data-col="index"]')
+    expect(indexCol?.style.width).toBe('var(--table-index-w)')
+    expect(indexCol?.style.minWidth).toBe('var(--table-index-w)')
+  })
+
+  it('keeps auto table-layout after dragging a data column next to 序号', async () => {
+    const { host } = mount({
+      type: 'form',
+      actions: [],
+      data: { table: [{ a: 'a1', b: 'b1' }, { a: 'a2', b: 'b2' }] },
+      body: {
+        type: 'input-table',
+        name: 'table',
+        showIndex: true,
+        needConfirm: false,
+        columns: [
+          { name: 'a', label: 'A' },
+          { name: 'b', label: 'B' },
+        ],
+      },
+    })
+
+    await nextTick()
+    const resizers = host.querySelectorAll('.vamis-table__col-resizer')
+    expect(resizers).toHaveLength(3)
+    const aCol = host.querySelectorAll<HTMLTableColElement>('colgroup col')[1]
+    resizers[1]?.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, bubbles: true }))
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 180, bubbles: true }))
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    await nextTick()
+    expect(aCol?.style.width).toMatch(/px$/)
+    expect(aCol?.style.minWidth).toBe(aCol?.style.width)
+    expect(host.querySelector('col[data-col="index"]')?.style.width).toBe('var(--table-index-w)')
+    expect(host.querySelector('.vamis-table-wrap.is-fixed')).toBeNull()
   })
 
   it('copies the current row after the source', async () => {
