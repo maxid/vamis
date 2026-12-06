@@ -27,9 +27,11 @@ import {
   inputTableApplySiblingOrder,
   inputTableCanAddChild,
   inputTableChildPath,
+  inputTableDeferApiOf,
   inputTableIncomingItems,
   inputTableInsertKey,
   inputTableInsertPath,
+  inputTableIsDeferred,
   inputTableKeyAt,
   inputTableMergeRemote,
   inputTablePageCount,
@@ -38,6 +40,7 @@ import {
   inputTableRemoveKey,
   inputTableReorder,
   inputTableResolveLimit,
+  inputTableRowEventPayload,
   inputTableScaffoldRow,
   inputTableSlice,
   inputTableSplice,
@@ -51,6 +54,7 @@ import {
   tableBuildRows,
   tableFilterOptions,
   tableFlattenRows,
+  tableMergeRowData,
   tableIndexText,
   useData,
   useEnv,
@@ -76,6 +80,7 @@ import {
   TableRow,
   VamisCaret,
   VamisIcon,
+  VamisSpinnerMark,
   VamisTableEmptyIcon,
   VamisTableIcon,
 } from '@vamis/ui'
@@ -168,6 +173,9 @@ const dragParentPath = ref<number[] | null>(null)
 const dragBtnEl = ref<HTMLElement | null>(null)
 const dragTipOpen = ref(false)
 const expandedPaths = ref<Set<string>>(new Set())
+const deferLoaded = ref<Set<string>>(new Set())
+const deferLoading = ref<Set<string>>(new Set())
+const deferErrors = ref<Record<string, string>>({})
 const keyTree = ref<InputTableKeyNode[]>([])
 const rowErrors = reactive<Record<string, Record<string, string>>>({})
 const tableValidatorKey = Symbol('input-table-validate')
@@ -307,7 +315,13 @@ function goToRowData(row: Record<string, any>) {
 function onPageChange(nextPage: number) {
   page.value = nextPage
 }
-const isNested = computed(() => tree.value.some((row) => row.children.length > 0))
+function isDeferred(row: TableRowNode) {
+  return inputTableIsDeferred(row.data, deferLoaded.value.has(row.id))
+}
+
+const isNested = computed(() =>
+  allTreeRows.value.some((row) => row.children.length > 0 || isDeferred(row)),
+)
 const schemaDraggable = computed(() => !!props.schema.draggable)
 const showDragToggler = computed(
   () =>
@@ -613,7 +627,9 @@ function discardOrder() {
   clearDragOrder()
 }
 const expandablePaths = computed(() =>
-  allTreeRows.value.filter((row) => row.children.length > 0).map((row) => row.path),
+  allTreeRows.value
+    .filter((row) => row.children.length > 0 || isDeferred(row))
+    .map((row) => row.path),
 )
 const allExpanded = computed(
   () =>
@@ -1362,6 +1378,93 @@ function toggleExpandAll() {
   expandedPaths.value = allExpanded.value ? new Set() : new Set(expandablePaths.value)
 }
 
+function withoutDeferId(set: Set<string>, id: string) {
+  const next = new Set(set)
+  next.delete(id)
+  return next
+}
+
+function rowEventData(row: TableRowNode) {
+  return { data: row.data, index: row.index, path: row.path }
+}
+
+function isControlClick(event: Event) {
+  const el = event.target
+  if (!(el instanceof Element)) return false
+  return !!el.closest(
+    'button, a, input, textarea, select, label, [data-vamis-action], [data-slot="checkbox"], [role="radio"], [role="button"], .vamis-table__edit, .vamis-input-table-actions',
+  )
+}
+
+async function handleRowClick(row: TableRowNode, native: MouseEvent) {
+  if (isControlClick(native)) return
+  await emitTableEvent('rowClick', inputTableRowEventPayload(rowEventData(row), 'rowClick'))
+}
+
+function handleRowDbClick(row: TableRowNode) {
+  void emitTableEvent('rowDbClick', inputTableRowEventPayload(rowEventData(row), 'rowDbClick'))
+}
+
+function handleRowEnter(row: TableRowNode) {
+  void emitTableEvent('rowMouseEnter', inputTableRowEventPayload(rowEventData(row), 'rowMouseEnter'))
+}
+
+function handleRowLeave(row: TableRowNode) {
+  void emitTableEvent('rowMouseLeave', inputTableRowEventPayload(rowEventData(row), 'rowMouseLeave'))
+}
+
+async function loadDeferredRow(row: TableRowNode) {
+  const id = row.id
+  if (deferLoading.value.has(id) || deferLoaded.value.has(id)) return
+  const api = inputTableDeferApiOf(row.data, props.schema) as SchemaApi | undefined
+  deferLoading.value = new Set(deferLoading.value).add(id)
+  try {
+    if (!api) throw new Error('deferApi is required')
+    const result = await requestApi(api, {
+      env,
+      data: { ...(form?.store.data || data.value), index: row.index, ...row.data },
+      reason: 'action',
+    })
+    if (result.skipped) throw new Error('deferApi is required')
+    if (!result.ok) throw new Error(String(result.payload?.msg || '加载失败'))
+    const detail = result.data && typeof result.data === 'object' && !Array.isArray(result.data)
+      ? (result.data as Record<string, any>)
+      : {}
+    persist(replaceRowAtPath(
+      valueRows.value,
+      parsePath(row.path),
+      tableMergeRowData(row.data, detail) as Record<string, any>,
+    ))
+    deferLoaded.value = new Set(deferLoaded.value).add(id)
+    if (deferErrors.value[id]) {
+      const { [id]: _drop, ...rest } = deferErrors.value
+      deferErrors.value = rest
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '加载失败'
+    deferErrors.value = { ...deferErrors.value, [id]: message }
+    env.notify('error', message)
+  } finally {
+    deferLoading.value = withoutDeferId(deferLoading.value, id)
+  }
+}
+
+function retryDeferred(row: TableRowNode) {
+  const { [row.id]: _drop, ...rest } = deferErrors.value
+  deferErrors.value = rest
+}
+
+watch(
+  () =>
+    allTreeRows.value.filter(
+      (row) => isExpanded(row) && isDeferred(row) && !deferLoading.value.has(row.id) && !deferErrors.value[row.id],
+    ),
+  (rows) => {
+    for (const row of rows) void loadDeferredRow(row)
+  },
+  { immediate: true },
+)
+
 function cellSchema(col: SchemaObject, row: TableRowNode): SchemaObject {
   return inputTableCellSchema(col, inputTableCellMode({
     needConfirm: needConfirm.value,
@@ -1540,6 +1643,10 @@ function isOperationColumn(col: SchemaObject) {
               'is-moved': isMovedRow(row),
             }"
             :draggable="rowIsDragging(row)"
+            @click="handleRowClick(row, $event)"
+            @dblclick="handleRowDbClick(row)"
+            @mouseenter="handleRowEnter(row)"
+            @mouseleave="handleRowLeave(row)"
             @dragstart="onDragStartRow(row, $event)"
             @dragenter="onDragEnterRow(row)"
             @dragover.prevent
@@ -1556,8 +1663,21 @@ function isOperationColumn(col: SchemaObject) {
                   class="vamis-table__indent"
                   :style="{ paddingLeft: `calc(${row.depth - 1} * var(--table-tree-indent))` }"
                 />
+                <span v-if="deferLoading.has(row.id)" class="vamis-table__defer-spinner">
+                  <VamisSpinnerMark />
+                </span>
                 <a
-                  v-if="row.children.length"
+                  v-else-if="deferErrors[row.id]"
+                  class="vamis-table__retry-btn"
+                  role="button"
+                  :data-tooltip="`加载失败，点击重试（${deferErrors[row.id]}）`"
+                  aria-label="重试"
+                  @click.stop="retryDeferred(row)"
+                >
+                  <VamisTableIcon name="retry" />
+                </a>
+                <a
+                  v-else-if="row.children.length || isDeferred(row)"
                   class="vamis-table__expand-btn vamis-input-table-expand"
                   :class="{ 'is-active': isExpanded(row) }"
                   role="button"

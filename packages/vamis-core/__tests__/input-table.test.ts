@@ -35,6 +35,9 @@ import {
   inputTableApplySiblingOrder,
   inputTableCanAddChild,
   inputTableChildPath,
+  inputTableDeferApiOf,
+  inputTableIsDeferred,
+  inputTableRowEventPayload,
   inputTableScaffoldRow,
 } from '../src/utils/input-table'
 
@@ -455,5 +458,40 @@ describe('inputTable childrenAddable / nested sibling order', () => {
     expect(
       inputTableApplySiblingOrder(tree, [], [{ a: 'a2' }, tree[0]]),
     ).toEqual([{ a: 'a2' }, { a: 'a1', children: [{ a: 'a1-1' }, { a: 'a1-2' }] }])
+  })
+})
+
+describe('inputTable row events / deferApi', () => {
+  it('builds Amis Table rowClick payload with rowItem + item + index + indexPath', () => {
+    const row = { data: { id: 1, a: 'a1' }, index: 0, path: '0' }
+    expect(inputTableRowEventPayload(row, 'rowClick')).toEqual({
+      rowItem: { id: 1, a: 'a1' },
+      item: { id: 1, a: 'a1' },
+      index: 0,
+      indexPath: '0',
+    })
+    expect(inputTableRowEventPayload(row, 'rowDbClick')).toEqual({
+      item: { id: 1, a: 'a1' },
+      index: 0,
+      indexPath: '0',
+    })
+    expect(inputTableRowEventPayload({ data: { a: 'child' }, index: 1, path: '0.1' }, 'rowMouseEnter')).toEqual({
+      item: { a: 'child' },
+      index: 1,
+      indexPath: '0.1',
+    })
+  })
+
+  it('treats defer:true as expandable until the row has been loaded', () => {
+    expect(inputTableIsDeferred({ defer: true })).toBe(true)
+    expect(inputTableIsDeferred({ defer: true }, true)).toBe(false)
+    expect(inputTableIsDeferred({ a: 'a1' })).toBe(false)
+    expect(inputTableIsDeferred({ defer: false })).toBe(false)
+  })
+
+  it('prefers the row deferApi over the table schema', () => {
+    expect(inputTableDeferApiOf({ deferApi: '/row' }, { deferApi: '/table' })).toBe('/row')
+    expect(inputTableDeferApiOf({}, { deferApi: '/table' })).toBe('/table')
+    expect(inputTableDeferApiOf({}, {})).toBeUndefined()
   })
 })

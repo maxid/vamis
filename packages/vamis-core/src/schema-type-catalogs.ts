@@ -1539,12 +1539,22 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     perPage: '顶层行分页；写了正整数就画分页器。',
     childrenAddable: '可新增子节点；boolean 或行表达式。不依赖 addable。',
     childrenColumnName: '子节点字段名，默认 children。',
+    deferApi: '行数据 defer: true 时展开拉取该行详情；行上 deferApi 优先。子行在返回的 children 里。',
     subAddBtnLabel: '新增子节点按钮文案。',
     subAddBtnIcon: '新增子节点按钮图标，默认 sub-plus；false 隐藏图标。',
     showTableAddBtn: '是否显示行内新增 / 新增子节点按钮，默认 true。',
     draggable: '可拖拽排序。嵌套行是首列手柄、只换兄弟，确认后才写入。',
     itemDraggableOn: '单行是否可拖，行表达式。',
-  }, { slots: ['columns'], formItem: true }),
+  }, {
+    slots: ['columns'],
+    formItem: true,
+    events: {
+      rowClick: '点击行。payload：rowItem / item / index / indexPath。点控件不派发。',
+      rowDbClick: '双击行。payload：item / index / indexPath。',
+      rowMouseEnter: '鼠标移入行。payload：item / index / indexPath。',
+      rowMouseLeave: '鼠标移出行。payload：item / index / indexPath。',
+    },
+  }),
   transfer: fields('Transfer', {
     options: `静态选项数组 \`{ label, value }\`。`,
     source: '动态拉选项。',
