@@ -85,3 +85,58 @@ describe('combo unique remote', () => {
     expect(comboVue).not.toContain('patchUniqueOptions')
   })
 })
+
+describe('combo box model', () => {
+  it('fills its Form-control slot like Amis ComboControl, not a table-only override', () => {
+    expect(css).toMatch(/(?:^|\n)\s*\.vamis-combo \{[^}]*display:\s*block/)
+    expect(css).toMatch(/(?:^|\n)\s*\.vamis-combo \{[^}]*width:\s*100%/)
+    expect(css).toMatch(/(?:^|\n)\s*\.vamis-combo \{[^}]*max-width:\s*100%/)
+  })
+
+  it('does not let table chrome restyle Combo separately', () => {
+    expect(css).not.toMatch(/\.vamis-table-wrap[^{]*\.vamis-combo \{/)
+    expect(css).not.toMatch(/:has\(\.vamis-combo\)/)
+  })
+
+  it('keeps table FormItem block-level: clear gap, width auto, never inline-block', () => {
+    expect(css).not.toMatch(
+      /\.vamis-table-wrap \.vamis-form-item(?:--normal|--horizontal)? \{[^}]*display:\s*inline-block/,
+    )
+    expect(css).toMatch(
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node > \.vamis-form-item--horizontal \{[^}]*margin-bottom:\s*0[^}]*width:\s*auto/,
+    )
+    expect(css).toMatch(
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node:has\(> \.vamis-form-item\) \{[^}]*display:\s*block[^}]*width:\s*auto[^}]*max-width:\s*none/,
+    )
+  })
+
+  it('does not zero Combo inner Form-item gap from table chrome', () => {
+    expect(css).not.toMatch(
+      /\.vamis-table-wrap \.vamis-form-item,\s*\.vamis-table-wrap \.vamis-form-item--normal,/,
+    )
+    expect(css).not.toMatch(
+      /\.vamis-table-wrap \[data-slot="table-cell"\] \.vamis-form-item \{[^}]*margin-bottom:\s*0/,
+    )
+  })
+
+  it('zeros Combo last Form-item like Amis Combo-form', () => {
+    expect(css).toMatch(
+      /\.vamis-combo-item-inner \.vamis-node:last-child > \.vamis-form-item \{[^}]*margin-bottom:\s*0/,
+    )
+  })
+
+  it('gives direct table Form-control the Amis widthBase floor except checkbox/switch/radios/static', () => {
+    expect(css).toMatch(
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node > \.vamis-form-item > \.vamis-form-item__value > \.vamis-control--fluid \{[^}]*min-width:\s*var\(--form-control-width\)/,
+    )
+    expect(css).toMatch(
+      /\.vamis-control--fluid:has\(\.vamis-form-static\) \{[^}]*min-width:\s*auto/,
+    )
+  })
+
+  it('does not let FormItem minmax(0, 1fr) collapse table min-content', () => {
+    expect(css).toMatch(
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node > \.vamis-form-item--normal \{[^}]*grid-template-columns:\s*minmax\(min-content,\s*1fr\)/,
+    )
+  })
+})

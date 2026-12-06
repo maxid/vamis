@@ -432,6 +432,7 @@
   --table-row-h: 40px;
   --table-row-h-sm: 33px;
   --table-row-h-lg: 61px;
+  --table-index-w: 50px;
   --table-cell-px: 10px;
   --table-cell-px-sm: 4px;
   --table-cell-py-sm: 6px;
@@ -1478,6 +1479,12 @@
     min-width: 0;
     min-height: 0;
   }
+  /* Amis ComboControl 是块级 Form-control，吃满槽；只有 `.is-inline` 才 shrink-wrap。 */
+  .vamis-combo {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
   .vamis-combo-items {
     min-width: 0;
     margin-bottom: var(--combo-items-margin-bottom);
@@ -1621,6 +1628,13 @@
     flex-basis: 0;
     flex-grow: 1;
     min-width: 0;
+  }
+  /* Amis `.Combo-form .Form-item:last-child`：≥sm 清末项底缝。Combo 行不在 `.vamis-form` 里，
+     不能靠 Form 那条 last-child。表格 chrome 也不准后代清掉内层 `--form-item-gap`。 */
+  @media (min-width: 576px) {
+    .vamis-combo-item-inner .vamis-node:last-child > .vamis-form-item {
+      margin-bottom: 0;
+    }
   }
   /* Amis `_utilities.scss` `.no-grow`：Combo radio `columnClassName`。 */
   .no-grow {
@@ -5725,6 +5739,24 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   width: auto;
   max-width: 100%;
 }
+/* 压过格子叶子 inline-block + max-width:100%。百分比 max-width 会把 auto 表
+   的 min-content 压成 0，三列均分；Amis Form-item 没有这层包装。块级 width:auto
+   事后拉满格子，列宽仍按内容（静态 a1/b1 不抢剩余）。Combo 自己的 width:100% 再吃满这列。 */
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has(> .vamis-form-item) {
+  display: block;
+  width: auto;
+  max-width: none;
+}
+/* Amis `td > Form-item > Form-control:not(.is-thin)`：widthBase 地板；勾选 / 开关 / 单选组除外。 */
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid {
+  min-width: var(--form-control-width);
+}
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-checkbox-control),
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-switch-control),
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has([data-vamis-radios]),
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-form-static) {
+  min-width: auto;
+}
 /* Amis `TplField` / `PlainField` 是 td 里的 inline span；inline-block + middle 会把 18px 行盒撑成 18.9。 */
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node.inline {
   display: inline;
@@ -5747,13 +5779,6 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-table-wrap [data-slot="table-cell"] .vamis-form-item__value,
 .vamis-table-wrap [data-slot="table-cell"] .vamis-form-item .min-w-0 {
   min-width: auto;
-}
-.vamis-table-wrap [data-slot="table-cell"] .vamis-form-item {
-  margin-bottom: 0;
-}
-.vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has(.vamis-combo) {
-  display: block;
-  width: 100%;
 }
 /* Amis MappingField 是 td 里的 inline span。不要把 mapping 抬到 14px / 1.5，
    否则 75% 的 `.label` 行盒变成 21px，比表格 12px 正文带高出一截、看起来没垂直居中。 */
@@ -6059,10 +6084,13 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-table-wrap.is-check-on-click tbody > tr.vamis-table__tr {
   cursor: pointer;
 }
-.vamis-table-wrap [data-slot="table-cell"],
-.vamis-table-wrap [data-slot="table-head"] {
+.vamis-table-wrap tbody [data-slot="table-cell"],
+.vamis-table-wrap tbody [data-slot="table-head"] {
   position: relative;
   z-index: 0;
+}
+.vamis-table-wrap thead [data-slot="table-head"] {
+  position: relative;
 }
 /* Amis `tbody > tr > th`（列 `isHead` / 总结行表头格）：表头底色，线跟数据格走。
    顶边只打在 `tr + tr > th` 上，而且是 fill-11（和 thead 底一样看不见）；第一行 th 没有顶边。 */
@@ -6701,12 +6729,20 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-table__copy:hover {
   color: var(--table-copy-hover-color);
 }
-.vamis-table-wrap .vamis-form-item,
-.vamis-table-wrap .vamis-form-item--normal,
-.vamis-table-wrap .vamis-form-item--horizontal {
+/* 只打直系单元格 FormItem。后代选择器会把 Combo 里 c1/c2 的 `--form-item-gap` 清成 0。 */
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--normal,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--horizontal {
   margin-bottom: 0;
+  /* 压过表单槽 width:100%，静态格按内容定列宽；保持 grid/block，不要 inline-block（会 shrink-wrap 吃不满格）。 */
   width: auto;
-  display: inline-block;
+}
+/* 表单槽 `minmax(0, 1fr)` 会把格子 min-content 压成 0，三列均分。Amis Form-item 不是这套 grid。 */
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--normal {
+  grid-template-columns: minmax(min-content, 1fr);
+}
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--horizontal {
+  grid-template-columns: auto minmax(min-content, 1fr);
 }
 
 /* Amis `_progress.scss`：line 是 flex 子项 width 100% + min-width 50，不要 `flex-1`（表格列会挤成 0）。 */

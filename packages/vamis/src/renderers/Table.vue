@@ -178,6 +178,8 @@ const columns = computed(() =>
     : columnToggle.visibleColumns.value,
 )
 
+const indexResizeCol = { name: '__index' } as SchemaObject
+
 function colKey(col: SchemaObject) {
   const at = rawColumns.value.indexOf(col)
   return `${at}-${String(col.name ?? col.label ?? '')}`
@@ -880,11 +882,14 @@ function summaryStyle(cell: TableSummaryCell) {
 
 const colWidths = ref<Record<string, number>>({})
 const resizingKey = ref('')
-const tableFixed = computed(
-  () => props.schema.tableLayout === 'fixed' || Object.keys(colWidths.value).length > 0,
-)
+const tableFixed = computed(() => props.schema.tableLayout === 'fixed')
 let resizeStartX = 0
 let resizeStartW = 0
+
+function measuredColWidth(th: HTMLElement | null) {
+  const measured = th?.getBoundingClientRect().width ?? 0
+  return measured > 0 ? measured : 80
+}
 
 function onColResizeMove(event: MouseEvent) {
   if (!resizingKey.value) return
@@ -906,15 +911,30 @@ function onColResizeDown(col: SchemaObject, event: MouseEvent) {
   const key = colKey(col)
   const th = (event.currentTarget as HTMLElement).closest('th')
   resizeStartX = event.clientX
-  resizeStartW = colWidths.value[key] ?? th?.getBoundingClientRect().width ?? 80
+  resizeStartW = colWidths.value[key] ?? measuredColWidth(th)
   resizingKey.value = key
   document.addEventListener('mousemove', onColResizeMove)
   document.addEventListener('mouseup', onColResizeUp)
 }
 
+function draggedColStyle(key: string) {
+  const dragged = colWidths.value[key]
+  if (dragged == null) return undefined
+  const value = `${dragged}px`
+  return { width: value, minWidth: value }
+}
+
+function leadColStyle(kind: LeadKind) {
+  if (kind !== 'index') return undefined
+  return draggedColStyle(colKey(indexResizeCol)) ?? {
+    width: 'var(--table-index-w)',
+    minWidth: 'var(--table-index-w)',
+  }
+}
+
 function colWidthStyle(col: SchemaObject) {
-  const dragged = colWidths.value[colKey(col)]
-  if (dragged != null) return { width: `${dragged}px`, minWidth: `${dragged}px` }
+  const dragged = draggedColStyle(colKey(col))
+  if (dragged) return dragged
   const w = col.width
   if (w == null || w === '') return undefined
   const value = typeof w === 'number' ? `${w}px` : String(w)
@@ -923,11 +943,12 @@ function colWidthStyle(col: SchemaObject) {
 
 /** 超级表头有 colspan 时，列宽必须打在 `<col>` 上，th 上的 width 会被第一行合并格吃掉。 */
 function colGroupStyle(col: SchemaObject) {
-  const dragged = colWidths.value[colKey(col)]
-  if (dragged != null) return { width: `${dragged}px` }
+  const dragged = draggedColStyle(colKey(col))
+  if (dragged) return dragged
   const w = col.width
   if (w == null || w === '') return undefined
-  return { width: typeof w === 'number' ? `${w}px` : String(w) }
+  const value = typeof w === 'number' ? `${w}px` : String(w)
+  return { width: value, minWidth: value }
 }
 
 type LeadKind = 'drag' | 'check' | 'expand' | 'index'
@@ -1749,6 +1770,13 @@ function setDragBtnEl(el: unknown) {
               class="vamis-table__index-cell"
             >
               序号
+              <div
+                v-if="resizable"
+                class="vamis-table__col-resizer"
+                :class="{ 'is-resizing': resizingKey === colKey(indexResizeCol) }"
+                @mousedown="onColResizeDown(indexResizeCol, $event)"
+                @click.stop
+              />
             </TableHead>
             <TableHead
               v-else-if="cell.kind === 'group'"
@@ -1846,7 +1874,7 @@ function setDragBtnEl(el: unknown) {
     <div ref="contentEl" class="vamis-table__content-wrap" @mouseleave="clearHover">
       <Table ref="tableRef" :class="tableClass">
         <colgroup>
-          <col v-for="kind in leadKinds" :key="'lead-' + kind" :data-col="kind">
+          <col v-for="kind in leadKinds" :key="'lead-' + kind" :data-col="kind" :style="leadColStyle(kind)">
           <col v-for="col in columns" :key="colKey(col)" :style="colGroupStyle(col)">
         </colgroup>
         <ReuseHead />
