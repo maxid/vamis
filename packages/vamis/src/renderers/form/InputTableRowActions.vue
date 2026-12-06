@@ -5,17 +5,21 @@ import { Button, VamisIcon } from '@vamis/ui'
 defineProps<{
   pending?: boolean
   canAdd?: boolean
+  canCopy?: boolean
   canEdit?: boolean
   canRemove?: boolean
   disabled?: boolean
   editLabel?: string
   showEditIcon?: boolean
+  copyLabel?: string
+  showCopyIcon?: boolean
 }>()
 
 const emit = defineEmits<{
   confirm: []
   cancel: []
   add: []
+  copy: []
   edit: []
   remove: []
 }>()
@@ -66,6 +70,21 @@ const env = useEnv()
       @click="emit('add')"
     >
       <VamisIcon name="plus" />
+    </Button>
+    <Button
+      v-if="canCopy"
+      class="vamis-input-table-copy"
+      type="button"
+      size="icon-sm"
+      variant="link"
+      :disabled="disabled"
+      :data-tooltip="copyLabel || env.translate('Table.copyRow')"
+      data-position="top"
+      :aria-label="copyLabel || env.translate('Table.copyRow')"
+      @click="emit('copy')"
+    >
+      <VamisIcon v-if="showCopyIcon !== false" name="copy" />
+      <span v-if="copyLabel">{{ copyLabel }}</span>
     </Button>
     <Button
       v-if="canEdit"

@@ -29,6 +29,9 @@ import {
   inputTableSplice,
   inputTableUniqueError,
   inputTableValidateRows,
+  compileInputTableMatchFunc,
+  inputTableApplyQuery,
+  inputTableCopyData,
 } from '../src/utils/input-table'
 
 const translate = makeTranslator('zh-CN')
@@ -330,5 +333,63 @@ describe('inputTable public action helpers', () => {
     expect(inputTableIncomingItems({ a: 'a5' }, rows, 'a')).toEqual([{ a: 'a5' }])
     const tree = [{ id: 'p', children: [{ id: 'c' }] }]
     expect(inputTableFindPathByValue(tree, 'c', 'id')).toEqual([0, 0])
+  })
+})
+
+describe('inputTableCopyData', () => {
+  it('defaults to copying the source row', () => {
+    const src = { a: 'a1', id: 1 }
+    expect(inputTableCopyData(undefined, { table: [src] }, src)).toEqual({ a: 'a1', id: 1 })
+    expect(inputTableCopyData({ '&': '$$' }, { table: [src] }, src)).toEqual({ a: 'a1', id: 1 })
+  })
+
+  it('maps copyData fields on top of the source', () => {
+    const src = { a: 'a1', id: 1 }
+    expect(inputTableCopyData({ '&': '$$', copyFrom: '${id}', id: undefined }, {}, src)).toMatchObject({
+      a: 'a1',
+      copyFrom: 1,
+    })
+  })
+})
+
+describe('inputTableApplyQuery', () => {
+  const columns = [
+    { name: 'grade', filterable: true },
+    { name: 'version', searchable: true, sortable: true },
+  ]
+  const items = [
+    { grade: 'A', version: '1.8' },
+    { grade: 'B', version: '21' },
+    { grade: 'A', version: '3.2' },
+  ]
+
+  it('filters searchable and filterable columns with CONTAINS and then sorts', () => {
+    expect(inputTableApplyQuery(items, { grade: 'A' }, columns).map((row) => row.version)).toEqual([
+      '1.8',
+      '3.2',
+    ])
+    expect(inputTableApplyQuery(items, { version: '1.8' }, columns).map((row) => row.version)).toEqual([
+      '1.8',
+    ])
+    expect(inputTableApplyQuery(items, { version: '1' }, columns).map((row) => row.version)).toEqual([
+      '1.8',
+      '21',
+    ])
+    expect(
+      inputTableApplyQuery(items, { orderBy: 'version', orderDir: 'desc' }, columns).map((row) => row.version),
+    ).toEqual(['21', '3.2', '1.8'])
+  })
+
+  it('uses matchFunc only when trusted', () => {
+    const body = 'return items.filter(item => item.grade === query.grade)'
+    expect(compileInputTableMatchFunc(body, false)).toBeNull()
+    const fn = compileInputTableMatchFunc(
+      'return items.filter(item => item.version === "21")',
+      true,
+    )
+    expect(fn).toEqual(expect.any(Function))
+    expect(
+      inputTableApplyQuery(items, { grade: 'A' }, columns, fn).map((row) => row.version),
+    ).toEqual(['21'])
   })
 })

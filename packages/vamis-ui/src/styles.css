@@ -5732,6 +5732,13 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-table-wrap [data-slot="table-cell"] .vamis-form-item .min-w-0 {
   min-width: auto;
 }
+.vamis-table-wrap [data-slot="table-cell"] .vamis-form-item {
+  margin-bottom: 0;
+}
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has(.vamis-combo) {
+  display: block;
+  width: 100%;
+}
 /* Amis MappingField 是 td 里的 inline span。不要把 mapping 抬到 14px / 1.5，
    否则 75% 的 `.label` 行盒变成 21px，比表格 12px 正文带高出一截、看起来没垂直居中。 */
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has(> .vamis-mapping) {

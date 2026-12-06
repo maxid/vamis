@@ -6,16 +6,19 @@ import {
   comboApplyRadio,
   comboRowRequestData,
   comboRowScaffold,
+  compileInputTableMatchFunc,
   createVamisEvent,
   dataMapping,
   evalExpression,
   eventEvalData,
   filterTpl,
   getByPath,
+  inputTableApplyQuery,
   inputTableCanAdd,
   inputTableCanRemove,
   inputTableCellMode,
   inputTableCellSchema,
+  inputTableCopyData,
   inputTableDeleteByCondition,
   inputTableDeleteByIndexes,
   inputTableEnsureTreeKeys,
@@ -42,7 +45,9 @@ import {
   requestApi,
   runOnEvent,
   tableBuildRows,
+  tableFilterOptions,
   tableFlattenRows,
+  tableIndexText,
   useData,
   useEnv,
   useFormApi,
@@ -52,6 +57,7 @@ import {
   validateValue,
   type ApiObject,
   type InputTableKeyNode,
+  type PlainObject,
   type SchemaApi,
   type SchemaObject,
   type TableRowNode,
@@ -74,6 +80,8 @@ import FormItem from '../FormItem.vue'
 import Pagination from '../Pagination.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
+import TableHeadFilter from '../table/TableHeadFilter.vue'
+import TableHeadSearch from '../table/TableHeadSearch.vue'
 import InputTableRowActions from './InputTableRowActions.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
@@ -94,6 +102,11 @@ const needConfirm = computed(() => props.schema.needConfirm !== false)
 const editLabel = computed(() => String(props.schema.updateBtnLabel || props.schema.editBtnLabel || ''))
 const showEditIcon = computed(() => props.schema.editBtnIcon !== false && props.schema.updateBtnIcon !== false)
 const showTableAdd = computed(() => addable.value && props.schema.showTableAddBtn !== false)
+const copyable = computed(() => !!props.schema.copyable && props.schema.showCopyBtn !== false)
+const copyLabel = computed(() => String(props.schema.copyBtnLabel || ''))
+const showCopyIcon = computed(() => props.schema.copyBtnIcon !== false)
+const showIndex = computed(() => props.schema.showIndex === true)
+const resizable = computed(() => props.schema.resizable !== false)
 const footerAddSchema = computed(() => {
   const extra = props.schema.footerAddBtn
   return extra && typeof extra === 'object' && !Array.isArray(extra)
@@ -149,7 +162,7 @@ const keyTree = ref<InputTableKeyNode[]>([])
 const rowErrors = reactive<Record<string, Record<string, string>>>({})
 const tableValidatorKey = Symbol('input-table-validate')
 const showOperation = computed(
-  () => showTableAdd.value || removable.value || editable.value || !!pendingRow.value,
+  () => showTableAdd.value || copyable.value || removable.value || editable.value || !!pendingRow.value,
 )
 const operationColumnIndex = computed(() =>
   columns.value.findIndex((column) => column.type === 'operation'),
@@ -159,7 +172,11 @@ const showGeneratedOperation = computed(
 )
 const footerAddDisabled = computed(() => !!props.disabled || !!pendingRow.value)
 const colSpan = computed(
-  () => columns.value.length + (showGeneratedOperation.value ? 1 : 0) + (dragging.value ? 1 : 0),
+  () =>
+    columns.value.length
+    + (showGeneratedOperation.value ? 1 : 0)
+    + (dragging.value ? 1 : 0)
+    + (showIndex.value ? 1 : 0),
 )
 
 const sourceRows = computed(() => {
@@ -185,17 +202,51 @@ const tree = computed(() =>
     inputTableKeyAt(keyTree.value, parsePath(path)),
   ),
 )
+const query = ref<PlainObject>({})
+const matchFunc = computed(() =>
+  compileInputTableMatchFunc(props.schema.matchFunc, env.trusted === true),
+)
+const filteredTree = computed(() => {
+  const nodes = tree.value
+  const queried = inputTableApplyQuery(
+    nodes.map((node) => node.data),
+    query.value,
+    columns.value,
+    matchFunc.value,
+  )
+  const remaining = new Map<object, TableRowNode[]>()
+  for (const node of nodes) {
+    const list = remaining.get(node.data) || []
+    list.push(node)
+    remaining.set(node.data, list)
+  }
+  const out: TableRowNode[] = []
+  for (const item of queried) {
+    const list = remaining.get(item)
+    if (!list?.length) continue
+    out.push(list.shift()!)
+  }
+  const pending = pendingRow.value
+  if (!pending) return out
+  const node = nodes.find((item) => item.data === pending.row)
+  if (!node || out.includes(node)) return out
+  const originPath = [...pending.parentPath, pending.index - 1].join('.')
+  const origin = out.findIndex((item) => item.path === originPath)
+  const next = out.slice()
+  next.splice(origin < 0 ? next.length : origin + 1, 0, node)
+  return next
+})
 const perPage = computed(() =>
   inputTablePerPage(props.schema, form?.store.data || data.value),
 )
-const pageCount = computed(() => inputTablePageCount(tree.value.length, perPage.value))
-const pagedTree = computed(() => inputTableSlice(tree.value, page.value, perPage.value))
+const pageCount = computed(() => inputTablePageCount(filteredTree.value.length, perPage.value))
+const pagedTree = computed(() => inputTableSlice(filteredTree.value, page.value, perPage.value))
 const showPager = computed(() => perPage.value > 0)
 const pagerSchema = computed<SchemaObject>(() => ({
   type: 'pagination',
   activePage: page.value,
   perPage: perPage.value,
-  total: tree.value.length,
+  total: filteredTree.value.length,
   layout: ['pager'],
   disabled: !!pendingRow.value,
 }))
@@ -234,6 +285,12 @@ function goToTopIndex(index: number) {
   page.value = inputTablePageForIndex(index, perPage.value)
 }
 
+function goToRowData(row: Record<string, any>) {
+  if (!perPage.value) return
+  const index = filteredTree.value.findIndex((item) => item.data === row)
+  goToTopIndex(index < 0 ? filteredTree.value.length - 1 : index)
+}
+
 function onPageChange(nextPage: number) {
   page.value = nextPage
 }
@@ -243,7 +300,7 @@ const showDragToggler = computed(
   () =>
     schemaDraggable.value
     && !isNested.value
-    && tree.value.length > 1
+    && filteredTree.value.length > 1
     && !pendingRow.value,
 )
 const showDragChrome = computed(() => showDragToggler.value || dragging.value)
@@ -264,6 +321,128 @@ const wrapClass = computed(() => [
     'is-unsaved': movedCount.value > 0,
   },
 ])
+const colWidths = ref<Record<string, number>>({})
+const resizingKey = ref('')
+const tableFixed = computed(
+  () => props.schema.tableLayout === 'fixed' || Object.keys(colWidths.value).length > 0,
+)
+const tableWrapClass = computed(() => [
+  'vamis-table-wrap',
+  {
+    'is-fixed': tableFixed.value,
+    'is-col-resizing': !!resizingKey.value,
+    'is-unsaved': movedCount.value > 0,
+  },
+])
+let resizeStartX = 0
+let resizeStartW = 0
+
+function colKey(col: SchemaObject, index: number) {
+  return `${index}-${String(col.name ?? col.label ?? '')}`
+}
+
+function colLabel(col: SchemaObject) {
+  const label = col.label ?? col.title
+  return label == null || label === false ? '' : String(label)
+}
+
+function onColResizeMove(event: MouseEvent) {
+  if (!resizingKey.value) return
+  const next = Math.max(30, resizeStartW + event.clientX - resizeStartX)
+  colWidths.value = { ...colWidths.value, [resizingKey.value]: next }
+}
+
+function onColResizeUp() {
+  resizingKey.value = ''
+  if (typeof document === 'undefined') return
+  document.removeEventListener('mousemove', onColResizeMove)
+  document.removeEventListener('mouseup', onColResizeUp)
+}
+
+function onColResizeDown(col: SchemaObject, index: number, event: MouseEvent) {
+  if (!resizable.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  const key = colKey(col, index)
+  const th = (event.currentTarget as HTMLElement).closest('th')
+  resizeStartX = event.clientX
+  resizeStartW = colWidths.value[key] ?? th?.getBoundingClientRect().width ?? 80
+  resizingKey.value = key
+  document.addEventListener('mousemove', onColResizeMove)
+  document.addEventListener('mouseup', onColResizeUp)
+}
+
+function colGroupStyle(col: SchemaObject, index: number) {
+  const dragged = colWidths.value[colKey(col, index)]
+  if (dragged != null) return { width: `${dragged}px` }
+  const w = col.width
+  if (w == null || w === '') return undefined
+  return { width: typeof w === 'number' ? `${w}px` : String(w) }
+}
+
+function headClass(col: SchemaObject) {
+  return [
+    col.sortable ? 'vamis-table__th--sortable' : '',
+    col.searchable ? 'vamis-table__th--searchable' : '',
+    col.filterable ? 'vamis-table__th--filterable' : '',
+  ]
+}
+
+function sortDir(col: SchemaObject): '' | 'asc' | 'desc' {
+  const key = String(col.name || '')
+  if (!key || query.value.orderBy !== key) return ''
+  return String(query.value.orderDir || 'asc') === 'desc' ? 'desc' : 'asc'
+}
+
+function sortBy(col: SchemaObject) {
+  const key = String(col.name || '')
+  if (!col.sortable || !key) return
+  const current = sortDir(col)
+  const next = { ...query.value }
+  if (current === '') {
+    next.orderBy = key
+    next.orderDir = 'asc'
+  } else if (current === 'asc') {
+    next.orderBy = key
+    next.orderDir = 'desc'
+  } else {
+    delete next.orderBy
+    delete next.orderDir
+  }
+  query.value = next
+}
+
+async function searchBy(_col: SchemaObject, values: Record<string, unknown>) {
+  query.value = { ...query.value, ...values }
+  page.value = 1
+  return true
+}
+
+function resetSearch(names: string[]) {
+  const next = { ...query.value }
+  for (const name of names) delete next[name]
+  query.value = next
+  page.value = 1
+}
+
+function filterBy(col: SchemaObject, value: string | undefined) {
+  const name = String(col.name || '')
+  const next = { ...query.value }
+  if (value == null || value === '') delete next[name]
+  else next[name] = value
+  query.value = next
+  page.value = 1
+}
+
+function filterOptionsOf(col: SchemaObject) {
+  return tableFilterOptions(col, sourceRows.value, data.value || {})
+}
+
+const searchValues = computed(() => query.value)
+const lastResizeIndex = computed(
+  () => columns.value.length - 1 + (showGeneratedOperation.value ? 1 : 0),
+)
+const operationResizeCol = { name: '__operation' } as SchemaObject
 const popContainer = computed(() => overlayContainerFrom(props.schema, env))
 const dragTip = computed(() => ({
   content: env.translate('Table.startSort'),
@@ -447,6 +626,11 @@ function canEditRow(row: TableRowNode) {
   )
 }
 
+function canCopyRow(row: TableRowNode) {
+  if (pendingRow.value || !canAddMore.value || !copyable.value) return false
+  return rowEnabled(props.schema.copyable, row.data)
+}
+
 function scaffoldRow(): Record<string, any> {
   const seeded = comboRowScaffold(props.schema)
   return seeded && typeof seeded === 'object' && !Array.isArray(seeded)
@@ -613,7 +797,7 @@ async function addAfterPath(rowPath: number[]) {
     const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, row)
     await emitTableEvent('add', eventPayload(path, row, { value: next }))
     persist(next)
-    if (!parentPath.length) goToTopIndex(index)
+    if (!parentPath.length) goToRowData(row)
     return
   }
   pendingRow.value = {
@@ -622,8 +806,34 @@ async function addAfterPath(rowPath: number[]) {
     index,
     row: reactive(row),
   }
-  if (!parentPath.length) goToTopIndex(index)
+  if (!parentPath.length) goToRowData(pendingRow.value.row)
   await emitTableEvent('add', eventPayload(path, row))
+}
+
+async function copyRow(row: TableRowNode) {
+  if (!canCopyRow(row)) return
+  const mapped = inputTableCopyData(props.schema.copyData, data.value || {}, { ...row.data })
+  const rowPath = parsePath(row.path)
+  const parentPath = rowPath.slice(0, -1)
+  const index = rowPath[rowPath.length - 1] + 1
+  const path = [...parentPath, index]
+  keyTree.value = inputTableInsertKey(keyTree.value, parentPath, index)
+  if (!needConfirm.value) {
+    const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, mapped)
+    await emitTableEvent('add', eventPayload(path, mapped, { value: next }))
+    persist(next)
+    if (!parentPath.length) goToRowData(mapped)
+    return
+  }
+  const draft = reactive(mapped)
+  pendingRow.value = {
+    kind: 'add',
+    parentPath,
+    index,
+    row: draft,
+  }
+  if (!parentPath.length) goToRowData(draft)
+  await emitTableEvent('add', eventPayload(path, mapped))
 }
 
 async function startEdit(row: TableRowNode) {
@@ -801,11 +1011,11 @@ async function addIncoming(
       index: at,
       row: reactive({ ...toAdd[0] }),
     }
-    if (!parentPath.length) goToTopIndex(at)
+    if (!parentPath.length) goToRowData(pendingRow.value.row)
     return
   }
   persist(next)
-  if (!parentPath.length) goToTopIndex(at)
+  if (!parentPath.length) goToRowData(toAdd[0])
 }
 
 async function doTableAction(action: unknown, ctx?: Record<string, unknown>) {
@@ -976,6 +1186,7 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => {
+  onColResizeUp()
   scoped?.unregister(inputTableApi)
   form?.unregisterPendingValidator?.(tableValidatorKey)
 })
@@ -1039,6 +1250,7 @@ function isOperationColumn(col: SchemaObject) {
 <template>
   <FormItem :schema="schema">
     <div :class="wrapClass">
+      <div :class="tableWrapClass">
       <div
         v-if="showDragChrome"
         class="vamis-table__toolbar vamis-table__head-toolbar"
@@ -1093,10 +1305,28 @@ function isOperationColumn(col: SchemaObject) {
         </Button>
       </div>
       <Table class="vamis-input-table">
+        <colgroup>
+          <col v-if="dragging" data-col="drag">
+          <col v-if="showIndex" data-col="index">
+          <col
+            v-for="(col, ci) in columns"
+            :key="colKey(col, ci)"
+            :style="colGroupStyle(col, ci)"
+          >
+          <col
+            v-if="showGeneratedOperation"
+            :style="colGroupStyle(operationResizeCol, columns.length)"
+          >
+        </colgroup>
         <TableHeader>
           <TableRow>
             <TableHead v-if="dragging" class="vamis-table__drag-cell" />
-            <TableHead v-for="(col, ci) in columns" :key="`${col.name || col.label || ''}`">
+            <TableHead v-if="showIndex" class="vamis-table__index-cell">序号</TableHead>
+            <TableHead
+              v-for="(col, ci) in columns"
+              :key="colKey(col, ci)"
+              :class="headClass(col)"
+            >
               <a
                 v-if="ci === 0 && isNested"
                 class="vamis-table__expand-btn vamis-input-table-expand-all"
@@ -1107,10 +1337,60 @@ function isOperationColumn(col: SchemaObject) {
               >
                 <VamisCaret variant="tree" />
               </a>
-              {{ col.label ?? col.name }}
+              <div class="vamis-table__th-title">{{ colLabel(col) }}</div>
+              <TableHeadSearch
+                v-if="col.searchable && col.name"
+                :column="col"
+                :values="searchValues"
+                :container="popContainer"
+                :search="(values) => searchBy(col, values)"
+                :reset="resetSearch"
+              />
+              <span
+                v-if="col.sortable && col.name"
+                class="vamis-table__sort-btn"
+                role="button"
+                :aria-label="`排序${colLabel(col)}`"
+                @click.stop="sortBy(col)"
+              >
+                <i class="vamis-table__sort-icon is-down" :class="{ 'is-active': sortDir(col) === 'desc' }">
+                  <VamisTableIcon name="sort-desc" />
+                </i>
+                <i class="vamis-table__sort-icon is-up" :class="{ 'is-active': sortDir(col) === 'asc' }">
+                  <VamisTableIcon name="sort-asc" />
+                </i>
+                <i class="vamis-table__sort-icon is-default" :class="{ 'is-active': !sortDir(col) }">
+                  <VamisTableIcon name="sort-default" />
+                </i>
+              </span>
+              <TableHeadFilter
+                v-if="col.filterable && col.name"
+                :column="col"
+                :options="filterOptionsOf(col)"
+                :value="searchValues[String(col.name)]"
+                :container="popContainer"
+                @change="filterBy(col, $event)"
+              />
+              <div
+                v-if="resizable"
+                class="vamis-table__col-resizer"
+                :class="{
+                  'is-resizing': resizingKey === colKey(col, ci),
+                  'is-last': ci === lastResizeIndex,
+                }"
+                @mousedown="onColResizeDown(col, ci, $event)"
+                @click.stop
+              />
             </TableHead>
             <TableHead v-if="showGeneratedOperation" class="w-[150px]">
               {{ env.translate('Table.operation') }}
+              <div
+                v-if="resizable"
+                class="vamis-table__col-resizer is-last"
+                :class="{ 'is-resizing': resizingKey === colKey(operationResizeCol, columns.length) }"
+                @mousedown="onColResizeDown(operationResizeCol, columns.length, $event)"
+                @click.stop
+              />
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -1141,7 +1421,8 @@ function isOperationColumn(col: SchemaObject) {
             <TableCell v-if="dragging" class="vamis-table__drag-cell">
               <VamisTableIcon v-if="rowDraggable(row)" name="drag-bar" />
             </TableCell>
-            <TableCell v-for="(col, ci) in columns" :key="`${col.name || col.label || ''}`">
+            <TableCell v-if="showIndex" class="vamis-table__index-cell">{{ tableIndexText(row.path) }}</TableCell>
+            <TableCell v-for="(col, ci) in columns" :key="colKey(col, ci)">
               <div v-if="ci === 0 && isNested" class="vamis-input-table__tree-cell">
                 <span
                   class="vamis-table__indent"
@@ -1174,14 +1455,18 @@ function isOperationColumn(col: SchemaObject) {
                       v-if="showOperation"
                       :pending="isPendingRow(row)"
                       :can-add="canAddRow(row)"
+                      :can-copy="canCopyRow(row)"
                       :can-edit="canEditRow(row)"
                       :can-remove="canRemoveRow(row)"
                       :disabled="disabled"
                       :edit-label="editLabel"
                       :show-edit-icon="showEditIcon"
+                      :copy-label="copyLabel"
+                      :show-copy-icon="showCopyIcon"
                       @confirm="confirmPending"
                       @cancel="cancelPending"
                       @add="addAfter(row)"
+                      @copy="copyRow(row)"
                       @edit="startEdit(row)"
                       @remove="remove(row)"
                     />
@@ -1207,14 +1492,18 @@ function isOperationColumn(col: SchemaObject) {
                     v-if="showOperation"
                     :pending="isPendingRow(row)"
                     :can-add="canAddRow(row)"
+                    :can-copy="canCopyRow(row)"
                     :can-edit="canEditRow(row)"
                     :can-remove="canRemoveRow(row)"
                     :disabled="disabled"
                     :edit-label="editLabel"
                     :show-edit-icon="showEditIcon"
+                    :copy-label="copyLabel"
+                    :show-copy-icon="showCopyIcon"
                     @confirm="confirmPending"
                     @cancel="cancelPending"
                     @add="addAfter(row)"
+                    @copy="copyRow(row)"
                     @edit="startEdit(row)"
                     @remove="remove(row)"
                   />
@@ -1234,14 +1523,18 @@ function isOperationColumn(col: SchemaObject) {
                 <InputTableRowActions
                   :pending="isPendingRow(row)"
                   :can-add="canAddRow(row)"
+                  :can-copy="canCopyRow(row)"
                   :can-edit="canEditRow(row)"
                   :can-remove="canRemoveRow(row)"
                   :disabled="disabled"
                   :edit-label="editLabel"
                   :show-edit-icon="showEditIcon"
+                  :copy-label="copyLabel"
+                  :show-copy-icon="showCopyIcon"
                   @confirm="confirmPending"
                   @cancel="cancelPending"
                   @add="addAfter(row)"
+                  @copy="copyRow(row)"
                   @edit="startEdit(row)"
                   @remove="remove(row)"
                 />
@@ -1250,6 +1543,7 @@ function isOperationColumn(col: SchemaObject) {
           </TableRow>
         </TableBody>
       </Table>
+      </div>
       <div
         v-if="(showFooterAdd && canAddMore) || showPager"
         class="vamis-input-table-toolbar"

@@ -419,7 +419,7 @@ describe('Radio and InputTable', () => {
     await nextTick()
     const headers = [...host.querySelectorAll<HTMLTableCellElement>('th')]
     expect(headers).toHaveLength(1)
-    expect(headers[0]?.textContent?.trim()).toBe('answer')
+    expect(headers[0]?.querySelector('.vamis-table__col-resizer')).not.toBeNull()
     expect(host.querySelector('.vamis-input-table-add-row')).toBeNull()
     expect(host.querySelector('.vamis-input-table-del')).toBeNull()
     expect(host.querySelector('.vamis-input-table-add')).toBeNull()
