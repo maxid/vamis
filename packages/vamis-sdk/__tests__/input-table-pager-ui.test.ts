@@ -104,4 +104,27 @@ describe('InputTable pagination', () => {
     await nextTick()
     expect(firstValues(host)[0]).toBe('a1')
   })
+
+  it('injects cxd maxButtons 9 so long lists show 1 2 3 4 5 6 7 … N', async () => {
+    const rows = Array.from({ length: 100 }, (_, i) => ({ a: `a${i + 1}` }))
+    const host = mount({
+      type: 'form',
+      actions: [],
+      data: { table: rows },
+      body: {
+        type: 'input-table',
+        name: 'table',
+        perPage: 10,
+        needConfirm: false,
+        columns: [{ name: 'a', label: 'A' }],
+      },
+    })
+
+    await nextTick()
+    const nums = [...host.querySelectorAll<HTMLElement>('.vamis-input-table-pager [data-pager="page"]')].map(
+      (el) => el.textContent?.trim(),
+    )
+    expect(nums).toEqual(['1', '2', '3', '4', '5', '6', '7', '10'])
+    expect(host.querySelector('.vamis-input-table-pager [data-pager="ellipsis"]')).not.toBeNull()
+  })
 })
