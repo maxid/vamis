@@ -173,7 +173,7 @@ spec:
 - **不是 fork，不复制 Amis 源码。** Amis 是 Apache-2.0，Vamis 只做 schema 语义兼容；公式引擎从 MIT 的 `amis-formula@6.13.0` 移植，署名见 [NOTICE](NOTICE)。
 - **不是"像素复制"。** 对齐的是盒模型、密度、交互和语义；UI 用 shadcn-vue / Tailwind 重新实现。
 - **对照是工程，不是感觉。** Playwright 用同一份 schema 在 Amis 与 Vamis 两边挂 iframe，按 schema 树结点比较渲染、`value`、`getComponentByName`、动作结果；当前本机目录 **2237** 条；历史全量基线见报告。
-- **进度公开。** 文档页显示实现进度，任务收工必须回写 `CONTEXT.md`；上游对齐 6.13.0。
+- **进度公开。** 文档页显示实现进度，每刀收工回写 `CONTEXT.md` 一句交付 + 一条下一步；上游对齐 6.13.0。
 
 type 覆盖复算：`pnpm status -- --amis ../amis`。
 

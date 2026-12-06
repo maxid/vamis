@@ -1,5 +1,5 @@
 ---
-description: 改完组件必须更新对照：sdk:build + 收割 compare-cases + --page
+description: 对照是批次档，不是每刀必跑。可见 UI 仍以双站验图为准。
 alwaysApply: true
 ---
 
@@ -7,20 +7,33 @@ alwaysApply: true
 
 `packages/vamis-sdk/compare-cases.js` 是 `/sdk/compare.html` / `/sdk/embed-case.html` 的**生成运行资产**，由 `website/src` 文档 schema 与 `p0-cases.mjs` 收割。它不是源文件，禁止手改，也不进 git。`pnpm dev` / `pnpm docs` 会先跑 `pnpm compare:cases`；`pnpm sdk:build`、`pnpm compare` 和 Pages 的 `pnpm build` 也会重新生成。`dist/sdk.js`、`dist/sdk.css`、chunks 等构建产物同样不入库。
 
-## 收工必须做
+对照默认浅色、不打开 hover 浮层、不走「新增后保存」这类交互。**对照 pass 不能代替 Amis 验图**：本刀可见改动仍拍双站，见 [amis-visual-verify.mdc](./amis-visual-verify.mdc)。收工分档见 [update-progress.mdc](./update-progress.mdc)。
 
-改了下面任一，**声称完成前**必须更新对照（不要等用户提醒）：
+## 何时跑（档 3 · 批次）
 
-| 改了什么 | 先 | 再 |
-|----------|----|----|
-| 渲染器 / `@vamis/core` / `@vamis/ui` / SDK | `pnpm sdk:build` | `pnpm compare --page <type>` |
-| `website/src` 活示例（` ```schema `） | 已有 `dist/sdk.js` 可跳过 build | `pnpm compare --page <type>` |
+下面**任一**才 `pnpm sdk:build` + `pnpm compare --page <type>`：
+
+| 时机 | 先 | 再 |
+|------|----|----|
+| 该 type 告一段落，或准备标 80% / 100% | `pnpm sdk:build` | `pnpm compare --page <type>` |
+| 改了对照探针能扫到的静态 ` ```schema ` | 已有 `dist/sdk.js` 可跳过 build | `pnpm compare --page <type>` |
 | 全局 token / 默认字体 / helper 行为 | `pnpm sdk:build` | `pnpm compare` 全量 |
-| 窄屏 / `m:` / 移动端表单 | 同上 | 再加 `--mobile` |
+| 窄屏 / `m:` / 移动端表单（且本轮在跑对照） | 同上 | 再加 `--mobile` |
+| 用户当轮点名 | 按上面 | 按上面 |
 
-`pnpm compare` 会从 `website/src` **重收割完整目录**写入 `compare-cases.js`（并拷进 dist），再按 `--page` / `--bucket` 过滤 Playwright。只改 md 或换机器时，`pnpm dev` 也会先生成，避免 `/sdk/compare.html` 404。一批组件串行 `--page a && --page b`。一批几个由复杂度定，不要无脑三个：轻 2–3、中 2、重（`table` / `table2` / `crud` / `form` / `chart`）**1 个**。口径见 `.cursor/rules/component.mdc`「串行分批」。
+重组件一次 1 个切片，**不要**把「一批 = 1 刀」理解成每刀对照。交互修（确认保存、hover、拖拽）以双站验图为准。
 
-运行时改了却只跑 `--page`、不 `sdk:build`：对照页仍是旧内核。只改 md 却不跑 compare：对照下拉仍是上一份收割。对照页是静态 HTML + 打好的 `sdk.js`，**没有** Playground 那种 HMR；`sdk:build` 后要刷新 `/sdk/compare.html`。iframe 的 `?v=` 由产物 mtime 自动换戳（`__VAMIS_SDK_V__`），不要再手改 `embed-case.html` 里的日期。
+## 何时不跑
+
+- 单刀盒模型 / 交互，静态对照扫不到这条路径（例如 InputTable「新增后保存」）
+- 纯 `typecheck` / 纯错字 / 纯规则或 lessons / 进度数字没变
+- 对照页上一份结果对本 type 仍有效，且本轮没改静态 schema、没改会进 `sdk.js` 的探针面
+
+## 怎么跑
+
+`pnpm compare` 会从 `website/src` **重收割完整目录**写入 `compare-cases.js`（并拷进 dist），再按 `--page` / `--bucket` 过滤 Playwright。只改 md 或换机器时，`pnpm dev` 也会先生成，避免 `/sdk/compare.html` 404。一批组件串行 `--page a && --page b`。一批几个由复杂度定：轻 2–3、中 2、重 **1 个切片**。口径见 `.cursor/rules/component.mdc`「串行分批」。
+
+运行时改了却只跑 `--page`、不 `sdk:build`：对照页仍是旧内核。对照页是静态 HTML + 打好的 `sdk.js`，**没有** Playground 那种 HMR；`sdk:build` 后要刷新 `/sdk/compare.html`。iframe 的 `?v=` 由产物 mtime 自动换戳（`__VAMIS_SDK_V__`），不要再手改 `embed-case.html` 里的日期。
 
 Cursor 可能把 `PLAYWRIGHT_BROWSERS_PATH` 指到空的 sandbox-cache，报 `Executable doesn't exist ... chrome-headless-shell`。对照改用本机目录：
 
@@ -28,11 +41,9 @@ Cursor 可能把 `PLAYWRIGHT_BROWSERS_PATH` 指到空的 sandbox-cache，报 `Ex
 PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" pnpm compare --page <type>
 ```
 
-对照默认浅色、不打开 hover 浮层。深色 Tooltip / PopOver / 下拉要对文档站手核，口径见 `.cursor/rules/style.mdc`「深色主题」。**对照 pass 不能代替 Amis 验图 / 录像**：本刀改动的活示例必须拍 Amis 对应部分 + Vamis 同一交互，见 `.cursor/rules/amis-visual-verify.mdc`。
-
 ## 禁止
 
-- 改完组件文档或渲染器就标完成，对照页还停在上一份收割 / 上一份 `sdk.js`
+- 每刀对照充收工，双站本刀示例没拍
 - 为对照去重改甲/乙文案（见 `.cursor/rules/site.mdc`）
 - 提交 `compare-cases.js`、`dist/sdk.js`、`dist/sdk.css`、chunks 等生成资产
 - 手改 `compare-cases.js` 冒充重新收割
@@ -41,4 +52,4 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" pnpm compare --pag
 
 ## 回写
 
-`CONTEXT.md`「测试」写目录条数；该页 pass/fail 写「最近交付」。
+跑过对照才把该页 pass/fail 写进 CONTEXT「最近交付」那一句；没跑就不要编数字。

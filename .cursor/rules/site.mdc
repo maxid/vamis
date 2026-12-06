@@ -34,7 +34,7 @@ alwaysApply: true
 
 - 入口同时收：对象、JSON 字符串、YAML 字符串、IR 信封（`parseSchemaText` / `parseToIr` / `vamis.embed` / `VamisRoot`）
 - 文档主路径可用 YAML 举例，但必须写明 JSON 同等有效；快速开始至少一份 JSON 活示例
-- **每个语义示例只写一份活围栏**（`schema`）。不要为对照再复制一份只改甲/乙（或 JSON/YAML）的孪生围栏；解析后相同的 schema 对照本来就会去重。切格式走「编辑 Schema」双 Tab。这些围栏是对照收割源；改完必须按 `.cursor/rules/compare.mdc` 更新对照。
+- **每个语义示例只写一份活围栏**（`schema`）。不要为对照再复制一份只改甲/乙（或 JSON/YAML）的孪生围栏；解析后相同的 schema 对照本来就会去重。切格式走「编辑 Schema」双 Tab。这些围栏是对照收割源；**静态 schema 探针能扫到的改动**才按 `.cursor/rules/compare.mdc` 跑对照（档 3），不要每刀空跑。
 - **示例文案对标 Amis 文档主路径**（按钮 / Nav 1 / 提示类文案 / HOT）。禁止用甲、乙、丙当唯一后缀去「制造」对照差异
 - **对标文档要改写成 Vamis，禁止整节粘贴。** 先读两边 markdown：章节、活示例 schema、规则表业务对齐；Amis 产品版本号（`1.4.0` / `2.2.0`）、`github.com/baidu/amis`、自称「amis 会有…」改掉。没有 Vamis 对应版本就删掉「版本」列。locale / 源码链到本仓（如 `@vamis/core` 的 `validateLocaleZh`），不要链到 Amis GitHub
 - **schema 围栏里的用户可见数据也要换品牌。** `schema` / YAML / JSON 围栏中的名称、账号、文案、假 URL 一律用 `vamis` / `Vamis`，不要保留 `amis` / `fex` / `amis@baidu.com`。只保留兼容契约 `type: amis`、`amis:init`、入站 `/api/amis-mock/` 和真实 CDN 资源路径
