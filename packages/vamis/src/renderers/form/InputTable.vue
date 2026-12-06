@@ -273,6 +273,8 @@ const pagerSchema = computed<SchemaObject>(() => ({
   perPage: perPage.value,
   total: filteredTree.value.length,
   layout: ['pager'],
+  // cxd 主题默认 maxButtons: 9（组件自身默认 5）；InputTable 未写该字段，跟 CRUD 一样注入
+  maxButtons: 9,
   disabled: !!pendingRow.value,
 }))
 const allTreeRows = computed(() => tableFlattenRows(tree.value))
