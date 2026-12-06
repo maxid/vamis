@@ -150,8 +150,8 @@ export type InputTableCellMode = 'edit' | 'static' | 'idle'
 /**
  * 对齐 Amis `buildColumns` + `columnToQuickEdit()` + `buildItemProps.quickEditEnabled`。
  * - `edit`：确认态当前行 / `needConfirm: false`，无 type 补 input-text
- * - `static`：确认态其它行（quickEdit 关掉），表单项收成 static
- * - `idle`：未开 addable/editable，无 type 当文本，显式表单项仍可点
+ * - `static`：确认态其它行（quickEdit 关掉）。无 type 走 Amis TableCell 默认 `plain`（行内 `-`），表单项才收成 static
+ * - `idle`：未开 addable/editable，无 type 当 PlainField，显式表单项仍可点
  */
 export function inputTableCellSchema(
   col: SchemaObject,
@@ -165,12 +165,15 @@ export function inputTableCellSchema(
     if (type && !isFormItemType(type) && type !== 'group') {
       return { ...col, label: false }
     }
+    if (!type || type === 'plain' || type === 'tpl' || type === 'text') {
+      return { ...column, type: 'plain', label: false }
+    }
     return { ...column, type: 'static', label: false }
   }
 
   if (mode === 'idle') {
     if (!type || type === 'text' || type === 'tpl' || type === 'plain') {
-      return { ...column, type: 'static', label: false }
+      return { ...column, type: 'plain', label: false }
     }
     return { ...col, label: false }
   }
