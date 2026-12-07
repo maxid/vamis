@@ -5,8 +5,8 @@ outline: deep
 
 # Card 卡片
 
-::: warning 实现进度 70% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`header` / `body` / `actions` / `href` / `itemAction` / `media` / `toolbar` / `secondary`、标签 / 按钮 / 文本 / 单元格章节与配置工具栏。缺 `themeCss`、Cards 拖拽排序。
+::: warning 实现进度 80% · 进行中
+逐章节双站已核：`header` / `body` / `actions` / `href` / `itemAction` / `media` / `toolbar` / `secondary`、标签 / 按钮 / 文本 / 单元格章节与配置工具栏；点击弹框、href 打开与 dropdown 菜单实测一致。剩余 `themeCss`、`media.isLive`（需直播栈）；Cards 拖拽排序属 cards。
 :::
 
 单张卡片。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。

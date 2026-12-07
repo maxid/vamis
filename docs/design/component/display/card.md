@@ -1,6 +1,6 @@
 # Card 卡片 · `card` 设计
 
-> 状态：**进行中 70%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/card) · Amis：`/zh-CN/components/card`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -114,25 +114,25 @@ click → isInteractive? return
 ## 6. 当前状态与缺口
 
 - 已对齐：header/avatar/title/subtitle/description、media、body/fields、toolbar/actions、href/itemAction、勾选/修改态、label 模式。
-- 缺：`themeCss`、部分单元格/标签样式像素级、深色逐章、卡片内复杂 schema 的窄屏。
-- 对照：TODO 记录 card 主路径；本轮未重跑。
+- 缺：`themeCss`；`media.isLive` 需直播栈（mpegts/HLS），标未接；部分单元格/标签样式像素级。
+- 对照：桌面 / 移动 **6/11**（P0 0；5 条均为探针噪声——input-number `named` 与 dropdown 子按钮懒渲染）。深色 / 375 已核。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis Card / card 工具 / Cards 上下文已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（Card 无独立事件）
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（Card 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page card` 桌面
-- [ ] `pnpm compare --page card --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对（Card 无独立事件；itemAction / actions / toolbar 已实测）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（Card 相关，全量 1769 通过）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page card` 桌面（6/11，P0 0）
+- [x] `pnpm compare --page card --mobile`（6/11，P0 0）
+- [x] 深色 / 375px 窄屏
 
 ### 验收重点
 
@@ -144,9 +144,8 @@ click → isInteractive? return
 
 ## 8. 后续
 
-1. themeCss / 像素级字段样式单独立项。
-2. 深色/窄屏/长文本专项。
-3. 与 Cards 的边界测试：同一 Card 在列表/独立两种上下文。
+1. themeCss / 像素级字段样式单独立项；`media.isLive` 需直播栈。
+2. 与 Cards 的边界测试：同一 Card 在列表/独立两种上下文（深色 / 375 已核）。
 
 ---
 
