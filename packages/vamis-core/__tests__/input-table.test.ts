@@ -120,6 +120,31 @@ describe('inputTableCellSchema', () => {
       label: false,
     })
   })
+
+  it('prefers quickEditOnUpdate for existing rows and quickEdit for new rows', () => {
+    const col = {
+      name: 'a',
+      label: 'A',
+      quickEdit: { type: 'input-text' },
+      quickEditOnUpdate: { type: 'input-number', precision: 2 },
+    }
+    expect(inputTableCellSchema(col, 'edit', true)).toEqual({
+      name: 'a',
+      type: 'input-text',
+      label: false,
+    })
+    expect(inputTableCellSchema(col, 'edit', false)).toEqual({
+      name: 'a',
+      type: 'input-number',
+      precision: 2,
+      label: false,
+    })
+    expect(inputTableCellSchema({ ...col, quickEditOnUpdate: false }, 'edit', false)).toEqual({
+      name: 'a',
+      type: 'plain',
+      label: false,
+    })
+  })
 })
 
 describe('inputTableCellMode', () => {

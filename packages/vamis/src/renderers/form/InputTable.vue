@@ -1521,11 +1521,12 @@ watch(
 )
 
 function cellSchema(col: SchemaObject, row: TableRowNode): SchemaObject {
+  const pending = pendingRow.value
   return inputTableCellSchema(col, inputTableCellMode({
     needConfirm: needConfirm.value,
     editing: isPendingRow(row),
     wrapped: wrapped.value || !!pendingRow.value,
-  }))
+  }), !!pending && pending.kind === 'add' && isPendingRow(row))
 }
 
 function isOperationColumn(col: SchemaObject) {
