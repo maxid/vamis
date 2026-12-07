@@ -5,8 +5,8 @@ outline: deep
 
 # Images 图片集
 
-::: warning 实现进度 50% · 进行中
-能平铺
+::: warning 实现进度 58% · 进行中
+缩略图平铺复用 `Image`（`item.image` / `originalSrc`）；`enlargeAble` 放大走共享 ImageGallery，整组 list 进底栏缩略图条（`enlargeWithGallary` 可关）。缺 `displayMode: full` 轮播、瀑布流 `sortType`、删除/排序、`hoverMode`、`themeCss`
 :::
 
 `images` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1668,4 +1668,4 @@ List 的内容、Card 卡片的内容配置同上。
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能平铺。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：缩略图平铺复用 `Image`（`item.image` / `originalSrc`）；`enlargeAble` 放大走共享 ImageGallery，整组 list 进底栏缩略图条（`enlargeWithGallary` 可关）。缺 `displayMode: full` 轮播、瀑布流 `sortType`、删除/排序、`hoverMode`、`themeCss`。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。

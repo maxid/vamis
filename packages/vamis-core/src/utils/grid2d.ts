@@ -81,11 +81,11 @@ export function grid2dTemplate(
   for (const grid of list) {
     const x = axis(grid.x)
     const y = axis(grid.y)
-    if (grid.width != null && grid.width !== '') {
+    if (grid.width) {
       const len = grid2dCssLen(grid.width)
       columns[x - 1] = typeof len === 'number' ? String(len) : len
     }
-    if (grid.height != null && grid.height !== '' && y - 1 < rows.length) {
+    if (grid.height && y - 1 < rows.length) {
       const len = grid2dCssLen(grid.height)
       rows[y - 1] = typeof len === 'number' ? String(len) : len
     }
@@ -100,7 +100,7 @@ export function grid2dContainerStyle(schema: unknown, grids: unknown): Record<st
   const width = rec.width == null || rec.width === '' ? 'auto' : grid2dCssLen(rec.width)
   return {
     display: 'grid',
-    width: typeof width === 'number' ? String(width) : width,
+    width: typeof width === 'number' ? `${width}px` : width,
     columnGap: gap.columnGap,
     rowGap: gap.rowGap,
     gridTemplateColumns: tpl.columns.join(' '),

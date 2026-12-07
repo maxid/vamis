@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   grid2dCellStyle,
   grid2dCols,
+  grid2dContainerStyle,
   grid2dGap,
   grid2dTemplate,
 } from '../src/utils/grid2d'
@@ -24,6 +25,7 @@ describe('grid2dGap', () => {
   it('uses gap for both axes, gapRow/rowGap for rows', () => {
     expect(grid2dGap({ gap: 10, gapRow: 5 })).toEqual({ columnGap: '10px', rowGap: '5px' })
     expect(grid2dGap({ gap: 10, rowGap: 5 })).toEqual({ columnGap: '10px', rowGap: '5px' })
+    expect(grid2dGap({ gap: 10, gapRow: 5, rowGap: 8 })).toEqual({ columnGap: '10px', rowGap: '5px' })
   })
 })
 
@@ -66,5 +68,45 @@ describe('grid2dTemplate', () => {
   it('keeps height auto', () => {
     const tpl = grid2dTemplate({ cols: 1 }, [{ x: 1, y: 1, w: 1, h: 1, height: 'auto' }])
     expect(tpl.rows).toEqual(['auto'])
+  })
+
+  it('ignores zero width/height like Amis truthiness checks', () => {
+    const tpl = grid2dTemplate({ cols: 2, rowHeight: 60 }, [
+      { x: 1, y: 1, w: 1, h: 1, width: 0, height: 0 },
+    ])
+    expect(tpl.columns).toEqual(['1fr', '1fr'])
+    expect(tpl.rows).toEqual(['60px'])
+  })
+
+  it('pins a numeric rowHeight in px', () => {
+    const tpl = grid2dTemplate({ rowHeight: 80 }, [{ x: 1, y: 1, w: 1, h: 2 }])
+    expect(tpl.rows).toEqual(['80px', '80px'])
+  })
+})
+
+describe('grid2dContainerStyle', () => {
+  it('defaults width to auto and joins gaps and templates', () => {
+    expect(
+      grid2dContainerStyle(
+        { cols: 2, gap: 10, gapRow: 5 },
+        [
+          { x: 1, y: 1, w: 1, h: 1 },
+          { x: 2, y: 1, w: 1, h: 1 },
+        ],
+      ),
+    ).toEqual({
+      display: 'grid',
+      width: 'auto',
+      columnGap: '10px',
+      rowGap: '5px',
+      gridTemplateColumns: '1fr 1fr',
+      gridTemplateRows: '3.125rem',
+    })
+  })
+
+  it('adds px to any numeric container width', () => {
+    expect(grid2dContainerStyle({ width: 500 }, []).width).toBe('500px')
+    expect(grid2dContainerStyle({ width: 12.5 }, []).width).toBe('12.5px')
+    expect(grid2dContainerStyle({ width: '50%' }, []).width).toBe('50%')
   })
 })

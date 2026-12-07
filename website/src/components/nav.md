@@ -846,7 +846,7 @@ links:
 | 事件名称  | 事件参数                                                        | 说明                     |
 | --------- | --------------------------------------------------------------- | ------------------------ |
 | loaded    | `items: item[]` 数据源<br/>`item?: object` 懒加载时所点击导航项 | 异步加载数据源完成时触发 |
-| collapsed | `collapsed: boolean` 缩起展开状态                               | 导航缩起展开时触发（未接） |
+| collapsed | `collapsed: boolean` 缩起展开状态                               | 导航缩起展开时触发       |
 | toggled   | `item: object` 导航项数据<br/>`open: boolean` 展开状态          | 点击导航展开按钮时触发   |
 | change    | `value: item[]` 选中导航项数据                                  | 导航项选中有变化时触发   |
 | click     | `item: object` 点击导航项数据                                   | 手动点击导航项时触发     |
@@ -1014,6 +1014,7 @@ links:
   "links": [
     {
       "label": "Nav 1",
+      "to": "/docs/index",
       "icon": "fa fa-user"
     },
     {
@@ -1024,17 +1025,20 @@ links:
           "label": "Nav 2-1",
           "children": [
             {
-              "label": "Nav 2-1-1"
+              "label": "Nav 2-1-1",
+              "to": "/docs/api-2-1-1"
             }
           ]
         },
         {
-          "label": "Nav 2-2"
+          "label": "Nav 2-2",
+          "to": "/docs/api-2-2"
         }
       ]
     },
     {
-      "label": "Nav 3"
+      "label": "Nav 3",
+      "to": "/docs/renderers"
     }
   ],
   "onEvent": {
@@ -1110,8 +1114,6 @@ links:
 | reset       |                                  | 重置导航数据源，和 updateItems 搭配使用，没有经过 updateItems 操作的，执行 reset 无效果 |
 
 ### updateItems / reset
-
-`updateItems` 按 `valueField`（缺省 `label` / `title` / `key`）找到导航项并渲染其 `children`；`reset` 恢复初始数据源。
 
 ```schema: scope="body"
 {
