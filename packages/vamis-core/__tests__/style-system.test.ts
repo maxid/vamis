@@ -261,6 +261,36 @@ describe('style ruler: table primitive', () => {
       expect(ui(name), name).not.toMatch(/text-(?:xs|sm)|bg-muted|text-muted-foreground|font-medium/)
   })
 
+  it('InputTable tree cell FormItem keeps min-content like other table cells', () => {
+    expect(css).toMatch(
+      /\.vamis-input-table__tree-cell > \.vamis-node:has\(> \.vamis-form-item--normal\) \{[^}]*display:\s*inline-block/,
+    )
+    expect(css).toMatch(
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-input-table__tree-cell > \.vamis-node > \.vamis-form-item--normal \{[^}]*minmax\(min-content,\s*1fr\)/,
+    )
+  })
+
+  it('InputTable operation buttons shrink to Amis 12px link icons, not icon-sm 30', () => {
+    expect(css).toMatch(
+      /\.vamis-input-table-actions > \[data-slot="button"\] \{[^}]*min-width:\s*0/,
+    )
+    expect(css).toMatch(
+      /\.vamis-input-table-actions > \[data-slot="button"\] svg \{[^}]*width:\s*var\(--fontSizeSm\)/,
+    )
+  })
+
+  it('InputTable expandSpace is 22px with no extra margin, matching Amis expandBtn2 14+8', () => {
+    expect(css).toMatch(
+      /\.vamis-table__expand-space \{[^}]*width:\s*calc\(var\(--table-expand-btn-w\) \+ var\(--gap-sm\)\)/,
+    )
+    expect(css).not.toMatch(
+      /\.vamis-input-table__tree-cell > \.vamis-table__expand-space,[^}]*margin-right/,
+    )
+    expect(css).not.toMatch(
+      /\.vamis-input-table tr\.is-pending \{\s*background:\s*var\(--table-hover-bg\)/,
+    )
+  })
+
   it('thead cells do not create a stacking context that covers overflow resizers', () => {
     // thead th `z-index:0` 会把下一列 th 盖在上一列 `right:-4px` 的 resizer 上，拖拽点不中。
     expect(css).not.toMatch(
@@ -268,6 +298,7 @@ describe('style ruler: table primitive', () => {
     )
     expect(css).toMatch(/\.vamis-table-wrap tbody \[data-slot="table-cell"\][\s\S]{0,120}z-index:\s*0/)
     expect(css).toContain('--table-index-w: 50px')
+    expect(css).toContain('--table-operation-w: 150px')
   })
 })
 

@@ -35,6 +35,7 @@ import {
   inputTableApplySiblingOrder,
   inputTableCanAddChild,
   inputTableChildPath,
+  inputTableIsPendingPath,
   inputTableDeferApiOf,
   inputTableIsDeferred,
   inputTableRowEventPayload,
@@ -434,6 +435,15 @@ describe('inputTable childrenAddable / nested sibling order', () => {
   it('inserts a new child at path 0 of the parent (Amis index + .-1)', () => {
     expect(inputTableChildPath([0])).toEqual([0, 0])
     expect(inputTableChildPath([1, 2])).toEqual([1, 2, 0])
+  })
+
+  it('matches the pending draft by path, not object identity', () => {
+    const pending = { parentPath: [0], index: 0 }
+    expect(inputTableIsPendingPath('0.0', pending)).toBe(true)
+    expect(inputTableIsPendingPath('0', pending)).toBe(false)
+    expect(inputTableIsPendingPath('1', pending)).toBe(false)
+    expect(inputTableIsPendingPath('2', pending)).toBe(false)
+    expect(inputTableIsPendingPath('0.0', null)).toBe(false)
   })
 
   it('maps scaffold against parent via injectObjectChain parent', () => {

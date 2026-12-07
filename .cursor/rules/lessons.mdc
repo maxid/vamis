@@ -894,6 +894,18 @@ alwaysApply: true
 - 触及：`input-table`
 - 规则：Amis `InputTable.handleSaveTableOrder` / `Table.initDragging`；本文；`useSortableDrag` 不用于 Table / InputTable
 
+### InputTable 草稿按路径认 pending，不要按行对象身份
+- 踩过：`isPendingRow` 用 `row.data === pending.row`。`insertRowAtPath` 会 `{...parent, children}` 换掉父对象；第一个孩子让整表 `isNested` 翻转，第一列 NestedFormScope 的 v-if/v-else 无 key 复用实例，同级行画出输入框和保存/取消。Amis 是 `editIndex === convertToRawPath(item.path)`。
+- 稳定做法：pending 只比路径（`inputTableIsPendingPath`）。`isNested` 只认真实 children / defer（对齐 Amis `store.isNested`），不要用 `childrenAddable` 预画 expand-all / expand-space，否则平铺初始态会多出图标并把 A 列撑宽。第一列 v-if 翻转靠 NestedFormScope 的 `row.id` key 防实例复用。新增孩子后按父路径展开。
+- 触及：`input-table`
+- 规则：Amis `InputTable.tsx` `buildItemProps.quickEditEnabled`；本文
+
+### InputTable 树形首列不要 flex min-width:0，操作列要 sticky 右
+- 踩过：树缩进包一层 `.vamis-input-table__tree-cell { display:flex; min-width:0 }`，last-child 再 `min-width:0`。Form-control 200 地板只打 `td > .vamis-node`，罩不到树细胞里的输入；B 列吃 200、A 列被压成 ~80px，层末孩子行看起来像空的，操作列 `w-[150px]` 也被挤扁。表格 FormItem 的 `minmax(min-content, 1fr)` 若也不打穿树细胞，列仍按静态「a1」收窄，200 地板溢出格子看起来像小方块。Amis 是 `expandBtn2 + * { display:inline-block }` + 操作列 `width:150; fixed:right; nowrap`。
+- 稳定做法：树细胞跟 Amis 一样 inline-block / nowrap，不要 flex 收缩，也不要把树细胞里的 `.vamis-node` 改成 block。200 地板和 FormItem `minmax(min-content, 1fr)` 选择器同步打到 `.vamis-input-table__tree-cell > .vamis-node`。`expandBtn2` 才 `margin-right: 8`，`expandSpace` 是 **22px 且无右边距**（= 14+8），不要给 space 再加 gap-sm。生成操作列钉死 `width/min/max: 150` + sticky 右。操作钮对齐 Amis `OperationField`：link、padding 0、图标 12、`margin 3/10`，不要 `icon-sm` 30 盒——四枚会把 150 列撑出横向滚动，空闲态就画出常显横条。草稿行不要预涂 hover 底：Amis 编辑行是白底，`:hover` 才 brand-10。不要为树形再写 Combo / Form-static 专用宽。
+- 触及：`input-table` `table`
+- 规则：Amis `_table.scss` `expandBtn2` / InputTable `buildColumns` `width:150` `fixed:right`；本文
+
 ### InputTable childrenAddable 不依赖 addable，新孩子永远插成第一个
 - 踩过：把「新增子节点」绑到 `addable` 或当成底部「新增」；`subAddItem(index + '.-1')` 被理解成追加到末尾。表达式若不带行 `index`，`"${a === 'a1' || index === 0}"` 对不上。
 - 稳定做法：`childrenAddable` 独立于 `addable` / `maxLength`；`showTableAddBtn: false` 同时藏行内 plus 和 sub-plus。新孩子 path 是 `inputTableChildPath(parent) = [...parent, 0]`，scaffold 走 `dataMapping(..., { parent })`。按钮 tooltip `Table.subAddRow`「新增孩子」，图标默认 `sub-plus`。pending 时隐藏。操作列 `.vamis-input-table-actions` 必须 nowrap（对齐 Amis `OperationField`），不要 `flex-wrap`，否则 plus / sub-plus / pencil / minus 会折成两行。
