@@ -39,7 +39,7 @@
 - [Remark 标记](remark.md) — `remark` · M 中 · 92%
 - [SearchBox 搜索框](search-box.md) — `search-box` · M 中 · 50%
 - [Sparkline 走势图](sparkline.md) — `sparkline` · M 中 · 45%
-- [Status 状态](status.md) — `status` · M 中 · 75%
+- [Status 状态](status.md) — `status` · M 中 · 80%
 - [Tpl 模板](tpl.md) — `tpl` · L 重 · 92%
 - [Tag 标签](tag.md) — `tag` · M 中 · 90%
 - [Video 视频](video.md) — `video` · XL 特重 · 45%

@@ -5,8 +5,8 @@ outline: deep
 
 # Status 状态
 
-::: warning 实现进度 75% · 进行中
-默认状态列表（成功 / 失败 / 运行中 / 排队中 / 调度中 / 警告 / 信息）、`value` / `name`、`map`（图标）、`labelMap`（文本）、`source` 自定义（label / icon / color / className）、`placeholder`。文档按 Amis 章节重写。
+::: warning 实现进度 80% · 进行中
+逐章节双站已核：默认状态列表（0/1 + 成功 / 失败 / 运行中 / 排队中 / 调度中 等图标与文案）、`value` / `name`、`map`（图标）、`labelMap`（文本）、`source` 自定义（label / icon / color / className）、`placeholder`；表格 mapping 单元格的嵌套 status 会拿到当前行值。余项：默认图标字体外的图标依赖宿主。
 :::
 
 状态展示，一般放在 Table / List 列中表示状态。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -35,17 +35,79 @@ value: 1
 | `info` | 信息 | 信息 |
 
 ```schema: scope="body"
-type: table
-data:
-  items:
-    - value: "success"
-    - value: "pending"
-    - value: "queue"
-    - value: "fail"
-columns:
-  - name: value
-    label: 状态
-    type: status
+{
+    "type": "table",
+    "data": {
+        "items": [
+            {
+                "label": "-",
+                "value": "0",
+                "icon": "fail",
+                "status": 0
+            },
+            {
+                "label": "-",
+                "value": "1",
+                "icon": "success",
+                "status": 1
+            },
+            {
+                "label": "成功",
+                "value": "success",
+                "icon": "success",
+                "status": "success"
+            },
+            {
+                "label": "运行中",
+                "value": "pending",
+                "icon": "rolling",
+                "status": "pending"
+            },
+            {
+                "label": "排队中",
+                "value": "queue",
+                "icon": "warning",
+                "status": "queue"
+            },
+            {
+                "label": "调度中",
+                "value": "schedule",
+                "icon": "schedule",
+                "status": "schedule"
+            },
+            {
+                "label": "失败",
+                "value": "fail",
+                "icon": "fail",
+                "status": "fail"
+            }
+        ]
+    },
+    "columns": [
+        {
+            "name": "value",
+            "label": "默认value值"
+        },
+        {
+            "name": "label",
+            "label": "默认label"
+        },
+        {
+          "name": "icon",
+          "label": "默认icon值"
+        },
+        {
+            "name": "status",
+            "label": "状态",
+            "type": "mapping",
+            "map": {
+                "*": {
+                    "type": "status"
+                }
+            }
+        }
+    ]
+}
 ```
 
 ## 自定义状态图标、文本、颜色
