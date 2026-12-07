@@ -16,7 +16,7 @@ import {
   useData,
   type SchemaObject,
 } from '@vamis/core'
-import GridColumnScope from './GridColumnScope.vue'
+import ColumnFormScope from './ColumnFormScope.vue'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -51,7 +51,7 @@ function colStyle(col: unknown) {
       :class="colClass(col)"
       :style="colStyle(col)"
     >
-      <GridColumnScope
+      <ColumnFormScope
         :mode="gridColumnMode(col)"
         :horizontal="gridColumnHorizontal(col)"
       >
@@ -60,7 +60,7 @@ function colStyle(col: unknown) {
           :key="j"
           :schema="node"
         />
-      </GridColumnScope>
+      </ColumnFormScope>
     </div>
   </div>
 </template>

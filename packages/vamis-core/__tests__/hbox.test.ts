@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   hboxColumnBody,
+  hboxColumnHorizontal,
   hboxColumnLabel,
+  hboxColumnMode,
   hboxColumnStyle,
   hboxColumnVAlign,
   hboxColumnWidthMode,
   hboxGapToken,
   hboxHAlign,
+  hboxSubFormHorizontal,
+  hboxSubFormMode,
   hboxVAlign,
 } from '../src/utils/hbox'
 
@@ -50,6 +54,22 @@ describe('hboxColumnStyle', () => {
   it('puts width/height on the cell and lets style override', () => {
     expect(hboxColumnStyle({ width: 120, height: 40 })).toEqual({ width: 120, height: 40 })
     expect(hboxColumnStyle({ width: 120, style: { width: '30%' } })).toEqual({ width: '30%' })
+  })
+})
+
+describe('hbox column form scope', () => {
+  it('reads column mode and horizontal', () => {
+    expect(hboxColumnMode({ mode: 'row' })).toBe('row')
+    expect(hboxColumnMode({ mode: '' })).toBeUndefined()
+    expect(hboxColumnHorizontal({ horizontal: { left: 4, right: 8 } })).toEqual({ left: 4, right: 8 })
+    expect(hboxColumnHorizontal({ horizontal: 'left' })).toBeUndefined()
+  })
+
+  it('reads root subFormMode and subFormHorizontal as column defaults', () => {
+    expect(hboxSubFormMode({ subFormMode: 'inline' })).toBe('inline')
+    expect(hboxSubFormMode({})).toBeUndefined()
+    expect(hboxSubFormHorizontal({ subFormHorizontal: { leftFixed: true } })).toEqual({ leftFixed: true })
+    expect(hboxSubFormHorizontal({ subFormHorizontal: [] })).toBeUndefined()
   })
 })
 

@@ -5,11 +5,15 @@ import {
   asArray,
   hboxColumnBody,
   hboxColumnLabel,
+  hboxColumnHorizontal,
+  hboxColumnMode,
   hboxColumnStyle,
   hboxColumnVAlign,
   hboxColumnWidthMode,
   hboxGapToken,
   hboxHAlign,
+  hboxSubFormHorizontal,
+  hboxSubFormMode,
   hboxVAlign,
   isVisible,
   resolveClassName,
@@ -18,6 +22,7 @@ import {
   type SchemaObject,
 } from '@vamis/core'
 import { useListItemField } from '../listItemField'
+import ColumnFormScope from '../ColumnFormScope.vue'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
@@ -38,6 +43,14 @@ function colClass(col: unknown) {
 function colStyle(col: unknown) {
   return resolveInlineStyle(hboxColumnStyle(col), data.value)
 }
+
+function colMode(col: unknown) {
+  return hboxColumnMode(col) || hboxSubFormMode(props.schema)
+}
+
+function colHorizontal(col: unknown) {
+  return hboxColumnHorizontal(col) || hboxSubFormHorizontal(props.schema)
+}
 </script>
 
 <template>
@@ -57,23 +70,25 @@ function colStyle(col: unknown) {
       :class="colClass(col)"
       :style="colStyle(col)"
     >
-      <div v-if="asListField" data-vamis-list-field>
-        <label v-if="hboxColumnLabel(col)" class="vamis-list-field__label">{{ hboxColumnLabel(col) }}</label>
-        <div class="vamis-list-field__value">
+      <ColumnFormScope :mode="colMode(col)" :horizontal="colHorizontal(col)">
+        <div v-if="asListField" data-vamis-list-field>
+          <label v-if="hboxColumnLabel(col)" class="vamis-list-field__label">{{ hboxColumnLabel(col) }}</label>
+          <div class="vamis-list-field__value">
+            <SchemaRenderer
+              v-for="(node, j) in hboxColumnBody(col)"
+              :key="j"
+              :schema="node"
+            />
+          </div>
+        </div>
+        <template v-else>
           <SchemaRenderer
             v-for="(node, j) in hboxColumnBody(col)"
             :key="j"
             :schema="node"
           />
-        </div>
-      </div>
-      <template v-else>
-        <SchemaRenderer
-          v-for="(node, j) in hboxColumnBody(col)"
-          :key="j"
-          :schema="node"
-        />
-      </template>
+        </template>
+      </ColumnFormScope>
     </div>
   </div>
 </template>

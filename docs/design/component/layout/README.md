@@ -10,7 +10,7 @@
 - [Flex 布局](flex.md) — `flex` · M 中 · 80%
 - [Grid 水平分栏](grid.md) — `grid` · L 重 · 80%
 - [Grid 2D 布局](grid-2d.md) — `grid-2d` · M 中 · 80%
-- [HBox 布局](hbox.md) — `hbox` · M 中 · 65%
+- [HBox 布局](hbox.md) — `hbox` · M 中 · 80%
 - [Pagination 分页](pagination.md) — `pagination` · M 中 · 92%
 - [PaginationWrapper 分页容器](pagination-wrapper.md) — `pagination-wrapper` · M 中 · 65%
 - [Panel 面板](panel.md) — `panel` · L 重 · 65%

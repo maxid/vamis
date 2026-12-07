@@ -1,5 +1,6 @@
 /** HBox 水平布局。对齐 Amis：默认 gap xs、列均分、width auto/custom、align / valign。 */
 
+import type { FormHorizontal } from './form-horizontal'
 import type { SchemaCollection, SchemaNode, SchemaObject } from '../types'
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -32,6 +33,34 @@ export function hboxVAlign(schema: unknown): string | undefined {
 
 export function hboxColumnVAlign(col: unknown): string | undefined {
   return hboxVAlign(col)
+}
+
+/** Amis HBox 列：`mode` 传给列内未写 mode 的表单项。 */
+export function hboxColumnMode(col: unknown): string | undefined {
+  const mode = asRecord(col).mode
+  return typeof mode === 'string' && mode ? mode : undefined
+}
+
+/** Amis HBox 列：`horizontal` 覆盖列内表单项的 label / 控件分栏。 */
+export function hboxColumnHorizontal(col: unknown): FormHorizontal | undefined {
+  const horizontal = asRecord(col).horizontal
+  return horizontal && typeof horizontal === 'object' && !Array.isArray(horizontal)
+    ? (horizontal as FormHorizontal)
+    : undefined
+}
+
+/** Amis HBox 根：`subFormMode` 作为全列默认。 */
+export function hboxSubFormMode(schema: unknown): string | undefined {
+  const mode = asRecord(schema).subFormMode
+  return typeof mode === 'string' && mode ? mode : undefined
+}
+
+/** Amis HBox 根：`subFormHorizontal` 作为全列默认。 */
+export function hboxSubFormHorizontal(schema: unknown): FormHorizontal | undefined {
+  const horizontal = asRecord(schema).subFormHorizontal
+  return horizontal && typeof horizontal === 'object' && !Array.isArray(horizontal)
+    ? (horizontal as FormHorizontal)
+    : undefined
 }
 
 export function hboxColumnStyle(col: unknown): Record<string, unknown> {

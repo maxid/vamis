@@ -74,7 +74,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Flex 布局](layout/flex.md) — `flex` · M 中 · 80%
 - [Grid 水平分栏](layout/grid.md) — `grid` · L 重 · 80%
 - [Grid 2D 布局](layout/grid-2d.md) — `grid-2d` · M 中 · 80%
-- [HBox 布局](layout/hbox.md) — `hbox` · M 中 · 65%
+- [HBox 布局](layout/hbox.md) — `hbox` · M 中 · 80%
 - [Pagination 分页](layout/pagination.md) — `pagination` · M 中 · 92%
 - [PaginationWrapper 分页容器](layout/pagination-wrapper.md) — `pagination-wrapper` · M 中 · 65%
 - [Panel 面板](layout/panel.md) — `panel` · L 重 · 65%
