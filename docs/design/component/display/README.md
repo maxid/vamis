@@ -8,7 +8,7 @@
 - [Table View 表格视图](table-view.md) — `table-view` · M 中 · 65%
 - [Calendar 日历日程](calendar.md) — `calendar` · M 中 · 88%
 - [Card 卡片](card.md) — `card` · XL 特重 · 80%
-- [Cards 卡片组](cards.md) — `cards` · XL 特重 · 70%
+- [Cards 卡片组](cards.md) — `cards` · XL 特重 · 80%
 - [Carousel 轮播图](carousel.md) — `carousel` · XL 特重 · 45%
 - [Chart 图表](chart.md) — `chart` · XL 特重 · 65%
 - [Code 代码高亮](code.md) — `code` · M 中 · 92%
