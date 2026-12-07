@@ -180,7 +180,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Table2 表格](display/table2.md) — `table2` · XL 特重 · 72%
 - [Table View 表格视图](display/table-view.md) — `table-view` · M 中 · 65%
 - [Calendar 日历日程](display/calendar.md) — `calendar` · M 中 · 88%
-- [Card 卡片](display/card.md) — `card` · XL 特重 · 70%
+- [Card 卡片](display/card.md) — `card` · XL 特重 · 80%
 - [Cards 卡片组](display/cards.md) — `cards` · XL 特重 · 70%
 - [Carousel 轮播图](display/carousel.md) — `carousel` · XL 特重 · 45%
 - [Chart 图表](display/chart.md) — `chart` · XL 特重 · 65%

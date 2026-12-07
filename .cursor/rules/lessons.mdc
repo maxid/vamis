@@ -322,7 +322,7 @@ alwaysApply: true
 
 ### componentId 按 id 跨数据域找；对照探针别把包装层当控件
 - 踩过：`setValue` / `clear` / `reset` 的 `componentId` 原先进 `getComponentByName`，只沿父链向上，form 外的按钮点不到 form 内的表单项（Amis `getComponentById` 会沿 scope 树向下）。示例补 `id` 后，对照 `findNodeEl` 又先按 `#id` 命中 Vamis `.vamis-node` 包装层、Amis 没有 → `rendered` / `value` 假红；`valueAfter` 走 formData 会读到交互前的旧值。
-- 稳定做法：`ScopedContext` 维护全树共享 registry，`getComponentById` 按 id 跨域找（`getComponentByName` 仍只沿父链，和 Amis 一致），`componentId` 动作优先走 id；文档保持 Amis 的 `id` + `componentId` 写法（form 外的按钮也能点 form 内）。对照探针：表单项 `[name]` 未命中时按 `[data-amis-name]` / `[data-name]` 找原生控件，交互后读控件 checked；事件链带 `ajax` 不点（静态服 404 会让两边动作链停在不同位置）；每个用例量测前清残留 toast。对照 `value` 先看 `comp.getValue()`：Amis InputTable 返回 schema `value` prop，不是表单域；同 schema 真实渲染一致时按探针噪声处理，不要改运行时。
+- 稳定做法：`ScopedContext` 维护全树共享 registry，`getComponentById` 按 id 跨域找（`getComponentByName` 仍只沿父链，和 Amis 一致），`componentId` 动作优先走 id；文档保持 Amis 的 `id` + `componentId` 写法（form 外的按钮也能点 form 内）。对照探针：表单项 `[name]` 未命中时按 `[data-amis-name]` / `[data-name]` 找原生控件，交互后读控件 checked；事件链带 `ajax` 不点（静态服 404 会让两边动作链停在不同位置）；每个用例量测前清残留 toast。对照 `value` 先看 `comp.getValue()`：Amis InputTable 返回 schema `value` prop，不是表单域；同 schema 真实渲染一致时按探针噪声处理，不要改运行时。Card actions / toolbar 里的 `dropdown-button` 子按钮只在展开时渲染：静态对照会出现一边 `rendered` / `dialog` false，实测展开后正常，按探针噪声处理。
 - 触及：`switch` `hidden` `componentId` `list` 对照
 - 规则：`packages/vamis-core/src/scoped.ts` `getComponentById`；`packages/vamis-core/src/actions/run.ts`；`packages/vamis-sdk/embed-case.html`
 
