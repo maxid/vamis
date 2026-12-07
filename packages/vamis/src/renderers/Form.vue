@@ -767,9 +767,9 @@ async function submit(closeDialog = true): Promise<boolean> {
     store.data = trimDeep(store.data) as Record<string, any>
   }
   if (!(await validateAsync())) {
-    const pendingMessage = Object.values(store.errors).find((item) => item) || validationFailedMessage()
-    setDialogStatus({ loading: false, error: pendingMessage })
-    env.notify('error', pendingMessage)
+    const message = validationFailedMessage()
+    setDialogStatus({ loading: false, error: message })
+    env.notify('error', message)
     return false
   }
   let remoteOk = true

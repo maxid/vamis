@@ -390,9 +390,11 @@ describe('data chain for form items outside a form', () => {
 
   it('isHead tbody th keeps a gray bottom line (not thead-sep white)', () => {
     const css = read('../../vamis-ui/src/styles.css')
-    const block = css.match(/\.vamis-table-wrap tbody \[data-slot="table-head"\] \{[^}]+\}/)?.[0] ?? ''
-    expect(block).toContain('border-bottom: 1px solid var(--border)')
-    expect(block).not.toContain('border-bottom: 0')
+    const blocks = [
+      ...css.matchAll(/\.vamis-table-wrap tbody \[data-slot="table-head"\] \{[^}]+\}/g),
+    ].map((match) => match[0])
+    expect(blocks.some((block) => block.includes('border-bottom: 1px solid var(--border)'))).toBe(true)
+    expect(blocks.some((block) => block.includes('border-bottom: 0'))).toBe(false)
     expect(css).not.toContain(
       '.vamis-table-wrap tbody > tr:not(:last-child) > [data-slot="table-head"]',
     )
