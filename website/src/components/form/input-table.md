@@ -5,8 +5,8 @@ outline: deep
 
 # InputTable 表格
 
-::: warning 实现进度 79% · 进行中
-能行内编辑，单元格 `radio` 支持整列互斥；无 `type` 列按 `quickEdit` 推断 `input-text` / 静态值，`addable` / `removable` / `editable` 与显式 `operation` 列合并，`children` 行树可逐级展开。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才写表单；`addApi` / `updateApi` / `deleteApi` 失败不 persist。行内校验、min/max、列 unique 与稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接。表头 chrome 套 `.vamis-table-wrap`：默认列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽已接。`rowClick` / `rowDbClick` / `rowMouseEnter` / `rowMouseLeave` 与 Table `deferApi` 子行懒加载已接。桌面 / 移动对照见 TODO；未逐章节双站核完所以不进 80%
+::: warning 实现进度 80% · 进行中
+能行内编辑，单元格 `radio` 支持整列互斥；无 `type` 列按 `quickEdit` 推断 `input-text` / 静态值，`addable` / `removable` / `editable` 与显式 `operation` 列合并，`children` 行树可逐级展开。`needConfirm` 默认对新增和已有行都走 check / close 草稿，确认才写表单；`addApi` / `updateApi` / `deleteApi` 失败不 persist。行内校验、min/max、列 unique 与稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接。表头 chrome 套 `.vamis-table-wrap`：默认列宽拖拽、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽已接。`rowClick` / `rowDbClick` / `rowMouseEnter` / `rowMouseLeave` 与 Table `deferApi` 子行懒加载已接。桌面 / 移动对照见 TODO；逐章节双站已核，剩余为全局 helper 色差（`bg-success` 走 `--success`）
 :::
 
 `input-table` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
