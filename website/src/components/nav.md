@@ -5,8 +5,8 @@ outline: deep
 
 # Nav 导航
 
-::: warning 实现进度 55% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`links` / `source`、默认 `stacked`、`stacked: false` 横排、多级 `children` / `unfolded`、`active`、URL `icon`。缺 overflow 收纳、缩起、搜索、拖拽排序、itemBadge。
+::: warning 实现进度 65% · 进行中
+主路径、数据源与事件动作已接：`links` / `source`（Api 与纯变量）、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、分隔线 / 分组、`click` / `toggled` / `change` / `loaded`、`updateItems` / `reset`。未接 overflow 收纳、`collapsed` 缩起、`searchable`、`draggable`、`itemActions` / `itemBadge`、`mode: float/panel`；未进 80%。
 :::
 
 用来展示链接导航。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -100,7 +100,7 @@ links:
 
 ## 懒加载
 
-可以一次只加载部分层级，更深层次的选项可以标记为 `defer` 为 true，这样只有点开的时才会加载。
+可以一次只加载部分层级，更深层次的选项可以标记为 `defer` 为 true，这样只有点开的时才会加载。`deferApi` 缺省沿用 `source`；加载完成派发 `loaded`，返回的远程 `value` 在文档预览里不自动跳转。
 
 ```schema: scope="body"
 {
@@ -111,6 +111,8 @@ links:
 ```
 
 ## 更多操作
+
+暂未接入 `draggable` / `saveOrderApi` / `itemActions`，示例只校验基础导航。
 
 ```schema: scope="body"
 {
@@ -150,6 +152,8 @@ links:
 ```
 
 ## 悬浮导航
+
+未接 `mode: float`，示例按内联列表渲染。
 
 可以通过设置`mode`属性来控制导航模式，不设置默认为内联导航模式
 
@@ -196,6 +200,8 @@ links:
 ```
 
 ## 悬浮面板模式
+
+未接 `mode: panel`，示例按内联列表渲染。
 
 设置`mode`属性为 panel，开启悬浮面板模式，最多支持 3 级菜单
 
@@ -437,6 +443,8 @@ links:
 ```
 
 ## 导航缩起
+
+`collapsed` 与 `collapsed` 事件未接，示例按展开列表渲染。
 
 `collapsed`属性控制导航的展开和缩起，缩起状态下，导航内容仅展示图标或第一个文字，悬浮展开全部内容或子导航项
 
@@ -729,6 +737,8 @@ links:
 
 ## 搜索导航项
 
+`searchable` / `searchConfig` 未接，示例按普通列表渲染。
+
 开启`"searchable": true`后，支持搜索当前数据源内的导航项，支持自定义匹配函数[`NavMatchFunc`](#navmatchfunc)，如果不设置默认模糊匹配导航对象中的`label`, `title` 和 `key` 字段。
 
 ```schema: scope="body"
@@ -802,17 +812,31 @@ links:
 |--------|------|--------|------|
 | type | `string` | `"nav"` | 指定为 Nav |
 | stacked | `boolean` | `true` | `false` 横排 |
-| mode | `string` | `inline` | `horizontal` 也横排。悬浮面板未接 |
-| source | 表达式 / Api | | 动态 links。远程 api 未接 |
+| mode | `string` | `inline` | `horizontal` 也横排。`float` / `panel` 未接 |
+| source | 表达式 / Api | | 动态 links；远程返回 `links` / `options` / `items` / `rows`，纯变量按本地数组 |
+| deferApi | Api | | 懒加载子级，缺省沿用 `source` |
 | links | `Array` | | 链接集合 |
+| valueField | `string` | | `updateItems` 按该字段匹配；缺省 `label` / `title` / `key` |
+| defaultOpenLevel | `number` | | 默认展开到的层级 |
+| level | `number` | | 最大展示层级；到达该层的点击只选中不跳转 |
+| accordion | `boolean` | `false` | 手风琴，同时只展开一条分支 |
+| indentSize | `number` | `16` | 每级缩进 |
+| expandIcon | `string` / Schema | | 展开按钮图标 |
+| expandPosition | `string` | `before` | `after` 放到文字后 |
 | links[].label | `string` | | 名称 |
 | links[].to | 模板 | | 地址 |
+| links[].target | `string` | | `_blank` 新窗口 |
 | links[].icon | `string` | | 含 `/` 当图片 |
+| links[].key / value | `string` | | 唯一标识；缺省用 `label` |
+| links[].active / activeOn | `boolean` / 表达式 | | 高亮；文档预览不读 URL |
 | links[].children | `Array` | | 子链接 |
 | links[].unfolded | `boolean` | | 初始展开 |
-| links[].active | `boolean` | | 高亮 |
+| links[].disabled / disabledTip | `boolean` / `string` | | 禁用与提示（原生 `title`） |
+| links[].mode | `string` | | `divider` / `group` |
+| links[].defer | `boolean` | | 首次点开才加载子级 |
 | collapsed | `boolean` | | 缩起，尚未接入 |
 | overflow | `object` | | 横排收纳，尚未接入 |
+| searchable | `boolean` | | 导航项搜索，尚未接入 |
 | className | `string` | | 打在宿主 |
 
 ## 事件表
@@ -822,7 +846,7 @@ links:
 | 事件名称  | 事件参数                                                        | 说明                     |
 | --------- | --------------------------------------------------------------- | ------------------------ |
 | loaded    | `items: item[]` 数据源<br/>`item?: object` 懒加载时所点击导航项 | 异步加载数据源完成时触发 |
-| collapsed | `collapsed: boolean` 缩起展开状态                               | 导航缩起展开时触发       |
+| collapsed | `collapsed: boolean` 缩起展开状态                               | 导航缩起展开时触发（未接） |
 | toggled   | `item: object` 导航项数据<br/>`open: boolean` 展开状态          | 点击导航展开按钮时触发   |
 | change    | `value: item[]` 选中导航项数据                                  | 导航项选中有变化时触发   |
 | click     | `item: object` 点击导航项数据                                   | 手动点击导航项时触发     |
@@ -990,7 +1014,6 @@ links:
   "links": [
     {
       "label": "Nav 1",
-      "to": "/docs/index",
       "icon": "fa fa-user"
     },
     {
@@ -1001,20 +1024,17 @@ links:
           "label": "Nav 2-1",
           "children": [
             {
-              "label": "Nav 2-1-1",
-              "to": "/docs/api-2-1-1"
+              "label": "Nav 2-1-1"
             }
           ]
         },
         {
-          "label": "Nav 2-2",
-          "to": "/docs/api-2-2"
+          "label": "Nav 2-2"
         }
       ]
     },
     {
-      "label": "Nav 3",
-      "to": "/docs/renderers"
+      "label": "Nav 3"
     }
   ],
   "onEvent": {
@@ -1090,6 +1110,8 @@ links:
 | reset       |                                  | 重置导航数据源，和 updateItems 搭配使用，没有经过 updateItems 操作的，执行 reset 无效果 |
 
 ### updateItems / reset
+
+`updateItems` 按 `valueField`（缺省 `label` / `title` / `key`）找到导航项并渲染其 `children`；`reset` 恢复初始数据源。
 
 ```schema: scope="body"
 {
@@ -1181,4 +1203,7 @@ links:
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 未接 overflow、缩起、搜索、拖拽、`itemBadge`、悬浮面板、`deferApi`。
+- 已接：`source`（Api / 纯变量）、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、`updateItems` / `reset`、`click` / `toggled` / `change` / `loaded`。
+- 未接：`overflow` 收纳、`collapsed` 缩起与 `collapsed` 事件、`searchable` / `searchConfig`、`draggable` / `saveOrderApi`、`itemActions` / `itemBadge`、`mode: float` / `mode: panel`。
+- 差异行为：远程 `source` 返回的 `value` 不自动跳转（文档预览会整页刷新）；父项点击只展开/收起，不跳转；`expandIcon` 的内置名未注册时回落默认箭头；`disabledTip` 用原生 `title` 兜底；文档预览按 `active` / `activeOn` 命中，不读 URL。
+- 对照备注：桌面 / 移动均 **17/19**（P0 0）。2 条失败是静态对照服无 `/api/options/nav`、以及 Amis 探针按 id/name/label 找不到 nav 的噪声，见对照报告。

@@ -2086,3 +2086,11 @@ alwaysApply: true
 - 稳定做法：逐个 `el.scrollIntoView({block:'center'})`，或对滚动祖先设 `scrollTop` 并 `dispatchEvent(new Event('scroll'))`，每个示例等 ~1s；不要在快滚后立刻取 DOM。Flex 页 13 个容器、Grid 页 6 个 grid 都能稳定挂出来。
 - 触及：playground 文档核对
 - 规则：本文；`packages/vamis-core/src/LazyComponent.vue`
+
+### Nav：自派 click 的渲染器要在宿主转发里排除；纯变量 source 不要当 API
+- 踩过：Nav 项点击既走 `emitEvent('click', { item })`，又被 `SchemaRenderer` 的宿主 click 转发派发一次；第二次 `event.data.item` 为空，toast 出现两条。Amis 没有宿主 DOM 转发，Nav 自己派发带 `item` 的 click。另一个坑：`source: "${items}"` 被 `isEffectiveApi` 当 API 发出请求，归一成 0 links；defer URL 里的 `${value}` 却是合法模板，不能一起拦。
+- 稳定做法：自派 DOM click 的渲染器（如 `nav`）加进 `SELF_CLICK_TYPES`；宿主转发只服务没有自派 DOM 事件的壳。`loadSource` 前用 `/^\s*\$\{[^}]+\}\s*$/` 拦纯变量 source，按本地 links 渲染；`deferApi` 只在整串是纯变量时跳过。
+- 踩过：`VamisSpinnerMark` 模板首行是注释，dev 编译下 class fallthrough 丢失（build 正常），`.vamis-nav__spinner` 尺寸不生效。给 chrome 图标套带 class 的 span，不要依赖组件 class 透传。
+- 对照噪声：静态对照服没有 `/api/options/nav`；Amis 请求失败不渲染，Vamis 宽松 fetch 把空 404 当成功并派发 `loaded`。Amis nav 探针只按 id/name/label 找 DOM，带 `source` 的 nav 没有这些线索 → 2 条 false。不要为对照改运行时，也不要给 nav 加 class 兜底（会把 root 字体与折叠文本算进来，失败更多）。
+- 触及：`nav`
+- 规则：本文；Amis `Nav.tsx` `handleSelect` / `WithRemoteConfig.tsx`；`packages/vamis-core/src/SchemaRenderer.vue` `SELF_CLICK_TYPES`

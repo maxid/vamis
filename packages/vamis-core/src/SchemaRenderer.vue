@@ -22,6 +22,7 @@ const SELF_CLICK_TYPES = new Set([
   'button',
   'submit',
   'reset',
+  'nav',
   'input-text',
   'input-email',
   'input-password',
