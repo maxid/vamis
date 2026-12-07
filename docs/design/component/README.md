@@ -93,7 +93,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Custom 自定义组件](functional/custom.md) — `custom` · M 中 · 15%
 - [DropDownButton 下拉按钮](functional/dropdown-button.md) — `dropdown-button` · L 重 · 88%
 - [Service 功能型容器](functional/service.md) — `service` · XL 特重 · 70%
-- [Nav 导航](functional/nav.md) — `nav` · XL 特重 · 55%
+- [Nav 导航](functional/nav.md) — `nav` · XL 特重 · 65%
 - [AnchorNav 锚点导航](functional/anchor-nav.md) — `anchor-nav` · L 重 · 55%
 - [TooltipWrapper 文字提示容器](functional/tooltip.md) — `tooltip-wrapper` · L 重 · 92%
 - [PopOver 弹出提示](functional/popover.md) — `popOver` · L 重 · 90%

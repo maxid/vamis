@@ -10,7 +10,7 @@
 - [Custom 自定义组件](custom.md) — `custom` · M 中 · 15%
 - [DropDownButton 下拉按钮](dropdown-button.md) — `dropdown-button` · L 重 · 88%
 - [Service 功能型容器](service.md) — `service` · XL 特重 · 70%
-- [Nav 导航](nav.md) — `nav` · XL 特重 · 55%
+- [Nav 导航](nav.md) — `nav` · XL 特重 · 65%
 - [AnchorNav 锚点导航](anchor-nav.md) — `anchor-nav` · L 重 · 55%
 - [TooltipWrapper 文字提示容器](tooltip.md) — `tooltip-wrapper` · L 重 · 92%
 - [PopOver 弹出提示](popover.md) — `popOver` · L 重 · 90%

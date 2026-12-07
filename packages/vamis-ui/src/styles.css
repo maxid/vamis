@@ -13549,29 +13549,171 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   white-space: pre-wrap;
 }
 
+.vamis-nav {
+  --nav-item-height: 40px;
+  --nav-item-height-horizontal: 50px;
+  --nav-arrow-size: 10px;
+  --nav-hover-bg: var(--colors-neutral-fill-9);
+  --nav-active-bg: var(--colors-neutral-fill-8);
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.vamis-nav__status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gap-sm) 0;
+  color: var(--primary);
+}
+.vamis-nav__menu {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vamis-nav__menu--stacked {
+  flex-direction: column;
+}
+.vamis-nav__menu--horizontal {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
 .vamis-nav__item {
-  padding: var(--gap-xs) var(--gap-base);
-  font: inherit;
+  position: relative;
+  min-width: 0;
+}
+.vamis-nav--horizontal .vamis-nav__item {
+  flex: none;
+}
+.vamis-nav__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--nav-item-height);
+  padding: 0 16px;
+  font-family: inherit;
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
   color: var(--text-color);
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: var(--radius);
   cursor: pointer;
 }
-.vamis-nav__item:hover {
-  background: var(--select-option-hover-bg);
+.vamis-nav--horizontal .vamis-nav__link {
+  height: var(--nav-item-height-horizontal);
+  white-space: nowrap;
 }
-.vamis-nav__item.is-active,
-.vamis-nav__item.is-active:hover {
-  background: var(--primary);
-  color: var(--primary-foreground);
+.vamis-nav--stacked .vamis-nav__link:hover {
+  background: var(--nav-hover-bg);
 }
-.vamis-nav__item:disabled {
-  color: var(--text-muted);
+.vamis-nav--horizontal .vamis-nav__link:hover {
+  color: var(--primary);
+}
+.vamis-nav__link:disabled,
+.vamis-nav__link:disabled:hover {
+  color: var(--colors-neutral-text-6);
+  background: transparent;
   cursor: not-allowed;
+}
+.vamis-nav--stacked .vamis-nav__item.is-active > .vamis-nav__link {
+  color: var(--primary);
+  background: var(--nav-active-bg);
+}
+.vamis-nav--stacked .vamis-nav__item.is-active > .vamis-nav__link::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--primary);
+}
+.vamis-nav--horizontal .vamis-nav__item.is-active > .vamis-nav__link {
+  color: var(--primary);
+}
+.vamis-nav--horizontal .vamis-nav__item.is-active > .vamis-nav__link::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--primary);
+}
+.vamis-nav__arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--nav-arrow-size);
+  height: var(--nav-arrow-size);
+  margin-right: 10px;
+  color: inherit;
+  transition: transform 0.15s ease;
+}
+.vamis-nav__arrow.is-open {
+  transform: rotate(90deg);
+}
+.vamis-nav__link--arrow-after .vamis-nav__arrow {
+  order: 2;
+  margin-right: 0;
+  margin-left: 10px;
+}
+.vamis-nav__arrow svg {
+  width: var(--nav-arrow-size);
+  height: var(--nav-arrow-size);
+  fill: currentColor;
+}
+.vamis-nav__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--fontSizeBase);
+  height: var(--fontSizeBase);
+  margin-right: 8px;
+  font-size: var(--fontSizeBase);
+}
+.vamis-nav__icon img,
+.vamis-nav__icon svg {
+  width: var(--fontSizeBase);
+  height: var(--fontSizeBase);
+}
+.vamis-nav__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vamis-nav__spinner {
+  display: inline-flex;
+  flex: none;
+  width: var(--fontSizeBase);
+  height: var(--fontSizeBase);
+}
+.vamis-nav__arrow .vamis-nav__spinner {
+  width: var(--nav-arrow-size);
+  height: var(--nav-arrow-size);
+}
+.vamis-nav__group {
+  margin: 12px 0 4px;
+  padding: 0 10px 0 16px;
+  font-size: var(--fontSizeSm);
+  line-height: 20px;
+  color: var(--colors-neutral-text-5);
+}
+.vamis-nav__divider {
+  height: 1px;
+  margin: 0 16px 4px;
+  padding: 0;
+  background: var(--border);
+  list-style: none;
 }
 
 /* 桌面 Form 面板对齐 Amis Panel-heading / Panel-footer + Panel-btnToolbar。不要吃 CardHeader/Footer 的 px-4 py-3。 */
