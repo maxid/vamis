@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-07（汇总 **66%**、≥80% **61**、≥50 **112**；已完成 13；测试 **1797**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**（均 P0 0）；nav 桌面 / 移动 **17/19**（P0 0；2 条探针噪声）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-07（汇总 **66%**、≥80% **62**、≥50 **112**；已完成 13；测试 **1801**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**、hbox 桌面 / 移动 **6/6**（均 P0 0）；nav 桌面 / 移动 **17/19**（P0 0；2 条探针噪声）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -66,13 +66,13 @@
 
 | 分类 | 已完成 / 总数 | 进行中 | 未开始 | 平均进度 | ≥50%（主路径可用） | ≥80%（接近标准） |
 |------|---------------|--------|--------|----------|-------------------|------------------|
-| 布局 | 1 / 15 | 14 | 0 | 77% | 15 | 6 |
+| 布局 | 1 / 15 | 14 | 0 | 79% | 15 | 7 |
 | 功能 | 0 / 12 | 12 | 0 | 73% | 11 | 7 |
 | 数据输入 | 7 / 72 | 65 | 0 | 62% | 45 | 24 |
 | 数据展示 | 2 / 44 | 42 | 0 | 63% | 32 | 17 |
 | 反馈 | 3 / 5 | 2 | 0 | 92% | 5 | 4 |
 | 其他 | 0 / 7 | 7 | 0 | 58% | 4 | 2 |
-| **合计** | **13 / 155** | **142** | **0** | **66%** | **112** | **60** |
+| **合计** | **13 / 155** | **142** | **0** | **66%** | **112** | **61** |
 
 侧栏已无未开始项。当前已完成 `container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`；`page` 因 `pullRefresh` 未接按标准降为进行中。2026-11-16 把「主路径 + 缺 themeCss」顶到 80%+ 的一批打回 40–70%（布局壳、包装器、对照大面积失败）。≥80 只留给双站核过、剩余缺口可数的项。
 
@@ -128,7 +128,7 @@
 | `textarea` | 92% | 已核 | 2026-11-26。桌面 counter / readOnly / clear / reset 焦点、375px 无边框 16/24 与深色已核；无独立浮层 |
 | `editor` `code` `diff-editor` | 85% / 92% / 65% | 未核 | Monaco 有自己的 vs-dark |
 | `collapse` / `tabs` / `portlet` | 70% / 95% / 65% | tabs 已核 | 2026-11-13。`showTip` 深色 tooltip 底 `#182230` / 字 `#f7f8fa`，不写死白盒。collapse / portlet 未核 |
-| `panel` `wrapper` `flex` `grid` `grid-2d` `hbox` | panel 76%，grid-2d 80%，其余 65% | panel 已核 2026-12-03；grid-2d 无自有配色；其余未核 | panel 色档走 `--primary` 等 token，深色标题栏跟品牌色 |
+| `panel` `wrapper` `flex` `grid` `grid-2d` `hbox` | panel 76%，flex / grid / grid-2d / hbox 80%，wrapper 65% | panel 已核 2026-12-03；flex / grid / grid-2d / hbox 已核 2026-12-07；wrapper 未核 | panel 色档走 `--primary` 等 token，深色标题栏跟品牌色；hbox 无自有配色 |
 | `divider` `pagination` `pagination-wrapper` `switch-container` | 65% / 98% / 65% / 65% | pagination 已核；其余未核 | |
 | `button-group` | 92% | 已核 | 邻钮 1px 负缝打在 `.vamis-node`，hover 抬 wrapper；无独立浮层 |
 | `table-view` | 65% | 未核 | |
@@ -137,7 +137,7 @@
 
 ---
 
-## 布局（1/15，均 78%）
+## 布局（1/15，均 79%）
 
 侧栏 14 项 + 文档有页但未进侧栏的 `switch-container`。
 
@@ -150,7 +150,7 @@
 | `flex` | Flex 布局 | `/components/flex` | `/zh-CN/components/flex` | 进行中 | 80% | 全部章节双站已核：默认 `center` / `stretch` / `center` / `row` 与 Amis defaultProps 一致，`justify` 六档、`alignItems` 三档、`direction` row/column、`mobile` 窄屏合并（375 下方向示例与 Amis 13 个容器逐一相同）、`items` / `body` 与子节点样式。对照桌面 / 移动 **35/35**（P0 0）；深色 / 浅色 / 375 已核。余 `themeCss`、整树 `envOverwrite`（只合本节点 `mobile`） | P0 |
 | `grid` | Grid 水平分栏 | `/components/grid` | `/zh-CN/components/grid` | 进行中 | 80% | 全部章节双站已核：均分列、`md`/`xs`/`sm`/`lg` 1–12 与 `auto`、`gap` 六档（Amis 16px gutter 折半 padding + 负 margin）、`align` / `valign`、列 `valign`、`columnClassName` / `style`。列 `mode` / `horizontal` 已接：按列提供表单上下文，列内未写同名属性的表单项继承（新增 core / SDK 回归与活示例）。对照桌面 / 移动 **56/56**（P0 0）；深色 / 浅色已核。余 `themeCss` | P0 |
 | `grid-2d` | Grid 2D 布局 | `/components/grid-2d` | `/zh-CN/components/grid-2d` | 进行中 | 80% | 全部章节双站已核：`x/y/w/h`、`cols`、列宽/行高（含 `height: auto`）、`gap` / `gapRow`（`rowGap` 别名）、`align` / `valign`、`visible` 过滤与 `body` 子 schema；文档重复章节 / 顺序 / 损坏示意图已修，基本用法补齐 4 格。对照桌面 / 移动 **5/5**（P0 0）；余 `themeCss` | P0 |
-| `hbox` | HBox 布局 | `/components/hbox` | `/zh-CN/components/hbox` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：列均分、`width` / `auto`、默认 `gap: xs`、`align` / `valign`、`columnClassName`。缺 `themeCss`、列 `mode` / `horizontal` | P0 |
+| `hbox` | HBox 布局 | `/components/hbox` | `/zh-CN/components/hbox` | 进行中 | 80% | 全部章节双站已核：列均分、`width` / `auto` / 数字、默认 `gap: xs` 六档（负 margin + 半 padding）、`align` / `valign`、`columnClassName` / `style`、ListItem 字段模式。列 `mode` / `horizontal` 与根 `subFormMode` / `subFormHorizontal` 已接：每列经共享 `ColumnFormScope` 覆盖表单上下文并回落外层 Form（新增 core / SDK 回归与活示例）。Amis HBox 源码无 `themeCss`；字符串列 Vamis 渲染文本为增强。对照桌面 / 移动 **6/6**（P0 0）；深色 / 浅色 / 375 已核 | P0 |
 | `pagination` | Pagination 分页 | `/components/pagination` | `/zh-CN/components/pagination` | 进行中 | 98% | 主路径与双站已核：layout / mode / size / buttonType、total·perPage、省略号与跳页上限、change 的 setValue / reload 联动；mobileUI 使用箭头 + 输入，支持方向键 / 回车。perPage 复用 Vamis Select，盒模型 / 文字 / 色号已核；缺 `themeCss` | P0 |
 | `pagination-wrapper` | PaginationWrapper 分页容器 | `/components/pagination-wrapper` | `/zh-CN/components/pagination-wrapper` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`inputName` / `outputName` 客户端切片、`perPage`、`position`、内嵌 `pagination`。缺 `themeCss`；CRUD `loadDataOnce` 仍属 D10 | P0 |
 | `panel` | Panel 面板 | `/components/panel` | `/zh-CN/components/panel` | 进行中 | 76% | 主路径可交互（未逐章节两站核完，不进 80%）：`title` / `header` / `body` / `footer` / `actions`、`affixFooter`、区域 `*ClassName`、Amis 控制区类名、`subFormMode` / `subFormHorizontal`、`Panel--primary` 等色档已接。移动端 Form 面板契约已接；缺 `themeCss` | P0 |
@@ -518,7 +518,7 @@ flowchart LR
 | 94 | `grid-nav` | `icon`、`link`、`tpl` | 9 | 0 | 9 | 9 | P2 | 进行中 | 50% |
 | 95 | `collapse` / `collapse-group` | `container`、`tpl` | 8 | 0 | 8 | 8 | P2 | 进行中 | 70% |
 | 96 | `grid-2d` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
-| 97 | `hbox` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 65% |
+| 97 | `hbox` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 98 | `wrapper` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 65% |
 | 99 | `switch-container` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 65% |
 | 100 | `button-toolbar` | `action`、`container` | 7 | 0 | 7 | 7 | P2 | 进行中 | 60% |
@@ -668,7 +668,7 @@ flowchart LR
 | 5 | 布局 | Flex 布局 | `flex` | P1 | M 中 | 252 | 45 | 1 | 子 Schema | [设计](../../design/component/layout/flex.md) |
 | 6 | 布局 | Grid 水平分栏 | `grid` | P1 | L 重 | 333 | 58 | 1 | 数据域/子 Schema | [设计](../../design/component/layout/grid.md) |
 | 7 | 布局 | Grid 2D 布局 | `grid-2d` | P2 | M 中 | 232 | 34 | 1 | 数据域/子 Schema | [设计](../../design/component/layout/grid-2d.md) |
-| 8 | 布局 | HBox 布局 | `hbox` | P2 | M 中 | 226 | 79 | 1 | 数据域/子 Schema | [设计](../../design/component/layout/hbox.md) |
+| 8 | 布局 | HBox 布局 | `hbox` | P2 | M 中 | 226 | 94 | 1 | 数据域/子 Schema | [设计](../../design/component/layout/hbox.md) |
 | 9 | 布局 | Pagination 分页 | `pagination` | P1 | M 中 | 143 | 235 | 1 | 数据域/浮层/动作 | [设计](../../design/component/layout/pagination.md) |
 | 10 | 布局 | PaginationWrapper 分页容器 | `pagination-wrapper` | P2 | M 中 | 143 | 78 | 2 | 数据域/子 Schema | [设计](../../design/component/layout/pagination-wrapper.md) |
 | 11 | 布局 | Panel 面板 | `panel` | P1 | L 重 | 435 | 99 | 3 | 数据域/子 Schema | [设计](../../design/component/layout/panel.md) |

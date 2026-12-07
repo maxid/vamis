@@ -48,7 +48,7 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 ## 4. 架构
 
 - [`Grid.vue`](../../../../packages/vamis/src/renderers/Grid.vue)：columns/gridColumnClass/gap/align。
-- [`GridColumnScope.vue`](../../../../packages/vamis/src/renderers/GridColumnScope.vue)：列内表单 `mode` / `horizontal` 上下文。
+- [`ColumnFormScope.vue`](../../../../packages/vamis/src/renderers/ColumnFormScope.vue)：Grid / HBox 共用的列内表单 `mode` / `horizontal` 上下文。
 - [`grid.ts`](../../../../packages/vamis-core/src/utils/grid.ts)：档位/gap/mode/horizontal 纯函数。
 - [`SchemaRenderer`](../../../../packages/vamis-core/src/SchemaRenderer.vue)：列 body。
 
