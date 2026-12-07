@@ -156,11 +156,16 @@ export type InputTableCellMode = 'edit' | 'static' | 'idle'
 export function inputTableCellSchema(
   col: SchemaObject,
   mode: InputTableCellMode = 'edit',
+  createMode = false,
 ): SchemaObject {
   const type = String(col.type || '')
   if (type === 'operation') return { ...col, label: false }
 
-  const { quickEdit, ...column } = col
+  // Amis：更新态（非新建行）优先用 quickEditOnUpdate，新建行仍用 quickEdit。
+  const quickEdit = !createMode && Object.prototype.hasOwnProperty.call(col, 'quickEditOnUpdate')
+    ? col.quickEditOnUpdate
+    : col.quickEdit
+  const { quickEdit: _quickEdit, quickEditOnUpdate: _quickEditOnUpdate, ...column } = col
   if (quickEdit === false || mode === 'static') {
     if (type && !isFormItemType(type) && type !== 'group') {
       return { ...col, label: false }
