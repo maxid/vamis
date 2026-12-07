@@ -1949,6 +1949,12 @@ alwaysApply: true
 - 触及：`form` 事件动作
 - 规则：Amis `Form.tsx` `onSuccess` / `form.ts` `saveRemote`；`packages/vamis/src/renderers/Form.vue`
 
+### 表格 mapping 单元格把列名换成 value
+- 踩过：`{name:'status', type:'mapping', map:{'*':{type:'status'}}}` 在表格里状态列只显示 `-`；单元格把列 `name` 换成 `value`，嵌套 schema 拿不到行值。
+- 稳定做法：Mapping 的 `labelSchema` 在嵌套 schema 无 name/value/tpl 时补当前 key 作为 `value`；Status 自身支持 `schema.data` 回退取值。不要为此让 SchemaRenderer 把 `schema.data` 合并进所有渲染器的 data——会破坏 Form 的隐藏清值契约（`clears hidden values…` 回归）。
+- 触及：`mapping` `status`
+- 规则：Amis `Mapping.tsx` `label = {name, ...label}` / `Status.getPropValue`；`packages/vamis-core/src/SchemaRenderer.vue`
+
 ### 无 actionType 的 target 按钮动作归一为 button
 - 踩过：`{type:'button', target:'theFormula'}` 手动应用公式不生效；Action 的 `actionKind` 归一成 `button`，`Formula.doAction` 只认 apply/reload/空。
 - 稳定做法：组件 `doAction` 被 target 调用时按 Amis 语义执行（Formula 一律重算写值），不要只认少数 actionType。target 解析走 `getComponentByName`（父链），与 `componentId` 的全树 registry 分开。

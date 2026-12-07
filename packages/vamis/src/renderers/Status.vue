@@ -30,7 +30,16 @@ const ICONS: Record<string, string> = {
 
 const raw = computed(() => {
   let value = props.schema.value
-  if (value == null) value = props.schema.name ? data.value[String(props.schema.name)] : undefined
+  if (value == null && props.schema.name) {
+    const key = String(props.schema.name)
+    value = data.value[key]
+    // Amis 渲染器自带 schema.data 时也能按 name 取值（动态数据示例）。
+    const schemaData =
+      props.schema.data && typeof props.schema.data === 'object' && !Array.isArray(props.schema.data)
+        ? (props.schema.data as Record<string, unknown>)
+        : null
+    if (value == null && schemaData && key in schemaData) value = schemaData[key]
+  }
   if (typeof value === 'boolean') return value ? 1 : 0
   if (value != null && value !== '' && /^\d+$/.test(String(value))) return parseInt(String(value), 10) || 0
   return value

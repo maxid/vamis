@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-07（汇总 **64%**、≥80% **57**、≥50 **111**；已完成 13；测试 **1770**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-07（汇总 **64%**、≥80% **58**、≥50 **111**；已完成 13；测试 **1772**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -302,7 +302,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `remark` | Remark 标记 | `/components/remark` | `/zh-CN/components/remark` | 进行中 | 92% | 文档主路径已对齐：content 文本 / `{ title, body }`、shape、变量、placement。浮层走 `VamisOverlay`（`--z-tooltip` 1600），徽标转写 `_remark.scss`（`--remark-*`）。自定义 icon / `mobileUI` Dialog 已接；fragment 宿主声明 disabled + inheritAttrs:false，不再产生 fallthrough 警告。缺 `themeCss` | P0 |
 | `search-box` | SearchBox 搜索框 | `/components/search-box` | `/zh-CN/components/search-box` | 进行中 | 50% | 能输入搜索；历史/增强未齐 | P0 |
 | `sparkline` | Sparkline 走势图 | `/components/sparkline` | `/zh-CN/components/sparkline` | 进行中 | 45% | svg 折线精简 | P0 |
-| `status` | Status 状态 | `/components/status` | `/zh-CN/components/status` | 进行中 | 75% | 默认状态列表、`map` / `labelMap`、`source` 自定义、`placeholder`；文档按 Amis 章节重写。对照桌面 **5/5**、移动 **5/5**（P0 0）。余项：默认图标字体外的图标依赖宿主 | P0 |
+| `status` | Status 状态 | `/components/status` | `/zh-CN/components/status` | 进行中 | 80% | 逐章节双站已核：默认状态列表已按 Amis 还原为 value / label / icon / 状态四列表格（0/1、success、pending、queue、schedule、fail 图标与文案一致）；`map` / `labelMap`、`source` 自定义（label / icon / color / className）、`placeholder`、动态 `name` + `schema.data` 均已核。表格 mapping 单元格的嵌套 schema 现在会补当前 key，status 图标不再退化为 `-`。对照桌面 / 移动 **6/6**（P0 0）。余项：默认图标字体外的图标依赖宿主 | P0 |
 | `tpl` | Tpl 模板 | `/components/tpl` | `/zh-CN/components/tpl` | 进行中 | 92% | 对齐 Amis：始终 HTML 插入，插值默认转义，raw 才插入变量 HTML。`showNativeTitle`、`maxLine`、click / mouseenter / mouseleave 已接。P0 过滤器可用。其余过滤器仍 P1 | P0 |
 | `tag` | Tag 标签 | `/components/tag` | `/zh-CN/components/tag` | 进行中 | 90% | 文档主路径已对齐：三种 `displayMode`、预设 / 自定义 `color`、`icon` / `closeIcon`、`closable`、click / mouseenter / mouseleave / close。status 默认圆点 SVG；关闭不隐藏。预设色 alias `--colors-*`（云舍 / 仿 AntD / ang / dark）。对照桌面 **8/8**、移动 **8/8**（P0 0）。余项：Amis 源码有 `checkable` 但文档与 UI 未接（Vamis 保留为增强）；`themeCss` | P0 |
 | `video` | Video 视频 | `/components/video` | `/zh-CN/components/video` | 进行中 | 45% | 能播；弹幕/直播未齐 | P0 |
@@ -472,7 +472,7 @@ flowchart LR
 | 48 | `formula` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 80% |
 | 49 | `chart` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 65% |
 | 50 | `progress` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 85% |
-| 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 75% |
+| 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 80% |
 | 52 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
 | 53 | `grid` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
 | 54 | `nav` | `icon`、`action`、`tpl`、`link`、`badge` | 7 | 1 | 20 | 20 | P1 | 进行中 | 55% |

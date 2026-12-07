@@ -127,6 +127,10 @@ function labelSchema(label: unknown, key: unknown): SchemaObject {
   if (isSchemaObject(label)) {
     const schema = tagFriendly({ ...label })
     if (name.value && schema.name == null) schema.name = name.value
+    // 表格单元格会把列名换成 value：嵌套 schema（如 status）拿不到行值时补当前 key。
+    if (schema.name == null && schema.value == null && schema.tpl == null && key !== undefined) {
+      schema.value = key
+    }
     if (schema.type === 'tpl' && schema.value == null) schema.value = null
     return schema
   }

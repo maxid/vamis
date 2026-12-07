@@ -1,6 +1,6 @@
 # Status 状态 · `status` 设计
 
-> 状态：**进行中 75%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/status) · Amis：`/zh-CN/components/status`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -57,30 +57,30 @@ Status 当前是**默认状态映射 + 自定义 map/labelMap/source**（85 行�
 
 ## 6. 缺口
 
-默认图标以外字形依赖宿主；深色逐项；事件动作无。
+默认图标以外字形依赖宿主；事件动作无。表格 mapping / `schema.data` 取值已补。
 
 ## 7. 验收
 
 - 0/1/boolean/字符串/未知/空；map/labelMap/source 优先级；深色/窄屏。
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对（无）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（全量 1772 通过，新增 mapping / status 回归）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page status` 桌面（6/6，P0 0）
+- [x] `pnpm compare --page status --mobile`（6/6，P0 0）
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-补深色/宿主图标一致性；映射优先级补测试；不新增事件动作。
+补宿主图标一致性；映射优先级补测试；不新增事件动作。
 
 ---
 

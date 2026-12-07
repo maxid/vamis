@@ -212,7 +212,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Remark 标记](display/remark.md) — `remark` · M 中 · 92%
 - [SearchBox 搜索框](display/search-box.md) — `search-box` · M 中 · 50%
 - [Sparkline 走势图](display/sparkline.md) — `sparkline` · M 中 · 45%
-- [Status 状态](display/status.md) — `status` · M 中 · 75%
+- [Status 状态](display/status.md) — `status` · M 中 · 80%
 - [Tpl 模板](display/tpl.md) — `tpl` · L 重 · 92%
 - [Tag 标签](display/tag.md) — `tag` · M 中 · 90%
 - [Video 视频](display/video.md) — `video` · XL 特重 · 45%
