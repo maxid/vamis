@@ -7,8 +7,8 @@
 - [Collapse 折叠器](collapse.md) — `collapse` · L 重 · 70%
 - [CollapseGroup 折叠组](collapse-group.md) — `collapse-group` · L 重 · 70%
 - [Divider 分割线](divider.md) — `divider` · M 中 · 65%
-- [Flex 布局](flex.md) — `flex` · M 中 · 65%
-- [Grid 水平分栏](grid.md) — `grid` · L 重 · 65%
+- [Flex 布局](flex.md) — `flex` · M 中 · 80%
+- [Grid 水平分栏](grid.md) — `grid` · L 重 · 80%
 - [Grid 2D 布局](grid-2d.md) — `grid-2d` · M 中 · 65%
 - [HBox 布局](hbox.md) — `hbox` · M 中 · 65%
 - [Pagination 分页](pagination.md) — `pagination` · M 中 · 92%

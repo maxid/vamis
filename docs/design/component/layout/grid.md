@@ -1,12 +1,12 @@
 # Grid 水平分栏 · `grid` 设计
 
-> 状态：**进行中 65%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/grid) · Amis：`/zh-CN/components/grid`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1–12/auto、gap、align/valign、列 class/style。没有 themeCss、列 mode/horizontal、列内工具栏；65% 是真实缺口。
+Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1–12/auto、gap、align/valign、列 class/style、列 mode/horizontal。全部章节已双站核过（桌面 / 移动 56/56，P0 0）；余 themeCss。
 
 ## 1. 边界与优先级（先读）
 
@@ -23,7 +23,7 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 - 列 class/style/嵌套 grid
 - gap/align/valign 组合
 - 窄屏/深色
-- themeCss/列 mode（未接）
+- 列 mode/horizontal 继承、themeCss（未接）
 
 ### 优先级
 
@@ -42,12 +42,14 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 | xs/sm/md/lg | 档位 | 已接 |
 | `gap` / `align` / `valign` | 布局 | 已接 |
 | 列 class/style | 覆盖 | 已接 |
-| themeCss/列 mode | 目标 | 未接 |
+| 列 `mode` / `horizontal` | 列内表单继承 | 已接 |
+| themeCss | 目标 | 未接 |
 
 ## 4. 架构
 
 - [`Grid.vue`](../../../../packages/vamis/src/renderers/Grid.vue)：columns/gridColumnClass/gap/align。
-- [`grid.ts`](../../../../packages/vamis-core/src/utils/grid.ts)：档位/gap 纯函数。
+- [`GridColumnScope.vue`](../../../../packages/vamis/src/renderers/GridColumnScope.vue)：列内表单 `mode` / `horizontal` 上下文。
+- [`grid.ts`](../../../../packages/vamis-core/src/utils/grid.ts)：档位/gap/mode/horizontal 纯函数。
 - [`SchemaRenderer`](../../../../packages/vamis-core/src/SchemaRenderer.vue)：列 body。
 
 ## 5. 样式
@@ -56,30 +58,30 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 
 ## 6. 缺口
 
-themeCss、列 mode/horizontal、深色/窄屏逐项。
+`themeCss`（列内表单 `mode` / `horizontal` 已接）。
 
 ## 7. 验收
 
 - 档位/auto/空列/gap/对齐/嵌套/窄屏；未接不误标。
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对（无）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（全量 1776 通过，新增 grid 列模式回归）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page grid` 桌面（56/56，P0 0）
+- [x] `pnpm compare --page grid --mobile`（56/56，P0 0）
+- [x] 深色 / 浅色核对
 
 ## 8. 后续
 
-补 themeCss/列 mode；响应式宽度用 token，不写死。
+补 themeCss；响应式宽度继续用 token，不写死。
 
 ---
 

@@ -2074,3 +2074,15 @@ alwaysApply: true
 - 稳定做法：`LAYOUT_SLOT_TYPES` 不含 `wrapper`。作者 `className` 打在 Card-fieldValue，不要抄进 Wrapper 内层。
 - 触及：`wrapper` `card`
 - 规则：`packages/vamis-core/src/style.ts` `LAYOUT_SLOT_TYPES`；Amis `card-item-field` className → fieldValue
+
+### 文档站 375 预览井只有 ~19px：组件窄屏结论以 SDK 对照为准
+- 踩过：内置浏览器把视口切 375 后直接量 `[data-vamis-grid]` 列宽得到 16px，误以为 Grid 移动端塌了；实际是 playground 侧栏 340px 不折叠，`.doc-play__stage` 只剩 19px，列宽就是左右各 8px padding。
+- 稳定做法：组件 375 / 响应式结论以 `pnpm compare --page <type> --mobile`（SDK 无文档 chrome）为准；文档站只核对桌面视觉与交互。要看移动布局用顶栏「移动」iframe（固定 375×812）。Flex 的 `mobile` 合并只看 `matchMedia`，不受文档井宽度影响。
+- 触及：`flex` `grid` playground
+- 规则：本文；`packages/vamis-sdk/compare/run.mjs`；`website/src/components/grid.md`
+
+### 文档示例懒挂载观察最近滚动祖先，`window.scrollTo` 无效
+- 踩过：用 `window.scrollTo` 扫组件页，多个示例一直停在「加载中，请稍后。。。」；`LazyComponent` 的 IntersectionObserver root 是文档内部 `overflow-auto` 容器，不是 window。
+- 稳定做法：逐个 `el.scrollIntoView({block:'center'})`，或对滚动祖先设 `scrollTop` 并 `dispatchEvent(new Event('scroll'))`，每个示例等 ~1s；不要在快滚后立刻取 DOM。Flex 页 13 个容器、Grid 页 6 个 grid 都能稳定挂出来。
+- 触及：playground 文档核对
+- 规则：本文；`packages/vamis-core/src/LazyComponent.vue`

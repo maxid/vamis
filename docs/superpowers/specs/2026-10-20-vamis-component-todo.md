@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-07（汇总 **64%**、≥80% **58**、≥50 **111**；已完成 13；测试 **1772**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-07（汇总 **66%**、≥80% **60**、≥50 **112**；已完成 13；测试 **1776**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**（均 P0 0）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -66,13 +66,13 @@
 
 | 分类 | 已完成 / 总数 | 进行中 | 未开始 | 平均进度 | ≥50%（主路径可用） | ≥80%（接近标准） |
 |------|---------------|--------|--------|----------|-------------------|------------------|
-| 布局 | 1 / 15 | 14 | 0 | 74% | 15 | 4 |
-| 功能 | 0 / 12 | 12 | 0 | 73% | 11 | 6 |
-| 数据输入 | 7 / 72 | 65 | 0 | 60% | 44 | 22 |
-| 数据展示 | 2 / 44 | 42 | 0 | 62% | 32 | 14 |
+| 布局 | 1 / 15 | 14 | 0 | 77% | 15 | 6 |
+| 功能 | 0 / 12 | 12 | 0 | 73% | 11 | 7 |
+| 数据输入 | 7 / 72 | 65 | 0 | 62% | 45 | 24 |
+| 数据展示 | 2 / 44 | 42 | 0 | 63% | 32 | 17 |
 | 反馈 | 3 / 5 | 2 | 0 | 92% | 5 | 4 |
 | 其他 | 0 / 7 | 7 | 0 | 58% | 4 | 2 |
-| **合计** | **13 / 155** | **142** | **0** | **64%** | **111** | **52** |
+| **合计** | **13 / 155** | **142** | **0** | **66%** | **112** | **60** |
 
 侧栏已无未开始项。当前已完成 `container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`；`page` 因 `pullRefresh` 未接按标准降为进行中。2026-11-16 把「主路径 + 缺 themeCss」顶到 80%+ 的一批打回 40–70%（布局壳、包装器、对照大面积失败）。≥80 只留给双站核过、剩余缺口可数的项。
 
@@ -137,7 +137,7 @@
 
 ---
 
-## 布局（1/15，均 74%）
+## 布局（1/15，均 77%）
 
 侧栏 14 项 + 文档有页但未进侧栏的 `switch-container`。
 
@@ -147,8 +147,8 @@
 | `container` | Container 容器 | `/components/container` | `/zh-CN/components/container` | 已完成 | 100% | 主路径对齐：`wrapperBody` 默认包一层（flex 也包，同级子项换行）、`style` / `wrapperComponent` / `bodyClassName`、click/mouseenter/mouseleave。沿用父 Scope。`draggable` 非运行时主路径 | P0 |
 | `collapse` / `collapse-group` | Collapse 折叠器 | `/components/collapse` | `/zh-CN/components/collapse` | 进行中 | 70% | 主路径可交互（未逐章节两站核完，不进 80%）：`activeKey` / 手风琴 / 禁用 / `showArrow` / 图标位置 / `change` 事件。窄屏 &lt;768 去边框、底部分割线、箭头靠右（Amis `is-mobile` / `media-breakpoint-down(sm)`），默认箭头走 `VamisCaret` tree。缺 `mountOnEnter`、`expand`·`collapse` 动作、FieldSet 像素级 | P0 |
 | `divider` | Divider 分割线 | `/components/divider` | `/zh-CN/components/divider` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`lineStyle` / `direction` / `color` / `rotate` / `title` / `titlePosition`。缺 `themeCss`、窄屏 `scaleY(0.5)` | P0 |
-| `flex` | Flex 布局 | `/components/flex` | `/zh-CN/components/flex` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`justify` / `alignItems` / `alignContent` / `direction` / `items` / `mobile`。缺 `themeCss`、整树 `envOverwrite` | P0 |
-| `grid` | Grid 水平分栏 | `/components/grid` | `/zh-CN/components/grid` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：均分列、`md`/`xs`/`sm`/`lg` 1–12 与 `auto`、`gap`、`align` / `valign`。缺 `themeCss`、列 `mode` / `horizontal` | P0 |
+| `flex` | Flex 布局 | `/components/flex` | `/zh-CN/components/flex` | 进行中 | 80% | 全部章节双站已核：默认 `center` / `stretch` / `center` / `row` 与 Amis defaultProps 一致，`justify` 六档、`alignItems` 三档、`direction` row/column、`mobile` 窄屏合并（375 下方向示例与 Amis 13 个容器逐一相同）、`items` / `body` 与子节点样式。对照桌面 / 移动 **35/35**（P0 0）；深色 / 浅色 / 375 已核。余 `themeCss`、整树 `envOverwrite`（只合本节点 `mobile`） | P0 |
+| `grid` | Grid 水平分栏 | `/components/grid` | `/zh-CN/components/grid` | 进行中 | 80% | 全部章节双站已核：均分列、`md`/`xs`/`sm`/`lg` 1–12 与 `auto`、`gap` 六档（Amis 16px gutter 折半 padding + 负 margin）、`align` / `valign`、列 `valign`、`columnClassName` / `style`。列 `mode` / `horizontal` 已接：按列提供表单上下文，列内未写同名属性的表单项继承（新增 core / SDK 回归与活示例）。对照桌面 / 移动 **56/56**（P0 0）；深色 / 浅色已核。余 `themeCss` | P0 |
 | `grid-2d` | Grid 2D 布局 | `/components/grid-2d` | `/zh-CN/components/grid-2d` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`x/y/w/h`、`cols`、列宽/行高、`height: auto`、`gap` / `gapRow`、`align` / `valign`。缺格子 `themeCss` | P0 |
 | `hbox` | HBox 布局 | `/components/hbox` | `/zh-CN/components/hbox` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：列均分、`width` / `auto`、默认 `gap: xs`、`align` / `valign`、`columnClassName`。缺 `themeCss`、列 `mode` / `horizontal` | P0 |
 | `pagination` | Pagination 分页 | `/components/pagination` | `/zh-CN/components/pagination` | 进行中 | 98% | 主路径与双站已核：layout / mode / size / buttonType、total·perPage、省略号与跳页上限、change 的 setValue / reload 联动；mobileUI 使用箭头 + 输入，支持方向键 / 回车。perPage 复用 Vamis Select，盒模型 / 文字 / 色号已核；缺 `themeCss` | P0 |
@@ -180,7 +180,7 @@
 
 ---
 
-## 数据输入（7/72，均 60%）
+## 数据输入（7/72，均 62%）
 
 Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表单项（D6），必须进清单。
 
@@ -261,7 +261,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 
 ---
 
-## 数据展示（2/44，均 62%）
+## 数据展示（2/44，均 63%）
 
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
@@ -473,8 +473,8 @@ flowchart LR
 | 49 | `chart` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 65% |
 | 50 | `progress` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 85% |
 | 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 80% |
-| 52 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
-| 53 | `grid` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 65% |
+| 52 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 80% |
+| 53 | `grid` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 80% |
 | 54 | `nav` | `icon`、`action`、`tpl`、`link`、`badge` | 7 | 1 | 20 | 20 | P1 | 进行中 | 55% |
 | 55 | `input-datetime` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 62% |
 | 56 | `input-month` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |

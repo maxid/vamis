@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   gridColumnBody,
   gridColumnClass,
+  gridColumnHorizontal,
+  gridColumnMode,
   gridColumnVAlign,
   gridGapToken,
   gridHAlign,
@@ -52,5 +54,19 @@ describe('gridColumnBody', () => {
 
   it('renders a typed column as itself when body is missing', () => {
     expect(gridColumnBody({ type: 'tpl', tpl: 'a' })).toEqual([{ type: 'tpl', tpl: 'a' }])
+  })
+})
+
+describe('gridColumnMode / gridColumnHorizontal', () => {
+  it('keeps column form overrides', () => {
+    expect(gridColumnMode({ mode: 'horizontal' })).toBe('horizontal')
+    expect(gridColumnMode({})).toBeUndefined()
+    expect(gridColumnHorizontal({ horizontal: { left: 4, right: 8 } })).toEqual({ left: 4, right: 8 })
+  })
+
+  it('ignores empty mode and non-object horizontal', () => {
+    expect(gridColumnMode({ mode: '' })).toBeUndefined()
+    expect(gridColumnHorizontal({ horizontal: 'inline' })).toBeUndefined()
+    expect(gridColumnHorizontal({ horizontal: [1] })).toBeUndefined()
   })
 })

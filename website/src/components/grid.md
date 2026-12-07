@@ -5,8 +5,8 @@ outline: deep
 
 # Grid 水平分栏
 
-::: warning 实现进度 65% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：均分列、`md`/`xs`/`sm`/`lg` 1–12 与 `auto`、`gap`、`align` / `valign`、`columnClassName`。缺 `themeCss`、列 `mode` / `horizontal`。
+::: warning 实现进度 80% · 进行中
+全部章节已双站核过：均分列、`md`/`xs`/`sm`/`lg` 1–12 与 `auto`、`gap`、`align` / `valign`、`columnClassName`、列 `mode` / `horizontal`；桌面 / 移动对照 **56/56**（P0 0），深色 / 浅色正常。余 `themeCss`。
 :::
 
 12 栏水平分栏，对齐 Amis 同名 schema（flex 栅格，不是 CSS `display:grid`）。未写 `md` 时各列均分。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -125,6 +125,36 @@ columns:
 }
 ```
 
+## 列内表单模式
+
+列上的 `mode` / `horizontal` 会传给列内未写同名属性的表单项，对齐 Amis 的 `column.mode || formMode`。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "wrapWithPanel": false,
+  "actions": [],
+  "body": {
+    "type": "grid",
+    "columns": [
+      {
+        "md": 6,
+        "mode": "horizontal",
+        "body": [
+          { "type": "input-text", "name": "a", "label": "名称", "value": "vamis" }
+        ]
+      },
+      {
+        "md": 6,
+        "body": [
+          { "type": "input-text", "name": "b", "label": "备注" }
+        ]
+      }
+    ]
+  }
+}
+```
+
 ## 间距与对齐
 
 `gap`：`xs` / `sm` / `base` / `none` / `md` / `lg`（列左右 padding，不是 CSS `gap`）。`align`：`left` / `right` / `center` / `between`。`valign`：`top` / `middle` / `bottom` / `between`。
@@ -167,10 +197,12 @@ columns:
 | columns[x].lg | `int` 或 `"auto"` | | 宽度占比 1–12 |
 | columns[x].columnClassName | `string` | | 列类名 |
 | columns[x].valign | `'top' \| 'middle' \| 'bottom' \| 'between'` | | 当前列垂直对齐 |
+| columns[x].mode | `'normal' \| 'inline' \| 'horizontal' \| 'row'` | | 列内表单项布局，未写 mode 的项继承 |
+| columns[x].horizontal | `object` | | 列内水平布局配置（`left` / `right`） |
 
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 不搬 `.cxd-Grid-col--md6` 前缀；用 `data-col` + 计算样式转写 12 栏 flex。
-- `themeCss`、列上的表单 `mode` / `horizontal` 未接。
+- `themeCss` 未接；列 `mode` / `horizontal` 与 Amis 一样按列覆盖列内表单项。
