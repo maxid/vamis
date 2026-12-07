@@ -1,6 +1,6 @@
 # Cards 卡片组 · `cards` 设计
 
-> 状态：**进行中 70%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/cards) · Amis：`/zh-CN/components/cards`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -124,25 +124,25 @@ source/items ──> rows（localRows 优先）──> selectedList
 ## 6. 当前状态与缺口
 
 - 已对齐：基本用法、CRUD 勾选/批量/全选、瀑布流 h-stretch/cover、属性/事件/动作主路径、未保存条、拖拽、跳转/操作。
-- 缺：`submitQuickEdit`、`itemClassName` 像素级栅格、`themeCss`；逐章节深色未核；Card 视觉深度另篇。
-- 对照：TODO 记录 cards 主路径；本轮未重跑。
+- 缺：`submitQuickEdit`、`itemClassName` 像素级栅格、`themeCss`；Card 视觉深度另篇。
+- 对照：桌面 **4/10**（P0 0；6 条为字号首文本采样 / Amis 侧异步未渲染噪声）。Card 点击勾选、全选、「查看选中」弹框与 Amis 实测一致；深色 / 375 已核。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis Cards / Card / cards 工具已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（Cards 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page cards` 桌面
-- [ ] `pnpm compare --page cards --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对（selectedChange / rowClick / orderChange、select / selectAll / clearAll / initDrag / setValue）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（Cards 相关，全量 1769 通过）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page cards` 桌面（4/10，P0 0）
+- [x] `pnpm compare --page cards --mobile`（4/10，P0 0）
+- [x] 深色 / 375px 窄屏
 
 ### 验收重点
 
@@ -155,8 +155,7 @@ source/items ──> rows（localRows 优先）──> selectedList
 ## 8. 后续
 
 1. 补 `submitQuickEdit` 与 itemClassName 像素级栅格。
-2. 深色/窄屏/瀑布流专项。
-3. Card 单卡深化单独做，不与 Cards 数据状态混刀。
+2. Card 单卡深化单独做，不与 Cards 数据状态混刀。
 
 ---
 

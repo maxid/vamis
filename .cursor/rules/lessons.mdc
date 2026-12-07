@@ -322,7 +322,7 @@ alwaysApply: true
 
 ### componentId 按 id 跨数据域找；对照探针别把包装层当控件
 - 踩过：`setValue` / `clear` / `reset` 的 `componentId` 原先进 `getComponentByName`，只沿父链向上，form 外的按钮点不到 form 内的表单项（Amis `getComponentById` 会沿 scope 树向下）。示例补 `id` 后，对照 `findNodeEl` 又先按 `#id` 命中 Vamis `.vamis-node` 包装层、Amis 没有 → `rendered` / `value` 假红；`valueAfter` 走 formData 会读到交互前的旧值。
-- 稳定做法：`ScopedContext` 维护全树共享 registry，`getComponentById` 按 id 跨域找（`getComponentByName` 仍只沿父链，和 Amis 一致），`componentId` 动作优先走 id；文档保持 Amis 的 `id` + `componentId` 写法（form 外的按钮也能点 form 内）。对照探针：表单项 `[name]` 未命中时按 `[data-amis-name]` / `[data-name]` 找原生控件，交互后读控件 checked；事件链带 `ajax` 不点（静态服 404 会让两边动作链停在不同位置）；每个用例量测前清残留 toast。对照 `value` 先看 `comp.getValue()`：Amis InputTable 返回 schema `value` prop，不是表单域；同 schema 真实渲染一致时按探针噪声处理，不要改运行时。Card actions / toolbar 里的 `dropdown-button` 子按钮只在展开时渲染：静态对照会出现一边 `rendered` / `dialog` false，实测展开后正常，按探针噪声处理。
+- 稳定做法：`ScopedContext` 维护全树共享 registry，`getComponentById` 按 id 跨域找（`getComponentByName` 仍只沿父链，和 Amis 一致），`componentId` 动作优先走 id；文档保持 Amis 的 `id` + `componentId` 写法（form 外的按钮也能点 form 内）。对照探针：表单项 `[name]` 未命中时按 `[data-amis-name]` / `[data-name]` 找原生控件，交互后读控件 checked；事件链带 `ajax` 不点（静态服 404 会让两边动作链停在不同位置）；每个用例量测前清残留 toast。对照 `value` 先看 `comp.getValue()`：Amis InputTable 返回 schema `value` prop，不是表单域；同 schema 真实渲染一致时按探针噪声处理，不要改运行时。Card actions / toolbar 里的 `dropdown-button` 子按钮只在展开时渲染：静态对照会出现一边 `rendered` / `dialog` false，实测展开后正常，按探针噪声处理。对照的 `fontSize` / `lineHeight` 取页面首个文本样本，两引擎首个文本节点不同会假红（如 Cards 全选按钮 vs 卡片字段）；按卡片字段实测值为准。
 - 触及：`switch` `hidden` `componentId` `list` 对照
 - 规则：`packages/vamis-core/src/scoped.ts` `getComponentById`；`packages/vamis-core/src/actions/run.ts`；`packages/vamis-sdk/embed-case.html`
 
@@ -1948,6 +1948,12 @@ alwaysApply: true
 - 稳定做法：对齐 Amis `saveRemote` `onSuccess`：`createVamisEvent` + `eventEvalData`，`event.data.result = result.data`（不是整份 `payload`）；merge 后再派 `submitSucc`；`prevented` 才跳过「保存成功」。`__rendererData` 仍走 `form.getData()`，不要把 `result` 写进数据域快照。mock 对齐 `{status:0,msg:'保存成功',data:{id:1}}`。不要把 `submit` 挪到 API 前面（与 Amis「有 actions 就跳过默认提交」的差异已写在文档）。
 - 触及：`form` 事件动作
 - 规则：Amis `Form.tsx` `onSuccess` / `form.ts` `saveRemote`；`packages/vamis/src/renderers/Form.vue`
+
+### 无 actionType 的 target 按钮动作归一为 button
+- 踩过：`{type:'button', target:'theFormula'}` 手动应用公式不生效；Action 的 `actionKind` 归一成 `button`，`Formula.doAction` 只认 apply/reload/空。
+- 稳定做法：组件 `doAction` 被 target 调用时按 Amis 语义执行（Formula 一律重算写值），不要只认少数 actionType。target 解析走 `getComponentByName`（父链），与 `componentId` 的全树 registry 分开。
+- 触及：`formula` `action`
+- 规则：Amis `Form.handleAction` target 分支 / `Formula.doAction`；`packages/vamis-core/src/actions/run.ts`
 
 ### Form 验证错误用一个 is-error 契约驱动控件和 Dialog
 - 踩过：只在 FormItem 下显示错误文字，控件仍是普通边框；Dialog footer 用不存在的 `--danger`，错误信息不红；各控件分别判断 valid 会再次出现不一致。`validateAsync` 失败分支一度取 `store.errors` 第一条当 Dialog 摘要，必填时显示「这是必填项」而不是 `Form.validateFailed`。

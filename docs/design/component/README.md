@@ -128,7 +128,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [FieldSet 表单项集合](form/fieldset.md) — `fieldset` · M 中 · 55%
 - [InputExcel Excel 解析](form/input-excel.md) — `input-excel` · XL 特重 · 20%
 - [InputFile 文件上传](form/input-file.md) — `input-file` · XL 特重 · 94%
-- [Formula 公式](form/formula.md) — `formula` · M 中 · 65%
+- [Formula 公式](form/formula.md) — `formula` · M 中 · 80%
 - [Group 表单项组](form/group.md) — `group` · M 中 · 75%
 - [Hidden 隐藏字段](form/hidden.md) — `hidden` · M 中 · 100%
 - [InputImage 图片](form/input-image.md) — `input-image` · XL 特重 · 88%
@@ -181,7 +181,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Table View 表格视图](display/table-view.md) — `table-view` · M 中 · 65%
 - [Calendar 日历日程](display/calendar.md) — `calendar` · M 中 · 88%
 - [Card 卡片](display/card.md) — `card` · XL 特重 · 80%
-- [Cards 卡片组](display/cards.md) — `cards` · XL 特重 · 70%
+- [Cards 卡片组](display/cards.md) — `cards` · XL 特重 · 80%
 - [Carousel 轮播图](display/carousel.md) — `carousel` · XL 特重 · 45%
 - [Chart 图表](display/chart.md) — `chart` · XL 特重 · 65%
 - [Code 代码高亮](display/code.md) — `code` · M 中 · 92%

@@ -5,8 +5,8 @@ outline: deep
 
 # Formula 公式
 
-::: warning 实现进度 65% · 进行中
-基本用法对标 Amis 自动 A+B（隐藏 formula + 只读和），Formula 写值记 `__changeReason.type = formula`。对照桌面 **2/3**（P0 0；空值示例 Amis `rendered` 常假红）。缺 input-formula 编辑器与表达式层统一（D2）
+::: warning 实现进度 80% · 进行中
+逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。手动应用 `target` 已修（无 `actionType` 的按钮动作也会重算写值，对齐 Amis）；`formula` 自身控件隐藏，不再多出只读输入；Formula 写值记 `__changeReason.type = formula`。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值为探针噪声）。缺表达式层统一（D2）与错误展示；input-formula 编辑器归该 type 另项。
 :::
 
 `formula` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。

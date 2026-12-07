@@ -64,8 +64,9 @@ const formulaApi = {
   setData(values: Record<string, unknown>) {
     if (values && 'value' in values && name.value) fieldApi.setValue(name.value, values.value)
   },
-  async doAction(action: { actionType?: string }) {
-    if (action?.actionType === 'apply' || action?.actionType === 'reload' || !action?.actionType) apply()
+  async doAction() {
+    // 对齐 Amis Formula.doAction：target 到本组件的动作一律重新计算并写值。
+    apply()
   },
 }
 scoped?.register(formulaApi as never)
@@ -73,7 +74,7 @@ onBeforeUnmount(() => scoped?.unregister(formulaApi as never))
 </script>
 
 <template>
-  <FormItem :schema="schema">
-    <Input :model-value="result" :disabled="schema.type !== 'input-formula' || disabled" readonly />
+  <FormItem v-if="schema.type === 'input-formula'" :schema="schema">
+    <Input :model-value="result" :disabled="disabled" readonly />
   </FormItem>
 </template>
