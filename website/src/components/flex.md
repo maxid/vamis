@@ -5,8 +5,8 @@ outline: deep
 
 # Flex 布局
 
-::: warning 实现进度 65% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`justify` / `alignItems` / `alignContent` / `direction` / `items` / `mobile`。缺 `themeCss`、树级 `envOverwrite`（只合本节点 `mobile`）。
+::: warning 实现进度 80% · 进行中
+全部章节已双站核过：`justify` / `alignItems` / `alignContent` / `direction` / `items` / `mobile`；桌面 / 移动对照 **35/35**（P0 0），深色 / 浅色正常。余 `themeCss`、树级 `envOverwrite`（只合本节点 `mobile`）。
 :::
 
 基于 CSS Flex 的布局。对齐 Amis 同名 schema。默认主轴 `center`、交叉轴 `stretch`（与 Amis `defaultProps` 一致）。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -249,3 +249,4 @@ items:
 - 文档写「默认垂直居中」，Amis 源码 `alignItems` 默认是 `stretch`。Vamis 跟源码。
 - `mobile` 只合在本 `flex` 节点，不是整棵 schema 的 `envOverwrite`。
 - `themeCss` 自定义皮肤未接。
+- 全部章节与桌面 / 移动对照已核（35/35，P0 0）；窄屏判断 `max-width: 767px`，与 Amis 文档移动档一致。

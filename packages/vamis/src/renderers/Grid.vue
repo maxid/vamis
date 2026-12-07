@@ -5,6 +5,8 @@ import {
   asArray,
   gridColumnBody,
   gridColumnClass,
+  gridColumnHorizontal,
+  gridColumnMode,
   gridColumnVAlign,
   gridGapToken,
   gridHAlign,
@@ -14,6 +16,7 @@ import {
   useData,
   type SchemaObject,
 } from '@vamis/core'
+import GridColumnScope from './GridColumnScope.vue'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -48,11 +51,16 @@ function colStyle(col: unknown) {
       :class="colClass(col)"
       :style="colStyle(col)"
     >
-      <SchemaRenderer
-        v-for="(node, j) in gridColumnBody(col)"
-        :key="j"
-        :schema="node"
-      />
+      <GridColumnScope
+        :mode="gridColumnMode(col)"
+        :horizontal="gridColumnHorizontal(col)"
+      >
+        <SchemaRenderer
+          v-for="(node, j) in gridColumnBody(col)"
+          :key="j"
+          :schema="node"
+        />
+      </GridColumnScope>
     </div>
   </div>
 </template>

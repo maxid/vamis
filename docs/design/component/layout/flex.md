@@ -1,12 +1,12 @@
 # Flex 布局 · `flex` 设计
 
-> 状态：**进行中 65%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/flex) · Amis：`/zh-CN/components/flex`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignContent/direction/items、mobile 覆盖、media query。没有 themeCss、整树 envOverwrite；65% 是真实缺口。
+Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignContent/direction/items、mobile 覆盖、media query。全部章节已双站核过（桌面 / 移动 35/35，P0 0）；余 themeCss、整树 envOverwrite。
 
 ## 1. 边界与优先级（先读）
 
@@ -53,30 +53,30 @@ Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignCo
 
 ## 6. 缺口
 
-themeCss、整树 envOverwrite、深色/窄屏逐项。
+`themeCss`、整树 `envOverwrite`（本节点 `mobile` 已接）。
 
 ## 7. 验收
 
 - 子项/方向/对齐/mobile/空/窄屏；未接不误标。
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对（无）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（全量 1776 通过）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page flex` 桌面（35/35，P0 0）
+- [x] `pnpm compare --page flex --mobile`（35/35，P0 0）
+- [x] 深色 / 浅色 / 375px 窄屏核对
 
 ## 8. 后续
 
-补 themeCss/envOverwrite；媒体监听已清，保持。
+补 themeCss / 整树 envOverwrite；媒体监听已清，保持。
 
 ---
 

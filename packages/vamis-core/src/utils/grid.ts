@@ -1,5 +1,6 @@
 /** Grid 水平分栏。对齐 Amis 12 栏 flex：`Grid-col--md` 均分，`md: 1–12` / `auto`，gap / align / valign。 */
 
+import type { FormHorizontal } from './form-horizontal'
 import type { SchemaCollection, SchemaNode, SchemaObject } from '../types'
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -55,6 +56,20 @@ export function gridVAlign(schema: unknown): string | undefined {
 
 export function gridColumnVAlign(col: unknown): string | undefined {
   return gridVAlign(col)
+}
+
+/** Amis Grid 列：`mode` 覆盖列内未写 mode 的表单项。 */
+export function gridColumnMode(col: unknown): string | undefined {
+  const mode = asRecord(col).mode
+  return typeof mode === 'string' && mode ? mode : undefined
+}
+
+/** Amis Grid 列：`horizontal` 覆盖列内表单项的 label/控件分栏。 */
+export function gridColumnHorizontal(col: unknown): FormHorizontal | undefined {
+  const horizontal = asRecord(col).horizontal
+  return horizontal && typeof horizontal === 'object' && !Array.isArray(horizontal)
+    ? (horizontal as FormHorizontal)
+    : undefined
 }
 
 export function gridColumnBody(col: unknown): SchemaNode[] {
