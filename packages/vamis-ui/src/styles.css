@@ -433,6 +433,8 @@
   --table-row-h-sm: 33px;
   --table-row-h-lg: 61px;
   --table-index-w: 50px;
+  /* Amis InputTable 生成操作列 `width: 150` + `fixed: right`。 */
+  --table-operation-w: 150px;
   --table-cell-px: 10px;
   --table-cell-px-sm: 4px;
   --table-cell-py-sm: 6px;
@@ -2090,17 +2092,27 @@
   height: var(--icon-size);
 }
 
+/* Amis `.Table-expandBtn2 + * { display: inline-block }`。不要 flex + min-width:0，
+   否则树缩进后首列输入 / PlainField 会被压成一条缝，层末孩子行看起来像丢了。 */
 .vamis-input-table__tree-cell {
-  display: flex;
-  min-width: 0;
-  align-items: center;
+  white-space: nowrap;
 }
-.vamis-input-table__tree-cell > :last-child {
-  flex: 1 1 auto;
-  min-width: 0;
+/* Amis `expandBtn2` 才 `margin-right: gap-sm`；`expandSpace` 是整段 22px、没有右边距。
+   给 space 再加 8px 会让叶子行（a2/a3）比父行「a1」多缩进一截。 */
+.vamis-input-table__tree-cell > .vamis-table__expand-btn,
+.vamis-input-table__tree-cell > .vamis-table__retry-btn,
+.vamis-input-table__tree-cell > .vamis-table__defer-spinner,
+.vamis-input-table__tree-cell > .vamis-table__drag-btn {
+  margin-right: var(--gap-sm);
+  vertical-align: middle;
 }
-.vamis-input-table tr.is-pending {
-  background: var(--table-hover-bg);
+.vamis-input-table__tree-cell > .vamis-table__expand-space {
+  vertical-align: middle;
+}
+.vamis-input-table__tree-cell > .vamis-node {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: none;
 }
 /* Amis `.InputTable-toolbar` / `&-pager`：底栏新增与分页左右拉开。 */
 .vamis-input-table-toolbar {
@@ -2114,7 +2126,9 @@
 .vamis-input-table-pager {
   margin-left: auto;
 }
-/* Amis `.OperationField`：操作钮不换行；link 钮右距 10、padding 0。 */
+/* Amis `.OperationField`：外壳 -3px 抵钮 margin；link 钮 padding 0、
+   margin 3 / 右 10，图标 12。不要沿用 Button `icon-sm` 的 30 高/min-width，
+   四枚会把 150 操作列撑出横向滚动（空闲树表就会画出常显横条）。 */
 .vamis-input-table-actions {
   display: inline-flex;
   flex-wrap: nowrap;
@@ -2123,12 +2137,43 @@
   margin: calc(var(--gap-xs) * -0.75);
 }
 .vamis-input-table-actions > [data-slot="button"] {
+  width: auto;
+  min-width: 0;
   height: auto;
-  margin: calc(var(--gap-xs) * 0.75) var(--gap-sm) calc(var(--gap-xs) * 0.75) 0;
+  min-height: 0;
   padding: 0;
+  margin: calc(var(--gap-xs) * 0.75) var(--table-cell-px) calc(var(--gap-xs) * 0.75)
+    calc(var(--gap-xs) * 0.75);
+  font-size: var(--fontSizeSm);
+  line-height: 1;
+}
+.vamis-input-table-actions > [data-slot="button"] svg {
+  width: var(--fontSizeSm);
+  height: var(--fontSizeSm);
+  display: inline;
+  vertical-align: baseline;
 }
 .vamis-input-table-wrap td:has(.vamis-input-table-actions) {
   white-space: nowrap;
+}
+/* Amis 生成操作列 `width: 150` + `className: v-middle nowrap` + `fixed: right`。
+   只有 Tailwind `w-[150px]` 会在 100% 表里被 Form-control 200 地板挤扁。 */
+.vamis-input-table-wrap .vamis-input-table-op {
+  width: var(--table-operation-w);
+  min-width: var(--table-operation-w);
+  max-width: var(--table-operation-w);
+  white-space: nowrap;
+  vertical-align: middle;
+  position: sticky;
+  z-index: var(--table-fixed-z);
+}
+.vamis-input-table-wrap th.vamis-input-table-op {
+  right: 0;
+  background: var(--table-thead-bg);
+}
+.vamis-input-table-wrap td.vamis-input-table-op {
+  right: 0;
+  background: inherit;
 }
 
 /* Dialog 桌面默认 500px（Amis Modal）。窄屏 100% 只写在下面 `<576`，不要把 DialogContent 默认改成 max-w-none。 */
@@ -5072,6 +5117,15 @@
   width: 100%;
   max-width: 100%;
 }
+/* 树形首列：Amis `.Table-expandBtn2 + * { display: inline-block }`。
+   上面的 width/max-width 100% 会把列 min-content 钉成格子当前宽，
+   静态「a1」收窄后草稿输入 200 地板溢出成小方块。 */
+.vamis-input-table__tree-cell > .vamis-node:has(> .vamis-form-item--horizontal),
+.vamis-input-table__tree-cell > .vamis-node:has(> .vamis-form-item--normal) {
+  display: inline-block;
+  width: auto;
+  max-width: none;
+}
 /*
   内联：Amis Form-item--inline 是 inline-block，控件 intrinsic 宽。
   不要用 CardContent `flex flex-wrap` 排：flex item 会被 blockify，`.vamis-text-control { width:100% }` 把两项撑到折行。
@@ -5709,6 +5763,7 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
    只有内容 min-width 超出容器才出横向滚动。禁止给单元格节点钉 `min-content`（列类型会永远溢出）。 */
 .vamis-table-wrap [data-slot="table-container"] {
   overflow-x: auto;
+  overflow-y: hidden;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -5741,20 +5796,33 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 }
 /* 压过格子叶子 inline-block + max-width:100%。百分比 max-width 会把 auto 表
    的 min-content 压成 0，三列均分；Amis Form-item 没有这层包装。块级 width:auto
-   事后拉满格子，列宽仍按内容（静态 a1/b1 不抢剩余）。Combo 自己的 width:100% 再吃满这列。 */
+   事后拉满格子，列宽仍按内容（静态 a1/b1 不抢剩余）。Combo 自己的 width:100% 再吃满这列。
+   树形首列不要改成 block：Amis 是 `.Table-expandBtn2 + * { display: inline-block }`，
+   和展开钮并排才把 Form-control 200 地板算进列 min-content。 */
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has(> .vamis-form-item) {
   display: block;
   width: auto;
   max-width: none;
 }
-/* Amis `td > Form-item > Form-control:not(.is-thin)`：widthBase 地板；勾选 / 开关 / 单选组除外。 */
-.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid {
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node:has(> .vamis-form-item) {
+  display: inline-block;
+  width: auto;
+  max-width: none;
+}
+/* Amis `td > Form-item > Form-control:not(.is-thin)`：widthBase 地板；勾选 / 开关 / 单选组除外。
+   树形首列中间多一层 `.vamis-input-table__tree-cell`，直系选择器罩不到会把输入压成一条缝。 */
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid {
   min-width: var(--form-control-width);
 }
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-checkbox-control),
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-switch-control),
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has([data-vamis-radios]),
-.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-form-static) {
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-form-static),
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-checkbox-control),
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-switch-control),
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has([data-vamis-radios]),
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item > .vamis-form-item__value > .vamis-control--fluid:has(.vamis-form-static) {
   min-width: auto;
 }
 /* Amis `TplField` / `PlainField` 是 td 里的 inline span；inline-block + middle 会把 18px 行盒撑成 18.9。 */
@@ -6738,19 +6806,26 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-table__copy:hover {
   color: var(--table-copy-hover-color);
 }
-/* 只打直系单元格 FormItem。后代选择器会把 Combo 里 c1/c2 的 `--form-item-gap` 清成 0。 */
+/* 只打直系单元格 FormItem。后代选择器会把 Combo 里 c1/c2 的 `--form-item-gap` 清成 0。
+   树形首列中间多一层 `.vamis-input-table__tree-cell`，直系选择器罩不到时
+   `minmax(0, 1fr)` 仍把列 min-content 压成 0，草稿输入 200 地板溢出 80px 格。 */
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item,
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--normal,
-.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--horizontal {
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--horizontal,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item--normal,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item--horizontal {
   margin-bottom: 0;
   /* 压过表单槽 width:100%，静态格按内容定列宽；保持 grid/block，不要 inline-block（会 shrink-wrap 吃不满格）。 */
   width: auto;
 }
 /* 表单槽 `minmax(0, 1fr)` 会把格子 min-content 压成 0，三列均分。Amis Form-item 不是这套 grid。 */
-.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--normal {
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--normal,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item--normal {
   grid-template-columns: minmax(min-content, 1fr);
 }
-.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--horizontal {
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-node > .vamis-form-item--horizontal,
+.vamis-table-wrap [data-slot="table-cell"] > .vamis-input-table__tree-cell > .vamis-node > .vamis-form-item--horizontal {
   grid-template-columns: auto minmax(min-content, 1fr);
 }
 

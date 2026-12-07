@@ -32,6 +32,7 @@ import {
   inputTableInsertKey,
   inputTableInsertPath,
   inputTableIsDeferred,
+  inputTableIsPendingPath,
   inputTableKeyAt,
   inputTableMergeRemote,
   inputTablePageCount,
@@ -257,8 +258,9 @@ const filteredTree = computed(() => {
   }
   const pending = pendingRow.value
   if (!pending) return out
-  const node = nodes.find((item) => item.data === pending.row)
-  if (!node || out.includes(node)) return out
+  const pendingPathKey = pendingPath(pending).join('.')
+  const node = tableFlattenRows(nodes).find((item) => item.path === pendingPathKey)
+  if (!node || out.includes(node) || node.parent) return out
   const originPath = [...pending.parentPath, pending.index - 1].join('.')
   const origin = out.findIndex((item) => item.path === originPath)
   const next = out.slice()
@@ -446,7 +448,15 @@ function colGroupStyle(col: SchemaObject, index: number) {
   const dragged = draggedColStyle(colKey(col, index))
   if (dragged) return dragged
   const w = col.width
-  if (w == null || w === '') return undefined
+  if (w == null || w === '') {
+    if (col.name === '__operation') {
+      return {
+        width: 'var(--table-operation-w)',
+        minWidth: 'var(--table-operation-w)',
+      }
+    }
+    return undefined
+  }
   const value = typeof w === 'number' ? `${w}px` : String(w)
   return { width: value, minWidth: value }
 }
@@ -779,10 +789,15 @@ function canAddChild(row: TableRowNode) {
   return inputTableCanAddChild(props.schema, { ...row.data, index: row.index })
 }
 
-function expandRow(row: TableRowNode) {
+function expandPath(path: string) {
+  if (!path || expandedPaths.value.has(path)) return
   const next = new Set(expandedPaths.value)
-  next.add(row.path)
+  next.add(path)
   expandedPaths.value = next
+}
+
+function expandRow(row: TableRowNode) {
+  expandPath(row.path)
 }
 
 function scaffoldRow(): Record<string, any> {
@@ -863,15 +878,18 @@ function pendingPath(pending: PendingRow) {
 }
 
 function eventPayload(path: number[], item: Record<string, any>, extra?: Record<string, unknown>) {
-  const list = valueRows.value
+  const extraValue = extra && Array.isArray(extra.value) ? extra.value : undefined
+  const list = extraValue ?? valueRows.value
   const name = String(props.schema.name || '')
+  const rest = extra ? { ...extra } : {}
+  delete rest.value
   return {
     value: list,
     index: path[path.length - 1],
     indexPath: path.join('.'),
     item,
     ...(name ? { [name]: list } : {}),
-    ...extra,
+    ...rest,
   }
 }
 
@@ -947,10 +965,11 @@ async function addChild(row: TableRowNode) {
   const item = inputTableScaffoldRow(props.schema, data.value || {}, row.data) as Record<string, any>
   const path = inputTableChildPath(parentPath)
   keyTree.value = inputTableInsertKey(keyTree.value, parentPath, index)
-  expandRow(row)
+  expandPath(parentPath.join('.'))
   if (!needConfirm.value) {
     const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, item)
-    await emitTableEvent('add', eventPayload(path, item, { value: next }))
+    const event = await emitTableEvent('add', eventPayload(path, item, { value: next }))
+    if (event.prevented) return
     persist(next)
     return
   }
@@ -972,7 +991,8 @@ async function addAfterPath(rowPath: number[]) {
   keyTree.value = inputTableInsertKey(keyTree.value, parentPath, index)
   if (!needConfirm.value) {
     const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, row)
-    await emitTableEvent('add', eventPayload(path, row, { value: next }))
+    const event = await emitTableEvent('add', eventPayload(path, row, { value: next }))
+    if (event.prevented) return
     persist(next)
     if (!parentPath.length) goToRowData(row)
     return
@@ -997,7 +1017,8 @@ async function copyRow(row: TableRowNode) {
   keyTree.value = inputTableInsertKey(keyTree.value, parentPath, index)
   if (!needConfirm.value) {
     const next = insertRowAtPath(valueRows.value.length ? valueRows.value : [], parentPath, index, mapped)
-    await emitTableEvent('add', eventPayload(path, mapped, { value: next }))
+    const event = await emitTableEvent('add', eventPayload(path, mapped, { value: next }))
+    if (event.prevented) return
     persist(next)
     if (!parentPath.length) goToRowData(mapped)
     return
@@ -1394,7 +1415,7 @@ function handleRadioChange(
 }
 
 function isPendingRow(row: TableRowNode) {
-  return row.data === pendingRow.value?.row
+  return inputTableIsPendingPath(row.path, pendingRow.value)
 }
 
 function isExpanded(row: TableRowNode) {
@@ -1675,7 +1696,10 @@ function rowClass(row: TableRowNode) {
                 @click.stop
               />
             </TableHead>
-            <TableHead v-if="showGeneratedOperation" class="w-[150px]">
+            <TableHead
+              v-if="showGeneratedOperation"
+              class="vamis-input-table-op is-sticky is-sticky-right is-sticky-first-right"
+            >
               {{ env.translate('Table.operation') }}
               <div
                 v-if="resizable"
@@ -1750,6 +1774,7 @@ function rowClass(row: TableRowNode) {
                   <VamisTableIcon name="drag-bar" />
                 </span>
                 <NestedFormScope
+                  :key="`${row.id}-${ci}-tree`"
                   :row="row.data"
                   :index="row.index"
                   :items="[cellSchema(col, row)]"
@@ -1802,6 +1827,7 @@ function rowClass(row: TableRowNode) {
               </div>
               <NestedFormScope
                 v-else
+                :key="`${row.id}-${ci}`"
                 :row="row.data"
                 :index="row.index"
                 :items="[cellSchema(col, row)]"
@@ -1852,8 +1878,12 @@ function rowClass(row: TableRowNode) {
                 <SchemaRenderer v-else :schema="cellSchema(col, row)" />
               </NestedFormScope>
             </TableCell>
-            <TableCell v-if="showGeneratedOperation" class="w-[150px]">
+            <TableCell
+              v-if="showGeneratedOperation"
+              class="vamis-input-table-op is-sticky is-sticky-right is-sticky-first-right"
+            >
               <NestedFormScope
+                :key="`${row.id}-op`"
                 :row="row.data"
                 :index="row.index"
                 :field-errors="rowErrors[row.path]"

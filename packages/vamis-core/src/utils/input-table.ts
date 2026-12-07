@@ -538,6 +538,15 @@ export function inputTableChildPath(parentPath: number[]): number[] {
   return [...parentPath, 0]
 }
 
+/** 对齐 Amis `editIndex === convertToRawPath(item.path)`：草稿只认路径，不认行对象身份。 */
+export function inputTableIsPendingPath(
+  rowPath: string,
+  pending: { parentPath: readonly number[]; index: number } | null | undefined,
+): boolean {
+  if (!pending) return false
+  return rowPath === [...pending.parentPath, pending.index].join('.')
+}
+
 /**
  * 对齐 Amis `addItem` scaffold：`dataMapping(scaffold, injectObjectChain(data, { parent }))`。
  * 子行才传 parent；兄弟新增 parent 可省略。

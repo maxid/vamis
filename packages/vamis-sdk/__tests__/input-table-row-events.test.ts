@@ -153,4 +153,75 @@ describe('InputTable rowClick / deferApi', () => {
       { id: 1, a: 'a1', defer: true, children: [{ a: 'a1-1' }, { a: 'a1-2' }] },
     ])
   })
+
+  it('keeps add event value and table as the pre-insert list', async () => {
+    const { host } = mount({
+      type: 'form',
+      name: 'inputTableAddEventForm',
+      actions: [],
+      data: { table: [{ a: 'a1', b: 'b1' }] },
+      body: {
+        type: 'input-table',
+        name: 'table',
+        addable: true,
+        needConfirm: false,
+        columns,
+        onEvent: {
+          add: {
+            actions: [{ actionType: 'toast', args: { msgType: 'info', msg: 'ADD ${event.data | json:0}' } }],
+          },
+        },
+      },
+    })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-input-table-add')?.click()
+    await vi.waitFor(() => expect(toastBodies().some((text) => text.startsWith('ADD '))).toBe(true))
+    const raw = toastBodies().find((text) => text.startsWith('ADD ')) || ''
+    const payload = JSON.parse(raw.slice(4) || '{}') as {
+      value?: unknown
+      table?: unknown
+      index?: number
+      item?: unknown
+    }
+    expect(payload.table).toEqual([{ a: 'a1', b: 'b1' }, {}])
+    expect(payload.value).toEqual(payload.table)
+    expect(payload.index).toBe(1)
+    expect(payload.item).toEqual({})
+    await vi.waitFor(() =>
+      expect(formOf(host, 'inputTableAddEventForm')?.getData?.()?.table).toEqual([
+        { a: 'a1', b: 'b1' },
+        {},
+      ]),
+    )
+  })
+
+  it('does not persist a row when add is prevented', async () => {
+    const { host } = mount({
+      type: 'form',
+      name: 'inputTableAddPreventForm',
+      actions: [],
+      data: { table: [{ a: 'a1', b: 'b1' }] },
+      body: {
+        type: 'input-table',
+        name: 'table',
+        addable: true,
+        needConfirm: false,
+        columns,
+        onEvent: {
+          add: {
+            actions: [{ actionType: 'preventDefault' }],
+          },
+        },
+      },
+    })
+
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('.vamis-input-table-add')?.click()
+    await nextTick()
+    await nextTick()
+    expect(formOf(host, 'inputTableAddPreventForm')?.getData?.()?.table).toEqual([
+      { a: 'a1', b: 'b1' },
+    ])
+  })
 })
