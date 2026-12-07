@@ -124,7 +124,7 @@ outline: deep
 
 ## 关于 tinymce 粘贴 word 的问题
 
-因为 Vamis 中使用的是开源版本 TinyMCE，没有商业版本功能，导致比如从 Word 中粘贴表格会看不到边框，解决方法是自己
+因为 Vamis 中使用的是开源版本 tinymce，没有商业版本功能，导致比如从 Word 中粘贴表格会看不到边框，解决方法是自己
 
 ```json
 {

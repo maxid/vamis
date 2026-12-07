@@ -114,7 +114,7 @@ window.parent.postMessage(
 
 `message`格式：
 
-- `type`: 标识要触发的 Vamis 行为，请使用 `amis:xxx` 的兼容格式，这里我们设置为配置好的 `detail` 事件
+- `type`: 标识要触发的 Vamis 行为，请使用 `amis:xxx` 的兼容格式，这里我们设置为配置好的`detail`事件
 - `data`: 传给 Vamis 的数据，Vamis 会将该数据与当前数据域进行合并使用
 
 2. 在 Vamis 的 iframe 组件中指明需要监听的消息名称，以及需要执行的动作。
