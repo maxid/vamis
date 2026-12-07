@@ -1950,7 +1950,7 @@ alwaysApply: true
 - 规则：Amis `Form.tsx` `onSuccess` / `form.ts` `saveRemote`；`packages/vamis/src/renderers/Form.vue`
 
 ### Form 验证错误用一个 is-error 契约驱动控件和 Dialog
-- 踩过：只在 FormItem 下显示错误文字，控件仍是普通边框；Dialog footer 用不存在的 `--danger`，错误信息不红；各控件分别判断 valid 会再次出现不一致。
+- 踩过：只在 FormItem 下显示错误文字，控件仍是普通边框；Dialog footer 用不存在的 `--danger`，错误信息不红；各控件分别判断 valid 会再次出现不一致。`validateAsync` 失败分支一度取 `store.errors` 第一条当 Dialog 摘要，必填时显示「这是必填项」而不是 `Form.validateFailed`。
 - 稳定做法：`store.errors[name]` 是唯一数据源，FormItem 根节点加 `is-error`；控件边框统一由该父级选择器驱动，错误文案继续用 `--destructive`。Dialog 动态 `Dialog-info` 的 `Dialog-error` 也必须使用同一 destructive 色。失败摘要用 `env.translate('Form.validateFailed')`，中文水标为“依赖的部分字段没有通过验证”；字段修改会清掉对应 error。Dialog error 按层启动 3 秒 timer 自动清空，关闭/重开/卸载时取消旧 timer，不能误清其它层。
 - 触及：`form` `formitem` `input-text` `input-password` `dialog`
 - 规则：Amis `Item.tsx` `is-error` / `_form.scss`、`Dialog.tsx` `Dialog-error`；`packages/vamis/src/renderers/FormItem.vue`；`packages/vamis-ui/src/styles.css`

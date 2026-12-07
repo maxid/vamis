@@ -103,7 +103,7 @@ describe('combo box model', () => {
       /\.vamis-table-wrap \.vamis-form-item(?:--normal|--horizontal)? \{[^}]*display:\s*inline-block/,
     )
     expect(css).toMatch(
-      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node > \.vamis-form-item--horizontal \{[^}]*margin-bottom:\s*0[^}]*width:\s*auto/,
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > (?:\.vamis-input-table__tree-cell > )?\.vamis-node > \.vamis-form-item--horizontal[^{]*\{[^}]*margin-bottom:\s*0[^}]*width:\s*auto/,
     )
     expect(css).toMatch(
       /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node:has\(> \.vamis-form-item\) \{[^}]*display:\s*block[^}]*width:\s*auto[^}]*max-width:\s*none/,
@@ -127,16 +127,16 @@ describe('combo box model', () => {
 
   it('gives direct table Form-control the Amis widthBase floor except checkbox/switch/radios/static', () => {
     expect(css).toMatch(
-      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node > \.vamis-form-item > \.vamis-form-item__value > \.vamis-control--fluid \{[^}]*min-width:\s*var\(--form-control-width\)/,
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > (?:\.vamis-input-table__tree-cell > )?\.vamis-node > \.vamis-form-item > \.vamis-form-item__value > \.vamis-control--fluid[^{]*\{[^}]*min-width:\s*var\(--form-control-width\)/,
     )
     expect(css).toMatch(
-      /\.vamis-control--fluid:has\(\.vamis-form-static\) \{[^}]*min-width:\s*auto/,
+      /\.vamis-control--fluid:has\(\.vamis-form-static\)[^{]*\{[^}]*min-width:\s*auto/,
     )
   })
 
   it('does not let FormItem minmax(0, 1fr) collapse table min-content', () => {
     expect(css).toMatch(
-      /\.vamis-table-wrap \[data-slot="table-cell"\] > \.vamis-node > \.vamis-form-item--normal \{[^}]*grid-template-columns:\s*minmax\(min-content,\s*1fr\)/,
+      /\.vamis-table-wrap \[data-slot="table-cell"\] > (?:\.vamis-input-table__tree-cell > )?\.vamis-node > \.vamis-form-item--normal[^{]*\{[^}]*grid-template-columns:\s*minmax\(min-content,\s*1fr\)/,
     )
   })
 })

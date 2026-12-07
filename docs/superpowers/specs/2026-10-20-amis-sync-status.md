@@ -56,7 +56,7 @@
 | 交集 | **185** |
 | 覆盖率 | **185 / 189 = 97.9%** |
 | 遗漏 | 4（3 个 type + `navigation` 别名） |
-| Vamis 扩展 | 49 |
+| Vamis 扩展 | 48 |
 
 ### 3.1 遗漏明细（4）
 
@@ -67,7 +67,7 @@
 | `cell-field` | `Table2/TableCell.tsx:8` | 并入 `cell` 别名 |
 | `navigation` | `minimal.ts:748`，别名 → `nav` | `nav` 已有，补 alias |
 
-### 3.2 Vamis 扩展（49）
+### 3.2 Vamis 扩展（48）
 
 语言族别名（`json-editor` 等）并入 `editor`（含 `js-editor` / `ts-editor`）。另有兼容别名：`columns-toggler`、`static-json`、`static-table`、`static-tpl`、`table-cell`、`tooltip`、`fieldSet`。
 
