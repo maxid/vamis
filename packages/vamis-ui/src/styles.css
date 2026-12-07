@@ -6077,6 +6077,15 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   opacity: 1;
   background: var(--table-hover-bg);
 }
+/* Amis `_table.scss` `&.bg-success` 写在 hover 之后：rowClassNameExpr 要压过 pending / hover chrome。 */
+.vamis-table-wrap tbody > tr.vamis-table__tr.bg-success,
+.vamis-input-table-wrap tbody > tr.vamis-table__tr.bg-success,
+.vamis-input-table tr.bg-success,
+.vamis-table-wrap tbody > tr.vamis-table__tr.bg-success:hover,
+.vamis-input-table-wrap tbody > tr.vamis-table__tr.bg-success:hover,
+.vamis-input-table tr.bg-success.is-pending {
+  background: var(--success);
+}
 .vamis-table-wrap tbody > tr.vamis-table__tr.is-summary:hover {
   background: transparent;
 }

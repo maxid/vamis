@@ -50,6 +50,7 @@ import {
   isVisible,
   overlayContainerFrom,
   requestApi,
+  resolveClassName,
   runOnEvent,
   tableBuildRows,
   tableFilterOptions,
@@ -1135,7 +1136,8 @@ async function remove(row: TableRowNode) {
 }
 
 function persistCurrent() {
-  persist(baseRows.value.map((row) => ({ ...row })))
+  // 保留行对象身份：`{ ...row }` 会让 extraName 第二次 setValue 写到已卸掉的旧行。
+  persist(baseRows.value.slice())
 }
 
 async function resolveIncoming(
@@ -1508,6 +1510,25 @@ function cellSchema(col: SchemaObject, row: TableRowNode): SchemaObject {
 function isOperationColumn(col: SchemaObject) {
   return col.type === 'operation'
 }
+
+function rowClass(row: TableRowNode) {
+  const scope = {
+    ...(form?.store.data || data.value || {}),
+    index: row.index,
+    ...row.data,
+  }
+  return [
+    'vamis-table__tr',
+    resolveClassName(props.schema.rowClassName, scope),
+    resolveClassName(props.schema.rowClassNameExpr, scope),
+    {
+      'is-expanded': isExpanded(row),
+      'is-pending': isPendingRow(row),
+      'is-dragging': dragId.value === row.id,
+      'is-moved': isMovedRow(row),
+    },
+  ]
+}
 </script>
 
 <template>
@@ -1676,13 +1697,7 @@ function isOperationColumn(col: SchemaObject) {
           <TableRow
             v-for="row in visibleRows"
             :key="row.id"
-            class="vamis-table__tr"
-            :class="{
-              'is-expanded': isExpanded(row),
-              'is-pending': isPendingRow(row),
-              'is-dragging': dragId === row.id,
-              'is-moved': isMovedRow(row),
-            }"
+            :class="rowClass(row)"
             :draggable="rowIsDragging(row)"
             @click="handleRowClick(row, $event)"
             @dblclick="handleRowDbClick(row)"

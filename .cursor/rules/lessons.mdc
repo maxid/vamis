@@ -1735,10 +1735,10 @@ alwaysApply: true
 - 规则：Amis `CmptAction.ts` / `store/table.ts` `IRow.updateData`；`tableMergeRowData`
 
 ### 表格行默认底放 @layer components，否则 sticky 透底或压过 helper
-- 踩过：unlayered `.vamis-table__tr { background }` 压过 `rowClassNameExpr` 的 `.bg-success`。拿掉后又让 sticky `background: inherit` 变透明，滚动列文字穿过来像盖在固定列上。
-- 稳定做法：默认行底写 `@layer components` 的 `--table-bg`；helper 在 `@layer utilities` 仍能压过。悬停 / 勾选 / 修改仍 unlayered。sticky `inherit` + `z-index: 20`，非 sticky 格 `z-index: 0`（Amis 全格 `position: relative`）。CRUD / Tasks 不走 `.vamis-table-wrap`、无固定列；InputTable 内层要套 wrap 才能吃表头分隔 / 列宽拖拽，仍无固定列；table2 固定列未接。
-- 触及：`table`
-- 规则：`.cursor/rules/style.mdc` helper 层；Amis `_table.scss` `.Table-table-tr` / `is-sticky`
+- 踩过：unlayered `.vamis-table__tr { background }` 压过 `rowClassNameExpr` 的 `.bg-success`。拿掉后又让 sticky `background: inherit` 变透明，滚动列文字穿过来像盖在固定列上。InputTable 草稿行的 unlayered `is-pending` / hover 同样压过 `@layer utilities` 的 helper，class 有了底仍是 brand-10。
+- 稳定做法：默认行底写 `@layer components` 的 `--table-bg`；helper 在 `@layer utilities` 仍能压过。悬停 / 勾选 / 修改仍 unlayered。作者 `bg-success` 必须再写一条 unlayered，放在 hover / pending **之后**（对齐 Amis `_table.scss` `&.bg-success` 在 hover 后）。sticky `inherit` + `z-index: 20`，非 sticky 格 `z-index: 0`（Amis 全格 `position: relative`）。CRUD / Tasks 不走 `.vamis-table-wrap`、无固定列；InputTable 内层要套 wrap 才能吃表头分隔 / 列宽拖拽，仍无固定列；table2 固定列未接。
+- 触及：`table` `input-table`
+- 规则：`.cursor/rules/style.mdc` helper 层；Amis `_table.scss` `.Table-table-tr` / `is-sticky` / `&.bg-success`
 
 ### 总结行 `|sum` 要注册成 filter，缺了会原样显示模板
 - 踩过：`${rows|pick:version|sum}` 直接画出模板。`pick` 有、`sum` 没有，formula 抛 `filter not exists`，`filterTpl` catch 后把原文留下。
