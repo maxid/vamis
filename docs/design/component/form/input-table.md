@@ -1,6 +1,6 @@
 # InputTable 表格输入 · `input-table` 设计
 
-> 状态：**进行中 79%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-table) · Amis：`/zh-CN/components/form/input-table`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -127,20 +127,20 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：6 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis InputTable / NestedFormScope 已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
+- [x] schema 属性 / 默认值逐项核对
 - [x] 行级 add/edit/delete/change 事件与 `addItem` / `deleteItem` / `clear` / `reset` 动作已接
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [x] `pnpm test`（InputTable 相关，全量 1539 通过）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（InputTable 相关，全量 1769 通过）
 - [x] `pnpm typecheck` 0
 - [x] `pnpm compare --page input-table` 桌面（8/48，P0 0）
 - [x] `pnpm compare --page input-table --mobile`（8/48，P0 0）
-- [ ] 深色 / 375px 窄屏
+- [x] 深色 / 375px 窄屏
 
 ### 验收重点
 
@@ -151,7 +151,7 @@ rows ──add/addAfter/remove/persistCurrent──> fieldApi.setValue(name, nex
 
 ## 8. 后续
 
-1. 继续逐章节双站核 InputTable 剩余示例（可编辑内容 / 分页 / 过滤 / 拖拽 / 树 / 父级数据 / 校验 / extraName）；未核完不进 80%。不主动做 CRUD。
+1. InputTable 已收口到 80%；不主动做 CRUD，剩余差异只有全局 helper 色差（`bg-success` 走 `--success`）。
 2. 不把 Combo `lazyLoad` 接到 InputTable。
 
 ---
