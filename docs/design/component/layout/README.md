@@ -17,4 +17,4 @@
 - [Tabs 选项卡](tabs.md) — `tabs` · XL 特重 · 95%
 - [Wrapper 包裹容器](wrapper.md) — `wrapper` · M 中 · 80%
 - [Portlet 门户栏目](portlet.md) — `portlet` · L 重 · 65%
-- [switch-container 状态容器](switch-container.md) — `switch-container` · M 中 · 65%
+- [switch-container 状态容器](switch-container.md) — `switch-container` · M 中 · 80%

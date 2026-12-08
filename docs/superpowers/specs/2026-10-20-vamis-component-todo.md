@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-07（汇总 **66%**、≥80% **63**、≥50 **112**；已完成 13；测试 **1804**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**、hbox 桌面 / 移动 **6/6**、wrapper 桌面 / 移动 **5/5**（均 P0 0）；nav 桌面 / 移动 **17/19**（P0 0；2 条探针噪声）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-08（汇总 **66%**、≥80% **64**、≥50 **112**；已完成 13；测试 **1807**、`typecheck` **0**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**、hbox 桌面 / 移动 **6/6**、wrapper 桌面 / 移动 **5/5**、switch-container 桌面 / 移动 **3/3**（均 P0 0）；nav 桌面 / 移动 **17/19**（P0 0；2 条探针噪声）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -66,13 +66,13 @@
 
 | 分类 | 已完成 / 总数 | 进行中 | 未开始 | 平均进度 | ≥50%（主路径可用） | ≥80%（接近标准） |
 |------|---------------|--------|--------|----------|-------------------|------------------|
-| 布局 | 1 / 15 | 14 | 0 | 80% | 15 | 8 |
+| 布局 | 1 / 15 | 14 | 0 | 81% | 15 | 9 |
 | 功能 | 0 / 12 | 12 | 0 | 73% | 11 | 7 |
 | 数据输入 | 7 / 72 | 65 | 0 | 62% | 45 | 24 |
 | 数据展示 | 2 / 44 | 42 | 0 | 63% | 32 | 17 |
 | 反馈 | 3 / 5 | 2 | 0 | 92% | 5 | 4 |
 | 其他 | 0 / 7 | 7 | 0 | 58% | 4 | 2 |
-| **合计** | **13 / 155** | **142** | **0** | **66%** | **112** | **62** |
+| **合计** | **13 / 155** | **142** | **0** | **66%** | **112** | **63** |
 
 侧栏已无未开始项。当前已完成 `container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`；`page` 因 `pullRefresh` 未接按标准降为进行中。2026-11-16 把「主路径 + 缺 themeCss」顶到 80%+ 的一批打回 40–70%（布局壳、包装器、对照大面积失败）。≥80 只留给双站核过、剩余缺口可数的项。
 
@@ -129,7 +129,7 @@
 | `editor` `code` `diff-editor` | 85% / 92% / 65% | 未核 | Monaco 有自己的 vs-dark |
 | `collapse` / `tabs` / `portlet` | 70% / 95% / 65% | tabs 已核 | 2026-11-13。`showTip` 深色 tooltip 底 `#182230` / 字 `#f7f8fa`，不写死白盒。collapse / portlet 未核 |
 | `panel` `wrapper` `flex` `grid` `grid-2d` `hbox` | panel 76%，flex / grid / grid-2d / hbox / wrapper 80% | panel 已核 2026-12-03；flex / grid / grid-2d / hbox / wrapper 已核 2026-12-07 | panel 色档走 `--primary` 等 token，深色标题栏跟品牌色；hbox / wrapper 无自有配色 |
-| `divider` `pagination` `pagination-wrapper` `switch-container` | 65% / 98% / 65% / 65% | pagination 已核；其余未核 | |
+| `divider` `pagination` `pagination-wrapper` `switch-container` | 65% / 98% / 65% / 80% | pagination / switch-container 已核；divider / pagination-wrapper 未核 | switch-container 余 `themeCss` |
 | `button-group` | 92% | 已核 | 邻钮 1px 负缝打在 `.vamis-node`，hover 抬 wrapper；无独立浮层 |
 | `table-view` | 65% | 未核 | |
 | `app` `anchor-nav` `service` | 55% / 55% / 80% | service 已核 2026-12-04；其余未核 | `service` `dataProvider` 已接；深色 Page heading / 面板 fill-11，不是白盒。余 `ws` / jsonp / `js:` |
@@ -137,7 +137,7 @@
 
 ---
 
-## 布局（1/15，均 80%）
+## 布局（1/15，均 81%）
 
 侧栏 14 项 + 文档有页但未进侧栏的 `switch-container`。
 
@@ -157,7 +157,7 @@
 | `tabs` | Tabs 选项卡 | `/components/tabs` | `/zh-CN/components/tabs` | 进行中 | 95% | 文档主路径已对齐：`tabs[].body` / `tab`、`source`、`activeKey` / `defaultKey`、`disabled`、九种 `tabsMode`（`mode` 别名）、工具栏、图标、`showTip`、表单及独立数据域 `name`（已有值选中标签、切换写回）、增删改拖（Sortable 250ms，拖完按对象重绑选中）、折叠「更多」/`collapseBtnLabel`、默认按容器溢出（不用写字段）、地址栏 `#hash` 来回同步、sidebar 内侧竖线、`change` / `delete`、`changeActiveKey` / `deleteTab`。line 未激活文字矮 1px；切页下划线滑动（优化，非 Amis）。缺 `swipeable`、chrome 耳朵 SVG、`themeCss`、单项 `unmountOnExit` | P0 |
 | `wrapper` | Wrapper 包裹容器 | `/components/wrapper` | `/zh-CN/components/wrapper` | 进行中 | 80% | 全部章节双站已核：`body`、默认 `size: md` 内边距、`xs`–`xl` / `none`（Amis CSS 有 `Wrapper--xl`，文档表只写到 `lg`）、`style` 对象与 `${style}`、`wrap: false` 扁平化、`disabled` 透传（SchemaRenderer 接受父级 disabled，嵌套 wrapper 递归生效）、`className` 宿主 / `innerClassName` 内层。根样式只留 Amis 的 `min-width` / `min-height`，去掉会改变 flex 宽度的 `width: 100%`。Amis Wrapper 源码无 `themeCss`。对照桌面 / 移动 **5/5**（P0 0）；深色 / 375 已核 | P0 |
 | `portlet` | Portlet 门户栏目 | `/components/portlet` | `/zh-CN/components/portlet` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`tabs[].body` / `tab`、`source`、`description`、`hideHeader`、默认分隔线 / `divider: false`、全局与 tab 级 `toolbar`、`mountOnEnter` 默认 false、`change`。缺 `themeCss`、icon 像素、`scrollable` | P0 |
-| `switch-container` | switch-container 状态容器 | `/components/switch-container` | `/zh-CN/components/switch-container` | 进行中 | 65% | 主路径可交互（未逐章节两站核完，不进 80%）：`items[].body` / `visibleOn` 取首个命中、`style`、宿主 click/mouseenter/mouseleave。缺 `themeCss`、`switchTo` 动作。侧栏未收录，docs 有独立页 | P0 |
+| `switch-container` | switch-container 状态容器 | `/components/switch-container` | `/zh-CN/components/switch-container` | 进行中 | 80% | 文档章节与源码字段双站已核：`items[].body` / `visibleOn` 取首个命中、无命中不渲染、多命中取首个、`style`、宿主 click / mouseenter / mouseleave、`disabled` 透传（SchemaRenderer 父级入参传给当前状态 body）。新增 SDK 回归与「禁用内容」活示例。余 `themeCss` / `wrapperCustomStyle`；`switchTo(index)` 是 Amis 内部 React 方法、无 `doAction`，不复制。对照桌面 / 移动 **3/3**（P0 0）；深色 / 375 已核。侧栏未收录，docs 有独立页 | P0 |
 
 ---
 
@@ -520,7 +520,7 @@ flowchart LR
 | 96 | `grid-2d` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 97 | `hbox` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 98 | `wrapper` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
-| 99 | `switch-container` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 65% |
+| 99 | `switch-container` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 100 | `button-toolbar` | `action`、`container` | 7 | 0 | 7 | 7 | P2 | 进行中 | 60% |
 | 101 | `carousel` | `image`、`tpl`、`action` | 7 | 0 | 7 | 7 | P2 | 进行中 | 45% |
 | 102 | `search-box` | `action`、`icon` | 7 | 0 | 7 | 7 | P2 | 进行中 | 50% |
