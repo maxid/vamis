@@ -12,7 +12,7 @@ import {
   type SchemaObject,
 } from '@vamis/core'
 
-const props = defineProps<{ schema: SchemaObject }>()
+const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const data = useData()
 const body = computed(() => wrapperBody(props.schema))
 const wrap = computed(() => wrapperWrap(props.schema))
@@ -27,9 +27,9 @@ const innerClass = computed(() => resolveClassName(props.schema.innerClassName, 
 
 <template>
   <div v-if="wrap" data-vamis-wrapper :data-size="size" :class="innerClass" :style="innerStyle">
-    <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
+    <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :disabled="disabled" />
   </div>
   <template v-else>
-    <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
+    <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :disabled="disabled" />
   </template>
 </template>

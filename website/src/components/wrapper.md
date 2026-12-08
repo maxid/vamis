@@ -5,8 +5,8 @@ outline: deep
 
 # Wrapper 包裹容器
 
-::: warning 实现进度 65% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`body`、默认 `size: md` 内边距、`xs`–`lg` / `none`、`style` 对象与 `${style}`、`wrap`。缺 `themeCss`。`className` / `style` 打在宿主 `div.vamis-node`。
+::: warning 实现进度 80% · 进行中
+全部文档章节与源码字段已两站核对：`body`、默认 `size: md` 内边距、`xs`–`xl` / `none`、`style` 对象与 `${style}`、`wrap: false`、`disabled` 透传。Amis Wrapper 源码没有 `themeCss`。
 :::
 
 简单的包裹容器，相当于用 `div` 包一层，最大用处是配合 css 布局。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -129,6 +129,36 @@ className: b
 ]
 ```
 
+## 禁用内容
+
+`disabled` 会传给内容区：wrapper 里的表单项跟随禁用。Amis 文档表未列这个字段，源码 `Wrapper.tsx` 会把它透传给 `render('body', body, { disabled })`。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "body": [
+    {
+      "type": "wrapper",
+      "size": "sm",
+      "disabled": true,
+      "body": [
+        {
+          "type": "input-text",
+          "name": "a",
+          "label": "禁用输入",
+          "value": "只读"
+        },
+        {
+          "type": "input-text",
+          "name": "b",
+          "label": "嵌套也禁用"
+        }
+      ]
+    }
+  ]
+}
+```
+
 ## style
 
 wrapper 可以设置 style，当成一个 `div` 标签来用
@@ -143,8 +173,12 @@ wrapper 可以设置 style，当成一个 `div` 标签来用
 | style | `Object` \| `string` | | 自定义样式，对象或 `${style}` |
 | body | SchemaNode | | 内容 |
 | wrap | `boolean` | `true` | `false` 时不再包一层（表单内部用法） |
+| disabled | `boolean` | | 禁用内容区内的表单控件 |
 
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- `className` / `style` 落在 SchemaRenderer 宿主上；`size` 内边距打在内部 `div`。未接 `themeCss`。
+- `className` / `style` 落在 SchemaRenderer 宿主上；`size` 内边距打在内部 `div`。
+- `xl` 在 Amis CSS 里有 `Wrapper--xl`、文档表只写到 `lg`；Vamis 按 CSS 支持。`wrap` / `disabled` 也是源码字段，文档表未列。
+- 根节点只保留 Amis 的 `min-width` / `min-height`，不强制 `width: 100%`，让 wrapper 在 flex / 居中布局里按内容收放。
+- Amis Wrapper 源码没有 `themeCss`。
