@@ -2100,3 +2100,9 @@ alwaysApply: true
 - 稳定做法：HANDWRITTEN 页的 H2 保持 Amis 原文，字段别名写在正文，不改标题。`pnpm docs:build` 只用于验证，跑完必须复跑 `pnpm test`（尤其 `mock-brand`）；生成器不会自动清理品牌词。文档站主门禁仍用 `pnpm build`（playground），它不触发组件页生成器。示意图不要用 Amis 仓库的相对路径，改成正文坐标图或站内资源。
 - 触及：`grid-2d` website/scripts
 - 规则：本文；`website/scripts/gen-component-pages.mjs` `appendMissingTables` / `mergeMissingExampleSections`
+
+### 容器要显式转发 Amis 的 `disabled`，不能只停在壳上
+- 踩过：`Wrapper` / `switch-container` 只消费自身 `className` / `style`，没有把父级 `disabled` 传给 body；Amis 的 `renderBody` 会带 `{ disabled }` 渲染子 schema，所以 Vamis 里 `disabled: true` 只禁用了容器壳，里面的输入仍可编辑。
+- 稳定做法：`SchemaRenderer` 接受父级 `disabled`，与 schema 自身的 `disabled` / `disabledOn` 取并集后传给渲染器；容器类渲染器（Wrapper、SwitchContainer 等）在渲染 body 时显式 `:disabled="disabled"`。不要给每个控件单独重算父级状态。
+- 触及：`wrapper` `switch-container`
+- 规则：本文；`packages/vamis-core/src/SchemaRenderer.vue`；Amis `Wrapper.tsx` / `SwitchContainer.tsx` `renderBody`

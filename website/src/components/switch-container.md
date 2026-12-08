@@ -5,8 +5,8 @@ outline: deep
 
 # switch-container 状态容器
 
-::: warning 实现进度 65% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`items[].body` / `visibleOn` 取首个命中状态、`style`、宿主 `click` / `mouseenter` / `mouseleave`。缺 `themeCss`、`switchTo` 动作。
+::: warning 实现进度 80% · 进行中
+文档章节与源码字段已两站核对：`items[].body` / `visibleOn` 取首个命中状态、`style`、`disabled` 透传、宿主 `click` / `mouseenter` / `mouseleave`。余 `themeCss`；Amis 的 `switchTo(index)` 只是内部 React 方法，没有通过组件动作暴露，Vamis 不复制。
 :::
 
 状态容器按动态数据只渲染**一种**状态：扫描 `items`，显示第一个 `visibleOn` 命中的项。不同状态是各自的展示配置，可任意嵌套。外观和指针事件与 [Container](/components/container) 同类。
@@ -74,6 +74,37 @@ items:
         inline: false
 ```
 
+## 禁用内容
+
+`disabled` 会传给当前状态的内容区，里面的表单控件一起禁用。Amis 文档表未列这个字段，源码 `SwitchContainer.tsx` 的 `renderBody` 会带 `{ disabled }` 渲染 body。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "title": "",
+  "wrapWithPanel": false,
+  "body": [
+    {
+      "type": "switch-container",
+      "disabled": true,
+      "items": [
+        {
+          "title": "状态1",
+          "body": [
+            {
+              "type": "input-text",
+              "name": "a",
+              "label": "禁用输入",
+              "value": "只读"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
 ## 属性表
 
 | 属性名 | 类型 | 默认值 | 说明 |
@@ -81,6 +112,7 @@ items:
 | type | `string` | `"switch-container"` | 指定为 switch-container 渲染器 |
 | className | `string` | | 外层 Dom 的类名，打在 `div.vamis-node` |
 | style | `Object` | | 自定义样式，驼峰写法 |
+| disabled | `boolean` | | 禁用当前状态内容区里的表单控件 |
 | items | SchemaNode[] | | 状态列表。每项 `title` / `body` / `visibleOn` |
 | items[x].title | `string` | | 状态标题（编辑器用，运行时不画） |
 | items[x].body | SchemaNode | | 该状态的内容 |
@@ -118,12 +150,13 @@ onEvent:
 
 ## 动作表
 
-文档未列对外动作。Amis 源码有内部 `switchTo(index)`（按下标强制显示某一项，覆盖 `visibleOn`）；Vamis 未接。
+文档未列对外动作。Amis 源码有内部 `switchTo(index)`（按下标强制显示某一项，覆盖 `visibleOn`），但没有定义 `doAction`，不能从 schema 动作调用；Vamis 同样不暴露。
 
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- `className` / `style` 落在 SchemaRenderer 宿主上。未接 `themeCss`。
-- 未接 `switchTo` 组件动作。
+- `className` / `style` 落在 SchemaRenderer 宿主上；Amis 落在 `.SwitchContainer` 自身。
+- `disabled` 是 Amis 源码字段、文档表未列；Vamis 已按 `renderBody` 的禁用语义透传。
+- 未接 `themeCss` / `wrapperCustomStyle`。
 - 事件动作的循环 / 并行 / 广播仍是 D4 P1，不影响本页 click 主路径。
