@@ -11048,7 +11048,6 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 
 /* ---- Wrapper.vue（原组件内 <style scoped>，2026-11 迁入） ---- */
 [data-vamis-wrapper] {
-  width: 100%;
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;

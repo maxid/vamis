@@ -42,6 +42,7 @@ const SELF_POINTER_TYPES = new Set(['action', 'button', 'submit', 'reset', 'tag'
 const props = defineProps<{
   schema?: SchemaNode | null
   extraData?: Record<string, unknown>
+  disabled?: boolean
 }>()
 
 const parentData = useData()
@@ -145,9 +146,10 @@ const visible = computed(() => {
 /** Amis `wrap: false`：功能性组件（hidden）没有 DOM 包装，也不能拖拽选中。 */
 const rendererWrap = computed(() => renderer.value?.wrap !== false)
 const disabled = computed(() =>
-  normalized.value
+  props.disabled === true ||
+  (normalized.value
     ? (statusDisabledOf(normalized.value) ?? isDisabled(normalized.value, data.value))
-    : false,
+    : false),
 )
 function shouldHandleHostEvent(eventName: string): boolean {
   const schema = normalized.value
