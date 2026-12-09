@@ -105,7 +105,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Control 表单项包裹](form/control.md) — `control` · S 轻 · 40%
 - [Options 选择器表单项](form/options.md) — `options` · XL 特重 · 92%
 - [InputArray 数组输入框](form/input-array.md) — `input-array` · M 中 · 50%
-- [ButtonToolbar 按钮工具栏](form/button-toolbar.md) — `button-toolbar` · M 中 · 60%
+- [ButtonToolbar 按钮工具栏](form/button-toolbar.md) — `button-toolbar` · M 中 · 80%
 - [ButtonGroupSelect 按钮点选](form/button-group-select.md) — `button-group-select` · M 中 · 55%
 - [ChainedSelect 链式下拉框](form/chain-select.md) — `chained-select` · L 重 · 50%
 - [Checkbox 勾选框](form/checkbox.md) — `checkbox` · L 重 · 90%

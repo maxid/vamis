@@ -7,7 +7,7 @@
 - [Control 表单项包裹](control.md) — `control` · S 轻 · 40%
 - [Options 选择器表单项](options.md) — `options` · XL 特重 · 92%
 - [InputArray 数组输入框](input-array.md) — `input-array` · M 中 · 50%
-- [ButtonToolbar 按钮工具栏](button-toolbar.md) — `button-toolbar` · M 中 · 60%
+- [ButtonToolbar 按钮工具栏](button-toolbar.md) — `button-toolbar` · M 中 · 80%
 - [ButtonGroupSelect 按钮点选](button-group-select.md) — `button-group-select` · M 中 · 55%
 - [ChainedSelect 链式下拉框](chain-select.md) — `chained-select` · L 重 · 50%
 - [Checkbox 勾选框](checkbox.md) — `checkbox` · L 重 · 90%
