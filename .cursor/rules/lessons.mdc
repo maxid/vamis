@@ -335,12 +335,12 @@ alwaysApply: true
 ### Amis 视觉 HOC 走 xxxHost，wrapControl 走 useFieldValue
 - 踩过：InputNumber 私有 250ms timer 对齐 wrapControl 后，InputText / Select 仍会立刻写 FormStore，debug JSON 狂刷；若把写域也做成 Host 又会多一层 fragment。
 - 稳定做法：有独立 DOM / 浮层才 `xxxHost`（`BadgeHost` / `PopOverHost` / `QuickEditHost`，单元格 Copyable 仍待收成 Host）。`wrapControl` 的 tmp / 250ms / 提交 flush 只进 `useFieldValue`。只有连续输入显式 `reason: 'input'` 才去抖；省略 reason 立即写（Checkbox / Transfer / Combo 点选不能默認 lazy）。Combo 行域和表格 ValueHost 没有 submit flush，立即写。控件禁止再抄 `setTimeout(250)`。对照表见 HOC 映射 spec。
-- 触及：`input-number` `input-text` `textarea` `editor` FormItem `checkbox` `transfer` `combo` `static`
+- 触及：`input-number` `input-text` `textarea` `editor` FormItem `checkbox` `transfer` `combo` `static` `input-table`
 
 ### QuickEdit 浮层切断父 Form，Host 不要 provideValueHost 包静态槽
 - 踩过：Teleport 仍走 provide/inject，浮层里的 InputNumber 会立刻写进外层 Form；`provide(undefined)` 切不断祖先，inject 会穿过吃到父表单。若 Host 自己 `provideValueHost` 包 slot，静态槽里别的表单项也会被抢走。嵌套 `wrapWithPanel` Form 还会 toast `Form.submitWithoutApi`。确认钮若立刻 snapshot，InputNumber 的 `await change` 还没 write。
 - 稳定做法：`QuickEditPane` 调 `provideQuickEditDraft(draft)`（完整 FormContext、无 flush hook，立即写草稿）+ 独立 ValueHost + `provideScoped(useScoped())`。Host 确认先 blur 再等微任务再 snapshot。Host 只包铅笔和 Overlay，不 provide 写域。文档 `type: number` 映射成 `input-number`，Amis 展示用 `number` 在 Vamis 不能编辑。
-- 触及：`static` `quickEdit`
+- 触及：`static` `quickEdit` `input-table`
 - 规则：`docs/superpowers/specs/2026-12-03-vamis-amis-hoc-mapping.md`；`packages/vamis/src/formContext.ts`；`packages/vamis/src/renderers/QuickEditHost.vue`
 
 ### 脱离表单的表单项走 useFieldValue，不要 `form?.setValue`

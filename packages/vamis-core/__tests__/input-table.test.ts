@@ -119,6 +119,31 @@ describe('inputTableCellSchema', () => {
       type: 'plain',
       label: false,
     })
+    expect(inputTableCellSchema({
+      name: 'a',
+      label: 'A',
+      quickEdit: { type: 'select', options: ['a1', 'a2'] },
+    }, 'idle')).toEqual({
+      name: 'a',
+      type: 'plain',
+      label: false,
+      quickEdit: { type: 'select', options: ['a1', 'a2'] },
+    })
+    expect(inputTableCellSchema({ name: 'b', quickEdit: true }, 'idle')).toEqual({
+      name: 'b',
+      type: 'plain',
+      label: false,
+      quickEdit: true,
+    })
+    expect(inputTableCellSchema({
+      name: 'a',
+      type: 'radio',
+      quickEdit: true,
+    }, 'idle')).toEqual({
+      name: 'a',
+      type: 'radio',
+      label: false,
+    })
   })
 })
 

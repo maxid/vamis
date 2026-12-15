@@ -90,6 +90,7 @@ import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import Pagination from '../Pagination.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
+import QuickEditHost from '../QuickEditHost.vue'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import TableHeadFilter from '../table/TableHeadFilter.vue'
 import TableHeadSearch from '../table/TableHeadSearch.vue'
@@ -1161,6 +1162,11 @@ function persistCurrent() {
   persist(baseRows.value.slice())
 }
 
+function applyQuickEdit(row: TableRowNode, values: PlainObject) {
+  Object.assign(row.data, tableMergeRowData(row.data, values))
+  persistCurrent()
+}
+
 async function resolveIncoming(
   addApi: SchemaApi | undefined,
   payload: unknown,
@@ -1822,7 +1828,14 @@ function rowClass(row: TableRowNode) {
                     />
                     <SchemaRenderer :schema="cellSchema(col, row)" />
                   </div>
-                  <SchemaRenderer v-else :schema="cellSchema(col, row)" />
+                  <QuickEditHost
+                    v-else
+                    :schema="cellSchema(col, row)"
+                    :data="row.data"
+                    @change="(values) => applyQuickEdit(row, values)"
+                  >
+                    <SchemaRenderer :schema="cellSchema(col, row)" />
+                  </QuickEditHost>
                 </NestedFormScope>
               </div>
               <NestedFormScope
@@ -1875,7 +1888,14 @@ function rowClass(row: TableRowNode) {
                   />
                   <SchemaRenderer :schema="cellSchema(col, row)" />
                 </div>
-                <SchemaRenderer v-else :schema="cellSchema(col, row)" />
+                <QuickEditHost
+                  v-else
+                  :schema="cellSchema(col, row)"
+                  :data="row.data"
+                  @change="(values) => applyQuickEdit(row, values)"
+                >
+                  <SchemaRenderer :schema="cellSchema(col, row)" />
+                </QuickEditHost>
               </NestedFormScope>
             </TableCell>
             <TableCell
