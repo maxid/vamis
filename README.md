@@ -7,7 +7,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-185%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-1356%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-1771%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
 [在线 Demo](https://maxid.github.io/vamis/) · [组件文档](https://maxid.github.io/vamis/components) · [与 Amis 并排对照](https://maxid.github.io/vamis/sdk/compare.html) · [English](README.en.md)
@@ -15,7 +15,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 ![Vamis 编辑器：左侧组件树、中间实时预览、右侧属性与 YAML/JSON](assets/readme/editor.png)
 
 > [!WARNING]
-> **早期 alpha，非百度官方项目，与百度无关联。** 185 / 189 个 Amis type 名称已注册，侧栏组件语义平均 **62%**；适合评估、试用和参与共建，不建议直接用于关键生产。
+> **早期 alpha，非百度官方项目，与百度无关联。** 185 / 189 个 Amis type 名称已注册，侧栏组件语义平均 **65%**；适合评估、试用和参与共建，不建议直接用于关键生产。
 
 ## 为什么是 Vamis
 
@@ -31,11 +31,12 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 
 | 能力 | 状态 | 说明 |
 |------|------|------|
-| 表单 / FormItem | 进行中 80% / 90% | 布局、校验、联动、提交、`static`、375 窄屏 |
-| CRUD / Table / Table2 | 65% / 55% / 70% | 查询、分页、批量、弹窗编辑；列语义仍在补 |
+| 表单 / FormItem | 进行中 95% / 91% | 布局、校验、联动、提交、`static`、375 窄屏 |
+| CRUD / Table / Table2 | 73% / 88% / 72% | 查询、分页、批量、弹窗编辑；列语义仍在补 |
 | 日期 / 选择器 | 92% | 桌面月历 + 移动端滚轮、`minDate` / `maxDate` |
-| 数据展示 | 56%（均） | Card / List / Image / Calendar / Table View 等 |
-| 反馈 / 导航 | 92% / 84%（均） | Spinner、Dialog、Drawer、Toast、Tabs、Collapse、Nav |
+| 数据展示 | 63%（均） | Card / List / Image / Calendar / Table View 等 |
+| 反馈 | 92%（均） | Alert、Dialog、Drawer、Spinner、Toast |
+| 布局 / 功能 | 75% / 73%（均） | Page、Container、Tabs、Collapse、Action、Nav 等 |
 | JS SDK | 90% | `vamis.embed`、`updateSchema`、`updateProps`、`doAction` |
 | UI 原语 | 可独立使用 | `@vamis/ui` 直接提供 Vue Button / Input / Dialog 等，无 core / Pinia 依赖 |
 | 可视化编辑器 | 主路径 | 组件树 / 画布 / 插件面板 / 事件钩子 / YAML+JSON，无插件市场 |
@@ -172,18 +173,18 @@ spec:
 
 - **不是 fork，不复制 Amis 源码。** Amis 是 Apache-2.0，Vamis 只做 schema 语义兼容；公式引擎从 MIT 的 `amis-formula@6.13.0` 移植，署名见 [NOTICE](NOTICE)。
 - **不是"像素复制"。** 对齐的是盒模型、密度、交互和语义；UI 用 shadcn-vue / Tailwind 重新实现。
-- **对照是工程，不是感觉。** Playwright 用同一份 schema 在 Amis 与 Vamis 两边挂 iframe，按 schema 树结点比较渲染、`value`、`getComponentByName`、动作结果；当前本机目录 **2237** 条；历史全量基线见报告。
+- **对照是工程，不是感觉。** Playwright 用同一份 schema 在 Amis 与 Vamis 两边挂 iframe，按 schema 树结点比较渲染、`value`、`getComponentByName`、动作结果；当前本机目录 **2264** 条；最新报告为移动专项 48 例 / 8 过 / 40 败（P0 0，2026-12-06）；本轮未重跑全量对照。
 - **进度公开。** 文档页显示实现进度，每刀收工回写 `CONTEXT.md` 一句交付 + 一条下一步；上游对齐 6.13.0。
 
 type 覆盖复算：`pnpm status -- --amis ../amis`。
 
-## 项目状态（2026-11-20）
+## 项目状态（2026-12-15）
 
-- amis type 名称覆盖 **185 / 189（97.9%）**，剩 3 个 type 与 `navigation` 1 个别名。
-- 侧栏 155 个组件：已完成 **8**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree`），进行中 147，平均 **62%**（≥80% 49 项）。
-- kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill`）已接，余 combo 独立域；D7 注册信息已接，余 RendererApi 注入；D8 诊断与渲染错误边界已接，可视化 Debug 面板仍缺。
-- 测试：formula 185 + core 902 + editor 8 + sdk 261 = **1356**，全部通过；`pnpm typecheck` **0 错误**。
-- Amis 上游自 2026-03-18 无新提交，仍对齐 6.13.0。
+- amis type 名称覆盖 **185 / 189（97.9%）**：Vamis 注册 type 160、别名 73、合计 233，Vamis 扩展 48；剩 3 个 type 与 `navigation` 1 个别名。
+- 侧栏 155 个组件：已完成 **13**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link`），进行中 142，平均 **65%**（≥80% 53 项、≥50% 112 项）。
+- kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息已接，余 RendererApi 注入；D8 诊断与渲染错误边界已接，可视化 Debug 面板仍缺。
+- 测试：formula 185 + core 1067 + editor 8 + sdk 511 = **1771**，全部通过（含工作区未提交的 InputTable quickEdit 回归；HEAD 基线 1768）；`pnpm typecheck` **0 错误**。工作区另有 3 个 InputTable 文件改动、`.cursor/rules/lessons.mdc` 触及行及 1 个未跟踪测试未提交。
+- 本地参照仓 amis 仍为 `43a33ee06`（6.13.0）；`origin/master` 已到 `b07b9e53a`（2026-12-07，领先 3 个提交），本轮仅 fetch 查看，未合并/搬运。
 
 ## 开发
 
