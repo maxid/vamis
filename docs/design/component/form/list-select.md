@@ -1,12 +1,12 @@
 # ListSelect 列表选择 · `list-select` 设计
 
-> 状态：**进行中 50%** · 复杂度：**M 中**
+> 状态：**进行中 70%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/list-select) · Amis：`/zh-CN/components/form/list-select`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-ListSelect 当前是**按钮列表选择**（45 行）：options 渲成 Button，单选/多选切换选中。没有列/卡片布局、搜索、远程 source、禁用 option、图标、事件/动作；50% 是真实缺口。
+ListSelect 主路径已是 Amis 卡片：内容宽、右下角勾、图片卡 220px，值与动作走 Options。静态展示和 `itemSchema` 还没有逐章核对，所以停在 70%。
 
 ## 1. 边界与优先级（先读）
 
