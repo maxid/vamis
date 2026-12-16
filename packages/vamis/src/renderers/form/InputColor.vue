@@ -61,6 +61,19 @@ const preview = computed(() => resolveColor(stored.value || draft.value))
 const previewStyle = computed(() => ({
   background: preview.value ? formatColor(preview.value, 'rgba') : undefined,
 }))
+const checkerboard = {
+  backgroundColor: '#fff',
+  backgroundImage:
+    'linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)',
+  backgroundSize: '8px 8px',
+  backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
+}
+const rgba = computed(() => hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a))
+const alphaFade = computed(() => {
+  const solid = hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, 1)
+  return `linear-gradient(to right, rgba(${solid.r}, ${solid.g}, ${solid.b}, 0), rgb(${solid.r}, ${solid.g}, ${solid.b}))`
+})
+const hexField = computed(() => formatColor(rgba.value, 'hex').replace('#', '').toUpperCase())
 const hueStyle = computed(() => ({ backgroundColor: formatColor(hsvToRgb(hsv.value.h, 1, 1, 1), 'hex') }))
 const cursorStyle = computed(() => ({
   left: `${hsv.value.s * 100}%`,
@@ -107,6 +120,54 @@ function pickPreset(color: string) {
 
 function paintHsv() {
   write(formatColor(hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a), format.value))
+}
+
+function onHex(raw: string) {
+  const parsed = parseColor(`#${raw.replace('#', '')}`)
+  if (!parsed) return
+  const next = rgbToHsv(parsed)
+  hsv.value = { h: next.h, s: next.s, v: next.v, a: hsv.value.a }
+  paintHsv()
+}
+
+function onChannel(channel: 'r' | 'g' | 'b' | 'a', raw: string) {
+  const next = { ...rgba.value }
+  const n = Number(raw)
+  if (!Number.isFinite(n)) return
+  if (channel === 'a') next.a = clamp01(n > 1 ? n / 100 : n)
+  else next[channel] = Math.max(0, Math.min(255, n))
+  const hsvNext = rgbToHsv(next)
+  hsv.value = { h: hsvNext.h, s: hsvNext.s, v: hsvNext.v, a: next.a }
+  paintHsv()
+}
+
+function onHue(event: PointerEvent) {
+  trackPointer(event, (ratio) => {
+    hsv.value = { ...hsv.value, h: ratio * 360 }
+    paintHsv()
+  })
+}
+
+function onAlpha(event: PointerEvent) {
+  trackPointer(event, (ratio) => {
+    hsv.value = { ...hsv.value, a: ratio }
+    paintHsv()
+  })
+}
+
+function trackPointer(event: PointerEvent, apply: (ratio: number) => void) {
+  const el = event.currentTarget as HTMLElement
+  const move = (ev: PointerEvent) => {
+    const rect = el.getBoundingClientRect()
+    apply(clamp01((ev.clientX - rect.left) / rect.width))
+  }
+  move(event)
+  const up = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
 }
 
 function onSv(event: PointerEvent) {
@@ -171,21 +232,55 @@ function clamp01(n: number) {
       >
         <VamisClear />
       </button>
-      <button type="button" class="vamis-color-picker__arrow" :disabled="disabled" aria-label="打开色盘" @click="open = !open">
-        <VamisCaret />
-      </button>
+      <span class="vamis-color-picker__arrow" @click="open = !open">
+        <VamisCaret :open="open" />
+      </span>
       <VamisOverlay :show="open && !disabled" :target="rootEl" layer-class="vamis-color-popover" @outside="open = false">
         <div v-if="allowCustom" class="vamis-color-plane" :style="hueStyle" @pointerdown.prevent="onSv">
           <i class="vamis-color-plane__white" style="background-image: linear-gradient(to right, #fff, transparent)" />
           <i class="vamis-color-plane__black" style="background-image: linear-gradient(to top, #000, transparent)" />
           <i class="vamis-color-plane__cursor" :style="cursorStyle" />
         </div>
-        <label v-if="allowCustom" class="vamis-color-slider">
-          <input v-model.number="hsv.h" type="range" min="0" max="360" @input="paintHsv" />
-        </label>
-        <label v-if="allowCustom && showAlpha" class="vamis-color-slider">
-          <input v-model.number="hsv.a" type="range" min="0" max="1" step="0.01" @input="paintHsv" />
-        </label>
+        <div v-if="allowCustom" class="vamis-color-controls">
+          <i class="vamis-color-controls__chip" :style="checkerboard">
+            <i :style="{ background: formatColor(rgba, 'rgba') }" />
+          </i>
+          <div class="vamis-color-controls__sliders">
+            <div
+              class="vamis-color-hue"
+              style="background-image: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)"
+              @pointerdown.prevent="onHue"
+            >
+              <i class="vamis-color-thumb" :style="{ left: `${(hsv.h / 360) * 100}%` }" />
+            </div>
+            <div v-if="showAlpha" class="vamis-color-alpha" :style="checkerboard" @pointerdown.prevent="onAlpha">
+              <i class="vamis-color-alpha__fade" :style="{ backgroundImage: alphaFade }" />
+              <i class="vamis-color-thumb" :style="{ left: `${hsv.a * 100}%` }" />
+            </div>
+          </div>
+        </div>
+        <div v-if="allowCustom" class="vamis-color-fields">
+          <label>
+            <input :value="hexField" maxlength="6" @change="onHex(($event.target as HTMLInputElement).value)" />
+            <span>Hex</span>
+          </label>
+          <label>
+            <input :value="rgba.r" @change="onChannel('r', ($event.target as HTMLInputElement).value)" />
+            <span>R</span>
+          </label>
+          <label>
+            <input :value="rgba.g" @change="onChannel('g', ($event.target as HTMLInputElement).value)" />
+            <span>G</span>
+          </label>
+          <label>
+            <input :value="rgba.b" @change="onChannel('b', ($event.target as HTMLInputElement).value)" />
+            <span>B</span>
+          </label>
+          <label v-if="showAlpha">
+            <input :value="Math.round(rgba.a * 100)" @change="onChannel('a', ($event.target as HTMLInputElement).value)" />
+            <span>A</span>
+          </label>
+        </div>
         <div v-if="presets.length" class="vamis-color-presets">
           <button
             v-for="item in presets"
