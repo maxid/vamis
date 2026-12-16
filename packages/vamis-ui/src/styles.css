@@ -15195,6 +15195,96 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   height: var(--spinner-size-sm);
 }
 
+.vamis-list-select {
+  --list-select-gutter: 10px;
+  --list-select-pad-y: 6px;
+  --list-select-pad-x: 10px;
+  --list-select-max: 220px;
+  --list-select-mark: 14px;
+  display: block;
+  width: 100%;
+}
+.vamis-list-select__items {
+  display: block;
+  margin: calc(var(--list-select-gutter) / -2);
+}
+.vamis-list-select__item {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  width: auto;
+  max-width: var(--list-select-max);
+  margin: calc(var(--list-select-gutter) / 2);
+  padding: var(--list-select-pad-y) var(--list-select-pad-x);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+}
+.vamis-list-select__item:hover:not(.is-disabled):not(.is-active) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--card);
+}
+.vamis-list-select__item.is-active {
+  border-color: var(--colors-brand-4);
+  color: var(--colors-brand-4);
+  background: var(--card);
+}
+.vamis-list-select__item.is-active::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--list-select-mark);
+  height: var(--list-select-mark);
+  background: var(--primary);
+}
+.vamis-list-select__item.is-active::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  bottom: 6px;
+  width: 8px;
+  height: 4px;
+  border-style: solid;
+  border-width: 0 0 1px 1px;
+  border-color: var(--primary-foreground);
+  transform: rotate(-40deg);
+}
+.vamis-list-select__item.is-disabled {
+  pointer-events: none;
+  background: var(--control-disabled-bg);
+  color: var(--control-disabled-color);
+  border-color: var(--border);
+}
+.vamis-list-select__image {
+  margin: calc(var(--list-select-pad-y) * -1) calc(var(--list-select-pad-x) * -1);
+}
+.vamis-list-select__item:has(> .vamis-list-select__image) {
+  width: var(--list-select-max);
+}
+.vamis-list-select__image img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.vamis-list-select__label {
+  text-align: center;
+}
+.vamis-list-select__image + .vamis-list-select__label {
+  margin-top: var(--list-select-pad-y);
+}
+.vamis-list-select__placeholder {
+  color: var(--control-placeholder);
+}
+
 .vamis-color-presets__item {
   width: 16px;
   height: 16px;
