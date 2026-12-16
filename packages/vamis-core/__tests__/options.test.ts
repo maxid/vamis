@@ -407,6 +407,7 @@ describe('autoFill from selected options', () => {
 
 describe('schema helpers', () => {
   it('reads value config and create label', () => {
+    expect(optionsValueConfig({ type: 'checkboxes' }).multiple).toBe(true)
     expect(optionsValueConfig({ type: 'multi-select', delimiter: '|', joinValues: false, extractValue: true })).toMatchObject({
       multiple: true,
       delimiter: '|',

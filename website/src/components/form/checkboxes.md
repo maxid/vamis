@@ -5,8 +5,8 @@ outline: deep
 
 # Checkboxes 复选框
 
-::: warning 实现进度 55% · 进行中
-能多选；列数/全选未齐
+::: warning 实现进度 70% · 进行中
+默认拼接字符串；全选、按钮模式、按列和 `columnsCount` 已接。分组、自定义选项和新增选项还未接。
 :::
 
 `checkboxes` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。

@@ -5,8 +5,8 @@ outline: deep
 
 # ButtonGroupSelect 按钮点选
 
-::: warning 实现进度 55% · 进行中
-能选值；多选/自适应未齐
+::: warning 实现进度 80% · 进行中
+已接 `options` / `source`、单选 / 多选与 `joinValues` / `extractValue` / `delimiter`、`autoFill`、`change` 事件与 `clear` / `reset` / `reload` / `setValue` 动作；`vertical` / `tiled` / `block`、`btnLevel` / `btnActiveLevel`、`size`、`option.badge` 已对齐。余 `buttons` 动作组与 `btnClassName` / `btnActiveClassName`。
 :::
 
 `button-group-select` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -199,7 +199,7 @@ outline: deep
 | vertical | `boolean` | `false` | 是否使用垂直模式 |
 | tiled | `boolean` | `false` | 是否使用平铺模式 |
 | btnLevel | `'link' \| 'primary' \| 'secondary' \| 'info'\|'success' \| 'warning' \| 'danger' \| 'light'\| 'dark' \| 'default'` | `"default"` | 按钮样式 |
-| btnActiveLevel | `'link' \| 'primary' \| 'secondary' \| 'info'\|'success' \| 'warning' \| 'danger' \| 'light'\| 'dark' \| 'default'` | `"default"` | 选中按钮样式 |
+| btnActiveLevel | `'link' \| 'primary' \| 'secondary' \| 'info'\|'success' \| 'warning' \| 'danger' \| 'light'\| 'dark' \| 'default'` | `"primary"` | 选中按钮样式 |
 | options | `Array<object>`或`Array<string>` |  | [选项组](./options#%E9%9D%99%E6%80%81%E9%80%89%E9%A1%B9%E7%BB%84-options) |
 | option.badge | `object` |  | [角标](../badge#属性表) |
 | source | `string`或 [API](/types/api) |  | [动态选项组](./options#%E5%8A%A8%E6%80%81%E9%80%89%E9%A1%B9%E7%BB%84-source) |
@@ -459,4 +459,5 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能选值；多选/自适应未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- Amis 文档属性表把 `btnActiveLevel` 默认写成 `default`，源码 `defaultProps` 是 `primary`；Vamis 按源码。
+- 当前实现：`options` / `source`、单选 / 多选、`joinValues` / `extractValue` / `delimiter`、`autoFill`、`change` 事件与 `clear` / `reset` / `reload` / `setValue` 动作均已接；`vertical` / `tiled` / `block`、`btnLevel` / `btnActiveLevel`、`size`、`option.badge` 与 Amis 的连体按钮盒模型一致。余 `buttons` 动作组、`btnClassName` / `btnActiveClassName`，以及 option 自定义 icon / label schema。

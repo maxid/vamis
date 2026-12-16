@@ -113,7 +113,7 @@ export function optionsExtractValue(schema: PlainObject = {}): boolean {
 }
 
 export function optionsMultiple(schema: PlainObject = {}): boolean {
-  return schema.multiple === true || schema.type === 'multi-select'
+  return schema.multiple === true || schema.type === 'multi-select' || schema.type === 'checkboxes'
 }
 
 export function optionsResetValue(schema: PlainObject = {}): unknown {

@@ -1,151 +1,123 @@
 # InputArray 数组输入 · `input-array` 设计
 
-> 状态：**进行中 50%** · 复杂度：**XL 特重**
+> 状态：**进行中 70%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/input-array) · Amis：`/zh-CN/components/form/input-array`
-> 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
+> 盘点日期：2026-11-18；复核：2026-12-09。
 
 ## 0. 一页结论
 
-InputArray 是 Combo 的简化版：值是一维数组，`items` 定义一个重复表单项，行内用 NestedFormScope。当前只有增删 + flat 值转换 + 第一项 schema；`scaffold`、addable/removable、min/max、拖拽、inline、事件/动作均未接。50% 是真实缺口。
+InputArray 是 Combo 的简化版：值是一维数组，`items` 定义一个重复表单项，行内用 NestedFormScope。本轮补齐 `scaffold`、`addable` / `removable`、`addButtonText`、`minLength` / `maxLength`、`disabled` 透传，并修正删除最后一行回写空数组；`flat` / 对象数组值形态保持原有成对转换。
+
+余 `draggable` / `draggableTip` 与多字段 `items`（后者属于 Combo）。70% 是主路径可用、剩余缺口可数的水位。
 
 ## 1. 边界与优先级（先读）
 
-### 1.1 P0 不可破坏边界
-
-1. **值形态**：字段值是数组；`flat`（默认 true）决定提交扁平标量数组还是对象数组；`flattenArrayRows` / `inflateArrayRows` 必须成对使用。
-2. **单 item**：当前只取 `items` 第一项，`name` 默认 `item`；多字段 items 需求未支持，不能按 Combo 假设。
+1. **值形态**：字段值是数组；`flat`（默认 true）决定提交扁平标量数组还是对象数组；`flattenArrayRows` / `inflateArrayRows` 成对使用。
+2. **单 item**：只取 `items` 第一项，`name` 默认 `item`；多字段 items 需求未支持。
 3. **行作用域**：每行 NestedFormScope；子项 `name` 是行内字段；`fieldName` 决定 flat 时取哪个字段。
-4. **增删**：新增空行；删到 0 条仍保留 `[{}]`；无 name 不写值。
-5. **空数组/初始值**：inflate 空值为 `[{}]` 展示；提交时 flat 后是 `[]` 还是 `[{}]` 要确认，避免空对象数组污染。
-6. **校验**：子项 required/validations 归表单；InputArray 不能只写值绕过校验。
-7. **包边界**：无 `<style>`、无 fetch；按钮/行间距走 token。
+4. **增删**：`addable` / `removable` 控制按钮显隐；`minLength` / `maxLength` 到界后隐藏对应按钮；删除最后一行回写 `[]`，UI 仍显示一个空行。
+5. **scaffold**：对象按字段合并，标量写入 `{ [fieldName]: scaffold }`。
+6. **禁用**：组件 disabled / 父级 disabled 透传到子 SchemaRenderer 与增删按钮。
+7. **包边界**：无 `<style>`、无 fetch；按钮 / 行间距走 token。
 
-### 1.2 边界用例
+### 边界用例
 
 - 空值 / `[]` / 标量数组 / 对象数组
-- flat true/false；items name/默认 item
+- `flat` true/false；items name/默认 item
 - 增删到 0 行、删除中间行
 - 子项 input-text/input-number/input-color 等
-- 子项校验/disabled/static
+- 子项校验 / disabled / static
 - 外部 setValue/reset 后行同步
-- scaffold/addable/removable/min/max（当前未接）
-- 拖拽排序（未接）
+- `scaffold` / `addable` / `removable` / min/max
 - 窄屏、深色
 
-### 1.3 优先级
+### 优先级
 
 1. 值 flat/inflate 与 empty 语义
-2. 单 item/行作用域/增删
-3. 校验/disabled
-4. scaffold/addable/min/max/drag/inline
-5. 事件/动作/样式
+2. 单 item / 行作用域 / 增删
+3. 校验 / disabled
+4. scaffold / addable / min/max
+5. draggable / 多字段 items / 事件动作
 
 ## 2. 复杂度
 
-- 等级：**XL 特重**（Amis `Form/InputArray.tsx` 70 行 + 依赖 Combo/InputArray 语义；Vamis 57 行）
-- 依赖：`form`、`FormItem`、`NestedFormScope`、`input-color`/`input-number` 等 items
-- 风险：Amis 行数不多但语义接近 Combo；当前实现极简，属性缺口大
+- 等级：**M 中**（Amis `Form/InputArray.tsx` 70 行 + Combo 语义；Vamis 约 80 行）。
+- 依赖：`form`、`FormItem`、`NestedFormScope`、`input-color` / `input-number` 等 items。
+- 风险：值形态已稳定；剩余风险是拖拽排序需要行身份 / `$id`。
 
 ## 3. Amis 契约
-
-### 3.1 入口
-
-- 入口：`type: 'input-array'`
-- Amis 渲染器：`packages/amis/src/renderers/Form/InputArray.tsx`
-- 在线文档：[Vamis `/components/form/input-array`](/components/form/input-array)
-
-### 3.2 核心属性（目标/现状）
 
 | 属性 | 语义 | 现状 |
 |---|---|---|
 | `items` | 重复项 schema | 只取第一项 |
 | `flat` | 扁平标量数组 | 已接（默认 true） |
 | `name` | 字段 | 已接 |
-| `addable` / `removable` | 增删开关 | 未接（始终显示） |
-| `addButtonText` | 新增文案 | 未接 |
-| `scaffold` | 新增默认值 | 未接 |
-| `minLength` / `maxLength` | 行数限制 | 未接 |
+| `addable` / `removable` | 增删开关 | 已接 |
+| `addButtonText` | 新增文案 | 已接（默认「新增」） |
+| `scaffold` | 新增默认值 | 已接（对象 / 标量） |
+| `minLength` / `maxLength` | 行数限制 | 已接 |
+| `disabled` | 禁用 | 已接，透传子项 |
 | `draggable` / `draggableTip` | 拖拽排序 | 未接 |
-| `inline` | 行内布局 | 未接 |
-| `items` 多字段 | 对象数组 | 未接（Combo 领域） |
-| 事件/动作 | 文档目标 | 未接 |
-
-### 3.3 事件/动作
-
-文档无独立事件/动作表；实现当前也未注册 scoped API。不要按 Combo 的动作套用。
+| `inline` | 行内布局 | 未接（Amis 示例使用，布局差异未逐像素核） |
+| 多字段 `items` | 对象数组 | 未接（Combo 领域） |
+| 事件 / 动作 | 文档无独立表 | 不适用 |
 
 ## 4. Vamis 架构
-
-### 4.1 文件
 
 | 文件 | 职责 |
 |---|---|
 | [`InputArray.vue`](../../../../packages/vamis/src/renderers/form/InputArray.vue) | 行数组、增删、flat 转换、item 行作用域 |
-| [`NestedFormScope.vue`](../../../../packages/vamis/src/NestedFormScope.vue) | 行作用域/persist |
-| ``array.ts`` | `flattenArrayRows` / `inflateArrayRows` 纯函数 |
-| [`FormItem.vue`](../../../../packages/vamis/src/renderers/FormItem.vue) | label/校验/静态/错误 |
+| [`NestedFormScope.vue`](../../../../packages/vamis/src/NestedFormScope.vue) | 行作用域 / persist |
+| `form-extra.ts` | `flattenArrayRows` / `inflateArrayRows` 纯函数 |
+| [`FormItem.vue`](../../../../packages/vamis/src/renderers/FormItem.vue) | label / 校验 / 静态 / 错误 |
 
-### 4.2 状态
+### 状态
 
 ```text
 field value ──inflateArrayRows(name, fieldName)──> rows
 rows ──add/remove/persistCurrent──> flattenArrayRows(flat) ──setValue
 ```
 
-- `item` 只保留第一项并强制 `label:false`、name 默认 item。
+- 空值展示 `[{}]`；删除最后一行写 `[]`，但 UI 仍补一个空行。
 - `flat` true：提交标量数组；false：提交 `{[fieldName]: value}` 对象数组。
-- 空值展示 `[{}]`，删除最后一行也补空行。
-
-### 4.3 目标扩展
-
-- `scaffold` 新增默认值（对象/标量）。
-- `addable`/`removable`/min/max 按钮与限制。
-- `draggable` 需要行身份/`$id`，先定值模型。
-- `inline` 布局只影响 UI，不改值。
-- 多字段 items 属于 Combo；不要在本组件硬塞。
+- `scaffold` 标量写入当前 `fieldName`，对象直接作为新行。
 
 ## 5. 样式与边界
 
-- 行布局 `space-y-2 flex`；按钮/输入由 UI 原语。
+- 行布局 `space-y-2 flex`；增删按钮走 `@vamis/ui` Button。
 - 无专属皮肤类；无 `<style>`。
-- 窄屏行内控件宽度、深色、空行占位需单独看。
+- 深色下输入框 / 按钮走 token；375 由移动对照覆盖。
 
 ## 6. 当前状态与缺口
 
-- 已接：单 item 行、增删、flat/inflate、FormItem 壳、NestedFormScope。
-- 未接：addable/removable、addButtonText、scaffold、min/max、draggable、inline、多字段 items、事件/动作。
-- 对照：TODO 50%；本轮未重跑。
+- 已接：单 item 行、增删、flat/inflate、scaffold、addable/removable、addButtonText、min/max、disabled 透传、FormItem 壳、NestedFormScope。
+- 未接：`draggable` / `draggableTip`、多字段 items、`inline` 布局逐像素对齐、事件/动作（Amis 文档无独立表）。
+- 对照：桌面 / 移动 **2/2**（P0 0）。
 
-## 7. 验收计划与完成度
+## 7. 验收
 
-### 验收清单（文档核对：3 / 12）
+- 新增 4 条 SDK 回归：scaffold 新增、addable/removable/disabled、min/max 边界、删除最后一行回写 `[]`。
+- 真实浏览器：第二个示例新增行填入 `0`，行数 / 删除按钮同步。
+- 深色已核；375 由移动对照覆盖。
+
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
-- [x] Vamis InputArray / array 工具已定位
+- [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（当前无）
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（InputArray 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page input-array` 桌面
-- [ ] `pnpm compare --page input-array --mobile`
-- [ ] 深色 / 375px 窄屏
-
-### 验收重点
-
-- flat 数组 / 对象数组
-- 空值/最后一行
-- 子项校验
-- scaffold/min/max 缺口
-- 多字段 items 边界
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page input-array` 桌面
+- [x] `pnpm compare --page input-array --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-1. 先补 scaffold/addable/removable/min/max（不影响值模型）。
-2. 再定 draggable 的行身份（是否需要 `$id`）。
-3. inline 只做布局；多字段 items 转 Combo，不重复实现。
+先补 `draggable`（需要稳定行 key / `$id` 与提交时的字段清理），再评估 `inline` 布局；多字段 items 继续留给 Combo。
 
 ---
 
