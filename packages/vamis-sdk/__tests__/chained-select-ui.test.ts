@@ -62,5 +62,58 @@ describe('ChainedSelect', () => {
     const singles = [...host.querySelectorAll('.vamis-select__single')].map((el) => el.textContent?.trim())
     expect(singles).toEqual(['A0', 'B1'])
     expect(host.textContent).toContain('值:a,b')
+    expect(host.querySelector('.vamis-chained-select__spinner')).toBeNull()
+  })
+
+  it('shows a spinner instead of the next select while that level is loading', async () => {
+    let release: (() => void) | undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const scoped = embed(
+      host,
+      {
+        type: 'form',
+        body: [
+          {
+            type: 'chained-select',
+            name: 'select3',
+            source: '/api/mock2/options/chainedOptions?parentId=$parentId&level=$level',
+            value: 'a',
+          },
+        ],
+      },
+      {},
+      {
+        notify: () => {},
+        fetcher: async (_api: unknown, ctx: { level?: number }) => {
+          const level = Number(ctx?.level ?? 0)
+          if (level >= 1) await gate
+          if (level >= 2) return { status: 0, data: [] }
+          return {
+            status: 0,
+            data: [
+              { label: `A${level}`, value: 'a' },
+              { label: `B${level}`, value: 'b' },
+            ],
+          }
+        },
+      } as Parameters<typeof embed>[3],
+    )
+    mounts.push(scoped)
+    await flush()
+    await flush()
+    expect([...host.querySelectorAll('.vamis-select__single')].map((el) => el.textContent?.trim())).toEqual(['A0'])
+    expect(host.querySelectorAll('.vamis-select')).toHaveLength(1)
+    expect(host.querySelector('.vamis-chained-select__spinner')).toBeTruthy()
+    release?.()
+    await flush()
+    await flush()
+    expect([...host.querySelectorAll('.vamis-select__single')].map((el) => el.textContent?.trim())).toEqual(['A0'])
+    expect(host.querySelectorAll('.vamis-select')).toHaveLength(2)
+    expect(host.textContent).toContain('请选择')
+    expect(host.querySelector('.vamis-chained-select__spinner')).toBeNull()
   })
 })

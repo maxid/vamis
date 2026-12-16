@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { VamisCaret } from '@vamis/ui'
+import { VamisCaret, VamisSpinnerMark } from '@vamis/ui'
 import {
   createVamisEvent,
   eventEvalData,
@@ -40,6 +40,7 @@ interface Level {
 }
 
 const levels = ref<Level[]>([])
+const loading = ref(false)
 const openIndex = ref(-1)
 const triggers = ref<Array<HTMLElement | null>>([])
 const pristine = ref<unknown>('')
@@ -66,16 +67,21 @@ function listFrom(payload: unknown): OptionItem[] {
   return Array.isArray(raw) ? normalizeOptions(raw) : []
 }
 
-async function reload() {
+/** 对齐 Amis `loadMore`：已有值才请求下一级；请求中不画空下拉，只在旁边转圈。 */
+async function loadMore(fromLevel = 0) {
   const seq = ++requestSeq
   const selected = values.value
   if (!props.schema.source) {
     levels.value = staticLevels(selected)
+    loading.value = false
     return
   }
-  const built: Level[] = []
-  let parentId: unknown = ''
-  for (let level = 0; level < 8; level += 1) {
+  levels.value = levels.value.slice(0, fromLevel)
+  let parentId: unknown = fromLevel === 0 ? '' : selected[fromLevel - 1]
+  for (let level = fromLevel; level < 8; level += 1) {
+    if (level > 0 && (selected[level - 1] == null || selected[level - 1] === '')) break
+    // 第一列是 source 自己的选项；spinner 只表示「下一级还在飞」。
+    loading.value = level > 0
     const result = await requestApi(props.schema.source as never, {
       env,
       data: {
@@ -88,12 +94,13 @@ async function reload() {
     })
     if (seq !== requestSeq) return
     const options = listFrom(result.data)
+    loading.value = false
     if (!options.length) break
-    built.push({ options, parentId })
+    levels.value = [...levels.value, { options, parentId }]
     if (selected[level] == null || selected[level] === '') break
     parentId = selected[level]
   }
-  if (seq === requestSeq) levels.value = built
+  if (seq === requestSeq) loading.value = false
 }
 
 function staticLevels(selected: string[]): Level[] {
@@ -156,7 +163,7 @@ function doAction(action: { actionType?: string; args?: { value?: unknown }; val
     if (fieldName.value) fieldApi.setValue(fieldName.value, pristine.value ?? '')
     return
   }
-  if (action.actionType === 'reload') void reload()
+  if (action.actionType === 'reload') void loadMore(0)
   if (action.actionType === 'setValue') {
     const next = action.args?.value ?? action.value
     if (fieldName.value && next !== undefined) fieldApi.setValue(fieldName.value, next)
@@ -186,12 +193,21 @@ onBeforeUnmount(() => {
 
 onMounted(() => {
   pristine.value = stored.value ?? props.schema.value ?? ''
-  void reload()
 })
 
-watch(values, () => {
-  void reload()
-})
+watch(values, (next, prev) => {
+  const previous = prev ?? []
+  if (!next.length) {
+    requestSeq += 1
+    loading.value = false
+    if (levels.value.length) levels.value = levels.value.slice(0, 1)
+    return
+  }
+  let index = 0
+  while (index < next.length && index < previous.length && next[index] === previous[index]) index += 1
+  const loadFrom = next[index] != null && index < levels.value.length ? index + 1 : index
+  void loadMore(loadFrom)
+}, { immediate: true })
 </script>
 
 <template>
@@ -230,6 +246,9 @@ watch(values, () => {
           </div>
         </VamisOverlay>
       </div>
+      <span v-if="loading" class="vamis-chained-select__spinner" aria-hidden="true">
+        <VamisSpinnerMark />
+      </span>
     </div>
   </FormItem>
 </template>
