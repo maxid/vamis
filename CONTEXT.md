@@ -84,7 +84,7 @@ flowchart LR
 
 **最近交付**
 
-- **InputColor / FieldSet 主路径（2026-12-16）**：颜色选择改成预览色块 + 文本 + 预设浮层，默认 15 色，`format` 支持 hex / rgba / hexa。FieldSet 默认不再折叠，`mode` 传给内部表单项，底部标题和 `collapseTitle` 已接。两者 50%/55%→70%，不进 80%。
+- **InputColor 透明度（2026-12-16）**：`rgba` / `hexa` 色盘补上棋盘格透明度条和 A 字段，拖动写入 `rgba(r, g, b, a)`。箭头改回共用 `VamisCaret`，不再单独转一套。进度仍 **70%**。
 
 - **Checkboxes 主路径（2026-12-16）**：默认值从数组改成 Amis 的拼接字符串；接上 `checkAll`（半选）、`optionType: button`、`inline: false` 和 `columnsCount` 数字 / 数组，动作复用 Options 的 clear / reset / reload / setValue。进度 55%→70%，分组 / menuTpl / 新增选项未接，不进 80%。
 

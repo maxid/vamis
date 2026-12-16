@@ -52,7 +52,7 @@ function toggle() {
   >
     <legend v-if="titleText || collapsable" class="vamis-fieldset__legend">
       <button v-if="collapsable" type="button" class="vamis-fieldset__toggle" :disabled="disabled" @click="toggle">
-        <VamisCaret class="vamis-fieldset__caret" :class="{ 'is-open': open }" />
+        <VamisCaret variant="tree" :open="open" />
         <span>{{ titleText }}</span>
       </button>
       <span v-else>{{ titleText }}</span>

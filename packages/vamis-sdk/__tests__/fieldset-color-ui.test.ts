@@ -83,4 +83,18 @@ describe('FieldSet and InputColor', () => {
     await flush()
     expect(host.textContent?.toLowerCase()).toContain('值:#d0021b')
   })
+
+  it('shows a checkerboard alpha track for rgba', async () => {
+    mount({
+      type: 'form',
+      body: [{ type: 'input-color', name: 'color', format: 'rgba', label: '透明' }],
+    })
+    await flush()
+    document.querySelector<HTMLInputElement>('.vamis-color-picker__input')?.click()
+    await flush()
+    const alpha = document.querySelector('.vamis-color-alpha')
+    expect(alpha).toBeTruthy()
+    expect(alpha?.querySelector('.vamis-color-alpha__fade')?.getAttribute('style')).toContain('linear-gradient')
+    expect(alpha?.getAttribute('style')).toContain('45deg')
+  })
 })
