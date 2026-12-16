@@ -15181,6 +15181,19 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-chained-select > .vamis-select .vamis-select__input {
   width: auto;
 }
+.vamis-chained-select__spinner {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  width: var(--spinner-size-sm);
+  height: var(--control-h);
+  margin: 0 var(--gap-xs) var(--gap-xs) 0;
+  color: var(--spinner-color);
+}
+.vamis-chained-select__spinner .vamis-spinner-v {
+  width: var(--spinner-size-sm);
+  height: var(--spinner-size-sm);
+}
 
 .vamis-color-presets__item {
   width: 16px;
