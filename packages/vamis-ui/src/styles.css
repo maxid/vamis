@@ -7648,6 +7648,7 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-caret--select {
   width: var(--gap-md);
   text-align: center;
+  color: var(--select-caret-color);
   transform: rotate(90deg);
 }
 .vamis-caret--select svg {
@@ -9602,6 +9603,7 @@ svg.vamis-tag-default-icon {
 }
 .vamis-tabs__more .vamis-caret {
   margin-left: 2px;
+  color: inherit;
 }
 .vamis-tabs__more-menu {
   min-width: var(--dropdown-menu-min-width);
@@ -15078,13 +15080,13 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-color-controls {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   padding-top: 4px;
 }
 .vamis-color-controls__chip {
   position: relative;
+  flex: 0 0 24px;
   width: 24px;
-  height: 24px;
   margin-right: 4px;
   border-radius: 2px;
   overflow: hidden;
@@ -15116,13 +15118,14 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-color-thumb {
   position: absolute;
-  top: 0;
-  width: 12px;
-  height: 10px;
-  margin-left: -6px;
-  border: 2px solid var(--card);
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  margin-left: -2px;
+  border: 0;
   border-radius: 1px;
-  box-shadow: 0 0 2px var(--text-color);
+  background: var(--card);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
   box-sizing: border-box;
 }
 .vamis-color-fields {

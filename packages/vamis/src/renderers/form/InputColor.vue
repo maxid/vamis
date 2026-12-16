@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { VamisCaret, VamisClear } from '@vamis/ui'
 import {
   INPUT_COLOR_PRESETS,
@@ -49,7 +49,9 @@ const draft = ref(stored.value)
 const rootEl = ref<HTMLElement | null>(null)
 const hsv = ref({ h: 0, s: 1, v: 1, a: 1 })
 
+let dragging = false
 watch(stored, (value) => {
+  if (dragging) return
   if (!focused.value) draft.value = value
   const parsed = resolveColor(value)
   if (!parsed) return
@@ -122,6 +124,34 @@ function paintHsv() {
   write(formatColor(hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a), format.value))
 }
 
+let dragFrame = 0
+let dragUpdate: (() => void) | null = null
+
+function queueDrag(update: () => void) {
+  dragging = true
+  dragUpdate = update
+  if (dragFrame) return
+  dragFrame = requestAnimationFrame(() => {
+    dragFrame = 0
+    dragUpdate?.()
+    dragUpdate = null
+    draft.value = formatColor(hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a), format.value)
+  })
+}
+
+function endDrag() {
+  if (dragFrame) cancelAnimationFrame(dragFrame)
+  dragFrame = 0
+  dragUpdate?.()
+  dragUpdate = null
+  paintHsv()
+  dragging = false
+}
+
+onBeforeUnmount(() => {
+  if (dragFrame) cancelAnimationFrame(dragFrame)
+})
+
 function onHex(raw: string) {
   const parsed = parseColor(`#${raw.replace('#', '')}`)
   if (!parsed) return
@@ -142,52 +172,41 @@ function onChannel(channel: 'r' | 'g' | 'b' | 'a', raw: string) {
 }
 
 function onHue(event: PointerEvent) {
-  trackPointer(event, (ratio) => {
-    hsv.value = { ...hsv.value, h: ratio * 360 }
-    paintHsv()
+  trackPointer(event, (ev, rect) => {
+    hsv.value = { ...hsv.value, h: clamp01((ev.clientX - rect.left) / rect.width) * 360 }
   })
 }
 
 function onAlpha(event: PointerEvent) {
-  trackPointer(event, (ratio) => {
-    hsv.value = { ...hsv.value, a: ratio }
-    paintHsv()
+  trackPointer(event, (ev, rect) => {
+    hsv.value = { ...hsv.value, a: clamp01((ev.clientX - rect.left) / rect.width) }
   })
 }
 
-function trackPointer(event: PointerEvent, apply: (ratio: number) => void) {
-  const el = event.currentTarget as HTMLElement
-  const move = (ev: PointerEvent) => {
-    const rect = el.getBoundingClientRect()
-    apply(clamp01((ev.clientX - rect.left) / rect.width))
-  }
-  move(event)
-  const up = () => {
-    window.removeEventListener('pointermove', move)
-    window.removeEventListener('pointerup', up)
-  }
-  window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up)
-}
-
 function onSv(event: PointerEvent) {
-  const el = event.currentTarget as HTMLElement
-  const move = (ev: PointerEvent) => {
-    const rect = el.getBoundingClientRect()
+  trackPointer(event, (ev, rect) => {
     hsv.value = {
       ...hsv.value,
       s: clamp01((ev.clientX - rect.left) / rect.width),
       v: 1 - clamp01((ev.clientY - rect.top) / rect.height),
     }
-    paintHsv()
+  })
+}
+
+function trackPointer(event: PointerEvent, apply: (ev: PointerEvent, rect: DOMRect) => void) {
+  const el = event.currentTarget as HTMLElement
+  const rect = el.getBoundingClientRect()
+  el.setPointerCapture?.(event.pointerId)
+  const move = (ev: PointerEvent) => queueDrag(() => apply(ev, rect))
+  const up = (ev: PointerEvent) => {
+    el.removeEventListener('pointermove', move)
+    el.removeEventListener('pointerup', up)
+    queueDrag(() => apply(ev, rect))
+    endDrag()
   }
   move(event)
-  const up = () => {
-    window.removeEventListener('pointermove', move)
-    window.removeEventListener('pointerup', up)
-  }
-  window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up)
+  el.addEventListener('pointermove', move)
+  el.addEventListener('pointerup', up)
 }
 
 function clearValue() {
