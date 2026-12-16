@@ -505,7 +505,9 @@
 
         function readNodeValue(node, formData) {
           // static-* / each 是展示或循环壳：Amis 不从表单域回读，统一用 schemaValue。
+          // control 是表单项包裹器：name 只用于取值，Amis 不把它暴露为表单值。
           if (
+            node.type === 'control' ||
             node.type === 'static-image' ||
             node.type === 'static-images' ||
             node.type === 'static-mapping' ||

@@ -4,11 +4,11 @@
 
 - [Form 表单](form.md) — `form` · XL 特重 · 75%
 - [FormItem 表单项通用](formitem.md) — `formitem` · XL 特重 · 90%
-- [Control 表单项包裹](control.md) — `control` · S 轻 · 40%
+- [Control 表单项包裹](control.md) — `control` · S 轻 · 80%
 - [Options 选择器表单项](options.md) — `options` · XL 特重 · 92%
-- [InputArray 数组输入框](input-array.md) — `input-array` · M 中 · 50%
+- [InputArray 数组输入框](input-array.md) — `input-array` · M 中 · 70%
 - [ButtonToolbar 按钮工具栏](button-toolbar.md) — `button-toolbar` · M 中 · 80%
-- [ButtonGroupSelect 按钮点选](button-group-select.md) — `button-group-select` · M 中 · 55%
+- [ButtonGroupSelect 按钮点选](button-group-select.md) — `button-group-select` · M 中 · 80%
 - [ChainedSelect 链式下拉框](chain-select.md) — `chained-select` · L 重 · 50%
 - [Checkbox 勾选框](checkbox.md) — `checkbox` · L 重 · 90%
 - [Checkboxes 复选框](checkboxes.md) — `checkboxes` · L 重 · 55%

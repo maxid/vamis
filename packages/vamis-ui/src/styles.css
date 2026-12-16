@@ -7110,6 +7110,52 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   height: var(--checkbox-icon-size);
   transform: scale(0.8) translate(-20%, -20%);
 }
+/* Amis `.CheckboxesControl`：默认 inline，项右距 gap-md；`inline: false` 才换行成块。
+   按钮模式只在 inline 下拼缝。`columnsCount` 用网格，数组形态按最大列数定格宽。 */
+.vamis-checkboxes__flow,
+.vamis-checkboxes__row {
+  min-width: 0;
+}
+.vamis-checkboxes.is-inline .vamis-checkboxes__flow {
+  display: block;
+}
+.vamis-checkboxes.is-inline .vamis-checkbox-option {
+  margin-right: var(--gap-md);
+}
+.vamis-checkboxes:not(.is-inline) .vamis-checkbox-option,
+.vamis-checkboxes:not(.is-inline) .vamis-checkbox--button {
+  display: block;
+  margin-right: 0;
+}
+.vamis-checkboxes__row {
+  display: grid;
+}
+.vamis-checkboxes.is-button.is-inline .vamis-checkboxes__flow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.vamis-checkboxes.is-button.is-inline .vamis-checkbox--button {
+  margin-right: -1px;
+  border-radius: 0;
+}
+.vamis-checkboxes.is-button.is-inline .vamis-checkbox--button:first-child {
+  border-top-left-radius: var(--checkbox-button-radius);
+  border-bottom-left-radius: var(--checkbox-button-radius);
+}
+.vamis-checkboxes.is-button.is-inline .vamis-checkbox--button:last-child {
+  margin-right: 0;
+  border-top-right-radius: var(--checkbox-button-radius);
+  border-bottom-right-radius: var(--checkbox-button-radius);
+}
+.vamis-checkboxes.is-button.is-inline .vamis-checkbox--button:hover,
+.vamis-checkboxes.is-button.is-inline .vamis-checkbox--button.is-checked {
+  position: relative;
+}
+.vamis-checkboxes__empty {
+  color: var(--control-placeholder);
+  font-size: var(--fontSizeBase);
+}
 
 .vamis-radio-option {
   display: inline-block;

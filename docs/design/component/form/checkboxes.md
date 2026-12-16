@@ -1,12 +1,12 @@
 # Checkboxes 复选框组 · `checkboxes` 设计
 
-> 状态：**进行中 55%** · 复杂度：**L 重**
+> 状态：**进行中 70%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/checkboxes) · Amis：`/zh-CN/components/form/checkboxes`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Checkboxes 当前是**最小多选组**（52 行）：options 数组 + Checkbox、值数组。没有列数/全选/按钮模式/单选互斥/disabled option/远程 source/校验/事件/动作；55% 是真实缺口。
+Checkboxes 已走共享 `useOptionsControl`：默认 `joinValues` 拼字符串，`checkAll` / 按钮模式 / `inline` / `columnsCount`（数字和数组）已接。分组 `children`、`menuTpl`、新增选项仍缺；未逐章节双站核完，不进 80%。
 
 ## 1. 边界与优先级（先读）
 
@@ -47,14 +47,15 @@ Checkboxes 当前是**最小多选组**（52 行）：options 数组 + Checkbox�
 
 | 属性 | 语义 | 现状 |
 |---|---|---|
-| `options` | 选项 | 已接基础 |
-| `name` / `value` | 数组值 | 已接 |
-| `columns` | 列数 | 未接 |
-| `checkAll` | 全选 | 未接 |
-| `optionType: button` | 按钮组 | 未接 |
+| `options` | 选项 | 已接 |
+| `name` / `value` | 默认拼接字符串，`joinValues: false` 为数组 | 已接 |
+| `columnsCount` | 列数，数字或数组 | 已接 |
+| `checkAll` | 全选，文案「全选/不选」，部分选中半选 | 已接 |
+| `optionType: button` | 按钮组 | 已接 |
+| `inline: false` | 纵向排列 | 已接 |
 | `disabled` / `disabledOn` | 禁用 | 仅整体 |
-| `source` / 远程 | 选项 | 未接 |
-| 事件/动作 | 目标 | 未接 |
+| `children` / `menuTpl` | 分组与自定义选项 | 未接 |
+| 事件/动作 | `clear` / `reset` / `reload` / `setValue` 走 Options | 已接；确认类事件未接 |
 
 ## 4. 架构
 

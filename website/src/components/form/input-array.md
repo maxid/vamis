@@ -5,8 +5,8 @@ outline: deep
 
 # InputArray 数组输入框
 
-::: warning 实现进度 50% · 进行中
-能增删行；子域/校验未齐
+::: warning 实现进度 70% · 进行中
+已接 `scaffold`、`addable` / `removable`、`addButtonText`、`minLength` / `maxLength`、`flat` 值转换与 `disabled` 透传。余 `draggable` / `draggableTip` 与多字段 `items`（Combo 领域）。
 :::
 
 `input-array` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -88,4 +88,4 @@ InputArray 是一种简化的 [Combo](./combo)，用于输入多个某种类型�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能增删行；子域/校验未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：单 `items` 行、`flat` 扁平值 / 对象值、`scaffold`、`addable` / `removable`、`addButtonText`、`minLength` / `maxLength`、`disabled` 透传、删除最后一行回写空数组。余 `draggable` / `draggableTip`、多字段 `items`（属于 Combo），以及 `inline` 的 Amis 布局差异未逐像素核。

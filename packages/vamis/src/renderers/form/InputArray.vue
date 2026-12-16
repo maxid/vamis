@@ -2,12 +2,11 @@
 import { computed } from 'vue'
 import { SchemaRenderer, asArray, flattenArrayRows, inflateArrayRows, type SchemaObject } from '@vamis/core'
 import { Button } from '@vamis/ui'
-import { useFieldValue, useForm } from '../../formContext'
+import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const form = useForm()
 const fieldApi = useFieldValue()
 const item = computed(() => {
   const raw = asArray(props.schema.items || props.schema.item)
@@ -16,6 +15,19 @@ const item = computed(() => {
 })
 const fieldName = computed(() => String(item.value.name || 'item'))
 const flat = computed(() => props.schema.flat !== false)
+const addable = computed(() => props.schema.addable !== false)
+const removable = computed(() => props.schema.removable !== false)
+const minLength = computed(() => {
+  const value = Number(props.schema.minLength)
+  return Number.isFinite(value) && value > 0 ? value : 0
+})
+const maxLength = computed(() => {
+  const value = Number(props.schema.maxLength)
+  return Number.isFinite(value) && value >= 0 ? value : Number.POSITIVE_INFINITY
+})
+const addButtonText = computed(() =>
+  props.schema.addButtonText != null ? String(props.schema.addButtonText) : '新增',
+)
 
 const rows = computed<Record<string, any>[]>(() =>
   inflateArrayRows(props.schema.name ? fieldApi.getValue(props.schema.name) : undefined, fieldName.value) as Record<string, any>[],
@@ -26,13 +38,23 @@ function persist(next: Record<string, any>[]) {
   fieldApi.setValue(props.schema.name, flattenArrayRows(next, fieldName.value, flat.value))
 }
 
+function newRow(): Record<string, any> {
+  const scaffold = props.schema.scaffold
+  if (scaffold && typeof scaffold === 'object' && !Array.isArray(scaffold)) {
+    return { ...(scaffold as Record<string, any>) }
+  }
+  if (scaffold === undefined) return {}
+  return { [fieldName.value]: scaffold }
+}
+
 function add() {
-  persist([...rows.value.map((row) => ({ ...row })), {}])
+  if (!addable.value || rows.value.length >= maxLength.value) return
+  persist([...rows.value.map((row) => ({ ...row })), newRow()])
 }
 
 function remove(index: number) {
-  const next = rows.value.filter((_, i) => i !== index)
-  persist(next.length ? next : [{}])
+  if (!removable.value || rows.value.length <= minLength.value) return
+  persist(rows.value.filter((_, i) => i !== index).map((row) => ({ ...row })))
 }
 
 function persistCurrent() {
@@ -42,16 +64,34 @@ function persistCurrent() {
 
 <template>
   <FormItem :schema="schema">
-    <div class="space-y-2">
+    <div data-vamis-input-array class="space-y-2">
       <div v-for="(row, i) in rows" :key="i" class="flex items-start gap-2">
         <div class="min-w-0 flex-1">
           <NestedFormScope :row="row" :persist="persistCurrent">
-            <SchemaRenderer :schema="item" />
+            <SchemaRenderer :schema="item" :disabled="disabled" />
           </NestedFormScope>
         </div>
-        <Button type="button" size="sm" variant="ghost" :disabled="disabled" @click="remove(i)">删</Button>
+        <Button
+          v-if="removable && rows.length > minLength"
+          type="button"
+          size="sm"
+          variant="ghost"
+          :disabled="disabled"
+          @click="remove(i)"
+        >
+          删
+        </Button>
       </div>
-      <Button type="button" size="sm" variant="outline" :disabled="disabled" @click="add">新增一项</Button>
+      <Button
+        v-if="addable && rows.length < maxLength"
+        type="button"
+        size="sm"
+        variant="outline"
+        :disabled="disabled"
+        @click="add"
+      >
+        {{ addButtonText }}
+      </Button>
     </div>
   </FormItem>
 </template>
