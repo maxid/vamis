@@ -5,8 +5,8 @@ outline: deep
 
 # InputColor 颜色选择器
 
-::: warning 实现进度 50% · 进行中
-能选色；预设/格式未齐
+::: warning 实现进度 70% · 进行中
+色盘触发器、默认预设、`presetColors`、`format`（hex / rgba / hexa）和清除已接。完整 Sketch 取色器和移动端底栏还未对齐。
 :::
 
 `input-color` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -150,4 +150,4 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能选色；预设/格式未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：触发器、预设色、`format` 和清除已接。弹出层还不是 Amis 的 Sketch 取色器，移动端也还不是底栏。

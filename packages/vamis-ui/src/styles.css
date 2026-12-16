@@ -13951,32 +13951,52 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 
 /* ---- 皮肤迁出模板（2026-11 第七刀） ---- */
 .vamis-fieldset {
-  border: 1px solid var(--border);
-  border-radius: var(--borderRadiusMd);
-  background: var(--card);
-}
-.vamis-fieldset--legend {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
-  padding: var(--gap-base);
 }
-.vamis-fieldset__title {
-  padding: var(--gap-sm) var(--gap-base);
-  font-size: var(--fontSizeBase);
-  font-weight: var(--fontWeightMd);
-  line-height: var(--lineHeightBase);
-  color: var(--text-color);
-  cursor: pointer;
+.vamis-fieldset.is-bottom {
+  display: flex;
+  flex-direction: column;
+}
+.vamis-fieldset.is-bottom .vamis-fieldset__legend {
+  order: 1;
 }
 .vamis-fieldset__legend {
-  padding: 0 var(--gap-xs);
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 var(--gap-sm);
+  padding: 0 0 0 14px;
+  border-left: 4px solid var(--primary);
   font-size: var(--fontSizeBase);
-  font-weight: var(--fontWeightMd);
+  font-weight: var(--fontWeightNormal);
   line-height: var(--lineHeightBase);
   color: var(--text-color);
 }
+.vamis-fieldset__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.vamis-fieldset__caret {
+  width: var(--fontSizeSm);
+  height: var(--fontSizeSm);
+}
+.vamis-fieldset__caret.is-open {
+  transform: rotate(90deg);
+}
 .vamis-fieldset__body {
-  border-top: 1px solid var(--border);
-  padding: var(--gap-base);
+  min-width: 0;
+  padding: 0;
 }
 
 .vamis-rating {
@@ -14971,8 +14991,121 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: var(--card);
 }
 
-.vamis-input-color {
+.vamis-color-picker {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--gap-sm);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
   background: var(--card);
+  color: var(--text-color);
+}
+.vamis-color-picker:hover:not(.is-disabled) {
+  border-color: var(--primary);
+}
+.vamis-color-picker.is-focused,
+.vamis-color-picker.is-open {
+  border-color: var(--primary);
+  box-shadow: var(--control-focus-glow);
+}
+.vamis-color-picker.is-disabled {
+  background: var(--control-disabled-bg);
+  color: var(--control-disabled-color);
+  pointer-events: none;
+}
+.vamis-color-picker__preview,
+.vamis-color-picker__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.vamis-color-picker__swatch {
+  display: block;
+  width: var(--fontSizeLg);
+  height: var(--fontSizeLg);
+  border: 1px solid var(--border);
+  background: var(--colors-neutral-text-6);
+}
+.vamis-color-picker__input {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+}
+.vamis-color-picker__input::placeholder {
+  color: var(--control-placeholder);
+}
+.vamis-color-picker__arrow svg {
+  width: var(--fontSizeSm);
+  height: var(--fontSizeSm);
+  transform: rotate(90deg);
+}
+.vamis-color-picker.is-open .vamis-color-picker__arrow svg {
+  transform: rotate(270deg);
+}
+.vamis-color-popover {
+  width: 220px;
+  padding: var(--gap-sm);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--popup-shadow);
+}
+.vamis-color-plane {
+  position: relative;
+  height: 150px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.vamis-color-plane__white,
+.vamis-color-plane__black {
+  position: absolute;
+  inset: 0;
+}
+.vamis-color-plane__cursor {
+  position: absolute;
+  width: var(--fontSizeSm);
+  height: var(--fontSizeSm);
+  margin: calc(var(--fontSizeSm) / -2) 0 0 calc(var(--fontSizeSm) / -2);
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--text-color);
+}
+.vamis-color-slider {
+  display: block;
+  margin-top: var(--gap-sm);
+}
+.vamis-color-slider input {
+  width: 100%;
+}
+.vamis-color-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+  margin-top: var(--gap-sm);
+}
+.vamis-color-presets__item {
+  width: var(--fontSizeLg);
+  height: var(--fontSizeLg);
+  padding: 0;
+  border: 1px solid var(--border);
+  cursor: pointer;
 }
 
 .vamis-signature {
