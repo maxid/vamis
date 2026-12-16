@@ -120,7 +120,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [InputDateRange 日期范围](form/input-date-range.md) — `input-date-range` · L 重 · 90%
 - [InputDatetimeRange 日期时间范围](form/input-datetime-range.md) — `input-datetime-range` · L 重 · 45%
 - [InputMonthRange 月份范围](form/input-month-range.md) — `input-month-range` · M 中 · 45%
-- [InputKV 键值对](form/input-kv.md) — `input-kv` · XL 特重 · 50%
+- [InputKV 键值对](form/input-kv.md) — `input-kv` · XL 特重 · 75%
 - [InputKVS 键值对象](form/input-kvs.md) — `input-kvs` · XL 特重 · 45%
 - [InputFormula 公式编辑器](form/input-formula.md) — `input-formula` · L 重 · 30%
 - [DiffEditor 对比编辑器](form/diff-editor.md) — `diff-editor` · XL 特重 · 65%
@@ -132,7 +132,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Group 表单项组](form/group.md) — `group` · M 中 · 75%
 - [Hidden 隐藏字段](form/hidden.md) — `hidden` · M 中 · 100%
 - [InputImage 图片](form/input-image.md) — `input-image` · XL 特重 · 88%
-- [InputGroup 输入框组合](form/input-group.md) — `input-group` · M 中 · 55%
+- [InputGroup 输入框组合](form/input-group.md) — `input-group` · M 中 · 70%
 - [ListSelect 选择器](form/list-select.md) — `list-select` · M 中 · 70%
 - [LocationPicker 地理位置](form/location-picker.md) — `location-picker` · L 重 · 25%
 - [UUID 随机 ID](form/uuid.md) — `uuid` · M 中 · 70%

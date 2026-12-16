@@ -5,8 +5,8 @@ outline: deep
 
 # InputGroup 输入框组合
 
-::: warning 实现进度 55% · 进行中
-能并排控件
+::: warning 实现进度 70% · 进行中
+控件贴成一组：文字框吃满剩余宽度，下拉按内容宽，首尾才有圆角，中间共用一条竖线。校验的 `errorMode` 还没接。
 :::
 
 `input-group` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -158,4 +158,4 @@ input-group 配置校验方法较为特殊，需要配置下面步骤：
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能并排控件。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 基本用法已按 Amis 拼缝。`validationConfig.errorMode` 还没接。

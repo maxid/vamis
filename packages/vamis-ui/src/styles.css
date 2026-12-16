@@ -15285,6 +15285,55 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--control-placeholder);
 }
 
+.vamis-input-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: 100%;
+}
+.vamis-input-group > .vamis-node {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  flex: 0 0 auto;
+}
+.vamis-input-group > .vamis-node:has(.vamis-text-control) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.vamis-input-group .vamis-form-item {
+  margin-bottom: 0;
+  width: 100%;
+}
+.vamis-input-group .vamis-select {
+  width: auto;
+}
+.vamis-input-group > .vamis-node:not(:first-child) .vamis-text-control__input {
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.vamis-input-group > .vamis-node:not(:last-child) .vamis-text-control__input,
+.vamis-input-group > .vamis-node:not(:last-child) .vamis-select__input,
+.vamis-input-group > .vamis-node:not(:last-child) [data-slot='button'] {
+  border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.vamis-input-group > .vamis-node:not(:first-child) .vamis-select__input,
+.vamis-input-group > .vamis-node:not(:first-child) [data-slot='button'] {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.vamis-input-group:hover .vamis-text-control__input,
+.vamis-input-group:hover .vamis-select__input,
+.vamis-input-group:hover [data-slot='button'],
+.vamis-input-group:focus-within .vamis-text-control__input,
+.vamis-input-group:focus-within .vamis-select__input,
+.vamis-input-group:focus-within [data-slot='button'] {
+  border-color: var(--primary);
+}
+
 .vamis-color-presets__item {
   width: 16px;
   height: 16px;

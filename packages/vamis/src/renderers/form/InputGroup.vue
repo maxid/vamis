@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { SchemaRenderer, asArray, type SchemaObject } from '@vamis/core'
 import FormItem from '../FormItem.vue'
 
-const props = defineProps<{ schema: SchemaObject }>()
+const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const ACTION_TYPES = new Set(['action', 'button', 'submit', 'reset'])
 const body = computed(() =>
   asArray(props.schema.body || props.schema.controls).map((node) => {
@@ -17,14 +17,8 @@ const body = computed(() =>
 
 <template>
   <FormItem :schema="schema">
-    <div class="flex items-start overflow-hidden rounded-md border [&_.grid]:py-0">
-      <div
-        v-for="(node, i) in body"
-        :key="i"
-        class="min-w-0 flex-1 border-r last:border-r-0 px-1"
-      >
-        <SchemaRenderer :schema="node" />
-      </div>
+    <div class="vamis-input-group">
+      <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :disabled="disabled" />
     </div>
   </FormItem>
 </template>

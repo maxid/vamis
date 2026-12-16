@@ -206,7 +206,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `input-date-range` | InputDateRange 日期范围 | `/components/form/input-date-range` | `/zh-CN/components/form/input-date-range` | 进行中 | 90% | 主路径已对齐：双输入框 + 左右双月历、区间高亮只打当月格子、快捷条居中、桌面取消/确认、点年/月标题进面板、左右不同月（内侧箭头隐藏 + `clampApart`）、`valueFormat` / `displayFormat` / `delimiter`、默认值 / 相对值 / 公式、`shortcuts`、`embed`、`extraName`、`minDuration` / `maxDuration`、`timeFormat` 对齐、`transform`（trusted）；`change` / `focus` / `blur`、`clear` / `reset` / `setValue`。文档按 Amis 章节改写。对照桌面 **11/13**、移动 **11/13**（P0 0；#4/#5 公式 value Amis 仍是模板串、Vamis 已求值）。余项：`animation` 游标、`popOverContainerSelector`、窄屏 CalendarMobile | P0 |
 | `input-datetime-range` | InputDatetimeRange 日期时间范围 | `/components/form/input-datetime-range` | `/zh-CN/components/form/input-datetime-range` | 进行中 | 45% | `input-date-range` 别名 | P0 |
 | `input-month-range` | InputMonthRange 月份范围 | `/components/form/input-month-range` | `/zh-CN/components/form/input-month-range` | 进行中 | 45% | DatePartRange 精简 | P0 |
-| `input-kv` | InputKV 键值对 | `/components/form/input-kv` | `/zh-CN/components/form/input-kv` | 进行中 | 50% | 能增删 KV | P0 |
+| `input-kv` | InputKV 键值对 | `/components/form/input-kv` | `/zh-CN/components/form/input-kv` | 进行中 | 75% | 走 Combo：空值 `<空>`，两行以上左侧拖拽手柄，提示「拖拽排序」。`valueType` / `keySchema` / `valueSchema` 进子项。余自定义 `draggableTip` 逐章核 | P0 |
 | `input-kvs` | InputKVS 键值对象 | `/components/form/input-kvs` | `/zh-CN/components/form/input-kvs` | 进行中 | 45% | 结构精简 | P0 |
 | `input-formula` | InputFormula 公式编辑器 | `/components/form/input-formula` | `/zh-CN/components/form/input-formula` | 进行中 | 30% | **精简**：复用 Formula，无公式编辑器 UI | P0 |
 | `diff-editor` | DiffEditor 对比编辑器 | `/components/form/diff-editor` | `/zh-CN/components/form/diff-editor` | 进行中 | 65% | Monaco Diff：左侧 `diffValue` 只读，右侧绑 `name`；`options` / 事件已接。动作仍缺 D7 | P0 |
@@ -218,7 +218,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `group` | Group 表单项组 | `/components/form/group` | `/zh-CN/components/form/group` | 进行中 | 75% | ≥768 横排 `Form-groupColumn` 均分，`mode` / `subFormMode` 传给未写 mode 的子项；`columnRatio` 按 12 等分控制宽度。缺 gap 档 / 组标签 | P0 |
 | `hidden` | Hidden 隐藏字段 | `/components/form/hidden` | `/zh-CN/components/form/hidden` | 已完成 | 100% | 与 Amis 一致：渲染 null、`wrap: false`（SchemaRenderer 直接挂组件，不落 `.vamis-node`）、值随表单初始化/提交、`name` 支持 `a.b[0]` 路径、`value` 支持 `${}` 表达式；文档覆盖基本用法 / 属性 / 事件 / 动作表。对照桌面 **1/1**、移动 **1/1**（P0 0） | P0 |
 | `input-image` | InputImage 图片 | `/components/form/input-image` | `/zh-CN/components/form/input-image` | 进行中 | 92% | 主路径已对齐：复用 InputFile 上传管线（receiver POST form-data、`data.value`/`data.url` 回填）、`autoUpload` / 手动上传 / `hideUploadButton`、`multiple` / `joinValues` / `extractValue` / `delimiter`、`accept` / `capture`、`maxSize` / `maxLength`、`limit` 尺寸校验、`frameImage` / `fixedSize`（按占位图宽高比换算宽度）、`crop` / `dropCrop` / `initCrop` / `cropFormat` / `cropQuality` / `reCropable`（cropperjs 1.x）、`uploadBtnText`（字符串 / Schema）、`imageClassName`、`autoFill` / `initAutoFill`、`draggable` 排序、`change` / `remove` / `success` / `fail`、`clear`；待上传文件由 Form pending validator 等待，裁剪开着时先确认再上传。缩略图点击走共享 ImageGallery（多图切换 / 键盘 / 移动 / 深色）。Amis 6.13 `allowInput` 仅接口声明、源码未消费，不计缺口。对照桌面 / 移动 **15/15**（P0 0）。缺 `themeCss` | P0 |
-| `input-group` | InputGroup 输入框组合 | `/components/form/input-group` | `/zh-CN/components/form/input-group` | 进行中 | 55% | 能并排控件 | P0 |
+| `input-group` | InputGroup 输入框组合 | `/components/form/input-group` | `/zh-CN/components/form/input-group` | 进行中 | 70% | 文字框 flex 吃满，下拉按内容宽，首尾圆角、中间共用竖线，与 Amis 实测边宽一致。余 `errorMode` | P0 |
 | `list-select` | ListSelect 选择器 | `/components/form/list-select` | `/zh-CN/components/form/list-select` | 进行中 | 70% | 卡片选项跟内容宽，选中右下角勾；图片卡 220×154 与 Amis 实测一致。`clearable`、`source`、change 与 clear / reset / reload / setValue 走 Options。余静态展示、`itemSchema` 逐章核 | P0 |
 | `location-picker` | LocationPicker 地理位置 | `/components/form/location-picker` | `/zh-CN/components/form/location-picker` | 进行中 | 25% | **精简**：地址/经/纬三个输入框，无地图 | P0 |
 | `uuid` | UUID 随机 ID | `/components/form/uuid` | `/zh-CN/components/form/uuid` | 进行中 | 70% | 能生成；仍走扁平 name | P0 |
@@ -483,7 +483,7 @@ flowchart LR
 | 59 | `input-time` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 60% |
 | 60 | `input-tree` | FormItem、`checkbox`、Options | 5 | 1 | 18 | 18 | P1 | 已完成 | 100% |
 | 61 | `input-year` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
-| 62 | `input-kv` | FormItem、`input-text`、`action` | 4 | 1 | 17 | 17 | P1 | 进行中 | 50% |
+| 62 | `input-kv` | FormItem、`input-text`、`action` | 4 | 1 | 17 | 17 | P1 | 进行中 | 75% |
 | 63 | `json-schema` | FormItem、`input-text`、`input-number`、`checkbox`、`switch`、`select` | 4 | 1 | 17 | 17 | P1 | 进行中 | 30% |
 | 64 | `tabs-transfer` | `transfer`、`tabs` | 4 | 1 | 17 | 17 | P1 | 进行中 | 40% |
 | 65 | `page` | `container`、`panel`、`flex`、`grid`、`tabs`、`action`、`service`、`dialog`、`drawer`、`crud`、`form`、`tpl`、`spinner`、`remark` | 1 | 1 | 14 | 14 | P1 | 进行中 | 95% |
@@ -547,7 +547,7 @@ flowchart LR
 | 123 | `dropdown-button` | `action`、`button-group`、`tooltip-wrapper`、`icon` | 5 | 0 | 5 | 5 | P2 | 进行中 | 88% |
 | 124 | `button-group-select` | Options、FormItem、`button-group` | 5 | 0 | 5 | 5 | P2 | 进行中 | 80% |
 | 125 | `calendar` | `input-date`、`tpl` | 5 | 0 | 5 | 5 | P2 | 进行中 | 88% |
-| 126 | `input-group` | `container`、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 55% |
+| 126 | `input-group` | `container`、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 70% |
 | 127 | `location-picker` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 25% |
 | 128 | `uuid` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 70% |
 | 129 | `input-password` | `input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 94% |

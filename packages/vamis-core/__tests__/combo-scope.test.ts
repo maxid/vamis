@@ -3,6 +3,7 @@ import {
   comboChildByName,
   comboDragIndexes,
   comboEnsureRowKeys,
+  comboDuplicateIndexes,
   comboMoveItem,
   comboRowRequestData,
   comboRowScaffold,
@@ -91,6 +92,18 @@ describe('comboMoveItem / comboEnsureRowKeys', () => {
     expect(comboMoveItem(seeded, 2, 0)).toEqual(['c', 'a', 'b'])
     expect(comboEnsureRowKeys(['a', 'b'], 4, () => 'x')).toEqual(['a', 'b', 'x', 'x'])
     expect(comboEnsureRowKeys(['a', 'b', 'c'], 2)).toEqual(['a', 'b'])
+  })
+})
+
+describe('comboDuplicateIndexes', () => {
+  it('marks every row that repeats a non-empty unique value', () => {
+    expect(comboDuplicateIndexes([
+      { key: '555' },
+      { key: '' },
+      { key: '555' },
+      { key: 'a' },
+    ], 'key')).toEqual([0, 2])
+    expect(comboDuplicateIndexes([{ key: 'a' }, { key: 'b' }], 'key')).toEqual([])
   })
 })
 

@@ -1,6 +1,6 @@
 # InputKV 键值对 · `input-kv` 设计
 
-> 状态：**进行中 50%** · 复杂度：**XL 特重**
+> 状态：**进行中 75%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-kv) · Amis：`/zh-CN/components/form/input-kv`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
