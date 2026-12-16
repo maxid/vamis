@@ -1,93 +1,235 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { VamisCaret } from '@vamis/ui'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@vamis/ui'
-import type { SchemaObject } from '@vamis/core'
-import { useFieldValue, useForm } from '../../formContext'
+  createVamisEvent,
+  eventEvalData,
+  normalizeOptions,
+  requestApi,
+  runOnEvent,
+  useData,
+  useEnv,
+  useFormApi,
+  useOverlay,
+  useScope,
+  useScoped,
+  type OptionItem,
+  type SchemaObject,
+} from '@vamis/core'
+import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
-import { dumpJoined, normalizeOptions, optionValuesEqual, parseJoined, type OptionItem } from '../../options'
+import VamisOverlay from '../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const form = useForm()
 const fieldApi = useFieldValue()
+const env = useEnv()
+const data = useData()
+const scoped = useScoped()
+const scope = useScope()
+const overlay = useOverlay()
+const formApi = useFormApi()
+
+const fieldName = computed(() => (props.schema.name ? String(props.schema.name) : ''))
+const delimiter = computed(() => (props.schema.delimiter != null ? String(props.schema.delimiter) : ','))
 const joinValues = computed(() => props.schema.joinValues !== false)
-const tree = computed(() => normalizeOptions(props.schema.options))
+const placeholder = computed(() => (props.schema.placeholder != null ? String(props.schema.placeholder) : '请选择'))
 
-const selected = computed({
-  get: () => parseJoined(props.schema.name ? fieldApi.getValue(props.schema.name) : '', true, joinValues.value),
-  set: (values: unknown[]) => {
-    if (!props.schema.name) return
-    fieldApi.setValue(props.schema.name, dumpJoined(values, true, joinValues.value))
-  },
-})
-
-const path = ref<unknown[]>([])
-
-function optionsAt(depth: number): OptionItem[] {
-  if (depth === 0) return tree.value
-  let current = tree.value
-  for (let i = 0; i < depth; i++) {
-    const value = path.value[i]
-    const node = current.find((item) => optionValuesEqual(item.value, value))
-    current = node?.children || []
-  }
-  return current
+interface Level {
+  options: OptionItem[]
+  parentId: unknown
 }
 
-const levels = computed(() => {
-  const cols: OptionItem[][] = []
-  let depth = 0
-  while (true) {
-    const opts = optionsAt(depth)
-    if (!opts.length) break
-    cols.push(opts)
-    if (path.value[depth] == null || path.value[depth] === '') break
-    depth += 1
-    if (depth > 8) break
+const levels = ref<Level[]>([])
+const openIndex = ref(-1)
+const triggers = ref<Array<HTMLElement | null>>([])
+const pristine = ref<unknown>('')
+let requestSeq = 0
+
+const stored = computed(() => (fieldName.value ? fieldApi.getValue(fieldName.value) : props.schema.value))
+
+function valuesOf(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.map((item) => String(item))
+  if (raw == null || raw === '') return []
+  return String(raw).split(delimiter.value).filter((item) => item !== '')
+}
+
+const values = computed(() => valuesOf(stored.value))
+
+function listFrom(payload: unknown): OptionItem[] {
+  const raw = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === 'object'
+      ? ((payload as { options?: unknown; items?: unknown; rows?: unknown }).options
+        ?? (payload as { items?: unknown }).items
+        ?? (payload as { rows?: unknown }).rows)
+      : undefined
+  return Array.isArray(raw) ? normalizeOptions(raw) : []
+}
+
+async function reload() {
+  const seq = ++requestSeq
+  const selected = values.value
+  if (!props.schema.source) {
+    levels.value = staticLevels(selected)
+    return
   }
-  return cols
+  const built: Level[] = []
+  let parentId: unknown = ''
+  for (let level = 0; level < 8; level += 1) {
+    const result = await requestApi(props.schema.source as never, {
+      env,
+      data: {
+        ...data.value,
+        value: selected,
+        level,
+        parentId,
+        parent: level ? selected[level - 1] : undefined,
+      },
+    })
+    if (seq !== requestSeq) return
+    const options = listFrom(result.data)
+    if (!options.length) break
+    built.push({ options, parentId })
+    if (selected[level] == null || selected[level] === '') break
+    parentId = selected[level]
+  }
+  if (seq === requestSeq) levels.value = built
+}
+
+function staticLevels(selected: string[]): Level[] {
+  const built: Level[] = []
+  let nodes = normalizeOptions(props.schema.options)
+  let parentId: unknown = ''
+  for (let level = 0; level < 8 && nodes.length; level += 1) {
+    built.push({ options: nodes, parentId })
+    const picked = nodes.find((item) => String(item.value) === selected[level])
+    if (!picked) break
+    parentId = picked.value
+    nodes = Array.isArray(picked.children) ? normalizeOptions(picked.children) : []
+  }
+  return built
+}
+
+function labelAt(level: number) {
+  const value = values.value[level]
+  return levels.value[level]?.options.find((item) => String(item.value) === value)?.label ?? ''
+}
+
+async function write(next: string[]) {
+  const storedValue = joinValues.value ? next.join(delimiter.value) : next
+  const payload = {
+    ...data.value,
+    value: storedValue,
+    ...(fieldName.value ? { [fieldName.value]: storedValue } : {}),
+  }
+  const event = createVamisEvent('change', payload)
+  await runOnEvent(props.schema, 'change', {
+    env,
+    data: eventEvalData(payload, event),
+    scoped,
+    overlay,
+    form: formApi,
+    scope: scope.value,
+    event,
+  })
+  if (event.prevented) return
+  if (fieldName.value) fieldApi.setValue(fieldName.value, storedValue)
+  openIndex.value = -1
+}
+
+function pick(level: number, option: OptionItem) {
+  const next = values.value.slice(0, level)
+  next.push(String(option.value ?? ''))
+  void write(next)
+}
+
+function setTrigger(el: unknown, index: number) {
+  triggers.value[index] = el instanceof HTMLElement ? el : null
+}
+
+function doAction(action: { actionType?: string; args?: { value?: unknown }; value?: unknown }) {
+  if (action.actionType === 'clear') {
+    if (fieldName.value) fieldApi.setValue(fieldName.value, '')
+    return
+  }
+  if (action.actionType === 'reset') {
+    if (fieldName.value) fieldApi.setValue(fieldName.value, pristine.value ?? '')
+    return
+  }
+  if (action.actionType === 'reload') void reload()
+  if (action.actionType === 'setValue') {
+    const next = action.args?.value ?? action.value
+    if (fieldName.value && next !== undefined) fieldApi.setValue(fieldName.value, next)
+  }
+}
+
+function makeApi(name: string) {
+  return {
+    name,
+    doAction,
+    setData(values: Record<string, unknown>) {
+      if (name in values && fieldName.value) fieldApi.setValue(fieldName.value, values[name])
+    },
+    getValue: () => stored.value,
+  }
+}
+
+const apis = [
+  props.schema.id ? makeApi(String(props.schema.id)) : null,
+  fieldName.value && fieldName.value !== String(props.schema.id || '') ? makeApi(fieldName.value) : null,
+].filter(Boolean) as ReturnType<typeof makeApi>[]
+for (const api of apis) scoped?.register(api)
+onBeforeUnmount(() => {
+  for (const api of apis) scoped?.unregister(api)
+  requestSeq += 1
 })
 
-watch(
-  () => selected.value.slice(),
-  (values) => {
-    path.value = [...values]
-  },
-  { immediate: true },
-)
+onMounted(() => {
+  pristine.value = stored.value ?? props.schema.value ?? ''
+  void reload()
+})
 
-function pick(depth: number, value: string) {
-  const next = [...path.value.slice(0, depth), value]
-  path.value = next
-  selected.value = next
-}
+watch(values, () => {
+  void reload()
+})
 </script>
 
 <template>
   <FormItem :schema="schema">
-    <div class="flex flex-wrap gap-2">
-      <Select
-        v-for="(opts, depth) in levels"
-        :key="depth"
-        :model-value="path[depth] == null ? undefined : String(path[depth])"
-        :disabled="disabled"
-        @update:model-value="pick(depth, String($event ?? ''))"
-      >
-        <SelectTrigger class="min-w-36">
-          <SelectValue :placeholder="schema.placeholder || '请选择'" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem v-for="opt in opts" :key="String(opt.value)" :value="String(opt.value)">
-            {{ opt.label }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      <p v-if="!tree.length" class="vamis-chained-select__empty">暂无选项</p>
+    <div class="vamis-chained-select">
+      <div v-for="(level, index) in levels" :key="index" class="vamis-select" :class="{ 'is-opened': openIndex === index }">
+        <div
+          :ref="(el) => setTrigger(el, index)"
+          class="vamis-select__input"
+          @click="openIndex = openIndex === index ? -1 : index"
+        >
+          <div class="vamis-select__value">
+            <span v-if="labelAt(index)" class="vamis-select__single">{{ labelAt(index) }}</span>
+            <span v-else class="vamis-select__placeholder">{{ placeholder }}</span>
+          </div>
+          <span class="vamis-select__suffix">
+            <VamisCaret class="vamis-select__caret" :open="openIndex === index" />
+          </span>
+        </div>
+        <VamisOverlay
+          :show="openIndex === index && !disabled"
+          :target="triggers[index]"
+          layer-class="vamis-select__popover"
+          @outside="openIndex = -1"
+        >
+          <div class="vamis-select__list">
+            <div
+              v-for="option in level.options"
+              :key="String(option.value)"
+              class="vamis-select__item"
+              :class="{ 'is-active': String(option.value) === values[index] }"
+              @click="pick(index, option)"
+            >
+              <span class="vamis-select__item-label">{{ option.label }}</span>
+            </div>
+          </div>
+        </VamisOverlay>
+      </div>
     </div>
   </FormItem>
 </template>

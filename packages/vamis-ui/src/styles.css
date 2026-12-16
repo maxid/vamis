@@ -15165,6 +15165,23 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   padding-top: 10px;
   border-top: 1px solid var(--border);
 }
+/* 表单值列默认铺满。单独的 Select 非 inline，吃满这一列。
+   ChainedSelect 的每一级都是 Amis `inline` Select：inline-flex，只跟内容宽，右边距 gap-xs。 */
+.vamis-chained-select {
+  display: block;
+  width: 100%;
+}
+.vamis-chained-select > .vamis-select {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  margin: 0 var(--gap-xs) var(--gap-xs) 0;
+  vertical-align: middle;
+}
+.vamis-chained-select > .vamis-select .vamis-select__input {
+  width: auto;
+}
+
 .vamis-color-presets__item {
   width: 16px;
   height: 16px;
