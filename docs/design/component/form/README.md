@@ -22,7 +22,7 @@
 - [InputDateRange 日期范围](input-date-range.md) — `input-date-range` · L 重 · 90%
 - [InputDatetimeRange 日期时间范围](input-datetime-range.md) — `input-datetime-range` · L 重 · 45%
 - [InputMonthRange 月份范围](input-month-range.md) — `input-month-range` · M 中 · 45%
-- [InputKV 键值对](input-kv.md) — `input-kv` · XL 特重 · 50%
+- [InputKV 键值对](input-kv.md) — `input-kv` · XL 特重 · 75%
 - [InputKVS 键值对象](input-kvs.md) — `input-kvs` · XL 特重 · 45%
 - [InputFormula 公式编辑器](input-formula.md) — `input-formula` · L 重 · 30%
 - [DiffEditor 对比编辑器](diff-editor.md) — `diff-editor` · XL 特重 · 65%
@@ -34,7 +34,7 @@
 - [Group 表单项组](group.md) — `group` · M 中 · 75%
 - [Hidden 隐藏字段](hidden.md) — `hidden` · M 中 · 100%
 - [InputImage 图片](input-image.md) — `input-image` · XL 特重 · 88%
-- [InputGroup 输入框组合](input-group.md) — `input-group` · M 中 · 55%
+- [InputGroup 输入框组合](input-group.md) — `input-group` · M 中 · 70%
 - [ListSelect 选择器](list-select.md) — `list-select` · M 中 · 70%
 - [LocationPicker 地理位置](location-picker.md) — `location-picker` · L 重 · 25%
 - [UUID 随机 ID](uuid.md) — `uuid` · M 中 · 70%

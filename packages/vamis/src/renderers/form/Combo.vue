@@ -10,6 +10,7 @@ import {
   comboDragIndexes,
   comboEnsureRowKeys,
   comboItemMode,
+  comboDuplicateIndexes,
   comboMoveItem,
   comboRowKey,
   comboRowRequestData,
@@ -132,7 +133,9 @@ const uniqueValidatorKey = Symbol('combo-unique')
 const memberErrors = reactive<Record<number, Record<string, string>>>({})
 
 const rows = computed<Record<string, any>[]>(() => {
-  const value = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
+  const stored = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
+  const pipeIn = props.schema.pipeIn
+  const value = typeof pipeIn === 'function' ? pipeIn(stored) : stored
   const withDefaults = (row: Record<string, any>) => applyFormItemDefaults(
     schemaNodesForRow(row).filter(
       (node): node is SchemaObject => !!node && typeof node === 'object' && !Array.isArray(node),
@@ -425,13 +428,17 @@ function flatValues(value: unknown): unknown[] {
 }
 
 function serializeRows(next: Record<string, any>[]) {
+  let stored: unknown
   if (flat.value) {
     const values = next.map((row) => row.flat)
-    return joinValues.value
+    stored = joinValues.value
       ? values.map((item) => String(item ?? '')).join(delimiter.value)
       : values
+  } else {
+    stored = multiple.value ? next : next[0] || {}
   }
-  return multiple.value ? next : next[0] || {}
+  const pipeOut = props.schema.pipeOut
+  return typeof pipeOut === 'function' ? pipeOut(stored) : stored
 }
 
 function unwrapSetValue(raw: unknown) {
@@ -470,10 +477,28 @@ function selectedRowIndexes(index: unknown, condition: unknown) {
   return [...indexes].sort((a, b) => a - b)
 }
 
+function syncUniqueErrors() {
+  const message = env.translate('Form.unique')
+  for (const field of uniqueFields()) {
+    const name = String(field.name || '')
+    const duplicated = new Set(comboDuplicateIndexes(rows.value, name))
+    rows.value.forEach((_, index) => {
+      const bucket = memberErrors[index]
+      if (duplicated.has(index)) {
+        const next = bucket || (memberErrors[index] = {})
+        next[name] = message
+      } else if (bucket?.[name] === message) {
+        delete bucket[name]
+        if (!Object.keys(bucket).length) delete memberErrors[index]
+      }
+    })
+  }
+}
+
 function persist(next: Record<string, any>[]) {
   clearMemberErrors()
-  if (!props.schema.name) return
-  fieldApi.setValue(props.schema.name, serializeRows(next))
+  if (props.schema.name) fieldApi.setValue(props.schema.name, serializeRows(next))
+  syncUniqueErrors()
 }
 
 function setComboValue(
@@ -695,21 +720,12 @@ function validateMembers() {
 }
 
 function validateUnique() {
-  const seen = new Map<string, Set<string>>()
+  syncUniqueErrors()
   for (const field of uniqueFields()) {
-    const name = String(field.name || '')
-    const values = new Set<string>()
-    seen.set(name, values)
-    for (const row of rows.value) {
-      const value = getByPath(row, name)
-      if (value === undefined || value === null || value === '') continue
-      const key = `${typeof value}:${JSON.stringify(value)}`
-      if (values.has(key)) {
-        const message = env.translate('Form.unique')
-        if (props.schema.name) form?.setError(String(props.schema.name), message)
-        return message
-      }
-      values.add(key)
+    if (comboDuplicateIndexes(rows.value, String(field.name || '')).length) {
+      const message = env.translate('Form.unique')
+      if (props.schema.name) form?.setError(String(props.schema.name), message)
+      return message
     }
   }
   return true

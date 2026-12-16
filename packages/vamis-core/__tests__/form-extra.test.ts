@@ -9,6 +9,8 @@ import {
   flattenArrayRows,
   formatQuarter,
   inflateArrayRows,
+  inputKvPipeIn,
+  inputKvPipeOut,
   kvRowsFromValue,
   normalizeConditionValue,
   parseQuarter,
@@ -43,6 +45,16 @@ describe('form extra helpers', () => {
       env: 'prod',
       retries: 3,
     })
+    expect(kvRowsFromValue(undefined)).toEqual([])
+    expect(kvRowsFromValue({})).toEqual([])
+    expect(inputKvPipeIn({ width: 1, box: { a: 1 } })).toEqual([
+      { key: 'width', value: 1 },
+      { key: 'box', value: '{"a":1}' },
+    ])
+    expect(inputKvPipeOut([
+      { key: 'width', value: '1' },
+      { key: 'box', value: '{"a":1}' },
+    ])).toEqual({ width: '1', box: { a: 1 } })
   })
 
   it('reads and writes range pairs without inventing date aliases', () => {

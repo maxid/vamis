@@ -168,6 +168,25 @@ export function comboValidateRows(
   return failures
 }
 
+/** Amis Combo `unique`：空值不算重复，相同非空值的行都要标错。 */
+export function comboDuplicateIndexes(rows: unknown[], name: string): number[] {
+  if (!name) return []
+  const groups = new Map<string, number[]>()
+  rows.forEach((row, index) => {
+    const value = getPathValue(asRowData(row), name)
+    if (value === undefined || value === null || value === '') return
+    const key = `${typeof value}:${JSON.stringify(value)}`
+    const list = groups.get(key) || []
+    list.push(index)
+    groups.set(key, list)
+  })
+  const indexes: number[] = []
+  for (const list of groups.values()) {
+    if (list.length > 1) indexes.push(...list)
+  }
+  return indexes
+}
+
 /** Amis UniqueGroup：其它行已选值，当前行自己的值不进禁用名单。 */
 export function comboUniqueFlattenValue(value: unknown, valueField = 'value'): unknown[] {
   if (value === undefined || value === null || value === '') return []

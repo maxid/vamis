@@ -1,3 +1,5 @@
+import type { SchemaObject } from './types'
+
 export type KvRow = { key: string; value: unknown }
 
 export function kvRowsFromValue(value: unknown): KvRow[] {
@@ -9,16 +11,15 @@ export function kvRowsFromValue(value: unknown): KvRow[] {
       }
       return { key: String(item ?? ''), value: '' }
     })
-    return rows.length ? rows : [{ key: '', value: '' }]
+    return rows
   }
   if (value && typeof value === 'object') {
-    const rows = Object.entries(value as Record<string, unknown>).map(([key, val]) => ({
+    return Object.entries(value as Record<string, unknown>).map(([key, val]) => ({
       key,
       value: val,
     }))
-    return rows.length ? rows : [{ key: '', value: '' }]
   }
-  return [{ key: '', value: '' }]
+  return []
 }
 
 export function valueFromKvRows(rows: KvRow[]): Record<string, unknown> {
@@ -29,6 +30,103 @@ export function valueFromKvRows(rows: KvRow[]): Record<string, unknown> {
     obj[key] = row.value ?? ''
   }
   return obj
+}
+
+/** Amis `schemaExtend`：input-kv 是 `draggable` 的 Combo，表单值仍是对象。 */
+export function inputKvPipeIn(value: unknown): KvRow[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  return Object.entries(value as Record<string, unknown>).map(([key, item]) => {
+    const kind = typeof item
+    return {
+      key,
+      value: kind === 'string' || kind === 'number' || kind === 'boolean' || item == null
+        ? item ?? ''
+        : JSON.stringify(item),
+    }
+  })
+}
+
+export function inputKvPipeOut(
+  value: unknown,
+  options: { defaultValue?: unknown; autoParseJSON?: boolean } = {},
+): Record<string, unknown> {
+  if (!Array.isArray(value)) return {}
+  const autoParseJSON = options.autoParseJSON !== false
+  const obj: Record<string, unknown> = {}
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const key = String(row.key ?? '')
+    let cell: unknown = row.value ?? options.defaultValue ?? ''
+    if (autoParseJSON && typeof cell === 'string' && cell.startsWith('{')) {
+      try {
+        cell = JSON.parse(cell)
+      } catch {
+        // 保持原字符串
+      }
+    }
+    obj[key] = cell
+  }
+  return obj
+}
+
+export function inputKvComboSchema(schema: SchemaObject): SchemaObject {
+  let cachedValue: unknown
+  let cachedRows: KvRow[] | null = null
+  const keySchema = schema.keySchema && typeof schema.keySchema === 'object' && !Array.isArray(schema.keySchema)
+    ? {
+        ...(schema.keySchema as SchemaObject),
+        unique: true,
+        name: 'key',
+        required: true,
+        validateOnChange: true,
+        label: false,
+      }
+    : {
+        type: 'input-text',
+        name: 'key',
+        placeholder: schema.keyPlaceholder ?? 'Key',
+        unique: true,
+        required: true,
+        validateOnChange: true,
+        label: false,
+      }
+  const valueSchema = schema.valueSchema && typeof schema.valueSchema === 'object' && !Array.isArray(schema.valueSchema)
+    ? { ...(schema.valueSchema as SchemaObject), name: 'value', label: false }
+    : {
+        type: schema.valueType || 'input-text',
+        name: 'value',
+        placeholder: schema.valuePlaceholder ?? 'Value',
+        label: false,
+      }
+  return {
+    ...schema,
+    type: 'combo',
+    multiple: true,
+    draggable: schema.draggable !== false,
+    items: [keySchema, valueSchema],
+    pipeIn: (value: unknown) => {
+      if (cachedRows && JSON.stringify(value ?? null) === JSON.stringify(cachedValue ?? null)) return cachedRows
+      const rows = inputKvPipeIn(value)
+      cachedValue = value
+      cachedRows = rows
+      return rows
+    },
+    pipeOut: (value: unknown) => {
+      const obj = inputKvPipeOut(value, {
+        defaultValue: schema.defaultValue,
+        autoParseJSON: schema.autoParseJSON !== false,
+      })
+      cachedValue = obj
+      cachedRows = Array.isArray(value)
+        ? value.map((item) => {
+            const row = item && typeof item === 'object' ? item as Record<string, unknown> : {}
+            return { key: String(row.key ?? ''), value: row.value ?? '' }
+          })
+        : []
+      return obj
+    },
+  }
 }
 
 export type RangePair = { start: string; end: string }
