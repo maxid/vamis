@@ -5,8 +5,8 @@ outline: deep
 
 # FieldSet 表单项集合
 
-::: warning 实现进度 55% · 进行中
-能分组折叠
+::: warning 实现进度 70% · 进行中
+默认不折叠；`mode`、可折叠、`collapsed`、底部标题已接。图标和 `mountOnEnter` 还未接。
 :::
 
 `fieldset` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。

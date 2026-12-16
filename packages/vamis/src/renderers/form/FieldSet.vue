@@ -1,30 +1,64 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { SchemaRenderer, asArray, type SchemaObject } from '@vamis/core'
+import { VamisCaret } from '@vamis/ui'
+import { SchemaRenderer, asArray, filterTpl, useData, type SchemaObject } from '@vamis/core'
+import { provideForm, useForm } from '../../formContext'
 
-const props = defineProps<{ schema: SchemaObject }>()
-const collapsable = computed(() => props.schema.collapsable !== false)
-const open = ref(props.schema.collapsed !== true)
+const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
+const data = useData()
+const parentForm = useForm()
+const collapsable = computed(() => props.schema.collapsable === true)
+const collapsed = ref(props.schema.collapsed === true)
+const open = computed(() => !collapsable.value || !collapsed.value)
+const titlePosition = computed(() => (props.schema.titlePosition === 'bottom' ? 'bottom' : 'top'))
 const body = computed(() => asArray(props.schema.body || props.schema.controls))
-const title = computed(() => props.schema.title || props.schema.label || '分组')
+const titleText = computed(() => headingText(collapsed.value ? props.schema.collapseTitle : undefined))
+const mode = computed(() => {
+  const next = props.schema.subFormMode || props.schema.mode
+  return next ? String(next) : parentForm?.mode
+})
+
+if (parentForm) {
+  provideForm({
+    ...parentForm,
+    get mode() {
+      return mode.value
+    },
+  })
+}
+
+function headingText(override?: unknown) {
+  const raw = override != null && override !== '' ? override : props.schema.title ?? props.schema.label
+  if (raw == null || raw === false) return ''
+  if (typeof raw === 'string' || typeof raw === 'number') return filterTpl(String(raw), data.value)
+  return ''
+}
+
+function toggle() {
+  if (!collapsable.value || props.disabled) return
+  collapsed.value = !collapsed.value
+}
 </script>
 
 <template>
-  <details
-    v-if="collapsable"
+  <fieldset
     class="vamis-fieldset"
-    :open="open"
-    @toggle="open = ($event.target as HTMLDetailsElement).open"
+    :class="{
+      'is-collapsable': collapsable,
+      'is-collapsed': collapsable && collapsed,
+      'is-bottom': titlePosition === 'bottom',
+    }"
+    :disabled="disabled"
   >
-    <summary class="vamis-fieldset__title">{{ title }}</summary>
-    <div class="vamis-fieldset__body space-y-1">
-      <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
-    </div>
-  </details>
-  <fieldset v-else class="vamis-fieldset vamis-fieldset--legend">
-    <legend class="vamis-fieldset__legend">{{ title }}</legend>
-    <div class="space-y-1">
-      <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
+    <legend v-if="titleText || collapsable" class="vamis-fieldset__legend">
+      <button v-if="collapsable" type="button" class="vamis-fieldset__toggle" :disabled="disabled" @click="toggle">
+        <VamisCaret class="vamis-fieldset__caret" :class="{ 'is-open': open }" />
+        <span>{{ titleText }}</span>
+      </button>
+      <span v-else>{{ titleText }}</span>
+    </legend>
+    <div v-show="open" class="vamis-fieldset__body">
+      <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :disabled="disabled" />
     </div>
   </fieldset>
 </template>

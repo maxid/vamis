@@ -197,7 +197,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `checkbox` | Checkbox 勾选框 | `/components/form/checkbox` | `/zh-CN/components/form/checkbox` | 进行中 | 90% | `trueValue`/`falseValue`、`option` 与 `label` 分工、`optionType: button`、禁用/只读/静态、`change`、`clear`/`reset`/`setValue`、`badge` 已接。盒模型 `--checkbox-*`（16×16 / 圆角 2）。缺 themeCss 皮肤变量 | P0 |
 | `checkboxes` | Checkboxes 复选框 | `/components/form/checkboxes` | `/zh-CN/components/form/checkboxes` | 进行中 | 70% | 默认 `joinValues` 拼字符串，`joinValues: false` 为数组。`checkAll`（部分选中半选）、`optionType: button`、`inline: false`、`columnsCount` 数字 / 数组已接，并复用 Options 的 `clear` / `reset` / `reload` / `setValue`。余分组 `children`、`menuTpl`、新增选项、themeCss；未逐章节双站核完不进 80% | P0 |
 | `input-city` | InputCity 城市选择器 | `/components/form/input-city` | `/zh-CN/components/form/input-city` | 进行中 | 25% | **精简**：内置 3 省示例，非全国数据 | P0 |
-| `input-color` | InputColor 颜色选择器 | `/components/form/input-color` | `/zh-CN/components/form/input-color` | 进行中 | 50% | 能选色；预设/格式未齐 | P0 |
+| `input-color` | InputColor 颜色选择器 | `/components/form/input-color` | `/zh-CN/components/form/input-color` | 进行中 | 70% | 触发器是预览色块 + 文本 + 清除 + 箭头。默认 15 个预设，`presetColors` 支持字符串和 `{color,title}`，空数组不显示。`format` 支持 hex / rgb / rgba / hexa / hsl，rgba / hexa 带透明度。余 Sketch 取色器像素和移动端 PopUp | P0 |
 | `combo` | Combo 组合 | `/components/form/combo` | `/zh-CN/components/form/combo` | 进行中 | 79% | 默认 `multiple: false`、内嵌 `mode: row`；multiple 空数组显示 `<空>` 占位，新增后才有首行。单值模式不渲染新增；multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、自定义 addBtn 主路径已接。每行独立 ScopedContext / 行数据，行内 componentName 只命中本行，componentId 仍跨域；dialog / drawer 继承发起 scope，嵌套 InputTable 修改弹框可带入并回写当前行。组件动作 addItem / clear / reset / setValue 已接；setValue 支持整体替换、动态 index 与条件匹配。对照桌面 **19/30**、移动 **18/30**（P0 0）。通用 `scaffold`、行内必填校验、`deleteApi` 与行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`、Tabs 全量挂载、unique 远程 source / NestedSelect 已接；文档主路径尚未逐章节双站核完，不标 80% | P0 |
 | `condition-builder` | ConditionBuilder 条件组合 | `/components/form/condition-builder` | `/zh-CN/components/form/condition-builder` | 进行中 | 35% | **精简**：基础规则组；缺公式/嵌套组/日期控件 | P0 |
 | `input-date` | InputDate 日期选择器 | `/components/form/input-date` | `/zh-CN/components/form/input-date` | 进行中 | 92% | 日历点选、format/inputFormat、相对值、minDate/maxDate（日 + 年/月面板都禁范围外）、shortcuts、utc/embed、change/focus/blur、clear/reset/setValue 已接。弹层 Teleport 到 body（z-index 1000 / popOverContainerSelector）；Amis auto 翻转（下左→下右→上左→上右）；日历层 240×290，popover padding 0。与 calendar 共用 DateCalendarPanel。弹层 `--cal-*`（深色 alias Select 菜单 `#182230`）。窄屏默认滚轮 PopUp（320px / 年/月/日 / 取消确认；PopUp height 进出动画）。缺 `mobileCalendarMode: calendar`、schedules | P0 |
@@ -211,7 +211,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `input-formula` | InputFormula 公式编辑器 | `/components/form/input-formula` | `/zh-CN/components/form/input-formula` | 进行中 | 30% | **精简**：复用 Formula，无公式编辑器 UI | P0 |
 | `diff-editor` | DiffEditor 对比编辑器 | `/components/form/diff-editor` | `/zh-CN/components/form/diff-editor` | 进行中 | 65% | Monaco Diff：左侧 `diffValue` 只读，右侧绑 `name`；`options` / 事件已接。动作仍缺 D7 | P0 |
 | `editor` | Editor 代码编辑器 | `/components/form/editor` | `/zh-CN/components/form/editor` | 进行中 | 85% | Monaco 编辑器：`hideButtons`、`size: full`、`intellisense: schema`（`registerRenderer` 自述即感知；按组件树定位 type，JSON Schema `$defs`+`if/then`）。文档「编辑 Schema」只消费。`editorDidMount` 未接；动作仍缺 D7 | P0 |
-| `fieldset` | FieldSet 表单项集合 | `/components/form/fieldset` | `/zh-CN/components/form/fieldset` | 进行中 | 55% | 能分组折叠 | P0 |
+| `fieldset` | FieldSet 表单项集合 | `/components/form/fieldset` | `/zh-CN/components/form/fieldset` | 进行中 | 70% | 默认不折叠（`collapsable: true` 才可折）。`mode` / `subFormMode` 传给内部表单项，`collapsed`、`collapseTitle`、`titlePosition: bottom` 已接。余 `mountOnEnter` / 图标 | P0 |
 | `input-excel` | InputExcel Excel 解析 | `/components/form/input-excel` | `/zh-CN/components/form/input-excel` | 进行中 | 20% | **精简**：只记文件名/大小，不解析表格 | P0 |
 | `input-file` | InputFile 文件上传 | `/components/form/input-file` | `/zh-CN/components/form/input-file` | 进行中 | 94% | 主路径已对齐：receiver POST form-data、默认 autoUpload、accept/maxSize、多选 joinValues、asBlob/asBase64、拖拽、分片 start/chunk/finish、change/success/fail/remove、clear。Form submit 的 pending validator 会自动开传并等待队列完成，失败阻止提交；InputImage 复用同一门控。深色 / 375px 已按 Amis token 语义对齐（列表行 `2px 4px` / 高 28、图标缝 4、hover 圆角 2；拖拽文案 text-3、图标 fill-8、间距 8、边框 line-8）；`maxSize` 文案走 Amis `prettyBytes`（`1 MB`），文件项 tooltip 走共享 `data-tooltip`，原生 input 用 `hidden` 对齐 `display:none`。缺 themeCss；独立 validate 动作仍是同步规则校验 | P0 |
 | `formula` | Formula 公式 | `/components/form/formula` | `/zh-CN/components/form/formula` | 进行中 | 80% | 逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。手动应用 `target` 已修：按钮无 `actionType` 归一为 `button` 时 `Formula.doAction` 也重算写值（对齐 Amis）。Formula 写值记 `__changeReason.type = formula`。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值 `''` 为探针噪声）。缺表达式层统一（D2）与错误展示；input-formula 编辑器归该 type 另项 | P0 |
@@ -528,7 +528,7 @@ flowchart LR
 | 104 | `tasks` | `action`、`progress`、`status` | 7 | 0 | 7 | 7 | P2 | 进行中 | 45% |
 | 105 | `timeline` | `icon`、`tpl`、`card` | 6 | 0 | 6 | 6 | P2 | 进行中 | 50% |
 | 106 | `control` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 80% |
-| 107 | `input-color` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 50% |
+| 107 | `input-color` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 70% |
 | 108 | `input-formula` | `formula`、FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 30% |
 | 109 | `diff-editor` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 65% |
 | 110 | `editor` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 85% |
@@ -536,7 +536,7 @@ flowchart LR
 | 112 | `input-range` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 50% |
 | 113 | `input-rich-text` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 25% |
 | 114 | `input-signature` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 35% |
-| 115 | `fieldset` | FormItem、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 55% |
+| 115 | `fieldset` | FormItem、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 70% |
 | 116 | `group` | FormItem、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 75% |
 | 117 | `pagination-wrapper` | `pagination`、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 65% |
 | 118 | `portlet` | `tabs`、`action`、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 65% |

@@ -1,6 +1,6 @@
 # Fieldset 分组 · `fieldset` 设计
 
-> 状态：**进行中 65%** · 复杂度：**M 中**
+> 状态：**进行中 70%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/fieldset) · Amis：`/zh-CN/components/form/fieldset`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
