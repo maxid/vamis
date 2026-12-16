@@ -5,8 +5,8 @@ outline: deep
 
 # ChainedSelect 链式下拉框
 
-::: warning 实现进度 50% · 进行中
-能链式选；api 级联精简
+::: warning 实现进度 65% · 进行中
+`source` 按 `level` / `parentId` 逐级拉取，初始值能回显。下拉外观复用 Select。余自动补全和移动端底栏。
 :::
 
 `chained-select` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
