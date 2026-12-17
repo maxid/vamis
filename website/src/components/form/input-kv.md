@@ -5,8 +5,8 @@ outline: deep
 
 # InputKV 键值对
 
-::: warning 实现进度 75% · 进行中
-空值显示 `<空>`。两行以上时每行左侧有拖拽手柄，悬停提示「拖拽排序」。`valueType` / `valueSchema` / `keySchema` 走 Combo 子项。拖拽的自定义提示文案还没逐章核。
+::: info 实现进度 80% · 进行中
+文档各节已对过：`valueType: input-number` 是数字框，`valueSchema` / `keySchema` 是下拉，`draggable: false` 不画手柄，占位符会换成「属性 / 值」。重复 Key 标「当前值不唯一」。add / delete 的事件载荷还没单测。
 :::
 
 `input-kv` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -233,4 +233,4 @@ key 只能是字符串，因此输入格式是 `input-text`，但 value 格式�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 空态、新增行和两行以上的拖拽手柄已对齐 Combo。自定义 `draggableTip` 还没逐章核。
+- 文档主路径各节已按 Combo 对过。add / delete 事件载荷还没单测。
