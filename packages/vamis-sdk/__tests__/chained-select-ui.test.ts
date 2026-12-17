@@ -1,5 +1,5 @@
 import { nextTick } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { embed } from '../src/embed'
 import 'vamis'
 
@@ -309,5 +309,102 @@ describe('ChainedSelect', () => {
     }
     expect(form?.getData?.()?.select3).toBe('a')
     expect(document.querySelector('.vamis-popup.is-in')).toBeNull()
+  })
+
+  it('reload refetches source and setValue writes the chained value', async () => {
+    let sourceLoads = 0
+    let blockReload: Promise<void> | undefined
+    let releaseReload: (() => void) | undefined
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const scoped = embed(
+      host,
+      {
+        type: 'form',
+        name: 'chainedActionForm',
+        body: [
+          {
+            type: 'chained-select',
+            name: 'type',
+            id: 'setvalue_type',
+            source: '/api/mock2/options/chainedOptions?parentId=$parentId&level=$level&maxLevel=4',
+            value: 'a,b',
+          },
+          {
+            type: 'button',
+            label: '赋值',
+            onEvent: {
+              click: {
+                actions: [
+                  {
+                    actionType: 'setValue',
+                    componentId: 'setvalue_type',
+                    args: { value: 'c' },
+                  },
+                ],
+              },
+            },
+          },
+          {
+            type: 'button',
+            label: '重新加载',
+            onEvent: {
+              click: {
+                actions: [{ actionType: 'reload', componentId: 'setvalue_type' }],
+              },
+            },
+          },
+        ],
+      },
+      {},
+      {
+        notify: () => {},
+        fetcher: async (_api: unknown, ctx: { level?: number }) => {
+          sourceLoads += 1
+          if (blockReload) await blockReload
+          const level = Number(ctx?.level ?? 0)
+          if (level >= 2) return { status: 0, data: [] }
+          return {
+            status: 0,
+            data: [
+              { label: `A ${level}`, value: 'a' },
+              { label: `B ${level}`, value: 'b' },
+              { label: `C ${level}`, value: 'c' },
+            ],
+          }
+        },
+      } as Parameters<typeof embed>[3],
+    )
+    mounts.push(scoped)
+    await flush()
+    await flush()
+    const form = scoped.getComponentByName('chainedActionForm') as {
+      getData?: () => Record<string, unknown>
+    }
+    await vi.waitFor(() => expect(form?.getData?.()?.type).toBe('a,b'))
+    expect([...host.querySelectorAll('.vamis-select__single')].map((el) => el.textContent?.trim())).toEqual([
+      'A 0',
+      'B 1',
+    ])
+    const beforeReload = sourceLoads
+    blockReload = new Promise<void>((resolve) => {
+      releaseReload = resolve
+    })
+    const reloadBtn = [...host.querySelectorAll('button')].find((el) => el.textContent?.trim() === '重新加载')
+    reloadBtn?.click()
+    await vi.waitFor(() => expect(host.querySelector('.vamis-chained-select .vamis-spinner')).toBeTruthy())
+    expect(form?.getData?.()?.type).toBe('a,b')
+    expect([...host.querySelectorAll('.vamis-select__single')].map((el) => el.textContent?.trim())).toEqual(['A 0'])
+    releaseReload?.()
+    await vi.waitFor(() => expect(sourceLoads).toBeGreaterThan(beforeReload))
+    await vi.waitFor(() => expect(host.querySelector('.vamis-chained-select .vamis-spinner')).toBeNull())
+    expect(form?.getData?.()?.type).toBe('a,b')
+    expect([...host.querySelectorAll('.vamis-select__single')].map((el) => el.textContent?.trim())).toEqual(['A 0'])
+    const setBtn = [...host.querySelectorAll('button')].find((el) => el.textContent?.trim() === '赋值')
+    setBtn?.click()
+    await vi.waitFor(() => expect(form?.getData?.()?.type).toBe('c'))
+    await flush()
+    await flush()
+    expect([...host.querySelectorAll('.vamis-select__single')].map((el) => el.textContent?.trim())[0]).toBe('C 0')
   })
 })

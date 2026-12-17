@@ -15201,6 +15201,11 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   width: var(--spinner-size-sm);
   height: var(--spinner-size-sm);
 }
+.vamis-chained-select > .vamis-select .vamis-select__suffix .vamis-spinner {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
 
 .vamis-list-select {
   --list-select-gutter: 10px;
