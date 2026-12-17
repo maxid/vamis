@@ -1,24 +1,34 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { VamisCaret, VamisSpinnerMark } from '@vamis/ui'
+import { VamisCaret, VamisClose, VamisIcon, VamisSpinnerMark } from '@vamis/ui'
 import {
+  CALENDAR_PICKER_VISIBLE,
   createVamisEvent,
   eventEvalData,
+  isEffectiveApi,
   normalizeOptions,
+  overlayContainerFrom,
+  overlayIsMobile,
   requestApi,
   runOnEvent,
+  SELECT_PICKER_ITEM_HEIGHT,
+  selectPopupHeight,
   useData,
   useEnv,
   useFormApi,
   useOverlay,
   useScope,
   useScoped,
+  type CalendarPickerOption,
   type OptionItem,
   type SchemaObject,
 } from '@vamis/core'
 import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import VamisPopUp from '../../overlay/VamisPopUp.vue'
+import CalendarWheel from '../display/CalendarWheel.vue'
+import PickerFade from '../calendar/PickerFade.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const fieldApi = useFieldValue()
@@ -43,8 +53,33 @@ const levels = ref<Level[]>([])
 const loading = ref(false)
 const openIndex = ref(-1)
 const triggers = ref<Array<HTMLElement | null>>([])
+const searchInputEl = ref<HTMLInputElement | null>(null)
+const searchKeyword = ref('')
+const searchHits = ref<OptionItem[] | null>(null)
 const pristine = ref<unknown>('')
+const viewportTick = ref(0)
+const mobileWheelIndex = ref(0)
 let requestSeq = 0
+let searchSeq = 0
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let searchFocusTimer: ReturnType<typeof setTimeout> | undefined
+let media: MediaQueryList | undefined
+let onMedia: (() => void) | undefined
+
+const isMobile = computed(() => {
+  viewportTick.value
+  return overlayIsMobile(props.schema, env)
+})
+const overlayContainer = computed(() => overlayContainerFrom(props.schema, env))
+const popupHeight = computed(() => selectPopupHeight(props.schema.overlay))
+const pickerHeight = SELECT_PICKER_ITEM_HEIGHT * CALENDAR_PICKER_VISIBLE
+
+const canSearch = computed(
+  () => props.schema.searchable === true || isEffectiveApi(props.schema.autoComplete as never, data.value),
+)
+const searchPlaceholder = computed(() =>
+  props.schema.searchPlaceholder != null ? String(props.schema.searchPlaceholder) : '搜索',
+)
 
 const stored = computed(() => (fieldName.value ? fieldApi.getValue(fieldName.value) : props.schema.value))
 
@@ -141,7 +176,112 @@ async function write(next: string[]) {
   })
   if (event.prevented) return
   if (fieldName.value) fieldApi.setValue(fieldName.value, storedValue)
+  closeMenu()
+}
+
+function optionsAt(index: number): OptionItem[] {
+  if (openIndex.value === index && searchHits.value) return searchHits.value
+  const options = levels.value[index]?.options ?? []
+  if (openIndex.value !== index || !canSearch.value || isEffectiveApi(props.schema.autoComplete as never, data.value)) {
+    return options
+  }
+  const term = searchKeyword.value.trim().toLowerCase()
+  if (!term) return options
+  return options.filter((item) => {
+    return String(item.label ?? '').toLowerCase().includes(term) || String(item.value ?? '').toLowerCase().includes(term)
+  })
+}
+
+const openOptions = computed(() => (openIndex.value >= 0 ? optionsAt(openIndex.value) : []))
+const mobileWheelOptions = computed((): CalendarPickerOption[] =>
+  openOptions.value.map((item, i) => ({
+    value: i,
+    text: String(item.label ?? item.value ?? ''),
+  })),
+)
+
+function syncMobileWheel(index: number) {
+  const opts = optionsAt(index)
+  const cur = values.value[index]
+  const idx = opts.findIndex((item) => String(item.value) === String(cur))
+  mobileWheelIndex.value = idx < 0 ? 0 : idx
+}
+
+function onWheelIndex(index: number) {
+  mobileWheelIndex.value = index
+}
+
+function confirmMobile() {
+  const index = openIndex.value
+  if (index < 0) {
+    closeMenu()
+    return
+  }
+  const opts = optionsAt(index)
+  const item = opts[mobileWheelIndex.value] ?? opts[0]
+  if (item) pick(index, item)
+  else closeMenu()
+}
+
+async function loadAutoComplete(term: string, index: number) {
+  const api = props.schema.autoComplete
+  const ctx = { ...data.value, term, value: term }
+  if (!isEffectiveApi(api as never, ctx)) {
+    searchHits.value = null
+    return
+  }
+  const seq = ++searchSeq
+  try {
+    const result = await requestApi(api as never, { env, data: ctx, reason: 'init' })
+    if (seq !== searchSeq || openIndex.value !== index) return
+    if (result.skipped || !result.ok) return
+    searchHits.value = listFrom(result.data)
+  } catch (error) {
+    if (seq !== searchSeq) return
+    env.notify('error', error instanceof Error ? error.message : '自动补全失败')
+  }
+}
+
+function onSearchInput(index: number, event: Event) {
+  searchKeyword.value = (event.target as HTMLInputElement).value
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    if (isEffectiveApi(props.schema.autoComplete as never, data.value)) void loadAutoComplete(searchKeyword.value, index)
+    else searchHits.value = null
+  }, 250)
+}
+
+function clearSearch(index: number) {
+  searchKeyword.value = ''
+  searchHits.value = null
+  if (isEffectiveApi(props.schema.autoComplete as never, data.value)) void loadAutoComplete('', index)
+  searchInputEl.value?.focus()
+}
+
+function closeMenu() {
   openIndex.value = -1
+  searchKeyword.value = ''
+  searchHits.value = null
+  searchSeq += 1
+  if (searchTimer) clearTimeout(searchTimer)
+  if (searchFocusTimer) clearTimeout(searchFocusTimer)
+}
+
+function openLevel(index: number) {
+  if (openIndex.value === index) {
+    closeMenu()
+    return
+  }
+  openIndex.value = index
+  searchKeyword.value = ''
+  searchHits.value = null
+  if (searchFocusTimer) clearTimeout(searchFocusTimer)
+  if (isMobile.value) syncMobileWheel(index)
+  if (!canSearch.value) return
+  if (isEffectiveApi(props.schema.autoComplete as never, data.value)) void loadAutoComplete('', index)
+  searchFocusTimer = setTimeout(() => {
+    searchInputEl.value?.focus()
+  }, 500)
 }
 
 function pick(level: number, option: OptionItem) {
@@ -189,10 +329,26 @@ for (const api of apis) scoped?.register(api)
 onBeforeUnmount(() => {
   for (const api of apis) scoped?.unregister(api)
   requestSeq += 1
+  searchSeq += 1
+  if (searchTimer) clearTimeout(searchTimer)
+  if (searchFocusTimer) clearTimeout(searchFocusTimer)
+  if (media && onMedia) media.removeEventListener('change', onMedia)
 })
 
 onMounted(() => {
   pristine.value = stored.value ?? props.schema.value ?? ''
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    media = window.matchMedia('(max-width: 768px)')
+    onMedia = () => {
+      viewportTick.value += 1
+    }
+    media.addEventListener('change', onMedia)
+  }
+})
+
+watch([searchHits, searchKeyword], () => {
+  if (!isMobile.value || openIndex.value < 0) return
+  syncMobileWheel(openIndex.value)
 })
 
 watch(values, (next, prev) => {
@@ -200,7 +356,8 @@ watch(values, (next, prev) => {
   if (!next.length) {
     requestSeq += 1
     loading.value = false
-    if (levels.value.length) levels.value = levels.value.slice(0, 1)
+    if (levels.value.length > 1) levels.value = levels.value.slice(0, 1)
+    if (!levels.value.length) void loadMore(0)
     return
   }
   let index = 0
@@ -213,11 +370,16 @@ watch(values, (next, prev) => {
 <template>
   <FormItem :schema="schema">
     <div class="vamis-chained-select">
-      <div v-for="(level, index) in levels" :key="index" class="vamis-select" :class="{ 'is-opened': openIndex === index }">
+      <div
+        v-for="(_level, index) in levels"
+        :key="index"
+        class="vamis-select"
+        :class="{ 'is-opened': openIndex === index, 'is-mobile': isMobile }"
+      >
         <div
           :ref="(el) => setTrigger(el, index)"
           class="vamis-select__input"
-          @click="openIndex = openIndex === index ? -1 : index"
+          @click="openLevel(index)"
         >
           <div class="vamis-select__value">
             <span v-if="labelAt(index)" class="vamis-select__single">{{ labelAt(index) }}</span>
@@ -228,14 +390,39 @@ watch(values, (next, prev) => {
           </span>
         </div>
         <VamisOverlay
+          v-if="!isMobile"
           :show="openIndex === index && !disabled"
           :target="triggers[index]"
           layer-class="vamis-select__popover"
-          @outside="openIndex = -1"
+          @outside="closeMenu"
         >
+          <div
+            v-if="canSearch"
+            class="vamis-select__search vamis-select__search--line"
+            @mousedown.stop
+          >
+            <div class="vamis-select__search-inner">
+              <VamisIcon name="search" class="vamis-select__search-icon" />
+              <input
+                ref="searchInputEl"
+                :value="searchKeyword"
+                class="vamis-select__search-input"
+                :placeholder="searchPlaceholder"
+                @input="onSearchInput(index, $event)"
+              >
+              <button
+                v-if="searchKeyword"
+                type="button"
+                class="vamis-select__search-clear"
+                aria-label="清除检索"
+                @mousedown.prevent
+                @click="clearSearch(index)"
+              ><VamisClose /></button>
+            </div>
+          </div>
           <div class="vamis-select__list">
             <div
-              v-for="option in level.options"
+              v-for="option in optionsAt(index)"
               :key="String(option.value)"
               class="vamis-select__item"
               :class="{ 'is-active': String(option.value) === values[index] }"
@@ -246,6 +433,49 @@ watch(values, (next, prev) => {
           </div>
         </VamisOverlay>
       </div>
+      <VamisPopUp
+        v-if="isMobile"
+        :show="openIndex >= 0 && !disabled"
+        :height="popupHeight"
+        :container="overlayContainer"
+        @cancel="closeMenu"
+        @confirm="confirmMobile"
+      >
+        <div
+          v-if="canSearch"
+          class="vamis-select__search vamis-select__search--line"
+          @mousedown.stop
+        >
+          <div class="vamis-select__search-inner">
+            <VamisIcon name="search" class="vamis-select__search-icon" />
+            <input
+              ref="searchInputEl"
+              :value="searchKeyword"
+              class="vamis-select__search-input"
+              :placeholder="searchPlaceholder"
+              @input="onSearchInput(openIndex, $event)"
+            >
+            <button
+              v-if="searchKeyword"
+              type="button"
+              class="vamis-select__search-clear"
+              aria-label="清除检索"
+              @mousedown.prevent
+              @click="clearSearch(openIndex)"
+            ><VamisClose /></button>
+          </div>
+        </div>
+        <div class="vamis-popup__picker" :style="{ height: `${pickerHeight}px` }">
+          <CalendarWheel
+            :model-value="mobileWheelIndex"
+            :options="mobileWheelOptions"
+            :item-height="SELECT_PICKER_ITEM_HEIGHT"
+            @update:model-value="onWheelIndex"
+          />
+          <PickerFade class="vamis-picker-fade" />
+          <div class="vamis-popup__frame" :style="{ height: `${SELECT_PICKER_ITEM_HEIGHT}px` }" />
+        </div>
+      </VamisPopUp>
       <span v-if="loading" class="vamis-chained-select__spinner" aria-hidden="true">
         <VamisSpinnerMark />
       </span>

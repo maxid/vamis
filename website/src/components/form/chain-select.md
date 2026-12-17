@@ -6,7 +6,7 @@ outline: deep
 # ChainedSelect 链式下拉框
 
 ::: warning 实现进度 65% · 进行中
-`source` 按 `level` / `parentId` 逐级拉取，初始值能回显。下拉外观复用 Select。余自动补全和移动端底栏。
+`source` 按 `level` / `parentId` 逐级拉取，当前级可检索，窄屏走底栏 PopUp。余 `loadMore` 接口自动选中与逐章节核。
 :::
 
 `chained-select` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -254,4 +254,4 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能链式选；api 级联精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：`source` 级联、当前级 `autoComplete` / `searchable`、窄屏底栏 PopUp 已接。余 Amis `loadMore` 用接口 `data[valueField]` 自动选中，以及逐章节双站核。属性 / 事件 / 动作表按 Amis 主路径列出。
