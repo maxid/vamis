@@ -627,6 +627,10 @@
   --control-focus-border: var(--ring);
   --control-focus-glow: 0 0 0 3px var(--colors-brand-8);
   --control-focus-addon-color: var(--primary);
+  /* Amis `--InputGroup-select-*`：组里的 Select 是 fill-10 灰底 addon，不是普通 `--card` 白触发器。 */
+  --input-group-select-bg: var(--fill-10);
+  --input-group-select-color: var(--text-color);
+  --input-group-select-arrow: var(--select-caret-color);
   /* Amis `_checks.scss` / cxd checkbox：16 盒、2px 圆角、勾 14。选择器只 var()。 */
   --checkbox-size: 16px;
   --checkbox-radius: var(--borderRadiusSm);
@@ -5543,7 +5547,10 @@
   .vamis-form-item .vamis-textarea-control.is-counter .vamis-textarea-control__native {
     padding-bottom: 0;
   }
-  .vamis-form-item .vamis-text-control.is-focused:not(.is-disabled):has(> .vamis-text-control__input--full) {
+  .vamis-form-item .vamis-text-control.is-focused:not(.is-disabled):has(> .vamis-text-control__input--full),
+  .vamis-form-item .vamis-input-group:focus-within,
+  .vamis-form-item .vamis-input-group:has(.is-focused),
+  .vamis-form-item .vamis-input-group:has(.is-opened) {
     border-radius: 0;
     box-shadow: none;
   }
@@ -15315,6 +15322,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   flex-wrap: nowrap;
   align-items: stretch;
   width: 100%;
+  overflow: visible;
 }
 .vamis-input-group > .vamis-node {
   width: auto;
@@ -15332,6 +15340,13 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-input-group .vamis-select {
   width: auto;
+}
+.vamis-input-group .vamis-select__input {
+  background: var(--input-group-select-bg);
+  color: var(--input-group-select-color);
+}
+.vamis-input-group .vamis-caret--select {
+  color: var(--input-group-select-arrow);
 }
 .vamis-input-group > .vamis-node:not(:first-child) .vamis-text-control__input {
   border-left-width: 0;
@@ -15352,11 +15367,92 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-input-group:hover .vamis-text-control__input,
 .vamis-input-group:hover .vamis-select__input,
+.vamis-input-group:hover .vamis-number,
+.vamis-input-group:hover .vamis-date-range__input,
 .vamis-input-group:hover [data-slot='button'],
 .vamis-input-group:focus-within .vamis-text-control__input,
 .vamis-input-group:focus-within .vamis-select__input,
-.vamis-input-group:focus-within [data-slot='button'] {
+.vamis-input-group:focus-within .vamis-number,
+.vamis-input-group:focus-within .vamis-date-range__input,
+.vamis-input-group:focus-within [data-slot='button'],
+.vamis-input-group:has(.is-focused) .vamis-text-control__input,
+.vamis-input-group:has(.is-focused) .vamis-select__input,
+.vamis-input-group:has(.is-focused) .vamis-number,
+.vamis-input-group:has(.is-focused) .vamis-date-range__input,
+.vamis-input-group:has(.is-focused) [data-slot='button'],
+.vamis-input-group:has(.is-opened) .vamis-text-control__input,
+.vamis-input-group:has(.is-opened) .vamis-select__input,
+.vamis-input-group:has(.is-opened) .vamis-number,
+.vamis-input-group:has(.is-opened) .vamis-date-range__input,
+.vamis-input-group:has(.is-opened) [data-slot='button'] {
   border-color: var(--primary);
+}
+/*
+  同 InputText addOn：Vamis 3px glow 只打在整组。
+  搜索钮 / Select / Number / 日期都包进这一圈；组内控件自己的 ring 一律关掉。
+  Select 弹层 Teleport 后组上 :focus-within 会丢，所以同时认 :has(.is-opened / .is-focused)。
+*/
+.vamis-input-group:focus-within,
+.vamis-input-group:has(.is-focused),
+.vamis-input-group:has(.is-opened) {
+  border-radius: var(--radius);
+  box-shadow: var(--control-focus-glow);
+}
+.vamis-input-group [data-slot='button'] {
+  transition: none;
+}
+.vamis-input-group .vamis-text-control.is-focused,
+.vamis-input-group .vamis-text-control.is-focused:not(.is-disabled):has(> .vamis-text-control__input--full),
+.vamis-input-group .vamis-select__input.is-focused,
+.vamis-input-group .vamis-number.is-focused,
+.vamis-input-group .vamis-date-range.is-focused,
+.vamis-input-group .vamis-text-control__input:focus-within,
+.vamis-input-group .vamis-date-range__input:focus-within,
+.vamis-form-item.is-error .vamis-input-group .vamis-text-control__input:focus-within,
+.vamis-form-item.is-error .vamis-input-group .vamis-select__input.is-focused,
+.vamis-form-item.is-error .vamis-input-group .vamis-number.is-focused,
+.vamis-form-item.is-error .vamis-input-group .vamis-form-item:not(.is-error) .vamis-text-control__input:focus-within,
+.vamis-form-item.is-error .vamis-input-group .vamis-form-item:not(.is-error) .vamis-select__input.is-focused,
+.vamis-input-group [data-slot='button']:focus-visible {
+  box-shadow: none !important;
+}
+.vamis-form-item.is-error .vamis-input-group:focus-within,
+.vamis-form-item.is-error .vamis-input-group:has(.is-focused),
+.vamis-form-item.is-error .vamis-input-group:has(.is-opened) {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-item-on-error-border-color) 18%, transparent);
+}
+.vamis-form-item:has(.vamis-input-group),
+.vamis-form-item:has(.vamis-input-group) > .vamis-form-item__value {
+  overflow: visible;
+}
+.vamis-input-group .vamis-form__error {
+  display: none;
+}
+.vamis-form-item:has(.vamis-input-group) > .vamis-form__error {
+  white-space: pre-line;
+}
+/* 父级 is-error 会把内层未出错的控件边框刷回 --input。full 要整组飘红，并保住拼缝的 0 边宽。 */
+.vamis-form-item.is-error .vamis-input-group.is-full .vamis-form-item:not(.is-error) .vamis-text-control__input,
+.vamis-form-item.is-error .vamis-input-group.is-full .vamis-text-control__input {
+  border-color: var(--form-item-on-error-border-color) !important;
+  background-color: var(--form-item-on-error-bg) !important;
+}
+.vamis-form-item.is-error .vamis-input-group.is-full .vamis-form-item:not(.is-error) .vamis-select__input,
+.vamis-form-item.is-error .vamis-input-group.is-full .vamis-select__input {
+  border-color: var(--form-item-on-error-border-color) !important;
+}
+.vamis-form-item.is-error .vamis-input-group > .vamis-node:not(:first-child) .vamis-text-control__input,
+.vamis-form-item.is-error .vamis-input-group > .vamis-node:not(:first-child) .vamis-select__input {
+  border-left-width: 0 !important;
+}
+.vamis-form-item.is-error .vamis-input-group > .vamis-node:not(:last-child) .vamis-text-control__input,
+.vamis-form-item.is-error .vamis-input-group > .vamis-node:not(:last-child) .vamis-select__input {
+  border-right-width: 0 !important;
+}
+.vamis-form-item.is-error .vamis-input-group.is-partial .vamis-form-item:not(.is-error) .vamis-text-control__input,
+.vamis-form-item.is-error .vamis-input-group.is-partial .vamis-form-item:not(.is-error) .vamis-select__input {
+  border-color: var(--input) !important;
+  background-color: var(--card) !important;
 }
 
 .vamis-color-presets__item {
