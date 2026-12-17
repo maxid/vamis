@@ -70,4 +70,71 @@ describe('ListSelect', () => {
     expect(img?.getAttribute('src')).toBe('https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg')
     expect(img?.alt).toBe('OptionA')
   })
+
+  it('static mode shows only the selected label, and itemSchema drops the card chrome', async () => {
+    const host = mount({
+      type: 'form',
+      static: true,
+      data: { select: 'b' },
+      body: [
+        {
+          type: 'list-select',
+          name: 'select',
+          options: [
+            { label: 'Option A', value: 'a' },
+            { label: 'Option B', value: 'b' },
+          ],
+        },
+      ],
+    })
+    await flush()
+    const items = [...host.querySelectorAll<HTMLElement>('.vamis-list-select__item')]
+    expect(items.map((el) => el.textContent?.trim())).toEqual(['Option B'])
+    expect(items[0].classList.contains('is-active')).toBe(false)
+    expect(items[0].classList.contains('is-static')).toBe(true)
+
+    host.replaceChildren()
+    const custom = mount({
+      type: 'form',
+      body: [
+        {
+          type: 'list-select',
+          name: 'select',
+          itemSchema: { type: 'tpl', tpl: '卡:${label}' },
+          options: [
+            { label: 'Option A', value: 'a' },
+            { label: 'Option B', value: 'b' },
+          ],
+        },
+      ],
+    })
+    await flush()
+    const cards = [...custom.querySelectorAll<HTMLElement>('.vamis-list-select__item')]
+    expect(cards.every((el) => el.classList.contains('is-custom'))).toBe(true)
+    expect(custom.textContent).toContain('卡:Option A')
+    expect(custom.textContent).toContain('卡:Option B')
+
+    const html = mount({
+      type: 'form',
+      body: [
+        {
+          type: 'list-select',
+          name: 'select',
+          value: 1,
+          options: [
+            { value: 0, body: '<div class="text-md">套餐 A</div>' },
+            { value: 1, body: '<div class="text-md">套餐 B</div>' },
+          ],
+        },
+      ],
+    })
+    await flush()
+    const htmlCards = [...html.querySelectorAll<HTMLElement>('.vamis-list-select__item')]
+    expect(htmlCards.every((el) => el.classList.contains('is-custom'))).toBe(false)
+    expect(html.textContent).toContain('套餐 A')
+    expect(html.textContent).toContain('套餐 B')
+    htmlCards[1].click()
+    await flush()
+    expect(htmlCards[1].classList.contains('is-active')).toBe(true)
+  })
 })

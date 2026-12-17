@@ -35,7 +35,7 @@
 - [Hidden 隐藏字段](hidden.md) — `hidden` · M 中 · 100%
 - [InputImage 图片](input-image.md) — `input-image` · XL 特重 · 88%
 - [InputGroup 输入框组合](input-group.md) — `input-group` · M 中 · 70%
-- [ListSelect 选择器](list-select.md) — `list-select` · M 中 · 70%
+- [ListSelect 选择器](list-select.md) — `list-select` · M 中 · 80%
 - [LocationPicker 地理位置](location-picker.md) — `location-picker` · L 重 · 25%
 - [UUID 随机 ID](uuid.md) — `uuid` · M 中 · 70%
 - [MatrixCheckboxes 矩阵勾选](matrix-checkboxes.md) — `matrix-checkboxes` · L 重 · 40%

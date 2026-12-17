@@ -4,6 +4,8 @@ import {
   SchemaRenderer,
   evalExpression,
   filterTpl,
+  formItemStatic,
+  statusStaticOf,
   useData,
   type OptionItem,
   type SchemaObject,
@@ -26,6 +28,20 @@ const ctl = useOptionsControl(schemaRef, locked)
 const listClassName = computed(() => (props.schema.listClassName != null ? String(props.schema.listClassName) : ''))
 const imageClassName = computed(() => (props.schema.imageClassName != null ? String(props.schema.imageClassName) : ''))
 const placeholder = computed(() => (props.schema.placeholder != null ? String(props.schema.placeholder) : ''))
+const isStatic = computed(() =>
+  formItemStatic(
+    props.schema,
+    data.value,
+    form?.isStatic?.() === true,
+    statusStaticOf(props.schema),
+  ),
+)
+const cards = computed(() => (isStatic.value ? ctl.selected.value : ctl.options.value))
+const staticPlaceholder = computed(() =>
+  props.schema.staticPlaceholder != null && props.schema.staticPlaceholder !== ''
+    ? String(props.schema.staticPlaceholder)
+    : '-',
+)
 
 function isActive(option: OptionItem) {
   return ctl.selected.value.some((item) => String(item.value) === String(option.value))
@@ -41,13 +57,28 @@ function imageOf(option: OptionItem) {
   return typeof image === 'string' && image ? image : ''
 }
 
-function itemSchema(option: OptionItem): SchemaObject | null {
-  const active = isActive(option)
-  const custom = active ? props.schema.activeItemSchema ?? props.schema.itemSchema : props.schema.itemSchema
-  if (custom && typeof custom === 'object') return custom as SchemaObject
-  const body = option.body
-  if (body && typeof body === 'object') return body as SchemaObject
+function schemaItem(option: OptionItem): SchemaObject | null {
+  const active = isActive(option) && !isStatic.value
+  const custom = active
+    ? props.schema.activeItemSchema ?? props.schema.itemSchema
+    : props.schema.itemSchema
+  if (custom && typeof custom === 'object' && !Array.isArray(custom)) return custom as SchemaObject
   return null
+}
+
+function cardNode(option: OptionItem): SchemaObject | null {
+  const custom = schemaItem(option)
+  if (custom) return custom
+  const body = option.body
+  if (typeof body === 'string' && body) return { type: 'tpl', tpl: body }
+  if (body && typeof body === 'object' && !Array.isArray(body)) return body as SchemaObject
+  return null
+}
+
+function cardLabel(option: OptionItem, index: number) {
+  const label = labelOf(option)
+  if (label) return label
+  return isStatic.value ? `选项${index + 1}` : ''
 }
 
 function onClick(event: MouseEvent, option: OptionItem) {
@@ -66,32 +97,39 @@ function onDblClick(option: OptionItem) {
 <template>
   <FormItem :schema="schema">
     <div class="vamis-list-select">
-      <div v-if="ctl.options.value.length" class="vamis-list-select__items" :class="listClassName">
+      <div
+        v-if="cards.length"
+        class="vamis-list-select__items"
+        :class="[listClassName, { 'is-static': isStatic }]"
+      >
         <div
-          v-for="(option, index) in ctl.options.value"
+          v-for="(option, index) in cards"
           :key="`${index}-${String(option.value)}`"
           class="vamis-list-select__item"
           :class="{
-            'is-active': isActive(option),
-            'is-disabled': !!option.disabled || locked,
+            'is-active': !isStatic && isActive(option),
+            'is-disabled': !isStatic && (!!option.disabled || locked),
+            'is-custom': !!schemaItem(option),
+            'is-static': isStatic,
           }"
-          @click="onClick($event, option)"
-          @dblclick="onDblClick(option)"
+          @click="isStatic ? undefined : onClick($event, option)"
+          @dblclick="isStatic ? undefined : onDblClick(option)"
         >
           <SchemaRenderer
-            v-if="itemSchema(option)"
-            :schema="itemSchema(option)!"
+            v-if="cardNode(option)"
+            :schema="cardNode(option)!"
             :extra-data="option"
-            :disabled="locked || !!option.disabled"
+            :disabled="isStatic || locked || !!option.disabled"
           />
           <template v-else>
             <div v-if="imageOf(option)" class="vamis-list-select__image" :class="imageClassName">
-              <img :src="imageOf(option)" :alt="labelOf(option)" />
+              <img :src="imageOf(option)" :alt="cardLabel(option, index)" />
             </div>
-            <div v-if="labelOf(option)" class="vamis-list-select__label">{{ labelOf(option) }}</div>
+            <div v-if="cardLabel(option, index)" class="vamis-list-select__label">{{ cardLabel(option, index) }}</div>
           </template>
         </div>
       </div>
+      <span v-else-if="isStatic" class="vamis-list-select__placeholder">{{ staticPlaceholder }}</span>
       <span v-else-if="placeholder" class="vamis-list-select__placeholder">{{ placeholder }}</span>
     </div>
   </FormItem>
