@@ -1,12 +1,12 @@
 # InputKVS 键值组 · `input-kvs` 设计
 
-> 状态：**进行中 45%** · 复杂度：**XL 特重**
+> 状态：**进行中 70%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-kvs) · Amis：`/zh-CN/components/form/input-kvs`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-InputKVS 当前是**键值行数组**（31 行）：`{key,value}` 行、增删、写数组。没有分组 keyField/valueField、类型、批量、拖拽、校验、事件/动作；45% 是真实缺口。
+InputKVS 按 Amis `schemaExtend` 收成竖排 Combo：键名 `_key`，值控件来自 `valueItems`，表单值仍是对象。基本用法、水平模式、嵌套卡片和 `valueIsArray` 勾选已与文档对过。余 `_value` 扁平后的写入值，以及重复字段名的唯一校验。
 
 ## 1. 边界与优先级（先读）
 
@@ -46,7 +46,7 @@ InputKVS 当前是**键值行数组**（31 行）：`{key,value}` 行、增删�
 
 ## 4. 架构
 
-- [`form/InputKVS.vue`](../../../../packages/vamis/src/renderers/form/InputKVS.vue)：groups + Input/Button。
+- [`form/InputKvs.vue`](../../../../packages/vamis/src/renderers/form/InputKvs.vue)：薄封装，schema 交给 `inputKvsComboSchema` 后渲染 Combo。
 - [`FormItem.vue`](../../../../packages/vamis/src/renderers/FormItem.vue)：label/校验。
 - 无 scoped API。
 

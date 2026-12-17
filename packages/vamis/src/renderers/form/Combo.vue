@@ -68,6 +68,12 @@ const multiple = computed(() => props.schema.multiple === true)
 const multiLine = computed(() => props.schema.multiLine === true)
 const noBorder = computed(() => props.schema.noBorder === true)
 const addable = computed(() => props.schema.addable !== false)
+const addLabel = computed(() => {
+  const raw = props.schema.addButtonText ?? props.schema.addBtnText
+  if (raw == null || raw === '' || raw === 'add') return '新增'
+  const text = env.translate(String(raw))
+  return text && text !== String(raw) ? text : String(raw)
+})
 const removable = computed(() => props.schema.removable !== false)
 const canAccessSuperData = computed(() => props.schema.canAccessSuperData === true)
 const syncFields = computed(() =>
@@ -890,7 +896,7 @@ useSortableDrag({
           </Select>
           <Button type="button" size="default" variant="outline" :disabled="disabled" @click="add">
             <VamisIcon name="plus-fine" />
-            <span>新增</span>
+            <span>{{ addLabel }}</span>
           </Button>
         </div>
       </TabsList>
@@ -1098,7 +1104,7 @@ useSortableDrag({
             @click="add"
           >
             <VamisIcon name="plus-fine" />
-            <span>新增</span>
+            <span>{{ addLabel }}</span>
           </Button>
         </div>
         <Pagination

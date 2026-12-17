@@ -11,6 +11,8 @@ import {
   inflateArrayRows,
   inputKvPipeIn,
   inputKvPipeOut,
+  inputKvsPipeIn,
+  inputKvsPipeOut,
   kvRowsFromValue,
   normalizeConditionValue,
   parseQuarter,
@@ -35,6 +37,18 @@ function collectTypes(node: unknown, out: string[] = []): string[] {
 }
 
 describe('form extra helpers', () => {
+  it('round-trips input-kvs object values and keeps the key field', () => {
+    expect(inputKvsPipeIn({ id: { primary: true, type: 'text' } }, false)).toEqual([
+      { primary: true, type: 'text', _key: 'id' },
+    ])
+    expect(inputKvsPipeOut([
+      { _key: 'id', primary: true, type: 'text' },
+    ])).toEqual({ id: { primary: true, type: 'text' } })
+    expect(inputKvsPipeIn({ title: 'plain' }, true)).toEqual([
+      { _key: 'title', _value: 'plain' },
+    ])
+  })
+
   it('round-trips kv object <-> rows and skips blank keys', () => {
     const rows = kvRowsFromValue({ env: 'prod', retries: 3 })
     expect(rows).toEqual([

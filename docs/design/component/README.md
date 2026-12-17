@@ -121,7 +121,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [InputDatetimeRange 日期时间范围](form/input-datetime-range.md) — `input-datetime-range` · L 重 · 45%
 - [InputMonthRange 月份范围](form/input-month-range.md) — `input-month-range` · M 中 · 45%
 - [InputKV 键值对](form/input-kv.md) — `input-kv` · XL 特重 · 80%
-- [InputKVS 键值对象](form/input-kvs.md) — `input-kvs` · XL 特重 · 45%
+- [InputKVS 键值对象](form/input-kvs.md) — `input-kvs` · XL 特重 · 70%
 - [InputFormula 公式编辑器](form/input-formula.md) — `input-formula` · L 重 · 30%
 - [DiffEditor 对比编辑器](form/diff-editor.md) — `diff-editor` · XL 特重 · 65%
 - [Editor 代码编辑器](form/editor.md) — `editor` · XL 特重 · 85%

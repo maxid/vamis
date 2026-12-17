@@ -129,6 +129,94 @@ export function inputKvComboSchema(schema: SchemaObject): SchemaObject {
   }
 }
 
+function asSchemaList(raw: unknown): SchemaObject[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter(
+    (item): item is SchemaObject => !!item && typeof item === 'object' && !Array.isArray(item),
+  )
+}
+
+/** Amis `schemaExtend`：input-kvs 是竖排 Combo，value 可以是对象。 */
+export function inputKvsPipeIn(data: unknown, flatValue: boolean): Record<string, unknown>[] {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return []
+  const rows: Record<string, unknown>[] = []
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+    if (flatValue) {
+      rows.push({ _key: key || '', _value: value })
+    } else if (value && typeof value === 'object') {
+      rows.push({ ...(value as Record<string, unknown>), _key: key || '' })
+    }
+  }
+  return rows
+}
+
+export function inputKvsPipeOut(
+  value: unknown,
+  options: { flatValue?: boolean; valueIsArray?: boolean } = {},
+): Record<string, unknown> {
+  if (!Array.isArray(value)) return {}
+  const obj: Record<string, unknown> = {}
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const { _key, ...rest } = row
+    const key = String(_key ?? '')
+    if (options.flatValue) {
+      const cell = options.valueIsArray ? (row._value || []) : (row._value || {})
+      obj[key] = Array.isArray(cell) && cell.length === 1 && cell[0] && typeof cell[0] === 'object' && !Object.keys(cell[0] as object).length
+        ? []
+        : cell
+    } else {
+      obj[key] = options.valueIsArray ? (rest || []) : { ...rest }
+    }
+  }
+  return obj
+}
+
+export function inputKvsComboSchema(schema: SchemaObject): SchemaObject {
+  const valueItems = asSchemaList(schema.valueItems)
+  const flatValue = valueItems.length === 1 && valueItems[0]?.name === '_value'
+  const valueIsArray = schema.valueIsArray === true
+  const keyItem = schema.keyItem && typeof schema.keyItem === 'object' && !Array.isArray(schema.keyItem)
+    ? schema.keyItem as SchemaObject
+    : {}
+  let cachedValue: unknown
+  let cachedRows: Record<string, unknown>[] | null = null
+  return {
+    ...schema,
+    type: 'combo',
+    multiple: true,
+    multiLine: schema.multiLine !== false,
+    draggable: schema.draggable !== false,
+    items: [
+      {
+        type: 'input-text',
+        unique: true,
+        name: '_key',
+        required: true,
+        validateOnChange: true,
+        ...keyItem,
+      },
+      ...valueItems,
+    ],
+    pipeIn: (value: unknown) => {
+      if (cachedRows && JSON.stringify(value ?? null) === JSON.stringify(cachedValue ?? null)) return cachedRows
+      const rows = inputKvsPipeIn(value, flatValue)
+      cachedValue = value
+      cachedRows = rows
+      return rows
+    },
+    pipeOut: (value: unknown) => {
+      const obj = inputKvsPipeOut(value, { flatValue, valueIsArray })
+      cachedValue = obj
+      cachedRows = Array.isArray(value)
+        ? value.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object' && !Array.isArray(item))
+        : []
+      return obj
+    },
+  }
+}
+
 export type RangePair = { start: string; end: string }
 
 export function readRangeValue(value: unknown, delimiter?: string): RangePair {
