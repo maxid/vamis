@@ -47,6 +47,18 @@ describe('form extra helpers', () => {
     expect(inputKvsPipeIn({ title: 'plain' }, true)).toEqual([
       { _key: 'title', _value: 'plain' },
     ])
+    expect(inputKvsPipeOut(
+      [{ _key: 'table1', _value: { id: { primary: true, type: 'text' } } }],
+      { flatValue: true },
+    )).toEqual({ table1: { id: { primary: true, type: 'text' } } })
+    expect(inputKvsPipeOut(
+      [{ _key: 'table1', column: { id: { primary: true, type: 'text' } } }],
+      { flatValue: false },
+    )).toEqual({ table1: { column: { id: { primary: true, type: 'text' } } } })
+    expect(inputKvsPipeOut(
+      [{ _key: 'table1', _value: ['select', 'insert'] }],
+      { flatValue: true, valueIsArray: true },
+    )).toEqual({ table1: ['select', 'insert'] })
   })
 
   it('round-trips kv object <-> rows and skips blank keys', () => {
