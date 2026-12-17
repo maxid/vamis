@@ -22,7 +22,7 @@
 - [InputDateRange 日期范围](input-date-range.md) — `input-date-range` · L 重 · 90%
 - [InputDatetimeRange 日期时间范围](input-datetime-range.md) — `input-datetime-range` · L 重 · 45%
 - [InputMonthRange 月份范围](input-month-range.md) — `input-month-range` · M 中 · 45%
-- [InputKV 键值对](input-kv.md) — `input-kv` · XL 特重 · 75%
+- [InputKV 键值对](input-kv.md) — `input-kv` · XL 特重 · 80%
 - [InputKVS 键值对象](input-kvs.md) — `input-kvs` · XL 特重 · 45%
 - [InputFormula 公式编辑器](input-formula.md) — `input-formula` · L 重 · 30%
 - [DiffEditor 对比编辑器](diff-editor.md) — `diff-editor` · XL 特重 · 65%
