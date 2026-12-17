@@ -7,6 +7,7 @@ import {
   eventEvalData,
   isEffectiveApi,
   normalizeOptions,
+  optionsSetDataValue,
   overlayContainerFrom,
   overlayIsMobile,
   requestApi,
@@ -25,6 +26,7 @@ import {
 } from '@vamis/core'
 import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import Spinner from '../Spinner.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import VamisPopUp from '../../overlay/VamisPopUp.vue'
 import CalendarWheel from '../display/CalendarWheel.vue'
@@ -51,6 +53,7 @@ interface Level {
 
 const levels = ref<Level[]>([])
 const loading = ref(false)
+const reloadLoading = ref(false)
 const openIndex = ref(-1)
 const triggers = ref<Array<HTMLElement | null>>([])
 const searchInputEl = ref<HTMLInputElement | null>(null)
@@ -73,6 +76,13 @@ const isMobile = computed(() => {
 const overlayContainer = computed(() => overlayContainerFrom(props.schema, env))
 const popupHeight = computed(() => selectPopupHeight(props.schema.overlay))
 const pickerHeight = SELECT_PICKER_ITEM_HEIGHT * CALENDAR_PICKER_VISIBLE
+const reloadSpinnerSchema = computed(() => ({
+  type: 'spinner',
+  show: reloadLoading.value,
+  icon: 'reload',
+  size: 'sm',
+  spinnerClassName: 'vamis-select__spinner',
+}))
 
 const canSearch = computed(
   () => props.schema.searchable === true || isEffectiveApi(props.schema.autoComplete as never, data.value),
@@ -105,6 +115,7 @@ function listFrom(payload: unknown): OptionItem[] {
 /** 对齐 Amis `loadMore`：已有值才请求下一级；请求中不画空下拉，只在旁边转圈。 */
 async function loadMore(fromLevel = 0) {
   const seq = ++requestSeq
+  reloadLoading.value = false
   const selected = values.value
   if (!props.schema.source) {
     levels.value = staticLevels(selected)
@@ -294,30 +305,79 @@ function setTrigger(el: unknown, index: number) {
   triggers.value[index] = el instanceof HTMLElement ? el : null
 }
 
+function writeField(next: unknown) {
+  if (next === undefined || !fieldName.value) return
+  fieldApi.setValue(fieldName.value, next)
+}
+
+/** 对齐 Amis `ChainedSelect.reload` → `reloadOptions`：只重拉第一级 `source`，清掉后续 stack，不改当前值。加载中在第一级触发器里转默认 Spinner。 */
+async function reload() {
+  const seq = ++requestSeq
+  if (levels.value.length > 1) levels.value = levels.value.slice(0, 1)
+  if (!props.schema.source) {
+    const first = staticLevels(values.value)[0]
+    levels.value = first ? [first] : []
+    reloadLoading.value = false
+    loading.value = false
+    return
+  }
+  loading.value = false
+  reloadLoading.value = true
+  const selected = values.value
+  try {
+    const result = await requestApi(props.schema.source as never, {
+      env,
+      data: {
+        ...data.value,
+        value: selected,
+        level: 0,
+        parentId: '',
+        parent: undefined,
+      },
+      reason: 'reload',
+    })
+    if (seq !== requestSeq) return
+    const options = listFrom(result.data)
+    levels.value = options.length ? [{ options, parentId: '' }] : []
+  } catch (error) {
+    if (seq !== requestSeq) return
+    env.notify('error', error instanceof Error ? error.message : '重新加载失败')
+  } finally {
+    if (seq === requestSeq) reloadLoading.value = false
+  }
+}
+
+function setData(values: unknown) {
+  if (values != null && typeof values === 'object' && !Array.isArray(values)) {
+    const next = optionsSetDataValue(values as Record<string, unknown>, fieldName.value)
+    if (next !== undefined) writeField(next)
+    return
+  }
+  writeField(values)
+}
+
 function doAction(action: { actionType?: string; args?: { value?: unknown }; value?: unknown }) {
   if (action.actionType === 'clear') {
-    if (fieldName.value) fieldApi.setValue(fieldName.value, '')
+    writeField('')
     return
   }
   if (action.actionType === 'reset') {
-    if (fieldName.value) fieldApi.setValue(fieldName.value, pristine.value ?? '')
+    writeField(pristine.value ?? '')
     return
   }
-  if (action.actionType === 'reload') void loadMore(0)
-  if (action.actionType === 'setValue') {
-    const next = action.args?.value ?? action.value
-    if (fieldName.value && next !== undefined) fieldApi.setValue(fieldName.value, next)
-  }
+  if (action.actionType === 'reload') return reload()
+  if (action.actionType === 'setValue') setData({ value: action.args?.value ?? action.value })
 }
 
 function makeApi(name: string) {
   return {
+    id: String(props.schema.id || ''),
     name,
     doAction,
-    setData(values: Record<string, unknown>) {
-      if (name in values && fieldName.value) fieldApi.setValue(fieldName.value, values[name])
-    },
+    reload,
+    setData,
     getValue: () => stored.value,
+    getData: () => (fieldName.value ? { value: stored.value, [fieldName.value]: stored.value } : { value: stored.value }),
   }
 }
 
@@ -356,6 +416,7 @@ watch(values, (next, prev) => {
   if (!next.length) {
     requestSeq += 1
     loading.value = false
+    reloadLoading.value = false
     if (levels.value.length > 1) levels.value = levels.value.slice(0, 1)
     if (!levels.value.length) void loadMore(0)
     return
@@ -386,6 +447,7 @@ watch(values, (next, prev) => {
             <span v-else class="vamis-select__placeholder">{{ placeholder }}</span>
           </div>
           <span class="vamis-select__suffix">
+            <Spinner v-if="index === 0" :schema="reloadSpinnerSchema" />
             <VamisCaret class="vamis-select__caret" :open="openIndex === index" />
           </span>
         </div>
