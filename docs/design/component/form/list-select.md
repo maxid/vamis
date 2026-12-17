@@ -1,12 +1,12 @@
 # ListSelect 列表选择 · `list-select` 设计
 
-> 状态：**进行中 70%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/list-select) · Amis：`/zh-CN/components/form/list-select`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-ListSelect 主路径已是 Amis 卡片：内容宽、右下角勾、图片卡 220px，值与动作走 Options。静态展示和 `itemSchema` 还没有逐章核对，所以停在 70%。
+ListSelect 主路径是 Amis 卡片。静态展示只画已选项、没有角标；`itemSchema` 去掉外框，选项 `body` 留在卡片里。余 `submitOnDBClick` / `activeItemSchema` 文档无示例。
 
 ## 1. 边界与优先级（先读）
 

@@ -133,7 +133,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Hidden 隐藏字段](form/hidden.md) — `hidden` · M 中 · 100%
 - [InputImage 图片](form/input-image.md) — `input-image` · XL 特重 · 88%
 - [InputGroup 输入框组合](form/input-group.md) — `input-group` · M 中 · 70%
-- [ListSelect 选择器](form/list-select.md) — `list-select` · M 中 · 70%
+- [ListSelect 选择器](form/list-select.md) — `list-select` · M 中 · 80%
 - [LocationPicker 地理位置](form/location-picker.md) — `location-picker` · L 重 · 25%
 - [UUID 随机 ID](form/uuid.md) — `uuid` · M 中 · 70%
 - [MatrixCheckboxes 矩阵勾选](form/matrix-checkboxes.md) — `matrix-checkboxes` · L 重 · 40%

@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-16（汇总 **66%**、≥80% **67**、≥50 **113**；已完成 13；测试 **1821**、`typecheck` **0**；`checkboxes` **70%**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**、hbox 桌面 / 移动 **6/6**、wrapper 桌面 / 移动 **5/5**、switch-container 桌面 / 移动 **3/3**、button-toolbar 桌面 / 移动 **1/1**、button-group-select 桌面 / 移动 **6/10**（P0 0；4 条动作示例 Amis 未渲染）、input-array 桌面 / 移动 **2/2**、control 桌面 / 移动 **1/1**（均 P0 0）；nav 桌面 / 移动 **17/19**（P0 0；2 条探针噪声）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-16（汇总 **66%**、≥80% **68**、≥50 **113**；已完成 13；测试 **1821**、`typecheck` **0**；`checkboxes` **70%**；`mapping` / `link` 100%；`service` **80%**；Form **95%**；FormItem **91%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **4/4**；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **63/92** / 移动 **63/92**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**、hbox 桌面 / 移动 **6/6**、wrapper 桌面 / 移动 **5/5**、switch-container 桌面 / 移动 **3/3**、button-toolbar 桌面 / 移动 **1/1**、button-group-select 桌面 / 移动 **6/10**（P0 0；4 条动作示例 Amis 未渲染）、input-array 桌面 / 移动 **2/2**、control 桌面 / 移动 **1/1**（均 P0 0）；nav 桌面 / 移动 **17/19**（P0 0；2 条探针噪声）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **22/30** / 移动 **21/30**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -68,11 +68,11 @@
 |------|---------------|--------|--------|----------|-------------------|------------------|
 | 布局 | 1 / 15 | 14 | 0 | 81% | 15 | 9 |
 | 功能 | 0 / 12 | 12 | 0 | 73% | 11 | 7 |
-| 数据输入 | 7 / 72 | 65 | 0 | 63% | 46 | 28 |
+| 数据输入 | 7 / 72 | 65 | 0 | 63% | 46 | 29 |
 | 数据展示 | 2 / 44 | 42 | 0 | 63% | 32 | 17 |
 | 反馈 | 3 / 5 | 2 | 0 | 92% | 5 | 4 |
 | 其他 | 0 / 7 | 7 | 0 | 58% | 4 | 2 |
-| **合计** | **13 / 155** | **142** | **0** | **66%** | **113** | **67** |
+| **合计** | **13 / 155** | **142** | **0** | **66%** | **113** | **68** |
 
 侧栏已无未开始项。当前已完成 `container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`；`page` 因 `pullRefresh` 未接按标准降为进行中。2026-11-16 把「主路径 + 缺 themeCss」顶到 80%+ 的一批打回 40–70%（布局壳、包装器、对照大面积失败）。≥80 只留给双站核过、剩余缺口可数的项。
 
@@ -219,7 +219,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `hidden` | Hidden 隐藏字段 | `/components/form/hidden` | `/zh-CN/components/form/hidden` | 已完成 | 100% | 与 Amis 一致：渲染 null、`wrap: false`（SchemaRenderer 直接挂组件，不落 `.vamis-node`）、值随表单初始化/提交、`name` 支持 `a.b[0]` 路径、`value` 支持 `${}` 表达式；文档覆盖基本用法 / 属性 / 事件 / 动作表。对照桌面 **1/1**、移动 **1/1**（P0 0） | P0 |
 | `input-image` | InputImage 图片 | `/components/form/input-image` | `/zh-CN/components/form/input-image` | 进行中 | 92% | 主路径已对齐：复用 InputFile 上传管线（receiver POST form-data、`data.value`/`data.url` 回填）、`autoUpload` / 手动上传 / `hideUploadButton`、`multiple` / `joinValues` / `extractValue` / `delimiter`、`accept` / `capture`、`maxSize` / `maxLength`、`limit` 尺寸校验、`frameImage` / `fixedSize`（按占位图宽高比换算宽度）、`crop` / `dropCrop` / `initCrop` / `cropFormat` / `cropQuality` / `reCropable`（cropperjs 1.x）、`uploadBtnText`（字符串 / Schema）、`imageClassName`、`autoFill` / `initAutoFill`、`draggable` 排序、`change` / `remove` / `success` / `fail`、`clear`；待上传文件由 Form pending validator 等待，裁剪开着时先确认再上传。缩略图点击走共享 ImageGallery（多图切换 / 键盘 / 移动 / 深色）。Amis 6.13 `allowInput` 仅接口声明、源码未消费，不计缺口。对照桌面 / 移动 **15/15**（P0 0）。缺 `themeCss` | P0 |
 | `input-group` | InputGroup 输入框组合 | `/components/form/input-group` | `/zh-CN/components/form/input-group` | 进行中 | 70% | 文字框 flex 吃满，下拉按内容宽，首尾圆角、中间共用竖线，与 Amis 实测边宽一致。余 `errorMode` | P0 |
-| `list-select` | ListSelect 选择器 | `/components/form/list-select` | `/zh-CN/components/form/list-select` | 进行中 | 70% | 卡片选项跟内容宽，选中右下角勾；图片卡 220×154 与 Amis 实测一致。`clearable`、`source`、change 与 clear / reset / reload / setValue 走 Options。余静态展示、`itemSchema` 逐章核 | P0 |
+| `list-select` | ListSelect 选择器 | `/components/form/list-select` | `/zh-CN/components/form/list-select` | 进行中 | 80% | 文档主路径与静态展示已对过：已选项卡片无角标，`itemSchema` 去外框，选项 `body` 留在卡片里。余 `submitOnDBClick` / `activeItemSchema` 文档无示例 | P0 |
 | `location-picker` | LocationPicker 地理位置 | `/components/form/location-picker` | `/zh-CN/components/form/location-picker` | 进行中 | 25% | **精简**：地址/经/纬三个输入框，无地图 | P0 |
 | `uuid` | UUID 随机 ID | `/components/form/uuid` | `/zh-CN/components/form/uuid` | 进行中 | 70% | 能生成；仍走扁平 name | P0 |
 | `matrix-checkboxes` | MatrixCheckboxes 矩阵勾选 | `/components/form/matrix-checkboxes` | `/zh-CN/components/form/matrix-checkboxes` | 进行中 | 40% | 已注册，行列数据精简 | P0 |
@@ -565,7 +565,7 @@ flowchart LR
 | 141 | `input-time-range` | `input-time`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 45% |
 | 142 | `tree-select` | `select`、`input-tree` | 4 | 0 | 4 | 4 | P2 | 已完成 | 100% |
 | 143 | `input-year-range` | `input-year`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 45% |
-| 144 | `list-select` | `select`、`list` | 4 | 0 | 4 | 4 | P2 | 进行中 | 70% |
+| 144 | `list-select` | `select`、`list` | 4 | 0 | 4 | 4 | P2 | 进行中 | 80% |
 | 145 | `input-kvs` | `input-kv`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
 | 146 | `input-array` | `form`、`action`、`input-text`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 70% |
 | 147 | `combo` | `form`、`action`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 79% |

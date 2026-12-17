@@ -147,6 +147,8 @@ const isStatic = computed(() =>
     statusStaticOf(props.schema),
   ),
 )
+/** ListSelect 的 `@supportStatic` 自己画已选项，不要收成纯文本。 */
+const ownsStatic = computed(() => props.schema.type === 'list-select')
 const staticNodes = computed(() => (isStatic.value ? formItemStaticSchema(props.schema) : null))
 const selectorStatic = computed(() => {
   if (!isStatic.value || staticNodes.value) return null
@@ -204,7 +206,7 @@ const paintLabel = computed(() => {
     </Label>
     <div class="vamis-form-item__value min-w-0" :class="valueClass">
       <div
-        v-if="isStatic"
+        v-if="isStatic && !ownsStatic"
         class="vamis-form-static"
         :class="inputClass"
       >

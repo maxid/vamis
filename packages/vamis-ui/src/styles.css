@@ -15257,11 +15257,36 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   border-color: var(--primary-foreground);
   transform: rotate(-40deg);
 }
+.vamis-list-select__item.is-disabled,
+.vamis-list-select__item.is-static {
+  cursor: default;
+}
 .vamis-list-select__item.is-disabled {
   pointer-events: none;
   background: var(--control-disabled-bg);
   color: var(--control-disabled-color);
   border-color: var(--border);
+}
+.vamis-list-select__item.is-static:hover {
+  border-color: var(--border);
+  color: var(--text-color);
+  background: var(--card);
+}
+.vamis-list-select__item.is-custom {
+  max-width: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.vamis-list-select__item.is-custom:hover,
+.vamis-list-select__item.is-custom.is-active {
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+}
+.vamis-list-select__item.is-custom::before,
+.vamis-list-select__item.is-custom::after {
+  display: none;
 }
 .vamis-list-select__image {
   margin: calc(var(--list-select-pad-y) * -1) calc(var(--list-select-pad-x) * -1);
