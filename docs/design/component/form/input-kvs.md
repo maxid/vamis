@@ -1,12 +1,12 @@
 # InputKVS 键值组 · `input-kvs` 设计
 
-> 状态：**进行中 70%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-kvs) · Amis：`/zh-CN/components/form/input-kvs`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-InputKVS 按 Amis `schemaExtend` 收成竖排 Combo：键名 `_key`，值控件来自 `valueItems`，表单值仍是对象。基本用法、水平模式、嵌套卡片和 `valueIsArray` 勾选已与文档对过。余 `_value` 扁平后的写入值，以及重复字段名的唯一校验。
+InputKVS 按 Amis `schemaExtend` 收成竖排 Combo：键名 `_key`，值控件来自 `valueItems`，表单值仍是对象。文档各节已与 Amis 对过。余 add / delete 事件载荷。
 
 ## 1. 边界与优先级（先读）
 

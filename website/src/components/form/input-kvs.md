@@ -5,8 +5,8 @@ outline: deep
 
 # InputKVS 键值对象
 
-::: warning 实现进度 70% · 进行中
-竖排 Combo：基本用法、水平模式、嵌套卡片和 valueIsArray 勾选已与 Amis 对过。余 `_value` 扁平后的写入值，以及重复字段名的唯一校验。
+::: info 实现进度 80% · 进行中
+文档各节已与 Amis 对过。余 add / delete 事件载荷。
 :::
 
 `input-kvs` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -325,4 +325,4 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 运行时按 Amis 收成竖排 Combo（`multiLine`，键名 `_key`，值仍是对象）。`_value` 扁平后的写入值，以及重复字段名是否提示「当前值不唯一」，还没在文档里点过。
+- 运行时按 Amis 收成竖排 Combo（`multiLine`，键名 `_key`，值仍是对象）。`name: "_value"` 会去掉中间层；重复字段名提示「当前值不唯一」。add / delete 事件载荷还没单测。
