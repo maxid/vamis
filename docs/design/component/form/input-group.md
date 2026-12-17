@@ -1,12 +1,12 @@
 # InputGroup 输入框组合 · `input-group` 设计
 
-> 状态：**进行中 70%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/input-group) · Amis：`/zh-CN/components/form/input-group`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-InputGroup 当前是**横向并排 schema 容器**（30 行）：body/controls 子项 flex 均分、圆角外框，非 action 子项强制 `label:false`。没有分组边框模式、按钮拼接、响应式换行、校验聚合、事件/动作。
+InputGroup 是横向拼缝组合。校验默认整组飘红，错误文案按 `(序号)标签` 收在组合上；`errorMode: partial` 只标出错的子项。
 
 ## 1. 边界与优先级（先读）
 

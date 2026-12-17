@@ -461,17 +461,28 @@ export function addRule(ruleName: string, fn: ValidateFn, message = '') {
   if (message) validateMessages[ruleName] = message
 }
 
+/** 一条规则失败就停。InputGroup 要拼多条，走 `collectValidateMessages`。 */
 export function validateValue(
   schema: SchemaObject,
   value: unknown,
   data: PlainObject = {},
   translate: TranslateFn = makeTranslator(),
 ): string | null {
+  return collectValidateMessages(schema, value, data, translate)[0] ?? null
+}
+
+/** 同一字段上全部失败文案，顺序与规则写入顺序一致。 */
+export function collectValidateMessages(
+  schema: SchemaObject,
+  value: unknown,
+  data: PlainObject = {},
+  translate: TranslateFn = makeTranslator(),
+): string[] {
   const rules = parseValidations(schema)
   if (formItemRequired(schema, data) && !rules.isRequired && !rules.required) {
     rules.isRequired = true
   }
-
+  const messages: string[] = []
   for (const ruleName of Object.keys(rules)) {
     const raw = rules[ruleName]
     if (!raw && raw !== 0) continue
@@ -487,9 +498,12 @@ export function validateValue(
     }
     if (!validateRes || fnResErrorMsg) {
       const key = ruleName === 'required' ? 'isRequired' : ruleName
-      if (fnResErrorMsg) return interpolate(translateValidateMessage(fnResErrorMsg, translate), args)
-      return messageOf(schema, key, args, translate, value)
+      messages.push(
+        fnResErrorMsg
+          ? interpolate(translateValidateMessage(fnResErrorMsg, translate), args)
+          : messageOf(schema, key, args, translate, value),
+      )
     }
   }
-  return null
+  return messages
 }

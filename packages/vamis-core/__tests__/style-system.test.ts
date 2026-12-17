@@ -110,6 +110,30 @@ describe('style ruler: styles.css', () => {
     expect(css).toContain('--muted-foreground: var(--text-secondary)')
   })
 
+  it('InputGroup focus glow wraps the joined row, not inner controls', () => {
+    expect(css).toContain('.vamis-input-group:focus-within,')
+    expect(css).toContain('.vamis-input-group:has(.is-focused),')
+    expect(css).toContain('.vamis-input-group:has(.is-opened)')
+    expect(css).toMatch(
+      /\.vamis-input-group:has\(\.is-opened\)\s*\{[^}]*box-shadow:\s*var\(--control-focus-glow\)/,
+    )
+    expect(css).toContain('.vamis-input-group .vamis-select__input.is-focused,')
+    expect(css).toContain(".vamis-input-group [data-slot='button']:focus-visible")
+    expect(css).toMatch(
+      /\.vamis-input-group \[data-slot='button'\]:focus-visible\s*\{[^}]*box-shadow:\s*none !important/,
+    )
+  })
+
+  it('InputGroup Select uses addon gray fill, not card white', () => {
+    expect(css).toContain('--input-group-select-bg: var(--fill-10);')
+    expect(css).toMatch(
+      /\.vamis-input-group \.vamis-select__input\s*\{[^}]*background:\s*var\(--input-group-select-bg\)/,
+    )
+    expect(css).toMatch(
+      /\.vamis-input-group \.vamis-caret--select\s*\{[^}]*color:\s*var\(--input-group-select-arrow\)/,
+    )
+  })
+
   it('nested FormItem is-error does not paint sibling controls', () => {
     expect(css).toMatch(
       /\.vamis-form-item\.is-error \.vamis-form-item:not\(\.is-error\) \.vamis-select__input/,
