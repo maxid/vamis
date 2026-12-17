@@ -111,4 +111,51 @@ describe('PopOver portal contract', () => {
     })
     expect(layer.closest('.overlay-preview-clip')).toBeNull()
   })
+
+  it('teleports ChainedSelect mobile PopUp outside clipped ancestors', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const clip = document.createElement('div')
+    clip.className = 'overlay-preview-clip'
+    clip.style.overflow = 'clip'
+    host.appendChild(clip)
+    const scoped = embed(
+      clip,
+      {
+        type: 'form',
+        body: [
+          {
+            type: 'chained-select',
+            name: 'select3',
+            source: '/api/mock2/options/chainedOptions',
+          },
+        ],
+      },
+      {},
+      {
+        mobileUI: true,
+        notify: () => {},
+        fetcher: async () => ({
+          status: 0,
+          data: [
+            { label: 'A0', value: 'a' },
+            { label: 'B0', value: 'b' },
+          ],
+        }),
+      } as Parameters<typeof embed>[3],
+    )
+    mounts.push(scoped)
+    const trigger = await vi.waitFor(() => {
+      const el = clip.querySelector<HTMLElement>('.vamis-select__input')
+      expect(el).toBeTruthy()
+      return el!
+    })
+    trigger.click()
+    const popup = await vi.waitFor(() => {
+      const next = document.querySelector<HTMLElement>('.vamis-popup')
+      expect(next).toBeTruthy()
+      return next!
+    })
+    expect(popup.closest('.overlay-preview-clip')).toBeNull()
+  })
 })

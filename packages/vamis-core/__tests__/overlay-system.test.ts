@@ -32,6 +32,8 @@ describe('overlay system contract', () => {
   })
 
   it('does not render completion PopOver menus as local absolute layers', () => {
+    expect(source('vamis/src/renderers/form/ChainedSelect.vue')).toContain('VamisOverlay')
+    expect(source('vamis/src/renderers/form/ChainedSelect.vue')).toContain('VamisPopUp')
     expect(source('vamis/src/renderers/form/NestedSelect.vue')).toContain('VamisOverlay')
     expect(source('vamis/src/renderers/data/Table2.vue')).toContain('VamisOverlay')
     expect(source('vamis/src/renderers/Breadcrumb.vue')).toContain('VamisOverlay')
