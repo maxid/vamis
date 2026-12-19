@@ -8,7 +8,7 @@
 
 SwitchContainer 按 `visibleOn` 只渲染**首个命中**的 `items` 状态；无命中不渲染，多个命中取第一个。本刀补上 `disabled` 向当前状态 body 的透传，对齐 Amis `renderBody` 的 `{ disabled }`；文档章节、事件与样式逐项双站核完。
 
-剩余缺口只有 `themeCss` / `wrapperCustomStyle`。Amis 的 `switchTo(index)` 是组件内部 React 方法，没有 `doAction` 映射，schema 动作不可达，Vamis 不复制。
+`themeCss` / `wrapperCustomStyle` 经共享 CustomStyle 管道接入（2026-12-20），无其它已知 schema 缺口。Amis 的 `switchTo(index)` 是组件内部 React 方法，没有 `doAction` 映射，schema 动作不可达，Vamis 不复制。
 
 ## 1. 边界与优先级（先读）
 
@@ -42,7 +42,7 @@ SwitchContainer 按 `visibleOn` 只渲染**首个命中**的 `items` 状态；�
 | `style` | 容器内联样式（宿主） | 已接 |
 | `disabled` | 当前状态内容跟随禁用 | 已接 |
 | `className` | 宿主类名 | 已接 |
-| `themeCss` / `wrapperCustomStyle` | 主题样式管道 | 未接 |
+| `themeCss` / `wrapperCustomStyle` | 主题样式管道（baseControlClassName + wrapperCustomStyle） | 已接共享管道（2026-12-20） |
 | `switchTo(index)` | Amis 内部方法，无 schema 动作 | 不复制 |
 
 ## 4. 架构
@@ -59,7 +59,7 @@ SwitchContainer 按 `visibleOn` 只渲染**首个命中**的 `items` 状态；�
 
 ## 6. 缺口
 
-- `themeCss` / `wrapperCustomStyle` 未接。
+- `themeCss` / `wrapperCustomStyle` 已接共享管道（2026-12-20）；本轮只核销 themeCss，不据此改百分比。
 - `switchTo(index)` 仅内部方法；Amis 未提供 `doAction`，不作为 schema 缺口。
 - 事件动作的循环 / 并行 / 广播属 D4 P1，不影响本页主路径。
 
@@ -92,7 +92,7 @@ SwitchContainer 按 `visibleOn` 只渲染**首个命中**的 `items` 状态；�
 
 ## 8. 后续
 
-`themeCss` 随全局主题管道统一补；不单独给 SwitchContainer 开字段。`switchTo` 如未来需要，应按组件动作协议统一设计，而不是复制内部方法。
+`themeCss` / `wrapperCustomStyle` 已接全局共享 CustomStyle 管道（2026-12-20）；不单独给 SwitchContainer 开字段。`switchTo` 如未来需要，应按组件动作协议统一设计，而不是复制内部方法。
 
 ---
 

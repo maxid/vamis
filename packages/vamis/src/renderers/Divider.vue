@@ -10,7 +10,9 @@ import {
   dividerTitlePosition,
   dividerTransform,
   filterTpl,
+  useCustomStyle,
   useData,
+  type CustomStyleClassName,
   type SchemaNode,
   type SchemaObject,
 } from '@vamis/core'
@@ -39,6 +41,28 @@ const titleText = computed(() => {
   return ''
 })
 const titleNodes = computed(() => (titleIsSchema.value ? asArray(titleRaw.value as SchemaNode) : []))
+const DIVIDER_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  {
+    key: 'titleWrapperControlClassName',
+    weights: { default: { suf: '::before', important: true } },
+  },
+  {
+    key: 'titleWrapperControlClassName',
+    weights: { default: { suf: '::after', important: true } },
+  },
+  {
+    key: 'titleControlClassName',
+    weights: { default: { important: true } },
+  },
+]
+const { themeClass } = useCustomStyle(() => props.schema, {
+  classNames: DIVIDER_CUSTOM_STYLE_CLASSES,
+})
+const wrapperThemeClass = computed(() =>
+  hasTitle.value && direction.value !== 'vertical'
+    ? themeClass('titleWrapperControlClassName')
+    : '',
+)
 </script>
 
 <template>
@@ -47,9 +71,14 @@ const titleNodes = computed(() => (titleIsSchema.value ? asArray(titleRaw.value 
     :data-line="lineStyle"
     :data-dir="direction"
     :data-title="hasTitle ? titlePos : undefined"
+    :class="wrapperThemeClass"
     :style="lineInline"
   >
-    <span v-if="hasTitle" data-vamis-divider-text :class="titleClass">
+    <span
+      v-if="hasTitle"
+      data-vamis-divider-text
+      :class="[titleClass, themeClass('titleControlClassName')]"
+    >
       <SchemaRenderer v-for="(node, i) in titleNodes" :key="i" :schema="node" />
       <template v-if="!titleIsSchema">{{ titleText }}</template>
     </span>

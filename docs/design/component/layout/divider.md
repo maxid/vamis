@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyle/direction/titlePosition/title、title SchemaNode/模板、color、rotate。没有 themeCss/线型/间距档；65% 是真实缺口。
+Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyle/direction/titlePosition/title、title SchemaNode/模板、color、rotate。线型/间距档仍缺；themeCss 经共享 CustomStyle 管道接入（2026-12-20）；65% 是真实缺口。
 
 ## 1. 边界与优先级（先读）
 
@@ -20,7 +20,7 @@ Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyl
 - 空标题/字符串/数字/SchemaNode
 - 水平/垂直、标题位置、颜色、旋转
 - 嵌套/窄屏/深色
-- themeCss/线型/间距（未接）
+- themeCss（已接共享管道，2026-12-20）/ 线型 / 间距（未接）
 
 ### 优先级
 
@@ -38,7 +38,8 @@ Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyl
 | 方向 | horizontal/vertical | 已接 |
 | title/titlePosition | 标题 | 已接 |
 | color/rotate | 颜色/旋转 | 已接 |
-| themeCss/线型/间距 | 目标 | 未接 |
+| themeCss | titleWrapperControlClassName（::before/::after）、titleControlClassName | 已接共享管道（2026-12-20） |
+| 线型/间距 | 目标 | 未接 |
 
 ## 4. 架构
 
@@ -52,7 +53,7 @@ Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyl
 
 ## 6. 缺口
 
-themeCss/线型/间距档/深色。
+线型/间距档/深色；themeCss 已接共享管道（2026-12-20）。
 
 ## 7. 验收
 
@@ -75,7 +76,7 @@ themeCss/线型/间距档/深色。
 
 ## 8. 后续
 
-补线型/间距/themeCss；标题 Schema 保持。
+补线型/间距/深色；themeCss 已接共享管道（2026-12-20），标题 Schema 保持。
 
 ---
 
