@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
+  CustomStyle,
   SchemaRenderer,
   asArray,
   createVamisEvent,
@@ -9,6 +10,8 @@ import {
   resolveClassName,
   resolveIcon,
   runOnEvent,
+  setThemeClassName,
+  useCustomStyle,
   tabBody,
   tabClosable,
   tabDisabled,
@@ -42,6 +45,7 @@ import {
   useOverlay,
   useScope,
   useScoped,
+  type CustomStyleClassName,
   type SchemaObject,
 } from '@vamis/core'
 import { VamisCaret, VamisClose, VamisIcon } from '@vamis/ui'
@@ -587,12 +591,50 @@ onBeforeUnmount(() => {
   measureRaf = 0
 })
 
+const TABS_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  {
+    key: 'titleControlClassName',
+    weights: {
+      default: { important: true, inner: '> button' },
+      focused: { important: true, suf: '.is-active', inner: '> button' },
+      hover: { important: true, inner: '> button' },
+      disabled: { important: true, suf: '.is-disabled', inner: '> button' },
+    },
+  },
+  {
+    key: 'toolbarControlClassName',
+    weights: { default: { important: true } },
+  },
+  {
+    key: 'contentControlClassName',
+    weights: { default: { important: true } },
+  },
+]
+const TABS_PANEL_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'panelControlClassName' },
+]
+const { themeClass: tabThemeClass, wrapperClass: tabsWrapperClass } = useCustomStyle(
+  () => props.schema,
+  { classNames: TABS_CUSTOM_STYLE_CLASSES },
+)
+
+/** 对齐 Amis Tabs：单个 tab 的 themeCss 用 tab.id + tab.themeCss（panelControlClassName）。 */
+function tabPanelThemeClass(tab: (typeof tabs.value)[number]) {
+  return setThemeClassName({
+    name: 'panelControlClassName',
+    id: tab.id as string | undefined,
+    themeCss: tab.themeCss,
+    data: tab.data,
+  })
+}
+
 const rootClass = computed(() =>
   [
     'vamis-tabs',
     `vamis-tabs--${mode.value}`,
     mode.value === 'sidebar' ? `vamis-tabs--sidebar-${sidePosition.value}` : '',
     useAutoOverflow.value ? 'is-auto-overflow' : '',
+    tabsWrapperClass.value,
   ]
     .filter(Boolean)
     .join(' '),
@@ -619,10 +661,15 @@ const rootClass = computed(() =>
           v-for="item in shownTabs"
           :key="uidOf(item.tab)"
           class="vamis-tabs__link"
-          :class="{
-            'is-active': active === keyOf(item.tab, item.i),
-            'is-disabled': tabDisabled(item.tab, scopeOf(item.tab)),
-          }"
+          :class="[
+            {
+              'is-active': active === keyOf(item.tab, item.i),
+              'is-disabled': tabDisabled(item.tab, scopeOf(item.tab)),
+            },
+            tabThemeClass('titleControlClassName'),
+            // Amis Tab 把 schema className（含 panelControlClassName）同时挂到链接与 pane。
+            tabPanelThemeClass(item.tab),
+          ]"
           :data-tab-index="item.i"
           @click="onSelect(item.tab, item.i)"
           @dblclick="startEdit(item.i, $event)"
@@ -703,17 +750,30 @@ const rootClass = computed(() =>
         <VamisIcon name="plus" class="vamis-tabs__add-icon" />
         <span>{{ addBtnText }}</span>
       </button>
-      <div v-if="toolbar.length" class="vamis-tabs__toolbar" data-vamis-tabs-toolbar :class="toolbarClass">
+      <div
+        v-if="toolbar.length"
+        class="vamis-tabs__toolbar"
+        data-vamis-tabs-toolbar
+        :class="[toolbarClass, tabThemeClass('toolbarControlClassName')]"
+      >
         <SchemaRenderer v-for="(node, i) in toolbar" :key="i" :schema="node" />
       </div>
     </div>
-    <div class="vamis-tabs__content" data-vamis-tabs-content :class="contentClass">
+    <div
+      class="vamis-tabs__content"
+      data-vamis-tabs-content
+      :class="[contentClass, tabThemeClass('contentControlClassName')]"
+    >
       <template v-for="(tab, i) in tabs" :key="uidOf(tab)">
         <div
           v-if="showContent(keyOf(tab, i))"
           v-show="active === keyOf(tab, i)"
           class="vamis-tabs__pane"
-          :class="[paneClass(tab), active === keyOf(tab, i) ? 'is-active' : '']"
+          :class="[
+            paneClass(tab),
+            tabPanelThemeClass(tab),
+            active === keyOf(tab, i) ? 'is-active' : '',
+          ]"
         >
           <SchemaRenderer
             v-for="(node, j) in tabBody(tab)"
@@ -722,6 +782,12 @@ const rootClass = computed(() =>
             :extra-data="extraOf(tab)"
           />
         </div>
+        <CustomStyle
+          :id="tab.id"
+          :theme-css="tab.themeCss"
+          :class-names="TABS_PANEL_CUSTOM_STYLE_CLASSES"
+          :data="tab.data"
+        />
       </template>
     </div>
     <VamisOverlay
@@ -736,10 +802,14 @@ const rootClass = computed(() =>
           v-for="item in overflowTabs"
           :key="uidOf(item.tab)"
           class="vamis-dropdown-item"
-          :class="{
-            'is-active': active === keyOf(item.tab, item.i),
-            'is-disabled': tabDisabled(item.tab, scopeOf(item.tab)),
-          }"
+          :class="[
+            {
+              'is-active': active === keyOf(item.tab, item.i),
+              'is-disabled': tabDisabled(item.tab, scopeOf(item.tab)),
+            },
+            tabThemeClass('titleControlClassName'),
+            tabPanelThemeClass(item.tab),
+          ]"
           @click="onSelect(item.tab, item.i)"
         >{{ titleOf(item.tab) || `Tab ${item.i + 1}` }}</li>
       </ul>

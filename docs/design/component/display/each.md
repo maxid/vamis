@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Each 是**数组循环渲染**：value > source > name 取列表，items 拆开渲染，每项 extra-data，空数组占位。主路径成熟；缺口 themeCss。
+Each 是**数组循环渲染**：value > source > name 取列表，items 拆开渲染，每项 extra-data，空数组占位。主路径成熟；themeCss 经共享 CustomStyle 管道接入（2026-12-20）。
 
 ## 1. 边界与优先级（先读）
 
@@ -38,7 +38,7 @@ Each 是**数组循环渲染**：value > source > name 取列表，items 拆开�
 | value/source/name | 列表 | 已接 |
 | items | 子 schema | 已接 |
 | placeholder | 空态 | 已接 |
-| themeCss | 目标 | 未接 |
+| themeCss | baseControlClassName（Amis Each 不挂 wrapper 类） | 已接共享管道（2026-12-20） |
 
 ## 4. 架构
 
@@ -52,7 +52,7 @@ Each 是**数组循环渲染**：value > source > name 取列表，items 拆开�
 
 ## 6. 缺口
 
-themeCss/深色；其余主路径已对齐。
+深色逐项；themeCss 已接共享管道（2026-12-20），其余主路径已对齐。
 
 ## 7. 验收
 
@@ -75,7 +75,7 @@ themeCss/深色；其余主路径已对齐。
 
 ## 8. 后续
 
-themeCss 随主题批次补；不扩循环语义。
+补深色逐项；themeCss 已接共享管道（2026-12-20），不扩循环语义。
 
 ---
 

@@ -16,7 +16,9 @@ import {
   panelThemeClass,
   panelTitle,
   resolveClassName,
+  useCustomStyle,
   useData,
+  type CustomStyleClassName,
   type SchemaObject,
 } from '@vamis/core'
 import { provideForm, useForm } from '../formContext'
@@ -85,6 +87,23 @@ const actionsControlClass = computed(() =>
 const footerWrapClass = computed(() => resolveClassName(props.schema.footerWrapClassName, data.value))
 const themeClass = computed(() => panelThemeClass(props.schema, data.value))
 
+// 对齐 Amis Panel：themeCss 的 classNames 映射与权重（Amis 用 `.cxd-Panel-heading`，
+// 本仓不搬 cxd 前缀，用真实存在的 data 属性得到同样的特异性）。
+const PANEL_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'baseControlClassName' },
+  { key: 'bodyControlClassName' },
+  {
+    key: 'headerControlClassName',
+    weights: { default: { suf: '[data-vamis-panel-heading]' } },
+  },
+  { key: 'titleControlClassName' },
+  { key: 'footerControlClassName' },
+]
+const { themeClass: customThemeClass, wrapperClass } = useCustomStyle(
+  () => props.schema,
+  { classNames: PANEL_CUSTOM_STYLE_CLASSES },
+)
+
 function toggle() {
   if (!collapsible.value) return
   collapsed.value = !collapsed.value
@@ -92,17 +111,28 @@ function toggle() {
 </script>
 
 <template>
-  <div data-vamis-panel :class="themeClass">
+  <div
+    data-vamis-panel
+    :class="[themeClass, customThemeClass('baseControlClassName'), wrapperClass]"
+  >
     <div
       v-if="showHeading"
       data-vamis-panel-heading
-      :class="[headingClass, headingControlClass, collapsible ? 'is-collapsible' : '']"
+      :class="[
+        headingClass,
+        headingControlClass,
+        customThemeClass('headerControlClassName'),
+        collapsible ? 'is-collapsible' : '',
+      ]"
     >
       <template v-if="header != null">
         <SchemaRenderer v-for="(node, i) in headerNodes" :key="i" :schema="node" />
       </template>
       <template v-else>
-        <h3 data-vamis-panel-title :class="titleControlClass">
+        <h3
+          data-vamis-panel-title
+          :class="[titleControlClass, customThemeClass('titleControlClassName')]"
+        >
           <SchemaRenderer v-if="titleIsSchema" :schema="title as SchemaObject" />
           <template v-else>{{ titleText }}</template>
         </h3>
@@ -121,7 +151,7 @@ function toggle() {
     <div
       v-if="showBody && !collapsed"
       data-vamis-panel-body
-      :class="[bodyClass, bodyControlClass]"
+      :class="[bodyClass, bodyControlClass, customThemeClass('bodyControlClassName')]"
     >
       <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
     </div>
@@ -129,7 +159,7 @@ function toggle() {
       v-if="showFooterWrap && !collapsed"
       data-vamis-panel-footer-wrap
       :data-affix="affixFooter ? 'true' : undefined"
-      :class="footerWrapClass"
+      :class="[footerWrapClass, customThemeClass('footerControlClassName')]"
     >
       <div
         v-if="actions.length"

@@ -119,12 +119,13 @@ source/items ──> rows（localRows 优先）──> selectedList
 
 - 默认类：`.vamis-cards`、`.vamis-cards-wrap`、`.vamis-cards-item`、`.vamis-cards-title/toolbar/actions`、`.vamis-card-drag` 等。
 - 网格/卡片/未保存条走 token；无 `<style>`。
+- themeCss / wrapperCustomStyle：根 `.vamis-cards-wrap` 挂 `baseControlClassName-{id}` + `wrapperCustomStyle-{id}`，由共享 CustomStyle 管道注入（2026-12-20）。
 - 瀑布流（masonry）不能用固定高度假装；窄屏/深色/悬停/选中态单独核。
 
 ## 6. 当前状态与缺口
 
 - 已对齐：基本用法、CRUD 勾选/批量/全选、瀑布流 h-stretch/cover、属性/事件/动作主路径、未保存条、拖拽、跳转/操作。
-- 缺：`submitQuickEdit`、`itemClassName` 像素级栅格、`themeCss`；Card 视觉深度另篇。
+- 缺：`submitQuickEdit`、`itemClassName` 像素级栅格；Card 视觉深度另篇（themeCss / wrapperCustomStyle 已接共享管道，2026-12-20）。
 - 对照：桌面 **4/10**（P0 0；6 条为字号首文本采样 / Amis 侧异步未渲染噪声）。Card 点击勾选、全选、「查看选中」弹框与 Amis 实测一致；深色 / 375 已核。
 
 ## 7. 验收计划与完成度
