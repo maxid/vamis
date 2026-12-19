@@ -1,17 +1,17 @@
 # Vamis × amis 同步状态
 
-- 同步时间：2026-12-15
-- Vamis 基线：`2ec01e98`（`main`，与 `origin/main` 一致；工作区有未提交的 InputTable quickEdit 增量）
-- amis 基线：`43a33ee06`（本地 `master`，2026-03-18；`origin/master` 已到 `b07b9e53a`，2026-12-07，领先 3 个提交；仅 fetch 查看，未合并到本地工作树）
+- 同步时间：2026-12-19
+- Vamis 基线：`aa3684f0`（`main`，与 `origin/main` 一致；本轮 fast-forward 27 个提交；工作区有 InputColor 样式守卫修复未提交）
+- amis 基线：`43a33ee06`（本地 `master`，2026-03-18；直连 fetch 成功，`origin/master` 仍为 `b07b9e53a`，2026-12-07，领先 3 个提交；未合并到本地工作树）
 - amis 版本：6.13.0（`packages/amis/package.json`）
 - amis 本地路径：`../amis`（相对本仓库根；仓不在旁时用 `--amis <相对路径>`）
 - 覆盖数字可复现：`pnpm status -- --amis ../amis`（详见文末）
 
 ## 结论
 
-1. **上游有新提交，未合入本地对照仓**：本地 amis `master` 仍停在 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 已到 `b07b9e53a`（2026-12-07，领先本地 3 个提交）。本轮覆盖按本地基线统计，仅 fetch 查看远端引用，未合并/搬运上游，也未据此调整组件百分比。
+1. **上游 amis 有新提交，未合入本地对照仓**：直连 `git fetch` 成功（未使用 Surge 代理）。本地 amis `master` 仍为 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交：公式 CEIL/UPPERMONEY 浮点乘法修复、CityArea 移动端直辖区县值保留、Drawer body 顶距 spacer）。未新增或改名 type；本轮覆盖按本地基线统计，未合并/搬运上游，也未据此调整组件百分比。
 2. **type 名称覆盖 185 / 189（97.9%）**：Vamis 注册 type 160 + 别名 73 = 233；还剩 3 个真实 type 和 `navigation` 1 个别名，Vamis 扩展 48。
-3. **语义进度（2026-12-15）**：侧栏 155 项已完成 **13**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`）/ 进行中 142 / 未开始 0；按 155 行行值重算均值 **65%**（65.09% 四舍五入；≥80% **53**、≥50% **112**）；分类均：布局 75%、功能 73%、数据输入 62%、数据展示 63%、反馈 92%、其他 58%。`page` 因 `pullRefresh` 未接按新实现标准保持进行中。2026-11-16 打回虚高 80%+（「主路径 + 缺 themeCss」不得进 80）。D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息已接，余 RendererApi 注入；D8 动作 / API / 表达式诊断与渲染错误边界已接，可视化 Debug 面板仍缺。
+3. **语义进度（2026-12-19）**：侧栏 155 项已完成 **13**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`）/ 进行中 142 / 未开始 0；按 155 行行值重算均值 **68%**（67.87% 四舍五入；≥80% **71**、≥50% **114**）；分类均：布局 81%、功能 74%、数据输入 66%、数据展示 63%、反馈 92%、其他 58%。`page` 因 `pullRefresh` 未接按新实现标准保持进行中。2026-11-16 打回虚高 80%+（「主路径 + 缺 themeCss」不得进 80）。D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息已接，余 RendererApi 注入；D8 动作 / API / 表达式诊断与渲染错误边界已接，可视化 Debug 面板仍缺。
 4. **主要缺口仍是深度不是数量**：CRUD/表单高级行为、API 高级项、真实预览、编辑器插件未对齐。按文档侧栏拆开的语义进度见 [组件 P0 TODO](./2026-10-20-vamis-component-todo.md)（已注册 ≠ 语义完成）。任务级进度与下一步见仓库根 [CONTEXT.md](../../../CONTEXT.md)。
 
 ## 1. 上游对齐
@@ -19,25 +19,25 @@
 | 项 | 值 |
 |----|----|
 | amis 本地 master | `43a33ee06`，2026-03-18 |
-| amis origin/master | `b07b9e53a`，2026-12-07（领先本地 3 个提交，未拉取） |
+| amis origin/master | `b07b9e53a`，2026-12-07（直连 fetch 成功，领先本地 3 个提交，未合并） |
 | amis 包版本 | 6.13.0 |
-| Vamis HEAD | `2ec01e98`，2026-12-07，`main` 与 `origin/main` 一致 |
-| 工作区增量 | InputTable quickEdit：3 个 InputTable 文件修改 + `.cursor/rules/lessons.mdc` 触及行 + 1 个未跟踪测试文件，未提交 |
+| Vamis HEAD | `aa3684f0`，2026-12-17，`main` 与 `origin/main` 一致（本轮 fast-forward 27 个提交） |
+| 工作区增量 | InputColor 样式守卫修复（未提交）：`packages/vamis/src/renderers/form/InputColor.vue`、`packages/vamis-ui/src/styles.css`、`packages/vamis-core/__tests__/style-system.test.ts`、`packages/vamis-sdk/__tests__/fieldset-color-ui.test.ts`。静态渐变/棋盘格迁到 CSS 类，移除 `DATA_COLOR` 豁免，并同步一条 SDK 断言 |
 | Vamis 公式引擎 | 仓内 `@vamis/formula`，从 amis-formula 6.13.0 源码搬运；P0 与 Amis 扩展过滤器已接 |
 
-结论：Vamis 当前对齐本地 amis `43a33ee06`（6.13.0）；上游 `origin/master` 的 3 个新提交仅 fetch 查看到引用，尚未合并与评估，不能写成“上游无变化”。
+结论：Vamis 当前对齐本地 amis `43a33ee06`（6.13.0）；上游 `origin/master` 的 3 个新提交已列出，尚未合并与逐项评估，不能写成“上游无变化”。
 
 ## 2. 仓库健康
 
 | 检查 | 命令 | 结果 |
 |------|------|------|
-| 单元测试 | `pnpm test` | 源码用例：formula 185 + core 1067 + editor 8 + sdk 511 = **1771**，全绿（2026-12-15 复核；含工作区未提交的 InputTable quickEdit 回归，HEAD 基线 1768） |
-| 构建 | `pnpm build` | 本轮未重跑；上次记录 SDK + playground 通过、242 个静态路由（2026-12-07）；VitePress `docs:build` 的 Combo 页既有阻断不在本轮范围 |
-| 类型检查 | `pnpm typecheck` | **0 错误**（2026-12-15 复核；CI 门禁） |
-| 工作区 | `git status` | `main` 与 `origin/main` 一致（领先/落后 0/0）。未提交：`packages/vamis-core/src/utils/input-table.ts`、`packages/vamis-core/__tests__/input-table.test.ts`、`packages/vamis/src/renderers/form/InputTable.vue` 已修改；`packages/vamis-sdk/__tests__/input-table-quick-edit-ui.test.ts` 未跟踪。增量给 InputTable 空闲单元格接 `QuickEditHost` 并确认后写回行；`.cursor/rules/lessons.mdc` 仅追加 `input-table` 触及项 |
-| 对照 | 报告 + 本机目录 | 本机生成目录 **2264**（文档 158 / 组件 1635 / 样式 471）。当前报告为 InputTable 移动专项 **48 例 / 8 过 / 40 败（P0 0）**（报告日期 2026-12-06）。本轮未重跑对照或全量对照 |
+| 单元测试 | `pnpm test` | 源码用例：formula 185 + core 1093 + editor 8 + sdk 555 = **1841**，全绿（2026-12-19 复核；含本轮 InputColor 样式守卫修复） |
+| 构建 | `pnpm build` | 通过（2026-12-19；SDK + playground 生产构建 exit 0）；VitePress `docs:build` 的 Combo 页既有阻断不在本轮范围 |
+| 类型检查 | `pnpm typecheck` | **0 错误**（2026-12-19 复核；CI 门禁） |
+| 工作区 | `git status` | `main` 与 `origin/main` 一致（领先/落后 0/0）。未提交：`packages/vamis/src/renderers/form/InputColor.vue`、`packages/vamis-ui/src/styles.css`、`packages/vamis-core/__tests__/style-system.test.ts`、`packages/vamis-sdk/__tests__/fieldset-color-ui.test.ts` 4 个样式守卫修复文件，以及本轮同步的 CONTEXT / README / 发布材料 / spec 文档 |
+| 对照 | 报告 + 本机目录 | 本机生成目录 **2264**（文档 158 / 组件 1635 / 样式 471，生成于 2026-12-15）。仓库内最新报告为移动 375×812 专项 **1 例 / 1 过 / 0 败（P0 0）**（报告日期 2026-12-09）。本轮未重跑对照或全量对照 |
 
-结论：本轮 `test` / `typecheck` 复核通过；工作区有未提交的 InputTable quickEdit 增量，测试 **1771** 全绿。对照目录为 **2264**，最新报告是移动专项 48 / 8 / 40（P0 0）；未重跑 Playwright 全量或构建。`pnpm typecheck` 必须保持 0，PR / Pages 工作流按此门禁。
+结论：本轮快进合并 27 个上游提交，修复 InputColor 样式守卫回退；`test` **1841** 全绿、`typecheck` 0、`build` 通过。对照目录为 **2264**，仓库内最新报告是移动专项 1 例全过（2026-12-09）；未重跑 Playwright 全量对照。`pnpm typecheck` 必须保持 0，PR / Pages 工作流按此门禁。
 
 ## 3. amis type 覆盖
 
@@ -114,10 +114,10 @@
 2. **提交门禁**：`pnpm typecheck` 已清零；CI（`.github/workflows/ci.yml`）跑 `pnpm test` + `pnpm typecheck`，Pages 构建同样先过 typecheck。后续研发必须保持 0。
 3. **补深度而不是补数量**：
    - CRUD：`autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API；`loadDataOnce` / `quickEdit` / `syncLocation` 已接；
-   - 表单：Combo 行域 / 子项 `api` / 异步自定义规则、InputTable 行内校验与行级 API 已接；继续补 CRUD / 表单高级行为和剩余校验深度（在途 InputTable `quickEdit` 增量待收口）；
+   - 表单：Combo 行域 / 子项 `api` / 异步自定义规则、InputTable 行内校验 / 行级 API / `quickEdit` 已接；继续补 CRUD / 表单高级行为和剩余校验深度；
    - 预览：pdf / office 真实渲染仍可继续占位（非目标）。
 4. **样例冒烟测试**：挂载 15 个 YAML 样例，断言不出现「未知类型」占位并检查关键文案。
-5. **上游 watch**：amis `origin/master` 已到 `b07b9e53a`（2026-12-07），领先本地 `43a33ee06` 3 个提交；后续评估这 3 个提交的影响后再决定对齐范围，本轮仅 fetch 查看、未合并/搬运。
+5. **上游 watch**：amis `origin/master` 为 `b07b9e53a`（2026-12-07），领先本地 `43a33ee06` 3 个提交（公式浮点乘法、CityArea 移动端值、Drawer 顶距）；评估这 3 个提交的影响后再决定对齐范围，本轮未合并/搬运。
 
 ## 7. 怎么复查
 
