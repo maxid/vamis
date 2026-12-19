@@ -95,6 +95,6 @@ describe('FieldSet and InputColor', () => {
     const alpha = document.querySelector('.vamis-color-alpha')
     expect(alpha).toBeTruthy()
     expect(alpha?.querySelector('.vamis-color-alpha__fade')?.getAttribute('style')).toContain('linear-gradient')
-    expect(alpha?.getAttribute('style')).toContain('45deg')
+    expect(alpha?.classList.contains('vamis-color-checker')).toBe(true)
   })
 })

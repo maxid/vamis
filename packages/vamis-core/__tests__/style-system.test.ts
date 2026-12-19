@@ -262,7 +262,6 @@ const DATA_COLOR = [
   'renderers/calendar/PickerFade.vue',
   'renderers/display/BarCode.vue',
   'renderers/display/QRCode.vue',
-  'renderers/form/InputColor.vue',
   'renderers/form/InputSignature.vue',
   'renderers/rest/StaticValue.vue',
 ]
