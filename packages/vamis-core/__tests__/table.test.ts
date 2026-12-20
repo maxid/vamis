@@ -16,12 +16,15 @@ import {
   tableCombineNum,
   tableCombineSpans,
   tableConditionMatch,
+  tableExportSlice,
   tableFilterOptions,
   tableFlattenRows,
   tableFootable,
   tableIndexText,
   tableMatchRows,
   tableMergeRowData,
+  tableReuseRowId,
+  tableReuseRowPairs,
   tableRowByPath,
   tableRowPasses,
   tableSortRows,
@@ -68,6 +71,78 @@ describe('table row tree', () => {
     expect(tableRowByPath(rows, [0, 1])?.data.id).toBe(12)
     expect(tableRowByPath(rows, [0, 5])).toBeUndefined()
     expect(tableRowByPath(rows, [])).toBeUndefined()
+  })
+})
+
+describe('table reUseRow contracts', () => {
+  it('reads the Amis Row id only from __id (plain Table has no getEntryId)', () => {
+    expect(tableReuseRowId({ __id: 1 })).toBe('1')
+    expect(tableReuseRowId({ __id: 'row-a' })).toBe('row-a')
+    expect(tableReuseRowId({ id: 1 })).toBeUndefined()
+    expect(tableReuseRowId({ __id: null })).toBeUndefined()
+  })
+
+  it('default index mode pairs top-level and child rows positionally', () => {
+    const prev = [{ name: 'a', children: [{ name: 'a-1' }] }]
+    const next = [{ name: 'b', children: [{ name: 'b-1' }] }]
+    const pairs = tableReuseRowPairs(prev, next, 'children', 'index')
+    expect(pairs).toHaveLength(2)
+    expect(pairs[0]).toEqual({ from: prev[0], to: next[0] })
+    expect(pairs[1]).toEqual({ from: prev[0].children[0], to: next[0].children[0] })
+  })
+
+  it('match mode pairs top-level rows by __id and children positionally under a matched parent', () => {
+    const prev = [
+      { __id: 'a', children: [{ __id: 'x' }, { __id: 'y' }] },
+      { __id: 'b' },
+    ]
+    const next = [
+      { __id: 'b', v: 2 },
+      { __id: 'c' },
+      { __id: 'a', children: [{ __id: 'y' }, { __id: 'x' }] },
+    ]
+    const pairs = tableReuseRowPairs(prev, next, 'children', 'match')
+    expect(pairs.map((pair) => [pair.from.__id, pair.to.__id])).toEqual([
+      ['b', 'b'],
+      ['a', 'a'],
+      ['x', 'y'],
+      ['y', 'x'],
+    ])
+  })
+
+  it('match mode expects at least one __id; rows without it never match', () => {
+    expect(tableReuseRowPairs([{ id: 1 }], [{ id: 1 }], 'children', 'match')).toEqual([])
+    // 重复 __id 按遍历顺序一一配对
+    const prev = [{ __id: 'dup', n: 1 }, { __id: 'dup', n: 2 }]
+    const next = [{ __id: 'dup', n: 3 }, { __id: 'dup', n: 4 }]
+    const pairs = tableReuseRowPairs(prev, next, 'children', 'match')
+    expect(pairs).toEqual([
+      { from: prev[0], to: next[0] },
+      { from: prev[1], to: next[1] },
+    ])
+  })
+})
+
+describe('table export rowSlice (Amis arraySlice)', () => {
+  const rows = Array.from({ length: 10 }, (_, i) => i)
+
+  it('supports single indexes and comma combinations', () => {
+    expect(tableExportSlice(rows, '1,2,3')).toEqual([1, 2, 3])
+    expect(tableExportSlice(rows, '0,3:5')).toEqual([0, 3, 4])
+  })
+
+  it('supports ranges, open ends and negative ends', () => {
+    expect(tableExportSlice(rows, '3:5')).toEqual([3, 4])
+    expect(tableExportSlice(rows, ':')).toEqual(rows)
+    expect(tableExportSlice(rows, '1:')).toEqual(rows.slice(1))
+    expect(tableExportSlice(rows, ':-1')).toEqual(rows.slice(0, -1))
+    expect(tableExportSlice(rows, '8:20')).toEqual([8, 9])
+    expect(tableExportSlice(rows, '6:3')).toEqual([])
+  })
+
+  it('returns the original rows when rowSlice is not a string', () => {
+    expect(tableExportSlice(rows, undefined)).toBe(rows)
+    expect(tableExportSlice(rows, '')).toBe(rows)
   })
 })
 

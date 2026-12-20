@@ -42,6 +42,7 @@ import Pagination from './Pagination.vue'
 import PopOverHost from './PopOverHost.vue'
 import Spinner from './Spinner.vue'
 import RowValueHost from './data/RowValueHost.vue'
+import { exportTableExcel } from './table/exportExcel'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import {
   asToolbarSchema,
@@ -503,7 +504,55 @@ function seedLocalItems() {
   paginateLocal()
 }
 
+const exportExcelLoading = ref(false)
+
+async function runCrudExport(toolbar: SchemaObject) {
+  if (exportExcelLoading.value) return
+  exportExcelLoading.value = true
+  try {
+    const rows = allCrudRows.value.map((node) => ({ data: node.data }))
+    await exportTableExcel({
+      data: props.data || {},
+      columns: columns.value,
+      rows,
+      schema: props.schema,
+      toolbar,
+      env,
+      query: { ...store.query, page: store.page, perPage: store.perPage },
+    })
+  } catch (error) {
+    console.error(error)
+  } finally {
+    exportExcelLoading.value = false
+  }
+}
+
+function exportExcelSchema(toolbar: SchemaObject, template: boolean): SchemaObject {
+  const { type: _type, ...rest } = toolbar
+  const fallback = template ? '导出 Excel 模板' : '导出 Excel'
+  return {
+    ...rest,
+    type: 'button',
+    label: rest.label != null && rest.label !== '' ? rest.label : fallback,
+    loading: rest.loading !== undefined ? rest.loading : exportExcelLoading.value,
+    onClick: (native?: Event) => {
+      native?.preventDefault?.()
+      void runCrudExport(toolbar)
+    },
+  } as SchemaObject
+}
+
 function toolbarNode(node: unknown): SchemaObject {
+  const type =
+    typeof node === 'string'
+      ? node
+      : node && typeof node === 'object'
+        ? String((node as Record<string, unknown>).type || '')
+        : ''
+  if ((type === 'export-excel' || type === 'export-excel-template') && !isCardsMode.value && !isListMode.value) {
+    const rec = node && typeof node === 'object' ? (node as SchemaObject) : {}
+    return exportExcelSchema({ ...rec, type }, type === 'export-excel-template')
+  }
   const next = asToolbarSchema(node)
   if ((next.actionType === 'ajax' || next.actionType === 'dialog') && !next.reload) {
     return { ...next, reload: crudTarget }

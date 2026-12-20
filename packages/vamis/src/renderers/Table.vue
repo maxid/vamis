@@ -38,6 +38,7 @@ import {
   tableIndexText,
   tableMatchRows,
   tableMergeRowData,
+  tableReuseRowPairs,
   tableRowPasses,
   tableSortRows,
   tableSummaryRow,
@@ -71,6 +72,7 @@ import { provideColumnToggle, useColumnToggle } from './data/crudHost'
 import TableCellBody from './table/TableCellBody.vue'
 import TableHeadFilter from './table/TableHeadFilter.vue'
 import TableHeadSearch from './table/TableHeadSearch.vue'
+import { exportTableExcel } from './table/exportExcel'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 
 type Row = Record<string, any>
@@ -210,6 +212,31 @@ function carryId(from: object, to: object) {
   rowIds.set(toRaw(to), idOfData(from))
 }
 
+/** Amis `syncRows` 的 `isEqual(prev, next)`：数据完全一致时默认不重置行状态。 */
+function sameRowValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (a == null || b == null) return false
+  if (typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
+    for (let i = 0; i < a.length; i++) if (!sameRowValue(a[i], b[i])) return false
+    return true
+  }
+  if (a instanceof Date || b instanceof Date) {
+    return a instanceof Date && b instanceof Date && a.getTime() === b.getTime()
+  }
+  const left = a as Row
+  const right = b as Row
+  const leftKeys = Object.keys(left)
+  const rightKeys = Object.keys(right)
+  if (leftKeys.length !== rightKeys.length) return false
+  for (const key of leftKeys) {
+    if (!Object.prototype.hasOwnProperty.call(right, key)) return false
+    if (!sameRowValue(left[key], right[key])) return false
+  }
+  return true
+}
+
 const localRows = shallowRef<Row[] | null>(null)
 const propItems = computed(() => table2Source(props.schema, ctx.value, props.items) as Row[])
 const sourceItems = computed<Row[]>(() => localRows.value ?? propItems.value)
@@ -234,7 +261,10 @@ const baseItems = computed<Row[]>(() => {
 const dragOrder = shallowRef<Row[] | null>(null)
 const orderedItems = computed<Row[]>(() => dragOrder.value ?? baseItems.value)
 
+/** `reUseRow` 配对会写 `rowIds`（WeakMap 非响应式），递增它让 tree 重新按带过去的 id 计算。 */
+const rowVersion = ref(0)
 const tree = computed<TableRowNode[]>(() => {
+  void rowVersion.value
   const seen = new Set<string>()
   return tableBuildRows(orderedItems.value, childrenField.value, (row, path) => {
     let id = idOfData(row)
@@ -1253,6 +1283,51 @@ function clearHover() {
   hover.value = null
 }
 
+/* ------------------------------------------------------------------ export-excel */
+
+const exportExcelLoading = ref(false)
+const exportExcelColumns = computed(() =>
+  columnToggle.visibleColumns.value.filter((col) => !/^__/.test(String(col.type || ''))),
+)
+
+async function runExportExcel(toolbar: SchemaObject) {
+  if (exportExcelLoading.value) return
+  exportExcelLoading.value = true
+  try {
+    const rows = tableFlattenRows(tree.value).map((node) => ({
+      data: node.data,
+      rowSpans: combineSpans.value.get(node.id),
+    }))
+    await exportTableExcel({
+      data: ctx.value,
+      columns: exportExcelColumns.value,
+      rows,
+      schema: props.schema,
+      toolbar,
+      env,
+    })
+  } catch (error) {
+    console.error(error)
+  } finally {
+    exportExcelLoading.value = false
+  }
+}
+
+function exportExcelSchema(toolbar: SchemaObject, template: boolean): SchemaObject {
+  const { type: _type, ...rest } = toolbar
+  const fallback = template ? '导出 Excel 模板' : '导出 Excel'
+  return {
+    ...rest,
+    type: 'button',
+    label: rest.label != null && rest.label !== '' ? rest.label : fallback,
+    loading: rest.loading !== undefined ? rest.loading : exportExcelLoading.value,
+    onClick: (native?: Event) => {
+      native?.preventDefault?.()
+      void runExportExcel(toolbar)
+    },
+  } as SchemaObject
+}
+
 /* ------------------------------------------------------------------ 工具栏 */
 
 type TableToolbarItem =
@@ -1275,6 +1350,11 @@ function toolbarItem(node: unknown): TableToolbarItem | null {
   if (type === 'columns-toggler' || type === 'column-toggler') {
     const extra = node && typeof node === 'object' ? (node as SchemaObject) : {}
     return { kind: 'toggler', schema: { type: 'column-toggler', label: false, size: 'sm', ...extra } }
+  }
+  if (type === 'export-excel' || type === 'export-excel-template') {
+    const extra = node && typeof node === 'object' ? (node as SchemaObject) : {}
+    const template = type === 'export-excel-template'
+    return { kind: 'schema', schema: exportExcelSchema({ ...extra, type }, template) }
   }
   if (type === 'drag-toggler') return { kind: 'drag' }
   if (typeof node === 'string') return null
@@ -1466,11 +1546,32 @@ scoped?.register(tableApi as never)
 
 /* ------------------------------------------------------------------ 生命周期 */
 
-watch(propItems, () => {
+watch(propItems, (next, prev) => {
+  const mode = props.schema.reUseRow
+  // Amis `syncRows`：数据深比较一致且不是 reUseRow:false 时不动行状态。
+  if (mode !== false && prev !== undefined && sameRowValue(prev, next)) return
+  if (mode !== false) {
+    const pairs = tableReuseRowPairs(
+      prev || [],
+      next || [],
+      childrenField.value,
+      mode === 'match' ? 'match' : 'index',
+    )
+    for (const pair of pairs) carryId(pair.from, pair.to)
+  }
+  rowVersion.value += 1
   localRows.value = null
   dragOrder.value = null
   pristine.value = new Map()
-  initExpanded()
+  deferLoaded.value = new Set()
+  deferLoading.value = new Set()
+  deferErrors.value = {}
+  // Amis initRows 会 selectedRows.clear()；Vamis 的选中集合按内部行 id 保存。
+  if (selectedIds.value.size) selectedIds.value = new Set()
+  const alive = new Set(allRows.value.map((row) => row.id))
+  const kept = new Set([...expandedIds.value].filter((id) => alive.has(id)))
+  if (mode === false || !kept.size) initExpanded()
+  else expandedIds.value = kept
 })
 watch(baseItems, () => {
   dragOrder.value = null
@@ -1788,6 +1889,7 @@ function setDragBtnEl(el: unknown) {
             </TableHead>
             <TableHead
               v-else-if="cell.kind === 'column'"
+              :colspan="groups.length && cell.rowSpan > 1 ? 1 : undefined"
               :rowspan="cell.rowSpan > 1 ? cell.rowSpan : undefined"
               :class="headClass(cell.col, cell.index)"
               :style="headStyle(cell.col, cell.index)"

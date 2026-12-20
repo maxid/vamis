@@ -5901,6 +5901,35 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-table-wrap thead tr > [data-slot="table-head"]:last-child {
   padding-right: var(--table-thead-edge-px);
 }
+/* 375px 对齐 Amis `@include media-breakpoint-down(sm)`：底部线改 0.5px hairline（::before），
+   thead 用 thead 分隔色、数据格用 border 色；bordered 的 thead 灰线保留。 */
+@media (max-width: 767px) {
+  .vamis-table-wrap thead [data-slot="table-head"],
+  .vamis-table-wrap tbody [data-slot="table-cell"],
+  .vamis-table-wrap tbody [data-slot="table-head"] {
+    border-bottom-width: 0;
+  }
+  .vamis-table-wrap thead [data-slot="table-head"]::before,
+  .vamis-table-wrap tbody [data-slot="table-cell"]::before,
+  .vamis-table-wrap tbody [data-slot="table-head"]::before {
+    content: ' ';
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-bottom: 1px solid var(--border);
+    transform: scaleY(0.5);
+    transform-origin: 0 100%;
+  }
+  .vamis-table-wrap thead [data-slot="table-head"]::before {
+    border-bottom-color: var(--table-thead-sep);
+  }
+  .vamis-table-wrap.is-bordered thead [data-slot="table-head"]::before {
+    border-bottom-color: var(--border);
+  }
+}
 .vamis-table-wrap [data-slot="table-head"]:not(:last-child) {
   border-right: var(--table-thead-sep-width) solid var(--table-thead-sep);
 }
