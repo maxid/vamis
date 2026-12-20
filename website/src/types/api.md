@@ -63,9 +63,13 @@ kernel D3 P0 已落地：`requestApi` 管线（sendOn / cache / adaptor / `respo
 }
 ```
 
+
 ### 请求方式与地址
 
-`method` 支持 get / post / put / patch / delete。`url` 支持 [模板](../concepts/template)。
+`method` 支持 get / post / put / patch / delete，以及 `jsonp` / `js`（也可写成 `jsonp:` / `js:` 前缀）。`url` 支持 [模板](../concepts/template)。
+
+- **`jsonp`**：动态插入 `<script>` 加载，自动追加 `_` 与 `_callback`；默认回调名 `axiosJsonpCallback` + 时间戳，可用 `query.callback` 或 URL 的 `callback` 指定。回调收到的数据直接走统一响应管线，脚本错误 / 未触发回调按失败处理；不发 `fetch`。
+- **`js`**：先经 `env.fetcher` GET 下载 JS 源码，再 `new Function('api', source)(api)` 执行并把返回值作为响应 `data`。**只在 `env.trusted: true` 时下载与执行**（Playground / 文档预览默认开，SDK 默认关），未开启时跳过；源码不是字符串或执行抛错按失败处理。
 
 ### 请求数据
 
@@ -399,7 +403,7 @@ kernel D3 P0 已落地：`requestApi` 管线（sendOn / cache / adaptor / `respo
 
 | 字段 | 说明 | 类型 |
 |------|------|------|
-| method | 请求方式 | `get` / `post` / `put` / `patch` / `delete` |
+| method | 请求方式 | `get` / `post` / `put` / `patch` / `delete` / `jsonp` / `js`（`js` 需 `env.trusted`） |
 | url | 地址，支持模板 | 字符串 |
 | data | 发送数据，支持映射 | 对象 |
 | dataType | `json`（默认）/ `form` / `form-data` | 字符串 |

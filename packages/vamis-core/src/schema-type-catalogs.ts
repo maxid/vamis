@@ -517,7 +517,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
   }, { slots: ['pages', 'header', 'footer'], actions: { reload: '刷新。尚未接入。', setValue: '更新数据。尚未接入。' } }),
   service: fields('Service', {
     api: '拉数接口。url 不含 $ 时通常只在挂载拉一次。',
-    schemaApi: '拉子 schema；返回 data 当 widget 树渲染。',
+    schemaApi: '拉子 schema；返回 data 当 widget 树渲染。支持 jsonp: / js:（js: 需 env.trusted）。',
     body: '内容。api 返回后可用数据域。',
     initFetch: '是否首次拉取。',
     interval: '轮询间隔 ms（最低 1000）。',
@@ -526,7 +526,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     messages: 'fetchSuccess / fetchFailed 文案。',
     showErrorMsg: '是否以 Alert 展示接口错误，默认 true。',
     dataProvider: '外部取数：字符串 / 函数 / 按事件表。字符串需 env.trusted。',
-    ws: 'WebSocket 地址。当前未接。',
+    ws: 'WebSocket 地址或 { url, data, responseKey }；走 env.wsFetcher。',
   }, {
     slots: ['body'],
     events: { init: '组件挂载后触发。', fetchInited: 'api 结束。', fetchSchemaInited: 'schemaApi 结束。' },
