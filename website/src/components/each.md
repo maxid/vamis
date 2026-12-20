@@ -6,7 +6,7 @@ outline: deep
 # Each 循环渲染器
 
 ::: info 实现进度 90% · 进行中
-`value` / `source` / `name` 取数组、对象转 `{key,value}`、`items` 循环（含数组嵌套）、`itemKeyName` / `indexKeyName`、默认占位「暂无数据」、`maxLength`（含表达式）。文档主路径活示例已对标 Amis。余项：`themeCss`。
+`value` / `source` / `name` 取数组、对象转 `{key,value}`、`items` 循环（含数组嵌套）、`itemKeyName` / `indexKeyName`、默认占位「暂无数据」、`maxLength`（含表达式）。文档主路径活示例已对标 Amis；`themeCss` 已接共享 CustomStyle 管道（2026-12-20；baseControlClassName；Amis Each 不挂 wrapper 类）。
 :::
 
 `each` 按数组循环渲染 `items`。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -181,5 +181,5 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - `items` 未写时回落到 `{ type: tpl, tpl: '${item}' }`。
-- 未接 `themeCss` / `wrapperCustomStyle`。
+- `themeCss` 已接共享 CustomStyle 管道（2026-12-20；Amis Each 不挂 wrapper 类，Vamis 对齐）。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

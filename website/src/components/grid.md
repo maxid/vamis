@@ -6,7 +6,7 @@ outline: deep
 # Grid 水平分栏
 
 ::: warning 实现进度 80% · 进行中
-全部章节已双站核过：均分列、`md`/`xs`/`sm`/`lg` 1–12 与 `auto`、`gap`、`align` / `valign`、`columnClassName`、列 `mode` / `horizontal`；桌面 / 移动对照 **56/56**（P0 0），深色 / 浅色正常。余 `themeCss`。
+全部章节已双站核过：均分列、`md`/`xs`/`sm`/`lg` 1–12 与 `auto`、`gap`、`align` / `valign`、`columnClassName`、列 `mode` / `horizontal`；桌面 / 移动对照 **56/56**（P0 0），深色 / 浅色正常；`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20；根 + 列）。
 :::
 
 12 栏水平分栏，对齐 Amis 同名 schema（flex 栅格，不是 CSS `display:grid`）。未写 `md` 时各列均分。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -205,4 +205,4 @@ columns:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 不搬 `.cxd-Grid-col--md6` 前缀；用 `data-col` + 计算样式转写 12 栏 flex。
-- `themeCss` 未接；列 `mode` / `horizontal` 与 Amis 一样按列覆盖列内表单项。
+- `themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20；根 + 列）；列 `mode` / `horizontal` 与 Amis 一样按列覆盖列内表单项。
