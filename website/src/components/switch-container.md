@@ -6,7 +6,7 @@ outline: deep
 # switch-container 状态容器
 
 ::: warning 实现进度 80% · 进行中
-文档章节与源码字段已两站核对：`items[].body` / `visibleOn` 取首个命中状态、`style`、`disabled` 透传、宿主 `click` / `mouseenter` / `mouseleave`。余 `themeCss`；Amis 的 `switchTo(index)` 只是内部 React 方法，没有通过组件动作暴露，Vamis 不复制。
+文档章节与源码字段已两站核对：`items[].body` / `visibleOn` 取首个命中状态、`style`、`disabled` 透传、宿主 `click` / `mouseenter` / `mouseleave`。`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）；Amis 的 `switchTo(index)` 只是内部 React 方法，没有通过组件动作暴露，Vamis 不复制。
 :::
 
 状态容器按动态数据只渲染**一种**状态：扫描 `items`，显示第一个 `visibleOn` 命中的项。不同状态是各自的展示配置，可任意嵌套。外观和指针事件与 [Container](/components/container) 同类。
@@ -158,5 +158,5 @@ onEvent:
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `className` / `style` 落在 SchemaRenderer 宿主上；Amis 落在 `.SwitchContainer` 自身。
 - `disabled` 是 Amis 源码字段、文档表未列；Vamis 已按 `renderBody` 的禁用语义透传。
-- 未接 `themeCss` / `wrapperCustomStyle`。
+- `themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）。
 - 事件动作的循环 / 并行 / 广播仍是 D4 P1，不影响本页 click 主路径。

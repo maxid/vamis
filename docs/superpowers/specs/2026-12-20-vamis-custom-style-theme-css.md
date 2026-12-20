@@ -44,11 +44,13 @@
 
 - Core：`packages/vamis-core/__tests__/custom-style.test.ts`（21 条）——Amis 官方 `formatCustomStyle` 全部用例（6 条嵌套选择器）、`formatStyle` 状态 / 权重 / `radius` / `iconSize` / `inheritValueMap` / 表达式 / index 后缀 / 空值 / `valueMap`、`hasCustomStyleExpression`、`setThemeClassName`。
 - SDK 集成（happy-dom）：`packages/vamis-sdk/__tests__/custom-style-ui.test.ts`（12 条）——Panel 全部区域 + wrapperCustomStyle 注入 / 卸载清理、theme 先于 wrapper 的注入顺序、styleIdCount 共享 id 卸载、缺 id / 缺 key、`customStyleClassPrefix`、Tabs root / 链接 / toolbar / content / 逐 tab pane + `<CustomStyle>`、Cards、Grid 列、Container（body / section / wrapperBody:false）、Flex / Each / Divider（::before/::after）/ SwitchContainer、Each 行表达式 + index 后缀、`registerTheme` token + `.dark` 类切换。
-- `pnpm typecheck` = 0；`pnpm test` 通过（formula 185 + core 1114 + editor 8 + sdk 567 = 1874）。
-- 视觉 / 计算样式实测（`../amis` 本地未安装依赖、无法启动 8888 文档站；改用 Amis 6.13.0 官方 SDK 从 unpkg 加载 `sdk.js` + 未加 Scope 前缀的 `lib/themes/cxd.css` / `lib/themes/dark.css` + `lib/helper.css`，对齐 Amis 文档站主题文件；Vamis 使用 `pnpm sdk:build` 产物；同一页面同一 schema / data，桌面 1000×1400、375×812，浅色 / 深色）：
-  - 截图：`/tmp/vamis-theme-evidence/{amis,vamis}-{light,dark}-{desktop,mobile}.png`（另有切换 tab2 后的 `-tab2.png`）；计算样式与矩形：`metrics.json`、`diffs.json`（截图与指标不入库）。
-  - 逐项比较的 themeCss / wrapperCustomStyle 属性（Panel root/header/title/body/footer 背景 / 字体 / 内边距 / 圆角 / 边框 / wrapper bg 覆盖；Cards；Tabs hook hover/active/disabled / pane / tab 链接；Grid root + 列 padding / radius；Flex；Container；Each；Divider `::before/::after` border-bottom-width/color/flex-basis + title 字体；SwitchContainer；每项的浅 / 深 × 桌面 / 375）在 Amis 与 Vamis 两边**计算值全部相等**；hover 与点击 tab2 状态颜色亦相等。
-  - `customStyleClassPrefix` 的注入形式与 `.dark` 切换由 SDK 测试覆盖；`registerTheme` 的 token 对照见既有 `theme.test.ts` / `embed.test.ts` 与本轮新增 `registerTheme` SDK 用例。
+- `pnpm typecheck` = 0；`pnpm test` 通过（实现提交时 formula 185 + core 1114 + editor 8 + sdk 567 = 1874；2026-12-20 补核当前 HEAD formula 185 + core 1128 + editor 8 + sdk 575 = 1896）。
+- 真实双站站点浏览器对比（2026-12-20，验收清单第 11 项；`../amis` 本地没有 node_modules、无法起 8888，改用真实可访问的 Amis 官方文档站与 Vamis 文档站）：
+  - 打开 Amis 官方文档站 `https://aisuda.bce.baidu.com/amis/zh-CN/components/<comp>` 与 Vamis 文档站 `http://127.0.0.1:5173/components/<comp>`（Playwright Chromium；桌面 viewport 1350×1000，两站预览容器同宽 **788px**；移动走各站自带移动预览：Vamis `preview-frame.html` **375**×812，Amis `mobile.html` **365**×490；浅 / 深色分别用 `vamis-theme=dark` / `amis-theme=dark`）。
+  - 用页面上的「编辑 Schema」/「编辑代码」为 9 个受管组件分别注入同一份 `themeCss` + `wrapperCustomStyle` schema（同数据 / 同状态）：Panel 根 + header / title / body / footer、Cards（文档站原始 5 条数据）、Tabs（启用 / 禁用 + hover + 切到第二 tab）、Grid 根 + 两列、Flex、Container、Each、Divider（titleWrapper `::before/::after` + title）、Switch-container。共 **72 次站点运行、460 项目标计算样式属性 Amis 与 Vamis 全部相等（0 失败）**；Tabs hover / active(`focused`) / disabled 文字色、切到第二 tab 后 link / pane 背景也相等。
+  - Switch-container 的 Amis 官方文档站路由 `/zh-CN/components/switch-container` 当前返回 HTTP 500（6.13 未发布该页）；改在 Amis 官方文档站 `/zh-CN/components/container` 页注入同一 switch-container schema 做浏览器对照（JSON 记录标 `hostComp: "container"` / `fallbackReason`）。
+  - 证据（不入库）：`/tmp/vamis-site-evidence/site/screens/`（逐站预览图 + 整页图）、`/tmp/vamis-site-evidence/site/side-by-side/`（36 张并排图）、`/tmp/vamis-site-evidence/site/metrics/`（72 份逐运行 JSON）、`/tmp/vamis-site-evidence/site/site-diff-report.json`（`records: 72`、`checks: 460/460`、`targetDiffs: []`、`assertionErrors: []`）。
+- SDK 级预核（保留作回归定位）：同一页面同一 schema / data，桌面 1000×1400、375×812，浅色 / 深色；Amis 6.13.0 官方 SDK 从 unpkg 加载 `sdk.js` + 未加 Scope 前缀的 `lib/themes/cxd.css` / `lib/themes/dark.css` + `lib/helper.css`，Vamis 使用 `pnpm sdk:build` 产物；截图与计算样式见 `/tmp/vamis-theme-evidence/`。SDK 对照不能代替上面真实站点证据；`customStyleClassPrefix` 的注入形式与 `.dark` 切换由 SDK 测试覆盖，`registerTheme` 的 token 对照见既有 `theme.test.ts` / `embed.test.ts` 与本轮新增 `registerTheme` SDK 用例。
 
 ## 4. 与 Amis 的差异
 
@@ -72,12 +74,21 @@
 
 | 项目 | Amis 6.13.0 计算值 / 盒子 | Vamis 计算值 / 盒子 | Amis 源码依据 | 归属 |
 |------|--------------------------|---------------------|---------------|------|
-| 深色继承文字色 | `rgb(232, 234, 237)`（dark 主题 `--text-color`） | `rgb(247, 248, 250)`（Vamis dark `--text-color` token） | Amis `lib/themes/dark.css` / `amis-ui/scss/themes/dark-variables.scss`；Vamis `themes.css` 的 dark 档 | 全局主题 token（既有） |
+| 深色继承文字色 | 真实文档站 dark 主题根文字 `rgb(255, 255, 255)`、标题区继承 `rgb(242, 243, 245)`（SDK/CDN dark.css 预核时根文字 `rgb(232, 234, 237)`） | 根文字 `rgb(247, 248, 250)`、标题区继承 `rgb(237, 241, 247)`（Vamis dark token） | Amis `amis-ui/scss/themes/dark-variables.scss` / 文档站 dark 主题；Vamis `themes.css` 的 dark 档 | 全局主题 token（既有） |
 | 375px 基础字号 / 行高 | `16px / 24px` | `14px / 21px` | Amis cxd CSS `@media (max-width:767px){:root{--fontSizeBase:var(--fontSizeLg)}}`；Vamis `.vamis-root` 固定 14px | 全局响应式 token（既有） |
 | Panel 区域默认边框 | 多数区域 `border-top-style: none` / `border-color` 透明 | 默认 1px `var(--border)` 分隔线 | Amis `_panel.scss` 仅色档面板设置部分边框；Vamis `.vamis-panel` 现有分隔线 | `panel` 默认皮肤（既有；Panel 仍 76%） |
 | Panel 高度（同内容） | 桌面 193px；375 下 204px（正文/脚注 padding 与 mobile 字体） | 桌面 198px；375 下 198px | 上述边框 / 行高差异叠加 | `panel` 默认皮肤（既有） |
+| Cards 卡片项默认皮肤 | 同 5 条数据、同宽：根高桌面 229px / 移动 542px | 根高桌面 241px / 移动 541px | Amis `_cards.scss` / `_card.scss` 的 `--gap-*` / item 间距与字号；Vamis `.vamis-cards`（gap 12px）/ `.vamis-card` | `cards` 默认皮肤（既有；TODO cards 80%，`itemClassName` 像素级栅格另列） |
 | Tabs 默认 chrome | toolbar `display:flex; margin-left:12px`；内容有上边框；pane `display:flex; padding:0 16px 0 0; overflow:hidden`；按钮圆角 4px / 2px（dark） | toolbar `display:block; margin-left:0`；内容无上边框；pane `display:block; padding:12px; overflow:visible`；按钮无圆角 | Amis `_tabs.scss` + `Tabs.tsx`；Vamis `.vamis-tabs` 现有默认皮肤 | `tabs` 默认皮肤（既有；任务 14） |
 | Grid 未写 `md` 列在 375 下左右 padding | `0px`（`.cxd-Grid-col--md6` 的 padding 只在 ≥768px 生效） | `8px`（Vamis `[data-col]` 基础规则始终加） | Amis `_grid.scss` media 查询；Vamis `:where([data-vamis-grid]) > [data-col]` | `grid` 响应式默认皮肤（既有） |
-| Each / Divider 等基础边框、默认卡片面 | 默认区域边框透明 / none；Amis cxd 面板/卡片 token 面 | Vamis 1px border / `--card` 面 | Amis 各 `_*.scss` 默认值（无 border / 使用 fill token）；Vamis 现有默认皮肤 | 各自组件默认皮肤（既有） |
+| Each / Divider 等基础边框、默认卡片面 | 默认区域边框透明 / none；Amis cxd 面板/卡片 token 面；Divider 375 高度 8px | Vamis 1px border / `--card` 面；Divider 375 高度 16px | Amis 各 `_*.scss` 默认值（无 border / 使用 fill token）；Vamis 现有默认皮肤 | 各自组件默认皮肤（既有） |
 
-结论：**themeCss / wrapperCustomStyle 本体的数据契约、注入顺序、作用域、表达式 / index、前缀以及 9 个受管组件的自定义计算样式在浅 / 深 × 桌面 / 375 全部与 Amis 对齐**；上表保留的是 Vamis 既有基础皮肤差异，已附 Amis 源码依据并记录，不通过皮肤管道掩盖，也不在任何 TODO 中替这些差异背书。
+### 4.3 真实站点对比中的宿主布局差异（非组件样式，不据此改皮肤）
+
+| 项 | 站点实测 | 归属 |
+|----|----------|------|
+| 桌面预览容器 | 两站文档页预览容器同为 788px；组件根 rect 宽 Amis 764px vs Vamis 762px（Panel / Cards / Flex / Container / Each / Switch-container），来自两站文档页 Page body 宿主内边距差 | 文档站宿主布局（既有，不计组件皮肤） |
+| Grid 根 / 列宽 | 同预览容器下 Amis Grid 根 780px vs Vamis 762px、Amis 列宽 380px vs Vamis 371px；Amis `_grid.scss` 默认 gutter 使用负 margin，Vamis 默认无（TODO grid 行已记录「Amis 16px gutter 折半 padding + 负 margin」）；列 2 无显式 padding 时 375 下 Amis 0px vs Vamis 8px 见 §4.2 Grid 行 | 文档站宿主 + Grid 默认响应式皮肤（既有） |
+| 移动预览 | Vamis `preview-frame.html` 375px iframe、Page body 左右各 32px → 组件可用 311px；Amis `mobile.html` 365px iframe、左右各 16px → 可用 333px；截图绝对宽 / 高坐标不同，但 460 项目标 padding / border / radius / color / background / font 值全等（移动继承字号见 §4.2） | 两站官方文档站宿主 iframe / Page body 既有布局 |
+
+结论：**themeCss / wrapperCustomStyle 本体的数据契约、注入顺序、作用域、表达式 / index、前缀以及 9 个受管组件的自定义计算样式在浅 / 深 × 桌面 / 375 全部与 Amis 对齐（真实双站文档页浏览器 460/460 项目标计算样式相等、0 失败，见 §3；SDK 级预核亦全等）**；上表保留的是 Vamis 既有基础皮肤差异，已附 Amis 源码依据并记录，不通过皮肤管道掩盖，也不在任何 TODO 中替这些差异背书。
