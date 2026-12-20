@@ -61,8 +61,8 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
   service: doc(
     'Service 功能型容器',
     '功能',
-    '独立数据域。api 拉数；schemaApi 把返回 data 当子 schema。',
-    '常用：api、schemaApi、body、data、initFetch。',
+    '独立数据域。api 拉数；schemaApi 把返回 data 当子 schema（支持 jsonp: / js:）。',
+    '常用：api、schemaApi、body、data、initFetch、ws。',
   ),
   nav: doc(
     'Nav 导航',

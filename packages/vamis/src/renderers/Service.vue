@@ -10,6 +10,7 @@ import {
   filterTpl,
   initServiceDataProviders,
   isApiOutdated,
+  normalizeServiceWsApi,
   requestApi,
   replaceSchemaText,
   serviceRemoteSchema,
@@ -58,6 +59,8 @@ const dataProviders = ref<ServiceDataProviderCollection>(
   initServiceDataProviders(props.schema.dataProvider, env.trusted === true),
 )
 const dataProviderUnsubscribe: Partial<Record<ServiceProviderEvent, () => void>> = {}
+let wsSocket: { close?: () => void } | undefined
+let wsGeneration = 0
 
 /** 对齐 Amis hasRemoteData 同步：本域在前，父域/表单后写，避免上次接口的 `tpl` 盖住联动字段。 */
 function layerData(extra: Record<string, unknown> = {}): PlainObject {
@@ -133,7 +136,12 @@ function applySchemaResult(data: unknown) {
   }
 }
 
-async function fetchOne(api: SchemaApi | undefined, reason: 'init' | 'reload', silent = false) {
+async function fetchOne(
+  api: SchemaApi | undefined,
+  reason: 'init' | 'reload',
+  silent = false,
+  data?: PlainObject,
+) {
   if (!api) return null
   if (!silent) store.fetching = true
   try {
@@ -141,7 +149,7 @@ async function fetchOne(api: SchemaApi | undefined, reason: 'init' | 'reload', s
       api,
       {
         env,
-        data: layerData(),
+        data: data ?? layerData(),
         reason,
       },
       { autoAppend: true },
@@ -181,6 +189,80 @@ function shouldStopPolling(): boolean {
 function stopPolling() {
   if (pollTimer) clearInterval(pollTimer)
   pollTimer = undefined
+}
+
+function closeWs() {
+  wsGeneration += 1
+  const socket = wsSocket
+  wsSocket = undefined
+  if (socket && typeof socket.close === 'function') {
+    try {
+      socket.close()
+    } catch (error) {
+      console.error(error)
+    }
+  }
+}
+
+function runWs(ws: unknown, data: PlainObject) {
+  closeWs()
+  if (!ws) return
+  const wsApi = normalizeServiceWsApi(ws, data)
+  if (!wsApi) return
+  const generation = wsGeneration
+  const fetcher = env.wsFetcher
+  if (typeof fetcher !== 'function') {
+    setError('WebSocket 不可用')
+    return
+  }
+  const reportWsError = (error: unknown) => {
+    if (generation !== wsGeneration) return
+    const msg =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string' && error
+          ? error
+          : 'WebSocket 请求失败'
+    setError(msg)
+    env.notify('error', msg)
+  }
+  try {
+    const handle = fetcher(
+      wsApi,
+      (message: unknown) => {
+        if (generation !== wsGeneration) return
+        if (!message || typeof message !== 'object') return
+        const payload = message as Record<string, unknown>
+        let returndata: unknown = message
+        if ('status' in payload && 'data' in payload) {
+          returndata = payload.data
+          if (payload.status !== 0) {
+            const failed = wsApi.messages?.failed
+            const msg = String(failed ?? payload.msg ?? 'WebSocket 请求失败')
+            setError(msg)
+            env.notify('error', msg)
+            return
+          }
+        }
+        applyFetchedData(returndata)
+        void runDataProvider('onWsFetched')
+        void emitServiceEvent('fetchInited', {
+          responseData: returndata,
+          responseStatus: 0,
+          responseMsg: '',
+          error: false,
+        })
+        if (shouldStopPolling()) stopPolling()
+        else startPolling()
+      },
+      reportWsError,
+    )
+    if (handle && typeof handle === 'object' && generation === wsGeneration) {
+      wsSocket = handle
+    }
+  } catch (error) {
+    reportWsError(error)
+  }
 }
 
 function startPolling() {
@@ -273,7 +355,12 @@ async function rebuild(args?: PlainObject) {
   if (args && typeof args === 'object') setData(args)
   stopPolling()
   if (props.schema.schemaApi) {
-    const result = await fetchOne(props.schema.schemaApi, 'reload')
+    const result = await fetchOne(
+      props.schema.schemaApi,
+      'reload',
+      false,
+      args ? { ...layerData(), ...args } : undefined,
+    )
     if (result && !result.skipped) {
       if (result.ok) applySchemaResult(result.data)
       void runDataProvider('onSchemaApiFetched')
@@ -329,6 +416,7 @@ onMounted(async () => {
       ? reload(undefined, false, false, { api: loadApi, schema: loadSchema, provider: true })
       : Promise.resolve()
   void runDataProvider('inited')
+  if (props.schema.ws) runWs(props.schema.ws, layerData())
   await pending
   startPolling()
 })
@@ -356,8 +444,20 @@ watch(
   () => [props.schema.interval, props.schema.stopAutoRefreshWhen] as const,
   () => startPolling(),
 )
+watch(
+  () => props.schema.ws,
+  (curr, prev) => {
+    if (curr === prev) return
+    if (!curr) {
+      closeWs()
+      return
+    }
+    runWs(curr, layerData())
+  },
+)
 onBeforeUnmount(stopPolling)
 onBeforeUnmount(() => {
+  closeWs()
   runDataProviderUnsubscribe()
   scoped?.unregister(api)
   hub.remove(store.id)
