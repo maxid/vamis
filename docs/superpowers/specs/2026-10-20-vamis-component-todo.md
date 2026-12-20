@@ -19,7 +19,7 @@
    - `未开始`：未注册，且没有等价能力（属性级能力也算）。
    - `进行中`：已注册或有部分能力，但未达到「实现标准」：占位 / 精简 / 缺 amis 已有能力或文档章节 / 被 P0 kernel（D1–D8）挡住。
    - `已完成`：满足「实现标准」：组件与文档均对标或超越 amis 对等内容。当前 **14 项**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service`）；`page` 因 `pullRefresh` 未接降为进行中。
-4. **进度**是渲染器深度，不是 type 覆盖率（覆盖率 97.9% 见同步状态）。档位：
+4. **进度**是渲染器深度，不是 type 覆盖率（覆盖率 100.0%（189/189）见同步状态）。档位：
    | 进度 | 含义 |
    |------|------|
    | 0% | 未开始 |
@@ -223,7 +223,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `location-picker` | LocationPicker 地理位置 | `/components/form/location-picker` | `/zh-CN/components/form/location-picker` | 进行中 | 25% | **精简**：地址/经/纬三个输入框，无地图 | P0 |
 | `uuid` | UUID 随机 ID | `/components/form/uuid` | `/zh-CN/components/form/uuid` | 进行中 | 70% | 能生成；仍走扁平 name | P0 |
 | `matrix-checkboxes` | MatrixCheckboxes 矩阵勾选 | `/components/form/matrix-checkboxes` | `/zh-CN/components/form/matrix-checkboxes` | 进行中 | 40% | 已注册，行列数据精简 | P0 |
-| `nested-select` | NestedSelect 级联选择器 | `/components/form/nestedselect` | `/zh-CN/components/form/nestedselect` | 进行中 | 48% | 能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 别名未注册 | P0 |
+| `nested-select` | NestedSelect 级联选择器 | `/components/form/nestedselect` | `/zh-CN/components/form/nestedselect` | 进行中 | 48% | 能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 已复用本渲染器注册 | P0 |
 | `input-number` | InputNumber 数字输入 | `/components/form/input-number` | `/zh-CN/components/form/input-number` | 已完成 | 100% | Amis 6.13 文档主路径已对齐：步进/精度/min-max、前后缀与千分位、单位、enhance、大数、resetValue / clearValueOnEmpty、native-number、change/blur/focus、clear/reset/setValue。单位桌面 Overlay / 移动 `VamisPopUp`，深色与 375px 已核；单位弹层键盘 / 整组焦点 glow、聚焦保留 `$111,111%`、enhance 24×32 / 12px、表单域 250ms 去抖已接。对照桌面 / 移动 **11/12**（P0 0，余 Amis 展示串探针）。`themeCss` 是工厂 CustomStyle，本页属性表未列，不挡 100% | P1 |
 | `input-password` | InputPassword 密码 | `/components/form/input-password` | `/zh-CN/components/form/input-password` | 进行中 | 94% | `input-text` 别名；默认 `revealPassword` 显隐钮，`false` 关掉；`review` / `encrypt` 同时支持事件和组件动作，事件 `prevented` / `stopped` 均阻止切换。`readOnly` 落原生 readonly 与 `is-disabled` 皮，保留显隐钮、去掉清除钮；IME 合成结束才写表单。显隐钮 `20×14` / 图标 14 / 横内边距 3，输入内盒 `4×10` / native 23 与 Amis 实测一致。桌面 / 移动 **2/2**、深色 / 375px 已核。缺 `themeCss` | P0 |
 | `picker` | Picker 列表选择器 | `/components/form/picker` | `/zh-CN/components/form/picker` | 进行中 | 99% | 默认 trigger 对齐 Amis 单输入框：tag 内嵌 × / label 点击 itemClick / picker icon，`size` 不锁宽，trigger 满值列。默认弹框按 Amis `Picker.buildSchema()` 生成 CRUD `mode: list`：500px 内容、42.5 行高、brand-10 / brand-4 选中行、15px 列表右缩；`value + primaryField` 回填已有选中，分页切换不覆盖完整 option，source 后到时会用完整 option pool 把 `{id}` 描述符 enrich 成 label；无 bulkActions 不显示普通计数，多选另显示 `Crud-selection`。`modalMode: drawer` 桌面 500px / header 54 / footer 57，375px 全宽；`overflowConfig.maxTagCount` / `displayPosition` / `overflowTagPopover` / `overflowTagPopoverInCRUD`、`itemClearable`、`strictMode`、`staticItemClick` 已接。`pickerSchema` 注入 checkOnItemClick / pickerMode / keepItemSelectionOnPageChange，完整 selectedItems 写回；`change` 写值前派发。CRUD `mode: table/list/cards` 均可通过 same selectedItems 桥接；`table` 的 `children` 行树默认折叠、单分支展开、多选级联，树表 375 / 深色已核；文档主 TOC、内嵌模式、visibleOn 与 maxTagCount 两节均已挂 live schema，mock `/api/mock2/crud/tree` 返回树行；sample 无 perPage 返回全量。对照桌面 / 移动 **8/9**（P0 0；余 1 为 Amis `${selectedValue}` 对比器读数差）。 | P0 |
@@ -589,7 +589,7 @@ flowchart LR
 | `card2` | 数据展示 | 文档无独立页 | 35% | — | — |
 | `words` | 数据展示 | 文档无独立页；limit / 展开 / inTag 已接 | 65% | — | — |
 | `operation` / `column-toggler` | 数据展示 | CRUD 配套 | 50% | `/components/table2` | `/zh-CN/components/table2` |
-| `cell` / `table-cell` / `field` / `list-item-field` | 数据展示 | 缺 `card-item-field`/`cell-field` 别名 | 40% | `/components/table2` | `/zh-CN/components/table2` |
+| `cell` / `table-cell` / `field` / `list-item-field` | 数据展示 | 含 `card-item-field` / `cell-field` 别名 | 40% | `/components/table2` | `/zh-CN/components/table2` |
 | `list-item` / `flex-item` | 布局/展示 | 子节点 type | 40% | `/components/list、/components/flex` | `/zh-CN/components/list、/zh-CN/components/flex` |
 | `users-select` | 数据输入 | **精简**：内置 3 个用户 | 25% | — | — |
 | `icon-picker` / `icon-select` | 数据输入 | **精简**：8 个字符图标 | 25% | — | — |
@@ -603,7 +603,7 @@ flowchart LR
 | `tags` | 数据展示 | 已注册为 Words（`inTag`），不是 `tag` 别名 | 55% | `/components/tag` | `/zh-CN/components/tag` |
 | editor 语言族（`javascript-editor` 等） | 数据输入 | 全部指向 Monaco Editor（含 `js-editor` / `ts-editor`）；`yaml-editor`/`json-editor` 可开 schema 感知 | 85% | `/components/form/editor` | `/zh-CN/components/form/editor` |
 
-同步状态里尚未注册的遗漏（不在侧栏，但影响别名对齐）：`cascader-select`、`card-item-field`、`cell-field`、`navigation`→nav。`map` 已并入 `mapping`、`pager` 已并入 `pagination` 别名；`js-editor` / `ts-editor` 已并入 `editor` 别名。
+同步状态里的 4 项遗漏已补齐（2026-12-20）：`cascader-select`、`card-item-field`、`cell-field`、`navigation`→nav。`map` 已并入 `mapping`、`pager` 已并入 `pagination` 别名；`js-editor` / `ts-editor` 已并入 `editor` 别名。
 
 ---
 

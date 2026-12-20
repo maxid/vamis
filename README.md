@@ -6,7 +6,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
-[![Amis types](https://img.shields.io/badge/Amis%20types-185%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
+[![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
 [![Tests](https://img.shields.io/badge/tests-1841%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
@@ -15,7 +15,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 ![Vamis 编辑器：左侧组件树、中间实时预览、右侧属性与 YAML/JSON](assets/readme/editor.png)
 
 > [!WARNING]
-> **早期 alpha，非百度官方项目，与百度无关联。** 185 / 189 个 Amis type 名称已注册，侧栏组件语义平均 **68%**；适合评估、试用和参与共建，不建议直接用于关键生产。
+> **早期 alpha，非百度官方项目，与百度无关联。** 189 / 189 个 Amis type 名称已注册，侧栏组件语义平均 **68%**；适合评估、试用和参与共建，不建议直接用于关键生产。
 
 ## 为什么是 Vamis
 
@@ -178,9 +178,9 @@ spec:
 
 type 覆盖复算：`pnpm status -- --amis ../amis`。
 
-## 项目状态（2026-12-19）
+## 项目状态（2026-12-20）
 
-- amis type 名称覆盖 **185 / 189（97.9%）**：Vamis 注册 type 160、别名 73、合计 233，Vamis 扩展 48；剩 3 个 type 与 `navigation` 1 个别名。
+- amis type 名称覆盖 **189 / 189（100.0%）**：Vamis 注册 type 161、别名 76、合计 237，Vamis 扩展 48；遗漏 0。
 - 侧栏 155 个组件：已完成 **13**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link`），进行中 142，平均 **68%**（≥80% 71 项、≥50% 114 项）。
 - kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息已接，余 RendererApi 注入；D8 诊断与渲染错误边界已接，可视化 Debug 面板仍缺。
 - 测试：formula 185 + core 1093 + editor 8 + sdk 555 = **1841**，全部通过（含本轮 InputColor 样式守卫修复）；`pnpm typecheck` **0 错误**。工作区有 4 个样式守卫修复代码/测试文件及本轮同步文档未提交。
