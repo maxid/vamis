@@ -1,6 +1,6 @@
 # Amis 只能 React？我用 Vue 3 重写了整套低代码运行时
 
-> 同一份 schema，185/189 个 Amis type，1841 个测试，2264 条并排对照用例。
+> 同一份 schema，189/189 个 Amis type，1841 个测试，2264 条并排对照用例。
 >
 > 利益相关：我是 Vamis 作者。本文是项目首发文，含完整的限制说明。
 
@@ -14,7 +14,7 @@ Amis 是百度开源的 JSON 低代码框架：用一份 schema 描述后台页�
 
 过去三周，我把这套运行时用 Vue 3 重写了一遍，取名 **Vamis**，今天开源 alpha：
 
-- Amis type 名称覆盖 **185 / 189（97.9%）**，剩 3 个 type 和 `navigation` 1 个别名；
+- Amis type 名称覆盖 **189 / 189（100.0%）**，遗漏 0；
 - 侧栏 155 个组件，**语义平均 68%**，`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；
 - `VamisRoot`（Vue）和 `vamis.embed`（任意 HTML）两条入口，同一套内核；
 - YAML 与 JSON 双作者态，信封对齐 LCDP IR；

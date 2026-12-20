@@ -103,7 +103,8 @@ pick(leaf) → selected=[value] + close
 ## 6. 当前状态与缺口
 
 - 已接：options 树、逐列推进、叶子写值、label/path、打开关闭按钮、共享 Overlay Teleport / 外部点击。
-- 未接：source/搜索、多选/onlyChildren/withChildren、cascader-select 别名、事件/动作、键盘/无障碍。
+- 已接：cascader-select 变体已于 2026-12-20 注册（复用本渲染器）。
+- 未接：source/搜索、多选/onlyChildren/withChildren、事件/动作、键盘/无障碍。
 - 对照：TODO 48%；共享遮罩/裁切回归已接，组件桌面 / 移动待重跑。
 
 ## 7. 验收计划与完成度
@@ -127,7 +128,7 @@ pick(leaf) → selected=[value] + close
 
 1. 先补键盘导航（外部点击已走共享 Overlay，不改值模型）。
 2. 再补多选/onlyChildren/withChildren（需定值格式）。
-3. source/搜索/cascader-select 别名最后评估。
+3. source/搜索最后评估。
 
 ---
 

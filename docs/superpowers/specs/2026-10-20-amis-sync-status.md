@@ -1,6 +1,6 @@
 # Vamis × amis 同步状态
 
-- 同步时间：2026-12-19
+- 同步时间：2026-12-20（仅复算 type 覆盖；其余快照仍为 2026-12-19）
 - Vamis 基线：`aa3684f0`（`main`，与 `origin/main` 一致；本轮 fast-forward 27 个提交；工作区有 InputColor 样式守卫修复未提交）
 - amis 基线：`43a33ee06`（本地 `master`，2026-03-18；直连 fetch 成功，`origin/master` 仍为 `b07b9e53a`，2026-12-07，领先 3 个提交；未合并到本地工作树）
 - amis 版本：6.13.0（`packages/amis/package.json`）
@@ -10,7 +10,7 @@
 ## 结论
 
 1. **上游 amis 有新提交，未合入本地对照仓**：直连 `git fetch` 成功（未使用 Surge 代理）。本地 amis `master` 仍为 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交：公式 CEIL/UPPERMONEY 浮点乘法修复、CityArea 移动端直辖区县值保留、Drawer body 顶距 spacer）。未新增或改名 type；本轮覆盖按本地基线统计，未合并/搬运上游，也未据此调整组件百分比。
-2. **type 名称覆盖 185 / 189（97.9%）**：Vamis 注册 type 160 + 别名 73 = 233；还剩 3 个真实 type 和 `navigation` 1 个别名，Vamis 扩展 48。
+2. **type 名称覆盖 189 / 189（100.0%）**：Vamis 注册 type 161 + 别名 76 = 237；遗漏 0，Vamis 扩展 48。2026-12-20 补齐 4 项：`cascader-select` 复用 `NestedSelect` 按变体注册；`card-item-field` / `cell-field` 并入 `cell` 别名；`navigation` 并入 `nav` 别名。
 3. **语义进度（2026-12-19）**：侧栏 155 项已完成 **13**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`）/ 进行中 142 / 未开始 0；按 155 行行值重算均值 **68%**（67.87% 四舍五入；≥80% **71**、≥50% **114**）；分类均：布局 81%、功能 74%、数据输入 66%、数据展示 63%、反馈 92%、其他 58%。`page` 因 `pullRefresh` 未接按新实现标准保持进行中。2026-11-16 打回虚高 80%+（「主路径 + 缺 themeCss」不得进 80）。D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息已接，余 RendererApi 注入；D8 动作 / API / 表达式诊断与渲染错误边界已接，可视化 Debug 面板仍缺。
 4. **主要缺口仍是深度不是数量**：CRUD/表单高级行为、API 高级项、真实预览、编辑器插件未对齐。按文档侧栏拆开的语义进度见 [组件 P0 TODO](./2026-10-20-vamis-component-todo.md)（已注册 ≠ 语义完成）。任务级进度与下一步见仓库根 [CONTEXT.md](../../../CONTEXT.md)。
 
@@ -52,22 +52,26 @@
 | amis type 名 | 176 |
 | amis 独有别名 | 13（另有 2 个别名与 type 同名） |
 | amis 去重合计 | **189** |
-| Vamis 注册 type | 160（`register.ts` + `extras/*`） |
-| Vamis 别名 | 73 |
-| Vamis 合计 | **233** |
-| 交集 | **185** |
-| 覆盖率 | **185 / 189 = 97.9%** |
-| 遗漏 | 4（3 个 type + `navigation` 别名） |
+| Vamis 注册 type | 161（`register.ts` + `extras/*`） |
+| Vamis 别名 | 76 |
+| Vamis 合计 | **237** |
+| 交集 | **189** |
+| 覆盖率 | **189 / 189 = 100.0%** |
+| 遗漏 | 0 |
 | Vamis 扩展 | 48 |
 
-### 3.1 遗漏明细（4）
+### 3.1 遗漏明细（0）
 
-| type | amis 出处 | Vamis 现状 / 建议 |
-|------|-----------|-------------------|
-| `cascader-select` | `Form/NestedSelect.tsx:1118` | `NestedSelect` 已实现多列级联，按变体注册即可 |
-| `card-item-field` | `Card.tsx:859` | 并入 `cell` 别名（与 `list-item-field` 同类） |
-| `cell-field` | `Table2/TableCell.tsx:8` | 并入 `cell` 别名 |
-| `navigation` | `minimal.ts:748`，别名 → `nav` | `nav` 已有，补 alias |
+2026-12-20 已清零。注册落点：
+
+| type | amis 出处 | Vamis 注册 |
+|------|-----------|------------|
+| `cascader-select` | `Form/NestedSelect.tsx:1118` | `packages/vamis/src/register.ts`：独立变体 type，复用 `NestedSelect`（`isFormItem: true`） |
+| `card-item-field` | `Card.tsx:859` | `packages/vamis/src/extras/rest.ts`：`cell` 别名 |
+| `cell-field` | `Table2/TableCell.tsx:8` | `packages/vamis/src/extras/rest.ts`：`cell` 别名 |
+| `navigation` | `minimal.ts:748`，别名 → `nav` | `packages/vamis/src/register.ts`：`nav` 别名 |
+
+静态 schema 补全 / 文档映射同步加入 `schema-type-catalog.ts` / `schema-type-docs.ts`；`navigation` 加入 `SchemaRenderer` 的 `SELF_CLICK_TYPES` 防宿主 click 双派；`cascader-select` 加入表单项与 `schema-path` 叶子清单。
 
 ### 3.2 Vamis 扩展（48）
 
@@ -110,7 +114,7 @@
 
 > 运行时语义与实现顺序见 [语义设计](2026-10-20-vamis-runtime-semantics-design.md)；本节只列同步动作。
 
-1. **补齐 4 个遗漏**：`navigation` 是一行别名；`cascader-select` 复用 `NestedSelect`；`card-item-field` / `cell-field` 并进 `cell`。
+1. **补齐 4 个遗漏（2026-12-20 已完成）**：`navigation` → `nav` 别名；`cascader-select` 复用 `NestedSelect` 变体；`card-item-field` / `cell-field` → `cell` 别名。type 名称覆盖 **189 / 189（100.0%）**；后续转向实现深度与语义对齐。
 2. **提交门禁**：`pnpm typecheck` 已清零；CI（`.github/workflows/ci.yml`）跑 `pnpm test` + `pnpm typecheck`，Pages 构建同样先过 typecheck。后续研发必须保持 0。
 3. **补深度而不是补数量**：
    - CRUD：`autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API；`loadDataOnce` / `quickEdit` / `syncLocation` 已接；

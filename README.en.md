@@ -6,7 +6,7 @@ Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
-[![Amis types](https://img.shields.io/badge/Amis%20types-185%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
+[![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
 [![Tests](https://img.shields.io/badge/tests-1841%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
@@ -15,7 +15,7 @@ Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue
 ![Vamis editor: component tree, live preview, properties and YAML/IR](assets/readme/editor.png)
 
 > [!WARNING]
-> **Early alpha. Unofficial project, not affiliated with Baidu.** 185/189 Amis component types are registered, but average semantic parity across the 155 sidebar components is **68%**. Use it for evaluation and feedback, not for critical production yet.
+> **Early alpha. Unofficial project, not affiliated with Baidu.** 189/189 Amis component types are registered, but average semantic parity across the 155 sidebar components is **68%**. Use it for evaluation and feedback, not for critical production yet.
 
 ## Why Vamis
 
@@ -154,9 +154,9 @@ Playwright mounts the same schema with `amis.embed` and `vamis.embed` side by si
 
 Progress is public: docs pages show implementation percentages, and every task updates `CONTEXT.md`.
 
-## Status (2026-12-19)
+## Status (2026-12-20)
 
-- Amis type names covered: **185 / 189 (97.9%)**. Vamis registers 160 types and 73 aliases (233 total, 48 Vamis extensions); 3 Amis types and the `navigation` alias remain.
+- Amis type names covered: **189 / 189 (100.0%)**. Vamis registers 161 types and 76 aliases (237 total, 48 Vamis extensions); no Amis type names remain.
 - 155 sidebar components: **13 complete** (`container`, `hidden`, `toast`, `dialog`, `spinner`, `select`, `tree-select`, `input-tree`, `transfer`, `input-number`, `static`, `mapping`, `link`), 142 in progress, **68% average** semantic parity (71 at ≥80%, 114 at ≥50%).
 - Kernel D1–D5 P0 landed; D6 P0 (path values / `validateApi` / submit `errors` / `autoFill` / Combo child `api` / InputTable row validation and row-level APIs) is in; D7 registration metadata is in, RendererApi injection remains; D8 diagnostics and the render error boundary are in, the visual debug panel is not.
 - Tests: formula 185 + core 1093 + editor 8 + sdk 555 = **1841 passing** (includes this round's InputColor style-guard fix); `pnpm typecheck` is **0** (CI gate). Four style-guard code/test files and the synced status docs remain uncommitted.
