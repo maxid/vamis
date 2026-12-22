@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, shallowReactive, watch } from 'vue'
+import { computed, onBeforeUnmount, provide, shallowReactive, watch } from 'vue'
 import { compileIrToWidget, jsonToIr } from './ir'
 import { resolveCssVars } from './style'
 import { createDefaultEnv } from './env'
@@ -7,6 +7,8 @@ import { getDefaultLocale, makeTranslator, normalizeLocale, type TranslateFn } f
 import { applySchemaLocale, replaceSchemaText } from './utils/schema-locale'
 import { themeTokens } from './theme'
 import {
+  DebugActiveKey,
+  DebugChainKey,
   provideEnv,
   provideData,
   provideScope,
@@ -14,10 +16,13 @@ import {
   provideOverlayOwner,
   ParentStoreIdKey,
 } from './context'
-import { createScope, parseSearch } from './scope'
+import { createScope, parseSearch, publicScopeData } from './scope'
 import { provideScoped } from './scoped'
 import { provideOverlay } from './overlay'
 import { useRendererHub, createStoreId } from './store/hub'
+import { isVamisDebugEnabled } from './diagnostic'
+import { acquireDebugPanel } from './debug-host'
+import type { DebugDataLevel } from './debug'
 import SchemaRenderer from './SchemaRenderer.vue'
 import type { PlainObject, RendererEnv, SchemaNode, SchemaObject } from './types'
 
@@ -75,6 +80,33 @@ provideScope(rootScope)
 provideData(data)
 const scoped = provideScoped()
 provideOverlay()
+
+const debugActive = computed(() => isVamisDebugEnabled(env))
+provide(DebugActiveKey, debugActive)
+const rootDebugChain = computed<DebugDataLevel[]>(() => {
+  if (!debugActive.value) return []
+  const own = publicScopeData(rootScope.data)
+  return Object.keys(own).length ? [{ data: own }] : []
+})
+provide(DebugChainKey, rootDebugChain)
+
+let releaseDebugPanel: (() => void) | null = null
+watch(
+  debugActive,
+  (enabled) => {
+    if (enabled) {
+      if (!releaseDebugPanel) releaseDebugPanel = acquireDebugPanel()
+    } else if (releaseDebugPanel) {
+      releaseDebugPanel()
+      releaseDebugPanel = null
+    }
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  releaseDebugPanel?.()
+  releaseDebugPanel = null
+})
 
 defineExpose({ scoped })
 

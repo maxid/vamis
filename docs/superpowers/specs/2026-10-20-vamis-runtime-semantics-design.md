@@ -51,14 +51,14 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 | Scope | 显式 `Scope`：根吃 URL query；`page`/`form`/`service`/`crud` 建子域；inherit 节点（含 container `data`）不建域；`__super` / `__prev` / `__changeReason` 已有；接口与表单数据域 `trackExpression` 已接 | 通用 `Scope.track` 去抖仍属 D9；其余 Amis 列表容器尚未全部 `scope: self` |
 | Expression | `evalFormula` + `evalExpression` + `filterTpl` + `evalTemplate` + `resolveValue`，引擎是仓内 `@vamis/formula` | D2 P0：Tpl 对齐 Amis，始终 HTML 插入，插值默认 `|html` 转义，`\|raw` 才不转义；过滤器 `raw/html/json/date/datetime/number/percent/default/truncate/first`。Amis 扩展过滤器（`map`/`bytes` 等）已接 |
 | API | 字符串/对象、method/url/data/headers、GET 拼 query、`normalizePayload` | `requestApi` 已接 sendOn/cache/adaptor/`responseData`/`replaceData`/`messages`/`responseType`/`dataType`/GET `api.data`；page/form/service/select 已接 url 自动刷新。`qsOptions` 常用数组格式已接；全局 adaptor、blob 附件头仍 P1 |
-| Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接；可视化 Debug 面板仍缺 |
+| Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接；可视化 Debug 面板与数据链检查器已接（脱敏 + 开发开关） |
 | Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；Combo 行域 scaffold / 嵌套校验 / 子项 api 已接 |
 | Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展；FormItem `validate` / Form `onValidate` 走 `validateAsync` | Combo 行域 scaffold / 嵌套校验 / 子项 api 已接；InputTable 行内校验 / 行级 add/update/delete API 已接 |
 | CRUD | api/分页/filter/sort/selection/bulkActions/headerToolbar/弹窗编辑；`loadDataOnce` / `syncLocation` / `quickEdit` / 表达式与 `env.trusted` 下 JS 函数 `matchFunc` / `quickSaveApi` / `quickSaveItemApi` / 工具栏关键字已接；filter 是内嵌独立表单域 | `autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序（`drag-toggler`）仍缺 |
 | Renderer | `registerRenderer({type, alias, component, isFormItem, scope, test, weight, isolateScope})`；`isolateScope` 不再向上查 | 无注入 `dispatch` / `reload`；渲染错误边界已接（D8）；未知 type 仍占位 |
 | Extension | core 已接 `registerRenderer` / `registerAction` / `registerFilter` / `addRule` / `registerTheme` / `registerLocale`；SDK 暴露 `registerRenderer` / `addRule` / `registerTheme` / `registerLocale` | SDK 尚未暴露 action/filter 注册与插件生命周期 |
 | Theme/i18n | Tailwind + shadcn token + `registerTheme`；locale 注册、`replaceText` 与 schema 语言覆盖已接 | `className` 对象/模板/`m-t-xs`/`m:`/`pc:` 已解析；`cssVars` + IR `metadata.style` 已接；内置英文覆盖主路径，其余组件文案待抽取 |
-| Diagnostics | `env.onDiagnostic` + 渲染错误边界 | 动作 / API / 表达式 / 未知 type 与动作已接；可视化 Debug 面板待补 |
+| Diagnostics | `env.onDiagnostic` + 渲染错误边界 | 动作 / API / 表达式 / 未知 type 与动作已接；右侧可视化 Debug 面板、数据链检查器与脱敏已接 |
 | IR/作者态 | `UiPage`/`FormDef`/`TableDef` 编译；未知 kind 占位 | `PageDef` 仅透传；YAML 与 JSON 都是一等输入 |
 
 ## 3. 设计原则
@@ -503,7 +503,7 @@ export function usePlugin(plugin: VamisPlugin): void
 | JS SDK | `amis.embed` / `sdk.js` | P0 `vamis.embed` 与 `getComponentByName` / `doAction` 已落地；`updateProps` 支持 locale | D11 | P0 完成 |
 | className/主题 | 对象 + 表达式 + CSS 变量 | `resolveClassName` + `cssVars` + IR `metadata.style` + `registerTheme` 已接；部分 `xxxClassName` 已接 | D12 | 进行中 |
 | i18n | locale/replaceText/覆盖 | 四条主路径已落地；内置英文覆盖表单/校验/选择/日期/分页主路径，其余组件与 RTL 待补 | D12 | 主路径完成 |
-| 诊断 | debug/日志/tracker | 动作 / API / 表达式 / 渲染器诊断与 `env.onDiagnostic` 已接；可视化 Debug 面板仍缺 | D8 | 运行时完成 |
+| 诊断 | debug/日志/tracker | 动作 / API / 表达式 / 渲染器诊断与 `env.onDiagnostic` 已接；可视化 Debug 面板与数据链检查器已接（脱敏、默认关闭） | D8 | 运行时完成 |
 
 ## 17. 路线图
 

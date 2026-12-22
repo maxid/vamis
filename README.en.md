@@ -158,7 +158,7 @@ Progress is public: docs pages show implementation percentages, and every task u
 
 - Amis type names covered: **189 / 189 (100.0%)**. Vamis registers 161 types and 76 aliases (237 total, 48 Vamis extensions); no Amis type names remain.
 - 155 sidebar components: **13 complete** (`container`, `hidden`, `toast`, `dialog`, `spinner`, `select`, `tree-select`, `input-tree`, `transfer`, `input-number`, `static`, `mapping`, `link`), 142 in progress, **68% average** semantic parity (71 at ≥80%, 114 at ≥50%).
-- Kernel D1–D5 P0 landed; D6 P0 (path values / `validateApi` / submit `errors` / `autoFill` / Combo child `api` / InputTable row validation and row-level APIs) is in; D7 registration metadata is in, RendererApi injection remains; D8 diagnostics and the render error boundary are in, the visual debug panel is not.
+- Kernel D1–D5 P0 landed; D6 P0 (path values / `validateApi` / submit `errors` / `autoFill` / Combo child `api` / InputTable row validation and row-level APIs) is in; D7 registration metadata and RendererApi injection are in; D8 diagnostics, the render error boundary, and the visual debug panel with data-chain inspector (redacted, dev-switch gated) are in.
 - Tests: formula 185 + core 1093 + editor 8 + sdk 555 = **1841 passing** (includes this round's InputColor style-guard fix); `pnpm typecheck` is **0** (CI gate). Four style-guard code/test files and the synced status docs remain uncommitted.
 - This sync fast-forwarded 27 commits from `origin/main` to `aa3684f0` (`main` matches `origin/main`). The local reference checkout of Amis remains at `43a33ee06` (6.13.0); `origin/master` is `b07b9e53a` (2026-12-07, 3 commits ahead), fetched directly for inspection but not merged or ported.
 

@@ -182,7 +182,7 @@ type 覆盖复算：`pnpm status -- --amis ../amis`。
 
 - amis type 名称覆盖 **189 / 189（100.0%）**：Vamis 注册 type 161、别名 76、合计 237，Vamis 扩展 48；遗漏 0。
 - 侧栏 155 个组件：已完成 **13**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link`），进行中 142，平均 **68%**（≥80% 71 项、≥50% 114 项）。
-- kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息已接，余 RendererApi 注入；D8 诊断与渲染错误边界已接，可视化 Debug 面板仍缺。
+- kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息与 RendererApi 注入已接；D8 诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器已接（脱敏 + 开发开关）。
 - 测试：formula 185 + core 1093 + editor 8 + sdk 555 = **1841**，全部通过（含本轮 InputColor 样式守卫修复）；`pnpm typecheck` **0 错误**。工作区有 4 个样式守卫修复代码/测试文件及本轮同步文档未提交。
 - 本轮快进合并 `origin/main` 27 个提交至 `aa3684f0`（`main` 与 `origin/main` 一致）。本地参照仓 amis 仍为 `43a33ee06`（6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交），已直连 fetch 查看，未合并/搬运。
 
