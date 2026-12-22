@@ -1,6 +1,7 @@
 import { computed, inject, provide, unref, type ComputedRef, type InjectionKey, type MaybeRef, type Ref } from 'vue'
 import type { ChangeReason, Scope } from './scope'
 import type { PlainObject, RendererEnv, SchemaCollection, SchemaNode, SchemaObject } from './types'
+import type { DebugDataLevel } from './debug'
 
 export const EnvKey: InjectionKey<RendererEnv> = Symbol('vamis-env')
 export const DataKey: InjectionKey<ComputedRef<PlainObject> | Ref<PlainObject>> =
@@ -10,6 +11,8 @@ export const PathKey: InjectionKey<string> = Symbol('vamis-path')
 export const ParentStoreIdKey: InjectionKey<string> = Symbol('vamis-parent-store')
 export const DefinitionsKey: InjectionKey<ComputedRef<Record<string, SchemaObject>>> = Symbol('vamis-definitions')
 export const OverlayOwnerKey: InjectionKey<string> = Symbol('vamis-overlay-owner')
+export const DebugActiveKey: InjectionKey<ComputedRef<boolean>> = Symbol('vamis-debug-active')
+export const DebugChainKey: InjectionKey<ComputedRef<DebugDataLevel[]>> = Symbol('vamis-debug-chain')
 
 let overlayOwnerSeed = 0
 

@@ -16380,3 +16380,408 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
     padding-bottom: 4px;
   }
 }
+
+/* ---- D8 可视化 Debug 面板 / 数据链检查器 ----
+   对齐 Amis 6.13.0 `amis-core/src/utils/debug.tsx` + `amis-ui/scss/components/_debug.scss`：
+   固定深色调试面板（不跟随页面浅/深色换肤）；仅切换钮取页面 --card / --text-color / --primary。
+   浮层固定 z-index 4000，节点高亮框 2000；类名 Vamis 品牌前缀，不搬 .AMISDebug / cxd。 */
+.vamis-debug {
+  --vamis-debug-bg: rgb(39, 40, 33);
+  --vamis-debug-text: rgb(204, 204, 204);
+  --vamis-debug-tab-border: rgb(61, 61, 61);
+  --vamis-debug-active-text: rgb(231, 231, 231);
+  --vamis-debug-clear-bg: rgb(14, 99, 156);
+  --vamis-debug-clear-hover: rgb(17, 119, 187);
+  --vamis-debug-footer-bg: rgb(44, 44, 44);
+  --vamis-debug-scroll-track: rgb(44, 44, 44);
+  --vamis-debug-scroll-thumb: rgb(107, 107, 107);
+  --vamis-debug-scroll-thumb-hover: rgb(147, 147, 147);
+  --vamis-debug-primary: rgb(0, 159, 255);
+  --vamis-debug-resize-hover: rgb(117, 113, 94);
+  --vamis-debug-json-bg: rgb(39, 40, 34);
+  --vamis-debug-json-key: rgb(249, 248, 245);
+  --vamis-debug-json-string: rgb(253, 151, 31);
+  --vamis-debug-json-number: rgb(174, 129, 255);
+  --vamis-debug-json-null: rgb(249, 38, 114);
+  --vamis-debug-json-size: rgb(165, 159, 133);
+  --vamis-debug-json-icon: rgb(102, 217, 239);
+  --vamis-debug-json-border: rgb(73, 72, 62);
+  position: fixed;
+  z-index: 4000;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: 24px;
+  pointer-events: none;
+  color: var(--text-color);
+  font-family: var(--fonts-base-family);
+  font-size: var(--fontSizeBase);
+  line-height: 1.5;
+}
+
+.vamis-debug,
+.vamis-debug *,
+.vamis-debug *::before,
+.vamis-debug *::after {
+  border-style: none;
+  border-color: currentColor;
+}
+
+.vamis-debug h3 {
+  margin: 1em 0;
+  color: inherit;
+  font-size: 1.17em;
+  font-weight: var(--fontWeightNormal);
+  line-height: 1.1;
+}
+
+.vamis-debug .primary {
+  color: var(--vamis-debug-primary);
+}
+
+.vamis-debug.is-expanded {
+  width: 420px;
+  background: var(--vamis-debug-bg);
+  color: var(--vamis-debug-text);
+  box-shadow: rgba(0, 0, 0, 0.24) 0 3px 8px 0;
+}
+
+.vamis-debug.is-expanded .vamis-debug-toggle {
+  display: none;
+}
+
+.vamis-debug.is-left {
+  left: 0;
+}
+
+.vamis-debug-toggle {
+  pointer-events: all;
+  background: var(--card);
+  position: fixed;
+  top: 50%;
+  right: 0;
+  width: 24px;
+  height: 48px;
+  box-shadow:
+    0 4px 6px 0 rgba(8, 14, 26, 0.04),
+    0 1px 10px 0 rgba(8, 14, 26, 0.05),
+    0 2px 4px -1px rgba(8, 14, 26, 0.06);
+  border-radius: var(--radius) 0 0 var(--radius);
+  padding-top: 14px;
+  padding-left: 6px;
+  cursor: pointer;
+}
+
+.vamis-debug-toggle i {
+  color: var(--text-color);
+}
+
+.vamis-debug-toggle:hover i {
+  color: var(--primary);
+}
+
+.vamis-debug-content {
+  pointer-events: all;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.vamis-debug-resize {
+  position: absolute;
+  width: 4px;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  cursor: col-resize;
+}
+
+.vamis-debug-resize:hover {
+  background: var(--vamis-debug-resize-hover);
+}
+
+.vamis-debug.is-left .vamis-debug-resize {
+  left: unset;
+  right: 0;
+}
+
+.vamis-debug-changePosition {
+  position: absolute;
+  font-size: var(--fontSizeXl);
+  right: 40px;
+  top: 2px;
+  cursor: pointer;
+}
+
+.vamis-debug-close {
+  position: absolute;
+  font-size: var(--fontSizeXl);
+  right: var(--gap-sm);
+  top: 2px;
+  cursor: pointer;
+}
+
+.vamis-debug-tab {
+  border-bottom: 1px solid var(--vamis-debug-tab-border);
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.vamis-debug-tab > button {
+  color: inherit;
+  background: inherit;
+  display: inline-block;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  line-height: 29px;
+  padding: 0 var(--gap-md);
+  transition: 0.3s;
+  border-bottom: 1px solid transparent;
+}
+
+.vamis-debug-tab > button:hover {
+  color: var(--vamis-debug-active-text);
+}
+
+.vamis-debug-tab > button.active {
+  color: var(--vamis-debug-active-text);
+  border-bottom-color: var(--vamis-debug-active-text);
+}
+
+.vamis-debug-log,
+.vamis-debug-inspect {
+  height: 100%;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vamis-debug-scroll-thumb) var(--vamis-debug-scroll-track);
+}
+
+.vamis-debug-log::-webkit-scrollbar,
+.vamis-debug-inspect::-webkit-scrollbar {
+  background-color: var(--vamis-debug-scroll-track);
+  width: 16px;
+  height: 16px;
+  border-left: 1px solid var(--vamis-debug-tab-border);
+}
+
+.vamis-debug-log::-webkit-scrollbar-thumb,
+.vamis-debug-inspect::-webkit-scrollbar-thumb {
+  background: var(--vamis-debug-scroll-thumb);
+  background-clip: content-box;
+  border: 4px solid transparent;
+  border-radius: 500px;
+}
+
+.vamis-debug-log::-webkit-scrollbar-thumb:hover,
+.vamis-debug-inspect::-webkit-scrollbar-thumb:hover {
+  background: var(--vamis-debug-scroll-thumb-hover);
+  background-clip: content-box;
+}
+
+.vamis-debug-log {
+  padding: var(--gap-sm);
+}
+
+.vamis-debug-log > button {
+  cursor: pointer;
+  background: var(--vamis-debug-clear-bg);
+  flex-grow: 1;
+  box-sizing: border-box;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 11px;
+  outline: none;
+  text-decoration: none;
+  color: inherit;
+  max-width: 300px;
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.15;
+}
+
+.vamis-debug-log > button:hover {
+  background: var(--vamis-debug-clear-hover);
+}
+
+.vamis-debug-inspect {
+  padding: var(--gap-sm);
+}
+
+.vamis-debug-logLine {
+  overflow-x: hidden;
+}
+
+.vamis-debug-inspectIcon {
+  display: inline;
+  vertical-align: baseline;
+  width: 16px;
+  height: 16px;
+  position: relative;
+  top: 3px;
+  cursor: pointer;
+  margin-right: var(--gap-sm);
+}
+
+.vamis-debug-inspectIcon.is-active {
+  fill: var(--vamis-debug-primary);
+}
+
+.vamis-debug-footer {
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  background: var(--vamis-debug-footer-bg);
+}
+
+.vamis-debug-footer > svg {
+  width: 11px;
+  flex-shrink: 0;
+}
+
+.vamis-debug-footer > input {
+  flex-grow: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--vamis-debug-text);
+  padding: 0;
+  outline: none;
+  height: 100%;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.15;
+}
+
+.vamis-debug-hoverBox {
+  pointer-events: none;
+  position: absolute;
+  outline: 1px dashed rgb(28, 118, 196);
+  z-index: 2000;
+}
+
+.vamis-debug-activeBox {
+  pointer-events: none;
+  position: absolute;
+  outline: 1px solid rgb(28, 118, 196);
+  z-index: 2000;
+}
+
+/* 调试面板内的 JSON 树：按 react-json-view monokai 的排版与色号转写；
+   日志 / 数据链内容本身来自 Vamis 诊断与 Scope，不是 Amis MobX store。 */
+.vamis-debug-json {
+  font-family: monospace;
+  font-size: inherit;
+  line-height: 1.5;
+  background-color: var(--vamis-debug-json-bg);
+  color: var(--vamis-debug-text);
+  cursor: default;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+
+.vamis-debug-json__line {
+  display: block;
+  min-height: 1.5em;
+}
+
+.vamis-debug-json__toggle {
+  display: inline-block;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 1.5em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  vertical-align: top;
+}
+
+.vamis-debug-json__toggle svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  color: var(--vamis-debug-json-icon);
+}
+
+.vamis-debug-json__key {
+  display: inline-block;
+  color: var(--vamis-debug-json-key);
+  letter-spacing: 0.5px;
+  opacity: 0.85;
+  white-space: pre;
+  vertical-align: top;
+}
+
+.vamis-debug-json__colon {
+  display: inline-block;
+  margin-right: 10px;
+  color: inherit;
+}
+
+.vamis-debug-json__brace {
+  color: inherit;
+}
+
+.vamis-debug-json__ellipsis {
+  color: var(--vamis-debug-json-string);
+}
+
+.vamis-debug-json__meta {
+  display: inline-block;
+  padding-left: 10px;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.vamis-debug-json__meta-text {
+  color: var(--vamis-debug-json-size);
+  font-style: italic;
+  margin-right: 6px;
+}
+
+.vamis-debug-json__value {
+  white-space: pre-wrap;
+}
+
+.vamis-debug-json__value.is-string {
+  color: var(--vamis-debug-json-string);
+}
+
+.vamis-debug-json__value.is-number,
+.vamis-debug-json__value.is-boolean {
+  color: var(--vamis-debug-json-number);
+}
+
+.vamis-debug-json__value.is-null {
+  color: var(--vamis-debug-json-null);
+}
+
+.vamis-debug-json__children {
+  margin-left: 6px;
+}
+
+.vamis-debug-json__children > .vamis-debug-json__node {
+  padding: 3px 5px 3px 20px;
+  border-left: 1px solid var(--vamis-debug-json-border);
+}
+
+.vamis-debug-json__closing {
+  min-height: 1.5em;
+}
+
+@media (max-width: 767px) {
+  .vamis-debug {
+    font-size: var(--fontSizeLg);
+  }
+}

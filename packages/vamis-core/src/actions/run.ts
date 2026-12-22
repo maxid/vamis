@@ -6,6 +6,7 @@ import { dataMapping } from '../utils/data-mapping'
 import { printElements } from './print'
 import { createEventDebounce, type EventDebounceConfig } from '../event-debounce'
 import { isVamisDebugEnabled, reportDiagnostic } from '../diagnostic'
+import { pushDebugLog } from '../debug'
 import { publicScopeData, setByPathCopy } from '../scope'
 import { resolveTargets, type ScopedComponent, type ScopedContext } from '../scoped'
 import type { OverlayApi } from '../overlay'
@@ -397,13 +398,16 @@ export async function runAction(action: ActionSchema, ctx: ActionContext): Promi
   }
   const handler = getAction(type)
   const hasTarget = !!(action.componentId || action.componentName || action.target)
-  const debug = isVamisDebugEnabled(ctx.env) && typeof console !== 'undefined' && (!!handler || hasTarget)
+  const debug = isVamisDebugEnabled(ctx.env) && (!!handler || hasTarget)
   if (debug) {
     const args = action.args && typeof action.args === 'object' ? dataMapping(action.args, data) : {}
     const logData = publicScopeData(data)
     delete logData.event
-    console.group?.(`[vamis] run action ${type}`)
-    console.debug(`[${type}] action args, data`, args, logData)
+    pushDebugLog('action', `run action ${type}`, { args, data: logData })
+    if (typeof console !== 'undefined') {
+      console.group?.(`[vamis] run action ${type}`)
+      console.debug(`[${type}] action args, data`, args, logData)
+    }
   }
   let actionResult: unknown = true
   try {
@@ -438,8 +442,23 @@ export async function runAction(action: ActionSchema, ctx: ActionContext): Promi
     return false
   } finally {
     if (debug) {
-      console.debug(`[${type}] action end event`, ctx.event)
-      console.groupEnd?.()
+      if (typeof console !== 'undefined') {
+        console.debug(`[${type}] action end event`, ctx.event)
+        console.groupEnd?.()
+      }
+      pushDebugLog(
+        'action',
+        'action end event',
+        ctx.event
+          ? {
+              type: ctx.event.type,
+              data: ctx.event.data,
+              prevented: ctx.event.prevented,
+              stopped: ctx.event.stopped,
+              context: ctx.event.context,
+            }
+          : undefined,
+      )
     }
   }
 

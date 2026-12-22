@@ -1,9 +1,20 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onErrorCaptured, ref, shallowRef, unref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onErrorCaptured, provide, ref, shallowRef, unref, watch } from 'vue'
 import { rendererScopeMode, resolveRenderer } from './factory'
 import { isDisabled, isVisible } from './formula'
 import { fillsLayoutSlot, resolveClassName, resolveCssVars, resolveInlineStyle, schemaNodeDisplayClass } from './style'
-import { provideData, provideScope, provideValueHost, useData, useDefinitions, useEnv, useScope, useValueHost } from './context'
+import {
+  DebugActiveKey,
+  DebugChainKey,
+  provideData,
+  provideScope,
+  provideValueHost,
+  useData,
+  useDefinitions,
+  useEnv,
+  useScope,
+  useValueHost,
+} from './context'
 import { createRendererApi, provideRendererApi } from './renderer-api'
 import { createScope, type Scope } from './scope'
 import { useScoped } from './scoped'
@@ -15,9 +26,17 @@ import { resolveSchemaRef } from './utils/definitions'
 import { EDITOR_PATH_MIME, useEditorSelection } from './editor-selection'
 import { statusDisabledOf, statusStaticOf, statusVisibleOf } from './status-store'
 import { formItemStatic } from './utils/form-item'
+import {
+  createDebugNodeId,
+  debugDisabled,
+  emptyDebugChain,
+  registerDebugNode,
+  unregisterDebugNode,
+  type DebugDataLevel,
+} from './debug'
 
 import Placeholder from './Placeholder.vue'
-import type { SchemaNode, SchemaObject } from './types'
+import type { PlainObject, SchemaNode, SchemaObject } from './types'
 
 const SELF_CLICK_TYPES = new Set([
   'action',
@@ -55,6 +74,9 @@ const env = useEnv()
 const scoped = useScoped()
 const overlay = useOverlay()
 const form = useFormApi()
+const debugActive = inject(DebugActiveKey, debugDisabled)
+const parentDebugChain = inject(DebugChainKey, emptyDebugChain)
+const debugNodeId = createDebugNodeId()
 const normalized = computed<SchemaObject | null>(() => {
   const schema = props.schema
   if (schema == null || schema === false) return null
@@ -278,6 +300,47 @@ onBeforeUnmount(() => {
 
 const renderError = ref('')
 const schemaPath = computed(() => editorPath.value || normalized.value?.type || '(unknown)')
+/**
+ * D8 数据链检查器：每个节点把自己的公开层（子域 / extraData）叠在父链前面，
+ * `__*` 内部字段不进入层级。关闭调试时 computed 立即返回空，不追踪数据。
+ */
+const debugChain = computed<DebugDataLevel[]>(() => {
+  if (!debugActive.value) return []
+  const own: PlainObject = {}
+  const scope = childScope.value
+  if (scope) {
+    for (const [key, value] of Object.entries(scope.data)) {
+      if (!key.startsWith('__')) own[key] = value
+    }
+  } else if (props.extraData && typeof props.extraData === 'object' && !Array.isArray(props.extraData)) {
+    for (const [key, value] of Object.entries(props.extraData)) {
+      if (!key.startsWith('__')) own[key] = value
+    }
+  }
+  // isolateScope 节点看不到父域，检查器也不能展示不可达的父层。
+  const ancestors = scopeMode.value === 'isolate' && scope ? [] : parentDebugChain.value
+  return Object.keys(own).length ? [{ data: own }, ...ancestors] : ancestors
+})
+provide(DebugChainKey, debugChain)
+watch(
+  debugActive,
+  (enabled) => {
+    if (enabled) {
+      registerDebugNode(debugNodeId, {
+        getName: () =>
+          renderer.value?.name || renderer.value?.type || normalized.value?.type || '(unknown)',
+        getDataChain: () => debugChain.value,
+        getPath: () => schemaPath.value,
+      })
+    } else {
+      unregisterDebugNode(debugNodeId)
+    }
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  unregisterDebugNode(debugNodeId)
+})
 watch(normalized, () => {
   renderError.value = ''
 })
@@ -294,7 +357,7 @@ onErrorCaptured((error) => {
 </script>
 
 <template>
-  <div v-if="renderError" class="vamis-renderer-error" role="alert">
+  <div v-if="renderError" class="vamis-renderer-error" role="alert" :data-debug-id="debugActive ? debugNodeId : undefined">
     <strong>渲染失败：{{ schemaPath }}</strong>
     <span>{{ renderError }}</span>
   </div>
@@ -312,6 +375,7 @@ onErrorCaptured((error) => {
     :data-editor-path="editorPath"
     :data-editor-id="editorId"
     :draggable="canDrag || undefined"
+    :data-debug-id="debugActive ? debugNodeId : undefined"
     :class="[
       'vamis-node',
       fillsLayoutSlot(normalized.type) && !nodeDisplayClass ? 'w-full min-w-0' : '',
