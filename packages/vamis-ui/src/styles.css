@@ -697,6 +697,7 @@
   --radio-button-disabled-checked-border: var(--colors-neutral-line-6);
   --combo-item-gap: var(--gap-xs);
   --combo-items-margin-bottom: var(--gap-sm);
+  --combo-bg-color: var(--card);
   --combo-vertical-border-color: var(--border);
   --combo-vertical-border-width: 1px;
   --combo-vertical-padding: 10px;
@@ -1493,7 +1494,8 @@
     display: inline-block;
     width: auto;
     max-width: none;
-    margin-bottom: 0;
+    /* Amis `.Form-label` 的默认 margin-bottom 8px 在 row 模式仍生效（.Form-item--row 没有覆写）。 */
+    margin-bottom: var(--form-mode-default-label-gap);
     padding-top: var(--form-label-padding-top);
     padding-right: var(--form-row-gutter);
     white-space: nowrap;
@@ -1518,10 +1520,21 @@
     padding-top: var(--form-label-padding-top);
     color: var(--text-muted);
   }
+  .vamis-combo-dragable-tip {
+    color: var(--text-muted);
+    font-size: var(--fontSizeSm);
+    margin-left: var(--gap-xs);
+  }
+  .vamis-combo-dragable-tip:empty {
+    display: none;
+  }
+  .vamis-combo-set-null {
+    margin-top: var(--gap-xs);
+    display: inline-block;
+  }
   .vamis-combo--hor .vamis-combo-item {
     display: flex;
     flex-wrap: nowrap;
-    align-items: flex-start;
   }
   .vamis-combo--hor .vamis-combo-item + .vamis-combo-item {
     margin-top: var(--combo-item-gap);
@@ -1536,6 +1549,53 @@
   .vamis-combo--ver:not(.vamis-combo--no-border) > .vamis-combo-items > .vamis-combo-item:hover {
     border-color: var(--primary);
   }
+  /* Amis `_combo.scss` 垂直项：删除钮绝对定位在右上（默认透明，hover 才显示）。 */
+  .vamis-combo--ver:not(.vamis-combo--no-border)
+    > .vamis-combo-items
+    > .vamis-combo-item
+    > .vamis-combo-del {
+    position: absolute;
+    top: var(--gap-xs);
+    right: var(--gap-xs);
+    height: 21px;
+    margin-left: 0;
+    padding-top: 0;
+    opacity: 0;
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border)
+    > .vamis-combo-items
+    > .vamis-combo-item
+    > .vamis-combo-del
+    svg {
+    margin-top: 2.75px;
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border) .vamis-combo-del-controller {
+    position: absolute;
+    top: var(--gap-xs);
+    right: var(--gap-xs);
+    opacity: 0;
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border)
+    > .vamis-combo-items
+    > .vamis-combo-item:hover
+    > .vamis-combo-del,
+  .vamis-combo--ver:not(.vamis-combo--no-border)
+    > .vamis-combo-items
+    > .vamis-combo-item:hover
+    > .vamis-combo-del-controller {
+    opacity: 1;
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border)
+    > .vamis-combo-items
+    > .vamis-combo-item
+    > .vamis-combo-drag {
+    position: absolute;
+    top: var(--gap-xs);
+    left: -30px;
+    width: auto;
+    height: 22px;
+    padding: 0;
+  }
   .vamis-combo--ver:not(.vamis-combo--no-border).vamis-combo--multiple > .vamis-combo-items {
     margin:
       calc(var(--combo-vertical-gap) * -1)
@@ -1548,14 +1608,24 @@
     > .vamis-combo-item {
     margin: var(--combo-vertical-gap);
   }
+  .vamis-combo--ver:not(.vamis-combo--no-border).is-draggable
+    > .vamis-combo-items
+    > .vamis-combo-item {
+    margin-left: 35px;
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border).is-draggable > .vamis-combo-toolbar {
+    padding-left: 25px;
+  }
   .vamis-combo--ver:not(.vamis-combo--multiple) > .vamis-combo-items {
+    margin-bottom: 0;
+  }
+  .vamis-combo--hor:not(.vamis-combo--multiple) > .vamis-combo-items {
     margin-bottom: 0;
   }
   .vamis-combo-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--gap-sm);
   }
   .vamis-combo-add-group,
   .vamis-combo-item-tag,
@@ -1588,13 +1658,14 @@
     min-width: 96px;
   }
   .vamis-combo-drag {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    flex: 0 0 var(--gap-xl);
-    width: var(--gap-xl);
+    justify-content: normal;
+    flex: 0 0 auto;
+    width: auto;
     height: var(--control-h);
-    margin-right: var(--gap-xs);
+    margin-right: 0;
+    padding: var(--gap-xs) 6px 0 0;
     border: 0;
     background: transparent;
     color: var(--icon-color);
@@ -1604,12 +1675,20 @@
     color: var(--icon-hover-color);
   }
   .vamis-combo-drag svg {
-    width: var(--icon-size);
-    height: var(--icon-size);
+    width: 16px;
+    height: 16px;
+  }
+  .vamis-combo--hor.is-draggable > .vamis-combo-toolbar {
+    padding-left: 24px;
   }
   .vamis-combo--ver .vamis-combo-item {
     display: flex;
-    align-items: flex-start;
+  }
+  .vamis-combo--ver:not(.vamis-combo--no-border) .vamis-combo-item {
+    display: block;
+  }
+  .vamis-combo-item {
+    background: var(--combo-bg-color);
   }
   .vamis-combo-item.is-dragging {
     opacity: 0.45;
@@ -1653,6 +1732,7 @@
     flex-basis: 0;
     flex-grow: 1;
     min-width: 0;
+    margin-right: 12px;
   }
   /* Amis `.Combo-form .Form-item:last-child`：≥sm 清末项底缝。Combo 行不在 `.vamis-form` 里，
      不能靠 Form 那条 last-child。表格 chrome 也不准后代清掉内层 `--form-item-gap`。 */
@@ -1665,9 +1745,6 @@
   .no-grow {
     flex-grow: unset !important;
     flex-basis: unset !important;
-  }
-  .vamis-combo-item:has(.vamis-combo-del, .vamis-combo-del-controller) .vamis-combo-item-inner {
-    margin-right: 12px;
   }
   .vamis-combo-del-controller {
     flex: none;
@@ -2138,6 +2215,10 @@
   max-width: none;
 }
 /* Amis `.InputTable-toolbar` / `&-pager`：底栏新增与分页左右拉开。 */
+.vamis-input-table-wrap > .vamis-table-wrap {
+  /* Amis `.Form-control > .Table { margin-bottom: var(--gap-sm) }`：InputTable 根是 Form-control。 */
+  margin-bottom: var(--gap-sm);
+}
 .vamis-input-table-toolbar {
   display: flex;
   flex-direction: row;
@@ -5646,6 +5727,10 @@
     padding: var(--form-item-mobile-gap) 0;
     gap: 0;
   }
+  /* Amis 窄屏 `.Form-item > .Form-rowInner` 改 block：row 模式标签在上、控件在下（Combo 默认行域）。 */
+  .vamis-form-item--row {
+    display: block;
+  }
   .vamis-combo--hor .vamis-form-row {
     display: block;
     margin: 0;
@@ -5655,7 +5740,7 @@
     width: 100%;
     padding: 0;
   }
-  .vamis-combo--hor .vamis-combo-item {
+  .vamis-combo .vamis-combo-item {
     position: relative;
     align-items: center;
   }
@@ -16053,6 +16138,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   min-height: 41px;
   margin: 0 10px 0 0;
   padding: 10px;
+  gap: 0;
   border: 0;
   border-radius: 4px 4px 0 0;
   background: transparent;
@@ -16061,6 +16147,13 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   font-size: var(--fontSizeBase);
   font-weight: var(--fontWeightNormal);
   line-height: var(--lineHeightBase);
+}
+.vamis-combo-tabs .vamis-combo-tab-del {
+  margin-right: 3px;
+}
+.vamis-combo-tabs .vamis-combo-tab-del svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 .vamis-combo-tabs .vamis-combo-tab[data-state='active'] {
   background: var(--card);

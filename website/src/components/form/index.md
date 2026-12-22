@@ -6,7 +6,7 @@ outline: deep
 # Form 表单
 
 ::: info 实现进度 95% · 进行中
-主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`inheritData`（默认 true；`false` 把上层公开字段摊进本域）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`、`closeDialogOnSubmit`、表单项 `validate` / 表单 `onValidate`（可 Promise；`validate()` 仍同步 boolean，提交与 validate 动作走 `validateAsync`）。不进 100%：InputTable 行内校验、Combo 文档尚未逐章节双站核完。
+主路径已对齐：`initApi` / 提交 API / 校验 / 重置 / 调试、生命周期事件、`rules` 组合校验、`submitOnInit` / `submitOnChange`、`resetAfterSubmit`、`redirect`、`messages`、`trimValues`、`persistData`、`preventEnterSubmit`、`autoFocus`、`static` 切换、`target` / `reload`、`debug`、`canAccessSuperData`（默认 true，只映射同名表单项；父域其它字段不进 debug / 提交）、`inheritData`（默认 true；`false` 把上层公开字段摊进本域）、`horizontal` 比例 / `leftFixed` / `justify` / `labelAlign` / `labelWidth`（表单项 > 表单，horizontal / inline / row 都吃到）、`columnCount`、`validate` / `validateFormItem` / `clearError` 动作与 `outputVar`、`interval` / `silentPolling` / `stopAutoRefreshWhen`、`initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`、`closeDialogOnSubmit`、表单项 `validate` / 表单 `onValidate`（可 Promise；`validate()` 仍同步 boolean，提交与 validate 动作走 `validateAsync`）。不进 100%：InputTable 行内校验（Combo 文档已逐章节双站核完）。
 :::
 
 表单是数据输入的根，主要作用是提交或者展示表单数据。子节点是表单项（`name` 写入表单数据）。提交走 `api` + `env.fetcher`。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。默认吃满布局槽，不必先写 `size` / `w-full`。
@@ -1887,7 +1887,7 @@ onEvent:
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `submit` 事件不会拦掉默认提交；Vamis 先校验并保存，再发事件。
 - 已接 FormItem `validate` / Form `onValidate`（可 Promise；字符串函数体需 `env.trusted`）。`validate()` 仍返回同步 boolean（Combo / `action.required` / Wizard）；`validate` 动作与提交走 `validateAsync`。
-- Combo 独立数据域（scaffold / 行校验 / 子项 api / unique 远程）已接，文档主路径尚未逐章节双站核完。`horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。InputTable 行内校验另刀，不与 Form 混批。
+- Combo 独立数据域（scaffold / 行校验 / 子项 api / unique 远程）已接，文档主路径已逐章节双站核完（2026-12-22）。`horizontal.offset` 对齐 Amis 源码（注释掉未启用）。`primaryField` 对齐 Amis 6.13：类型有，运行时未裁 asyncApi 请求体。InputTable 行内校验另刀，不与 Form 混批。
 - `closeDialogOnSubmit` 已接。对齐 Amis Dialog `handleChildFinished` / 底栏确认：未写或 true 关层，`false` 保持打开。Amis 文档写成「form 里面有且只有一个弹窗」，源码实际是 Dialog 内 Form；Vamis 跟源码。Drawer 不读这个字段。Amis 没有活示例，Vamis 在「提交后行为」补了一份。
 - `inheritData` 已接。默认 true 仍只收本域（同名表单项走 `canAccessSuperData`）。`false` 对齐 Amis WithStore `extendsData === false`：`publicScopeData(parent)` 摊进 store，schema.data 覆盖同名字段；父域后续更新时公开字段盖进本域，表单自有字段留下。Amis「禁用数据链」节没有活示例，Vamis 补了一份 `debug` 页。
 - `promptPageLeave` 已接。脏检测深比较公开数据域（Vamis 原地改 `store.data`，不能用 Amis 的 `savedData !== data` 引用）。`initApi` 首次成功才刷新 pristine，轮询 / `reload` 不刷（轮询回写也会算脏，对齐 Amis `fetchData`）。远程 `api` 保存成功（含 `resetAfterSubmit`）后 `markSaved`，`redirect` 不再弹。默认 env 拦 `jumpTo`；宿主自带 `blockRouting` 时不包。侧栏路由不经 `jumpTo`，文档页切菜单不会拦。没有活示例（行为在关标签 / `url` 跳转，对照探针会点活按钮）。

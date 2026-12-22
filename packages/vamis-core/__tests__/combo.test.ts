@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 const here = dirname(fileURLToPath(import.meta.url))
 const css = readFileSync(resolve(here, '../../vamis-ui/src/styles.css'), 'utf8')
 const comboVue = readFileSync(resolve(here, '../../vamis/src/renderers/form/Combo.vue'), 'utf8')
+const comboNonTabsStart = comboVue.indexOf('v-else', comboVue.indexOf('</Tabs>'))
 
 describe('combo chrome', () => {
   it('matches Amis horizontal item gap and toolbar spacing', () => {
@@ -53,7 +54,7 @@ describe('combo lazyLoad', () => {
     expect(comboVue).toContain(':default-visible="!lazyLoad"')
     const tabsBlock = comboVue.slice(
       comboVue.indexOf('v-if="tabsMode"'),
-      comboVue.indexOf('v-else'),
+      comboNonTabsStart,
     )
     expect(tabsBlock).not.toContain('LazyComponent')
   })
@@ -67,7 +68,7 @@ describe('combo tabs mount', () => {
     expect(comboVue).toContain('unmountOnExit')
     const tabsBlock = comboVue.slice(
       comboVue.indexOf('v-if="tabsMode"'),
-      comboVue.indexOf('v-else'),
+      comboNonTabsStart,
     )
     expect(tabsBlock).toContain(':force-mount="keepComboTab(index)"')
     expect(tabsBlock).toContain(':field-errors="memberErrors[index]"')

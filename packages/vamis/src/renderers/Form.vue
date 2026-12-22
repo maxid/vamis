@@ -976,7 +976,7 @@ provideForm({
       props.schema,
       { ...props.data, ...store.data },
       false,
-      statusStaticOf(props.schema),
+      statusStaticOf(props.schema, { ...props.data, ...store.data }),
     ),
   getValue,
   setValue,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   LazyComponent,
   SchemaRenderer,
@@ -24,16 +24,22 @@ import {
   filterTpl,
   getByPath,
   isEffectiveApi,
+  isDisabled,
+  mergeRowFieldErrors,
+  relativeFormErrors,
   requestApi,
+  resolveClassName,
   resolveValue,
   runOnEvent,
   setPathValue,
+  spreadRowPathErrors,
   tableConditionMatch,
   useEnv,
   useFormApi,
   useOverlay,
   useScope,
   useScoped,
+  type FormHorizontal,
   type SchemaObject,
 } from '@vamis/core'
 import {
@@ -84,6 +90,20 @@ const syncFields = computed(() =>
 const parentData = computed<Record<string, any>>(() => form?.store.data || {})
 const mobileUI = computed(() => props.schema.mobileUI ?? env.mobileUI === true)
 const deleteTip = computed(() => (mobileUI.value ? undefined : env.translate('delete')))
+const nullable = computed(() => props.schema.nullable === true)
+const itemClassName = computed(() => props.schema.itemClassName)
+const itemsWrapperClassName = computed(() => (
+  resolveClassName(props.schema.itemsWrapperClassName, parentData.value)
+))
+const formClassName = computed(() => resolveClassName(props.schema.formClassName, parentData.value))
+const addButtonClassName = computed(() => (
+  resolveClassName(props.schema.addButtonClassName, parentData.value)
+))
+const subFormHorizontal = computed<FormHorizontal | null>(() => (
+  props.schema.subFormHorizontal && typeof props.schema.subFormHorizontal === 'object'
+    ? props.schema.subFormHorizontal as FormHorizontal
+    : null
+))
 const itemMode = computed(() => comboItemMode(props.schema))
 const tabsMode = computed(() => props.schema.tabsMode === true && multiple.value)
 const lazyLoad = computed(
@@ -136,27 +156,62 @@ const rowKeys = ref<string[]>([])
 const activeTab = ref(0)
 const selectedCondition = ref('')
 const uniqueValidatorKey = Symbol('combo-unique')
-const memberErrors = reactive<Record<number, Record<string, string>>>({})
+const localMemberErrors = reactive<Record<number, Record<string, string>>>({})
 
 const rows = computed<Record<string, any>[]>(() => {
   // pipeIn / pipeOut 统一在 useFieldValue(schema) 里处理（Amis wrapControl）。
   const value = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
-  const withDefaults = (row: Record<string, any>) => applyFormItemDefaults(
+  if (flat.value) {
+    const list = flatValues(value)
+    return list.map((item) => withRowDefaults({ flat: item }))
+  }
+  if (multiple.value) {
+    const list = Array.isArray(value) ? (value as Record<string, any>[]) : []
+    return list.map(withRowDefaults)
+  }
+  return [withRowDefaults(value && typeof value === 'object' ? (value as Record<string, any>) : {})]
+})
+function withRowDefaults(row: Record<string, any>) {
+  return applyFormItemDefaults(
     schemaNodesForRow(row).filter(
       (node): node is SchemaObject => !!node && typeof node === 'object' && !Array.isArray(node),
     ),
     row,
   )
-  if (flat.value) {
-    const list = flatValues(value)
-    return list.map((item) => withDefaults({ flat: item }))
-  }
-  if (multiple.value) {
-    const list = Array.isArray(value) ? (value as Record<string, any>[]) : []
-    return list.map(withDefaults)
-  }
-  return [withDefaults(value && typeof value === 'object' ? (value as Record<string, any>) : {})]
+}
+/** 对齐 Amis `getItemsByPath`：combo 路径级错误按行分发到子 NestedFormScope。 */
+const serverMemberErrors = computed<Record<number, Record<string, string>>>(() => {
+  const name = String(props.schema.name || '')
+  if (!name || !form) return {}
+  const relative = relativeFormErrors(form.store.errors, name)
+  if (!Object.keys(relative.fields).length) return {}
+  if (!multiple.value) return { 0: relative.fields }
+  const byRow = spreadRowPathErrors(
+    relative.fields,
+    rows.value.map((_, index) => String(index)),
+  )
+  const out: Record<number, Record<string, string>> = {}
+  for (const [path, bucket] of Object.entries(byRow)) out[Number(path)] = bucket
+  return out
 })
+
+const memberErrors = computed<Record<number, Record<string, string>>>(() => {
+  const out: Record<number, Record<string, string>> = {}
+  const keys = new Set([
+    ...Object.keys(localMemberErrors),
+    ...Object.keys(serverMemberErrors.value),
+  ])
+  for (const raw of keys) {
+    const index = Number(raw)
+    const merged = mergeRowFieldErrors(localMemberErrors[index], serverMemberErrors.value[index])
+    if (merged && Object.keys(merged).length) out[index] = merged
+  }
+  return out
+})
+
+const storedValue = computed(() => (
+  props.schema.name ? fieldApi.getValue(String(props.schema.name)) : undefined
+))
 const perPage = computed(() => {
   const resolved = resolveValue(props.schema.perPage, form?.store.data || {})
   const parsed = Number.parseInt(String(resolved), 10)
@@ -330,7 +385,7 @@ function customDeleteSchema(row: Record<string, any>, index: number): SchemaObje
     type: 'button',
     label: source ? source.label : raw,
     className: ['vamis-combo-del-controller', sourceClass].filter(Boolean).join(' '),
-    disabled: props.disabled === true || source?.disabled === true,
+    disabled: props.disabled === true || isDisabled(source || {}, rowDataAt(row, index)),
     onClick: async (event: Event) => {
       await runDeleteBtnOnClick(source?.onClick, event, index, row)
       await remove(index)
@@ -487,13 +542,13 @@ function syncUniqueErrors() {
     const name = String(field.name || '')
     const duplicated = new Set(comboDuplicateIndexes(rows.value, name))
     rows.value.forEach((_, index) => {
-      const bucket = memberErrors[index]
+      const bucket = localMemberErrors[index]
       if (duplicated.has(index)) {
-        const next = bucket || (memberErrors[index] = {})
+        const next = bucket || (localMemberErrors[index] = {})
         next[name] = message
       } else if (bucket?.[name] === message) {
         delete bucket[name]
-        if (!Object.keys(bucket).length) delete memberErrors[index]
+        if (!Object.keys(bucket).length) delete localMemberErrors[index]
       }
     })
   }
@@ -504,6 +559,29 @@ function persist(next: Record<string, any>[]) {
   if (props.schema.name) fieldApi.setValue(props.schema.name, serializeRows(next))
   syncUniqueErrors()
 }
+
+onMounted(() => {
+  // Amis Combo.handleSingleFormInit：单值模式在 syncDefaultValue !== false 且非 nullable 时
+  // 把内嵌表单初始化出的默认值（含 item 默认值）回写为当前值；空值时即 `{}`。
+  if (
+    multiple.value
+    || nullable.value
+    || props.schema.syncDefaultValue === false
+    || !props.schema.name
+  ) return
+  const stored = storedValue.value
+  const current = stored && typeof stored === 'object' && !Array.isArray(stored)
+    ? stored as Record<string, any>
+    : {}
+  const next = withRowDefaults(current)
+  if (
+    stored
+    && typeof stored === 'object'
+    && !Array.isArray(stored)
+    && JSON.stringify(next) === JSON.stringify(stored)
+  ) return
+  fieldApi.setValue(props.schema.name, next, 'init')
+})
 
 function setComboValue(
   raw: unknown,
@@ -536,28 +614,76 @@ function setComboValue(
   persist([patch])
 }
 
-async function addItemValue(rawItem: unknown) {
-  if (!canAdd.value) return
+async function insertRow(rawItem: unknown, options: { emitAdd?: boolean } = {}) {
+  if (!canAdd.value) return false
   const item = flat.value
     ? { flat: rawItem ?? '' }
     : rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)
       ? { ...(rawItem as Record<string, any>) }
       : {}
-  const next = [...rows.value.map((row) => ({ ...row })), item]
-  rowKeys.value = [...rowKeys.value, comboRowKey()]
+  const current = rows.value.map((row) => ({ ...row }))
+  // Amis addItem：`add` 事件在 push 之前派发，value 是新增前的值，可 preventDefault 拦新增。
+  if (options.emitAdd && props.schema.onEvent && (props.schema.onEvent as Record<string, any>).add) {
+    const before = serializeRows(current)
+    const payload: Record<string, any> = { value: before }
+    if (props.schema.name) payload[String(props.schema.name)] = before
+    const event = await emitComboEvent('add', payload)
+    if (event.prevented) return false
+  }
+  const addTop = props.schema.addattop === true
+  const next = addTop ? [item, ...current] : [...current, item]
+  const key = comboRowKey()
+  rowKeys.value = addTop ? [key, ...rowKeys.value] : [...rowKeys.value, key]
   persist(next)
-  if (perPage.value) page.value = Math.ceil(next.length / perPage.value)
-  activeTab.value = next.length - 1
-  await emitComboEvent('add', {
-    index: next.length - 1,
-    item: next[next.length - 1],
-    value: serializeRows(next),
-    [String(props.schema.name || '')]: serializeRows(next),
-  })
+  if (addTop) {
+    page.value = 1
+    activeTab.value = 0
+  } else {
+    if (perPage.value) page.value = Math.ceil(next.length / perPage.value)
+    activeTab.value = next.length - 1
+  }
+  return true
+}
+
+async function addItemValue(rawItem: unknown) {
+  await insertRow(rawItem)
+}
+
+async function addCondition(condition: SchemaObject) {
+  if (!canAdd.value) return
+  await insertRow(comboRowScaffold(props.schema, { condition, flat: flat.value }))
+}
+
+function conditionAddSchema(): SchemaObject {
+  return {
+    type: 'dropdown-button',
+    label: addLabel.value,
+    level: 'info',
+    size: 'sm',
+    icon: 'plus-fine',
+    closeOnClick: true,
+    btnClassName: addButtonClassName.value,
+    buttons: conditions.value.map((condition) => ({
+      type: 'button',
+      label: condition.label == null ? '' : String(condition.label),
+      onClick: () => {
+        void addCondition(condition)
+        return false
+      },
+    })),
+  }
 }
 
 async function add() {
-  await addItemValue(scaffoldForAdd())
+  await insertRow(scaffoldForAdd(), { emitAdd: !conditions.value.length })
+}
+
+function setNull() {
+  clearMemberErrors()
+  if (props.schema.name) {
+    fieldApi.setValue(props.schema.name, null)
+    form?.setError(String(props.schema.name), '')
+  }
 }
 
 function clearCombo() {
@@ -667,7 +793,7 @@ function keepComboTab(index: number) {
 }
 
 function tabHasError(index: number) {
-  const bucket = memberErrors[index]
+  const bucket = memberErrors.value[index]
   return !!bucket && Object.keys(bucket).length > 0
 }
 
@@ -690,19 +816,25 @@ watch(
 )
 
 function clearMemberErrors() {
-  for (const key of Object.keys(memberErrors)) delete memberErrors[Number(key)]
+  for (const key of Object.keys(localMemberErrors)) delete localMemberErrors[Number(key)]
 }
 
 function applyMemberErrors(failures: { index: number; name: string; path: string; message: string }[]) {
   clearMemberErrors()
   for (const fail of failures) {
     if (fail.path.split('.').length !== 2) continue
-    const bucket = memberErrors[fail.index] || (memberErrors[fail.index] = {})
+    const bucket = localMemberErrors[fail.index] || (localMemberErrors[fail.index] = {})
     bucket[fail.name] = fail.message
   }
 }
 
 function validateMembers() {
+  // Amis Combo.validate：nullable 且当前原始值为假时跳过子项校验（min/max 仍由 FormItem 规则负责）。
+  if (nullable.value && !storedValue.value) {
+    clearMemberErrors()
+    if (props.schema.name) form?.setError(String(props.schema.name), '')
+    return true
+  }
   const failures = rows.value.flatMap((row, index) => {
     const items = schemaNodesForRow(row).filter(
       (node): node is SchemaObject => !!node && typeof node === 'object' && !Array.isArray(node),
@@ -715,9 +847,10 @@ function validateMembers() {
   })
   applyMemberErrors(failures)
   const unique = validateUnique()
-  if (unique !== true) return unique
-  if (!failures.length) return true
-  if (perPage.value) page.value = Math.ceil((failures[0].index + 1) / perPage.value)
+  if (unique === true && !failures.length) return true
+  if (failures.length && perPage.value) {
+    page.value = Math.ceil((failures[0].index + 1) / perPage.value)
+  }
   const message = env.translate('validateFailed')
   if (props.schema.name) form?.setError(String(props.schema.name), message)
   return message
@@ -727,9 +860,7 @@ function validateUnique() {
   syncUniqueErrors()
   for (const field of uniqueFields()) {
     if (comboDuplicateIndexes(rows.value, String(field.name || '')).length) {
-      const message = env.translate('Form.unique')
-      if (props.schema.name) form?.setError(String(props.schema.name), message)
-      return message
+      return false
     }
   }
   return true
@@ -750,14 +881,16 @@ function tabLabel(row: Record<string, any>, index: number) {
 async function selectTab(raw: unknown) {
   const index = Number(raw)
   if (!Number.isInteger(index) || index < 0 || index >= rows.value.length) return
-  activeTab.value = index
-  await emitComboEvent('tabsChange', {
+  const event = await emitComboEvent('tabsChange', {
     key: index,
     index,
     item: rows.value[index],
     value: serializeRows(rows.value),
     [String(props.schema.name || '')]: serializeRows(rows.value),
   })
+  // Amis handleTabSelect：preventDefault 时不切 activeKey。
+  if (event.prevented) return
+  activeTab.value = index
 }
 
 function onPageChange(nextPage: number) {
@@ -874,25 +1007,12 @@ useSortableDrag({
           </span>
         </TabsTrigger>
         <div v-if="canAdd" class="vamis-combo-tabs-add">
-          <Select
+          <SchemaRenderer
             v-if="conditions.length"
-            :model-value="selectedCondition"
-            @update:model-value="selectedCondition = String($event)"
-          >
-            <SelectTrigger class="vamis-combo-condition-trigger">
-              <SelectValue placeholder="选择类型" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="condition in conditions"
-                :key="String(condition.label)"
-                :value="String(condition.label)"
-              >
-                {{ condition.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button type="button" size="default" variant="outline" :disabled="disabled" @click="add">
+            :schema="conditionAddSchema()"
+            :extra-data="parentData"
+          />
+          <Button v-else type="button" size="default" variant="outline" :disabled="disabled" @click="add">
             <VamisIcon name="plus-fine" />
             <span>{{ addLabel }}</span>
           </Button>
@@ -906,7 +1026,7 @@ useSortableDrag({
         :class="{ 'has-error': tabHasError(index) }"
         :force-mount="keepComboTab(index)"
       >
-        <div v-if="keepComboTab(index)" class="vamis-combo-item-inner">
+        <div v-if="keepComboTab(index)" class="vamis-combo-item-inner" :class="formClassName">
           <div
             v-if="conditions.length && schema.typeSwitchable !== false && conditionLabel(row)"
             class="vamis-combo-item-tag"
@@ -935,6 +1055,7 @@ useSortableDrag({
             :index="index"
             :persist="persistCurrent"
             :mode="itemMode"
+            :horizontal="subFormHorizontal"
             :on-radio-change="handleRadioChange"
             :super-data="parentData"
             :can-access-super-data="canAccessSuperData"
@@ -966,9 +1087,10 @@ useSortableDrag({
         multiple && 'vamis-combo--multiple',
         noBorder && 'vamis-combo--no-border',
         draggable && 'is-draggable',
+        disabled && 'is-disabled',
       ]"
     >
-      <div ref="itemsEl" class="vamis-combo-items">
+      <div ref="itemsEl" class="vamis-combo-items" :class="itemsWrapperClassName">
         <div v-if="!rows.length" class="vamis-combo-placeholder">
           {{ env.translate(schema.placeholder || 'placeholder.empty') }}
         </div>
@@ -976,6 +1098,7 @@ useSortableDrag({
           v-for="entry in rowEntries"
           :key="rowKeys[entry.index] || entry.index"
           class="vamis-combo-item"
+          :class="resolveClassName(itemClassName, rowDataAt(entry.row, entry.index))"
           :data-index="entry.index"
         >
           <button
@@ -983,12 +1106,12 @@ useSortableDrag({
             type="button"
             class="vamis-combo-drag"
             aria-label="拖拽排序"
-            :data-tooltip="schema.draggableTip || '拖拽排序'"
+            :data-tooltip="env.translate('Combo.dragDropSort')"
             data-position="top"
           >
             <VamisIcon name="drag-bar" />
           </button>
-          <div class="vamis-combo-item-inner">
+          <div class="vamis-combo-item-inner" :class="formClassName">
             <div
               v-if="
                 conditions.length
@@ -1022,6 +1145,7 @@ useSortableDrag({
                 :index="entry.index"
                 :persist="persistCurrent"
                 :mode="itemMode"
+                :horizontal="subFormHorizontal"
                 :on-radio-change="handleRadioChange"
                 :super-data="parentData"
                 :can-access-super-data="canAccessSuperData"
@@ -1069,32 +1193,20 @@ useSortableDrag({
           class="vamis-combo-add-group"
           :class="{ 'is-block': customAddBlock }"
         >
-          <Select
-            v-if="conditions.length"
-            :model-value="selectedCondition"
-            @update:model-value="selectedCondition = String($event)"
-          >
-            <SelectTrigger class="vamis-combo-condition-trigger">
-              <SelectValue placeholder="选择类型" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="condition in conditions"
-                :key="String(condition.label)"
-                :value="String(condition.label)"
-              >
-                {{ condition.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
           <SchemaRenderer
-            v-if="customAddButton"
+            v-if="conditions.length"
+            :schema="conditionAddSchema()"
+            :extra-data="parentData"
+          />
+          <SchemaRenderer
+            v-else-if="customAddButton"
             :schema="customAddSchema()"
             :extra-data="parentData"
           />
           <Button
             v-else
             class="vamis-combo-add"
+            :class="addButtonClassName"
             type="button"
             size="default"
             variant="outline"
@@ -1105,6 +1217,11 @@ useSortableDrag({
             <span>{{ addLabel }}</span>
           </Button>
         </div>
+        <span v-if="draggable" class="vamis-combo-dragable-tip">{{
+          rowEntries.length > 1 && schema.draggableTip
+            ? env.translate(String(schema.draggableTip))
+            : ''
+        }}</span>
         <Pagination
           v-if="perPage > 0 && rows.length > perPage"
           class="vamis-combo-pager"
@@ -1112,6 +1229,12 @@ useSortableDrag({
           @page-change="onPageChange"
         />
       </div>
+      <a
+        v-if="!multiple && nullable && storedValue"
+        href="#"
+        class="vamis-combo-set-null"
+        @click.prevent="setNull"
+      >{{ env.translate('clear') }}</a>
     </div>
   </FormItem>
 </template>

@@ -89,13 +89,33 @@ function asActions(value: unknown): ActionSchema[] {
   return []
 }
 
-function actionData(action: ActionSchema, ctx: ActionContext): PlainObject {
+function actionBaseData(action: ActionSchema, ctx: ActionContext): PlainObject {
   const base = { ...ctx.data, ...(ctx.event?.data || {}) }
   const extra = action.data && typeof action.data === 'object' ? dataMapping(action.data, base) as PlainObject : {}
-  const mapped = { ...base, ...extra }
+  return { ...base, ...extra }
+}
+
+function actionData(action: ActionSchema, ctx: ActionContext): PlainObject {
+  const mapped = actionBaseData(action, ctx)
   const args = action.args && typeof action.args === 'object' ? dataMapping(action.args, mapped) as PlainObject : {}
   if (action.actionType === 'custom' && action.args?.script != null) args.script = action.args.script
   return { ...mapped, ...args }
+}
+
+/** Amis Action.ts `dataMapping(action.args, mergeData)`：status / visibility 等读映射后的 args。 */
+function resolveActionArgs(action: ActionSchema, ctx: ActionContext): ActionSchema {
+  const raw = action.args
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return action
+  const mapped = dataMapping(raw, actionBaseData(action, ctx)) as PlainObject
+  if (action.actionType === 'custom' && (raw as PlainObject).script != null) {
+    mapped.script = (raw as PlainObject).script
+  }
+  // Amis CmptIgnoreMap：combo / table / list / cards 等把 condition 当行条件表达式交给组件，
+  // 不能在动作层先按父域数据求值成布尔。
+  if (Object.prototype.hasOwnProperty.call(raw, 'condition')) {
+    mapped.condition = (raw as PlainObject).condition
+  }
+  return { ...action, args: mapped }
 }
 
 function feedbackDialog(raw: ActionSchema['feedback']): SchemaObject | null {
@@ -323,8 +343,37 @@ export async function runActions(actions: ActionSchema[] | undefined, ctx: Actio
   }
 }
 
+/**
+ * Amis `Action.ts` 用 `dataMapping(action.componentId, mergeData)` 解析目标：
+ * `componentId: "select_2_${index}"` / `target: "field_${name}"` 这类表达式先求值，
+ * 再交给 status / close / visibility 等内置动作，避免拿原始模板串查不到组件。
+ */
+function resolveActionTargets(action: ActionSchema, data: PlainObject): ActionSchema {
+  const resolve = (raw: unknown): unknown => (
+    typeof raw === 'string' && raw.includes('${') ? filterTpl(raw, data) : raw
+  )
+  const componentId = resolve(action.componentId)
+  const componentName = resolve(action.componentName)
+  if (
+    componentId === action.componentId
+    && componentName === action.componentName
+  ) {
+    return action
+  }
+  return {
+    ...action,
+    componentId,
+    componentName,
+  } as ActionSchema
+}
+
 export async function runAction(action: ActionSchema, ctx: ActionContext): Promise<boolean> {
   const data = actionData(action, ctx)
+  action = resolveActionTargets(action, data)
+  // 状态动作的 `args.value` 直接决定开关，必须先按当前数据求值（对齐 Amis Action.ts dataMapping(args)）。
+  if (action.actionType === 'visibility' || action.actionType === 'usability') {
+    action = resolveActionArgs(action, ctx)
+  }
   // itemAction / clickAction / doAction 等旁路可能绕过 SchemaRenderer，动作入口统一再校验一次。
   if (!isVisible(action, data)) return false
   if (action.expression != null) {

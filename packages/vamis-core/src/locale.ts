@@ -68,8 +68,10 @@ export function makeTranslator(locale?: string): TranslateFn {
 
 registerLocale('zh-CN', {
   'Alert.info': '系统消息',
+  'clear': '清空',
   'Combo.minLength': '组合表单数量不足$1个，请添加更多',
   'Combo.maxLength': '组合表单超出$1个，请删除',
+  'Combo.dragDropSort': '拖拽排序',
   'Combo.type': '类型',
   'Calendar.year': 'YYYY年',
   'Calendar.month': '{{month}}月',
@@ -167,8 +169,10 @@ registerLocale('zh-CN', {
 
 registerLocale('en-US', {
   'Alert.info': 'System Info',
+  'clear': 'Clear',
   'Combo.minLength': 'At least $1 item. Please add more',
   'Combo.maxLength': 'Maximum $1 items. Please delete some',
+  'Combo.dragDropSort': 'Drag to sort',
   'Combo.type': 'Type',
   'Calendar.year': 'YYYY',
   'Calendar.month': '{{month}}',

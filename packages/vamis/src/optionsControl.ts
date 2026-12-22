@@ -625,7 +625,12 @@ export function useOptionsControl(
 
   const api = {
     get name() {
-      return String(schema.value.id || schema.value.name || '')
+      // Amis Scoped.getComponentById 用 `filter(cmpt.props.id, cmpt.props.data) === id`：
+      // 行内 `id: "select_2_${index}"` 要按当前行数据求值后再匹配 componentId。
+      if (schema.value.id != null && schema.value.id !== '') {
+        return filterTpl(String(schema.value.id), data.value)
+      }
+      return String(schema.value.name || '')
     },
     reload: loadOptionsFromSource,
     getData: () => (name.value ? { value: fieldApi.getValue(name.value) } : {}),

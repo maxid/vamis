@@ -169,7 +169,7 @@ props.data + schema.data + initFormStoreData
 
 - TODO：主路径已对齐（initApi / 提交 API / 校验 / 重置 / 调试 / 生命周期事件 / rules / submitOnInit / submitOnChange / resetAfterSubmit / redirect / messages / trimValues / persistData / preventEnterSubmit / autoFocus / static / target / reload / debug / canAccessSuperData / inheritData / 水平比例与 `labelWidth`（表单项 > 表单，horizontal / inline / row） / `columnCount` / `validate` / `validateFormItem` / `clearError` / `interval` / `silentPolling` / `stopAutoRefreshWhen` / `initAsyncApi` / `asyncApi` / `asyncApiFinished` / `affixFooter` / `promptPageLeave` / `closeDialogOnSubmit` / FormItem `validate` / Form `onValidate` / `validateAsync`）。
 - 对照记录：桌面 / 移动 **43/62**（P0 1：`form-default` Amis `rendered=false` 探针；新 `onValidate` 活示例过了）。
-- 缺：InputTable 行内校验（另刀，不与 Form 混批）。Combo 独立域已接，文档尚未逐章节双站核完。
+- 缺：InputTable 行内校验（另刀，不与 Form 混批）。Combo 独立域已接，文档已逐章节双站核完（2026-12-22）。
 - 文档已标：`submit` 事件在 Vamis 是先校验保存后触发，与 Amis 不同；`submitText: ""` / body 自带动作 / `wrapWithPanel: false` 的按钮规则。
 
 ## 7. 验收计划与完成度
@@ -201,7 +201,7 @@ props.data + schema.data + initFormStoreData
 ## 8. 后续
 
 1. Combo 独立域属于 Combo，不在 Form 内硬塞。
-2. 不要把 Form 推到 100%：InputTable 行内校验另刀；Combo 文档尚未逐章节双站核完。异步自定义规则已接。
+2. 不要把 Form 推到 100%：InputTable 行内校验另刀；Combo 文档已逐章节双站核完。异步自定义规则已接。
 
 ---
 

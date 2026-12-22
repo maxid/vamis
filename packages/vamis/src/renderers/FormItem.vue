@@ -147,7 +147,7 @@ const isStatic = computed(() =>
     props.schema,
     itemData.value,
     form?.isStatic?.() === true,
-    statusStaticOf(props.schema),
+    statusStaticOf(props.schema, itemData.value),
   ),
 )
 /** ListSelect 的 `@supportStatic` 自己画已选项，不要收成纯文本。 */

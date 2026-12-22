@@ -10,6 +10,7 @@ import {
   overlayContainerFrom,
   overlayIsMobile,
   provideDropdownMenuItem,
+  resolveClassName,
   resolveIcon,
   dropdownButtonAlign,
   dropdownButtonCloseOnClick,
@@ -185,7 +186,10 @@ onBeforeUnmount(() => {
       :variant="levelToVariant(schema.level)"
       :size="sizeToButtonSize(schema.size, schema.iconOnly === true)"
       :disabled="disabled"
-      :class="schema.block === true ? 'w-full' : undefined"
+      :class="[
+        schema.block === true ? 'w-full' : '',
+        resolveClassName(schema.btnClassName, data),
+      ]"
       @click="onToggle"
     >
       <IconMark v-if="icon.kind !== 'empty'" :icon="icon" img-class="size-4" />

@@ -1,12 +1,12 @@
 # Combo 组合 · `combo` 设计
 
-> 状态：**进行中 79%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/combo) · Amis：`/zh-CN/components/form/combo`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
 ## 0. 一页结论
 
-Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接；`deleteApi` 与行内 `autoFill.api` / `validateApi` 已接；跨页拖拽按当前页偏移映射完整数组，行 key 用组件本地 guid（不写 `$id` 进表单值）；`lazyLoad` 已接（只包多行非 Tabs 的 NestedFormScope）；Tabs 全量挂载已接（`unique` 时所有 pane 立刻挂，否则进过的 pane 不卸）；unique 远程 source / NestedSelect 已接（resolved options 禁用 + 选项耗尽隐藏新增）。Combo.vue 仍小于 Amis `Form/Combo.tsx`，文档主路径尚未逐章节两站核完，保持 79%。
+Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横排、`multiLine`、min/max、`flat`、`draggable`、`perPage`、`conditions`、Tabs、`unique`、`canAccessSuperData` / `syncFields`、行 `index` / `__index`、自定义 `deleteBtn` 和 radio 互斥写回；每行应用 items 默认值，支持 Definitions 条件递归。拖拽、分页、条件、Tabs、唯一验证、父域映射、行序号作用域、自定义增删和 `addItem` / `clear` / `reset` / `setValue` 组件动作已接；`deleteApi` 与行内 `autoFill.api` / `validateApi` 已接；跨页拖拽按当前页偏移映射完整数组，行 key 用组件本地 guid（不写 `$id` 进表单值）；`lazyLoad` 已接（只包多行非 Tabs 的 NestedFormScope）；Tabs 全量挂载已接（`unique` 时所有 pane 立刻挂，否则进过的 pane 不卸）；unique 远程 source / NestedSelect 已接（resolved options 禁用 + 选项耗尽隐藏新增）。2026-12-22 补齐属性表剩余字段：`addattop`、`nullable`（清空按钮 + 空值跳过子项校验）、`subFormMode` / `subFormHorizontal`、`formClassName` / `itemClassName` / `itemsWrapperClassName` / `addButtonClassName`、`draggableTip`；条件分支新增按钮对齐 Amis `dropdown-button`；单值初始化默认 `{}`、`add` 事件新增前值并可 preventDefault、`tabsChange` preventDefault、动态 `componentId` 的 `visibility` 与 `select` id 表达式已对齐。**文档全部章节已逐章双站核完**（桌面 / 375px × 浅 / 深，差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-22-combo-dual-site-verify.md)），保持 80%。
 
 因此本设计文档的重点不是“如何补样式”，而是**先定义 Combo 的数据域/行作用域**，再按能力分批补齐；不要按在线属性表声称已支持。
 
@@ -19,7 +19,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 3. **增删语义**：`add` 追加 `comboRowScaffold`（顶层 / 条件 `scaffold`，flat 回落 `''`）；multiple 删除末行回到 `<空>` 占位；删除/新增必须走同一 persist。
 4. **子 schema**：`items` / `columns` 经 `comboChildSchema` 继承 mode；不要直接拿父 schema 渲染。
 5. **事件/动作**：`add` / `delete` / `dragEnd` / `tabsChange` 已接；`addItem` / `clear` / `reset` / `setValue` 动作已接。`setValue` 走组件 `setData`，其余走 `doAction`。
-6. **与 Form 的关系**：Combo 是表单项，不是独立 Form；不要为多行自建第二套提交/校验；校验/错误仍由 FormItem/Form 承担。
+6. **与 Form 的关系**：Combo 是表单项，不是独立 Form；不要为多行自建第二套提交/校验；校验/错误仍由 FormItem/Form 承担。单值模式初始化时把内嵌表单默认值（空值为 `{}`）回写为表单值，对齐 Amis `handleSingleFormInit`；`nullable` 时跳过该回写与空值子项校验。
 7. **包边界**：无 `<style>`、无直接 fetch；行/项/删除按钮样式走 token。
 
 ### 1.2 边界用例
@@ -32,7 +32,7 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 - 子项 `visibleOn` / `hiddenOn` / `disabled` / `static`
 - 值从外部 setValue/reset 后行数/行数据同步
 - 移动端横向溢出、深色
-- 未接能力的明确降级：无（unique 远程 source / NestedSelect 已接）；进度 79% 是因为尚未逐章节双站核完，不要标 80%
+- 未接能力的明确降级：无（unique 远程 source / NestedSelect 已接）；文档主路径已逐章节双站核完，余差异见验证规格（全局深色 token / 移动字号 / Button 原语 / 文档宿主边框 / Form debug JSON 树）
 
 ### 1.3 优先级
 
@@ -74,9 +74,14 @@ Combo 当前是**主路径实现**：`multiple` 单条/多条、`mode: row` 横�
 | `flat` / 扁平模式 | 扁平字段 | 已接：仅 `multiple + 单字段` 生效，内部字段名映射为 `flat`，输出标量数组；`joinValues` / `delimiter` 可输出拼接字符串 |
 | `scaffold` | 新增默认行 | 已接：顶层与 `conditions[].scaffold` 共用 `comboRowScaffold`；flat 回落空串 |
 | `minLength` / `maxLength` | 行数限制 | 已接：数字、纯变量表达式、运行时增删门控、`Combo.minLength` / `Combo.maxLength` 表单校验；事件 / API 联动未接 |
-| `conditions` / `typeSwitchable` | 行条件分支 | 已接 `test` 匹配、按行 items、类型选择新增和行内切换 |
+| `conditions` / `typeSwitchable` | 行条件分支 | 已接 `test` 匹配、按行 items、类型选择新增和行内切换；新增按钮对齐 Amis `dropdown-button`（info / sm / `closeOnClick` / `btnClassName`） |
 | `deleteBtn` | 自定义删除按钮 | 已接 string / Button；Button 合并 `type: button`，按行求值 `disabledOn`，执行自定义 `onClick(e,index,props)` 后删除当前行 |
 | `addBtn` | 自定义新增按钮 | 已接非 Tabs / 非条件分支对象；合并 `type: button`，保留 Button 属性，`block: true` 时 toolbar、Action 外壳与按钮本体同宽 |
+| `addattop` | 新增项置顶 | 已接：新增（含条件分支 / `addItem` 动作）插到数组与行 key 最前，页码回第 1 页、Tabs 激活第 1 项 |
+| `nullable` | 允许为空 | 已接单值模式：值存在时显示「清空」链接，点击写 `null` 并清错；空值跳过子项校验；`syncDefaultValue:false` 时不做单值默认回写 |
+| `subFormMode` / `subFormHorizontal` | 行内表单排版 | 已接：multiLine 与 tabsMode 走 `subFormMode`（默认 `normal`），`subFormHorizontal` 经 NestedFormScope 的 FormLayout 覆盖祖先 Panel 排版 |
+| `formClassName` / `itemClassName` / `itemsWrapperClassName` / `addButtonClassName` | 类名挂点 | 已接：`formClassName` 落 `.vamis-combo-item-inner`（Vamis 无内嵌 Form 元素）、`itemClassName` 落 `.vamis-combo-item`、`itemsWrapperClassName` 落 `.vamis-combo-items`、`addButtonClassName` 落默认新增按钮 / 条件 dropdown 触发钮 |
+| `draggableTip` | 拖拽提示 | 已接：工具栏 `.vamis-combo-dragable-tip`，多于一条时显示；拖拽手柄 tooltip 固定 `Combo.dragDropSort`（对齐 Amis 源码） |
 
 ### 3.3 事件/动作（目标）
 
@@ -125,6 +130,12 @@ persist ──> fieldApi.setValue(name)
 - `NestedFormScope` 同时 `provideScoped(useScoped())` 与 `provideData(rowData)`。同名 `select_2` 在每行各有局部 registry；行内 `componentName` 命中本行，父级仍可被向上查找，`componentId` 不受隔离影响。OverlayHost 为每层 dialog / drawer 恢复发起动作的 scope，嵌套 InputTable 的“修改”弹框可带入当前行并在确认后回写。
 - `deleteBtn` 的 string / Button 都生成内部 `type: button` schema：string 使用默认文本，Button 保留属性并包裹当前行数据；`disabledOn` 在行上下文求值，原 `onClick` 完成后走同一个 `remove()`。
 - `addBtn` 对象在非 Tabs / 非条件分支时生成内部 `type: button`，默认动作固定走 `add()`；`block: true` 同时给 add-group 和 SchemaRenderer 外壳标记 `is-block`，宽度和 Amis toolbar 一致。
+- 条件分支存在时新增入口渲染 `dropdown-button`（`label` / `level: info` / `size: sm` / `plus-fine` / `closeOnClick` / `buttons` 为各 condition label），菜单项点击按该 condition scaffold 新增；默认按钮 / `addItem` 不再走旧「Select + Button」。
+- `nullable` 单值模式在 `!multiple && nullable && 当前值` 时渲染 `.vamis-combo-set-null`（文案 `clear`），`setNull()` 写 `null` 并清 FormItem 错误；`validateMembers()` 在 `nullable && !raw` 时跳过子项 / unique 校验。
+- `add()`（默认按钮）在 `onEvent.add` 存在时先派发 `add` 事件（`value` / `[name]` 为新增前值，可 `preventDefault` 拦新增）；`addItem` 动作与条件分支 `addItemWith` 不派发 `add`，对齐 Amis。`tabsChange` 先派发、`preventDefault` 时不切 activeKey。
+- 单值初始化：`onMounted` 时若 `multiple:false && !nullable && syncDefaultValue !== false`，把 `withRowDefaults(stored)` 写回表单（空值为 `{}`）；`nullable` 时跳过。
+- 动态 `componentId` / `id` 表达式：`runAction` 先按数据求值 `componentId` / `componentName`，`visibility` / `usability` 的 `args.value` 也先映射；`optionsControl` 的组件名用 `filterTpl(id, data)`，`status-store` 查询同样解析 `id` / `name` 模板（`select_2_${index}`）。`condition` 参数按 Amis `CmptIgnoreMap` 保留原始表达式交给组件行匹配。
+- 新增属性：`formClassName` 落 `.vamis-combo-item-inner`（对应 Amis `.Combo-form`；Vamis 无内嵌 Form 元素，差异表已记）、`itemClassName` / `itemsWrapperClassName` / `addButtonClassName` 走 `resolveClassName`；`draggableTip` 在 toolbar 输出 `.vamis-combo-dragable-tip`，拖拽手柄 tooltip 改用 `Combo.dragDropSort`。
 - 删除按钮桌面使用 `data-tooltip="删除"` + `data-position="bottom"`，对齐 Amis；`mobileUI` 不渲染 hover tooltip。
 - `rowNodes` 每次从 items/columns 派生；`NestedFormScope` 提供行数据与 persist。
 - `handleRadioChange` 仅 multiple 时用 `comboApplyRadio` 写回整列并返回 false 阻止默认 radio 写值。
@@ -136,7 +147,7 @@ persist ──> fieldApi.setValue(name)
 - **flat 余项**：基础标量数组与 joinValues 已接；后续随 conditions / 事件动作再补条件 scaffold 与值迁移策略。
 - **拖拽余项**：已接。页内 Sortable 下标经 `comboDragIndexes` 映射完整数组；行 key 对齐 Amis `this.keys`，不把 `$id` 写进表单值。Amis 6.13 没有拖到下一页的 hover 行为。
 - **tabs 余项**：已接。对齐 Amis Tab `mountOnEnter={!hasUnique}` / `unmountOnExit={false}`：有 `unique` 时全部 pane 立刻 `force-mount` NestedFormScope；否则按行 key 记住进过的 pane，切换后不卸。删除钮仍在 TabsTrigger 上（Amis `Tab.toolbar`）。
-- **唯一校验余项**：已接。ComboUnique 作用在 resolved options：静态 Select、远程 `source`、NestedSelect 树同一套 `disableComboUniqueOptions`；`canAdd` 对齐 Amis ComboStore.addable。
+- **唯一校验余项**：已接。ComboUnique 作用在 resolved options：静态 Select、远程 `source`、NestedSelect 树同一套 `disableComboUniqueOptions`；`canAdd` 对齐 Amis ComboStore.addable。重复提交时行内错误仍为「当前值不唯一」，Combo FormItem 错误对齐 Amis `validateFailed`「表单验证失败」。
 - **子项 api**：已接。`deleteApi` / `deleteConfirmText` 顺序是 `delete` 事件 → confirm → fetcher 成功才 persist。行内 `autoFill.api` / `validateApi` 走 NestedFormScope 自有 fetching，迟到响应在行卸载后丢弃。请求上下文 `comboRowRequestData` 摊成可枚举父域+行字段。
 - **lazyLoad**：已接。`schema.lazyLoad === true && multiple && !tabsMode` 时用共享 `LazyComponent` 包 NestedFormScope；单值 / Tabs 不传，对齐 Amis `renderItems`。拖拽 / 删除 / 条件切换留在外面。
 - **分页/扁平**：分页只影响展示；扁平模式改变值路径，必须先定 schema。
@@ -152,27 +163,28 @@ persist ──> fieldApi.setValue(name)
 
 ## 6. 当前状态与缺口
 
-- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique（含远程 source / NestedSelect）、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验、`deleteApi` / 行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`、Tabs 全量挂载。
-- 未接：文档主路径尚未逐章节双站核完，不把 Combo 标 80%。
-- 对照：桌面 **19/30**、移动 **18/30**（P0 0；余为未接事件 / 动作 / 高级模式与探针）。
-- 进度 79% 与 Amis 能力差距仍在；不要用样式修补代替剩余数据域和动作能力。
+- 已接：multiple 单/多值、items/columns、row 模式、multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique（含远程 source / NestedSelect）、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、四类组件事件、增删、radio 互斥、FormItem 壳、`addItem` / `clear` / `reset` / `setValue` 组件动作、通用 scaffold、行内必填校验、`deleteApi` / 行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`、Tabs 全量挂载、`addattop`、`nullable`、`subFormMode` / `subFormHorizontal`、`formClassName` / `itemClassName` / `itemsWrapperClassName` / `addButtonClassName`、`draggableTip`。
+- 未接：无文档主路径字段缺口；余差异为全局深色 token / 移动字号 / Button 原语 / 文档宿主边框 / Form debug JSON 树（见验证规格 §5）。
+- 对照：桌面 **23/32**、移动 **23/32**（P0 0；9 条为 Amis 侧 rendered/value/toast 探针噪声，逐条分类见验证规格）。
+- 进度 80%：文档全部章节已逐章双站核完（桌面 / 375px × 浅 / 深），剩余可数差异均有 Amis 源码依据。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：4 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis Combo / NestedFormScope / combo 工具已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
+- [x] schema 属性 / 默认值逐项核对
 - [x] 事件 / 动作逐项核对（`addItem` / `clear` / `reset` / `setValue` 已接）
-- [ ] 边界用例逐项核对
+- [x] 边界用例逐项核对
 - [x] 组件页活示例运行、无 console error
 - [x] `pnpm test`（Combo 相关）
 - [x] `pnpm typecheck` 0
 - [x] `pnpm compare --page combo` 桌面
 - [x] `pnpm compare --page combo --mobile`
 - [x] 深色 / 375px 窄屏
+- [x] 双站逐章节截图 / 盒模型 / 计算样式实测（[验证规格](../../../superpowers/specs/component/form/2026-12-22-combo-dual-site-verify.md)）
 
 ### 验收重点
 
@@ -186,8 +198,8 @@ persist ──> fieldApi.setValue(name)
 
 ## 8. 后续
 
-1. Combo unique 远程已接。下一刀是 Form 异步自定义规则 / InputTable 行内校验，不主动做 CRUD。
-2. 不要把 Combo 推到 80%/100%，也不要把 Form 推到 100%。
+1. Combo 文档全部章节已逐章双站核完（80%）。余差异是全局深色 token / 移动字号 / Button 原语 / 文档宿主边框 / Form debug JSON 树，需全局任务处理。
+2. 不要把 Form 推到 100%（InputTable 行内校验另刀）；Combo 若要冲 100%，先处理全局主题与 Form debug JSON 树差异。
 3. 深度修改前继续补 Combo 组件级测试，不要只靠手点。
 
 ---

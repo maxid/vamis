@@ -142,14 +142,14 @@ provideData(data)
 
 const visible = computed(() => {
   if (!normalized.value) return false
-  return statusVisibleOf(normalized.value) ?? isVisible(normalized.value, data.value)
+  return statusVisibleOf(normalized.value, data.value) ?? isVisible(normalized.value, data.value)
 })
 /** Amis `wrap: false`：功能性组件（hidden）没有 DOM 包装，也不能拖拽选中。 */
 const rendererWrap = computed(() => renderer.value?.wrap !== false)
 const disabled = computed(() =>
   props.disabled === true ||
   (normalized.value
-    ? (statusDisabledOf(normalized.value) ?? isDisabled(normalized.value, data.value))
+    ? (statusDisabledOf(normalized.value, data.value) ?? isDisabled(normalized.value, data.value))
     : false),
 )
 function shouldHandleHostEvent(eventName: string): boolean {
