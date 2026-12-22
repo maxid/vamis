@@ -1823,9 +1823,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    padding-top: var(--form-label-padding-top);
+    padding-bottom: var(--form-label-padding-top);
     font-size: var(--fontSizeBase);
     line-height: var(--lineHeightBase, 1.5);
     font-weight: var(--fontWeightNormal);
+    color: var(--text-color);
     word-break: break-word;
     margin-bottom: 0;
   }
@@ -5416,7 +5419,6 @@
 
 .vamis-form-item__label {
   font-size: var(--form-item-font-size);
-  font-weight: var(--fontWeightNormal);
   line-height: calc(var(--form-item-font-size) * var(--lineHeightBase));
   color: var(--form-item-color);
 }
@@ -14460,6 +14462,10 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   line-height: var(--lineHeightBase);
   color: var(--destructive);
 }
+.vamis-form-rest-error {
+  padding: 0;
+  list-style: none;
+}
 
 .vamis-grid-nav__item {
   min-width: 0;
@@ -16297,4 +16303,80 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-crud .vamis-crud-toolbar-item button.is-active {
   border-color: var(--colors-brand-4);
   color: var(--colors-brand-4);
+}
+
+/* FormItem autoFill.showSuggestion 参照录入（Amis `_form.scss Autofill-popOver`）。 */
+.vamis-auto-fill-suggestion {
+  display: block;
+  width: 100%;
+}
+.vamis-auto-fill-suggestion > .vamis-node > .vamis-form-item {
+  margin-bottom: 0;
+}
+.vamis-auto-fill-suggestion .vamis-crud-body {
+  margin-bottom: 0;
+}
+.vamis-auto-fill-suggestion .vamis-crud thead tr {
+  border-bottom: 1px solid var(--border);
+}
+.vamis-auto-fill-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow, 0 1px 2px 0 rgba(0, 0, 0, 0.05));
+}
+.vamis-auto-fill-panel__body {
+  padding: 12px;
+}
+.vamis-auto-fill-panel__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.vamis-auto-fill-popover {
+  border: none;
+  min-width: 320px;
+  max-width: 640px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.15);
+}
+
+@media (min-width: 768px) {
+  .vamis-auto-fill-suggestion .vamis-crud thead th {
+    height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .vamis-auto-fill-suggestion .vamis-crud-filter .vamis-form-item {
+    padding: 0;
+  }
+  .vamis-auto-fill-panel {
+    border: 0;
+    box-shadow: none;
+  }
+  .vamis-auto-fill-panel__footer {
+    padding: 0 12px 12px;
+    border-top: 0;
+  }
+  .vamis-auto-fill-panel__footer > button {
+    flex: 1 1 0;
+  }
+  .vamis-auto-fill-suggestion .vamis-crud tbody tr,
+  .vamis-auto-fill-suggestion .vamis-crud tbody td {
+    height: 43px;
+  }
+  .vamis-auto-fill-suggestion .vamis-crud tbody td {
+    padding-top: 10.5px;
+    padding-bottom: 10.5px;
+  }
+  .vamis-form-static {
+    min-height: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
 }

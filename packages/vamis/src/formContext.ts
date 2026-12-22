@@ -31,6 +31,8 @@ export interface FormContext {
   isStatic?: () => boolean
   getValue: (name: string) => unknown
   setValue: (name: string, value: unknown, reason?: ChangeReason) => void
+  /** 批量写值：对齐 Amis `onBulkChange`（一次写入后派一次 change）。autoFill 用。 */
+  setValues?: (values: PlainObject, reason?: ChangeReason) => void
   submit: (closeDialog?: boolean) => Promise<boolean>
   reset: () => void
   clear: () => void
@@ -153,6 +155,8 @@ export function useFieldValue(schema?: MaybeRefOrGetter<SchemaObject | undefined
       },
     })
 
+  let base: FieldValueApi
+
   if (form?.registerFlushHook && lazy) {
     form.registerFlushHook(lazy.flush)
     onBeforeUnmount(() => {
@@ -160,7 +164,7 @@ export function useFieldValue(schema?: MaybeRefOrGetter<SchemaObject | undefined
       form.unregisterFlushHook?.(lazy.flush)
       lazy.dispose()
     })
-    return {
+    base = {
       getValue(name) {
         tick.value
         return name ? lazy.get(name) : undefined

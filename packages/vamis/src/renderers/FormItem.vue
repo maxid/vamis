@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Label, cn } from '@vamis/ui'
 import {
   SchemaRenderer,
+  autoFillConfig,
   filterTpl,
   formHorizontalItemClass,
   formHorizontalLabelClass,
@@ -18,6 +19,7 @@ import {
   formLabelAlignOf,
   formLabelWidthCss,
   isControlSize,
+  overlayContainerFrom,
   resolveClassName,
   statusStaticOf,
   compileSchemaValidate,
@@ -25,9 +27,12 @@ import {
   useData,
   useEnv,
   useScoped,
+  type AutoFillMode,
   type SchemaObject,
 } from '@vamis/core'
 import { useFieldValue, useForm, useFormLayout } from '../formContext'
+import { autoFillSuggestionValues } from '../formAutoFill'
+import AutoFillSuggestion from './form/AutoFillSuggestion.vue'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -40,6 +45,81 @@ const data = useData()
 const env = useEnv()
 const scoped = useScoped()
 const schemaValidateKey = Symbol('schema-validate')
+const rootEl = ref<HTMLElement | null>(null)
+const autoFill = computed(() => autoFillConfig(props.schema))
+const showSuggestion = computed(() => autoFill.value?.showSuggestion === true)
+const suggestionOpen = ref(false)
+const suppressFocusOpen = ref(false)
+const suggestionMode = computed<AutoFillMode>(() => autoFill.value?.mode || 'popOver')
+const suggestionContainer = computed(() =>
+  overlayContainerFrom(
+    { popOverContainerSelector: autoFill.value?.popOverContainerSelector },
+    env,
+  ),
+)
+const suggestionPosition = computed(
+  () => autoFill.value?.placement || autoFill.value?.position,
+)
+let suggestionTimer: ReturnType<typeof setTimeout> | undefined
+
+function openSuggestion(trigger: 'change' | 'focus' | 'blur') {
+  const cfg = autoFill.value
+  if (!cfg || !cfg.showSuggestion || cfg.trigger !== trigger) return
+  if (suggestionOpen.value || isStatic.value || props.schema.disabled === true) return
+  suggestionOpen.value = true
+}
+
+function onItemFocusIn() {
+  if (showSuggestion.value && autoFill.value?.trigger === 'focus') {
+    if (suppressFocusOpen.value) return
+    openSuggestion('focus')
+  }
+}
+
+function onItemPointerDown() {
+  suppressFocusOpen.value = false
+}
+
+function onItemFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget as Node | null
+  if (!next || !rootEl.value?.contains(next)) suppressFocusOpen.value = false
+  if (!showSuggestion.value || autoFill.value?.trigger !== 'blur') return
+  if (next && rootEl.value?.contains(next)) return
+  openSuggestion('blur')
+}
+
+watch(
+  () => (props.schema.name ? field.getValue(String(props.schema.name)) : undefined),
+  (value, prev) => {
+    if (!showSuggestion.value || autoFill.value?.trigger !== 'change') return
+    if (Object.is(value, prev)) return
+    if (suggestionTimer) clearTimeout(suggestionTimer)
+    suggestionTimer = setTimeout(() => {
+      suggestionTimer = undefined
+      openSuggestion('change')
+    }, 250)
+  },
+)
+
+function onSuggestionConfirm(selection: unknown) {
+  suggestionOpen.value = false
+  suppressFocusOpen.value = true
+  const filled = autoFillSuggestionValues(props.schema, itemData.value, selection)
+  if (!Object.keys(filled).length) return
+  if (form?.setValues) {
+    form.setValues(filled, 'input')
+    return
+  }
+  for (const [key, next] of Object.entries(filled)) {
+    if (!key || key.startsWith('__')) continue
+    field.setValue(key, next, 'action')
+  }
+}
+
+function onSuggestionCancel() {
+  suggestionOpen.value = false
+  suppressFocusOpen.value = true
+}
 
 async function runItemSchemaValidate() {
   const name = String(props.schema.name || '')
@@ -56,6 +136,8 @@ if (form?.registerPendingValidator && props.schema.validate) {
   form.registerPendingValidator(schemaValidateKey, runItemSchemaValidate)
 }
 onBeforeUnmount(() => {
+  if (suggestionTimer) clearTimeout(suggestionTimer)
+  suggestionTimer = undefined
   form?.unregisterPendingValidator?.(schemaValidateKey)
 })
 
@@ -126,22 +208,6 @@ const labelWidthVarStyle = computed(() => {
   const width = labelWidthStyle.value?.width
   return width ? { '--form-item-label-width': width } : undefined
 })
-const labelClass = computed(() => {
-  const h = horizontalConfig.value
-  return cn(
-    resolveClassName(props.schema.className, itemData.value),
-    resolveClassName(props.schema.labelClassName, itemData.value),
-    h ? formHorizontalLabelClass(h, labelAlign.value) : '',
-  )
-})
-const valueClass = computed(() => {
-  const h = horizontalConfig.value
-  return h ? formHorizontalValueClass(h) : ''
-})
-const inputClass = computed(() => resolveClassName(props.schema.inputClassName, itemData.value))
-const descriptionClass = computed(() =>
-  resolveClassName(props.schema.descriptionClassName, itemData.value),
-)
 const isStatic = computed(() =>
   formItemStatic(
     props.schema,
@@ -149,6 +215,45 @@ const isStatic = computed(() =>
     form?.isStatic?.() === true,
     statusStaticOf(props.schema, itemData.value),
   ),
+)
+const labelClass = computed(() => {
+  const h = horizontalConfig.value
+  const staticLabel = isStatic.value
+    && props.schema.staticLabelClassName != null
+    && props.schema.staticLabelClassName !== ''
+  const labelAuthor = staticLabel
+    ? resolveClassName(props.schema.staticLabelClassName, itemData.value)
+    : resolveClassName(props.schema.labelClassName, itemData.value)
+  return cn(
+    isStatic.value && props.schema.staticClassName ? '' : resolveClassName(props.schema.className, itemData.value),
+    labelAuthor,
+    h ? formHorizontalLabelClass(h, labelAlign.value) : '',
+  )
+})
+const valueClass = computed(() => {
+  const h = horizontalConfig.value
+  return h ? formHorizontalValueClass(h) : ''
+})
+const inputClass = computed(() => {
+  if (
+    isStatic.value
+    && props.schema.staticInputClassName != null
+    && props.schema.staticInputClassName !== ''
+  ) {
+    return resolveClassName(props.schema.staticInputClassName, itemData.value)
+  }
+  return resolveClassName(props.schema.inputClassName, itemData.value)
+})
+const descriptionClass = computed(() =>
+  resolveClassName(props.schema.descriptionClassName, itemData.value),
+)
+/** Amis FormItem：isStatic 且有 staticClassName 时替换根节点 className。 */
+const itemStaticClass = computed(() =>
+  isStatic.value
+  && props.schema.staticClassName != null
+  && props.schema.staticClassName !== ''
+    ? resolveClassName(props.schema.staticClassName, itemData.value)
+    : '',
 )
 /** ListSelect 的 `@supportStatic` 自己画已选项，不要收成纯文本。 */
 const ownsStatic = computed(() => props.schema.type === 'list-select')
@@ -190,10 +295,14 @@ const paintLabel = computed(() => {
 
 <template>
   <div
+    ref="rootEl"
     class="vamis-form-item"
-    :class="[itemLayoutClass, { 'is-error': !!error, 'vamis-form-item--has-label-width': !!labelWidthStyle }]"
+    :class="[itemLayoutClass, itemStaticClass, { 'is-error': !!error, 'vamis-form-item--has-label-width': !!labelWidthStyle }]"
     :style="labelWidthVarStyle"
     :data-name="schema.inputOnly ? undefined : schema.name"
+    @focusin="onItemFocusIn"
+    @focusout="onItemFocusOut"
+    @pointerdown="onItemPointerDown"
   >
     <Label
       v-if="paintLabel"
@@ -255,5 +364,17 @@ const paintLabel = computed(() => {
         v-html="descriptionHtml"
       />
     </div>
+    <AutoFillSuggestion
+      v-if="suggestionOpen"
+      :schema="schema"
+      :data="itemData"
+      :mode="suggestionMode"
+      :target="rootEl"
+      :container="suggestionContainer"
+      :position="suggestionPosition"
+      :offset="autoFill?.offset"
+      @confirm="onSuggestionConfirm"
+      @cancel="onSuggestionCancel"
+    />
   </div>
 </template>

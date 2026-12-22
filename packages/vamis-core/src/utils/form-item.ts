@@ -388,7 +388,104 @@ export function autoFillApi(schema: SchemaObject): SchemaApi | undefined {
   return api == null ? undefined : (api as SchemaApi)
 }
 
-/** `showSuggestion` 是参照录入弹层，不在本轮。有 api 用 fillMapping，否则整份当映射。 */
+export type AutoFillMode = 'popOver' | 'dialog' | 'drawer'
+export type AutoFillTrigger = 'change' | 'focus' | 'blur'
+
+export interface FormAutoFillConfig {
+  raw: PlainObject
+  showSuggestion: boolean
+  api?: SchemaApi
+  /** 对齐 Amis `loadAutoUpdateData(api, ctx, silent)`：格式错误提示静默。 */
+  silent: boolean
+  fillMapping: PlainObject | null
+  trigger: AutoFillTrigger
+  mode: AutoFillMode
+  multiple: boolean
+  defaultSelection: unknown
+  labelField?: string
+  valueField?: string
+  columns: SchemaObject[]
+  filter?: SchemaObject
+  size?: string
+  position?: string
+  placement?: string
+  offset: [number, number]
+  popOverContainerSelector?: string
+  popOverClassName?: string
+}
+
+function autoFillObject(schema: SchemaObject): PlainObject | null {
+  const raw = schema.autoFill
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  return raw as PlainObject
+}
+
+/**
+ * 解析 autoFill 家族配置。`autoFill.silent` 与 `autoFill.api.silent`
+ * 任一为 true 都静默；都未写时对齐 Amis Item.tsx 会提示一次格式错误。
+ */
+export function autoFillConfig(schema: SchemaObject): FormAutoFillConfig | null {
+  const raw = autoFillObject(schema)
+  if (!raw) return null
+  const apiRaw = raw.api && typeof raw.api === 'object' && !Array.isArray(raw.api)
+    ? (raw.api as PlainObject)
+    : null
+  const showSuggestion = raw.showSuggestion === true
+  const silent = typeof raw.silent === 'boolean'
+    ? raw.silent || apiRaw?.silent === true
+    : apiRaw?.silent === true
+  const triggerRaw = String(raw.trigger || 'change')
+  const trigger: AutoFillTrigger = triggerRaw === 'focus' || triggerRaw === 'blur'
+    ? triggerRaw
+    : 'change'
+  const modeRaw = String(raw.mode || 'popOver')
+  const mode: AutoFillMode = modeRaw === 'dialog' || modeRaw === 'drawer' ? modeRaw : 'popOver'
+  const columns = Array.isArray(raw.columns) ? (raw.columns as SchemaObject[]) : []
+  const filter = raw.filter && typeof raw.filter === 'object' && !Array.isArray(raw.filter)
+    ? (raw.filter as SchemaObject)
+    : undefined
+  const offsetRaw = Array.isArray(raw.offset)
+    ? raw.offset
+    : raw.offset && typeof raw.offset === 'object'
+      ? [(raw.offset as PlainObject).x, (raw.offset as PlainObject).y]
+      : [0, 0]
+  const offset: [number, number] = [
+    Number(offsetRaw[0]) || 0,
+    Number(offsetRaw[1]) || 0,
+  ]
+  const fillMapping = raw.fillMapping && typeof raw.fillMapping === 'object' && !Array.isArray(raw.fillMapping)
+    ? (raw.fillMapping as PlainObject)
+    : null
+  return {
+    raw,
+    showSuggestion,
+    api: raw.api == null ? undefined : (raw.api as SchemaApi),
+    silent,
+    fillMapping,
+    trigger,
+    mode,
+    multiple: raw.multiple === true,
+    defaultSelection: raw.defaultSelection,
+    labelField: typeof raw.labelField === 'string' && raw.labelField ? raw.labelField : undefined,
+    valueField: typeof raw.valueField === 'string' && raw.valueField ? raw.valueField : undefined,
+    columns,
+    filter,
+    size: typeof raw.size === 'string' && raw.size ? raw.size : undefined,
+    position: typeof raw.position === 'string' && raw.position ? raw.position : undefined,
+    placement: typeof raw.placement === 'string' && raw.placement ? raw.placement : undefined,
+    offset,
+    popOverContainerSelector:
+      typeof raw.popOverContainerSelector === 'string' && raw.popOverContainerSelector
+        ? raw.popOverContainerSelector
+        : undefined,
+    popOverClassName:
+      typeof raw.popOverClassName === 'string' && raw.popOverClassName
+        ? raw.popOverClassName
+        : undefined,
+  }
+}
+
+/** 有 api 用 fillMapping，否则整份当映射。showSuggestion 走参照录入，不走自动填充。 */
 export function autoFillMapping(schema: SchemaObject): PlainObject | null {
   const raw = schema.autoFill
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null

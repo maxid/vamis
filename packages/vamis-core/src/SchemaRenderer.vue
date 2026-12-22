@@ -12,7 +12,8 @@ import { cancelEventDebounce, createVamisEvent, eventEvalData, runOnEvent } from
 import { reportDiagnostic } from './diagnostic'
 import { resolveSchemaRef } from './utils/definitions'
 import { EDITOR_PATH_MIME, useEditorSelection } from './editor-selection'
-import { statusDisabledOf, statusVisibleOf } from './status-store'
+import { statusDisabledOf, statusStaticOf, statusVisibleOf } from './status-store'
+import { formItemStatic } from './utils/form-item'
 
 import Placeholder from './Placeholder.vue'
 import type { SchemaNode, SchemaObject } from './types'
@@ -177,7 +178,21 @@ const editorDrop = computed(
   () => !!editor && editorPath.value != null && editor.dropPath?.value === editorPath.value,
 )
 const canDrag = computed(() => !!editor && !!editorPath.value)
-const nodeClass = computed(() => resolveClassName(normalized.value?.className, data.value))
+const formItemStaticClass = computed(() => {
+  const schema = normalized.value
+  if (!schema || !renderer.value?.isFormItem) return false
+  if (schema.staticClassName == null || schema.staticClassName === '') return false
+  return formItemStatic(
+    schema,
+    data.value,
+    form?.isStatic?.() === true,
+    statusStaticOf(schema, data.value),
+  )
+})
+const nodeClass = computed(() => {
+  if (formItemStaticClass.value) return ''
+  return resolveClassName(normalized.value?.className, data.value)
+})
 const nodeDisplayClass = computed(() => schemaNodeDisplayClass(normalized.value, data.value))
 const nodeStyle = computed(() => ({
   ...resolveCssVars(

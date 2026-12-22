@@ -22,6 +22,8 @@ export interface FormApiLike {
   validateAsync?(extraRequired?: string[]): Promise<boolean>
   validateItem?(name: string): FormItemValidateResult
   doAction?(action: unknown, ctx?: PlainObject): Promise<void> | void
+  /** 表单级 static（含 actions static/nonstatic 覆盖）。FormItem staticClassName 用。 */
+  isStatic?(): boolean
 }
 
 export const FormApiKey: InjectionKey<FormApiLike> = Symbol('vamis-form-api')

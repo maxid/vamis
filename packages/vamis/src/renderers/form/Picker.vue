@@ -533,6 +533,8 @@ async function loadSource() {
     if (Array.isArray(resolved)) remoteOptions.value = resolved
     return
   }
+  // embed 内嵌 CRUD 自己会请求 source；不要在 Picker 外层再拉一次。
+  if (embed.value) return
   if (!isEffectiveApi(source, viewData.value)) return
   try {
     const result = await requestApi(source, {

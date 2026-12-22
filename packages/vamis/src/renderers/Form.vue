@@ -6,16 +6,13 @@ import {
   apiMessage,
   applyServerErrors,
   asArray,
-  autoFillApi,
   autoFillMapping,
-  autoFillRow,
   clearHiddenFormValues,
   collectFormItems,
   createObject,
   createStoreId,
   createVamisEvent,
   eventEvalData,
-  dataMapping,
   evalExpression,
   filterTpl,
   formAsyncFinished,
@@ -45,6 +42,7 @@ import {
   runOnEvent,
   setPathValue,
   statusStaticOf,
+  unmatchedFormErrorMessages,
   syncFormItemsOnTrack,
   syncInheritedParentData,
   until,
@@ -65,6 +63,7 @@ import {
 } from '@vamis/core'
 import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, cn } from '@vamis/ui'
 import { provideForm, useForm } from '../formContext'
+import { runAutoFillRequest } from '../formAutoFill'
 import { provideActionLoading } from '../actionLoadingContext'
 import { registerWizardValidate } from '../wizardGate'
 import FormRow from './form/FormRow.vue'
@@ -355,6 +354,15 @@ const formSpinnerSchema = computed<SchemaObject>(() => ({
   overlay: true,
   loadingConfig: props.schema.loadingConfig,
 }))
+/** Amis Form-restError：路径 key 没落到实际 FormItem 时在表单底部列出。 */
+const restErrors = computed(() =>
+  unmatchedFormErrorMessages(
+    store.errors,
+    asArray(body.value)
+      .map((node) => resolveSchemaRef(node, definitions?.value))
+      .filter((node): node is SchemaObject => !!node),
+  ),
+)
 const labelWidthStyle = computed(() => {
   const w = props.schema.labelWidth
   if (w == null || w === '' || w === false) return undefined
@@ -455,27 +463,34 @@ async function runValidateApi(item: SchemaObject): Promise<boolean> {
   return true
 }
 
-async function runAutoFill(item: SchemaObject, value: unknown) {
-  const mapping = autoFillMapping(item)
-  const name = String(item.name || '')
-  if (!mapping || !name) return
-  const api = autoFillApi(item)
-  if ((item.options || item.source || item.autoComplete) && !api) return
-  let ctx: Record<string, unknown> = { ...store.data, [name]: value, __term: value }
-  if (api && isEffectiveApi(api, ctx)) {
-    const result = await requestApi(api, { env, data: ctx, reason: 'reload' })
-    if (result.skipped || !result.ok) return
-    const row = autoFillRow(result.data)
-    if (!row) return
-    ctx = createObject(store.data, { ...row, items: [row] })
-  }
-  const filled = dataMapping(mapping, ctx)
-  if (!filled || typeof filled !== 'object' || Array.isArray(filled)) return
-  for (const [key, next] of Object.entries(filled as Record<string, unknown>)) {
+function applyFormBulkValues(values: Record<string, unknown>, reason: ChangeReason = 'input') {
+  let changed = false
+  for (const [key, next] of Object.entries(values || {})) {
     if (!key || key.startsWith('__')) continue
+    if (Object.is(getPathValue(store.data, key), next)) continue
     setPathValue(store.data, key, next)
-    scope.value?.set(key, next, 'input')
+    scope.value?.set(key, next, reason)
+    if (store.errors[key]) delete store.errors[key]
+    changed = true
   }
+  if (changed) void emitFormEvent('change')
+  return changed
+}
+
+async function runAutoFill(item: SchemaObject, value: unknown) {
+  const name = String(item.name || '')
+  if (!name) return
+  await runAutoFillRequest({
+    schema: item,
+    name,
+    value,
+    env,
+    buildRequestData: (extra) => ({ ...store.data, ...extra }),
+    buildResultContext: (_ctx, row) => createObject(store.data, { ...row, items: [row] }),
+    applyValues: (values) => {
+      applyFormBulkValues(values)
+    },
+  })
 }
 
 function setError(name: string, message: string) {
@@ -917,6 +932,7 @@ const formApi = {
   context: scoped,
   getValue,
   setValue,
+  setValues: applyFormBulkValues,
   reset,
   clear,
   clearErrors,
@@ -937,6 +953,13 @@ const formApi = {
   submit,
   validate,
   validateAsync,
+  isStatic: () =>
+    formItemStatic(
+      props.schema,
+      { ...props.data, ...store.data },
+      false,
+      statusStaticOf(props.schema, { ...props.data, ...store.data }),
+    ),
 }
 
 const formOnValidateKey = Symbol('form-on-validate')
@@ -971,13 +994,7 @@ provideForm({
   horizontal: formHorizontalFromSchema(props.schema),
   labelAlign: props.schema.labelAlign === 'left' ? 'left' : 'right',
   labelWidth: props.schema.labelWidth,
-  isStatic: () =>
-    formItemStatic(
-      props.schema,
-      { ...props.data, ...store.data },
-      false,
-      statusStaticOf(props.schema, { ...props.data, ...store.data }),
-    ),
+  isStatic: formApi.isStatic,
   getValue,
   setValue,
   submit,
@@ -1126,8 +1143,14 @@ onBeforeUnmount(() => {
               aria-hidden="true"
             />
           </template>
+          <ul
+            v-if="store.errors.__form || restErrors.length"
+            class="vamis-form__error vamis-form-rest-error"
+          >
+            <li v-if="store.errors.__form">{{ store.errors.__form }}</li>
+            <li v-for="(message, i) in restErrors" :key="i">{{ message }}</li>
+          </ul>
         </CardContent>
-        <p v-if="store.errors.__form" class="vamis-form__error">{{ store.errors.__form }}</p>
         <div
           v-if="showActionBar"
           :class="footerWrapClass"
@@ -1170,6 +1193,13 @@ onBeforeUnmount(() => {
               aria-hidden="true"
             />
           </template>
+          <ul
+            v-if="store.errors.__form || restErrors.length"
+            class="vamis-form__error vamis-form-rest-error"
+          >
+            <li v-if="store.errors.__form">{{ store.errors.__form }}</li>
+            <li v-for="(message, i) in restErrors" :key="i">{{ message }}</li>
+          </ul>
         </div>
         <div v-if="showActionBar" :class="cn(actionsClass, 'flex gap-2 border-t-0 pt-3')">
           <template v-if="hasCustomActions">
