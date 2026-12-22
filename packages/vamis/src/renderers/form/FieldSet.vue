@@ -2,11 +2,12 @@
 import { computed, ref } from 'vue'
 import { VamisCaret } from '@vamis/ui'
 import { SchemaRenderer, asArray, filterTpl, useData, type SchemaObject } from '@vamis/core'
-import { provideForm, useForm } from '../../formContext'
+import { provideForm, provideFormLayout, useForm, useFormLayout } from '../../formContext'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const data = useData()
 const parentForm = useForm()
+const parentLayout = useFormLayout()
 const collapsable = computed(() => props.schema.collapsable === true)
 const collapsed = ref(props.schema.collapsed === true)
 const open = computed(() => !collapsable.value || !collapsed.value)
@@ -15,9 +16,17 @@ const body = computed(() => asArray(props.schema.body || props.schema.controls))
 const titleText = computed(() => headingText(collapsed.value ? props.schema.collapseTitle : undefined))
 const mode = computed(() => {
   const next = props.schema.subFormMode || props.schema.mode
-  return next ? String(next) : parentForm?.mode
+  return next ? String(next) : parentForm?.mode || parentLayout?.mode
 })
 
+provideFormLayout({
+  get mode() {
+    return mode.value
+  },
+  get horizontal() {
+    return parentLayout?.horizontal
+  },
+})
 if (parentForm) {
   provideForm({
     ...parentForm,

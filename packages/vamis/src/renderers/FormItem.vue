@@ -27,13 +27,14 @@ import {
   useScoped,
   type SchemaObject,
 } from '@vamis/core'
-import { useFieldValue, useForm } from '../formContext'
+import { useFieldValue, useForm, useFormLayout } from '../formContext'
 
 const props = defineProps<{
   schema: SchemaObject
 }>()
 
 const form = useForm()
+const formLayout = useFormLayout()
 const field = useFieldValue()
 const data = useData()
 const env = useEnv()
@@ -82,7 +83,7 @@ const error = computed(() =>
 const required = computed(() => formItemRequired(props.schema, itemData.value))
 const layout = computed(() => {
   if (props.schema.inline === true) return 'inline'
-  return props.schema.mode || form?.mode || 'normal'
+  return props.schema.mode || formLayout?.mode || form?.mode || 'normal'
 })
 const inline = computed(() => layout.value === 'inline')
 const horizontal = computed(() => layout.value === 'horizontal')
@@ -98,7 +99,7 @@ const itemLayoutClass = computed(() => {
   if (inline.value) return 'vamis-form-item--inline'
   if (row.value) return 'vamis-form-item--row'
   if (horizontal.value) {
-    const h = formHorizontalOf(props.schema, form?.horizontal)
+    const h = formHorizontalOf(props.schema, formLayout?.horizontal ?? form?.horizontal)
     return cn(
       'vamis-form-item--horizontal',
       hideLabel.value && 'vamis-form-item--no-label',
@@ -115,7 +116,9 @@ const sizeName = computed(() =>
       : '',
 )
 const horizontalConfig = computed(() =>
-  horizontal.value ? formHorizontalOf(props.schema, form?.horizontal) : null,
+  horizontal.value
+    ? formHorizontalOf(props.schema, formLayout?.horizontal ?? form?.horizontal)
+    : null,
 )
 const labelAlign = computed(() => formLabelAlignOf(props.schema, form?.labelAlign))
 const labelWidthStyle = computed(() => formLabelWidthCss(props.schema, form?.labelWidth))

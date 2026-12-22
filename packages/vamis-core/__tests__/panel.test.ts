@@ -5,6 +5,7 @@ import {
   panelBody,
   panelCollapsible,
   panelFooter,
+  panelFooterPresent,
   panelHeader,
   panelShowBody,
   panelShowHeading,
@@ -26,6 +27,16 @@ describe('panel heading', () => {
     expect(panelTitle({ header: '自定义头', title: '面板标题' })).toBeUndefined()
     expect(panelShowHeading({ header: { type: 'tpl', tpl: '头' } })).toBe(true)
   })
+
+  it('uses Amis truthy checks for header / title', () => {
+    // Amis Panel.tsx：header ? ... : title ? ...；空数组 header 为 truthy，0 / '' / false 不是。
+    expect(panelHeader({ header: [] })).toEqual([])
+    expect(panelShowHeading({ header: [], title: '标题' })).toBe(true)
+    expect(panelTitle({ header: [], title: '标题' })).toBeUndefined()
+    expect(panelTitle({ title: 0 })).toBeUndefined()
+    expect(panelTitle({ title: '0' })).toBe('0')
+    expect(panelShowHeading({ title: 0 })).toBe(false)
+  })
 })
 
 describe('panel body / footer / actions', () => {
@@ -39,6 +50,16 @@ describe('panel body / footer / actions', () => {
   it('reads footer nodes', () => {
     expect(panelFooter({ footer: '底部' })).toEqual(['底部'])
     expect(panelFooter({})).toEqual([])
+  })
+
+  it('treats truthy footer as present (including empty array)', () => {
+    // Amis `footer && footerDoms.push(...)`：空数组也会生成 footer div，空串 / false / 0 不生成。
+    expect(panelFooterPresent({ footer: [] })).toBe(true)
+    expect(panelFooterPresent({ footer: '底部' })).toBe(true)
+    expect(panelFooterPresent({ footer: '' })).toBe(false)
+    expect(panelFooterPresent({ footer: false })).toBe(false)
+    expect(panelFooterPresent({ footer: 0 })).toBe(false)
+    expect(panelFooterPresent({})).toBe(false)
   })
 
   it('defaults action type to button like Amis render', () => {
@@ -59,6 +80,9 @@ describe('panel affixFooter / collapsible', () => {
     expect(panelAffixFooter({})).toBe(false)
     expect(panelAffixFooter({ affixFooter: true })).toBe(true)
     expect(panelAffixFooter({ affixFooter: 'always' })).toBe(true)
+    expect(panelAffixFooter({ affixFooter: false })).toBe(false)
+    // Amis 用三元 truthy 判断（`affixFooter ? 'Panel-fixedBottom' : ''`）
+    expect(panelAffixFooter({ affixFooter: 'yes' })).toBe(true)
   })
 
   it('keeps collapsible opt-in', () => {

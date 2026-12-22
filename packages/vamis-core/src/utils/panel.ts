@@ -16,14 +16,14 @@ function toNodes(node: unknown): SchemaNode[] {
 
 export function panelHeader(schema: unknown): SchemaCollection | undefined {
   const header = asRecord(schema).header
-  if (header == null || header === false) return undefined
+  if (!header) return undefined
   return header as SchemaCollection
 }
 
 export function panelTitle(schema: unknown): unknown {
   if (panelHeader(schema) != null) return undefined
   const title = asRecord(schema).title
-  if (title === false || title == null || title === '') return undefined
+  if (!title) return undefined
   return title
 }
 
@@ -44,6 +44,11 @@ export function panelFooter(schema: unknown): SchemaNode[] {
   return toNodes(asRecord(schema).footer)
 }
 
+/** Amis `footer && footerDoms.push(...)`：空数组也算写了 footer，空串 / false / null 不算。 */
+export function panelFooterPresent(schema: unknown): boolean {
+  return Boolean(asRecord(schema).footer)
+}
+
 export function panelActions(schema: unknown): SchemaObject[] {
   const raw = asRecord(schema).actions
   if (!Array.isArray(raw)) return []
@@ -62,8 +67,8 @@ export function panelActions(schema: unknown): SchemaObject[] {
 }
 
 export function panelAffixFooter(schema: unknown): boolean {
-  const value = asRecord(schema).affixFooter
-  return value === true || value === 'always'
+  // Amis Panel.tsx `affixFooter ? 'Panel-fixedBottom' : ''`，按 truthy 判定（类型仍是 boolean | 'always'）。
+  return Boolean(asRecord(schema).affixFooter)
 }
 
 export function panelCollapsible(schema: unknown): boolean {

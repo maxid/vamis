@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormHorizontal } from '@vamis/core'
-import { provideForm, useForm } from '../formContext'
+import { provideForm, provideFormLayout, useForm, useFormLayout } from '../formContext'
 
 const props = defineProps<{
   mode?: string
@@ -8,14 +8,31 @@ const props = defineProps<{
 }>()
 
 const parent = useForm()
+const parentLayout = useFormLayout()
+function mergedMode() {
+  return props.mode || parent?.mode || parentLayout?.mode
+}
+function mergedHorizontal() {
+  return props.horizontal || parentLayout?.horizontal || parent?.horizontal
+}
 if (parent && (props.mode || props.horizontal)) {
   provideForm({
     ...parent,
     get mode() {
-      return props.mode || parent.mode
+      return mergedMode()
     },
     get horizontal() {
-      return props.horizontal || parent.horizontal
+      return mergedHorizontal()
+    },
+  })
+}
+if (props.mode || props.horizontal) {
+  provideFormLayout({
+    get mode() {
+      return mergedMode()
+    },
+    get horizontal() {
+      return mergedHorizontal()
     },
   })
 }

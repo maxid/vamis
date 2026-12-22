@@ -41,6 +41,25 @@ export function provideForm(ctx: FormContext) {
   provide(FormContextKey, ctx)
 }
 
+/**
+ * 局部表单排版（Panel / FieldSet / 列级 `mode` / `horizontal`）：
+ * 独立于 FormContext，没有祖先 Form 时 font 控件也能拿到 Amis `formMode` / `formHorizontal`。
+ */
+export interface FormLayout {
+  mode?: string
+  horizontal?: FormHorizontal | null
+}
+
+export const FormLayoutKey: InjectionKey<FormLayout> = Symbol('vamis-form-layout')
+
+export function provideFormLayout(layout: FormLayout) {
+  provide(FormLayoutKey, layout)
+}
+
+export function useFormLayout(): FormLayout | undefined {
+  return inject(FormLayoutKey, undefined)
+}
+
 /** 切断祖先 Form，给 QuickEdit 浮层草稿用。Teleport 仍走 provide 链。 */
 export function isolateFormContext() {
   provide(FormContextKey, undefined as unknown as FormContext)

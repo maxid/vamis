@@ -10,35 +10,54 @@ import {
   panelBody,
   panelCollapsible,
   panelFooter,
+  panelFooterPresent,
   panelHeader,
-  panelShowBody,
   panelShowHeading,
   panelThemeClass,
   panelTitle,
   resolveClassName,
   useCustomStyle,
   useData,
+  useEnv,
   type CustomStyleClassName,
   type SchemaObject,
 } from '@vamis/core'
-import { provideForm, useForm } from '../formContext'
+import { provideForm, provideFormLayout, useForm, useFormLayout } from '../formContext'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
 const parentForm = useForm()
-const collapsed = ref(false)
+const parentLayout = useFormLayout()
+const env = useEnv()
+const collapsible = computed(() => panelCollapsible(props.schema))
+const mobileUI = computed(() => {
+  const explicit = props.schema.mobileUI
+  if (explicit === true) return true
+  if (explicit === false) return false
+  return env.mobileUI === true
+})
+// Amis Panel 构造函数：mobileUI && collapsible 初始收起。
+const collapsed = ref(mobileUI.value && collapsible.value)
 
 const subFormMode = computed(() => {
   const mode = props.schema.subFormMode
-  return mode ? String(mode) : parentForm?.mode
+  return mode ? String(mode) : parentForm?.mode ?? parentLayout?.mode
 })
 const subFormHorizontal = computed(() => {
   const horizontal = props.schema.subFormHorizontal
-  return horizontal && typeof horizontal === 'object' && !Array.isArray(horizontal)
-    ? horizontal
-    : parentForm?.horizontal
+  if (horizontal && typeof horizontal === 'object' && !Array.isArray(horizontal)) return horizontal
+  return parentForm?.horizontal ?? parentLayout?.horizontal
 })
 
+// 没有祖先 Form 时也把局部排版传给 Panel 子项（Amis 的 formMode / formHorizontal 子 props）。
+provideFormLayout({
+  get mode() {
+    return subFormMode.value
+  },
+  get horizontal() {
+    return subFormHorizontal.value
+  },
+})
 if (parentForm) {
   provideForm({
     ...parentForm,
@@ -61,13 +80,12 @@ const titleText = computed(() => {
   return ''
 })
 const showHeading = computed(() => panelShowHeading(props.schema))
-const showBody = computed(() => panelShowBody(props.schema))
 const body = computed(() => panelBody(props.schema))
 const footer = computed(() => panelFooter(props.schema))
+const footerPresent = computed(() => panelFooterPresent(props.schema))
 const actions = computed(() => panelActions(props.schema))
 const affixFooter = computed(() => panelAffixFooter(props.schema))
-const collapsible = computed(() => panelCollapsible(props.schema))
-const showFooterWrap = computed(() => actions.value.length > 0 || footer.value.length > 0)
+const showFooterWrap = computed(() => actions.value.length > 0 || footerPresent.value)
 const headingClass = computed(() => resolveClassName(props.schema.headerClassName, data.value))
 const headingControlClass = computed(() =>
   resolveClassName(props.schema.headerControlClassName, data.value),
@@ -86,15 +104,20 @@ const actionsControlClass = computed(() =>
 )
 const footerWrapClass = computed(() => resolveClassName(props.schema.footerWrapClassName, data.value))
 const themeClass = computed(() => panelThemeClass(props.schema, data.value))
+// Amis `headerClassName || 'Panel-heading'` 等：作者给了区域类就替换默认皮肤类。
+const defaultHeadingClass = computed(() => (headingClass.value ? '' : 'vamis-panel-heading'))
+const defaultBodyClass = computed(() => (bodyClass.value ? '' : 'vamis-panel-body'))
+const defaultFooterClass = computed(() => (footerClass.value ? '' : 'vamis-panel-footer'))
+const defaultActionsClass = computed(() => (actionsClass.value ? '' : 'vamis-panel-footer'))
 
 // 对齐 Amis Panel：themeCss 的 classNames 映射与权重（Amis 用 `.cxd-Panel-heading`，
-// 本仓不搬 cxd 前缀，用真实存在的 data 属性得到同样的特异性）。
+// 本仓不搬 cxd 前缀，用默认皮肤类得到同样的特异性与替换语义）。
 const PANEL_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
   { key: 'baseControlClassName' },
   { key: 'bodyControlClassName' },
   {
     key: 'headerControlClassName',
-    weights: { default: { suf: '[data-vamis-panel-heading]' } },
+    weights: { default: { suf: '.vamis-panel-heading' } },
   },
   { key: 'titleControlClassName' },
   { key: 'footerControlClassName' },
@@ -121,8 +144,9 @@ function toggle() {
       :class="[
         headingClass,
         headingControlClass,
+        defaultHeadingClass,
         customThemeClass('headerControlClassName'),
-        collapsible ? 'is-collapsible' : '',
+        collapsible && header == null ? 'is-collapsible' : '',
       ]"
     >
       <template v-if="header != null">
@@ -136,22 +160,29 @@ function toggle() {
           <SchemaRenderer v-if="titleIsSchema" :schema="title as SchemaObject" />
           <template v-else>{{ titleText }}</template>
         </h3>
-        <button
+        <span
           v-if="collapsible"
-          type="button"
-          data-vamis-panel-arrow
-          :data-collapsed="collapsed ? 'true' : undefined"
+          data-vamis-panel-arrow-wrap
+          role="button"
+          tabindex="0"
+          :aria-expanded="collapsed ? 'false' : 'true'"
           aria-label="折叠"
           @click="toggle"
+          @keydown.enter.prevent="toggle"
+          @keydown.space.prevent="toggle"
         >
-          <VamisIcon name="chevron-down" width="12" height="12" />
-        </button>
+          <VamisIcon
+            name="down-arrow-bold"
+            data-vamis-panel-arrow
+            :data-collapsed="collapsed ? 'true' : undefined"
+          />
+        </span>
       </template>
     </div>
     <div
-      v-if="showBody && !collapsed"
+      v-if="!collapsed"
       data-vamis-panel-body
-      :class="[bodyClass, bodyControlClass, customThemeClass('bodyControlClassName')]"
+      :class="[bodyClass, bodyControlClass, defaultBodyClass, customThemeClass('bodyControlClassName')]"
     >
       <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
     </div>
@@ -164,14 +195,14 @@ function toggle() {
       <div
         v-if="actions.length"
         data-vamis-panel-actions
-        :class="[actionsClass, actionsControlClass]"
+        :class="[actionsClass, actionsControlClass, defaultActionsClass]"
       >
         <SchemaRenderer v-for="(node, i) in actions" :key="i" :schema="node" />
       </div>
       <div
-        v-if="footer.length"
+        v-if="footerPresent"
         data-vamis-panel-footer
-        :class="[footerClass, actionsControlClass]"
+        :class="[footerClass, actionsControlClass, defaultFooterClass]"
       >
         <SchemaRenderer v-for="(node, i) in footer" :key="i" :schema="node" />
       </div>
