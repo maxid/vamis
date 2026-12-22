@@ -1,19 +1,35 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import {
   SchemaRenderer,
+  apiMessage,
   asArray,
+  compileCrudMatchFuncResult,
   countVisibleTagsByWidth,
   createStoreId,
   createVamisEvent,
+  crudApplyColumnFilters,
+  crudApplyFilters,
+  crudQuickSaveData,
+  crudQuickSaveItemData,
+  crudRowDiff,
+  crudRowsToCsv,
   evalExpression,
   eventEvalData,
+  filterTarget,
+  filterTpl,
   getByPath,
+  getQuickEditApi,
   hydrateSelectedOptions,
   isApiOutdated,
+  isEffectiveApi,
   isFormItemType,
+  isVisible,
   overlayContainerFrom,
+  quickEditConfig,
+  quickEditEnabled,
   requestApi,
+  resolveClassName,
   runOnEvent,
   setByPathCopy,
   tableBuildRows,
@@ -21,6 +37,9 @@ import {
   useEnv,
   useRendererHub,
   useScoped,
+  type PlainObject,
+  type Payload,
+  type SchemaApi,
   type SchemaObject,
   type TableRowNode,
 } from '@vamis/core'
@@ -35,9 +54,11 @@ import {
   TableRow,
   VamisCaret,
   VamisClose,
-  VamisIcon,
+  VamisTableIcon,
 } from '@vamis/ui'
 import Cards from './Cards.vue'
+import CrudPerPageSelect from './data/CrudPerPageSelect.vue'
+import QuickEditHost from './QuickEditHost.vue'
 import Pagination from './Pagination.vue'
 import PopOverHost from './PopOverHost.vue'
 import Spinner from './Spinner.vue'
@@ -52,6 +73,7 @@ import {
   provideColumnToggle,
   resolveTableSource,
   selectedIdsOf,
+  toolbarType,
   useColumnToggle,
 } from './data/crudHost'
 
@@ -85,8 +107,9 @@ const columnToggle = useColumnToggle(rawColumns, (visible) => {
 provideColumnToggle(columnToggle)
 const columns = computed(() => columnToggle.visibleColumns.value)
 const filterSchema = computed(() => props.schema.filter as SchemaObject | undefined)
-const editingCell = ref('')
-const draftValue = ref('')
+const pristine = shallowRef<Map<string, Record<string, any>>>(new Map())
+/** 放弃 / 成功后让内联编辑器重挂，避免保留旧 draft（QuickEditPane 以 props.data 初始化一次）。 */
+const quickEditResetVersion = ref(0)
 const allItems = ref<Record<string, any>[]>([])
 const seededValueKey = ref('')
 const selectionBarEl = ref<HTMLElement | null>(null)
@@ -114,8 +137,14 @@ const isCardsMode = computed(() => {
   return mode === 'cards' || mode === 'card'
 })
 const isListMode = computed(() => String(props.schema.mode || 'table').toLowerCase() === 'list')
-const headerToolbar = computed(() => {
-  const configured = asArray(props.schema.headerToolbar)
+const configuredHeaderToolbar = computed(() =>
+  props.schema.headerToolbar != null
+    ? asArray(props.schema.headerToolbar)
+    : ['bulkActions'],
+)
+/** table / list 的顶部工具栏：Amis 默认 `['bulkActions']`；`columnsTogglable` 按 >5 列或显式 true 自动注入列显隐。 */
+const tableHeaderToolbar = computed(() => {
+  const configured = configuredHeaderToolbar.value
   const hasToggler = configured.some((node) => {
     const type =
       typeof node === 'string'
@@ -336,10 +365,9 @@ const selectionOverflowTooltip = computed(() => {
   }
 })
 /** Amis CRUD `headerToolbar` 默认 `['bulkActions']`。cards 把这条注入 Cards-toolbar，不要在 CRUD 根上另画一段 flex。 */
-const resolvedHeaderToolbar = computed(() => {
-  if (props.schema.headerToolbar != null) return asArray(props.schema.headerToolbar)
-  return isCardsMode.value ? ['bulkActions'] : headerToolbar.value
-})
+const resolvedHeaderToolbar = computed(() =>
+  isCardsMode.value ? configuredHeaderToolbar.value : tableHeaderToolbar.value,
+)
 const cardsHeaderToolbarOpen = computed(() =>
   resolvedHeaderToolbar.value.some((node) => (isBulkToolbar(node) ? bulkActions.value.length > 0 : true)),
 )
@@ -358,7 +386,13 @@ const cardsChild = computed(
 )
 const cardsData = computed(() => ({ items: store.items }))
 const lastPage = computed(() => Math.max(1, Math.ceil((store.total || 0) / (store.perPage || 10)) || 1))
-const statisticsText = computed(() => `${store.page}/${lastPage.value} 共：${store.total} 项`)
+const statisticsText = computed(() =>
+  env.translate('CRUD.stat', {
+    page: store.page,
+    lastPage: lastPage.value,
+    total: store.total,
+  }) || `${store.page}/${lastPage.value} 共：${store.total} 项`,
+)
 const pagerSchema = computed(
   () =>
     ({
@@ -377,12 +411,59 @@ const resolvedFooterToolbar = computed(() =>
     ? ['statistics', pagerSchema.value]
     : asArray(props.schema.footerToolbar),
 )
-const showPager = computed(
-  () =>
-    !isCardsMode.value &&
-    (props.schema.footerToolbar != null
-      ? resolvedFooterToolbar.value.length > 0
-      : props.schema.alwaysShowPagination === true || lastPage.value > 1),
+const toolbarData = computed<PlainObject>(() => ({
+  ...(props.data || {}),
+  ...store.query,
+  items: store.items,
+  rows: store.items,
+  total: store.total,
+  count: store.total,
+  page: store.page,
+  perPage: store.perPage,
+}))
+const showStatisticsWidget = computed(
+  () => lastPage.value > 1 || props.schema.alwaysShowPagination === true,
+)
+const showPaginationWidget = computed(
+  () => lastPage.value > 1 || props.schema.alwaysShowPagination === true,
+)
+const perPageAvailable = computed(() => {
+  const raw = props.schema.perPageAvailable
+  const list = Array.isArray(raw) ? raw.map(Number).filter((n) => Number.isFinite(n) && n > 0) : []
+  return list.length ? list : [5, 10, 20, 50, 100]
+})
+const filterTogglable = computed<boolean | PlainObject>(() => {
+  const raw = props.schema.filterTogglable
+  return raw === true || (!!raw && typeof raw === 'object' && !Array.isArray(raw))
+    ? (raw as boolean | PlainObject)
+    : false
+})
+const filterDefaultVisible = computed(() => props.schema.filterDefaultVisible !== false)
+const filterVisible = ref(filterDefaultVisible.value)
+watch(
+  () => [props.schema.filterTogglable, props.schema.filterDefaultVisible] as const,
+  () => {
+    filterVisible.value = filterDefaultVisible.value
+  },
+)
+const showFilter = computed(
+  () => !!filterSchema.value && (!filterTogglable.value || filterVisible.value),
+)
+const visibleHeaderToolbar = computed(() =>
+  tableHeaderToolbar.value.filter((node) => toolbarNodeVisible(node)),
+)
+const visibleFooterToolbar = computed(() =>
+  resolvedFooterToolbar.value.filter((node) => toolbarNodeVisible(node)),
+)
+const toolbarClass = computed(() => resolveClassName(props.schema.toolbarClassName, toolbarData.value))
+const headerToolbarClass = computed(() =>
+  resolveClassName(props.schema.headerToolbarClassName, toolbarData.value),
+)
+const footerToolbarClass = computed(() =>
+  resolveClassName(props.schema.footerToolbarClassName, toolbarData.value),
+)
+const headingClass = computed(() =>
+  resolveClassName(props.schema.headingClassName, toolbarData.value),
 )
 /** 对齐 Amis Table：`Spinner overlay show={store.loading}` 盖表格区，不盖底栏。 */
 const spinnerSchema = computed(
@@ -420,56 +501,352 @@ function syncToLocation() {
   }
 }
 
-function quickEditConf(col: SchemaObject): Record<string, unknown> {
-  return col.quickEdit && typeof col.quickEdit === 'object' ? (col.quickEdit as Record<string, unknown>) : {}
+function crudRowKey(row: Record<string, any>, path = ''): string {
+  const primary = row?.[primaryField.value]
+  return primary == null ? `@${path}` : String(primary)
 }
 
-function quickEditType(col: SchemaObject): string {
-  return String(quickEditConf(col).type || 'input-text')
+/** 快速编辑：列 `quickEdit` 开且 `quickEditEnabledOn`（Amis TableColumn 扩展）为真才启用。 */
+function quickEditSchemaFor(col: SchemaObject, row: Record<string, any>): SchemaObject {
+  if (!quickEditEnabled(col)) return { ...col, quickEdit: false }
+  const rule = col.quickEditEnabledOn
+  if (typeof rule === 'string' && rule.trim()) {
+    let allowed = false
+    try {
+      allowed = !!evalExpression(rule, { ...(props.data || {}), ...store.query, ...row })
+    } catch {
+      allowed = false
+    }
+    if (!allowed) return { ...col, quickEdit: false }
+  }
+  return col
 }
 
-function quickEditOptions(col: SchemaObject): Array<{ label: string; value: string }> {
-  const raw = quickEditConf(col).options
-  if (!Array.isArray(raw)) return []
-  return raw.map((item) =>
-    item && typeof item === 'object'
-      ? { label: String((item as Record<string, unknown>).label ?? (item as Record<string, unknown>).value ?? ''), value: String((item as Record<string, unknown>).value ?? '') }
-      : { label: String(item), value: String(item) },
+function mapCrudRows(
+  rows: Record<string, any>[],
+  lookup: Map<string, Record<string, any>>,
+  prefix = '',
+): Record<string, any>[] {
+  let changed = false
+  const childName = childrenColumnName.value
+  const out = rows.map((row, index) => {
+    const path = prefix ? `${prefix}.${index}` : String(index)
+    const key = crudRowKey(row, path)
+    let next = lookup.has(key) ? lookup.get(key)! : row
+    if (next !== row) changed = true
+    const kids = next?.[childName]
+    if (Array.isArray(kids) && kids.length) {
+      const nextKids = mapCrudRows(kids, lookup, path)
+      if (nextKids !== kids) {
+        next = { ...next, [childName]: nextKids }
+        changed = true
+      }
+    }
+    return next
+  })
+  return changed ? out : rows
+}
+
+function replaceStoresWithLookup(lookup: Map<string, Record<string, any>>) {
+  const nextItems = mapCrudRows(store.items, lookup)
+  if (nextItems !== store.items) store.items = nextItems
+  if (allItems.value.length) {
+    const nextAll = mapCrudRows(allItems.value, lookup)
+    if (nextAll !== allItems.value) allItems.value = nextAll
+  }
+  if (store.selectedItems.length) {
+    const nextSelected = mapCrudRows(store.selectedItems, lookup)
+    if (nextSelected !== store.selectedItems) store.selectedItems = nextSelected
+  }
+}
+
+function crudNodeModified(node: TableRowNode): boolean {
+  return pristine.value.has(crudRowKey(node.data, node.path))
+}
+const modifiedRows = computed(() => allCrudRows.value.filter((node) => crudNodeModified(node)))
+
+function clearPristineRow(key: string) {
+  if (!pristine.value.has(key)) return
+  const next = new Map(pristine.value)
+  next.delete(key)
+  pristine.value = next
+}
+
+function clearAllPristine() {
+  if (pristine.value.size) pristine.value = new Map()
+}
+
+function discardQuickEdit() {
+  if (!pristine.value.size) return
+  replaceStoresWithLookup(new Map(pristine.value))
+  pristine.value = new Map()
+  quickEditResetVersion.value += 1
+}
+
+/**
+ * 对齐 Amis `Table.handleQuickChange` → `CRUD.handleSave`：
+ * 行记录整体换新并记下 pristine；`saveImmediately` 时立刻走 quickSaveItemApi。
+ */
+function applyQuickEdit(
+  node: TableRowNode,
+  col: SchemaObject,
+  values: PlainObject,
+  saveImmediately?: boolean | { api?: unknown },
+) {
+  const key = crudRowKey(node.data, node.path)
+  const current = node.data
+  let next = current
+  let changed = false
+  for (const [name, value] of Object.entries(values || {})) {
+    if (!name) continue
+    if (getByPath(current, name) === value) continue
+    next = setByPathCopy(next, name, value)
+    changed = true
+  }
+  if (!changed) return
+  const origin = pristine.value.get(key) || current
+  replaceStoresWithLookup(new Map([[key, next]]))
+  const nextPristine = new Map(pristine.value)
+  if (Object.keys(crudRowDiff(next, origin)).length) nextPristine.set(key, origin)
+  else nextPristine.delete(key)
+  pristine.value = nextPristine
+  if (!saveImmediately) return
+  const conf = quickEditConfig(col) || {}
+  const modified = crudRowDiff(next, origin, ['id', primaryField.value])
+  void saveQuickItem(next, modified, origin, conf, saveImmediately, key)
+}
+
+const saveImmediateColumns = computed(() =>
+  rawColumns.value
+    .filter((col) => {
+      const conf = quickEditConfig(col)
+      return !!conf && conf.saveImmediately != null && conf.saveImmediately !== false
+    })
+    .map((col) => String(col.name || ''))
+    .filter(Boolean),
+)
+/** Amis `renderHeading`：唯一改动只落在 `saveImmediately` 列时不画提交/放弃栏。 */
+const isModifiedColumnSaveImmediately = computed(() => {
+  if (modifiedRows.value.length !== 1) return false
+  const node = modifiedRows.value[0]
+  const origin = pristine.value.get(crudRowKey(node.data, node.path))
+  if (!origin) return false
+  const diff = crudRowDiff(node.data, origin)
+  return saveImmediateColumns.value.some((name) => Object.prototype.hasOwnProperty.call(diff, name))
+})
+const showQuickSaveHeading = computed(() => {
+  if (!modifiedRows.value.length) return false
+  if (props.schema.hideQuickSaveBtn === true) return false
+  if (props.schema.quickSaveApi == null) return false
+  if (props.schema.saveImmediately === true) return false
+  return !isModifiedColumnSaveImmediately.value
+})
+
+function quickSaveBaseData(): PlainObject {
+  return {
+    ...(props.data || {}),
+    ...store.query,
+    items: store.items,
+    rows: store.items,
+    total: store.total,
+    count: store.total,
+    page: store.page,
+    perPage: store.perPage,
+  }
+}
+
+function crudMessage(key: string, fallback = ''): string {
+  const messages = props.schema.messages
+  if (messages && typeof messages === 'object' && !Array.isArray(messages)) {
+    const value = (messages as Record<string, unknown>)[key]
+    if (typeof value === 'string' && value) {
+      return filterTpl(value, quickSaveBaseData())
+    }
+  }
+  return fallback
+}
+
+function quickSaveSuccessMessage(api: SchemaApi, payload: PlainObject): string {
+  const apiMessages = typeof api === 'object' && api ? api.messages : undefined
+  return (
+    (apiMessages?.success ? filterTpl(apiMessages.success, quickSaveBaseData()) : '') ||
+    (typeof payload?.msg === 'string' ? payload.msg : '') ||
+    (typeof payload?.defaultMsg === 'string' ? payload.defaultMsg : '') ||
+    crudMessage('quickSaveSuccess') ||
+    crudMessage('saveSuccess')
   )
 }
 
-function quickEditable(col: SchemaObject) {
-  return col.quickEdit === true || (col.quickEdit != null && typeof col.quickEdit === 'object')
+function quickSaveFailedMessage(api: SchemaApi, payload?: Payload, fallback?: string): string {
+  const fromApi = payload ? apiMessage(api, payload, 'failed') : ''
+  return (
+    fromApi ||
+    fallback ||
+    crudMessage('quickSaveFailed') ||
+    crudMessage('saveFailed') ||
+    env.translate('saveFailed')
+  )
 }
 
-function cellEditKey(row: Record<string, any>, col: SchemaObject) {
-  return `${rowKey(row)}-${String(col.name || '')}`
+async function reloadAfterQuickSave(target?: unknown) {
+  if (target == null || target === '' || target === false) {
+    if (props.schema.loadDataOnce === true && props.schema.api) allItems.value = []
+    await reload()
+    quickEditResetVersion.value += 1
+    return
+  }
+  const raw = String(target)
+  if (raw === 'none') return
+  const data = quickSaveBaseData()
+  const resolved = filterTarget(raw, data)
+  if (resolved === 'none') return
+  if (
+    resolved === crudTarget ||
+    resolved === String(props.schema.name || '') ||
+    resolved === String(props.schema.id || '')
+  ) {
+    if (props.schema.loadDataOnce === true && props.schema.api) allItems.value = []
+    await reload()
+    quickEditResetVersion.value += 1
+    return
+  }
+  await scoped?.reload(resolved, undefined, false, data)
+  quickEditResetVersion.value += 1
 }
 
-function startCellEdit(row: Record<string, any>, col: SchemaObject) {
-  const field = String(col.name || '')
-  if (!field || row[field] == null) return
-  editingCell.value = cellEditKey(row, col)
-  draftValue.value = String(row[field] ?? '')
+async function saveQuickItem(
+  item: PlainObject,
+  modified: PlainObject,
+  origin: PlainObject,
+  conf: Record<string, unknown>,
+  saveImmediately: boolean | { api?: unknown },
+  key?: string,
+) {
+  const api = getQuickEditApi(saveImmediately, props.schema.quickSaveItemApi as SchemaApi | undefined)
+  if (!isEffectiveApi(api, {})) {
+    env.alert('CRUD quickSaveItemApi is required!')
+    return false
+  }
+  const payload = crudQuickSaveItemData(quickSaveBaseData(), item, modified, origin)
+  const silent = typeof api === 'object' && api?.silent === true
+  try {
+    const result = await requestApi(
+      api,
+      { env, data: payload.request, reason: 'action' },
+      { defaultMethod: 'post', autoAppend: true },
+    )
+    if (result.skipped) return false
+    if (!result.ok) throw new Error(quickSaveFailedMessage(api, result.payload))
+    const success = quickSaveSuccessMessage(api, result.payload)
+    if (success && !silent) env.notify('success', success)
+    const eventData = { ...payload.data, result: result.data }
+    const event = createVamisEvent('quickSaveItemSucc', eventData)
+    await runOnEvent(props.schema, 'quickSaveItemSucc', {
+      env,
+      data: eventEvalData(eventData, event),
+      scoped,
+      event,
+    })
+    if (event.prevented) return true
+    if (key) clearPristineRow(key)
+    await reloadAfterQuickSave(conf.reload)
+    return true
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : quickSaveFailedMessage(api, undefined, String(error || ''))
+    if (!silent) env.notify('error', message || '保存失败')
+    const eventData = { ...(props.data || {}), ...store.query, error }
+    const event = createVamisEvent('quickSaveItemFail', eventData)
+    await runOnEvent(props.schema, 'quickSaveItemFail', {
+      env,
+      data: eventEvalData(eventData, event),
+      scoped,
+      event,
+    })
+    if (conf.resetOnFailed === true) discardQuickEdit()
+    return false
+  }
 }
 
-async function commitCellEdit(row: Record<string, any>, col: SchemaObject) {
-  const field = String(col.name || '')
-  if (!field || !editingCell.value) return
-  row[field] = draftValue.value
-  editingCell.value = ''
-  const payload = { ...row, name: field, value: draftValue.value }
-  const event = createVamisEvent('quickEdit', payload)
-  await runOnEvent(props.schema, 'quickEdit', { env, data: eventEvalData(payload, event), scoped, event })
-}
-
-function cancelCellEdit() {
-  editingCell.value = ''
+async function submitQuickEdit(): Promise<boolean> {
+  const nodes = modifiedRows.value
+  if (!nodes.length) return false
+  const api = props.schema.quickSaveApi as SchemaApi | undefined
+  if (!isEffectiveApi(api, {})) {
+    env.alert('CRUD quickSaveApi is required')
+    return false
+  }
+  const rows = nodes.map((node) => node.data)
+  const origins = nodes.map(
+    (node) => pristine.value.get(crudRowKey(node.data, node.path)) || node.data,
+  )
+  const rowsDiff = rows.map((row, index) =>
+    crudRowDiff(row, origins[index], ['id', primaryField.value]),
+  )
+  const indexes = nodes.map((node) => node.path)
+  const unModifiedItems = allCrudRows.value
+    .filter((node) => !pristine.value.has(crudRowKey(node.data, node.path)))
+    .map((node) => node.data)
+  const data = crudQuickSaveData(
+    quickSaveBaseData(),
+    rows,
+    rowsDiff,
+    indexes,
+    origins,
+    primaryField.value,
+    unModifiedItems,
+  )
+  const silent = typeof api === 'object' && api?.silent === true
+  try {
+    const result = await requestApi(
+      api,
+      { env, data, reason: 'action' },
+      { defaultMethod: 'post', autoAppend: true },
+    )
+    if (result.skipped) return false
+    if (!result.ok) throw new Error(quickSaveFailedMessage(api, result.payload))
+    const success = quickSaveSuccessMessage(api, result.payload)
+    if (success && !silent) env.notify('success', success)
+    const eventData = { ...data, result: result.data }
+    const event = createVamisEvent('quickSaveSucc', eventData)
+    await runOnEvent(props.schema, 'quickSaveSucc', {
+      env,
+      data: eventEvalData(eventData, event),
+      scoped,
+      event,
+    })
+    if (event.prevented) return true
+    clearAllPristine()
+    await reloadAfterQuickSave(props.schema.reload)
+    return true
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : quickSaveFailedMessage(api, undefined, String(error || ''))
+    if (!silent) env.notify('error', message || '保存失败')
+    const eventData = { ...(props.data || {}), ...store.query, error }
+    const event = createVamisEvent('quickSaveFail', eventData)
+    await runOnEvent(props.schema, 'quickSaveFail', {
+      env,
+      data: eventEvalData(eventData, event),
+      scoped,
+      event,
+    })
+    return false
+  }
 }
 
 /** 列是表单项（开关、输入框…）时不画它自己的 label，表头已经有了。 */
 function cellSchema(col: SchemaObject): SchemaObject {
   return isFormItemType(String(col.type || '')) ? { ...col, label: false, inputOnly: true } : col
+}
+
+/** 纯文本列空值走 Amis PlainField 的占位（默认 `-`）。 */
+function crudCellText(col: SchemaObject, row: Record<string, any>): string {
+  const value = col.name != null ? row[String(col.name)] : undefined
+  if (value == null || value === '') {
+    return col.placeholder != null ? String(col.placeholder) : '-'
+  }
+  return String(value)
 }
 
 /**
@@ -505,6 +882,7 @@ function seedLocalItems() {
 }
 
 const exportExcelLoading = ref(false)
+const exportCsvLoading = ref(false)
 
 async function runCrudExport(toolbar: SchemaObject) {
   if (exportExcelLoading.value) return
@@ -542,6 +920,97 @@ function exportExcelSchema(toolbar: SchemaObject, template: boolean): SchemaObje
   } as SchemaObject
 }
 
+function triggerBlobDownload(blob: Blob, filename: string) {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.style.display = 'none'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+/** 对齐 Amis `store.exportAsCSV`：loadDataOnce 用全量 `itemsRaw`，否则当前页；可单独配 `api`。 */
+async function runCrudExportCsv(toolbar: SchemaObject) {
+  const loadDataOnce = props.schema.loadDataOnce === true
+  let items: PlainObject[] = loadDataOnce ? allItems.value.slice() : store.items.slice()
+  const filename =
+    toolbar.filename != null && toolbar.filename !== ''
+      ? filterTpl(String(toolbar.filename), quickSaveBaseData()) || 'data'
+      : 'data'
+  try {
+    if (toolbar.api) {
+      const query = {
+        ...quickSaveBaseData(),
+        ...store.query,
+        page: store.page,
+        perPage: store.perPage,
+      }
+      const result = await requestApi(
+        toolbar.api as SchemaApi,
+        { env, data: query, reason: 'action' },
+        { autoAppend: true },
+      )
+      if (result.skipped || !result.ok) {
+        if (!result.skipped && !result.ok) {
+          env.notify('error', apiMessage(toolbar.api as SchemaApi, result.payload, 'failed'))
+        }
+        return
+      }
+      const parsed = parseListPayload(result.data)
+      items = parsed.items
+    }
+    const csv = crudRowsToCsv(items)
+    if (!csv) return
+    const blob = new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), csv], {
+      type: 'text/plain;charset=utf-8',
+    })
+    triggerBlobDownload(blob, `${filename}.csv`)
+  } catch (error) {
+    env.notify('error', error instanceof Error ? error.message : '导出 CSV 失败')
+  }
+}
+
+function exportCsvSchema(toolbar: SchemaObject): SchemaObject {
+  const { type: _type, ...rest } = toolbar
+  return {
+    ...rest,
+    type: 'button',
+    label:
+      rest.label != null && rest.label !== ''
+        ? rest.label
+        : env.translate('CRUD.exportCSV') || '导出 CSV',
+    loading: rest.loading !== undefined ? rest.loading : exportCsvLoading.value,
+    onClick: (native?: Event) => {
+      native?.preventDefault?.()
+      if (exportCsvLoading.value) return
+      exportCsvLoading.value = true
+      void runCrudExportCsv(toolbar).finally(() => {
+        exportCsvLoading.value = false
+      })
+    },
+  } as SchemaObject
+}
+
+/** Amis `renderToolbar` 的 `reload` 关键字：默认 sync 图标按钮，点击重拉当前 CRUD。 */
+function reloadToolbarSchema(node: unknown): SchemaObject {
+  const rec = node && typeof node === 'object' ? (node as SchemaObject) : {}
+  const { type: _type, align: _align, ...rest } = rec
+  return {
+    label: '',
+    icon: 'fa fa-sync',
+    tooltip: env.translate('reload') || '刷新',
+    tooltipPlacement: 'top',
+    type: 'button',
+    ...rest,
+    actionType: 'reload',
+    target: rest.target || crudTarget,
+  } as SchemaObject
+}
+
 function toolbarNode(node: unknown): SchemaObject {
   const type =
     typeof node === 'string'
@@ -553,6 +1022,11 @@ function toolbarNode(node: unknown): SchemaObject {
     const rec = node && typeof node === 'object' ? (node as SchemaObject) : {}
     return exportExcelSchema({ ...rec, type }, type === 'export-excel-template')
   }
+  if (type === 'export-csv') {
+    const rec = node && typeof node === 'object' ? (node as SchemaObject) : {}
+    return exportCsvSchema({ ...rec, type })
+  }
+  if (type === 'reload') return reloadToolbarSchema(node)
   const next = asToolbarSchema(node)
   if ((next.actionType === 'ajax' || next.actionType === 'dialog') && !next.reload) {
     return { ...next, reload: crudTarget }
@@ -568,24 +1042,21 @@ function toolbarAlign(node: unknown): 'left' | 'right' {
 }
 
 function isStatisticsNode(node: unknown) {
-  return node === 'statistics' || node === 'statistics-node'
-}
-
-function isPaginationNode(node: unknown) {
-  return !!(
-    node &&
-    typeof node === 'object' &&
-    !Array.isArray(node) &&
-    String((node as Record<string, unknown>).type || '') === 'pagination'
-  )
+  const type = toolbarType(node)
+  return type === 'statistics' || type === 'statistics-node'
 }
 
 function footerNodeSchema(node: unknown): SchemaObject {
-  const schema = toolbarNode(node)
-  if (!isPaginationNode(node)) return schema
+  const type = toolbarType(node)
+  if (type === 'pagination') return toolbarPaginationSchema(node)
+  return toolbarNode(node)
+}
+
+function toolbarPaginationSchema(node: unknown): SchemaObject {
+  const rec = node && typeof node === 'object' ? toolbarNode(node) : {}
   return {
     ...pagerSchema.value,
-    ...schema,
+    ...rec,
     activePage: store.page,
     lastPage: lastPage.value,
     total: store.total,
@@ -594,9 +1065,109 @@ function footerNodeSchema(node: unknown): SchemaObject {
 }
 
 function footerNodeAlign(node: unknown): 'left' | 'right' {
-  if (isStatisticsNode(node)) return 'left'
-  if (isPaginationNode(node)) return 'right'
   return toolbarAlign(node)
+}
+
+/** Amis `renderToolbar` 会跳过返回 null 的内置项；空数组时不画 `.Crud-toolbar`。 */
+function toolbarNodeVisible(node: unknown): boolean {
+  if (node == null) return false
+  const type = toolbarType(node)
+  if (type === 'bulkActions' || type === 'bulk-actions') return bulkActions.value.length > 0
+  if (type === 'statistics' || type === 'statistics-node') return showStatisticsWidget.value
+  if (type === 'pagination') return showPaginationWidget.value
+  if (type === 'switch-per-page') return store.items.length > 0
+  if (type === 'filter-toggler') return !!filterTogglable.value
+  // 列拖拽排序不在此任务范围（已单列 backlog），不能借工具栏关键字偷偷打开。
+  if (type === 'drag-toggler') return false
+  if (type === 'export-excel' || type === 'export-excel-template') {
+    return !isCardsMode.value && !isListMode.value
+  }
+  if (type === 'load-more' || type === 'reload' || type === 'export-csv' || type === 'columns-toggler' || type === 'column-toggler') {
+    return true
+  }
+  if (typeof node === 'object' && !Array.isArray(node)) {
+    return isVisible(node as PlainObject, toolbarData.value)
+  }
+  return true
+}
+
+function filterTogglerSchema(): SchemaObject {
+  const conf =
+    filterTogglable.value && typeof filterTogglable.value === 'object'
+      ? (filterTogglable.value as PlainObject)
+      : {}
+  const visible = filterVisible.value
+  const label = visible
+    ? (conf.activeLabel ?? conf.label ?? env.translate('CRUD.filter') ?? '筛选')
+    : (conf.label ?? env.translate('CRUD.filter') ?? '筛选')
+  const icon = visible
+    ? (conf.activeIcon ?? conf.icon ?? 'fa fa-filter')
+    : (conf.icon ?? 'fa fa-filter')
+  return {
+    type: 'button',
+    label: label === false ? '' : String(label ?? ''),
+    icon: icon === false ? undefined : icon,
+    active: visible,
+    onClick: (native?: Event) => {
+      native?.preventDefault?.()
+      filterVisible.value = !filterVisible.value
+    },
+  } as SchemaObject
+}
+
+const loadMoreProps = computed<PlainObject>(() => {
+  const raw = props.schema.loadMoreProps
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as PlainObject) : {}
+})
+const loadMoreContentText = computed<PlainObject>(() => {
+  const raw = loadMoreProps.value.contentText
+  const text = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as PlainObject) : {}
+  return {
+    contentdown: text.contentdown ?? '点击加载更多',
+    contentrefresh: text.contentrefresh ?? '加载中...',
+    contentnomore: text.contentnomore ?? '没有更多数据了',
+  }
+})
+const loadMoreShowIcon = computed(() => loadMoreProps.value.showIcon !== false)
+const loadMoreShowText = computed(() => loadMoreProps.value.showText !== false)
+const loadMoreNoMore = computed(() => store.page >= lastPage.value)
+const loadMoreText = computed(() => {
+  if (store.fetching) return loadMoreContentText.value.contentrefresh
+  if (loadMoreNoMore.value) return loadMoreContentText.value.contentnomore
+  return loadMoreContentText.value.contentdown
+})
+
+async function loadMore() {
+  if (store.fetching || loadMoreNoMore.value) return
+  if (!props.schema.api) return
+  const nextPage = store.page + 1
+  store.fetching = true
+  await nextTick()
+  try {
+    const query = {
+      ...store.query,
+      page: nextPage,
+      perPage: store.perPage,
+      orderBy: store.query.orderBy,
+      orderDir: store.query.orderDir,
+    }
+    const result = await requestApi(
+      props.schema.api,
+      { env, data: query, reason: 'reload' },
+      { autoAppend: true },
+    )
+    if (result.skipped) return
+    if (!result.ok) throw new Error(result.payload.msg || '加载失败')
+    const { items, total } = parseListPayload(result.data)
+    const appendTo = loadMoreProps.value.dataAppendTo || props.schema.dataAppendTo
+    store.items = appendTo === 'top' ? [...items, ...store.items] : [...store.items, ...items]
+    store.total = Math.max(store.total, total || 0)
+    store.page = nextPage
+  } catch (error) {
+    env.notify('error', error instanceof Error ? error.message : '加载失败')
+  } finally {
+    store.fetching = false
+  }
 }
 
 function bulkActionSchema(btn: SchemaObject): SchemaObject {
@@ -617,20 +1188,26 @@ function sanitizeQuery(extra: Record<string, any>) {
 }
 
 function paginateLocal() {
-  const skip = new Set(['page', 'perPage', 'orderBy', 'orderDir'])
-  const filters = Object.entries(store.query).filter(([key, value]) => !skip.has(key) && value != null && value !== '')
-  let list = allItems.value.filter((row) =>
-    filters.every(([key, value]) => String(row?.[key] ?? '').toLowerCase().includes(String(value).toLowerCase())),
-  )
-  const matchFunc = props.schema.matchFunc
-  if (typeof matchFunc === 'string' && matchFunc.trim()) {
-    list = list.filter((row) => {
-      try {
-        return !!evalExpression(matchFunc, { ...store.query, ...row, data: { ...row, query: store.query } })
-      } catch {
-        return true
-      }
-    })
+  const filterOnAllColumns = props.schema.loadDataOnceFetchOnFilter === false
+  const compiled = compileCrudMatchFuncResult(props.schema.matchFunc, env.trusted === true)
+  let list: Record<string, any>[]
+  try {
+    list = crudApplyFilters(
+      allItems.value,
+      allItems.value,
+      store.query,
+      rawColumns.value,
+      compiled.fn,
+      filterOnAllColumns,
+    )
+  } catch (error) {
+    console.warn('[vamis] CRUD matchFunc failed, falling back to column filters', error)
+    list = crudApplyColumnFilters(
+      allItems.value,
+      store.query,
+      rawColumns.value,
+      filterOnAllColumns,
+    )
   }
   const orderBy = String(store.query.orderBy || '')
   if (orderBy) {
@@ -1106,18 +1683,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="vamis-crud w-full min-w-0" :class="{ 'is-loading': store.fetching }">
+  <div
+    class="vamis-crud w-full min-w-0"
+    :class="{ 'is-loading': store.fetching, 'is-unsaved': showQuickSaveHeading }"
+  >
     <h2 v-if="schema.title" class="vamis-crud__title">{{ schema.title }}</h2>
-    <div v-if="filterSchema" class="vamis-crud-filter">
+    <div v-if="filterSchema && showFilter" class="vamis-crud-filter">
       <SchemaRenderer
         :schema="{
           ...filterSchema,
           type: filterSchema.type || 'form',
-          mode: filterSchema.mode || 'horizontal',
-          wrapWithPanel: filterSchema.wrapWithPanel === true,
+          mode: filterSchema.mode || 'inline',
+          title: filterSchema.title ?? env.translate('CRUD.filter'),
+          wrapWithPanel: filterSchema.wrapWithPanel !== false,
           api: undefined,
-          reload: schema.name,
-          submitText: filterSchema.submitText || '搜索',
+          reload: crudTarget,
+          submitText: filterSchema.submitText ?? '搜索',
           resetAfterSubmit: false,
         }"
       />
@@ -1221,17 +1802,77 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </VamisTooltipLayer>
-    <div v-if="!isCardsMode && (headerToolbar.length || bulkActions.length)" class="flex items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <SchemaRenderer v-for="(node, i) in headerToolbar" :key="i" :schema="toolbarNode(node)" />
-        <span v-if="bulkActions.length" class="vamis-crud__selected tabular-nums">已选 {{ store.selectedItems.length }}</span>
-        <SchemaRenderer
-          v-for="(btn, i) in bulkActions"
-          :key="'bulk-' + i"
-          :schema="bulkActionSchema(btn)"
-          :extra-data="bulkData"
-        />
+    <div
+      v-if="!isCardsMode && visibleHeaderToolbar.length"
+      class="vamis-table__toolbar vamis-table__head-toolbar"
+      :class="[toolbarClass, headerToolbarClass]"
+    >
+      <div class="vamis-crud-toolbar">
+        <div
+          v-for="(node, i) in visibleHeaderToolbar"
+          :key="'h-' + i"
+          class="vamis-crud-toolbar-item"
+          :class="[
+            toolbarAlign(node) === 'right' ? 'vamis-crud-toolbar-item--right' : 'vamis-crud-toolbar-item--left',
+            { 'is-mobile': env.mobileUI === true },
+          ]"
+        >
+          <div v-if="isBulkToolbar(node)" class="vamis-crud-actions">
+            <SchemaRenderer
+              v-for="(btn, bi) in bulkActions"
+              :key="'hb-' + bi"
+              :schema="bulkActionSchema(btn)"
+              :extra-data="bulkData"
+            />
+          </div>
+          <CrudPerPageSelect
+            v-else-if="toolbarType(node) === 'switch-per-page'"
+            :value="store.perPage"
+            :options="perPageAvailable"
+            :mobile="env.mobileUI === true"
+            :pop-over-container-selector="schema.popOverContainerSelector"
+            @change="(value) => onPagerChange(1, value)"
+          />
+          <div
+            v-else-if="toolbarType(node) === 'load-more'"
+            class="vamis-crud-load-more"
+            :class="{ 'is-disabled': loadMoreNoMore || store.fetching }"
+            role="button"
+            @click="loadMore"
+          >
+            <span
+              v-if="loadMoreShowIcon && store.fetching"
+              class="vamis-crud-load-more__spinner"
+              aria-hidden="true"
+            />
+            <span v-if="loadMoreShowText">{{ loadMoreText }}</span>
+          </div>
+          <span v-else-if="isStatisticsNode(node)" class="vamis-crud-statistics">{{ statisticsText }}</span>
+          <Pagination
+            v-else-if="toolbarType(node) === 'pagination'"
+            :schema="toolbarPaginationSchema(node)"
+            @page-change="onPagerChange"
+          />
+          <SchemaRenderer
+            v-else-if="toolbarType(node) === 'filter-toggler'"
+            :schema="filterTogglerSchema()"
+          />
+          <SchemaRenderer v-else :schema="toolbarNode(node)" />
+        </div>
       </div>
+    </div>
+    <div
+      v-if="showQuickSaveHeading"
+      class="vamis-table__heading vamis-crud__heading"
+      :class="headingClass"
+    >
+      <span>
+        {{ env.translate('Table.modified', { modified: modifiedRows.length }) }}<Button type="button" size="xs" variant="success" class="m-l-sm" @click="submitQuickEdit">
+          <VamisTableIcon name="check" />{{ env.translate('Form.submit') || '提交' }}
+        </Button><Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="discardQuickEdit">
+          <VamisTableIcon name="close" />{{ env.translate('Table.discard') || '放弃' }}
+        </Button>
+      </span>
     </div>
     <div class="vamis-crud-body">
     <div class="vamis-crud-content">
@@ -1293,10 +1934,12 @@ onBeforeUnmount(() => {
       <TableHeader>
         <TableRow>
           <TableHead v-if="selectable && multiple" class="w-10">
-            <Checkbox
-              :model-value="allSelected ? true : someSelected ? 'indeterminate' : false"
-              @update:model-value="toggleAll($event === true)"
-            />
+            <span class="vamis-crud-check">
+              <Checkbox
+                :model-value="allSelected ? true : someSelected ? 'indeterminate' : false"
+                @update:model-value="toggleAll($event === true)"
+              />
+            </span>
           </TableHead>
           <TableHead
             v-for="(col, colIndex) in columns"
@@ -1330,6 +1973,7 @@ onBeforeUnmount(() => {
           :data-state="nodeSelected(node) ? 'selected' : undefined"
           :class="{
             'is-checked': nodeSelected(node),
+            'is-modified': crudNodeModified(node),
             'is-expanded': crudRowExpanded(node),
             'is-expandable': crudRowExpandable(node),
           }"
@@ -1344,12 +1988,13 @@ onBeforeUnmount(() => {
               :aria-checked="nodeSelected(node)"
               @click.stop="toggleRow(node.data, true)"
             />
-            <Checkbox
-              v-else
-              :model-value="nodePartial(node) ? 'indeterminate' : nodeSelected(node)"
-              @click.stop
-              @update:model-value="toggleRow(node.data, $event === true)"
-            />
+            <span v-else class="vamis-crud-check">
+              <Checkbox
+                :model-value="nodePartial(node) ? 'indeterminate' : nodeSelected(node)"
+                @click.stop
+                @update:model-value="toggleRow(node.data, $event === true)"
+              />
+            </span>
           </TableCell>
           <TableCell
             v-for="(col, colIndex) in columns"
@@ -1383,71 +2028,84 @@ onBeforeUnmount(() => {
                 />
               </div>
             </template>
-            <RowValueHost
-              v-else-if="col.type && col.type !== 'text' && col.type !== 'plain'"
-              :isolate-names="isFormItemType(String(col.type))"
-              @change="onCellChange(node.data, $event)"
+            <QuickEditHost
+              v-else
+              :key="`qe-${node.id}-${quickEditResetVersion}`"
+              :schema="quickEditSchemaFor(col, node.data)"
+              :data="node.data"
+              @change="(values, immediate) => applyQuickEdit(node, col, values, immediate)"
             >
-              <SchemaRenderer :schema="cellSchema(col)" :extra-data="node.data" />
-            </RowValueHost>
-            <template v-else-if="quickEditable(col)">
-              <select
-                v-if="editingCell === cellEditKey(node.data, col) && quickEditType(col) === 'select'"
-                v-model="draftValue"
-                class="vamis-crud__edit-field h-7 w-full rounded border px-1"
-                autofocus
-                @click.stop
-                @change="commitCellEdit(node.data, col)"
-                @blur="commitCellEdit(node.data, col)"
+              <RowValueHost
+                v-if="col.type && col.type !== 'text' && col.type !== 'plain'"
+                :isolate-names="isFormItemType(String(col.type))"
+                @change="onCellChange(node.data, $event)"
               >
-                <option v-for="opt in quickEditOptions(col)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
-              <textarea
-                v-else-if="editingCell === cellEditKey(node.data, col) && quickEditType(col) === 'textarea'"
-                v-model="draftValue"
-                class="vamis-crud__edit-field min-h-16 w-full rounded border px-1"
-                autofocus
-                @click.stop
-                @blur="commitCellEdit(node.data, col)"
-              />
-              <input
-                v-else-if="editingCell === cellEditKey(node.data, col)"
-                v-model="draftValue"
-                :type="quickEditType(col) === 'input-number' ? 'number' : 'text'"
-                class="vamis-crud__edit-field h-7 w-full rounded border px-1"
-                autofocus
-                @click.stop
-                @blur="commitCellEdit(node.data, col)"
-                @keydown.enter.prevent="commitCellEdit(node.data, col)"
-                @keydown.esc.prevent="cancelCellEdit"
-              >
-              <span v-else class="inline-flex items-center gap-1">
-                {{ node.data[String(col.name || '')] ?? '' }}
-                <button type="button" class="vamis-crud__edit" aria-label="编辑" @click.stop="startCellEdit(node.data, col)"><VamisIcon name="pencil" /></button>
-              </span>
-            </template>
-            <PopOverHost v-else :schema="col" :data="node.data">
-              <span>{{ col.name != null ? node.data[col.name] ?? '' : '' }}</span>
-            </PopOverHost>
+                <SchemaRenderer :schema="cellSchema(col)" :extra-data="node.data" />
+              </RowValueHost>
+              <PopOverHost v-else :schema="col" :data="node.data">
+                <span>{{ crudCellText(col, node.data) }}</span>
+              </PopOverHost>
+            </QuickEditHost>
           </TableCell>
         </TableRow>
       </TableBody>
     </Table>
     <Spinner :schema="spinnerSchema" />
     </div>
-    <div v-if="showPager" class="vamis-table-foot-toolbar">
+    <div
+      v-if="!isCardsMode && visibleFooterToolbar.length"
+      class="vamis-table-foot-toolbar"
+      :class="[toolbarClass, footerToolbarClass]"
+    >
       <div class="vamis-crud-toolbar">
         <div
-          v-for="(node, index) in resolvedFooterToolbar"
+          v-for="(node, index) in visibleFooterToolbar"
           :key="`footer-${index}`"
           class="vamis-crud-toolbar-item"
-          :class="`vamis-crud-toolbar-item--${footerNodeAlign(node)}`"
+          :class="[
+            `vamis-crud-toolbar-item--${footerNodeAlign(node)}`,
+            { 'is-mobile': env.mobileUI === true },
+          ]"
         >
-          <span v-if="isStatisticsNode(node)" class="vamis-crud-statistics">{{ statisticsText }}</span>
+          <div v-if="isBulkToolbar(node)" class="vamis-crud-actions">
+            <SchemaRenderer
+              v-for="(btn, bi) in bulkActions"
+              :key="'fb-' + bi"
+              :schema="bulkActionSchema(btn)"
+              :extra-data="bulkData"
+            />
+          </div>
+          <CrudPerPageSelect
+            v-else-if="toolbarType(node) === 'switch-per-page'"
+            :value="store.perPage"
+            :options="perPageAvailable"
+            :mobile="env.mobileUI === true"
+            :pop-over-container-selector="schema.popOverContainerSelector"
+            @change="(value) => onPagerChange(1, value)"
+          />
+          <div
+            v-else-if="toolbarType(node) === 'load-more'"
+            class="vamis-crud-load-more"
+            :class="{ 'is-disabled': loadMoreNoMore || store.fetching }"
+            role="button"
+            @click="loadMore"
+          >
+            <span
+              v-if="loadMoreShowIcon && store.fetching"
+              class="vamis-crud-load-more__spinner"
+              aria-hidden="true"
+            />
+            <span v-if="loadMoreShowText">{{ loadMoreText }}</span>
+          </div>
+          <span v-else-if="isStatisticsNode(node)" class="vamis-crud-statistics">{{ statisticsText }}</span>
           <Pagination
-            v-else-if="isPaginationNode(node)"
-            :schema="footerNodeSchema(node)"
+            v-else-if="toolbarType(node) === 'pagination'"
+            :schema="toolbarPaginationSchema(node)"
             @page-change="onPagerChange"
+          />
+          <SchemaRenderer
+            v-else-if="toolbarType(node) === 'filter-toggler'"
+            :schema="filterTogglerSchema()"
           />
           <SchemaRenderer v-else :schema="footerNodeSchema(node)" />
         </div>

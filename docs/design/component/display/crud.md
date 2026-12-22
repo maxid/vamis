@@ -1,6 +1,6 @@
 # CRUD 增删改查 · `crud` 设计
 
-> 状态：**进行中 73%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/crud) · Amis：`/zh-CN/components/crud`
 > 盘点日期：2026-11-18。本文是**研发设计文档**；属性 / 事件 / 动作全表以在线文档为准。
 
@@ -41,6 +41,9 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 - `bulkActions` 默认启用、`selectable: true` 但无 bulk、`checkOnItemClick`
 - 行操作 dialog / drawer 的 `reload` 目标、关闭回写、嵌套 CRUD
 - `mode: cards` 的 headerToolbar 注入与 `source: $items`
+- `matchFunc` 在 `env.trusted` 开关下的 JS 函数 / 表达式 / 默认列过滤回退，`options.matchSorter`
+- `quickSaveApi` 批量保存与 `quickSaveItemApi` 即时保存：未提交栏、失败回滚、刷新目标、事件取消
+- `headerToolbar` / `footerToolbar` 内置关键字：bulkActions、statistics、pagination、switch-per-page、load-more、filter-toggler、export-csv、export-excel、reload、columns-toggler
 - quickEdit（文本/select/textarea/number）、放弃、未保存提示
 - 移动端分页/工具栏、深色、空态
 
@@ -71,26 +74,26 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 | 属性 | 语义 | 实现要求 |
 |---|---|---|
 | `api` / `source` | 列表数据 | `api` 走 requestApi；无 api 时用本地 items；解析 `items/rows/data` 结构 |
-| `loadDataOnce` | 一次拉全量后本地分页/筛选/排序 | 不能每次筛选都重拉；`matchFunc` 只做表达式 |
+| `loadDataOnce` | 一次拉全量后本地分页/筛选/排序 | 不能每次筛选都重拉；`matchFunc` 支持表达式与 `env.trusted` 下的 JS 函数字符串，另有 `options.matchSorter` 兼容子集；未受信任字符串回退默认列过滤 |
 | `syncLocation` | page/perPage/查询同步 URL | 只在 true 时写；避免循环 |
 | `perPage` / `page` | 分页 | 远程/本地都按同一 store.page/perPage |
 | `filter` / `autoGenerateFilter` | 查询表单 | 提交走 reload(query)，不要直接改 items |
-| `headerToolbar` / `footerToolbar` | 工具栏 | 支持 bulkActions / 自定义 schema；cards 模式注入 Cards-toolbar |
+| `headerToolbar` / `footerToolbar` | 工具栏 | table 模式支持内置关键字（bulkActions、statistics、pagination、switch-per-page、load-more、filter-toggler、export-csv、export-excel、reload、columns-toggler）与自定义 schema；cards 模式注入 Cards-toolbar；`drag-toggler` 依赖列拖拽排序，未接不渲染 |
 | `bulkActions` | 批量操作 | 默认启用 selectable；数据 `ids/items/rows/selectedItems` |
 | `itemActions` / `columns` | 行操作/列 | 当前 columns 只覆盖基础列；复杂列能力待复用 Table |
 | `primaryField` | 选中/批量主键 | 默认 id；缺主键不要用索引冒充 |
 | `keepItemSelectionOnPageChange` | 翻页保留选择 | 默认 false |
-| `matchFunc` | 本地过滤表达式 | 只支持表达式字符串；Amis JS 函数不支持 |
+| `matchFunc` | 本地过滤函数 | 签名 `(items, itemsRaw, options) => array`；`options.query` / `columns` / `matchSorter`；表达式字符串与 `env.trusted === true` 时的 JS 函数字符串，函数体异常回退默认列过滤 |
 | `mode` / `card` | table/list/cards | cards 走 Cards 子件；table 目前手写 |
 | `alwaysShowPagination` | 分页常显 | 与 lastPage > 1 规则一致 |
-| `quickEdit`（列） | 单元格编辑 | 文本/数字/select/textarea；提交/放弃；未接 quickSaveApi |
+| `quickEdit`（列） | 单元格编辑 | 共享 `QuickEditHost`（inline / popOver / body），文本/数字/select/textarea 等；`quickEditEnabledOn`；`quickSaveApi` 批量保存与 `saveImmediately` + `quickSaveItemApi` 即时保存；未提交栏、提交/放弃、失败回滚与刷新目标 |
 
 ### 3.3 事件
 
 Amis 文档列出的 CRUD 事件（`fetchInited`、`quickSaveSucc`、`quickSaveItemSucc`、`saveOrderSucc`、`selectedChange`、`columnSort`、`columnFilter`、`columnSearch`、`orderChange`、`columnToggled`、`rowClick` 等）**当前 Vamis 只覆盖一部分**：
 
 - 选择/行点击/排序/筛选等主要依赖手写 Table 的 DOM，`selectedChange` 等事件没有完整转发；
-- quickSave* / saveOrder* 事件未接（也没有 quickSaveApi）；
+- `quickSaveSucc` / `quickSaveFail` / `quickSaveItemSucc` / `quickSaveItemFail` 已派发并支持 `preventDefault` 取消默认刷新；`saveOrder*` 列拖拽排序仍未接（单列 backlog）；`quickSaveApi` 只在 CRUD 接入，Table renderer 自身仍待接。
 - docs 事件表是按 Amis 目标写的，不能据此声称实现完整。
 
 > 实现刀应优先决定：继续手写并补事件，还是把列表切到 Table renderer 后复用 Table 的事件/动作。后者的长期成本更低。
@@ -131,7 +134,7 @@ store.items ──> list / 手写 table / Cards
 - `onMounted`：`syncFromLocation` → 有 api `reload`，无 api `seedLocalItems`。
 - `reload(extra)`：合并 query；query 变化时 page=1；requestApi → parseListPayload；翻页清选择（除非 keep）。
 - `pickerMode`：`value + primaryField` 只在值签名变化时 seed 一次选中行；翻页请求完成不得用当前页重新覆盖已选项，否则跨页标签会从完整 option 退化为 id / value。
-- `loadDataOnce`：首次全量，后续 `paginateLocal` 做字段 contains + matchFunc 表达式 + 本地排序。
+- `loadDataOnce`：首次全量，后续 `paginateLocal` 做字段 contains（`loadDataOnceFetchOnFilter: false` 时全列）、`matchFunc`（表达式 / trusted JS 函数 / `options.matchSorter` 子集）与本地排序；函数异常或未受信任 JS 回退默认列过滤。
 - `syncToLocation` 只在 `syncLocation === true` 时写 URL。
 
 ### 4.3 行操作与弹层
@@ -150,7 +153,7 @@ store.items ──> list / 手写 table / Cards
 
 ## 6. 当前状态与缺口
 
-- 已对齐主路径：api + sample 列、查询、分页、行详情/删除、bulk、cards 模式、loadDataOnce、syncLocation、quickEdit（文本/数字/select/textarea）、表达式 matchFunc；operation 列与共享 Action 宿主对齐。
+- 已对齐主路径：api + sample 列、查询、分页、行详情/删除、bulk、cards 模式、loadDataOnce、syncLocation、quickEdit（共享 QuickEditHost + 批量/即时保存）、matchFunc（表达式 + trusted JS 函数 + matchSorter）、table 模式工具栏关键字、operation 列与共享 Action 宿主对齐。2026-12-22 双站核验与差异见 [CRUD verify spec](../../../superpowers/specs/component/display/2026-12-22-crud-match-quicksave-toolbar-verify.md)；仍缺 `autoGenerateFilter`、列拖拽排序、列头 searchable/filterable 交互与 Table renderer 自身的 quickSaveApi。
 - Picker 依赖切片：`pickerMode` 自动选择；`mode: list` 对齐 Amis `List + ListItem`（右缩 15px、行高 42.5、选中 `brand-10/brand-4`）；`multiple:false` 使用 radio 单选并支持整行点击；scoped `getData()` 暴露 selectedItems / selectedIds / items / page / perPage；`value + primaryField` 回填已有值；无 API 本地 source 进入本地分页并支持 keep selection；选中计数只在存在 bulkActions 时显示。
 - Picker 多选栏：`pickerMode + multiple + keepItemSelectionOnPageChange` 时渲染 `已选N条：`、可删除标签和“清空”；普通 list 顶部已选计数仍只属于 bulkActions。
 - `strictMode`：主键身份比较统一走严格 `===`；默认非严格模式允许 `1` 与 `"1"` 等价。seed、单选替换、多选移除与全选共用该比较器。

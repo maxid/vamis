@@ -1,5 +1,6 @@
 /** 文档活示例里 Amis 有、handler 主路径还没接的 mock。对齐 `../amis/mock/cfc/mock/`。 */
 import type { MockPayload } from './handler'
+import loadDataOnceRows from './crud-load-data-once.json'
 
 type Input = {
   method: string
@@ -160,6 +161,16 @@ export function handleMockExtras(input: Input): MockPayload | null {
       website: 'http://www.baidu.com',
       email2: 'yyyy@baidu.com',
       step: 2,
+    })
+  }
+
+  // 对齐 Amis `mock/cfc/mock/crud/loadDataOnce.js`：返回 57 行原始数据，过滤/分页由 CRUD 的 matchFunc + loadDataOnce 处理。
+  if (pathname === '/api/mock2/crud/loadDataOnce' && method === 'GET') {
+    return ok({
+      count: loadDataOnceRows.length,
+      total: loadDataOnceRows.length,
+      rows: loadDataOnceRows,
+      items: loadDataOnceRows,
     })
   }
 

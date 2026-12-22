@@ -5,8 +5,8 @@ outline: deep
 
 # CRUD 增删改查
 
-::: warning 实现进度 73% · 进行中
-文档基本用法对标 Amis：`api` + sample 列（engine/browser/…）+ operation 详情/删除。operation 按钮逐项进入 `SchemaRenderer`，共用 `visibleOn` / `hiddenOn` / `disabledOn` 与 `runAction`，不再由手写 `runColumnAction` 绕过动作传播；AJAX 默认刷新内部 `crudTarget`。桌面 **63/92** / 移动 **63/92**（P0 0）。`mode: cards` 的 headerToolbar 注入 Cards-toolbar（默认 bulkActions）。补 `mode: list` 的 Amis ListItem 行盒模型、`pickerMode` single/multiple 整行选择、`value + primaryField` 选中回填、多选 `Crud-selection`（已选统计 / 标签删除 / 清空 / 收纳浮层）、`getData().selectedItems`、无 API 本地分页与远程 API 翻页都保留完整 selected option，不把旧标签退化为 id/value。`footerToolbar` 支持 statistics / pagination / 自定义节点，保留作者 `layout` 与 `showPageInput`。`mode: table` 的 `children` 行树按 Amis 默认折叠、单分支展开、父/子级联选择，并复用 core `tableBuildRows/tableFlattenRows`。`columns-toggler` 支持显式工具栏节点和 `columnsTogglable` auto 注入。底栏 40px float+clearfix；切页表格区 `Spinner overlay`。toolbar 高走 `--crud-toolbar-h`（紧凑 30 / 舒适 36）。补 `loadDataOnce` / `syncLocation` / quickEdit / 表达式 matchFunc；缺 Amis JS 函数匹配（D10）、列拖拽排序、table 模式 headerToolbar 关键字
+::: warning 实现进度 80% · 进行中
+文档基本用法对标 Amis：`api` + sample 列（engine/browser/…）+ operation 详情/删除。operation 按钮逐项进入 `SchemaRenderer`，共用 `visibleOn` / `hiddenOn` / `disabledOn` 与 `runAction`；AJAX 默认刷新内部 `crudTarget`。桌面 **63/92** / 移动 **63/92**（P0 0）。已对齐 `mode: cards` 的 headerToolbar 注入、`mode: list` 行盒模型、`pickerMode` 整行选择 / 回填 / `Crud-selection` / `getData().selectedItems`、完整 selected option 跨页保留、`footerToolbar` statistics / pagination / 自定义节点、`children` 行树、`columns-toggler` / `columnsTogglable` auto、底栏 40px 与 `Spinner overlay`。本轮补齐 table 模式 `matchFunc`（表达式与 `env.trusted` 下的 JS 函数、`options.matchSorter`、单列/全列过滤回退）、`quickSaveApi` / `quickSaveItemApi` 批量与即时保存（`rowsDiff` / `indexes` / `unModifiedItems`、未提交栏、失败回滚、刷新目标与事件）、`headerToolbar` / `footerToolbar` 内置关键字（bulkActions、statistics、pagination、switch-per-page、load-more、filter-toggler、export-csv、export-excel / export-excel-template、reload、columns-toggler）。仍未接：`autoGenerateFilter`、列拖拽排序（`drag-toggler`，已单列 backlog）、复杂列能力（CRUD 仍手写 table DOM，不改 Table 模式）、卡片/列表模式的 headerToolbar 关键字扩展与 Table renderer 自身的 `quickSaveApi`。双站核验与差异见 [2026-12-22 CRUD 验证规格](https://github.com/maxid/vamis/blob/main/docs/superpowers/specs/component/display/2026-12-22-crud-match-quicksave-toolbar-verify.md)。
 :::
 
 `crud` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -45,7 +45,23 @@ CRUD，即增删改查组件，主要用来展现数据列表，并支持各类�
     },
     {
       "name": "version",
-      "label": "Engine version"
+      "label": "Engine version",
+      "searchable": {
+        "type": "select",
+        "name": "version",
+        "label": "Engine version",
+        "clearable": true,
+        "multiple": true,
+        "searchable": true,
+        "checkAll": true,
+        "options": ["1.7", "3.3", "5.6"],
+        "maxTagCount": 10,
+        "extractValue": true,
+        "joinValues": false,
+        "delimiter": ",",
+        "defaultCheckAll": false,
+        "checkAllLabel": "全选"
+      }
     },
     {
       "name": "grade",
@@ -1399,6 +1415,12 @@ Vamis 只负责生成下拉选择器组件，并将搜索参数传递给接口�
 
 可以通过给列配置：`"quickEdit":true`和`quickSaveApi` 可以实现表格内快速编辑并批量保存的功能。
 
+Vamis 的单元格快速编辑走共享 `QuickEditHost`：`quickEdit: true`、对象（`type` / `options` / `body`）、`mode: inline`、`mode: popOver` 与 `saveImmediately: { api }` 都复用同一套表单项渲染。未提交的改动会出现在表头下方（「当前有 N 条记录修改但没有提交…」），可用「提交 / 放弃」批量处理，或点击「提交」调用 `quickSaveApi`：
+
+- `quickSaveApi` 默认 `POST`，提交体含 `rows`（修改后的整行）、`rowsDiff`（含主键与 `id` 的深差异）、`indexes`（行路径）、`rowsOrigin`（修改前）、`ids`（第一行含主键时拼接）与 `unModifiedItems`；成功后派发 `quickSaveSucc`（可 `preventDefault()` 阻止刷新），默认重拉列表，配置 `reload` 时刷新目标；失败保留未提交状态并派发 `quickSaveFail`。
+- 单条即时保存在 `quickEdit.saveImmediately: true` + `quickSaveItemApi`（或 `saveImmediately: { api }`）下触发：请求体含 `item` / `modified` / `origin` 并平铺当前行字段；成功派发 `quickSaveItemSucc` 后刷新，失败派发 `quickSaveItemFail`，`resetOnFailed: true` 回滚未提交修改。
+- 成功 / 失败提示按 API `messages`、响应 `msg`、CRUD `messages.quickSaveSuccess` / `messages.quickSaveFailed`（兼容 `saveSuccess` / `saveFailed`）顺序取文案。
+
 如下`Rendering engine`列的每一行中，会生成可编辑图标，点击后会显示弹框，用于编辑该列的值，
 
 ```schema: scope="body"
@@ -1723,15 +1745,17 @@ crud 组件支持通过配置`headerToolbar`和`footerToolbar`属性，实现在
 
 ```json
 {
-  "headerToolbar": ["bulkActions", "pagination"],
+  "headerToolbar": ["bulkActions"],
   "footerToolbar": ["statistics", "pagination"]
 }
 ```
 
-- 在顶部工具栏中：渲染批量操作按钮（如果在 crud 中，配置了 bulkActions 的话）和 分页组件
+- 在顶部工具栏中：默认只渲染批量操作按钮（如果在 crud 中配置了 bulkActions 的话；`mode: table` 且未关闭 `columnsTogglable` 时还会按 Amis Table 规则自动注入 `columns-toggler`）。Amis 6.13.0 的 `CRUD.defaultProps.headerToolbar` 是 `["bulkActions"]`，文档正文里写成 `["bulkActions", "pagination"]` 是过时示例，Vamis 按源码默认值执行
 - 在底部工具栏中：渲染数据统计组件 和 分页组件
 
 > 如果你不希望在顶部或者底部渲染默认组件，你可以设置`headerToolbar`和`footerToolbar`为空数组`[]`
+
+`headerToolbar` / `footerToolbar` 的内置关键字（table 模式，底部同样生效）：`bulkActions`（别名 `bulk-actions`）、`pagination`、`statistics`、`switch-per-page`、`load-more`、`filter-toggler`、`export-csv`、`export-excel` / `export-excel-template`、`reload`、`columns-toggler`（别名 `column-toggler`）。也支持直接写任意 Vamis schema 节点；`align: "left" | "right"` 控制浮动位置（`pagination` 默认靠右）。`drag-toggler`（列拖拽排序）不在本轮范围，已单列 backlog，Vamis 不渲染该关键字。
 
 这些组件还能设置 `align` 来控制位置，有 `left` 和 `right` 两种，比如
 
@@ -2174,7 +2198,7 @@ interface CRUDMatchFunc {
     /* 最近一次接口返回的全量数据 */
     itemsRaw: any,
     /** 相关配置 */
-    options?: {
+    options: {
       /* 查询参数 */
       query: Record<string, any>;
       /* 列配置 */
@@ -2186,11 +2210,90 @@ interface CRUDMatchFunc {
         options?: MatchSorterOptions<any>
       ) => any[];
     }
-  ): boolean;
+  ): any[];
 }
 ```
 
-具体效果请参考[示例](../../../examples/crud/match-func)，`options`中支持使用`matchSorter`函数处理复杂的过滤场景，比如前缀匹配、模糊匹配等，更多详细内容推荐查看[match-sorter](https://github.com/kentcdodds/match-sorter)。
+`matchFunc` 既可以是函数对象，也可以是函数体字符串。Vamis 只在 `env.trusted === true` 时编译字符串函数体；未受信任的字符串不会执行，并回退到默认列匹配。`options.matchSorter` 支持 `keys` / `threshold` / `rankings`（`EQUAL`、`STARTS_WITH`、`WORD_STARTS_WITH`、`CONTAINS` 等），行为对齐 Amis 的 `match-sorter` 常用过滤场景。函数必须返回过滤后的数组（Amis 文档签名里的 `boolean` 是笔误，源码与实际示例都按数组消费）。
+
+下面的活示例与 Amis 6.13.0 `examples/components/CRUD/MatchFunc.jsx` 主路径一致（`/api/mock2/crud/loadDataOnce`、`loadDataOnceFetchOnFilter: false`、按 `status`（布尔）与 `time`（区间起止）过滤）。文档预览环境开启了 `trusted`，生产嵌入请显式传入 `env.trusted: true`。
+
+```schema: scope="body"
+{
+  "type": "crud",
+  "name": "matchFuncCrud",
+  "syncLocation": false,
+  "api": "/api/mock2/crud/loadDataOnce",
+  "loadDataOnce": true,
+  "loadDataOnceFetchOnFilter": false,
+  "perPage": 5,
+  "matchFunc": "const {query = {}} = options; let result = items.concat(); if (query.status != null) { result = result.filter(item => item.status === Boolean(query.status)); } if (query.time) { const parts = Array.isArray(query.time) ? query.time : String(query.time).split(','); const start = Number(parts[0]); const end = Number(parts[1]); if (Number.isFinite(start) || Number.isFinite(end)) { result = result.filter(item => { const time = Number(item.time); return (!Number.isFinite(start) || time >= start) && (!Number.isFinite(end) || time <= end); }); } } return result;",
+  "filter": {
+    "debug": true,
+    "body": [
+      {
+        "type": "switch",
+        "name": "status",
+        "label": "已核验",
+        "size": "sm"
+      },
+      {
+        "type": "input-datetime-range",
+        "name": "time",
+        "label": "时间",
+        "size": "full"
+      }
+    ],
+    "actions": [
+      {
+        "type": "reset",
+        "label": "重置"
+      },
+      {
+        "type": "submit",
+        "level": "primary",
+        "label": "查询"
+      }
+    ]
+  },
+  "columns": [
+    {
+      "name": "id",
+      "label": "ID"
+    },
+    {
+      "name": "browser",
+      "label": "Browser"
+    },
+    {
+      "name": "version",
+      "label": "Engine version"
+    },
+    {
+      "name": "grade",
+      "label": "CSS grade"
+    },
+    {
+      "name": "status",
+      "label": "已核验",
+      "type": "tpl",
+      "tpl": "${status === true ? '是' : '否'}",
+      "filterable": {
+        "options": [
+          { "label": "是", "value": true },
+          { "label": "否", "value": false }
+        ]
+      }
+    },
+    {
+      "name": "time",
+      "type": "date",
+      "label": "时间",
+      "format": "YYYY-MM-DD HH:mm:ss"
+    }
+  ]
+}
+```
 
 ### 显示序号
 
@@ -6482,4 +6585,9 @@ value 结构说明：
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：文档基本用法对标 Amis：`api` + sample 列（engine/browser/…）+ operation 详情/删除。operation 按钮逐项进入 `SchemaRenderer`，共用 `visibleOn` / `hiddenOn` / `disabledOn` 与 `runAction`，不再由手写 `runColumnAction` 绕过动作传播；AJAX 默认刷新内部 `crudTarget`。桌面 **63/92** / 移动 **63/92**（P0 0）。`mode: cards` 的 headerToolbar 注入 Cards-toolbar（默认 bulkActions）。补 `mode: list` 的 Amis ListItem 行盒模型、`pickerMode` single/multiple 整行选择、`value + primaryField` 选中回填、多选 `Crud-selection`（已选统计 / 标签删除 / 清空 / 收纳浮层）、`getData().selectedItems`、无 API 本地分页与远程 API 翻页都保留完整 selected option，不把旧标签退化为 id/value。`footerToolbar` 支持 statistics / pagination / 自定义节点，保留作者 `layout` 与 `showPageInput`。`mode: table` 的 `children` 行树按 Amis 默认折叠、单分支展开、父/子级联选择，并复用 core `tableBuildRows/tableFlattenRows`。`columns-toggler` 支持显式工具栏节点和 `columnsTogglable` auto 注入。底栏 40px float+clearfix；切页表格区 `Spinner overlay`。toolbar 高走 `--crud-toolbar-h`（紧凑 30 / 舒适 36）。补 `loadDataOnce` / `syncLocation` / quickEdit / 表达式 matchFunc；缺 Amis JS 函数匹配（D10）、列拖拽排序、table 模式 headerToolbar 关键字。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- **`matchFunc` 的安全边界**：Amis 6.13.0 `CRUD.search()` 用 `str2function` 无条件编译字符串函数体；Vamis 只在 `env.trusted === true` 时编译，未受信任字符串不执行并回退默认列过滤。`options.matchSorter` 在 Amis 文档与 `CRUDStore` 类型里声明、但 6.13.0 `applyFilters` 实际没有注入（`store/crud.ts` 仅 import 未使用）；Vamis 按文档契约注入兼容子集（`keys` / `threshold` / `rankings`）。Amis 文档把返回类型写成 `boolean`，源码和官方 MatchFunc 示例都返回数组，Vamis 按数组消费。Vamis 的 `loadDataOnceFetchOnFilter: false` 同样把 `filterOnAllColumns` 置真，与 Amis `search()` 源码一致（文档备注「默认对所有字段模糊匹配」与源码不符，以源码为准）。
+- **quickSave 文案与刷新**：Amis 6.13.0 `CRUD.handleSave()` 把 `messages.saveFailed/saveSuccess` 互换后传给 `saveRemote`；Vamis 按文档的 `messages.quickSaveSuccess/quickSaveFailed`（并兼容 `saveSuccess/saveFailed`、API `messages`、响应 `msg`）取文案。批量保存默认 POST 并重拉当前查询，`reload` 指向自身时同样重拉列表、指向其它组件走 scoped reload；`reload: "none"` 不刷新。`quickSaveSucc` / `quickSaveItemSucc` 可 `preventDefault()` 阻止刷新。
+- **工具栏默认值与关键字**：Amis 6.13.0 `defaultProps.headerToolbar` 为 `["bulkActions"]`，文档表里写 `["bulkActions", "pagination"]` 是旧文案；Vamis 按源码默认值。`headerToolbar` / `footerToolbar` 的内置关键字和 `align` 已对齐；`drag-toggler` 依赖列拖拽排序，本轮不实现（已单列 backlog），因此也不渲染该关键字。未配置 `headerToolbar` 时 Vamis 默认只显示 `bulkActions`（有批量动作时），不再无条件附「已选 N」文案；已选项清单仍只在 `keepItemSelectionOnPageChange` 时显示 `Crud-selection`。
+- **示例级差异**：Amis 官方 MatchFunc 示例页另有第二个 `service + source` CRUD 变体；Vamis 文档活示例覆盖主 API 版本。示例 schema 保留 Amis 的 `version.searchable` 与 `status.filterable` 配置，但 Vamis 当前手写表头尚未渲染这类列头搜索/过滤弹层（属既有列能力缺口，不伪称已实现）。示例同时保留 Amis 的 `filter.debug: true`；两站 debug JSON 的字段组织与行数提示由各自 Form/Json 实现给出（Amis 显示 `page` 请求页，Vamis 显示 `status` 查询值；Json 组件既有 8/9 差异），不参与 `matchFunc` 行数据断言。Vamis `matchFunc` 活示例对时间区间做数值保护，Amis 原示例直接 `Number` 相减，行为只在非法输入时有差别。
+- **双站实测里观察到的既有组件/主题差异**（均非本轮新增字段缺口）：深色主题沿用 Vamis 全局 dark 色阶与品牌 token，`--table-modified-bg` 走 Vamis 深色 oklch 混色；Amis 深色表头/未保存栏/选中行与 Vamis 的色值因此不同。Amis 深色分页自动只画 3 个页码，Vamis 按既有 `maxButtons: 9` 画 7 个（Pagination 差异）。Amis QuickEdit 在 `overlay` 下的 `saveImmediately` 分支使用 `handleQuickChange` → `handleSave` 单条路径，非 immediate 的过时数据也会要求 `quickSaveItemApi` 并 alert；Vamis 只标记 modified 并显示未提交栏，按文档交互。Amis 列头 `searchable` / `filterable` 图标、选择列 sticky `zIndex:20`、列宽自动分配的 ±7px 与单元格 `position`、hover/边框 token 也已记录在验证规格差异表。Amis 本地 `:8888` mock 的 POST 保存返回 404，Vamis 本地保存成功并刷新，成功/失败路径由 SDK 单测 + Amis 源码契约核验。
+- 其余已对齐：`api` + sample 列（engine/browser/…）+ operation 详情/删除；operation 按钮走 `SchemaRenderer` 与 `runAction`，AJAX 默认刷新 `crudTarget`；`mode: cards` 的 headerToolbar 注入 Cards-toolbar；`mode: list` 行盒模型、`pickerMode` 整行选择与 `value + primaryField` 回填、`Crud-selection` 收纳浮层、`getData().selectedItems`；`footerToolbar` 的 statistics / pagination / 自定义节点与分页 `layout` / `showPageInput`；`children` 行树；`columns-toggler`；`loadDataOnce` / `syncLocation` / `quickEdit` / `quickEditEnabledOn` / `quickSaveApi` / `quickSaveItemApi` / JS 函数 `matchFunc`。仍缺：列拖拽排序（backlog）、`autoGenerateFilter`、复杂列能力（CRUD 仍手写 table DOM，不改成 Table 模式）、部分 Table 事件 / 动作；属性 / 事件 / 动作表按 Amis 主路径列出，未接项不会伪造行为。

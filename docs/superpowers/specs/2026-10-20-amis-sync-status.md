@@ -98,7 +98,7 @@
 | L2 最小可用 | 能渲染、能绑定表单值，缺高级配置或真实数据源 | `input-city`（内置 3 省示例）、`users-select`（内置 3 个用户）、`input-excel`（只记文件名）、`location-picker`（三个输入框）、`icon-picker`（8 个字符图标）、`wizard`（步骤切换可用，initApi/api 提交未齐）。`editor` / `diff-editor` 已接 Monaco，不再属于此类 |
 | L3 占位 / 降级 | 明确提示未接入 | `pdf-viewer`、`office-viewer`（`ViewerStub`「未接入预览」）；`amis`（只嵌内层 schema）；`web-component`（仅 tag + props）；`custom`（html 或 body 直通） |
 
-其他已知未实现：CRUD 的 `autoGenerateFilter`、Amis JS 函数 `matchFunc` 与完整 quickSave API；`PageDef` 仅在声明 `spec.schema` / `spec.type` 时透传，固定壳（LIST / TREE_LIST 等）仍为占位提示。CRUD 的 `quickEdit`、`loadDataOnce`、`syncLocation` 与表达式 `matchFunc` 已接。
+其他已知未实现：CRUD 的 `autoGenerateFilter`、列头 `searchable` / `filterable` 弹层、列拖拽排序；`PageDef` 仅在声明 `spec.schema` / `spec.type` 时透传，固定壳（LIST / TREE_LIST 等）仍为占位提示。CRUD 的 `quickEdit`、`loadDataOnce`、`syncLocation`、表达式与 `env.trusted` 下的 JS 函数 `matchFunc`、`quickSaveApi` / `quickSaveItemApi` 与工具栏关键字已接。
 
 ## 5. 作者态、IR 与工具链
 
@@ -117,7 +117,7 @@
 1. **补齐 4 个遗漏（2026-12-20 已完成）**：`navigation` → `nav` 别名；`cascader-select` 复用 `NestedSelect` 变体；`card-item-field` / `cell-field` → `cell` 别名。type 名称覆盖 **189 / 189（100.0%）**；后续转向实现深度与语义对齐。
 2. **提交门禁**：`pnpm typecheck` 已清零；CI（`.github/workflows/ci.yml`）跑 `pnpm test` + `pnpm typecheck`，Pages 构建同样先过 typecheck。后续研发必须保持 0。
 3. **补深度而不是补数量**：
-   - CRUD：`autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API；`loadDataOnce` / `quickEdit` / `syncLocation` 已接；
+   - CRUD：`autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序；`loadDataOnce` / `quickEdit` / `syncLocation` / `matchFunc`（含 `env.trusted` JS 函数）/ `quickSaveApi` / `quickSaveItemApi` / 工具栏关键字已接；
    - 表单：Combo 行域 / 子项 `api` / 异步自定义规则、InputTable 行内校验 / 行级 API / `quickEdit` 已接；继续补 CRUD / 表单高级行为和剩余校验深度；
    - 预览：pdf / office 真实渲染仍可继续占位（非目标）。
 4. **样例冒烟测试**：挂载 15 个 YAML 样例，断言不出现「未知类型」占位并检查关键文案。
