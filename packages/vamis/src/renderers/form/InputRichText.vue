@@ -7,7 +7,7 @@ import FormItem from '../FormItem.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const value = computed({
   get: () => controlInputValue(props.schema.name ? fieldApi.getValue(props.schema.name) : undefined),
   set: (v) => props.schema.name && fieldApi.setValue(props.schema.name, v, 'input'),

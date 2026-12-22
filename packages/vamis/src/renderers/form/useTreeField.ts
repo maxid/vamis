@@ -48,7 +48,7 @@ import { useFieldValue } from '../../formContext'
 import { useTreeState } from './useTreeState'
 
 export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean | undefined>) {
-  const fieldApi = useFieldValue()
+  const fieldApi = useFieldValue(schema)
   const data = useData()
   const env = useEnv()
   const scoped = useScoped()

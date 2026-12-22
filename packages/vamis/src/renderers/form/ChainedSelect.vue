@@ -33,7 +33,7 @@ import CalendarWheel from '../display/CalendarWheel.vue'
 import PickerFade from '../calendar/PickerFade.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const env = useEnv()
 const data = useData()
 const scoped = useScoped()

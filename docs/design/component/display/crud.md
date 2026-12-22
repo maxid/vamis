@@ -87,6 +87,7 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 | `mode` / `card` | table/list/cards | cards 走 Cards 子件；table 目前手写 |
 | `alwaysShowPagination` | 分页常显 | 与 lastPage > 1 规则一致 |
 | `quickEdit`（列） | 单元格编辑 | 共享 `QuickEditHost`（inline / popOver / body），文本/数字/select/textarea 等；`quickEditEnabledOn`；`quickSaveApi` 批量保存与 `saveImmediately` + `quickSaveItemApi` 即时保存；未提交栏、提交/放弃、失败回滚与刷新目标 |
+| `copyable`（列） | 单元格复制 | 共享 `CopyableHost`（与 Amis `HocCopyable` 一致：`Field--copyable` 等价壳 + 常显复制按钮、默认 `${name | raw}`、`content` / `tooltip` 模板、`Copyable.tip`）；与 `quickEdit` 同格时 CopyableHost 在外、QuickEditHost 在内：Amis DOM 顺序是内容 → 编辑铅笔 → 复制按钮（`td` class 顺序 `Field--copyable Field--quickEditable`） |
 
 ### 3.3 事件
 
@@ -153,7 +154,7 @@ store.items ──> list / 手写 table / Cards
 
 ## 6. 当前状态与缺口
 
-- 已对齐主路径：api + sample 列、查询、分页、行详情/删除、bulk、cards 模式、loadDataOnce、syncLocation、quickEdit（共享 QuickEditHost + 批量/即时保存）、matchFunc（表达式 + trusted JS 函数 + matchSorter）、table 模式工具栏关键字、operation 列与共享 Action 宿主对齐。2026-12-22 双站核验与差异见 [CRUD verify spec](../../../superpowers/specs/component/display/2026-12-22-crud-match-quicksave-toolbar-verify.md)；仍缺 `autoGenerateFilter`、列拖拽排序、列头 searchable/filterable 交互与 Table renderer 自身的 quickSaveApi。
+- 已对齐主路径：api + sample 列、查询、分页、行详情/删除、bulk、cards 模式、loadDataOnce、syncLocation、quickEdit（共享 QuickEditHost + 批量/即时保存）、列 `copyable`（共享 CopyableHost）、matchFunc（表达式 + trusted JS 函数 + matchSorter）、table 模式工具栏关键字、operation 列与共享 Action 宿主对齐。2026-12-22 双站核验与差异见 [CRUD verify spec](../../../superpowers/specs/component/display/2026-12-22-crud-match-quicksave-toolbar-verify.md) 与 [Host/值管线 verify spec](../../../superpowers/specs/component/display/2026-12-22-table-crud-hosts-pipe-verify.md)；仍缺 `autoGenerateFilter`、列拖拽排序、列头 searchable/filterable 交互与 Table renderer 自身的 quickSaveApi。
 - Picker 依赖切片：`pickerMode` 自动选择；`mode: list` 对齐 Amis `List + ListItem`（右缩 15px、行高 42.5、选中 `brand-10/brand-4`）；`multiple:false` 使用 radio 单选并支持整行点击；scoped `getData()` 暴露 selectedItems / selectedIds / items / page / perPage；`value + primaryField` 回填已有值；无 API 本地 source 进入本地分页并支持 keep selection；选中计数只在存在 bulkActions 时显示。
 - Picker 多选栏：`pickerMode + multiple + keepItemSelectionOnPageChange` 时渲染 `已选N条：`、可删除标签和“清空”；普通 list 顶部已选计数仍只属于 bulkActions。
 - `strictMode`：主键身份比较统一走严格 `===`；默认非严格模式允许 `1` 与 `"1"` 等价。seed、单选替换、多选移除与全选共用该比较器。

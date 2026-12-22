@@ -52,7 +52,7 @@ const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 
 const form = useForm()
 
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const env = useEnv()
 const scoped = useScoped()
 const scope = useScope()

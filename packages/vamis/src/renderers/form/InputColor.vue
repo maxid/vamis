@@ -17,7 +17,7 @@ import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 
 const format = computed(() => colorFormatOf(props.schema))
 const allowCustom = computed(() => props.schema.allowCustomColor !== false)

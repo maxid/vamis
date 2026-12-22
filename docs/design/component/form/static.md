@@ -6,14 +6,14 @@
 
 ## 0. 一页结论
 
-Static 是表单里的静态值/子组件展示：name/value/text/tpl、static-xxx 泛型、popOver、copyable、quickEdit（共享 `QuickEditHost`）。`themeCss` 是工厂级 HOC，不是本页专属缺口。
+Static 是表单里的静态值/子组件展示：name/value/text/tpl、static-xxx 泛型、popOver、copyable（共享 `CopyableHost`）、quickEdit（共享 `QuickEditHost`）。`themeCss` 是工厂级 HOC，不是本页专属缺口。
 
 ## 1. 边界与优先级（先读）
 
 1. **取值**：form 值优先，其次 data，最后 schema.value；name 路径。
 2. **子类型**：`static-xxx` → xxx；无后缀 tpl 走 tpl，否则 plain。
 3. **text/tpl**：text 优先模板；tpl 走 Tpl；对象 JSON.stringify。
-4. **copyable/popOver/quickEdit**：复制内容/提示；popOver 包内容；quickEdit 走共享 Host（铅笔 + PopOver，inline 直接换控件）。
+4. **copyable/popOver/quickEdit**：复制走共享 `CopyableHost`（Amis `HocCopyable`：`vamis-field--copyable` + `vamis-field-copy-btn`、默认 copy SVG、`Copyable.tip` 文案）；popOver 包内容；quickEdit 走共享 Host（铅笔 + PopOver，inline 直接换控件）。
 5. **包边界**：无 `<style>`、无 fetch；chrome 图标走 `VamisIcon`。
 
 ### 边界用例
@@ -44,18 +44,19 @@ Static 是表单里的静态值/子组件展示：name/value/text/tpl、static-x
 
 ## 4. 架构
 
-- [`form/Static.vue`](../../../../packages/vamis/src/renderers/form/Static.vue)：取值/子类型/Tpl/popOver/复制；`QuickEditHost` 包在 PopOver 外。`static-xxx`（含 `static-image` / `static-date`）一律走本渲染器，子件用 `type: image` / `date` / `images`，不要再精确注册一份壳。
+- [`form/Static.vue`](../../../../packages/vamis/src/renderers/form/Static.vue)：取值/子类型/Tpl/popOver；`QuickEditHost` 包在 PopOver 外、`CopyableHost` 包内容（Amis `@QuickEdit() @PopOver @Copyable()` 同一层顺序）。`static-xxx`（含 `static-image` / `static-date`）一律走本渲染器，子件用 `type: image` / `date` / `images`，不要再精确注册一份壳。
 - [`QuickEditHost.vue`](../../../../packages/vamis/src/renderers/QuickEditHost.vue) / [`QuickEditPane.vue`](../../../../packages/vamis/src/renderers/QuickEditPane.vue)：对齐 Amis `@QuickEdit()`。Pane `provideQuickEditDraft` + 独立 ValueHost，确认才写回。
+- [`CopyableHost.vue`](../../../../packages/vamis/src/renderers/CopyableHost.vue)：对齐 Amis `HocCopyable`。`copyable: true` 默认 `${name | raw}`，对象可配 `content` / `tooltip` / `icon`；内容为空时与 Amis 一样不画按钮；剪贴板统一 `copyToClipboard`。
 - [`tpl`](../display/tpl.md)/[`PopOver`](../functional/popover.md)：渲染。
 - [`FormItem.vue`](../../../../packages/vamis/src/renderers/FormItem.vue)：label/校验。
 
 ## 5. 样式
 
-- static 文本/复制/图标 token；quickEdit 走 `--quick-edit-*` + `--popover-layer-*`；无 `<style>`。
+- static 文本/复制/图标 token（共享 `.vamis-field-copy-btn`：inline-block、margin-left 4、`--icon-color`、14/21 行盒）；quickEdit 走 `--quick-edit-*` + `--popover-layer-*`；无 `<style>`。
 
 ## 6. 缺口
 
-无本页专属缺口。Table / CRUD 单元格 quickEdit 仍私有，不挡 Static 100%。`themeCss` 全局。
+无本页专属缺口。Table / CRUD 单元格已迁同一 `QuickEditHost` 与 `CopyableHost`。`themeCss` 全局。
 
 ## 7. 验收
 
@@ -78,4 +79,4 @@ Static 是表单里的静态值/子组件展示：name/value/text/tpl、static-x
 
 ## 8. 后续
 
-Table / CRUD 迁到同一 `QuickEditHost`。
+已把 Table / CRUD 迁到同一 `QuickEditHost` 与 `CopyableHost`（2026-12-22）；后续统一走共享 Host，不再回退私有编辑器。

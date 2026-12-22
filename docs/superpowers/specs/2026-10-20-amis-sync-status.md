@@ -118,7 +118,7 @@
 2. **提交门禁**：`pnpm typecheck` 已清零；CI（`.github/workflows/ci.yml`）跑 `pnpm test` + `pnpm typecheck`，Pages 构建同样先过 typecheck。后续研发必须保持 0。
 3. **补深度而不是补数量**：
    - CRUD：`autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序；`loadDataOnce` / `quickEdit` / `syncLocation` / `matchFunc`（含 `env.trusted` JS 函数）/ `quickSaveApi` / `quickSaveItemApi` / 工具栏关键字已接；
-   - 表单：Combo 行域 / 子项 `api` / 异步自定义规则、InputTable 行内校验 / 行级 API / `quickEdit` 已接；继续补 CRUD / 表单高级行为和剩余校验深度；
+   - 表单：Combo 行域 / 子项 `api` / 异步自定义规则、InputTable 行内校验 / 行级 API / `quickEdit`、`pipeIn` / `pipeOut` 值适配（`useFieldValue(schema)` + `registerValuePipe`）已接；继续补 CRUD / 表单高级行为和剩余校验深度；
    - 预览：pdf / office 真实渲染仍可继续占位（非目标）。
 4. **样例冒烟测试**：挂载 15 个 YAML 样例，断言不出现「未知类型」占位并检查关键文案。
 5. **上游 watch**：amis `origin/master` 为 `b07b9e53a`（2026-12-07），领先本地 `43a33ee06` 3 个提交（公式浮点乘法、CityArea 移动端值、Drawer 顶距）；评估这 3 个提交的影响后再决定对齐范围，本轮未合并/搬运。

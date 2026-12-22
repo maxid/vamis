@@ -57,6 +57,7 @@ import {
   VamisTableIcon,
 } from '@vamis/ui'
 import Cards from './Cards.vue'
+import CopyableHost from './CopyableHost.vue'
 import CrudPerPageSelect from './data/CrudPerPageSelect.vue'
 import QuickEditHost from './QuickEditHost.vue'
 import Pagination from './Pagination.vue'
@@ -2028,24 +2029,31 @@ onBeforeUnmount(() => {
                 />
               </div>
             </template>
-            <QuickEditHost
-              v-else
-              :key="`qe-${node.id}-${quickEditResetVersion}`"
-              :schema="quickEditSchemaFor(col, node.data)"
-              :data="node.data"
-              @change="(values, immediate) => applyQuickEdit(node, col, values, immediate)"
-            >
-              <RowValueHost
-                v-if="col.type && col.type !== 'text' && col.type !== 'plain'"
-                :isolate-names="isFormItemType(String(col.type))"
-                @change="onCellChange(node.data, $event)"
+            <template v-else>
+              <CopyableHost
+                :copyable="col.copyable"
+                :name="col.name != null ? String(col.name) : ''"
+                :data="node.data"
               >
-                <SchemaRenderer :schema="cellSchema(col)" :extra-data="node.data" />
-              </RowValueHost>
-              <PopOverHost v-else :schema="col" :data="node.data">
-                <span>{{ crudCellText(col, node.data) }}</span>
-              </PopOverHost>
-            </QuickEditHost>
+                <QuickEditHost
+                  :key="`qe-${node.id}-${quickEditResetVersion}`"
+                  :schema="quickEditSchemaFor(col, node.data)"
+                  :data="node.data"
+                  @change="(values, immediate) => applyQuickEdit(node, col, values, immediate)"
+                >
+                  <RowValueHost
+                    v-if="col.type && col.type !== 'text' && col.type !== 'plain'"
+                    :isolate-names="isFormItemType(String(col.type))"
+                    @change="onCellChange(node.data, $event)"
+                  >
+                    <SchemaRenderer :schema="cellSchema(col)" :extra-data="node.data" />
+                  </RowValueHost>
+                  <PopOverHost v-else :schema="col" :data="node.data">
+                    <span>{{ crudCellText(col, node.data) }}</span>
+                  </PopOverHost>
+                </QuickEditHost>
+              </CopyableHost>
+            </template>
           </TableCell>
         </TableRow>
       </TableBody>

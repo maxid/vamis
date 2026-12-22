@@ -8,7 +8,7 @@ import NestedFormScope from '../../NestedFormScope.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const multiple = computed(() => !!props.schema.multiple)
 const fields = computed(() => {
   const nested = props.schema.form && typeof props.schema.form === 'object' ? props.schema.form : props.schema

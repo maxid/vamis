@@ -9,7 +9,7 @@ import VamisOverlay from '../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const comboUnique = useComboUnique()
 const rootEl = ref<HTMLElement | null>(null)
 const open = ref(false)

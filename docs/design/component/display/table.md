@@ -112,10 +112,10 @@
 | `width` / `align` / `headerAlign` / `vAlign` | 盒模型 | 固定列还要计算 sticky offset |
 | `fixed` | 左/右固定 | 首列/选择列/拖拽列/展开列由 leadKinds 统一排 |
 | `sortable` / `searchable` / `filterable` | 表头交互 | 本地排序 + 客户端搜索/筛选；filter 可带 source API |
-| `quickEdit` | 单元格编辑 | 支持 input-text / input-number / select / textarea；`saveImmediately` 不记修改态 |
+| `quickEdit` | 单元格编辑 | 共享 `QuickEditHost`（对齐 Amis `@QuickEdit()`）：默认 PopOver 铅笔 + 确认/取消；`type` / `options` / `body` / `mode: inline` / `saveImmediately` / `icon` / `resetOnFailed` 走 `quickEditConfig`；`saveImmediately: true` 不记修改态 |
 | `combineNum` / `groupName` | 合并 / 超级表头 | 合并基于可见列和行树；分组表头由 `tableColumnGroups` 算 |
 | `breakpoint` | Footable | 命中宽度后列进展开区，不再渲染普通单元格 |
-| `copyable` | 复制 | `TableCellBody` 处理；`content` 支持模板 |
+| `copyable` | 复制 | 共享 `CopyableHost`（Amis `HocCopyable`）：默认 `${name | raw}`，`content` / `tooltip` 支持模板，默认 copy SVG，`Copyable.tip`；内容为空不画按钮 |
 | `popOver` / `remark` / `copyable` / `textOverflow` | 单元格附属 | 不能破坏纯文本列的 tpl 语义 |
 | `backgroundScale` | 数值色阶 | 由 `tableBackgroundScale` 计算，行数据变化要重算 |
 | `isHead` / `className` / `style` / `innerStyle` | 样式覆盖 | 只作用当前单元格，不改变行状态 |
@@ -168,7 +168,9 @@ setData(values, replace?, index?, condition?)
 |---|---|
 | [`Table.vue`](../../../../packages/vamis/src/renderers/Table.vue) | 数据管线、行树、选择、排序、筛选、拖拽、快速编辑、API、表头/表体/固定列/虚拟窗口 |
 | [`table.ts`](../../../../packages/vamis-core/src/utils/table.ts) | 纯函数：行树、路径、动作目标匹配、合并、列分组、总结行、色阶、Footable、排序、过滤、高度 |
-| [`TableCellBody.vue`](../../../../packages/vamis/src/renderers/table/TableCellBody.vue) | 单元格内容：text / tpl / mapping / popOver / copyable / 快速编辑壳 |
+| [`TableCellBody.vue`](../../../../packages/vamis/src/renderers/table/TableCellBody.vue) | 单元格内容：text / tpl / mapping / popOver；外包共享 `QuickEditHost` → `CopyableHost`（不再有私有 `vamis-table__edit*` 编辑器） |
+| [`CopyableHost.vue`](../../../../packages/vamis/src/renderers/CopyableHost.vue) | Amis `HocCopyable` 共享 Host（Static / Table / CRUD 单元格） |
+| [`QuickEditHost.vue`](../../../../packages/vamis/src/renderers/QuickEditHost.vue) | Amis `@QuickEdit()` 共享 Host（Static / Table / CRUD 单元格） |
 | [`TableHeadSearch.vue`](../../../../packages/vamis/src/renderers/table/TableHeadSearch.vue) | 表头搜索弹层 |
 | [`TableHeadFilter.vue`](../../../../packages/vamis/src/renderers/table/TableHeadFilter.vue) | 表头筛选弹层 |
 | [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | `--table-*` token、表头/行/固定列/吸顶/空态/修改态样式 |
@@ -339,6 +341,7 @@ propItems ── localRows（setData 覆盖） ──> sourceItems
 | `reUseRow` | 已接 | 默认位置复用、`false` 强制重置、`match` 按 `__id`（对齐 Amis Row.id 语义） |
 | `export-excel` / 模板 | 已接 | `exceljs` 动态导入；与 Amis 的两处差异见 website table.md |
 | `quickSaveApi` | 未接 | 快速编辑只走事件 + `submitQuickEdit`，不会自动请求 |
+| QuickEdit / Copyable Host | 已接 | 2026-12-22：`TableCellBody` 私有 input/select/textarea 与复制 link 迁到共享 `QuickEditHost` / `CopyableHost`，CRUD 单元格同接 `CopyableHost`；见 [verify spec](../../../superpowers/specs/component/display/2026-12-22-table-crud-hosts-pipe-verify.md) |
 | 深色逐章节 | 已核 | 2026-12-20 浅 / 深双站逐章核对；证据见 [verify spec](../../../superpowers/specs/component/display/2026-12-20-table-reuse-export-dark-verify.md) |
 | 大表格 | 有虚拟窗口 | 但嵌套 + 固定列 + Footable 组合仍需实测 |
 | 窄屏 | 有 Footable | 与 page/CRUD 的移动对照仍要单独核 |

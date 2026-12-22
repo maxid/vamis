@@ -9,7 +9,7 @@ import { useFieldValue } from '../../formContext'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const scoped = useScoped()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const data = useData()
 const tree = useTreeField(toRef(props, 'schema'), toRef(props, 'disabled'))
 const initialValue = props.schema.name

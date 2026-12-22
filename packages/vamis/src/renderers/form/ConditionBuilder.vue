@@ -14,7 +14,7 @@ import FormItem from '../FormItem.vue'
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const fields = computed(() =>
   (Array.isArray(props.schema.fields) ? props.schema.fields : []).map((item: any) => ({
     name: String(item.name || item.field || ''),

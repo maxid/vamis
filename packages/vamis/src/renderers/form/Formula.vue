@@ -8,7 +8,7 @@ import { useData } from '@vamis/core'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const data = useData()
 const scoped = useScoped()
 const env = useEnv()

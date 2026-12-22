@@ -7,7 +7,7 @@ import FormItem from '../FormItem.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const min = computed(() => Number(props.schema.min ?? 0))
 const max = computed(() => Number(props.schema.max ?? 100))
 const step = computed(() => Number(props.schema.step ?? 1))

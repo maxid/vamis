@@ -6,18 +6,16 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   SchemaRenderer,
-  copyToClipboard,
   filterTpl,
   isFormItemType,
   provideScoped,
   provideValueHost,
-  resolveIcon,
   useScoped,
   type SchemaObject,
 } from '@vamis/core'
-import IconMark from '../IconMark.vue'
+import CopyableHost from '../CopyableHost.vue'
 import PopOverHost from '../PopOverHost.vue'
-import { VamisTableIcon } from '@vamis/ui'
+import QuickEditHost from '../QuickEditHost.vue'
 
 const props = defineProps<{
   column: SchemaObject
@@ -26,10 +24,12 @@ const props = defineProps<{
   /** 表格所在数据域（复制内容 / 提示里的模板可以取到上层变量）。 */
   ctx: Record<string, any>
   index: number
+  /** 放弃 / 提交后让内联编辑器重挂（QuickEditPane 的 draft 只初始化一次）。 */
+  quickEditResetVersion?: number
 }>()
 
 const emit = defineEmits<{
-  quickEdit: [value: unknown]
+  quickEdit: [values: Record<string, unknown>, saveImmediately?: boolean | { api?: unknown }]
   /** 单元格里的表单项改了值。`init` 表示挂载阶段写的默认值，不算用户修改。 */
   change: [payload: { name: string; value: unknown; init: boolean }]
 }>()
@@ -135,162 +135,31 @@ const cellSchema = computed<SchemaObject>(() => {
 })
 
 const ellipsis = computed(() => props.column.textOverflow === 'ellipsis')
-
-/* ---------- copyable ---------- */
-const copyConf = computed(() => {
-  const raw = props.column.copyable
-  if (raw === true) return {} as SchemaObject
-  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as SchemaObject) : null
-})
-const copyContent = computed(() => {
-  if (!copyConf.value) return ''
-  const raw =
-    copyConf.value.content != null
-      ? String(copyConf.value.content)
-      : field.value
-        ? '${' + field.value + ' | raw}'
-        : ''
-  return raw ? filterTpl(raw, { ...props.ctx, ...props.row }) : ''
-})
-const copyTip = computed(() =>
-  copyConf.value?.tooltip != null
-    ? filterTpl(String(copyConf.value.tooltip), { ...props.ctx, ...props.row })
-    : '点击复制',
-)
-/** 没写 `copyable.icon` 时画 Amis 的 `copy` 线图。 */
-const copyMark = computed(() =>
-  copyConf.value?.icon ? resolveIcon(String(copyConf.value.icon), { vendor: 'fa' }) : null,
-)
-
-async function copyCell() {
-  if (!copyContent.value) return
-  try {
-    await copyToClipboard(copyContent.value)
-  } catch {
-    /* 宿主禁用剪贴板时静默失败 */
-  }
-}
-
-/* ---------- quickEdit ---------- */
-const quickConf = computed(() => {
-  const raw = props.column.quickEdit
-  if (raw === true) return {} as Record<string, unknown>
-  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
-})
-const quickType = computed(() => String(quickConf.value?.type || 'input-text'))
-const quickOptions = computed(() => {
-  const raw = quickConf.value?.options
-  if (!Array.isArray(raw)) return [] as Array<{ label: string; value: string }>
-  return raw.map((item) => {
-    if (item && typeof item === 'object') {
-      const rec = item as Record<string, unknown>
-      return { label: String(rec.label ?? rec.value ?? ''), value: String(rec.value ?? '') }
-    }
-    return { label: String(item), value: String(item) }
-  })
-})
-const editing = ref(false)
-const draft = ref('')
-const editorEl = ref<HTMLElement | null>(null)
-
-async function startEdit() {
-  if (!field.value) return
-  draft.value = empty.value ? '' : String(value.value)
-  editing.value = true
-  await nextTick()
-  editorEl.value?.focus()
-}
-
-function commitEdit() {
-  if (!editing.value) return
-  editing.value = false
-  const raw = draft.value
-  const num = Number(raw)
-  const next = quickType.value === 'input-number' && raw !== '' && Number.isFinite(num) ? num : raw
-  if (String(next) === (empty.value ? '' : String(value.value))) return
-  emit('quickEdit', next)
-}
-
-function cancelEdit() {
-  editing.value = false
-}
+/** copyable `content` 模板的数据域：行记录 + 表格所在域（与旧实现一致）。 */
+const copyData = computed(() => ({ ...props.ctx, ...props.row }))
 </script>
 
 <template>
-  <template v-if="quickConf">
-    <select
-      v-if="editing && quickType === 'select'"
-      ref="editorEl"
-      v-model="draft"
-      class="vamis-table__edit"
-      @click.stop
-      @change="commitEdit"
-      @blur="commitEdit"
+  <CopyableHost :copyable="column.copyable" :name="field" :data="copyData">
+    <QuickEditHost
+      :key="`qe-${quickEditResetVersion ?? 0}`"
+      :schema="column"
+      :data="row"
+      :value="value"
+      @change="(values, immediate) => emit('quickEdit', values, immediate)"
     >
-      <option v-for="opt in quickOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-    </select>
-    <textarea
-      v-else-if="editing && quickType === 'textarea'"
-      ref="editorEl"
-      v-model="draft"
-      class="vamis-table__edit vamis-table__edit--area"
-      @click.stop
-      @blur="commitEdit"
-      @keydown.esc.prevent="cancelEdit"
-    />
-    <input
-      v-else-if="editing"
-      ref="editorEl"
-      v-model="draft"
-      :type="quickType === 'input-number' ? 'number' : 'text'"
-      class="vamis-table__edit"
-      @click.stop
-      @blur="commitEdit"
-      @keydown.enter.prevent="commitEdit"
-      @keydown.esc.prevent="cancelEdit"
-    >
-    <span v-else class="vamis-table__quick">
-      <SchemaRenderer v-if="isRenderer" :schema="cellSchema" :extra-data="rowData" />
-      <span v-else :class="{ 'vamis-table__muted': empty }">{{ text }}</span>
-      <button type="button" class="vamis-table__edit-btn" aria-label="编辑" @click.stop="startEdit">
-        <VamisTableIcon name="edit" />
-      </button>
-    </span>
-  </template>
-  <template v-else-if="isRenderer">
-    <PopOverHost v-if="hostPopOver" :schema="column" :data="row">
-      <SchemaRenderer :schema="cellSchema" :extra-data="rowData" />
-    </PopOverHost>
-    <div v-else-if="ellipsis" class="vamis-table__ellipsis">
-      <SchemaRenderer :schema="cellSchema" :extra-data="rowData" />
-    </div>
-    <SchemaRenderer v-else :schema="cellSchema" :extra-data="rowData" />
-    <a
-      v-if="copyConf && copyContent"
-      class="vamis-table__copy"
-      role="button"
-      :data-tooltip="copyTip"
-      data-position="right"
-      :aria-label="copyTip"
-      @click.stop="copyCell"
-    >
-      <IconMark v-if="copyMark" :icon="copyMark" img-class="icon" />
-      <VamisTableIcon v-else name="copy" />
-    </a>
-  </template>
-  <PopOverHost v-else :schema="column" :data="row">
-    <span :class="{ 'vamis-table__muted': empty }">{{ text }}</span>
-    <a
-      v-if="copyConf && copyContent"
-      class="vamis-table__copy"
-      role="button"
-      :data-tooltip="copyTip"
-      data-position="right"
-      :aria-label="copyTip"
-      @click.stop="copyCell"
-    >
-      <IconMark v-if="copyMark" :icon="copyMark" img-class="icon" />
-      <VamisTableIcon v-else name="copy" />
-    </a>
-  </PopOverHost>
+      <template v-if="isRenderer">
+        <PopOverHost v-if="hostPopOver" :schema="column" :data="row">
+          <SchemaRenderer :schema="cellSchema" :extra-data="rowData" />
+        </PopOverHost>
+        <div v-else-if="ellipsis" class="vamis-table__ellipsis">
+          <SchemaRenderer :schema="cellSchema" :extra-data="rowData" />
+        </div>
+        <SchemaRenderer v-else :schema="cellSchema" :extra-data="rowData" />
+      </template>
+      <PopOverHost v-else :schema="column" :data="row">
+        <span :class="{ 'vamis-table__muted': empty }">{{ text }}</span>
+      </PopOverHost>
+    </QuickEditHost>
+  </CopyableHost>
 </template>
