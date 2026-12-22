@@ -1,4 +1,5 @@
-/** Drawer。对齐 Amis：position 默认 right、size 空=400px、showCloseButton / overlay 默认 true、closeOnEsc / closeOnOutside false、未写 actions 则关闭+确认。 */
+/** Drawer。对齐 Amis：position 默认 right、size 缺省 md=500px（显式空串落 --Drawer-widthBase=400px）、
+ * showCloseButton / overlay 默认 true、closeOnEsc / closeOnOutside false、未写 actions 则关闭+确认。 */
 
 import { filterTpl } from '../formula'
 import type { PlainObject, SchemaNode } from '../types'
@@ -29,7 +30,11 @@ export function drawerPosition(schema: unknown): DrawerPosition {
 }
 
 export function drawerSize(schema: unknown): DrawerSize {
-  const value = String(asRecord(schema).size ?? '')
+  const rec = asRecord(schema)
+  // Amis `Drawer` UI 的 defaultProps.size = 'md'（只在 prop 为 undefined 时生效）。
+  // schema 显式写 `size: ''` 不会吃默认值，落到无 size class 的 --Drawer-widthBase 400px。
+  if (rec.size === undefined) return 'md'
+  const value = String(rec.size ?? '')
   return SIZES.has(value as DrawerSize) ? (value as DrawerSize) : ''
 }
 
@@ -60,6 +65,13 @@ export function drawerTitle(schema: unknown, data: PlainObject = {}): string {
   const title = asRecord(schema).title
   if (title == null || title === false || typeof title === 'object') return ''
   return filterTpl(title, data)
+}
+
+export function drawerHasHeader(schema: unknown, data: PlainObject = {}): boolean {
+  const title = asRecord(schema).title
+  if (title && typeof title === 'object') return true
+  if (!title) return false
+  return !!drawerTitle(schema, data)
 }
 
 export function drawerTitleNode(schema: unknown): SchemaNode | null {

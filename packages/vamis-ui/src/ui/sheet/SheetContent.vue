@@ -14,6 +14,7 @@ import SheetOverlay from "./SheetOverlay.vue"
 
 interface SheetContentProps extends DialogContentProps {
   class?: HTMLAttributes["class"]
+  overlayClass?: HTMLAttributes["class"]
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
   overlay?: boolean
@@ -30,14 +31,14 @@ const props = withDefaults(defineProps<SheetContentProps>(), {
 })
 const emits = defineEmits<DialogContentEmits>()
 
-const delegatedProps = reactiveOmit(props, "class", "side", "showCloseButton", "overlay")
+const delegatedProps = reactiveOmit(props, "class", "overlayClass", "side", "showCloseButton", "overlay")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
   <DialogPortal>
-    <SheetOverlay v-if="overlay" />
+    <SheetOverlay v-if="overlay" :class="overlayClass" />
     <DialogContent
       data-slot="sheet-content"
       :class="cn(

@@ -130,18 +130,79 @@ function skipAfterFeedback(
   return skip
 }
 
+interface TopOverlay {
+  kind: 'dialog' | 'drawer'
+  schema: SchemaObject
+  data: PlainObject
+  key?: number
+  scoped?: ScopedContext
+}
+
+/** 对齐 Amis ModalManager currentModal：多个浮层并存时只认最后打开的一层。 */
+function topOverlay(ctx: ActionContext): TopOverlay | null {
+  const state = ctx.overlay?.state
+  if (!state) return null
+  const dialog = state.dialogs?.at(-1)
+  const drawer = state.drawers?.at(-1)
+  if (dialog || drawer) {
+    if (dialog && drawer) {
+      const top = dialog.key > drawer.key ? dialog : drawer
+      return {
+        kind: top === dialog ? 'dialog' : 'drawer',
+        schema: top.schema,
+        data: top.data || {},
+        key: top.key,
+        scoped: top.scoped,
+      }
+    }
+    const top = dialog || drawer!
+    return {
+      kind: dialog ? 'dialog' : 'drawer',
+      schema: top.schema,
+      data: top.data || {},
+      key: top.key,
+      scoped: top.scoped,
+    }
+  }
+  if (state.dialog) {
+    return { kind: 'dialog', schema: state.dialog, data: state.data || {} }
+  }
+  if (state.drawer) {
+    return { kind: 'drawer', schema: state.drawer, data: state.data || {} }
+  }
+  return null
+}
+
 async function dispatchDialogEvent(
   eventName: 'confirm' | 'cancel',
   ctx: ActionContext,
 ): Promise<VamisEvent | undefined> {
-  const schema = ctx.overlay?.state.dialog
-  if (!schema) return undefined
-  const data = ctx.overlay?.state.data || {}
+  const top = topOverlay(ctx)
+  if (!top || top.kind !== 'dialog') return undefined
+  const data = top.data || {}
   const event = createVamisEvent(eventName, data)
-  await runOnEvent(schema, eventName, {
+  await runOnEvent(top.schema, eventName, {
     env: ctx.env,
     data: eventEvalData(data, event),
-    scoped: ctx.scoped,
+    scoped: top.scoped || ctx.scoped,
+    overlay: ctx.overlay,
+    event,
+  })
+  return event
+}
+
+async function dispatchDrawerEvent(
+  eventName: 'confirm' | 'cancel',
+  ctx: ActionContext,
+): Promise<VamisEvent | undefined> {
+  const top = topOverlay(ctx)
+  if (!top || top.kind !== 'drawer') return undefined
+  const data = top.data || {}
+  const event = createVamisEvent(eventName, data)
+  await runOnEvent(top.schema, eventName, {
+    env: ctx.env,
+    data: eventEvalData(data, event),
+    scoped: top.scoped || ctx.scoped,
     overlay: ctx.overlay,
     event,
   })
@@ -153,35 +214,37 @@ async function submitDialogAction(
   ctx: ActionContext,
   eventName?: 'confirm',
 ): Promise<boolean | undefined> {
-  if (!ctx.overlay?.state.dialog) return undefined
+  const top = topOverlay(ctx)
+  const overlay = ctx.overlay
+  if (!top || top.kind !== 'dialog' || !overlay) return undefined
   if (eventName) {
     const event = await dispatchDialogEvent(eventName, ctx)
     if (event?.prevented) return false
   }
 
   const close = action.close !== false
-  const data = { ...(ctx.overlay.state.data || {}) }
+  const data = { ...(overlay.state.data || {}) }
   const feedback = feedbackDialog(action.feedback)
   let found = false
   let ok = true
   let closeOnSubmit = true
-  if (ctx.overlay.submitDialogFormResult) {
-    const result = await ctx.overlay.submitDialogFormResult(feedback ? false : close)
+  if (overlay.submitDialogFormResult) {
+    const result = await overlay.submitDialogFormResult(feedback ? false : close)
     found = result.found
     ok = result.ok
     closeOnSubmit = result.closeOnSubmit !== false
   } else {
-    found = (await ctx.overlay.submitDialogForm?.()) === true
+    found = (await overlay.submitDialogForm?.()) === true
   }
   if (found && !ok) return false
 
   const confirmed = await openActionFeedback(action, ctx, data)
   if (confirmed != null && skipAfterFeedback(action, ctx, confirmed)) return false
   if (found) {
-    if (feedback && close && closeOnSubmit) ctx.overlay.closeDialog({ ...data })
+    if (feedback && close && closeOnSubmit) overlay.closeDialog({ ...data })
     return true
   }
-  if (close) ctx.overlay.closeDialog({ ...data })
+  if (close) overlay.closeDialog({ ...data })
   return true
 }
 
@@ -404,7 +467,8 @@ function writeFormActionResult(
 function closeAfterAction(action: ActionSchema, ctx: ActionContext) {
   if (!action.close) return
   if (action.close === true) {
-    if (ctx.overlay?.state.dialog) ctx.overlay.closeDialog()
+    const top = topOverlay(ctx)
+    if (top?.kind === 'dialog' || (!top && ctx.overlay?.state.dialog)) ctx.overlay?.closeDialog()
     else ctx.overlay?.closeDrawer()
     return
   }
@@ -646,11 +710,20 @@ function registerBuiltinActions() {
 
   registerAction('confirm', async (action, ctx) => {
     const runConfirm = async () => {
-      const dialogResult = await submitDialogAction(action, ctx, 'confirm')
-      if (dialogResult !== undefined) return dialogResult
-      if (ctx.overlay?.state.drawer) {
-        ctx.overlay.closeDrawer(ctx.overlay.state.data || {})
-        return
+      const top = topOverlay(ctx)
+      if (top?.kind === 'dialog') {
+        const dialogResult = await submitDialogAction(action, ctx, 'confirm')
+        if (dialogResult !== undefined) return dialogResult
+      }
+      if (top?.kind === 'drawer') {
+        const event = await dispatchDrawerEvent('confirm', ctx)
+        if (event?.prevented) return false
+        if (top.key != null && ctx.overlay?.closeDrawerByKey) {
+          ctx.overlay.closeDrawerByKey(top.key, top.data || {})
+        } else {
+          ctx.overlay?.closeDrawer(top.data || {})
+        }
+        return true
       }
       const data = actionData(action, ctx)
       const ok = await ctx.env.confirm(
@@ -659,7 +732,7 @@ function registerBuiltinActions() {
       )
       if (!ok) ctx.event?.stopPropagation()
     }
-    if (ctx.overlay?.state.dialog) {
+    if (topOverlay(ctx)?.kind === 'dialog') {
       return withActionLoading(ctx, 'confirm', runConfirm)
     }
     return runConfirm()
@@ -734,18 +807,38 @@ function registerBuiltinActions() {
     else ctx.overlay?.closeDrawer()
   })
   registerAction('cancel', async (_action, ctx) => {
-    if (ctx.overlay?.state.dialog) {
+    const top = topOverlay(ctx)
+    if (top?.kind === 'dialog' || (!top && ctx.overlay?.state.dialog)) {
       const event = await dispatchDialogEvent('cancel', ctx)
       if (event?.prevented) return false
-      ctx.overlay.closeDialog()
-    } else ctx.overlay?.closeDrawer()
+      ctx.overlay?.closeDialog()
+      return
+    }
+    if (top?.kind === 'drawer') {
+      const event = await dispatchDrawerEvent('cancel', ctx)
+      if (event?.prevented) return false
+      if (top.key != null && ctx.overlay?.closeDrawerByKey) ctx.overlay.closeDrawerByKey(top.key)
+      else ctx.overlay?.closeDrawer()
+      return
+    }
+    ctx.overlay?.closeDrawer()
   })
   registerAction('close', async (_action, ctx) => {
-    if (ctx.overlay?.state.dialog) {
+    const top = topOverlay(ctx)
+    if (top?.kind === 'dialog' || (!top && ctx.overlay?.state.dialog)) {
       const event = await dispatchDialogEvent('cancel', ctx)
       if (event?.prevented) return false
-      ctx.overlay.closeDialog()
-    } else ctx.overlay?.closeDrawer()
+      ctx.overlay?.closeDialog()
+      return
+    }
+    if (top?.kind === 'drawer') {
+      const event = await dispatchDrawerEvent('cancel', ctx)
+      if (event?.prevented) return false
+      if (top.key != null && ctx.overlay?.closeDrawerByKey) ctx.overlay.closeDrawerByKey(top.key)
+      else ctx.overlay?.closeDrawer()
+      return
+    }
+    ctx.overlay?.closeDrawer()
   })
 
   registerAction('submit', async (action, ctx) => {

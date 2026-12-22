@@ -19,10 +19,11 @@ import {
   drawerBody,
   drawerCloseOnEsc,
   drawerCloseOnOutside,
+  drawerHasHeader,
   drawerPosition,
   drawerShowClose,
   drawerShowOverlay,
-  drawerSizeClass,
+  drawerSize,
   drawerTitle,
   drawerTitleNode,
   eventEvalData,
@@ -38,6 +39,7 @@ import {
 } from '@vamis/core'
 import {
   Dialog,
+  DialogClose,
   DialogCloseButton,
   DialogContent,
   DialogFooter,
@@ -48,6 +50,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  VamisIcon,
 } from '@vamis/ui'
 import RowValueHost from './renderers/data/RowValueHost.vue'
 import Spinner from './renderers/Spinner.vue'
@@ -58,9 +61,14 @@ const overlay = useOverlay()
 const env = useEnv()
 const scoped = useScoped()
 const overlayOwner = useOverlayOwner()
-const drawer = computed(() => overlay?.state.drawer || null)
 const extra = computed(() => overlay?.state.data || {})
-const drawerScoped = computed(() => overlay?.state.drawers?.at(-1)?.scoped)
+const drawerLayers = computed<OverlayLayerState[]>(() => {
+  if (overlay?.state.drawers?.length) return overlay.state.drawers
+  const schema = overlay?.state.drawer
+  return schema
+    ? [{ key: 0, level: 1, schema, data: extra.value, loading: false, error: '' }]
+    : []
+})
 const dialogLayers = computed<OverlayLayerState[]>(() => {
   if (overlay?.state.dialogs?.length) return overlay.state.dialogs
   const schema = overlay?.state.dialog
@@ -135,10 +143,6 @@ provideActionLoading({
   },
 })
 
-function onTopOverlayFieldChange(payload: { name: string; value: unknown }) {
-  if (payload.name) overlay?.setValue(payload.name, payload.value)
-}
-
 async function dispatchDialogEvent(
   layer: OverlayLayerState,
   eventName: 'confirm' | 'cancel',
@@ -149,6 +153,22 @@ async function dispatchDialogEvent(
     env,
     data: eventEvalData(layer.data, event),
     scoped,
+    overlay,
+    event,
+  })
+  return event
+}
+
+async function dispatchDrawerEvent(
+  layer: OverlayLayerState,
+  eventName: 'confirm' | 'cancel',
+  native?: Event,
+) {
+  const event = createVamisEvent(eventName, layer.data, native)
+  await runOnEvent(layer.schema, eventName, {
+    env,
+    data: eventEvalData(layer.data, event),
+    scoped: layer.scoped || scoped,
     overlay,
     event,
   })
@@ -177,12 +197,32 @@ function onDialogEscape(layer: OverlayLayerState, event: Event) {
   if (dialogCloseOnEsc(layer.schema)) void closeDialogLayer(layer, event)
 }
 
-function setDrawerOpen(open: boolean) {
-  if (!open && overlay?.state.drawer) overlay.closeDrawer()
+function isTopDrawer(layer: OverlayLayerState): boolean {
+  return drawerLayers.value.at(-1)?.key === layer.key
 }
 
-function preventIf(condition: boolean, event: Event) {
-  if (condition) event.preventDefault()
+async function closeDrawerLayer(layer: OverlayLayerState, native?: Event) {
+  const event = await dispatchDrawerEvent(layer, 'cancel', native)
+  if (event.prevented) return false
+  if (overlay?.closeDrawerByKey) overlay.closeDrawerByKey(layer.key)
+  else if (overlay?.state.drawer) overlay.closeDrawer()
+  return true
+}
+
+function setDrawerOpen(layer: OverlayLayerState, open: boolean) {
+  if (!open) void closeDrawerLayer(layer)
+}
+
+function onDrawerOutside(layer: OverlayLayerState, event: Event) {
+  event.preventDefault()
+  if (!isTopDrawer(layer)) return
+  if (drawerCloseOnOutside(layer.schema)) void closeDrawerLayer(layer, event)
+}
+
+function onDrawerEscape(layer: OverlayLayerState, event: Event) {
+  event.preventDefault()
+  if (!isTopDrawer(layer)) return
+  if (drawerCloseOnEsc(layer.schema)) void closeDrawerLayer(layer, event)
 }
 
 function dialogClass(layer: OverlayLayerState): Array<string | Record<string, unknown>> {
@@ -450,38 +490,68 @@ onBeforeUnmount(() => {
       </DialogContent>
     </Dialog>
   </OverlayScope>
-  <OverlayScope :scoped="drawerScoped">
-    <Sheet :open="!!drawer" @update:open="setDrawerOpen">
+  <OverlayScope
+    v-for="(layer, index) in drawerLayers"
+    :key="layer.key"
+    :scoped="layer.scoped"
+  >
+    <Sheet :open="true" @update:open="setDrawerOpen(layer, $event)">
       <SheetContent
-        v-if="drawer"
+        class="vamis-drawer-panel"
         data-vamis-overlay="drawer"
         :data-vamis-overlay-owner="overlayOwner || undefined"
-        :side="drawerPosition(drawer)"
-        :class="drawerSizeClass(drawer)"
-        :style="overlayFrameStyle(drawer, 'drawer')"
-        :show-close-button="drawerShowClose(drawer)"
-        :overlay="drawerShowOverlay(drawer)"
-        @pointer-down-outside="preventIf(!drawerCloseOnOutside(drawer), $event)"
-        @escape-key-down="preventIf(!drawerCloseOnEsc(drawer), $event)"
+        :data-vamis-drawer-side="drawerPosition(layer.schema)"
+        :data-vamis-drawer-size="drawerSize(layer.schema)"
+        :data-vamis-drawer-level="layer.level ?? index + 1"
+        :side="drawerPosition(layer.schema)"
+        :style="overlayFrameStyle(layer.schema, 'drawer')"
+        :show-close-button="false"
+        :overlay="drawerShowOverlay(layer.schema)"
+        overlay-class="vamis-drawer-overlay"
+        @pointer-down-outside="onDrawerOutside(layer, $event)"
+        @escape-key-down="onDrawerEscape(layer, $event)"
       >
-        <SheetHeader>
-          <SheetTitle>
-            <SchemaRenderer v-if="drawerTitleNode(drawer)" :schema="drawerTitleNode(drawer)" :extra-data="extra" />
-            <template v-else>{{ drawerTitle(drawer, extra) || '抽屉' }}</template>
+        <DialogClose
+          v-if="drawerShowClose(layer.schema)"
+          data-slot="sheet-close"
+          class="vamis-drawer-close"
+          aria-label="关闭"
+        >
+          <VamisIcon name="close" />
+        </DialogClose>
+        <SheetHeader
+          v-if="drawerHasHeader(layer.schema, layer.data)"
+          class="vamis-drawer-header"
+        >
+          <SheetTitle class="vamis-drawer-title">
+            <SchemaRenderer
+              v-if="drawerTitleNode(layer.schema)"
+              :schema="drawerTitleNode(layer.schema)"
+              :extra-data="layer.data"
+            />
+            <template v-else>{{ drawerTitle(layer.schema, layer.data) }}</template>
           </SheetTitle>
         </SheetHeader>
-        <div class="min-h-0 flex-1 overflow-auto px-4">
-          <RowValueHost @change="onTopOverlayFieldChange">
+        <div class="vamis-drawer-body min-h-0 flex-1 overflow-auto" role="dialog-body">
+          <RowValueHost @change="onOverlayFieldChange(layer.key, $event)">
             <SchemaRenderer
-              v-for="(node, i) in drawerBody(drawer)"
-              :key="`${overlay?.state.seq}-${i}`"
+              v-for="(node, i) in drawerBody(layer.schema)"
+              :key="`${layer.key}-${i}`"
               :schema="node"
-              :extra-data="extra"
+              :extra-data="layer.data"
             />
           </RowValueHost>
         </div>
-        <SheetFooter v-if="drawerActions(drawer).length" class="flex-row justify-end gap-2">
-          <SchemaRenderer v-for="(node, i) in drawerActions(drawer)" :key="i" :schema="node" :extra-data="extra" />
+        <SheetFooter
+          v-if="drawerActions(layer.schema).length"
+          class="vamis-drawer-footer"
+        >
+          <SchemaRenderer
+            v-for="(node, i) in drawerActions(layer.schema)"
+            :key="i"
+            :schema="node"
+            :extra-data="layer.data"
+          />
         </SheetFooter>
       </SheetContent>
     </Sheet>
