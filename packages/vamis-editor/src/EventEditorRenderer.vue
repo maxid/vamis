@@ -11,6 +11,7 @@ const host = useValueHost()
 const value = computed(
   () => (props.schema.name ? getByPath(data.value, props.schema.name) : {}) as Record<string, any>,
 )
+const componentType = computed(() => String((data.value as Record<string, any>)?.type || ''))
 
 function change(next: Record<string, any>) {
   if (props.schema.name) host?.setValue(props.schema.name, next)
@@ -18,5 +19,5 @@ function change(next: Record<string, any>) {
 </script>
 
 <template>
-  <EventEditor :value="value" @change="change" />
+  <EventEditor :value="value" :component-type="componentType" @change="change" />
 </template>

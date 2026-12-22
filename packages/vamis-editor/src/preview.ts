@@ -1,0 +1,119 @@
+import { childCollections, ensureArray, joinPath, type SchemaObject } from '@vamis/core'
+import type { EditorManager, EditorNode } from './manager'
+
+export interface RegionPlaceholder {
+  path: string
+  region: string
+  label: string
+}
+
+interface PlaceholderManager {
+  getNodeByPath(path: string): EditorNode | undefined
+}
+
+const PLACEHOLDER_REGIONS = new Set(['body', 'items', 'buttons'])
+
+function placeholderHtml(label: string, region: string): string {
+  const safe = label.replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case '&':
+        return '&amp;'
+      case '<':
+        return '&lt;'
+      case '>':
+        return '&gt;'
+      case '"':
+        return '&quot;'
+      default:
+        return '&#39;'
+    }
+  })
+  return `<div class="vamis-editor-region-placeholder" data-editor-region="${region}">${safe}</div>`
+}
+
+function createPlaceholder(parentPath: string, region: string, label: string): SchemaObject {
+  return {
+    type: 'tpl',
+    tpl: placeholderHtml(label, region),
+    className: 'vamis-editor-region-placeholder-wrap',
+    __editorPlaceholder: true,
+    __editorPath: parentPath,
+    __editorRegion: region,
+  }
+}
+
+function shouldInjectRegion(node: SchemaObject, region: string): boolean {
+  if (!PLACEHOLDER_REGIONS.has(region)) return false
+  const value = node[region]
+  if (region === 'body') {
+    return value == null || (Array.isArray(value) && value.length === 0)
+  }
+  return Array.isArray(value) && value.length === 0
+}
+
+/**
+ * 给画布克隆体注入空区域占位节点。只改克隆体，不写回 Schema / EditorManager。
+ * 占位节点带父节点路径与区域 key，点选/拖入时按父节点处理。
+ */
+export function injectRegionPlaceholders(
+  root: SchemaObject,
+  manager: Pick<EditorManager, 'getNodeByPath'> | PlaceholderManager,
+): RegionPlaceholder[] {
+  const inserted: RegionPlaceholder[] = []
+
+  const visit = (node: SchemaObject, path: string) => {
+    if (!node || typeof node !== 'object' || node.__editorPlaceholder) return
+    const children = childCollections(node)
+    for (const { key, nodes } of children) {
+      nodes.forEach((child, index) => {
+        if (!child || typeof child !== 'object') return
+        visit(child as SchemaObject, joinPath(path, key, index))
+      })
+    }
+    if (path === '' && !node.type) return
+    const editorNode = manager.getNodeByPath(path)
+    const info = editorNode?.info
+    const regions = info?.regions
+    if (regions?.length) {
+      for (const region of regions) {
+        if (region.hiddenOn?.(node)) continue
+        if (!shouldInjectRegion(node, region.key)) continue
+        const label = region.placeholder || region.label || '内容区'
+        const placeholder = createPlaceholder(path, region.key, label)
+        ensureArray(node, region.key).push(placeholder)
+        inserted.push({ path, region: region.key, label })
+      }
+      return
+    }
+    // Tabs / Steps 这类没有 type 的条目本身不在 renderer registry 里，但 body 是合法区域。
+    if (!node.type && Array.isArray(node.body) && node.body.length === 0 && editorNode) {
+      const placeholder = createPlaceholder(path, 'body', '内容区')
+      node.body.push(placeholder)
+      inserted.push({ path, region: 'body', label: '内容区' })
+    }
+  }
+
+  visit(root, '')
+  return inserted
+}
+
+/** 占位节点不参与真实节点树；选中/拖入时取父路径。 */
+export function placeholderParentPath(schema: SchemaObject | null | undefined): string | undefined {
+  if (!schema || typeof schema !== 'object') return undefined
+  if (schema.__editorPlaceholder) {
+    return typeof schema.__editorPath === 'string' ? schema.__editorPath : undefined
+  }
+  return undefined
+}
+
+/** 空区域占位由编辑器克隆体注入；对外导出的 Schema 不包含占位字段。 */
+export function stripEditorPlaceholders<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => stripEditorPlaceholders(item)) as T
+  if (!value || typeof value !== 'object') return value
+  const result: Record<string, unknown> = {}
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (key === '__editorPlaceholder' || key === '__editorRegion') continue
+    result[key] = stripEditorPlaceholders(child)
+  }
+  return result as T
+}

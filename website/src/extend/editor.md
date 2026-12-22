@@ -4,8 +4,8 @@ title: 可视化编辑器
 
 # 可视化编辑器
 
-::: warning 实现进度 55% · 进行中
-已接插件协议与组件/大纲/画布/属性工作区，Page 区域和通用外观/事件面板可用；源码为按需弹窗。完整内置面板库、iframe 移动预览与拖拽改宽高未接。
+::: warning 实现进度 70% · 进行中
+已接插件协议与组件/大纲/画布/属性工作区，Form / CRUD 专用面板、事件动作设计器、区域占位、iframe 移动预览与画布 / 面板拖拽改尺寸可用；源码为按需弹窗。完整内置面板库、插件市场与逐项 Amis Editor 复刻未接。
 :::
 
 `@vamis/editor` 基于 Vamis 运行时提供可视化编辑器。它沿用 Amis Editor 的插件协议主路径，但实现使用 Vue 响应式状态，不依赖 React、MST 或 `amis-editor-core`。编辑器外壳使用可独立的 `@vamis/ui`，属性面板直接通过 Vamis `SchemaRenderer` 渲染表单项，与业务页面共用组件、数据宿主和校验行为。
@@ -208,9 +208,37 @@ panelBodyCreator = (context) => [
 ]
 ```
 
-`context` 包含 `node`、`schema`、`info`、`path` / `schemaPath` 和当前 `selections`。面板支持文本、数字、多行、选择、开关、Tabs、分组和 `event-editor`；字段 `name` 可使用 `style.color` 这类路径。
+`context` 包含 `node`、`schema`、`info`、`path` / `schemaPath` 和当前 `selections`。面板支持文本、数字、多行、选择、开关、Tabs、分组和 `event-editor`；字段 `name` 可使用 `style.color` 这类路径。`type: 'json'` 字段会按 JSON 解析回写，格式不合法时保留上一个有效值。
 
 插件还可以实现 `buildEditorPanel(context, panels)`，或通过编辑器的 `onBuildPanels` 统一增改面板。
+
+### Form / CRUD 专用面板
+
+`form` 与 `crud` 在通用面板之外各有专用 schema，仍由 `SchemaRenderer` 自驱，没有单独的编辑器控件实现：
+
+- **Form**：属性页按 Amis 的分组顺序提供「数据源 / 基本 / 提交设置 / 组合校验 / 高级」，外观页提供布局、样式与状态，事件页复用 `event-editor`。覆盖 `initApi` / `api` / `initAsyncApi` / `asyncApi`、`autoFocus`、`persistData`、`canAccessSuperData`、`submitText`、`submitOnChange`、`resetAfterSubmit`、`preventEnterSubmit`、`closeDialogOnSubmit`、`rules`、`debug`、`mode`、`labelAlign`、`labelWidth`、`columnCount`、`wrapWithPanel`、`affixFooter` 等当前运行时已消费字段。
+- **CRUD**：属性页按 Amis 的「常规 / 接口 / 其他」分组提供查询条件、选择、主键、批量/单条操作（JSON）、数据接口、分页与数据字段；外观页提供展示模式、分页、列显隐与工具栏；事件页复用 `event-editor`。`bulkActions` / `itemActions` / `headerToolbar` / `footerToolbar` 以 JSON 编辑。
+- 仅覆盖编辑器已支持的表单控件范围；Amis 的 API 配置弹层、`themeCss` 可视化面板与全量属性尚未复刻。
+
+### 事件动作设计器
+
+`event-editor` 通过 Vamis `SchemaRenderer` 渲染，读取当前组件的 `type` 后给出可用事件：
+
+- 事件列表支持 `click` / `change` / `focus` / `blur` / `mouseenter` / `mouseleave` / `enter`，表单补充 `submit` / `submitSucc` / `submitFail` / `inited` / `initApiFinished` / `asyncApiFinished`，CRUD 补充 `itemClick` / `rowClick` / `rowDbClick` / `columnToggled` / `quickSave*` 等。
+- 每个事件可配置防重（`debounce.wait`）与埋点（`track.id` / `track.name`），对应运行时 `runOnEvent` 已消费字段。
+- 动作支持轻提示、发送请求、对话框、抽屉、设置值、刷新组件、复制内容、跳转链接、页面跳转、确认弹窗、提交/重置表单、关闭对话框/抽屉/弹层、广播事件与自定义脚本（需 `env.trusted`）。动作参数按 `actionType` 切换，JSON 字段实时校验；可增删、复制与上下排序。
+- 每个动作都可设置公共的执行条件（`expression`）与确认文案（`confirmText`）。
+
+### 区域占位与插入区域
+
+空的内容区会渲染虚线占位（例如「内容区」）。点击占位会选中父节点；把组件或树节点拖到占位上会插入/移动到对应区域。新增组件优先进入 `body` / `items` / `buttons` 等内容区，而不是 Page 的工具栏或边栏；多区域容器在选中工具条上提供「新增组件插入区域」选择器，可显式选择工具栏、边栏或内容区。
+
+### 移动预览与拖拽改尺寸
+
+- 移动画布使用**同源 iframe** 渲染 Vamis，复制宿主样式与主题类并监听主题变化；`env.mobileUI: true`、`env.getModalContainer` 指向 iframe 文档。iframe 内的点击、右键、拖拽与快捷键会转发回编辑器，画布选中态继续生效。手机壳默认外宽 395（内容 375）、高 812，对齐 Amis 移动预览的 10px `#222` 边框与 30px 圆角。
+- 画布右侧 / 底部 / 右下角提供拖拽手柄，可改宽度、高度或同时改宽高；工具条显示当前尺寸并可「自适应」重置。
+- 左侧组件面板与右侧属性面板提供拖拽分隔条；右侧面板默认 280px、最小 260px、最大 600px，与 Amis `WidthDraggableBtn` 的约束一致。
+- 移动预览的 iframe 使用同源文档复制样式，不是独立构建入口；`@vamis/ui` 的 `Dialog` / `Sheet` 仍经 Vue Teleport 挂到宿主文档，因此移动预览中打开对话框/抽屉时不会裁在手机壳内。挂载到 `env.getModalContainer` 的 Vamis 浮层会进入 iframe。
 
 ## 脚手架
 
@@ -285,11 +313,23 @@ import { MiniEditor } from '@vamis/editor'
 
 解析失败时显示具体错误，画布和另一格式保留上一份有效内容，不会把半棵错误树交给运行时。对象输出会经过 `isHiddenProps` 和内部字段清理。
 
+## 与 Amis 的差异
+
+| 差异 | Vamis | Amis 6.13.0 / 源码依据 |
+|------|-------|------------------------|
+| 编辑器外壳 | `@vamis/ui` 的 shadcn 外壳；左右面板宽度默认 260 / 280，右侧 260–600 可拖 | `amis-editor-core/src/component/base/WidthDraggableBtn.tsx` 最小 260；`_rightPanel.scss` 280 / 最大 600；`_leftPanel.scss` 308（48 图标栏 + 260 内容） |
+| CRUD 面板层级 | 编辑器固定外层「属性 / 外观 / 事件」，把 Amis 的「常规 / 接口 / 其他」收进属性页分组 | `plugin/CRUD.tsx` `panelBodyCreator` 为「常规 / 接口 / 外观 / 事件 / 其他」；Vamis 外层三页是现有工作区架构 |
+| 事件动作编辑 | 行内卡片直接编辑事件、动作与公共字段 | `renderer/event-control/index.tsx` 使用事件/动作弹窗与 `action-config-dialog.tsx`；Vamis 按现有 `SchemaRenderer` 面板架构增量实现，未做逐项弹窗复刻 |
+| 移动 iframe 浮层 | iframe 内主内容隔离；`@vamis/ui` Dialog/Sheet 仍 Teleport 到宿主文档 | `component/IFramePreview.tsx` 用 `react-frame-component` 在 iframe 文档内挂载；`env.getModalContainer` 指向 iframe body |
+| 画布尺寸 | 新增画布宽/高拖拽手柄与「自适应」重置（Vamis 扩展） | Amis 编辑器只提供左右面板宽度拖拽（`WidthDraggableBtn`），没有画布宽高拖拽 |
+| 移动手机壳 | 395×812 外框（内容 375），10px `#222` 边框、30px 圆角 | `scss/editor.scss` `.ae-Preview-body.is-mobile` 为 10px `#222` 边框、30px 圆角、内容宽度 375；Amis 高度随预览区伸缩 |
+| 未覆盖字段 | Form / CRUD 面板只列运行时已消费且编辑器控件能表达的字段 | Amis Form / CRUD 面板含 API 配置弹层、`themeCss` 可视化面板、条件/联动等完整面板库；本刀不宣称完整复刻 |
+
 ## 明确未接
 
 - Amis 全量内置组件面板、样式控件和事件动作设计器的逐项复刻。
 - `renderMethod` / VNode `RegionWrapper` 等 React 专用扩展点。
-- iframe 隔离的移动预览、画布拖拽调整宽高。
+- 移动 iframe 内 `@vamis/ui` Dialog / Sheet 的 portal 容器透传；当前仍挂到宿主文档。
 - `beforeResolveJsonSchema` / `afterResolveJsonSchema` 与外部 `$schemaUrl` 提示源。
 - 插件市场、多人协作和可视化逻辑编排。
 

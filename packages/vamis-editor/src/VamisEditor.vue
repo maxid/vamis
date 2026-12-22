@@ -35,13 +35,16 @@ import {
   Textarea,
 } from '@vamis/ui'
 import './builtins'
-import { EditorManager, type EditorNode } from './manager'
+import './editor.css'
+import { EditorManager, primaryRegionKey, type EditorNode } from './manager'
 import type { ContextMenuEntry, PanelItem, SubRendererInfo } from './plugin'
 import { buildSchemaTree } from './tree'
 import { PALETTE_MIME, TREE_MIME } from './palette'
 import SchemaTreeNav from './SchemaTreeNav.vue'
 import SchemaControls from './SchemaControls.vue'
 import EditorSourcePanel from './EditorSourcePanel.vue'
+import EditorFrame from './EditorFrame.vue'
+import { injectRegionPlaceholders } from './preview'
 import type { EditorProps } from './types'
 
 const props = withDefaults(defineProps<EditorProps>(), { autoFocus: true })
@@ -79,6 +82,14 @@ const paletteScope = ref<'base' | 'custom'>('base')
 const rightTab = ref<'属性' | '外观' | '事件'>('属性')
 const sourceOpen = ref(false)
 const activePanelKey = ref('config')
+const insertRegion = ref('')
+const leftPanelWidth = ref(260)
+const rightPanelWidth = ref(280)
+const canvasWidth = ref<number | null>(null)
+const canvasHeight = ref<number | null>(null)
+const resizing = ref<'' | 'width' | 'height' | 'both'>('')
+const stageRef = ref<HTMLElement | null>(null)
+const canvasRef = ref<HTMLElement | null>(null)
 const internalPreview = ref(!!props.preview)
 const internalMobile = ref(!!props.isMobile)
 let lastObject: SchemaObject | null = null
@@ -122,8 +133,24 @@ provideEditorSelection(selectionApi)
 
 const previewWidget = computed(() => {
   const cloned = cloneSchema(manager.state.schema)
-  annotateEditorPaths(cloned)
-  return props.schemaFilter ? props.schemaFilter(cloned, isPreview.value) : cloned
+  const filtered = props.schemaFilter ? props.schemaFilter(cloned, isPreview.value) : cloned
+  annotateEditorPaths(filtered)
+  if (!isPreview.value) injectRegionPlaceholders(filtered, manager)
+  return filtered
+})
+const canvasStyle = computed<Record<string, string>>(() => {
+  const style: Record<string, string> = {}
+  const width = canvasWidth.value ?? (internalMobile.value ? 395 : null)
+  const height = canvasHeight.value ?? (internalMobile.value ? 812 : null)
+  if (width != null) style.width = `${width}px`
+  if (height != null) style.height = `${height}px`
+  return style
+})
+const canvasSizeLabel = computed(() => {
+  const width = canvasWidth.value ?? (internalMobile.value ? 395 : null)
+  const height = canvasHeight.value ?? (internalMobile.value ? 812 : null)
+  if (width == null && height == null) return '自适应'
+  return `${width != null ? `${width}px` : 'auto'} × ${height != null ? `${height}px` : 'auto'}`
 })
 const previewEnv = computed<Partial<RendererEnv>>(() => ({
   ...(props.amisEnv || {}),
@@ -134,6 +161,19 @@ const previewEnv = computed<Partial<RendererEnv>>(() => ({
 const panels = computed(() => manager.state.panels.filter((panel) => panel.position !== 'left'))
 const currentPanel = computed<PanelItem | undefined>(
   () => panels.value.find((panel) => panel.key === activePanelKey.value) || panels.value[0],
+)
+const selectedRegions = computed(() => selected.value?.info?.regions || [])
+watch(
+  () => selected.value?.id,
+  () => {
+    const regions = selectedRegions.value
+    insertRegion.value = regions.some((region) => region.key === insertRegion.value)
+      ? insertRegion.value
+      : selected.value
+        ? primaryRegionKey(selected.value)
+        : ''
+  },
+  { immediate: true },
 )
 const currentPanelBody = computed(() => {
   const body = currentPanel.value?.body
@@ -273,11 +313,11 @@ function rendererByTransfer(event: DragEvent): SubRendererInfo | undefined {
   return manager.state.availableRenderers.find((item) => item.id === id || item.rendererName === id)
 }
 
-function insertRenderer(renderer: SubRendererInfo, path = selected.value?.path || '') {
+function insertRenderer(renderer: SubRendererInfo, path = selected.value?.path || '', regionKey?: string) {
   const target = manager.getNodeByPath(path) || manager.activeNode
   if (!target) return
   if (canInsertChild(target.schema) || target.info?.regions?.length) {
-    const region = target.info?.regions?.[0]?.key || insertKeyFor(target.schema)
+    const region = regionKey || insertRegion.value || primaryRegionKey(target)
     const schema = cloneSchema(renderer.scaffold || { type: renderer.type || renderer.rendererName })
     manager.addChild(target.id, region, schema, undefined, renderer)
   } else {
@@ -287,7 +327,7 @@ function insertRenderer(renderer: SubRendererInfo, path = selected.value?.path |
 }
 
 function onPaletteClick(renderer: SubRendererInfo) {
-  if (!props.readonly) manager.addElem(renderer)
+  if (!props.readonly) manager.addElem(renderer, { region: insertRegion.value || undefined })
 }
 
 function onPaletteDragStart(event: DragEvent, renderer: SubRendererInfo) {
@@ -307,7 +347,7 @@ function moveNodeTo(fromPath: string, toPath: string, position: 'before' | 'afte
   const target = manager.getNodeByPath(toPath)
   if (!source || !target || props.readonly) return false
   if (position === 'inside' && (canInsertChild(target.schema) || target.info?.regions?.length)) {
-    return manager.move(target.id, target.info?.regions?.[0]?.key || insertKeyFor(target.schema), source.id)
+    return manager.move(target.id, insertRegion.value || primaryRegionKey(target), source.id)
   }
   if (!target.parent) return false
   const siblings = target.parent.schema[target.region || ''] as SchemaObject[]
@@ -360,6 +400,20 @@ function onCanvasDrop(event: DragEvent) {
   const target = (event.target as HTMLElement | null)?.closest?.('[data-editor-path]')
   const path = target?.getAttribute('data-editor-path') ?? selectedPath.value
   dropPath.value = ''
+  const placeholder = (event.target as HTMLElement | null)?.closest?.('[data-editor-region]')
+  const placeholderRegion = placeholder?.getAttribute('data-editor-region') || ''
+  if (placeholder && placeholderRegion) {
+    const parent = manager.getNodeByPath(path)
+    if (!parent) return
+    if (from) {
+      const source = manager.getNodeByPath(from)
+      if (source) manager.move(parent.id, placeholderRegion, source.id)
+      return
+    }
+    const renderer = rendererByTransfer(event)
+    if (renderer) insertRenderer(renderer, path, placeholderRegion)
+    return
+  }
   if (from) {
     const rect = target?.getBoundingClientRect()
     const position = rect && event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
@@ -485,18 +539,97 @@ function patchPanel(field: string, value: unknown) {
 function patchQuickEdit(field: string, value: unknown) {
   if (quickEditNode.value) manager.updateField(quickEditNode.value.id, field, value)
 }
+
+function onFrameDragLeave(_event: DragEvent) {
+  dropPath.value = ''
+}
+
+function resetCanvasSize() {
+  canvasWidth.value = null
+  canvasHeight.value = null
+}
+
+function startPanelResize(side: 'left' | 'right', event: PointerEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+  const startX = event.clientX
+  const startWidth = side === 'left' ? leftPanelWidth.value : rightPanelWidth.value
+  const previousUserSelect = document.body.style.userSelect
+  const previousCursor = document.body.style.cursor
+  document.body.style.userSelect = 'none'
+  document.body.style.cursor = 'col-resize'
+  const onMove = (moveEvent: PointerEvent) => {
+    const dx = moveEvent.clientX - startX
+    if (side === 'left') {
+      leftPanelWidth.value = Math.max(212, Math.min(480, Math.round(startWidth + dx)))
+    } else {
+      rightPanelWidth.value = Math.max(260, Math.min(600, Math.round(startWidth - dx)))
+    }
+  }
+  const onUp = () => {
+    document.body.style.userSelect = previousUserSelect
+    document.body.style.cursor = previousCursor
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+}
+
+function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
+  if (isPreview.value || props.readonly) return
+  event.preventDefault()
+  event.stopPropagation()
+  const canvas = canvasRef.value
+  const stage = stageRef.value
+  if (!canvas || !stage) return
+  resizing.value = kind
+  const rect = canvas.getBoundingClientRect()
+  const startX = event.clientX
+  const startY = event.clientY
+  const startWidth = rect.width
+  const startHeight = rect.height
+  const stageWidth = stage.clientWidth - 24
+  const previousUserSelect = document.body.style.userSelect
+  const previousCursor = document.body.style.cursor
+  document.body.style.userSelect = 'none'
+  document.body.style.cursor = kind === 'width' ? 'ew-resize' : kind === 'height' ? 'ns-resize' : 'nwse-resize'
+  const onMove = (moveEvent: PointerEvent) => {
+    if (kind === 'width' || kind === 'both') {
+      const next = Math.round(startWidth + moveEvent.clientX - startX)
+      canvasWidth.value = Math.max(320, Math.min(next, Math.max(320, stageWidth)))
+    }
+    if (kind === 'height' || kind === 'both') {
+      const next = Math.round(startHeight + moveEvent.clientY - startY)
+      canvasHeight.value = Math.max(240, Math.min(next, 2400))
+    }
+  }
+  const onUp = () => {
+    resizing.value = ''
+    document.body.style.userSelect = previousUserSelect
+    document.body.style.cursor = previousCursor
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+}
 </script>
 
 <template>
   <div
-    class="flex h-full min-h-[36rem] overflow-hidden border bg-card text-card-foreground outline-none"
+    class="flex h-full min-h-[36rem] overflow-x-auto overflow-y-hidden border bg-card text-card-foreground outline-none"
     :class="props.className"
     tabindex="0"
     @keydown="onKeydown"
     @click="manager.closeContextMenu()"
   >
     <template v-if="!isPreview">
-      <aside v-if="!mini" class="flex w-10 shrink-0 flex-col items-center border-r bg-card py-2">
+      <aside v-if="!mini" class="flex w-12 shrink-0 flex-col items-center border-r bg-card py-2">
         <button
           type="button"
           class="flex h-12 w-full flex-col items-center justify-center gap-1 border-l-2 text-[11px]"
@@ -525,7 +658,7 @@ function patchQuickEdit(field: string, value: unknown) {
         </button>
       </aside>
 
-      <aside v-if="!mini" class="flex w-64 shrink-0 flex-col border-r bg-card">
+      <aside v-if="!mini" class="relative flex shrink-0 flex-col border-r bg-card" :style="{ width: `${leftPanelWidth}px` }">
         <div class="flex h-12 items-center border-b px-4">
           <h2 class="text-sm font-medium">{{ leftPanel === 'components' ? '组件' : '页面大纲' }}</h2>
         </div>
@@ -584,6 +717,11 @@ function patchQuickEdit(field: string, value: unknown) {
             />
           </nav>
         </ScrollArea>
+        <div
+          class="vamis-editor-panel-resize vamis-editor-panel-resize--left"
+          title="拖拽调整左侧面板宽度"
+          @pointerdown="startPanelResize('left', $event)"
+        />
       </aside>
 
       <section class="flex min-w-0 flex-1 flex-col bg-muted/30">
@@ -597,8 +735,10 @@ function patchQuickEdit(field: string, value: unknown) {
             <Button size="sm" variant="ghost" :disabled="!manager.canRedo" title="重做" @click="manager.redo()">↷</Button>
             <div class="mx-2 flex rounded-sm bg-muted p-0.5">
               <button type="button" class="rounded-sm px-2 py-1 text-xs" :class="!internalMobile ? 'bg-primary text-primary-foreground' : ''" title="桌面" @click="setMobile(false)">▣</button>
-              <button type="button" class="rounded-sm px-2 py-1 text-xs" :class="internalMobile ? 'bg-primary text-primary-foreground' : ''" title="移动" @click="setMobile(true)">▯</button>
+              <button type="button" class="rounded-sm px-2 py-1 text-xs" :class="internalMobile ? 'bg-primary text-primary-foreground' : ''" title="移动（iframe 隔离）" @click="setMobile(true)">▯</button>
             </div>
+            <span class="hidden text-[11px] text-muted-foreground sm:inline" title="画布尺寸（可拖拽右侧 / 底部 / 右下角手柄）">{{ canvasSizeLabel }}</span>
+            <Button v-if="canvasWidth != null || canvasHeight != null" size="sm" variant="ghost" title="重置画布尺寸" @click="resetCanvasSize">自适应</Button>
             <Button size="sm" variant="ghost" @click="sourceOpen = true">&lt;/&gt; 源码</Button>
             <Button size="sm" @click="togglePreview">预览</Button>
           </div>
@@ -606,7 +746,18 @@ function patchQuickEdit(field: string, value: unknown) {
         <div v-if="selected" class="flex min-h-9 shrink-0 items-center gap-1 border-b bg-card px-3 text-xs">
           <Badge variant="default">{{ selected.info?.name || selected.label }}</Badge>
           <span class="font-mono text-muted-foreground">{{ selected.type }}</span>
-          <div class="ml-auto flex gap-1" v-if="!props.readonly">
+          <div class="ml-auto flex items-center gap-1" v-if="!props.readonly">
+            <select
+              v-if="selectedRegions.length > 1"
+              v-model="insertRegion"
+              class="h-7 rounded-md border bg-background px-1.5 text-xs"
+              title="新增组件插入区域"
+              aria-label="新增组件插入区域"
+            >
+              <option v-for="region in selectedRegions" :key="region.key" :value="region.key">
+                {{ region.label }}
+              </option>
+            </select>
             <Button
               v-for="item in manager.state.toolbars"
               :key="item.id"
@@ -620,6 +771,7 @@ function patchQuickEdit(field: string, value: unknown) {
         </div>
         <ScrollArea class="min-h-0 flex-1">
           <div
+            ref="stageRef"
             class="min-h-full p-5"
             @click.capture="onCanvasClick"
             @dragover="onCanvasDragOver"
@@ -632,16 +784,54 @@ function patchQuickEdit(field: string, value: unknown) {
               <AlertDescription class="font-mono text-xs">{{ sourceError }}</AlertDescription>
             </Alert>
             <div
-              class="mx-auto min-h-full border bg-card shadow-sm transition-[width]"
-              :class="internalMobile ? 'w-[375px] max-w-full rounded-xl p-2' : 'w-full'"
+              ref="canvasRef"
+              class="vamis-editor-canvas mx-auto border bg-card shadow-sm"
+              :class="[
+                internalMobile ? 'vamis-editor-canvas--mobile max-w-full' : 'w-full',
+                resizing ? 'select-none' : '',
+              ]"
+              :style="canvasStyle"
+              data-editor-canvas
+              :data-editor-mobile="internalMobile ? 'true' : 'false'"
             >
-              <VamisRoot :schema="previewWidget" :env="previewEnv" />
+              <EditorFrame
+                v-if="internalMobile"
+                :schema="previewWidget"
+                :env="previewEnv"
+                :selection="selectionApi"
+                :class="{ 'pointer-events-none': !!resizing }"
+                @frame-click="onCanvasClick"
+                @frame-drag-over="onCanvasDragOver"
+                @frame-drag-leave="onFrameDragLeave"
+                @frame-drop="onCanvasDrop"
+                @frame-context-menu="onCanvasContextMenu"
+                @frame-keydown="onKeydown"
+              />
+              <VamisRoot v-else :schema="previewWidget" :env="previewEnv" />
+              <div
+                class="vamis-editor-resize-handle vamis-editor-resize-handle--width"
+                :class="{ 'is-active': resizing === 'width' || resizing === 'both' }"
+                title="拖拽调整画布宽度"
+                @pointerdown="startResize('width', $event)"
+              />
+              <div
+                class="vamis-editor-resize-handle vamis-editor-resize-handle--height"
+                :class="{ 'is-active': resizing === 'height' || resizing === 'both' }"
+                title="拖拽调整画布高度"
+                @pointerdown="startResize('height', $event)"
+              />
+              <div
+                class="vamis-editor-resize-handle vamis-editor-resize-handle--corner"
+                :class="{ 'is-active': resizing === 'both' }"
+                title="拖拽同时调整宽高"
+                @pointerdown="startResize('both', $event)"
+              />
             </div>
           </div>
         </ScrollArea>
       </section>
 
-      <aside v-if="!mini" class="flex w-80 shrink-0 flex-col border-l bg-card">
+      <aside v-if="!mini" class="relative flex shrink-0 flex-col border-l bg-card" :style="{ width: `${rightPanelWidth}px` }">
         <div class="grid h-12 shrink-0 grid-cols-3 border-b text-sm">
           <button
             v-for="tab in ['属性', '外观', '事件']"
@@ -683,6 +873,11 @@ function patchQuickEdit(field: string, value: unknown) {
             </div>
           </div>
         </ScrollArea>
+        <div
+          class="vamis-editor-panel-resize vamis-editor-panel-resize--right"
+          title="拖拽调整右侧面板宽度"
+          @pointerdown="startPanelResize('right', $event)"
+        />
       </aside>
     </template>
     <div v-else class="relative min-w-0 flex-1 bg-background p-4">
