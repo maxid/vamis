@@ -1,5 +1,5 @@
 import type { ActionSchema, PlainObject, RendererEnv, SchemaObject } from '../types'
-import { apiMessage, requestApi } from '../utils/api'
+import { notifyActionMessage, requestApi, resolveActionMessage } from '../utils/api'
 import { evalExpression, filterTpl, isVisible, resolveValue } from '../formula'
 import { tableConditionMatch } from '../utils/table'
 import { dataMapping } from '../utils/data-mapping'
@@ -677,23 +677,26 @@ function registerBuiltinActions() {
           responseMsg: result.payload.msg,
         },
       })
+      const messageOptions = {
+        api,
+        action,
+        data: { ...data, ...responseObject },
+      }
       if (!result.ok) {
-        const failed =
-          (action.messages && (action.messages as PlainObject).failed) ||
-          (action.args?.messages && (action.args.messages as PlainObject).failed) ||
-          apiMessage(api, result.payload, 'failed')
+        const failed = resolveActionMessage('failed', result.payload, {
+          ...messageOptions,
+          fallback: '请求失败',
+        })
         if (!silent) {
           ctx.env.notify('error', String(failed))
           throw new Error(String(failed))
         }
         return
       }
-      const success =
-        (action.messages && (action.messages as PlainObject).success) ||
-        (action.args?.messages && (action.args.messages as PlainObject).success) ||
-        result.payload.msg ||
-        ''
-      if (!silent && success) ctx.env.notify('success', String(success))
+      notifyActionMessage(ctx.env, 'success', result.payload, {
+        ...messageOptions,
+        silent,
+      })
       if (result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
         if (ctx.form?.setData) ctx.form.setData(result.data as PlainObject, false, 'api')
         else ctx.scope?.merge(result.data as PlainObject, 'merge', 'api')
@@ -715,7 +718,11 @@ function registerBuiltinActions() {
     const result = await requestApi(api, { env: ctx.env, data, reason: 'action' }, { autoAppend: true, emptyDataIfUnset: true })
     if (result.skipped) return
     if (!result.ok) {
-      const failed = apiMessage(rawApi, result.payload, 'failed')
+      const failed = resolveActionMessage('failed', result.payload, {
+        api: rawApi,
+        data,
+        fallback: '请求失败',
+      })
       ctx.env.notify('error', String(failed))
       throw new Error(String(failed))
     }

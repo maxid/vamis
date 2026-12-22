@@ -41,20 +41,26 @@ import {
   cardUseCardLabel,
   popOverFieldSchema,
   resolveClassName,
-  runAction,
+  runHostAction,
   useEnv,
+  useFormApi,
   useOverlay,
+  useScope,
   useScoped,
   type ActionSchema,
   type SchemaObject,
 } from '@vamis/core'
 import { Checkbox, VamisIcon } from '@vamis/ui'
 import { useCardsSelect } from './cardsSelect'
+import { useActionLoading } from '../actionLoadingContext'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const env = useEnv()
 const overlay = useOverlay()
 const scoped = useScoped()
+const form = useFormApi()
+const scope = useScope()
+const actionLoading = useActionLoading()
 const select = useCardsSelect()
 const localChecked = ref(cardSelected(props.schema))
 
@@ -184,15 +190,6 @@ function onCheck(checked: boolean) {
 
 async function onCardClick(event: MouseEvent) {
   if (isInteractive(event.target)) return
-  if (select?.selectable.value && select.checkOnItemClick.value) {
-    await select.toggle(data.value)
-  }
-  if (select?.onItemClick) await select.onItemClick(data.value, event)
-  if (select?.selectable.value && select.checkOnItemClick.value) return
-  if (!select && cardSelectable(props.schema) && props.schema.checkOnItemClick === true) {
-    localChecked.value = !localChecked.value
-    return
-  }
   const href = cardHref(props.schema, data.value)
   if (href) {
     if (cardBlank(props.schema)) window.open(href, '_blank')
@@ -200,13 +197,32 @@ async function onCardClick(event: MouseEvent) {
     return
   }
   const action = cardItemAction(props.schema)
-  if (!action) return
-  await runAction(action as ActionSchema, {
-    env,
-    data: data.value,
-    overlay,
-    scoped,
-  })
+  if (action) {
+    await runHostAction(
+      action as ActionSchema,
+      {
+        env,
+        data: data.value,
+        scoped,
+        overlay,
+        form,
+        scope: scope.value,
+        loading: actionLoading,
+      },
+      { eventName: 'click', native: event },
+    )
+    return
+  }
+  if (select) {
+    if (select.selectable.value && select.checkOnItemClick.value) {
+      await select.toggle(data.value)
+    }
+    if (select.onItemClick) await select.onItemClick(data.value, event)
+    return
+  }
+  if (cardSelectable(props.schema) && props.schema.checkOnItemClick === true) {
+    localChecked.value = !localChecked.value
+  }
 }
 </script>
 

@@ -142,7 +142,10 @@ store.items ──> list / 手写 table / Cards
 
 - operation 列的每个 button 都重新进入 `SchemaRenderer`，并按 Amis `OperationField` 的规则补 `type: button` / `size: sm`；`visibleOn` / `hiddenOn` / `disabledOn` 在这一层统一生效。
 - button 的 `actionType` 走共享 `runAction`，不再由 CRUD 手写 toast / dialog / ajax 分支；操作列 AJAX 默认 reload 到内部 `crudTarget`（schema name / id / store id），显式 `reload: none` 才关闭自动刷新。
-- 行内 button 的 `onEvent` 先于 CRUD 操作；`itemAction` / `clickAction` / `doAction` 等旁路也由 `runAction` / `runOnEvent` 入口的可见性闸门兜底，避免隐藏动作被程序调用。
+- 手写 table / list 行点击先派发 `rowClick`（带 row/item/index/indexPath），`prevented` 时不执行 `itemAction` / 勾选；`itemAction` 走 core `runHostAction`（native 事件、行数据、overlay/form/scope/loading），控件点击不触发行动作。无 `itemAction` / `rowClick` 时保留同步选择快路径，picker 的点击-确认不受异步调度影响。
+- `mode: cards` 把 `selected` / `selectedChange` / `rowClick` / `orderChange` 透传给 Cards；Card 自己的 `itemAction` 走共享宿主，点击优先级 href → itemAction → 勾选 → rowClick（对齐 Amis）。
+- 行内 button 的 `onEvent` 先于 CRUD 操作；`itemAction` / `clickAction` / `doAction` 等旁路也由 `runAction` / `runOnEvent` 入口的可见性闸门兜底，避免隐藏动作被程序调用。Amis 6.13 的这四个组件本身没有 `clickAction` 字段（仅 Chart / Image / GridNav / SparkLine），不新增字段。
+- quickSave / quickSaveItem 的成功 / 失败提示统一用 core `resolveActionMessage` / `notifyActionMessage`：`api.messages[kind]` → `action.messages[kind]` → `payload.msg` →（成功）`payload.defaultMsg` → CRUD 级 `messages` / 翻译兜底；不再手写 `api.messages.success || payload.msg` 分支。ajax 动作的反馈 / feedback 也走同一解析。
 - 弹层表单关闭后不能把 row 数据写到错误数据域；当前 `RowValueHost` 负责行内值。
 
 ## 5. 样式与边界
@@ -154,7 +157,7 @@ store.items ──> list / 手写 table / Cards
 
 ## 6. 当前状态与缺口
 
-- 已对齐主路径：api + sample 列、查询、分页、行详情/删除、bulk、cards 模式、loadDataOnce、syncLocation、quickEdit（共享 QuickEditHost + 批量/即时保存）、列 `copyable`（共享 CopyableHost）、matchFunc（表达式 + trusted JS 函数 + matchSorter）、table 模式工具栏关键字、operation 列与共享 Action 宿主对齐。2026-12-22 双站核验与差异见 [CRUD verify spec](../../../superpowers/specs/component/display/2026-12-22-crud-match-quicksave-toolbar-verify.md) 与 [Host/值管线 verify spec](../../../superpowers/specs/component/display/2026-12-22-table-crud-hosts-pipe-verify.md)；仍缺 `autoGenerateFilter`、列拖拽排序、列头 searchable/filterable 交互与 Table renderer 自身的 quickSaveApi。
+- 已对齐主路径：api + sample 列、查询、分页、行详情/删除、bulk、cards 模式、loadDataOnce、syncLocation、quickEdit（共享 QuickEditHost + 批量/即时保存）、列 `copyable`（共享 CopyableHost）、matchFunc（表达式 + trusted JS 函数 + matchSorter）、table 模式工具栏关键字、operation 列与共享 Action 宿主对齐、手写 table/list 行 `rowClick` + `itemAction` 走共享宿主、quickSave / ajax 消息解析共享。2026-12-22 双站核验与差异见 [CRUD verify spec](../../../superpowers/specs/component/display/2026-12-22-crud-match-quicksave-toolbar-verify.md) 与 [Host/值管线 verify spec](../../../superpowers/specs/component/display/2026-12-22-table-crud-hosts-pipe-verify.md)；仍缺 `autoGenerateFilter`、列拖拽排序、列头 searchable/filterable 交互与 Table renderer 自身的 quickSaveApi；CRUD 的 `itemActions` 悬浮行操作与 CRUD 套 Table 架构债另列。
 - Picker 依赖切片：`pickerMode` 自动选择；`mode: list` 对齐 Amis `List + ListItem`（右缩 15px、行高 42.5、选中 `brand-10/brand-4`）；`multiple:false` 使用 radio 单选并支持整行点击；scoped `getData()` 暴露 selectedItems / selectedIds / items / page / perPage；`value + primaryField` 回填已有值；无 API 本地 source 进入本地分页并支持 keep selection；选中计数只在存在 bulkActions 时显示。
 - Picker 多选栏：`pickerMode + multiple + keepItemSelectionOnPageChange` 时渲染 `已选N条：`、可删除标签和“清空”；普通 list 顶部已选计数仍只属于 bulkActions。
 - `strictMode`：主键身份比较统一走严格 `===`；默认非严格模式允许 `1` 与 `"1"` 等价。seed、单选替换、多选移除与全选共用该比较器。

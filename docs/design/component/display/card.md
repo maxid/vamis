@@ -12,7 +12,7 @@ Card 是单卡展示组件，也是 Cards 的行渲染器。它负责**单卡外
 
 ### 1.1 P0 不可破坏边界
 
-1. **点击优先级**：内部控件（button/a/input/textarea/select/role=button/toolbar/actions）不触发卡片点击；卡片点击顺序：勾选（checkOnItemClick）→ href（blank/jumpTo）→ itemAction。不能颠倒。
+1. **点击优先级**：内部控件（button/a/input/textarea/select/role=button/toolbar/actions）不触发卡片点击；卡片点击顺序：href（blank/jumpTo）→ itemAction → 勾选（checkOnItemClick）→ Cards `rowClick`。不能颠倒（对齐 Amis `Card.handleClick`；`checkOnItemClick` 与 `itemAction` 互斥时由 itemAction 优先）。
 2. **选择上下文**：在 Cards 里用 `useCardsSelect`（host 或本地）；独立 Card 只能本地勾选；勾选状态不维护第二份。
 3. **内容结构**：header（avatar/title/subtitle/description/toolbar）+ media（left/top/right/bottom）+ body fields + footer actions；空内容不画空壳。
 4. **媒体**：image/video 的 url/poster/autoPlay/position/className 走 `cardMedia*`；视频不自动劫持点击。
@@ -88,14 +88,16 @@ Card 没有独立事件/动作表；交互由 `itemAction` / toolbar/actions / h
 
 ```text
 click → isInteractive? return
-      → Cards selectable + checkOnItemClick? toggle → return
       → href? blank ? window.open : env.jumpTo
-      → itemAction? runAction
+      → itemAction? runHostAction（共享 action 宿主，事件 click）
+      → Cards selectable + checkOnItemClick? toggle
+      → Cards rowClick（emitItemClick）
 ```
 
 - `select` 来自 `useCardsSelect`；有 host 时写 host，否则本地。
 - 独立 Card `selectable` + `checkOnItemClick` 只改本地 checked 并 return。
 - 内部控件/工具栏/actions 必须 `isInteractive` 拦截。
+- `itemAction` 走 core `runHostAction`：带 native 事件、行数据、overlay/form/scope/loading；可见性由 `runAction` 统一兜底，`disabledOn` 在 Amis 6.13 不拦截 itemAction（源码 `TableRow` / `List` / `Card` 直接 `onAction`），Vamis 保持一致。
 
 ### 4.3 内容
 
@@ -114,7 +116,7 @@ click → isInteractive? return
 
 ## 6. 当前状态与缺口
 
-- 已对齐：header/avatar/title/subtitle/description、media、body/fields、toolbar/actions、href/itemAction、勾选/修改态、label 模式。
+- 已对齐：header/avatar/title/subtitle/description、media、body/fields、toolbar/actions、href/itemAction、勾选/修改态、label 模式；itemAction / Cards rowClick 统一走共享 action 宿主。
 - `themeCss` 为 Amis Card 源码没有的字段（已核 `Card.tsx`，不计缺口）。
 - **阻塞项 `media.isLive`**：Amis `Card.renderMedia` 把 video 交给 `Video.tsx`，`isLive` 再由 `FlvSource` 动态加载 `mpegts.js`（`video/x-flv`）/ `HlsSource` 加载 `hls.js`（`application/x-mpegURL`）；Vamis 当前依赖里没有这两个播放库，`Video.vue` 也只是原生 `<video>`，因此 Card 不伪造 `isLive`，文档已写明依赖与现状。落地需另起任务给 `video` 渲染器接入 `mpegts.js` / `hls.js`，Card 再按 Amis 转交 `video` 渲染器并传 `isLive`。
 - 对照：桌面 / 移动 **6/11**（P0 0；5 条均为探针噪声——input-number `named` 与 dropdown 子按钮懒渲染）。深色 / 375 已核。Card 字段 QuickEdit 在 Cards 文档「快速编辑与提交」活示例中双站核过（桌面 / 移动、浅 / 深）；其余字段样式的已知差异见该验证规格。

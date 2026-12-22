@@ -23,7 +23,9 @@ const GLOBAL_SPECS = [
   '2026-12-03-vamis-amis-hoc-mapping.md',
   '2026-12-20-type-alias-registration-verify.md',
   '2026-12-20-vamis-custom-style-theme-css.md',
+  '2026-12-23-action-propagation-verify.md',
   '2026-12-23-debug-panel-d8-verify.md',
+  '2026-12-23-editor-panels-events-iframe-verify.md',
   '2026-12-23-i18n-dayjs-verify.md',
   '2026-12-23-renderer-api-d7-verify.md',
 ]

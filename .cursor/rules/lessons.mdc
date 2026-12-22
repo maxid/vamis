@@ -292,7 +292,7 @@ alwaysApply: true
 
 ### 动作可见性要在执行入口兜底，不能只靠 SchemaRenderer 的 v-if
 - 踩过：CRUD operation 列手工画 `<Button>` + `runColumnAction`，`visibleOn: false` 的按钮仍渲染，点击照样 toast；`itemAction` / `clickAction` 等旁路也可能直接调 `runAction`。这不是单个按钮的属性缺失，而是动作传播链被组件旁路。
-- 稳定做法：operation 列和 Amis `OperationField` 一样逐项再走 `SchemaRenderer`；`runAction` / `runOnEvent` 入口先按当前数据执行 `isVisible`，隐藏动作返回 false。不要在每个渲染器里复制一套 `visibleOn` 判断，也不要在手工 action 分支里直接 `notify`。
+- 稳定做法：operation 列和 Amis `OperationField` 一样逐项再走 `SchemaRenderer`；`runAction` / `runOnEvent` 入口先按当前数据执行 `isVisible`，隐藏动作返回 false。不要在渲染器里复制 `visibleOn` 判断，也不要在手工 action 分支里直接 `notify`：`itemAction` / `clickAction` 用 core `runHostAction`（事件、onClick、loading、overlay/form/scope），成功/失败提示统一 `resolveActionMessage` / `notifyActionMessage`（`api.messages` → `action.messages` → `payload.msg` → 成功 `defaultMsg` → fallback；Amis 6.13 中 api.messages 优先于 action.messages）。Card 点击顺序对齐 Amis `Card.handleClick`：href → itemAction → checkOnItemClick → Cards rowClick；Amis 6.13 的 itemAction 不做 disabledOn 判定，只有渲染出的 Action 宿主按 disabled/disabledOn 禁用。
 - 触及：`crud` `operation` `action` `button` `table` `list` `card` `chart` `calendar`
 - 规则：Amis `Operation.tsx` / `Action.ts`；`packages/vamis-core/src/actions/run.ts`；`packages/vamis/src/renderers/CRUD.vue`
 

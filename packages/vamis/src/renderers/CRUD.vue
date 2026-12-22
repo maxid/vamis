@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import {
   SchemaRenderer,
-  apiMessage,
   asArray,
   compileCrudMatchFuncResult,
   countVisibleTagsByWidth,
@@ -25,18 +24,25 @@ import {
   isEffectiveApi,
   isFormItemType,
   isVisible,
+  notifyActionMessage,
   overlayContainerFrom,
   quickEditConfig,
   quickEditEnabled,
   requestApi,
   resolveClassName,
+  resolveActionMessage,
+  runHostAction,
   runOnEvent,
   setByPathCopy,
   tableBuildRows,
   tableFlattenRows,
   useEnv,
+  useFormApi,
+  useOverlay,
   useRendererHub,
+  useScope,
   useScoped,
+  type ActionSchema,
   type PlainObject,
   type Payload,
   type SchemaApi,
@@ -66,6 +72,7 @@ import Spinner from './Spinner.vue'
 import RowValueHost from './data/RowValueHost.vue'
 import { exportTableExcel } from './table/exportExcel'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
+import { useActionLoading } from '../actionLoadingContext'
 import {
   asToolbarSchema,
   CrudHostKey,
@@ -86,6 +93,10 @@ const props = defineProps<{
 const env = useEnv()
 const hub = useRendererHub()
 const scoped = useScoped()
+const overlay = useOverlay()
+const form = useFormApi()
+const scope = useScope()
+const actionLoading = useActionLoading()
 const store = hub.add({
   id: createStoreId('crud'),
   type: 'crud',
@@ -102,6 +113,10 @@ const columnToggle = useColumnToggle(rawColumns, (visible) => {
     env,
     data: eventEvalData(payload, event),
     scoped,
+    overlay,
+    form,
+    scope: scope.value,
+    loading: actionLoading,
     event,
   })
 })
@@ -372,12 +387,23 @@ const resolvedHeaderToolbar = computed(() =>
 const cardsHeaderToolbarOpen = computed(() =>
   resolvedHeaderToolbar.value.some((node) => (isBulkToolbar(node) ? bulkActions.value.length > 0 : true)),
 )
+const CARDS_CRUD_EVENTS = ['selected', 'selectedChange', 'rowClick', 'orderChange'] as const
+const cardsOnEvent = computed(() => {
+  const raw = props.schema.onEvent
+  if (!raw || typeof raw !== 'object') return undefined
+  const out: Record<string, unknown> = {}
+  for (const key of CARDS_CRUD_EVENTS) {
+    if (raw[key]) out[key] = raw[key]
+  }
+  return Object.keys(out).length ? out : undefined
+})
 const cardsChild = computed(
   () =>
     ({
       type: 'cards',
       source: '$items',
       card: props.schema.card,
+      onEvent: cardsOnEvent.value,
       selectable: selectable.value,
       multiple: props.schema.multiple !== false,
       checkOnItemClick: props.schema.checkOnItemClick === true,
@@ -667,26 +693,16 @@ function crudMessage(key: string, fallback = ''): string {
   return fallback
 }
 
-function quickSaveSuccessMessage(api: SchemaApi, payload: PlainObject): string {
-  const apiMessages = typeof api === 'object' && api ? api.messages : undefined
-  return (
-    (apiMessages?.success ? filterTpl(apiMessages.success, quickSaveBaseData()) : '') ||
-    (typeof payload?.msg === 'string' ? payload.msg : '') ||
-    (typeof payload?.defaultMsg === 'string' ? payload.defaultMsg : '') ||
-    crudMessage('quickSaveSuccess') ||
-    crudMessage('saveSuccess')
-  )
-}
-
 function quickSaveFailedMessage(api: SchemaApi, payload?: Payload, fallback?: string): string {
-  const fromApi = payload ? apiMessage(api, payload, 'failed') : ''
-  return (
-    fromApi ||
-    fallback ||
-    crudMessage('quickSaveFailed') ||
-    crudMessage('saveFailed') ||
-    env.translate('saveFailed')
-  )
+  return resolveActionMessage('failed', payload, {
+    api,
+    data: quickSaveBaseData(),
+    fallback:
+      fallback ||
+      crudMessage('quickSaveFailed') ||
+      crudMessage('saveFailed') ||
+      env.translate('saveFailed'),
+  })
 }
 
 async function reloadAfterQuickSave(target?: unknown) {
@@ -738,14 +754,22 @@ async function saveQuickItem(
     )
     if (result.skipped) return false
     if (!result.ok) throw new Error(quickSaveFailedMessage(api, result.payload))
-    const success = quickSaveSuccessMessage(api, result.payload)
-    if (success && !silent) env.notify('success', success)
+    notifyActionMessage(env, 'success', result.payload, {
+      api,
+      data: quickSaveBaseData(),
+      silent,
+      fallback: crudMessage('quickSaveSuccess') || crudMessage('saveSuccess'),
+    })
     const eventData = { ...payload.data, result: result.data }
     const event = createVamisEvent('quickSaveItemSucc', eventData)
     await runOnEvent(props.schema, 'quickSaveItemSucc', {
       env,
       data: eventEvalData(eventData, event),
       scoped,
+      overlay,
+      form,
+      scope: scope.value,
+      loading: actionLoading,
       event,
     })
     if (event.prevented) return true
@@ -755,13 +779,20 @@ async function saveQuickItem(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : quickSaveFailedMessage(api, undefined, String(error || ''))
-    if (!silent) env.notify('error', message || '保存失败')
+    notifyActionMessage(env, 'failed', undefined, {
+      silent,
+      fallback: message || crudMessage('quickSaveFailed') || crudMessage('saveFailed') || env.translate('saveFailed'),
+    })
     const eventData = { ...(props.data || {}), ...store.query, error }
     const event = createVamisEvent('quickSaveItemFail', eventData)
     await runOnEvent(props.schema, 'quickSaveItemFail', {
       env,
       data: eventEvalData(eventData, event),
       scoped,
+      overlay,
+      form,
+      scope: scope.value,
+      loading: actionLoading,
       event,
     })
     if (conf.resetOnFailed === true) discardQuickEdit()
@@ -806,14 +837,22 @@ async function submitQuickEdit(): Promise<boolean> {
     )
     if (result.skipped) return false
     if (!result.ok) throw new Error(quickSaveFailedMessage(api, result.payload))
-    const success = quickSaveSuccessMessage(api, result.payload)
-    if (success && !silent) env.notify('success', success)
+    notifyActionMessage(env, 'success', result.payload, {
+      api,
+      data: quickSaveBaseData(),
+      silent,
+      fallback: crudMessage('quickSaveSuccess') || crudMessage('saveSuccess'),
+    })
     const eventData = { ...data, result: result.data }
     const event = createVamisEvent('quickSaveSucc', eventData)
     await runOnEvent(props.schema, 'quickSaveSucc', {
       env,
       data: eventEvalData(eventData, event),
       scoped,
+      overlay,
+      form,
+      scope: scope.value,
+      loading: actionLoading,
       event,
     })
     if (event.prevented) return true
@@ -823,13 +862,20 @@ async function submitQuickEdit(): Promise<boolean> {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : quickSaveFailedMessage(api, undefined, String(error || ''))
-    if (!silent) env.notify('error', message || '保存失败')
+    notifyActionMessage(env, 'failed', undefined, {
+      silent,
+      fallback: message || crudMessage('quickSaveFailed') || crudMessage('saveFailed') || env.translate('saveFailed'),
+    })
     const eventData = { ...(props.data || {}), ...store.query, error }
     const event = createVamisEvent('quickSaveFail', eventData)
     await runOnEvent(props.schema, 'quickSaveFail', {
       env,
       data: eventEvalData(eventData, event),
       scoped,
+      overlay,
+      form,
+      scope: scope.value,
+      loading: actionLoading,
       event,
     })
     return false
@@ -957,7 +1003,14 @@ async function runCrudExportCsv(toolbar: SchemaObject) {
       )
       if (result.skipped || !result.ok) {
         if (!result.skipped && !result.ok) {
-          env.notify('error', apiMessage(toolbar.api as SchemaApi, result.payload, 'failed'))
+          env.notify(
+            'error',
+            resolveActionMessage('failed', result.payload, {
+              api: toolbar.api as SchemaApi,
+              data: query,
+              fallback: env.translate('saveFailed'),
+            }),
+          )
         }
         return
       }
@@ -1462,14 +1515,72 @@ function nodePartial(node: TableRowNode): boolean {
   )
 }
 
-function onCrudRowClick(row: Record<string, any>, event: MouseEvent) {
+async function onCrudRowClick(
+  row: Record<string, any>,
+  event: MouseEvent,
+  meta?: { index?: number; indexPath?: string },
+) {
   const target = event.target
   if (
     target instanceof Element &&
     target.closest(
-      'button, a, input, textarea, select, label, [data-slot="checkbox"], [role="radio"]',
+      'button, a, input, textarea, select, label, [data-slot="checkbox"], [role="radio"], [role="button"], [data-vamis-action]',
     )
   ) {
+    return
+  }
+  const index = meta?.index ?? store.items.indexOf(row)
+  const indexPath = meta?.indexPath ?? String(index)
+  const action = props.schema.itemAction
+  const hasRowClickEvent = Boolean(
+    props.schema.onEvent &&
+      typeof props.schema.onEvent === 'object' &&
+      props.schema.onEvent.rowClick,
+  )
+  if (!hasRowClickEvent && !(action && typeof action === 'object')) {
+    if (pickerMode.value || props.schema.checkOnItemClick === true) {
+      toggleRow(row, !isSelected(row))
+    }
+    return
+  }
+  const payload = {
+    ...(props.data || {}),
+    ...row,
+    item: row,
+    rowItem: row,
+    index,
+    indexPath,
+  }
+  const rowEvent = createVamisEvent('rowClick', payload, event)
+  await runOnEvent(props.schema, 'rowClick', {
+    env,
+    data: eventEvalData(payload, rowEvent),
+    scoped,
+    overlay,
+    form,
+    scope: scope.value,
+    loading: actionLoading,
+    event: rowEvent,
+  })
+  if (rowEvent.prevented) return
+  if (action && typeof action === 'object') {
+    await runHostAction(
+      action as ActionSchema,
+      {
+        env,
+        data: { ...(props.data || {}), ...row, index },
+        scoped,
+        overlay,
+        form,
+        scope: scope.value,
+        loading: actionLoading,
+      },
+      {
+        eventName: 'click',
+        native: event,
+        payload: { item: row, rowItem: row, index, indexPath },
+      },
+    )
     return
   }
   if (pickerMode.value || props.schema.checkOnItemClick === true) {
@@ -1902,12 +2013,12 @@ onBeforeUnmount(() => {
     </Cards>
     <div v-else-if="isListMode" class="vamis-crud-list">
       <div
-        v-for="row in store.items"
+        v-for="(row, rowIndex) in store.items"
         :key="row.id ?? JSON.stringify(row)"
         class="vamis-crud-list-item"
         :class="{ 'is-checked': isSelected(row) }"
         :data-state="isSelected(row) ? 'selected' : undefined"
-        @click="onCrudRowClick(row, $event)"
+        @click="onCrudRowClick(row, $event, { index: rowIndex, indexPath: String(rowIndex) })"
       >
         <div v-if="selectable" class="vamis-crud-list-check">
           <button
@@ -1978,7 +2089,7 @@ onBeforeUnmount(() => {
             'is-expanded': crudRowExpanded(node),
             'is-expandable': crudRowExpandable(node),
           }"
-          @click="onCrudRowClick(node.data, $event)"
+          @click="onCrudRowClick(node.data, $event, { index: node.index, indexPath: node.path })"
         >
           <TableCell v-if="selectable">
             <button

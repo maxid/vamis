@@ -212,6 +212,7 @@ propItems ── localRows（setData 覆盖） ──> sourceItems
 - **嵌套 / Footable / 懒加载**：`tree` 由 `tableBuildRows` 建；`expandConfig` 控制默认展开（first/all/none/accordion）；`footable` 按 `breakpoint` 把列收进展开行；`defer` 行在展开时用 `deferApi` 拉详情，行自己的 `deferApi` 优先。
 - **固定列 / 吸顶 / 虚拟**：`leadKinds` 统一排选择/拖拽/展开列；sticky offset 由实测列宽计算；`affixHeader` 用克隆表头吸顶；`lazyRenderAfter` 超出后只渲染窗口行，滚动/展开/列宽变化都要更新测量。
 - **组件 API**：`getData` 返回树顶层 `items` 与选中行；`setData` 支持整表替换和按 `index` / `condition` merge；`doAction` 覆盖选择、拖拽、快速编辑、展开动作。
+- **行点击 / itemAction**：`rowClick` 事件先派发，`event.prevented` 时不执行 `itemAction` / `checkOnItemClick`；`itemAction` 走 core `runHostAction`，事件类型 `click`、带 row/item/index/indexPath 与 native 事件上下文，`preventDefault` / `stopPropagation` 写回该事件；`itemActions` 悬浮按钮仍逐项进 `SchemaRenderer`（Action 宿主）并在 `prevented` 后不触发。控件点击（`isControlClick`）不触发行动作。`itemAction` 不做 `disabledOn` 判定（对齐 Amis 6.13 `TableRow`），`visibleOn` 由 `runAction` 入口统一兜底。
 
 ### 4.4 测量与滚动
 
