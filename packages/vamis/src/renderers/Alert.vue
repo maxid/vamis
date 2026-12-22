@@ -14,6 +14,7 @@ import {
   resolveIcon,
   resolveClassName,
   useData,
+  useEnv,
   type ResolvedIcon,
   type SchemaObject,
 } from '@vamis/core'
@@ -35,6 +36,7 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 const parentData = useData()
+const env = useEnv()
 const open = ref(true)
 const data = computed(() => {
   const own = props.schema.data
@@ -107,7 +109,7 @@ function close() {
       type="button"
       class="vamis-alert__close"
       :class="closeClass"
-      aria-label="关闭提示"
+      :aria-label="env.translate('Alert.close')"
       @click.stop="close"
     >
       <VamisIcon name="close" class="vamis-alert__close-icon" />

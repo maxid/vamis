@@ -166,7 +166,7 @@ function toggle() {
           role="button"
           tabindex="0"
           :aria-expanded="collapsed ? 'false' : 'true'"
-          aria-label="折叠"
+          :aria-label="env.translate('Panel.collapse')"
           @click="toggle"
           @keydown.enter.prevent="toggle"
           @keydown.space.prevent="toggle"

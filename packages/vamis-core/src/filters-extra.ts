@@ -1,11 +1,9 @@
 import { extendsFilters, getFilters } from '@vamis/formula'
 import { dayjs, parseDate } from './utils/dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
-import 'dayjs/locale/zh-cn'
 import { getByPath } from './scope'
 
 dayjs.extend(relativeTime)
-dayjs.locale('zh-cn')
 
 type FilterContext = {
   data: Record<string, any>

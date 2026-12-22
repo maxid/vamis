@@ -709,7 +709,7 @@ const rootClass = computed(() =>
                 v-if="tabClosable(schema, item.tab)"
                 class="vamis-tabs__close"
                 role="button"
-                aria-label="关闭"
+                :aria-label="env.translate('Tabs.close')"
                 @click.stop="closeTab(item.i, $event)"
               ><VamisClose /></span>
             </template>

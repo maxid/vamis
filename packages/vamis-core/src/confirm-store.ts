@@ -1,6 +1,7 @@
 /** env.confirm 队列。对齐 Amis `amis-ui` Alert.confirm：单例 Modal，不走 window.confirm。 */
 
 import { reactive } from 'vue'
+import { makeTranslator, type TranslateFn } from './locale'
 
 export type ConfirmSize = '' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'full'
 
@@ -94,19 +95,24 @@ export function releaseConfirmHost(id?: number): void {
   if (liveHosts.size === 0) resetConfirms()
 }
 
-/** 未写 title 时 Amis 回落到 `Alert.info` → 中文「系统消息」。空字符串不画标题。 */
-export function confirmTitleOf(title?: string): string {
-  return title == null ? '系统消息' : title
+/** 未写 title 时 Amis 回落到 `Alert.info` →「系统消息」/「System Info」。空字符串不画标题。 */
+export function confirmTitleOf(title?: string, translate: TranslateFn = makeTranslator()): string {
+  return title == null ? translate('Alert.info') : title
 }
 
-export function openConfirm(msg: string, title?: string, options?: ConfirmOptions): Promise<boolean> {
+export function openConfirm(
+  msg: string,
+  title?: string,
+  options?: ConfirmOptions,
+  translate: TranslateFn = makeTranslator(),
+): Promise<boolean> {
   return new Promise((resolve) => {
     const item: PendingConfirm = {
       id: `confirm-${++seq}`,
       msg: String(msg ?? ''),
-      title: confirmTitleOf(title),
-      confirmText: options?.confirmText || '确认',
-      cancelText: options?.cancelText || '取消',
+      title: confirmTitleOf(title, translate),
+      confirmText: options?.confirmText || translate('confirm'),
+      cancelText: options?.cancelText || translate('cancel'),
       confirmBtnLevel: options?.confirmBtnLevel || 'danger',
       cancelBtnLevel: options?.cancelBtnLevel || 'default',
       closeOnEsc: options?.closeOnEsc === true,

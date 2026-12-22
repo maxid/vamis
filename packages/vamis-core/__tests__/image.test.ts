@@ -144,7 +144,7 @@ describe('image renderer / docs', () => {
     expect(gallery).toContain('vamis-image-gallery__list-nav')
     expect(gallery).toContain('vamis-image-gallery__items-wrap')
     expect(gallery).toContain('rotateLeft')
-    expect(gallery).toContain('data-tooltip="关闭"')
+    expect(gallery).toContain(':data-tooltip="env.translate(\'Dialog.close\')"')
     expect(gallery).toContain('data-position="left"')
     expect(gallery).toContain('VamisGalleryToolIcon')
     expect(gallery).not.toContain('{{ action.label')

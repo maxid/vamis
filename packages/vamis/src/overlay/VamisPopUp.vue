@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   POPUP_DEFAULT_HEIGHT,
   resolveOverlayContainer,
+  useEnv,
   useOverlayOwner,
   type OverlayContainer,
 } from '@vamis/core'
@@ -21,6 +22,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
+const env = useEnv()
 const overlayOwner = useOverlayOwner()
 
 const target = computed(() => resolveOverlayContainer(props.container))
@@ -106,9 +108,9 @@ onBeforeUnmount(() => {
       <div class="vamis-popup__mask" @click="emit('cancel')" />
       <div class="vamis-popup__inner">
         <div v-if="showConfirm" class="vamis-popup__bar">
-          <button type="button" class="vamis-popup__cancel" @click="emit('cancel')">取消</button>
+          <button type="button" class="vamis-popup__cancel" @click="emit('cancel')">{{ env.translate('cancel') }}</button>
           <div class="vamis-popup__title">{{ title }}</div>
-          <button type="button" class="vamis-popup__ok" @click="emit('confirm')">确认</button>
+          <button type="button" class="vamis-popup__ok" @click="emit('confirm')">{{ env.translate('confirm') }}</button>
         </div>
         <div class="vamis-popup__body">
           <slot />

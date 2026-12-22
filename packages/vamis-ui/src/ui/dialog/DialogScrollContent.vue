@@ -16,10 +16,12 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<DialogContentProps & { class?: HTMLAttributes["class"] }>()
+const props = withDefaults(defineProps<DialogContentProps & { class?: HTMLAttributes["class"], closeLabel?: string }>(), {
+  closeLabel: "关闭",
+})
 const emits = defineEmits<DialogContentEmits>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -49,13 +51,13 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
         <DialogClose
           data-slot="dialog-close"
-          data-tooltip="关闭"
+          :data-tooltip="props.closeLabel"
           data-position="left"
           class="absolute top-4 right-4 p-0.5 transition-colors rounded hover:bg-secondary"
-          aria-label="关闭"
+          :aria-label="props.closeLabel"
         >
           <X class="w-4 h-4" />
-          <span class="sr-only">关闭</span>
+          <span class="sr-only">{{ props.closeLabel }}</span>
         </DialogClose>
       </DialogContent>
     </DialogOverlay>

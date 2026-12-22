@@ -1,13 +1,13 @@
 /** InputDate：对齐 Amis DateControl / DatePicker / filterDate（6.13.0）。 */
 
 import type { ManipulateType } from 'dayjs'
-import { dayjs, isDayjs, parseDate, type Dayjs } from './dayjs'
+import { dayjs, isDayjs, parseDate, resolveDayjsLocale, type Dayjs } from './dayjs'
 import { resolveValue } from '../formula'
 import { getPathValue } from './path-value'
 import { overlayIsMobile } from './overlay-layer'
 import { calendarMonthCells, calendarWeeks, isoDay, type CalendarCell, type CalendarPickerOption } from './calendar'
 import type { PlainObject, SchemaObject } from '../types'
-import { makeTranslator, type TranslateFn } from '../locale'
+import { getDefaultLocale, makeTranslator, type TranslateFn } from '../locale'
 
 export type InputDateView = 'days' | 'months' | 'years' | 'time'
 
@@ -28,36 +28,37 @@ const UNIT_MAP: Record<string, ManipulateType> = {
   millisecond: 'millisecond',
 }
 
-const SHORTCUT_PRESETS: Record<string, { label: string; apply: (now: Dayjs) => Dayjs }> = {
-  now: { label: '现在', apply: (now) => now },
-  today: { label: '今天', apply: (now) => now.startOf('day') },
-  yesterday: { label: '昨天', apply: (now) => now.add(-1, 'days').startOf('day') },
-  tomorrow: { label: '明天', apply: (now) => now.add(1, 'days').startOf('day') },
-  thisweek: { label: '本周一', apply: (now) => now.startOf('isoWeek').startOf('day') },
-  thismonth: { label: '本月初', apply: (now) => now.startOf('month') },
-  prevmonth: { label: '上个月初', apply: (now) => now.startOf('month').add(-1, 'month') },
-  prevquarter: { label: '上个季节初', apply: (now) => now.startOf('quarter').add(-1, 'quarter') },
-  thisquarter: { label: '本季度初', apply: (now) => now.startOf('quarter') },
-  endofthisweek: { label: '本周日', apply: (now) => now.endOf('isoWeek') },
-  endofthismonth: { label: '本月底', apply: (now) => now.endOf('month') },
-  endoflastmonth: { label: '上月底', apply: (now) => now.add(-1, 'month').endOf('month') },
+const SHORTCUT_PRESETS: Record<string, { labelKey: string; apply: (now: Dayjs) => Dayjs }> = {
+  now: { labelKey: 'Date.now', apply: (now) => now },
+  today: { labelKey: 'Date.today', apply: (now) => now.startOf('day') },
+  yesterday: { labelKey: 'Date.yesterday', apply: (now) => now.add(-1, 'days').startOf('day') },
+  tomorrow: { labelKey: 'Date.tomorrow', apply: (now) => now.add(1, 'days').startOf('day') },
+  thisweek: { labelKey: 'Date.monday', apply: (now) => now.startOf('isoWeek').startOf('day') },
+  thismonth: { labelKey: 'Date.startOfMonth', apply: (now) => now.startOf('month') },
+  prevmonth: { labelKey: 'Date.startOfLastMonth', apply: (now) => now.startOf('month').add(-1, 'month') },
+  prevquarter: { labelKey: 'Date.startOfLastQuarter', apply: (now) => now.startOf('quarter').add(-1, 'quarter') },
+  thisquarter: { labelKey: 'Date.startOfQuarter', apply: (now) => now.startOf('quarter') },
+  endofthisweek: { labelKey: 'Date.endOfWeek', apply: (now) => now.endOf('isoWeek') },
+  endofthismonth: { labelKey: 'Date.endOfMonth', apply: (now) => now.endOf('month') },
+  endoflastmonth: { labelKey: 'Date.endOfLastMonth', apply: (now) => now.add(-1, 'month').endOf('month') },
 }
 
 const SHORTCUT_ADVANCE: Array<{
   re: RegExp
-  label: (n: string) => string
+  labelKey: string
+  variable: string
   apply: (now: Dayjs, n: number) => Dayjs
 }> = [
-  { re: /^(\d+)hoursago$/, label: (n) => `${n}小时前`, apply: (now, n) => now.subtract(n, 'hours') },
-  { re: /^(\d+)hourslater$/, label: (n) => `${n}小时后`, apply: (now, n) => now.add(n, 'hours') },
-  { re: /^(\d+)daysago$/, label: (n) => `${n}天前`, apply: (now, n) => now.subtract(n, 'days') },
-  { re: /^(\d+)dayslater$/, label: (n) => `${n}天后`, apply: (now, n) => now.add(n, 'days') },
-  { re: /^(\d+)weeksago$/, label: (n) => `${n}周前`, apply: (now, n) => now.subtract(n, 'weeks') },
-  { re: /^(\d+)weekslater$/, label: (n) => `${n}周后`, apply: (now, n) => now.add(n, 'weeks') },
-  { re: /^(\d+)monthsago$/, label: (n) => `${n}月前`, apply: (now, n) => now.subtract(n, 'months') },
-  { re: /^(\d+)monthslater$/, label: (n) => `${n}月后`, apply: (now, n) => now.add(n, 'months') },
-  { re: /^(\d+)quartersago$/, label: (n) => `${n}季度前`, apply: (now, n) => now.subtract(n, 'quarters') },
-  { re: /^(\d+)quarterslater$/, label: (n) => `${n}季度后`, apply: (now, n) => now.add(n, 'quarters') },
+  { re: /^(\d+)hoursago$/, labelKey: 'Date.hoursago', variable: 'hours', apply: (now, n) => now.subtract(n, 'hours') },
+  { re: /^(\d+)hourslater$/, labelKey: 'Date.hourslater', variable: 'hours', apply: (now, n) => now.add(n, 'hours') },
+  { re: /^(\d+)daysago$/, labelKey: 'Date.daysago', variable: 'days', apply: (now, n) => now.subtract(n, 'days') },
+  { re: /^(\d+)dayslater$/, labelKey: 'Date.dayslater', variable: 'days', apply: (now, n) => now.add(n, 'days') },
+  { re: /^(\d+)weeksago$/, labelKey: 'Date.weeksago', variable: 'weeks', apply: (now, n) => now.subtract(n, 'weeks') },
+  { re: /^(\d+)weekslater$/, labelKey: 'Date.weekslater', variable: 'weeks', apply: (now, n) => now.add(n, 'weeks') },
+  { re: /^(\d+)monthsago$/, labelKey: 'Date.monthsago', variable: 'months', apply: (now, n) => now.subtract(n, 'months') },
+  { re: /^(\d+)monthslater$/, labelKey: 'Date.monthslater', variable: 'months', apply: (now, n) => now.add(n, 'months') },
+  { re: /^(\d+)quartersago$/, labelKey: 'Date.quartersago', variable: 'quarters', apply: (now, n) => now.subtract(n, 'quarters') },
+  { re: /^(\d+)quarterslater$/, labelKey: 'Date.quarterslater', variable: 'quarters', apply: (now, n) => now.add(n, 'quarters') },
 ]
 
 export type InputDateShortcut = { key?: string; label: string; date: Dayjs }
@@ -246,9 +247,10 @@ export function normalizeDate(
   return undefined
 }
 
-export function formatInputDate(date: Dayjs | undefined, format: string, utc = false): string {
+export function formatInputDate(date: Dayjs | undefined, format: string, utc = false, locale?: string): string {
   if (!date || !date.isValid()) return ''
-  const m = utc ? dayjs.utc(date) : date
+  let m = utc ? dayjs.utc(date) : date
+  if (locale) m = m.locale(resolveDayjsLocale(locale, getDefaultLocale()))
   return m.format(format)
 }
 
@@ -296,10 +298,12 @@ export function displayInputDateValue(
   value: unknown,
   schema: SchemaObject,
   data: PlainObject = {},
+  now?: Date | Dayjs,
+  locale?: string,
 ): string {
-  const date = parseInputDateValue(value, schema, data)
+  const date = parseInputDateValue(value, schema, data, now)
   if (!date) return value == null || value === '' ? '' : String(value)
-  return formatInputDate(date, inputDateDisplayFormat(schema), false)
+  return formatInputDate(date, inputDateDisplayFormat(schema), false, locale)
 }
 
 export function resolveBoundDate(
@@ -440,11 +444,14 @@ export function inputDatePickerTypes(schema: SchemaObject): InputDatePickerType[
   return types
 }
 
-export function inputDatePickerTitle(types: InputDatePickerType[]): string {
-  if (types[0] === 'hours' || types.length > 3) return '选择时间'
-  if (types.length === 1) return '选择年'
-  if (types.length === 2) return '选择年月'
-  return '选择年月日'
+export function inputDatePickerTitle(
+  types: InputDatePickerType[],
+  translate: TranslateFn = makeTranslator(),
+): string {
+  if (types[0] === 'hours' || types.length > 3) return translate('Date.titleTime')
+  if (types.length === 1) return translate('Date.titleYear')
+  if (types.length === 2) return translate('Date.titleMonth')
+  return translate('Date.titleDate')
 }
 
 function pickerRange(min: number, max: number): number[] {
@@ -472,6 +479,7 @@ export function inputDatePickerColumns(
   schema: SchemaObject,
   data: PlainObject,
   now?: Date | Dayjs,
+  translate: TranslateFn = makeTranslator(),
 ): { types: InputDatePickerType[]; values: number[]; columns: CalendarPickerOption[][]; title: string } {
   const types = inputDatePickerTypes(schema)
   const { min, max } = inputDateMinMax(schema, data, now)
@@ -492,13 +500,21 @@ export function inputDatePickerColumns(
     seconds: { min: 0, max: 59 },
   }
   bound.date.max = Math.min(bound.date.max, date.daysInMonth())
-  const withUnit = types.length === 3 && types[0] === 'year' && types[2] === 'date'
+  const withUnit = types[0] === 'year' && (types.length === 2 || types.length === 3)
   const columns = types.map((type) => {
     const { min: lo, max: hi } = bound[type]
     return pickerRange(lo, hi).map((item) => {
-      if (type === 'year') return { value: item, text: withUnit ? `${item}年` : String(item) }
-      if (type === 'month') return { value: item, text: `${pad2(item + 1)}${withUnit ? '月' : ''}` }
-      if (type === 'date') return { value: item, text: `${pad2(item)}${withUnit ? '日' : ''}` }
+      if (type === 'year') {
+        return { value: item, text: withUnit ? translate('Date.unitYear', { year: item }) : String(item) }
+      }
+      if (type === 'month') {
+        const month = pad2(item + 1)
+        return { value: item, text: withUnit ? translate('Date.unitMonth', { month }) : month }
+      }
+      if (type === 'date') {
+        const day = pad2(item)
+        return { value: item, text: withUnit ? translate('Date.unitDay', { day }) : day }
+      }
       return { value: item, text: pad2(item) }
     })
   })
@@ -510,7 +526,7 @@ export function inputDatePickerColumns(
     if (hit) return raw
     return Math.min(hi, Math.max(lo, raw))
   })
-  return { types, values, columns, title: inputDatePickerTitle(types) }
+  return { types, values, columns, title: inputDatePickerTitle(types, translate) }
 }
 
 export function inputDateFromPickerValues(
@@ -536,15 +552,18 @@ export function inputDateFromPickerValues(
   return next
 }
 
-function resolveShortcutPreset(key: string): { label: string; apply: (now: Dayjs) => Dayjs } | undefined {
+function resolveShortcutPreset(
+  key: string,
+  translate: TranslateFn,
+): { label: string; apply: (now: Dayjs) => Dayjs } | undefined {
   const preset = SHORTCUT_PRESETS[key]
-  if (preset) return preset
+  if (preset) return { label: translate(preset.labelKey), apply: preset.apply }
   for (const item of SHORTCUT_ADVANCE) {
     const match = item.re.exec(key)
     if (!match) continue
     const n = match[1]
     return {
-      label: item.label(n),
+      label: translate(item.labelKey, { [item.variable]: n }),
       apply: (now) => item.apply(now, Number(n)),
     }
   }
@@ -555,6 +574,7 @@ export function resolveInputDateShortcuts(
   raw: unknown,
   data: PlainObject = {},
   now: Date | Dayjs = new Date(),
+  translate: TranslateFn = makeTranslator(),
 ): InputDateShortcut[] {
   if (raw == null || raw === false || raw === '') return []
   const list: unknown[] = typeof raw === 'string' ? raw.split(',') : Array.isArray(raw) ? raw : [raw]
@@ -564,7 +584,7 @@ export function resolveInputDateShortcuts(
     if (item == null || item === false || item === '') continue
     if (typeof item === 'string') {
       const key = item.trim()
-      const preset = resolveShortcutPreset(key)
+      const preset = resolveShortcutPreset(key, translate)
       if (!preset) continue
       out.push({ key, label: preset.label, date: preset.apply(origin.clone()) })
       continue
@@ -586,10 +606,14 @@ export function resolveInputDateShortcuts(
   return out
 }
 
-export function inputDateMonthCells(cursor: Date | Dayjs, today?: Date | Dayjs): CalendarCell[][] {
+export function inputDateMonthCells(
+  cursor: Date | Dayjs,
+  today?: Date | Dayjs,
+  weekStart = 1,
+): CalendarCell[][] {
   const date = isDayjs(cursor) ? cursor.toDate() : cursor
   const now = today ? (isDayjs(today) ? today.toDate() : today) : new Date()
-  return calendarWeeks(calendarMonthCells(date, [], now))
+  return calendarWeeks(calendarMonthCells(date, [], now, weekStart))
 }
 
 export function inputDateCellIso(cell: CalendarCell): string {

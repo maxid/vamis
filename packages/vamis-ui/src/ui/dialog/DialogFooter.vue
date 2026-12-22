@@ -7,8 +7,10 @@ import { Button } from "../button"
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
   showCloseButton?: boolean
+  closeLabel?: string
 }>(), {
   showCloseButton: false,
+  closeLabel: '关闭',
 })
 </script>
 
@@ -20,7 +22,7 @@ const props = withDefaults(defineProps<{
     <slot />
     <DialogClose v-if="showCloseButton" as-child>
       <Button variant="outline">
-        关闭
+        {{ props.closeLabel }}
       </Button>
     </DialogClose>
   </div>

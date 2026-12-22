@@ -7,13 +7,15 @@ import {
   drawerSizeClass,
   drawerTitle,
   overlayFrameStyle,
+  useEnv,
   type SchemaObject,
 } from '@vamis/core'
 
 const props = defineProps<{ schema: SchemaObject }>()
+const env = useEnv()
 const title = computed(() => drawerTitle(props.schema))
 const body = computed(() => drawerBody(props.schema))
-const actions = computed(() => drawerActions(props.schema))
+const actions = computed(() => drawerActions(props.schema, env.translate))
 </script>
 
 <template>

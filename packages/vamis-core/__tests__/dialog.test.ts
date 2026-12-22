@@ -17,6 +17,7 @@ import {
   dialogTitle,
   overlayFrameStyle,
 } from '../src/utils/dialog'
+import { makeTranslator } from '../src/locale'
 
 describe('dialog defaults', () => {
   it('defaults size empty / showClose true / closeOnEsc false / closeOnOutside false', () => {
@@ -102,6 +103,14 @@ describe('dialog defaults', () => {
     expect(dialogActions({}, true)).toEqual([
       { type: 'button', actionType: 'cancel', label: '取消', disabled: true },
       { type: 'button', actionType: 'confirm', label: '确认', primary: true, disabled: true },
+    ])
+    expect(dialogActions({}, false, makeTranslator('en-US'))).toEqual([
+      { type: 'button', actionType: 'cancel', label: 'Cancel' },
+      { type: 'button', actionType: 'confirm', label: 'Confirm', primary: true },
+    ])
+    expect(dialogActions({}, true, makeTranslator('en-US'))).toEqual([
+      { type: 'button', actionType: 'cancel', label: 'Cancel', disabled: true },
+      { type: 'button', actionType: 'confirm', label: 'Confirm', primary: true, disabled: true },
     ])
   })
 
@@ -201,8 +210,10 @@ describe('dialog defaults', () => {
       'utf8',
     )
     const css = readFileSync(resolve(here, '../../vamis-ui/src/styles.css'), 'utf8')
-    expect(vue).toContain('data-tooltip="关闭"')
+    expect(vue).toContain(':data-tooltip="props.label"')
+    expect(vue).toContain("label: \"关闭\"")
     expect(vue).toContain('data-position="left"')
+    expect(host).toContain(":label=\"env.translate('Dialog.close')\"")
     expect(host.indexOf('<DialogHeader')).toBeLessThan(host.indexOf('<DialogCloseButton'))
     expect(app).toContain('DataTooltipHost')
     expect(tooltipHost).toContain('VamisTooltipLayer')

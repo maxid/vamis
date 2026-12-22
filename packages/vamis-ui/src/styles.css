@@ -2296,6 +2296,7 @@
 [data-vamis-overlay='dialog'] [data-slot='dialog-header'] {
   flex: 0 0 auto;
   gap: 0;
+  min-height: 22px;
   padding: 0 24px;
   text-align: left;
 }
@@ -2320,6 +2321,9 @@
   flex: 0 0 auto;
   padding: 0 24px;
 }
+[data-slot='dialog-footer'] [data-slot='button'] {
+  min-width: 72px;
+}
 [data-vamis-overlay='dialog'] [data-slot='dialog-close'] {
   display: inline-flex;
   width: 16px;
@@ -2334,7 +2338,7 @@
   background: transparent;
   color: var(--colors-neutral-text-6);
   line-height: 22px;
-  top: 16px;
+  top: 24px;
   right: 24px;
 }
 [data-slot='dialog-overlay'] {
@@ -4791,7 +4795,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 60px;
+    height: 50px;
     flex-shrink: 0;
   }
   .vamis-date-sheet__title {
@@ -4940,6 +4944,16 @@
   .vamis-date-sheet__cancel:hover,
   .vamis-date-sheet__ok:hover {
     color: var(--link-hover-color);
+  }
+  .vamis-date-sheet__cancel,
+  .vamis-date-sheet__ok {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0 16px;
+    font-size: var(--fontSizeLg);
+    line-height: 24px;
   }
   .vamis-popup__title {
     max-width: 50%;

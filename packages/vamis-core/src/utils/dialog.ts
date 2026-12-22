@@ -2,6 +2,7 @@
 
 import { filterTpl } from '../formula'
 import type { PlainObject, SchemaNode } from '../types'
+import { makeTranslator, type TranslateFn } from '../locale'
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
@@ -103,6 +104,7 @@ export function dialogBody(schema: unknown, disabled = false): SchemaNode[] {
 export function overlayFooterActions(
   schema: unknown,
   cancelType: 'cancel' | 'close',
+  translate: TranslateFn = makeTranslator(),
 ): SchemaNode[] {
   const rec = asRecord(schema)
   if (Object.prototype.hasOwnProperty.call(rec, 'actions')) {
@@ -110,15 +112,19 @@ export function overlayFooterActions(
     if (actions == null || actions === false) return []
     return Array.isArray(actions) ? (actions as SchemaNode[]) : [actions as SchemaNode]
   }
-  const out: SchemaNode[] = [{ type: 'button', actionType: cancelType, label: '取消' }]
+  const out: SchemaNode[] = [{ type: 'button', actionType: cancelType, label: translate('cancel') }]
   if (rec.confirm !== false) {
-    out.push({ type: 'button', actionType: 'confirm', label: '确认', primary: true })
+    out.push({ type: 'button', actionType: 'confirm', label: translate('confirm'), primary: true })
   }
   return out
 }
 
-export function dialogActions(schema: unknown, disabled = false): SchemaNode[] {
-  const actions = overlayFooterActions(schema, 'cancel')
+export function dialogActions(
+  schema: unknown,
+  disabled = false,
+  translate: TranslateFn = makeTranslator(),
+): SchemaNode[] {
+  const actions = overlayFooterActions(schema, 'cancel', translate)
   if (!disabled) return actions
   return actions.map((node) => {
     if (!node || typeof node !== 'object' || Array.isArray(node)) return node

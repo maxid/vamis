@@ -12,6 +12,7 @@ import {
   calendarScheduleAction,
   calendarSchedulePayload,
   calendarSchedules,
+  calendarWeekStart,
   calendarWeekLanes,
   calendarWeeks,
   calendarYearLabel,
@@ -38,9 +39,10 @@ const cursor = ref(calendarParseDate(calendarRawValue(props.schema, props.data))
 const large = computed(() => calendarLargeMode(props.schema))
 const schedules = computed(() => calendarSchedules(props.schema, props.data))
 const yearLabel = computed(() => calendarYearLabel(cursor.value, env.translate))
-const monthLabel = computed(() => calendarMonthLabel(cursor.value, env.translate))
-const weeks = computed(() => calendarWeeks(calendarMonthCells(cursor.value, schedules.value)))
-const weekLanes = computed(() => weeks.value.map((week) => calendarWeekLanes(week, schedules.value)))
+const monthLabel = computed(() => calendarMonthLabel(cursor.value, env.translate, env.locale))
+const weekStart = computed(() => calendarWeekStart(env.locale))
+const weeks = computed(() => calendarWeeks(calendarMonthCells(cursor.value, schedules.value, new Date(), weekStart.value)))
+const weekLanes = computed(() => weeks.value.map((week) => calendarWeekLanes(week, schedules.value, weekStart.value)))
 const decade = computed(() => calendarDecade(cursor.value))
 const selectedIso = computed(() => {
   const raw = calendarRawValue(props.schema, props.data)
@@ -53,9 +55,9 @@ const mobile = ref(false)
 const tempYear = ref(cursor.value.getFullYear())
 const tempMonth = ref(cursor.value.getMonth())
 const pickerYears = computed(() =>
-  calendarPickerYearOptions(cursor.value, 100, view.value !== 'picker-year'),
+  calendarPickerYearOptions(cursor.value, 100, view.value !== 'picker-year', env.translate),
 )
-const pickerMonths = computed(() => calendarPickerMonthOptions())
+const pickerMonths = computed(() => calendarPickerMonthOptions(env.translate))
 
 let media: MediaQueryList | undefined
 let onMedia: (() => void) | undefined
@@ -147,7 +149,7 @@ async function openSchedule(cell: CalendarCell, event?: Event) {
   event?.stopPropagation()
   if (!cell.events.length) return
   const payload = calendarSchedulePayload(cell.events, cell.date)
-  await runAction(calendarScheduleAction(props.schema) as ActionSchema, {
+  await runAction(calendarScheduleAction(props.schema, env.translate) as ActionSchema, {
     env,
     data: { ...pageData.value, ...payload },
     overlay,

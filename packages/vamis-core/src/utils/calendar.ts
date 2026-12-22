@@ -2,7 +2,8 @@
 
 import { evalFormula, resolveValue } from '../formula'
 import type { PlainObject } from '../types'
-import { makeTranslator, type TranslateFn } from '../locale'
+import { getDefaultLocale, makeTranslator, type TranslateFn } from '../locale'
+import { dayjsLocaleData, formatDayjsDate, hasDayjsLocaleData } from './dayjs'
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
@@ -16,7 +17,7 @@ export const CALENDAR_SCHEDULE_CLASS_NAMES = [
   'bg-secondary',
 ] as const
 
-/** zh-CN：周一起始。禁止用 helper `grid-cols-7`（Amis 该 class 实际是 6 列）。 */
+/** 旧版固定表；日历已改走 calendarWeekdays(locale)。保留导出给既有调用。 */
 export const CALENDAR_WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'] as const
 
 export type CalendarCell = {
@@ -77,16 +78,47 @@ export function calendarRawValue(schema: unknown, data: PlainObject = {}): unkno
   return undefined
 }
 
-export function calendarMonthTitle(cursor: Date): string {
-  return `${cursor.getFullYear()}年${cursor.getMonth() + 1}月`
+export function calendarMonthTitle(
+  cursor: Date,
+  translate: TranslateFn = makeTranslator(),
+  locale?: string,
+): string {
+  return `${calendarYearLabel(cursor, translate)}${calendarMonthLabel(cursor, translate, locale)}`
 }
 
 export function calendarYearLabel(cursor: Date, translate: TranslateFn = makeTranslator()): string {
   return translate('Calendar.year').replaceAll('YYYY', String(cursor.getFullYear()))
 }
 
-export function calendarMonthLabel(cursor: Date, translate: TranslateFn = makeTranslator()): string {
-  return translate('Calendar.month', { month: cursor.getMonth() + 1 })
+export function calendarMonthLabel(
+  cursor: Date,
+  translate: TranslateFn = makeTranslator(),
+  locale?: string,
+): string {
+  const pattern = translate('Calendar.month', { month: cursor.getMonth() + 1 })
+  return formatDayjsDate(cursor, pattern, locale ?? getDefaultLocale(), getDefaultLocale())
+}
+
+/** 当前 locale 的周首（0 周日 / 1 周一）；未加载 dayjs 数据时沿用旧版周一。 */
+export function calendarWeekStart(locale?: string): number {
+  if (locale && !hasDayjsLocaleData(locale)) return 1
+  return dayjsLocaleData(locale ?? getDefaultLocale(), getDefaultLocale()).weekStart
+}
+
+/** 按 locale 与周首排好的 7 个星期短名；未加载 dayjs 数据时退回 Date.weekday.N 翻译。 */
+export function calendarWeekdays(locale?: string, translate: TranslateFn = makeTranslator(locale)): string[] {
+  if (!locale || hasDayjsLocaleData(locale)) {
+    const info = dayjsLocaleData(locale ?? getDefaultLocale(), getDefaultLocale())
+    return Array.from({ length: 7 }, (_, i) => info.weekdaysMin[(i + info.weekStart) % 7])
+  }
+  return Array.from({ length: 7 }, (_, i) => translate(`Date.weekday.${i + 1}`))
+}
+
+/** Amis MonthsView 用 MMM 取月名并截 3 字符；这里沿用同一区域格式。 */
+export function calendarMonthShort(month: number, locale?: string): string {
+  const info = dayjsLocaleData(locale ?? getDefaultLocale(), getDefaultLocale())
+  const index = Math.min(11, Math.max(0, Math.floor(month)))
+  return (info.monthsShort[index] || String(index + 1)).substring(0, 3)
 }
 
 export const CALENDAR_MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
@@ -126,18 +158,18 @@ export function calendarSchedulePayload(events: CalendarSchedule[], currentDate:
   }
 }
 
-export function calendarDefaultScheduleAction(): Record<string, unknown> {
+export function calendarDefaultScheduleAction(translate: TranslateFn = makeTranslator()): Record<string, unknown> {
   return {
     actionType: 'dialog',
     dialog: {
-      title: '日程',
+      title: translate('Schedule'),
       actions: [],
       closeOnEsc: true,
       body: {
         type: 'table',
         columns: [
-          { name: 'time', label: '时间' },
-          { name: 'content', label: '内容' },
+          { name: 'time', label: translate('Time') },
+          { name: 'content', label: translate('Content') },
         ],
         data: '${scheduleData}',
       },
@@ -145,10 +177,10 @@ export function calendarDefaultScheduleAction(): Record<string, unknown> {
   }
 }
 
-export function calendarScheduleAction(schema: unknown): Record<string, unknown> {
+export function calendarScheduleAction(schema: unknown, translate: TranslateFn = makeTranslator()): Record<string, unknown> {
   const raw = asRecord(schema).scheduleAction
   if (raw && typeof raw === 'object') return raw as Record<string, unknown>
-  return calendarDefaultScheduleAction()
+  return calendarDefaultScheduleAction(translate)
 }
 
 /** 窄屏年选择器：当前年 ±100，对齐 Amis Picker。 */
@@ -167,18 +199,19 @@ export type CalendarPickerOption = { value: number; text: string }
 export function calendarPickerYearOptions(
   cursor: Date,
   span = 100,
-  unit = true
+  unit = true,
+  translate: TranslateFn = makeTranslator(),
 ): CalendarPickerOption[] {
   return calendarPickerYears(cursor, span).map((year) => ({
     value: year,
-    text: unit ? `${year}年` : String(year),
+    text: unit ? translate('Date.unitYear', { year }) : String(year),
   }))
 }
 
-export function calendarPickerMonthOptions(): CalendarPickerOption[] {
+export function calendarPickerMonthOptions(translate: TranslateFn = makeTranslator()): CalendarPickerOption[] {
   return CALENDAR_MONTHS.map((month) => ({
     value: month - 1,
-    text: `${String(month).padStart(2, '0')}月`,
+    text: translate('Date.unitMonth', { month: String(month).padStart(2, '0') }),
   }))
 }
 
@@ -197,17 +230,18 @@ export function calendarPickerIndexFromClick(
   return Math.min(count - 1, Math.max(0, next))
 }
 
-/** 周一为周首的 6×7 格子，含上月/下月补齐（对齐 Amis react-datetime）。 */
+/** 6×7 格子，含上月/下月补齐；weekStart 默认 1（周一），对齐 Amis 按 locale 的 firstDayOfWeek。 */
 export function calendarMonthCells(
   cursor: Date,
   schedules: CalendarSchedule[] = [],
   today: Date = new Date(),
+  weekStart = 1,
 ): CalendarCell[] {
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
   const first = new Date(year, month, 1)
-  const mondayPad = (first.getDay() + 6) % 7
-  const start = new Date(year, month, 1 - mondayPad)
+  const pad = ((first.getDay() - weekStart) % 7 + 7) % 7
+  const start = new Date(year, month, 1 - pad)
   const todayIso = isoDay(today)
   const out: CalendarCell[] = []
   for (let i = 0; i < 42; i++) {
@@ -244,12 +278,16 @@ function inclusiveSpan(from: Date, end: Date): number {
   return days + 1
 }
 
-function remainingInWeek(from: Date): number {
-  return 7 - ((from.getDay() + 6) % 7)
+function remainingInWeek(from: Date, weekStart = 1): number {
+  return 7 - ((from.getDay() - weekStart + 7) % 7)
 }
 
-/** 放大模式：起始格画出跨度，同周后续格占位，周一重新起条。 */
-export function calendarWeekLanes(week: CalendarCell[], schedules: CalendarSchedule[]): CalendarLane[][] {
+/** 放大模式：起始格画出跨度，同周后续格占位，周首重新起条（默认周一）。 */
+export function calendarWeekLanes(
+  week: CalendarCell[],
+  schedules: CalendarSchedule[],
+  weekStart = 1,
+): CalendarLane[][] {
   const laneMap = new Map<number, number>()
   return week.map((cell, col) => {
     const shown = cell.events.slice(0, 3)
@@ -264,15 +302,15 @@ export function calendarWeekLanes(week: CalendarCell[], schedules: CalendarSched
       const start = startOfDay(calendarParseDate(hit.startTime))
       const end = startOfDay(calendarParseDate(hit.endTime ?? hit.startTime))
       const startsToday = isoDay(start) === cell.iso
-      const isMonday = col === 0
+      const isWeekStart = col === 0
 
-      if (startsToday || (isMonday && !startsToday)) {
+      if (startsToday || (isWeekStart && !startsToday)) {
         let lane = idx >= 0 ? laneMap.get(idx) : undefined
         if (lane == null) {
           lane = freeLane()
           if (idx >= 0) laneMap.set(idx, lane)
         }
-        const width = Math.min(inclusiveSpan(cell.date, end), remainingInWeek(cell.date)) || 1
+        const width = Math.min(inclusiveSpan(cell.date, end), remainingInWeek(cell.date, weekStart)) || 1
         slots[lane] = {
           content: hit.content == null ? '' : String(hit.content),
           className: hit.className,

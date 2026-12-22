@@ -451,9 +451,10 @@ onBeforeUnmount(() => {
             />
             <template v-else>{{ overlayDialogTitle(layer) }}</template>
           </DialogTitle>
-          <DialogTitle v-else class="sr-only">对话框</DialogTitle>
+          <DialogTitle v-else class="sr-only">{{ env.translate('Dialog.title') }}</DialogTitle>
           <DialogCloseButton
             v-if="dialogShowClose(layer.schema) && !dialogBusy(layer)"
+            :label="env.translate('Dialog.close')"
           />
         </DialogHeader>
         <div
@@ -470,7 +471,7 @@ onBeforeUnmount(() => {
             />
           </RowValueHost>
         </div>
-        <DialogFooter v-if="dialogActions(layer.schema).length || dialogInfo(layer)">
+        <DialogFooter v-if="dialogActions(layer.schema, false, env.translate).length || dialogInfo(layer)">
           <div v-if="dialogInfo(layer)" class="vamis-dialog-info">
             <Spinner
               v-if="dialogShowLoading(layer.schema) && dialogBusy(layer)"
@@ -481,7 +482,7 @@ onBeforeUnmount(() => {
             </span>
           </div>
           <SchemaRenderer
-            v-for="(node, i) in dialogActions(layer.schema, layerDisabled(layer))"
+            v-for="(node, i) in dialogActions(layer.schema, layerDisabled(layer), env.translate)"
             :key="i"
             :schema="node"
             :extra-data="layer.data"
@@ -515,7 +516,7 @@ onBeforeUnmount(() => {
           v-if="drawerShowClose(layer.schema)"
           data-slot="sheet-close"
           class="vamis-drawer-close"
-          aria-label="关闭"
+          :aria-label="env.translate('Dialog.close')"
         >
           <VamisIcon name="close" />
         </DialogClose>
@@ -543,11 +544,11 @@ onBeforeUnmount(() => {
           </RowValueHost>
         </div>
         <SheetFooter
-          v-if="drawerActions(layer.schema).length"
+          v-if="drawerActions(layer.schema, env.translate).length"
           class="vamis-drawer-footer"
         >
           <SchemaRenderer
-            v-for="(node, i) in drawerActions(layer.schema)"
+            v-for="(node, i) in drawerActions(layer.schema, env.translate)"
             :key="i"
             :schema="node"
             :extra-data="layer.data"

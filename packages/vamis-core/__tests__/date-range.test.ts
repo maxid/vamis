@@ -25,8 +25,10 @@ describe('input-date-range', () => {
       'rangeStartIso',
       'minDuration',
       'applyDateRangePart',
-      '开始时间',
-      '结束时间',
+      "env.translate('Calendar.startPick')",
+      "env.translate('Calendar.endPick')",
+      "env.translate('cancel')",
+      "env.translate('confirm')",
     ]) {
       expect(vue).toContain(token)
     }

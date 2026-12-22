@@ -194,8 +194,8 @@ function onPerPage(value: number) {
     <template v-if="mode === 'simple'">
       <ul data-pagination="pager">
         <li data-pager="prev" :class="{ 'is-disabled': page < 2 }" @click="onPrev">
-          <span aria-label="上一页">
-            <span v-if="buttonType === 'text'">上一页</span>
+          <span :aria-label="env.translate('Pagination.prev')">
+            <span v-if="buttonType === 'text'">{{ env.translate('Pagination.prev') }}</span>
             <VamisIcon v-else name="page-prev" width="12" height="12" />
           </span>
         </li>
@@ -219,8 +219,8 @@ function onPerPage(value: number) {
           :class="{ 'is-disabled': page >= lastPage && !hasNext }"
           @click="onNext"
         >
-          <span aria-label="下一页">
-            <span v-if="buttonType === 'text'">下一页</span>
+          <span :aria-label="env.translate('Pagination.next')">
+            <span v-if="buttonType === 'text'">{{ env.translate('Pagination.next') }}</span>
             <VamisIcon v-else name="page-next" width="12" height="12" />
           </span>
         </li>
@@ -278,12 +278,12 @@ function onPerPage(value: number) {
               />
               <span class="vamis-pagination__simple-last">/ {{ lastPage }}</span>
             </span>
-            <span v-else-if="item.kind === 'prev'" aria-label="上一页">
-              <span v-if="buttonType === 'text'">上一页</span>
+            <span v-else-if="item.kind === 'prev'" :aria-label="env.translate('Pagination.prev')">
+              <span v-if="buttonType === 'text'">{{ env.translate('Pagination.prev') }}</span>
             <VamisIcon v-else name="page-prev" width="12" height="12" />
             </span>
-            <span v-else aria-label="下一页">
-              <span v-if="buttonType === 'text'">下一页</span>
+            <span v-else :aria-label="env.translate('Pagination.next')">
+              <span v-if="buttonType === 'text'">{{ env.translate('Pagination.next') }}</span>
             <VamisIcon v-else name="page-next" width="12" height="12" />
             </span>
           </li>

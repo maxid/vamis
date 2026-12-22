@@ -144,7 +144,7 @@ const className = computed(() => {
         ><IconMark v-if="!useDefaultDot" :icon="statusIcon" /><VamisIcon name="status-dot" v-else class="icon vamis-tag-default-icon" /></span
       >{{ label }}</span
     >
-    <span v-if="closable" class="vamis-tag__close" role="button" aria-label="关闭" @click="onClose">
+    <span v-if="closable" class="vamis-tag__close" role="button" :aria-label="env.translate('Dialog.close')" @click="onClose">
       <IconMark v-if="!useDefaultClose" :icon="closeIcon" />
       <VamisClose v-else />
     </span>

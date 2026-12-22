@@ -5,6 +5,7 @@ import { resolveCssVars } from './style'
 import { createDefaultEnv } from './env'
 import { getDefaultLocale, makeTranslator, normalizeLocale, type TranslateFn } from './locale'
 import { applySchemaLocale, replaceSchemaText } from './utils/schema-locale'
+import { syncDayjsLocale } from './utils/dayjs'
 import { themeTokens } from './theme'
 import {
   DebugActiveKey,
@@ -43,8 +44,10 @@ const env = shallowReactive(createDefaultEnv({
     return translate(str, data)
   },
 }))
+syncDayjsLocale(currentLocale.value, getDefaultLocale())
 watch(currentLocale, (locale) => {
   env.locale = locale
+  syncDayjsLocale(locale, getDefaultLocale())
 })
 provideEnv(env)
 provideOverlayOwner()

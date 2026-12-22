@@ -116,7 +116,7 @@ const staticNodes = computed<SchemaObject[]>(() => {
     : []
   if (optionAtLeft.value) nodes.push(...option)
   const node = textNode.value
-  if (!node) nodes.push({ type: 'tpl', tpl: checked.value ? '开' : '关', inline: true })
+  if (!node) nodes.push({ type: 'tpl', tpl: checked.value ? env.translate('Switch.on') : env.translate('Switch.off'), inline: true })
   else if (node.kind === 'text') nodes.push({ type: 'tpl', tpl: node.text, inline: true })
   else if (node.kind === 'schema') nodes.push(node.schema)
   else nodes.push(...node.nodes)

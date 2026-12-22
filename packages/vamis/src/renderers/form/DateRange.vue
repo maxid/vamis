@@ -6,11 +6,13 @@ import {
   applyDateRangePart,
   calendarDecade,
   calendarMonthLabel,
+  calendarWeekStart,
   calendarYearLabel,
   createVamisEvent,
   dayjs,
   eventEvalData,
   filterDate,
+  formatInputDate,
   formItemStatic,
   formItemStaticSchema,
   inputDateMinMax,
@@ -72,8 +74,8 @@ const embed = computed(() => props.schema.embed === true)
 const clearable = computed(() => props.schema.clearable !== false)
 const closeOnSelect = computed(() => props.schema.closeOnSelect !== false)
 const trusted = computed(() => env.trusted === true)
-const startPlaceholder = computed(() => String(props.schema.startPlaceholder || '开始时间'))
-const endPlaceholder = computed(() => String(props.schema.endPlaceholder || '结束时间'))
+const startPlaceholder = computed(() => String(props.schema.startPlaceholder || env.translate('Calendar.startPick')))
+const endPlaceholder = computed(() => String(props.schema.endPlaceholder || env.translate('Calendar.endPick')))
 const displayFormat = computed(() => {
   const raw = String(props.schema.displayFormat || props.schema.inputFormat || '')
   if (raw) return raw
@@ -114,8 +116,8 @@ const range = computed<{ start?: Dayjs; end?: Dayjs }>(() => {
   return { start: parsePart(start), end: parsePart(end) }
 })
 
-const displayStart = computed(() => (range.value.start ? range.value.start.format(displayFormat.value) : ''))
-const displayEnd = computed(() => (range.value.end ? range.value.end.format(displayFormat.value) : ''))
+const displayStart = computed(() => (range.value.start ? formatInputDate(range.value.start, displayFormat.value, false, env.locale) : ''))
+const displayEnd = computed(() => (range.value.end ? formatInputDate(range.value.end, displayFormat.value, false, env.locale) : ''))
 const showClear = computed(() => clearable.value && !locked.value && (!!displayStart.value || !!displayEnd.value))
 const selectedIso = computed(() => {
   const start = draftStart.value || range.value.start
@@ -129,13 +131,14 @@ const rangeEndIso = computed(() => {
   const end = draftEnd.value || range.value.end
   return end ? end.format('YYYY-MM-DD') : ''
 })
-const startWeeks = computed(() => inputDateMonthCells(cursorStart.value.toDate(), new Date()))
-const endWeeks = computed(() => inputDateMonthCells(cursorEnd.value.toDate(), new Date()))
+const weekStart = computed(() => calendarWeekStart(env.locale))
+const startWeeks = computed(() => inputDateMonthCells(cursorStart.value.toDate(), new Date(), weekStart.value))
+const endWeeks = computed(() => inputDateMonthCells(cursorEnd.value.toDate(), new Date(), weekStart.value))
 const startYearLabel = computed(() => calendarYearLabel(cursorStart.value.toDate(), env.translate))
-const startMonthLabel = computed(() => calendarMonthLabel(cursorStart.value.toDate(), env.translate))
+const startMonthLabel = computed(() => calendarMonthLabel(cursorStart.value.toDate(), env.translate, env.locale))
 const startDecade = computed(() => calendarDecade(cursorStart.value.toDate()))
 const endYearLabel = computed(() => calendarYearLabel(cursorEnd.value.toDate(), env.translate))
-const endMonthLabel = computed(() => calendarMonthLabel(cursorEnd.value.toDate(), env.translate))
+const endMonthLabel = computed(() => calendarMonthLabel(cursorEnd.value.toDate(), env.translate, env.locale))
 const endDecade = computed(() => calendarDecade(cursorEnd.value.toDate()))
 const canConfirm = computed(() => {
   const start = draftStart.value
@@ -175,28 +178,36 @@ function presetRange(key: string): { start: Dayjs; end: Dayjs } | undefined {
   return undefined
 }
 
-const shortcutLabels: Record<string, string> = {
-  today: '今天',
-  yesterday: '昨天',
-  tomorrow: '明天',
-  prevweek: '上周',
-  thisweek: '这个周',
-  thismonth: '这个月',
-  prevmonth: '上个月',
-  thisquarter: '这个季度',
-  prevquarter: '上个季度',
-  thisyear: '今年',
-  lastYear: '去年',
+const shortcutLabelKeys: Record<string, string> = {
+  today: 'Date.today',
+  yesterday: 'Date.yesterday',
+  tomorrow: 'Date.tomorrow',
+  prevweek: 'DateRange.lastWeek',
+  thisweek: 'DateRange.thisWeek',
+  thismonth: 'DateRange.thisMonth',
+  prevmonth: 'DateRange.lastMonth',
+  thisquarter: 'DateRange.thisQuarter',
+  prevquarter: 'DateRange.lastQuarter',
+  thisyear: 'DateRange.thisYear',
+  lastYear: 'DateRange.lastYear',
 }
 
 function shortcutLabel(key: string): string {
-  if (shortcutLabels[key]) return shortcutLabels[key]
+  if (shortcutLabelKeys[key]) return env.translate(shortcutLabelKeys[key])
+  const special: Record<string, string> = {
+    '1dayago': 'DateRange.1dayago',
+    '1daysago': 'DateRange.1daysago',
+    '7daysago': 'DateRange.7daysago',
+    '30daysago': 'DateRange.30daysago',
+    '90daysago': 'DateRange.90daysago',
+  }
+  const specialKey = special[key.toLowerCase()]
+  if (specialKey) return env.translate(specialKey)
   const match = key.match(/^(\d+)(days|weeks|months|quarters|years)(ago|later)$/i)
   if (!match) return key
   const n = match[1]
   const unit = match[2].toLowerCase()
-  const suffix = unit.startsWith('day') ? '天' : unit.startsWith('week') ? '周' : unit.startsWith('month') ? '月' : unit.startsWith('quarter') ? '季度' : '年'
-  return match[3].toLowerCase() === 'ago' ? `最近${n}${suffix}` : `${n}${suffix}内`
+  return env.translate(`DateRange.${unit}${match[3].toLowerCase()}`, { [unit]: n })
 }
 
 const shortcuts = computed<Shortcut[]>(() => {
@@ -216,7 +227,10 @@ const shortcuts = computed<Shortcut[]>(() => {
     const label = conf.label != null ? String(conf.label) : ''
     const start = filterDate(conf.startDate, data.value, valueFormat.value, utc.value)
     const end = filterDate(conf.endDate, data.value, valueFormat.value, utc.value)
-    if (start?.isValid() && end?.isValid()) out.push({ label: label || `${start.format(displayFormat.value)} ~ ${end.format(displayFormat.value)}`, start, end })
+    if (start?.isValid() && end?.isValid()) {
+      const fallbackLabel = `${formatInputDate(start, displayFormat.value, false, env.locale)} ~ ${formatInputDate(end, displayFormat.value, false, env.locale)}`
+      out.push({ label: label || fallbackLabel, start, end })
+    }
   }
   return out
 })
@@ -303,8 +317,8 @@ function syncText() {
 }
 
 function syncDraftText() {
-  startText.value = draftStart.value ? draftStart.value.format(displayFormat.value) : ''
-  endText.value = draftEnd.value ? draftEnd.value.format(displayFormat.value) : ''
+  startText.value = draftStart.value ? formatInputDate(draftStart.value, displayFormat.value, false, env.locale) : ''
+  endText.value = draftEnd.value ? formatInputDate(draftEnd.value, displayFormat.value, false, env.locale) : ''
 }
 
 function monthIndex(date: Dayjs) {
@@ -328,10 +342,11 @@ function clampApart(preferred: 'start' | 'end' = 'end') {
   cursorStart.value = end.subtract(1, 'month')
 }
 
-function setCursors(start?: Dayjs) {
+function setCursors(start?: Dayjs, end?: Dayjs) {
   const base = (start || dayjs()).startOf('month')
   cursorStart.value = base
-  cursorEnd.value = base.add(1, 'month')
+  const endBase = end?.isValid() ? end.clone().startOf('month') : base.add(1, 'month')
+  cursorEnd.value = endBase.isBefore(base, 'month') ? base : endBase
   startView.value = 'days'
   endView.value = 'days'
 }
@@ -341,7 +356,7 @@ function openPanel(side: 'start' | 'end' = 'start') {
   draftStart.value = range.value.start
   draftEnd.value = range.value.end
   editState.value = side
-  setCursors(range.value.start)
+  setCursors(range.value.start, range.value.end)
   syncDraftText()
   open.value = true
 }
@@ -450,7 +465,7 @@ async function pickShortcut(shortcut: Shortcut) {
   if (max?.isValid()) end = end.isAfter(max) ? max : end
   draftStart.value = boundPart(start, 'start', draftStart.value)
   draftEnd.value = boundPart(end, 'end', draftEnd.value)
-  setCursors(draftStart.value)
+  setCursors(draftStart.value, draftEnd.value)
   syncDraftText()
   if (embed.value || closeOnSelect.value) await confirmPanel()
 }
@@ -639,7 +654,7 @@ const formItemSchema = computed(() => (isStaticOutside.value ? props.schema : { 
         @focus="onFocus($event, 'end')"
         @blur="onBlur($event)"
       >
-      <button v-if="showClear" type="button" class="vamis-select__clear" aria-label="清除" @mousedown.prevent @click.stop="clearValue">
+      <button v-if="showClear" type="button" class="vamis-select__clear" :aria-label="env.translate('clear')" @mousedown.prevent @click.stop="clearValue">
         <VamisClear />
       </button>
       <span class="vamis-date-picker__icon" aria-hidden="true" @click.stop="toggleOpen">
@@ -701,8 +716,8 @@ const formItemSchema = computed(() => (isStaticOutside.value ? props.schema : { 
             </div>
           </div>
           <div class="vamis-date-range__actions">
-            <Button size="sm" variant="outline" type="button" @click="cancelPanel">取消</Button>
-            <Button size="sm" class="vamis-date-range__confirm" type="button" :disabled="!canConfirm" @click="confirmPanel">确认</Button>
+            <Button size="sm" variant="outline" type="button" @click="cancelPanel">{{ env.translate('cancel') }}</Button>
+            <Button size="sm" class="vamis-date-range__confirm" type="button" :disabled="!canConfirm" @click="confirmPanel">{{ env.translate('confirm') }}</Button>
           </div>
         </div>
       </VamisOverlay>
