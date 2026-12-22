@@ -12,7 +12,7 @@ import {
 } from './plugin'
 import { registerEditorPlugin } from './manager'
 import { paletteGroups } from './palette'
-import { fieldsForType } from './panels'
+import { fieldsForType, panelBodyForType } from './panels'
 
 function regionsFor(scaffold: SchemaObject): RegionConfig[] | undefined {
   if (!canInsertChild(scaffold)) return undefined
@@ -70,6 +70,8 @@ function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): Sc
 }
 
 function panelFor(type: string): SchemaObject[] {
+  const dedicated = panelBodyForType(type)
+  if (dedicated) return dedicated
   const fields = fieldsForType(type).map((field) => ({
     type:
       field.control === 'textarea'

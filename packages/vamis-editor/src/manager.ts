@@ -143,6 +143,17 @@ function defaultRegion(schema: SchemaObject): RegionConfig {
   return { key: insertKeyFor(schema), label: '内容区' }
 }
 
+const REGION_PRIORITY = ['body', 'items', 'buttons', 'tabs', 'steps', 'columns']
+
+/** 新增组件优先落到内容区，而不是 Page 的工具栏 / 边栏。 */
+export function primaryRegionKey(target: EditorNode): string {
+  const regions = target.info?.regions || []
+  for (const key of REGION_PRIORITY) {
+    if (regions.some((region) => region.key === key)) return key
+  }
+  return regions[0]?.key || insertKeyFor(target.schema)
+}
+
 export class EditorManager {
   readonly id = guid()
   readonly plugins: PluginInterface[] = []
@@ -616,7 +627,7 @@ export class EditorManager {
 
   addElem(
     rendererOrSchema: string | SchemaObject | SubRendererInfo,
-    options: { skipScaffold?: boolean; activeChild?: boolean } = {},
+    options: { skipScaffold?: boolean; activeChild?: boolean; region?: string } = {},
   ) {
     const subRenderer =
       typeof rendererOrSchema === 'string'
@@ -639,7 +650,7 @@ export class EditorManager {
       beforeId = next && typeof next === 'object' ? next.$$id : undefined
       target = target.parent
     }
-    const region = target.info?.regions?.[0]?.key || defaultRegion(target.schema).key
+    const region = options.region || primaryRegionKey(target) || defaultRegion(target.schema).key
     if (subRenderer?.scaffoldForm && !options.skipScaffold) {
       this.state.scaffoldRequest = {
         form: subRenderer.scaffoldForm,

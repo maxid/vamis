@@ -1,0 +1,58 @@
+apiVersion: lcdp.ir/v1
+kind: UiPage
+metadata:
+  name: editor-showcase
+  description: 编辑器 Form / CRUD 面板、事件动作与区域占位示例
+  labels:
+    source: vamis
+spec:
+  type: page
+  title: 编辑器示例
+  subTitle: Form / CRUD 专用面板 · 事件动作 · 区域占位
+  body:
+    - type: container
+      body: []
+    - type: form
+      title: 新建工单
+      mode: horizontal
+      submitText: 提交工单
+      api: /api/mock2/form/saveForm
+      body:
+        - type: input-text
+          name: title
+          label: 工单标题
+          required: true
+        - type: select
+          name: priority
+          label: 优先级
+          options:
+            - label: 高
+              value: high
+            - label: 普通
+              value: normal
+      onEvent:
+        submitSucc:
+          debounce:
+            wait: 300
+          actions:
+            - actionType: toast
+              msg: 工单已提交
+              level: success
+    - type: crud
+      title: 工单列表
+      api: /api/mock2/sample
+      syncLocation: true
+      perPage: 5
+      primaryField: id
+      columns:
+        - name: id
+          label: ID
+        - name: engine
+          label: 渲染引擎
+        - name: browser
+          label: Browser
+      onEvent:
+        columnToggled:
+          actions:
+            - actionType: toast
+              msg: 已调整列显隐

@@ -48,7 +48,7 @@ function visit(nodes: SchemaNode | SchemaNode[] | undefined, callback: (node: Sc
 const fields = computed(() => {
   const result = new Map<string, SchemaObject>()
   visit(props.nodes, (node) => {
-    if (node.name) result.set(node.name, node)
+    if (node.name) result.set(node.name, node.type === 'json' ? { ...node, __editorJson: true } : node)
   })
   return result
 })
@@ -59,6 +59,9 @@ const panelData = computed(() => {
     let value = getByPath(props.value, name)
     if (typeof node.pipeIn === 'function') value = node.pipeIn(value, props.value)
     if (value === undefined && node.value !== undefined) value = node.value
+    if (node.__editorJson && value != null && typeof value !== 'string') {
+      value = JSON.stringify(value, null, 2)
+    }
     data = setByPathCopy(data, name, value)
   }
   return data
@@ -70,7 +73,7 @@ provideValueHost({
     if (props.readonly) return
     const node = fields.value.get(name)
     let value = raw
-    if (node?.type === 'json' && typeof raw === 'string') {
+    if (node?.__editorJson && typeof raw === 'string') {
       try {
         value = raw.trim() ? JSON.parse(raw) : undefined
       } catch {
@@ -86,7 +89,10 @@ function normalizeNodes(nodes: SchemaNode | SchemaNode[] | undefined): SchemaNod
   return list(nodes).map((child) => {
     if (!child || typeof child !== 'object') return child
     const next = { ...child }
-    if (next.type === 'json') next.type = 'textarea'
+    if (next.type === 'json') {
+      next.type = 'textarea'
+      next.__editorJson = true
+    }
     if (next.name && next.type !== 'event-editor') {
       next.mode = next.mode || 'horizontal'
       if (props.readonly) next.disabled = true
