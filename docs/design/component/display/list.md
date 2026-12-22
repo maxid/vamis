@@ -109,9 +109,12 @@ source/items ──> rows（localRows 优先）
 ```text
 click → dragging/control? return
       → has itemClick? emit itemClick → return
-      → itemAction? runAction
+      → itemAction? runHostAction（共享 action 宿主，click 事件 + 行/item/index）
       → selectable + checkOnItemClick? toggle
 ```
+
+- `itemClick` 与 `itemAction` 共用 core `runOnEvent` / `runHostAction` 入口，事件上下文都带 `env/scoped/overlay/form/scope/loading/event`；`itemAction` 的 `visibleOn` 由 `runAction` 入口兜底（Amis 6.13 的 itemAction 不做 visibleOn 判断，Vamis 保留入口闸门，差异见 verify spec）。
+- `itemClick` 始终覆盖 `itemAction`（只认数组形式的 `onEvent.itemClick.actions`，与 Amis `hasClickActions` 相同）。
 
 ## 5. 样式与边界
 
@@ -121,7 +124,7 @@ click → dragging/control? return
 
 ## 6. 当前状态与缺口
 
-- 已对齐：source/listItem、选择/点击、itemClick、字母索引条、拖拽、header/footer、行内表单项、setData/动作主路径。
+- 已对齐：source/listItem、选择/点击、itemClick、itemAction 共享 action 宿主、字母索引条、拖拽、header/footer、行内表单项、setData/动作主路径。
 - 缺口：`submitQuickEdit` 未接；itemClassName 像素级；深色/窄屏未逐章；拖拽与滚动/索引条组合需实测。
 - 对照：TODO 90%；本轮未重跑。
 

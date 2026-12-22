@@ -18,7 +18,7 @@ import {
   requestApi,
   resolveClassName,
   resolveInlineStyle,
-  runAction,
+  runHostAction,
   runOnEvent,
   setByPathCopy,
   table2ColumnsTogglable,
@@ -44,7 +44,9 @@ import {
   tableSummaryRow,
   tableSummaryRows,
   useEnv,
+  useFormApi,
   useOverlay,
+  useScope,
   useScoped,
   type ActionSchema,
   type SchemaApi,
@@ -74,6 +76,7 @@ import TableHeadFilter from './table/TableHeadFilter.vue'
 import TableHeadSearch from './table/TableHeadSearch.vue'
 import { exportTableExcel } from './table/exportExcel'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
+import { useActionLoading } from '../actionLoadingContext'
 
 type Row = Record<string, any>
 
@@ -88,6 +91,9 @@ const props = defineProps<{
 const env = useEnv()
 const scoped = useScoped()
 const overlay = useOverlay()
+const form = useFormApi()
+const scope = useScope()
+const actionLoading = useActionLoading()
 const ctx = computed<Row>(() => props.data || {})
 const popContainer = computed(() => overlayContainerFrom({ popOverContainerSelector: props.schema.popOverContainerSelector }, env))
 
@@ -104,7 +110,16 @@ const childrenField = computed(() => String(props.schema.childrenColumnName || '
 async function dispatch(name: string, payload: Row, native?: Event) {
   const full = { ...ctx.value, ...payload }
   const event = createVamisEvent(name, full, native)
-  await runOnEvent(props.schema, name, { env, data: eventEvalData(full, event), scoped, overlay, event })
+  await runOnEvent(props.schema, name, {
+    env,
+    data: eventEvalData(full, event),
+    scoped,
+    overlay,
+    form,
+    scope: scope.value,
+    loading: actionLoading,
+    event,
+  })
   return event
 }
 
@@ -1228,7 +1243,16 @@ function onCellEvent(name: string, col: SchemaObject, row: TableRowNode, native:
   if (type === 'button' || type === 'action' || type === 'operation' || type === 'dropdown-button') return
   const payload = { ...rowScope(row), index: row.index, indexPath: row.path, item: row.data }
   const event = createVamisEvent(name, payload, native)
-  void runOnEvent(col, name, { env, data: eventEvalData(payload, event), scoped, overlay, event })
+  void runOnEvent(col, name, {
+    env,
+    data: eventEvalData(payload, event),
+    scoped,
+    overlay,
+    form,
+    scope: scope.value,
+    loading: actionLoading,
+    event,
+  })
 }
 
 /* ------------------------------------------------------------------ 行 */
@@ -1275,7 +1299,19 @@ async function handleRowClick(row: TableRowNode, native: MouseEvent) {
   if (event.prevented) return
   const action = props.schema.itemAction
   if (action && typeof action === 'object') {
-    await runAction(action as ActionSchema, { env, data: rowScope(row), scoped, overlay })
+    await runHostAction(
+      action as ActionSchema,
+      {
+        env,
+        data: rowScope(row),
+        scoped,
+        overlay,
+        form,
+        scope: scope.value,
+        loading: actionLoading,
+      },
+      { eventName: 'click', native, payload: rowPayload(row) },
+    )
     return
   }
   if (showCheckCol.value && checkOnItemClick.value) toggle(row, !isSelected(row), native.shiftKey)

@@ -8,12 +8,14 @@ import {
   eventEvalData,
   filterTpl,
   getByPath,
-  runAction,
+  runHostAction,
   runOnEvent,
   setByPathCopy,
   table2Source,
   useEnv,
+  useFormApi,
   useOverlay,
+  useScope,
   useScoped,
   type ActionSchema,
   type SchemaNode,
@@ -27,11 +29,15 @@ import {
   matchListRows,
 } from './list-utils'
 import RowValueHost from './data/RowValueHost.vue'
+import { useActionLoading } from '../actionLoadingContext'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any>; items?: Record<string, any>[] }>()
 const env = useEnv()
 const scoped = useScoped()
 const overlay = useOverlay()
+const form = useFormApi()
+const scope = useScope()
+const actionLoading = useActionLoading()
 const mainEl = ref<HTMLElement | null>(null)
 
 const localRows = ref<Record<string, any>[] | null>(null)
@@ -242,7 +248,23 @@ function actionCtx(row: Record<string, any>, i: number, native?: Event) {
     data: event ? eventEvalData(payload, event) : payload,
     scoped,
     overlay,
+    form,
+    scope: scope.value,
+    loading: actionLoading,
     event,
+  }
+}
+
+function itemActionCtx(row: Record<string, any>, i: number) {
+  const payload = { ...(props.data || {}), ...row, index: i }
+  return {
+    env,
+    data: payload,
+    scoped,
+    overlay,
+    form,
+    scope: scope.value,
+    loading: actionLoading,
   }
 }
 
@@ -260,7 +282,11 @@ async function onRowClick(row: Record<string, any>, i: number, event: MouseEvent
   }
   const action = props.schema.itemAction
   if (action && typeof action === 'object') {
-    await runAction(action as ActionSchema, actionCtx(row, i, event))
+    await runHostAction(action as ActionSchema, itemActionCtx(row, i), {
+      eventName: 'click',
+      native: event,
+      payload: { item: { data: row, index: i }, index: i },
+    })
     return
   }
   if (selectable.value && checkOnItemClick.value) toggle(i)

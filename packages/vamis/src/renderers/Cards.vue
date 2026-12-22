@@ -26,6 +26,9 @@ import {
   setByPathCopy,
   useCustomStyle,
   useEnv,
+  useFormApi,
+  useOverlay,
+  useScope,
   useScoped,
   type CustomStyleClassName,
   type SchemaObject,
@@ -36,6 +39,7 @@ import { useCrudHost } from './data/crudHost'
 import RowValueHost from './data/RowValueHost.vue'
 import { provideCardsSelect } from './cardsSelect'
 import { consumeSortableDrag, useSortableDrag } from './useSortable'
+import { useActionLoading } from '../actionLoadingContext'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -46,6 +50,10 @@ const props = defineProps<{
 const host = useCrudHost()
 const scoped = useScoped()
 const env = useEnv()
+const overlay = useOverlay()
+const form = useFormApi()
+const scope = useScope()
+const actionLoading = useActionLoading()
 const CARDS_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
   { key: 'baseControlClassName' },
 ]
@@ -133,7 +141,16 @@ function eventCtx(name: string, extra: Record<string, unknown>, native?: Event) 
   const event = createVamisEvent(name, payload, native)
   return {
     event,
-    ctx: { env, data: eventEvalData(payload, event), scoped, event },
+    ctx: {
+      env,
+      data: eventEvalData(payload, event),
+      scoped,
+      overlay,
+      form,
+      scope: scope.value,
+      loading: actionLoading,
+      event,
+    },
   }
 }
 

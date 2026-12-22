@@ -34,6 +34,7 @@ import {
   resolveIcon,
   runAction,
   runOnEvent,
+  runSchemaOnClick,
   tooltipEnterable,
   tooltipMouseEnterDelay,
   tooltipMouseLeaveDelay,
@@ -172,46 +173,31 @@ function makeCtx(native?: Event, type = 'click') {
   }
 }
 
-async function runSchemaOnClick(native: Event): Promise<boolean> {
-  const raw = props.schema.onClick
-  if (typeof raw === 'function') {
-    try {
-      const result = await (raw as (event: Event, props: Record<string, unknown>) => unknown)(native, {
-        ...props.schema,
-        data: data.value,
-        formStore: form ? { setValues: (values: Record<string, unknown>) => form.setData?.(values) } : undefined,
-      })
-      return result !== false
-    } catch (error) {
-      env.notify('error', error instanceof Error ? error.message : '操作失败')
-      return false
-    }
-  }
-  if (typeof raw !== 'string' || !raw || !env.trusted) return true
-  try {
-    const fn = new Function('event', 'props', raw)
-    const ctx = makeCtx(native)
-    const result = await fn(native, {
-      ...props.schema,
-      data: data.value,
-      onAction: (_e: unknown, action: SchemaObject) =>
-        runAction({ ...action, actionType: action.actionType || actionKind(action) }, ctx),
-      formStore: form ? { setValues: (values: Record<string, unknown>) => form.setData?.(values) } : undefined,
-    })
-    return result !== false
-  } catch (error) {
-    env.notify('error', error instanceof Error ? error.message : '操作失败')
-    return false
-  }
-}
-
 async function onClick(native?: Event) {
   if (tipTriggers.value.includes('click') && hasTip.value) {
     if (tipOpen.value) hideTip(true)
     else showTip()
   }
   if (isDisabled.value || inCountDown.value) return
-  if (native && !(await runSchemaOnClick(native))) return
+  if (native) {
+    let allowed = true
+    try {
+      allowed = await runSchemaOnClick(props.schema, native, {
+        data: data.value,
+        trusted: env.trusted,
+        form,
+        onAction: (_event, action) =>
+          runAction(
+            { ...action, actionType: action.actionType || actionKind(action) },
+            makeCtx(native),
+          ),
+      })
+    } catch (error) {
+      env.notify('error', error instanceof Error ? error.message : '操作失败')
+      allowed = false
+    }
+    if (!allowed) return
+  }
   const ctx = makeCtx(native)
   const confirmText = actionConfirmText(props.schema, data.value)
   if (confirmText) {

@@ -607,6 +607,69 @@ export function apiMessage(api: SchemaApi | undefined, payload: Payload, kind: '
   return payload.msg || (kind === 'success' ? '保存成功' : '请求失败')
 }
 
+export interface ActionMessageOptions {
+  api?: SchemaApi
+  action?: PlainObject
+  /** 模板插值数据；缺省用 `payload.data`。 */
+  data?: PlainObject
+  /** 所有来源都没有提示时的兜底；缺省为空字符串（不提示）。 */
+  fallback?: string
+}
+
+/**
+ * 对齐 Amis `AjaxAction.run` / `CRUD.saveRemote` 的消息解析：
+ * api.messages[kind] → action.messages[kind] / action.args.messages[kind] → payload.msg →
+ * （仅成功）payload.defaultMsg → fallback。`api.messages` 优先于动作级消息。
+ */
+export function resolveActionMessage(
+  kind: 'success' | 'failed',
+  payload: Payload | undefined,
+  options: ActionMessageOptions = {},
+): string {
+  const api = options.api && typeof options.api === 'object' ? options.api : undefined
+  const data =
+    options.data ||
+    (payload && payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+      ? (payload.data as PlainObject)
+      : {})
+  const read = (value: unknown) =>
+    value == null || value === '' || value === false ? '' : filterTpl(String(value), data)
+  const fromApi = read(api?.messages?.[kind])
+  if (fromApi) return fromApi
+  const action = options.action
+  const actionMessages =
+    action && action.messages && typeof action.messages === 'object'
+      ? (action.messages as PlainObject)
+      : undefined
+  const argMessages =
+    action && action.args && typeof action.args === 'object'
+      ? (action.args as PlainObject).messages
+      : undefined
+  const argKindMessages =
+    argMessages && typeof argMessages === 'object' ? (argMessages as PlainObject)[kind] : undefined
+  const fromAction = read(actionMessages?.[kind]) || read(argKindMessages)
+  if (fromAction) return fromAction
+  if (payload?.msg) return String(payload.msg)
+  if (kind === 'success' && payload?.defaultMsg) return String(payload.defaultMsg)
+  return options.fallback ?? ''
+}
+
+export interface NotifyActionMessageOptions extends ActionMessageOptions {
+  silent?: boolean
+}
+
+/** 共享动作反馈：解析消息并按 kind 通知；silent 或空消息时不弹。返回最终消息。 */
+export function notifyActionMessage(
+  env: RendererEnv,
+  kind: 'success' | 'failed',
+  payload: Payload | undefined,
+  options: NotifyActionMessageOptions = {},
+): string {
+  const message = resolveActionMessage(kind, payload, options)
+  if (message && !options.silent) env.notify(kind === 'success' ? 'success' : 'error', message)
+  return message
+}
+
 export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promise<unknown> {
   const method = (api.method || 'get').toUpperCase()
   const isGet = method === 'GET' || method === 'HEAD'
