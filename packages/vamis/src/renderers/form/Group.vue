@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { SchemaRenderer, asArray, formLayoutSkipCol, groupChildSchema, type SchemaNode, type SchemaObject } from '@vamis/core'
-import { useForm } from '../../formContext'
+import { useForm, useFormLayout } from '../../formContext'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const form = useForm()
+const formLayout = useFormLayout()
 const body = computed(() => asArray(props.schema.body || props.schema.controls))
 const vertical = computed(() => props.schema.direction === 'vertical')
 function childOf(node: SchemaNode) {
-  return groupChildSchema(node, props.schema, form?.mode)
+  return groupChildSchema(node, props.schema, formLayout?.mode || form?.mode)
 }
 
 function ratioStyle(node: SchemaNode) {

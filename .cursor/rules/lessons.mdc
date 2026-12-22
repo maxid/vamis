@@ -226,7 +226,7 @@ alwaysApply: true
 
 ### Panel 的 control className 与 subFormMode 都是局部覆盖
 - 踩过：只接 `headerClassName` / `bodyClassName` / `actionsClassName`，漏掉 Amis 的 `*ControlClassName`；`actionsControlClassName` 只打 actions 没打 footer。另一个误区是把 `subFormMode` 写到全表单或直接改外层 FormContext，导致 Panel 外的字段也变布局。
-- 稳定做法：heading 叠加 `headerControlClassName`，标题叠加 `headerTitleControlClassName`，body 叠加 `bodyControlClassName`；`actionsControlClassName` 同时落 actions 与 footer。`subFormMode` / `subFormHorizontal` 通过 Panel 内局部 FormContext 覆盖，沿用同一 store / 方法，只改 mode / horizontal，不污染外层 Form。移动端 Panel--form 仍由 Form chrome 负责，不要给 Panel 渲染器再长一套窄屏卡。
+- 稳定做法：heading 叠加 `headerControlClassName`，标题叠加 `headerTitleControlClassName`，body 叠加 `bodyControlClassName`；`actionsControlClassName` 同时落 actions 与 footer。区域 `*ClassName` 按 Amis `作者类 || 默认皮肤类` **替换**（默认 padding / 背景 / 描边挂 `.vamis-panel-*`，作者写了类就不再挂默认类；themeCss header 权重后缀跟默认类）。`subFormMode` / `subFormHorizontal` 通过 Panel 内局部 FormLayout / FormContext 覆盖，独立 Panel 与 Form 内都生效，沿用同一 store / 方法，只改 mode / horizontal，不污染外层 Form。`mobileUI && collapsible` 初始收起（Amis Panel 构造器；移动预览 `env.mobileUI:true`，桌面预览不注入）。移动端 Panel--form 仍由 Form chrome 负责，不要给 Panel 渲染器再长一套窄屏卡。
 - 触及：`panel` `form` `formitem`
 - 规则：Amis `Panel.tsx` `renderBody` / control className；`packages/vamis/src/renderers/Panel.vue`
 

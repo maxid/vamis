@@ -536,6 +536,8 @@
   /* cxd --Panel-marginBottom (sizes-base-10 = 20px)；圆角 --Panel-borderRadius = radius-3。 */
   --panel-margin-bottom: var(--gap-lg);
   --panel-radius: var(--radius);
+  /* Amis `--Panel-shadow: var(--shadows-shadow-sm)` = 0 1px 2px rgba(0,0,0,.05)。 */
+  --panel-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --panel-heading-bg: var(--fill-10);
   --panel-heading-color: var(--colors-neutral-text-3);
   /* Amis `--Panel-headingPadding` size-5/7 = 8×12；标题 fonts-size-8 / weight-6 / lineHeight-2 → 12/400/1.5，盒 35。 */
@@ -10970,9 +10972,12 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
   box-sizing: border-box;
 }
-[data-vamis-panel-heading] {
+/* Amis `headerClassName || 'Panel-heading'`：作者给区域类会替换默认皮肤类。
+ * 默认盒子/配色挂 .vamis-panel-heading / body / footer，data 属性只做定位。 */
+.vamis-panel-heading {
   padding: var(--panel-heading-padding-y) var(--panel-heading-padding-x);
   background: var(--panel-heading-bg);
   color: var(--panel-heading-color);
@@ -10980,41 +10985,45 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   border-radius: var(--radius) var(--radius) 0 0;
   box-sizing: border-box;
 }
-[data-vamis-panel-heading].is-collapsible {
+.vamis-panel-heading.is-collapsible {
   display: flex;
   justify-content: space-between;
-  align-items: center;
 }
 [data-vamis-panel-title] {
   margin: 0;
   font-size: var(--panel-heading-font-size);
   font-weight: var(--panel-heading-font-weight);
   line-height: var(--panel-heading-line-height);
-  color: inherit;
+  color: var(--panel-heading-color);
 }
 [data-vamis-panel-arrow] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transform: rotate(180deg);
+  /* Tailwind preflight 把 svg 设成 block；Amis `.Panel-arrow` 是 inline 图标，
+   * 要让 arrow-wrap 按行盒（line-height）撑到 21，折叠标题栏才与 Amis 同高 38。 */
+  display: inline;
+  height: var(--fontSizeBase);
+  vertical-align: baseline;
+  /* Amis `base/_normalize.scss` `svg.icon { position: relative; top: 0.125em }`。 */
+  position: relative;
+  top: 0.125em;
   transition: transform 0.1s ease-in;
+  transform: rotate(180deg);
 }
 [data-vamis-panel-arrow][data-collapsed] {
   transform: rotate(0deg);
 }
-[data-vamis-panel-body] {
+.vamis-panel-body {
   padding: var(--panel-body-padding);
   box-sizing: border-box;
 }
-[data-vamis-panel-footer],
-[data-vamis-panel-actions] {
+/* Amis `_form.scss` `.Form-item:last-child { margin-bottom: 0 }`；Vamis 表单项外包 .vamis-node，
+ * 无祖先 .vamis-form 的 Panel 子表单（subFormMode）也要去掉末项下边距。 */
+.vamis-panel-body > .vamis-node:last-child > .vamis-form-item {
+  margin-bottom: 0;
+}
+.vamis-panel-footer {
   padding: var(--panel-footer-padding-y) var(--panel-footer-padding-x);
   border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
   background: transparent;
   box-sizing: border-box;
   clear: both;
@@ -11022,7 +11031,12 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 [data-vamis-panel-actions] {
   text-align: right;
 }
-[data-vamis-panel-actions] > * {
+[data-vamis-panel-actions] [data-slot='button'] {
+  margin-left: var(--panel-footer-button-gap);
+}
+/* Amis `_panel.scss` `.Panel-footer .Button + .Button`；Vamis 每个按钮外包 .vamis-node，
+ * 用相邻兄弟包装层对齐「第二个起间距」，首按钮不加（actions 区是 btnToolbar 全加）。 */
+[data-vamis-panel-footer] > .vamis-node + .vamis-node [data-slot='button'] {
   margin-left: var(--panel-footer-button-gap);
 }
 /* Amis `_panel.scss` `Panel-fixedBottom`。Form 底栏不是 Panel 渲染器，同一套 sticky。 */
@@ -11034,26 +11048,22 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: var(--card);
 }
 
-/* Amis `_panel.scss` `Panel--primary|success|info|warning|danger`。className 打在
- * `.vamis-node`，色档拷到内层 chrome 并打穿包装层。danger 走 `--danger`（= `--destructive`）。 */
-[data-vamis-panel].Panel--primary,
-.vamis-node.Panel--primary > [data-vamis-panel] {
+/* Amis `_panel.scss` `Panel--primary|success|info|warning|danger` 直接写在根；Vamis 的
+ * 作者 className 落外层 .vamis-node，panelThemeClass 把色档拷到内层 [data-vamis-panel]。
+ * 只给根与 > 默认 header 着色：Amis 的 footer 在 footerWrap 内，不命中 `> .Panel-footer`。 */
+[data-vamis-panel].Panel--primary {
   --panel-theme: var(--primary);
 }
-[data-vamis-panel].Panel--success,
-.vamis-node.Panel--success > [data-vamis-panel] {
+[data-vamis-panel].Panel--success {
   --panel-theme: var(--success);
 }
-[data-vamis-panel].Panel--info,
-.vamis-node.Panel--info > [data-vamis-panel] {
+[data-vamis-panel].Panel--info {
   --panel-theme: var(--info);
 }
-[data-vamis-panel].Panel--warning,
-.vamis-node.Panel--warning > [data-vamis-panel] {
+[data-vamis-panel].Panel--warning {
   --panel-theme: var(--warning);
 }
-[data-vamis-panel].Panel--danger,
-.vamis-node.Panel--danger > [data-vamis-panel] {
+[data-vamis-panel].Panel--danger {
   --panel-theme: var(--danger);
 }
 :is(
@@ -11061,12 +11071,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   [data-vamis-panel].Panel--success,
   [data-vamis-panel].Panel--info,
   [data-vamis-panel].Panel--warning,
-  [data-vamis-panel].Panel--danger,
-  .vamis-node.Panel--primary > [data-vamis-panel],
-  .vamis-node.Panel--success > [data-vamis-panel],
-  .vamis-node.Panel--info > [data-vamis-panel],
-  .vamis-node.Panel--warning > [data-vamis-panel],
-  .vamis-node.Panel--danger > [data-vamis-panel]
+  [data-vamis-panel].Panel--danger
 ) {
   border-color: var(--panel-theme);
 }
@@ -11075,44 +11080,21 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   [data-vamis-panel].Panel--success,
   [data-vamis-panel].Panel--info,
   [data-vamis-panel].Panel--warning,
-  [data-vamis-panel].Panel--danger,
-  .vamis-node.Panel--primary > [data-vamis-panel],
-  .vamis-node.Panel--success > [data-vamis-panel],
-  .vamis-node.Panel--info > [data-vamis-panel],
-  .vamis-node.Panel--warning > [data-vamis-panel],
-  .vamis-node.Panel--danger > [data-vamis-panel]
-) :is([data-vamis-panel-heading], [data-vamis-panel-footer], [data-vamis-panel-actions]) {
+  [data-vamis-panel].Panel--danger
+) > .vamis-panel-heading {
   border-color: var(--panel-theme);
-}
-:is(
-  [data-vamis-panel].Panel--primary,
-  [data-vamis-panel].Panel--success,
-  [data-vamis-panel].Panel--info,
-  [data-vamis-panel].Panel--warning,
-  [data-vamis-panel].Panel--danger,
-  .vamis-node.Panel--primary > [data-vamis-panel],
-  .vamis-node.Panel--success > [data-vamis-panel],
-  .vamis-node.Panel--info > [data-vamis-panel],
-  .vamis-node.Panel--warning > [data-vamis-panel],
-  .vamis-node.Panel--danger > [data-vamis-panel]
-) > [data-vamis-panel-heading] {
   background: var(--panel-theme);
-  color: var(--white);
+  color: var(--colors-neutral-text-11);
 }
 :is(
   [data-vamis-panel].Panel--primary,
   [data-vamis-panel].Panel--success,
   [data-vamis-panel].Panel--info,
   [data-vamis-panel].Panel--warning,
-  [data-vamis-panel].Panel--danger,
-  .vamis-node.Panel--primary > [data-vamis-panel],
-  .vamis-node.Panel--success > [data-vamis-panel],
-  .vamis-node.Panel--info > [data-vamis-panel],
-  .vamis-node.Panel--warning > [data-vamis-panel],
-  .vamis-node.Panel--danger > [data-vamis-panel]
-) > [data-vamis-panel-heading] :is(.label, .vamis-badge) {
+  [data-vamis-panel].Panel--danger
+) > .vamis-panel-heading :is(.label, .vamis-badge) {
   color: var(--panel-theme);
-  background: var(--white);
+  background: var(--colors-neutral-text-11);
 }
 
 /* ---- Progress.vue（原组件内 <style scoped>，2026-11 迁入） ---- */

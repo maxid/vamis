@@ -80,8 +80,8 @@ describe('themeCss / wrapperCustomStyle pipeline (Panel)', () => {
     expect(themeCss).toContain(' .baseControlClassName-panel1 {')
     expect(themeCss).toContain('color: rgb(1, 2, 3);')
     expect(themeCss).toContain('background: rgb(10, 11, 12);')
-    // header 带 data 属性权重（对齐 Amis `.cxd-Panel-heading` 后缀）
-    expect(themeCss).toContain(' .headerControlClassName-panel1[data-vamis-panel-heading] {')
+    // header 带默认皮肤类权重（对齐 Amis `.cxd-Panel-heading` 后缀）
+    expect(themeCss).toContain(' .headerControlClassName-panel1.vamis-panel-heading {')
     expect(themeCss).toContain(' .titleControlClassName-panel1 {')
     expect(themeCss).toContain('font-size: 20px;')
     expect(themeCss).toContain(' .bodyControlClassName-panel1 {')
