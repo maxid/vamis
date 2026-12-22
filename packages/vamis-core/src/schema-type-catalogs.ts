@@ -59,7 +59,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     events: {
       init: doc('init', 'Page 事件', '插入 DOM 时。当前数据域。'),
       inited: doc('inited', 'Page 事件', 'initApi 结束（成功或失败）。'),
-      pullRefresh: doc('pullRefresh', 'Page 事件', '下拉刷新。Vamis 未接。'),
+      pullRefresh: doc('pullRefresh', 'Page 事件', '仅移动端：下拉释放后触发；preventDefault 可取消 reload。'),
     },
     actions: {
       reload: doc('reload', 'Page 动作', '先把 data 写入 overlay，再请求 initApi。'),

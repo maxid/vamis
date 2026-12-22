@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   SchemaRenderer,
   asArray,
@@ -11,6 +11,8 @@ import {
   filterTpl,
   isEffectiveApi,
   requestApi,
+  pullRefreshEnabled,
+  resolvePullRefreshConfig,
   resolveClassName,
   resolveCssVars,
   runOnEvent,
@@ -25,6 +27,7 @@ import {
 import { cn } from '@vamis/ui'
 import Remark from './rest/Remark.vue'
 import Spinner from './Spinner.vue'
+import PullRefresh from './PullRefresh.vue'
 import { provideActionLoading } from '../actionLoadingContext'
 
 const DEFAULT_ASIDE_MIN = 160
@@ -41,6 +44,18 @@ const scoped = useScoped()
 const scope = useScope()
 const overlayHost = useOverlay()
 const asideWidth = ref(DEFAULT_ASIDE_WIDTH)
+
+// PullRefresh 关闭时透传 slot，不额外包 DOM（对齐 Amis 直接渲染 PageContent）。
+const PageContentShell = defineComponent({
+  name: 'PageContentShell',
+  inheritAttrs: false,
+  setup(_, { slots }) {
+    return () => {
+      const nodes = slots.default?.() || []
+      return nodes.length === 1 ? nodes[0] : nodes
+    }
+  },
+})
 
 const body = computed(() => asArray(props.schema.body || props.schema.children))
 const toolbar = computed(() => asArray(props.schema.toolbar))
@@ -71,6 +86,17 @@ const hasTitleBlock = computed(
 )
 const hasToolbar = computed(() => regionEnabled('toolbar') && toolbar.value.length > 0)
 const hasHeaderRow = computed(() => hasTitleBlock.value && hasToolbar.value)
+const mobileUI = computed(() => {
+  const explicit = props.schema.mobileUI
+  if (explicit === true) return true
+  if (explicit === false) return false
+  if (props.schema.useMobileUI === false) return false
+  return env.mobileUI === true
+})
+const pullRefreshProps = computed(() => resolvePullRefreshConfig(props.schema.pullRefresh))
+const pullRefreshActive = computed(() =>
+  pullRefreshEnabled(props.schema.pullRefresh, mobileUI.value),
+)
 const rootClass = computed(() =>
   cn(
     'vamis-page',
@@ -254,6 +280,13 @@ async function reload(extra?: PlainObject, replace = false) {
   await fetchInit()
 }
 
+async function handleRefresh() {
+  const ctx = eventCtx(viewData.value, 'pullRefresh')
+  await runOnEvent(props.schema, 'pullRefresh', ctx)
+  if (ctx.event.prevented) return
+  await reload()
+}
+
 const pageApi = {
   name: String(props.schema.id || props.schema.name || ''),
   reload,
@@ -341,10 +374,30 @@ onBeforeUnmount(() => {
         @mousedown="onResizeDown"
       />
     </div>
-    <div class="vamis-page__content">
-      <div class="vamis-page__main">
-        <div v-if="hasHeaderRow" class="vamis-page__header-row">
-          <div :class="headerClass">
+    <component
+      :is="pullRefreshActive ? PullRefresh : PageContentShell"
+      v-bind="pullRefreshActive ? pullRefreshProps : {}"
+      @refresh="handleRefresh"
+    >
+      <div class="vamis-page__content">
+        <div class="vamis-page__main">
+          <div v-if="hasHeaderRow" class="vamis-page__header-row">
+            <div :class="headerClass">
+              <h1 v-if="schema.title" class="vamis-page__title">
+                <SchemaRenderer v-if="isNodeObject(schema.title)" :schema="schema.title" />
+                <template v-else>{{ titleText }}</template>
+                <Remark v-if="remarkSchema" :schema="remarkSchema" :data="viewData" />
+              </h1>
+              <small v-if="schema.subTitle" class="vamis-page__subtitle">
+                <SchemaRenderer v-if="isNodeObject(schema.subTitle)" :schema="schema.subTitle" />
+                <template v-else>{{ subTitleText }}</template>
+              </small>
+            </div>
+            <div :class="toolbarClass">
+              <SchemaRenderer v-for="(node, i) in toolbar" :key="'t' + i" :schema="node" />
+            </div>
+          </div>
+          <div v-else-if="hasTitleBlock" :class="headerClass">
             <h1 v-if="schema.title" class="vamis-page__title">
               <SchemaRenderer v-if="isNodeObject(schema.title)" :schema="schema.title" />
               <template v-else>{{ titleText }}</template>
@@ -355,29 +408,15 @@ onBeforeUnmount(() => {
               <template v-else>{{ subTitleText }}</template>
             </small>
           </div>
-          <div :class="toolbarClass">
+          <div v-else-if="hasToolbar" :class="toolbarClass">
             <SchemaRenderer v-for="(node, i) in toolbar" :key="'t' + i" :schema="node" />
           </div>
-        </div>
-        <div v-else-if="hasTitleBlock" :class="headerClass">
-          <h1 v-if="schema.title" class="vamis-page__title">
-            <SchemaRenderer v-if="isNodeObject(schema.title)" :schema="schema.title" />
-            <template v-else>{{ titleText }}</template>
-            <Remark v-if="remarkSchema" :schema="remarkSchema" :data="viewData" />
-          </h1>
-          <small v-if="schema.subTitle" class="vamis-page__subtitle">
-            <SchemaRenderer v-if="isNodeObject(schema.subTitle)" :schema="schema.subTitle" />
-            <template v-else>{{ subTitleText }}</template>
-          </small>
-        </div>
-        <div v-else-if="hasToolbar" :class="toolbarClass">
-          <SchemaRenderer v-for="(node, i) in toolbar" :key="'t' + i" :schema="node" />
-        </div>
-        <div v-if="regionEnabled('body')" :class="bodyClass">
-          <Spinner :schema="spinnerSchema" />
-          <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
+          <div v-if="regionEnabled('body')" :class="bodyClass">
+            <Spinner :schema="spinnerSchema" />
+            <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" />
+          </div>
         </div>
       </div>
-    </div>
+    </component>
   </div>
 </template>

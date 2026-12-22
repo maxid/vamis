@@ -156,6 +156,12 @@ registerLocale('zh-CN', {
   'Table.startSort': '点击开始排序',
   'Table.discard': '放弃',
   'InputTable.uniqueError': '列`{{label}}`没有通过唯一验证',
+  'pullRefresh.normalText': '',
+  'pullRefresh.pullingText': '下拉即可刷新...',
+  'pullRefresh.loosingText': '释放即可刷新...',
+  'pullRefresh.loadingText': '加载中...',
+  'pullRefresh.successText': '加载成功',
+  'pullRefresh.completedText': '没有更多了',
 })
 
 registerLocale('en-US', {
@@ -249,6 +255,12 @@ registerLocale('en-US', {
   'Table.startSort': 'Click to start sorting',
   'Table.discard': 'Discard',
   'InputTable.uniqueError': 'Column `{{label}}` unique validate failed',
+  'pullRefresh.normalText': '',
+  'pullRefresh.pullingText': 'Pull down to refresh...',
+  'pullRefresh.loosingText': 'Release to refresh...',
+  'pullRefresh.loadingText': 'Loading...',
+  'pullRefresh.successText': 'Loading success',
+  'pullRefresh.completedText': 'No more data',
   'validate.equals': 'value must be $1',
   'validate.equalsField': 'value must be $1',
   'validate.gt': 'Please enter a value greater than $1',
