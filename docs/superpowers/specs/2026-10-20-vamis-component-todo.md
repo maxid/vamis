@@ -214,7 +214,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | `fieldset` | FieldSet 表单项集合 | `/components/form/fieldset` | `/zh-CN/components/form/fieldset` | 进行中 | 70% | 默认不折叠（`collapsable: true` 才可折）。`mode` / `subFormMode` 传给内部表单项，`collapsed`、`collapseTitle`、`titlePosition: bottom` 已接。余 `mountOnEnter` / 图标 | P0 |
 | `input-excel` | InputExcel Excel 解析 | `/components/form/input-excel` | `/zh-CN/components/form/input-excel` | 进行中 | 20% | **精简**：只记文件名/大小，不解析表格 | P0 |
 | `input-file` | InputFile 文件上传 | `/components/form/input-file` | `/zh-CN/components/form/input-file` | 进行中 | 94% | 主路径已对齐：receiver POST form-data、默认 autoUpload、accept/maxSize、多选 joinValues、asBlob/asBase64、拖拽、分片 start/chunk/finish、change/success/fail/remove、clear。Form submit 的 pending validator 会自动开传并等待队列完成，失败阻止提交；InputImage 复用同一门控。深色 / 375px 已按 Amis token 语义对齐（列表行 `2px 4px` / 高 28、图标缝 4、hover 圆角 2；拖拽文案 text-3、图标 fill-8、间距 8、边框 line-8）；`maxSize` 文案走 Amis `prettyBytes`（`1 MB`），文件项 tooltip 走共享 `data-tooltip`，原生 input 用 `hidden` 对齐 `display:none`。缺 themeCss；独立 validate 动作仍是同步规则校验 | P0 |
-| `formula` | Formula 公式 | `/components/form/formula` | `/zh-CN/components/form/formula` | 进行中 | 80% | 逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。手动应用 `target` 已修：按钮无 `actionType` 归一为 `button` 时 `Formula.doAction` 也重算写值（对齐 Amis）。Formula 写值记 `__changeReason.type = formula`。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值 `''` 为探针噪声）。缺表达式层统一（D2）与错误展示；input-formula 编辑器归该 type 另项 | P0 |
+| `formula` | Formula 公式 | `/components/form/formula` | `/zh-CN/components/form/formula` | 进行中 | 90% | 逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。D2 统一表达式层（`core/src/expr.ts`）已接：`${}` 整串返回原类型、混合模板字符串、默认转义 / `|raw`、语法 / 运行时诊断写 `env.onDiagnostic`（含 path / expression / phase）；`initSet` 失败保留初值、`autoSet` / `doAction` 失败按 Amis 清空，可见 UI 无错误块。手动应用 `target` 已修：无 `actionType` 按钮也触发重算、`formula` 自身隐藏。Formula 写值记 `__changeReason.type = formula`。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值 `''` 为探针噪声）。余 Amis `addHook('init')` 表单初始化钩子与模板 condition `__prev` 差异比较；input-formula 编辑器归该 type 另项 | P0 |
 | `group` | Group 表单项组 | `/components/form/group` | `/zh-CN/components/form/group` | 进行中 | 75% | ≥768 横排 `Form-groupColumn` 均分，`mode` / `subFormMode` 传给未写 mode 的子项；`columnRatio` 按 12 等分控制宽度。缺 gap 档 / 组标签 | P0 |
 | `hidden` | Hidden 隐藏字段 | `/components/form/hidden` | `/zh-CN/components/form/hidden` | 已完成 | 100% | 与 Amis 一致：渲染 null、`wrap: false`（SchemaRenderer 直接挂组件，不落 `.vamis-node`）、值随表单初始化/提交、`name` 支持 `a.b[0]` 路径、`value` 支持 `${}` 表达式；文档覆盖基本用法 / 属性 / 事件 / 动作表。对照桌面 **1/1**、移动 **1/1**（P0 0） | P0 |
 | `input-image` | InputImage 图片 | `/components/form/input-image` | `/zh-CN/components/form/input-image` | 进行中 | 92% | 主路径已对齐：复用 InputFile 上传管线（receiver POST form-data、`data.value`/`data.url` 回填）、`autoUpload` / 手动上传 / `hideUploadButton`、`multiple` / `joinValues` / `extractValue` / `delimiter`、`accept` / `capture`、`maxSize` / `maxLength`、`limit` 尺寸校验、`frameImage` / `fixedSize`（按占位图宽高比换算宽度）、`crop` / `dropCrop` / `initCrop` / `cropFormat` / `cropQuality` / `reCropable`（cropperjs 1.x）、`uploadBtnText`（字符串 / Schema）、`imageClassName`、`autoFill` / `initAutoFill`、`draggable` 排序、`change` / `remove` / `success` / `fail`、`clear`；待上传文件由 Form pending validator 等待，裁剪开着时先确认再上传。缩略图点击走共享 ImageGallery（多图切换 / 键盘 / 移动 / 深色）。Amis 6.13 `allowInput` 仅接口声明、源码未消费，不计缺口。对照桌面 / 移动 **15/15**（P0 0）。缺 `themeCss` | P0 |
@@ -353,7 +353,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 - 优先级 `#1` 最先做，`#154` 最后做。分类表 `P` 列仍是项目阶段（全表 P0）。侧栏把速览四段收成 **P0 / P1 / P2**（解锁主干 / 主路径容器 / 零被依赖+`app`）；全量顺序的「侧栏」列与站点左侧导航同口径（`playground/src/docs/component-priority.ts` 的 `STAGE_RANK_MAX`）；**执行顺序看全量顺序**。
 - `FormItem` / `Options` 是契约节点；`toast` 是动作；`badge` / `popOver` 是属性型节点，均按组件计入。
 - `office-viewer` 的 Word/Excel 两行共用一个 type，只列一次；主表 155 行对应 154 个 type 节点。
-- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`table`（#37，88%）、`card`（#39，80%）、`cards`（#45，80%）、`crud`（#46，80%）、`formula`（#48，80%）。
+- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`table`（#37，88%）、`card`（#39，80%）、`cards`（#45，80%）、`crud`（#46，80%）（`formula` #48 已到 90%，剩高级钩子）。
 - 示例：`icon → badge → tpl → tooltip-wrapper → remark → FormItem`；`action → {icon, tpl, tooltip-wrapper, badge, toast}`；`form → panel / spinner / FormItem / Options + input-*`；`calendar → input-date`。
 - 重算：`node scripts/component-priority.mjs`（读本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
 
@@ -469,7 +469,7 @@ flowchart LR
 | 45 | `cards` | `card`、`list`、`popOver` | 6 | 1 | 19 | 28 | P1 | 进行中 | 80% |
 | 46 | `crud` | `form`、`table`、`pagination`、`action`、`dialog`、`drawer`、`service`、`mapping`、`tpl`、`cards`、`spinner` | 2 | 2 | 28 | 28 | P1 | 进行中 | 80% |
 | 47 | `picker` | `crud`、`list` | 1 | 2 | 27 | 27 | P1 | 进行中 | 99% |
-| 48 | `formula` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 80% |
+| 48 | `formula` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 90% |
 | 49 | `chart` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 65% |
 | 50 | `progress` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 85% |
 | 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 80% |

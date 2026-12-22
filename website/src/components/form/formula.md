@@ -5,8 +5,8 @@ outline: deep
 
 # Formula 公式
 
-::: info 实现进度 80% · 进行中
-逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。手动应用 `target` 已修：按钮无 `actionType` 归一为 `button` 时 `Formula.doAction` 也重算写值（对齐 Amis）。Formula 写值记 `__changeReason.type = formula`。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值 `''` 为探针噪声）。缺表达式层统一（D2）与错误展示；input-formula 编辑器归该 type 另项
+::: info 实现进度 90% · 进行中
+逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。手动应用 `target` 已修：无 `actionType` 的按钮也触发重算；`formula` 自身不渲染控件（对齐 Amis `wrap: false`）。公式 / 条件 / 模板统一走 `@vamis/core` 表达式层（D2）：整串 `${...}` 返回原类型、混合模板返回字符串、默认转义、`|raw` 才放行 HTML。语法错误与运行时异常按 `parse` / `runtime` 写入 `env.onDiagnostic`（`type: expression`），debug 时输出控制台；Amis 本身不渲染可见错误块，Vamis 保持同样可见结果。写值记 `__changeReason.type = formula`。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值 `''` 为探针噪声）。余 Amis `addHook('init')` 初始化钩子与模板 condition 的 `__prev` 差异比较；input-formula 编辑器归该 type 另项
 :::
 
 `formula` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -261,4 +261,5 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。手动应用 `target` 已修：按钮无 `actionType` 归一为 `button` 时 `Formula.doAction` 也重算写值（对齐 Amis）。Formula 写值记 `__changeReason.type = formula`。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值 `''` 为探针噪声）。缺表达式层统一（D2）与错误展示；input-formula 编辑器归该 type 另项。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：逐章节双站已核：基本用法 / 自动应用 / 手动应用 / 条件应用 / 新表达式语法。手动应用 `target` 已修：无 `actionType` 的按钮也触发重算；`formula` 自身不渲染控件（对齐 Amis `wrap: false`）。Formula 写值记 `__changeReason.type = formula`。表达式 / 模板 / 过滤器统一走 `packages/vamis-core/src/expr.ts`（D2）；整串 `${...}` 返回原类型，混合模板返回字符串，模板默认转义，`|raw` 才输出 HTML。对照桌面 / 移动 **4/5**（P0 0；空值示例 Amis 隐藏公式值 `''` 为探针噪声）。input-formula 编辑器归该 type 另项；余 Amis `addHook('init')` 与模板 condition 的 `__prev` 差异比较。
+- 错误展示：Amis `evalJS` 捕获异常后 `console.warn` 并返回 `null`，`FormulaControl.render()` 返回 `null`，所以没有可见错误块；Vamis 保持同一可见结果，另外把解析 / 求值异常以 `type: 'expression'` 写进 `env.onDiagnostic`（`detail.phase: 'parse' | 'runtime'`，带 `path` / `expression` / `reason`），debug 开启时输出控制台。`initSet` 失败保留目标字段初始值，`autoSet` / `doAction` 失败按 Amis 清空为空串。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
