@@ -610,6 +610,35 @@ export function handleMockApi(input: {
     }
   }
 
+  if (pathname === '/api/mock2/form/saveFormFailedCombo') {
+    return {
+      status: 422,
+      msg: '',
+      errors: {
+        combo1: '服务器端说，这个combo1有问题',
+        'combo1[1].a': '服务器端说，这个combo1的第二项中的a有问题',
+        combo2: '服务器端说，这个combo2有问题',
+        'combo2.b': '服务器端说，这个combo2中的b有问题',
+      },
+      data: null,
+    }
+  }
+
+  if (pathname === '/api/mock2/form/saveFormFailedTable') {
+    return {
+      status: 422,
+      msg: '',
+      errors: {
+        table: '表格有问题',
+        'table[0].a': '表格的第一项中的 a 有问题',
+        'table[1].b': '表格的第二项中的 b 有问题',
+        'combo.table[0].b': 'Combo中表格的第一项中的 b 有问题',
+        'combo.table[1].a': 'Combo中表格的第二项中的 a 有问题',
+      },
+      data: null,
+    }
+  }
+
   if (pathname === '/api/mock2/form/formitemFailed') {
     return { status: 422, msg: '', errors: '当前用户已存在', data: null }
   }

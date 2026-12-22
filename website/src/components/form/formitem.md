@@ -4,8 +4,8 @@ title: FormItem 表单项通用
 
 # FormItem 表单项通用
 
-::: info 实现进度 91% · 进行中
-路径值、`requiredOn`、`validateOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（含选择器 `limit`，脱离 Form 也读当前数据链）、事件动作 `static` / `nonstatic`、`submitOnChange`、`validateApi`、提交接口 `errors`、`autoFill`（不含参照录入弹层）、`validations` / `validationErrors`（含默认 `validate.*` key）、表单项 `validate`（函数 / 受信任字符串，可 Promise；对齐 wrapControl，只有字符串 / 字符串数组才报错）。未写 `label` 仍占标签列（`label: false` 才去掉）。窄屏 ≤767 默认 `normal` 也改成标签 28% 与控件同行（对齐 Amis Form-item）。缺 table 路径级报错、`autoFill.showSuggestion`。
+::: info 实现进度 95% · 进行中
+路径值、`requiredOn`、`validateOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（含选择器 `limit`，脱离 Form 也读当前数据链）、`staticClassName` / `staticLabelClassName` / `staticInputClassName`、事件动作 `static` / `nonstatic`、`submitOnChange`、`validateApi`、提交接口 `errors` 与 Combo / Table 路径级报错、`autoFill`（映射 / `api` + `fillMapping` / 参照录入 `showSuggestion` 族 / `silent`）、`validations` / `validationErrors`（含默认 `validate.*` key）、表单项 `validate`（函数 / 受信任字符串，可 Promise；对齐 wrapControl，只有字符串 / 字符串数组才报错）。未写 `label` 仍占标签列（`label: false` 才去掉）。窄屏 ≤767 默认 `normal` 也改成标签 28% 与控件同行（对齐 Amis Form-item）。`themeCss` 由全局管道任务负责。
 :::
 
 > 所有派生自 FormItem 的组件，都具有 FormItem 的特性。FormItem 不是独立 `type`，字段仍然用各自的 `type`（`input-text`、`select`…）。
@@ -331,6 +331,29 @@ body:
       - type: tpl
         tpl: "${var3}"
       - " | 自定义后缀"
+```
+
+##### 静态展示类名
+
+`staticClassName` 在静态展示时替换表单项根节点的 `className`；`staticLabelClassName` / `staticInputClassName` 分别替换静态展示时 label / value 的类名。输入态仍使用原来的 `className` / `labelClassName` / `inputClassName`。可用 [ClassName](/types/classname) 对象表达式按数据切换。
+
+```schema: scope="body"
+type: form
+mode: horizontal
+labelWidth: 220
+body:
+  - type: input-text
+    label: 静态类名
+    name: staticClass
+    value: 静态展示
+    static: true
+    staticClassName: text-danger
+    staticLabelClassName: font-bold
+  - type: input-text
+    label: 输入态类名
+    name: inputClass
+    value: 输入展示
+    className: text-danger
 ```
 
 ##### 限制选择器类组件的展示数量
@@ -926,7 +949,197 @@ body:
 }
 ```
 
-表单配 `debug: true` 会在表单下显示当前数据域 JSON。Combo / Table 的路径 key（`a[0].b`）报错还没接到子项。
+表单配 `debug: true` 会在表单下显示当前数据域 JSON。服务端 `errors` 除 `name` 外也支持路径 key，对齐 Amis `FormStore.setFormItemErrors`：`a[0].b` 定位到 combo / table 第一项中的 `b`，`combo.table[0].b` 定位到 Combo 内 Table 的第一项中的 `b`。
+
+#### Combo 校验
+
+Combo 类型的表单项，要实现服务端校验，可以使用 `路径key` 来定位要显示报错信息的表单项，例如 `a[0].b` 定位到 a combo 的第一项中 b 表单项；也支持 `combo1.1.a` 点号写法。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "debug": true,
+  "mode": "horizontal",
+  "api": "/api/mock2/form/saveFormFailedCombo?waitSeconds=1",
+  "body": [
+    {
+      "type": "combo",
+      "name": "combo1",
+      "label": "组合多条单行",
+      "multiple": true,
+      "value": [
+        {
+          "a": "a1",
+          "b": "a"
+        },
+        {
+          "a": "a2",
+          "b": "c"
+        }
+      ],
+      "items": [
+        {
+          "name": "a",
+          "type": "input-text"
+        },
+        {
+          "name": "b",
+          "type": "select",
+          "options": ["a", "b", "c"]
+        }
+      ]
+    },
+    {
+      "type": "combo",
+      "name": "combo2",
+      "label": "组合单条单行",
+      "value": {
+        "a": "a",
+        "b": "b"
+      },
+      "items": [
+        {
+          "name": "a",
+          "type": "input-text"
+        },
+        {
+          "name": "b",
+          "type": "select",
+          "options": ["a", "b", "c"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+接口返回如下：
+
+```json
+{
+  "status": 422,
+  "msg": "",
+  "errors": {
+    "combo1": "服务器端说，这个combo1有问题",
+    "combo1[1].a": "服务器端说，这个combo1的第二项中的a有问题",
+    "combo2": "服务器端说，这个combo2有问题",
+    "combo2.b": "服务器端说，这个combo2中的b有问题"
+  },
+  "data": null
+}
+```
+
+#### Table 校验
+
+Table 类型的表单项，要实现服务端校验，可以使用 `路径key` 来定位要显示报错信息的表单项，例如 `a[0].b` 定位到 a table 的第一项中 b 表单项。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "debug": true,
+  "mode": "horizontal",
+  "api": "/api/mock2/form/saveFormFailedTable?waitSeconds=1",
+  "body": [
+    {
+      "label": "Table 服务端校验",
+      "type": "input-table",
+      "name": "table",
+      "multiple": true,
+      "value": [
+        {
+          "a": "a1",
+          "b": "b1"
+        },
+        {
+          "a": "a2",
+          "b": "b2"
+        }
+      ],
+      "columns": [
+        {
+          "name": "a",
+          "type": "text",
+          "label": "A",
+          "quickEdit": {
+            "mode": "inline"
+          }
+        },
+        {
+          "name": "b",
+          "type": "text",
+          "label": "B",
+          "quickEdit": {
+            "mode": "inline"
+          }
+        }
+      ]
+    },
+    {
+      "label": "Combo 内 Table 服务端校验",
+      "type": "combo",
+      "name": "combo",
+      "items": [
+        {
+          "name": "a",
+          "type": "text",
+          "label": "A"
+        },
+        {
+          "label": "Table",
+          "type": "input-table",
+          "name": "table",
+          "multiple": true,
+          "value": [
+            {
+              "a": "a1",
+              "b": "b1"
+            },
+            {
+              "a": "a2",
+              "b": "b2"
+            }
+          ],
+          "columns": [
+            {
+              "name": "a",
+              "type": "text",
+              "label": "A",
+              "quickEdit": {
+                "mode": "inline"
+              }
+            },
+            {
+              "name": "b",
+              "type": "text",
+              "label": "B",
+              "quickEdit": {
+                "mode": "inline"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+接口返回如下：
+
+```json
+{
+  "status": 422,
+  "msg": "",
+  "errors": {
+    "table": "表格有问题",
+    "table[0].a": "表格的第一项中的 a 有问题",
+    "table[1].b": "表格的第二项中的 b 有问题",
+    "combo.table[0].b": "Combo中表格的第一项中的 b 有问题",
+    "combo.table[1].a": "Combo中表格的第二项中的 a 有问题"
+  },
+  "data": null
+}
+```
 
 ### 通过表单项校验接口
 
@@ -951,7 +1164,7 @@ body:
 
 ## 配置自动填充
 
-`autoFill.api` 拉数据，`fillMapping` 写到其他字段。只处理返回 `rows` / `items` **恰好一项**，或直接是对象。`showSuggestion: true` 的参照录入弹层未接。
+`autoFill.api` 拉数据，`fillMapping` 写到其他字段。只处理返回 `rows` / `items` **恰好一项**，或直接是对象。`autoFill.silent: true`（或 `autoFill.api.silent: true`）静默返回格式错误提示；显式 `false` 时提示 `FormItem.autoFillLoadFailed`。
 
 ```schema: scope="body"
 type: form
@@ -993,6 +1206,79 @@ body:
   - type: input-text
     label: 问候
     name: greet
+```
+
+### 配置参照录入
+
+设置 `autoFill.showSuggestion: true`；同时在 `autoFill` 中配置参数，可以在表单项聚焦或者值变化时弹出 `dialog` / `drawer` / `popOver` 参照录入，确认后按 `fillMapping` 映射写回（`items` 为选中的 1 至 N 条数据）。
+
+`autoFill.defaultSelection` 可配置默认选中；`trigger` 为 `change` / `focus` / `blur`；`mode` 为 `popOver` / `dialog` / `drawer`；`labelField` / `valueField` 映射 picker 字段；`columns` / `filter` 透传给内置 CRUD；`size` / `position` / `placement` / `offset` 控制弹层尺寸与位置。
+
+```schema:scope="body"
+{
+  "type": "form",
+  "body": [
+    {
+      "type": "input-text",
+      "label": "浏览器",
+      "name": "browser",
+      "autoFill": {
+        "showSuggestion": true,
+        "api": "/api/mock2/form/autoUpdate?items=1",
+        "defaultSelection": "${combo}",
+        "multiple": true,
+        "fillMapping": {
+          "combo": "${UNIQ(CONCAT(combo, ARRAYMAP(items, item => {platform: item.platform, version: item.version})))}",
+          "version": "${items[0].version}"
+        },
+        "labelField": "name",
+        "valueField": "platform",
+        "position": "left-bottom-left-top",
+        "trigger": "focus",
+        "mode": "popOver",
+        "size": "md",
+        "filter": {
+          "body": [
+            { "type": "input-text", "name": "platfrom", "label": "平台" },
+            { "type": "input-text", "name": "version", "label": "版本" },
+            { "type": "button-toolbar", "buttons": [{ "type": "submit", "label": "搜索", "level": "primary" }] }
+          ],
+          "wrapWithPanel": false,
+          "mode": "horizontal"
+        },
+        "columns": [
+          { "name": "platform", "label": "平台", "sortable": true },
+          { "name": "version", "label": "版本", "sortable": true }
+        ]
+      }
+    },
+    {
+      "type": "input-text",
+      "name": "version",
+      "label": "版本"
+    },
+    {
+      "type": "combo",
+      "name": "combo",
+      "strictMode": false,
+      "addable": true,
+      "multiple": true,
+      "label": "版本明细",
+      "items": [
+        {
+          "name": "platform",
+          "label": "平台",
+          "type": "input-text"
+        },
+        {
+          "name": "version",
+          "label": "版本",
+          "type": "input-text"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ## 及时获取其他表单项的值
@@ -1052,22 +1338,22 @@ body:
 | pipeIn | `Function` \| `string` | | 控件读值适配 `(value, store, data)`：把存储值转成控件工作值，不写回存储。字符串先查 `registerValuePipe` 注册名，否则需 `env.trusted` 才按函数体编译 |
 | pipeOut | `Function` \| `string` | | 控件写值适配 `(value, oldValue, data)`：写回存储前转换；`oldValue` 是转换前存储值。字符串解析同 `pipeIn` |
 | autoFill | `object` | | 数据录入配置，自动填充或者参照录入 |
-| autoFill.showSuggestion | `boolean` | | `true` 为参照录入，`false` 自动填充。**未接** |
+| autoFill.showSuggestion | `boolean` | | `true` 为参照录入，`false` 自动填充 |
 | autoFill.api | [API](/types/api) | | 自动填充接口 / 参照录入筛选 CRUD 请求配置 |
-| autoFill.silent | `boolean` | `true` | 是否展示数据格式错误提示。**未接**（填充失败时既不 toast 也不看这个开关） |
+| autoFill.silent | `boolean` | | 是否静默数据格式错误提示；`true` 或 `autoFill.api.silent: true` 不起 toast |
 | autoFill.fillMapping | `object` | | 自动填充数据映射，键值对，值支持变量与表达式 |
-| autoFill.trigger | `string` | | 参照录入触发方式：`change` / `focus`。**未接**（随 `showSuggestion`） |
-| autoFill.mode | `string` | | 参照弹出方式 `dialog` / `drawer` / `popOver`。**未接** |
-| autoFill.labelField | `string` | | 参照录入 picker 的 `labelField`。**未接** |
-| autoFill.position | `string` | | 参照录入 `mode` 为 `popOver` 时的弹出位置。**未接** |
-| autoFill.size | `string` | | 参照录入 `mode` 为 `dialog` 时的大小。**未接** |
-| autoFill.columns | `Array` | | 参照录入数据展示列。**未接** |
-| autoFill.filter | [SchemaNode](/types/schemanode) | | 参照录入查询过滤条件。**未接** |
+| autoFill.trigger | `string` | `change` | 参照录入触发方式：`change` / `focus` / `blur` |
+| autoFill.mode | `string` | `popOver` | 参照弹出方式 `dialog` / `drawer` / `popOver` |
+| autoFill.labelField | `string` | | 参照录入 picker 的 `labelField` |
+| autoFill.position | `string` | | 参照录入 `mode` 为 `popOver` 时的弹出位置 |
+| autoFill.size | `string` | | 参照录入弹层尺寸（dialog / drawer） |
+| autoFill.columns | `Array` | | 参照录入数据展示列 |
+| autoFill.filter | [SchemaNode](/types/schemanode) | | 参照录入查询过滤条件 |
 | static | `boolean` | | 当前表单项是否静态展示，见[支持静态展示的表单项](#支持静态展示的表单项)。动作 `static` / `nonstatic` 优先级更高 |
 | staticOn | [表达式](/concepts/expression) | | 当前表单项是否静态展示的条件 |
-| staticClassName | [ClassName](/types/classname) | | 静态展示时的类名。**未接** |
-| staticLabelClassName | [ClassName](/types/classname) | | 静态展示时 Label 的类名。**未接** |
-| staticInputClassName | [ClassName](/types/classname) | | 静态展示时 value 的类名。**未接** |
+| staticClassName | [ClassName](/types/classname) | | 静态展示时替换根节点 `className` |
+| staticLabelClassName | [ClassName](/types/classname) | | 静态展示时替换 label 的类名 |
+| staticInputClassName | [ClassName](/types/classname) | | 静态展示时替换 value 的类名 |
 | staticSchema | [SchemaNode](/types/schemanode) | | 自定义静态展示方式。无 `type` 的对象（如 `{ limit }`）不当自定义节点 |
 | staticSchema.limit | `number` | `10` | 选择器类组件多选时展示态展示的数量 |
 | staticPlaceholder | `string` | `"-"` | 静态展示空值占位 |
@@ -1128,5 +1414,5 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 已接路径值、`requiredOn`、`validateOnChange`、`submitOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（选择器 `limit` → `tags` / `words`）、事件动作 `static` / `nonstatic`、`disabled` / `hidden`、`validateApi`、提交 `errors`、`autoFill`（无弹层）、`debug`、`validations` / `validationErrors`（对象与逗号字符串、`$1`、默认 `validate.*` key、中文文案、`isUrl.schemes`）、表单项 `validate`（函数 / 受信任字符串，可 Promise）。未写 `label` 仍占水平表单标签列；`button-toolbar` 是表单项，`button` / `action` 不是。默认 `mode: normal` 标签在上；`mode: inline` 项并排且项内左右；`type: group` 把 `mode` 传给子项。链接走 `--link-color` `#2468f2`、无下划线。属性表四列对齐 Amis（类型链到 `/types/`、`/concepts/`），并保留 Vamis 字段（`mode` / `size` / `staticOn` / `hidden` / `validationErrors` 等）。没有 Amis 版本列，也不链到 Amis 示例页。
-- 未接：`autoFill.showSuggestion` 参照录入（含 `trigger` / `mode` / `labelField` / `position` / `size` / `columns` / `filter`）、`autoFill.silent`、Combo/Table 路径级服务端报错、`staticClassName` / `staticLabelClassName` / `staticInputClassName`。
+- 已接路径值、`requiredOn`、`validateOnChange`、`submitOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（选择器 `limit` → `tags` / `words`）、`staticClassName` / `staticLabelClassName` / `staticInputClassName`、事件动作 `static` / `nonstatic`、`disabled` / `hidden`、`validateApi`、提交 `errors` 与 Combo / Table 路径级报错、`autoFill`（映射 / `api` + `fillMapping` / `showSuggestion` 参照录入 / `silent`）、`debug`、`validations` / `validationErrors`（对象与逗号字符串、`$1`、默认 `validate.*` key、中文文案、`isUrl.schemes`）、表单项 `validate`（函数 / 受信任字符串，可 Promise）。未写 `label` 仍占水平表单标签列；`button-toolbar` 是表单项，`button` / `action` 不是。默认 `mode: normal` 标签在上；`mode: inline` 项并排且项内左右；`type: group` 把 `mode` 传给子项。链接走 `--link-color` `#2468f2`、无下划线。属性表四列对齐 Amis（类型链到 `/types/`、`/concepts/`），并保留 Vamis 字段（`mode` / `size` / `staticOn` / `hidden` / `validationErrors` 等）。没有 Amis 版本列，也不链到 Amis 示例页。
+- 与 Amis 的差异：`themeCss` / `wrapperCustomStyle` 走全局主题管道；作者 `className` 按全仓约定落 `.vamis-node` 包装层，静态态 `staticClassName` 落 `.vamis-form-item` 根并替换包装层 `className`；`autoFill.showSuggestion` 弹层复用 Vamis Picker / CRUD，不搬 Amis React schema；`autoFill.silent` 为对齐文档新增的静默开关（Amis 6.13.0 `Item.tsx` 只读 `autoFill.api.silent`），两者任一为 true 静默。

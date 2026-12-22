@@ -2,12 +2,9 @@
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import {
   FORM_ITEM_LAZY_CHANGE_MS,
-  autoFillApi,
   autoFillMapping,
-  autoFillRow,
   comboChildByName,
   comboRowRequestData,
-  dataMapping,
   formItemValidateOnChange,
   getPathValue,
   isEffectiveApi,
@@ -23,8 +20,10 @@ import {
   validateValue,
   type FormHorizontal,
   type NodeState,
+  type PlainObject,
   type SchemaObject,
 } from '@vamis/core'
+import { runAutoFillRequest } from './formAutoFill'
 import {
   provideComboRadio,
   provideComboUnique,
@@ -159,33 +158,38 @@ function scheduleAutoFill(item: SchemaObject, value: unknown) {
   )
 }
 
-async function runAutoFill(item: SchemaObject, value: unknown) {
-  const mapping = autoFillMapping(item)
-  const name = String(item.name || '')
-  if (!mapping || !name || !alive) return
-  const api = autoFillApi(item)
-  if ((item.options || item.source || item.autoComplete) && !api) return
-  let ctx: Record<string, unknown> = rowCtx({ [name]: value, __term: value })
-  if (api && isEffectiveApi(api, ctx)) {
-    beginFetch()
-    try {
-      const result = await requestApi(api, { env, data: ctx, reason: 'reload' })
-      if (!alive || result.skipped || !result.ok) return
-      const row = autoFillRow(result.data)
-      if (!row) return
-      ctx = comboRowRequestData(ctx, { ...row, items: [row] })
-    } finally {
-      endFetch()
-    }
-  }
-  if (!alive) return
-  const filled = dataMapping(mapping, ctx)
-  if (!filled || typeof filled !== 'object' || Array.isArray(filled)) return
-  for (const [key, next] of Object.entries(filled as Record<string, unknown>)) {
+function setValues(values: PlainObject, _reason?: string) {
+  let changed = false
+  for (const [key, next] of Object.entries(values || {})) {
     if (!key || key.startsWith('__')) continue
+    if (Object.is(getPathValue(props.row, key), next)) continue
     setPathValue(props.row, key, next)
+    if (errors[key]) delete errors[key]
+    changed = true
   }
-  persistRow()
+  if (changed) persistRow()
+  return changed
+}
+
+async function runAutoFill(item: SchemaObject, value: unknown) {
+  const name = String(item.name || '')
+  if (!name || !alive) return
+  beginFetch()
+  try {
+    await runAutoFillRequest({
+      schema: item,
+      name,
+      value,
+      env,
+      buildRequestData: (extra) => rowCtx(extra),
+      buildResultContext: (ctx, row) => comboRowRequestData(ctx, { ...row, items: [row] }),
+      applyValues: (values) => {
+        if (alive) setValues(values)
+      },
+    })
+  } finally {
+    endFetch()
+  }
 }
 
 async function runValidateApi(item: SchemaObject): Promise<boolean> {
@@ -278,6 +282,7 @@ provideForm({
   horizontal: props.horizontal,
   getValue,
   setValue,
+  setValues,
   submit: async () => true,
   reset: () => undefined,
   clear: () => undefined,
@@ -298,6 +303,7 @@ provideFormApi({
   setValue,
   setData,
   getData: () => ({ ...inheritedData.value, ...props.row }),
+  isStatic: () => parentForm?.isStatic?.() === true,
 })
 provideComboRadio({
   index: props.index ?? 0,

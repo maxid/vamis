@@ -49,10 +49,13 @@ import {
   inputTableValidateRows,
   isEffectiveApi,
   isVisible,
+  mergeRowFieldErrors,
   overlayContainerFrom,
+  relativeFormErrors,
   requestApi,
   resolveClassName,
   runOnEvent,
+  spreadRowPathErrors,
   tableBuildRows,
   tableFilterOptions,
   tableFlattenRows,
@@ -285,6 +288,21 @@ const pagerSchema = computed<SchemaObject>(() => ({
   disabled: !!pendingRow.value,
 }))
 const allTreeRows = computed(() => tableFlattenRows(tree.value))
+/** 对齐 Amis `FormStore.setFormItemErrors`：`table[0].a` → 行 0 / 字段 a。 */
+const serverRowErrors = computed<Record<string, Record<string, string>>>(() => {
+  const name = String(props.schema.name || '')
+  if (!name || !form) return {}
+  const relative = relativeFormErrors(form.store.errors, name)
+  if (!Object.keys(relative.fields).length) return {}
+  return spreadRowPathErrors(
+    relative.fields,
+    allTreeRows.value.map((row) => row.path),
+  )
+})
+
+function rowFieldErrors(path: string) {
+  return mergeRowFieldErrors(rowErrors[path], serverRowErrors.value[path])
+}
 const displayTree = computed(() => {
   const ids = dragOrderIds.value
   if (!ids) return pagedTree.value
@@ -1453,7 +1471,7 @@ function isControlClick(event: Event) {
   const el = event.target
   if (!(el instanceof Element)) return false
   return !!el.closest(
-    'button, a, input, textarea, select, label, [data-vamis-action], [data-slot="checkbox"], [role="radio"], [role="button"], .vamis-table__edit, .vamis-input-table-actions',
+    'button, a, input, textarea, select, label, [data-vamis-action], [data-slot="checkbox"], [role="radio"], [role="button"], .vamis-field--quick-editable, .vamis-input-table-actions',
   )
 }
 
@@ -1785,7 +1803,7 @@ function rowClass(row: TableRowNode) {
                   :row="row.data"
                   :index="row.index"
                   :items="[cellSchema(col, row)]"
-                  :field-errors="rowErrors[row.path]"
+                  :field-errors="rowFieldErrors(row.path)"
                   :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                   :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
                   :super-data="parentData"
@@ -1845,7 +1863,7 @@ function rowClass(row: TableRowNode) {
                 :row="row.data"
                 :index="row.index"
                 :items="[cellSchema(col, row)]"
-                :field-errors="rowErrors[row.path]"
+                  :field-errors="rowFieldErrors(row.path)"
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
                 :super-data="parentData"
@@ -1907,7 +1925,7 @@ function rowClass(row: TableRowNode) {
                 :key="`${row.id}-op`"
                 :row="row.data"
                 :index="row.index"
-                :field-errors="rowErrors[row.path]"
+                :field-errors="rowFieldErrors(row.path)"
                 :persist="isPendingRow(row) ? () => undefined : persistCurrent"
                 :on-radio-change="(ctx) => handleRadioChange(row, ctx)"
                 :super-data="parentData"
