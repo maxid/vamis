@@ -6,6 +6,7 @@ import { dataMapping } from './utils/data-mapping'
 
 export interface OverlayLayerState {
   key: number
+  level?: number
   schema: SchemaObject
   data: PlainObject
   loading: boolean
@@ -71,6 +72,7 @@ export const OverlayKey: InjectionKey<OverlayApi> = Symbol('vamis-overlay')
 
 interface OverlayFrame {
   key: number
+  level?: number
   schema: SchemaObject
   data: PlainObject
   loading: boolean
@@ -105,6 +107,7 @@ function frameData(schema: SchemaObject, parent: PlainObject | undefined, incomi
 function layerState(frame: OverlayFrame): OverlayLayerState {
   return {
     key: frame.key,
+    level: frame.level,
     schema: frame.schema,
     data: frame.data,
     loading: frame.loading,
@@ -169,6 +172,7 @@ export function createOverlay(): OverlayApi {
       state.seq += 1
       dialogs.push({
         key: state.seq,
+        level: dialogs.length + drawers.length + 1,
         schema,
         data: frameData(schema, dialogs.at(-1)?.data, data),
         loading: false,
@@ -187,6 +191,7 @@ export function createOverlay(): OverlayApi {
       state.seq += 1
       drawers.push({
         key: state.seq,
+        level: dialogs.length + drawers.length + 1,
         schema,
         data: frameData(schema, drawers.at(-1)?.data, data),
         loading: false,

@@ -40,6 +40,7 @@ describe('overlay stack', () => {
     api.openDrawer({ title: '右' })
     api.openDrawer({ title: '再一层' })
     expect(api.state.drawer?.title).toBe('再一层')
+    expect(api.state.drawers?.map((layer) => layer.level)).toEqual([1, 2])
     api.closeDrawer()
     expect(api.state.drawer?.title).toBe('右')
     api.close()
@@ -99,7 +100,7 @@ describe('overlay stack', () => {
   it('remounts overlay body when seq changes', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const host = readFileSync(resolve(here, '../../vamis/src/OverlayHost.vue'), 'utf8')
-    expect(host).toContain('overlay?.state.seq')
+    expect(host).toContain(':key="`${layer.key}-${i}`"')
     expect(host).toContain('RowValueHost')
     expect(host).toContain('setValue')
   })

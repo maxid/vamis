@@ -564,6 +564,23 @@
   --z-tooltip: 1600;
   --z-toast: 2000;
   --modal-overlay-bg: rgba(0, 0, 0, 0.7);
+  /* Amis 6.13 Drawer cxd 配方（`_drawer.scss` + `_components.scss` `--Drawer-*` / `--drawer-*`）。 */
+  --drawer-overlay-bg: rgba(0, 0, 0, 0.6);
+  --drawer-bg: var(--card);
+  --drawer-radius: 0px;
+  --drawer-min-size: 120px;
+  --drawer-border-color: var(--colors-neutral-line-9);
+  --drawer-header-border-color: var(--colors-neutral-line-10);
+  --drawer-footer-border-color: var(--colors-neutral-line-10);
+  --drawer-shadow-color: rgba(0, 0, 0, 0.2);
+  --drawer-close-color: var(--colors-neutral-text-2);
+  --drawer-close-hover-color: var(--text-color);
+  --drawer-header-padding-y: 16px;
+  --drawer-header-padding-x: 24px;
+  --drawer-body-padding: 24px;
+  --drawer-footer-padding: 12px;
+  --drawer-footer-button-margin-left: 4px;
+  --drawer-footer-button-margin-right: 0px;
   /* Amis $zindex-spinner-overlay：叠在宿主内容上，不是全局浮层阶梯。 */
   --z-spinner: 11;
   /* 桌面 Toast：Amis `--Toast-bg` / `--Toast-color` 跟主题；移动端是暗底白字，不翻转。 */
@@ -2347,6 +2364,225 @@
     min-height: 0;
     height: 44px;
     flex: 1 1 auto;
+  }
+}
+
+/* Drawer（Amis 6.13 `_drawer.scss` / `_components.scss` + `_button.scss`）：
+   默认档位来自 Amis UI `Drawer.defaultProps.size = 'md'`（500px）；显式 `size: ''` 落 --Drawer-widthBase 400px。
+   尺寸与多级每层 -20px 只在 >=576px 生效（Amis `media-breakpoint-up(sm)`），<576 铺满视口。
+   Vamis SheetContent 原语自带 Tailwind 定位 / gap / padding，这里用更高优先级按侧与档位收口。 */
+[data-slot='sheet-overlay'].vamis-drawer-overlay {
+  background: var(--drawer-overlay-bg);
+  transition: opacity var(--animation-duration) ease-out;
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] {
+  --vamis-drawer-size-width: 400px;
+  --vamis-drawer-size-height: 400px;
+  --vamis-drawer-width: var(--vamis-drawer-size-width);
+  --vamis-drawer-height: var(--vamis-drawer-size-height);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: var(--drawer-radius);
+  background: var(--drawer-bg);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  box-shadow: none;
+  transition: transform var(--animation-duration) ease-in-out;
+  z-index: var(--z-modal);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-state='open'],
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-state='closed'] {
+  animation-duration: var(--animation-duration);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='right'] {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: 100%;
+  height: 100%;
+  min-width: var(--drawer-min-size);
+  border-left: 1px solid var(--drawer-border-color);
+  box-shadow: -10px 0 10px -10px var(--drawer-shadow-color);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='left'] {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  min-width: var(--drawer-min-size);
+  border-right: 1px solid var(--drawer-border-color);
+  box-shadow: 10px 0 10px -10px var(--drawer-shadow-color);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='top'] {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  min-height: var(--drawer-min-size);
+  border-bottom: 1px solid var(--drawer-border-color);
+  box-shadow: 0 10px 10px -10px var(--drawer-shadow-color);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='bottom'] {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  min-height: var(--drawer-min-size);
+  border-top: 1px solid var(--drawer-border-color);
+  box-shadow: 0 -10px 10px -10px var(--drawer-shadow-color);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] [data-slot='sheet-header'] {
+  display: block;
+  flex: 0 0 auto;
+  gap: 0;
+  padding: var(--drawer-header-padding-y) var(--drawer-header-padding-x);
+  background: var(--drawer-bg);
+  border-bottom: 1px solid var(--drawer-header-border-color);
+  border-radius: var(--drawer-radius) var(--drawer-radius) 0 0;
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] [data-slot='sheet-title'] {
+  margin: 0;
+  padding: 0;
+  color: var(--drawer-close-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightMd);
+  line-height: calc(var(--fontSizeBase) * var(--lineHeightBase));
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] .vamis-drawer-body {
+  display: block;
+  flex-basis: 0;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+  padding: 0 var(--drawer-body-padding) var(--drawer-body-padding);
+  overflow: auto;
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] .vamis-drawer-body::before {
+  display: block;
+  height: var(--drawer-body-padding);
+  content: '';
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] [data-slot='sheet-footer'] {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0;
+  margin: 0;
+  padding: var(--drawer-footer-padding);
+  border-top: 1px solid var(--drawer-footer-border-color);
+  border-radius: 0 0 var(--drawer-radius) var(--drawer-radius);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] [data-slot='sheet-footer'] [data-slot='button'] {
+  margin-right: var(--drawer-footer-button-margin-right);
+  margin-left: var(--drawer-footer-button-margin-left);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='right'] [data-slot='sheet-footer'] [data-slot='button'] {
+  margin-right: 4px;
+  margin-left: 16px;
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='left'] [data-slot='sheet-footer'] [data-slot='button'] {
+  margin-right: 0;
+  margin-left: 16px;
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] .vamis-drawer-close {
+  position: absolute;
+  top: var(--drawer-header-padding-y);
+  right: var(--drawer-header-padding-y);
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 12px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  color: var(--drawer-close-color);
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 1;
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] .vamis-drawer-close:hover {
+  color: var(--drawer-close-hover-color);
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'] .vamis-drawer-close svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+}
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='left'] .vamis-drawer-close,
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='top'] .vamis-drawer-close,
+.vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='bottom'] .vamis-drawer-close {
+  top: var(--gap-base);
+  right: var(--gap-base);
+}
+@media (min-width: 576px) {
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-size='xs'] {
+    --vamis-drawer-size-width: 200px;
+    --vamis-drawer-size-height: 200px;
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-size='sm'] {
+    --vamis-drawer-size-width: 300px;
+    --vamis-drawer-size-height: 300px;
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-size='md'] {
+    --vamis-drawer-size-width: 500px;
+    --vamis-drawer-size-height: 500px;
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-size='lg'] {
+    --vamis-drawer-size-width: 800px;
+    --vamis-drawer-size-height: 800px;
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-size='xl'] {
+    --vamis-drawer-size-width: 90%;
+    --vamis-drawer-size-height: 90%;
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='right'],
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='left'] {
+    width: var(--vamis-drawer-width);
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='top'],
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-side='bottom'] {
+    height: var(--vamis-drawer-height);
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-level='2'] {
+    --vamis-drawer-width: calc(var(--vamis-drawer-size-width) - 20px);
+    --vamis-drawer-height: calc(var(--vamis-drawer-size-height) - 20px);
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-level='3'] {
+    --vamis-drawer-width: calc(var(--vamis-drawer-size-width) - 40px);
+    --vamis-drawer-height: calc(var(--vamis-drawer-size-height) - 40px);
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-level='4'] {
+    --vamis-drawer-width: calc(var(--vamis-drawer-size-width) - 60px);
+    --vamis-drawer-height: calc(var(--vamis-drawer-size-height) - 60px);
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-level='5'] {
+    --vamis-drawer-width: calc(var(--vamis-drawer-size-width) - 80px);
+    --vamis-drawer-height: calc(var(--vamis-drawer-size-height) - 80px);
+  }
+  .vamis-drawer-panel[data-vamis-overlay='drawer'][data-vamis-drawer-level='6'] {
+    --vamis-drawer-width: calc(var(--vamis-drawer-size-width) - 100px);
+    --vamis-drawer-height: calc(var(--vamis-drawer-size-height) - 100px);
   }
 }
 

@@ -131,15 +131,6 @@ function cssLen(value: unknown): string {
   return String(value)
 }
 
-const DRAWER_LEN: Record<string, string> = {
-  '': '400px',
-  xs: '200px',
-  sm: '300px',
-  md: '500px',
-  lg: '800px',
-  xl: '90%',
-}
-
 export function overlayFrameStyle(
   schema: unknown,
   kind: 'dialog' | 'drawer',
@@ -164,22 +155,12 @@ export function overlayFrameStyle(
   }
   const position = String(rec.position || '')
   const vertical = position === 'top' || position === 'bottom'
-  const size = String(rec.size ?? '')
-  const len = DRAWER_LEN[size] || DRAWER_LEN['']
+  // Amis `Drawer.getDrawerStyle()`：width 只给 left/right，height 只给 top/bottom；
+  // 尺寸档位（xs–xl / 空 / md 默认）与多级递减由 CSS 处理，内联只放作者显式宽高。
   if (vertical) {
-    style.height = len
-    style.maxHeight = len
-  } else {
-    style.width = len
-    style.maxWidth = len
-  }
-  if (rec.width != null && rec.width !== '') {
+    if (rec.height != null && rec.height !== '') style.height = cssLen(rec.height)
+  } else if (rec.width != null && rec.width !== '') {
     style.width = cssLen(rec.width)
-    style.maxWidth = cssLen(rec.width)
-  }
-  if (rec.height != null && rec.height !== '') {
-    style.height = cssLen(rec.height)
-    style.maxHeight = cssLen(rec.height)
   }
   return style
 }
