@@ -43,7 +43,7 @@ Cards 是“列表数据 → 卡片网格”的容器：它自己管理本地行
 
 ## 2. 复杂度
 
-- 等级：**XL 特重**（Amis `Cards.tsx` 1318 行；Vamis 500 行）
+- 等级：**XL 特重**（Amis `Cards.tsx` 1318 行；Vamis 约 550 行）
 - 依赖：`card`、`list`、`popOver`
 - 风险：选择/拖拽/本地修改/CRUD host 四套状态叠加
 
@@ -65,22 +65,23 @@ Cards 是“列表数据 → 卡片网格”的容器：它自己管理本地行
 | `selectable` / `multiple` / `checkOnItemClick` | 选择 | host 优先；本地回退 |
 | `draggable` | 拖拽 | initDrag 后启用；清选择 |
 | `header` / `footer` / `title` | 头尾 | SchemaNode/模板 |
-| `itemClassName` | 单卡 class | 按行动态；当前像素级未核 |
+| `itemClassName` | 单卡 class | 默认 `Grid-col--xs12 Grid-col--sm6 Grid-col--md4 Grid-col--lg3`；`columnsCount` 覆盖；瀑布流映射成 `column-count`；像素级已核 |
 | `hideQuickSaveBtn` | 未保存条 | 关闭后自行提交/放弃 |
 | `checkAll` / `hideCheckToggler` | 全选/勾选列 | 与 Card 勾选一致 |
 | `placeholder` | 空态 | 文本或 SchemaNode |
 
 ### 3.3 事件
 
-已接：`selectedChange`、`selected`、`rowClick`、`orderChange`。
+已接：`selectedChange`、`selected`、`rowClick`、`orderChange`、`quickEditSubmit`。
 
 - `selected` / `selectedChange` 携带 selectedItems/unSelectedItems/selectIndexes；
 - `rowClick` 在行点击（非内部控件）派发；
 - `orderChange` 可阻止，阻止后不提交顺序。
+- `quickEditSubmit`：标题栏「提交」或 `submitQuickEdit` 动作派发；`rows` / `rowsDiff` / `rowsOrigin` / `indexes` / `unModifiedItems` 对应 Amis `handleSave` 调 `onSave` 的参数；`preventDefault` 时保留未保存态。
 
 ### 3.4 动作/API
 
-已接：`select` / `selectAll` / `clearAll` / `initDrag` / `cancelDrag` / `setValue`（含 index/condition）。
+已接：`select` / `selectAll` / `clearAll` / `initDrag` / `cancelDrag` / `setValue`（含 index/condition）/ `submitQuickEdit`（仅当有修改时派发 `quickEditSubmit`，未阻止则清空 origin 标记）。
 
 组件 API：`getData()`（items/rows/total/selectedItems）、`setData(values, replace, index, condition)`。
 
@@ -92,7 +93,7 @@ Cards 是“列表数据 → 卡片网格”的容器：它自己管理本地行
 |---|---|
 | [`Cards.vue`](../../../../packages/vamis/src/renderers/Cards.vue) | 数据/选择/拖拽/未保存/CRUD host/API |
 | [`Card.vue`](../../../../packages/vamis/src/renderers/Card.vue) | 单卡标题/媒体/描述/工具条/操作/勾选 |
-| ``cards.ts`` | card schema/title/masonry/placeholder/select 纯函数 |
+| [`card.ts`](../../../../packages/vamis-core/src/utils/card.ts) | card schema/title/media/masonry/placeholder/select 纯函数；`cardsItemClassName` / `cardsMasonryClassName` |
 | [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | cards 网格/卡片/未保存条 token |
 
 ### 4.2 状态
@@ -118,15 +119,16 @@ source/items ──> rows（localRows 优先）──> selectedList
 ## 5. 样式与边界
 
 - 默认类：`.vamis-cards`、`.vamis-cards-wrap`、`.vamis-cards-item`、`.vamis-cards-title/toolbar/actions`、`.vamis-card-drag` 等。
-- 网格/卡片/未保存条走 token；无 `<style>`。
+- 网格/卡片/未保存条走 token；无 `<style>`。Cards 网格对齐 Amis `.Grid`：≥576 `display:flex` + 8px 负边距 + `Grid-col--*` 分栏（项左右 8px padding）；瀑布流由 `Grid-col--*` 映射 `vamis-cards--masonry-{bp}N` 列数类。
+- Card 字段内 QuickEdit：Amis `Card-item-field` 把按钮放在 FormItem 之后；Vamis 在 `.vamis-card-fieldValue` 补齐同等 24px 间距、Static 的 5.5px 上下 padding 与 ≤767px 的零 padding / 去底线（`.vamis-form-static` 最小高 0）。
 - themeCss / wrapperCustomStyle：根 `.vamis-cards-wrap` 挂 `baseControlClassName-{id}` + `wrapperCustomStyle-{id}`，由共享 CustomStyle 管道注入（2026-12-20）。
 - 瀑布流（masonry）不能用固定高度假装；窄屏/深色/悬停/选中态单独核。
 
 ## 6. 当前状态与缺口
 
-- 已对齐：基本用法、CRUD 勾选/批量/全选、瀑布流 h-stretch/cover、属性/事件/动作主路径、未保存条、拖拽、跳转/操作。
-- 缺：`submitQuickEdit`、`itemClassName` 像素级栅格；Card 视觉深度另篇（themeCss / wrapperCustomStyle 已接共享管道，2026-12-20）。
-- 对照：桌面 **4/10**（P0 0；6 条为字号首文本采样 / Amis 侧异步未渲染噪声）。Card 点击勾选、全选、「查看选中」弹框与 Amis 实测一致；深色 / 375 已核。
+- 已对齐：基本用法、CRUD 勾选/批量/全选、瀑布流 h-stretch/cover、属性/事件/动作主路径、未保存条、拖拽、跳转/操作、`submitQuickEdit` + `quickEditSubmit`、`itemClassName` 默认/自定义/`columnsCount`/瀑布流映射、Card 字段 QuickEdit 盒模型。
+- 缺：`affixHeader` / `affixFooter` / `itemCheckableOn` / `itemDraggableOn`；Card 视觉深度另篇（themeCss / wrapperCustomStyle 已接共享管道，2026-12-20）。
+- 对照：桌面 / 移动 **6/13**（P0 0；7 条均为 Amis 侧 `rendered:false` 探针噪声：quick-edit 与 service 驱动的动作示例）。真实双站桌面 / 移动 × 浅 / 深：8 次页面会话、6 组同 schema 场景（基本 / CRUD cards / 瀑布流 / 瀑布流 itemClassName / 自定义栅格 / 快速编辑），结构与高度核验见 [双站验证规格](../../../superpowers/specs/component/display/2026-12-22-cards-grid-quickedit-dual-site-verify.md)。
 
 ## 7. 验收计划与完成度
 
@@ -136,14 +138,15 @@ source/items ──> rows（localRows 优先）──> selectedList
 - [x] Vamis Cards / Card / cards 工具已定位
 - [x] 复杂度、依赖、集成面已盘点
 - [x] schema 属性 / 默认值逐项核对
-- [x] 事件 / 动作逐项核对（selectedChange / rowClick / orderChange、select / selectAll / clearAll / initDrag / setValue）
+- [x] 事件 / 动作逐项核对（selectedChange / rowClick / orderChange / quickEditSubmit、select / selectAll / clearAll / initDrag / setValue / submitQuickEdit）
 - [x] 边界用例逐项核对
 - [x] 组件页活示例运行、无 console error
-- [x] `pnpm test`（Cards 相关，全量 1769 通过）
+- [x] `pnpm test`（全量 1936 通过；Cards 新增 core 2 / SDK 4）
 - [x] `pnpm typecheck` 0
-- [x] `pnpm compare --page cards` 桌面（4/10，P0 0）
-- [x] `pnpm compare --page cards --mobile`（4/10，P0 0）
+- [x] `pnpm compare --page cards` 桌面（6/13，P0 0）
+- [x] `pnpm compare --page cards --mobile`（6/13，P0 0）
 - [x] 深色 / 375px 窄屏
+- [x] `itemClassName` 像素级栅格双站实测、QuickEdit 提交回归
 
 ### 验收重点
 
@@ -155,8 +158,8 @@ source/items ──> rows（localRows 优先）──> selectedList
 
 ## 8. 后续
 
-1. 补 `submitQuickEdit` 与 itemClassName 像素级栅格。
-2. Card 单卡深化单独做，不与 Cards 数据状态混刀。
+1. 补 `affixHeader` / `affixFooter` / `itemCheckableOn` / `itemDraggableOn`，再把 Cards 推向 90%+（80% 已双站逐章核过）。
+2. Card 单卡深化（`media.isLive` 待 `video` 直播栈）单独做，不与 Cards 数据状态混刀。
 
 ---
 

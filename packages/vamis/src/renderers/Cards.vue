@@ -9,7 +9,9 @@ import {
   cardsFooter,
   cardsHeader,
   cardsHideCheckToggler,
+  cardsItemClassName,
   cardsMasonry,
+  cardsMasonryClassName,
   cardsMultiple,
   cardsPlaceholder,
   cardsPlaceholderNode,
@@ -76,14 +78,23 @@ const checkOnItemClick = computed(() => cardsCheckOnItemClick(props.schema))
 const hideCheckToggler = computed(() => cardsHideCheckToggler(props.schema))
 const multiple = computed(() => cardsMultiple(props.schema))
 const checkAll = computed(() => cardsCheckAll(props.schema))
-const colsStyle = computed(() => {
-  if (!columnsCount.value) return undefined
-  return { '--cards-cols': String(columnsCount.value) } as Record<string, string>
-})
 const headerClass = computed(() => resolveClassName(props.schema.headerClassName, props.data || {}))
 const footerClass = computed(() => resolveClassName(props.schema.footerClassName, props.data || {}))
+const masonryClass = computed(() => {
+  if (!masonry.value) return ''
+  const raw = props.schema.itemClassName
+  const base =
+    columnsCount.value > 0 || raw == null || typeof raw === 'string'
+      ? cardsItemClassName(props.schema)
+      : String(resolveClassName(raw, props.data || {}) || '')
+  return cardsMasonryClassName(base)
+})
 function itemClass(row: Record<string, any>, index: number) {
-  return resolveClassName(props.schema.itemClassName, { ...(props.data || {}), ...row, index })
+  const raw = props.schema.itemClassName
+  if (columnsCount.value > 0 || raw == null || typeof raw === 'string') {
+    return cardsItemClassName(props.schema)
+  }
+  return resolveClassName(raw, { ...(props.data || {}), ...row, index })
 }
 
 function rowKey(row: Record<string, any>) {
@@ -320,7 +331,14 @@ const showCheckAllBtn = computed(
 )
 const showHeaderCheckAll = computed(() => showCheckAllBtn.value)
 const showFooterCheckAll = computed(() => showCheckAllBtn.value)
-const modifiedCount = computed(() => (localRows.value || []).filter(rowIsModified).length)
+const modifiedRows = computed(() => {
+  const out: Array<{ row: Record<string, any>; index: number }> = []
+  ;(localRows.value || []).forEach((row, index) => {
+    if (rowIsModified(row)) out.push({ row, index })
+  })
+  return out
+})
+const modifiedCount = computed(() => modifiedRows.value.length)
 const showQuickSave = computed(() => modifiedCount.value > 0 && props.schema.hideQuickSaveBtn !== true)
 const unsaved = computed(() => showQuickSave.value || moved.value > 0)
 
@@ -340,9 +358,35 @@ async function saveOrder() {
   dragging.value = false
 }
 
-function saveModified() {
-  if (!localRows.value) return
-  localRows.value = localRows.value.map((row) => stampOrigin(row))
+async function submitQuickEdit() {
+  const list = localRows.value
+  const modified = modifiedRows.value
+  if (!list || !modified.length) return
+  const rows = modified.map(({ row }) => dataOf(row))
+  const rowsDiff = modified.map(({ row }) => {
+    const origin = originOf(row) || {}
+    const diff: Record<string, any> = {}
+    for (const key of Object.keys(row)) {
+      if (!Object.is(row[key], origin[key])) diff[key] = row[key]
+    }
+    return diff
+  })
+  const rowsOrigin = modified.map(({ row }) => dataOf(originOf(row) || {}))
+  const indexes = modified.map(({ index }) => index)
+  const modifiedIndexes = new Set(indexes)
+  const unModifiedItems = list
+    .filter((_, index) => !modifiedIndexes.has(index))
+    .map((row) => dataOf(row))
+  const { event, ctx } = eventCtx('quickEditSubmit', {
+    rows,
+    rowsDiff,
+    rowsOrigin,
+    indexes,
+    unModifiedItems,
+  })
+  await runOnEvent(props.schema, 'quickEditSubmit', ctx)
+  if (event.prevented) return
+  localRows.value = (localRows.value || list).map((row) => stampOrigin(row))
 }
 
 function resetModified() {
@@ -402,6 +446,8 @@ const cardsApi = {
         args.index,
         args.condition,
       )
+    } else if (type === 'submitQuickEdit') {
+      await submitQuickEdit()
     }
   },
 }
@@ -422,7 +468,7 @@ onBeforeUnmount(() => {
   >
     <div v-if="showQuickSave" class="vamis-cards-title">
       当前有 {{ modifiedCount }} 条记录修改了内容, 但并没有提交。请选择:
-      <Button type="button" size="xs" variant="success" class="m-l-sm" @click="saveModified">
+      <Button type="button" size="xs" variant="success" class="m-l-sm" @click="submitQuickEdit">
         <VamisIcon name="check" class="icon m-r-xs" />
         提交
       </Button>
@@ -466,11 +512,7 @@ onBeforeUnmount(() => {
       v-if="rows.length"
       ref="bodyEl"
       class="vamis-cards"
-      :class="{
-        'is-masonry': masonry,
-        'is-count': columnsCount > 0,
-      }"
-      :style="colsStyle"
+      :class="[masonryClass, { 'is-masonry': masonry }]"
     >
       <div v-for="(row, i) in rows" :key="i" class="vamis-cards-item" :class="itemClass(row, i)">
         <RowValueHost isolate-names @change="onRowChange(row, $event)">

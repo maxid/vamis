@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { cardsItemClassName, cardsMasonryClassName } from '../src/utils/card'
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => readFileSync(resolve(here, rel), 'utf8')
 describe('cards', () => {
@@ -20,7 +21,12 @@ describe('cards', () => {
       'showFooterCheckAll',
       'vamis-cards-actions',
       'headerToolbar',
-      'gap: 12px',
+      'Grid-col--xs12',
+      'Grid-col--sm6',
+      'vamis-cards--masonry',
+      'quickEditSubmit',
+      'submitQuickEdit',
+      'unModifiedItems',
       "runOnEvent(props.schema, 'selectedChange'",
       "runOnEvent(props.schema, 'rowClick'",
       'RowValueHost',
@@ -48,6 +54,8 @@ describe('cards', () => {
     for (const h of [
       '## 基本用法',
       '## 当 cards 在 crud 中且配置了批量操作按钮时可点选',
+      '## 自定义栅格',
+      '## 快速编辑与提交',
       '## 瀑布流布局',
       '## 属性表',
       '## 事件表',
@@ -60,5 +68,38 @@ describe('cards', () => {
       'h-stretch',
     ])
       expect(doc).toContain(h)
+  })
+
+  it('computes Cards itemClassName like Amis itemFinalClassName', () => {
+    expect(cardsItemClassName({ type: 'cards' })).toBe(
+      'Grid-col--xs12 Grid-col--sm6 Grid-col--md4 Grid-col--lg3',
+    )
+    expect(cardsItemClassName({ type: 'cards', itemClassName: 'Grid-col--xs6 Grid-col--sm4' })).toBe(
+      'Grid-col--xs6 Grid-col--sm4',
+    )
+    expect(cardsItemClassName({ type: 'cards', itemClassName: '' })).toBe('')
+    expect(cardsItemClassName({ type: 'cards', itemClassName: { 'Grid-col--xs6': 'this.ok' } })).toBe('')
+    expect(cardsItemClassName({ type: 'cards', columnsCount: 3 })).toBe('Grid-col--sm4')
+    expect(cardsItemClassName({ type: 'cards', columnsCount: 5, itemClassName: 'Grid-col--xs6' })).toBe(
+      'Grid-col--sm2',
+    )
+    expect(
+      cardsItemClassName({ type: 'cards', masonryLayout: true, columnsCount: 3, itemClassName: 'Grid-col--xs6' }),
+    ).toBe('Grid-col--xs4 Grid-col--sm4 Grid-col--md4 Grid-col--lg4')
+    expect(
+      cardsItemClassName({
+        type: 'cards',
+        masonryLayout: true,
+        itemClassName: 'Grid-col--xs6 Grid-col--sm4 Grid-col--md3',
+      }),
+    ).toBe('Grid-col--xs6 Grid-col--sm4 Grid-col--md3')
+  })
+
+  it('maps masonry grid-column classes onto Vamis masonry column classes', () => {
+    expect(cardsMasonryClassName('Grid-col--xs6 Grid-col--sm4 Grid-col--md3')).toBe(
+      'vamis-cards--masonry-xs6 vamis-cards--masonry-sm4 vamis-cards--masonry-md3',
+    )
+    expect(cardsMasonryClassName('Grid-col--xs12 my-card')).toBe('vamis-cards--masonry-xs12 my-card')
+    expect(cardsMasonryClassName('')).toBe('')
   })
 })
