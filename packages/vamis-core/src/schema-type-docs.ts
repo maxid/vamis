@@ -61,8 +61,8 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
   service: doc(
     'Service 功能型容器',
     '功能',
-    '独立数据域。api 拉数；schemaApi 把返回 data 当子 schema。',
-    '常用：api、schemaApi、body、data、initFetch。',
+    '独立数据域。api 拉数；schemaApi 把返回 data 当子 schema（支持 jsonp: / js:）。',
+    '常用：api、schemaApi、body、data、initFetch、ws。',
   ),
   nav: doc(
     'Nav 导航',
@@ -70,6 +70,7 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
     '链接列表。默认 stacked；source 动态；children 多级。',
     '常用：links、stacked、source、unfolded。',
   ),
+  navigation: doc('Navigation 导航别名', '功能', 'nav 的别名，同一渲染器。'),
   'anchor-nav': doc(
     'AnchorNav 锚点导航',
     '功能',
@@ -135,6 +136,7 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
   uuid: doc('UUID 随机 ID', '数据输入', '自动生成唯一 id。'),
   'matrix-checkboxes': doc('MatrixCheckboxes 矩阵勾选', '数据输入', '行列矩阵多选。'),
   'nested-select': doc('NestedSelect 级联选择器', '数据输入', '树形级联下拉。'),
+  'cascader-select': doc('CascaderSelect 级联选择器', '数据输入', 'NestedSelect 变体，复用多列级联选择。'),
   'input-number': doc('InputNumber 数字输入', '数据输入', '数字输入。步进、精度、单位、大数、enhance。'),
   'input-password': doc('InputPassword 密码', '数据输入', '密码输入。'),
   picker: doc('Picker 列表选择器', '数据输入', '弹层从列表多选。'),
@@ -255,6 +257,8 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
   'list-item': doc('ListItem 列表项', '数据展示', '列表里的单条。'),
   'flex-item': doc('FlexItem 弹性子项', '布局', 'Flex 的子项，可配 grow。'),
   cell: doc('Cell 单元格', '数据展示', '表格/属性单元格。'),
+  'cell-field': doc('CellField 单元格字段', '数据展示', 'cell 的别名，同一渲染器。'),
+  'card-item-field': doc('CardItemField 卡片字段', '数据展示', 'cell 的别名，同一渲染器。'),
   'users-select': doc('UsersSelect 人员选择', '数据输入', '搜索并选择人员。'),
   'icon-picker': doc('IconPicker 图标选择', '数据输入', '从图标列表挑选。'),
 }

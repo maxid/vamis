@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1–12/auto、gap、align/valign、列 class/style、列 mode/horizontal。全部章节已双站核过（桌面 / 移动 56/56，P0 0）；余 themeCss。
+Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1–12/auto、gap、align/valign、列 class/style、列 mode/horizontal。全部章节已双站核过（桌面 / 移动 56/56，P0 0）；themeCss / wrapperCustomStyle 经共享 CustomStyle 管道接入（2026-12-20）。
 
 ## 1. 边界与优先级（先读）
 
@@ -23,7 +23,7 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 - 列 class/style/嵌套 grid
 - gap/align/valign 组合
 - 窄屏/深色
-- 列 mode/horizontal 继承、themeCss（未接）
+- 列 mode/horizontal 继承、themeCss/wrapperCustomStyle（已接共享管道，2026-12-20）
 
 ### 优先级
 
@@ -43,7 +43,7 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 | `gap` / `align` / `valign` | 布局 | 已接 |
 | 列 class/style | 覆盖 | 已接 |
 | 列 `mode` / `horizontal` | 列内表单继承 | 已接 |
-| themeCss | 目标 | 未接 |
+| themeCss / wrapperCustomStyle | 根 + 列；列 wrapper 类按 Amis 以列 themeCss 判定 | 已接共享管道（2026-12-20） |
 
 ## 4. 架构
 
@@ -55,10 +55,11 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 ## 5. 样式
 
 - data-col/gap/align token；无 `<style>`；窄屏/深色单独核。
+- 默认列/gap 规则包 `:where([data-vamis-grid])`，与 Amis `.cxd-Grid-col--*` 同级，themeCss 单类可覆盖列左右 padding / 列宽。
 
 ## 6. 缺口
 
-`themeCss`（列内表单 `mode` / `horizontal` 已接）。
+`themeCss` / `wrapperCustomStyle` 已接共享管道（2026-12-20）；本轮只核销 themeCss，不据此改百分比（列内表单 `mode` / `horizontal` 已接）。
 
 ## 7. 验收
 
@@ -81,7 +82,7 @@ Grid 当前是**响应式列容器**（58 行）：columns/body、列宽档位 1
 
 ## 8. 后续
 
-补 themeCss；响应式宽度继续用 token，不写死。
+响应式宽度继续用 token，不写死；themeCss 已接共享管道（2026-12-20）。
 
 ---
 

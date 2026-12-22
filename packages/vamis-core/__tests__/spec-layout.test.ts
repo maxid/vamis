@@ -21,6 +21,8 @@ const GLOBAL_SPECS = [
   '2026-10-24-sdk-compare-report.md',
   '2026-11-15-vamis-style-standard.md',
   '2026-12-03-vamis-amis-hoc-mapping.md',
+  '2026-12-20-type-alias-registration-verify.md',
+  '2026-12-20-vamis-custom-style-theme-css.md',
 ]
 
 const COMPONENT_CATEGORIES = new Set([

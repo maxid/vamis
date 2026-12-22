@@ -6,6 +6,8 @@ import {
   eachList,
   eachPlaceholder,
   eachRowData,
+  useCustomStyle,
+  type CustomStyleClassName,
   type SchemaObject,
 } from '@vamis/core'
 
@@ -16,6 +18,12 @@ const props = defineProps<{
 
 const list = computed(() => eachList(props.schema, props.data))
 const placeholder = computed(() => eachPlaceholder(props.schema))
+const EACH_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'baseControlClassName' },
+]
+const { themeClass } = useCustomStyle(() => props.schema, {
+  classNames: EACH_CUSTOM_STYLE_CLASSES,
+})
 
 function nodesFor(item: unknown, index: number) {
   return eachItemNodes(props.schema, item, index)
@@ -27,7 +35,11 @@ function rowData(item: unknown, index: number) {
 </script>
 
 <template>
-  <div data-vamis-each class="vamis-each">
+  <div
+    data-vamis-each
+    class="vamis-each"
+    :class="themeClass('baseControlClassName')"
+  >
     <template v-if="list.length">
       <template v-for="(item, i) in list" :key="i">
         <SchemaRenderer

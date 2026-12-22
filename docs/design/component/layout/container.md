@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Container 是**布局/包装容器**：body 子 schema、wrapperComponent 白名单、wrapperBody、bodyClassName、可选作者 style。协议简单但边界清楚：div 默认 `display: contents` 扁平化，非 div 才成为真实语义容器。
+Container 是**布局/包装容器**：body 子 schema、wrapperComponent 白名单、wrapperBody、bodyClassName、可选作者 style。协议简单但边界清楚：div 默认 `display: contents` 扁平化，非 div 才成为真实语义容器。themeCss / wrapperCustomStyle 经共享 CustomStyle 管道接入（2026-12-20），默认 div 皮肤落 body 实际盒子。
 
 ## 1. 边界与优先级（先读）
 
@@ -42,6 +42,7 @@ Container 是**布局/包装容器**：body 子 schema、wrapperComponent 白名
 | `wrapperBody` | 内层包装 | 已接 |
 | `bodyClassName` | 内层类 | 已接 |
 | `style` | 作者样式 | 透传 |
+| `themeCss` / `wrapperCustomStyle` | 共享 CustomStyle 管道 | 已接（2026-12-20） |
 
 ## 4. 架构
 
@@ -58,11 +59,12 @@ tag=div → display:contents；其它 → 真实标签
 ## 5. 样式
 
 - 根 div 扁平；非 div w-full；bodyClassName 只内层；无 `<style>`。
+- themeCss/wrapperCustomStyle 经共享管道：默认 div 外壳 `display:contents` 时落 `.vamis-container-body`；非 div 落外层；`wrapperBody:false` 且有皮肤时外壳成为真实盒子（对齐 Amis Container 根盒）。
 - 嵌套/窄屏/深色单独核。
 
 ## 6. 缺口
 
-无功能缺口；深色/嵌套盒模型可继续核。
+无功能缺口；themeCss / wrapperCustomStyle 已接共享管道（2026-12-20）；深色/嵌套盒模型可继续核。
 
 ## 7. 验收
 

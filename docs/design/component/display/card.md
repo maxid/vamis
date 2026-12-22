@@ -67,7 +67,7 @@ Card 是单卡展示组件，也是 Cards 的行渲染器。它负责**单卡外
 | `selectable` / `checkOnItemClick` / `selected` | 勾选 | Cards 上下文优先 |
 | `useCardLabel` | 标签模式 | 字段 label 展示 |
 | `highlight` / `secondary` | 强调/次要 | 样式状态 |
-| `themeCss` / `className` | 作者覆盖 | themeCss 未完整 |
+| `themeCss` / `className` | 作者覆盖 | Amis Card 源码无 themeCss（不计缺口）；className 已接 |
 
 ### 3.3 事件/动作
 
@@ -109,12 +109,12 @@ click → isInteractive? return
 - 默认类：`.vamis-card`、`is-link`、`is-checked`、`is-media-*`、`.vamis-card-media`、`.vamis-card-actions`、`.vamis-card-toolbar`。
 - 卡内间距/圆角/头像/媒体/工具栏走 token；无 `<style>`。
 - 窄屏卡宽/媒体比例/长文本；深色选中/悬停/修改态单独核。
-- 作者 className/themeCss 不替代默认皮肤。
+- 作者 className 不替代默认皮肤；Amis `Card.tsx` 无 `themeCss`（仅 `Cards` 支持），Card 不接 themeCss 字段。
 
 ## 6. 当前状态与缺口
 
 - 已对齐：header/avatar/title/subtitle/description、media、body/fields、toolbar/actions、href/itemAction、勾选/修改态、label 模式。
-- 缺：`themeCss`；`media.isLive` 需直播栈（mpegts/HLS），标未接；部分单元格/标签样式像素级。
+- `themeCss` 为 Amis Card 源码没有的字段（已核 `Card.tsx`，不计缺口）；缺 `media.isLive`（需直播栈 mpegts/HLS）与部分单元格/标签样式像素级。
 - 对照：桌面 / 移动 **6/11**（P0 0；5 条均为探针噪声——input-number `named` 与 dropdown 子按钮懒渲染）。深色 / 375 已核。
 
 ## 7. 验收计划与完成度
@@ -144,7 +144,7 @@ click → isInteractive? return
 
 ## 8. 后续
 
-1. themeCss / 像素级字段样式单独立项；`media.isLive` 需直播栈。
+1. 像素级字段样式单独立项；`media.isLive` 需直播栈（Amis Card 源码无 `themeCss`）。
 2. 与 Cards 的边界测试：同一 Card 在列表/独立两种上下文（深色 / 375 已核）。
 
 ---

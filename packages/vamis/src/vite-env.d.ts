@@ -21,3 +21,12 @@ declare module 'sortablejs' {
     destroy(): void
   }
 }
+
+/**
+ * exceljs 只在点击导出时动态 import，这里只声明用到的点；避免把 exceljs 的
+ * @types/node@14 全局声明拉进 playground 的 `vue-tsc`（与 Vite 的 @types/node 冲突）。
+ */
+declare module 'exceljs' {
+  const ExcelJS: any
+  export default ExcelJS
+}

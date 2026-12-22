@@ -553,3 +553,94 @@ export function tableAutoFillHeight(schema: unknown): { enabled: boolean; height
     maxHeight: Number.isFinite(maxHeight) && maxHeight > 0 ? maxHeight : undefined,
   }
 }
+
+/**
+ * Amis `store/table.ts` 的 Row id：`getEntryId ? getEntryId(item, index) : item.__id ?? guid()`。
+ * 普通 Table 没有 `getEntryId`（只有 InputTable 传），所以 `reUseRow: 'match'` 能匹配的只有带 `__id` 的行。
+ */
+export function tableReuseRowId(row: unknown): string | undefined {
+  const id = asRecord(row).__id
+  return id == null ? undefined : String(id)
+}
+
+export interface TableReuseRowPair {
+  /** 刷新前的行对象：`carryId(from, to)` 把内部行 id 带过去。 */
+  from: PlainObject
+  /** 刷新后的行对象。 */
+  to: PlainObject
+}
+
+/**
+ * `reUseRow` 的行配对（对齐 Amis `TableStore.replaceRow`）：
+ * - `index`（没写 / true）：按位置复用顶层行与子行；
+ * - `match`：顶层行按 `__id` 相同配对，命中后子树按位置复用（Amis `Row.replaceChildren`）。
+ */
+export function tableReuseRowPairs(
+  prev: unknown,
+  next: unknown,
+  childrenField = 'children',
+  mode: 'index' | 'match' = 'index',
+): TableReuseRowPair[] {
+  const prevRows = Array.isArray(prev) ? (prev.filter((item) => item && typeof item === 'object') as PlainObject[]) : []
+  const nextRows = Array.isArray(next) ? (next.filter((item) => item && typeof item === 'object') as PlainObject[]) : []
+  const out: TableReuseRowPair[] = []
+
+  if (mode === 'match') {
+    const byId = new Map<string, PlainObject[]>()
+    for (const row of prevRows) {
+      const id = tableReuseRowId(row)
+      if (id == null) continue
+      const queue = byId.get(id)
+      if (queue) queue.push(row)
+      else byId.set(id, [row])
+    }
+    for (const row of nextRows) {
+      const id = tableReuseRowId(row)
+      if (id == null) continue
+      const from = byId.get(id)?.shift()
+      if (!from) continue
+      out.push({ from, to: row })
+      out.push(...tableReuseRowPairs(from[childrenField], row[childrenField], childrenField, 'index'))
+    }
+    return out
+  }
+
+  const length = Math.min(prevRows.length, nextRows.length)
+  for (let i = 0; i < length; i++) {
+    out.push({ from: prevRows[i], to: nextRows[i] })
+    out.push(...tableReuseRowPairs(prevRows[i][childrenField], nextRows[i][childrenField], childrenField, 'index'))
+  }
+  return out
+}
+
+/**
+ * Amis `utils/arraySlice.ts` 的 `arraySlice`：export-excel `rowSlice` 的字符串切片语法。
+ * `1,2,3` / `3:10` / `1,3:10` / `:-1`：范围右端不包含，负数右端从数组末尾数。
+ */
+export function tableExportSlice<T>(array: T[], slice: unknown): T[] {
+  if (typeof slice !== 'string' || !Array.isArray(array)) return array
+  const text = slice.trim()
+  if (!text) return array
+  const parts = text.split(',')
+  const ret: T[] = []
+  const arrayLength = array.length
+  if (!arrayLength) return ret
+  for (const part of parts) {
+    if (part.indexOf(':') === -1) {
+      const index = parseInt(part, 10)
+      if (!Number.isNaN(index) && index < arrayLength) ret.push(array[index])
+      continue
+    }
+    const [start, end] = part.split(':')
+    let startIndex = parseInt(start || '0', 10)
+    if (Number.isNaN(startIndex) || startIndex < 0) startIndex = 0
+    if (startIndex >= arrayLength) continue
+    let endIndex = parseInt(end, 10)
+    if (Number.isNaN(endIndex)) endIndex = arrayLength
+    if (endIndex < 0) endIndex = arrayLength + endIndex
+    if (endIndex < startIndex) continue
+    if (endIndex > arrayLength) endIndex = arrayLength
+    ret.push(...array.slice(startIndex, endIndex))
+  }
+  return ret
+}

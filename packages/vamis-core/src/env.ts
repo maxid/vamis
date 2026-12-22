@@ -15,6 +15,34 @@ export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): Renderer
     translate: (str, data) => makeTranslator(env.locale)(str, data),
     bus: createEventBus(),
     fetcher: defaultFetcher,
+    /** 对齐 Amis `defaultOptions.wsFetcher`：标准 WebSocket，`body` 建连后发送，非 JSON 文本按 `responseKey` 包装。 */
+    wsFetcher(ws, onMessage, onError) {
+      if (!ws) return { close() {} }
+      if (typeof WebSocket === 'undefined') {
+        onError?.(new Error('WebSocket 不可用'))
+        return { close() {} }
+      }
+      const socket = new WebSocket(ws.url)
+      socket.onopen = () => {
+        if (ws.body) socket.send(JSON.stringify(ws.body))
+      }
+      socket.onmessage = (event) => {
+        if (event.data == null || event.data === '') return
+        let data: any
+        try {
+          data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data
+        } catch {
+          /* 非 JSON 文本按 responseKey 回落 */
+        }
+        if (!data || typeof data !== 'object') {
+          const key = ws.responseKey || 'data'
+          data = { [key]: event.data }
+        }
+        onMessage(data)
+      }
+      socket.onerror = (event) => onError?.(event)
+      return { close: () => socket.close() }
+    },
     notify(type, msg, conf?: NotifyConf) {
       pushToast(type, msg, conf)
     },

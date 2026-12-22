@@ -1,6 +1,6 @@
 # Amis 只能 React？我用 Vue 3 重写了整套低代码运行时
 
-> 同一份 schema，185/189 个 Amis type，1771 个测试，2264 条并排对照用例。
+> 同一份 schema，189/189 个 Amis type，1841 个测试，2264 条并排对照用例。
 >
 > 利益相关：我是 Vamis 作者。本文是项目首发文，含完整的限制说明。
 
@@ -14,11 +14,11 @@ Amis 是百度开源的 JSON 低代码框架：用一份 schema 描述后台页�
 
 过去三周，我把这套运行时用 Vue 3 重写了一遍，取名 **Vamis**，今天开源 alpha：
 
-- Amis type 名称覆盖 **185 / 189（97.9%）**，剩 3 个 type 和 `navigation` 1 个别名；
-- 侧栏 155 个组件，**语义平均 65%**，`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；
+- Amis type 名称覆盖 **189 / 189（100.0%）**，遗漏 0；
+- 侧栏 155 个组件，**语义平均 68%**，`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；
 - `VamisRoot`（Vue）和 `vamis.embed`（任意 HTML）两条入口，同一套内核；
 - YAML 与 JSON 双作者态，信封对齐 LCDP IR；
-- 1771 个单测，2264 条 Playwright 并排对照用例；
+- 1841 个单测，2264 条 Playwright 并排对照用例；
 - **alpha，不建议直接上关键生产。**
 
 这篇文章讲三件事：为什么重写而不是封装、怎么保证像 Amis、以及现在还不能做什么。
@@ -170,8 +170,8 @@ app.mount('#app')
 目前的结果：
 
 - 对照目录 **2264** 条；
-- 最新报告为移动专项：**48 例 / 8 过 / 40 败（P0 0，2026-12-06）**；2026-12-15 状态同步未重跑全量对照；
-- 单测 **1771** 个（formula 185 + core 1067 + editor 8 + sdk 511）；
+- 最新报告为移动专项：**1 例 / 1 过 / 0 败（P0 0，2026-12-09）**；2026-12-19 状态同步未重跑全量对照；
+- 单测 **1841** 个（formula 185 + core 1093 + editor 8 + sdk 555）；
 - 桌面与 375 移动端都能跑，对照页可切视口。
 
 这套对照方法论本身也可能是项目除了运行时之外最有价值的产出：它把"像不像"从审美问题变成了可回归的测试问题。
@@ -184,13 +184,13 @@ app.mount('#app')
 
 | 能力 | 状态 | 说明 |
 |------|------|------|
-| 表单 | 75% | 布局、校验、联动、提交、`static`、窄屏 375 |
-| FormItem | 90% | 规则表、`$1`、`validate.*`、`addRule` |
-| CRUD | 65% | 查询、分页、批量、弹窗编辑、切页 Spinner |
-| Table / Table2 | 88% / 70% | Table 主路径与固定列已接；Table2 仍缺固定列等 |
+| 表单 | 95% | 布局、校验、联动、提交、`static`、窄屏 375 |
+| FormItem | 91% | 规则表、`$1`、`validate.*`、`addRule` |
+| CRUD | 73% | 查询、分页、批量、弹窗编辑、切页 Spinner |
+| Table / Table2 | 88% / 72% | Table 主路径与固定列已接；Table2 仍缺固定列等 |
 | 日期 | 92% | 桌面月历 + 移动端滚轮、范围、`minDate` / `maxDate` |
-| Select / Checkbox / InputText | 95% / 90% / 94% | 桌面 + 移动、搜索、多选、分组、树模式、节点 defer |
-| 向导 / Dialog / Drawer / Toast | 50% / 88% / 88% / 100% | 向导仍缺 API 主路径；弹层与 Toast 已推进 |
+| Select / Checkbox / InputText | 100% / 90% / 94% | 桌面 + 移动、搜索、多选、分组、树模式、节点 defer |
+| 向导 / Dialog / Drawer / Toast | 50% / 100% / 88% / 100% | 向导仍缺 API 主路径；弹层与 Toast 已推进 |
 | JS SDK | 90% | `vamis.embed` / `updateSchema` / `updateProps` / `doAction` |
 | 编辑器 | 骨架 | 组件树 / 画布 / 属性 / YAML，无插件市场 |
 | 样式 | 部分 | 辅助类、token、深色；色盘表仍在补 |
@@ -215,7 +215,7 @@ pnpm dev        # http://127.0.0.1:5173
 
 这一节建议所有 alpha 项目都写，而且写在显眼位置。
 
-- **平均语义 65%，不是 100%。** 155 个侧栏组件里只有 `container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；大量布局壳停在 40–70%，不要把「主路径 + 缺 themeCss」说成 80%+。
+- **平均语义 68%，不是 100%。** 155 个侧栏组件里只有 `container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；大量布局壳停在 40–70%，不要把「主路径 + 缺 themeCss」说成 80%+。
 - **还有 3 个 Amis type 和 1 个别名没注册。** 未知 type 会显示占位，不会崩，但也不是实现。
 - **D6 的 combo 独立数据域、D8 的可视化调试面板 / 数据链检查器、D7 的渲染器 API 余项仍缺。** 复杂表单路径值与可视化调试仍不完整。
 - **没有插件市场。** `@vamis/editor` 只是可视化骨架，不是 amis-editor。

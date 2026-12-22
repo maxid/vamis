@@ -21,10 +21,14 @@ export const TYPE_ALIASES: Record<string, string> = {
   'js-editor': 'editor',
   'ts-editor': 'editor',
   'json-schema-editor': 'json-schema',
+  'card-item-field': 'cell',
+  'cell-field': 'cell',
+  'cascader-select': 'nested-select',
   'input-datetime': 'input-date',
   'input-time': 'input-date',
   'input-datetime-range': 'input-date-range',
   'input-password': 'input-text',
+  navigation: 'nav',
   'tabs-transfer-picker': 'tabs-transfer',
 }
 
@@ -80,6 +84,7 @@ export const FORM_ITEM_TYPES = new Set([
   'location-picker',
   'matrix-checkboxes',
   'nested-select',
+  'cascader-select',
   'picker',
   'radio',
   'radios',

@@ -91,7 +91,7 @@ export type ResponseAdaptor = (
 ) => any
 
 export interface ApiObject {
-  method?: 'get' | 'post' | 'put' | 'patch' | 'delete'
+  method?: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'jsonp' | 'js'
   url: string
   data?: PlainObject | string
   headers?: Record<string, string>
@@ -120,6 +120,24 @@ export interface ApiObject {
   /** download 时覆盖文件名；仍建议接口返回 Content-Disposition */
   downloadFileName?: string
 }
+
+/** 对齐 Amis `WsObject`：`ws` 对象形式经 buildApi 后传给 `env.wsFetcher`。 */
+export interface WsObject {
+  url: string
+  responseKey?: string
+  body?: any
+  data?: any
+  method?: ApiObject['method']
+  query?: PlainObject
+  messages?: ApiObject['messages']
+  [key: string]: any
+}
+
+export type WsFetcher = (
+  ws: WsObject,
+  onMessage: (data: any) => void,
+  onError: (error: any) => void,
+) => { close?: () => void } | void
 
 export interface Payload {
   status: number
@@ -201,6 +219,8 @@ export interface EventTrack {
 export interface RendererEnv {
   /** 返回原始响应体；`requestApi` 再 `normalizePayload`。 */
   fetcher: (api: ApiObject, data?: PlainObject) => Promise<unknown>
+  /** 对齐 Amis `env.wsFetcher`：Service 通过它连接 WebSocket。缺省由 `createDefaultEnv` 提供标准实现。 */
+  wsFetcher?: WsFetcher
   notify: (type: NotifyType, msg: string, conf?: NotifyConf) => void
   jumpTo: (to: string, opts?: JumpToOptions) => void
   /** 对齐 Amis `env.updateLocation`。Tabs `hash` 写 `#key`；`replace` 走 `history.replaceState`。 */
@@ -249,6 +269,8 @@ export interface RendererEnv {
   trusted?: boolean
   /** 浮层挂载点。对齐 Amis `env.getModalContainer`，默认 `document.body`。 */
   getModalContainer?: () => HTMLElement | undefined
+  /** 对齐 Amis `env.customStyleClassPrefix`：themeCss / wrapperCustomStyle 规则加前缀（如 `.dark`）。 */
+  customStyleClassPrefix?: string
   /** 对齐 Amis `env.mobileUI`。Remark 等只认这个开关，不要用 768 视口误判。 */
   mobileUI?: boolean
   /**

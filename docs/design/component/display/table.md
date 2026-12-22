@@ -1,6 +1,6 @@
 # Table 表格 · `table` 设计
 
-> 状态：**进行中 88%** · 复杂度：**XL 特重**
+> 状态：**进行中 95%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/table) · Amis：`/zh-CN/components/table`
 > 盘点日期：2026-11-18。本文是**研发设计文档**，不是属性表；完整属性 / 事件 / 动作表以在线文档为准，本文只列实现必须遵守的契约、架构与验收口径。
 > 验收核对：功能 **13 / 15** · 工程 **4 / 8**（2026-11-18，详见 §7；未核项不等于未实现）。
@@ -29,7 +29,7 @@
 4. **行树一致**：选择、展开、合并、总结、动作目标、Footable 都从同一棵 `tree` 派生。子行是否参与合并、选择、拖拽必须显式定义，不能靠“看起来对”。
 5. **测量契约**：`colPx`、sticky offset、`affixReady`、虚拟行高共用同一测量结果；改固定列/吸顶/虚拟窗口必须同时检查另外两者。
 6. **包边界与样式**：渲染器无 `<style>`、无直接 `fetch`；默认皮肤在 `@vamis/ui` 的 token 里；作者 `className` 不能替代默认皮肤。
-7. **未接项隔离**：`reUseRow`、`export-excel`、`quickSaveApi` 是独立刀；不要在样式/交互切片里顺手做。
+7. **未接项隔离**：`quickSaveApi` 仍是独立刀；`reUseRow` / `export-excel` 已在 2026-12-20 补齐（见 §6）。
 
 ### 1.2 边界用例（先写，再实现）
 
@@ -100,7 +100,7 @@
 | `quickEdit`（列级） | boolean / object | false | 单元格编辑；`saveImmediately` 决定是否进修改态 |
 | `hideQuickSaveBtn` | boolean | false | 隐藏“未提交”提示栏 |
 
-**明确未接**：`reUseRow`（Vamis 按行对象/主键稳定识别，不按 `match` 复用）、工具栏 `export-excel` / `export-excel-template`（需要额外 Excel 依赖）。`quickSaveApi` 未实现自动保存；快速编辑只走事件 + 动作。
+**已接**：`reUseRow`（默认按位置复用 / `false` 强制重置 / `match` 按 `__id` 配对）、工具栏 `export-excel` / `export-excel-template`（`exceljs` 按需加载）。**明确未接**：`quickSaveApi` 未实现自动保存（快速编辑只走事件 + 动作）；`persistKey` 只恢复隐藏列、不恢复列顺序。
 
 ### 3.3 列契约（摘要）
 
@@ -225,14 +225,14 @@ propItems ── localRows（setData 覆盖） ──> sourceItems
 
 | 触发 | localRows | dragOrder | pristine | selectedIds | expandedIds | deferLoaded |
 |---|---|---|---|---|---|---|
-| `source` / `items` 变化 | 清空 | 清空 | 清空 | **不主动清空**；新行 id 失效时视为未选 | `initExpanded()` 重算 | **不清空**（已知差异：可能保留旧懒加载标记） |
+| `source` / `items` 变化（深比较变化，或 `reUseRow:false`） | 清空 | 清空 | 清空 | 清空（对齐 Amis `initRows`） | 迁移后仍有效的 id 保留，否则 `initExpanded()` | 清空 |
 | `setData({items})` | 覆盖 | 清空 | 清空 | 不主动清空 | 重算 | 不清空 |
 | 排序 / 搜索 / 过滤 | — | 清空 | — | 保留 | 保留 | — |
 | 开始拖拽 | — | — | — | **清空并派发 selectedChange** | 保留 | — |
 | `orderChange` 提交 | 写入本地顺序 | — | — | 保留 | 保留 | —；同时清空排序/搜索/过滤 |
 | 快速编辑 | — | — | 记录/还原 | 保留 | 保留 | — |
 
-> 选择集合按行 id 保留是当前事实；行对象刷新后 id 失效会静默表现为未选。实现 `reUseRow` 时必须明确是否迁移这些 id。
+> 选择集合按行 id 保存。数据源刷新时对齐 Amis `initRows` 清空选中；展开 id 按 `reUseRow` 迁移（默认按位置 / `match` 按 `__id`），仍有效时保留，否则回到 `initExpanded()`。
 
 ### 4.6 样式与视觉
 
@@ -267,19 +267,26 @@ propItems ── localRows（setData 覆盖） ──> sourceItems
 
 ## 6. 未接项设计（给下一刀）
 
-### reUseRow: 'match'
+### reUseRow（2026-12-20 已实现）
 
-主仓当前未接（默认按行对象 WeakMap 识别，不做业务主键匹配）。隔离 worktree 的实践结论，建议按以下语义落地：
+真实契约以 Amis 6.13.0 `TableStore.initRows / replaceRow / syncRows` 为准（不是早期猜测的 `primaryField`）：
 
-- 匹配键：`schema.primaryField`，默认 `id`，支持点路径；主键字符串化比较（`1` 与 `'1'` 同一行）；空 / 对象 / 数组主键不匹配。
-- 匹配范围：顶层行 + `childrenColumnName` 子行递归；重复主键按遍历顺序一一配对。
-- 命中后：通过 `carryId(previous, next)` 沿用内部行 id；保留 selection / expanded 中仍有效的 id；清空 `localRows` / `dragOrder` / `pristine` / `deferLoaded`；`deferErrors` 清空。
-- 默认不写 `reUseRow`：保持现有对象身份语义；`reUseRow: false` 仍未实现，不要把 `match` 当成 `false`。
-- 验收：选择/展开跨刷新保留；未提交 quickEdit 仍清空；子行匹配；重复/空主键；`setData` 整表路径不受影响；补纯函数 + Table.vue 接线测试。
+- `syncRows` 先用 `isEqual` 比较前后 `items`；一致且不是 `reUseRow: false` 时 `updateRows=false`，不动行状态；`reUseRow: false` 强制 `initRows`。
+- `replaceRow`：缺省 / `true` 按**位置**复用顶层行与子行（`replaceWith` / `replaceChildren`）；`false` 全部新建行；`'match'` 在已有 `flattenedRows` 里按 `Row.id` 找同一行并 `replaceWith`，找不到才新建。
+- 普通 Table 的 `Row.id` 是 `getEntryId ? getEntryId(item, index) : item.__id ?? guid()`；`getEntryId` 只有 InputTable 传。因此 `'match'` 只能匹配带 `__id` 的顶层行（命中后子树按位置复用），不会按 `primaryField` / `id` 猜。重复 `__id` 按遍历顺序配对。
+- `initRows` 每次 `selectedRows.clear()`；`expandedRows` 不清空，行 id 按上面语义迁移后仍有效就保留。
+- Vamis 接线：Table.vue 的 `propItems` watcher 先做深比较，按以上规则 `carryId`；`rowVersion` 触发 tree 重算。`reUseRow: false` 时即使深比较一致也清空 localRows / dragOrder / pristine / deferLoaded，并重置展开。`setData` 整表路径不经过 propItems watcher，保持原语义。
+- 测试：core `tableReuseRowPairs` / `tableReuseRowId`；SDK `table-reuse-export-ui.test.ts`（默认一致数据不重置 switch、`false` 重置、`match` 重排后展开跟走、刷新清空选中）。
 
-### export-excel
+### export-excel（2026-12-20 已实现）
 
-主仓未接；需要单独依赖（exceljs + file-saver / 按需 import）和工具栏动作，不要塞进普通 Table 刀。设计前先定：全量还是可见列/选中行、合并/总结/Footable 如何处理、服务端 `api` 导出还是前端生成、文件名与列顺序。
+契约来自 Amis 6.13.0 `renderers/Table/index.tsx` 的 `renderExportExcel` / `renderExportExcelTemplate` 与 `renderers/Table/exportExcel.ts`，文档主路径在 CRUD 页（`export-excel` 是 Table 工具栏类型，Table 的 `headerToolbar` / `footerToolbar` 与 CRUD 共用）。Vamis 新增 `renderers/table/exportExcel.ts`：
+
+- 工具栏类型 `export-excel` / `export-excel-template` 变成默认字样的 `button` action（`导出 Excel` / `导出 Excel 模板`），带 `loading`；点击动态 `import('exceljs')` → 构建 → blob 下载（不引入 file-saver）。
+- 选项：`columns`（列 name 数组，支持 `$` 变量）、`exportColumns`（完整列 schema）、`rowSlice`（Amis `arraySlice` 语义）、`api`（`pageField` / `perPageField`，默认 page / perPage；响应取数组 / rows / items / 第一个数组字段）、`filename`（模板，默认 `data`）、`pageField` / `perPageField`。
+- 导出内容：表头取列 label、默认跳过 operation 列（`columns` 过滤时同 Amis）、`__` 内置列跳过；mapping（含 source / 远程 / 数组归一 / labelField / valueField / `*`）、date（valueFormat / format / fromNow）、link（href / body）、image（CORS fetch→dataURL，100px 限幅）、tpl、className / classNameExpr 的计算样式（字体色 / 粗体 / 背景色）、`rowSpans` 合并、`prefixRow` / `affixRow`、整数 `numFmt:0`、冻结首行与 autoFilter；模板只写表头并给 mapping 列加 100 行下拉校验。
+- 与 Amis 的差异（写入 table.md 差异表）：模板 mapping 下拉 Amis `numberToLetters(index)` 从 1 起算会写到下一列，Vamis 写到 mapping 列自己；Vamis 无 `input-city`，不导出城市名。`api.responseType === 'blob'` 直接下载 Blob。
+- 测试：core `tableExportSlice`；SDK `table-reuse-export-ui.test.ts`（按钮 label / 点击下载、模板按钮、buildTableExcel 的表头 / 过滤 / rowSlice / mapping / date / link / tpl / 合并 / 总结 / 模板校验）。
 
 ## 7. 验收完成度
 
@@ -329,10 +336,10 @@ propItems ── localRows（setData 覆盖） ──> sourceItems
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| `reUseRow` | 未接 | 当前按行对象/主键识别；不要声称已支持 `match` |
-| `export-excel` / 模板 | 未接 | 需要独立依赖与工具栏动作，不要顺手做 |
+| `reUseRow` | 已接 | 默认位置复用、`false` 强制重置、`match` 按 `__id`（对齐 Amis Row.id 语义） |
+| `export-excel` / 模板 | 已接 | `exceljs` 动态导入；与 Amis 的两处差异见 website table.md |
 | `quickSaveApi` | 未接 | 快速编辑只走事件 + `submitQuickEdit`，不会自动请求 |
-| 深色逐章节 | 未完成 | TODO 记录：深色双站核对没逐章完成 |
+| 深色逐章节 | 已核 | 2026-12-20 浅 / 深双站逐章核对；证据见 [verify spec](../../../superpowers/specs/component/display/2026-12-20-table-reuse-export-dark-verify.md) |
 | 大表格 | 有虚拟窗口 | 但嵌套 + 固定列 + Footable 组合仍需实测 |
 | 窄屏 | 有 Footable | 与 page/CRUD 的移动对照仍要单独核 |
 

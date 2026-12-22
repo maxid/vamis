@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Tabs 是**选项卡容器**：tabs/source、activeKey/defaultKey、九种 tabsMode、工具栏/图标/提示、表单 name 写值、增删改拖、折叠「更多」、hash 同步、change/delete 事件。主路径成熟；缺口 swipeable/chrome 耳朵 SVG/themeCss/单项 unmountOnExit。
+Tabs 是**选项卡容器**：tabs/source、activeKey/defaultKey、九种 tabsMode、工具栏/图标/提示、表单 name 写值、增删改拖、折叠「更多」、hash 同步、change/delete 事件。主路径成熟；themeCss / wrapperCustomStyle 经共享 CustomStyle 管道接入（2026-12-20）；缺口 swipeable / chrome 耳朵 SVG / 单项 unmountOnExit。
 
 ## 1. 边界与优先级（先读）
 
@@ -43,7 +43,8 @@ Tabs 是**选项卡容器**：tabs/source、activeKey/defaultKey、九种 tabsMo
 | tabsMode/side/icon/toolbar | 外观 | 已接 |
 | addable/editable/delete | 增删改 | 已接 |
 | 拖拽/折叠/hash | 交互 | 已接 |
-| swipeable/耳朵 SVG/themeCss | 目标 | 未接 |
+| swipeable/耳朵 SVG/单项 unmountOnExit | 目标 | 未接 |
+| themeCss / wrapperCustomStyle | root / title / toolbar / content / 每 tab panelControlClassName | 已接共享管道（2026-12-20） |
 
 ## 4. 架构
 
@@ -54,10 +55,11 @@ Tabs 是**选项卡容器**：tabs/source、activeKey/defaultKey、九种 tabsMo
 ## 5. 样式
 
 - tab/link/content/折叠 token；无 `<style>`；窄屏/深色单独核。
+- themeCss：titleControlClassName 权重 inner 用 `> button`（Vamis 链接为 div > button）；每个 tab 的 panelControlClassName 同时挂链接与 pane（对齐 Amis Tab），并挂 `<CustomStyle>` 注入 tab themeCss。
 
 ## 6. 缺口
 
-swipeable/chrome 耳朵 SVG/themeCss/单项 unmountOnExit/深色。
+swipeable/chrome 耳朵 SVG/单项 unmountOnExit/深色逐项；themeCss 已接共享管道（2026-12-20）。
 
 ## 7. 验收
 
@@ -80,7 +82,7 @@ swipeable/chrome 耳朵 SVG/themeCss/单项 unmountOnExit/深色。
 
 ## 8. 后续
 
-按缺口单独立项，不与 Tabs 状态重构混刀。
+按剩余缺口单独立项，不与 Tabs 状态重构混刀；themeCss 已接共享管道（2026-12-20）。
 
 ---
 
