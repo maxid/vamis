@@ -6,7 +6,7 @@ outline: deep
 # Card 卡片
 
 ::: warning 实现进度 80% · 进行中
-逐章节双站已核：`header` / `body` / `actions` / `href` / `itemAction` / `media` / `toolbar` / `secondary`、标签 / 按钮 / 文本 / 单元格章节与配置工具栏；点击弹框、href 打开与 dropdown 菜单实测一致。剩余 `themeCss`、`media.isLive`（需直播栈）；Cards 拖拽排序属 cards。
+逐章节双站已核：`header` / `body` / `actions` / `href` / `itemAction` / `media` / `toolbar` / `secondary`、标签 / 按钮 / 文本 / 单元格章节与配置工具栏；点击弹框、href 打开与 dropdown 菜单实测一致。Amis 6.13 `Card.tsx` 没有 `themeCss`（不计缺口）。未接 `media.isLive`：Amis 把视频转交 `video` 渲染器，`isLive` 需要 `mpegts.js`（FLV）/ `hls.js`（HLS）直播播放栈，Vamis 尚未引入依赖，不伪实现；Cards 拖拽排序属 cards。
 :::
 
 单张卡片。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -234,6 +234,8 @@ outline: deep
 ## 设置多媒体卡片
 
 通过设置 `media` 可以设置为多媒体卡片，通过 `mediaPosition` 可以设置多媒体位置（默认 `left`）。
+
+`media.type: "video"` 时，Vamis 目前直接渲染原生 `<video>`（`url` / `poster` / `autoPlay`）。Amis 6.13 `Card.tsx` 会把视频交给 `video` 渲染器并传 `isLive`，由 `mpegts.js`（`video/x-flv`）或 `hls.js`（`application/x-mpegURL`）播放直播流；Vamis 尚未引入这两个播放库，`media.isLive` 不会生效，待 `video` 渲染器补齐直播栈后一并接入。
 
 ```schema: scope="body"
 {
@@ -713,7 +715,7 @@ outline: deep
 | media.url | `string` | | 图片/视频链接 |
 | media.position | `'left'\|'right'\|'top'\|'bottom'` | `'left'` | 多媒体位置 |
 | media.className | [ClassName](/types/classname) | `"w-44 h-28"` | 多媒体类名 |
-| media.isLive | `boolean` | `false` | 视频是否为直播。**未接** |
+| media.isLive | `boolean` | `false` | 视频是否为直播。**未接**：依赖 `mpegts.js` / `hls.js` 直播播放栈；当前只输出原生 `<video>` |
 | media.autoPlay | `boolean` | `false` | 视频是否自动播放 |
 | media.poster | `string` | | 视频封面 |
 | secondary | [模板](/concepts/template) | | 次要说明 |
@@ -730,6 +732,6 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- `themeCss` 未接。
-- `media.isLive` 未接。
+- `themeCss`：Amis 6.13 `Card.tsx` 源码未消费 `themeCss` / `wrapperCustomStyle`，不是 Card 的缺口，不接。
+- `media.isLive`：未接，依赖外部直播播放栈（`mpegts.js` / `hls.js`）；Amis `Card.renderMedia` 用 `render(type: 'video', isLive)` 转交 `Video.tsx`。当前 Vamis `Card` 只输出原生 `<video>`，不传 `isLive`，避免假实现。
 - Cards 组内拖拽排序未接；单卡 `dragging: true` 只显示手柄。

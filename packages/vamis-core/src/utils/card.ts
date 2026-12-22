@@ -293,6 +293,45 @@ export function cardsColumnsCount(schema: unknown): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 
+/** Amis Cards `itemClassName` 默认值：xs 单列、sm 两列、md 三列、lg 四列。 */
+export const CARDS_DEFAULT_ITEM_CLASS = 'Grid-col--xs12 Grid-col--sm6 Grid-col--md4 Grid-col--lg3'
+
+/**
+ * 对齐 Amis `Cards.render` 里的 `itemFinalClassName`：
+ * - `columnsCount` 优先；瀑布流生成 xs/sm/md/lg 同宽类，非瀑布流只生成 sm；
+ * - 未写 `itemClassName` 用默认响应式列；显式空串保持空；
+ * - 其余非字符串（作者态表达式对象等）交给渲染器按行解析，这里返回空串。
+ */
+export function cardsItemClassName(schema: unknown): string {
+  const rec = asRecord(schema)
+  const columnsCount = cardsColumnsCount(schema)
+  if (columnsCount) {
+    if (cardsMasonry(schema)) {
+      const colWidth = Math.round(12 / columnsCount)
+      return `Grid-col--xs${colWidth} Grid-col--sm${colWidth} Grid-col--md${colWidth} Grid-col--lg${colWidth}`
+    }
+    return `Grid-col--sm${Math.round(12 / columnsCount)}`
+  }
+  const raw = rec.itemClassName
+  if (raw == null) return CARDS_DEFAULT_ITEM_CLASS
+  return typeof raw === 'string' ? raw : ''
+}
+
+/**
+ * Amis `masonryClassName`：把 `Grid-col--(xs|sm|md|lg)N` 映射成瀑布流列数类。
+ * Vamis 用 `vamis-cards--masonry-{bp}N`，媒体查询与列数映射照 Amis `_cards.scss`。
+ */
+export function cardsMasonryClassName(itemClassName: string): string {
+  return itemClassName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => {
+      const match = /^Grid-col--(xs|sm|md|lg)(\d+)$/.exec(token)
+      return match ? `vamis-cards--masonry-${match[1]}${match[2]}` : token
+    })
+    .join(' ')
+}
+
 export function cardsSelectable(schema: unknown): boolean {
   return asRecord(schema).selectable === true
 }

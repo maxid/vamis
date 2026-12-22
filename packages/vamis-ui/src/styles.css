@@ -10203,7 +10203,7 @@ svg.vamis-tag-default-icon {
   color: var(--card-modified-fieldLabel);
 }
 .vamis-card-fieldValue {
-  flex: 1 1 0;
+  flex: 2 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -10211,6 +10211,36 @@ svg.vamis-tag-default-icon {
 }
 .vamis-card-fieldValue .vamis-form-item {
   margin-bottom: 0;
+}
+/* Card 内的 Static 字段与 Amis `.Form-static` 一样吃 `--Form-label-paddingTop` 上下内边距。 */
+.vamis-card-fieldValue .vamis-form-static {
+  padding-top: var(--form-label-padding-top);
+  padding-bottom: var(--form-label-padding-top);
+}
+/*
+ * Amis Card 的 QuickEdit HOC 挂在 Card-item-field 外层，按钮是 FormItem 之后的同级；
+ * Vamis 的 QuickEditHost 在 FormItem 内，用同等 24px 间距 + 按钮行盒 4px 下移对齐（桌面实测 81/60px）。
+ */
+.vamis-card-fieldValue .vamis-field-quick-edit-btn {
+  margin-top: calc(var(--form-item-gap) + 4px);
+}
+@media (max-width: 767px) {
+  /* Amis `_card.scss` `@media (max-width: 767px)`：Card 字段内的 Form-item 去掉移动端上下 padding 与底线。 */
+  .vamis-card-fieldValue .vamis-form-item {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .vamis-card-fieldValue .vamis-form-item::after {
+    display: none;
+  }
+  .vamis-card-fieldValue .vamis-form-static {
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 0;
+  }
+  .vamis-card-fieldValue .vamis-field-quick-edit-btn {
+    margin-top: 7px;
+  }
 }
 .vamis-card-footer {
   display: flex;
@@ -10368,56 +10398,143 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   clear: both;
   margin-top: 4px;
 }
+/* 对齐 Amis Cards：body 即 `.Grid`（≥576 flex + 负边距），卡片项挂 `Grid-col--*` 分栏类。 */
 .vamis-cards {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: 1fr;
+  min-width: 0;
+  min-height: 0;
 }
 @media (min-width: 576px) {
-  .vamis-cards:not(.is-count):not(.is-masonry) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .vamis-cards {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    min-height: 0;
+    margin-left: -8px;
+    margin-right: -8px;
   }
-  .vamis-cards.is-count {
-    grid-template-columns: repeat(var(--cards-cols, 1), minmax(0, 1fr));
-  }
+}
+.vamis-cards > [class*='Grid-col--'] {
+  box-sizing: border-box;
+  min-height: 1px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.vamis-cards > .Grid-col--xs { flex-basis: 0; flex-grow: 1; width: 100%; max-width: 100%; }
+.vamis-cards > .Grid-col--xsAuto { flex: 0 0 auto; width: auto; max-width: 100%; }
+.vamis-cards > .Grid-col--xs1 { flex: 0 0 calc(100% * 1 / 12); max-width: calc(100% * 1 / 12); }
+.vamis-cards > .Grid-col--xs2 { flex: 0 0 calc(100% * 2 / 12); max-width: calc(100% * 2 / 12); }
+.vamis-cards > .Grid-col--xs3 { flex: 0 0 calc(100% * 3 / 12); max-width: calc(100% * 3 / 12); }
+.vamis-cards > .Grid-col--xs4 { flex: 0 0 calc(100% * 4 / 12); max-width: calc(100% * 4 / 12); }
+.vamis-cards > .Grid-col--xs5 { flex: 0 0 calc(100% * 5 / 12); max-width: calc(100% * 5 / 12); }
+.vamis-cards > .Grid-col--xs6 { flex: 0 0 calc(100% * 6 / 12); max-width: calc(100% * 6 / 12); }
+.vamis-cards > .Grid-col--xs7 { flex: 0 0 calc(100% * 7 / 12); max-width: calc(100% * 7 / 12); }
+.vamis-cards > .Grid-col--xs8 { flex: 0 0 calc(100% * 8 / 12); max-width: calc(100% * 8 / 12); }
+.vamis-cards > .Grid-col--xs9 { flex: 0 0 calc(100% * 9 / 12); max-width: calc(100% * 9 / 12); }
+.vamis-cards > .Grid-col--xs10 { flex: 0 0 calc(100% * 10 / 12); max-width: calc(100% * 10 / 12); }
+.vamis-cards > .Grid-col--xs11 { flex: 0 0 calc(100% * 11 / 12); max-width: calc(100% * 11 / 12); }
+.vamis-cards > .Grid-col--xs12 { flex: 0 0 calc(100% * 12 / 12); max-width: calc(100% * 12 / 12); }
+@media (min-width: 576px) {
+  .vamis-cards > .Grid-col--sm { flex-basis: 0; flex-grow: 1; width: 100%; max-width: 100%; }
+  .vamis-cards > .Grid-col--smAuto { flex: 0 0 auto; width: auto; max-width: 100%; }
+  .vamis-cards > .Grid-col--sm1 { flex: 0 0 calc(100% * 1 / 12); max-width: calc(100% * 1 / 12); }
+  .vamis-cards > .Grid-col--sm2 { flex: 0 0 calc(100% * 2 / 12); max-width: calc(100% * 2 / 12); }
+  .vamis-cards > .Grid-col--sm3 { flex: 0 0 calc(100% * 3 / 12); max-width: calc(100% * 3 / 12); }
+  .vamis-cards > .Grid-col--sm4 { flex: 0 0 calc(100% * 4 / 12); max-width: calc(100% * 4 / 12); }
+  .vamis-cards > .Grid-col--sm5 { flex: 0 0 calc(100% * 5 / 12); max-width: calc(100% * 5 / 12); }
+  .vamis-cards > .Grid-col--sm6 { flex: 0 0 calc(100% * 6 / 12); max-width: calc(100% * 6 / 12); }
+  .vamis-cards > .Grid-col--sm7 { flex: 0 0 calc(100% * 7 / 12); max-width: calc(100% * 7 / 12); }
+  .vamis-cards > .Grid-col--sm8 { flex: 0 0 calc(100% * 8 / 12); max-width: calc(100% * 8 / 12); }
+  .vamis-cards > .Grid-col--sm9 { flex: 0 0 calc(100% * 9 / 12); max-width: calc(100% * 9 / 12); }
+  .vamis-cards > .Grid-col--sm10 { flex: 0 0 calc(100% * 10 / 12); max-width: calc(100% * 10 / 12); }
+  .vamis-cards > .Grid-col--sm11 { flex: 0 0 calc(100% * 11 / 12); max-width: calc(100% * 11 / 12); }
+  .vamis-cards > .Grid-col--sm12 { flex: 0 0 calc(100% * 12 / 12); max-width: calc(100% * 12 / 12); }
 }
 @media (min-width: 768px) {
-  .vamis-cards:not(.is-count):not(.is-masonry) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  .vamis-cards > .Grid-col--md { flex-basis: 0; flex-grow: 1; width: 100%; max-width: 100%; }
+  .vamis-cards > .Grid-col--mdAuto { flex: 0 0 auto; width: auto; max-width: 100%; }
+  .vamis-cards > .Grid-col--md1 { flex: 0 0 calc(100% * 1 / 12); max-width: calc(100% * 1 / 12); }
+  .vamis-cards > .Grid-col--md2 { flex: 0 0 calc(100% * 2 / 12); max-width: calc(100% * 2 / 12); }
+  .vamis-cards > .Grid-col--md3 { flex: 0 0 calc(100% * 3 / 12); max-width: calc(100% * 3 / 12); }
+  .vamis-cards > .Grid-col--md4 { flex: 0 0 calc(100% * 4 / 12); max-width: calc(100% * 4 / 12); }
+  .vamis-cards > .Grid-col--md5 { flex: 0 0 calc(100% * 5 / 12); max-width: calc(100% * 5 / 12); }
+  .vamis-cards > .Grid-col--md6 { flex: 0 0 calc(100% * 6 / 12); max-width: calc(100% * 6 / 12); }
+  .vamis-cards > .Grid-col--md7 { flex: 0 0 calc(100% * 7 / 12); max-width: calc(100% * 7 / 12); }
+  .vamis-cards > .Grid-col--md8 { flex: 0 0 calc(100% * 8 / 12); max-width: calc(100% * 8 / 12); }
+  .vamis-cards > .Grid-col--md9 { flex: 0 0 calc(100% * 9 / 12); max-width: calc(100% * 9 / 12); }
+  .vamis-cards > .Grid-col--md10 { flex: 0 0 calc(100% * 10 / 12); max-width: calc(100% * 10 / 12); }
+  .vamis-cards > .Grid-col--md11 { flex: 0 0 calc(100% * 11 / 12); max-width: calc(100% * 11 / 12); }
+  .vamis-cards > .Grid-col--md12 { flex: 0 0 calc(100% * 12 / 12); max-width: calc(100% * 12 / 12); }
 }
 @media (min-width: 992px) {
-  .vamis-cards:not(.is-count):not(.is-masonry) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  .vamis-cards > .Grid-col--lg { flex-basis: 0; flex-grow: 1; width: 100%; max-width: 100%; }
+  .vamis-cards > .Grid-col--lgAuto { flex: 0 0 auto; width: auto; max-width: 100%; }
+  .vamis-cards > .Grid-col--lg1 { flex: 0 0 calc(100% * 1 / 12); max-width: calc(100% * 1 / 12); }
+  .vamis-cards > .Grid-col--lg2 { flex: 0 0 calc(100% * 2 / 12); max-width: calc(100% * 2 / 12); }
+  .vamis-cards > .Grid-col--lg3 { flex: 0 0 calc(100% * 3 / 12); max-width: calc(100% * 3 / 12); }
+  .vamis-cards > .Grid-col--lg4 { flex: 0 0 calc(100% * 4 / 12); max-width: calc(100% * 4 / 12); }
+  .vamis-cards > .Grid-col--lg5 { flex: 0 0 calc(100% * 5 / 12); max-width: calc(100% * 5 / 12); }
+  .vamis-cards > .Grid-col--lg6 { flex: 0 0 calc(100% * 6 / 12); max-width: calc(100% * 6 / 12); }
+  .vamis-cards > .Grid-col--lg7 { flex: 0 0 calc(100% * 7 / 12); max-width: calc(100% * 7 / 12); }
+  .vamis-cards > .Grid-col--lg8 { flex: 0 0 calc(100% * 8 / 12); max-width: calc(100% * 8 / 12); }
+  .vamis-cards > .Grid-col--lg9 { flex: 0 0 calc(100% * 9 / 12); max-width: calc(100% * 9 / 12); }
+  .vamis-cards > .Grid-col--lg10 { flex: 0 0 calc(100% * 10 / 12); max-width: calc(100% * 10 / 12); }
+  .vamis-cards > .Grid-col--lg11 { flex: 0 0 calc(100% * 11 / 12); max-width: calc(100% * 11 / 12); }
+  .vamis-cards > .Grid-col--lg12 { flex: 0 0 calc(100% * 12 / 12); max-width: calc(100% * 12 / 12); }
 }
+/* 瀑布流：列数类由 itemClassName 的 Grid-col--* 映射（Amis Cards--masonry*）。 */
 .vamis-cards.is-masonry {
   display: block;
+  column-gap: 0;
+  column-fill: initial;
+}
+.vamis-cards.is-masonry > .vamis-cards-item {
+  display: inline-block;
   width: 100%;
-  column-count: 1;
-  column-gap: 12px;
+  max-width: unset;
+  float: none;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+  flex: unset;
 }
-.vamis-cards.is-masonry.is-count {
-  column-count: var(--cards-cols, 1);
+.vamis-cards.is-masonry > .vamis-cards-item > .vamis-node {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
+.vamis-cards--masonry-xs1 { column-count: 12; }
+.vamis-cards--masonry-xs2 { column-count: 6; }
+.vamis-cards--masonry-xs3 { column-count: 4; }
+.vamis-cards--masonry-xs4 { column-count: 3; }
+.vamis-cards--masonry-xs6 { column-count: 2; }
+.vamis-cards--masonry-xs12 { column-count: 1; }
 @media (min-width: 576px) {
-  .vamis-cards.is-masonry:not(.is-count) {
-    column-count: 2;
-  }
+  .vamis-cards--masonry-sm1 { column-count: 12; }
+  .vamis-cards--masonry-sm2 { column-count: 6; }
+  .vamis-cards--masonry-sm3 { column-count: 4; }
+  .vamis-cards--masonry-sm4 { column-count: 3; }
+  .vamis-cards--masonry-sm6 { column-count: 2; }
+  .vamis-cards--masonry-sm12 { column-count: 1; }
 }
 @media (min-width: 768px) {
-  .vamis-cards.is-masonry:not(.is-count) {
-    column-count: 3;
-  }
+  .vamis-cards--masonry-md1 { column-count: 12; }
+  .vamis-cards--masonry-md2 { column-count: 6; }
+  .vamis-cards--masonry-md3 { column-count: 4; }
+  .vamis-cards--masonry-md4 { column-count: 3; }
+  .vamis-cards--masonry-md6 { column-count: 2; }
+  .vamis-cards--masonry-md12 { column-count: 1; }
 }
 @media (min-width: 992px) {
-  .vamis-cards.is-masonry:not(.is-count) {
-    column-count: 4;
-  }
+  .vamis-cards--masonry-lg1 { column-count: 12; }
+  .vamis-cards--masonry-lg2 { column-count: 6; }
+  .vamis-cards--masonry-lg3 { column-count: 4; }
+  .vamis-cards--masonry-lg4 { column-count: 3; }
+  .vamis-cards--masonry-lg6 { column-count: 2; }
+  .vamis-cards--masonry-lg12 { column-count: 1; }
 }
 .vamis-cards:not(.is-masonry) .vamis-cards-item {
   display: flex;
-  min-width: 0;
 }
 .vamis-cards:not(.is-masonry) .vamis-cards-item > .vamis-node {
   display: flex;
@@ -10425,24 +10542,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   width: 100%;
   min-width: 0;
 }
-.vamis-cards:not(.is-masonry) .vamis-card {
-  height: 100%;
-}
-.vamis-cards.is-masonry .vamis-cards-item {
-  display: inline-block;
-  width: 100%;
-  max-width: unset;
-  break-inside: avoid;
-  -webkit-column-break-inside: avoid;
-  page-break-inside: avoid;
-  margin-bottom: 12px;
-}
-.vamis-cards.is-masonry .vamis-cards-item > .vamis-node {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-}
+
 .vamis-cards-item.is-dragging {
   opacity: 0.6;
 }

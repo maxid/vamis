@@ -100,7 +100,7 @@ click → isInteractive? return
 ### 4.3 内容
 
 - header：avatar/title/subtitle/description/toolbar；有媒体时位置影响布局。
-- media：image/video，`mediaPos` left/top/right/bottom；cover 由 Cards 布局配合。
+- media：image/video，`mediaPos` left/top/right/bottom；cover 由 Cards 布局配合。`video` 输出原生 `<video>`，`isLive` 依赖直播播放栈（见 §6）。
 - body：`bodyNodes` / plain text / fields；字段 className 由 cardField* 处理。
 - footer：secondary text + action groups；没有就省略。
 
@@ -110,12 +110,14 @@ click → isInteractive? return
 - 卡内间距/圆角/头像/媒体/工具栏走 token；无 `<style>`。
 - 窄屏卡宽/媒体比例/长文本；深色选中/悬停/修改态单独核。
 - 作者 className 不替代默认皮肤；Amis `Card.tsx` 无 `themeCss`（仅 `Cards` 支持），Card 不接 themeCss 字段。
+- Card 字段内静态值/QuickEdit 对齐 Amis `_card.scss`：`.vamis-card-fieldValue` flex-grow 2；`.vamis-form-static` 吃 `--form-label-padding-top` 上下 padding；QuickEdit 按钮按 Amis FormItem 后 24px 间距 + 行盒 4px 下移；≤767px 卡内 FormItem/Static 归零 padding、去底线、min-height 0。
 
 ## 6. 当前状态与缺口
 
 - 已对齐：header/avatar/title/subtitle/description、media、body/fields、toolbar/actions、href/itemAction、勾选/修改态、label 模式。
-- `themeCss` 为 Amis Card 源码没有的字段（已核 `Card.tsx`，不计缺口）；缺 `media.isLive`（需直播栈 mpegts/HLS）与部分单元格/标签样式像素级。
-- 对照：桌面 / 移动 **6/11**（P0 0；5 条均为探针噪声——input-number `named` 与 dropdown 子按钮懒渲染）。深色 / 375 已核。
+- `themeCss` 为 Amis Card 源码没有的字段（已核 `Card.tsx`，不计缺口）。
+- **阻塞项 `media.isLive`**：Amis `Card.renderMedia` 把 video 交给 `Video.tsx`，`isLive` 再由 `FlvSource` 动态加载 `mpegts.js`（`video/x-flv`）/ `HlsSource` 加载 `hls.js`（`application/x-mpegURL`）；Vamis 当前依赖里没有这两个播放库，`Video.vue` 也只是原生 `<video>`，因此 Card 不伪造 `isLive`，文档已写明依赖与现状。落地需另起任务给 `video` 渲染器接入 `mpegts.js` / `hls.js`，Card 再按 Amis 转交 `video` 渲染器并传 `isLive`。
+- 对照：桌面 / 移动 **6/11**（P0 0；5 条均为探针噪声——input-number `named` 与 dropdown 子按钮懒渲染）。深色 / 375 已核。Card 字段 QuickEdit 在 Cards 文档「快速编辑与提交」活示例中双站核过（桌面 / 移动、浅 / 深）；其余字段样式的已知差异见该验证规格。
 
 ## 7. 验收计划与完成度
 
@@ -128,7 +130,7 @@ click → isInteractive? return
 - [x] 事件 / 动作逐项核对（Card 无独立事件；itemAction / actions / toolbar 已实测）
 - [x] 边界用例逐项核对
 - [x] 组件页活示例运行、无 console error
-- [x] `pnpm test`（Card 相关，全量 1769 通过）
+- [x] `pnpm test`（全量 1936 通过）
 - [x] `pnpm typecheck` 0
 - [x] `pnpm compare --page card` 桌面（6/11，P0 0）
 - [x] `pnpm compare --page card --mobile`（6/11，P0 0）
@@ -144,7 +146,7 @@ click → isInteractive? return
 
 ## 8. 后续
 
-1. 像素级字段样式单独立项；`media.isLive` 需直播栈（Amis Card 源码无 `themeCss`）。
+1. 给 `video` 渲染器接入 `mpegts.js` / `hls.js` 后落地 `media.isLive`；Card 的 `themeCss` 不存在于 Amis 源码，不立项。
 2. 与 Cards 的边界测试：同一 Card 在列表/独立两种上下文（深色 / 375 已核）。
 
 ---
