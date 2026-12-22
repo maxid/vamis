@@ -212,7 +212,7 @@ export interface TemplateResult {
 - 插值默认转义（对齐 Amis tokenize `| html`）。`Tpl`/`html` 始终 `v-html`，所以模板里的静态标签会生效；`${name|raw}` 才把变量当 HTML 插入。`text` 字段整段当纯文本。URL / `jumpTo` 仍走 `filterTpl` 原文。
 - 显式决策：**不实现 lodash template**（`<% %>`）。原因：需要 JS 执行、XSS 面大，且与“YAML 纯数据”冲突；需要逻辑时用公式与动作。
 - 纯 JS 表达式（`data.xxx === 1`）保留兼容入口，但文档与示例统一用 `${}`；`this.xxx` 形式不作为长期契约。
-- 错误策略：表达式异常 -> `env.debug` 时抛出带路径的错误；生产返回 `undefined` 并记一条诊断。
+- 错误策略（2026-12-22 实现）：统一入口 `packages/vamis-core/src/expr.ts`（`ExprApi`：`eval` / `evalValue` / `evalTemplate` / `evalCondition` + `tryEval*` 结构化结果）；`formula.ts` 只保留 `@vamis/formula` 兼容再导出与 `GETRENDERERDATA` / `GETRENDERERPROP` 注册。异常分 `parse`（语法）与 `runtime`（求值）两阶段写 `env.onDiagnostic`（`type: 'expression'`，`detail: { expression, phase, reason }`，`error` 原始异常，`path` 可选），生产返回 `undefined` / `false` / 原模板文本，不把异常抛到渲染层；debug 开关时 `reportDiagnostic` 分组输出控制台。Formula 对齐 Amis：`initSet` 失败保留初始值，`autoSet` / `doAction` 失败清空为空串；Amis 无可见错误块，Vamis 不新增可见 UI，只把结构化诊断交宿主。
 
 验收：文档里的 `${xxx == 1 ? 'One' : 'Others'}`、`ARRAYMAP`、`${name|raw}`、`${xxx|json}`、特殊字符变量 `${ xxx\.yyy }` 都能按 amis 语义工作。
 

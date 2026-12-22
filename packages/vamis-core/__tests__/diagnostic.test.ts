@@ -53,8 +53,8 @@ describe('diagnostics', () => {
     expect(evalFormula('{', { __env: context })).toBeUndefined()
     expect(onDiagnostic).toHaveBeenCalledWith(expect.objectContaining({
       type: 'expression',
-      message: '表达式求值失败',
-      detail: { expression: '{' },
+      message: '表达式语法错误',
+      detail: expect.objectContaining({ expression: '{', phase: 'parse' }),
     }))
   })
 })
