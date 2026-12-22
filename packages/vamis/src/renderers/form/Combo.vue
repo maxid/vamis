@@ -63,7 +63,7 @@ const scoped = useScoped()
 const overlay = useOverlay()
 const formApi = useFormApi()
 const scope = useScope()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const multiple = computed(() => props.schema.multiple === true)
 const multiLine = computed(() => props.schema.multiLine === true)
 const noBorder = computed(() => props.schema.noBorder === true)
@@ -139,9 +139,8 @@ const uniqueValidatorKey = Symbol('combo-unique')
 const memberErrors = reactive<Record<number, Record<string, string>>>({})
 
 const rows = computed<Record<string, any>[]>(() => {
-  const stored = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
-  const pipeIn = props.schema.pipeIn
-  const value = typeof pipeIn === 'function' ? pipeIn(stored) : stored
+  // pipeIn / pipeOut 统一在 useFieldValue(schema) 里处理（Amis wrapControl）。
+  const value = props.schema.name ? fieldApi.getValue(props.schema.name) : undefined
   const withDefaults = (row: Record<string, any>) => applyFormItemDefaults(
     schemaNodesForRow(row).filter(
       (node): node is SchemaObject => !!node && typeof node === 'object' && !Array.isArray(node),
@@ -443,8 +442,7 @@ function serializeRows(next: Record<string, any>[]) {
   } else {
     stored = multiple.value ? next : next[0] || {}
   }
-  const pipeOut = props.schema.pipeOut
-  return typeof pipeOut === 'function' ? pipeOut(stored) : stored
+  return stored
 }
 
 function unwrapSetValue(raw: unknown) {

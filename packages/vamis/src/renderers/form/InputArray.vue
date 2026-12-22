@@ -7,7 +7,7 @@ import FormItem from '../FormItem.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const item = computed(() => {
   const raw = asArray(props.schema.items || props.schema.item)
   const first = (raw[0] && typeof raw[0] === 'object' ? raw[0] : { type: 'input-text', name: 'item' }) as SchemaObject

@@ -8,7 +8,7 @@ import { normalizeOptions } from '../../options'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const columns = computed(() => normalizeOptions(props.schema.columns))
 const rows = computed(() => normalizeOptions(props.schema.rows))
 const selected = computed({

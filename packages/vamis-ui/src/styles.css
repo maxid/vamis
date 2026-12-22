@@ -6174,6 +6174,19 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item {
   margin-bottom: 0;
 }
+/* Table 单元格的 inline QuickEdit 与 CRUD 同一套：control 地板 + FormItem 不留 24px 底距（Amis td > Form-item）。 */
+.vamis-table-wrap:not(.is-mobile) [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"] {
+  min-width: var(--form-control-width);
+}
+.vamis-table-wrap:not(.is-mobile) [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has(.vamis-checkbox-control),
+.vamis-table-wrap:not(.is-mobile) [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has(.vamis-switch-control),
+.vamis-table-wrap:not(.is-mobile) [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has([data-vamis-radios]),
+.vamis-table-wrap:not(.is-mobile) [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has(.vamis-form-static) {
+  min-width: auto;
+}
+.vamis-table-wrap [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item {
+  margin-bottom: 0;
+}
 .vamis-crud tbody tr.is-modified {
   background: var(--table-modified-bg);
   color: var(--table-modified-color);
@@ -7117,78 +7130,43 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   width: var(--table-empty-icon-size);
   height: var(--table-empty-icon-size);
 }
-.vamis-table__edit {
-  box-sizing: border-box;
-  height: var(--button-h-sm);
-  width: 100%;
-  min-width: 80px;
-  border: 1px solid var(--input);
-  border-radius: var(--radius);
-  padding: 0 var(--gap-sm);
-  background: var(--card);
-  color: inherit;
-  font-size: inherit;
-}
-.vamis-table__edit:focus {
-  outline: none;
-  border-color: var(--control-focus-border);
-}
-.vamis-table__edit--area {
-  height: auto;
-  min-height: 64px;
-  padding: var(--gap-xs) var(--gap-sm);
-}
-.vamis-table__quick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gap-xs);
-}
-.vamis-table__edit-btn {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--table-thead-icon-color);
-  cursor: pointer;
-  visibility: hidden;
-}
-.vamis-table__edit-btn > svg.icon {
-  width: var(--table-thead-icon-size);
-  height: var(--table-thead-icon-size);
-  top: 0;
-}
-[data-slot="table-cell"]:hover .vamis-table__edit-btn,
-.vamis-table__foot-table td:hover .vamis-table__edit-btn {
-  visibility: visible;
-}
-.vamis-table__edit-btn:hover {
-  color: var(--primary);
-}
 /* Amis `TableCell` 自己就是 popOver 宿主：内容和放大镜直接排在 td 里（块级内容时图标落到下一行）。 */
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-popover-host:has(> .vamis-popover-wrap > .vamis-node),
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-popover-host > .vamis-popover-wrap:has(> .vamis-node) {
   display: contents;
 }
-.vamis-table__copy > svg.icon {
+/*
+ * Amis `HocCopyable`：`_popoverable.scss` 的 `.Field--copyable` + `_copyable.scss` 的 `.Field-copyBtn`。
+ * 常显 inline-block 跟正文字号（14 / 21 行盒），所以带复制的行是 44 高；
+ * 图标 1em、`vertical-align: middle`，颜色走 `--Copyable-iconColor`（= `--icon-color`）。
+ */
+.vamis-field--copyable {
+  white-space: nowrap;
+}
+.vamis-field--copyable .vamis-form-item {
+  display: inline-block;
+  margin-bottom: unset;
+  vertical-align: middle;
+}
+.vamis-field-copy-btn {
+  display: inline-block;
+  margin-left: var(--gap-xs);
+  color: var(--icon-color);
+  font-size: var(--fontSizeBase);
+  line-height: 1.5;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.vamis-field-copy-btn:hover {
+  color: var(--primary);
+}
+.vamis-field-copy-btn > svg.icon {
   display: inline;
   position: relative;
   top: 0.125em;
   width: 1em;
   height: 1em;
   vertical-align: baseline;
-}
-/* Amis `.Field-copyBtn`：常显的 inline-block，跟正文字号（14 / 21 行盒），所以带复制的行是 44 高。 */
-.vamis-table__copy {
-  display: inline-block;
-  margin-left: var(--gap-xs);
-  color: var(--table-copy-color);
-  font-size: var(--fontSizeBase);
-  line-height: 1.5;
-  vertical-align: middle;
-  cursor: pointer;
-}
-.vamis-table__copy:hover {
-  color: var(--table-copy-hover-color);
 }
 /* 只打直系单元格 FormItem。后代选择器会把 Combo 里 c1/c2 的 `--form-item-gap` 清成 0。
    树形首列中间多一层 `.vamis-input-table__tree-cell`，直系选择器罩不到时
@@ -8674,21 +8652,6 @@ html.theme-changing *::after {
   border-radius: var(--radius);
   padding: 4px 10px;
 }
-.vamis-static__copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: var(--gap-xs);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--select-clear-color);
-  cursor: pointer;
-}
-.vamis-static__copy:hover {
-  color: var(--primary);
-}
-
 /* Amis `_quick-edit.scss`：铅笔 14、focus 虚线、popover 320–640。 */
 .vamis-field--quick-editable {
   outline: none;
@@ -8710,6 +8673,9 @@ html.theme-changing *::after {
   height: auto;
   padding: 0;
   border: 0;
+  /* Amis 是 Button--size-default（14 / 21）；表格单元格 12px 字号不能把它压成 12 / 18。 */
+  font-size: var(--fontSizeBase);
+  line-height: 1.5;
   background: transparent;
   color: var(--primary);
   vertical-align: text-bottom;
@@ -8743,6 +8709,8 @@ html.theme-changing *::after {
 }
 .vamis-quick-edit-popover__footer {
   padding: var(--panel-footer-padding-y) var(--panel-footer-padding-x);
+  /* Amis QuickEdit 的 PopOver 里是 Panel：Panel-footer 带 1px 顶边（`_panel.scss`），缺它浮层矮 1px。 */
+  border-top: 1px solid var(--border);
   text-align: right;
 }
 .vamis-quick-edit-popover__footer [data-slot='button'] + [data-slot='button'] {

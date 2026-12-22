@@ -13,7 +13,7 @@ describe('static', () => {
     const vue = read('../../vamis/src/renderers/form/Static.vue')
     expect(vue).toContain('const subType = computed')
     expect(vue).toContain("return props.schema.tpl != null ? 'tpl' : 'plain'")
-    expect(vue).toContain('vamis-static__copy')
+    expect(vue).toContain('CopyableHost')
     expect(vue).toContain('copyable')
     expect(vue).toContain('schema.placeholder || \'-\'')
     expect(vue).toContain('borderMode')

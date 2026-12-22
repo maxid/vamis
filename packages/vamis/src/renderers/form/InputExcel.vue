@@ -7,7 +7,7 @@ import { Input } from '@vamis/ui'
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 function onFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file || !props.schema.name) return

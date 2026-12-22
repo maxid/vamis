@@ -1049,6 +1049,8 @@ body:
 | validationErrors | `object` | | 自定义校验文案，可用 `$1` 或 `validate.*` key |
 | validateOnChange | `boolean` | | 改值即校验；表单级也可开 |
 | validateApi | [API](/types/api) | | 表单项校验接口 |
+| pipeIn | `Function` \| `string` | | 控件读值适配 `(value, store, data)`：把存储值转成控件工作值，不写回存储。字符串先查 `registerValuePipe` 注册名，否则需 `env.trusted` 才按函数体编译 |
+| pipeOut | `Function` \| `string` | | 控件写值适配 `(value, oldValue, data)`：写回存储前转换；`oldValue` 是转换前存储值。字符串解析同 `pipeIn` |
 | autoFill | `object` | | 数据录入配置，自动填充或者参照录入 |
 | autoFill.showSuggestion | `boolean` | | `true` 为参照录入，`false` 自动填充。**未接** |
 | autoFill.api | [API](/types/api) | | 自动填充接口 / 参照录入筛选 CRUD 请求配置 |

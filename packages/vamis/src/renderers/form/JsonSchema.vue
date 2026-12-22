@@ -7,7 +7,7 @@ import FormItem from '../FormItem.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const fields = computed(() => {
   const json = (props.schema.schema || props.schema.jsonSchema || {}) as Record<string, any>
   const properties = json.properties || {}

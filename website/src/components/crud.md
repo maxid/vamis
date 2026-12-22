@@ -1411,6 +1411,50 @@ Vamis 只负责生成下拉选择器组件，并将搜索参数传递给接口�
 }
 ```
 
+### 可复制
+
+列上配置 `"copyable": true`，单元格内容后面会出现复制图标（Amis `HocCopyable` 的共享 `CopyableHost`，与 Table / Static 同一套），点击复制这一格显示的内容：
+
+```schema: scope="body"
+{
+    "type": "crud",
+    "api": "/api/mock2/sample?waitSeconds=1",
+    "columns": [
+        {
+            "name": "id",
+            "label": "ID"
+        },
+        {
+            "name": "engine",
+            "label": "Rendering engine",
+            "copyable": true
+        }
+    ]
+}
+```
+
+也可以写成对象，自定义复制的内容：
+
+```schema: scope="body"
+{
+    "type": "crud",
+    "api": "/api/mock2/sample?waitSeconds=1",
+    "columns": [
+        {
+            "name": "id",
+            "label": "ID"
+        },
+        {
+            "name": "engine",
+            "label": "Rendering engine",
+            "copyable": {
+                "content": "复制的内容是：${engine}"
+            }
+        }
+    ]
+}
+```
+
 ### 快速编辑
 
 可以通过给列配置：`"quickEdit":true`和`quickSaveApi` 可以实现表格内快速编辑并批量保存的功能。
@@ -6585,6 +6629,7 @@ value 结构说明：
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
+- **列 `copyable`**：Amis 6.13.0 的主路径文档写在 Table 页（示例用 `crud`）；Vamis 在 CRUD 页保留同 schema 的两段活示例，单元格复用共享 `CopyableHost`（默认 `${name | raw}`、`Copyable.tip` =「点击复制」、默认 copy 线图；`copyable.icon` 是 Vamis 扩展，Amis 文档列了字段但 `Copyable.tsx` 固定渲染 `copy`）。与 `quickEdit` 同格时 DOM 顺序对齐 Amis 6.13.0 实测：内容 → 编辑铅笔 → 复制按钮（`CopyableHost` 在外、`QuickEditHost` 在内）。
 - **`matchFunc` 的安全边界**：Amis 6.13.0 `CRUD.search()` 用 `str2function` 无条件编译字符串函数体；Vamis 只在 `env.trusted === true` 时编译，未受信任字符串不执行并回退默认列过滤。`options.matchSorter` 在 Amis 文档与 `CRUDStore` 类型里声明、但 6.13.0 `applyFilters` 实际没有注入（`store/crud.ts` 仅 import 未使用）；Vamis 按文档契约注入兼容子集（`keys` / `threshold` / `rankings`）。Amis 文档把返回类型写成 `boolean`，源码和官方 MatchFunc 示例都返回数组，Vamis 按数组消费。Vamis 的 `loadDataOnceFetchOnFilter: false` 同样把 `filterOnAllColumns` 置真，与 Amis `search()` 源码一致（文档备注「默认对所有字段模糊匹配」与源码不符，以源码为准）。
 - **quickSave 文案与刷新**：Amis 6.13.0 `CRUD.handleSave()` 把 `messages.saveFailed/saveSuccess` 互换后传给 `saveRemote`；Vamis 按文档的 `messages.quickSaveSuccess/quickSaveFailed`（并兼容 `saveSuccess/saveFailed`、API `messages`、响应 `msg`）取文案。批量保存默认 POST 并重拉当前查询，`reload` 指向自身时同样重拉列表、指向其它组件走 scoped reload；`reload: "none"` 不刷新。`quickSaveSucc` / `quickSaveItemSucc` 可 `preventDefault()` 阻止刷新。
 - **工具栏默认值与关键字**：Amis 6.13.0 `defaultProps.headerToolbar` 为 `["bulkActions"]`，文档表里写 `["bulkActions", "pagination"]` 是旧文案；Vamis 按源码默认值。`headerToolbar` / `footerToolbar` 的内置关键字和 `align` 已对齐；`drag-toggler` 依赖列拖拽排序，本轮不实现（已单列 backlog），因此也不渲染该关键字。未配置 `headerToolbar` 时 Vamis 默认只显示 `bulkActions`（有批量动作时），不再无条件附「已选 N」文案；已选项清单仍只在 `keepItemSelectionOnPageChange` 时显示 `Crud-selection`。

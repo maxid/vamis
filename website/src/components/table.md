@@ -1611,7 +1611,7 @@ body:
 
 ## 快速编辑
 
-列配置 `quickEdit: true`，鼠标移到单元格上出现编辑图标，点击就地编辑。写成对象可以换控件：`type` 支持 `input-text`、`input-number`、`select`（配 `options`）、`textarea`。
+列配置 `quickEdit: true`，单元格出现编辑铅笔，点击弹出浮层，确认后写回这一行。单元格和 Static / CRUD 共用同一个 `QuickEditHost`：写成对象可以换控件（`type` 支持 `input-text`（默认）、`input-number`、`select` 配 `options`、`textarea` 或任意表单项），`mode: inline` 直接把表单项渲染进单元格，`body` 可以一次编辑多个字段。
 
 ```schema: scope="body"
 type: service
@@ -1634,6 +1634,23 @@ body:
             - B
             - C
             - X
+```
+
+内联模式（改一格立即写一行，不打开浮层）：
+
+```schema: scope="body"
+type: service
+api: /api/mock2/sample?perPage=5
+body:
+  - type: table
+    source: $rows
+    columns:
+      - name: id
+        label: ID
+      - name: browser
+        label: Browser
+        quickEdit:
+          mode: inline
 ```
 
 改过的行会高亮，标题栏提示有几条记录修改但没有提交：点「提交」派发 `quickEditSubmit`（带 `rows` / `rowsDiff` / `rowsOrigin` / `indexes`），点「放弃」恢复成修改前的值。每改一格还会派发一次 `quickEdit`。列上写 `quickEdit.saveImmediately: true` 表示改完立即生效，不进「未提交」状态；表格上写 `hideQuickSaveBtn: true` 可以不显示这一条提示，再用动作 `submitQuickEdit` 自己提交。
@@ -1728,7 +1745,7 @@ body:
 | sortable | `boolean` | `false` | 表头可排序 |
 | searchable | `boolean` 或 [SchemaNode](/types/schemanode) | `false` | 表头快速搜索 |
 | filterable | `{options: any[], multiple: boolean, source: string}` | | 表头快速过滤 |
-| quickEdit | `boolean` 或 `{type, options, saveImmediately}` | `false` | 快速编辑 |
+| quickEdit | `boolean` 或 `{type, options, body, mode, saveImmediately, icon, resetOnFailed}` | `false` | 快速编辑（共享 `QuickEditHost`；`mode: inline` 直接渲染进单元格） |
 | onEvent | `object` | | 列上的事件，见 [列的事件表](#列的事件表) |
 
 ## 事件表
@@ -2574,9 +2591,9 @@ body:
 
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON，本页示例用 YAML 书写，换成 JSON 等价；YAML 字面量遵循 1.2 Core。
-- Amis 文档里列宽、可复制、表头样式、弹出框偏移的示例用的是 `crud`，本页换成 `service` + `table`，只展示 Table 自己的能力。
+- Amis 文档里列宽、可复制、表头样式、弹出框偏移的示例用的是 `crud`，本页换成 `service` + `table`，只展示 Table 自己的能力（同数据下代码与盒模型见 [Table/CRUD Host 与值管线双站核验](/docs/superpowers/specs/component/display/2026-12-22-table-crud-hosts-pipe-verify.md)）。
 - 表头排序、搜索、过滤是本地处理（只动当前已有的行）。要走接口，在 `columnSort` / `columnSearch` / `columnFilter` 事件里刷新数据。
-- 快速编辑是 Vamis 在 Table 上直接提供的能力，控件只有 `input-text` / `input-number` / `select` / `textarea`；提交事件叫 `quickEditSubmit`。
+- 快速编辑已迁到共享 `QuickEditHost`（与 Static / CRUD 同一套，默认 PopOver 铅笔 + 取消/确认，支持对象 `type` / `options` / `body`、`mode: inline` 与 `saveImmediately`），Amis 文档只在 CRUD 页演示 QuickEdit；Table 页上的快速编辑是 Vamis 直接提供的能力，提交事件叫 `quickEditSubmit`，Table 自身仍不请求 `quickSaveApi`（只派事件 + `submitQuickEdit` 动作）。
 - 拖拽排序只支持顶层行，嵌套表格不出现「开始排序」。
 - 默认没有外边框（对齐 Amis `.Table`）。`bordered: true` 是 Vamis 优化，给内容区画圆角卡片外框（不是 Table2 的单元格网格）。作者 helper `className: b` / `b-a` 仍可用。
 - `persistKey` 没写时不缓存列的显示状态（Amis 会按页面路径自动生成一个 key）；缓存的只有哪些列被收起。

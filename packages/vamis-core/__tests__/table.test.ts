@@ -401,6 +401,25 @@ describe('data chain for form items outside a form', () => {
     expect(renderer).toContain('parentValueHost.setValue')
   })
 
+  it('table / crud / static cells reuse the shared QuickEditHost and CopyableHost', () => {
+    const cell = read('../../vamis/src/renderers/table/TableCellBody.vue')
+    expect(cell).toContain('QuickEditHost')
+    expect(cell).toContain('CopyableHost')
+    expect(cell).not.toContain('vamis-table__edit-btn')
+    expect(cell).not.toContain('copyToClipboard')
+    const table = read('../../vamis/src/renderers/Table.vue')
+    expect(table).toContain(':quick-edit-reset-version="quickEditResetVersion"')
+    const crud = read('../../vamis/src/renderers/CRUD.vue')
+    expect(crud).toContain('CopyableHost')
+    expect(crud).toContain('QuickEditHost')
+    const staticField = read('../../vamis/src/renderers/form/Static.vue')
+    expect(staticField).toContain('CopyableHost')
+    expect(staticField).not.toContain('navigator.clipboard')
+    const host = read('../../vamis/src/renderers/CopyableHost.vue')
+    expect(host).toContain('copyToClipboard')
+    expect(host).toContain('vamis-field-copy-btn')
+  })
+
   it('writes dragged column width onto colgroup so super-header colspan cannot swallow it', () => {
     const table = read('../../vamis/src/renderers/Table.vue')
     expect(table).toContain('function colGroupStyle')

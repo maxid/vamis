@@ -602,6 +602,8 @@ async function saveOrder() {
 /* ------------------------------------------------------------------ 本地行数据 */
 
 const pristine = shallowRef<Map<string, Row>>(new Map())
+/** `discard` / `submitQuickEdit` 后让内联 QuickEdit 编辑器重挂（draft 只初始化一次）。 */
+const quickEditResetVersion = ref(0)
 
 function keepLocal(next: Row[]) {
   localRows.value = next
@@ -728,9 +730,21 @@ async function changeRow(
   await dispatch('quickEdit', { ...after, item: after, index: row.index, indexPath: row.path, name: field, value })
 }
 
-function onQuickEdit(row: TableRowNode, col: SchemaObject, value: unknown) {
-  const conf = col.quickEdit && typeof col.quickEdit === 'object' ? (col.quickEdit as Row) : {}
-  return changeRow(row, String(col.name || ''), value, { asPristine: conf.saveImmediately === true })
+/**
+ * QuickEditHost 确认（或 inline 输入）后回写一行里的若干字段。
+ * `saveImmediately: true` 不进「未提交」（对齐 Amis `handleQuickChange` 的 `savePristine`）。
+ */
+async function onQuickEdit(
+  row: TableRowNode,
+  _col: SchemaObject,
+  values: Record<string, unknown>,
+  saveImmediately?: boolean | { api?: unknown },
+) {
+  const asPristine = saveImmediately === true
+  for (const [name, value] of Object.entries(values || {})) {
+    if (!name) continue
+    await changeRow(row, name, value, { asPristine })
+  }
 }
 
 /** 单元格里的表单项（开关、勾选、输入框…）改了值：写回这一行。 */
@@ -755,6 +769,7 @@ async function submitQuickEdit() {
   })
   if (event.prevented) return
   pristine.value = new Map()
+  quickEditResetVersion.value += 1
 }
 
 function discardChanges() {
@@ -767,6 +782,7 @@ function discardChanges() {
     )
   }
   dragOrder.value = null
+  quickEditResetVersion.value += 1
 }
 
 /* ------------------------------------------------------------------ 标题栏 */
@@ -1249,7 +1265,7 @@ function isControlClick(event: Event) {
   const el = event.target
   if (!(el instanceof Element)) return false
   return !!el.closest(
-    'button, a, input, textarea, select, label, [data-vamis-action], [data-slot="checkbox"], [role="radio"], [role="button"], .vamis-table__edit, .vamis-table__item-actions',
+    'button, a, input, textarea, select, label, [data-vamis-action], [data-slot="checkbox"], [role="radio"], [role="button"], .vamis-field--quick-editable, .vamis-table__item-actions',
   )
 }
 
@@ -1703,6 +1719,7 @@ const wrapClass = computed(() => [
     'is-affix-header': affixReady.value,
     'is-bordered': tableBordered(props.schema),
     'is-check-on-click': showCheckCol.value && checkOnItemClick.value,
+    'is-mobile': env.mobileUI === true,
   },
   resolveClassName(props.schema.className, ctx.value),
 ])
@@ -2112,7 +2129,8 @@ function setDragBtnEl(el: unknown) {
                     :row="row.data"
                     :ctx="ctx"
                     :index="row.index"
-                    @quick-edit="onQuickEdit(row, col, $event)"
+                    :quick-edit-reset-version="quickEditResetVersion"
+                    @quick-edit="(values, immediate) => onQuickEdit(row, col, values, immediate)"
                     @change="onCellChange(row, $event)"
                   />
                 </component>
@@ -2134,7 +2152,8 @@ function setDragBtnEl(el: unknown) {
                           :row="row.data"
                           :ctx="ctx"
                           :index="row.index"
-                          @quick-edit="onQuickEdit(row, col, $event)"
+                          :quick-edit-reset-version="quickEditResetVersion"
+                          @quick-edit="(values, immediate) => onQuickEdit(row, col, values, immediate)"
                           @change="onCellChange(row, $event)"
                         />
                       </td>

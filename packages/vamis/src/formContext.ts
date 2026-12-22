@@ -1,12 +1,24 @@
-import { inject, onBeforeUnmount, provide, reactive, ref, type InjectionKey } from 'vue'
 import {
+  inject,
+  onBeforeUnmount,
+  provide,
+  reactive,
+  ref,
+  toValue,
+  type InjectionKey,
+  type MaybeRefOrGetter,
+} from 'vue'
+import {
+  applyPipeIn,
+  applyPipeOut,
   createFormItemLazyWrite,
   getByPath,
   useData,
+  useEnv,
   useScope,
   useValueHost,
 } from '@vamis/core'
-import type { FormHorizontal, NodeState } from '@vamis/core'
+import type { FormHorizontal, NodeState, SchemaObject } from '@vamis/core'
 import type { ChangeReason, PlainObject } from '@vamis/core'
 
 export interface FormContext {
@@ -124,9 +136,10 @@ export interface FieldValueApi {
  * 连续输入传 `reason: 'input'` → tmp 即时、store 250ms trailing；省略 reason 立即写。
  * Combo 行域 / 表格 ValueHost 没有 submit flush，立即写以免同行字段不同步。
  */
-export function useFieldValue(): FieldValueApi {
+export function useFieldValue(schema?: MaybeRefOrGetter<SchemaObject | undefined>): FieldValueApi {
   const form = useForm()
   const data = useData()
+  const env = useEnv()
   const host = useValueHost()
   const scope = useScope()
   const tick = ref(0)
@@ -158,26 +171,55 @@ export function useFieldValue(): FieldValueApi {
       },
       flush: () => lazy.flush(),
     }
-  }
-
-  onBeforeUnmount(() => undefined)
-
-  if (form) {
-    return {
+  } else if (form) {
+    base = {
       getValue: form.getValue,
       setValue: form.setValue,
       flush: () => undefined,
     }
+  } else {
+    base = {
+      getValue: (name) => (name ? getByPath(data.value, name) : undefined),
+      setValue(name, value, reason = 'action') {
+        if (!name) return
+        if (host) host.setValue(name, value, reason)
+        else scope.value?.set(name, value, reason)
+      },
+      flush: () => undefined,
+    }
+  }
+
+  /** 只有控件自己的字段才走它自己 schema 上的 pipeIn / pipeOut（Amis wrapControl）。 */
+  function ownSchema(name: string): SchemaObject | undefined {
+    if (!schema || !name) return undefined
+    const raw = toValue(schema)
+    if (!raw || raw.name == null) return undefined
+    return String(raw.name) === name ? raw : undefined
   }
 
   return {
-    getValue: (name) => (name ? getByPath(data.value, name) : undefined),
-    setValue(name, value, reason = 'action') {
-      if (!name) return
-      if (host) host.setValue(name, value, reason)
-      else scope.value?.set(name, value, reason)
+    getValue(name) {
+      const value = base.getValue(name)
+      const own = ownSchema(name)
+      if (!own || own.pipeIn == null) return value
+      return applyPipeIn(own, value, {
+        store: form?.store,
+        data: data.value,
+        trusted: env?.trusted === true,
+      })
     },
-    flush: () => undefined,
+    setValue(name, value, reason = 'action') {
+      const own = ownSchema(name)
+      if (own && own.pipeOut != null) {
+        const oldValue = base.getValue(name)
+        value = applyPipeOut(own, value, oldValue, {
+          data: data.value,
+          trusted: env?.trusted === true,
+        })
+      }
+      base.setValue(name, value, reason)
+    },
+    flush: () => base.flush(),
   }
 }
 

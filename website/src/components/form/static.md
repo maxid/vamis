@@ -228,6 +228,7 @@ body:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 与 Amis 一致：`name` 数据域映射、`text` / `tpl`、`static-xxx` 泛型、`copyable`（默认 `${name | raw}`）、`popOver` 右侧、`quickEdit` 默认 PopOver 铅笔 + 取消/确认、`borderMode`、空值 `-`。
 - 文档示例 `quickEdit.type: number` 在 Amis 是展示用 `type: number`；Vamis 把它映射成 `input-number`，活示例才能改值。
-- Table / CRUD 单元格仍用各自的行内编辑；本页走共享 `QuickEditHost`。`mode: dialog` 与 Amis 6.13 `render()` 一样仍走 PopOver。
+- Static / Table / CRUD 的单元格快速编辑共用 `QuickEditHost`，复制共用 `CopyableHost`（对齐 Amis `@QuickEdit()` / `@PopOver` / `@Copyable()` 顺序）；`mode: dialog` 与 Amis 6.13 `render()` 一样仍走 PopOver。
+- `copyable` 默认复制 `${name | raw}`，无 `name` 时退回当前展示文本（Vamis 扩展）；默认提示统一为 Amis `Copyable.tip`「点击复制」，图标为 Amis 同款 `copy` SVG（不再走 `fa fa-copy`），`copyable.icon` 仍可覆盖。
 - `themeCss` 是编辑器 CustomStyle / FormItem 工厂 HOC，Amis 6.13 本页属性表未列，不计本组件缺口。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

@@ -1,7 +1,7 @@
 # Vamis 运行时语义设计（amis 文档对齐）
 
 - 日期：2026-10-20
-- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api / 异步自定义规则 / InputTable 行内校验与行级 API 已接；D7–D8 见 [CONTEXT.md](../../../CONTEXT.md)）
+- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api / 异步自定义规则 / InputTable 行内校验与行级 API / `pipeIn` / `pipeOut` 值适配已接；D10 `CopyableHost` / `QuickEditHost` 已覆盖 Static / Table / CRUD；D7–D8 见 [CONTEXT.md](../../../CONTEXT.md)）
 - 范围：数据域、表达式/模板、API、事件动作、表单、CRUD、渲染器契约、扩展、主题/i18n、诊断、IR
 - 参考：`../amis/docs/zh-CN`（amis 6.13.0 / master `43a33ee06`）
 - 关联：
@@ -351,7 +351,7 @@ export interface FormStore {
 - 校验规则：`registerValidator(name, fn)`；内置 required/minLength/maxLength/minimum/maximum/matchRegexp/isEmail/isUrl/isNumeric/isInt/isAlphanumeric；异步规则返回 Promise（P1）。
 - `validateOnChange`、`requiredOn`、`clearValueOnHidden` 作为 FormItem 通用属性（P1）。
 - 校验函数签名为 `(value, values, schema) => boolean | string | {error: true, msg} | Promise<...>`，支持跨字段校验；`registerValidator` 注册后可在 `validations` 里按名引用。
-- `pipeIn` / `pipeOut` 作为表单值适配器（同名字段多类型、日期字符串互转等）：YAML 里写函数体或已注册函数名，受 `env.trusted` 约束。
+- `pipeIn` / `pipeOut` 作为表单值适配器（同名字段多类型、日期字符串互转等）**已接**：`useFieldValue(schema)` 读侧 `getValue` 走 `pipeIn(value, form?.store, data)`、写侧 `setValue` 先用转换前 `oldValue` 走 `pipeOut(value, oldValue, data)`；函数直接用，字符串先查 `registerValuePipe` 注册名（不受 `env.trusted` 限制），未命中时仅在 `env.trusted === true` 按 Amis `str2function` 函数体（参数 `value, store, data` / `value, oldValue, data`）编译，解析失败原样返回。Combo / `input-kv` / `input-kvs` 的私有 pipe 已删，统一走这条管线。
 - Amis `wrapControl` 的 tmp / 250ms trailing / 提交 flush 落在 `useFieldValue`，不要进单个输入控件；对照表见 [HOC 映射](./2026-12-03-vamis-amis-hoc-mapping.md)。
 - 嵌套：Combo 行 NestedFormScope + `comboValidateRows` 已递归收集；InputArray 复用同行；InputTable `inputTableValidateRows` + pending（先 `Table.editing`）已接。
 - P2：`persistData`、离开页面提示、`resetAfterSubmit`、`redirect`/`reload` 提交后行为、服务端校验、`wrapperComponent` 换表单标签。
@@ -490,6 +490,7 @@ export function usePlugin(plugin: VamisPlugin): void
 | 组件联动 | 动态 target/多目标/数据合并 | `resolveTargets` + 点号 `form.select` + Form `target` 已接；SDK `getComponentByName`/`doAction` 可用 | D5 | P0 完成 |
 | 广播/自定义动作 | 有 | 当前根广播总线 + 权重监听已接；自定义字符串脚本仅 trusted | D4 | 主路径完成 |
 | 表单值路径 | `a.b[0]` | `getPathValue` / `setPathValue` | D6 | P0 完成 |
+| 表单值适配 | `pipeIn` / `pipeOut` | `useFieldValue(schema)` 统一读写；`registerValuePipe` 命名适配器 + trusted 函数体；Combo / input-kv / input-kvs 已迁 | D6 | P0 完成 |
 | 提交合并 | payload.data 入表单域 | `mergeApiData` 已写入表单域 | D3/D6 | P0 完成 |
 | 表单校验 | 规则注册/异步/服务端 | 内置规则 + `addRule` + `validateApi` + 提交 `errors`；Combo 行内校验 / 行 `validateApi` 已接；FormItem `validate` / Form `onValidate` 走 `validateAsync`；InputTable 行内校验 / 行级 API 已接 | D6 | P0 完成 |
 | 隐藏清值 | clearValueOnHidden | Form 已接 | D6 | P0 完成 |

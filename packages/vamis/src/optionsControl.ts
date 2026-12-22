@@ -64,7 +64,7 @@ export function useOptionsControl(
   binding?: OptionsControlValueBinding,
 ) {
   const form = useForm()
-  const fieldApi = useFieldValue()
+  const fieldApi = useFieldValue(schema)
   const comboUnique = useComboUnique()
   const env = useEnv()
   const scoped = useScoped()

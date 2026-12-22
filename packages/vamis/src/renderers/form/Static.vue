@@ -5,7 +5,6 @@ import {
   filterTpl,
   getQuickEditApi,
   quickEditConfig,
-  resolveIcon,
   runAction,
   useData,
   useEnv,
@@ -17,13 +16,13 @@ import {
   type SchemaObject,
 } from '@vamis/core'
 import { useFieldValue } from '../../formContext'
+import CopyableHost from '../CopyableHost.vue'
 import FormItem from '../FormItem.vue'
-import IconMark from '../IconMark.vue'
 import PopOverHost from '../PopOverHost.vue'
 import QuickEditHost from '../QuickEditHost.vue'
 
 const props = defineProps<{ schema: SchemaObject; data?: Record<string, any> }>()
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const injected = useData()
 const env = useEnv()
 const scoped = useScoped()
@@ -79,36 +78,6 @@ const targetData = computed(() => ({
   ...(name.value ? { [name.value]: rawValue.value } : {}),
 }))
 
-const copyable = computed(() => !!props.schema.copyable)
-const copyIcon = computed(() => resolveIcon('copy', { vendor: 'fa' }))
-const copyContent = computed(() => {
-  const conf = props.schema.copyable
-  const raw =
-    conf && typeof conf === 'object' && !Array.isArray(conf) && (conf as SchemaObject).content != null
-      ? String((conf as SchemaObject).content)
-      : name.value
-        ? '${' + name.value + ' | raw}'
-        : textValue.value
-  return filterTpl(raw, watchData.value)
-})
-const copyTip = computed(() => {
-  const conf = props.schema.copyable
-  if (conf && typeof conf === 'object' && !Array.isArray(conf) && conf.tooltip != null) {
-    return filterTpl(String(conf.tooltip), watchData.value)
-  }
-  return '复制'
-})
-
-async function copyText() {
-  const content = copyContent.value
-  if (!content) return
-  try {
-    await navigator.clipboard.writeText(content)
-  } catch {
-    /* 宿主禁用剪贴板时静默失败 */
-  }
-}
-
 const borderMode = computed(() => {
   const raw = String(props.schema.borderMode || '')
   return raw === 'full' || raw === 'half' ? raw : ''
@@ -149,28 +118,24 @@ async function onQuickChange(
           class="vamis-form-static vamis-static"
           :class="borderMode ? `vamis-static--border-${borderMode}` : ''"
         >
-          <span
-            v-if="subType === 'plain'"
-            class="vamis-static__text"
-            :class="{ 'vamis-form-static__placeholder': !textValue }"
-          >{{ textValue || schema.placeholder || '-' }}</span>
-          <SchemaRenderer
-            v-else-if="subType === 'tpl'"
-            :schema="tplSchema"
-            :extra-data="watchData"
-          />
-          <SchemaRenderer v-else :schema="targetSchema" :extra-data="targetData" />
-          <button
-            v-if="copyable && copyContent"
-            type="button"
-            class="vamis-static__copy"
-            :data-tooltip="copyTip"
-            data-position="right"
-            :aria-label="copyTip"
-            @click.stop="copyText"
+          <CopyableHost
+            :copyable="schema.copyable"
+            :name="name"
+            :data="watchData"
+            :fallback-content="textValue"
           >
-            <IconMark :icon="copyIcon" img-class="inline-block size-4" />
-          </button>
+            <span
+              v-if="subType === 'plain'"
+              class="vamis-static__text"
+              :class="{ 'vamis-form-static__placeholder': !textValue }"
+            >{{ textValue || schema.placeholder || '-' }}</span>
+            <SchemaRenderer
+              v-else-if="subType === 'tpl'"
+              :schema="tplSchema"
+              :extra-data="watchData"
+            />
+            <SchemaRenderer v-else :schema="targetSchema" :extra-data="targetData" />
+          </CopyableHost>
         </div>
       </PopOverHost>
     </QuickEditHost>

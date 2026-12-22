@@ -40,7 +40,7 @@ const emit = defineEmits<{
 
 const form = useForm()
 
-const fieldApi = useFieldValue()
+const fieldApi = useFieldValue(() => props.schema)
 const env = inject(EnvKey, null) ?? createDefaultEnv()
 const scoped = useScoped()
 const scope = useScope()
