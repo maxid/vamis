@@ -21,6 +21,7 @@ import {
   useScoped,
   validateApiMessage,
   validateValue,
+  type FormHorizontal,
   type NodeState,
   type SchemaObject,
 } from '@vamis/core'
@@ -28,6 +29,7 @@ import {
   provideComboRadio,
   provideComboUnique,
   provideForm,
+  provideFormLayout,
   useComboUniqueHost,
   useForm,
   type ComboRadioApi,
@@ -37,6 +39,7 @@ const props = defineProps<{
   row: Record<string, any>
   persist: () => void
   mode?: string
+  horizontal?: FormHorizontal | null
   index?: number
   onRadioChange?: ComboRadioApi['onChange']
   superData?: Record<string, any>
@@ -272,6 +275,7 @@ onBeforeUnmount(() => {
 provideForm({
   store,
   mode: props.mode,
+  horizontal: props.horizontal,
   getValue,
   setValue,
   submit: async () => true,
@@ -281,6 +285,14 @@ provideForm({
   clearErrors,
   validateItem,
 })
+// Amis Combo 的内嵌 Form 以 `subFormMode` / `subFormHorizontal` 覆盖祖先 Panel / FieldSet 排版；
+// InputTable 等不传 mode 的调用保持原行为，不抢祖先 FormLayout。
+if (props.mode || props.horizontal) {
+  provideFormLayout({
+    mode: props.mode,
+    horizontal: props.horizontal,
+  })
+}
 provideFormApi({
   getValue,
   setValue,

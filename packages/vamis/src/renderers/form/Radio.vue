@@ -50,7 +50,7 @@ const checked = computed(() => checkboxIsChecked(current.value, props.schema))
 const partial = computed(() => props.schema.partial === true)
 const buttonMode = computed(() => props.schema.optionType === 'button')
 const isStatic = computed(() =>
-  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema)),
+  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema, data.value)),
 )
 const locked = computed(() => {
   if (props.disabled || isStatic.value || props.schema.readOnly === true) return true

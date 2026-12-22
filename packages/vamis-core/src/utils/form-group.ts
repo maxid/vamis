@@ -16,9 +16,15 @@ export function formLayoutSkipCol(node: SchemaNode | undefined): boolean {
   return node.inline === true || String(node.mode || '') === 'inline' || type === 'hidden' || type === 'formula'
 }
 
-/** Combo 默认 multiLine:false → 内嵌表单 mode:row；多行才走 subFormMode。 */
+/**
+ * Amis Combo renderItems：
+ * single / multiple = `multiLine ? subFormMode || 'normal' : 'row'`；
+ * tabsMode 不看 multiLine，直接用 `subFormMode`（默认 normal）。
+ */
 export function comboItemMode(schema: SchemaObject): string {
-  if (schema.multiLine === true) return String(schema.subFormMode || 'normal')
+  if (schema.tabsMode === true || schema.multiLine === true) {
+    return String(schema.subFormMode || 'normal')
+  }
   return 'row'
 }
 

@@ -429,6 +429,9 @@ describe('form row / combo layout', () => {
     expect(comboItemMode({ type: 'combo' })).toBe('row')
     expect(comboItemMode({ type: 'combo', multiLine: true })).toBe('normal')
     expect(comboItemMode({ type: 'combo', multiLine: true, subFormMode: 'horizontal' })).toBe('horizontal')
+    // Amis renderItems：tabsMode 不看 multiLine，直接走 subFormMode（默认 normal）。
+    expect(comboItemMode({ type: 'combo', tabsMode: true })).toBe('normal')
+    expect(comboItemMode({ type: 'combo', tabsMode: true, subFormMode: 'horizontal' })).toBe('horizontal')
     expect(comboChildSchema({ type: 'input-text', name: 'age' }, 'row')).toEqual({
       type: 'input-text',
       name: 'age',

@@ -65,7 +65,7 @@ const draftEnd = ref<Dayjs | undefined>(undefined)
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const extraName = computed(() => (props.schema.extraName ? String(props.schema.extraName) : ''))
 const isStatic = computed(() =>
-  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema)),
+  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema, data.value)),
 )
 const locked = computed(() => props.disabled || isStatic.value || props.schema.readOnly === true)
 const embed = computed(() => props.schema.embed === true)

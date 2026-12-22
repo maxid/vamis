@@ -33,7 +33,7 @@ const isStatic = computed(() =>
     props.schema,
     data.value,
     form?.isStatic?.() === true,
-    statusStaticOf(props.schema),
+    statusStaticOf(props.schema, data.value),
   ),
 )
 const cards = computed(() => (isStatic.value ? ctl.selected.value : ctl.options.value))

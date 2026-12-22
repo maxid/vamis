@@ -86,6 +86,17 @@ describe('onEvent actions', () => {
     expect(reload).toHaveBeenCalledWith({ q: 7 }, false)
   })
 
+  it('resolves expressions in componentId for visibility', async () => {
+    const scoped = new ScopedContext()
+    scoped.register({ name: 'select_2', id: 'select_2_1' })
+    await runAction(
+      { actionType: 'visibility', componentId: 'select_2_${index}', args: { value: false } },
+      ctx({ scoped, data: { index: 1 } }),
+    )
+    expect(statusVisibleOf({ id: 'select_2_1' })).toBe(false)
+    resetStatusStore()
+  })
+
   it('reload sends action.data only and honors dataMergeMode', async () => {
     const reload = vi.fn()
     const scoped = new ScopedContext()

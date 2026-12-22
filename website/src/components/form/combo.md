@@ -5,8 +5,8 @@ outline: deep
 
 # Combo 组合
 
-::: warning 实现进度 79% · 进行中
-默认 `multiple: false`、内嵌 `mode: row`；multiple 空数组显示 `<空>` 占位，新增后才有首行。单值模式不渲染新增；multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、自定义 addBtn 主路径已接。每行独立 ScopedContext / 行数据，行内 componentName 只命中本行，componentId 仍跨域；dialog / drawer 继承发起 scope，嵌套 InputTable 修改弹框可带入并回写当前行。组件动作 addItem / clear / reset / setValue 已接；setValue 支持整体替换、动态 index 与条件匹配。对照桌面 **19/30**、移动 **18/30**（P0 0）。通用 `scaffold`、行内必填校验、`deleteApi` 与行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`、Tabs 全量挂载、unique 远程 source / NestedSelect 已接；文档主路径尚未逐章节双站核完，不标 80%
+::: warning 实现进度 80% · 进行中
+Amis Combo 文档全部章节已逐章双站核对（桌面 / 375px × 浅 / 深）：基本、多行、多选、限制个数、值格式 / 打平值、增加层级、唯一验证、拖拽、分页、条件分支、Tabs、父级数据 / syncFields、序号、自定义增删、四类事件与 addItem / clear / reset / setValue 动作。`addattop`、`nullable`、`subFormMode` / `subFormHorizontal`、`formClassName` / `itemClassName` / `itemsWrapperClassName` / `addButtonClassName`、`draggableTip` 已补齐；条件分支新增按钮对齐 Amis `dropdown-button`。对照桌面 **23/32**、移动 **23/32**（P0 0；余 9 条为 Amis 侧 `rendered:false` / 读不到值 / 弹框内 CRUD 404 toast 的探针噪声，见验证规格）。剩余差异均为全局深色 token / 移动字号 / Button / FormItem / Tabs / InputTable 原语 / 文档宿主边框 / Form debug JSON 树等已记录项，不构成 Combo 字段缺口
 :::
 
 `combo` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -2060,8 +2060,108 @@ combo 还有一个作用是增加层级，比如返回的数据是一个深层�
 }
 ```
 
+## 属性补齐示例（Vamis 活示例）
+
+Amis 文档只在属性表列出 `addattop`、`nullable`、`subFormMode` / `subFormHorizontal` 与 `*ClassName` 等字段，没有活示例。下面两则 Vamis 活示例按 Amis 6.13.0 源码语义补齐，并与 Amis 同 schema 注入核对。
+
+单值 `nullable` 在值存在时显示「清空」；多选 `addattop` 把新增项放到最前；`formClassName` / `itemClassName` / `itemsWrapperClassName` / `addButtonClassName` 分别落到行表单、行、行容器与新增按钮。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "mode": "horizontal",
+  "body": [
+    {
+      "type": "combo",
+      "name": "user",
+      "label": "可空单值",
+      "nullable": true,
+      "formClassName": "combo-demo-form",
+      "itemClassName": "combo-demo-item",
+      "value": {
+        "name": "Vamis"
+      },
+      "items": [
+        {
+          "name": "name",
+          "label": "名字",
+          "type": "input-text"
+        }
+      ]
+    },
+    {
+      "type": "combo",
+      "name": "rows",
+      "label": "顶部新增",
+      "multiple": true,
+      "addattop": true,
+      "value": [
+        {
+          "text": "已有"
+        }
+      ],
+      "addButtonClassName": "combo-demo-add",
+      "itemsWrapperClassName": "combo-demo-items",
+      "items": [
+        {
+          "name": "text",
+          "label": "文本",
+          "type": "input-text"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`subFormMode: "horizontal"` 配合 `subFormHorizontal` 控制行内表单的 label / control 比例；`draggableTip` 在多于一条时显示在工具栏。
+
+```schema: scope="body"
+{
+  "type": "form",
+  "body": [
+    {
+      "type": "combo",
+      "name": "rows",
+      "label": "子表单水平 + 拖拽提示",
+      "multiple": true,
+      "multiLine": true,
+      "subFormMode": "horizontal",
+      "subFormHorizontal": {
+        "left": 4,
+        "right": 8
+      },
+      "draggable": true,
+      "draggableTip": "拖动调整顺序",
+      "value": [
+        {
+          "name": "Vamis",
+          "age": "18"
+        },
+        {
+          "name": "Beta",
+          "age": "6"
+        }
+      ],
+      "items": [
+        {
+          "name": "name",
+          "label": "名称",
+          "type": "input-text"
+        },
+        {
+          "name": "age",
+          "label": "年龄",
+          "type": "input-text"
+        }
+      ]
+    }
+  ]
+}
+```
+
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：默认 `multiple: false`、内嵌 `mode: row`；multiple 空数组显示 `<空>` 占位，新增后才有首行。单值模式不渲染新增；multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、自定义 addBtn 主路径已接。每行独立 ScopedContext / 行数据，行内 componentName 只命中本行，componentId 仍跨域；dialog / drawer 继承发起 scope，嵌套 InputTable 修改弹框可带入并回写当前行。组件动作 addItem / clear / reset / setValue 已接；setValue 支持整体替换、动态 index 与条件匹配。对照桌面 **19/30**、移动 **18/30**（P0 0）。通用 `scaffold`、行内必填校验、`deleteApi` 与行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`、Tabs 全量挂载、unique 远程 source / NestedSelect 已接；文档主路径尚未逐章节双站核完，不标 80%。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：默认 `multiple: false`、内嵌 `mode: row`；multiple 空数组显示 `<空>` 占位，新增后才有首行。单值模式不渲染新增；multiLine、min/max、flat、draggable、perPage、conditions、Tabs、unique、canAccessSuperData / syncFields、行 index / __index、自定义 deleteBtn、自定义 addBtn 主路径已接。每行独立 ScopedContext / 行数据，行内 componentName 只命中本行，componentId 仍跨域；dialog / drawer 继承发起 scope，嵌套 InputTable 修改弹框可带入并回写当前行。组件动作 addItem / clear / reset / setValue 已接；setValue 支持整体替换、动态 index 与条件匹配。对照桌面 **23/32**、移动 **23/32**（P0 0）。通用 `scaffold`、行内必填校验、`deleteApi` 与行内 `autoFill.api` / `validateApi`、跨页拖拽与稳定行 key、`lazyLoad`、Tabs 全量挂载、unique 远程 source / NestedSelect、`addattop`、`nullable`、`subFormMode` / `subFormHorizontal`、`formClassName` / `itemClassName` / `itemsWrapperClassName` / `addButtonClassName`、`draggableTip` 已接；文档全部章节已逐章双站核完（80%），差异表见验证规格。属性 / 事件 / 动作表按 Amis 主路径列出；除已记录差异外，字段行为与 Amis 一致。

@@ -55,7 +55,7 @@ const valueSchema = computed(() => ({
 /** 对齐 Amis `value == trueValue`（宽松相等），默认 true / false。 */
 const checked = computed(() => checkboxIsChecked(current.value, valueSchema.value))
 const isStatic = computed(() =>
-  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema)),
+  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema, data.value)),
 )
 /** Amis `loadingOn`：loading 期间开关不可操作，转圈画在滑块位置。 */
 const loadingNow = computed(() => {

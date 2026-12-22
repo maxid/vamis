@@ -88,7 +88,7 @@ const current = computed(() => (name.value ? fieldApi.getValue(name.value) : pro
 const parsed = computed(() => parseInputDateValue(current.value, props.schema, data.value))
 const displayText = computed(() => displayInputDateValue(current.value, props.schema, data.value))
 const isStatic = computed(() =>
-  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema)),
+  formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema, data.value)),
 )
 const locked = computed(() => props.disabled || isStatic.value || props.schema.readOnly === true)
 const embed = computed(() => props.schema.embed === true)
