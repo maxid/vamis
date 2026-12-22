@@ -5,6 +5,8 @@
  */
 
 :root {
+  /* Amis `_pull-refresh.scss` 固定 #999（不随主题色阶变）。 */
+  --pull-refresh-content-color: #999999;
   --colors-error-1: #590410;
   --colors-error-2: #800d18;
   --colors-error-3: #a61922;

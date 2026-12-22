@@ -13926,6 +13926,70 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   }
 }
 
+/* Amis amis-ui/_pull-refresh.scss：Page 移动端下拉刷新壳。 */
+.vamis-page--with-sidebar > .vamis-pull-refresh {
+  width: 0;
+  flex-grow: 1;
+}
+.vamis-pull-refresh__wrap {
+  position: relative;
+  height: 100%;
+}
+.vamis-pull-refresh__header {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  transform: translateY(-100%);
+  overflow: hidden;
+  padding: var(--gap-xs) 0;
+  min-height: var(--gap-lg);
+  line-height: var(--gap-lg);
+  color: var(--pull-refresh-content-color);
+}
+.vamis-pull-refresh__footer {
+  text-align: center;
+  color: var(--pull-refresh-content-color);
+  margin-bottom: var(--gap-base);
+  font-size: var(--fontSizeMd);
+}
+.vamis-pull-refresh__spinner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--animation-duration) ease-out;
+}
+.vamis-pull-refresh__spinner-icon {
+  width: var(--spinner-size-sm);
+  height: var(--spinner-size-sm);
+  position: relative;
+  transform: translateZ(0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: vamis-pull-refresh-spin 2s linear infinite;
+  transition: all var(--animation-duration) ease-out;
+}
+.vamis-pull-refresh__spinner-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  top: 0;
+  vertical-align: baseline;
+  color: var(--Spinner-color, var(--primary));
+  fill: currentColor;
+}
+@keyframes vamis-pull-refresh-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(1turn);
+  }
+}
+
 .vamis-anchor-nav__link {
   padding: var(--gap-xs) var(--gap-base);
   font: inherit;
