@@ -5,6 +5,7 @@ import {
   calendarDecade,
   calendarMonthLabel,
   calendarYearLabel,
+  calendarWeekStart,
   createVamisEvent,
   dayjs,
   displayInputDateValue,
@@ -86,7 +87,7 @@ const name = computed(() => (props.schema.name ? String(props.schema.name) : '')
 const data = computed(() => viewData.value || {})
 const current = computed(() => (name.value ? fieldApi.getValue(name.value) : props.schema.value))
 const parsed = computed(() => parseInputDateValue(current.value, props.schema, data.value))
-const displayText = computed(() => displayInputDateValue(current.value, props.schema, data.value))
+const displayText = computed(() => displayInputDateValue(current.value, props.schema, data.value, undefined, env.locale))
 const isStatic = computed(() =>
   formItemStatic(props.schema, data.value, form?.isStatic?.() === true, statusStaticOf(props.schema, data.value)),
 )
@@ -104,17 +105,18 @@ const borderMode = computed(() => {
   const raw = String(props.schema.borderMode || 'full')
   return raw === 'half' || raw === 'none' ? raw : 'full'
 })
-const shortcuts = computed(() => resolveInputDateShortcuts(props.schema.shortcuts, data.value))
-const weeks = computed(() => inputDateMonthCells(cursor.value.toDate(), new Date()))
+const shortcuts = computed(() => resolveInputDateShortcuts(props.schema.shortcuts, data.value, new Date(), env.translate))
+const weekStart = computed(() => calendarWeekStart(env.locale))
+const weeks = computed(() => inputDateMonthCells(cursor.value.toDate(), new Date(), weekStart.value))
 const yearLabel = computed(() => calendarYearLabel(cursor.value.toDate(), env.translate))
-const monthLabel = computed(() => calendarMonthLabel(cursor.value.toDate(), env.translate))
+const monthLabel = computed(() => calendarMonthLabel(cursor.value.toDate(), env.translate, env.locale))
 const decade = computed(() => calendarDecade(cursor.value.toDate()))
 const overlayContainer = computed(() => overlayContainerFrom(props.schema, env))
 const isMobile = computed(() => {
   viewportTick.value
   return inputDateIsMobile(props.schema, env)
 })
-const pickerPack = computed(() => inputDatePickerColumns(pickerDraft.value, props.schema, data.value))
+const pickerPack = computed(() => inputDatePickerColumns(pickerDraft.value, props.schema, data.value, undefined, env.translate))
 const panelCursor = computed(() => cursor.value.toDate())
 const selectedIso = computed(() => (parsed.value ? parsed.value.format('YYYY-MM-DD') : ''))
 const hour = computed(() => (parsed.value ? parsed.value.format('HH') : '00'))
@@ -232,7 +234,7 @@ function seedPicker() {
 function onPickerValues(next: number[]) {
   const types = inputDatePickerTypes(props.schema)
   const date = inputDateFromPickerValues(next, types, pickerDraft.value)
-  const pack = inputDatePickerColumns(date, props.schema, data.value)
+  const pack = inputDatePickerColumns(date, props.schema, data.value, undefined, env.translate)
   pickerDraft.value = inputDateFromPickerValues(pack.values, pack.types, date)
 }
 
@@ -417,7 +419,7 @@ watch(
           v-if="showClear"
           type="button"
           class="vamis-select__clear"
-          aria-label="清除"
+          :aria-label="env.translate('clear')"
           @mousedown.prevent
           @click.stop="clearValue"
         >

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
-  CALENDAR_MONTHS,
   CALENDAR_PICKER_ITEM_HEIGHT,
   CALENDAR_PICKER_VISIBLE,
-  CALENDAR_WEEKDAYS,
   calendarLaneMore,
+  calendarMonthShort,
   calendarStyleEntries,
+  calendarWeekdays,
   useEnv,
   type CalendarCell,
   type CalendarLane,
@@ -73,7 +73,7 @@ const emit = defineEmits<{
 
 const pickerHeight = CALENDAR_PICKER_ITEM_HEIGHT * CALENDAR_PICKER_VISIBLE
 const env = useEnv()
-const weekdays = computed(() => CALENDAR_WEEKDAYS.map((_, index) => env.translate(`Date.weekday.${index + 1}`)))
+const weekdays = computed(() => calendarWeekdays(env.locale, env.translate))
 const rootClass = computed(() => ({
   'is-large': props.large,
   'is-framed': props.framed !== false,
@@ -166,11 +166,11 @@ function applyTodayStyle(el: Element | null) {
         <tr>
           <th :colspan="view === 'days' ? 7 : 3">
             <div v-if="view === 'days'" class="vamis-cal-header">
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" aria-label="上一年" @click.prevent="emit('shift-year', -1)">
+              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevYear')" @click.prevent="emit('shift-year', -1)">
                 <VamisDateArrow icon="right-double-arrow" left />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" aria-label="上一月" @click.prevent="emit('shift-month', -1)">
+              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevMonth')" @click.prevent="emit('shift-month', -1)">
                 <VamisDateArrow left />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
@@ -178,33 +178,33 @@ function applyTodayStyle(el: Element | null) {
                 <a class="vamis-cal-switch" @click.prevent="emit('open-year')">{{ yearLabel }}</a>
                 <a class="vamis-cal-switch" @click.prevent="emit('open-month')">{{ monthLabel }}</a>
               </div>
-              <a v-if="!hideNextNav" class="vamis-cal-nav" aria-label="下一月" @click.prevent="emit('shift-month', 1)">
+              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextMonth')" @click.prevent="emit('shift-month', 1)">
                 <VamisDateArrow />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <a v-if="!hideNextNav" class="vamis-cal-nav" aria-label="下一年" @click.prevent="emit('shift-year', 1)">
+              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextYear')" @click.prevent="emit('shift-year', 1)">
                 <VamisDateArrow icon="right-double-arrow" />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
             </div>
             <div v-else-if="view === 'months'" class="vamis-cal-header is-span">
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" aria-label="上一年" @click.prevent="emit('shift-year', -1)">
+              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevYear')" @click.prevent="emit('shift-year', -1)">
                 <VamisDateArrow icon="right-double-arrow" left />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
               <a class="vamis-cal-switch" @click.prevent="emit('open-year')">{{ yearLabel }}</a>
-              <a v-if="!hideNextNav" class="vamis-cal-nav" aria-label="下一年" @click.prevent="emit('shift-year', 1)">
+              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextYear')" @click.prevent="emit('shift-year', 1)">
                 <VamisDateArrow icon="right-double-arrow" />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
             </div>
             <div v-else class="vamis-cal-header is-span">
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" aria-label="上十年" @click.prevent="emit('shift-year', -10)">
+              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevDecade')" @click.prevent="emit('shift-year', -10)">
                 <VamisDateArrow icon="right-double-arrow" left />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <span class="vamis-cal-switch">{{ decade.from }}年 - {{ decade.to }}年</span>
-              <a v-if="!hideNextNav" class="vamis-cal-nav" aria-label="下十年" @click.prevent="emit('shift-year', 10)">
+              <span class="vamis-cal-switch">{{ env.translate('Calendar.decadeRange', { from: decade.from, to: decade.to }) }}</span>
+              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextDecade')" @click.prevent="emit('shift-year', 10)">
                 <VamisDateArrow icon="right-double-arrow" />
               </a>
               <span v-else class="vamis-cal-nav" aria-hidden="true" />
@@ -239,7 +239,7 @@ function applyTodayStyle(el: Element | null) {
                 <div class="vamis-cal-chip-text">{{ lane.content }}</div>
               </div>
               <div v-if="calendarLaneMore(cell)" class="vamis-cal-more" @click="openSchedule(cell, $event)">
-                {{ calendarLaneMore(cell) }} 更多
+                {{ calendarLaneMore(cell) }} {{ env.translate('more') }}
               </div>
             </div>
             <template v-else>
@@ -252,7 +252,7 @@ function applyTodayStyle(el: Element | null) {
                   v-if="cell.events.length"
                   type="button"
                   class="vamis-cal-dot-hit"
-                  aria-label="查看日程"
+                  :aria-label="env.translate('Calendar.viewSchedule')"
                   @click="openSchedule(cell, $event)"
                 >
                   <span class="vamis-cal-dot" :class="cell.events[0].className" />
@@ -274,7 +274,7 @@ function applyTodayStyle(el: Element | null) {
             }"
             @click="onPickMonth((row - 1) * 3 + col - 1)"
           >
-            <span>{{ CALENDAR_MONTHS[(row - 1) * 3 + col - 1] }}月</span>
+            <span>{{ calendarMonthShort((row - 1) * 3 + col - 1, env.locale) }}</span>
           </td>
         </tr>
       </tbody>

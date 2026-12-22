@@ -4,20 +4,23 @@ import { X } from "@lucide/vue"
 import { cn } from "@vamis/ui/lib/utils"
 import { DialogClose } from "reka-ui"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
-}>()
+  label?: string
+}>(), {
+  label: "关闭",
+})
 </script>
 
 <template>
   <DialogClose
     data-slot="dialog-close"
-    data-tooltip="关闭"
+    :data-tooltip="props.label"
     data-position="left"
     :class="cn('ring-offset-background focus-visible:ring-ring absolute rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4', props.class)"
-    aria-label="关闭"
+    :aria-label="props.label"
   >
     <X />
-    <span class="sr-only">关闭</span>
+    <span class="sr-only">{{ props.label }}</span>
   </DialogClose>
 </template>

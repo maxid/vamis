@@ -85,7 +85,7 @@ function cancel() {
     >
       <DialogHeader class="vamis-picker__dialog-header">
         <DialogTitle>{{ title }}</DialogTitle>
-        <DialogCloseButton class="vamis-picker__dialog-close" />
+        <DialogCloseButton class="vamis-picker__dialog-close" :label="env.translate('Dialog.close')" />
       </DialogHeader>
       <div class="vamis-picker__dialog-body">
         <AutoFillSuggestionPanel
@@ -119,7 +119,7 @@ function cancel() {
     >
       <SheetHeader class="vamis-picker__drawer-header">
         <SheetTitle class="vamis-picker__drawer-title">{{ title }}</SheetTitle>
-        <DialogCloseButton class="vamis-picker__drawer-close" />
+          <DialogCloseButton class="vamis-picker__drawer-close" :label="env.translate('Dialog.close')" />
       </SheetHeader>
       <div class="vamis-picker__drawer-body">
         <AutoFillSuggestionPanel

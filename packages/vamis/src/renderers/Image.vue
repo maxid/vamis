@@ -71,7 +71,7 @@ const mode = computed(() => imageMode(props.schema))
 const fillParent = computed(() => imageFillsParent(thumbMode.value) || mode.value === 'original')
 const enlargeAble = computed(() => imageEnlargeAble(props.schema) && !isPlaceholder.value && !href.value)
 const showToolbar = computed(() => imageShowToolbar(props.schema))
-const toolbarActions = computed(() => imageToolbarActions(props.schema))
+const toolbarActions = computed(() => imageToolbarActions(props.schema, env.translate))
 const enlargeTitle = computed(() => {
   const raw = props.schema.enlargeTitle
   return raw != null && raw !== '' ? filterTpl(String(raw), data.value) : title.value

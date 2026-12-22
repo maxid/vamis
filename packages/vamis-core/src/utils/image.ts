@@ -2,6 +2,7 @@
 
 import { filterTpl, resolveValue } from '../formula'
 import type { PlainObject } from '../types'
+import { makeTranslator, type TranslateFn } from '../locale'
 
 export type ImageThumbMode = 'contain' | 'cover' | 'w-full' | 'h-full' | 'h-stretch'
 export type ImageThumbRatio = '1:1' | '4:3' | '16:9'
@@ -20,12 +21,20 @@ const THUMB_MODES = new Set<string>(['contain', 'cover', 'w-full', 'h-full', 'h-
 const THUMB_RATIOS = new Set<string>(['1:1', '4:3', '16:9'])
 const TOOLBAR_KEYS = new Set<string>(['rotateRight', 'rotateLeft', 'zoomIn', 'zoomOut', 'scaleOrigin'])
 
+const IMAGE_TOOLBAR_LABEL_KEYS: Record<ImageToolbarKey, string> = {
+  rotateLeft: 'Image.rotateLeft',
+  rotateRight: 'Image.rotateRight',
+  zoomIn: 'Image.toolbarZoomIn',
+  zoomOut: 'Image.toolbarZoomOut',
+  scaleOrigin: 'Image.scaleOrigin',
+}
+
 export const IMAGE_TOOLBAR_DEFAULT: ImageToolbarAction[] = [
-  { key: 'rotateLeft', label: '左旋转', icon: 'rotate-left' },
-  { key: 'rotateRight', label: '右旋转', icon: 'rotate-right' },
-  { key: 'zoomIn', label: '放大', icon: 'zoom-in' },
-  { key: 'zoomOut', label: '缩小', icon: 'zoom-out' },
-  { key: 'scaleOrigin', label: '原始比例', icon: 'scale-origin' },
+  { key: 'rotateLeft', icon: 'rotate-left' },
+  { key: 'rotateRight', icon: 'rotate-right' },
+  { key: 'zoomIn', icon: 'zoom-in' },
+  { key: 'zoomOut', icon: 'zoom-out' },
+  { key: 'scaleOrigin', icon: 'scale-origin' },
 ]
 
 /** Amis ImageField.defaultImage：无 src 时的占位图。 */
@@ -130,19 +139,30 @@ export function imageShowToolbar(schema: unknown): boolean {
   return asRecord(schema).showToolbar === true
 }
 
-export function imageToolbarActions(schema: unknown): ImageToolbarAction[] {
+export function imageToolbarActions(
+  schema: unknown,
+  translate: TranslateFn = makeTranslator(),
+): ImageToolbarAction[] {
   const raw = asRecord(schema).toolbarActions
-  if (!Array.isArray(raw) || !raw.length) return IMAGE_TOOLBAR_DEFAULT
+  if (!Array.isArray(raw) || !raw.length) {
+    return IMAGE_TOOLBAR_DEFAULT.map((item) => ({
+      ...item,
+      label: translate(IMAGE_TOOLBAR_LABEL_KEYS[item.key]),
+    }))
+  }
   return raw
     .map((item) => asRecord(item))
     .filter((item) => TOOLBAR_KEYS.has(String(item.key || '')))
-    .map((item) => ({
-      key: item.key as ImageToolbarKey,
-      label: item.label != null ? String(item.label) : undefined,
-      icon: item.icon != null ? String(item.icon) : undefined,
-      iconClassName: item.iconClassName != null ? String(item.iconClassName) : undefined,
-      disabled: item.disabled === true,
-    }))
+    .map((item) => {
+      const key = item.key as ImageToolbarKey
+      return {
+        key,
+        label: item.label != null ? String(item.label) : translate(IMAGE_TOOLBAR_LABEL_KEYS[key]),
+        icon: item.icon != null ? String(item.icon) : undefined,
+        iconClassName: item.iconClassName != null ? String(item.iconClassName) : undefined,
+        disabled: item.disabled === true,
+      }
+    })
 }
 
 export function imageScaleNumber(raw: unknown, data: PlainObject, fallback: number): number {

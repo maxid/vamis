@@ -544,7 +544,7 @@ const unitFocusActive = computed(
           :class="{ 'is-disabled': locked || atMin() }"
           :disabled="locked || atMin()"
           tabindex="-1"
-          aria-label="减少"
+          :aria-label="env.translate('InputNumber.decrease')"
           @mousedown.prevent="stepBy(-1, $event)"
         >
           <VamisIcon name="minus" class="vamis-number__enhance-icon" />
@@ -578,7 +578,7 @@ const unitFocusActive = computed(
             :class="{ 'is-disabled': locked || atMax() }"
             :disabled="locked || atMax()"
             tabindex="-1"
-            aria-label="增加"
+            :aria-label="env.translate('InputNumber.increase')"
             @mousedown.prevent="startHold(1, $event)"
             @mouseup="stopHold"
             @mouseleave="stopHold"
@@ -591,7 +591,7 @@ const unitFocusActive = computed(
             :class="{ 'is-disabled': locked || atMin() }"
             :disabled="locked || atMin()"
             tabindex="-1"
-            aria-label="减少"
+            :aria-label="env.translate('InputNumber.decrease')"
             @mousedown.prevent="startHold(-1, $event)"
             @mouseup="stopHold"
             @mouseleave="stopHold"
@@ -606,7 +606,7 @@ const unitFocusActive = computed(
           :class="{ 'is-disabled': locked || atMax() }"
           :disabled="locked || atMax()"
           tabindex="-1"
-          aria-label="增加"
+          :aria-label="env.translate('InputNumber.increase')"
           @mousedown.prevent="stepBy(1, $event)"
         >
           <VamisIcon name="plus" class="vamis-number__enhance-icon" />

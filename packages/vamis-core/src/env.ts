@@ -88,20 +88,20 @@ export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): Renderer
       }
       window.location.assign(to)
     },
-    alert(msg, title?: string, className?: string) {
+    alert(this: RendererEnv, msg, title?: string, className?: string) {
       if (hasConfirmHost()) {
-        void openConfirm(msg, title ?? '系统提示', {
+        void openConfirm(msg, title ?? this.translate('Alert.info'), {
           showCancel: false,
           confirmBtnLevel: 'primary',
           className,
-        })
+        }, this.translate)
         return
       }
       const text = title ? `${title}\n\n${msg}` : msg
       window.alert(text)
     },
-    async confirm(msg, title, options?: ConfirmOptions) {
-      if (hasConfirmHost()) return openConfirm(msg, title, options)
+    async confirm(this: RendererEnv, msg, title, options?: ConfirmOptions) {
+      if (hasConfirmHost()) return openConfirm(msg, title, options, this.translate)
       // 无 ConfirmHost（单测 / 裸 VamisRoot）才回落原生，避免 Promise 挂死。
       const text = title ? `${title}\n\n${msg}` : msg
       if (typeof window !== 'undefined' && typeof window.confirm === 'function') {

@@ -13,6 +13,7 @@ import {
   drawerTitle,
 } from '../src/utils/drawer'
 import { overlayFrameStyle } from '../src/utils/dialog'
+import { makeTranslator } from '../src/locale'
 
 describe('drawer defaults', () => {
   it('defaults position right / size md / showClose true / overlay true', () => {
@@ -61,6 +62,10 @@ describe('drawer defaults', () => {
     expect(drawerActions({})).toEqual([
       { type: 'button', actionType: 'close', label: '取消' },
       { type: 'button', actionType: 'confirm', label: '确认', primary: true },
+    ])
+    expect(drawerActions({}, makeTranslator('en-US'))).toEqual([
+      { type: 'button', actionType: 'close', label: 'Cancel' },
+      { type: 'button', actionType: 'confirm', label: 'Confirm', primary: true },
     ])
     expect(drawerActions({ actions: [] })).toEqual([])
     expect(overlayFrameStyle({ width: 300 }, 'drawer')).toEqual({ width: '300px' })

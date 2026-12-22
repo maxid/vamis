@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Badge, Button, Input, VamisClose } from '@vamis/ui'
-import type { SchemaObject } from '@vamis/core'
+import { useEnv, type SchemaObject } from '@vamis/core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import { dumpJoined, normalizeOptions, parseJoined } from '../../options'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
+const env = useEnv()
 const fieldApi = useFieldValue(() => props.schema)
 const draft = ref('')
 
@@ -62,12 +63,12 @@ const suggestions = computed(() => {
       <div class="flex flex-wrap items-center gap-1">
         <Badge v-for="(tag, i) in tags" :key="tag + i" variant="secondary" class="gap-1">
           {{ tag }}
-          <button type="button" class="vamis-input-tag__remove" :disabled="disabled" aria-label="移除" @click="remove(i)"><VamisClose /></button>
+          <button type="button" class="vamis-input-tag__remove" :disabled="disabled" :aria-label="env.translate('remove')" @click="remove(i)"><VamisClose /></button>
         </Badge>
         <Input
           v-model="draft"
           class="h-7 min-w-24 flex-1 border-0 shadow-none focus-visible:ring-0"
-          :placeholder="schema.placeholder || '回车添加'"
+          :placeholder="schema.placeholder || env.translate('InputTag.placeholder')"
           :disabled="disabled"
           @keydown.enter.prevent="add()"
         />

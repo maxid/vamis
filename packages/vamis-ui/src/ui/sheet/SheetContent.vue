@@ -18,6 +18,7 @@ interface SheetContentProps extends DialogContentProps {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
   overlay?: boolean
+  closeLabel?: string
 }
 
 defineOptions({
@@ -28,10 +29,11 @@ const props = withDefaults(defineProps<SheetContentProps>(), {
   side: "right",
   showCloseButton: true,
   overlay: true,
+  closeLabel: "关闭",
 })
 const emits = defineEmits<DialogContentEmits>()
 
-const delegatedProps = reactiveOmit(props, "class", "overlayClass", "side", "showCloseButton", "overlay")
+const delegatedProps = reactiveOmit(props, "class", "overlayClass", "side", "showCloseButton", "overlay", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -59,13 +61,13 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       <DialogClose
         v-if="showCloseButton"
         data-slot="sheet-close"
-        data-tooltip="关闭"
+        :data-tooltip="props.closeLabel"
         data-position="left"
         class="ring-offset-background focus-visible:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
-        aria-label="关闭"
+        :aria-label="props.closeLabel"
       >
         <X class="size-4" />
-        <span class="sr-only">关闭</span>
+        <span class="sr-only">{{ props.closeLabel }}</span>
       </DialogClose>
     </DialogContent>
   </DialogPortal>

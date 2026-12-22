@@ -365,7 +365,7 @@ const showSearch = computed(
 const searchPlaceholder = computed(() => {
   if (props.schema.searchPlaceholder != null) return String(props.schema.searchPlaceholder)
   if (isTransferSearch.value) return filterTpl(ctl.placeholder.value, data.value)
-  return '搜索'
+  return env.translate('search')
 })
 const visibleTags = computed(() => {
   if (!ctl.config.value.multiple) return []
@@ -811,7 +811,7 @@ watch(
                   v-if="!locked && !item.disabled"
                   type="button"
                   class="vamis-select__chip-close"
-                  aria-label="移除"
+                  :aria-label="env.translate('Select.clear')"
                   @mousedown.prevent
                   @click="removeTag(item, $event)"
                 ><VamisClose /></button>
@@ -858,7 +858,7 @@ watch(
             v-if="schema.clearable && ctl.hasValue.value && !locked"
             type="button"
             class="vamis-select__clear"
-            aria-label="清除"
+            :aria-label="env.translate('clear')"
             @mousedown.prevent
             @click.stop="ctl.clear()"
           >
@@ -903,7 +903,7 @@ watch(
                 v-if="!locked && !item.disabled"
                 type="button"
                 class="vamis-select__chip-close"
-                aria-label="移除"
+                :aria-label="env.translate('Select.clear')"
                 @mousedown.prevent
                 @click="removeTag(item, $event)"
               ><VamisClose /></button>
@@ -939,7 +939,7 @@ watch(
               v-if="ctl.keyword.value"
               type="button"
               class="vamis-select__search-clear"
-              aria-label="清除检索"
+              :aria-label="env.translate('Select.clearSearch')"
               @click="clearSearch"
             ><VamisClose /></button>
             <VamisIcon name="search" v-else-if="isTransferSearch" class="vamis-select__search-icon" />
@@ -1185,7 +1185,7 @@ watch(
                 v-if="ctl.keyword.value"
                 type="button"
                 class="vamis-select__search-clear"
-                aria-label="清除检索"
+                :aria-label="env.translate('Select.clearSearch')"
                 @mousedown.prevent
                 @click="clearSearch"
               ><VamisClose /></button>
@@ -1353,7 +1353,7 @@ watch(
                       v-if="ctl.config.value.editable"
                       type="button"
                       class="vamis-select__item-op"
-                      aria-label="编辑"
+                      :aria-label="env.translate('Select.edit')"
                       :disabled="!!row.option.disabled || locked"
                       @mousedown.prevent
                       @click="onEdit(row.option, $event)"
@@ -1364,7 +1364,7 @@ watch(
                       v-if="ctl.config.value.removable"
                       type="button"
                       class="vamis-select__item-op"
-                      aria-label="删除"
+                      :aria-label="env.translate('delete')"
                       :disabled="!!row.option.disabled || locked"
                       @mousedown.prevent
                       @click="onDelete(row.option, $event)"

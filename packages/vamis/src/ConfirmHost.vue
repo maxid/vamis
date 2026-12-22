@@ -6,6 +6,7 @@ import {
   releaseConfirmHost,
   settleConfirm,
   useConfirmState,
+  useEnv,
   useOverlayOwner,
 } from '@vamis/core'
 import {
@@ -20,6 +21,7 @@ import {
 } from '@vamis/ui'
 
 const state = useConfirmState()
+const env = useEnv()
 const overlayOwner = useOverlayOwner()
 const hostId = ref(0)
 const current = computed(() => (state.primaryHost === hostId.value ? state.current : null))
@@ -69,7 +71,7 @@ function preventOutside(event: Event) {
       <DialogHeader v-if="current.title" class="text-left">
         <DialogTitle>{{ current.title }}</DialogTitle>
       </DialogHeader>
-      <DialogTitle v-else class="sr-only">系统消息</DialogTitle>
+      <DialogTitle v-else class="sr-only">{{ env.translate('Alert.info') }}</DialogTitle>
       <DialogDescription class="sr-only">{{ current.msg }}</DialogDescription>
       <div class="vamis-confirm-body" v-html="current.msg" aria-hidden="true" />
       <DialogFooter>

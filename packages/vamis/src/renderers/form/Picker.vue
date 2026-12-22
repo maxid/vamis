@@ -175,7 +175,7 @@ const effectivePickerSchema = computed<SchemaObject>(() => {
     typeof source === 'string' && source.trim().startsWith('$')
   const columns = Array.isArray(custom.columns) && custom.columns.length
     ? custom.columns
-    : [{ name: labelField.value, label: '选项' }]
+      : [{ name: labelField.value, label: env.translate('Form.option') }]
   return {
     mode: 'list',
     ...custom,
@@ -592,7 +592,7 @@ watch(
     >
       <div ref="valueWrapEl" class="vamis-picker__value-wrap">
         <span v-if="!selectedTagItems.length" class="vamis-picker__placeholder">
-          {{ schema.placeholder || '请选择' }}
+        {{ schema.placeholder || env.translate('Select.placeholder') }}
         </span>
         <span
           v-for="(tag, i) in shownTags"
@@ -603,7 +603,7 @@ watch(
             v-if="schema.itemClearable !== false"
             type="button"
             class="vamis-picker__tag-remove"
-            :aria-label="`移除 ${tag.plainLabel}`"
+          :aria-label="`${env.translate('remove')} ${tag.plainLabel}`"
             @click.stop="removePickerTag(i)"
           >
             <VamisClose />
@@ -654,7 +654,7 @@ watch(
         type="button"
         class="vamis-picker__clear"
         :disabled="disabled"
-        aria-label="清除"
+          :aria-label="env.translate('clear')"
         @click.stop="clear"
       >
         <VamisIcon name="input-clear" />
@@ -664,7 +664,7 @@ watch(
         data-picker-open
         class="vamis-picker__btn"
         :disabled="disabled"
-        aria-label="打开选择器"
+          :aria-label="env.translate('Picker.open')"
         @click.stop="openPicker"
       >
         <VamisIcon name="window-restore" />
@@ -709,8 +709,8 @@ watch(
         :show-close-button="false"
       >
         <DialogHeader class="vamis-picker__dialog-header">
-          <DialogTitle>{{ schema.modalTitle || '请选择' }}</DialogTitle>
-          <DialogCloseButton class="vamis-picker__dialog-close" />
+          <DialogTitle>{{ schema.modalTitle || env.translate('Select.placeholder') }}</DialogTitle>
+          <DialogCloseButton class="vamis-picker__dialog-close" :label="env.translate('Dialog.close')" />
         </DialogHeader>
         <div class="vamis-picker__dialog-body">
           <SchemaRenderer
@@ -719,8 +719,8 @@ watch(
           />
         </div>
         <DialogFooter class="vamis-picker__dialog-footer">
-          <Button type="button" variant="outline" @click="open = false">取消</Button>
-          <Button type="button" @click="confirm">确认</Button>
+          <Button type="button" variant="outline" @click="open = false">{{ env.translate('cancel') }}</Button>
+          <Button type="button" @click="confirm">{{ env.translate('confirm') }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -741,9 +741,9 @@ watch(
       >
         <SheetHeader class="vamis-picker__drawer-header">
           <SheetTitle class="vamis-picker__drawer-title">
-            {{ schema.modalTitle || '请选择' }}
+            {{ schema.modalTitle || env.translate('Select.placeholder') }}
           </SheetTitle>
-          <DialogCloseButton class="vamis-picker__drawer-close" />
+          <DialogCloseButton class="vamis-picker__drawer-close" :label="env.translate('Dialog.close')" />
         </SheetHeader>
         <div class="vamis-picker__drawer-body">
           <SchemaRenderer
@@ -752,8 +752,8 @@ watch(
           />
         </div>
         <SheetFooter class="vamis-picker__drawer-footer">
-          <Button type="button" variant="outline" @click="open = false">取消</Button>
-          <Button type="button" @click="confirm">确认</Button>
+          <Button type="button" variant="outline" @click="open = false">{{ env.translate('cancel') }}</Button>
+          <Button type="button" @click="confirm">{{ env.translate('confirm') }}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

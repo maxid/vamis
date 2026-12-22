@@ -41,7 +41,7 @@ async function search() {
 
 <template>
   <div class="flex gap-2">
-    <Input v-model="value" :placeholder="schema.placeholder || '搜索'" :disabled="disabled" class="flex-1" />
-    <Button type="button" size="sm" :disabled="disabled" @click="search">搜索</Button>
+    <Input v-model="value" :placeholder="schema.placeholder || env.translate('search')" :disabled="disabled" class="flex-1" />
+    <Button type="button" size="sm" :disabled="disabled" @click="search">{{ env.translate('search') }}</Button>
   </div>
 </template>

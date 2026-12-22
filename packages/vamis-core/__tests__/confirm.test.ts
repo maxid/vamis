@@ -13,6 +13,7 @@ import {
   useConfirmState,
 } from '../src/confirm-store'
 import { createDefaultEnv } from '../src/env'
+import { makeTranslator } from '../src/locale'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -30,6 +31,10 @@ describe('env.confirm / Alert.confirm', () => {
     expect(confirmTitleOf(undefined)).toBe('系统消息')
     expect(confirmTitleOf('炸弹')).toBe('炸弹')
     expect(confirmTitleOf('')).toBe('')
+    const en = makeTranslator('en-US')
+    expect(confirmTitleOf(undefined, en)).toBe('System Info')
+    expect(confirmTitleOf('Boom', en)).toBe('Boom')
+    expect(confirmTitleOf('', en)).toBe('')
   })
 
   it('re-elects a remaining ConfirmHost after the primary unmounts', () => {
@@ -65,6 +70,67 @@ describe('env.confirm / Alert.confirm', () => {
     settleConfirm(true)
     await expect(pending).resolves.toBe(true)
     vi.unstubAllGlobals()
+  })
+
+  it('uses the active env locale for default confirm/alert title and actions', async () => {
+    claimConfirmHost()
+    const env = createDefaultEnv({ locale: 'en-US' })
+    const confirmPending = env.confirm('Delete it?')
+    expect(useConfirmState().current).toMatchObject({
+      title: 'System Info',
+      confirmText: 'Confirm',
+      cancelText: 'Cancel',
+    })
+    settleConfirm(false)
+    await expect(confirmPending).resolves.toBe(false)
+
+    void env.alert('Notice')
+    expect(useConfirmState().current).toMatchObject({
+      title: 'System Info',
+      confirmText: 'Confirm',
+      showCancel: false,
+    })
+    settleConfirm(true)
+  })
+
+  it('keeps the caller env locale when a default env is spread into VamisRoot overrides', async () => {
+    claimConfirmHost()
+    const base = createDefaultEnv()
+    const scoped = createDefaultEnv({
+      ...base,
+      locale: 'en-US',
+      translate: makeTranslator('en-US'),
+    })
+    const pending = scoped.confirm('Delete it?')
+    expect(useConfirmState().current).toMatchObject({
+      title: 'System Info',
+      confirmText: 'Confirm',
+      cancelText: 'Cancel',
+    })
+    settleConfirm(false)
+    await expect(pending).resolves.toBe(false)
+    void scoped.alert('Notice')
+    expect(useConfirmState().current).toMatchObject({
+      title: 'System Info',
+      confirmText: 'Confirm',
+      showCancel: false,
+    })
+    settleConfirm(true)
+  })
+
+  it('keeps explicit confirm copy while translating only missing defaults', async () => {
+    claimConfirmHost()
+    const pending = openConfirm('Delete?', undefined, {
+      confirmText: 'Delete',
+      cancelText: undefined,
+    }, makeTranslator('en-US'))
+    expect(useConfirmState().current).toMatchObject({
+      title: 'System Info',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+    })
+    settleConfirm(false)
+    await expect(pending).resolves.toBe(false)
   })
 
   it('forwards confirm / cancel copy, danger level, closeOnEsc and size', async () => {

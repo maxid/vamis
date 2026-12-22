@@ -4,6 +4,7 @@
 import { filterTpl } from '../formula'
 import type { PlainObject, SchemaNode } from '../types'
 import { overlayEmbedForm, overlayFooterActions } from './dialog'
+import { makeTranslator, type TranslateFn } from '../locale'
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
@@ -87,6 +88,6 @@ export function drawerBody(schema: unknown): SchemaNode[] {
   return nodes.map(overlayEmbedForm)
 }
 
-export function drawerActions(schema: unknown): SchemaNode[] {
-  return overlayFooterActions(schema, 'close')
+export function drawerActions(schema: unknown, translate: TranslateFn = makeTranslator()): SchemaNode[] {
+  return overlayFooterActions(schema, 'close', translate)
 }

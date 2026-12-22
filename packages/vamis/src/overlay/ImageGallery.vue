@@ -228,9 +228,9 @@ const mobile = overlayIsMobile(undefined, env)
         <button
           type="button"
           class="vamis-image-gallery__close"
-          data-tooltip="关闭"
+          :data-tooltip="env.translate('Dialog.close')"
           data-position="left"
-          aria-label="关闭"
+          :aria-label="env.translate('Dialog.close')"
           @click="close"
         >
           <VamisClose />
@@ -268,7 +268,7 @@ const mobile = overlayIsMobile(undefined, env)
             class="vamis-image-gallery__nav is-prev"
             :class="{ 'is-disabled': current <= 0 }"
             :disabled="current <= 0"
-            aria-label="上一张"
+            :aria-label="env.translate('Image.prev')"
             @click="go(current - 1)"
           >
             <VamisIcon name="left-arrow" />
@@ -279,7 +279,7 @@ const mobile = overlayIsMobile(undefined, env)
             class="vamis-image-gallery__nav is-next"
             :class="{ 'is-disabled': current >= items.length - 1 }"
             :disabled="current >= items.length - 1"
-            aria-label="下一张"
+            :aria-label="env.translate('Image.next')"
             @click="go(current + 1)"
           >
             <VamisIcon name="right-arrow" />
@@ -291,7 +291,7 @@ const mobile = overlayIsMobile(undefined, env)
             class="vamis-image-gallery__list-nav is-prev"
             :class="{ 'is-disabled': scrollLeading }"
             :disabled="scrollLeading"
-            aria-label="向左滚动"
+            :aria-label="env.translate('Image.scrollPrev')"
             @mousedown.prevent="scrollHold(-1)"
           >
             <VamisIcon name="left-arrow" />
@@ -316,7 +316,7 @@ const mobile = overlayIsMobile(undefined, env)
             class="vamis-image-gallery__list-nav is-next"
             :class="{ 'is-disabled': scrollTrailing }"
             :disabled="scrollTrailing"
-            aria-label="向右滚动"
+            :aria-label="env.translate('Image.scrollNext')"
             @mousedown.prevent="scrollHold(1)"
           >
             <VamisIcon name="right-arrow" />

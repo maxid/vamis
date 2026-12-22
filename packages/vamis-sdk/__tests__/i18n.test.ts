@@ -96,4 +96,44 @@ describe('SDK i18n', () => {
     expect(host.textContent).toContain('送信')
     expect(host.textContent).toContain('表单')
   })
+
+  it('switches dayjs display formats, relative time and date shortcuts with locale without remounting', async () => {
+    const { host, scoped } = mount({
+      type: 'page',
+      data: { created: new Date() },
+      body: [
+        {
+          type: 'input-date',
+          name: 'date',
+          label: 'Date',
+          value: '2026-06-11',
+          format: 'YYYY-MM-DD',
+          displayFormat: 'MMMM D, YYYY',
+        },
+        {
+          type: 'input-date',
+          name: 'embedded',
+          label: 'Embedded',
+          embed: true,
+          shortcuts: ['yesterday', 'today', 'tomorrow'],
+        },
+        { type: 'tpl', tpl: '${created|fromNow}' },
+      ],
+    }, { locale: 'en-US', data: { date: '2026-06-11' } })
+    await nextTick()
+    const input = host.querySelector('input[name="date"]') as HTMLInputElement
+    expect(input.value).toBe('June 11, 2026')
+    expect(host.textContent).toContain('Yesterday')
+    expect(host.textContent).toContain('Today')
+    expect(host.textContent).toContain('Tomorrow')
+    expect(host.textContent).toMatch(/ago/)
+
+    scoped.updateProps({ locale: 'zh-CN' })
+    await nextTick()
+    expect(input.value).toBe('六月 11, 2026')
+    expect(host.textContent).toContain('昨天')
+    expect(host.textContent).toContain('今天')
+    expect(host.textContent).toContain('明天')
+    expect(host.textContent).toContain('前')
+  })
 })

@@ -7,13 +7,15 @@ import {
   dialogSizeClass,
   dialogTitle,
   overlayFrameStyle,
+  useEnv,
   type SchemaObject,
 } from '@vamis/core'
 
 const props = defineProps<{ schema: SchemaObject }>()
+const env = useEnv()
 const title = computed(() => dialogTitle(props.schema))
 const body = computed(() => dialogBody(props.schema))
-const actions = computed(() => dialogActions(props.schema))
+const actions = computed(() => dialogActions(props.schema, false, env.translate))
 </script>
 
 <template>

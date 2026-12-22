@@ -15,12 +15,12 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<DialogContentProps & { class?: HTMLAttributes["class"], showCloseButton?: boolean, overlayClass?: HTMLAttributes["class"] }>(), {
+const props = withDefaults(defineProps<DialogContentProps & { class?: HTMLAttributes["class"], showCloseButton?: boolean, overlayClass?: HTMLAttributes["class"], closeLabel?: string }>(), {
   showCloseButton: true,
 })
 const emits = defineEmits<DialogContentEmits>()
 
-const delegatedProps = reactiveOmit(props, "class", "showCloseButton", "overlayClass")
+const delegatedProps = reactiveOmit(props, "class", "showCloseButton", "overlayClass", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -41,6 +41,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
       <DialogCloseButton
         v-if="showCloseButton"
+        :label="props.closeLabel"
         class="top-4 right-4"
       />
     </DialogContent>
