@@ -4,18 +4,11 @@ import {
   SchemaRenderer,
   asArray,
   collapseItemKey,
-  createVamisEvent,
   evalExpression,
-  eventEvalData,
   normalizeActiveKeys,
-  runOnEvent,
   toggleCollapse,
   useData,
-  useEnv,
-  useFormApi,
-  useOverlay,
-  useScope,
-  useScoped,
+  useRendererApi,
   type SchemaNode,
   type SchemaObject,
 } from '@vamis/core'
@@ -25,11 +18,7 @@ import { useForm } from '../formContext'
 const props = defineProps<{ schema: SchemaObject }>()
 
 const data = useData()
-const env = useEnv()
-const scoped = useScoped()
-const overlay = useOverlay()
-const formApi = useFormApi()
-const scope = useScope()
+const rendererApi = useRendererApi()
 const form = useForm()
 
 const accordion = computed(() => props.schema.accordion === true)
@@ -71,29 +60,27 @@ function isCollapsed(key: string) {
 }
 
 async function emitChange(collapseId: string, collapsed: boolean) {
-  const payload = {
-    ...data.value,
+  return rendererApi?.dispatch('change', {
     activeKeys: activeKeys.value.slice(),
     collapseId,
     collapsed,
-  }
-  const event = createVamisEvent('change', payload)
-  await runOnEvent(props.schema, 'change', {
-    env,
-    data: eventEvalData(payload, event),
-    scoped,
-    overlay,
-    form: formApi,
-    scope: scope.value,
-    event,
   })
-  return event
 }
 
 async function toggle(key: string) {
   const next = toggleCollapse(activeKeys.value, key, accordion.value)
   activeKeys.value = next.activeKeys
   await emitChange(key, next.collapsed)
+}
+
+/** expand / collapse 组件动作：已经处于目标态时对齐 Amis changeCollapsedState 直接返回。 */
+async function setCollapsed(key: string, collapsed: boolean) {
+  const id = String(key)
+  const isOpen = activeKeys.value.includes(id)
+  if (collapsed === !isOpen) return
+  const next = toggleCollapse(activeKeys.value, id, accordion.value)
+  activeKeys.value = next.activeKeys
+  await emitChange(id, collapsed)
 }
 
 provideCollapseGroup({
@@ -105,6 +92,7 @@ provideCollapseGroup({
   enableFieldSetStyle,
   isCollapsed,
   toggle,
+  setCollapsed,
 })
 </script>
 

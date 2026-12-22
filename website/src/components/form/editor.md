@@ -6,7 +6,7 @@ outline: deep
 # Editor 代码编辑器
 
 ::: info 实现进度 85% · 进行中
-主路径已接 Monaco：语言 / 表单项 `value` 回填 / `options` / `disabled` / `size`（高度，含 `full`）/ `allowFullscreen` / `hideButtons` / `intellisense: schema`（`registerRenderer` 自述即感知；按组件树定位 type，同名属性/事件/动作不再串文档）。文档「编辑 Schema」只消费该能力。`editorDidMount` 未接（禁止隐式 `eval`）。组件动作 `clear` / `reset` / `focus` / `setValue` 打到表单项自身仍缺 D7。
+主路径已接 Monaco：语言 / 表单项 `value` 回填 / `options` / `disabled` / `size`（高度，含 `full`）/ `allowFullscreen` / `hideButtons` / `intellisense: schema`（`registerRenderer` 自述即感知；按组件树定位 type，同名属性/事件/动作不再串文档）。文档「编辑 Schema」只消费该能力。`editorDidMount` 未接（禁止隐式 `eval`）。D7 组件动作 `clear` / `reset` / `focus` / `setValue` 已接（共享 RendererApi + 统一动作入口）。
 :::
 
 用于代码编辑。富文本请用 [RichText](/components/form/input-rich-text)。只读高亮请用 [Code](/components/code)。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。属于侧栏分类 **数据输入**。
@@ -264,15 +264,148 @@ body:
 
 | 动作名称 | 动作配置 | 说明 |
 |----------|----------|------|
-| `clear` | | **未齐**（D7：表单项未注册 `doAction`） |
-| `reset` | | **未齐** |
-| `focus` | | **未齐** |
-| `setValue` | `value: string` | **未齐**（打到表单 `name` 可以改值，`componentId` 指本编辑器不生效） |
+| `clear` | | 清空编辑器值与表单字段 |
+| `reset` | | 重置为初始值：表单 pristine 优先，其次 `resetValue`，最后 `value` |
+| `focus` | | 聚焦编辑器并保留光标位置 |
+| `setValue` | `value: string` | 更新值；`componentId` 指向本编辑器 `id`，`target` / `componentName` 也可指向 `name` |
+
+`setValue` 走内置动作落到组件 `setData`；`clear` / `reset` / `focus` 走内置动作到组件 `doAction`，都由共享 `RendererApi` 注入与统一动作入口完成，不在组件里另写一套分发。
+
+### clear
+
+```schema: scope="body"
+{
+    "type": "form",
+    "debug": true,
+    "body": [
+        {
+            "type": "editor",
+            "name": "editor",
+            "label": "编辑器",
+            "id": "clear_text",
+            "value": "hello"
+        },
+        {
+            "type": "button",
+            "label": "清空",
+            "onEvent": {
+                "click": {
+                    "actions": [
+                        {
+                            "actionType": "clear",
+                            "componentId": "clear_text"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+```
+
+### reset
+
+```schema: scope="body"
+{
+    "type": "form",
+    "debug": true,
+    "body": [
+        {
+            "type": "editor",
+            "id": "reset_text",
+            "name": "editor",
+            "label": "编辑器",
+            "value": "hello"
+        },
+        {
+            "type": "button",
+            "label": "重置",
+            "onEvent": {
+                "click": {
+                    "actions": [
+                        {
+                            "actionType": "reset",
+                            "componentId": "reset_text"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+```
+
+### focus
+
+```schema: scope="body"
+{
+    "type": "form",
+    "debug": true,
+    "body": [
+        {
+            "type": "editor",
+            "id": "focus_text",
+            "name": "editor",
+            "label": "编辑器",
+            "value": "hello"
+        },
+        {
+            "type": "button",
+            "label": "聚焦",
+            "onEvent": {
+                "click": {
+                    "actions": [
+                        {
+                            "actionType": "focus",
+                            "componentId": "focus_text"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+```
+
+### setValue
+
+```schema: scope="body"
+{
+    "type": "form",
+    "debug": true,
+    "body": [
+        {
+            "type": "editor",
+            "id": "setvalue_text",
+            "name": "editor",
+            "label": "编辑器",
+            "value": "hello"
+        },
+        {
+            "type": "button",
+            "label": "赋值",
+            "onEvent": {
+                "click": {
+                    "actions": [
+                        {
+                            "actionType": "setValue",
+                            "componentId": "setvalue_text",
+                            "args": {
+                                "value": "vamis go go go!"
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+```
 
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 展示组件是 `code`，编辑器是 `editor`。`code` 不收 `options`。
 - 文档「编辑 Schema」用本组件（`yaml-editor` / `json-editor` + `hideButtons` + `intellisense: schema`），不是 textarea。感知来自 `registerRenderer` 自述，站点只消费。
 - `editorDidMount` 未接：Amis 允许函数或字符串 `new Function`；Vamis 禁止隐式 `eval`。
-- 动作 `clear` / `reset` / `focus` / 针对本组件的 `setValue` 仍缺 D7。
+- 动作 `clear` / `reset` / `focus` / `setValue` 已接（D7）；`setValue` 额外支持 `target` / `componentName` 指向字段 `name`（Amis 以 `componentId` 为主）。动作示例文案用 Vamis 品牌（`vamis go go go!`），字段 / 结构 / 动作配置与 Amis 文档对应。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。

@@ -1,19 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   SchemaRenderer,
   asArray,
   collapseItemKey,
-  createVamisEvent,
-  eventEvalData,
   filterTpl,
-  runOnEvent,
   standaloneCollapsed,
   useData,
-  useEnv,
-  useFormApi,
-  useOverlay,
-  useScope,
+  useRendererApi,
   useScoped,
   type SchemaNode,
   type SchemaObject,
@@ -27,11 +21,8 @@ const props = defineProps<{
 }>()
 
 const data = useData()
-const env = useEnv()
+const rendererApi = useRendererApi()
 const scoped = useScoped()
-const overlay = useOverlay()
-const formApi = useFormApi()
-const scope = useScope()
 const group = useCollapseGroup()
 
 const itemKey = computed(() => collapseItemKey(props.schema, 0))
@@ -77,35 +68,50 @@ const bodyClass = computed(() => String(props.schema.bodyClassName || ''))
 const grouped = computed(() => Boolean(group))
 const fieldset = computed(() => Boolean(group?.enableFieldSetStyle.value))
 
-async function emitChange(nextCollapsed: boolean) {
-  const payload = { ...data.value, collapsed: nextCollapsed }
-  const event = createVamisEvent('change', payload)
-  await runOnEvent(props.schema, 'change', {
-    env,
-    data: eventEvalData(payload, event),
-    scoped,
-    overlay,
-    form: formApi,
-    scope: scope.value,
-    event,
-  })
-  return event
+/** 对齐 Amis Collapse.handleCollapseChange：先派 change，再派 collapse / expand；任一 prevented 不改状态。 */
+async function emitChange(nextCollapsed: boolean): Promise<boolean> {
+  const changeEvent = await rendererApi?.dispatch('change', { collapsed: nextCollapsed })
+  const toggleEvent = await rendererApi?.dispatch(
+    nextCollapsed ? 'collapse' : 'expand',
+    { collapsed: nextCollapsed },
+  )
+  return !changeEvent?.prevented && !toggleEvent?.prevented
+}
+
+/** 组件动作 expand / collapse 与点击共用这一条状态变更路径。 */
+async function setCollapsed(nextCollapsed: boolean) {
+  if (locked.value || !collapsable.value) return
+  if (collapsed.value === nextCollapsed) return
+  if (!(await emitChange(nextCollapsed))) return
+  if (group) await group.setCollapsed(itemKey.value, nextCollapsed)
+  else localCollapsed.value = nextCollapsed
 }
 
 async function onToggle() {
-  if (locked.value || !collapsable.value) return
-  if (group) {
-    const nextCollapsed = !group.isCollapsed(itemKey.value)
-    const event = await emitChange(nextCollapsed)
-    if (event.prevented) return
-    await group.toggle(itemKey.value)
-    return
-  }
-  const next = !localCollapsed.value
-  const event = await emitChange(next)
-  if (event.prevented) return
-  localCollapsed.value = next
+  await setCollapsed(!collapsed.value)
 }
+
+const collapseApi = {
+  getData: () => ({ collapsed: collapsed.value }),
+  async doAction(raw: unknown) {
+    const type =
+      raw && typeof raw === 'object' ? String((raw as { actionType?: string }).actionType || '') : ''
+    if (type === 'expand') await setCollapsed(false)
+    else if (type === 'collapse') await setCollapsed(true)
+  },
+}
+const collapseId =
+  props.schema.id != null && props.schema.id !== '' ? String(props.schema.id) : ''
+const collapseName =
+  props.schema.name != null && props.schema.name !== '' ? String(props.schema.name) : ''
+const collapseRegistrations = [
+  ...(collapseId ? [{ ...collapseApi, name: collapseId, id: collapseId }] : []),
+  ...(collapseName && collapseName !== collapseId ? [{ ...collapseApi, name: collapseName }] : []),
+]
+for (const api of collapseRegistrations) scoped?.register(api)
+onBeforeUnmount(() => {
+  for (const api of collapseRegistrations) scoped?.unregister(api)
+})
 </script>
 
 <template>

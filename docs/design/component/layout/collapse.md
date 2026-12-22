@@ -41,6 +41,8 @@ Collapse 是**单面板折叠**，可独立或嵌入 CollapseGroup：header/titl
 | active/collapsed/collapsable | 状态 | 已接 |
 | expandIcon/position | 图标 | 已接 |
 | change | 事件 | 已接，可阻止 |
+| expand / collapse | 组件动作 | 已接（D7，共享 RendererApi + 统一动作入口；disabled / collapsable:false 无操作） |
+| expand / collapse | 事件 | 已接（Amis 源码派发，文档表未列） |
 | themeCss | 目标 | 未接 |
 
 ## 4. 架构
@@ -55,7 +57,7 @@ Collapse 是**单面板折叠**，可独立或嵌入 CollapseGroup：header/titl
 
 ## 6. 缺口
 
-themeCss、无障碍/键盘、深色逐项。
+D7 动作与事件已接，双站桌面 / 375 × 浅 / 深实测见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md)；themeCss、无障碍/键盘、深色逐项。
 
 ## 7. 验收
 

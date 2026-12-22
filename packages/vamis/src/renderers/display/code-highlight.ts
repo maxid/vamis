@@ -494,6 +494,9 @@ export async function mountDiffEditor(el: HTMLElement, opts: MountDiffEditorOpts
     automaticLayout: true,
     originalEditable: false,
     renderSideBySide: true,
+    // Amis 6.13.0 的 monaco-editor 0.30.1 没有窄容器自动切 inline 的行为，始终左右并排；
+    // 0.57 默认会在 <900px 自动 inline，这里关掉以对齐 Amis 的 DiffEditor 布局。
+    useInlineViewWhenSpaceIsLimited: false,
     ...(opts.extra || {}),
     readOnly: opts.readOnly,
     theme,

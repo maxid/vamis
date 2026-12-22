@@ -1,7 +1,7 @@
 # Vamis 运行时语义设计（amis 文档对齐）
 
 - 日期：2026-10-20
-- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api / 异步自定义规则 / InputTable 行内校验与行级 API / `pipeIn` / `pipeOut` 值适配已接；D10 `CopyableHost` / `QuickEditHost` 已覆盖 Static / Table / CRUD；D7–D8 见 [CONTEXT.md](../../../CONTEXT.md)）
+- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api / 异步自定义规则 / InputTable 行内校验与行级 API / `pipeIn` / `pipeOut` 值适配已接；D7 RendererApi 注入（dispatch / reload / setData / doAction / component）与 editor / diff-editor / Collapse 组件动作已接；D10 `CopyableHost` / `QuickEditHost` 已覆盖 Static / Table / CRUD；D8 见 [CONTEXT.md](../../../CONTEXT.md)）
 - 范围：数据域、表达式/模板、API、事件动作、表单、CRUD、渲染器契约、扩展、主题/i18n、诊断、IR
 - 参考：`../amis/docs/zh-CN`（amis 6.13.0 / master `43a33ee06`）
 - 关联：
@@ -24,7 +24,7 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 | D4 | 事件统一为 `dispatch(event, payload)` + 事件对象；动作走注册表与控制流，不再写死在 switch 里 | P0 |
 | D5 | 组件间联动用组件注册表 + 动态 target，支持多目标、数据合并、reload/setValue/setState/doAction | P0 已落地 |
 | D6 | 表单值支持路径（`a.b[0].c`），提交返回数据合并进表单域，校验走可注册规则 | P0 |
-| D7 | 渲染器契约固定为 `schema/data/env/api`，注册信息包含 `scope/test/weight`，`isolateScope` 真正生效 | P0 部分落地 |
+| D7 | 渲染器契约固定为 `schema/data/env/api`，注册信息包含 `scope/test/weight`，`isolateScope` 真正生效 | P0 已落地 |
 | D8 | 调试能力内建：`enableVamisDebug` / `vamisDebug=1`、动作日志、未知 type 与动作带 schema path / actionType 报告 | P0 |
 | D9 | 接口联动与 `trackExpression` 用依赖收集实现自动刷新 | P1 |
 | D10 | CRUD 语义补齐：filter 独立作用域、`loadDataOnce`、`syncLocation`、`quickEdit`、`matchFunc` | P1 |
@@ -393,7 +393,8 @@ export interface RendererProps {
 }
 
 export interface RendererApi {
-  dispatch(event: string, payload?: unknown): Promise<void>
+  /** 合并当前数据 + payload 构造 VamisEvent，执行 schema.onEvent[event]；返回事件供 prevented 判断 */
+  dispatch(event: string, payload?: unknown, native?: NativeEventLike): Promise<VamisEvent>
   reload(extra?: PlainObject): Promise<void>
   setData(values: PlainObject): void
   doAction(action: ActionSchema): Promise<void>
@@ -413,6 +414,8 @@ export interface RendererDefinition {
 
 - `SchemaRenderer` 负责：归一化、显隐、scope、事件绑定、错误边界、未知 type 诊断。
 - 渲染器只拿到 `schema/data/env`，需要动作时从注入的 `RendererApi` 调 `dispatch`。
+- 落地：`packages/vamis-core/src/renderer-api.ts` 导出 `RendererApi` / `createRendererApi` / `provideRendererApi` / `useRendererApi`；`SchemaRenderer` 为每个节点 provide，宿主 DOM 事件也走同一 `dispatch`。`reload` 按 schema `id` / `name` 找已注册 scoped 组件调 `reload(extra)`；`setData` 写当前渲染器数据域；`doAction` 经统一 `runAction`；`component(name)` 按 name / id 查 scoped 组件。
+- 组件动作仍走统一入口：`clear` / `reset` / `focus` 内置动作调用 `runComponentAction → ScopedComponent.doAction`，`setValue` 内置动作调用 `ScopedComponent.setData`。`packages/vamis/src/renderers/form/formItemActions.ts` 的 `useFormItemComponentApi` 共享注册表单项的 `clear` / `reset` / `focus` / `setData`（id 与 name 别名）；`editor` / `diff-editor` 复用，Collapse 的 `expand` / `collapse` 由 `runComponentAction` 调用其 scoped `doAction`，不另建 action 管线。
 - `test` 用于兜底渲染（如 `static-*`），`weight` 决定匹配顺序。
 - `isolateScope` 从“声明但没用”变为真实语义：子作用域不向上查找。
 - 错误边界：渲染异常显示带 schema path 的错误块，不让整页白屏。
@@ -495,7 +498,7 @@ export function usePlugin(plugin: VamisPlugin): void
 | 表单校验 | 规则注册/异步/服务端 | 内置规则 + `addRule` + `validateApi` + 提交 `errors`；Combo 行内校验 / 行 `validateApi` 已接；FormItem `validate` / Form `onValidate` 走 `validateAsync`；InputTable 行内校验 / 行级 API 已接 | D6 | P0 完成 |
 | 隐藏清值 | clearValueOnHidden | Form 已接 | D6 | P0 完成 |
 | CRUD 高级 | loadDataOnce/syncLocation/quickEdit | 三项、`matchFunc`（表达式 + trusted JS 函数 + matchSorter 子集）、`quickSaveApi` / `quickSaveItemApi` 与工具栏关键字已接；`autoGenerateFilter`、列头 searchable/filterable、列拖拽排序仍缺 | D10 | P1 部分完成 |
-| 渲染器 API | dispatch/reload/doAction | `test`/`weight`/`isolateScope` 已接；仍无注入 dispatch | D7 | P0 部分 |
+| 渲染器 API | dispatch/reload/doAction | `test`/`weight`/`isolateScope` 已接；RendererApi（dispatch / reload / setData / doAction / component）注入已接；editor / diff-editor / Collapse 组件动作走统一入口 | D7 | P0 完成 |
 | 扩展注册 | action/filter/validator/locale | core 有 action/filter/validator/locale 注册；SDK 暴露 renderer/validator/locale/theme | D11 | P1 部分完成 |
 | JS SDK | `amis.embed` / `sdk.js` | P0 `vamis.embed` 与 `getComponentByName` / `doAction` 已落地；`updateProps` 支持 locale | D11 | P0 完成 |
 | className/主题 | 对象 + 表达式 + CSS 变量 | `resolveClassName` + `cssVars` + IR `metadata.style` + `registerTheme` 已接；部分 `xxxClassName` 已接 | D12 | 进行中 |
