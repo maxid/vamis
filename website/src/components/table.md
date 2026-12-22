@@ -5,8 +5,8 @@ outline: deep
 
 # Table 表格
 
-::: info 实现进度 88% · 进行中
-文档主路径的章节、属性表、事件与动作已按 Amis 补齐，含懒加载子行、固定表头与底栏、大数据量懒渲染、单元格里的表单项写回行数据。还缺 `reUseRow` 和 Excel 导出，各章节的深色对照没有逐个核完。
+::: info 实现进度 95% · 进行中
+文档主路径的章节、属性表、事件与动作已按 Amis 补齐，含懒加载子行、固定表头与底栏、大数据量懒渲染、单元格里的表单项写回行数据；`reUseRow` 与工具栏 Excel 导出已接，浅色 / 深色双站逐章节已核。仍缺 `quickSaveApi` 与列顺序的 `persistKey` 恢复。
 :::
 
 表格展示，不支持配置初始化接口初始化数据域，所以需要搭配类似 [Service](/components/service) 这样具有接口初始化数据域的组件，或者手动初始化数据域，再通过 `source` 从数据链取数。Vamis 用 YAML 或 JSON 书写，字段名不改写。复杂场景建议用 [CRUD](/components/crud)。
@@ -1693,7 +1693,7 @@ body:
 | affixFooter | `boolean` | `false` | 页面滚动时把底部（`footer` 或底部工具栏）固定在视口底部 |
 | deferApi | [API](/types/api) | | 行数据有 `defer: true` 时，展开这一行用它加载详情和子行，见 [懒加载子行](#懒加载子行) |
 | lazyRenderAfter | `number` | `100` | 行数超过它时只渲染视口附近的行 |
-| reUseRow | `false` 或 `match` | | 数据更新时怎么复用已有的行。**未接**：Vamis 始终按行对象 / 主键识别同一行，写了也不改变行为 |
+| reUseRow | `false` 或 `match` | | 数据更新时怎么复用已有的行。`false` 强制重新初始化（数据深比较一致也重置行内状态）；`match` 按行上的 `__id` 配对顶层行、子树按位置复用（对齐 Amis `Row.id` 语义）；默认按位置复用。数据深比较一致且不是 `false` 时不动行状态 |
 | persistKey | `string` | | 列显示状态的本地缓存 key，支持 [模板](/concepts/template)；没写就不缓存 |
 
 ### 列配置属性表
@@ -2582,5 +2582,6 @@ body:
 - `persistKey` 没写时不缓存列的显示状态（Amis 会按页面路径自动生成一个 key）；缓存的只有哪些列被收起。
 - 本站示例预览把 `affixHeader` 的默认值关掉了（Amis 文档站同样如此），正式嵌入时默认开启；需要整棵树默认关闭可以给 `env.affixHeader` 传 `false`。
 - 指定行 `setValue` 对齐 Amis 源码：始终把 `value` 合并进原行。文档示例里的 `replace: true` 不会丢掉 version 等没写的字段（Amis `CmptAction` 也不把 `args.replace` 传给 `setData`）。
-- 未接：`reUseRow`（Vamis 始终按行对象 / 主键识别同一行）、工具栏的 `export-excel` / `export-excel-template`（需要额外的 Excel 依赖）。
+- `reUseRow` 对齐 Amis 6.13.0 `TableStore.replaceRow` / `syncRows`：默认按位置复用，`false` 强制重新初始化，`match` 按顶层行 `__id` 配对。普通 Table 的 Amis `Row.id` 只来自 `item.__id`（`getEntryId` 只有 InputTable 传入），所以 `match` 不会按 `primaryField` / `id` 猜主键；Vamis 同样只认 `__id`。数据变化时 Amis `initRows` 会清空选中，Vamis 一并清空并保留仍有效的展开 id。
+- 工具栏 `export-excel` / `export-excel-template` 的文档与示例在 [CRUD 页](/components/crud)（与 Amis 一致）；Table 的 `headerToolbar` / `footerToolbar` 同样支持。`exceljs` 按需动态导入，支持 `columns` / `exportColumns` / `rowSlice` / `api` / `filename` / `prefixRow` / `affixRow`、mapping / date / link / image / tpl、合并与数字格式。差异：Amis 6.13.0 的 `export-excel-template` mapping 下拉用从 1 起算的 `numberToLetters(index)`，会写到 mapping 的下一列；Vamis 写到 mapping 列自己（修正该 off-by-one）。Vamis 没有 `input-city`，该列导出时不映射城市名。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

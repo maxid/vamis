@@ -63,13 +63,6 @@ const preview = computed(() => resolveColor(stored.value || draft.value))
 const previewStyle = computed(() => ({
   background: preview.value ? formatColor(preview.value, 'rgba') : undefined,
 }))
-const checkerboard = {
-  backgroundColor: '#fff',
-  backgroundImage:
-    'linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)',
-  backgroundSize: '8px 8px',
-  backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
-}
 const rgba = computed(() => hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a))
 const alphaFade = computed(() => {
   const solid = hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, 1)
@@ -256,23 +249,19 @@ function clamp01(n: number) {
       </span>
       <VamisOverlay :show="open && !disabled" :target="rootEl" layer-class="vamis-color-popover" @outside="open = false">
         <div v-if="allowCustom" class="vamis-color-plane" :style="hueStyle" @pointerdown.prevent="onSv">
-          <i class="vamis-color-plane__white" style="background-image: linear-gradient(to right, #fff, transparent)" />
-          <i class="vamis-color-plane__black" style="background-image: linear-gradient(to top, #000, transparent)" />
+          <i class="vamis-color-plane__white" />
+          <i class="vamis-color-plane__black" />
           <i class="vamis-color-plane__cursor" :style="cursorStyle" />
         </div>
         <div v-if="allowCustom" class="vamis-color-controls">
-          <i class="vamis-color-controls__chip" :style="checkerboard">
+          <i class="vamis-color-controls__chip vamis-color-checker">
             <i :style="{ background: formatColor(rgba, 'rgba') }" />
           </i>
           <div class="vamis-color-controls__sliders">
-            <div
-              class="vamis-color-hue"
-              style="background-image: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)"
-              @pointerdown.prevent="onHue"
-            >
+            <div class="vamis-color-hue" @pointerdown.prevent="onHue">
               <i class="vamis-color-thumb" :style="{ left: `${(hsv.h / 360) * 100}%` }" />
             </div>
-            <div v-if="showAlpha" class="vamis-color-alpha" :style="checkerboard" @pointerdown.prevent="onAlpha">
+            <div v-if="showAlpha" class="vamis-color-alpha vamis-color-checker" @pointerdown.prevent="onAlpha">
               <i class="vamis-color-alpha__fade" :style="{ backgroundImage: alphaFade }" />
               <i class="vamis-color-thumb" :style="{ left: `${hsv.a * 100}%` }" />
             </div>

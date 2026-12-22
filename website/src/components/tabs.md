@@ -6,7 +6,7 @@ outline: deep
 # Tabs 选项卡
 
 ::: info 实现进度 95% · 进行中
-文档主路径已对齐：`tabs[].body` / `tab`、`source`、`activeKey` / `defaultKey`、`disabled`、`tabsMode` 九种、工具栏、图标、`showTip`、表单 `name`、增删改拖（Sortable 250ms）、折叠「更多」/`collapseBtnLabel`、默认按容器溢出（不用写字段）、地址栏 `#hash` 来回同步、`change` / `delete`、`changeActiveKey` / `deleteTab`。line 切页下划线滑动（优化，不同于 Amis）。余项：`swipeable`、chrome 耳朵 SVG、`themeCss`。
+文档主路径已对齐：`tabs[].body` / `tab`、`source`、`activeKey` / `defaultKey`、`disabled`、`tabsMode` 九种、工具栏、图标、`showTip`、表单 `name`、增删改拖（Sortable 250ms）、折叠「更多」/`collapseBtnLabel`、默认按容器溢出（不用写字段）、地址栏 `#hash` 来回同步、`change` / `delete`、`changeActiveKey` / `deleteTab`。line 切页下划线滑动（优化，不同于 Amis）。`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20；tab 的 `panelControlClassName` 同时挂链接与 pane）。余项：`swipeable`、chrome 耳朵 SVG。
 :::
 
 选项卡容器。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -1173,7 +1173,7 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 未接 `swipeable`、chrome 耳朵 SVG、`onSelect` 字符串、`tabs[x].reload`、单项 `unmountOnExit`、`themeCss`。
+- 未接 `swipeable`、chrome 耳朵 SVG、`onSelect` 字符串、`tabs[x].reload`、单项 `unmountOnExit`；`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）。
 - Chrome 模式是圆角条近似，没有 Amis 那对 SVG 耳朵。
 - **优化（不同于 Amis）**：`tabsMode: line` 的激活下划线切页时滑动到目标项（0.3s、`cubic-bezier(0.215, 0.61, 0.355, 1)` 先快后慢，对齐 Ant Design Tabs ink-bar）。Amis 是立刻换色。`prefers-reduced-motion: reduce` 时不动画。
 - **优化（不同于 Amis）**：溢出是默认行为，不用写字段。标签超出容器宽（横向）或高（`vertical` / `sidebar`）后可滚动且无滚动条，右侧或底部出「更多」。Amis 要写 `collapseOnExceed` 才折叠，默认不按容器裁切。

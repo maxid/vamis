@@ -13,6 +13,6 @@ coverage
 *.local
 .turbo
 .xcodemap
-.cursor/skills/xcodemap-observe
+*/skills/xcodemap-observe
 .gstack/
 .pnpm-store

@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignContent/direction/items、mobile 覆盖、media query。全部章节已双站核过（桌面 / 移动 35/35，P0 0）；余 themeCss、整树 envOverwrite。
+Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignContent/direction/items、mobile 覆盖、media query。全部章节已双站核过（桌面 / 移动 35/35，P0 0）；themeCss 已接共享管道（2026-12-20）；余整树 envOverwrite。
 
 ## 1. 边界与优先级（先读）
 
@@ -21,7 +21,7 @@ Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignCo
 - 空/单/多子项；row/column；justify/align 组合
 - mobile 覆盖/无 media 环境
 - 嵌套 flex/grid；窄屏/深色
-- themeCss/envOverwrite 未接
+- themeCss 已接共享管道（2026-12-20）；整树 envOverwrite 未接
 
 ### 优先级
 
@@ -39,7 +39,8 @@ Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignCo
 | `items`/`body` | 子项 | 已接 |
 | justify/alignItems/alignContent/direction | 布局 | 已接 |
 | `mobile` | 覆盖 | 已接 |
-| themeCss/envOverwrite | 目标 | 未接 |
+| themeCss | baseControlClassName + wrapperCustomStyle | 已接共享管道（2026-12-20） |
+| envOverwrite | 目标 | 未接 |
 
 ## 4. 架构
 
@@ -53,7 +54,7 @@ Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignCo
 
 ## 6. 缺口
 
-`themeCss`、整树 `envOverwrite`（本节点 `mobile` 已接）。
+整树 `envOverwrite`（本节点 `mobile` 已接）；`themeCss` / `wrapperCustomStyle` 已接共享管道（2026-12-20）。
 
 ## 7. 验收
 
@@ -76,7 +77,7 @@ Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignCo
 
 ## 8. 后续
 
-补 themeCss / 整树 envOverwrite；媒体监听已清，保持。
+补整树 envOverwrite；themeCss 已接共享管道（2026-12-20）；媒体监听已清，保持。
 
 ---
 

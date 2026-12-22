@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Panel 当前是**带标题/体/脚/操作的面板**：title/header、body、footer、actions、collapsible、affixFooter、区域 className、`Panel--*` 色档。没有 themeCss 内核；移动端 Form 面板走 Form chrome。
+Panel 当前是**带标题/体/脚/操作的面板**：title/header、body、footer、actions、collapsible、affixFooter、区域 className、`Panel--*` 色档。themeCss / wrapperCustomStyle 经共享 CustomStyle 管道接入（2026-12-20）；移动端 Form 面板走 Form chrome。
 
 ## 1. 边界与优先级（先读）
 
@@ -46,7 +46,7 @@ Panel 当前是**带标题/体/脚/操作的面板**：title/header、body、foo
 | 区域 control className | header/title/body/actions+footer | 已接 |
 | `subFormMode` / `subFormHorizontal` | 当前 Panel 子项覆盖 | 已接 |
 | `Panel--*` 色档 | 编辑器主题 class | 已接 |
-| themeCss | 目标 | 未接 |
+| themeCss / wrapperCustomStyle | 根 + header/title/body/footer 区域 | 已接共享管道（2026-12-20） |
 
 ## 4. 架构
 
@@ -57,10 +57,11 @@ Panel 当前是**带标题/体/脚/操作的面板**：title/header、body、foo
 ## 5. 样式
 
 - panel heading/body/footer/actions token；无 `<style>`；移动端 Form 面板已走 Form chrome。`Panel--primary` 等色档拷到内层 `[data-vamis-panel]`，选择器只 `var()`。
+- themeCss / wrapperCustomStyle 由共享管道按 Amis Panel.tsx classNames 落根与各区域；header 权重后缀用 `[data-vamis-panel-heading]` 等价 Amis `.cxd-Panel-heading`。
 
 ## 6. 缺口
 
-themeCss。色档与深色默认皮已核。
+themeCss / wrapperCustomStyle 已接共享管道（2026-12-20）。色档与深色默认皮已核；其余章节未逐章节双站核完，保持 76%。
 
 ## 7. 验收
 
@@ -83,7 +84,7 @@ themeCss。色档与深色默认皮已核。
 
 ## 8. 后续
 
-补 themeCss 内核。
+继续剩余章节双站核；themeCss / wrapperCustomStyle 已接共享管道（2026-12-20）。
 
 ---
 

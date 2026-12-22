@@ -6,7 +6,7 @@ outline: deep
 # Divider 分割线
 
 ::: warning 实现进度 65% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`lineStyle` / `direction` / `color` / `rotate` / `title` / `titlePosition`。缺 `themeCss`、窄屏 `scaleY(0.5)`。
+主路径可交互（未逐章节两站核完，不进 80%）：`lineStyle` / `direction` / `color` / `rotate` / `title` / `titlePosition`。`themeCss` 已接共享 CustomStyle 管道（2026-12-20；titleWrapper ::before/::after 与 title）；缺窄屏 `scaleY(0.5)`。
 :::
 
 用来隔开内容。对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -123,4 +123,4 @@ type: divider
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 不搬 `.cxd-Divider` 前缀；边距 12px、线宽 1px、标题 14px/400 用 token / 工具类转写。
-- `themeCss` 自定义皮肤未接。窄屏 Amis 会 `scaleY(0.5)`，Vamis 未做。
+- `themeCss` 自定义皮肤已接共享 CustomStyle 管道（2026-12-20；titleWrapper ::before/::after 与 title）。窄屏 Amis 会 `scaleY(0.5)`，Vamis 未做。

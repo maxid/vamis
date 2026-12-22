@@ -2106,3 +2106,9 @@ alwaysApply: true
 - 稳定做法：`SchemaRenderer` 接受父级 `disabled`，与 schema 自身的 `disabled` / `disabledOn` 取并集后传给渲染器；容器类渲染器（Wrapper、SwitchContainer 等）在渲染 body 时显式 `:disabled="disabled"`。不要给每个控件单独重算父级状态。
 - 触及：`wrapper` `switch-container`
 - 规则：本文；`packages/vamis-core/src/SchemaRenderer.vue`；Amis `Wrapper.tsx` / `SwitchContainer.tsx` `renderBody`
+
+### themeCss 皮肤走共享 CustomStyle 管道，不让默认壳权重压过单类作者皮肤
+- 踩过：把主题皮肤抄到每个渲染器会丢 `wrapperCustomStyle` / 表达式 `-index` / `styleIdCount` 等链路；即使接入共享管道，Vamis 默认 `[data-vamis-grid] > [data-col]`（0,2,0）也会压过单类 `baseControlClassName-{id}`（0,1,0），使 Grid 列 `padding-and-margin` 的左右 padding 不生效；Tabs 的 `panelControlClassName` 在 Amis Tab 同时挂链接与 pane，只挂 pane 会少一块可见皮肤。
+- 稳定做法：只在共享 CustomStyle 管道（`packages/vamis-core/src/custom-style.ts` + `CustomStyle.vue`）实现注入 / 清理 / classNames 权重 / 表达式；渲染器只声明与 Amis 同源的 `classNames` 映射和挂点。默认壳需要被 themeCss 覆盖的属性，选择器权重不得超过作者单类（可用 `:where()` 归零宿主属性前缀，对齐 Amis `.cxd-Grid-col--*`）；Amis 的 className 双挂点（如 Tab 的 link + pane）要一起接。哪些组件已接只按实际接入核销 TODO 的 themeCss 单项。
+- 触及：`panel` `cards` `tabs` `grid` `flex` `container` `each` `divider` `switch-container`
+- 规则：本文；`docs/superpowers/specs/2026-12-20-vamis-custom-style-theme-css.md`；`packages/vamis-core/src/custom-style.ts`

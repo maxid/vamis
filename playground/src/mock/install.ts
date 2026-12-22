@@ -10,6 +10,44 @@ function isMockPath(pathname: string) {
   return pathname === '/api' || pathname.startsWith('/api/')
 }
 
+/** GitHub Pages 没有后端：JSONP 的 `<script src="/api/...">` 同样走 mock handler，不真正发网络请求。 */
+function installMockScripts() {
+  if (typeof Node === 'undefined' || typeof HTMLScriptElement === 'undefined') return
+  const origAppend = Node.prototype.appendChild
+  Node.prototype.appendChild = function <T extends Node>(this: Node, child: T): T {
+    if (child instanceof HTMLScriptElement && child.src) {
+      let url: URL | null = null
+      try {
+        url = new URL(child.src, window.location.origin)
+      } catch {
+        url = null
+      }
+      if (url && url.origin === window.location.origin && isMockPath(url.pathname)) {
+        const target = url
+        const query = Object.fromEntries(target.searchParams)
+        void (async () => {
+          await waitMockDelay(query)
+          const payload = handleMockApi({
+            method: 'GET',
+            pathname: target.pathname,
+            query,
+            body: {},
+          })
+          const body = isMockFile(payload) ? payload.body : JSON.stringify(payload)
+          try {
+            new Function(body)()
+            child.dispatchEvent(new Event('load'))
+          } catch {
+            child.dispatchEvent(new Event('error'))
+          }
+        })()
+        return child
+      }
+    }
+    return origAppend.call(this, child) as T
+  } as typeof Node.prototype.appendChild
+}
+
 /** GitHub Pages 没有 Vite 中间件；拦截 `/api/mock2` 走同一份 handler。 */
 export function installMockFetch() {
   const orig = window.fetch.bind(window)
@@ -56,4 +94,5 @@ export function installMockFetch() {
       headers: { 'Content-Type': 'application/json' },
     })
   }
+  installMockScripts()
 }

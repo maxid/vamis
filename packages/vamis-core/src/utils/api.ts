@@ -100,6 +100,103 @@ function appendQuery(url: string, query: PlainObject): string {
   return `${url}${url.includes('?') ? '&' : '?'}${parts.join('&')}`
 }
 
+let jsonpSeq = 0
+
+function nextJsonpCallback(): string {
+  jsonpSeq += 1
+  return `axiosJsonpCallback${Date.now().toString(36)}${jsonpSeq.toString(36)}`
+}
+
+/** 对齐 Amis `jsonpFetcher`：优先 `api.query.callback`，其次 URL 上的 `callback`，否则 `axiosJsonpCallback<uuid>`。 */
+function jsonpCallbackOf(api: ApiObject): string {
+  if (api.query && typeof api.query.callback === 'string' && api.query.callback) {
+    return api.query.callback
+  }
+  try {
+    const parsed = new URL(
+      api.url,
+      typeof window !== 'undefined' && window.location ? window.location.href : 'http://localhost',
+    )
+    const fromUrl = parsed.searchParams.get('callback')
+    if (fromUrl) return fromUrl
+  } catch {
+    /* ignore invalid url, fetch will report */
+  }
+  return nextJsonpCallback()
+}
+
+/** 对齐 Amis `jsonpFetcher`：插入 script 标签，通过 `_callback` 挂到 window，`_` 防缓存。 */
+function jsonpRequest(api: ApiObject): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      reject(new Error('jsonp 需要浏览器环境'))
+      return
+    }
+    const callback = jsonpCallbackOf(api)
+    const win = window as unknown as Record<string, unknown>
+    const old = win[callback]
+    let script: HTMLScriptElement | null = document.createElement('script')
+    let settled = false
+    const cleanup = () => {
+      if (!script) return
+      script.onload = script.onerror = null
+      if (script.parentNode) script.parentNode.removeChild(script)
+      script = null
+    }
+    const restore = () => {
+      if (old === undefined) delete win[callback]
+      else win[callback] = old
+    }
+    win[callback] = (responseData: unknown) => {
+      if (settled) return
+      settled = true
+      restore()
+      cleanup()
+      resolve(responseData)
+    }
+    script.async = true
+    script.src = appendQuery(api.url, { _: Date.now(), _callback: callback })
+    script.onload = () => {
+      if (settled) {
+        cleanup()
+        return
+      }
+      settled = true
+      restore()
+      cleanup()
+      reject(new Error('jsonp 回调未执行'))
+    }
+    script.onerror = () => {
+      if (settled) return
+      settled = true
+      restore()
+      cleanup()
+      reject(new Error('jsonp 请求失败'))
+    }
+    document.head.appendChild(script)
+  })
+}
+
+/** 对齐 Amis `jsFetcher`：GET 下载 JS 源码，`new Function('api', source)(api)` 执行后再走统一响应管线。 */
+async function jsRequest(api: ApiObject, ctx: ApiContext): Promise<unknown> {
+  const requestApiObject: ApiObject = { ...api, method: 'get' }
+  const response = await ctx.env.fetcher(requestApiObject, fetcherPayload(requestApiObject, ctx))
+  let source: unknown = response
+  if (
+    response &&
+    typeof response === 'object' &&
+    !Array.isArray(response) &&
+    typeof (response as Record<string, unknown>).data === 'string'
+  ) {
+    source = (response as Record<string, unknown>).data
+  }
+  if (typeof source !== 'string') {
+    throw new Error(`must return string: ${String(response)}`)
+  }
+  const result = new Function('api', source)(requestApiObject)
+  return { status: 0, msg: '', data: result }
+}
+
 
 
 function rawUrlOf(api: SchemaApi): string {
@@ -371,6 +468,11 @@ export async function requestApi(
   const method = (built.method || 'get').toLowerCase()
   const payload = publicScopeData(ctx.data)
 
+  if (built.query && typeof built.query === 'object' && !Array.isArray(built.query)) {
+    const mappedQuery = dataMapping(built.query, ctx.data, convertKeyToPath)
+    if (isPlainObject(mappedQuery)) built.query = mappedQuery
+  }
+
   if (customData && built.data && typeof built.data === 'object') {
     built.data = dataMapping(built.data, ctx.data, convertKeyToPath)
   } else if (options.emptyDataIfUnset) {
@@ -392,6 +494,7 @@ export async function requestApi(
 
   if (method === 'get' || method === 'jsonp' || method === 'js') {
     const raw = rawUrlOf(api)
+    const special = method === 'jsonp' || method === 'js'
     if (
       !options.emptyDataIfUnset &&
       !customData &&
@@ -401,12 +504,15 @@ export async function requestApi(
     }
     if (
       isPlainObject(built.data) &&
-      Object.keys(built.data).length &&
+      Object.keys(built.data).length > 0 &&
       built.attachDataToQuery !== false
     ) {
-      built.query = { ...(built.query || {}), ...built.data }
-      built.url = appendQuery(built.url, built.data)
+      const dataToAppend: PlainObject = built.data
+      built.query = { ...(built.query || {}), ...dataToAppend }
+      built.url = appendQuery(built.url, special ? (built.query as PlainObject) : dataToAppend)
       delete built.data
+    } else if (special && built.query && Object.keys(built.query).length) {
+      built.url = appendQuery(built.url, built.query)
     }
   }
 
@@ -417,6 +523,15 @@ export async function requestApi(
     message: `request ${String(built.method || 'get').toUpperCase()} ${built.url}`,
     detail: { api: built },
   })
+
+  if (String(built.method || 'get').toLowerCase() === 'js' && ctx.env.trusted !== true) {
+    reportDiagnostic(ctx.env, {
+      type: 'api',
+      message: 'js: 接口需要 env.trusted，已跳过',
+      detail: { api: built },
+    })
+    return { ...empty, payload: { ...empty.payload } }
+  }
 
   if (built.mockResponse) {
     const raw = built.mockResponse?.data ?? built.mockResponse
@@ -441,7 +556,13 @@ function fetcherPayload(api: ApiObject, ctx: ApiContext): PlainObject {
 
 async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiResult> {
   try {
-    const raw = await ctx.env.fetcher(api, fetcherPayload(api, ctx))
+    const method = String(api.method || 'get').toLowerCase()
+    const raw =
+      method === 'jsonp'
+        ? await jsonpRequest(api)
+        : method === 'js'
+          ? await jsRequest(api, ctx)
+          : await ctx.env.fetcher(api, fetcherPayload(api, ctx))
     const result = await finalize(raw, api, ctx)
     reportDiagnostic(ctx.env, {
       type: 'api',
@@ -486,7 +607,7 @@ export function apiMessage(api: SchemaApi | undefined, payload: Payload, kind: '
   return payload.msg || (kind === 'success' ? '保存成功' : '请求失败')
 }
 
-export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promise<Payload> {
+export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promise<unknown> {
   const method = (api.method || 'get').toUpperCase()
   const isGet = method === 'GET' || method === 'HEAD'
   const url = new URL(api.url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
@@ -518,6 +639,10 @@ export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promis
   }
 
   const response = await fetch(url.toString(), { method, headers, body })
+  const contentType = String(response.headers?.get?.('content-type') || '')
+  if (api.responseType === 'text' || /(?:javascript|ecmascript)/i.test(contentType)) {
+    return await response.text()
+  }
   const json = await response.json().catch(() => ({}))
   return normalizePayload(json)
 }

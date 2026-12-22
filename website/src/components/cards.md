@@ -6,7 +6,7 @@ outline: deep
 # Cards 卡片组
 
 ::: warning 实现进度 80% · 进行中
-逐章节双站已核：基本用法、CRUD `mode: cards` 勾选 / Cards-toolbar 注入 bulkActions / 顶栏+底栏全选 / `checkOnItemClick`、瀑布流 `h-stretch` / `cover` 表达式、属性表、事件表 selectedChange / selected / rowClick / orderChange、动作表 select / selectAll / clearAll / initDrag / setValue（含指定行 `index`/`condition` 与「修改了内容」未保存条）。`title` / 全选 toolbar / 选中 fieldLabel / 拖拽未保存条已跟 `_cards.scss`。拖动手柄抄 Amis `drag-bar.svg`（`stroke`）。Card 点击勾选、全选与「查看选中」弹框实测两边一致；深色 / 375 正常。对照桌面 4/10（P0 0，其余为字号采样 / 异步噪声）。缺 `submitQuickEdit`、`itemClassName` 像素级栅格、`themeCss`。
+逐章节双站已核：基本用法、CRUD `mode: cards` 勾选 / Cards-toolbar 注入 bulkActions / 顶栏+底栏全选 / `checkOnItemClick`、瀑布流 `h-stretch` / `cover` 表达式、属性表、事件表 selectedChange / selected / rowClick / orderChange、动作表 select / selectAll / clearAll / initDrag / setValue（含指定行 `index`/`condition` 与「修改了内容」未保存条）。`title` / 全选 toolbar / 选中 fieldLabel / 拖拽未保存条已跟 `_cards.scss`。拖动手柄抄 Amis `drag-bar.svg`（`stroke`）。Card 点击勾选、全选与「查看选中」弹框实测两边一致；深色 / 375 正常。对照桌面 4/10（P0 0，其余为字号采样 / 异步噪声）。`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）。缺 `submitQuickEdit`、`itemClassName` 像素级栅格。
 :::
 
 卡片展示，不支持配置初始化接口初始化数据域，所以需要搭配类似像 [Service](./service) 这样的、具有配置接口初始化数据域功能的组件，或者手动进行数据域初始化，然后通过 `source` 属性，获取数据链中的数据，完成数据展示。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -682,6 +682,6 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- `submitQuickEdit` 未接。`affixHeader` / `affixFooter` / `itemCheckableOn` / `itemDraggableOn` / `themeCss` 未接。事件表按 Amis `Cards.tsx` 派发（文档站未列）。
+- `submitQuickEdit` 未接。`affixHeader` / `affixFooter` / `itemCheckableOn` / `itemDraggableOn` 未接；`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）。事件表按 Amis `Cards.tsx` 派发（文档站未列）。
 - 瀑布流是 CSS `column-count` + `gap: 12px`，不是 Amis Grid 绝对定位。本页瀑布流用表达式在 `h-stretch` / `cover` 间切换（Amis 原文 `height: ${imageHeight}` 嵌套 Image 吃不到）。
 - `itemClassName` 栅格 class 尚未像素级对齐。

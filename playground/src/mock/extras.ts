@@ -10,6 +10,13 @@ type Input = {
 
 const ok = (data: unknown, msg = ''): MockPayload => ({ status: 0, msg, data })
 
+const jsFile = (body: string): MockPayload => ({
+  __file: true,
+  body,
+  contentType: 'text/javascript; charset=utf-8',
+  filename: 'mock.js',
+})
+
 const LETTER_OPTIONS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
   .split('')
   .slice(0, 17)
@@ -439,11 +446,36 @@ export function handleMockExtras(input: Input): MockPayload | null {
   }
 
   if (pathname === '/api/mock2/service/jsonp') {
-    return ok({ type: 'page', title: 'jsonp 示例', body: 'this is tpl from jsonp' })
+    const callback = query._callback || query.callback || 'axiosJsonpCallback'
+    const responseData = {
+      status: 0,
+      msg: '',
+      data: {
+        type: 'page',
+        title: 'jsonp 示例',
+        body: 'this is tpl from jsonp',
+      },
+    }
+    return jsFile(
+      `(function () {\n` +
+        `  const callback = window[${JSON.stringify(callback)}];\n` +
+        `  if (typeof callback === 'function') {\n` +
+        `    callback(${JSON.stringify(responseData)});\n` +
+        `  }\n` +
+        `})();\n`,
+    )
   }
 
   if (pathname === '/api/mock2/service/jsschema') {
-    return ok({ type: 'button', label: '按钮修改' })
+    return jsFile(
+      `return {\n` +
+        `  type: 'button',\n` +
+        `  label: '按钮修改',\n` +
+        `  onClick: (e, props) => {\n` +
+        `    alert('消息通知');\n` +
+        `  }\n` +
+        `};\n`,
+    )
   }
 
   if (pathname === '/api/mock2/notFound') {

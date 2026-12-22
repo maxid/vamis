@@ -25,6 +25,10 @@ describe('service', () => {
       "runDataProvider('inited')",
       "runDataProvider('onApiFetched')",
       "runDataProvider('onSchemaApiFetched')",
+      "runDataProvider('onWsFetched')",
+      'normalizeServiceWsApi',
+      'closeWs',
+      'env.wsFetcher',
       'autoAppend: true',
     ]) {
       expect(vue).toContain(token)
@@ -112,9 +116,18 @@ describe('service', () => {
     ]) {
       expect(doc).toContain(heading)
     }
+    expect(doc).toContain('实现进度 100% · 已完成')
+    expect(read('../../../docs/design/component/functional/service.md')).toContain(
+      '> 状态：**已完成 100%**',
+    )
     expect(doc).toContain('```schema')
     expect(doc).toMatch(/"dataProvider":\s*"setData/)
     expect(doc).not.toMatch(/dataProvider[\s\S]{0,240}尚未接入/)
+    expect(doc).toMatch(/```schema[\s\S]{0,120}schemaApi: jsonp:\/api\/mock2\/service\/jsonp/)
+    expect(doc).toMatch(/```schema[\s\S]{0,120}schemaApi: js:\/api\/mock2\/service\/jsschema/)
+    expect(doc).not.toMatch(/jsonp:\/api\/mock2\/service\/jsonp`? 尚未接入/)
+    expect(doc).not.toContain('`ws` / `env.wsFetcher` 尚未接入')
+    expect(doc).toContain('env.trusted')
   })
 
   it('rebuild schema mock keeps Amis form static and full crud', () => {

@@ -22,8 +22,10 @@ import {
   resolveClassName,
   runOnEvent,
   setByPathCopy,
+  useCustomStyle,
   useEnv,
   useScoped,
+  type CustomStyleClassName,
   type SchemaObject,
 } from '@vamis/core'
 import { Button, VamisIcon } from '@vamis/ui'
@@ -42,6 +44,11 @@ const props = defineProps<{
 const host = useCrudHost()
 const scoped = useScoped()
 const env = useEnv()
+const CARDS_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'baseControlClassName' },
+]
+const { themeClass: cardsThemeClass, wrapperClass: cardsWrapperClass } =
+  useCustomStyle(() => props.schema, { classNames: CARDS_CUSTOM_STYLE_CLASSES })
 const ORIGIN = Symbol('cardsOrigin')
 const localSelected = ref<Record<string, any>[]>([])
 const localRows = ref<Record<string, any>[] | null>(null)
@@ -405,7 +412,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="vamis-cards-wrap" :class="{ 'is-unsaved': unsaved }">
+  <div
+    class="vamis-cards-wrap"
+    :class="[
+      { 'is-unsaved': unsaved },
+      cardsThemeClass('baseControlClassName'),
+      cardsWrapperClass,
+    ]"
+  >
     <div v-if="showQuickSave" class="vamis-cards-title">
       当前有 {{ modifiedCount }} 条记录修改了内容, 但并没有提交。请选择:
       <Button type="button" size="xs" variant="success" class="m-l-sm" @click="saveModified">

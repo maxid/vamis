@@ -6,7 +6,7 @@ outline: deep
 # Panel 面板
 
 ::: warning 实现进度 76% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`title` / `header` / `body` / `footer` / `actions`、`affixFooter`、区域 `*ClassName` 与 Amis 控制区类名，`subFormMode` / `subFormHorizontal` 已只作用于当前 Panel 子项。`Panel--primary` 等色档已接；移动端 Form 面板契约已接。缺 `themeCss`。
+主路径可交互（未逐章节两站核完，不进 80%）：`title` / `header` / `body` / `footer` / `actions`、`affixFooter`、区域 `*ClassName` 与 Amis 控制区类名，`subFormMode` / `subFormHorizontal` 已只作用于当前 Panel 子项。`Panel--primary` 等色档已接；移动端 Form 面板契约已接；`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）。
 :::
 
 可以把相关信息以面板的形式展示到一块。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -161,4 +161,4 @@ Amis 编辑器把主题 class 写在 `className`（`Panel--primary` / `success` 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 不搬 `.cxd-Panel` 前缀；用 `data-vamis-panel` 转写 heading / body / footer 的 padding 与描边。圆角走 `--radius`（4px）。
-- `themeCss` 未接。`Panel--primary` 等色档已接（写在 `className`，落到内层 chrome）。移动端表单面板走 Form chrome，不是 Panel 渲染器再长一套。`collapsible` 已接，Amis 文档未列。
+- `themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20；根 + header / title / body / footer 区域）。`Panel--primary` 等色档已接（写在 `className`，落到内层 chrome）。移动端表单面板走 Form chrome，不是 Panel 渲染器再长一套。`collapsible` 已接，Amis 文档未列。

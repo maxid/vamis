@@ -102,6 +102,6 @@ registerRenderer({ type: 'list-item', component: ListItem })
 registerRenderer({ type: 'flex-item', component: FlexItem })
 registerRenderer({
   type: 'cell',
-  alias: ['table-cell', 'field', 'list-item-field'],
+  alias: ['table-cell', 'field', 'list-item-field', 'card-item-field', 'cell-field'],
   component: TableCell,
 })

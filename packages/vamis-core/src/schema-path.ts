@@ -31,6 +31,7 @@ const LEAF_TYPES = new Set([
   'select',
   'multi-select',
   'nested-select',
+  'cascader-select',
   'tree-select',
   'checkbox',
   'checkboxes',
@@ -128,6 +129,7 @@ export function insertKeyFor(schema: SchemaObject): string {
     case 'button-toolbar':
       return 'buttons'
     case 'nav':
+    case 'navigation':
     case 'breadcrumb':
       return 'links'
     default:

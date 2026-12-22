@@ -5,6 +5,8 @@ import {
   asArray,
   flexLayoutStyle,
   flexResolvedSchema,
+  useCustomStyle,
+  type CustomStyleClassName,
   type SchemaCollection,
   type SchemaObject,
 } from '@vamis/core'
@@ -36,10 +38,20 @@ const items = computed(() =>
   asArray((resolved.value.items ?? resolved.value.body) as SchemaCollection | undefined),
 )
 const layoutStyle = computed(() => flexLayoutStyle(resolved.value))
+const FLEX_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'baseControlClassName' },
+]
+const { themeClass, wrapperClass } = useCustomStyle(() => props.schema, {
+  classNames: FLEX_CUSTOM_STYLE_CLASSES,
+})
 </script>
 
 <template>
-  <div class="min-w-0" :style="layoutStyle">
+  <div
+    class="min-w-0"
+    :class="[themeClass('baseControlClassName'), wrapperClass]"
+    :style="layoutStyle"
+  >
     <SchemaRenderer v-for="(node, i) in items" :key="i" :schema="node" />
   </div>
 </template>

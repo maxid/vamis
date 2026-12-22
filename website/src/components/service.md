@@ -5,8 +5,8 @@ outline: deep
 
 # Service 功能型容器
 
-::: info 实现进度 80% · 进行中
-主路径已对齐：独立 Scope、`api` / `schemaApi`、接口联动、轮询、错误 Alert、`reload` / `rebuild` / `setValue`、`dataProvider`（字符串需 `env.trusted`；`inited` 与首次请求并行，`onApiFetched` 不跟轮询）。未接 `ws` / jsonp / `js:` schemaApi。双站已核，不进 100%。
+::: tip 实现进度 100% · 已完成
+主路径全部对齐：独立 Scope、`api` / `schemaApi`、接口联动、轮询、错误 Alert、`reload` / `rebuild` / `setValue`、`dataProvider`、`jsonp:` / `js:` schemaApi、`ws` / `env.wsFetcher` 与 `onWsFetched`。`js:` 与字符串函数需 `env.trusted: true`。双站已核。
 :::
 
 部分展示组件自己不会拉接口，要用 `source` 从数据链取数。例如 [Table](./table)、[Cards](./cards)、[List](./list)。`Service` 负责配置初始化接口、写入本域，子组件再按数据链取值。
@@ -104,16 +104,14 @@ schemaApi: /api/mock2/service/schema?type=tabs
 
 ### jsonp 请求
 
-::: warning 未接
-`schemaApi: jsonp:…` 尚未接入。下面是对标 schema，当前不会拉 jsonp。
-:::
+`schemaApi` 支持 `jsonp:`（或对象 `method: "jsonp"`）：通过动态 `<script>` 加载，自动追加 `_` 与 `_callback` 参数，默认回调名是 `axiosJsonpCallback` + 时间戳；也可以用 `callback` 参数或 `query.callback` 指定全局回调名。脚本加载失败或未触发回调时走 Service 错误提示。
 
-```yaml
+```schema: scope="body"
 type: service
 schemaApi: jsonp:/api/mock2/service/jsonp
 ```
 
-接口返回的是立即执行的 JS，通过 `callback` 或 `request._callback` 调函数名：
+接口返回的是立即执行的 JS，通过 `callback` 或 `_callback` 调函数名：
 
 ```javascript
 (function () {
@@ -132,11 +130,9 @@ schemaApi: jsonp:/api/mock2/service/jsonp
 
 ### js 请求
 
-::: warning 未接
-`schemaApi: js:…` 尚未接入（下载 JS 后执行）。下面是对标 schema。
-:::
+`schemaApi` 支持 `js:`（或对象 `method: "js"`）：先经统一 `env.fetcher` 以 GET 下载一段 JS 源码，再用 `new Function('api', source)(api)` 执行，把返回值当接口 `data`。**只在 `env.trusted: true` 时运行**（Playground 与文档预览默认开启；SDK 默认关闭）；未开启时跳过下载与执行。
 
-```yaml
+```schema: scope="body"
 type: service
 schemaApi: js:/api/mock2/service/jsschema
 ```
@@ -152,6 +148,8 @@ return {
   }
 };
 ```
+
+代码里可以通过 `api` 变量拿到当前请求配置，例如 `api.url`。
 
 ## 动态渲染表单项
 
@@ -302,11 +300,9 @@ body:
 
 ## 通过 WebSocket 实时获取数据
 
-::: warning 未接
-`ws` / `env.wsFetcher` 尚未接入。无示例服务，Amis 文档同样不能在线演示。
-:::
+Service 支持通过 WebSocket 获取数据：设置 `ws`（字符串地址，或 `{ url, data, responseKey }` 对象），消息合并进本域并触发 `fetchInited` 与 `dataProvider.onWsFetched`（无示例服务，与 Amis 文档一样不能在线演示）。
 
-可以只设 `ws` 拿实时数据，也可以同时设 `api` 拉全量、`ws` 推增量。
+可以只设 `ws` 拿实时数据，也可以同时设 `api` 拉全量、`ws` 推增量。默认实现走 `env.wsFetcher(ws, onMessage, onError)`：标准 WebSocket，建连后把 `body`（由对象 `data` 映射而来）JSON 发送，消息 JSON 解析后写入，非 JSON 文本按 `responseKey`（默认 `data`）包装成对象；`ws` 更换或组件卸载时关闭连接。返回体带 `status` / `data` 时按接口格式处理，`status !== 0` 用 `messages.failed` 或 `msg` 报错。
 
 ```json
 {
@@ -339,7 +335,7 @@ body:
 }
 ```
 
-非 JSON 字符串结果可配 `responseKey`，把原文落到该字段。定制协议（如 socket.io）应对齐 Amis 覆盖 `env.wsFetcher`，返回 `{ close }`。
+定制协议（如 socket.io）可以覆盖 `env.wsFetcher`，返回 `{ close }` 供 Service 清理。
 
 ## 调用外部函数获取数据
 
@@ -478,10 +474,10 @@ body:
 | className | `[ClassName](/types/classname)` | | 打在宿主 |
 | body | `[SchemaNode](/types/schemanode)` | | 静态内容；有 schemaApi 结果时被替换 |
 | api | `[API](/types/api)` | | 初始化数据域 |
-| ws | `string` / `object` | | WebSocket 地址。**未接** |
+| ws | `string` / `object` | | WebSocket 地址，或 `{ url, data, responseKey, messages }`；走 `env.wsFetcher` |
 | dataProvider | `string` / 函数 / `{ inited, onApiFetched, onSchemaApiFetched, onWsFetched }` | | 外部取数。字符串需 `env.trusted`；函数只能在 JS SDK / Vue 宿主传入 |
 | initFetch | `boolean` | `true` | `false` 时挂载不拉 `api` |
-| schemaApi | `[API](/types/api)` | | 远程子 schema。jsonp / `js:` **未接** |
+| schemaApi | `[API](/types/api)` | | 远程子 schema；支持 HTTP、`jsonp:` 与 `js:`（`js:` 需 `env.trusted`） |
 | initFetchSchema | `boolean` | `true` | `false` 时挂载不拉 `schemaApi` |
 | messages | `Object` | | toast 文案覆写 |
 | messages.fetchSuccess | `string` | | 请求成功 toast |
@@ -500,7 +496,7 @@ body:
 | 事件名称 | 事件参数 | 说明 |
 |----------|----------|------|
 | init | - | 挂载后触发 |
-| fetchInited | `responseData` / `responseStatus` / `responseMsg` / `error`，以及当前域字段 | api 完成 |
+| fetchInited | `responseData` / `responseStatus` / `responseMsg` / `error`，以及当前域字段 | api 或 ws 消息完成 |
 | fetchSchemaInited | 同上 | schemaApi 完成 |
 
 ### init
@@ -835,7 +831,9 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 已接 `interval` 轮询 / `silentPolling` / `stopAutoRefreshWhen`、错误 Alert、`init` / `fetchInited` / `fetchSchemaInited`、`reload` / `rebuild` / `setValue`、`dataProvider`（字符串需 `env.trusted`）。
-- 未接 jsonp / `js:` schema、`ws` / `env.wsFetcher`。`onWsFetched` 事件名已预留，等 `ws` 接入才触发。
+- `js:` schemaApi 与 `dataProvider` / adaptor 等字符串函数体遵守 `env.trusted`：未开启时不下载、不执行（`requestApi` 返回 skipped）；Playground / 文档预览默认开，SDK 默认关。Amis 6.13 无此开关、始终执行。`jsonp:` 走动态 `<script>`，不受 `env.trusted` 限制；自动追加 `_` 与 `_callback`，默认回调 `axiosJsonpCallback…`，也认 `query.callback` / URL `callback`。
+- `ws` 走 `env.wsFetcher(ws, onMessage, onError)`，默认实现对齐 Amis `defaultOptions.wsFetcher`（`body` 建连发送、JSON 解析、非 JSON 按 `responseKey` 回落、返回 `{ close }`）；`ws` 更换 / 移除与组件卸载都会关闭连接。消息后更新数据、触发 `dataProvider.onWsFetched` 与 `fetchInited`；`status !== 0` 用 `messages.failed` 或 `msg` 报错。`rebuild` 的 `args` 直接作为本次 schemaApi 请求上下文。
+- 新增 `jsonp 请求` / `js 请求` 活示例双站（同数据同状态）已拍：Vamis 与 Amis 渲染的 `Page` 标题 24px、正文 16px、标题/正文 16/12 内边距、按钮 82×32 与 14px/21px 字号一致；Vamis 沿用全局 Page/Button 既有皮肤（flex 标题、无内层 span、token 边框色），非本组件差异。
 - 展示列表 schema 写 `perPage=5`：Vamis mock 认 query，两表各 5 行；Amis `crud/table.js` 把 `perPage` 钉死 10。`engine` 随机后缀对齐 sample mock。
 - 动态渲染表单项、rebuild「构建 form」mock 末项 `static`：Amis 文档站把 `AMIS_HOST` 换成其文档域名，Vamis 换成文档站 `https://maxid.github.io/vamis/`（不是 GitHub 仓库地址）。rebuild「构建 crud」对齐 Amis `service/schema.js` 全表（条件搜索 / 批量 / 7 列 + 操作），接口走 `/api/mock2/sample`；Amis 走对象存储 sample。`bulkActions` 补了 `type: button`（Amis Action 可省略 type）。filter 标题栏 / CRUD 工具栏盒模型仍走 CRUD 缺口，本刀不改 CRUD。
+- jsonp / `js:` mock 端点返回 `text/javascript` 源码（`js:` 的源码执行 `return { type: 'button', … }`），协议对齐 Amis mock；静态站（GitHub Pages）没有后端时，`/api/` 的 JSONP `<script>` 也由 Playground mock handler 拦截。
