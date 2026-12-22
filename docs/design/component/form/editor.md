@@ -29,7 +29,7 @@ Editor 是 Monaco 的容器：语言/值/主题/主题切换、全屏、schema �
 - disabled/readOnly、hideButtons、size: full
 - schema 智能提示（有/无 renderer 定义）
 - 事件 change/focus/blur
-- 未接 editorDidMount / 动作
+- 未接 editorDidMount；D7 动作（clear / reset / focus / setValue）已接
 - 窄屏、长文本
 
 ### 1.3 优先级
@@ -67,11 +67,11 @@ Editor 是 Monaco 的容器：语言/值/主题/主题切换、全屏、schema �
 | `size: full` | 全屏 | 已接 |
 | `intellisense: schema` | schema 提示 | 已接 |
 | `editorDidMount` | 挂载回调 | **未接** |
-| 动作 | 目标 | 未接（D7） |
+| 动作 | clear / reset / focus / setValue | 已接（D7；共享 RendererApi + 统一动作入口，componentId / target 均可） |
 
 ### 3.3 事件/API
 
-已接：`change`、`focus`、`blur`（emit + runOnEvent）。组件 API 未完整注册；editorDidMount 未接。
+已接：`change`、`focus`、`blur`（经注入的 `RendererApi.dispatch` 走 `onEvent`）。组件 API 已注册（`clear` / `reset` / `focus` / `setValue`）；`editorDidMount` 未接。
 
 ## 4. Vamis 架构
 
@@ -105,8 +105,8 @@ size: full → CSS 全屏（不重建）
 ## 6. 当前状态与缺口
 
 - 已接：Monaco、language、值 seed/同步、主题、全屏、hideButtons、intellisense schema、change/focus/blur。
-- 未接：`editorDidMount`、组件动作（D7）、部分布局/错误态；深色/窄屏未逐项。
-- 对照：TODO 85%；本轮未重跑。
+- 未接：`editorDidMount`、部分布局/错误态。D7 组件动作已接，双站桌面 / 375 × 浅 / 深实测见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md)。
+- 对照：TODO 85%；本轮未重跑 compare。
 
 ## 7. 验收计划与完成度
 
@@ -116,7 +116,7 @@ size: full → CSS 全屏（不重建）
 - [x] Vamis Editor / code-highlight 已定位
 - [x] 复杂度、依赖、集成面已盘点
 - [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（editorDidMount/动作未接）
+- [ ] 事件 / 动作逐项核对（动作已接；editorDidMount 未接）
 - [ ] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
 - [ ] `pnpm test`（Editor 相关）
@@ -127,8 +127,8 @@ size: full → CSS 全屏（不重建）
 
 ## 8. 后续
 
-1. 补 editorDidMount 与基础动作/API。
-2. 深色/全屏/窄屏专项。
+1. 补 editorDidMount 与错误态。
+2. 深色/全屏/窄屏专项复核。
 3. Monaco 体积/按需加载评估。
 
 ---

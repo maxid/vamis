@@ -1,20 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  createVamisEvent,
-  eventEvalData,
   filterTpl,
+  getByPath,
   resolveValue,
-  runOnEvent,
-  useEnv,
-  useFormApi,
-  useOverlay,
-  useScope,
-  useScoped,
+  useRendererApi,
   type SchemaObject,
 } from '@vamis/core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import { useFormItemComponentApi } from './formItemActions'
 import {
   applyEditorTheme,
   editorHeight,
@@ -32,13 +27,11 @@ const props = defineProps<{
 const form = useForm()
 
 const fieldApi = useFieldValue(() => props.schema)
-const env = useEnv()
-const scoped = useScoped()
-const scope = useScope()
-const overlay = useOverlay()
-const formApi = useFormApi()
+const rendererApi = useRendererApi()
 
 const host = ref<HTMLElement | null>(null)
+const pristine = ref<unknown>(undefined)
+const localValue = ref<unknown>(undefined)
 const darkDoc = ref(false)
 const focused = ref(false)
 let mo: MutationObserver | undefined
@@ -62,6 +55,7 @@ onMounted(() => {
   sync()
   mo = new MutationObserver(sync)
   mo.observe(root, { attributes: true, attributeFilter: ['class'] })
+  pristine.value = boundModified()
   seedFormValue()
   void mount()
 })
@@ -92,6 +86,8 @@ function boundModified(): unknown {
   if (props.schema.name) {
     const current = fieldApi.getValue(props.schema.name)
     if (current !== undefined) return current
+  } else if (localValue.value !== undefined) {
+    return localValue.value
   }
   return props.schema.value
 }
@@ -109,23 +105,56 @@ const editorTheme = computed(() => {
 })
 const height = computed(() => editorHeight(props.schema.size))
 
-async function emitEvent(name: string, next: string) {
-  const payload = {
-    ...viewData.value,
-    value: next,
-    ...(props.schema.name ? { [props.schema.name]: next } : {}),
-  }
-  const event = createVamisEvent(name, payload)
-  await runOnEvent(props.schema, name, {
-    env,
-    data: eventEvalData(payload, event),
-    scoped,
-    overlay,
-    form: formApi,
-    scope: scope.value,
-    event,
-  })
+/** D7：统一走注入的 RendererApi.dispatch（SchemaRenderer 负责合并数据域并跑 onEvent）。 */
+async function emitEvent(name: string, next: string): Promise<boolean> {
+  const payload: Record<string, unknown> = { value: next }
+  if (props.schema.name) payload[String(props.schema.name)] = next
+  const event = await rendererApi?.dispatch(name, payload)
+  return !event?.prevented
 }
+
+function applyModifiedValue(next: string) {
+  if (session && session.modified.getValue() !== next) {
+    applying = true
+    session.modified.setValue(next)
+    applying = false
+  }
+}
+
+function writeValue(next: unknown) {
+  const text = normalizeEditorValue(next, language.value)
+  if (props.schema.name) fieldApi.setValue(String(props.schema.name), text)
+  else localValue.value = text
+  applyModifiedValue(text)
+}
+
+/** Amis DiffEditor.doAction reset：formStore.pristine[name] ?? resetValue ?? ''。 */
+function resetValue(): unknown {
+  const name = props.schema.name ? String(props.schema.name) : ''
+  if (name) {
+    const fromForm = form?.store?.pristine ? getByPath(form.store.pristine, name) : undefined
+    if (fromForm !== undefined) return fromForm
+  }
+  if (pristine.value !== undefined) return pristine.value
+  return props.schema.resetValue ?? props.schema.value ?? ''
+}
+
+function focusEditor() {
+  const editor = session?.editor.getModifiedEditor()
+  if (!editor) return
+  editor.focus()
+  focused.value = true
+  const position = editor.getPosition?.()
+  if (position) editor.setPosition(position)
+}
+
+useFormItemComponentApi({
+  schema: () => props.schema,
+  getValue: () => modified.value,
+  setValue: writeValue,
+  getResetValue: resetValue,
+  focus: focusEditor,
+})
 
 async function mount() {
   const el = host.value
@@ -145,11 +174,12 @@ async function mount() {
     return
   }
   const modifiedEditor = session.editor.getModifiedEditor()
-  modifiedEditor.onDidChangeModelContent(() => {
+  modifiedEditor.onDidChangeModelContent(async () => {
     if (applying || !session) return
     const next = session.modified.getValue()
+    if (!(await emitEvent('change', next))) return
     if (props.schema.name) fieldApi.setValue(props.schema.name, next, 'input')
-    void emitEvent('change', next)
+    else localValue.value = next
   })
   modifiedEditor.onDidFocusEditorWidget(() => {
     focused.value = true
@@ -163,11 +193,7 @@ async function mount() {
 
 watch(modified, (next) => {
   if (!session) return
-  if (session.modified.getValue() !== next) {
-    applying = true
-    session.modified.setValue(next)
-    applying = false
-  }
+  applyModifiedValue(next)
 })
 
 watch(original, (next) => {

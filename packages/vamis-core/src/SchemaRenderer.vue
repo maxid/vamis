@@ -4,6 +4,7 @@ import { rendererScopeMode, resolveRenderer } from './factory'
 import { isDisabled, isVisible } from './formula'
 import { fillsLayoutSlot, resolveClassName, resolveCssVars, resolveInlineStyle, schemaNodeDisplayClass } from './style'
 import { provideData, provideScope, provideValueHost, useData, useDefinitions, useEnv, useScope, useValueHost } from './context'
+import { createRendererApi, provideRendererApi } from './renderer-api'
 import { createScope, type Scope } from './scope'
 import { useScoped } from './scoped'
 import { useOverlay } from './overlay'
@@ -141,6 +142,21 @@ const data = computed(() => {
 })
 provideData(data)
 
+/**
+ * D7：每个渲染器节点拿到自己的 RendererApi。事件派发与动作执行都从这里进共享管线，
+ * 组件不再各自拼 ActionContext / 直接 runOnEvent。
+ */
+const rendererApi = createRendererApi({
+  getSchema: () => normalized.value || undefined,
+  getData: () => data.value,
+  env,
+  scoped,
+  overlay,
+  form,
+  getScope: () => currentScope.value,
+})
+provideRendererApi(rendererApi)
+
 const visible = computed(() => {
   if (!normalized.value) return false
   return statusVisibleOf(normalized.value, data.value) ?? isVisible(normalized.value, data.value)
@@ -222,16 +238,7 @@ function onEditorDragStart(event: DragEvent) {
 
 async function onHostEvent(native: Event, eventName: string) {
   if (!normalized.value || !shouldHandleHostEvent(eventName)) return
-  const event = createVamisEvent(eventName, data.value, native)
-  await runOnEvent(normalized.value, eventName, {
-    env,
-    data: eventEvalData(data.value, event),
-    scoped,
-    overlay,
-    form,
-    scope: currentScope.value,
-    event,
-  })
+  const event = await rendererApi.dispatch(eventName, undefined, native)
   if (event.prevented) native.preventDefault()
   if (event.stopped) native.stopPropagation()
 }

@@ -10,6 +10,7 @@ export type CollapseGroupApi = {
   enableFieldSetStyle: ComputedRef<boolean>
   isCollapsed: (key: string) => boolean
   toggle: (key: string) => Promise<void>
+  setCollapsed: (key: string, collapsed: boolean) => Promise<void>
 }
 
 export const CollapseGroupKey: InjectionKey<CollapseGroupApi> = Symbol('vamis-collapse-group')

@@ -167,10 +167,10 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       blur: doc('blur', 'Editor 事件', '失去焦点。'),
     },
     actions: {
-      clear: doc('clear', 'Editor 动作', '清空。未齐（D7）。'),
-      reset: doc('reset', 'Editor 动作', '重置。未齐（D7）。'),
-      focus: doc('focus', 'Editor 动作', '聚焦。未齐（D7）。'),
-      setValue: doc('setValue', 'Editor 动作', '设置代码字符串。componentId 指本编辑器仍未齐。'),
+      clear: doc('clear', 'Editor 动作', '清空编辑器值与表单字段。'),
+      reset: doc('reset', 'Editor 动作', '重置为初始值：表单 pristine → resetValue → value。'),
+      focus: doc('focus', 'Editor 动作', '聚焦编辑器并保留光标位置。'),
+      setValue: doc('setValue', 'Editor 动作', '设置代码字符串。componentId 或 target / componentName 指本编辑器。'),
     },
   },
   'diff-editor': {
@@ -180,6 +180,17 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       language: doc('language', 'DiffEditor', '高亮语言。'),
       size: doc('size', 'DiffEditor', '编辑器**高度**档，同 Editor。'),
       options: doc('options', 'DiffEditor', '传给 Monaco DiffEditor 的配置。'),
+    },
+    events: {
+      change: doc('change', 'DiffEditor 事件', '右侧代码变化。[name]: string。'),
+      focus: doc('focus', 'DiffEditor 事件', '右侧获得焦点。'),
+      blur: doc('blur', 'DiffEditor 事件', '右侧失去焦点。'),
+    },
+    actions: {
+      clear: doc('clear', 'DiffEditor 动作', '清空右侧修改值与表单字段，左侧只读值不变。'),
+      reset: doc('reset', 'DiffEditor 动作', '右侧重置为初始值：表单 pristine → resetValue → value。'),
+      focus: doc('focus', 'DiffEditor 动作', '聚焦右侧 modified 编辑器。'),
+      setValue: doc('setValue', 'DiffEditor 动作', '更新右侧值。componentId 或 target / componentName 指本组件。'),
     },
   },
   select: fields('Select', {
@@ -416,6 +427,12 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     slots: ['body'],
     events: {
       change: '折叠状态改变。event.data.collapsed。',
+      expand: '面板展开（Amis 源码派发）。event.data.collapsed = false。',
+      collapse: '面板折叠（Amis 源码派发）。event.data.collapsed = true。',
+    },
+    actions: {
+      expand: '展开面板；已展开 / disabled / collapsable:false 时无操作。',
+      collapse: '折叠面板；已折叠 / disabled / collapsable:false 时无操作。',
     },
   }),
   'collapse-group': fields('CollapseGroup', {

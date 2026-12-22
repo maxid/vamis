@@ -29,7 +29,7 @@ DiffEditor 是 Monaco DiffEditor 容器：左侧 `diffValue` 只读、右侧绑�
 - disabled/readOnly
 - 暗色切换/卸载/布局
 - 长文本/窄屏/全屏（若支持）
-- 动作/editorDidMount（未接）
+- 动作已接（D7）；editorDidMount 未接
 
 ### 1.3 优先级
 
@@ -63,11 +63,11 @@ DiffEditor 是 Monaco DiffEditor 容器：左侧 `diffValue` 只读、右侧绑�
 | `editorTheme` / options / height | 外观 | 已接 |
 | `disabled` / `readOnly` | 只读 | 部分 |
 | `editorDidMount` | 挂载回调 | 未接 |
-| 动作 | 目标 | 未接（D7） |
+| 动作 | clear / reset / focus / setValue | 已接（D7；只改右侧，共享 RendererApi + 统一动作入口） |
 
 ### 3.3 事件/API
 
-文档目标事件：change/focus/blur；当前实现路径与 Editor 类似，具体事件是否全部派发由 code-highlight/session 决定，补测试后再宣称完整。动作/editorDidMount 未接。
+文档目标事件：change/focus/blur 已接（经注入的 `RendererApi.dispatch` 走 `onEvent`）。组件 API 已注册（`clear` / `reset` / `focus` / `setValue`）；`editorDidMount` 未接。
 
 ## 4. Vamis 架构
 
@@ -102,8 +102,8 @@ dispose → 销毁左右 model/session
 ## 6. 当前状态与缺口
 
 - 已接：diffValue/name、language、theme、height/options、Monaco Diff 挂载/销毁。
-- 未接/未核：editorDidMount、动作、完整事件、disabled/readOnly 细节、深色/窄屏。
-- 对照：TODO 65%；本轮未重跑。
+- 未接/未核：editorDidMount、disabled/readOnly 细节。D7 动作与 change/focus/blur 双站桌面 / 375 × 浅 / 深实测见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md)。
+- 对照：TODO 65%；本轮未重跑 compare。
 
 ## 7. 验收计划与完成度
 
@@ -113,7 +113,7 @@ dispose → 销毁左右 model/session
 - [x] Vamis DiffEditor / code-highlight 已定位
 - [x] 复杂度、依赖、集成面已盘点
 - [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
+- [ ] 事件 / 动作逐项核对（已接，待 editorDidMount）
 - [ ] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
 - [ ] `pnpm test`（DiffEditor 相关）
@@ -124,9 +124,9 @@ dispose → 销毁左右 model/session
 
 ## 8. 后续
 
-1. 补 editorDidMount/事件完整性。
+1. 补 editorDidMount 与事件完整性复核。
 2. 验证 disabled/readOnly 与外部 setValue。
-3. 深色/窄屏专项。
+3. 深色/窄屏专项复核。
 
 ---
 

@@ -6,7 +6,7 @@ outline: deep
 # Collapse 折叠器
 
 ::: warning 实现进度 70% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`activeKey` / 手风琴 / 禁用 / `showArrow` / 图标位置 / `change` 事件。Form 里 `enableFieldSetStyle` 只切 class。缺 `mountOnEnter` / `unmountOnExit`、`expand`·`collapse` 动作、FieldSet 像素级。
+主路径可交互（未逐章节两站核完，不进 80%）：`activeKey` / 手风琴 / 禁用 / `showArrow` / 图标位置 / `change` 事件；D7 `expand` / `collapse` 组件动作已接（共享 RendererApi + 统一动作入口）。Form 里 `enableFieldSetStyle` 只切 class。缺 `mountOnEnter` / `unmountOnExit`、FieldSet 像素级。
 :::
 
 一组可展开的面板。对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -370,6 +370,10 @@ body:
 | 事件名称 | 事件参数 | 说明 |
 |----------|----------|------|
 | `change` | `collapsed` 折叠器状态 | 折叠状态改变时触发 |
+| `expand` | `collapsed: false` | 面板展开时触发（Amis 源码 `handleCollapseChange` 派发；Amis 文档表未列） |
+| `collapse` | `collapsed: true` | 面板折叠时触发（同上） |
+
+> 一次状态变更依次派发 `change` 与 `expand` / `collapse`，各一次；任一事件 `preventDefault()` 都阻止状态改变（对齐 Amis `Collapse.tsx`）。
 
 ### change
 
@@ -396,7 +400,63 @@ body:
 
 ## 动作表
 
-Amis 源码里 Collapse 还收 `expand` / `collapse` 组件动作。Vamis 尚未注册（D7）。本页用点击标题切换，不挡主路径。
+| 动作名称 | 动作配置 | 说明 |
+|----------|----------|------|
+| `expand` | | 展开面板；已展开、`disabled` 或 `collapsable: false` 时无操作 |
+| `collapse` | | 折叠面板；已折叠、`disabled` 或 `collapsable: false` 时无操作 |
+
+动作目标用 `componentId` 指向 Collapse 的 `id`（也可用 `target` / `componentName` 指向 `name`）。动作与点击标题共用同一条状态变更路径，只派发一次事件，不会双派。
+
+```schema: scope="body"
+{
+  "type": "container",
+  "body": [
+    {
+      "type": "button-toolbar",
+      "buttons": [
+        {
+          "type": "button",
+          "label": "展开面板",
+          "onEvent": {
+            "click": {
+              "actions": [{ "actionType": "expand", "componentId": "action-panel" }]
+            }
+          }
+        },
+        {
+          "type": "button",
+          "label": "收起面板",
+          "onEvent": {
+            "click": {
+              "actions": [{ "actionType": "collapse", "componentId": "action-panel" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "collapse",
+      "id": "action-panel",
+      "header": "受动作控制的面板",
+      "body": "这里是内容",
+      "active": true,
+      "onEvent": {
+        "change": {
+          "actions": [
+            {
+              "actionType": "toast",
+              "args": {
+                "msgType": "info",
+                "msg": "collapsed: ${event.data.collapsed}"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
 
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
@@ -404,4 +464,5 @@ Amis 源码里 Collapse 还收 `expand` / `collapse` 组件动作。Vamis 尚未
 - 不搬 `.cxd-Collapse` 前缀；标题行高和箭头用 token / 工具类近似。
 - `enableFieldSetStyle` 只加 `data-fieldset`，不是完整 FieldSet 皮肤。
 - `mountOnEnter` / `unmountOnExit` / `size` / `headerPosition` 未接。
-- `expand` / `collapse` 组件动作未注册。
+- Amis 文档的 Collapse 页没有动作表 / 动作示例；源码 `Collapse.doAction` 支持 `expand` / `collapse`，Vamis 对齐并补了本页动作表与活示例（有 Amis 源码依据）。
+- Amis 源码还会派发 `expand` / `collapse` 事件但文档事件表未列；Vamis 按源码一并派发，并在本页事件表注明。
