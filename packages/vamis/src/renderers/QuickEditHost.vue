@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import {
-  OVERLAY_POPOVER_GAP,
   overlayContainerFrom,
   QUICK_EDIT_OVERLAY_PLACEMENT,
   quickEditConfig,
@@ -55,6 +54,9 @@ const cancelLabel = computed(() => env.translate?.('cancel') || '取消')
 const confirmLabel = computed(() => env.translate?.('confirm') || '确认')
 
 const hostEl = ref<HTMLElement | null>(null)
+/** 表格单元格里的 QuickEdit 以 td 为锚点（Amis Field--quickEditable 就是 td 本身），
+ *  弹层左/上边对齐单元格而不是内容内框，避免 cell padding 造成偏移。 */
+const overlayTarget = computed(() => hostEl.value?.closest('td') || hostEl.value)
 const opened = ref(false)
 const pane = ref<{ snapshot: () => PlainObject } | null>(null)
 
@@ -160,10 +162,10 @@ onBeforeUnmount(() => {
       </button>
       <VamisOverlay
         :show="opened"
-        :target="hostEl"
+        :target="overlayTarget"
         :container="container"
         :placement="QUICK_EDIT_OVERLAY_PLACEMENT"
-        :gap="OVERLAY_POPOVER_GAP"
+        :gap="0"
         layer-class="vamis-overlay--popover"
         @outside="onOutside"
       >

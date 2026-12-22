@@ -54,7 +54,7 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 | Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接；可视化 Debug 面板仍缺 |
 | Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；Combo 行域 scaffold / 嵌套校验 / 子项 api 已接 |
 | Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展；FormItem `validate` / Form `onValidate` 走 `validateAsync` | Combo 行域 scaffold / 嵌套校验 / 子项 api 已接；InputTable 行内校验 / 行级 add/update/delete API 已接 |
-| CRUD | api/分页/filter/sort/selection/bulkActions/headerToolbar/弹窗编辑；`loadDataOnce` / `syncLocation` / `quickEdit` / 表达式 `matchFunc` 已接；filter 是内嵌独立表单域 | `autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API 仍缺 |
+| CRUD | api/分页/filter/sort/selection/bulkActions/headerToolbar/弹窗编辑；`loadDataOnce` / `syncLocation` / `quickEdit` / 表达式与 `env.trusted` 下 JS 函数 `matchFunc` / `quickSaveApi` / `quickSaveItemApi` / 工具栏关键字已接；filter 是内嵌独立表单域 | `autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序（`drag-toggler`）仍缺 |
 | Renderer | `registerRenderer({type, alias, component, isFormItem, scope, test, weight, isolateScope})`；`isolateScope` 不再向上查 | 无注入 `dispatch` / `reload`；渲染错误边界已接（D8）；未知 type 仍占位 |
 | Extension | core 已接 `registerRenderer` / `registerAction` / `registerFilter` / `addRule` / `registerTheme` / `registerLocale`；SDK 暴露 `registerRenderer` / `addRule` / `registerTheme` / `registerLocale` | SDK 尚未暴露 action/filter 注册与插件生命周期 |
 | Theme/i18n | Tailwind + shadcn token + `registerTheme`；locale 注册、`replaceText` 与 schema 语言覆盖已接 | `className` 对象/模板/`m-t-xs`/`m:`/`pc:` 已解析；`cssVars` + IR `metadata.style` 已接；内置英文覆盖主路径，其余组件文案待抽取 |
@@ -180,7 +180,7 @@ export type ChangeReason = 'init' | 'input' | 'api' | 'formula' | 'hide' | 'acti
 | Table2 | × | ✓ | 同 Table |
 | Card | ✓ | — | Amis 名单没有 Card。Vamis `scope: self`，Cards 里每张卡是这一层 |
 
-CRUD filter 已随内嵌 form 拆开。D10 余项是 `matchFunc` 的 JS 函数字符串等，不是「filter 没有独立域」。`trackExpression` 仍属 D9。
+CRUD filter 已随内嵌 form 拆开。D10 的 `matchFunc` JS 函数字符串（`env.trusted` 边界）已接；余项是 `autoGenerateFilter`、列头 searchable/filterable 与列拖拽排序，不是「filter 没有独立域」。`trackExpression` 仍属 D9。
 
 ## 6. 表达式、模板与过滤器（D2）
 
@@ -493,7 +493,7 @@ export function usePlugin(plugin: VamisPlugin): void
 | 提交合并 | payload.data 入表单域 | `mergeApiData` 已写入表单域 | D3/D6 | P0 完成 |
 | 表单校验 | 规则注册/异步/服务端 | 内置规则 + `addRule` + `validateApi` + 提交 `errors`；Combo 行内校验 / 行 `validateApi` 已接；FormItem `validate` / Form `onValidate` 走 `validateAsync`；InputTable 行内校验 / 行级 API 已接 | D6 | P0 完成 |
 | 隐藏清值 | clearValueOnHidden | Form 已接 | D6 | P0 完成 |
-| CRUD 高级 | loadDataOnce/syncLocation/quickEdit | 三项及表达式 `matchFunc` 已接；`autoGenerateFilter`、JS 函数 `matchFunc`、完整 quickSave API 仍缺 | D10 | P1 部分完成 |
+| CRUD 高级 | loadDataOnce/syncLocation/quickEdit | 三项、`matchFunc`（表达式 + trusted JS 函数 + matchSorter 子集）、`quickSaveApi` / `quickSaveItemApi` 与工具栏关键字已接；`autoGenerateFilter`、列头 searchable/filterable、列拖拽排序仍缺 | D10 | P1 部分完成 |
 | 渲染器 API | dispatch/reload/doAction | `test`/`weight`/`isolateScope` 已接；仍无注入 dispatch | D7 | P0 部分 |
 | 扩展注册 | action/filter/validator/locale | core 有 action/filter/validator/locale 注册；SDK 暴露 renderer/validator/locale/theme | D11 | P1 部分完成 |
 | JS SDK | `amis.embed` / `sdk.js` | P0 `vamis.embed` 与 `getComponentByName` / `doAction` 已落地；`updateProps` 支持 locale | D11 | P0 完成 |
@@ -521,7 +521,7 @@ export function usePlugin(plugin: VamisPlugin): void
 - 通用 `Scope.track` 依赖收集与去抖；接口 / 表单 `trackExpression` 已接。
 - 动作主路径与监听器高级配置已接；后续主要是诊断与可观测性。
 - 表单：异步自定义校验与 InputTable 行内校验 / 行级 API 已接。
-- CRUD：`autoGenerateFilter`、Amis JS 函数 `matchFunc`、完整 quickSave API。
+- CRUD：`autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序；`matchFunc`（`env.trusted`）/ quickSave API 已有，见 2026-12-22 CRUD verify spec。
 - 扩展：插件 API；SDK 暴露 action/filter 注册；locale/theme 注册已接。
 - 主题/i18n：其余 `xxxClassName` 子节点、剩余组件内置文案抽取与 RTL。
 - 错误边界与诊断面板。

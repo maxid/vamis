@@ -1149,7 +1149,7 @@
   --table-modified-bg: var(--colors-neutral-fill-9);
   --table-modified-border: var(--colors-neutral-fill-8);
   --table-modified-color: var(--link-color);
-  --table-unsaved-heading-bg: var(--fill-10);
+  --table-unsaved-heading-bg: var(--colors-neutral-fill-9);
   --table-fixed-left-shadow: inset 10px 0 8px -8px rgba(0, 0, 0, 0.45);
   --table-fixed-right-shadow: inset -10px 0 8px -8px rgba(0, 0, 0, 0.45);
   --column-toggler-menu-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -3128,7 +3128,65 @@
   .vamis-crud-filter {
     margin-bottom: var(--gap-base, 12px);
   }
+  /* Amis CRUD filter 的 Form 包在 Panel 内时，最后一个 inline Form-item 仍保留 24px 底距；
+     Vamis 的 Form 清除了末项 margin，这里把 Panel-body 底部补齐，并去掉 Panel 自带 20px margin 防止双间距。 */
+  .vamis-crud-filter > .vamis-node > .vamis-form-panel {
+    margin: 0;
+  }
+  .vamis-crud-filter .vamis-form-panel [data-slot="card-content"] {
+    padding-bottom: calc(var(--panel-body-padding) * 2);
+  }
   .vamis-crud-actions > * + * {
+    margin-left: var(--crud-toolbar-gap, 10px);
+  }
+  .vamis-crud-load-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-xs);
+    min-height: var(--crud-toolbar-h, 30px);
+    padding: 0 var(--gap-sm);
+    color: var(--link-color);
+    cursor: pointer;
+    user-select: none;
+  }
+  .vamis-crud-load-more.is-disabled {
+    color: var(--text-muted);
+    cursor: default;
+  }
+  .vamis-crud-load-more__spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 9999px;
+    animation: vamis-crud-spin 1s linear infinite;
+  }
+  @keyframes vamis-crud-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .vamis-crud-page-switch {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+  }
+  .vamis-crud-page-switch > .vamis-form-item {
+    display: block;
+    flex: 0 0 auto;
+    width: auto;
+    margin-bottom: 0;
+  }
+  .vamis-crud-page-switch .vamis-form-item__value {
+    display: block;
+    width: auto;
+  }
+  .vamis-crud-page-switch .vamis-select {
+    display: inline-flex;
+    width: auto;
+    min-width: 57.58px;
     margin-left: var(--crud-toolbar-gap, 10px);
   }
   .vamis-crud-body {
@@ -3168,11 +3226,20 @@
   .vamis-crud-toolbar-item--left {
     float: left;
   }
+  .vamis-crud-toolbar-item--left:not(:first-child) {
+    margin-left: var(--crud-toolbar-gap, 10px);
+  }
   .vamis-crud-toolbar-item--right {
     float: right;
     align-items: flex-start;
     max-width: 100%;
     min-width: 0;
+  }
+  .vamis-crud-toolbar-item--right:not(:last-child) {
+    margin-left: var(--crud-toolbar-gap, 10px);
+  }
+  .vamis-crud-toolbar-item.is-mobile {
+    margin-top: 0;
   }
   .vamis-crud-toolbar-item--right > [data-vamis-pagination] {
     width: 100%;
@@ -5839,6 +5906,45 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   display: inline;
   vertical-align: baseline;
 }
+/* Amis `td > Form-item > Form-control:not(.is-thin)` 的 widthBase 地板也罩住 CRUD 手写表的
+   QuickEditHost 内联编辑器；勾选 / 开关 / 单选组 / 静态展示仍不设地板。 */
+.vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"] {
+  min-width: var(--form-control-width);
+}
+.vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has(.vamis-checkbox-control),
+.vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has(.vamis-switch-control),
+.vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has([data-vamis-radios]),
+.vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"]:has(.vamis-form-static) {
+  min-width: auto;
+}
+/* CRUD 手写表的 shadcn 原语默认 `py-0` / `whitespace-nowrap`；对齐 Amis Table td/th：
+   paddingY = --table-cell-py、首末列 16px、正常换行；QuickEdit inline 的 Form-item 不再带底部 24px 间距。 */
+.vamis-crud [data-slot="table-cell"],
+.vamis-crud [data-slot="table-head"] {
+  padding: var(--table-cell-py) var(--table-cell-px);
+  white-space: normal;
+  vertical-align: middle;
+  height: auto;
+  min-height: var(--table-row-h);
+}
+.vamis-crud tr > [data-slot="table-cell"]:first-child,
+.vamis-crud tr > [data-slot="table-head"]:first-child {
+  padding-left: var(--table-cell-edge-px);
+}
+.vamis-crud tr > [data-slot="table-cell"]:last-child,
+.vamis-crud tr > [data-slot="table-head"]:last-child {
+  padding-right: var(--table-cell-edge-px);
+}
+.vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item {
+  margin-bottom: 0;
+}
+.vamis-crud tbody tr.is-modified {
+  background: var(--table-modified-bg);
+  color: var(--table-modified-color);
+}
+.vamis-crud tbody tr.is-modified > [data-slot="table-cell"] {
+  border-top-color: var(--table-modified-border);
+}
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has(.vamis-list),
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has([data-vamis-list]),
 .vamis-table-wrap [data-slot="table-cell"] > .vamis-node:has(.vamis-progress) {
@@ -6032,14 +6138,18 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   font-size: var(--table-font-size);
   line-height: 1.5;
 }
+.vamis-crud__heading {
+  font-size: var(--fontSizeBase);
+}
 /* Amis `.Table--unsaved .Table-heading`：有未提交的修改 / 排序时换底色和字色。 */
 .vamis-table-wrap.is-unsaved .vamis-table__heading,
-.vamis-input-table-wrap.is-unsaved .vamis-table__heading {
+.vamis-input-table-wrap.is-unsaved .vamis-table__heading,
+.vamis-crud.is-unsaved .vamis-table__heading {
   background: var(--table-unsaved-heading-bg);
   color: var(--table-unsaved-heading-color);
 }
 .vamis-table__heading [data-slot="button"] {
-  vertical-align: baseline;
+  vertical-align: middle;
 }
 .vamis-table__heading [data-slot="button"] > svg.icon {
   width: 12px;
@@ -15794,4 +15904,36 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-combo-tabs .vamis-combo-tab-del.is-disabled {
   pointer-events: none;
   opacity: 0.5;
+}
+
+/* CRUD filter 内嵌的 Form Panel：压过文末未分层的 Form Panel 面板规则，补齐 Amis filter 盒高。 */
+.vamis-crud-filter .vamis-form-panel {
+  margin: 0;
+}
+.vamis-crud-filter .vamis-form-panel [data-slot="card-content"] {
+  padding-bottom: calc(var(--panel-body-padding) * 2);
+}
+
+/* Amis Table-checkCell 的 Checkbox label 为 24×21（16px 方框 + 点击区/行高），
+   CRUD 手写表直接用 @vamis/ui Checkbox 时补同样外盒，行列高与列宽才对得上。 */
+.vamis-crud .vamis-crud-check {
+  display: inline-flex;
+  align-items: center;
+  width: 24px;
+  height: 21px;
+  vertical-align: top;
+}
+
+/* Amis 移动端 Table 单元格 Form-control 包在 Form-item-controlBox 里，收不到桌面直系 widthBase 200px 地板；
+   Vamis 移动端没有这层 wrapper，按同一断点显式取消，避免 375px 快速编辑列撑出横向滚动。 */
+@media (max-width: 767px) {
+  .vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item__value > [class*="vamis-control--"] {
+    min-width: 0;
+  }
+}
+
+/* Amis `.Button.is-active`（filter-toggler 等）：默认按钮激活态使用 brand-4 边框与文字。 */
+.vamis-crud .vamis-crud-toolbar-item button.is-active {
+  border-color: var(--colors-brand-4);
+  color: var(--colors-brand-4);
 }
