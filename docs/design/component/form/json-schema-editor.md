@@ -1,6 +1,6 @@
 # JsonSchema Editor · `json-schema-editor` 设计
 
-> 状态：**进行中 30%** · 复杂度：**M 中**
+> 状态：**进行中 55%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/json-schema-editor) · Amis：`/zh-CN/components/form/json-schema-editor`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -71,3 +71,5 @@ JsonSchemaEditor **没有独立渲染器**：`extras/rest.ts` 把 `json-schema-e
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 30%→55%。独立 `JsonSchemaEditor` 渲染器（已从 json-schema 别名拆出并注册）：对象/数组/标量结构化编辑，key/title/type/required 增删改、object properties 嵌套、array items 类型递归、definitions 预设类型选项、disabledTypes、`rootTypeMutable` / `showRootInfo` 默认隐藏根类型（对齐 Amis）。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

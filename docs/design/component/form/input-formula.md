@@ -1,6 +1,6 @@
 # InputFormula 公式编辑器 · `input-formula` 设计
 
-> 状态：**进行中 45%** · 复杂度：**M 中**
+> 状态：**进行中 65%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/input-formula) · Amis：`/zh-CN/components/form/input-formula`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -79,3 +79,5 @@ InputFormula **没有独立渲染器**：`extras/rest.ts` 把它注册到 `Formu
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 30%→65%。独立 `InputFormula` 渲染器：`input-button` / `button` / `input-group`、`allowInput`、`btnLabel` / `level` / `btnSize` / `title`、`evalMode` / `mixedMode`、变量/函数列表插入、语法校验、运行预览、`validateControl` 校验；不再复用只读 Formula 外观。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

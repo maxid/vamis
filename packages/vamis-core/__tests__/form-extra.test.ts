@@ -97,13 +97,27 @@ describe('form extra helpers', () => {
     expect(parseQuarter('')).toEqual({ year: '', quarter: '' })
   })
 
-  it('normalizes condition-builder to field + op + value children', () => {
+  it('normalizes condition-builder to Amis left/op/right children and nested groups', () => {
     const value = normalizeConditionValue({
       conjunction: 'or',
-      children: [{ left: { field: 'status' }, op: 'equal', right: 'enabled' }],
+      children: [
+        { left: { field: 'status' }, op: 'equal', right: 'enabled' },
+        { conjunction: 'and', children: [{ field: 'score', op: 'greater', value: 3 }] },
+      ],
     })
     expect(value.conjunction).toBe('or')
-    expect(value.children[0]).toMatchObject({ field: 'status', op: 'equal', value: 'enabled' })
+    expect(value.children[0]).toMatchObject({
+      left: { type: 'field', field: 'status' },
+      op: 'equal',
+      right: 'enabled',
+    })
+    const nested = value.children[1] as any
+    expect(nested.conjunction).toBe('and')
+    expect(nested.children[0]).toMatchObject({
+      left: { type: 'field', field: 'score' },
+      op: 'greater',
+      right: 3,
+    })
   })
 
   it('flattens input-array rows to scalars', () => {

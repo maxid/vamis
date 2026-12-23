@@ -22,6 +22,7 @@ import InputKvs from '../renderers/form/InputKvs.vue'
 import TransferPicker from '../renderers/form/TransferPicker.vue'
 import TabsTransfer from '../renderers/form/TabsTransfer.vue'
 import Formula from '../renderers/form/Formula.vue'
+import InputFormula from '../renderers/form/InputFormula.vue'
 import InputRepeat from '../renderers/form/InputRepeat.vue'
 import MatrixCheckboxes from '../renderers/form/MatrixCheckboxes.vue'
 import ListSelect from '../renderers/form/ListSelect.vue'
@@ -31,6 +32,7 @@ import InputSignature from '../renderers/form/InputSignature.vue'
 import InputCity from '../renderers/form/InputCity.vue'
 import ChartRadios from '../renderers/form/ChartRadios.vue'
 import JsonSchema from '../renderers/form/JsonSchema.vue'
+import JsonSchemaEditor from '../renderers/form/JsonSchemaEditor.vue'
 import DiffEditor from '../renderers/form/DiffEditor.vue'
 import LocationPicker from '../renderers/form/LocationPicker.vue'
 import InputExcel from '../renderers/form/InputExcel.vue'
@@ -77,7 +79,7 @@ registerRenderer({
   isFormItem: true,
 })
 registerRenderer({ type: 'formula', component: Formula, isFormItem: true })
-registerRenderer({ type: 'input-formula', component: Formula, isFormItem: true })
+registerRenderer({ type: 'input-formula', component: InputFormula, isFormItem: true })
 registerRenderer({ type: 'input-repeat', component: InputRepeat, isFormItem: true })
 registerRenderer({ type: 'matrix-checkboxes', component: MatrixCheckboxes, isFormItem: true })
 registerRenderer({ type: 'list-select', component: ListSelect, isFormItem: true })
@@ -88,10 +90,10 @@ registerRenderer({ type: 'input-city', component: InputCity, isFormItem: true })
 registerRenderer({ type: 'chart-radios', component: ChartRadios, isFormItem: true })
 registerRenderer({
   type: 'json-schema',
-  alias: ['json-schema-editor'],
   component: JsonSchema,
   isFormItem: true,
 })
+registerRenderer({ type: 'json-schema-editor', component: JsonSchemaEditor, isFormItem: true })
 registerRenderer({ type: 'diff-editor', component: DiffEditor, isFormItem: true })
 registerRenderer({ type: 'location-picker', component: LocationPicker, isFormItem: true })
 registerRenderer({ type: 'input-excel', component: InputExcel, isFormItem: true })

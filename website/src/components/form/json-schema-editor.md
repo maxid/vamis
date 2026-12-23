@@ -5,8 +5,8 @@ outline: deep
 
 # JsonSchema Editor
 
-::: danger 实现进度 30% · 进行中
-`json-schema` 别名，无 schema 编辑器
+::: warning 实现进度 55% · 进行中
+独立 `JsonSchemaEditor` 渲染器（已从 json-schema 别名拆出并注册）：对象/数组/标量结构化编辑，key/title/type/required 增删改、object properties 嵌套、array items 类型递归、definitions 预设类型选项、disabledTypes、`rootTypeMutable` / `showRootInfo` 默认隐藏根类型（对齐 Amis）。
 :::
 
 `json-schema-editor` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -224,3 +224,8 @@ interface SchemaEditorItemPlaceholder {
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：`json-schema` 别名，无 schema 编辑器。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 双站切换第二个属性 required 后均输出 `required:["id","name"]`，编辑 title / type / add property 后 schema JSON 结构一致；桌面工具行/字段盒（key 200×32、title 200×32、type 70×32）与 Amis 逐目标近似。
+- 差异/未接：未实现 `enableAdvancedSetting` 高级配置弹窗、`mini` 迷你模式、`formMode` / 子表单、`placeholder` 自定义占位、description/default 行内编辑（Amis 默认行也没有，需高级设置）；definitions 仅用于类型下拉与合并，未实现完整 $ref 编辑器；删除按钮图标简化为垃圾桶字形。

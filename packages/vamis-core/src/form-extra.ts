@@ -272,39 +272,87 @@ export function formatQuarter(year: string, quarter: string): string {
 export const CONDITION_OPERATORS = [
   { value: 'equal', label: '等于' },
   { value: 'not_equal', label: '不等于' },
-  { value: 'like', label: '包含' },
-  { value: 'greater', label: '大于' },
   { value: 'less', label: '小于' },
+  { value: 'less_or_equal', label: '小于或等于' },
+  { value: 'greater', label: '大于' },
+  { value: 'greater_or_equal', label: '大于或等于' },
+  { value: 'between', label: '属于范围' },
+  { value: 'not_between', label: '不属于范围' },
   { value: 'is_empty', label: '为空' },
   { value: 'is_not_empty', label: '不为空' },
-  { value: 'in', label: '属于' },
+  { value: 'like', label: '模糊匹配' },
+  { value: 'not_like', label: '不匹配' },
+  { value: 'starts_with', label: '匹配开头' },
+  { value: 'ends_with', label: '匹配结尾' },
+  { value: 'select_equals', label: '等于' },
+  { value: 'select_not_equals', label: '不等于' },
+  { value: 'select_any_in', label: '包含' },
+  { value: 'select_not_any_in', label: '不包含' },
 ] as const
 
-export type ConditionRule = { field: string; op: string; value: unknown }
-export type ConditionValue = { conjunction: 'and' | 'or'; children: ConditionRule[] }
-
-export function emptyConditionRule(): ConditionRule {
-  return { field: '', op: 'equal', value: '' }
+/** 对齐 Amis `AMISConditionRule`：左值 + 操作符 + 右值。 */
+export type ConditionRule = {
+  id?: string
+  left?: { type?: string; field?: string; [key: string]: unknown }
+  op?: string
+  right?: unknown
+  /** 兼容旧 Vamis 扁平结构，仅输入侧读取。 */
+  field?: string
+  value?: unknown
 }
 
-export function normalizeConditionValue(value: unknown): ConditionValue {
+export type ConditionGroup = {
+  id?: string
+  conjunction: 'and' | 'or'
+  not?: boolean
+  children: ConditionNode[]
+}
+
+export type ConditionNode = ConditionGroup | ConditionRule
+
+export function isConditionGroup(value: unknown): value is ConditionGroup {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const rec = value as Record<string, unknown>
+  return !rec.op && (Array.isArray(rec.children) || rec.conjunction === 'and' || rec.conjunction === 'or')
+}
+
+export function emptyConditionRule(): ConditionRule {
+  return { left: { type: 'field', field: '' }, op: 'equal', right: '' }
+}
+
+export function emptyConditionGroup(): ConditionGroup {
+  return { conjunction: 'and', children: [emptyConditionRule()] }
+}
+
+/** 归一化 Amis condition-builder 值：group `{conjunction, children}` / rule `{left, op, right}`，兼容旧 field/value。 */
+export function normalizeConditionValue(value: unknown): ConditionGroup {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const obj = value as Record<string, unknown>
-    const conjunction = obj.conjunction === 'or' ? 'or' : 'and'
+    const conjunction: 'and' | 'or' = obj.conjunction === 'or' ? 'or' : 'and'
     const raw = Array.isArray(obj.children) ? obj.children : []
-    const children = raw.map((item) => {
+    const children: ConditionNode[] = raw.map((item) => {
       if (!item || typeof item !== 'object') return emptyConditionRule()
       const rule = item as Record<string, unknown>
-      const left = rule.left && typeof rule.left === 'object' ? (rule.left as Record<string, unknown>) : null
+      if (isConditionGroup(rule)) return normalizeConditionValue(rule)
+      const leftRaw = rule.left && typeof rule.left === 'object' ? (rule.left as Record<string, unknown>) : null
+      const left = leftRaw
+        ? { ...leftRaw, type: String(leftRaw.type || 'field'), ...(leftRaw.type === 'field' || !leftRaw.type ? { field: String(leftRaw.field ?? leftRaw.name ?? '') } : {}) }
+        : { type: 'field', field: String(rule.field ?? '') }
       return {
-        field: String(rule.field ?? left?.field ?? ''),
+        ...(rule.id ? { id: String(rule.id) } : {}),
+        left,
         op: String(rule.op ?? 'equal'),
-        value: rule.value ?? rule.right ?? '',
+        right: rule.right !== undefined ? rule.right : rule.value !== undefined ? rule.value : '',
       }
     })
-    return { conjunction, children: children.length ? children : [emptyConditionRule()] }
+    return {
+      ...(obj.id ? { id: String(obj.id) } : {}),
+      conjunction,
+      ...(obj.not === true ? { not: true } : {}),
+      children: children.length ? children : [emptyConditionRule()],
+    }
   }
-  return { conjunction: 'and', children: [emptyConditionRule()] }
+  return emptyConditionGroup()
 }
 
 export function inflateArrayRows(value: unknown, fieldName = 'item'): Record<string, unknown>[] {

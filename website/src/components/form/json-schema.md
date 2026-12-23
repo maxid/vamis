@@ -5,8 +5,8 @@ outline: deep
 
 # JsonSchema
 
-::: danger 实现进度 30% · 进行中
-**精简**：只渲染 string/number/boolean 属性
+::: warning 实现进度 60% · 进行中
+递归 JSON Schema 表单：对象属性、required 星号、已知属性标题 Select 键编辑（Amis suggestion 外观）、已有新增属性改名/删除、additionalProperties 控制、嵌套 object/array 折叠展开、数组 items 增删与 minContains/maxContains、string/number(integer)/boolean switch/enum select/null/default 写入。
 :::
 
 `json-schema` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -291,3 +291,8 @@ outline: deep
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：**精简**：只渲染 string/number/boolean 属性。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 同一 schema 双站键入 `id=12`、`name=Vamis` 输出对象逐项一致；复杂 schema 必需字段静态带星、非必需字段显示 title/select 外观并带删除按钮、嵌套日期/数组折叠 caret 对齐。
+- 差异/未接：Amis 6.13.0 `InputJSONSchemaItem` 仅实现 string/number/integer/boolean/object/array（源码无 enum 分支，Vamis enum 为附加能力）；Vamis 未接 `formula` 字段级公式选择器、`renderKey`/`renderValue` 自定义渲染、深层 required 运行时校验、`oneOf`/`anyOf`/`$ref`、自定义 `addButtonText`；数组折叠按钮（Amis collapsed 时仅渲染 renderValue，默认空）。

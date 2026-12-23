@@ -20,7 +20,6 @@ export const TYPE_ALIASES: Record<string, string> = {
   'yaml-editor': 'editor',
   'js-editor': 'editor',
   'ts-editor': 'editor',
-  'json-schema-editor': 'json-schema',
   'card-item-field': 'cell',
   'cell-field': 'cell',
   'cascader-select': 'nested-select',

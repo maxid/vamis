@@ -1,6 +1,6 @@
 # InputVerificationCode 验证码 · `input-verification-code` 设计
 
-> 状态：**进行中 50%** · 复杂度：**M 中**
+> 状态：**进行中 75%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/input-verification-code) · Amis：`/zh-CN/components/form/input-verification-code`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -89,3 +89,5 @@ setAt → 数字截取 → join trim → setValue
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 50%→75%。对齐 Amis 6.13.0 `VerificationCode`：`length`（默认 6）、`masked` 密码、`separator` 表达式（index/character，支持 null 跳过）、单格输入、粘贴从当前格填充、Backspace 删除前移、单击首空聚焦、填满自动失焦并派 `finish`、`change` 事件、readOnly/disabled、clear/reset/setValue；分格输入盒 35×31 对齐。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

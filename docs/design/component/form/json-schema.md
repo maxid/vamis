@@ -1,6 +1,6 @@
 # JsonSchema 表单 · `json-schema` 设计
 
-> 状态：**进行中 30%** · 复杂度：**L 重**
+> 状态：**进行中 60%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/json-schema) · Amis：`/zh-CN/components/form/json-schema`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -91,3 +91,5 @@ object/array/enum/format、required/校验、嵌套、事件动作、深色。
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 30%→60%。递归 JSON Schema 表单：对象属性、required 星号、已知属性标题 Select 键编辑（Amis suggestion 外观）、已有新增属性改名/删除、additionalProperties 控制、嵌套 object/array 折叠展开、数组 items 增删与 minContains/maxContains、string/number(integer)/boolean switch/enum select/null/default 写入。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

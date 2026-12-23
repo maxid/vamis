@@ -5,8 +5,8 @@ outline: deep
 
 # InputFormula 公式编辑器
 
-::: danger 实现进度 30% · 进行中
-**精简**：复用 Formula，无公式编辑器 UI
+::: warning 实现进度 65% · 进行中
+独立 `InputFormula` 渲染器：`input-button` / `button` / `input-group`、`allowInput`、`btnLabel` / `level` / `btnSize` / `title`、`evalMode` / `mixedMode`、变量/函数列表插入、语法校验、运行预览、`validateControl` 校验；不再复用只读 Formula 外观。
 :::
 
 `input-formula` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -554,3 +554,8 @@ Tab 结构：
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：**精简**：复用 Formula，无公式编辑器 UI。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 实现对齐 Amis 6.13.0 `InputFormula.tsx` / Amis UI 的 `formula/Picker.tsx` 的 `evalMode`、`mixedMode`、`inputMode`、校验与确认转换（`${}` ↔ 表达式）；新增 `InputFormula.vue` 并在 `extras/rest.ts` 注册。
+- 差异/未接：Amis 输入框用 CodeMirror 高亮变量/函数 token（截图为 `A + B` 绿色标签），本实现显示纯文本输入；编辑弹窗用 textarea + 变量/函数列表（Amis CodeMirror + FuncList/变量面板）；未接变量 tabs/tree 分组完整 UI、函数文档、`formula` 运行上下文面板、移动 PopUp。

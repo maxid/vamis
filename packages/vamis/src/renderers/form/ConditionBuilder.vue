@@ -1,121 +1,83 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount } from 'vue'
 import {
-  CONDITION_OPERATORS,
-  emptyConditionRule,
   normalizeConditionValue,
-  type ConditionRule,
+  useEnv,
+  useScoped,
+  type ConditionGroup as ConditionGroupValue,
   type SchemaObject,
 } from '@vamis/core'
-import { Button, Input } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import ConditionGroup from './condition/ConditionGroup.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
-
+const env = useEnv()
+const scoped = useScoped()
 const fieldApi = useFieldValue(() => props.schema)
-const fields = computed(() =>
-  (Array.isArray(props.schema.fields) ? props.schema.fields : []).map((item: any) => ({
-    name: String(item.name || item.field || ''),
-    label: String(item.label || item.name || ''),
-    type: String(item.type || 'text'),
-    operators: Array.isArray(item.operators) ? item.operators.map(String) : CONDITION_OPERATORS.map((op) => op.value),
-    options: Array.isArray(item.options) ? item.options : [],
-  })),
+
+const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
+const pristine = name.value ? fieldApi.getValue(name.value) : props.schema.value
+const locked = computed(() => props.disabled === true || props.schema.disabled === true)
+const value = computed<ConditionGroupValue>(() =>
+  normalizeConditionValue(name.value ? fieldApi.getValue(name.value) : props.schema.value),
 )
+const fields = computed(() => (Array.isArray(props.schema.fields) ? props.schema.fields : []))
 
-const value = computed({
-  get: () => normalizeConditionValue(props.schema.name ? fieldApi.getValue(props.schema.name) : undefined),
-  set: (next) => props.schema.name && fieldApi.setValue(props.schema.name, next),
-})
-
-function opsFor(fieldName: string) {
-  const field = fields.value.find((item) => item.name === fieldName)
-  const allowed = new Set(field?.operators || CONDITION_OPERATORS.map((op) => op.value))
-  return CONDITION_OPERATORS.filter((op) => allowed.has(op.value))
+function update(next: ConditionGroupValue) {
+  if (name.value) fieldApi.setValue(name.value, next)
 }
 
-function fieldOptions(fieldName: string) {
-  return fields.value.find((item) => item.name === fieldName)?.options || []
+function validateControl(): string | true {
+  if (!props.schema.required) return true
+  const empty = value.value.children.every((child: any) => {
+    if (child && Array.isArray(child.children)) return child.children.length === 0
+    const allowEmpty = ['is_empty', 'is_not_empty'].includes(String(child.op || ''))
+    return !(child.op && (child.right || allowEmpty))
+  })
+  return empty ? env.translate('Condition.isRequired') : true
 }
 
-function needsValue(op: string) {
-  return op !== 'is_empty' && op !== 'is_not_empty'
+function doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {
+  if (locked.value) return
+  const type = action?.actionType
+  if (type === 'clear') {
+    if (name.value) fieldApi.setValue(name.value, '')
+    return
+  }
+  if (type === 'reset') {
+    const resetValue = props.schema.resetValue !== undefined ? props.schema.resetValue : pristine
+    if (name.value) fieldApi.setValue(name.value, resetValue ?? '')
+    return
+  }
+  if (type === 'setValue' && name.value) {
+    fieldApi.setValue(name.value, action.args?.value ?? action.value)
+  }
 }
 
-function patchRule(index: number, patch: Partial<ConditionRule>) {
-  const children = value.value.children.map((rule, i) => (i === index ? { ...rule, ...patch } : { ...rule }))
-  value.value = { ...value.value, children }
+const api = {
+  name: String(props.schema.id || props.schema.name || ''),
+  doAction,
+  getValue: () => value.value,
+  getData: () => ({ value: value.value, ...(name.value ? { [name.value]: value.value } : {}) }),
+  validateControl,
 }
-
-function addRule() {
-  value.value = { ...value.value, children: [...value.value.children, emptyConditionRule()] }
-}
-
-function removeRule(index: number) {
-  const children = value.value.children.filter((_, i) => i !== index)
-  value.value = { ...value.value, children: children.length ? children : [emptyConditionRule()] }
-}
-
-function setConjunction(conjunction: 'and' | 'or') {
-  value.value = { ...value.value, conjunction }
-}
+scoped?.register(api as never)
+onBeforeUnmount(() => scoped?.unregister(api as never))
 </script>
 
 <template>
   <FormItem :schema="schema">
-    <div class="space-y-2 rounded-md border p-3">
-      <div class="vamis-condition-builder__toolbar flex items-center gap-2">
-        <span class="vamis-condition-builder__label">组合</span>
-        <Button type="button" size="sm" :variant="value.conjunction === 'and' ? 'default' : 'outline'" :disabled="disabled" @click="setConjunction('and')">且</Button>
-        <Button type="button" size="sm" :variant="value.conjunction === 'or' ? 'default' : 'outline'" :disabled="disabled" @click="setConjunction('or')">或</Button>
-      </div>
-      <div v-for="(rule, i) in value.children" :key="i" class="flex flex-wrap items-center gap-2">
-        <select
-          class="vamis-native-select"
-          :value="rule.field"
-          :disabled="disabled"
-          @change="patchRule(i, { field: ($event.target as HTMLSelectElement).value, value: '' })"
-        >
-          <option value="">字段</option>
-          <option v-for="field in fields" :key="field.name" :value="field.name">{{ field.label }}</option>
-        </select>
-        <select
-          class="vamis-native-select"
-          :value="rule.op"
-          :disabled="disabled"
-          @change="patchRule(i, { op: ($event.target as HTMLSelectElement).value })"
-        >
-          <option v-for="op in opsFor(rule.field)" :key="op.value" :value="op.value">{{ op.label }}</option>
-        </select>
-        <select
-          v-if="needsValue(rule.op) && fieldOptions(rule.field).length"
-          class="vamis-native-select min-w-28"
-          :value="String(rule.value ?? '')"
-          :disabled="disabled"
-          @change="patchRule(i, { value: ($event.target as HTMLSelectElement).value })"
-        >
-          <option value="">值</option>
-          <option
-            v-for="opt in fieldOptions(rule.field)"
-            :key="String(opt.value ?? opt)"
-            :value="String(opt.value ?? opt)"
-          >
-            {{ opt.label ?? opt }}
-          </option>
-        </select>
-        <Input
-          v-else-if="needsValue(rule.op)"
-          :model-value="rule.value == null ? '' : String(rule.value)"
-          class="min-w-28 flex-1"
-          placeholder="值"
-          :disabled="disabled"
-          @update:model-value="patchRule(i, { value: $event })"
-        />
-        <Button type="button" size="sm" variant="ghost" :disabled="disabled" @click="removeRule(i)">删</Button>
-      </div>
-      <Button type="button" size="sm" variant="outline" :disabled="disabled" @click="addRule">添加条件</Button>
+    <div class="vamis-condition-builder">
+      <ConditionGroup
+        :group="value"
+        :fields="fields"
+        :schema="schema"
+        :depth="0"
+        :disabled="locked"
+        @update:group="update"
+      />
     </div>
   </FormItem>
 </template>

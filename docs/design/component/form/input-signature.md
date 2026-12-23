@@ -1,6 +1,6 @@
 # InputSignature 签名 · `input-signature` 设计
 
-> 状态：**进行中 35%** · 复杂度：**L 重**
+> 状态：**进行中 65%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-signature) · Amis：`/zh-CN/components/form/input-signature`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -88,3 +88,5 @@ clear → clearRect + setValue('')
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 35%→65%。Canvas 签名面板：Pointer 事件 + DPR 缩放、二次曲线平滑笔画、撤销/清空/确认、`width`/`height`/`color`/`bgColor`、`clearBtnLabel`/`undoBtnLabel`/`confirmBtnLabel` 与默认图标按钮、全屏切换、`embed` 按钮/预览/删除/Modal 确认取消；确认写 dataURL PNG，清空写 undefined。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

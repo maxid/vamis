@@ -106,7 +106,6 @@ describe('package boundaries', () => {
       .sort()
     expect(files).toEqual([
       'renderers/form/Combo.vue',
-      'renderers/form/InputCity.vue',
       'renderers/form/InputRepeat.vue',
     ])
   })

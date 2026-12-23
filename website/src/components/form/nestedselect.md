@@ -5,8 +5,8 @@ outline: deep
 
 # NestedSelect 级联选择器
 
-::: warning 实现进度 48% · 进行中
-能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 变体已复用本渲染器注册
+::: warning 实现进度 75% · 进行中
+多列级联单选/多选、`source` 数据域与远程、`searchable`、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade`、`checkAll`、`clearable`、change 事件与 clear/reset/setValue；`cascader-select` 同渲染器。桌面多列宽度按 Amis `width/treeDepth`；移动端仍用桌面 Overlay 多列（未复刻 PopUp Cascader 滚轮），`maxTagCount` / `overflowTagPopover` 未接。
 :::
 
 `nested-select` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1124,3 +1124,9 @@ outline: deep
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 变体已复用本渲染器注册。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 已复制 Amis 6.13.0 `NestedSelect.tsx` 的 `handleCheck` 值语义：默认 `joinValues` 拼字符串、`extractValue` 数组、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade` / 自动勾选父级 / `checkAll` 整列；`cascader-select` 复用独立注册渲染器。
+- 菜单列宽按 Amis `getMenuSelectMenuStyle`（`width/treeDepth`，桌面实测 382px）；菜单走共享 `VamisOverlay` Teleport，样式走 token，无 `<style>`。
+- 差异/未接：移动端 Amis 用 `PopUp` + `Cascader` 滚轮，本实现 375px 仍用桌面多列 Overlay；`maxTagCount` / `overflowTagPopover`、菜单键盘导航与函数型 `left.type:func`（NestedSelect 无此）未做。Amis 6.13 源码无 `autoClose`，不新增。

@@ -5,8 +5,8 @@ outline: deep
 
 # InputExcel Excel 解析
 
-::: danger 实现进度 20% · 进行中
-**精简**：只记文件名/大小，不解析表格
+::: warning 实现进度 70% · 进行中
+通过已安装 `exceljs` 真实解析 `.xlsx`：对象/二维数组、`allSheets`、`includeEmpty`、`plainText`（富文本/公式/超链接/错误值）、`parseImage`/`imageDataURI` 代码路径、`multiple`/`maxLength`、非 api `autoFill`、change 事件与 clear/reset/setValue；dropzone UI 对齐 Amis。
 :::
 
 `input-excel` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -445,3 +445,9 @@ interface InputExcelData {
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：**精简**：只记文件名/大小，不解析表格。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 双站上传同一 `.xlsx`：对象模式与数组 + allSheets 模式解析值逐项相等（含中文表头、数字、富文本/公式/超链接纯文本转换）；`parseMode` / `allSheets` / `includeEmpty` / `plainText` / `multiple` / `maxLength` / `autoFill` / change 已接。
+- 外部依赖/非目标：`.xls` 旧格式转换需要 `xlsx`（SheetJS）库，当前仓库未安装（Amis 6.13 `InputExcel.tsx` 动态 import `xlsx` + `exceljs`）；Vamis 不引入新依赖，`.xls` 明确报「暂不支持（需要 xlsx 转换库）」，只承诺 `.xlsx`。`autoFill.api` 与 `parseImage` 活示例未纳入本轮实测。
+- JSON 文本过滤输出 Amis `|json` 带空格、Vamis 紧凑；为全局 json filter 差异，非解析值差异。

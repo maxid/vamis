@@ -1353,6 +1353,7 @@ describe('Combo chrome', () => {
             type: 'nested-select',
             name: 'city',
             unique: true,
+            onlyLeaf: true,
             options: [
               {
                 label: '华北',

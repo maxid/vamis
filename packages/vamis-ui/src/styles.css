@@ -19370,3 +19370,1331 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
+
+/* ---- VerificationCode (对齐 amis-ui Verification-code) ---- */
+.vamis-verification-code {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  column-gap: 4px;
+  overflow: hidden;
+}
+.vamis-verification-code .vamis-verification-code__input {
+  width: 35px;
+  height: 31px;
+  flex: none;
+  padding: 4px 10px;
+  text-align: center;
+  font-size: var(--fontSizeBase);
+  line-height: 21px;
+  box-shadow: none;
+}
+.vamis-verification-code__separator {
+  color: var(--text-color);
+  line-height: var(--control-h);
+}
+
+/* ---- InputSignature (对齐 amis-ui Signature) ---- */
+.vamis-signature {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.vamis-signature__canvas {
+  display: block;
+  border: 1px dashed var(--colors-neutral-fill-6);
+  background: transparent;
+  touch-action: none;
+  cursor: crosshair;
+  max-width: 100%;
+}
+.vamis-signature__toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 40px;
+  height: 40px;
+  margin-top: 8px;
+}
+.vamis-signature__toolbar button {
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 12px;
+  font-size: var(--fontSizeBase);
+  border-radius: var(--radius);
+}
+.vamis-signature__toolbar .vamis-signature__actions-left button,
+.vamis-signature__toolbar .vamis-signature__actions-right button {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.vamis-signature__dialog-body .vamis-signature__toolbar {
+  min-height: 0;
+  height: auto;
+}
+.vamis-signature__actions-left,
+.vamis-signature__actions-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vamis-signature__icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+}
+.vamis-signature__embed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vamis-signature__embed-preview {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  margin: 1px;
+  padding: 2px;
+  border: 1px dashed var(--border);
+}
+.vamis-signature__embed-preview img {
+  height: 24px;
+  display: block;
+}
+.vamis-signature__embed-clear {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  width: 14px;
+  height: 14px;
+}
+.vamis-signature__embed-clear:hover {
+  color: var(--text-color);
+}
+.vamis-signature__dialog {
+  width: min(92vw, 760px);
+  max-width: 92vw;
+}
+.vamis-signature__dialog-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  overflow: auto;
+}
+.vamis-signature.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  padding: 24px;
+  background: var(--card);
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+/* ---- MatrixCheckboxes（Amis Table 壳） ---- */
+.vamis-matrix-control {
+  width: 100%;
+  overflow-x: auto;
+}
+.vamis-matrix-control__error {
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--destructive) 12%, transparent);
+  color: var(--destructive);
+}
+.vamis-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  color: var(--text-color);
+}
+.vamis-matrix th,
+.vamis-matrix td {
+  padding: 11px 10px 11px 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+.vamis-matrix thead th {
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightNormal);
+  background: var(--colors-neutral-fill-10);
+  padding: 11px 10px 11px 12px;
+  border-bottom-color: var(--card);
+}
+.vamis-matrix tbody td {
+  font-size: var(--fontSizeSm);
+  line-height: 18px;
+  padding: 15px 10px 15px 16px;
+}
+.vamis-matrix .vamis-checkbox {
+  width: 24px;
+  height: 21px;
+  align-items: center;
+  justify-content: center;
+}
+.vamis-matrix__th,
+.vamis-matrix__row-label {
+  vertical-align: middle;
+}
+.vamis-matrix__th > .vamis-checkbox,
+.vamis-matrix__row-label > .vamis-checkbox {
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.vamis-matrix__corner {
+  min-width: 60px;
+}
+.vamis-matrix__row-desc {
+  margin-left: 8px;
+  font-size: var(--fontSizeSm);
+  color: var(--text-muted);
+}
+.vamis-matrix__td .vamis-checkbox,
+.vamis-matrix__th .vamis-checkbox {
+  margin: 0;
+}
+.vamis-matrix__text--center {
+  text-align: center;
+}
+.vamis-matrix__text--right {
+  text-align: right;
+}
+.vamis-matrix__check--radio {
+  border-radius: var(--borderRadiusFull);
+}
+.vamis-matrix__check--radio .vamis-checkbox__icon--check {
+  display: none;
+}
+.vamis-matrix__check--radio [data-state='checked']::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--borderRadiusFull);
+  background: var(--checkbox-icon-color);
+}
+.vamis-matrix__check--radio .vamis-checkbox__indicator[data-state='checked']::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--borderRadiusFull);
+  background: var(--checkbox-icon-color);
+}
+
+/* ---- InputCity（Amis CityPicker） ---- */
+.vamis-city-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+}
+.vamis-city-picker .vamis-city-select {
+  width: auto;
+  min-width: 84px;
+  max-width: 100%;
+  margin-bottom: var(--gap-xs);
+}
+.vamis-city-picker .vamis-city-select .vamis-select__input {
+  width: auto;
+  min-width: 84px;
+}
+.vamis-city-picker__street {
+  width: auto;
+  min-width: 84px;
+  flex: 0 0 auto;
+  margin-bottom: var(--gap-xs);
+}
+.vamis-city-select__popover {
+  min-width: 160px;
+}
+
+/* ---- InputExcel（ExcelControl，对齐 Amis dropzone 布局） ---- */
+.vamis-excel-control {
+  position: relative;
+  width: 100%;
+}
+.vamis-excel-control__input {
+  display: none;
+}
+.vamis-excel-control__container {
+  display: flex;
+  flex-direction: column;
+  font-family: sans-serif;
+  cursor: pointer;
+}
+.vamis-excel-control__dropzone {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--gap-md, 16px);
+  border: 2px dashed var(--colors-neutral-line-8);
+  border-radius: 2px;
+  background-color: var(--colors-neutral-fill-10);
+  color: var(--colors-neutral-text-6);
+  outline: none;
+  transition: border 0.24s ease-in-out;
+  cursor: pointer;
+}
+.vamis-excel-control__dropzone.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.vamis-excel-control__dropzone.is-active {
+  border-color: var(--primary);
+  background-color: color-mix(in srgb, var(--card) 94%, var(--primary) 6%);
+}
+.vamis-excel-control__accept-tip {
+  text-align: center;
+}
+.vamis-excel-control__container p {
+  margin: 14px 0;
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+}
+.vamis-excel-control__list {
+  list-style: none;
+  padding: 0;
+  margin: var(--gap-md, 16px) 0 0;
+}
+.vamis-excel-control__list > li {
+  margin-bottom: var(--gap-sm, 8px);
+}
+.vamis-excel-control__list > li:last-child {
+  margin-bottom: 0;
+}
+.vamis-excel-control__item-info {
+  display: flex;
+  align-items: center;
+  padding: var(--gap-xs, 4px) var(--gap-sm, 8px);
+  background: var(--muted, color-mix(in srgb, var(--card) 92%, var(--text-color) 8%));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.vamis-excel-control__item-info.is-invalid {
+  border-color: var(--destructive);
+}
+.vamis-excel-control__item-icon {
+  margin-right: var(--gap-sm, 8px);
+  display: inline-flex;
+  color: var(--text-color);
+}
+.vamis-excel-control__item-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.vamis-excel-control__item-name {
+  flex: 1;
+  min-width: 0;
+  margin-right: var(--gap-sm, 8px);
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vamis-excel-control__clear {
+  opacity: 0.3;
+  transition: opacity var(--animation-duration, 0.2s);
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  color: var(--text-color);
+}
+.vamis-excel-control__clear:hover {
+  opacity: 1;
+}
+.vamis-excel-control__clear svg {
+  width: 12px;
+  height: 12px;
+}
+.vamis-excel-control__progress {
+  margin-top: var(--gap-xs, 4px);
+  padding: 0 var(--gap-sm, 8px);
+  color: var(--text-muted);
+  font-size: var(--fontSizeSm, 12px);
+}
+
+/* ---- InputFormula（FormulaPicker / 编辑弹窗） ---- */
+.vamis-formula-picker {
+  display: flex;
+  flex-flow: row nowrap;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.vamis-formula-picker__input {
+  flex: 1;
+  min-width: 0;
+  margin-right: 10px;
+  max-width: calc(100% - 42px);
+}
+.vamis-formula-picker__action {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+.vamis-formula-picker.is-input-group {
+  border: 1px solid var(--input);
+  padding: 0 10px 0 0;
+  border-radius: var(--radius);
+  background-color: var(--card);
+  height: var(--control-h);
+}
+.vamis-formula-picker.is-input-group .vamis-formula-picker__input {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  height: calc(var(--control-h) - 2px);
+  margin-right: 10px;
+  padding-left: 5px;
+  max-width: none;
+}
+.vamis-formula-picker__toggler {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.vamis-formula-picker__toggler:hover {
+  color: var(--primary);
+}
+.vamis-formula-picker__icon {
+  width: 14px;
+  height: 14px;
+}
+.vamis-formula-picker.is-button .vamis-formula-picker__button {
+  width: 100%;
+}
+.vamis-formula-dialog {
+  width: min(94vw, 1080px);
+  max-width: 94vw;
+}
+.vamis-formula-editor {
+  display: flex;
+  gap: 10px;
+  min-height: 450px;
+}
+.vamis-formula-editor__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.vamis-formula-editor__textarea {
+  flex: 1;
+  min-height: 390px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  outline: none;
+  resize: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fontSizeSm);
+  line-height: 1.5;
+  background: var(--card);
+  color: var(--text-color);
+}
+.vamis-formula-editor__runbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+  min-height: 40px;
+  font-size: var(--fontSizeSm);
+}
+.vamis-formula-editor__run-result {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-color);
+}
+.vamis-formula-editor__run-result.is-error {
+  color: var(--destructive);
+}
+.vamis-formula-editor__panel {
+  display: flex;
+  flex-direction: column;
+  width: 188px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.vamis-formula-editor__panel-header {
+  width: 100%;
+  height: 30px;
+  line-height: 30px;
+  padding: 0 10px;
+  background: var(--muted, color-mix(in srgb, var(--card) 92%, var(--text-color) 8%));
+  font-weight: var(--fontWeightMd);
+  font-size: var(--fontSizeSm);
+}
+.vamis-formula-editor__search {
+  padding: 8px;
+}
+.vamis-formula-editor__search .vamis-formula-editor__search input,
+.vamis-formula-editor__search input {
+  height: 28px;
+  font-size: var(--fontSizeSm);
+}
+.vamis-formula-editor__list {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: 4px;
+}
+.vamis-formula-editor__list-item {
+  display: block;
+  width: 100%;
+  padding: 4px 12px;
+  text-align: left;
+  font-size: var(--fontSizeSm);
+  line-height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.vamis-formula-editor__list-item:hover {
+  background: var(--muted, color-mix(in srgb, var(--card) 92%, var(--text-color) 8%));
+}
+.vamis-formula-dialog__footer {
+  align-items: center;
+}
+.vamis-formula-dialog__error {
+  margin-right: auto;
+  color: var(--destructive);
+  font-size: var(--fontSizeSm);
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- JsonSchema（Amis JSONSchemaObject / Member） ---- */
+.vamis-json-schema {
+  width: 100%;
+}
+.vamis-json-schema-object-wrap,
+.vamis-json-schema-array-wrap {
+  position: relative;
+  width: 100%;
+}
+.vamis-json-schema-object,
+.vamis-json-schema-array {
+  width: 100%;
+}
+.vamis-json-schema-object.is-collapsable:not(.is-collapsed),
+.vamis-json-schema-array.is-collapsable:not(.is-collapsed) {
+  position: relative;
+  margin-left: 20px;
+  width: calc(100% - 20px);
+}
+.vamis-json-schema-object.is-collapsable::before,
+.vamis-json-schema-array.is-collapsable::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 8px;
+  left: 3px;
+  border-left: 1px dashed var(--icon-color);
+}
+.vamis-json-schema-object__caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 24px;
+  position: absolute;
+  left: -2px;
+  top: 0;
+  color: var(--icon-color);
+  cursor: pointer;
+  transform: rotate(90deg);
+  transition: transform var(--animation-duration, 0.2s);
+}
+.vamis-json-schema-object__caret svg {
+  width: 10px;
+  height: 10px;
+}
+.vamis-json-schema-object__caret.is-collapsed {
+  transform: rotate(0deg);
+}
+.vamis-json-schema-member {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--gap-sm, 8px);
+  position: relative;
+  width: 100%;
+}
+.vamis-json-schema-member + .vamis-json-schema-member {
+  margin-top: var(--gap-sm, 8px);
+}
+.vamis-json-schema-member__key {
+  min-width: 80px;
+  max-width: 150px;
+  flex: 1;
+  display: flex;
+  min-height: var(--control-h);
+}
+.vamis-json-schema-member__key > * {
+  flex: 1;
+  min-width: 0;
+}
+.vamis-json-schema-member__key .vamis-native-select {
+  width: 100%;
+  height: var(--control-h, 32px);
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+}
+.vamis-json-schema-member__required {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  overflow-wrap: anywhere;
+}
+.vamis-json-schema-member__required .vamis-form-item__star {
+  margin-right: 4px;
+}
+.vamis-json-schema-member__value {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-sm, 8px);
+}
+.vamis-json-schema-member__value > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.vamis-json-schema-member__remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.vamis-json-schema-member__remove svg {
+  width: 12px;
+  height: 12px;
+}
+.vamis-json-schema-member__remove:hover {
+  color: var(--primary);
+}
+.vamis-json-schema-object__add {
+  display: inline-block;
+  margin-top: var(--gap-xs, 4px);
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--link-color, var(--primary));
+  font-size: var(--fontSizeBase);
+  cursor: pointer;
+}
+.vamis-json-schema-array__member {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-sm, 8px);
+}
+.vamis-json-schema-array__member + .vamis-json-schema-array__member {
+  margin-top: var(--gap-sm, 8px);
+}
+.vamis-json-schema-array__member > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.vamis-json-schema-field__switch {
+  margin-top: 6px;
+}
+.vamis-json-schema-field__input,
+.vamis-json-schema-field__select {
+  width: 100%;
+}
+.vamis-json-schema-object.is-collapsed,
+.vamis-json-schema-array.is-collapsed {
+  display: none;
+}
+
+/* ---- JsonSchemaEditor（Amis SchemaEditor） ---- */
+.vamis-schema-editor {
+  width: 100%;
+  font-size: var(--fontSizeSm);
+}
+.vamis-schema-editor-field {
+  width: 100%;
+  min-width: 0;
+}
+.vamis-schema-editor__item {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-xs, 4px);
+  width: 100%;
+  position: relative;
+}
+.vamis-schema-editor__member + .vamis-schema-editor__member {
+  margin-top: var(--gap-sm, 8px);
+}
+.vamis-schema-editor__key,
+.vamis-schema-editor__title {
+  flex: 1;
+  max-width: 200px;
+  min-width: 80px;
+}
+.vamis-schema-editor__type {
+  width: auto;
+  min-width: 70px;
+  max-width: 200px;
+  height: var(--control-h, 32px);
+  padding: 0 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+}
+.vamis-schema-editor__type:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.vamis-schema-editor__required {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fontSizeSm);
+  color: var(--text-color);
+  padding-top: 4px;
+  cursor: pointer;
+}
+.vamis-schema-editor__required .vamis-checkbox {
+  width: var(--checkbox-size, 16px);
+  height: var(--checkbox-size, 16px);
+}
+.vamis-schema-editor__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  cursor: pointer;
+}
+.vamis-schema-editor__remove:hover {
+  background: var(--colors-neutral-fill-10);
+}
+.vamis-schema-editor__remove svg {
+  width: 12px;
+  height: 12px;
+}
+.vamis-schema-editor__props {
+  width: 100%;
+}
+.vamis-schema-editor__props--depth {
+  position: relative;
+  margin-left: 40px;
+  width: calc(100% - 40px);
+}
+.vamis-schema-editor__props--depth::before {
+  content: '';
+  position: absolute;
+  top: 62px;
+  bottom: 8px;
+  left: -35px;
+  border-left: 1px dashed var(--icon-color);
+}
+.vamis-schema-editor__props--depth > .vamis-schema-editor-object {
+  margin-top: 4px;
+}
+.vamis-schema-editor__items-label {
+  line-height: 32px;
+  color: var(--text-muted);
+  font-size: var(--fontSizeSm);
+}
+.vamis-schema-editor__array-props > .vamis-schema-editor-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vamis-schema-editor__add {
+  margin-top: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: var(--fontSizeBase);
+  line-height: 22px;
+  cursor: pointer;
+}
+.vamis-schema-editor__add:hover {
+  text-decoration: underline;
+}
+.vamis-schema-editor__placeholder {
+  color: var(--text-muted);
+  font-size: var(--fontSizeSm);
+  padding: 4px 0;
+}
+
+/* ---- ConditionBuilder（CBGroup / ConditionItem） ---- */
+.vamis-condition-builder {
+  width: 100%;
+  font-size: var(--fontSizeSm, 12px);
+}
+.vamis-cb-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  position: relative;
+  padding-left: 0;
+}
+.vamis-cb-group.is-nested {
+  border-left: 1px dashed var(--border);
+  padding-left: 12px;
+  margin-left: 2px;
+}
+.vamis-cb-group__toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  padding-top: 4px;
+  min-width: 32px;
+}
+.vamis-cb-group__conjunction {
+  width: 56px;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--muted, color-mix(in srgb, var(--card) 90%, var(--primary) 10%));
+  color: var(--primary);
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightMd);
+  text-align: center;
+}
+.vamis-cb-group__remove,
+.vamis-cb-item__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.vamis-cb-group__remove:hover,
+.vamis-cb-item__remove:hover {
+  color: var(--primary);
+}
+.vamis-cb-group__remove svg,
+.vamis-cb-item__remove svg {
+  width: 11px;
+  height: 11px;
+}
+.vamis-cb-group__body-wrapper {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vamis-cb-group__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.vamis-cb-group__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.vamis-cb-group__add,
+.vamis-cb-group__add-group,
+.vamis-cb-group__remove-group {
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  font-size: var(--fontSizeSm);
+  line-height: 1.5;
+}
+.vamis-cb-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  box-sizing: border-box;
+  background: var(--colors-neutral-fill-10);
+  border-radius: var(--radius);
+}
+.vamis-cb-item__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-sm, 8px);
+}
+.vamis-cb-item__field {
+  flex: 0 0 86px;
+  max-width: 86px;
+  height: var(--control-h, 32px);
+  padding: 0 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+}
+.vamis-cb-item__op {
+  flex: 0 0 92px;
+  max-width: 110px;
+  height: var(--control-h, 32px);
+  padding: 0 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+}
+.vamis-cb-item__remove {
+  margin-top: 5px;
+  flex: none;
+}
+.vamis-condition-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 140px;
+}
+.vamis-condition-value > .vamis-input,
+.vamis-condition-value > [data-slot='input'],
+.vamis-condition-value .vamis-condition-value__select,
+.vamis-condition-value .vamis-condition-value__multi {
+  flex: 1;
+  min-width: 0;
+}
+.vamis-condition-value__select,
+.vamis-condition-value__multi,
+.vamis-condition-value__native-date {
+  height: var(--control-h, 32px);
+  width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase, 14px);
+}
+.vamis-condition-value__multi {
+  height: auto;
+  min-height: var(--control-h, 32px);
+  padding: 4px;
+}
+.vamis-condition-value__native-date {
+  font: inherit;
+}
+.vamis-condition-value__sep {
+  color: var(--text-muted);
+  flex: none;
+}
+.vamis-condition-formula-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.vamis-condition-formula-input > .vamis-input,
+.vamis-condition-formula-input > [data-slot='input'] {
+  flex: 1;
+  min-width: 0;
+}
+.vamis-condition-formula-input__btn {
+  flex: none;
+  width: 32px;
+  padding: 0;
+}
+.vamis-condition-formula-input__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 360px;
+}
+.vamis-condition-formula-input__vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 90px;
+  overflow: auto;
+}
+.vamis-condition-formula-input__vars .vamis-formula-editor__list-item {
+  width: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 8px;
+}
+
+/* ---- NestedSelect（ResultBox + Cascader 多列，对齐 amis-ui _nested-select.scss） ---- */
+.vamis-nested-select-control {
+  position: relative;
+  width: 100%;
+}
+.vamis-nested-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  box-sizing: border-box;
+  min-height: var(--control-h, 32px);
+  padding: var(--select-pad-y, 5px) var(--select-pad-x, 10px);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase, 14px);
+  line-height: var(--lineHeightBase, 1.5);
+  cursor: pointer;
+  outline: none;
+}
+.vamis-nested-select:hover {
+  border-color: var(--control-hover-border, var(--border));
+}
+.vamis-nested-select.is-focused,
+.vamis-nested-select.is-opened {
+  border-color: var(--control-focus-border, var(--primary));
+  box-shadow: var(--control-focus-glow, 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent));
+}
+.vamis-nested-select.is-disabled {
+  cursor: not-allowed;
+  background: var(--control-disabled-bg, var(--muted));
+  color: var(--control-disabled-color, var(--text-muted));
+}
+.vamis-nested-select__value-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.vamis-nested-select__single {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vamis-nested-select__placeholder {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+}
+.vamis-nested-select__search-input {
+  flex: 1;
+  min-width: 60px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  padding: 0;
+  height: 21px;
+}
+.vamis-nested-select__tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--colors-neutral-fill-10);
+  color: var(--colors-neutral-text-2);
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightMd);
+  line-height: 22px;
+  box-sizing: border-box;
+}
+.vamis-nested-select__tag-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+}
+.vamis-nested-select__tag-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 16px;
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.vamis-nested-select__tag-close svg {
+  width: 10px;
+  height: 10px;
+}
+.vamis-nested-select__suffix {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+  color: var(--icon-color, var(--text-muted));
+}
+.vamis-nested-select__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0;
+  cursor: pointer;
+}
+.vamis-nested-select__caret {
+  color: var(--icon-color);
+}
+.vamis-nested-select__caret svg,
+.vamis-nested-select__arrow-icon svg {
+  width: 10px;
+  height: 10px;
+}
+.vamis-nested-select__dropdown {
+  display: flex;
+  align-items: flex-start;
+  background: transparent;
+}
+.vamis-nested-select__dropdown .vamis-nested-select__menu {
+  display: block;
+  width: 160px;
+  min-width: 100px;
+  min-height: 32px;
+  max-height: 175px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid var(--select-menu-border, var(--border));
+  border-radius: var(--radius);
+  background: var(--select-menu-bg, var(--card));
+  color: var(--select-menu-color, var(--text-color));
+  box-shadow: var(--select-menu-shadow, 0 4px 12px rgb(0 0 0 / 12%));
+}
+.vamis-nested-select__dropdown .vamis-nested-select__menu:not(:first-child) {
+  border-left: 0;
+  margin-left: 4px;
+}
+.vamis-nested-select__dropdown .vamis-nested-select__col {
+  display: contents;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  list-style: none;
+}
+.vamis-nested-select__option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fontSizeBase);
+  line-height: 22px;
+  text-align: left;
+  color: var(--select-menu-color, var(--text-color));
+  cursor: pointer;
+}
+.vamis-nested-select__option:hover {
+  background: var(--select-option-hover-bg, var(--muted));
+}
+.vamis-nested-select__option.is-active {
+  color: var(--select-option-active-color, var(--primary));
+  background: var(--select-option-hover-bg, var(--muted));
+}
+.vamis-nested-select__option.is-disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.vamis-nested-select__option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.vamis-nested-select__option-arrow {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--icon-color, var(--text-muted));
+}
+.vamis-nested-select__option-arrow svg {
+  width: 10px;
+  height: 10px;
+}
+.vamis-nested-select__checkbox {
+  margin: 0 6px 0 0 !important;
+  flex: none;
+}
+.vamis-nested-select__checkall {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.vamis-nested-select__checkall .vamis-checkbox {
+  margin: 0;
+}
+.vamis-nested-select__option.is-no-result {
+  justify-content: center;
+  cursor: default;
+  color: var(--text-muted);
+}
+.vamis-nested-select__option.is-no-result:hover {
+  background: transparent;
+}
+
+/* ---- LocationPicker（Amis LocationPicker 输入框壳；真实地图 SDK 未接） ---- */
+.vamis-location-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--control-h, 32px);
+  padding: var(--select-pad-y, 5px) var(--select-pad-x, 10px);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase, 14px);
+  line-height: var(--lineHeightBase, 1.5);
+  cursor: pointer;
+  outline: none;
+}
+.vamis-location-picker:hover {
+  border-color: var(--control-hover-border, var(--border));
+}
+.vamis-location-picker.is-focused {
+  border-color: var(--control-focus-border, var(--primary));
+  box-shadow: var(--control-focus-glow, 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent));
+}
+.vamis-location-picker.is-disabled {
+  cursor: not-allowed;
+  background: var(--control-disabled-bg, var(--muted));
+  color: var(--control-disabled-color, var(--text-muted));
+}
+.vamis-location-picker__value,
+.vamis-location-picker__placeholder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vamis-location-picker__placeholder {
+  color: var(--text-muted);
+}
+.vamis-location-picker__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.vamis-location-picker__clear svg {
+  width: 12px;
+  height: 12px;
+}
+.vamis-location-picker__toggler {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-left: 10px;
+  height: 22px;
+  color: var(--text-muted);
+}
+.vamis-location-picker__toggler svg {
+  width: 14px;
+  height: 14px;
+}

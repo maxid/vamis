@@ -5,8 +5,8 @@ outline: deep
 
 # LocationPicker 地理位置
 
-::: danger 实现进度 25% · 进行中
-**精简**：地址/经/纬三个输入框，无地图
+::: warning 实现进度 40% · 进行中
+重写为 Amis 6.13.0 `LocationPicker` 单输入框壳：地址值/placeholder、`clearable`、焦点与空格交互、change 事件、clear/reset/setValue、FormItem 静态地址展示（`staticSchema` 地图嵌入未做）；值仍保持 `{address,lng,lat,vendor?}` 对象/旧字符串兼容。
 :::
 
 `location-picker` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -306,3 +306,8 @@ outline: deep
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：**精简**：地址/经/纬三个输入框，无地图。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 非目标/外部依赖：Amis `LocationPicker` 依赖百度/高德地图 JS SDK、用户 `ak` 与远端地理编码服务（Amis UI 的 `BaiduMapPicker` / `GaodeMapPicker`）；仓库无地图 SDK、无可用 ak、离线验证环境无法加载外部地图脚本。Vamis 不伪造地图选点/逆地理，点击输入框不假装有地图。
+- 未接：地图弹层与选点、地址搜索、逆地理编码、定位、`autoSelectCurrentLoc` / `onlySelectCurrentLoc` 地理定位、`coordinatesType` 转换、`hideViewControl`、`staticSchema.embed` 内嵌地图。相对 Amis 仅完成 shell / 值 / 清空 / 事件动作 / 静态文字，TODO 仅 40% 不虚标。
