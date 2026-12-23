@@ -278,6 +278,70 @@ export function tabsUnmountOnExit(schema: unknown): boolean {
   return asRecord(schema).unmountOnExit === true
 }
 
+/**
+ * 单个 tab 生效的 unmountOnExit：对齐 Amis Tabs 渲染器，
+ * `tab.reload` 布尔优先，其次 `tab.unmountOnExit` 布尔，最后回落组件级 `unmountOnExit`。
+ * `reload: true` 表示切走即卸载、每次进入重新渲染；`reload: false` 覆盖组件级卸载。
+ */
+export function tabUnmountOnExit(tab: unknown, fallback = false): boolean {
+  const rec = asRecord(tab)
+  if (typeof rec.reload === 'boolean') return rec.reload
+  if (typeof rec.unmountOnExit === 'boolean') return rec.unmountOnExit
+  return fallback
+}
+
+export interface TabsVisitedOptions {
+  mountOnEnter?: boolean
+  unmountOnExit?: boolean
+  /** 首次渲染（或组件级 activeKey 直跳）：mountOnEnter=false 时未启用卸载的项全量预挂。 */
+  initial?: boolean
+}
+
+/**
+ * 切换后应保留挂载的 key 集合（对齐 Amis Tab 的 react-transition-group 语义）：
+ * 已挂载且生效 `unmountOnExit=false` 的项保留，再加新激活项。
+ * 首次渲染时 `mountOnEnter=false` 会把所有不卸载的项一并挂载；`mountOnEnter=true`
+ * 与 Amis 一样只挂激活项（此时 React Transition 初始即 UNMOUNTED）。
+ */
+export function tabsVisitedKeys(
+  tabs: TabItem[],
+  activeKey: string,
+  keyOf: (tab: TabItem, index: number) => string,
+  previous: Iterable<string>,
+  options: TabsVisitedOptions = {},
+): Set<string> {
+  const prev = new Set(previous)
+  const next = new Set<string>()
+  tabs.forEach((tab, index) => {
+    const key = keyOf(tab, index)
+    if (key === activeKey) return
+    if (tabUnmountOnExit(tab, options.unmountOnExit === true)) return
+    if (options.initial ? options.mountOnEnter === false : prev.has(key)) next.add(key)
+  })
+  next.add(activeKey)
+  return next
+}
+
+export type TabsOnSelectFn = (key: string, props: Record<string, unknown>) => Promise<unknown>
+
+const AsyncFunction = Object.getPrototypeOf(async function tabsOnSelect() {}).constructor as new (
+  ...args: string[]
+) => TabsOnSelectFn
+
+/**
+ * Amis Tabs `onSelect` 字符串函数体（参数 `key`, `props`）。
+ * Vamis 安全边界：仅在 `env.trusted === true` 时编译；函数值由 JS 宿主直接传入，不走这里。
+ */
+export function compileTabsOnSelect(raw: unknown, trusted: boolean): TabsOnSelectFn | null {
+  if (typeof raw !== 'string' || !raw.trim() || !trusted) return null
+  try {
+    return new AsyncFunction('key', 'props', raw)
+  } catch (e) {
+    console.warn(e)
+    return null
+  }
+}
+
 export function tabDisabled(tab: unknown, data: Record<string, unknown> = {}): boolean {
   return isDisabled(asRecord(tab), data)
 }

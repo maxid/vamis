@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { resolveValue } from '../src/formula'
 import {
+  compileTabsOnSelect,
   tabFormValue,
+  tabUnmountOnExit,
   tabsCollapseBtnLabel,
   tabsHiddenIndexesByBox,
   tabsIndexesEqual,
@@ -15,6 +17,7 @@ import {
   tabsRemapAfterReorder,
   tabsResolveActiveKey,
   tabsUseAutoOverflow,
+  tabsVisitedKeys,
 } from '../src/utils/tabs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -120,6 +123,61 @@ describe('tabs', () => {
   it('resolves tabsMode from data', () => {
     expect(tabsMode({ tabsMode: '${dir}' }, { dir: 'vertical' })).toBe('vertical')
     expect(tabsMode({ tabsMode: '${dir}' }, { dir: 'nope' })).toBe('line')
+  })
+
+  it('matches Amis per-tab unmountOnExit / reload precedence and visited keys', () => {
+    expect(tabUnmountOnExit({ reload: true, unmountOnExit: false }, false)).toBe(true)
+    expect(tabUnmountOnExit({ reload: false, unmountOnExit: true }, true)).toBe(false)
+    expect(tabUnmountOnExit({ unmountOnExit: true }, false)).toBe(true)
+    expect(tabUnmountOnExit({ unmountOnExit: false }, true)).toBe(false)
+    expect(tabUnmountOnExit({}, true)).toBe(true)
+    expect(tabUnmountOnExit({}, false)).toBe(false)
+
+    const keyOf = (tab: { hash?: string }, index: number) => tab.hash ?? String(index)
+    const tabs = [{ hash: 'a' }, { hash: 'b', reload: true }, { hash: 'c' }]
+    // mountOnEnter=true 初始只挂激活项（与 React Transition 初始 UNMOUNTED 一致）
+    expect([...tabsVisitedKeys(tabs, 'a', keyOf, new Set(), { mountOnEnter: true, initial: true })]).toEqual(['a'])
+    // mountOnEnter=false 初始预挂未启用卸载的项
+    expect(
+      [...tabsVisitedKeys(tabs, 'a', keyOf, new Set(), { mountOnEnter: false, initial: true })].sort(),
+    ).toEqual(['a', 'c'])
+    // 切到 c：b 已挂载但 reload=true → 卸载；c 激活；a 保留
+    expect([...tabsVisitedKeys(tabs, 'c', keyOf, new Set(['a', 'b']), { mountOnEnter: true })]).toEqual(['a', 'c'])
+    // 组件级 unmountOnExit=true：单项 reload=false 可覆盖保留
+    const keep = [{ hash: 'a', reload: false }, { hash: 'b' }, { hash: 'c', unmountOnExit: false }]
+    expect([...tabsVisitedKeys(keep, 'b', keyOf, new Set(['a', 'c']), { unmountOnExit: true })].sort()).toEqual(['a', 'b', 'c'])
+    expect([...tabsVisitedKeys(keep, 'b', keyOf, new Set(['a', 'c']), { unmountOnExit: false })].sort()).toEqual(['a', 'b', 'c'])
+    expect([...tabsVisitedKeys([{ hash: 'a' }, { hash: 'b' }], 'a', keyOf, new Set(['a', 'b']), { unmountOnExit: true })]).toEqual(['a'])
+  })
+
+  it('compiles onSelect string only when trusted and passes key / props', async () => {
+    expect(compileTabsOnSelect('return key', false)).toBeNull()
+    expect(compileTabsOnSelect('', true)).toBeNull()
+    expect(compileTabsOnSelect(123, true)).toBeNull()
+    const fn = compileTabsOnSelect('return [key, props.title]', true)
+    await expect(fn?.('tab-2', { title: 'T2' })).resolves.toEqual(['tab-2', 'T2'])
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(compileTabsOnSelect('return (', true)).toBeNull()
+    warn.mockRestore()
+  })
+
+  it('mirrors Amis chrome ear SVG markup and styles', () => {
+    const vue = read('../../vamis/src/renderers/Tabs.vue')
+    expect(vue).toContain('chrome-tab-background--right')
+    expect(vue).toContain('chrome-tab-background--left')
+    expect(vue).toContain('M0,0 C0,68.483309 55.516691,124 124,124 L0,124 L0,-1')
+    expect(vue).toContain('M124,0 L124,125 L0,125 L0,125 C68.483309,125 124,69.483309 124,1')
+    const css = read('../../vamis-ui/src/styles.css')
+    expect(css).toContain('.vamis-tabs--chrome .chrome-tab-background {')
+    expect(css).toContain('right: calc(var(--tabs-chrome-radius) * -1);')
+    expect(css).toContain('left: calc(var(--tabs-chrome-radius) * -1);')
+    expect(css).toContain('.vamis-tabs--chrome .vamis-tabs__link:hover .chrome-tab-background {')
+    expect(css).toContain('.vamis-tabs--chrome .vamis-tabs__link.is-active .chrome-tab-background {')
+    expect(css).toContain('.vamis-tabs--chrome .vamis-tabs__nav.is-auto-overflow .vamis-tabs__links {')
+    // Amis `_tabs.scss`：chrome 内容区保留基础 Tabs-content 边框 / 底色，不能落进无边框模式组
+    expect(css).not.toContain('.vamis-tabs--chrome .vamis-tabs__content')
+    // Amis `_form.scss` 的 767px 断点去掉 Tabs-pane padding
+    expect(css).toMatch(/\.vamis-tabs__pane \{\n  padding: var\(--tabs-pane-pad\);\n\}\n@media \(max-width: 767px\) \{\n[\s\S]*?\.vamis-tabs__pane \{\n    padding: 0;\n  \}/)
   })
 
   it('remaps active after drag reorder by object identity', () => {

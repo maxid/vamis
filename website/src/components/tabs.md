@@ -5,8 +5,8 @@ outline: deep
 
 # Tabs 选项卡
 
-::: info 实现进度 95% · 进行中
-文档主路径已对齐：`tabs[].body` / `tab`、`source`、`activeKey` / `defaultKey`、`disabled`、`tabsMode` 九种、工具栏、图标、`showTip`、表单 `name`、增删改拖（Sortable 250ms）、折叠「更多」/`collapseBtnLabel`、默认按容器溢出（不用写字段）、地址栏 `#hash` 来回同步、`change` / `delete`、`changeActiveKey` / `deleteTab`。line 切页下划线滑动（优化，不同于 Amis）。`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20；tab 的 `panelControlClassName` 同时挂链接与 pane）。余项：`swipeable`、chrome 耳朵 SVG。
+::: info 实现进度 100% · 已完成
+文档主路径已对齐：`tabs[].body` / `tab`、`source`、`activeKey` / `defaultKey`、`disabled`、`tabsMode` 九种、工具栏、图标、`showTip`、表单 `name`、增删改拖（Sortable 250ms）、折叠「更多」/`collapseBtnLabel`、默认按容器溢出（不用写字段）、地址栏 `#hash` 来回同步、`change` / `delete`、`changeActiveKey` / `deleteTab`。2026-12-23 补齐 `swipeable` 移动端手势切换、chrome 两侧耳朵 SVG（hover / active 底色与 8px 圆角）、单项 `tabs[x].unmountOnExit` / `tabs[x].reload` 与 `onSelect` 字符串，并完成桌面 / 375px × 浅 / 深双站实测（差异见下）。line 切页下划线滑动（优化，不同于 Amis）。`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20；tab 的 `panelControlClassName` 同时挂链接与 pane）。
 :::
 
 选项卡容器。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -350,7 +350,7 @@ body:
 
 ### 仿 Chrome
 
-仿 Chrome tab 样式。耳朵形 SVG **未接**，当前是圆角条。
+仿 Chrome tab 样式，两侧耳朵 SVG 与 Amis 同款（`chrome-tab-background`）。
 
 ```schema: scope="body"
 {
@@ -867,11 +867,33 @@ body:
 
 ## unmountOnExit
 
-切走时销毁隐藏项，配 `"unmountOnExit": true`。
+切走时销毁隐藏项，配 `"unmountOnExit": true`。单个 tab 还能用 `tabs[x].unmountOnExit` / `tabs[x].reload` 覆盖：生效优先级为 `tabs[x].reload` 布尔值 > `tabs[x].unmountOnExit` 布尔值 > 组件级 `unmountOnExit`。`reload: true` 每次进入都重新渲染（对 CRUD 重新拉取有用）；`reload: false` 可在组件级 `unmountOnExit: true` 时保留该项。
 
 ## 监听切换事件
 
-切换走 `onEvent.change`。Amis 文档里的 `onSelect: "alert(key)"` 字符串函数 **未接**。
+切换走 `onEvent.change`，也可以用 `onSelect` 直接拿 key：支持函数或函数体字符串（参数 `key`、`props`），字符串与 Amis 同签名 `str2AsyncFunction(key, props)`，但 Vamis 只在 `env.trusted === true` 时编译（文档预览默认开启）。点当前激活项也会触发（对齐 Amis）。
+
+```schema: scope="body"
+{
+    "type": "tabs",
+    "activeKey": "tab2",
+    "onSelect": "alert(key)",
+    "tabs": [
+      {
+        "title": "Tab 1",
+        "hash": "tab1",
+        "tab": "Content 1"
+      },
+      {
+        "title": "Tab 2",
+        "hash": "tab2",
+        "tab": "Content 2"
+      }
+    ]
+  }
+```
+
+会传递 key 参数和 props（含 schema 字段、`data`、`env`）。
 
 ## 属性表
 
@@ -893,15 +915,15 @@ body:
 | tabs[x].iconPosition | `left` / `right` | `left` | 图标位置 |
 | tabs[x].tab / body | [`SchemaNode`](/types/schemanode) | | 内容区，`body` 优先 |
 | tabs[x].hash | `string` | | 激活 key；与 `activeKey` 对应 |
-| tabs[x].reload | `boolean` | | **未接**。Amis 每次进入都重渲 |
-| tabs[x].unmountOnExit | `boolean` | | **未接** 单项。请用组件级 `unmountOnExit` |
+| tabs[x].reload | `boolean` | | 每次进入重新渲染（切走卸载）；优先于 `tabs[x].unmountOnExit` 与组件级 `unmountOnExit` |
+| tabs[x].unmountOnExit | `boolean` | | 单项切走卸载，覆盖组件级 `unmountOnExit` |
 | tabs[x].className | [`ClassName`](/types/classname) | | Tab 内容区 class |
 | tabs[x].tip | `string` | | 开启 `showTip` 后 hover 提示；不写则用 title |
 | tabs[x].closable | `boolean` | false | 是否可删，优先于组件 `closable` |
 | tabs[x].disabled | `boolean` | false | 是否禁用 |
 | tabs[x].value | `any` | | 作为表单项时写入的值，默认 title |
 | mountOnEnter | `boolean` | true | 点中才挂载 |
-| unmountOnExit | `boolean` | false | 切走卸载 |
+| unmountOnExit | `boolean` | false | 切走卸载隐藏项（单个 tab 可覆盖） |
 | addable | `boolean` | false | 是否支持新增 |
 | addBtnText | `string` | `新增` | 新增按钮文案 |
 | closable | `boolean` | false | 是否支持删除 |
@@ -913,7 +935,8 @@ body:
 | sidePosition | `left` / `right` | `left` | `sidebar` 模式下标签栏位置 |
 | collapseOnExceed | `number` | | 可选。写了才按个数折叠。默认不写，按容器宽高滚动 +「更多」 |
 | collapseBtnLabel | `string` | `more` | 可选。默认溢出和 `collapseOnExceed` 的「更多」按钮文案。未写时 zh-CN 显示「更多」 |
-| swipeable | `boolean` | false | **未接**。移动端手势滑动 |
+| swipeable | `boolean` | false | 开启移动端手势滑动切换（`env.mobileUI === true` 时生效） |
+| onSelect | `string` / 函数 | | 切换后执行，参数 `key`、`props`；函数体字符串仅在 `env.trusted` 下编译 |
 
 ## 事件表
 
@@ -1173,7 +1196,10 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 未接 `swipeable`、chrome 耳朵 SVG、`onSelect` 字符串、`tabs[x].reload`、单项 `unmountOnExit`；`themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）。
-- Chrome 模式是圆角条近似，没有 Amis 那对 SVG 耳朵。
+- `swipeable`（移动端手势切换）、chrome 耳朵 SVG、单项 `tabs[x].unmountOnExit` / `tabs[x].reload`、`onSelect` 字符串已对齐 Amis 6.13.0（2026-12-23 双站核验，见仓库 spec `docs/superpowers/specs/component/layout/2026-12-23-tabs-dual-site-verify.md`）。
+- `onSelect` 字符串函数体在 Vamis 只在 `env.trusted === true` 时编译执行；Amis 6.13.0 的 `str2AsyncFunction` 无条件执行。文档预览 / Playground 默认开启，SDK 默认关闭。
+- `swipeable` 的手势只在 `env.mobileUI === true` 时挂载（文档移动预览 / SDK 显式传 `mobileUI`）；Amis 渲染器用 `env.isMobile()`（`matchMedia(max-width: 768px)`）自动判定。
+- `themeCss` / `wrapperCustomStyle` 已接共享 CustomStyle 管道（2026-12-20）。
+- 示例：Vamis 文档用严格 JSON（Amis 文档「可编辑标签名」「配置超出折叠」两例带尾随逗号）；多一组「作为表单项的值」YAML（`name` 回显）与「超出容器」纵 / 横联动活示例；`deleteTab` 示例接收方 id 用 `tabs-delete-receiver`（Amis 为 `tabs-change-receiver`，语义相同）。其余 Amis 33 个主路径示例与 Vamis 对应示例字段 / 结构 / 取值一致。
 - **优化（不同于 Amis）**：`tabsMode: line` 的激活下划线切页时滑动到目标项（0.3s、`cubic-bezier(0.215, 0.61, 0.355, 1)` 先快后慢，对齐 Ant Design Tabs ink-bar）。Amis 是立刻换色。`prefers-reduced-motion: reduce` 时不动画。
 - **优化（不同于 Amis）**：溢出是默认行为，不用写字段。标签超出容器宽（横向）或高（`vertical` / `sidebar`）后可滚动且无滚动条，右侧或底部出「更多」。Amis 要写 `collapseOnExceed` 才折叠，默认不按容器裁切。
