@@ -6,11 +6,11 @@ title: Text Color
 
 # Text Color
 
-::: warning 实现进度 55% · 进行中
-语义色走 token；调色盘 hex 与 Amis helper 同档，SDK 也能用。表是完整色阶，不是只列 500。状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。
+::: tip 实现进度 90% · 已完成
+语义色走 token（主题色点 / 深浅色跟着变）；调色盘 hex 与 Amis 6.13.0 `$colors` 同档，SDK 也能用。表是完整色阶（含 Amis 的 `light` / `dark` 与每组 `-transparent` / `-current`），状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。与 Amis 的差异见页尾差异表。
 :::
 
-优先用主题语义色（`text-primary` / `text-success` / `text-danger`）。调色盘与 Amis helper 同档 hex（`text-green-700` = `#047857`），SDK 也能用。`text-danger` 同时保留类名，并映射到 `text-destructive`。完整色阶见表；逐档核还在色盘表。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层 `<p>` 上。
+优先用主题语义色（`text-primary` / `text-success` / `text-danger`）。调色盘与 Amis helper 同档 hex（`text-green-700` = `#047857`），SDK 也能用。`text-danger` 同时保留类名，并映射到 `text-destructive`。完整色阶（含 `text-light` / `text-dark`）逐档与 Amis 6.13.0 核对，差异见表尾「与 Amis 的差异」。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层 `<p>` 上。
 
 ## 类名
 
@@ -21,14 +21,13 @@ title: Text Color
 | `text-black` | `color: #000` | <span class="text-black font-medium">AaBbCc</span> |
 | `text-white` | `color: #fff` | <span class="rounded-sm bg-foreground px-1 text-white font-medium">AaBbCc</span> |
 | `text-primary` | `color: var(--primary)` | <span class="text-primary font-medium">AaBbCc</span> |
-| `text-secondary` | `color: var(--secondary-foreground)` | <span class="text-secondary font-medium">AaBbCc</span> |
+| `text-secondary` | `color: var(--text-secondary)` | <span class="text-secondary font-medium">AaBbCc</span> |
 | `text-success` | `color: var(--success)` | <span class="text-success font-medium">AaBbCc</span> |
 | `text-info` | `color: var(--info)` | <span class="text-info font-medium">AaBbCc</span> |
 | `text-warning` | `color: var(--warning)` | <span class="text-warning font-medium">AaBbCc</span> |
-| `text-danger` | `color: var(--destructive)；Amis `text-danger`` | <span class="text-danger font-medium">AaBbCc</span> |
-| `text-destructive` | `color: var(--destructive)` | <span class="text-destructive font-medium">AaBbCc</span> |
-| `text-foreground` | `color: var(--foreground)` | <span class="text-foreground font-medium">AaBbCc</span> |
-| `text-muted-foreground` | `color: var(--muted-foreground)` | <span class="text-muted-foreground font-medium">AaBbCc</span> |
+| `text-danger` | `color: var(--destructive)` | <span class="text-danger font-medium">AaBbCc</span> |
+| `text-light` | `color: #f8f9fa` | <span class="text-light font-medium">AaBbCc</span> |
+| `text-dark` | `color: #343a40` | <span class="text-dark font-medium">AaBbCc</span> |
 | `text-gray-50` | `color: #f9fafb` | <span class="text-gray-50 font-medium">AaBbCc</span> |
 | `text-gray-100` | `color: #f3f4f6` | <span class="text-gray-100 font-medium">AaBbCc</span> |
 | `text-gray-200` | `color: #e5e7eb` | <span class="text-gray-200 font-medium">AaBbCc</span> |
@@ -119,6 +118,9 @@ title: Text Color
 | `text-pink-700` | `color: #be185d` | <span class="text-pink-700 font-medium">AaBbCc</span> |
 | `text-pink-800` | `color: #9d174d` | <span class="text-pink-800 font-medium">AaBbCc</span> |
 | `text-pink-900` | `color: #831843` | <span class="text-pink-900 font-medium">AaBbCc</span> |
+| `text-destructive` | `color: var(--destructive)` | <span class="text-destructive font-medium">AaBbCc</span> |
+| `text-foreground` | `color: var(--foreground)` | <span class="text-foreground font-medium">AaBbCc</span> |
+| `text-muted-foreground` | `color: var(--muted-foreground)` | <span class="text-muted-foreground font-medium">AaBbCc</span> |
 
 ## text-primary
 
@@ -208,6 +210,30 @@ value: |-
   </div>
 ```
 
+## text-light / text-dark
+
+Amis `$colors` 的两档中性色：`#f8f9fa` / `#343a40`。浅色舞台上 `text-light` 几乎看不见，只作语义色名使用。
+
+```schema
+type: tpl
+inline: false
+tpl: |
+  <div class="bg-gray-200 p-sm rounded-md">
+    <p class="text-light">light</p>
+    <p class="text-dark">dark</p>
+  </div>
+```
+
+```schema: scope="body"
+type: code
+language: html
+value: |-
+  <div class="bg-gray-200 p-sm rounded-md">
+    <p class="text-light">light</p>
+    <p class="text-dark">dark</p>
+  </div>
+```
+
 ## 组合
 
 语义色 + 一档调色盘。
@@ -262,6 +288,16 @@ value: |-
 
 ## 状态前缀
 
-调色盘的 `hover:` / `focus:` / `active:` / `disabled:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，完整 hex 核还在色盘表。
+调色盘的 `hover:` / `focus:` / `active:` / `disabled:` / `group-hover:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，逐档 hex 已与 Amis 6.13.0 `_text-color.scss` / `$colors` 核对。
+
+## 与 Amis 的差异
+
+| 类 | Amis 6.13.0（`_variables.scss` `$colors`） | Vamis | 依据 / 处置 |
+| --- | --- | --- | --- |
+| `text-primary` / `text-success` / `text-info` / `text-warning` / `text-danger` | 固定 hex：`#007bff` / `#28a745` / `#007bff` / `#fad733` / `#dc3545` | `var(--primary)` / `var(--success)` / `var(--info)` / `var(--warning)` / `var(--destructive)` | 语义色走 token（`.cursor/rules/style.mdc`）；换主题色点与深浅色跟着变 |
+| `text-secondary` | `#6c757d` | `var(--text-secondary)`（neutral-text-4） | 对齐 Amis 次要文字角色；`bg-secondary` / `border-secondary` 仍用 `--secondary` 面填充 |
+| `text-destructive` / `text-foreground` / `text-muted-foreground` | 无 | `var(--destructive)` / `var(--foreground)` / `var(--muted-foreground)` | Vamis 语义扩展（shadcn token 别名），不覆盖 Amis 同名类 |
+| `text-light` / `text-dark` | `#f8f9fa` / `#343a40` | 同值 | 表行补齐；CSS 原本已生成 |
+| 状态 / 响应式 | `hover:` / `active:` / `focus:` / `disabled:` / `group-hover:` / `m:` / `pc:` | 同名同值 | 已由生成器全量写入 `helpers-palette.css` |
 
 其它 helper 见 [辅助类-响应式设计](/style/responsive-design)、[辅助类-状态样式](/style/state)。

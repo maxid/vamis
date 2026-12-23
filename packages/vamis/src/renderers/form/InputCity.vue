@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vamis/ui'
-import type { SchemaObject } from '@vamis/core'
+import { resolveClassName, useData, type SchemaObject } from '@vamis/core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 
@@ -12,6 +12,7 @@ const CITIES = [
 ]
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
+const data = useData()
 const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const parts = computed({
@@ -36,13 +37,23 @@ const cities = computed(() => CITIES.find((item) => item.value === parts.value.p
       <Select :model-value="parts.province || undefined" :disabled="disabled" @update:model-value="parts = { province: String($event), city: '' }">
         <SelectTrigger><SelectValue placeholder="省" /></SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="item in CITIES" :key="item.value" :value="item.value">{{ item.label }}</SelectItem>
+          <SelectItem
+            v-for="item in CITIES"
+            :key="item.value"
+            :value="item.value"
+            :class="resolveClassName(schema.itemClassName, data)"
+          >{{ item.label }}</SelectItem>
         </SelectContent>
       </Select>
       <Select :model-value="parts.city || undefined" :disabled="disabled" @update:model-value="parts = { ...parts, city: String($event) }">
         <SelectTrigger><SelectValue placeholder="市" /></SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="item in cities" :key="item.value" :value="item.value">{{ item.label }}</SelectItem>
+          <SelectItem
+            v-for="item in cities"
+            :key="item.value"
+            :value="item.value"
+            :class="resolveClassName(schema.itemClassName, data)"
+          >{{ item.label }}</SelectItem>
         </SelectContent>
       </Select>
     </div>

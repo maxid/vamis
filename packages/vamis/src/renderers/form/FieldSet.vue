@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { VamisCaret } from '@vamis/ui'
-import { SchemaRenderer, asArray, filterTpl, useData, type SchemaObject } from '@vamis/core'
+import { SchemaRenderer, asArray, filterTpl, resolveClassName, useData, type SchemaObject } from '@vamis/core'
 import { provideForm, provideFormLayout, useForm, useFormLayout } from '../../formContext'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
@@ -59,14 +59,22 @@ function toggle() {
     }"
     :disabled="disabled"
   >
-    <legend v-if="titleText || collapsable" class="vamis-fieldset__legend">
+    <legend
+      v-if="titleText || collapsable"
+      class="vamis-fieldset__legend"
+      :class="resolveClassName(schema.headingClassName, data)"
+    >
       <button v-if="collapsable" type="button" class="vamis-fieldset__toggle" :disabled="disabled" @click="toggle">
         <VamisCaret variant="tree" :open="open" />
         <span>{{ titleText }}</span>
       </button>
       <span v-else>{{ titleText }}</span>
     </legend>
-    <div v-show="open" class="vamis-fieldset__body">
+    <div
+      v-show="open"
+      class="vamis-fieldset__body"
+      :class="resolveClassName(schema.bodyClassName, data)"
+    >
       <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :disabled="disabled" />
     </div>
   </fieldset>

@@ -253,7 +253,7 @@ function dialogStyle(layer: OverlayLayerState, index: number) {
 }
 
 function dialogBodyClass(layer: OverlayLayerState): string {
-  return typeof layer.schema.bodyClassName === 'string' ? layer.schema.bodyClassName : ''
+  return resolveClassName(layer.schema.bodyClassName, layer.data)
 }
 
 function overlayDialogTitle(layer: OverlayLayerState): string {
@@ -440,7 +440,10 @@ onBeforeUnmount(() => {
             overlayDialogTitle(layer) ||
             (dialogShowClose(layer.schema) && !dialogBusy(layer))
           "
-          :class="dialogDraggable(layer.schema) && 'cursor-move select-none'"
+          :class="[
+            dialogDraggable(layer.schema) && 'cursor-move select-none',
+            resolveClassName(layer.schema.headerClassName, layer.data),
+          ]"
           @pointerdown="startDialogDrag(layer, $event)"
         >
           <DialogTitle v-if="dialogTitleNode(layer.schema) || overlayDialogTitle(layer)">
@@ -523,6 +526,7 @@ onBeforeUnmount(() => {
         <SheetHeader
           v-if="drawerHasHeader(layer.schema, layer.data)"
           class="vamis-drawer-header"
+          :class="resolveClassName(layer.schema.headerClassName, layer.data)"
         >
           <SheetTitle class="vamis-drawer-title">
             <SchemaRenderer
@@ -533,7 +537,11 @@ onBeforeUnmount(() => {
             <template v-else>{{ drawerTitle(layer.schema, layer.data) }}</template>
           </SheetTitle>
         </SheetHeader>
-        <div class="vamis-drawer-body min-h-0 flex-1 overflow-auto" role="dialog-body">
+        <div
+          class="vamis-drawer-body min-h-0 flex-1 overflow-auto"
+          :class="resolveClassName(layer.schema.bodyClassName, layer.data)"
+          role="dialog-body"
+        >
           <RowValueHost @change="onOverlayFieldChange(layer.key, $event)">
             <SchemaRenderer
               v-for="(node, i) in drawerBody(layer.schema)"
@@ -546,6 +554,7 @@ onBeforeUnmount(() => {
         <SheetFooter
           v-if="drawerActions(layer.schema, env.translate).length"
           class="vamis-drawer-footer"
+          :class="resolveClassName(layer.schema.footerClassName, layer.data)"
         >
           <SchemaRenderer
             v-for="(node, i) in drawerActions(layer.schema, env.translate)"

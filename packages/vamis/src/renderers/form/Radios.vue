@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RadioGroup, RadioGroupItem } from '@vamis/ui'
-import { useData, useScope, type SchemaObject } from '@vamis/core'
+import { resolveClassName, useData, useScope, type SchemaObject } from '@vamis/core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 
@@ -40,7 +40,12 @@ const value = computed({
 <template>
   <FormItem :schema="schema">
     <RadioGroup data-vamis-radios :model-value="value" :disabled="disabled" class="flex flex-wrap gap-3" @update:model-value="value = $event">
-      <label v-for="opt in options" :key="opt.value" class="vamis-radios__option flex items-center gap-2">
+      <label
+        v-for="opt in options"
+        :key="opt.value"
+        class="vamis-radios__option flex items-center gap-2"
+        :class="resolveClassName(schema.optionClassName ?? schema.labelClassName, data)"
+      >
         <RadioGroupItem :value="String(opt.value)" />
         {{ opt.label }}
       </label>

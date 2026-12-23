@@ -22,6 +22,7 @@ const props = defineProps<{
   showToolbar?: boolean
   enlargeWithGallary?: boolean
   toolbarActions?: ImageToolbarAction[]
+  galleryClass?: string
 }>()
 
 const emit = defineEmits<{ close: [] }>()
@@ -218,7 +219,7 @@ const mobile = overlayIsMobile(undefined, env)
   <Teleport :to="container">
     <div
       class="vamis-image-gallery"
-      :class="{ 'is-mobile': mobile }"
+      :class="[{ 'is-mobile': mobile }, galleryClass]"
       :data-vamis-overlay-owner="overlayOwner || undefined"
       role="dialog"
       aria-modal="true"

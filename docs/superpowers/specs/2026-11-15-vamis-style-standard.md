@@ -1,7 +1,7 @@
 # Vamis 样式规范
 
 - 日期：2026-11-15
-- 状态：部分落地。标尺、色号、图标、`:style`、表格原语、渲染器 `<style>` 已清到 0；lucide chrome 图标已清到 0；选择器里的数字 `font-weight` 已清到 0。模板里的 Tailwind 字号工具类已清到 0；语义色工具类（1 处，Progress 的 Amis `bg-primary` map 键）是存量，按 §9 的上限只许减。2026-11-16 已统一深色画布 / Page / 面板层级，深浅主题的主色都 alias 当前品牌 `brand-5`；同日新增金色品牌包，并让语义 token 在 SDK 主题宿主上重新求值。同日 token 默认改 hex 色阶，`oklch` / `color-mix(in oklch)` 只进 `@supports`
+- 状态：部分落地。标尺、色号、图标、`:style`、表格原语、渲染器 `<style>` 已清到 0；lucide chrome 图标已清到 0；选择器里的数字 `font-weight` 已清到 0。模板里的 Tailwind 字号工具类已清到 0；语义色工具类（1 处，Progress 的 Amis `bg-primary` map 键）是存量，按 §9 的上限只许减。2026-11-16 已统一深色画布 / Page / 面板层级，深浅主题的主色都 alias 当前品牌 `brand-5`；同日新增金色品牌包，并让语义 token 在 SDK 主题宿主上重新求值。同日 token 默认改 hex 色阶，`oklch` / `color-mix(in oklch)` 只进 `@supports`。2026-12-23 三类颜色色盘表逐档对齐 Amis 6.13.0（`text-light/dark`、`bg-light/dark`、`bg-<palette>-transparent/current` 18 档、`border-black/white/info/warning/light/dark`、`text-secondary` 改 `--text-secondary`）；其余组件 `xxxClassName` 消费点已补，见 [验证规格](./2026-12-23-style-palette-classname-verify.md)
 - 范围：`@vamis/ui` 的 token 与默认皮肤、`packages/vamis` 渲染器模板与内联样式。不管作者 `className`（helper 的行为精度见 [样式系统](./2026-10-21-vamis-style-system.md) §0.1）
 - 关联：
   - [样式系统（设计由来）](./2026-10-21-vamis-style-system.md)、[主题 token](./2026-10-21-vamis-theme-shadcn.md)
@@ -198,3 +198,4 @@ JS 需要引用主题色时写 `var(--token)` 字符串（`Status` 的状态色�
 - `CRUD` 仍自己画单元格，表格的盒模型（单元格 padding、首末列 16）没有跟 `Table` 走。字号已经一致；彻底一致要让 CRUD 复用 `Table` 渲染器（Amis 就是 `type: mode || 'table'`）
 - 选择器里数字 `font-weight: 600` 已并到 `--fontWeightNormal`（Amis `_typography.scss` 标题是 400，不加第四档）
 - `ui/select/SelectItem.vue` 仍用 lucide `Check`（shadcn 原语内部，不进渲染器守卫）
+- 色盘 helper 在 `@layer utilities`，组件默认皮肤是 unlayered；作者 helper 打在组件自带默认样式的同一元素上时会被组件默认值压过（Amis 的 helper.css 在主题 CSS 之后加载，部分节点同样被组件样式压过）。全局层叠方案待后续统一定，不在本卡改 14k 行 `styles.css`

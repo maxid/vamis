@@ -409,6 +409,7 @@ const cardsChild = computed(
       checkOnItemClick: props.schema.checkOnItemClick === true,
       hideCheckToggler: props.schema.hideCheckToggler === true,
       checkAll: props.schema.checkAll !== false,
+      itemClassName: props.schema.itemClassName,
     }) as SchemaObject,
 )
 const cardsData = computed(() => ({ items: store.items }))
@@ -2042,8 +2043,8 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="!store.items.length" class="vamis-crud-list-empty">暂无数据</div>
     </div>
-    <Table v-else>
-      <TableHeader>
+    <Table v-else :class="resolveClassName(schema.tableClassName, toolbarData)">
+      <TableHeader :class="resolveClassName(schema.headerClassName, toolbarData)">
         <TableRow>
           <TableHead v-if="selectable && multiple" class="w-10">
             <span class="vamis-crud-check">
@@ -2174,7 +2175,7 @@ onBeforeUnmount(() => {
     <div
       v-if="!isCardsMode && visibleFooterToolbar.length"
       class="vamis-table-foot-toolbar"
-      :class="[toolbarClass, footerToolbarClass]"
+      :class="[toolbarClass, footerToolbarClass, resolveClassName(schema.footerClassName, toolbarData)]"
     >
       <div class="vamis-crud-toolbar">
         <div

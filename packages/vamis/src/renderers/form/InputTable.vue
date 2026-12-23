@@ -1971,6 +1971,7 @@ function rowClass(row: TableRowNode) {
       <div
         v-if="(showFooterAdd && canAddMore) || showPager"
         class="vamis-input-table-toolbar"
+        :class="resolveClassName(schema.toolbarClassName, data)"
       >
         <Button
           v-if="showFooterAdd && canAddMore"

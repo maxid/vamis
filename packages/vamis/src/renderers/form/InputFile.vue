@@ -941,6 +941,7 @@ onMounted(() => {
           type="button"
           variant="enhance"
           class="vamis-file__select"
+          :class="resolveClassName(schema.btnClassName, viewData)"
           :disabled="selectDisabled"
           @click="openPicker"
         >
@@ -997,6 +998,7 @@ onMounted(() => {
         type="button"
         variant="outline"
         class="vamis-file__upload-btn"
+        :class="imageMode ? undefined : resolveClassName(schema.btnUploadClassName, viewData)"
         :disabled="!hasPending && !uploading"
         @click="toggleUpload"
       >
@@ -1124,6 +1126,7 @@ onMounted(() => {
             type="button"
             variant="outline"
             class="vamis-file__upload-btn"
+            :class="imageMode ? undefined : resolveClassName(schema.btnUploadClassName, viewData)"
             :disabled="!hasPending && !uploading"
             @click="toggleUpload"
           >
