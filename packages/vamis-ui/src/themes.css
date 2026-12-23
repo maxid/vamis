@@ -115,6 +115,9 @@
   --json-rjv-collapsed: #2aa198;
   --json-rjv-object-size: rgba(0, 0, 0, 0.3);
   --json-rjv-object-border: rgba(0, 0, 0, 0.2);
+  --progress-circle-trail: #D9D9D9;
+  --image-hover-white: #ffffff;
+  --image-hover-ink: #0b0a22;
 }
 
 [data-theme="antd"] {

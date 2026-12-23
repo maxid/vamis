@@ -5,8 +5,8 @@ outline: deep
 
 # List 列表
 
-::: info 实现进度 90% · 进行中
-文档主路径已对齐：Service `source`、选择 / `itemAction`、字母索引条、`itemClick`、`select` / `selectAll` / `clearAll` / `initDrag` / `setValue`。余项：`submitQuickEdit`、CRUD list 模式联动。
+::: info 实现进度 95% · 进行中
+文档主路径已对齐：Service `source`、选择 / `itemAction`、字母索引条、`itemClick`、`select` / `selectAll` / `clearAll` / `initDrag` / `setValue`。2026-12-24 补 `list-item-field` 的 `quickEdit`（复用 QuickEditHost / CopyableHost / RowValueHost）、未提交栏（`N 条记录修改了内容` + 提交 / 放弃）与 `submitQuickEdit` 动作；CRUD `mode: list` 配 `listItem` 时改走 List 渲染器并监听 `quickEdit` / `quickEditSubmit` 接回 `quickSaveApi` / `quickSaveItemApi`。
 :::
 
 列表展示，不支持配置初始化接口，需要搭配 [Service](/components/service) 这类能拉数的组件，或手动初始化数据域，再通过 `source` 取数据链完成展示。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -695,4 +695,4 @@ body:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 与 Amis 一致：`source` / `listItem`、多选/单选、`itemAction` 与 `itemClick` 互斥、字母索引条、选择 / 拖拽 / `setValue` 动作。
 - 相对 Amis 的优化：行内 `actions` 默认 `size: sm` / `level: link`，文字与勾选/按钮垂直居中；未写 `checkOnItemClick: false` 时点行即可勾选。
-- 未接：`submitQuickEdit`、CRUD list 模式把动作交给上层 host；选择态存于组件本地（`getData()` 可读 `selectedItems`）。
+- 2026-12-24 已接 `submitQuickEdit` 与 CRUD list 模式联动；CRUD 在 `listItem` 分支把列表选择仍留在 List 本地（未回写 CRUD `store.selectedItems`），无 `listItem` 的旧 list 分支仍走原有自定义行。行内快速编辑的悬浮条样式与 CRUD/Table 共用一批 token。

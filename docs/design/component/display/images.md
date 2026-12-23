@@ -1,8 +1,9 @@
 # Images 图片集 · `images` 设计
 
-> 状态：**进行中 58%** · 复杂度：**XL 特重**
+> 状态：**进行中 85%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/images) · Amis：`/zh-CN/components/images`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 2026-12-24 更新：补 displayMode:full 轮播（拖动/触摸 50px、300ms、n/total、fullThumbMode）、8 种 sortType + even-R-C 排版、hoverMode（默认 text-style-4）与蒙层；Amis 6.13.0 无删除/排序交互（源码依据入差异表）。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

@@ -58,3 +58,71 @@ const CIRCLE_STROKE: Record<string, string> = {
 export function progressCircleStroke(color: string): string {
   return CIRCLE_STROKE[color] || color
 }
+
+export type ProgressCircleGeometry = {
+  size: number
+  strokeWidth: number
+  radius: number
+  perimeter: number
+  gapDegree: number
+  gapPosition: string
+  dasharray: string
+  trailDashoffset: number
+  pathDashoffset: number
+  transform: string
+  opacity: number
+}
+
+/**
+ * 对齐 Amis 6.13.0 依赖的 rc-progress@3.4.2 `Circle`：
+ * viewBox -50 -50 100 100、r = 50 - strokeWidth/2、rotate(90 + gapDegree/2 + gapPosition)、
+ * gapDegree=0 时 position 不参与；round cap 用 strokeWidth/2 校正 dashoffset。
+ */
+export function progressCircleGeometry(options: {
+  value: number
+  strokeWidth?: unknown
+  gapDegree?: unknown
+  gapPosition?: unknown
+  mode?: string
+}): ProgressCircleGeometry {
+  const strokeWidth =
+    Number.isFinite(Number(options.strokeWidth)) && Number(options.strokeWidth) > 0
+      ? Number(options.strokeWidth)
+      : 8
+  const mode = options.mode === 'dashboard' || options.mode === 'circle' ? options.mode : 'circle'
+  const rawGap = options.gapDegree
+  const hasGap =
+    rawGap != null && rawGap !== '' && Number.isFinite(Number(rawGap)) && Number(rawGap) >= 0
+  const gapDegree = hasGap ? Number(rawGap) : mode === 'dashboard' ? 75 : 0
+  const gapPositionRaw = String(options.gapPosition || (mode === 'dashboard' ? 'bottom' : 'top'))
+  const gapPosition = ['top', 'bottom', 'left', 'right'].includes(gapPositionRaw)
+    ? gapPositionRaw
+    : 'bottom'
+  const radius = 50 - strokeWidth / 2
+  const perimeter = Math.PI * 2 * radius
+  const rotateDeg = gapDegree > 0 ? 90 + gapDegree / 2 : -90
+  const positionDeg =
+    gapDegree === 0
+      ? 0
+      : ({ bottom: 0, top: 180, left: 90, right: -90 } as Record<string, number>)[gapPosition]
+  const perimeterWithoutGap = perimeter * ((360 - gapDegree) / 360)
+  const value = Math.min(100, Math.max(0, Number.isFinite(options.value) ? options.value : 0))
+  let pathDashoffset = ((100 - value) / 100) * perimeterWithoutGap
+  if (value !== 100) {
+    pathDashoffset += strokeWidth / 2
+    if (pathDashoffset >= perimeterWithoutGap) pathDashoffset = perimeterWithoutGap - 0.01
+  }
+  return {
+    size: strokeWidth * 10,
+    strokeWidth,
+    radius,
+    perimeter,
+    gapDegree,
+    gapPosition,
+    dasharray: `${perimeterWithoutGap}px ${perimeter}`,
+    trailDashoffset: 0,
+    pathDashoffset,
+    transform: `rotate(${rotateDeg + positionDeg}deg)`,
+    opacity: value === 0 ? 0 : 1,
+  }
+}

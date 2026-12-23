@@ -5,8 +5,8 @@ outline: deep
 
 # Images 图片集
 
-::: warning 实现进度 58% · 进行中
-缩略图平铺复用 `Image`（`item.image` / `originalSrc`）；`enlargeAble` 放大走共享 ImageGallery，整组 list 进底栏缩略图条（`enlargeWithGallary` 可关）。缺 `displayMode: full` 轮播、瀑布流 `sortType`、删除/排序、`hoverMode`、`themeCss`
+::: info 实现进度 85% · 进行中
+缩略图平铺复用 `Image`（`item.image` / `originalSrc`）；`enlargeAble` 放大走共享 ImageGallery，整组 list 进底栏缩略图条（`enlargeWithGallary` 可关）。2026-12-24 补 `displayMode: full`（60px 拖动 / 触摸阈值循环轮播、300ms 退出滑动、右下 `n/total`、`fullThumbMode` cover/contain）、全部 8 种 `sortType` + `even-R-C` 绝对定位排版、删除/排序核对（Amis 6.13.0 源码无此交互，写入差异）、默认 `hoverMode: text-style-4` 蒙层与 `fontStyle` / `maskColor` 透传。
 :::
 
 `images` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1668,4 +1668,6 @@ List 的内容、Card 卡片的内容配置同上。
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：缩略图平铺复用 `Image`（`item.image` / `originalSrc`）；`enlargeAble` 放大走共享 ImageGallery，整组 list 进底栏缩略图条（`enlargeWithGallary` 可关）。缺 `displayMode: full` 轮播、瀑布流 `sortType`、删除/排序、`hoverMode`、`themeCss`。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：`displayMode: full`、8 种 `sortType` + `even-R-C`、`hoverMode`（默认 `text-style-4`）、`fullThumbMode`、整组 ImageGallery 均已接；`Images.handleEnlarge` 收集整组 list。
+- **删除 / 排序**：核对 Amis 6.13.0 `Images.tsx` / `images.md`，只有 `sortType` 排版，不存在删除或拖拽排序交互；Vamis 不虚构该项，差异表附源码依据。`themeCss` 归全局任务。
+- 仍余：sortType 容器在 Vamis 外包一层 `.vamis-images-field`（Amis 直接容器类）、文档示例嵌套 Page 造成横向 +11px 文档壳差、full 模式根高 8px 差、基础缩略图行高差，详见验证规格差异表。

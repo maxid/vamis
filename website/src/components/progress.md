@@ -5,8 +5,8 @@ outline: deep
 
 # Progress 进度条
 
-::: info 实现进度 85% · 进行中
-`mode` line / circle / dashboard、`value`、`map` 颜色（单色 / 数组 / 阈值对象）、`strokeWidth`、`gapDegree` / `gapPosition`、`showLabel` / `valueTpl`、`stripe` / `animate`、`placeholder`、`reset` / `setValue` 动作。line 模式已接 `threshold` / `showThresholdText`；圆 / 仪表盘刻度线与 `gapPosition` 精确弧线偏移未接。
+::: info 实现进度 95% · 进行中
+`mode` line / circle / dashboard、`value`、`map` 颜色（单色 / 数组 / 阈值对象）、`strokeWidth`、`gapDegree` / `gapPosition`、`showLabel` / `valueTpl`、`stripe` / `animate`、`placeholder`、`reset` / `setValue` 动作。line 模式已接 `threshold` / `showThresholdText`；2026-12-24 圆 / 仪表盘改按 Amis 依赖的 rc-progress 3.4.2 `Circle` 精确几何：viewBox `-50 -50 100 100`、`r = 50 - strokeWidth/2`、`rotate(90 + gapDegree/2 + gapPosition)`、round cap 的 `strokeWidth/2` dashoffset 校正与 0% opacity=0；圆轴线宽 `strokeWidth×10`，标签 12px。
 :::
 
 进度条展示百分比进度。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -45,6 +45,15 @@ body:
         color: "#007bff"
       - value: 60
         color: "#fad733"
+  - type: divider
+  - type: progress
+    value: 50
+    mode: circle
+    map:
+      - value: 50
+        color: "#007bff"
+      - value: 60
+        color: "#fad733"
 ```
 
 ## 圆形进度条
@@ -80,12 +89,22 @@ body:
     value: 60
     mode: line
     strokeWidth: 4
-  - type: divider
+  - type: progress
+    value: 60
+    mode: line
+    strokeWidth: 8
   - type: progress
     value: 60
     mode: line
     strokeWidth: 12
-  - type: divider
+  - type: progress
+    value: 60
+    mode: dashboard
+    strokeWidth: 4
+  - type: progress
+    value: 60
+    mode: dashboard
+    strokeWidth: 8
   - type: progress
     value: 60
     mode: dashboard
@@ -254,4 +273,5 @@ List 的内容、Card 卡片的内容配置同上
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 已接：三种模式、颜色映射、线宽、缺口、文本模板、条纹 / 动画、reset/setValue。
-- `threshold` / `showThresholdText` 已接 line 模式；圆 / 仪表盘刻度线与 `gapPosition` 精确弧线偏移未接。
+- `threshold` / `showThresholdText` 按 Amis 6.13.0 `Progress.tsx` 只在 line 分支消费；圆 / 仪表盘不画刻度线是对齐 Amis 源码（不是缺口）。
+- 圆 / 仪表盘弧线几何、gapPosition 四个方向、strokeWidth、0/100% 边界已双站实测（见验证规格）；仅余普通 line 的全局 `text-info` / 深色色阶与文档示例顺序差。

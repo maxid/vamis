@@ -78,6 +78,17 @@ export function calendarRawValue(schema: unknown, data: PlainObject = {}): unkno
   return undefined
 }
 
+/** 对齐 Amis DateControl：calendar 选中日期写回 valueFormat || format || 'X'（默认 unix 秒）。 */
+export function calendarFormatValue(
+  date: Date,
+  schema: unknown,
+  locale?: string,
+): string {
+  const rec = asRecord(schema)
+  const pattern = String(rec.valueFormat || rec.format || 'X')
+  return formatDayjsDate(date, pattern, locale ?? getDefaultLocale(), getDefaultLocale())
+}
+
 export function calendarMonthTitle(
   cursor: Date,
   translate: TranslateFn = makeTranslator(),

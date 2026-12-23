@@ -5,8 +5,8 @@ outline: deep
 
 # Status 状态
 
-::: warning 实现进度 80% · 进行中
-逐章节双站已核：默认状态列表（0/1 + 成功 / 失败 / 运行中 / 排队中 / 调度中 等图标与文案）、`value` / `name`、`map`（图标）、`labelMap`（文本）、`source` 自定义（label / icon / color / className）、`placeholder`；表格 mapping 单元格的嵌套 status 会拿到当前行值。余项：默认图标字体外的图标依赖宿主。
+::: info 实现进度 95% · 进行中
+默认状态列表对齐 Amis 6.13.0 `StatusField`：0/1 与 success/fail/queue/schedule 的图标来自 Amis `registerIcon` 同源 SVG（随 `@vamis/ui` 打包，不依赖宿主字体），pending 是 30×10 双圆点滚动；label 12px + 左 4px、图标 14px 与状态配色逐项一致。`value` / `name`、`map`、`labelMap`、`source`、`placeholder`、mapping 单元格嵌套 schema 继续可用。余全局移动字阶 / 深色色阶 / `themeCss`。
 :::
 
 状态展示，一般放在 Table / List 列中表示状态。Vamis 用 YAML 或 JSON 书写，字段名不改写。

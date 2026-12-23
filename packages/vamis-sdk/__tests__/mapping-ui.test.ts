@@ -37,8 +37,8 @@ describe('Mapping cell schema', () => {
     const statuses = [...host.querySelectorAll('.vamis-status')]
     expect(statuses).toHaveLength(2)
     expect(host.querySelectorAll('.vamis-status__empty')).toHaveLength(0)
-    expect(statuses[0]?.querySelector('i')?.getAttribute('class')).toContain('check')
-    expect(statuses[1]?.querySelector('i')?.getAttribute('class')).toContain('times')
+    expect(statuses[0]?.querySelector('svg')?.getAttribute('class')).toContain('icon-success')
+    expect(statuses[1]?.querySelector('svg')?.getAttribute('class')).toContain('icon-fail')
   })
 
   it('reads the status name from the renderer schema data', async () => {

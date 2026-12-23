@@ -1,8 +1,9 @@
 # Status 状态 · `status` 设计
 
-> 状态：**进行中 80%** · 复杂度：**M 中**
+> 状态：**进行中 95%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/status) · Amis：`/zh-CN/components/status`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 2026-12-24 更新：默认图标改 Amis registerIcon 同源 SVG（success/fail/warning/schedule），pending 改 30×10 双圆点动画，label 12px/间距 4px、图标 14px 与分状态配色对齐 StatusField；不再依赖宿主 FA 字体。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

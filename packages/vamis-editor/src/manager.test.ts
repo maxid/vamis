@@ -6,6 +6,7 @@ import { BasePlugin, type BaseEventContext, type ToolbarItem } from './plugin'
 beforeAll(() => {
   registerRenderer({ type: 'my-renderer', component: { render: () => null } })
   registerRenderer({ type: 'page', component: { render: () => null } })
+  registerRenderer({ type: 'table-view', component: { render: () => null } })
 })
 
 class MyRendererPlugin extends BasePlugin {
@@ -39,6 +40,32 @@ function child(manager: EditorManager) {
 }
 
 describe('EditorManager', () => {
+  it('exposes table-view rows/cells and allows adding fields into a cell body', () => {
+    const manager = createManager(
+      {},
+      {
+        type: 'page',
+        body: [
+          {
+            type: 'table-view',
+            trs: [{ tds: [{ body: [{ type: 'tpl', tpl: 'A' }] }, { body: [] }] }],
+          },
+        ],
+      },
+    )
+    const td = manager.getNodeByPath('body.0.trs.0.tds.0')
+    const emptyCell = manager.getNodeByPath('body.0.trs.0.tds.1')
+    expect(td).toBeTruthy()
+    expect(emptyCell).toBeTruthy()
+    expect(manager.getNodeByPath('body.0.trs.0.tds.0.body.0')?.schema.type).toBe('tpl')
+    const added = manager.addChild(td!.id, 'body', { type: 'tpl', tpl: 'B' })
+    expect(added).toBeTruthy()
+    const value = manager.value as any
+    expect(value.body[0].trs[0].tds[0].body).toHaveLength(2)
+    expect(value.body[0].trs[0].tds[0].body[1].tpl).toBe('B')
+    expect(value.body[0].trs[0].tds[1].body).toHaveLength(0)
+  })
+
   it('assigns stable internal ids and strips them from public values', () => {
     const onChange = vi.fn()
     const manager = createManager({ onChange })

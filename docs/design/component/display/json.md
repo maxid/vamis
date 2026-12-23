@@ -1,8 +1,9 @@
 # Json 展示 · `json` 设计
 
-> 状态：**进行中 50%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/json) · Amis：`/zh-CN/components/json`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 2026-12-24 更新：补 mutable 编辑（对齐 react-json-view onEdit/onAdd/onDelete 与 name&&mutable 门控）、searchable 搜索、enablePathCopy 路径复制、enableClipboard 节点复制与扁平大对象虚拟化（默认阈值 200）；jsonTheme 尚未切主题，见差异表。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

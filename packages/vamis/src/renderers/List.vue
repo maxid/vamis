@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import {
   SchemaRenderer,
   asArray,
   createVamisEvent,
+  crudRowDiff,
   eachList,
   eventEvalData,
   filterTpl,
@@ -32,6 +33,16 @@ import RowValueHost from './data/RowValueHost.vue'
 import { useActionLoading } from '../actionLoadingContext'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any>; items?: Record<string, any>[] }>()
+const emit = defineEmits<{
+  quickEdit: [payload: { index: number; row: Record<string, any>; values: Record<string, unknown>; saveImmediately?: boolean | { api?: unknown } }]
+  quickEditSubmit: [payload: {
+    rows: Record<string, any>[]
+    rowsDiff: Record<string, any>[]
+    rowsOrigin: Record<string, any>[]
+    indexes: number[]
+    unModifiedItems: Record<string, any>[]
+  }]
+}>()
 const env = useEnv()
 const scoped = useScoped()
 const overlay = useOverlay()
@@ -134,6 +145,74 @@ const itemScrollStyle = computed(() => {
 
 function rowData(row: Record<string, any>, i: number) {
   return { ...row, index: i }
+}
+
+/** 快速编辑：每行第一次改动前留 pristine，提交动作按 Amis List.handleSave 组装 rows/rowsDiff。 */
+const quickPristine = shallowRef<Map<number, Record<string, any>>>(new Map())
+const quickModifiedCount = computed(() => quickPristine.value.size)
+
+function sameRowValues(a: Record<string, any>, b: Record<string, any>): boolean {
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})])
+  for (const key of keys) {
+    if (key === 'index') continue
+    if (a?.[key] !== b?.[key]) return false
+  }
+  return true
+}
+
+function onRowQuickEdit(
+  i: number,
+  values: Record<string, unknown>,
+  saveImmediately?: boolean | { api?: unknown },
+) {
+  ensureLocal()
+  const current = localRows.value?.[i]
+  if (!current) return
+  let next = current
+  let changed = false
+  for (const [name, value] of Object.entries(values || {})) {
+    if (!name) continue
+    if (getByPath(next, name) === value) continue
+    next = setByPathCopy(next, name, value)
+    changed = true
+  }
+  if (!changed) return
+  const origin = quickPristine.value.get(i) || current
+  const nextList = (localRows.value || []).slice()
+  nextList[i] = next
+  localRows.value = nextList
+  const map = new Map(quickPristine.value)
+  if (sameRowValues(next, origin)) map.delete(i)
+  else map.set(i, origin)
+  quickPristine.value = map
+  emit('quickEdit', { index: i, row: next, values, saveImmediately })
+}
+
+function submitListQuickEdit() {
+  const map = quickPristine.value
+  if (!map.size) return
+  const indexes = [...map.keys()].sort((a, b) => a - b)
+  const currentRows = rows.value
+  const origins = indexes.map((i) => map.get(i) || currentRows[i] || {})
+  const modifiedRows = indexes.map((i) => currentRows[i]).filter(Boolean)
+  const rowsDiff = modifiedRows.map((row, j) => crudRowDiff(row, origins[j], ['id']))
+  const payload = {
+    rows: modifiedRows,
+    rowsDiff,
+    rowsOrigin: origins,
+    indexes,
+    unModifiedItems: currentRows.filter((_, i) => !map.has(i)),
+  }
+  quickPristine.value = new Map()
+  emit('quickEditSubmit', payload)
+}
+
+function resetListQuickEdit() {
+  if (!quickPristine.value.size) return
+  const next = (localRows.value || rows.value).slice()
+  for (const [i, origin] of quickPristine.value) next[i] = { ...origin }
+  localRows.value = next
+  quickPristine.value = new Map()
 }
 
 function ensureLocal() {
@@ -417,6 +496,8 @@ const listApi = {
       dragging.value = false
     } else if (type === 'setValue') {
       listApi.setData((args.value || {}) as Record<string, unknown>, Boolean(args.replace), args.index, args.condition)
+    } else if (type === 'submitQuickEdit') {
+      submitListQuickEdit()
     }
   },
 }
@@ -434,6 +515,12 @@ watch(
   () => [showIndexBar.value, rows.value.length] as const,
   () => nextTick(observeItems),
 )
+watch(
+  () => props.items,
+  () => {
+    if (!quickPristine.value.size && !moved.value && !dragging.value) localRows.value = null
+  },
+)
 </script>
 
 <template>
@@ -445,8 +532,21 @@ watch(
   >
     <div class="vamis-list__wrap">
       <div ref="mainEl" class="vamis-list__main" :class="schema.innerClassName">
-        <div v-if="moved || heading" class="vamis-list__heading" :class="{ 'is-unsaved': moved }">
-          <template v-if="moved">
+        <div
+          v-if="moved || quickModifiedCount || heading"
+          class="vamis-list__heading"
+          :class="{ 'is-unsaved': moved || quickModifiedCount > 0 }"
+        >
+          <template v-if="quickModifiedCount">
+            当前有 {{ quickModifiedCount }} 条记录修改了内容, 但并没有提交。请选择:
+            <button type="button" class="vamis-list__save" @click="submitListQuickEdit">
+              <VamisIcon name="check" class="icon m-r-xs" />提交
+            </button>
+            <button type="button" class="vamis-list__reset" @click="resetListQuickEdit">
+              <VamisIcon name="close" class="icon m-r-xs" />放弃
+            </button>
+          </template>
+          <template v-else-if="moved">
             当前有记录修改了顺序, 但并没有提交。请选择:
             <button type="button" class="vamis-list__save" @click="saveOrder">提交</button>
             <button type="button" class="vamis-list__reset" @click="resetOrder">放弃</button>
@@ -501,7 +601,11 @@ watch(
                 @click="toggle(i)"
               />
             </span>
-            <RowValueHost isolate-names @change="onRowChange(i, $event)">
+            <RowValueHost
+              isolate-names
+              @change="onRowChange(i, $event)"
+              @quick-edit="(values, immediate) => onRowQuickEdit(i, values, immediate)"
+            >
               <SchemaRenderer :schema="{ type: 'list-item', ...item }" :extra-data="rowData(row, i)" />
             </RowValueHost>
           </div>

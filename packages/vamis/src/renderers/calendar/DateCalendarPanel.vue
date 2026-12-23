@@ -73,6 +73,7 @@ const emit = defineEmits<{
   'update:tempYear': [value: number]
   'update:tempMonth': [value: number]
   'open-schedule': [cell: CalendarCell, event: Event]
+  'hover-day': [cell: CalendarCell, type: 'mouseenter' | 'mouseleave']
 }>()
 
 const pickerHeight = CALENDAR_PICKER_ITEM_HEIGHT * CALENDAR_PICKER_VISIBLE
@@ -299,6 +300,8 @@ function applyTodayStyle(el: Element | null) {
             :key="cell.iso"
             :class="cellDayClass(cell)"
             @click="onDayClick(cell)"
+            @mouseenter="emit('hover-day', cell, 'mouseenter')"
+            @mouseleave="emit('hover-day', cell, 'mouseleave')"
           >
             <div v-if="large" class="vamis-cal-wrap">
               <div class="vamis-cal-head">

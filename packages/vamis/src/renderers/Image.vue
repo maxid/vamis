@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { VamisIcon } from '@vamis/ui'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, ref } from 'vue'
 import {
   createVamisEvent,
   eventEvalData,
@@ -37,12 +37,16 @@ import {
   type SchemaObject,
 } from '@vamis/core'
 import ImageGallery, { type ImageGalleryItem } from '../overlay/ImageGallery.vue'
+import { ImageGalleryHostKey } from './imageGalleryContext'
 
 const props = defineProps<{
   schema: SchemaObject
   data?: Record<string, any>
   galleryItems?: ImageGalleryItem[]
   galleryIndex?: number
+  /** Images sortType：Amis 把 position/width/height/transform 直接写在 Image 根。 */
+  itemStyle?: Record<string, string>
+  itemClass?: string
 }>()
 
 const env = useEnv()
@@ -51,6 +55,7 @@ const scope = useScope()
 const overlay = useOverlay()
 const formApi = useFormApi()
 const viewData = useData()
+const galleryHost = inject(ImageGalleryHostKey, null)
 const data = computed(() => props.data || viewData.value || {})
 
 const src = computed(() => imageSrc(props.schema, data.value))
@@ -105,6 +110,15 @@ const scale = ref(1)
 const galleryOpen = ref(false)
 const zoomStyle = computed(() => (scale.value !== 1 ? { transform: `scale(${scale.value})` } : undefined))
 const enlargeWithGallary = computed(() => imageEnlargeWithGallary(props.schema))
+/** Amis Image：hoverMode 既是 CSS 文字效果类也给 `.Img-container`；有值时标题/说明改由蒙层展示。 */
+const hoverMode = computed(() => (typeof props.schema.hoverMode === 'string' ? props.schema.hoverMode : ''))
+const sortType = computed(() => (typeof props.schema.sortType === 'string' ? props.schema.sortType : ''))
+const maskColor = computed(() => (typeof props.schema.maskColor === 'string' ? props.schema.maskColor : ''))
+const fontStyle = computed(() =>
+  props.schema.fontStyle && typeof props.schema.fontStyle === 'object' && !Array.isArray(props.schema.fontStyle)
+    ? (props.schema.fontStyle as Record<string, string>)
+    : undefined,
+)
 const galleryItems = computed<ImageGalleryItem[]>(() => {
   if (props.galleryItems?.length) return props.galleryItems
   return [
@@ -120,6 +134,31 @@ const galleryIndex = computed(() => (props.galleryItems?.length ? props.galleryI
 
 function openGallery() {
   if (!displaySrc.value || isPlaceholder.value) return
+  if (!props.galleryItems?.length && galleryHost) {
+    const info: ImageGalleryItem = {
+      src: displaySrc.value,
+      originalSrc: originalSrc.value || displaySrc.value,
+      title: enlargeTitle.value,
+      caption: enlargeCaption.value,
+    }
+    if (
+      galleryHost.enlarge(
+        {
+          ...info,
+          showToolbar: showToolbar.value,
+          toolbarActions: toolbarActions.value,
+          enlargeWithGallary: enlargeWithGallary.value,
+          imageGallaryClassName: galleryClass.value,
+          thumbMode: thumbMode.value,
+          thumbRatio: thumbRatio.value,
+        },
+        props.schema,
+        data.value,
+      )
+    ) {
+      return
+    }
+  }
   galleryOpen.value = true
 }
 
@@ -176,7 +215,8 @@ onBeforeUnmount(() => {
   <div
     v-if="showPlaceholder"
     class="vamis-image-field"
-    :style="zoomStyle"
+    :class="itemClass"
+    :style="[zoomStyle, itemStyle]"
     @click="onClick"
   >
     <span class="vamis-image-empty">{{ placeholder }}</span>
@@ -184,8 +224,8 @@ onBeforeUnmount(() => {
   <div
     v-else
     class="vamis-image-field"
-    :class="{ 'is-original': mode === 'original', 'is-fill': fillParent }"
-    :style="zoomStyle"
+    :class="[{ 'is-original': mode === 'original', 'is-fill': fillParent }, itemClass]"
+    :style="[zoomStyle, itemStyle]"
     @click="onClick"
   >
     <component
@@ -201,9 +241,12 @@ onBeforeUnmount(() => {
         <span class="vamis-image-thumbWrap">
           <span
             class="vamis-image-thumb"
-            :class="['is-' + thumbMode, ratioClass, thumbClass, imageContentClass]"
+            :class="['is-' + thumbMode, ratioClass, thumbClass, imageContentClass, hoverMode]"
             :style="boxStyle"
           >
+            <div class="mask" :style="maskColor ? { background: maskColor } : undefined">
+              <span :style="fontStyle">{{ title }}</span>
+            </div>
             <img :src="displaySrc" :alt="alt" :class="imageClass" />
           </span>
           <span v-if="enlargeAble" class="vamis-image-overlay">
@@ -219,7 +262,7 @@ onBeforeUnmount(() => {
             </a>
           </span>
         </span>
-        <span v-if="title || caption" class="vamis-image-info">
+        <span v-if="(title || caption) && !hoverMode && !sortType" class="vamis-image-info">
           <span v-if="title" class="vamis-image-title" :class="titleControlClass">{{ title }}</span>
           <span v-if="caption" class="vamis-image-caption" :class="desControlClass">{{ caption }}</span>
         </span>

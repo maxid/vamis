@@ -55,7 +55,7 @@ export function imageBoxSize(raw: unknown, data: PlainObject = {}): string {
   if (raw == null || raw === false || raw === '') return ''
   const out = filterTpl(String(raw).trim(), data).trim()
   if (!out || out.includes('$')) return ''
-  return /^\d+$/.test(out) ? `${out}px` : out
+  return /^\d+(\.\d+)?$/.test(out) ? `${out}px` : out
 }
 
 /** `h-stretch`：按 `height` 拉伸，宽度吃满父级。其余模式走 110px 缩略图（可再写 width/height）。 */
@@ -254,4 +254,155 @@ export function imageZoomNext(current: number, deltaPercent: number, minScale = 
   const max = maxScale / 100
   if (deltaPercent >= 0) return next < max ? next : max
   return next > min ? next : min
+}
+
+/** Amis Images.tsx `sortType`：九种固定排版 + `even-R-C` 网格，最多展示的图片数。 */
+export function imagesSortTypeLimit(sortType: unknown): number {
+  switch (String(sortType || '')) {
+    case 'sm-ss-sss-m':
+      return 4
+    case 'sss-ss-ms-m':
+      return 5
+    case 'sms-ss-sms-m':
+    case 'sm-ss-sss-ss':
+    case 'ms-ss-sss-ss':
+    case 'sss-ss-sm-ss':
+    case 'sss-ss-mm-ss':
+      return 6
+    case 'mss-ss-ssm-ss':
+      return 8
+  }
+  if (/^even-[1-9]\d*-[1-9]\d*$/.test(String(sortType || ''))) return Infinity
+  return Infinity
+}
+
+export function imageIsEvenSortType(sortType: unknown): boolean {
+  return /^even-[1-9]\d*-[1-9]\d*$/.test(String(sortType || ''))
+}
+
+/** 对齐 Amis Images.generateHeight / generateWidth / generateTranslate（含 gap=5 默认与默认 200×112.5）。 */
+export function imagesSortItemStyle(
+  sortType: string,
+  index: number,
+  width: number,
+  height: number,
+): Record<string, string> {
+  const gap = 5
+  const even = imageIsEvenSortType(sortType)
+  let w = 0
+  let h = 0
+  if (
+    sortType === 'sm-ss-sss-m' ||
+    sortType === 'sss-ss-ms-m' ||
+    sortType === 'sms-ss-sms-m'
+  ) {
+    h = index === 0 ? height : (height - gap) * 0.5
+  } else if (
+    sortType === 'sm-ss-sss-ss' ||
+    sortType === 'ms-ss-sss-ss' ||
+    sortType === 'sss-ss-sm-ss' ||
+    sortType === 'mss-ss-ssm-ss' ||
+    sortType === 'sss-ss-mm-ss'
+  ) {
+    h = (height - gap) * 0.5
+  } else if (even) {
+    const rows = Number(sortType.split('-')[1])
+    const columns = Number(sortType.split('-')[2])
+    if (index < rows * columns) h = (height - gap * (rows - 1)) / rows
+  }
+  if (sortType === 'sm-ss-sss-m' || sortType === 'sss-ss-ms-m') {
+    w = index === 0 || index >= 2 ? (width - 2 * gap) / 3 : ((width - 2 * gap) / 3) * 2 + gap
+  } else if (sortType === 'sms-ss-sms-m') {
+    if ([0, 2, 4].includes(index)) w = (width - 2 * gap) / 4
+    else if (index === 1 || index === 3) w = (width - 2 * gap) / 2 + gap
+  } else if (sortType === 'sm-ss-sss-ss') {
+    if ([0, 2, 3, 4].includes(index)) w = (width - 2 * gap) / 3
+    else w = ((width - 2 * gap) / 3) * 2 + gap
+  } else if (sortType === 'ms-ss-sss-ss') {
+    if ([1, 2, 3, 4].includes(index)) w = (width - 2 * gap) / 3
+    else w = ((width - 2 * gap) / 3) * 2 + gap
+  } else if (sortType === 'sss-ss-sm-ss') {
+    if ([0, 1, 2, 4].includes(index)) w = (width - 2 * gap) / 3
+    else w = ((width - 2 * gap) / 3) * 2 + gap
+  } else if (sortType === 'mss-ss-ssm-ss') {
+    if ([1, 2, 4, 5].includes(index)) w = (width - 2 * gap) / 4
+    else w = (width - 2 * gap) / 2 + gap
+  } else if (sortType === 'sss-ss-mm-ss') {
+    if ([0, 1, 2].includes(index)) w = (width - gap * 2) / 3
+    else w = (width - gap) / 2
+  } else if (even) {
+    const rows = Number(sortType.split('-')[1])
+    const columns = Number(sortType.split('-')[2])
+    if (index < rows * columns) w = (width - gap * (columns - 1)) / columns
+  }
+  const style: Record<string, string> = {
+    position: 'absolute',
+    boxSizing: 'content-box',
+    height: `${h}px`,
+    width: `${w}px`,
+  }
+  if (sortType === 'sm-ss-sss-m') {
+    if (index === 1) style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,0px)`
+    else if (index === 2)
+      style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,${((height - gap) * 0.5 + gap)}px)`
+    else if (index === 3)
+      style.transform = `translate(${((width - 2 * gap) / 3) * 2 + 2 * gap}px,${((height - gap) * 0.5 + gap)}px)`
+  } else if (sortType === 'sss-ss-ms-m') {
+    if (index === 1)
+      style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,${((height - gap) * 0.5 + gap)}px)`
+    else if (index === 2) style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,0px)`
+    else if (index === 3)
+      style.transform = `translate(${((width - 2 * gap) / 3) * 2 + 2 * gap}px,0px)`
+  } else if (sortType === 'sms-ss-sms-m') {
+    if (index === 1) style.transform = `translate(${(width - 2 * gap) / 4 + gap}px,0px)`
+    else if (index === 2)
+      style.transform = `translate(${(((width - 2 * gap) / 4) * 3 + 3 * gap)}px,0px)`
+    else if (index === 3)
+      style.transform = `translate(${(width - 2 * gap) / 4 + gap}px,${(height - gap) / 2 + gap}px)`
+    else if (index === 4)
+      style.transform = `translate(${(((width - 2 * gap) / 4) * 3 + 3 * gap)}px,${(height - gap) / 2 + gap}px)`
+  } else if (sortType === 'sm-ss-sss-ss') {
+    if (index === 1) style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,0px)`
+    else if (index === 2) style.transform = `translate(0px,${(height - gap) / 2 + gap}px)`
+    else if (index === 3)
+      style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,${(height - gap) / 2 + gap}px)`
+    else if (index === 4)
+      style.transform = `translate(${((width - 2 * gap) / 3) * 2 + 2 * gap}px,${(height - gap) / 2 + gap}px)`
+  } else if (sortType === 'ms-ss-sss-ss') {
+    if (index === 1) style.transform = `translate(${((width - 2 * gap) / 3) * 2 + 2 * gap}px,0px)`
+    else if (index === 2) style.transform = `translate(0px,${(height - gap) / 2 + gap}px)`
+    else if (index === 3)
+      style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,${(height - gap) / 2 + gap}px)`
+    else if (index === 4)
+      style.transform = `translate(${((width - 2 * gap) / 3) * 2 + 2 * gap}px,${(height - gap) / 2 + gap}px)`
+  } else if (sortType === 'sss-ss-sm-ss') {
+    if (index === 1) style.transform = `translate(${(width - 2 * gap) / 3 + gap}px,0px)`
+    else if (index === 2) style.transform = `translate(${((width - 2 * gap) / 3) * 2 + 2 * gap}px,0px)`
+    else if (index === 3) style.transform = `translate(0px,${(height - gap) / 2 + gap}px)`
+    // 对齐 Amis 6.13.0 Images.generateTranslate：该分支源码缺右括号，浏览器会忽略该 transform。
+    else if (index === 4)
+      style.transform = `translate(${((width - 2 * gap) / 3) * 2 + 2 * gap}px,${(height - gap) / 2 + gap}px`
+  } else if (sortType === 'mss-ss-ssm-ss') {
+    if (index === 1 || index === 2)
+      style.transform = `translate(${((width - 2 * gap) / 4 + gap) * (index + 1)}px,0px)`
+    else if (index === 3) style.transform = `translate(0px,${(height - gap) / 2 + gap}px)`
+    else if (index === 4 || index === 5)
+      style.transform = `translate(${((width - 2 * gap) / 4 + gap) * (index - 2)}px,${(height - gap) / 2 + gap}px)`
+  } else if (sortType === 'sss-ss-mm-ss') {
+    if (index === 1 || index === 2)
+      style.transform = `translate(${((width - 2 * gap) / 3 + gap) * index}px,0px)`
+    else if (index === 3 || index === 4)
+      style.transform = `translate(${((width - gap) / 2 + gap) * (index - 3)}px,${(height - gap) / 2 + gap}px)`
+  } else if (even) {
+    const rows = Number(sortType.split('-')[1])
+    const columns = Number(sortType.split('-')[2])
+    if (index < rows * columns) {
+      const cellWidth = (width - (columns - 1) * gap) / columns
+      const cellHeight = (height - (rows - 1) * gap) / rows
+      const x = (index % columns) * (cellWidth + gap)
+      const y = Math.floor(index / columns) * (cellHeight + gap)
+      style.transform = `translate(${x}px,${y}px)`
+    }
+  }
+  return style
 }

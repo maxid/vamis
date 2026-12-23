@@ -1,8 +1,9 @@
 # Icon 图标 · `icon` 设计
 
-> 状态：**进行中 90%** · 复杂度：**S 轻**
+> 状态：**进行中 96%** · 复杂度：**S 轻**
 > 文档：[在线 API 手册](/components/icon) · Amis：`/zh-CN/components/icon`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 2026-12-24 更新：接入 Amis registerIcon 组件表（107 名 → 103 SVG）、Amis iconfont 字体 / 796 个 icon-*、iconContent CSS content 通道；text-xs…text-9xl 等尺寸 helper 下图标行高继承对齐 Amis。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

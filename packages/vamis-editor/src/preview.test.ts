@@ -52,7 +52,40 @@ describe('region placeholders', () => {
     expect(missing.body).toHaveLength(1)
   })
 
-  it('does not inject into non-empty regions or non-content regions', () => {
+  it('injects a placeholder into an empty table-view cell body', () => {
+    const schema: SchemaObject = {
+      type: 'page',
+      body: [
+        {
+          type: 'table-view',
+          trs: [{ tds: [{ body: [] }, { body: [{ type: 'tpl', tpl: 'A' }] }] }, { tds: [{}] }],
+        },
+      ],
+    }
+    const inserted = injectRegionPlaceholders(
+      schema,
+      managerWith([
+        node('', [{ key: 'body', label: '内容区' }]),
+        node('body.0.trs.0.tds.0', []),
+        node('body.0.trs.1.tds.0', []),
+      ]),
+    )
+    expect(inserted).toEqual([
+      { path: 'body.0.trs.0.tds.0', region: 'body', label: '单元格' },
+      { path: 'body.0.trs.1.tds.0', region: 'body', label: '单元格' },
+    ])
+    const table = (schema.body as SchemaObject[])[0]
+    const first = (table.trs as SchemaObject[])[0].tds as SchemaObject[]
+    expect((first[0].body as SchemaObject[])[0]).toMatchObject({
+      __editorPlaceholder: true,
+      __editorPath: 'body.0.trs.0.tds.0',
+      __editorRegion: 'body',
+    })
+    expect(first[1].body as SchemaObject[]).toHaveLength(1)
+    expect(((table.trs as SchemaObject[])[1].tds as SchemaObject[])[0].body).toHaveLength(1)
+  })
+
+    it('does not inject into non-empty regions or non-content regions', () => {
     const schema: SchemaObject = {
       type: 'page',
       body: [{ type: 'table', columns: [{ name: 'a' }] }],

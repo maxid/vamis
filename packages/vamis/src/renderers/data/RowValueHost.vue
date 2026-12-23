@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
 import { provideScoped, provideValueHost, useScoped } from '@vamis/core'
+import { provideRowQuickEdit } from '../rowQuickEdit'
 
 /**
  * 「行」类宿主：槽里脱离表单的表单项（开关、输入框…）把改动交给这一行，而不是外层 CRUD / Page 的数据域。
@@ -17,6 +18,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   change: [payload: { name: string; value: unknown; init: boolean }]
+  quickEdit: [values: Record<string, unknown>, saveImmediately?: boolean | { api?: unknown }]
 }>()
 
 const settled = ref(false)
@@ -32,6 +34,7 @@ provideValueHost({
   },
 })
 if (props.isolateNames) provideScoped(useScoped())
+provideRowQuickEdit((values, saveImmediately) => emit('quickEdit', values, saveImmediately))
 </script>
 
 <template>

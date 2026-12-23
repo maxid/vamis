@@ -63,6 +63,9 @@ import {
   VamisTableIcon,
 } from '@vamis/ui'
 import Cards from './Cards.vue'
+import List from './List.vue'
+import ImageGallery, { type ImageGalleryItem } from '../overlay/ImageGallery.vue'
+import { ImageGalleryHostKey } from './imageGalleryContext'
 import CopyableHost from './CopyableHost.vue'
 import CrudPerPageSelect from './data/CrudPerPageSelect.vue'
 import QuickEditHost from './QuickEditHost.vue'
@@ -219,6 +222,97 @@ const allCrudExpanded = computed(() => {
 const listDisplayColumn = computed(
   () => columns.value.find((col) => col.type !== 'operation') || columns.value[0],
 )
+
+/** CRUD / Table 多行图片图集：点击单元格 Image 时聚合该列全部行的图片（Amis Table.handleImageEnlarge）。 */
+const crudGallery = ref<{
+  items: ImageGalleryItem[]
+  index: number
+  showToolbar: boolean
+  toolbarActions: unknown
+  galleryClass: string
+} | null>(null)
+provide(ImageGalleryHostKey, {
+  enlarge(info, imageSchema) {
+    if (props.schema.enlargeWithGallary === false || imageSchema.enlargeWithGallary === false) return false
+    const imageName = typeof imageSchema.name === 'string' ? imageSchema.name : ''
+    let column = imageName ? columns.value.find((col) => col.name === imageName) : undefined
+    if (!column) {
+      for (const candidate of columns.value) {
+        if (candidate.type !== 'image' || !candidate.name) continue
+        for (const row of store.items) {
+          const raw = getByPath(row, String(candidate.name))
+          const list = Array.isArray(raw) ? raw : [raw]
+          if (list.some((value) => value === info.src || value === info.originalSrc)) {
+            column = candidate
+            break
+          }
+        }
+        if (column) break
+      }
+    }
+    if (!column?.name) return false
+    const items: ImageGalleryItem[] = []
+    let found = -1
+    for (const row of store.items) {
+      const rawValue = getByPath(row, String(column.name))
+      if (rawValue == null || rawValue === '') continue
+      const images = Array.isArray(rawValue) ? rawValue : [rawValue]
+      const rowData = { ...(props.data || {}), ...row }
+      for (const item of images) {
+        const src = item == null ? '' : String(item)
+        const originalSrc = column.originalSrc
+          ? filterTpl(String(column.originalSrc), rowData)
+          : src
+        const title = column.enlargeTitle
+          ? filterTpl(String(column.enlargeTitle), rowData)
+          : column.title
+            ? filterTpl(String(column.title), rowData)
+            : undefined
+        const caption = column.enlargeCaption
+          ? filterTpl(String(column.enlargeCaption), rowData)
+          : column.caption
+            ? filterTpl(String(column.caption), rowData)
+            : undefined
+        if (found < 0 && (src === info.src || originalSrc === info.originalSrc)) found = items.length
+        items.push({ src, originalSrc, title, caption })
+      }
+    }
+    if (items.length <= 1) return false
+    crudGallery.value = {
+      items,
+      index: found < 0 ? 0 : found,
+      showToolbar: info.showToolbar === true,
+      toolbarActions: info.toolbarActions,
+      galleryClass: info.imageGallaryClassName || '',
+    }
+    return true
+  },
+})
+
+/** Amis CRUD list 模式：有 listItem 时走 List 渲染器（listItem / actions / itemAction 复用）。 */
+const crudListSchema = computed<SchemaObject>(() => ({
+  ...props.schema,
+  type: 'list',
+  listItem: props.schema.listItem,
+}))
+function onCrudListQuickEdit(payload: {
+  index: number
+  values: Record<string, unknown>
+  saveImmediately?: boolean | { api?: unknown }
+}) {
+  const row = store.items[payload.index]
+  if (!row) return
+  const node = { data: row, path: String(payload.index), index: payload.index } as unknown as TableRowNode
+  applyQuickEdit(
+    node,
+    { quickEdit: payload.saveImmediately || true } as SchemaObject,
+    payload.values,
+    payload.saveImmediately,
+  )
+}
+async function onCrudListQuickEditSubmit() {
+  await submitQuickEdit()
+}
 
 function crudRowExpanded(row: TableRowNode) {
   return expandedCrudRows.value.has(row.id)
@@ -1775,6 +1869,14 @@ const crudApi = {
   name: crudTarget,
   id: props.schema.id ? String(props.schema.id) : undefined,
   reload,
+  /** 对齐 Amis CRUD 动作表：submitQuickEdit 转发 inner table/list；discardQuickEdit 还原未提交行。 */
+  async doAction(action: { actionType?: string }) {
+    if (action?.actionType === 'submitQuickEdit') {
+      await submitQuickEdit()
+    } else if (action?.actionType === 'discardQuickEdit' || action?.actionType === 'cancelQuickEdit') {
+      discardQuickEdit()
+    }
+  },
   getData: () => ({
     items: store.items,
     rows: store.items,
@@ -2048,37 +2150,47 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </Cards>
-    <div v-else-if="isListMode" class="vamis-crud-list">
-      <div
-        v-for="(row, rowIndex) in store.items"
-        :key="row.id ?? JSON.stringify(row)"
-        class="vamis-crud-list-item"
-        :class="{ 'is-checked': isSelected(row) }"
-        :data-state="isSelected(row) ? 'selected' : undefined"
-        @click="onCrudRowClick(row, $event, { index: rowIndex, indexPath: String(rowIndex) })"
-      >
-        <div v-if="selectable" class="vamis-crud-list-check">
-          <button
-            v-if="!multiple"
-            type="button"
-            class="vamis-radio-dot"
-            role="radio"
-            :aria-checked="isSelected(row)"
-            @click.stop="toggleRow(row, true)"
-          />
-          <Checkbox
-            v-else
-            :model-value="isSelected(row)"
-            @click.stop
-            @update:model-value="toggleRow(row, $event === true)"
-          />
+    <template v-else-if="isListMode">
+      <List
+        v-if="schema.listItem"
+        :schema="crudListSchema"
+        :data="{ ...(props.data || {}), ...store.query }"
+        :items="store.items"
+        @quick-edit="onCrudListQuickEdit"
+        @quick-edit-submit="onCrudListQuickEditSubmit"
+      />
+      <div v-else class="vamis-crud-list">
+  <div
+          v-for="(row, rowIndex) in store.items"
+          :key="row.id ?? JSON.stringify(row)"
+          class="vamis-crud-list-item"
+          :class="{ 'is-checked': isSelected(row) }"
+          :data-state="isSelected(row) ? 'selected' : undefined"
+          @click="onCrudRowClick(row, $event, { index: rowIndex, indexPath: String(rowIndex) })"
+        >
+          <div v-if="selectable" class="vamis-crud-list-check">
+            <button
+              v-if="!multiple"
+              type="button"
+              class="vamis-radio-dot"
+              role="radio"
+              :aria-checked="isSelected(row)"
+              @click.stop="toggleRow(row, true)"
+            />
+            <Checkbox
+              v-else
+              :model-value="isSelected(row)"
+              @click.stop
+              @update:model-value="toggleRow(row, $event === true)"
+            />
+          </div>
+          <span class="vamis-crud-list-text">
+            {{ listDisplayColumn?.name != null ? row[listDisplayColumn.name] ?? '' : '' }}
+          </span>
         </div>
-        <span class="vamis-crud-list-text">
-          {{ listDisplayColumn?.name != null ? row[listDisplayColumn.name] ?? '' : '' }}
-        </span>
+        <div v-if="!store.items.length" class="vamis-crud-list-empty">暂无数据</div>
       </div>
-      <div v-if="!store.items.length" class="vamis-crud-list-empty">暂无数据</div>
-    </div>
+    </template>
     <Table v-else :class="resolveClassName(schema.tableClassName, toolbarData)">
       <TableHeader :class="resolveClassName(schema.headerClassName, toolbarData)">
         <TableRow>
@@ -2268,5 +2380,15 @@ onBeforeUnmount(() => {
       </div>
     </div>
     </div>
+    <ImageGallery
+      v-if="crudGallery"
+      :items="crudGallery.items"
+      :index="crudGallery.index"
+      :show-toolbar="crudGallery.showToolbar"
+      :enlarge-with-gallary="true"
+      :toolbar-actions="(crudGallery.toolbarActions as any)"
+      :gallery-class="crudGallery.galleryClass"
+      @close="crudGallery = null"
+    />
   </div>
 </template>

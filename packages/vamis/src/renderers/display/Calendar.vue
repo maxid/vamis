@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   calendarDecade,
+  calendarFormatValue,
   calendarLargeMode,
   calendarMonthCells,
   calendarMonthLabel,
@@ -16,8 +17,11 @@ import {
   calendarWeekLanes,
   calendarWeeks,
   calendarYearLabel,
+  createVamisEvent,
+  eventEvalData,
   isoDay,
   runAction,
+  runOnEvent,
   useData,
   useEnv,
   useOverlay,
@@ -35,7 +39,12 @@ const overlay = useOverlay()
 const scoped = useScoped()
 const pageData = useData()
 
-const cursor = ref(calendarParseDate(calendarRawValue(props.schema, props.data)))
+/** 点击日期或 setValue 后的本地值；未改动时回落 schema.value / data[name]。 */
+const override = ref<string | null>(null)
+const currentRaw = computed(() =>
+  override.value != null ? override.value : calendarRawValue(props.schema, props.data),
+)
+const cursor = ref(calendarParseDate(currentRaw.value))
 const large = computed(() => calendarLargeMode(props.schema))
 const schedules = computed(() => calendarSchedules(props.schema, props.data))
 const yearLabel = computed(() => calendarYearLabel(cursor.value, env.translate))
@@ -45,7 +54,7 @@ const weeks = computed(() => calendarWeeks(calendarMonthCells(cursor.value, sche
 const weekLanes = computed(() => weeks.value.map((week) => calendarWeekLanes(week, schedules.value, weekStart.value)))
 const decade = computed(() => calendarDecade(cursor.value))
 const selectedIso = computed(() => {
-  const raw = calendarRawValue(props.schema, props.data)
+  const raw = currentRaw.value
   if (raw == null || raw === '') return ''
   return isoDay(calendarParseDate(raw))
 })
@@ -79,6 +88,7 @@ onUnmounted(() => {
 watch(
   () => calendarRawValue(props.schema, props.data),
   (value) => {
+    override.value = null
     cursor.value = calendarParseDate(value)
   },
 )
@@ -145,6 +155,41 @@ function pickMonth(month: number) {
   view.value = 'days'
 }
 
+/** Amis DateControl：事件数据是当前数据 + {value}，有 name 时同时把新值落到 name 字段。 */
+function eventPayload(value: string): Record<string, unknown> {
+  const base = { ...pageData.value, ...props.data }
+  const payload: Record<string, unknown> = { ...base, value }
+  const name = props.schema.name
+  if (name != null && name !== '') payload[String(name)] = value
+  return payload
+}
+
+async function dispatchDateEvent(type: 'change' | 'click' | 'mouseenter' | 'mouseleave', value: string) {
+  const payload = eventPayload(value)
+  const event = createVamisEvent(type, payload)
+  await runOnEvent(props.schema, type, {
+    env,
+    data: eventEvalData(payload, event),
+    scoped,
+    overlay,
+    event,
+  })
+}
+
+async function onPickDay(cell: CalendarCell) {
+  const date = new Date(cell.date)
+  const value = calendarFormatValue(date, props.schema, env.locale)
+  override.value = value
+  cursor.value = date
+  await dispatchDateEvent('change', value)
+  await dispatchDateEvent('click', value)
+}
+
+async function onHoverDay(cell: CalendarCell, type: 'mouseenter' | 'mouseleave') {
+  const value = calendarFormatValue(new Date(cell.date), props.schema, env.locale)
+  await dispatchDateEvent(type, value)
+}
+
 async function openSchedule(cell: CalendarCell, event?: Event) {
   event?.stopPropagation()
   if (!cell.events.length) return
@@ -156,6 +201,36 @@ async function openSchedule(cell: CalendarCell, event?: Event) {
     scoped,
   })
 }
+
+function applyValue(next: unknown) {
+  if (next == null || next === '') {
+    override.value = ''
+    return
+  }
+  const date = calendarParseDate(next)
+  override.value = calendarFormatValue(date, props.schema, env.locale)
+  cursor.value = date
+}
+
+const calendarApi = {
+  name: String(props.schema.id || props.schema.name || ''),
+  id: props.schema.id ? String(props.schema.id) : undefined,
+  getData: () => ({ value: currentRaw.value }),
+  setData(values: Record<string, unknown>) {
+    if (values && 'value' in values) applyValue(values.value)
+  },
+  async doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {
+    if (action?.actionType === 'clear') override.value = ''
+    else if (action?.actionType === 'reset') {
+      override.value = null
+      cursor.value = calendarParseDate(calendarRawValue(props.schema, props.data))
+    } else if (action?.actionType === 'setValue') {
+      applyValue(action.args?.value ?? action.value)
+    }
+  },
+}
+scoped?.register(calendarApi as never)
+onBeforeUnmount(() => scoped?.unregister(calendarApi as never))
 </script>
 
 <template>
@@ -179,6 +254,8 @@ async function openSchedule(cell: CalendarCell, event?: Event) {
     @shift-year="shiftYear"
     @pick-year="pickYear"
     @pick-month="pickMonth"
+    @pick-day="onPickDay"
+    @hover-day="onHoverDay"
     @open-year="openYear"
     @open-month="openMonth"
     @cancel-picker="view = 'days'"

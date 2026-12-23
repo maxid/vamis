@@ -1,33 +1,64 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import {
-  filterTpl,
-  iconBuiltinSvg,
-  iconVendor,
-  resolveIcon,
-  useData,
-  type SchemaObject,
-} from '@vamis/core'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { filterTpl, iconVendor, type SchemaObject } from '@vamis/core'
+import { useData } from '@vamis/core'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
+import { resolveVamisIcon, type VamisResolvedIcon } from '../icon-registry'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
-const resolved = computed(() => {
+const resolved = computed<VamisResolvedIcon>(() => {
   const raw = props.schema.icon
   const icon = typeof raw === 'string' ? filterTpl(raw, data.value) : raw
-  const builtin = iconBuiltinSvg(icon)
-  if (builtin) return { kind: 'svg' as const, html: builtin }
-  return resolveIcon(icon, { vendor: iconVendor(props.schema, 'fa') })
+  return resolveVamisIcon(icon, { vendor: iconVendor(props.schema, 'fa') })
 })
+
+/**
+ * Amis amis-ui Icon 的 `iconContent` 通道：不画 icon，改为给 div 挂 class，
+ * 再从计算样式的 `content` 里取出 `(<svg…</svg>)` 注入 innerHTML。
+ * 主题 / 宿主 CSS 用普通 class 的 content 提供 SVG（例如 `.my-icon { content: url("data:image/svg+xml,…") }`）。
+ */
+const iconContent = computed(() => {
+  const raw = props.schema.iconContent
+  if (raw == null || raw === '' || raw === false) return ''
+  return typeof raw === 'string' ? filterTpl(raw, data.value) : String(raw)
+})
+const contentEl = ref<HTMLElement | null>(null)
+
+async function syncIconContent() {
+  await nextTick()
+  const el = contentEl.value
+  if (!el) return
+  const computedContent = getComputedStyle(el).getPropertyValue('content')
+  const match = /(<svg.*<\/svg>)/.exec(computedContent)
+  if (!match) return
+  const svg = match[1].replace(/\\"/g, '"')
+  if (el.dataset.vamisSvg !== svg) {
+    el.innerHTML = svg
+    el.dataset.vamisSvg = svg
+  }
+}
+
+onMounted(syncIconContent)
+watch(iconContent, syncIconContent)
 </script>
 
 <template>
   <BadgeHost :schema="schema">
-    <span v-if="resolved.kind === 'missing'" class="text-danger">没有 icon {{ schema.icon }}</span>
-    <span v-else-if="resolved.kind === 'svg'" class="vamis-icon-host is-builtin">
-      <IconMark :icon="resolved" />
-    </span>
-    <IconMark v-else :icon="resolved" />
+    <div v-if="iconContent" ref="contentEl" :class="iconContent" class="vamis-icon-content" />
+    <template v-else>
+      <span v-if="resolved.kind === 'missing'" class="text-danger">没有 icon {{ schema.icon }}</span>
+      <span
+        v-else-if="resolved.kind === 'svg' && resolved.registered"
+        class="vamis-icon-host is-builtin is-registered"
+      >
+        <IconMark :icon="resolved" />
+      </span>
+      <span v-else-if="resolved.kind === 'svg'" class="vamis-icon-host is-inline-svg">
+        <IconMark :icon="resolved" />
+      </span>
+      <IconMark v-else :icon="resolved" />
+    </template>
   </BadgeHost>
 </template>

@@ -5,8 +5,8 @@ outline: deep
 
 # Json
 
-::: warning 实现进度 50% · 进行中
-轻量递归树：JSON.parse / levelExpand / displayDataTypes / sortKeys / enableClipboard / quotesOnKeys / ellipsisThreshold；折叠、`{ N items` 摘要、闭合括号、每级 20px 嵌套缩进和 key / string / integer / boolean / null 色号对齐 `react-json-view rjv-default`，使用方形 `+/-`。Form debug 复用本渲染器；缺编辑、搜索、路径复制、大对象虚拟化
+::: info 实现进度 80% · 进行中
+递归树：JSON.parse / levelExpand / displayDataTypes / sortKeys / enableClipboard / quotesOnKeys / ellipsisThreshold；折叠、`{ N items` 摘要、闭合括号、每级 20px 嵌套缩进和 key / string / integer / boolean / null 色号对齐 `react-json-view rjv-default`，使用方形 `+/-`。2026-12-24 补 `mutable` 编辑（悬停编辑 / 删除 / 对象加键 modal / Ctrl·Cmd+Enter 解析提交，对齐 react-json-view `onEdit/onDelete/onAdd` 与 `name && mutable` 门控）、搜索（Vamis 扩展 `searchable`）、每节点复制值与路径副本（`enablePathCopy`）和大对象虚拟化（扁平容器 ≥200 项窗口渲染）。Form debug 复用本渲染器。
 :::
 
 `json` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -252,6 +252,25 @@ List 的内容、Card 卡片的内容配置同上
 }
 ```
 
+## Vamis 扩展：搜索、路径复制与大对象虚拟化
+
+Amis 6.13.0 使用的 react-json-view 1.x 没有搜索与路径复制，也没有虚拟化；以下字段是 Vamis 扩展，不改变默认只读展示。
+
+```schema: scope="body"
+type: json
+searchable: true
+enablePathCopy: true
+enableClipboard: true
+value:
+  name: Vamis
+  items: [a, b, c]
+```
+
+- `searchable: true`：右上搜索框按 key / 标量值大小写不敏感过滤，命中节点高亮并自动展开祖先，右侧显示命中数。
+- `enableClipboard: true`：每个节点悬停显示复制值图标（Amis enableClipboard 同样复制值）。
+- `enablePathCopy: true`：每个节点额外显示 `$.a.b[0]` 形式路径复制图标。
+- `virtualThreshold: 200`：扁平对象 / 数组条目达到阈值后在 240px 视口内按 24px 行高开窗（只渲染可见区，保留上下占位高度）；设为 `false` 关闭，嵌套容器仍按普通递归渲染。
+
 ## 属性表
 
 | 属性名            | 类型              | 默认值     | 说明                                                                                 |
@@ -271,4 +290,6 @@ List 的内容、Card 卡片的内容配置同上
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：轻量递归树：JSON.parse / levelExpand / displayDataTypes / sortKeys / enableClipboard / quotesOnKeys / ellipsisThreshold；折叠、`{ N items` 摘要、闭合括号、每级 20px 嵌套缩进和 key / string / integer / boolean / null 色号对齐 `react-json-view rjv-default`，使用方形 `+/-`。Form debug 复用本渲染器；缺编辑、搜索、路径复制、大对象虚拟化。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 编辑对齐 Amis 6.13.0 `Json.tsx` → react-json-view：只有 `name && mutable` 显示编辑钮，勾选提交输入原文（字符串）、Ctrl/Cmd+Enter 按 JSON 解析提交，对象加键 modal 默认值 null；Vamis 图标用内置 chrome SVG，Amis 用 react-icons，样式与键 modal 几何近似。
+- 搜索 / 路径复制 / 大对象虚拟化是 Vamis 扩展：Amis 6.13.0 的 react-json-view 1.x 没有搜索与路径复制，也无虚拟化（仅在数组 >100 时按 100 分组）。字段 `searchable` / `enablePathCopy` / `virtualThreshold`（默认 200，扁平容器才开窗）为新增字段。
+- 仍余：`jsonTheme` 的 `twilight` / `eighties` 未切主题；基础排版（Vamis 12px 等宽行、`: ` 间距与 Amis 继承 14px 的 react-json-view）不同，见验证规格差异表。

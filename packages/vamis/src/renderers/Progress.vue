@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   eachResolvedValue,
   isProgressBgClass,
+  progressCircleGeometry,
   progressCircleStroke,
   progressLabel,
   progressMapColor,
@@ -31,7 +32,7 @@ const mode = computed(() => {
 })
 const strokeWidth = computed(() => {
   const n = Number(props.schema.strokeWidth)
-  return Number.isFinite(n) && n > 0 ? n : mode.value === 'line' ? 8 : 8
+  return Number.isFinite(n) && n > 0 ? n : 8
 })
 const showLabel = computed(() => props.schema.showLabel !== false)
 const label = computed(() => {
@@ -43,17 +44,33 @@ const mapColor = computed(() => progressMapColor(props.schema.map, value.value))
 const barClass = computed(() => (isProgressBgClass(mapColor.value) ? mapColor.value : ''))
 const barBackground = computed(() => (isProgressBgClass(mapColor.value) ? undefined : mapColor.value))
 const circleStroke = computed(() => progressCircleStroke(mapColor.value))
-const gapDegree = computed(() => {
-  if (mode.value !== 'dashboard') return 0
-  const n = Number(props.schema.gapDegree)
-  return Number.isFinite(n) && n >= 0 ? n : 75
-})
-const radius = 40
-const circumference = 2 * Math.PI * radius
-const arcLength = computed(() => circumference * (1 - gapDegree.value / 360))
-const dashOffset = computed(() => arcLength.value * (1 - value.value / 100))
-const rotation = computed(() => (gapDegree.value ? 90 + gapDegree.value / 2 : -90))
-const svgSize = 100
+const circle = computed(() =>
+  progressCircleGeometry({
+    value: value.value,
+    strokeWidth: props.schema.strokeWidth,
+    gapDegree: props.schema.gapDegree,
+    gapPosition: props.schema.gapPosition,
+    mode: mode.value,
+  }),
+)
+const circleTransition =
+  'stroke-dashoffset .3s ease 0s, stroke-dasharray .3s ease 0s, stroke .3s, stroke-width .06s ease .3s, opacity .3s ease 0s'
+const trailStyle = computed(() => ({
+  strokeDasharray: circle.value.dasharray,
+  strokeDashoffset: circle.value.trailDashoffset,
+  transform: circle.value.transform,
+  transformOrigin: '0 0',
+  transition: circleTransition,
+  fillOpacity: 0,
+}))
+const pathStyle = computed(() => ({
+  strokeDasharray: circle.value.dasharray,
+  strokeDashoffset: circle.value.pathDashoffset,
+  transform: circle.value.transform,
+  transformOrigin: '0 0',
+  transition: circleTransition,
+  fillOpacity: 0,
+}))
 const thresholds = computed(() => {
   const raw = props.schema.threshold
   if (!Array.isArray(raw)) return []
@@ -117,20 +134,38 @@ onBeforeUnmount(() => scoped?.unregister(progressApi as never))
       <span v-if="showLabel" class="vamis-progress__text">{{ label }}</span>
     </template>
     <template v-else>
-      <div class="relative" :style="{ width: `${svgSize + 8}px`, height: `${svgSize + 8}px` }">
-        <svg :viewBox="`0 0 ${svgSize} ${svgSize}`" class="size-full" :style="{ transform: `rotate(${rotation}deg)` }">
-          <circle :cx="svgSize / 2" :cy="svgSize / 2" :r="radius" fill="none" stroke="var(--muted)" :stroke-width="strokeWidth" />
+      <div
+        class="vamis-progress__circle"
+        :style="{ width: `${circle.size}px`, height: `${circle.size}px` }"
+      >
+        <svg
+          class="vamis-progress__circle-svg"
+          viewBox="-50 -50 100 100"
+          role="presentation"
+          :style="{ width: `${circle.size}px`, height: `${circle.size}px` }"
+        >
           <circle
-            :cx="svgSize / 2"
-            :cy="svgSize / 2"
-            :r="radius"
+            class="vamis-progress__circle-trail"
+            cx="0"
+            cy="0"
+            :r="circle.radius"
+            fill="none"
+            stroke="var(--progress-circle-trail)"
+            :stroke-width="circle.strokeWidth"
+            stroke-linecap="round"
+            :style="trailStyle"
+          />
+          <circle
+            class="vamis-progress__circle-path"
+            cx="0"
+            cy="0"
+            :r="circle.radius"
             fill="none"
             :stroke="circleStroke"
-            :stroke-width="strokeWidth"
+            :stroke-width="circle.strokeWidth"
             stroke-linecap="round"
-            :stroke-dasharray="`${arcLength} ${circumference}`"
-            :stroke-dashoffset="dashOffset"
-            :style="{ transition: animate ? 'stroke-dashoffset 0.3s ease' : undefined }"
+            :opacity="circle.opacity"
+            :style="pathStyle"
           />
         </svg>
         <span v-if="showLabel" class="vamis-progress__circle-label">{{ label }}</span>
