@@ -5,8 +5,8 @@ outline: deep
 
 # Table View 表格视图
 
-::: warning 实现进度 65% · 进行中
-对照 7 例盒模型已齐：边框/内边距 token、`colspan`/`rowspan`、`caption` 居中。缺编辑器拖格子。
+::: info 实现进度 80% · 进行中
+对照 7 例盒模型已齐：边框/内边距 token、`colspan`/`rowspan`、`caption` 居中。2026-12-24 补编辑器拖格子：`trs[].tds[].body` 进入编辑器节点树（路径 `trs.N.tds.M.body.K`），空单元格注入占位，可把组件从左侧/画布拖入格子；选中 / 删除 / 移动 / 复制格子里的节点。
 :::
 
 通过表格展现固定数据或做布局。和 [table](./table) 不同：数据不必是多行记录，合并单元格是手动指定的。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -611,4 +611,5 @@ table-view 的所有属性都支持变量，比如下面的例子通过表达式
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `className` 打在宿主 `div.vamis-node`，不是 `<table>`。
+- 编辑器拖格子按 Amis `TableViewPlugin` 的 `regions: body` + td VRenderer 能力简化实现：复用现有 region 拖放，不复制 Amis editor 的单元格 resize / 水平垂直拆分；`trs`/`tds` 也出现在节点树（行 / 单元格）。
 - 文档里带表单开关的 `visibleOn` 示例改成了 page 数据，避免对照打 `/api/mock2/form/saveForm`。

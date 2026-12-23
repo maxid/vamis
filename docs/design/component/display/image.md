@@ -1,8 +1,9 @@
 # Image 图片 · `image` 设计
 
-> 状态：**进行中 90%** · 复杂度：**L 重**
+> 状态：**进行中 95%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/image) · Amis：`/zh-CN/components/image`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 2026-12-24 更新：补 hoverMode（Amis _images.scss 文字效果 + maskColor/fontStyle）与 CRUD/Table 按列聚合多行 enlargeWithGallary 图集。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

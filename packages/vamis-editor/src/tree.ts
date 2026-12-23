@@ -36,7 +36,11 @@ function walk(schema: SchemaNode, path: string): SchemaTreeNode | null {
   const node: SchemaTreeNode = {
     id: objectId(object) || path || 'root',
     type: object.type || 'object',
-    label: labelOf(object),
+    label: /(^|\.)tds\.\d+$/.test(path)
+      ? '单元格'
+      : /(^|\.)trs\.\d+$/.test(path)
+        ? '行'
+        : labelOf(object),
     path,
     schema: object,
     children: [],

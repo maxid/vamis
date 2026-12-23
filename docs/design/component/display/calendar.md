@@ -1,8 +1,9 @@
 # Calendar 日历 · `calendar` 设计
 
-> 状态：**进行中 60%** · 复杂度：**L 重**
+> 状态：**进行中 95%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/calendar) · Amis：`/zh-CN/components/calendar`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 2026-12-24 更新：补日期点选写回（valueFormat||format||X）、change/click/mouseenter/mouseleave 事件、setValue/clear/reset 动作；Amis Calendar 继承 DateControl embed 的行为。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

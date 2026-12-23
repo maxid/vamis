@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./iconfont.css";
 @import "./helpers.css";
 @import "./helpers-width.css";
 @import "./helpers-height.css";
@@ -108,6 +109,9 @@
   --json-rjv-type-size: 11px;
   --json-rjv-type-gap: 4px;
   --json-rjv-type-opacity: 0.8;
+  --json-rjv-icon-size: 15px;
+  --json-rjv-key-modal-font-size: 11px;
+  --image-hover-mask-font-size: 15px;
   --fontSizeBase: 14px;
   --lineHeightBase: 1.5;
   /*
@@ -129,7 +133,7 @@
   --borderRadiusLg: var(--borders-radius-5);
   --borderRadiusFull: 9999px;
   /* 不随浅深色翻转的黑白：色块上的字、图片预览舞台。 */
-  --white: #ffffff;
+  --white: var(--white);
   --black: #000000;
   /* 文字四档：正文 / 次要（标签）/ 辅助（说明、图标）/ 弱（占位、禁用）。 */
   --text-color: var(--colors-neutral-text-2);
@@ -5061,7 +5065,7 @@
     overflow: hidden;
     touch-action: none;
   }
-  /* 渐变色由 PickerFade 运行时写字面 hsla（绕过 lightningcss → #ffffffe6）。这里只定位和 background-size。 */
+  /* 渐变色由 PickerFade 运行时写字面 hsla（绕过 lightningcss → var(--white)e6）。这里只定位和 background-size。 */
   .vamis-picker-fade,
   .vamis-date-sheet__fade,
   .vamis-cal-picker-mask {
@@ -8714,6 +8718,312 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   font-size: var(--image-caption-size);
   color: var(--image-caption-color);
 }
+
+/* Amis _images.scss 的 hoverMode 文字效果（hover-slide / pull-top / scale-* / text-style-1..7）。 */
+.vamis-image-thumb {
+  position: relative;
+}
+.vamis-image-thumb img {
+  transition: all ease-in-out .3s;
+}
+.vamis-image-thumb .mask {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  font-weight: bold;
+  font-size: var(--image-hover-mask-font-size);
+  background-color: rgb(44, 63, 82);
+  color: var(--image-hover-white);
+  transition: all ease-in-out .3s;
+}
+.vamis-image-thumb.hover-slide:hover .mask {
+  opacity: 1;
+  transform: translate(5%, 5%);
+  z-index: 1;
+}
+.vamis-image-thumb.pull-top .mask {
+  opacity: 1;
+}
+.vamis-image-thumb.pull-top img {
+  position: absolute;
+}
+.vamis-image-thumb.pull-top:hover img {
+  transform: translateY(-70%);
+}
+.vamis-image-thumb.scale-center .mask {
+  scale: 0.5;
+}
+.vamis-image-thumb.scale-center .mask span {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+}
+.vamis-image-thumb.scale-center:hover .mask {
+  transform: scale(2);
+  opacity: 1;
+}
+.vamis-image-thumb.scale-center:hover img {
+  transform: scale(0.5);
+}
+.vamis-image-thumb.scale-top img {
+  position: absolute;
+}
+.vamis-image-thumb.scale-top .mask {
+  opacity: 1;
+}
+.vamis-image-thumb.scale-top .mask span {
+  position: absolute;
+  bottom: 5%;
+  left: 5%;
+}
+.vamis-image-thumb.scale-top:hover img {
+  transform: translateY(-50%) scale(0.5);
+}
+.vamis-image-thumb.text-style-1 {
+  overflow: hidden;
+}
+.vamis-image-thumb.text-style-1 .mask {
+  z-index: 1;
+  opacity: 1;
+  background: rgba(48, 133, 163, 0.4);
+}
+.vamis-image-thumb.text-style-1 .mask span {
+  position: absolute;
+  left: 5%;
+  bottom: 5%;
+  transition: all ease-in-out .3s;
+}
+.vamis-image-thumb.text-style-1 img {
+  scale: 1.2;
+  transform: translateX(-5%);
+}
+.vamis-image-thumb.text-style-1:hover .mask {
+  background: rgba(48, 133, 163, 0);
+}
+.vamis-image-thumb.text-style-1:hover .mask span {
+  transform: translateY(-200%);
+}
+.vamis-image-thumb.text-style-1:hover img {
+  transform: translateX(5%);
+}
+.vamis-image-thumb.text-style-2 .mask {
+  opacity: 1;
+  background: transparent;
+}
+.vamis-image-thumb.text-style-2 .mask span {
+  z-index: 1;
+  transition: all ease-in-out .3s;
+}
+.vamis-image-thumb.text-style-2 .mask::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0%;
+  background: linear-gradient(to bottom, rgba(72, 76, 97, 0) 0, rgba(72, 76, 97, .8) 75%);
+  transition: all ease-in-out .3s;
+}
+.vamis-image-thumb.text-style-2:hover .mask::before {
+  height: 100%;
+}
+.vamis-image-thumb.text-style-2:hover .mask span {
+  transform: translateY(-200%);
+}
+.vamis-image-thumb.text-style-3 {
+  overflow: hidden;
+}
+.vamis-image-thumb.text-style-3 .mask {
+  z-index: 1;
+  opacity: 1;
+  background: transparent;
+}
+.vamis-image-thumb.text-style-3 .mask span {
+  position: absolute;
+  top: 10%;
+  transition: all 0.3s ease-in-out;
+}
+.vamis-image-thumb.text-style-3 img {
+  scale: 1.2;
+  transition: all 0.3s ease-in-out;
+}
+.vamis-image-thumb.text-style-3 .mask::before, .vamis-image-thumb.text-style-3 .mask::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  left: 15%;
+  right: 15%;
+  transition: all 0.3s ease-in-out;
+  color: rgba(255, 255, 255, 0.7);
+  opacity: 0;
+}
+.vamis-image-thumb.text-style-3 .mask::before {
+  border-top: 1px solid var(--image-hover-white);
+  border-bottom: 1px solid var(--image-hover-white);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.vamis-image-thumb.text-style-3 .mask::after {
+  border-left: 1px solid var(--image-hover-white);
+  border-right: 1px solid var(--image-hover-white);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+.vamis-image-thumb.text-style-3:hover .mask::before {
+  opacity: 1;
+  transform: scaleX(1.2) translateX(-10%);
+}
+.vamis-image-thumb.text-style-3:hover .mask::after {
+  opacity: 1;
+  transform: scaleY(1.2) translateY(-10%);
+}
+.vamis-image-thumb.text-style-3:hover .mask {
+  background: rgba(48, 133, 163, 0.4);
+}
+.vamis-image-thumb.text-style-3:hover .mask span {
+  top: 20%;
+}
+.vamis-image-thumb.text-style-3:hover img {
+  transform: translateY(10%);
+}
+.vamis-image-thumb.text-style-4 .mask {
+  background: var(--image-hover-white);
+  opacity: 1;
+  left: 0;
+  bottom: 0;
+  top: auto;
+  height: 0!important;
+  transform-origin: bottom;
+  color: var(--image-hover-ink);
+  z-index: 1;
+}
+.vamis-image-thumb.text-style-4 .mask span {
+  display: none;
+}
+.vamis-image-thumb.text-style-4:hover .mask {
+  height: 40%!important;
+}
+.vamis-image-thumb.text-style-4:hover .mask span {
+  display: block;
+}
+.vamis-image-thumb.text-style-5 .mask {
+  opacity: 1;
+  background: rgba(48, 133, 163, 0);
+  z-index: 1;
+}
+.vamis-image-thumb.text-style-5 .mask span {
+  position: relative;
+  bottom: -10%;
+  transition: all 0.3s ease-in-out;
+}
+.vamis-image-thumb.text-style-5 .mask::before {
+  content: "";
+  border: 1px solid var(--image-hover-white);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: 0;
+  height: 0;
+  transition: all 0.3s ease-in-out;
+  opacity: 0;
+}
+.vamis-image-thumb.text-style-5:hover .mask::before {
+  width: 90%;
+  height: 90%;
+  opacity: 1;
+}
+.vamis-image-thumb.text-style-5:hover .mask {
+  background: rgba(48, 133, 163, 0.4);
+}
+.vamis-image-thumb.text-style-5:hover .mask span {
+  bottom: 10%;
+}
+.vamis-image-thumb.text-style-6 .mask {
+  opacity: 1;
+  z-index: 1;
+  background: rgba(48, 133, 163, 0.4);
+}
+.vamis-image-thumb.text-style-6 .mask span {
+  position: absolute;
+  transition: all 0.3s ease-in-out;
+  bottom: 40%;
+}
+.vamis-image-thumb.text-style-6 .mask::before, .vamis-image-thumb.text-style-6 .mask::after {
+  content: "";
+  position: absolute;
+  top: 5%;
+  bottom: 5%;
+  left: 7%;
+  right: 7%;
+  transition: all 0.3s ease-in-out;
+  color: rgba(255, 255, 255, 0.7);
+  opacity: 0;
+}
+.vamis-image-thumb.text-style-6 .mask::before {
+  border-top: 1px solid var(--image-hover-white);
+  border-bottom: 1px solid var(--image-hover-white);
+  transform: scaleX(0);
+}
+.vamis-image-thumb.text-style-6 .mask::after {
+  border-left: 1px solid var(--image-hover-white);
+  border-right: 1px solid var(--image-hover-white);
+  transform: scaleY(0);
+}
+.vamis-image-thumb.text-style-6:hover .mask::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.vamis-image-thumb.text-style-6:hover .mask::after {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.vamis-image-thumb.text-style-6:hover .mask {
+  background: rgba(48, 133, 163, 0);
+}
+.vamis-image-thumb.text-style-6:hover .mask span {
+  bottom: 5%;
+}
+.vamis-image-thumb.text-style-7 .mask {
+  opacity: 1;
+  z-index: 1;
+  background: rgba(48, 133, 163, 0);
+}
+.vamis-image-thumb.text-style-7 .mask span {
+  position: absolute;
+  top: 10%;
+  transition: all 0.3s ease-in-out;
+}
+.vamis-image-thumb.text-style-7 .mask::before, .vamis-image-thumb.text-style-7 .mask::after {
+  content: "";
+  width: 80%;
+  height: 1px;
+  background: var(--image-hover-white);
+  position: absolute;
+  transition: all 0.3s ease-in-out;
+}
+.vamis-image-thumb.text-style-7:hover .mask {
+  background: rgba(48, 133, 163, 0.4);
+}
+.vamis-image-thumb.text-style-7:hover .mask span {
+  top: 20%;
+}
+.vamis-image-thumb.text-style-7:hover .mask::before {
+  transform: rotateZ(45deg);
+}
+.vamis-image-thumb.text-style-7:hover .mask::after {
+  transform: rotateZ(-45deg);
+}
 .vamis-image-gallery {
   position: fixed;
   inset: 0;
@@ -9503,7 +9813,7 @@ html.theme-changing *::after {
   padding: 0 4px;
   border-radius: var(--borderRadiusSm);
   background: var(--input-image-error-bg);
-  color: var(--white);
+  color: var(--image-hover-white);
   font-size: var(--input-image-error-font-size);
   line-height: 15px;
 }
@@ -9518,7 +9828,7 @@ html.theme-changing *::after {
   height: 18px;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.5);
-  color: var(--white);
+  color: var(--image-hover-white);
 }
 .vamis-image-control__remove .vamis-close {
   width: 10px;
@@ -9538,7 +9848,7 @@ html.theme-changing *::after {
   height: 18px;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.5);
-  color: var(--white);
+  color: var(--image-hover-white);
 }
 .vamis-image-control__recrop svg {
   display: block;
@@ -11629,6 +11939,32 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   height: 1em;
   fill: currentColor;
   vertical-align: -0.125em;
+}
+/* Amis Icon 把作者 className（含 text-xl 等行高 helper）挂在图标本身；Vamis 挂在外层 .vamis-node，
+ * Font Awesome 的 .fa line-height:1 会吃掉 helper 行高，这里让直系图标继承 helper 行盒（字与颜色仍继承）。 */
+.vamis-node:is(.text-xs, .text-sm, .text-base, .text-md, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-8xl, .text-9xl) > i.fa,
+.vamis-node:is(.text-xs, .text-sm, .text-base, .text-md, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-8xl, .text-9xl) > i.fas,
+.vamis-node:is(.text-xs, .text-sm, .text-base, .text-md, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-8xl, .text-9xl) > i.far,
+.vamis-node:is(.text-xs, .text-sm, .text-base, .text-md, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-8xl, .text-9xl) > i.fab,
+.vamis-node:is(.text-xs, .text-sm, .text-base, .text-md, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-8xl, .text-9xl) > i.iconfont {
+  line-height: inherit;
+}
+
+/* Amis normalize 的 svg.icon-success / svg.icon-fail 颜色；registerIcon 的 success/fail 直接画 SVG 时也吃。 */
+svg.icon-success {
+  color: var(--colors-success-5);
+}
+svg.icon-fail {
+  color: var(--colors-error-5);
+}
+/* Amis IconUI 的 iconContent：普通块 div（吃满宽度），不是 shrink-wrap 的图标槽。 */
+.vamis-icon-content {
+  display: block;
+  width: 100%;
+}
+.vamis-node:has(> .vamis-icon-content) {
+  display: block;
+  width: 100%;
 }
 /* Amis registerIcon SVG 没有 svg.icon 的 1em；包含块有定宽时跟文字撑开（按钮卡片 plus）。 */
 .vamis-node:has(.vamis-icon-host.is-builtin) {
@@ -14125,7 +14461,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   border: 1px solid transparent;
   border-radius: var(--radius);
   box-shadow: none;
-  color: var(--colors-neutral-text-2);
+  color: var(--image-hover-ink);
   font-size: var(--fontSizeSm);
   font-weight: var(--fontWeightNormal);
   line-height: var(--lineHeightBase);
@@ -14159,7 +14495,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   align-items: center;
   justify-content: center;
   margin-right: var(--gap-sm);
-  color: var(--colors-neutral-text-2);
+  color: var(--image-hover-ink);
   font-size: var(--fontSizeLg);
 }
 .vamis-alert__icon:not(.vamis-alert__icon--custom) {
@@ -14189,7 +14525,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   overflow: visible;
   min-height: 0;
   margin-bottom: var(--gap-xs);
-  color: var(--colors-neutral-text-2);
+  color: var(--image-hover-ink);
   font-size: var(--fontSizeBase);
   font-weight: var(--fontWeightMd);
   line-height: var(--gap-xl);
@@ -14200,7 +14536,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-alert .vamis-alert__content [data-slot='alert-description'] {
   min-height: var(--gap-xl);
-  color: var(--colors-neutral-text-2);
+  color: var(--image-hover-ink);
   font-size: var(--fontSizeSm);
   font-weight: var(--fontWeightNormal);
   line-height: var(--gap-xl);
@@ -14390,10 +14726,10 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-carousel__caption {
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
-  color: var(--white);
+  color: var(--image-hover-white);
 }
 .vamis-carousel__dot {
-  background: var(--white);
+  background: var(--image-hover-white);
   opacity: 0.7;
   border: 0;
   padding: 0;
@@ -14429,7 +14765,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-breadcrumb__item.is-last .vamis-breadcrumb__item-default {
   font-weight: var(--fontWeightMd);
-  color: var(--colors-neutral-text-2);
+  color: var(--image-hover-ink);
 }
 .vamis-breadcrumb__item.is-opened .vamis-breadcrumb__item-default {
   color: var(--primary);
@@ -14438,7 +14774,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-breadcrumb__item-dropdown {
   display: inline;
   cursor: pointer;
-  color: var(--colors-neutral-text-2);
+  color: var(--image-hover-ink);
   text-decoration: none;
 }
 /* Amis 全局 `a` 字号 14/21，dropdown 内 href 项为 a，无 href 项为 span 继承 ul 12/18。 */
@@ -14504,7 +14840,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   box-sizing: border-box;
   vertical-align: middle;
   user-select: none;
-  color: var(--colors-neutral-text-2);
+  color: var(--image-hover-ink);
   background-color: var(--colors-neutral-fill-11);
 }
 .vamis-breadcrumb__dropdown > li:hover {
@@ -14514,6 +14850,9 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--primary);
 }
 
+.vamis-json {
+  position: relative;
+}
 .vamis-json__empty {
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
@@ -14612,6 +14951,204 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-json-node__type.is-boolean {
   color: var(--json-rjv-boolean);
+}
+
+/* Json mutable / 搜索 / 路径复制 / 虚拟化（对齐 react-json-view 的编辑配方，Vamis 扩展显式标注）。 */
+.vamis-json-node__row {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.vamis-json-node__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  vertical-align: top;
+}
+.vamis-json-node__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--json-rjv-expanded);
+  font-size: var(--json-rjv-icon-size);
+  line-height: 1;
+  cursor: pointer;
+}
+.vamis-json-node__action:hover {
+  opacity: 0.8;
+}
+.vamis-json-node__action.vamis-json-node__remove {
+  color: var(--json-rjv-string);
+}
+.vamis-json-node__value.is-clickable {
+  cursor: pointer;
+}
+.vamis-json-node__value.is-matched,
+.vamis-json-node__key.is-matched {
+  background-color: var(--colors-warning-10, rgba(255, 200, 0, 0.18));
+  border-radius: 2px;
+}
+.vamis-json-node__edit {
+  display: flex;
+  align-items: flex-start;
+}
+.vamis-json-node__edit-input {
+  display: inline-block;
+  min-width: 130px;
+  min-height: 44px;
+  margin-right: 4px;
+  padding: 5px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--colors-neutral-fill-9);
+  color: var(--json-rjv-null);
+  font-family: monospace;
+  font-size: var(--fontSizeSm);
+  line-height: 1.5;
+}
+.vamis-json-node__edit-actions {
+  display: inline-flex;
+  align-items: center;
+  color: var(--json-rjv-expanded);
+  font-size: var(--json-rjv-icon-size);
+}
+.vamis-json-node__edit-cancel,
+.vamis-json-node__edit-check {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+}
+.vamis-json-node__edit-cancel {
+  color: var(--json-rjv-string);
+}
+.vamis-json-node__key-modal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  width: 200px;
+  margin: 15px auto 0;
+  padding: 10px;
+  border-radius: 3px;
+  background: var(--colors-neutral-fill-10);
+  color: var(--json-rjv-null);
+  font-family: monospace;
+}
+.vamis-json-node__key-modal-label {
+  margin-left: 2px;
+  margin-bottom: 5px;
+  font-size: var(--json-rjv-key-modal-font-size);
+  color: var(--json-rjv-key);
+}
+.vamis-json-node__key-modal-input-wrap {
+  position: relative;
+}
+.vamis-json-node__key-modal-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--colors-neutral-fill-8);
+  color: var(--json-rjv-null);
+  font-family: monospace;
+  font-size: var(--fontSizeSm);
+}
+.vamis-json-node__key-modal-submit {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--json-rjv-expanded);
+  cursor: pointer;
+}
+.vamis-json-node__key-modal-cancel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 3px 0 3px;
+  background: var(--json-rjv-string);
+  color: var(--json-rjv-key);
+  cursor: pointer;
+}
+.vamis-json-node__virtual-row {
+  padding: 3px 5px 3px var(--json-rjv-indent);
+  border-left: 1px solid var(--json-rjv-object-border);
+}
+.vamis-json-node__virtual {
+  overflow-y: auto;
+}
+.vamis-json-node__virtual-row {
+  height: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.vamis-json-node__virtual-row > .vamis-json-node {
+  padding: 0;
+  border-left: 0;
+  height: 24px;
+  box-sizing: border-box;
+}
+.vamis-json-node__virtual-row .vamis-json-node__value,
+.vamis-json-node__virtual-row .vamis-json-node__key {
+  white-space: nowrap;
+}
+.vamis-json__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 8px;
+}
+.vamis-json__search {
+  width: 180px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--fontSizeSm);
+}
+.vamis-json__search-count {
+  font-size: var(--fontSizeSm);
+  color: var(--text-muted);
+}
+.vamis-json__search-clear {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
 }
 
 /* ---- 皮肤迁出模板（2026-11 第五刀） ---- */
@@ -16998,22 +17535,248 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--text-muted);
 }
 
-.vamis-progress__circle-label {
-  position: absolute;
-  inset: 0;
+/* Amis _images.scss `ImagesField--full`：粘性大图容器 + 300ms 退出滑动 + 右下角 n/total。 */
+.vamis-images-field.is-full {
+  position: relative;
+}
+.vamis-images.is-full {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.vamis-images.is-full .vamis-images__full-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}
+.vamis-images.is-full .vamis-images__item {
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fontSizeBase);
+  background: var(--image-hover-white);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+.vamis-images.is-full .vamis-images__full-item {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transition: all 300ms ease-in-out;
+}
+.vamis-images__full-inner {
+  position: relative;
+  max-width: 100%;
+  max-height: 100vh;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vamis-images__full-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.vamis-images__full-image.is-contain {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+.vamis-images__full-image.is-cover {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.vamis-images__full-index {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: var(--fontSizeXs);
+  z-index: 10;
+  pointer-events: none;
+}
+.vamis-images-slide-left-enter-active,
+.vamis-images-slide-left-leave-active,
+.vamis-images-slide-right-enter-active,
+.vamis-images-slide-right-leave-active {
+  transition: all 300ms ease-in-out;
+}
+.vamis-images-slide-left-enter-from,
+.vamis-images-slide-left-enter-to,
+.vamis-images-slide-right-enter-from,
+.vamis-images-slide-right-enter-to {
+  opacity: 1;
+  transform: translateX(0);
+}
+.vamis-images-slide-left-leave-active,
+.vamis-images-slide-right-leave-active {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.vamis-images-slide-left-leave-to {
+  opacity: 0;
+  transform: translateX(-100%);
+}
+.vamis-images-slide-right-leave-to {
+  opacity: 0;
+  transform: translateX(100%);
+}
+/* Amis Images sortType：容器内图片去掉边框与内边距，按 generateTranslate 绝对定位。 */
+.vamis-images__sort {
+  position: relative;
+}
+.vamis-images__sort .vamis-image-field {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  display: flex;
+}
+.vamis-images__sort .vamis-image {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vamis-images__sort .vamis-image-thumbWrap,
+.vamis-images__sort .vamis-image-thumb {
+  width: 100%;
+  height: 100%;
+}
+
+.vamis-progress__circle {
+  position: relative;
+  width: 100%;
+}
+.vamis-progress__circle-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  white-space: normal;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  color: var(--progress-line-color);
+  font-size: var(--fontSizeSm);
   line-height: var(--lineHeightBase);
 }
 
 .vamis-status {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  flex-direction: row;
+  align-items: center;
+  vertical-align: middle;
+  white-space: nowrap;
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
 }
+/* 对齐 Amis _status.scss：图标 14px、label 12px + 左 4px，颜色由图标 / 状态决定。 */
+.vamis-status__icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  font-size: var(--fontSizeBase);
+  line-height: normal;
+}
+.vamis-status__icon.vamis-icon-svg svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  position: relative;
+  top: 0;
+  vertical-align: unset;
+}
+.vamis-status__icon.icon,
+.vamis-status__icon svg.icon {
+  fill: currentColor;
+}
+.vamis-status__icon .icon-success,
+.vamis-status__icon.icon-success {
+  color: var(--colors-success-5);
+}
+.vamis-status__icon .icon-fail,
+.vamis-status__icon.icon-fail {
+  color: var(--colors-error-5);
+}
+.vamis-status__icon .icon-warning,
+.vamis-status__icon.icon-warning {
+  color: var(--colors-warning-5);
+}
+.vamis-status__icon .icon-schedule,
+.vamis-status__icon.icon-schedule {
+  color: var(--colors-neutral-fill-2);
+}
+.vamis-status__label {
+  font-size: var(--fontSizeSm);
+  margin-left: 4px;
+  line-height: var(--lineHeightBase);
+}
+.vamis-status__label.is-success {
+  color: var(--colors-success-5);
+}
+.vamis-status__label.is-fail {
+  color: var(--colors-error-5);
+}
+.vamis-status__label.is-warning,
+.vamis-status__label.is-pending {
+  color: var(--colors-warning-5);
+}
+.vamis-status__label.is-schedule {
+  color: var(--colors-neutral-fill-2);
+}
 .vamis-status__empty {
   color: var(--text-muted);
+}
+/* Amis Status 的 pending 不是字体图标：30×10 双圆点来回滚动（_status.scss）。 */
+.vamis-status__icon.is-rolling {
+  width: 30px;
+  height: 10px;
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+  flex: none;
+}
+.vamis-status__icon.is-rolling::before,
+.vamis-status__icon.is-rolling::after {
+  content: '';
+  display: inline-block;
+  border: 5px solid var(--colors-error-5);
+  border-radius: 500px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  animation: vamis-status-rolling-red 2s infinite;
+}
+.vamis-status__icon.is-rolling::after {
+  border-color: var(--colors-brand-5);
+  left: 20px;
+  animation-name: vamis-status-rolling-blue;
+}
+@keyframes vamis-status-rolling-red {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(20px); }
+  100% { transform: translateX(0); }
+}
+@keyframes vamis-status-rolling-blue {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-20px); }
+  100% { transform: translateX(0); }
 }
 
 .vamis-operation__empty {

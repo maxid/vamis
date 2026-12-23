@@ -1,8 +1,9 @@
 # TableView 表格视图 · `table-view` 设计
 
-> 状态：**进行中 65%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/table-view) · Amis：`/zh-CN/components/table-view`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 2026-12-24 更新：编辑器支持 trs[].tds[].body 节点树与空单元格占位拖入（路径 trs.N.tds.M.body.K）；不复制 Amis editor 的单元格 resize/拆分。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

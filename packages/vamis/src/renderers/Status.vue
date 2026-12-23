@@ -1,31 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { filterTpl, resolveIcon, type SchemaObject } from '@vamis/core'
+import { filterTpl, type SchemaObject } from '@vamis/core'
 import IconMark from './IconMark.vue'
+import { resolveVamisIcon } from '../icon-registry'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const data = computed(() => props.data || {})
 
-/** 对齐 Amis StatusField defaultProps：map 有 0/1 图标，labelMap 没有数字键，boolean/0/1 只画图标。 */
-const DEFAULTS: Record<string, { label: string; icon: string; color: string }> = {
-  '0': { label: '', icon: 'fail', color: 'var(--destructive)' },
-  '1': { label: '', icon: 'success', color: 'var(--success)' },
-  success: { label: '成功', icon: 'success', color: 'var(--success)' },
-  pending: { label: '运行中', icon: 'rolling', color: 'var(--primary)' },
-  queue: { label: '排队中', icon: 'warning', color: 'var(--warning)' },
-  schedule: { label: '调度中', icon: 'schedule', color: 'var(--info)' },
-  fail: { label: '失败', icon: 'fail', color: 'var(--destructive)' },
-  warning: { label: '警告', icon: 'warning', color: 'var(--warning)' },
-  info: { label: '信息', icon: 'info', color: 'var(--info)' },
+/**
+ * 对齐 Amis 6.13.0 `StatusField.defaultProps`：map 有 0/1 与 5 个状态图标，
+ * labelMap 只有成功 / 运行中 / 失败 / 排队中 / 调度中。图标名走 Amis registerIcon 表。
+ */
+const DEFAULT_MAP: Record<string, string> = {
+  '0': 'svg-fail',
+  '1': 'svg-success',
+  success: 'svg-success',
+  pending: 'rolling',
+  fail: 'svg-fail',
+  queue: 'svg-warning',
+  schedule: 'svg-schedule',
 }
-const ICONS: Record<string, string> = {
-  success: 'fa fa-check-circle',
-  fail: 'fa fa-times-circle',
-  warning: 'fa fa-exclamation-circle',
-  rolling: 'fa fa-spinner',
-  schedule: 'fa fa-clock',
-  info: 'fa fa-info-circle',
-  'fa fa-times-circle': 'fa fa-times-circle',
+const DEFAULT_LABEL_MAP: Record<string, string> = {
+  success: '成功',
+  pending: '运行中',
+  fail: '失败',
+  queue: '排队中',
+  schedule: '调度中',
 }
 
 const raw = computed(() => {
@@ -64,31 +64,67 @@ const label = computed(() => {
   if (labelMap && typeof labelMap === 'object' && key.value in (labelMap as Record<string, unknown>)) {
     return filterTpl(String((labelMap as Record<string, unknown>)[key.value]), data.value)
   }
-  return DEFAULTS[key.value]?.label ?? (raw.value == null || raw.value === '' ? '' : key.value)
+  if (key.value in DEFAULT_LABEL_MAP) return DEFAULT_LABEL_MAP[key.value]
+  // Amis Status：未命中 icon 也没有 label 时画 placeholder，不把原始值当 label。
+  return ''
 })
-const icon = computed(() => {
+
+/** Amis Status 先把 `svg-xxx` 拆成 registerIcon 名 + className `icon`；不一致的保留原串。 */
+const iconRaw = computed(() => {
   const customIcon = custom.value?.icon
-  if (customIcon != null) return resolveIcon(String(customIcon), { vendor: 'fa' })
+  if (customIcon != null) return filterTpl(String(customIcon), data.value)
   const map = props.schema.map
-  const mapped = map && typeof map === 'object' ? (map as Record<string, unknown>)[key.value] : undefined
-  if (mapped != null) return resolveIcon(String(mapped), { vendor: 'fa' })
-  const def = DEFAULTS[key.value]?.icon
-  return def ? resolveIcon(ICONS[def] || def, { vendor: 'fa' }) : null
+  const mapped =
+    map && typeof map === 'object' && key.value in (map as Record<string, unknown>)
+      ? (map as Record<string, unknown>)[key.value]
+      : undefined
+  if (mapped != null) return filterTpl(String(mapped), data.value)
+  return DEFAULT_MAP[key.value] || ''
 })
-const color = computed(() => {
-  const customColor = custom.value?.color
-  if (customColor != null) return String(customColor)
-  return DEFAULTS[key.value]?.color
+const iconParts = computed(() => {
+  const icon = iconRaw.value
+  if (!icon) return { name: '', className: '', tone: '' }
+  const match = /\bsvg-([^\s|$]+)\b/.exec(icon)
+  if (match) {
+    return { name: match[1], className: 'icon', tone: match[1] }
+  }
+  return { name: icon, className: icon, tone: '' }
 })
+const iconResolved = computed(() => {
+  const name = iconParts.value.name
+  if (!name || name === 'rolling') return null
+  return resolveVamisIcon(name)
+})
+const rolling = computed(() => iconParts.value.name === 'rolling')
+const tone = computed(() => {
+  const known = (value: string) =>
+    value === 'success' || value === 'fail' || value === 'warning' || value === 'schedule'
+      ? value
+      : ''
+  const fromSvg = known(iconParts.value.tone)
+  if (fromSvg) return fromSvg
+  if (rolling.value) return 'pending'
+  return known(iconParts.value.name)
+})
+const customColor = computed(() => (custom.value?.color != null ? filterTpl(String(custom.value.color), data.value) : undefined))
 const className = computed(() => (custom.value?.className != null ? String(custom.value.className) : ''))
 const placeholder = computed(() => String(props.schema.placeholder ?? '-'))
-const empty = computed(() => !label.value && !icon.value)
+const empty = computed(() => !label.value && !iconRaw.value)
 </script>
 
 <template>
-  <span class="vamis-status inline-flex items-center gap-1" :class="className" :style="color ? { color } : undefined">
-    <IconMark v-if="icon" :icon="icon" img-class="inline-block size-3.5" />
-    <span v-if="label">{{ label }}</span>
+  <span
+    class="vamis-status"
+    :class="[className, key !== '' && !empty ? `vamis-status--${key}` : '']"
+    :style="customColor ? { color: customColor } : undefined"
+  >
+    <i v-if="rolling" class="vamis-status__icon is-rolling rolling" aria-hidden="true" />
+    <IconMark
+      v-else-if="iconResolved"
+      :icon="iconResolved"
+      img-class="vamis-status__icon"
+    />
+    <span v-if="label" class="vamis-status__label" :class="tone ? `is-${tone}` : ''">{{ label }}</span>
     <span v-else-if="empty" class="vamis-status__empty">{{ placeholder }}</span>
   </span>
 </template>

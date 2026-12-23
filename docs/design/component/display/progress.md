@@ -1,8 +1,9 @@
 # Progress 进度条 · `progress` 设计
 
-> 状态：**进行中 85%** · 复杂度：**L 重**
+> 状态：**进行中 95%** · 复杂度：**L 重**
 > 文档：[/components/progress](/components/progress) · Amis 文档：`/zh-CN/components/progress`
 > 盘点日期：2026-11-18；自动从 Amis 6.13.0 源码、Vamis 注册表与组件 TODO 提取；边界优先结构已统一，人工设计取舍待补。
+> 2026-12-24 更新：圆/仪表盘按 rc-progress 3.4.2 Circle 精确几何（radius、gapPosition 四向、round cap dashoffset、0% opacity）、圆轴线宽=strokeWidth×10、标签 12px；threshold 依 Amis 源码仅 line 分支消费。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 1. 边界与优先级（先读）
 

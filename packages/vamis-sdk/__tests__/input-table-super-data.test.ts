@@ -88,7 +88,7 @@ describe('InputTable canAccessSuperData', () => {
     await nextTick()
     expect(tableInput(host)?.value).toBe('123')
     const status = host.querySelector('.vamis-input-table .vamis-status')
-    expect(status?.getAttribute('style') || '').toContain('destructive')
+    expect(status?.querySelector('svg.icon-fail')).toBeTruthy()
     expect(statusText(host)).not.toBe('-')
   })
 
@@ -118,7 +118,7 @@ describe('InputTable canAccessSuperData', () => {
     await nextTick()
     expect(tableInput(host)?.value).toBe('123')
     const status = host.querySelector('.vamis-input-table .vamis-status')
-    expect(status?.getAttribute('style') || '').toContain('destructive')
+    expect(status?.querySelector('svg.icon-fail')).toBeTruthy()
     expect(statusText(host)).not.toBe('-')
   })
 
@@ -155,12 +155,10 @@ describe('InputTable canAccessSuperData', () => {
     expect(tableInput(host)?.value).toBe('123')
 
     const status = host.querySelector('.vamis-input-table .vamis-status')
-    expect(status?.getAttribute('style') || '').toContain('destructive')
+    expect(status?.querySelector('svg.icon-fail')).toBeTruthy()
     host.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click()
     await vi.waitFor(() => {
-      expect(host.querySelector('.vamis-input-table .vamis-status')?.getAttribute('style') || '').toContain(
-        'success',
-      )
+      expect(host.querySelector('.vamis-input-table .vamis-status svg.icon-success')).toBeTruthy()
     })
   })
 })

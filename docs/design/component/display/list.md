@@ -1,8 +1,9 @@
 # List 列表 · `list` 设计
 
-> 状态：**进行中 90%** · 复杂度：**XL 特重**
+> 状态：**进行中 95%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/list) · Amis：`/zh-CN/components/list`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
+> 2026-12-24 更新：补 list-item-field quickEdit（QuickEditHost/CopyableHost/RowValueHost）、未提交栏与 submitQuickEdit 动作；CRUD mode:list 有 listItem 时改走 List 并接回 quickSaveApi / quickSaveItemApi。验证见 [display-highcoverage 验证规格](../../../superpowers/specs/component/display/2026-12-24-display-highcoverage-verify.md)。
 
 ## 0. 一页结论
 

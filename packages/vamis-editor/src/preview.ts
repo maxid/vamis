@@ -85,8 +85,15 @@ export function injectRegionPlaceholders(
       }
       return
     }
-    // Tabs / Steps 这类没有 type 的条目本身不在 renderer registry 里，但 body 是合法区域。
-    if (!node.type && Array.isArray(node.body) && node.body.length === 0 && editorNode) {
+    // TableView 单元格（trs.N.tds.M）支持把组件拖进格子；没有 body 也补占位。
+    if (!node.type && /(^|\.)tds\.\d+$/.test(path) && editorNode) {
+      if (node.body == null || (Array.isArray(node.body) && node.body.length === 0)) {
+        const placeholder = createPlaceholder(path, 'body', '单元格')
+        ensureArray(node, 'body').push(placeholder)
+        inserted.push({ path, region: 'body', label: '单元格' })
+      }
+    } else if (!node.type && Array.isArray(node.body) && node.body.length === 0 && editorNode) {
+      // Tabs / Steps 这类没有 type 的条目本身不在 renderer registry 里，但 body 是合法区域。
       const placeholder = createPlaceholder(path, 'body', '内容区')
       node.body.push(placeholder)
       inserted.push({ path, region: 'body', label: '内容区' })

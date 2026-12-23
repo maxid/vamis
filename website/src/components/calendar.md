@@ -5,8 +5,8 @@ outline: deep
 
 # Calendar 日历日程
 
-::: info 实现进度 88% · 进行中
-文档主路径已对齐：`value`、`schedules`、默认色循环、`largeMode` 跨日连条与格子样式、年/月滚轮、点击日程点弹出内容、`todayActiveStyle`。月历与 `input-date` 共用 `DateCalendarPanel`（对齐 Amis Calendar extends DateControlRenderer）。面板色走 `--cal-*`（深色跟 Select 菜单）。缺 change/click 事件与 setValue。
+::: info 实现进度 95% · 进行中
+文档主路径已对齐：`value`、`schedules`、默认色循环、`largeMode` 跨日连条与格子样式、年/月滚轮、点击日程点弹出内容、`todayActiveStyle`。月历与 `input-date` 共用 `DateCalendarPanel`（对齐 Amis Calendar extends DateControlRenderer）。2026-12-24 补点日期写回 `valueFormat || format || 'X'`（默认 unix 秒）、`change` / `click` / `mouseenter` / `mouseleave` 事件（参数 `value`，有 `name` 时同时落该字段）及 `setValue`（`componentId` / `id`）/ `clear` / `reset` 组件动作。面板色走 `--cal-*`（深色跟 Select 菜单）。
 :::
 
 日历里展示日程。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -192,5 +192,6 @@ schedules:
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 不是表单项日期选择器，只做展示月历。click/change 事件、`setValue` 未接。
+- Calendar 在 Amis 里挂在 InputDate embed 上；Vamis 独立渲染 `DateCalendarPanel`，但事件 / 写值格式与 `DateControl.handleChange / handleClick / setData` 对齐：`change`、`click`、`mouseenter`、`mouseleave`，组件动作 `setValue` / `clear` / `reset`。
+- Vamis 仍是紧凑月历（240px；Amis `.rdt` 242px）、`largeMode` 格子高度与条数有差、全局移动字号与深色色阶不同，已写入验证规格差异表。
 - Amis 同 type 挂在 InputDate embed 上。Vamis 用同一套周一 7 列紧凑月历（不用 helper `grid-cols-7`，那个 class 实际是 6 列）。顶栏用 SVG 箭头；点「2021年 / 12月」切年、月。窄屏是 取消/确认 滚轮：选月是「选择年月」两年列、当前项居中、无滚动条、上下渐浅。`largeMode` 跨日连条；点击日程点或放大格弹出内容。Calendar 默认没有时/分列（那是 `input-datetime`）。

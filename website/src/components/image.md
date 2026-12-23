@@ -5,8 +5,8 @@ outline: deep
 
 # Image 图片
 
-::: info 实现进度 90% · 进行中
-主路径：`src` / `name`、标题与说明、缩略图 `thumbMode` / `thumbRatio`、高宽、`h-stretch` 宽度吃满父级、原图模式、`enlargeAble` 放大预览、`originalSrc`、`href`、`clickAction`、click / mouseenter / mouseleave、`preview` / `zoom`、放大工具栏（白底 40px SVG，关闭钮左滑 tooltip）。缺 CRUD 行内图集 `enlargeWithGallary`、`hoverMode`、`themeCss`。
+::: info 实现进度 95% · 进行中
+主路径：`src` / `name`、标题与说明、缩略图 `thumbMode` / `thumbRatio`、高宽、`h-stretch` 宽度吃满父级、原图模式、`enlargeAble` 放大预览、`originalSrc`、`href`、`clickAction`、click / mouseenter / mouseleave、`preview` / `zoom`、放大工具栏（白底 40px SVG，关闭钮左滑 tooltip）。2026-12-24 补 `hoverMode`（Amis `_images.scss` 的 hover-slide / pull-top / scale-* / text-style-1..7 蒙层文字效果 + `maskColor` / `fontStyle`）与 CRUD/Table 跨行 `enlargeWithGallary` 图集聚合。余 `themeCss` 全局任务、全局色盘 / 文档壳差异。
 :::
 
 `image` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -404,5 +404,5 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - `thumbMode: h-stretch` 是 Vamis 增强：按高度拉伸、宽度吃满。
-- **未接** `enlargeWithGallary`：CRUD / Table 放大不收集行内其它图片。
-- **未接** `hoverMode`、`themeCss`。
+- 已接 `enlargeWithGallary`：CRUD table（及 Table 同路径）点击某个 Image 时按列聚合当前页各行的图片，`enlargeWithGallary: false` 时回落单图 / 本组图集；`hoverMode` 已按 Amis `_images.scss` 移植，蒙层替代图下标题（与 Amis 一致）。
+- 仍余 `themeCss` 全局任务、基础 Image 根盒有 ±6px 高度差（Amis `Image` padding/border 配方）、全局深色 / 移动字阶差，见验证规格差异表。

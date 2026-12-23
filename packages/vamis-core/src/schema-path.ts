@@ -107,6 +107,13 @@ export function childCollections(schema: SchemaObject): { key: string; nodes: Sc
   if (schema.filter != null) {
     collections.push({ key: 'filter', nodes: asArray(schema.filter) })
   }
+  // TableView：trs[].tds[].body 也是可编辑区。路径仍按 key.index 对展开（trs.0.tds.0.body.0）。
+  if (schema.type === 'table-view' && Array.isArray(schema.trs)) {
+    collections.push({ key: 'trs', nodes: asArray(schema.trs) })
+  }
+  if (schema.type == null && Array.isArray(schema.tds)) {
+    collections.push({ key: 'tds', nodes: asArray(schema.tds) })
+  }
   return collections
 }
 
