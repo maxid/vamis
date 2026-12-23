@@ -1,6 +1,6 @@
 # PaginationWrapper 分页容器 · `pagination-wrapper` 设计
 
-> 状态：**进行中 65%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/pagination-wrapper) · Amis：`/zh-CN/components/pagination-wrapper`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -41,7 +41,8 @@ PaginationWrapper 是**客户端分页容器**：从 inputName 取数组、按 p
 | `outputName` | 输出对象 | 已接 |
 | `perPage` / `position` | 分页 | 已接 |
 | `body` | 内容 | 已接 |
-| 远程/URL 同步 | 目标 | 非目标/未接 |
+| 远程/URL 同步 | 目标 | 非目标/未接
+| page 夹取 | Amis `PaginationStore.switchTo` 不夹取 | 已对齐（去掉旧 clamp，SDK 回归） | |
 
 ## 4. 架构
 
@@ -62,7 +63,7 @@ Pagination pageChange → page/perPage → 重新切片
 
 ## 6. 缺口
 
-深色/窄屏；远程/URL 同步非目标；perPage 变化 page 重置策略需确认。
+2026-12-23 双站核：删旧 page clamp、确认 perPage 不重置 page；双站截图/盒模型与差异见 [验证规格](../../../superpowers/specs/component/layout/2026-12-23-longtail-batch2-verify.md)；余 themeCss（全局）、Pagination 原语高度差与各站 mock 数据量差；CRUD `loadDataOnce` 已实现（非本组件缺口）。
 
 ## 7. 验收
 

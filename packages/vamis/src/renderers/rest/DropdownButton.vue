@@ -188,6 +188,7 @@ onBeforeUnmount(() => {
       :disabled="disabled"
       :class="[
         schema.block === true ? 'w-full' : '',
+        !showLabel ? 'vamis-dropdown-button__btn--icon-only' : '',
         resolveClassName(schema.btnClassName, data),
       ]"
       @click="onToggle"

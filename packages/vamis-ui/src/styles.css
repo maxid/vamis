@@ -8373,7 +8373,21 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   opacity: 1;
 }
 .vamis-caret--dropdown {
-  margin-left: var(--gap-sm);
+  /* Button 自身有 4px column-gap；Amis carets 外置 8px（m-r-xs 4 + 间隙 4）→ 这里补 4。 */
+  margin-left: var(--gap-xs);
+}
+[data-vamis-dropdown-button] > button {
+  padding-top: var(--gap-xs);
+  padding-bottom: var(--gap-xs);
+}
+/* Amis dropdown 的 `fa fa-*` 图标是字形自然宽（ellipsis-v 只有 3.5px），不要套 16px 方盒。 */
+[data-vamis-dropdown-button] > button > i[class*='fa'] {
+  width: auto;
+  height: auto;
+}
+/* Amis Icon 始终带 m-r-xs（4px）；没有 label 时 Vamis Button 的 gap 不存在，补回。 */
+[data-vamis-dropdown-button] > button.vamis-dropdown-button__btn--icon-only > i[class*='fa'] {
+  margin-right: var(--gap-xs);
 }
 .vamis-caret--dropdown svg {
   transform: rotate(90deg);
