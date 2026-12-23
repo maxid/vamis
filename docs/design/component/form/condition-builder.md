@@ -1,6 +1,6 @@
 # ConditionBuilder 条件组合 · `condition-builder` 设计
 
-> 状态：**进行中 35%** · 复杂度：**XL 特重**
+> 状态：**进行中 60%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/condition-builder) · Amis：`/zh-CN/components/form/condition-builder`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -149,3 +149,5 @@ opsFor(field) 过滤操作符；fieldOptions(field) 决定 select/Input
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 35%→60%。Amis 值格式 `{conjunction, not?, children:[{left:{type:"field",field},op,right}|group]}`、任意嵌套组、且/或/非、按字段类型过滤操作符（文本/数字/日期/时间/日期时间/下拉/布尔）、数字/范围/原生日期时间/多选下拉/布尔开关控件、增删规则/组、`addBtnVisibleOn` / `addGroupBtnVisibleOn`、基础公式值编辑器、clear/reset/setValue。未接：远程 `source`、`showIf`/`formulaForIf`、拖拽、搜索、`builderMode:simple`、`selectMode`。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

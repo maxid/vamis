@@ -281,6 +281,14 @@ const staticText = computed(() => {
   const name = props.schema.name
   const raw = name ? field.getValue(String(name)) : undefined
   if (raw == null || raw === '') return ''
+  if (
+    props.schema.type === 'location-picker' &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    typeof (raw as Record<string, unknown>).address === 'string'
+  ) {
+    return String((raw as Record<string, unknown>).address)
+  }
   return String(raw)
 })
 const staticPlaceholder = computed(() =>

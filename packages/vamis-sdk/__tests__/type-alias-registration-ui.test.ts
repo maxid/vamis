@@ -64,6 +64,7 @@ describe('遗漏的 Amis type / alias 注册', () => {
           name: 'region',
           label: '地区',
           placeholder: '请选择',
+          onlyLeaf: true,
           options: regionOptions,
         },
         { type: 'tpl', tpl: '值:${region}' },

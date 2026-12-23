@@ -5,8 +5,8 @@ outline: deep
 
 # MatrixCheckboxes 矩阵勾选
 
-::: warning 实现进度 40% · 进行中
-已注册，行列数据精简
+::: warning 实现进度 70% · 进行中
+对齐 Amis 6.13.0 二维值 `matrix[列][行] = {...column,...row,checked}`（不再是 `row-col` 字符串）；`multiple`、`singleSelectMode: cell/row/column`、`xCheckAll`/`yCheckAll` 及列/行半选、`rowLabel`/行描述、`source` 远程 rows/columns、change 事件、clear/reset/setValue/reload 动作。
 :::
 
 `matrix-checkboxes` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -648,3 +648,8 @@ row 模式，每行只能单选某个单元格
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：已注册，行列数据精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 双站点击单元格、点击列头半选全选后矩阵 checked 布尔布局逐项一致；单选取 cell 模式保持仅一个 checked。source 走共享 `requestApi`。
+- 差异/未接：Amis `Table` 自动列宽（本实现首列约宽 15px，内部 checkbox 盒 16×16 vs Amis 24×21 容器含行高）；移动端未做专用顶栏/滚动布局；`source` 对 data 变化自动 reload 未完整对齐（仅挂载与 source 变化时请求）。

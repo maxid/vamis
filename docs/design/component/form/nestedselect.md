@@ -1,6 +1,6 @@
 # NestedSelect 级联选择 · `nested-select` 设计
 
-> 状态：**进行中 48%** · 复杂度：**L 重**
+> 状态：**进行中 75%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/nested-select) · Amis：`/zh-CN/components/form/nested-select`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -133,3 +133,5 @@ pick(leaf) → selected=[value] + close
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 48%→75%。多列级联单选/多选、`source` 数据域与远程、`searchable`、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade`、`checkAll`、`clearable`、change 事件与 clear/reset/setValue；`cascader-select` 同渲染器。桌面多列宽度按 Amis `width/treeDepth`；移动端仍用桌面 Overlay 多列（未复刻 PopUp Cascader 滚轮），`maxTagCount` / `overflowTagPopover` 未接。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

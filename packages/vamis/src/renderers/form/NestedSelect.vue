@@ -1,122 +1,600 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Button, VamisCaret } from '@vamis/ui'
-import { disableComboUniqueOptions, resolveClassName, useData, type SchemaObject } from '@vamis/core'
-import { useComboUnique, useFieldValue, useForm } from '../../formContext'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
+import { Checkbox, VamisCaret, VamisClear, VamisIcon } from '@vamis/ui'
+import {
+  filterTpl,
+  resolveClassName,
+  useData,
+  useEnv,
+  useScoped,
+  type OptionItem,
+  type SchemaObject,
+} from '@vamis/core'
+import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
-import { dumpJoined, normalizeOptions, optionValuesEqual, parseJoined, type OptionItem } from '../../options'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import { useOptionsControl } from '../../optionsControl'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const data = useData()
 const form = useForm()
+const data = useData()
+const env = useEnv()
+const scoped = useScoped()
 const fieldApi = useFieldValue(() => props.schema)
-const comboUnique = useComboUnique()
+const schemaRef = toRef(props, 'schema')
+const disabledRef = toRef(props, 'disabled')
+const ctl = useOptionsControl(schemaRef, disabledRef)
+
 const rootEl = ref<HTMLElement | null>(null)
-const open = ref(false)
+const triggerEl = ref<HTMLElement | null>(null)
+const searchEl = ref<HTMLInputElement | null>(null)
 const path = ref<OptionItem[]>([])
-const tree = computed(() => {
-  const nodes = normalizeOptions(props.schema.options)
-  const name = props.schema.name ? String(props.schema.name) : ''
-  if (props.schema.unique !== true || !comboUnique || !name) return nodes
-  return disableComboUniqueOptions(nodes, comboUnique.usedValues(name))
-})
-const columns = computed(() => {
-  const cols: OptionItem[][] = [tree.value]
-  let nodes = tree.value
-  for (const node of path.value) {
-    const hit = nodes.find((item) => optionValuesEqual(item.value, node.value))
-    if (!hit?.children?.length) break
-    cols.push(hit.children)
-    nodes = hit.children
+let focusTimer: ReturnType<typeof setTimeout> | undefined
+
+const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
+const locked = computed(() => props.disabled === true || props.schema.disabled === true)
+const multiple = computed(() => props.schema.multiple === true)
+const cascade = computed(() => props.schema.cascade === true)
+const withChildren = computed(() => props.schema.withChildren === true)
+const onlyChildren = computed(() => props.schema.onlyChildren === true)
+const onlyLeaf = computed(() => props.schema.onlyLeaf === true)
+const searchable = computed(() => props.schema.searchable === true)
+const checkAllEnabled = computed(() => props.schema.checkAll !== false)
+const hideNodePathLabel = computed(() => props.schema.hideNodePathLabel === true)
+const clearable = computed(() => props.schema.clearable === true)
+const valueField = computed(() => ctl.config.value.valueField || 'value')
+const labelField = computed(() => ctl.config.value.labelField || 'label')
+const tree = computed<OptionItem[]>(() => ctl.options.value)
+const rawValue = computed(() => (name.value ? fieldApi.getValue(name.value) : props.schema.value))
+const selected = computed<OptionItem[]>(() => ctl.selected.value)
+const hasValue = computed(() => selected.value.length > 0)
+const isOpen = computed(() => ctl.open.value)
+const keyword = computed(() => ctl.keyword.value)
+const menuClass = computed(() => resolveClassName(props.schema.menuClassName, data.value))
+const treeDepth = computed(() => {
+  const depth = (items: OptionItem[]): number => {
+    if (!items.length) return 0
+    return Math.max(...items.map((item) => (Array.isArray(item.children) && item.children.length ? 1 + depth(item.children) : 1)))
   }
-  return cols.filter((col) => col.length)
+  return Math.max(depth(tree.value), 1)
 })
-const selected = computed({
-  get: () => parseJoined(props.schema.name ? fieldApi.getValue(props.schema.name) : '', false, true),
-  set: (values: unknown[]) => props.schema.name && fieldApi.setValue(props.schema.name, dumpJoined(values, false, true)),
+const columnWidth = computed(() => {
+  const host = rootEl.value?.clientWidth || 0
+  return host > 0 ? host / treeDepth.value : 160
 })
-const label = computed(() => {
-  if (path.value.length) return path.value.map((item) => item.label).join(' / ')
-  const value = selected.value[0]
-  return value == null || value === '' ? props.schema.placeholder || '请选择' : String(value)
+const placeholderText = computed(() =>
+  filterTpl(String(props.schema.placeholder || env.translate('Select.placeholder')), data.value),
+)
+const noResultsText = computed(() => {
+  const raw = props.schema.noResultsText
+  return raw != null ? String(raw) : env.translate('noResult')
 })
 
-function pick(item: OptionItem, depth: number) {
-  if (item.disabled && !item.children?.length) return
-  path.value = [...path.value.slice(0, depth), item]
-  if (item.children?.length) return
-  if (item.disabled) return
-  selected.value = [item.value]
-  open.value = false
+// ---------- tree helpers ----------
+function sameOption(a: OptionItem | undefined | null, b: OptionItem | undefined | null): boolean {
+  if (!a || !b) return false
+  return String(a.value) === String(b.value)
+}
+function includesOption(list: OptionItem[], option: OptionItem): boolean {
+  return list.some((item) => sameOption(item, option))
+}
+function flattenTree(list: OptionItem[]): OptionItem[] {
+  const out: OptionItem[] = []
+  const walk = (items: OptionItem[]) => {
+    for (const item of items) {
+      out.push(item)
+      if (Array.isArray(item.children) && item.children.length) walk(item.children)
+    }
+  }
+  walk(list)
+  return out
+}
+function flattenLeaves(list: OptionItem[]): OptionItem[] {
+  const out: OptionItem[] = []
+  const walk = (items: OptionItem[]) => {
+    for (const item of items) {
+      if (Array.isArray(item.children) && item.children.length) walk(item.children)
+      else out.push(item)
+    }
+  }
+  walk(list)
+  return out
+}
+function findNode(list: OptionItem[], value: unknown): OptionItem | undefined {
+  return flattenTree(list).find((item) => String(item.value) === String(value))
+}
+function findAncestors(list: OptionItem[], target: OptionItem): OptionItem[] {
+  const trail: OptionItem[] = []
+  const walk = (items: OptionItem[]): boolean => {
+    for (const item of items) {
+      if (sameOption(item, target)) return true
+      if (Array.isArray(item.children) && item.children.length) {
+        trail.push(item)
+        if (walk(item.children)) return true
+        trail.pop()
+      }
+    }
+    return false
+  }
+  walk(list)
+  return trail
+}
+function findParent(list: OptionItem[], target: OptionItem): OptionItem | undefined {
+  const trail = findAncestors(list, target)
+  return trail.length ? trail[trail.length - 1] : undefined
+}
+function pathLabels(option: OptionItem): string[] {
+  const node = findNode(tree.value, option.value) || option
+  const ancestors = findAncestors(tree.value, node)
+  if (hideNodePathLabel.value) return [String(node.label)]
+  return [...ancestors.map((item) => String(item.label)), String(node.label)]
+}
+function optionLabel(option: OptionItem): string {
+  return pathLabels(option).join(' / ')
+}
+function isParent(option: OptionItem): boolean {
+  return Array.isArray(option.children) && option.children.length > 0
+}
+function allChecked(options: OptionItem[]): boolean {
+  return options.every((option) => {
+    if ((withChildren.value || onlyChildren.value) && option.children?.length) {
+      return allChecked(option.children)
+    }
+    return includesOption(selected.value, option)
+  })
+}
+function partialChecked(options: OptionItem[]): boolean {
+  return options.some((option) => {
+    const childrenPartial = option.children?.length ? partialChecked(option.children) : false
+    return childrenPartial || includesOption(selected.value, option)
+  })
+}
+function selectedIsAllTopLevel(): boolean {
+  const list = tree.value
+  return list.length > 0 && list.every((option) => includesOption(selected.value, option)) && selected.value.length === list.length
 }
 
-function isActive(item: OptionItem, depth: number) {
-  return path.value[depth] ? optionValuesEqual(path.value[depth].value, item.value) : optionValuesEqual(selected.value[0], item.value)
+// ---------- columns / search ----------
+const searchResults = computed<OptionItem[] | null>(() => {
+  if (keyword.value.trim()) {
+    if (ctl.searchResults.value !== null) return ctl.searchResults.value
+    const q = keyword.value.trim().toLowerCase()
+    return flattenTree(tree.value).filter(
+      (item) =>
+        String(item.label).toLowerCase().includes(q) ||
+        String(item.value).toLowerCase().includes(q),
+    )
+  }
+  return null
+})
+const columns = computed<OptionItem[][]>(() => {
+  if (searchResults.value) return [searchResults.value]
+  const cols: OptionItem[][] = []
+  let nodes: OptionItem[] | undefined = tree.value
+  if (nodes?.length) cols.push(nodes)
+  for (const node of path.value) {
+    const hit: OptionItem | undefined = nodes?.find((item) => sameOption(item, node))
+    nodes = hit?.children
+    if (nodes?.length) cols.push(nodes)
+  }
+  return cols
+})
+
+function onKeywordInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  ctl.keyword.value = input.value
+  if (!ctl.open.value) ctl.open.value = true
+  if (!searchResults.value) path.value = []
 }
 
-function toggle() {
-  open.value = !open.value
-  if (!open.value) return
+function focusSearch() {
+  if (!searchable.value) return
+  if (focusTimer) clearTimeout(focusTimer)
+  focusTimer = setTimeout(() => {
+    searchEl.value?.focus()
+  }, 100)
+}
+
+function toggleOpen() {
+  if (locked.value) return
+  ctl.open.value = !ctl.open.value
+  if (ctl.open.value) {
+    path.value = []
+    ctl.keyword.value = ''
+    focusSearch()
+  }
+}
+function closeMenu() {
+  ctl.open.value = false
   path.value = []
+  ctl.keyword.value = ''
+}
+
+function optionDisabled(option: OptionItem): boolean {
+  if (locked.value || option.disabled) return true
+  const ancestors = findAncestors(tree.value, option)
+  if (ancestors.some((item) => item.disabled)) return true
+  if (multiple.value && !cascade.value && ancestors.some((item) => includesOption(selected.value, item))) {
+    return true
+  }
+  return false
+}
+function displayChecked(option: OptionItem): boolean {
+  if (multiple.value && !cascade.value) {
+    const ancestors = findAncestors(tree.value, option)
+    if (ancestors.some((item) => includesOption(selected.value, item))) return true
+  }
+  if (includesOption(selected.value, option)) return true
+  if (!cascade.value && onlyChildren.value && multiple.value && option.children?.length && allChecked(option.children)) {
+    return true
+  }
+  return false
+}
+function checkboxModel(option: OptionItem): boolean | 'indeterminate' {
+  if (displayChecked(option)) return true
+  if (!cascade.value && option.children?.length && partialChecked(option.children)) return 'indeterminate'
+  return false
+}
+function expandTo(option: OptionItem, depth: number) {
+  const next = path.value.slice(0, depth)
+  if (option.children?.length) next.push(option)
+  path.value = next
+}
+
+// ---------- selection ----------
+async function commitSelected(next: OptionItem[]) {
+  await ctl.commit(next)
+}
+
+async function pickSingle(option: OptionItem) {
+  if (locked.value) return
+  if (onlyLeaf.value && isParent(option)) {
+    expandTo(option, 0)
+    return
+  }
+  if (option.disabled) return
+  await commitSelected([option])
+  closeMenu()
+}
+
+function sameSet(list: OptionItem[], targets: OptionItem[]): boolean {
+  return list.length === targets.length && targets.every((item) => includesOption(list, item))
+}
+function removeOptions(list: OptionItem[], targets: OptionItem[]): OptionItem[] {
+  return list.filter((item) => !includesOption(targets, item))
+}
+function unionOptions(a: OptionItem[], b: OptionItem[]): OptionItem[] {
+  const out = a.slice()
+  for (const item of b) {
+    if (!includesOption(out, item)) out.push(item)
+  }
+  return out
+}
+
+async function checkOptionList(options: OptionItem[]) {
+  if (locked.value) return
+  const opts = options.slice()
+  let targets: OptionItem[]
+  if (withChildren.value) targets = flattenTree(opts)
+  else if (onlyChildren.value) targets = flattenLeaves(opts)
+  else targets = opts
+  let next: OptionItem[]
+  if (sameSet(selected.value, targets) || (selected.value.length === targets.length && targets.every((t) => includesOption(selected.value, t)))) {
+    next = removeOptions(selected.value, targets)
+  } else {
+    next = targets.slice()
+  }
+  await commitSelected(next)
+}
+
+async function toggleOption(option: OptionItem, depth: number, fromSearch = false) {
+  if (locked.value) return
+  if (optionDisabled(option) && !(multiple.value && !cascade.value && findAncestors(tree.value, option).some((item) => includesOption(selected.value, item)))) return
+  if (!multiple.value) {
+    void pickSingle(option)
+    return
+  }
+  let items = selected.value.slice()
+  let value: OptionItem[]
+  if (isParent(option)) {
+    if (cascade.value) {
+      value = includesOption(items, option) ? removeOptions(items, [option]) : unionOptions(items, [option])
+    } else if (withChildren.value) {
+      const expanded = flattenTree([option])
+      value = expanded.every((item) => includesOption(items, item))
+        ? removeOptions(items, expanded)
+        : unionOptions(items, expanded)
+    } else if (onlyChildren.value) {
+      const leaves = flattenLeaves(option.children || [])
+      value = leaves.every((item) => includesOption(items, item))
+        ? removeOptions(items, leaves)
+        : unionOptions(items, leaves)
+    } else {
+      const subtree = flattenTree([option])
+      value = items.filter((item) => !includesOption(subtree, item))
+      if (!includesOption(items, option)) value.push(option)
+    }
+  } else {
+    value = includesOption(items, option) ? removeOptions(items, [option]) : unionOptions(items, [option])
+  }
+  if (!cascade.value && !isParent(option)) {
+    let toCheck = option
+    for (;;) {
+      const parent = findParent(tree.value, toCheck)
+      if (!parent || parent.value === undefined) break
+      if ((parent.children || []).every((child) => includesOption(value, child))) {
+        for (const child of parent.children || []) {
+          if (onlyChildren.value || withChildren.value) continue
+          value = removeOptions(value, [child])
+        }
+        if (!onlyChildren.value && !includesOption(value, parent)) value.push(parent)
+        toCheck = parent
+        continue
+      }
+      break
+    }
+  }
+  if (isParent(option)) expandTo(option, depth)
+  if (fromSearch) path.value = []
+  await commitSelected(value)
+}
+
+function onOptionClick(option: OptionItem, depth: number, fromSearch = false) {
+  if (multiple.value) {
+    if (fromSearch) void toggleOption(option, depth, true)
+    else void toggleOption(option, depth, false)
+  } else {
+    void pickSingle(option)
+    if (fromSearch) closeMenu()
+  }
+}
+
+function onOptionHover(option: OptionItem, depth: number) {
+  if (option.disabled) return
+  if (!isParent(option) && path.value.length <= depth) return
+  expandTo(option, depth)
+}
+
+function onTagClick(option: OptionItem) {
+  if (multiple.value && !locked.value) {
+    void commitSelected(selected.value.filter((item) => !sameOption(item, option)))
+  }
+}
+function onTagRemove(index: number, event: MouseEvent) {
+  event.stopPropagation()
+  if (locked.value) return
+  const next = selected.value.filter((_, idx) => idx !== index)
+  void commitSelected(next)
+}
+function clearAll(event: MouseEvent) {
+  event.stopPropagation()
+  if (locked.value) return
+  void commitSelected([])
+  closeMenu()
+}
+
+function onTriggerClick(event: MouseEvent) {
+  const target = event.target as HTMLElement
+  if (target.closest('.vamis-nested-select__tag-close') || target.closest('.vamis-nested-select__clear')) return
+  toggleOpen()
 }
 
 watch(
-  () => [
-    props.schema.unique === true,
-    props.schema.name ? String(props.schema.name) : '',
-    tree.value,
-    selected.value.length,
-  ] as const,
-  ([unique, field, opts, count], prev) => {
-    if (prev?.[1] && prev[1] !== field) comboUnique?.unbindOptions(prev[1])
-    if (!comboUnique || unique !== true || !field) {
-      if (field) comboUnique?.unbindOptions(field)
-      return
+  () => ctl.open.value,
+  (opened) => {
+    if (opened) {
+      path.value = []
+      focusSearch()
+    } else {
+      ctl.keyword.value = ''
     }
-    comboUnique.bindOptions(field, opts, count)
   },
-  { immediate: true },
+)
+watch(
+  () => ctl.options.value,
+  () => {
+    path.value = []
+  },
 )
 
-onBeforeUnmount(() => {
-  const name = props.schema.name ? String(props.schema.name) : ''
-  if (name) comboUnique?.unbindOptions(name)
+onMounted(() => {
+  if (!searchable.value) {
+    // keep overlay from stealing focus on open when not searchable
+  }
 })
+onBeforeUnmount(() => {
+  if (focusTimer) clearTimeout(focusTimer)
+})
+
+function doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {
+  const type = action?.actionType
+  if (type === 'clear') {
+    void commitSelected([])
+    return
+  }
+  if (type === 'reset' && name.value) {
+    const resetValue = props.schema.resetValue !== undefined ? props.schema.resetValue : props.schema.value
+    fieldApi.setValue(name.value, resetValue ?? '')
+    return
+  }
+  if (type === 'setValue' && name.value) {
+    fieldApi.setValue(name.value, action.args?.value ?? action.value)
+  }
+}
+
+const api = {
+  name: String(props.schema.id || props.schema.name || ''),
+  doAction,
+  getValue: () => rawValue.value,
+  getData: () => ({ value: rawValue.value, ...(name.value ? { [name.value]: rawValue.value } : {}) }),
+}
+scoped?.register(api as never)
+onBeforeUnmount(() => scoped?.unregister(api as never))
 </script>
 
 <template>
   <FormItem :schema="schema">
-    <div ref="rootEl" class="relative">
-      <Button type="button" variant="outline" class="w-full justify-between" :disabled="disabled" @click="toggle">
-        <span class="truncate">{{ label }}</span>
-        <span class="vamis-nested-select__hint">级联</span>
-      </Button>
-      <VamisOverlay
-        :show="open"
-        :target="rootEl"
-        :gap="4"
-        layer-class="vamis-overlay--popover"
-        @outside="open = false"
+    <div ref="rootEl" class="vamis-nested-select-control">
+      <component
+        :is="searchable ? 'div' : 'button'"
+        ref="triggerEl"
+        class="vamis-nested-select"
+        :type="searchable ? undefined : 'button'"
+        :class="{
+          'is-opened': isOpen,
+          'is-disabled': locked,
+          'is-multiple': multiple,
+          'is-searchable': searchable,
+          'is-focused': isOpen,
+        }"
+        tabindex="0"
+        @click="onTriggerClick"
+        @keydown.space.prevent="toggleOpen"
       >
-        <div class="vamis-nested-select__menu" :class="resolveClassName(schema.menuClassName, data)">
-          <ul v-for="(col, depth) in columns" :key="depth" class="vamis-nested-select__col">
-            <li v-for="item in col" :key="String(item.value)">
+        <span v-if="!searchable" class="vamis-nested-select__hint" hidden>级联</span>
+        <div class="vamis-nested-select__value-wrap">
+          <template v-if="multiple && selected.length">
+            <span
+              v-for="(item, idx) in selected"
+              :key="`${String(item.value)}-${idx}`"
+              class="vamis-nested-select__tag"
+            >
+              <span class="vamis-nested-select__tag-label">{{ optionLabel(item) }}</span>
               <button
+                v-if="!locked"
                 type="button"
-                class="vamis-nested-select__option"
-                :class="{
-                  'is-active': isActive(item, depth),
-                  'is-disabled': item.disabled,
-                }"
-                :disabled="item.disabled && !item.children?.length"
-                @click="pick(item, depth)"
+                class="vamis-nested-select__tag-close"
+                :aria-label="env.translate('Select.clear')"
+                @click="onTagRemove(idx, $event)"
+              ><VamisIcon name="close" /></button>
+            </span>
+          </template>
+          <span
+            v-else-if="selected.length"
+            class="vamis-nested-select__single"
+            :title="optionLabel(selected[0])"
+          >{{ optionLabel(selected[0]) }}</span>
+          <span
+            v-else-if="!searchable"
+            class="vamis-nested-select__placeholder"
+          >{{ placeholderText }}</span>
+          <input
+            v-if="searchable && !locked"
+            ref="searchEl"
+            class="vamis-nested-select__search-input"
+            :value="keyword"
+            :placeholder="selected.length ? '' : placeholderText"
+            @click.stop
+            @input="onKeywordInput"
+            @focus="ctl.open.value = true"
+          >
+        </div>
+        <div class="vamis-nested-select__suffix">
+          <button
+            v-if="clearable && hasValue && !locked"
+            type="button"
+            class="vamis-nested-select__clear"
+            :aria-label="env.translate('clear')"
+            @mousedown.prevent
+            @click="clearAll"
+          >
+            <VamisClear />
+          </button>
+          <VamisCaret class="vamis-nested-select__caret" :open="isOpen" />
+        </div>
+      </component>
+      <VamisOverlay
+        :show="isOpen"
+        :target="triggerEl"
+        :gap="4"
+        layer-class="vamis-overlay--popover vamis-nested-select__overlay"
+        @outside="closeMenu"
+      >
+        <div class="vamis-nested-select__dropdown">
+          <template v-if="searchResults">
+            <div class="vamis-nested-select__menu" :class="menuClass" :style="{ width: `${columnWidth}px` }">
+              <div class="vamis-nested-select__col">
+              <template v-if="searchResults.length">
+                <div
+                  v-for="(option, index) in searchResults"
+                  :key="`${String(option.value)}-${index}`"
+                  class="vamis-nested-select__option"
+                  :class="{
+                    'is-active': !optionDisabled(option) && displayChecked(option),
+                    'is-disabled': optionDisabled(option),
+                  }"
+                >
+                  <div
+                    class="vamis-nested-select__option-label"
+                    :title="optionLabel(option)"
+                    @click="onOptionClick(option, 0, true)"
+                  >{{ pathLabels(option).join(' / ') }}</div>
+                </div>
+              </template>
+              <div v-else class="vamis-nested-select__option is-no-result">{{ noResultsText }}</div>
+              </div>
+            </div>
+          </template>
+          <template v-else>
+            <div
+              v-for="(col, depth) in columns"
+              :key="depth"
+              class="vamis-nested-select__menu"
+              :class="menuClass"
+              :style="{ width: `${columnWidth}px` }"
+            >
+              <div
+                v-if="multiple && checkAllEnabled && depth === 0"
+                class="vamis-nested-select__option vamis-nested-select__checkall"
+                @click="checkOptionList(tree)"
               >
-                <span>{{ item.label }}</span>
-                <VamisCaret v-if="item.children?.length" variant="tree" class="vamis-nested-select__caret" />
-              </button>
-            </li>
-          </ul>
+                <Checkbox
+                  :model-value="partialChecked(tree) && !allChecked(tree) ? 'indeterminate' : partialChecked(tree)"
+                  :disabled="locked"
+                  @click.stop
+                  @update:model-value="checkOptionList(tree)"
+                />
+                <span>{{ props.schema.checkAllLabel != null ? String(props.schema.checkAllLabel) : env.translate('Select.checkAll') }}</span>
+              </div>
+              <div class="vamis-nested-select__col">
+                <component
+                  :is="multiple ? 'div' : 'button'"
+                  v-for="option in col"
+                  :key="String(option.value)"
+                  :type="multiple ? undefined : 'button'"
+                  :disabled="multiple ? undefined : optionDisabled(option)"
+                  class="vamis-nested-select__option"
+                  :class="{
+                    'is-active': !optionDisabled(option) && displayChecked(option),
+                    'is-disabled': optionDisabled(option),
+                  }"
+                  @mouseenter="onOptionHover(option, depth)"
+                  @click="onOptionClick(option, depth)"
+                >
+                  <Checkbox
+                    v-if="multiple"
+                    class="vamis-nested-select__checkbox"
+                    :model-value="checkboxModel(option)"
+                    :disabled="optionDisabled(option)"
+                    @click.stop
+                    @update:model-value="toggleOption(option, depth)"
+                  />
+                  <div
+                    class="vamis-nested-select__option-label"
+                    :title="optionLabel(option)"
+                  >
+                    <span>{{ option.label }}</span>
+                    <span
+                      v-if="option.children?.length"
+                      class="vamis-nested-select__option-arrow"
+                    >
+                      <VamisIcon name="right-arrow-bold" />
+                    </span>
+                  </div>
+                </component>
+              </div>
+            </div>
+          </template>
         </div>
       </VamisOverlay>
     </div>

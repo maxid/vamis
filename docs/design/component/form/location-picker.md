@@ -1,6 +1,6 @@
 # LocationPicker 地理位置 · `location-picker` 设计
 
-> 状态：**进行中 25%** · 复杂度：**L 重**
+> 状态：**进行中 40%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/location-picker) · Amis：`/zh-CN/components/form/location-picker`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -87,3 +87,5 @@ LocationPicker 当前是**三个输入框**（地址/经度/纬度），没有�
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 25%→40%。重写为 Amis 6.13.0 `LocationPicker` 单输入框壳：地址值/placeholder、`clearable`、焦点与空格交互、change 事件、clear/reset/setValue、FormItem 静态地址展示（`staticSchema` 地图嵌入未做）；值仍保持 `{address,lng,lat,vendor?}` 对象/旧字符串兼容。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

@@ -5,8 +5,8 @@ outline: deep
 
 # InputSignature 签名面板
 
-::: danger 实现进度 35% · 进行中
-**精简**：canvas 涂鸦，无压感/导出配置
+::: warning 实现进度 65% · 进行中
+Canvas 签名面板：Pointer 事件 + DPR 缩放、二次曲线平滑笔画、撤销/清空/确认、`width`/`height`/`color`/`bgColor`、`clearBtnLabel`/`undoBtnLabel`/`confirmBtnLabel` 与默认图标按钮、全屏切换、`embed` 按钮/预览/删除/Modal 确认取消；确认写 dataURL PNG，清空写 undefined。
 :::
 
 `input-signature` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -131,3 +131,8 @@ outline: deep
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：**精简**：canvas 涂鸦，无压感/导出配置。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- Amis 用 `smooth-signature`；Vamis 自实现二次曲线笔画与撤销栈，桌面截图画布/工具栏盒（桌面 764×~249 vs 762×~248）与按钮图标/文案对齐，双站点拖确认得 `data:image/png;base64,...`，清空为空。
+- 差异/未接：笔迹平滑/压感算法与 `smooth-signature` 不逐字节一致（data URL 长度 7926 vs 8566）；`uploadApi` 上传映射未接；嵌入模式移动端自动全屏策略、相机旋转输出（-90°）未对齐；无 `clearBtnIcon`/`undoBtnIcon` 自定义图标名映射。

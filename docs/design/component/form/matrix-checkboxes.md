@@ -1,6 +1,6 @@
 # MatrixCheckboxes 矩阵勾选 · `matrix-checkboxes` 设计
 
-> 状态：**进行中 40%** · 复杂度：**L 重**
+> 状态：**进行中 70%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/matrix-checkboxes) · Amis：`/zh-CN/components/form/matrix-checkboxes`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -129,3 +129,5 @@ toggle → selected setValue
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 40%→70%。对齐 Amis 6.13.0 二维值 `matrix[列][行] = {...column,...row,checked}`（不再是 `row-col` 字符串）；`multiple`、`singleSelectMode: cell/row/column`、`xCheckAll`/`yCheckAll` 及列/行半选、`rowLabel`/行描述、`source` 远程 rows/columns、change 事件、clear/reset/setValue/reload 动作。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

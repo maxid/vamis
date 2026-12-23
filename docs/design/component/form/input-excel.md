@@ -1,6 +1,6 @@
 # InputExcel Excel 解析 · `input-excel` 设计
 
-> 状态：**进行中 20%** · 复杂度：**XL 特重**
+> 状态：**进行中 70%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-excel) · Amis：`/zh-CN/components/form/input-excel`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -88,3 +88,5 @@ InputExcel 当前是**文件选择占位**（22 行）：只记录文件名/大�
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 20%→70%。通过已安装 `exceljs` 真实解析 `.xlsx`：对象/二维数组、`allSheets`、`includeEmpty`、`plainText`（富文本/公式/超链接/错误值）、`parseImage`/`imageDataURI` 代码路径、`multiple`/`maxLength`、非 api `autoFill`、change 事件与 clear/reset/setValue；dropzone UI 对齐 Amis。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

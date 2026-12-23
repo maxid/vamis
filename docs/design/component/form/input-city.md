@@ -1,6 +1,6 @@
 # InputCity 城市选择器 · `input-city` 设计
 
-> 状态：**进行中 25%** · 复杂度：**L 重**
+> 状态：**进行中 70%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-city) · Amis：`/zh-CN/components/form/input-city`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -132,3 +132,5 @@ field value：string 'province,city' 或 object {province,city}
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 重型输入控件批：状态 25%→70%。移植 Amis 6.13.0 `amis-ui CityDB.ts` 全国省市区数据（3950 行，省/市/区/街道编码）；省/市/区三级 Select、`searchable`、`allowCity` / `allowDistrict` / `allowStreet`、`extractValue` / `joinValues` / `delimiter` 字符串编码或完整对象值、change 事件、clear/reset/setValue、静态展示。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。

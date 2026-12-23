@@ -5,8 +5,8 @@ outline: deep
 
 # InputCity 城市选择器
 
-::: danger 实现进度 25% · 进行中
-**精简**：内置 3 省示例，非全国数据
+::: warning 实现进度 70% · 进行中
+移植 Amis 6.13.0 Amis UI 的 `CityDB.ts` 全国省市区数据（3950 行，省/市/区/街道编码）；省/市/区三级 Select、`searchable`、`allowCity` / `allowDistrict` / `allowStreet`、`extractValue` / `joinValues` / `delimiter` 字符串编码或完整对象值、change 事件、clear/reset/setValue、静态展示。
 :::
 
 `input-city` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -262,3 +262,8 @@ outline: deep
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：**精简**：内置 3 省示例，非全国数据。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+
+## 与 Amis 的差异
+
+- 双站实测选择广东省→深圳市输出 `440300`；初始 `110105` 显示 `北京市 / 北京市市辖区 / 朝阳区`；`extractValue:false` 返回 Amis 同结构对象；搜索下拉带过滤框。
+- 差异/未接：Amis 移动端切 `CityArea` 滚轮 CityPicker，本实现 375px 仍复用桌面三级 Select；可搜索选择器宽度与 Amis 相差约 20px（Amis 内容自适应加搜索态宽）；未提供 `provinceField`/`cityField`（核对 Amis 6.13.0 `InputCity.tsx` schema 无此字段，Vamis 旧设计文档的该目标不成立，不再实现）。

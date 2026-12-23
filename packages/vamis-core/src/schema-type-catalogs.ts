@@ -1948,6 +1948,13 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     jsonSchema: '同 schema。',
     value: '当前对象。',
   }, { formItem: true }),
+  'json-schema-editor': fields('JsonSchemaEditor', {
+    definitions: '预设类型模板。',
+    rootTypeMutable: '顶层是否允许改类型。',
+    showRootInfo: '是否显示顶层类型信息。',
+    disabledTypes: '禁用的类型列表。',
+    mini: '迷你模式。',
+  }, { formItem: true }),
   'location-picker': fields('LocationPicker', {
     ak: '地图 ak。真实地图未接。',
     placeholder: '占位。',
