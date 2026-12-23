@@ -13913,41 +13913,114 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   opacity: 1;
 }
 
+/* Breadcrumb：对齐 Amis `_breadcrumb.scss`（根 inline，分隔符 margin 0 8 / min-width 4；item inline-flex；下拉绝对菜单样式搬 Overlay 内容）。 */
 [data-vamis-breadcrumb] {
-  font-size: var(--fontSizeBase);
-  line-height: var(--lineHeightBase);
-  color: var(--text-tertiary);
+  font-size: var(--fontSizeMd);
+  font-weight: var(--fontWeightNormal);
+  color: var(--colors-neutral-text-5);
 }
 .vamis-breadcrumb__item {
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
-.vamis-breadcrumb__item:hover {
+.vamis-breadcrumb__item-default {
+  display: block;
+  cursor: pointer;
+  color: var(--colors-neutral-text-5);
+  text-decoration: none;
+}
+.vamis-breadcrumb__item-default:hover {
   color: var(--primary);
 }
-.vamis-breadcrumb__item.is-last {
-  color: var(--text-color);
+.vamis-breadcrumb__item-default:active {
+  color: var(--colors-brand-4);
+}
+.vamis-breadcrumb__item.is-last .vamis-breadcrumb__item-default {
   font-weight: var(--fontWeightMd);
-  cursor: default;
+  color: var(--colors-neutral-text-2);
 }
-.vamis-breadcrumb__menu {
-  background: var(--card);
+.vamis-breadcrumb__item.is-opened .vamis-breadcrumb__item-default {
+  color: var(--primary);
 }
-.vamis-breadcrumb__option {
-  font: inherit;
-  font-size: var(--fontSizeBase);
-  line-height: var(--lineHeightBase);
-  color: var(--text-color);
-  background: transparent;
-  border: 0;
+
+.vamis-breadcrumb__item-dropdown {
+  display: inline;
   cursor: pointer;
+  color: var(--colors-neutral-text-2);
+  text-decoration: none;
 }
-.vamis-breadcrumb__option:hover {
+/* Amis 全局 `a` 字号 14/21，dropdown 内 href 项为 a，无 href 项为 span 继承 ul 12/18。 */
+.vamis-breadcrumb__dropdown a.vamis-breadcrumb__item-dropdown {
+  font-size: var(--fontSizeBase);
+  line-height: 21px;
+}
+.vamis-breadcrumb__item-dropdown:hover {
+  color: var(--primary);
+}
+.vamis-breadcrumb__icon {
+  margin-right: 2px;
+  min-width: var(--gap-xs);
+  height: var(--fontSizeBase);
+  vertical-align: middle;
+}
+@media (max-width: 767px) {
+  .vamis-breadcrumb__icon {
+    height: 16px;
+  }
+}
+.vamis-breadcrumb__label {
+  min-width: 0;
+}
+.vamis-breadcrumb__separator {
+  user-select: none;
+  margin: 0 var(--gap-sm);
+  text-align: center;
+  min-width: var(--gap-xs);
+}
+.vamis-breadcrumb__caret {
+  height: 16px;
+  margin: 0 2px;
+  cursor: pointer;
+  display: inline-block;
+  transition: transform var(--animation-duration) ease;
+}
+.vamis-breadcrumb__caret > svg {
+  width: 10px;
+  height: 10px;
+  position: relative;
+  top: -2px;
+}
+.vamis-breadcrumb__item.is-opened .vamis-breadcrumb__caret {
+  transform: translateY(2px) rotate(180deg);
+  color: var(--primary);
+}
+.vamis-breadcrumb__dropdown {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  min-width: 100%;
+  text-align: left;
+  font-size: var(--fontSizeSm);
+  background: var(--select-menu-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--select-menu-shadow);
+}
+.vamis-breadcrumb__dropdown > li {
+  padding: 8px 10px 8px 12px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  vertical-align: middle;
+  user-select: none;
+  color: var(--colors-neutral-text-2);
+  background-color: var(--colors-neutral-fill-11);
+}
+.vamis-breadcrumb__dropdown > li:hover {
   background: var(--select-option-hover-bg);
+}
+.vamis-breadcrumb__dropdown > li:hover .vamis-breadcrumb__item-dropdown {
+  color: var(--primary);
 }
 
 .vamis-json__empty {
