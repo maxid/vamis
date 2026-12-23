@@ -102,4 +102,4 @@ items:
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 不接 `checkApi` 轮询、`submitApi` / `reSubmitApi`；备注按文本，不插 HTML。
-- 视觉走 shadcn Table / Badge，不是 cxd Tasks 皮肤。
+- 视觉走共享 Table 原语 + Amis `.label-*` 状态样式（状态 class 对齐 `statusLabelMap`，不再用 shadcn Badge）。Tasks 仍用共享 Table 而非 Amis raw `<table>`，行盒 / 字号差异见 [原语复核验证规格](../../../docs/superpowers/specs/2026-12-23-package-boundary-primitive-audit-verify.md)。

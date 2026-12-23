@@ -27,6 +27,7 @@ const GLOBAL_SPECS = [
   '2026-12-23-debug-panel-d8-verify.md',
   '2026-12-23-editor-panels-events-iframe-verify.md',
   '2026-12-23-i18n-dayjs-verify.md',
+  '2026-12-23-package-boundary-primitive-audit-verify.md',
   '2026-12-23-renderer-api-d7-verify.md',
 ]
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { filterTpl, type SchemaObject } from '@vamis/core'
-import { Badge } from '@vamis/ui'
 import { formatDate, formatStaticDate, readValue } from './format'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
@@ -46,6 +45,6 @@ const text = computed(() => {
     {{ raw }}
   </span>
   <pre v-else-if="type === 'multiline-text'" class="vamis-static-value vamis-static-value--pre">{{ text }}</pre>
-  <Badge v-else-if="type === 'password'" variant="secondary">{{ text || '未设置' }}</Badge>
+  <span v-else-if="type === 'password'" class="vamis-static-value">{{ text || '未设置' }}</span>
   <span v-else class="vamis-static-value">{{ text }}</span>
 </template>

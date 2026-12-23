@@ -40,7 +40,7 @@ InputTag 当前是**可输入标签 + 建议**（91 行）：回车/批量分隔
 ## 2. 复杂度
 
 - 等级：**L 重**（Amis 786 行；Vamis 91 行）
-- 依赖：`FormItem`、`Badge`、`select`/`tag`
+- 依赖：`FormItem`、Amis `ResultBox-value` / `.vamis-select__chip` 配方、`options`
 - 风险：输入自由文本 vs 只选预设的语义
 
 ## 3. Amis 契约
@@ -77,7 +77,7 @@ remove(index) → filter → setValue
 
 ## 5. 样式与边界
 
-- 标签 Badge、移除按钮、建议按钮；无 `<style>`。
+- 标签 chip（`.vamis-select__chip` + `.vamis-input-tag__chip`）、移除按钮、建议按钮；无 `<style>`。
 - 窄屏换行/长标签溢出；深色标签/移除 hover 单独核。
 
 ## 6. 当前状态与缺口

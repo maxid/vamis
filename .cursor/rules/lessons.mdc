@@ -610,6 +610,12 @@ alwaysApply: true
 - 触及：Button `outline` 文档壳
 - 规则：`packages/vamis-ui/src/styles.css` `html.theme-changing`；`playground/src/docs/preview-frame.ts` `withoutThemeTransition`
 
+### 随 `.dark` 翻转的颜色 token 只在 themes.css 定义深浅两套
+- 踩过：`--json-rjv-*` 浅色写在 `styles.css :root`，深色写在 `themes.css .dark`；`styles.css` 在 `@import "./themes.css"` 之后，`:root` 与 `.dark` 同权重且更晚，深色值被压回浅色。JsonNode type label 深色仍用浅色 int 色。
+- 稳定做法：需要随 `.dark` 翻转的颜色 token 统一放 `themes.css` 的 `:root` / `.dark`；`styles.css` 只留几何、字号等不随主题翻转的组件 token。新增 token 先查 `themes.css` 是否已有同名定义。
+- 触及：`json` JsonNode 深色主题
+- 规则：`packages/vamis-ui/src/styles.css`；`packages/vamis-ui/src/themes.css`；`docs/superpowers/specs/2026-12-23-package-boundary-primitive-audit-verify.md`
+
 ### Amis helper 类名不等于字面含义
 - 踩过：日历用 `grid-cols-7` 画 7 列；Amis 该 class 实际 6 列。
 - 稳定做法：先读 `../amis/packages/amis-ui/scss/helper` 的选择器，不要望文生义。

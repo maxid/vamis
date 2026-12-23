@@ -6,11 +6,11 @@
 
 ## 0. 一页结论
 
-Tasks 当前是**任务表格展示**（179 行）：items status 0–5、列名、就绪/重试按钮、状态 Badge；没有 checkApi 轮询、submitApi、按钮动作/loading；45% 是真实缺口。
+Tasks 当前是**任务表格展示**（179 行）：items status 0–5、列名、就绪/重试按钮、状态 `.label`（Amis `statusLabelMap` 配方）；没有 checkApi 轮询、submitApi、按钮动作/loading；45% 是真实缺口。
 
 ## 1. 边界与优先级（先读）
 
-1. **items**：taskItems；status 0–5 映射文案/Badge；空不崩。
+1. **items**：taskItems；status 0–5 映射文案 / `.label-*` class；空不崩。
 2. **按钮**：canRetry → 重试；status≠2 → 上线/操作；canOperate 控制 disabled；当前按钮无 onClick/API。
 3. **列名**：name/status/remark/operation 可配置。
 4. **无轮询/提交**：checkApi 轮询/submitApi 未接；不要按自动推进验收。
@@ -49,7 +49,7 @@ Tasks 当前是**任务表格展示**（179 行）：items status 0–5、列名
 
 ## 5. 样式
 
-- tasks 表格/badge/按钮 token；无 `<style>`；窄屏/深色单独核。
+- tasks 表格/label/按钮 token；无 `<style>`；窄屏/深色单独核。
 
 ## 6. 缺口
 

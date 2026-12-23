@@ -103,6 +103,16 @@
   --borders-radius-6: 10px;
   --borders-radius-7: 50%;
   --page-main-bg: var(--colors-neutral-fill-11);
+  /* react-json-view `rjv-default` 的语义 token，仅 JSON 树使用。 */
+  --json-rjv-key: #002b36;
+  --json-rjv-string: #cb4b16;
+  --json-rjv-integer: #268bd2;
+  --json-rjv-boolean: #2aa198;
+  --json-rjv-null: #dc322f;
+  --json-rjv-expanded: #586e75;
+  --json-rjv-collapsed: #2aa198;
+  --json-rjv-object-size: rgba(0, 0, 0, 0.3);
+  --json-rjv-object-border: rgba(0, 0, 0, 0.2);
 }
 
 [data-theme="antd"] {

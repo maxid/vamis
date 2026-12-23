@@ -34,6 +34,27 @@ function workspaceImports(pkg: string): Map<string, string[]> {
   return found
 }
 
+/** 每个文件从 `@vamis/ui` 具名导入的符号。 */
+function uiImports(pkg: string): Array<{ file: string; names: string[] }> {
+  const out: Array<{ file: string; names: string[] }> = []
+  const src = join(packagesDir, pkg, 'src')
+  const pattern = /import\s*(?:type\s*)?\{([^}]+)\}\s*from\s*['"]@vamis\/ui['"]/gs
+  for (const file of sourceFiles(src)) {
+    const text = readFileSync(file, 'utf8')
+    const names: string[] = []
+    for (const match of text.matchAll(pattern)) {
+      names.push(
+        ...match[1]
+          .split(',')
+          .map(name => name.trim().split(/\s+as\s+/)[0]?.replace(/^type\s+/, '').trim())
+          .filter(Boolean),
+      )
+    }
+    if (names.length) out.push({ file: relative(src, file).split('\\').join('/'), names })
+  }
+  return out
+}
+
 function expectOnly(pkg: string, self: string, allowed: string[]) {
   const imports = workspaceImports(pkg)
   imports.delete(self)
@@ -64,6 +85,54 @@ describe('package boundaries', () => {
     // Toast 走 @vamis/core 的 store + ToastHost；Tooltip 走 VamisTooltipLayer。
     expect(index).not.toMatch(/ui\/(sonner|tooltip)'/)
     expect(pkg).not.toContain('vue-sonner')
+  })
+
+  it('renderer chrome does not import shadcn recipes replaced by Amis primitives', () => {
+    // Switch / Badge 的 Amis 契约见 style.mdc「原语配方闸门」：
+    // Switch 走 VamisSwitch（Amis 44×20 轨道），Badge 走 BadgeHost / Tag / Select chip / label。
+    const offenders = uiImports('vamis')
+      .flatMap(({ file, names }) =>
+        names.filter(name => name === 'Badge' || name === 'Switch').map(name => `${name} <- ${file}`),
+      )
+    expect(offenders).toEqual([])
+  })
+
+  it('shadcn Select stays limited to Amis Select-shaped controls', () => {
+    // InputRepeat / InputCity / Combo 条件分支在 Amis 里就是 amis-ui Select；
+    // ChainedSelect 等自定义选择 chrome 走 VamisPopUp / .vamis-select，不借 shadcn Select。
+    const files = uiImports('vamis')
+      .filter(({ names }) => names.includes('Select'))
+      .map(({ file }) => file)
+      .sort()
+    expect(files).toEqual([
+      'renderers/form/Combo.vue',
+      'renderers/form/InputCity.vue',
+      'renderers/form/InputRepeat.vue',
+    ])
+  })
+
+  it('ui root index does not re-export zero-reference shadcn shell parts', () => {
+    const index = readFileSync(join(packagesDir, 'vamis-ui/src/index.ts'), 'utf8')
+    for (const name of [
+      'badgeVariants',
+      'CardAction',
+      'CardDescription',
+      'DialogOverlay',
+      'ScrollBar',
+      'SelectGroup',
+      'SelectItemText',
+      'SelectLabel',
+      'SheetClose',
+      'SheetDescription',
+      'SheetTrigger',
+      'Switch',
+      'TableCaption',
+      'TableEmpty',
+      'TableFooter',
+    ]) {
+      expect(index).not.toMatch(new RegExp(`\\b${name}\\b`))
+    }
+    expect(index).toContain('VamisSwitch')
   })
 
   it('renderers carry no <style> block', () => {

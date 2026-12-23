@@ -14,7 +14,7 @@ JsonSchema 当前是**顶层属性精简渲染**（43 行）：只读 `schema.pr
 2. **schema 来源**：`schema` / `jsonSchema` 二选一；properties 缺失显示空，不崩。
 3. **类型**：当前 string/number/boolean；object/array/enum/format 未接。
 4. **校验**：required/type 校验未接；不要声称自动。
-5. **包边界**：无 `<style>`、无 fetch；Input/Switch token。
+5. **包边界**：无 `<style>`、无 fetch；Input / `VamisSwitch`（Amis 44×20 Switch 配方）。
 
 ### 边界用例
 
@@ -46,7 +46,7 @@ JsonSchema 当前是**顶层属性精简渲染**（43 行）：只读 `schema.pr
 
 ## 4. 架构
 
-- [`form/JsonSchema.vue`](../../../../packages/vamis/src/renderers/form/JsonSchema.vue)：fields + Input/Switch。
+- [`form/JsonSchema.vue`](../../../../packages/vamis/src/renderers/form/JsonSchema.vue)：fields + Input / `VamisSwitch`。
 - [`FormItem.vue`](../../../../packages/vamis/src/renderers/FormItem.vue)：label/校验。
 - 无 scoped API。
 

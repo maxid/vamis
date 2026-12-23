@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Badge, VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@vamis/ui'
 
 defineOptions({ name: 'JsonNode' })
 
@@ -32,6 +32,17 @@ const kind = computed(() => {
   if (props.value === null) return 'null'
   if (Array.isArray(props.value)) return 'array'
   return typeof props.value
+})
+/** 对齐 react-json-view `data-type-label`：只给原始值，名称用 int/float/bool/string。 */
+const typeLabel = computed(() => {
+  if (props.value === null || props.value === undefined) return ''
+  if (typeof props.value === 'boolean') return 'bool'
+  if (typeof props.value === 'number') return Number.isInteger(props.value) ? 'int' : 'float'
+  if (typeof props.value === 'string') return 'string'
+  if (props.value instanceof Date) return 'date'
+  if (typeof props.value === 'function') return 'function'
+  if (props.value instanceof RegExp) return 'regexp'
+  return ''
 })
 const preview = computed(() => {
   if (isObject.value) {
@@ -77,7 +88,7 @@ const closing = computed(() => (isArray.value ? ']' : '}'))
       <span v-else class="vamis-json-node__ellipsis">...</span>
       <span v-if="!open" class="vamis-json-node__brace">{{ closing }}</span>
       <span v-if="!open" class="vamis-json-node__preview">{{ preview }}</span>
-      <Badge v-if="displayDataTypes" variant="outline">{{ kind }}</Badge>
+      <span v-if="displayDataTypes && typeLabel" class="vamis-json-node__type" :class="`is-${kind}`">{{ typeLabel }}</span>
     </button>
     <div v-else class="flex items-baseline gap-1">
       <span v-if="name != null" class="vamis-json-node__key">{{ keyLabel }} :</span>
@@ -87,7 +98,7 @@ const closing = computed(() => (isArray.value ? ']' : '}'))
       >
         {{ preview }}
       </span>
-      <Badge v-if="displayDataTypes" variant="outline">{{ kind }}</Badge>
+      <span v-if="displayDataTypes && typeLabel" class="vamis-json-node__type" :class="`is-${kind}`">{{ typeLabel }}</span>
     </div>
     <div v-if="isObject && open" class="vamis-json-node__children">
       <JsonNode
