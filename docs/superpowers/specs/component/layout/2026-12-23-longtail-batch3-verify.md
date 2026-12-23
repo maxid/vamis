@@ -189,3 +189,67 @@
 
 - `pnpm typecheck` **0**；core `popover.test.ts` 5/5（加守卫）；SDK `popover-host-ui.test.ts` 5/5。
 - 双站 4 配置 × 4 示例 + 浮层 / 悬停证据截图；`pnpm compare --page popover` 桌面 **4/4**、移动 **4/4**，fail 0、p0-fail 0（`compare/popover-desktop.log` / `popover-mobile.log`）。
+
+
+## 4. App（55% → 85%）
+
+### 4.1 Amis 依据与本次落地
+
+- `amis/src/renderers/App.tsx` + `amis-core/src/store/app.ts`：
+  - `setPages`：`pages` 可为数组或对象；`path = link || url`；有 `schema || schemaApi` 且无 url 时生成 `/page-N/...`；相对 url 拼父 path；`navigations` 递归且 `visible:false` 不进菜单；`path` 含 `:` 的页面自动不可见（参数路由）；`isDefaultPage` 仅第一个作找不到时的 fallback。
+  - `updateActivePage(env)`：`env.isCurrentUrl(item.path)` 匹配当前地址（宿主 pathname/search）；命中则 `setActivePage(page, env, matched.params)`；否则找 `isDefaultPage`（404），否则 `activePage=null` → `NotFound`。
+  - `setActivePage`：设置 `document.title=label`；`schema` 直接渲染；`schemaApi` 走 `fetchSchema(api, activePage, {method:'get'})` 但 ServiceStore.fetchSchema 强制 `method:'post'` 并在 URL 追加 `_replace=1`；`redirect` → `env.jumpTo(page.redirect)`；`rewrite` → `rewrite(to, env)` 精确按 `item.path===to` 找目标 `setActivePage(target, env)`（URL 不变）；面包屑 `bcn` 由祖先 path+label + 当前页（path=''）生成，默认 `showBreadcrumb: true`、`showBreadcrumbHomePath: true` 注入首页 `/`、`showFullBreadcrumbPath` 切换全部祖先；`AppBcn` CSS 高 30/行高 30/字号 12/左边 16/底边 1px。
+  - `reload`：`api` 有效时 `fetchInitData`；成功后 `replaceText(json.data)` + `envOverwrite`（locale/移动端）；`json.data.pages` → `setPages` + `updateActivePage`；`init` 事件在 componentDidMount 派发，`prevented` 跳过 reload；`reload(subpath/query)` → `receive(values)` 更新 data 后重载；动作 `reload` / `setValue` 对应 `reload` / `receive`；`handleNavClick` 走 `env.jumpTo(link)`。
+  - `App` 布局（`Layout` + `AsideNav`）真实样式：`.Layout` flex 高 100%；header 固定 50 高、fill-10 底；aside 180 宽深色 `rgb(21,27,38)`、`AsideNav-item` 40 高、左右 12、active bg `rgb(39,45,51)` / 色 `rgb(82,142,255)`；`AppBody` 页面体；AppBcn 高 30 等（见 §4.3 注入对照）。
+- 实现：
+  - `packages/vamis-core/src/utils/app.ts` 重写：新增 `appRoutes`（保留 hidden/参数节点；生成 path、schemaApi/remote、redirect/rewrite、icon、visible 标记）、`appNav` 过滤 visible 与参数路由、`appFlat` 把 path / schemaApi 页面纳入可点击项、`appMatchPath`（`:id` decode）、`appMatchRoute`、`appRouteByPath`、`appTrail` / `appBreadcrumb`（首页 / full path / 当前页无 link）、`appDefaultPage` / `appNotFoundPage` 认 schemaApi 页面；保留原导出名与旧测试。
+  - `packages/vamis/src/renderers/layout/App.vue` 重写：
+    - hash 路由 `#/path` 优先（`readLocation` 支持 `#/...`，无则 pathname）；监听 `hashchange` / `popstate`；`setRouteHash` 走 `env.updateLocation('#/path', replace)`（缺省回退 history + HashChangeEvent）；菜单 click 内部页面写 hash、外链 http 走 `env.jumpTo(link,{blank:true})`、其它 link 走 `env.jumpTo`；面包屑祖先/首页按路由跳（首页 `/` 无路由时跳默认页）。
+    - `resolveLocation`：先 `appMatchRoute`（隐藏 / 参数路由也匹配）→ 找不到时无 hash 回退首张内容页（文档 / 嵌入兼容，Amis 是 NotFound；差异表）；显式 hash 未知 → `appNotFoundPage` 或 `notFound`；`redirect` 链最多 12 跳防环、外链 `env.jumpTo`、内部 `setRouteHash(to,true)`；`rewrite` 精确取目标 route 渲染但不改 URL，菜单 active 按原始 `matchedPath`；目标缺失明确显示页面不存在。
+    - `schemaApi`：`requestApi(withReplaceFlag(api), {reason:'init',data:{...data,params}}, {defaultMethod:'post'})`（保留 api 对象显式 method，如 get；字符串默认 post；URL 追加 `_replace=1`）；返回经 `applySchemaEnv` + `replaceSchemaText`；数组 / 无 type 对象包 `wrapper(wrap:false)`；按 route path 缓存、apiKey 变化重拉、loading / error 状态、`version` 触发 SchemaRenderer key 重建；`stop` 时取消以 serial 防旧响应覆盖。
+    - `api`：onMounted init 后 `reloadApp`；`requestApi(api,{reason:'init'},{defaultMethod:'get'})`；响应经 `applySchemaEnv` + `replaceSchemaText`，取 `data.pages`（或 `pages` / 数组兼容）设 `remotePages`；加载失败 notify、保留本地 pages；`api` 变化 watcher 重拉；`reloadApp(extra)` 支持动作参数；`apiSerial` 防陈旧响应。
+    - 面包屑：默认 `showBreadcrumb !== false`，`v-if` 列表 `ul.vamis-app__breadcrumb` `li`；默认 home + 当前页（或 full path 祖先）；点击按钮导航；CSS `.vamis-app__breadcrumb` 高度 30 / 行高 30 / font 12 / padding-left 16 / border-bottom 1px / item 斜杠 `/` 分隔符（`/` 前 padding 0 5，颜色 #ccc）与 Amis AppBcn 同。
+    - 菜单：`IconMark` + `resolveIcon` 支持 icon（fa / URL / SVG）；active 用 `activeNavPath`（matchedPath 优先于 rewrite 目标）；group 无 path 仍只作分组。
+    - 数据域：页面渲染 `SchemaRenderer :extra-data="{ params: activeParams }"`；SDK 验 `${params.id}` 注入；actions：注册 `scopedInstance` 到 `useScoped()`（name / id / type app / reload / getData / setData / schema）并 `defineExpose`；`init` 事件用 `createVamisEvent` + `runOnEvent`，prevented 跳过初始化拉取；unmount 取消 API serial、注销、移除监听。
+    - 文档预览多 App 隔离：在 `.doc-play__preview` 内且全局 hash 不属于本实例路由时回退本实例首页（避免文档多示例共用 hash 相互 404）；独立嵌入仍严格未知 hash → 404。
+  - `packages/vamis-ui/src/styles.css` 增补 App breadcrumb / nav icon / nav label 样式；既有 App 外壳保持自定义 shadcn 卡片（见差异表）。
+  - 新增 core 3 条（`packages/vamis-core/__tests__/app.test.ts` 共 7 条：appRoutes 保留 hidden/schemaApi/生成路径、`:param` 匹配 decode、rewrite 查找与 breadcrumb full/home/current）与 SDK 7 条（`packages/vamis-sdk/__tests__/app-routing-ui.test.ts`：hash 导航与默认页/面包屑、初始 hash 响应 + 未知 hash 自定义 404 + `popstate`、`:param` 注入 `${params.id}` 且菜单隐藏、redirect 改 hash / rewrite 不改 URL 且 active 原菜单 / hidden 可路由但菜单隐藏、schemaApi `_replace=1` + replaceText + 远程渲染、api 拉 pages 后路由新页、明确未知 hash 无 default 显示「页面不存在」+ `showBreadcrumb:false`）。
+  - 文档：`website/src/components/app.md` banner 85%、新增「路由与远程页面」示例段（hash / 参数 / redirect / rewrite / schemaApi / api）、属性表补 `schemaApi` / `redirect` / `rewrite` / `api` / `showBreadcrumb*` / `name,id`、事件 init / 动作 reload、setValue 更新、差异节；`docs/design/component/functional/app.md` 状态 85 / 契约 / 缺口 / 验收清单。
+
+### 4.2 浏览器双站 / 运行验证
+
+- **Amis 侧说明**：Amis 6.13.0 文档 `components/app.md` 的基本用法是 ```json 静态片段（不是 ```schema），页面无 live Playground，因此不能用其文档页逐例截图。验证用 Amis 运行时注入：在 Amis 文档页 context 动态 `import('/packages/amis/src/index.tsx')` + `ReactDOM.createRoot`，按 Vamis 文档基本示例同一 schema（`brandName: 应用名称` / 分组1 / 页面A `/pageA` Page A / 页面B `/pageB` Page B）渲染到 762×700 容器并 `history.replaceState('/pageA')` 对齐当前路由；证据 `.gstack/longtail-verify-2026-12-23/metrics/app-verify.json` + `shots/app-amis-injected-light-basic.png` + 脚本 `verify-app.mjs`。
+- **Vamis 侧**：真实文档站 `/components/app` 的 live App 示例（`.doc-play`，运行时经 `vamis.embed` 同内核）：
+  - desktop-light 初始渲染 `应用名称 分组1 页面A 页面B 首页 页面A Page A`，hash 空；
+  - 点击「页面B」→ 文本 `...页面B Page B`、active 按钮变页面B、面包屑 `首页页面B`、`location.hash = '#/pageB'`；再 `history.replaceState('#/pageA')` + `hashchange` → 回到 Page A；
+  - desktop-dark 初始/点击同样（颜色走 dark token：`rgb(24,34,48)` 卡片、`rgb(70,83,106)` 边、active primary 同）；`shots/app-vamis-desktop-light-basic.png` / `app-vamis-desktop-light-pageB.png` / `app-vamis-desktop-dark-basic.png`；
+  - mobile-light iframe（375 档）：box `[16,16,343,296]`，初始 Page A / hash 空；点页面B → `hash '#/pageB'`、文本 Page B、active 切换，截图 `shots/app-vamis-mobile-light-basic.png` / `...mobile-light-pageB.png`；无 console error。
+- **Vamis 与 Amis 同图核心对齐（面包屑）**：Amis `AppBcn` 实测 box 高 30 / lineHeight 30 / fontSize 12 / padding-left 16 / border-bottom 1px `rgb(232,233,235)`、文本 `首页页面A`；Vamis `.vamis-app__breadcrumb` 实测完全同（30 / 30 / 12 / 16 / 1px `rgb(232,233,235)` / `首页页面A`）。页面正文 / 菜单 / hash 路由均实跑通过。
+- **功能实测（SDK + 浏览器）**：
+  - hash 初始 `#/b`、点击菜单写 `#/pageB`（`env.updateLocation` 记录 `('#/pageB', false)`）、`popstate` 切回、未知 hash 无 404 页 → 页面不存在、有 isDefaultPage → 自定义 404；全部通过。
+  - `:param`：`#/user/42` → `user=42`；参数页菜单不出现；通过。
+  - redirect `/old→/new`：更新 hash `#/new` 并显示 NEW_PAGE；rewrite `/alias→/real`：显示 REAL_PAGE、URL / hash 保持 alias、菜单高亮 Alias；hidden `/hidden` 可路由且菜单不显示；通过。
+  - schemaApi：fetcher 收到 `api.method=get`（对象显式 method 保留）且 URL 含 `_replace=1`，响应渲染 `REMOTE_BODY`、replaceText 生效；通过。
+  - api：fetcher `/api/pages` 返回 `data.pages` → 菜单变 Remote One/Two，hash `#/r2` 显示 REMOTE_TWO；通过。
+  - init/reload/setValue 方法路径/注册已实现；SDK 覆盖 init 前挂载主路径，动作 reload/setValue 可按 name/id 命中（实现记录；未单独加 UI 触发用例）。
+
+### 4.3 可见差异与依据
+
+| # | 项 | Amis 6.13.0（注入同 schema 实测 / 源码） | Vamis | 依据 / 处理 |
+|---|---|---|---|---|
+| 1 | 整页外壳 / Layout | `.cxd-Layout` flex 全高；header 固定 50px 高、fill-10 底、左品牌栏 + 折叠钮；aside 180px 宽、深色 `rgb(21,27,38)`、AsideNav item 40px 高、active 深蓝 `rgb(39,45,51)` / 亮蓝字 `rgb(82,142,255)`；内容区 582 宽 | 自定义 shadcn 卡片：白底圆角 8 + 边框，header 46px 高（padding 12/16、底边），grid 左栏 208px 白底 + 8px 内边距，导航按钮 33px 高圆角 6px、active primary 蓝底白字；内容 padding 16；root 宽 786（文档预览） | **保留差异（自定义壳）**；Amis 源码 `Layout` / `AsideNav`（`amis-ui/src/components/Layout.tsx` / `AsideNav.tsx` + `scss/layout/*`）为固定整页 admin 壳，需全屏；Vamis 为可嵌入 shadcn 壳，未做像素克隆。进度 85（非 100）；逐项盒模型记录在 `app-verify.json`，后续可单独立项对齐 Layout 皮肤。 |
+| 2 | 面包屑 AppBcn | 30 高 / 30 行高 / 12 字号 / padding-left 16 / 底边 1px `rgb(232,233,235)` / 斜杠分隔 | 同（CSS 新加）；文本 / 交互（首页、祖先、当前）同 | 对齐（本次新增） |
+| 3 | 路由语义 | `env.isCurrentUrl` pathname/search；无匹配 → `isDefaultPage` 或 NotFound；`:id` 需宿主路由；App 无内置 hash 路由 | 默认 hash `#/path` + pathname 兼容；内建 `:param` 匹配与 params 注入；无 hash 不匹配回退首页；显式未知 hash → `isDefaultPage` 或页面不存在；文档多预览未命中隔离 | 增强差异；Vamis hash 路由使 JSSDK / 文档预览可直接工作；保留 Amis 的 404/isDefaultPage / redirect / rewrite 源码语义（rewrite 目标缺失明确 404，Amis 保持旧 schema 的边界差异） |
+| 4 | schemaApi / api 默认方法 | schemaApi `fetchSchema` 强制 `post` + `_replace=1`；api `fetchInitData` 默认 get，返回 payload `data.pages` | schemaApi 字符串 / 对象未写 method 时 `defaultMethod:'post'` + `_replace=1`（对象显式 method 保留）；api 默认 get，取 `pages` / `data.pages` / 数组；均应用 envOverwrite/replaceText；错误 notify + 保留本地 pages | 对齐（对象显式 method 保留是 Vamis 小扩展；记录） |
+| 5 | 重定向实现 | `env.jumpTo(redirect)` 整页 / 新地址；外部 URL 离开应用 | hash 路由下内部 redirect 用 `env.updateLocation('#目标', true)`（replace），外链 `env.jumpTo`；重定向链防环 12 跳；rewrite 不改 URL | 适配 hash 嵌入（语义可见结果一致：目标页面 + 地址更新）；记录 |
+| 6 | 菜单 icon / logo | `Icon icon`（iconfont/FontAwesome）；logo 支持 URL 与 `<svg>` 字符串（Html） | IconMark + resolveIcon（fa class / URL / SVG / symbol）；logo 仅 URL / 路径，`<svg>` 字符串未渲染 | 图标对齐；SVG logo 未接（记录缺口） |
+| 7 | 深色 | Amis App/Layout 有 dark 侧栏 / 主题变量；本次 Amis 注入仅 light 实测（Amis 文档站默认主题） | Vamis 深色走全局 token（root rgb(24,34,48)、边 rgb(70,83,106)、active primary 同、Page 内容 dark）；Vamis 截图见 `app-vamis-desktop-dark-basic.png` | Vamis 深色自测通过；Amis 深色完整注入未跑（文档无 live App），按 Amis dark token 记录为未对照项；不声称 dark 像素全等 |
+| 8 | `keepPageHistory` | 6.13 `App.tsx` 接口 / `AppStore` 无此字段（Amis 文档也未列）；不实现 | 不新增 | Amis 6.13 无此能力；不用假实现凑项 |
+| 9 | `showBreadcrumb*` / themeCss | AppBcn 默认显示；`showFullBreadcrumbPath` / `showBreadcrumbHomePath` 有效；themeCss HOC 全局 | 已接默认显示 / 两个选项 / `showBreadcrumb:false`；themeCss 走全局任务 | 对齐 |
+| 10 | 文档 / 示例 | Amis app.md 仅静态 json 示例 + 属性 / 事件 / 动作说明，无 live 示例 | Vamis 文档补 live examples + 路由 / 远程说明 / 属性表更新，并逐字段保留同 basic 示例 schema；差异逐条列出 | 示例主路径一致；无 Amis live 对拍限制已记录，使用 Amis 运行时注入同 schema 对照 |
+
+### 4.4 验证
+
+- `pnpm typecheck` **0**；core `app.test.ts` 7/7；SDK `app-routing-ui.test.ts` 7/7。
+- 浏览器：`verify-app.mjs` 跑 Amis 注入 + Vamis 文档 light/dark/mobile 实点；证据 `metrics/app-verify.json`、`shots/app-*.png`。
+- `pnpm compare --page app`：桌面 **2/2**、移动 **2/2**，fail 0、p0-fail 0（`compare/app-desktop.log` / `app-mobile.log`）；Amis 文档自身无 live schema，额外用同 schema 运行时注入实测（`app-verify.json` + `app-amis-injected-light-basic.png`）。

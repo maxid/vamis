@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   appBrandName,
+  appBreadcrumb,
   appDefaultPage,
+  appMatchPath,
+  appMatchRoute,
   appNav,
+  appRouteByPath,
+  appRoutes,
   appNotFoundPage,
   appSlot,
 } from '../src/utils/app'
@@ -72,5 +77,65 @@ describe('appSlot', () => {
     expect(appSlot({ header: { type: 'tpl', tpl: '顶' } }, 'header')).toEqual([{ type: 'tpl', tpl: '顶' }])
     expect(appSlot({ footer: '页脚' }, 'footer')).toEqual(['页脚'])
     expect(appSlot({}, 'asideBefore')).toEqual([])
+  })
+})
+
+
+describe('App routes / params / rewrite / breadcrumb', () => {
+  const routePages = [
+    {
+      label: '分组',
+      children: [
+        { label: 'A', url: 'a', schema: { type: 'page', body: 'A' } },
+        { label: 'B', url: '/b', schemaApi: '/schema/b' },
+        { label: 'Hidden', url: '/hidden', visible: false, schema: { type: 'page', body: 'H' } },
+        { label: 'Detail', url: '/user/:id', schema: { type: 'tpl', tpl: '${params.id}' } },
+        { label: 'Alias', url: '/alias', rewrite: '/target' },
+        { label: 'Target', url: '/target', schema: { type: 'tpl', tpl: 'T' } },
+      ],
+    },
+  ]
+
+  it('keeps hidden/schemaApi pages in appRoutes and builds paths', () => {
+    const routes = appRoutes({ pages: routePages })
+    expect(routes[0].children.map((r) => r.path)).toEqual([
+      '/a',
+      '/b',
+      '/hidden',
+      '/user/:id',
+      '/alias',
+      '/target',
+    ])
+    expect(routes[0].children[1].remote).toBe(true)
+    expect(routes[0].children[2].visible).toBe(false)
+    // 导航去掉 hidden/参数路由；schemaApi 页面可选
+    const nav = appNav({ pages: routePages })
+    expect(nav[0].children.map((r) => r.label)).toEqual(['A', 'B', 'Alias', 'Target'])
+    expect(appNotFoundPage(nav)).toBeUndefined()
+    expect(appDefaultPage(nav)?.path).toBe('/a')
+  })
+
+  it('matches :param paths and returns decoded params', () => {
+    expect(appMatchPath('/user/:id', '/user/42')).toEqual({ id: '42' })
+    expect(appMatchPath('/user/:id', '/user/a%20b')).toEqual({ id: 'a b' })
+    expect(appMatchPath('/user/:id', '/user/42/edit')).toBeNull()
+    expect(appMatchPath('/target/', '/target')).toEqual({})
+    const routes = appRoutes({ pages: routePages })
+    const m = appMatchRoute(routes, '/user/42')
+    expect(m?.route.label).toBe('Detail')
+    expect(m?.params).toEqual({ id: '42' })
+  })
+
+  it('finds rewrite targets and builds breadcrumb trail', () => {
+    const routes = appRoutes({ pages: routePages })
+    expect(appRouteByPath(routes, '/target')?.label).toBe('Target')
+    const bcn = appBreadcrumb(routes, '/a')
+    expect(bcn.map((i) => i.label)).toEqual(['首页', 'A'])
+    expect(bcn[0].path).toBe('/')
+    expect(bcn[1].path).toBe('')
+    const full = appBreadcrumb(routes, '/target', { showFullBreadcrumbPath: true, showBreadcrumbHomePath: false })
+    expect(full.map((i) => i.label)).toEqual(['分组', 'Target'])
+    expect(full[0].path).toBe('')
+    expect(full[1].path).toBe('/target')
   })
 })
