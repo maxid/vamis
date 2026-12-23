@@ -1,12 +1,12 @@
 # DropdownButton 下拉按钮 · `dropdown-button` 设计
 
-> 状态：**进行中 88%** · 复杂度：**L 重**
+> 状态：**进行中 90%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/dropdown-button) · Amis：`/zh-CN/components/dropdown-button`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-DropdownButton 是**按钮 + 下拉菜单**（251 行）：items、trigger、align、label/icon/rightIcon、hideCaret/showLabel、closeOnClick/outside、tooltip、mobile menu、菜单项 Action。主路径成熟；缺口 themeCss/深色。
+DropdownButton 是**按钮 + 下拉菜单**（251 行）：items、trigger、align、label/icon/rightIcon、hideCaret/showLabel、closeOnClick/outside、tooltip、mobile menu、菜单项 Action。主路径与文档 9 个示例对齐；「菜单进出动画」核实 Amis 6.13.0 无（源码 + 实测），Vamis 同样瞬时显示，只保留 caret 过渡；余 themeCss（全局）与全局深色/移动字号差。
 
 ## 1. 边界与优先级（先读）
 
@@ -55,7 +55,7 @@ DropdownButton 是**按钮 + 下拉菜单**（251 行）：items、trigger、ali
 
 ## 6. 缺口
 
-themeCss/深色逐项；菜单项皮肤。
+2026-12-23 双站 4 配置 9 示例核过：按钮 32×100、菜单 160×106、32 行/10px 内边距、caret 8px 间隙+旋转 0.2s、菜单无动画、浅色全等；余 themeCss（全局）、全局 dark / 移动字号色阶差，见 [验证规格](../../../superpowers/specs/component/layout/2026-12-23-longtail-batch2-verify.md)。
 
 ## 7. 验收
 
