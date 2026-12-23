@@ -103,7 +103,6 @@ const rootClass = computed(() =>
     hasAside.value && 'vamis-page--with-sidebar',
     hasAside.value && asideSticky.value && 'vamis-page--aside-sticky',
     hasAside.value && !asideOnLeft.value && 'vamis-page--right-aside',
-    props.schema.rounded === true && 'is-rounded',
   ),
 )
 const headerClass = computed(() =>

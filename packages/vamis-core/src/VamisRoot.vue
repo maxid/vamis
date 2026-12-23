@@ -23,6 +23,7 @@ import { provideOverlay } from './overlay'
 import { useRendererHub, createStoreId } from './store/hub'
 import { isVamisDebugEnabled } from './diagnostic'
 import { acquireDebugPanel } from './debug-host'
+import { syncDocumentChromeRadius } from './chrome-radius'
 import type { DebugDataLevel } from './debug'
 import SchemaRenderer from './SchemaRenderer.vue'
 import type { PlainObject, RendererEnv, SchemaNode, SchemaObject } from './types'
@@ -86,6 +87,13 @@ provideOverlay()
 
 const debugActive = computed(() => isVamisDebugEnabled(env))
 provide(DebugActiveKey, debugActive)
+const chromeRadius = computed(() => (env.chromeRadius === 'round' ? 'round' : undefined))
+const chromeOwner = Symbol('vamis-chrome-radius')
+watch(
+  chromeRadius,
+  (value) => syncDocumentChromeRadius(chromeOwner, value === 'round'),
+  { immediate: true },
+)
 const rootDebugChain = computed<DebugDataLevel[]>(() => {
   if (!debugActive.value) return []
   const own = publicScopeData(rootScope.data)
@@ -109,6 +117,7 @@ watch(
 onBeforeUnmount(() => {
   releaseDebugPanel?.()
   releaseDebugPanel = null
+  syncDocumentChromeRadius(chromeOwner, false)
 })
 
 defineExpose({ scoped })
@@ -138,6 +147,7 @@ const rootVars = computed(() => resolveCssVars({
     class="vamis-root w-full text-foreground"
     data-api-version="lcdp.ir/v1"
     :data-density="density"
+    :data-vamis-radius="chromeRadius"
     :style="rootVars"
   >
     <SchemaRenderer :schema="widget" />

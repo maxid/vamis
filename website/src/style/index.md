@@ -45,7 +45,7 @@ SDK 与 Playground 都打了 `@vamis/ui/styles.css`（间距 / 宽高 / 布局 /
 
 ```schema: scope="body"
 type: form
-panelClassName: border-solid border-2 border-blue-500 rounded-xl shadow-lg
+panelClassName: border-solid border-2 border-blue-500 shadow-lg
 body:
   - type: input-text
     className: text-green-700

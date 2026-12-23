@@ -24,7 +24,7 @@ const actions = computed(() => dialogActions(props.schema, false, env.translate)
 <template>
   <div
     data-vamis-dialog-inline
-    class="rounded-lg border p-5 shadow-sm"
+    class="border p-5 shadow-sm"
     :class="dialogSizeClass(schema)"
     :style="overlayFrameStyle(schema, 'dialog')"
   >
