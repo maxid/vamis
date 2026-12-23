@@ -4,6 +4,8 @@ import {
   portletDivider,
   portletHideHeader,
   portletMountOnEnter,
+  portletTabUnmountOnExit,
+  portletTabsMode,
   portletToolbarItems,
 } from '../src/utils/portlet'
 
@@ -39,5 +41,27 @@ describe('portletToolbarItems', () => {
     expect(portletToolbarItems([{ type: 'dropdown-button', label: '更多' }])[0].type).toBe(
       'dropdown-button',
     )
+  })
+})
+
+describe('portletTabsMode', () => {
+  it('defaults to line and accepts Tabs modes / tabsMode', () => {
+    expect(portletTabsMode({})).toBe('line')
+    expect(portletTabsMode({ tabsMode: 'card' })).toBe('card')
+    expect(portletTabsMode({ tabsMode: 'radio' })).toBe('radio')
+    expect(portletTabsMode({ tabsMode: 'tiled' })).toBe('tiled')
+    expect(portletTabsMode({ mode: 'vertical' })).toBe('vertical')
+    expect(portletTabsMode({ tabsMode: '', mode: 'card' })).toBe('card')
+    expect(portletTabsMode({ tabsMode: 'nope' })).toBe('line')
+  })
+})
+
+describe('portletTabUnmountOnExit', () => {
+  it('prefers tab.reload boolean, then tab.unmountOnExit, then global', () => {
+    expect(portletTabUnmountOnExit({ reload: true, unmountOnExit: false }, false)).toBe(true)
+    expect(portletTabUnmountOnExit({ reload: false }, true)).toBe(false)
+    expect(portletTabUnmountOnExit({ unmountOnExit: true }, false)).toBe(true)
+    expect(portletTabUnmountOnExit({}, true)).toBe(true)
+    expect(portletTabUnmountOnExit({}, false)).toBe(false)
   })
 })

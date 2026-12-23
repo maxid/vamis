@@ -8,11 +8,16 @@ import {
   portletDivider,
   portletHideHeader,
   portletMountOnEnter,
+  portletTabUnmountOnExit,
+  portletTabsMode,
   portletToolbarItems,
   resolveClassName,
+  resolveIcon,
+  resolveInlineStyle,
   runOnEvent,
   tabBody,
   tabDisabled,
+  tabIconPosition,
   tabKey,
   tabScope,
   tabTitle,
@@ -28,6 +33,7 @@ import {
   useScoped,
   type SchemaObject,
 } from '@vamis/core'
+import IconMark from '../IconMark.vue'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
@@ -42,12 +48,14 @@ const divider = computed(() => portletDivider(props.schema))
 const description = computed(() => portletDescription(props.schema, data.value))
 const mountOnEnter = computed(() => portletMountOnEnter(props.schema))
 const unmountOnExit = computed(() => tabsUnmountOnExit(props.schema))
+const mode = computed(() => portletTabsMode(props.schema, data.value))
 const allTabs = computed(() => tabsFromSource(props.schema, data.value))
 const tabs = computed(() => tabsVisible(allTabs.value, data.value))
 const toolbar = computed(() => portletToolbarItems(props.schema.toolbar))
 const tabsClass = computed(() => resolveClassName(props.schema.tabsClassName, data.value))
 const linksClass = computed(() => resolveClassName(props.schema.linksClassName, data.value))
 const contentClass = computed(() => resolveClassName(props.schema.contentClassName, data.value))
+const rootStyle = computed(() => resolveInlineStyle(props.schema.style, data.value))
 
 function scopeOf(tab: (typeof tabs.value)[number]) {
   return tabScope(tab, data.value)
@@ -70,8 +78,11 @@ function titleOf(tab: (typeof tabs.value)[number]) {
 }
 
 function iconOf(tab: (typeof tabs.value)[number]) {
-  const icon = tab.icon
-  return typeof icon === 'string' && icon ? icon : ''
+  return resolveIcon(tab.icon, {})
+}
+
+function unmountFor(tab: (typeof tabs.value)[number] | undefined) {
+  return portletTabUnmountOnExit(tab, unmountOnExit.value)
 }
 
 const active = ref('0')
@@ -88,7 +99,7 @@ function seedVisited(next: string) {
     visited.value = new Set(tabs.value.map((tab, index) => keyOf(tab, index)))
     return
   }
-  visited.value = unmountOnExit.value ? new Set([next]) : new Set([...visited.value, next])
+  visited.value = new Set([next])
 }
 
 watch(
@@ -127,9 +138,14 @@ async function onSelect(tab: (typeof tabs.value)[number], index: number) {
     event,
   })
   if (event.prevented) return
-  active.value = key
-  const next = unmountOnExit.value ? new Set<string>() : new Set(visited.value)
+  const previous = activeTab.value
+  const next = new Set(visited.value)
+  if (previous && unmountFor(previous)) {
+    next.delete(keyOf(previous, tabs.value.indexOf(previous)))
+  }
+  if (unmountOnExit.value) next.clear()
   next.add(key)
+  active.value = key
   visited.value = next
 }
 </script>
@@ -137,44 +153,98 @@ async function onSelect(tab: (typeof tabs.value)[number], index: number) {
 <template>
   <div
     data-vamis-portlet
+    :data-mode="mode"
     :data-header="hideHeader ? 'hidden' : undefined"
     :data-divider="divider ? undefined : 'none'"
     :data-solo="tabs.length <= 1 ? 'true' : undefined"
+    :style="rootStyle"
   >
-    <div v-if="!hideHeader" data-vamis-portlet-head :class="tabsClass">
-      <div data-vamis-portlet-links :class="linksClass">
-        <button
-          v-for="(tab, i) in tabs"
-          :key="keyOf(tab, i)"
-          type="button"
-          :data-active="active === keyOf(tab, i) ? 'true' : undefined"
-          :disabled="tabDisabled(tab, scopeOf(tab))"
-          @click="onSelect(tab, i)"
-        >
-          <img v-if="iconOf(tab).includes('/')" :src="iconOf(tab)" alt="" data-vamis-portlet-icon />
-          <template v-if="tab.title && typeof tab.title === 'object'">
-            <SchemaRenderer :schema="tab.title" :extra-data="extraOf(tab)" />
-          </template>
-          <template v-else>{{ titleOf(tab) || `Tab ${i + 1}` }}</template>
-        </button>
-        <span v-if="description" data-vamis-portlet-desc>{{ description }}</span>
-      </div>
-      <div v-if="toolbar.length || tabToolbar.length" data-vamis-portlet-toolbar>
-        <SchemaRenderer v-for="(node, i) in toolbar" :key="'g' + i" :schema="node" />
-        <SchemaRenderer v-for="(node, i) in tabToolbar" :key="'t' + i" :schema="node" />
-      </div>
-    </div>
-    <div data-vamis-portlet-body :class="contentClass">
-      <template v-for="(tab, i) in tabs" :key="keyOf(tab, i)">
-        <div v-if="showContent(keyOf(tab, i))" v-show="active === keyOf(tab, i)">
-          <SchemaRenderer
-            v-for="(node, j) in tabBody(tab)"
-            :key="j"
-            :schema="node"
-            :extra-data="extraOf(tab)"
-          />
+    <div
+      class="vamis-tabs"
+      :class="[
+        `vamis-tabs--${mode}`,
+        tabsClass,
+        {
+          'vamis-portlet__tabs--unactive': tabs.length <= 1,
+          'vamis-portlet__tabs--no-divider': !divider,
+        },
+      ]"
+      data-vamis-tabs
+    >
+      <div
+        v-if="!hideHeader"
+        class="vamis-tabs__nav"
+        :class="{ 'is-toolbar': toolbar.length || tabToolbar.length }"
+      >
+        <div class="vamis-tabs__links-wrap">
+          <div class="vamis-tabs__links" :class="linksClass">
+            <div
+              v-for="(tab, i) in tabs"
+              :key="keyOf(tab, i)"
+              class="vamis-tabs__link"
+              :class="{
+                'is-active': active === keyOf(tab, i),
+                'is-disabled': tabDisabled(tab, scopeOf(tab)),
+                'is-last': i === tabs.length - 1,
+              }"
+              @click="onSelect(tab, i)"
+            >
+              <button
+                type="button"
+                :data-active="active === keyOf(tab, i) ? 'true' : undefined"
+                :disabled="tabDisabled(tab, scopeOf(tab))"
+              >
+                <IconMark
+                  v-if="iconOf(tab).kind !== 'empty' && tabIconPosition(tab) === 'left'"
+                  :icon="iconOf(tab)"
+                  img-class="vamis-tabs__icon"
+                />
+                <span class="vamis-tabs__text">
+                  <SchemaRenderer
+                    v-if="tab.title && typeof tab.title === 'object'"
+                    :schema="tab.title"
+                    :extra-data="extraOf(tab)"
+                  />
+                  <template v-else>{{ titleOf(tab) || `Tab ${i + 1}` }}</template>
+                </span>
+                <IconMark
+                  v-if="iconOf(tab).kind !== 'empty' && tabIconPosition(tab) === 'right'"
+                  :icon="iconOf(tab)"
+                  img-class="vamis-tabs__icon"
+                />
+              </button>
+            </div>
+            <span v-if="description" data-vamis-portlet-desc class="vamis-portlet__desc">
+              {{ description }}
+            </span>
+            <div
+              v-if="toolbar.length || tabToolbar.length"
+              data-vamis-portlet-toolbar
+              class="vamis-portlet__toolbar"
+            >
+              <SchemaRenderer v-for="(node, i) in toolbar" :key="'g' + i" :schema="node" />
+              <SchemaRenderer v-for="(node, i) in tabToolbar" :key="'t' + i" :schema="node" />
+            </div>
+          </div>
         </div>
-      </template>
+      </div>
+      <div class="vamis-tabs__content" :class="contentClass">
+        <template v-for="(tab, i) in tabs" :key="keyOf(tab, i)">
+          <div
+            v-if="showContent(keyOf(tab, i))"
+            v-show="active === keyOf(tab, i)"
+            class="vamis-tabs__pane"
+            :class="{ 'is-active': active === keyOf(tab, i) }"
+          >
+            <SchemaRenderer
+              v-for="(node, j) in tabBody(tab)"
+              :key="j"
+              :schema="node"
+              :extra-data="extraOf(tab)"
+            />
+          </div>
+        </template>
+      </div>
     </div>
   </div>
 </template>

@@ -1,6 +1,7 @@
 /** Portlet。对齐 Amis：默认有分隔线、mountOnEnter 默认 false、工具栏缺省 button/link/sm。 */
 
 import { filterTpl } from '../formula'
+import { tabsMode } from './tabs'
 import type { SchemaNode, SchemaObject } from '../types'
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -46,4 +47,19 @@ export function portletToolbarItems(toolbar: unknown): SchemaObject[] {
     out.push({ type: 'button', level: 'link', size: 'sm', label: String(node) })
   }
   return out
+}
+
+
+/** Portlet `tabsMode` 直通 Tabs 模式（默认 `mode: 'line'`；空串退回 line）。 */
+export function portletTabsMode(schema: unknown, data: Record<string, unknown> = {}) {
+  const rec = asRecord(schema)
+  return tabsMode({ tabsMode: rec.tabsMode || rec.mode }, data)
+}
+
+/** 对齐 Amis Portlet → Tab：`tab.reload` 布尔值优先于 `tab.unmountOnExit`，再退回全局 `unmountOnExit`。 */
+export function portletTabUnmountOnExit(tab: unknown, global: boolean): boolean {
+  const rec = asRecord(tab)
+  if (typeof rec.reload === 'boolean') return rec.reload
+  if (typeof rec.unmountOnExit === 'boolean') return rec.unmountOnExit
+  return global
 }

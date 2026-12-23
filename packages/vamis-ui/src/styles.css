@@ -12604,7 +12604,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   margin-bottom: var(--gap-sm, 8px);
 }
 
-/* ---- layout/Portlet.vue（原组件内 <style scoped>，2026-11 迁入） ---- */
+/* ---- layout/Portlet.vue（2026-12-23：按 Amis Portlet → Tabs 结构复用 Tabs 皮肤） ---- */
 [data-vamis-portlet] {
   width: 100%;
   min-width: 0;
@@ -12614,75 +12614,76 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   border-radius: var(--radius);
   padding: var(--gap-base);
 }
-[data-vamis-portlet-head] {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
+[data-vamis-portlet] > .vamis-tabs {
+  width: 100%;
 }
-[data-vamis-portlet-links] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  min-width: 0;
-  border-bottom: 1px solid var(--border);
+/* Amis `.Portlet .Tabs-pane { padding: unset }`：内容 padding 归 Portlet 根，不双重留白。 */
+[data-vamis-portlet] .vamis-tabs__pane {
+  padding: 0;
 }
-[data-vamis-portlet][data-divider='none'] [data-vamis-portlet-links] {
-  border-bottom: 0;
+/* Amis `.Portlet-tab.no-divider .Tabs-links`：去掉导航底线与激活下划线。 */
+[data-vamis-portlet][data-divider='none'] .vamis-tabs--line .vamis-tabs__nav::before {
+  display: none;
 }
-[data-vamis-portlet-links] > button {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 8px 16px;
-  font-size: var(--fontSizeBase);
-  line-height: 20px;
-  color: inherit;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-[data-vamis-portlet-links] > button[data-active] {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
-  font-weight: var(--fontWeightMd);
-}
-[data-vamis-portlet][data-solo] [data-vamis-portlet-links] > button[data-active] {
-  color: inherit;
+[data-vamis-portlet][data-divider='none'] .vamis-tabs--line .vamis-tabs__link.is-active > button {
   border-bottom-color: transparent;
-  font-weight: inherit;
-  cursor: default;
 }
-[data-vamis-portlet-links] > button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+/* Amis `.Portlet-tab.unactive-select`：单 tab 无选中态。 */
+[data-vamis-portlet] .vamis-portlet__tabs--unactive .vamis-tabs__link.is-active > button {
+  border-bottom: none !important;
+  color: inherit !important;
+  cursor: auto !important;
 }
-[data-vamis-portlet-icon] {
-  width: 14px;
-  height: 14px;
+[data-vamis-portlet] .vamis-portlet__tabs--unactive .vamis-tabs__link.is-active > button:hover {
+  border-bottom: none !important;
 }
-[data-vamis-portlet-desc] {
+/* Tabs icon：Amis Tabs-link-icon 14×14 + 与文字间距合计 12px（margin 8 + 4）；移动断点 Amis 图 16×16。 */
+[data-vamis-portlet] .vamis-tabs__icon {
+  margin-right: var(--gap-xs);
+}
+@media (max-width: 767px) {
+  [data-vamis-portlet] img.vamis-tabs__icon,
+  [data-vamis-portlet] i.vamis-tabs__icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+/* Amis Tabs line 用 a 底边框画 active 线；Vamis Tabs 组件用 ink 动画，Portlet 直接落在按钮边。 */
+[data-vamis-portlet] .vamis-tabs--line .vamis-tabs__link.is-active > button {
+  border-bottom-color: var(--primary);
+}
+[data-vamis-portlet] .vamis-tabs--line .vamis-tabs__link > button:hover {
+  border-bottom-color: transparent;
+}
+[data-vamis-portlet] .vamis-tabs--line .vamis-tabs__link.is-active > button:hover {
+  border-bottom-color: var(--primary);
+}
+/* Amis `li:last-of-type { padding-right:0 }`：Portlet 里 tabs 后还有描述 / 工具栏，用显式末项 class。 */
+[data-vamis-portlet] .vamis-tabs--line .vamis-tabs__link.is-last {
+  padding-right: 0;
+}
+/* Description：Amis `.Portlet-header-desc`（继承 14/21 正文色，非独立小字）。 */
+.vamis-portlet__desc {
+  height: 1.5em;
+  line-height: 1.5;
+  overflow: hidden;
+  position: relative;
   margin-left: var(--gap-base);
-  font-size: var(--fontSizeSm);
-  color: var(--muted-foreground);
+  white-space: nowrap;
 }
-[data-vamis-portlet-toolbar] {
+/* 工具栏：Amis `.Portlet-toolbar` 在 Tabs-links 内紧接 tabs（float 在 flex 下不生效），每钮 4px 间距。 */
+.vamis-portlet__toolbar {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  flex: none;
+  height: 31px;
+  padding-bottom: 0;
+  margin-left: 0;
 }
-[data-vamis-portlet-body] {
-  padding-top: 12px;
+.vamis-portlet__toolbar > .vamis-node {
+  margin-left: var(--gap-xs);
 }
-[data-vamis-portlet][data-header='hidden'] [data-vamis-portlet-body] {
-  padding-top: 0;
-}
-
 /* ---- 图标收口（2026-11）：原先拿字符当图标的几处 ---- */
 .vamis-carousel__arrow {
   display: block;
