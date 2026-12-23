@@ -841,11 +841,25 @@ async function doAction(raw: unknown) {
   }
 }
 
+function validateField(): boolean | string | Promise<boolean | string> {
+  const normalize = (result: boolean | string) => {
+    if (result === true || result == null) return true
+    if (result === false) return '文件上传失败，请重试'
+    return result
+  }
+  const result = validatePendingSubmit()
+  if (result && typeof (result as Promise<boolean | string>).then === 'function') {
+    return (result as Promise<boolean | string>).then(normalize)
+  }
+  return normalize(result as boolean | string)
+}
+
 function makeApi(apiName: string) {
   return {
     name: apiName,
     setData,
     doAction,
+    validateControl: validateField,
     getValue: () => currentFormValue(),
     getData: () => (name.value ? { value: currentFormValue(), [name.value]: currentFormValue() } : { value: currentFormValue() }),
   }

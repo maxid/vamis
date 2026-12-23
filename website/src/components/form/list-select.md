@@ -5,7 +5,7 @@ outline: deep
 
 # ListSelect 选择器
 
-::: info 实现进度 80% · 进行中
+::: info 实现进度 85% · 进行中
 文档主路径和 Amis 静态展示已对过：已选项是卡片、没有角标；`itemSchema` 去掉外框，选项 `body` 仍留在卡片里。余 `submitOnDBClick` / `activeItemSchema`。
 :::
 
@@ -330,4 +330,4 @@ ListSelect 一般用来实现选择，可以单选也可以多选，和 Radio/Ch
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 静态展示只画已选项，没有选中角标。`itemSchema` 去掉卡片外框；选项上的 `body`（含 HTML）仍留在卡片里。`submitOnDBClick` 和 `activeItemSchema` 已接运行时，文档页没有对应示例。
+- 静态展示只画已选项，没有选中角标。`itemSchema` 去掉卡片外框；选项上的 `body`（含 HTML）仍留在卡片里。`activeItemSchema` 仅在配置 `itemSchema` 且选项激活时生效（对齐 Amis 源码条件），`submitOnDBClick` 双击切换后提交（双站实测都写 `b` 并触发 1 次 `/api/save`），`itemClassName` 落到卡片。文档页无对应示例，已补 SDK 回归与双站注入验证。余 `themeCss`（全局）。

@@ -138,3 +138,121 @@ describe('ListSelect', () => {
     expect(htmlCards[1].classList.contains('is-active')).toBe(true)
   })
 })
+describe('ListSelect activeItemSchema', () => {
+  it('uses activeItemSchema only for active option when itemSchema exists', async () => {
+    const host = mount({
+      type: 'form',
+      body: [
+        {
+          type: 'list-select',
+          name: 'select',
+          itemClassName: 'custom-card',
+          itemSchema: { type: 'tpl', tpl: '普通:${label}' },
+          activeItemSchema: { type: 'tpl', tpl: '激活:${label}' },
+          options: [
+            { label: 'Option A', value: 'a' },
+            { label: 'Option B', value: 'b' },
+          ],
+        },
+      ],
+    })
+    await flush()
+    expect(host.querySelector('.custom-card')).toBeTruthy()
+    expect(host.textContent).toContain('普通:Option A')
+    host.querySelector<HTMLElement>('.vamis-list-select__item')?.click()
+    await flush()
+    expect(host.textContent).toContain('激活:Option A')
+    expect(host.textContent).toContain('普通:Option B')
+  })
+
+  it('ignores activeItemSchema when itemSchema is not configured', async () => {
+    const host = mount({
+      type: 'form',
+      body: [
+        {
+          type: 'list-select',
+          name: 'select',
+          activeItemSchema: { type: 'tpl', tpl: '激活:${label}' },
+          options: [{ label: 'Option A', value: 'a' }],
+        },
+      ],
+    })
+    await flush()
+    expect(host.textContent).not.toContain('激活:')
+    expect(host.querySelector('.vamis-list-select__label')?.textContent).toContain('Option A')
+  })
+
+  it('submits the form on double click when submitOnDBClick is true', async () => {
+    const calls: string[] = []
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const scoped = embed(
+      host,
+      {
+        type: 'form',
+        api: '/api/save',
+        body: [
+          {
+            type: 'list-select',
+            name: 'select',
+            submitOnDBClick: true,
+            options: [
+              { label: 'Option A', value: 'a' },
+              { label: 'Option B', value: 'b' },
+            ],
+          },
+          { type: 'tpl', tpl: '值:${select}' },
+        ],
+      },
+      {},
+      {
+        notify: () => {},
+        fetcher: async (api: unknown) => {
+          calls.push(String(api))
+          return { status: 0, data: {} }
+        },
+      } as Parameters<typeof embed>[3],
+    )
+    mounts.push(scoped)
+    await flush()
+    const item = [...host.querySelectorAll<HTMLElement>('.vamis-list-select__item')][1]
+    item.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await flush()
+    await flush()
+    expect(host.textContent).toContain('值:b')
+    expect(calls.length).toBeGreaterThan(0)
+  })
+
+  it('does not submit on double click without submitOnDBClick', async () => {
+    const calls: string[] = []
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const scoped = embed(
+      host,
+      {
+        type: 'form',
+        api: '/api/save',
+        body: [
+          {
+            type: 'list-select',
+            name: 'select',
+            options: [{ label: 'Option A', value: 'a' }],
+          },
+        ],
+      },
+      {},
+      {
+        notify: () => {},
+        fetcher: async (api: unknown) => {
+          calls.push(String(api))
+          return { status: 0, data: {} }
+        },
+      } as Parameters<typeof embed>[3],
+    )
+    mounts.push(scoped)
+    await flush()
+    host.querySelector<HTMLElement>('.vamis-list-select__item')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await flush()
+    expect(calls).toHaveLength(0)
+  })
+})

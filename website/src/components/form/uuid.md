@@ -5,7 +5,7 @@ outline: deep
 
 # UUID 随机 ID
 
-::: warning 实现进度 70% · 进行中
+::: warning 实现进度 80% · 进行中
 能生成；仍走扁平 name
 :::
 
@@ -56,4 +56,4 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能生成；仍走扁平 name。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 对齐 Amis：渲染 null（不显示输入框）；mounted 生成 UUID v4 并写入 `name`，支持 `length` 截断；嵌套 `name`（如 `user.token`）写为 `{ user: { token } }`，清空后重新生成；原值存在时保留。双站注入核格式、长度 8、嵌套数据一致。

@@ -1,6 +1,6 @@
 # Control 表单项包裹 · `control` 设计
 
-> 状态：**进行中 80%** · 复杂度：**S 轻**
+> 状态：**进行中 85%** · 复杂度：**S 轻**
 > 文档：[在线 API 手册](/components/form/control) · Amis：`/zh-CN/components/form/control`
 > 盘点日期：2026-11-18；复核：2026-12-09。
 
@@ -96,3 +96,5 @@ form data ──getByPath(name)──> value ──extraData──> child Schema
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 输入控件中段收口：状态 85%。改动、双站截图/计算样式证据与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-input-mid-todo-verify.md)。

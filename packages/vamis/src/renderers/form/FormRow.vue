@@ -4,6 +4,7 @@ import { SchemaRenderer, formLayoutSkipCol, resolveClassName, type SchemaNode } 
 const props = defineProps<{
   nodes: SchemaNode[]
   extraData?: Record<string, any>
+  disabled?: boolean
 }>()
 
 function colClass(node: SchemaNode) {
@@ -19,9 +20,10 @@ function colClass(node: SchemaNode) {
         v-if="formLayoutSkipCol(node)"
         :schema="node"
         :extra-data="extraData"
+        :disabled="disabled"
       />
       <div v-else class="vamis-form-col" :class="colClass(node)">
-        <SchemaRenderer :schema="node" :extra-data="extraData" />
+        <SchemaRenderer :schema="node" :extra-data="extraData" :disabled="disabled" />
       </div>
     </template>
   </div>

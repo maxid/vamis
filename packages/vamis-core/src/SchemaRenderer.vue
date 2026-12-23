@@ -6,6 +6,7 @@ import { fillsLayoutSlot, resolveClassName, resolveCssVars, resolveInlineStyle, 
 import {
   DebugActiveKey,
   DebugChainKey,
+  FieldValueOverrideKey,
   provideData,
   provideScope,
   provideValueHost,
@@ -34,6 +35,7 @@ import {
   unregisterDebugNode,
   type DebugDataLevel,
 } from './debug'
+import type { FieldValueOverride } from './context'
 
 import Placeholder from './Placeholder.vue'
 import type { PlainObject, SchemaNode, SchemaObject } from './types'
@@ -65,10 +67,37 @@ const props = defineProps<{
   schema?: SchemaNode | null
   extraData?: Record<string, unknown>
   disabled?: boolean
+  /** 对应 Amis `render(region, schema, { value })`：把 value 作为子节点 props / 表单项受控初值。 */
+  value?: unknown
 }>()
 
 const parentData = useData()
 const parentScope = useScope()
+const parentValueOverride = inject(FieldValueOverrideKey, undefined)
+const ownValueActive = ref(props.value !== undefined && props.value !== null)
+watch(
+  () => props.value,
+  (next) => {
+    if (next !== undefined && next !== null) ownValueActive.value = true
+  },
+)
+const valueOverride = computed<FieldValueOverride | undefined>(() => {
+  if (ownValueActive.value && props.value !== undefined && props.value !== null) {
+    return {
+      get active() {
+        return ownValueActive.value
+      },
+      get value() {
+        return props.value
+      },
+      clear() {
+        ownValueActive.value = false
+      },
+    }
+  }
+  return parentValueOverride?.value
+})
+provide(FieldValueOverrideKey, valueOverride)
 const definitions = useDefinitions()
 const env = useEnv()
 const scoped = useScoped()

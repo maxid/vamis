@@ -20,6 +20,7 @@ import {
   formLabelWidthCss,
   isControlSize,
   overlayContainerFrom,
+  overlayIsMobile,
   resolveClassName,
   statusStaticOf,
   compileSchemaValidate,
@@ -147,10 +148,23 @@ function attachFormItemValidate() {
   const component = scoped?.getComponentById(key)
   if (!component) return
   component.schema = props.schema
-  component.validateFormItem = () => {
+  component.validateFormItem = async () => {
     const name = String(props.schema.name || '')
     if (!name || !form.validateItem) return { error: '', value: undefined }
-    return form.validateItem(name)
+    const result = form.validateItem(name)
+    if (result.error) return result
+    if (typeof component.validateControl !== 'function') return result
+    try {
+      const own = await component.validateControl()
+      if (own === false) return { error: '表单验证失败', value: result.value }
+      if (typeof own === 'string' && own) return { error: own, value: result.value }
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error.message : '表单验证失败',
+        value: result.value,
+      }
+    }
+    return result
   }
 }
 
@@ -163,11 +177,10 @@ const error = computed(() =>
   props.schema.name ? form?.store.errors[String(props.schema.name)] : '',
 )
 const required = computed(() => formItemRequired(props.schema, itemData.value))
-const layout = computed(() => {
-  if (props.schema.inline === true) return 'inline'
-  return props.schema.mode || formLayout?.mode || form?.mode || 'normal'
-})
+const layout = computed(() => props.schema.mode || formLayout?.mode || form?.mode || 'normal')
 const inline = computed(() => layout.value === 'inline')
+/** Amis `Item.tsx`：`inline` 仅给 Form-control 加 `.is-inline`，不是表单项排版模式（排版用 `mode`）。 */
+const inlineControl = computed(() => props.schema.inline === true && !overlayIsMobile(props.schema, env))
 const horizontal = computed(() => layout.value === 'horizontal')
 const row = computed(() => layout.value === 'row')
 const hideLabel = computed(() => formItemHideLabel(props.schema))
@@ -343,6 +356,7 @@ const paintLabel = computed(() => {
         class="min-w-0"
         :class="cn(
           sizeName ? `vamis-control--${sizeName}` : 'vamis-control--fluid',
+          inlineControl && 'is-inline',
           inputClass,
           error && 'is-error',
         )"

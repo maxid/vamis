@@ -1,6 +1,6 @@
 # InputText 输入框 · `input-text` 设计
 
-> 状态：**进行中 94%** · 复杂度：**XL 特重**
+> 状态：**进行中 95%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-text) · Amis：`/zh-CN/components/form/input-text`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -181,3 +181,5 @@ input draft ──> suggest/multiple ? draft : commitNormal
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 输入控件中段收口：状态 95%。改动、双站截图/计算样式证据与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-input-mid-todo-verify.md)。

@@ -77,6 +77,15 @@ export interface ValueHost {
 
 export const ValueHostKey: InjectionKey<ValueHost> = Symbol('vamis-value-host')
 
+/** Amis `render(region, schema, { value })`：value 作为子节点 props 注入；Vamis 以字段值覆盖实现同等受控语义。 */
+export interface FieldValueOverride {
+  readonly active: boolean
+  readonly value: unknown
+  clear: () => void
+}
+export const FieldValueOverrideKey: InjectionKey<ComputedRef<FieldValueOverride | undefined>> =
+  Symbol('vamis-field-value-override')
+
 export function provideValueHost(host: ValueHost) {
   provide(ValueHostKey, host)
 }

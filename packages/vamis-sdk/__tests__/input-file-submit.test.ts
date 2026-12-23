@@ -161,3 +161,85 @@ describe('InputFile chrome', () => {
     })
   })
 })
+
+describe('InputFile validateFormItem action', () => {
+  function actionHost(fetcher: ReturnType<typeof vi.fn>) {
+    return mount(
+      {
+        type: 'form',
+        actions: [],
+        body: [
+          {
+            type: 'input-file',
+            id: 'file_item',
+            name: 'file',
+            label: '文件',
+            receiver: '/api/upload',
+            autoUpload: false,
+          },
+          {
+            type: 'input-text',
+            id: 'result',
+            name: 'result',
+            label: '结果',
+            static: true,
+          },
+          {
+            type: 'button',
+            id: 'check',
+            label: '校验',
+            onEvent: {
+              click: {
+                actions: [
+                  { actionType: 'validateFormItem', componentId: 'file_item' },
+                  {
+                    actionType: 'setValue',
+                    componentId: 'result',
+                    args: { value: '${event.data.validateFormItemResult|json}' },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+      { fetcher },
+    )
+  }
+
+  it('awaits a pending upload and returns the upload error after it fails', async () => {
+    let resolveUpload: ((value: unknown) => void) | undefined
+    const fetcher = vi.fn(async () => new Promise((resolve) => {
+      resolveUpload = resolve as (value: unknown) => void
+    }))
+    const { host } = actionHost(fetcher)
+    await nextTick()
+    selectFile(host)
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('#check button')?.click()
+    await vi.waitFor(() => expect(resolveUpload).toBeTypeOf('function'))
+    const resultText = () => host.querySelector('#result .vamis-form-static')?.textContent || ''
+    expect(resultText()).toBe('-')
+    resolveUpload?.({ status: 500, msg: '上传失败', data: null })
+    await vi.waitFor(() => {
+      expect(resultText()).toContain('上传失败')
+    })
+  })
+
+  it('resolves cleanly after a pending upload succeeds', async () => {
+    let resolveUpload: ((value: unknown) => void) | undefined
+    const fetcher = vi.fn(async () => new Promise((resolve) => {
+      resolveUpload = resolve as (value: unknown) => void
+    }))
+    const { host } = actionHost(fetcher)
+    await nextTick()
+    selectFile(host)
+    await nextTick()
+    host.querySelector<HTMLButtonElement>('#check button')?.click()
+    await vi.waitFor(() => expect(resolveUpload).toBeTypeOf('function'))
+    resolveUpload?.({ status: 0, msg: 'ok', data: { url: '/files/hello.txt', value: '/files/hello.txt', name: 'hello.txt' } })
+    await vi.waitFor(() => {
+      expect(host.querySelector('#result .vamis-form-static')?.textContent || '').toContain('"error":""')
+    })
+  })
+})

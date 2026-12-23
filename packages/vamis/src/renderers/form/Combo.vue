@@ -1066,6 +1066,7 @@ useSortableDrag({
               v-if="itemMode === 'row'"
               :nodes="nodesForRow(row, index)"
               :extra-data="rowDataAt(row, index)"
+              :disabled="disabled"
             />
             <template v-else>
               <SchemaRenderer
@@ -1073,6 +1074,7 @@ useSortableDrag({
                 :key="nodeIndex"
                 :schema="node"
                 :extra-data="rowDataAt(row, index)"
+                :disabled="disabled"
               />
             </template>
           </NestedFormScope>
@@ -1086,7 +1088,7 @@ useSortableDrag({
         multiLine ? 'vamis-combo--ver' : 'vamis-combo--hor',
         multiple && 'vamis-combo--multiple',
         noBorder && 'vamis-combo--no-border',
-        draggable && 'is-draggable',
+        draggable && rows.length > 1 && 'is-draggable',
         disabled && 'is-disabled',
       ]"
     >
@@ -1156,6 +1158,7 @@ useSortableDrag({
                   v-if="itemMode === 'row'"
                   :nodes="nodesForRow(entry.row, entry.index)"
                   :extra-data="rowDataAt(entry.row, entry.index)"
+                  :disabled="disabled"
                 />
                 <template v-else>
                   <SchemaRenderer
@@ -1163,6 +1166,7 @@ useSortableDrag({
                     :key="nodeIndex"
                     :schema="node"
                     :extra-data="rowDataAt(entry.row, entry.index)"
+                    :disabled="disabled"
                   />
                 </template>
               </NestedFormScope>

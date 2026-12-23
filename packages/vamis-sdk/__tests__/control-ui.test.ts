@@ -25,7 +25,7 @@ async function flush() {
 }
 
 describe('Control', () => {
-  it('exposes the named value to the body schema', async () => {
+  it('passes the named value as child form-item props, not data domain', async () => {
     const { host } = mount(
       {
         type: 'form',
@@ -34,8 +34,12 @@ describe('Control', () => {
             type: 'control',
             name: 'foo',
             label: '只读值',
-            body: { type: 'tpl', tpl: '值是${value}' },
+            body: [
+              { type: 'tpl', tpl: '值是${value}' },
+              { type: 'input-text', name: 'inner' },
+            ],
           },
+          { type: 'tpl', tpl: '值:${inner}' },
         ],
       },
       { foo: 'bar' },
@@ -43,7 +47,16 @@ describe('Control', () => {
 
     await flush()
     expect(host.textContent).toContain('只读值')
-    expect(host.textContent).toContain('值是bar')
+    expect(host.textContent).not.toContain('值是bar')
+    const input = host.querySelector<HTMLInputElement>('input[name="inner"]')!
+    expect(input.value).toBe('bar')
+    input.value = 'changed'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+    await new Promise((resolve) => setTimeout(resolve, 280))
+    await flush()
+    expect(input.value).toBe('changed')
+    expect(host.textContent).toContain('值:changed')
   })
 
   it('renders the control alias and forwards disabled to the child', async () => {

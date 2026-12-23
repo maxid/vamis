@@ -1,6 +1,6 @@
 # Checkboxes 复选框组 · `checkboxes` 设计
 
-> 状态：**进行中 70%** · 复杂度：**L 重**
+> 状态：**进行中 80%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/checkboxes) · Amis：`/zh-CN/components/form/checkboxes`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -117,3 +117,5 @@ toggle → Set 增删 → setValue
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 输入控件中段收口：状态 80%。改动、双站截图/计算样式证据与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-input-mid-todo-verify.md)。

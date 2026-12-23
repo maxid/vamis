@@ -513,7 +513,7 @@ function formErrorMap(errors: unknown): Record<string, string[]> {
 type ActionTarget = (ScopedComponent | FormApiLike) & {
   schema?: PlainObject
   type?: string
-  validateFormItem?(): FormItemValidateResult
+  validateFormItem?(): FormItemValidateResult | Promise<FormItemValidateResult>
 }
 
 function actionComponents(action: ActionSchema, ctx: ActionContext): Array<ActionTarget | undefined> {
@@ -1153,7 +1153,7 @@ function registerBuiltinActions() {
       if (type && !isFormItemType(type) && !component.validateFormItem) continue
       const name = String(component.schema?.name || '')
       const result = component.validateFormItem
-        ? component.validateFormItem()
+        ? await component.validateFormItem()
         : name && ctx.form?.validateItem
           ? ctx.form.validateItem(name)
           : { error: '', value: component.getData?.()?.value }

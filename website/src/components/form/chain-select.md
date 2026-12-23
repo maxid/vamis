@@ -5,7 +5,7 @@ outline: deep
 
 # ChainedSelect 链式下拉框
 
-::: warning 实现进度 65% · 进行中
+::: warning 实现进度 80% · 进行中
 `source` 按 `level` / `parentId` 逐级拉取，当前级可检索，窄屏走底栏 PopUp。余 `loadMore` 接口自动选中与逐章节核。
 :::
 
@@ -254,4 +254,6 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：`source` 级联、当前级 `autoComplete` / `searchable`、窄屏底栏 PopUp 已接。余 Amis `loadMore` 用接口 `data[valueField]` 自动选中，以及逐章节双站核。属性 / 事件 / 动作表按 Amis 主路径列出。
+- 已接 `source` 按 `level` / `parentId` 逐级请求、当前级 `autoComplete` 远程检索 / `searchable` 本地检索、窄屏底栏 `VamisPopUp` + 滚轮选择、`reload` / `setValue` / `clear` / `reset`。
+- 双站注入核：桌面链式根盒 764×32 vs 762×32（仅宿主 2px）、移动底栏 320 高、文案「取消 确认 A B」一致；`autoComplete?term=hit` 在 Vamis 实测请求并显示 Hit A / Hit B。
+- 与 Amis 6.13.0 源码差异：Amis `ChainedSelect.tsx` 未消费 `autoComplete`（文档属性表有、运行时打开菜单无检索输入框、实测无 autoComplete 请求），Vamis 补齐；首级请求 Vamis 发 `level=0`、Amis 为空串，后续均为 1-based。`loadMore` 用接口 `data[valueField]` 自动选中在 Amis 仅文档字段无主路径。余 `themeCss`（全局）。

@@ -5,7 +5,7 @@ outline: deep
 
 # InputArray 数组输入框
 
-::: warning 实现进度 70% · 进行中
+::: warning 实现进度 80% · 进行中
 已接 `scaffold`、`addable` / `removable`、`addButtonText`、`minLength` / `maxLength`、`flat` 值转换与 `disabled` 透传。余 `draggable` / `draggableTip` 与多字段 `items`（Combo 领域）。
 :::
 
@@ -88,4 +88,5 @@ InputArray 是一种简化的 [Combo](./combo)，用于输入多个某种类型�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：单 `items` 行、`flat` 扁平值 / 对象值、`scaffold`、`addable` / `removable`、`addButtonText`、`minLength` / `maxLength`、`disabled` 透传、删除最后一行回写空数组。余 `draggable` / `draggableTip`、多字段 `items`（属于 Combo），以及 `inline` 的 Amis 布局差异未逐像素核。
+- 对齐 Amis：`input-array` 是 `flat` / `multiple` / `multiLine:false` 的 Combo 别名（复用共享 Combo 的 `draggable` / `draggableTip`、add/remove、`minLength` / `maxLength`、`scaffold`、`addButtonText`、`disabled` 透传、flat 值转换）。`items` 为数组时仅取首项，与 Amis 6.13.0 `InputArray.tsx` 的 `items.slice(0, 1)` 一致（Amis 不支持多字段 items）。
+- `inline` 只给 Form-control 挂 `.is-inline`（不是表单项排版模式），Combo 根仍满宽、横向项 `itemInner` 不撑满，与 Amis 一致；桌面 / 375 × 浅 / 深注入核验镜头盒：Combo 高 72/108/144、新增 72×32、删除 14×30、拖拽 22×32、提示 72×18 与 Amis 相同。余 `themeCss`（全局皮肤任务）与 FormItem 横向标签 42px 差。

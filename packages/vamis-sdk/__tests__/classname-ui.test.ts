@@ -117,7 +117,9 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
     expect(bgsButtons).toHaveLength(2)
     bgsButtons[1]?.click()
     await flush()
-    expect(host.querySelectorAll('[data-vamis-button-group] button.verify-active')).toHaveLength(1)
+    // Amis 6.13.0 ButtonGroupSelect.tsx：btnActiveClassName 只走 getLevelFromClassName 推导激活 level，
+    // 不作为 CSS 类名挂到按钮上；激活态类名固定为 ButtonGroup-button--active。
+    expect(host.querySelectorAll('[data-vamis-button-group] button.ButtonGroup-button--active')).toHaveLength(1)
   })
 
   it('applies input-sub-form item / items / addButton classes', async () => {

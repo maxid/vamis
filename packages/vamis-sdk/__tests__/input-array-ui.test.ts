@@ -24,14 +24,12 @@ async function flush() {
   await nextTick()
 }
 
-function button(host: HTMLElement, text: string) {
-  return [...host.querySelectorAll<HTMLButtonElement>('button')].find(
-    (item) => item.textContent?.trim() === text,
-  )
+function button(host: HTMLElement, selector: string) {
+  return host.querySelector<HTMLButtonElement>(selector) || undefined
 }
 
 function inputs(host: HTMLElement) {
-  return [...host.querySelectorAll<HTMLInputElement>('[data-vamis-input-array] input')]
+  return [...host.querySelectorAll<HTMLInputElement>('.vamis-combo-item input')]
 }
 
 describe('InputArray', () => {
@@ -56,7 +54,7 @@ describe('InputArray', () => {
     await flush()
     expect(inputs(host).map((input) => input.value)).toEqual(['red'])
 
-    button(host, '新增')?.click()
+    button(host, '.vamis-combo-add')?.click()
     await flush()
 
     expect(inputs(host).map((input) => input.value)).toEqual(['red', 'blue'])
@@ -64,23 +62,26 @@ describe('InputArray', () => {
   })
 
   it('honors addable/removable and forwards disabled to the item', async () => {
-    const { host } = mount({
-      type: 'form',
-      body: [
-        {
-          type: 'input-array',
-          name: 'colors',
-          disabled: true,
-          addable: false,
-          removable: false,
-          items: { type: 'input-text' },
-        },
-      ],
-    })
+    const { host } = mount(
+      {
+        type: 'form',
+        body: [
+          {
+            type: 'input-array',
+            name: 'colors',
+            disabled: true,
+            addable: false,
+            removable: false,
+            items: { type: 'input-text' },
+          },
+        ],
+      },
+      { colors: ['red'] },
+    )
 
     await flush()
-    expect(button(host, '新增')).toBeUndefined()
-    expect(button(host, '删')).toBeUndefined()
+    expect(button(host, '.vamis-combo-add')).toBeUndefined()
+    expect(button(host, '.vamis-combo-del')).toBeUndefined()
     expect(inputs(host)[0]?.disabled).toBe(true)
   })
 
@@ -103,13 +104,13 @@ describe('InputArray', () => {
 
     await flush()
     expect(inputs(host).length).toBe(2)
-    expect(button(host, '新增')).toBeUndefined()
+    expect(button(host, '.vamis-combo-add')).toBeUndefined()
 
-    button(host, '删')?.click()
+    button(host, '.vamis-combo-del')?.click()
     await flush()
     expect(inputs(host).map((input) => input.value)).toEqual(['green'])
-    expect(button(host, '删')).toBeUndefined()
-    expect(button(host, '新增')).toBeDefined()
+    expect(button(host, '.vamis-combo-del')).toBeUndefined()
+    expect(button(host, '.vamis-combo-add')).toBeDefined()
   })
 
   it('clears the value when the last row is removed', async () => {
@@ -129,10 +130,11 @@ describe('InputArray', () => {
     )
 
     await flush()
-    button(host, '删')?.click()
+    button(host, '.vamis-combo-del')?.click()
     await flush()
 
-    expect(inputs(host).map((input) => input.value)).toEqual([''])
+    expect(inputs(host)).toHaveLength(0)
+    expect(host.querySelector('.vamis-combo-placeholder')).toBeTruthy()
     expect(host.textContent).toContain('值:[]')
   })
 })

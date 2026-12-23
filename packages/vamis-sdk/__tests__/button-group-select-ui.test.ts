@@ -127,3 +127,80 @@ describe('ButtonGroupSelect', () => {
     expect(host.textContent).toContain('HOT')
   })
 })
+
+describe('ButtonGroupSelect extended contract', () => {
+  it('renders buttons action group when options are absent', async () => {
+    const { host } = mount({
+      type: 'form',
+      body: [
+        {
+          type: 'button-group-select',
+          name: 'type',
+          btnLevel: 'light',
+          buttons: [
+            { type: 'button', label: 'Action A', level: 'primary' },
+            { label: 'Action B', icon: 'fa fa-star' },
+          ],
+        },
+      ],
+    })
+    await flush()
+    const items = buttons(host)
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Action A', 'Action B'])
+    expect(items[0]?.getAttribute('data-variant')).toBe('default')
+    expect(items[1]?.getAttribute('data-variant')).toBe('light')
+    expect(items[1]?.querySelector('i.fa, i[class*="star"]')).toBeTruthy()
+    expect(host.querySelector('.vamis-button-group__placeholder')).toBeNull()
+  })
+
+  it('filters option labels and renders option icons', async () => {
+    const { host } = mount(
+      {
+        type: 'form',
+        body: [
+          {
+            type: 'button-group-select',
+            name: 'type',
+            options: [
+              { label: '前缀-${title}', value: 'a', icon: 'fa fa-star' },
+              { label: '普通', value: 'b' },
+            ],
+          },
+        ],
+      },
+      { title: 'Hi' },
+    )
+    await flush()
+    const items = buttons(host)
+    expect(items[0]?.textContent?.trim()).toBe('前缀-Hi')
+    expect(items[0]?.querySelector('i')).toBeTruthy()
+    expect(items[1]?.querySelector('i')).toBeNull()
+  })
+
+  it('derives level from btnClassName / btnActiveClassName like Amis', async () => {
+    const { host } = mount({
+      type: 'form',
+      body: [
+        {
+          type: 'button-group-select',
+          name: 'type',
+          btnClassName: 'btn-success',
+          btnActiveClassName: 'text-danger',
+          options: [
+            { label: 'A', value: 'a' },
+            { label: 'B', value: 'b' },
+          ],
+        },
+      ],
+    })
+    await flush()
+    const items = buttons(host)
+    expect(items[0]?.getAttribute('data-variant')).toBe('success')
+    expect(items[0]?.className).toContain('btn-success')
+    items[0]?.click()
+    await flush()
+    expect(items[0]?.getAttribute('data-variant')).toBe('destructive')
+    expect(items[0]?.className).toContain('ButtonGroup-button--active')
+    expect(items[0]?.className).not.toContain('text-danger')
+  })
+})
