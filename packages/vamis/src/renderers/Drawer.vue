@@ -24,7 +24,7 @@ const actions = computed(() => drawerActions(props.schema, env.translate))
 <template>
   <div
     data-vamis-drawer-inline
-    class="rounded-lg border p-5 shadow-sm"
+    class="border p-5 shadow-sm"
     :class="drawerSizeClass(schema)"
     :style="overlayFrameStyle(schema, 'drawer')"
   >

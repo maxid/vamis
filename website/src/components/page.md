@@ -351,8 +351,7 @@ Page 默认分成内容区（`body`）、侧边栏（`aside`）和工具栏（`t
 | `asidePosition` | `"left" \| "right"` | `"left"` | 侧栏位置 |
 | `toolbar` | [SchemaNode](/types/schemanode) | | 顶栏右侧（无标题时仍在顶部） |
 | `body` | [SchemaNode](/types/schemanode) | | 内容区 |
-| `className` | `string` | | 外层 class，由 SchemaRenderer 套上。`rounded-lg` 会打穿到 Page，左上右上圆角（Vamis 优化，默认直角） |
-| `rounded` | `boolean` | `false` | **Vamis 优化**。默认直角对齐 Amis；`true` 时左上 / 右上走 `--borderRadiusLg`（8px） |
+| `className` | `string` | | 外层 class，由 SchemaRenderer 套上（作者 helper；Page 默认 chrome 不读它） |
 | `cssVars` | `object` | | 自定义 CSS 变量 |
 | `css` | `object` | | 选择器 → 声明，注入 `<style>` |
 | `toolbarClassName` / `bodyClassName` / `asideClassName` / `headerClassName` | `string` | | 打到对应区域，走 `resolveClassName`。不搬 Amis 默认的 `wrapper` / `bg-light` 类名 |
@@ -581,4 +580,4 @@ Page 默认分成内容区（`body`）、侧边栏（`aside`）和工具栏（`t
 - `silentPolling` 不控制加载动画。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。
 - `css` 挂在 Page 节点上，不写 `document.head`。
-- 默认无圆角（对齐 Amis Page）。schema `rounded` / `className: rounded-lg` 是过渡写法；直角 / 圆角将改成 Vamis chrome 全局开关，不再按 type 声明。
+- 默认无圆角（对齐 Amis Page）。Vamis chrome 圆角由全局开关 `env.chromeRadius: 'round'`（或 `data-vamis-radius="round"`）控制，把 Page / Form 面板 / Dialog / Drawer / Card / Panel 标题栏一起切到 `--borderRadiusLg`；不再接受 Page `rounded` 字段。

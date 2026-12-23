@@ -1,7 +1,7 @@
 # Vamis 主题：Amis 样式系统 → shadcn token
 
 - 日期：2026-10-21
-- 状态：落地（token / 盒子辅助类 / IR metadata.style / 四套基础 `--colors-*` 主题包 + 翠绿 / 琥珀 / 金色扩展；2026-11-16 深色层级与品牌主色 alias 已统一，并新增金色包；JS `registerTheme` 已接（挂载前注册 token，`env.theme` 选择））
+- 状态：落地（token / 盒子辅助类 / IR metadata.style / 四套基础 `--colors-*` 主题包 + 翠绿 / 琥珀 / 金色扩展；2026-11-16 深色层级与品牌主色 alias 已统一，并新增金色包；JS `registerTheme` 已接（挂载前注册 token，`env.theme` 选择）；2026-12-23 Vamis chrome 圆角全局开关已落地）
 - 范围：token、密度、按钮/表单/表格/卡片/对话框。**盒子尽量像素级对齐 cxd**；主色走 `--primary`（云舍 pack 的 brand-5）；不搬 `cxd-` 前缀
 - 关联：`2026-10-20-vamis-runtime-semantics-design.md` §13（D12）；标尺与条款见 [样式规范](./2026-11-15-vamis-style-standard.md)
 
@@ -90,9 +90,9 @@ Amis 用 **CSS 变量主题** + 可选 **helper.css 辅助类**，不是组件�
 
 light / dark 都写完整 semantic token。`color-scheme` 跟主题走。深色采用工作台层级：画布 `#0f151e`、Page `#121a25`、升高面 `#182230`，表头 / 次级面再亮一级；边框用低对比蓝灰，不用近白线把界面切碎。深浅主题的实色主按钮都保留当前品牌 `brand-5` 和白字，暗底链接与选中文字通过 `--link-color` 单独提亮，不能为文字可读性改写 `--primary`。
 
-## 4. 待决：Vamis chrome 圆角开关（2026-11-16）
+## 4. Vamis chrome 圆角全局开关（2026-12-23 落地）
 
-**不要做成组件字段。** Page / Form 上的 `rounded: true` 只是过渡；直角还是圆角是整份运行时的优化，用**一个开关**切 Vamis 组装壳，不是每个 type 自己声明。
+**不要做成组件字段。** 直角还是圆角是整份运行时的优化，用**一个开关**切 Vamis 组装壳，不是每个 type 自己声明（Page / Form 的旧过渡字段已删除）。
 
 | 要 | 不要 |
 |----|------|
@@ -100,4 +100,11 @@ light / dark 都写完整 semantic token。`color-scheme` 跟主题走。深色�
 | 一个开关（env / 根属性 / token，落地时再定）打开后，chrome 一起走 `--borderRadiusLg` | schema 上 `page.rounded` / `form.rounded` 各写一份 |
 | 范围 = Vamis chrome：Page、Form 面板、Dialog / Drawer 壳、Card、CRUD / Panel 标题栏这类组装盒 | 作者 `className` helper（`rounded-md` 仍是 6px）；按钮、输入、Tooltip、Badge 自己的 Amis 圆角 |
 
-落地时：开关进 token（例如根上 `data-vamis-radius=round` 改 `--page-radius` / `--panel-radius`），删组件 `rounded` 字段，对照默认仍关着以免盒模型相对 Amis 假红。
+### 4.1 开关与 token 作用范围
+
+- 默认（缺省或 `env.chromeRadius: 'default'`）对齐 Amis：`--page-radius: 0`、`--panel-radius: var(--radius)`（4px）、`--card-radius: var(--radius)`（4px）、`--dialog-radius: var(--borderRadiusMd)`（6px）、`--drawer-radius: 0px`、`--table-heading-radius: 0px`。
+- 打开：`env.chromeRadius: 'round'`（`VamisRoot` / `vamis.embed`），或直接在 `html` / SDK 宿主 / `.vamis-root` 写 `data-vamis-radius="round"`。`styles.css` 一处开关把上述六个 token 全部改成 `var(--borderRadiusLg)`（8px）；选择器同时匹配其下的 `[data-theme]`，避免主题包重新求值把 token 盖回默认。
+- 作用范围：Page、Panel（含标题栏 / footer）、Form 面板（含 header / affix footer）、Dialog（overlay / inline / Confirm / Picker 等共享 `DialogContent`）、Drawer（overlay / inline）、Card、CRUD / Table 标题栏（`.vamis-table__heading`）。窄屏无边框 Form 面板也沿用 token（Amis `Panel--form` 移动端只去边框 / 阴影，根圆角仍是 `--radius`；heading 仍为 0，同 Amis）；作者 `className` helper（`rounded-md` 仍是 6px）与按钮 / 输入 / Tooltip / Badge 自己的 Amis 圆角不在范围内。
+- Portal：弹层 Teleport 到 body 时 `.vamis-root` 上的 token 不会继承，所以 `env.chromeRadius: 'round'` 会把 `data-vamis-radius="round"` 同步到 `documentElement`（多根引用计数，卸载恢复宿主原属性）；显式写 `html` 属性同样覆盖。
+- 迁移：Page / Form 的 `rounded` 字段与 `is-rounded`、`.vamis-form-panel.rounded-lg`、`.vamis-node.rounded-lg > .vamis-page` 过渡实现已删除；需要整页 / 整站圆角请开开关，不要按 type 写字段或依赖 `panelClassName: rounded-lg`。
+- 对照默认仍关着，以免盒模型相对 Amis 假红；开启态是 Vamis 优化选项，不改变 Amis schema 语义。

@@ -450,6 +450,7 @@
   --table-checked-color: var(--foreground);
   --table-heading-bg: var(--card);
   --table-heading-height: 40px;
+  --table-heading-radius: 0px;
   /* Amis `--Table-thead-bg` fill-10 / `--Table-thead-borderColor` fill-11（白竖线）。 */
   --table-thead-bg: var(--colors-neutral-fill-10);
   --table-thead-sep: var(--colors-neutral-fill-11);
@@ -526,7 +527,7 @@
   --page-resizor-offset: 6px;
   --page-resizor-radius: 2px;
   --page-resizor-line-height: 10px;
-  /* Amis Page 无圆角；`rounded` / `className: rounded-lg` 才用 --borderRadiusLg 做左上右上。 */
+  /* Amis Page 无圆角；全局 `data-vamis-radius="round"` 时一起走 --borderRadiusLg。 */
   --page-radius: 0;
   /* cxd --Panel-marginBottom (sizes-base-10 = 20px)；圆角 --Panel-borderRadius = radius-3。 */
   --panel-margin-bottom: var(--gap-lg);
@@ -559,6 +560,8 @@
   --z-tooltip: 1600;
   --z-toast: 2000;
   --modal-overlay-bg: rgba(0, 0, 0, 0.7);
+  /* Amis `--dialog-default-border-radius` = sizes-size-4 = 6px。 */
+  --dialog-radius: var(--borderRadiusMd);
   /* Amis 6.13 Drawer cxd 配方（`_drawer.scss` + `_components.scss` `--Drawer-*` / `--drawer-*`）。 */
   --drawer-overlay-bg: rgba(0, 0, 0, 0.6);
   --drawer-bg: var(--card);
@@ -988,6 +991,23 @@
   --info-border: var(--colors-info-8);
   --error-bg: var(--colors-error-10);
   --error-border: var(--colors-error-8);
+}
+
+/*
+ * Vamis chrome 圆角全局开关（主题 spec §4）。
+ * 默认不动：Page 0、Panel/Card 4px、Dialog 6px、Drawer/标题栏 0（对齐 Amis）。
+ * `data-vamis-radius="round"` 可以落在 html / SDK 宿主 / .vamis-root；
+ * 同时匹配主题宿主，避免 [data-theme] 把它盖回默认 token。
+ */
+[data-vamis-radius="round"],
+[data-theme][data-vamis-radius="round"],
+[data-vamis-radius="round"] [data-theme] {
+  --page-radius: var(--borderRadiusLg);
+  --panel-radius: var(--borderRadiusLg);
+  --card-radius: var(--borderRadiusLg);
+  --dialog-radius: var(--borderRadiusLg);
+  --drawer-radius: var(--borderRadiusLg);
+  --table-heading-radius: var(--borderRadiusLg);
 }
 
 [data-density="compact"] {
@@ -2282,11 +2302,15 @@
 [data-vamis-overlay='dialog'] {
   padding: 24px 0;
   border-color: var(--colors-neutral-line-9);
-  border-radius: 6px;
   box-shadow: none;
   font-size: var(--fontSizeBase);
   line-height: 21px;
   transition: none;
+}
+/* DialogContent 原语默认 rounded-[6px]（Amis `--dialog-default-border-radius`）；
+   全局圆角开关与 Confirm / Picker / AutoFill 等共用这一处 token。 */
+[data-slot='dialog-content'] {
+  border-radius: var(--dialog-radius);
 }
 [data-vamis-overlay='dialog'] [data-slot='dialog-header'] {
   flex: 0 0 auto;
@@ -2477,6 +2501,10 @@
   box-shadow: none;
   transition: transform var(--animation-duration) ease-in-out;
   z-index: var(--z-modal);
+}
+/* SheetContent 原语默认无圆角（Amis `--Drawer-content-borderRadius: 0`）。 */
+[data-slot='sheet-content'] {
+  border-radius: var(--drawer-radius);
 }
 .vamis-drawer-panel[data-vamis-overlay='drawer'][data-state='open'],
 .vamis-drawer-panel[data-vamis-overlay='drawer'][data-state='closed'] {
@@ -5846,7 +5874,6 @@
   .vamis-form-panel[data-slot="card"],
   .vamis-form-panel {
     border: none;
-    border-radius: 0;
     box-shadow: none;
     /* 窄屏不是 inset 白卡。Amis Panel--form 去边框后底跟 Page。 */
     background: var(--page-main-bg);
@@ -6482,6 +6509,7 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
   padding: calc((var(--table-heading-height) - var(--table-font-size) * 1.5) / 2) var(--gap-sm);
   font-size: var(--table-font-size);
   line-height: 1.5;
+  border-radius: var(--table-heading-radius) var(--table-heading-radius) 0 0;
 }
 .vamis-crud__heading {
   font-size: var(--fontSizeBase);
@@ -11535,7 +11563,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   margin: 0 0 var(--panel-margin-bottom, 20px);
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--panel-radius);
   box-shadow: var(--panel-shadow);
   box-sizing: border-box;
 }
@@ -11546,7 +11574,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: var(--panel-heading-bg);
   color: var(--panel-heading-color);
   border-bottom: 1px solid var(--border);
-  border-radius: var(--radius) var(--radius) 0 0;
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
   box-sizing: border-box;
 }
 .vamis-panel-heading.is-collapsible {
@@ -11587,7 +11615,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-panel-footer {
   padding: var(--panel-footer-padding-y) var(--panel-footer-padding-x);
   border-top: 1px solid var(--border);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: 0 0 var(--panel-radius) var(--panel-radius);
   background: transparent;
   box-sizing: border-box;
   clear: both;
@@ -13887,10 +13915,10 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: var(--page-main-bg);
   border-radius: var(--page-radius);
 }
-.vamis-page.is-rounded,
-.vamis-node.rounded-lg > .vamis-page {
-  border-top-left-radius: var(--borderRadiusLg);
-  border-top-right-radius: var(--borderRadiusLg);
+/* 圆角 Page 需要裁住 header / aside 的直角背景，避免角上漏色。 */
+[data-vamis-radius="round"] .vamis-page,
+[data-theme][data-vamis-radius="round"] .vamis-page,
+[data-vamis-radius="round"] [data-theme] .vamis-page {
   overflow: clip;
 }
 .vamis-page__header {
@@ -14426,6 +14454,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: var(--panel-heading-bg);
   color: var(--panel-heading-color);
   box-sizing: border-box;
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
 }
 .vamis-form-panel [data-slot="card-title"] {
   margin: 0;
@@ -14440,6 +14469,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-form-footer-wrap {
   box-sizing: border-box;
+  border-radius: 0 0 var(--panel-radius) var(--panel-radius);
 }
 .vamis-form-panel [data-slot="card-footer"],
 .vamis-form-panel .vamis-form-actions {
@@ -14467,15 +14497,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-form-panel {
   border-radius: var(--panel-radius);
 }
-.vamis-form-panel.is-rounded,
-.vamis-form-panel.rounded-lg {
-  --panel-radius: var(--borderRadiusLg);
-}
 @media (max-width: 767px) {
-  .vamis-form-panel[data-slot="card"],
-  .vamis-form-panel {
-    border-radius: 0;
-  }
   /* 后写 unlayered 桌面 heading/footer 会压过前面 767 块，窄屏必须在这里再声明一次。 */
   .vamis-form-panel [data-slot="card-header"],
   .vamis-form-panel__header {
@@ -14483,6 +14505,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
     border: none;
     border-bottom: none;
     padding: var(--panel-heading-padding-y) var(--panel-heading-padding-x);
+    border-radius: 0;
   }
   .vamis-form-panel [data-slot="card-title"] {
     font-size: var(--fontSizeLg);
@@ -15664,6 +15687,12 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 [data-vamis-dialog-inline],
 [data-vamis-drawer-inline] {
   background: var(--card);
+}
+[data-vamis-dialog-inline] {
+  border-radius: var(--dialog-radius);
+}
+[data-vamis-drawer-inline] {
+  border-radius: var(--drawer-radius);
 }
 
 .vamis-color-picker {

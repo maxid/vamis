@@ -1,7 +1,7 @@
 # Vamis 样式规范
 
 - 日期：2026-11-15
-- 状态：部分落地。标尺、色号、图标、`:style`、表格原语、渲染器 `<style>` 已清到 0；lucide chrome 图标已清到 0；选择器里的数字 `font-weight` 已清到 0。模板里的 Tailwind 字号工具类已清到 0；语义色工具类（1 处，Progress 的 Amis `bg-primary` map 键）是存量，按 §9 的上限只许减。2026-11-16 已统一深色画布 / Page / 面板层级，深浅主题的主色都 alias 当前品牌 `brand-5`；同日新增金色品牌包，并让语义 token 在 SDK 主题宿主上重新求值。同日 token 默认改 hex 色阶，`oklch` / `color-mix(in oklch)` 只进 `@supports`。2026-12-23 三类颜色色盘表逐档对齐 Amis 6.13.0（`text-light/dark`、`bg-light/dark`、`bg-<palette>-transparent/current` 18 档、`border-black/white/info/warning/light/dark`、`text-secondary` 改 `--text-secondary`）；其余组件 `xxxClassName` 消费点已补，见 [验证规格](./2026-12-23-style-palette-classname-verify.md)
+- 状态：部分落地。标尺、色号、图标、`:style`、表格原语、渲染器 `<style>` 已清到 0；lucide chrome 图标已清到 0；选择器里的数字 `font-weight` 已清到 0。模板里的 Tailwind 字号工具类已清到 0；语义色工具类（1 处，Progress 的 Amis `bg-primary` map 键）是存量，按 §9 的上限只许减。2026-11-16 已统一深色画布 / Page / 面板层级，深浅主题的主色都 alias 当前品牌 `brand-5`；同日新增金色品牌包，并让语义 token 在 SDK 主题宿主上重新求值。同日 token 默认改 hex 色阶，`oklch` / `color-mix(in oklch)` 只进 `@supports`。2026-12-23 三类颜色色盘表逐档对齐 Amis 6.13.0（`text-light/dark`、`bg-light/dark`、`bg-<palette>-transparent/current` 18 档、`border-black/white/info/warning/light/dark`、`text-secondary` 改 `--text-secondary`）；其余组件 `xxxClassName` 消费点已补，见 [验证规格](./2026-12-23-style-palette-classname-verify.md)。同日 Vamis chrome 圆角全局开关已落地，Page / Form 的临时 `rounded` 字段已删
 - 范围：`@vamis/ui` 的 token 与默认皮肤、`packages/vamis` 渲染器模板与内联样式。不管作者 `className`（helper 的行为精度见 [样式系统](./2026-10-21-vamis-style-system.md) §0.1）
 - 关联：
   - [样式系统（设计由来）](./2026-10-21-vamis-style-system.md)、[主题 token](./2026-10-21-vamis-theme-shadcn.md)
@@ -84,7 +84,7 @@ shadcn 的 `--foreground` / `--muted-foreground` 只是这几档的别名，不�
 | `--z-dropdown` / `--z-modal`（= `--z-popover`）/ `--z-tooltip` / `--z-toast` | 1000 / 1400 / 1600 / 2000 |
 | `--animation-duration` | 0.2s |
 
-Vamis chrome 的直角 / 圆角用**全局开关**切（见 [主题 spec §4](./2026-10-21-vamis-theme-shadcn.md)），不要给 Page / Form 再加 `rounded` 字段。默认仍是 Amis 量：`--page-radius: 0`、`--panel-radius: var(--radius)`。
+Vamis chrome 的直角 / 圆角用**全局开关**切（见 [主题 spec §4](./2026-10-21-vamis-theme-shadcn.md)），不要给 Page / Form 再加 `rounded` 字段。默认对齐 Amis：`--page-radius: 0`、`--panel-radius: var(--radius)`、`--card-radius: var(--radius)`、`--dialog-radius: var(--borderRadiusMd)`、`--drawer-radius: 0px`、`--table-heading-radius: 0px`。`[data-vamis-radius="round"]` 一处把六个 chrome token 全部改成 `var(--borderRadiusLg)`；`env.chromeRadius: 'round'` 会把根属性同步到 `documentElement`，Portal 浮层也能继承。作者 helper 与按钮 / 输入 / Tooltip / Badge 自己的 Amis 圆角不在范围内。
 
 ## 3. 色号
 
@@ -181,6 +181,7 @@ JS 需要引用主题色时写 `var(--token)` 字符串（`Status` 的状态色�
 | lucide 标签 | 0 |
 | 模板 Tailwind 字号类（`text-xs`…`text-xl`） | 0 |
 | 模板 Tailwind 语义色类 | ≤ 1 |
+| Vamis chrome 圆角只走全局 token / 开关，Page / Form 无 `rounded` 字段 | 是（`chrome-radius.test.ts`） |
 
 ## 10. 写或改一个组件的样式
 

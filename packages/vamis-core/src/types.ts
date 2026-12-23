@@ -6,6 +6,9 @@ import type { TranslateFn } from './locale'
 
 export type PlainObject = Record<string, any>
 
+/** Vamis chrome 圆角全局开关。缺省 / 'default' 对齐 Amis；'round' 切到 --borderRadiusLg。 */
+export type ChromeRadiusMode = 'default' | 'round'
+
 export type SchemaCollection = SchemaNode | SchemaNode[]
 
 /** YAML/JSON 子节点可以是字符串、数字、布尔；`false` 表示不渲染。 */
@@ -241,6 +244,13 @@ export interface RendererEnv {
   ) => Promise<boolean>
   session?: string
   theme?: string
+  /**
+   * Vamis chrome 圆角全局开关。`round` 把 Page / Form 面板 / Dialog / Drawer / Card /
+   * Panel / CRUD 标题栏一起提到 `--borderRadiusLg`；也可以直接在 html / 宿主写
+   * `data-vamis-radius="round"`。作者 className helper 与按钮 / 输入 / Tooltip 自己的
+   * Amis 圆角不在范围内。
+   */
+  chromeRadius?: ChromeRadiusMode
   locale?: string
   translate: TranslateFn
   /** 对 schema 字符串做全局替换；locale 覆盖之后执行。 */

@@ -165,6 +165,22 @@ tpl: hover 时背景会加深
 
 圆角档位与主题 token 不是同一件事：组件默认用 `rounded`（4px = `--radius`）；作者写 `className: rounded-md` 才是 Amis helper 的 6px。不要把 helper 类名填进 shadcn 原语当默认皮肤。
 
+## Vamis chrome 圆角
+
+Page / Form 面板 / Dialog / Drawer / Card / Panel 与 CRUD 标题栏这类组装壳默认对齐 Amis：Page `0`、Panel / Card `4px`、Dialog `6px`、Drawer / 标题栏 `0`。要整份 Vamis 组装壳一起用 `--borderRadiusLg`（8px），开全局开关：
+
+```js
+vamis.embed('#root', schema, {}, { chromeRadius: 'round' })
+```
+
+也可以写根属性（`html`、SDK 宿主或 `.vamis-root`）：
+
+```html
+<html data-vamis-radius="round">
+```
+
+开关改的是 `--page-radius` / `--panel-radius` / `--card-radius` / `--dialog-radius` / `--drawer-radius` / `--table-heading-radius` 这组 token；作者 `className` helper（`rounded-md` 仍是 6px）与按钮 / 输入 / Tooltip / Badge 自己的 Amis 圆角不在范围内。Vue 同理，给 `VamisRoot` 传 `env: { chromeRadius: 'round' }`。
+
 ## 注册运行时主题
 
 Vue 与 JS SDK 都可以注册一份 token，再用 `env.theme` 选择。请在挂载前注册；IR `metadata.style.cssVars` 的页面级覆盖优先级更高。

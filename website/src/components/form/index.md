@@ -1090,8 +1090,7 @@ body:
 | messages.saveFailed | `string` | | 保存失败时提示 |
 | messages.validateFailed | `string` | `"依赖的部分字段没有通过验证"` | 表单验证失败时的提示 |
 | wrapWithPanel | `boolean` | `true` | 是否让 Form 用 panel 包起来，设置为 false 后 actions 将无效 |
-| panelClassName | [`ClassName`](/types/classname) | | 外层 panel 的类名。`rounded-lg` 把圆角从默认 4px 抬到 8px（Vamis 优化） |
-| rounded | `boolean` | `false` | **Vamis 优化**。默认 panel 圆角对齐 Amis `--Panel-borderRadius`（`--radius` 4px）；`true` 时走 `--borderRadiusLg`（8px） |
+| panelClassName | [`ClassName`](/types/classname) | | 外层 panel 的类名（作者 helper；chrome 圆角不靠这个字段） |
 | api | [API](/types/api) | | Form 用来保存数据的 api |
 | initApi | [API](/types/api) | | Form 用来获取初始数据的 api |
 | rules | `Array<{rule,message,name?}>` | | 表单组合校验规则 |
@@ -1894,4 +1893,4 @@ onEvent:
 - `affixFooter` 走 Form 自己的 `.vamis-form-footer-wrap` sticky（Amis 是把字段交给 Panel `Panel-fixedBottom`）。Amis 文档该节没有活示例；Vamis 补了一份长表单方便滚动核贴底。
 - `interval` 仍走 Amis 路径 `/api/mock2/page/initData`，但 `date` 每次带当前时分秒（Amis 仓是静态 `2017-10-13`），禁止还原。「轮询提交请求」活示例走 `/api/mock2/form/asyncCheck`（立刻 `finished: true`），避免 Amis 把 `asyncApi` 也写成 `/page/initData` 导致提交钮一直转圈。`asyncApiFinished` 事件示例跟 Amis，用 `mockResponse` 让 `until()` 第一次检查就结束。`checkInterval` / `initCheckInterval` 未写时跟 Amis `until()` 源码默认 5000，不是文档表的 3000。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。
-- 默认 panel 圆角对齐 Amis（`--radius` 4px），不是 shadcn Card 的 `rounded-lg` 8px。schema `rounded` / `panelClassName: rounded-lg` 是过渡写法；直角 / 圆角将改成 Vamis chrome 全局开关，不再按 type 声明。
+- 默认 panel 圆角对齐 Amis（`--panel-radius` = `--radius` 4px），不是 shadcn Card 的 `rounded-lg` 8px。Vamis chrome 圆角由全局开关 `env.chromeRadius: 'round'`（或 `data-vamis-radius="round"`）控制，把 Page / Form 面板 / Dialog / Drawer / Card / Panel 标题栏一起切到 `--borderRadiusLg`；不再接受 Form `rounded` 字段。
