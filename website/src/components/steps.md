@@ -5,8 +5,8 @@ outline: deep
 
 # Steps 步骤条
 
-::: warning 实现进度 55% · 进行中
-能展示步骤
+::: warning 实现进度 88% · 进行中
+Steps 状态机/图标/方向/标签/点状/简易/远程 source
 :::
 
 `steps` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -417,4 +417,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能展示步骤。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Steps.tsx` + `Amis UI Steps`：`steps` / `options`、`source`（`${steps}` 变量或 API，返回 `{steps,value,status}` 覆盖）、`value`（数字或步骤 `value` 字符串匹配）、`status`（字符串 / 按步骤 value 的对象，finish/process/wait/error）、默认 check/close 图标与 `icon`（registerIcon/FA/URL → Icon 渲染器）、`mode: horizontal|vertical|simple`、`labelPlacement: vertical`、`progressDot`、`iconPosition`、`mobileUI`、`title`/`subTitle`/`description` 模板或 SchemaNode、`iconClassName`/`titleClassName`/`subTitleClassName`/`descriptionClassName`、`className`/`style` 与 12 个文档示例。
+
+- 双站桌面浅色 12 例：横向/纵向/标签竖排/点状/简易/远程/自定义状态与 `value` 字符串 12 例状态类、24px 图标圆、线色、标题/描述盒与 Amis 对齐（修掉旧全局 `vamis-steps` 样式残留的 gap/边框）。
+- Amis 纵向与文档预览顶部 13px 壳差（Amis preview 额外 padding），组件本体内盒一致；`themeCss` 走全局。

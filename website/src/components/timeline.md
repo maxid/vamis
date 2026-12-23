@@ -5,8 +5,8 @@ outline: deep
 
 # Timeline 时间轴
 
-::: warning 实现进度 50% · 进行中
-能列节点
+::: warning 实现进度 88% · 进行中
+Timeline 纵/横 5 模式、alternate/reverse、颜色档位、圆点/图标、卡片与远程 source
 :::
 
 `timeline` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -818,4 +818,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能列节点。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Timeline.tsx` + `Amis UI Timeline/TimelineItem`：`items` / `source`（`${items}` 变量或 API，`{items}` / 对象映射 time→title）、`direction: vertical|horizontal`、`mode: left|right|alternate（纵）/ top|bottom|alternate（横）`、`reverse`、`align`、`dotSize sm|md|lg|xl`、`hideDot`、`color`（hex 内联或 info/success/warning/danger 档位圆环+点）、`backgroundColor`/`lineColor`（hex 内联）、`icon`（模板变量、registerIcon/URL）与 `iconClassName`、`timeClassName`/`titleClassName`/`detailClassName`（顶层+单项覆盖）、`itemTitleSchema`、`cardSchema`（单项+公共）、`itemKeyName`/`indexKeyName`、`className`/`style` 与 19 个示例。
+
+- 双站桌面浅色 19 例：纵向基本/倒序/六色/点大小/隐藏点/图标/横向/交替/left/right/top/bottom/卡片/远程/变量 结构、文字、时间字号 24px/标题 16px/detail 面板 10px 圆角阴影一致。
+- 横向时间轴 Amis 使用同一份 `_timeline.scss` 的 flex 行，Vamis 复刻后盒模型一致；动态随机 state 时间轴示例的自动滚动时间点可能产生不同帧（截图拍摄时刻差）。`themeCss` 走全局。

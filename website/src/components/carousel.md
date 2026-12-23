@@ -5,8 +5,8 @@ outline: deep
 
 # Carousel 轮播图
 
-::: warning 实现进度 45% · 进行中
-能轮播
+::: warning 实现进度 88% · 进行中
+Carousel fade/slide/marquee 过渡动画、dots/arrows、多图、鼠标/触摸滑动、itemSchema、动作/事件
 :::
 
 `carousel` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -351,4 +351,7 @@ itemSchema: {
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能轮播。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Carousel.tsx` + `_carousel.scss`：`options` / `value` / `name`、`auto` 默认 true、`interval` 5000（支持 `${}` 表达式）、`duration` 默认 500ms、`loop`（false 边界阻止）、`controls` 默认 dots+arrows、`controlsTheme light|dark`、`alwaysShowArrow`、`animation: fade|slide|marquee`、`direction: horizontal|vertical`（slide/slideRight 纵向 translateY + 竖 dots/箭头旋转）、`multiple.count`（多图窗口 + linear transition + loading 防抖锁）、`width`/`height`（数字 px / 字符串）、`placeholder` 默认 `-`、`icons.prev/next`、`itemSchema`（全局/单项）与默认 image（Image 渲染器，thumbMode contain/cover）、html、item 内容；hover 暂停自动播放（多图除外）；`mouseEvent` 下/上/离开触摸滑动 >20px 上/下一张；`change` 事件 `{activeIndex(1-based), prevIndex}` 可 preventDefault；组件动作 `next` / `prev` / `goto-image(activeIndex)`（core runAction 对带 componentId 的 next/prev/saveAs 优先走组件 doAction）。
+
+- 双站桌面浅色 8 例：根 min-width 100/height 300、dots 8×8 圆角 4 margin 7×4（light 白/dark 黑，激活 opacity 1/非激活 .3）、箭头宽 10% min-width 20、20×20 图标水平垂直居中、item absolute 过渡 .2s、多图 linear 5s 33.33% 子项、itemSchema tpl、按钮动作/滚动到第三张示例结构一致。
+- 首图/次图实际图片因 Amis 文档站与 Vamis 文档示例 remote 图缓存/文档站内容草稿差异（Vamis 首图完整 cover 300 高、Amis 同图显示区域在截图时刻略异）；Amis 图示 `Carousel-image` 1px 边框与原图缩放已用同容器 CSS 对齐；Vamis 将 Amis `HTML`/自定义 item 的动画类名保持一致，`themeCss` 走全局。

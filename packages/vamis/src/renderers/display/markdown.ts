@@ -1,89 +1,64 @@
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] || ch)
+/**
+ * Markdown 渲染：对齐 Amis 6.13.0 `amis-ui/src/components/Markdown.tsx`
+ * —— markdown-it（默认 linkify: true）+ markdown-it-html5-media 的 video/audio 图片语法。
+ */
+import MarkdownIt from 'markdown-it'
+
+const VIDEO_EXT = ['mp4', 'm4v', 'ogv', 'webm', 'mpg', 'mpeg']
+const AUDIO_EXT = ['aac', 'm4a', 'mp3', 'oga', 'ogg', 'wav']
+
+function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 }
 
-function safeHref(href: string) {
-  if (/^(https?:|mailto:|\/|\.\/|\.\.\/|#)/i.test(href)) return href
-  return '#'
+function mediaTypeOf(src: string): 'video' | 'audio' | null {
+  const clean = src.split(/[?#]/)[0]
+  const match = /\.([a-zA-Z0-9]+)$/.exec(clean)
+  if (!match) return null
+  const ext = match[1].toLowerCase()
+  if (VIDEO_EXT.includes(ext)) return 'video'
+  if (AUDIO_EXT.includes(ext)) return 'audio'
+  return null
 }
 
-function inline(text: string) {
-  return escapeHtml(text)
-    .replace(/`([^`]+)`/g, '<code class="vamis-markdown__code">$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => `<a href="${escapeHtml(safeHref(href))}" target="_blank" rel="noreferrer">${label}</a>`)
-}
-
-export function renderMarkdown(source: string) {
-  const lines = source.replace(/\r\n/g, '\n').split('\n')
-  const out: string[] = []
-  let i = 0
-  while (i < lines.length) {
-    const line = lines[i]
-    if (/^```/.test(line)) {
-      const lang = escapeHtml(line.slice(3).trim())
-      const buf: string[] = []
-      i++
-      while (i < lines.length && !/^```/.test(lines[i])) {
-        buf.push(lines[i])
-        i++
-      }
-      i++
-      out.push(
-        `<pre class="vamis-markdown__pre"><code data-lang="${lang}">${escapeHtml(buf.join('\n'))}</code></pre>`,
-      )
-      continue
+let cached: MarkdownIt | null = null
+let baseOptions: Record<string, unknown> = { linkify: true }
+function instance(): MarkdownIt {
+  if (cached) return cached
+  const md = new MarkdownIt({ linkify: true })
+  const originalImage = md.renderer.rules.image
+  md.renderer.rules.image = (tokens, idx, options, env, self) => {
+    const token = tokens[idx]
+    const src = token.attrGet('src') || ''
+    const type = mediaTypeOf(src)
+    if (type) {
+      const url = md.utils.escapeHtml(src)
+      const title = token.attrGet('title')
+      const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
+      const label = type === 'video' ? 'video' : 'audio'
+      const cls = type === 'video' ? 'html5-video-player' : 'html5-audio-player'
+      const fallback = `Your browser does not support playing HTML5 ${label}.\nYou can <a href="${url}" download>download the file</a> instead.`
+      const description = token.content ? `\nHere is a description of the content: ${escapeHtml(token.content)}` : ''
+      return `<${type} src="${url}"${titleAttr} controls class="${cls}">\n${fallback}${description}\n</${type}>`
     }
-    if (/^(\s*[-*]\s+)/.test(line)) {
-      const items: string[] = []
-      while (i < lines.length && /^(\s*[-*]\s+)/.test(lines[i])) {
-        items.push(`<li>${inline(lines[i].replace(/^\s*[-*]\s+/, ''))}</li>`)
-        i++
-      }
-      out.push(`<ul class="list-disc space-y-1 pl-5">${items.join('')}</ul>`)
-      continue
-    }
-    if (/^\s*\d+\.\s+/.test(line)) {
-      const items: string[] = []
-      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-        items.push(`<li>${inline(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`)
-        i++
-      }
-      out.push(`<ol class="list-decimal space-y-1 pl-5">${items.join('')}</ol>`)
-      continue
-    }
-    if (/^>\s?/.test(line)) {
-      const buf: string[] = []
-      while (i < lines.length && /^>\s?/.test(lines[i])) {
-        buf.push(lines[i].replace(/^>\s?/, ''))
-        i++
-      }
-      out.push(`<blockquote class="vamis-markdown__quote">${inline(buf.join(' '))}</blockquote>`)
-      continue
-    }
-    if (/^---+$/.test(line.trim())) {
-      out.push('<hr class="vamis-markdown__hr" />')
-      i++
-      continue
-    }
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line)
-    if (heading) {
-      const level = heading[1].length
-      out.push(`<h${level} class="vamis-markdown__h${level}">${inline(heading[2])}</h${level}>`)
-      i++
-      continue
-    }
-    if (!line.trim()) {
-      i++
-      continue
-    }
-    const buf: string[] = []
-    while (i < lines.length && lines[i].trim() && !/^#{1,6}\s/.test(lines[i]) && !/^```/.test(lines[i]) && !/^>\s?/.test(lines[i]) && !/^(\s*[-*]\s+)/.test(lines[i]) && !/^\s*\d+\.\s+/.test(lines[i])) {
-      buf.push(lines[i])
-      i++
-    }
-    out.push(`<p class="leading-relaxed">${inline(buf.join(' '))}</p>`)
+    if (originalImage) return originalImage(tokens, idx, options, env, self)
+    return self.renderToken(tokens, idx, options)
   }
-  return out.join('\n')
+  cached = md
+  baseOptions = { ...(md.options as Record<string, unknown>), linkify: true }
+  return md
+}
+
+export function renderMarkdown(source: string, options?: Record<string, unknown> | null): string {
+  const md = instance()
+  md.set({ ...baseOptions, ...(options && typeof options === 'object' ? options : {}) })
+  try {
+    return md.render(String(source ?? ''))
+  } finally {
+    md.set({ ...baseOptions })
+  }
 }

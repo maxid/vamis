@@ -249,6 +249,20 @@ describe('requestApi', () => {
     expect(result.data).toEqual({ id: 2, finished: true })
   })
 
+  it('honors Amis docs mockResponse with HTTP-style status and direct data payload', async () => {
+    const fetcher = vi.fn(async () => ({ status: 0, data: { real: true } }))
+    const result = await requestApi(
+      {
+        url: '/whatever/api',
+        mockResponse: { status: 200, data: [{ date: '2023-10-27 15:00:00' }] },
+      },
+      { env: env(fetcher), data: {} },
+    )
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(result.ok).toBe(true)
+    expect(result.data).toEqual([{ date: '2023-10-27 15:00:00' }])
+  })
+
   it('honors mockResponse from requestAdaptor', async () => {
     const fetcher = vi.fn(async () => ({ status: 0, data: { real: true } }))
     const result = await requestApi(

@@ -1,6 +1,6 @@
 # BarCode 条形码 · `barcode` 设计
 
-> 状态：**进行中 45%** · 复杂度：**S 轻**
+> 状态：**进行中 88%** · 复杂度：**S 轻**
 > 文档：[在线 API 手册](/components/barcode) · Amis：`/zh-CN/components/barcode`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 

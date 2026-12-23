@@ -159,66 +159,91 @@ const C39: Record<string, string> = {
 
 export type BarcodeOptions = {
   format?: string
-  width?: number
-  height?: number
+  width?: number | string
+  height?: number | string
   lineColor?: string
   background?: string
-  displayValue?: boolean
+  displayValue?: boolean | string
+  fontSize?: number | string
+  textMargin?: number | string
+  margin?: number | string
+  marginTop?: number | string
+  marginBottom?: number | string
+  marginLeft?: number | string
+  marginRight?: number | string
+  font?: string
+  textAlign?: string
+  textPosition?: string
+  fontOptions?: string
+  text?: string
+  [key: string]: unknown
 }
 
 export type BarcodeSvg = {
   svg: string
   width: number
   height: number
-}
-
-function barsToSvg(pattern: string, opts: BarcodeOptions, text: string): BarcodeSvg {
-  const module = Math.max(1, Number(opts.width) || 2)
-  const barH = Math.max(20, Number(opts.height) || 80)
-  const showText = opts.displayValue !== false
-  const textH = showText ? 16 : 0
-  const width = pattern.length * module
-  const height = barH + textH + (showText ? 4 : 0)
-  const fg = opts.lineColor || '#111827'
-  const bg = opts.background || '#ffffff'
-  const rects: string[] = []
-  let x = 0
-  let run = 0
-  let on = pattern[0] === '1'
-  for (let i = 0; i <= pattern.length; i++) {
-    const bit = pattern[i] === '1'
-    if (i < pattern.length && bit === on) {
-      run++
-      continue
-    }
-    if (on && run) {
-      rects.push(`<rect x="${x}" y="0" width="${run * module}" height="${barH}" fill="${fg}"/>`)
-    }
-    x += run * module
-    run = 1
-    on = bit
-  }
-  const label = showText
-    ? `<text x="${width / 2}" y="${barH + 14}" text-anchor="middle" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="${fg}">${escapeXml(text)}</text>`
-    : ''
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(text)}"><rect width="${width}" height="${height}" fill="${bg}"/>${rects.join('')}${label}</svg>`
-  return { svg, width, height }
+  src: string
+  error?: string
 }
 
 function escapeXml(value: string) {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] || ch)
 }
 
+function toInt(value: unknown, fallback: number): number {
+  if (value === undefined || value === null || value === '') return fallback
+  const n = parseInt(String(value), 10)
+  return Number.isFinite(n) ? n : fallback
+}
+
+function toBool(value: unknown, fallback: boolean): boolean {
+  if (value === undefined || value === null || value === '') return fallback
+  if (typeof value === 'string') return value !== 'false' && value !== '0'
+  return value !== false
+}
+
+function measureText(text: string, fontSize: number, font: string, fontOptions: string): number {
+  try {
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      if (ctx && typeof ctx.measureText === 'function') {
+        ctx.font = `${fontOptions} ${fontSize}px ${font}`
+        const result = ctx.measureText(text)
+        if (result && typeof result.width === 'number' && result.width > 0) return result.width
+      }
+    }
+  } catch {
+    /* fall through */
+  }
+  return text.length * fontSize * 0.6
+}
+
 function encodeCode128(text: string) {
   const START_B = 104
   const STOP = 106
-  const codes = [START_B]
+  const codes: number[] = [START_B]
   for (const ch of text) {
     const code = ch.charCodeAt(0) - 32
     if (code < 0 || code > 95) return null
     codes.push(code)
   }
   let sum = START_B
+  codes.slice(1).forEach((code, i) => {
+    sum += code * (i + 1)
+  })
+  codes.push(sum % 103, STOP)
+  return codes.map((c) => C128[c]).join('')
+}
+
+function encodeCode128C(text: string) {
+  const START_C = 105
+  const STOP = 106
+  if (!/^\d+$/.test(text) || text.length % 2 !== 0) return null
+  const codes: number[] = [START_C]
+  for (let i = 0; i < text.length; i += 2) codes.push(Number(text.slice(i, i + 2)))
+  let sum = START_C
   codes.slice(1).forEach((code, i) => {
     sum += code * (i + 1)
   })
@@ -243,10 +268,113 @@ function encodeCode39(text: string) {
   return parts.join('0')
 }
 
+function encodePharmacode(text: string) {
+  const n = parseInt(text, 10)
+  if (!Number.isFinite(n) || n < 3 || n > 131070) return null
+  let z = n
+  let result = ''
+  while (z !== 0) {
+    if (z % 2 === 0) {
+      result = '11100' + result
+      z = (z - 2) / 2
+    } else {
+      result = '100' + result
+      z = (z - 1) / 2
+    }
+  }
+  return result.slice(0, -2)
+}
+
+function patternFor(text: string, formatRaw: string): string | null {
+  const format = String(formatRaw || 'auto').toUpperCase().replace(/[-_]/g, '')
+  if (format === 'AUTO' || format === 'CODE128' || format === '') {
+    if (/^\d+$/.test(text) && text.length % 2 === 0 && text.length >= 2) {
+      const c = encodeCode128C(text)
+      if (c) return c
+    }
+    return encodeCode128(text)
+  }
+  if (format === 'CODE39') return encodeCode39(text)
+  if (format === 'PHARMACODE') return encodePharmacode(text)
+  return encodeCode128(text)
+}
+
+function dataUrlForSvg(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+/** 对齐 Amis BarCode → JsBarcode 默认值 + SVG 几何（margin / height / fontSize / textMargin）。 */
 export function encodeBarcode(text: string, options: BarcodeOptions = {}): BarcodeSvg | null {
   if (!text) return null
-  const format = String(options.format || 'CODE128').toUpperCase().replace(/[-_]/g, '')
-  const pattern = format.includes('39') ? encodeCode39(text) : encodeCode128(text)
+  const pattern = patternFor(text, options.format || 'auto')
   if (!pattern) return null
-  return barsToSvg(pattern, options, text)
+  const widthUnit = toInt(options.width, 2)
+  const barHeight = toInt(options.height, 100)
+  const displayValue = toBool(options.displayValue, true)
+  const fontSize = toInt(options.fontSize, 20)
+  const textMargin = toInt(options.textMargin, 2)
+  const margin = toInt(options.margin, 10)
+  const marginTop = toInt(options.marginTop, margin)
+  const marginBottom = toInt(options.marginBottom, margin)
+  const marginLeft = toInt(options.marginLeft, margin)
+  const marginRight = toInt(options.marginRight, margin)
+  const lineColor = options.lineColor ? String(options.lineColor) : '#000000'
+  const background = options.background ? String(options.background) : '#ffffff'
+  const font = options.font ? String(options.font) : 'monospace'
+  const fontOptions = options.fontOptions ? String(options.fontOptions) : ''
+  const textAlign = options.textAlign ? String(options.textAlign) : 'center'
+  const textPosition = options.textPosition === 'top' ? 'top' : 'bottom'
+  const shownText = displayValue ? (options.text !== undefined ? String(options.text) : text) : ''
+
+  const barcodeWidth = pattern.length * widthUnit
+  let textWidth = 0
+  if (displayValue && shownText) textWidth = measureText(shownText, fontSize, font, fontOptions)
+  let barcodePadding = 0
+  if (displayValue && barcodeWidth < textWidth) {
+    if (textAlign === 'center') barcodePadding = Math.floor((textWidth - barcodeWidth) / 2)
+    else if (textAlign === 'right') barcodePadding = Math.floor(textWidth - barcodeWidth)
+  }
+  const encodingWidth = Math.ceil(Math.max(textWidth, barcodeWidth))
+  const showTextHeight = displayValue && shownText.length > 0 ? fontSize + textMargin : 0
+  const height = barHeight + showTextHeight + marginTop + marginBottom
+  const width = encodingWidth + marginLeft + marginRight
+
+  const bars: string[] = []
+  let run = 0
+  let start = 0
+  for (let i = 0; i <= pattern.length; i++) {
+    if (i < pattern.length && pattern[i] === '1') {
+      if (run === 0) start = i
+      run++
+    } else if (run > 0) {
+      const x = start * widthUnit + barcodePadding
+      bars.push(`<rect x="${x}" y="${textPosition === 'top' ? fontSize + textMargin : 0}" width="${run * widthUnit}" height="${barHeight}"></rect>`)
+      run = 0
+    }
+  }
+
+  let textEl = ''
+  if (displayValue && shownText) {
+    let x: number
+    let anchor: string
+    if (textAlign === 'left' || barcodePadding > 0) {
+      x = 0
+      anchor = 'start'
+    } else if (textAlign === 'right') {
+      x = encodingWidth - 1
+      anchor = 'end'
+    } else {
+      x = encodingWidth / 2
+      anchor = 'middle'
+    }
+    const y = textPosition === 'top' ? fontSize - textMargin : barHeight + textMargin + fontSize
+    const weight = fontOptions.includes('bold') ? ' font-weight="bold"' : ''
+    const style = fontOptions.includes('italic') ? ' font-style="italic"' : ''
+    textEl = `<text font-family="${escapeXml(font)}" font-size="${fontSize}"${weight}${style} text-anchor="${anchor}" x="${x}" y="${y}">${escapeXml(shownText)}</text>`
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}px" height="${height}px" x="0px" y="0px" viewBox="0 0 ${width} ${height}" version="1.1">` +
+    (background ? `<rect x="0" y="0" width="${width}" height="${height}" fill="${escapeXml(background)}"></rect>` : '') +
+    `<g transform="translate(${marginLeft}, ${marginTop})" fill="${escapeXml(lineColor)}">${bars.join('')}${textEl}</g></svg>`
+  return { svg, width, height, src: dataUrlForSvg(svg) }
 }

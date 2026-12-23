@@ -5,8 +5,8 @@ outline: deep
 
 # Number 展示
 
-::: warning 实现进度 60% · 进行中
-StaticValue；number / percent 过滤器已接，组件自身精度档未齐
+::: warning 实现进度 95% · 进行中
+NumberField 精度 / 百分比 / 千分位 / 单位
 :::
 
 `number` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -151,4 +151,8 @@ inputNumber 配置 `static` 为 `true` 也会通过此组件来展示
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：StaticValue；number / percent 过滤器已接，组件自身精度档未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Number.tsx`：`value` / `name`、`precision`（十进制 round-half-up，mini-decimal 语义）、`percent`（布尔或小数位）、`kilobitSeparator`（默认 true）、`prefix`、`suffix` / `affix`、`unitOptions`（字符串/数组/字典，剥离单位后显示）、`placeholder`（默认 `-`）、非法数字 `text-danger` 数字无效、`className` / `style`；Table / `static-number` / `input-number` 静态同源。
+
+- 双站桌面浅色 5 例文案与字号/行高/颜色实测一致（`13,525,646.30`、`90%`/`89.6%`、`￥1,589.98`、`1,589.98公里`）。
+- `inputNumber 静态展示` 示例 Vamis 文档与 Amis 文档 schema 不同（Vamis 用 input-number static 表单，未见 `￥1,589.98` 静态值），属文档示例编排差，不抬组件实现缺口。
+- `themeCss` 走全局。

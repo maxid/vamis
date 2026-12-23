@@ -5,8 +5,8 @@ outline: deep
 
 # Log 实时日志
 
-::: danger 实现进度 25% · 进行中
-**精简**：静态分行，无轮询/ANSI
+::: warning 实现进度 85% · 进行中
+Log 流式读取/ANSI/操作栏/行号/过滤/清空/rowHeight 虚拟化
 :::
 
 `log` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -210,4 +210,7 @@ public class StreamingResponseBodyController {
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：**精简**：静态分行，无轮询/ANSI。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Log.tsx`：`source` 字符串变量/数组/API（字符串或带 method/headers/data/credentials 对象，支持 `${var | raw}`）、流式 `fetch().body.getReader()` + TextDecoder(encoding) 逐块按 `\n` 拼接、`height` 默认 500、`autoScroll` 默认 true（离底 50px 自动停）、`maxLength`（源码语义只裁旧日志）、`rowHeight` 虚拟窗口、`operation: stop|restart|showLineNumber|clear|filter`（暂停取消 reader/重启清空重拉/行号/清空/过滤高亮）、ANSI 前/背景 30–37/40–47/90 着色与 `disableColor`、`placeholder` 默认 loading、无 source 显示“需要配置 Source”、`className`/`style`。
+
+- 双站桌面浅色 1 例 mock `/api/mock2/log/date`：轮询日志标题+3 行正文，body 背景 `rgb(34,34,34)`、文字 `rgb(241,241,241)`、padding 8px 0、14px/21px 等宽栈、行 padding 0 8px 全部一致；操作栏空态 height 0。
+- 旧 `vamis-log` 静态皮肤已替换为 Amis `_log.scss` 对应规则；操作栏有多项时按钮/过滤框见 SDK 回归；`themeCss` 走全局。

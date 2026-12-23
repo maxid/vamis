@@ -5,8 +5,8 @@ outline: deep
 
 # QRCode 二维码
 
-::: warning 实现进度 45% · 进行中
-已注册
+::: warning 实现进度 90% · 进行中
+QRCode qrcodegen 矩阵 + qrcode-react-next SVG/Canvas 全样式 + saveAs
 :::
 
 `qrcode` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -375,4 +375,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `QRCode.tsx` → qrcode-react-next@1.0.0：内置 qrcodegen（Nayuki，同源）支持 `L/M/Q/H` + minVersion 2 + boostLevel；默认 `mode: canvas` 128×128（`qr-container qr-canvas`），`mode: svg`（`qr-container qr-svg`）输出 `<path>` 眼框/眼内芯/码点；`codeSize`、`backgroundColor`/`foregroundColor`、`eyeType default|rounded|circle`、`eyeBorderColor/eyeInnerColor/eyeBorderSize default|sm|xs`、`pointType default|circle`、`pointSize default|sm|xs`、`pointSizeRandom`；`imageSettings`（src 模板、width/height/x/y 缺省与 null、JSON 画布居中等比、SVG 直接矩形、底部 bgColor 挖空）；`placeholder` 默认 `-`、2953 字符超限错误；`className`/`qrcodeClassName`/`style`；组件动作 `saveAs`（SVG 下载 .svg / Canvas toBlob PNG，名称缺省 qr-code.*）。
+
+- 双站桌面浅色 10 例：根 padding 7px 0 + canvas/svg 行内基线盒、128×128 画布类名、SVG path/矩形/logo 坐标算法按 qrcode-react-next 逐函数移植；logo 示例画布局部采样受 tainted 限制仅截图核对。
+- Amis 文档站对 imageSettings 的远端图片因跨域，Amis/Vamis 截图均按实际加载结果；`pointSizeRandom:true` 为随机码点，两次渲染像素不可逐点比较（同属上传库随机逻辑）；`themeCss` 走全局。

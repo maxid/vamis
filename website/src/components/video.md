@@ -5,8 +5,8 @@ outline: deep
 
 # Video 视频
 
-::: warning 实现进度 45% · 进行中
-能播；弹幕/直播未齐
+::: warning 实现进度 80% · 进行中
+Video 原生播放/封面/自动播放/静音/循环/倍速/帧图/切帧/时长提醒/事件
 :::
 
 `video` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -89,4 +89,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能播；弹幕/直播未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Video.tsx` schema 契约：`src`/`name`（去 `raw:` 前缀 + `${}`）、`poster`、`autoPlay`、`muted`、`loop`、`aspectRatio`（默认 auto 16:9 padding-top 56.25%，4:3→75%，与 video-react-fluid 一致）、`playerClassName`/`className`/`style`、`rates`（倍速 select 1/1.5/2 等）、`frames` + `framesClassName` + `columnsCount`（帧图/时刻标注网格、fill blanks）、`jumpFrame`（默认 true）、`jumpBufferDuration`（提前秒数）、`stopOnNextFrame`（到帧暂停）、光标框 rect 高亮、`splitPoster`（封面双栏+尺寸分析+`minPosterDimension` 红字提示）、`minVideoDuration` 短视频红字提示；大播放按钮 90×45/圆角 9/1px 白边/rgba(43,51,63,.7)，初始控制栏隐藏（is-started 后显示），播放/暂停/进度条/时间/音量/静音/全屏；`play` `{currentTime,duration,src}`、`pause`、`ended {duration}` 事件；`isLive` + flv/hls 动态 import（宿主提供 mpegts.js/hls.js）。
+
+- 双站桌面浅色 3 例：player 764×429.75、paddingTop 56.25%、背景 rgb(0,0,0)、font-size 10/line-height 10、big play 90×45/30px/圆角 9px/白色 1px 边、初始控制栏 display none、帧标签 00:10/00:20/00:30 与空位 5 格一致（修 vamis-wrapper-xs 4px 内边距后）。
+- 差异：Amis 用 video-react@0.x + 图标字体控制栏（启动后进度/音量/全屏/字幕图标样式与 hover 动画为 video-react 资产）；Vamis 用原生 `<video>` + 同布局自研控制栏（SVG 图标、range 进度），初始态像素一致、播放后控件外观与图标字形不同，基于外部依赖策略不引入 React video-react。海报/视频示例 Vamis 文档用 MDN flower.mp4 + 与 Amis 不同封面 URL，属示例数据差。live 直播栈仅动态加载，文档示例外无真实流可测；`themeCss` 走全局。

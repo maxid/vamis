@@ -261,10 +261,8 @@ const HEX_LITERAL = /['"`\s:(]#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(
 /** 色号本身就是数据的地方：取色器预设、条码 / 二维码 / 签名的墨色（不跟主题翻转）、色块回退。 */
 const DATA_COLOR = [
   'renderers/calendar/PickerFade.vue',
-  'renderers/display/BarCode.vue',
   'renderers/display/QRCode.vue',
   'renderers/form/InputSignature.vue',
-  'renderers/rest/StaticValue.vue',
 ]
 /** JS 里的 style 对象把皮肤写成常量（`var(--token)` 可以，字面量不行）。 */
 const STYLE_CONSTANT =

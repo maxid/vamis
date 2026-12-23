@@ -1,56 +1,101 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { SchemaObject } from '@vamis/core'
+import {
+  createVamisEvent,
+  eventEvalData,
+  runAction,
+  runOnEvent,
+  useEnv,
+  useOverlay,
+  useScoped,
+  type SchemaObject,
+} from '@vamis/core'
 import { readRaw } from './prop'
 
-const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
+const props = defineProps<{ schema: SchemaObject; data: Record<string, any>; disabled?: boolean }>()
+const env = useEnv()
+const scoped = useScoped()
+const overlay = useOverlay()
 
-const points = computed(() => {
+function normalizeValue(item: unknown): number {
+  const raw = typeof item === 'number' ? item : item && typeof item === 'object' && typeof (item as any).value === 'number' ? (item as any).value : Number(item) || 0
+  return raw
+}
+
+const finalValue = computed<unknown>(() => {
   const raw = readRaw(props.schema, props.data)
-  const list = Array.isArray(raw) ? raw : []
-  return list.map((item) => {
-    if (typeof item === 'number') return item
-    if (item && typeof item === 'object' && 'value' in item) return Number((item as any).value) || 0
-    return Number(item) || 0
-  })
+  return raw || [1, 1]
 })
+const values = computed(() => (Array.isArray(finalValue.value) ? finalValue.value.map(normalizeValue) : []))
 const width = computed(() => Number(props.schema.width) || 100)
-const height = computed(() => Number(props.schema.height) || 30)
-const path = computed(() => {
-  if (points.value.length < 2) return ''
-  const min = Math.min(...points.value)
-  const max = Math.max(...points.value)
-  const span = max - min || 1
+const height = computed(() => Number(props.schema.height) || 50)
+const geometry = computed(() => {
+  const list = values.value
+  if (list.length < 2) return null
   const w = width.value
   const h = height.value
-  const step = w / (points.value.length - 1)
-  return points.value
-    .map((value, i) => {
-      const x = i * step
-      const y = h - ((value - min) / span) * (h - 2) - 1
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`
+  const max = Math.max(...list)
+  const min = Math.min(...list)
+  const duration = max - min || 1
+  const gap = w / (list.length - 1)
+  const points = list.map((value, index) => ({
+    x: index * gap,
+    y: h - ((value - min) * h) / duration,
+  }))
+  const lineD = points.map((p, index) => `${index === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')
+  return { lineD, areaD: `${lineD} V ${h} L 0 ${h} Z` }
+})
+const placeholder = computed(() => {
+  if (props.schema.placeholder != null) return String(props.schema.placeholder)
+  return env.translate('placeholder.empty')
+})
+
+async function onClick(event: MouseEvent) {
+  if (props.disabled === true) return
+  const clickAction = props.schema.clickAction
+  if (!clickAction) return
+  const payload = { ...props.data }
+  const vEvent = createVamisEvent('click', payload, event)
+  if (props.schema.onEvent) {
+    await runOnEvent(props.schema, 'click', {
+      env,
+      data: eventEvalData(payload, vEvent),
+      scoped,
+      overlay,
+      event: vEvent,
     })
-    .join(' ')
-})
-const area = computed(() => {
-  if (!path.value) return ''
-  return `${path.value} L${width.value} ${height.value} L0 ${height.value} Z`
-})
+    if (vEvent.prevented) return
+  }
+  await runAction(clickAction as any, {
+    env,
+    data: payload,
+    scoped,
+    overlay,
+    event: vEvent,
+  })
+}
 </script>
 
 <template>
-  <div data-slot="sparkline" class="inline-block">
-    <p v-if="points.length < 2" class="vamis-sparkline__empty">{{ schema.placeholder || '暂无趋势数据' }}</p>
+  <div
+    data-slot="sparkline"
+    class="vamis-sparkline"
+    :class="[schema.className, schema.clickAction ? 'vamis-sparkline--clickable' : '']"
+    :style="schema.style"
+    @click="onClick"
+  >
     <svg
-      v-else
+      v-if="geometry"
+      class="vamis-sparkline__svg"
       :width="width"
       :height="height"
       :viewBox="`0 0 ${width} ${height}`"
-      class="overflow-visible"
-      role="img"
     >
-      <path :d="area" class="fill-primary/15" />
-      <path :d="path" class="fill-none stroke-primary" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+      <g>
+        <path class="vamis-sparkline__area" :d="geometry.areaD" stroke="none" />
+        <path class="vamis-sparkline__line" :d="geometry.lineD" fill="none" />
+      </g>
     </svg>
+    <template v-else>{{ placeholder }}</template>
   </div>
 </template>

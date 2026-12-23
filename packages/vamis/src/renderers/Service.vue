@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { SearchQueryKey } from './data/queryHost'
 import {
   SchemaRenderer,
   applySchemaEnv,
@@ -405,6 +406,7 @@ const api = {
   setData,
   doAction,
 }
+provide(SearchQueryKey, (extra: Record<string, unknown>) => reload(extra))
 scoped?.register(api)
 onMounted(async () => {
   if (!firedInit.value) {

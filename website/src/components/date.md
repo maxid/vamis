@@ -5,8 +5,8 @@ outline: deep
 
 # Date 日期时间
 
-::: warning 实现进度 60% · 进行中
-StaticValue 展示；date / datetime 过滤器已接，组件自身格式档未齐
+::: warning 实现进度 90% · 进行中
+DateField 格式 / 相对时间 / 时区 / 占位无效态
 :::
 
 `date` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -200,4 +200,8 @@ List 的内容、Card 卡片的内容配置同上
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：StaticValue 展示；date / datetime 过滤器已接，组件自身格式档未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Date.tsx`：`value` / `name`、`valueFormat`（默认 `X`）、`format` / `displayFormat`（`date/datetime/time/month` 默认 `YYYY-MM-DD` / `YYYY-MM-DD HH:mm:ss` / `HH:mm` / `YYYY-MM`）、`placeholder`（默认 `-`，空占位时无效值落 `text-danger` 日期无效）、`fromNow` + `updateFrequency`（默认 60000ms，`title` 为绝对时间）、`displayTimeZone`（dayjs timezone，等价 moment-timezone）、`className` / `style`。Table / static-date / static-datetime / static-time / InputDate / CRUD 同源。
+
+- 双站桌面浅色 7 例实测：基本/表格/表单静态/自定义格式/相对时间 6 例文案与字号/颜色一致；相对时间 `7 年前` 与 Amis 同。
+- 值格式示例 `2020/4/14 19:59:50` + `valueFormat: YYYY/MM/DD HH:mm:ss`：Amis 文档站实测显示 `-`（moment strict 解析拒收未补零月份/日期），Vamis dayjs 接受并输出 `2020年04月14日 19时59分50秒`；属 Amis 源 strict 解析 quirk，Vamis 保持更宽容解析并记差异。
+- 时区 CRUD 示例依赖 `mockResponse: {status:200,data:[...]}`；Vamis requestApi 已兼容该响应形态并在 core 回归。`themeCss` 走全局。

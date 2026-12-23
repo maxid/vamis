@@ -5,8 +5,8 @@ outline: deep
 
 # Shape 形状
 
-::: warning 实现进度 40% · 进行中
-已注册，图形精简
+::: warning 实现进度 95% · 进行中
+SvgPathGenerator 全 23 型 + 自定义路径 + 边框/圆角/缩放/点击
 :::
 
 `shape` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -385,4 +385,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册，图形精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：搬运 Amis 6.13.0 `Amis UI Shape.tsx` + `vectorComputed.ts` 到 core `shapePaths` / `shapeStrokeProps`：23 种 `shapeType`（square/triangle/right-triangle/rectangle/弧矩形四种/rhombus/parallelogram/rectangle-1~3/pentagon/hexagon/octagon/hexagon-star/star/heart/circle/arrow/leaf）+ `custom` `paths`、模板化 `shapeType` / `radius`（负半径内凹）、200×200 viewBox 与 `scale(w/200,h/200)`、`color`（默认 currentColor）、`stroke` / `strokeWidth` / `strokeType: line|dash|dot`、`className` / `style`、`click` 事件（含 preventDefault）。Shape 注册 `wrap:false` 让多 shape 在 Page body 内联排列（与 Amis 同）。
+
+- 全 23 型 path 坐标数值与 Amis 逐项一致；Amis React 把命令数组渲染为 `M0,0,L200,0,...`（含分隔逗号），Vamis 直接拼为 `M0,0L200,0...`，几何等价并已记差异。
+- 双站桌面浅色 8 例（含 22 形状更多图形）布局/尺寸/填充/边框计算样式一致。`themeCss` 走全局。
