@@ -22,6 +22,8 @@ export interface ScopedComponent {
   type?: string
   schema?: PlainObject
   doAction?(actions: unknown, ctx?: PlainObject): Promise<void> | void
+  /** 对齐 Amis `scoped.close(name)`：Dialog / Drawer 注册后按 name 关闭（连同其上嵌套层）。 */
+  close?(result?: PlainObject | false): void
 }
 
 export type ResolvedTarget = {
@@ -122,6 +124,21 @@ export class ScopedContext {
     return this.registry.find((item) => item.name === id)
   }
 
+  /**
+   * 对齐 Amis `Scoped.close(target)`：`close: 'name1,name2'` 走当前 scope 链查
+   * Dialog / Drawer 注册项，逐个关闭。返回是否命中（没有注册项的调用方回退 overlay）。
+   */
+  close(target: string): boolean {
+    let closed = false
+    for (const name of splitTarget(String(target))) {
+      const component = this.getComponentByName(name) || this.getComponentById(name)
+      if (!component?.close) continue
+      component.close()
+      closed = true
+    }
+    return closed
+  }
+
   getComponentByName(name: string): ScopedComponent | undefined {
     if (name.includes('.')) {
       const paths = name.split('.').filter(Boolean)
@@ -138,7 +155,8 @@ export class ScopedContext {
   }
 
   findBySimpleName(name: string): ScopedComponent | undefined {
-    const local = this.components.find((item) => item.name === name)
+    // Amis `getComponentByName` 同时匹配 name 与 id（close / target 都吃这一套）。
+    const local = this.components.find((item) => item.name === name || item.id === name)
     if (local) return local
     return this.parent?.findBySimpleName(name)
   }

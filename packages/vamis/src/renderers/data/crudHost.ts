@@ -8,6 +8,12 @@ export interface CrudHostApi {
   selectedItems: PlainObject[]
   setSelectedItems: (items: PlainObject[]) => void
   getIds: () => string
+  /** 当前页 items（Action 的 dialog / drawer nextCondition / 操作并下一个）。 */
+  getItems?: () => PlainObject[]
+  /** 行在当前页 items 里的下标（对象引用优先，其次 primaryField）。 */
+  getRowIndex?: (row: PlainObject) => number
+  /** CRUD 层数据（不含行字段），导航重开浮层时作为底。 */
+  getData?: () => PlainObject
 }
 
 export interface ColumnToggleApi {

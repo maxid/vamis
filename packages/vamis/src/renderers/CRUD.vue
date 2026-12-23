@@ -1575,6 +1575,19 @@ async function onCrudRowClick(
         form,
         scope: scope.value,
         loading: actionLoading,
+        rowNav: {
+          items: store.items,
+          index,
+          baseData: {
+            ...(props.data || {}),
+            ...store.query,
+            items: store.items,
+            rows: store.items,
+            total: store.total,
+            page: store.page,
+            perPage: store.perPage,
+          },
+        },
       },
       {
         eventName: 'click',
@@ -1732,6 +1745,29 @@ provide(CrudHostKey, {
   },
   getIds() {
     return selectedIdsOf(store.selectedItems, primaryField.value)
+  },
+  getItems() {
+    return store.items
+  },
+  getRowIndex(row) {
+    if (!row || typeof row !== 'object') return -1
+    const direct = store.items.indexOf(row)
+    if (direct >= 0) return direct
+    const field = primaryField.value
+    const value = row[field]
+    if (!field || value == null) return -1
+    return store.items.findIndex((item) => primaryValueEqual(item?.[field], value))
+  },
+  getData() {
+    return {
+      ...(props.data || {}),
+      ...store.query,
+      items: store.items,
+      rows: store.items,
+      total: store.total,
+      page: store.page,
+      perPage: store.perPage,
+    }
   },
 })
 

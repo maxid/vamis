@@ -52,7 +52,7 @@ Button **不是独立渲染器**：`register.ts` 把 `button` 作为 `action` �
 
 ## 6. 缺口
 
-随 Action：nextCondition/关闭祖先浮层；深色逐项。
+随 Action 已补齐 `nextCondition` / 关闭祖先浮层 / input-table 增行（见 Action 验证规格）；button 页自身未逐章节复核，维持 96%，深色 / 375px / 菜单项沿用 Action 双站实测。
 
 ## 7. 验收
 

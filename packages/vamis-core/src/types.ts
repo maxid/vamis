@@ -73,6 +73,8 @@ export interface ActionSchema extends SchemaObject {
   fileName?: string
   downloadFileName?: string
   close?: boolean | string
+  /** dialog / drawer 动作：下一条数据的条件（CRUD 操作并下一个）。缺省 true。 */
+  nextCondition?: boolean | string
   required?: string[]
 }
 

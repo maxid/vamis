@@ -274,6 +274,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       copyFormat: doc('copyFormat', 'Action', '复制格式，默认 text/plain，可 text/html。'),
       dialog: doc('dialog', 'Action', 'dialog 时的内容 schema。'),
       drawer: doc('drawer', 'Action', 'drawer 时的内容 schema。'),
+      nextCondition: doc('nextCondition', 'Action', 'dialog / drawer 动作：下一条数据的条件，按候选行求值，默认 true（CRUD 操作并下一个）。'),
       url: doc('url', 'Action', '跳转地址。'),
       link: doc('link', 'Action', '站内链接。'),
       confirmText: doc('confirmText', 'Action', '点击前确认文案。'),
@@ -285,7 +286,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       toast: doc('toast', 'Action', 'actionType: toast 时的配置：items / position / timeout / closeButton / showIcon。'),
       msg: doc('msg', 'Action', 'toast 无 items 时的文案；也可用 args.msg。'),
       badge: doc('badge', 'Action', '角标。数字简写默认 dot；对象 mode/text/position/level。'),
-      close: doc('close', 'Action', '在 dialog / drawer 的 actions 里为 true 时结束后关浮层。'),
+      close: doc('close', 'Action', '浮层里 true 结束后关当前层；字符串按 name（逗号分隔）关闭祖先 Dialog / Drawer 及其上嵌套层。'),
       required: doc('required', 'Action', '提交前先校验这些表单字段名。'),
     },
     events: {

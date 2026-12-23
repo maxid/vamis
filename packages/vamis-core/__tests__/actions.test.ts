@@ -963,3 +963,166 @@ describe('onEvent actions', () => {
     expect(doAction).toHaveBeenCalledWith(print, expect.any(Object))
   })
 })
+
+describe('close by name via shared scope', () => {
+  it('routes close names through ScopedContext.close (name and id, comma list)', async () => {
+    const scoped = new ScopedContext()
+    const closeOuter = vi.fn()
+    const closeDrawer = vi.fn()
+    scoped.register({ name: 'outer', type: 'dialog', close: closeOuter })
+    scoped.register({ id: 'drawer_id', type: 'drawer', close: closeDrawer })
+    const overlay = createOverlay()
+    await runAction({ type: 'button', close: 'outer,drawer_id' }, ctx({ scoped, overlay }))
+    expect(closeOuter).toHaveBeenCalledTimes(1)
+    expect(closeDrawer).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes a named ancestor after a generic handler action (toast + close)', async () => {
+    const scoped = new ScopedContext()
+    const close = vi.fn()
+    scoped.register({ name: 'dialog_1', close })
+    const overlay = createOverlay()
+    const notify = vi.fn()
+    await runAction(
+      { actionType: 'toast', args: { msg: 'saved' }, close: 'dialog_1' },
+      ctx({ scoped, overlay, env: { ...ctx().env, notify } }),
+    )
+    expect(notify).toHaveBeenCalled()
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not auto-close for actions that own close (dialog)', async () => {
+    const scoped = new ScopedContext()
+    const close = vi.fn()
+    scoped.register({ name: 'outer', close })
+    const overlay = createOverlay()
+    await runAction(
+      { actionType: 'dialog', dialog: { title: 'x', body: 'y' }, close: 'outer' },
+      ctx({ scoped, overlay }),
+    )
+    expect(close).not.toHaveBeenCalled()
+    expect(overlay.state.dialogs).toHaveLength(1)
+  })
+
+  it('closeByKey closes nested dialogs and drawers above the target layer', () => {
+    const overlay = createOverlay()
+    void overlay.openDialog({ name: 'outer', title: 'outer' })
+    void overlay.openDrawer({ title: 'drawer' })
+    void overlay.openDialog({ title: 'inner' })
+    overlay.closeByKey?.(1)
+    expect(overlay.state.dialogs).toHaveLength(0)
+    expect(overlay.state.drawers).toHaveLength(0)
+  })
+
+  it('closeById matches a drawer and closes dialogs stacked above it', () => {
+    const overlay = createOverlay()
+    void overlay.openDrawer({ name: 'drawer_1', title: '抽屉' })
+    void overlay.openDialog({ title: '弹框' })
+    overlay.closeById('drawer_1')
+    expect(overlay.state.dialogs).toHaveLength(0)
+    expect(overlay.state.drawers).toHaveLength(0)
+  })
+})
+
+describe('nextCondition row navigation', () => {
+  const items = [
+    { id: 1, grade: 'A' },
+    { id: 2, grade: 'B' },
+    { id: 3, grade: 'A' },
+    { id: 4, grade: 'B' },
+  ]
+
+  it('opens a CRUD row dialog with hasNext/nextIndex filtered by nextCondition', async () => {
+    const overlay = createOverlay()
+    await runAction(
+      {
+        actionType: 'dialog',
+        nextCondition: "this.grade == 'B'",
+        dialog: { title: '编辑', body: 'x' },
+      },
+      ctx({
+        overlay,
+        data: { ...items[0], index: 0 },
+        rowNav: { items, index: 0, baseData: { items } },
+      }),
+    )
+    const layer = overlay.state.dialogs?.[0]
+    expect(layer?.data.hasNext).toBe(true)
+    expect(layer?.data.nextIndex).toBe(1)
+    expect(layer?.data.hasPrev).toBe(false)
+    expect(layer?.data.index).toBe(0)
+  })
+
+  it('next closes the current layer and reopens the next matching row', async () => {
+    const overlay = createOverlay()
+    await runAction(
+      {
+        actionType: 'dialog',
+        nextCondition: "this.grade == 'B'",
+        dialog: { title: '编辑', body: 'x' },
+      },
+      ctx({
+        overlay,
+        data: { ...items[0], index: 0 },
+        rowNav: { items, index: 0, baseData: { items } },
+      }),
+    )
+    expect(overlay.state.dialogs?.[0].data.grade).toBe('A')
+    await runAction({ actionType: 'next' }, ctx({ overlay, data: {} }))
+    expect(overlay.state.dialogs).toHaveLength(1)
+    expect(overlay.state.dialogs?.[0].data.grade).toBe('B')
+    expect(overlay.state.dialogs?.[0].data.index).toBe(1)
+    expect(overlay.state.dialogs?.[0].data.nextIndex).toBe(3)
+  })
+
+  it('next closes the dialog when there is no next matching row', async () => {
+    const overlay = createOverlay()
+    await runAction(
+      {
+        actionType: 'dialog',
+        nextCondition: "this.grade == 'B'",
+        dialog: { title: '编辑', body: 'x' },
+      },
+      ctx({
+        overlay,
+        data: { ...items[3], index: 3 },
+        rowNav: { items, index: 3, baseData: { items } },
+      }),
+    )
+    expect(overlay.state.dialogs?.[0].data.hasNext).toBe(false)
+    await runAction({ actionType: 'next' }, ctx({ overlay, data: {} }))
+    expect(overlay.state.dialogs).toHaveLength(0)
+  })
+
+  it('submit + next submits the dialog form first and stops on failure', async () => {
+    const overlay = createOverlay()
+    const submit = vi.fn(async () => false)
+    await runAction(
+      { actionType: 'dialog', nextCondition: 'true', dialog: { title: '编辑', body: 'x' } },
+      ctx({
+        overlay,
+        data: { ...items[0], index: 0 },
+        rowNav: { items, index: 0, baseData: { items } },
+      }),
+    )
+    overlay.registerDialogForm(submit, undefined, true)
+    await runAction({ type: 'submit', actionType: 'next' }, ctx({ overlay, data: {} }))
+    expect(submit).toHaveBeenCalledWith(false)
+    expect(overlay.state.dialogs?.[0].data.grade).toBe('A')
+  })
+
+  it('prev navigates to the adjacent previous row', async () => {
+    const overlay = createOverlay()
+    await runAction(
+      { actionType: 'dialog', nextCondition: "this.grade == 'B'", dialog: { title: '编辑', body: 'x' } },
+      ctx({
+        overlay,
+        data: { ...items[1], index: 1 },
+        rowNav: { items, index: 1, baseData: { items } },
+      }),
+    )
+    await runAction({ actionType: 'prev' }, ctx({ overlay, data: {} }))
+    expect(overlay.state.dialogs?.[0].data.index).toBe(0)
+    expect(overlay.state.dialogs?.[0].data.grade).toBe('A')
+  })
+})
