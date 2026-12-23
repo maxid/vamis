@@ -5,8 +5,8 @@ outline: deep
 
 # InputQuarter 季度
 
-::: warning 实现进度 45% · 进行中
-DatePart 精简
+::: info 实现进度 96% · 进行中
+统一 InputDate 渲染器：桌面季度视图、默认显示 `YYYY [Q]Q`、Q 格式化/解析、Picker 年列范围当前年 ±100、窄屏滚动季度日历与默认滚轮选择器、min/max/disabled 与事件动作已接。
 :::
 
 `input-quarter` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -57,4 +57,5 @@ DatePart 精简
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：DatePart 精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 已由 DatePart 占位升级复用 InputDate：桌面季度面板与 `YYYY [Q]Q` 格式化/解析（`[Q]` 转义、`Q` token）、Picker 年列当前年 ±100 且不拼“年”后缀、窄屏滚动季度日历与默认轮播，均对齐 Amis 6.13.0；`minDate`/`maxDate` 按整季度判断禁用。
+- 深色色阶走 Vamis token；双站桌面 / 375 × 浅 / 深证据见 `/tmp/vamis-date-family-verify/`。

@@ -62,6 +62,14 @@ export function table2Source(
     }
   }
   if (Array.isArray(rec.data)) return rec.data as PlainObject[]
+  if (typeof rec.data === 'string') {
+    const dataExpr = rec.data.trim()
+    if (dataExpr.startsWith('$')) {
+      const hit = resolveValue(dataExpr, data)
+      const rows = asRows(hit)
+      if (rows.length || Array.isArray(hit)) return rows
+    }
+  }
   return asRows(rec.data)
 }
 

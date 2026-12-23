@@ -148,5 +148,22 @@ export function formatDayjsDate(
   return (name ? date.locale(name) : date).format(format)
 }
 
+/** dayjs core 不内置 quarter 单位；这里统一按自然季度换算，供公式/日历/范围共用。 */
+export function dayjsQuarter(value: Dayjs): number {
+  return Math.floor(value.month() / 3) + 1
+}
+
+export function dayjsStartOfQuarter(value: Dayjs): Dayjs {
+  return value.month(Math.floor(value.month() / 3) * 3).startOf('month')
+}
+
+export function dayjsEndOfQuarter(value: Dayjs): Dayjs {
+  return dayjsStartOfQuarter(value).add(2, 'month').endOf('month')
+}
+
+export function dayjsAddQuarters(value: Dayjs, amount: number): Dayjs {
+  return value.add(amount * 3, 'month')
+}
+
 // 默认沿用原实现的 zh-cn，直到 VamisRoot / SDK 按 locale 调用 syncDayjsLocale。
 dayjs.locale('zh-cn')

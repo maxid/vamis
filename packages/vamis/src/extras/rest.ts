@@ -18,7 +18,6 @@ import Radio from '../renderers/form/Radio.vue'
 import ButtonGroupSelect from '../renderers/form/ButtonGroupSelect.vue'
 import InputRating from '../renderers/form/InputRating.vue'
 import Uuid from '../renderers/form/Uuid.vue'
-import InputTimeRange from '../renderers/form/InputTimeRange.vue'
 import InputKvs from '../renderers/form/InputKvs.vue'
 import TransferPicker from '../renderers/form/TransferPicker.vue'
 import TabsTransfer from '../renderers/form/TabsTransfer.vue'
@@ -69,7 +68,6 @@ registerRenderer({ type: 'radio', component: Radio, isFormItem: true })
 registerRenderer({ type: 'button-group-select', component: ButtonGroupSelect, isFormItem: true })
 registerRenderer({ type: 'input-rating', component: InputRating, isFormItem: true })
 registerRenderer({ type: 'uuid', component: Uuid, isFormItem: true })
-registerRenderer({ type: 'input-time-range', component: InputTimeRange, isFormItem: true })
 registerRenderer({ type: 'input-kvs', component: InputKvs, isFormItem: true })
 registerRenderer({ type: 'transfer-picker', component: TransferPicker, isFormItem: true })
 registerRenderer({

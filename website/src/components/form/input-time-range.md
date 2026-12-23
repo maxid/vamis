@@ -5,8 +5,8 @@ outline: deep
 
 # InputTimeRange 时间范围
 
-::: warning 实现进度 45% · 进行中
-已注册
+::: info 实现进度 96% · 进行中
+与 `input-date-range` 共用渲染器：桌面双时间列、窄屏 fallback 时间轮播、`timeConstraints`、confirm 校验（结束早于开始禁用）、`animation` 游标、`popOverContainerSelector` 已接。
 :::
 
 `input-time-range` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -130,4 +130,5 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 与 `input-date-range` 同一实现：桌面双时间列 194×337、窄屏 fallback 双时间面板、确认时校验结束早于开始禁用、`timeConstraints`、`animation` 游标与 `popOverContainerSelector` 已核；存储默认 `HH:mm` 字符串。
+- 深色走 Vamis token；Escape 关闭为 Vamis 无障碍扩展；双站桌面 / 375 × 浅 / 深证据见 `/tmp/vamis-date-family-verify/`。

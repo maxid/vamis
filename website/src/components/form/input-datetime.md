@@ -5,8 +5,8 @@ outline: deep
 
 # InputDatetime 日期时间选择器
 
-::: warning 实现进度 62% · 进行中
-`input-date` 别名，已接日期+时分秒与窄屏滚轮；时分秒约束与 `mobileCalendarMode: calendar` 未齐
+::: info 实现进度 96% · 进行中
+复用统一日期弹层：桌面日历 + 时分秒时间列、confirm 模式草稿与确认、窄屏默认滚轮、`mobileCalendarMode: calendar` 滚动月历 + 时间轮播、`timeConstraints`、事件动作已接；双站桌面 / 375 × 浅 / 深已核。
 :::
 
 `input-datetime` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -461,4 +461,6 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：`input-date` 别名，已接日期+时分秒与窄屏滚轮；时分秒约束与 `mobileCalendarMode: calendar` 未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 桌面日历 264×289 与右侧时间列 190×291、confirm 草稿输入显示、确认/取消写值以及窄屏默认滚轮 / calendar 模式均对齐 Amis 6.13.0；`timeConstraints` 约束时间列选项并夹取。
+- `input-datetime` 深色走 Vamis shadcn token，与 Amis cxd 深色色阶差异同 InputDate；375 窄屏 `CalendarMobile` 时间轮播复用同一约束与确认逻辑。
+- 双站桌面 / 375 × 浅 / 深截图与计算样式见 `/tmp/vamis-date-family-verify/`。

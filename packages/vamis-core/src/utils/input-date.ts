@@ -1,15 +1,32 @@
 /** InputDate：对齐 Amis DateControl / DatePicker / filterDate（6.13.0）。 */
 
 import type { ManipulateType } from 'dayjs'
-import { dayjs, isDayjs, parseDate, resolveDayjsLocale, type Dayjs } from './dayjs'
+import {
+  dayjs,
+  dayjsAddQuarters,
+  dayjsEndOfQuarter,
+  dayjsQuarter,
+  dayjsStartOfQuarter,
+  isDayjs,
+  parseDate,
+  resolveDayjsLocale,
+  type Dayjs,
+} from './dayjs'
 import { resolveValue } from '../formula'
 import { getPathValue } from './path-value'
 import { overlayIsMobile } from './overlay-layer'
-import { calendarMonthCells, calendarWeeks, isoDay, type CalendarCell, type CalendarPickerOption } from './calendar'
+import {
+  calendarMonthCells,
+  calendarWeeks,
+  isoDay,
+  type CalendarCell,
+  type CalendarPickerOption,
+  type CalendarSchedule,
+} from './calendar'
 import type { PlainObject, SchemaObject } from '../types'
 import { getDefaultLocale, makeTranslator, type TranslateFn } from '../locale'
 
-export type InputDateView = 'days' | 'months' | 'years' | 'time'
+export type InputDateView = 'days' | 'months' | 'quarters' | 'years' | 'time'
 
 const RELATIVE_RE =
   /^(.+)?(\+|-)(\d+)(minute|min|hour|day|week|month|year|weekday|second|millisecond)s?$/i
@@ -36,8 +53,8 @@ const SHORTCUT_PRESETS: Record<string, { labelKey: string; apply: (now: Dayjs) =
   thisweek: { labelKey: 'Date.monday', apply: (now) => now.startOf('isoWeek').startOf('day') },
   thismonth: { labelKey: 'Date.startOfMonth', apply: (now) => now.startOf('month') },
   prevmonth: { labelKey: 'Date.startOfLastMonth', apply: (now) => now.startOf('month').add(-1, 'month') },
-  prevquarter: { labelKey: 'Date.startOfLastQuarter', apply: (now) => now.startOf('quarter').add(-1, 'quarter') },
-  thisquarter: { labelKey: 'Date.startOfQuarter', apply: (now) => now.startOf('quarter') },
+  prevquarter: { labelKey: 'Date.startOfLastQuarter', apply: (now) => dayjsAddQuarters(dayjsStartOfQuarter(now), -1) },
+  thisquarter: { labelKey: 'Date.startOfQuarter', apply: (now) => dayjsStartOfQuarter(now) },
   endofthisweek: { labelKey: 'Date.endOfWeek', apply: (now) => now.endOf('isoWeek') },
   endofthismonth: { labelKey: 'Date.endOfMonth', apply: (now) => now.endOf('month') },
   endoflastmonth: { labelKey: 'Date.endOfLastMonth', apply: (now) => now.add(-1, 'month').endOf('month') },
@@ -96,6 +113,9 @@ export function inputDateDisplayFormat(schema: {
   const type = inputDateType(schema)
   if (type === 'input-datetime') return 'YYYY-MM-DD HH:mm:ss'
   if (type === 'input-time') return 'HH:mm'
+  if (type === 'input-month') return 'YYYY-MM'
+  if (type === 'input-quarter') return 'YYYY [Q]Q'
+  if (type === 'input-year') return 'YYYY'
   return 'YYYY-MM-DD'
 }
 
@@ -123,9 +143,12 @@ export function inputDateShowsTime(schema: { type?: string; timeFormat?: unknown
 export function inputDateViewMode(schema: { type?: string; viewMode?: unknown }): InputDateView {
   const rec = asRecord(schema)
   const raw = String(rec.viewMode || '')
-  if (raw === 'time' || raw === 'months' || raw === 'years' || raw === 'days') return raw
+  if (raw === 'time' || raw === 'months' || raw === 'quarters' || raw === 'years' || raw === 'days') return raw
   const type = inputDateType(schema)
   if (type === 'input-time') return 'time'
+  if (type === 'input-month') return 'months'
+  if (type === 'input-quarter') return 'quarters'
+  if (type === 'input-year') return 'years'
   return 'days'
 }
 
@@ -137,6 +160,9 @@ export function inputDatePlaceholder(
   const type = inputDateType(schema)
   if (type === 'input-datetime') return translate('DateTime.placeholder')
   if (type === 'input-time') return translate('Time.placeholder')
+  if (type === 'input-month') return translate('Month.placeholder')
+  if (type === 'input-quarter') return translate('Quarter.placeholder')
+  if (type === 'input-year') return translate('Year.placeholder')
   return translate('Date.placeholder')
 }
 
@@ -202,6 +228,7 @@ export function filterDate(
         : /minute|min|hour|second/i.test(relative[4])
           ? origin.clone()
           : origin.clone().startOf('day')
+      if ((unit as string) === 'quarter') return dayjsAddQuarters(base, relative[2] === '-' ? -step : step)
       return relative[2] === '-' ? base.subtract(step, unit) : base.add(step, unit)
     }
     if (text === 'now') return origin.clone()
@@ -251,7 +278,35 @@ export function formatInputDate(date: Dayjs | undefined, format: string, utc = f
   if (!date || !date.isValid()) return ''
   let m = utc ? dayjs.utc(date) : date
   if (locale) m = m.locale(resolveDayjsLocale(locale, getDefaultLocale()))
-  return m.format(format)
+  return m.format(expandQuarterTokens(format, m))
+}
+
+/**
+ * moment 的 `Q` 是季度 token，dayjs core 不含该插件。
+ * 把未转义的 `Q` 换成 dayjs 字面量 `[n]`，已转义的 `[Q]` 原样保留。
+ */
+export function expandQuarterTokens(format: string, date: Dayjs): string {
+  const quarter = dayjsQuarter(date)
+  let out = ''
+  let escaped = false
+  for (const ch of format) {
+    if (escaped) {
+      out += ch
+      if (ch === ']') escaped = false
+      continue
+    }
+    if (ch === '[') {
+      escaped = true
+      out += ch
+      continue
+    }
+    if (ch === 'Q') {
+      out += `[${quarter}]`
+      continue
+    }
+    out += ch
+  }
+  return out
 }
 
 export function parseInputDateValue(
@@ -373,15 +428,15 @@ function hasCustomDisabledDate(schema: SchemaObject, trusted: boolean): boolean 
 
 /** 对齐 Amis MonthsView / YearsView：区间内没有任何合法天才禁用该月/年。 */
 function isInputDateUnitDisabled(
-  unit: 'month' | 'year',
+  unit: 'month' | 'quarter' | 'year',
   date: Dayjs,
   schema: SchemaObject,
   data: PlainObject,
   trusted = false,
   now?: Date | Dayjs,
 ): boolean {
-  const start = date.clone().startOf(unit)
-  const end = date.clone().endOf(unit)
+  const start = unit === 'quarter' ? dayjsStartOfQuarter(date) : date.clone().startOf(unit)
+  const end = unit === 'quarter' ? dayjsEndOfQuarter(date) : date.clone().endOf(unit)
   const { min, max } = inputDateMinMax(schema, data, now)
   if (min && end.isBefore(min, 'day')) return true
   if (max && start.isAfter(max, 'day')) return true
@@ -416,7 +471,96 @@ export function isInputDateYearDisabled(
   return isInputDateUnitDisabled('year', dayjs().year(year).month(0).date(1), schema, data, trusted, now)
 }
 
-export type InputDatePickerType = 'year' | 'month' | 'date' | 'hours' | 'minutes' | 'seconds'
+export function isInputDateQuarterDisabled(
+  year: number,
+  quarter: number,
+  schema: SchemaObject,
+  data: PlainObject,
+  trusted = false,
+  now?: Date | Dayjs,
+): boolean {
+  const start = dayjs().year(year).month((Math.max(1, Math.min(4, quarter)) - 1) * 3).date(1)
+  return isInputDateUnitDisabled('quarter', start, schema, data, trusted, now)
+}
+
+export type InputDatePickerType = 'year' | 'quarter' | 'month' | 'date' | 'hours' | 'minutes' | 'seconds'
+
+export type InputDateTimeUnit = 'hours' | 'minutes' | 'seconds'
+export type InputDateUnitConstraint = { min: number; max: number; step: number }
+export type InputDateConstraints = Record<InputDateTimeUnit, InputDateUnitConstraint>
+
+const TIME_UNIT_LIMITS: Record<InputDateTimeUnit, { min: number; max: number }> = {
+  hours: { min: 0, max: 23 },
+  minutes: { min: 0, max: 59 },
+  seconds: { min: 0, max: 59 },
+}
+
+function finiteInt(value: unknown, fallback: number): number {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+  return Number.isFinite(n) ? Math.trunc(n) : fallback
+}
+
+/** 对齐 Amis TimeView 默认值 + merge 语义：可为 null，按默认上限 23/59/59、step 1。 */
+export function normalizeTimeConstraints(raw: unknown): InputDateConstraints {
+  const rec = asRecord(raw)
+  const out: InputDateConstraints = {
+    hours: { ...TIME_UNIT_LIMITS.hours, step: 1 },
+    minutes: { ...TIME_UNIT_LIMITS.minutes, step: 1 },
+    seconds: { ...TIME_UNIT_LIMITS.seconds, step: 1 },
+  }
+  for (const unit of ['hours', 'minutes', 'seconds'] as const) {
+    const conf = asRecord(rec[unit])
+    const limits = TIME_UNIT_LIMITS[unit]
+    const min = Math.min(limits.max, Math.max(limits.min, finiteInt(conf.min, limits.min)))
+    const max = Math.max(min, Math.min(limits.max, finiteInt(conf.max, limits.max)))
+    const step = Math.max(1, finiteInt(conf.step, 1))
+    out[unit] = { min, max, step }
+  }
+  return out
+}
+
+/** 指定 timeFormat 下参与选择的字段；HH:mm:ss 取三段，HH:mm 取两段。 */
+export function inputDateTimeUnits(timeFormat: string): Array<{ unit: InputDateTimeUnit; token: string; pad: number }> {
+  const seen = new Set<InputDateTimeUnit>()
+  const out: Array<{ unit: InputDateTimeUnit; token: string; pad: number }> = []
+  for (const part of String(timeFormat || '').split(':')) {
+    const text = part.trim()
+    if (!text) continue
+    const unit: InputDateTimeUnit = /h/i.test(text) ? 'hours' : /m/.test(text) ? 'minutes' : /s/.test(text) ? 'seconds' : /h/i.test(text) ? 'hours' : 'minutes'
+    if (seen.has(unit)) continue
+    seen.add(unit)
+    out.push({ unit, token: unit === 'hours' ? 'HH' : unit === 'minutes' ? 'mm' : 'ss', pad: 2 })
+  }
+  if (!out.length) out.push({ unit: 'hours', token: 'HH', pad: 2 }, { unit: 'minutes', token: 'mm', pad: 2 })
+  return out
+}
+
+/** 按 min/max/step 生成列选项（aligned to min，和 Amis computedTimeOptions index % step === 0）。 */
+export function inputDateTimeOptions(unit: InputDateTimeUnit, constraints?: unknown): string[] {
+  const conf = normalizeTimeConstraints(constraints)[unit]
+  const out: string[] = []
+  for (let i = 0; i <= conf.max - conf.min; i += 1) {
+    if (i % conf.step !== 0) continue
+    out.push(String(conf.min + i).padStart(2, '0'))
+  }
+  return out
+}
+
+export function inputDateTimeIsAllowed(unit: InputDateTimeUnit, value: number, constraints?: unknown): boolean {
+  const conf = normalizeTimeConstraints(constraints)[unit]
+  if (value < conf.min || value > conf.max) return false
+  return (value - conf.min) % conf.step === 0
+}
+
+/** 把某字段夹到约束内并吸附到 min + n*step（取最近合法值）。 */
+export function clampInputDateTime(unit: InputDateTimeUnit, value: number, constraints?: unknown): number {
+  const conf = normalizeTimeConstraints(constraints)[unit]
+  const clamped = Math.min(conf.max, Math.max(conf.min, Math.trunc(Number.isFinite(value) ? value : conf.min)))
+  const steps = Math.round((clamped - conf.min) / conf.step)
+  const snapped = conf.min + steps * conf.step
+  if (snapped <= conf.max) return snapped
+  return conf.min + Math.floor((conf.max - conf.min) / conf.step) * conf.step
+}
 
 /** schema / env 显式 `mobileUI` 优先；否则对齐 Calendar 用 `max-width: 768px`。对照桌面 1100 不进 picker。 */
 export function inputDateIsMobile(
@@ -436,7 +580,13 @@ export function inputDatePickerTypes(schema: SchemaObject): InputDatePickerType[
     return types
   }
   const types: InputDatePickerType[] =
-    view === 'years' ? ['year'] : view === 'months' ? ['year', 'month'] : ['year', 'month', 'date']
+    view === 'years'
+      ? ['year']
+      : view === 'quarters'
+        ? ['year', 'quarter']
+        : view === 'months'
+          ? ['year', 'month']
+          : ['year', 'month', 'date']
   if (inputDateShowsTime(schema)) {
     types.push('hours', 'minutes')
     if (seconds) types.push('seconds')
@@ -449,6 +599,7 @@ export function inputDatePickerTitle(
   translate: TranslateFn = makeTranslator(),
 ): string {
   if (types[0] === 'hours' || types.length > 3) return translate('Date.titleTime')
+  if (types.includes('quarter')) return translate('Date.titleQuarter')
   if (types.length === 1) return translate('Date.titleYear')
   if (types.length === 2) return translate('Date.titleMonth')
   return translate('Date.titleDate')
@@ -466,6 +617,7 @@ function pad2(n: number): string {
 
 function readPickerPart(date: Dayjs, type: InputDatePickerType): number {
   if (type === 'year') return date.year()
+  if (type === 'quarter') return dayjsQuarter(date)
   if (type === 'month') return date.month()
   if (type === 'date') return date.date()
   if (type === 'hours') return date.hour()
@@ -483,10 +635,18 @@ export function inputDatePickerColumns(
 ): { types: InputDatePickerType[]; values: number[]; columns: CalendarPickerOption[][]; title: string } {
   const types = inputDatePickerTypes(schema)
   const { min, max } = inputDateMinMax(schema, data, now)
+  const constraints = normalizeTimeConstraints(schema.timeConstraints)
   const year = date.year()
   const month = date.month()
+  const quarterPicker = inputDateViewMode(schema) === 'quarters' && (isDayjs(now) ? now.year() : dayjs(now || new Date()).year())
   const bound = {
-    year: { min: min?.year() ?? year - 100, max: max?.year() ?? year + 100 },
+    year: quarterPicker
+      ? { min: quarterPicker - 100, max: quarterPicker + 100 }
+      : { min: min?.year() ?? year - 100, max: max?.year() ?? year + 100 },
+    quarter: {
+      min: min && year === min.year() ? dayjsQuarter(min) : 1,
+      max: max && year === max.year() ? dayjsQuarter(max) : 4,
+    },
     month: {
       min: min && year === min.year() ? min.month() : 0,
       max: max && year === max.year() ? max.month() : 11,
@@ -495,17 +655,25 @@ export function inputDatePickerColumns(
       min: min && year === min.year() && month === min.month() ? min.date() : 1,
       max: max && year === max.year() && month === max.month() ? max.date() : date.daysInMonth(),
     },
-    hours: { min: 0, max: 23 },
-    minutes: { min: 0, max: 59 },
-    seconds: { min: 0, max: 59 },
+    hours: { min: constraints.hours.min, max: constraints.hours.max },
+    minutes: { min: constraints.minutes.min, max: constraints.minutes.max },
+    seconds: { min: constraints.seconds.min, max: constraints.seconds.max },
   }
   bound.date.max = Math.min(bound.date.max, date.daysInMonth())
-  const withUnit = types[0] === 'year' && (types.length === 2 || types.length === 3)
+  const withUnit = !types.includes('quarter') && types[0] === 'year' && (types.length === 2 || types.length === 3)
   const columns = types.map((type) => {
     const { min: lo, max: hi } = bound[type]
-    return pickerRange(lo, hi).map((item) => {
+    let values = pickerRange(lo, hi)
+    if (type === 'hours' || type === 'minutes' || type === 'seconds') {
+      const conf = constraints[type]
+      values = values.filter((item) => (item - conf.min) % conf.step === 0)
+    }
+    return values.map((item) => {
       if (type === 'year') {
         return { value: item, text: withUnit ? translate('Date.unitYear', { year: item }) : String(item) }
+      }
+      if (type === 'quarter') {
+        return { value: item, text: `Q${item}` }
       }
       if (type === 'month') {
         const month = pad2(item + 1)
@@ -539,6 +707,7 @@ export function inputDateFromPickerValues(
     const raw = values[i]
     if (!Number.isFinite(raw)) return
     if (type === 'year') next = next.year(raw)
+    else if (type === 'quarter') next = next.month((Math.max(1, Math.min(4, raw)) - 1) * 3)
     else if (type === 'month') next = next.month(raw)
     else if (type === 'hours') next = next.hour(raw)
     else if (type === 'minutes') next = next.minute(raw)
@@ -610,10 +779,11 @@ export function inputDateMonthCells(
   cursor: Date | Dayjs,
   today?: Date | Dayjs,
   weekStart = 1,
+  schedules: CalendarSchedule[] = [],
 ): CalendarCell[][] {
   const date = isDayjs(cursor) ? cursor.toDate() : cursor
   const now = today ? (isDayjs(today) ? today.toDate() : today) : new Date()
-  return calendarWeeks(calendarMonthCells(date, [], now, weekStart))
+  return calendarWeeks(calendarMonthCells(date, schedules, now, weekStart))
 }
 
 export function inputDateCellIso(cell: CalendarCell): string {
@@ -670,6 +840,14 @@ export function parseTypedInputDate(
   const display = inputDateDisplayFormat(schema)
   const parsed = parseDate(trimmed, display, { strict: true })
   if (parsed.isValid()) return parsed
+  if (/Q/i.test(display)) {
+    const match = trimmed.match(/^(\d{4})\D*Q?\s*([1-4])$/i)
+    if (match) {
+      const year = Number(match[1])
+      const quarter = Number(match[2])
+      return dayjsStartOfQuarter(dayjs().year(year).month((quarter - 1) * 3).date(1))
+    }
+  }
   return parseInputDateValue(trimmed, schema, data)
 }
 
@@ -689,10 +867,12 @@ export function parseDateDuration(str: unknown): { amount: number; unit: Manipul
 }
 
 export function addDateDuration(date: Dayjs, duration: { amount: number; unit: ManipulateType }): Dayjs {
+  if (duration.unit === ('quarter' as ManipulateType)) return dayjsAddQuarters(date, duration.amount)
   return date.add(duration.amount, duration.unit)
 }
 
 export function subtractDateDuration(date: Dayjs, duration: { amount: number; unit: ManipulateType }): Dayjs {
+  if (duration.unit === ('quarter' as ManipulateType)) return dayjsAddQuarters(date, -duration.amount)
   return date.subtract(duration.amount, duration.unit)
 }
 
