@@ -181,11 +181,10 @@ describe('遗漏的 Amis type / alias 注册', () => {
     )
     docs?.click()
     await vi.waitFor(() => {
-      expect([...host.querySelectorAll<HTMLButtonElement>('.vamis-nav__link')].map((item) => item.textContent?.trim())).toEqual([
-        '首页',
-        '文档',
+      // 横排子菜单与 Amis 一致走 Teleport 浮层，不再把子项扁平行内渲染。
+      expect(document.body.querySelector('.vamis-nav__popup .vamis-nav__label')?.textContent?.trim()).toBe(
         '组件',
-      ])
+      )
     })
   })
 })

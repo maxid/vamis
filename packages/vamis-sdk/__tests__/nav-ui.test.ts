@@ -53,7 +53,7 @@ describe('Nav interactions', () => {
 
     await nextTick()
     const home = navButton('首页', host)
-    expect(home?.parentElement?.classList.contains('is-active')).toBe(true)
+    expect(home?.closest('.vamis-nav__item')?.classList.contains('is-active')).toBe(true)
     expect(home?.style.paddingLeft).toBe('16px')
     expect(navLabels(host)).toEqual(['首页', '文档'])
     expect(navButton('组件', host)).toBeNull()
@@ -120,7 +120,7 @@ describe('Nav interactions', () => {
     )
     expect(jumpTo).not.toHaveBeenCalled()
     expect(
-      navButton('第二组-1', host)?.parentElement?.classList.contains('is-active'),
+      navButton('第二组-1', host)?.closest('.vamis-nav__item')?.classList.contains('is-active'),
     ).toBe(true)
 
     click(navButton('首页', host))
@@ -221,5 +221,222 @@ describe('Nav interactions', () => {
     await nav?.doAction?.({ actionType: 'reset' })
     await nextTick()
     expect(navLabels(host)).toEqual(['分组 A', '分组 B'])
+  })
+
+  it('collapses long child lists with link overflow and expands all after click', async () => {
+    const { host } = mount(
+      {
+        type: 'page',
+        body: {
+          type: 'nav',
+          stacked: true,
+          links: [
+            {
+              label: 'Parent',
+              unfolded: true,
+              overflow: { enable: true },
+              children: [
+                { label: 'C1' },
+                { label: 'C2' },
+                { label: 'C3' },
+                { label: 'C4' },
+                { label: 'C5' },
+              ],
+            },
+          ],
+        },
+      },
+    )
+
+    await nextTick()
+    expect(navLabels(host)).toEqual(['Parent', 'C1', 'C2', ''])
+    const overflow = host.querySelector<HTMLElement>('.vamis-nav__item--overflow .vamis-nav__link')
+    expect(overflow).toBeTruthy()
+    click(overflow)
+    await vi.waitFor(() =>
+      expect(navLabels(host)).toEqual(['Parent', 'C1', 'C2', 'C3', 'C4', 'C5']),
+    )
+    expect(host.querySelector('.vamis-nav__item--overflow')).toBeNull()
+  })
+
+  it('supports collapsed rendering, the collapse action and the collapsed event', async () => {
+    const notify = vi.fn()
+    const { host, scoped } = mount(
+      {
+        type: 'page',
+        body: {
+          type: 'nav',
+          id: 'navCol',
+          stacked: true,
+          collapsed: true,
+          onEvent: {
+            collapsed: {
+              actions: [{ actionType: 'toast', args: { msg: '折叠:${event.data.collapsed}' } }],
+            },
+          },
+          links: [
+            { label: 'Home', icon: 'fa fa-home' },
+            { label: 'Docs', children: [{ label: 'Sub' }] },
+          ],
+        },
+      },
+      { notify },
+    )
+
+    await nextTick()
+    expect(host.querySelector('.vamis-nav')?.classList.contains('vamis-nav--collapsed')).toBe(true)
+    expect(navLabels(host)).toEqual(['', 'D'])
+    expect(notify).not.toHaveBeenCalled()
+
+    const nav = scoped.getComponentById('navCol')
+    await nav?.doAction?.({ actionType: 'collapse', args: { value: false } })
+    await vi.waitFor(() =>
+      expect(notify.mock.calls.map((call) => call[1])).toContain('折叠:false'),
+    )
+    expect(host.querySelector('.vamis-nav')?.classList.contains('vamis-nav--collapsed')).toBe(false)
+    expect(navLabels(host)).toEqual(['Home', 'Docs'])
+  })
+
+  it('filters links with searchConfig.matchFunc after typing', async () => {
+    const { host } = mount(
+      {
+        type: 'page',
+        body: {
+          type: 'nav',
+          stacked: true,
+          searchable: true,
+          searchConfig: { matchFunc: 'return link.searchKey === keyword;' },
+          links: [
+            { label: 'Nav 1', searchKey: '1' },
+            {
+              label: 'Nav 2',
+              searchKey: '2',
+              children: [
+                {
+                  label: 'Nav 2-1',
+                  searchKey: '2-1',
+                  children: [{ label: 'Nav 2-1-1', searchKey: '2-1-1' }],
+                },
+              ],
+            },
+            { label: 'Nav 3', searchKey: '3' },
+          ],
+        },
+      },
+      { trusted: true },
+    )
+
+    await nextTick()
+    const input = host.querySelector<HTMLInputElement>('.vamis-searchbox__input')
+    expect(input).toBeTruthy()
+    if (!input) return
+    input.value = '2-1'
+    input.dispatchEvent(new Event('input'))
+    await vi.waitFor(
+      () => expect(navLabels(host)).toEqual(['Nav 2', 'Nav 2-1', 'Nav 2-1-1']),
+      { timeout: 1500 },
+    )
+  })
+
+  it('renders itemBadge and itemActions with each link as context data', async () => {
+    const { host } = mount({
+      type: 'page',
+      body: {
+        type: 'nav',
+        stacked: true,
+        itemBadge: {
+          mode: 'text',
+          text: '${hot}',
+          visibleOn: 'this.hot',
+        },
+        itemActions: [{ type: 'tpl', tpl: 'ACT:${label}' }],
+        links: [
+          { label: 'A', hot: 'HOT' },
+          { label: 'B' },
+        ],
+      },
+    })
+
+    await nextTick()
+    expect(host.querySelectorAll('[data-vamis-badge]').length).toBe(1)
+    expect(host.querySelector('[data-vamis-badge]')?.textContent).toContain('HOT')
+    const extras = [...host.querySelectorAll('.vamis-nav__extra')].map((el) => el.textContent?.trim())
+    expect(extras).toEqual(['ACT:A', 'ACT:B'])
+  })
+
+  it('shows disabledTip in a tooltip bubble instead of a native title', async () => {
+    const { host } = mount({
+      type: 'page',
+      body: {
+        type: 'nav',
+        links: [{ label: 'Disabled', disabled: true, disabledTip: '不可点击' }],
+      },
+    })
+
+    await nextTick()
+    const item = host.querySelector<HTMLElement>('.vamis-nav__item')
+    expect(item?.querySelector('.vamis-nav__link')?.getAttribute('title')).toBe('Disabled')
+    item?.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+    await nextTick()
+    const tooltip = document.body.querySelector('.vamis-tooltip')
+    expect(tooltip?.textContent).toContain('不可点击')
+  })
+
+  it('uses the current URL for automatic active state', async () => {
+    window.history.replaceState({}, '', '/navtest?tab=2')
+    try {
+      const { host } = mount({
+        type: 'page',
+        body: {
+          type: 'nav',
+          links: [
+            { label: 'Other', to: '/other' },
+            { label: 'Current', to: '/navtest?tab=2' },
+          ],
+        },
+      })
+      await nextTick()
+      expect(
+        navButton('Current', host)?.closest('.vamis-nav__item')?.classList.contains('is-active'),
+      ).toBe(true)
+      expect(
+        navButton('Other', host)?.closest('.vamis-nav__item')?.classList.contains('is-active'),
+      ).toBe(false)
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
+  })
+
+  it('opens panel mode popups on hover with grouped third-level links', async () => {
+    const { host } = mount({
+      type: 'page',
+      body: {
+        type: 'nav',
+        stacked: false,
+        mode: 'panel',
+        links: [
+          {
+            label: 'P',
+            children: [
+              { label: 'Group A', children: [{ label: 'Leaf A1' }, { label: 'Leaf A2' }] },
+              { label: 'Group B' },
+            ],
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    expect(document.body.querySelector('.vamis-nav__panel-wrapper')).toBeNull()
+    host.querySelector<HTMLElement>('.vamis-nav__item')?.dispatchEvent(new MouseEvent('mouseenter'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.vamis-nav__panel-wrapper')).toBeTruthy(),
+    )
+    const wrapper = document.body.querySelector('.vamis-nav__panel-wrapper')
+    expect(wrapper?.textContent).toContain('Group A')
+    expect(wrapper?.textContent).toContain('Leaf A1')
+    expect(wrapper?.textContent).toContain('Leaf A2')
+    expect(wrapper?.textContent).toContain('Group B')
   })
 })

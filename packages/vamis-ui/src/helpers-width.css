@@ -38,6 +38,7 @@
   .w-80 { width: 20rem; }
   .w-96 { width: 24rem; }
   .w-auto { width: auto; }
+  .w-md { width: 15rem; }
   .w-1x { width: 1em; }
   .w-2x { width: 2em; }
   .w-3x { width: 3em; }
@@ -145,6 +146,7 @@
   .m\:w-80 { width: 20rem; }
   .m\:w-96 { width: 24rem; }
   .m\:w-auto { width: auto; }
+  .m\:w-md { width: 15rem; }
   .m\:w-1x { width: 1em; }
   .m\:w-2x { width: 2em; }
   .m\:w-3x { width: 3em; }
@@ -252,6 +254,7 @@
   .pc\:w-80 { width: 20rem; }
   .pc\:w-96 { width: 24rem; }
   .pc\:w-auto { width: auto; }
+  .pc\:w-md { width: 15rem; }
   .pc\:w-1x { width: 1em; }
   .pc\:w-2x { width: 2em; }
   .pc\:w-3x { width: 3em; }
@@ -320,3 +323,7 @@
   .pc\:max-w-max { max-width: max-content; }
   .pc\:max-w-prose { max-width: 65ch; }
 }
+
+/* 布局槽位节点自带 w-full；作者显式写的 w-40 / w-md 宽度必须胜出（Amis container w-40 = 160px）。 */
+.vamis-node.w-40 { width: 10rem; }
+.vamis-node.w-md { width: 15rem; }

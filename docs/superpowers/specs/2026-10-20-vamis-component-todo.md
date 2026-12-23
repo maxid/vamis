@@ -9,7 +9,7 @@
 - 文档侧栏：`../amis/examples/components/Components.tsx`（布局 / 功能 / 数据输入 / 数据展示 / 反馈 / 其他）
 - 文档正文：`../amis/docs/zh-CN/components`
 - 注册核对：`packages/vamis/src/register.ts` 与 `extras/*.ts` 的 `registerRenderer`
-- 最近核对：2026-12-23（汇总 **68%**、≥80% **75**、≥50 **114**；已完成 17；测试 **2182** 通过、`typecheck` **0**（另有 1 条既有 `spec-layout.test.ts` GLOBAL_SPECS 白名单失败：HEAD `1d8b3e38` 新增的 action-overlay 验证规格未登记）；`tabs` 100%（swipeable / chrome 耳朵 SVG / 单项 unmountOnExit / reload / onSelect 字符串双站核验，见 [Tabs 验证规格](./component/layout/2026-12-23-tabs-dual-site-verify.md)）；D7 RendererApi 注入与 editor / diff-editor / collapse 组件动作已接（见 [D7 验证规格](./2026-12-23-renderer-api-d7-verify.md)）；`page` 100%，对照桌面 / 移动 **20/20**（P0 0）；`checkboxes` **70%**；`mapping` / `link` / `service` 100%；Form **95%**；FormItem **95%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **8/8**（P0 0）；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **72/93** / 移动 **72/93**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**、hbox 桌面 / 移动 **6/6**、wrapper 桌面 / 移动 **5/5**、switch-container 桌面 / 移动 **3/3**、button-toolbar 桌面 / 移动 **1/1**、button-group-select 桌面 / 移动 **6/10**（P0 0；4 条动作示例 Amis 未渲染）、input-array 桌面 / 移动 **2/2**、control 桌面 / 移动 **1/1**（均 P0 0）；nav 桌面 / 移动 **17/19**（P0 0；2 条探针噪声）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **23/32** / 移动 **23/32**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
+- 最近核对：2026-12-23（汇总 **68%**、≥80% **76**、≥50 **114**；已完成 17；测试 **2211**（2210 通过、1 条既有 `spec-layout.test.ts` GLOBAL_SPECS 白名单失败：HEAD `fd92cb79` 新增的 `2026-12-23-amis-upstream-3-commits-eval.md` 未登记，非本任务；Nav 相关 25 core / 12 SDK / alias 4 全过）、`typecheck` **0**；`tabs` 100%（swipeable / chrome 耳朵 SVG / 单项 unmountOnExit / reload / onSelect 字符串双站核验，见 [Tabs 验证规格](./component/layout/2026-12-23-tabs-dual-site-verify.md)）；D7 RendererApi 注入与 editor / diff-editor / collapse 组件动作已接（见 [D7 验证规格](./2026-12-23-renderer-api-d7-verify.md)）；`page` 100%，对照桌面 / 移动 **20/20**（P0 0）；`checkboxes` **70%**；`mapping` / `link` / `service` 100%；Form **95%**；FormItem **95%**；Static 100%，对照桌面 / 移动 **6/6**（P0 0）；InputNumber 桌面 / 移动 **11/12**（P0 0）；Panel 桌面 / 移动 **8/8**（P0 0）；InputTree 桌面 / 移动 **26/31**、TreeSelect **14/16**、Options **38/39**、Select **26/31**、Transfer **17/20**、Picker 桌面 / 移动 **8/9**、Spinner **7/7**；Alert **5/5**；Dialog **22/23**、CRUD 桌面 **72/93** / 移动 **72/93**、Form 桌面 / 移动 **43/62**、Json **8/9**、InputPassword **2/2**、InputText **24/24**、Textarea / InputImage **各 8/8 / 15/15**，均 P0 0；flex 桌面 / 移动 **35/35**、grid 桌面 / 移动 **56/56**、grid-2d 桌面 / 移动 **5/5**、hbox 桌面 / 移动 **6/6**、wrapper 桌面 / 移动 **5/5**、switch-container 桌面 / 移动 **3/3**、button-toolbar 桌面 / 移动 **1/1**、button-group-select 桌面 / 移动 **6/10**（P0 0；4 条动作示例 Amis 未渲染）、input-array 桌面 / 移动 **2/2**、control 桌面 / 移动 **1/1**（均 P0 0）；nav **95%**（overflow / collapsed / searchable / draggable / itemActions / itemBadge / float / panel / URL active / disabledTip 双站核验；对照桌面 / 移动 **21/23**、P0 0，2 条 Amis 侧 `rendered:false` 探针噪声，见 [Nav 验证规格](./component/functional/2026-12-23-nav-dual-site-verify.md)）；Picker 余 1 条 `${selectedValue}` 对比器读数差；Combo 桌面 **23/32** / 移动 **23/32**、InputTable 桌面 / 移动 **8/48**、InputFile 桌面 / 移动 **10/10**、NestedSelect **12/16**、Table2 **64/73**、Breadcrumb **5/5**，均 P0 0）
 
 ## 怎么读
 
@@ -67,12 +67,12 @@
 | 分类 | 已完成 / 总数 | 进行中 | 未开始 | 平均进度 | ≥50%（主路径可用） | ≥80%（接近标准） |
 |------|---------------|--------|--------|----------|-------------------|------------------|
 | 布局 | 3 / 15 | 12 | 0 | 82% | 15 | 12 |
-| 功能 | 2 / 12 | 10 | 0 | 76% | 11 | 7 |
+| 功能 | 2 / 12 | 10 | 0 | 79% | 11 | 8 |
 | 数据输入 | 7 / 72 | 65 | 0 | 66% | 47 | 32 |
 | 数据展示 | 2 / 44 | 42 | 0 | 63% | 32 | 18 |
 | 反馈 | 3 / 5 | 2 | 0 | 93% | 5 | 4 |
 | 其他 | 0 / 7 | 7 | 0 | 58% | 4 | 2 |
-| **合计** | **17 / 155** | **138** | **0** | **68%** | **114** | **75** |
+| **合计** | **17 / 155** | **138** | **0** | **68%** | **114** | **76** |
 
 侧栏已无未开始项。当前已完成 `container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`、`service`、`page`、`action`、`tabs`。2026-11-16 把「主路径 + 缺 themeCss」顶到 80%+ 的一批打回 40–70%（布局壳、包装器、对照大面积失败）。≥80 只留给双站核过、剩余缺口可数的项。
 
@@ -110,7 +110,7 @@
 | `spinner` | overlay | 已核 | 2026-11-21。桌面 / 移动、深色和 375px 已核 |
 | `badge` | 角标宿主 | 未核 | |
 | `avatar` | badge | 未核 | |
-| `nav` | overflow / itemBadge | 未核 | |
+| `nav` | overflow / itemBadge | 已核 | 2026-12-23：popup / swipe / 项收纳、collapsed、searchable、draggable、itemActions / itemBadge、float / panel、URL active、disabledTip，桌面 / 375px × 浅 / 深双站实测，差异见 [Nav 验证规格](./component/functional/2026-12-23-nav-dual-site-verify.md) |
 | `wizard` | 步骤里的 form/dialog | 未核 | |
 | `picker` | 弹层多选 | 默认弹框 / drawer / 宽度折叠 / 树表已核 | 99%，trigger 满宽、按真实宽度折叠、完整已选对象跨页保留、默认 CRUD list、modalMode、overflowConfig 全部主字段、已选栏、staticItemClick、strictMode、table/list/cards 桥接与 table `children` 行树已对齐；树表 375 / 深色已核 |
 | `input-number` | 单位下拉 | 已核 | 2026-11-26。桌面 Overlay / 375px PopUp、深色菜单与单位按钮均核过；复用 `--select-menu-*` |
@@ -173,7 +173,7 @@
 | `custom` | Custom 自定义组件 | `/components/custom` | `/zh-CN/components/custom` | 进行中 | 15% | **占位**：`html` 直通或渲染 `body`，不执行 onMount JS | P0 |
 | `dropdown-button` | DropDownButton 下拉按钮 | `/components/dropdown-button` | `/zh-CN/components/dropdown-button` | 进行中 | 88% | 文档主路径已对齐：`buttons` 分组、`closeOnClick` / `closeOnOutside`、`trigger: hover`、`hideCaret`、`defaultIsOpened`、`tooltip` / `placement` / `disabledTip`。菜单 `ul>li` + Action `isMenuItem`（不是完整 Button），贴触发器 `VamisOverlay`。缺菜单进出动画 | P0 |
 | `service` | Service 功能型容器 | `/components/service` | `/zh-CN/components/service` | 已完成 | 100% | 主路径已对齐：独立 Scope（私有值不写回 Page）、静态 `data`、`api` 拉数、`schemaApi` 子 schema（含 `controls` 表单项）、`initFetch` / `initFetchSchema`、`reload` / `rebuild` / `setValue`、接口联动（`isApiOutdated` 只比父域，请求 `{ ...store, ...props.data }` 父域后写）、`interval` 轮询 / `silentPolling` / `stopAutoRefreshWhen`、顶部错误 Alert、`init` / `fetchInited` / `fetchSchemaInited`、`dataProvider`（字符串仅 `env.trusted`；`inited` 与首次请求并行，`onApiFetched` / `onSchemaApiFetched` 不跟轮询）。已接 `jsonp:`（script `_callback` / `callback` 回调、失败清理）与 `js:` schemaApi（GET 源码后 `new Function('api', source)`，仅 `env.trusted`，未开跳过）、`ws` / `env.wsFetcher` 默认实现与 `onWsFetched`、`rebuild` args 上下文。Spinner overlay 绝对定位，不改已渲染盒模型。双站已核（H2 同序；事件集合三条 `p` 竖排；深色面板 fill-11；新增 jsonp / js 活示例桌面 / 375、浅 / 深实测）。对照桌面 **11/17**、移动 **11/17**（P0 0；既有动态表单项 rendered / reload named） | P0 |
-| `nav` | Nav 导航 | `/components/nav` | `/zh-CN/components/nav` | 进行中 | 65% | 主路径、数据源与事件动作已接：`links` / `source`（Api / 纯变量）、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、分隔线 / 分组、`click` / `toggled` / `change` / `loaded`、`updateItems` / `reset`。对照桌面 / 移动 **17/19**（P0 0；2 条静态服无 `/api/options/nav` 与 Amis 探针找不到 nav 的噪声）。缺 overflow 收纳、`collapsed` 缩起、`searchable`、`draggable`、`itemActions` / `itemBadge`、`mode: float/panel`、`themeCss` | P0 |
+| `nav` | Nav 导航 | `/components/nav` | `/zh-CN/components/nav` | 进行中 | 95% | 主路径、数据源、事件动作与进阶能力已接：`links` / `source`（Api / 纯变量）、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、分隔线 / 分组、`label` Schema、`click` / `toggled` / `change` / `loaded` / `collapsed`、`updateItems` / `reset` / `collapse`；`overflow`（popup / swipe / maxVisibleCount / overflowLabel / overflowIndicator / overflowClassName / overflowPopoverClassName / wrapperComponent / style / overflowSuffix / 项收纳一次性展开）、`collapsed` 缩起与气泡、`searchable` / `searchConfig`（matchFunc / mini / enhance / clearable / searchImediately）、`draggable` / `dragOnSameLevel` / `saveOrderApi`、`itemActions` / `itemBadge` / `badge`、`mode: float / panel`、URL active（activeOn location + level 边界）、`disabledTip` 气泡。2026-12-23 桌面 / 375px × 浅 / 深双站实测（差异与 Amis 源码依据见 [Nav 验证规格](./component/functional/2026-12-23-nav-dual-site-verify.md)）；余 `themeCss` 全局任务、`themeColor` / `overflow.itemWidth` 等小项与已知行盒差异 | P0 |
 | `anchor-nav` | AnchorNav 锚点导航 | `/components/anchor-nav` | `/zh-CN/components/anchor-nav` | 进行中 | 55% | 主路径可交互（未逐章节两站核完，不进 80%）：`links` / `children` 展平、`direction`、`active` href 或索引。缺滚动自动高亮 | P0 |
 | `tooltip-wrapper` | TooltipWrapper 文字提示容器 | `/components/tooltip` | `/zh-CN/components/tooltip-wrapper` | 进行中 | 92% | 文档主路径已对齐：`content` / `title`、`trigger` hover/click/focus、`placement`、`tooltipTheme`、`offset`、`showArrow`、`inline`、`wrapperComponent`。活示例对标 Amis（图标十字布局 / trash / 长文本省略）。浮层 `VamisOverlay` Teleport、`--z-tooltip` 1600、盒 240 / 8×12 / 圆角 8 / 8×4 箭头。`placement` 主轴放不下翻对面（箭头跟边）。缺 `themeCss` | P0 |
 | `popOver` | PopOver 弹出提示 | `/components/popover` | `/zh-CN/components/popover` | 进行中 | 90% | 不是独立 type。文档主路径已对齐 Amis 同名页。表格列浮层相对整格 `td` 居中；表单 static 默认 `position: right` 锚放大镜。CRUD 底栏 40px float+clearfix（item 30 + mt 10），statistics + Pagination（cxd `maxButtons: 9`，mock 1710 条）。缺 CRUD 默认 header 像素、list 其余皮肤 | P0 |
@@ -475,7 +475,7 @@ flowchart LR
 | 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 80% |
 | 52 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 80% |
 | 53 | `grid` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 80% |
-| 54 | `nav` | `icon`、`action`、`tpl`、`link`、`badge` | 7 | 1 | 20 | 20 | P1 | 进行中 | 65% |
+| 54 | `nav` | `icon`、`action`、`tpl`、`link`、`badge` | 7 | 1 | 20 | 20 | P1 | 进行中 | 95% |
 | 55 | `input-datetime` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 62% |
 | 56 | `input-month` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
 | 57 | `input-quarter` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |

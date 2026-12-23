@@ -5,8 +5,8 @@ outline: deep
 
 # Nav 导航
 
-::: warning 实现进度 65% · 进行中
-主路径、数据源与事件动作已接：`links` / `source`（Api 与纯变量）、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、分隔线 / 分组、`click` / `toggled` / `change` / `loaded`、`updateItems` / `reset`。未接 overflow 收纳、`collapsed` 缩起、`searchable`、`draggable`、`itemActions` / `itemBadge`、`mode: float/panel`；未进 80%。
+::: warning 实现进度 95% · 进行中
+主路径与进阶能力已接：`links` / `source`、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、分隔线 / 分组、`click` / `toggled` / `change` / `loaded`、`updateItems` / `reset`、`overflow`（popup / swipe、项收纳）、`collapsed` 与 `collapsed` 事件、`searchable` / `searchConfig`、`draggable` / `saveOrderApi`、`itemActions` / `itemBadge`、`mode: float / panel`、URL active、`disabledTip` 气泡。`themeCss` 由全局任务负责。
 :::
 
 用来展示链接导航。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -17,20 +17,34 @@ outline: deep
 
 ## 基本用法
 
-对照不跑外链。活示例用站内 hash：
+`itemBadge` 给每个导航项挂角标，数据域合并当前导航项（`this.customText` / `this.customLevel`）。示例 URL 用站内 query 代替 Amis 文档的 `/docs/*` 路径：
 
 ```schema: scope="body"
 type: nav
 stacked: true
 className: w-md
+itemBadge:
+  mode: ribbon
+  text: "${customText}"
+  position: top-left
+  visibleOn: this.customText
+  level: "${customLevel}"
 links:
   - label: Nav 1
     to: "?to=nav1"
+    icon: https://suda.cdn.bcebos.com/images%2F2021-01%2Fdiamond.svg
     active: true
   - label: Nav 2
     to: "?to=nav2"
+    customText: HOT
+    customLevel: danger
   - label: Nav 3
     to: "?to=nav3"
+    customText: SUC
+    customLevel: success
+  - label: 外部地址
+    to: http://www.baidu.com/
+    target: _blank
 ```
 
 ## 配置多层级
@@ -41,8 +55,9 @@ links:
 {
   "type": "nav",
   "stacked": true,
+  "className": "w-md",
   "links": [
-    { "label": "Nav 1", "to": "?to=n1", "active": true },
+    { "label": "Nav 1", "to": "?to=n1", "icon": "fa fa-user", "active": true },
     {
       "label": "Nav 2",
       "unfolded": true,
@@ -68,14 +83,145 @@ links:
   "type": "nav",
   "stacked": false,
   "links": [
-    { "label": "Nav 1", "to": "?to=h1" },
+    { "label": "Nav 1", "to": "?to=h1", "icon": "fa fa-user" },
     { "label": "Nav 2", "to": "?to=h2" },
     { "label": "Nav 3", "to": "?to=h3" }
   ]
 }
 ```
 
-`overflow` 收纳对照不跑。
+### 响应式收纳
+
+横向（`stacked: false`）模式下配置 `overflow`，实现导航响应式收纳；超出宽度的项收进下拉浮层。
+
+```schema: scope="body"
+{
+  "type": "nav",
+  "stacked": false,
+  "overflow": {
+    "enable": true
+  },
+  "links": [
+    { "label": "Nav 1", "to": "?to=nav1" },
+    { "label": "Nav 2", "to": "?to=nav2" },
+    { "label": "Nav 3", "to": "?to=nav3" },
+    { "label": "Nav 4", "to": "?to=nav4" },
+    { "label": "Nav 5", "to": "?to=nav5" },
+    { "label": "Nav 6", "to": "?to=nav6" },
+    { "label": "Nav 7", "to": "?to=nav7" },
+    { "label": "Nav 8", "to": "?to=nav8" },
+    { "label": "Nav 9", "to": "?to=nav9" },
+    { "label": "Nav 10", "to": "?to=nav10" },
+    {
+      "label": "Nav 11",
+      "to": "?to=nav11",
+      "children": [{ "label": "Nav 13", "to": "?to=nav13" }]
+    },
+    { "label": "Nav 12", "to": "?to=nav12" }
+  ]
+}
+```
+
+设置 `maxVisibleCount` 可以自定义强制展示的导航数量，不设置则自动计算；`overflowIndicator` 自定义菜单按钮图标，`overflowLabel` 自定义文本。
+
+```schema: scope="body"
+{
+  "type": "nav",
+  "stacked": false,
+  "overflow": {
+    "enable": true,
+    "overflowClassName": "nav-overflow-btn",
+    "overflowPopoverClassName": "nav-overflow-popover",
+    "overflowIndicator": "fas fa-angle-double-down",
+    "overflowLabel": "更多",
+    "maxVisibleCount": 5
+  },
+  "links": [
+    { "label": "Nav 1", "to": "?to=nav1" },
+    { "label": "Nav 2", "to": "?to=nav2" },
+    { "label": "Nav 3", "to": "?to=nav3" },
+    { "label": "Nav 4", "to": "?to=nav4" },
+    { "label": "Nav 5", "to": "?to=nav5" },
+    { "label": "Nav 6", "to": "?to=nav6" },
+    { "label": "Nav 7", "to": "?to=nav7" },
+    { "label": "Nav 8 Nav 8 Nav 8 Nav 8 Nav 8", "to": "?to=nav8" }
+  ]
+}
+```
+
+横向导航默认用下拉框收纳；设置 `overflow.mode` 为 `swipe` 改为左右滚动的菜单，配合两端箭头滚动查看。
+
+```schema: scope="body"
+{
+  "type": "nav",
+  "stacked": false,
+  "overflow": {
+    "enable": true,
+    "mode": "swipe"
+  },
+  "links": [
+    { "label": "Nav 1", "to": "?to=nav1" },
+    { "label": "Nav 2", "to": "?to=nav2" },
+    { "label": "Nav 3", "to": "?to=nav3" },
+    { "label": "Nav 4", "to": "?to=nav4" },
+    { "label": "Nav 5", "to": "?to=nav5" },
+    { "label": "Nav 6", "to": "?to=nav6" },
+    { "label": "Nav 7", "to": "?to=nav7" },
+    { "label": "Nav 8", "to": "?to=nav8" },
+    { "label": "Nav 9", "to": "?to=nav9" },
+    { "label": "Nav 10", "to": "?to=nav10" },
+    { "label": "Nav 11", "to": "?to=nav11" },
+    { "label": "Nav 12", "to": "?to=nav12" },
+    { "label": "Nav 13", "to": "?to=nav13" },
+    { "label": "Nav 14", "to": "?to=nav14" },
+    { "label": "Nav 15", "to": "?to=nav15" },
+    { "label": "Nav 16", "to": "?to=nav16" },
+    { "label": "Nav 17", "to": "?to=nav17" },
+    { "label": "Nav 18", "to": "?to=nav18" },
+    { "label": "Nav 19", "to": "?to=nav19" }
+  ]
+}
+```
+
+### 导航项收纳
+
+垂直（`stacked: true`）模式下，子导航项较多时可在该导航项上配置 `overflow`（配置同外层），默认只展示 2 项与「…」，点击一次性展开全部子项。
+
+```schema: scope="body"
+{
+  "type": "nav",
+  "stacked": true,
+  "expandPosition": "after",
+  "style": {
+    "width": 200
+  },
+  "links": [
+    {
+      "label": [
+        {
+          "type": "tpl",
+          "tpl": "Nav1"
+        }
+      ],
+      "to": "#/"
+    },
+    {
+      "label": "Nav2",
+      "unfolded": true,
+      "overflow": {
+        "enable": true
+      },
+      "children": [
+        { "label": "Nav 2-1", "to": "#/test2" },
+        { "label": "Nav 2-2", "to": "#/test3" },
+        { "label": "Nav 2-3", "to": "#/test1" },
+        { "label": "Nav 2-4", "to": "#/test4" },
+        { "label": "Nav 2-5", "to": "#/test5" }
+      ]
+    }
+  ]
+}
+```
 
 ## 动态导航
 
@@ -112,7 +258,7 @@ links:
 
 ## 更多操作
 
-暂未接入 `draggable` / `saveOrderApi` / `itemActions`，示例只校验基础导航。
+开启 `draggable` 后可拖拽排序（仅垂直内联模式），拖拽后调用 `saveOrderApi` 保存排序并 `reload`；`itemActions` 以当前导航项为数据渲染操作区。
 
 ```schema: scope="body"
 {
@@ -152,8 +298,6 @@ links:
 ```
 
 ## 悬浮导航
-
-未接 `mode: float`，示例按内联列表渲染。
 
 可以通过设置`mode`属性来控制导航模式，不设置默认为内联导航模式
 
@@ -200,8 +344,6 @@ links:
 ```
 
 ## 悬浮面板模式
-
-未接 `mode: panel`，示例按内联列表渲染。
 
 设置`mode`属性为 panel，开启悬浮面板模式，最多支持 3 级菜单
 
@@ -443,8 +585,6 @@ links:
 ```
 
 ## 导航缩起
-
-`collapsed` 与 `collapsed` 事件未接，示例按展开列表渲染。
 
 `collapsed`属性控制导航的展开和缩起，缩起状态下，导航内容仅展示图标或第一个文字，悬浮展开全部内容或子导航项
 
@@ -737,8 +877,6 @@ links:
 
 ## 搜索导航项
 
-`searchable` / `searchConfig` 未接，示例按普通列表渲染。
-
 开启`"searchable": true`后，支持搜索当前数据源内的导航项，支持自定义匹配函数[`NavMatchFunc`](#navmatchfunc)，如果不设置默认模糊匹配导航对象中的`label`, `title` 和 `key` 字段。
 
 ```schema: scope="body"
@@ -812,7 +950,7 @@ links:
 |--------|------|--------|------|
 | type | `string` | `"nav"` | 指定为 Nav |
 | stacked | `boolean` | `true` | `false` 横排 |
-| mode | `string` | `inline` | `horizontal` 也横排。`float` / `panel` 未接 |
+| mode | `string` | `inline` | `inline` 内联展开；`horizontal` / `stacked: false` 横排；`float` 悬浮子菜单；`panel` 悬浮面板（最多 3 级） |
 | source | 表达式 / Api | | 动态 links；远程返回 `links` / `options` / `items` / `rows`，纯变量按本地数组 |
 | deferApi | Api | | 懒加载子级，缺省沿用 `source` |
 | links | `Array` | | 链接集合 |
@@ -823,20 +961,32 @@ links:
 | indentSize | `number` | `16` | 每级缩进 |
 | expandIcon | `string` / Schema | | 展开按钮图标 |
 | expandPosition | `string` | `before` | `after` 放到文字后 |
-| links[].label | `string` | | 名称 |
+| links[].label | `string` / Schema | | 名称；可为 Schema 或 Schema 数组 |
 | links[].to | 模板 | | 地址 |
 | links[].target | `string` | | `_blank` 新窗口 |
 | links[].icon | `string` | | 含 `/` 当图片 |
 | links[].key / value | `string` | | 唯一标识；缺省用 `label` |
-| links[].active / activeOn | `boolean` / 表达式 | | 高亮；文档预览不读 URL |
+| links[].active / activeOn | `boolean` / 表达式 | | 高亮；显式 `active` 优先，其次 `activeOn`，否则按当前 URL 命中（depth 到 `level` 时看子项 URL） |
 | links[].children | `Array` | | 子链接 |
 | links[].unfolded | `boolean` | | 初始展开 |
-| links[].disabled / disabledTip | `boolean` / `string` | | 禁用与提示（原生 `title`） |
+| links[].disabled / disabledTip | `boolean` / `string` | | 禁用与提示（悬浮气泡） |
 | links[].mode | `string` | | `divider` / `group` |
 | links[].defer | `boolean` | | 首次点开才加载子级 |
-| collapsed | `boolean` | | 缩起，尚未接入 |
-| overflow | `object` | | 横排收纳，尚未接入 |
-| searchable | `boolean` | | 导航项搜索，尚未接入 |
+| links[].overflow | `object` | | 该导航项子列表收纳（`enable` / `maxVisibleCount` / `overflowIndicator` / `overflowLabel` / `overflowClassName`），点击一次性展开 |
+| collapsed | `boolean` | `false` | 缩起：一级项仅显示图标或首字，悬浮显示标签气泡/子导航；`collapse` 动作可切换并派发 `collapsed` |
+| overflow | `object` | | 横向响应式收纳：`enable` / `maxVisibleCount` / `overflowLabel` / `overflowIndicator` / `overflowClassName` / `overflowPopoverClassName` / `wrapperComponent` / `style` / `overflowSuffix` / `itemWidth` / `mode: popup \| swipe` |
+| overflow.mode | `string` | `popup` | `popup` 收进下拉浮层；`swipe` 横向滚动（6.13.0，`maxVisibleCount` 无效） |
+| overflow.wrapperComponent | `string` | `ul` | 导航列表标签 |
+| overflow.overflowSuffix | Schema | | 导航列表后缀节点 |
+| multi-level menu | | | 嵌套子菜单在 `float` / 横排 / 缩起 / 浮层内继续以浮层展开 |
+| itemBadge / badge | BadgeSchema | | 每个导航项的角标；数据域为父数据合并当前项 |
+| itemActions | SchemaNode / SchemaNode[] | | 每个导航项右侧的「更多操作」区域，数据域为父数据合并当前项 |
+| draggable | `boolean` | `false` | 垂直内联模式拖拽排序；tooltip 中显示拖拽条 |
+| dragOnSameLevel | `boolean` | `false` | 仅允许同层级拖拽 |
+| saveOrderApi | Api | | 拖拽结束以 POST 保存排序（数据域含 `data: links`），随后 `reload` |
+| searchable | `boolean` | `false` | 导航项搜索 |
+| searchConfig.matchFunc | `string` / 函数 | | `(link, keyword) => boolean`；字符串仅在 trusted 环境编译 |
+| searchConfig.placeholder / className / mini / enhance / clearable / searchImediately | | | 搜索框占位、类名与交互配置；`searchImediately` 默认 `true`（250ms 防抖），`clearable` 默认 `true` |
 | className | `string` | | 打在宿主 |
 
 ## 事件表
@@ -1205,7 +1355,14 @@ links:
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 已接：`source`（Api / 纯变量）、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、`updateItems` / `reset`、`click` / `toggled` / `change` / `loaded`。
-- 未接：`overflow` 收纳、`collapsed` 缩起与 `collapsed` 事件、`searchable` / `searchConfig`、`draggable` / `saveOrderApi`、`itemActions` / `itemBadge`、`mode: float` / `mode: panel`。
-- 差异行为：远程 `source` 返回的 `value` 不自动跳转（文档预览会整页刷新）；父项点击只展开/收起，不跳转；`expandIcon` 的内置名未注册时回落默认箭头；`disabledTip` 用原生 `title` 兜底；文档预览按 `active` / `activeOn` 命中，不读 URL。
-- 对照备注：桌面 / 移动均 **17/19**（P0 0）。2 条失败是静态对照服无 `/api/options/nav`、以及 Amis 探针按 id/name/label 找不到 nav 的噪声，见对照报告。
+- 已接：`source`（Api / 纯变量）、`defer` / `deferApi`、`defaultOpenLevel` / `level` / `accordion`、`indentSize`、`expandIcon` / `expandPosition`、`updateItems` / `reset`、`collapse` 动作、`click` / `toggled` / `change` / `loaded` / `collapsed`、`overflow`（popup / swipe / 项收纳）、`collapsed`、`searchable` / `searchConfig`、`draggable` / `dragOnSameLevel` / `saveOrderApi`、`itemActions` / `itemBadge` / `badge`、`mode: float` / `mode: panel`、URL active、`disabledTip` 气泡。
+- 示例 URL 差异：Vamis 活示例用站内 `?to=...` / `/docs/...` 代替部分 Amis 文档 URL；其余字段、结构、表达式与 Amis 6.13.0 文档一致（如 `itemBadge` 表达式、`overflow` 三例、项收纳 tpl label、搜索 `matchFunc`）。
+- 差异行为（有 Amis 源码依据）：
+  - 远程 `source` 返回的 `value` 不自动 `jumpTo`（Amis `Nav.tsx` `afterLoad` `env.jumpTo` 在 Vamis 文档预览会整页刷新；既有约定保持一致）。
+  - 父项点击只展开/收起/开浮层，不跳转（Amis `SubMenu` 的 `to` 同时作为标题链接；Vamis 为保证展开语义，父项不因 `to` 跳转）。
+  - `expandIcon` 的内置名映射 Vamis chrome 字形（如 `close`），未注册名回落默认箭头。
+  - `searchConfig.matchFunc` 字符串只在 `env.trusted === true` 编译（安全边界）；函数形式始终支持。
+  - `overflow.itemWidth` 仅被 Amis 透传给 rc-overflow，文档示例未使用，Vamis 未单独消费；`overflow.style` 只作用于导航列表，Amis `Nav.tsx` 还会用 `insertStyle` 把同一 style 注入弹出层（Vamis 的 `popupClassName` 仍透传浮层）。
+  - `themeColor`（Nav schema 未在 Amis 文档属性表公开）未单独切深色；深/浅色跟随宿主主题 token。
+  - `themeCss` 走全局任务，不在 Nav 重复实现。
+- 对照备注：任务内完成双站截图/计算样式核对，差异与 Amis 源码依据见 [Nav 双站验证规格](../../../docs/superpowers/specs/component/functional/2026-12-23-nav-dual-site-verify.md)。
