@@ -164,6 +164,25 @@ export function handleMockExtras(input: Input): MockPayload | null {
     })
   }
 
+  // 对齐 Amis mock/cfc/mock/task.js：按 10 秒时间段轮换任务状态。
+  if (pathname === '/api/mock2/task') {
+    const slots: number[][] = [
+      [0, 0, 0],
+      [1, 0, 0],
+      [2, 0, 0],
+      [4, 2, 0],
+      [4, 4, 2],
+      [4, 4, 4],
+    ]
+    const slot = Math.round(Date.now() / 10000) % 6
+    const [hive, partial, full] = slots[slot] || slots[0]
+    return ok([
+      { label: 'Hive 运算', key: 'hive', status: hive },
+      { label: '小流浪', key: 'partial', status: partial },
+      { label: '全量', key: 'full', status: full },
+    ])
+  }
+
   // 对齐 Amis `mock/cfc/mock/crud/loadDataOnce.js`：返回 57 行原始数据，过滤/分页由 CRUD 的 matchFunc + loadDataOnce 处理。
   if (pathname === '/api/mock2/crud/loadDataOnce' && method === 'GET') {
     return ok({

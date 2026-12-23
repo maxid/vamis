@@ -65,7 +65,7 @@ import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, cn } from
 import { provideForm, useForm } from '../formContext'
 import { runAutoFillRequest } from '../formAutoFill'
 import { provideActionLoading } from '../actionLoadingContext'
-import { registerWizardValidate } from '../wizardGate'
+import { registerWizardForm, registerWizardValidate, useWizardGate } from '../wizardGate'
 import FormRow from './form/FormRow.vue'
 import Spinner from './Spinner.vue'
 
@@ -82,6 +82,7 @@ const parentScoped = useScoped()
 const scoped = provideScoped(parentScoped)
 const overlay = useOverlay()
 const scope = useScope()
+const wizardGate = useWizardGate()
 const definitions = useDefinitions()
 const PERSIST_KEY = typeof props.schema.persistData === 'string' ? props.schema.persistData : ''
 
@@ -1010,6 +1011,16 @@ provideForm({
 provideFormApi(formApi)
 parentScoped?.register(formApi)
 registerWizardValidate(validate)
+registerWizardForm({
+  validate,
+  validateAsync,
+  getData: () => ({ ...store.data }),
+  getErrors,
+  setErrors: (errors) => applyServerErrors(errors, store.errors),
+  setData: (values, replace) => formApi.setData(values, replace, 'action'),
+  reset,
+  clear,
+})
 
 function focusFirstField() {
   const root = rootEl.value
@@ -1065,6 +1076,7 @@ watch(
     const cleared = clearHiddenFormValues(formItems(), store.data)
     for (const name of cleared) scope.value?.set(name, undefined, 'hide')
     persistNow()
+    wizardGate?.notifyValues({ ...store.data })
   },
   { deep: true },
 )

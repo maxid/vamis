@@ -36,7 +36,7 @@ export function taskItems(schema: unknown, data: PlainObject = {}): TaskItem[] {
 export function taskStatus(item: unknown): number {
   const raw = asRecord(item).status
   const value = typeof raw === 'number' ? raw : Number(raw)
-  if (!Number.isFinite(value) || value < 0 || value > 5) return 0
+  if (!Number.isFinite(value) || value < 0) return 0
   return value
 }
 
@@ -48,7 +48,45 @@ export function taskStatusText(schema: unknown, item: unknown): string {
 
 /** 对齐 Amis Tasks `statusLabelMap` 默认档：状态 0–5 → `.label-*`。 */
 export function taskStatusLabelClass(item: unknown): string {
-  return DEFAULT_STATUS_LABEL_CLASS[taskStatus(item)] || 'label-warning'
+  return DEFAULT_STATUS_LABEL_CLASS[taskStatus(item)] || ''
+}
+
+/** Schema 的 `statusLabelMap` 覆盖默认档；与 Amis `statusLabelMap[item.status || 0]` 一致。 */
+export function taskStatusClass(schema: unknown, item: unknown): string {
+  const map = asRecord(schema).statusLabelMap
+  const list = Array.isArray(map) ? map.map((row) => String(row ?? '')) : DEFAULT_STATUS_LABEL_CLASS
+  return list[taskStatus(item) || 0] || ''
+}
+
+export type TaskStatusCodes = {
+  initial: number
+  ready: number
+  loading: number
+  error: number
+  finish: number
+  canRetry: number
+}
+
+/** Amis Tasks `*StatusCode` 默认 0–5，可由 schema 覆盖。 */
+export function taskStatusCodes(schema: unknown): TaskStatusCodes {
+  const rec = asRecord(schema)
+  const read = (key: string, fallback: number): number => {
+    const value = Number(rec[key])
+    return Number.isFinite(value) ? value : fallback
+  }
+  return {
+    initial: read('initialStatusCode', 0),
+    ready: read('readyStatusCode', 1),
+    loading: read('loadingStatusCode', 2),
+    error: read('errorStatusCode', 3),
+    finish: read('finishStatusCode', 4),
+    canRetry: read('canRetryStatusCode', 5),
+  }
+}
+
+export function taskInterval(schema: unknown): number {
+  const value = Number(asRecord(schema).interval)
+  return Number.isFinite(value) ? value : 3000
 }
 
 export function taskCanOperate(item: unknown): boolean {

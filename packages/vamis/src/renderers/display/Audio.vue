@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   audioAutoPlay,
+  audioControls,
+  audioDurationSeconds,
   audioFormatTime,
-  audioHasControl,
   audioInline,
   audioLoop,
+  audioProgressInterval,
   audioRateLabel,
   audioRates,
   audioSrc,
+  resolveClassName,
   useData,
   type SchemaObject,
 } from '@vamis/core'
@@ -24,53 +27,123 @@ const inline = computed(() => audioInline(props.schema))
 const loop = computed(() => audioLoop(props.schema))
 const autoPlay = computed(() => audioAutoPlay(props.schema))
 const rates = computed(() => audioRates(props.schema))
-const showRates = computed(() => audioHasControl(props.schema, 'rates') && rates.value.length > 0)
-const showPlay = computed(() => audioHasControl(props.schema, 'play'))
-const showTime = computed(() => audioHasControl(props.schema, 'time'))
-const showProcess = computed(() => audioHasControl(props.schema, 'process'))
-const showVolume = computed(() => audioHasControl(props.schema, 'volume'))
+const controls = computed(() => audioControls(props.schema))
+const progressInterval = computed(() => audioProgressInterval(props.schema))
+const rootClass = computed(() => resolveClassName(props.schema.className, parentData.value))
 
 const el = ref<HTMLAudioElement | null>(null)
 const playing = ref(false)
 const muted = ref(false)
+const isReady = ref(false)
 const played = ref(0)
-const duration = ref(0)
+const durationSeconds = ref(0)
 const volume = ref(0.8)
+const prevVolume = ref(0.8)
 const rate = ref(1)
 const pickRate = ref(false)
 const pickVolume = ref(false)
-let timer: ReturnType<typeof setTimeout> | undefined
+const seeking = ref(false)
+let progressTimer: ReturnType<typeof setTimeout> | undefined
 
+/** 对齐 Amis getDuration：iOS / 直播流 duration=Infinity 时取 seekable 末尾。 */
+function seekableEnd(audio: HTMLAudioElement | null): number {
+  if (!audio) return 0
+  try {
+    const ranges = audio.seekable
+    if (ranges && ranges.length > 0) return ranges.end(ranges.length - 1)
+  } catch {
+    /* 无媒体环境 */
+  }
+  return 0
+}
+
+function syncDuration() {
+  const audio = el.value
+  if (!audio) return
+  durationSeconds.value = audioDurationSeconds(audio.duration, seekableEnd(audio))
+}
+
+/** Amis Audio.progress：按 progressInterval / playbackRate 刷新 played 与 duration。 */
 function tick() {
-  clearTimeout(timer)
+  clearTimeout(progressTimer)
   const audio = el.value
   if (audio && src.value) {
-    duration.value = Number.isFinite(audio.duration) ? audio.duration : 0
+    const duration = audio.duration
     const current = audio.currentTime || 0
-    played.value = duration.value ? current / duration.value : 0
-    if (played.value >= 1 && !loop.value) playing.value = false
+    const ratio = duration ? current / duration : 0
+    played.value = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0
+    if (isReady.value) syncDuration()
+    if ((played.value >= 1 || audio.ended) && !loop.value) playing.value = false
+    progressTimer = setTimeout(tick, progressInterval.value / rate.value)
   }
-  timer = setTimeout(tick, 1000 / rate.value)
+}
+
+function onCanPlay() {
+  isReady.value = true
+  syncDuration()
+}
+
+function onEnded() {
+  if (!loop.value) {
+    playing.value = false
+    played.value = 1
+  }
 }
 
 onMounted(() => {
   if (autoPlay.value && src.value) {
     playing.value = true
-    void el.value?.play()
+    void el.value?.play?.().catch(() => {
+      playing.value = false
+    })
   }
   tick()
 })
-onBeforeUnmount(() => clearTimeout(timer))
 
-const currentLabel = computed(() => audioFormatTime(duration.value * played.value))
-const durationLabel = computed(() => audioFormatTime(duration.value))
+onBeforeUnmount(() => {
+  clearTimeout(progressTimer)
+  progressTimer = undefined
+})
+
+// Amis componentDidUpdate + detectPropValueChanged：src 变化时停播、load 并重开进度轮询。
+watch(src, (next) => {
+  playing.value = false
+  played.value = 0
+  durationSeconds.value = 0
+  isReady.value = false
+  pickRate.value = false
+  const audio = el.value
+  if (audio) {
+    try {
+      audio.load()
+    } catch {
+      /* 无媒体环境 */
+    }
+  }
+  clearTimeout(progressTimer)
+  if (next) tick()
+})
+
+const currentLabel = computed(() => {
+  if (!src.value || !isReady.value) return '0:00'
+  return audioFormatTime(durationSeconds.value * (played.value || 0))
+})
+const durationLabel = computed(() => {
+  if (!src.value || !isReady.value) return '0:00'
+  return audioFormatTime(durationSeconds.value)
+})
 
 function togglePlay() {
   const audio = el.value
   if (!audio || !src.value) return
   if (playing.value) audio.pause()
-  else void audio.play()
+  else void audio.play()?.catch(() => {})
   playing.value = !playing.value
+}
+
+function toggleRates() {
+  if (!src.value) return
+  pickRate.value = !pickRate.value
 }
 
 function setRate(value: number) {
@@ -79,94 +152,139 @@ function setRate(value: number) {
   pickRate.value = false
 }
 
-function seek(event: Event) {
+function onSeekChange(event: Event) {
+  if (!src.value) return
+  const value = Number((event.target as HTMLInputElement).value)
+  if (Number.isFinite(value)) played.value = value
+}
+
+function onSeekMouseUp(event: Event) {
   const audio = el.value
   if (!audio || !src.value) return
   const value = Number((event.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
   played.value = value
-  audio.currentTime = duration.value * value
+  const duration = audio.duration
+  // 直播流 duration = Infinity：用 seekable 末尾换算，避免写 NaN 抛错。
+  const base = Number.isFinite(duration) ? duration : seekableEnd(audio)
+  if (base > 0) {
+    try {
+      audio.currentTime = base * value
+    } catch {
+      /* 无媒体环境 */
+    }
+  }
+  if (value >= 1 && !loop.value) playing.value = false
+  seeking.value = false
 }
 
 function setVolume(event: Event) {
-  const audio = el.value
-  if (!audio || !src.value) return
+  if (!src.value) return
   const value = Number((event.target as HTMLInputElement).value)
-  volume.value = value
-  audio.volume = value
-  muted.value = value === 0
+  if (!Number.isFinite(value)) return
+  const next = Math.min(1, Math.max(0, value))
+  volume.value = next
+  prevVolume.value = next
+  if (el.value) el.value.volume = next
+}
+
+function openVolume() {
+  if (!src.value) return
+  pickVolume.value = true
 }
 
 function toggleMute() {
   const audio = el.value
   if (!audio || !src.value) return
-  muted.value = !muted.value
-  audio.muted = muted.value
+  const nextMuted = !muted.value
+  muted.value = nextMuted
+  if (nextMuted) {
+    prevVolume.value = volume.value || prevVolume.value
+    volume.value = 0
+  } else {
+    volume.value = prevVolume.value
+  }
+  audio.muted = nextMuted
 }
 </script>
 
 <template>
   <div
     data-vamis-audio
-    class="vamis-audio relative items-center gap-2"
-    :class="inline ? 'inline-flex' : 'flex w-full'"
+    class="vamis-audio"
+    :class="[inline ? 'vamis-audio--inline' : '', rootClass]"
   >
     <audio
       ref="el"
-      class="pointer-events-none absolute h-0 w-0 overflow-hidden opacity-0"
+      class="vamis-audio__original"
       :src="src || undefined"
       :loop="loop"
       :autoplay="autoPlay"
+      :muted="muted"
+      controls
       preload="metadata"
+      @canplay="onCanPlay"
+      @ended="onEnded"
     />
-    <button
-      v-if="showRates"
-      type="button"
-      class="vamis-audio__rate min-w-10 rounded px-1 py-0.5"
-      @click="src ? (pickRate = !pickRate) : undefined"
-    >
-      <span v-if="!pickRate">{{ audioRateLabel(rate) }}</span>
-      <span v-else class="flex gap-1">
-        <span v-for="item in rates" :key="item" class="cursor-pointer" @click.stop="setRate(item)">{{
-          audioRateLabel(item)
-        }}</span>
-      </span>
-    </button>
-    <button v-if="showPlay" type="button" class="inline-flex size-7 items-center justify-center" @click="togglePlay">
-      <VamisIcon v-if="playing" name="pause" class="vamis-audio__icon" />
-      <VamisIcon v-else name="play" class="vamis-audio__icon" />
-    </button>
-    <span v-if="showTime" class="vamis-audio__time tabular-nums">{{ currentLabel }} / {{ durationLabel }}</span>
-    <input
-      v-if="showProcess"
-      type="range"
-      min="0"
-      max="1"
-      step="any"
-      class="h-1 min-w-16 flex-1 accent-primary"
-      :value="played"
-      @change="seek"
-    />
-    <button
-      v-if="showVolume"
-      type="button"
-      class="inline-flex size-7 items-center justify-center"
-      @mouseenter="src ? (pickVolume = true) : undefined"
-      @mouseleave="pickVolume = false"
-      @click="toggleMute"
-    >
-      <VamisIcon v-if="muted || volume === 0" name="mute" class="vamis-audio__icon" />
-      <VamisIcon v-else name="volume" class="vamis-audio__icon" />
-      <input
-        v-if="pickVolume"
-        type="range"
-        min="0"
-        max="1"
-        step="any"
-        class="ml-1 h-1 w-16 accent-primary"
-        :value="volume"
-        @click.stop
-        @change="setVolume"
-      />
-    </button>
+    <div class="vamis-audio__controls">
+      <template v-for="control in controls" :key="control">
+        <template v-if="control === 'rates'">
+          <template v-if="rates.length">
+            <div v-if="pickRate" class="vamis-audio__rate-control">
+              <div
+                v-for="item in rates"
+                :key="item"
+                class="vamis-audio__rate-item"
+                @click.stop="setRate(item)"
+              >{{ audioRateLabel(item) }}</div>
+            </div>
+            <div v-else class="vamis-audio__rates" @click="toggleRates">
+              {{ audioRateLabel(rate) }}
+            </div>
+          </template>
+        </template>
+        <div v-else-if="control === 'play'" class="vamis-audio__play" @click="togglePlay">
+          <VamisIcon :name="playing ? 'pause' : 'play'" class="vamis-audio__icon" />
+        </div>
+        <div v-else-if="control === 'time'" class="vamis-audio__times">
+          {{ currentLabel }} / {{ durationLabel }}
+        </div>
+        <div v-else-if="control === 'process'" class="vamis-audio__process">
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="any"
+            :value="played || 0"
+            @mousedown="seeking = true"
+            @input="onSeekChange"
+            @change="onSeekMouseUp"
+          />
+        </div>
+        <template v-else-if="control === 'volume'">
+          <div
+            v-if="pickVolume"
+            class="vamis-audio__volume-control"
+            @mouseleave="pickVolume = false"
+          >
+            <div class="vamis-audio__volume-icon" @click="toggleMute">
+              <VamisIcon :name="volume > 0 ? 'volume' : 'mute'" class="vamis-audio__icon" />
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="any"
+              :value="volume"
+              @input="setVolume"
+              @change="setVolume"
+            />
+          </div>
+          <div v-else class="vamis-audio__volume" @mouseenter="openVolume">
+            <VamisIcon :name="volume > 0 ? 'volume' : 'mute'" class="vamis-audio__icon" />
+          </div>
+        </template>
+      </template>
+    </div>
   </div>
 </template>

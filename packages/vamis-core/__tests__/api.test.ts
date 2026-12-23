@@ -263,6 +263,25 @@ describe('requestApi', () => {
     expect(result.data).toEqual([{ date: '2023-10-27 15:00:00' }])
   })
 
+  it('keeps mockResponse data with its own status field as payload data', async () => {
+    const fetcher = vi.fn(async () => ({ status: 0, data: { real: true } }))
+    const result = await requestApi(
+      {
+        method: 'post',
+        url: '/api/mock2/task/submit',
+        mockResponse: {
+          status: 0,
+          data: { key: 'hive', label: 'Hive 运算', status: 4, remark: '上线成功' },
+        },
+      },
+      { env: env(fetcher), data: {} },
+    )
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(result.ok).toBe(true)
+    expect(result.payload.status).toBe(0)
+    expect(result.data).toEqual({ key: 'hive', label: 'Hive 运算', status: 4, remark: '上线成功' })
+  })
+
   it('honors mockResponse from requestAdaptor', async () => {
     const fetcher = vi.fn(async () => ({ status: 0, data: { real: true } }))
     const result = await requestApi(

@@ -9,6 +9,9 @@ import {
   taskRemarkLabel,
   taskRetryBtnText,
   taskStatus,
+  taskInterval,
+  taskStatusClass,
+  taskStatusCodes,
   taskStatusLabelClass,
   taskStatusLabel,
   taskStatusText,
@@ -31,6 +34,27 @@ describe('tasks defaults', () => {
     expect(taskCanOperate({ status: 4 })).toBe(false)
     expect(taskCanRetry({ status: 5 })).toBe(true)
     expect(taskCanRetry({ status: 3 })).toBe(false)
+    expect(taskStatusLabelClass({ status: 9 })).toBe('')
+    expect(taskStatusClass({}, { status: 2 })).toBe('label-info')
+    expect(
+      taskStatusClass(
+        { statusLabelMap: ['x0', 'x1', 'x2'] },
+        { status: 2 },
+      ),
+    ).toBe('x2')
+    expect(taskStatusCodes({})).toEqual({
+      initial: 0,
+      ready: 1,
+      loading: 2,
+      error: 3,
+      finish: 4,
+      canRetry: 5,
+    })
+    expect(
+      taskStatusCodes({ readyStatusCode: 10, canRetryStatusCode: 11 }),
+    ).toMatchObject({ ready: 10, canRetry: 11 })
+    expect(taskInterval({})).toBe(3000)
+    expect(taskInterval({ interval: 600 })).toBe(600)
     expect([0, 1, 2, 3, 4, 5].map(status => taskStatusLabelClass({ status }))).toEqual([
       'label-warning',
       'label-info',

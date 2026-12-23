@@ -1,5 +1,7 @@
-/** type: amis。对齐 Amis：getPropValue(name/value) || schema；JSON 字符串；props 盖到内层。 */
+/** type: amis。对齐 Amis：getPropValue(value/name/defaultValue) || schema；JSON 字符串；props 盖到内层。 */
 
+import { getByPath } from '../scope'
+import { resolveValue } from '../expr'
 import type { PlainObject, SchemaNode, SchemaObject } from '../types'
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -9,30 +11,19 @@ function asRecord(value: unknown): Record<string, unknown> {
 function readNamed(schema: Record<string, unknown>, data: PlainObject): unknown {
   const name = schema.name
   if (typeof name !== 'string' || !name) return undefined
-  if (Object.prototype.hasOwnProperty.call(data, name)) return data[name]
-  return undefined
+  // Amis resolveVariableByName：纯变量走表达式，普通名字按路径取值（`a.b`）。
+  if (name.includes('${')) return resolveValue(name, data)
+  return getByPath(data, name)
 }
 
-function parseInner(raw: unknown): unknown {
-  if (raw == null || raw === false) return null
-  if (typeof raw === 'string') {
-    const text = raw.trim()
-    if (!text) return null
-    try {
-      return JSON.parse(text)
-    } catch {
-      return null
-    }
-  }
-  if (typeof raw === 'object') return raw
-  return null
+export type AmisEmbedResolution = {
+  inner: SchemaObject | null
+  raw: unknown
+  invalid: boolean
+  error?: string
 }
 
-export function amisEmbedInner(schema: unknown, data: PlainObject = {}): SchemaObject | null {
-  const rec = asRecord(schema)
-  const named = readNamed(rec, data)
-  const raw = named !== undefined ? named : rec.value !== undefined && rec.value !== null ? rec.value : rec.schema ?? rec.body
-  const parsed = parseInner(raw)
+function buildInner(parsed: unknown, rec: Record<string, unknown>): SchemaObject | null {
   if (!parsed || typeof parsed !== 'object') return null
   const extra =
     rec.props && typeof rec.props === 'object' && !Array.isArray(rec.props)
@@ -49,4 +40,57 @@ export function amisEmbedInner(schema: unknown, data: PlainObject = {}): SchemaO
     }
   }
   return { ...(parsed as SchemaObject), ...extra }
+}
+
+/** 解析并返回诊断：与 Amis `getPropValue(props) || schema` 取值顺序一致。 */
+export function resolveAmisEmbed(schema: unknown, data: PlainObject = {}): AmisEmbedResolution {
+  const rec = asRecord(schema)
+  const named = readNamed(rec, data)
+  const rawValue =
+    rec.value !== undefined && rec.value !== null
+      ? rec.value
+      : named !== undefined && named !== null
+        ? named
+        : rec.defaultValue !== undefined && rec.defaultValue !== null
+          ? typeof rec.defaultValue === 'string'
+            ? resolveValue(rec.defaultValue, data)
+            : rec.defaultValue
+          : undefined
+  // Amis: getPropValue(...) || schema，falsy 值落到 schema 字段。
+  const raw = rawValue || rec.schema || rec.body
+  if (raw == null || raw === false || raw === '') {
+    return { inner: null, raw, invalid: false }
+  }
+  if (typeof raw === 'string') {
+    const text = raw.trim()
+    if (!text) return { inner: null, raw, invalid: false }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(text)
+    } catch (error) {
+      return {
+        inner: null,
+        raw,
+        invalid: true,
+        error: error instanceof Error ? error.message : String(error),
+      }
+    }
+    if (!parsed || typeof parsed !== 'object') {
+      return {
+        inner: null,
+        raw,
+        invalid: true,
+        error: 'amis value must be a JSON object or array',
+      }
+    }
+    return { inner: buildInner(parsed, rec), raw, invalid: false }
+  }
+  if (typeof raw !== 'object') {
+    return { inner: null, raw, invalid: true, error: 'amis value must be a JSON object or array' }
+  }
+  return { inner: buildInner(raw, rec), raw, invalid: false }
+}
+
+export function amisEmbedInner(schema: unknown, data: PlainObject = {}): SchemaObject | null {
+  return resolveAmisEmbed(schema, data).inner
 }
