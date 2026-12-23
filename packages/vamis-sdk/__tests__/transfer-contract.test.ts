@@ -166,7 +166,7 @@ describe('Transfer events', () => {
     })
 
     await nextTick()
-    click(buttonWithText('清除'))
+    click(buttonWithText('清空'))
     await vi.waitFor(() => expect(formData(scoped, 'transferClearArrayForm').transfer).toEqual([]))
   })
 

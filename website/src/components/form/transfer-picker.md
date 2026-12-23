@@ -5,8 +5,8 @@ outline: deep
 
 # TransferPicker 穿梭选择器
 
-::: warning 实现进度 45% · 进行中
-已注册
+::: warning 实现进度 75% · 进行中
+弹层草稿确认、结果标签盒与 Transfer 全模式复用
 :::
 
 `transfer-picker` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -336,4 +336,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（75%）：弹层草稿隔离（确认才写、取消丢弃）、结果框 chips/placeholder/pencil icon、pickerSize / borderMode、maxTagCount 折叠、focus/blur/change、clear/reset/setValue 动作；弹层内复用 Transfer 的 list/table/tree/chained/associated、search/sortable/defer。
+- 与 Amis 6.13.0 的差异：结果框标签用静态 options 解析；schema.source 只在弹层内加载，初始值在结果框先显示原始值直到打开弹层（Amis 由 OptionsControl 外层预加载）。
+- 与 Amis 6.13.0 的差异：移动端为 Dialog 而非底部 PopUp；overflowTagPopover 只做固定浮层；borderMode half/none 映射 Vamis 边框 token。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

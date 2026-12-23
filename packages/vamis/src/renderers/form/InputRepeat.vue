@@ -1,32 +1,179 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vamis/ui'
-import type { SchemaObject } from '@vamis/core'
-import { useFieldValue, useForm } from '../../formContext'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { VamisIcon } from '@vamis/ui'
+import {
+  createVamisEvent,
+  eventEvalData,
+  runOnEvent,
+  useData,
+  useEnv,
+  useFormApi,
+  useOverlay,
+  useScope,
+  useScoped,
+  type SchemaObject,
+} from '@vamis/core'
+import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import RangeSlider from './RangeSlider.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const form = useForm()
+const data = useData()
+const env = useEnv()
 const fieldApi = useFieldValue(() => props.schema)
-const value = computed({
-  get: () => String((props.schema.name ? fieldApi.getValue(props.schema.name) : '') || 'none'),
-  set: (v: string) => props.schema.name && fieldApi.setValue(props.schema.name, v),
+const scoped = useScoped()
+const scope = useScope()
+const overlay = useOverlay()
+const formApi = useFormApi()
+const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
+const pristine = ref<unknown>(name.value ? fieldApi.getValue(name.value) : props.schema.value)
+
+const LANG: Record<string, string> = {
+  secondly: '秒',
+  minutely: '分',
+  hourly: '时',
+  daily: '天',
+  weekdays: '周中',
+  weekly: '周',
+  monthly: '月',
+  yearly: '年',
+}
+
+const RANGES: Record<string, { min: number; max: number; step: number }> = {
+  secondly: { min: 1, max: 60, step: 5 },
+  minutely: { min: 1, max: 60, step: 5 },
+  hourly: { min: 1, max: 24, step: 1 },
+  daily: { min: 1, max: 30, step: 1 },
+  weekly: { min: 1, max: 12, step: 1 },
+  monthly: { min: 1, max: 12, step: 1 },
+  yearly: { min: 1, max: 20, step: 1 },
+}
+
+const placeholder = computed(() =>
+  props.schema.placeholder != null ? String(props.schema.placeholder) : '不重复',
+)
+const optionKeys = computed(() => {
+  const raw = props.schema.options
+  if (Array.isArray(raw)) return raw.map((item) => String(item))
+  const source = raw != null ? String(raw) : 'hourly,daily,weekly,monthly'
+  return source
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
 })
+const selectOptions = computed(() => [
+  { label: placeholder.value, value: '' },
+  ...optionKeys.value.map((key) => ({ label: LANG[key] || '不支持', value: key })),
+])
+
+const value = computed(() => {
+  const raw = name.value ? fieldApi.getValue(name.value) : props.schema.value
+  return raw == null ? '' : String(raw)
+})
+const parts = computed(() => (value.value ? value.value.split(':') : []))
+const frequency = computed(() => parts.value[0] || '')
+const count = computed(() => {
+  const parsed = parseInt(parts.value[1] ?? '', 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+})
+const range = computed(() => RANGES[frequency.value] || null)
+
+async function emitChange(next: string) {
+  const payload = {
+    ...data.value,
+    value: next,
+    ...(name.value ? { [name.value]: next } : {}),
+  }
+  const event = createVamisEvent('change', payload)
+  await runOnEvent(props.schema, 'change', {
+    env,
+    data: eventEvalData(payload, event),
+    scoped,
+    overlay,
+    form: formApi,
+    scope: scope.value,
+    event,
+  })
+  if (event.prevented) return
+  if (name.value) fieldApi.setValue(name.value, next)
+}
+
+function onOptionChange(event: Event) {
+  if (props.disabled) return
+  const next = (event.target as HTMLSelectElement).value
+  void emitChange(next)
+}
+
+function onCountChange(next: number | { min: number; max: number }) {
+  if (props.disabled) return
+  const base = parts.value[0] || ''
+  if (!base) return
+  const num = typeof next === 'number' ? next : next.max
+  void emitChange(`${base}:${num}`)
+}
+
+async function doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {
+  const type = action?.actionType
+  if (type === 'clear') await emitChange('')
+  else if (type === 'reset') {
+    const base = pristine.value !== undefined ? pristine.value : props.schema.resetValue
+    await emitChange(base == null ? '' : String(base))
+  } else if (type === 'setValue') {
+    const raw = action.args && 'value' in action.args ? action.args.value : action.value
+    await emitChange(raw == null ? '' : String(raw))
+  }
+}
+
+const scopedApi = {
+  get name() {
+    return String(props.schema.id || props.schema.name || '')
+  },
+  type: 'input-repeat',
+  getData: () => ({ value: value.value, ...(name.value ? { [name.value]: value.value } : {}) }),
+  setData(values: Record<string, unknown>) {
+    if (!values || typeof values !== 'object') return
+    const next = Object.prototype.hasOwnProperty.call(values, 'value')
+      ? values.value
+      : name.value
+        ? values[name.value]
+        : undefined
+    if (next !== undefined) void emitChange(String(next))
+  },
+  doAction,
+}
+scoped?.register(scopedApi)
+onBeforeUnmount(() => scoped?.unregister(scopedApi))
 </script>
 
 <template>
   <FormItem :schema="schema">
-    <div class="flex gap-2">
-      <Select :model-value="value.startsWith('daily') ? 'daily' : value" @update:model-value="value = String($event)">
-        <SelectTrigger class="w-36"><SelectValue placeholder="频率" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="none">不重复</SelectItem>
-          <SelectItem value="daily">每天</SelectItem>
-          <SelectItem value="weekly">每周</SelectItem>
-          <SelectItem value="monthly">每月</SelectItem>
-        </SelectContent>
-      </Select>
-      <Input v-if="value !== 'none'" :model-value="value" :disabled="disabled" @update:model-value="value = String($event)" />
+    <div class="vamis-repeat" :class="{ 'is-disabled': disabled }">
+      <template v-if="range">
+        <div class="vamis-repeat__pre">{{ env.translate('Repeat.pre') }}</div>
+        <div class="vamis-repeat__range">
+          <RangeSlider
+            :value="count"
+            :min="range.min"
+            :max="range.max"
+            :step="range.step"
+            :disabled="disabled"
+            compact
+            @change="onCountChange"
+          />
+        </div>
+      </template>
+      <div class="vamis-repeat__select-wrap">
+        <select
+          class="vamis-repeat__select"
+          :class="{ 'is-placeholder': !frequency }"
+          :value="frequency"
+          :disabled="disabled"
+          @change="onOptionChange"
+        >
+          <option v-for="opt in selectOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+        <VamisIcon name="chevron-down" class="vamis-repeat__select-caret" />
+      </div>
     </div>
   </FormItem>
 </template>

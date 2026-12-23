@@ -497,18 +497,26 @@ export function useOptionsControl(
   function applyDefaultSelection(list: OptionItem[], sourceValue?: unknown) {
     if (!name.value) return
     const current = fieldApi.getValue(name.value)
+    const rememberPristine = () => {
+      if (pristine.value === undefined) pristine.value = fieldApi.getValue(name.value)
+    }
     if (sourceValue != null && isOptionsEmpty(current)) {
       write(sourceValue, schema.value.initAutoFill ?? 'fillIfNotSet')
+      rememberPristine()
       return
     }
     if (!isOptionsEmpty(current)) return
     if (config.value.selectFirst) {
       const first = firstEnabledOption(list)
-      if (first) write(dumpOptionsValue([first], config.value), schema.value.initAutoFill ?? 'fillIfNotSet')
+      if (first) {
+        write(dumpOptionsValue([first], config.value), schema.value.initAutoFill ?? 'fillIfNotSet')
+        rememberPristine()
+      }
       return
     }
     if (config.value.multiple && config.value.defaultCheckAll && list.length) {
       write(dumpOptionsValue(toggleAllOptions([], list, config.value.valueField), config.value), schema.value.initAutoFill ?? 'fillIfNotSet')
+      rememberPristine()
     }
   }
 
@@ -672,6 +680,15 @@ export function useOptionsControl(
       if (!prev) return
       const source = curr[0]
       if (isOptionsVariableSource(source)) {
+        let before = ''
+        let after = ''
+        try {
+          before = JSON.stringify(resolveOptionsSource(source, prev[1] || {}))
+          after = JSON.stringify(resolveOptionsSource(source, curr[1] || {}))
+        } catch {
+          before = after = ''
+        }
+        if (before === after) return
         void loadOptionsFromSource()
         return
       }

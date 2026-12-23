@@ -1,6 +1,6 @@
 # TabsTransferPicker 组合穿梭选择 · `tabs-transfer-picker` 设计
 
-> 状态：**进行中 35%** · 复杂度：**L 重**
+> 状态：**进行中 70%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/tabs-transfer-picker) · Amis：`/zh-CN/components/form/tabs-transfer-picker`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -70,6 +70,12 @@ TabsTransferPicker **没有独立渲染器**：`extras/rest.ts` 把它作为 `ta
 - [ ] `pnpm compare --page <type>` 桌面
 - [ ] `pnpm compare --page <type> --mobile`
 - [ ] 深色 / 375px 窄屏核对
+
+## 收口记录（2026-12-24）
+
+- 进度：70%。独立注册 + 弹层内 TabsTransfer 草稿编辑、确认/取消、结果框、pickerSize、maxTagCount、focus/blur/change、clear/reset/setValue。
+- 剩余缺口 / 差异：继承 TransferPicker/TabsTransfer 差异：source 初始标签、移动 PopUp、树态面板高度差、overflowTagPopover 简化。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

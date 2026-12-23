@@ -1,6 +1,6 @@
 # TransferPicker 弹层穿梭 · `transfer-picker` 设计
 
-> 状态：**进行中 55%** · 复杂度：**M 中**
+> 状态：**进行中 75%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/transfer-picker) · Amis：`/zh-CN/components/form/transfer-picker`
 > 盘点日期：2026-11-18。本文是研发设计文档。
 
@@ -70,6 +70,12 @@ TransferPicker 当前是**Dialog + Transfer**（26 行）：按钮打开弹层�
 - [ ] `pnpm compare --page <type>` 桌面
 - [ ] `pnpm compare --page <type> --mobile`
 - [ ] 深色 / 375px 窄屏核对
+
+## 收口记录（2026-12-24）
+
+- 进度：75%。结果标签盒（chips/placeholder/pencil）、弹层草稿确认/取消、pickerSize/borderMode、maxTagCount、focus/blur/change、clear/reset/setValue；复用 Transfer。
+- 剩余缺口 / 差异：schema.source 结果框初始标签未预加载；移动端非 PopUp；overflowTagPopover 简化。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

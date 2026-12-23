@@ -1,6 +1,6 @@
 # InputTag 标签选择 · `input-tag` 设计
 
-> 状态：**进行中 50%** · 复杂度：**L 重**
+> 状态：**进行中 85%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-tag) · Amis：`/zh-CN/components/form/input-tag`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -116,6 +116,12 @@ remove(index) → filter → setValue
 1. 先补 allowCreate=false 与远程 source。
 2. 再做 maxTagCount/拖拽/事件动作。
 3. 深色/无障碍最后做。
+
+## 收口记录（2026-12-24）
+
+- 进度：85%。options/source + 建议浮层（下拉/静态）、回车与批量分隔添加、Backspace/blur、max/maxTagLength 校验、maxTagCount 宽度折叠 + overflow、clearable、change/focus/blur 与 clear/reset/reload/setValue。
+- 剩余缺口 / 差异：宽度折叠算法为预留估算，可见数可与 Amis 差 1–2；overflowTagPopover 固定 hover；建议键盘高亮未接；移动端未用 PopUp。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

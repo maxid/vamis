@@ -45,7 +45,7 @@ import {
   type OptionItem,
 } from '../../options'
 
-const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
+const props = defineProps<{ schema: SchemaObject; disabled?: boolean; embedded?: boolean; allOptions?: unknown }>()
 const fieldApi = useFieldValue(() => props.schema)
 const env = useEnv()
 const data = useData()
@@ -85,6 +85,12 @@ const rawOptions = computed(() =>
     valueField.value,
   ),
 )
+const allRawOptions = computed(() =>
+  props.allOptions != null
+    ? normalizeOptions(props.allOptions, labelField.value, valueField.value)
+    : rawOptions.value,
+)
+const allSelectableOptions = computed(() => flattenSelectableOptions(allRawOptions.value))
 const associatedEnvelope = computed(() => {
   const first = rawOptions.value[0] as (OptionItem & {
     leftOptions?: unknown
@@ -345,7 +351,14 @@ const accumulatedOptions = computed(() =>
   normalizeOptions(accumulatedRawOptions.value, labelField.value, valueField.value),
 )
 const knownOptions = computed(() =>
-  paginationEnabled.value ? accumulatedOptions.value : baseOptions.value,
+  paginationEnabled.value
+    ? accumulatedOptions.value
+    : props.allOptions != null
+      ? allSelectableOptions.value
+      : baseOptions.value,
+)
+const eventItems = computed(() =>
+  props.allOptions != null ? allSelectableOptions.value : options.value,
 )
 const right = computed(() => selectedOptionItems(selected.value))
 const leftShown = computed(() => left.value.filter((item) => matched(item, leftQuery.value)))
@@ -374,7 +387,9 @@ const resultTableSchema = computed<SchemaObject>(() => ({
   checkAll: false,
   columns: resultColumns.value,
 }))
-const resultTreeSource = computed(() => filterResultTree(displayRawOptions.value))
+const resultTreeSource = computed(() =>
+  filterResultTree(props.allOptions != null ? allRawOptions.value : displayRawOptions.value),
+)
 const resultTreeShown = computed(() =>
   resultSearchEnabled.value && rightQuery.value
     ? filterResultSearchTree(resultTreeSource.value, rightQuery.value)
@@ -631,7 +646,7 @@ async function emitTransferEvent(
   value: unknown,
   values: unknown[],
 ) {
-  const items = options.value
+  const items = eventItems.value
   const selectedItems = selectedOptionItems(values)
   const payload = {
     ...data.value,
@@ -1122,13 +1137,18 @@ watch(
 </script>
 
 <template>
-  <FormItem :schema="schema">
+  <component
+    :is="embedded ? 'div' : FormItem"
+    v-bind="embedded ? {} : { schema }"
+    :class="embedded ? 'vamis-transfer-embedded' : undefined"
+  >
     <div
       class="vamis-transfer grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
       :class="{ 'has-arrow': showArrow }"
     >
       <div class="vamis-transfer__select">
-        <div class="vamis-transfer__title">
+        <slot name="left-header" />
+        <div v-if="!$slots['left-header']" class="vamis-transfer__title">
           <span class="vamis-transfer__title-main">
             <Checkbox
               v-if="
@@ -1329,7 +1349,7 @@ watch(
             :disabled="disabled || !selectedCount"
             @click="clear"
           >
-            清除
+            {{ env.translate('clear') }}
           </button>
         </div>
         <div v-if="resultSearchEnabled" class="vamis-transfer__search-wrap">
@@ -1460,5 +1480,5 @@ watch(
         </div>
       </div>
     </div>
-  </FormItem>
+  </component>
 </template>

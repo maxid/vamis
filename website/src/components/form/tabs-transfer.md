@@ -5,8 +5,8 @@ outline: deep
 
 # TabsTransfer 组合穿梭器
 
-::: warning 实现进度 40% · 进行中
-已注册，tabs 数据精简
+::: warning 实现进度 80% · 进行中
+Tab 级 selectMode/searchable/columns 配置、跨 tab 合并与 tab-change
 :::
 
 `tabs-transfer` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1032,4 +1032,8 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册，tabs 数据精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（80%）：顶层 tabs（label/title、visible:false、children、selectMode/searchable/columns/onlyChildren/autoCheckChildren/initiallyOpen/defaultSelectedIndex/leftMode）、Amis line Tabs 头部皮肤、每 tab 独立 Transfer 复用、跨 tab 值合并、tab-change 事件（可 preventDefault）、左右标题/清空/统计关闭（statistics:false）、静态显示。
+- 与 Amis 6.13.0 的差异：基础树态左/右面板高度约小 18–21px（复用既有 Transfer 树/列表行密度差异；其余 tab 标题 40px、清空文案、tabs 背景 #f7f8fa、搜索边距 8px 已对齐 Amis _transfer.scss）。
+- 与 Amis 6.13.0 的差异：切 tab 会 remount 当前 Transfer（重置该 tab 局部搜索/滚动）；顶层 source 不走外层拉取（文档懒加载走 children deferApi）。
+- 与 Amis 6.13.0 的差异：TabsTransfer 不输出左侧「可选项」标题与统计（对齐 Amis content 直接替换 renderSelect）；移动端沿用桌面布局。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

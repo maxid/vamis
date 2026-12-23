@@ -1,6 +1,6 @@
 # InputRating 评分 · `input-rating` 设计
 
-> 状态：**进行中 55%** · 复杂度：**M 中**
+> 状态：**进行中 85%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/input-rating) · Amis：`/zh-CN/components/form/input-rating`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -98,6 +98,12 @@ click n → setValue(n)
 1. 先补允许清除/readOnly/范围兜底。
 2. 再做半星/自定义字符/键盘。
 3. 深色/无障碍最后做。
+
+## 收口记录（2026-12-24）
+
+- 进度：85%。半星、allowClear、colors/texts 分段阈值、自定义 char、textPosition、inactiveColor、readOnly/disabled、count 表达式与 100 帽、change/clear/reset/setValue、键盘与 aria。
+- 剩余缺口 / 差异：默认 palettes 走 Vamis 色阶 token（与 Amis cxd 字面色差已记录）；默认星形为 VamisIcon star；函数型 tipFormatter/onHoverChange 非 schema 字段。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

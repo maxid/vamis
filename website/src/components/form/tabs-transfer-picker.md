@@ -5,8 +5,8 @@ outline: deep
 
 # TabsTransferPicker
 
-::: danger 实现进度 35% · 进行中
-`tabs-transfer` 别名
+::: warning 实现进度 70% · 进行中
+独立渲染器弹层编辑 TabsTransfer 与草稿确认
 :::
 
 `tabs-transfer-picker` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -568,4 +568,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：`tabs-transfer` 别名。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（70%）：从 tabs-transfer 别名改为独立 TabsTransferPicker 渲染器：弹层草稿内复用 TabsTransfer（Tab 配置/搜索/选择），确认提交、取消丢弃，结果框 chips/placeholder/pencil，pickerSize、maxTagCount、focus/blur/change、clear/reset/setValue。
+- 与 Amis 6.13.0 的差异：与 TransferPicker 相同的 schema.source 初始标签、移动端 PopUp、overflowTagPopover 简化差异。
+- 与 Amis 6.13.0 的差异：结果框标签用叶子选项解析（不再带父级路径前缀，修复与 Amis 结果标签差异）。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

@@ -1,6 +1,6 @@
 # TabsTransfer 组合穿梭器 · `tabs-transfer` 设计
 
-> 状态：**进行中 40%** · 复杂度：**L 重**
+> 状态：**进行中 80%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/tabs-transfer) · Amis：`/zh-CN/components/form/tabs-transfer`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -95,6 +95,12 @@ tabChange/校验/事件动作、重复 title 的 key、跨 tab 选择一致性�
 ## 8. 后续
 
 先定跨 tab 选择模型与 tabChange，再做校验/动作；Picker 别名后续评估。
+
+## 收口记录（2026-12-24）
+
+- 进度：80%。Tab 级 selectMode/searchable/columns/onlyChildren/autoCheckChildren/initiallyOpen/defaultSelectedIndex、line tabs、跨 tab 值合并、tab-change、统计关闭、结果清空文案对齐。
+- 剩余缺口 / 差异：树态面板高度与既有 Transfer 行高差 18–21px；切 tab 局部搜索重置；顶层 source 未接；移动端专用布局未做。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

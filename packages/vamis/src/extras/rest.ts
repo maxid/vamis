@@ -21,6 +21,7 @@ import Uuid from '../renderers/form/Uuid.vue'
 import InputKvs from '../renderers/form/InputKvs.vue'
 import TransferPicker from '../renderers/form/TransferPicker.vue'
 import TabsTransfer from '../renderers/form/TabsTransfer.vue'
+import TabsTransferPicker from '../renderers/form/TabsTransferPicker.vue'
 import Formula from '../renderers/form/Formula.vue'
 import InputFormula from '../renderers/form/InputFormula.vue'
 import InputRepeat from '../renderers/form/InputRepeat.vue'
@@ -72,12 +73,8 @@ registerRenderer({ type: 'input-rating', component: InputRating, isFormItem: tru
 registerRenderer({ type: 'uuid', component: Uuid, isFormItem: true })
 registerRenderer({ type: 'input-kvs', component: InputKvs, isFormItem: true })
 registerRenderer({ type: 'transfer-picker', component: TransferPicker, isFormItem: true })
-registerRenderer({
-  type: 'tabs-transfer',
-  alias: ['tabs-transfer-picker'],
-  component: TabsTransfer,
-  isFormItem: true,
-})
+registerRenderer({ type: 'tabs-transfer', component: TabsTransfer, isFormItem: true })
+registerRenderer({ type: 'tabs-transfer-picker', component: TabsTransferPicker, isFormItem: true })
 registerRenderer({ type: 'formula', component: Formula, isFormItem: true })
 registerRenderer({ type: 'input-formula', component: InputFormula, isFormItem: true })
 registerRenderer({ type: 'input-repeat', component: InputRepeat, isFormItem: true })
