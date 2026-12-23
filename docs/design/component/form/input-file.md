@@ -1,6 +1,6 @@
 # InputFile 文件上传 · `input-file` 设计
 
-> 状态：**进行中 94%** · 复杂度：**L 重**
+> 状态：**进行中 95%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-file) · Amis：`/zh-CN/components/form/input-file`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -89,3 +89,5 @@ themeCss；外部独立 validate 动作仍只做同步规则校验。
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 输入控件中段收口：状态 95%。改动、双站截图/计算样式证据与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-input-mid-todo-verify.md)。

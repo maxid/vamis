@@ -1,28 +1,54 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { VamisCaret, VamisClear } from '@vamis/ui'
 import {
   INPUT_COLOR_PRESETS,
-  colorAllowsAlpha,
   colorFormatOf,
   formatColor,
   hsvToRgb,
+  overlayContainerFrom,
+  overlayIsMobile,
   parseColor,
-  rgbToHsv,
+  useEnv,
   type RgbaColor,
   type SchemaObject,
 } from '@vamis/core'
 import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import VamisPopUp from '../../overlay/VamisPopUp.vue'
+import ColorSketch from './ColorSketch.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
+const env = useEnv()
 const fieldApi = useFieldValue(() => props.schema)
+
+/** 与 core `rgbToHsv` 相同，但不取整 hue：避免色值往返产生 ±1 的 RGB 偏差（react-color 保留浮点 hsv）。 */
+function rgbToHsvExact(color: RgbaColor) {
+  const r = color.r / 255
+  const g = color.g / 255
+  const b = color.b / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const d = max - min
+  let h = 0
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+    h *= 60
+    if (h < 0) h += 360
+  }
+  return { h, s: max ? d / max : 0, v: max }
+}
 
 const format = computed(() => colorFormatOf(props.schema))
 const allowCustom = computed(() => props.schema.allowCustomColor !== false)
 const clearable = computed(() => props.schema.clearable !== false)
-const showAlpha = computed(() => colorAllowsAlpha(format.value))
+/** Amis SketchPicker `disableAlpha={!!~['rgb','hex'].indexOf(format)}`。 */
+const showAlpha = computed(() => format.value !== 'rgb' && format.value !== 'hex')
+const isMobile = computed(() => overlayIsMobile(props.schema, env))
+const overlayContainer = computed(() => overlayContainerFrom(props.schema, env))
 const fieldName = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const stored = computed(() => {
   const raw = fieldName.value ? fieldApi.getValue(fieldName.value) : props.schema.value
@@ -47,37 +73,51 @@ const open = ref(false)
 const focused = ref(false)
 const draft = ref(stored.value)
 const rootEl = ref<HTMLElement | null>(null)
-const hsv = ref({ h: 0, s: 1, v: 1, a: 1 })
+const hsv = ref({ h: 0, s: 0, v: 0, a: 1 })
+const mobileSnapshot = ref<{ draft: string; hsv: { h: number; s: number; v: number; a: number } } | null>(null)
 
-let dragging = false
 watch(stored, (value) => {
-  if (dragging) return
   if (!focused.value) draft.value = value
   const parsed = resolveColor(value)
-  if (!parsed) return
-  const next = rgbToHsv(parsed)
-  hsv.value = { h: next.h, s: next.s, v: next.v, a: parsed.a }
+  if (parsed) {
+    const next = rgbToHsvExact(parsed)
+    hsv.value = { h: next.h, s: next.s, v: next.v, a: parsed.a }
+  } else if (!open.value) {
+    hsv.value = { h: 0, s: 0, v: 0, a: 1 }
+  }
 }, { immediate: true })
 
 const preview = computed(() => resolveColor(stored.value || draft.value))
 const previewStyle = computed(() => ({
-  background: preview.value ? formatColor(preview.value, 'rgba') : undefined,
+  background: preview.value ? formatColor(preview.value, 'rgba') : 'rgb(204, 204, 204)',
 }))
 const rgba = computed(() => hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a))
-const alphaFade = computed(() => {
-  const solid = hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, 1)
-  return `linear-gradient(to right, rgba(${solid.r}, ${solid.g}, ${solid.b}, 0), rgb(${solid.r}, ${solid.g}, ${solid.b}))`
-})
 const hexField = computed(() => formatColor(rgba.value, 'hex').replace('#', '').toUpperCase())
-const hueStyle = computed(() => ({ backgroundColor: formatColor(hsvToRgb(hsv.value.h, 1, 1, 1), 'hex') }))
-const cursorStyle = computed(() => ({
-  left: `${hsv.value.s * 100}%`,
-  top: `${(1 - hsv.value.v) * 100}%`,
-}))
 
 function write(next: string) {
   draft.value = next
-  if (fieldName.value) fieldApi.setValue(fieldName.value, next)
+  if (fieldName.value && !isMobile.value) fieldApi.setValue(fieldName.value, next)
+}
+
+function commitMobile() {
+  if (fieldName.value) fieldApi.setValue(fieldName.value, draft.value)
+  open.value = false
+}
+
+function cancelMobile() {
+  if (mobileSnapshot.value) {
+    draft.value = mobileSnapshot.value.draft
+    hsv.value = { ...mobileSnapshot.value.hsv }
+  }
+  open.value = false
+}
+
+function startOpen() {
+  if (props.disabled) return
+  if (!open.value) {
+    mobileSnapshot.value = { draft: draft.value, hsv: { ...hsv.value } }
+  }
+  open.value = true
 }
 
 function resolveColor(input: string): RgbaColor | null {
@@ -110,6 +150,10 @@ function onBlur() {
 
 function pickPreset(color: string) {
   const parsed = resolveColor(color)
+  if (parsed) {
+    const nextHsv = rgbToHsvExact(parsed)
+    hsv.value = { h: nextHsv.h, s: nextHsv.s, v: nextHsv.v, a: parsed.a }
+  }
   write(parsed ? formatColor(parsed, format.value) : color)
 }
 
@@ -117,38 +161,10 @@ function paintHsv() {
   write(formatColor(hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a), format.value))
 }
 
-let dragFrame = 0
-let dragUpdate: (() => void) | null = null
-
-function queueDrag(update: () => void) {
-  dragging = true
-  dragUpdate = update
-  if (dragFrame) return
-  dragFrame = requestAnimationFrame(() => {
-    dragFrame = 0
-    dragUpdate?.()
-    dragUpdate = null
-    draft.value = formatColor(hsvToRgb(hsv.value.h, hsv.value.s, hsv.value.v, hsv.value.a), format.value)
-  })
-}
-
-function endDrag() {
-  if (dragFrame) cancelAnimationFrame(dragFrame)
-  dragFrame = 0
-  dragUpdate?.()
-  dragUpdate = null
-  paintHsv()
-  dragging = false
-}
-
-onBeforeUnmount(() => {
-  if (dragFrame) cancelAnimationFrame(dragFrame)
-})
-
 function onHex(raw: string) {
   const parsed = parseColor(`#${raw.replace('#', '')}`)
   if (!parsed) return
-  const next = rgbToHsv(parsed)
+  const next = rgbToHsvExact(parsed)
   hsv.value = { h: next.h, s: next.s, v: next.v, a: hsv.value.a }
   paintHsv()
 }
@@ -159,51 +175,31 @@ function onChannel(channel: 'r' | 'g' | 'b' | 'a', raw: string) {
   if (!Number.isFinite(n)) return
   if (channel === 'a') next.a = clamp01(n > 1 ? n / 100 : n)
   else next[channel] = Math.max(0, Math.min(255, n))
-  const hsvNext = rgbToHsv(next)
+  const hsvNext = rgbToHsvExact(next)
   hsv.value = { h: hsvNext.h, s: hsvNext.s, v: hsvNext.v, a: next.a }
   paintHsv()
 }
 
-function onHue(event: PointerEvent) {
-  trackPointer(event, (ev, rect) => {
-    hsv.value = { ...hsv.value, h: clamp01((ev.clientX - rect.left) / rect.width) * 360 }
-  })
+function applySv(s: number, v: number) {
+  hsv.value = { ...hsv.value, s: clamp01(s), v: clamp01(v) }
+  paintHsv()
 }
 
-function onAlpha(event: PointerEvent) {
-  trackPointer(event, (ev, rect) => {
-    hsv.value = { ...hsv.value, a: clamp01((ev.clientX - rect.left) / rect.width) }
-  })
+function applyHue(h: number) {
+  hsv.value = { ...hsv.value, h: h % 360 }
+  paintHsv()
 }
 
-function onSv(event: PointerEvent) {
-  trackPointer(event, (ev, rect) => {
-    hsv.value = {
-      ...hsv.value,
-      s: clamp01((ev.clientX - rect.left) / rect.width),
-      v: 1 - clamp01((ev.clientY - rect.top) / rect.height),
-    }
-  })
-}
-
-function trackPointer(event: PointerEvent, apply: (ev: PointerEvent, rect: DOMRect) => void) {
-  const el = event.currentTarget as HTMLElement
-  const rect = el.getBoundingClientRect()
-  el.setPointerCapture?.(event.pointerId)
-  const move = (ev: PointerEvent) => queueDrag(() => apply(ev, rect))
-  const up = (ev: PointerEvent) => {
-    el.removeEventListener('pointermove', move)
-    el.removeEventListener('pointerup', up)
-    queueDrag(() => apply(ev, rect))
-    endDrag()
-  }
-  move(event)
-  el.addEventListener('pointermove', move)
-  el.addEventListener('pointerup', up)
+function applyAlpha(a: number) {
+  hsv.value = { ...hsv.value, a: clamp01(a) }
+  paintHsv()
 }
 
 function clearValue() {
-  write(props.schema.resetValue != null ? String(props.schema.resetValue) : '')
+  const next = props.schema.resetValue != null ? String(props.schema.resetValue) : ''
+  mobileSnapshot.value = null
+  draft.value = next
+  if (fieldName.value) fieldApi.setValue(fieldName.value, next)
   open.value = false
 }
 
@@ -219,21 +215,22 @@ function clamp01(n: number) {
       class="vamis-color-picker"
       :class="{ 'is-open': open, 'is-focused': focused, 'is-disabled': disabled }"
     >
-      <button type="button" class="vamis-color-picker__preview" :disabled="disabled" @click="open = !open">
-        <i class="vamis-color-picker__swatch" :class="{ 'is-empty': !preview }" :style="preview ? previewStyle : undefined" />
+      <button type="button" class="vamis-color-picker__preview" :disabled="disabled" @click="open ? (open = false) : startOpen()">
+        <i class="vamis-color-picker__swatch" :style="previewStyle" />
       </button>
       <input
         class="vamis-color-picker__input"
         type="text"
+        size="10"
         autocomplete="off"
         :value="draft"
         :placeholder="schema.placeholder != null ? String(schema.placeholder) : '请选择颜色'"
         :disabled="disabled"
-        :readonly="!allowCustom"
+        :readonly="!allowCustom || isMobile"
         @input="onDraft"
-        @focus="focused = true; open = true"
+        @focus="focused = true; startOpen()"
         @blur="onBlur"
-        @click="open = true"
+        @click="startOpen()"
       />
       <button
         v-if="clearable && stored && !disabled"
@@ -244,64 +241,55 @@ function clamp01(n: number) {
       >
         <VamisClear />
       </button>
-      <span class="vamis-color-picker__arrow" @click="open = !open">
+      <span class="vamis-color-picker__arrow" @click="open ? (open = false) : startOpen()">
         <VamisCaret :open="open" />
       </span>
-      <VamisOverlay :show="open && !disabled" :target="rootEl" layer-class="vamis-color-popover" @outside="open = false">
-        <div v-if="allowCustom" class="vamis-color-plane" :style="hueStyle" @pointerdown.prevent="onSv">
-          <i class="vamis-color-plane__white" />
-          <i class="vamis-color-plane__black" />
-          <i class="vamis-color-plane__cursor" :style="cursorStyle" />
-        </div>
-        <div v-if="allowCustom" class="vamis-color-controls">
-          <i class="vamis-color-controls__chip vamis-color-checker">
-            <i :style="{ background: formatColor(rgba, 'rgba') }" />
-          </i>
-          <div class="vamis-color-controls__sliders">
-            <div class="vamis-color-hue" @pointerdown.prevent="onHue">
-              <i class="vamis-color-thumb" :style="{ left: `${(hsv.h / 360) * 100}%` }" />
-            </div>
-            <div v-if="showAlpha" class="vamis-color-alpha vamis-color-checker" @pointerdown.prevent="onAlpha">
-              <i class="vamis-color-alpha__fade" :style="{ backgroundImage: alphaFade }" />
-              <i class="vamis-color-thumb" :style="{ left: `${hsv.a * 100}%` }" />
-            </div>
-          </div>
-        </div>
-        <div v-if="allowCustom" class="vamis-color-fields">
-          <label>
-            <input :value="hexField" maxlength="6" @change="onHex(($event.target as HTMLInputElement).value)" />
-            <span>Hex</span>
-          </label>
-          <label>
-            <input :value="rgba.r" @change="onChannel('r', ($event.target as HTMLInputElement).value)" />
-            <span>R</span>
-          </label>
-          <label>
-            <input :value="rgba.g" @change="onChannel('g', ($event.target as HTMLInputElement).value)" />
-            <span>G</span>
-          </label>
-          <label>
-            <input :value="rgba.b" @change="onChannel('b', ($event.target as HTMLInputElement).value)" />
-            <span>B</span>
-          </label>
-          <label v-if="showAlpha">
-            <input :value="Math.round(rgba.a * 100)" @change="onChannel('a', ($event.target as HTMLInputElement).value)" />
-            <span>A</span>
-          </label>
-        </div>
-        <div v-if="presets.length" class="vamis-color-presets">
-          <button
-            v-for="item in presets"
-            :key="item.color + item.title"
-            type="button"
-            class="vamis-color-presets__item"
-            :style="{ background: item.color }"
-            :data-tooltip="item.title"
-            data-position="top"
-            @click="pickPreset(item.color)"
-          />
-        </div>
+      <VamisOverlay
+        v-if="!isMobile"
+        :show="open && !disabled"
+        :target="rootEl"
+        layer-class="vamis-color-popover"
+        @outside="open = false"
+      >
+        <ColorSketch
+          :hsv="hsv"
+          :rgba="rgba"
+          :hex-field="hexField"
+          :allow-custom="allowCustom"
+          :show-alpha="showAlpha"
+          :presets="presets"
+          @sv="applySv"
+          @hue="applyHue"
+          @alpha="applyAlpha"
+          @hex="onHex"
+          @channel="onChannel"
+          @preset="pickPreset"
+        />
       </VamisOverlay>
+      <VamisPopUp
+        v-if="isMobile"
+        :show="open && !disabled"
+        :container="overlayContainer"
+        :height="500"
+        panel-class-name="vamis-color-picker-popup"
+        @cancel="cancelMobile"
+        @confirm="commitMobile"
+      >
+        <ColorSketch
+          :hsv="hsv"
+          :rgba="rgba"
+          :hex-field="hexField"
+          :allow-custom="allowCustom"
+          :show-alpha="showAlpha"
+          :presets="presets"
+          @sv="applySv"
+          @hue="applyHue"
+          @alpha="applyAlpha"
+          @hex="onHex"
+          @channel="onChannel"
+          @preset="pickPreset"
+        />
+      </VamisPopUp>
     </div>
   </FormItem>
 </template>

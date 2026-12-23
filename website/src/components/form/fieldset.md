@@ -5,7 +5,7 @@ outline: deep
 
 # FieldSet 表单项集合
 
-::: warning 实现进度 70% · 进行中
+::: warning 实现进度 80% · 进行中
 默认不折叠；`mode`、可折叠、`collapsed`、底部标题已接。图标和 `mountOnEnter` 还未接。
 :::
 
@@ -245,4 +245,5 @@ fieldSet 的另一种标题展现样式，不同的是展开的时候收起文�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能分组折叠。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 已接 `collapsable` / `collapsed`、`collapseTitle`（展开态显示，收起态显示 title，对齐 Amis）、`titlePosition: bottom`、`mode` / `subFormMode`、`headingClassName` / `bodyClassName`；2026-12-23 补 `mountOnEnter` / `unmountOnExit`（0.2s 高度过渡）、`expandIcon` / `showArrow`、`title` SchemaNode。
+- legend 对齐 Amis `.Form .Collapse`：蓝条 4px、padding-left 14、margin 12 0、行高 16、白底；可折叠箭头在标题右侧 16×16；bottom 标题 140×53（padding 16）；移动端 padding-left 4、箭头 margin-right 0。桌面 / 375 × 浅 / 深注入核 basic/collapsable/bottom/mount-icon。余 `themeCss`（全局）与全局移动字号/深色 token 差。

@@ -34,3 +34,12 @@ export function buttonGroupButtons(schema: unknown): SchemaObject[] {
   }
   return out
 }
+
+/** 对齐 Amis `getLevelFromClassName(btnClassName)`：从 `btn-*` / `text-*` 旧类名推导 level。 */
+export function levelFromClassName(value: unknown, fallback = 'default'): string {
+  const raw = typeof value === 'string' ? value : ''
+  if (/\b(?:btn|text)-(link|primary|secondary|info|success|warning|danger|light|dark)\b/.test(raw)) {
+    return RegExp.$1
+  }
+  return fallback
+}

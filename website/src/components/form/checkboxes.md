@@ -5,7 +5,7 @@ outline: deep
 
 # Checkboxes 复选框
 
-::: warning 实现进度 70% · 进行中
+::: warning 实现进度 80% · 进行中
 默认拼接字符串；全选、按钮模式、按列和 `columnsCount` 已接。分组、自定义选项和新增选项还未接。
 :::
 
@@ -872,4 +872,5 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能多选；列数/全选未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 已接默认 `joinValues` 字符串 / `joinValues:false` 数组、`checkAll`（半选）、`optionType: button`、`inline`、`columnsCount` 数字与数组、分组 `children`、`menuTpl`、`creatable`（走共享 Options 对话框新增选项）、`itemClassName` / `labelClassName`。
+- 对齐 Amis Grid 16px gutter：列行 `margin: 0 -8px`、项 `padding: 0 8px` 且 `margin-top: 5.5px`；选项标签内 `menuTpl` 以 option 为 extraData；新增链接内联在普通行尾（与 Amis 同位置 98.67×16）。双站注入 7 例根/项/按钮/分组/新增盒尺寸一致（仅宿主 2px 宽差）。余 `themeCss`（全局皮肤任务）。

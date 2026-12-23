@@ -56,7 +56,14 @@ const loading = ref(false)
 const reloadLoading = ref(false)
 const openIndex = ref(-1)
 const triggers = ref<Array<HTMLElement | null>>([])
-const searchInputEl = ref<HTMLInputElement | null>(null)
+const searchInputEl = ref<HTMLInputElement | HTMLInputElement[] | null>(null)
+
+/** ref 在 v-for 层内会收成数组（即使只有一层），focus 时取首个元素。 */
+function focusSearchInput() {
+  const raw = searchInputEl.value
+  const el = Array.isArray(raw) ? raw.find((item): item is HTMLInputElement => !!item) : raw
+  el?.focus?.()
+}
 const searchKeyword = ref('')
 const searchHits = ref<OptionItem[] | null>(null)
 const pristine = ref<unknown>('')
@@ -266,7 +273,7 @@ function clearSearch(index: number) {
   searchKeyword.value = ''
   searchHits.value = null
   if (isEffectiveApi(props.schema.autoComplete as never, data.value)) void loadAutoComplete('', index)
-  searchInputEl.value?.focus()
+  focusSearchInput()
 }
 
 function closeMenu() {
@@ -291,7 +298,7 @@ function openLevel(index: number) {
   if (!canSearch.value) return
   if (isEffectiveApi(props.schema.autoComplete as never, data.value)) void loadAutoComplete('', index)
   searchFocusTimer = setTimeout(() => {
-    searchInputEl.value?.focus()
+    focusSearchInput()
   }, 500)
 }
 

@@ -1,6 +1,6 @@
 # InputColor 颜色选择 · `input-color` 设计
 
-> 状态：**进行中 70%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/input-color) · Amis：`/zh-CN/components/form/input-color`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -89,3 +89,5 @@ alpha/格式/面板/校验/事件动作/深色。
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 输入控件中段收口：状态 80%。改动、双站截图/计算样式证据与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-input-mid-todo-verify.md)。

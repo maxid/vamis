@@ -1836,6 +1836,23 @@
     display: inline-block;
     width: auto;
   }
+  /* Amis `.ComboControl.is-inline`：Combo 根仍是块级满宽，仅横向项 inner 不撑满。 */
+  .vamis-form-item .vamis-control--fluid.is-inline:has(> .vamis-combo),
+  .vamis-form-item .vamis-control--full.is-inline:has(> .vamis-combo) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
+  .vamis-control--fluid.is-inline > .vamis-combo--hor .vamis-combo-item-inner,
+  .vamis-control--full.is-inline > .vamis-combo--hor .vamis-combo-item-inner {
+    flex-grow: unset;
+    flex-basis: unset;
+  }
+  .vamis-control--fluid.is-inline > .vamis-combo--ver .vamis-combo-item,
+  .vamis-control--full.is-inline > .vamis-combo--ver .vamis-combo-item {
+    display: inline-block;
+    min-width: var(--Form-control-widthBase, 120px);
+  }
   .vamis-form-static {
     min-height: var(--control-h);
     display: flex;
@@ -7837,6 +7854,21 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-checkboxes__flow,
 .vamis-checkboxes__row {
   min-width: 0;
+  margin-top: 0;
+}
+.vamis-checkboxes .vamis-checkbox-option,
+.vamis-checkboxes .vamis-checkbox--button {
+  margin-top: 5.5px;
+}
+.vamis-checkboxes__row {
+  margin-left: -8px;
+  margin-right: -8px;
+}
+.vamis-checkboxes__row > label {
+  box-sizing: border-box;
+  padding-left: 8px;
+  padding-right: 8px;
+  margin-right: 0;
 }
 .vamis-checkboxes.is-inline .vamis-checkboxes__flow {
   display: block;
@@ -7877,6 +7909,30 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-checkboxes__empty {
   color: var(--control-placeholder);
   font-size: var(--fontSizeBase);
+}
+.vamis-checkboxes__group {
+  min-width: 0;
+}
+.vamis-checkboxes__group:not(:first-child) {
+  margin-top: 10px;
+}
+.vamis-checkboxes__group-label {
+  display: block;
+  font-size: var(--fontSizeSm);
+  color: var(--checkboxes-group-label-color);
+}
+.vamis-checkboxes-add-btn {
+  display: inline;
+  color: var(--primary);
+  cursor: pointer;
+  text-decoration: none;
+}
+.vamis-checkboxes-add-btn__icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--Checkbox-gap, 4px);
+  vertical-align: middle;
 }
 
 .vamis-radio-option {
@@ -15618,10 +15674,12 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 /* ---- 皮肤迁出模板（2026-11 第七刀） ---- */
 .vamis-fieldset {
   min-width: 0;
-  margin: 0;
+  margin: 0 2px;
   padding: 0;
   border: 0;
+  border-radius: 4px;
   background: transparent;
+  line-height: 20px;
 }
 .vamis-fieldset.is-bottom {
   display: flex;
@@ -15630,21 +15688,27 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-fieldset.is-bottom .vamis-fieldset__legend {
   order: 1;
 }
+/* 对齐 Amis `.Form .Collapse`（FieldSet 皮肤）：legend 行高 16、上下 12、白底、无左蓝条。 */
 .vamis-fieldset__legend {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  margin: 0 0 var(--gap-sm);
+  justify-content: flex-end;
+  flex-direction: row-reverse;
+  margin: 12px 0;
   padding: 0 0 0 14px;
   border-left: 4px solid var(--primary);
+  border-radius: 0;
+  background: var(--colors-neutral-text-11);
   font-size: var(--fontSizeBase);
   font-weight: var(--fontWeightNormal);
-  line-height: var(--lineHeightBase);
+  line-height: 16px;
   color: var(--text-color);
 }
 .vamis-fieldset__toggle {
   display: inline-flex;
+  flex-direction: row-reverse;
   align-items: center;
-  gap: var(--gap-xs);
+  gap: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -15653,9 +15717,84 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   font: inherit;
   cursor: pointer;
 }
+.vamis-fieldset__toggle:disabled {
+  cursor: not-allowed;
+  color: var(--collapse-default-disabled-color, var(--text-muted));
+}
+.vamis-fieldset__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: var(--collapse-icon-margin, 8px);
+  color: var(--collapse-icon-color, var(--text-color));
+}
+.vamis-fieldset__arrow > svg,
+.vamis-fieldset__arrow .vamis-icon-svg,
+.vamis-fieldset__arrow .vamis-html {
+  width: var(--collapse-icon-size, 10px);
+  height: var(--collapse-icon-size, 10px);
+  font-size: var(--collapse-icon-size, 10px);
+  line-height: var(--collapse-icon-size, 10px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.vamis-fieldset__arrow.is-custom {
+  width: 16px;
+  margin-right: var(--gap-xs, 4px);
+  font-size: inherit;
+  line-height: 1;
+}
+.vamis-fieldset__arrow.is-custom .vamis-html {
+  width: auto;
+  height: auto;
+  font-size: inherit;
+  line-height: 1;
+}
+.vamis-fieldset__title {
+  min-width: 0;
+  line-height: 16px;
+}
 .vamis-fieldset__body {
   min-width: 0;
   padding: 0;
+  transition: height var(--animation-duration) ease;
+}
+.vamis-fieldset__body.is-collapsed {
+  height: 0;
+  overflow: hidden;
+}
+.vamis-fieldset.is-bottom .vamis-fieldset__legend {
+  display: inline-flex;
+  align-self: flex-start;
+  width: auto;
+  margin: 0;
+  padding: 16px;
+  border-left: 0;
+  border-top: none;
+  line-height: 21px;
+  text-align: center;
+  background: var(--colors-neutral-text-11);
+}
+.vamis-fieldset.is-bottom .vamis-fieldset__title {
+  line-height: 21px;
+}
+.vamis-fieldset.is-bottom .vamis-fieldset__body {
+  order: 0;
+}
+.vamis-fieldset:not(.is-bottom) .vamis-fieldset__legend {
+  border-top: none;
+}
+@media (max-width: 767px) {
+  .vamis-fieldset .vamis-fieldset__legend,
+  .vamis-fieldset.is-bottom .vamis-fieldset__legend {
+    padding-left: 4px;
+  }
+  .vamis-fieldset .vamis-fieldset__arrow {
+    margin-right: 0;
+  }
 }
 
 .vamis-rating {
@@ -16645,12 +16784,13 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 
 .vamis-color-picker {
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
-  width: 100%;
+  align-items: stretch;
+  width: auto;
   max-width: 100%;
   height: var(--control-h);
-  padding: 0 var(--gap-sm);
+  padding: 4px 10px;
   border: 1px solid var(--input);
   border-radius: var(--radius);
   background: var(--card);
@@ -16673,7 +16813,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin: 0;
+  margin: 0 8px 0 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -16681,21 +16821,28 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   cursor: pointer;
 }
 .vamis-color-picker__arrow {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: var(--gap-md, 16px);
+  line-height: 1;
   cursor: pointer;
 }
 .vamis-color-picker__swatch {
   display: block;
-  width: var(--fontSizeLg);
-  height: var(--fontSizeLg);
-  border: 1px solid var(--border);
+  width: 16px;
+  height: 16px;
+  border: 0;
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
   background: var(--colors-neutral-text-6);
 }
 .vamis-color-picker__input {
-  flex: 1;
+  width: 100%;
+  flex-basis: 0;
+  flex-grow: 1;
   min-width: 0;
-  height: auto;
+  height: 21px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -16709,12 +16856,32 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--control-placeholder);
 }
 .vamis-color-popover {
-  width: 220px;
+  width: auto;
   box-sizing: border-box;
-  padding: 10px 10px 0;
-  background: var(--card);
-  border-radius: var(--radius);
-  box-shadow: var(--popup-shadow);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.vamis-color-sketch.sketch-picker {
+  border: none !important;
+  border-radius: var(--radius) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+.vamis-color-sketch input {
+  box-sizing: content-box;
+}
+.vamis-color-picker-popup .vamis-color-sketch {
+  width: auto !important;
+  margin: 0 !important;
+  flex: 1 1 auto;
+  box-shadow: none !important;
+}
+.vamis-color-picker-popup .vamis-color-presets > div {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 16px 10px 0 !important;
 }
 .vamis-color-plane {
   position: relative;
@@ -16851,7 +17018,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   display: inline-flex;
   width: auto;
   max-width: 100%;
-  margin: 0 var(--gap-xs) var(--gap-xs) 0;
+  margin: 0 var(--gap-xs) 0 0;
   vertical-align: middle;
 }
 .vamis-chained-select > .vamis-select .vamis-select__input {
@@ -16863,7 +17030,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   vertical-align: middle;
   width: var(--spinner-size-sm);
   height: var(--control-h);
-  margin: 0 var(--gap-xs) var(--gap-xs) 0;
+  margin: 0 var(--gap-xs) 0 0;
   color: var(--spinner-color);
 }
 .vamis-chained-select__spinner .vamis-spinner-v {
@@ -19013,4 +19180,193 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-date-picker.is-range-embed .vamis-date-picker__popover.is-embed,
 .vamis-date-picker.is-embed:not(.is-range-embed) .vamis-date-picker__popover.is-embed {
   border-color: var(--border);
+}
+
+/* react-color SketchPicker 复刻（InputColor）：颜色是 Amis 同款固定数据，特意不走主题 token。
+   布局/字号/颜色用类承载，动态几何（游标、色相）由 :style 绑定；styles.css 不写 hex。 */
+.vamis-color-sketch {
+  --color-sketch-field-font-size: 11px;
+  width: 200px;
+  padding: 10px 10px 0;
+  box-sizing: initial;
+  background: rgb(255, 255, 255);
+  border-radius: 4px;
+  color: rgb(0, 0, 0);
+  border: none !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+.vamis-sketch-plane {
+  width: 100%;
+  padding-bottom: 75%;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+.vamis-sketch-plane-hue {
+  position: absolute;
+  inset: 0px;
+  border-radius: 3px;
+}
+.vamis-sketch-saturation {
+  position: absolute;
+  inset: 0px;
+  background: linear-gradient(to right, rgb(255, 255, 255), rgba(255, 255, 255, 0));
+  border-radius: 3px;
+}
+.vamis-sketch-saturation-black {
+  position: absolute;
+  inset: 0px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), inset 0 0 4px rgba(0, 0, 0, 0.25);
+  border-radius: 3px;
+  background: linear-gradient(to top, rgb(0, 0, 0), rgba(0, 0, 0, 0));
+}
+.vamis-sketch-sv-pointer {
+  position: absolute;
+  cursor: default;
+}
+.vamis-sketch-sv-circle {
+  width: 4px;
+  height: 4px;
+  box-shadow: 0 0 0 1.5px rgb(255, 255, 255), inset 0 0 1px 1px rgba(0, 0, 0, 0.3), 0 0 1px 2px rgba(0, 0, 0, 0.4);
+  border-radius: 50%;
+  cursor: hand;
+  transform: translate(-2px, -2px);
+}
+.vamis-sketch-controls {
+  display: flex;
+}
+.vamis-sketch-sliders {
+  padding: 4px 0;
+  flex: 1;
+}
+.vamis-sketch-hue-track {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+}
+.vamis-sketch-hue {
+  padding: 0 2px;
+  position: relative;
+  height: 100%;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), inset 0 0 4px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(to right, rgb(255, 0, 0) 0%, rgb(255, 255, 0) 17%, rgb(0, 255, 0) 33%, rgb(0, 255, 255) 50%, rgb(0, 0, 255) 67%, rgb(255, 0, 255) 83%, rgb(255, 0, 0) 100%);
+}
+.vamis-sketch-pointer {
+  position: absolute;
+}
+.vamis-sketch-slider-hue {
+  margin-top: 1px;
+  width: 4px;
+  border-radius: 1px;
+  height: 8px;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  background: rgb(255, 255, 255);
+  transform: translateX(-2px);
+}
+.vamis-sketch-alpha {
+  position: relative;
+  height: 10px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), inset 0 0 4px rgba(0, 0, 0, 0.25);
+}
+.vamis-sketch-checker {
+  position: absolute;
+  inset: 0px;
+}
+.vamis-sketch-alpha-fade {
+  position: absolute;
+  inset: 0px;
+}
+.vamis-sketch-alpha-inner {
+  position: relative;
+  height: 100%;
+  margin: 0 3px;
+}
+.vamis-sketch-slider-alpha {
+  width: 4px;
+  border-radius: 1px;
+  height: 8px;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  background: rgb(255, 255, 255);
+  margin-top: 1px;
+  transform: translateX(-2px);
+}
+.vamis-sketch-color {
+  width: 24px;
+  height: 10px;
+  position: relative;
+  margin-top: 4px;
+  margin-left: 4px;
+  border-radius: 3px;
+}
+.vamis-sketch-color.is-alpha {
+  height: 24px;
+}
+.vamis-sketch-active-color {
+  position: absolute;
+  inset: 0px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), inset 0 0 4px rgba(0, 0, 0, 0.25);
+}
+.vamis-sketch-fields {
+  display: flex;
+  padding-top: 4px;
+}
+.vamis-sketch-field {
+  flex: 1;
+  padding-left: 6px;
+}
+.vamis-sketch-field.is-hex {
+  flex: 2;
+}
+.vamis-sketch-field-wrap {
+  position: relative;
+}
+.vamis-sketch-field input {
+  width: 80%;
+  padding: 4px 10% 3px;
+  border: none;
+  box-shadow: inset 0 0 0 1px rgb(204, 204, 204);
+  font-size: var(--color-sketch-field-font-size);
+  line-height: normal;
+  box-sizing: content-box;
+  color: rgb(0, 0, 0);
+}
+.vamis-sketch-field label {
+  display: block;
+  text-align: center;
+  font-size: var(--color-sketch-field-font-size);
+  color: rgb(34, 34, 34);
+  padding-top: 3px;
+  padding-bottom: 4px;
+  text-transform: capitalize;
+}
+.vamis-color-sketch .vamis-color-presets {
+  margin: 0 -10px;
+  padding: 10px 0 0 10px;
+  border-top: 1px solid rgb(238, 238, 238);
+  display: flex;
+  flex-wrap: wrap;
+  position: relative;
+}
+.vamis-color-preset-wrap {
+  width: 16px;
+  height: 16px;
+  margin: 0 10px 10px 0;
+}
+.vamis-color-sketch .vamis-color-presets__item {
+  background-color: transparent;
+  height: 100%;
+  width: 100%;
+  cursor: pointer;
+  position: relative;
+  outline: none;
+  border: 0;
+  padding: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }

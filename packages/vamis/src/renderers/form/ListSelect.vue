@@ -5,6 +5,7 @@ import {
   evalExpression,
   filterTpl,
   formItemStatic,
+  resolveClassName,
   statusStaticOf,
   useData,
   type OptionItem,
@@ -57,13 +58,17 @@ function imageOf(option: OptionItem) {
   return typeof image === 'string' && image ? image : ''
 }
 
+function isSchemaObject(raw: unknown): raw is SchemaObject {
+  return !!raw && typeof raw === 'object' && !Array.isArray(raw)
+}
+
+/** 对齐 Amis：只有配置了 itemSchema 才走自定义模板；激活态可选 activeItemSchema。 */
 function schemaItem(option: OptionItem): SchemaObject | null {
-  const active = isActive(option) && !isStatic.value
-  const custom = active
-    ? props.schema.activeItemSchema ?? props.schema.itemSchema
-    : props.schema.itemSchema
-  if (custom && typeof custom === 'object' && !Array.isArray(custom)) return custom as SchemaObject
-  return null
+  if (!isSchemaObject(props.schema.itemSchema)) return null
+  if (!isStatic.value && isActive(option) && isSchemaObject(props.schema.activeItemSchema)) {
+    return props.schema.activeItemSchema as SchemaObject
+  }
+  return props.schema.itemSchema as SchemaObject
 }
 
 function cardNode(option: OptionItem): SchemaObject | null {
@@ -73,6 +78,10 @@ function cardNode(option: OptionItem): SchemaObject | null {
   if (typeof body === 'string' && body) return { type: 'tpl', tpl: body }
   if (body && typeof body === 'object' && !Array.isArray(body)) return body as SchemaObject
   return null
+}
+
+function cardExtraData(option: OptionItem): Record<string, any> | undefined {
+  return schemaItem(option) ? option : undefined
 }
 
 function cardLabel(option: OptionItem, index: number) {
@@ -106,19 +115,22 @@ function onDblClick(option: OptionItem) {
           v-for="(option, index) in cards"
           :key="`${index}-${String(option.value)}`"
           class="vamis-list-select__item"
-          :class="{
-            'is-active': !isStatic && isActive(option),
-            'is-disabled': !isStatic && (!!option.disabled || locked),
-            'is-custom': !!schemaItem(option),
-            'is-static': isStatic,
-          }"
+          :class="[
+            resolveClassName(schema.itemClassName, data),
+            {
+              'is-active': !isStatic && isActive(option),
+              'is-disabled': !isStatic && (!!option.disabled || locked),
+              'is-custom': !!schemaItem(option),
+              'is-static': isStatic,
+            },
+          ]"
           @click="isStatic ? undefined : onClick($event, option)"
           @dblclick="isStatic ? undefined : onDblClick(option)"
         >
           <SchemaRenderer
             v-if="cardNode(option)"
             :schema="cardNode(option)!"
-            :extra-data="option"
+            :extra-data="cardExtraData(option)"
             :disabled="isStatic || locked || !!option.disabled"
           />
           <template v-else>

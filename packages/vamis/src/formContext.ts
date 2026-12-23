@@ -12,13 +12,14 @@ import {
   applyPipeIn,
   applyPipeOut,
   createFormItemLazyWrite,
+  FieldValueOverrideKey,
   getByPath,
   useData,
   useEnv,
   useScope,
   useValueHost,
 } from '@vamis/core'
-import type { FormHorizontal, NodeState, SchemaObject } from '@vamis/core'
+import type { FieldValueOverride, FormHorizontal, NodeState, SchemaObject } from '@vamis/core'
 import type { ChangeReason, PlainObject } from '@vamis/core'
 
 export interface FormContext {
@@ -144,6 +145,7 @@ export function useFieldValue(schema?: MaybeRefOrGetter<SchemaObject | undefined
   const env = useEnv()
   const host = useValueHost()
   const scope = useScope()
+  const valueOverride = inject(FieldValueOverrideKey, undefined)
   const tick = ref(0)
   const lazy =
     form?.registerFlushHook &&
@@ -201,10 +203,17 @@ export function useFieldValue(schema?: MaybeRefOrGetter<SchemaObject | undefined
     return String(raw.name) === name ? raw : undefined
   }
 
+  function ownOverride(name: string): FieldValueOverride | undefined {
+    const own = ownSchema(name)
+    const override = valueOverride?.value
+    return own && override?.active ? override : undefined
+  }
+
   return {
     getValue(name) {
-      const value = base.getValue(name)
       const own = ownSchema(name)
+      const override = ownOverride(name)
+      const value = override ? override.value : base.getValue(name)
       if (!own || own.pipeIn == null) return value
       return applyPipeIn(own, value, {
         store: form?.store,
@@ -213,9 +222,11 @@ export function useFieldValue(schema?: MaybeRefOrGetter<SchemaObject | undefined
       })
     },
     setValue(name, value, reason = 'action') {
+      const override = ownOverride(name)
       const own = ownSchema(name)
+      const oldValue = base.getValue(name)
+      override?.clear()
       if (own && own.pipeOut != null) {
-        const oldValue = base.getValue(name)
         value = applyPipeOut(own, value, oldValue, {
           data: data.value,
           trusted: env?.trusted === true,

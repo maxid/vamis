@@ -5,7 +5,7 @@ outline: deep
 
 # InputFile 文件上传
 
-::: info 实现进度 94% · 进行中
+::: info 实现进度 95% · 进行中
 主路径已对齐：`receiver` POST form-data、默认 `autoUpload`、`accept` / `maxSize` / 多选 `joinValues`、`asBlob` / `asBase64`、拖拽、分片 start/chunk/finish、`change` / `success` / `fail` / `remove`、`clear`。Form submit 会等待 pending 上传，上传失败时阻止提交；InputImage 复用同一门控。深色 / 375px 与浏览器属性已按 Amis 核过；缺 `themeCss`。
 :::
 
@@ -456,5 +456,5 @@ body:
 - `maxSize` 文案按 Amis `prettyBytes` 输出（`1 MB`，不补 `.0`）；文件项 tooltip 走共享 `data-tooltip`（top，light + 箭头 + 12px 内容，错误态标红；深色底走画布色，箭头 1px 描边为 Vamis 优化），原生 `input[type=file]` 用 `hidden` 对齐 `display:none`。
 - `accept` 源码默认是空串（任意类型），与文档表里的 `text/plain` 不一致；本页按源码。
 - `themeCss` 未接。
-- 提交时若仍有 `pending` 文件，会像 Amis 一样自动开始上传并等待队列完成；失败文件会阻止 Form 提交。外部独立 validate 动作目前仍只做同步规则校验。
+- 提交时若仍有 `pending` 文件，会像 Amis 一样自动开始上传并等待队列完成；失败文件会阻止 Form 提交。独立 `validateFormItem` 动作现在会 await 组件 `validateControl`（等待上传队列、检查失败项），结果写入 `validateFormItemResult`；双站异步失败实测：Amis 6.13 `CmptAction.ts` 把 error 字符串折成 boolean 后回 `error:""`，Vamis 返回实际上传错误「上传失败」（增强，见验证规格差异表）。余 `themeCss`（全局）。
 - 剪切板粘贴文件未接。

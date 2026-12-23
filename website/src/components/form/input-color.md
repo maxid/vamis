@@ -5,7 +5,7 @@ outline: deep
 
 # InputColor 颜色选择器
 
-::: warning 实现进度 70% · 进行中
+::: warning 实现进度 80% · 进行中
 色盘触发器、默认预设、`presetColors`、`format`（hex / rgba / hexa）和清除已接。完整 Sketch 取色器和移动端底栏还未对齐。
 :::
 
@@ -150,4 +150,5 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：触发器、预设色、`format` 和清除已接。弹出层还不是 Amis 的 Sketch 取色器，移动端也还不是底栏。
+- 触发器对齐 Amis ColorPicker 盒模型（padding 4×10、16px 预览、输入、清除、箭头 16×10），弹出层按 react-color SketchPicker DOM / 内联样式复刻：220×289.5（hex）、303.5（rgba/hexa），平面 200×150、色相条、透明度条、Hex/RGB/A 字段与 15/自定义预设；空值默认黑、HSV 保留浮点避免 RGB ±1 漂移、字段 content-box、`.sketch-picker` 阴影按 Amis 覆盖。
+- 移动端用 `VamisPopUp` 500px 底栏 + 草稿：Sketch 占满底栏（`width:auto`、flex 撑满高）、预设 18px/间距 16×10，确认才写字段、取消还原草稿。桌面 / 375 × 浅 / 深双站截图与盒模型证据见验证规格。余 `themeCss`（全局）；react-color 字段拖拽等非主路径交互未复刻。

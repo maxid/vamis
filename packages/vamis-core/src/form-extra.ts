@@ -70,6 +70,21 @@ export function inputKvPipeOut(
   return obj
 }
 
+/** 对齐 Amis `InputArray`：input-array 是 `flat` / `multiple` / `multiLine:false` 的 Combo，仅接受首个 items。 */
+export function inputArrayComboSchema(schema: SchemaObject): SchemaObject {
+  const raw = schema.items !== undefined ? schema.items : schema.item
+  const list = raw == null ? [] : Array.isArray(raw) ? raw : [raw]
+  const items = list.length > 1 ? list.slice(0, 1) : list
+  return {
+    ...schema,
+    type: 'combo',
+    flat: true,
+    multiple: true,
+    multiLine: false,
+    items,
+  }
+}
+
 export function inputKvComboSchema(schema: SchemaObject): SchemaObject {
   let cachedValue: unknown
   let cachedRows: KvRow[] | null = null
@@ -119,10 +134,9 @@ export function inputKvComboSchema(schema: SchemaObject): SchemaObject {
       })
       cachedValue = obj
       cachedRows = Array.isArray(value)
-        ? value.map((item) => {
-            const row = item && typeof item === 'object' ? item as Record<string, unknown> : {}
-            return { key: String(row.key ?? ''), value: row.value ?? '' }
-          })
+        ? value
+            .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object' && !Array.isArray(item))
+            .map((item) => ({ ...item }) as unknown as KvRow)
         : []
       return obj
     },

@@ -5,7 +5,7 @@ outline: deep
 
 # InputKV 键值对
 
-::: info 实现进度 80% · 进行中
+::: info 实现进度 85% · 进行中
 文档各节已对过：`valueType: input-number` 是数字框，`valueSchema` / `keySchema` 是下拉，`draggable: false` 不画手柄，占位符会换成「属性 / 值」。重复 Key 标「当前值不唯一」。add / delete 的事件载荷还没单测。
 :::
 
@@ -233,4 +233,4 @@ key 只能是字符串，因此输入格式是 `input-text`，但 value 格式�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 文档主路径各节已按 Combo 对过。add / delete 事件载荷还没单测。
+- 文档主路径各节已按 Combo 对过。add / delete 事件载荷已双站核对并补 SDK 回归：`add` 在插入前派发（`value` 为新增前数组），`delete` 带 `key` / `item` / `value`，可 `preventDefault` 阻止；空新增行在事件载荷里保持 `{}`（对齐 Amis pipeIn 缓存原始数组）。余 `themeCss`（全局）。

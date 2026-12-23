@@ -5,7 +5,7 @@ outline: deep
 
 # InputText 输入框
 
-::: info 实现进度 94% · 进行中
+::: info 实现进度 95% · 进行中
 主路径已对齐 Amis：`addOn`、`clearable` / 计数 / 边框 / 前缀后缀 / 事件动作、`readOnly` 与 IME 合成态。选择器建议贴输入框走 `VamisOverlay`（窄屏也是，边打边滤）；本地检索按 CONTAINS 排序并高亮匹配，多选可「新增：」；`autoComplete` 不再本地过滤。`input-password` 默认 `revealPassword` 显隐钮（`review` / `encrypt`），也支持同名组件动作。缺 `themeCss`。
 :::
 
@@ -560,3 +560,4 @@ body:
 - `readOnly` 使用原生 readonly 和 Amis 的 `is-disabled` 皮，但保留密码显隐钮。中文输入法 composition 期间不写表单，`compositionend` 后一次提交。
 - 焦点环走 token `box-shadow`，不搬 `.cxd-TextControl`。
 - 「不同边框风格」半边框示例 `inputControlClassName` 用 `bg-muted`（浅/深都跟主题），不用 Amis 的 `bg-gray-100`（固定 `#f3f4f6`，深色会变成白底）。无边框 `nativeInputClassName` 用 `focus:text-primary`，不用 Amis 的 `focus:text-indigo-700`（写死靛色，不跟 6 色）。
+- `creatable:false` 单选聚焦且未输入筛选时仍显示 `TextControl-value`（draft 为空），双站注入实测值盒 `51.36×21` 对齐、输入值均为空；焦点 3px glow 为 Vamis 既有全局样式。

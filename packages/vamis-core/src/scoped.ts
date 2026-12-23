@@ -16,7 +16,9 @@ export interface ScopedComponent {
   validate?(): boolean | Promise<boolean>
   validateAsync?(extraRequired?: string[]): Promise<boolean>
   validateItem?(name: string): { error: string; value: unknown }
-  validateFormItem?(): { error: string; value: unknown }
+  validateFormItem?(): { error: string; value: unknown } | Promise<{ error: string; value: unknown }>
+  /** 组件自身的表单项校验（Amis `component.validate()`）：InputFile 等待/检查上传队列。 */
+  validateControl?(): boolean | string | Promise<boolean | string>
   getErrors?(): Record<string, string>
   clearErrors?(): void
   type?: string

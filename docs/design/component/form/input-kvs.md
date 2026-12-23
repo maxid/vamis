@@ -1,6 +1,6 @@
 # InputKVS 键值组 · `input-kvs` 设计
 
-> 状态：**进行中 80%** · 复杂度：**XL 特重**
+> 状态：**进行中 85%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-kvs) · Amis：`/zh-CN/components/form/input-kvs`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -91,3 +91,5 @@ key 唯一/类型/拖拽/批量/事件动作/深色。
 ---
 
 返回 [组件设计索引](../README.md)
+
+> 2026-12-23 输入控件中段收口：状态 85%。改动、双站截图/计算样式证据与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-input-mid-todo-verify.md)。
