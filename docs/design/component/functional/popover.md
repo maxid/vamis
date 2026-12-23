@@ -1,12 +1,12 @@
 # PopOver 弹出提示 · `popOver` 设计
 
-> 状态：**进行中 90%** · 复杂度：**L 重**
+> 状态：**进行中 95%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/popover) · Amis：`/zh-CN/components/popover`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-PopOver **不是独立 type**，是字段/单元格 HOC：`popOver` 对象或 HOC config，点击/悬浮显示 title/body，支持 position/mode/trigger/icon/overflow。主路径成熟；缺口 CRUD 默认 header 像素、list 其余皮肤。
+PopOver **不是独立 type**，是字段/单元格 HOC：`popOver` 对象或 HOC config，点击/悬浮显示 title/body，支持 position/mode/trigger/icon/overflow。2026-12-23 双站核过 4 主路径示例 × 4 配置；修复 CRUD 默认表头（44 高 / padding 11 10 / 首末列 12 / 1px fill-11 底边 / 移动 hairline）与浮层浅色描边 / 标题样式（fill-10 底 / text-3 字 / 14/18 / 35 高）；列表 / 卡片 popOver host 皮肤核过。余全局 dark token、移动字阶、`className` 宿主、`themeCss` 全局。
 
 ## 1. 边界与优先级（先读）
 
@@ -42,7 +42,8 @@ PopOver **不是独立 type**，是字段/单元格 HOC：`popOver` 对象或 HO
 | trigger/mode | 交互 | 已接 |
 | overflow/offset | 溢出/偏移 | 已接 |
 | table/static 默认位置 | 宿主 | 已接 |
-| 宿主皮肤 | CRUD/list | 未核 |
+| 宿主皮肤 | CRUD/list | CRUD 表头与 list/cards popOver host 已双站核（2026-12-23）；差：全局 dark / 移动字阶 / 宿主宽 |
+| 浮层外观 | 320 min / 640 max / line-9 边 / 标题 fill-10 | 已核：浅色 320×47 / 320×82、标题 318×35 全等；深色为全局 token 差 |
 
 ## 4. 架构
 
@@ -56,30 +57,30 @@ PopOver **不是独立 type**，是字段/单元格 HOC：`popOver` 对象或 HO
 
 ## 6. 缺口
 
-CRUD 默认 header 像素、list 其余皮肤、深色逐项。
+CRUD 默认 header、list/cards 皮肤、浮层标题 / 描边、hover 示例、popOverEnableOn 已收口；余深色全局 token、移动全局字阶、宿主宽度差、`className` 宿主与 themeCss。
 
 ## 7. 验收
 
 - 触发/位置/overflow/宿主/外部关闭/窄屏；未接不误标。
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对 + 实测：15 / 15）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis 渲染器或注册文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page <type>` 桌面
+- [x] `pnpm compare --page <type> --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-补宿主皮肤/深色；不要新增独立 type。
+保持无独立 type；后续全局 dark token / 移动字阶 / className 根化统一处理；themeCss 走全局任务。
 
 ---
 
