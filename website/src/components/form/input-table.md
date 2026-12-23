@@ -348,6 +348,46 @@ outline: deep
 }
 ```
 
+### 跨层 Action 增行
+
+`add` / `addItem` 走共享动作宿主 `runAction → doAction`，不另写分支。`target` / `componentName` 沿当前 scope 链向上查表格 `name`，`componentId` 走全树按 `id` 查；表格在哪个表单域，就写回哪个表单（InputTable 自己的 `useFieldValue`）。按钮可以放在同一 Form 的 `actions`、Dialog 浮层里，或 Table 行作用域里（行 scope 的父链仍是 Form scope）：
+
+```schema: scope="body"
+{
+  "type": "form",
+  "name": "scopeAddForm",
+  "data": {
+    "table": [
+      { "a": "a1", "b": "b1" }
+    ]
+  },
+  "body": [
+    {
+      "type": "input-table",
+      "name": "table",
+      "needConfirm": false,
+      "columns": [
+        { "name": "a", "label": "A" },
+        { "name": "b", "label": "B" }
+      ]
+    },
+    {
+      "type": "button",
+      "label": "弹框里新增一行",
+      "actionType": "dialog",
+      "dialog": {
+        "title": "新增一行",
+        "body": [
+          { "type": "button", "label": "新增", "target": "table", "actionType": "add" }
+        ]
+      }
+    }
+  ]
+}
+```
+
+`addable: false` 时 `add` 动作会被拦下；`addApi` / `payload` 的写入结果与按钮触发的 `add` 一致（见上）。
+
 ## 可编辑内容
 
 > 这是合并写法，以前请用后面提到的 quickEdit
@@ -2929,3 +2969,4 @@ outline: deep
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：能行内编辑，单元格 `radio` 支持整列互斥；无 type 列按 quickEdit 推断；`addable` / `removable` / `editable` 与显式 operation 列合并。`needConfirm` 对新增和已有行都走草稿，确认才写表单；`addApi` / `updateApi` / `deleteApi` 失败不 persist。行内校验、min/max、列 unique、稳定行 key 已接。公开动作 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag` 已接。`perPage` 分页与扁平拖拽已接。内层套 `.vamis-table-wrap`：默认列宽拖拽（thead 不建 stacking、序号 50px + resizer、拖后保持 auto + col min-width）、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽、`rowClick` 家族与 Table `deferApi` 子行懒加载已接。Combo 单元格走 Combo / FormItem 自己的盒模型吃满剩余列宽，内层输入保留 `--form-item-gap`，不再给表格写一套 Combo CSS。确认态无 type 列走 PlainField（空值 `-`），不再用 FormItem static 撑高行。桌面 / 移动 **8/48**（P0 0，40 条为探针噪声）；逐章节双站已核，剩余为全局 helper 色差（`bg-success` 走 `--success`）。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- `按钮触发新增行` / `payload` 两段与 Amis 6.13.0 `docs/zh-CN/components/form/input-table.md` 同名章节逐字段一致（`target` + `actionType: add`、`payload`）；新增的 `跨层 Action 增行` 是 Vamis 活示例（Amis 文档没有 Dialog 跨层 `add` 示例），行为走共享 `runAction → doAction`，已用 core / SDK 回归与真实浏览器双站核过。

@@ -35,11 +35,20 @@ export { registerAction, getAction, unregisterAction } from './registry'
 
 type LoopFlow = { status: 'normal' | 'break' | 'continue' }
 
+/** CRUD 行内动作的当前页导航上下文（Amis CRUD.handleAction 的 index / items）。 */
+export interface ActionRowNav {
+  items: PlainObject[]
+  index: number
+  /** CRUD 层数据（不含行字段）；操作并下一个重开浮层时作为底。 */
+  baseData?: PlainObject
+}
+
 export interface ActionContext {
   env: RendererEnv
   data: PlainObject
   scoped?: ScopedContext
   overlay?: OverlayApi
+  rowNav?: ActionRowNav
   loading?: {
     begin(actionType?: string): {
       end(): void
@@ -412,8 +421,12 @@ export async function runAction(action: ActionSchema, ctx: ActionContext): Promi
   let actionResult: unknown = true
   try {
     // 对齐 Amis runActions：找不到内置动作时走组件专有 doAction（preview / zoom / … + componentId）。
-    if (handler) actionResult = await handler(action, ctx)
-    else {
+    if (handler) {
+      actionResult = await handler(action, ctx)
+      // Amis Dialog/Drawer.handleAction 的兜底分支：通用动作跑完再按 close 关当前层 / 指定名字。
+      // 自己管 close 的动作（ajax / submit / close / dialog / next …）不在这里重复关。
+      if (action.close && !CLOSE_MANAGED_ACTIONS.has(type)) closeAfterAction(action, ctx)
+    } else {
       actionResult = await runComponentAction(action, ctx)
       if (action.close) closeAfterAction(action, ctx)
       if (type && actionResult === false && !action.close) {
@@ -540,7 +553,11 @@ function closeAfterAction(action: ActionSchema, ctx: ActionContext) {
     else ctx.overlay?.closeDrawer()
     return
   }
-  ctx.overlay?.closeById(filterTpl(String(action.close), actionData(action, ctx)))
+  const target = filterTpl(String(action.close), actionData(action, ctx))
+  // 对齐 Amis Dialog.handleAction → closeTarget → scoped.close(name)：走共享 scope 链，
+  // 关闭注册的祖先 Dialog / Drawer（连同其上嵌套层）；无注册项时回退 overlay 帧名匹配。
+  const closed = ctx.scoped?.close?.(target)
+  if (!closed) ctx.overlay?.closeById(target)
 }
 
 async function reloadAfterAction(action: ActionSchema, data: PlainObject, ctx: ActionContext) {
@@ -639,6 +656,177 @@ async function runComponentAction(action: ActionSchema, ctx: ActionContext): Pro
     found = true
   }
   return found
+}
+
+/** 自己负责 close 语义的动作：不要在 handler 返回后再关一次。 */
+const CLOSE_MANAGED_ACTIONS = new Set([
+  'ajax', 'download', 'submit', 'confirm', 'confirmDialog',
+  'close', 'cancel', 'closeDialog', 'closeDrawer',
+  'dialog', 'drawer', 'reset', 'clear', 'clear-and-submit', 'reset-and-submit',
+  'reload', 'next', 'prev',
+])
+
+
+interface OverlayNavMeta {
+  kind: 'dialog' | 'drawer'
+  items: PlainObject[]
+  index: number
+  hasNext: boolean
+  hasPrev: boolean
+  nextIndex: number
+  prevIndex: number
+  nextCondition?: unknown
+  action: ActionSchema
+  schema: SchemaObject
+  baseData: PlainObject
+  scoped?: ScopedContext
+  openData: PlainObject
+}
+
+/** nextCondition 缺省 true；字符串 / 布尔按当前候选行求值。 */
+function nextConditionPass(condition: unknown, rowData: PlainObject): boolean {
+  if (condition == null || condition === '') return true
+  if (typeof condition === 'boolean') return condition
+  return truthyFlag(condition, rowData)
+}
+
+/** 从 from 起沿 direction 找下一条满足 nextCondition 的行（默认相邻行）。 */
+function findNavIndex(
+  items: PlainObject[],
+  from: number,
+  direction: 1 | -1,
+  condition: unknown,
+): number {
+  for (let i = from + direction; i >= 0 && i < items.length; i += direction) {
+    if (nextConditionPass(condition, { ...(items[i] || {}), index: i })) return i
+  }
+  return -1
+}
+
+function navOpenData(
+  meta: Pick<OverlayNavMeta, 'items' | 'baseData' | 'nextCondition' | 'action'>,
+  index: number,
+): { openData: PlainObject; hasNext: boolean; hasPrev: boolean; nextIndex: number; prevIndex: number } {
+  const items = meta.items
+  const row = items[index] || {}
+  const base: PlainObject = {
+    ...(meta.baseData || {}),
+    ...row,
+    index,
+  }
+  const next = findNavIndex(items, index, 1, meta.nextCondition)
+  const hasNext = next >= 0
+  const hasPrev = index > 0
+  const prevIndex = hasPrev ? index - 1 : -1
+  const navFields = {
+    hasNext,
+    nextIndex: hasNext ? next : index + 1,
+    hasPrev,
+    prevIndex,
+  }
+  const mappedExtra =
+    meta.action.data && typeof meta.action.data === 'object' && !Array.isArray(meta.action.data)
+      ? dataMapping(meta.action.data, { ...base, ...navFields }) as PlainObject
+      : {}
+  return {
+    openData: { ...base, ...navFields, ...mappedExtra },
+    hasNext,
+    hasPrev,
+    nextIndex: hasNext ? next : -1,
+    prevIndex,
+  }
+}
+
+/**
+ * Amis CRUD.handleAction 的 `actionType: 'dialog'` 分支：给弹框数据补
+ * index / hasNext / nextIndex / hasPrev / prevIndex，并挂上 next / prev 重开所需的上下文。
+ * nextCondition 过滤“下一条数据”（Amis 6.13.0 只声明未实现，语义按官方文档补）。
+ */
+function withRowNav(
+  action: ActionSchema,
+  ctx: ActionContext,
+  kind: 'dialog' | 'drawer',
+  schema: SchemaObject,
+  mapped: PlainObject,
+): { data: PlainObject; meta?: OverlayNavMeta } {
+  const rowNav = ctx.rowNav
+  if (!rowNav || !Array.isArray(rowNav.items) || rowNav.index < 0 || rowNav.index >= rowNav.items.length) {
+    return { data: mapped }
+  }
+  const baseData = rowNav.baseData ? { ...rowNav.baseData } : {}
+  const seed: Pick<OverlayNavMeta, 'items' | 'baseData' | 'nextCondition' | 'action'> = {
+    items: rowNav.items,
+    baseData,
+    nextCondition: action.nextCondition,
+    action,
+  }
+  const computed = navOpenData(seed, rowNav.index)
+  const data = { ...mapped, ...computed.openData }
+  const meta: OverlayNavMeta = {
+    ...seed,
+    kind,
+    index: rowNav.index,
+    hasNext: computed.hasNext,
+    hasPrev: computed.hasPrev,
+    nextIndex: computed.nextIndex,
+    prevIndex: computed.prevIndex,
+    schema,
+    scoped: ctx.scoped,
+    openData: data,
+  }
+  return { data, meta }
+}
+
+/**
+ * `actionType: 'next' | 'prev'`：对齐 Amis Dialog.handleAction → CRUD.handleChildFinished，
+ * 关掉当前层后用相邻 / nextCondition 命中的下一行重开同一个弹框。
+ * `type: 'submit'` 时先提交当前弹框表单，校验失败不导航。
+ */
+async function navigateOverlay(
+  direction: 1 | -1,
+  action: ActionSchema,
+  ctx: ActionContext,
+): Promise<boolean> {
+  const overlay = ctx.overlay
+  const top = overlay?.getTopLayerMeta?.()
+  const meta = top?.meta as OverlayNavMeta | undefined
+  if (!overlay || !top || !meta || !Array.isArray(meta.items)) return false
+  if (action.type === 'submit') {
+    if (overlay.submitDialogFormResult) {
+      const result = await overlay.submitDialogFormResult(false)
+      if (result.found && !result.ok) return false
+    } else if (overlay.submitDialogForm) {
+      await overlay.submitDialogForm()
+    }
+  }
+  const targetIndex = direction > 0 ? meta.nextIndex : meta.prevIndex
+  overlay.closeByKey?.(top.key)
+  if (targetIndex == null || targetIndex < 0 || targetIndex >= meta.items.length) return true
+  const seed: Pick<OverlayNavMeta, 'items' | 'baseData' | 'nextCondition' | 'action'> = {
+    items: meta.items,
+    baseData: meta.baseData,
+    nextCondition: meta.nextCondition,
+    action: meta.action,
+  }
+  const computed = navOpenData(seed, targetIndex)
+  const nextMeta: OverlayNavMeta = {
+    ...seed,
+    kind: meta.kind,
+    index: targetIndex,
+    hasNext: computed.hasNext,
+    hasPrev: computed.hasPrev,
+    nextIndex: computed.nextIndex,
+    prevIndex: computed.prevIndex,
+    schema: meta.schema,
+    scoped: meta.scoped,
+    openData: computed.openData,
+  }
+  if (meta.kind === 'dialog') {
+    void overlay.openDialog(meta.schema, computed.openData, meta.scoped, nextMeta as unknown as PlainObject)
+  } else {
+    void overlay.openDrawer(meta.schema, computed.openData, meta.scoped, nextMeta as unknown as PlainObject)
+  }
+  return true
 }
 
 let builtins = false
@@ -835,14 +1023,19 @@ function registerBuiltinActions() {
       action.dataMergeMode === 'override',
       data,
     )
+    // Amis Dialog.handleAction reload 分支：reload 完按 close 关层。
+    if (action.close) closeAfterAction(action, ctx)
   })
 
   registerAction('dialog', async (action, ctx) => {
     const dialog = (action.dialog || action.args?.dialog || action) as SchemaObject
-    const data = actionData(action, ctx)
-    const pending = ctx.scoped
-      ? ctx.overlay?.openDialog(dialog, data, ctx.scoped)
-      : ctx.overlay?.openDialog(dialog, data)
+    const nav = withRowNav(action, ctx, 'dialog', dialog, actionData(action, ctx))
+    const pending = ctx.overlay?.openDialog(
+      dialog,
+      nav.data,
+      ctx.scoped,
+      nav.meta as unknown as PlainObject | undefined,
+    )
     if (!action.waitForAction || !pending) return
     const value = await pending
     const confirmed = value !== false
@@ -856,10 +1049,13 @@ function registerBuiltinActions() {
 
   registerAction('drawer', async (action, ctx) => {
     const drawer = (action.drawer || action.args?.drawer || action) as SchemaObject
-    const data = actionData(action, ctx)
-    const pending = ctx.scoped
-      ? ctx.overlay?.openDrawer(drawer, data, ctx.scoped)
-      : ctx.overlay?.openDrawer(drawer, data)
+    const nav = withRowNav(action, ctx, 'drawer', drawer, actionData(action, ctx))
+    const pending = ctx.overlay?.openDrawer(
+      drawer,
+      nav.data,
+      ctx.scoped,
+      nav.meta as unknown as PlainObject | undefined,
+    )
     if (!action.waitForAction || !pending) return
     const value = await pending
     const confirmed = value !== false
@@ -880,6 +1076,12 @@ function registerBuiltinActions() {
     const id = action.componentId
     if (id) ctx.overlay?.closeById(String(id))
     else ctx.overlay?.closeDrawer()
+  })
+  registerAction('next', async (action, ctx) => {
+    await navigateOverlay(1, action, ctx)
+  })
+  registerAction('prev', async (action, ctx) => {
+    await navigateOverlay(-1, action, ctx)
   })
   registerAction('cancel', async (_action, ctx) => {
     const top = topOverlay(ctx)

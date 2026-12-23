@@ -52,6 +52,7 @@ import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
 import { useActionLoading } from '../actionLoadingContext'
+import { useCrudHost } from './data/crudHost'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -66,6 +67,7 @@ const scope = useScope()
 const overlay = useOverlay()
 const actionLoading = useActionLoading()
 const form = useFormApi()
+const crudHost = useCrudHost()
 const isMenuItem = useDropdownMenuItem()
 const isCardAction = computed(() => props.schema.__cardAction === true)
 const tipOpen = ref(false)
@@ -159,6 +161,16 @@ function restoreCountDown() {
   tickCountDown()
 }
 
+function rowNav() {
+  if (!crudHost?.getItems) return undefined
+  const items = crudHost.getItems()
+  if (!Array.isArray(items) || !items.length) return undefined
+  const row = data.value || {}
+  const index = crudHost.getRowIndex ? crudHost.getRowIndex(row) : items.indexOf(row)
+  if (index < 0) return undefined
+  return { items, index, baseData: crudHost.getData?.() || {} }
+}
+
 function makeCtx(native?: Event, type = 'click') {
   const event = createVamisEvent(type, data.value, native || { type })
   return {
@@ -170,6 +182,7 @@ function makeCtx(native?: Event, type = 'click') {
     form,
     scope: scope.value,
     event,
+    rowNav: rowNav(),
   }
 }
 

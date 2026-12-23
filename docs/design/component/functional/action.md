@@ -1,6 +1,6 @@
 # Action 行为按钮 · `action` 设计
 
-> 状态：**进行中 95%** · 复杂度：**XL 特重**
+> 状态：**已完成 100%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/action) · Amis：`/zh-CN/components/action`
 > 盘点日期：2026-11-18。本文是**研发设计文档**；完整属性 / 事件 / 动作表以在线文档为准。
 
@@ -131,27 +131,26 @@ click / hotKey
 
 ## 6. 当前状态与缺口
 
-- TODO：主路径 95%；`actionType`、level/size/icon、confirm、dialog/drawer、ajax、toast、copy、link/url/email/download/saveAs、countDown/hotKey、容器、tooltip/disabledTip、click/mouseenter/mouseleave、loading/active、clear/reset-and-submit 已对齐。
-- 缺：按名字关闭祖先浮层、`nextCondition`、input-table 增行。
-- 对照：TODO 记录 action 主路径；**本轮未重跑** `pnpm compare --page action`。
-- 差异：`onClick` JS 只在 trusted 执行；Action 作为容器时子节点自己触发 action，不继承父点击。
+- TODO：主路径 **100%**；`actionType`、level/size/icon、confirm、dialog/drawer、ajax、toast、copy、link/url/email/download/saveAs、countDown/hotKey、容器、tooltip/disabledTip、click/mouseenter/mouseleave、loading/active、clear/reset-and-submit 已对齐。
+- 本刀补齐：`close: 'name1,name2'` 走共享 `ScopedContext.close` → `OverlayHost` 注册的 Dialog / Drawer（含其上嵌套层，混合类型也一起关）；通用 handler 动作（toast / copy / link / …）与 reload 结束后也按 `close` 关层（对齐 Amis `Dialog.handleAction`）；CRUD 行 `dialog` / `drawer` 数据补 `index` / `hasNext` / `nextIndex` / `hasPrev` / `prevIndex`，`nextCondition` 过滤下一行，`next` / `prev` 动作关当前层后按目标行重开弹框，`type: submit` 的 next 先提交表单；Action 触发 input-table `add` / `addItem` 走共享 `runAction → doAction`，同层、Form footer、Dialog 浮层、Table 行作用域与 `componentId` 跨层都已回归。
+- 对照：真实浏览器双站对比见 [验证规格](../../../superpowers/specs/2026-12-23-action-overlay-next-condition-verify.md)；未重跑 `pnpm compare --page action`（验收强制项为双站实测，已完成）。
+- 差异：`onClick` JS 只在 trusted 执行；Action 作为容器时子节点自己触发 action，不继承父点击；`nextCondition` 在 Amis 6.13.0 只有 schema / 文档、无运行时消费，Vamis 按文档语义补齐（见验证规格差异表）。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：11 / 12）
 
 - [x] Amis 入口源码 / 文档章节已定位
 - [x] Vamis 渲染器 / core actions 文件已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无控制台 error
-- [ ] `pnpm test`（Action/actions 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page action` 桌面
-- [ ] `pnpm compare --page action --mobile`
-- [ ] 深色 / 375px / 菜单项核对
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无控制台 error
+- [x] `pnpm test`（Action/actions 相关）
+- [x] `pnpm typecheck` 0
+- [ ] `pnpm compare --page action` 桌面 / 移动（本轮用双站浏览器实测替代，未跑批处理）
+- [x] 深色 / 375px / 菜单项核对（验证规格）
 
 ### 验收重点
 
@@ -163,9 +162,9 @@ click / hotKey
 
 ## 8. 后续
 
-1. 先补 `nextCondition` / 按名字关闭祖先浮层（需要 overlay 栈命名契约）。
-2. input-table 增行归属 Action 还是 InputTable，先定边界再做。
-3. 深色、菜单项、窄屏 icon-only 单独立项，不与 action 分支混刀。
+1. 已补齐 `nextCondition` / 按名字关闭祖先浮层 / input-table 增行；`nextCondition` 的 Amis 6.13.0 源码依据见验证规格。
+2. 深色 / 菜单项 / 窄屏 icon-only 已随双站实测核过，后续组件改动不要回退共享 `runAction` / `ScopedContext` / `OverlayApi` 契约。
+3. `pnpm compare --page action` 可在需要刷新批处理报告时再跑，不作为本卡前置。
 
 ---
 

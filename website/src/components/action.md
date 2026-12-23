@@ -5,8 +5,8 @@ outline: deep
 
 # Action 行为按钮
 
-::: info 实现进度 95% · 进行中
-文档主路径已对齐：`actionType`、`level` / `primary`、`size`、`icon` / 空 label 正方形 `iconOnly`、`confirmText` / `confirmTitle`、dialog / drawer / ajax（含 `redirect` / `feedback`）/ toast / copy（含 `copyFormat`）/ link / url（含 `blank`）/ email / download / saveAs、`countDown` / `hotKey`、Action 当容器、`tooltip` / `disabledTip`（字符串或 TooltipObject）/ `tooltipPlacement`、`loading` / `loadingOn`、`active` / `activeLevel`、`clear` / `clear-and-submit` / `reset-and-submit`。按钮 `secondary` / `dark` / `light` 与尺寸阶梯已按 cxd 像素转写；无文案图标按钮默认 32×32。缺控制流 `switch` / `loop` / `parallel`（D4 P1）、按名字关祖先浮层、`nextCondition`、input-table 增行。
+::: info 实现进度 100% · 已完成
+文档主路径已对齐：`actionType`、`level` / `primary`、`size`、`icon` / 空 label 正方形 `iconOnly`、`confirmText` / `confirmTitle`、dialog / drawer / ajax（含 `redirect` / `feedback`）/ toast / copy（含 `copyFormat`）/ link / url（含 `blank`）/ email / download / saveAs、`countDown` / `hotKey`、Action 当容器、`tooltip` / `disabledTip`（字符串或 TooltipObject）/ `tooltipPlacement`、`loading` / `loadingOn`、`active` / `activeLevel`、`clear` / `clear-and-submit` / `reset-and-submit`。按钮 `secondary` / `dark` / `light` 与尺寸阶梯已按 cxd 像素转写；无文案图标按钮默认 32×32。控制流 `switch` / `loop` / `parallel` 已接；按名字关闭祖先 Dialog / Drawer（`close: 'name1,name2'`）、`nextCondition` 与 CRUD 操作并下一个（`next` / `prev`）、Action 触发 input-table 增行（`add` / `addItem`）已补齐并双站核过。
 :::
 
 Action 是触发页面行为的主要方法。`type: action` 与别名 `button` / `submit` / `reset` 同一渲染器。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -312,6 +312,92 @@ drawer:
   body: 抽屉内容
 ```
 
+### 按名字关闭祖先浮层
+
+`close` 为 `true` 时关闭当前 Dialog / Drawer；为字符串时按 `name` 关闭祖先层（多个名字用逗号分隔），并连同其上嵌套的 Dialog / Drawer 一起关闭——与 Amis `Dialog.handleAction → scoped.close(name)` 一致。按钮放在浮层 `actions` 或浮层 body 里都可以：
+
+```schema: scope="body"
+- type: button
+  label: 打开外层弹框
+  actionType: dialog
+  dialog:
+    name: outer_dialog
+    title: 外层弹框
+    body:
+      - type: button
+        label: 打开内层抽屉
+        actionType: drawer
+        drawer:
+          name: inner_drawer
+          title: 内层抽屉
+          body:
+            - type: button
+              label: 关闭外层弹框
+              close: outer_dialog
+```
+
+`close: dialog_1,drawer_1` 会一次关掉两个命名祖先层；目标不存在时保持当前层不动。`close` 值支持模板表达式，如 `close: "${target}"`。
+
+### 操作并下一个（`nextCondition`）
+
+CRUD 行操作打开 `dialog` / `drawer` 时，弹框数据会带上 `index` / `hasNext` / `nextIndex` / `hasPrev` / `prevIndex`（对齐 Amis CRUD `handleAction`）。`nextCondition` 过滤“下一条数据”：只有满足表达式的下一行才会被 `actionType: next` 打开，缺省为 `true`（相邻下一行）。弹框里的 `next` / `prev` 动作会关闭当前层并用目标行重开同一个弹框；`type: submit` 的 `next` 先校验并提交弹框表单，失败不导航：
+
+```schema: scope="body"
+type: crud
+data:
+  items:
+    - { id: 1, grade: A }
+    - { id: 2, grade: B }
+    - { id: 3, grade: A }
+    - { id: 4, grade: B }
+source: ${items}
+columns:
+  - { name: id, label: ID }
+  - { name: grade, label: Grade }
+  - type: operation
+    label: 操作
+    buttons:
+      - type: button
+        label: 编辑
+        actionType: dialog
+        nextCondition: "this.grade == 'B'"
+        dialog:
+          title: 编辑
+          body:
+            type: form
+            name: nextEditForm
+            body:
+              - { type: input-text, name: grade, label: Grade }
+          actions:
+            - { type: button, label: 上一个, actionType: prev, visibleOn: "this.hasPrev" }
+            - { type: button, label: 下一个, actionType: next, visibleOn: "this.hasNext" }
+            - { type: submit, actionType: next, visibleOn: "this.hasNext", label: 保存并下一个 }
+            - { type: button, label: 关闭, actionType: cancel }
+```
+
+### Action 触发 input-table 增行
+
+在 Action 上写 `actionType: add`（空行）或 `actionType: addItem`（`args.item` / `args.index`），`target` / `componentName` 指定表格 `name`，或 `componentId` 指定表格 `id`。动作走共享 `runAction → doAction`，InputTable 在自己的表单域里写值；按钮可以在同一 Form 的 body / `actions`，也可以在 Dialog 浮层里跨层指回外层表格：
+
+```schema: scope="body"
+type: form
+data:
+  table:
+    - { a: a1, b: b1 }
+body:
+  - type: input-table
+    name: table
+    label: Table
+    needConfirm: false
+    columns:
+      - { name: a, label: A }
+      - { name: b, label: B }
+  - type: button
+    label: Table 新增一行
+    target: table
+    actionType: add
+```
+
 ## 复制文本
 
 ```schema: scope="body"
@@ -502,11 +588,12 @@ tooltip:
 | fileName | `string` | | saveAs 文件名 |
 | blank | `boolean` | `false` | link / url 是否新窗口 |
 | copyFormat | `string` | `text/plain` | 复制格式 |
-| dialog / drawer | Schema | | 弹框 / 抽屉内容 |
+| dialog / drawer | Schema | | 弹框 / 抽屉内容。CRUD 行操作打开时数据带 `index` / `hasNext` / `nextIndex` / `hasPrev` / `prevIndex` |
+| nextCondition | `boolean` / 表达式 | `true` | dialog / drawer 动作：下一条数据的条件，按候选行求值；过滤 `next` 可到达的行 |
 | link / url | `string` | | 跳转 |
 | content / copy | `string` | | 复制文本 |
 | reload | `string` | | 动作结束后刷新目标 `name`；`window` 刷新当前页 |
-| close | `boolean` | | 在浮层 actions 里为 true 时结束后关当前层 |
+| close | `boolean` / `string` | | 在浮层里 `true` 结束后关当前层；字符串按 `name`（逗号分隔）关闭祖先 Dialog / Drawer 及其上嵌套层 |
 | required | `string[]` | | 提交前先校验这些字段 |
 | onClick | `string` | | 仅 `env.trusted` 下编译 |
 | onEvent | `object` | | 见事件表 |
@@ -576,14 +663,20 @@ onEvent:
 
 ## 动作表
 
-文档未列对外组件动作。按钮自己通过 `actionType` 执行行为。
+按钮自己通过 `actionType` 执行行为；其中控制类动作：
+
+| 动作 | 配置 | 说明 |
+|------|------|------|
+| next / prev | `type: submit` 可选 | CRUD 行弹框里切到下一 / 上一行并重开弹框；`next` 受 `nextCondition` 过滤；`submit` 先提交表单 |
+| closeDialog / closeDrawer | `componentId` 可选 | 不写 `componentId` 关当前层；写 `componentId` 关指定层（含其上嵌套层） |
+| add / addItem | `target` / `componentName` / `componentId`、`payload` / `args.item` / `args.index` | 触发 input-table 增行（见上） |
 
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - `onClick` 字符串只在 `env.trusted` 下执行，SDK 默认关。
-- `close` 目前只认 `true` 关当前 dialog / drawer，不按祖先名字关。
-- 控制流 `switch` / `loop` / `parallel` 仍是 D4 P1。
-- `nextCondition`、input-table 增行尚未接。
+- **`nextCondition` 运行时语义**：Amis 6.13.0 只在 core 的 `schema.ts` 声明 `nextCondition`、在 action 文档说明“设置下一条数据的条件，默认为 true”，运行时源码没有消费点（全仓检索仅命中该声明）。Vamis 按文档语义补齐：CRUD 行弹框补 `hasNext` / `nextIndex` / `hasPrev` / `prevIndex` / `index`，`nextCondition` 过滤 `next` 可到达的下一行；`next` / `prev` 按 Amis `CRUD.handleChildFinished` 重开弹框。`prevIndex` 与 Amis 一样取相邻上一行，不受 `nextCondition` 过滤。
+- Amis 示例里的表达式写 `data.hasNext`（Amis `evalExpression` 用 `with(data)`）；Vamis 公式层支持 `this.hasNext` / `hasNext`，不支持 `data.` 前缀，本页活示例统一写 `this.hasNext`（该写法在 Amis 同样有效）。
+- 示例级对标：`基本用法` 与 Amis 6.13.0 `docs/zh-CN/components/action.md` 逐字段一致；Amis 的 `弹框` / `抽屉` 示例 body 是带 `api: /api/mock2/form/saveForm` 的 form，Vamis 对应示例保留静态文案（表单提交见 ajax / Form 页），字段名与结构除 body 简化外一致。`按名字关闭祖先浮层`、`操作并下一个（nextCondition）`、`Action 触发 input-table 增行` 是 Vamis 新增活示例：Amis 文档没有对应活示例（`nextCondition` 仅属性表 + `examples/components/CRUD/JumpNext.jsx`；input-table 的 `按钮触发新增行` 示例已逐字段镜像到 Vamis input-table 页）。
 - `reload: window` 会整页刷新，文档不放活示例。

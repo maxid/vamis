@@ -1,4 +1,4 @@
-import { inject, provide, reactive, type InjectionKey } from 'vue'
+import { inject, markRaw, provide, reactive, type InjectionKey } from 'vue'
 import { getByPath, setByPathCopy } from './scope'
 import type { ScopedContext } from './scoped'
 import type { PlainObject, SchemaObject } from './types'
@@ -12,6 +12,8 @@ export interface OverlayLayerState {
   loading: boolean
   error: string
   scoped?: ScopedContext
+  /** 发起动作带来的导航上下文（CRUD 操作并下一个 / nextCondition）。 */
+  meta?: PlainObject
 }
 
 export interface OverlayState {
@@ -36,18 +38,28 @@ export interface OverlayApi {
     schema: SchemaObject,
     data?: PlainObject,
     scoped?: ScopedContext,
+    meta?: PlainObject,
   ) => Promise<PlainObject | false>
   openDrawer: (
     schema: SchemaObject,
     data?: PlainObject,
     scoped?: ScopedContext,
+    meta?: PlainObject,
   ) => Promise<PlainObject | false>
   closeDialog: (result?: PlainObject | false) => void
   closeDrawer: (result?: PlainObject | false) => void
   closeDialogByKey?: (key: number, result?: PlainObject | false) => void
   closeDrawerByKey?: (key: number, result?: PlainObject | false) => void
+  /** 对齐 Amis `closeDialog(component)` 递归关闭：从该层起连同其上 dialog / drawer 一起关。 */
+  closeByKey?: (key: number, result?: PlainObject | false) => void
   /** 对齐 Amis `scoped.closeById`：关掉指定 id 及其之上的嵌套层。 */
   closeById: (id: string) => void
+  /** 顶层浮层的 key / kind / meta（next / prev 导航读取发起动作的上下文）。 */
+  getTopLayerMeta?: () => {
+    key: number
+    kind: 'dialog' | 'drawer'
+    meta?: PlainObject
+  } | undefined
   close: () => void
   /** 浮层里脱离表单的表单项写回当前层 data。对齐 Amis `Dialog.handleFormChange`。 */
   setValue: (name: string, value: unknown) => void
@@ -78,6 +90,7 @@ interface OverlayFrame {
   loading: boolean
   error: string
   scoped?: ScopedContext
+  meta?: PlainObject
   resolve?: (value: PlainObject | false) => void
   submitForm?: (close?: boolean) => Promise<boolean | void> | boolean | void
   beginFormLoading?: () => () => void
@@ -112,7 +125,9 @@ function layerState(frame: OverlayFrame): OverlayLayerState {
     data: frame.data,
     loading: frame.loading,
     error: frame.error,
-    scoped: frame.scoped,
+    // scope 不能进 reactive：代理后的 components 元素是 Proxy，unregister 的引用比较会失败。
+    scoped: frame.scoped ? markRaw(frame.scoped) : undefined,
+    meta: frame.meta,
   }
 }
 
@@ -155,6 +170,40 @@ export function createOverlay(): OverlayApi {
     return dialogs.find((frame) => frame.key === key) ?? drawers.find((frame) => frame.key === key)
   }
 
+  /**
+   * 关掉指定层及其上所有 dialog / drawer。Amis `closeDialog(component)` 会先递归关掉
+   * 子 dialog / drawer 再关自己；overlay 栈按 key 递增，key 更大的层都在它上面。
+   */
+  function closeFrom(key: number, result?: PlainObject | false): boolean {
+    let matched = false
+    const popAbove = (frames: OverlayFrame[]) => {
+      while (frames.length) {
+        const frame = frames[frames.length - 1]
+        if (frame.key < key) break
+        frames.pop()
+        frame.resolve?.(frame.key === key ? (result === undefined ? false : result) : false)
+        if (frame.key === key) matched = true
+      }
+    }
+    popAbove(dialogs)
+    popAbove(drawers)
+    if (matched) sync()
+    return matched
+  }
+
+  function topFrame(): { frame: OverlayFrame; kind: 'dialog' | 'drawer' } | undefined {
+    const dialog = dialogs.at(-1)
+    const drawer = drawers.at(-1)
+    if (dialog && drawer) {
+      return dialog.key > drawer.key
+        ? { frame: dialog, kind: 'dialog' }
+        : { frame: drawer, kind: 'drawer' }
+    }
+    if (dialog) return { frame: dialog, kind: 'dialog' }
+    if (drawer) return { frame: drawer, kind: 'drawer' }
+    return undefined
+  }
+
   async function submitTopDialog(close = true): Promise<OverlaySubmitResult> {
     const top = dialogs.at(-1)
     if (!top?.submitForm) return { found: false, ok: false }
@@ -164,7 +213,7 @@ export function createOverlay(): OverlayApi {
 
   return {
     state,
-    openDialog(schema, data = {}, scoped) {
+    openDialog(schema, data = {}, scoped, meta) {
       let resolve!: (value: PlainObject | false) => void
       const done = new Promise<PlainObject | false>((r) => {
         resolve = r
@@ -178,12 +227,13 @@ export function createOverlay(): OverlayApi {
         loading: false,
         error: '',
         scoped,
+        meta,
         resolve,
       })
       sync()
       return done
     },
-    openDrawer(schema, data = {}, scoped) {
+    openDrawer(schema, data = {}, scoped, meta) {
       let resolve!: (value: PlainObject | false) => void
       const done = new Promise<PlainObject | false>((r) => {
         resolve = r
@@ -197,6 +247,7 @@ export function createOverlay(): OverlayApi {
         loading: false,
         error: '',
         scoped,
+        meta,
         resolve,
       })
       sync()
@@ -218,20 +269,22 @@ export function createOverlay(): OverlayApi {
       frame?.resolve?.(result === undefined ? false : result)
       sync()
     },
+    closeByKey(key, result) {
+      closeFrom(key, result)
+    },
     closeById(id) {
       if (!id) return
       const matches = (frame: OverlayFrame) =>
         String(frame.schema.id || '') === id || String(frame.schema.name || '') === id
-      const dialogIndex = dialogs.findIndex(matches)
-      if (dialogIndex >= 0) {
-        while (dialogs.length > dialogIndex) dialogs.pop()?.resolve?.(false)
-        sync()
-        return
-      }
-      const drawerIndex = drawers.findIndex(matches)
-      if (drawerIndex < 0) return
-      while (drawers.length > drawerIndex) drawers.pop()?.resolve?.(false)
-      sync()
+      const found = [...dialogs, ...drawers]
+        .filter(matches)
+        .sort((a, b) => a.key - b.key)[0]
+      if (found) closeFrom(found.key)
+    },
+    getTopLayerMeta() {
+      const top = topFrame()
+      if (!top) return undefined
+      return { key: top.frame.key, kind: top.kind, meta: top.frame.meta }
     },
     close() {
       while (dialogs.length) dialogs.pop()?.resolve?.(false)

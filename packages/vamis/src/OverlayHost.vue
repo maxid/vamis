@@ -36,6 +36,7 @@ import {
   useScoped,
   type OverlayLayerState,
   type ScopedComponent,
+  type ScopedContext,
 } from '@vamis/core'
 import {
   Dialog,
@@ -97,7 +98,12 @@ const dialogActionLoadingCounts = reactive<Record<number, number>>({})
 const dialogErrorTimers = new Map<number, { error: string; timer: ReturnType<typeof setTimeout> }>()
 let dragSession: DragSession | null = null
 let resizeFrame = 0
-const registeredDialogs = new Map<number, ScopedComponent>()
+interface RegisteredLayer {
+  type: 'dialog' | 'drawer'
+  component: ScopedComponent
+  scope?: ScopedContext
+}
+const registeredLayers = new Map<number, RegisteredLayer>()
 
 function onOverlayFieldChange(layerKey: number, payload: { name: string; value: unknown }) {
   if (!payload.name) return
@@ -321,6 +327,38 @@ function startDialogDrag(layer: OverlayLayerState, event: PointerEvent) {
   document.addEventListener('pointercancel', stopDragging)
 }
 
+/**
+ * 对齐 Amis Dialog / Drawer `scoped.registerComponent(this)`：两层都按 name / id 注册，
+ * 发起动作所在 scope（无则根 scope）里可 `close: 'name'` / `closeDialog` 找到它。
+ * `close` 走 overlay.closeByKey：连同其上嵌套的 dialog / drawer 一起关。
+ */
+function syncLayerRegistry(layers: OverlayLayerState[], type: 'dialog' | 'drawer') {
+  const active = new Set(layers.map((layer) => layer.key))
+  for (const [key, record] of registeredLayers) {
+    // dialog / drawer 两个 watcher 共用一张表，只清自己类型的旧项（另一个类型此刻的 active 集合不完整）。
+    if (record.type !== type || active.has(key)) continue
+    record.scope?.unregister(record.component)
+    registeredLayers.delete(key)
+  }
+  for (const layer of layers) {
+    if (registeredLayers.has(layer.key)) continue
+    if (layer.schema.id == null && layer.schema.name == null) continue
+    const targetScope = layer.scoped || scoped
+    const component: ScopedComponent = {
+      id: layer.schema.id == null ? undefined : String(layer.schema.id),
+      name: layer.schema.name == null ? undefined : String(layer.schema.name),
+      type,
+      schema: layer.schema,
+      getData: () => (type === 'dialog' ? dialogLayers : drawerLayers).value
+        .find((item) => item.key === layer.key)?.data || {},
+      setData: (values, replace) => overlay?.setDataAt?.(layer.key, values, replace),
+      close: () => overlay?.closeByKey?.(layer.key),
+    }
+    targetScope?.register(component)
+    registeredLayers.set(layer.key, { type, component, scope: targetScope })
+  }
+}
+
 function syncDialogRegistry(layers: OverlayLayerState[]) {
   const active = new Set(layers.map((layer) => layer.key))
   for (const key of Object.keys(dragPositions)) {
@@ -333,11 +371,6 @@ function syncDialogRegistry(layers: OverlayLayerState[]) {
     if (active.has(key)) continue
     clearTimeout(record.timer)
     dialogErrorTimers.delete(key)
-  }
-  for (const [key, component] of registeredDialogs) {
-    if (active.has(key)) continue
-    scoped?.unregister(component)
-    registeredDialogs.delete(key)
   }
   for (const layer of layers) {
     if (!layer.error) {
@@ -359,19 +392,8 @@ function syncDialogRegistry(layers: OverlayLayerState[]) {
         dialogErrorTimers.set(layer.key, { error: layer.error, timer })
       }
     }
-    if (registeredDialogs.has(layer.key)) continue
-    if (layer.schema.id == null && layer.schema.name == null) continue
-    const component: ScopedComponent = {
-      id: layer.schema.id == null ? undefined : String(layer.schema.id),
-      name: layer.schema.name == null ? undefined : String(layer.schema.name),
-      type: 'dialog',
-      schema: layer.schema,
-      getData: () => dialogLayers.value.find((item) => item.key === layer.key)?.data || {},
-      setData: (values, replace) => overlay?.setDataAt?.(layer.key, values, replace),
-    }
-    scoped?.register(component)
-    registeredDialogs.set(layer.key, component)
   }
+  syncLayerRegistry(layers, 'dialog')
 }
 
 function clampDraggedDialogs() {
@@ -402,13 +424,14 @@ function onWindowResize() {
 }
 
 watch(dialogLayers, syncDialogRegistry, { immediate: true })
+watch(drawerLayers, (layers) => syncLayerRegistry(layers, 'drawer'), { immediate: true })
 onMounted(() => window.addEventListener('resize', onWindowResize))
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onWindowResize)
   if (resizeFrame) cancelAnimationFrame(resizeFrame)
   stopDragging()
-  for (const component of registeredDialogs.values()) scoped?.unregister(component)
-  registeredDialogs.clear()
+  for (const record of registeredLayers.values()) record.scope?.unregister(record.component)
+  registeredLayers.clear()
   for (const record of dialogErrorTimers.values()) clearTimeout(record.timer)
   dialogErrorTimers.clear()
 })
