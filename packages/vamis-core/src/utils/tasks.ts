@@ -15,6 +15,14 @@ export type TaskItem = {
 }
 
 const DEFAULT_STATUS_TEXT = ['未开始', '就绪', '进行中', '出错', '已完成', '出错']
+const DEFAULT_STATUS_LABEL_CLASS = [
+  'label-warning',
+  'label-info',
+  'label-info',
+  'label-danger',
+  'label-success',
+  'label-danger',
+]
 
 export function taskItems(schema: unknown, data: PlainObject = {}): TaskItem[] {
   const rec = asRecord(schema)
@@ -36,6 +44,11 @@ export function taskStatusText(schema: unknown, item: unknown): string {
   const map = asRecord(schema).statusTextMap
   const list = Array.isArray(map) ? map.map((row) => String(row ?? '')) : DEFAULT_STATUS_TEXT
   return list[taskStatus(item)] || DEFAULT_STATUS_TEXT[taskStatus(item)] || ''
+}
+
+/** 对齐 Amis Tasks `statusLabelMap` 默认档：状态 0–5 → `.label-*`。 */
+export function taskStatusLabelClass(item: unknown): string {
+  return DEFAULT_STATUS_LABEL_CLASS[taskStatus(item)] || 'label-warning'
 }
 
 export function taskCanOperate(item: unknown): boolean {

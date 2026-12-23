@@ -45,6 +45,7 @@ GridNav 当前是**宫格入口**（76 行）：options/items、columnNum、cent
 ## 4. 架构
 
 - `layout/GridNav.vue`：items/grid/onClick。
+- badge 走共享 `BadgeHost` 覆盖在图标上（对齐 Amis `GridNavItem` 的 `Badge` 包裹图标），不再在文本行内放 shadcn Badge；无图标时按 Amis `renderIcon` 分支不渲染 badge。
 - `grid-nav.ts`：items/columns/cssSize。
 
 ## 5. 样式

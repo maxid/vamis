@@ -9,6 +9,7 @@ import {
   taskRemarkLabel,
   taskRetryBtnText,
   taskStatus,
+  taskStatusLabelClass,
   taskStatusLabel,
   taskStatusText,
 } from '../src/utils/tasks'
@@ -30,6 +31,14 @@ describe('tasks defaults', () => {
     expect(taskCanOperate({ status: 4 })).toBe(false)
     expect(taskCanRetry({ status: 5 })).toBe(true)
     expect(taskCanRetry({ status: 3 })).toBe(false)
+    expect([0, 1, 2, 3, 4, 5].map(status => taskStatusLabelClass({ status }))).toEqual([
+      'label-warning',
+      'label-info',
+      'label-info',
+      'label-danger',
+      'label-success',
+      'label-danger',
+    ])
   })
 
   it('uses column / button labels from source defaults', () => {

@@ -102,17 +102,12 @@
   --fontFamilyBase: var(--fonts-base-family);
   --fontFamilyMonospace: SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
-  /* react-json-view `rjv-default` 的语义 token，仅 JSON 树使用。 */
-  --json-rjv-key: #002b36;
-  --json-rjv-string: #cb4b16;
-  --json-rjv-integer: #268bd2;
-  --json-rjv-boolean: #2aa198;
-  --json-rjv-null: #dc322f;
-  --json-rjv-expanded: #586e75;
-  --json-rjv-collapsed: #2aa198;
-  --json-rjv-object-size: rgba(0, 0, 0, 0.3);
-  --json-rjv-object-border: rgba(0, 0, 0, 0.2);
+  /* react-json-view 的颜色 token 在 themes.css（深浅两套），这里只留几何/字号。 */
   --json-rjv-indent: 20px;
+  /* react-json-view `data-type-label`：11px / 4px / 0.8，字号不在标尺四档内。 */
+  --json-rjv-type-size: 11px;
+  --json-rjv-type-gap: 4px;
+  --json-rjv-type-opacity: 0.8;
   --fontSizeBase: 14px;
   --lineHeightBase: 1.5;
   /*
@@ -825,7 +820,7 @@
    * Amis `.label-*` utility（mapping / tpl HTML）。色号对齐 `--label--*-bg`，
    * 不要绑 `--success` oklch，也不要改 Overlay Badge 的 `--badge-*-bg`。
    */
-  --label-fg: var(--colors-neutral-fill-11);
+  --label-fg: var(--white);
   --label-default-bg: var(--colors-neutral-fill-3);
   --label-primary-bg: var(--colors-brand-5);
   --label-success-bg: var(--colors-success-5);
@@ -7780,6 +7775,7 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-switch {
   position: relative;
   display: inline-block;
+  justify-self: start;
   box-sizing: border-box;
   height: var(--switch-height);
   min-width: var(--switch-width);
@@ -12386,18 +12382,6 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   width: var(--gap-lg);
   height: var(--gap-lg);
 }
-.vamis-input-tag__remove {
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--icon-color);
-  cursor: pointer;
-}
-.vamis-input-tag__remove:hover:not(:disabled) {
-  color: var(--icon-hover-color);
-}
 .vamis-transfer__tree-caret {
   width: 12px;
   margin-right: var(--gap-xs);
@@ -13741,6 +13725,22 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-json-node__value.is-null {
   color: var(--json-rjv-null);
 }
+.vamis-json-node__type {
+  display: inline-block;
+  margin-right: var(--json-rjv-type-gap);
+  font-size: var(--json-rjv-type-size);
+  line-height: normal;
+  opacity: var(--json-rjv-type-opacity);
+}
+.vamis-json-node__type.is-string {
+  color: var(--json-rjv-string);
+}
+.vamis-json-node__type.is-number {
+  color: var(--json-rjv-integer);
+}
+.vamis-json-node__type.is-boolean {
+  color: var(--json-rjv-boolean);
+}
 
 /* ---- 皮肤迁出模板（2026-11 第五刀） ---- */
 .vamis-nested-select__hint {
@@ -14483,16 +14483,28 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 
 .vamis-grid-nav__item {
   min-width: 0;
-  padding: var(--gap-base);
+  padding: var(--gap-md) var(--gap-sm);
   font: inherit;
-  font-size: var(--fontSizeSm);
-  line-height: var(--lineHeightBase);
   color: var(--text-color);
   background: var(--card);
   cursor: pointer;
 }
 .vamis-grid-nav__item:hover {
   background: var(--select-option-hover-bg);
+}
+.vamis-grid-nav__item .vamis-badge__text {
+  z-index: 10;
+}
+.vamis-grid-nav__text {
+  margin-top: var(--gap-sm);
+  font-size: var(--fontSizeSm);
+  line-height: var(--lineHeightBase);
+  word-break: break-all;
+  flex-shrink: 0;
+}
+.vamis-grid-nav__item--horizontal .vamis-grid-nav__text {
+  margin-top: 0;
+  margin-left: var(--gap-sm);
 }
 .vamis-grid-nav__icon-fallback {
   display: inline-flex;
@@ -15551,6 +15563,17 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   font-size: var(--fontSizeSm);
   line-height: var(--lineHeightBase);
   color: var(--text-muted);
+}
+.vamis-json-schema__switch {
+  margin-top: var(--gap-sm);
+}
+
+.vamis-input-tag__chip {
+  padding: 0 var(--gap-xs);
+  line-height: var(--lineHeightBase);
+}
+.vamis-input-tag__chip .vamis-select__chip-label {
+  line-height: var(--lineHeightBase);
 }
 
 .vamis-input-tag__suggestion {

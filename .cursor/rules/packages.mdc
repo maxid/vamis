@@ -60,7 +60,8 @@ Amis `amis-ui` 大量 import `amis-core`，所以带 env 的 Overlay / PopUp / T
 
 ## ui 导出什么
 
-- **原语**：只留有渲染器在用的。零引用的删掉，不要「先备着」。加新原语前先问 Amis 该 type 的契约是否 ≈ shadcn 配方（`style.mdc`「原语配方闸门」）
+- **原语**：只留有实际消费者（Amis 渲染器 / 编辑器外壳 / 文档宿主）在用的。零引用的删掉，不要「先备着」。加新原语前先问 Amis 该 type 的契约是否 ≈ shadcn 配方（`style.mdc`「原语配方闸门」）
+- **原语复核（2026-12-23）**：shadcn `Switch` 已无消费者，删除；`JsonSchema` 的 boolean 项改用 `VamisSwitch`（Amis 44×20 配方）。shadcn `Select` 只允许留在 `InputRepeat` / `InputCity` / `Combo`（Amis 同名位置就是 amis-ui Select）；`ChainedSelect` 走 `VamisPopUp` + `.vamis-select`，不算 shadcn Select 消费者。shadcn `Badge` 只留给 `@vamis/editor` 外壳；Amis 渲染器分别用 `BadgeHost`（GridNav）、`.label` + `label-*`（Tasks）、`.vamis-select__chip`（InputTag）、`.vamis-json-node__type`（JsonNode / react-json-view 配方）、普通静态值（StaticValue password）。守卫在 `package-boundary.test.ts`
 - **不再导出**：`sonner`（Toast 走 core `toast-store` + `ToastHost`）、shadcn `Tooltip`（走 `VamisTooltipLayer`）。`vue-sonner` 不得回到任何 `package.json`
 - **图标**：chrome 图标把 Amis SVG 转写成 `Vamis*` 组件。单一用途一个文件（`VamisCaret` / `VamisClear` / `VamisClose`），一族图标一个文件按 `name` 切（`VamisTableIcon` / `VamisGalleryToolIcon`）。lucide 只 re-export 渲染器实际在用的。作者 `icon` 字段仍走 core 的 `resolveIcon`，不进这条
 - **不放**：读 env / schema 的组件、按 type 的业务逻辑、第二份 `@vamis/core` 已有的函数

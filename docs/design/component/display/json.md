@@ -14,6 +14,7 @@ Json 当前是**轻量递归 JSON 树展示**：readRaw/JSON.parse、levelExpand
 2. **非对象**：包装 `{type: value}`；数组/对象递归。
 3. **levelExpand**：默认 1；仅影响初始展开，不改变数据。
 4. **展示**：displayDataTypes/sortKeys/quotesOnKeys；字符串按 ellipsisThreshold 截断；key / string / integer / boolean / null 走 `rjv-default` token；对象摘要显示 `{ N items` 并有闭合括号；折叠钮是方形 `+/-`；嵌套层复用 `object-key-val` 的 20px 内容缩进，折叠钮外层另有 6px 层级边线间距；Form debug 使用 14px / 21px 等宽行。复制 JSON.stringify，剪贴板失败静默。
+   displayDataTypes 走 `.vamis-json-node__type`（react-json-view `data-type-label` 配方，仅原始值，名称 `int / float / bool / string / date / function / regexp`）；不再用 shadcn Badge。
 5. **包边界**：无 `<style>`、无 fetch；json token。
 
 ### 边界用例

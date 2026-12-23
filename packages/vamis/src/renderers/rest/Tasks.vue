@@ -12,12 +12,13 @@ import {
   taskRemarkLabel,
   taskRetryBtnText,
   taskStatus,
+  taskStatusLabelClass,
   taskStatusLabel,
   taskStatusText,
   useData,
   type SchemaObject,
 } from '@vamis/core'
-import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vamis/ui'
+import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vamis/ui'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -33,13 +34,6 @@ const opCol = computed(() => taskOperationLabel(props.schema))
 const goText = computed(() => taskBtnText(props.schema))
 const retryText = computed(() => taskRetryBtnText(props.schema))
 
-function statusVariant(item: unknown) {
-  const status = taskStatus(item)
-  if (status === 3 || status === 5) return 'destructive' as const
-  if (status === 4) return 'default' as const
-  if (status === 2) return 'secondary' as const
-  return 'outline' as const
-}
 </script>
 
 <template>
@@ -72,7 +66,7 @@ function statusVariant(item: unknown) {
             >{{ goText }}</Button>
           </TableCell>
           <TableCell>
-            <Badge :variant="statusVariant(item)">{{ taskStatusText(schema, item) }}</Badge>
+            <span class="label" :class="taskStatusLabelClass(item)">{{ taskStatusText(schema, item) }}</span>
           </TableCell>
           <TableCell class="vamis-tasks__remark">{{ taskRemark(item, data) }}</TableCell>
         </TableRow>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Input, Switch } from '@vamis/ui'
+import { Input, VamisSwitch } from '@vamis/ui'
 import type { SchemaObject } from '@vamis/core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
@@ -24,10 +24,12 @@ const fields = computed(() => {
     <div class="vamis-json-schema space-y-2">
       <div v-for="field in fields" :key="field.name" class="grid gap-1">
         <span class="vamis-json-schema__label">{{ field.label }}</span>
-        <Switch
+        <VamisSwitch
           v-if="field.kind === 'boolean'"
+          class="vamis-json-schema__switch"
           :model-value="!!(schema.name ? (fieldApi.getValue(schema.name) as any)?.[field.name] : false)"
           :disabled="disabled"
+          :aria-label="field.label"
           @update:model-value="schema.name && fieldApi.setValue(schema.name, { ...((fieldApi.getValue(schema.name) as object) || {}), [field.name]: $event })"
         />
         <Input

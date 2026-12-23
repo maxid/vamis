@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Badge, Button, Input, VamisClose } from '@vamis/ui'
+import { Button, Input, VamisClose } from '@vamis/ui'
 import { useEnv, type SchemaObject } from '@vamis/core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
@@ -61,10 +61,16 @@ const suggestions = computed(() => {
   <FormItem :schema="schema">
     <div class="rounded-md border px-2 py-1.5">
       <div class="flex flex-wrap items-center gap-1">
-        <Badge v-for="(tag, i) in tags" :key="tag + i" variant="secondary" class="gap-1">
-          {{ tag }}
-          <button type="button" class="vamis-input-tag__remove" :disabled="disabled" :aria-label="env.translate('remove')" @click="remove(i)"><VamisClose /></button>
-        </Badge>
+        <span v-for="(tag, i) in tags" :key="tag + i" class="vamis-select__chip vamis-input-tag__chip">
+          <span class="vamis-select__chip-label">{{ tag }}</span>
+          <button
+            type="button"
+            class="vamis-select__chip-close"
+            :disabled="disabled"
+            :aria-label="env.translate('remove')"
+            @click="remove(i)"
+          ><VamisClose /></button>
+        </span>
         <Input
           v-model="draft"
           class="h-7 min-w-24 flex-1 border-0 shadow-none focus-visible:ring-0"

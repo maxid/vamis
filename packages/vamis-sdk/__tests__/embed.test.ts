@@ -523,7 +523,7 @@ describe('embed', () => {
     expect(host.querySelector('.vamis-json-node__toggle-box')).toBeTruthy()
     expect(host.querySelector('.vamis-form-debug')?.textContent).toContain('5 items')
     expect(host.querySelector('.vamis-form-debug')?.textContent).toContain('...')
-    expect(host.querySelector('.vamis-form-debug [data-slot="badge"]')).toBeTruthy()
+    expect(host.querySelector('.vamis-form-debug .vamis-json-node__type')).toBeTruthy()
     ;(host.querySelector('.vamis-json-node__toggle') as HTMLButtonElement | null)?.click()
     await nextTick()
     expect(host.querySelector('.vamis-json-node__ellipsis')?.textContent).toBe('...')

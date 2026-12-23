@@ -18,8 +18,8 @@ export { Slider } from './ui/slider'
 export { Textarea } from './ui/textarea'
 export { Label } from './ui/label'
 export { Checkbox } from './ui/checkbox'
-export { Switch } from './ui/switch'
-export { Badge, badgeVariants } from './ui/badge'
+export { VamisSwitch } from './ui/switch'
+export { Badge } from './ui/badge'
 export {
   Dialog,
   DialogClose,
@@ -28,52 +28,40 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
   DialogTitle,
   DialogTrigger,
 } from './ui/dialog'
 export {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectItemText,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from './ui/select'
 export {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
-  TableEmpty,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from './ui/table'
 export {
   Card,
-  CardAction,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from './ui/card'
 export { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
-export { ScrollArea, ScrollBar } from './ui/scroll-area'
+export { ScrollArea } from './ui/scroll-area'
 export { VamisScrollbar } from './ui/scrollbar'
 export { Alert, AlertDescription, AlertTitle, levelToAlertVariant, levelToFeedbackIcon } from './ui/alert'
 export { RadioGroup, RadioGroupItem } from './ui/radio-group'
 export {
   Sheet,
-  SheetClose,
   SheetContent,
-  SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from './ui/sheet'

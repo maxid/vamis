@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { filterTpl, useEnv, type SchemaObject } from '@vamis/core'
-import { Badge } from '@vamis/ui'
+import BadgeHost from '../BadgeHost.vue'
 import { cssSize, resolveItems } from './utils'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
@@ -49,28 +49,27 @@ function onClick(item: SchemaObject) {
       :class="[
         schema.itemClassName,
         bordered ? 'border' : '',
-        center ? 'items-center justify-center text-center' : 'items-start text-left',
+        center ? 'items-center justify-center' : 'items-start text-left',
         square ? 'aspect-square' : '',
-        horizontal ? 'flex flex-row gap-2' : 'flex flex-col gap-2',
+        horizontal ? 'vamis-grid-nav__item--horizontal flex flex-row' : 'flex flex-col',
       ]"
       @click="onClick(item)"
     >
-      <img
-        v-if="iconOf(item) && isUrl(iconOf(item))"
-        :src="iconOf(item)"
-        alt=""
-        class="h-8 w-8 object-contain"
-      />
-      <span
-        v-else-if="iconOf(item)"
-        class="vamis-grid-nav__icon-fallback"
-      >
-        {{ iconOf(item).split(/[\s_-]/).filter(Boolean).pop() }}
-      </span>
-      <span :class="schema.contentClassName">{{ textOf(item) }}</span>
-      <Badge v-if="item.badge" variant="secondary">
-        {{ typeof item.badge === 'object' ? item.badge.text || item.badge.value || '' : item.badge }}
-      </Badge>
+      <BadgeHost v-if="iconOf(item)" :schema="{ badge: item.badge }" :data="{ ...data, ...item }">
+        <img
+          v-if="isUrl(iconOf(item))"
+          :src="iconOf(item)"
+          alt=""
+          class="h-8 w-8 object-contain"
+        />
+        <span
+          v-else
+          class="vamis-grid-nav__icon-fallback"
+        >
+          {{ iconOf(item).split(/[\s_-]/).filter(Boolean).pop() }}
+        </span>
+      </BadgeHost>
+      <span class="vamis-grid-nav__text" :class="schema.contentClassName">{{ textOf(item) }}</span>
     </button>
   </div>
 </template>
