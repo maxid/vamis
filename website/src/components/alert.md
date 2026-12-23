@@ -5,8 +5,8 @@ outline: deep
 
 # Alert 提示
 
-::: warning 实现进度 70% · 进行中
-主路径可交互：`level` info/success/warning/danger（默认 info）、`title` / `body`、`showIcon`（默认 false）、`showCloseButton`、`actions`、表达式 `level`；字号、四档底色、文字色、边距、flex 盒模型和图标解析已对齐 Amis。缺关闭事件。
+::: warning 实现进度 80% · 进行中
+主路径可交互：`level` info/success/warning/danger（默认 info）、`title` / `body`、`showIcon`（默认 false）、`showCloseButton`、`actions`、表达式 `level`；关闭走共享事件管线派发 `close`，`preventDefault` 可阻止隐藏；字号、四档底色、文字色、边距、flex 盒模型和图标解析已对齐 Amis。`themeCss` / `wrapperCustomStyle` 走全局皮肤管道。
 :::
 
 用来做文字特殊提示。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -180,7 +180,7 @@ outline: deep
 
 ## 显示关闭按钮
 
-`showCloseButton: true` 在右上角出关闭。点了只藏这一条，不会卸掉整页。
+`showCloseButton: true` 在右上角出关闭。点了只藏这一条，不会卸掉整页；隐藏前会先派发 `close` 事件（见下节）。
 
 ```schema: scope="body"
 [
@@ -204,6 +204,27 @@ outline: deep
 ```
 
 对照时不要去点关闭（树结点对的是提示条还在不在）。
+
+## 关闭事件
+
+点击右上角关闭按钮时，Alert 通过共享事件管线派发 `close` 事件，`event.data` 是当前数据域；动作里写 `preventDefault` 可以阻止提示条隐藏。不配 `onEvent` 时行为与 Amis Alert2 一致：只隐藏本条。
+
+```schema: scope="body"
+{
+  "type": "alert",
+  "body": "点击右上角关闭会触发 close 事件",
+  "level": "warning",
+  "showCloseButton": true,
+  "showIcon": true,
+  "onEvent": {
+    "close": {
+      "actions": [
+        { "actionType": "toast", "args": { "msg": "已关闭提示" } }
+      ]
+    }
+  }
+}
+```
 
 ## 操作区域
 
@@ -285,9 +306,15 @@ outline: deep
 | `iconClassName` | `string` | | 图标的 CSS 类名 |
 | `actions` | `SchemaNode[] \| SchemaNode` | | 操作区域 |
 
+## 事件表
+
+| 事件名称 | 事件参数 | 说明 |
+| --- | --- | --- |
+| `close` | 当前数据域 `[name]` | 点击关闭按钮、隐藏提示条之前派发；`preventDefault` 可阻止隐藏 |
+
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 关闭只做本地隐藏，不派发独立 close 事件。
+- Amis 6.13.0 `AlertRenderer` 只把 `onClose` 交给 `Alert2`，没有走事件总线；Vamis 按组件 TODO 把关闭接到共享 `onEvent` 管线（`close` 事件 + `preventDefault`），属于兼容扩展。
 - 视觉已按 cxd Alert 的字号、四档 fill-10 背景、neutral-text-2 文字、padding / margin / flex 盒模型转写；示例保留 Amis 的 `mb-1` / `mb-3` 间距类。内置 SVG 与 Font Awesome class 均走共享图标链。

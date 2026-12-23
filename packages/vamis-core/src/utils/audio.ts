@@ -44,7 +44,8 @@ export function audioRates(schema: unknown): number[] {
 
 export function audioControls(schema: unknown): AudioControl[] {
   const controls = asRecord(schema).controls
-  if (!Array.isArray(controls) || !controls.length) return DEFAULT_CONTROLS.slice()
+  // Amis defaultProps：未写 controls 才是默认五件套；显式 `[]` 不画任何控制件。
+  if (!Array.isArray(controls)) return DEFAULT_CONTROLS.slice()
   return controls
     .map((item) => String(item || '') as AudioControl)
     .filter((item) => CONTROLS.has(item))
@@ -56,6 +57,21 @@ export function audioHasControl(schema: unknown, name: AudioControl): boolean {
 
 export function audioRateLabel(rate: number): string {
   return `x${Number(rate).toFixed(1)}`
+}
+
+/** Amis Audio defaultProps `progressInterval: 1000`（按 playbackRate 缩短）。 */
+export function audioProgressInterval(schema: unknown): number {
+  const value = Number(asRecord(schema).progressInterval)
+  return Number.isFinite(value) && value > 0 ? value : 1000
+}
+
+/**
+ * 直播流：duration 为 Infinity 时用 `seekable.end(last)` 作为时长显示 / seek 基准。
+ * 对齐 Amis `getDuration` 的 Infinity 分支，并让 seek 不再写 NaN。
+ */
+export function audioDurationSeconds(duration: number, seekableEnd = 0): number {
+  if (duration === Infinity) return Number.isFinite(seekableEnd) && seekableEnd > 0 ? seekableEnd : 0
+  return Number.isFinite(duration) && duration > 0 ? duration : 0
 }
 
 export function audioFormatTime(seconds: number): string {

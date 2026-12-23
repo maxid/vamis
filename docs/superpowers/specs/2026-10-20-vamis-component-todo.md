@@ -13,6 +13,7 @@
 - 最近核对（本批 2026-12-24，`t-mxukpw1j-ncdx0x`）：数据展示高覆盖余项 9 行核销 —— List 90→**95%**、Image 90→**95%**、Images 58→**85%**、Calendar 88→**95%**、Json 50→**80%**、Progress 85→**95%**、TableView 65→**80%**、Icon 90→**96%**、Status 80→**95%**；按同一主表口径均值 **76.5→77.4%**、≥80 **96→99**、≥50 **125** 不变、已完成 **17** 不变；`typecheck` 0，core 新增 10 / SDK 新增 13 / editor 新增 2 条回归；双站桌面浅/深 9 页 55+ 例 metrics + 截图、375 移动 iframe 代表例、注入交互 6 组（Calendar 点选/setValue、Progress 4 向 gapPosition、Icon registerIcon/iconfont/iconContent、Json mutable、CRUD 图集、Images full 拖动）实测，差异与 Amis 源码依据见 [验证规格](./component/display/2026-12-24-display-highcoverage-verify.md)。
 
 - 最近核对（本批 2026-12-24，`t-mxukpw1z-dae8m0`）：数据展示低覆盖 18 行收口 —— Carousel 45→**88%**、Video 45→**80%**、Color 50→**92%**、Shape 40→**95%**、Slider 45→**90%**、Sparkline 45→**92%**、Date 60→**90%**、Number 60→**95%**、Property 50→**95%**、Steps 55→**88%**、Timeline 50→**88%**、GridNav 50→**90%**、Iframe 55→**90%**、Log 25→**85%**、Markdown 45→**88%**、SearchBox 50→**88%**、QRCode 45→**90%**、Barcode 45→**88%**；全表均值 77.4→约 **82.3%**、≥80 99→**117**、≥50 125→**134**、已完成仍 17；`typecheck` 0；新增 core 11 条（展示 10 + API mockResponse 1）+ SDK UI 21 条回归，SDK 918 pass / 2 既有、core 1321 pass / 1 既有 spec-layout、formula 185、editor 25；双站实测（桌面浅色 123 例×2、深色 123 例×2、375px 移动 iframe 33 例×2）与差异/Amis 源码依据见 [验证规格](./component/display/2026-12-24-display-lowcoverage-verify.md)。
+- 最近核对（本批 2026-12-24，`t-mxukpw2k-g2un9h`）：反馈与其他余项 6 行收口 —— Alert 70→**80%**、Audio 50→**80%**、Tasks 45→**80%**、Wizard 50→**80%**、WebComponent 35→**80%**、Amis 内嵌 40→**80%**；全表均值约 82.3→**83.5%**、≥80 117→**123**、≥50 134→**136**、已完成仍 **17**；`typecheck` 0，新增 core / SDK 回归，双站核（桌面 / 375 × 浅 / 深）证据与差异见 [验证规格](./component/other/2026-12-24-feedback-misc-verify.md)。
 
 ## 怎么读
 
@@ -109,7 +110,7 @@
 | `table2` | 表头/筛选等浮层 | 未核 | 70%，对照过 |
 | `card` / `cards` | 卡片操作/弹出 | 未核 | 对照过 |
 | `image` | 预览 | 已核 | 2026-11-10。放大层永远黑底白字，不跟 `.dark` 换肤 |
-| `alert` | 关闭等 | 未核 | |
+| `alert` | 关闭事件 | 已核 | `close` 事件 + `preventDefault`（2026-12-24） |
 | `spinner` | overlay | 已核 | 2026-11-21。桌面 / 移动、深色和 375px 已核 |
 | `badge` | 角标宿主 | 未核 | |
 | `avatar` | badge | 未核 | |
@@ -136,7 +137,7 @@
 | `button-group` | 92% | 已核 | 邻钮 1px 负缝打在 `.vamis-node`，hover 抬 wrapper；无独立浮层 |
 | `table-view` | 80% | 未核 | 2026-12-24 编辑器拖格子已接；深色待核 |
 | `app` `anchor-nav` `service` | 55% / 85% / 100% | service 已核 2026-12-20；anchor-nav 已核 2026-12-23；app 未核 | `service` `dataProvider` / `ws` / jsonp / `js:` 已接；深色 Page heading / 面板 fill-11，不是白盒。 |
-| `audio` | 50% | 未核 | |
+| `audio` | 80% | 已核 2026-12-24 | 皮肤 / 直播流 / 交互双站核，见验证规格 |
 
 ---
 
@@ -319,7 +320,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
-| `alert` | Alert 提示 | `/components/alert` | `/zh-CN/components/alert` | 进行中 | 70% | 主路径可交互：`level` info/success/warning/danger、`title` / `body`、`showIcon`（默认 false）、`showCloseButton`、`actions`、表达式 `level`。5 个活示例 schema 与 Amis 结构化对齐；属性表保持四列，不搬 Amis 版本列 / 产品版本号。字号 12/400、标题 14/500；无标题 title/desc 24px 行高，有标题 title 22px / desc 20px；`4×16` / 有标题 `16` padding、默认 bottom 16，示例 `mb-1` / `mb-3` 实际为 4 / 12，4px radius；图标槽 `16×24`、16px 图标垂直居中、右缝 8；icon 按内置 SVG → URL → Font Awesome class 解析，自定义图标文字色 neutral-text-2；四档 fill-10 背景和 neutral-text-2 文字已对齐 Amis；warning 不再白字。对照桌面 / 移动 **5/5**（P0 0）。缺关闭事件 | P0 |
+| `alert` | Alert 提示 | `/components/alert` | `/zh-CN/components/alert` | 进行中 | 80% | 2026-12-24 反馈余项批：主路径（level/title/body/showIcon/showCloseButton/actions/表达式）已双站核过；补齐关闭事件——点击关闭先走共享 `rendererApi.dispatch('close')`，`preventDefault` 可阻止隐藏；文档新增 close 事件表与活示例。字号/盒模型/图标/四态背景与 Amis 5/5 对齐（桌面 / 375 × 浅 / 深），深色全局 token 与 `themeCss` 归全局皮肤管道；见 [验证规格](./component/other/2026-12-24-feedback-misc-verify.md) | P0 |
 | `dialog` | Dialog 对话框 | `/components/dialog` | `/zh-CN/components/dialog` | 已完成 | 100% | Amis 同名章节与示例已对齐：尺寸 xs–full/custom、数据映射、多级 30px 错位、close 当前层 / 指定 name 整栈、动作按钮、表单提交 / AJAX / `close: false`、feedback / skip、confirm / cancel 事件、confirm / cancel / setValue 动作、Esc / 外点。弹层表单确认先提交，失败不关；Dialog body 有 Form 时，AJAX / confirm 由 Form 宿主显示 body overlay，并同时保留 footer `Dialog-info` 小 Spinner；无 Form 时才只有 info。Form body Spinner 跟请求结束，Dialog-info 跟完整 action Promise，二级 feedback 未关闭前不撤第一层 info。遮罩按宿主而非 Action 数量生成，footer actions 在忙时禁用。盒模型对齐 flex column、24px 纵向 content padding、21px header/title、16/24 body margin、24px 横向 padding、6px 圆角、0.7 遮罩；关闭钮只有 1 枚且位于 header，16×22 / 16px 图标，无标题时保留空 header。保留 Vamis 3px focus glow。拖拽使用绝对视口坐标、10px 安全边距、resize 回夹，去掉 shadcn enter/zoom/transition 后 1:1 跟手。桌面 / 移动对照 22/23，P0 0；余 1 条 CRUD 列内 Action 的 schema-tree 定位假阴性 | P0 |
 | `drawer` | Drawer 抽屉 | `/components/drawer` | `/zh-CN/components/drawer` | 进行中 | 95% | 逐章节双站核并收口：`actionType: drawer`、`position` 默认 right、`size` xs–xl（未写取 Amis `Drawer.defaultProps.size='md'` 桌面 500px，显式 `size: ''` 落 400px）、`width` 仅 left/right、`height` 仅 top/bottom、`overlay` 默认 true、`showCloseButton` 默认 true（12×16 关闭字形，无 Tooltip）、`closeOnEsc`/`closeOnOutside` 默认 false、默认取消（`close`）+确认（`confirm`）、`actions` 自定义/`[]`/单按钮、`close: true` 动作后关闭当前层、`close: "<name>"` 关外层、`confirm`/`cancel` 事件（可 preventDefault）、顶层栈事件与外点/Esc 仅顶层响应。多级抽屉全部按栈渲染，≥576px 从第 2 层起每层宽度/高度减 20px（desktop 500/480/460），<576px 铺满。cxd 盒模型对齐 `_drawer.scss`/`_components.scss`：四向定位/边框/阴影、header 54、title 14/500/21、body 24 顶距 + 24 边距、footer 57 + side 特定按钮间距、遮罩 rgba(0,0,0,.6)；浅/深 × 桌面/375 双站截图与计算样式实测，差异表见验证规格。body 是 form 时默认横排、无面板、无默认「提交」。仍缺：`resizable` 未接（不渲染 `.Drawer-resizeCtrl`、不可拖拽，文档明确标注）；抽屉内 form 的 confirm 自动校验提交 / `close:false` 未接；`className` 系列与 `themeCss`/`wrapperCustomStyle` 未接。深色/移动字号全局 token 差见验证规格 | P0 |
 | `spinner` | Spinner 加载中 | `/components/spinner` | `/zh-CN/components/spinner` | 已完成 | 100% | 文档主路径已对齐：默认中心对称菱形 SVG（`--primary`，2.7s 无限循环，Amis 六边形是明确不采用的产品化差异）、`show` / `showOn`、`size` sm \| lg \| 空、`icon`（`reload` / fa / URL）、`tip` / `tipPlacement`、`delay`、`body` 容器、`overlay`（源码默认 false）、根 className / 16px / 24px 字体 / disabled / 深色背景识别、父子 loading 互斥、`loadingConfig.root`（非法 / 延迟 selector 安全回退与重定位）。Page / Service / CRUD 表格区、Form submit、Dialog AJAX / Form-info、Select trigger / 显式 overlay、InputText / InputTree / TreeSelect 已统一复用。桌面 / 移动 **7/7**（P0 0）；共享宿主无 Spinner P0 回归。对照报告剩余 page-body 字体盘是全局正文基线，不是 Spinner 结点 | P0 |
@@ -332,12 +333,12 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
 | `avatar` | Avatar 头像 | `/components/avatar` | `/zh-CN/components/avatar` | 进行中 | 90% | 文档主路径已对齐：src 真图 > text > icon（默认 fa fa-user）、$var 降级、shape/size/fit、gap 像素缩放、onError（trusted）、draggable、badge 含 ribbon。对照 **13/13**。其它 fa-* 需宿主字体 | P0 |
-| `audio` | Audio 音频 | `/components/audio` | `/zh-CN/components/audio` | 进行中 | 50% | 主路径可交互（未逐章节两站核完，不进 80%）：inline 默认 true、loop/autoPlay 默认 false、controls、rates 显示 x1.0。缺皮肤像素、直播流 | P0 |
-| `tasks` | Tasks 任务操作集合 | `/components/tasks` | `/zh-CN/components/tasks` | 进行中 | 45% | 主路径可交互（未逐章节两站核完，不进 80%）：items 的 status 0–5、列名、就绪上线 / 可重试。缺 checkApi 轮询、submitApi | P0 |
+| `audio` | Audio 音频 | `/components/audio` | `/zh-CN/components/audio` | 进行中 | 80% | 2026-12-24 反馈余项批：按 Amis cxd `_audio.scss` / `_properties.scss` 重写皮肤（50px 高 / 1px #dee2e6 边框 / 10px 间距 / 40px 倍速块 / 16px 图标 / 6px 轨道 + 14px 滑块），`controls` 按数组序渲染且显式 `[]` 不渲染、`rates` 选中、悬停音量与静音、进度拖动、`canplay` / `src` 切换重置、`progressInterval / rate` 轮询；直播流 `duration === Infinity` 用 `seekable.end` 显示时长并安全 seek。双站核（桌面 / 375 × 浅 / 深）；差异见 [验证规格](./component/other/2026-12-24-feedback-misc-verify.md) | P0 |
+| `tasks` | Tasks 任务操作集合 | `/components/tasks` | `/zh-CN/components/tasks` | 进行中 | 80% | 2026-12-24 反馈余项批：按 Amis `Tasks.tsx` 补 `checkApi` 初始拉取 + 有进行中任务时 `interval`（默认 3000）轮询、`submitApi` / `reSubmitApi` 提交（行合并 / 数组替换 / `replaceData` / 4ms 重查）、loading spinner、`errorStatusCode` 与错误行、`checkApi` / `submitApi` 未配置提示、`remark` HTML / Schema、`statusLabelMap` 与自定义状态码；新增 mock `/api/mock2/task` 与文档活示例；双站核（桌面 / 375 × 浅 / 深），共享 Table 原语行高差异见验证规格 | P0 |
 | `badge` | Badge 角标 | `/components/badge` | `/zh-CN/components/badge` | 进行中 | 95% | 不是独立 type。文档主路径已对齐：dot/text/ribbon、position、offset、overflowCount、visibleOn、size、level、animation、style。盒模型转写 `_badge.scss`（`--badge-*`）。缺 `themeCss` | P0 |
-| `wizard` | Wizard 向导 | `/components/wizard` | `/zh-CN/components/wizard` | 进行中 | 50% | 主路径可交互（未逐章节两站核完，不进 80%）：steps title/body、上一步/下一步/完成、startStep 字符串、mode。缺 initApi/api 提交、自定义 actions 接线 | P0 |
-| `web-component` | Web Component | `/components/web-component` | `/zh-CN/components/web-component` | 进行中 | 35% | 主路径可交互（未逐章节两站核完，不进 80%）：`tag` 默认 div、`props` 字符串走 `${}`、`body` 子节点。缺宿主 customElements.define 生命周期、自定义事件回写 | P0 |
-| `amis` | Schema 内嵌渲染器 | `/components/amis` | `/zh-CN/components/amis` | 进行中 | 40% | 主路径可交互（未逐章节两站核完，不进 80%）：`schema` / `value` / `name`（对象或 JSON 字符串）、`props` 盖到内层。缺 editor 同 name 实时编辑、非法 JSON 诊断 | P0 |
+| `wizard` | Wizard 向导 | `/components/wizard` | `/zh-CN/components/wizard` | 进行中 | 80% | 2026-12-24 反馈余项批：按 Amis `Wizard.tsx` 补独立 Scope、`initApi`（initFetch / initFetchOn / step 跳步 / inited）、step `api` 分步提交与最终 `api`（默认 POST、stepSubmitSucc / Fail、finished、submitSucc / Fail）、自定义 actions 的 next / prev / goto-step / step-submit / submit / reset / reload / setValue 接线与 disabled 规则、`redirect` / `reload` / `target`、stepChange / change、步骤条 jumpableOn 与 currentStep；文档活示例 + 属性 / 事件 / 动作表；双站核（桌面 / 375 × 浅 / 深），步骤条视觉走 Vamis token | P0 |
+| `web-component` | Web Component | `/components/web-component` | `/zh-CN/components/web-component` | 进行中 | 80% | 2026-12-24 反馈余项批：`tag` / `props` / `body` 对齐 Amis；补宿主 `customElements.define` 生命周期——属性通过指令在插入前写入（`prefix` 等与 Node 属性同名也走 attribute，`connectedCallback` 可读）、卸载清理与 `disconnectedCallback`；`onEvent` 同名监听 DOM CustomEvent（detail 载荷）、`name` 回写 change detail；文档加宿主示例元素（`vamis-doc-probe`）与活示例；双站核（桌面 / 375 × 浅 / 深） | P0 |
+| `amis` | Schema 内嵌渲染器 | `/components/amis` | `/zh-CN/components/amis` | 进行中 | 80% | 2026-12-24 反馈余项批：按 Amis `AMIS.tsx` / `getPropValue` 对齐取值顺序 value→name→defaultValue→schema/body、路径 / 纯变量 name；`form` + `editor` 同 name 实时编辑活示例；非法 JSON `console.warn('amis value must be json string')` + `env.onDiagnostic`（renderer 级、path / raw / error）不渲染内层；props 合并；双站核（桌面 / 375 × 浅 / 深） | P0 |
 
 ---
 
@@ -509,9 +510,9 @@ flowchart LR
 | 82 | `video` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
 | 83 | `shape` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 40% |
 | 84 | `slider` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
-| 85 | `audio` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 50% |
-| 86 | `web-component` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 35% |
-| 87 | `amis` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 40% |
+| 85 | `audio` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
+| 86 | `web-component` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
+| 87 | `amis` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
 | 88 | `images` | `image` | 11 | 0 | 11 | 11 | P2 | 进行中 | 58% |
 | 89 | `table-view` | `tpl`、`mapping`、`tag` | 9 | 0 | 9 | 9 | P2 | 进行中 | 65% |
 | 90 | `steps` | `icon`、`tpl` | 9 | 0 | 9 | 9 | P2 | 进行中 | 55% |
@@ -527,8 +528,8 @@ flowchart LR
 | 100 | `button-toolbar` | `action`、`container` | 7 | 0 | 7 | 7 | P2 | 进行中 | 80% |
 | 101 | `carousel` | `image`、`tpl`、`action` | 7 | 0 | 7 | 7 | P2 | 进行中 | 45% |
 | 102 | `search-box` | `action`、`icon` | 7 | 0 | 7 | 7 | P2 | 进行中 | 50% |
-| 103 | `alert` | `action`、`icon` | 7 | 0 | 7 | 7 | P2 | 进行中 | 70% |
-| 104 | `tasks` | `action`、`progress`、`status` | 7 | 0 | 7 | 7 | P2 | 进行中 | 45% |
+| 103 | `alert` | `action`、`icon` | 7 | 0 | 7 | 7 | P2 | 进行中 | 80% |
+| 104 | `tasks` | `action`、`progress`、`status` | 7 | 0 | 7 | 7 | P2 | 进行中 | 80% |
 | 105 | `timeline` | `icon`、`tpl`、`card` | 6 | 0 | 6 | 6 | P2 | 进行中 | 50% |
 | 106 | `control` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 80% |
 | 107 | `input-color` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 70% |
@@ -575,7 +576,7 @@ flowchart LR
 | 148 | `input-sub-form` | `form`、`action`、`service`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 82% |
 | 149 | `input-table` | `form`、`table`、`action`、`input-text`、`select`、`checkbox` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
 | 150 | `json-schema-editor` | `json-schema`、`form`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 30% |
-| 151 | `wizard` | `form`、`action`、`panel` | 3 | 0 | 3 | 3 | P2 | 进行中 | 50% |
+| 151 | `wizard` | `form`、`action`、`panel` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
 | 152 | `transfer-picker` | `transfer`、`picker` | 0 | 0 | 0 | 0 | P2 | 进行中 | 75% |
 | 153 | `tabs-transfer-picker` | `tabs-transfer`、`picker` | 0 | 0 | 0 | 0 | P2 | 进行中 | 70% |
 | 154 | `app` | `page`、`nav`、`service` | 0 | 0 | 0 | 0 | P2 | 进行中 | 55% |

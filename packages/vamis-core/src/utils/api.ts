@@ -539,7 +539,14 @@ export async function requestApi(
       const inner = (mock as PlainObject).data
       // Amis 文档里 mockResponse 有两种写法：裸数据 / 完整响应 {status,data}；
       // 若 data 自身还是 {status,data} 的响应体（既有写法）则解一层。
-      if (inner && typeof inner === 'object' && !Array.isArray(inner) && 'status' in inner) {
+      // 嵌套响应体判定不能只看 `status`：Tasks 等业务数据本身也常有 `status` 字段。
+      if (
+        inner &&
+        typeof inner === 'object' &&
+        !Array.isArray(inner) &&
+        'status' in inner &&
+        ('data' in inner || 'msg' in inner || 'ok' in inner)
+      ) {
         return finalize(inner, built, ctx)
       }
       return finalize(mock, built, ctx)

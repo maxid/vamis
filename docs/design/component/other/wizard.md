@@ -1,160 +1,88 @@
 # Wizard 向导 · `wizard` 设计
 
-> 状态：**进行中 50%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/wizard) · Amis：`/zh-CN/components/wizard`
-> 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
+> 盘点日期：2026-11-18；2026-12-24 补 initApi/api 提交与自定义 actions 接线，按 Amis 6.13.0 双站复核。
 
 ## 0. 一页结论
 
-Wizard 当前是**步骤导航 + 单步 Form** 的最小实现（120 行）：步骤条、上一步/下一步、纵向模式、自定义按钮、当前步校验门。**initApi、step 提交、全部提交、步骤事件、scoped 动作均未接**；文档中的事件/动作表是 Amis 目标，不能当已实现。
+Wizard 按 Amis 6.13.0 `Wizard.tsx` 补齐真实能力：独立 Scope 数据域、`initApi`（initFetch/initFetchOn、响应 step 跳步、inited 事件）、step `api` 分步提交、最终 `api` 提交、自定义 `actions` 的 next/prev/goto-step/step-submit/submit/reset/reload/setValue 接线、事件（inited/stepChange/change/stepSubmitSucc/stepSubmitFail/finished/submitSucc/submitFail）与 scoped 动作 / 组件动作。
 
 ## 1. 边界与优先级（先读）
 
-### 1.1 P0 不可破坏边界
+1. **数据域**：Wizard `scope: 'self'` 独立 Scope；当前步骤 Form 数据经 `wizardGate.notifyValues` 回流 Wizard Scope（对齐 Amis Form `onChange`）；`getData/setData` 暴露给 scoped 动作。
+2. **切换顺序**：向前切 / next 先 `validateAsync` 当前步（失败 notify 并阻止）；步骤条点击仅 `jumpable` 通过（`jumpable` > `jumpableOn` > `index+1 < currentStep`）；prev 按钮在 `prevCanJump` 为假时 disabled（Amis 行为）。
+3. **当前步索引**：内部 0-based，`stepChange.step` 与 `createObject(data,{currentStep})` 是 1-based；`initApi` 响应数字/纯数字字符串 `step` 覆盖 `startStep`。
+4. **表单壳**：每步用 `form`（wrapWithPanel false、actions []）承载；step 其余字段（mode/horizontal/initApi/initFetch）透传 Form；api 由 Wizard 接管。
+5. **按钮**：step `actions` 为数组（含空数组）优先；空数组不画按钮；默认上一步/下一步/完成，当前步有 `api` 用「保存并下一步」；`actionClassName` 追加。
+6. **事件 / 动作**：`finished` 可 preventDefault 阻止提交；`stepChange` 可阻止切步；`change` 可阻止回流；自定义 actions 未写目标时自动接当前 Wizard（next/prev/goto-step/step-submit/submit/reset/reload/setValue）。
+7. **包边界**：无 `<style>`、无直接 fetch；请求走 `requestApi`；提交默认 POST。
 
-1. **单步数据域**：只渲染当前 step 的 `body`，但表单数据/校验属于整份 wizard 数据域；切步不能丢已填值，也不能把其他 step 字段错误地渲染出来。
-2. **切换顺序**：向前切必须 `gate.validateCurrent()` 全部通过；向后切必须 `jumpable`（schema 限制）通过；不能绕过校验/跳转限制。
-3. **当前步索引**：`startStep` / `initFetch` 决定初始 index；切步用 0-based index，事件 `currentStep` 是 1-based，二者不要混。
-4. **表单壳**：每步用 `form`（wrapWithPanel false、actions []）承载；不要为 Wizard 自建第二套输入/校验。
-5. **按钮**：自定义 `actions` 优先，否则默认上一步/下一步；最后一步默认 next 文案由 `wizardNextButtonLabel` 决定。
-6. **校验门**：`provideWizardGate` 可注册多个 validate；当前步任一失败就阻止前进并 notify。
-7. **包边界**：无 `<style>`、无直接 fetch；步骤条/图标走 token；作者 className 只落节点。
+### 边界用例
 
-### 1.2 边界用例
-
-- 1 步 / 多步 / `startStep` / 最后一步
-- 向前/向后跳、`jumpable` 限制、校验失败
-- 每步 form body 为空 / 多字段 / 自带 actions
-- 自定义 actions、prev/next 文案
-- vertical / horizontal 模式
-- 数据在步骤间保留；切步后校验状态
-- 移动端步骤条换行/横向滚动
-- 深色、步骤完成图标
-
-### 1.3 优先级
-
-1. 切换/校验/索引
-2. 数据域与表单壳
-3. 按钮/自定义 actions
-4. initApi/step 提交/事件/动作（后补）
-5. 样式/窄屏/深色
+- 1 步 / 多步 / `startStep` / 最后一步 / 空 steps
+- 向前/向后跳、`jumpableOn`、校验失败、prev disabled
+- 每步 form body 为空 / 多字段 / 多步骤数据保留
+- 自定义 actions（next/prev/goto-step/submit/reset/reload/setValue）
+- initApi step 跳步 / initFetch false / initFetchOn
+- step api 成功/失败 / 最终 api 成功/失败 / 422 errors
+- vertical / horizontal；移动端步骤条；深色
 
 ## 2. 复杂度
 
-- 等级：**XL 特重**（Amis `Wizard.tsx` 1369 行；Vamis 120 行）
-- 依赖：`form`、`action`、`button`、`SchemaRenderer`、wizardGate
-- 风险：当前只有导航基座；事件/动作/初始化/提交缺口大
+- 等级：**XL 特重**（Amis `Wizard.tsx` 1369 行；Vamis Wizard.vue 约 650 行 + wizardGate.ts）
+- 依赖：`form`、`action`、`button`、`SchemaRenderer`、`wizardGate`、`requestApi`
 
 ## 3. Amis 契约
 
-### 3.1 入口
-
-- 入口：`type: 'wizard'`
-- Amis 渲染器：`packages/amis/src/renderers/Wizard.tsx`
-- 在线文档：[Vamis `/components/wizard`](/components/wizard)
-
-### 3.2 核心属性（目标 / 现状）
-
 | 属性 | 语义 | 现状 |
 |---|---|---|
-| `steps` | 步骤数组（title/body/actions） | 已接 |
+| `steps` | 步骤数组（title/body/actions/api/initApi/mode/jumpableOn） | 已接 |
 | `mode` | horizontal / vertical | 已接 |
-| `startStep` / `initFetch` | 初始步 | 部分接 |
-| `prevText` / `nextText` | 按钮文案 | 已接 |
-| `actions`（step） | 自定义按钮 | 已接 |
-| `initApi` / `api` | 初始化/最终提交 | **未接** |
-| step `api` | 单步提交 | **未接** |
-| `jumpableOn` / 跳转限制 | 步骤条跳转 | 部分接 |
-| `reload` / `setValue` / step-submit / next / prev / goto-step | 动作 | **未接 scoped API** |
-
-### 3.3 事件（目标 / 现状）
-
-文档目标：`inited`、`stepChange`、`change`、`stepSubmitSucc`、`stepSubmitFail`、`finished`、`submitSucc`、`submitFail`。
-
-当前 **均未派发**（没有 createVamisEvent/runOnEvent）；不要按事件表声称已支持。
-
-### 3.4 动作
-
-目标：`submit`、`step-submit`、`next`、`prev`、`goto-step`、`reload`、`setValue`。
-
-当前只实现内部 prev/next/goto 函数，**未注册 scoped API/动作**。
+| `startStep` / `initFetch` / `initFetchOn` | 初始步 | 已接（数字也接受，Amis 只认字符串） |
+| `prevText` / `nextText` / `action*Label` / `actionClassName` | 按钮 | 已接 |
+| `api` / step `api` | 最终 / 分步提交 | 已接 |
+| `initApi` | 初始化数据 + step | 已接 |
+| `redirect` / `reload` / `target` | 完成后动作 | 已接（target 用 scoped.reload） |
+| `reload` / `setValue` / `submit` / `step-submit` / `next` / `prev` / `goto-step` | scoped 动作 | 已接 |
+| 事件 `inited/stepChange/change/stepSubmitSucc/stepSubmitFail/finished/submitSucc/submitFail` | 事件 | 已接（`finished` / `stepChange` / `change` 可阻止） |
 
 ## 4. Vamis 架构
 
-### 4.1 文件
-
-| 文件 | 职责 |
-|---|---|
-| [`Wizard.vue`](../../../../packages/vamis/src/renderers/Wizard.vue) | 步骤条、当前 step、form 壳、prev/next/goto、自定义 actions |
-| [`wizardGate.ts`](../../../../packages/vamis/src/wizardGate.ts) | 当前步校验注册/汇总 |
-| [`wizard.ts`](../../../../packages/vamis-core/src/utils/wizard.ts) | steps/startIndex/mode/labels/jumpable 纯函数 |
-| [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | wizard nav/step/完成图标 token |
-
-### 4.2 状态
-
-```text
-schema.steps ──> steps
-startStep/initFetch ──> index
-index ──> current step + currentStep（1-based）
-formSchema = form(body=current.body, actions=[])
-gate.validateCurrent() ──> prev/next 前进
-```
-
-- 数据域来自父级/Form；Wizard 不另建 store。
-- 切换只改 index，不清表单值；校验状态由各步 form/Field 注册。
-- `extra = { currentStep }` 传给 schema 渲染。
-
-### 4.3 交互
-
-- 点击步骤条：`jumpable` 才 goto；向前跳要校验当前步。
-- 上一步：`wizardShowPrev(index)` 才显示；goto 校验。
-- 下一步：最后一步不前进（目标应改为最终提交）。
-- 自定义 actions：不再画默认 prev/next；actions 的 onEvent 自行处理页面流转。
+- [`Wizard.vue`](../../../../packages/vamis/src/renderers/Wizard.vue)：步骤条、当前 step、form 壳、initApi、step/final submit、事件与组件动作。
+- [`wizardGate.ts`](../../../../packages/vamis/src/wizardGate.ts)：当前步校验 + Form 控制面（validate/validateAsync/getData/setErrors/setData/reset/clear）+ values 回流。
+- [`wizard.ts`](../../../../packages/vamis-core/src/utils/wizard.ts)：steps/startIndex/mode/labels/jumpable 纯函数。
+- [`Form.vue`](../../../../packages/vamis/src/renderers/Form.vue)：注册 wizardGate controller，store.data 变化 notifyValues。
+- `register.ts`: `registerRenderer({ type: 'wizard', component: Wizard, scope: 'self' })`。
 
 ## 5. 样式与边界
 
-- 默认类：`.vamis-wizard__nav`、`.vamis-wizard__step`、`__done-icon`。
-- 步骤条/完成态/按钮走 token；无 `<style>`。
-- 窄屏步骤条换行/滚动；深色完成/激活态单独核。
-- 作者 className 只落节点。
+- 步骤条/完成态/按钮走 token；无 `<style>`；步骤条视觉为 Vamis token 设计，不是 Amis cxd Wizard 皮肤（差异表已记）。
+- 加载初始化期间显示 `env.translate('loading')`，不挂 step Form（对齐 Amis currentStep=-1 时不渲染 form）。
 
 ## 6. 当前状态与缺口
 
-- 已接：步骤条、prev/next、vertical、自定义 actions、startStep 基础、当前步校验门。
-- 未接：initApi/api/stepApi、全部/分步提交、事件、scoped 动作、reload/setValue、stepSubmitted 状态、移动端专项。
-- 对照：TODO 记录 wizard 主路径；本轮未重跑。
-- 50% 是真实缺口。
+- 已接：上述全部属性 / 事件 / 动作；文档补基本 initApi、api 提交与事件活示例、属性/事件/动作表。
+- 未接/差异：`step.initApi` 通过透传给 Form 由其自身 initApi 执行（与 Amis 源码一致）；target 用 scoped.reload 近似 send；`themeCss`/`wrapperCustomStyle` 归全局；步骤条 cxd 皮肤未搬。
+- 双站真实浏览器核验见 `docs/superpowers/specs/component/other/2026-12-24-feedback-misc-verify.md`。
 
-## 7. 验收计划与完成度
-
-### 验收清单（文档核对：3 / 12）
+## 7. 验收清单
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis Wizard / wizardGate 已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（当前未接）
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（Wizard 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page wizard` 桌面
-- [ ] `pnpm compare --page wizard --mobile`
-- [ ] 深色 / 375px 窄屏
-
-### 验收重点
-
-- 向前校验、向后 jumpable
-- 数据跨步保留
-- 最后一步提交（未接）
-- 自定义 actions 与默认按钮互斥
-- 窄屏步骤条
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（Wizard 相关）
+- [x] `pnpm typecheck` 0
+- [ ] `pnpm compare --page wizard`（本轮以真实双站浏览器实测替代，见验证规格）
+- [x] 深色 / 375px 窄屏
 
 ## 8. 后续
 
-1. 先补 scoped 动作（next/prev/goto-step）与 stepChange 事件（低风险）。
-2. 再补 initApi / step api / 最终提交与 stepSubmit* / finished / submit* 事件。
-3. 移动端步骤条/深色最后做。
+`themeCss` / `wrapperCustomStyle` 归全局皮肤任务；步骤条 Vamis token 皮肤与 Amis cxd 的差异已记录。
 
 ---
 

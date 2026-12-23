@@ -15,6 +15,7 @@ import {
   resolveClassName,
   useData,
   useEnv,
+  useRendererApi,
   type ResolvedIcon,
   type SchemaObject,
 } from '@vamis/core'
@@ -25,7 +26,6 @@ import {
   VAMIS_ICONS,
   VamisIcon,
   levelToAlertVariant,
-  levelToFeedbackIcon,
   type VamisIconName,
 } from '@vamis/ui'
 import IconMark from './IconMark.vue'
@@ -37,6 +37,7 @@ const props = defineProps<{
 }>()
 const parentData = useData()
 const env = useEnv()
+const rendererApi = useRendererApi()
 const open = ref(true)
 const data = computed(() => {
   const own = props.schema.data
@@ -67,9 +68,16 @@ const resolvedIcon = computed<ResolvedIcon | null>(() => {
 const rootClass = computed(() => resolveClassName(props.schema.className, data.value))
 const iconClass = computed(() => resolveClassName(props.schema.iconClassName, data.value))
 const closeClass = computed(() => resolveClassName(props.schema.closeButtonClassName, data.value))
-const levelIcon = computed(() => levelToFeedbackIcon(level.value))
+// Amis Alert2 默认图标就是内置 `alert-<level>`（带四档颜色），与 VAMIS_ICONS 同源。
+const levelIcon = computed(() => `alert-${level.value}` as VamisIconName)
 
-function close() {
+/**
+ * 关闭走共享事件管线：先派 `close`（Amis Alert2 `onClose` 语义），
+ * `event.preventDefault()` 可阻止本地隐藏；未阻止才收起本提示。
+ */
+async function close() {
+  const event = await rendererApi?.dispatch('close', {})
+  if (event?.prevented) return
   open.value = false
 }
 </script>
@@ -90,7 +98,7 @@ function close() {
     >
       <VamisIcon v-if="builtinIcon" :name="builtinIcon" :class="iconClass" />
       <IconMark v-else-if="resolvedIcon" :icon="resolvedIcon" :img-class="iconClass" />
-      <component v-else :is="levelIcon" :class="iconClass" />
+      <VamisIcon v-else :name="levelIcon" :class="iconClass" />
     </div>
     <div class="vamis-alert__content">
       <AlertTitle v-if="title || titleNode">

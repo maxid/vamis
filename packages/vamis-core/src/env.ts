@@ -98,7 +98,9 @@ export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): Renderer
         return
       }
       const text = title ? `${title}\n\n${msg}` : msg
-      window.alert(text)
+      if (typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(text)
+      }
     },
     async confirm(this: RendererEnv, msg, title, options?: ConfirmOptions) {
       if (hasConfirmHost()) return openConfirm(msg, title, options, this.translate)

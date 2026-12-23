@@ -14,6 +14,12 @@ export type WizardStep = {
   label?: unknown
   body?: unknown
   api?: unknown
+  initApi?: unknown
+  initFetch?: unknown
+  initFetchOn?: unknown
+  target?: unknown
+  redirect?: unknown
+  reload?: unknown
   actions?: unknown
   jumpable?: unknown
   jumpableOn?: unknown

@@ -158,8 +158,8 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
       steps: [{ title: 'S1', body: [{ type: 'tpl', tpl: 'step1' }] }],
     })
     await flush()
-    expect(host.querySelector('.vamis-wizard__nav.verify-steps')).toBeTruthy()
-    expect(host.querySelector('.vamis-wizard__step.verify-step')).toBeTruthy()
+    expect(host.querySelector('.vamis-wizard__steps.verify-steps')).toBeTruthy()
+    expect(host.querySelector('.vamis-steps__item.verify-step')).toBeTruthy()
     expect(host.querySelector('.verify-body')).toBeTruthy()
     expect(host.querySelector('.verify-footer')).toBeTruthy()
     expect(host.querySelector('button.verify-action')).toBeTruthy()

@@ -54,13 +54,15 @@ describe('alert defaults', () => {
     expect(alertIcon({ icon: 'fa fa-list' })).toBe('fa fa-list')
   })
 
-  it('shares lucide status icons with Toast', () => {
+  it('uses Amis alert-<level> SVG icons and shares lucide status icons with Toast', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const alert = readFileSync(resolve(here, '../../vamis/src/renderers/Alert.vue'), 'utf8')
     const toast = readFileSync(resolve(here, '../../vamis/src/ToastMessage.vue'), 'utf8')
     const ui = readFileSync(resolve(here, '../../vamis-ui/src/ui/alert/index.ts'), 'utf8')
     expect(ui).toContain('export function levelToFeedbackIcon')
-    expect(alert).toContain('levelToFeedbackIcon')
+    expect(alert).toContain('`alert-${level.value}`')
+    expect(alert).toContain("dispatch('close'")
+    expect(alert).toContain('rendererApi?.dispatch')
     expect(toast).toContain('levelToFeedbackIcon')
   })
 
@@ -100,20 +102,25 @@ describe('alert defaults', () => {
     const examples = [...website.matchAll(/```schema[^\n]*\n([\s\S]*?)```/g)].map((match) =>
       JSON.parse(match[1].trim()),
     )
-    expect(examples).toHaveLength(5)
+    expect(examples).toHaveLength(6)
     expect(examples[0]).toHaveLength(8)
     expect(examples[1]).toHaveLength(10)
     expect(examples[1][8]).toMatchObject({ icon: 'info-circle', className: 'mb-1' })
     expect(examples[1][9]).toMatchObject({ icon: 'fa fa-list' })
     expect(examples[2]).toMatchObject({ type: 'page', data: { status: 1 } })
     expect(examples[3]).toHaveLength(2)
-    expect(examples[4]).toHaveLength(2)
-    expect(examples[4][0].actions[0].style).toMatchObject({ top: '25px', left: '30px' })
-    expect(examples[4][1].actions).toMatchObject({
+    expect(examples[4]).toMatchObject({
+      type: 'alert',
+      showCloseButton: true,
+      onEvent: { close: { actions: [{ actionType: 'toast' }] } },
+    })
+    expect(examples[5]).toHaveLength(2)
+    expect(examples[5][0].actions[0].style).toMatchObject({ top: '25px', left: '30px' })
+    expect(examples[5][1].actions).toMatchObject({
       type: 'flex',
       style: { padding: '6px' },
     })
-    expect(examples[4][1].actions.items[0].style).toMatchObject({ marginBottom: '5px' })
+    expect(examples[5][1].actions.items[0].style).toMatchObject({ marginBottom: '5px' })
     expect(website).not.toMatch(/\|\s*版本\s*\||`\d+\.\d+\.\d+`/)
   })
 })

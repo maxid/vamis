@@ -222,7 +222,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 
 ### 反馈
 
-- [Alert 提示](feedback/alert.md) — `alert` · M 中 · 60%
+- [Alert 提示](feedback/alert.md) — `alert` · M 中 · 80%
 - [Dialog 对话框](feedback/dialog.md) — `dialog` · XL 特重 · 100%
 - [Drawer 抽屉](feedback/drawer.md) — `drawer` · XL 特重 · 88%
 - [Spinner 加载中](feedback/spinner.md) — `spinner` · M 中 · 100%
@@ -231,10 +231,10 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 ### 其他
 
 - [Avatar 头像](other/avatar.md) — `avatar` · M 中 · 90%
-- [Audio 音频](other/audio.md) — `audio` · L 重 · 50%
-- [Tasks 任务操作集合](other/tasks.md) — `tasks` · L 重 · 45%
+- [Audio 音频](other/audio.md) — `audio` · L 重 · 80%
+- [Tasks 任务操作集合](other/tasks.md) — `tasks` · L 重 · 80%
 - [Badge 角标](other/badge.md) — `badge` · L 重 · 95%
-- [Wizard 向导](other/wizard.md) — `wizard` · XL 特重 · 50%
-- [Web Component](other/web-component.md) — `web-component` · S 轻 · 35%
-- [Schema 内嵌渲染器](other/amis.md) — `amis` · S 轻 · 40%
+- [Wizard 向导](other/wizard.md) — `wizard` · XL 特重 · 80%
+- [Web Component](other/web-component.md) — `web-component` · S 轻 · 80%
+- [Schema 内嵌渲染器](other/amis.md) — `amis` · S 轻 · 80%
 

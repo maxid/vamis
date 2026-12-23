@@ -5,8 +5,8 @@ outline: deep
 
 # Wizard 向导
 
-::: warning 实现进度 50% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`steps` 的 title/body、默认「上一步 / 下一步 / 完成」、最后一步改完成、`startStep` 从 1 计、`mode` 默认 horizontal、步骤表单 `wrapWithPanel: false`。缺 `initApi` / `api` 提交、自定义 `actions` 接到 prev/next、`jumpableOn` 像素级步骤条。
+::: warning 实现进度 80% · 进行中
+按 Amis 6.13.0 `Wizard.tsx` 补齐：`initApi`（`initFetch` / `initFetchOn`、响应 `step` 跳步、`inited` 事件）、`step.api` 分步提交与 `api` 最终提交（默认 POST、`stepSubmitSucc/Fail`、`finished`、`submitSucc/Fail`）、自定义 `actions` 的 `next` / `prev` / `goto-step` / `step-submit` / `submit` / `reset` / `reload` / `setValue` 接线、`stepChange` / `change`、`redirect` / `reload` / `target`、步骤条 `jumpableOn` 与 `currentStep` 数据域。`themeCss` / `wrapperCustomStyle` 走全局皮肤管道；步骤条视觉走 Vamis token（非 cxd Wizard 皮肤）。
 :::
 
 表单向导。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -18,14 +18,46 @@ outline: deep
 ## 基本使用
 
 ```schema: scope="body"
-type: wizard
-steps:
-  - title: 第一步
-    body: 这是第一步
-  - title: Step 2
-    body: 这是第二步
-  - title: Step 3
-    body: 这是最后一步了
+{
+  "type": "wizard",
+  "initApi": "/api/mock2/form/saveForm?waitSeconds=2",
+  "steps": [
+    {
+      "title": "第一步",
+      "body": [
+        {
+          "name": "website",
+          "label": "网址",
+          "type": "input-url",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "邮箱",
+          "type": "input-email",
+          "required": true
+        }
+      ]
+    },
+    {
+      "title": "Step 2",
+      "body": [
+        {
+          "name": "email2",
+          "label": "邮箱",
+          "type": "input-email",
+          "required": true
+        }
+      ]
+    },
+    {
+      "title": "Step 3",
+      "body": [
+        "这是最后一步了"
+      ]
+    }
+  ]
+}
 ```
 
 ## 从某一步开始
@@ -152,6 +184,43 @@ interface WizardActionData {
 }
 ```
 
+## 最终提交 api 与事件
+
+`api` 是最后一步「完成」时的提交接口（`step.api` 缺省时使用；当前步有 `api` 时按钮文案变为「保存并下一步」）。`finished` 在提交前触发、`preventDefault` 可拦截；`submitSucc` / `submitFail` 带接口结果或错误。
+
+```schema: scope="body"
+{
+  "type": "wizard",
+  "api": "/api/mock2/form/saveForm",
+  "onEvent": {
+    "finished": {
+      "actions": [
+        { "actionType": "toast", "args": { "msg": "即将提交：${event.data.website}" } }
+      ]
+    },
+    "submitSucc": {
+      "actions": [
+        { "actionType": "toast", "args": { "msg": "最终提交成功" } }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "title": "第一步",
+      "body": [
+        { "name": "website", "label": "网址", "type": "input-url" }
+      ]
+    },
+    {
+      "title": "第二步",
+      "body": [
+        { "name": "email", "label": "邮箱", "type": "input-email" }
+      ]
+    }
+  ]
+}
+```
+
 ## 初始化到某一步
 
 `initApi` 接口返回 `step` 字段即可，注意得是数字类型。`1` 表示第一步，`2` 表示第二步，以此类推
@@ -255,12 +324,21 @@ interface WizardActionData {
 | --- | --- | --- | --- |
 | `type` | `string` | `"wizard"` | 指定为向导 |
 | `mode` | `string` | `horizontal` | `horizontal` / `vertical` |
-| `steps` | `Array` | | `title` / `body` / `api` / `actions` |
-| `startStep` | `string` | `"1"` | 起始步，从 1 计。源码只认字符串 |
+| `api` | `API` | | 最后一步保存接口（缺省用当前 step 的 `api`） |
+| `initApi` | `API` | | 初始化数据接口；响应 `step` 可定位步骤 |
+| `initFetch` | `boolean` | | 是否初始拉取 `initApi` |
+| `initFetchOn` | `string` | | 表达式决定是否初始拉取 |
+| `steps` | `Array` | | `title` / `body` / `api` / `initApi` / `initFetch` / `initFetchOn` / `actions` |
+| `startStep` | `string` | `"1"` | 起始步，从 1 计；可模板 |
 | `actionPrevLabel` | `string` | `上一步` | 上一步 |
 | `actionNextLabel` | `string` | `下一步` | 下一步 |
 | `actionNextSaveLabel` | `string` | `保存并下一步` | 当前步有 `api` 时 |
 | `actionFinishLabel` | `string` | `完成` | 最后一步 |
+| `actionClassName` | `string` | | 按钮类名（追加到 action 上） |
+| `redirect` | `string` | | 完成后跳转地址（可模板） |
+| `reload` | `string` | | 完成后刷新目标组件 `name`；`window` 刷新整页 |
+| `target` | `string` | | 提交给目标组件（`scoped.reload(target, values)`） |
+| `className` | `string` | | 根节点类名 |
 
 ## 事件表
 
@@ -296,5 +374,7 @@ interface WizardActionData {
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 不接 `initApi` / 最后 `api` 提交；自定义 `actions` 只画出，不接 prev/next 组件动作。
-- 视觉走 token 步骤条，不是 cxd Wizard 皮肤。
+- `initFetchOn` 按 Amis 文档表补齐（Amis 6.13.0 `Wizard.tsx` 只把 `initFetch` 传给 `isEffectiveApi`，源码未消费 `initFetchOn`）；`startStep` Vamis 同时接受数字与字符串。
+- `target` 用 Vamis `scoped.reload(target, values)` 实现（Vamis scoped 暂无 `send`）；`reload` 动作只在第 1 步调用 `initApi`，与 Amis `reload()` 的 `currentStep === 1` 条件一致。
+- 自定义 `actions` 里未写目标的 `next` / `prev` / `goto-step` / `step-submit` / `submit` / `reset` / `reload` / `setValue` 自动接到当前 Wizard 组件；外部按钮仍用 `componentId` / `componentName` / `target`。
+- 视觉走 Vamis token 步骤条，不是 cxd Wizard 皮肤；输入框与按钮走共享原语。
