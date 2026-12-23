@@ -971,7 +971,7 @@
   --number-enhance-icon: var(--fontSizeSm);
   --number-enhance-color: var(--colors-neutral-text-2);
   --number-pad-x: 10px;
-  --popover-layer-border: 1px solid var(--border);
+  --popover-layer-border: 1px solid var(--colors-neutral-line-9);
   --popover-layer-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
   --popover-layer-min: 320px;
   --popover-layer-max: 640px;
@@ -3856,9 +3856,12 @@
   .vamis-popover-layer__title {
     padding: var(--popover-layer-title-pad);
     border-bottom: 1px solid var(--border);
-    font-size: var(--fontSizeSm);
+    background: var(--colors-neutral-fill-10);
+    color: var(--colors-neutral-text-3);
+    font-size: var(--fontSizeBase);
     font-weight: var(--fontWeightNormal);
-    line-height: 1.5;
+    /* Amis `--Panel-heading-lineHeight` = fonts-lineHeight-2 → 18px（h3），heading 高 35。 */
+    line-height: 18px;
   }
   .vamis-popover-layer__body {
     padding: var(--popover-layer-body-pad);
@@ -6496,6 +6499,35 @@ tbody > [data-slot="table-row"]:has(> [colspan]:only-child):hover {
 .vamis-crud tr > [data-slot="table-cell"]:last-child,
 .vamis-crud tr > [data-slot="table-head"]:last-child {
   padding-right: var(--table-cell-edge-px);
+}
+/* CRUD 表头对齐 Amis Table：水平 10（首列 left 12 / 末列 right 12）、paddingY 11、下边 1px thead 分隔色 → 行高 44。 */
+.vamis-crud thead [data-slot="table-head"] {
+  padding: var(--table-cell-py) var(--table-cell-px);
+  border-bottom: 1px solid var(--table-thead-sep);
+}
+.vamis-crud thead tr > [data-slot="table-head"]:first-child {
+  padding-left: var(--table-thead-edge-px);
+}
+.vamis-crud thead tr > [data-slot="table-head"]:last-child {
+  padding-right: var(--table-thead-edge-px);
+}
+@media (max-width: 767px) {
+  .vamis-crud thead [data-slot="table-head"] {
+    position: relative;
+    border-bottom-width: 0;
+  }
+  .vamis-crud thead [data-slot="table-head"]::before {
+    content: ' ';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    pointer-events: none;
+    border-bottom: 1px solid var(--table-thead-sep);
+    transform: scaleY(0.5);
+    transform-origin: 0 100%;
+  }
 }
 .vamis-crud [data-slot="table-cell"] .vamis-field--quick-editable .vamis-form-item {
   margin-bottom: 0;

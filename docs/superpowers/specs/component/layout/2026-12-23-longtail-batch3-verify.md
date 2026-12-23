@@ -130,3 +130,62 @@
 
 - `pnpm typecheck` **0**；core `breadcrumb.test.ts` 5/5；SDK `breadcrumb-gaps-ui.test.ts` 7/7。
 - 双站 4 配置 × 5 示例截图 / 指标；`pnpm compare --page breadcrumb` 桌面 **5/5**、移动 **5/5**，fail 0、p0-fail 0（`compare/breadcrumb-desktop.log` / `breadcrumb-mobile.log`）。
+
+## 3. PopOver（90% → 95%）
+
+### 3.1 Amis 依据
+
+- `amis/src/renderers/PopOver.tsx`（HocPopOver）：`popOver` 字符串 / 对象；`showIcon !== false` 时按钮 `.Field-popOverBtn`（`Icon icon="zoom-in"`、`margin-left:4`、`opacity:.6`、hover opacity1）触发；`showIcon:false` 时触发绑定在 `.Field-popOverWrap`（hover/click）。`trigger:'hover'` 时 `onMouseLeave → closePopOverLater` **500ms** 关闭；`trigger` 缺省 click；`textOverflow:'ellipsis'` 且无 popOver 时默认 hover + `position:auto`、仅溢出才弹；`textOverflow:'noWrap'` 不弹；dialog/drawer 模式走 render popOver。`offset:{left,top}`；`popOverEnableOn` 按当前行表达式启用。
+- `amis-ui/scss/components/_popover.scss` / `_popoverable.scss` / `_tooltip.scss`：`.PopOver` min-width 320 / max 640（PopOverAble-popover）、`border: 1px solid line-9`（浅 rgb(242,243,245)）、radius 4 / dark 2、`box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)`、bg `--PopOver-bg`（light 白 / dark Amis #070d14）；`.PopOverAble-popover .Panel` margin 0 border none；Panel body padding 12；Panel heading padding 8 12、bg fill-10（light #f7f8fa / dark #151c26）、color text-3（light #303540 / dark #f2f3f5）、h3 font-size 14 / line-height 18（`Panel-heading-lineHeight`）→ heading 高 35；title padding + body。
+- `amis-ui/scss/components/_table.scss`：Amis Table thead `th` paddingY `--TableCell-paddingY`（11）、paddingX 10，首列 padding-left 12、末列 padding-right 12、底边 1px `--Table-thead-borderColor`（fill-11，light 白）、bg fill-10、font 14/400/21、nowrap；移动 ≤767 hairline-bottom 0.5px（`::before`）。
+- 表格列 HOC 以 **整格 td** 为几何目标（`targetOutter`）：`position:left-top` 浮层左上对齐 td 左上（示例实测 box=[323,277.5,320,82] 相对 td [323,277.5,764,41.89] 即 [0,0]）；`center` 覆盖 td 中心（示例 td [323,277.59,764,41.89] → 浮层 x545 width320 居中，y275.03 居中）。
+
+### 3.2 改动
+
+- `packages/vamis-ui/src/styles.css`：
+  - `--popover-layer-border: 1px solid var(--colors-neutral-line-9)`（浅色 `rgb(242,243,245)` 对齐 Amis，此前用 `--border` 得 `rgb(232,233,235)`）。
+  - `.vamis-popover-layer__title`：`background: var(--colors-neutral-fill-10)`、`color: var(--colors-neutral-text-3)`、`font-size: var(--fontSizeBase)`、`line-height: 18px`（Amis Panel heading h3 行高）；修前 12/18 无底/色，高度 38 → 35，整体 85 → 82。
+  - CRUD 默认表头（`vamis-crud`）：`thead [data-slot="table-head"] { padding: var(--table-cell-py) var(--table-cell-px); border-bottom: 1px solid var(--table-thead-sep) }`、首列 `padding-left: var(--table-thead-edge-px)`（12）、末列 `padding-right: 12`；移动 `@media(max-width:767px)` 该 th `border-bottom-width:0` + `::before` 0.5px hairline（同 Table 原语）。
+- SDK：新增 `packages/vamis-sdk/__tests__/popover-host-ui.test.ts` 5 条：CRUD 列 popOver title/body 点击打开、外点关闭；`popOverEnableOn` 行按钮 1/0；hover trigger（showIcon false、offset、500ms 延迟关闭）；ellipsis 仅溢出才弹；list/cards 字段 host 图标按钮打开对应弹层。core `popover.test.ts` 原有 5 条补 source 守卫（`--popover-layer-border` line-9、title token、CRUD thead 规则）。
+- 文档：`website/src/components/popover.md` banner 95%、新增实现细节/双站差异节；`docs/design/component/functional/popover.md` 状态 95、契约/缺口/验收清单全勾；TODO 行更新。
+- 说明：文档示例与 Amis 同名页 4 例逐字段一致（CRUD 基本 / 其它组件 form+list+cards / 更多配置 hover title left-top / popOverEnableOn）；活示例同打 `/api/mock2/sample`（Vamis 1710 条 / 171 页；双方 10 行/页）。
+
+### 3.3 双站实测（`verify-popover.mjs`：4 示例 × 桌面/375 × 浅/深）
+
+证据：`metrics/popover-verify.json`、`shots/popover-{desktop,mobile}-{light,dark}-{amis,vamis}-*.png`（含 `basic-open` / `hover-open` / `list-open`）；另 `probe-popover-enable.mjs` 桌面 enableOn 行、`probe-popover-dark.mjs` 深色浮层。
+
+| 项 | Amis 6.13.0 | Vamis | 结果 |
+|---|---|---|---|
+| CRUD 默认表头（desktop light） | th 764×44；padding 11 10 且首列 left 12 / 末列 right 12；font 14/400/21；bg rgb(247,248,250)；底边 1px rgb(255,255,255)；th0 单列左右均 12 | th 762×44；padding 11 10、首列 left 12、末列 right 12；font/bg/底边色一致；`popOverEnableOn` 两列 th 均 44 高，padding first 11 10 11 12 / second 11 12 11 10 | 配方全等（此前 43 高 / edge 16 / 无底边已修） |
+| 表格列宽 / 行高 | 单列宽 764（宿主宽）；两列 205.56+558.44；td 高 41.89 | 单列宽 762；两列 203.5+558.5；td 高 41 | 宿主宽 -2px → 百分比列宽差 ~2px；行高 rounding 差 0.89px（Amis 表格行盒）；不属 PopOver |
+| CRUD 单元格 / 放大镜 | td 首行 [323,277.59,764,41.89] padding 11 16；`Field-popOverBtn` 尺寸与内容同行，margin-left 4、opacity .6、color text-2、fontSize 14 | td [318,331.66,762,41] padding 11 16 首列 left16/末列 right16；`.vamis-popover-btn` 同尺寸、margin-left 4、opacity .6；fontSize 随单元格 12/根 14 与 Amis 同（本页快照 12×18 双方一致） | 盒尺寸 / 位置 / 状态等（按钮 flex 块化 display block vs inline-block，无像素差） |
+| 基本配置浮层 | 点击按钮 → `[role=popover]` 320×47，浅色 bg 白 / border rgb(242,243,245) / radius 4 / shadow `rgba(0,0,0,.15) 0 8px 16px`；body padding 12、318×45、font 14/21；x 居中 td（桌 [545,275.03,320,47] 对 td x323/w764） | 320×47；bg 白 / border rgb(242,243,245) / radius 4 / shadow 同；body 318×45 padding 12；box x 居中 td（[539,328.66,320,47] 对 td x318/w762）；外点后可见层 0 | 桌面浅色全等（描边 / 标题修复后） |
+| 更多配置 hover | 鼠标悬停 `.Field-popOverWrap` → 320×82，box 左上对齐 td（[323,277.5] 对 td [323,277.5]）；title 318×35 padding 8 12、font 14/400、bg rgb(247,248,250)、color rgb(48,53,64)、底边 1px rgb(232,233,235)；body 318×45 padding 12；覆盖层 320×82；离开 500ms 后可见 0 | 悬停 `.vamis-popover-wrap` → 320×82，box 左上对齐 td（[318,331.63]）；title 318×35 padding 8 12、font 14/400、bg/color 同；body 318×45；覆盖层同；离开后可见 0 | 桌面浅色全等（title 行高 18 / 35 高修复） |
+| popOverEnableOn | 桌面 3 行：id 列 btn `[1,0,0]`，engine 列 `[1,1,1]`；移动 333 宽：`[{td0:1,td1:1},{0,1},{0,1},{0,1}]`；ID 行 1 弹层内容 `id 1` | 桌面同 `[1,0,0]` / `[1,1,1]`；移动同；SDK 断言同 + 点击弹 `id 1` | 等 |
+| 在其它组件里的示例（list/cards/static） | 11 个 popOver 按钮（static 1 + list 5 + cards 5）；list 首项 747×37.88 padding 8 12、5 项；card 首项 179×76.88、5 项；按钮 12×18（本处）opacity .6；点 list 第 1 个按钮弹出 320×47 | 11 个按钮；list 首项 745×37.88、5 项（宽 2 宿主差）；card 178.5×76、5 项（0.5/0.88 舍入差）；按钮点开 320×47；static 放大镜位置相对 preview 差 ~1/5.6px（Form panel 宿主差） | host 结构 / 弹层 / list/card 皮肤基本等；余宿主 2px / form panel 间距差 | 
+| 深色 | 浮层 bg rgb(7,13,20) / border rgb(48,54,64) / 字 rgb(255,255,255)；title bg rgb(21,28,38) / color rgb(242,243,245) / border rgb(92,96,102)；radius 2 / shadow / 320 宽 / 35 高同 | bg rgb(24,34,48) / border rgb(51,65,85) / 字 rgb(247,248,250)；title bg rgb(32,43,58) / color rgb(237,241,247) / border rgb(70,83,106)；radius 2 / shadow / 320 宽 / 35 高同 | 全局 dark token 差（填充 / 文本 / 边框）；几何 / 阴影 / 圆角等 |
+| 375 移动 | iframe 文档壳 333；th 333×43 padding 11 10 / 首末 12、hairline `::before`（th border-bottom 0）；浮层 320×50 / 有标题 320×85（标题 35、字 16/24、body 48）；list 首项 316×41.86、card 317×59.86；pop 按钮 16×24（本处） | 壳 311；th 311×43 padding / hairline 同；浮层 320×47 / 有标题 320×82（标题 35、字 14/21、body 45）；list 294×37.88、card 295×55；按钮 14×21 | 壳宽 22px + 全局移动字号 16→14 导致文字 / 行盒 / 列表 / 卡片高度差；触发布局 / 位置 / 显隐 / enableOn 等；mobile 外点关闭脚本点击顶层文档不在 iframe 内未计入（SDK + 桌面外点已验证关闭） |
+
+**交互**：桌面 basic 点击后可见层 1 → 外点后 0（双站）；hover 示例悬停 1、离开 800ms 后 0（双站）；mobile 点击/hover 触发均出现浮层（位置相对 td 左上相等）；Escape/外点逻辑走 VamisOverlay outside；ex1 list 点击打开 320×47（双站）。
+
+### 3.4 差异表
+
+| # | 项 | Amis 6.13.0 | Vamis | 依据 / 处理 |
+|---|---|---|---|---|
+| 1 | CRUD 默认 header 像素 | 44 高 / padding 11 10 / 首 left 12 末 right 12 / 1px fill-11 底边 / fill-10 底 / 14 400 21；移动 0.5 hairline | 已对齐（本次修复）；单列左右 12、两列首右 10 次左 10 与 Amis 一致 | 修复 |
+| 2 | PopOver 标题 | Panel heading：fill-10 底、text-3 字、14 / 18、8 12 padding、高 35 | 已对齐（本次修复；此前 12/18 无底/字、高 38、整体 85） | 修复 |
+| 3 | 浮层浅色描边 | line-9 `rgb(242,243,245)` | 已对齐（`--popover-layer-border` 改 line-9；此前 `--border` e8e9eb） | 修复 |
+| 4 | 深色浮层 / 标题 | bg #070d14、border #303640、字 #fff、title bg #151c26 / color #f2f3f5 / border #5c6066 | bg #182230、border #334155、字 #f7f8fa、title bg #202b3a / color #edf1f7 / border #46536a | 全局 dark token（`--card` / `--border` / 文本 / fill-10）；几何 / 阴影 / 圆角 2 / 高 35 等 |
+| 5 | 375 移动 | 正文 16/24；pop 浮层 320×50 / 有标题 85；list 项高 41.86 / card 59.86；pop 按钮 16×24 | 全局 14/21；320×47 / 82；list 37.88 / card 55；按钮 14×21 | 全局移动字阶；布局 / 触发 / 位置 / hairline 表头一致 |
+| 6 | 文档壳宽 / 表格列宽 / 行高 | 壳 764（mobile 333）；双列 205.56 + 558.44；td 41.89 | 壳 762（311）；203.5 + 558.5；td 41（舍入 -0.89） | 宿主文档宽差 + Amis 行舍入；表头配方 / 行内组件无差 |
+| 7 | 宿主 `list` / `cards` | list 首项 747×37.88、card 179×76.88（浅桌）；表单元件按钮相对位置 y95.38 | list 745×37.88、card 178.5×76（宽 -2 / -0.5、card 高 -0.88 舍入）；static 按钮宿主 form 位置 y差 +5.6 | List/Cards/Form 既有宿主皮肤差，不是 PopOver host 包装差；popOver 图标 / 点击 / 浮层同 |
+| 8 | hover 关闭延迟 | 500ms（`closePopOverLater`） | 500ms（`hideLater`） | 等；SDK 验证 |
+| 9 | ellipsis / noWrap / dialog | 溢出才弹 / 不弹 / dialog 共用弹层 | 同（SDK 覆盖 ellipsis overflow 与 host 共用） | 等 |
+| 10 | 浮层定位目标 | td（表格列）/ 放大镜（static 无 targetOutter）/ wrap | 同：`popOverPositionTarget` 以 `closest('td,th')` 优先、btn/wrap 兜底 | 等；桌面基本 / hover / 移动示例位置一致 |
+| 11 | 放大镜 display | inline-block | block（宿主 inline-flex 的 flex 子项被块化） | 无可见差异（尺寸 / 位置 / opacity 同） |
+| 12 | themeCss / className | 全局 HOC | `themeCss` 走全局任务；`style` 沿 SchemaRenderer 宿主约定，未在本卡改 | 不重复实现；记录 |
+
+### 3.5 验证
+
+- `pnpm typecheck` **0**；core `popover.test.ts` 5/5（加守卫）；SDK `popover-host-ui.test.ts` 5/5。
+- 双站 4 配置 × 4 示例 + 浮层 / 悬停证据截图；`pnpm compare --page popover` 桌面 **4/4**、移动 **4/4**，fail 0、p0-fail 0（`compare/popover-desktop.log` / `popover-mobile.log`）。
