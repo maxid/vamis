@@ -16956,6 +16956,20 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--text-muted);
 }
 
+/* 对齐 amis-ui `_chart.scss`：根 relative，内容层绝对铺满；LazyComponent 传感器撑满高度。 */
+.vamis-chart {
+  position: relative;
+}
+.vamis-chart > .visibility-sensor {
+  height: 100%;
+}
+.vamis-chart__content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
 .vamis-chart__empty {
   padding: var(--gap-xl) var(--gap-base);
   font-size: var(--fontSizeBase);
