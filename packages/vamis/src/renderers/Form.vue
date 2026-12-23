@@ -1073,7 +1073,11 @@ watch(
   (curr, prev) => {
     if (!prev) return
     if (props.schema.inheritData === false) {
-      syncInheritedParentData(store.data, curr[1] || {})
+      syncInheritedParentData(
+        store.data,
+        curr[1] || {},
+        formItems().map((item) => String(item.name || '')),
+      )
       return
     }
     if (props.schema.canAccessSuperData === false) return

@@ -1,6 +1,6 @@
 # ChartRadios 图表单选框 · `chart-radios` 设计
 
-> 状态：**进行中 35%** · 复杂度：**L 重**
+> 状态：**进行中 80%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/chart-radios) · Amis：`/zh-CN/components/form/chart-radios`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -70,6 +70,12 @@ ChartRadios **不是图表组件**：当前只是 `Radios` 的薄包装（10 行
 - [ ] `pnpm compare --page <type>` 桌面
 - [ ] `pnpm compare --page <type> --mobile`
 - [ ] 深色 / 375px 窄屏核对
+
+## 收口记录（2026-12-24）
+
+- 进度：80%。去掉 Radios 薄包装，独立渲染 ECharts 饼图；dataset 维度取 labelField/chartValueField（缺省 valueField）、cxd 调色板、点击扇区选择并派发 change、选中高亮 + showTooltipOnHighlight、静态标签百分比（两位小数）、config 合并。
+- 剩余缺口 / 差异：仅移植饼图调色板基础项，Amis cxd 主题中 line/bar 等非饼图主题未整体搬运；ECharts 版本 5.6 vs 5.5.1；深色图表背景未单独调。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

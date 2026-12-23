@@ -5,8 +5,8 @@ outline: deep
 
 # InputRepeat 重复频率
 
-::: warning 实现进度 40% · 进行中
-已注册，选项精简
+::: warning 实现进度 80% · 进行中
+频率选项、八档范围映射、freq:count 写值与占位皮肤
 :::
 
 `input-repeat` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -42,4 +42,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册，选项精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（80%）：options 频率串（默认 hourly,daily,weekly,monthly）/ placeholder、频率到范围映射（secondly/minutely 1..60 step5、hourly 1..24、daily 1..30、weekly/monthly 1..12、yearly 1..20）、写值 `freq:count`、change、clear/reset/setValue；select 占位样式与 caret。
+- 与 Amis 6.13.0 的差异：下拉用原生 select + 样式化 caret，选项菜单为浏览器原生（Amis 是 Amis UI Select ListMenu / 搜索）；宽度/高度/字体实测对齐 Amis。
+- 与 Amis 6.13.0 的差异：移动端未切 Amis PopUp；LANG 中文标签与 Amis 源码一致硬编码。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

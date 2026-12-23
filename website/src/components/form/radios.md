@@ -5,8 +5,8 @@ outline: deep
 
 # Radios 单选框
 
-::: warning 实现进度 55% · 进行中
-组单选
+::: warning 实现进度 85% · 进行中
+options/source、列数、按钮模式、分组、禁用提示、事件动作与 theme 皮肤
 :::
 
 `radios` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -516,4 +516,8 @@ api 返回内容需要包含 options 字段
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：组单选。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（85%）：options / source（变量与 API）/ selectFirst / autoFill / labelField / valueField / inline / columnsCount（数字与数组）/ optionType: button / 分组 / option.disabled+description+disabledTip / 静态展示 / change 事件 / clear·reset·reload·setValue 动作；themeCss（radiosControlClassName 等 6 组权重）与 wrapperCustomStyle 已接。
+- 与 Amis 6.13.0 的差异：disabledTip 走原生 title 提示；Amis 为 TooltipWrapper 悬浮气泡。
+- 与 Amis 6.13.0 的差异：optionType: button 复用 Vamis 既有 Checkbox button 皮肤；Amis Radios 源码已把 level/btnActiveLevel 按钮分支注释，不新增映射。
+- 与 Amis 6.13.0 的差异：columnsCount 行布局用 CSS Grid 行 + 单元 padding 对齐 Amis Grid（`_checks.scss` 的 `.RadiosControl .Checkbox` 竖向 6px 间距 / inline 16px 右距）；computed display 为 grid（Amis 为 flex），行/选项盒模型实测一致（仅文档宿主宽 2px 差）。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

@@ -5,8 +5,8 @@ outline: deep
 
 # InputRating 评分
 
-::: warning 实现进度 55% · 进行中
-能打分；半星/自定义字符未齐
+::: warning 实现进度 85% · 进行中
+半星、颜色/文字分段、自定义字符、只读与键盘无障碍
 :::
 
 `input-rating` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -296,4 +296,8 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能打分；半星/自定义字符未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（85%）：半星按星宽左右半判定、allowClear 再次点击清除、colors/texts 按界限分段着色与提示、char 自定义字符、inactiveColor、textPosition left/right、readOnly/disabled、count 表达式与 100 上限、允许清除/clear/reset/setValue 动作；补键盘 Arrow/Home/End/Enter·Space 与 aria radiogroup/radio。
+- 与 Amis 6.13.0 的差异：默认颜色用 Vamis 色阶 token（level2/3/5 = neutral-text-6/5 + warning-5），近似 Amis cxd 字面量 `#abadb1/#787b81/#ffa900`；inactive 用 neutral-text-8（`#e8e9eb` vs Amis `#e7e7e8`）。
+- 与 Amis 6.13.0 的差异：默认字符用 VamisIcon star；Amis 用内联 SVG icon。
+- 与 Amis 6.13.0 的差异：tipFormatter / onHoverChange 为函数型 React prop，JSON schema 无对应字段。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

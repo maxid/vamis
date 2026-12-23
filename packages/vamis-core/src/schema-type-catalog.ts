@@ -28,7 +28,6 @@ export const TYPE_ALIASES: Record<string, string> = {
   'input-datetime-range': 'input-date-range',
   'input-password': 'input-text',
   navigation: 'nav',
-  'tabs-transfer-picker': 'tabs-transfer',
 }
 
 export const FORM_ITEM_TYPES = new Set([
@@ -94,6 +93,7 @@ export const FORM_ITEM_TYPES = new Set([
   'transfer',
   'transfer-picker',
   'tabs-transfer',
+  'tabs-transfer-picker',
   'tree-select',
   'uuid',
 ])

@@ -5,8 +5,8 @@ outline: deep
 
 # InputTag 标签选择器
 
-::: warning 实现进度 50% · 进行中
-能回车加标签
+::: warning 实现进度 85% · 进行中
+宽度折叠 maxTagCount、批量添加、校验、建议浮层与事件动作
 :::
 
 `input-tag` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -533,4 +533,9 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能回车加标签。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（85%）：options/source、optionsTip、默认下拉建议（focus + 过滤）、dropdown:false 静态建议、回车/分隔符添加、Backspace 删末项、blur 提交草稿、enableBatchAdd + separator、max/maxTagLength 校验、maxTagCount 按宽度折叠 + overflow 浮层、clearable；joinValues/extractValue/delimiter、focus/blur/change、clear/reset/reload/setValue。
+- 与 Amis 6.13.0 的差异：折叠数量按容器宽度与输入框 28% 预留估算（Amis AutoFoldedList 逐项 DOM 实测 + ResizeSensor 动态增减）；字体加载/窄容器时可见标签数可差 1–2 个（本次桌面实测 Vamis 8 个、Amis 9–10 个）。
+- 与 Amis 6.13.0 的差异：overflowTagPopover 只做固定 hover 浮层，未消费全部 TooltipWrapper 属性；移动端未切 Amis PopUp 底部弹层。
+- 与 Amis 6.13.0 的差异：建议项未做键盘上下高亮选择（Amis Downshift）；onInputValidateFailed 是函数 prop，不在 JSON schema。
+- 与 Amis 6.13.0 的差异：自动折叠只对 maxTagCount>0 生效（对齐 Amis ResultBox），普通多标签仍自动换行。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

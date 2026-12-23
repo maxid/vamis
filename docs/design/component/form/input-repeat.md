@@ -1,6 +1,6 @@
 # InputRepeat 重复频率 · `input-repeat` 设计
 
-> 状态：**进行中 40%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/form/input-repeat) · Amis：`/zh-CN/components/form/input-repeat`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -90,6 +90,12 @@ cron/周几/几号/时区/校验/事件动作。
 ## 8. 后续
 
 先定频率模型（字符串 vs 结构），再做 cron 配置；否则保持精简并明确。
+
+## 收口记录（2026-12-24）
+
+- 进度：80%。频率选项解析、八档范围与步长、freq:count 互转、select/range 联动、change、clear/reset/setValue。
+- 剩余缺口 / 差异：原生 select 菜单替代 Amis Select 浮层（非移动 PopUp）；其余文档行为齐。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

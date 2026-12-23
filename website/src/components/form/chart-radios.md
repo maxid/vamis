@@ -5,8 +5,8 @@ outline: deep
 
 # ChartRadios 图表单选框
 
-::: danger 实现进度 35% · 进行中
-**精简**：无真实图表点选
+::: warning 实现进度 80% · 进行中
+真实 ECharts 饼图点选、高亮、tooltip 与静态占比
 :::
 
 `chart-radios` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -65,4 +65,6 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：**精简**：无真实图表点选。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（80%）：真 ECharts 饼图：dataset dimensions `[labelField, chartValueField || valueField]`、cxd chartTheme 调色板、legend top 10 / series pie top 30，点击扇区写值并走 OptionsControl change 事件；选中高亮 dispatchAction highlight/downplay，showTooltipOnHighlight 追加 showTip；静态显示 `标签：占比%`（两位小数）。
+- 与 Amis 6.13.0 的差异：ECharts 5.6.0（Amis 文档站锁 5.5.1），只移植 cxd 主题的饼图调色板；深色下未切独立图表底色/坐标轴主题 token。
+- 与 Amis 6.13.0 的差异：Amis ChartRadios 无 themeCss / registerTheme 字段；不适用自定义皮肤表。

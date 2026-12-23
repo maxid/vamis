@@ -98,15 +98,14 @@ describe('package boundaries', () => {
   })
 
   it('shadcn Select stays limited to Amis Select-shaped controls', () => {
-    // InputRepeat / InputCity / Combo 条件分支在 Amis 里就是 amis-ui Select；
-    // ChainedSelect 等自定义选择 chrome 走 VamisPopUp / .vamis-select，不借 shadcn Select。
+    // Combo 条件分支在 Amis 里就是 amis-ui Select；ChainedSelect / InputRepeat 等自定义选择
+    // chrome 走原生 select / VamisPopUp / .vamis-select，不借 shadcn Select。
     const files = uiImports('vamis')
       .filter(({ names }) => names.includes('Select'))
       .map(({ file }) => file)
       .sort()
     expect(files).toEqual([
       'renderers/form/Combo.vue',
-      'renderers/form/InputRepeat.vue',
     ])
   })
 

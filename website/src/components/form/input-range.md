@@ -5,8 +5,8 @@ outline: deep
 
 # InputRange 滑块
 
-::: warning 实现进度 50% · 进行中
-能滑；双滑块/刻度未齐
+::: warning 实现进度 88% · 进行中
+同轨双滑块、刻度 marks、步长块、输入框、tooltip 与事件动作
 :::
 
 `input-range` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -552,4 +552,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能滑；双滑块/刻度未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（88%）：单/双滑块同轨（pointer 点击/拖拽、键盘方向/Home/End）、min/max/step 表达式、小数精度、parts（数字/数组）与 showSteps 节点、marks（百分比键/样式对象/SchemaNode）、tooltipVisible/tooltipPlacement、showInput/showInputUnit、clearable、unit、joinValues/extractValue 风格（数组 / 字符串 / 对象）、extraName、focus/blur/change、clear/reset/setValue。
+- 与 Amis 6.13.0 的差异：tipFormatter 仅函数 prop；JSON 只走 tooltipVisible 布尔。tooltipPlacement: auto 固定按 top 放置。
+- 与 Amis 6.13.0 的差异：Amis onAfterChange 是组件 prop 回调而非 schema 事件，Vamis 同不新增事件名。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

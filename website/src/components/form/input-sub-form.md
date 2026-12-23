@@ -5,8 +5,8 @@ outline: deep
 
 # InputSubForm 子表单
 
-::: warning 实现进度 45% · 进行中
-能嵌表单；弹层/多选未齐
+::: warning 实现进度 82% · 进行中
+弹层子表单编辑、多值增删改、拖拽排序与校验限制
 :::
 
 `input-sub-form` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -190,4 +190,8 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能嵌表单；弹层/多选未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现（82%）：单/多值 ResultBox 值项、弹层表单编辑（overlay dialog 草稿、确认/取消）、add/edit/remove、minLength/maxLength、addable/removable、draggable（SortableJS）、addButtonText/addButtonClassName/itemClassName/itemsClassName、labelField、btnLabel 模板、placeholder、draggableTip（显式配置才显示）、静态显示、clear/reset/setValue。
+- 与 Amis 6.13.0 的差异：移动端仍用 Dialog 而非 Amis PopUp 底部弹层；showErrorMsg 通过 overlay dialog 状态展示。
+- 与 Amis 6.13.0 的差异：Amis 源码 scaffold 字段不在文档属性表，Vamis 未实现；弹层编辑走 Vamis overlay dialog，与 Amis render(modal) 等价但 DOM 根不同。
+- 与 Amis 6.13.0 的差异：修复 Form inheritData:false 父域同步把表单自有字段覆盖回旧值的根因（syncInheritedParentData 跳过 ownNames），否则弹层 confirm 前输入会回退。
+- 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

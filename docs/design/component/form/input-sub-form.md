@@ -1,6 +1,6 @@
 # InputSubForm 子表单 · `input-sub-form` 设计
 
-> 状态：**进行中 45%** · 复杂度：**L 重**
+> 状态：**进行中 82%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/input-sub-form) · Amis：`/zh-CN/components/form/input-sub-form`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -146,6 +146,12 @@ rows ──add/remove/persistCurrent──> fieldApi.setValue(name, multiple ? n
 1. 先定弹层模式（btnLabel 打开、add/editControls、确认写回）。
 2. 再做 draggable 行身份与 min/max/scaffold。
 3. source/initApi 与样式专项最后做。
+
+## 收口记录（2026-12-24）
+
+- 进度：82%。单/多值展示、弹层编辑（草稿 + 确认/取消）、增删改、min/max、addable/removable、SortableJS 拖拽、labelField/btnLabel、占位、类名、静态。
+- 剩余缺口 / 差异：移动端非 PopUp；scaffold 未接（非文档字段）；其余主路径双站交互通过。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

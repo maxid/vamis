@@ -309,10 +309,18 @@ export function initFormStoreData(
 }
 
 /** Amis WithStore inheritData false：父域更新时公开字段盖进本域，表单自有字段留下。 */
-export function syncInheritedParentData(target: PlainObject, parentData: PlainObject): boolean {
+export function syncInheritedParentData(
+  target: PlainObject,
+  parentData: PlainObject,
+  ownNames: string[] = [],
+): boolean {
   const pub = publicScopeData(parentData)
+  const own = ownNames.filter(Boolean)
   let changed = false
   for (const [key, value] of Object.entries(pub)) {
+    // 表单自有字段归 store 管：父域同名字段变化不能把正在编辑的值盖回去。
+    if (own.includes(key)) continue
+    if (own.some((name) => name.startsWith(`${key}.`) || name.startsWith(`${key}[`))) continue
     if (target[key] !== value) {
       target[key] = value
       changed = true

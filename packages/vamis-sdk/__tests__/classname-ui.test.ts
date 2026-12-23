@@ -79,6 +79,8 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
           type: 'input-rating',
           name: 'rating',
           label: 'Rating',
+          value: 5,
+          texts: { '5': '很好' },
           charClassName: 'verify-char',
           textClassName: 'verify-rating-text',
         },
@@ -109,10 +111,10 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
     })
     await flush()
     expect(host.querySelectorAll('.vamis-rating__star.verify-char')).toHaveLength(5)
-    expect(host.querySelector('.vamis-rating__value.verify-rating-text')).toBeTruthy()
+    expect(host.querySelector('.vamis-rating__text.verify-rating-text')).toBeTruthy()
     expect(host.querySelectorAll('label.vamis-checkbox-option.verify-item')).toHaveLength(2)
     expect(host.querySelectorAll('label.vamis-checkbox-option .verify-label')).toHaveLength(2)
-    expect(host.querySelector('label.vamis-radios__option.verify-option')).toBeTruthy()
+    expect(host.querySelector('label.vamis-radio-option .verify-option')).toBeTruthy()
     const bgsButtons = host.querySelectorAll<HTMLButtonElement>('[data-vamis-button-group] button.verify-btn')
     expect(bgsButtons).toHaveLength(2)
     bgsButtons[1]?.click()
@@ -131,6 +133,7 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
           name: 'sub',
           label: 'Sub',
           multiple: true,
+          value: [{ x: 'a' }],
           itemClassName: 'verify-sub-item',
           itemsClassName: 'verify-sub-items',
           addButtonClassName: 'verify-sub-add',
@@ -139,9 +142,9 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
       ],
     })
     await flush()
-    expect(host.querySelector('.verify-sub-items')).toBeTruthy()
-    expect(host.querySelector('.vamis-subform__item.verify-sub-item')).toBeTruthy()
-    expect(host.querySelector('.verify-sub-add')).toBeTruthy()
+    expect(host.querySelector('.vamis-subform__values.verify-sub-items')).toBeTruthy()
+    expect(host.querySelector('.vamis-subform__value.verify-sub-item')).toBeTruthy()
+    expect(host.querySelector('.vamis-subform__add-btn.verify-sub-add')).toBeTruthy()
   })
 
   it('applies wizard steps / step / body / footer / action classes', async () => {

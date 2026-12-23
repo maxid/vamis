@@ -1,6 +1,6 @@
 # Radios 单选框组 · `radios` 设计
 
-> 状态：**进行中 55%** · 复杂度：**L 重**
+> 状态：**进行中 85%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/radios) · Amis：`/zh-CN/components/form/radios`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -78,6 +78,12 @@ columns/按钮/disabled option/远程/事件动作/深色。
 ## 8. 后续
 
 先补 columns/按钮模式，再补远程/事件；不要复制 Radio 逻辑。
+
+## 收口记录（2026-12-24）
+
+- 进度：85%。改走共享 useOptionsControl：options/source/selectFirst/autoFill、列数（数字/数组）、inline、按钮模式、分组、禁用/说明/disabledTip、静态、change 与 clear/reset/reload/setValue 动作；接入 themeCss 6 组 class 权重与 wrapperCustomStyle。
+- 剩余缺口 / 差异：disabledTip 为原生 title；未新增 Amis 已注释的 level/btnActiveLevel；其余文档主路径已双站核。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 

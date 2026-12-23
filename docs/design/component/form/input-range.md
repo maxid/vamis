@@ -1,6 +1,6 @@
 # InputRange 滑块 · `input-range` 设计
 
-> 状态：**进行中 50%** · 复杂度：**XL 特重**
+> 状态：**进行中 88%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/input-range) · Amis：`/zh-CN/components/form/input-range`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -119,6 +119,12 @@ Slider/Input → set → clamp → object/string → setValue
 1. 先补 min/max/step 兜底与双值数字框。
 2. 再做同轨双把手/刻度/tooltip。
 3. 最后事件动作/深色窄屏。
+
+## 收口记录（2026-12-24）
+
+- 进度：88%。同轨双滑块、步长/精度、parts、showSteps、marks、tooltip、showInput/showInputUnit/clearable、extraName、focus/blur/change、clear/reset/setValue。
+- 剩余缺口 / 差异：tipFormatter 仅 prop；tooltipPlacement:auto 固定 top；onAfterChange 保持 prop 语义。
+- 验证：新增 SDK UI 回归 `packages/vamis-sdk/__tests__/combo-input-batch-ui.test.ts`；真实双站 Playwright（桌面 1350 / 375px × 浅 / 深 × 10 页 35 场景 + 8 项交互）证据见 `.gstack/combo-input-verify-2026-12-23/`，汇总见 `docs/superpowers/specs/component/form/2026-12-24-combo-input-batch-verify.md`。`pnpm typecheck` 0。
 
 ---
 
