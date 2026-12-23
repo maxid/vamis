@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  compileNavMatchFunc,
+  navDefaultMatch,
+  navFilterLinks,
+  navIsCurrentUrl,
   navLinks,
+  navMoveLink,
   navNormalizeLinks,
+  navOverflowVisibleCount,
   navPayloadLinks,
   navRawLinks,
   navStacked,
@@ -178,5 +184,164 @@ describe('navLinks', () => {
     expect(links).toHaveLength(2)
     expect(links[0].label).toBe('动态 Ada')
     expect(links[1].children[0].label).toBe('子级')
+  })
+})
+
+describe('nav URL active', () => {
+  const location = { pathname: '/nav', search: '?tab=2&x=1' }
+
+  it('matches pathname and query subset like Amis isCurrentUrl', () => {
+    expect(navIsCurrentUrl('/nav', location)).toBe(true)
+    expect(navIsCurrentUrl('/nav?tab=2', location)).toBe(true)
+    expect(navIsCurrentUrl('?tab=2', location)).toBe(true)
+    expect(navIsCurrentUrl('/nav?tab=3', location)).toBe(false)
+    expect(navIsCurrentUrl('/nav?tab=2&x=1&y=9', location)).toBe(false)
+    expect(navIsCurrentUrl('/other', location)).toBe(false)
+    expect(navIsCurrentUrl('', location)).toBe(false)
+  })
+
+  it('marks URL matches active, honors explicit active:false and disabled', () => {
+    const links = navNormalizeLinks(
+      [
+        { label: 'Home', to: '/home' },
+        { label: 'API', to: '/nav?tab=2' },
+        { label: 'Off', to: '/nav', active: false },
+        { label: 'Disabled', to: '/nav', disabled: true },
+      ],
+      {},
+      {},
+      { location },
+    )
+    expect(links.map((link) => link.active)).toEqual([false, true, false, false])
+  })
+
+  it('evaluates activeOn against data, then location, and unfolds active ancestors', () => {
+    const links = navNormalizeLinks(
+      [
+        {
+          label: 'Parent',
+          activeOn: 'fromPath || pathname === "/nav"',
+          children: [{ label: 'Child', activeOn: 'pathname === "/nav"' }],
+        },
+      ],
+      {},
+      {},
+      { location },
+    )
+    expect(links[0].active).toBe(true)
+    expect(links[0].unfolded).toBe(true)
+  })
+
+  it('marks a level boundary item active when a hidden descendant matches the URL', () => {
+    const links = navNormalizeLinks(
+      [
+        {
+          label: 'Section',
+          children: [
+            {
+              label: 'Group',
+              children: [{ label: 'Deep', to: '/nav' }],
+            },
+          ],
+        },
+      ],
+      { level: 2 },
+      {},
+      { location },
+    )
+    expect(links[0].children.map((link) => link.label)).toEqual(['Group'])
+    expect(links[0].children[0].children).toEqual([])
+    expect(links[0].children[0].active).toBe(true)
+  })
+})
+
+describe('nav search helpers', () => {
+  it('default match checks label/title/key and always accepts parents with children', () => {
+    expect(navDefaultMatch({ label: 'Nav 2' }, '2')).toBe(true)
+    expect(navDefaultMatch({ title: 'Alpha' }, 'alp')).toBe(true)
+    expect(navDefaultMatch({ key: 'settings' }, 'set')).toBe(true)
+    expect(navDefaultMatch({ label: 'Nav 3' }, 'zzz')).toBe(false)
+    expect(navDefaultMatch({ label: 'Nav 3', children: [{ label: 'x' }] }, 'zzz')).toBe(true)
+  })
+
+  it('filters children and unfolds matched branches', () => {
+    const raw = [
+      { label: 'Nav 1', searchKey: '1' },
+      {
+        label: 'Nav 2',
+        searchKey: '2',
+        children: [
+          { label: 'Nav 2-1', searchKey: '2-1', children: [{ label: 'Nav 2-1-1', searchKey: '2-1-1' }] },
+        ],
+      },
+    ]
+    const filtered = navFilterLinks(raw, '2-1', (link, keyword) => link.searchKey === keyword)
+    expect(filtered).toEqual([
+      {
+        label: 'Nav 2',
+        searchKey: '2',
+        unfolded: true,
+        children: [
+          {
+            label: 'Nav 2-1',
+            searchKey: '2-1',
+            unfolded: true,
+            children: [{ label: 'Nav 2-1-1', searchKey: '2-1-1' }],
+          },
+        ],
+      },
+    ])
+    expect(navFilterLinks(raw, '', () => true)).toEqual([])
+  })
+
+  it('compiles custom match funcs only in trusted mode and accepts real functions', () => {
+    const trusted = compileNavMatchFunc('return link.searchKey === keyword;', true)
+    expect(trusted?.({ searchKey: '2-1' }, '2-1')).toBe(true)
+    expect(compileNavMatchFunc('return true;', false)).toBeNull()
+    const fn = (link: Record<string, unknown>, keyword: string) => link.key === keyword
+    expect(compileNavMatchFunc(fn, false)).toBe(fn)
+  })
+})
+
+describe('navOverflowVisibleCount', () => {
+  it('shows everything when it fits or maxVisibleCount is not smaller', () => {
+    expect(navOverflowVisibleCount([50, 50, 50], 400, 60)).toBe(3)
+    expect(navOverflowVisibleCount([50, 50, 50], 400, 60, 5)).toBe(3)
+  })
+
+  it('computes the largest fitting prefix including the indicator', () => {
+    expect(navOverflowVisibleCount([100, 100, 100, 100], 360, 40)).toBe(3)
+    expect(navOverflowVisibleCount([100, 100, 100, 100], 360, 40, 2)).toBe(2)
+    expect(navOverflowVisibleCount([100, 100], 80, 40)).toBe(0)
+  })
+})
+
+describe('navMoveLink', () => {
+  const links = [
+    { label: 'A', children: [{ label: 'A-1' }] },
+    { label: 'B' },
+    { label: 'C' },
+  ]
+
+  it('moves a node before/after siblings without mutating the source', () => {
+    const moved = navMoveLink(links, [0], [2], 'bottom') as Array<Record<string, any>>
+    expect(moved.map((item) => item.label)).toEqual(['B', 'C', 'A'])
+    expect(links.map((item) => item.label)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('moves a node up and computes the adjusted target index', () => {
+    const moved = navMoveLink(links, [2], [0], 'top') as Array<Record<string, any>>
+    expect(moved.map((item) => item.label)).toEqual(['C', 'A', 'B'])
+  })
+
+  it('drops a node into another node children when position is self', () => {
+    const moved = navMoveLink(links, [2], [0], 'self') as Array<Record<string, any>>
+    expect(moved.map((item) => item.label)).toEqual(['A', 'B'])
+    expect(moved[0].children.map((item: any) => item.label)).toEqual(['A-1', 'C'])
+  })
+
+  it('ignores invalid moves into its own subtree and same target', () => {
+    expect(navMoveLink(links, [0], [0], 'bottom')).toEqual(links)
+    expect(navMoveLink(links, [0], [0, 0], 'self')).toEqual(links)
   })
 })

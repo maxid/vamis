@@ -14283,9 +14283,33 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   --nav-arrow-size: 10px;
   --nav-hover-bg: var(--colors-neutral-fill-9);
   --nav-active-bg: var(--colors-neutral-fill-8);
+  --nav-hover-color: var(--primary);
+  --nav-popup-bg: var(--card);
+  --nav-popup-border: var(--fill-9);
+  --nav-popup-radius: 2px;
+  --nav-popup-max-height: 400px;
+  --nav-popup-shadow: 0 4px 5px 0 rgb(21 26 38 / 6%), 0 1px 10px 0 rgb(21 26 38 / 5%),
+    0 2px 4px -1px rgb(21 26 38 / 4%);
+  --nav-collapsed-width: 60px;
+  --nav-group-color: var(--colors-neutral-text-5);
+  position: relative;
   display: block;
   width: 100%;
   min-width: 0;
+  cursor: pointer;
+  font-size: var(--fontSizeBase);
+  line-height: var(--nav-item-height);
+  color: var(--text-color);
+  background-color: var(--page-main-bg);
+}
+.vamis-nav--horizontal {
+  line-height: var(--nav-item-height-horizontal);
+}
+.vamis-nav--searchable {
+  display: flex;
+  flex-flow: column nowrap;
+  justify-content: flex-start;
+  align-items: flex-start;
 }
 .vamis-nav__status {
   display: flex;
@@ -14293,6 +14317,15 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   justify-content: center;
   padding: var(--gap-sm) 0;
   color: var(--primary);
+}
+.vamis-nav__menu-wrap {
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+}
+.vamis-nav__menu-main {
+  width: 100%;
+  min-width: 0;
 }
 .vamis-nav__menu {
   display: flex;
@@ -14308,7 +14341,21 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   flex-direction: row;
   flex-wrap: nowrap;
   overflow: hidden;
-  border-bottom: 1px solid var(--border);
+}
+.vamis-nav__menu--popup {
+  flex-direction: column;
+  width: 100%;
+}
+.vamis-nav__menu--collapsed {
+  width: var(--nav-collapsed-width);
+}
+.vamis-nav__submenu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .vamis-nav__item {
   position: relative;
@@ -14317,16 +14364,33 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 .vamis-nav--horizontal .vamis-nav__item {
   flex: none;
 }
+.vamis-nav__item-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.vamis-nav__item-wrap > .vamis-badge {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vamis-nav__item-wrap > .vamis-badge > .vamis-nav__link {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .vamis-nav__link {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 1 1 auto;
   width: 100%;
   height: var(--nav-item-height);
+  box-sizing: border-box;
   padding: 0 16px;
   font-family: inherit;
   font-size: var(--fontSizeBase);
-  line-height: var(--lineHeightBase);
+  line-height: var(--nav-item-height);
   color: var(--text-color);
   text-align: left;
   background: transparent;
@@ -14335,13 +14399,15 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 }
 .vamis-nav--horizontal .vamis-nav__link {
   height: var(--nav-item-height-horizontal);
+  line-height: var(--nav-item-height-horizontal);
   white-space: nowrap;
 }
-.vamis-nav--stacked .vamis-nav__link:hover {
-  background: var(--nav-hover-bg);
+.vamis-nav--stacked .vamis-nav__link:not(:disabled):hover {
+  background: transparent;
+  color: var(--nav-hover-color);
 }
-.vamis-nav--horizontal .vamis-nav__link:hover {
-  color: var(--primary);
+.vamis-nav--horizontal .vamis-nav__link:not(:disabled):hover {
+  color: var(--nav-hover-color);
 }
 .vamis-nav__link:disabled,
 .vamis-nav__link:disabled:hover {
@@ -14349,11 +14415,21 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   background: transparent;
   cursor: not-allowed;
 }
-.vamis-nav--stacked .vamis-nav__item.is-active > .vamis-nav__link {
+.vamis-nav__popup .vamis-nav__link:hover {
+  color: var(--nav-hover-color);
+}
+
+.vamis-nav--stacked:not(.vamis-nav--float):not(.vamis-nav--panel):not(.vamis-nav--collapsed)
+  .vamis-nav__item.is-active
+  > .vamis-nav__item-wrap
+  .vamis-nav__link {
   color: var(--primary);
   background: var(--nav-active-bg);
 }
-.vamis-nav--stacked .vamis-nav__item.is-active > .vamis-nav__link::before {
+.vamis-nav--stacked:not(.vamis-nav--float):not(.vamis-nav--panel):not(.vamis-nav--collapsed)
+  .vamis-nav__item.is-active
+  > .vamis-nav__item-wrap
+  .vamis-nav__link::before {
   content: "";
   position: absolute;
   top: 0;
@@ -14362,10 +14438,13 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   width: 3px;
   background: var(--primary);
 }
-.vamis-nav--horizontal .vamis-nav__item.is-active > .vamis-nav__link {
+.vamis-nav--horizontal .vamis-nav__item.is-active > .vamis-nav__item-wrap .vamis-nav__link {
   color: var(--primary);
 }
-.vamis-nav--horizontal .vamis-nav__item.is-active > .vamis-nav__link::after {
+.vamis-nav--horizontal
+  .vamis-nav__item.is-active
+  > .vamis-nav__item-wrap
+  .vamis-nav__link::after {
   content: "";
   position: absolute;
   right: 0;
@@ -14373,6 +14452,14 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   left: 0;
   height: 2px;
   background: var(--primary);
+}
+.vamis-nav--float .vamis-nav__item.is-active > .vamis-nav__item-wrap .vamis-nav__link,
+.vamis-nav--panel .vamis-nav__item.is-active > .vamis-nav__item-wrap .vamis-nav__link,
+.vamis-nav--collapsed .vamis-nav__item.is-active > .vamis-nav__item-wrap .vamis-nav__link {
+  color: var(--primary);
+}
+.vamis-nav__menu--popup .vamis-nav__item.is-active > .vamis-nav__item-wrap .vamis-nav__link {
+  color: var(--primary);
 }
 .vamis-nav__arrow {
   display: inline-flex;
@@ -14383,17 +14470,41 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   height: var(--nav-arrow-size);
   margin-right: 10px;
   color: inherit;
-  transition: transform 0.15s ease;
+  transition: transform 0.3s ease;
 }
-.vamis-nav__arrow.is-open {
+.vamis-nav--horizontal .vamis-nav__arrow,
+.vamis-nav--stacked:not(.vamis-nav--float):not(.vamis-nav--panel):not(.vamis-nav--collapsed)
+  .vamis-nav__arrow {
   transform: rotate(90deg);
+}
+.vamis-nav--horizontal .vamis-nav__arrow.is-open,
+.vamis-nav--stacked:not(.vamis-nav--float):not(.vamis-nav--panel):not(.vamis-nav--collapsed)
+  .vamis-nav__arrow.is-open {
+  transform: rotate(270deg);
 }
 .vamis-nav__link--arrow-after .vamis-nav__arrow {
   order: 2;
   margin-right: 0;
   margin-left: 10px;
 }
-.vamis-nav__arrow svg {
+.vamis-nav--stacked .vamis-nav__link--arrow-after .vamis-nav__arrow,
+.vamis-nav__menu--popup .vamis-nav__link--arrow-after .vamis-nav__arrow {
+  margin-left: auto;
+  margin-right: 0;
+}
+.vamis-nav--horizontal .vamis-nav__link--arrow-after .vamis-nav__arrow {
+  width: 9px;
+  height: 9px;
+  margin-left: 5px;
+  margin-right: 5px;
+}
+.vamis-nav--horizontal .vamis-nav__link--arrow-after .vamis-nav__arrow svg,
+.vamis-nav--horizontal .vamis-nav__link--arrow-after .vamis-nav__arrow .vamis-nav__svg {
+  width: 9px;
+  height: 9px;
+}
+.vamis-nav__arrow svg,
+.vamis-nav__arrow .vamis-nav__svg {
   width: var(--nav-arrow-size);
   height: var(--nav-arrow-size);
   fill: currentColor;
@@ -14403,21 +14514,44 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--fontSizeBase);
+  width: auto;
   height: var(--fontSizeBase);
   margin-right: 8px;
   font-size: var(--fontSizeBase);
 }
 .vamis-nav__icon img,
-.vamis-nav__icon svg {
+.vamis-nav__icon svg,
+.vamis-nav__icon .vamis-nav__svg {
   width: var(--fontSizeBase);
   height: var(--fontSizeBase);
+  fill: currentColor;
 }
 .vamis-nav__label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.vamis-nav__label--collapsed {
+  margin: 0 auto;
+  font-size: var(--fontSizeLg);
+  font-weight: var(--fontWeightMd);
+}
+.vamis-nav__link--collapsed {
+  justify-content: center;
+  padding: 0;
+}
+.vamis-nav__link--collapsed .vamis-nav__icon {
+  width: auto;
+  height: var(--fontSizeLg);
+  margin-right: 0;
+  font-size: var(--fontSizeLg);
+}
+.vamis-nav__link--collapsed .vamis-nav__icon svg,
+.vamis-nav__link--collapsed .vamis-nav__icon img,
+.vamis-nav__link--collapsed .vamis-nav__icon .vamis-nav__svg {
+  width: var(--fontSizeLg);
+  height: var(--fontSizeLg);
 }
 .vamis-nav__spinner {
   display: inline-flex;
@@ -14434,7 +14568,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   padding: 0 10px 0 16px;
   font-size: var(--fontSizeSm);
   line-height: 20px;
-  color: var(--colors-neutral-text-5);
+  color: var(--nav-group-color);
 }
 .vamis-nav__divider {
   height: 1px;
@@ -14442,6 +14576,357 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   padding: 0;
   background: var(--border);
   list-style: none;
+}
+.vamis-nav__menu--collapsed .vamis-nav__divider {
+  width: 60%;
+  margin: 0 auto 4px;
+}
+
+/* 更多操作 / 拖拽 / 浮层 */
+.vamis-nav__extra {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: 16px;
+  color: inherit;
+}
+.vamis-nav__extra > .vamis-node {
+  display: inline-flex;
+  align-items: center;
+}
+.vamis-nav__extra .vamis-dropdown-button > button,
+.vamis-nav__extra [data-slot='button'] {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.vamis-nav__extra .vamis-node > i,
+.vamis-nav__extra [data-slot='button'] > i {
+  width: auto;
+  height: auto;
+  font-size: var(--fontSizeBase);
+  line-height: 1;
+}
+.vamis-nav__drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: var(--nav-item-height);
+  color: var(--colors-neutral-text-5);
+  cursor: grab;
+  visibility: hidden;
+}
+.vamis-nav__drag svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.vamis-nav__item:hover > .vamis-nav__item-wrap .vamis-nav__drag,
+.vamis-nav__item.is-open > .vamis-nav__item-wrap .vamis-nav__drag,
+.vamis-nav__item.is-dragging > .vamis-nav__item-wrap .vamis-nav__drag {
+  visibility: visible;
+}
+.vamis-nav__item.is-dragging > .vamis-nav__item-wrap .vamis-nav__link {
+  opacity: 0.6;
+}
+.vamis-nav__drop-indicator {
+  position: absolute;
+  z-index: 20;
+  height: 2px;
+  background: var(--primary);
+  pointer-events: none;
+}
+.vamis-nav__overflow-content {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.vamis-nav__overflow-content .vamis-nav__icon {
+  margin-right: 8px;
+}
+.vamis-nav__overflow-content .vamis-nav__icon:last-child {
+  margin-right: 0;
+}
+
+/* 子菜单浮层（Amis Nav-Menu-submenu-popup） */
+.vamis-nav__popup-layer {
+  --nav-item-height: 40px;
+  --nav-arrow-size: 10px;
+  --nav-hover-bg: var(--colors-neutral-fill-9);
+  --nav-hover-color: var(--primary);
+  --nav-popup-bg: var(--card);
+  --nav-popup-border: var(--fill-9);
+  --nav-popup-radius: 2px;
+  --nav-popup-max-height: 400px;
+  --nav-popup-shadow: 0 4px 5px 0 rgb(21 26 38 / 6%), 0 1px 10px 0 rgb(21 26 38 / 5%),
+    0 2px 4px -1px rgb(21 26 38 / 4%);
+  --nav-group-color: var(--colors-neutral-text-5);
+  z-index: 1500;
+}
+.vamis-nav__popup {
+  box-sizing: border-box;
+  max-height: var(--nav-popup-max-height);
+  overflow-x: auto;
+  overflow-y: auto;
+  font-size: var(--fontSizeBase);
+  line-height: var(--nav-item-height);
+  color: var(--text-color);
+  background: var(--nav-popup-bg);
+  border: 1px solid var(--nav-popup-border);
+  border-radius: var(--nav-popup-radius);
+  box-shadow: var(--nav-popup-shadow);
+}
+.vamis-nav__popup--menu {
+  min-width: 162px;
+}
+.vamis-nav__popup .vamis-nav__menu--popup .vamis-nav__label {
+  white-space: nowrap;
+}
+.vamis-nav__panel-wrapper {
+  display: flex;
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+}
+.vamis-nav__panel-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.vamis-nav__panel-group {
+  display: flex;
+  width: 100%;
+}
+.vamis-nav__panel-group-item {
+  min-width: 120px;
+}
+.vamis-nav__panel-group-item + .vamis-nav__panel-group-item {
+  margin-left: 16px;
+}
+.vamis-nav__panel-group-header {
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--colors-neutral-fill-8);
+}
+.vamis-nav__panel-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--fontSizeBase);
+  line-height: var(--nav-item-height);
+  color: var(--text-color);
+  text-align: left;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.vamis-nav__panel-item:hover {
+  color: var(--nav-hover-color);
+}
+.vamis-nav__panel-item:disabled {
+  color: var(--colors-neutral-text-6);
+  cursor: not-allowed;
+}
+.vamis-nav__panel-item-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+}
+.vamis-nav__panel-item-icon svg,
+.vamis-nav__panel-item-icon img,
+.vamis-nav__panel-item-icon .vamis-nav__svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.vamis-nav__panel-item-label.is-group-header {
+  color: var(--nav-group-color);
+}
+
+/* 搜索框（对齐 Amis SearchBox） */
+.vamis-searchbox {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: 30px;
+  height: var(--control-h);
+  padding-left: 8px;
+  box-sizing: border-box;
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  transition: all 0.2s ease-in-out;
+}
+.vamis-searchbox:hover {
+  background: var(--fill-9);
+}
+.vamis-searchbox.is-active {
+  width: 150px;
+  background: var(--card);
+  border-color: var(--border);
+}
+.vamis-searchbox.is-active:hover {
+  border-color: var(--nav-hover-color);
+}
+.vamis-searchbox.is-active.is-focused {
+  border-color: var(--nav-hover-color);
+}
+.vamis-searchbox--enhance.is-active {
+  position: relative;
+}
+.vamis-searchbox--enhance.is-active .vamis-searchbox__btn {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: auto;
+  color: var(--primary);
+  background: var(--fill-9);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.vamis-searchbox--enhance.is-active .vamis-searchbox__btn:hover {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.vamis-searchbox--enhance.is-active .vamis-searchbox__input {
+  padding-right: 30px;
+}
+.vamis-searchbox__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: var(--lineHeightBase);
+  align-self: center;
+  padding: 0;
+  font: inherit;
+  color: var(--text-color);
+  outline: none;
+  background: transparent;
+  border: 0;
+}
+.vamis-searchbox__input::placeholder {
+  color: var(--colors-neutral-text-6);
+  user-select: none;
+}
+.vamis-searchbox__btn,
+.vamis-searchbox__clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--colors-neutral-text-5);
+  cursor: pointer;
+}
+.vamis-searchbox__btn {
+  height: 31px;
+  padding: 5px 10px;
+  box-sizing: border-box;
+}
+.vamis-searchbox__btn svg,
+.vamis-searchbox__btn .vamis-nav__svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.vamis-searchbox__btn:hover,
+.vamis-searchbox__clear:hover {
+  color: var(--icon-hover-color);
+}
+.vamis-searchbox__clear {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+.vamis-searchbox__clear svg,
+.vamis-searchbox__clear .vamis-nav__svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.vamis-nav--searchable:not(.vamis-nav--horizontal) .vamis-nav__search.is-active {
+  width: 100%;
+}
+.vamis-nav--searchable.vamis-nav--horizontal .vamis-nav__search {
+  margin-left: 16px;
+}
+
+/* 横向 swipe 模式（对齐 Amis HorizontalScroll） */
+.vamis-nav__scroll {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+.vamis-nav__scroll .vamis-nav__menu-main {
+  flex: 1 1 auto;
+  max-width: calc(100% - 64px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.vamis-nav__scroll .vamis-nav__menu-main::-webkit-scrollbar {
+  display: none;
+}
+.vamis-nav__scroll .vamis-nav__menu--horizontal {
+  width: max-content;
+  min-width: 100%;
+  overflow: visible;
+}
+.vamis-nav__scroll-arrow {
+  display: flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.vamis-nav__scroll-arrow svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.vamis-nav__scroll-arrow:hover {
+  color: var(--icon-hover-color);
+}
+.vamis-nav__scroll-arrow--left {
+  margin-right: 16px;
+}
+.vamis-nav__scroll-arrow--left svg {
+  transform: rotate(180deg);
+}
+.vamis-nav__scroll-arrow--right {
+  margin-left: 16px;
+}
+/* 对齐 Amis HorizontalScroll：--disabled 只作用于 iconfont，SVG 箭头外观不变。 */
+
+/* Nav 的 disabledTip / 缩起提示气泡：对齐 Amis .Nav-Menu-item-tooltip。 */
+.vamis-nav__tooltip .vamis-tooltip {
+  font-size: var(--fontSizeSm);
+}
+.vamis-nav__tooltip .vamis-tooltip__body {
+  padding: 8px 12px;
+  line-height: 18px;
 }
 
 /* 桌面 Form 面板对齐 Amis Panel-heading / Panel-footer + Panel-btnToolbar。不要吃 CardHeader/Footer 的 px-4 py-3。 */
