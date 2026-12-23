@@ -6,11 +6,11 @@ title: Background Color
 
 # Background Color
 
-::: warning 实现进度 55% · 进行中
-语义色走 token；调色盘 hex 与 Amis helper 同档，SDK 也能用。表是完整色阶，不是只列 500。状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。
+::: tip 实现进度 90% · 已完成
+语义色走 token（主题色点 / 深浅色跟着变）；调色盘 hex 与 Amis 6.13.0 `$colors` 同档，SDK 也能用。表是完整色阶（含 Amis 的 `light` / `dark` 与每组 `-transparent` / `-current`），状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。与 Amis 的差异见页尾差异表。
 :::
 
-背景色。优先用语义色 `bg-muted` / `bg-primary`（走 token）。调色盘如 `bg-blue-500` 与 Amis helper 同档 hex。`bg-none` 是 `background: none !important`。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。
+背景色。优先用语义色 `bg-muted` / `bg-primary`（走 token）。调色盘如 `bg-blue-500` 与 Amis helper 同档 hex；每组调色盘另有 `-transparent` / `-current`（Amis `bg-colors-map` 的 `background` 简写）。`bg-none` 是 `background: none !important`。完整色阶与 Amis 6.13.0 核对，差异见表尾「与 Amis 的差异」。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。
 
 ## 类名
 
@@ -19,107 +19,127 @@ title: Background Color
 | `bg-none` | `background: none !important` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-none"></span> |
 | `bg-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-transparent"></span> |
 | `bg-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-current"></span> |
-| `bg-black` | `background: #000` | <span class="inline-block h-6 w-24 rounded-sm bg-black"></span> |
-| `bg-white` | `background: #fff` | <span class="inline-block h-6 w-24 rounded-sm border border-border bg-white"></span> |
-| `bg-primary` | `background: var(--primary)` | <span class="inline-block h-6 w-24 rounded-sm bg-primary"></span> |
-| `bg-secondary` | `background: var(--secondary)` | <span class="inline-block h-6 w-24 rounded-sm bg-secondary"></span> |
-| `bg-success` | `background: var(--success)` | <span class="inline-block h-6 w-24 rounded-sm bg-success"></span> |
-| `bg-info` | `background: var(--info)` | <span class="inline-block h-6 w-24 rounded-sm bg-info"></span> |
-| `bg-warning` | `background: var(--warning)` | <span class="inline-block h-6 w-24 rounded-sm bg-warning"></span> |
-| `bg-danger` | `background: var(--destructive)` | <span class="inline-block h-6 w-24 rounded-sm bg-danger"></span> |
-| `bg-destructive` | `background: var(--destructive)` | <span class="inline-block h-6 w-24 rounded-sm bg-destructive"></span> |
-| `bg-muted` | `background: var(--muted)` | <span class="inline-block h-6 w-24 rounded-sm border border-border bg-muted"></span> |
-| `bg-card` | `background: var(--card)` | <span class="inline-block h-6 w-24 rounded-sm border border-border bg-card"></span> |
-| `bg-gray-50` | `background: #f9fafb` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-50"></span> |
-| `bg-gray-100` | `background: #f3f4f6` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-100"></span> |
-| `bg-gray-200` | `background: #e5e7eb` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-200"></span> |
-| `bg-gray-300` | `background: #d1d5db` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-300"></span> |
-| `bg-gray-400` | `background: #9ca3af` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-400"></span> |
-| `bg-gray-500` | `background: #6b7280` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-500"></span> |
-| `bg-gray-600` | `background: #4b5563` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-600"></span> |
-| `bg-gray-700` | `background: #374151` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-700"></span> |
-| `bg-gray-800` | `background: #1f2937` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-800"></span> |
-| `bg-gray-900` | `background: #111827` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-900"></span> |
-| `bg-red-50` | `background: #fef2f2` | <span class="inline-block h-6 w-24 rounded-sm bg-red-50"></span> |
-| `bg-red-100` | `background: #fee2e2` | <span class="inline-block h-6 w-24 rounded-sm bg-red-100"></span> |
-| `bg-red-200` | `background: #fecaca` | <span class="inline-block h-6 w-24 rounded-sm bg-red-200"></span> |
-| `bg-red-300` | `background: #fca5a5` | <span class="inline-block h-6 w-24 rounded-sm bg-red-300"></span> |
-| `bg-red-400` | `background: #f87171` | <span class="inline-block h-6 w-24 rounded-sm bg-red-400"></span> |
-| `bg-red-500` | `background: #ef4444` | <span class="inline-block h-6 w-24 rounded-sm bg-red-500"></span> |
-| `bg-red-600` | `background: #dc2626` | <span class="inline-block h-6 w-24 rounded-sm bg-red-600"></span> |
-| `bg-red-700` | `background: #b91c1c` | <span class="inline-block h-6 w-24 rounded-sm bg-red-700"></span> |
-| `bg-red-800` | `background: #991b1b` | <span class="inline-block h-6 w-24 rounded-sm bg-red-800"></span> |
-| `bg-red-900` | `background: #7f1d1d` | <span class="inline-block h-6 w-24 rounded-sm bg-red-900"></span> |
-| `bg-yellow-50` | `background: #fffbeb` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-50"></span> |
-| `bg-yellow-100` | `background: #fef3c7` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-100"></span> |
-| `bg-yellow-200` | `background: #fde68a` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-200"></span> |
-| `bg-yellow-300` | `background: #fcd34d` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-300"></span> |
-| `bg-yellow-400` | `background: #fbbf24` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-400"></span> |
-| `bg-yellow-500` | `background: #f59e0b` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-500"></span> |
-| `bg-yellow-600` | `background: #d97706` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-600"></span> |
-| `bg-yellow-700` | `background: #b45309` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-700"></span> |
-| `bg-yellow-800` | `background: #92400e` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-800"></span> |
-| `bg-yellow-900` | `background: #78350f` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-900"></span> |
-| `bg-green-50` | `background: #ecfdf5` | <span class="inline-block h-6 w-24 rounded-sm bg-green-50"></span> |
-| `bg-green-100` | `background: #d1fae5` | <span class="inline-block h-6 w-24 rounded-sm bg-green-100"></span> |
-| `bg-green-200` | `background: #a7f3d0` | <span class="inline-block h-6 w-24 rounded-sm bg-green-200"></span> |
-| `bg-green-300` | `background: #6ee7b7` | <span class="inline-block h-6 w-24 rounded-sm bg-green-300"></span> |
-| `bg-green-400` | `background: #34d399` | <span class="inline-block h-6 w-24 rounded-sm bg-green-400"></span> |
-| `bg-green-500` | `background: #10b981` | <span class="inline-block h-6 w-24 rounded-sm bg-green-500"></span> |
-| `bg-green-600` | `background: #059669` | <span class="inline-block h-6 w-24 rounded-sm bg-green-600"></span> |
-| `bg-green-700` | `background: #047857` | <span class="inline-block h-6 w-24 rounded-sm bg-green-700"></span> |
-| `bg-green-800` | `background: #065f46` | <span class="inline-block h-6 w-24 rounded-sm bg-green-800"></span> |
-| `bg-green-900` | `background: #064e3b` | <span class="inline-block h-6 w-24 rounded-sm bg-green-900"></span> |
-| `bg-blue-50` | `background: #eff6ff` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-50"></span> |
-| `bg-blue-100` | `background: #dbeafe` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-100"></span> |
-| `bg-blue-200` | `background: #bfdbfe` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-200"></span> |
-| `bg-blue-300` | `background: #93c5fd` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-300"></span> |
-| `bg-blue-400` | `background: #60a5fa` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-400"></span> |
-| `bg-blue-500` | `background: #3b82f6` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-500"></span> |
-| `bg-blue-600` | `background: #2563eb` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-600"></span> |
-| `bg-blue-700` | `background: #1d4ed8` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-700"></span> |
-| `bg-blue-800` | `background: #1e40af` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-800"></span> |
-| `bg-blue-900` | `background: #1e3a8a` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-900"></span> |
-| `bg-cyan-50` | `background: #ecfeff` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-50"></span> |
-| `bg-cyan-100` | `background: #cffafe` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-100"></span> |
-| `bg-cyan-200` | `background: #a5f3fc` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-200"></span> |
-| `bg-cyan-300` | `background: #67e8f9` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-300"></span> |
-| `bg-cyan-400` | `background: #22d3ee` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-400"></span> |
-| `bg-cyan-500` | `background: #06b6d4` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-500"></span> |
-| `bg-cyan-600` | `background: #0891b2` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-600"></span> |
-| `bg-cyan-700` | `background: #0e7490` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-700"></span> |
-| `bg-cyan-800` | `background: #155e75` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-800"></span> |
-| `bg-cyan-900` | `background: #164e63` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-900"></span> |
-| `bg-indigo-50` | `background: #eef2ff` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-50"></span> |
-| `bg-indigo-100` | `background: #e0e7ff` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-100"></span> |
-| `bg-indigo-200` | `background: #c7d2fe` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-200"></span> |
-| `bg-indigo-300` | `background: #a5b4fc` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-300"></span> |
-| `bg-indigo-400` | `background: #818cf8` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-400"></span> |
-| `bg-indigo-500` | `background: #6366f1` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-500"></span> |
-| `bg-indigo-600` | `background: #4f46e5` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-600"></span> |
-| `bg-indigo-700` | `background: #4338ca` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-700"></span> |
-| `bg-indigo-800` | `background: #3730a3` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-800"></span> |
-| `bg-indigo-900` | `background: #312e81` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-900"></span> |
-| `bg-purple-50` | `background: #f5f3ff` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-50"></span> |
-| `bg-purple-100` | `background: #ede9fe` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-100"></span> |
-| `bg-purple-200` | `background: #ddd6fe` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-200"></span> |
-| `bg-purple-300` | `background: #c4b5fd` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-300"></span> |
-| `bg-purple-400` | `background: #a78bfa` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-400"></span> |
-| `bg-purple-500` | `background: #8b5cf6` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-500"></span> |
-| `bg-purple-600` | `background: #7c3aed` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-600"></span> |
-| `bg-purple-700` | `background: #6d28d9` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-700"></span> |
-| `bg-purple-800` | `background: #5b21b6` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-800"></span> |
-| `bg-purple-900` | `background: #4c1d95` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-900"></span> |
-| `bg-pink-50` | `background: #fdf2f8` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-50"></span> |
-| `bg-pink-100` | `background: #fce7f3` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-100"></span> |
-| `bg-pink-200` | `background: #fbcfe8` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-200"></span> |
-| `bg-pink-300` | `background: #f9a8d4` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-300"></span> |
-| `bg-pink-400` | `background: #f472b6` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-400"></span> |
-| `bg-pink-500` | `background: #ec4899` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-500"></span> |
-| `bg-pink-600` | `background: #db2777` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-600"></span> |
-| `bg-pink-700` | `background: #be185d` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-700"></span> |
-| `bg-pink-800` | `background: #9d174d` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-800"></span> |
-| `bg-pink-900` | `background: #831843` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-900"></span> |
+| `bg-black` | `background-color: #000` | <span class="inline-block h-6 w-24 rounded-sm bg-black"></span> |
+| `bg-white` | `background-color: #fff` | <span class="inline-block h-6 w-24 rounded-sm border border-border bg-white"></span> |
+| `bg-primary` | `background-color: var(--primary)` | <span class="inline-block h-6 w-24 rounded-sm bg-primary"></span> |
+| `bg-secondary` | `background-color: var(--secondary)` | <span class="inline-block h-6 w-24 rounded-sm bg-secondary"></span> |
+| `bg-success` | `background-color: var(--success)` | <span class="inline-block h-6 w-24 rounded-sm bg-success"></span> |
+| `bg-info` | `background-color: var(--info)` | <span class="inline-block h-6 w-24 rounded-sm bg-info"></span> |
+| `bg-warning` | `background-color: var(--warning)` | <span class="inline-block h-6 w-24 rounded-sm bg-warning"></span> |
+| `bg-danger` | `background-color: var(--destructive)` | <span class="inline-block h-6 w-24 rounded-sm bg-danger"></span> |
+| `bg-light` | `background-color: #f8f9fa` | <span class="inline-block h-6 w-24 rounded-sm border border-border bg-light"></span> |
+| `bg-dark` | `background-color: #343a40` | <span class="inline-block h-6 w-24 rounded-sm bg-dark"></span> |
+| `bg-gray-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-gray-transparent"></span> |
+| `bg-gray-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-current"></span> |
+| `bg-gray-50` | `background-color: #f9fafb` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-50"></span> |
+| `bg-gray-100` | `background-color: #f3f4f6` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-100"></span> |
+| `bg-gray-200` | `background-color: #e5e7eb` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-200"></span> |
+| `bg-gray-300` | `background-color: #d1d5db` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-300"></span> |
+| `bg-gray-400` | `background-color: #9ca3af` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-400"></span> |
+| `bg-gray-500` | `background-color: #6b7280` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-500"></span> |
+| `bg-gray-600` | `background-color: #4b5563` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-600"></span> |
+| `bg-gray-700` | `background-color: #374151` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-700"></span> |
+| `bg-gray-800` | `background-color: #1f2937` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-800"></span> |
+| `bg-gray-900` | `background-color: #111827` | <span class="inline-block h-6 w-24 rounded-sm bg-gray-900"></span> |
+| `bg-red-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-red-transparent"></span> |
+| `bg-red-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-red-current"></span> |
+| `bg-red-50` | `background-color: #fef2f2` | <span class="inline-block h-6 w-24 rounded-sm bg-red-50"></span> |
+| `bg-red-100` | `background-color: #fee2e2` | <span class="inline-block h-6 w-24 rounded-sm bg-red-100"></span> |
+| `bg-red-200` | `background-color: #fecaca` | <span class="inline-block h-6 w-24 rounded-sm bg-red-200"></span> |
+| `bg-red-300` | `background-color: #fca5a5` | <span class="inline-block h-6 w-24 rounded-sm bg-red-300"></span> |
+| `bg-red-400` | `background-color: #f87171` | <span class="inline-block h-6 w-24 rounded-sm bg-red-400"></span> |
+| `bg-red-500` | `background-color: #ef4444` | <span class="inline-block h-6 w-24 rounded-sm bg-red-500"></span> |
+| `bg-red-600` | `background-color: #dc2626` | <span class="inline-block h-6 w-24 rounded-sm bg-red-600"></span> |
+| `bg-red-700` | `background-color: #b91c1c` | <span class="inline-block h-6 w-24 rounded-sm bg-red-700"></span> |
+| `bg-red-800` | `background-color: #991b1b` | <span class="inline-block h-6 w-24 rounded-sm bg-red-800"></span> |
+| `bg-red-900` | `background-color: #7f1d1d` | <span class="inline-block h-6 w-24 rounded-sm bg-red-900"></span> |
+| `bg-yellow-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-yellow-transparent"></span> |
+| `bg-yellow-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-current"></span> |
+| `bg-yellow-50` | `background-color: #fffbeb` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-50"></span> |
+| `bg-yellow-100` | `background-color: #fef3c7` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-100"></span> |
+| `bg-yellow-200` | `background-color: #fde68a` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-200"></span> |
+| `bg-yellow-300` | `background-color: #fcd34d` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-300"></span> |
+| `bg-yellow-400` | `background-color: #fbbf24` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-400"></span> |
+| `bg-yellow-500` | `background-color: #f59e0b` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-500"></span> |
+| `bg-yellow-600` | `background-color: #d97706` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-600"></span> |
+| `bg-yellow-700` | `background-color: #b45309` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-700"></span> |
+| `bg-yellow-800` | `background-color: #92400e` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-800"></span> |
+| `bg-yellow-900` | `background-color: #78350f` | <span class="inline-block h-6 w-24 rounded-sm bg-yellow-900"></span> |
+| `bg-green-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-green-transparent"></span> |
+| `bg-green-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-green-current"></span> |
+| `bg-green-50` | `background-color: #ecfdf5` | <span class="inline-block h-6 w-24 rounded-sm bg-green-50"></span> |
+| `bg-green-100` | `background-color: #d1fae5` | <span class="inline-block h-6 w-24 rounded-sm bg-green-100"></span> |
+| `bg-green-200` | `background-color: #a7f3d0` | <span class="inline-block h-6 w-24 rounded-sm bg-green-200"></span> |
+| `bg-green-300` | `background-color: #6ee7b7` | <span class="inline-block h-6 w-24 rounded-sm bg-green-300"></span> |
+| `bg-green-400` | `background-color: #34d399` | <span class="inline-block h-6 w-24 rounded-sm bg-green-400"></span> |
+| `bg-green-500` | `background-color: #10b981` | <span class="inline-block h-6 w-24 rounded-sm bg-green-500"></span> |
+| `bg-green-600` | `background-color: #059669` | <span class="inline-block h-6 w-24 rounded-sm bg-green-600"></span> |
+| `bg-green-700` | `background-color: #047857` | <span class="inline-block h-6 w-24 rounded-sm bg-green-700"></span> |
+| `bg-green-800` | `background-color: #065f46` | <span class="inline-block h-6 w-24 rounded-sm bg-green-800"></span> |
+| `bg-green-900` | `background-color: #064e3b` | <span class="inline-block h-6 w-24 rounded-sm bg-green-900"></span> |
+| `bg-blue-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-blue-transparent"></span> |
+| `bg-blue-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-current"></span> |
+| `bg-blue-50` | `background-color: #eff6ff` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-50"></span> |
+| `bg-blue-100` | `background-color: #dbeafe` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-100"></span> |
+| `bg-blue-200` | `background-color: #bfdbfe` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-200"></span> |
+| `bg-blue-300` | `background-color: #93c5fd` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-300"></span> |
+| `bg-blue-400` | `background-color: #60a5fa` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-400"></span> |
+| `bg-blue-500` | `background-color: #3b82f6` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-500"></span> |
+| `bg-blue-600` | `background-color: #2563eb` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-600"></span> |
+| `bg-blue-700` | `background-color: #1d4ed8` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-700"></span> |
+| `bg-blue-800` | `background-color: #1e40af` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-800"></span> |
+| `bg-blue-900` | `background-color: #1e3a8a` | <span class="inline-block h-6 w-24 rounded-sm bg-blue-900"></span> |
+| `bg-cyan-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-cyan-transparent"></span> |
+| `bg-cyan-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-current"></span> |
+| `bg-cyan-50` | `background-color: #ecfeff` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-50"></span> |
+| `bg-cyan-100` | `background-color: #cffafe` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-100"></span> |
+| `bg-cyan-200` | `background-color: #a5f3fc` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-200"></span> |
+| `bg-cyan-300` | `background-color: #67e8f9` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-300"></span> |
+| `bg-cyan-400` | `background-color: #22d3ee` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-400"></span> |
+| `bg-cyan-500` | `background-color: #06b6d4` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-500"></span> |
+| `bg-cyan-600` | `background-color: #0891b2` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-600"></span> |
+| `bg-cyan-700` | `background-color: #0e7490` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-700"></span> |
+| `bg-cyan-800` | `background-color: #155e75` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-800"></span> |
+| `bg-cyan-900` | `background-color: #164e63` | <span class="inline-block h-6 w-24 rounded-sm bg-cyan-900"></span> |
+| `bg-indigo-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-indigo-transparent"></span> |
+| `bg-indigo-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-current"></span> |
+| `bg-indigo-50` | `background-color: #eef2ff` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-50"></span> |
+| `bg-indigo-100` | `background-color: #e0e7ff` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-100"></span> |
+| `bg-indigo-200` | `background-color: #c7d2fe` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-200"></span> |
+| `bg-indigo-300` | `background-color: #a5b4fc` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-300"></span> |
+| `bg-indigo-400` | `background-color: #818cf8` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-400"></span> |
+| `bg-indigo-500` | `background-color: #6366f1` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-500"></span> |
+| `bg-indigo-600` | `background-color: #4f46e5` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-600"></span> |
+| `bg-indigo-700` | `background-color: #4338ca` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-700"></span> |
+| `bg-indigo-800` | `background-color: #3730a3` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-800"></span> |
+| `bg-indigo-900` | `background-color: #312e81` | <span class="inline-block h-6 w-24 rounded-sm bg-indigo-900"></span> |
+| `bg-purple-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-purple-transparent"></span> |
+| `bg-purple-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-current"></span> |
+| `bg-purple-50` | `background-color: #f5f3ff` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-50"></span> |
+| `bg-purple-100` | `background-color: #ede9fe` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-100"></span> |
+| `bg-purple-200` | `background-color: #ddd6fe` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-200"></span> |
+| `bg-purple-300` | `background-color: #c4b5fd` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-300"></span> |
+| `bg-purple-400` | `background-color: #a78bfa` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-400"></span> |
+| `bg-purple-500` | `background-color: #8b5cf6` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-500"></span> |
+| `bg-purple-600` | `background-color: #7c3aed` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-600"></span> |
+| `bg-purple-700` | `background-color: #6d28d9` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-700"></span> |
+| `bg-purple-800` | `background-color: #5b21b6` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-800"></span> |
+| `bg-purple-900` | `background-color: #4c1d95` | <span class="inline-block h-6 w-24 rounded-sm bg-purple-900"></span> |
+| `bg-pink-transparent` | `background: transparent` | <span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-pink-transparent"></span> |
+| `bg-pink-current` | `background: currentColor` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-current"></span> |
+| `bg-pink-50` | `background-color: #fdf2f8` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-50"></span> |
+| `bg-pink-100` | `background-color: #fce7f3` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-100"></span> |
+| `bg-pink-200` | `background-color: #fbcfe8` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-200"></span> |
+| `bg-pink-300` | `background-color: #f9a8d4` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-300"></span> |
+| `bg-pink-400` | `background-color: #f472b6` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-400"></span> |
+| `bg-pink-500` | `background-color: #ec4899` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-500"></span> |
+| `bg-pink-600` | `background-color: #db2777` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-600"></span> |
+| `bg-pink-700` | `background-color: #be185d` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-700"></span> |
+| `bg-pink-800` | `background-color: #9d174d` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-800"></span> |
+| `bg-pink-900` | `background-color: #831843` | <span class="inline-block h-6 w-24 rounded-sm bg-pink-900"></span> |
+| `bg-destructive` | `background-color: var(--destructive)` | <span class="inline-block h-6 w-24 rounded-sm bg-destructive"></span> |
+| `bg-muted` | `background-color: var(--muted)` | <span class="inline-block h-6 w-24 rounded-sm border border-border bg-muted"></span> |
+| `bg-card` | `background-color: var(--card)` | <span class="inline-block h-6 w-24 rounded-sm border border-border bg-card"></span> |
 
 ## bg-none
 
@@ -145,7 +165,7 @@ value: |-
 
 ## bg-transparent
 
-`background-color: transparent`。舞台灰还能透出来。
+`background: transparent`（Amis 用简写，连 `background-image` 一起清掉）。舞台灰还能透出来。
 
 ```schema
 type: tpl
@@ -253,6 +273,58 @@ value: |-
   </div>
 ```
 
+## bg-light / bg-dark
+
+Amis `$colors` 的两档中性色：`#f8f9fa` / `#343a40`。
+
+```schema
+type: tpl
+inline: false
+tpl: |
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-light border border-solid border-gray-300 text-dark flex items-center justify-center text-xs">light</div>
+    <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-dark text-white flex items-center justify-center text-xs">dark</div>
+  </div>
+```
+
+```schema: scope="body"
+type: code
+language: html
+value: |-
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-light border border-solid border-gray-300 text-dark flex items-center justify-center text-xs">light</div>
+    <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-dark text-white flex items-center justify-center text-xs">dark</div>
+  </div>
+```
+
+## bg-gray-transparent / bg-gray-current
+
+Amis `bg-colors-map` 每层调色盘都会再发 `-transparent` / `-current` 两档：`background: transparent` 清掉背景图，`background: currentColor` 吃文字色。同样适用于 red…pink 与状态 / 响应式前缀。
+
+```schema
+type: tpl
+inline: false
+tpl: |
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="bg-gray-200 p-sm rounded-md bg-blue-100 flex flex-wrap gap-3">
+      <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-gray-transparent text-dark flex items-center justify-center text-xs">transparent</div>
+      <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-red-current text-blue-500 flex items-center justify-center text-xs">current</div>
+    </div>
+  </div>
+```
+
+```schema: scope="body"
+type: code
+language: html
+value: |-
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="bg-gray-200 p-sm rounded-md bg-blue-100 flex flex-wrap gap-3">
+      <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-gray-transparent text-dark flex items-center justify-center text-xs">transparent</div>
+      <div class="h-10 w-24 rounded-sm border border-dashed border-gray-400 bg-red-current text-blue-500 flex items-center justify-center text-xs">current</div>
+    </div>
+  </div>
+```
+
 ## 组合
 
 语义色 + 两档调色盘。
@@ -305,6 +377,17 @@ value: |-
 
 ## 状态前缀
 
-调色盘的 `hover:` / `focus:` / `active:` / `disabled:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，完整 hex 核还在色盘表。
+调色盘的 `hover:` / `focus:` / `active:` / `disabled:` / `group-hover:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，逐档 hex 已与 Amis 6.13.0 `_background-color.scss` / `$colors` 核对。
+
+## 与 Amis 的差异
+
+| 类 | Amis 6.13.0（`_variables.scss` `$colors`） | Vamis | 依据 / 处置 |
+| --- | --- | --- | --- |
+| `bg-primary` / `bg-secondary` / `bg-success` / `bg-info` / `bg-warning` / `bg-danger` | 固定 hex：`#007bff` / `#6c757d` / `#28a745` / `#007bff` / `#fad733` / `#dc3545`（Amis 文档表把 `bg-warning` 写成 `#28a745`，源码 `$colors.warning` 是 `#fad733`） | `var(--primary)` / `var(--secondary)` / `var(--success)` / `var(--info)` / `var(--warning)` / `var(--destructive)` | 语义色走 token；换主题色点与深浅色跟着变 |
+| `bg-transparent` / `bg-current` / `bg-<color>-transparent` / `bg-<color>-current` | `background` 简写（同时重置 `background-image`） | 同（2026-12-23 由 `background-color` 修正为 `background`） | 对齐 Amis `_background-color.scss` `bg-colors-map` |
+| `bg-light` / `bg-dark` | `#f8f9fa` / `#343a40` | 同值 | 表行补齐；CSS 原本已生成 |
+| `bg-<color>-transparent` / `bg-<color>-current` | 每组 50–900 调色盘都有（共 18 档） | 同（本轮补齐 CSS + 表） | 对齐 Amis `bg-colors-map` 递归每一层都发 transparent/current |
+| `bg-destructive` / `bg-muted` / `bg-card` | 无 | shadcn token 别名 | Vamis 语义扩展，不覆盖 Amis 同名类 |
+| `bg-secondary` | `#6c757d` | `var(--secondary)` | 与 `text-secondary` / `border-secondary` 同一 token；不改全局 `--secondary`（Button / Badge 依赖） |
 
 其它 helper 见 [辅助类-响应式设计](/style/responsive-design)、[辅助类-状态样式](/style/state)。

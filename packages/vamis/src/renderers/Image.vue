@@ -83,6 +83,12 @@ const enlargeCaption = computed(() => {
 const innerClass = computed(() => resolveClassName(props.schema.innerClassName, data.value))
 const imageClass = computed(() => resolveClassName(props.schema.imageClassName, data.value))
 const thumbClass = computed(() => resolveClassName(props.schema.thumbClassName, data.value))
+const imageControlClass = computed(() => resolveClassName(props.schema.imageControlClassName, data.value))
+const imageContentClass = computed(() => resolveClassName(props.schema.imageContentClassName, data.value))
+const titleControlClass = computed(() => resolveClassName(props.schema.titleControlClassName, data.value))
+const desControlClass = computed(() => resolveClassName(props.schema.desControlClassName, data.value))
+const iconControlClass = computed(() => resolveClassName(props.schema.iconControlClassName, data.value))
+const galleryClass = computed(() => resolveClassName(props.schema.imageGallaryClassName, data.value))
 const htmlTarget = computed(() => {
   if (typeof props.schema.htmlTarget === 'string' && props.schema.htmlTarget) return props.schema.htmlTarget
   return props.schema.blank === false ? '_self' : '_blank'
@@ -190,12 +196,12 @@ onBeforeUnmount(() => {
     >
       <span
         class="vamis-image"
-        :class="[innerClass, mode === 'original' ? 'is-original' : 'is-thumb', { 'is-fill': fillParent }]"
+        :class="[innerClass, imageControlClass, mode === 'original' ? 'is-original' : 'is-thumb', { 'is-fill': fillParent }]"
       >
         <span class="vamis-image-thumbWrap">
           <span
             class="vamis-image-thumb"
-            :class="['is-' + thumbMode, ratioClass, thumbClass]"
+            :class="['is-' + thumbMode, ratioClass, thumbClass, imageContentClass]"
             :style="boxStyle"
           >
             <img :src="displaySrc" :alt="alt" :class="imageClass" />
@@ -203,6 +209,7 @@ onBeforeUnmount(() => {
           <span v-if="enlargeAble" class="vamis-image-overlay">
             <a
               class="vamis-image-overlay__view"
+              :class="iconControlClass"
               :data-tooltip="env.translate('Image.zoomIn')"
               data-position="bottom"
               :aria-label="env.translate('Image.zoomIn')"
@@ -213,8 +220,8 @@ onBeforeUnmount(() => {
           </span>
         </span>
         <span v-if="title || caption" class="vamis-image-info">
-          <span v-if="title" class="vamis-image-title">{{ title }}</span>
-          <span v-if="caption" class="vamis-image-caption">{{ caption }}</span>
+          <span v-if="title" class="vamis-image-title" :class="titleControlClass">{{ title }}</span>
+          <span v-if="caption" class="vamis-image-caption" :class="desControlClass">{{ caption }}</span>
         </span>
       </span>
     </component>
@@ -226,6 +233,7 @@ onBeforeUnmount(() => {
     :show-toolbar="showToolbar"
     :enlarge-with-gallary="enlargeWithGallary"
     :toolbar-actions="toolbarActions"
+    :gallery-class="galleryClass"
     @close="galleryOpen = false"
   />
 </template>

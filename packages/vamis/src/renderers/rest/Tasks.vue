@@ -15,6 +15,7 @@ import {
   taskStatusLabelClass,
   taskStatusLabel,
   taskStatusText,
+  resolveClassName,
   useData,
   type SchemaObject,
 } from '@vamis/core'
@@ -38,7 +39,7 @@ const retryText = computed(() => taskRetryBtnText(props.schema))
 
 <template>
   <div data-vamis-tasks :name="typeof schema.name === 'string' ? schema.name : undefined">
-    <Table>
+    <Table :class="resolveClassName(schema.tableClassName, data)">
       <TableHeader>
         <TableRow>
           <TableHead>{{ nameCol }}</TableHead>
@@ -56,12 +57,14 @@ const retryText = computed(() => taskRetryBtnText(props.schema))
               size="sm"
               variant="destructive"
               type="button"
+              :class="resolveClassName(schema.retryBtnClassName || schema.btnClassName, data)"
             >{{ retryText }}</Button>
             <Button
               v-else-if="taskStatus(item) !== 2"
               size="sm"
               variant="outline"
               type="button"
+              :class="resolveClassName(schema.btnClassName, data)"
               :disabled="!taskCanOperate(item)"
             >{{ goText }}</Button>
           </TableCell>

@@ -185,8 +185,7 @@ vamis.embed('#root', schema, {}, { theme: 'brand-purple' })
 
 ## 还缺什么
 
-Layout / Flex / Grid / 间距 / 宽高 / 排版（除色）/ 边框半径宽度样式 / 阴影 / 透明度 / 状态前缀已按盒模型对齐，进度写在各 `/style` 页上。`registerTheme` 已接。仍缺：
+Layout / Flex / Grid / 间距 / 宽高 / 排版 / 边框半径宽度样式 / 阴影 / 透明度 / 状态前缀已按盒模型对齐，进度写在各 `/style` 页上。`registerTheme` 已接。三类颜色色盘表（`text-color` / `background-color` / `border-color`）与其余组件 `xxxClassName` 消费点已补齐（差异见 [验证规格](../../docs/superpowers/specs/2026-12-23-style-palette-classname-verify.md)）。仍缺：
 
-- 色盘表逐项核对（`text-color` / `background-color` / `border-color`）
-- Panel 像素级
-- 其余组件的 `xxxClassName`
+- Panel 像素级（归 Panel 收口卡）
+- 作者 helper 在 `@layer utilities` 与组件 unlayered 默认样式冲突时的全局提权（见验证规格 §3.2）

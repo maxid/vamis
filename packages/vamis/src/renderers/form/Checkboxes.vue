@@ -5,6 +5,7 @@ import {
   evalExpression,
   isAllSelected,
   optionValuesEqual,
+  resolveClassName,
   useData,
   useEnv,
   type OptionItem,
@@ -118,7 +119,10 @@ function onCheckAll() {
           <label
             v-if="cell.kind === 'all'"
             class="vamis-checkbox-option"
-            :class="{ 'is-disabled': locked, 'is-checked': anyChecked, 'is-partial': allPartial }"
+            :class="[
+              { 'is-disabled': locked, 'is-checked': anyChecked, 'is-partial': allPartial },
+              resolveClassName(schema.itemClassName, data),
+            ]"
             @click.prevent="onCheckAll"
           >
             <input
@@ -137,12 +141,15 @@ function onCheckAll() {
               <VamisIcon name="checkbox-check" class="vamis-checkbox__icon vamis-checkbox__icon--check" />
               <VamisIcon name="checkbox-partial" class="vamis-checkbox__icon vamis-checkbox__icon--partial" />
             </i>
-            <span>{{ checkAllLabel }}</span>
+            <span :class="resolveClassName(schema.labelClassName, data)">{{ checkAllLabel }}</span>
           </label>
           <label
             v-else-if="buttonMode"
             class="vamis-checkbox--button"
-            :class="{ 'is-checked': picked(cell.option), 'is-disabled': locked || cell.option.disabled === true }"
+            :class="[
+              { 'is-checked': picked(cell.option), 'is-disabled': locked || cell.option.disabled === true },
+              resolveClassName(schema.itemClassName, data),
+            ]"
             @click.prevent="onOption(cell.option)"
           >
             <input
@@ -155,15 +162,18 @@ function onCheckAll() {
             <i class="vamis-checkbox__corner" aria-hidden="true">
               <VamisIcon name="checkbox-check" class="vamis-checkbox__icon" />
             </i>
-            <span>{{ cell.option.label }}</span>
+            <span :class="resolveClassName(schema.labelClassName, data)">{{ cell.option.label }}</span>
           </label>
           <label
             v-else
             class="vamis-checkbox-option"
-            :class="{
-              'is-checked': picked(cell.option),
-              'is-disabled': locked || cell.option.disabled === true,
-            }"
+            :class="[
+              {
+                'is-checked': picked(cell.option),
+                'is-disabled': locked || cell.option.disabled === true,
+              },
+              resolveClassName(schema.itemClassName, data),
+            ]"
             @click.prevent="onOption(cell.option)"
           >
             <input
@@ -185,7 +195,7 @@ function onCheckAll() {
               <VamisIcon name="checkbox-check" class="vamis-checkbox__icon vamis-checkbox__icon--check" />
               <VamisIcon name="checkbox-partial" class="vamis-checkbox__icon vamis-checkbox__icon--partial" />
             </i>
-            <span>{{ cell.option.label }}</span>
+            <span :class="resolveClassName(schema.labelClassName, data)">{{ cell.option.label }}</span>
           </label>
         </template>
       </div>

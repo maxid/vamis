@@ -448,7 +448,7 @@ export function usePlugin(plugin: VamisPlugin): void
 ## 13. 主题、响应式与多语言（D12 相关）
 
 - **默认自适应**：page / form / crud / 未写 `size` 的表单控件吃满布局槽，作者不必先写 `w-full` / `size: full`。`size` 与 `className` 只是收窄或覆盖。见 [样式系统](./2026-10-21-vamis-style-system.md) §0。
-- `className` 解析：字符串 / 对象（`{ 'text-danger': "${status == 1}" }`）/ 模板字符串；统一 `resolveClassName(schema.className)`，由 `SchemaRenderer` 挂到节点根。gap 辅助类 `m-t-xs`、宽度 `w-*`、高度 `h-full` / `h-1/2` 与 `m:`/`pc:` 已接；`xxxClassName` 打子节点仍 P1。
+- `className` 解析：字符串 / 对象（`{ 'text-danger': "${status == 1}" }`）/ 模板字符串；统一 `resolveClassName(schema.className)`，由 `SchemaRenderer` 挂到节点根。gap 辅助类 `m-t-xs`、宽度 `w-*`、高度 `h-full` / `h-1/2` 与 `m:`/`pc:` 已接；其余渲染器 `xxxClassName` 消费点已补（2026-12-23；未适用字段见 [验证规格](./2026-12-23-style-palette-classname-verify.md)）。
 - 主题：沿用 Tailwind/shadcn token；不搬 `cxd-` 前缀，cxd 能力尽量像素级转写。`page.cssVars` 与 IR `metadata.style.cssVars` 映射到根节点 CSS 变量；`registerTheme` 已接，IR 页面覆盖优先。视觉基线见 [样式系统](./2026-10-21-vamis-style-system.md)。
 - 响应式：`m:` / `pc:` 前缀走 CSS 媒体查询（&lt;768 / ≥768），作用在间距和宽度 helper；表单 `size` 档位断点是 576px（对齐 Amis form SCSS）。不引入 Tailwind 五档作为作者态。
 - i18n：
@@ -501,7 +501,7 @@ export function usePlugin(plugin: VamisPlugin): void
 | 渲染器 API | dispatch/reload/doAction | `test`/`weight`/`isolateScope` 已接；RendererApi（dispatch / reload / setData / doAction / component）注入已接；editor / diff-editor / Collapse 组件动作走统一入口 | D7 | P0 完成 |
 | 扩展注册 | action/filter/validator/locale | core 有 action/filter/validator/locale 注册；SDK 暴露 renderer/validator/locale/theme | D11 | P1 部分完成 |
 | JS SDK | `amis.embed` / `sdk.js` | P0 `vamis.embed` 与 `getComponentByName` / `doAction` 已落地；`updateProps` 支持 locale | D11 | P0 完成 |
-| className/主题 | 对象 + 表达式 + CSS 变量 | `resolveClassName` + `cssVars` + IR `metadata.style` + `registerTheme` 已接；部分 `xxxClassName` 已接 | D12 | 进行中 |
+| className/主题 | 对象 + 表达式 + CSS 变量 | `resolveClassName` + `cssVars` + IR `metadata.style` + `registerTheme` 已接；色盘表与其余 `xxxClassName` 消费点已补 | D12 | 主路径完成 |
 | i18n | locale/replaceText/覆盖 | 四条主路径已落地；内置英文覆盖表单/校验/选择/日期/分页主路径，其余组件与 RTL 待补 | D12 | 主路径完成 |
 | 诊断 | debug/日志/tracker | 动作 / API / 表达式 / 渲染器诊断与 `env.onDiagnostic` 已接；可视化 Debug 面板与数据链检查器已接（脱敏、默认关闭） | D8 | 运行时完成 |
 
@@ -527,7 +527,7 @@ export function usePlugin(plugin: VamisPlugin): void
 - 表单：异步自定义校验与 InputTable 行内校验 / 行级 API 已接。
 - CRUD：`autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序；`matchFunc`（`env.trusted`）/ quickSave API 已有，见 2026-12-22 CRUD verify spec。
 - 扩展：插件 API；SDK 暴露 action/filter 注册；locale/theme 注册已接。
-- 主题/i18n：其余 `xxxClassName` 子节点、剩余组件内置文案抽取与 RTL。
+- 主题/i18n：剩余组件内置文案抽取与 RTL；作者 helper 与组件默认样式的层叠优先级（见 2026-12-23 验证规格 §3.2）。
 - 错误边界与诊断面板。
 
 ### P2（非核心）

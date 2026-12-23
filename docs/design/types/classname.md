@@ -13,7 +13,7 @@ ClassName 页定义**作者类名解析**：字符串/对象/模板，`resolveCl
 3. **helper**：间距/宽高/布局；Tailwind 与 `--gap-*` 的差异要写清。
 4. **前缀**：`m:` <768px、`pc:` ≥768px；状态 hover/active/focus/disabled/group-hover。
 5. **默认宽度**：容器/控件默认铺满，不教先写 `w-full`。
-6. **未齐**：其余组件 `xxxClassName` 与 hover 全矩阵仍是 P1。
+6. **已接**：其余组件 `xxxClassName` 消费点已补（2026-12-23，差异与未适用项见 [验证规格](../../superpowers/specs/2026-12-23-style-palette-classname-verify.md)）；hover 全矩阵仍按组件推进。
 
 ## 2. 内容契约
 
@@ -30,7 +30,7 @@ ClassName 页定义**作者类名解析**：字符串/对象/模板，`resolveCl
 
 ## 4. 缺口
 
-- 其余组件 `xxxClassName` 未全覆盖。
+- 其余组件 `xxxClassName` 已补消费点；Amis 只声明不消费或 Vamis 无对应子 UI 的字段记在验证规格，不假装接线。
 - hover/响应式全矩阵未齐。
 
 ## 5. 验收清单（已核对）

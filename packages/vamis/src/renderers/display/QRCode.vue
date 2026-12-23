@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { filterTpl, type SchemaObject } from '@vamis/core'
+import { filterTpl, resolveClassName, type SchemaObject } from '@vamis/core'
 import { encodeQr, qrPath, type QrLevel } from './qr'
 import { readText } from './prop'
 
@@ -36,6 +36,7 @@ const logo = computed(() => {
     <p v-else-if="!modules" class="vamis-qrcode__error">内容过长，无法生成二维码</p>
     <svg
       v-else
+      :class="resolveClassName(schema.qrcodeClassName, data)"
       xmlns="http://www.w3.org/2000/svg"
       :width="size"
       :height="size"

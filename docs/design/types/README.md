@@ -55,7 +55,7 @@ SchemaNode
 
 - Definitions 已接 `$ref`；静态循环依赖图检测不在当前范围，递归需有停止条件。
 - API 全局 `addApiRequestAdaptor`、blob 下载等 P1 未接。
-- ClassName 其余组件 `xxxClassName` 与 hover 全矩阵未齐。
+- ClassName 其余组件 `xxxClassName` 消费点已补（2026-12-23）；hover 全矩阵仍按组件推进。
 - `SchemaObject` 类型仍宽松，无法靠 TS 穷尽校验。
 
 ## 5. 验收清单（已核对）

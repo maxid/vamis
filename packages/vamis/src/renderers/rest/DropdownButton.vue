@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
     >
       <ul
         class="vamis-dropdown-menu"
-        :class="{ 'is-mobile': mobileMenu }"
+        :class="[{ 'is-mobile': mobileMenu }, resolveClassName(schema.menuClassName, data)]"
         :style="menuWidth ? { width: `${menuWidth}px` } : undefined"
         role="menu"
         @mouseenter="onHoverEnter"

@@ -6,6 +6,7 @@ import {
   progressCircleStroke,
   progressLabel,
   progressMapColor,
+  resolveClassName,
   resolveValue,
   useData,
   useScoped,
@@ -88,7 +89,12 @@ onBeforeUnmount(() => scoped?.unregister(progressApi as never))
 </script>
 
 <template>
-  <div data-vamis-progress class="vamis-progress" :data-mode="mode">
+  <div
+    data-vamis-progress
+    class="vamis-progress"
+    :class="resolveClassName(schema.progressClassName, data)"
+    :data-mode="mode"
+  >
     <template v-if="mode === 'line'">
       <div class="vamis-progress__line">
         <span

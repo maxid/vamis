@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Button, VamisCaret } from '@vamis/ui'
-import { disableComboUniqueOptions, type SchemaObject } from '@vamis/core'
+import { disableComboUniqueOptions, resolveClassName, useData, type SchemaObject } from '@vamis/core'
 import { useComboUnique, useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import { dumpJoined, normalizeOptions, optionValuesEqual, parseJoined, type OptionItem } from '../../options'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
+const data = useData()
 const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const comboUnique = useComboUnique()
@@ -98,7 +99,7 @@ onBeforeUnmount(() => {
         layer-class="vamis-overlay--popover"
         @outside="open = false"
       >
-        <div class="vamis-nested-select__menu">
+        <div class="vamis-nested-select__menu" :class="resolveClassName(schema.menuClassName, data)">
           <ul v-for="(col, depth) in columns" :key="depth" class="vamis-nested-select__col">
             <li v-for="item in col" :key="String(item.value)">
               <button

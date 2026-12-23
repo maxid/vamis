@@ -934,7 +934,10 @@ describe('style docs surface', () => {
     expect(util).toContain('.text-muted { color: var(--text-muted); }')
     expect(util).toContain('.text-loud { color: var(--text-color); }')
     expect(util).toContain('.flex { display: flex; }')
-    expect(util).toContain('.m\\:text-red-500')
+    // 颜色 helper 统一由 helpers-palette.css（@layer utilities）生成，不再在 utility 重复定义。
+    expect(
+      readFileSync(resolve(here, '../../vamis-ui/src/helpers-palette.css'), 'utf8'),
+    ).toContain('.m\\:text-red-500 { color: #ef4444; }')
     expect(util).toContain('.pc\\:flex')
     expect(util).toContain('.p-4 { padding: 1rem; }')
     expect(util).toContain('.m-4 { margin: 1rem; }')

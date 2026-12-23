@@ -4,6 +4,7 @@ import { Button, levelToVariant, sizeToButtonSize } from '@vamis/ui'
 import {
   evalExpression,
   optionValuesEqual,
+  resolveClassName,
   useData,
   type OptionItem,
   type SchemaObject,
@@ -82,7 +83,11 @@ function badgeSchema(option: OptionItem): SchemaObject {
             :size="optionSize(option)"
             :variant="optionVariant(option)"
             :disabled="locked || option.disabled"
-            :class="fill ? 'w-full' : undefined"
+            :class="[
+              fill ? 'w-full' : undefined,
+              resolveClassName(schema.btnClassName, data),
+              isActive(option) ? resolveClassName(schema.btnActiveClassName, data) : undefined,
+            ]"
             :aria-pressed="multiple ? isActive(option) : undefined"
             @click="ctl.toggle(option)"
           >

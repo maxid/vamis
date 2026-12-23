@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, asArray, type SchemaObject } from '@vamis/core'
+import { SchemaRenderer, asArray, resolveClassName, useData, type SchemaObject } from '@vamis/core'
 import { Button } from '@vamis/ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import NestedFormScope from '../../NestedFormScope.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
+const data = useData()
 const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const multiple = computed(() => !!props.schema.multiple)
@@ -51,8 +52,13 @@ function rowLabel(row: Record<string, any>, index: number) {
 
 <template>
   <FormItem :schema="schema">
-    <div class="space-y-3">
-      <div v-for="(row, i) in rows" :key="i" class="vamis-subform__item rounded-md border p-3">
+    <div class="space-y-3" :class="resolveClassName(schema.itemsClassName, data)">
+      <div
+        v-for="(row, i) in rows"
+        :key="i"
+        class="vamis-subform__item rounded-md border p-3"
+        :class="resolveClassName(schema.itemClassName, data)"
+      >
         <div class="vamis-subform__label">{{ rowLabel(row, i) }}</div>
         <NestedFormScope :row="row" :persist="persistCurrent">
           <div class="grid gap-2">
@@ -63,7 +69,15 @@ function rowLabel(row: Record<string, any>, index: number) {
           <Button type="button" size="sm" variant="ghost" :disabled="disabled" @click="remove(i)">删除</Button>
         </div>
       </div>
-      <Button v-if="multiple" type="button" size="sm" variant="outline" :disabled="disabled" @click="add">
+      <Button
+        v-if="multiple"
+        type="button"
+        size="sm"
+        variant="outline"
+        :class="resolveClassName(schema.addButtonClassName, data)"
+        :disabled="disabled"
+        @click="add"
+      >
         {{ schema.addButtonText || '新增一项' }}
       </Button>
     </div>

@@ -6,23 +6,26 @@ title: Border Color
 
 # Border Color
 
-::: warning 实现进度 55% · 进行中
-语义色走 token；调色盘 hex 与 Amis helper 同档，SDK 也能用。表是完整色阶，不是只列 500。状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。
+::: tip 实现进度 90% · 已完成
+语义色走 token（主题色点 / 深浅色跟着变）；调色盘 hex 与 Amis 6.13.0 `$colors` 同档，SDK 也能用。表是完整色阶（含 Amis 的 `light` / `dark` 与每组 `-transparent` / `-current`），状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。与 Amis 的差异见页尾差异表。
 :::
 
-边框色。要看见线还得 `border` / `border-4` + `border-solid`。语义色走 token；调色盘与 Amis helper 同档 hex。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。
+边框色。要看见线还得 `border` / `border-4` + `border-solid`。语义色走 token；调色盘与 Amis helper 同档 hex（含 `border-black` / `border-white` / `border-info` / `border-warning` / `border-light` / `border-dark`）。完整色阶与 Amis 6.13.0 核对，差异见表尾「与 Amis 的差异」。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。
 
 ## 类名
 
 | Class | Properties | 示例效果 |
 | --- | --- | --- |
-| `border-border` | `border-color: var(--border)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-border"></span> |
-| `border-input` | `border-color: var(--input)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-input"></span> |
+| `border-black` | `border-color: #000` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-black"></span> |
+| `border-white` | `border-color: #fff` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-white"></span> |
 | `border-primary` | `border-color: var(--primary)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-solid border-primary"></span> |
 | `border-secondary` | `border-color: var(--secondary)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-solid border-secondary"></span> |
 | `border-success` | `border-color: var(--success)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-success"></span> |
+| `border-info` | `border-color: var(--info)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-info"></span> |
+| `border-warning` | `border-color: var(--warning)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-warning"></span> |
 | `border-danger` | `border-color: var(--destructive)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-danger"></span> |
-| `border-destructive` | `border-color: var(--destructive)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-destructive"></span> |
+| `border-light` | `border-color: #f8f9fa` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-light"></span> |
+| `border-dark` | `border-color: #343a40` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-dark"></span> |
 | `border-gray-50` | `border-color: #f9fafb` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-gray-50"></span> |
 | `border-gray-100` | `border-color: #f3f4f6` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-gray-100"></span> |
 | `border-gray-200` | `border-color: #e5e7eb` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-gray-200"></span> |
@@ -113,6 +116,11 @@ title: Border Color
 | `border-pink-700` | `border-color: #be185d` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-pink-700"></span> |
 | `border-pink-800` | `border-color: #9d174d` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-pink-800"></span> |
 | `border-pink-900` | `border-color: #831843` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-pink-900"></span> |
+| `border-border` | `border-color: var(--border)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-border"></span> |
+| `border-input` | `border-color: var(--input)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-input"></span> |
+| `border-destructive` | `border-color: var(--destructive)` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-destructive"></span> |
+| `border-transparent` | `border-color: transparent` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-transparent"></span> |
+| `border-current` | `border-color: currentColor` | <span class="inline-block h-6 w-24 rounded-sm border-2 border-current"></span> |
 
 ## border-primary
 
@@ -202,6 +210,58 @@ value: |-
   </div>
 ```
 
+## border-black / border-white / border-light / border-dark
+
+Amis `$colors` 的四档中性色：`#000` / `#fff` / `#f8f9fa` / `#343a40`。`border-white` 在浅色舞台上看不见，需配深色底。
+
+```schema
+type: tpl
+inline: false
+tpl: |
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-black bg-yellow-200 flex items-center justify-center text-xs">black</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-white bg-gray-700 flex items-center justify-center text-xs text-white">white</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-light bg-yellow-200 flex items-center justify-center text-xs">light</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-dark bg-yellow-200 flex items-center justify-center text-xs">dark</div>
+  </div>
+```
+
+```schema: scope="body"
+type: code
+language: html
+value: |-
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-black bg-yellow-200 flex items-center justify-center text-xs">black</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-white bg-gray-700 flex items-center justify-center text-xs text-white">white</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-light bg-yellow-200 flex items-center justify-center text-xs">light</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-dark bg-yellow-200 flex items-center justify-center text-xs">dark</div>
+  </div>
+```
+
+## border-info / border-warning
+
+状态色：`var(--info)` / `var(--warning)`。
+
+```schema
+type: tpl
+inline: false
+tpl: |
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-info bg-yellow-200 flex items-center justify-center text-xs">info</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-warning bg-yellow-200 flex items-center justify-center text-xs">warning</div>
+  </div>
+```
+
+```schema: scope="body"
+type: code
+language: html
+value: |-
+  <div class="bg-gray-200 p-sm rounded-md">
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-info bg-yellow-200 flex items-center justify-center text-xs">info</div>
+    <div class="h-10 w-24 rounded-sm border-4 border-solid border-warning bg-yellow-200 flex items-center justify-center text-xs">warning</div>
+  </div>
+```
+
 ## 组合
 
 语义色 + 两档调色盘。
@@ -254,6 +314,15 @@ value: |-
 
 ## 状态前缀
 
-调色盘的 `hover:` / `focus:` / `active:` / `disabled:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，完整 hex 核还在色盘表。
+调色盘的 `hover:` / `focus:` / `active:` / `disabled:` / `group-hover:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，逐档 hex 已与 Amis 6.13.0 `_border-color.scss` / `$colors` 核对。
+
+## 与 Amis 的差异
+
+| 类 | Amis 6.13.0（`_variables.scss` `$colors`） | Vamis | 依据 / 处置 |
+| --- | --- | --- | --- |
+| `border-primary` / `border-secondary` / `border-success` / `border-info` / `border-warning` / `border-danger` | 固定 hex：`#007bff` / `#6c757d` / `#28a745` / `#007bff` / `#fad733` / `#dc3545` | `var(--primary)` / `var(--secondary)` / `var(--success)` / `var(--info)` / `var(--warning)` / `var(--destructive)` | 语义色走 token；换主题色点与深浅色跟着变 |
+| `border-black` / `border-white` / `border-light` / `border-dark` | `#000` / `#fff` / `#f8f9fa` / `#343a40` | 同值 | 表行补齐；CSS 原本已生成 |
+| `border-border` / `border-input` / `border-destructive` / `border-transparent` / `border-current` | 无 | `var(--border)` / `var(--input)` / `var(--destructive)` / `transparent` / `currentColor` | Vamis 语义扩展 + Tailwind 同名透明/当前色工具，不覆盖 Amis 同名类 |
+| `border-<color>` 的 `hover:` / `focus:` / `active:` / `disabled:` / `m:` / `pc:` | 支持 | 同名同值 | 已由生成器全量写入 `helpers-palette.css` |
 
 其它 helper 见 [辅助类-响应式设计](/style/responsive-design)、[辅助类-状态样式](/style/state)。

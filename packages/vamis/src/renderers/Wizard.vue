@@ -17,6 +17,7 @@ import {
   wizardSteps,
   type SchemaCollection,
   type SchemaObject,
+  resolveClassName,
 } from '@vamis/core'
 import { Button, VamisIcon } from '@vamis/ui'
 import { provideWizardGate } from '../wizardGate'
@@ -71,6 +72,15 @@ function next() {
   if (index.value >= steps.value.length - 1) return
   goto(index.value + 1)
 }
+
+function actionSchema(node: unknown): SchemaObject {
+  if (!node || typeof node !== 'object') return node as SchemaObject
+  const rec = node as SchemaObject
+  const extra = resolveClassName(props.schema.actionClassName, parentData.value)
+  if (!extra) return rec
+  const own = resolveClassName(rec.className, parentData.value)
+  return { ...rec, className: [own, extra].filter(Boolean).join(' ') }
+}
 </script>
 
 <template>
@@ -81,16 +91,19 @@ function next() {
   >
     <ol
       class="vamis-wizard__nav flex gap-2"
-      :class="mode === 'vertical' ? 'w-40 shrink-0 flex-col' : 'flex-wrap'"
+      :class="[mode === 'vertical' ? 'w-40 shrink-0 flex-col' : 'flex-wrap', resolveClassName(schema.stepsClassName, parentData)]"
     >
       <li
         v-for="(step, i) in steps"
         :key="i"
         class="vamis-wizard__step rounded-full border px-3 py-1"
-        :class="{
-          'is-active': i === index,
-          'is-jumpable': i !== index && jumpable(step, i),
-        }"
+        :class="[
+          {
+            'is-active': i === index,
+            'is-jumpable': i !== index && jumpable(step, i),
+          },
+          resolveClassName(schema.stepClassName, parentData),
+        ]"
         @click="jumpable(step, i) ? goto(i) : undefined"
       >
         <span v-if="i < index" class="inline-flex"><VamisIcon name="check" class="vamis-wizard__done-icon" /></span>
@@ -98,22 +111,42 @@ function next() {
       </li>
     </ol>
     <div class="min-w-0 flex-1 space-y-4">
-      <div class="min-w-0">
+      <div class="min-w-0" :class="resolveClassName(schema.bodyClassName, parentData)">
         <SchemaRenderer :schema="formSchema" :extra-data="extra" />
       </div>
-      <div v-if="customActions.length" class="flex flex-wrap justify-end gap-2">
+      <div
+        v-if="customActions.length"
+        class="flex flex-wrap justify-end gap-2"
+        :class="resolveClassName(schema.footerClassName, parentData)"
+      >
         <SchemaRenderer
           v-for="(node, i) in customActions"
           :key="`${index}-a-${i}`"
-          :schema="node"
+          :schema="actionSchema(node)"
           :extra-data="extra"
         />
       </div>
-      <div v-else-if="!wizardHasCustomActions(current)" class="flex justify-end gap-2">
-        <Button v-if="wizardShowPrev(index)" type="button" variant="outline" size="sm" @click="prev">{{
+      <div
+        v-else-if="!wizardHasCustomActions(current)"
+        class="flex justify-end gap-2"
+        :class="resolveClassName(schema.footerClassName, parentData)"
+      >
+        <Button
+          v-if="wizardShowPrev(index)"
+          type="button"
+          variant="outline"
+          size="sm"
+          :class="resolveClassName(schema.actionClassName, parentData)"
+          @click="prev"
+        >{{
           prevText
         }}</Button>
-        <Button type="button" size="sm" @click="next">{{ nextText }}</Button>
+        <Button
+          type="button"
+          size="sm"
+          :class="resolveClassName(schema.actionClassName, parentData)"
+          @click="next"
+        >{{ nextText }}</Button>
       </div>
     </div>
   </div>

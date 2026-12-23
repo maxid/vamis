@@ -13,7 +13,7 @@ const TW_REASON =
   '布局 / 字号 / 语义色 helper 已进 SDK。调色盘（gray/red/yellow/green/blue/cyan/indigo/purple/pink 50–900）与 `hover:` / `focus:` / `active:` / `disabled:` / `group-hover:` / `m:` / `pc:` 已写入 `helpers-palette.css`。本页类名表仍只列默认态。'
 
 const COLOR_REASON =
-  '语义色走 token；调色盘 hex 与 Amis helper 同档，SDK 也能用。表是完整色阶，不是只列 500。状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。'
+  '语义色走 token（主题色点 / 深浅色跟着变）；调色盘 hex 与 Amis 6.13.0 `$colors` 同档，SDK 也能用。表是完整色阶（含 Amis 的 `light` / `dark` 与每组 `-transparent` / `-current`），状态前缀与 `m:` / `pc:` 已进 CSS，见 [辅助类-状态样式](/style/state)。与 Amis 的差异见页尾差异表。'
 
 /** Same hex ladder as Amis helper.md (Tailwind 2). Semantic colors stay on tokens. */
 const PALETTE = {
@@ -158,20 +158,28 @@ function cssClass(name) {
 
 function emitPaletteBlock(lines, prefix, opts = {}) {
   const { group = false, suffixes = [''] } = opts
-  for (const [key, value] of paletteEntries()) {
-    const kinds = [
-      [`${prefix}text-${key}`, 'color', value],
-      [`${prefix}bg-${key}`, 'background-color', value],
-      [`${prefix}border-${key}`, 'border-color', value],
-    ]
-    for (const [raw, prop, val] of kinds) {
-      const sel = group ? `.group:hover ${cssClass(raw)}` : cssClass(raw)
-      if (suffixes.length === 1) {
-        lines.push(`  ${sel}${suffixes[0]} { ${prop}: ${val}; }`)
-      } else {
-        lines.push(`  ${suffixes.map((s) => `${sel}${s}`).join(',\n  ')} { ${prop}: ${val}; }`)
-      }
+  const push = (raw, prop, val) => {
+    const sel = group ? `.group:hover ${cssClass(raw)}` : cssClass(raw)
+    if (suffixes.length === 1) {
+      lines.push(`  ${sel}${suffixes[0]} { ${prop}: ${val}; }`)
+    } else {
+      lines.push(`  ${suffixes.map((s) => `${sel}${s}`).join(',\n  ')} { ${prop}: ${val}; }`)
     }
+  }
+  for (const [key, value] of paletteEntries()) {
+    // Amis `_background-color.scss` 的 bg-colors-map 对 transparent / current 用
+    // `background` 简写（连同 background-image 一起重置），其余档用 background-color。
+    const bgProp = key === 'transparent' || key === 'current' ? 'background' : 'background-color'
+    // text-secondary 是文字角色（Amis #6c757d ≈ neutral-text-4），不是浅色面填充
+    // `--secondary`（fill-9 近白），否则浅色主题下文字看不见。
+    push(`${prefix}text-${key}`, 'color', key === 'secondary' ? 'var(--text-secondary)' : value)
+    push(`${prefix}bg-${key}`, bgProp, value)
+    push(`${prefix}border-${key}`, 'border-color', value)
+  }
+  // Amis bg-colors-map 递归每一层调色盘都会再发 transparent / current（gray/red/...）。
+  for (const name of Object.keys(PALETTE)) {
+    push(`${prefix}bg-${name}-transparent`, 'background', 'transparent')
+    push(`${prefix}bg-${name}-current`, 'background', 'currentColor')
   }
 }
 
@@ -755,81 +763,98 @@ function insetScaleTable() {
 }
 
 function paletteTextRows() {
+  const chip = (cls) => `<span class="${cls} font-medium">AaBbCc</span>`
+  // 顺序对齐 Amis `_text-color.scss` 文档表：基础 + light/dark + 9 组 50–900。
   const rows = [
-    ['text-transparent', 'color: transparent', '<span class="text-transparent font-medium">AaBbCc</span>'],
-    ['text-current', 'color: currentColor', '<span class="text-current font-medium">AaBbCc</span>'],
-    ['text-black', 'color: #000', '<span class="text-black font-medium">AaBbCc</span>'],
-    ['text-white', 'color: #fff', '<span class="rounded-sm bg-foreground px-1 text-white font-medium">AaBbCc</span>'],
-    ['text-primary', 'color: var(--primary)', '<span class="text-primary font-medium">AaBbCc</span>'],
-    ['text-secondary', 'color: var(--secondary-foreground)', '<span class="text-secondary font-medium">AaBbCc</span>'],
-    ['text-success', 'color: var(--success)', '<span class="text-success font-medium">AaBbCc</span>'],
-    ['text-info', 'color: var(--info)', '<span class="text-info font-medium">AaBbCc</span>'],
-    ['text-warning', 'color: var(--warning)', '<span class="text-warning font-medium">AaBbCc</span>'],
-    ['text-danger', 'color: var(--destructive)；Amis `text-danger`', '<span class="text-danger font-medium">AaBbCc</span>'],
-    ['text-destructive', 'color: var(--destructive)', '<span class="text-destructive font-medium">AaBbCc</span>'],
-    ['text-foreground', 'color: var(--foreground)', '<span class="text-foreground font-medium">AaBbCc</span>'],
-    ['text-muted-foreground', 'color: var(--muted-foreground)', '<span class="text-muted-foreground font-medium">AaBbCc</span>'],
+    ['text-transparent', 'color: transparent', chip('text-transparent')],
+    ['text-current', 'color: currentColor', chip('text-current')],
+    ['text-black', 'color: #000', chip('text-black')],
+    ['text-white', 'color: #fff', `<span class="rounded-sm bg-foreground px-1 text-white font-medium">AaBbCc</span>`],
+    ['text-primary', 'color: var(--primary)', chip('text-primary')],
+    ['text-secondary', 'color: var(--text-secondary)', chip('text-secondary')],
+    ['text-success', 'color: var(--success)', chip('text-success')],
+    ['text-info', 'color: var(--info)', chip('text-info')],
+    ['text-warning', 'color: var(--warning)', chip('text-warning')],
+    ['text-danger', 'color: var(--destructive)', chip('text-danger')],
+    ['text-light', 'color: #f8f9fa', chip('text-light')],
+    ['text-dark', 'color: #343a40', chip('text-dark')],
   ]
   for (const [name, shades] of Object.entries(PALETTE)) {
     for (const [tone, hex] of Object.entries(shades)) {
-      rows.push([
-        `text-${name}-${tone}`,
-        `color: ${hex}`,
-        `<span class="text-${name}-${tone} font-medium">AaBbCc</span>`,
-      ])
+      rows.push([`text-${name}-${tone}`, `color: ${hex}`, chip(`text-${name}-${tone}`)])
     }
   }
+  // Vamis 语义扩展（shadcn token 别名），不覆盖 Amis 同名类。
+  rows.push(
+    ['text-destructive', 'color: var(--destructive)', chip('text-destructive')],
+    ['text-foreground', 'color: var(--foreground)', chip('text-foreground')],
+    ['text-muted-foreground', 'color: var(--muted-foreground)', chip('text-muted-foreground')],
+  )
   return rows
 }
 
 function paletteBgRows() {
+  const box = (cls) => `<span class="inline-block h-6 w-24 rounded-sm ${cls}"></span>`
   const rows = [
     ['bg-none', 'background: none !important', '<span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-none"></span>'],
     ['bg-transparent', 'background: transparent', '<span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-transparent"></span>'],
-    ['bg-current', 'background: currentColor', '<span class="inline-block h-6 w-24 rounded-sm bg-current"></span>'],
-    ['bg-black', 'background: #000', '<span class="inline-block h-6 w-24 rounded-sm bg-black"></span>'],
-    ['bg-white', 'background: #fff', '<span class="inline-block h-6 w-24 rounded-sm border border-border bg-white"></span>'],
-    ['bg-primary', 'background: var(--primary)', '<span class="inline-block h-6 w-24 rounded-sm bg-primary"></span>'],
-    ['bg-secondary', 'background: var(--secondary)', '<span class="inline-block h-6 w-24 rounded-sm bg-secondary"></span>'],
-    ['bg-success', 'background: var(--success)', '<span class="inline-block h-6 w-24 rounded-sm bg-success"></span>'],
-    ['bg-info', 'background: var(--info)', '<span class="inline-block h-6 w-24 rounded-sm bg-info"></span>'],
-    ['bg-warning', 'background: var(--warning)', '<span class="inline-block h-6 w-24 rounded-sm bg-warning"></span>'],
-    ['bg-danger', 'background: var(--destructive)', '<span class="inline-block h-6 w-24 rounded-sm bg-danger"></span>'],
-    ['bg-destructive', 'background: var(--destructive)', '<span class="inline-block h-6 w-24 rounded-sm bg-destructive"></span>'],
-    ['bg-muted', 'background: var(--muted)', '<span class="inline-block h-6 w-24 rounded-sm border border-border bg-muted"></span>'],
-    ['bg-card', 'background: var(--card)', '<span class="inline-block h-6 w-24 rounded-sm border border-border bg-card"></span>'],
+    ['bg-current', 'background: currentColor', box('bg-current')],
+    ['bg-black', 'background-color: #000', box('bg-black')],
+    ['bg-white', 'background-color: #fff', box('border border-border bg-white')],
+    ['bg-primary', 'background-color: var(--primary)', box('bg-primary')],
+    ['bg-secondary', 'background-color: var(--secondary)', box('bg-secondary')],
+    ['bg-success', 'background-color: var(--success)', box('bg-success')],
+    ['bg-info', 'background-color: var(--info)', box('bg-info')],
+    ['bg-warning', 'background-color: var(--warning)', box('bg-warning')],
+    ['bg-danger', 'background-color: var(--destructive)', box('bg-danger')],
+    ['bg-light', 'background-color: #f8f9fa', box('border border-border bg-light')],
+    ['bg-dark', 'background-color: #343a40', box('bg-dark')],
   ]
   for (const [name, shades] of Object.entries(PALETTE)) {
+    rows.push([
+      `bg-${name}-transparent`,
+      'background: transparent',
+      `<span class="inline-block h-6 w-24 rounded-sm border border-dashed border-border bg-${name}-transparent"></span>`,
+    ])
+    rows.push([`bg-${name}-current`, 'background: currentColor', box(`bg-${name}-current`)])
     for (const [tone, hex] of Object.entries(shades)) {
-      rows.push([
-        `bg-${name}-${tone}`,
-        `background: ${hex}`,
-        `<span class="inline-block h-6 w-24 rounded-sm bg-${name}-${tone}"></span>`,
-      ])
+      rows.push([`bg-${name}-${tone}`, `background-color: ${hex}`, box(`bg-${name}-${tone}`)])
     }
   }
+  rows.push(
+    ['bg-destructive', 'background-color: var(--destructive)', box('bg-destructive')],
+    ['bg-muted', 'background-color: var(--muted)', box('border border-border bg-muted')],
+    ['bg-card', 'background-color: var(--card)', box('border border-border bg-card')],
+  )
   return rows
 }
 
 function paletteBorderRows() {
+  const box = (cls) => `<span class="inline-block h-6 w-24 rounded-sm border-2 ${cls}"></span>`
   const rows = [
-    ['border-border', 'border-color: var(--border)', '<span class="inline-block h-6 w-24 rounded-sm border-2 border-border"></span>'],
-    ['border-input', 'border-color: var(--input)', '<span class="inline-block h-6 w-24 rounded-sm border-2 border-input"></span>'],
-    ['border-primary', 'border-color: var(--primary)', '<span class="inline-block h-6 w-24 rounded-sm border-2 border-solid border-primary"></span>'],
-    ['border-secondary', 'border-color: var(--secondary)', '<span class="inline-block h-6 w-24 rounded-sm border-2 border-solid border-secondary"></span>'],
-    ['border-success', 'border-color: var(--success)', '<span class="inline-block h-6 w-24 rounded-sm border-2 border-success"></span>'],
-    ['border-danger', 'border-color: var(--destructive)', '<span class="inline-block h-6 w-24 rounded-sm border-2 border-danger"></span>'],
-    ['border-destructive', 'border-color: var(--destructive)', '<span class="inline-block h-6 w-24 rounded-sm border-2 border-destructive"></span>'],
+    ['border-black', 'border-color: #000', box('border-black')],
+    ['border-white', 'border-color: #fff', box('border-white')],
+    ['border-primary', 'border-color: var(--primary)', box('border-solid border-primary')],
+    ['border-secondary', 'border-color: var(--secondary)', box('border-solid border-secondary')],
+    ['border-success', 'border-color: var(--success)', box('border-success')],
+    ['border-info', 'border-color: var(--info)', box('border-info')],
+    ['border-warning', 'border-color: var(--warning)', box('border-warning')],
+    ['border-danger', 'border-color: var(--destructive)', box('border-danger')],
+    ['border-light', 'border-color: #f8f9fa', box('border-light')],
+    ['border-dark', 'border-color: #343a40', box('border-dark')],
   ]
   for (const [name, shades] of Object.entries(PALETTE)) {
     for (const [tone, hex] of Object.entries(shades)) {
-      rows.push([
-        `border-${name}-${tone}`,
-        `border-color: ${hex}`,
-        `<span class="inline-block h-6 w-24 rounded-sm border-2 border-${name}-${tone}"></span>`,
-      ])
+      rows.push([`border-${name}-${tone}`, `border-color: ${hex}`, box(`border-${name}-${tone}`)])
     }
   }
+  rows.push(
+    ['border-border', 'border-color: var(--border)', box('border-border')],
+    ['border-input', 'border-color: var(--input)', box('border-input')],
+    ['border-destructive', 'border-color: var(--destructive)', box('border-destructive')],
+    ['border-transparent', 'border-color: transparent', box('border-transparent')],
+    ['border-current', 'border-color: currentColor', box('border-current')],
+  )
   return rows
 }
 
@@ -3965,6 +3990,15 @@ function textColorExtra() {
     '',
     displaySchema(typeStage([chip('text-green-700', 'text-green-700')])),
     '',
+    '## text-light / text-dark',
+    '',
+    'Amis `$colors` 的两档中性色：`#f8f9fa` / `#343a40`。浅色舞台上 `text-light` 几乎看不见，只作语义色名使用。',
+    '',
+    displaySchema(typeStage([
+      chip('text-light', 'light'),
+      chip('text-dark', 'dark'),
+    ])),
+    '',
     '## 组合',
     '',
     '语义色 + 一档调色盘。',
@@ -3987,7 +4021,17 @@ function textColorExtra() {
     '',
     '## 状态前缀',
     '',
-    '调色盘的 `hover:` / `focus:` / `active:` / `disabled:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，完整 hex 核还在色盘表。',
+    '调色盘的 `hover:` / `focus:` / `active:` / `disabled:` / `group-hover:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，逐档 hex 已与 Amis 6.13.0 `_text-color.scss` / `$colors` 核对。',
+    '',
+    '## 与 Amis 的差异',
+    '',
+    '| 类 | Amis 6.13.0（`_variables.scss` `$colors`） | Vamis | 依据 / 处置 |',
+    '| --- | --- | --- | --- |',
+    '| `text-primary` / `text-success` / `text-info` / `text-warning` / `text-danger` | 固定 hex：`#007bff` / `#28a745` / `#007bff` / `#fad733` / `#dc3545` | `var(--primary)` / `var(--success)` / `var(--info)` / `var(--warning)` / `var(--destructive)` | 语义色走 token（`.cursor/rules/style.mdc`）；换主题色点与深浅色跟着变 |',
+    '| `text-secondary` | `#6c757d` | `var(--text-secondary)`（neutral-text-4） | 对齐 Amis 次要文字角色；`bg-secondary` / `border-secondary` 仍用 `--secondary` 面填充 |',
+    '| `text-destructive` / `text-foreground` / `text-muted-foreground` | 无 | `var(--destructive)` / `var(--foreground)` / `var(--muted-foreground)` | Vamis 语义扩展（shadcn token 别名），不覆盖 Amis 同名类 |',
+    '| `text-light` / `text-dark` | `#f8f9fa` / `#343a40` | 同值 | 表行补齐；CSS 原本已生成 |',
+    '| 状态 / 响应式 | `hover:` / `active:` / `focus:` / `disabled:` / `group-hover:` / `m:` / `pc:` | 同名同值 | 已由生成器全量写入 `helpers-palette.css` |',
   ].join('\n')
 }
 
@@ -4005,7 +4049,7 @@ function backgroundColorExtra() {
     '',
     '## bg-transparent',
     '',
-    '`background-color: transparent`。舞台灰还能透出来。',
+    '`background: transparent`（Amis 用简写，连 `background-image` 一起清掉）。舞台灰还能透出来。',
     '',
     displaySchema(typeStage([bgChip('bg-transparent', 'transparent')])),
     '',
@@ -4033,6 +4077,26 @@ function backgroundColorExtra() {
     '',
     displaySchema(typeStage([bgChip('bg-blue-500 text-white', 'blue-500')])),
     '',
+    '## bg-light / bg-dark',
+    '',
+    'Amis `$colors` 的两档中性色：`#f8f9fa` / `#343a40`。',
+    '',
+    displaySchema(typeStage([
+      bgChip('bg-light border border-solid border-gray-300 text-dark', 'light'),
+      bgChip('bg-dark text-white', 'dark'),
+    ])),
+    '',
+    '## bg-gray-transparent / bg-gray-current',
+    '',
+    'Amis `bg-colors-map` 每层调色盘都会再发 `-transparent` / `-current` 两档：`background: transparent` 清掉背景图，`background: currentColor` 吃文字色。同样适用于 red…pink 与状态 / 响应式前缀。',
+    '',
+    displaySchema(typeStage([
+      `<div class="${DEMO_STAGE} p-sm rounded-md bg-blue-100 flex flex-wrap gap-3">`,
+      `  ${bgChip('bg-gray-transparent text-dark', 'transparent')}`,
+      `  ${bgChip('bg-red-current text-blue-500', 'current')}`,
+      '</div>',
+    ])),
+    '',
     '## 组合',
     '',
     '语义色 + 两档调色盘。',
@@ -4054,7 +4118,18 @@ function backgroundColorExtra() {
     '',
     '## 状态前缀',
     '',
-    '调色盘的 `hover:` / `focus:` / `active:` / `disabled:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，完整 hex 核还在色盘表。',
+    '调色盘的 `hover:` / `focus:` / `active:` / `disabled:` / `group-hover:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，逐档 hex 已与 Amis 6.13.0 `_background-color.scss` / `$colors` 核对。',
+    '',
+    '## 与 Amis 的差异',
+    '',
+    '| 类 | Amis 6.13.0（`_variables.scss` `$colors`） | Vamis | 依据 / 处置 |',
+    '| --- | --- | --- | --- |',
+    '| `bg-primary` / `bg-secondary` / `bg-success` / `bg-info` / `bg-warning` / `bg-danger` | 固定 hex：`#007bff` / `#6c757d` / `#28a745` / `#007bff` / `#fad733` / `#dc3545`（Amis 文档表把 `bg-warning` 写成 `#28a745`，源码 `$colors.warning` 是 `#fad733`） | `var(--primary)` / `var(--secondary)` / `var(--success)` / `var(--info)` / `var(--warning)` / `var(--destructive)` | 语义色走 token；换主题色点与深浅色跟着变 |',
+    '| `bg-transparent` / `bg-current` / `bg-<color>-transparent` / `bg-<color>-current` | `background` 简写（同时重置 `background-image`） | 同（2026-12-23 由 `background-color` 修正为 `background`） | 对齐 Amis `_background-color.scss` `bg-colors-map` |',
+    '| `bg-light` / `bg-dark` | `#f8f9fa` / `#343a40` | 同值 | 表行补齐；CSS 原本已生成 |',
+    '| `bg-<color>-transparent` / `bg-<color>-current` | 每组 50–900 调色盘都有（共 18 档） | 同（本轮补齐 CSS + 表） | 对齐 Amis `bg-colors-map` 递归每一层都发 transparent/current |',
+    '| `bg-destructive` / `bg-muted` / `bg-card` | 无 | shadcn token 别名 | Vamis 语义扩展，不覆盖 Amis 同名类 |',
+    '| `bg-secondary` | `#6c757d` | `var(--secondary)` | 与 `text-secondary` / `border-secondary` 同一 token；不改全局 `--secondary`（Button / Badge 依赖） |',
   ].join('\n')
 }
 
@@ -4224,6 +4299,26 @@ function borderColorExtra() {
     '',
     displaySchema(typeStage([chip('border-blue-500', 'blue-500')])),
     '',
+    '## border-black / border-white / border-light / border-dark',
+    '',
+    'Amis `$colors` 的四档中性色：`#000` / `#fff` / `#f8f9fa` / `#343a40`。`border-white` 在浅色舞台上看不见，需配深色底。',
+    '',
+    displaySchema(typeStage([
+      chip('border-black', 'black'),
+      `<div class="h-10 w-24 rounded-sm border-4 border-solid border-white bg-gray-700 flex items-center justify-center text-xs text-white">white</div>`,
+      chip('border-light', 'light'),
+      chip('border-dark', 'dark'),
+    ])),
+    '',
+    '## border-info / border-warning',
+    '',
+    '状态色：`var(--info)` / `var(--warning)`。',
+    '',
+    displaySchema(typeStage([
+      chip('border-info', 'info'),
+      chip('border-warning', 'warning'),
+    ])),
+    '',
     '## 组合',
     '',
     '语义色 + 两档调色盘。',
@@ -4245,7 +4340,16 @@ function borderColorExtra() {
     '',
     '## 状态前缀',
     '',
-    '调色盘的 `hover:` / `focus:` / `active:` / `disabled:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，完整 hex 核还在色盘表。',
+    '调色盘的 `hover:` / `focus:` / `active:` / `disabled:` / `group-hover:` 已进 SDK，见 [辅助类-状态样式](/style/state)。本页表只列默认态，逐档 hex 已与 Amis 6.13.0 `_border-color.scss` / `$colors` 核对。',
+    '',
+    '## 与 Amis 的差异',
+    '',
+    '| 类 | Amis 6.13.0（`_variables.scss` `$colors`） | Vamis | 依据 / 处置 |',
+    '| --- | --- | --- | --- |',
+    '| `border-primary` / `border-secondary` / `border-success` / `border-info` / `border-warning` / `border-danger` | 固定 hex：`#007bff` / `#6c757d` / `#28a745` / `#007bff` / `#fad733` / `#dc3545` | `var(--primary)` / `var(--secondary)` / `var(--success)` / `var(--info)` / `var(--warning)` / `var(--destructive)` | 语义色走 token；换主题色点与深浅色跟着变 |',
+    '| `border-black` / `border-white` / `border-light` / `border-dark` | `#000` / `#fff` / `#f8f9fa` / `#343a40` | 同值 | 表行补齐；CSS 原本已生成 |',
+    '| `border-border` / `border-input` / `border-destructive` / `border-transparent` / `border-current` | 无 | `var(--border)` / `var(--input)` / `var(--destructive)` / `transparent` / `currentColor` | Vamis 语义扩展 + Tailwind 同名透明/当前色工具，不覆盖 Amis 同名类 |',
+    '| `border-<color>` 的 `hover:` / `focus:` / `active:` / `disabled:` / `m:` / `pc:` | 支持 | 同名同值 | 已由生成器全量写入 `helpers-palette.css` |',
   ].join('\n')
 }
 
@@ -6267,12 +6371,12 @@ tpl: |
   {
     title: 'Text Color',
     slug: 'typography/text-color',
-    pct: 55,
-    status: '进行中',
+    pct: 90,
+    status: '已完成',
     reason: COLOR_REASON,
     tableFirst: true,
     intro:
-      '优先用主题语义色（`text-primary` / `text-success` / `text-danger`）。调色盘与 Amis helper 同档 hex（`text-green-700` = `#047857`），SDK 也能用。`text-danger` 同时保留类名，并映射到 `text-destructive`。完整色阶见表；逐档核还在色盘表。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层 `<p>` 上。',
+      '优先用主题语义色（`text-primary` / `text-success` / `text-danger`）。调色盘与 Amis helper 同档 hex（`text-green-700` = `#047857`），SDK 也能用。`text-danger` 同时保留类名，并映射到 `text-destructive`。完整色阶（含 `text-light` / `text-dark`）逐档与 Amis 6.13.0 核对，差异见表尾「与 Amis 的差异」。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层 `<p>` 上。',
     rows: paletteTextRows(),
     extra: textColorExtra(),
     footer: TYPE_FOOTER,
@@ -6350,12 +6454,12 @@ tpl: |
   {
     title: 'Background Color',
     slug: 'background/background-color',
-    pct: 55,
-    status: '进行中',
+    pct: 90,
+    status: '已完成',
     reason: COLOR_REASON,
     tableFirst: true,
     intro:
-      '背景色。优先用语义色 `bg-muted` / `bg-primary`（走 token）。调色盘如 `bg-blue-500` 与 Amis helper 同档 hex。`bg-none` 是 `background: none !important`。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。',
+      '背景色。优先用语义色 `bg-muted` / `bg-primary`（走 token）。调色盘如 `bg-blue-500` 与 Amis helper 同档 hex；每组调色盘另有 `-transparent` / `-current`（Amis `bg-colors-map` 的 `background` 简写）。`bg-none` 是 `background: none !important`。完整色阶与 Amis 6.13.0 核对，差异见表尾「与 Amis 的差异」。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。',
     rows: paletteBgRows(),
     extra: backgroundColorExtra(),
     footer: TYPE_FOOTER,
@@ -6391,12 +6495,12 @@ tpl: |
   {
     title: 'Border Color',
     slug: 'border/border-color',
-    pct: 55,
-    status: '进行中',
+    pct: 90,
+    status: '已完成',
     reason: COLOR_REASON,
     tableFirst: true,
     intro:
-      '边框色。要看见线还得 `border` / `border-4` + `border-solid`。语义色走 token；调色盘与 Amis helper 同档 hex。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。',
+      '边框色。要看见线还得 `border` / `border-4` + `border-solid`。语义色走 token；调色盘与 Amis helper 同档 hex（含 `border-black` / `border-white` / `border-info` / `border-warning` / `border-light` / `border-dark`）。完整色阶与 Amis 6.13.0 核对，差异见表尾「与 Amis 的差异」。Vamis schema `className` 打在外层 `div.vamis-node`；本页用 HTML 岛把类打在内层盒子上。',
     rows: paletteBorderRows(),
     extra: borderColorExtra(),
     footer: TYPE_FOOTER,

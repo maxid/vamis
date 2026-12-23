@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, filterTpl, type SchemaObject } from '@vamis/core'
+import { SchemaRenderer, filterTpl, resolveClassName, type SchemaObject } from '@vamis/core'
 import { resolveItems } from './utils'
 
 const colorClass: Record<string, string> = {
@@ -59,10 +59,21 @@ function dotStyle(item: SchemaObject) {
         ]"
         :style="dotStyle(item)"
       />
-      <p class="vamis-timeline__time">{{ timeText(item) }}</p>
+      <p
+        class="vamis-timeline__time"
+        :class="resolveClassName(item.timeClassName || schema.timeClassName, data)"
+      >{{ timeText(item) }}</p>
       <SchemaRenderer v-if="item.title && typeof item.title === 'object'" :schema="item.title" />
-      <p v-else-if="titleText(item)" class="vamis-timeline__title">{{ titleText(item) }}</p>
-      <p v-if="detailText(item)" class="vamis-timeline__detail">{{ detailText(item) }}</p>
+      <p
+        v-else-if="titleText(item)"
+        class="vamis-timeline__title"
+        :class="resolveClassName(item.titleClassName || schema.titleClassName, data)"
+      >{{ titleText(item) }}</p>
+      <p
+        v-if="detailText(item)"
+        class="vamis-timeline__detail"
+        :class="resolveClassName(item.detailClassName || schema.detailClassName, data)"
+      >{{ detailText(item) }}</p>
     </li>
   </ol>
 </template>

@@ -5,6 +5,7 @@ import {
   asArray,
   createStoreId,
   isApiOutdated,
+  resolveClassName,
   requestApi,
   useEnv,
   useRendererHub,
@@ -199,7 +200,10 @@ onBeforeUnmount(() => {
         {{ store.fetching ? '加载中…' : `共 ${store.total} 条` }}
         <span v-if="selectable"> · 已选 {{ store.selectedItems.length }}</span>
       </p>
-      <div class="flex flex-wrap items-center gap-2">
+      <div
+        class="flex flex-wrap items-center gap-2"
+        :class="resolveClassName(schema.headerToolbarClassName, data)"
+      >
         <template v-for="(node, i) in headerToolbar" :key="'h-' + i">
           <div v-if="isPagerToolbar(node)" class="flex justify-end gap-2">
             <Button type="button" size="sm" variant="outline" :disabled="store.page <= 1" @click="store.page -= 1; reload()">上一页</Button>
@@ -232,7 +236,11 @@ onBeforeUnmount(() => {
       <Button type="button" size="sm" variant="outline" :disabled="store.page <= 1" @click="store.page -= 1; reload()">上一页</Button>
       <Button type="button" size="sm" variant="outline" :disabled="store.page * store.perPage >= store.total" @click="store.page += 1; reload()">下一页</Button>
     </div>
-    <div v-if="footerToolbar.length" class="flex flex-wrap items-center justify-end gap-2">
+    <div
+      v-if="footerToolbar.length"
+      class="flex flex-wrap items-center justify-end gap-2"
+      :class="resolveClassName(schema.footerToolbarClassName, data)"
+    >
       <template v-for="(node, i) in footerToolbar" :key="'f-' + i">
         <div v-if="isPagerToolbar(node)" class="flex justify-end gap-2">
           <Button type="button" size="sm" variant="outline" :disabled="store.page <= 1" @click="store.page -= 1; reload()">上一页</Button>
