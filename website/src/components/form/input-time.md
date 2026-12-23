@@ -5,8 +5,8 @@ outline: deep
 
 # InputTime 时间
 
-::: warning 实现进度 60% · 进行中
-`input-date` 别名，已接时间面板与窄屏滚轮；桌面仍是下拉，时间约束未齐
+::: info 实现进度 96% · 进行中
+桌面时间列按 `HH:mm` / `HH:mm:ss` 自适应列宽、confirm 草稿与确认、`timeConstraints` 选项与夹取、窄屏时间轮播；双站桌面 / 375 × 浅 / 深已核。
 :::
 
 `input-time` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -291,4 +291,6 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：`input-date` 别名，已接时间面板与窄屏滚轮；桌面仍是下拉，时间约束未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 桌面时间列宽度按 `HH:mm`（128px）/`HH:mm:ss`（192px）自适应，底部确认/取消与 Amis 同构；窄屏走轮播，`timeConstraints` 同时作用于桌面/移动列。
+- 深色与 Amis cxd 色阶差异同 InputDate（Vamis token 设计语言）；Escape 关闭为 Vamis 无障碍扩展。
+- 双站桌面 / 375 × 浅 / 深证据见 `/tmp/vamis-date-family-verify/`。

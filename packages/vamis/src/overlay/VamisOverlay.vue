@@ -31,6 +31,18 @@ const activePlacement = ref('')
 const tooltipSide = computed(() => overlayTooltipSide(activePlacement.value || props.placement || ''))
 const ready = ref(false)
 const to = computed(() => resolveOverlayContainer(props.container))
+const teleportTarget = computed(() => {
+  if (!props.show) return null
+  const target = to.value
+  if (typeof target === 'string' && typeof document !== 'undefined') {
+    try {
+      return document.querySelector(target) || 'body'
+    } catch {
+      return 'body'
+    }
+  }
+  return target
+})
 let layerObserver: ResizeObserver | null = null
 let targetObserver: ResizeObserver | null = null
 
@@ -119,7 +131,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport :to="to">
+  <Teleport v-if="teleportTarget" :to="teleportTarget">
     <div
       v-if="show"
       ref="layerEl"

@@ -286,8 +286,10 @@ describe('input-date year/month range disable', () => {
   it('month and year pick cells honor is-disabled', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const cal = readFileSync(resolve(here, '../../vamis/src/renderers/calendar/DateCalendarPanel.vue'), 'utf8')
-    expect(cal).toContain("'is-disabled': monthDisabled")
-    expect(cal).toContain("'is-disabled': yearDisabled")
+    expect(cal).toContain('disabledMonth')
+    expect(cal).toContain('disabledQuarter')
+    expect(cal).toContain('disabledYear')
+    expect(cal).toContain("'is-disabled': cell.disabled")
     expect(readFileSync(resolve(here, '../../vamis-ui/src/styles.css'), 'utf8')).toContain('td.is-disabled.vamis-cal-pick span')
   })
 })

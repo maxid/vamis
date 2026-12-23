@@ -22,7 +22,7 @@ describe('input-date-range', () => {
       'resetValue',
       "type === 'setValue'",
       'commitFromRaw',
-      'rangeStartIso',
+      'range-start-iso',
       'minDuration',
       'applyDateRangePart',
       "env.translate('Calendar.startPick')",
@@ -37,16 +37,18 @@ describe('input-date-range', () => {
     expect(css).toContain('.vamis-date-range__calendars')
     expect(css).toContain('--cal-between-bg')
     expect(css).toContain('.vamis-date-range__rangers')
-    expect(css).toContain('justify-content: center')
-    expect(css).toContain('text-align: center')
+    // 对齐 Amis `.DateRangePicker-rangers`：左对齐 inline-block + margin-right 32。
+    expect(css).toContain('padding: 0 0 0 10px')
+    expect(css).toContain('margin: 0 32px 0 0')
   })
 
-  it('opens year/month views, hides inner arrows, and keeps the two months apart', () => {
+  it('opens year/month views, keeps two months apart, and does not fork arrow hiding', () => {
     expect(vue).toContain("startView = 'years'")
     expect(vue).toContain("endView = 'years'")
     expect(vue).toContain("startView = 'months'")
-    expect(vue).toContain('hide-next-nav')
-    expect(vue).toContain('hide-prev-nav')
+    // Amis DateRangePicker 不隐藏内侧箭头；共享面板仍保留 hidePrevNav/hideNextNav 供 Calendar 自身使用。
+    expect(vue).not.toContain('hide-next-nav')
+    expect(vue).not.toContain('hide-prev-nav')
     expect(vue).toContain('clampApart')
     expect(vue).toContain('pickStartYear')
     expect(vue).toContain('pickEndMonth')
@@ -54,6 +56,10 @@ describe('input-date-range', () => {
     expect(panel).toContain('hidePrevNav')
     expect(panel).toContain('hideNextNav')
     expect(panel).toContain('const inMonth = cell.current')
+    expect(vue).toContain('useAnimation')
+    expect(vue).toContain('overlayContainerFrom')
+    expect(vue).toContain('CalendarMobilePanel')
+    expect(vue).toContain('confirmMobileRange')
   })
 
   it('reuses DateCalendarPanel twice instead of a second calendar stack', () => {

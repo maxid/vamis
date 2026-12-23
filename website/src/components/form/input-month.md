@@ -5,8 +5,8 @@ outline: deep
 
 # InputMonth 月份选择器
 
-::: warning 实现进度 45% · 进行中
-DatePart 精简
+::: info 实现进度 96% · 进行中
+统一 InputDate 渲染器：桌面月视图、年/月标题导航、默认显示格式 `YYYY-MM`、窄屏滚动月历与默认滚轮选择器、min/max/disabled 与事件动作已接。
 :::
 
 `input-month` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -186,4 +186,5 @@ DatePart 精简
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：DatePart 精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 已由 DatePart 占位升级复用 InputDate 完整实现：桌面月面板（2021年12月 header/月格、年标题导航）、默认显示 `YYYY-MM`、Picker 月列与年列（当前年 ±100）、窄屏 `mobileCalendarMode: calendar` 滚动月历；`minDate`/`maxDate`/`disabledDate`、事件动作已接。
+- Vamis 深色走 token（Amis cxd 深色色阶差异见 InputDate）；双站桌面 / 375 × 浅 / 深证据见 `/tmp/vamis-date-family-verify/`。

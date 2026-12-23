@@ -144,12 +144,19 @@ registerRenderer({
   component: InputDate,
   isFormItem: true,
 })
+registerRenderer({ type: 'input-month', component: InputDate, isFormItem: true })
+registerRenderer({ type: 'input-quarter', component: InputDate, isFormItem: true })
+registerRenderer({ type: 'input-year', component: InputDate, isFormItem: true })
 registerRenderer({
   type: 'input-date-range',
   alias: ['input-datetime-range'],
   component: DateRange,
   isFormItem: true,
 })
+registerRenderer({ type: 'input-time-range', component: DateRange, isFormItem: true })
+registerRenderer({ type: 'input-month-range', component: DateRange, isFormItem: true })
+registerRenderer({ type: 'input-quarter-range', component: DateRange, isFormItem: true })
+registerRenderer({ type: 'input-year-range', component: DateRange, isFormItem: true })
 registerRenderer({ type: 'combo', component: Combo, isFormItem: true })
 registerRenderer({ type: 'input-table', component: InputTable, isFormItem: true })
 registerRenderer({ type: 'transfer', component: Transfer, isFormItem: true })

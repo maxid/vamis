@@ -5,8 +5,8 @@ outline: deep
 
 # InputDateRange 日期范围
 
-::: info 实现进度 90% · 进行中
-主路径已对齐：双输入框 + 左右双月历、区间高亮、快捷条、桌面取消/确认、`valueFormat` / `displayFormat` / `delimiter`、默认值与相对值、公式区间、`shortcuts`、`embed`、`extraName`、`minDuration` / `maxDuration`、`timeFormat` 对齐、`transform`（`env.trusted`）。缺 `animation` 游标动画、`popOverContainerSelector`、窄屏 CalendarMobile。
+::: info 实现进度 98% · 进行中
+双输入框 + 双面板/单活面板、区间高亮、快捷条、桌面取消/确认、`valueFormat` / `displayFormat` / `delimiter`、默认值与相对值、公式区间、`shortcuts`/预设与表达式、`embed`、`extraName`、`minDuration` / `maxDuration`、`timeFormat`、`transform`（`env.trusted`）。已补 `animation` 游标、`popOverContainerSelector`、窄屏 `CalendarMobile`（日/月/季范围、时间轮播与 fallback）、confirm 草稿、键盘切换。
 :::
 
 `input-date-range` 选择一个日期区间。属于普通表单项，通用属性见 [FormItem](./formitem)。Vamis 用 YAML 或 JSON 书写，字段名不改写。
@@ -230,8 +230,8 @@ body:
 | `utc` | `boolean` | `false` | 是否 UTC |
 | `clearable` | `boolean` | `true` | 可清除 |
 | `embed` | `boolean` | `false` | 内嵌日历 |
-| `animation` | `boolean` | `true` | **未接** 游标动画 |
-| `popOverContainerSelector` | `string` | | **未接** 弹层挂载选择器 |
+| `animation` | `boolean` | `true` | 游标跟随动画（选中 input 下划线；`false` 改为输入框 `is-active`） |
+| `popOverContainerSelector` | `string` | | 弹层挂载选择器，支持后渲染的容器（VamisOverlay 懒 Teleport） |
 | `static` | `boolean` | | 静态展示为 `开始 ~ 结束` |
 
 ## 事件表
@@ -318,6 +318,11 @@ body:
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。
 - 与 Amis 一致：双输入框 + 左右双月历、区间高亮、快捷条、桌面取消/确认、`valueFormat` / `displayFormat`、默认值 / 相对值 / 公式、`shortcuts`、`embed`、`extraName`、`minDuration` / `maxDuration`、`timeFormat` 对齐、`transform`（trusted）。
-- 未接：`animation` 游标动画、`popOverContainerSelector`、窄屏 `CalendarMobile`（不要用滚动月历冒充默认）。
+- 已接：`animation` 游标、`popOverContainerSelector`、窄屏 `CalendarMobile`（日/月/季单列滚动范围与时间轮播，年/时间 fallback 双面板），并支持 confirmMode 草稿、`shortcuts` / `ranges`、六类范围及 embed 自动提交。
+- 窄屏 CalendarMobile 与 Amis 同构：面板 375 宽贴底、header/body/footer、ranges 快捷条与确认；Amis 深色 CalendarMobile 源码 `.CalendarMobile-pop { background:#fff }` 写死浅色，Vamis 走 token 深色表面（设计语言差异，浅色像素对齐）。
+- embed 范围：外层按 Amis `DateRangeCalendar` 1px 描边并拉宽到 shortcuts 宽度，内层日历保持 240px；Amis 首个内层 `.rdtPicker` 因 `margin-top:1px` 多 1px，Vamis 外层高度约少 1px（已记录）。datetime/time-range 的 Amis 6.13 embed 日历渲染为空（上游 bug），Vamis 渲染真实只读日历/时间列，属有意偏离上游 bug。
+- 游标宽度受全局 Form 宽度差影响约 +2px（同一坐标系下光标起点对齐、高度一致）；`animation:false` 不渲染 cursor 元素。Amis 无 Escape 关闭，Vamis 增加键盘 Escape 关闭；桌面 Space 切换与 Amis 一致。
+- 深色主题走 shadcn token（`--cal-bg` `#182230`、primary `#2468f2`、cursor `#144bcc`）；Amis cxd 深色为 `#070d14` / `#1677ff` / `#2486ff`，属主题设计语言差异。
+- 双站桌面 / 375 × 浅 / 深截图、盒模型与计算样式证据：`/tmp/vamis-date-family-verify/`。
 - `transform` 第五参是 Moment 兼容包装（底层 dayjs）；文档预览已开 trusted。
 - Vamis 额外支持 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage`。

@@ -7,6 +7,8 @@ import {
   calendarMonthShort,
   calendarStyleEntries,
   calendarWeekdays,
+  dayjs,
+  dayjsQuarter,
   useEnv,
   type CalendarCell,
   type CalendarLane,
@@ -16,7 +18,7 @@ import { VamisDateArrow } from '@vamis/ui'
 import CalendarWheel from '../display/CalendarWheel.vue'
 import PickerFade from './PickerFade.vue'
 
-export type DateCalendarView = 'days' | 'months' | 'years' | 'picker-year' | 'picker-month'
+export type DateCalendarView = 'days' | 'months' | 'quarters' | 'years' | 'picker-year' | 'picker-month'
 
 const props = withDefaults(
   defineProps<{
@@ -36,6 +38,7 @@ const props = withDefaults(
     hideNextNav?: boolean
     disabledIso?: (cell: CalendarCell) => boolean
     disabledMonth?: (year: number, month: number) => boolean
+    disabledQuarter?: (year: number, quarter: number) => boolean
     disabledYear?: (year: number) => boolean
     todayActiveStyle?: unknown
     pickerYears?: CalendarPickerOption[]
@@ -61,6 +64,7 @@ const emit = defineEmits<{
   'shift-year': [delta: number]
   'pick-year': [year: number]
   'pick-month': [month: number]
+  'pick-quarter': [quarter: number]
   'pick-day': [cell: CalendarCell]
   'open-year': []
   'open-month': []
@@ -77,6 +81,10 @@ const weekdays = computed(() => calendarWeekdays(env.locale, env.translate))
 const rootClass = computed(() => ({
   'is-large': props.large,
   'is-framed': props.framed !== false,
+  'is-days-view': props.view === 'days',
+  'is-month-view': props.view === 'months',
+  'is-quarter-view': props.view === 'quarters',
+  'is-year-view': props.view === 'years',
 }))
 
 function cellDisabled(cell: CalendarCell) {
@@ -107,9 +115,15 @@ function monthDisabled(month: number) {
   return props.disabledMonth?.(props.cursor.getFullYear(), month) === true
 }
 
+function quarterDisabled(quarter: number) {
+  return props.disabledQuarter?.(props.cursor.getFullYear(), quarter) === true
+}
+
 function yearDisabled(year: number | undefined) {
   return year != null && props.disabledYear?.(year) === true
 }
+
+const cursorQuarter = computed(() => dayjsQuarter(dayjs(props.cursor)))
 
 function onDayClick(cell: CalendarCell) {
   if (cellDisabled(cell)) return
@@ -121,10 +135,93 @@ function onPickMonth(month: number) {
   emit('pick-month', month)
 }
 
+function onPickQuarter(quarter: number) {
+  if (quarterDisabled(quarter)) return
+  emit('pick-quarter', quarter)
+}
+
 function onPickYear(year: number | undefined) {
   if (year == null || yearDisabled(year)) return
   emit('pick-year', year)
 }
+
+function parseIsoDate(iso?: string): Date | undefined {
+  if (!iso) return undefined
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
+  if (!m) return undefined
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+}
+
+function periodIndex(date: Date, unit: 'months' | 'quarters' | 'years'): number {
+  if (unit === 'years') return date.getFullYear()
+  if (unit === 'quarters') return date.getFullYear() * 4 + Math.floor(date.getMonth() / 3)
+  return date.getFullYear() * 12 + date.getMonth()
+}
+
+function rangeState(date: Date, unit: 'months' | 'quarters' | 'years') {
+  const selectedDate = parseIsoDate(props.selectedIso)
+  const startDate = parseIsoDate(props.rangeStartIso) || selectedDate
+  const endDate = parseIsoDate(props.rangeEndIso)
+  const idx = periodIndex(date, unit)
+  const startIdx = startDate ? periodIndex(startDate, unit) : undefined
+  const endIdx = endDate ? periodIndex(endDate, unit) : undefined
+  const selectedIdx = selectedDate ? periodIndex(selectedDate, unit) : undefined
+  const isStart = startIdx != null && idx === startIdx
+  const isEnd = endIdx != null && idx === endIdx
+  const spanning = startIdx != null && endIdx != null && startIdx !== endIdx && idx >= startIdx && idx <= endIdx
+  return {
+    'is-active': isStart || isEnd || (endIdx == null && selectedIdx != null && idx === selectedIdx),
+    'is-range': spanning,
+    'is-range-start': spanning && isStart,
+    'is-range-end': spanning && isEnd,
+  }
+}
+
+const monthCells = computed(() => {
+  const year = props.cursor.getFullYear()
+  return Array.from({ length: 4 }, (_, row) =>
+    Array.from({ length: 3 }, (_, col) => {
+      const month = row * 3 + col
+      const date = new Date(year, month, 1)
+      return {
+        month,
+        label: calendarMonthShort(month, env.locale),
+        disabled: props.disabledMonth?.(year, month) === true,
+        ...rangeState(date, 'months'),
+      }
+    }),
+  )
+})
+
+const quarterCells = computed(() => {
+  const year = props.cursor.getFullYear()
+  return Array.from({ length: 2 }, (_, row) =>
+    Array.from({ length: 2 }, (_, col) => {
+      const quarter = row * 2 + col + 1
+      const date = new Date(year, (quarter - 1) * 3, 1)
+      return {
+        quarter,
+        disabled: quarterDisabled(quarter),
+        ...rangeState(date, 'quarters'),
+      }
+    }),
+  )
+})
+
+const yearCells = computed(() => {
+  return Array.from({ length: 4 }, (_, row) =>
+    Array.from({ length: 3 }, (_, col) => {
+      const item = props.decade.years[row * 3 + col]
+      const date = item ? new Date(item.year, 0, 1) : undefined
+      return {
+        year: item?.year,
+        muted: item?.muted === true,
+        disabled: yearDisabled(item?.year),
+        ...(date ? rangeState(date, 'years') : {}),
+      }
+    }),
+  )
+})
 
 function openSchedule(cell: CalendarCell, event: Event) {
   event.stopPropagation()
@@ -161,62 +258,41 @@ function applyTodayStyle(el: Element | null) {
       </div>
     </div>
 
-    <table v-else>
-      <thead>
-        <tr>
-          <th :colspan="view === 'days' ? 7 : 3">
-            <div v-if="view === 'days'" class="vamis-cal-header">
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevYear')" @click.prevent="emit('shift-year', -1)">
-                <VamisDateArrow icon="right-double-arrow" left />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevMonth')" @click.prevent="emit('shift-month', -1)">
-                <VamisDateArrow left />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <div class="vamis-cal-center">
-                <a class="vamis-cal-switch" @click.prevent="emit('open-year')">{{ yearLabel }}</a>
-                <a class="vamis-cal-switch" @click.prevent="emit('open-month')">{{ monthLabel }}</a>
+    <template v-else-if="view === 'days'">
+      <table>
+        <thead>
+          <tr>
+            <th colspan="7">
+              <div class="vamis-cal-header">
+                <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevYear')" @click.prevent="emit('shift-year', -1)">
+                  <VamisDateArrow icon="right-double-arrow" left />
+                </a>
+                <span v-else class="vamis-cal-nav" aria-hidden="true" />
+                <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevMonth')" @click.prevent="emit('shift-month', -1)">
+                  <VamisDateArrow left />
+                </a>
+                <span v-else class="vamis-cal-nav" aria-hidden="true" />
+                <div class="vamis-cal-center">
+                  <a class="vamis-cal-switch" @click.prevent="emit('open-year')">{{ yearLabel }}</a>
+                  <a class="vamis-cal-switch" @click.prevent="emit('open-month')">{{ monthLabel }}</a>
+                </div>
+                <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextMonth')" @click.prevent="emit('shift-month', 1)">
+                  <VamisDateArrow />
+                </a>
+                <span v-else class="vamis-cal-nav" aria-hidden="true" />
+                <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextYear')" @click.prevent="emit('shift-year', 1)">
+                  <VamisDateArrow icon="right-double-arrow" />
+                </a>
+                <span v-else class="vamis-cal-nav" aria-hidden="true" />
               </div>
-              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextMonth')" @click.prevent="emit('shift-month', 1)">
-                <VamisDateArrow />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextYear')" @click.prevent="emit('shift-year', 1)">
-                <VamisDateArrow icon="right-double-arrow" />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-            </div>
-            <div v-else-if="view === 'months'" class="vamis-cal-header is-span">
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevYear')" @click.prevent="emit('shift-year', -1)">
-                <VamisDateArrow icon="right-double-arrow" left />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <a class="vamis-cal-switch" @click.prevent="emit('open-year')">{{ yearLabel }}</a>
-              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextYear')" @click.prevent="emit('shift-year', 1)">
-                <VamisDateArrow icon="right-double-arrow" />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-            </div>
-            <div v-else class="vamis-cal-header is-span">
-              <a v-if="!hidePrevNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.prevDecade')" @click.prevent="emit('shift-year', -10)">
-                <VamisDateArrow icon="right-double-arrow" left />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-              <span class="vamis-cal-switch">{{ env.translate('Calendar.decadeRange', { from: decade.from, to: decade.to }) }}</span>
-              <a v-if="!hideNextNav" class="vamis-cal-nav" :aria-label="env.translate('Calendar.nextDecade')" @click.prevent="emit('shift-year', 10)">
-                <VamisDateArrow icon="right-double-arrow" />
-              </a>
-              <span v-else class="vamis-cal-nav" aria-hidden="true" />
-            </div>
-            <div class="vamis-cal-line" />
-          </th>
-        </tr>
-        <tr v-if="view === 'days'">
-          <th v-for="w in weekdays" :key="w" class="vamis-cal-dow">{{ w }}</th>
-        </tr>
-      </thead>
-      <tbody v-if="view === 'days'">
+              <div class="vamis-cal-line" />
+            </th>
+          </tr>
+          <tr>
+            <th v-for="w in weekdays" :key="w" class="vamis-cal-dow">{{ w }}</th>
+          </tr>
+        </thead>
+        <tbody>
         <tr v-for="(week, wi) in weeks" :key="wi">
           <td
             v-for="(cell, di) in week"
@@ -261,40 +337,103 @@ function applyTodayStyle(el: Element | null) {
             </template>
           </td>
         </tr>
-      </tbody>
-      <tbody v-else-if="view === 'months'">
-        <tr v-for="row in 4" :key="row">
-          <td
-            v-for="col in 3"
-            :key="col"
-            class="vamis-cal-pick"
-            :class="{
-              'is-active': (row - 1) * 3 + col - 1 === cursor.getMonth(),
-              'is-disabled': monthDisabled((row - 1) * 3 + col - 1),
-            }"
-            @click="onPickMonth((row - 1) * 3 + col - 1)"
-          >
-            <span>{{ calendarMonthShort((row - 1) * 3 + col - 1, env.locale) }}</span>
-          </td>
-        </tr>
-      </tbody>
-      <tbody v-else>
-        <tr v-for="row in 4" :key="row">
-          <td
-            v-for="col in 3"
-            :key="col"
-            class="vamis-cal-pick"
-            :class="{
-              'is-other': decade.years[(row - 1) * 3 + col - 1]?.muted,
-              'is-active': decade.years[(row - 1) * 3 + col - 1]?.year === cursor.getFullYear(),
-              'is-disabled': yearDisabled(decade.years[(row - 1) * 3 + col - 1]?.year),
-            }"
-            @click="onPickYear(decade.years[(row - 1) * 3 + col - 1]?.year)"
-          >
-            <span>{{ decade.years[(row - 1) * 3 + col - 1].year }}</span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+    </template>
+
+    <template v-else>
+      <table class="vamis-cal-header-table" :class="`is-${view}`">
+        <thead>
+          <tr>
+            <th class="vamis-cal-prev">
+              <a
+                v-if="!hidePrevNav"
+                class="vamis-cal-nav"
+                :aria-label="env.translate(view === 'years' ? 'Calendar.prevDecade' : 'Calendar.prevYear')"
+                @click.prevent="emit('shift-year', view === 'years' ? -10 : -1)"
+              >&laquo;</a>
+              <span v-else class="vamis-cal-nav" aria-hidden="true" />
+            </th>
+            <th class="vamis-cal-switch-cell">
+              <a
+                v-if="view === 'months' || view === 'quarters'"
+                class="vamis-cal-switch"
+                @click.prevent="emit('open-year')"
+              >{{ yearLabel }}</a>
+              <span v-else class="vamis-cal-switch">{{ env.translate('Calendar.decadeRange', { from: decade.from, to: decade.to }) }}</span>
+            </th>
+            <th class="vamis-cal-next">
+              <a
+                v-if="!hideNextNav"
+                class="vamis-cal-nav"
+                :aria-label="env.translate(view === 'years' ? 'Calendar.nextDecade' : 'Calendar.nextYear')"
+                @click.prevent="emit('shift-year', view === 'years' ? 10 : 1)"
+              >&raquo;</a>
+              <span v-else class="vamis-cal-nav" aria-hidden="true" />
+            </th>
+          </tr>
+        </thead>
+      </table>
+      <table class="vamis-cal-body-table" :class="`is-${view}`">
+        <tbody v-if="view === 'months'">
+          <tr v-for="(row, rowIndex) in monthCells" :key="rowIndex">
+            <td
+              v-for="cell in row"
+              :key="cell.month"
+              class="vamis-cal-pick"
+              :class="{
+                'is-active': cell['is-active'] || cell.month === cursor.getMonth() && !selectedIso && !rangeStartIso,
+                'is-range': cell['is-range'],
+                'is-range-start': cell['is-range-start'],
+                'is-range-end': cell['is-range-end'],
+                'is-disabled': cell.disabled,
+              }"
+              @click="onPickMonth(cell.month)"
+            >
+              <span>{{ cell.label }}</span>
+            </td>
+          </tr>
+        </tbody>
+        <tbody v-else-if="view === 'quarters'">
+          <tr v-for="(row, rowIndex) in quarterCells" :key="rowIndex">
+            <td
+              v-for="cell in row"
+              :key="cell.quarter"
+              class="vamis-cal-pick"
+              :class="{
+                'is-active': cell['is-active'] || cell.quarter === cursorQuarter && !selectedIso && !rangeStartIso,
+                'is-range': cell['is-range'],
+                'is-range-start': cell['is-range-start'],
+                'is-range-end': cell['is-range-end'],
+                'is-disabled': cell.disabled,
+              }"
+              @click="onPickQuarter(cell.quarter)"
+            >
+              <span>Q{{ cell.quarter }}</span>
+            </td>
+          </tr>
+        </tbody>
+        <tbody v-else>
+          <tr v-for="(row, rowIndex) in yearCells" :key="rowIndex">
+            <td
+              v-for="cell in row"
+              :key="`${cell.year}`"
+              class="vamis-cal-pick"
+              :class="{
+                'is-other': cell.muted,
+                'is-active': cell['is-active'] || cell.year === cursor.getFullYear() && !selectedIso && !rangeStartIso,
+                'is-range': cell['is-range'],
+                'is-range-start': cell['is-range-start'],
+                'is-range-end': cell['is-range-end'],
+                'is-disabled': cell.disabled,
+              }"
+              @click="onPickYear(cell.year)"
+            >
+              <span>{{ cell.year }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </template>
   </div>
 </template>

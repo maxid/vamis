@@ -17853,3 +17853,1164 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
     font-size: var(--fontSizeLg);
   }
 }
+
+/* ---- 日期时间家族：桌面时间列、确认动作、窄屏 CalendarMobile ---- */
+.vamis-date-picker__popover.is-datetime,
+.vamis-date-picker__popover.is-time {
+  width: max-content;
+  max-width: none;
+}
+.vamis-date-picker__popover.is-embed.is-datetime,
+.vamis-date-picker__popover.is-embed.is-time {
+  width: auto;
+}
+.vamis-date-picker__datetime {
+  display: flex;
+  align-items: flex-start;
+}
+.vamis-date-picker__datetime > .vamis-cal {
+  border-right: 1px solid var(--cal-border);
+}
+.vamis-date-picker__popover.is-datetime > .vamis-date-picker__shortcuts,
+.vamis-date-picker__popover.is-time > .vamis-date-picker__shortcuts {
+  margin-bottom: 0;
+}
+.vamis-date-picker__actions {
+  border-top: 1px solid var(--cal-border);
+}
+.vamis-date-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--cal-fg);
+}
+.vamis-date-time.is-time-only {
+  width: 128px;
+}
+.vamis-date-time__header {
+  align-self: stretch;
+  height: 40px;
+  padding-top: 10px;
+  margin: 0 4px;
+  border-bottom: 1px solid var(--cal-border);
+  box-sizing: border-box;
+  text-align: center;
+  line-height: 1.4;
+}
+.vamis-date-time__show {
+  height: 43px;
+  padding-top: 11px;
+  margin-left: 2px;
+  box-sizing: border-box;
+  line-height: 1.4;
+  text-align: center;
+}
+.vamis-date-time__content {
+  display: flex;
+  justify-content: center;
+}
+.vamis-date-time__column {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 248px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.vamis-date-time__column::-webkit-scrollbar {
+  display: none;
+}
+.vamis-date-time__sugs {
+  text-align: center;
+  background: transparent;
+}
+.vamis-date-time__sugs.is-hours {
+  height: 892px;
+}
+.vamis-date-time__sugs.is-times {
+  height: 1900px;
+  border-left: 1px solid var(--cal-border);
+}
+.vamis-date-time__item {
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightNormal);
+  color: var(--cal-fg);
+  cursor: pointer;
+}
+.vamis-date-time__item.is-highlight {
+  color: var(--cal-picker-title);
+  background: var(--cal-between-bg);
+}
+.vamis-date-time__item:not(.is-disabled):hover {
+  color: var(--cal-picker-title);
+  background: var(--cal-cell-hover-bg);
+}
+.vamis-date-time__item.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.vamis-date-time__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  align-self: stretch;
+  height: 40px;
+  padding: 0 12px;
+  border-top: 1px solid var(--cal-border);
+  box-sizing: border-box;
+}
+.vamis-date-time__now {
+  font-size: var(--fontSizeSm);
+  color: var(--primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vamis-date-time__now:hover {
+  color: var(--link-hover-color);
+}
+.vamis-date-time__confirm {
+  height: 24px;
+  line-height: 24px;
+  padding: 0 8px;
+  border-radius: 2px;
+  font-size: var(--fontSizeSm);
+}
+
+/* 弹层 shortcuts 对齐 Amis `.DatePicker-shortcuts`（列表 + 链接）。 */
+.vamis-date-picker__popover > .vamis-date-picker__shortcuts,
+.vamis-date-picker__popover > .vamis-date-picker__shortcuts + * {
+  flex-shrink: 0;
+}
+.vamis-date-picker__popover > .vamis-date-picker__shortcuts {
+  background: var(--cal-shortcut-bg);
+}
+.vamis-date-picker__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+  margin: 0;
+  padding: 0 10px;
+  list-style: none;
+  line-height: 32px;
+  background: var(--cal-shortcut-bg);
+}
+.vamis-date-picker__shortcut-item {
+  display: inline-block;
+  margin: 0;
+  font-size: var(--fontSizeSm);
+}
+.vamis-date-picker__shortcut-item a {
+  font-size: var(--fontSizeSm);
+  color: var(--cal-fg);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vamis-date-picker__shortcut-item a:hover {
+  color: var(--primary);
+}
+
+/* 窄屏 CalendarMobile 底栏壳 */
+.vamis-cal-mobile-pop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  font-family: var(--fontFamilyBase);
+  font-weight: var(--fontWeightNormal);
+  line-height: var(--lineHeightBase);
+  color: var(--cal-fg);
+}
+.vamis-cal-mobile-pop__mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+}
+.vamis-cal-mobile-pop__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--popup-shadow);
+}
+.vamis-cal-mobile-pop.is-in .vamis-cal-mobile-pop__panel,
+.vamis-cal-mobile-pop.is-out .vamis-cal-mobile-pop__panel,
+.vamis-cal-mobile-pop.is-in .vamis-cal-mobile-pop__mask,
+.vamis-cal-mobile-pop.is-out .vamis-cal-mobile-pop__mask {
+  animation-duration: var(--animation-duration);
+  animation-fill-mode: both;
+}
+.vamis-cal-mobile-pop.is-in .vamis-cal-mobile-pop__panel {
+  animation-name: vamis-date-sheet-in;
+}
+.vamis-cal-mobile-pop.is-out .vamis-cal-mobile-pop__panel {
+  animation-name: vamis-date-sheet-out;
+}
+.vamis-cal-mobile-pop.is-in .vamis-cal-mobile-pop__mask {
+  animation-name: vamis-date-sheet-mask-in;
+}
+.vamis-cal-mobile-pop.is-out .vamis-cal-mobile-pop__mask {
+  animation-name: vamis-date-sheet-mask-out;
+}
+.vamis-cal-mobile-pop__header {
+  position: relative;
+  flex-shrink: 0;
+  height: 48px;
+  line-height: 48px;
+  text-align: center;
+}
+.vamis-cal-mobile-pop__title {
+  height: 48px;
+  line-height: 48px;
+  font-size: var(--fontSizeLg);
+  font-weight: var(--fontWeightNormal);
+  color: var(--cal-fg);
+}
+.vamis-cal-mobile-pop__close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--colors-neutral-text-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.vamis-cal-mobile-pop__close svg {
+  width: 14px;
+  height: 14px;
+}
+.vamis-cal-mobile-pop__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* CalendarMobile 面板 */
+.vamis-cal-mobile {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  font-size: var(--fontSizeBase);
+  user-select: none;
+}
+.vamis-cal-mobile__wrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.vamis-cal-mobile__header {
+  flex-shrink: 0;
+  position: relative;
+  box-shadow: 0 2px 10px rgb(125 126 128 / 16%);
+}
+.vamis-cal-mobile__subtitle {
+  height: 44px;
+  line-height: 44px;
+  text-align: center;
+}
+.vamis-cal-mobile__subtitle-text {
+  display: inline-block;
+  width: 110px;
+  position: relative;
+  font-weight: var(--fontWeightMd);
+}
+.vamis-cal-mobile__prev,
+.vamis-cal-mobile__next {
+  position: absolute;
+  top: 0;
+  width: 20px;
+  height: 44px;
+  line-height: 40px;
+  text-align: center;
+  font-size: var(--cal-mobile-nav-size);
+  color: var(--cal-other);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vamis-cal-mobile__prev {
+  left: -20px;
+}
+.vamis-cal-mobile__next {
+  right: -20px;
+}
+.vamis-cal-mobile__weekdays {
+  display: flex;
+}
+.vamis-cal-mobile__weekday {
+  flex: 1;
+  min-width: 0;
+  line-height: 30px;
+  text-align: center;
+  font-size: var(--fontSizeBase);
+}
+.vamis-cal-mobile__body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.vamis-cal-mobile__body::-webkit-scrollbar {
+  width: 0;
+}
+.vamis-cal-mobile__month-wrap {
+  position: relative;
+  padding: 8px 0;
+}
+.vamis-cal-mobile__mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  transform: translate(-50%, -50%);
+  font-size: var(--cal-mobile-mark-size);
+  line-height: 1;
+  color: rgba(242, 243, 245, 0.8);
+  pointer-events: none;
+}
+.dark .vamis-cal-mobile__mark {
+  color: var(--cal-between-bg);
+  opacity: 0.35;
+}
+.vamis-cal-mobile__month-header {
+  position: relative;
+  z-index: 1;
+  height: 30px;
+  line-height: 30px;
+  text-align: center;
+}
+.vamis-cal-mobile__month-header span + span {
+  margin-left: 4px;
+}
+.vamis-cal-mobile__grid {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  table-layout: fixed;
+}
+.vamis-cal-mobile__grid td {
+  position: relative;
+  height: 56px;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.vamis-cal-mobile__grid td.is-old {
+  visibility: hidden;
+}
+.vamis-cal-mobile__grid td.is-new {
+  display: none;
+}
+.vamis-cal-mobile__cell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 50px;
+  max-width: 100%;
+  height: 56px;
+  padding: 0 10px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+.vamis-cal-mobile__grid td.is-disabled {
+  cursor: not-allowed;
+}
+.vamis-cal-mobile__grid td.is-disabled .vamis-cal-mobile__cell {
+  color: var(--cal-other);
+}
+.vamis-cal-mobile__grid td.is-between {
+  background: var(--cal-between-bg);
+}
+.vamis-cal-mobile__grid td.is-range-has-end {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    transparent 50%,
+    var(--cal-between-bg) 51%,
+    var(--cal-between-bg) 100%
+  );
+}
+.vamis-cal-mobile__grid td.is-range-start.is-between {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    transparent 50%,
+    var(--cal-between-bg) 51%,
+    var(--cal-between-bg) 100%
+  );
+}
+.vamis-cal-mobile__grid td.is-range-end.is-between {
+  background: linear-gradient(
+    to right,
+    var(--cal-between-bg) 0%,
+    var(--cal-between-bg) 50%,
+    transparent 51%,
+    transparent 100%
+  );
+}
+.vamis-cal-mobile__grid td.is-range-start .vamis-cal-mobile__cell,
+.vamis-cal-mobile__grid td.is-range-end .vamis-cal-mobile__cell {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.vamis-cal-mobile__grid td.is-range-has-end .vamis-cal-mobile__cell {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.vamis-cal-mobile__range-text {
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: 2px;
+  color: var(--white);
+  font-size: var(--fontSizeSm);
+  line-height: 1;
+  white-space: nowrap;
+}
+.vamis-cal-mobile__footer {
+  flex-shrink: 0;
+}
+.vamis-cal-mobile__time {
+  height: 180px;
+  box-sizing: border-box;
+}
+.vamis-cal-mobile__time-title {
+  height: 30px;
+  line-height: 30px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  box-sizing: border-box;
+}
+.vamis-cal-mobile__time-columns {
+  display: flex;
+  justify-content: center;
+  height: 130px;
+  overflow: hidden;
+}
+.vamis-cal-mobile__time-columns .vamis-cal-wheel {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 130px;
+  overflow: hidden;
+}
+.vamis-cal-mobile__footer-toolbar {
+  padding: 0 16px;
+}
+.vamis-cal-mobile__ranges {
+  position: relative;
+  height: 48px;
+  line-height: 48px;
+  border-radius: 24px;
+  background: var(--cal-bg);
+  box-shadow: 0 0 2px 2px rgba(0, 0, 0, 0.02);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+.vamis-cal-mobile__ranges .vamis-date-picker__shortcuts {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  width: auto;
+  height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  background: transparent;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.vamis-cal-mobile__ranges .vamis-date-picker__shortcut-item {
+  flex: 0 0 auto;
+}
+.vamis-cal-mobile__ranges .vamis-date-picker__shortcut-item a {
+  color: var(--cal-fg);
+  font-size: var(--fontSizeSm);
+  text-decoration: none;
+}
+.vamis-cal-mobile__confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 36px;
+  margin: 7px 0;
+  border-radius: var(--borderRadiusMd, 4px);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightNormal);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vamis-cal-mobile__confirm.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.vamis-cal-mobile__toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: calc(var(--z-modal) + 1);
+  width: 136px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.9);
+  color: var(--white);
+  font-size: var(--fontSizeSm);
+}
+
+/* embed 控件按 Amis DateCalendar 收缩为内容宽（不再是整行 input 容器）。 */
+.vamis-date-picker.is-embed {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+}
+.vamis-date-picker.is-embed .vamis-date-picker__popover.is-embed {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+}
+.vamis-date-picker__datetime > .vamis-cal {
+  width: 264px;
+}
+
+/* 月/季/年视图：Amis `.rdtMonths/.rdtYears` border-spacing 12px；pick span 48×24。 */
+.vamis-cal th {
+  font-weight: var(--fontWeightNormal);
+}
+.vamis-cal .vamis-cal-header-table,
+.vamis-cal .vamis-cal-body-table {
+  border-spacing: 0;
+}
+.vamis-cal .vamis-cal-header-table {
+  table-layout: fixed;
+}
+.vamis-cal .vamis-cal-header-table.is-months,
+.vamis-cal .vamis-cal-header-table.is-years {
+  border-bottom: 1px solid var(--border);
+  height: 43px;
+}
+.vamis-cal .vamis-cal-header-table.is-quarters {
+  border-spacing: 0 8px;
+  height: 58px;
+}
+.vamis-cal .vamis-cal-body-table.is-months,
+.vamis-cal .vamis-cal-body-table.is-years {
+  border-spacing: 0 12px;
+}
+.vamis-cal .vamis-cal-body-table.is-quarters {
+  border-spacing: 0 8px;
+}
+.vamis-cal .vamis-cal-header-table th {
+  height: 42px;
+  padding: 0;
+  line-height: 42px;
+  vertical-align: middle;
+  text-align: center;
+  font-weight: var(--fontWeightNormal);
+  color: var(--cal-fg);
+}
+.vamis-cal .vamis-cal-header-table th.vamis-cal-prev,
+.vamis-cal .vamis-cal-header-table th.vamis-cal-next {
+  width: 35px;
+}
+.vamis-cal .vamis-cal-header-table .vamis-cal-nav {
+  display: inline-block;
+  width: 100%;
+  height: 42px;
+  line-height: 42px;
+  font-family: auto;
+  font-size: var(--fontSizeXl);
+  font-weight: var(--fontWeightNormal);
+  color: var(--select-caret-color);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vamis-cal .vamis-cal-header-table .vamis-cal-nav:hover {
+  color: var(--primary);
+}
+.vamis-cal .vamis-cal-header-table .vamis-cal-switch {
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightNormal);
+}
+.vamis-cal-pick span {
+  width: 48px;
+  min-width: 0;
+  height: 24px;
+  line-height: 24px;
+  padding: 0;
+  text-align: center;
+}
+.vamis-date-time {
+  font-size: var(--fontSizeSm);
+}
+.vamis-date-time__show {
+  align-self: stretch;
+  width: 100%;
+  text-align: center;
+}
+
+/* 精调：月份/年份头表 42 + 底边 1 = 43（对齐 Amis headerTable 43）。 */
+.vamis-cal .vamis-cal-header-table.is-months,
+.vamis-cal .vamis-cal-header-table.is-years {
+  height: 41px;
+}
+.vamis-cal .vamis-cal-header-table th {
+  height: 40px;
+  line-height: 40px;
+}
+.vamis-cal .vamis-cal-header-table .vamis-cal-nav {
+  height: 40px;
+  line-height: 40px;
+}
+.vamis-date-time__header {
+  border-bottom-color: var(--border);
+}
+.vamis-date-time__sugs.is-times {
+  border-left-color: var(--border);
+}
+.vamis-date-time__footer {
+  border-top-color: var(--border);
+}
+.vamis-date-time__item.is-highlight {
+  color: var(--cal-fg);
+}
+.vamis-date-time__show {
+  width: calc(100% - 2px);
+  line-height: 18px;
+}
+.vamis-date-time__now {
+  line-height: normal;
+}
+
+/* CalendarMobile 壳：标题 44px、关闭图标 16px（对齐 Amis PopUp closeWrap + CalendarMobile-title） */
+.vamis-cal-mobile-pop__title {
+  height: 44px;
+  line-height: 44px;
+}
+.vamis-cal-mobile-pop__close {
+  top: 2px;
+  width: 48px;
+  height: 48px;
+}
+.vamis-cal-mobile-pop__close svg {
+  width: 16px;
+  height: 16px;
+}
+.vamis-cal-mobile__month-header span + span {
+  margin-left: 0;
+}
+
+/* CalendarMobile 根字号 16（Calendar 网格再落回 12）；日期时间滚轮与 Amis PickerColumns 同构。 */
+.vamis-cal-mobile {
+  font-size: var(--fontSizeLg);
+}
+.vamis-cal-mobile__grid {
+  font-size: var(--fontSizeSm);
+}
+.vamis-cal-mobile__subtitle {
+  font-weight: var(--fontWeightMd);
+}
+.vamis-cal-mobile__time-columns {
+  align-items: center;
+  justify-content: center;
+}
+.vamis-cal-mobile__time-columns .vamis-cal-wheel {
+  flex: 1 1 0;
+  width: auto;
+  height: 240px;
+  overflow: hidden;
+}
+.vamis-cal-mobile__ranges {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.vamis-cal-mobile__ranges ul {
+  display: block;
+  height: 34px;
+  margin: 0;
+  padding: 2px 0 0 10px;
+  list-style: none;
+  background: var(--cal-shortcut-bg);
+  line-height: 32px;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.vamis-cal-mobile__ranges .vamis-date-picker__shortcut-item {
+  display: inline-block;
+  vertical-align: top;
+  height: 32px;
+  margin: 0 32px 0 0;
+  line-height: 32px;
+  font-size: var(--fontSizeSm);
+}
+.vamis-cal-mobile__confirm {
+  border: 1px solid var(--primary);
+  box-sizing: border-box;
+}
+
+/* CalendarMobile td 56 含 1px padding，内层 calendar-wrap 54（对齐 Amis `.CalendarMobile-body .calendar-wrap`）。 */
+.vamis-cal-mobile__grid td {
+  padding: 1px;
+  box-sizing: border-box;
+}
+.vamis-cal-mobile__cell {
+  height: 54px;
+  line-height: 24px;
+}
+
+/* 高优先级覆盖：移动端快捷条内层 ul 高 34 / 左 padding 10 / 背景 #f7f7f9（对齐 Amis DatePicker-shortcuts）。 */
+.vamis-cal-mobile__ranges ul.vamis-date-picker__shortcuts {
+  display: block;
+  height: 34px;
+  margin: 0;
+  padding: 2px 0 0 10px;
+  list-style: none;
+  background: var(--cal-shortcut-bg);
+  line-height: 32px;
+  white-space: nowrap;
+  overflow: visible;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: normal;
+  gap: 0;
+}
+.vamis-cal-mobile__ranges ul.vamis-date-picker__shortcuts > li,
+.vamis-cal-mobile__ranges ul.vamis-date-picker__shortcuts > .vamis-date-picker__shortcut-item {
+  display: inline-block;
+  vertical-align: top;
+  height: 32px;
+  margin: 0 32px 0 0;
+  line-height: 32px;
+  font-size: var(--fontSizeSm);
+}
+.vamis-cal-mobile__ranges ul.vamis-date-picker__shortcuts > li > a {
+  display: inline;
+  color: var(--cal-fg);
+  font-size: var(--fontSizeSm);
+  line-height: 32px;
+  text-decoration: none;
+}
+
+.vamis-cal-mobile-pop__title {
+  font-weight: var(--fontWeightMd);
+}
+.vamis-cal-mobile__time-columns .vamis-cal-wheel {
+  background: var(--cal-bg);
+}
+.vamis-cal-wheel-item.is-on {
+  color: var(--cal-fg, var(--foreground));
+}
+
+/* ---- DateRange：结构与时间范围面板 ---- */
+.vamis-date-range__wrap {
+  width: auto;
+  padding: 0;
+}
+.vamis-date-range__calendars {
+  display: flex;
+}
+.vamis-date-range__day-panel {
+  display: flex;
+  align-items: flex-start;
+}
+.vamis-date-range__cal > .vamis-cal {
+  flex: 0 0 auto;
+}
+.vamis-date-range__cal > .vamis-date-time {
+  flex: 0 0 auto;
+}
+.vamis-date-range__cal.is-end {
+  margin-top: 20px;
+}
+.vamis-date-range__calendars:not(.is-vertical) .vamis-date-range__cal.is-end {
+  margin-top: 0;
+  border-left: 1px solid var(--cal-border);
+}
+.vamis-date-range__cursor {
+  bottom: 0;
+  height: 2px;
+  background: var(--date-range-cursor);
+  opacity: 0;
+  transition: all var(--animation-duration) ease-in-out;
+  pointer-events: none;
+}
+.vamis-date-range__cursor.is-focused {
+  opacity: 1;
+}
+.vamis-date-range__popover.is-time {
+  width: max-content;
+}
+.vamis-date-range__popover .vamis-date-range__actions {
+  border-top: 1px solid var(--border);
+}
+.vamis-date-range__mobile-fallback {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+}
+.vamis-date-range__mobile-fallback .vamis-date-range__rangers {
+  flex-shrink: 0;
+}
+.vamis-date-range__mobile-fallback .vamis-date-range__wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.vamis-date-range__mobile-fallback .vamis-date-range__calendars {
+  width: 100%;
+  height: 100%;
+}
+.vamis-date-range__mobile-fallback .vamis-date-range__cal {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+}
+.vamis-date-range__mobile-fallback .vamis-date-range__cal > .vamis-cal {
+  width: 100%;
+  max-width: 100%;
+}
+.vamis-cal-mobile-pop.is-range.is-months .vamis-cal-mobile-pop__panel,
+.vamis-cal-mobile-pop.is-range.is-quarters .vamis-cal-mobile-pop__panel {
+  height: 400px;
+}
+.vamis-cal-mobile-pop.is-range-fallback.is-years .vamis-cal-mobile-pop__panel,
+.vamis-cal-mobile-pop.is-range-fallback.is-time .vamis-cal-mobile-pop__panel {
+  height: 360px;
+}
+
+/* 对齐 Amis 日期范围快捷键条：左对齐 inline-block + margin-right 32px，高度 33。 */
+.vamis-date-range__rangers {
+  display: block;
+  height: 33px;
+  padding: 0 0 0 10px;
+  margin: 0;
+  list-style: none;
+  background: var(--date-range-ranger-bg);
+  line-height: 32px;
+  overflow-x: auto;
+  white-space: nowrap;
+  text-align: left;
+}
+.vamis-date-range__ranger {
+  display: inline-block;
+  vertical-align: top;
+  margin: 0 32px 0 0;
+  font-size: var(--fontSizeSm);
+}
+:root {
+  --date-range-cursor: var(--colors-brand-4);
+}
+.vamis-cal-header {
+  height: 38px;
+}
+.vamis-cal-day {
+  border-radius: 2px;
+}
+.vamis-cal-pick span {
+  border-radius: 2px;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-cal {
+  width: 264px;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-date-time {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-date-time > .vamis-date-time__content {
+  justify-content: flex-start;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-date-time .vamis-date-time__column {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+/* 精确盒模型：Amis 日头行 25px + 继承 border-spacing 8=>41；日历头 cell line-height 24。 */
+.vamis-cal-header {
+  height: 25px;
+  line-height: 24px;
+}
+.vamis-cal-header > * {
+  height: 25px;
+}
+.vamis-cal-nav {
+  line-height: 24px;
+}
+.vamis-date-range__day-panel {
+  width: 100%;
+}
+.vamis-date-range__cal > .vamis-date-range__day-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-cal {
+  flex: 0 0 264px;
+}
+.vamis-date-range__ranger {
+  height: 33px;
+}
+.vamis-date-range__ranger a {
+  font-size: var(--fontSizeBase);
+  line-height: 32px;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-date-time .vamis-date-time__column {
+  flex: 1 1 0;
+}
+
+.vamis-date-range__day-panel.is-datetime {
+  align-items: stretch;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-date-time {
+  align-items: flex-start;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-date-time > .vamis-date-time__content {
+  align-self: stretch;
+  width: 100%;
+}
+.vamis-date-range__day-panel.is-datetime > .vamis-date-time .vamis-date-time__show {
+  width: calc(100% - 2px);
+}
+
+/* 移动端范围输入：无外框；clear 常驻（对齐 Amis .DateRangePicker.is-mobile）。 */
+.vamis-date-range.is-mobile {
+  border: 0;
+  justify-content: flex-end;
+  background: transparent;
+}
+.vamis-date-range.is-mobile.is-focused,
+.vamis-date-range.is-mobile:hover {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+.vamis-date-range.is-mobile .vamis-select__clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vamis-date-range.is-mobile:hover .vamis-select__clear + .vamis-date-picker__icon {
+  display: inline-flex;
+}
+
+/* 移动端范围 footer 快捷条（对齐 Amis CalendarMobile-footer-ranges 内的 rangers 覆盖）。 */
+.vamis-cal-mobile__ranges ul.vamis-date-range__rangers--mobile {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 49px;
+  margin: 0;
+  padding: 0 0 0 40px;
+  list-style: none;
+  background: var(--date-range-ranger-bg);
+  line-height: 48px;
+  white-space: nowrap;
+  overflow: visible;
+}
+.vamis-cal-mobile__ranges ul.vamis-date-range__rangers--mobile > li {
+  display: block;
+  flex: 0 0 auto;
+  height: 49px;
+  margin: 0 32px 0 0;
+  line-height: 48px;
+  font-size: var(--fontSizeSm);
+}
+.vamis-cal-mobile__ranges ul.vamis-date-range__rangers--mobile > li > a {
+  display: block;
+  color: var(--cal-fg);
+  font-size: var(--fontSizeSm);
+  line-height: 48px;
+  text-decoration: none;
+}
+/* 移动端 range 根背景保持白色、无外框（与 Amis .DateRangePicker.is-mobile 一致）。 */
+.vamis-date-range.is-mobile,
+.vamis-date-range.is-mobile.is-focused,
+.vamis-date-range.is-mobile:hover {
+  background: var(--card);
+}
+/* 移动端年份范围双面板：header 自动分配，标题不换行。 */
+.vamis-date-range__mobile-fallback .vamis-cal-header-table {
+  table-layout: auto;
+}
+.vamis-date-range__mobile-fallback .vamis-cal-header-table th.vamis-cal-prev,
+.vamis-date-range__mobile-fallback .vamis-cal-header-table th.vamis-cal-next {
+  width: 20px;
+}
+.vamis-date-range__mobile-fallback .vamis-cal-header-table .vamis-cal-switch {
+  white-space: nowrap;
+}
+
+/* Range embed：外层 DateRangeCalendar 边框、两个日历纵向拉伸铺满、无 20px 间隔。 */
+.vamis-date-picker.is-range-embed .vamis-date-picker__popover.is-embed {
+  display: block;
+  border: 1px solid var(--cal-border);
+  border-radius: var(--radius);
+  background: var(--cal-bg);
+  overflow: hidden;
+}
+.vamis-date-picker.is-range-embed .vamis-date-range__calendars.is-vertical .vamis-date-range__cal {
+  width: 100%;
+}
+.vamis-date-picker.is-range-embed .vamis-date-range__calendars.is-vertical .vamis-date-range__cal > .vamis-cal {
+  width: 100%;
+  min-width: 240px;
+  flex: 1 1 auto;
+}
+.vamis-date-picker.is-range-embed .vamis-date-range__calendars.is-vertical .vamis-date-range__cal.is-end {
+  margin-top: 0;
+}
+
+.vamis-date-picker.is-range-embed .vamis-date-range__calendars.is-vertical .vamis-date-range__day-panel {
+  width: 100%;
+}
+.vamis-date-picker.is-range-embed .vamis-date-range__calendars.is-vertical .vamis-date-range__day-panel > .vamis-cal {
+  width: 100%;
+  min-width: 240px;
+  flex: 1 1 auto;
+}
+
+.vamis-date-picker.is-range-embed .vamis-cal table {
+  table-layout: fixed;
+}
+
+/* Amis 内嵌范围：外层 .rdt 拉伸到快捷键宽度，内层 .rdtPicker 固定 240。 */
+.vamis-date-picker.is-range-embed .vamis-date-range__calendars.is-vertical .vamis-date-range__cal > .vamis-cal,
+.vamis-date-picker.is-range-embed .vamis-date-range__calendars.is-vertical .vamis-date-range__day-panel > .vamis-cal {
+  width: 240px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+.vamis-date-picker.is-range-embed .vamis-cal table {
+  table-layout: auto;
+}
+
+/* Amis day span border-box：today 1px 边框不再撑高行（保持 24×24 / 行 26）。 */
+.vamis-cal-day {
+  box-sizing: border-box;
+}
+
+/* 单日期/时间弹层 shortcuts：块级 ul 高 33（与 Amis DatePicker-shortcuts 一致），li 顶 1px。 */
+.vamis-date-picker__popover > .vamis-date-picker__shortcuts {
+  display: block;
+  height: 33px;
+  margin: 0;
+  padding: 1px 0 0 10px;
+  list-style: none;
+  background: var(--cal-shortcut-bg);
+  line-height: 32px;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.vamis-date-picker__popover > .vamis-date-picker__shortcuts .vamis-date-picker__shortcut-item {
+  display: inline-block;
+  vertical-align: top;
+  height: 32px;
+  margin: 0 32px 0 0;
+  line-height: 32px;
+  font-size: var(--fontSizeSm);
+}
+.vamis-date-picker__shortcuts .vamis-date-picker__shortcut {
+  font-size: var(--fontSizeSm);
+  line-height: 32px;
+  color: var(--cal-fg);
+  text-decoration: none;
+}
+
+.vamis-cal-mobile__ranges ul.vamis-date-range__rangers--mobile > li > a {
+  font-size: var(--fontSizeBase);
+}
+.vamis-cal-mobile {
+  background: transparent;
+}
+
+.vamis-date-picker__datetime {
+  align-items: stretch;
+}
+
+/* 对齐 Amis td.rdtDisabled：整格浅底 + muted 文字，span 不再额外降透明度。 */
+.vamis-cal {
+  --cal-disabled-bg: var(--colors-neutral-fill-10);
+}
+.dark .vamis-cal {
+  --cal-disabled-bg: var(--colors-neutral-fill-9);
+}
+.vamis-cal td.is-disabled {
+  cursor: not-allowed;
+  background: var(--cal-disabled-bg);
+  color: var(--cal-other);
+}
+.vamis-cal td.is-disabled:hover {
+  background: var(--cal-disabled-bg);
+}
+.vamis-cal td.is-disabled .vamis-cal-day,
+.vamis-cal td.is-disabled:hover .vamis-cal-day,
+.vamis-cal td.is-disabled.vamis-cal-pick span,
+.vamis-cal td.is-disabled.vamis-cal-pick:hover span {
+  color: var(--cal-other);
+  background: transparent;
+  opacity: 1;
+  border-color: var(--cal-other);
+}
+
+
+/* 日期时间家族专用 token（数值由 Amis 6.13.0 盒模型实测）：日历快捷条底、移动端年导航/水印。 */
+:root {
+  --cal-shortcut-bg: #f7f7f9;
+  --cal-mobile-nav-size: 22px;
+  --cal-mobile-mark-size: 160px;
+}
+
+/* InputDate embed：外层 DateCalendar 描边 1px、内层日历 240（对齐 Amis `.DateCalendar` 242×291）。 */
+.vamis-date-picker.is-embed:not(.is-range-embed) .vamis-date-picker__popover.is-embed {
+  border: 1px solid var(--cal-border);
+  border-radius: var(--radius);
+  background: var(--cal-bg);
+  overflow: hidden;
+}
+
+/* embed 外框描边对齐 Amis --DatePicker-borderColor (#e8e9eb / var(--border))，弹层才用 cal-border。 */
+.vamis-date-picker.is-range-embed .vamis-date-picker__popover.is-embed,
+.vamis-date-picker.is-embed:not(.is-range-embed) .vamis-date-picker__popover.is-embed {
+  border-color: var(--border);
+}

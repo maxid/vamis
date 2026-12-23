@@ -5,8 +5,8 @@ outline: deep
 
 # InputQuarterRange 季度范围
 
-::: warning 实现进度 45% · 进行中
-DatePartRange 精简
+::: info 实现进度 96% · 进行中
+与 `input-date-range` 共用渲染器：桌面双季度面板、默认格式 `YYYY [Q]Q`、季度 `ago/later` 快捷预设、窄屏 CalendarMobile 季度范围、事件动作已接。
 :::
 
 `input-quarter-range` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -113,4 +113,5 @@ DatePartRange 精简
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：DatePartRange 精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 已由 DatePartRange 占位升级复用 DateRange：桌面双季度面板、默认 `YYYY [Q]Q`、季度快捷预设（`Nquartersago/later` 按 Amis 全量实现）、窄屏 CalendarMobile 季度范围与 disabled 约束均对齐 Amis 6.13.0。
+- 深色走 Vamis token；双站桌面 / 375 × 浅 / 深证据见 `/tmp/vamis-date-family-verify/`。

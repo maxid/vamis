@@ -5,13 +5,13 @@ outline: deep
 
 # InputDate 日期
 
-::: info 实现进度 92% · 进行中
-主路径已对齐 Amis：日历点选、`format` / `inputFormat`（及 `valueFormat` / `displayFormat`）、相对默认值、`minDate` / `maxDate`（固定 / 相对 / `$` 模板；日 / 月 / 年面板都禁范围外格子）、`shortcuts`（预设与表达式）、`utc`、`embed`、`clearable`、`change` / `focus` / `blur` 与 `clear` / `reset` / `setValue`。弹层 Teleport 到 body（`popOverContainerSelector` / `getModalContainer`），z-index 1000，贴底按 Amis `placement: auto` 向上翻。日历层 240×290，DatePicker-popover 242×292（padding 0）。与 `type: calendar` 共用月历面板。弹层走 `--cal-*`（底/边 alias Select 菜单，深色 `#17202d`）。窄屏默认滚轮 PopUp（320px 年/月/日 + 取消/确认；`input` 只读；无 shortcuts；进出对齐 Amis PopUp height 动画）。缺 `mobileCalendarMode: calendar` 滚动月历、日程 `schedules`。
+::: info 实现进度 98% · 进行中
+主路径已对齐 Amis 6.13.0：桌面日/月/季/年视图、日期时间/时间弹层与 confirm 草稿、窄屏默认滚轮与 `mobileCalendarMode: calendar` 滚动月历（含底部快捷项）、`schedules`（按 Amis 源码仅 `embed` 显示）、`minDate` / `maxDate` / `disabledDate` 全视图禁用、`timeConstraints`、`popOverContainerSelector` 懒挂载 Teleport、事件动作。桌面 / 375 × 浅 / 深双站实测，详见差异表。
 :::
 
 `input-date` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
 
-属于侧栏分类 **数据输入**。对照进度以仓库组件 P0 TODO 为准。同渲染器别名：`input-datetime` / `input-time`（薄别名，时间面板已接；窄屏默认滚轮已接；时分秒约束与 `mobileCalendarMode: calendar` 仍缺）。
+属于侧栏分类 **数据输入**。对照进度以仓库组件 P0 TODO 为准。同渲染器别名：`input-datetime` / `input-time`（薄别名；桌面日历/时间列与窄屏滚轮/`mobileCalendarMode: calendar` 复用同一实现）。
 
 ## 基本用法
 
@@ -428,6 +428,10 @@ body:
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 默认值、`minDate` / `maxDate`、快捷键与文档主路径一致；`disabledDate` 字符串函数仅 `env.trusted`。
 - 日期弹层盒模型对齐 Amis：`.rdt.rdtStatic.rdtOpen` 240×290，`.DatePicker-popover` padding 0、边框 `--cal-border`（浅色 `#f2f3f5`）、select-outer 阴影。深色弹层走 `--cal-bg`（alias `--select-menu-bg` `#17202d`），不要写死 `#fff`。
-- 窄屏默认滚轮 PopUp 已接（`max-width: 768px` 或显式 `mobileUI`；320px、年/月/日[+时分秒]、取消/确认；focus 从底部 height 滑入、blur 滑出）。未接：`mobileCalendarMode: calendar` 滚动月历、选择器内 `schedules` 日程。
+- 窄屏默认滚轮 PopUp 与 `mobileCalendarMode: calendar` 滚动月历均已接（`max-width: 768px` 或显式 `mobileUI`；默认轮播 375×320 / 年月日列、滚轮与滚轮 footer 快捷条；calendar 模式复用 CalendarMobile 并支持 footerExtra shortcuts、范围与时间轮播）。
+- `schedules`：Amis `InputDate.tsx` / `DatePicker.tsx` 仅在 `embed` 分支传 `schedules` 并显示日程圆点；Vamis 同样只在 `embed` 显示并点击打开默认/自定义 `scheduleAction`，非 embed 不显示，属源码行为对齐。
+- 桌面时间列/日期时间弹层、confirm 草稿、`timeConstraints` 和 `popOverContainerSelector` 已与 Amis 6.13.0 双站核；Amis 无 Escape 关闭，Vamis 额外支持键盘 Escape 关闭作为无障碍扩展。
+- 深色主题：Vamis 走 shadcn token（如 `--cal-bg` 映射 `#182230`）保持可读；Amis cxd 深色原值为 `#070d14` / `#1677ff` 等 SCSS 色阶，属两套主题设计语言差异。
+- 双站 375 / 桌面、浅 / 深截图与计算样式证据：`/tmp/vamis-date-family-verify/`（见验证规格）。
 - `input-datetime` / `input-time` 是同一渲染器的薄别名；桌面时间仍是时分秒下拉，窄屏走同一套滚轮。
 - Amis 属性表把 `closeOnSelect` 写成默认 `false`，源码 `defaultProps` 是 `true`；Vamis 跟源码。

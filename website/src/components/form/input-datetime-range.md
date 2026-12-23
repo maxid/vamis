@@ -5,8 +5,8 @@ outline: deep
 
 # InputDatetimeRange 日期时间范围
 
-::: warning 实现进度 45% · 进行中
-`input-date-range` 别名
+::: info 实现进度 96% · 进行中
+与 `input-date-range` 共用渲染器：桌面单活日历 + 时间列、窄屏 CalendarMobile 范围 + 时间轮播、confirm 草稿、`animation` 游标、`popOverContainerSelector`、`timeConstraints`、范围值 / 分隔符 / extraName / 事件动作已接。
 :::
 
 `input-datetime-range` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -169,4 +169,6 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：`input-date-range` 别名。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 与 `input-date-range` 同一实现：桌面单活面板（日期面板 + 时间列总宽 449.8×373）、窄屏 CalendarMobile 范围 + 时间轮播、confirm 草稿、`animation` 游标、`popOverContainerSelector`、`timeConstraints` 已与 Amis 6.13.0 双站核。
+- 窄屏为 Amis 同构 CalendarMobile（深色走 Vamis token，Amis 源码 `.CalendarMobile-pop` 固定浅底），桌面 Escape 关闭为 Vamis 无障碍扩展；embed 日历 Amis 6.13 上游渲染为空，Vamis 显示真实只读面板。
+- 双站桌面 / 375 × 浅 / 深证据见 `/tmp/vamis-date-family-verify/`。
