@@ -188,6 +188,8 @@ export interface RendererConfig {
   weight?: number
   /** Amis `wrap: false`：不落 `.vamis-node` 包装层（hidden 这类功能性组件）。 */
   wrap?: boolean
+  /** schema.style 落组件根（Portlet 这类 Amis 把 style 打在根上的组件）；不再重复喂给 `.vamis-node`。 */
+  styleToComponent?: boolean
   /** 感知补全 / 悬停用的显示名。低码应用注册自定义 type 时写入 */
   name?: string
   /** 感知补全 / 悬停用的文档说明。也可事后 `registerSchemaTypeDoc` */

@@ -238,7 +238,7 @@ const nodeStyle = computed(() => ({
       ? (normalized.value.cssVars as Record<string, string>)
       : undefined,
   ),
-  ...resolveInlineStyle(normalized.value?.style, data.value),
+  ...(renderer.value?.styleToComponent ? {} : resolveInlineStyle(normalized.value?.style, data.value)),
 }))
 const nodeId = computed(() => {
   const id = normalized.value?.id
