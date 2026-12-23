@@ -3,7 +3,9 @@ import {
   breadcrumbDisplayLabel,
   breadcrumbItems,
   breadcrumbLabelMaxLength,
+  breadcrumbPlainLabel,
   breadcrumbSeparator,
+  breadcrumbTooltipPosition,
 } from '../src/utils/breadcrumb'
 
 describe('breadcrumbItems', () => {
@@ -35,5 +37,21 @@ describe('breadcrumbDisplayLabel', () => {
     expect(breadcrumbDisplayLabel({ label: long }, 1, 3, 16).text).toBe(`${long.slice(0, 16)}...`)
     expect(breadcrumbDisplayLabel({ label: long }, 1, 3, 16).title).toBe(long)
     expect(breadcrumbDisplayLabel({ label: '当前页面' }, 2, 3, 16).text).toBe('当前页面')
+  })
+})
+
+
+describe('breadcrumbTooltipPosition / breadcrumbPlainLabel', () => {
+  it('validates tooltipPosition default and values', () => {
+    expect(breadcrumbTooltipPosition({})).toBe('top')
+    expect(breadcrumbTooltipPosition({ tooltipPosition: 'right' })).toBe('right')
+    expect(breadcrumbTooltipPosition({ tooltipPosition: 'nope' })).toBe('top')
+  })
+
+  it('strips html tags before measuring/displaying (Amis removeHTMLTag)', () => {
+    expect(breadcrumbPlainLabel('<b>首页</b>')).toBe('首页')
+    expect(breadcrumbDisplayLabel({ label: '<b>上级页面</b>' }, 1, 3, 3).text).toBe('上级页...')
+    expect(breadcrumbDisplayLabel({ label: '<b>上级页面</b>' }, 1, 3, 3).title).toBe('上级页面')
+    expect(breadcrumbDisplayLabel({ label: '<span>当前</span>' }, 2, 3, 2).text).toBe('当前')
   })
 })

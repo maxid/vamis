@@ -7,6 +7,11 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }
 
+/** Amis `removeHTMLTag`：标签直接剥掉（`</?[^>]+(>|$)`）。 */
+export function breadcrumbPlainLabel(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/<\/?[^>]+(>|$)/g, '') : ''
+}
+
 function tplField(value: unknown, data: Record<string, unknown>): string {
   if (value == null || value === false) return ''
   if (typeof value === 'string') {
@@ -50,6 +55,11 @@ export function breadcrumbLabelMaxLength(schema: unknown): number {
   return Number.isFinite(n) && n > 1 ? n : 16
 }
 
+export function breadcrumbTooltipPosition(schema: unknown): 'top' | 'bottom' | 'left' | 'right' {
+  const value = String(asRecord(schema).tooltipPosition || 'top')
+  return value === 'bottom' || value === 'left' || value === 'right' ? value : 'top'
+}
+
 export function breadcrumbDisplayLabel(
   item: unknown,
   index: number,
@@ -58,7 +68,8 @@ export function breadcrumbDisplayLabel(
   data: Record<string, unknown> = {},
 ): { text: string; title: string; truncated: boolean } {
   const rec = asRecord(item)
-  const text = rec.label == null || rec.label === false ? '' : tplField(rec.label ?? rec.title, data)
+  const raw = rec.label == null || rec.label === false ? '' : tplField(rec.label ?? rec.title, data)
+  const text = breadcrumbPlainLabel(raw)
   const place = index === 0 ? 'start' : index === total - 1 ? 'end' : 'middle'
   const max = maxLength > 1 ? maxLength : 1
   if (text.length > max && place === 'middle') {
