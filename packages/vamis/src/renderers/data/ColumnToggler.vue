@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Checkbox, VamisCaret, VamisIcon } from '@vamis/ui'
-import { actionTooltipConfig, overlayContainerFrom, useEnv, type SchemaObject } from '@vamis/core'
+import { actionTooltipConfig, overlayContainerFrom, resolveIcon, useEnv, type SchemaObject } from '@vamis/core'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import IconMark from '../IconMark.vue'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import { useInjectedColumnToggle, useColumnToggle, colKey } from './crudHost'
 
@@ -22,6 +23,11 @@ const container = computed(() => overlayContainerFrom({ popOverContainerSelector
 
 const columns = computed(() => toggle.togglableColumns.value)
 const iconOnly = computed(() => props.schema.label === false || props.schema.iconOnly === true)
+const customIcon = computed(() => {
+  const icon = props.schema.icon
+  if (!icon || typeof icon !== 'string') return null
+  return resolveIcon(icon, { vendor: 'fa' })
+})
 const sizeSm = computed(() => props.schema.size === 'sm')
 const label = computed(() => {
   if (iconOnly.value) return ''
@@ -72,7 +78,10 @@ function toggleCol(col: SchemaObject, index: number) {
       @focus="tipOpen = true"
       @blur="tipOpen = false"
     >
-      <VamisIcon name="columns" v-if="iconOnly" class="vamis-column-toggler__icon" />
+      <template v-if="customIcon">
+        <IconMark :icon="customIcon" class="vamis-column-toggler__icon" img-class="vamis-column-toggler__icon" />
+      </template>
+      <VamisIcon v-else-if="iconOnly" name="columns" class="vamis-column-toggler__icon" />
       <span v-if="label">{{ label }}</span>
       <VamisCaret variant="dropdown" :open="open" />
     </button>

@@ -37,7 +37,7 @@ export function useInjectedColumnToggle(): ColumnToggleApi | undefined {
   return inject(ColumnToggleKey, undefined)
 }
 
-export function colKey(col: SchemaObject, index = 0): string {
+export function colKey(col: Record<string, any>, index = 0): string {
   return String(col.name || col.title || col.label || `col-${index}`)
 }
 

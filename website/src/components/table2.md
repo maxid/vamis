@@ -5,305 +5,553 @@ outline: deep
 
 # Table2 表格
 
-::: warning 实现进度 72% · 进行中
-文档主路径已对齐：`source` 默认 `${items}`、`title` / `footer`、列 `title`/`name`/`type`、`rowSelection` 多选/单选/`rowClick`/`selectedRowKeys`/`disableOn`/选择菜单/`maxKeepItemSelectionLength`、`bordered`、`placeholder`、`size`、`columnsTogglable` auto（叶列 > 5）；选择菜单走共享 `VamisOverlay` Teleport。缺展开行、树、固定列、表头分组、拖拽、总结栏、列宽拖、quickEdit、行悬浮操作、粘性头、列搜索。
+::: warning 实现进度 86% · 进行中
+对照 Amis 6.13.0 `docs/zh-CN/components/table2.md`（77 个示例）与 `renderers/Table2`、`Amis UI Table` 逐章补齐：选择（selectedRowKeysExpr / menu / maxKeep / disableOn / 树级联）、展开行 + expand 动作、树形行、多级表头、行列合并、滚动头/列、拖拽排序、head/footSummary、列宽调整、列显示（自定义 icon）、排序/筛选/搜索、copyable / popOver / itemBadge / remark、itemActions、quickEdit 批量与即时保存、select/selectAll/clearAll/setValue 动作与事件。桌面浅色 22 个代表示例双站计算样式/盒模型对照，多数为 0 差异；余项与 Amis 源码依据见文末「与 Amis 的差异」。
+::: warning 实现进度：逐章双站核验中
+对照 Amis 6.13.0 `renderers/Table2`、`Amis UI Table` 与 `docs/zh-CN/components/table2.md` 逐章补齐并对标。示例除品牌、mock 路径（`/api/mock2/sample`）外与 Amis 文档一致；差异见文末「与 Amis 的差异」。
 :::
 
-表格展示。不配初始化接口，需要搭配 [Service](./service) 拉数据，或手动初始化数据域，再用 `source` 从数据链取行。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
-
-属于侧栏分类 **数据展示**。对照进度以仓库组件 P0 TODO 为准。作者态 YAML 与 JSON 同等有效。
+表格展示。不配初始化接口（需搭配 [Service](./service) 拉数据，或手动初始化数据域后用 `source` 取行）。Vamis 作者态同时支持 YAML 与 JSON，字段名不改写；UI 走 shadcn-vue / Tailwind 与 `--table-*` token，不复刻 `cxd-` 类名。
 
 ## 基本用法
 
-可配置表头（`title`）、表尾（`footer`），同时支持文本或者 schema。文档接口走 `/api/mock2/sample`（Amis 文档是 `/api/sample`，字段相同）。
+可配置表头（`title`）、表尾(`footer`)，同时支持文本或者 schema 类型。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  title: 表格标题 - ${rows.length}
-  source: $rows
-  canAccessSuperData: true
-  columns:
-    - title: Engine
-      name: engine
-      width: 120
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
-    - title: Operation
-      name: operation
-      type: button
-      label: 删除
-      size: sm
-  footer:
-    type: tpl
-    tpl: 表格Footer
+{
+  "type": "page",
+  "id": "page_001",
+  "data": {
+    "flag": true
+  },
+  "body": [
+    {
+      "type": "button",
+      "label": "启用行删除",
+      "className": "m-r",
+      "onEvent": {
+        "click": {
+          "actions": [
+            {
+              "actionType": "setValue",
+              "componentId": "page_001",
+              "args": {
+                "value": {"flag": false}
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "button",
+      "label": "禁用行删除",
+      "onEvent": {
+        "click": {
+          "actions": [
+            {
+              "actionType": "setValue",
+              "componentId": "page_001",
+              "args": {
+                "value": {"flag": true}
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "service",
+      "api": "/api/mock2/sample?perPage=5",
+      "body": [
+        {
+          "type": "table2",
+          "title": "表格标题 - ${rows.length}",
+          "source": "$rows",
+          "canAccessSuperData": true,
+          "columns": [
+            {
+              "title": "Engine",
+              "name": "engine",
+              "width": 120
+            },
+            {
+              "title": "Version",
+              "name": "version",
+              "type": "property",
+              "items": [
+                {
+                  "label": "cpu",
+                  "content": "1 core"
+                },
+                {
+                  "label": "memory",
+                  "content": "4G"
+                },
+                {
+                  "label": "disk",
+                  "content": "80G"
+                },
+                {
+                  "label": "network",
+                  "content": "4M",
+                  "span": 2
+                },
+                {
+                  "label": "IDC",
+                  "content": "beijing"
+                },
+                {
+                  "label": "Note",
+                  "content": "其它说明",
+                  "span": 3
+                }
+              ]
+            },
+            {
+              "title": "Browser",
+              "name": "browser"
+            },
+            {
+              "title": "Operation",
+              "name": "operation",
+              "type": "button",
+              "label": "删除",
+              "size": "sm",
+              "disabledOn": "${flag}"
+            }
+          ],
+          "footer": {
+            "type": "tpl",
+            "tpl": "表格Footer"
+          }
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ## 可选择
 
-通过 `rowSelection` 支持单选或多选，也可以用 `selectable` / `multiple`（优先级更高）。
+可以通过配置`rowSelection`来支持单选或者多选，也可以配置`selectable`、`multiple`结合来实现，其中`selectable`、`multiple`的优先级更高。
 
 ### 多选
 
-`rowSelection` 设为 `true`，或不指定 `type`，默认多选。
+可以简单将`rowSelection`设置为`true`开启多选，也可以给`rowSelection`配置更多属性，不指定`type`则默认为多选。也可以设置`selectable`为`true`，同时`multiple`设置为`true`，同样可以开启多选。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  rowSelection:
-    type: checkbox
-    keyField: id
-  columns:
-    - title: Engine
-      name: engine
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
-    - title: Operation
-      name: operation
-      type: button
-      label: 删除
-      size: sm
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id"
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        },
+        {
+          "title": "Operation",
+          "name": "operation",
+          "type": "button",
+          "label": "删除",
+          "size": "sm"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ### 点击整行选择
 
-`rowSelection.rowClick` 为 true 时点行也能勾选。
+目前仅能通过`rowSelection.rowClick`属性来开启。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  rowSelection:
-    type: checkbox
-    keyField: id
-    rowClick: true
-  columns:
-    - title: Engine
-      name: engine
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
-    - title: Operation
-      name: operation
-      type: button
-      label: 删除
-      size: sm
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id",
+        "rowClick": true
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        },
+        {
+          "title": "Operation",
+          "name": "operation",
+          "type": "button",
+          "label": "删除",
+          "size": "sm"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ### 已选择
 
-`rowSelection.selectedRowKeys` 指定已选中的项。匹配字段优先级：`primaryField` > `rowSelection.keyField` > `keyField`，默认 `id`。
+通过`rowSelection.selectedRowKeys`属性来设置表格内已选中的项，可以使用`primaryField`、`rowSelection.keyField`或者`keyField`指定数据源中用来做值匹配的字段，优先级依次递减。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  rowSelection:
-    type: checkbox
-    keyField: id
-    selectedRowKeys:
-      - 1
-      - 2
-  columns:
-    - title: ID
-      name: id
-    - title: Engine
-      name: engine
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id",
+        "selectedRowKeys": [1, 2]
+      },
+      "columns": [
+        {
+          "title": "ID",
+          "name": "id"
+        },
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        },
+        {
+          "title": "Operation",
+          "name": "operation",
+          "type": "button",
+          "label": "删除",
+          "size": "sm"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### 已选择 - 表达式
+
+还可以使用表达式的方式来匹配已选中的项，`rowSelection.selectedRowKeysExpr`可以配置表达式。
+
+```schema: scope="body"
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id",
+        "selectedRowKeysExpr": "data.record.id === 1"
+      },
+      "columns": [
+        {
+          "title": "ID",
+          "name": "id"
+        },
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        },
+        {
+          "title": "Operation",
+          "name": "operation",
+          "type": "button",
+          "label": "删除",
+          "size": "sm"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ### 单选
 
-`rowSelection.type` 为 `radio`，或 `selectable: true` 且 `multiple: false`。`disableOn` 用 `{record, rowIndex}` 判断（如 `this.record.id === 1`）。
+设置`rowSelection.type`为`radio`或者设置`selectable`为`true`、`multiple`为`false`来实现单选，同时可通过`rowSelection.disableOn`来控制哪一行不可选，不可选情况下默认会有禁用样式，但如果行内有除文字外的其他组件，禁用样式需要自行控制。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  rowSelection:
-    type: radio
-    keyField: id
-    disableOn: this.record.id === 1
-  columns:
-    - title: Engine
-      name: engine
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "rowSelection": {
+        "type": "radio",
+        "keyField": "id",
+        "disableOn": "this.record.id === 1"
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ### 自定义选择菜单
 
-内置 `all` / `invert` / `none` / `odd` / `even`。被禁用的行不参与奇偶计算。
+内置全选`all`、反选`invert`、清空`none`、选中奇数行`odd`、选中偶数行`even`，可以通过`rowSelection.selections`自行配置，超出内置功能范围的不支持，配置了也无法使用。被禁用的行不参与计算奇偶数。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  rowSelection:
-    type: checkbox
-    keyField: id
-    selections:
-      - key: all
-        text: 全选所有
-      - key: invert
-        text: 反选当页
-      - key: none
-        text: 清空所有
-      - key: odd
-        text: 选择奇数行
-      - key: even
-        text: 选择偶数行
-  columns:
-    - title: Engine
-      name: engine
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id",
+        "selections": [
+          {
+            "key": "all",
+            "text": "全选所有"
+          },
+          {
+            "key": "invert",
+            "text": "反选当页"
+          },
+          {
+            "key": "none",
+            "text": "清空所有"
+          },
+          {
+            "key": "odd",
+            "text": "选择奇数行"
+          },
+          {
+            "key": "even",
+            "text": "选择偶数行"
+          }
+        ]
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        },
+        {
+          "title": "Operation",
+          "name": "operation",
+          "type": "button",
+          "label": "删除",
+          "size": "sm"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ### 最大选择个数
 
-`maxKeepItemSelectionLength` 限制最多选几条。
+可通过设置`maxKeepItemSelectionLength`控制表格可选中的最大个数。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  maxKeepItemSelectionLength: 2
-  rowSelection:
-    type: checkbox
-    keyField: id
-  columns:
-    - title: Engine
-      name: engine
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "maxKeepItemSelectionLength": 2,
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id"
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        },
+        {
+          "title": "Operation",
+          "name": "operation",
+          "type": "button",
+          "label": "删除",
+          "size": "sm"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ## 筛选和排序
 
-列上 `sorter` / `sortable` 开启排序。`filters` 依赖 `crud2`，本页表格内排序可点列头切换升/降序。
+通过设置`column.sorter`开启列排序，只能通过`crud2`来看实际效果。通过`column.filters`开启列筛选，支持单选、多选两种模式，同样依赖`crud2`查看实际效果。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  columns:
-    - title: Engine
-      name: engine
-      sorter: true
-    - title: Version
-      name: version
-      sorter: true
-      width: 100
-    - title: Browser
-      name: browser
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine",
+          "sorter": true,
+          "filterMultiple": true,
+          "filters": [
+            {
+              "text": "Joe",
+              "value": "Joe"
+            },
+            {
+              "text": "Jim",
+              "value": "Jim"
+            }
+          ]
+        },
+        {
+          "title": "Version",
+          "name": "version",
+          "sorter": true,
+          "width": 100
+        },
+        {
+          "title": "Browser",
+          "name": "browser",
+          "filters": [
+            {
+              "text": "Joe",
+              "value": "Joe"
+            },
+            {
+              "text": "Jim",
+              "value": "Jim"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ## 带边框
 
-`bordered` 控制单元格边框。
+可通过`bordered`属性控制表格是否有边框。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=5
-body:
-  type: table2
-  source: $rows
-  bordered: true
-  title: 标题
-  footer: Footer
-  columns:
-    - title: Engine
-      name: engine
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
-    - title: Operation
-      name: operation
-      type: button
-      label: 删除
-      size: sm
-```
-
-## 数据为空
-
-`placeholder` 自定义空数据文案，默认「暂无数据」。也支持 schema。
-
-```schema
-type: table2
-data:
-  items: []
-columns:
-  - title: Engine
-    name: engine
-    width: 200
-  - title: Version
-    name: version
-    width: 200
-  - title: Browser
-    name: browser
-    width: 200
-placeholder: 暂无数据
-```
-
-## 表格尺寸
-
-`size` 支持 `large` / `default` / `small`，默认 `default`。
-
-```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=6
-body:
-  type: table2
-  source: $rows
-  size: large
-  rowSelection:
-    type: checkbox
-    keyField: id
-  columns:
-    - title: Engine
-      name: engine
-      sorter: true
-    - title: Version
-      name: version
-    - title: Browser
-      name: browser
-    - title: Badge
-      name: grade
-    - title: Platform
-      name: platform
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=5",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "bordered": true,
+      "title": "标题",
+      "footer": "Footer",
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine"
+        },
+        {
+          "title": "Version",
+          "name": "version"
+        },
+        {
+          "title": "Browser",
+          "name": "browser"
+        },
+        {
+          "title": "Operation",
+          "name": "operation",
+          "type": "button",
+          "label": "删除",
+          "size": "sm"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ## 可展开
@@ -317,7 +565,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -347,9 +595,7 @@ body:
         "expandableOn": "this.record && (this.record.id === 1 || this.record.id === 3)",
         "keyField": "id",
         "expandedRowClassNameExpr": "${ rowIndex === 2 ? 'bg-success' : '' }",
-        "expandedRowKeys": [
-          "3"
-        ],
+        "expandedRowKeys": ["3"],
         "type": "container",
         "body": [
           {
@@ -370,7 +616,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -421,7 +667,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -451,9 +697,7 @@ body:
         "expandableOn": "this.record && (this.record.id === 1 || this.record.id === 3)",
         "keyField": "id",
         "expandedRowClassNameExpr": "${ rowIndex % 2 ? 'bg-success' : '' }",
-        "expandedRowKeys": [
-          "3"
-        ],
+        "expandedRowKeys": ["3"],
         "type": "container",
         "position": "right",
         "body": [
@@ -490,7 +734,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -553,7 +797,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "container",
@@ -624,7 +868,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
@@ -776,14 +1020,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "y": 200
-      },
+      "scroll": {"y" : 200},
       "columns": [
         {
           "title": "Engine",
@@ -810,14 +1052,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "x": 1000
-      },
+      "scroll": {"x": 1000},
       "columns": [
         {
           "title": "Engine",
@@ -861,15 +1101,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "x": 1000,
-        "y": 200
-      },
+      "scroll": {"x": 1000, "y": 200},
       "columns": [
         {
           "title": "Engine",
@@ -941,14 +1178,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "y": 200
-      },
+      "scroll": {"y": 200},
       "columns": [
         {
           "title": "Engine",
@@ -997,14 +1232,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "y": 200
-      },
+      "scroll": {"y": 200},
       "columns": [
         {
           "title": "Engine",
@@ -1068,7 +1301,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -1314,14 +1547,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "y": 200
-      },
+      "scroll": {"y": 200},
       "columns": [
         {
           "title": "Engine",
@@ -1375,14 +1606,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "y": 200
-      },
+      "scroll": {"y": 200},
       "columns": [
         {
           "title": "Engine",
@@ -1445,16 +1674,13 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
       "bordered": true,
-      "scroll": {
-        "y": 200,
-        "x": 1000
-      },
+      "scroll": {"y": 200, "x": 1000},
       "columns": [
         {
           "title": "Engine",
@@ -1506,16 +1732,13 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=10",
+  "api": "/api/mock2/sample?perPage=10",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
       "bordered": true,
-      "scroll": {
-        "y": 200,
-        "x": 1000
-      },
+      "scroll": {"y": 200, "x": 1000},
       "columns": [
         {
           "title": "Engine",
@@ -1576,14 +1799,12 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
       "source": "$rows",
-      "scroll": {
-        "x": 1000
-      },
+      "scroll": {"x": 1000},
       "resizable": true,
       "columns": [
         {
@@ -1628,7 +1849,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -1679,7 +1900,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -1722,6 +1943,54 @@ body:
       ]
     }
   ]
+}
+```
+
+## 数据为空
+
+可以通过`placeholder`自定义数据为空时的展示内容，支持文本或者 schema 类型。
+
+```schema
+{
+  "type": "table2",
+  "data": {
+    "items": []
+  },
+  "columns": [
+    {
+      "title": "Engine",
+      "name": "engine",
+      "width": 200
+    },
+    {
+      "title": "Version",
+      "name": "version",
+      "width": 200
+    },
+    {
+      "title": "Browser",
+      "name": "browser",
+      "width": 200,
+      "children": [
+        {
+          "title": "Grade",
+          "name": "grade",
+          "width": 200
+        }
+      ]
+    },
+    {
+      "title": "Platform",
+      "name": "platform",
+      "children": [
+        {
+          "title": "Badge",
+          "name": "badgeText"
+        }
+      ]
+    }
+  ],
+  "placeholder": "暂无数据"
 }
 ```
 
@@ -1915,7 +2184,7 @@ body:
           "version": "7",
           "grade": "A",
           "id": 5,
-          "children": [
+          "children":[
             {
               "engine": "Trident",
               "browser": "Internet Explorer 4.0",
@@ -2197,7 +2466,7 @@ body:
         {
           "engine": "Trident",
           "browser": "Internet Explorer 4.0",
-          "platform": "Win 95+",
+          "platform":  "Win 95+",
           "version": "4",
           "grade": "X",
           "id": 1,
@@ -2394,7 +2663,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "data": {
+    "data":{
       "rows": [
         {
           "engine": "Trident",
@@ -2524,15 +2793,15 @@ body:
           "platform": "Win XP SP2+",
           "version": "7",
           "grade": "A",
-          "id": 5,
-          "children": [
+          "id":5,
+          "children":[
             {
               "engine": "Trident",
               "browser": "Internet Explorer 4.0",
               "platform": "Win 95+",
               "version": "4",
               "grade": "X",
-              "id": 5001
+              "id":5001
             },
             {
               "engine": "Trident",
@@ -2540,17 +2809,17 @@ body:
               "platform": "Win 95+",
               "version": "5",
               "grade": "C",
-              "id": 5002
+              "id":5002
             }
           ]
         }
       ]
     },
-    "body": [
+    "body":[
       {
         "type": "table2",
         "source": "$rows",
-        "columns": [
+        "columns":[
           {
             "name": "engine",
             "title": "Engine"
@@ -2577,7 +2846,7 @@ body:
           }
         ],
         "keyField": "id",
-        "rowSelection": {
+        "rowSelection":{
           "type": "checkbox",
           "keyField": "id"
         },
@@ -2595,7 +2864,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -2645,7 +2914,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -2689,6 +2958,228 @@ body:
 }
 ```
 
+## 表格尺寸
+
+通过设置`size`属性来控制表格尺寸，支持`large`、`default`、`small`，`default`是中等尺寸。
+
+### 最大尺寸
+
+`large`是最大尺寸。
+
+```schema: scope="body"
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=6",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "size": "large",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id"
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine",
+          "sorter": true,
+          "tpl": "${engine|truncate:5}"
+        },
+        {
+          "title": "Version",
+          "name": "version",
+          "sorter": true,
+          "filterMultiple": true,
+          "filters": [
+            {
+              "text": "Joe",
+              "value": "Joe"
+            },
+            {
+              "text": "Jim",
+              "value": "Jim"
+            }
+          ]
+        },
+        {
+          "type": "tpl",
+          "title": "Browser",
+          "name": "browser",
+          "tpl": "${browser|truncate:5}",
+          "searchable": true
+        },
+        {
+          "title": "Badge",
+          "name": "badgeText"
+        },
+        {
+          "title": "Platform",
+          "name": "platform"
+        }
+      ],
+      "footSummary": [
+        {
+          "type": "text",
+          "text": "总计",
+          "fixed": "left"
+        },
+        {
+          "type": "tpl",
+          "tpl": "测试测试",
+          "colSpan": 5
+        }
+      ]
+    }
+  ]
+}
+```
+
+### 默认尺寸
+
+默认尺寸是`default`，即中等尺寸。
+
+```schema: scope="body"
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=6",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id"
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine",
+          "sorter": true,
+          "tpl": "${engine|truncate:5}"
+        },
+        {
+          "title": "Version",
+          "name": "version",
+          "sorter": true,
+          "filterMultiple": true,
+          "filters": [
+            {
+              "text": "Joe",
+              "value": "Joe"
+            },
+            {
+              "text": "Jim",
+              "value": "Jim"
+            }
+          ]
+        },
+        {
+          "type": "tpl",
+          "title": "Browser",
+          "name": "browser",
+          "tpl": "${engine|truncate:5}",
+          "searchable": true
+        },
+        {
+          "title": "Badge",
+          "name": "badgeText"
+        },
+        {
+          "title": "Platform",
+          "name": "platform"
+        }
+      ],
+      "footSummary": [
+        {
+          "type": "text",
+          "text": "总计",
+          "fixed": "left"
+        },
+        {
+          "type": "tpl",
+          "tpl": "测试测试",
+          "colSpan": 5
+        }
+      ]
+    }
+  ]
+}
+```
+
+### 小尺寸
+
+`size`设置为`small`是最小尺寸。
+
+```schema: scope="body"
+{
+  "type": "service",
+  "api": "/api/mock2/sample?perPage=6",
+  "body": [
+    {
+      "type": "table2",
+      "source": "$rows",
+      "size": "small",
+      "rowSelection": {
+        "type": "checkbox",
+        "keyField": "id"
+      },
+      "columns": [
+        {
+          "title": "Engine",
+          "name": "engine",
+          "sorter": true,
+          "tpl": "${engine|truncate:5}"
+        },
+        {
+          "title": "Version",
+          "name": "version",
+          "sorter": true,
+          "filterMultiple": true,
+          "filters": [
+            {
+              "text": "Joe",
+              "value": "Joe"
+            },
+            {
+              "text": "Jim",
+              "value": "Jim"
+            }
+          ]
+        },
+        {
+          "type": "tpl",
+          "title": "Browser",
+          "name": "browser",
+          "tpl": "${engine|truncate:5}",
+          "searchable": true
+        },
+        {
+          "title": "Badge",
+          "name": "badgeText"
+        },
+        {
+          "title": "Platform",
+          "name": "platform"
+        }
+      ],
+      "footSummary": [
+        {
+          "type": "text",
+          "text": "总计",
+          "fixed": "left"
+        },
+        {
+          "type": "tpl",
+          "tpl": "测试测试",
+          "colSpan": 5
+        }
+      ]
+    }
+  ]
+}
+```
+
 ## 可复制
 
 给列配置`copyable`属性即可开启列内容复制功能。
@@ -2696,7 +3187,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -2739,7 +3230,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -2783,7 +3274,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -2832,7 +3323,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -2881,7 +3372,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=6",
+  "api": "/api/mock2/sample?perPage=6",
   "body": [
     {
       "type": "table2",
@@ -2932,7 +3423,7 @@ body:
 
 ## 行角标
 
-通过属性`itemBadge`，可以为表格行配置[角标](./badge)，可以使用[数据映射](/concepts/data-mapping)为每一行添加特定的 Badge 属性。[`visibleOn`](/concepts/expression)属性控制显示的条件，表达式中`this`可以取到行所在上下文的数据，比如行数据中有`badgeText`字段才显示角标，可以设置`"visibleOn": "this.badgeText"`。
+通过属性`itemBadge`，可以为表格行配置[角标](./badge)，可以使用[数据映射](../../../docs/concepts/data-mapping)为每一行添加特定的 Badge 属性。[`visibleOn`](../../../docs/concepts/expression)属性控制显示的条件，表达式中`this`可以取到行所在上下文的数据，比如行数据中有`badgeText`字段才显示角标，可以设置`"visibleOn": "this.badgeText"`。
 
 ```schema: scope="body"
 {
@@ -3072,7 +3563,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "api": "/api/sample?perPage=5",
+    "api": "/api/mock2/sample?perPage=5",
     "body": [
       {
         "type": "table2",
@@ -3119,7 +3610,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "api": "/api/sample?perPage=5",
+    "api": "/api/mock2/sample?perPage=5",
     "id": "service-container",
     "body": [
       {
@@ -3182,7 +3673,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "api": "/api/sample?perPage=5",
+    "api": "/api/mock2/sample?perPage=5",
     "body": [
       {
         "type": "table2",
@@ -3224,7 +3715,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "api": "/api/sample?perPage=5",
+    "api": "/api/mock2/sample?perPage=5",
     "body": [
       {
         "type": "table2",
@@ -3278,7 +3769,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "api": "/api/sample?perPage=5",
+    "api": "/api/mock2/sample?perPage=5",
     "body": [
       {
         "type": "table2",
@@ -3334,7 +3825,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "api": "/api/sample?perPage=5",
+    "api": "/api/mock2/sample?perPage=5",
     "body": [
       {
         "type": "table2",
@@ -3390,7 +3881,7 @@ body:
   "type": "page",
   "body": {
     "type": "service",
-    "api": "/api/sample?perPage=5",
+    "api": "/api/mock2/sample?perPage=5",
     "body": [
       {
         "type": "table2",
@@ -3446,7 +3937,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -3483,7 +3974,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -3523,7 +4014,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -3562,7 +4053,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=5",
+  "api": "/api/mock2/sample?perPage=5",
   "body": [
     {
       "type": "table2",
@@ -3605,7 +4096,7 @@ body:
 ```schema: scope="body"
 {
   "type": "service",
-  "api": "/api/sample?perPage=20",
+  "api": "/api/mock2/sample?perPage=20",
   "body": [
     {
       "type": "table2",
@@ -3648,51 +4139,88 @@ body:
 
 ## 属性表
 
-| 属性名 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| type | `string` | | `"table2"` |
-| title | `string` \| `Schema` | | 标题，字符串走 `${}` |
-| source | `string` | `${items}` | 数据源，绑定当前环境变量。也认 `$rows` |
-| footer | `string` \| `Schema` | | 表尾 |
-| loading | `boolean` | | 加载中 |
-| columnsTogglable | `auto` \| `boolean` | `auto` | 叶列 > 5 时自动出列显示开关 |
-| placeholder | `string` \| `Schema` | `暂无数据` | 没数据时的提示 |
-| bordered | `boolean` | `false` | 单元格边框 |
-| size | `large` \| `default` \| `small` | `default` | 行高 |
-| showHeader | `boolean` | `true` | 是否展示表头 |
-| rowSelection | `true` \| `rowSelection` | | 行选择 |
-| selectable / multiple | `boolean` | | 优先级高于 `rowSelection` |
-| keyField / primaryField | `string` | `id` | 行主键，优先级 `primaryField` > `rowSelection.keyField` > `keyField` |
-| maxKeepItemSelectionLength | `number` | | 最多选几条 |
-| columns | `Array<Column>` | | 列。表头用 `title`（也认 `label`） |
-| canAccessSuperData | `boolean` | `false` | 单元格是否读父级数据域 |
+| 属性名           | 类型                                                     | 默认值                    | 说明                                                                      |
+| ---------------- | -------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------- |
+| type             | `string`                                                 |                           | `"type"` 指定为 table 渲染器                                              |
+| title            | `string`                                                 |                           | 标题                                                                      |
+| source           | `string`                                                 | `${items}`                | 数据源, 绑定当前环境变量                                                  |
+| sticky           | `boolean`                                                | `false`                   | 是否粘性头部                                                              |
+| footer           | `string` \| `Schema`                                     |                           | 表格尾部                                                                  |
+| loading          | `boolean`                                                |                           | 表格是否加载中                                                            |
+| columnsTogglable | `auto` 或者 `boolean`                                    | `auto`                    | 展示列显示开关, 自动即：列数量大于或等于 5 个时自动开启                   |
+| placeholder      | `string` \| `Schema`                                     | `暂无数据`                | 当没数据的时候的文字提示                                                  |
+| rowSelection     | `rowSelection`                                           |                           | 行相关配置                                                                |
+| rowClassNameExpr | `string`                                                 |                           | 行 CSS 类名，支持模版语法                                                 |
+| expandable       | `Expandable`                                             |                           | 展开行配置                                                                |
+| lineHeight       | `large` \| `middle`                                      |                           | 行高设置                                                                  |
+| footerClassName  | `string`                                                 | `Action.md-table-footer`  | 底部外层 CSS 类名                                                         |
+| toolbarClassName | `string`                                                 | `Action.md-table-toolbar` | 工具栏 CSS 类名                                                           |
+| columns          | `Array<Column>`                                          |                           | 用来设置列信息                                                            |
+| itemActions      | Array<[Action](./action)>                         |                           | 悬浮行操作按钮组                                                          |
+| itemCheckableOn  | [表达式](../../docs/concepts/expression)                 |                           | 配置当前行是否可勾选的条件，要用 [表达式](../../docs/concepts/expression) |
+| itemDraggableOn  | [表达式](../../docs/concepts/expression)                 |                           | 配置当前行是否可拖拽的条件，要用 [表达式](../../docs/concepts/expression) |
+| checkOnItemClick | `boolean`                                                | `false`                   | 点击数据行是否可以勾选当前行                                              |
+| rowClassName     | `string`                                                 |                           | 给行添加 CSS 类名                                                         |
+| rowClassNameExpr | [模板](../../docs/concepts/template)                     |                           | 通过模板给行添加 CSS 类名                                                 |
+| prefixRow        | `Array`                                                  |                           | 顶部总结行                                                                |
+| affixRow         | `Array`                                                  |                           | 底部总结行                                                                |
+| itemBadge        | [`BadgeSchema`](./badge)                                 |                           | 行角标配置                                                                |
+| autoFillHeight   | `boolean` 丨 `{height: number}` 丨 `{maxHeight: number}` |                           | 内容区域自适应高度，可选择自适应、固定高度和最大高度                      |
+| lazyRenderAfter  | `number`                                                 | 100                       | 默认数据超过 100 条启动懒加载提升渲染性能，也可通过自定义该属性调整数值   |
 
-### 行配置
+## 行配置属性表
 
-| 属性名 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| type | `checkbox` \| `radio` | `checkbox` | 多选 / 单选 |
-| keyField | `string` | | 见上 |
-| disableOn | `string` | | `this.record` / `rowIndex` |
-| selectedRowKeys | `Array` | | 已选项 |
-| selections | `Array<{key, text}>` | | `all` / `invert` / `none` / `odd` / `even` |
-| rowClick | `boolean` | | 点行勾选 |
+| 属性名              | 类型                               | 默认值     | 说明                                                                                                               |
+| ------------------- | ---------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| type                | `checkbox` \| `radio`              | `checkbox` | 指定单选还是多选                                                                                                   |
+| fixed               | `boolean`                          |            | 选择列是否固定，只能左侧固定                                                                                       |
+| keyField            | `string`                           | `key`      | 对应数据源的 key 值，默认是`key`，可指定为`id`、`shortId`等                                                        |
+| disableOn           | `string`                           |            | 当前行是否可选择条件，要用 [表达式](../../docs/concepts/expression)                                                |
+| selections          | `selections`                       |            | 自定义筛选菜单，内置`all`（全选）、`invert`（反选）、`none`（取消选择）、`odd`（选择奇数项）、`even`（选择偶数项） |
+| selectedRowKeys     | `Array<string>` \| `Array<number>` |            | 已选择项                                                                                                           |
+| selectedRowKeysExpr | `string`                           |            | 已选择项表达式                                                                                                     |
+| columnWidth         | `number`                           |            | 自定义选择列列宽                                                                                                   |
+| rowClick            | `boolean`                          |            | 单条任意区域选中                                                                                                   |
+| rowClickIgControl   | `boolean`                          |            | 点击控件时也会触发 rowClick 事件                                                                                   |
 
-### 列配置
+### 选择菜单配置属性表
 
-| 属性名 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| title / label | `string` \| `Schema` | | 表头 |
-| name | `string` | | 字段 |
-| type | `string` | | 单元格渲染器，如 `button` / `tpl` |
-| tpl | `string` | | 单元格模板 |
-| sorter / sortable | `boolean` | `false` | 列排序 |
-| width | `number` \| `string` | | 列宽 |
-| children | `Array<Column>` | | 表头分组（当前展平为叶列） |
+| 属性名 | 类型                                           | 默认值 | 说明                                                       |
+| ------ | ---------------------------------------------- | ------ | ---------------------------------------------------------- |
+| key    | `all` \| `invert` \| `none` \| `odd` \| `even` | `all`  | 菜单类型，内置全选、反选、取消选择、选择奇数项、选择偶数项 |
+| text   | `string`                                       |        | 自定义菜单项文本                                           |
+
+## 展开行配置属性表
+
+| 属性名              | 类型                               | 默认值 | 说明                                                                                                               |
+| ------------------- | ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| expandableOn        | `string`                           |        | 指定可展开的行，要用 [表达式](../../docs/concepts/expression)                                                      |
+| keyField            | `string`                           | `key`  | 对应数据源的 key 值，默认是`key`，可指定为`id`、`shortId`等                                                        |
+| disableOn           | `string`                           |        | 当前行是否可选择条件，要用 [表达式](../../docs/concepts/expression)                                                |
+| selections          | `selections`                       |        | 自定义筛选菜单，内置`all`（全选）、`invert`（反选）、`none`（取消选择）、`odd`（选择奇数项）、`even`（选择偶数项） |
+| selectedRowKeys     | `Array<string>` \| `Array<number>` |        | 已选择项                                                                                                           |
+| selectedRowKeysExpr | `string`                           |        | 已选择项表达式                                                                                                     |
+| columnWidth         | `number`                           |        | 自定义选择列列宽                                                                                                   |
+
+## 列配置属性表
+
+| 属性名       | 类型                                          | 默认值    | 说明                                                                                                           |
+| ------------ | --------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------- |
+| label        | [模板](../../docs/concepts/template)          |           | 表头文本内容                                                                                                   |
+| name         | `string`                                      |           | 通过名称关联数据                                                                                               |
+| fixed        | `left` \| `right` \| `none`                   |           | 是否固定当前列                                                                                                 |
+| popOver      |                                               |           | 弹出框                                                                                                         |
+| quickEdit    |                                               |           | 快速编辑                                                                                                       |
+| copyable     | `boolean` 或 `{icon: string, content:string}` |           | 是否可复制                                                                                                     |
+| sortable     | `boolean`                                     | `false`   | 是否可排序                                                                                                     |
+| searchable   | `boolean` \| `Schema`                         | `false`   | 是否可快速搜索                                                                                                 |
+| width        | `number` \| `string`                          | 列宽      |
+| remark       |                                               |           | 提示信息                                                                                                       |
+| textOverflow | `string`                                      | `default` | 文本溢出后展示形式，默认换行处理。可选值 `ellipsis` 溢出隐藏展示， `noWrap` 不换行展示(仅在列为静态文本时生效) |
 
 ## 事件表
 
-当前组件会对外派发以下事件，可以通过`onEvent`来监听这些事件，并通过`actions`来配置执行的动作，在`actions`中可以通过`${事件参数名}`或`${event.data.[事件参数名]}`来获取事件产生的数据，详细查看[事件动作](/concepts/event-action)。
+当前组件会对外派发以下事件，可以通过`onEvent`来监听这些事件，并通过`actions`来配置执行的动作，在`actions`中可以通过`${事件参数名}`或`${event.data.[事件参数名]}`来获取事件产生的数据，详细查看[事件动作](../../docs/concepts/event-action)。
 
 | 事件名称           | 事件参数                                                                                  | 说明                             |
 | ------------------ | ----------------------------------------------------------------------------------------- | -------------------------------- |
@@ -3943,8 +4471,8 @@ body:
           "label": "Platform(s)"
         },
         {
-          "name": "version",
-          "label": "Engine version"
+            "name": "version",
+            "label": "Engine version"
         },
         {
           "name": "grade",
@@ -4353,14 +4881,14 @@ body:
     "type": "page",
     "body": {
       "type": "service",
-      "api": "https://3xsw4ap8wah59.cfc-execute.bj.baidubce.com/api/amis-mock/sample?perPage=5",
+      "api": "/api/mock2/sample?perPage=5",
       "id": "service-container",
       "body": [
         {
           "type": "table2",
           "source": "$rows",
           "quickSaveApi": {
-            "url": "https://3xsw4ap8wah59.cfc-execute.bj.baidubce.com/api/amis-mock/mock2/sample/bulkUpdate",
+            "url": "/api/mock2/sample/bulkUpdate",
             "method": "put"
           },
           "onEvent": {
@@ -4497,7 +5025,7 @@ body:
 
 ## 动作表
 
-当前组件对外暴露以下特性动作，其他组件可以通过指定`actionType: 动作名称`、`componentId: 该组件id`来触发这些动作，动作配置可以通过`args: {动作配置项名称: xxx}`来配置具体的参数，详细请查看[事件动作](/concepts/event-action#触发其他组件的动作)。
+当前组件对外暴露以下特性动作，其他组件可以通过指定`actionType: 动作名称`、`componentId: 该组件id`来触发这些动作，动作配置可以通过`args: {动作配置项名称: xxx}`来配置具体的参数，详细请查看[事件动作](../../docs/concepts/event-action#触发其他组件的动作)。
 
 | 动作名称  | 动作配置                                                                                                         | 说明               |
 | --------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |
@@ -4682,7 +5210,7 @@ value 结构说明：
         "type": "action",
         "label": "清空表格全部选中项",
         "onEvent": {
-          "click": {
+        "click": {
             "actions": [
               {
                 "actionType": "clearAll",
@@ -5013,58 +5541,13 @@ value 结构说明：
 }
 ```
 
-## 行配置属性表
+## 与 Amis 的差异
 
-| 属性名              | 类型                               | 默认值     | 说明                                                                                                               |
-| ------------------- | ---------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
-| type                | `checkbox` \| `radio`              | `checkbox` | 指定单选还是多选                                                                                                   |
-| fixed               | `boolean`                          |            | 选择列是否固定，只能左侧固定                                                                                       |
-| keyField            | `string`                           | `key`      | 对应数据源的 key 值，默认是`key`，可指定为`id`、`shortId`等                                                        |
-| disableOn           | `string`                           |            | 当前行是否可选择条件，要用 [表达式](/concepts/expression)                                                |
-| selections          | `selections`                       |            | 自定义筛选菜单，内置`all`（全选）、`invert`（反选）、`none`（取消选择）、`odd`（选择奇数项）、`even`（选择偶数项） |
-| selectedRowKeys     | `Array<string>` \| `Array<number>` |            | 已选择项                                                                                                           |
-| selectedRowKeysExpr | `string`                           |            | 已选择项表达式                                                                                                     |
-| columnWidth         | `number`                           |            | 自定义选择列列宽                                                                                                   |
-| rowClick            | `boolean`                          |            | 单条任意区域选中                                                                                                   |
-| rowClickIgControl   | `boolean`                          |            | 点击控件时也会触发 rowClick 事件                                                                                   |
-
-### 选择菜单配置属性表
-
-| 属性名 | 类型                                           | 默认值 | 说明                                                       |
-| ------ | ---------------------------------------------- | ------ | ---------------------------------------------------------- |
-| key    | `all` \| `invert` \| `none` \| `odd` \| `even` | `all`  | 菜单类型，内置全选、反选、取消选择、选择奇数项、选择偶数项 |
-| text   | `string`                                       |        | 自定义菜单项文本                                           |
-
-## 展开行配置属性表
-
-| 属性名              | 类型                               | 默认值 | 说明                                                                                                               |
-| ------------------- | ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| expandableOn        | `string`                           |        | 指定可展开的行，要用 [表达式](/concepts/expression)                                                      |
-| keyField            | `string`                           | `key`  | 对应数据源的 key 值，默认是`key`，可指定为`id`、`shortId`等                                                        |
-| disableOn           | `string`                           |        | 当前行是否可选择条件，要用 [表达式](/concepts/expression)                                                |
-| selections          | `selections`                       |        | 自定义筛选菜单，内置`all`（全选）、`invert`（反选）、`none`（取消选择）、`odd`（选择奇数项）、`even`（选择偶数项） |
-| selectedRowKeys     | `Array<string>` \| `Array<number>` |        | 已选择项                                                                                                           |
-| selectedRowKeysExpr | `string`                           |        | 已选择项表达式                                                                                                     |
-| columnWidth         | `number`                           |        | 自定义选择列列宽                                                                                                   |
-
-## 列配置属性表
-
-| 属性名       | 类型                                          | 默认值    | 说明                                                                                                           |
-| ------------ | --------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------- |
-| label        | [模板](/concepts/template)          |           | 表头文本内容                                                                                                   |
-| name         | `string`                                      |           | 通过名称关联数据                                                                                               |
-| fixed        | `left` \| `right` \| `none`                   |           | 是否固定当前列                                                                                                 |
-| popOver      |                                               |           | 弹出框                                                                                                         |
-| quickEdit    |                                               |           | 快速编辑                                                                                                       |
-| copyable     | `boolean` 或 `{icon: string, content:string}` |           | 是否可复制                                                                                                     |
-| sortable     | `boolean`                                     | `false`   | 是否可排序                                                                                                     |
-| searchable   | `boolean` \| `Schema`                         | `false`   | 是否可快速搜索                                                                                                 |
-| width        | `number` \| `string`                          | 列宽      |
-| remark       |                                               |           | 提示信息                                                                                                       |
-| textOverflow | `string`                                      | `default` | 文本溢出后展示形式，默认换行处理。可选值 `ellipsis` 溢出隐藏展示， `noWrap` 不换行展示(仅在列为静态文本时生效) |
-
-## 和 Amis 文档的差异
-- 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
-- 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 活示例接口用 `/api/mock2/sample`，与 CRUD 文档同一份 mock（Amis 文档写 `/api/sample`）。
-- 尚未做：展开行、树形、固定头/列、表头分组展示、拖拽排序、总结栏、列宽拖拽、quickEdit、行悬浮操作、粘性头、列搜索、单元格合并、`selectedRowKeysExpr`。
+- **作者态**：Vamis 同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
+- **mock 路径与品牌**：活示例统一用 `/api/mock2/sample`（Amis 文档写 `/api/sample` 或外网百度 mock 域名）；`setValue` 示例里的引擎名写作 `vamis`（Amis 为 `amis`）。组件 type、schema 字段、事件与动作名不改写。
+- **示例 JSON 修正**：Amis 6.13.0 文档里 5 段示例含非法 JSON（单引号 `'left'` / 尾逗号 / JS 对象字面量键），Vamis 文档已改为合法 JSON 以便活示例解析；语义不变，示例字段与主路径逐项对应。
+- **DOM 外壳**：Amis `Table2` 的标题/工具栏/表格/表尾分属 `.Table-render-wrapper`、`.Table2` 等；Vamis 根为 `.vamis-table2`（含工具栏与标题），固定表头采用同一张表上的 sticky `thead`/`tfoot`，而 Amis `scroll.y` 是表头/表体/表尾三张表。视觉与滚动行为对齐；`scroll.y` + 行选择时 Amis 的头表独立量宽，首列勾选格/顶部总结列宽与 Vamis 单表有约 5.5px 分配差（依据 Amis `Amis UI/src/components/table/index.tsx` `renderScrollTableHeader/renderScrollTableBody` 与 `ColGroup.tsx` 的 `syncTableWidth`）。
+- **`scroll.x` 流式列宽分配**：Amis `Table2` 通过 `Amis UI Table` 的 `ColGroup` / `syncTableWidth` 延迟写 `--Table-column-*-width` 并锁 `table-layout`；Vamis 在自动布局下按同一内容分配，`宽 1000px` 的流式示例中个别水列宽度有 2–4px（约 1%）比例差，配置了 `width` 的列与固定列宽一致（依据 `ColGroup.tsx` `syncTableWidth`）。
+- **深色**：浅色实测列/格颜色与 Amis 一致；深色在 Vamis 全局 `.dark` token 下渲染正常，但 cxd 深色色阶与 Vamis 深色主题 token 有既有全局差（如 Amis 深色表头 `rgb(21,28,38)` / 正文白 vs Vamis `rgb(32,43,58)` / `rgb(247,248,250)`；`.bg-success` 行色也随各自色阶），属全站深色主题差而非 Table2 单独覆盖。
+- **依赖组件的差异**：列 `type: property` 的单元格由既有 `Property` 渲染器承载，其 Vamis 现状是卡片/网格版，和 Amis 紧凑属性表不同（影响「基本用法」「固定头和列」示例的该列高度）；本任务未改 Property，差异保留并记入验证规格。
+- **未接项**（Amis 有、Vamis 未做）：`itemCheckableOn` / `checkOnItemClick`（Table2 行内勾选门控；`rowSelection.rowClick` 已接）、`autoFillHeight`、`lazyRenderAfter`、列显示持久化 `persistKey`、`filterable.source` 远程选项（本地 `filters` / `filterable.options` 已接）、`prefixRow` / `affixRow`（文档示例用 `headSummary` / `footSummary`，已接）、`footerClassName` / `toolbarClassName` 细粒度样式钩子、`themeCss` / `wrapperCustomStyle`。`sticky` 在无 `scroll.y` 时 Vamis 直接生效（Amis 6.13.0 只在 `scroll.y`/`autoFillHeight` 场景画粘性头）。
