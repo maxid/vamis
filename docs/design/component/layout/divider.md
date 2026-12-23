@@ -1,12 +1,12 @@
 # Divider 分割线 · `divider` 设计
 
-> 状态：**进行中 65%** · 复杂度：**M 中**
+> 状态：**进行中 80%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/divider) · Amis：`/zh-CN/components/divider`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyle/direction/titlePosition/title、title SchemaNode/模板、color、rotate。线型/间距档仍缺；themeCss 经共享 CustomStyle 管道接入（2026-12-20）；65% 是真实缺口。
+Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyle/direction/titlePosition/title、title SchemaNode/模板、color、rotate。线型/间距/窄屏 scaleY 已双站核过；themeCss 经共享 CustomStyle 管道接入（2026-12-20）。
 
 ## 1. 边界与优先级（先读）
 
@@ -39,7 +39,8 @@ Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyl
 | title/titlePosition | 标题 | 已接 |
 | color/rotate | 颜色/旋转 | 已接 |
 | themeCss | titleWrapperControlClassName（::before/::after）、titleControlClassName | 已接共享管道（2026-12-20） |
-| 线型/间距 | 目标 | 未接 |
+| 线型/间距 | `lineStyle` / margins / 标题间距 | 已接（2026-12-23 双站核 0 差，除全局深色色阶） |
+| 窄屏 `scaleY(0.5)` | `@media (max-width:767px)` | 已接（2026-12-23，rotate 内联优先同 Amis） |
 
 ## 4. 架构
 
@@ -53,7 +54,7 @@ Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyl
 
 ## 6. 缺口
 
-线型/间距档/深色；themeCss 已接共享管道（2026-12-20）。
+2026-12-23 双站 4 配置核：线型 / 间距 / 标题三位置 / 窄屏 scaleY 对齐；余全局深色色阶与 Vamis 额外垂直/颜色旋转示例（Amis 文档无示例，源码属性表有）。见 [验证规格](../../../superpowers/specs/component/layout/2026-12-23-longtail-collapse-divider-verify.md)。
 
 ## 7. 验收
 
@@ -70,9 +71,9 @@ Divider 当前是**方向/标题/颜色/旋转分割线**（57 行）：lineStyl
 - [ ] 组件页活示例运行、无 console error
 - [ ] `pnpm test`（组件相关）
 - [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] `pnpm compare --page <type>` 桌面
+- [x] `pnpm compare --page <type> --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 

@@ -5,8 +5,8 @@ outline: deep
 
 # Divider 分割线
 
-::: warning 实现进度 65% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`lineStyle` / `direction` / `color` / `rotate` / `title` / `titlePosition`。`themeCss` 已接共享 CustomStyle 管道（2026-12-20；titleWrapper ::before/::after 与 title）；缺窄屏 `scaleY(0.5)`。
+::: info 实现进度 80% · 进行中
+逐章节双站核过：`lineStyle` / `direction` / `color` / `rotate` / `title` / `titlePosition`；窄屏 `@media (max-width:767px)` 根节点 `scaleY(0.5)` 已对齐（行内 `rotate` 仍按 Amis 内联优先级覆盖 CSS）。`themeCss` 已接共享 CustomStyle 管道（2026-12-20；titleWrapper ::before/::after 与 title）；主题色阶/深色走全局任务。桌面 / 375 × 浅 / 深双站截图与计算样式见 [验证规格](../../../docs/superpowers/specs/component/layout/2026-12-23-longtail-collapse-divider-verify.md)。
 :::
 
 用来隔开内容。对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -123,4 +123,7 @@ type: divider
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 不搬 `.cxd-Divider` 前缀；边距 12px、线宽 1px、标题 14px/400 用 token / 工具类转写。
-- `themeCss` 自定义皮肤已接共享 CustomStyle 管道（2026-12-20；titleWrapper ::before/::after 与 title）。窄屏 Amis 会 `scaleY(0.5)`，Vamis 未做。
+- `themeCss` 自定义皮肤已接共享 CustomStyle 管道（2026-12-20；titleWrapper ::before/::after 与 title）。窄屏 `<=767px` 已加 `transform: scaleY(0.5)`；带 `rotate` 时 Amis 的内联 `transform` 优先于媒体查询，Vamis 同。
+- 深色下边框色跟 Vamis 全局 `--colors-neutral-line-8`（Amis dark `#5c6066` vs Vamis `#46536a`），结构/粗细/线型一致，属全局深色色阶差。
+- Amis 文档只有前 3 个示例；Vamis 另保留垂直方向、颜色与旋转两个活示例（对应 Amis `Divider.tsx` 的 `direction` / `color` / `rotate` 属性表条目），未发现 Amis 文档示例可一一对应，差异已登记。
+- 未使用的边框方向 Amis 计算值为 `border-*-style: none`（Tailwind preflight 在 Vamis 为 solid + 0 宽）；Vamis 已用 `border: none` + 单边 border 收口，无可见或盒模型差。

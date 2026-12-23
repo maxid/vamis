@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   SchemaRenderer,
-  applySchemaLocale,
+  applySchemaEnv,
   asArray,
   evalExpression,
   runOnEvent,
@@ -13,6 +13,7 @@ import {
   normalizeServiceWsApi,
   requestApi,
   replaceSchemaText,
+  schemaEnvIsMobile,
   serviceRemoteSchema,
   useEnv,
   useFormApi,
@@ -48,7 +49,7 @@ const store = hub.add({
 })
 const remoteSchemaRaw = ref<SchemaNode[]>([])
 const remoteSchema = computed(() => replaceSchemaText(
-  applySchemaLocale(remoteSchemaRaw.value, env.locale),
+  remoteSchemaRaw.value,
   env.replaceText,
   env.replaceTextIgnoreKeys,
 ))
@@ -128,9 +129,10 @@ function applyFetchedData(data: unknown, replace = false) {
 }
 
 function applySchemaResult(data: unknown) {
-  remoteSchemaRaw.value = serviceRemoteSchema(data)
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return
-  const nested = (data as Record<string, unknown>).data
+  const resolved = applySchemaEnv(data, env.locale, schemaEnvIsMobile())
+  remoteSchemaRaw.value = serviceRemoteSchema(resolved)
+  if (!resolved || typeof resolved !== 'object' || Array.isArray(resolved)) return
+  const nested = (resolved as Record<string, unknown>).data
   if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
     applyFetchedData(nested)
   }

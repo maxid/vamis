@@ -3,11 +3,12 @@ import { computed, ref, watch } from 'vue'
 import {
   SchemaRenderer,
   asArray,
+  collapseFieldSetEnabled,
   collapseItemKey,
-  evalExpression,
   normalizeActiveKeys,
   toggleCollapse,
   useData,
+  useEnv,
   useRendererApi,
   type SchemaNode,
   type SchemaObject,
@@ -18,10 +19,12 @@ import { useForm } from '../formContext'
 const props = defineProps<{ schema: SchemaObject }>()
 
 const data = useData()
+const env = useEnv()
 const rendererApi = useRendererApi()
 const form = useForm()
 
 const accordion = computed(() => props.schema.accordion === true)
+const mobileUI = computed(() => env.mobileUI === true)
 const activeKeys = ref(normalizeActiveKeys(props.schema.activeKey, accordion.value))
 const expandIcon = computed(() => (props.schema.expandIcon as SchemaNode | undefined) || undefined)
 const expandIconPosition = computed(() =>
@@ -29,11 +32,7 @@ const expandIconPosition = computed(() =>
 )
 const enableFieldSetStyle = computed(() => {
   if (!form) return false
-  const raw = props.schema.enableFieldSetStyle
-  if (raw === false) return false
-  if (raw === true || raw == null) return true
-  if (typeof raw === 'string') return Boolean(evalExpression(raw, data.value))
-  return true
+  return collapseFieldSetEnabled(props.schema.enableFieldSetStyle, data.value)
 })
 
 watch(
@@ -98,7 +97,11 @@ provideCollapseGroup({
 
 <template>
   <div
-    class="vamis-collapse-group w-full min-w-0 overflow-hidden rounded-md border divide-y"
+    class="vamis-collapse-group w-full min-w-0"
+    :class="{
+      'is-mobile': mobileUI,
+      'icon-position-right': props.schema.expandIconPosition === 'right',
+    }"
     :data-fieldset="enableFieldSetStyle ? 'true' : undefined"
   >
     <SchemaRenderer v-for="(node, i) in items" :key="collapseItemKey(node, i)" :schema="node" />
