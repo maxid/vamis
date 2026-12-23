@@ -225,6 +225,7 @@
   --code-dark-bg: #1e1e1e;
   /* Amis `_pagination.scss` 禁用页码写的是字面量 #ccc，不在色阶上。 */
   --pagination-disabled-color: #cccccc;
+  --app-breadcrumb-separator: #ccc;
 
   --gap-xs: 4px;
   --gap-sm: 8px;
@@ -13914,6 +13915,51 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
   color: var(--text-muted);
+}
+.vamis-app__breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  height: 30px;
+  line-height: 30px;
+  margin: 0;
+  padding: 0 0 0 var(--gap-md);
+  list-style: none;
+  font-size: var(--fontSizeSm);
+  border-bottom: 1px solid var(--border);
+}
+.vamis-app__breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+}
+.vamis-app__breadcrumb-item + .vamis-app__breadcrumb-item::before {
+  content: '/\00a0';
+  padding: 0 5px;
+  color: var(--app-breadcrumb-separator);
+}
+.vamis-app__breadcrumb-link {
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.vamis-app__breadcrumb-link:hover {
+  color: var(--primary);
+}
+.vamis-app__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+}
+.vamis-app__nav-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.vamis-app__nav-label {
+  min-width: 0;
 }
 
 .vamis-carousel {

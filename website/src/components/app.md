@@ -5,8 +5,8 @@ outline: deep
 
 # App 多页应用
 
-::: warning 实现进度 55% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`pages` 分组 / 相对 `url` 拼父级、`schema` 内嵌、`link` 外链、`visible: false` 不进菜单、`isDefaultPage` 当 404、`brandName` / `logo`、`header` / `asideBefore` / `asideAfter` / `footer`。缺 hash 路由、`keepPageHistory`、`schemaApi` / `api` 拉 pages、`redirect` / `rewrite`。
+::: info 实现进度 85% · 进行中
+已补齐并自验（2026-12-23）：`pages` 分组 / 相对 `url` 拼父级 / 无 url 生成 `/page-N`；`schema` 内嵌、`schemaApi` 单页远程（默认 `post` + `_replace=1`、envOverwrite / replaceText、加载 / 失败态）、`api` 拉 `pages`（`data.pages`，加载后可路由）、`:id` 参数路由（`${params.id}`，菜单自动隐藏）、`redirect` / `rewrite`、hash 路由 `#/path`（`hashchange` / `popstate`）与无 hash 回退首页 / 未知 hash 404 / `isDefaultPage`、`showBreadcrumb` / `showFullBreadcrumbPath` / `showBreadcrumbHomePath`、`brandName` / `logo` / 四个槽位、`init` 事件、`reload` / `setValue`（scope 注册 + defineExpose）。新增 core 3 + SDK 7 条。余：Amis Layout/AsideNav 像素皮肤（当前仍是既有 shadcn 壳，差异表）、`keepPageHistory`（Amis 6.13 App 无此字段，未接）、`themeCss`（全局）。
 :::
 
 用于实现多页应用，适合全屏模式；只做局部渲染请用 [Page](/components/page)。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -100,6 +100,40 @@ pages:
     redirect: /pageA
 ```
 
+## 路由与远程页面
+
+- **hash 路由**：点击菜单（或 `link` 之外的页面）走 `env.updateLocation('#/pageB')`，浏览器地址栏变 `#/pageB`；监听 `hashchange` / `popstate`，刷新 / 直接打开带 hash 的地址会进入对应页面。无 hash 时优先按当前 pathname 匹配，否则回到首个页面；显式 hash 未匹配且无 `isDefaultPage` 显示「页面不存在」，有 `isDefaultPage` 时显示自定义 404。
+- **参数路由**：`url: '/user/:id'`（含嵌套相对路径）匹配后向页面 schema 注入 `params: { id }`，可在页面 / 子组件中用 `${params.id}`；参数路由自动不出现在菜单（同 Amis `AppStore.navigations` 对含 `:` path 隐藏）。
+- **redirect / rewrite**：`redirect: '/new'` 命中后更新地址到目标（保持 hash 路由；外链走 `env.jumpTo`）；`rewrite: '/real'` 命中后渲染目标页面，但地址保持不变（菜单高亮仍按原地址）。
+- **远程页面**：`api` 响应 `json>data>pages`（兼容直接返回 `pages` 数组）替换页面树；`pages[].schemaApi` 拉单页 schema（默认 `post`，追加 `_replace=1`，对返回 schema 做 locale / 移动端 envOverwrite 与 replaceText），加载中显示占位，失败通知并显示错误。SDK / 自托管需在 `env.fetcher` 提供接口。
+- **面包屑**：默认显示（`showBreadcrumb: false` 关闭），高度 30 / 行高 30 / 字号 12 / 底边 1px，按页面树生成祖先 + 当前页，`showBreadcrumbHomePath` 默认注入首页，`showFullBreadcrumbPath` 显示完整祖先路径；点击祖先 / 首页按路由跳转。
+- **示例**（远程 / 参数 / 重定向用非活 YAML 表示，SDK 单测覆盖实际请求）：
+
+```yaml
+type: app
+api: /api/pages
+pages:
+  - label: 用户
+    children:
+      - label: 用户详情
+        url: user/:id
+        visible: false
+        schema:
+          type: page
+          body: 当前用户 ${params.id}
+  - label: 旧地址
+    url: /old
+    redirect: /new
+  - label: 新地址
+    url: /new
+    schemaApi:
+      method: post
+      url: /api/schema/page-new
+  - label: 别名
+    url: /alias
+    rewrite: /new
+```
+
 ## 属性说明
 
 - `type` 请配置成 `app`
@@ -135,13 +169,13 @@ pages:
 | type | `string` | `"app"` | 指定为 app 渲染器 |
 | pages | `Array` | | 页面树。第一层多为分组 |
 | pages[].label | `string` | | 菜单名称 |
-| pages[].icon | `string` | | 菜单图标（fa 字体未接） |
-| pages[].url | `string` | | 路由路径。非 `/` 打头时拼父级 |
+| pages[].icon | `string` | | 菜单图标（IconMark / Font Awesome） |
+| pages[].url | `string` | | 路由路径（hash `#/path` / pathname）；非 `/` 打头拼父级；支持 `/user/:id` 参数 |
 | pages[].schema | Schema | | 内嵌页面，通常是 `type: page` |
-| pages[].schemaApi | Api | | 远程拉页面。与 schema 二选一，尚未接入 |
+| pages[].schemaApi | Api | | 远程拉页面（默认 `post` + `_replace=1`），与 schema 二选一；已接入 |
 | pages[].link | `string` | | 外链菜单 |
-| pages[].redirect | `string` | | 命中后跳转，尚未接入 |
-| pages[].rewrite | `string` | | 改渲染其它路径，地址不变，尚未接入 |
+| pages[].redirect | `string` | | 命中后跳转目标（hash 路由 / 外链 env.jumpTo）；已接入 |
+| pages[].rewrite | `string` | | 渲染指定 path 的页面，地址不变；已接入 |
 | pages[].isDefaultPage | `boolean` | | 自定义 404，只认第一个 |
 | pages[].visible | `boolean` | | `false` 不出现在菜单 |
 | brandName | `string` | | 应用名称 |
@@ -150,24 +184,34 @@ pages:
 | asideBefore | Schema | | 菜单上方 |
 | asideAfter | Schema | | 菜单下方 |
 | footer | Schema | | 页脚 |
-| api | Api | | 远程拉 pages，尚未接入 |
+| api | Api | | 远程拉 pages（`data.pages`），加载后替换页面树；已接入 |
+| showBreadcrumb | `boolean` | `true` | 显示面包屑（AppBcn） |
+| showFullBreadcrumbPath | `boolean` | `false` | 显示祖先完整路径 |
+| showBreadcrumbHomePath | `boolean` | `true` | 面包屑首部注入首页 `/` |
+| name / id | `string` | | 注册到 scope，供动作 reload / setValue 按目标查找 |
 | className | `string` | | 打在宿主 `div.vamis-node` |
 
 ## 事件表
 
 | 事件名称 | 事件参数 | 说明 |
 |----------|----------|------|
-| init | - | 组件实例插入 DOM 时。尚未派发 |
+| init | - | 组件实例插入 DOM 时派发；`prevented` 时跳过 api 初始化拉取 |
 
 ## 动作表
 
 | 动作名称 | 动作配置 | 说明 |
 |----------|----------|------|
-| reload | - | 刷新。尚未接入 |
-| setValue | `value: object` | 更新数据。尚未接入 |
+| reload | - | 重新拉 api / schemaApi，可带额外数据 |
+| setValue | `value: object` | 合并（replace 由内部参数决定）到 App 数据域，并刷新远程页面 |
 
 ## 和 Amis 文档的差异
+
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 组装壳是 `div`，不用 landmark 标签。
-- 未接浏览器 hash 路由、`keepPageHistory`、`:id` 路由参数、`schemaApi` / `api`、`redirect` / `rewrite`。当前是菜单切内嵌 schema。
+- 生成壳是 `div`，不用 landmark 标签；当前是既有 shadcn 壳（白底卡片 + 左侧 13rem 栏 + 顶部品牌行），与 Amis `Layout` / `AsideNav`（整页固定 header/aside、深色侧栏、折叠钮）不是像素克隆，已在验证规格差异表登记（本次聚焦路由 / api / schemaApi / redirect / rewrite 功能对齐）。
+- **路由**：Amis App 依赖宿主 `env.isCurrentUrl` 的 pathname 匹配（hash 模式下由宿主转换）；本仓为可独立嵌入 / 文档预览，默认**读 hash `#/path`** 并优先于 pathname 匹配，同时兼容 pathname。无 hash 且 pathname 不匹配时回退首个页面（Amis 会 NotFound）；显式未知 hash 无 `isDefaultPage` 时显示「页面不存在」。文档 / Playground 预览宿主里多个 App 示例共用全局 hash，未匹配的示例回退自身首页，避免相互干扰。
+- **`api` / `schemaApi`**：Amis `api` 走 `fetchInitData`（返回 `json.data.pages`），`schemaApi` 走 `fetchSchema` 默认 `post` + `_replace=1`；Vamis 复用 `requestApi`（同样默认 `post` + `_replace=1` 追加、应用 `replaceText` / envOverwrite），错误通知 + 本地占位；未写 `schema` 且无 `schemaApi` 的页面渲染空 / 404。`api` 初次加载期间若已有本地 `pages` 先保留本地，远程返回后替换。
+- **`redirect` / `rewrite`**：Amis `env.jumpTo(redirect)` 整页跳转；Vamis hash 模式下用 `env.updateLocation('#目标', true)` 替换（外链仍 `env.jumpTo`）；rewrite 按 Amis `item.path === to` 精确找目标，渲染目标页面但地址不变、菜单按原命中路径高亮，目标不存在时显示页面不存在（Amis 保留上一个 schema 的边界行为更保守，Vamis 明确 404，记录差异）。重定向链最多 12 跳并防环。
+- **`:param` / 面包屑**：Amis `env.isCurrentUrl` 不解析 `:id`（由宿主路由）；Vamis 内建 `appMatchPath` 匹配并注入 `{ params }`，页面 schema 可 `${params.id}`；参数路由自动隐藏菜单。面包屑 Embeds 默认 `showBreadcrumb: true`，高度 / 行高 30、字号 12、斜杠分隔符 `/`，API 同 Amis `showFullBreadcrumbPath` / `showBreadcrumbHomePath`（默认 true，首项 `首页`）；父级分组无 path 时跳过（同 Amis 只收集有 path 的祖先）。
+- **图标**：Amis App 菜单 `icon` 用 `Icon`（Font Awesome / 内置）；Vamis 用 `IconMark` + `resolveIcon` 渲染（fa class / URL / SVG），无图标时不占位；`logo` 支持 URL / 路径，SVG 字符串暂未渲染（保留为文档差）。
+- **事件 / 动作**：`init` 在挂载后派发，可由 `preventDefault` 跳过初始化拉取；`reload` / `setValue` 通过 scope 注册 + `defineExpose`，主路径可用；`keepPageHistory` Amis 6.13 App 源码无此字段（文档提到的历史栈未在 6.13 实现），不新增非 Amis 行为。
