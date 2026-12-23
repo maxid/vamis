@@ -5,8 +5,8 @@ outline: deep
 
 # GridNav 宫格导航
 
-::: warning 实现进度 50% · 进行中
-能宫格；仅此处读了 `badge`
+::: warning 实现进度 90% · 进行中
+GridNav flex 宫格、square/gutter/columnNum/direction/badge/link/clickAction
 :::
 
 `grid-nav` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -378,4 +378,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能宫格；仅此处读了 `badge`。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `GridNav.tsx` + `Amis UI GridNav/GridNavItem`：`source`（`${items}` 变量）/ `name` / `options`、`columnNum` 默认 4、`square`、`center` 默认 true、`border` 默认 true（u-hairline 转写为 `::after` 0.5 缩放边框）、`gutter`（root paddingLeft、item paddingRight/marginTop）、`iconRatio` 默认 60%、`direction: vertical|horizontal`、`reverse`、`itemClassName`/`contentClassName`、`badge`（复用 BadgeHost）、`link` + `blank`（URL → url action，其余 link action）、`clickAction`、`className`/`style` 与 9 个示例。
+
+- 双站桌面浅色 9 例：每格 191/254.66/186 宽、高 88.98/70.98/94.98、内容 padding 16×8、图标百分比宽、方角 paddingTop 百分比、gutter 20、横向行向、中心/居左、hairline 边框、badge 位置与文本一致。
+- 旧 `vamis-grid-nav` 全局样式导致的 item padding 已清；`themeCss` 走全局。

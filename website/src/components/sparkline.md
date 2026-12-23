@@ -5,8 +5,8 @@ outline: deep
 
 # Sparkline 走势图
 
-::: warning 实现进度 45% · 进行中
-svg 折线精简
+::: warning 实现进度 92% · 进行中
+Sparkline 100×50 默认、走势/面积路径、clickAction/onEvent
 :::
 
 `sparkline` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -99,4 +99,7 @@ svg 折线精简
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：svg 折线精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `SparkLine.tsx` + `Amis UI SparkLine`：`value` / `name`（`{value,label}` 支持）、`width` 默认 100、`height` 默认 50、折线/面积 d 与 viewBox 算法、`stroke-width:1px`、info 线色与 10% 面积色、空数据 `placeholder`（默认 `<空>`）、`className` / `style`、`clickAction` 与 `click` onEvent（disabled 生效）。
+
+- 双站 3 例路径 d 字符串逐字符相同，根盒高度/行高/垂直对齐一致；面积色 Vamis 用 `color-mix(in srgb, var(--info) 10%, transparent)`，Amis 为 `rgba(0,123,255,.1)`（--info 全局色值差，见差异表）。
+- Vamis docs 的固定的 `placeholder` 文案与 Amis 相同；`themeCss` 走全局。

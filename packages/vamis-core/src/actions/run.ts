@@ -921,6 +921,8 @@ function registerBuiltinActions() {
   })
 
   registerAction('saveAs', async (action, ctx) => {
+    const target = action.componentId || action.componentName || action.target
+    if (target && (await runComponentAction(action, ctx))) return
     const data = actionData(action, ctx)
     const api = action.api
     const url = typeof api === 'string' ? filterTpl(api, data) : filterTpl(api?.url || '', data)
@@ -1078,9 +1080,13 @@ function registerBuiltinActions() {
     else ctx.overlay?.closeDrawer()
   })
   registerAction('next', async (action, ctx) => {
+    const target = action.componentId || action.componentName || action.target
+    if (target && (await runComponentAction(action, ctx))) return
     await navigateOverlay(1, action, ctx)
   })
   registerAction('prev', async (action, ctx) => {
+    const target = action.componentId || action.componentName || action.target
+    if (target && (await runComponentAction(action, ctx))) return
     await navigateOverlay(-1, action, ctx)
   })
   registerAction('cancel', async (_action, ctx) => {

@@ -37,7 +37,7 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
           body: [{ type: 'tpl', tpl: 'body' }],
         },
         { type: 'progress', value: 50, progressClassName: 'verify-progress' },
-        { type: 'qrcode', value: 'https://vamis.example/qr', qrcodeClassName: 'verify-qr' },
+        { type: 'qrcode', value: 'https://vamis.example/qr', qrcodeClassName: 'verify-qr', mode: 'svg' },
         { type: 'card2', bodyClassName: 'verify-card2', body: [{ type: 'tpl', tpl: 'card2' }] },
         { type: 'video', src: 'https://vamis.example/v.mp4', playerClassName: 'verify-video' },
       ],
@@ -48,7 +48,7 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
     expect(host.querySelector('.vamis-progress.verify-progress')).toBeTruthy()
     expect(host.querySelector('svg.verify-qr')).toBeTruthy()
     expect(host.querySelector('.verify-card2')).toBeTruthy()
-    expect(host.querySelector('[data-slot="video"].verify-video')).toBeTruthy()
+    expect(host.querySelector('.vamis-video__player.verify-video')).toBeTruthy()
   })
 
   it('applies timeline classes with per-item override priority', async () => {
@@ -68,7 +68,7 @@ describe('xxxClassName consumption (Amis 6.13.0 schema fields)', () => {
     expect(times[1]?.classList.contains('verify-time-override')).toBe(true)
     expect(times[1]?.classList.contains('verify-time')).toBe(false)
     expect(host.querySelectorAll('.vamis-timeline__title.verify-title')).toHaveLength(2)
-    expect(host.querySelectorAll('.vamis-timeline__detail.verify-detail')).toHaveLength(2)
+    expect(host.querySelectorAll('.vamis-timeline__detail-visible.verify-detail')).toHaveLength(2)
   })
 
   it('applies rating / checkboxes / radios / button-group-select option classes', async () => {

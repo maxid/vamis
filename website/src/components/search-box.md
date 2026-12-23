@@ -5,8 +5,8 @@ outline: deep
 
 # SearchBox 搜索框
 
-::: warning 实现进度 50% · 进行中
-能输入搜索；历史/增强未齐
+::: warning 实现进度 88% · 进行中
+SearchBox mini/enhance/clearable/立即搜索/loading/事件/动作/查询宿主/history
 :::
 
 `search-box` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -572,4 +572,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能输入搜索；历史/增强未齐。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `SearchBox.tsx` + `Amis UI SearchBox`：`name` 默认 keywords、`placeholder`、`mini`（折叠图标→展开输入+取消）、`enhance`、`clearable`、`searchImediately`（250ms 防抖）、`clearAndSubmit`、`loading`/`loadingOn`、`disabled`、`className`/`style`、`mobileUI`；`change`/`search`/`focus`/`blur` 事件（可 preventDefault）；Enter 搜索、ESC 无、清除按钮；动作 `clear` / `setValue`（componentId）；输入值与 `name` 写回 Form/CRUD/Page/Service 查询宿主（Page/Service 新 provide SearchQueryKey，CRUD reload；Page initApi 示例可刷新）；可选 `history`（localStorage key `amis:search_history`、limit 5、标签选择/单删/清空，Amis 6.13 renderer 未透传 history，Vamis 作为显式扩展）。
+
+- 双站桌面浅色 16 例：根 150×32（mini 30×32）、padding-left 8、14/21 字号行高、搜索按钮 34×31、图标 14×14 top 2px、enhance 主色按钮 34×32、输入 padding 0 2px、禁用底色 `#f7f8fa`/图标 `#b8babf`、placeholder `#b8babf` 全等；默认展开/禁用/加载/增强/清除/mini/CRUD/Service/立即搜索示例结构文案一致。
+- Vamis 文档基础/CRUD 示例的 `${&|json}` 输出包含 `__super/__prev` 内部域键（Amis 响应无内部键），属 Tpl debug 数据序列化差非 SearchBox 盒模型；CRUD/Service 与 Page initApi 查询均已接线。`themeCss` 走全局。

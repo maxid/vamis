@@ -5,8 +5,8 @@ outline: deep
 
 # Color 颜色
 
-::: warning 实现进度 50% · 进行中
-StaticValue 展示
+::: warning 实现进度 92% · 进行中
+ColorField 色块 + 值；对齐 Amis Color.tsx
 :::
 
 `color` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -102,4 +102,7 @@ List 的内容、Card 卡片的内容配置同上
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：StaticValue 展示。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Color.tsx`：`<i>` 16×16 色块（`box-shadow: 0 2px 4px rgba(0,0,0,.075)`，`vertical-align: middle`）+ 10px 间距值文本；`value` / `name` / 数据域、`defaultColor`、`showValue`（默认 true）、`className` / `style`。`ColorField` 行高 21px、14px 字号与 Amis 一致；Table / Form `static-color` 走同渲染器。
+
+- 双站桌面浅色 3 例实测：色块 16×16、颜色、10px 间距、字号/行高/阴影计算样式一致；Table 内值字号 Amis 12px vs Vamis 表格继承 14px（既有 Table 基础字号差）。
+- `popOverContainerSelector` 在 Amis 6.13.0 `Color.tsx` 仅列在文档属性表、源码未消费；Vamis 不新增。`themeCss` 走全局 CustomStyle 任务。

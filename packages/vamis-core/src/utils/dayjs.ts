@@ -26,6 +26,13 @@ import 'dayjs/locale/hi'
 import 'dayjs/locale/vi'
 import 'dayjs/locale/th'
 import 'dayjs/locale/id'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import utc from 'dayjs/plugin/utc'
+import timezone from 'dayjs/plugin/timezone'
+
+dayjs.extend(relativeTime)
+dayjs.extend(utc)
+dayjs.extend(timezone)
 
 export { dayjs, isDayjs, parseDate }
 export type { Dayjs, ParseDateOptions }

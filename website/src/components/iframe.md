@@ -5,8 +5,8 @@ outline: deep
 
 # iFrame
 
-::: warning 实现进度 55% · 进行中
-能嵌页
+::: warning 实现进度 90% · 进行中
+IFrame 原生属性/动态 src/父子通信/resize/事件/动作
 :::
 
 `iframe` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -204,4 +204,7 @@ window.parent.postMessage(
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能嵌页。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `IFrame.tsx`：`src`（模板 `${}` / URL 对象 / base64 data URL；非法 scheme 返回 `<p>iframe 地址不合法</p>`）、`width`/`height`（默认 100%，数字转 px，style 合并）、`name`/`allow`/`sandbox`/`referrerpolicy`/`frameBorder`/`className`/`style`；iframe ref 注册 scoped 组件 `reload`/`receive`；load 后向子页 `postMessage({type:"amis:init",data})`，data 变化发 `amis:update`，`receive` 发 `amis:receive`，`amis:resize` 更新宽高；监听 window message 解析 `amis:xxx` 并合并数据触发 `onEvent`（优先、可 preventDefault）与旧 `events[type]` 动作。
+
+- 双站桌面浅色 2 例 iframe 盒 764×300、width/height、frameBorder 0、无边框样式一致；Amis src 指向 Amis 仓库地址、Vamis 指向 github.com/maxid/vamis（Vamis 文档品牌 URL），iframe 背景透明与 Amis 一致。
+- HTTPS 页内嵌 http 地址的 `Iframe.invalidProtocol` 提示按源码保留；GitHub frame-ancestors 拒绝为外部站点 CSP（两端相同）；`themeCss` 走全局。

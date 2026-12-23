@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import {
   SchemaRenderer,
   asArray,
@@ -28,6 +28,7 @@ import { cn } from '@vamis/ui'
 import Remark from './rest/Remark.vue'
 import Spinner from './Spinner.vue'
 import PullRefresh from './PullRefresh.vue'
+import { SearchQueryKey } from './data/queryHost'
 import { provideActionLoading } from '../actionLoadingContext'
 
 const DEFAULT_ASIDE_MIN = 160
@@ -293,6 +294,7 @@ const pageApi = {
   setData,
 }
 
+provide(SearchQueryKey, (extra: PlainObject) => reload(extra))
 scoped?.register(pageApi)
 
 function onResizeMove(event: MouseEvent) {

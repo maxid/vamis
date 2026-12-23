@@ -5,8 +5,8 @@ outline: deep
 
 # Slider 滑动条
 
-::: warning 实现进度 45% · 进行中
-展示型滑条精简
+::: warning 实现进度 90% · 进行中
+Slider DOM/盒模型顺序、桌面 60% + 两侧弹性、375 滑动事件
 :::
 
 `slider` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -107,4 +107,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：展示型滑条精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Slider.tsx` + `Amis UI Slider`：桌面顺序 Body(width bodyWidth 默认 60%) → Left(flex:1) → Right(flex:1)，移除旧 Card 皮肤；移动端（schema/env mobileUI 或 ≤768px）Left → Body → Right，宽度 0%↔(100-bodyWidth)/2% 过渡；拖动超过 10px 切换、点击外部收起并派发 `leftShow`/`leftHide`/`rightShow`/`rightHide`；`canSwitch`、`bodyWidth`、`left`/`right`/`body` SchemaNode、`className` / `style`。
+
+- 双站桌面浅色 1 例（CRUD List 行内 5 行）盒模型：根 723×32、body 60%、左右各 flex:1（144.59/144.61）逐项一致；移动端交互见 SDK 回归（左右 20% 开合与事件）。
+- `themeCss` 走全局。

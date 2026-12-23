@@ -5,8 +5,8 @@ outline: deep
 
 # Property 属性表
 
-::: warning 实现进度 50% · 进行中
-能出 label/content
+::: warning 实现进度 95% · 进行中
+Property 表格/简易模式、跨列/换行、样式对象、Schema 内容、source
 :::
 
 `property` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -391,4 +391,7 @@ items 里的属性还支持 `visibleOn` 和 `hiddenOn` 表达式，能隐藏部�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能出 label/content。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Property.tsx`：`title` / `titleStyle`、`column` 默认 3、`mode: table|simple`、`separator` 默认 `": "`、`items` / `source`（`${items}` 变量）、`labelStyle` / `contentStyle`（支持模板值）与 `span` 跨列、`visibleOn` / `hiddenOn` 过滤、label/content 支持字符串模板或任意 SchemaNode（tpl/icon/image 等）、`className` / `style`。行分配算法按源码 prepareRows 逐字移植（含放不下换行）。
+
+- 双站桌面浅色 9 例逐行对齐：表格边框/内边距/表头与标签底色/字重一致，简易模式无边框，跨列（含 colSpan=span*2-1 与 simple colSpan=span）及两列换行一致。
+- `visibleOn: "data.cpu > 1"` 示例在两端均未命中（公式域无 `data` 别名），隐藏行为一致；`themeCss` 走全局。

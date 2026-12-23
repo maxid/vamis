@@ -534,7 +534,17 @@ export async function requestApi(
   }
 
   if (built.mockResponse) {
-    const raw = built.mockResponse?.data ?? built.mockResponse
+    const mock = built.mockResponse
+    if (mock && typeof mock === 'object' && !Array.isArray(mock) && ('status' in mock || 'data' in mock)) {
+      const inner = (mock as PlainObject).data
+      // Amis 文档里 mockResponse 有两种写法：裸数据 / 完整响应 {status,data}；
+      // 若 data 自身还是 {status,data} 的响应体（既有写法）则解一层。
+      if (inner && typeof inner === 'object' && !Array.isArray(inner) && 'status' in inner) {
+        return finalize(inner, built, ctx)
+      }
+      return finalize(mock, built, ctx)
+    }
+    const raw = mock?.data ?? mock
     return finalize(raw, built, ctx)
   }
 
@@ -593,7 +603,7 @@ async function finalize(raw: unknown, api: ApiObject, ctx: ApiContext): Promise<
   }
   return {
     skipped: false,
-    ok: payload.ok !== false && (payload.status === 0 || payload.status === 200),
+    ok: payload.status === 200 || (payload.ok !== false && payload.status === 0),
     payload,
     data: payload.data,
     replaceData: !!api.replaceData,

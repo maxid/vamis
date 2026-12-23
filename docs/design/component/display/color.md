@@ -1,6 +1,6 @@
 # Color 颜色展示 · `color` 设计
 
-> 状态：**进行中 50%** · 复杂度：**S 轻**
+> 状态：**进行中 92%** · 复杂度：**S 轻**
 > 文档：[在线 API 手册](/components/color) · Amis：`/zh-CN/components/color`
 > 盘点日期：2026-11-18。本文是研发设计文档。
 

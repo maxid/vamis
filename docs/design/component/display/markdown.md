@@ -1,6 +1,6 @@
 # Markdown 渲染 · `markdown` 设计
 
-> 状态：**进行中 45%** · 复杂度：**M 中**
+> 状态：**进行中 88%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/markdown) · Amis：`/zh-CN/components/markdown`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 

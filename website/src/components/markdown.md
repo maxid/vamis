@@ -5,8 +5,8 @@ outline: deep
 
 # Markdown 渲染
 
-::: warning 实现进度 45% · 进行中
-已注册；远程 `src` 按 `isApiOutdated` 拉。渲染库精简
+::: warning 实现进度 88% · 进行中
+Markdown markdown-it + html5 video/audio + options/src/katex hook
 :::
 
 `markdown` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -139,4 +139,7 @@ markdown 中的 `$` 或 `$$` 包裹的内容就能以公式展现，比如 `$\sq
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册；远程 `src` 按 `isApiOutdated` 拉。渲染库精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现：对齐 Amis 6.13.0 `Markdown.tsx` + `Amis UI Markdown`：markdown-it@14（与 Amis 同库）渲染 `value`/`name`/`src`（API 字符串或 `{data}`，isApiOutdated 重拉）、默认 `linkify:true`、`options` 透传 `html/breaks/linkify` 等；移植 markdown-it-html5-media 的 `![text](*.mp4/.mp3)` → `<video>/<audio controls>` 输出（含 fallback 文案）；`className`/`style`；宿主加载 katex + renderMathInElement 后调用 `$`/`$$` 定界符渲染。
+
+- 双站桌面浅色 5 例中 markdown-it HTML 输出逐字符相同（h1/p/strong/h2、html:true/breaks、linkify:false）。
+- 排版差：Amis 文档站全局加载 github-markdown-css（markdown-body 16/24、#1f2328、h1 32/40、h2 24/30、文档站 h1/h2 padding-top 35 + margin-bottom 35、无底边框）且站内加载了 KaTeX；Vamis 组件已内置与 Amis 文档站实测一致的 markdown-body 浅色排版，但 KaTeX 需宿主自行引入（Amis 文档亦如此说明），故 latex 示例 Vamis 显示原文；深色 markdown-body 文字色差见差异表。
