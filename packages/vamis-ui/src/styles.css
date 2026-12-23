@@ -551,6 +551,8 @@
   /* Amis `_properties.scss` `--affix-offset-*`：宿主可抬吸顶/贴底偏移。 */
   --affix-offset-top: 0px;
   --affix-offset-bottom: 0px;
+  /* Amis `--AnchorNav-links-container-borderRight` 固定色（不跟主题色阶）。 */
+  --anchor-nav-links-border: #d3dae0;
   /* Amis $zindex-* 阶梯。浮层 Teleport 到 body 后仍吃 :root。 */
   --z-dropdown: 1000;
   --z-sticky: 900;
@@ -2698,50 +2700,251 @@
 }
 
 /*
-  Amis Collapse `media-breakpoint-down(sm)` = max-width 767px：去边框、底部分割线、箭头 float right。
+  Collapse / collapse-group：对齐 Amis 6.13.0 `_collapse.scss` / `_collapse-group.scss` / `_form.scss`
+  的 cxd 盒子（Token 只引用 --colors-* / --borders-radius-*，不写主题色值）。
+  组内每个面板是 SchemaRenderer 的 div.vamis-node > div.vamis-collapse，边角规则要穿过这层包装；
+  移动端 `@media (max-width: 767px)` 与 UI `is-mobile` 是两套来源（env.mobileUI），分别照抄。
+*/
+.vamis-collapse-group {
+  background: transparent;
+}
+.vamis-collapse-group > .vamis-node {
+  min-width: 0;
+}
+.vamis-collapse {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--colors-neutral-line-8);
+  border-radius: var(--borders-radius-3);
+  background: transparent;
+  line-height: 20px;
+  overflow: visible;
+}
+.vamis-collapse__header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--colors-neutral-fill-10);
+  color: var(--colors-neutral-text-2);
+  font-family: inherit;
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightNormal);
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  appearance: none;
+}
+.vamis-collapse__header:hover {
+  background: var(--colors-neutral-fill-9);
+  color: var(--colors-neutral-text-2);
+}
+.vamis-collapse.is-disabled > .vamis-collapse__header,
+.vamis-collapse__header:disabled {
+  cursor: not-allowed;
+  user-select: none;
+  color: var(--colors-neutral-text-6);
+  background: var(--colors-neutral-fill-10);
+}
+.vamis-collapse__arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  color: var(--colors-neutral-text-5);
+}
+.vamis-collapse.is-disabled .vamis-collapse__arrow {
+  color: var(--colors-neutral-text-6);
+}
+.vamis-collapse__arrow--custom {
+  margin-right: var(--gap-xs);
+  color: inherit;
+}
+.vamis-collapse.is-active .vamis-collapse__arrow--custom > .vamis-node {
+  transform: rotate(90deg);
+}
+.vamis-collapse__arrow svg {
+  width: 10px;
+  height: 10px;
+}
+.vamis-collapse__title {
+  display: block;
+  min-width: 0;
+  line-height: 1.5;
+}
+.vamis-collapse__wrapper {
+  overflow: visible;
+  transition: height var(--animation-duration) ease;
+}
+.vamis-collapse__wrapper.is-collapsed {
+  height: 0;
+  overflow: hidden;
+}
+.vamis-collapse__body {
+  padding: 0;
+  background: transparent;
+}
+.vamis-collapse__content {
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--colors-neutral-fill-11);
+  color: var(--colors-neutral-text-2);
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightNormal);
+  line-height: 1.5;
+}
+
+/* Amis `_collapse-group.scss`：首尾面板与标题/内容圆角、中间面板去底边。 */
+.vamis-collapse-group > .vamis-node > .vamis-collapse {
+  border-radius: 0;
+}
+.vamis-collapse-group > .vamis-node:first-child > .vamis-collapse {
+  border-radius: 4px 4px 0 0;
+}
+.vamis-collapse-group > .vamis-node:first-child > .vamis-collapse > .vamis-collapse__header {
+  border-radius: 4px 4px 0 0;
+}
+.vamis-collapse-group > .vamis-node:last-child > .vamis-collapse {
+  border-radius: 0 0 4px 4px;
+}
+.vamis-collapse-group > .vamis-node:last-child > .vamis-collapse > .vamis-collapse__header {
+  border-radius: 0 0 4px 4px;
+}
+.vamis-collapse-group
+  > .vamis-node:last-child
+  > .vamis-collapse
+  > .vamis-collapse__wrapper
+  > .vamis-collapse__body
+  > .vamis-collapse__content {
+  border-radius: 0 0 4px 4px;
+}
+.vamis-collapse-group > .vamis-node:first-child:last-child > .vamis-collapse {
+  border-radius: 4px;
+}
+.vamis-collapse-group
+  > .vamis-node:first-child:last-child
+  > .vamis-collapse
+  > .vamis-collapse__header {
+  border-radius: 4px;
+}
+.vamis-collapse-group
+  > .vamis-node:last-child
+  > .vamis-collapse.is-active
+  > .vamis-collapse__header {
+  border-radius: 0;
+}
+.vamis-collapse-group
+  > .vamis-node:not(:last-child)
+  > .vamis-collapse:not(.is-mobile) {
+  border-bottom: none;
+}
+
+/* Amis `.Form .Collapse`（FieldSet 皮肤）与 `.Collapse-fieldset--disabled` 恢复基础皮肤。 */
+.vamis-collapse--fieldset {
+  border: none;
+}
+.vamis-collapse--fieldset > .vamis-collapse__header {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-direction: row-reverse;
+  width: auto;
+  border-radius: 0;
+  background: var(--colors-neutral-text-11);
+}
+.vamis-collapse--fieldset
+  > .vamis-collapse__wrapper
+  > .vamis-collapse__body
+  > .vamis-collapse__content {
+  padding: 0;
+}
+
+/* Amis UI `Collapse.is-mobile`：env.mobileUI 驱动的样式，不依赖视口宽度。 */
+.vamis-collapse.is-mobile {
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+.vamis-collapse.is-mobile:last-child {
+  border-bottom: none;
+}
+.vamis-collapse.is-mobile .vamis-collapse__arrow {
+  margin-right: -18px;
+  margin-left: auto;
+  order: 2;
+  align-self: flex-start;
+  float: right;
+  margin-top: 2px;
+}
+.vamis-collapse.is-mobile .vamis-collapse__content {
+  padding-left: 0;
+  padding-right: 0;
+}
+.vamis-collapse__header.is-mobile {
+  position: relative;
+  padding-left: 0;
+  border-radius: 0 !important;
+  background: none;
+}
+.vamis-collapse__header.is-mobile:hover {
+  background: none;
+}
+.vamis-collapse-group.icon-position-right .vamis-collapse__arrow {
+  order: 2;
+  align-self: flex-start;
+  margin-left: auto;
+  margin-right: 0;
+}
+.vamis-collapse__header.is-icon-right .vamis-collapse__arrow {
+  order: 2;
+  align-self: flex-start;
+  margin-left: auto;
+  margin-right: 0;
+}
+.vamis-collapse-group.is-mobile.icon-position-right .vamis-collapse__arrow {
+  margin-right: -18px;
+}
+/* FieldSet 的 `.Form .Collapse-header` 权重高于 `.is-mobile`（Amis 同为白底、row-reverse 保持箭头在右）。 */
+.vamis-collapse--fieldset > .vamis-collapse__header.is-mobile {
+  background: var(--colors-neutral-text-11);
+}
+.vamis-collapse--fieldset > .vamis-collapse__header .vamis-collapse__arrow {
+  order: 0;
+  align-self: center;
+  margin-left: 0;
+}
+.vamis-collapse--fieldset.is-mobile > .vamis-collapse__header .vamis-collapse__arrow {
+  margin-right: -18px;
+}
+
+/*
+  Amis Collapse `media-breakpoint-down(sm)` = max-width 767px：去边框、底部分割线、箭头靠右。
   对照「移动」375 和 helper `m:` 都落在这档。不要用 Tailwind sm 640。
 */
 @media (max-width: 767px) {
-  .vamis-collapse-group {
-    overflow: visible;
-    border-width: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-  .vamis-collapse-group > .vamis-node {
-    border-top-width: 0;
-  }
   .vamis-collapse {
     position: relative;
-    overflow: visible;
     border: none;
-    border-radius: 0;
-    background: transparent;
+    margin-bottom: 16px;
   }
-  .vamis-collapse::after {
+  .vamis-collapse::before {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
+    box-sizing: border-box;
     pointer-events: none;
     content: "";
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--colors-neutral-line-8);
     transform: scaleY(0.5);
-  }
-  .vamis-collapse__header {
-    padding-left: 0;
-    background: none;
-    flex-direction: row;
-  }
-  .vamis-collapse__arrow {
-    order: 2;
-    margin-left: auto;
-    margin-right: 0;
-  }
-  .vamis-collapse__body {
-    border-top: none;
-    padding-left: 0;
-    padding-right: 0;
   }
 }
 
@@ -11057,6 +11260,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 [data-vamis-divider][data-dir='horizontal'] {
   position: relative;
   height: 2px;
+  border: none;
   border-bottom: 1px solid var(--border);
   transform-origin: 0 center;
   clear: both;
@@ -11067,6 +11271,7 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
 [data-vamis-divider][data-dir='vertical'] {
   display: inline-block;
   height: 30px;
+  border: none;
   border-left: 1px solid var(--border);
   transform-origin: center bottom;
 }
@@ -11101,6 +11306,13 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   line-height: 1;
   color: var(--foreground);
   box-sizing: border-box;
+}
+/* 对齐 Amis `_divider.scss` 移动端 `@media (max-width: 767px) .Divider { transform: scaleY(0.5) }`。
+   写在无媒体查询规则之后：行内 rotate 仍优先（Amis 同为内联 transform 覆盖 CSS 规则）。 */
+@media (max-width: 767px) {
+  [data-vamis-divider] {
+    transform: scaleY(0.5);
+  }
 }
 
 /* ---- Grid.vue（原组件内 <style scoped>，2026-11 迁入） ----
@@ -14140,34 +14352,143 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   }
 }
 
-.vamis-anchor-nav__link {
-  padding: var(--gap-xs) var(--gap-base);
-  font: inherit;
-  font-size: var(--fontSizeBase);
-  line-height: var(--lineHeightBase);
-  color: var(--text-color);
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius);
-  cursor: pointer;
+.vamis-anchor-nav {
+  --anchor-nav-links-width: 140px;
+  --anchor-nav-active-border: var(--primary);
+  display: flex;
+  min-height: 400px;
+  min-width: 0;
 }
-.vamis-anchor-nav__link:hover {
-  background: var(--select-option-hover-bg);
-}
-.vamis-anchor-nav__link.is-active,
-.vamis-anchor-nav__link.is-active:hover {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-.vamis-anchor-nav__title {
+.vamis-anchor-nav__links {
+  box-sizing: border-box;
   margin: 0;
-  font-size: var(--fontSizeBase);
-  font-weight: var(--fontWeightMd);
-  line-height: var(--lineHeightBase);
-  color: var(--text-color);
+  padding: 0;
+  list-style: none;
 }
-
+.vamis-anchor-nav--vertical .vamis-anchor-nav__links {
+  width: var(--anchor-nav-links-width);
+  border: none;
+  border-left: 2px solid var(--anchor-nav-links-border);
+  padding-bottom: 20px;
+  position: sticky;
+  top: var(--affix-offset-top);
+  height: fit-content;
+  max-height: 100%;
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link {
+  position: relative;
+  display: block;
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link.is-child {
+  margin-left: 16px;
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link > a {
+  display: block;
+  border: 1px solid transparent;
+  border-width: 0 0 0 2px;
+  color: var(--text-color);
+  padding: 0 8px 0 10px;
+  font-size: var(--fontSizeSm);
+  outline: none;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  margin: 0 0 0 -2px;
+  height: 32px;
+  line-height: 32px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: var(--anchor-nav-links-width);
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link > a:hover {
+  color: var(--primary);
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link > a:active {
+  color: var(--colors-brand-4);
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link.is-active > a {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link.is-active > a:hover {
+  color: var(--colors-brand-6);
+  border-color: var(--colors-brand-6);
+}
+.vamis-anchor-nav--vertical .vamis-anchor-nav__link.is-active > a:active {
+  color: var(--colors-brand-4);
+  border-color: var(--colors-brand-4);
+}
+.vamis-anchor-nav--horizontal {
+  flex-direction: column;
+}
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__links {
+  user-select: none;
+  border: none;
+  border-bottom: 1px solid var(--colors-neutral-line-8);
+  position: sticky;
+  top: var(--affix-offset-top);
+  z-index: 1;
+  background-color: var(--colors-neutral-fill-11);
+}
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link {
+  margin-bottom: -1px;
+  display: inline-block;
+  position: relative;
+}
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link > a {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: var(--anchor-nav-links-width);
+  font-size: var(--fontSizeBase);
+  outline: 0;
+  border: 1px solid transparent;
+  border-width: 0 0 2px 0;
+  border-top-left-radius: var(--borders-radius-3);
+  border-top-right-radius: var(--borders-radius-3);
+  color: var(--text-color);
+  margin: 0 3px 0 0;
+  padding: 8px 12px;
+  text-decoration: none;
+  cursor: pointer;
+  display: block;
+}
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link:last-child > a {
+  margin: 0;
+}
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link > a:hover,
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link > a:focus {
+  color: var(--primary);
+  background: transparent;
+  border-color: transparent;
+}
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link.is-active > a,
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link.is-active > a:hover,
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__link.is-active > a:focus {
+  font-size: var(--fontSizeBase);
+  border-width: 0 0 2px 0;
+  border-color: var(--primary);
+  color: var(--primary);
+  background: transparent;
+}
+.vamis-anchor-nav__sections {
+  border: none;
+  flex-grow: 1;
+  overflow: auto;
+  scroll-behavior: smooth;
+  background: var(--colors-neutral-fill-11);
+  position: relative;
+  min-width: 0;
+}
+.vamis-anchor-nav__sections > .vamis-anchor-nav__section {
+  display: block;
+  padding: var(--gap-base);
+  scroll-margin: var(--affix-offset-top);
+}
+.vamis-anchor-nav--horizontal .vamis-anchor-nav__sections > .vamis-anchor-nav__section {
+  scroll-margin: calc(var(--affix-offset-top) + 50px);
+}
 .vamis-property__title {
   font-size: var(--fontSizeLg);
   font-weight: var(--fontWeightMd);
@@ -15869,13 +16190,6 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--icon-hover-color);
 }
 
-.vamis-collapse {
-  background: var(--card);
-}
-.vamis-collapse__arrow {
-  color: var(--text-muted);
-}
-
 .vamis-monaco {
   background: var(--background);
 }
@@ -15907,12 +16221,6 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--text-muted);
   border: 1px dashed var(--border);
   border-radius: var(--borderRadiusMd);
-}
-
-@media (max-width: 767px) {
-  .vamis-collapse {
-    background: transparent;
-  }
 }
 
 /* ---- 皮肤迁出模板（2026-11 第九刀） ---- */
@@ -16154,18 +16462,8 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   color: var(--text-color);
 }
 
-.vamis-collapse-group {
-  background: var(--card);
-}
-
 .vamis-mapping__placeholder {
   color: var(--text-muted);
-}
-
-@media (max-width: 767px) {
-  .vamis-collapse-group {
-    background: transparent;
-  }
 }
 
 /* ---- 皮肤迁出模板（2026-11 第十二刀） ---- */

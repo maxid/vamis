@@ -5,8 +5,8 @@ outline: deep
 
 # Collapse 折叠器
 
-::: warning 实现进度 70% · 进行中
-主路径可交互（未逐章节两站核完，不进 80%）：`activeKey` / 手风琴 / 禁用 / `showArrow` / 图标位置 / `change` 事件；D7 `expand` / `collapse` 组件动作已接（共享 RendererApi + 统一动作入口）。Form 里 `enableFieldSetStyle` 只切 class。缺 `mountOnEnter` / `unmountOnExit`、FieldSet 像素级。
+::: info 实现进度 85% · 进行中
+逐章节双站核过：`activeKey` / 手风琴 / 禁用 / `showArrow` / 图标位置 / 自定义图标 / 嵌套 / `change` + `expand` / `collapse` 事件、`expand` / `collapse` 组件动作、`mountOnEnter` / `unmountOnExit`、0.2s 高度过渡、`enableFieldSetStyle`（含表达式）与 Form 内 FieldSet 皮肤。cxd 盒子（header 53 / 16px padding / fill-10、content 16 / 12px / 18、箭头 16×16 内 10×10、圆角 4 / dark 2、组首尾圆角、移动端 hairline 与 `is-mobile`）与 Amis 6.13.0 对齐；桌面 / 375 × 浅 / 深双站截图与计算样式见 [验证规格](../../../docs/superpowers/specs/component/layout/2026-12-23-longtail-collapse-divider-verify.md)。余：`themeCss` 走全局任务；Amis 未文档化的 `size` / `headerPosition` / `collapseHeader` 未接。
 :::
 
 一组可展开的面板。对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -32,6 +32,10 @@ body:
     key: "2"
     header: 标题2
     body: 这里是内容2
+  - type: collapse
+    key: "3"
+    header: 标题3
+    body: 这里是内容3
 ```
 
 ## 手风琴模式
@@ -90,6 +94,12 @@ body:
       "key": "2",
       "header": "标题2",
       "body": "这里是内容2"
+    },
+    {
+      "type": "collapse",
+      "key": "3",
+      "header": "标题3",
+      "body": "这里是内容3"
     }
   ]
 }
@@ -116,6 +126,12 @@ body:
       "key": "2",
       "header": "标题2",
       "body": "这里是内容2"
+    },
+    {
+      "type": "collapse",
+      "key": "3",
+      "header": "标题3",
+      "body": "这里是内容3"
     }
   ]
 }
@@ -204,44 +220,6 @@ body:
 }
 ```
 
-## 类 FieldSet 样式
-
-当 Collapse 在 Form 里时，`enableFieldSetStyle` 默认 `true`，走接近 [FieldSet](/components/form/fieldset) 的标题密度。可以绑表达式关掉。
-
-```schema: scope="body"
-{
-  "type": "form",
-  "body": [
-    {
-      "type": "switch",
-      "name": "enableFieldSetStyle",
-      "label": "切换展示方式",
-      "mode": "horizontal",
-      "value": true
-    },
-    {
-      "type": "collapse-group",
-      "activeKey": ["1"],
-      "enableFieldSetStyle": "${enableFieldSetStyle}",
-      "body": [
-        {
-          "type": "collapse",
-          "key": "1",
-          "header": "标题1",
-          "body": "这里是内容1"
-        },
-        {
-          "type": "collapse",
-          "key": "2",
-          "header": "标题2",
-          "body": "这里是内容2"
-        }
-      ]
-    }
-  ]
-}
-```
-
 ## 类FieldSet样式
 
 当Collapse组件作为Form组件的子元素时，`enableFieldSetStyle`属性可以控制Collapse组件样式风格，开启后转换为类似[FieldSet组件](./form/fieldset)的样式，默认开启。
@@ -283,6 +261,39 @@ body:
           "body": "这里是内容3"
         }
       ]
+    }
+  ]
+}
+```
+
+## 挂载与卸载
+
+`mountOnEnter: true` 时首次展开才挂载内容（之后保持挂载）；`unmountOnExit: true` 时每次折叠都销毁内容。默认两者 `false`：折叠但预挂载。展开 / 收起有 0.2s 高度过渡（对齐 Amis `Collapse` 的 Transition 300ms 状态机与 `--animation-duration: 0.2s` 的 CSS 过渡）。Amis 文档没有这两个属性的活示例，以下示例按 Amis 源码 `Collapse.tsx` / `Amis UI Collapse.tsx` 语义补齐：
+
+```schema: scope="body"
+{
+  "type": "collapse-group",
+  "body": [
+    {
+      "type": "collapse",
+      "key": "lazy",
+      "header": "mountOnEnter：首次展开才挂载",
+      "mountOnEnter": true,
+      "body": {
+        "type": "tpl",
+        "tpl": "首次展开前内容不在 DOM 中"
+      }
+    },
+    {
+      "type": "collapse",
+      "key": "exit",
+      "header": "unmountOnExit：折叠即卸载",
+      "unmountOnExit": true,
+      "active": true,
+      "body": {
+        "type": "tpl",
+        "tpl": "折叠后内容被销毁，再展开重新挂载"
+      }
     }
   ]
 }
@@ -363,6 +374,9 @@ body:
 | `expandIcon` | SchemaNode | | 覆盖组上的图标 |
 | `headingClassName` | `string` | | 标题栏 class |
 | `bodyClassName` | `string` | | 内容区 class |
+| `mountOnEnter` | `boolean` | `false` | 首次展开才挂载内容 |
+| `unmountOnExit` | `boolean` | `false` | 折叠后销毁内容 |
+| `enableFieldSetStyle` | `boolean` / 表达式 | `true` | 单独使用时在 Form 内是否走 FieldSet 皮肤（组上同名字段由组传入） |
 | `onEvent` | `object` | | 见事件表 |
 
 ## Collapse 事件表
@@ -461,8 +475,13 @@ body:
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 不搬 `.cxd-Collapse` 前缀；标题行高和箭头用 token / 工具类近似。
-- `enableFieldSetStyle` 只加 `data-fieldset`，不是完整 FieldSet 皮肤。
-- `mountOnEnter` / `unmountOnExit` / `size` / `headerPosition` 未接。
+- 不搬 `.cxd-Collapse` 前缀；盒子用 cxd token 转写：header padding 16、行高 21、bg fill-10、hover fill-9；content padding 16、12px/18px、bg fill-11；箭头 16×16 内 10×10 neutral-text-5；圆角 4px（dark 2px），组首尾 4px；`is-mobile` 规则与 `<=767px` hairline 两套来源分别照抄。
+- 结构差异（无可见像素差）：Amis header 是 `div`（`display:block`，箭头 inline-flex），Vamis 用 `<button>` + flex；标题在 Vamis 是 21px 高的 flex item、Amis 是 inline span（内容盒 16px），文本基线 / 位置一致。Arrow 在 Vamis 旋转 svg，Amis 旋转外层 `.Collapse-arrow`，中心位置和 10×10 字形一致（亚像素 x 差 0.5px 来自 Amis inline-flex baseline 取整）；自定义图标同样随展开旋转 90°、继承 header 色、`margin-right:4px`。
+- 深色主题：Amis dark header `#151c26` / content `#070d14` / border `#5c6066` / arrow `#d4d6d9`，Vamis 用全局 dark token（`--colors-neutral-fill-10/11` / `--colors-neutral-line-8` / `--colors-neutral-text-5`）→ `#202b3a` / `#182230` / `#46536a` / `#9aa6b4`，属全局深色色阶差；浅色值全等。
+- 移动端：Amis 用 `env.mobileUI` 的 `.is-mobile` 类与 `@media (max-width:767px)` 两套（Vamis 同样加 `.is-mobile` 类）；375 下 Vamis 文档壳左右各 16px（内容 311）vs Amis 365（内容 333），组件内部高度 / padding / 字号 / 箭头位置一致，宽度差来自全局文档壳。
+- `enableFieldSetStyle`：已在 Form 内按 `.vamis-form` DOM 祖先检测（Teleport 到 body 的 Dialog 内不会误套 FieldSet），支持表达式随切换实时生效；开关关闭恢复基础边框 / fill-10 header / content 16 padding / 基础箭头布局。`themeCss` 走全局任务，本页未接。
+- `size` / `headerPosition` / `collapseHeader` 是 Amis 源码里存在但文档属性表未列出的字段，Vamis 未消费（`size` 在 Amis SCSS 无对应皮肤，`headerPosition` 会产生标题置底布局）；已登记差异，不冒称 100%。
+- `mountOnEnter` / `unmountOnExit` / 0.2s 展开收起过渡按 Amis `Collapse.tsx` + `Amis UI Collapse.tsx` 源码语义补齐（文档无示例），Vamis 文档补了挂载示例并注明来源；初始 `unmountOnExit` / `mountOnEnter` 的默认挂载语义一致。
 - Amis 文档的 Collapse 页没有动作表 / 动作示例；源码 `Collapse.doAction` 支持 `expand` / `collapse`，Vamis 对齐并补了本页动作表与活示例（有 Amis 源码依据）。
 - Amis 源码还会派发 `expand` / `collapse` 事件但文档事件表未列；Vamis 按源码一并派发，并在本页事件表注明。
+- 示例级对标：Amis 文档 10 个 schema 示例（基本 / 手风琴 / 自定义图标 / 图标位置 / 嵌套 / 禁用 / 隐藏图标 / FieldSet / 两个 change）在 Vamis 均有对应；Vamis 额外补「挂载与卸载」与「动作表」示例，插件性差异已记录。

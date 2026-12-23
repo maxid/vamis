@@ -3,6 +3,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
+  collapseBodyMounted,
+  collapseFieldSetEnabled,
   collapseItemKey,
   normalizeActiveKeys,
   standaloneCollapsed,
@@ -72,5 +74,40 @@ describe('toggleCollapse', () => {
   it('accordion opens one and clears the rest', () => {
     expect(toggleCollapse(['1'], '2', true)).toEqual({ activeKeys: ['2'], collapsed: false })
     expect(toggleCollapse(['1'], '1', true)).toEqual({ activeKeys: [], collapsed: true })
+  })
+})
+
+describe('collapseBodyMounted', () => {
+  it('keeps body rendered while open or leaving', () => {
+    expect(collapseBodyMounted(true, false, false, false)).toBe(true)
+    expect(collapseBodyMounted(false, true, true, false, true)).toBe(true)
+  })
+
+  it('defaults to pre-rendering the collapsed body', () => {
+    expect(collapseBodyMounted(false, false, false, false)).toBe(true)
+  })
+
+  it('delays mountOnEnter until the first open', () => {
+    expect(collapseBodyMounted(false, true, false, false)).toBe(false)
+    expect(collapseBodyMounted(false, true, false, true)).toBe(true)
+  })
+
+  it('unmounts on exit regardless of mountOnEnter', () => {
+    expect(collapseBodyMounted(false, false, true, true)).toBe(false)
+    expect(collapseBodyMounted(false, true, true, true)).toBe(false)
+  })
+})
+
+describe('collapseFieldSetEnabled', () => {
+  it('defaults to enabled and respects false / 0', () => {
+    expect(collapseFieldSetEnabled(undefined)).toBe(true)
+    expect(collapseFieldSetEnabled(true)).toBe(true)
+    expect(collapseFieldSetEnabled(false)).toBe(false)
+    expect(collapseFieldSetEnabled(0)).toBe(false)
+  })
+
+  it('evaluates expression strings against form data', () => {
+    expect(collapseFieldSetEnabled('${enableFieldSetStyle}', { enableFieldSetStyle: true })).toBe(true)
+    expect(collapseFieldSetEnabled('${enableFieldSetStyle}', { enableFieldSetStyle: false })).toBe(false)
   })
 })

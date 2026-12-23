@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, provide, shallowReactive, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, shallowReactive, watch } from 'vue'
 import { compileIrToWidget, jsonToIr } from './ir'
 import { resolveCssVars } from './style'
 import { createDefaultEnv } from './env'
 import { getDefaultLocale, makeTranslator, normalizeLocale, type TranslateFn } from './locale'
-import { applySchemaLocale, replaceSchemaText } from './utils/schema-locale'
+import { applySchemaEnv, replaceSchemaText, schemaEnvIsMobile } from './utils/schema-locale'
 import { syncDayjsLocale } from './utils/dayjs'
 import { themeTokens } from './theme'
 import {
@@ -122,8 +122,25 @@ onBeforeUnmount(() => {
 
 defineExpose({ scoped })
 
+const mobileViewport = ref(schemaEnvIsMobile())
+let removeEnvMobileListener: (() => void) | undefined
+onMounted(() => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+  const media = window.matchMedia('(max-width: 768px)')
+  const onMedia = () => {
+    mobileViewport.value = media.matches === true
+  }
+  onMedia()
+  media.addEventListener?.('change', onMedia)
+  removeEnvMobileListener = () => media.removeEventListener?.('change', onMedia)
+})
+onBeforeUnmount(() => {
+  removeEnvMobileListener?.()
+  removeEnvMobileListener = undefined
+})
+
 const localizedSchema = computed(() => {
-  const localized = applySchemaLocale(props.schema, currentLocale.value)
+  const localized = applySchemaEnv(props.schema, currentLocale.value, mobileViewport.value)
   return replaceSchemaText(localized, env.replaceText, env.replaceTextIgnoreKeys)
 })
 const ir = computed(() => jsonToIr(localizedSchema.value))

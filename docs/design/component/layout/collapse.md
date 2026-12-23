@@ -1,12 +1,12 @@
 # Collapse 折叠器 · `collapse` 设计
 
-> 状态：**进行中 70%** · 复杂度：**L 重**
+> 状态：**进行中 85%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/collapse) · Amis：`/zh-CN/components/collapse`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Collapse 是**单面板折叠**，可独立或嵌入 CollapseGroup：header/title、body、collapsable、active/collapsed、箭头/图标位置、change 事件可阻止。主路径可用；深色/无障碍/逐章未核。
+Collapse 是**单面板折叠**，可独立或嵌入 CollapseGroup：header/title、body、collapsable、active/collapsed、箭头/图标位置、change 事件可阻止。主路径与逐章双站核过；余 themeCss / 源码未文档化字段。
 
 ## 1. 边界与优先级（先读）
 
@@ -43,7 +43,9 @@ Collapse 是**单面板折叠**，可独立或嵌入 CollapseGroup：header/titl
 | change | 事件 | 已接，可阻止 |
 | expand / collapse | 组件动作 | 已接（D7，共享 RendererApi + 统一动作入口；disabled / collapsable:false 无操作） |
 | expand / collapse | 事件 | 已接（Amis 源码派发，文档表未列） |
-| themeCss | 目标 | 未接 |
+| themeCss | 目标 | 未接（全局任务） |
+| mountOnEnter / unmountOnExit | 挂载语义 + 0.2s 高度过渡 | 已接（2026-12-23，双站+SDK 回归） |
+| FieldSet | Form 内 `.vamis-form` DOM 祖先 + `enableFieldSetStyle` 表达式 | 已接（2026-12-23，开关实测） |
 
 ## 4. 架构
 
@@ -57,7 +59,7 @@ Collapse 是**单面板折叠**，可独立或嵌入 CollapseGroup：header/titl
 
 ## 6. 缺口
 
-D7 动作与事件已接，双站桌面 / 375 × 浅 / 深实测见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md)；themeCss、无障碍/键盘、深色逐项。
+D7 动作与事件已接；2026-12-23 补 mountOnEnter/unmountOnExit、0.2s 过渡、FieldSet 像素级与组圆角/移动 hairline，桌面 / 375 × 浅 / 深双站实测见 [验证规格](../../../superpowers/specs/component/layout/2026-12-23-longtail-collapse-divider-verify.md)。余 themeCss（全局任务）与 Amis 未文档化 `size` / `headerPosition` / `collapseHeader`。
 
 ## 7. 验收
 
@@ -72,15 +74,15 @@ D7 动作与事件已接，双站桌面 / 375 × 浅 / 深实测见 [D7 验证�
 - [ ] 事件 / 动作逐项核对
 - [ ] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page <type>` 桌面
+- [x] `pnpm compare --page <type> --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 
-补无障碍/themeCss；group 联动测试。
+补 themeCss（全局）与无障碍键盘；group 联动已由 SDK 回归覆盖。
 
 ---
 

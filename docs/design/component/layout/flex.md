@@ -1,12 +1,12 @@
 # Flex 布局 · `flex` 设计
 
-> 状态：**进行中 80%** · 复杂度：**M 中**
+> 状态：**进行中 90%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/flex) · Amis：`/zh-CN/components/flex`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignContent/direction/items、mobile 覆盖、media query。全部章节已双站核过（桌面 / 移动 35/35，P0 0）；themeCss 已接共享管道（2026-12-20）；余整树 envOverwrite。
+Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignContent/direction/items、mobile 覆盖、media query。全部章节已双站核过（桌面 / 移动 35/35，P0 0）；themeCss 已接共享管道（2026-12-20）；整树 envOverwrite 已接共享内核（2026-12-23）。
 
 ## 1. 边界与优先级（先读）
 
@@ -54,7 +54,7 @@ Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignCo
 
 ## 6. 缺口
 
-整树 `envOverwrite`（本节点 `mobile` 已接）；`themeCss` / `wrapperCustomStyle` 已接共享管道（2026-12-20）。
+2026-12-23 整树 `envOverwrite` 已接（`applySchemaEnv`，根 `VamisRoot` + Service schemaApi + App api；locale 优先于 mobile）；`themeCss` / `wrapperCustomStyle` 已接；余全局深色 / 移动字号色阶与文档壳宽差。见 [验证规格](../../../superpowers/specs/component/layout/2026-12-23-longtail-collapse-divider-verify.md)。
 
 ## 7. 验收
 
@@ -77,7 +77,7 @@ Flex 当前是**响应式 flex 容器**（45 行）：justify/alignItems/alignCo
 
 ## 8. 后续
 
-补整树 envOverwrite；themeCss 已接共享管道（2026-12-20）；媒体监听已清，保持。
+整树 envOverwrite 已完成；themeCss 已接共享管道；保持媒体监听与双站回归。
 
 ---
 

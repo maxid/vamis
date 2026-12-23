@@ -277,13 +277,13 @@ describe('Collapse component actions', () => {
     )
     await nextTick()
     const header = host.querySelector<HTMLButtonElement>('.vamis-collapse__header')!
-    const body = host.querySelector<HTMLElement>('.vamis-collapse__body')!
+    const wrapper = host.querySelector<HTMLElement>('.vamis-collapse__wrapper')!
     expect(header.getAttribute('aria-expanded')).toBe('true')
 
     clickLabel(host, '收起')
     await vi.waitFor(() => expect(header.getAttribute('aria-expanded')).toBe('false'))
     expect(toastMessages(notify, 'standalone:')).toEqual(['standalone:true'])
-    expect(body.style.display).toBe('none')
+    await vi.waitFor(() => expect(wrapper.classList.contains('is-collapsed')).toBe(true))
 
     clickLabel(host, '收起')
     await nextTick()
@@ -292,7 +292,7 @@ describe('Collapse component actions', () => {
     clickLabel(host, '展开')
     await vi.waitFor(() => expect(header.getAttribute('aria-expanded')).toBe('true'))
     expect(toastMessages(notify, 'standalone:')).toEqual(['standalone:true', 'standalone:false'])
-    expect(body.style.display).not.toBe('none')
+    await vi.waitFor(() => expect(wrapper.classList.contains('is-collapsed')).toBe(false))
 
     // Clicking the header itself is also a single dispatch.
     header.click()

@@ -1,6 +1,6 @@
 # CollapseGroup 折叠组 · `collapse-group` 设计
 
-> 状态：**进行中 70%** · 复杂度：**L 重**
+> 状态：**进行中 85%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/collapse-group) · Amis：`/zh-CN/components/collapse-group`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
@@ -53,7 +53,7 @@ CollapseGroup 管理多面板 activeKeys/accordion/fieldSet 样式，向子 Coll
 
 ## 6. 缺口
 
-themeCss、键盘/无障碍、深色逐项。
+2026-12-23 双站核过 FieldSet / 圆角 / 移动 hairline / 首尾边角；余 themeCss（全局）与无障碍/键盘。见 [验证规格](../../../superpowers/specs/component/layout/2026-12-23-longtail-collapse-divider-verify.md)。
 
 ## 7. 验收
 
@@ -68,11 +68,11 @@ themeCss、键盘/无障碍、深色逐项。
 - [ ] 事件 / 动作逐项核对
 - [ ] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（组件相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page <type>` 桌面
-- [ ] `pnpm compare --page <type> --mobile`
-- [ ] 深色 / 375px 窄屏核对
+- [x] `pnpm test`（组件相关）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page <type>` 桌面
+- [x] `pnpm compare --page <type> --mobile`
+- [x] 深色 / 375px 窄屏核对
 
 ## 8. 后续
 

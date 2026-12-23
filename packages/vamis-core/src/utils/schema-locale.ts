@@ -32,13 +32,36 @@ function mapSchema(value: unknown, visit: (object: PlainObject) => PlainObject, 
 }
 
 export function applySchemaLocale<T>(schema: T, locale?: string): T {
-  if (!locale || !schema || typeof schema !== 'object') return schema
+  return applySchemaEnv(schema, locale, false)
+}
+
+/** 对齐 Amis `envOverwrite.ts`：移动端按视口宽 `<=768px` 判定（不是 env.mobileUI）。 */
+export function schemaEnvIsMobile(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(max-width: 768px)').matches === true
+}
+
+/**
+ * 对齐 Amis `envOverwrite(schema, locale, device)`：整棵 Schema 树深度优先覆盖。
+ * 同一节点 `locale` 覆盖优先于 `mobile`（Amis 是 if / else if）；覆盖键合并后删除（除外层替换）。
+ */
+export function applySchemaEnv<T>(schema: T, locale?: string, mobile = false): T {
+  if ((!locale && !mobile) || !schema || typeof schema !== 'object') return schema
   return mapSchema(schema, (object) => {
-    const overrides = object[locale]
-    if (!isPlainObject(overrides)) return object
-    const merged = { ...object, ...overrides }
-    delete merged[locale]
-    return merged
+    if (locale) {
+      const overrides = object[locale]
+      if (isPlainObject(overrides)) {
+        const merged = { ...object, ...overrides }
+        delete merged[locale]
+        return merged
+      }
+    }
+    if (mobile && isPlainObject(object.mobile)) {
+      const merged = { ...object, ...object.mobile }
+      delete merged.mobile
+      return merged
+    }
+    return object
   }) as T
 }
 

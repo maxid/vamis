@@ -52,10 +52,6 @@ const pagerSchema = computed(() =>
   }),
 )
 
-watch(lastPage, (value) => {
-  if (value > 0 && page.value > value) page.value = value
-})
-
 function onPageChange(next: number, nextPerPage?: number) {
   page.value = next
   if (typeof nextPerPage === 'number' && nextPerPage > 0) perPage.value = nextPerPage
