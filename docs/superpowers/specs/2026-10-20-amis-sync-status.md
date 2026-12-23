@@ -1,15 +1,15 @@
 # Vamis × amis 同步状态
 
-- 同步时间：2026-12-20（仅复算 type 覆盖；其余快照仍为 2026-12-19）
-- Vamis 基线：`aa3684f0`（`main`，与 `origin/main` 一致；本轮 fast-forward 27 个提交；工作区有 InputColor 样式守卫修复未提交）
-- amis 基线：`43a33ee06`（本地 `master`，2026-03-18；直连 fetch 成功，`origin/master` 仍为 `b07b9e53a`，2026-12-07，领先 3 个提交；未合并到本地工作树）
+- 同步时间：2026-12-23（上游 3 提交评估与公式回移；其余快照日期见各行）
+- Vamis 基线：`873e1abc`（`main`，本地领先 `origin/main` 22 个提交；本任务本地提交见执行报告 / 评论，未推送）
+- amis 基线：`43a33ee06`（本地 `master`，2026-03-18，6.13.0）；`origin/master` 仍为 `b07b9e53a`（2026-12-07，领先 3 个提交；2026-12-23 `ls-remote` 复核；未合并到本地工作树）。3 个提交已逐项评估：公式 `9d75c38` 已回移，CityArea `bfc107a` / Drawer spacer `b07b9e5` 暂不纳入（理由见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)）
 - amis 版本：6.13.0（`packages/amis/package.json`）
 - amis 本地路径：`../amis`（相对本仓库根；仓不在旁时用 `--amis <相对路径>`）
 - 覆盖数字可复现：`pnpm status -- --amis ../amis`（详见文末）
 
 ## 结论
 
-1. **上游 amis 有新提交，未合入本地对照仓**：直连 `git fetch` 成功（未使用 Surge 代理）。本地 amis `master` 仍为 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交：公式 CEIL/UPPERMONEY 浮点乘法修复、CityArea 移动端直辖区县值保留、Drawer body 顶距 spacer）。未新增或改名 type；本轮覆盖按本地基线统计，未合并/搬运上游，也未据此调整组件百分比。
+1. **上游 amis 3 个领先提交已逐项评估（2026-12-23）**：本地 `master` 仍为 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交）。通过 `git ls-remote` 确认哈希；沙箱不能写 `../amis/.git/FETCH_HEAD`，在 `/tmp` 临时 bare 仓 shallow fetch 读取 diff，未改 `../amis` 工作树。评估结论：**公式 CEIL / UPPERMONEY 浮点乘法修复 `9d75c38` 纳入并已回移**（`packages/vamis-formula/src/evalutor.ts` + 同步 / 异步回归）；**CityArea 移动端直辖区县值 `bfc107a` 暂不纳入**（Vamis InputCity 仍 25% 精简占位，无 CityArea / `allowDistrict` / 区县移动选择器）；**Drawer body 顶距 spacer `b07b9e5` 暂不纳入**（Vamis Drawer 未接 `themeCss` / `drawerBodyClassName`，`propertyAliases` 无消费点）。详见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)。未新增或改名 type；未合并 `../amis` 工作树；未调整组件百分比。
 2. **type 名称覆盖 189 / 189（100.0%）**：Vamis 注册 type 161 + 别名 76 = 237；遗漏 0，Vamis 扩展 48。2026-12-20 补齐 4 项：`cascader-select` 复用 `NestedSelect` 按变体注册；`card-item-field` / `cell-field` 并入 `cell` 别名；`navigation` 并入 `nav` 别名。
 3. **语义进度（2026-12-23）**：侧栏 155 项已完成 **15**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`、`service`、`page`）/ 进行中 140 / 未开始 0；按 155 行行值重算均值 **68%**（各分类均：布局 81%、功能 76%、数据输入 66%、数据展示 63%、反馈 93%、其他 58%；≥80% **74**、≥50% **114**）。`page` 的移动端 `pullRefresh` 已补齐，按实现标准 95%→100% 已完成。2026-11-16 打回虚高 80%+（「主路径 + 缺 themeCss」不得进 80）。D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息与 RendererApi 注入（dispatch / reload / setData / doAction / component）已接，editor / diff-editor / Collapse 组件动作已接；D8 动作 / API / 表达式诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器（脱敏 + 开发开关）已接。
 4. **主要缺口仍是深度不是数量**：CRUD/表单高级行为、API 高级项、真实预览、编辑器插件未对齐。按文档侧栏拆开的语义进度见 [组件 P0 TODO](./2026-10-20-vamis-component-todo.md)（已注册 ≠ 语义完成）。任务级进度与下一步见仓库根 [CONTEXT.md](../../../CONTEXT.md)。
@@ -19,25 +19,25 @@
 | 项 | 值 |
 |----|----|
 | amis 本地 master | `43a33ee06`，2026-03-18 |
-| amis origin/master | `b07b9e53a`，2026-12-07（直连 fetch 成功，领先本地 3 个提交，未合并） |
+| amis origin/master | `b07b9e53a`，2026-12-07（2026-12-23 `ls-remote` 复核；领先本地 3 个提交，未合并；已逐项评估：公式 `9d75c38` 回移，CityArea / Drawer 暂不纳入） |
 | amis 包版本 | 6.13.0 |
-| Vamis HEAD | `aa3684f0`，2026-12-17，`main` 与 `origin/main` 一致（本轮 fast-forward 27 个提交） |
-| 工作区增量 | InputColor 样式守卫修复（未提交）：`packages/vamis/src/renderers/form/InputColor.vue`、`packages/vamis-ui/src/styles.css`、`packages/vamis-core/__tests__/style-system.test.ts`、`packages/vamis-sdk/__tests__/fieldset-color-ui.test.ts`。静态渐变/棋盘格迁到 CSS 类，移除 `DATA_COLOR` 豁免，并同步一条 SDK 断言 |
-| Vamis 公式引擎 | 仓内 `@vamis/formula`，从 amis-formula 6.13.0 源码搬运；P0 与 Amis 扩展过滤器已接 |
+| Vamis HEAD | `873e1abc`，2026-12-23，`main` 本地领先 `origin/main` 22 个提交 |
+| 工作区增量 | 本任务（本地提交，未推送）：`packages/vamis-formula/src/evalutor.ts`、`__tests__/fomula.test.ts`、`__tests__/async-fomula.test.ts`、[评估文档](2026-12-23-amis-upstream-3-commits-eval.md)、本文、`CONTEXT.md`。公式回移 `9d75c38`（CEIL / UPPERMONEY 浮点尾差 + 补「零」）并补同步 / 异步回归；未提交 / 未合并 `../amis` |
+| Vamis 公式引擎 | 仓内 `@vamis/formula`，从 amis-formula 6.13.0 源码搬运；P0 与 Amis 扩展过滤器已接；2026-12-23 回移 `origin/master` `9d75c38`（CEIL / UPPERMONEY 浮点修复） |
 
-结论：Vamis 当前对齐本地 amis `43a33ee06`（6.13.0）；上游 `origin/master` 的 3 个新提交已列出，尚未合并与逐项评估，不能写成“上游无变化”。
+结论：Vamis 本地 amis 对照基线仍为 `43a33ee06`（6.13.0）；上游 `origin/master` 的 3 个新提交已逐项评估（见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)），其中公式修复 `9d75c38` 已回移、其余 2 项写明前置与未实现范围；不能写成“上游无变化”，也不能写成“已合并上游”。
 
 ## 2. 仓库健康
 
 | 检查 | 命令 | 结果 |
 |------|------|------|
-| 单元测试 | `pnpm test` | 源码用例：formula 185 + core 1093 + editor 8 + sdk 555 = **1841**，全绿（2026-12-19 复核；含本轮 InputColor 样式守卫修复） |
+| 单元测试 | `pnpm test` | 源码用例：formula 185 + core 1244 + editor 23 + sdk 739 = **2191**，全绿（2026-12-23 复核；含公式回移断言） |
 | 构建 | `pnpm build` | 通过（2026-12-19；SDK + playground 生产构建 exit 0）；VitePress `docs:build` 的 Combo 页既有阻断不在本轮范围 |
-| 类型检查 | `pnpm typecheck` | **0 错误**（2026-12-19 复核；CI 门禁） |
-| 工作区 | `git status` | `main` 与 `origin/main` 一致（领先/落后 0/0）。未提交：`packages/vamis/src/renderers/form/InputColor.vue`、`packages/vamis-ui/src/styles.css`、`packages/vamis-core/__tests__/style-system.test.ts`、`packages/vamis-sdk/__tests__/fieldset-color-ui.test.ts` 4 个样式守卫修复文件，以及本轮同步的 CONTEXT / README / 发布材料 / spec 文档 |
-| 对照 | 报告 + 本机目录 | 本机生成目录 **2264**（文档 158 / 组件 1635 / 样式 471，生成于 2026-12-15）。仓库内最新报告为移动 375×812 专项 **1 例 / 1 过 / 0 败（P0 0）**（报告日期 2026-12-09）。本轮未重跑对照或全量对照 |
+| 类型检查 | `pnpm typecheck` | **0 错误**（2026-12-23 复核；CI 门禁） |
+| 工作区 | `git status` | `main` 本地领先 `origin/main` 22 个提交；本任务改动已在本地提交（提交哈希见执行报告 / 评论），提交后干净；未推送 |
+| 对照 | 报告 + 本机目录 | 本机生成目录 **2264**（文档 158 / 组件 1635 / 样式 471，生成于 2026-12-15）。仓库内最新报告为移动 375×812 专项 **1 例 / 1 过 / 0 败（P0 0）**（报告日期 2026-12-09）。本轮未重跑 `pnpm compare`；公式活示例已做双站浏览器核验（8 次运行，pageErrors 0，见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md) §5） |
 
-结论：本轮快进合并 27 个上游提交，修复 InputColor 样式守卫回退；`test` **1841** 全绿、`typecheck` 0、`build` 通过。对照目录为 **2264**，仓库内最新报告是移动专项 1 例全过（2026-12-09）；未重跑 Playwright 全量对照。`pnpm typecheck` 必须保持 0，PR / Pages 工作流按此门禁。
+结论：本轮评估上游 3 提交并回移公式修复；`test` **2191** 全绿、`typecheck` 0。对照目录为 **2264**，仓库内最新报告是移动专项 1 例全过（2026-12-09）；未重跑 Playwright 全量对照。`pnpm typecheck` 必须保持 0，PR / Pages 工作流按此门禁。
 
 ## 3. amis type 覆盖
 
@@ -121,7 +121,7 @@
    - 表单：Combo 行域 / 子项 `api` / 异步自定义规则、InputTable 行内校验 / 行级 API / `quickEdit`、`pipeIn` / `pipeOut` 值适配（`useFieldValue(schema)` + `registerValuePipe`）已接；继续补 CRUD / 表单高级行为和剩余校验深度；
    - 预览：pdf / office 真实渲染仍可继续占位（非目标）。
 4. **样例冒烟测试**：挂载 15 个 YAML 样例，断言不出现「未知类型」占位并检查关键文案。
-5. **上游 watch**：amis `origin/master` 为 `b07b9e53a`（2026-12-07），领先本地 `43a33ee06` 3 个提交（公式浮点乘法、CityArea 移动端值、Drawer 顶距）；评估这 3 个提交的影响后再决定对齐范围，本轮未合并/搬运。
+5. **上游 watch（2026-12-23 已评估）**：amis `origin/master` 仍为 `b07b9e53a`（2026-12-07），领先本地 `43a33ee06` 3 个提交；已逐项评估：公式 `9d75c38` 已回移；CityArea `bfc107a` 待 InputCity 从 25% 精简占位升级到含区县 / CityArea 移动选择器；Drawer spacer `b07b9e5` 待 Drawer `themeCss` / `drawerBodyClassName` 管道接入。无未评估提交；未合并 `../amis` 工作树。详见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)。
 
 ## 7. 怎么复查
 
@@ -130,9 +130,12 @@
 pnpm status -- --amis ../amis
 pnpm status -- --amis ../amis --json
 
-# 上游是否有新提交
-git -C ../amis fetch
-git -C ../amis log --oneline -1 origin/master
+# 上游是否有新提交（只读）
+git -C ../amis ls-remote origin master
+git -C ../amis log --oneline -1 master
+# 沙箱不能写 ../amis/.git/FETCH_HEAD 时：在临时 bare 仓 shallow fetch 指定提交读 diff
+# git init --bare /tmp/amis-upstream.git
+# git -C /tmp/amis-upstream.git fetch --no-tags --depth=8 https://github.com/baidu/amis b07b9e53a69eacb5dc179b17f28fe8b7e86092c5
 
 # 仓库健康
 pnpm test
