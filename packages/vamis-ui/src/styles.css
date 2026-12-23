@@ -9955,7 +9955,6 @@ svg.vamis-tag-default-icon {
 .vamis-tabs--line .vamis-tabs__content,
 .vamis-tabs--card .vamis-tabs__content,
 .vamis-tabs--simple .vamis-tabs__content,
-.vamis-tabs--chrome .vamis-tabs__content,
 .vamis-tabs--vertical .vamis-tabs__content {
   border: 0;
   background: transparent;
@@ -9966,6 +9965,12 @@ svg.vamis-tag-default-icon {
 }
 .vamis-tabs__pane {
   padding: var(--tabs-pane-pad);
+}
+@media (max-width: 767px) {
+  /* Amis `_form.scss` 767px 断点：移动端 Tabs 内容区去掉 padding。 */
+  .vamis-tabs__pane {
+    padding: 0;
+  }
 }
 .vamis-tabs__link--dragging {
   opacity: 0.4;
@@ -10387,18 +10392,29 @@ svg.vamis-tag-default-icon {
   min-width: 0;
   max-width: 250px;
   padding: 7px 20px 6px;
+  margin-bottom: 0;
   overflow: visible;
+  white-space: nowrap;
   cursor: pointer;
 }
 .vamis-tabs--chrome .vamis-tabs__link > button {
-  width: 100%;
+  position: relative;
+  z-index: 5;
+  width: auto;
+  max-width: 100%;
+  min-width: var(--fontSizeBase);
+  height: auto;
   padding: 0;
-  margin: 0;
-  min-width: 14px;
+  margin: 0 3px 0 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
+}
+.vamis-tabs--chrome .vamis-tabs__nav.is-auto-overflow .vamis-tabs__links {
+  overflow: visible;
 }
 .vamis-tabs--chrome .vamis-tabs__link .vamis-tabs__close {
   pointer-events: auto;
@@ -10412,9 +10428,46 @@ svg.vamis-tag-default-icon {
   width: 1px;
   background: var(--colors-neutral-line-5);
 }
-.vamis-tabs--chrome .vamis-tabs__link.is-active {
-  background: var(--tabs-chrome-active);
+.vamis-tabs--chrome .chrome-tab-background {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   border-radius: var(--tabs-chrome-radius) var(--tabs-chrome-radius) 0 0;
+}
+.vamis-tabs--chrome .chrome-tab-background > svg {
+  position: absolute;
+  bottom: 0;
+  width: var(--tabs-chrome-radius);
+  height: var(--tabs-chrome-radius);
+}
+.vamis-tabs--chrome .chrome-tab-background > .chrome-tab-background--right {
+  right: calc(var(--tabs-chrome-radius) * -1);
+}
+.vamis-tabs--chrome .chrome-tab-background > .chrome-tab-background--left {
+  left: calc(var(--tabs-chrome-radius) * -1);
+}
+.vamis-tabs--chrome .vamis-tabs__link:hover .chrome-tab-background {
+  z-index: 3;
+  display: block;
+  background-color: var(--tabs-chrome-hover);
+}
+.vamis-tabs--chrome .vamis-tabs__link:hover .chrome-tab-background > svg {
+  fill: var(--tabs-chrome-hover);
+}
+.vamis-tabs--chrome .vamis-tabs__link:hover::after {
+  display: none;
+}
+.vamis-tabs--chrome .vamis-tabs__link.is-active .chrome-tab-background {
+  display: block;
+  background-color: var(--tabs-chrome-active);
+}
+.vamis-tabs--chrome .vamis-tabs__link.is-active .chrome-tab-background > svg {
+  fill: var(--tabs-chrome-active);
 }
 .vamis-tabs--chrome .vamis-tabs__link.is-active::after {
   display: none;

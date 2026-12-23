@@ -242,10 +242,11 @@ const RENDERER_CEILING = {
 const UNICODE_ICON = /[×✕✖✓✔▾▸▴◂▼▲◀▶‹›«»]/
 /** lucide 是第二套字形，chrome 图标要换成 Amis 转写的 `VamisIcon`。 */
 const LUCIDE_TAG = /<(?:XIcon|Check|Pencil|PlayIcon|PauseIcon|Volume2Icon|VolumeXIcon)[\s/>]/g
-/** 画数据的 SVG（进度环 / 迷你图 / 二维码 / 形状）和 sprite `<use>`，不是 chrome 图标。 */
+/** 画数据的 SVG（进度环 / 迷你图 / 二维码 / 形状 / Tabs chrome 耳朵）和 sprite `<use>`，不是 chrome 图标。 */
 const DATA_SVG = [
   'renderers/IconMark.vue',
   'renderers/Progress.vue',
+  'renderers/Tabs.vue',
   'renderers/display/QRCode.vue',
   'renderers/display/Sparkline.vue',
   'renderers/rest/Shape.vue',

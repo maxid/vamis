@@ -4,6 +4,7 @@ import {
   CustomStyle,
   SchemaRenderer,
   asArray,
+  compileTabsOnSelect,
   createVamisEvent,
   eventEvalData,
   overlayContainerFrom,
@@ -21,6 +22,7 @@ import {
   tabKey,
   tabScope,
   tabTitle,
+  tabUnmountOnExit,
   tabsAddBtnText,
   tabsCollapseBtnLabel,
   tabsCollapseOnExceed,
@@ -38,6 +40,7 @@ import {
   tabsSidePosition,
   tabsUnmountOnExit,
   tabsUseAutoOverflow,
+  tabsVisitedKeys,
   tabsVisible,
   useData,
   useEnv,
@@ -68,6 +71,10 @@ const mode = computed(() => tabsMode(props.schema, data.value))
 const sidePosition = computed(() => tabsSidePosition(props.schema))
 const mountOnEnter = computed(() => tabsMountOnEnter(props.schema))
 const unmountOnExit = computed(() => tabsUnmountOnExit(props.schema))
+// Amis：swipeable 只在 mobileUI 下挂手势；Vamis mobileUI 属于 env（文档移动预览 / SDK 显式传）。
+const mobileUI = computed(() => env.mobileUI === true)
+const swipeable = computed(() => props.schema.swipeable === true)
+const swipeEnabled = computed(() => swipeable.value && mobileUI.value)
 const allTabs = computed(() => tabsFromSource(props.schema, data.value))
 const localTabs = ref<ReturnType<typeof tabsFromSource>>([...allTabs.value])
 let edited = false
@@ -97,12 +104,16 @@ const active = ref('0')
 const visited = ref(new Set<string>())
 const inited = ref(false)
 
-function seedVisited(next: string) {
-  if (!mountOnEnter.value) {
-    visited.value = new Set(tabs.value.map((tab, index) => keyOf(tab, index)))
-    return
-  }
-  visited.value = unmountOnExit.value ? new Set([next]) : new Set([...visited.value, next])
+function mountedKeys(next: string, initial = false) {
+  return tabsVisitedKeys(tabs.value, next, (tab, i) => keyOf(tab, i), visited.value, {
+    mountOnEnter: mountOnEnter.value,
+    unmountOnExit: unmountOnExit.value,
+    initial,
+  })
+}
+
+function seedVisited(next: string, initial = false) {
+  visited.value = mountedKeys(next, initial)
 }
 
 watch(
@@ -111,7 +122,7 @@ watch(
     if (!inited.value) {
       const initial = tabsInitialActive(props.schema, tabs.value, data.value)
       active.value = initial
-      seedVisited(initial)
+      seedVisited(initial, true)
       inited.value = true
       return
     }
@@ -173,13 +184,29 @@ function syncHash(tab: (typeof tabs.value)[number] | undefined, key: string) {
   if (prev && tabHasHash(prev, scopeOf(prev))) env.updateLocation('#')
 }
 
+async function fireOnSelect(key: string) {
+  const raw = props.schema.onSelect
+  if (raw == null || raw === '') return
+  if (typeof raw === 'function') {
+    await (raw as (key: string, props: Record<string, unknown>) => unknown)(key, selectProps())
+    return
+  }
+  const run = compileTabsOnSelect(raw, env.trusted === true)
+  if (!run) return
+  try {
+    await run(key, selectProps())
+  } catch (error) {
+    console.warn('[vamis] Tabs onSelect 执行失败', error)
+  }
+}
+
+function selectProps(): Record<string, unknown> {
+  return { ...props.schema, schema: props.schema, data: data.value, env }
+}
+
 async function onSelect(tab: (typeof tabs.value)[number], index: number) {
   const key = keyOf(tab, index)
   if (tabDisabled(tab, scopeOf(tab))) return
-  if (key === active.value) {
-    syncHash(tab, key)
-    return
-  }
   const payload = { ...data.value, value: key }
   const event = createVamisEvent('change', payload)
   await runOnEvent(props.schema, 'change', {
@@ -193,17 +220,55 @@ async function onSelect(tab: (typeof tabs.value)[number], index: number) {
   })
   if (event.prevented) return
   syncHash(tab, key)
-  active.value = key
-  const next = unmountOnExit.value ? new Set<string>() : new Set(visited.value)
-  next.add(key)
-  visited.value = next
-  writeValue(tab, index, key)
-  moreOpen.value = false
-  void nextTick(() => {
-    scrollActiveIntoView()
-    placeInk(true)
-    scheduleMeasure()
-  })
+  const changed = key !== active.value
+  if (changed) {
+    active.value = key
+    visited.value = mountedKeys(key)
+    writeValue(tab, index, key)
+    moreOpen.value = false
+  }
+  await fireOnSelect(key)
+  if (changed) {
+    void nextTick(() => {
+      scrollActiveIntoView()
+      placeInk(true)
+      scheduleMeasure()
+    })
+  }
+}
+
+// Amis UI Tab：swipeable && mobileUI 时在 pane 上按手势速度切相邻项（阈值 0.25 px/ms）。
+const touch = { startX: 0, startY: 0, deltaX: 0, deltaY: 0, startTime: 0 }
+
+function onPaneTouchStart(event: TouchEvent) {
+  if (!swipeEnabled.value) return
+  const point = event.touches[0]
+  if (!point) return
+  touch.startX = point.clientX
+  touch.startY = point.clientY
+  touch.deltaX = 0
+  touch.deltaY = 0
+  touch.startTime = Date.now()
+}
+
+function onPaneTouchMove(event: TouchEvent) {
+  if (!swipeEnabled.value) return
+  const point = event.touches[0]
+  if (!point) return
+  touch.deltaX = point.clientX < 0 ? 0 : point.clientX - touch.startX
+  touch.deltaY = point.clientY - touch.startY
+}
+
+function onPaneTouchEnd(index: number) {
+  if (!swipeEnabled.value) return
+  const duration = Date.now() - touch.startTime
+  const speed = touch.deltaX / duration
+  if (!(Math.abs(speed) > 0.25)) return
+  const list = tabs.value
+  if (!list.length) return
+  const target = touch.deltaX > 0 ? Math.max(0, index - 1) : Math.min(list.length - 1, index + 1)
+  const next = list[target]
+  if (next) void onSelect(next, target)
 }
 
 function onLinksWheel(event: WheelEvent) {
@@ -714,6 +779,14 @@ const rootClass = computed(() =>
               ><VamisClose /></span>
             </template>
           </button>
+          <div v-if="mode === 'chrome'" class="chrome-tab-background" aria-hidden="true">
+            <svg viewBox="0 0 124 124" class="chrome-tab-background--right">
+              <path d="M0,0 C0,68.483309 55.516691,124 124,124 L0,124 L0,-1 C0.00132103964,-0.667821298 0,-0.334064922 0,0 Z" />
+            </svg>
+            <svg viewBox="0 0 124 124" class="chrome-tab-background--left">
+              <path d="M124,0 L124,125 L0,125 L0,125 C68.483309,125 124,69.483309 124,1 L123.992,0 L124,0 Z" />
+            </svg>
+          </div>
         </div>
         <div
           v-if="!useAutoOverflow && overflowTabs.length"
@@ -774,6 +847,10 @@ const rootClass = computed(() =>
             tabPanelThemeClass(tab),
             active === keyOf(tab, i) ? 'is-active' : '',
           ]"
+          @touchstart="onPaneTouchStart"
+          @touchmove="onPaneTouchMove"
+          @touchend="onPaneTouchEnd(i)"
+          @touchcancel="onPaneTouchEnd(i)"
         >
           <SchemaRenderer
             v-for="(node, j) in tabBody(tab)"
