@@ -60,9 +60,9 @@ describe('PopOver portal contract', () => {
     })
 
     await nextTick()
-    host.querySelector<HTMLButtonElement>('.vamis-table2-menu-btn')?.click()
+    host.querySelector<HTMLButtonElement>('.vamis-table2-selection-btn')?.click()
     const menu = await vi.waitFor(() => {
-      const next = document.querySelector<HTMLElement>('.vamis-overlay .vamis-table2-menu')
+      const next = document.querySelector<HTMLElement>('.vamis-overlay .vamis-table2-selection-menu')
       expect(next).toBeTruthy()
       return next!
     })

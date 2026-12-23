@@ -1,78 +1,89 @@
 # Table2 表格 · `table2` 设计
 
-> 状态：**进行中 72%** · 复杂度：**XL 特重**
+> 状态：**进行中 86%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/table2) · Amis：`/zh-CN/components/table2`
-> 盘点日期：2026-11-18。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
+> 盘点日期：2026-11-18；2026-12-24 收口到与 Amis 文档 77 个示例逐项对齐。
 
 ## 0. 一页结论
 
-Table2 是 **CRUD 的轻量列表实现**：手写表格、只有基础列/选择/排序/分页/列显示，与 Table 的完整能力不同。它可以通过 `useCrudHost` 复用 CRUD 的列显示与选择上下文，但没有 Table 的快速编辑/合并/固定列/拖拽/树/总结栏。
+Table2 已从「轻量表格」升级为对齐 Amis 6.13.0 `renderers/Table2` + `amis-ui Table` 的完整表格渲染器：选择与树级联、展开行、树形行、多级表头、固定表头/列、拖拽、总结栏、列宽调整、列显示、列排序/筛选/搜索、copyable/popOver/badge/remark/itemActions、quickEdit 批量/即时保存、事件与组件动作均已接通。实现复用 `@vamis/core` 的 `utils/table.ts` + `utils/table2.ts` 与 `TableCellBody` / `TableHeadSearch` / `TableHeadFilter` / `ColumnToggler` / `BadgeHost` / `CopyableHost` / `QuickEditHost`，不另起一套单元格与浮层。
 
-研发时先定：Table2 是继续做“轻量 data table”，还是最终并入 Table。当前按轻量实现维护，不要把它当 Table 的别名。
-
-## 1. 边界与优先级（先读）
+## 1. 边界与优先级
 
 ### 1.1 P0 不可破坏边界
 
-1. **数据来源**：`table2Source(schema, data, items)`；`source` 默认 `${items}`；无数据空态；不要自己读 props 数组。
-2. **行身份**：`rowId(row,index)` 由 keyField / index 派生；选择/菜单/行点击用同一 key，不要用显示序号冒充。
-3. **选择**：`rowSelection` 支持 checkbox/radio；`selectedRowKeys` 受控 + `disableOn` + `maxKeepItemSelectionLength`；无 host 时本地 selected，有 CRUD host 时写 host。
-4. **列显示**：列 toggle 优先用 `useInjectedColumnToggle`（CRUD 顶栏），否则本地；`columnsTogglable` 决定是否画菜单。
-5. **排序/分页**：`sortable` 列本地排序；`perPage` 本地分页；有 CRUD host 时不重复画分页。
-6. **渲染边界**：`table2CellIsRenderer` 的列走 SchemaRenderer；text/plain 走纯文本；`title`/`footer` 可以是 SchemaNode。
-7. **包边界**：无 `<style>`、无直接 fetch；`--table2-*` token；作者 className 只落 `div.vamis-node`。
+1. **数据来源**：`table2Source(schema, data, items)`；`source` 默认 `${items}`；无数据空态；不直接读 props 数组。
+2. **行身份**：`table2RowTree` / `table2RowId` 由 `keyField`/`primaryField`/index 派生；选择、树、展开、拖拽、quickEdit 共用同一行身份。
+3. **选择**：`rowSelection` checkbox/radio、`selectedRowKeys`/`selectedRowKeysExpr` 受控 + `disableOn` + `maxKeepItemSelectionLength` + 自定义 `selections` 菜单；树形多选父级级联选中/取消后代并呈半选；有 CRUD host 时写 host，否则本地状态。`selectAll` / `clearAll` / `select` / `expand` / `setData` 由注册的 `tableApi` 提供。
+4. **列显示**：优先复用 CRUD2 注入的 toggle；本地默认 `columnsTogglable: 'auto'` 按**顶层列数** > 5 判定（对齐 Amis `TableStore2.getToggable`），支持 `{icon}` 自定义图标与 `columnToggled` 事件。
+5. **展开/树互斥**：有 `expandable` 时走展开行（左/右/无按钮、`expandableOn`、`expandedRowKeys(Expr)`、自定义内容、展开行类名）；无 `expandable` 时数据 `children`（`childrenColumnName`）走树形行 + `indentSize`。
+6. **表头/固定**：`table2ColumnsModel` 生成任意层级表头（rowSpan/colSpan/first-last leaf）；`fixed` 继承；`scroll.x` 自动表格宽度、`scroll.y`/`sticky` 粘性 thead/tfoot；固定列以 sticky 偏移（实测列宽）吸左右，带左右阴影。
+7. **总结栏**：`headSummary` / `footSummary` 支持一维/二维、`colSpan`、`fixed` 与内置勾选/展开列宽度吸收；`text` schema 按显示文本渲染。
+8. **渲染边界**：`table2CellIsRenderer` 的列走 `TableCellBody`，纯文本走占位/文本；`title`/`footer` 可以是字符串模板或 SchemaNode；`itemBadge` / `remark` / `itemActions` 复用既有 Host；`className` 静态落表头 wrapper / 单元格内层，`classNameExpr` 按行求值；作者 `className` 仍只落 `div.vamis-node`。
+9. **包边界**：无 `<style>`、无直接 fetch；皮肤全部在 `@vamis/ui` 的 `styles.css` `.vamis-table2` 规则；`Cell` 密度继续吃 `--table-*` token。
 
 ### 1.2 边界用例
 
-- 空 source / 空数组 / null 行 / 非对象行
-- `rowSelection: checkbox|radio`、`selectedRowKeys` 受控、`disableOn`、maxKeep
-- 行点击与内部按钮/复选框冒泡
-- 列 `type` 渲染器 vs `tpl`/纯文本；`title` 对象
-- `bordered`、`size`、`resizable`（若支持）、`columnsTogglable: auto`
-- 排序 + 分页组合；perPage=0
-- 在 CRUD 内（host）与独立使用两套上下文
-- 窄屏、深色、空态
+- 空 source / 空数组 / null 行 / 非对象行 / `loading` 布尔与 schema
+- `rowSelection` checkbox/radio、`selectedRowKeysExpr`、`disableOn`、maxKeep 禁用行、自定义菜单、树级联与后代选中
+- 行点击与内部按钮/复选框/quickEdit 冒泡；`rowClick` 选择
+- `rowSpanExpr` / `colSpanExpr` 行列合并；分组表头下关闭合并
+- `expandable` 四种 position、展开动作（`args.value` / `args.expandedRowsExpr`，含可选链回退），树形行 indent
+- `scroll.x` 流式列 / 指定宽列、`scroll.y` 头体滚动、`sticky` 粘性头、总结栏固定列
+- 列宽拖动（固定 width 列不可拖）、列显示切换（auto 阈值 / icon）、`columnToggled`
+- `sorter`/`sortable` 升→降→取消、`filters`/`filterable.options` 筛选、`searchable` 搜索、`columnSort/Filter/Search` 事件可 preventDefault
+- 拖拽排序（SortableJS，同层/嵌套同层）、提交/放弃、`orderChange`
+- quickEdit 弹层/内联/多字段、`quickSaveApi` 批量、`quickSaveItemApi`/`saveImmediately.api` 即时保存、失败保留修改、`quickSaveSubmitted`、`quickSaveFailed`
+- `itemBadge`、`remark`、`copyable`、`popOver`、`itemActions`、`showBadge`
+- CRUD2 host 选择/列切换注入；独立使用；卸载清理 Sortable / ResizeObserver / scroll 监听 / scoped API
+- 深色、375px、空态、loading
 
 ### 1.3 优先级
 
-1. 数据/行身份/选择
-2. 列显示/排序/分页
-3. 单元格渲染与 title/footer
-4. 与 CRUD host 的边界
-5. 样式/窄屏/深色
+1. 数据/行身份/选择/树/展开
+2. 列模型/分组/固定列/固定头/列宽
+3. 排序/筛选/搜索/拖拽/总结栏
+4. quickEdit / 行操作 / 周边展示
+5. 样式、深色、窄屏、文档与双站证据
 
 ## 2. 复杂度
 
-- 等级：**XL 特重**（Amis `Table2/index.tsx` 2352 行；Vamis 387 行）
-- 依赖：`action`、`badge`、`checkbox`、`mapping`、`popOver`、`tpl`
-- 风险：与 Table/CRUD 的职责重叠；能力分叉
+- 等级：**XL 特重**（Amis `Table2/index.tsx` 2352 行）
+- 依赖：`action`、`badge`、`checkbox`、`mapping`、`popOver`、`tpl`、`property`（依赖渲染器）、SortableJS
+- 风险：与 Table/CRUD 的职责重叠；`scroll.x` 延迟量宽与 `scroll.y` 三表结构的 DOM 差异；Property 等依赖组件
 
 ## 3. Amis 契约
 
 ### 3.1 入口
 
 - 入口：`type: 'table2'`
-- Amis 渲染器：`packages/amis/src/renderers/Table2/index.tsx`
-- 在线文档：[Vamis `/components/table2`](/components/table2)
+- Amis 渲染器：`packages/amis/src/renderers/Table2/index.tsx` + `amis-ui/src/components/table/*`
+- 在线文档：Vamis `/components/table2`（77 示例与 Amis 逐项对应）
 
 ### 3.2 核心属性（摘要）
 
 | 属性 | 语义 | 现状 |
 |---|---|---|
-| `source` / `items` | 数据 | 已接 |
-| `columns` / `title` / `footer` | 列与头尾 | 已接基础 |
-| `rowSelection` / `selectedRowKeys` / `disableOn` / `maxKeepItemSelectionLength` | 选择 | 已接主路径 |
-| `rowClick` | 行点击 | 已接 |
-| `bordered` / `size` / `placeholder` / `columnsTogglable` | 外观 | 已接 |
-| `sortable` / `perPage` | 本地排序/分页 | 已接 |
-| `expandable` / tree / fixed columns / group header / summary / drag / quickEdit | Table2 文档能力 | **未接** |
-| `loading` / `selections` | 加载/菜单 | 部分接；选择菜单走共享 Overlay |
+| `source` / `items` / `columns` / `title` / `footer` | 数据与列/头尾 | 已接 |
+| `rowSelection` / `selectedRowKeys(Expr)` / `disableOn` / `maxKeepItemSelectionLength` / `selections` / `rowClick` | 选择 | 已接（`itemCheckableOn` 未接） |
+| `expandable` / 展开动作 | 展开行 | 已接 |
+| `childrenColumnName` / `keyField` / `indentSize` | 树形行 | 已接 |
+| `rowSpanExpr` / `colSpanExpr` | 合并 | 已接 |
+| `scroll.x/y` / `sticky` / `fixed` | 固定头/列 | 已接（宽度分配差异见差异表） |
+| `headSummary` / `footSummary` | 总结栏 | 已接 |
+| `draggable` / `itemDraggableOn` | 同层拖拽 | 已接 |
+| `resizable` / `columnsTogglable` | 列宽/列显示 | 已接（persistKey 未接） |
+| `sorter`/`sortable`/`filters`/`filterable`/`searchable` | 查询 | 本地已接（`filterable.source` 远程未接） |
+| `copyable` / `popOver` / `popOverEnableOn` / `remark` / `itemBadge` / `itemActions` | 单元格与行周边 | 已接 |
+| `quickEdit` / `quickSaveApi` / `quickSaveItemApi` / `messages` / `reload` | 快速编辑 | 已接 |
+| 事件：selectedChange / columnSort / columnFilter / columnSearch / columnToggled / orderChange / rowClick / rowDbClick / rowMouseEnter / rowMouseLeave / quickSaveSubmitted / quickSaveFailed | 事件 | 已接 |
+| 动作：select / selectAll / clearAll / setValue / expand | 组件动作 | 已接 |
+| `autoFillHeight` / `lazyRenderAfter` / `checkOnItemClick` / `prefixRow`/`affixRow` / `themeCss` | 高级项 | 未接，列入差异表 |
 
 ### 3.3 事件/动作
 
-- 当前 **无独立 CRUD/Table2 事件转发**；行点击/选择是内部行为。
-- 文档中的列事件/动作表是 Amis 目标，不能当已实现。
-- 与 CRUD host 共用选择时，事件归属需先定（CRUD 还是 Table2）。
+- `dispatch()` 走 `runOnEvent`，事件载荷合并当前表上下文；`columnSort/Filter/Search/rowClick` 支持 `preventDefault` 阻断后续本地状态。
+- `tableApi` 注册到 `scoped`：`getData()` 返回 items/rows/selectedItems/unSelectedItems；`doAction` 解析 `args` 数据映射并处理 select/selectAll/clearAll/expand/initDrag/submitQuickEdit；`setData(values, replace, index, condition)` 支持整表 / 指定行 / 条件行更新，并清空未提交态。
 
 ## 4. Vamis 架构
 
@@ -80,72 +91,50 @@ Table2 是 **CRUD 的轻量列表实现**：手写表格、只有基础列/选�
 
 | 文件 | 职责 |
 |---|---|
-| [`data/Table2.vue`](../../../../packages/vamis/src/renderers/data/Table2.vue) | 数据/选择/排序/分页/列 toggle/单元格 |
-| [`crudHost.ts`](../../../../packages/vamis/src/renderers/data/crudHost.ts) | useCrudHost、column toggle 注入、选择上下文 |
-| [`table2.ts`](../../../../packages/vamis-core/src/utils/table2.ts) | source/keyField/selectionType/columns/placeholder/title/footer 等纯函数 |
-| [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | `--table2-*` token |
+| [`packages/vamis/src/renderers/data/Table2.vue`](../../../../packages/vamis/src/renderers/data/Table2.vue) | 列模型/可见性、行树/展开、选择/菜单、固定列量宽、查询、拖拽、总结栏、quickEdit、动作与事件 |
+| [`packages/vamis-core/src/utils/table2.ts`](../../../../packages/vamis-core/src/utils/table2.ts) | source/keyField/列模型（分组、fixed 继承、首末叶）/行树/级联选择键/初始选中/展开 keys/行类名/筛选选项/列宽/可排序/可拖宽 等纯函数 |
+| [`packages/vamis/src/renderers/data/crudHost.ts`](../../../../packages/vamis/src/renderers/data/crudHost.ts) | `useCrudHost` / `useInjectedColumnToggle` / `useColumnToggle`；`colKey` 兼容任意 schema 列对象 |
+| [`packages/vamis/src/renderers/table/TableCellBody.vue`](../../../../packages/vamis/src/renderers/table/TableCellBody.vue) | 单元格内容：列 type 渲染器、纯文本/占位、popOver、copyable、quickEdit |
+| [`packages/vamis/src/renderers/table/TableHeadSearch.vue`](../../../../packages/vamis/src/renderers/table/TableHeadSearch.vue)、`TableHeadFilter.vue` | 列搜索/筛选浮层 |
+| [`packages/vamis/src/renderers/data/ColumnToggler.vue`](../../../../packages/vamis/src/renderers/data/ColumnToggler.vue) | 列显示菜单（含 `{icon}` 自定义图标） |
+| [`packages/vamis-ui/src/styles.css`](../../../../packages/vamis-ui/src/styles.css) | `.vamis-table2*` 皮肤（对齐 Amis `_table2.scss` + amis-ui Table，复用 `--table-*` token 与 `.is-sticky` 骨架） |
 
 ### 4.2 数据管线
 
 ```text
-source/items ──table2Source──> rawRows
-      ├─ localSort/toggleSort ──> sortedRows
-      ├─ perPage/page ─────────> pagedRows
-      └─ column toggle ────────> visibleColumns
-
-selection: localSelected 或 CrudHost.selectedItems
+source/items ──table2Source──> sourceRows（localRows 承载编辑/拖拽后的副本）
+      ├─ search/filter ──filterTreeRows（递归保留树）──> viewRows
+      ├─ sort ──sortTreeRows / tableSortRows ──────────> viewRows
+      └─ perPage/page ─────────────────────────────────> pagedRows
+                             │
+                             └─ table2RowTree ── visibleNodes（树按 expandedKeys 展开）
+selection: 本地 localSelectedKeys 或 CrudHost.selectedItems（setSelectedItems 回写）
+expandable: expandedKeys（String(key) 宽松比较），full tree 展开内容按 rowIndex 宽表列渲染
 ```
 
-- `rawRows` 变化时重置 page/选择（按 `table2KeyField`）。
-- `sortedRows` 只做本地排序；不做远程排序 API。
-- `pagedRows` 只在无 CRUD host 时画分页。
-- 单元格 `cellSchema` 去掉 title/footer 等非单元格字段，交给 SchemaRenderer。
+- `localRows` 在 quickEdit / 拖拽时承载副本；propRows 变化时清空本地副本/透视状态并重置顺序基线与展开。
+- 拖拽排序用 SortableJS（`handle: .vamis-table2-drag-cell`），`onEnd` 按元素子节点还原 DOM（避免 v-if 注释节点下标错位）再更新树；`movedRows` 相对顺序基线计算，提交派发 `orderChange` 后成为新基线；放弃恢复快照。
+- quickEdit：每次修改用 `setByPathCopy` 更新行、用 `pristine` Map 记录首改；提交调用 `crudQuickSaveData`，即时保存调用 `crudQuickSaveItemData` / `requestApi`；成功派发 `quickSaveSubmitted` 并按 `schema.reload` 重载，失败保留修改；整表与单列 `saveImmediately` 行为按 Amis `renderHeading` 分支。
+- 固定列/粘性头：列模型输出 `allFixed`；`measure()` 读取 colgroup / thead 行高；`scroll.y` 首次量宽时临时隐藏 thead/tfoot/headSummary 以按表体自然宽度锁定列（对齐 Amis 表头/表体分离测量）；`scroll.x` 保留 auto 布局，配置宽列按 Amis `ColGroup` 只写 width、非固定列才写 minWidth。
 
-## 5. 样式与边界
+### 4.3 样式约定
 
-- 默认类：`.vamis-table2`、`.vamis-table2-head-cell`、`.vamis-table2-footer`、`.vamis-table2-pager`、`.vamis-table2-empty`、`.vamis-table2-loading`。
-- 行高/padding 走 `--table2-*` / 密度 token；渲染器无 `<style>`。
-- 窄屏/深色/空态/加载态需单独看。
-- 作者 className 只落 `div.vamis-node`。
+- 根 `vamis-table2 vamis-table-wrap is-{size} is-bordered...`；数据槽沿用 `[data-slot=table-cell/table-head]`，写 `--table2-cell-py: 10px` 等默认档位（小/大尺寸只改 padding，高度由 Amis 基线 40px + 内容/边框撑开）。
+- 勾选/展开/拖拽列无固定 width 约束，由 `<col width=40px>` 与内容自然撑开（与 Amis 46/48/40 对应）；勾选包 24×21 盒（Amis Checkbox label 盒），表头/数据行高 42/62/40。
+- 表头：每行首格 padding-left 12、末叶 `vamis-table2-cell-last` padding-right 12；分组末格非最后叶保持右 padding 10 + 右分隔线。
+- 深色完全复用全局 `.dark` token（差异见验证规格）。
 
-## 6. 当前状态与缺口
+## 5. 验证与当前状态
 
-- 已对齐：source/title/footer/placeholder、选择 checkbox/radio、rowClick、selectedRowKeys、disableOn、maxKeep、选择菜单 Teleport、bordered、size、columnsTogglable auto、本地排序/分页。
-- 未接：展开行、树、固定列、表头分组、拖拽、总结栏、quickEdit、完整事件/动作。
-- 与 Table 的边界：Table2 是轻量实现，不共享 Table 的快速编辑/合并/固定列；不要用 Table 文档做 Table2 验收。
-- 对照：TODO 72% 记录 table2 主路径；选择菜单裁切回归已接，桌面 / 移动待重跑。
+- 2026-12-24：`pnpm typecheck` **0**；core `table2.test.ts` 20 条（新增列模型/分组/选择级联/树/展开/筛选/列宽等 9 条并更新渲染器钉点）；SDK `table2-ui.test.ts` 14 条（选择菜单/树级联/展开动作/树缩进/分组固定总结/合并/查询事件/列显示/quickEdit 批量与即时/失败重试/拖拽列与 setData/行事件与周边展示）。
+- 真实浏览器双站证据（Playwright Chromium）：桌面 1440×900 浅色 22 个代表示例（截图 + 盒模型/计算样式 JSON + diff 汇总）；桌面深色 16 个；375×812 移动浅色 11 个；证据目录 `.gstack/table2-verify-2026-12-24/`，详见 [验证规格](../../../../docs/superpowers/specs/component/display/2026-12-24-table2-completion-verify.md)。
+- 余项：Property 依赖组件形态、`scroll.y` 行选择时头表独立量宽差、`scroll.x` 流式列宽微小比例差、全局深色 token / `bg-success` 色阶差异、未接高级 props（见规格差异表）；因此保持「进行中 86%」，不标 100%。
 
-## 7. 验收计划与完成度
+## 6. 后续
 
-### 验收清单（文档核对：3 / 12）
-
-- [x] Amis 入口 / 文档章节已定位
-- [x] Vamis Table2 / crudHost / table2 工具已定位
-- [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（当前未完整）
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（Table2 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page table2` 桌面
-- [ ] `pnpm compare --page table2 --mobile`
-- [ ] 深色 / 375px 窄屏
-
-### 验收重点
-
-- 选择受控/非受控、maxKeep、disableOn
-- 行点击与内部控件冒泡
-- 排序+分页
-- CRUD host 上下文与独立使用
-- 与 Table 能力差异不要误标
-
-## 8. 后续
-
-1. **先做架构决策**：Table2 是否并入 Table；在决定前不要继续扩两套列能力。
-2. 若保留轻量：补事件/动作；若并入：抽 Table 的轻量配置，删除重复 DOM。
-3. 深色/窄屏/空态/加载专项。
+1. 与 Table 收口共享 `TableStore` 级列模型/量宽，消除 `scroll.x` 与 `scroll.y` 的列宽分配差；`itemCheckableOn` / `checkOnItemClick` / `autoFillHeight` / `lazyRenderAfter` / `persistKey` / `filterable.source` 逐项补齐。
+2. Property 组件按 Amis 紧贴表格形态重写（基本用法 / 固定列示例的依赖项），再跑整页 77 示例对照。
+3. 深色主题 token 与 Amis cxd 深色色阶统一后复采深色差异。
 
 ---
-
 返回 [组件设计索引](../README.md)

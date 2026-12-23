@@ -12384,152 +12384,509 @@ a.vamis-card-action > .vamis-icon-svg:first-child:not(:last-child) {
   transform: scale(0.5);
 }
 
-/* ---- data/Table2.vue（原组件内 <style>，2026-11 迁入） ---- */
+/* ---- data/Table2.vue（对齐 Amis `_table2.scss` + amis-ui Table） ---- */
 .vamis-table2 {
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--card);
-}
-.vamis-table2 [data-slot="table-container"] {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 0;
   overflow: visible;
-  border: 0;
-  border-radius: 0;
+  border-radius: var(--radius);
   background: transparent;
-}
-.vamis-table2 table {
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: var(--fontSizeSm);
-  font-weight: var(--fontWeightNormal);
+  font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
   color: var(--text-color);
-}
-.vamis-table2 th,
-.vamis-table2 td {
-  height: var(--table-row-h);
-  padding: var(--table-cell-py) var(--table-cell-px);
-  font-weight: var(--fontWeightNormal);
-  vertical-align: middle;
-}
-.vamis-table2 th:first-child,
-.vamis-table2 td:first-child {
-  padding-left: var(--table2-edge-px);
-}
-.vamis-table2 th:last-child,
-.vamis-table2 td:last-child {
-  padding-right: var(--table2-edge-px);
-}
-.vamis-table2 th {
-  font-size: var(--table-thead-font-size);
-  line-height: var(--lineHeightBase);
-  color: var(--text-color);
-  background: var(--table-thead-bg);
-  border-right: var(--table-thead-sep-width) solid var(--table-thead-sep);
-}
-.vamis-table2 th:last-child {
-  border-right: 0;
-}
-.vamis-table2 tbody > tr {
-  border-top: unset;
-}
-.vamis-table2 td {
-  font-size: var(--table-font-size);
-  line-height: var(--lineHeightBase);
-  /* Amis `_table2.scss`：td 只画顶边、`border-bottom: unset`，末行才补底。
-     表格原语 `[data-slot="table-cell"]` 是 Table 的 `border-bottom`；table2 也走同一原语，
-     不 unset 就会顶+底叠成 2px（对照 SDK 看起来像双边）。 */
-  border-top: 1px solid var(--border);
-  border-bottom: unset;
-}
-.vamis-table2 tbody tr:last-child td {
-  border-bottom: 1px solid var(--border);
+  --table2-cell-py: 10px;
 }
 .vamis-table2-title,
 .vamis-table2-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: block;
+  box-sizing: border-box;
   padding: var(--table2-title-py) var(--table2-title-px);
+  color: var(--text-color);
   font-size: var(--fontSizeBase);
   font-weight: var(--fontWeightNormal);
   line-height: var(--lineHeightBase);
-  color: var(--text-color);
+  background: var(--table-heading-bg);
 }
-.vamis-table2-head-cell {
+.vamis-table2-toolbar {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 var(--table-toolbar-margin-x) var(--table-toolbar-margin-y);
+}
+.vamis-table2-heading {
+  border-radius: 0;
+}
+.vamis-table2-content {
+  position: relative;
+  min-width: 0;
+}
+.vamis-table2-content.is-scroll-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.vamis-table2-content.is-scroll-y {
+  overflow-y: auto;
+}
+.vamis-table2-table {
+  width: 100%;
+  min-width: 100%;
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--table-font-size);
+  font-weight: var(--fontWeightNormal);
   line-height: var(--lineHeightBase);
 }
-.vamis-table2-sort {
+
+/* 表头 */
+.vamis-table2 [data-slot="table-head"] {
+  box-sizing: border-box;
+  height: var(--table-row-h);
+  min-height: 0;
+  padding: var(--table2-cell-py) var(--table-cell-px);
+  vertical-align: middle;
+  text-align: left;
+  background: var(--table-thead-bg);
+  color: var(--text-color);
+  font-size: var(--table-thead-font-size);
+  font-weight: var(--fontWeightNormal);
+  line-height: var(--lineHeightBase);
+  white-space: nowrap;
+  border-top: 0;
+  border-left: 0;
+  border-bottom: var(--table-thead-sep-width) solid var(--table-thead-sep);
+  border-right: 0;
+}
+.vamis-table2 thead tr > [data-slot="table-head"]:first-child {
+  padding-left: var(--table2-edge-px);
+}
+.vamis-table2 thead tr > [data-slot="table-head"]:last-child {
+  padding-right: var(--table2-edge-px);
+}
+.vamis-table2.vamis-table-wrap thead tr > [data-slot="table-head"]:last-child:not(.vamis-table2-cell-last):not(.vamis-table2-expand-head-cell) {
+  padding-right: var(--table-cell-px);
+  border-right: var(--table-thead-sep-width) solid var(--table-thead-sep);
+}
+.vamis-table2 thead tr > [data-slot="table-head"]:not(:last-child) {
+  border-right: var(--table-thead-sep-width) solid var(--table-thead-sep);
+}
+.vamis-table2.is-width-locked thead [data-slot="table-head"] {
+  white-space: normal;
+}
+.vamis-table2-head-cell-wrapper {
+  display: flex;
+  align-items: center;
+}
+.vamis-table2-head-cell-title {
+  display: inline-block;
+}
+.vamis-table2-head-cell-wrapper > .vamis-node {
+  display: inline-flex;
+  align-items: center;
+}
+.vamis-table2-head-cell-wrapper .vamis-remark {
+  margin-left: var(--gap-xs);
   position: relative;
-  display: block;
-  flex-shrink: 0;
-  width: 14px;
+  top: 2px;
+}
+.vamis-table2 .vamis-table__sort-btn {
   height: 14px;
   margin-left: 8px;
-  color: var(--text-muted);
-  cursor: pointer;
+  vertical-align: middle;
 }
-.vamis-table2-sort-icon {
-  display: none;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 2;
-  width: 13px;
-  height: 21px;
-  font-style: normal;
-  cursor: pointer;
-  fill: currentColor;
-  transform: translate(-50%, -50%);
-  align-items: center;
-  justify-content: center;
+.vamis-table2 .vamis-table__search-btn {
+  height: 18px;
+  margin-left: 8px;
+  vertical-align: middle;
 }
-.vamis-table2-sort-icon.is-active {
-  display: flex;
+.vamis-table2 .vamis-table__filter-btn {
+  height: 14px;
+  margin-left: 8px;
+  vertical-align: middle;
 }
-.vamis-table2-sort-icon svg {
-  display: block;
-  width: 13px;
-  height: 13px;
-  fill: currentColor;
+.vamis-table2-head-cell.vamis-table2-cell-last {
+  padding-right: var(--table2-edge-px);
 }
-.vamis-table2-sort-icon.is-default.is-active {
-  color: var(--text-muted);
+.vamis-table2-group-head-cell {
+  text-align: center;
 }
-.vamis-table2-sort-icon.is-default.is-active:hover {
+
+/* 数据格 */
+.vamis-table2 [data-slot="table-cell"].vamis-table2-cell {
+  box-sizing: border-box;
+  height: var(--table-row-h);
+  min-height: 0;
+  padding: var(--table2-cell-py) var(--table-cell-px);
+  vertical-align: middle;
+  background-color: transparent;
   color: var(--text-color);
+  font-size: var(--table-font-size);
+  font-weight: var(--fontWeightNormal);
+  line-height: var(--lineHeightBase);
+  white-space: normal;
+  text-align: left;
+  border-top: 1px solid var(--border);
+  border-bottom: unset;
+  border-left: 0;
+  border-right: 0;
 }
-.vamis-table2-sort-icon.is-up.is-active,
-.vamis-table2-sort-icon.is-down.is-active {
-  color: var(--primary);
+.vamis-table2 [data-slot="table-head"].text-center,
+.vamis-table2 [data-slot="table-cell"].text-center {
+  text-align: center;
 }
-.vamis-table2 tr.is-disabled {
-  color: var(--text-muted);
-  background: var(--control-disabled-bg);
+.vamis-table2 [data-slot="table-head"].text-right,
+.vamis-table2 [data-slot="table-cell"].text-right {
+  text-align: right;
 }
-.vamis-table2.is-small th,
-.vamis-table2.is-small td {
-  height: var(--table-row-h-sm);
-  padding: var(--table-cell-py-sm) var(--table-cell-px-sm);
+.vamis-table2 [data-slot="table-head"].text-left,
+.vamis-table2 [data-slot="table-cell"].text-left {
+  text-align: left;
 }
-.vamis-table2.is-large th,
-.vamis-table2.is-large td {
-  height: var(--table-row-h-lg);
-  padding: var(--table-cell-py-lg) var(--table-cell-px-lg);
+.vamis-table2 tbody > tr > [data-slot="table-cell"]:first-child {
+  padding-left: var(--table2-edge-px);
 }
-.vamis-table2.is-bordered {
-  border: 1px solid var(--border);
+.vamis-table2 tbody > tr > [data-slot="table-cell"]:last-child {
+  padding-right: var(--table2-edge-px);
 }
-.vamis-table2.is-bordered .vamis-table2-title {
+.vamis-table2 tbody > tr:last-child > [data-slot="table-cell"] {
   border-bottom: 1px solid var(--border);
 }
-.vamis-table2.is-bordered .vamis-table2-footer {
+.vamis-table2 tbody > tr.vamis-table2-summary-row > td {
+  background: var(--table-thead-bg);
+}
+.vamis-table2 tbody > tr.vamis-table2-head-summary-row > td {
+  border-bottom: 1px solid var(--border);
+}
+.vamis-table2 tfoot > tr > [data-slot="table-cell"] {
+  height: auto;
+  min-height: 0;
+  background: var(--table-thead-bg);
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+}
+.vamis-table2 tfoot > tr.vamis-table2-summary-row > td {
+  background: var(--table-thead-bg);
+}
+.vamis-table2 .vamis-table2-empty {
+  height: var(--table-placeholder-h);
+  padding: 0;
+  vertical-align: middle;
+  text-align: center;
+  white-space: normal;
+  font-size: var(--fontSizeSm);
+  line-height: var(--lineHeightBase);
+  color: var(--colors-neutral-text-6);
+  background: transparent;
+  border-top: 0;
+  border-bottom: 0;
+}
+.vamis-table2 .vamis-table2-empty .vamis-table__empty-icon,
+.vamis-table2 .vamis-table2-empty svg.icon {
+  display: block;
+  margin: 0 auto;
+  width: var(--table-empty-icon-size);
+  height: var(--table-empty-icon-size);
+}
+
+/* 单元格内容壳 */
+.vamis-table2-cell-wrapper {
+  position: relative;
+  min-width: 0;
+}
+.vamis-table2-cell-wrapper-prefix {
+  display: flex;
+  align-items: center;
+}
+.vamis-table2-cell-wrapper-prefix > .vamis-table__expand-btn {
+  margin-right: 5px;
+}
+.vamis-table2-cell-inner {
+  min-width: 0;
+}
+.vamis-table2-cell-wrapper-prefix > .vamis-table2-cell-inner {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vamis-table2-row-indent {
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 1px;
+}
+.vamis-table2-cell-inner.vamis-table__ellipsis {
+  display: flex;
+  align-items: center;
+}
+.vamis-table2-cell-inner .vamis-field--copyable,
+.vamis-table2-cell-inner .vamis-field--quick-editable {
+  white-space: nowrap;
+}
+.vamis-table2-cell-height-large {
+  height: var(--TableCell-line-height-large, 40px);
+  line-height: var(--TableCell-line-height-large, 40px);
+  overflow: hidden;
+}
+.vamis-table2-cell-height-middle {
+  height: var(--TableCell-line-height-middle, 36px);
+  line-height: var(--TableCell-line-height-middle, 36px);
+  overflow: hidden;
+}
+
+/* 内置列：拖拽 / 勾选 / 展开 */
+.vamis-table2 .vamis-table2-drag-cell,
+.vamis-table2 .vamis-table2-expand-cell,
+.vamis-table2 .vamis-table2-expand-head-cell {
+  border-right: 0;
+}
+.vamis-table2 .vamis-table2-drag-cell {
+  padding-right: 0;
+}
+.vamis-table2 td.vamis-table2-drag-cell {
+  cursor: move;
+  color: var(--text-color);
+  text-align: left;
+}
+.vamis-table2 .vamis-table2-drag-cell > svg,
+.vamis-table2 .vamis-table2-drag-cell .icon {
+  display: inline-block;
+  width: var(--table-thead-icon-size);
+  height: var(--table-thead-icon-size);
+  vertical-align: middle;
+  color: var(--table-thead-icon-color);
+}
+.vamis-table2 .vamis-table2-check-cell {
+  border-right: 0;
+  white-space: nowrap;
+}
+.vamis-table2 .vamis-table2-check-wrap {
+  display: block;
+  box-sizing: border-box;
+  width: 24px;
+  height: 21px;
+  line-height: 21px;
+  text-align: left;
+}
+.vamis-table2 .vamis-table2-check-wrap > [data-slot="checkbox"],
+.vamis-table2 .vamis-table2-check-wrap > .vamis-radio-dot {
+  margin: 0;
+  vertical-align: middle;
+}
+.vamis-table2.vamis-table-wrap thead tr > [data-slot="table-head"].vamis-table2-check-cell,
+.vamis-table2.vamis-table-wrap thead tr > [data-slot="table-head"].vamis-table2-expand-head-cell,
+.vamis-table2.vamis-table-wrap thead tr > [data-slot="table-head"].vamis-table2-drag-cell {
+  border-right: 0;
+}
+.vamis-table2 .vamis-table2-expand-cell {
+  white-space: normal;
+  text-align: center;
+}
+.vamis-table2.vamis-table-wrap thead tr > [data-slot="table-head"].vamis-table2-expand-head-cell:last-child {
+  padding-right: var(--table-cell-px);
+}
+.vamis-table2 .vamis-table2-expand-cell .vamis-table__expand-btn {
+  margin: 0;
+}
+.vamis-table2 .vamis-table2-selection {
+  position: relative;
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.vamis-table2 .vamis-table2-selection-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--table-thead-icon-color);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.vamis-table2 .vamis-table2-selection-btn .vamis-caret svg {
+  transform: rotate(270deg);
+  width: 12px;
+  height: 12px;
+}
+.vamis-table2 .vamis-table2-selection-menu {
+  min-width: 112px;
+}
+
+/* 行状态 */
+.vamis-table2 tbody > tr.vamis-table__tr {
+  background-color: var(--table-bg);
+}
+.vamis-table2 tbody > tr.vamis-table__tr > [data-slot="table-cell"] {
+  background-color: transparent;
+}
+.vamis-table2 tbody > tr.vamis-table__tr:hover {
+  background: var(--table-hover-bg);
+}
+.vamis-table2 tbody > tr.vamis-table2-row.is-disabled,
+.vamis-table2 tbody > tr.vamis-table2-row.is-disabled:hover {
+  background: var(--control-disabled-bg);
+  color: var(--text-muted);
+}
+.vamis-table2 tbody > tr.vamis-table2-row.vamis-table2-summary-row:hover {
+  background: transparent;
+}
+.vamis-table2 tbody > tr.vamis-table2-expanded-row > td {
+  background: var(--table-hover-bg);
   border-top: 1px solid var(--border);
 }
-.vamis-table2.is-bordered th,
-.vamis-table2.is-bordered td {
+.vamis-table2 tbody > tr.vamis-table2-expanded-row:hover {
+  background: transparent;
+}
+.vamis-table2 .vamis-table2-row.is-dragging,
+.vamis-table2 tbody > tr.is-dragging {
+  opacity: 0.8;
+  background: var(--table-hover-bg);
+}
+
+/* 固定列：沿用 .vamis-table-wrap 的 .is-sticky 骨架，这里补图标与背景细节 */
+.vamis-table2 thead [data-slot="table-head"].is-sticky,
+.vamis-table2 tbody [data-slot="table-cell"].is-sticky {
+  position: sticky;
+  z-index: var(--table-fixed-z);
+  background-color: var(--table-bg);
+}
+.vamis-table2 thead [data-slot="table-head"].is-sticky {
+  z-index: 6;
+}
+.vamis-table2 tbody > tr.vamis-table2-row > [data-slot="table-cell"]:not(.is-sticky) {
+  position: relative;
+  z-index: 0;
+}
+.vamis-table2 thead [data-slot="table-head"].is-sticky {
+  background-color: var(--table-thead-bg);
+}
+.vamis-table2 tbody > tr.vamis-table2-row > [data-slot="table-cell"].is-sticky {
+  background-color: var(--table-bg);
+}
+.vamis-table2 tbody > tr.vamis-table2-row:hover > [data-slot="table-cell"].is-sticky {
+  background-color: var(--table-hover-bg);
+}
+.vamis-table2 tbody > tr.vamis-table2-row.is-disabled > [data-slot="table-cell"].is-sticky {
+  background-color: var(--control-disabled-bg);
+}
+.vamis-table2 tbody > tr.vamis-table2-summary-row > [data-slot="table-cell"].is-sticky {
+  background-color: var(--table-thead-bg);
+}
+.vamis-table2 thead th.vamis-table2-sticky-th,
+.vamis-table2 tbody tr.vamis-table2-sticky-summary > td {
+  position: sticky;
+  z-index: 4;
+}
+.vamis-table2 thead th.vamis-table2-sticky-th.is-sticky {
+  z-index: 6;
+}
+.vamis-table2 thead tr.vamis-table2-sticky-summary {
+  z-index: 5;
+}
+.vamis-table2 tbody tr.vamis-table2-foot-summary-row.vamis-table2-sticky-summary {
+  position: sticky;
+  bottom: 0;
+}
+.vamis-table2 tbody tr.vamis-table2-head-summary-row.vamis-table2-sticky-summary {
+  position: sticky;
+}
+
+/* 加载态 */
+.vamis-table2 .vamis-table2-loading-row > td {
+  height: auto;
+  padding: 0;
+  border-top: 0;
+}
+.vamis-table2 .vamis-table2-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gap-md, 12px);
+  background: transparent;
+  color: var(--text-color);
+}
+
+/* 行操作悬浮按钮 */
+.vamis-table2 .vamis-table__item-actions-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* ---- bordered / size ---- */
+.vamis-table2.vamis-table-wrap.is-bordered {
   border: 1px solid var(--border);
+  border-bottom-width: 0;
+  border-radius: var(--radius);
+}
+.vamis-table2.vamis-table-wrap.is-bordered .vamis-table2-title {
+  border-bottom: 1px solid var(--border);
+}
+.vamis-table2.vamis-table-wrap.is-bordered .vamis-table2-footer {
+  border-bottom: 1px solid var(--border);
+}
+.vamis-table2.vamis-table-wrap.is-bordered thead [data-slot="table-head"] {
+  border-bottom: 1px solid var(--border);
+}
+.vamis-table2.vamis-table-wrap.is-bordered thead tr > [data-slot="table-head"]:not(:last-child),
+.vamis-table2.vamis-table-wrap.is-bordered tbody tr > [data-slot="table-cell"]:not(:last-child),
+.vamis-table2.vamis-table-wrap.is-bordered tfoot tr > [data-slot="table-cell"]:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+.vamis-table2.vamis-table-wrap.is-bordered tbody > tr > [data-slot="table-cell"].vamis-table2-cell {
+  border-top: 1px solid var(--border);
+}
+.vamis-table2.vamis-table-wrap.is-bordered tbody > tr:first-child > [data-slot="table-cell"] {
+  border-top-width: 1px;
+}
+.vamis-table2.vamis-table-wrap.is-bordered tbody > tr:last-child > [data-slot="table-cell"] {
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+}
+.vamis-table2.vamis-table-wrap.is-bordered tbody > tr.vamis-table2-expanded-row > td {
+  border-top: 1px solid var(--border);
+}
+.vamis-table2.is-small [data-slot="table-head"],
+.vamis-table2.is-small [data-slot="table-cell"] {
+  padding: var(--table-cell-py-sm) var(--table-cell-px-sm);
+}
+.vamis-table2.is-large [data-slot="table-head"],
+.vamis-table2.is-large [data-slot="table-cell"] {
+  padding: var(--table-cell-py-lg) var(--table-cell-px-lg);
+}
+.vamis-table2.is-small thead tr > [data-slot="table-head"]:first-child,
+.vamis-table2.is-small tbody > tr > [data-slot="table-cell"]:first-child {
+  padding-left: var(--table2-edge-px);
+}
+.vamis-table2.is-small thead tr > [data-slot="table-head"]:last-child,
+.vamis-table2.is-small tbody > tr > [data-slot="table-cell"]:last-child {
+  padding-right: var(--table2-edge-px);
+}
+.vamis-table2.is-large thead tr > [data-slot="table-head"]:first-child,
+.vamis-table2.is-large tbody > tr > [data-slot="table-cell"]:first-child {
+  padding-left: var(--table2-edge-px);
+}
+.vamis-table2.is-large thead tr > [data-slot="table-head"]:last-child,
+.vamis-table2.is-large tbody > tr > [data-slot="table-cell"]:last-child {
+  padding-right: var(--table2-edge-px);
+}
+.vamis-table2-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px;
+}
+.vamis-table2-pager-info {
+  padding: 0 8px;
+  font-size: var(--fontSizeSm);
+  color: var(--text-muted);
 }
 
 /* ---- display/CalendarWheel.vue（原组件内 <style scoped>，2026-11 迁入） ---- */
