@@ -862,3 +862,171 @@
 :root.dark .vamis-editor-sub-picker__thumb {
   background: rgba(255, 255, 255, 0.05);
 }
+
+.vamis-editor-kv-editor {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.vamis-editor-kv-header {
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--editor-label-color, #5c5f66);
+}
+
+.vamis-editor-kv-empty {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--border, #e5e7eb);
+  border-radius: 4px;
+  background: rgba(10, 19, 37, 0.03);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground, #8c8f99);
+  text-align: left;
+}
+
+.vamis-editor-kv-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vamis-editor-kv-row .vamis-editor-kv-key,
+.vamis-editor-kv-row .vamis-editor-kv-value {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.vamis-editor-kv-remove {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted-foreground, #8c8f99);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.vamis-editor-kv-remove:hover {
+  background: rgba(10, 19, 37, 0.06);
+  color: var(--foreground, #1f2329);
+}
+
+.vamis-editor-api-field__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.vamis-editor-api-settings {
+  color: var(--muted-foreground, #8c8f99);
+}
+
+.vamis-editor-api-dialog [data-field='url'],
+.vamis-editor-api-dialog [data-field='method'],
+.vamis-editor-api-dialog [data-field='data'],
+.vamis-editor-api-dialog [data-field='headers'],
+.vamis-editor-api-dialog [data-field='qs'] {
+  font-size: 12px;
+}
+
+.vamis-editor-insert-drawer,
+.vamis-editor-sub-picker {
+  transition-duration: 300ms !important;
+  animation-duration: 300ms !important;
+}
+
+.vamis-editor-sub-picker__doc-link {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--primary, #2468f2);
+  text-decoration: none;
+}
+
+.vamis-editor-sub-picker__doc-link:hover {
+  text-decoration: underline;
+}
+
+.vamis-editor-embedded-source {
+  flex: 1 1 auto;
+  min-height: 340px;
+  height: 100%;
+}
+
+.vamis-editor-embedded-source .vamis-editor-embedded-source-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.vamis-editor-embedded-source .vamis-editor-embedded-source-body > .vamis-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.vamis-editor-embedded-source [data-slot='tabs'] {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.vamis-editor-embedded-source [data-slot='tabs-list'] {
+  flex-shrink: 0;
+}
+
+.vamis-editor-embedded-source [data-slot='tabs-content'] {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.vamis-editor-embedded-source [data-slot='tabs-content'] > div {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.vamis-editor-embedded-source .vamis-monaco {
+  flex: 1 1 auto;
+  min-height: 260px;
+}
+
+.vamis-editor-outline-region {
+  color: var(--muted-foreground, #646a73);
+  font-size: 13px;
+}
+
+.vamis-editor-outline-region-marker {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+.vamis-editor-canvas .vamis-editor-multi-selected,
+.vamis-editor-multi-selected {
+  outline: 2px dashed var(--primary, #2468f2) !important;
+  outline-offset: -2px !important;
+}
+
+.vamis-editor-region-highlight-layer { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
+.vamis-editor-region-box { box-sizing: border-box; border: 1px solid rgba(36, 104, 242, 0.45); pointer-events: none; }
+.vamis-editor-region-tip { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #2468f2; color: #fff; font-size: 12px; line-height: 20px; white-space: nowrap; box-shadow: 0 1px 4px rgb(0 0 0 / 15%); pointer-events: auto; user-select: none; }
+.vamis-editor-region-tip-text { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.vamis-editor-region-tip-sep { margin: 0 6px; color: rgb(255 255 255 / 70%); font-size: 11px; }
+.vamis-editor-region-clear { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 16px; padding: 0; border: 0; background: transparent; color: #fff; font-size: 13px; line-height: 1; cursor: pointer; }
+.vamis-editor-region-clear:disabled { opacity: 0.45; cursor: default; }

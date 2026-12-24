@@ -17,9 +17,11 @@ import {
   resolveCssVars,
   runOnEvent,
   useEnv,
+  useCustomStyle,
   useOverlay,
   useScope,
   useScoped,
+  type CustomStyleClassName,
   type PlainObject,
   type SchemaApi,
   type SchemaObject,
@@ -117,20 +119,52 @@ const rootClass = computed(() =>
     hasAside.value && !asideOnLeft.value && 'vamis-page--right-aside',
   ),
 )
+const PAGE_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  {
+    key: 'baseControlClassName',
+    weights: {
+      default: { important: true },
+      hover: { important: true },
+      active: { important: true },
+    },
+  },
+  { key: 'headerControlClassName', weights: { default: { suf: '.vamis-page__header' } } },
+  { key: 'titleControlClassName', weights: { default: { suf: '.vamis-page__title' } } },
+  { key: 'toolbarControlClassName', weights: { default: { suf: '.vamis-page__toolbar' } } },
+  { key: 'bodyControlClassName', weights: { default: { suf: '.vamis-page__body' } } },
+  { key: 'asideControlClassName', weights: { default: { suf: '.vamis-page__aside' } } },
+]
+const { themeClass: customThemeClass, wrapperClass: customWrapperClass } = useCustomStyle(
+  () => props.schema,
+  { classNames: PAGE_CUSTOM_STYLE_CLASSES },
+)
 const headerClass = computed(() =>
-  cn('vamis-page__header', resolveClassName(props.schema.headerClassName, viewData.value)),
+  cn(
+    'vamis-page__header',
+    resolveClassName(props.schema.headerClassName, viewData.value),
+    customThemeClass('headerControlClassName'),
+  ),
 )
 const toolbarClass = computed(() =>
-  cn('vamis-page__toolbar', resolveClassName(props.schema.toolbarClassName, viewData.value)),
+  cn(
+    'vamis-page__toolbar',
+    resolveClassName(props.schema.toolbarClassName, viewData.value),
+    customThemeClass('toolbarControlClassName'),
+  ),
 )
 const bodyClass = computed(() =>
-  cn('vamis-page__body', resolveClassName(props.schema.bodyClassName, viewData.value)),
+  cn(
+    'vamis-page__body',
+    resolveClassName(props.schema.bodyClassName, viewData.value),
+    customThemeClass('bodyControlClassName'),
+  ),
 )
 const asideClass = computed(() =>
   cn(
     'vamis-page__aside',
     props.schema.asideResizor ? '' : 'vamis-page__aside--with-width',
     resolveClassName(props.schema.asideClassName, viewData.value),
+    customThemeClass('asideControlClassName'),
   ),
 )
 const asideStyle = computed(() =>
@@ -371,7 +405,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div :class="rootClass" :style="cssVars">
+  <div :class="[rootClass, customThemeClass('baseControlClassName'), customWrapperClass]" :style="cssVars">
     <component :is="'style'" v-if="cssText">{{ cssText }}</component>
     <div v-if="hasAside" :class="asideClass" :style="asideStyle">
       <div v-if="asideIsTpl" class="vamis-page__aside-tpl">
@@ -395,7 +429,7 @@ onBeforeUnmount(() => {
         <div class="vamis-page__main">
           <div v-if="hasHeaderRow" class="vamis-page__header-row">
             <div :class="headerClass">
-              <h1 v-if="schema.title" class="vamis-page__title">
+              <h1 v-if="schema.title" :class="['vamis-page__title', customThemeClass('titleControlClassName')]">
                 <SchemaRenderer v-if="isNodeObject(schema.title)" :schema="schema.title" />
                 <template v-else>{{ titleText }}</template>
                 <Remark v-if="remarkSchema" :schema="remarkSchema" :data="viewData" />
@@ -410,7 +444,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div v-else-if="hasTitleBlock" :class="headerClass">
-            <h1 v-if="schema.title" class="vamis-page__title">
+            <h1 v-if="schema.title" :class="['vamis-page__title', customThemeClass('titleControlClassName')]">
               <SchemaRenderer v-if="isNodeObject(schema.title)" :schema="schema.title" />
               <template v-else>{{ titleText }}</template>
               <Remark v-if="remarkSchema" :schema="remarkSchema" :data="viewData" />

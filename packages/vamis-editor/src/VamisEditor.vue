@@ -8,6 +8,7 @@ import {
   canInsertChild,
   cloneSchema,
   compileIrToWidget,
+  createDefaultEnv,
   formatSchemaAs,
   insertKeyFor,
   jsonToIr,
@@ -36,20 +37,23 @@ import './builtins'
 import './editor.css'
 import { EditorManager, primaryRegionKey, type EditorNode } from './manager'
 import type { PanelItem, SubRendererInfo } from './plugin'
-import { buildSchemaTree } from './tree'
+import { buildOutlineNodes, collectDialogEntries, filterOutlineNodes } from './tree'
 import { PALETTE_MIME, TREE_MIME, matchesPaletteKeyword, matchesPaletteScope } from './palette'
 import SchemaTreeNav from './SchemaTreeNav.vue'
+import GlobalVariablesPanel from './GlobalVariablesPanel.vue'
 import SchemaControls from './SchemaControls.vue'
 import EditorSourcePanel from './EditorSourcePanel.vue'
 import EditorFrame from './EditorFrame.vue'
 import EditorRendererIcon from './EditorRendererIcon.vue'
 import EditorNodeToolbar from './EditorNodeToolbar.vue'
+import EditorRegionHighlight from './EditorRegionHighlight.vue'
 import EditorContextMenu from './EditorContextMenu.vue'
 import EditorInsertDrawer from './EditorInsertDrawer.vue'
 import EditorSubRendererPicker from './EditorSubRendererPicker.vue'
-import { injectRegionPlaceholders, preparePageEditorRegions } from './preview'
+import { ensurePreviewNodeIds, injectRegionPlaceholders, preparePageEditorRegions } from './preview'
 import { hostPointFromMouseEvent } from './interactions'
 import type { EditorProps } from './types'
+import { findContextDataFromElement, safeStringifyContextData } from './context-data'
 
 const props = withDefaults(defineProps<EditorProps>(), { autoFocus: true })
 const emit = defineEmits<{
@@ -81,13 +85,15 @@ const sourceText = ref(initial.text || formatSchemaAs(initial.root, sourceFormat
 const sourceError = ref('')
 const dropPath = ref('')
 const paletteSearch = ref('')
-const leftPanel = ref<'components' | 'outline'>('components')
+const leftPanel = ref<'components' | 'outline' | 'source' | 'globals'>('components')
 const leftPanelCollapsed = ref(false)
 const rightPanelCollapsed = ref(false)
 const paletteScope = ref<'base' | 'custom'>('base')
 const collapsedPaletteGroups = ref<Record<string, boolean>>({})
-const rightTab = ref<'属性' | '外观' | '事件'>('属性')
-const sourceOpen = ref(false)
+const rightTab = ref<string>('属性')
+const outlineTab = ref<'outline' | 'dialogs'>('outline')
+const outlineSearch = ref('')
+const selectedRegionNodePath = ref('')
 const activePanelKey = ref('config')
 const insertRegion = ref('')
 const leftPanelWidth = ref(260)
@@ -121,7 +127,6 @@ const manager = new EditorManager(
   initial.root,
 )
 const isPreview = computed(() => internalPreview.value)
-const tree = computed(() => buildSchemaTree(manager.state.schema))
 const selected = computed(() => {
   void manager.state.version
   return manager.activeNode
@@ -144,6 +149,7 @@ const previewWidget = computed(() => {
   const cloned = cloneSchema(manager.state.schema)
   const filtered = props.schemaFilter ? props.schemaFilter(cloned, isPreview.value) : cloned
   annotateEditorPaths(filtered)
+  ensurePreviewNodeIds(filtered)
   if (!isPreview.value) {
     preparePageEditorRegions(filtered, { defaultAll: !internalMobile.value })
     injectRegionPlaceholders(filtered, manager)
@@ -172,12 +178,24 @@ const canvasSizeLabel = computed(() => {
   if (width == null && height == null) return '自适应'
   return `${width != null ? `${width}px` : 'auto'} × ${height != null ? `${height}px` : 'auto'}`
 })
-const previewEnv = computed<Partial<RendererEnv>>(() => ({
-  ...(props.amisEnv || {}),
-  ...(props.vamisEnv || {}),
-  theme: props.theme || props.vamisEnv?.theme || props.amisEnv?.theme,
-  parseLocation: false,
-}))
+const defaultEnvForJump = createDefaultEnv({ parseLocation: false })
+const previewEnv = computed<Partial<RendererEnv>>(() => {
+  const base = {
+    ...(props.amisEnv || {}),
+    ...(props.vamisEnv || {}),
+  }
+  const baseJumpTo = base.jumpTo || defaultEnvForJump.jumpTo
+  return {
+    ...base,
+    theme: props.theme || props.vamisEnv?.theme || props.amisEnv?.theme,
+    parseLocation: false,
+    // 设计态拦截跳转（Nav/Breadcrumb 子项点击直接调 env.jumpTo，DOM preventDefault 拦不住）；预览态正常跳转。
+    jumpTo: (to, opts) => {
+      if (!isPreview.value) return
+      return baseJumpTo(to, opts)
+    },
+  }
+})
 const panels = computed(() => manager.state.panels.filter((panel) => panel.position !== 'left'))
 const currentPanel = computed<PanelItem | undefined>(
   () => panels.value.find((panel) => panel.key === activePanelKey.value) || panels.value[0],
@@ -196,10 +214,96 @@ function togglePaletteGroup(title: string) {
   }
 }
 
-function selectLeftPanel(key: 'components' | 'outline') {
+const leftPanelTitle = computed(() => {
+  switch (leftPanel.value) {
+    case 'outline':
+      return '视图结构'
+    case 'globals':
+      return '全局变量'
+    case 'source':
+      return '源码'
+    default:
+      return '组件'
+  }
+})
+const outlineSourceNodes = computed<EditorNode[]>(() => {
+  void manager.state.version
+  if (!manager.state.schema?.$$id) return []
+  const root = manager.getNodeByPath('')
+  return root ? [root] : []
+})
+const outlineNodes = computed(() =>
+  filterOutlineNodes(
+    buildOutlineNodes(outlineSourceNodes.value, (node) => node.info?.name || node.label || node.type),
+    outlineSearch.value,
+  ),
+)
+const dialogEntries = computed(() => {
+  const root = outlineSourceNodes.value[0]
+  return root ? collectDialogEntries(root) : []
+})
+const breadcrumbNodes = computed<EditorNode[]>(() => {
+  void manager.state.version
+  const list: EditorNode[] = []
+  let current: EditorNode | undefined = selected.value
+  while (current) {
+    list.unshift(current)
+    current = current.parent
+  }
+  return list
+})
+
+function selectLeftPanel(key: 'components' | 'outline' | 'source' | 'globals') {
   leftPanel.value = key
   leftPanelCollapsed.value = false
+  if (key !== 'outline') selectedRegionNodePath.value = ''
 }
+
+function onOutlineSelect(path: string) {
+  selectedRegionNodePath.value = ''
+  manager.setActivePath(path)
+}
+
+function onSelectOutlineRegion(parentPath: string, regionKey: string) {
+  let parentNode: EditorNode | undefined
+  try {
+    parentNode = manager.getNodeByPath(parentPath)
+  } catch {
+    parentNode = undefined
+  }
+  parentNode = parentNode || manager.activeNode
+  if (!parentNode) return
+  manager.setActiveId(parentNode.id)
+  insertRegion.value = regionKey
+  selectedRegionNodePath.value = `${parentNode.path}::region:${regionKey}`
+}
+
+function syncMultiSelectHighlight() {
+  const root = canvasRef.value
+  if (!root) return
+  root.querySelectorAll('.vamis-editor-multi-selected').forEach((el) => {
+    el.classList.remove('vamis-editor-multi-selected')
+  })
+  const paths = new Set<string>()
+  for (const id of manager.state.selections) {
+    const node = manager.getNodeById(id)
+    if (node) paths.add(node.path)
+  }
+  if (!paths.size) return
+  root.querySelectorAll('[data-editor-path]').forEach((el) => {
+    if (paths.has(el.getAttribute('data-editor-path') || '')) {
+      el.classList.add('vamis-editor-multi-selected')
+    }
+  })
+}
+
+watch(
+  () => [manager.state.selections.slice(), manager.state.version],
+  async () => {
+    await nextTick()
+    syncMultiSelectHighlight()
+  },
+)
 
 watch(
   () => selected.value?.id,
@@ -210,6 +314,25 @@ watch(
       : selected.value
         ? primaryRegionKey(selected.value)
         : ''
+  },
+  { immediate: true },
+)
+const panelTabTitles = computed<string[]>(() => {
+  const body = currentPanel.value?.body
+  if (body == null) return ['属性', '外观', '事件']
+  const nodes = Array.isArray(body) ? body : [body]
+  for (const node of nodes) {
+    if (node && typeof node === 'object' && node.type === 'tabs' && Array.isArray(node.tabs) && node.tabs.length) {
+      const titles = node.tabs.map((t) => String(t?.title || '')).filter(Boolean)
+      if (titles.length) return titles
+    }
+  }
+  return ['属性', '外观', '事件']
+})
+watch(
+  [() => selected.value?.id, () => panelTabTitles.value.join('|')],
+  () => {
+    if (!panelTabTitles.value.includes(rightTab.value)) rightTab.value = panelTabTitles.value[0] || '属性'
   },
   { immediate: true },
 )
@@ -243,16 +366,50 @@ const quickEditBody = computed(() => {
   if (!node || !plugin) return []
   return plugin.popOverBodyCreator?.(manager.buildEventContext(node)) || plugin.popOverBody || []
 })
+const contextDataNode = computed(() =>
+  manager.state.contextDataNodeId ? manager.getNodeById(manager.state.contextDataNodeId) || null : null,
+)
+const contextDataJson = computed(() => {
+  void manager.state.version
+  const node = contextDataNode.value
+  if (!node) return ''
+  let frameDoc: Document | null = null
+  try {
+    frameDoc =
+      canvasRef.value?.querySelector<HTMLIFrameElement>('iframe.vamis-editor-frame')?.contentDocument ||
+      document.querySelector<HTMLIFrameElement>('iframe.vamis-editor-frame')?.contentDocument ||
+      null
+  } catch {
+    frameDoc = null
+  }
+  const roots: Array<ParentNode | null | undefined> = []
+  if (internalMobile.value) roots.push(frameDoc)
+  roots.push(canvasRef.value, frameDoc, document)
+  let target: Element | undefined
+  for (const root of Array.from(new Set(roots))) {
+    if (!root) continue
+    target = Array.from(root.querySelectorAll('[data-editor-path]')).find(
+      (el) => el.getAttribute('data-editor-path') === node.path,
+    )
+    if (target) break
+  }
+  const dataObj = target ? findContextDataFromElement(target) : undefined
+  return safeStringifyContextData(dataObj ?? node.schema)
+})
 const palette = computed(() => {
   const query = paletteSearch.value.trim().toLowerCase()
   const groups = new Map<string, SubRendererInfo[]>()
   for (const renderer of manager.state.availableRenderers) {
     if (!matchesPaletteScope(renderer, paletteScope.value)) continue
     if (!matchesPaletteKeyword(renderer, query)) continue
-    const tags = Array.isArray(renderer.tags) ? renderer.tags : [renderer.tags || '自定义']
+    const rawTags = (Array.isArray(renderer.tags) ? renderer.tags : renderer.tags ? [renderer.tags] : [])
+      .map((tag) => String(tag).trim())
+      .filter(Boolean)
+    const tags = Array.from(new Set(rawTags.length ? rawTags : ['自定义']))
     for (const tag of tags) {
       if (!groups.has(tag)) groups.set(tag, [])
-      groups.get(tag)!.push(renderer)
+      const items = groups.get(tag)!
+      if (!items.some((item) => item.id === renderer.id)) items.push(renderer)
     }
   }
   return Array.from(groups, ([title, items]) => ({ title, items }))
@@ -307,10 +464,14 @@ onMounted(() => {
       stageResizeObserver.observe(viewport)
     }
   })
+  nextTick(() => syncMultiSelectHighlight())
 })
 onBeforeUnmount(() => {
   stageResizeObserver?.disconnect()
   stageResizeObserver = null
+  canvasRef.value?.querySelectorAll('.vamis-editor-multi-selected').forEach((el) => {
+    el.classList.remove('vamis-editor-multi-selected')
+  })
   manager.dispose()
 })
 
@@ -374,6 +535,11 @@ function onPaletteClick(renderer: SubRendererInfo) {
   if (!props.readonly) manager.addElem(renderer, { region: insertRegion.value || undefined })
 }
 
+function onHighlightSelectRegion(payload: { path: string; region: string }) {
+  manager.setActivePath(payload.path)
+  insertRegion.value = payload.region
+}
+
 function onPaletteDragStart(event: DragEvent, renderer: SubRendererInfo) {
   event.dataTransfer?.setData(PALETTE_MIME, renderer.id)
   event.dataTransfer?.setData('text/plain', renderer.rendererName || renderer.type || renderer.id)
@@ -414,11 +580,52 @@ function onCanvasClick(event: MouseEvent) {
   manager.closeContextMenu()
   const prevented = manager.trigger('prevent-click', { data: event }).prevented
   if (prevented) return
+  const thEl = (event.target as HTMLElement | null)?.closest?.('th')
+  if (thEl && (thEl.closest('[data-editor-canvas]') || thEl.closest('.vamis-editor-frame-root'))) {
+    const tableHost = thEl.closest('[data-editor-path]')
+    const tableNode = manager.getNodeByPath(tableHost?.getAttribute('data-editor-path') || '')
+    if (
+      tableNode &&
+      Array.isArray(tableNode.schema.columns) &&
+      ['table', 'crud', 'crud2'].includes(String(tableNode.schema.type || ''))
+    ) {
+      const columns = tableNode.schema.columns as SchemaObject[]
+      const tr = thEl.parentElement
+      const allThs = tr ? Array.from(tr.querySelectorAll(':scope > th')) : []
+      const thPos = allThs.indexOf(thEl as HTMLTableCellElement)
+      const thTitle = thEl.querySelector('.vamis-table__th-title')?.textContent || thEl.textContent || ''
+      const thText = thTitle.trim()
+      const thClean = thText.replace(/[\s↑↓↕]+$/, '')
+      let colIdx = columns.findIndex((col) => {
+        const label = col?.label == null ? '' : String(col.label)
+        const name = col?.name == null ? '' : String(col.name)
+        return (label && (label === thText || label === thClean)) || (name && (name === thText || name === thClean))
+      })
+      if (colIdx < 0) {
+        const leadingExtra = Math.max(0, allThs.length - columns.length)
+        colIdx = Math.min(columns.length - 1, Math.max(0, (thPos < 0 ? 0 : thPos) - leadingExtra))
+      }
+      const colPath = `${tableNode.path ? tableNode.path + '.' : ''}columns.${colIdx}`
+      const colNode = columns.length ? manager.getNodeByPath(colPath) : undefined
+      if (colNode) {
+        manager.setActiveId(colNode.id)
+        return
+      }
+    }
+  }
   const target = (event.target as HTMLElement | null)?.closest?.('[data-editor-id], [data-editor-path]')
   const clickedRegion = (event.target as HTMLElement | null)?.closest?.('[data-editor-region]')?.getAttribute('data-editor-region')
   if (target) {
     const id = target.getAttribute('data-editor-id')
     const path = target.getAttribute('data-editor-path')
+    if ((event.shiftKey || event.metaKey || event.ctrlKey) && id) {
+      const targetNode = manager.getNodeById(id)
+      if (targetNode) {
+        manager.toggleSelection(id)
+        return
+      }
+    }
+    selectedRegionNodePath.value = ''
     if (id) manager.setActiveId(id)
     else if (path != null) selectedPath.value = path
   }
@@ -711,6 +918,16 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         <button
           type="button"
           class="flex h-12 w-full flex-col items-center justify-center gap-1 border-l-2 text-[11px]"
+          :class="leftPanel === 'globals' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'"
+          title="全局变量"
+          aria-label="全局变量"
+          @click="selectLeftPanel('globals')"
+        >
+          <EditorRendererIcon icon="url-plugin" :size="18" /><span class="text-[10px] leading-none">全局变量</span>
+        </button>
+        <button
+          type="button"
+          class="flex h-12 w-full flex-col items-center justify-center gap-1 border-l-2 text-[11px]"
           :class="leftPanel === 'outline' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'"
           title="大纲"
           @click="selectLeftPanel('outline')"
@@ -719,17 +936,18 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </button>
         <button
           type="button"
-          class="mt-auto flex h-12 w-full flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+          class="mt-auto flex h-12 w-full flex-col items-center justify-center gap-1 border-l-2"
+          :class="leftPanel === 'source' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-primary'"
           title="源码"
-          @click="sourceOpen = true"
+          @click="selectLeftPanel('source')"
         >
           <span class="font-mono text-xs leading-none">&lt;/&gt;</span><span>源码</span>
         </button>
       </aside>
 
-      <aside v-if="!mini && !leftPanelCollapsed" class="relative flex shrink-0 flex-col border-r bg-card" :style="{ width: `${leftPanelWidth}px` }">
-        <div class="flex h-12 items-center border-b px-4">
-          <h2 class="text-sm font-medium">{{ leftPanel === 'components' ? '组件' : '页面大纲' }}</h2>
+      <aside v-if="!mini && !leftPanelCollapsed" class="relative flex shrink-0 flex-col border-r bg-card" :data-left-panel="leftPanel" :style="{ width: `${leftPanelWidth}px` }">
+        <div class="flex h-12 shrink-0 items-center border-b px-4">
+          <h2 class="text-sm font-medium">{{ leftPanelTitle }}</h2>
         </div>
         <template v-if="leftPanel === 'components'">
           <div class="grid grid-cols-2 border-b text-sm">
@@ -774,7 +992,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
                 <div v-show="!isPaletteGroupCollapsed(group.title)" class="vamis-editor-palette-grid">
                   <button
                     v-for="item in group.items"
-                    :key="item.id"
+                    :key="`${group.title}:${item.id}`"
                     type="button"
                     draggable="true"
                     :title="item.description || `点击添加「${item.name}」`"
@@ -795,18 +1013,91 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
             </div>
           </ScrollArea>
         </template>
-        <ScrollArea v-else class="min-h-0 flex-1">
-          <nav class="p-2 text-sm">
-            <SchemaTreeNav
-              :nodes="tree"
-              :selected-path="selectedPath"
-              @select="manager.setActivePath($event)"
-              @drop="handleTreeDrop"
-              @move="handleTreeMove"
-              @contextmenu="openContextMenu"
-            />
-          </nav>
+        <template v-else-if="leftPanel === 'outline'">
+          <div class="grid shrink-0 grid-cols-2 border-b text-sm">
+            <button
+              type="button"
+              class="border-b-2 py-2"
+              :class="outlineTab === 'outline' ? 'border-primary text-primary' : 'border-transparent'"
+              data-outline-tab="outline"
+              @click="outlineTab = 'outline'"
+            >组件大纲</button>
+            <button
+              type="button"
+              class="border-b-2 py-2"
+              :class="outlineTab === 'dialogs' ? 'border-primary text-primary' : 'border-transparent'"
+              data-outline-tab="dialogs"
+              @click="outlineTab = 'dialogs'"
+            >弹窗列表</button>
+          </div>
+          <template v-if="outlineTab === 'outline'">
+            <div class="shrink-0 border-b p-2">
+              <Input v-model="outlineSearch" placeholder="查询页面元素" aria-label="查询页面元素" />
+            </div>
+            <ScrollArea class="min-h-0 flex-1">
+              <nav class="p-2 text-sm">
+                <SchemaTreeNav
+                  :nodes="outlineNodes"
+                  :selected-path="selectedPath"
+                  :selected-region-path="selectedRegionNodePath"
+                  hide-type-badge
+                  @select="onOutlineSelect"
+                  @select-region="onSelectOutlineRegion"
+                  @drop="handleTreeDrop"
+                  @move="handleTreeMove"
+                  @contextmenu="openContextMenu"
+                />
+              </nav>
+            </ScrollArea>
+          </template>
+          <ScrollArea v-else class="min-h-0 flex-1">
+            <div class="p-2 text-sm">
+              <button
+                v-for="entry in dialogEntries"
+                :key="entry.id"
+                type="button"
+                class="flex w-full items-center rounded-md px-2 py-1.5 text-left hover:bg-sidebar-accent"
+                :class="selectedPath === entry.path ? 'bg-sidebar-accent text-sidebar-accent-foreground' : ''"
+                :data-dialog-entry-path="entry.path"
+                @click="manager.setActivePath(entry.path)"
+              >
+                <span class="truncate">{{ entry.label }}</span>
+              </button>
+              <p v-if="!dialogEntries.length" class="py-8 text-center text-xs text-muted-foreground">暂无弹窗</p>
+            </div>
+          </ScrollArea>
+        </template>
+        <ScrollArea v-else-if="leftPanel === 'globals'" class="min-h-0 flex-1">
+          <GlobalVariablesPanel :manager="manager" />
         </ScrollArea>
+        <div v-else-if="leftPanel === 'source'" class="vamis-editor-embedded-source flex min-h-0 flex-1 flex-col">
+          <div class="flex shrink-0 items-center justify-between border-b px-3 py-2">
+            <button
+              type="button"
+              class="text-xs text-primary hover:underline"
+              data-source-back-components
+              @click="selectLeftPanel('components')"
+            >← 组件</button>
+            <button
+              v-if="typeof modelValue === 'string'"
+              type="button"
+              class="text-xs text-primary hover:underline disabled:opacity-50"
+              :disabled="readonly"
+              @click="normalizeToIr"
+            >规范化为 IR</button>
+          </div>
+          <div v-if="sourceError" class="shrink-0 border-b px-3 py-1.5 text-xs text-destructive" data-source-panel-error>{{ sourceError }}</div>
+          <div class="vamis-editor-embedded-source-body flex min-h-0 flex-1 flex-col px-2 pb-2">
+            <EditorSourcePanel
+              :source="sourceText"
+              :format="sourceFormat"
+              :readonly="readonly"
+              @update:source="onSourceUpdate"
+              @update:format="sourceFormat = $event"
+              @error="sourceError = $event"
+            />
+          </div>
+        </div>
         <div
           class="vamis-editor-panel-resize vamis-editor-panel-resize--left"
           title="拖拽调整左侧面板宽度"
@@ -829,9 +1120,26 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
             </div>
             <span class="hidden text-[11px] text-muted-foreground sm:inline" title="画布尺寸（可拖拽右侧 / 底部 / 右下角手柄）">{{ canvasSizeLabel }}</span>
             <Button v-if="canvasWidth != null || canvasHeight != null" size="sm" variant="ghost" title="重置画布尺寸" @click="resetCanvasSize">自适应</Button>
-            <Button size="sm" variant="ghost" @click="sourceOpen = true">&lt;/&gt; 源码</Button>
+            <Button size="sm" variant="ghost" @click="selectLeftPanel('source')">&lt;/&gt; 源码</Button>
             <Button size="sm" @click="togglePreview">预览</Button>
           </div>
+        </div>
+        <div
+          class="vamis-editor-breadcrumb flex h-8 shrink-0 items-center gap-1 overflow-x-auto border-b bg-card px-3 text-xs text-muted-foreground"
+          data-editor-breadcrumb
+        >
+          <template v-if="selected">
+            <template v-for="(node, index) in breadcrumbNodes" :key="node.id">
+              <span v-if="index > 0" class="shrink-0">&gt;</span>
+              <button
+                type="button"
+                class="shrink-0 hover:text-primary"
+                :class="node.id === selected?.id ? 'font-medium text-foreground' : 'cursor-pointer'"
+                :data-breadcrumb-node-id="node.id"
+                @click="manager.setActiveId(node.id)"
+              >{{ node.info?.name || node.label }}</button>
+            </template>
+          </template>
         </div>
         <ScrollArea class="min-h-0 flex-1">
           <div
@@ -897,14 +1205,17 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
       </section>
 
       <aside v-if="!mini && !rightPanelCollapsed" class="vamis-editor-right-panel relative flex shrink-0 flex-col border-l bg-card" :style="{ width: `${rightPanelWidth}px` }">
-        <div class="grid h-11 shrink-0 grid-cols-3 border-b text-sm">
+        <div
+          class="grid h-11 shrink-0 grid-cols-3 border-b text-sm"
+          :style="{ gridTemplateColumns: 'repeat(' + panelTabTitles.length + ', minmax(0, 1fr))' }"
+        >
           <button
-            v-for="tab in ['属性', '外观', '事件']"
+            v-for="tab in panelTabTitles"
             :key="tab"
             type="button"
             class="border-b-2"
             :class="rightTab === tab ? 'border-primary text-primary' : 'border-transparent'"
-            @click="rightTab = tab as '属性' | '外观' | '事件'"
+            @click="rightTab = tab"
           >{{ tab }}</button>
         </div>
         <div v-if="panels.length > 1" class="flex shrink-0 gap-1 border-b px-3 py-2">
@@ -918,7 +1229,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </div>
         <ScrollArea class="min-h-0 flex-1">
           <div v-if="selected" class="vamis-editor-right-panel-content">
-            <component :is="panelComponent" v-if="panelComponent && rightTab === '属性'" />
+            <component :is="panelComponent" v-if="panelComponent && rightTab === (panelTabTitles[0] || '属性')" />
             <SchemaControls
               v-else-if="currentPanelBody.length"
               :nodes="currentPanelBody"
@@ -943,6 +1254,15 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         :canvas="canvasRef"
         :insert-region="insertRegion"
         @update:insert-region="insertRegion = $event"
+      />
+      <EditorRegionHighlight
+        v-if="!isPreview && !internalMobile"
+        :manager="manager"
+        :canvas="canvasRef"
+        :selected="selected"
+        :readonly="readonly || isPreview"
+        :disabled="props.readonly"
+        @select-region="onHighlightSelectRegion"
       />
       <button
         v-if="!mini"
@@ -980,26 +1300,6 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
     <EditorInsertDrawer :request="manager.state.insertPanelRequest" :manager="manager" @close="manager.closeInsertPanel()" />
     <EditorSubRendererPicker :request="manager.state.subRendererPanelRequest" :manager="manager" @close="manager.closeSubRendererPanel()" />
 
-    <Dialog :open="sourceOpen" @update:open="sourceOpen = $event">
-      <DialogContent class="flex h-[80vh] max-w-5xl flex-col">
-        <DialogHeader>
-          <DialogTitle>Schema 源码</DialogTitle>
-        </DialogHeader>
-        <EditorSourcePanel
-          :source="sourceText"
-          :format="sourceFormat"
-          :readonly="readonly"
-          @update:source="onSourceUpdate"
-          @update:format="sourceFormat = $event"
-          @error="sourceError = $event"
-        />
-        <DialogFooter>
-          <Button v-if="typeof modelValue === 'string'" variant="outline" :disabled="readonly" @click="normalizeToIr">规范化为 IR</Button>
-          <Button @click="sourceOpen = false">完成</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-
     <Dialog :open="!!manager.state.scaffoldRequest" @update:open="!$event && manager.cancelScaffold()">
       <DialogContent class="max-w-lg">
         <DialogHeader><DialogTitle>{{ manager.state.scaffoldRequest?.form.title || '配置组件' }}</DialogTitle></DialogHeader>
@@ -1016,6 +1316,14 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         <DialogHeader><DialogTitle>{{ quickEditNode?.info?.name || '快速配置' }}</DialogTitle></DialogHeader>
         <SchemaControls v-if="quickEditNode" :nodes="quickEditBody" :value="quickEditNode.schema" @patch="patchQuickEdit" />
         <DialogFooter><Button @click="manager.closeNodePopOverForm()">完成</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog :open="!!contextDataNode" @update:open="(open) => { if (!open) manager.closeContextData() }">
+      <DialogContent class="max-w-lg" data-context-data-dialog>
+        <DialogHeader><DialogTitle>上下文数据</DialogTitle></DialogHeader>
+        <pre class="max-h-[60vh] overflow-auto rounded-md bg-muted p-3 text-xs leading-relaxed" data-context-data-json>{{ contextDataJson }}</pre>
+        <DialogFooter><Button variant="outline" @click="manager.closeContextData()">关闭</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </div>

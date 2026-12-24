@@ -163,6 +163,30 @@ watch(
   },
   { deep: true },
 )
+watch(
+  schemaData,
+  (next, prev) => {
+    if (!childScope.value) return
+    const stripInternal = (source: Record<string, unknown> | undefined) => {
+      const out: Record<string, unknown> = {}
+      for (const [key, val] of Object.entries(source || {})) {
+        if (!key.startsWith('$')) out[key] = val
+      }
+      return out
+    }
+    const prevClean = stripInternal(prev as Record<string, unknown> | undefined)
+    const nextClean = stripInternal(next as Record<string, unknown>)
+    const patch: Record<string, unknown> = {}
+    for (const key of Object.keys(nextClean)) {
+      if (JSON.stringify(prevClean[key]) !== JSON.stringify(nextClean[key])) patch[key] = nextClean[key]
+    }
+    for (const key of Object.keys(prevClean)) {
+      if (!(key in nextClean)) childScope.value.set(key, undefined)
+    }
+    if (Object.keys(patch).length) childScope.value.merge(patch)
+  },
+  { deep: true },
+)
 const currentScope = computed(() => childScope.value ?? parentScope.value)
 provideScope(currentScope)
 /**
@@ -395,9 +419,10 @@ onErrorCaptured((error) => {
     <strong>渲染失败：{{ schemaPath }}</strong>
     <span>{{ renderError }}</span>
   </div>
+  <!-- 编辑器态给 wrap:false 可见节点补选择包装，运行时仍裸渲染 -->
   <component
     :is="renderer.component"
-    v-else-if="visible && normalized && renderer && !rendererWrap"
+    v-else-if="visible && normalized && renderer && !rendererWrap && !(editor && editorPath != null)"
     :schema="normalized"
     :data="data"
     :disabled="disabled"

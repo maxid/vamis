@@ -1,0 +1,1710 @@
+[
+  {
+    "key": "page",
+    "label": "页面 (page)",
+    "schema": {
+      "type": "page",
+      "title": "页面标题",
+      "subTitle": "副标题",
+      "body": [
+        {
+          "type": "tpl",
+          "tpl": "正文内容"
+        }
+      ]
+    }
+  },
+  {
+    "key": "form",
+    "label": "表单 (form)",
+    "schema": {
+      "type": "form",
+      "title": "表单标题",
+      "body": [
+        {
+          "type": "input-text",
+          "name": "name",
+          "label": "姓名"
+        }
+      ],
+      "actions": [
+        {
+          "type": "submit",
+          "label": "提交"
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-text",
+    "label": "文本框 (input-text)",
+    "schema": {
+      "type": "input-text",
+      "name": "name",
+      "label": "姓名",
+      "placeholder": "请输入姓名"
+    }
+  },
+  {
+    "key": "input-number",
+    "label": "数字框 (input-number)",
+    "schema": {
+      "type": "input-number",
+      "name": "count",
+      "label": "数量",
+      "value": 3
+    }
+  },
+  {
+    "key": "select",
+    "label": "下拉框 (select)",
+    "schema": {
+      "type": "select",
+      "name": "city",
+      "label": "城市",
+      "options": [
+        {
+          "label": "北京",
+          "value": "bj"
+        },
+        {
+          "label": "上海",
+          "value": "sh"
+        }
+      ]
+    }
+  },
+  {
+    "key": "switch",
+    "label": "开关 (switch)",
+    "schema": {
+      "type": "switch",
+      "name": "enabled",
+      "label": "启用"
+    }
+  },
+  {
+    "key": "checkbox",
+    "label": "勾选框 (checkbox)",
+    "schema": {
+      "type": "checkbox",
+      "name": "agree",
+      "label": "同意协议"
+    }
+  },
+  {
+    "key": "textarea",
+    "label": "多行文本框 (textarea)",
+    "schema": {
+      "type": "textarea",
+      "name": "desc",
+      "label": "描述"
+    }
+  },
+  {
+    "key": "input-date",
+    "label": "日期 (input-date)",
+    "schema": {
+      "type": "input-date",
+      "name": "date",
+      "label": "日期"
+    }
+  },
+  {
+    "key": "combo",
+    "label": "组合输入 (combo)",
+    "schema": {
+      "type": "combo",
+      "name": "items",
+      "label": "组合",
+      "multiple": true,
+      "items": [
+        {
+          "type": "input-text",
+          "name": "label",
+          "label": "项"
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-table",
+    "label": "表格录入 (input-table)",
+    "schema": {
+      "type": "input-table",
+      "name": "rows",
+      "label": "明细",
+      "columns": [
+        {
+          "type": "input-text",
+          "name": "name",
+          "label": "名称"
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-file",
+    "label": "文件上传 (input-file)",
+    "schema": {
+      "type": "input-file",
+      "name": "file",
+      "label": "附件"
+    }
+  },
+  {
+    "key": "container",
+    "label": "容器 (container)",
+    "schema": {
+      "type": "container",
+      "body": [
+        {
+          "type": "tpl",
+          "tpl": "容器内文本"
+        }
+      ]
+    }
+  },
+  {
+    "key": "panel",
+    "label": "面板 (panel)",
+    "schema": {
+      "type": "panel",
+      "title": "面板标题",
+      "body": [
+        {
+          "type": "tpl",
+          "tpl": "面板内容"
+        }
+      ]
+    }
+  },
+  {
+    "key": "flex",
+    "label": "Flex 布局 (flex)",
+    "schema": {
+      "type": "flex",
+      "items": [
+        {
+          "type": "tpl",
+          "tpl": "左列"
+        },
+        {
+          "type": "tpl",
+          "tpl": "右列"
+        }
+      ]
+    }
+  },
+  {
+    "key": "tabs",
+    "label": "选项卡 (tabs)",
+    "schema": {
+      "type": "tabs",
+      "tabs": [
+        {
+          "title": "标签一",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "标签一内容"
+            }
+          ]
+        },
+        {
+          "title": "标签二",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "标签二内容"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "collapse",
+    "label": "折叠面板 (collapse)",
+    "schema": {
+      "type": "collapse",
+      "title": "折叠标题",
+      "body": [
+        {
+          "type": "tpl",
+          "tpl": "折叠内容"
+        }
+      ]
+    }
+  },
+  {
+    "key": "divider",
+    "label": "分割线 (divider)",
+    "schema": {
+      "type": "divider"
+    }
+  },
+  {
+    "key": "crud",
+    "label": "增删改查 (crud)",
+    "schema": {
+      "type": "crud",
+      "source": [
+        {
+          "id": 1,
+          "engine": "Trident",
+          "browser": "IE"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "label": "ID"
+        },
+        {
+          "name": "engine",
+          "label": "引擎"
+        }
+      ]
+    }
+  },
+  {
+    "key": "table",
+    "label": "表格 (table)",
+    "schema": {
+      "type": "table",
+      "source": [
+        {
+          "id": 1,
+          "name": "张三"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "label": "ID"
+        },
+        {
+          "name": "name",
+          "label": "姓名"
+        }
+      ]
+    }
+  },
+  {
+    "key": "button",
+    "label": "按钮 (button)",
+    "schema": {
+      "type": "button",
+      "label": "点我",
+      "actionType": "toast",
+      "msg": "hi"
+    }
+  },
+  {
+    "key": "image",
+    "label": "图片 (image)",
+    "schema": {
+      "type": "image",
+      "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%2240%22%3E%3Crect%20width%3D%2280%22%20height%3D%2240%22%20fill%3D%22%23dbeafe%22%2F%3E%3Ctext%20x%3D%2212%22%20y%3D%2224%22%20font-size%3D%2212%22%3Eimg%3C%2Ftext%3E%3C%2Fsvg%3E",
+      "title": "示意图"
+    }
+  },
+  {
+    "key": "tpl",
+    "label": "文本 (tpl)",
+    "schema": {
+      "type": "tpl",
+      "tpl": "一段文本"
+    }
+  },
+  {
+    "key": "wrapper",
+    "label": "包裹 (wrapper)",
+    "schema": {
+      "type": "wrapper",
+      "body": []
+    }
+  },
+  {
+    "key": "collapse-group",
+    "label": "折叠面板 (collapse-group)",
+    "schema": {
+      "type": "collapse-group",
+      "body": [
+        {
+          "type": "collapse",
+          "title": "分组",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "内容"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-date-range",
+    "label": "日期范围 (input-date-range)",
+    "schema": {
+      "type": "input-date-range",
+      "name": "range",
+      "label": "区间"
+    }
+  },
+  {
+    "key": "transfer",
+    "label": "穿梭器 (transfer)",
+    "schema": {
+      "type": "transfer",
+      "name": "picked",
+      "label": "穿梭",
+      "options": [
+        {
+          "label": "甲",
+          "value": "a"
+        },
+        {
+          "label": "乙",
+          "value": "b"
+        }
+      ]
+    }
+  },
+  {
+    "key": "tree-select",
+    "label": "树选择 (tree-select)",
+    "schema": {
+      "type": "tree-select",
+      "name": "tree",
+      "label": "树",
+      "options": [
+        {
+          "label": "华东",
+          "children": [
+            {
+              "label": "上海",
+              "value": "sh"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "nested-select",
+    "label": "级联选择器 (nested-select)",
+    "schema": {
+      "type": "nested-select",
+      "name": "region",
+      "label": "级联",
+      "options": [
+        {
+          "label": "华北",
+          "children": [
+            {
+              "label": "北京",
+              "value": "bj"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-tree",
+    "label": "树组件 (input-tree)",
+    "schema": {
+      "type": "input-tree",
+      "name": "dept",
+      "label": "部门",
+      "options": [
+        {
+          "label": "研发",
+          "children": [
+            {
+              "label": "前端",
+              "value": "fe"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-image",
+    "label": "图片上传 (input-image)",
+    "schema": {
+      "type": "input-image",
+      "name": "photo",
+      "label": "图片"
+    }
+  },
+  {
+    "key": "search-box",
+    "label": "搜索框 (search-box)",
+    "schema": {
+      "type": "search-box",
+      "name": "keywords",
+      "placeholder": "搜索"
+    }
+  },
+  {
+    "key": "input-rating",
+    "label": "评分 (input-rating)",
+    "schema": {
+      "type": "input-rating",
+      "name": "score",
+      "label": "评分"
+    }
+  },
+  {
+    "key": "button-group-select",
+    "label": "按钮点选 (button-group-select)",
+    "schema": {
+      "type": "button-group-select",
+      "name": "level",
+      "label": "级别",
+      "options": [
+        {
+          "label": "低",
+          "value": "low"
+        },
+        {
+          "label": "高",
+          "value": "high"
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-city",
+    "label": "城市选择 (input-city)",
+    "schema": {
+      "type": "input-city",
+      "name": "city",
+      "label": "城市"
+    }
+  },
+  {
+    "key": "uuid",
+    "label": "UUID (uuid)",
+    "schema": {
+      "type": "uuid",
+      "name": "uid",
+      "label": "UUID"
+    }
+  },
+  {
+    "key": "list-select",
+    "label": "列表选择 (list-select)",
+    "schema": {
+      "type": "list-select",
+      "name": "item",
+      "label": "列表",
+      "options": [
+        "A",
+        "B"
+      ]
+    }
+  },
+  {
+    "key": "button-toolbar",
+    "label": "按钮工具栏 (button-toolbar)",
+    "schema": {
+      "type": "button-toolbar",
+      "buttons": [
+        {
+          "type": "button",
+          "label": "保存"
+        },
+        {
+          "type": "button",
+          "label": "取消"
+        }
+      ]
+    }
+  },
+  {
+    "key": "dropdown-button",
+    "label": "下拉按钮 (dropdown-button)",
+    "schema": {
+      "type": "dropdown-button",
+      "label": "更多",
+      "buttons": [
+        {
+          "type": "button",
+          "label": "编辑"
+        }
+      ]
+    }
+  },
+  {
+    "key": "alert",
+    "label": "提示 (alert)",
+    "schema": {
+      "type": "alert",
+      "title": "提示",
+      "body": "说明文字"
+    }
+  },
+  {
+    "key": "wizard",
+    "label": "向导 (wizard)",
+    "schema": {
+      "type": "wizard",
+      "steps": [
+        {
+          "title": "步骤 1",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "第一步"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "nav",
+    "label": "导航 (nav)",
+    "schema": {
+      "type": "nav",
+      "stacked": false,
+      "links": [
+        {
+          "label": "首页",
+          "to": "/"
+        },
+        {
+          "label": "编辑器",
+          "to": "/editor"
+        }
+      ]
+    }
+  },
+  {
+    "key": "button-group",
+    "label": "按钮组 (button-group)",
+    "schema": {
+      "type": "button-group",
+      "buttons": [
+        {
+          "type": "button",
+          "label": "A"
+        },
+        {
+          "type": "button",
+          "label": "B"
+        }
+      ]
+    }
+  },
+  {
+    "key": "each",
+    "label": "循环 Each (each)",
+    "schema": {
+      "type": "each",
+      "source": "${items}",
+      "items": {
+        "type": "tpl",
+        "tpl": "${name}"
+      }
+    }
+  },
+  {
+    "key": "property",
+    "label": "属性表 (property)",
+    "schema": {
+      "type": "property",
+      "title": "属性",
+      "items": [
+        {
+          "label": "名称",
+          "content": "示例"
+        }
+      ]
+    }
+  },
+  {
+    "key": "breadcrumb",
+    "label": "面包屑 (breadcrumb)",
+    "schema": {
+      "type": "breadcrumb",
+      "items": [
+        {
+          "label": "首页",
+          "href": "/"
+        },
+        {
+          "label": "当前"
+        }
+      ]
+    }
+  },
+  {
+    "key": "progress",
+    "label": "进度展示 (progress)",
+    "schema": {
+      "type": "progress",
+      "value": 64
+    }
+  },
+  {
+    "key": "status",
+    "label": "状态显示 (status)",
+    "schema": {
+      "type": "status",
+      "value": "online"
+    }
+  },
+  {
+    "key": "mapping",
+    "label": "映射 (mapping)",
+    "schema": {
+      "type": "mapping",
+      "name": "status",
+      "map": {
+        "online": "在线",
+        "offline": "离线"
+      }
+    }
+  },
+  {
+    "key": "steps",
+    "label": "步骤条 (steps)",
+    "schema": {
+      "type": "steps",
+      "value": 1,
+      "steps": [
+        {
+          "title": "填写"
+        },
+        {
+          "title": "确认"
+        }
+      ]
+    }
+  },
+  {
+    "key": "chart",
+    "label": "图表 (chart)",
+    "schema": {
+      "type": "chart",
+      "config": {
+        "title": {
+          "text": "示例"
+        },
+        "xAxis": {
+          "type": "category",
+          "data": [
+            "A",
+            "B"
+          ]
+        },
+        "yAxis": {
+          "type": "value"
+        },
+        "series": [
+          {
+            "type": "bar",
+            "data": [
+              3,
+              8
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "remark",
+    "label": "备注 (remark)",
+    "schema": {
+      "type": "remark",
+      "content": "说明"
+    }
+  },
+  {
+    "key": "crud2",
+    "label": "表格2.0 (crud2)",
+    "schema": {
+      "type": "crud2",
+      "mode": "table2",
+      "columns": [
+        {
+          "name": "id",
+          "title": "ID",
+          "type": "container",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "文本"
+            }
+          ],
+          "label": "ID"
+        },
+        {
+          "name": "engine",
+          "title": "示例",
+          "type": "container",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "文本"
+            }
+          ],
+          "label": "示例"
+        }
+      ]
+    }
+  },
+  {
+    "key": "checkboxes",
+    "label": "复选框 (checkboxes)",
+    "schema": {
+      "type": "checkboxes",
+      "label": "复选框",
+      "name": "checkboxes",
+      "multiple": true,
+      "options": [
+        {
+          "label": "选项A",
+          "value": "A"
+        },
+        {
+          "label": "选项B",
+          "value": "B"
+        }
+      ]
+    }
+  },
+  {
+    "key": "radios",
+    "label": "单选框 (radios)",
+    "schema": {
+      "type": "radios",
+      "label": "单选框",
+      "name": "radios",
+      "options": [
+        {
+          "label": "选项A",
+          "value": "A"
+        },
+        {
+          "label": "选项B",
+          "value": "B"
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-tag",
+    "label": "标签选择 (input-tag)",
+    "schema": {
+      "type": "input-tag",
+      "label": "标签",
+      "name": "tag",
+      "options": [
+        {
+          "label": "红色",
+          "value": "red"
+        },
+        {
+          "label": "绿色",
+          "value": "green"
+        },
+        {
+          "label": "蓝色",
+          "value": "blue"
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-range",
+    "label": "滑块 (input-range)",
+    "schema": {
+      "type": "input-range",
+      "label": "滑块",
+      "name": "range"
+    }
+  },
+  {
+    "key": "input-color",
+    "label": "颜色框 (input-color)",
+    "schema": {
+      "type": "input-color",
+      "label": "颜色",
+      "name": "color"
+    }
+  },
+  {
+    "key": "input-kv",
+    "label": "KV 键值对 (input-kv)",
+    "schema": {
+      "type": "input-kv",
+      "label": "KV",
+      "name": "kv"
+    }
+  },
+  {
+    "key": "static",
+    "label": "静态展示框 (static)",
+    "schema": {
+      "type": "static",
+      "label": "描述"
+    }
+  },
+  {
+    "key": "link",
+    "label": "链接 (link)",
+    "schema": {
+      "type": "link",
+      "value": ""
+    }
+  },
+  {
+    "key": "tag",
+    "label": "标签 (tag)",
+    "schema": {
+      "type": "tag",
+      "label": "普通标签",
+      "color": "processing"
+    }
+  },
+  {
+    "key": "markdown",
+    "label": "Markdown (markdown)",
+    "schema": {
+      "type": "markdown",
+      "value": "## 这是标题"
+    }
+  },
+  {
+    "key": "icon",
+    "label": "图标 (icon)",
+    "schema": {
+      "type": "icon",
+      "icon": "fa fa-spotify",
+      "vendor": ""
+    }
+  },
+  {
+    "key": "input-group",
+    "label": "输入组合 (input-group)",
+    "schema": {
+      "type": "input-group",
+      "name": "input-group",
+      "label": "input 组合",
+      "body": [
+        {
+          "type": "input-text",
+          "inputClassName": "b-r-none p-r-none",
+          "id": "u:16d0aeb3d08f",
+          "name": "input-group"
+        },
+        {
+          "type": "submit",
+          "label": "提交",
+          "id": "u:3354202b1223",
+          "level": "primary"
+        }
+      ]
+    }
+  },
+  {
+    "key": "input-repeat",
+    "label": "重复周期选择 (input-repeat)",
+    "schema": {
+      "type": "input-repeat",
+      "label": "周期",
+      "name": "repeat"
+    }
+  },
+  {
+    "key": "input-signature",
+    "label": "手写签 (input-signature)",
+    "schema": {
+      "type": "input-signature",
+      "label": "签名",
+      "name": "signature"
+    }
+  },
+  {
+    "key": "input-sub-form",
+    "label": "子表单项 (input-sub-form)",
+    "schema": {
+      "type": "input-sub-form",
+      "name": "subform",
+      "label": "子表单",
+      "form": {
+        "title": "标题",
+        "body": [
+          {
+            "type": "input-text",
+            "label": "文本",
+            "id": "u:3dc6821ac634",
+            "name": "text"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "input-excel",
+    "label": "上传 Excel (input-excel)",
+    "schema": {
+      "type": "input-excel",
+      "label": "Excel",
+      "name": "excel"
+    }
+  },
+  {
+    "key": "fieldset",
+    "label": "字段集 (fieldset)",
+    "schema": {
+      "type": "fieldset",
+      "title": "标题",
+      "collapsable": true,
+      "body": [
+        {
+          "type": "input-text",
+          "label": "文本1",
+          "id": "u:9ff8bd26a833",
+          "name": "text"
+        },
+        {
+          "type": "input-text",
+          "label": "文本2",
+          "id": "u:1dd97dd2556e",
+          "name": "text"
+        }
+      ]
+    }
+  },
+  {
+    "key": "matrix-checkboxes",
+    "label": "矩阵开关 (matrix-checkboxes)",
+    "schema": {
+      "type": "matrix-checkboxes",
+      "name": "matrix",
+      "label": "矩阵开关",
+      "rowLabel": "行标题说明",
+      "columns": [
+        {
+          "label": "列1"
+        },
+        {
+          "label": "列2"
+        }
+      ],
+      "rows": [
+        {
+          "label": "行1"
+        },
+        {
+          "label": "行2"
+        }
+      ]
+    }
+  },
+  {
+    "key": "condition-builder",
+    "label": "条件组件 (condition-builder)",
+    "schema": {
+      "type": "condition-builder",
+      "label": "条件组件",
+      "name": "conditions",
+      "description": "适合让用户自己拼查询条件，然后后端根据数据生成 query where",
+      "fields": [
+        {
+          "label": "文本",
+          "type": "text",
+          "id": "u:6987cdfba000",
+          "name": "text"
+        },
+        {
+          "label": "数字",
+          "type": "number",
+          "id": "u:cd9f9720e80c",
+          "name": "number"
+        },
+        {
+          "label": "布尔",
+          "type": "boolean",
+          "id": "u:d8a309b05061",
+          "name": "boolean"
+        },
+        {
+          "label": "选项",
+          "type": "select",
+          "id": "u:e28366468254",
+          "name": "select",
+          "options": [
+            {
+              "label": "A",
+              "value": "a"
+            },
+            {
+              "label": "B",
+              "value": "b"
+            },
+            {
+              "label": "C",
+              "value": "c"
+            },
+            {
+              "label": "D",
+              "value": "d"
+            },
+            {
+              "label": "E",
+              "value": "e"
+            }
+          ]
+        },
+        {
+          "label": "日期",
+          "type": "date",
+          "id": "u:6d1f2e7a3c93",
+          "name": "date"
+        },
+        {
+          "label": "时间",
+          "type": "time",
+          "id": "u:5d2ca6dbeda7",
+          "name": "time"
+        },
+        {
+          "label": "日期时间",
+          "type": "datetime",
+          "id": "u:14e83a1549f0",
+          "name": "datetime"
+        }
+      ]
+    }
+  },
+  {
+    "key": "transfer-picker",
+    "label": "穿梭选择器 (transfer-picker)",
+    "schema": {
+      "label": "分组",
+      "type": "transfer-picker",
+      "name": "transfer-picker",
+      "options": [
+        {
+          "label": "诸葛亮",
+          "value": "zhugeliang"
+        },
+        {
+          "label": "曹操",
+          "value": "caocao"
+        }
+      ],
+      "selectMode": "list",
+      "resultListModeFollowSelect": false
+    }
+  },
+  {
+    "key": "tabs-transfer",
+    "label": "组合穿梭器 (tabs-transfer)",
+    "schema": {
+      "label": "组合穿梭器",
+      "type": "tabs-transfer",
+      "name": "tabsTransfer",
+      "selectMode": "tree",
+      "options": [
+        {
+          "label": "成员",
+          "children": [
+            {
+              "label": "法师",
+              "value": "fashi",
+              "children": [
+                {
+                  "label": "诸葛亮",
+                  "value": "zhugeliang"
+                }
+              ]
+            },
+            {
+              "label": "战士",
+              "value": "zhanshi",
+              "children": [
+                {
+                  "label": "曹操",
+                  "value": "caocao"
+                },
+                {
+                  "label": "钟无艳",
+                  "value": "zhongwuyan"
+                }
+              ]
+            },
+            {
+              "label": "打野",
+              "value": "daye",
+              "children": [
+                {
+                  "label": "李白",
+                  "value": "libai"
+                },
+                {
+                  "label": "韩信",
+                  "value": "hanxin"
+                },
+                {
+                  "label": "云中君",
+                  "value": "yunzhongjun"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "用户",
+          "children": [
+            {
+              "label": "法师",
+              "value": "fashi2",
+              "children": [
+                {
+                  "label": "诸葛亮",
+                  "value": "zhugeliang2"
+                }
+              ]
+            },
+            {
+              "label": "战士",
+              "value": "zhanshi2",
+              "children": [
+                {
+                  "label": "曹操",
+                  "value": "caocao2"
+                },
+                {
+                  "label": "钟无艳",
+                  "value": "zhongwuyan2"
+                }
+              ]
+            },
+            {
+              "label": "打野",
+              "value": "daye2",
+              "children": [
+                {
+                  "label": "李白",
+                  "value": "libai2"
+                },
+                {
+                  "label": "韩信",
+                  "value": "hanxin2"
+                },
+                {
+                  "label": "云中君",
+                  "value": "yunzhongjun2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "tooltip-wrapper",
+    "label": "文字提示 (tooltip-wrapper)",
+    "schema": {
+      "type": "tooltip-wrapper",
+      "tooltip": "提示文字",
+      "body": [
+        {
+          "type": "tpl",
+          "wrapperComponent": "",
+          "tpl": "内容",
+          "id": "u:975108c6b6ed"
+        }
+      ],
+      "enterable": true,
+      "showArrow": true,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "key": "anchor-nav",
+    "label": "锚点导航 (anchor-nav)",
+    "schema": {
+      "type": "anchor-nav",
+      "links": [
+        {
+          "title": "锚点1",
+          "href": "1",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "这里是锚点内容1",
+              "wrapperComponent": "",
+              "inline": false,
+              "id": "u:2c56df17cebf"
+            }
+          ]
+        },
+        {
+          "title": "锚点2",
+          "href": "2",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "这里是锚点内容2",
+              "wrapperComponent": "",
+              "inline": false,
+              "id": "u:c733d1223ab0"
+            }
+          ]
+        },
+        {
+          "title": "锚点3",
+          "href": "3",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "这里是锚点内容3",
+              "wrapperComponent": "",
+              "inline": false,
+              "id": "u:30bd8a95f492"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "table-view",
+    "label": "表格视图 (table-view)",
+    "schema": {
+      "type": "table-view",
+      "trs": [
+        {
+          "background": "#F7F7F7",
+          "tds": [
+            {
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "tpl": "地区",
+                "id": "u:daf41b3f547c"
+              }
+            },
+            {
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "id": "u:a0715d105062",
+                "tpl": "城市"
+              }
+            },
+            {
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "id": "u:98107d2597d1",
+                "tpl": "销量"
+              }
+            }
+          ]
+        },
+        {
+          "tds": [
+            {
+              "rowspan": 2,
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "id": "u:e96217ad4ef3",
+                "tpl": "华北"
+              }
+            },
+            {
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "id": "u:f8a6d99bf5e0",
+                "tpl": "北京"
+              }
+            },
+            {
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "id": "u:f157df047a2a",
+                "tpl": "${beijing}"
+              }
+            }
+          ]
+        },
+        {
+          "tds": [
+            {
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "id": "u:a0ef41efbff2",
+                "tpl": "天津"
+              }
+            },
+            {
+              "body": {
+                "type": "tpl",
+                "wrapperComponent": "",
+                "id": "u:8d1620c8d9d1",
+                "tpl": "${tianjing}"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "custom",
+    "label": "自定义代码 (custom)",
+    "schema": {
+      "type": "custom",
+      "html": "<div><h2>hello, world!</h2></div>",
+      "onMount": "\n        const button = document.createElement('button');\n        button.innerText = '点击修改姓名ddd';\n        button.onclick = event => {\n          onChange('new name');\n          event.preventDefault();\n        };\n        dom.appendChild(button);"
+    }
+  },
+  {
+    "key": "iframe",
+    "label": "iFrame (iframe)",
+    "schema": {
+      "type": "iframe",
+      "src": "about:blank"
+    }
+  },
+  {
+    "key": "qrcode",
+    "label": "二维码 (qrcode)",
+    "schema": {
+      "type": "qrcode",
+      "value": ""
+    }
+  },
+  {
+    "key": "avatar",
+    "label": "头像 (avatar)",
+    "schema": {
+      "type": "avatar",
+      "showtype": "image",
+      "icon": "",
+      "fit": "cover",
+      "style": {
+        "width": 40,
+        "height": 40,
+        "borderRadius": 20
+      }
+    }
+  },
+  {
+    "key": "card",
+    "label": "卡片 (card)",
+    "schema": {
+      "type": "card",
+      "header": {
+        "title": "标题",
+        "subTitle": "副标题"
+      },
+      "body": "内容",
+      "actions": [
+        {
+          "type": "button",
+          "label": "按钮",
+          "actionType": "dialog",
+          "id": "u:da1f083d3fab",
+          "dialog": {
+            "title": "标题",
+            "body": "内容"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "sparkline",
+    "label": "走势图 (sparkline)",
+    "schema": {
+      "type": "sparkline",
+      "height": 30,
+      "value": [
+        3,
+        5,
+        2,
+        4,
+        1,
+        8,
+        3,
+        7
+      ]
+    }
+  },
+  {
+    "key": "datetime",
+    "label": "日期时间展示 (datetime)",
+    "schema": {
+      "type": "datetime",
+      "format": "YYYY-MM-DD HH:mm:ss",
+      "value": 1798129373
+    }
+  },
+  {
+    "key": "calendar",
+    "label": "日历日程 (calendar)",
+    "schema": {
+      "type": "calendar"
+    }
+  },
+  {
+    "key": "json",
+    "label": "JSON展示 (json)",
+    "schema": {
+      "type": "json"
+    }
+  },
+  {
+    "key": "timeline",
+    "label": "时间轴 (timeline)",
+    "schema": {
+      "type": "timeline",
+      "label": "时间轴",
+      "name": "timeline",
+      "items": [
+        {
+          "time": "2012-12-21",
+          "title": "节点示例数据"
+        },
+        {
+          "time": "2012-12-24",
+          "title": "节点示例数据"
+        },
+        {
+          "time": "2012-12-27",
+          "title": "节点示例数据"
+        }
+      ]
+    }
+  },
+  {
+    "key": "code",
+    "label": "代码高亮 (code)",
+    "schema": {
+      "type": "code",
+      "language": "html",
+      "value": "<div>html</div>"
+    }
+  },
+  {
+    "key": "log",
+    "label": "日志 (log)",
+    "schema": {
+      "type": "log",
+      "autoScroll": true,
+      "height": 500,
+      "encoding": "utf-8"
+    }
+  },
+  {
+    "key": "pagination",
+    "label": "分页组件 (pagination)",
+    "schema": {
+      "type": "pagination",
+      "mode": "normal",
+      "layout": [
+        "pager"
+      ],
+      "activePage": 1,
+      "lastPage": 1,
+      "total": 1,
+      "hasNext": false,
+      "disabled": false,
+      "perPageAvailable": [
+        10,
+        20,
+        50,
+        100
+      ],
+      "perPage": 10,
+      "maxButtons": 7,
+      "ellipsisPageGap": 5
+    }
+  },
+  {
+    "key": "service",
+    "label": "服务Service (service)",
+    "schema": {
+      "type": "service",
+      "data": {
+        "msg": "服务已就绪"
+      },
+      "body": [
+        {
+          "type": "tpl",
+          "tpl": "服务正文：${msg}"
+        }
+      ]
+    }
+  },
+  {
+    "key": "table2",
+    "label": "表格2.0 (table2)",
+    "schema": {
+      "type": "table2",
+      "title": "表格2.0标题",
+      "source": [
+        {
+          "id": 1,
+          "name": "张三",
+          "city": "北京"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "label": "ID"
+        },
+        {
+          "name": "name",
+          "label": "姓名"
+        }
+      ]
+    }
+  },
+  {
+    "key": "cards",
+    "label": "列表 (cards)",
+    "schema": {
+      "type": "cards",
+      "source": [
+        {
+          "title": "卡片一"
+        },
+        {
+          "title": "卡片二"
+        }
+      ],
+      "card": {
+        "body": [
+          {
+            "type": "tpl",
+            "tpl": "卡片：${title}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "list",
+    "label": "列表视图 (list)",
+    "schema": {
+      "type": "list",
+      "source": [
+        {
+          "name": "甲"
+        },
+        {
+          "name": "乙"
+        }
+      ],
+      "listItem": {
+        "title": "${name}",
+        "subTitle": "副标题 ${name}"
+      }
+    }
+  },
+  {
+    "key": "hidden",
+    "label": "隐藏域 (hidden)",
+    "schema": {
+      "type": "hidden",
+      "name": "hid",
+      "label": "隐藏域",
+      "value": "h1"
+    }
+  },
+  {
+    "key": "input-kvs",
+    "label": "键值对输入 (input-kvs)",
+    "schema": {
+      "type": "input-kvs",
+      "name": "kvs",
+      "label": "键值对"
+    }
+  },
+  {
+    "key": "formula",
+    "label": "公式 (formula)",
+    "schema": {
+      "type": "formula",
+      "name": "f",
+      "label": "公式",
+      "formula": "1 + 2"
+    }
+  },
+  {
+    "key": "crud-cards",
+    "label": "增删改查 (crud)",
+    "schema": {
+      "type": "crud",
+      "mode": "cards",
+      "title": "卡片增删改查",
+      "source": [
+        {
+          "id": 1,
+          "title": "条目A"
+        }
+      ],
+      "card": {
+        "body": [
+          {
+            "type": "tpl",
+            "tpl": "标题：${title}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "tabs-mode",
+    "label": "选项卡 (tabs)",
+    "schema": {
+      "type": "tabs",
+      "tabsMode": "card",
+      "tabs": [
+        {
+          "title": "标签一",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "标签一内容"
+            }
+          ]
+        },
+        {
+          "title": "标签二",
+          "body": [
+            {
+              "type": "tpl",
+              "tpl": "标签二内容"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

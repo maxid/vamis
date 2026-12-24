@@ -51,6 +51,7 @@ export type PluginRegistration =
   | [PluginClass, Record<string, unknown> | (() => Record<string, unknown>)]
 
 const builtInPlugins: PluginRegistration[] = []
+export const TABLE_COLUMN_RENDERER = { type: '__table-column', name: 'table-column' } as unknown as RendererConfig
 
 export function registerEditorPlugin(klass: PluginClass) {
   klass.scene = Array.from(new Set(['global', ...(klass.scene || ['global'])]))
@@ -148,6 +149,7 @@ interface ManagerState {
   hasClipboard: boolean
   scaffoldRequest: ScaffoldRequest | null
   quickEditId: string
+  contextDataNodeId: string
   version: number
 }
 
@@ -162,6 +164,16 @@ function defaultRegion(schema: SchemaObject): RegionConfig {
 }
 
 const REGION_PRIORITY = ['body', 'items', 'buttons', 'tabs', 'steps', 'columns']
+
+function isValidRootDataKey(key: string): boolean {
+  return (
+    typeof key === 'string' &&
+    /^[\w$\u4e00-\u9fa5][\w$\u4e00-\u9fa5]*$/.test(key) &&
+    key !== '__proto__' &&
+    key !== 'constructor' &&
+    key !== 'prototype'
+  )
+}
 
 /** 新增组件优先落到内容区，而不是 Page 的工具栏 / 边栏。 */
 export function primaryRegionKey(target: EditorNode): string {
@@ -217,6 +229,7 @@ export class EditorManager {
       hasClipboard: false,
       scaffoldRequest: null,
       quickEditId: '',
+      contextDataNodeId: '',
       version: 0,
     }) as ManagerState
     this.refreshNodes()
@@ -306,6 +319,7 @@ export class EditorManager {
     this.state.version += 1
     this.state.insertPanelRequest = null
     this.state.subRendererPanelRequest = null
+    this.state.contextDataNodeId = ''
   }
 
   private pushHistory() {
@@ -400,13 +414,28 @@ export class EditorManager {
         duplicatable: path !== '',
         replaceable: true,
       }
-      if (renderer) node.info = this.getEditorInfo(renderer, path, schema) || undefined
+      const isTableColumn =
+        region === 'columns' &&
+        !!parent &&
+        ['table', 'crud', 'crud2'].includes(String(parent.schema?.type || ''))
+      if (isTableColumn) {
+        node.info =
+          this.getEditorInfo(TABLE_COLUMN_RENDERER, path, schema) ||
+          (renderer ? this.getEditorInfo(renderer, path, schema) : undefined) ||
+          undefined
+      } else if (renderer) {
+        node.info = this.getEditorInfo(renderer, path, schema) || undefined
+      }
       if (node.info) {
         node.removable = node.info.removable ?? node.removable
         node.draggable = node.info.draggable ?? node.draggable
         node.moveable = node.info.movable ?? node.moveable
         node.duplicatable = node.info.duplicatable ?? node.duplicatable
         node.replaceable = node.info.replaceable ?? node.replaceable
+      }
+      if (isTableColumn) {
+        node.label = `${schema.label || schema.name || '列'}列`
+        node.replaceable = false
       }
       this.nodes.set(id, node)
       parent?.children.push(node)
@@ -469,7 +498,13 @@ export class EditorManager {
   }
 
   setActiveId(id: string) {
-    if (this.state.activeId === id) return
+    if (this.state.activeId === id) {
+      if (this.state.selections.length > 0) {
+        this.state.selections = []
+        this.rebuild()
+      }
+      return
+    }
     this.state.activeId = id
     this.state.selections = []
     this.rebuild()
@@ -571,6 +606,66 @@ export class EditorManager {
     return this.state.availableRenderers
   }
 
+  getRenderersForRegion(targetId: string, regionKey: string): SubRendererInfo[] {
+    const target = this.getNodeById(targetId)
+    if (!target) return []
+    if (!canInsertChild(target.schema) && !target.info?.regions?.length) return []
+
+    const context = { ...this.buildEventContext(target), region: '' }
+    const collected: SubRendererInfo[] = []
+    for (const plugin of this.plugins) {
+      const result = plugin.buildSubRenderers?.(
+        context as BaseEventContext & { region?: string },
+        collected,
+        getRenderers(),
+      )
+      if (!result) continue
+      for (const [index, item] of (Array.isArray(result) ? result : [result]).entries()) {
+        if (!item.name || item.disabledRendererPlugin) continue
+        const pluginKey = String((plugin.constructor as { id?: string }).id || plugin.name || index)
+        const stableId = `${pluginKey}:${item.name}:${item.type || item.rendererName || ''}:${index}`
+        collected.push({
+          ...item,
+          name: item.name,
+          id: stableId,
+          plugin,
+          parent: target.info,
+          order: item.order || plugin.order || 0,
+        } as SubRendererInfo)
+      }
+    }
+    let candidates = collected.sort((a, b) => a.order - b.order)
+
+    const regionConfig = target.info?.regions?.find((item) => item.key === regionKey)
+    if (regionConfig?.hiddenOn?.(target.schema)) return []
+    if (regionConfig?.accept) {
+      const accept = regionConfig.accept
+      candidates = candidates.filter((item) => {
+        const candidate = cloneSchema(
+          (item.scaffold || { type: item.type || item.rendererName || 'tpl' }) as SchemaObject,
+        )
+        if (item.type && !candidate.type) candidate.type = item.type
+        return accept(candidate, target)
+      })
+    }
+
+    const preferTag =
+      regionConfig?.preferTag ||
+      (regionKey === 'actions' || regionKey === 'buttons'
+        ? '按钮'
+        : regionKey === 'toolbar'
+          ? '工具栏'
+          : '')
+    if (!preferTag) return candidates
+    return candidates
+      .map((item, index) => {
+        const tags = Array.isArray(item.tags) ? item.tags : item.tags ? [item.tags] : []
+        return { item, index, weight: tags.includes(preferTag) || item.name === preferTag ? 0 : 1 }
+      })
+      .sort((a, b) => a.weight - b.weight || a.index - b.index)
+      .map((entry) => entry.item)
+  }
+
   rebuild() {
     this.buildRenderers()
     this.buildToolbars()
@@ -601,6 +696,45 @@ export class EditorManager {
     if (value === undefined) delete schema[field]
     else schema[field] = value
     return this.panelChangeValue(schema, undefined, id)
+  }
+
+  replaceRootData(nextData: Record<string, unknown>): void {
+    const next = cloneSchema(this.state.schema)
+    const data: Record<string, unknown> = {}
+    for (const key of Object.keys(nextData || {})) {
+      if (!isValidRootDataKey(key)) continue
+      const value = nextData[key]
+      if (value === undefined) continue
+      data[key] = value !== null && typeof value === 'object' ? cloneSchema(value) : value
+    }
+    next.data = data
+    this.commit(next, this.state.activeId)
+  }
+
+  setRootDataValue(key: string, value: unknown): void {
+    if (!isValidRootDataKey(key)) return
+    const nextData = this.currentRootDataCopy()
+    if (value === undefined) delete nextData[key]
+    else nextData[key] = value
+    this.replaceRootData(nextData)
+  }
+
+  removeRootDataValue(key: string): void {
+    const current = this.state.schema.data
+    if (!current || typeof current !== 'object' || Array.isArray(current)) return
+    if (!Object.prototype.hasOwnProperty.call(current, key)) return
+    const nextData = this.currentRootDataCopy()
+    delete nextData[key]
+    this.replaceRootData(nextData)
+  }
+
+  private currentRootDataCopy(): Record<string, unknown> {
+    const current = this.state.schema.data
+    const copy: Record<string, unknown> = {}
+    if (current && typeof current === 'object' && !Array.isArray(current)) {
+      for (const key of Object.keys(current)) copy[key] = (current as Record<string, unknown>)[key]
+    }
+    return copy
   }
 
   private accept(target: EditorNode, region: string, json: SchemaObject, sourceId = ''): boolean {
@@ -919,6 +1053,15 @@ export class EditorManager {
 
   closeContextMenu() {
     this.state.contextMenu = null
+  }
+
+  openContextData(id: string) {
+    this.closeContextMenu()
+    this.state.contextDataNodeId = id
+  }
+
+  closeContextData() {
+    this.state.contextDataNodeId = ''
   }
 
   openInsertPanel(request: InsertPanelRequest) {

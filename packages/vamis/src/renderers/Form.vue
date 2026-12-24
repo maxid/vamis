@@ -51,6 +51,7 @@ import {
   useOverlay,
   useRendererHub,
   useDefinitions,
+  useCustomStyle,
   useScope,
   useScoped,
   provideScoped,
@@ -58,6 +59,7 @@ import {
   compileFormOnValidate,
   runFormOnValidate,
   type ChangeReason,
+  type CustomStyleClassName,
   type SchemaCollection,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
@@ -305,22 +307,45 @@ const panelTitle = computed(() => {
 const showReset = computed(() => props.schema.reset === true)
 /** Amis Form 把 affixFooter 交给 Panel `Panel-fixedBottom`。true / always。 */
 const affixFooter = computed(() => panelAffixFooter(props.schema))
+const FORM_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'panelClassName', weights: { default: { important: true } } },
+  { key: 'formControlClassName' },
+  { key: 'headerControlClassName', weights: { default: { important: true } } },
+  { key: 'headerTitleControlClassName', weights: { default: { important: true } } },
+  { key: 'bodyControlClassName', weights: { default: { important: true } } },
+  { key: 'actionsControlClassName', weights: { default: { important: true } } },
+  { key: 'itemClassName', weights: { default: { inner: '.vamis-form-item' } } },
+  { key: 'itemLabelClassName', weights: { default: { inner: '.vamis-form-item__label' } } },
+]
+const { themeClass: customThemeClass, wrapperClass: customWrapperClass } = useCustomStyle(
+  () => props.schema,
+  { classNames: FORM_CUSTOM_STYLE_CLASSES },
+)
 const panelClass = computed(() =>
   cn(
     'vamis-form-panel w-full min-w-0 mb-[var(--panel-margin-bottom)] shadow-none',
     affixFooter.value ? 'overflow-visible' : 'overflow-hidden',
     resolveClassName(props.schema.panelClassName, props.data),
+    customThemeClass('panelClassName'),
+    customWrapperClass.value,
   ),
 )
 const headerClass = computed(() =>
-    cn('vamis-form-panel__header', resolveClassName(props.schema.headerClassName, props.data)),
+    cn(
+      'vamis-form-panel__header',
+      resolveClassName(props.schema.headerClassName, props.data),
+      customThemeClass('headerControlClassName'),
+    ),
 )
-const titleClass = computed(() => resolveClassName(props.schema.titleClassName, props.data))
+const titleClass = computed(() =>
+  cn(resolveClassName(props.schema.titleClassName, props.data), customThemeClass('headerTitleControlClassName')),
+)
 const bodyClass = computed(() =>
   cn(
     'space-y-0',
     columnCount.value ? `vamis-form-body--column vamis-form-body--column-${columnCount.value}` : '',
     resolveClassName(props.schema.bodyClassName, props.data),
+    customThemeClass('bodyControlClassName'),
   ),
 )
 const footerWrapClass = computed(() =>
@@ -333,8 +358,14 @@ const actionsClass = computed(() =>
   cn(
     'vamis-form-actions',
     resolveClassName(props.schema.actionsClassName, props.data),
+    customThemeClass('actionsControlClassName'),
   ),
 )
+const rootCustomClasses = computed(() => [
+  customThemeClass('formControlClassName'),
+  customThemeClass(['itemClassName', 'itemLabelClassName']),
+  wrapWithPanel.value ? '' : customWrapperClass.value,
+])
 const debugSchema = computed<SchemaObject>(() => {
   const config = props.schema.debugConfig
   const overrides = config && typeof config === 'object' && !Array.isArray(config)
@@ -1138,7 +1169,7 @@ onBeforeUnmount(() => {
       ref="rootEl"
       :is="wrapTag"
       class="w-full min-w-0"
-      :class="cn('vamis-form', isInline && 'vamis-form--inline', isRow && 'vamis-form--row')"
+      :class="[cn('vamis-form', isInline && 'vamis-form--inline', isRow && 'vamis-form--row'), rootCustomClasses]"
       :style="labelWidthStyle"
       @submit.prevent="submit"
       @keydown.enter="onNestedEnter"

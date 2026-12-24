@@ -25,12 +25,26 @@ describe('palette groups and icons', () => {
     expect(groupOf('button-toolbar')).toBe('表单项')
   })
 
-  it('keeps existing item types once with Amis labels and resolvable SVG icons', () => {
+  it('keeps all original core item types with Amis labels and resolvable SVG icons', () => {
     const items = paletteGroups.flatMap((group) => group.items)
-    expect(items).toHaveLength(49)
-    expect(new Set(items.map((item) => item.type)).size).toBe(items.length)
+    expect(items.length).toBeGreaterThanOrEqual(100)
+    const types = new Set(items.map((item) => item.type))
+    for (const type of [
+      'container', 'panel', 'wrapper', 'flex', 'tabs', 'collapse-group', 'form', 'crud',
+      'input-text', 'textarea', 'input-number', 'select', 'checkbox', 'switch', 'input-date',
+      'input-date-range', 'combo', 'input-table', 'transfer', 'tree-select', 'nested-select',
+      'input-tree', 'input-file', 'input-image', 'search-box', 'input-rating', 'button-group-select',
+      'input-city', 'uuid', 'list-select', 'button-toolbar', 'dropdown-button', 'alert', 'wizard',
+      'nav', 'button', 'button-group', 'each', 'property', 'tpl', 'divider', 'image', 'breadcrumb',
+      'progress', 'status', 'mapping', 'steps', 'chart', 'remark',
+    ]) {
+      expect(types.has(type), type).toBe(true)
+    }
 
-    const labelByType = new Map(items.map((item) => [item.type, item.label]))
+    const labelByType = new Map<string, string>()
+    for (const item of items) {
+      if (!labelByType.has(item.type)) labelByType.set(item.type, item.label)
+    }
     expect(labelByType.get('input-text')).toBe('文本框')
     expect(labelByType.get('textarea')).toBe('多行文本框')
     expect(labelByType.get('input-number')).toBe('数字框')

@@ -4,7 +4,8 @@ import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
 import { Input, ScrollArea, Sheet, SheetContent, SheetTitle } from '@maxid-open/vamis-ui'
 import { primaryRegionKey, type EditorManager, type InsertPanelRequest, type ScaffoldRequest } from './manager'
 import type { SubRendererInfo } from './plugin'
-import { matchesPaletteKeyword, matchesPaletteScope } from './palette'
+import { matchesPaletteKeyword, matchesPaletteScope, paletteGroups } from './palette'
+import { buildDrawerGroups } from './drawer-order'
 import EditorRendererIcon from './EditorRendererIcon.vue'
 import './editor.css'
 
@@ -29,18 +30,26 @@ watch(
 
 const groups = computed(() => {
   void props.manager.state.version
-  const map = new Map<string, SubRendererInfo[]>()
-  for (const item of props.manager.state.availableRenderers) {
-    if (!matchesPaletteScope(item, scope.value)) continue
-    if (!matchesPaletteKeyword(item, search.value)) continue
-    const tags = (Array.isArray(item.tags) ? item.tags : item.tags ? [item.tags] : [])
-      .map((tag) => String(tag).trim())
-      .filter(Boolean)
-    const title = tags[0] || '自定义'
-    if (!map.has(title)) map.set(title, [])
-    map.get(title)!.push(item)
-  }
-  return Array.from(map, ([title, items]) => ({ title, items }))
+  const source = props.manager.state.availableRenderers
+  const regionKey = props.request?.region || 'body'
+  const base = props.request
+    ? props.manager.getRenderersForRegion(props.request.targetId, regionKey)
+    : source
+  const filtered = base.filter((item) =>
+    matchesPaletteScope(item, scope.value) && matchesPaletteKeyword(item, search.value),
+  )
+  const regions = props.request
+    ? props.manager.getNodeById(props.request.targetId)?.info?.regions
+    : undefined
+  const regionConfig = regions?.find((region) => region.key === regionKey)
+  const preferTag =
+    regionConfig?.preferTag ||
+    (regionKey === 'actions' || regionKey === 'buttons'
+      ? '按钮'
+      : regionKey === 'toolbar'
+        ? '工具栏'
+        : '')
+  return buildDrawerGroups(filtered, paletteGroups, scope.value, { preferTag })
 })
 
 function onPick(item: SubRendererInfo) {
@@ -115,7 +124,7 @@ function onPick(item: SubRendererInfo) {
             <div class="vamis-editor-insert-drawer__grid">
               <button
                 v-for="item in group.items"
-                :key="item.id"
+                :key="`${group.title}:${item.id}`"
                 type="button"
                 class="vamis-editor-insert-drawer__item"
                 :title="item.description || item.name"

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getByPath, setByPathCopy, type SchemaObject } from '@maxid-open/vamis-core'
 import { crudPanelBody, fieldsForType, formPanelBody, panelBodyForType, typeProps } from './panels'
+import { hasDedicatedPanel } from './panel-metadata'
 import { paletteGroups } from './palette'
 
 function walk(nodes: unknown, visit: (node: SchemaObject) => void) {
@@ -35,21 +36,28 @@ const SUPPORTED_CONTROLS = new Set([
   'select',
   'json',
   'event-editor',
+  'list-items-editor',
   'checkboxes',
   'button-group-select',
+  'api-config-control',
+  'tpl',
 ])
 
 const paletteTypes = [...new Set(paletteGroups.flatMap((group) => group.items.map((item) => item.type)))]
+const dedicatedPaletteTypes = paletteTypes.filter((type) => hasDedicatedPanel(type))
 
 describe('palette panel coverage', () => {
   it('covers every current palette type with 属性 / 外观 / 事件 groups', () => {
     expect(paletteTypes.length).toBeGreaterThan(40)
-    for (const type of paletteTypes) {
+    expect(dedicatedPaletteTypes.length).toBeGreaterThan(40)
+    for (const type of dedicatedPaletteTypes) {
       const body = panelBodyForType(type)
       expect(body, type).toBeDefined()
       expect(body?.[0].type).toBe('tabs')
       const tabs = body?.[0].tabs as SchemaObject[]
-      expect(tabs.map((tab) => tab.title)).toEqual(['属性', '外观', '事件'])
+      expect(tabs.map((tab) => tab.title)).toEqual(
+        type === 'crud' ? ['常规', '接口', '外观', '事件', '其他'] : ['属性', '外观', '事件'],
+      )
 
       for (const tab of tabs) {
         expect(Array.isArray(tab.body)).toBe(true)
@@ -96,7 +104,7 @@ describe('palette panel coverage', () => {
     for (const name of ['options', 'source', 'multiple', 'searchable', 'clearable', 'joinValues']) {
       expect(selectFields.has(name), `select.${name}`).toBe(true)
     }
-    expect(selectFields.get('options')?.type).toBe('json')
+    expect(selectFields.get('options')?.type).toBe('list-items-editor')
 
     const formFields = fieldMap(formPanelBody())
     const mode = formFields.get('mode')
@@ -127,7 +135,7 @@ describe('Form and CRUD dedicated panels', () => {
     const tabs = body[0].tabs as SchemaObject[]
     expect(tabs.map((tab) => tab.title)).toEqual(['属性', '外观', '事件'])
     const property = tabs[0].body as SchemaObject[]
-    expect(property.map((node) => node.title)).toEqual(['数据源', '基本', '提交设置', '组合校验', '高级'])
+    expect(property.map((node) => node.title)).toEqual(['数据源', '基本', '提交设置', '组合校验', '高级', '状态'])
     const names = fieldMap(body)
     for (const name of ['title', 'submitText', 'submitOnChange', 'initApi', 'api', 'mode', 'labelAlign', 'labelWidth', 'wrapWithPanel', 'rules', 'onEvent']) {
       expect(names.has(name), name).toBe(true)
@@ -135,12 +143,15 @@ describe('Form and CRUD dedicated panels', () => {
     expect(panelBodyForType('form')).toEqual(body)
   })
 
-  it('builds CRUD panel with regular, batch, API, appearance and other groups', () => {
+  it('builds CRUD panel with top-level regular, API, appearance, event and other tabs', () => {
     const body = crudPanelBody()
     const tabs = body[0].tabs as SchemaObject[]
-    expect(tabs.map((tab) => tab.title)).toEqual(['属性', '外观', '事件'])
-    const property = tabs[0].body as SchemaObject[]
-    expect(property.map((node) => node.title)).toEqual(['常规', '批量操作', '接口', '其他'])
+    expect(tabs.map((tab) => tab.title)).toEqual(['常规', '接口', '外观', '事件', '其他'])
+    expect((tabs[0].body as SchemaObject[]).map((node) => node.title)).toEqual(['常用设置', '批量操作'])
+    expect((tabs[1].body as SchemaObject[]).map((node) => node.title)).toEqual(['接口配置', '拉取与分页'])
+    expect((tabs[2].body as SchemaObject[]).map((node) => node.title)).toEqual(['列表', '工具栏', '基本样式'])
+    expect((tabs[3].body as SchemaObject[]).map((node) => node.title)).toEqual(['事件动作'])
+    expect((tabs[4].body as SchemaObject[]).map((node) => node.title)).toEqual(['状态', '数据映射'])
     const nodes = fieldMap(body)
     for (const name of ['filter', 'selectable', 'multiple', 'syncLocation', 'primaryField', 'api', 'perPage', 'mode', 'onEvent', 'bulkActions', 'headerToolbar']) {
       expect(nodes.has(name), name).toBe(true)
@@ -222,13 +233,21 @@ describe('panel value defaults and pipes', () => {
   })
 
   it('supports nested style fields on every appearance tab', () => {
-    for (const type of paletteTypes) {
+    for (const type of dedicatedPaletteTypes) {
       const body = panelBodyForType(type)!
       const appearance = (body[0].tabs as SchemaObject[]).find((tab) => tab.title === '外观')!
       const fields = fieldMap(appearance.body as SchemaObject[])
-      for (const key of ['style.width', 'style.height', 'style.background', 'style.color', 'className', 'hidden', 'disabled', 'visibleOn', 'disabledOn']) {
+      for (const key of ['style.width', 'style.height', 'style.background', 'style.color', 'className']) {
         expect(fields.has(key), `${type} 外观缺少 ${key}`).toBe(true)
       }
+      for (const key of ['hidden', 'disabled', 'visibleOn', 'disabledOn']) {
+        expect(fields.has(key), `${type} 外观仍含状态字段 ${key}`).toBe(false)
+      }
+      const allTabs = body[0].tabs as SchemaObject[]
+      const propertyTab = allTabs.find((tab) => (type === 'crud' ? tab.title === '其他' : tab.title === '属性'))!
+      const propertyFields = fieldMap(propertyTab.body as SchemaObject[])
+      expect(propertyFields.get('visible')?.type, `${type} 属性可见`).toBe('switch')
+      expect(propertyFields.get('visibleOn')?.name, `${type} 属性条件`).toBe('visibleOn')
     }
   })
 })

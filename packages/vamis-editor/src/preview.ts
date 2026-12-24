@@ -162,6 +162,25 @@ export function injectRegionPlaceholders(
   return inserted
 }
 
+/**
+ * Amis 编辑器靠 `ensureSchemaId` 给每个节点补 `u:` id，`themeCss` 才会生成类与 `<style>`。
+ * Vamis 不在业务 Schema 上强写 `id`，只在画布克隆体上按 path 生成确定性 id，避免回写污染导出。
+ */
+export function ensurePreviewNodeIds(root: SchemaObject): void {
+  const visit = (node: SchemaObject, path: string) => {
+    if (!node || typeof node !== 'object' || node.__editorPlaceholder) return
+    if (typeof node.type === 'string' && node.type && (node.id == null || node.id === '')) {
+      node.id = `u:ve-${path === '' ? 'root' : path.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+    }
+    for (const { key, nodes } of childCollections(node)) {
+      nodes.forEach((child, index) => {
+        if (child && typeof child === 'object') visit(child as SchemaObject, joinPath(path, key, index))
+      })
+    }
+  }
+  visit(root, '')
+}
+
 /** 占位节点不参与真实节点树；选中/拖入时取父路径。 */
 export function placeholderParentPath(schema: SchemaObject | null | undefined): string | undefined {
   if (!schema || typeof schema !== 'object') return undefined

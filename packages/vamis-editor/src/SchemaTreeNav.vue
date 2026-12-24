@@ -1,20 +1,65 @@
 <script setup lang="ts">
 import { Badge } from '@maxid-open/vamis-ui'
-import type { SchemaTreeNode } from './tree'
+import type { OutlineNode, SchemaTreeNode } from './tree'
 import { PALETTE_MIME, TREE_MIME } from './palette'
 
-defineProps<{
-  nodes: SchemaTreeNode[]
+type NavNode = SchemaTreeNode | OutlineNode
+
+const props = defineProps<{
+  nodes: NavNode[]
   selectedPath: string
   depth?: number
+  hideTypeBadge?: boolean
+  selectedRegionPath?: string
 }>()
 
 const emit = defineEmits<{
   select: [path: string]
+  'select-region': [parentPath: string, regionKey: string]
   drop: [path: string, type: string]
   move: [fromPath: string, toPath: string]
   contextmenu: [path: string, event: MouseEvent]
 }>()
+
+function isRegionNode(node: NavNode): node is OutlineNode {
+  return (node as OutlineNode).isRegion === true
+}
+
+function isRowSelected(node: NavNode): boolean {
+  return isRegionNode(node)
+    ? !!props.selectedRegionPath && props.selectedRegionPath === node.path
+    : props.selectedPath === node.path
+}
+
+function rowClass(node: NavNode): string {
+  const classes: string[] = []
+  if (isRowSelected(node)) classes.push('bg-primary/10 text-primary')
+  if (isRegionNode(node)) classes.push('vamis-editor-outline-region')
+  return classes.join(' ')
+}
+
+function onRowClick(node: NavNode) {
+  if (isRegionNode(node)) {
+    emit('select-region', node.parentPath ?? '', node.regionKey || '')
+    return
+  }
+  emit('select', node.path)
+}
+
+function onRowContextMenu(node: NavNode, event: MouseEvent) {
+  if (isRegionNode(node)) return
+  emit('contextmenu', node.path, event)
+}
+
+function onRowDragStart(event: DragEvent, node: NavNode) {
+  if (isRegionNode(node)) return
+  onDragStart(event, node.path)
+}
+
+function onRowDrop(event: DragEvent, node: NavNode) {
+  if (isRegionNode(node)) return
+  onDrop(event, node.path)
+}
 
 function onDragOver(event: DragEvent) {
   event.preventDefault()
@@ -44,17 +89,21 @@ function onDrop(event: DragEvent, path: string) {
     <div v-for="node in nodes" :key="node.id" class="space-y-0.5">
       <button
         type="button"
-        draggable="true"
-        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-sidebar-accent"
-        :class="selectedPath === node.path ? 'bg-sidebar-accent text-sidebar-accent-foreground' : ''"
+        :draggable="!isRegionNode(node)"
+        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/70"
+        :class="rowClass(node)"
         :style="{ paddingLeft: `${8 + (depth || 0) * 12}px` }"
-        @click="emit('select', node.path)"
-        @contextmenu.prevent="emit('contextmenu', node.path, $event)"
-        @dragstart="onDragStart($event, node.path)"
+        :data-outline-path="node.path"
+        :data-region-key="isRegionNode(node) ? node.regionKey : undefined"
+        @click="onRowClick(node)"
+        @contextmenu.prevent="onRowContextMenu(node, $event)"
+        @dragstart="onRowDragStart($event, node)"
         @dragover="onDragOver"
-        @drop="onDrop($event, node.path)"
+        @drop="onRowDrop($event, node)"
       >
+        <span v-if="isRegionNode(node)" class="vamis-editor-outline-region-marker" aria-hidden="true" />
         <Badge
+          v-else-if="!hideTypeBadge"
           variant="outline"
           class="border-sidebar-border bg-sidebar-accent/40 font-mono text-[10px] text-sidebar-foreground/80"
           >{{ node.type }}</Badge
@@ -65,8 +114,11 @@ function onDrop(event: DragEvent, path: string) {
         v-if="node.children.length"
         :nodes="node.children"
         :selected-path="selectedPath"
+        :selected-region-path="selectedRegionPath"
+        :hide-type-badge="hideTypeBadge"
         :depth="(depth || 0) + 1"
         @select="emit('select', $event)"
+        @select-region="(parentPath, regionKey) => emit('select-region', parentPath, regionKey)"
         @drop="(childPath, type) => emit('drop', childPath, type)"
         @move="(from, to) => emit('move', from, to)"
         @contextmenu="(path, event) => emit('contextmenu', path, event)"

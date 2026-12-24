@@ -540,3 +540,165 @@
   padding: 0 10px;
   font-size: 12px;
 }
+
+.vamis-editor-controls .vamis-list-items-editor {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.vamis-editor-controls .vamis-list-items-editor > .vamis-form-item__label {
+  display: flex;
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--editor-label-color, #5c5f66);
+}
+
+.vamis-editor-controls .vamis-list-items-editor__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 6px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 4px;
+  background: var(--card, #fff);
+}
+
+.vamis-editor-controls .vamis-list-items-editor__fields {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__field-label {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--editor-label-color, #5c5f66);
+}
+
+.vamis-editor-controls .vamis-list-items-editor__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--input, #d1d5db);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  color: inherit;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__action {
+  height: 26px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #5c5f66;
+  font-size: 12px;
+  line-height: 26px;
+  cursor: pointer;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__action:hover:not(:disabled) {
+  background: var(--muted, #f2f2f4);
+  color: #070c14;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__action:disabled,
+.vamis-editor-controls .vamis-list-items-editor__input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__empty {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--muted, #f7f7f8);
+  color: var(--editor-label-color, #5c5f66);
+  text-align: center;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__add {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 30px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  color: #070c14;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__add:hover:not(:disabled) {
+  background: var(--muted, #f7f7f8);
+}
+
+/* Page 属性面板细节排布（ED-P2-04） */
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal[data-name="regions"],
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal[data-name="regions"] {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal[data-name="regions"] > .vamis-form-item__label,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal[data-name="regions"] > .vamis-form-item__label {
+  flex: 0 0 33%;
+  box-sizing: border-box;
+  width: 33%;
+  max-width: 33%;
+  margin: 5px 0 0;
+  padding: 2px 8px 0 0;
+  text-align: left;
+}
+
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal[data-name="regions"] > .vamis-form-item__value,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal[data-name="regions"] > .vamis-form-item__value {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: calc(100% - 33%);
+  margin-left: 8px;
+  margin-right: 0;
+}
+
+.vamis-editor-right-panel .vamis-form-item[data-name="subTitle"] .vamis-textarea-control__native,
+.vamis-editor-controls .vamis-form-item[data-name="subTitle"] .vamis-textarea-control__native {
+  box-sizing: border-box;
+  height: 32px !important;
+  min-height: 32px !important;
+  line-height: 20px;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item[data-name="asideMinWidth"] .vamis-number,
+.vamis-editor-controls .vamis-form-item[data-name="asideMinWidth"] .vamis-number,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item[data-name="asideMaxWidth"] .vamis-number,
+.vamis-editor-controls .vamis-form-item[data-name="asideMaxWidth"] .vamis-number {
+  max-width: 140px;
+  margin-left: auto;
+  margin-inline-start: auto;
+}

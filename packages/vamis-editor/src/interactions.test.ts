@@ -135,9 +135,10 @@ describe('toolbar and context menu contracts', () => {
 
     manager.setActiveId(leaf.id)
     const toolbarIds = manager.state.toolbars.map((item) => item.id)
-    expect(toolbarIds).toEqual(['insert-before', 'insert-after', 'edit', 'delete'])
+    expect(toolbarIds).toEqual(['context-data', 'insert-before', 'insert-after', 'edit', 'delete'])
     expect(manager.state.toolbars).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ id: 'context-data', tooltip: '上下文数据' }),
         expect.objectContaining({ id: 'insert-before', icon: 'toolbar/left-arrow-to-left', tooltip: '向前插入组件', disabled: false }),
         expect.objectContaining({ id: 'insert-after', icon: 'toolbar/arrow-to-right', tooltip: '向后插入组件', disabled: false }),
         expect.objectContaining({ id: 'edit', icon: 'toolbar/edit' }),

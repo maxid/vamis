@@ -39,6 +39,7 @@ const NON_FIELD_TYPES = new Set([
 
 export function isPanelFieldNode(node: SchemaObject): boolean {
   if (!node || typeof node !== 'object') return false
+  if (node.panelCustomControl === true) return false
   if (typeof node.name !== 'string' || !node.name) return false
   const type = String(node.type || '').toLowerCase()
   if (type === 'event-editor' || NON_FIELD_TYPES.has(type)) return false
@@ -103,7 +104,7 @@ export function convertPanelWriteValue(
   raw: unknown,
   data: SchemaObject = {},
 ): PanelWriteResult {
-  if (node?.type === 'event-editor') return { ok: true, value: raw }
+  if (node?.type === 'event-editor' || node?.panelCustomControl === true) return { ok: true, value: raw }
   let value = raw
   if (node?.__editorJson && typeof raw === 'string') {
     if (!raw.trim()) return { ok: true, value: undefined }
@@ -143,7 +144,9 @@ export function normalizePanelNodes(
       next.type = 'textarea'
       next.__editorJson = true
     }
-    if (next.name && next.type !== 'event-editor') {
+    if (next.panelCustomControl === true) {
+      if (readonly) next.disabled = true
+    } else if (next.name && next.type !== 'event-editor') {
       next.mode = next.mode || 'horizontal'
       if (readonly) next.disabled = true
       delete next.pipeIn
