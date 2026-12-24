@@ -119,7 +119,7 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
   editor: doc(
     'Editor 代码编辑器',
     '数据输入',
-    'Monaco 代码编辑。language 指定高亮；intellisense: schema 按 Vamis 组件 schema 补全 YAML/JSON。',
+    'Monaco 代码编辑。language 指定高亮；intellisense: schema 按 Vamis 组件 schema 补全 YAML/JSON；editorDidMount 见属性说明。',
     'hideButtons 藏工具条；size 是高度档（sm/md/lg/xl/xxl/full），不是表单项宽度。',
   ),
   'diff-editor': doc('DiffEditor 对比编辑器', '数据输入', '左右对比。左侧 diffValue 只读，右侧绑 name。'),

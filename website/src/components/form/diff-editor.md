@@ -6,7 +6,7 @@ outline: deep
 # DiffEditor 对比编辑器
 
 ::: warning 实现进度 65% · 进行中
-主路径已接 Monaco Diff：左侧 `diffValue`（只读，支持模板），右侧绑 `name`。`disabled` 只关右侧。`change` / `focus` / `blur` 已发。`options` 可传。D7 组件动作 `clear` / `reset` / `focus` / `setValue` 已接，只更新右侧，左侧 `diffValue` 不变。
+主路径已接 Monaco Diff：左侧 `diffValue`（只读，支持模板），右侧绑 `name`。`disabled` 只关右侧。`change` / `focus` / `blur` 已发。`options` 可传。D7 组件动作 `clear` / `reset` / `focus` / `setValue` 已接，只更新右侧，左侧 `diffValue` 不变。schema 层没有 `editorDidMount`（Amis 6.13.0 `DiffEditor.tsx` 也不透传）；低层 SDK `mountDiffEditor` 支持回调。
 :::
 
 左右对比编辑。左侧始终只读，右侧写入表单。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。属于侧栏分类 **数据输入**。Monaco 参数与 [Editor options](/components/form/editor#options-monaco-编辑器配置) 相同。
@@ -94,6 +94,8 @@ body:
 | `options` | `object` | | 传给 Monaco Diff，见 [Editor options](/components/form/editor#options-monaco-编辑器配置) |
 | `size` | `string` | `md` | 高度档，同 Editor |
 | `editorTheme` | `string` | | `vs` / `vs-dark`。未写时随文档浅色 / 深色 |
+
+> schema 层不提供 `editorDidMount`：Amis 6.13.0 `DiffEditor.tsx` 只把内部 `handleEditorMounted` 传给 Amis UI 的 DiffEditor 组件，文档属性表也未列该字段；Vamis 对齐。宿主直接调用 `@vamis/sdk` 的 `mountDiffEditor` 时可传 `editorDidMount(editor, monaco)`，参数与清理语义同 [Editor 自定义开发](/components/form/editor#编辑器自定义开发)。
 
 ## 事件表
 
@@ -254,5 +256,8 @@ body:
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON。
 - 走 monaco `createDiffEditor`，不再是左右 textarea。
+- `editorDidMount`：Amis 6.13.0 `DiffEditor.tsx` 的 schema 没有也不透传该字段（仅内部 `handleEditorMounted` 保存实例），Vamis schema 层同样不接，非缺口；共享 `mountDiffEditor` 低层 API 已支持 `(editor, monaco)` 回调与返回清理函数（同 Editor）。
+- 深色主题默认：Amis 6.13.0 `DiffEditor.tsx` 的 `defaultProps` 固定 `editorTheme: 'vs'` 且渲染直接透传，不随文档深色切 `vs-dark`（实测深色下 diff 编辑区仍为浅底）；Vamis 未显式写 `editorTheme` 时随文档深色切 `vs-dark`（与 Editor 同主题策略），因此深色 diff 配色不逐像素对齐，属有 Amis 源码依据的既有 Vamis 主题差异。
+- 文档示例结构：基本用法 / 禁用编辑器 / 数据域两变量 / 四个动作示例与 Amis 6.13.0 文档的字段、结构、事件与动作配置逐项对应；Vamis 额外保留 YAML 版「数据域中的两个变量」活示例（Amis 只有 JSON 版），动作示例仅 `setValue` 文案改为 Vamis 品牌。
 - 动作 `clear` / `reset` / `focus` / `setValue` 已接（D7）；`setValue` 额外支持 `target` / `componentName` 指向字段 `name`。动作示例文案用 Vamis 品牌（`vamis go go go!`），字段 / 结构 / 动作配置与 Amis 文档对应。
 - 动作控制流（循环 / switch / parallel / 广播）仍是 D4 P1。

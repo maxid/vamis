@@ -120,7 +120,7 @@
 | 6 | Amis 移动预览 toast | Amis mobile iframe 内 `onEvent` toast 动作不渲染 toast DOM | Vamis 移动 iframe 有 `.vamis-toast` | Amis 移动预览宿主（`examples/mobile.jsx`） | 行为计数用同 schema 的 ajax 动作请求（两站均 1 次），不依赖 toast |
 | 7 | Collapse 文档动作 / 事件表 | Amis 文档 Collapse 页无动作表 / 动作示例，事件表只列 `change`；源码 `Collapse.doAction` 支持 `expand`/`collapse`，`handleCollapseChange` 还派发 `expand`/`collapse` | Vamis 文档补了动作表、`expand`/`collapse` 事件行与活示例，并注明源码依据 | `amis/src/renderers/Collapse.tsx` 143–190 行 | Vamis 文档增强，行为按 Amis 源码对齐 |
 | 8 | `setValue` 目标 | Amis 文档主路径用 `componentId`；源码 `CmptAction` 还认 `componentName` | Vamis 同时支持 `componentId`、`target`、`componentName`（id / name 双注册） | `amis-core/src/actions/CmptAction.ts`；`formItemActions.ts` | 兼容扩展，已写进 editor / diff-editor 文档 |
-| 9 | `editorDidMount` | 支持函数 / 字符串 `new Function` | 未接（禁止隐式 `eval`） | Amis `Editor.tsx` 265–273 行；Vamis 文档差异节 | 保持未接，不伪造；不在本切片 |
+| 9 | `editorDidMount` | 支持函数 / 字符串 `new Function` | 本切片时未接；已由 [editorDidMount 验证规格](./component/form/2026-12-24-editor-did-mount-verify.md) 补齐：函数值直通，字符串函数体仅 `env.trusted` 编译，返回清理函数随 session dispose | Amis `Editor.tsx` 255–275 行；Vamis 文档差异节 | 已实现（不在本切片；安全边界有意收紧） |
 | 10 | 深色 / 375 主题 | 深色 Amis 切 `dark-` 类前缀；Vamis 走 `.dark` token | 两站浅 / 深、桌面 / 375 都实测动作与布局；Vamis 深色 border `rgb(70,83,106)` vs Amis `rgb(92,96,102)`（全局 token 策略） | 既有全局主题，见 Panel / Formula verify | 记录；本切片不重调全局 token |
 
 ## 7. 复跑

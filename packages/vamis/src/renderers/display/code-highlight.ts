@@ -1,4 +1,5 @@
 import type * as Monaco from 'monaco-editor'
+import type { EditorDidMountFn } from '@vamis/core'
 import './monaco-host.css'
 
 export type CodeToken = {
@@ -408,6 +409,9 @@ export function syncMonacoHostTypo(
 
 export type EditorIntellisense = boolean | 'schema'
 
+export type FormEditorDidMount = EditorDidMountFn<Monaco.editor.IStandaloneCodeEditor>
+export type DiffEditorDidMount = EditorDidMountFn<Monaco.editor.IDiffEditor>
+
 export type MountFormEditorOpts = {
   value: string
   language: string
@@ -415,6 +419,7 @@ export type MountFormEditorOpts = {
   readOnly: boolean
   extra?: Record<string, unknown>
   intellisense?: EditorIntellisense
+  editorDidMount?: FormEditorDidMount
 }
 
 function intellisenseExtra(flag: EditorIntellisense | undefined): Record<string, unknown> {
@@ -431,8 +436,11 @@ function intellisenseExtra(flag: EditorIntellisense | undefined): Record<string,
   return {}
 }
 
-export async function mountFormEditor(el: HTMLElement, opts: MountFormEditorOpts) {
-  const monaco = await loadMonaco()
+export async function createFormEditorSession(
+  el: HTMLElement,
+  monaco: MonacoNS,
+  opts: MountFormEditorOpts,
+) {
   const theme = applyEditorTheme(monaco, opts.theme)
   const overflowHost = monacoOverflowHost(opts.theme)
   const language = opts.language || 'javascript'
@@ -464,15 +472,42 @@ export async function mountFormEditor(el: HTMLElement, opts: MountFormEditorOpts
     allowComments: true,
     ...jsonDefaults.diagnosticsOptions,
   })
+  let didMountCleanup: (() => void) | undefined
+  if (opts.editorDidMount) {
+    try {
+      const cleanup = opts.editorDidMount(editor, monaco)
+      if (typeof cleanup === 'function') didMountCleanup = cleanup
+    } catch (error) {
+      typoSub.dispose()
+      editor.dispose()
+      model?.dispose()
+      throw error
+    }
+  }
+  let disposed = false
   return {
     monaco,
     editor,
     dispose() {
+      if (disposed) return
+      disposed = true
+      if (didMountCleanup) {
+        try {
+          didMountCleanup()
+        } catch (error) {
+          console.warn('[vamis] editorDidMount cleanup failed', error)
+        }
+        didMountCleanup = undefined
+      }
       typoSub.dispose()
       editor.dispose()
       model?.dispose()
     },
   }
+}
+
+export async function mountFormEditor(el: HTMLElement, opts: MountFormEditorOpts) {
+  return createFormEditorSession(el, await loadMonaco(), opts)
 }
 
 export type MountDiffEditorOpts = {
@@ -482,10 +517,14 @@ export type MountDiffEditorOpts = {
   theme: string
   readOnly: boolean
   extra?: Record<string, unknown>
+  editorDidMount?: DiffEditorDidMount
 }
 
-export async function mountDiffEditor(el: HTMLElement, opts: MountDiffEditorOpts) {
-  const monaco = await loadMonaco()
+export function createDiffEditorSession(
+  el: HTMLElement,
+  monaco: MonacoNS,
+  opts: MountDiffEditorOpts,
+) {
   const theme = applyEditorTheme(monaco, opts.theme)
   const language = opts.language || 'javascript'
   const overflowHost = monacoOverflowHost(opts.theme)
@@ -512,12 +551,37 @@ export async function mountDiffEditor(el: HTMLElement, opts: MountDiffEditorOpts
     editor.getOriginalEditor().onDidChangeConfiguration(() => syncMonacoHostTypo(monaco, editor)),
     editor.getModifiedEditor().onDidChangeConfiguration(() => syncMonacoHostTypo(monaco, editor)),
   ]
+  let didMountCleanup: (() => void) | undefined
+  if (opts.editorDidMount) {
+    try {
+      const cleanup = opts.editorDidMount(editor, monaco)
+      if (typeof cleanup === 'function') didMountCleanup = cleanup
+    } catch (error) {
+      typoSubs.forEach((sub) => sub.dispose())
+      editor.setModel(null)
+      original.dispose()
+      modified.dispose()
+      editor.dispose()
+      throw error
+    }
+  }
+  let disposed = false
   return {
     monaco,
     editor,
     original,
     modified,
     dispose() {
+      if (disposed) return
+      disposed = true
+      if (didMountCleanup) {
+        try {
+          didMountCleanup()
+        } catch (error) {
+          console.warn('[vamis] editorDidMount cleanup failed', error)
+        }
+        didMountCleanup = undefined
+      }
       typoSubs.forEach((sub) => sub.dispose())
       editor.setModel(null)
       original.dispose()
@@ -525,4 +589,8 @@ export async function mountDiffEditor(el: HTMLElement, opts: MountDiffEditorOpts
       editor.dispose()
     },
   }
+}
+
+export async function mountDiffEditor(el: HTMLElement, opts: MountDiffEditorOpts) {
+  return createDiffEditorSession(el, await loadMonaco(), opts)
 }
