@@ -37,6 +37,8 @@ import AutoFillSuggestion from './form/AutoFillSuggestion.vue'
 
 const props = defineProps<{
   schema: SchemaObject
+  /** 容器型包装（如 Group label）：只复用 FormItem 布局，不把表单 static 套成纯文本。 */
+  container?: boolean
 }>()
 
 const form = useForm()
@@ -222,7 +224,8 @@ const labelWidthVarStyle = computed(() => {
   return width ? { '--form-item-label-width': width } : undefined
 })
 const isStatic = computed(() =>
-  formItemStatic(
+  !props.container
+  && formItemStatic(
     props.schema,
     itemData.value,
     form?.isStatic?.() === true,

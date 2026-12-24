@@ -1,15 +1,38 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, asArray, formLayoutSkipCol, groupChildSchema, type SchemaNode, type SchemaObject } from '@vamis/core'
+import {
+  SchemaRenderer,
+  asArray,
+  formLayoutSkipCol,
+  groupChildSchema,
+  groupFormMode,
+  groupGapTier,
+  groupHasLabelWrapper,
+  type SchemaNode,
+  type SchemaObject,
+} from '@vamis/core'
 import { useForm, useFormLayout } from '../../formContext'
+import FormItem from '../FormItem.vue'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const form = useForm()
 const formLayout = useFormLayout()
 const body = computed(() => asArray(props.schema.body || props.schema.controls))
 const vertical = computed(() => props.schema.direction === 'vertical')
+const formMode = computed(() => formLayout?.mode || form?.mode)
+const groupMode = computed(() => groupFormMode(props.schema, formMode.value))
+const hasLabel = computed(() => groupHasLabelWrapper(props.schema))
+const gapTier = computed(() => groupGapTier(props.schema.gap))
+const groupClass = computed(() => [
+  'vamis-form-group',
+  vertical.value ? 'vamis-form-group--ver' : 'vamis-form-group--hor',
+  vertical.value
+    ? `vamis-form-group--${String(props.schema.mode || formMode.value || 'normal')}`
+    : `vamis-form-group--${groupMode.value}`,
+  !vertical.value && gapTier.value ? `vamis-form-group--${gapTier.value}` : undefined,
+])
 function childOf(node: SchemaNode) {
-  return groupChildSchema(node, props.schema, formLayout?.mode || form?.mode)
+  return groupChildSchema(node, props.schema, formMode.value)
 }
 
 function ratioStyle(node: SchemaNode) {
@@ -27,10 +50,20 @@ function ratioStyle(node: SchemaNode) {
 </script>
 
 <template>
-  <div
-    class="vamis-form-group"
-    :class="vertical ? 'vamis-form-group--ver' : 'vamis-form-group--hor'"
-  >
+  <FormItem v-if="hasLabel" :schema="schema" container>
+    <div :class="groupClass">
+      <template v-for="(node, i) in body" :key="i">
+        <SchemaRenderer
+          v-if="vertical || formLayoutSkipCol(childOf(node))"
+          :schema="childOf(node)"
+        />
+        <div v-else class="vamis-form-group-col" :style="ratioStyle(node)">
+          <SchemaRenderer :schema="childOf(node)" />
+        </div>
+      </template>
+    </div>
+  </FormItem>
+  <div v-else :class="groupClass">
     <template v-for="(node, i) in body" :key="i">
       <SchemaRenderer
         v-if="vertical || formLayoutSkipCol(childOf(node))"

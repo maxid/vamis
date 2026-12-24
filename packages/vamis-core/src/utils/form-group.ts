@@ -7,6 +7,27 @@ export function groupFormMode(group: SchemaObject, formMode?: string): string {
 }
 
 /**
+ * Amis Group `gap`：schema 声明 xs / sm / normal 三档，只有 horizontal 输出类名。
+ * `normal` 与未写同走默认 gutter（--Form-group-gutterWidth）；`sm` 按 Amis
+ * `_properties.scss` 也复用 --gap-md（桌面默认 16px），因此两者计算间距相同。
+ */
+export const GROUP_GAP_TIERS = ['xs', 'sm', 'normal'] as const
+
+export function groupGapTier(gap: unknown): (typeof GROUP_GAP_TIERS)[number] | '' {
+  return typeof gap === 'string' && (GROUP_GAP_TIERS as readonly string[]).includes(gap)
+    ? (gap as (typeof GROUP_GAP_TIERS)[number])
+    : ''
+}
+
+/**
+ * Amis `Group.render()`：`typeof label !== 'undefined'` 才包 FormItemWrap；
+ * `label: false` / `''` 也仍保留 FormItem 包装（只是不画 label 文本）。
+ */
+export function groupHasLabelWrapper(group: SchemaObject): boolean {
+  return typeof group.label !== 'undefined'
+}
+
+/**
  * Amis Form mode=row / Group--hor：hidden、formula、inline 不包列盒。
  * 其余包 Form-col / Form-groupColumn，flex:1 均分。
  */

@@ -30,7 +30,17 @@ import {
   syncInheritedParentData,
   validateApiMessage,
 } from '../src/utils/form-item'
-import { comboApplyRadio, comboChildSchema, comboItemMode, formLayoutSkipCol, groupChildSchema, groupFormMode } from '../src/utils/form-group'
+import {
+  GROUP_GAP_TIERS,
+  comboApplyRadio,
+  comboChildSchema,
+  comboItemMode,
+  formLayoutSkipCol,
+  groupChildSchema,
+  groupFormMode,
+  groupGapTier,
+  groupHasLabelWrapper,
+} from '../src/utils/form-group'
 import { resetStatusStore, setStatusStatic, statusStaticOf } from '../src/status-store'
 import { createFormItemLazyWrite } from '../src/utils/form-item-lazy'
 import { getPathValue } from '../src/utils/path-value'
@@ -413,6 +423,28 @@ describe('groupChildSchema', () => {
       type: 'input-text',
       name: 'a',
     })
+  })
+})
+
+describe('group gap / label contract', () => {
+  it('accepts only the documented gap tiers (xs / sm / normal)', () => {
+    expect([...GROUP_GAP_TIERS]).toEqual(['xs', 'sm', 'normal'])
+    expect(groupGapTier('xs')).toBe('xs')
+    expect(groupGapTier('sm')).toBe('sm')
+    expect(groupGapTier('normal')).toBe('normal')
+    // Amis 6.13.0 schema 类型只声明三档；md / lg 是 SCSS 里未声明的遗留类。
+    expect(groupGapTier('md')).toBe('')
+    expect(groupGapTier('lg')).toBe('')
+    expect(groupGapTier('')).toBe('')
+    expect(groupGapTier(undefined)).toBe('')
+    expect(groupGapTier(1)).toBe('')
+  })
+
+  it('wraps on any defined label, including false / empty string', () => {
+    expect(groupHasLabelWrapper({ type: 'group', label: '组标签' })).toBe(true)
+    expect(groupHasLabelWrapper({ type: 'group', label: '' })).toBe(true)
+    expect(groupHasLabelWrapper({ type: 'group', label: false })).toBe(true)
+    expect(groupHasLabelWrapper({ type: 'group' })).toBe(false)
   })
 })
 

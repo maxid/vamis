@@ -399,6 +399,10 @@
   --button-info-active: var(--primary-active);
   --form-item-gap: 24px;
   --form-item-mobile-gap: 8px;
+  /* Amis `_group.scss` `.Form-value > .Form-group`：带 label 包装时组内底距走 Form-input-marginBottom（4px）。 */
+  --form-input-margin-bottom: 4px;
+  /* Amis `_properties.scss` `--Form-input-paddingX: var(--sizes-size-6)` = 10px。 */
+  --form-input-padding-x: 10px;
   /* 对齐 Amis `--Form-item-fontSize` / `--Form-item-color`（text-4）。桌面移动同一套，不要跟 title 16 或 `--foreground`。 */
   --form-item-font-size: var(--fontSizeBase);
   --form-item-color: var(--text-secondary);
@@ -413,6 +417,8 @@
   --form-mode-inline-item-gap: 16px;
   --form-mode-inline-label-gap: 16px;
   --form-group-gutter: var(--gap-md);
+  --form-group-gutter-xs: 10px;
+  --form-group-gutter-sm: var(--gap-md);
   --form-row-gutter: 10px;
   --form-label-padding-top: calc((var(--control-h) - var(--lineHeightBase) * var(--form-item-font-size)) / 2);
   --form-label-width: 98px;
@@ -1474,6 +1480,15 @@
   .vamis-form .vamis-node:last-child > .vamis-form-group {
     margin-bottom: 0;
   }
+  .vamis-form-item__value > .vamis-control--fluid > .vamis-form-group,
+  .vamis-form-item__value > .vamis-form-group {
+    margin-bottom: var(--form-input-margin-bottom, 4px);
+  }
+  /* Amis normal / row 的 renderControl 不包 Form-value：group 是末尾子节点，margin-bottom: 0。 */
+  .vamis-form-item--normal .vamis-form-item__value > .vamis-control--fluid:last-child > .vamis-form-group,
+  .vamis-form-item--row .vamis-form-item__value > .vamis-control--fluid:last-child > .vamis-form-group {
+    margin-bottom: 0;
+  }
   .vamis-form-group-col {
     margin-bottom: var(--gap-sm, 8px);
   }
@@ -1814,6 +1829,23 @@
     .vamis-form-group--hor > * {
       padding-left: calc(var(--form-group-gutter) / 2);
       padding-right: calc(var(--form-group-gutter) / 2);
+    }
+    /* Amis `_group.scss`：只有 gap 类改 gutter；normal 与未写同走默认 --form-group-gutter。 */
+    .vamis-form-group--hor.vamis-form-group--xs {
+      margin-left: calc(var(--form-group-gutter-xs) / -2);
+      margin-right: calc(var(--form-group-gutter-xs) / -2);
+    }
+    .vamis-form-group--hor.vamis-form-group--xs > * {
+      padding-left: calc(var(--form-group-gutter-xs) / 2);
+      padding-right: calc(var(--form-group-gutter-xs) / 2);
+    }
+    .vamis-form-group--hor.vamis-form-group--sm {
+      margin-left: calc(var(--form-group-gutter-sm) / -2);
+      margin-right: calc(var(--form-group-gutter-sm) / -2);
+    }
+    .vamis-form-group--hor.vamis-form-group--sm > * {
+      padding-left: calc(var(--form-group-gutter-sm) / 2);
+      padding-right: calc(var(--form-group-gutter-sm) / 2);
     }
     .vamis-form-group--hor .vamis-form-item {
       margin-bottom: 0;
@@ -6091,6 +6123,29 @@
   }
   .vamis-form-item__label + .vamis-form-item__value {
     max-width: calc(100% - 28%);
+  }
+  /* Amis `_group.scss` / `_form.scss` 移动端：columnRatio 不压窄列盒，列以 block 铺满并按 FormItem 自身底线。 */
+  .vamis-form-group--hor > .vamis-form-group-col {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 0;
+  }
+  /* Amis 移动端 horizontal 无 label 时 Form-value 占满：不要继承 28% label 槽的剩余宽度上限。 */
+  .vamis-form-item.vamis-form-item--horizontal.vamis-form-item--no-label > .vamis-form-item__value {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  /* Amis 移动端 `.Form-item .Form-groupColumn > .Form-item { padding-bottom: var(--Form-input-paddingX) }`。 */
+  .vamis-form-item .vamis-form-group-col > .vamis-form-item,
+  .vamis-form-item .vamis-form-group-col > .vamis-node > .vamis-form-item {
+    padding-top: 0;
+    padding-bottom: var(--form-input-padding-x, 10px);
+  }
+  /* Amis `.Form-value > .Form-group` 的 4px 底距在 media-breakpoint-up(md) 内；移动端归零。 */
+  .vamis-form-item__value > .vamis-control--fluid > .vamis-form-group,
+  .vamis-form-item__value > .vamis-form-group {
+    margin-bottom: 0;
   }
   .vamis-form-item .vamis-control--xs,
   .vamis-form-item .vamis-control--sm,
