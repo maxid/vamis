@@ -43,5 +43,3 @@ spec:
           name: num
           label: 数字
           validations: isNumeric
-        - type: unknown-chart
-          title: 未知类型应占位

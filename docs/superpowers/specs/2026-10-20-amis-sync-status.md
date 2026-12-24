@@ -105,10 +105,10 @@
 - **作者态**：YAML 1.2 Core 与 JSON 并列；`On` / `yes` / `012` 在 YAML 里当字符串；JSON → IR → YAML 往返可用。
 - **IR**：`UiPage`、`FormDef`、`TableDef` 可编译为 widget 树；未知 kind / 未知 type 显示占位，不崩。
 - **公式**：`@vamis/formula` 已替代 npm `amis-formula`；`filterTpl` 走 parser，`${name|raw}` / `${name|html}` 可用；P0 与 Amis 扩展过滤器已接。
-- **Playground**：`/` 文档、`/components` 组件、`/examples` 示例（15 个样例文件）；`/editor` 仍在。
+- **Playground**：`/` 文档、`/components` 组件、`/examples` 示例（当前 15 个 YAML + 1 个 JSON 样例文件；YAML 由 SDK 冒烟测试通过 `import.meta.glob` 自动发现）；`/editor` 仍在。
 - **JS SDK**：`vamis.embed` 与 `registerTheme` 已接；`getComponentByName` / `getComponentById` / `doAction` 已接；`locale` / `registerLocale` / `replaceText` / schema 语言覆盖已接，继续补更多组件动作覆盖。
 - **编辑器**：树 + 预览 + 属性 + YAML/JSON；无插件市场。
-- **测试**：formula / core / editor / sdk 有单测；core 已覆盖多类渲染器行为，SDK 另有 embed 与对照目录用例。
+- **测试**：formula / core / editor / sdk 有单测；core 已覆盖多类渲染器行为，SDK 另有 embed、对照目录与 `playground-examples-ui.test.ts`（挂载 `playground/src/examples/*.yaml` 全部样例，逐例断言无「未知类型」占位 + 标题 / 关键文案；`vamis-form.json`、交互与真实 Canvas 不在范围）。
 
 ## 6. 下一阶段建议（按性价比）
 
@@ -120,7 +120,7 @@
    - CRUD：`autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序；`loadDataOnce` / `quickEdit` / `syncLocation` / `matchFunc`（含 `env.trusted` JS 函数）/ `quickSaveApi` / `quickSaveItemApi` / 工具栏关键字已接；
    - 表单：Combo 行域 / 子项 `api` / 异步自定义规则、InputTable 行内校验 / 行级 API / `quickEdit`、`pipeIn` / `pipeOut` 值适配（`useFieldValue(schema)` + `registerValuePipe`）已接；继续补 CRUD / 表单高级行为和剩余校验深度；
    - 预览：pdf / office 真实渲染仍可继续占位（非目标）。
-4. **样例冒烟测试**：挂载 15 个 YAML 样例，断言不出现「未知类型」占位并检查关键文案。
+4. **样例冒烟测试（2026-12-24 已完成）**：`@vamis/sdk` 的 `playground-examples-ui.test.ts` 按 `samples.ts` 同样的 `import.meta.glob` 动态发现 `playground/src/examples/*.yaml`（落地时实际 15 个，不写死数量），逐例挂载并断言无「未知类型」占位 + 标题 / 关键文案；移除 `form-page.yaml` / `validation-page.yaml` 的演示用 `unknown-chart` 节点；未覆盖 `vamis-form.json`、交互、真实 Canvas / iframe 加载与双站视觉，详见 [验证规格](component/other/2026-12-24-playground-yaml-smoke-verify.md)。
 5. **上游 watch（2026-12-23 已评估）**：amis `origin/master` 仍为 `b07b9e53a`（2026-12-07），领先本地 `43a33ee06` 3 个提交；已逐项评估：公式 `9d75c38` 已回移；CityArea `bfc107a` 待 InputCity 从 25% 精简占位升级到含区县 / CityArea 移动选择器；Drawer spacer `b07b9e5` 待 Drawer `themeCss` / `drawerBodyClassName` 管道接入。无未评估提交；未合并 `../amis` 工作树。详见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)。
 
 ## 7. 怎么复查

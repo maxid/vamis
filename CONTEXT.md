@@ -65,7 +65,7 @@ flowchart LR
 | **占位 / 精简** | 占位：明确未接入；精简：能绑值渲染但缺真实能力（`editor` Monaco 编辑器、地图、Office 预览等） |
 | **JS SDK** | 任意 HTML 用 `vamis.embed` 挂运行时（对齐 Amis `amis.embed`）。规格见 [JS SDK](docs/superpowers/specs/2026-10-21-vamis-js-sdk.md)；P0 已落地 |
 
-## 当前进度（2026-12-23）
+## 当前进度（2026-12-24）
 
 回写时更新日期，并同步组件 TODO 汇总行、同步状态里的覆盖数字（若 type 有增减）。
 
@@ -84,6 +84,7 @@ flowchart LR
 
 **最近交付**
 
+- **Playground YAML 冒烟测试（2026-12-24，t-mxukonkp-9g3v5z）**：新增 SDK `playground-examples-ui.test.ts`，按 `samples.ts` 同样的 `import.meta.glob` 动态发现 `playground/src/examples/*.yaml`（当前 15 个，不写死数量；任务落单时的 14 已随 `editor-showcase.yaml` 增至 15），逐例 `embed` 挂载并断言无 `[data-slot="unknown-renderer"]` / 「未知类型」文案 / 未知类型诊断 + 标题与关键文案；移除 `form-page.yaml`、`validation-page.yaml` 演示用的 `unknown-chart` 节点；接入 `pnpm test`（SDK vitest）；定向 **16/16**，`pnpm typecheck` **0**；边界（不含 `vamis-form.json`、交互、真实 Canvas / iframe、双站视觉）见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)。
 - **深色浮层回归手核收口（2026-12-24，t-mxukonjz-c39pe5）**：按组件 TODO「深色浮层回归」表剩余项逐项切 `.dark` 真浏览器手开 tooltip / 下拉 / PopOver / Dialog / Toast / spinner overlay，覆盖 remark、action/button、dropdown-button、input-text、input-password、toast、breadcrumb、page、form/FormItem/Options、table2、card/cards、badge、avatar、wizard 及 container/icon/tpl/code/table-view/app；修共享 token 两处：breadcrumb 末项/下拉项误用浅色专用 `--image-hover-ink` → `--colors-neutral-text-2`（下拉项底 `--colors-neutral-text-11`，对齐 Amis `_properties.scss:185-190`；深色末项对比 1.11→15.0），`:root --white` 被 `afc028cd` 误改自引用 `var(--white)` 恢复 `#ffffff`（浅色 `tooltip--dark`/mobile Toast/badge 字色）；双站 Amis 6.13.0 桌面 1440 / 文档移动 375 × 浅/深同示例对标（20 组浮层根宽高 0 实质差异；深色底 #182230 vs Amis #070d14 等全局色阶差记差异表）；新增 core `dark-overlay.test.ts` 6 条；`pnpm typecheck` 0；`html` 文档活示例根 schema 缺 `type` 保留未核（Amis 同例渲染为 Page）。证据与差异见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-dark-overlay-regression-verify.md)。
 - **D6/D9 通用 Scope.track 与监听器去抖清理（2026-12-24，t-mxuko972-va5h8u）**：确认 Amis 6.13.0 无公开 `Scope.track`（上层数据刷新由 `WithStore` tokenize 比较与 `isApiOutdated` 负责），监听器 debounce / track 已由 `runOnEvent` 接入；真实缺口是通用追踪原语与生命周期清理。core 新增 `Scope.track(expression, callback, options?)`：支持 `${...}` 模板、表达式数组与数据链裸路径（含 `__super` / 父子域遮蔽），结果做类型感知 + 稳定键序结构比较（对象 key 排序、数组顺序敏感、支持循环引用），默认 `wait=100ms` trailing、`maxWait=10000ms`，支持 `leading` / `trailing` 与 `wait: 0`，返回幂等 disposer；新增 `Scope.dispose()` 取消本域 watcher、定时器与待执行回调，接入 `SchemaRenderer` 子域切换 / 卸载与 `VamisRoot` 卸载；监听器去抖器在 schema 变更 / 卸载 / 配置变化时取消旧队列，`createEventDebounce` 清理后释放旧回调。新增 core 14 条（`scope-track.test.ts` 9、`event-debounce.test.ts` +2、`listener-debounce.test.ts` 3）与 SDK 3 条（监听器卸载 / 换 schema 取消、renderer 自有 Scope 卸载销毁），`pnpm typecheck` **0**；相关测试全过，core 全量仅剩既有 `group` / `mock-brand` / `spec-layout` 3 条无关失败，SDK 全量仅剩既有 `i18n` / `input-table-highlight` 2 条无关失败。纯内核机制、无可见 UI / 示例 schema / 主题变更，双站 UI 对标不适用；验证与契约见 [运行时语义设计](docs/superpowers/specs/2026-10-20-vamis-runtime-semantics-design.md)。
 - **Editor editorDidMount（2026-12-24，t-mxukqn0g-b5ka1t）**：`editor` 85% 保持、`diff-editor` 65%。对照 Amis 6.13.0 `Editor.tsx:255-275` 补齐 `editorDidMount(editor, monaco)`：函数值直通，字符串函数体仅 `env.trusted === true` 编译（非 trusted / 语法错误跳过并 `env.onDiagnostic`），可同步返回清理函数，在 Editor 卸载或 `intellisense` 切换重建时先于 Monaco dispose 调用一次（重复 dispose 幂等）；回调异常隔离诊断不破坏挂载。实现落 core `compileEditorDidMount` + 共享 `createFormEditorSession` / `createDiffEditorSession`；`diff-editor` schema 层按 Amis `DiffEditor.tsx:228-240` 不声明 / 不透传 `editorDidMount`（非缺口），低层 `mountDiffEditor` 支持回调；补 website 文档、字符串函数体活示例（decoration 标记）与 schema catalog；新增 core 4 / SDK 11 条回归；真实双站浏览器 4 配置 × editor / diff-editor × 2 站 × 2 场景 32 次运行（桌面 / 375 × 浅 / 深）hook 行为一致、截图与 metrics failures 0 / console errors 0；`pnpm typecheck` 0；既有非本任务测试失败保留；详见 [editorDidMount 验证规格](docs/superpowers/specs/component/form/2026-12-24-editor-did-mount-verify.md)。
@@ -862,6 +863,7 @@ flowchart LR
 
 ## 后续计划
 
+- **示例冒烟边界**：Playground YAML 挂载冒烟已交付待验收（t-mxukonkp-9g3v5z）；当前覆盖 15 个 YAML 的无未知类型占位 + 关键文案，未覆盖 `vamis-form.json`、交互与视觉；后续按需扩到 JSON 示例与按需内容（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。
 - **Editor 余项**：本批 `editorDidMount` 已交付待验收；余错误态 / 布局（固定 250 vs Amis 源码基础 202、Monaco host 字体与 wrapper 皮肤、文档宿主宽与移动 padding、深色全局 token；`diff-editor` 深色 Amis 默认 `editorTheme: 'vs'` 白底为源码差）、`themeCss` / `wrapperCustomStyle` 全局管道；差异与 Amis 源码依据见 [editorDidMount 验证规格](docs/superpowers/specs/component/form/2026-12-24-editor-did-mount-verify.md)。
 - **Group 余项**：本批 gap / 组标签待验收；余全局深色横向 label 宽 98 vs Amis dark 2/12 与标签色、全局移动 InputText 移动皮肤（23 vs 21）、`themeCss` / `wrapperCustomStyle` 管道、源码未文档化 `subFormHorizontal` / `columnRatio:'auto'` / `columnClassName`（已记 [Group 验证规格](docs/superpowers/specs/component/form/2026-12-24-group-gap-label-verify.md) 差异表）。
 - **反馈与其他余项收尾**：本批交付待验收；剩余仅全局 `themeCss` / `wrapperCustomStyle` 管道、Editor 共享渲染器自动高度（固定 250 vs Amis 按行高）与全局深色 / 375px 字号 token 差异（已记验证规格差异表）；无其它组件字段缺口。

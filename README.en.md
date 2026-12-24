@@ -182,6 +182,8 @@ pnpm build       # SDK + playground production build
 pnpm compare     # Playwright parity run; --page <type> / --mobile
 ```
 
+The `@vamis/sdk` test suite also mounts every `playground/src/examples/*.yaml` file (15 at the time of writing) through `import.meta.glob`, asserting no unknown-renderer placeholder and checking each sample's title and key copy. It covers initial YAML mounting/copy only — not `vamis-form.json`, interactions, real Canvas/iframe loading or visual parity. See the [verification spec](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md).
+
 `pnpm build` writes a fully static site (one `index.html` per route); the GitHub Pages workflow is in [.github/workflows/pages.yml](.github/workflows/pages.yml).
 
 ## Packages

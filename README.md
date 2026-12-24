@@ -206,6 +206,8 @@ pnpm build       # SDK + playground 生产构建
 pnpm compare     # Amis / Vamis Playwright 对照；--page <type> / --mobile
 ```
 
+示例冒烟：`pnpm test` 的 `@vamis/sdk` 套件用 `import.meta.glob` 自动发现并挂载 `playground/src/examples/*.yaml`（当前 15 个），逐例断言无「未知类型」占位并检查标题 / 关键文案。只覆盖 YAML 初始挂载与文案，不含 `vamis-form.json`、交互、真实 Canvas / iframe 加载与双站视觉；见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)。
+
 `pnpm build` 产出全静态目录，每个文档/组件路由都有 `index.html`；GitHub Pages 工作流见 [.github/workflows/pages.yml](.github/workflows/pages.yml)。本地按 Pages 路径预览：
 
 ```bash
