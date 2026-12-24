@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { SchemaObject } from '@maxid-open/vamis-core'
-import { injectRegionPlaceholders, placeholderParentPath, stripEditorPlaceholders } from './preview'
+import { annotateEditorPaths, type SchemaObject } from '@maxid-open/vamis-core'
+import { injectRegionPlaceholders, placeholderParentPath, preparePageEditorRegions, stripEditorPlaceholders } from './preview'
 import type { EditorNode } from './manager'
 import type { RendererInfo } from './plugin'
 
@@ -125,5 +125,67 @@ describe('region placeholders', () => {
     expect(placeholderParentPath(placeholder)).toBe('body.0')
     expect(placeholderParentPath({ type: 'tpl' })).toBeUndefined()
     expect(stripEditorPlaceholders({ body: [placeholder] })).toEqual({ body: [{ type: 'tpl', __editorPath: 'body.0' }] })
+  })
+})
+
+
+describe('page editor preview regions', () => {
+  it('defaults desktop Page to header/toolbar/aside/body placeholders on a clone only', () => {
+    const source: SchemaObject = {
+      type: 'page',
+      title: 'Simple Form Page',
+      body: [{ type: 'form', title: '表单', body: [] }],
+    }
+    const snapshot = JSON.stringify(source)
+    const preview = JSON.parse(JSON.stringify(source)) as SchemaObject
+    annotateEditorPaths(preview)
+    preparePageEditorRegions(preview, { defaultAll: true })
+    injectRegionPlaceholders(
+      preview,
+      managerWith([node('', [
+        { key: 'toolbar', label: '工具栏' },
+        { key: 'aside', label: '边栏', placeholder: '边栏内容' },
+        { key: 'body', label: '内容区', placeholder: '页面内容' },
+      ])]),
+    )
+
+    expect(JSON.stringify(source)).toBe(snapshot)
+    expect(preview.regions).toEqual(['body', 'toolbar', 'aside', 'header'])
+    expect((preview.aside as SchemaObject[])).toHaveLength(1)
+    expect((preview.aside as SchemaObject[])[0]).toMatchObject({ __editorPlaceholder: true, __editorPath: '', __editorRegion: 'aside' })
+    expect((preview.toolbar as SchemaObject[])[0]).toMatchObject({ __editorPlaceholder: true, __editorPath: '', __editorRegion: 'toolbar' })
+    expect((preview.body as SchemaObject[])[0].type).toBe('form')
+    expect((preview.body as SchemaObject[])[0].__editorPath).toBe('body.0')
+  })
+
+  it('honors explicit disabled regions without injecting hidden placeholders or deleting clone body data', () => {
+    const preview: SchemaObject = {
+      type: 'page',
+      title: '标题',
+      regions: ['toolbar', 'aside', 'header'],
+      body: [{ type: 'tpl', tpl: '正文内容' }],
+      toolbar: [],
+    }
+    annotateEditorPaths(preview)
+    preparePageEditorRegions(preview, { defaultAll: true })
+    injectRegionPlaceholders(
+      preview,
+      managerWith([node('', [{ key: 'toolbar', label: '工具栏' }, { key: 'aside', label: '边栏' }, { key: 'body', label: '内容区' }])]),
+    )
+
+    expect(preview.regions).toEqual(['toolbar', 'aside', 'header'])
+    expect(preview.aside).toHaveLength(1)
+    expect(preview.toolbar).toHaveLength(1)
+    expect(preview.body).toHaveLength(1)
+    expect((preview.body as SchemaObject[])[0].tpl).toBe('正文内容')
+    expect((preview.body as SchemaObject[])[0].__editorPlaceholder).toBeUndefined()
+  })
+
+  it('does not inject desktop chrome regions on mobile default preview', () => {
+    const preview: SchemaObject = { type: 'page', title: '移动页', body: [] }
+    preparePageEditorRegions(preview, { defaultAll: false })
+    expect(preview.regions).toBeUndefined()
+    expect(preview.aside).toBeUndefined()
+    expect(preview.toolbar).toBeUndefined()
   })
 })

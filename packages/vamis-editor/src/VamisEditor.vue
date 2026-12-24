@@ -37,7 +37,7 @@ import './editor.css'
 import { EditorManager, primaryRegionKey, type EditorNode } from './manager'
 import type { PanelItem, SubRendererInfo } from './plugin'
 import { buildSchemaTree } from './tree'
-import { PALETTE_MIME, TREE_MIME } from './palette'
+import { PALETTE_MIME, TREE_MIME, matchesPaletteKeyword } from './palette'
 import SchemaTreeNav from './SchemaTreeNav.vue'
 import SchemaControls from './SchemaControls.vue'
 import EditorSourcePanel from './EditorSourcePanel.vue'
@@ -45,7 +45,7 @@ import EditorFrame from './EditorFrame.vue'
 import EditorRendererIcon from './EditorRendererIcon.vue'
 import EditorNodeToolbar from './EditorNodeToolbar.vue'
 import EditorContextMenu from './EditorContextMenu.vue'
-import { injectRegionPlaceholders } from './preview'
+import { injectRegionPlaceholders, preparePageEditorRegions } from './preview'
 import { hostPointFromMouseEvent } from './interactions'
 import type { EditorProps } from './types'
 
@@ -90,6 +90,8 @@ const leftPanelWidth = ref(260)
 const rightPanelWidth = ref(280)
 const canvasWidth = ref<number | null>(null)
 const canvasHeight = ref<number | null>(null)
+const stageViewportHeight = ref<number | null>(null)
+let stageResizeObserver: ResizeObserver | null = null
 const resizing = ref<'' | 'width' | 'height' | 'both'>('')
 const stageRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLElement | null>(null)
@@ -138,7 +140,10 @@ const previewWidget = computed(() => {
   const cloned = cloneSchema(manager.state.schema)
   const filtered = props.schemaFilter ? props.schemaFilter(cloned, isPreview.value) : cloned
   annotateEditorPaths(filtered)
-  if (!isPreview.value) injectRegionPlaceholders(filtered, manager)
+  if (!isPreview.value) {
+    preparePageEditorRegions(filtered, { defaultAll: !internalMobile.value })
+    injectRegionPlaceholders(filtered, manager)
+  }
   return filtered
 })
 const canvasStyle = computed<Record<string, string>>(() => {
@@ -147,6 +152,14 @@ const canvasStyle = computed<Record<string, string>>(() => {
   const height = canvasHeight.value ?? (internalMobile.value ? 812 : null)
   if (width != null) style.width = `${width}px`
   if (height != null) style.height = `${height}px`
+  else if (!internalMobile.value && stageViewportHeight.value != null) {
+    style.minHeight = `${Math.max(320, stageViewportHeight.value - 32)}px`
+  }
+  return style
+})
+const stageStyle = computed<Record<string, string>>(() => {
+  const style: Record<string, string> = {}
+  if (stageViewportHeight.value != null) style.minHeight = `${stageViewportHeight.value}px`
   return style
 })
 const canvasSizeLabel = computed(() => {
@@ -226,8 +239,7 @@ const palette = computed(() => {
   const groups = new Map<string, SubRendererInfo[]>()
   for (const renderer of manager.state.availableRenderers) {
     if (paletteScope.value === 'base' ? renderer.isBaseComponent === false : renderer.isBaseComponent) continue
-    const haystack = `${renderer.name} ${renderer.rendererName || ''} ${renderer.searchKeywords || ''}`.toLowerCase()
-    if (query && !haystack.includes(query)) continue
+    if (!matchesPaletteKeyword(renderer, query)) continue
     const tags = Array.isArray(renderer.tags) ? renderer.tags : [renderer.tags || '自定义']
     for (const tag of tags) {
       if (!groups.has(tag)) groups.set(tag, [])
@@ -270,11 +282,28 @@ watch(
   { deep: false },
 )
 
+function syncStageViewportHeight() {
+  const viewport = stageRef.value?.closest('[data-slot="scroll-area-viewport"]') as HTMLElement | null
+  stageViewportHeight.value = viewport ? viewport.clientHeight : null
+}
+
 onMounted(() => {
   manager.init()
-  nextTick(() => manager.rebuild())
+  nextTick(() => {
+    manager.rebuild()
+    syncStageViewportHeight()
+    const viewport = stageRef.value?.closest('[data-slot="scroll-area-viewport"]') as HTMLElement | null
+    if (viewport && typeof ResizeObserver !== 'undefined') {
+      stageResizeObserver = new ResizeObserver(() => syncStageViewportHeight())
+      stageResizeObserver.observe(viewport)
+    }
+  })
 })
-onBeforeUnmount(() => manager.dispose())
+onBeforeUnmount(() => {
+  stageResizeObserver?.disconnect()
+  stageResizeObserver = null
+  manager.dispose()
+})
 
 defineExpose({ manager })
 
@@ -759,7 +788,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         <ScrollArea class="min-h-0 flex-1">
           <div
             ref="stageRef"
-            class="min-h-full p-5"
+            class="vamis-editor-stage min-h-full p-4"
+            :style="stageStyle"
             @click.capture="onCanvasClick"
             @dragover="onCanvasDragOver"
             @dragleave="onCanvasDragLeave"

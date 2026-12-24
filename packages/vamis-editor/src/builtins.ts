@@ -11,7 +11,7 @@ import {
   type ToolbarItem,
 } from './plugin'
 import { primaryRegionKey, registerEditorPlugin } from './manager'
-import { paletteGroups } from './palette'
+import { paletteGroups, paletteSearchText } from './palette'
 import { collectPointerChain, getMoveAvailability } from './interactions'
 import { fieldsForType, panelBodyForType } from './panels'
 import { dedicatedPanelTypes } from './panel-metadata'
@@ -93,6 +93,16 @@ function panelFor(type: string): SchemaObject[] {
   return editorTabs([group('基本', [{ type: 'input-text', name: 'type', label: '组件类型' }, ...fields])])
 }
 
+const PAGE_REGIONS_DEFAULT = ['body', 'toolbar', 'aside', 'header']
+const pageRegionsPipeIn = (value: unknown) =>
+  Array.isArray(value)
+    ? value
+    : typeof value === 'string' && value.trim()
+      ? value.split(',').map((item) => item.trim()).filter(Boolean)
+      : [...PAGE_REGIONS_DEFAULT]
+const pageRegionsPipeOut = (value: unknown) =>
+  Array.isArray(value) && value.length ? value : [...PAGE_REGIONS_DEFAULT]
+
 function pagePanel(): SchemaObject[] {
   return editorTabs([
     group('基本', [
@@ -100,7 +110,11 @@ function pagePanel(): SchemaObject[] {
         type: 'checkboxes',
         name: 'regions',
         label: '区域展示',
-        value: ['body', 'toolbar', 'aside', 'header'],
+        pipeIn: pageRegionsPipeIn,
+        pipeOut: pageRegionsPipeOut,
+        joinValues: false,
+        extractValue: true,
+        inline: false,
         options: [
           { label: '内容区', value: 'body' },
           { label: '标题栏', value: 'header' },
@@ -111,17 +125,17 @@ function pagePanel(): SchemaObject[] {
       { type: 'input-text', name: 'title', label: '页面标题' },
       { type: 'textarea', name: 'subTitle', label: '副标题' },
       { type: 'input-text', name: 'remark', label: '标题提示', hiddenOn: `!title` },
-      { type: 'switch', name: 'asideResizor', label: '边栏宽度可调节', hiddenOn: `regions && !regions.includes('aside')` },
-      { type: 'input-number', name: 'asideMinWidth', label: '边栏最小宽度', min: 0, hiddenOn: `regions && !regions.includes('aside')` },
-      { type: 'input-number', name: 'asideMaxWidth', label: '边栏最大宽度', min: 0, hiddenOn: `regions && !regions.includes('aside')` },
-      { type: 'switch', name: 'asideSticky', label: '边栏固定', value: true, hiddenOn: `regions && !regions.includes('aside')` },
+      { type: 'switch', name: 'asideResizor', label: '边栏宽度可调节', hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
+      { type: 'input-number', name: 'asideMinWidth', label: '边栏最小宽度', min: 0, hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
+      { type: 'input-number', name: 'asideMaxWidth', label: '边栏最大宽度', min: 0, hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
+      { type: 'switch', name: 'asideSticky', label: '边栏固定', value: true, hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
       {
         type: 'button-group-select',
         name: 'asidePosition',
         label: '边栏位置',
         value: 'left',
         options: [{ label: '左', value: 'left' }, { label: '右', value: 'right' }],
-        hiddenOn: `regions && !regions.includes('aside')`,
+        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')`,
       },
     ]),
     group('数据', [
@@ -206,7 +220,7 @@ function registerPalettePlugins() {
           this.previewSchema = item.snippet
           this.icon = item.icon
           this.pluginIcon = item.icon
-          this.searchKeywords = `${item.label} ${item.type}`
+          this.searchKeywords = paletteSearchText(item)
           this.description = `${item.label}（${item.type}）`
           this.tags = [group.title]
           this.isBaseComponent = true
