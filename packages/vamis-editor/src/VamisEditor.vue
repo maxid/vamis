@@ -37,7 +37,7 @@ import './editor.css'
 import { EditorManager, primaryRegionKey, type EditorNode } from './manager'
 import type { PanelItem, SubRendererInfo } from './plugin'
 import { buildSchemaTree } from './tree'
-import { PALETTE_MIME, TREE_MIME, matchesPaletteKeyword } from './palette'
+import { PALETTE_MIME, TREE_MIME, matchesPaletteKeyword, matchesPaletteScope } from './palette'
 import SchemaTreeNav from './SchemaTreeNav.vue'
 import SchemaControls from './SchemaControls.vue'
 import EditorSourcePanel from './EditorSourcePanel.vue'
@@ -45,6 +45,8 @@ import EditorFrame from './EditorFrame.vue'
 import EditorRendererIcon from './EditorRendererIcon.vue'
 import EditorNodeToolbar from './EditorNodeToolbar.vue'
 import EditorContextMenu from './EditorContextMenu.vue'
+import EditorInsertDrawer from './EditorInsertDrawer.vue'
+import EditorSubRendererPicker from './EditorSubRendererPicker.vue'
 import { injectRegionPlaceholders, preparePageEditorRegions } from './preview'
 import { hostPointFromMouseEvent } from './interactions'
 import type { EditorProps } from './types'
@@ -80,6 +82,8 @@ const sourceError = ref('')
 const dropPath = ref('')
 const paletteSearch = ref('')
 const leftPanel = ref<'components' | 'outline'>('components')
+const leftPanelCollapsed = ref(false)
+const rightPanelCollapsed = ref(false)
 const paletteScope = ref<'base' | 'custom'>('base')
 const collapsedPaletteGroups = ref<Record<string, boolean>>({})
 const rightTab = ref<'属性' | '外观' | '事件'>('属性')
@@ -192,6 +196,11 @@ function togglePaletteGroup(title: string) {
   }
 }
 
+function selectLeftPanel(key: 'components' | 'outline') {
+  leftPanel.value = key
+  leftPanelCollapsed.value = false
+}
+
 watch(
   () => selected.value?.id,
   () => {
@@ -238,7 +247,7 @@ const palette = computed(() => {
   const query = paletteSearch.value.trim().toLowerCase()
   const groups = new Map<string, SubRendererInfo[]>()
   for (const renderer of manager.state.availableRenderers) {
-    if (paletteScope.value === 'base' ? renderer.isBaseComponent === false : renderer.isBaseComponent) continue
+    if (!matchesPaletteScope(renderer, paletteScope.value)) continue
     if (!matchesPaletteKeyword(renderer, query)) continue
     const tags = Array.isArray(renderer.tags) ? renderer.tags : [renderer.tags || '自定义']
     for (const tag of tags) {
@@ -406,11 +415,14 @@ function onCanvasClick(event: MouseEvent) {
   const prevented = manager.trigger('prevent-click', { data: event }).prevented
   if (prevented) return
   const target = (event.target as HTMLElement | null)?.closest?.('[data-editor-id], [data-editor-path]')
-  if (!target) return
-  const id = target.getAttribute('data-editor-id')
-  const path = target.getAttribute('data-editor-path')
-  if (id) manager.setActiveId(id)
-  else if (path != null) selectedPath.value = path
+  const clickedRegion = (event.target as HTMLElement | null)?.closest?.('[data-editor-region]')?.getAttribute('data-editor-region')
+  if (target) {
+    const id = target.getAttribute('data-editor-id')
+    const path = target.getAttribute('data-editor-path')
+    if (id) manager.setActiveId(id)
+    else if (path != null) selectedPath.value = path
+  }
+  if (clickedRegion) insertRegion.value = clickedRegion
 }
 
 function onCanvasDragOver(event: DragEvent) {
@@ -476,7 +488,43 @@ function openContextMenu(path: string, event: MouseEvent) {
 }
 
 function onCanvasContextMenu(event: MouseEvent) {
-  const target = (event.target as HTMLElement | null)?.closest?.('[data-editor-path]')
+  if (isPreview.value || props.readonly) return
+  const el = event.target as HTMLElement | null
+  const regionEl = el?.closest?.('[data-editor-region]') as HTMLElement | null
+  if (regionEl) {
+    const regionKey = regionEl.getAttribute('data-editor-region') || ''
+    let node: EditorNode | undefined
+    let cur: HTMLElement | null = regionEl
+    while (cur && !node) {
+      const path = cur.getAttribute?.('data-editor-path')
+      if (path != null) {
+        const candidate = manager.getNodeByPath(path)
+        if (
+          candidate &&
+          ((candidate.info?.regions || []).some((r) => r.key === regionKey) ||
+            (regionKey === 'body' && canInsertChild(candidate.schema)))
+        ) {
+          node = candidate
+        }
+      }
+      cur = cur.parentElement
+    }
+    if (!node) node = manager.getNodeByPath('') || undefined
+    if (node && regionKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      const point = hostPointFromMouseEvent(event)
+      manager.openContextMenu(node.id, regionKey, {
+        x: point.x,
+        y: point.y,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        target: regionEl,
+      })
+      return
+    }
+  }
+  const target = el?.closest?.('[data-editor-path]')
   if (target) openContextMenu(target.getAttribute('data-editor-path') || '', event)
 }
 
@@ -643,7 +691,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
 
 <template>
   <div
-    class="flex h-full min-h-[36rem] overflow-x-auto overflow-y-hidden border bg-card text-card-foreground outline-none"
+    class="relative flex h-full min-h-[36rem] overflow-x-auto overflow-y-hidden border bg-card text-card-foreground outline-none"
     :class="props.className"
     tabindex="0"
     @keydown="onKeydown"
@@ -656,7 +704,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           class="flex h-12 w-full flex-col items-center justify-center gap-1 border-l-2 text-[11px]"
           :class="leftPanel === 'components' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'"
           title="组件"
-          @click="leftPanel = 'components'"
+          @click="selectLeftPanel('components')"
         >
           <EditorRendererIcon icon="toolbar/renderer" :size="18" /><span>组件</span>
         </button>
@@ -665,7 +713,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           class="flex h-12 w-full flex-col items-center justify-center gap-1 border-l-2 text-[11px]"
           :class="leftPanel === 'outline' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'"
           title="大纲"
-          @click="leftPanel = 'outline'"
+          @click="selectLeftPanel('outline')"
         >
           <EditorRendererIcon icon="toolbar/outline" :size="18" /><span>大纲</span>
         </button>
@@ -679,7 +727,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </button>
       </aside>
 
-      <aside v-if="!mini" class="relative flex shrink-0 flex-col border-r bg-card" :style="{ width: `${leftPanelWidth}px` }">
+      <aside v-if="!mini && !leftPanelCollapsed" class="relative flex shrink-0 flex-col border-r bg-card" :style="{ width: `${leftPanelWidth}px` }">
         <div class="flex h-12 items-center border-b px-4">
           <h2 class="text-sm font-medium">{{ leftPanel === 'components' ? '组件' : '页面大纲' }}</h2>
         </div>
@@ -848,7 +896,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </ScrollArea>
       </section>
 
-      <aside v-if="!mini" class="vamis-editor-right-panel relative flex shrink-0 flex-col border-l bg-card" :style="{ width: `${rightPanelWidth}px` }">
+      <aside v-if="!mini && !rightPanelCollapsed" class="vamis-editor-right-panel relative flex shrink-0 flex-col border-l bg-card" :style="{ width: `${rightPanelWidth}px` }">
         <div class="grid h-11 shrink-0 grid-cols-3 border-b text-sm">
           <button
             v-for="tab in ['属性', '外观', '事件']"
@@ -896,6 +944,32 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         :insert-region="insertRegion"
         @update:insert-region="insertRegion = $event"
       />
+      <button
+        v-if="!mini"
+        type="button"
+        class="vamis-editor-panel-collapse vamis-editor-panel-collapse--left"
+        :style="{ left: `${leftPanelCollapsed ? 47 : leftPanelWidth + 47}px` }"
+        :aria-label="leftPanelCollapsed ? '展开左侧面板' : '收起左侧面板'"
+        :title="leftPanelCollapsed ? '展开左侧面板' : '收起左侧面板'"
+        @click.stop="leftPanelCollapsed = !leftPanelCollapsed"
+      >
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path :d="leftPanelCollapsed ? 'm6 4 4 4-4 4' : 'm10 4-4 4 4 4'" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button
+        v-if="!mini"
+        type="button"
+        class="vamis-editor-panel-collapse vamis-editor-panel-collapse--right"
+        :style="{ right: `${rightPanelCollapsed ? 0 : rightPanelWidth - 1}px` }"
+        :aria-label="rightPanelCollapsed ? '展开右侧面板' : '收起右侧面板'"
+        :title="rightPanelCollapsed ? '展开右侧面板' : '收起右侧面板'"
+        @click.stop="rightPanelCollapsed = !rightPanelCollapsed"
+      >
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path :d="rightPanelCollapsed ? 'm10 4-4 4 4 4' : 'm6 4 4 4-4 4'" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
     </template>
     <div v-else class="relative min-w-0 flex-1 bg-background p-4">
       <Button class="absolute right-6 top-6 z-10" size="sm" variant="outline" @click="togglePreview">退出预览</Button>
@@ -903,6 +977,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
     </div>
 
     <EditorContextMenu :menu="manager.state.contextMenu" :manager="manager" />
+    <EditorInsertDrawer :request="manager.state.insertPanelRequest" :manager="manager" @close="manager.closeInsertPanel()" />
+    <EditorSubRendererPicker :request="manager.state.subRendererPanelRequest" :manager="manager" @close="manager.closeSubRendererPanel()" />
 
     <Dialog :open="sourceOpen" @update:open="sourceOpen = $event">
       <DialogContent class="flex h-[80vh] max-w-5xl flex-col">

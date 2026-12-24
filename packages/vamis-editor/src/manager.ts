@@ -120,6 +120,21 @@ export interface ScaffoldRequest {
   mode: 'insert' | 'replace'
 }
 
+export interface InsertPanelRequest {
+  mode: 'insert' | 'replace'
+  targetId: string
+  region: string
+  beforeId?: string
+}
+
+export interface SubRendererPanelRequest {
+  mode: 'insert' | 'replace'
+  targetId: string
+  originId?: string
+  region: string
+  beforeId?: string
+}
+
 interface ManagerState {
   schema: SchemaObject
   activeId: string
@@ -128,6 +143,8 @@ interface ManagerState {
   panels: PanelItem[]
   toolbars: ToolbarItem[]
   contextMenu: { id: string; region: string; x: number; y: number; menus: ContextMenuEntry[] } | null
+  insertPanelRequest: InsertPanelRequest | null
+  subRendererPanelRequest: SubRendererPanelRequest | null
   hasClipboard: boolean
   scaffoldRequest: ScaffoldRequest | null
   quickEditId: string
@@ -195,6 +212,8 @@ export class EditorManager {
       panels: [],
       toolbars: [],
       contextMenu: null,
+      insertPanelRequest: null,
+      subRendererPanelRequest: null,
       hasClipboard: false,
       scaffoldRequest: null,
       quickEditId: '',
@@ -285,6 +304,8 @@ export class EditorManager {
     }
     this.rebuild()
     this.state.version += 1
+    this.state.insertPanelRequest = null
+    this.state.subRendererPanelRequest = null
   }
 
   private pushHistory() {
@@ -532,12 +553,14 @@ export class EditorManager {
         getRenderers(),
       )
       if (!result) continue
-      for (const item of Array.isArray(result) ? result : [result]) {
+      for (const [index, item] of (Array.isArray(result) ? result : [result]).entries()) {
         if (!item.name || item.disabledRendererPlugin) continue
+        const pluginKey = String((plugin.constructor as { id?: string }).id || plugin.name || index)
+        const stableId = `${pluginKey}:${item.name}:${item.type || item.rendererName || ''}:${index}`
         renderers.push({
           ...item,
           name: item.name,
-          id: guid(),
+          id: stableId,
           plugin,
           parent: this.activeNode?.info,
           order: item.order || plugin.order || 0,
@@ -896,6 +919,26 @@ export class EditorManager {
 
   closeContextMenu() {
     this.state.contextMenu = null
+  }
+
+  openInsertPanel(request: InsertPanelRequest) {
+    this.closeContextMenu()
+    this.state.subRendererPanelRequest = null
+    this.state.insertPanelRequest = { ...request }
+  }
+
+  closeInsertPanel() {
+    this.state.insertPanelRequest = null
+  }
+
+  openSubRendererPanel(request: SubRendererPanelRequest) {
+    this.closeContextMenu()
+    this.state.insertPanelRequest = null
+    this.state.subRendererPanelRequest = { ...request }
+  }
+
+  closeSubRendererPanel() {
+    this.state.subRendererPanelRequest = null
   }
 
   dispose() {

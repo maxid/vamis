@@ -1,6 +1,6 @@
 # 编辑器：Form / CRUD 专用面板、事件动作设计器、区域占位、iframe 移动隔离与拖拽改尺寸验证规格
 
-> 状态：**2026-12-23 首版、2026-12-24 五项对齐切片（§5）与二次真实鼠标回归修正（§6）均已实现并双站核验** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：**整体仍未达 80%+**，完整物料扩充、API / 校验规则专用弹层、事件动作弹窗与 iframe 内 Dialog/Sheet portal 仍缺。
+> 状态：**2026-12-23 首版、2026-12-24 五项对齐切片（§5）、二次真实鼠标回归修正（§6）与 2026-12-25 六项点名位置修正 + 逐组件审计（§7）均已实现并双站核验** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：**整体仍为 70% 进行中、未达 80%+**，剩余待办已整理为 [逐组件对标 TODO LIST](../plans/2026-12-25-vamis-editor-alignment-todo.md)（P0 7 / P1 13 / P2 5）。
 
 ## 1. 范围与实现
 
@@ -212,3 +212,89 @@
 - `pnpm typecheck`：**0 错误**。
 - 上一轮通用四组 Playwright 回归脚本重跑仍全部通过（含深色与移动 iframe），浏览器错误为 0。
 - 新增两条稳定经验到 `.cursor/rules/lessons.mdc`（数组复选 + `ARRAYINCLUDES`、多级菜单位置直读与悬停意图）。编辑器整体仍为 **70% 进行中**，不虚抬百分比。
+
+
+---
+
+## 7. 2026-12-25 六项点名位置修正与逐组件点击审计
+
+本节取代 §5 差异表第 3 行「插入/替换用子菜单直接完成，不开抽屉式物料面板」的旧载体差异：本轮右键插入、右键替换、工具条前/后插入均已改为 Amis 对应的左侧抽屉面板。
+
+### 7.1 用户点名的 6 个位置与根因修复
+
+| # | 用户反馈 / 点名位置 | 根因与关键证据 | 本轮实现 |
+|---|--------------------|----------------|----------|
+| 1 | 左侧「自定义组件」页签空白「没有匹配的组件」；Amis 有自定义组、常见布局 12 项、滚动容器 2 项 | Vamis 没有非基础物料的物料源，且 `palette` 过滤为 `isBaseComponent === false` 才进自定义，导致未写 `isBaseComponent` 的宿主插件进不去。实测 Amis demo 的 `自定义渲染器` 来自 demo 插件 `my-renderer`；Amis `store/editor.ts:716-733` 规则为系统取 `renderer.isBaseComponent`（真值）、自定义取 `!renderer.isBaseComponent`（假值），两边互斥 | 新增 `presets.ts`（14 个预设真实 Schema 草稿，从 Amis `data-dnd-data` 提取）+ `PresetScaffoldPlugin`（`isBaseComponent = false`、`order = 20`），补 9 枚同源布局 SVG；`palette.ts` 新增 `matchesPaletteScope` 采用 Amis 真值/假值互斥规则；`manager.buildRenderers` 物料 `id` 改稳定键（原为每次 `guid()` 随机 key，导致 rebuild 重挂载与拖拽 id 漂移）；左侧物料与抽屉统一用 `matchesPaletteScope` 过滤 |
+| 2 | 左右两侧栏不能像 Amis 一样通过边缘手柄收缩 | 原有分隔条只支持拖拽改宽，无折叠状态与边缘小箭头 | `VamisEditor.vue` 新增 `leftPanelCollapsed` / `rightPanelCollapsed` 与 `.vamis-editor-panel-collapse--left/right` 手柄；左收起只保留 48px 图标轨，右收起 `aside` 隐藏；手柄垂直居中、收起后贴边可点展开；点左轨「组件 / 大纲」也会展开左面板 |
+| 3 | 工具栏、边栏占位是「灰色的」（颜色/底色/虚线框不像 Amis） | 原占位文字用了较深 `muted-foreground` 且背景 `transparent`，字号 12px / 行高 20px | `editor.css` 覆盖为 Amis 实测精确值：`#b8babf` 字、`rgba(10,19,37,0.05)` 底、`1px dashed #ced0d3` 虚线、`14px/21px`、`padding: 0`；工具栏占位 `min-height: 23px`，边栏占位 flex 撑满并居中；`:root.dark` 提供暗色可读覆盖 |
+| 4 | 右侧开关与「左/右」按钮组要「右对齐」 | `panel.css` 359–379 行把 switch 行固定成 label `66.67%` + value `33.33%`，且中间 `.vamis-control--fluid` 宽 100% 内部左对齐，导致开关不靠最右缘 | `panel.css` 末尾高特异性覆盖：switch / `button-group` 行 label 自适应宽（带 max-width 限制），value 与中间 `value > div` 链改 `width: auto !important` + `justify-content: flex-end` + `margin-inline-start: auto`，按钮组 `inline-flex` 贴右 |
+| 5 | 「边栏宽度可调节」不可调节时，下面「最小/最大宽度」两个选项隐藏 | 原 `asideMinWidth`/`asideMaxWidth` 无 `asideResizor` 联动条件，且标签为「边栏最小宽度/最大宽度」；`remark` 标签是「标题提示」；移动端用「禁用下拉刷新」（默认开）且 `下拉文案`/`释放文案` 常驻 | `pagePanel`：`remark.label` 改 `控件提示`（`!title \|\| (regions && !ARRAYINCLUDES(regions, 'header'))`）；`asideMinWidth`/`asideMaxWidth` 标签改 `最小宽度`/`最大宽度`、`pipeIn` 默认 160/350、`hiddenOn` 增加 `\|\| !asideResizor`；移动端改 `下拉刷新` 开关 |
+| 5b | 修正过程中抓到的隐藏联动反相 bug | 第一版给 `pullRefresh.disabled` 写了 `pipeIn: v => v === false` 与 `pipeOut: v => !v`，但 `SchemaControls.buildPanelData` 把 `pipeIn` 后的值写进 `data['pullRefresh.disabled']`，而兄弟字段 `hiddenOn` 读的正是这份 `data`：初始 `data.pullRefresh` 被塞成 `{ disabled: false }` 反而显示文案框；点开开关后 `data` 变成 `true` 反而隐藏文案框 | 去掉该 switch 的 `pipeIn`/`pipeOut`，改用 Vamis `Switch` 原生 `trueValue: false, falseValue: true`（`checkboxTrueValue` 用 `?? true` 保留 `false`）。这样 `data` 与 `schema` 里始终是原始 `disabled` 布尔值：初始 `undefined` 时 `panelData` 不创建 `pullRefresh` 键，文案框隐藏；开启后 `pullRefresh.disabled === false`，文案框显示。新增全链路单测覆盖 `buildPanelData` → `checkboxIsChecked` → `checkboxWriteValue` → `convertPanelWriteValue` → `hiddenOn` |
+| 6 | 右键菜单层级子菜单弹层到左上角/三级组件菜单过长，需对标 Amis 插入与替换入口 | 原右键 `插入组件` 展开一长串组件三级菜单，`替换组件` 也展开组件列表；点击组件小菜单直接执行 | 核对 `amis-editor-core/src/plugin/BasicToolbar.tsx` 与本地真机后确认 Amis 有**两种不同抽屉**：①右键 `插入组件` 调 `store.showInsertRendererPanel()` 打开 `插入组件面板`（`AvailableRenderersPanel`，复用系统/自定义 tabs 的网格面板，宽 417px）；②右键 `替换组件` 调 `manager.showReplacePanel(id)` 打开 `更改组件类型`（`InsertSubRendererPanel`，`DrawerPanel` 宽 500px，左标签栏 + 单列缩略卡 + 底部按钮），工具条「向前/向后插入组件」也走后者（`选中组件插入到 …`，支持 `beforeId`） |
+
+### 7.2 抽屉、区域与右键菜单契约落地
+
+- **`EditorInsertDrawer.vue`（插入组件面板抽屉，承载右键 `插入组件`）**：
+  - 左缘 `x = 0`、宽 **417px**、全高、带遮罩与右上关闭按钮；标题 `插入组件面板`、小标题 `组件`、线型 tabs `系统组件 / 自定义组件`、搜索框 `输入关键字查询组件`，按 `tags` 分组 + 3 列物料网格（`EditorRendererIcon` + 名称）。
+  - 多区域 `insert` 父项不设 `onSelect`（点击只展开区域子层），区域子项（无三级子菜单）`onSelect` 调 `manager.openInsertPanel({ mode: 'insert', targetId, region })`；单区域 `insert.children = undefined`、父项 `onSelect` 直接发请求。
+  - 抽屉内点击物料调 `manager.addChild(req.targetId, region, schema, req.beforeId, item)`，**插入成功抽屉保持打开**便于连续插入；点关闭按钮、遮罩或关闭事件关闭。
+- **`EditorSubRendererPicker.vue`（选择器抽屉，承载右键 `替换组件` 与工具条前/后插入）**：
+  - 左缘 `x = 0`、宽 **500px**、带遮罩；`replace` 模式标题 `更改组件类型`、footer 主按钮 `替换`；`insert` 模式标题 `选中组件插入到 <code>目标名 > 区域名</code>`、footer 主按钮 `插入`。搜索 placeholder 精确为 `输入关键字可过滤组件`。
+  - 左侧标签栏 `全部` 置顶 + 各 `tags` 标签（带 `全部` 浅蓝高亮胶囊样式），右侧单列卡片（缩略框 + 名称 `h4` + 描述）。空列表显示 `没有可用组件，也许你该切换容器试试。`。
+  - 单击卡片只选中并加 `.is-active` 高亮、启用 footer 主按钮（未选时 `disabled: true`）；双击卡片立即执行。执行走 `replaceChild` 或 `addChild(..., beforeId, ...)`（含 `beforeId` 精确位置），**成功才关闭**抽屉并选中插入子节点；有必填 `scaffoldForm` 时转 `scaffoldRequest` 走既有配置对话框。
+  - 工具条 `向前插入组件` / `向后插入组件` 改为直接发 `openSubRendererPanel({ mode: 'insert', targetId: parent.id, region, beforeId })`（前插 `beforeId = node.id`，后插 `beforeId = 下一兄弟?.$$id`），删除原内联小浮层及死 CSS。
+- **两种请求互斥**：`manager.state.insertPanelRequest` 与 `manager.state.subRendererPanelRequest` 分别由 `openInsertPanel` / `openSubRendererPanel` 打开，互相同步清空另一个并关闭右键菜单；`setSchema` 时两者清空。
+- **区域与右键菜单补齐**：
+  - `regionsFor` 给 `form` 补 `[body(表单集合), actions(操作区)]`、给 `panel` 补 `[body(内容区), actions(按钮组)]`（`Form.vue` 与 `Panel.vue` 均消费 `schema.actions`，`preview.ts` 自动在空 `actions` 注入占位）；右键 `insert` 区域 label 改为 `region.label` 优先，不再被固定 `REGION_LABELS` 覆盖成「内容区」。
+  - `PagePlugin.regions` 加 `hiddenOn`（`schema.regions` 为数组且不含该 key 时隐藏），顺序调整为 `body, aside, toolbar` 与 Amis 实测子层 `内容区 / 边栏 / 工具栏` 顺序一致。
+  - 工具条「更多」简化为直接调 `manager.openContextMenu`（与右键菜单项完全一致，移除原先拼接的 `插入区域` 前缀与额外清空后缀）。
+  - 右键 `insert` 仅在 `regions.length > 0` 时出现（叶组件不再渲染禁用的 `插入组件(d)`）；`container` 专属 `清空容器`（`id: 'clear'`）位于 `insert` 与 `replace` 之间（空 `body` 禁用）；`粘贴配置` 去掉 `!hasClipboard` 禁用（对齐 Amis `BasicToolbar.tsx:490-494`，空剪贴板点击为 `manager.paste` 内安全 no-op）。
+  - 画布 `onCanvasContextMenu` 识别 `[data-editor-region]` 区域占位，解析所属真实容器节点并以 `region` 打开菜单；`BasicToolbarPlugin` 在 `context.region` 非空时返回区域菜单三项 `插入组件 / 清空 / 粘贴`。
+  - 画布 `onCanvasClick` 点选区域占位时同步 `insertRegion = clickedRegion`，补回移除「插入区域」菜单后「先点目标区域、再点左侧物料插入到该区域」的能力。
+
+### 7.3 逐组件真实点击审计结果（23 个组件 + 工作区入口）
+
+使用独立 context（每组件独立 schema 注入，真实鼠标/键盘交互）在 Amis 与 Vamis 上逐个核对：左轨面板、`系统/自定义组件`、搜索 `email`、选中工具条按钮 tooltip、右键菜单项与区域子层、右面板 `属性 / 外观 / 事件` 分组与标签、真实键盘/下拉修改字段回写 `schema` 与画布。同时结合 `amis-editor-core` 源码确认边界（避免把脚本点击位置偏差当成 Amis 行为）。
+
+- **组件点选**：Vamis 23/23 个目标组件真实鼠标点选后 `activeNode` 命中目标节点（`selectedId === targetId`）。
+- **实时编辑回写**：21 个做回写测试的组件 **21/21** 同时更新了 Schema 对应键与画布显示（`page/form/collapse/panel/crud/table/divider/image` 标题或文字、`input-*` 字段名、`select/switch/checkbox` 字段名、`button.label`、`tpl` 文字、`flex` 主轴方向下拉选择写 `direction: 'column'`、`tabs.defaultKey`）。
+- **字段覆盖现状（如实量化）**：22 个平铺属性页组件采集到的 Amis 标签 360 个中 Vamis 同名重合 **96（26.7%）**；结构性根因是 Amis 把 `可见 / 条件 / 隐藏 / 禁用` 放在「属性 → 状态」组、表单项另有「校验」组（`接口校验 / 校验触发` 等），而 Vamis 把显隐/禁用放在「外观 → 状态」、无属性页「校验」组；另有 API 弹层、键值对 `data` 编辑、`options`/`tabs`/`columns` 可视增删、CRUD 内嵌子页签、外观 `themeCss` 分组等差距。
+- **工作区差距**：Amis 左轨 4 枚（含全局变量）、大纲为「视图结构」（`组件大纲 / 弹窗列表` + `查询页面元素` + 中文节点与虚拟区域节点）、源码左面板内嵌 Monaco；Vamis 左轨 3 枚、大纲为基础树（显示原始 `type`）、源码为居中 Modal。Amis 23/23 组件工具条首按钮均为「上下文数据」；Vamis 未接。
+- **产出**：全部 14 项已完成项与 25 项待办（P0 7 / P1 13 / P2 5）已写入 [2026-12-25-vamis-editor-alignment-todo.md](../plans/2026-12-25-vamis-editor-alignment-todo.md)，每项附 Amis 实测、Vamis 实测、落点建议与验收标准，供后续逐项执行勾选。
+
+### 7.4 真实鼠标双站数值与截图核对
+
+Playwright Chromium（1600×1000），所有被测交互均为真实 `page.mouse.click` / `locator.click` / `pressSequentially`（未用 `el.click()` 代替）。专项脚本 **18/18 项断言通过，Vamis 浏览器 console / pageerror 为 0**：
+
+| 核对点 | Amis 6.13 实测 | Vamis 实测 | 结果 |
+|--------|---------------|-----------|------|
+| 自定义页签物料 | `自定义`（demo 插件）+ `表单项`（demo 插件）+ `常见布局` 12 项 + `布局容器` 2 项 | `常见布局` 12 项 + `布局容器` 2 项（共 14 个真实预设）；点「左右均分」插入 `flex`（`items.length = 2`） | 预设部分一致；`my-renderer` 属 demo 插件不硬编码（见 TODO 第 7 节） |
+| 左/右手柄收起与恢复 | 手柄均 `16×50`；左收起后 `left-panel-arrow` 移到 `x = 47`；右收起后右面板宽 `0`、手柄移到 `x = 1585`；再点恢复右宽 `280` | 手柄均 `16×50`；收起后仅剩 1 个 48px 左图标轨 `aside`（x=17, w=48），画布宽 `946 → 1486`；再点恢复 3 个 `aside`（48 / 260 / 280），手柄回到原位 | ✅ 通过 |
+| 占位计算样式 | `color: rgb(184, 186, 191)`、`bg: rgba(10, 19, 37, 0.05)`、`1px dashed rgb(206, 208, 211)`、`14px/21px`、工具栏高 23 / 边栏撑满 | 与左列逐项相等：边栏占位高 778（padding 0），工具栏占位高 **23**（padding 0） | ✅ 精确相等 |
+| 开关与按钮组右对齐 | 开关与「左/右」按钮组靠右面板最右缘 | 所有可见开关 `.vamis-switch` 右缘与 `.vamis-form-item` 右缘差 **0px**；`边栏位置` 按钮组右缘差 **0px** | ✅ 通过 |
+| 标签与条件显隐（边栏） | 初始 `最小/最大宽度` 隐藏；点开 `边栏宽度可调节` 后显示 `最小宽度=160`、`最大宽度=350` | 标签 `控件提示` 存在、`标题提示` 不存在；初始 min/max 隐藏；点开 switch（input.checked=true）后 min=`160`、max=`350`，键盘改 min 为 `210` 后 `schema.asideMinWidth = 210`，再关即隐藏 | ✅ 通过 |
+| 下拉刷新开关联动 | 初始 `下拉文案` 隐藏；点开 `下拉刷新` 后出现 `下拉文案` 输入框 | 默认 `下拉刷新` 开关关闭且两个文案框隐藏；点开后 input.checked=true、`schema.pullRefresh.disabled === false` 且两个文案框出现，键盘输入写入 `pullRefresh.pullingText = '正在下拉'`；再关写回 `disabled: true` 并隐藏 | ✅ 通过 |
+| 右键插入抽屉 | Form 右键 `插入组件` 子项为 `['表单集合', '操作区']`；点 `表单集合` 打开 `.ae-InsertRendererPanel-drawer`（`x=0, w=417, h=1000`，标题 `插入组件面板` + `组件` + `系统组件/自定义组件`）；点抽屉内 `文本框` 后 Form `body` 长度 `3 → 4` 且抽屉仍开；点 `.cxd-Drawer-close`（约 `(398, 20)`）后关闭 | Form 右键子层同为 `['表单集合', '操作区']`；抽屉 `x=0, w=417`、标题/tabs/placeholder 相同；抽屉内搜索 `email` 出 `文本框`，点击后 `body` 长度 `3 → 4` 且抽屉保持打开；点关闭按钮后关闭 | ✅ 通过 |
+| 替换抽屉 / 选择抽屉 | 右键直接点 `替换组件` 打开 `.ae-InsertPanel-drawer`（`x=0, w=500`，标题 `更改组件类型`，搜索 `输入关键字可过滤组件`），左标签栏 `全部/布局容器/数据容器/表单项/功能/展示/自定义/常见布局`；选中卡片启用「替换」，点击替换后目标被替换且抽屉关闭 | 抽屉 `x=0, w=500`，标题、placeholder 相同，标签栏顺序一致（无自定义插件时自然少 `自定义` 组）；初始 footer `替换` 禁用，单击卡片后启用，点「替换」把 `input-text` 换成 `container` 并关闭抽屉；工具条「向前插入组件」打开 `选中组件插入到 页面 > 内容区` 选择抽屉并把 `容器` 插到 Form 前 | ✅ 通过（缩略图为静态图标框，列为 P1/P2 迭代项） |
+| 工具条「更多」与右键菜单 | 「更多」调用 `manager.openContextMenu` 打开同一菜单 | 实测「更多」与右键菜单根项数组逐项相等（无多余「插入区域」项） | ✅ 通过 |
+
+双站并排截图（左 Amis、右 Vamis，均人工查看确认）：
+
+- `/tmp/vamis-editor-align/s6-pair-custom.png`
+- `/tmp/vamis-editor-align/s6-pair-collapsed.png`
+- `/tmp/vamis-editor-align/s6-pair-default-panel.png`
+- `/tmp/vamis-editor-align/s6-pair-resizor-on.png`
+- `/tmp/vamis-editor-align/s6-pair-insert-drawer.png`
+- `/tmp/vamis-editor-align/s6-pair-replace-picker.png`
+
+### 7.5 自动化测试与回归结果
+
+- `pnpm --filter @maxid-open/vamis-editor test`：**10 文件、73/73 通过**（含新增预设/SVG/稳定 id、Page 面板条件显隐 `evalExpression` 断言、`pullRefresh` 原生真假值全链路、`matchesPaletteScope` 互斥规则、宿主自定义插件分流、两个抽屉请求互斥、Form/Panel 区域标签、container `清空容器`、Page 区域隐藏、区域占位右键菜单、`tpl`「编辑」与叶组件右键契约等）。
+- `pnpm typecheck`：**0 错误**。
+- 包边界测试 `package-boundary.test.ts`：**10/10 通过**。
+- SDK 定向测试（`page-regions-ui`、`persist-data-dynamic-ui`、`editor-did-mount-ui`、`editor-diff-actions-ui`、`editor-mount-lifecycle-ui`）：**18/18 通过**。
+- SDK 全量重跑（在本轮编辑器改动前后核对）：**992 通过 / 2 失败（994）**，失败仍只有既有的 `i18n.test.ts`（Yesterday 相对时间）与 `input-table-highlight-ui.test.ts`（extraName）。根 `pnpm test` 在 core 提前停：core **1363 通过 / 6 失败（1369）**，6 条均为既有文档/白名单基线（`button-group`、`group`、`mock-brand` 的 `group.md:305`、`spec-layout`、`style` 的 `Amis width helpers`、`transfer`），formula 与 version/registry 门禁通过；以上失败均非本任务引入。
+- Playwright 回归脚本（更新到新抽屉/菜单契约后重跑）：
+  - 二次四场景回归：全部通过（`ALL FOUR USER SCENARIOS PASSED`），浏览器错误 0。
+  - 通用四组端到端（`palette-icons-groups`、`form-panel-live-metadata`、`toolbar-and-context-menus`、`mobile-iframe-and-dark`）：4/4 全部通过，浏览器错误 0。
+- 编辑器整体百分比保持 **70% 进行中**，未因抽屉与面板对齐虚抬到 80%。

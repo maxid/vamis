@@ -420,7 +420,7 @@ export abstract class BasePlugin implements PluginInterface {
         ...scaffold,
         name: scaffold.name || this.name,
         icon: scaffold.icon || this.icon,
-        pluginIcon: this.pluginIcon,
+        pluginIcon: scaffold.pluginIcon || this.pluginIcon,
         description: scaffold.description || this.description,
         previewSchema: scaffold.previewSchema || this.previewSchema,
         tags: scaffold.tags || this.tags,

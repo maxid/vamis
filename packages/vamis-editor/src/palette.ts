@@ -201,6 +201,13 @@ export function matchesPaletteKeyword(
   return tokens.every((token) => haystack.includes(token))
 }
 
+export function matchesPaletteScope(
+  renderer: { isBaseComponent?: boolean },
+  scope: 'base' | 'custom',
+): boolean {
+  return scope === 'base' ? !!renderer.isBaseComponent : !renderer.isBaseComponent
+}
+
 export function snippetByType(type: string): SchemaObject | null {
   for (const group of paletteGroups) {
     const item = group.items.find((entry) => entry.type === type)

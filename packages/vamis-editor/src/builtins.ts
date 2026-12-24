@@ -6,6 +6,7 @@ import {
   type BuildPanelEventContext,
   type ContextMenuEntry,
   type ContextMenuEventContext,
+  type BasicSubRenderInfo,
   type PluginInterface,
   type RegionConfig,
   type ToolbarItem,
@@ -15,10 +16,23 @@ import { paletteGroups, paletteSearchText } from './palette'
 import { collectPointerChain, getMoveAvailability } from './interactions'
 import { fieldsForType, panelBodyForType } from './panels'
 import { dedicatedPanelTypes } from './panel-metadata'
+import { PRESET_SCAFFOLD_ITEMS } from './presets'
 import type { ScaffoldForm } from './plugin'
 
 function regionsFor(scaffold: SchemaObject): RegionConfig[] | undefined {
   if (!canInsertChild(scaffold)) return undefined
+  if (scaffold.type === 'form') {
+    return [
+      { key: 'body', label: '表单集合' },
+      { key: 'actions', label: '操作区' },
+    ]
+  }
+  if (scaffold.type === 'panel') {
+    return [
+      { key: 'body', label: '内容区' },
+      { key: 'actions', label: '按钮组' },
+    ]
+  }
   const key =
     scaffold.type === 'tabs'
       ? 'tabs'
@@ -124,16 +138,46 @@ function pagePanel(): SchemaObject[] {
       },
       { type: 'input-text', name: 'title', label: '页面标题' },
       { type: 'textarea', name: 'subTitle', label: '副标题' },
-      { type: 'input-text', name: 'remark', label: '标题提示', hiddenOn: `!title` },
-      { type: 'switch', name: 'asideResizor', label: '边栏宽度可调节', hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
-      { type: 'input-number', name: 'asideMinWidth', label: '边栏最小宽度', min: 0, hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
-      { type: 'input-number', name: 'asideMaxWidth', label: '边栏最大宽度', min: 0, hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
+      {
+        type: 'input-text',
+        name: 'remark',
+        label: '控件提示',
+        hiddenOn: `!title || (regions && !ARRAYINCLUDES(regions, 'header'))`,
+      },
+      {
+        type: 'switch',
+        name: 'asideResizor',
+        label: '边栏宽度可调节',
+        value: false,
+        pipeIn: (v: unknown) => v === true,
+        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')`,
+      },
+      {
+        type: 'input-number',
+        name: 'asideMinWidth',
+        label: '最小宽度',
+        min: 0,
+        pipeIn: (v: unknown) => (v === undefined || v === null || v === '' ? 160 : v),
+        pipeOut: (v: unknown) => Number(v) || 0,
+        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside') || !asideResizor`,
+      },
+      {
+        type: 'input-number',
+        name: 'asideMaxWidth',
+        label: '最大宽度',
+        min: 0,
+        pipeIn: (v: unknown) => (v === undefined || v === null || v === '' ? 350 : v),
+        pipeOut: (v: unknown) => Number(v) || 0,
+        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside') || !asideResizor`,
+      },
       { type: 'switch', name: 'asideSticky', label: '边栏固定', value: true, hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
       {
         type: 'button-group-select',
         name: 'asidePosition',
         label: '边栏位置',
+        size: 'sm',
         value: 'left',
+        pipeIn: (v: unknown) => v || 'left',
         options: [{ label: '左', value: 'left' }, { label: '右', value: 'right' }],
         hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')`,
       },
@@ -143,9 +187,25 @@ function pagePanel(): SchemaObject[] {
       { type: 'input-text', name: 'initApi', label: '初始化接口', placeholder: 'http://' },
     ]),
     group('移动端', [
-      { type: 'switch', name: 'pullRefresh.disabled', label: '禁用下拉刷新', value: true },
-      { type: 'input-text', name: 'pullRefresh.pullingText', label: '下拉文案' },
-      { type: 'input-text', name: 'pullRefresh.loosingText', label: '释放文案' },
+      {
+        type: 'switch',
+        name: 'pullRefresh.disabled',
+        label: '下拉刷新',
+        trueValue: false,
+        falseValue: true,
+      },
+      {
+        type: 'input-text',
+        name: 'pullRefresh.pullingText',
+        label: '下拉文案',
+        hiddenOn: '!(pullRefresh && pullRefresh.disabled === false)',
+      },
+      {
+        type: 'input-text',
+        name: 'pullRefresh.loosingText',
+        label: '释放文案',
+        hiddenOn: '!(pullRefresh && pullRefresh.disabled === false)',
+      },
     ]),
   ])
 }
@@ -162,9 +222,23 @@ export class PagePlugin extends BasePlugin {
   panelTitle = '页面'
   panelBody = pagePanel()
   regions: RegionConfig[] = [
-    { key: 'toolbar', label: '工具栏' },
-    { key: 'aside', label: '边栏', placeholder: '边栏内容' },
-    { key: 'body', label: '内容区', placeholder: '页面内容' },
+    {
+      key: 'body',
+      label: '内容区',
+      placeholder: '页面内容',
+      hiddenOn: (schema: SchemaObject) => Array.isArray(schema.regions) && !schema.regions.includes('body'),
+    },
+    {
+      key: 'aside',
+      label: '边栏',
+      placeholder: '边栏内容',
+      hiddenOn: (schema: SchemaObject) => Array.isArray(schema.regions) && !schema.regions.includes('aside'),
+    },
+    {
+      key: 'toolbar',
+      label: '工具栏',
+      hiddenOn: (schema: SchemaObject) => Array.isArray(schema.regions) && !schema.regions.includes('toolbar'),
+    },
   ]
 }
 
@@ -228,6 +302,7 @@ function registerPalettePlugins() {
           this.panelTitle = item.label
           this.panelBody = panelFor(item.type)
           this.scaffoldForm = scaffoldFormForType(item.type)
+          if (item.type === 'tpl') this.popOverBody = [{ type: 'textarea', name: 'tpl', label: '内容' }]
         }
       }
       registerEditorPlugin(PalettePlugin)
@@ -330,7 +405,7 @@ export class BasicToolbarPlugin extends BasePlugin {
       toolbars.push({
         id: 'edit',
         icon: 'toolbar/edit',
-        tooltip: '快速配置',
+        tooltip: '编辑',
         order: -10,
         onClick: () => this.manager.openNodePopOverForm(node.id),
       })
@@ -379,6 +454,32 @@ export class BasicToolbarPlugin extends BasePlugin {
           disabled: context.selections.some((item) => !item.node.removable),
           className: 'text-destructive',
           onSelect: () => manager.del(context.selections.map((item) => item.id)),
+        },
+      )
+      return
+    }
+
+    const contextRegion = context.region
+    if (contextRegion) {
+      menus.push(
+        {
+          id: 'insert',
+          label: '插入组件',
+          onSelect: () => {
+            manager.setActiveId(node.id)
+            manager.openInsertPanel({ mode: 'insert', targetId: node.id, region: contextRegion })
+          },
+        },
+        {
+          id: 'clear',
+          label: '清空',
+          onSelect: () => manager.emptyRegion(node.id, contextRegion),
+        },
+        {
+          id: 'paste',
+          label: '粘贴',
+          disabled: !manager.hasClipboard,
+          onSelect: () => manager.paste(node.id, contextRegion),
         },
       )
       return
@@ -450,7 +551,6 @@ export class BasicToolbarPlugin extends BasePlugin {
         id: 'paste-config',
         label: '粘贴配置',
         disabled:
-          !manager.hasClipboard ||
           !node.parent ||
           !node.replaceable ||
           node.info?.typeMutable === false,
@@ -485,32 +585,45 @@ export class BasicToolbarPlugin extends BasePlugin {
         : canInsertChild(node.schema)
           ? [{ key: primaryRegionKey(node) || insertKeyFor(node.schema), label: '内容区' }]
           : []
-    ).map((region) => ({ ...region, label: REGION_LABELS[region.key] || region.label }))
-    const renderers = manager.state.availableRenderers.filter((item) => item.isBaseComponent !== false)
-    const componentItems = (regionKey: string): ContextMenuEntry[] =>
-      renderers.map((renderer) => ({
-        id: `insert-${regionKey}-${renderer.rendererName || renderer.id}`,
-        label: renderer.name,
-        onSelect: () => {
-          manager.setActiveId(node.id)
-          manager.addElem(renderer, { region: regionKey })
-        },
-      }))
+    ).map((region) => ({ ...region, label: region.label || REGION_LABELS[region.key] || region.key }))
+    const hasInsertableRenderer = manager.state.availableRenderers.length > 0
 
-    menus.push({
-      id: 'insert',
-      label: '插入组件',
-      disabled: !regions.length || !renderers.length,
-      children: regions.length
-        ? regions.length > 1
-          ? regions.map((region) => ({
-              id: `insert-region-${region.key}`,
-              label: region.label,
-              children: componentItems(region.key),
-            }))
-          : componentItems(regions[0].key)
-        : undefined,
-    })
+    const insertChildren: ContextMenuEntry[] | undefined =
+      regions.length > 1
+        ? regions.map((region) => ({
+            id: `insert-region-${region.key}`,
+            label: region.label,
+            onSelect: () => {
+              manager.setActiveId(node.id)
+              manager.openInsertPanel({ mode: 'insert', targetId: node.id, region: region.key })
+            },
+          }))
+        : undefined
+
+    if (regions.length) {
+      menus.push({
+        id: 'insert',
+        label: '插入组件',
+        disabled: !hasInsertableRenderer,
+        children: insertChildren,
+        onSelect:
+          regions.length === 1
+            ? () => {
+                manager.setActiveId(node.id)
+                manager.openInsertPanel({ mode: 'insert', targetId: node.id, region: regions[0].key })
+              }
+            : undefined,
+      })
+    }
+
+    if (node.schema.type === 'container') {
+      menus.push({
+        id: 'clear',
+        label: '清空容器',
+        disabled: !Array.isArray(node.schema.body) || !node.schema.body.length,
+        onSelect: () => manager.emptyRegion(node.id, 'body'),
+      })
+    }
 
     menus.push({
       id: 'replace',
@@ -519,18 +632,18 @@ export class BasicToolbarPlugin extends BasePlugin {
         !node.parent ||
         node.info?.typeMutable === false ||
         !node.replaceable ||
-        !renderers.length,
-      children: renderers.map((renderer) => ({
-        id: `replace-${renderer.rendererName || renderer.id}`,
-        label: renderer.name,
-        onSelect: () => {
-          manager.replaceChild(
-            node.id,
-            renderer.scaffold || { type: renderer.type || renderer.rendererName || 'tpl' },
-            renderer,
-          )
-        },
-      })),
+        !hasInsertableRenderer,
+      children: undefined,
+      onSelect: () => {
+        if (!node.parent) return
+        manager.setActiveId(node.id)
+        manager.openSubRendererPanel({
+          mode: 'replace',
+          targetId: node.parent.id,
+          originId: node.id,
+          region: node.region || primaryRegionKey(node.parent),
+        })
+      },
     })
 
     if (node.info?.scaffoldForm?.canRebuild || node.info?.plugin.scaffoldForm?.canRebuild) {
@@ -541,6 +654,33 @@ export class BasicToolbarPlugin extends BasePlugin {
         onSelect: () => manager.reScaffold(node.id),
       })
     }
+  }
+}
+
+export class PresetScaffoldPlugin extends BasePlugin {
+  static id = 'VamisPresetScaffoldPlugin'
+  static scene = ['global', 'layout']
+  name = '布局预设'
+  description = '常见布局与滚动容器预设'
+  isBaseComponent = false
+  order = 20
+
+  buildSubRenderers(): BasicSubRenderInfo[] {
+    return PRESET_SCAFFOLD_ITEMS.map((item) => {
+      const type = String(item.scaffold.type || 'flex')
+      return {
+        name: item.name,
+        icon: item.icon,
+        pluginIcon: item.icon,
+        description: item.description,
+        tags: item.tags,
+        type,
+        rendererName: type,
+        scaffold: item.scaffold,
+        isBaseComponent: false,
+        searchKeywords: `${item.name} ${item.tags.join(' ')} ${String(item.scaffold.type || '')} 布局 layout`,
+      }
+    })
   }
 }
 
@@ -562,5 +702,6 @@ registerRenderer({
 
 registerEditorPlugin(BasicToolbarPlugin)
 registerEditorPlugin(PagePlugin)
+registerEditorPlugin(PresetScaffoldPlugin)
 registerPalettePlugins()
 registerPanelOnlyPlugins()
