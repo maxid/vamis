@@ -243,23 +243,15 @@ Page 默认分成内容区（`body`）、侧边栏（`aside`）和工具栏（`t
 `cssVars` 写在 schema 上，会映射到 shadcn token（例如 Amis `--text-color` → `--foreground`）。
 
 ```schema
-{
-  "type": "page",
-  "cssVars": {
-    "--text-color": "#108cee"
-  },
-  "body": {
-    "type": "form",
-    "wrapWithPanel": false,
-    "body": [
-      {
-        "type": "input-text",
-        "label": "文本框",
-        "name": "text"
-      }
-    ]
-  }
-}
+type: page
+cssVars:
+  --text-color: "#108cee"
+body:
+  type: form
+  body:
+    - type: input-text
+      label: 文本框
+      name: text
 ```
 
 ## 自定义 CSS
@@ -537,36 +529,24 @@ Page 默认分成内容区（`body`）、侧边栏（`aside`）和工具栏（`t
 `"dataMergeMode": "override"` 用新对象替换 overlay（接口字段若没写进 `value` 就会消失）。
 
 ```schema
-{
-  "type": "page",
-  "id": "page02-override",
-  "initApi": "/api/mock2/page/initData",
-  "body": [
-    {
-      "type": "button",
-      "label": "覆盖数据",
-      "className": "mb-2",
-      "onEvent": {
-        "click": {
-          "actions": [
-            {
-              "componentId": "page02-override",
-              "actionType": "setValue",
-              "args": {
-                "value": {"date": "2023-05-01"}
-              },
-              "dataMergeMode": "override"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "type": "tpl",
-      "tpl": "标题：${title|default:'-'} 当前时间是：${date}"
-    }
-  ]
-}
+type: page
+id: page02
+initApi: /api/mock2/page/initData
+body:
+  - type: button
+    label: 更新数据
+    className: mb-2
+    onEvent:
+      click:
+        actions:
+          - componentId: page02
+            actionType: setValue
+            args:
+              value:
+                date: 2023-05-01
+            dataMergeMode: override
+  - type: tpl
+    tpl: 标题：${title|default:'-'} 当前时间是：${date}
 ```
 
 ## 和 Amis 文档的差异

@@ -115,17 +115,41 @@ value: 1
 `source` 用对象定义每个状态的展示，`label` 支持模板：
 
 ```schema: scope="body"
-type: status
-value: unusual
-source:
-  normal:
-    label: 正常
-    icon: fa fa-check-circle
-    color: "#30bf13"
-  unusual:
-    label: 异常
-    icon: fa fa-times-circle
-    color: "#f00"
+type: page
+body:
+  - type: status
+    source:
+      "0":
+        label: 正常
+        icon: fa fa-times-circle
+        color: "#000"
+      "1":
+        label: 异常
+        icon: fa fa-times-circle
+        color: "#f00"
+    value: 0
+```
+
+```schema
+type: page
+data:
+  mysource:
+    "0":
+      label: 正常
+      icon: fa fa-times-circle
+      color: "#000"
+    "1":
+      label: 异常
+      icon: fa fa-times-circle
+      color: "#f00"
+body:
+  - type: status
+    source: ${mysource}
+    className: mr-4
+    value: 0
+  - type: status
+    source: ${mysource}
+    value: 1
 ```
 
 ## 使用 map / labelMap
@@ -146,10 +170,53 @@ labelMap:
 `name` 从数据域取值，配合 Table / List 使用：
 
 ```schema: scope="body"
-type: status
-name: state
+type: page
 data:
-  state: pending
+  statusLabel:
+    success: 任务成功
+    warning: 已停机
+  statusIcon:
+    waiting: far fa-clock
+    warning: fas fa-exclamation
+body:
+  type: table
+  data:
+    items:
+      - id: "1"
+        name: Task1
+        status: success
+      - id: "2"
+        name: Task2
+        status: processing
+      - id: "3"
+        name: Task3
+        status: waiting
+      - id: "4"
+        name: Task4
+        status: warning
+      - id: "5"
+        name: Task5
+        status: fail
+  columns:
+    - name: id
+      label: ID
+    - name: name
+      label: Name
+    - name: status
+      label: 状态
+      type: mapping
+      map:
+        "*":
+          type: status
+          map:
+            processing: rolling
+            waiting: ${statusIcon.waiting}
+            warning: ${statusIcon.warning}
+          labelMap:
+            success: ${statusLabel.success}
+            processing: 处理中
+            waiting: 等待中
+            warning: ${statusLabel.warning}
 ```
 
 ## 自定义状态图标和文本

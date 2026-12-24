@@ -58,19 +58,26 @@ showPageInput: true
 `size: sm` 把页码按钮收到 24px。
 
 ```schema: scope="body"
-{
-    "type": "pagination",
-    "layout": "total,perPage,pager,go",
-    "mode": "normal",
-    "activePage": 1,
-    "total": 999,
-    "perPage": 10,
-    "maxButtons": 7,
-    "showPerPage": true,
-    "perPageAvailable": [10, 20, 50, 100],
-    "showPageInput": true,
-    "size": "sm"
-}
+type: service
+api: /api/mock2/crud/table
+body:
+  - type: pagination
+    layout: total,perPage,pager,go
+    mode: normal
+    activePage: 1
+    lastPage: 99999
+    size: sm
+    total: 999
+    perPage: 10
+    maxButtons: 7
+    showPerPage: true
+    perPageAvailable:
+      - 10
+      - 20
+      - 50
+      - 100
+    showPageInput: true
+    disabled: false
 ```
 
 ## 简洁模式
@@ -78,12 +85,13 @@ showPageInput: true
 `mode: simple` 只显示左右箭头和当前页，配合 `hasNext` 使用。`mobileUI: true` 时中间变为页码输入框，支持上下方向键和回车跳页；普通分页在移动端也收成左右箭头与输入框。
 
 ```schema: scope="body"
-{
-    "type": "pagination",
-    "mode": "simple",
-    "activePage": 2,
-    "hasNext": true
-}
+type: service
+api: /api/mock2/crud/table
+body:
+  - type: pagination
+    mode: simple
+    activePage: 2
+    hasNext: true
 ```
 
 ## 变更事件

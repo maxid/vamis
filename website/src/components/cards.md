@@ -285,12 +285,12 @@ body:
     style:
       background: "#fff"
       borderRadius: 8px
-      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)"
+      boxShadow: 0 2px 8px rgba(0, 0, 0, 0.1)
       marginBottom: 16px
       overflow: hidden
     body:
       - type: image
-        src: "${image}"
+        src: ${image}
         thumbMode: "${index % 2 === 0 ? 'h-stretch' : 'cover'}"
         height: "${index % 2 === 0 ? imageHeight : ''}"
       - type: container
@@ -298,18 +298,18 @@ body:
           padding: 12px
         body:
           - type: tpl
-            tpl: "${title}"
+            tpl: ${title}
             style:
               fontSize: 16px
               fontWeight: bold
               marginBottom: 8px
           - type: tpl
-            tpl: "${description}"
+            tpl: ${description}
             style:
               color: "#666"
               marginBottom: 12px
               fontSize: 14px
-              lineHeight: 1.5
+              lineHeight: "1.5"
           - type: container
             style:
               display: flex
@@ -326,7 +326,7 @@ body:
                     src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_64,l_1,f_jpg,q_80
                     size: sm
                   - type: tpl
-                    tpl: "${author}"
+                    tpl: ${author}
                     style:
                       marginLeft: 8px
                       color: "#333"
@@ -339,7 +339,7 @@ body:
                     icon: fa fa-heart
                     className: text-danger
                   - type: tpl
-                    tpl: "${likes}"
+                    tpl: ${likes}
                     style:
                       marginLeft: 4px
                       color: "#999"
@@ -531,12 +531,12 @@ body:
         click:
           actions:
             - actionType: selectAll
-              componentId: cards-select-all
+              componentId: cards-select
               description: 点击设置指定列表全部内容选中
 - type: service
   api: /api/mock2/sample?perPage=10
   body:
-    - id: cards-select-all
+    - id: cards-select
       type: cards
       source: $rows
       selectable: true
@@ -565,12 +565,12 @@ body:
         click:
           actions:
             - actionType: clearAll
-              componentId: cards-clear-all
+              componentId: cards-select
               description: 点击设置指定列表全部选中项清空
 - type: service
   api: /api/mock2/sample?perPage=10
   body:
-    - id: cards-clear-all
+    - id: cards-select
       type: cards
       source: $rows
       selectable: true
@@ -599,7 +599,7 @@ body:
         click:
           actions:
             - actionType: initDrag
-              componentId: cards-drag
+              componentId: cards-select
               description: 点击开启列表行排序功能
     - name: trigger5
       id: trigger5
@@ -609,12 +609,12 @@ body:
         click:
           actions:
             - actionType: cancelDrag
-              componentId: cards-drag
+              componentId: cards-select
               description: 点击取消列表行排序功能
 - type: service
   api: /api/mock2/sample?perPage=10
   body:
-    - id: cards-drag
+    - id: cards-select
       type: cards
       source: $rows
       card:
@@ -668,7 +668,10 @@ body:
             value:
               rows: []
 - type: service
-  api: /api/mock2/sample?perPage=5
+  id: u:b25a8ef0050b
+  api:
+    method: get
+    url: /api/mock2/sample?perPage=5
   body:
     - type: cards
       id: cards_setvalue
@@ -691,10 +694,10 @@ body:
 ```schema
 type: page
 data:
-  i: "1,3"
+  i: 1,3
 body:
   - type: button
-    label: 更新index为1和3
+    label: 更新index为1和3的行记录
     onEvent:
       click:
         actions:
@@ -709,10 +712,9 @@ body:
                 grade: Y
                 badgeText: 你好！
                 id: 1234
-              index: "${i}"
+              index: ${i}
   - type: button
-    label: 更新index为1和3(替换)
-    className: ml-2
+    label: 更新index为1和3的行记录(替换)
     onEvent:
       click:
         actions:
@@ -722,11 +724,10 @@ body:
               value:
                 engine: vamis
                 id: 1234
-              index: "${i}"
+              index: ${i}
               replace: true
   - type: button
-    label: 更新version=7
-    className: ml-2
+    label: 更新version=7的行记录
     onEvent:
       click:
         actions:
@@ -741,10 +742,9 @@ body:
                 grade: Y
                 badgeText: 你好！
                 id: 1234
-              condition: "${version === '7'}"
+              condition: ${version === '7'}
   - type: button
-    label: 更新version=4
-    className: ml-2
+    label: 更新version=4的行记录
     onEvent:
       click:
         actions:
@@ -768,7 +768,10 @@ body:
                     op: equal
                     right: "4"
   - type: service
-    api: /api/mock2/sample?perPage=5
+    id: u:b25a8ef0050b
+    api:
+      method: get
+      url: /api/mock2/sample?perPage=5
     body:
       - type: cards
         id: cards_setvalue_item

@@ -90,41 +90,28 @@ Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwi
 `size` 支持 `xs` / `sm` / `md` / `lg` / `full`。默认不写 `size`：控件铺满值列。`xs`–`lg` 对应 80 / 160 / 240 / 320px，只在 ≥576px 钉死。`full` 与默认铺满同效果。
 
 ```schema: scope="body"
-{
-  "type": "form",
-  "body": [
-    {
-      "type": "input-text",
-      "label": "极小",
-      "name": "text-xs",
-      "size": "xs"
-    },
-    {
-      "type": "input-text",
-      "label": "小",
-      "name": "text-sm",
-      "size": "sm"
-    },
-    {
-      "type": "input-text",
-      "label": "中",
-      "name": "text-md",
-      "size": "md"
-    },
-    {
-      "type": "input-text",
-      "label": "大",
-      "name": "text-lg",
-      "size": "lg"
-    },
-    {
-      "type": "input-text",
-      "label": "占满",
-      "name": "text-full",
-      "size": "full"
-    }
-  ]
-}
+type: form
+body:
+  - type: input-text
+    label: 极小
+    name: text-xs
+    size: xs
+  - type: input-text
+    label: 小
+    name: text-sm
+    size: sm
+  - type: input-text
+    label: 中
+    name: text-md
+    size: md
+  - type: input-text
+    label: 大
+    name: text-lg
+    size: lg
+  - type: input-text
+    label: 占满
+    name: text-lg
+    size: full
 ```
 
 ### 表单项标签
@@ -141,11 +128,11 @@ body:
     placeholder: 常规标签
   - type: input-text
     label: ""
-    name: text2
+    name: text1
     placeholder: 不显示标签
   - type: input-text
     label: false
-    name: text3
+    name: text1
     placeholder: 不显示标签且清除空间
 ```
 
@@ -264,16 +251,23 @@ body:
     label: 隐藏
     name: text2
     hidden: true
+```
+
+#### 通过条件配置显隐
+
+```schema: scope="body"
+type: form
+body:
   - type: input-number
     label: 数量
     name: number
     value: 0
-    description: 调整数量大小查看效果
+    description: 调整数量大小查看效果吧！
   - type: input-text
     label: 文本
     name: text
     hiddenOn: this.number > 1
-    description: 数量大于 1 时隐藏
+    description: 当数量大于1的时候，该文本框会隐藏
 ```
 
 ### 配置静态展示
@@ -307,13 +301,13 @@ body:
     label: 数量
     name: number
     value: 0
-    description: 调整数量大小查看效果
+    description: 调整数量大小查看效果吧！
   - type: input-text
     label: 文本
     name: text
     staticOn: this.number > 1
     value: text value
-    description: 数量大于 1 时变成静态
+    description: 当数量大于1的时候，该文本框会变成静态
 ```
 
 ```schema: scope="body"
@@ -395,58 +389,37 @@ body:
 `actionType: static` / `nonstatic`，用 `componentId` 点到表单项或整个表单。动作覆盖优先级最高，无视 schema 里的 `static`。
 
 ```schema: scope="body"
-{
-  "type": "form",
-  "title": "单个表单项状态切换",
-  "mode": "horizontal",
-  "labelWidth": 220,
-  "body": [
-    {
-      "type": "input-text",
-      "id": "formItemSwitch",
-      "name": "var1",
-      "label": "使用事件动作状态切换",
-      "value": "text"
-    },
-    {
-      "type": "button-toolbar",
-      "name": "button-toolbar",
-      "buttons": [
-        {
-          "type": "button",
-          "label": "输入态",
-          "level": "primary",
-          "onEvent": {
-            "click": {
-              "actions": [
-                {
-                  "actionType": "nonstatic",
-                  "componentId": "formItemSwitch"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "type": "button",
-          "label": "展示态",
-          "level": "primary",
-          "onEvent": {
-            "click": {
-              "actions": [
-                {
-                  "actionType": "static",
-                  "componentId": "formItemSwitch"
-                }
-              ]
-            }
-          }
-        }
-      ]
-    }
-  ],
-  "actions": []
-}
+type: form
+title: 单个表单项状态切换
+mode: horizontal
+labelWidth: 220
+body:
+  - type: input-text
+    id: formItemSwitch
+    name: var1
+    label: 使用事件动作状态切换
+    value: text
+  - type: button-toolbar
+    name: button-toolbar
+    buttons:
+      - type: button
+        label: 输入态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: nonstatic
+                componentId: formItemSwitch
+      - type: button
+        label: 展示态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: static
+                componentId: formItemSwitch
+    className: show
+actions: []
 ```
 
 ##### 表单项静态展示优先级
@@ -454,109 +427,138 @@ body:
 1. 表单项 `static: true` 始终静态；`static: false` 或不配则跟随父表单。事件动作覆盖最高。
 
 ```schema: scope="body"
-{
-  "type": "form",
-  "static": true,
-  "title": "父表单为静态 static: true",
-  "mode": "horizontal",
-  "id": "myForm",
-  "labelWidth": 220,
-  "body": [
-    {
-      "type": "input-text",
-      "label": "text1",
-      "static": true,
-      "value": "value",
-      "name": "text1",
-      "id": "text1",
-      "description": "初始配置了static: true, 但是后续可以使用动作切换状态"
-    },
-    {
-      "type": "button-toolbar",
-      "name": "button-toolbar1",
-      "label": "text1 切换状态",
-      "buttons": [
-        {
-          "type": "button",
-          "label": "静态",
-          "level": "primary",
-          "onEvent": {
-            "click": {
-              "actions": [
-                {
-                  "actionType": "static",
-                  "componentId": "text1"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "type": "button",
-          "label": "输入态",
-          "level": "primary",
-          "onEvent": {
-            "click": {
-              "actions": [
-                {
-                  "actionType": "nonstatic",
-                  "componentId": "text1"
-                }
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "type": "input-text",
-      "label": "text3",
-      "value": "value",
-      "name": "text3",
-      "description": "无配置，跟随父表单变化"
-    },
-    {
-      "type": "divider"
-    },
-    {
-      "type": "button-toolbar",
-      "name": "button-toolbar0",
-      "label": "父表单 切换状态",
-      "buttons": [
-        {
-          "type": "button",
-          "label": "静态",
-          "level": "primary",
-          "onEvent": {
-            "click": {
-              "actions": [
-                {
-                  "actionType": "static",
-                  "componentId": "myForm"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "type": "button",
-          "label": "输入态",
-          "level": "primary",
-          "onEvent": {
-            "click": {
-              "actions": [
-                {
-                  "actionType": "nonstatic",
-                  "componentId": "myForm"
-                }
-              ]
-            }
-          }
-        }
-      ]
-    }
-  ]
-}
+type: form
+title: "父表单 static: true"
+static: true
+mode: horizontal
+labelWidth: 220
+body:
+  - type: input-text
+    label: "text1为静态 static: true"
+    static: true
+    value: value
+    name: text1
+    description: "配置了static: true, 所以是静态"
+  - type: input-text
+    value: value
+    name: text2
+    label: text2
+    description: 其他表单项是 输入态
+```
+
+```schema: scope="body"
+type: form
+static: true
+title: "父表单为静态 static: true"
+mode: horizontal
+labelWidth: 220
+body:
+  - type: input-text
+    label: "text1为静态 static: true"
+    static: true
+    value: value
+    name: text1
+  - type: input-text
+    label: "text2为输入态 static: false"
+    static: false
+    value: value
+    name: text2
+    description: "虽然配置了static: false, 但是仍然和父表单保持一致"
+  - type: input-text
+    label: text3 未配置 static 属性
+    value: value
+    name: text3
+    description: 未配置static时，和父表单保持一致
+```
+
+```schema: scope="body"
+type: form
+static: true
+title: "父表单为静态 static: true"
+mode: horizontal
+id: myForm
+labelWidth: 220
+body:
+  - type: input-text
+    label: text1
+    static: true
+    value: value
+    name: text1
+    id: text1
+    description: "初始配置了static: true, 但是后续可以使用动作切换状态"
+  - type: button-toolbar
+    name: button-toolbar1
+    label: text1 切换状态
+    buttons:
+      - type: button
+        label: 静态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: static
+                componentId: text1
+      - type: button
+        label: 输入态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: nonstatic
+                componentId: text1
+  - type: input-text
+    label: text2
+    static: false
+    value: value
+    name: text2
+    id: text2
+    description: "初始配置了static: false, 但是后续可以使用动作切换状态"
+  - type: button-toolbar
+    name: button-toolbar2
+    label: text2 切换状态
+    buttons:
+      - type: button
+        label: 静态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: static
+                componentId: text2
+      - type: button
+        label: 输入态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: nonstatic
+                componentId: text2
+  - type: input-text
+    label: text3
+    value: value
+    name: text3
+    description: 无配置，跟随父表单变化
+  - type: divider
+  - type: button-toolbar
+    name: button-toolbar0
+    label: 父表单 切换状态
+    buttons:
+      - type: button
+        label: 静态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: static
+                componentId: myForm
+      - type: button
+        label: 输入态
+        level: primary
+        onEvent:
+          click:
+            actions:
+              - actionType: nonstatic
+                componentId: myForm
 ```
 
 ## 表单项值
@@ -565,12 +567,20 @@ body:
 
 ```schema: scope="body"
 type: form
+debug: true
+body:
+  - type: input-text
+    label: 姓名
+    name: name
+```
+
+```schema: scope="body"
+type: form
+debug: true
 body:
   - type: input-text
     label: 姓名
     name: person.name
-  - type: tpl
-    tpl: "数据域 person.name = ${person.name}"
 ```
 
 ## 配置默认值
@@ -579,6 +589,66 @@ body:
 
 ```schema: scope="body"
 type: form
+body:
+  - type: input-text
+    label: text
+    name: text
+    value: hello world!
+    description: 拥有默认值的 text
+```
+
+```schema: scope="body"
+type: form
+debug: true
+data:
+  name1: hello world!
+body:
+  - type: input-text
+    label: text
+    name: test1
+    value: ${name1}
+    description: "默认值支持表达式: ${name1}"
+```
+
+```schema: scope="body"
+type: form
+body:
+  - type: input-number
+    label: num1
+    name: num1
+    value: "123"
+  - type: input-text
+    label: text
+    name: test1
+    value: ${num1 + 2}
+    description: "默认值支持表达式运算: ${num1 + 2}"
+```
+
+```schema: scope="body"
+type: form
+body:
+  - type: input-text
+    label: text
+    name: test1
+    value: ${window:document.title}
+    description: "默认值表达式支持namespace: ${window:document.title}"
+```
+
+```schema: scope="body"
+type: form
+debug: true
+data:
+  text1: hello world!
+body:
+  - type: input-text
+    label: text
+    name: text1
+    description: 关联数据域中的text1
+```
+
+```schema: scope="body"
+type: form
+debug: true
 data:
   item1: hello world!
   item2: hello vamis!
@@ -588,21 +658,36 @@ body:
     label: test1
     name: test1
     value: "123"
-    description: 普通 value 默认值
+    description: 普通value默认值
   - type: input-text
     label: test2
     name: item1
-    description: 关联数据域中的 item1
+    description: 关联数据域中的item1
   - type: input-text
     label: test3
     name: item2
     value: "345"
-    description: 非 value 表达式，优先使用 name 映射
+    description: 非value表达式（\${xxx}），则优先使用name映射
   - type: input-text
     label: test4
-    name: test4
-    value: "${item3}"
-    description: value 表达式优先级最高
+    name: item3
+    value: ${test1}
+    description: value表达式（\${xxx}）优先级最高
+```
+
+```schema: scope="body"
+type: form
+body:
+  - type: input-text
+    label: test1
+    name: test1
+    value: \${name}
+    description: 显示输出纯文本
+  - type: input-text
+    label: test2
+    name: test2
+    value: my name is \${name}
+    description: 显示输出纯文本
 ```
 
 ## 隐藏时删除表单项值
@@ -611,21 +696,37 @@ body:
 
 ```schema: scope="body"
 type: form
+debug: "true"
 body:
   - type: input-number
     label: 数量
     name: number
     value: 0
-    description: 调整数量大小查看效果
+    description: 调整数量大小查看效果吧！
   - type: input-text
     label: 文本
-    name: text
     value: 这是一段文本
+    name: text
     hiddenOn: this.number > 1
+    description: 当数量大于1的时候，该文本框会隐藏
+```
+
+```schema: scope="body"
+type: form
+debug: "true"
+body:
+  - type: input-number
+    label: 数量
+    name: number
+    value: 0
+    description: 调整数量大小查看效果吧！
+  - type: input-text
+    label: 文本
+    value: 这是一段文本
+    name: text
+    hiddenOn: this.number > 1
+    description: 当数量大于1的时候，该文本框会隐藏
     clearValueOnHidden: true
-    description: 数量大于 1 时隐藏，并从数据域删除 text
-  - type: tpl
-    tpl: "text = ${text}"
 ```
 
 ## 表单项必填
@@ -640,12 +741,24 @@ body:
     label: 数量
     name: number
     value: 0
-    description: 调整数量大小查看效果
+    description: 调整数量大小查看效果吧！
   - type: input-text
     label: 文本
     name: text
     requiredOn: this.number > 1
-    description: 数量大于 1 时必填
+    description: 当数量大于1的时候，该文本框为必填
+```
+
+### 静态配置
+
+```schema: scope="body"
+type: form
+api: /api/mock2/form/saveForm
+body:
+  - type: input-text
+    label: 常规
+    name: text
+    required: true
 ```
 
 ## 格式校验
@@ -928,7 +1041,6 @@ isUrl 可以配置如下参数
 
 ```schema: scope="body"
 type: form
-debug: true
 api: /api/mock2/form/saveFormFailed?waitSeconds=1
 body:
   - name: test2
@@ -1290,15 +1402,13 @@ type: form
 body:
   - type: select
     label: 类型
+    options: A,B,C
     name: type
-    options:
-      - A
-      - B
-      - C
   - type: textarea
     name: version
+    strictMode: false
     disabled: true
-    description: "Type is ${type}"
+    description: Type is ${type}
 ```
 
 ## 属性表

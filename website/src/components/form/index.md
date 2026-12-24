@@ -154,7 +154,7 @@ body:
         label: 姓名
         required: true
       - type: input-text
-        name: klass
+        name: name
         label: 班级
         required: true
       - type: switch
@@ -236,7 +236,7 @@ body:
     mode: inline
     labelWidth: 80
   - type: radios
-    name: gender
+    name: mailCode
     label: 性别
     mode: row
     options:
@@ -1419,32 +1419,32 @@ body:
 initApi 请求完成后触发，包括初始化过程和后续的重新刷新都会触发。可以通过 `event.data.__trigger` 来判断，分别是 `init` 和 `reload`。`__trigger` 在数据链上，`${event.data|json}` 里看不到这一项。
 
 ```schema: scope="body"
-type: form
-title: 尝试提交表单
-initApi: /api/mock2/page/initData
-id: theform
-actions:
-  - label: Reload
-    type: button
-    onEvent:
-      click:
-        actions:
-          - actionType: reload
-            componentId: theform
-body:
-  - type: input-text
-    name: name
-    label: 姓名
-  - type: input-email
-    name: email
-    label: 邮箱
-onEvent:
-  initApiFinished:
-    actions:
-      - actionType: toast
-        args:
-          msgType: info
-          msg: "context: ${event.data|json} trigger: ${event.data.__trigger}"
+- type: form
+  title: 尝试提交表单
+  initApi: /api/mock2/page/initData
+  id: theform
+  actions:
+    - label: Reload
+      type: button
+      onEvent:
+        click:
+          actions:
+            - actionType: reload
+              componentId: theform
+  body:
+    - type: input-text
+      name: name
+      label: 姓名
+    - type: input-email
+      name: email
+      label: 邮箱
+  onEvent:
+    initApiFinished:
+      actions:
+        - actionType: toast
+          args:
+            msgType: info
+            msg: "context: ${event.data|json} trigger: ${event.data.__trigger}"
 ```
 
 ### asyncApiFinished
@@ -1655,13 +1655,13 @@ onEvent:
     click:
       actions:
         - actionType: setValue
-          componentId: form_setvalue_override
+          componentId: form_setvalue
           args:
             value:
               name: vamis
           dataMergeMode: override
 - type: form
-  id: form_setvalue_override
+  id: form_setvalue
   data:
     name: vamis
     email: vamis@example.com
@@ -1828,33 +1828,36 @@ onEvent:
 ```
 
 ```schema: scope="body"
-- type: form
-  title: 表单
-  wrapWithPanel: false
-  body:
-    - type: input-text
-      label: 必填项
-      name: required
-      id: required
-      required: true
-- type: input-text
-  name: validate_info
-  id: validate_info
-  label: 校验结果：
-  static: true
-- type: button
-  label: 校验
-  level: primary
-  className: mt-2
-  onEvent:
-    click:
-      actions:
-        - actionType: validateFormItem
-          componentId: required
-        - actionType: setValue
-          componentId: validate_info
-          args:
-            value: ${event.data.validateFormItemResult|json}
+type: page
+title: 更新表单数据
+body:
+  - type: form
+    title: 表单
+    wrapWithPanel: false
+    body:
+      - type: input-text
+        label: 必填项
+        name: required
+        id: required
+        required: true
+  - type: input-text
+    name: validate_info
+    id: validate_info
+    label: 校验结果：
+    static: true
+  - type: button
+    label: 校验
+    level: primary
+    className: mt-2
+    onEvent:
+      click:
+        actions:
+          - actionType: validateFormItem
+            componentId: required
+          - actionType: setValue
+            componentId: validate_info
+            args:
+              value: ${event.data.validateFormItemResult|json}
 ```
 
 ### clearError
@@ -1862,22 +1865,25 @@ onEvent:
 清除表单校验产生的错误状态。
 
 ```schema: scope="body"
-- type: form
-  title: 表单
-  id: form
-  body:
-    - type: input-text
-      label: 必填项
-      name: required
-      required: true
-- type: button
-  label: 清除错误
-  level: primary
-  onEvent:
-    click:
-      actions:
-        - actionType: clearError
-          componentId: form
+type: page
+title: 清除表单错误
+body:
+  - type: form
+    title: 表单
+    id: form
+    body:
+      - type: input-text
+        label: 必填项
+        name: required
+        required: true
+  - type: button
+    label: 清除错误
+    level: primary
+    onEvent:
+      click:
+        actions:
+          - actionType: clearError
+            componentId: form
 ```
 
 ## 和 Amis 文档的差异

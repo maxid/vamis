@@ -917,54 +917,59 @@ body:
 相对值如 `-100px` 相当于触发器宽度减 100px（`calc(${trigger}px - 100px)`）；`+10vw` 同理。
 
 ```schema: scope="body"
-type: form
+type: page
 body:
-  - label: 80% 宽度靠右对齐
-    type: select
-    name: select-right
-    menuTpl: "<div>${label} 值：${value}, 当前是否选中: ${checked}</div>"
-    overlay:
-      width: 80%
-      align: right
-    options:
-      - label: A
-        value: a
-      - label: B
-        value: b
-      - label: C
-        value: c
-  - label: 300px 宽度中间对齐
-    type: select
-    name: select-center
-    menuTpl: "<div>${label} 值：${value}, 当前是否选中: ${checked}</div>"
-    overlay:
-      width: 300
-      align: center
-    options:
-      - label: A
-        value: a
-      - label: B
-        value: b
-      - label: C
-        value: c
+  type: form
+  body:
+    - label: 80% 宽度靠右对齐
+      type: select
+      name: select
+      menuTpl: "<div>${label} 值：${value}, 当前是否选中: ${checked}</div>"
+      overlay:
+        width: 80%
+        align: right
+      options:
+        - label: A
+          value: a
+        - label: B
+          value: b
+        - label: C
+          value: c
+    - label: 300px 宽度中间对齐
+      type: select
+      name: select
+      menuTpl: "<div>${label} 值：${value}, 当前是否选中: ${checked}</div>"
+      overlay:
+        width: 300
+        align: center
+      options:
+        - label: A
+          value: a
+        - label: B
+          value: b
+        - label: C
+          value: c
 ```
 
 ```schema: scope="body"
-type: form
+type: page
 body:
-  - label: 相对窄 100px 向左对齐
-    type: select
-    name: select
-    overlay:
-      width: "-100px"
-      align: left
-    options:
-      - label: A
-        value: a
-      - label: B
-        value: b
-      - label: C
-        value: c
+  type: form
+  body:
+    - label: 相对窄 100px 向左对齐
+      type: select
+      name: select
+      overlay:
+        width: -100px
+        align: left
+      popOverContainerSelector: body
+      options:
+        - label: A
+          value: a
+        - label: B
+          value: b
+        - label: C
+          value: c
 ```
 
 ## 多选全选
@@ -1164,19 +1169,20 @@ body:
 ```schema: scope="body"
 type: form
 api: /api/mock2/form/saveForm
+debug: true
 body:
   - type: select
     name: tree
     label: Tree
     creatable: true
-    editable: true
     removable: true
+    editable: true
     onEvent:
       addConfirm:
         actions:
           - actionType: toast
             args:
-              msg: "${event.data.item|json}"
+              msg: ${event.data.item|json}
     options:
       - label: A
         value: a
@@ -1193,19 +1199,20 @@ body:
 ```schema: scope="body"
 type: form
 api: /api/mock2/form/saveForm
+debug: true
 body:
   - type: select
     name: tree
     label: Tree
     creatable: true
-    editable: true
     removable: true
+    editable: true
     onEvent:
       editConfirm:
         actions:
           - actionType: toast
             args:
-              msg: "${event.data.item|json}"
+              msg: ${event.data.item|json}
     options:
       - label: A
         value: a
@@ -1222,20 +1229,20 @@ body:
 ```schema: scope="body"
 type: form
 api: /api/mock2/form/saveForm
+debug: true
 body:
   - type: select
     name: tree
     label: Tree
     creatable: true
-    editable: true
     removable: true
-    deleteConfirmText: 确认删除？
+    editable: true
     onEvent:
       deleteConfirm:
         actions:
           - actionType: toast
             args:
-              msg: "${event.data.item|json}"
+              msg: ${event.data.item|json}
     options:
       - label: A
         value: a
@@ -1258,48 +1265,58 @@ body:
 
 ```schema: scope="body"
 type: form
+debug: true
 body:
-  - type: select
-    name: select
-    label: 选项
-    id: clear-select
-    value: a
+  - name: select
+    type: select
+    label: select
     options:
-      - label: A
+      - label: OptionA
         value: a
-      - label: B
+      - label: OptionB
         value: b
+      - label: OptionC
+        value: c
+      - label: OptionD
+        value: d
+    value: a
+    id: clear_text
   - type: button
     label: 清空
     onEvent:
       click:
         actions:
           - actionType: clear
-            componentId: clear-select
+            componentId: clear_text
 ```
 
 ### reset
 
 ```schema: scope="body"
 type: form
+debug: true
 body:
-  - type: select
-    name: select
-    label: 选项
-    id: reset-select
-    value: a
+  - name: select
+    type: select
+    label: select
     options:
-      - label: A
+      - label: OptionA
         value: a
-      - label: B
+      - label: OptionB
         value: b
+      - label: OptionC
+        value: c
+      - label: OptionD
+        value: d
+    value: a
+    id: reset_text
   - type: button
     label: 重置
     onEvent:
       click:
         actions:
           - actionType: reset
-            componentId: reset-select
+            componentId: reset_text
 ```
 
 ### 刷新数据源 reload
@@ -1307,43 +1324,70 @@ body:
 ```schema: scope="body"
 type: form
 body:
-  - type: select
-    name: select
-    label: 选项
-    id: reload-select
-    source: /api/mock2/form/getOptions
-  - type: button
-    label: 刷新
+  - type: control
+    label: 点击刷新
+    mode: horizontal
+    body:
+      - type: action
+        label: 点击刷新Select数据源
+        level: primary
+        className: mb-2
+        onEvent:
+          click:
+            actions:
+              - componentId: select_reload
+                actionType: reload
+            debounce:
+              wait: 200
+  - name: watchField
+    type: input-text
+    label: 监听字段刷新
+    mode: horizontal
+    placeholder: 输入内容刷新Select数据源
     onEvent:
-      click:
+      change:
         actions:
-          - actionType: reload
-            componentId: reload-select
+          - componentId: select_reload
+            actionType: reload
+        debounce:
+          wait: 250
+  - label: Select
+    type: select
+    name: select
+    id: select_reload
+    mode: horizontal
+    source: /api/mock2/form/getOptions?waitSeconds=3
+    multiple: true
+    clearable: true
 ```
 
 ### setValue
 
 ```schema: scope="body"
 type: form
+debug: true
 body:
-  - type: select
-    name: select
-    label: 选项
-    id: set-select
+  - name: select
+    type: select
+    label: select
     options:
-      - label: A
+      - label: OptionA
         value: a
-      - label: B
+      - label: OptionB
         value: b
-      - label: C
+      - label: OptionC
         value: c
+      - label: OptionD
+        value: d
+    value: a
+    id: setvalue_text
   - type: button
-    label: 设为 B
+    label: 赋值
     onEvent:
       click:
         actions:
           - actionType: setValue
-            componentId: set-select
+            componentId: setvalue_text
             args:
               value: b
 ```

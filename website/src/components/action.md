@@ -198,6 +198,35 @@ feedback:
   body: ${id} 已操作成功
 ```
 
+### 请求成功后，刷新目标组件
+
+```schema
+type: page
+body:
+  - type: button
+    label: ajax 请求
+    actionType: ajax
+    api: /api/mock2/form/saveForm
+    reload: crud
+  - type: divider
+  - type: crud
+    name: crud
+    api: /api/mock2/sample?waitSeconds=1
+    columns:
+      - name: id
+        label: ID
+      - name: engine
+        label: Rendering engine
+      - name: browser
+        label: Browser
+      - name: platform
+        label: Platform(s)
+      - name: version
+        label: Engine version
+      - name: grade
+        label: CSS grade
+```
+
 ### 自定义 toast 文字
 
 可以通过配置 `messages`，自定义接口返回 toast 信息。接口返回了 `msg` 时优先用接口文案。
@@ -221,12 +250,18 @@ label: 下载
 type: action
 actionType: download
 api: /api/download
-downloadFileName: download.pdf
 ```
 
 ## 保存到本地
 
 `actionType: saveAs` 不走 `env.fetcher`，按 url 拉文件并触发下载，不支持 POST。默认取 url 里的文件名，也可用 `fileName`。
+
+```schema: scope="body"
+label: 保存
+type: action
+actionType: saveAs
+api: /api/download
+```
 
 ```schema: scope="body"
 label: 保存
@@ -241,11 +276,20 @@ api: /api/download
 `countDown` 单位秒。点过之后禁用，并用 `countDownTpl` 显示剩余时间（`${timeLeft}`）。多个倒计时请写全局唯一的 `name` 或 `id`，结束时间会记到 `localStorage`。
 
 ```schema: scope="body"
-type: button
-name: countdown1
-label: 发送验证码
-countDown: 60
-countDownTpl: ${timeLeft} 秒后重发
+type: form
+body:
+  - name: phone
+    type: input-text
+    required: true
+    label: 手机号
+    addOn:
+      name: countdown1
+      label: 发送验证码
+      type: button
+      countDown: 60
+      countDownTpl: ${timeLeft} 秒后重发
+      actionType: ajax
+      api: /api/mock2/form/saveForm?phone=${phone}
 ```
 
 ## 跳转链接
@@ -272,7 +316,6 @@ type: button
 level: success
 actionType: url
 url: https://www.baidu.com
-blank: true
 ```
 
 ## 发送邮件
@@ -289,6 +332,21 @@ subject: 这是邮件主题
 body: 这是邮件正文
 ```
 
+### 异步获取数据
+
+```schema: scope="body"
+type: page
+initApi: /api/mock2/mail/mailInfo
+body:
+  label: 发送邮件
+  type: button
+  actionType: email
+  to: ${to}
+  cc: ${cc}
+  subject: ${subject}
+  body: ${body}
+```
+
 ## 弹框
 
 ```schema: scope="body"
@@ -298,7 +356,13 @@ level: primary
 actionType: dialog
 dialog:
   title: 表单设置
-  body: 这是个简单的弹框。
+  body:
+    type: form
+    api: /api/mock2/form/saveForm
+    body:
+      - type: input-text
+        name: text
+        label: 文本
 ```
 
 ## 抽屉
@@ -309,7 +373,13 @@ type: button
 actionType: drawer
 drawer:
   title: 表单设置
-  body: 抽屉内容
+  body:
+    type: form
+    api: /api/mock2/form/saveForm?waitSeconds=1
+    body:
+      - type: input-text
+        name: text
+        label: 文本
 ```
 
 ### 按名字关闭祖先浮层
@@ -423,6 +493,57 @@ content: <a href='https://example.com/vamis'>link</a> <b>bold</b>
 
 ## 组件特有的行为类型
 
+### 校验表单
+
+```schema: scope="body"
+type: button
+label: 打开弹窗表单
+level: primary
+actionType: dialog
+dialog:
+  type: dialog
+  title: 系统提示
+  closeOnEsc: true
+  body:
+    - type: form
+      title: 表单
+      api: /api/mock2/form/saveForm
+      body:
+        - label: 字段a
+          type: input-text
+          name: a
+          required: true
+        - name: b
+          label: 字段b
+          type: input-text
+          validations:
+            minimum: 1
+            isNumeric: true
+            isInt: true
+          required: false
+        - name: c
+          label: 字段c
+          type: input-text
+        - name: d
+          label: 字段d
+          type: input-text
+          required: true
+  actions:
+    - type: submit
+      label: 提交-校验字段b
+      actionType: submit
+      required:
+        - b
+      level: info
+    - type: submit
+      label: 提交-校验字段b, c
+      actionType: submit
+      required:
+        - b
+        - c
+      level: info
+```
+
 ### 重置 / 清空表单
 
 `type: reset` 还原初始值。`actionType: clear` 清空字段（不一定等于初始值）。`reset-and-submit` / `clear-and-submit` 先还原或清空再提交。
@@ -433,11 +554,16 @@ api: /api/mock2/form/saveForm
 body:
   - type: input-text
     name: username
+    placeholder: 请输入用户名
     label: 用户名
     value: rick
-  - type: input-text
+  - type: input-password
     name: password
     label: 密码
+    placeholder: 请输入密码
+  - type: checkbox
+    name: rememberMe
+    option: 记住登录
 actions:
   - type: button
     actionType: clear
@@ -451,23 +577,81 @@ actions:
 
 `required: ['b']` 写在提交按钮上时，会先把这些字段当必填再跑表单固有校验。
 
+### 重置表单
+
+```schema: scope="body"
+type: form
+api: /api/mock2/form/saveForm
+body:
+  - type: input-text
+    name: username
+    placeholder: 请输入用户名
+    label: 用户名
+  - type: input-password
+    name: password
+    label: 密码
+    placeholder: 请输入密码
+  - type: checkbox
+    name: rememberMe
+    option: 记住登录
+actions:
+  - type: reset
+    label: 重置
+  - type: submit
+    label: 提交
+    level: primary
+```
+
 ## 自定义点击事件
 
 `onClick` 字符串只在 `env.trusted`（Playground 文档预览默认开）时编译成函数，参数是 `event` 和 `props`。返回 `false` 会阻止后续 `actionType`。可用 `props.formStore.setValues()` 改表单。
 
 ```schema: scope="body"
+label: 点击
+type: button
+onClick: alert('点击了按钮'); console.log(props);
+```
+
+```schema: scope="body"
+label: 点击
+type: button
+onClick: "props.onAction(event, {actionType:'dialog', dialog: {title: '弹框', body: '这是代码调用的弹框'}})"
+```
+
+```schema: scope="body"
+label: 弹框
+type: button
+actionType: dialog
+onClick: alert('点击按钮');
+dialog:
+  title: 弹框
+  body: 这是个简单的弹框。
+```
+
+```schema: scope="body"
+label: 弹框
+type: button
+actionType: dialog
+onClick: alert('点击按钮'); return false;
+dialog:
+  title: 弹框
+  body: 这是个简单的弹框。
+```
+
+```schema: scope="body"
 type: form
-wrapWithPanel: false
+api: /api/mock2/form/saveForm
 body:
   - type: input-text
     name: name
-    label: 姓名
+    label: 姓名：
   - type: input-text
     name: email
-    label: 邮箱
-  - type: button
-    label: 修改姓名
-    onClick: "props.formStore.setValues({name: 'vamis', email: 'vamis@example.com'});"
+    label: 邮箱：
+  - label: 修改姓名
+    name: name
+    type: button
+    onClick: "props.formStore.setValues({name: 'vamis', email: 'vamis@baidu.com'});"
 ```
 
 ## 全局键盘快捷键触发
@@ -491,21 +675,21 @@ action 还可以使用 `body` 来渲染其他组件，让那些不支持行为�
 ```schema: scope="body" height="280"
 - type: action
   body:
-    type: color
-    value: '#108cee'
+    - type: color
+      value: "#108cee"
   actionType: dialog
   dialog:
     title: 弹框
     body: 这是个简单的弹框。
 - type: action
+  body:
+    type: image
+    src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
   tooltip: 点击会有弹框
   actionType: dialog
   dialog:
     title: 弹框
     body: 这是个简单的弹框。
-  body:
-    type: image
-    src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
 ```
 
 在这种模式下不支持按钮的各种配置项，比如 `label`、`size`、`icon` 等，因为它只作为容器组件，没有展现。

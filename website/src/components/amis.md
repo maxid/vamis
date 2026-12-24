@@ -18,13 +18,10 @@ outline: deep
 ## 基本使用
 
 ```schema: scope="body"
-{
-  "type": "amis",
-  "schema": {
-    "type": "tpl",
-    "tpl": "内嵌渲染"
-  }
-}
+type: vamis
+schema:
+  type: tpl
+  tpl: vamis render
 ```
 
 ## 通过 name 绑定动态数据
@@ -32,36 +29,24 @@ outline: deep
 `name` 从数据域取同一份配置，下面用 `editor` 编辑 JSON，右侧 `type: amis` 使用同一个 `name`，输入后（表单默认 250ms lazy 提交）实时重渲染。
 
 ```schema: scope="body"
-{
-  "type": "form",
-  "api": "/api/mock2/form/saveForm",
-  "title": "实时测试内嵌渲染效果",
-  "body": [
-    {
-      "type": "group",
-      "body": [
-        {
-          "type": "editor",
-          "name": "vamis",
-          "language": "json",
-          "value": {
-            "label": "弹框",
-            "type": "button",
-            "actionType": "dialog",
-            "dialog": {
-              "title": "弹框",
-              "body": "这是个简单的弹框。"
-            }
-          }
-        },
-        {
-          "type": "amis",
-          "name": "vamis"
-        }
-      ]
-    }
-  ]
-}
+type: form
+api: /api/mock2/form/saveForm
+title: 实时测试 vamis 渲染效果
+body:
+  - type: group
+    body:
+      - type: editor
+        name: vamis
+        language: json
+        value:
+          label: 弹框
+          type: button
+          actionType: dialog
+          dialog:
+            title: 弹框
+            body: 这是个简单的弹框。
+      - type: vamis
+        name: vamis
 ```
 
 编辑成合法 JSON 后会立刻渲染新配置；删成非法 JSON 时内层清空，同时 `console.warn` 与宿主 `env.onDiagnostic` 给出「内嵌 schema JSON 解析失败」诊断（`path` 为 `name`）。
@@ -81,15 +66,11 @@ value: "{not-json"
 通过设置 props 向下传递，这个 props 会作为默认值。
 
 ```schema: scope="body"
-{
-  "type": "amis",
-  "props": {
-    "tpl": "内嵌渲染"
-  },
-  "value": {
-    "type": "tpl"
-  }
-}
+type: vamis
+props:
+  tpl: vamis render
+value:
+  type: tpl
 ```
 
 ## 属性表

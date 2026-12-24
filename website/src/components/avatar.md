@@ -70,17 +70,14 @@ body:
 可以通过 `shape` 改成方形或圆角形。默认 `circle`。
 
 ```schema: scope="body"
-type: container
-bodyClassName: flex flex-wrap items-center
-body:
-  - type: avatar
-    shape: square
-    text: AM
-  - type: avatar
-    shape: rounded
-    text: AM
-    style:
-      marginLeft: 10px
+- type: avatar
+  shape: square
+  text: AM
+- type: avatar
+  shape: rounded
+  text: AM
+  style:
+    marginLeft: 10px
 ```
 
 ## 大小
@@ -88,26 +85,23 @@ body:
 源码默认 40px（`default` / `normal` / 空）。`small` 32px，`large` 48px，也可写数字。
 
 ```schema: scope="body"
-type: container
-bodyClassName: flex flex-wrap items-center
-body:
-  - type: avatar
-    size: large
-    icon: fa fa-user
-  - type: avatar
-    size: default
-    icon: fa fa-user
-  - type: avatar
-    size: small
-    icon: fa fa-user
-  - type: avatar
-    size: 60
-    src: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
-  - type: avatar
-    src: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
-  - type: avatar
-    size: 20
-    src: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
+- type: avatar
+  size: large
+  icon: fa fa-user
+- type: avatar
+  size: default
+  icon: fa fa-user
+- type: avatar
+  size: small
+  icon: fa fa-user
+- type: avatar
+  size: 60
+  src: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
+- type: avatar
+  src: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
+- type: avatar
+  size: 20
+  src: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
 ```
 
 ## 控制字符类型距离左右两侧边界单位像素
@@ -115,15 +109,12 @@ body:
 通过 `gap` 控制文字距左右边界的像素。文字超出时按 `(宽 − 2×gap) / 文字宽` 缩放，不是加内边距。
 
 ```schema: scope="body"
-type: container
-bodyClassName: flex flex-wrap items-center
-body:
-  - type: avatar
-    text: ejson
-    gap: 2
-  - type: avatar
-    text: ejson
-    gap: 7
+- type: avatar
+  text: ejson
+  gap: 2
+- type: avatar
+  text: ejson
+  gap: 7
 ```
 
 ## 图片拉伸方式
@@ -131,24 +122,21 @@ body:
 通过 `fit` 控制图片拉伸方式，默认是 `cover`。
 
 ```schema: scope="body"
-type: container
-bodyClassName: flex flex-wrap items-center
-body:
-  - type: avatar
-    fit: cover
-    src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
-  - type: avatar
-    fit: fill
-    src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
-  - type: avatar
-    fit: contain
-    src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
-  - type: avatar
-    fit: none
-    src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
-  - type: avatar
-    fit: scale-down
-    src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
+- type: avatar
+  fit: cover
+  src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
+- type: avatar
+  fit: fill
+  src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
+- type: avatar
+  fit: contain
+  src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
+- type: avatar
+  fit: none
+  src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
+- type: avatar
+  fit: scale-down
+  src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
 ```
 
 ## 控制图片是否允许拖动
@@ -156,17 +144,14 @@ body:
 通过 `draggable` 控制图片是否允许拖动。
 
 ```schema: scope="body"
-type: container
-bodyClassName: flex flex-wrap items-center
-body:
-  - type: avatar
-    fit: cover
-    src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
-    draggable: false
-  - type: avatar
-    fit: cover
-    src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
-    draggable: true
+- type: avatar
+  fit: cover
+  src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
+  draggable: false
+- type: avatar
+  fit: cover
+  src: https://suda.cdn.bcebos.com/images/amis/plumeria.jpeg
+  draggable: true
 ```
 
 ## 图片加载失败后，通过 onError 控制是否进行 text、icon 置换

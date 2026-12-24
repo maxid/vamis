@@ -687,10 +687,10 @@ body:
     name: select
     creatable: true
     addControls:
-      - type: input-text
+      - type: text
         name: label
         label: 选项标题
-      - type: input-text
+      - type: text
         name: value
         label: 选项值
     options:
@@ -714,8 +714,35 @@ body:
   - label: 选项
     type: select
     name: select
-    creatable: true
     addApi: /api/mock2/form/saveForm
+    options:
+      - label: A
+        value: a
+      - label: B
+        value: b
+      - label: C
+        value: c
+```
+
+### 配置新增弹框其它属性
+
+```schema: scope="body"
+type: form
+debug: true
+body:
+  - label: 选项
+    type: select
+    name: select
+    creatable: true
+    addDialog:
+      size: lg
+    addControls:
+      - type: text
+        name: label
+        label: 选项标题
+      - type: text
+        name: value
+        label: 选项值
     options:
       - label: A
         value: a
@@ -786,10 +813,10 @@ body:
     name: select
     editable: true
     editControls:
-      - type: input-text
+      - type: text
         name: label
         label: 选项标题
-      - type: input-text
+      - type: text
         name: value
         label: 选项值
     options:
@@ -840,10 +867,10 @@ body:
     editDialog:
       size: lg
     editControls:
-      - type: input-text
+      - type: text
         name: label
         label: 选项标题
-      - type: input-text
+      - type: text
         name: value
         label: 选项值
     options:
@@ -884,6 +911,7 @@ body:
 
 ```schema: scope="body"
 type: form
+debug: true
 body:
   - label: 选项
     type: select
@@ -908,6 +936,8 @@ body:
 type: form
 api: /api/mock2/form/saveForm
 debug: true
+debugConfig:
+  levelExpand: 2
 body:
   - type: select
     label: autoFill触发器
@@ -980,6 +1010,7 @@ body:
 ```schema: scope="body"
 type: form
 api: /api/mock2/form/saveForm
+debug: true
 body:
   - type: select
     label: 虚拟列表选择

@@ -51,59 +51,33 @@ outline: deep
 `buttons[].children` 做分组。`visible: false` 的项不出现。
 
 ```schema: scope="body"
-{
-    "type": "dropdown-button",
-    "label": "下拉菜单",
-    "buttons": [
-        {
-            "label": "RD",
-            "icon": "fa fa-user",
-            "children": [
-                {
-                    "type": "button",
-                    "label": "前端FE"
-                },
-                {
-                    "type": "button",
-                    "label": "后端RD"
-                }
-            ]
-        },
-        {
-            "label": "QA",
-            "icon": "fa fa-user",
-            "children": [
-                {
-                    "type": "button",
-                    "label": "测试QA",
-                },
-                {
-                    "type": "button",
-                    "label": "交付测试DQA",
-                    "disabled": true
-                },
-                {
-                    "type": "divider"
-                }
-            ]
-        },
-        {
-            "label": "Manager",
-            "icon": "fa fa-user",
-            "children": [
-                {
-                    "type": "button",
-                    "label": "项目经理PM"
-                },
-                {
-                    "type": "button",
-                    "label": "项目管理中心PMO",
-                    "visible": false
-                }
-            ]
-        }
-    ]
-}
+type: dropdown-button
+label: 下拉菜单
+buttons:
+  - label: RD
+    icon: fa fa-user
+    children:
+      - type: button
+        label: 前端FE
+      - type: button
+        label: 后端RD
+  - label: QA
+    icon: fa fa-user
+    children:
+      - type: button
+        label: 测试QA
+      - type: button
+        label: 交付测试DQA
+        disabled: true
+      - type: divider
+  - label: Manager
+    icon: fa fa-user
+    children:
+      - type: button
+        label: 项目经理PM
+      - type: button
+        label: 项目管理中心PMO
+        visible: false
 ```
 
 ## 关闭下拉菜单

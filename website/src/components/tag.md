@@ -233,7 +233,7 @@ onEvent:
       - actionType: toast
         args:
           msgType: info
-          msg: "close ${event.data.label}"
+          msg: close ${event.context.nativeEvent.label}
 ```
 
 ## 动作表

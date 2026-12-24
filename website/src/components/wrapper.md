@@ -51,23 +51,16 @@ className: b
 也可以写对象，值里再插变量：
 
 ```schema
-{
-  "type": "page",
-  "data": {
-    "color": "#aaa"
-  },
-  "body": [
-    {
-      "type": "wrapper",
-      "body": "内容字号",
-      "className": "b",
-      "style": {
-        "color": "${color}",
-        "fontSize": "30px"
-      }
-    }
-  ]
-}
+type: page
+data:
+  color: "#aaa"
+body:
+  - type: wrapper
+    body: 内容
+    className: b
+    style:
+      color: ${color}
+      fontSize: 30px
 ```
 
 ## 不同内边距

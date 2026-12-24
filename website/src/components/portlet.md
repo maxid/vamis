@@ -55,18 +55,12 @@ body:
 `style` 打在 Portlet 根（同 Amis `.Portlet`，支持对象 / 字符串表达式）。只有一项时标题没有选中态（无激活下划线）。对照示例 `borderColor: "#333"` 生效。
 
 ```schema: scope="body"
-{
-    "type": "portlet",
-    "style": {
-        "borderColor": "#333"
-    },
-    "tabs": [
-        {
-            "title": "Tab 1",
-            "tab": "Content 1 style"
-        }
-    ]
-}
+type: portlet
+style:
+  borderColor: "#333"
+tabs:
+  - title: Tab 1
+    tab: Content 1
 ```
 
 ## 去掉分隔线
@@ -74,16 +68,11 @@ body:
 默认头部有底部分隔线。`"divider": false` 去掉导航底线与激活下划线（按 Amis 文档与 `.Portlet-tab.no-divider` 的意图；Amis 6.13.0 运行时因选择器仍是旧 `.Tabs-links` 未能生效，见差异表）。
 
 ```schema: scope="body"
-{
-    "type": "portlet",
-    "divider": false,
-    "tabs": [
-        {
-            "title": "标题",
-            "tab": "Content 1 nodiv"
-        }
-    ]
-}
+type: portlet
+divider: false
+tabs:
+  - title: 标题
+    tab: Content 1
 ```
 
 ## 配置工具栏

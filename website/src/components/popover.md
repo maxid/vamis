@@ -50,15 +50,15 @@ columns:
 - type: service
   api: /api/mock2/sample?perPage=5
   body:
-    type: list
-    source: $rows
-    listItem:
-      body:
-        - type: hbox
-          columns:
-            - label: Engine
-              name: engine
-              popOver: 弹出内容
+    - type: list
+      source: $rows
+      listItem:
+        body:
+          - type: hbox
+            columns:
+              - label: Engine
+                name: engine
+                popOver: 弹出内容
 - type: service
   api: /api/mock2/sample?perPage=5
   body:

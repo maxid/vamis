@@ -18,32 +18,20 @@ outline: deep
 未写宽度时水平均分。列可以是其它渲染器，也可以直接写字符串。
 
 ```schema: scope="body"
-[
-    {
-        "type": "hbox",
-        "columns": [
-            {
-                "type": "plain",
-                "text": "Col A",
-                "columnClassName": "bg-green-300"
-            },
-            "Col B"
-        ]
-    },
-    {
-        "type": "hbox",
-        "className": "m-t",
-        "columns": [
-            {
-                "type": "plain",
-                "text": "固定宽",
-                "width": 120,
-                "columnClassName": "bg-blue-300"
-            },
-            "..."
-        ]
-    }
-]
+- type: hbox
+  className: b-a bg-dark lter
+  columns:
+    - type: plain
+      text: Col A
+      columnClassName: wrapper-xs b-r
+    - Col B
+- type: hbox
+  className: b-a m-t bg-dark lter
+  columns:
+    - type: plain
+      text: w-md
+      columnClassName: w-md wrapper-xs bg-primary b-r
+    - ...
 ```
 
 点「编辑 Schema」可切 JSON。

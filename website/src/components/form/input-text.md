@@ -34,12 +34,12 @@ body:
     type: input-text
     label: 半边框
     borderMode: half
-    inputControlClassName: bg-muted
+    inputControlClassName: bg-gray-100
   - name: text-no-border
     type: input-text
     label: 无边框
     borderMode: none
-    nativeInputClassName: focus:text-primary
+    nativeInputClassName: focus:text-indigo-700
 ```
 
 ## 不同类型

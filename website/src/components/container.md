@@ -105,23 +105,15 @@ body: 这里是容器内容区
 ### click
 
 ```schema: scope="body"
-{
-  "type": "container",
-  "body": "这里是容器内容区",
-  "onEvent": {
-    "click": {
-      "actions": [
-        {
-          "actionType": "toast",
-          "args": {
-            "msgType": "info",
-            "msg": "${event.context.nativeEvent.type} / ${__rendererData|json}"
-          }
-        }
-      ]
-    }
-  }
-}
+type: container
+body: 这里是容器内容区
+onEvent:
+  click:
+    actions:
+      - actionType: toast
+        args:
+          msgType: info
+          msg: ${event.context.nativeEvent.type}
 ```
 
 ### mouseenter

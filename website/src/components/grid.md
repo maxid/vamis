@@ -98,31 +98,18 @@ columns:
 通过 `md` 设置中等宽度（≥768px）下的占比，1–12 或 `auto`。`xs` / `sm` / `lg` 同样。窄屏未写 `xs` 时列会叠起来。
 
 ```schema: scope="body"
-{
-    "type": "grid",
-    "columns": [
-        {
-            "md": 3,
-            "columnClassName": "bg-green-300",
-            "body": [
-                {
-                    "type": "plain",
-                    "text": "md: 3"
-                }
-            ]
-        },
-        {
-            "md": 9,
-            "columnClassName": "bg-blue-300",
-            "body": [
-                {
-                    "type": "plain",
-                    "text": "md: 9"
-                }
-            ]
-        }
-    ]
-}
+- type: grid
+  className: b-a bg-dark lter
+  columns:
+    - md: 0
+      body:
+        - type: plain
+          text: "md: 3"
+          className: b-r
+    - md: 9
+      body:
+        - type: plain
+          text: "md: 9"
 ```
 
 ## 列内表单模式
