@@ -23,6 +23,7 @@ export function createEventDebounce(config: EventDebounceConfig) {
     maxTimer = undefined
     active = false
     calls = 0
+    latest = async () => {}
   }
 
   async function fire() {
@@ -40,9 +41,9 @@ export function createEventDebounce(config: EventDebounceConfig) {
       active = true
       calls += 1
       if (timer) clearTimeout(timer)
-      if (leadNow) await callback()
       if (trailing) timer = setTimeout(() => void fire(), wait)
       else timer = setTimeout(() => clear(), wait)
+      if (leadNow) await callback()
     },
     cancel: clear,
   }

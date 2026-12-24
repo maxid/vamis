@@ -142,6 +142,7 @@ const childScope = shallowRef<Scope | null>(null)
 watch(
   () => [needsChildScope.value, scopeMode.value] as const,
   () => {
+    childScope.value?.dispose()
     if (!needsChildScope.value) {
       childScope.value = null
       return
@@ -298,6 +299,7 @@ let unlistenBroadcasts: Array<() => void> = []
 watch(
   () => normalized.value?.onEvent,
   (listeners) => {
+    if (normalized.value) cancelEventDebounce(normalized.value)
     for (const unlisten of unlistenBroadcasts) unlisten()
     unlistenBroadcasts = []
     if (!listeners || !env.bus) return
@@ -322,6 +324,8 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => {
+  childScope.value?.dispose()
+  childScope.value = null
   if (normalized.value) cancelEventDebounce(normalized.value)
   for (const unlisten of unlistenBroadcasts) unlisten()
   unlistenBroadcasts = []
@@ -370,8 +374,9 @@ watch(
 onBeforeUnmount(() => {
   unregisterDebugNode(debugNodeId)
 })
-watch(normalized, () => {
+watch(normalized, (next, previous) => {
   renderError.value = ''
+  if (previous && previous !== next) cancelEventDebounce(previous)
 })
 onErrorCaptured((error) => {
   renderError.value = error instanceof Error ? error.message : String(error)
