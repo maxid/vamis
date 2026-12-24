@@ -92,6 +92,8 @@ describe('data-tooltip UI', () => {
       return next!
     })
     expect(close.closest('[data-vamis-overlay-owner]')).not.toBeNull()
+    expect(document.activeElement).not.toBe(close)
+    expect(document.querySelector('.vamis-tooltip-attr-host .vamis-tooltip')).toBeNull()
 
     close.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
     const tooltip = await vi.waitFor(() => {

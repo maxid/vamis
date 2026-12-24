@@ -84,6 +84,7 @@ flowchart LR
 
 **最近交付**
 
+- **弹框关闭钮不再默认弹出「关闭」（2026-12-24）**：打开 Dialog 时焦点落到关闭钮，`DataTooltipHost` 在 `focusin` 立刻显示 tooltip。`DialogContent` 的 `openAutoFocus` 改为聚焦弹层容器，悬停关闭钮才出「关闭」。`pnpm typecheck` 0。
 - **Page aside 拖宽手柄回到侧栏内侧（2026-12-24）**：`.vamis-page__resizor` 自己是 `writing-mode: vertical-lr`，`inset-inline-end` 被映射成底边，手柄掉到侧栏左缘。已改回物理 `right` / `left`（左栏贴右、右栏贴左，各偏出 6px），对齐 Amis `_page.scss`。未写 `asideMaxWidth` 时上限改回 Amis 源码 350。`pnpm typecheck` 0。
 - **文档无 type 的 Page 围栏不再显示 missing type（2026-12-24）**：Amis `html` 示例根 schema 只有 `body`、没有 `type`。`applySchemaScope` 现把这类对象补成 `type: page`，不再套一层导致「未知类型：(missing type)」。文档站 240 页扫过，已无 `missing type`；`html` 活示例恢复「支持 Html」。`pnpm typecheck` 0。
 - **Code 语言设置示例补上 `type: code`（2026-12-24）**：`website/src/components/code.md`「语言设置」「最大高度」围栏原先 `scope="body"` 再套无 type 的 `body:`，预览包装后变成缺 type 节点，页面显示「未知类型：(missing type)」。已改成与同页其它示例一样的 `type: code`。
@@ -885,7 +886,7 @@ flowchart LR
 
 按「契约先于组件数量」排序。已完成的从本段划到「最近交付」。**不要**每刀把同一句进度复制进 0a / 1 / 1a / 3。收工三档见 `.cursor/rules/update-progress.mdc`；`pnpm typecheck` 仍须为 0。
 
-**下一刀**：Page aside 拖宽手柄已回到侧栏内侧。其余仍按原计划：低覆盖数据展示 / 重型输入控件批待验收；不主动做 CRUD。
+**下一刀**：弹框关闭钮 tooltip 已不再默认显示。其余仍按原计划：低覆盖数据展示 / 重型输入控件批待验收；不主动做 CRUD。
 
 0. **样式系统统一 · 皮肤迁出模板（已完）**：第十二刀已把 Dialog / Drawer / DiffEditor / InputColor / InputSignature / Shape 收掉。模板 Tailwind 字号 **0**，语义色 **1**（Progress 脚本里的 Amis `bg-primary` map 键，永远不迁）。`SelectItem` 里 lucide `Check` 仍是 shadcn 原语内部，不进渲染器守卫。TreeSelect 下拉已走 Overlay；NestedSelect 仍可能是 `absolute`，要对齐 Amis Overlay 另刀。评分仍用字符 ★，没换成 Amis SVG。
 0a. **文档主线**：Concepts / Start / Types / Extend 的主路径与活示例均已完成；Definitions `$ref` 已落地。Dialog / Select / TreeSelect / InputTree / Transfer / InputNumber / Static 均已按 Amis 完成 100% 收口。Picker 默认弹框已由 CRUD list 承载，trigger、已有值回填、选中行、`modalMode: drawer`、`overflowConfig.maxTagCount`、`itemClearable`、`pickerSchema` 对象值、数据链 source、change / itemClick、`pickerSchema.mode: table` 的 children 行树、`mode: cards` host 回写均已对齐，CRUD `columns-toggler` 显隐也已接，树表 375 / 深色已核；文档主 TOC 与 Amis 同序。Form `validate` / `validateFormItem` / `clearError`、`columnCount`、内联布局、表单级 `labelWidth`、`interval` / `initAsyncApi` / `asyncApi` / `asyncApiFinished`、`affixFooter`、`promptPageLeave`、`inheritData`、`closeDialogOnSubmit` 已接；`initApiFinished` / `asyncApiFinished` 的 payload 与活示例已按 Amis 源码收口。`mapping` / `link` 已 **100%**。`service` `dataProvider` 已接（**80%**；余 `ws` / jsonp / `js:`）。Combo 行域 scaffold / 嵌套校验 / 子项 api / 跨页拖拽 / `lazyLoad` / Tabs 全量挂载 / unique 远程已接（**79%**）。Form 异步自定义规则已接（**95%**）。InputTable 行内校验、编辑已有行确认、行级 API、公开动作、`perPage` 分页、扁平拖拽、表头列宽拖拽（thead stacking / 序号 50px / auto min-width 已修）、Combo 单元格走独立盒模型吃满列宽（内层 FormItem 保留 `--form-item-gap`）、确认态无 type 列走 PlainField、`copyable` / `showIndex` / 前端过滤排序、`childrenAddable` / 嵌套兄弟拖拽、`rowClick` 家族与 Table `deferApi` 已接（**79%**）。下一刀逐章节双站核 InputTable 文档，数清剩余可数缺口；未核完不进 80%。不主动做 CRUD。不把 Form 推到 100%。

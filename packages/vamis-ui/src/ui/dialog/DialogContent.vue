@@ -23,6 +23,16 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, "class", "showCloseButton", "overlayClass", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+
+function onOpenAutoFocus(event: Event) {
+  // 关闭钮是弹层里第一个可聚焦控件。默认焦点落上去时，DataTooltipHost 会立刻弹出「关闭」。
+  // 先拦住默认聚焦；Vue 转发后的 currentTarget 经常是 null，容器取 FocusScope 事件的 target。
+  event.preventDefault()
+  const root = event.target
+  if (!(root instanceof HTMLElement)) return
+  if (!root.hasAttribute("tabindex")) root.tabIndex = -1
+  root.focus()
+}
 </script>
 
 <template>
@@ -30,7 +40,9 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     <DialogOverlay :class="props.overlayClass" />
     <DialogContent
       data-slot="dialog-content"
+      tabindex="-1"
       v-bind="{ ...$attrs, ...forwarded }"
+      @open-auto-focus="onOpenAutoFocus"
       :class="
         cn(
           'bg-card text-card-foreground fixed top-[60px] left-[50%] z-50 flex w-full translate-x-[-50%] flex-col gap-0 overflow-visible rounded-[6px] border p-0 shadow-none',
