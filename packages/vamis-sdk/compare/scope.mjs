@@ -34,18 +34,29 @@ const SCOPES = {
   'form-item2': (inner) => SCOPES['form-item'](inner),
 }
 
+function isUntypedPage(node) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return false
+  if (typeof node.type === 'string' && node.type) return false
+  return node.body !== undefined || node.title !== undefined || node.aside !== undefined || node.toolbar !== undefined
+}
+
+function asPage(node) {
+  return isUntypedPage(node) ? { type: 'page', ...node } : node
+}
+
 function isPageLike(node) {
   if (!node || typeof node !== 'object' || Array.isArray(node)) return false
   if (node.type === 'page' || node.type === 'app') return true
   if (typeof node.apiVersion === 'string' && node.spec) return true
-  return false
+  return isUntypedPage(node)
 }
 
 export function applySchemaScope(node, scope) {
-  if (scope === 'none') return node
-  if (isPageLike(node)) return node
+  const page = asPage(node)
+  if (scope === 'none') return page
+  if (isPageLike(page)) return page
   const wrap = SCOPES[scope || 'body']
-  return wrap ? wrap(node) : node
+  return wrap ? wrap(page) : page
 }
 
 export function parseSchemaFenceMeta(info) {

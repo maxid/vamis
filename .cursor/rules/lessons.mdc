@@ -566,8 +566,8 @@ alwaysApply: true
 
 ### 文档活示例默认套 page，认 scope=page
 - 踩过：Amis 围栏 `scope="body"` / `scope="page"` 都是 `{ type: page, body }`；`Play.jsx` 漏了 `page` 这档。Vamis `SchemaPreview` 只在围栏写了已知 scope 才包，对照 harvest 却会包，缺 Page 槽的示例盒模型 / padding / 数据域会对不上。编辑 Schema 若只绑围栏原文，JSON Tab 看不到 `type: page`。套 page 后还留预览壳 `p-5`，和 Page 12px 叠成 32px。
-- 稳定做法：`applySchemaScope` 把 `page` 当 `body` 别名；未写 scope 且不是 page/IR 就套 `{ type: page, body }`；`scope=none` 才不包。对齐 Amis `buildSchema`：包装后的树 `formatSchemaAs` 进编辑缓冲（`scopeAuthoringText`），围栏 markdown 仍是片段、不要回写。playground 与 compare `scope.mjs` 同口径。桌面预览壳 padding **0**（Amis `.Playgroud-preview`），页边距只留 Page `--page-body-padding` 12px；不要再叠 `p-5`。
-- 触及：文档预览 对照 编辑 Schema
+- 稳定做法：`applySchemaScope` 把 `page` 当 `body` 别名；未写 scope 且不是 page/IR 就套 `{ type: page, body }`；`scope=none` 才不包。对齐 Amis `buildSchema`：包装后的树 `formatSchemaAs` 进编辑缓冲（`scopeAuthoringText`），围栏 markdown 仍是片段、不要回写。playground 与 compare `scope.mjs` 同口径。桌面预览壳 padding **0**（Amis `.Playgroud-preview`），页边距只留 Page `--page-body-padding` 12px；不要再叠 `p-5`。Amis 文档还有根上只有 `body`、没有 `type` 的 Page 写法（`code` / `html`）：这种对象要补 `type: page`，不要再套一层，否则 Page body 变成无 type 节点，预览显示「未知类型：(missing type)」。
+- 触及：文档预览 对照 编辑 Schema `code` `html`
 - 规则：`playground/src/docs/schema-scope.ts`；Amis `examples/components/Play.jsx` `schemaCode`
 
 

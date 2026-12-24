@@ -57,6 +57,14 @@ describe('applySchemaScope', () => {
     const app = { type: 'app', pages: [] }
     expect(applySchemaScope(app)).toBe(app)
   })
+
+  it('treats untyped Amis page schemas as page instead of wrapping body again', () => {
+    const schema = { body: { type: 'html', html: '支持 Html' } }
+    const page = { type: 'page', body: { type: 'html', html: '支持 Html' } }
+    expect(applySchemaScope(schema)).toEqual(page)
+    expect(applySchemaScope(schema, 'body')).toEqual(page)
+    expect(applySchemaScope(schema, 'none')).toEqual(page)
+  })
 })
 
 describe('parseSchemaFenceMeta', () => {
