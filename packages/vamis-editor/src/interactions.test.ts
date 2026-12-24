@@ -169,17 +169,20 @@ describe('toolbar and context menu contracts', () => {
       'delete',
       'undo',
       'redo',
-      'insert',
       'replace',
     ])
     expect(menuItem(firstMenus, 'select').disabled).toBe(true)
     expect(menuItem(firstMenus, 'unselect').disabled).toBe(false)
     expect(menuItem(firstMenus, 'move-up').disabled).toBe(true)
     expect(menuItem(firstMenus, 'move-down').disabled).toBe(false)
-    expect(menuItem(firstMenus, 'paste-config').disabled).toBe(true)
-    expect(menuItem(firstMenus, 'insert').disabled).toBe(true)
+    expect(menuItem(firstMenus, 'paste-config').disabled).toBe(false)
+    expect(plainMenuItems(firstMenus).find((item) => item.id === 'insert')).toBeUndefined()
     expect(menuItem(firstMenus, 'replace').disabled).toBe(false)
-    expect(menuItem(firstMenus, 'replace').children?.length).toBeGreaterThan(0)
+    expect(menuItem(firstMenus, 'replace').children).toBeUndefined()
+
+    const schemaBeforePaste = JSON.parse(JSON.stringify(manager.value))
+    expect(() => menuItem(firstMenus, 'paste-config').onSelect?.()).not.toThrow()
+    expect(manager.value).toEqual(schemaBeforePaste)
 
     manager.setActiveId(last.id)
     manager.openContextMenu(last.id, '', { x: 300, y: 200 })
@@ -191,7 +194,10 @@ describe('toolbar and context menu contracts', () => {
     menuItem(lastMenus, 'copy-config').onSelect?.()
     expect(manager.hasClipboard).toBe(true)
     manager.openContextMenu(first.id, '', { x: 300, y: 200 })
-    expect(menuItem(manager.state.contextMenu!.menus, 'paste-config').disabled).toBe(false)
+    const pasteConfig = menuItem(manager.state.contextMenu!.menus, 'paste-config')
+    expect(pasteConfig.disabled).toBe(false)
+    pasteConfig.onSelect?.()
+    expect(manager.value.body.map((item) => item.name)).toEqual(['second', 'second'])
 
     manager.openContextMenu(String(manager.schema.$$id), '', { x: 300, y: 200 })
     const rootMenus = manager.state.contextMenu!.menus
@@ -200,7 +206,7 @@ describe('toolbar and context menu contracts', () => {
     expect(menuItem(rootMenus, 'replace').disabled).toBe(true)
   })
 
-  it('supports level selection chain, region/component submenus, replace and scaffold rebuild', () => {
+  it('supports level selection chain, region insert drawer requests, replace and scaffold rebuild', () => {
     const manager = createMenuManager()
     const leaf = manager.getNodeByPath('body.0')!
     const rootId = String(manager.schema.$$id)
@@ -215,24 +221,68 @@ describe('toolbar and context menu contracts', () => {
     const rootMenus = manager.state.contextMenu!.menus
     const insert = menuItem(rootMenus, 'insert')
     expect(insert.disabled).toBe(false)
+    expect(insert.onSelect).toBeUndefined()
     expect(insert.children?.map((entry) => (entry === '|' ? '|' : entry.label))).toEqual([
       '内容区',
       '底部区域',
     ])
     const footerRegion = insert.children![1] as ContextMenuItem
-    expect(footerRegion.children?.length).toBe(2)
-    const leafChoice = footerRegion.children![1] as ContextMenuItem
-    leafChoice.onSelect?.()
+    expect(footerRegion.children).toBeUndefined()
+    footerRegion.onSelect?.()
+    expect(manager.state.insertPanelRequest).toMatchObject({
+      mode: 'insert',
+      targetId: rootId,
+      region: 'footer',
+    })
+    expect(manager.state.contextMenu).toBeNull()
+
+    const tplRenderer = manager.state.availableRenderers.find((item) => item.rendererName === 'tpl')!
+    manager.addChild(rootId, 'footer', { type: 'tpl' }, undefined, tplRenderer)
     expect(manager.value.footer).toHaveLength(1)
     expect((manager.value.footer[0] as SchemaObject).type).toBe('tpl')
+    manager.closeInsertPanel()
+    expect(manager.state.insertPanelRequest).toBeNull()
+
+    class SingleBoxPlugin extends BasePlugin {
+      name = '单区容器'
+      rendererName = 'test-box'
+      scaffold = { type: 'test-box', body: [] }
+      regions = [{ key: 'body', label: '内容区' }]
+    }
+    const singleManager = new EditorManager(
+      { disableBultinPlugin: true, plugins: [BasicToolbarPlugin, SingleBoxPlugin, LeafPlugin] },
+      { type: 'test-box', body: [] },
+    )
+    const singleRootId = String(singleManager.schema.$$id)
+    singleManager.openContextMenu(singleRootId, '', { x: 10, y: 10 })
+    const singleInsert = menuItem(singleManager.state.contextMenu!.menus, 'insert')
+    expect(singleInsert.disabled).toBe(false)
+    expect(singleInsert.children).toBeUndefined()
+    singleInsert.onSelect?.()
+    expect(singleManager.state.insertPanelRequest).toMatchObject({
+      mode: 'insert',
+      targetId: singleRootId,
+      region: 'body',
+    })
 
     manager.openContextMenu(rootId, '', { x: 10, y: 10 })
+    expect(menuItem(manager.state.contextMenu!.menus, 'replace').disabled).toBe(true)
+
+    const freshLeaf = manager.getNodeByPath('body.0')!
+    manager.openContextMenu(freshLeaf.id, '', { x: 10, y: 10 })
     const replace = menuItem(manager.state.contextMenu!.menus, 'replace')
-    const replaceLeaf = replace.children!.find(
-      (entry) => entry !== '|' && entry.label === '测试输入',
-    ) as ContextMenuItem
-    replaceLeaf.onSelect?.()
-    expect(manager.value.type).toBe('tpl')
+    expect(replace.disabled).toBe(false)
+    expect(replace.children).toBeUndefined()
+    replace.onSelect?.()
+    expect(manager.state.subRendererPanelRequest).toMatchObject({
+      mode: 'replace',
+      originId: freshLeaf.id,
+      region: 'body',
+    })
+    expect(manager.state.insertPanelRequest).toBeNull()
+
+    expect(manager.replaceChild(freshLeaf.id, { type: 'tpl', tpl: '替换后' }, tplRenderer)).toBe(true)
+    expect((manager.value.body[0] as SchemaObject).tpl).toBe('替换后')
 
     manager.setSchema({ type: 'test-box', body: [], footer: [] })
     const boxId = String(manager.schema.$$id)

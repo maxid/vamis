@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { cloneSchema } from '@maxid-open/vamis-core'
 import { primaryRegionKey, type EditorManager, type EditorNode } from './manager'
-import type { ContextMenuEntry, SubRendererInfo, ToolbarItem } from './plugin'
+import type { ToolbarItem } from './plugin'
 import { computeToolbarPlacement, findEditorNodeElement } from './interactions'
 import EditorRendererIcon from './EditorRendererIcon.vue'
 
@@ -15,16 +14,13 @@ const props = defineProps<{
   insertRegion?: string
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   'update:insertRegion': [value: string]
 }>()
 
 const toolbarRef = ref<HTMLElement | null>(null)
 const moreButtonRef = ref<HTMLElement | null>(null)
 const visible = ref(false)
-const insertMode = ref<'' | 'before' | 'after'>('')
-const insertSearch = ref('')
-const insertTarget = ref<{ parentId: string; region: string; beforeId?: string } | null>(null)
 const position = reactive({
   left: 0,
   top: 0,
@@ -32,26 +28,9 @@ const position = reactive({
   placement: 'top' as 'top' | 'bottom',
 })
 
-const selectedRegions = computed(() =>
-  (props.node?.info?.regions || []).filter((region) => !region.hiddenOn?.(props.node?.schema || {})),
-)
 const iconToolbars = computed(() =>
   props.manager.state.toolbars.filter((item) => item.icon || item.iconSvg),
 )
-const extraToolbars = computed(() =>
-  props.manager.state.toolbars.filter((item) => !item.icon && !item.iconSvg),
-)
-const showRegionPicker = computed(() => selectedRegions.value.length > 1)
-const insertRenderers = computed(() => {
-  const query = insertSearch.value.trim().toLowerCase()
-  return props.manager.state.availableRenderers.filter((item) => {
-    if (item.isBaseComponent === false) return false
-    if (!query) return true
-    return `${item.name} ${item.type || item.rendererName || ''} ${item.searchKeywords || ''}`
-      .toLowerCase()
-      .includes(query)
-  })
-})
 
 const rootStyle = computed<Record<string, string>>(() => ({
   left: `${position.left}px`,
@@ -64,38 +43,6 @@ let rafId = 0
 let observer: ResizeObserver | null = null
 const observedElements = new Set<Element>()
 let frameWindow: Window | null = null
-let insertListening = false
-
-function closeInsertPicker() {
-  insertMode.value = ''
-  insertTarget.value = null
-}
-
-function onInsertDocPointer(event: PointerEvent) {
-  const root = toolbarRef.value
-  if (root && event.target && root.contains(event.target as Node)) return
-  closeInsertPicker()
-}
-
-function onInsertKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return
-  event.preventDefault()
-  event.stopPropagation()
-  closeInsertPicker()
-}
-
-function syncInsertListeners() {
-  const active = !!insertMode.value
-  if (active === insertListening) return
-  insertListening = active
-  if (active) {
-    document.addEventListener('pointerdown', onInsertDocPointer, true)
-    window.addEventListener('keydown', onInsertKeydown, true)
-  } else {
-    document.removeEventListener('pointerdown', onInsertDocPointer, true)
-    window.removeEventListener('keydown', onInsertKeydown, true)
-  }
-}
 
 function scheduleMeasure() {
   if (typeof window === 'undefined' || rafId) return
@@ -138,7 +85,6 @@ function measure() {
   const canvas = props.canvas
   if (!node || props.readonly || !canvas) {
     visible.value = false
-    closeInsertPicker()
     return
   }
 
@@ -175,7 +121,6 @@ function measure() {
   syncObserved([targetElement, canvas, iframe?.contentDocument?.body])
   if (!targetRect) {
     visible.value = false
-    closeInsertPicker()
     return
   }
 
@@ -203,46 +148,10 @@ function measure() {
     bounds,
   })
   visible.value = placement.visible
-  if (!placement.visible) closeInsertPicker()
   position.left = placement.left
   position.top = placement.top
   position.maxWidth = placement.maxWidth
   position.placement = placement.placement
-}
-
-function openInsertPicker(mode: 'before' | 'after') {
-  const node = props.node
-  const parent = node?.parent
-  if (!node || !parent || props.readonly) return
-  if (insertMode.value === mode) {
-    closeInsertPicker()
-    return
-  }
-  const region = node.region || primaryRegionKey(parent)
-  const siblings = Array.isArray(parent.schema[region]) ? (parent.schema[region] as Array<{ $$id?: string }>) : []
-  const index = siblings.findIndex((item) => item?.$$id === node.id)
-  const nextSibling = index >= 0 ? siblings[index + 1] : undefined
-  insertTarget.value = {
-    parentId: parent.id,
-    region,
-    beforeId: mode === 'before' ? node.id : nextSibling?.$$id,
-  }
-  insertSearch.value = ''
-  insertMode.value = mode
-  props.manager.closeContextMenu()
-}
-
-function chooseInsertRenderer(renderer: SubRendererInfo) {
-  const target = insertTarget.value
-  closeInsertPicker()
-  if (!target) return
-  const schema = cloneSchema(renderer.scaffold || { type: renderer.type || renderer.rendererName })
-  try {
-    props.manager.addChild(target.parentId, target.region, schema, target.beforeId, renderer)
-  } catch {
-    // 插入被 hook / accept 拒绝或目标失效时保持画布原状
-  }
-  nextTick(scheduleMeasure)
 }
 
 function runToolbar(item: ToolbarItem, event: MouseEvent) {
@@ -250,10 +159,23 @@ function runToolbar(item: ToolbarItem, event: MouseEvent) {
   event.preventDefault()
   if (item.disabled) return
   if (item.id === 'insert-before' || item.id === 'insert-after') {
-    openInsertPicker(item.id === 'insert-before' ? 'before' : 'after')
+    const node = props.node
+    const parent = node?.parent
+    if (!node || !parent || props.readonly) return
+    const region = node.region || primaryRegionKey(parent)
+    const siblings = Array.isArray(parent.schema[region])
+      ? (parent.schema[region] as Array<{ $$id?: string }>)
+      : []
+    const index = siblings.findIndex((entry) => entry?.$$id === node.id)
+    const nextSibling = index >= 0 ? siblings[index + 1] : undefined
+    props.manager.openSubRendererPanel({
+      mode: 'insert',
+      targetId: parent.id,
+      region,
+      beforeId: item.id === 'insert-before' ? node.id : nextSibling?.$$id,
+    })
     return
   }
-  closeInsertPicker()
   item.onClick?.(event)
   nextTick(scheduleMeasure)
 }
@@ -262,82 +184,22 @@ function openFullMenu() {
   const node = props.node
   const button = moreButtonRef.value
   if (!node || !button) return
-  closeInsertPicker()
   const rect = button.getBoundingClientRect()
-  props.manager.openContextMenu(node.id, props.insertRegion || node.region || '', {
+  props.manager.openContextMenu(node.id, '', {
     x: Math.max(8, rect.right - 158),
     y: rect.bottom + 4,
     clientX: rect.left + rect.width / 2,
     clientY: rect.bottom,
     target: button,
   })
-  const menu = props.manager.state.contextMenu
-  if (!menu) return
-
-  const prefix: ContextMenuEntry[] = []
-  if (showRegionPicker.value) {
-    prefix.push(
-      {
-        id: 'toolbar-insert-region',
-        label: '插入区域',
-        children: selectedRegions.value.map((region) => ({
-          id: `toolbar-insert-region-${region.key}`,
-          label: region.label,
-          onSelect: () => {
-            emit('update:insertRegion', region.key)
-            props.manager.closeContextMenu()
-          },
-        })),
-      },
-      '|',
-    )
-  }
-
-  const suffix: ContextMenuEntry[] = []
-  const nonEmptyRegions = selectedRegions.value.filter((region) => {
-    const value = node.schema[region.key]
-    return Array.isArray(value) && value.length > 0
-  })
-  if (nonEmptyRegions.length) {
-    suffix.push('|')
-    for (const region of nonEmptyRegions) {
-      suffix.push({
-        id: `clear-region-${region.key}`,
-        label: region.key === 'body' ? '清空容器' : `清空${region.label}`,
-        onSelect: () => {
-          props.manager.emptyRegion(node.id, region.key)
-          props.manager.closeContextMenu()
-        },
-      })
-    }
-  }
-  if (extraToolbars.value.length) {
-    suffix.push('|')
-    for (const item of extraToolbars.value) {
-      suffix.push({
-        id: item.id || `toolbar-extra-${item.label}`,
-        label: item.label || item.tooltip || item.id,
-        disabled: item.disabled,
-        onSelect: () => {
-          item.onClick?.(new MouseEvent('click'))
-          props.manager.closeContextMenu()
-        },
-      })
-    }
-  }
-
-  const menus = [...prefix, ...menu.menus, ...suffix]
-  props.manager.state.contextMenu = { ...menu, menus }
 }
 
 watch(
   () => props.node?.id,
   () => {
-    closeInsertPicker()
     nextTick(scheduleMeasure)
   },
 )
-watch(insertMode, syncInsertListeners)
 watch(
   () => [
     props.manager.state.version,
@@ -350,9 +212,6 @@ watch(
   () => nextTick(scheduleMeasure),
   { deep: true },
 )
-watch(visible, (value) => {
-  if (!value) closeInsertPicker()
-})
 
 onMounted(() => {
   observer =
@@ -375,8 +234,6 @@ onBeforeUnmount(() => {
   bindFrameWindow(null)
   window.removeEventListener('resize', scheduleMeasure)
   window.removeEventListener('scroll', scheduleMeasure, true)
-  insertListening = true
-  syncInsertListeners()
 })
 </script>
 
@@ -433,42 +290,6 @@ onBeforeUnmount(() => {
         >
           <EditorRendererIcon icon="toolbar/more-btn" :size="14" />
         </button>
-      </div>
-
-      <div
-        v-if="insertMode"
-        class="vamis-editor-toolbar-more-popover vamis-editor-insert-popover"
-        :class="{ 'is-bottom': position.placement === 'bottom' }"
-        @click.stop
-        @pointerdown.stop
-      >
-        <div class="vamis-editor-toolbar-popover-title">
-          {{ insertMode === 'before' ? '向前插入组件' : '向后插入组件' }}
-        </div>
-        <div class="vamis-editor-insert-search">
-          <input
-            v-model="insertSearch"
-            type="text"
-            placeholder="搜索组件"
-            aria-label="搜索插入组件"
-            @keydown.escape.stop="closeInsertPicker"
-          />
-        </div>
-        <div class="vamis-editor-insert-grid">
-          <button
-            v-for="item in insertRenderers"
-            :key="item.id"
-            type="button"
-            class="vamis-editor-insert-option"
-            :title="item.name"
-            :aria-label="`插入${item.name}`"
-            @click.stop="chooseInsertRenderer(item)"
-          >
-            <EditorRendererIcon :icon="item.pluginIcon || item.icon" :size="14" />
-            <span class="truncate">{{ item.name }}</span>
-          </button>
-          <p v-if="!insertRenderers.length" class="vamis-editor-insert-empty">没有匹配的组件</p>
-        </div>
       </div>
     </div>
   </Teleport>

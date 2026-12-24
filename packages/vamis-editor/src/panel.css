@@ -419,3 +419,124 @@
   background: var(--card);
   color: var(--foreground);
 }
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control),
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) {
+  align-items: center;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__label,
+.vamis-editor-controls .vamis-form-item--has-label-width.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-form-item--has-label-width.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__label {
+  flex: 1 1 auto;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: auto;
+  width: auto;
+  max-width: calc(100% - 48px);
+  align-items: center;
+  padding-top: 0;
+  white-space: nowrap;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__value {
+  display: flex;
+  flex: 0 0 auto;
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+  width: auto;
+  max-width: none;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+  margin-inline-start: auto;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__value > div,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__value > div,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__value > .vamis-control--fluid,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__value > .vamis-control--fluid {
+  display: flex;
+  flex: 0 0 auto;
+  width: auto !important;
+  max-width: none;
+  align-items: center;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) .vamis-form-item__value .vamis-switch-control,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) .vamis-form-item__value .vamis-switch-control {
+  display: flex;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]),
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) {
+  align-items: center;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__label,
+.vamis-editor-controls .vamis-form-item--has-label-width.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-form-item--has-label-width.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__label {
+  flex: 1 1 auto;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: auto;
+  width: auto;
+  max-width: calc(100% - 110px);
+  align-items: center;
+  padding-top: 0;
+  white-space: nowrap;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__value {
+  display: flex;
+  flex: 0 0 auto;
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+  width: auto;
+  max-width: none;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+  margin-inline-start: auto;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__value > div,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__value > div,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__value > .vamis-control--fluid,
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) > .vamis-form-item__value > .vamis-control--fluid {
+  display: flex;
+  flex: 0 0 auto;
+  width: auto !important;
+  max-width: none;
+  align-items: center;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) [data-vamis-button-group],
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) [data-vamis-button-group] {
+  display: inline-flex;
+  width: auto;
+  margin-inline-start: auto;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) [data-vamis-button-group] [data-slot='button'],
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal:has([data-vamis-button-group]) [data-vamis-button-group] [data-slot='button'] {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}

@@ -180,11 +180,13 @@ export class ContainerPlugin extends BasePlugin {
 - `key` 对应容器中的 Schema 集合字段，如 `body`、`columns`、`tabs`。
 - `label` 用于区域操作名称。
 - `accept` 可拒绝指定节点；全局 `onDndAccept` 还能统一拦截。
-- 工具条「更多」菜单提供非空区域的「清空容器 / 清空区域」操作，管理器方法为 `emptyRegion(id, region)`。
+- 管理器清空区域方法为 `emptyRegion(id, region)`。`container` 类型节点的右键菜单在「插入组件」与「替换组件」之间提供「清空容器」（空 `body` 时禁用）；右键点击画布中的区域占位也会提供「清空」操作。工具条「更多」菜单与普通右键菜单保持一致。
 
 ## 组件物料与图标
 
 左侧系统组件物料使用 Amis 插件同源 SVG（内联为 16×16 `currentColor` 图标），分组按 Amis 语义排列为「布局容器 / 数据容器 / 表单项 / 功能 / 展示」，支持分组折叠与搜索自动展开。`tpl` 文本属于「展示」，不在「布局容器」中；`form` / `crud`（增删改查）属于「数据容器」。分组项保留编辑器原有的 49 个可插入物料类型，没有为了凑名称扩出未接入物料。搜索同时匹配名称、`description`、`scaffold.type` 和 Amis 插件 `searchKeywords`（并补常用中英文同义词），支持空格分词：例如输入 `email` 或 `邮箱` 会通过 `input-text` 插件的 `input-email` / `邮箱框` 关键词关联到「文本框」，输入 `密码` 也会找到「文本框」。
+
+「自定义组件」页签与 Amis 使用同一套分流规则：`isBaseComponent` 为真值的物料进「系统组件」，`isBaseComponent` 为 `false` **或未填写**的插件物料进「自定义组件」（两边互斥）。该页签内置 14 个布局预设（`常见布局` 12 项：左右均分、1:2 布局、1:3 布局、上下布局、三栏均分、1:2:3 三栏、上中下、一拖二、左一右二、二拖一、左二右一、经典布局；`布局容器` 2 项：y 轴滚动容器、x 轴滚动容器），每个预设都是带真实嵌套子结构的 Schema 草稿，点击即可插入；同时展示宿主通过 `plugins` 或 `registerEditorPlugin` 注册的自定义插件（按其 `tags` 分组）。Amis demo 站点里的 `my-renderer`「自定义渲染器」属于示例工程插件，编辑器内核不硬编码该假插件。物料 id 使用稳定的 `插件 id + 名称 + 类型 + 序号` 生成，重算物料列表不会触发整批重挂载。
 
 ## 配置面板
 
@@ -239,15 +241,19 @@ panelBodyCreator = (context) => [
 
 ### 区域占位与插入区域
 
-空的内容区会渲染虚线占位（例如「内容区」）。点击占位会选中父节点；把组件或树节点拖到占位上会插入/移动到对应区域。新增组件优先进入 `body` / `items` / `buttons` 等内容区，而不是 Page 的工具栏或边栏；多区域容器可在选中工具条「更多」菜单的「插入区域」子菜单显式选择工具栏、边栏或内容区。
+空的内容区会渲染浅灰虚线占位（占位样式对齐 Amis：文字 `#b8babf`、底色 `rgba(10, 19, 37, 0.05)`、`1px dashed #ced0d3`、14px/21px）。点击占位会选中父节点；把组件或树节点拖到占位上会插入/移动到对应区域。新增组件优先进入 `body` / `items` / `buttons` 等内容区，而不是 Page 的工具栏或边栏。多区域容器要往指定区域（如工具栏或边栏）插入，有三种方式：右键「插入组件 → 选择区域」在抽屉中选择物料；右键区域占位选「插入组件」；或先点击画布里的区域占位将其设为当前插入目标区域，再点击左侧物料架物料。
 
-Page 在设计模式下默认铺满预览视口（四周留 16px），并默认显示标题栏、工具栏、边栏和内容区；空的工具栏 / 边栏只在预览克隆体里显示「工具栏」/「边栏内容」占位，不会写进 `EditorManager` 的业务 Schema。「区域展示」复选框使用 `joinValues: false` 写入区域名数组，显式数组下 `Page` 按 `regions` 实时显示/隐藏对应区域：取消「内容区」立即隐藏正文且保留原 `body` 数据，重新勾选即恢复，撤销 / 重做也会同时恢复画布与复选状态。面板里依赖数组的 `hiddenOn` 使用 `ARRAYINCLUDES`（例如取消边栏时同时隐藏边栏宽度、最小/最大宽度、固定和位置设置）。
+Form 的内容区区域标签为「表单集合」（`body`）、操作区为「操作区」（`actions`）；Panel 为「内容区」（`body`）与「按钮组」（`actions`），空区域同样渲染占位并支持上述插入方式。
+
+Page 在设计模式下默认铺满预览视口（四周留 16px），并默认显示标题栏、工具栏、边栏和内容区；空的工具栏 / 边栏只在预览克隆体里显示「工具栏」/「边栏内容」占位，不会写进 `EditorManager` 的业务 Schema。「区域展示」复选框使用 `joinValues: false` 写入区域名数组，显式数组下 `Page` 按 `regions` 实时显示/隐藏对应区域：取消「内容区」立即隐藏正文且保留原 `body` 数据，重新勾选即恢复，撤销 / 重做也会同时恢复画布与复选状态。面板里依赖数组的 `hiddenOn` 使用 `ARRAYINCLUDES`（例如取消边栏时同时隐藏边栏宽度可调节、固定和位置设置）。
+
+Page 基本与移动端分组的其他条件联动也与 Amis 对齐：「控件提示」（`remark`）在填写了页面标题且标题栏区域开启时显示；「边栏宽度可调节」开关关闭时隐藏「最小宽度」（默认 160）和「最大宽度」（默认 350），开启后显示并可编辑写回 `asideMinWidth` / `asideMaxWidth`；「移动端」分组使用「下拉刷新」开关（`pullRefresh.disabled` 通过原生 `trueValue: false` / `falseValue: true` 映射，默认关闭），开启时才显示「下拉文案」（`pullRefresh.pullingText`）与「释放文案」（`pullRefresh.loosingText`）。右面板内开关与按钮组均右对齐到表单行最右侧。
 
 ### 移动预览与拖拽改尺寸
 
 - 移动画布使用**同源 iframe** 渲染 Vamis，复制宿主样式与主题类并监听主题变化；`env.mobileUI: true`、`env.getModalContainer` 指向 iframe 文档。iframe 内的点击、右键、拖拽与快捷键会转发回编辑器，画布选中态继续生效。手机壳默认外宽 395（内容 375）、高 812，对齐 Amis 移动预览的 10px `#222` 边框与 30px 圆角。
 - 画布右侧 / 底部 / 右下角提供拖拽手柄，可改宽度、高度或同时改宽高；工具条显示当前尺寸并可「自适应」重置。
-- 左侧组件面板与右侧属性面板提供拖拽分隔条；右侧面板默认 280px、最小 260px、最大 600px，与 Amis `WidthDraggableBtn` 的约束一致。
+- 左侧组件面板与右侧属性面板提供拖拽分隔条；右侧面板默认 280px、最小 260px、最大 600px，与 Amis `WidthDraggableBtn` 的约束一致。此外左右边缘各有垂直居中的收缩手柄（16×50）：点击左侧面板收缩只保留 48px 图标轨，点击右侧面板收缩隐藏右侧属性栏；收起后手柄仍贴在边缘，再次点击即可恢复原宽度（点击左轨「组件 / 大纲」图标也能展开左侧内容面板）。
 - 移动预览的 iframe 使用同源文档复制样式，不是独立构建入口；`@maxid-open/vamis-ui` 的 `Dialog` / `Sheet` 仍经 Vue Teleport 挂到宿主文档，因此移动预览中打开对话框/抽屉时不会裁在手机壳内。挂载到 `env.getModalContainer` 的 Vamis 浮层会进入 iframe。
 
 ## 脚手架
@@ -292,9 +298,12 @@ buildEditorContextMenu(context, menus) {
 }
 ```
 
-- **选中 `toolbarPopover`**：不再占用画布顶部固定横条，而是贴合选中节点上缘（上方空间不足或贴近预览边界时按可用区域下翻），左侧显示可点击父级和当前组件名，右侧为 24px 高的 Amis 图标工具条。内置项有「向前插入组件」「向后插入组件」（弹出可搜索组件选择层，按 before/after 插入）、「快速构建」（有 `scaffoldForm` 时）、「删除」和「更多」。「更多」单击直接打开完整右键菜单，并附带多区域「插入区域」、非空区域清空和插件自定义文本工具项；带 icon 的自定义 `ToolbarItem` 直接显示在主工具条。
-- **右键菜单**：顺序与 Amis 对齐为「选中当前 / 选中层级 / 取消选中 → 向前、向后移动 → 重复一份 / 复制配置 / 剪切配置 / 粘贴配置 / 删除 → 撤销 / 重做 → 插入组件 / 替换组件 / 快速构建（适用时）」，带分隔线、边界禁用、剪贴板状态判断和 30px 行高。右键非激活节点不会先抢走当前选中；「选中层级」按指针命中的节点到祖先链生成子菜单。「插入组件」按区域展开组件子菜单并直接插入，「替换组件」展开组件子菜单直接替换。子菜单位置每次展开直接从触发项 DOM 矩形计算，支持右缘翻转与上下边界收防；鼠标切换兄弟子菜单带约 120ms 悬停意图延迟，指针进入当前子菜单立即取消待切换定时器，斜线移向深层子项时不会误切到相邻菜单项。桌面画布与移动 iframe 都能打开菜单，iframe 坐标会换算到宿主视口并做边缘防溢出。
-- **快捷键**：支持 `Cmd/Ctrl+Z`、`Cmd/Ctrl+Shift+Z`、`Cmd/Ctrl+S`、`Cmd/Ctrl+P` 和 `Cmd/Ctrl+↑` / `Cmd/Ctrl+↓` 移动、`Delete` / `Backspace` 删除及 `Escape` 关闭菜单或插入选择层。
+- **选中 `toolbarPopover`**：贴合选中节点上缘（上方空间不足或贴近预览边界时按可用区域下翻），左侧显示可点击父级和当前组件名，右侧为 24px 高的 Amis 同源 SVG 图标工具条。内置项有「向前插入组件」「向后插入组件」（点击打开左侧 500px 选择抽屉，按 before/after 位置精确插入）、「快速构建」（有 `scaffoldForm` 时）、「编辑」快速配置（有 `popOverBody` 的物料如 `tpl`，tooltip 为「编辑」）、「删除」和「更多」。「更多」单击直接打开标准右键菜单，菜单项与普通右键完全一致（不附加额外的「插入区域」项）；带 icon 的自定义 `ToolbarItem` 直接显示在主工具条。
+- **右键菜单**：顺序与 Amis 对齐为「选中当前 / 选中层级 / 取消选中 → 向前、向后移动 → 重复一份 / 复制配置 / 剪切配置 / 粘贴配置 / 删除 → 撤销 / 重做 →（有子区域时）插入组件 /（`container` 时）清空容器 / 替换组件 / 快速构建（适用时）」，带分隔线、边界禁用和 30px 行高。无子区域的叶组件不渲染「插入组件」项；「粘贴配置」与 Amis 一样不因剪贴板为空而禁用（空剪贴板点击是安全空操作）。右键非激活节点不会先抢走当前选中；「选中层级」按指针命中的节点到祖先链生成子菜单。
+- **插入与替换抽屉**：右键「插入组件」在多区域容器下展开**区域名**子层（如 Page 的「内容区 / 边栏 / 工具栏」、Form 的「表单集合 / 操作区」），单区域容器点父项直接打开；点击区域子项打开左侧宽 **417px** 的「插入组件面板」抽屉（含「系统组件 / 自定义组件」页签、关键字搜索、分组网格），点击物料立即插入该目标区域且抽屉保持打开以便连续插入，点右上角关闭按钮或遮罩关闭。右键「替换组件」打开左侧宽 **500px** 的「更改组件类型」抽屉（左侧标签栏 + 右侧单列卡片 + 底部「替换 / 取消」）：单击卡片只选中并启用「替换」，双击卡片立即替换，「替换」成功后替换目标节点并关闭抽屉。两个抽屉的搜索、过滤与键盘关闭行为由 Vamis `Sheet` 原生承担，与右键菜单请求互斥。
+- **区域占位右键**：右键点击画布中的区域占位（非具体子组件）显示「插入组件 / 清空 / 粘贴」三项，分别打开该区域插入抽屉、清空该区域（`emptyRegion`）和向该区域粘贴剪贴板内容。
+- **子菜单位置与悬停意图**：子菜单位置每次展开直接从触发项 DOM 矩形计算，支持右缘翻转与上下边界收防；鼠标切换兄弟子菜单带约 120ms 悬停意图延迟，指针进入当前子菜单立即取消待切换定时器。桌面画布与移动 iframe 都能打开菜单，iframe 坐标会换算到宿主视口并做边缘防溢出。
+- **快捷键**：支持 `Cmd/Ctrl+Z`、`Cmd/Ctrl+Shift+Z`、`Cmd/Ctrl+S`、`Cmd/Ctrl+P` 和 `Cmd/Ctrl+↑` / `Cmd/Ctrl+↓` 移动、`Delete` / `Backspace` 删除及 `Escape` 关闭菜单或抽屉。
 
 ## 快速配置
 
@@ -331,24 +340,29 @@ import { MiniEditor } from '@maxid-open/vamis-editor'
 | 差异 | Vamis | Amis 6.13.0 / 源码依据 |
 |------|-------|------------------------|
 | 编辑器外壳 | `@maxid-open/vamis-ui` 外壳，保留站点顶栏 / 示例选择器 / 源码入口；左右面板宽度默认 260 / 280，右侧 260–600 可拖 | `amis-editor-core/src/component/base/WidthDraggableBtn.tsx` 最小 260；`_rightPanel.scss` 280 / 最大 600；`_leftPanel.scss` 308（48 图标栏 + 260 内容） |
-| 物料数量 | 保留原有 49 个可插入物料，按 Amis 五类名称分组；另有非物料类型的隐藏插件补属性面板 | Amis 内置物料库还含表格2.0、服务、更多布局与表单项（`plugin.ts` / `plugin/*.tsx` `tags`）；本轮不扩物料范围 |
+| 物料数量 | 系统组件保留 49 个已接运行时物料并按 Amis 五类分组；自定义组件页签提供 14 个布局预设（常见布局 12 + 滚动容器 2）和宿主自定义插件；另有非物料类型的隐藏插件补属性面板 | Amis 系统侧栏还含表格2.0、服务、自由容器与更多表单项（`plugin.ts` / `plugin/*.tsx` `tags`）；系统物料扩充与排序对齐列入后续 TODO |
 | Form 数据源向导 | 直接编辑 `initApi` / `api` / `initAsyncApi` / `asyncApi`，不暴露 `feat` / `dsType` | Amis `plugin/Form/Form.tsx` 数据源面板使用 `feat` / `dsType` 驱动 DSBuilder 生成表单项和接口；Vamis Form 运行时不消费这两个插件向导状态 |
-| CRUD 面板层级 | 编辑器固定外层「属性 / 外观 / 事件」，把 Amis 的常规、批量操作、接口、其他收进属性页分组 | `plugin/CRUD.tsx` `panelBodyCreator` 为「常规 / 接口 / 外观 / 事件 / 其他」；Vamis 外层三页是现有工作区架构 |
-| 专用配置弹层与字段 | `api` / `rules` / `options` 等用 URL / 文本或 JSON 编辑，字段集限 Vamis 运行时消费项 | Amis 使用 `ApiControl`、规则构建器、条件/联动和 `themeCss` 面板；本轮只对齐字段名、分组与可用选项的实时回写 |
-| 插入与替换 | 右键或工具条插入在子菜单 / 轻量组件选择层直接插入；替换在组件子菜单直接替换 | `BasicToolbar.tsx` 先展示区域（必要时），再通过 `showInsertRendererPanel` / 替换面板打开抽屉式物料选择；交互结果相同，载体不同 |
-| 上下文数据图标 | 未在工具条放 Amis 的 `fa fa-bug` 入口 | Amis 由独立 `amis-editor-core/src/plugin/DataDebug.tsx`（`order: -1000`）加入「上下文数据」数据查看弹窗，Vamis 尚无对应编辑器面板 |
-| 事件动作编辑 | 行内卡片直接编辑事件、动作与公共字段 | `renderer/event-control/index.tsx` 使用事件/动作弹窗与 `action-config-dialog.tsx`；Vamis 按现有 `SchemaRenderer` 面板架构增量实现，未做逐项弹窗复刻 |
-| 移动 iframe 浮层 | iframe 内主内容隔离；`@maxid-open/vamis-ui` Dialog/Sheet 仍 Teleport 到宿主文档 | `component/IFramePreview.tsx` 用 `react-frame-component` 在 iframe 文档内挂载；`env.getModalContainer` 指向 iframe body |
+| CRUD 面板层级 | 编辑器固定外层「属性 / 外观 / 事件」，把 Amis 的常规、批量操作、接口、其他收进属性页分组 | `plugin/CRUD.tsx` `panelBodyCreator` 为「常规 / 接口 / 外观 / 事件 / 其他」内嵌子页签；内嵌子页签与列级面板对齐列入 P0 待办 |
+| 属性页分组与字段覆盖 | 面板按 Schema 元数据实时回写，Page 主分组（基本 / 数据 / 移动端）与常用标签已对齐；但通用「状态」组当前放在外观页，表单项暂无「校验」组，选项/标签页/列主要靠文本或 JSON 编辑 | 本轮真实点击审计 23 个组件：Amis 属性页普遍有「状态 / 校验」分组；22 个平铺组件标签样本同名重合 96/360（26.7%）。逐项拆分计划与验收标准见仓库 `docs/superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md` |
+| 专用配置弹层与字段 | `api` / `rules` 等用 URL / 文本或 JSON 编辑；Page「组件静态数据」（`data`）当前用 JSON 文本域；字段集限 Vamis 运行时消费项 | Amis 使用 `ApiControl` 齿轮弹层、规则构建器、键值对 `+ 新增` 编辑器、`options` 列表编辑、条件/联动和 `themeCss` 面板；专用控件列在 P0 / P2 待办 |
+| 插入与替换抽屉 | 右键「插入组件」已对齐为区域子层 + 417px「插入组件面板」抽屉（点物料插入且抽屉保持打开）；右键「替换组件」为 500px「更改组件类型」抽屉（单击选卡 + 底部替换，双击直换）；工具条前/后插入为「选中组件插入到」选择抽屉 | 已对齐抽屉载体与主流程；差异在选择抽屉缩略预览当前为静态图标框（Amis 用 `RendererThumb` 实时预览）、候选列表尚未按目标区域 `preferTag` 优先过滤排序，卡片描述文案也较简短（列入对标 TODO） |
+| 上下文数据图标 | 未在工具条放 Amis 的「上下文数据」入口 | Amis 由独立 `amis-editor-core/src/plugin/DataDebug.tsx`（`order: -1000`）加入「上下文数据」数据查看弹窗（实测 23/23 组件工具条首按钮都是它），Vamis 尚无对应面板 |
+| 事件动作编辑 | 事件页内嵌事件选择下拉与行内卡片直接编辑事件、动作与公共字段 | `renderer/event-control/index.tsx` 默认是紧凑的全宽「添加事件」下拉（点击展开事件列表）与动作配置弹窗（`action-config-dialog.tsx`）；Vamis 紧凑空态与动作弹窗列入 P1 待办 |
+| 移动 iframe 浮层 | iframe 内主内容隔离；画布内业务弹窗若走 `@maxid-open/vamis-ui` Dialog / Sheet 默认 portal 仍挂到宿主文档（编辑器自身的插入抽屉挂宿主文档与 Amis 一致） | `component/IFramePreview.tsx` 用 `react-frame-component` 在 iframe 文档内挂载；`env.getModalContainer` 指向 iframe body |
 | 画布尺寸 | 新增画布宽/高拖拽手柄与「自适应」重置（Vamis 扩展） | Amis 编辑器只提供左右面板宽度拖拽（`WidthDraggableBtn`），没有画布宽高拖拽 |
 | 移动手机壳 | 395×812 外框（内容 375），10px `#222` 边框、30px 圆角 | `scss/editor.scss` `.ae-Preview-body.is-mobile` 为 10px `#222` 边框、30px 圆角、内容宽度 375；Amis 高度随预览区伸缩 |
 
 ## 明确未接
 
-- Amis 全量内置物料扩充、API 配置弹层、校验规则构建器、`themeCss` / 联动样式控件与事件动作弹窗的逐项复刻。
+- 完整物料扩充与 Amis 系统侧栏排序、API 配置弹层（`ApiControl`）、Page 静态数据键值对编辑器、选项 / 标签页 / 列可视化列表编辑、校验规则构建器、`themeCss` / 动画 / 自定义样式分组与事件动作弹窗的逐项复刻。
 - 工具条「上下文数据」数据查看弹窗（`DataDebug`）与编辑器内 VNode 上下文链重建。
+- 左轨「全局变量」面板、大纲的「视图结构」标题与「组件大纲 / 弹窗列表」子页签及元素搜索框、左侧内嵌 Monaco 源码编辑面板（当前源码为弹窗，大纲为单页树）。
+- 区域高亮蓝框与区域名胶囊上的「点击清空当前区域」快捷标签（`RegionHLBox`）、画布上方可点击祖先面包屑与多选（Shift / Cmd）手势链路。
 - `renderMethod` / VNode `RegionWrapper` 等 React 专用扩展点。
-- 移动 iframe 内 `@maxid-open/vamis-ui` Dialog / Sheet 的 portal 容器透传；当前仍挂到宿主文档。
+- 移动 iframe 内画布业务 Dialog / Drawer 等浮层经 `@maxid-open/vamis-ui` portal 挂进 iframe 文档的透传（当前仍挂到宿主文档；编辑器自身抽屉挂宿主文档属预期）。
 - `beforeResolveJsonSchema` / `afterResolveJsonSchema` 与外部 `$schemaUrl` 提示源。
 - 插件市场、多人协作和可视化逻辑编排。
+
+更细颗粒度的逐组件对标条目、优先级（P0 / P1 / P2）与验收标准持续维护在仓库 `docs/superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md`。
 
 需要嵌入运行时而不是编辑器时，使用 [快速开始](/start/getting-started) 或 [JS SDK](/start/sdk)。
