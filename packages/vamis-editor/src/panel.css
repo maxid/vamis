@@ -1,0 +1,421 @@
+.vamis-editor-right-panel,
+.vamis-editor-controls {
+  --form-item-gap: 12px;
+  --form-item-font-size: 12px;
+  --form-item-color: #5c5f66;
+  --form-label-width: 33%;
+  --form-label-gap: 8px;
+  --form-label-padding-top: 7px;
+  --control-h: 32px;
+  --editor-group-bg: #f2f2f4;
+  --editor-label-color: #5c5f66;
+  box-sizing: border-box;
+  background: var(--card, #fff);
+  color: var(--foreground, #070c14);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.vamis-editor-controls > .vamis-node {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.vamis-editor-right-panel .vamis-collapse,
+.vamis-editor-controls .vamis-collapse,
+.vamis-editor-controls .vamis-collapse-group > .vamis-node > .vamis-collapse,
+.vamis-editor-controls .vamis-collapse-group > .vamis-node:first-child > .vamis-collapse,
+.vamis-editor-controls .vamis-collapse-group > .vamis-node:last-child > .vamis-collapse {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 18px;
+}
+
+.vamis-editor-right-panel .vamis-collapse::before,
+.vamis-editor-controls .vamis-collapse::before {
+  content: none;
+  display: none;
+  border: 0;
+}
+
+.vamis-editor-right-panel .vamis-collapse > .vamis-collapse__header,
+.vamis-editor-controls .vamis-collapse > .vamis-collapse__header,
+.vamis-editor-controls .vamis-collapse-group .vamis-collapse__header,
+.vamis-editor-controls .vamis-collapse-group > .vamis-node:first-child > .vamis-collapse > .vamis-collapse__header,
+.vamis-editor-controls .vamis-collapse-group > .vamis-node:last-child > .vamis-collapse > .vamis-collapse__header {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 31px;
+  min-height: 31px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--editor-group-bg, #f2f2f4);
+  box-shadow: inset 0 -1px 0 #e5e5e8;
+  color: #070c14;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vamis-editor-right-panel .vamis-collapse > .vamis-collapse__header:hover,
+.vamis-editor-controls .vamis-collapse > .vamis-collapse__header:hover,
+.vamis-editor-controls .vamis-collapse-group .vamis-collapse__header:hover {
+  background: var(--editor-group-bg, #f2f2f4);
+  color: #070c14;
+}
+
+.vamis-editor-controls .vamis-collapse__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #070c14;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vamis-editor-right-panel .vamis-collapse__arrow,
+.vamis-editor-controls .vamis-collapse__arrow,
+.vamis-editor-controls .vamis-collapse__header.is-icon-right .vamis-collapse__arrow {
+  order: 2;
+  align-self: center;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+  color: var(--editor-label-color, #5c5f66);
+}
+
+.vamis-editor-controls .vamis-collapse__arrow svg {
+  width: 12px;
+  height: 12px;
+}
+
+.vamis-editor-right-panel .vamis-collapse__body,
+.vamis-editor-controls .vamis-collapse__body,
+.vamis-editor-controls .vamis-collapse-group .vamis-collapse__body {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--card, #fff);
+}
+
+.vamis-editor-right-panel .vamis-collapse__content,
+.vamis-editor-controls .vamis-collapse__content,
+.vamis-editor-controls .vamis-collapse-group .vamis-collapse__content,
+.vamis-editor-controls .vamis-collapse-group > .vamis-node:last-child .vamis-collapse__content {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--card, #fff);
+  color: #070c14;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.vamis-editor-right-panel .vamis-form-item,
+.vamis-editor-controls .vamis-form-item {
+  --form-item-gap: 12px;
+  --form-item-font-size: 12px;
+  --form-label-gap: 8px;
+  --form-label-padding-top: 7px;
+  --form-item-label-width: 33%;
+  position: relative;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-form-item::after {
+  content: none;
+  display: none;
+  border: 0;
+}
+
+.vamis-editor-controls .vamis-collapse__content > .vamis-node:last-child > .vamis-form-item,
+.vamis-editor-right-panel .vamis-collapse__content > .vamis-node:last-child > .vamis-form-item {
+  margin-bottom: 0;
+}
+
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+  column-gap: 0;
+  row-gap: 0;
+  grid-template-columns: unset;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0;
+}
+
+.vamis-editor-controls .vamis-collapse__content > .vamis-node:last-child > .vamis-form-item--horizontal {
+  margin-bottom: 0;
+}
+
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label,
+.vamis-editor-controls .vamis-form-item--has-label-width.vamis-form-item--horizontal > .vamis-form-item__label,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label.vamis-form-item__label--right,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label.vamis-form-item__label--left {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 33%;
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: 33%;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 33%;
+  max-width: 33%;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 8px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--editor-label-color, #5c5f66);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label > .vamis-form-item__label-inner,
+.vamis-editor-controls .vamis-form-item__label-inner {
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__label .vamis-form-item__star {
+  position: static;
+  inset: auto;
+  top: auto;
+}
+
+.vamis-editor-right-panel .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__value,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal > .vamis-form-item__value,
+.vamis-editor-controls .vamis-form-item__label + .vamis-form-item__value {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  width: auto;
+  max-width: calc(100% - 33%);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--no-label > .vamis-form-item__value,
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal.vamis-form-item--no-label > .vamis-form-item__value {
+  flex: 1 1 100%;
+  max-width: 100%;
+}
+
+.vamis-editor-controls .vamis-form-item--normal {
+  margin-bottom: 12px;
+}
+
+.vamis-editor-controls .vamis-form-item--normal > .vamis-form-item__label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--editor-label-color, #5c5f66);
+}
+
+.vamis-editor-right-panel .vamis-form-item .vamis-text-control__input,
+.vamis-editor-controls .vamis-form-item__value .vamis-text-control__input {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.vamis-editor-controls .vamis-form-item .vamis-text-control__native {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-form-item__value .vamis-text-control__value {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-right-panel .vamis-form-item .vamis-select__input,
+.vamis-editor-controls .vamis-form-item__value .vamis-select__input {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-select__value,
+.vamis-editor-controls .vamis-select__placeholder,
+.vamis-editor-controls .vamis-select__item-label {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-form-item .vamis-number {
+  height: 32px;
+  min-height: 32px;
+  line-height: 30px;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.vamis-editor-controls .vamis-number__native {
+  font-size: 12px;
+}
+
+.vamis-editor-controls .vamis-form-item .vamis-textarea-control__native,
+.vamis-editor-controls .vamis-form-item .vamis-textarea-control.is-counter .vamis-textarea-control__native {
+  box-sizing: border-box;
+  min-height: 68px;
+  padding: 6px 8px;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-switch-control {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding-top: 0;
+}
+
+.vamis-editor-controls .vamis-switch-option {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-form-description {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-right-panel [data-editor-event-designer],
+.vamis-editor-controls [data-editor-event-designer] {
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 0 4px;
+  font-size: 12px;
+  line-height: 18px;
+  overflow-x: auto;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) {
+  align-items: center;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__label {
+  flex: 0 0 66.6667%;
+  width: 66.6667%;
+  max-width: 66.6667%;
+  align-items: center;
+  padding-top: 0;
+  white-space: nowrap;
+}
+
+.vamis-editor-controls .vamis-form-item.vamis-form-item--horizontal:has(.vamis-switch-control) > .vamis-form-item__value {
+  display: flex;
+  flex: 0 0 33.3333%;
+  width: 33.3333%;
+  max-width: 33.3333%;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+:root.dark .vamis-editor-right-panel,
+:root.dark .vamis-editor-controls {
+  --editor-group-bg: var(--muted);
+  --editor-label-color: var(--muted-foreground);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+:root.dark .vamis-editor-right-panel .vamis-collapse,
+:root.dark .vamis-editor-controls .vamis-collapse,
+:root.dark .vamis-editor-controls .vamis-collapse__body,
+:root.dark .vamis-editor-controls .vamis-collapse__content {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+:root.dark .vamis-editor-right-panel .vamis-collapse > .vamis-collapse__header,
+:root.dark .vamis-editor-controls .vamis-collapse > .vamis-collapse__header,
+:root.dark .vamis-editor-controls .vamis-collapse-group .vamis-collapse__header {
+  background: var(--editor-group-bg);
+  color: var(--foreground);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+:root.dark .vamis-editor-controls .vamis-collapse__title,
+:root.dark .vamis-editor-controls .vamis-collapse__arrow {
+  color: var(--foreground);
+}
+
+:root.dark .vamis-editor-controls .vamis-form-item--horizontal > .vamis-form-item__label,
+:root.dark .vamis-editor-controls .vamis-form-item--normal > .vamis-form-item__label {
+  color: var(--editor-label-color);
+}
+
+:root.dark .vamis-editor-controls .vamis-form-item .vamis-text-control__input,
+:root.dark .vamis-editor-controls .vamis-form-item__value .vamis-select__input,
+:root.dark .vamis-editor-controls .vamis-form-item .vamis-textarea-control__native {
+  border-color: var(--input);
+  background: var(--card);
+  color: var(--foreground);
+}

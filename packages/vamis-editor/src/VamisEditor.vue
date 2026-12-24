@@ -23,7 +23,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -32,19 +31,22 @@ import {
   DialogTitle,
   Input,
   ScrollArea,
-  Textarea,
 } from '@maxid-open/vamis-ui'
 import './builtins'
 import './editor.css'
 import { EditorManager, primaryRegionKey, type EditorNode } from './manager'
-import type { ContextMenuEntry, PanelItem, SubRendererInfo } from './plugin'
+import type { PanelItem, SubRendererInfo } from './plugin'
 import { buildSchemaTree } from './tree'
 import { PALETTE_MIME, TREE_MIME } from './palette'
 import SchemaTreeNav from './SchemaTreeNav.vue'
 import SchemaControls from './SchemaControls.vue'
 import EditorSourcePanel from './EditorSourcePanel.vue'
 import EditorFrame from './EditorFrame.vue'
+import EditorRendererIcon from './EditorRendererIcon.vue'
+import EditorNodeToolbar from './EditorNodeToolbar.vue'
+import EditorContextMenu from './EditorContextMenu.vue'
 import { injectRegionPlaceholders } from './preview'
+import { hostPointFromMouseEvent } from './interactions'
 import type { EditorProps } from './types'
 
 const props = withDefaults(defineProps<EditorProps>(), { autoFocus: true })
@@ -79,6 +81,7 @@ const dropPath = ref('')
 const paletteSearch = ref('')
 const leftPanel = ref<'components' | 'outline'>('components')
 const paletteScope = ref<'base' | 'custom'>('base')
+const collapsedPaletteGroups = ref<Record<string, boolean>>({})
 const rightTab = ref<'属性' | '外观' | '事件'>('属性')
 const sourceOpen = ref(false)
 const activePanelKey = ref('config')
@@ -163,6 +166,19 @@ const currentPanel = computed<PanelItem | undefined>(
   () => panels.value.find((panel) => panel.key === activePanelKey.value) || panels.value[0],
 )
 const selectedRegions = computed(() => selected.value?.info?.regions || [])
+function isPaletteGroupCollapsed(title: string): boolean {
+  if (paletteSearch.value.trim()) return false
+  return !!collapsedPaletteGroups.value[title]
+}
+
+function togglePaletteGroup(title: string) {
+  if (paletteSearch.value.trim()) return
+  collapsedPaletteGroups.value = {
+    ...collapsedPaletteGroups.value,
+    [title]: !collapsedPaletteGroups.value[title],
+  }
+}
+
 watch(
   () => selected.value?.id,
   () => {
@@ -220,16 +236,6 @@ const palette = computed(() => {
   }
   return Array.from(groups, ([title, items]) => ({ title, items }))
 })
-const optionsText = computed(() => {
-  const options = selected.value?.schema.options
-  if (!Array.isArray(options)) return ''
-  return options
-    .map((item) =>
-      item && typeof item === 'object' ? `${item.label ?? item.name}:${item.value ?? item.label}` : String(item),
-    )
-    .join('\n')
-})
-
 watch(
   () => props.preview,
   (value) => {
@@ -430,10 +436,10 @@ function openContextMenu(path: string, event: MouseEvent) {
   event.stopPropagation()
   const node = manager.getNodeByPath(path)
   if (!node) return
-  manager.setActiveId(node.id)
+  const point = hostPointFromMouseEvent(event)
   manager.openContextMenu(node.id, '', {
-    x: event.clientX,
-    y: event.clientY,
+    x: point.x,
+    y: point.y,
     clientX: event.clientX,
     clientY: event.clientY,
     target: event.target as HTMLElement,
@@ -443,25 +449,6 @@ function openContextMenu(path: string, event: MouseEvent) {
 function onCanvasContextMenu(event: MouseEvent) {
   const target = (event.target as HTMLElement | null)?.closest?.('[data-editor-path]')
   if (target) openContextMenu(target.getAttribute('data-editor-path') || '', event)
-}
-
-function runMenu(item: ContextMenuEntry) {
-  if (item === '|' || item.disabled) return
-  item.onSelect?.(item.id)
-  manager.closeContextMenu()
-}
-
-function patchOptions(text: string) {
-  if (!selected.value) return
-  const options = text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [label, value] = line.split(':').map((part) => part.trim())
-      return value ? { label, value } : { label, value: label }
-    })
-  manager.updateField(selected.value.id, 'options', options)
 }
 
 function togglePreview() {
@@ -481,6 +468,11 @@ function setMobile(value: boolean) {
 
 function onKeydown(event: KeyboardEvent) {
   if (props.readonly || isPreview.value) return
+  if (event.key === 'Escape') {
+    manager.closeContextMenu()
+    return
+  }
+  if (manager.state.contextMenu) return
   const target = event.target as HTMLElement
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return
   if (target.closest('.monaco-editor')) return
@@ -637,7 +629,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           title="组件"
           @click="leftPanel = 'components'"
         >
-          <span class="text-base leading-none">▦</span><span>组件</span>
+          <EditorRendererIcon icon="toolbar/renderer" :size="18" /><span>组件</span>
         </button>
         <button
           type="button"
@@ -646,7 +638,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           title="大纲"
           @click="leftPanel = 'outline'"
         >
-          <span class="text-base leading-none">☷</span><span>大纲</span>
+          <EditorRendererIcon icon="toolbar/outline" :size="18" /><span>大纲</span>
         </button>
         <button
           type="button"
@@ -681,23 +673,44 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
             <Input v-model="paletteSearch" placeholder="输入关键字查询组件" aria-label="搜索组件" />
           </div>
           <ScrollArea class="min-h-0 flex-1">
-            <div class="space-y-4 p-3">
-              <section v-for="group in palette" :key="group.title">
-                <h3 class="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
-                  {{ group.title }}<span>⌄</span>
-                </h3>
-                <div class="grid grid-cols-2 gap-2">
+            <div class="vamis-editor-palette-list">
+              <section v-for="group in palette" :key="group.title" class="vamis-editor-palette-group">
+                <button
+                  type="button"
+                  class="vamis-editor-palette-group-header"
+                  :aria-expanded="!isPaletteGroupCollapsed(group.title)"
+                  @click="togglePaletteGroup(group.title)"
+                >
+                  <span>{{ group.title }}</span>
+                  <svg
+                    class="vamis-editor-palette-chevron"
+                    :class="{ 'is-folded': isPaletteGroupCollapsed(group.title) }"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path d="m5.5 3.5 4.5 4.5-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <div v-show="!isPaletteGroupCollapsed(group.title)" class="vamis-editor-palette-grid">
                   <button
                     v-for="item in group.items"
                     :key="item.id"
                     type="button"
                     draggable="true"
-                    :title="item.description"
-                    class="flex h-8 items-center gap-1.5 rounded-sm border bg-card px-2 text-left text-xs hover:border-primary hover:text-primary"
+                    :title="item.description || `点击添加「${item.name}」`"
+                    class="vamis-editor-palette-item"
                     @click="onPaletteClick(item)"
                     @dragstart="onPaletteDragStart($event, item)"
                   >
-                    <span class="text-muted-foreground">▣</span><span class="truncate">{{ item.name }}</span>
+                    <EditorRendererIcon
+                      class="vamis-editor-palette-icon"
+                      :icon="item.pluginIcon || item.icon"
+                      :size="16"
+                    />
+                    <span class="truncate">{{ item.name }}</span>
                   </button>
                 </div>
               </section>
@@ -734,39 +747,13 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
             <Button size="sm" variant="ghost" :disabled="!manager.canUndo" title="撤销" @click="manager.undo()">↶</Button>
             <Button size="sm" variant="ghost" :disabled="!manager.canRedo" title="重做" @click="manager.redo()">↷</Button>
             <div class="mx-2 flex rounded-sm bg-muted p-0.5">
-              <button type="button" class="rounded-sm px-2 py-1 text-xs" :class="!internalMobile ? 'bg-primary text-primary-foreground' : ''" title="桌面" @click="setMobile(false)">▣</button>
-              <button type="button" class="rounded-sm px-2 py-1 text-xs" :class="internalMobile ? 'bg-primary text-primary-foreground' : ''" title="移动（iframe 隔离）" @click="setMobile(true)">▯</button>
+              <button type="button" class="flex items-center justify-center rounded-sm px-2 py-1 text-xs" :class="!internalMobile ? 'bg-primary text-primary-foreground' : ''" title="桌面" aria-label="桌面" @click="setMobile(false)"><EditorRendererIcon icon="toolbar/pc-preview" :size="14" /></button>
+              <button type="button" class="flex items-center justify-center rounded-sm px-2 py-1 text-xs" :class="internalMobile ? 'bg-primary text-primary-foreground' : ''" title="移动（iframe 隔离）" aria-label="移动" @click="setMobile(true)"><EditorRendererIcon icon="toolbar/h5-preview" :size="14" /></button>
             </div>
             <span class="hidden text-[11px] text-muted-foreground sm:inline" title="画布尺寸（可拖拽右侧 / 底部 / 右下角手柄）">{{ canvasSizeLabel }}</span>
             <Button v-if="canvasWidth != null || canvasHeight != null" size="sm" variant="ghost" title="重置画布尺寸" @click="resetCanvasSize">自适应</Button>
             <Button size="sm" variant="ghost" @click="sourceOpen = true">&lt;/&gt; 源码</Button>
             <Button size="sm" @click="togglePreview">预览</Button>
-          </div>
-        </div>
-        <div v-if="selected" class="flex min-h-9 shrink-0 items-center gap-1 border-b bg-card px-3 text-xs">
-          <Badge variant="default">{{ selected.info?.name || selected.label }}</Badge>
-          <span class="font-mono text-muted-foreground">{{ selected.type }}</span>
-          <div class="ml-auto flex items-center gap-1" v-if="!props.readonly">
-            <select
-              v-if="selectedRegions.length > 1"
-              v-model="insertRegion"
-              class="h-7 rounded-md border bg-background px-1.5 text-xs"
-              title="新增组件插入区域"
-              aria-label="新增组件插入区域"
-            >
-              <option v-for="region in selectedRegions" :key="region.key" :value="region.key">
-                {{ region.label }}
-              </option>
-            </select>
-            <Button
-              v-for="item in manager.state.toolbars"
-              :key="item.id"
-              size="sm"
-              variant="ghost"
-              :disabled="item.disabled"
-              :title="item.tooltip"
-              @click="item.onClick?.($event)"
-            >{{ item.label || item.tooltip || item.id }}</Button>
           </div>
         </div>
         <ScrollArea class="min-h-0 flex-1">
@@ -831,8 +818,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </ScrollArea>
       </section>
 
-      <aside v-if="!mini" class="relative flex shrink-0 flex-col border-l bg-card" :style="{ width: `${rightPanelWidth}px` }">
-        <div class="grid h-12 shrink-0 grid-cols-3 border-b text-sm">
+      <aside v-if="!mini" class="vamis-editor-right-panel relative flex shrink-0 flex-col border-l bg-card" :style="{ width: `${rightPanelWidth}px` }">
+        <div class="grid h-11 shrink-0 grid-cols-3 border-b text-sm">
           <button
             v-for="tab in ['属性', '外观', '事件']"
             :key="tab"
@@ -852,7 +839,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           >{{ panel.title || panel.key }}</Button>
         </div>
         <ScrollArea class="min-h-0 flex-1">
-          <div v-if="selected" class="p-4">
+          <div v-if="selected" class="vamis-editor-right-panel-content">
             <component :is="panelComponent" v-if="panelComponent && rightTab === '属性'" />
             <SchemaControls
               v-else-if="currentPanelBody.length"
@@ -861,16 +848,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
               :readonly="readonly"
               @patch="patchPanel"
             />
-            <p v-else class="py-8 text-center text-xs text-muted-foreground">当前组件暂无{{ rightTab }}配置。</p>
-            <div v-if="rightTab === '属性' && selected.schema.options" class="mt-3 grid gap-1.5 border-t pt-3">
-              <label class="text-sm font-medium">options（每行 label:value）</label>
-              <Textarea
-                :model-value="optionsText"
-                class="h-20 font-mono text-xs"
-                :disabled="readonly"
-                @update:model-value="patchOptions(String($event))"
-              />
-            </div>
+            <p v-else class="px-4 py-8 text-center text-xs text-muted-foreground">当前组件暂无{{ rightTab }}配置。</p>
           </div>
         </ScrollArea>
         <div
@@ -879,33 +857,22 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           @pointerdown="startPanelResize('right', $event)"
         />
       </aside>
+      <EditorNodeToolbar
+        :node="selected"
+        :manager="manager"
+        :readonly="props.readonly || isPreview"
+        :stage="stageRef"
+        :canvas="canvasRef"
+        :insert-region="insertRegion"
+        @update:insert-region="insertRegion = $event"
+      />
     </template>
     <div v-else class="relative min-w-0 flex-1 bg-background p-4">
       <Button class="absolute right-6 top-6 z-10" size="sm" variant="outline" @click="togglePreview">退出预览</Button>
       <VamisRoot :schema="previewWidget" :env="previewEnv" />
     </div>
 
-    <Teleport to="body">
-      <div
-        v-if="manager.state.contextMenu"
-        class="fixed z-[2000] min-w-40 rounded-md border bg-card p-1 shadow-lg"
-        :style="{ left: `${manager.state.contextMenu.x}px`, top: `${manager.state.contextMenu.y}px` }"
-        @click.stop
-        @contextmenu.prevent
-      >
-        <template v-for="(item, index) in manager.state.contextMenu.menus" :key="item === '|' ? `divider-${index}` : item.id || index">
-          <div v-if="item === '|'" class="my-1 border-t" />
-          <button
-            v-else
-            type="button"
-            class="block w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
-            :class="item.className"
-            :disabled="item.disabled"
-            @click="runMenu(item)"
-          >{{ item.label }}</button>
-        </template>
-      </div>
-    </Teleport>
+    <EditorContextMenu :menu="manager.state.contextMenu" :manager="manager" />
 
     <Dialog :open="sourceOpen" @update:open="sourceOpen = $event">
       <DialogContent class="flex h-[80vh] max-w-5xl flex-col">

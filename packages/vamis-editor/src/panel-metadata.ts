@@ -1,0 +1,1413 @@
+import type { SchemaObject } from '@maxid-open/vamis-core'
+import type { PropField } from './panels'
+
+type Option = { label: string; value: string }
+
+function text(name: string, label: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return { type: 'input-text', name, label, clearValueOnEmpty: true, ...extra }
+}
+
+function area(name: string, label: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return { type: 'textarea', name, label, clearValueOnEmpty: true, ...extra }
+}
+
+function num(name: string, label: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return { type: 'input-number', name, label, clearValueOnEmpty: true, ...extra }
+}
+
+function sw(name: string, label: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return { type: 'switch', name, label, ...extra }
+}
+
+/** 默认开启的布尔项：undefined 显示为 true，显式 false 必须保持 false，不能被默认值覆盖。 */
+const notFalsePipeIn = (value: unknown) => value !== false
+
+function swDefaultOn(name: string, label: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return sw(name, label, { pipeIn: notFalsePipeIn, ...extra })
+}
+
+function sel(
+  name: string,
+  label: string,
+  options: Option[],
+  extra: Partial<SchemaObject> = {},
+): SchemaObject {
+  return { type: 'select', name, label, options, clearable: false, ...extra }
+}
+
+function json(name: string, label: string, placeholder?: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return { type: 'json', name, label, placeholder, ...extra }
+}
+
+function group(title: string, body: SchemaObject[]): SchemaObject {
+  return { type: 'collapse', title, body, collapsed: false, expandIconPosition: 'right' }
+}
+
+const ALIGN_OPTIONS: Option[] = [
+  { label: '水平居左', value: 'left' },
+  { label: '水平居右', value: 'right' },
+]
+
+const BORDER_OPTIONS: Option[] = [
+  { label: '完整边框', value: 'full' },
+  { label: '半边框', value: 'half' },
+  { label: '无边框', value: 'none' },
+]
+
+const LEVEL_OPTIONS: Option[] = [
+  { label: '默认', value: 'default' },
+  { label: '主要', value: 'primary' },
+  { label: '次要', value: 'secondary' },
+  { label: '信息', value: 'info' },
+  { label: '成功', value: 'success' },
+  { label: '警告', value: 'warning' },
+  { label: '危险', value: 'danger' },
+]
+
+const SIZE_OPTIONS: Option[] = [
+  { label: '小', value: 'xs' },
+  { label: '较小', value: 'sm' },
+  { label: '默认', value: 'md' },
+  { label: '大', value: 'lg' },
+]
+
+/** 通用 FormItem「基本」分组：name / label / placeholder / description / required，按控件能力裁剪。 */
+function formItemGroup(options: {
+  placeholder?: string | false
+  labelLabel?: string
+  nameLabel?: string
+  extra?: SchemaObject[]
+  tail?: SchemaObject[]
+} = {}): SchemaObject {
+  const body: SchemaObject[] = [
+    text('name', options.nameLabel || '字段名'),
+    text('label', options.labelLabel || '标题'),
+  ]
+  if (typeof options.placeholder === 'string') {
+    body.push(text('placeholder', '占位提示', { placeholder: options.placeholder }))
+  }
+  body.push(text('description', '描述说明'))
+  if (options.extra) body.push(...options.extra)
+  body.push(sw('required', '必填'))
+  if (options.tail) body.push(...options.tail)
+  return group('基本', body)
+}
+
+function formItemAppearance(): SchemaObject[] {
+  return [
+    group('基本样式', [
+      text('className', 'CSS 类名'),
+      text('style.width', '宽度', { placeholder: 'auto / 100% / 320px' }),
+      text('style.height', '高度', { placeholder: 'auto / 240px' }),
+      text('style.background', '背景'),
+      text('style.color', '文字颜色'),
+    ]),
+    group('状态', [
+      sw('hidden', '隐藏'),
+      sw('disabled', '禁用'),
+      text('visibleOn', '显隐表达式', { placeholder: '支持变量表达式，如 ${status} === "on"' }),
+      text('disabledOn', '禁用表达式'),
+    ]),
+  ]
+}
+
+function appearanceBody(extraGroups: SchemaObject[] = []): SchemaObject[] {
+  return [...extraGroups, ...formItemAppearance()]
+}
+
+function eventTab(): SchemaObject {
+  return {
+    title: '事件',
+    body: [group('事件动作', [{ type: 'event-editor', name: 'onEvent', label: '事件配置' }])],
+  }
+}
+
+function panelBody(properties: SchemaObject[], appearance?: SchemaObject[]): SchemaObject[] {
+  return [
+    {
+      type: 'tabs',
+      tabsMode: 'line',
+      tabs: [
+        { title: '属性', body: properties },
+        { title: '外观', body: appearance || appearanceBody() },
+        eventTab(),
+      ],
+    },
+  ]
+}
+
+const numericStringOut = (value: unknown) =>
+  value === '' || value == null || (typeof value === 'number' && !Number.isFinite(value)) || Number.isNaN(Number(value))
+    ? value
+    : Number(value)
+
+const persistDataPipeIn = (value: unknown) => !!value
+const persistDataPipeOut = (value: unknown, oldValue: unknown, data?: SchemaObject) => {
+  if (!value) return undefined
+  const model = data && typeof data === 'object'
+    ? data
+    : oldValue && typeof oldValue === 'object'
+      ? (oldValue as SchemaObject)
+      : {}
+  const previous = typeof oldValue === 'string' ? oldValue : model.persistData
+  return typeof previous === 'string' && previous
+    ? previous
+    : `vamis-editor-form-${String(model.name || 'default')}`
+}
+
+/** Form 专用面板：按 Amis Form 属性 / 外观 / 事件分组，覆盖 Vamis 运行时已消费的字段。 */
+export function formPanelBody(): SchemaObject[] {
+  return panelBody(
+    [
+      group('数据源', [
+        area('initApi', '初始化接口', { placeholder: 'http:// 或 API 配置' }),
+        area('api', '保存接口', { placeholder: 'http:// 或 API 配置' }),
+        area('initAsyncApi', '初始化异步检测接口', { placeholder: '初始化后轮询' }),
+        area('asyncApi', '提交异步检测接口', { placeholder: '提交后轮询' }),
+      ]),
+      group('基本', [
+        text('title', '标题'),
+        text('name', '表单名称'),
+        sw('autoFocus', '自动聚焦'),
+        sw('persistData', '本地缓存', { pipeIn: persistDataPipeIn, pipeOut: persistDataPipeOut }),
+        json('persistDataKeys', '保留字段集合', '["field1","field2"]', { hiddenOn: '!persistData' }),
+        swDefaultOn('canAccessSuperData', '自动填充数据域同名变量'),
+      ]),
+      group('提交设置', [
+        text('submitText', '提交按钮名称', { placeholder: '提交' }),
+        sw('submitOnChange', '修改即提交'),
+        sw('submitOnInit', '初始化后提交'),
+        sw('resetAfterSubmit', '提交后重置表单'),
+        sw('preventEnterSubmit', '阻止回车提交'),
+        swDefaultOn('closeDialogOnSubmit', '提交后关闭对话框'),
+        text('redirect', '提交后跳转地址'),
+        text('reload', '提交后刷新目标'),
+      ]),
+      group('组合校验', [
+        json('rules', '校验规则', '[{"rule":"valids.required","message":"必填"}]'),
+      ]),
+      group('高级', [sw('debug', '开启调试')]),
+    ],
+    [
+      group('布局', [
+        sel('mode', '展示模式', [
+          { label: '上下布局', value: 'normal' },
+          { label: '水平布局', value: 'horizontal' },
+          { label: '行内布局', value: 'inline' },
+        ]),
+        sel('labelAlign', '标签对齐', ALIGN_OPTIONS, { hiddenOn: "mode && mode !== 'horizontal'" }),
+        num('labelWidth', '标签宽度', { min: 0, hiddenOn: "mode && mode !== 'horizontal'" }),
+        num('columnCount', '列数', { min: 1, precision: 0 }),
+        swDefaultOn('wrapWithPanel', '使用 Panel 包裹'),
+        sw('affixFooter', '固定底部'),
+      ]),
+      ...appearanceBody(),
+    ],
+  )
+}
+
+function defaultFilterBody(): SchemaObject {
+  return {
+    title: '查询条件',
+    body: [{ type: 'input-text', name: 'keywords', label: '关键字' }],
+  }
+}
+
+const truthyPipeIn = (value: unknown) => !!value
+const filterPipeOut = (value: unknown) => (value ? defaultFilterBody() : undefined)
+const perPageAvailableIn = (value: unknown) => (Array.isArray(value) ? value.join(',') : value ?? '')
+
+function perPageAvailableOut(value: unknown): unknown {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return undefined
+  const list = value
+    .split(/[,，\s]+/)
+    .map((item) => Number(item))
+    .filter((item) => Number.isFinite(item) && item > 0)
+  return list.length ? list : undefined
+}
+
+/** CRUD 专用面板：把 Amis 常规 / 接口 / 外观字段收进 属性 / 外观 / 事件 三页。 */
+export function crudPanelBody(): SchemaObject[] {
+  return panelBody(
+    [
+      group('常规', [
+        text('title', '标题'),
+        sw('filter', '启用查询条件', {
+          pipeIn: truthyPipeIn,
+          pipeOut: filterPipeOut,
+        }),
+        sw('filterTogglable', '查询条件可收起'),
+        swDefaultOn('filterDefaultVisible', '默认展示查询条件'),
+        sw('selectable', '开启选择'),
+        swDefaultOn('multiple', '开启多选', { hiddenOn: '!selectable' }),
+        sw('checkOnItemClick', '点击行勾选', { hiddenOn: '!selectable' }),
+        sw('syncLocation', '同步地址栏'),
+        text('primaryField', '指定主键', { placeholder: 'id' }),
+        sw('keepItemSelectionOnPageChange', '翻页保留选择', { hiddenOn: '!selectable' }),
+      ]),
+      group('批量操作', [
+        json('bulkActions', '批量操作', '[{"type":"button","label":"删除"}]'),
+        json('itemAction', '行点击动作', '{"actionType":"dialog","dialog":{...}}'),
+      ]),
+      group('接口', [
+        area('api', '数据拉取接口', { placeholder: 'http:// 或 API 配置' }),
+        text('source', '静态数据源', { placeholder: '${items} 或变量名' }),
+        sw('loadDataOnce', '一次性拉取数据'),
+        sw('loadDataOnceFetchOnFilter', '前端过滤时重新拉取'),
+        text('quickSaveApi', '快速保存接口'),
+        text('quickSaveItemApi', '快速保存单条接口'),
+      ]),
+      group('其他', [
+        num('perPage', '每页条数', { min: 1, precision: 0, value: 10 }),
+        text('perPageAvailable', '可选每页条数', {
+          placeholder: '10,20,50',
+          pipeIn: perPageAvailableIn,
+          pipeOut: perPageAvailableOut,
+        }),
+        text('valueField', '值字段'),
+        text('labelField', '标签字段'),
+      ]),
+    ],
+    [
+      group('列表', [
+        sel('mode', '展示模式', [
+          { label: '表格', value: 'table' },
+          { label: '卡片', value: 'cards' },
+          { label: '列表', value: 'list' },
+        ]),
+        sw('alwaysShowPagination', '总是展示分页'),
+        sw('hideQuickSaveBtn', '隐藏快速保存提示'),
+        sw('columnsTogglable', '列显隐配置'),
+      ]),
+      group('工具栏', [
+        json('headerToolbar', '顶部工具栏', '[{"type":"button","label":"新增"}]'),
+        json('footerToolbar', '底部工具栏', '工具栏按钮 schema 数组'),
+        text('headerToolbarClassName', '顶部工具栏类名'),
+        text('footerToolbarClassName', '底部工具栏类名'),
+      ]),
+      ...appearanceBody(),
+    ],
+  )
+}
+
+function inputTextPanel(extraInputFields: SchemaObject[] = []): SchemaObject[] {
+  return panelBody([
+    formItemGroup({
+      placeholder: '请输入',
+      extra: [sw('readOnly', '只读')],
+    }),
+    group('输入设置', [
+      text('value', '默认值'),
+      text('prefix', '前缀'),
+      text('suffix', '后缀'),
+      sw('clearable', '可清除'),
+      swDefaultOn('trimContents', '自动去除空格'),
+      ...extraInputFields,
+    ]),
+    group('长度与样式', [
+      num('maxLength', '最大长度', { min: 1, precision: 0 }),
+      sw('showCounter', '显示字数统计'),
+      sel('borderMode', '边框模式', BORDER_OPTIONS),
+    ]),
+  ])
+}
+
+function buildInputTextPanel(): SchemaObject[] {
+  return inputTextPanel()
+}
+
+function buildTextareaPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请输入', extra: [sw('readOnly', '只读')] }),
+    group('输入设置', [
+      text('value', '默认值'),
+      num('minRows', '最小行数', { min: 1, precision: 0 }),
+      num('maxRows', '最大行数', { min: 1, precision: 0 }),
+      num('maxLength', '最大长度', { min: 1, precision: 0 }),
+      sw('showCounter', '显示字数统计'),
+      sw('clearable', '可清除'),
+      swDefaultOn('trimContents', '自动去除空格'),
+      sel('borderMode', '边框模式', BORDER_OPTIONS),
+    ]),
+  ])
+}
+
+function buildInputNumberPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请输入数字', extra: [sw('readOnly', '只读')] }),
+    group('数值范围', [
+      num('min', '最小值'),
+      num('max', '最大值'),
+      num('step', '步长'),
+      num('precision', '小数位数', { min: 0, precision: 0 }),
+    ]),
+    group('显示与格式', [
+      num('value', '默认值'),
+      text('prefix', '前缀'),
+      text('suffix', '后缀'),
+      sw('showSteps', '显示加减按钮'),
+      sw('kilobitSeparator', '千分位分隔'),
+      sw('showAsPercent', '百分比显示'),
+      swDefaultOn('keyboard', '支持键盘输入'),
+      sel('displayMode', '编辑模式', [
+        { label: '默认', value: 'base' },
+        { label: '增强', value: 'enhance' },
+      ]),
+      sel('borderMode', '边框模式', BORDER_OPTIONS),
+    ]),
+  ])
+}
+
+function buildSelectPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请选择' }),
+    group('选项数据', [
+      json('options', '静态选项', '[{"label":"选项 A","value":"a"}]'),
+      text('source', '动态数据源', { placeholder: '接口地址或 ${options}' }),
+    ]),
+    group('选择行为', [
+      sw('multiple', '可多选'),
+      sw('searchable', '可检索'),
+      sw('clearable', '可清除'),
+      sw('selectFirst', '默认选中首项'),
+      sw('checkAll', '支持全选'),
+      swDefaultOn('joinValues', '拼接值'),
+      sw('extractValue', '提取值'),
+      text('delimiter', '分隔符', { placeholder: ',' }),
+      text('valueField', '值字段', { placeholder: 'value' }),
+      text('labelField', '标签字段', { placeholder: 'label' }),
+    ]),
+    group('搜索与展示', [
+      text('searchApi', '搜索接口'),
+      text('searchPlaceholder', '搜索框占位'),
+      text('noResultsText', '无结果提示'),
+      num('maxTagCount', '最大标签数', { min: 1, precision: 0 }),
+    ]),
+  ])
+}
+
+function buildCheckboxPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      text('label', '标题'),
+      text('option', '勾选框文案'),
+      text('description', '描述说明'),
+      sw('required', '必填'),
+    ]),
+    group('取值设置', [
+      sw('value', '默认勾选'),
+      text('trueValue', '勾选时的值', { placeholder: 'true' }),
+      text('falseValue', '未勾选时的值', { placeholder: 'false' }),
+      sw('readOnly', '只读'),
+    ]),
+  ])
+}
+
+function buildSwitchPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      text('label', '标题'),
+      text('option', '开关旁文案'),
+      text('description', '描述说明'),
+      sw('optionAtLeft', '文案在开关左侧'),
+      sw('value', '默认开启'),
+      sw('readOnly', '只读'),
+    ]),
+    group('文案与取值', [
+      text('onText', '开启文案'),
+      text('offText', '关闭文案'),
+      text('trueValue', '开启时的值', { placeholder: 'true' }),
+      text('falseValue', '关闭时的值', { placeholder: 'false' }),
+    ]),
+  ])
+}
+
+function buildInputDatePanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请选择日期' }),
+    group('格式设置', [
+      text('format', '存储格式', { placeholder: 'YYYY-MM-DD' }),
+      text('valueFormat', '提交格式', { placeholder: '默认跟随 format' }),
+      text('inputFormat', '输入格式', { placeholder: '手动输入解析格式' }),
+      text('displayFormat', '显示格式', { placeholder: '输入框展示格式' }),
+    ]),
+    group('交互设置', [
+      sw('clearable', '可清除'),
+      sw('closeOnSelect', '选择后关闭'),
+      sw('utc', 'UTC 时间'),
+      sw('embed', '内嵌面板'),
+      sw('readOnly', '只读'),
+    ]),
+  ])
+}
+
+function buildInputDateRangePanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: false }),
+    group('占位与格式', [
+      text('startPlaceholder', '开始占位提示'),
+      text('endPlaceholder', '结束占位提示'),
+      text('format', '格式', { placeholder: 'YYYY-MM-DD' }),
+      text('inputFormat', '输入格式'),
+      text('displayFormat', '显示格式'),
+      text('delimiter', '分隔符', { placeholder: ' 至 ' }),
+    ]),
+    group('范围与联动', [
+      text('extraName', '结束字段名'),
+      swDefaultOn('joinValues', '拼接值'),
+      sw('clearable', '可清除'),
+      sw('closeOnSelect', '选择后关闭'),
+      num('minDuration', '最短时长'),
+      num('maxDuration', '最长时长'),
+      sw('utc', 'UTC 时间'),
+      sw('embed', '内嵌面板'),
+    ]),
+  ])
+}
+
+function buildComboPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请输入或选择' }),
+    group('表单项', [json('items', '组合项配置', '[{"type":"input-text","name":"label","label":"名称"}]')]),
+    group('增删与排序', [
+      sw('multiple', '可多选'),
+      sw('addable', '可新增'),
+      sw('removable', '可删除'),
+      sw('draggable', '可拖拽排序'),
+      text('addBtnText', '新增按钮文案', { placeholder: '新增' }),
+      sw('addattop', '顶部新增'),
+    ]),
+    group('高级', [
+      sw('multiLine', '多行展示'),
+      sw('noBorder', '去掉边框'),
+      sw('canAccessSuperData', '自动填充父级变量'),
+      sel('tabsMode', '多选展示模式', [
+        { label: '线型', value: 'line' },
+        { label: '卡片', value: 'card' },
+      ]),
+      text('tabsLabelTpl', '标签标题模板'),
+      sw('strictMode', '严格模式'),
+      num('maxLength', '最多条数', { min: 1, precision: 0 }),
+      num('minLength', '最少条数', { min: 0, precision: 0 }),
+    ]),
+  ])
+}
+
+function buildInputTablePanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '暂无数据' }),
+    group('行列操作', [
+      json('columns', '列配置', '[{"type":"input-text","name":"name","label":"名称"}]'),
+      sw('addable', '可新增'),
+      sw('editable', '可编辑'),
+      sw('removable', '可删除'),
+      sw('copyable', '可复制'),
+      sw('draggable', '可拖拽排序'),
+      sw('needConfirm', '操作需确认'),
+    ]),
+    group('按钮与接口', [
+      text('addBtnLabel', '新增按钮文案'),
+      text('editBtnLabel', '编辑按钮文案'),
+      text('deleteBtnLabel', '删除按钮文案'),
+      text('copyBtnLabel', '复制按钮文案'),
+      sw('showIndex', '显示序号'),
+      sw('showTableAddBtn', '展示底部新增按钮'),
+      text('addApi', '新增接口'),
+      text('updateApi', '更新接口'),
+      text('deleteApi', '删除接口'),
+    ]),
+  ])
+}
+
+function buildTransferPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      text('label', '标题'),
+      text('description', '描述说明'),
+      sw('required', '必填'),
+    ]),
+    group('选项数据', [
+      json('options', '静态选项', '[{"label":"选项 A","value":"a"}]'),
+      text('source', '动态数据源'),
+    ]),
+    group('选择行为', [
+      sw('searchable', '可检索'),
+      sw('sortable', '支持排序'),
+      sw('statistics', '显示统计数据'),
+      sw('showArrow', '显示箭头'),
+      sw('checkAll', '支持全选'),
+      sw('onlyChildren', '仅子节点可选'),
+      text('leftTitle', '左侧标题'),
+      text('rightTitle', '右侧标题'),
+      text('selectTitle', '待选标题'),
+      text('resultTitle', '已选标题'),
+      text('searchPlaceholder', '搜索占位提示'),
+    ]),
+    group('取值格式', [
+      swDefaultOn('joinValues', '拼接值'),
+      sw('extractValue', '提取值'),
+      text('delimiter', '分隔符', { placeholder: ',' }),
+      text('valueField', '值字段'),
+      text('labelField', '标签字段'),
+    ]),
+  ])
+}
+
+function treeValueGroup(includeClearable: boolean): SchemaObject {
+  return group('取值与格式', [
+    text('valueField', '值字段', { placeholder: 'value' }),
+    text('labelField', '标签字段', { placeholder: 'label' }),
+    swDefaultOn('joinValues', '拼接值'),
+    sw('extractValue', '提取值'),
+    ...(includeClearable ? [sw('clearable', '可清除')] : []),
+  ])
+}
+
+function buildTreeSelectPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请选择' }),
+    group('树数据与交互', [
+      json('options', '静态选项', '[{"label":"节点","value":"a","children":[]}]'),
+      text('source', '动态数据源'),
+      text('searchApi', '搜索接口'),
+      sw('multiple', '可多选'),
+      sw('searchable', '可检索'),
+      sw('onlyLeaf', '仅叶子可选'),
+      sw('cascade', '父子联动'),
+      sw('showIcon', '显示图标'),
+      sw('showOutline', '显示连接线'),
+    ]),
+    treeValueGroup(true),
+  ])
+}
+
+function buildNestedSelectPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请选择' }),
+    group('选项数据', [
+      json('options', '静态选项', '[{"label":"节点","value":"a","children":[]}]'),
+      text('source', '动态数据源'),
+    ]),
+    group('选择行为', [
+      sw('multiple', '可多选'),
+      sw('searchable', '可检索'),
+      sw('clearable', '可清除'),
+      sw('onlyLeaf', '仅叶子可选'),
+      sw('onlyChildren', '仅子节点可选'),
+      sw('cascade', '父子联动'),
+      sw('withChildren', '值包含子节点'),
+      sw('hideNodePathLabel', '隐藏路径标签'),
+      sw('checkAll', '支持全选'),
+    ]),
+    treeValueGroup(false),
+  ])
+}
+
+function buildInputTreePanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '搜索关键词' }),
+    group('树数据', [
+      json('options', '静态选项', '[{"label":"节点","value":"a","children":[]}]'),
+      text('source', '动态数据源'),
+    ]),
+    group('节点操作与行为', [
+      sw('multiple', '可多选'),
+      sw('searchable', '可检索'),
+      sw('onlyLeaf', '仅叶子可选'),
+      sw('creatable', '可新增节点'),
+      sw('editable', '可编辑节点'),
+      sw('removable', '可删除节点'),
+      sw('cascade', '父子联动'),
+      sw('onlyChildren', '仅子节点可选'),
+      text('highlightTxt', '高亮字符'),
+      sw('heightAuto', '高度自适应'),
+    ]),
+    treeValueGroup(false),
+  ])
+}
+
+function buildInputFilePanel(image: boolean): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      text('label', '标题'),
+      text('description', '描述说明'),
+      sw('required', '必填'),
+    ]),
+    group('上传设置', [
+      text('btnLabel', '按钮文案'),
+      text('accept', '文件类型', { placeholder: image ? 'image/*' : '.pdf,.zip 或 image/*' }),
+      text('receiver', '上传接口'),
+      num('maxLength', '最大数量', { min: 1, precision: 0 }),
+      text('maxSize', '最大文件大小', { placeholder: '单位字节，如 5242880' }),
+      sw('multiple', '多选上传'),
+      sw('autoUpload', '自动上传'),
+      sw('drag', '拖拽上传'),
+      ...(image
+        ? [sw('crop', '启用裁剪'), sw('asBase64', '转 Base64 存储')]
+        : [sw('asBase64', '转 Base64 存储')]),
+    ]),
+  ])
+}
+
+function buildImagePanel(): SchemaObject[] {
+  return panelBody([
+    group('图片地址与文字', [
+      text('src', '图片地址', { placeholder: 'https:// 或 ${image}' }),
+      text('originalSrc', '原图地址'),
+      text('title', '图片标题'),
+      text('caption', '图片描述'),
+      text('alt', '替代文本'),
+      text('defaultImage', '默认占位图'),
+    ]),
+    group('展示与链接', [
+      text('width', '宽度', { placeholder: '160px / 100%' }),
+      text('height', '高度', { placeholder: '120px / auto' }),
+      sel('imageMode', '展示模式', [
+        { label: '缩略图', value: 'thumb' },
+        { label: '原图', value: 'original' },
+      ]),
+      sel('thumbMode', '缩略图填充方式', [
+        { label: '包含', value: 'contain' },
+        { label: '覆盖', value: 'cover' },
+        { label: '撑满宽度', value: 'w-full' },
+        { label: '撑满高度', value: 'h-full' },
+        { label: '高度拉伸', value: 'h-stretch' },
+      ]),
+      text('href', '跳转链接'),
+      sw('enlargeAble', '点击放大预览'),
+    ]),
+  ])
+}
+
+function buildNavPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      sel('mode', '菜单模式', [
+        { label: '悬浮', value: 'float' },
+        { label: '面板', value: 'panel' },
+      ]),
+      sw('stacked', '纵向内联菜单'),
+      sw('accordion', '手风琴展开'),
+      sw('collapsed', '默认折叠'),
+      num('indentSize', '缩进宽度', { min: 0 }),
+    ]),
+    group('菜单数据', [
+      json('links', '菜单配置', '[{"label":"首页","to":"/"}]'),
+      text('source', '动态数据源'),
+      text('valueField', '值字段'),
+    ]),
+    group('交互', [
+      sw('searchable', '支持搜索'),
+      sw('draggable', '可拖拽排序'),
+      sw('dragOnSameLevel', '仅同级拖拽'),
+    ]),
+  ])
+}
+
+function buildBreadcrumbPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('separator', '分隔符', { placeholder: '/' }),
+      text('source', '动态数据源'),
+      json('items', '面包屑数据', '[{"label":"首页","href":"/"}]'),
+    ]),
+  ], appearanceBody([
+    group('样式类名', [
+      text('itemClassName', '面包屑项 CSS 类名'),
+      text('separatorClassName', '分隔符 CSS 类名'),
+    ]),
+  ]))
+}
+
+function buildCollapseGroupPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      sw('accordion', '手风琴模式'),
+      text('activeKey', '激活面板 key'),
+      sw('enableFieldSetStyle', 'FieldSet 风格'),
+      sel('expandIconPosition', '图标位置', [
+        { label: '左侧', value: 'left' },
+        { label: '右侧', value: 'right' },
+      ]),
+    ]),
+  ])
+}
+
+function buildCollapsePanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('title', '标题'),
+      text('header', '自定义头部'),
+      sw('collapsed', '默认折叠'),
+      swDefaultOn('collapsable', '可折叠'),
+      swDefaultOn('showArrow', '显示箭头'),
+      sel('expandIconPosition', '箭头位置', [
+        { label: '左侧', value: 'left' },
+        { label: '右侧', value: 'right' },
+      ]),
+    ]),
+  ])
+}
+
+function buildProgressPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      num('value', '进度值', { min: 0, max: 100 }),
+      sel('mode', '类型', [
+        { label: '线性', value: 'line' },
+        { label: '环形', value: 'circle' },
+        { label: '仪表盘', value: 'dashboard' },
+      ]),
+      swDefaultOn('showLabel', '显示进度值'),
+      num('strokeWidth', '线条宽度', { min: 1 }),
+      text('valueTpl', '进度值模板', { placeholder: '${value}%' }),
+    ]),
+    group('样式细节', [
+      sw('stripe', '条纹效果'),
+      swDefaultOn('animate', '显示动画'),
+      num('gapDegree', '缺口角度', { min: 0 }),
+      sel('gapPosition', '缺口位置', [
+        { label: '顶部', value: 'top' },
+        { label: '底部', value: 'bottom' },
+        { label: '左侧', value: 'left' },
+        { label: '右侧', value: 'right' },
+      ]),
+    ]),
+  ])
+}
+
+function buildStatusPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      text('value', '状态值', { placeholder: '支持变量或常量' }),
+      text('source', '数据源'),
+      text('placeholder', '空值占位', { placeholder: '-' }),
+    ]),
+    group('映射配置', [
+      json('map', '状态图标映射', '{"online":{"icon":"fa-check","color":"#52c41a"}}'),
+      json('labelMap', '状态标签映射', '{"online":"在线","offline":"离线"}'),
+    ]),
+  ])
+}
+
+function buildMappingPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      json('map', '映射关系', '{"online":"在线","offline":"离线"}'),
+      text('source', '数据源'),
+      text('placeholder', '占位提示'),
+      text('defaultValue', '默认展示'),
+      text('valueField', '值字段'),
+      text('labelField', '标签字段'),
+    ]),
+  ])
+}
+
+function buildStepsPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      num('value', '当前步骤', { min: 0, precision: 0 }),
+      sel('mode', '模式', [
+        { label: '水平', value: 'horizontal' },
+        { label: '垂直', value: 'vertical' },
+        { label: '简洁', value: 'simple' },
+      ]),
+      sel('labelPlacement', '标题位置', [
+        { label: '水平', value: 'horizontal' },
+        { label: '垂直', value: 'vertical' },
+      ]),
+      sw('progressDot', '点状进度条'),
+      json('steps', '步骤列表', '[{"title":"填写信息"}]'),
+      text('source', '动态数据源'),
+      text('name', '字段名'),
+    ]),
+  ])
+}
+
+function buildChartPanel(): SchemaObject[] {
+  return panelBody([
+    group('数据源与配置', [
+      json('config', '图表配置', '{"title":{"text":"示例"},"series":[]}'),
+      area('api', '数据接口', { placeholder: 'http:// 或 API 配置' }),
+      text('source', '数据源变量'),
+      area('dataFilter', '数据过滤表达式'),
+    ]),
+    group('尺寸与加载', [
+      text('height', '高度', { placeholder: '300px' }),
+      text('width', '宽度', { placeholder: '100%' }),
+      swDefaultOn('initFetch', '初始化时拉取'),
+      sw('replaceChartOption', '替换整个图表配置'),
+      text('name', '字段名'),
+    ]),
+  ])
+}
+
+function buildButtonPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('label', '按钮文案'),
+      sel('level', '按钮样式', LEVEL_OPTIONS),
+      sel('size', '尺寸', SIZE_OPTIONS),
+      text('icon', '左侧图标', { placeholder: '如 fa-check' }),
+      text('rightIcon', '右侧图标'),
+      sw('block', '块状显示'),
+      text('tooltip', '悬浮提示'),
+      text('confirmText', '确认提示文案'),
+    ]),
+    group('点击动作', [
+      sel('actionType', '动作类型', [
+        { label: '接口请求', value: 'ajax' },
+        { label: '提示消息', value: 'toast' },
+        { label: '对话框', value: 'dialog' },
+        { label: '抽屉', value: 'drawer' },
+        { label: '设置值', value: 'setValue' },
+        { label: '重新加载', value: 'reload' },
+        { label: '链接跳转', value: 'url' },
+        { label: '内部链接', value: 'link' },
+        { label: '提交表单', value: 'submit' },
+        { label: '重置表单', value: 'reset' },
+      ], { placeholder: '选择动作类型' }),
+      text('api', '请求接口', { hiddenOn: "actionType && actionType !== 'ajax'" }),
+      text('msg', '提示文案', { hiddenOn: "actionType && actionType !== 'toast'" }),
+      text('url', '跳转地址', { hiddenOn: "actionType !== 'url' && actionType !== 'link'" }),
+    ]),
+  ])
+}
+
+function buildButtonGroupPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      json('buttons', '按钮列表', '[{"type":"button","label":"按钮"}]'),
+      sw('vertical', '纵向排列'),
+      sw('tiled', '平铺模式'),
+    ]),
+  ])
+}
+
+function buildButtonToolbarPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [json('buttons', '按钮列表', '[{"type":"button","label":"按钮"}]')]),
+  ])
+}
+
+function buildEachPanel(): SchemaObject[] {
+  return panelBody([
+    group('数据与模板', [
+      text('source', '数据源表达式', { placeholder: '${items}' }),
+      json('items', '循环模板', '{"type":"tpl","tpl":"${name}"}'),
+      text('placeholder', '空数据提示', { placeholder: '暂无数据' }),
+      num('maxLength', '最大显示个数', { min: 1, precision: 0 }),
+    ]),
+    group('变量名', [
+      text('name', '绑定字段名'),
+      text('itemKeyName', '数据项变量名', { placeholder: 'item' }),
+      text('indexKeyName', '索引变量名', { placeholder: 'index' }),
+    ]),
+  ])
+}
+
+function buildSearchBoxPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      text('placeholder', '占位提示'),
+      text('target', '目标组件 ID'),
+      text('value', '默认值'),
+    ]),
+    group('交互设置', [
+      sw('mini', 'mini 版本'),
+      sw('enhance', '加强样式'),
+      sw('searchImediately', '输入即搜索'),
+      sw('clearable', '可清除'),
+      sw('clearAndSubmit', '清除后立即搜索'),
+    ]),
+  ])
+}
+
+function buildDropdownButtonPanel(): SchemaObject[] {
+  return panelBody([
+    group('按钮外观与文案', [
+      text('label', '按钮文案'),
+      sel('level', '展示样式', LEVEL_OPTIONS),
+      sel('size', '尺寸', SIZE_OPTIONS),
+      text('icon', '图标'),
+      text('rightIcon', '右侧图标'),
+      sw('block', '块状按钮'),
+      sw('iconOnly', '只显示 icon'),
+      sw('hideCaret', '隐藏下拉图标'),
+    ]),
+    group('菜单与交互', [
+      json('buttons', '菜单项配置', '[{"type":"button","label":"编辑"}]'),
+      sel('trigger', '触发方式', [
+        { label: '点击', value: 'click' },
+        { label: '悬浮', value: 'hover' },
+      ]),
+      sel('align', '菜单对齐', [
+        { label: '居左', value: 'left' },
+        { label: '居右', value: 'right' },
+      ]),
+      sw('defaultIsOpened', '默认展开'),
+      sw('closeOnClick', '点击内容关闭'),
+      swDefaultOn('closeOnOutside', '点击外部关闭'),
+    ]),
+  ])
+}
+
+function buildRemarkPanel(): SchemaObject[] {
+  return panelBody([
+    group('提示内容', [
+      area('content', '提示内容', { minRows: 2, maxRows: 6 }),
+      text('label', '图标旁文字'),
+      text('icon', '图标'),
+      sel('placement', '提示位置', [
+        { label: '上方', value: 'top' },
+        { label: '下方', value: 'bottom' },
+        { label: '左侧', value: 'left' },
+        { label: '右侧', value: 'right' },
+      ]),
+      sel('trigger', '触发方式', [
+        { label: '鼠标悬浮', value: 'hover' },
+        { label: '点击', value: 'click' },
+        { label: '聚焦', value: 'focus' },
+      ]),
+      sel('shape', '图标形状', [
+        { label: '圆形', value: 'circle' },
+        { label: '方形', value: 'square' },
+      ]),
+    ]),
+  ])
+}
+
+function buildPropertyPanelBody(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('title', '标题'),
+      sel('mode', '显示模式', [
+        { label: '表格', value: 'table' },
+        { label: '简洁', value: 'simple' },
+      ]),
+      num('column', '每行显示几列', { min: 1, precision: 0 }),
+      text('separator', '分隔符'),
+      text('source', '数据变量名'),
+      json('items', '属性列表', '[{"label":"名称","content":"示例"}]'),
+    ]),
+  ])
+}
+
+function buildInputRatingPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: false }),
+    group('评分设置', [
+      num('count', '最大值', { min: 1, precision: 0 }),
+      num('value', '默认值', { min: 0 }),
+      sw('half', '允许半星'),
+      sw('allowClear', '允许清空'),
+      text('char', '自定义字符', { placeholder: '★' }),
+      json('texts', '描述文案', '["极差","失望","一般","满意","惊喜"]'),
+      sw('readOnly', '只读'),
+    ]),
+  ])
+}
+
+function buildButtonGroupSelectPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名'),
+      text('label', '标题'),
+      text('description', '描述说明'),
+      sw('required', '必填'),
+    ]),
+    group('选项与样式', [
+      json('options', '选项', '[{"label":"低","value":"low"}]'),
+      text('source', '动态数据源'),
+      selectBtnLevel('btnLevel', '按钮样式'),
+      selectBtnLevel('btnActiveLevel', '按钮选中样式'),
+      sw('vertical', '纵向排列'),
+      sw('tiled', '平铺模式'),
+      sw('block', '块级显示'),
+      sw('readOnly', '只读'),
+    ]),
+  ])
+}
+
+function selectBtnLevel(name: string, label: string): SchemaObject {
+  return sel(name, label, LEVEL_OPTIONS)
+}
+
+function buildInputCityPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请选择城市' }),
+    group('城市设置', [
+      sw('allowCity', '允许只选到城市'),
+      sw('allowDistrict', '允许选到区/县'),
+      sw('allowStreet', '允许选到街道'),
+      sw('searchable', '可搜索'),
+      sw('joinValues', '拼接值'),
+      text('delimiter', '分隔符', { placeholder: ',' }),
+    ]),
+  ])
+}
+
+function buildUuidPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('name', '字段名', { placeholder: 'UUID 写入的数据字段名' }),
+      num('length', '截取长度', { min: 1, precision: 0 }),
+    ]),
+  ])
+}
+
+function buildListSelectPanel(): SchemaObject[] {
+  return panelBody([
+    formItemGroup({ placeholder: '请选择' }),
+    group('数据与模板', [
+      json('options', '静态选项', '[{"label":"选项 A","value":"a"}]'),
+      text('source', '动态数据源'),
+      json('itemSchema', '自定义显示模板', '{"type":"tpl","tpl":"${label}"}'),
+      sw('readOnly', '只读'),
+    ]),
+  ])
+}
+
+function buildTablePanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('title', '标题'),
+      text('source', '数据源', { placeholder: '${items} 或静态数据表达式' }),
+      sw('showHeader', '显示表头'),
+      sw('showFooter', '显示表尾'),
+      sw('showIndex', '显示序号'),
+      text('placeholder', '空数据提示'),
+    ]),
+    group('表格行为', [
+      sw('selectable', '开启选择'),
+      sw('multiple', '开启多选', { hiddenOn: '!selectable' }),
+      sw('draggable', '可拖拽排序'),
+      sw('resizable', '列宽可调整'),
+      sw('columnsTogglable', '列显隐配置'),
+      sel('tableLayout', '表格布局', [
+        { label: '固定', value: 'fixed' },
+        { label: '自动', value: 'auto' },
+      ]),
+    ]),
+  ])
+}
+
+function buildTplPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      area('tpl', '文字内容', { minRows: 2, maxRows: 6 }),
+      num('maxLine', '最大显示行数', { min: 1, precision: 0 }),
+      sw('showNativeTitle', '悬浮显示完整内容'),
+    ]),
+  ])
+}
+
+function buildContainerPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('wrapperComponent', '容器标签', { placeholder: 'div / section / main' }),
+      text('bodyClassName', '内容区 CSS 类名'),
+    ]),
+  ])
+}
+
+function buildPanelPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('title', '标题'),
+      text('header', '头部内容'),
+      text('footer', '底部内容'),
+      text('actions', '按钮内容'),
+      sw('affixFooter', '固定底部'),
+    ]),
+    group('布局与样式', [
+      sel('subFormMode', '表单展示模式', [
+        { label: '上下布局', value: 'normal' },
+        { label: '水平布局', value: 'horizontal' },
+        { label: '行内布局', value: 'inline' },
+      ]),
+      text('headerClassName', '头部 CSS 类名'),
+      text('bodyClassName', '内容 CSS 类名'),
+      text('footerClassName', '底部 CSS 类名'),
+      text('actionsClassName', '按钮外层 CSS 类名'),
+    ]),
+  ])
+}
+
+function buildWrapperPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [text('innerClassName', '内部 CSS 类名')]),
+  ])
+}
+
+function buildFlexPanel(): SchemaObject[] {
+  return panelBody([
+    group('布局', [
+      sel('direction', '主轴方向', [
+        { label: '横向', value: 'row' },
+        { label: '纵向', value: 'column' },
+        { label: '横向反向', value: 'row-reverse' },
+        { label: '纵向反向', value: 'column-reverse' },
+      ]),
+      sel('justify', '主轴对齐', [
+        { label: '居左', value: 'flex-start' },
+        { label: '居中', value: 'center' },
+        { label: '居右', value: 'flex-end' },
+        { label: '两端对齐', value: 'space-between' },
+        { label: '环绕间距', value: 'space-around' },
+      ]),
+      sel('alignItems', '交叉轴对齐', [
+        { label: '顶部', value: 'flex-start' },
+        { label: '居中', value: 'center' },
+        { label: '底部', value: 'flex-end' },
+        { label: '拉伸', value: 'stretch' },
+        { label: '基线', value: 'baseline' },
+      ]),
+      sel('alignContent', '多行对齐', [
+        { label: '顶部', value: 'flex-start' },
+        { label: '居中', value: 'center' },
+        { label: '底部', value: 'flex-end' },
+        { label: '拉伸', value: 'stretch' },
+        { label: '两端对齐', value: 'space-between' },
+      ]),
+    ]),
+  ])
+}
+
+function buildTabsPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      sel('tabsMode', '展示形式', [
+        { label: '线型', value: 'line' },
+        { label: '卡片', value: 'card' },
+        { label: '按钮', value: 'radio' },
+        { label: '纵向', value: 'vertical' },
+        { label: 'Chrome', value: 'chrome' },
+        { label: '简洁', value: 'simple' },
+      ]),
+      text('defaultKey', '默认激活项', {
+        placeholder: '选项卡索引或 hash',
+        pipeOut: numericStringOut,
+      }),
+      text('activeKey', '激活项', {
+        placeholder: '支持变量，如 ${activeTab}',
+        pipeOut: numericStringOut,
+      }),
+    ]),
+    group('交互', [
+      sw('closable', '可关闭'),
+      sw('addable', '可新增'),
+      sw('editable', '可编辑标题'),
+      sw('draggable', '可拖拽排序'),
+      sw('swipeable', '支持滑动切换'),
+    ]),
+    group('关联数据', [
+      text('source', '数据源变量', { placeholder: '${tabs}' }),
+    ]),
+  ], appearanceBody([
+    group('区域样式', [
+      text('linksClassName', '标题栏 CSS 类名'),
+      text('contentClassName', '内容区 CSS 类名'),
+    ]),
+  ]))
+}
+
+function buildDividerPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      text('title', '标题'),
+      sel('lineStyle', '线型', [
+        { label: '实线', value: 'solid' },
+        { label: '虚线', value: 'dashed' },
+      ]),
+      sel('direction', '方向', [
+        { label: '横向', value: 'horizontal' },
+        { label: '纵向', value: 'vertical' },
+      ]),
+      sel('titlePosition', '标题位置', [
+        { label: '居左', value: 'left' },
+        { label: '居中', value: 'center' },
+        { label: '居右', value: 'right' },
+      ], { hiddenOn: "direction === 'vertical'" }),
+    ]),
+  ], appearanceBody([
+    group('分割线颜色', [text('color', '颜色', { placeholder: '#e5e7eb' })]),
+  ]))
+}
+
+function buildAlertPanel(): SchemaObject[] {
+  return panelBody([
+    group('基本', [
+      sel('level', '类型', [
+        { label: '信息', value: 'info' },
+        { label: '成功', value: 'success' },
+        { label: '警告', value: 'warning' },
+        { label: '危险', value: 'danger' },
+      ]),
+      text('title', '标题'),
+      area('body', '内容'),
+      sw('showIcon', '图标'),
+      sw('showCloseButton', '可关闭'),
+    ]),
+  ])
+}
+
+function buildWizardPanel(): SchemaObject[] {
+  return panelBody([
+    group('接口与拉取', [
+      area('initApi', '初始化接口'),
+      area('api', '完成接口'),
+      sw('initFetch', '是否初始拉取'),
+      text('initFetchOn', '拉取表达式'),
+    ]),
+    group('基本', [
+      text('name', '表单名称'),
+      sel('mode', '展示模式', [
+        { label: '水平', value: 'horizontal' },
+        { label: '垂直', value: 'vertical' },
+      ]),
+      num('startStep', '起始默认值', { min: 0, precision: 0 }),
+      sw('wrapWithPanel', '使用 Panel 包裹'),
+      text('redirect', '完成后跳转'),
+      text('reload', '完成后刷新'),
+    ]),
+    group('步骤设置', [json('steps', '步骤设置', '[{"title":"第一步","body":[]}]')]),
+  ])
+}
+
+type PanelBuilder = () => SchemaObject[]
+
+const PANEL_BUILDERS: Record<string, PanelBuilder> = {
+  form: formPanelBody,
+  crud: crudPanelBody,
+  tpl: buildTplPanel,
+  container: buildContainerPanel,
+  panel: buildPanelPanel,
+  wrapper: buildWrapperPanel,
+  flex: buildFlexPanel,
+  tabs: buildTabsPanel,
+  divider: buildDividerPanel,
+  alert: buildAlertPanel,
+  wizard: buildWizardPanel,
+  'input-text': buildInputTextPanel,
+  'input-email': buildInputTextPanel,
+  'input-password': () => inputTextPanel([sw('revealPassword', '显示密码切换')]),
+  'input-url': buildInputTextPanel,
+  textarea: buildTextareaPanel,
+  'input-number': buildInputNumberPanel,
+  select: buildSelectPanel,
+  checkbox: buildCheckboxPanel,
+  switch: buildSwitchPanel,
+  'input-date': buildInputDatePanel,
+  'input-date-range': buildInputDateRangePanel,
+  combo: buildComboPanel,
+  'input-table': buildInputTablePanel,
+  transfer: buildTransferPanel,
+  'tree-select': buildTreeSelectPanel,
+  'nested-select': buildNestedSelectPanel,
+  'input-tree': buildInputTreePanel,
+  'input-file': () => buildInputFilePanel(false),
+  'input-image': () => buildInputFilePanel(true),
+  image: buildImagePanel,
+  nav: buildNavPanel,
+  breadcrumb: buildBreadcrumbPanel,
+  'collapse-group': buildCollapseGroupPanel,
+  collapse: buildCollapsePanel,
+  progress: buildProgressPanel,
+  status: buildStatusPanel,
+  mapping: buildMappingPanel,
+  steps: buildStepsPanel,
+  chart: buildChartPanel,
+  button: buildButtonPanel,
+  action: buildButtonPanel,
+  'button-group': buildButtonGroupPanel,
+  'button-toolbar': buildButtonToolbarPanel,
+  each: buildEachPanel,
+  'search-box': buildSearchBoxPanel,
+  'dropdown-button': buildDropdownButtonPanel,
+  remark: buildRemarkPanel,
+  property: buildPropertyPanelBody,
+  'input-rating': buildInputRatingPanel,
+  'button-group-select': buildButtonGroupSelectPanel,
+  'input-city': buildInputCityPanel,
+  uuid: buildUuidPanel,
+  'list-select': buildListSelectPanel,
+  table: buildTablePanel,
+}
+
+const PANEL_ALIASES: Record<string, string> = {
+  'static-table': 'table',
+  'multi-select': 'select',
+}
+
+export function dedicatedPanelTypes(): string[] {
+  return [...Object.keys(PANEL_BUILDERS), ...Object.keys(PANEL_ALIASES)]
+}
+
+export function hasDedicatedPanel(type?: string): boolean {
+  if (!type) return false
+  const key = PANEL_ALIASES[type] || type
+  return Object.prototype.hasOwnProperty.call(PANEL_BUILDERS, key)
+}
+
+export function buildPanelBody(type: string): SchemaObject[] | undefined {
+  const key = PANEL_ALIASES[type] || type
+  const builder = Object.prototype.hasOwnProperty.call(PANEL_BUILDERS, key) ? PANEL_BUILDERS[key] : undefined
+  return builder ? builder() : undefined
+}
+
+function controlFor(node: SchemaObject): PropField['control'] | undefined {
+  if (node.type === 'input-text') return 'text'
+  if (node.type === 'textarea' || node.type === 'json') return 'textarea'
+  if (node.type === 'input-number') return 'number'
+  if (node.type === 'switch') return 'boolean'
+  if (node.type === 'select') return 'select'
+  return undefined
+}
+
+function collectTopLevelFields(nodes: unknown, out: PropField[], seen: Set<string>) {
+  if (!Array.isArray(nodes)) return
+  for (const item of nodes as SchemaObject[]) {
+    if (!item || typeof item !== 'object') continue
+    if (item.type === 'collapse') {
+      collectTopLevelFields(item.body, out, seen)
+      continue
+    }
+    if (item.type === 'tabs' && Array.isArray(item.tabs)) {
+      const propTab = (item.tabs as SchemaObject[]).find((tab) => tab?.title === '属性')
+      collectTopLevelFields(propTab?.body, out, seen)
+      continue
+    }
+    const control = controlFor(item)
+    if (!control || typeof item.name !== 'string' || !item.name || item.name.includes('.') || seen.has(item.name)) continue
+    seen.add(item.name)
+    const field: PropField = {
+      key: item.name,
+      label: typeof item.label === 'string' && item.label ? item.label : item.name,
+      control,
+    }
+    if (control === 'select' && Array.isArray(item.options)) {
+      field.options = (item.options as Option[])
+        .filter((opt) => opt && typeof opt.value === 'string')
+        .map((opt) => ({ label: String(opt.label), value: opt.value }))
+    }
+    out.push(field)
+  }
+}
+
+/** 从专用面板提取顶层属性页字段作为向后兼容的 PropField 列表。 */
+export function legacyFieldsForPanel(type?: string): PropField[] | undefined {
+  if (!hasDedicatedPanel(type) || !type) return undefined
+  const body = buildPanelBody(type) || []
+  const out: PropField[] = []
+  collectTopLevelFields(body, out, new Set())
+  return out
+}

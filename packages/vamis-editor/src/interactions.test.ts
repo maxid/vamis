@@ -1,0 +1,323 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
+import { BasicToolbarPlugin } from './builtins'
+import { EditorManager, type EditorNode } from './manager'
+import { BasePlugin } from './plugin'
+import type { ContextMenuEntry, ContextMenuItem } from './plugin'
+import {
+  collectPointerChain,
+  computeMenuPosition,
+  computeToolbarPlacement,
+  getMoveAvailability,
+  hostPointFromMouseEvent,
+} from './interactions'
+
+beforeAll(() => {
+  registerRenderer({ type: 'test-box', component: { render: () => null } })
+  registerRenderer({ type: 'tpl', component: { render: () => null } })
+  registerRenderer({ type: 'form', component: { render: () => null } })
+  registerRenderer({ type: 'input-email', component: { render: () => null } })
+})
+
+class BoxPlugin extends BasePlugin {
+  name = '容器盒'
+  description = '测试容器盒'
+  rendererName = 'test-box'
+  scaffold = { type: 'test-box', body: [] }
+  tags = ['布局容器']
+  regions = [
+    { key: 'body', label: '内容区' },
+    { key: 'footer', label: '底部区域' },
+  ]
+  scaffoldForm = { title: '快速构建', canRebuild: true, body: [] }
+}
+
+class LeafPlugin extends BasePlugin {
+  name = '测试输入'
+  description = '测试输入项'
+  rendererName = 'tpl'
+  icon = 'input-text-plugin'
+  pluginIcon = 'input-text-plugin'
+  scaffold = { type: 'tpl' }
+  popOverBody = [{ type: 'input-text', name: 'tpl' }]
+  tags = ['表单项']
+}
+
+function createMenuManager() {
+  return new EditorManager(
+    { disableBultinPlugin: true, plugins: [BasicToolbarPlugin, BoxPlugin, LeafPlugin] },
+    {
+      type: 'test-box',
+      body: [
+        { type: 'tpl', name: 'first' },
+        { type: 'tpl', name: 'second' },
+      ],
+      footer: [],
+    },
+  )
+}
+
+function plainMenuItems(menus: ContextMenuEntry[]): ContextMenuItem[] {
+  return menus.filter((item): item is ContextMenuItem => item !== '|')
+}
+
+function menuItem(menus: ContextMenuEntry[], id: string): ContextMenuItem {
+  const found = plainMenuItems(menus).find((item) => item.id === id)
+  if (!found) throw new Error(`Missing menu item ${id}`)
+  return found
+}
+
+describe('editor interaction geometry', () => {
+  it('computes sibling movement boundaries without relying on DOM geometry', () => {
+    const manager = createMenuManager()
+    const first = manager.getNodeByPath('body.0')!
+    const last = manager.getNodeByPath('body.1')!
+    const root = manager.getNodeByPath('')!
+
+    expect(getMoveAvailability(first)).toEqual({ canMoveUp: false, canMoveDown: true })
+    expect(getMoveAvailability(last)).toEqual({ canMoveUp: true, canMoveDown: false })
+    expect(getMoveAvailability(root)).toEqual({ canMoveUp: false, canMoveDown: false })
+    expect(manager.setActiveId(first.id) as unknown).toBeUndefined()
+    expect(manager.moveUp()).toBe(false)
+    expect(manager.canUndo).toBe(false)
+    expect(manager.moveDown()).toBe(true)
+  })
+
+  it('places toolbar above selection, flips below when needed and clamps horizontally to canvas', () => {
+    const bounds = { top: 100, right: 500, bottom: 600, left: 100 }
+    const above = computeToolbarPlacement({
+      rect: { top: 200, bottom: 280, left: 180, right: 380 },
+      toolbar: { width: 220, height: 26 },
+      bounds,
+    })
+    expect(above).toMatchObject({ visible: true, placement: 'top', left: 180 })
+    expect(above.top).toBeLessThan(200)
+
+    const flipped = computeToolbarPlacement({
+      rect: { top: 106, bottom: 150, left: 470, right: 495 },
+      toolbar: { width: 220, height: 26 },
+      bounds,
+    })
+    expect(flipped).toMatchObject({ placement: 'bottom', left: 280, maxWidth: 400 })
+    expect(flipped.top).toBeGreaterThanOrEqual(150)
+    expect(flipped.left + 220).toBeLessThanOrEqual(bounds.right)
+  })
+
+  it('clamps context menus inside the host viewport', () => {
+    expect(
+      computeMenuPosition(
+        { x: 990, y: 740 },
+        { width: 210, height: 400 },
+        { width: 1024, height: 768 },
+      ),
+    ).toEqual({ x: 806, y: 360 })
+  })
+
+  it('converts iframe-local contextmenu coordinates into host client coordinates', () => {
+    const frameRect = { left: 500, top: 120, width: 187.5, height: 400 }
+    const frameElement = { clientWidth: 375, clientHeight: 800, getBoundingClientRect: () => frameRect }
+    const event = {
+      clientX: 100,
+      clientY: 200,
+      target: { ownerDocument: { defaultView: { frameElement } } },
+    } as unknown as MouseEvent
+    expect(hostPointFromMouseEvent(event)).toEqual({ x: 550, y: 220 })
+  })
+})
+
+describe('toolbar and context menu contracts', () => {
+  it('passes icon metadata to RendererInfo and palette renderers and renders icon toolbar items', () => {
+    const manager = createMenuManager()
+    const leaf = manager.getNodeByPath('body.0')!
+    expect(leaf.info).toMatchObject({ icon: 'input-text-plugin', pluginIcon: 'input-text-plugin' })
+    const paletteItem = manager.state.availableRenderers.find((item) => item.rendererName === 'tpl')
+    expect(paletteItem).toMatchObject({ icon: 'input-text-plugin', pluginIcon: 'input-text-plugin', tags: ['表单项'] })
+
+    manager.setActiveId(leaf.id)
+    const toolbarIds = manager.state.toolbars.map((item) => item.id)
+    expect(toolbarIds).toEqual(['insert-before', 'insert-after', 'edit', 'delete'])
+    expect(manager.state.toolbars).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'insert-before', icon: 'toolbar/left-arrow-to-left', tooltip: '向前插入组件', disabled: false }),
+        expect.objectContaining({ id: 'insert-after', icon: 'toolbar/arrow-to-right', tooltip: '向后插入组件', disabled: false }),
+        expect.objectContaining({ id: 'edit', icon: 'toolbar/edit' }),
+        expect.objectContaining({ id: 'delete', icon: 'toolbar/delete-btn' }),
+      ]),
+    )
+  })
+
+  it('builds Amis-ordered context menus with selection, boundary, clipboard and disabled rules', () => {
+    const manager = createMenuManager()
+    const first = manager.getNodeByPath('body.0')!
+    const last = manager.getNodeByPath('body.1')!
+
+    manager.setActiveId(first.id)
+    manager.openContextMenu(first.id, '', { x: 300, y: 200, clientX: 20, clientY: 20 })
+    expect(manager.activeId).toBe(first.id)
+    const firstMenus = manager.state.contextMenu!.menus
+    const ids = plainMenuItems(firstMenus).map((item) => item.id)
+    expect(ids).toEqual([
+      'select',
+      'select-level',
+      'unselect',
+      'move-up',
+      'move-down',
+      'copy',
+      'copy-config',
+      'cut-config',
+      'paste-config',
+      'delete',
+      'undo',
+      'redo',
+      'insert',
+      'replace',
+    ])
+    expect(menuItem(firstMenus, 'select').disabled).toBe(true)
+    expect(menuItem(firstMenus, 'unselect').disabled).toBe(false)
+    expect(menuItem(firstMenus, 'move-up').disabled).toBe(true)
+    expect(menuItem(firstMenus, 'move-down').disabled).toBe(false)
+    expect(menuItem(firstMenus, 'paste-config').disabled).toBe(true)
+    expect(menuItem(firstMenus, 'insert').disabled).toBe(true)
+    expect(menuItem(firstMenus, 'replace').disabled).toBe(false)
+    expect(menuItem(firstMenus, 'replace').children?.length).toBeGreaterThan(0)
+
+    manager.setActiveId(last.id)
+    manager.openContextMenu(last.id, '', { x: 300, y: 200 })
+    const lastMenus = manager.state.contextMenu!.menus
+    expect(menuItem(lastMenus, 'select').disabled).toBe(true)
+    expect(menuItem(lastMenus, 'move-up').disabled).toBe(false)
+    expect(menuItem(lastMenus, 'move-down').disabled).toBe(true)
+
+    menuItem(lastMenus, 'copy-config').onSelect?.()
+    expect(manager.hasClipboard).toBe(true)
+    manager.openContextMenu(first.id, '', { x: 300, y: 200 })
+    expect(menuItem(manager.state.contextMenu!.menus, 'paste-config').disabled).toBe(false)
+
+    manager.openContextMenu(String(manager.schema.$$id), '', { x: 300, y: 200 })
+    const rootMenus = manager.state.contextMenu!.menus
+    expect(menuItem(rootMenus, 'delete').disabled).toBe(true)
+    expect(menuItem(rootMenus, 'cut-config').disabled).toBe(true)
+    expect(menuItem(rootMenus, 'replace').disabled).toBe(true)
+  })
+
+  it('supports level selection chain, region/component submenus, replace and scaffold rebuild', () => {
+    const manager = createMenuManager()
+    const leaf = manager.getNodeByPath('body.0')!
+    const rootId = String(manager.schema.$$id)
+
+    manager.openContextMenu(leaf.id, '', { x: 10, y: 10 })
+    const level = menuItem(manager.state.contextMenu!.menus, 'select-level')
+    expect(level.children?.length).toBe(2)
+    level.children![0].onSelect?.()
+    expect(manager.activeId).toBe(leaf.id)
+
+    manager.openContextMenu(rootId, '', { x: 10, y: 10 })
+    const rootMenus = manager.state.contextMenu!.menus
+    const insert = menuItem(rootMenus, 'insert')
+    expect(insert.disabled).toBe(false)
+    expect(insert.children?.map((entry) => (entry === '|' ? '|' : entry.label))).toEqual([
+      '内容区',
+      '底部区域',
+    ])
+    const footerRegion = insert.children![1] as ContextMenuItem
+    expect(footerRegion.children?.length).toBe(2)
+    const leafChoice = footerRegion.children![1] as ContextMenuItem
+    leafChoice.onSelect?.()
+    expect(manager.value.footer).toHaveLength(1)
+    expect((manager.value.footer[0] as SchemaObject).type).toBe('tpl')
+
+    manager.openContextMenu(rootId, '', { x: 10, y: 10 })
+    const replace = menuItem(manager.state.contextMenu!.menus, 'replace')
+    const replaceLeaf = replace.children!.find(
+      (entry) => entry !== '|' && entry.label === '测试输入',
+    ) as ContextMenuItem
+    replaceLeaf.onSelect?.()
+    expect(manager.value.type).toBe('tpl')
+
+    manager.setSchema({ type: 'test-box', body: [], footer: [] })
+    const boxId = String(manager.schema.$$id)
+    manager.openContextMenu(boxId, '', { x: 10, y: 10 })
+    const build = menuItem(manager.state.contextMenu!.menus, 'build')
+    expect(build.label).toContain('快速构建')
+    build.onSelect?.()
+    expect(manager.state.scaffoldRequest?.form.canRebuild).toBe(true)
+  })
+
+  it('moves the context-menu target node rather than a previously active node', () => {
+    const manager = createMenuManager()
+    const first = manager.getNodeByPath('body.0')!
+    const second = manager.getNodeByPath('body.1')!
+    manager.setActiveId(first.id)
+    manager.openContextMenu(second.id, '', { x: 20, y: 20 })
+    expect(manager.activeId).toBe(first.id)
+    menuItem(manager.state.contextMenu!.menus, 'move-up').onSelect?.()
+    expect(manager.value.body.map((item) => item.name)).toEqual(['second', 'first'])
+  })
+
+  it('collects pointer chain fallback from node ancestors when no DOM element is hit', () => {
+    const manager = createMenuManager()
+    const leaf = manager.getNodeByPath('body.0')!
+    const chain = collectPointerChain(undefined, undefined, undefined, manager, leaf)
+    expect(chain.map((node: EditorNode) => node.type)).toEqual(['tpl', 'test-box'])
+  })
+
+  it('keeps right-click target separate from active selection until level item runs', () => {
+    const manager = createMenuManager()
+    const first = manager.getNodeByPath('body.0')!
+    const root = manager.getNodeByPath('')!
+    manager.setActiveId(first.id)
+    const contextTarget = { nodeType: 1, closest: () => null } as unknown as HTMLElement
+    expect(manager.getNodeByPath('body.1')?.id).toBeTruthy()
+    manager.openContextMenu(root.id, '', {
+      x: 30,
+      y: 40,
+      clientX: 10,
+      clientY: 12,
+      target: contextTarget,
+    })
+    expect(manager.activeId).toBe(first.id)
+    const select = menuItem(manager.state.contextMenu!.menus, 'select')
+    expect(select.disabled).toBe(false)
+    select.onSelect?.()
+    expect(manager.activeId).toBe(root.id)
+  })
+
+  it('registers non-palette panel plugins without adding them to the palette and supports form quick scaffold', () => {
+    const manager = new EditorManager(
+      {},
+      {
+        type: 'page',
+        body: [
+          {
+            type: 'form',
+            title: '资料表单',
+            mode: 'horizontal',
+            body: [{ type: 'input-email', name: 'email', label: 'Email' }],
+          },
+        ],
+      },
+    )
+    const email = manager.getNodeByPath('body.0.body.0')!
+    expect(email.info?.name).toBe('邮箱输入')
+    expect(email.info?.plugin.panelBody?.length).toBeGreaterThan(0)
+    expect(manager.state.availableRenderers.some((item) => item.rendererName === 'input-email')).toBe(false)
+    expect(manager.state.availableRenderers.filter((item) => item.rendererName === 'form')).toHaveLength(1)
+
+    const formRenderer = manager.state.availableRenderers.find((item) => item.rendererName === 'form')!
+    expect(formRenderer.scaffoldForm).toMatchObject({ canRebuild: true, canSkip: true })
+    manager.setActiveId(manager.getNodeByPath('body.0')!.id)
+    expect(manager.addElem(formRenderer)).not.toBeNull()
+    expect(manager.state.scaffoldRequest).toBeNull()
+
+    manager.setActiveId(manager.getNodeByPath('body.0')!.id)
+    manager.reScaffold()
+    const request = manager.state.scaffoldRequest!
+    expect(request.form.canRebuild).toBe(true)
+    expect(manager.state.scaffoldRequest).not.toBeNull()
+    manager.completeScaffold({ ...request.value, title: '快速构建后的表单' })
+    const nextForm = manager.value.body[0] as SchemaObject
+    expect(nextForm.title).toBe('快速构建后的表单')
+    expect(nextForm.mode).toBe('horizontal')
+    expect((nextForm.body as SchemaObject[])[0].type).toBe('input-email')
+  })
+})

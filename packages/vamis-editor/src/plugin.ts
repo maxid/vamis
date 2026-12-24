@@ -105,7 +105,8 @@ export interface ContextMenuItem {
   icon?: string
   disabled?: boolean
   className?: string
-  children?: ContextMenuItem[]
+  data?: unknown
+  children?: ContextMenuEntry[]
   onSelect?: (data?: unknown) => void
 }
 
@@ -373,6 +374,12 @@ export abstract class BasePlugin implements PluginInterface {
     }
     return {
       name: this.name,
+      icon: this.icon,
+      pluginIcon: this.pluginIcon,
+      tags: this.tags,
+      searchKeywords: this.searchKeywords,
+      description: this.description,
+      scaffolds: this.scaffolds,
       regions: this.regions,
       patchContainers: this.patchContainers,
       inlineEditableElements: this.inlineEditableElements,
