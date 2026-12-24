@@ -37,19 +37,31 @@ const SCOPES: Record<string, (inner: unknown) => unknown> = {
   'form-item2': (inner) => SCOPES['form-item'](inner),
 }
 
+function isUntypedPage(node: unknown): node is Record<string, unknown> {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return false
+  const rec = node as Record<string, unknown>
+  if (typeof rec.type === 'string' && rec.type) return false
+  return rec.body !== undefined || rec.title !== undefined || rec.aside !== undefined || rec.toolbar !== undefined
+}
+
+function asPage(node: unknown): unknown {
+  return isUntypedPage(node) ? { type: 'page', ...node } : node
+}
+
 function isPageLike(node: unknown): boolean {
   if (!node || typeof node !== 'object' || Array.isArray(node)) return false
   const rec = node as Record<string, unknown>
   if (rec.type === 'page' || rec.type === 'app') return true
   if (typeof rec.apiVersion === 'string' && rec.spec) return true
-  return false
+  return isUntypedPage(rec)
 }
 
 export function applySchemaScope(node: unknown, scope?: string): unknown {
-  if (scope === 'none') return node
-  if (isPageLike(node)) return node
+  const page = asPage(node)
+  if (scope === 'none') return page
+  if (isPageLike(page)) return page
   const wrap = SCOPES[scope || 'body']
-  return wrap ? wrap(node) : node
+  return wrap ? wrap(page) : page
 }
 
 function looksJson(text: string) {
