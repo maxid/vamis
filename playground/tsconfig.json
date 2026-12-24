@@ -17,6 +17,7 @@
       "@vamis/ui": ["../packages/vamis-ui/src/index.ts"],
       "@vamis/ui/*": ["../packages/vamis-ui/src/*"],
       "@vamis/editor": ["../packages/vamis-editor/src/index.ts"],
+      "vamis/lazy": ["../packages/vamis/src/lazy.ts"],
       "vamis": ["../packages/vamis/src/index.ts"]
     }
   },

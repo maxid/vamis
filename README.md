@@ -204,9 +204,13 @@ pnpm typecheck   # vue-tsc --noEmit；必须 0 错误
 pnpm sdk:build   # 打 packages/vamis-sdk/dist/sdk.js
 pnpm build       # SDK + playground 生产构建
 pnpm compare     # Amis / Vamis Playwright 对照；--page <type> / --mobile
+pnpm preview:size    # 文档移动预览初始静态载荷预算门禁（pnpm build 末尾自动跑）
+pnpm registry:gen    # 改了 register.ts / extras/*.ts 后同步按需注册生成文件
 ```
 
 示例冒烟：`pnpm test` 的 `@vamis/sdk` 套件用 `import.meta.glob` 自动发现并挂载 `playground/src/examples/*.yaml`（当前 15 个），逐例断言无「未知类型」占位并检查标题 / 关键文案。只覆盖 YAML 初始挂载与文案，不含 `vamis-form.json`、交互、真实 Canvas / iframe 加载与双站视觉；见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)。
+
+文档移动预览的 `preview-frame.html` 是固定 375×812 的单例 iframe，入口走 `vamis/lazy`（按需注册表 + 动态分块），不加载全量 `register.ts`；`preview-frame.css` 在生产构建里裁掉 `min-width>375px` 的桌面断点 / `pc:` helper。`pnpm registry:check`（`pnpm test` 开头）校验 `renderer-defs.ts` / `renderer-loaders.ts` 与全量注册表同步；`pnpm preview:size` 校验首屏静态载荷预算（raw ≤ 2.2MB、gzip ≤ 520KB、brotli ≤ 410KB、JS raw ≤ 1MB）。数字与双站证据见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-doc-mobile-preview-size-verify.md)。
 
 `pnpm build` 产出全静态目录，每个文档/组件路由都有 `index.html`；GitHub Pages 工作流见 [.github/workflows/pages.yml](.github/workflows/pages.yml)。本地按 Pages 路径预览：
 

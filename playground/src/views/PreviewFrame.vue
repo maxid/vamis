@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { VamisRoot } from 'vamis'
+import { preloadLazyRenderers, VamisRoot } from 'vamis/lazy'
 import {
   applyPreviewChrome,
   PREVIEW_PAINTED,
@@ -12,19 +12,31 @@ import {
 
 const schema = ref<unknown>(null)
 const schemaKey = ref(0)
+let messageSeq = 0
 
 function notifyPainted() {
   window.parent.postMessage({ type: PREVIEW_PAINTED }, window.location.origin)
 }
 
-function onMessage(event: MessageEvent) {
+async function onMessage(event: MessageEvent) {
   if (event.origin !== window.location.origin) return
   if (event.source !== window.parent) return
   if (event.data?.type !== PREVIEW_SCHEMA) return
+  const seq = ++messageSeq
   applyPreviewChrome(event.data.chrome as PreviewChrome | undefined)
-  schema.value = event.data.schema
+  const next = event.data.schema
+  try {
+    // 先按 schema 的 type 预取按需渲染器分块，再挂载，避免首帧空白。
+    await preloadLazyRenderers(next)
+  } catch (err) {
+    console.error('[vamis-preview] 预取渲染器失败，交给异步组件继续尝试', err)
+  }
+  if (seq !== messageSeq) return
+  schema.value = next
   schemaKey.value += 1
-  void nextTick(notifyPainted)
+  await nextTick()
+  await nextTick()
+  if (seq === messageSeq) notifyPainted()
 }
 
 let unsubscribeChrome: (() => void) | undefined

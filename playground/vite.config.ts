@@ -11,6 +11,7 @@ import { copyFontAwesomeWebfonts, fontAwesomeCss, resolveFontAwesome } from '../
 import { workspaceBareResolve } from '../scripts/vite-workspace-bare-resolve.mjs'
 import { applySdkStamp, sdkCacheStamp } from '../packages/vamis-sdk/compare/sdk-stamp.mjs'
 import { buildCases } from '../packages/vamis-sdk/compare/build-cases.mjs'
+import { pruneUnreachableMinWidth } from '../scripts/preview-css-prune.mjs'
 
 const playground = fileURLToPath(new URL('.', import.meta.url))
 const repo = path.resolve(playground, '..')
@@ -115,6 +116,33 @@ function staticSite(): Plugin {
       const routes = collectPlaygroundRoutes(websiteSrc)
       const written = writeStaticPages(dist, html, routes)
       console.log(`[vamis-static-pages] wrote ${written} routes (+ 404.html)`)
+    },
+  }
+}
+
+/**
+ * 文档移动预览 iframe 固定 375×812：生产构建里把 previewFrame CSS 中
+ * min-width>375px 的桌面断点/helper pc: 变体整块裁掉（375px 内永远不命中）。
+ * 只裁普通 min-width 合取；有逗号 / not 的 media query 原样保留。
+ */
+function previewCssPrune(): Plugin {
+  return {
+    name: 'vamis-preview-css-prune',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const [fileName, output] of Object.entries(bundle)) {
+        if (output.type !== 'asset' || !fileName.endsWith('.css')) continue
+        const raw =
+          typeof output.source === 'string' ? output.source : Buffer.from(output.source).toString('utf8')
+        if (!raw.includes('.vamis-preview-page') && !raw.includes('is-preview-frame')) continue
+        const result = pruneUnreachableMinWidth(raw, 375)
+        if (!result.removedBlocks) continue
+        output.source = result.css
+        console.log(
+          `[vamis-preview-css-prune] ${fileName}: 裁掉 ${result.removedBlocks} 个 min-width>375px 媒体块，` +
+            `${raw.length} → ${result.css.length} bytes`,
+        )
+      }
     },
   }
 }
@@ -258,13 +286,23 @@ function serveSdk(): Plugin {
 
 export default defineConfig({
   base: process.env.VITE_BASE || '/',
-  plugins: [vue(), tailwindcss(), workspaceBareResolve(repo, [playground]), mockApiPlugin(), fontAwesome(), serveSdk(), staticSite()],
+  plugins: [
+    vue(),
+    tailwindcss(),
+    workspaceBareResolve(repo, [playground]),
+    mockApiPlugin(),
+    fontAwesome(),
+    serveSdk(),
+    staticSite(),
+    previewCssPrune(),
+  ],
   resolve: {
     alias: [
       { find: '@vamis/ui', replacement: pkg('vamis-ui') },
       { find: '@vamis/core', replacement: pkg('vamis-core') },
       { find: '@vamis/formula', replacement: pkg('vamis-formula') },
       { find: '@vamis/editor', replacement: pkg('vamis-editor') },
+      { find: 'vamis/lazy', replacement: path.join(pkg('vamis'), 'lazy.ts') },
       { find: 'vamis', replacement: path.join(pkg('vamis'), 'index.ts') },
       {
         find: 'monaco-editor/min/vs/editor/editor.main.css',

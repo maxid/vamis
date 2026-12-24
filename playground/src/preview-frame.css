@@ -1,8 +1,11 @@
 @import "@vamis/ui/styles.css";
 
-/* 只扫运行时 Vue。不要 @source website md / playground 文档壳：
-   helper 已在 @vamis/ui，文档 prose / 手机外框不进 iframe。 */
-@source "../../packages/**/*.{vue,ts}";
+/* 只扫运行时 Vue。不要 @source website md / playground 文档壳 / 编辑器 / SDK：
+   预览 iframe 不加载它们，别把它们的工具类带进来。 */
+@source "../../packages/vamis-ui/src/**/*.{vue,ts}";
+@source "../../packages/vamis-core/src/**/*.{vue,ts}";
+@source "../../packages/vamis-formula/src/**/*.{vue,ts}";
+@source "../../packages/vamis/src/**/*.{vue,ts}";
 
 /* 视口已是 375，Page 槽走 --page-body-padding 16px（Amis --gap-md）。
    底与表单面板同一套 --background，避免灰包白卡。 */
