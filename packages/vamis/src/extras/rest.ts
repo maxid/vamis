@@ -66,7 +66,8 @@ registerRenderer({ type: 'control', component: Control })
 registerRenderer({ type: 'table-view', component: TableView })
 registerRenderer({ type: 'amis', component: AmisEmbed })
 registerRenderer({ type: 'web-component', component: WebComponent })
-registerRenderer({ type: 'custom', component: Custom })
+// Amis Custom 把 className / id / style / html 直接落在根元素；Vamis 去掉外层 .vamis-node 保持一致 DOM。
+registerRenderer({ type: 'custom', component: Custom, wrap: false })
 
 registerRenderer({ type: 'radio', component: Radio, isFormItem: true })
 registerRenderer({ type: 'button-group-select', component: ButtonGroupSelect, isFormItem: true })

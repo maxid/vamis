@@ -313,7 +313,10 @@ const FEATURE: ComponentDef[] = [
   {
     type: 'custom',
     label: 'Custom 自定义组件',
-    snippet: { type: 'custom', html: '<strong>custom 占位</strong>（不执行 onMount JS）' },
+    snippet: {
+      type: 'custom',
+      html: '<strong>Custom</strong>：html 直通，支持 onMount / onUpdate / onUnmount',
+    },
   },
   {
     type: 'dropdown-button',
