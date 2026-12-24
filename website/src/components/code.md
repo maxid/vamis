@@ -28,35 +28,34 @@ value: "<div>html</div>"
 多行 `value` 用 YAML `|` 块标量（JSON 里仍写 `\n`，同等有效）：
 
 ```schema: scope="body"
-body:
-  type: code
-  language: javascript
-  value: |-
-    (function () {
-      let vamis = vamisRequire('vamis/embed');
-      let vamisJSON = {
-        type: 'page',
-        title: '表单页面',
-        body: {
-          type: 'form',
-          mode: 'horizontal',
-          api: '/saveForm',
-          body: [
-            {
-              label: 'Name',
-              type: 'input-text',
-              name: 'name'
-            },
-            {
-              label: 'Email',
-              type: 'input-email',
-              name: 'email'
-            }
-          ]
-        }
-      };
-      let vamisScoped = vamis.embed('#root', vamisJSON);
-    })();
+type: code
+language: javascript
+value: |-
+  (function () {
+    let vamis = vamisRequire('vamis/embed');
+    let vamisJSON = {
+      type: 'page',
+      title: '表单页面',
+      body: {
+        type: 'form',
+        mode: 'horizontal',
+        api: '/saveForm',
+        body: [
+          {
+            label: 'Name',
+            type: 'input-text',
+            name: 'name'
+          },
+          {
+            label: 'Email',
+            type: 'input-email',
+            name: 'email'
+          }
+        ]
+      }
+    };
+    let vamisScoped = vamis.embed('#root', vamisJSON);
+  })();
 ```
 
 `language` 支持从数据域取值：
@@ -122,37 +121,36 @@ tabSize: 4
 `maxHeight` 限制高度，超出滚动。
 
 ```schema: scope="body"
-body:
-  type: code
-  language: javascript
-  className: b-a
-  maxHeight: 200
-  value: |-
-    (function () {
-      let vamis = vamisRequire('vamis/embed');
-      let vamisJSON = {
-        type: 'page',
-        title: '表单页面',
-        body: {
-          type: 'form',
-          mode: 'horizontal',
-          api: '/saveForm',
-          body: [
-            {
-              label: 'Name',
-              type: 'input-text',
-              name: 'name'
-            },
-            {
-              label: 'Email',
-              type: 'input-email',
-              name: 'email'
-            }
-          ]
-        }
-      };
-      let vamisScoped = vamis.embed('#root', vamisJSON);
-    })();
+type: code
+language: javascript
+className: b-a
+maxHeight: 200
+value: |-
+  (function () {
+    let vamis = vamisRequire('vamis/embed');
+    let vamisJSON = {
+      type: 'page',
+      title: '表单页面',
+      body: {
+        type: 'form',
+        mode: 'horizontal',
+        api: '/saveForm',
+        body: [
+          {
+            label: 'Name',
+            type: 'input-text',
+            name: 'name'
+          },
+          {
+            label: 'Email',
+            type: 'input-email',
+            name: 'email'
+          }
+        ]
+      }
+    };
+    let vamisScoped = vamis.embed('#root', vamisJSON);
+  })();
 ```
 
 ## 自定义语言高亮
