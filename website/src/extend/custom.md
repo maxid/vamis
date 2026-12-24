@@ -48,7 +48,7 @@ body:
 
 `type` 精确匹配优先；没有精确命中时再按 `weight` 从高到低检查 `test`。重复注册同一个 `type` 会更新既有注册，不会叠加两个组件。`isolateScope: true` 会截断父域查找，只用于数据隔离，不是安全沙箱。
 
-JS SDK 宿主用同一套注册表：`vamis.registerRenderer({ type, component })`。不要把函数写进 YAML。非 Vue 页面也可以用已有 `custom` 的 `onMount` 往 DOM 插节点。不提供 `amisRequire('react')`。
+JS SDK 宿主用同一套注册表：`vamis.registerRenderer({ type, component })`。非 Vue 页面也可以用已有 `custom` 的 `onMount` 往 DOM 插节点；`onMount` / `onUpdate` / `onUnmount` 的函数值由 JS 宿主传入，YAML / JSON 里的字符串函数体仅在 `env.trusted: true` 时编译（见 [Custom 自定义组件](/components/custom#安全边界)）。不提供 `amisRequire('react')`。
 
 ## 失败态
 

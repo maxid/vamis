@@ -7,7 +7,7 @@
 - [Button 按钮](button.md) — `button` · XL 特重 · 96%
 - [ButtonGroup 按钮组](button-group.md) — `button-group` · M 中 · 92%
 - [Breadcrumb 面包屑](breadcrumb.md) — `breadcrumb` · M 中 · 68%
-- [Custom 自定义组件](custom.md) — `custom` · M 中 · 15%
+- [Custom 自定义组件](custom.md) — `custom` · M 中 · 90%
 - [DropDownButton 下拉按钮](dropdown-button.md) — `dropdown-button` · L 重 · 88%
 - [Service 功能型容器](service.md) — `service` · XL 特重 · 70%
 - [Nav 导航](nav.md) — `nav` · XL 特重 · 65%

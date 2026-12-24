@@ -90,7 +90,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Button 按钮](functional/button.md) — `button` · XL 特重 · 96%
 - [ButtonGroup 按钮组](functional/button-group.md) — `button-group` · M 中 · 92%
 - [Breadcrumb 面包屑](functional/breadcrumb.md) — `breadcrumb` · M 中 · 68%
-- [Custom 自定义组件](functional/custom.md) — `custom` · M 中 · 15%
+- [Custom 自定义组件](functional/custom.md) — `custom` · M 中 · 90%
 - [DropDownButton 下拉按钮](functional/dropdown-button.md) — `dropdown-button` · L 重 · 88%
 - [Service 功能型容器](functional/service.md) — `service` · XL 特重 · 70%
 - [Nav 导航](functional/nav.md) — `nav` · XL 特重 · 65%
@@ -237,4 +237,3 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Wizard 向导](other/wizard.md) — `wizard` · XL 特重 · 80%
 - [Web Component](other/web-component.md) — `web-component` · S 轻 · 80%
 - [Schema 内嵌渲染器](other/amis.md) — `amis` · S 轻 · 80%
-

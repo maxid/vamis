@@ -118,10 +118,10 @@ vamis.yamlFromUnknown(input)
 
 两条路，都不把函数写进 YAML：
 
-1. **宿主 JS 注册**（SDK 页里）：`vamis.registerRenderer({ type: 'my-widget', component })`，`component` 是 Vue 组件。`custom` 目前只支持 `html` / `body` 占位，不执行 `onMount`；非 Vue 宿主也需先封装成 Vue 组件再注册。
+1. **宿主 JS 注册**（SDK 页里）：`vamis.registerRenderer({ type: 'my-widget', component })`，`component` 是 Vue 组件。已有 `custom` 支持 `html` / `body` 与 `onMount` / `onUpdate` / `onUnmount`；函数值由宿主直接传入，字符串函数体仅在 `env.trusted` 时编译。非 Vue 宿主也需先封装成 Vue 组件再注册。
 2. **Vue 工程**：继续 `import { VamisRoot } from 'vamis'`，与 SDK 共用同一套渲染器表。
 
-禁止：schema 里放 JS 函数、YAML tag、隐式 `eval`（D12）。`env.fetcher` 等回调是宿主代码，允许。
+禁止：schema 里放未受信任的 JS 函数、YAML tag、隐式 `eval`（D12）；Custom 钩子的字符串函数体必须显式开启 `env.trusted`。`env.fetcher` 等回调是宿主代码，允许。
 
 不实现 `amisRequire('react')` 那种把 React 组件挂进 SDK 的路径。
 

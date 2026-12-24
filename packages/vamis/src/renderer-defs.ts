@@ -143,7 +143,7 @@ export const RENDERER_DEFS: readonly RendererDef[] = [
   { type: 'table-view', file: 'rest/TableView.vue' },
   { type: 'amis', file: 'rest/AmisEmbed.vue' },
   { type: 'web-component', file: 'rest/WebComponent.vue' },
-  { type: 'custom', file: 'rest/Custom.vue' },
+  { type: 'custom', file: 'rest/Custom.vue', wrap: false },
   { type: 'radio', file: 'form/Radio.vue', isFormItem: true },
   { type: 'button-group-select', file: 'form/ButtonGroupSelect.vue', isFormItem: true },
   { type: 'input-rating', file: 'form/InputRating.vue', isFormItem: true },

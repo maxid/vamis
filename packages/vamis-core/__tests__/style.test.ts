@@ -364,7 +364,8 @@ describe('Amis width helpers', () => {
     expect(tpl).not.toContain('leading-relaxed')
     expect(css).toContain('.vamis-html-max-line')
     expect(css).toContain('-webkit-box-orient: vertical')
-    expect(custom).toContain('vamis-html')
+    // Custom 直通 Amis 根节点，不挂 vamis-html 岛（文档标签恢复只给 Tpl/html 渲染器）。
+    expect(custom).not.toContain('vamis-html')
     expect(root).not.toContain('vamis-html')
     expect(page).not.toContain('vamis-html')
     expect(button).not.toContain('vamis-html')
