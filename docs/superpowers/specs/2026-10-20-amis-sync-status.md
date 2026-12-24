@@ -10,7 +10,7 @@
 ## 结论
 
 1. **上游 amis 3 个领先提交已逐项评估（2026-12-23）**：本地 `master` 仍为 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交）。通过 `git ls-remote` 确认哈希；沙箱不能写 `../amis/.git/FETCH_HEAD`，在 `/tmp` 临时 bare 仓 shallow fetch 读取 diff，未改 `../amis` 工作树。评估结论：**公式 CEIL / UPPERMONEY 浮点乘法修复 `9d75c38` 纳入并已回移**（`packages/vamis-formula/src/evalutor.ts` + 同步 / 异步回归）；**CityArea 移动端直辖区县值 `bfc107a` 暂不纳入**（Vamis InputCity 仍 25% 精简占位，无 CityArea / `allowDistrict` / 区县移动选择器）；**Drawer body 顶距 spacer `b07b9e5` 暂不纳入**（Vamis Drawer 未接 `themeCss` / `drawerBodyClassName`，`propertyAliases` 无消费点）。详见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)。未新增或改名 type；未合并 `../amis` 工作树；未调整组件百分比。
-2. **type 名称覆盖 189 / 189（100.0%）**：Vamis 注册 type 161 + 别名 76 = 237；遗漏 0，Vamis 扩展 48。2026-12-20 补齐 4 项：`cascader-select` 复用 `NestedSelect` 按变体注册；`card-item-field` / `cell-field` 并入 `cell` 别名；`navigation` 并入 `nav` 别名。
+2. **type 名称覆盖 189 / 189（100.0%）**：Vamis 注册 type 163 + 独有别名 75 = 238；遗漏 0，Vamis 扩展 49。2026-12-20 补齐 4 项：`cascader-select` 复用 `NestedSelect` 按变体注册；`card-item-field` / `cell-field` 并入 `cell` 别名；`navigation` 并入 `nav` 别名。2026-12-24 Schema 内嵌渲染器主 type 改为 `vamis`，`amis` 改为兼容别名。
 3. **语义进度（2026-12-23）**：侧栏 155 项已完成 **15**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`、`service`、`page`）/ 进行中 140 / 未开始 0；按 155 行行值重算均值 **68%**（各分类均：布局 81%、功能 76%、数据输入 66%、数据展示 63%、反馈 93%、其他 58%；≥80% **74**、≥50% **114**）。`page` 的移动端 `pullRefresh` 已补齐，按实现标准 95%→100% 已完成。2026-11-16 打回虚高 80%+（「主路径 + 缺 themeCss」不得进 80）。D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息与 RendererApi 注入（dispatch / reload / setData / doAction / component）已接，editor / diff-editor / Collapse 组件动作已接；D8 动作 / API / 表达式诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器（脱敏 + 开发开关）已接。
 4. **主要缺口仍是深度不是数量**：CRUD/表单高级行为、API 高级项、真实预览、编辑器插件未对齐。按文档侧栏拆开的语义进度见 [组件 P0 TODO](./2026-10-20-vamis-component-todo.md)（已注册 ≠ 语义完成）。任务级进度与下一步见仓库根 [CONTEXT.md](../../../CONTEXT.md)。
 
@@ -52,13 +52,13 @@
 | amis type 名 | 176 |
 | amis 独有别名 | 13（另有 2 个别名与 type 同名） |
 | amis 去重合计 | **189** |
-| Vamis 注册 type | 161（`register.ts` + `extras/*`） |
-| Vamis 别名 | 76 |
-| Vamis 合计 | **237** |
+| Vamis 注册 type | 163（`register.ts` + `extras/*`） |
+| Vamis 别名 | 75 |
+| Vamis 合计 | **238** |
 | 交集 | **189** |
 | 覆盖率 | **189 / 189 = 100.0%** |
 | 遗漏 | 0 |
-| Vamis 扩展 | 48 |
+| Vamis 扩展 | 49 |
 
 ### 3.1 遗漏明细（0）
 

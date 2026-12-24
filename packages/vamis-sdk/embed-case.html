@@ -902,6 +902,16 @@
           })
         }
 
+        /** Vamis Schema 内嵌渲染器主 type 是 vamis；Amis 引擎只认 amis，对照时只改节点 type。 */
+        function rewriteVamisTypeForAmis(node) {
+          if (Array.isArray(node)) return node.map(rewriteVamisTypeForAmis)
+          if (!node || typeof node !== 'object') return node
+          const out = {}
+          for (const key of Object.keys(node)) out[key] = rewriteVamisTypeForAmis(node[key])
+          if (out.type === 'vamis') out.type = 'amis'
+          return out
+        }
+
         function run(data) {
           runId = data.runId || 0
           const schema = data.schema
@@ -914,7 +924,7 @@
           try {
             if (engine === 'amis') {
               const embed = window.amisRequire('amis/embed').embed
-              scoped = embed('#root', schema, {}, forceMobile ? { mobileUI: true } : {})
+              scoped = embed('#root', rewriteVamisTypeForAmis(schema), {}, forceMobile ? { mobileUI: true } : {})
             } else {
               // 对照吃文档 schema：adaptor / onError / custom 字符串函数体与 Playground 一样要 env.trusted。
               // SDK 默认仍关（D：new Function 仅受信任模式）；这里只开对照页。

@@ -940,9 +940,9 @@ const OTHER: ComponentDef[] = [
   },
   { type: 'web-component', label: 'Web Component', snippet: { type: 'web-component', tag: 'div', props: { class: 'text-sm' } } },
   {
-    type: 'amis',
+    type: 'vamis',
     label: 'Schema 内嵌渲染器',
-    snippet: { type: 'amis', schema: { type: 'tpl', tpl: '内层 schema' } },
+    snippet: { type: 'vamis', schema: { type: 'tpl', tpl: '内层 schema' } },
   },
 ]
 

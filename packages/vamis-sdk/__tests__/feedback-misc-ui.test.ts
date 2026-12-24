@@ -537,11 +537,11 @@ describe('Amis embed live editing and invalid JSON diagnostics', () => {
       {
         type: 'form',
         body: [
-          { type: 'input-text', name: 'amis', label: '配置' },
-          { type: 'amis', name: 'amis' },
+          { type: 'input-text', name: 'vamis', label: '配置' },
+          { type: 'vamis', name: 'vamis' },
         ],
       },
-      { amis: '{"type":"tpl","tpl":"one"}' },
+      { vamis: '{"type":"tpl","tpl":"one"}' },
     )
     await flush(16)
     expect(host.textContent).toContain('one')
@@ -556,7 +556,7 @@ describe('Amis embed live editing and invalid JSON diagnostics', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const diagnostics: any[] = []
     const { host } = mount(
-      { type: 'amis', name: 'amis', value: '{not json' },
+      { type: 'vamis', name: 'vamis', value: '{not json' },
       undefined,
       { onDiagnostic: (d) => diagnostics.push(d) },
     )
@@ -565,7 +565,7 @@ describe('Amis embed live editing and invalid JSON diagnostics', () => {
     expect(warn.mock.calls.some((c) => c[0] === 'amis value must be json string')).toBe(true)
     expect(
       diagnostics.some(
-        (d) => d.type === 'renderer' && String(d.message).includes('JSON') && d.path === 'amis',
+        (d) => d.type === 'renderer' && String(d.message).includes('JSON') && d.path === 'vamis',
       ),
     ).toBe(true)
   })

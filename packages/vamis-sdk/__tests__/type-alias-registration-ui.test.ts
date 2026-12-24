@@ -138,6 +138,30 @@ describe('遗漏的 Amis type / alias 注册', () => {
     ])
   })
 
+  it('vamis 是 Schema 内嵌渲染器主 type，amis 是兼容别名', async () => {
+    const primary = resolveRenderer('vamis')
+    const alias = resolveRenderer('amis')
+    expect(primary?.type).toBe('vamis')
+    expect(alias?.type).toBe('amis')
+    expect(alias?.component).toBe(primary?.component)
+
+    const { host } = mount({
+      type: 'vamis',
+      schema: { type: 'tpl', tpl: 'vamis render' },
+    })
+    await flush()
+    expect(host.textContent).toContain('vamis render')
+    expect(host.querySelector('[data-slot="unknown-renderer"]')).toBeNull()
+
+    const aliasHost = mount({
+      type: 'amis',
+      schema: { type: 'tpl', tpl: 'alias render' },
+    }).host
+    await flush()
+    expect(aliasHost.textContent).toContain('alias render')
+    expect(aliasHost.querySelector('[data-slot="unknown-renderer"]')).toBeNull()
+  })
+
   it('navigation 作为 nav 别名渲染，并支持展开、跳转与单次 click 事件', async () => {
     expect(resolveRenderer('navigation')?.type).toBe('navigation')
     expect(resolveRenderer('navigation')?.component).toBe(resolveRenderer('nav')?.component)

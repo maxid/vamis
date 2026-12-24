@@ -236,4 +236,4 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 - [Badge 角标](other/badge.md) — `badge` · L 重 · 95%
 - [Wizard 向导](other/wizard.md) — `wizard` · XL 特重 · 80%
 - [Web Component](other/web-component.md) — `web-component` · S 轻 · 80%
-- [Schema 内嵌渲染器](other/amis.md) — `amis` · S 轻 · 80%
+- [Schema 内嵌渲染器](other/amis.md) — `vamis`（`amis` 别名） · S 轻 · 80%

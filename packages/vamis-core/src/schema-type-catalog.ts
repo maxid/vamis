@@ -28,6 +28,7 @@ export const TYPE_ALIASES: Record<string, string> = {
   'input-datetime-range': 'input-date-range',
   'input-password': 'input-text',
   navigation: 'nav',
+  amis: 'vamis',
 }
 
 export const FORM_ITEM_TYPES = new Set([

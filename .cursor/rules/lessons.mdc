@@ -250,7 +250,7 @@ alwaysApply: true
 
 ### mock 响应与 schema 示例文案用 Vamis，不要抄 Amis 品牌
 - 踩过：从 Amis mock 原样搬 `Amis Renderer` / `https://amis.example/` / `amis.bj.bcebos.com`，文档活示例里的姓名、邮箱、文件 URL 也继续写 `amis` / `fex`，页面看起来像还在用 Amis。
-- 稳定做法：payload 名称、作者、假 URL 和 schema 围栏中的用户可见数据换成 `vamis` / `Vamis`。入站 `/api/amis-mock/` 别名、`type: amis`、`amis:init` 和真 CDN 图床留下；注释「对齐 Amis mock」不算响应文案。守卫同时扫描 mock 源文件、website schema / 正文、Playground examples / catalog / search、公式手册和宿主全局名。
+- 稳定做法：payload 名称、作者、假 URL 和 schema 围栏中的用户可见数据换成 `vamis` / `Vamis`。Schema 内嵌渲染器主 type 是 `vamis`（`type: amis` 只作兼容别名）；入站 `/api/amis-mock/`、`amis:init` 和真 CDN 图床留下；注释「对齐 Amis mock」不算响应文案。守卫同时扫描 mock 源文件、website schema / 正文、Playground examples / catalog / search、公式手册和宿主全局名。
 - 触及：mock API 文档 schema
 - 规则：`.cursor/rules/site.mdc`「Mock API 品牌」
 

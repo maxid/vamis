@@ -1,4 +1,4 @@
-/** type: amis。对齐 Amis：getPropValue(value/name/defaultValue) || schema；JSON 字符串；props 盖到内层。 */
+/** type: vamis（Amis 兼容别名 amis）。对齐 Amis：getPropValue(value/name/defaultValue) || schema；JSON 字符串；props 盖到内层。 */
 
 import { getByPath } from '../scope'
 import { resolveValue } from '../expr'
@@ -16,7 +16,7 @@ function readNamed(schema: Record<string, unknown>, data: PlainObject): unknown 
   return getByPath(data, name)
 }
 
-export type AmisEmbedResolution = {
+export type VamisEmbedResolution = {
   inner: SchemaObject | null
   raw: unknown
   invalid: boolean
@@ -43,7 +43,7 @@ function buildInner(parsed: unknown, rec: Record<string, unknown>): SchemaObject
 }
 
 /** 解析并返回诊断：与 Amis `getPropValue(props) || schema` 取值顺序一致。 */
-export function resolveAmisEmbed(schema: unknown, data: PlainObject = {}): AmisEmbedResolution {
+export function resolveVamisEmbed(schema: unknown, data: PlainObject = {}): VamisEmbedResolution {
   const rec = asRecord(schema)
   const named = readNamed(rec, data)
   const rawValue =
@@ -91,6 +91,6 @@ export function resolveAmisEmbed(schema: unknown, data: PlainObject = {}): AmisE
   return { inner: buildInner(raw, rec), raw, invalid: false }
 }
 
-export function amisEmbedInner(schema: unknown, data: PlainObject = {}): SchemaObject | null {
-  return resolveAmisEmbed(schema, data).inner
+export function vamisEmbedInner(schema: unknown, data: PlainObject = {}): SchemaObject | null {
+  return resolveVamisEmbed(schema, data).inner
 }

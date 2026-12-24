@@ -13,7 +13,7 @@ outline: deep
 
 属于侧栏分类 **其他**。对照进度以仓库组件 P0 TODO 为准。作者态 YAML 与 JSON 同等有效。
 
-设置 `schema` 或 `name`。值可以是对象，或字符串 JSON。`type: amis` 是 Amis 兼容 type，显示名为「Schema 内嵌渲染器」。
+设置 `schema` 或 `name`。值可以是对象，或字符串 JSON。Vamis 主 type 是 `vamis`；`type: amis` 是兼容别名。
 
 ## 基本使用
 
@@ -26,7 +26,7 @@ schema:
 
 ## 通过 name 绑定动态数据
 
-`name` 从数据域取同一份配置，下面用 `editor` 编辑 JSON，右侧 `type: amis` 使用同一个 `name`，输入后（表单默认 250ms lazy 提交）实时重渲染。
+`name` 从数据域取同一份配置，下面用 `editor` 编辑 JSON，右侧 `type: vamis` 使用同一个 `name`，输入后（表单默认 250ms lazy 提交）实时重渲染。
 
 ```schema: scope="body"
 type: form
@@ -54,7 +54,7 @@ body:
 ## 非法 JSON 诊断
 
 ```schema: scope="body"
-type: amis
+type: vamis
 name: badSchema
 value: "{not-json"
 ```
@@ -77,7 +77,7 @@ value:
 
 | 属性名 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `type` | `string` | `"amis"` | 指定为内嵌 schema 渲染器 |
+| `type` | `string` | `"vamis"` | 指定为内嵌 schema 渲染器。Amis 兼容别名是 `amis` |
 | `name` | `string` | | 绑定上下文变量名，支持 `a.b` 路径与 `${expr}` 纯变量 |
 | `value` | `object` / `string` | | 内嵌 schema（优先级最高，falsy 回落 `schema`） |
 | `schema` | `object` / `string` | | 内嵌 schema；未写 `value` / 解析不到 `name` 时使用 |
@@ -86,6 +86,7 @@ value:
 
 ## 和 Amis 文档的差异
 
+- Vamis 主 type 是 `vamis`；`amis` 是兼容别名（Amis 文档与运行时仍是 `type: amis`）。
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - Amis 6.13.0 `AMISRenderer` 在 JSON 解析失败时只 `console.warn`；Vamis 额外调用 `env.onDiagnostic`（D8 调试面板）给出结构化诊断，行为上仍不渲染内层，不改变可见 UI。

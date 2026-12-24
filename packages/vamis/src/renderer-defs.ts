@@ -141,7 +141,7 @@ export const RENDERER_DEFS: readonly RendererDef[] = [
   { type: 'card2', file: 'rest/Card2.vue' },
   { type: 'control', file: 'rest/Control.vue' },
   { type: 'table-view', file: 'rest/TableView.vue' },
-  { type: 'amis', file: 'rest/AmisEmbed.vue' },
+  { type: 'vamis', file: 'rest/VamisEmbed.vue', alias: ['amis'] },
   { type: 'web-component', file: 'rest/WebComponent.vue' },
   { type: 'custom', file: 'rest/Custom.vue', wrap: false },
   { type: 'radio', file: 'form/Radio.vue', isFormItem: true },

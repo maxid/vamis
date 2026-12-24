@@ -220,8 +220,8 @@ describe('mock API brand', () => {
   })
 
   it('schema type docs use a product-neutral embed label', () => {
-    expect(SCHEMA_TYPE_DOCS.amis.title).not.toMatch(USER_BRAND)
-    expect(TYPE_CATALOGS.amis.properties?.name.category).not.toMatch(USER_BRAND)
+    expect(SCHEMA_TYPE_DOCS.vamis.title).not.toMatch(USER_BRAND)
+    expect(TYPE_CATALOGS.vamis.properties?.name.category).not.toMatch(USER_BRAND)
   })
 
   it('host API globals and debug switches are Vamis-branded', () => {

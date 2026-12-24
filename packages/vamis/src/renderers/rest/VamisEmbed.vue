@@ -3,14 +3,14 @@ import { computed, watch } from 'vue'
 import {
   SchemaRenderer,
   reportDiagnostic,
-  resolveAmisEmbed,
+  resolveVamisEmbed,
   useEnv,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, unknown> }>()
 const env = useEnv()
-const resolution = computed(() => resolveAmisEmbed(props.schema, props.data))
+const resolution = computed(() => resolveVamisEmbed(props.schema, props.data))
 const inner = computed(() => resolution.value.inner)
 
 watch(
@@ -26,7 +26,7 @@ watch(
     reportDiagnostic(env, {
       type: 'renderer',
       message: '内嵌 schema JSON 解析失败',
-      path: name || 'amis',
+      path: name || 'vamis',
       detail: { raw, name },
       error,
     })
