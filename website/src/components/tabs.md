@@ -779,34 +779,20 @@ body:
 `collapseOnExceed` 超出后折进「更多」；`collapseBtnLabel` 改按钮文案（未写时 zh-CN 为「更多」）。
 
 ```schema: scope="body"
-{
-    "type": "tabs",
-    "tabsMode": "tiled",
-    "collapseOnExceed": 3,
-    "collapseBtnLabel": "展开",
-    "tabs": [
-        {
-            "title": "Tab 1",
-            "tab": "Content 1"
-        },
-        {
-            "title": "Tab 2",
-            "tab": "Content 2"
-        },
-        {
-            "title": "Tab 3",
-            "tab": "Content 3"
-        },
-        {
-            "title": "Tab 4",
-            "tab": "Content 4"
-        },
-        {
-            "title": "Tab 5",
-            "tab": "Content 5"
-        }
-    ]
-}
+type: tabs
+tabsMode: tiled
+tabs:
+  - title: Tab 1
+    tab: Content 1
+  - title: Tab 2
+    tab: Content 2
+  - title: Tab 3
+    tab: Content 3
+  - title: Tab 4
+    tab: Content 4
+  - title: Tab 5
+    tab: Content 5
+collapseOnExceed: 3
 ```
 
 ## 超出容器
@@ -1112,84 +1098,49 @@ body:
 ### deleteTab
 
 ```schema: scope="body"
-[
-    {
-      "type": "action",
-      "label": "删除选项卡1",
-      "className": "mr-3 mb-3",
-      "onEvent": {
-        "click": {
-          "actions": [
-            {
-              "actionType": "deleteTab",
-              "componentId": "tabs-delete-receiver",
-              "args": {
-                "deleteHash": "tab1"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "type": "action",
-      "label": "删除选项卡2",
-      "className": "mr-3 mb-3",
-      "onEvent": {
-        "click": {
-          "actions": [
-            {
-              "actionType": "deleteTab",
-              "componentId": "tabs-delete-receiver",
-              "args": {
-                "deleteHash": "tab2"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "type": "action",
-      "label": "删除选项卡3",
-      "className": "mr-3 mb-3",
-      "onEvent": {
-        "click": {
-          "actions": [
-            {
-              "actionType": "deleteTab",
-              "componentId": "tabs-delete-receiver",
-              "args": {
-                "deleteHash": "tab3"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "tabs-delete-receiver",
-      "type": "tabs",
-      "mode": "line",
-      "tabs": [
-        {
-          "title": "选项卡1",
-          "hash": "tab1",
-          "body": "选项卡内容1"
-        },
-        {
-          "title": "选项卡2",
-          "hash": "tab2",
-          "body": "选项卡内容2"
-        },
-        {
-          "title": "选项卡3",
-          "hash": "tab3",
-          "body": "选项卡内容3"
-        }
-      ]
-    }
-]
+- type: action
+  label: 删除选项卡1
+  className: mr-3 mb-3
+  onEvent:
+    click:
+      actions:
+        - actionType: deleteTab
+          componentId: tabs-change-receiver
+          args:
+            deleteHash: tab1
+- type: action
+  label: 删除选项卡2
+  className: mr-3 mb-3
+  onEvent:
+    click:
+      actions:
+        - actionType: deleteTab
+          componentId: tabs-change-receiver
+          args:
+            deleteHash: tab2
+- type: action
+  label: 删除选项卡3
+  className: mr-3 mb-3
+  onEvent:
+    click:
+      actions:
+        - actionType: deleteTab
+          componentId: tabs-change-receiver
+          args:
+            deleteHash: tab3
+- id: tabs-change-receiver
+  type: tabs
+  mode: line
+  tabs:
+    - title: 选项卡1
+      hash: tab1
+      body: 选项卡内容1
+    - title: 选项卡2
+      hash: tab2
+      body: 选项卡内容2
+    - title: 选项卡3
+      hash: tab3
+      body: 选项卡内容3
 ```
 
 ## 和 Amis 文档的差异

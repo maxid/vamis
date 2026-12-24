@@ -324,37 +324,45 @@ body:
 ### change
 
 ```schema: scope="body"
-{
-  "type": "collapse-group",
-  "activeKey": ["1"],
-  "body": [
-    {
-      "type": "collapse",
-      "key": "1",
-      "header": "标题1",
-      "body": "这里是内容1"
-    },
-    {
-      "type": "collapse",
-      "key": "2",
-      "header": "标题2",
-      "body": "这里是内容2"
-    }
-  ],
-  "onEvent": {
-    "change": {
-      "actions": [
-        {
-          "actionType": "toast",
-          "args": {
-            "msgType": "info",
-            "msg": "activeKeys: ${event.data.activeKeys|json}, collapseId: ${event.data.collapseId}, collapsed: ${event.data.collapsed}"
-          }
-        }
-      ]
-    }
-  }
-}
+type: collapse-group
+activeKey:
+  - "1"
+body:
+  - type: collapse
+    key: "1"
+    active: true
+    header: 标题1
+    body:
+      - type: tpl
+        tpl: 这里是内容1
+        wrapperComponent: ""
+        inline: false
+        id: u:757ad799da08
+    id: u:b1b68dfbb08d
+  - type: collapse
+    key: "2"
+    header: 标题2
+    body:
+      - type: tpl
+        tpl: 这里是内容1
+        wrapperComponent: ""
+        inline: false
+        id: u:92caa03f227e
+    id: u:621a22c8b18c
+id: u:23e4c5ec9c89
+onEvent:
+  change:
+    weight: 0
+    actions:
+      - actionType: toast
+        args:
+          msgType: info
+          position: top-right
+          closeButton: true
+          showIcon: true
+          title: 折叠状态改变
+          msg: "activeKeys: ${event.data.activeKeys | json}, collapseId: ${event.data.collapseId}, collapsed: ${event.data.collapsed}"
+          className: theme-toast-action-scope
 ```
 
 ## Collapse 属性表
@@ -392,24 +400,28 @@ body:
 ### change
 
 ```schema: scope="body"
-{
-  "type": "collapse",
-  "header": "标题",
-  "body": "内容",
-  "onEvent": {
-    "change": {
-      "actions": [
-        {
-          "actionType": "toast",
-          "args": {
-            "msgType": "info",
-            "msg": "collapsed: ${event.data.collapsed}"
-          }
-        }
-      ]
-    }
-  }
-}
+type: collapse
+header: 标题
+body:
+  - type: tpl
+    tpl: 内容
+    wrapperComponent: ""
+    inline: false
+    id: u:6588c12ee3b0
+id: u:62aa2f0c7fd9
+onEvent:
+  change:
+    weight: 0
+    actions:
+      - actionType: toast
+        args:
+          msgType: info
+          position: top-right
+          closeButton: true
+          showIcon: true
+          title: collapsedChange
+          msg: "collapsed: ${event.data.collapsed}"
+          className: theme-toast-action-scope
 ```
 
 ## 动作表

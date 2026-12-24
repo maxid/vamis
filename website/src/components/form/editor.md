@@ -20,8 +20,8 @@ body:
   - type: editor
     name: editor
     label: 编辑器
-    value: |
-      function hello() {
+    placeholder: |-
+      function() {
         console.log('hello world')
       }
 ```
@@ -57,12 +57,8 @@ api: /api/mock2/form/saveForm
 body:
   - type: editor
     name: editor
-    label: JSON 编辑器
+    label: JSON编辑器
     language: json
-    value: |
-      {
-        "hello": "vamis"
-      }
 ```
 
 ```schema: scope="body"
@@ -71,11 +67,7 @@ api: /api/mock2/form/saveForm
 body:
   - type: json-editor
     name: editor
-    label: JSON 编辑器
-    value: |
-      {
-        "hello": "vamis"
-      }
+    label: JSON编辑器
 ```
 
 ## 只读模式
@@ -89,11 +81,7 @@ body:
   - type: json-editor
     name: editor
     disabled: true
-    label: JSON 编辑器
-    value: |
-      {
-        "hello": "vamis"
-      }
+    label: JSON编辑器
 ```
 
 ## 全屏模式
@@ -106,7 +94,7 @@ api: /api/mock2/form/saveForm
 body:
   - type: editor
     name: editor
-    label: 支持全屏
+    label: 支持全屏模式的编辑器
     allowFullscreen: true
 ```
 

@@ -136,22 +136,17 @@ y=3   │              │                              │
 内容高度不确定时，把格子 `height` 设为 `auto`，行高会随内容撑开：
 
 ```schema: scope="body"
-{
-  "type": "grid-2d",
-  "cols": 3,
-  "grids": [
-    {
-      "x": 2,
-      "y": 1,
-      "h": 1,
-      "w": 1,
-      "height": "auto",
-      "gridClassName": "bg-blue-300",
-      "type": "tpl",
-      "tpl": "1<br>2<br>3<br>4<br>5<br>6<br>"
-    }
-  ]
-}
+type: grid-2d
+cols: 3
+grids:
+  - x: 2
+    y: 1
+    h: 1
+    w: 1
+    height: auto
+    gridClassName: bg-blue-300
+    type: tpl
+    tpl: 1</br>2</br>3</br>4</br>5</br>6</br>
 ```
 
 ## 格子间距 gap / rowGap

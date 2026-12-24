@@ -20,27 +20,27 @@ outline: deep
 ```schema: scope="body"
 type: flex
 items:
-  - type: tpl
-    tpl: 左
-    style:
+  - style:
       backgroundColor: "#1A5CFF"
       width: 100
       height: 50
       margin: 5
-  - type: tpl
-    tpl: 中
-    style:
+    type: tpl
+    tpl: ""
+  - style:
       backgroundColor: "#46C93A"
       width: 100
       height: 50
       margin: 5
-  - type: tpl
-    tpl: 右
-    style:
+    type: tpl
+    tpl: ""
+  - style:
       backgroundColor: "#FF4757"
       width: 100
       height: 50
       margin: 5
+    type: tpl
+    tpl: ""
 ```
 
 ## 子节点水平分布
@@ -48,68 +48,158 @@ items:
 `justify` 控制主轴分布，默认 `center`。
 
 ```schema: scope="body"
-[
-  "center",
-  {
-    "type": "flex",
-    "justify": "center",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  "flex-start",
-  {
-    "type": "flex",
-    "justify": "flex-start",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  "flex-end",
-  {
-    "type": "flex",
-    "justify": "flex-end",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  "space-around",
-  {
-    "type": "flex",
-    "justify": "space-around",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  "space-between",
-  {
-    "type": "flex",
-    "justify": "space-between",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  "space-evenly",
-  {
-    "type": "flex",
-    "justify": "space-evenly",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  }
-]
+type: page
+body:
+  - center
+  - type: flex
+    justify: center
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - flex-start
+  - type: flex
+    justify: flex-start
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - flex-end
+  - type: flex
+    justify: flex-end
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - space-around
+  - type: flex
+    justify: space-around
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - width: 100
+        height: 30
+        style:
+          backgroundColor: "#46C93A"
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - space-between
+  - type: flex
+    justify: space-between
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - space-evenly
+  - type: flex
+    justify: space-evenly
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
 ```
 
 ## 垂直方向位置
@@ -117,43 +207,94 @@ items:
 `alignItems` 改变交叉轴位置。Amis 源码默认是 `stretch`；要居中请显式写 `center`。
 
 ```schema: scope="body"
-[
-  "center",
-  {
-    "type": "flex",
-    "alignItems": "center",
-    "style": { "height": 60, "backgroundColor": "#fff" },
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  { "type": "divider" },
-  "flex-start",
-  {
-    "type": "flex",
-    "alignItems": "flex-start",
-    "style": { "height": 60, "backgroundColor": "#fff" },
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  { "type": "divider" },
-  "flex-end",
-  {
-    "type": "flex",
-    "alignItems": "flex-end",
-    "style": { "height": 60, "backgroundColor": "#fff" },
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  }
-]
+type: page
+body:
+  - center
+  - type: flex
+    alignItems: center
+    style:
+      height: 60
+      backgroundColor: "#fff"
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - type: divider
+  - flex-start
+  - type: flex
+    alignItems: flex-start
+    style:
+      height: 60
+      backgroundColor: "#fff"
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - type: divider
+  - flex-end
+  - type: flex
+    alignItems: flex-end
+    style:
+      height: 60
+      backgroundColor: "#fff"
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
 ```
 
 ## 布局方向
@@ -161,27 +302,57 @@ items:
 默认是行。`"direction": "column"` 改成列。
 
 ```schema: scope="body"
-[
-  "direction: row",
-  {
-    "type": "flex",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  },
-  "direction: column",
-  {
-    "type": "flex",
-    "direction": "column",
-    "items": [
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#1A5CFF", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#46C93A", "width": 100, "height": 30, "margin": 5 } },
-      { "type": "tpl", "tpl": "", "style": { "backgroundColor": "#FF4757", "width": 100, "height": 30, "margin": 5 } }
-    ]
-  }
-]
+type: page
+body:
+  - "direction: row"
+  - type: flex
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+  - "direction: column"
+  - type: flex
+    direction: column
+    items:
+      - style:
+          backgroundColor: "#1A5CFF"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#46C93A"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
+      - style:
+          backgroundColor: "#FF4757"
+          width: 100
+          height: 30
+          margin: 5
+        type: tpl
+        tpl: ""
 ```
 
 ## 移动端支持

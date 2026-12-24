@@ -18,12 +18,18 @@ outline: deep
 ## 基本用法
 
 ```schema: scope="body"
-type: button
-label: 弹出提示
-actionType: toast
-toast:
-  items:
-    - body: 轻提示内容
+- label: 提示
+  type: button
+  actionType: toast
+  toast:
+    items:
+      - body: 轻提示内容
+- label: 提示2
+  type: button
+  actionType: toast
+  toast:
+    items:
+      - body: 轻提示内容2
 ```
 
 事件动作也可以写 `args.msg` / `args.msgType`，不必包 `toast.items`。
@@ -33,13 +39,13 @@ toast:
 默认 `top-center`。可用 `top-right` / `top-center` / `top-left` / `bottom-center` / `bottom-left` / `bottom-right` / `center`。窄屏（`max-width: 768px`，对齐 Amis `isMobile()`）未写 `position` 时落到 `center`。
 
 ```schema: scope="body"
+label: 提示
 type: button
-label: 底部弹出
 actionType: toast
 toast:
   position: bottom-center
   items:
-    - body: 底部提示
+    - body: 轻提示内容2
 ```
 
 ## 不展示关闭按钮
@@ -47,29 +53,25 @@ toast:
 `closeButton` 默认 `false`。要关掉按钮显式写 `true`。
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "无关闭按钮",
-  "actionType": "toast",
-  "toast": {
-    "closeButton": false,
-    "items": [{ "body": "没有关闭按钮" }]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  closeButton: false
+  items:
+    - body: 轻提示内容
 ```
 
 ## 关闭图标展示
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "无图标提示",
-  "actionType": "toast",
-  "toast": {
-    "showIcon": false,
-    "items": [{ "body": "没有图标" }]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  showIcon: false
+  items:
+    - body: 轻提示内容
 ```
 
 ## 持续时间设置
@@ -77,45 +79,43 @@ toast:
 默认 4000ms；`level: error` 是 6000ms。对齐 Amis 源码，不是文档里的 5000。
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "一秒关掉",
-  "actionType": "toast",
-  "toast": {
-    "timeout": 1000,
-    "items": [{ "body": "一秒后关掉" }]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  timeout: 1000
+  items:
+    - body: 轻提示内容
 ```
 
 ## 带标题的提示
 
 ```schema: scope="body"
+label: 提示
 type: button
-label: 带标题提示
 actionType: toast
 toast:
   items:
     - title: 标题
-      body: 带标题的内容
+      body: 轻提示内容
 ```
 
 ## 提示单独设置不同的类型
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "四种类型",
-  "actionType": "toast",
-  "toast": {
-    "items": [
-      { "body": "普通消息提示", "level": "info" },
-      { "body": "成功消息提示", "level": "success" },
-      { "body": "错误消息提示", "level": "error" },
-      { "body": "警告消息提示", "level": "warning" }
-    ]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  items:
+    - body: 普通消息提示
+      level: info
+    - body: 成功消息提示
+      level: success
+    - body: 错误消息提示
+      level: error
+    - body: 警告消息提示
+      level: warning
 ```
 
 ## 提示单独设置不同的位置
@@ -123,54 +123,53 @@ toast:
 每条 `items[]` 可覆盖 `position`。
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "多位置提示",
-  "actionType": "toast",
-  "toast": {
-    "items": [
-      { "body": "左上方提示", "position": "top-left" },
-      { "body": "上方提示", "position": "top-center" },
-      { "body": "右上方提示", "position": "top-right" },
-      { "body": "中间提示", "position": "center" },
-      { "body": "左下方提示", "position": "bottom-left" },
-      { "body": "下方提示", "position": "bottom-center" },
-      { "body": "右下方提示", "position": "bottom-right" }
-    ]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  items:
+    - body: 左上方提示
+      position: top-left
+    - body: 上方提示
+      position: top-center
+    - body: 右上方提示
+      position: top-right
+    - body: 中间提示
+      position: center
+    - body: 左下方提示
+      position: bottom-left
+    - body: 下方提示
+      position: bottom-center
+    - body: 右上下方提示
+      position: bottom-right
 ```
 
 ## 提示单独设置是否展示关闭按钮
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "关闭按钮对比",
-  "actionType": "toast",
-  "toast": {
-    "items": [
-      { "body": "展示关闭按钮", "closeButton": true },
-      { "body": "不展示关闭按钮", "closeButton": false }
-    ]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  items:
+    - body: 展示关闭按钮
+      closeButton: true
+    - body: 不展示关闭按钮
+      closeButton: false
 ```
 
 ## 提示单独设置不同的持续时间
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "超时对比",
-  "actionType": "toast",
-  "toast": {
-    "items": [
-      { "body": "持续1秒", "timeout": 1000 },
-      { "body": "持续3秒", "timeout": 3000 }
-    ]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  items:
+    - body: 持续1秒
+      timeout: 1000
+    - body: 持续3秒
+      timeout: 3000
 ```
 
 ## 渲染 html
@@ -178,14 +177,12 @@ toast:
 `allowHtml` 默认 `true`。不信任的内容写 `allowHtml: false`。
 
 ```schema: scope="body"
-{
-  "type": "button",
-  "label": "HTML 提示",
-  "actionType": "toast",
-  "toast": {
-    "items": [{ "body": "<strong>Hello</strong> <span>world</span>" }]
-  }
-}
+label: 提示
+type: button
+actionType: toast
+toast:
+  items:
+    - body: <strong>Hello</strong> <span>world</span>
 ```
 
 ## Schema 节点

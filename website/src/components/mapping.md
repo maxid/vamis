@@ -220,9 +220,11 @@ columns:
     label: 映射
     type: mapping
     map:
-      "1": "<span class='label label-info'>漂亮</span>"
-      "2": "<span class='label label-success'>开心</span>"
-      "*": "其他：${type}"
+      "1": <span class='label label-info'>漂亮</span>
+      "2": <span class='label label-success'>开心</span>
+      "3": <span class='label label-danger'>惊吓</span>
+      "4": <span class='label label-warning'>紧张</span>
+      "*": 其他：${type}
 ```
 
 ### Form 中静态展示
@@ -236,9 +238,11 @@ body:
     name: type
     label: 映射
     map:
-      "1": "<span class='label label-info'>漂亮</span>"
-      "2": "<span class='label label-success'>开心</span>"
-      "*": "其他：${type}"
+      "1": <span class='label label-info'>漂亮</span>
+      "2": <span class='label label-success'>开心</span>
+      "3": <span class='label label-danger'>惊吓</span>
+      "4": <span class='label label-warning'>紧张</span>
+      "*": 其他：${type}
 ```
 
 ### 布尔值映射
@@ -258,6 +262,19 @@ body:
       "0": "<span class='label label-default'>关</span>"
 ```
 
+```schema: scope="body"
+type: form
+data:
+  type: true
+body:
+  - type: static-mapping
+    name: type
+    label: 映射
+    map:
+      "true": <span class='label label-info'>开</span>
+      "false": <span class='label label-default'>关</span>
+```
+
 ### 远程拉取字典
 
 `source` 可以是一个 API，返回字典对象或对象数组。远程默认缓存 **30 秒**（字典通常不常变）；要改间隔或关掉，在 API 对象上写 `cache`（毫秒，`0` 关闭），见 [API](/types/api)。
@@ -267,7 +284,7 @@ type: form
 data:
   type: "2"
 body:
-  - type: static-mapping
+  - type: mapping
     name: type
     label: 映射
     source: /api/mapping
@@ -286,10 +303,10 @@ initApi:
     zidian: $$$$
     type: "2"
 body:
-  - type: static-mapping
+  - type: mapping
     name: type
     label: 映射
-    source: "$${zidian}"
+    source: $${zidian}
 ```
 
 ## 占位文本
@@ -304,6 +321,7 @@ body:
   map:
     "1": 第一
     "2": 第二
+    "3": 第三
     "*": 其他
 ```
 

@@ -55,7 +55,7 @@ type: form
 body:
   - type: static-json
     name: json
-    label: 静态展示 JSON
+    label: 静态展示JSON
     value:
       a: aaa
       b: bbb
@@ -63,23 +63,23 @@ body:
 
 ```schema: scope="body"
 type: form
-title: 表单项静态展示
-mode: horizontal
-api: /api/mock2/saveForm?waitSeconds=2
 data:
   id: 1
   image: https://suda.cdn.bcebos.com/amis/images/alice-macaw.jpg
   images:
-    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80"
-      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg"
-    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg@s_0,w_216,l_1,f_jpg,q_80"
-      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg"
-    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg@s_0,w_216,l_1,f_jpg,q_80"
-      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg"
-    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg@s_0,w_216,l_1,f_jpg,q_80"
-      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg"
-    - image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693566/552b175ef11d.jpeg@s_0,w_216,l_1,f_jpg,q_80"
-      src: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693566/552b175ef11d.jpeg"
+    - image: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
+      src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg
+    - image: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg@s_0,w_216,l_1,f_jpg,q_80
+      src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg
+    - image: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg@s_0,w_216,l_1,f_jpg,q_80
+      src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg
+    - image: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg@s_0,w_216,l_1,f_jpg,q_80
+      src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg
+    - image: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693566/552b175ef11d.jpeg@s_0,w_216,l_1,f_jpg,q_80
+      src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693566/552b175ef11d.jpeg
+api: /api/mock2/saveForm?waitSeconds=2
+title: 表单项静态展示
+mode: horizontal
 body:
   - type: static
     label: 文本
@@ -87,7 +87,7 @@ body:
   - type: divider
   - type: static-tpl
     label: 模板
-    tpl: '自己拼接 HTML 取变量 \${id}: ${id}'
+    tpl: "自己拼接 HTML 取变量 \\${id}: ${id}"
   - type: divider
   - type: static-date
     label: 日期
@@ -101,12 +101,12 @@ body:
     label: 映射
     value: 2
     map:
-      "0": "<span class='label label-info'>一</span>"
-      "1": "<span class='label label-success'>二</span>"
-      "2": "<span class='label label-danger'>三</span>"
-      "3": "<span class='label label-warning'>四</span>"
-      "4": "<span class='label label-primary'>五</span>"
-      "*": "<span class='label label-default'>-</span>"
+      "0": <span class='label label-info'>一</span>
+      "1": <span class='label label-success'>二</span>
+      "2": <span class='label label-danger'>三</span>
+      "3": <span class='label label-warning'>四</span>
+      "4": <span class='label label-primary'>五</span>
+      "*": <span class='label label-default'>-</span>
   - type: divider
   - type: static-progress
     label: 进度
@@ -116,30 +116,29 @@ body:
     label: 图片
     name: image
     thumbMode: cover
-    thumbRatio: "4:3"
+    thumbRatio: 4:3
     title: "233"
     imageCaption: jfe fjkda fejfkda fejk fdajf dajfe jfkda
     popOver:
       title: 查看大图
-      body: '<div class="w-xxl"><img class="w-full" src="${image}"/></div>'
+      body: <div class="w-xxl"><img class="w-full" src="${image}"/></div>
   - type: divider
   - type: static-image
     label: 图片自带放大
     name: image
     thumbMode: cover
-    thumbRatio: "4:3"
+    thumbRatio: 4:3
     title: "233"
     imageCaption: jfe fjkda fejfkda fejk fdajf dajfe jfkda
     enlargeAble: true
-    originalSrc: "${image}"
-  - type: divider
+    originalSrc: ${image}
   - type: static-images
     label: 图片集
     name: images
     thumbMode: cover
-    thumbRatio: "4:3"
+    thumbRatio: 4:3
     enlargeAble: true
-    originalSrc: "${src}"
+    originalSrc: ${src}
   - type: divider
   - type: static-json
     label: JSON
@@ -153,7 +152,7 @@ body:
     label: 可复制
     value: 文本
     copyable:
-      content: "内容，支持变量 ${id}"
+      content: 内容，支持变量 ${id}
   - type: divider
   - type: static
     name: text

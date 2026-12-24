@@ -21,37 +21,37 @@ data:
   beijing: "20"
   tianjing: "19"
 body:
-  type: table-view
-  trs:
-    - background: "#F7F7F7"
-      tds:
-        - body:
-            type: tpl
-            tpl: 地区
-        - body:
-            type: tpl
-            tpl: 城市
-        - body:
-            type: tpl
-            tpl: 销量
-    - tds:
-        - rowspan: 2
-          body:
-            type: tpl
-            tpl: 华北
-        - body:
-            type: tpl
-            tpl: 北京
-        - body:
-            type: tpl
-            tpl: "${beijing}"
-    - tds:
-        - body:
-            type: tpl
-            tpl: 天津
-        - body:
-            type: tpl
-            tpl: "${tianjing}"
+  - type: table-view
+    trs:
+      - background: "#F7F7F7"
+        tds:
+          - body:
+              type: tpl
+              tpl: 地区
+          - body:
+              type: tpl
+              tpl: 城市
+          - body:
+              type: tpl
+              tpl: 销量
+      - tds:
+          - rowspan: 2
+            body:
+              type: tpl
+              tpl: 华北
+          - body:
+              type: tpl
+              tpl: 北京
+          - body:
+              type: tpl
+              tpl: ${beijing}
+      - tds:
+          - body:
+              type: tpl
+              tpl: 天津
+          - body:
+              type: tpl
+              tpl: ${tianjing}
 ```
 
 table view 需要手动合并单元格。
@@ -216,33 +216,48 @@ body:
 可以在行和列上配置 visibleOn 或 hiddenOn 属性来实现根据数据动态渲染界面。
 
 ```schema
-type: page
-data:
-  firstRow: true
-  displayBeijing: true
+type: form
+api: /api/mock2/form/saveForm
 body:
-  type: table-view
-  trs:
-    - background: "#F7F7F7"
-      visibleOn: firstRow
-      tds:
-        - body:
-            type: tpl
-            tpl: 地区
-        - body:
-            type: tpl
-            tpl: 城市
-        - body:
-            type: tpl
-            tpl: 销量
-    - tds:
-        - visibleOn: displayBeijing
-          body:
-            type: tpl
-            tpl: 北京
-        - body:
-            type: tpl
-            tpl: 天津
+  - name: firstRow
+    type: switch
+    label: 显示第一行
+    value: true
+  - name: displayBeijing
+    type: switch
+    label: 显示北京
+    value: true
+  - type: table-view
+    trs:
+      - background: "#F7F7F7"
+        visibleOn: firstRow
+        tds:
+          - body:
+              type: tpl
+              tpl: 地区
+          - body:
+              type: tpl
+              tpl: 城市
+          - body:
+              type: tpl
+              tpl: 销量
+      - tds:
+          - body:
+              type: tpl
+              tpl: ""
+            style:
+              borderBottomWidth: 0
+              borderLeftWidth: 0
+          - visibleOn: displayBeijing
+            body:
+              type: tpl
+              tpl: 北京
+          - body:
+              type: tpl
+              tpl: ""
+            style:
+              borderBottomWidth: 0
+              borderRightWidth: 0
 ```
 
 ## 作为布局方法

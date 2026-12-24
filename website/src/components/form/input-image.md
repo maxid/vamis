@@ -38,8 +38,8 @@ api: /api/mock2/form/saveForm
 body:
   - type: input-image
     name: image
-    label: 限制只能上传 jpg
-    accept: ".jpg"
+    label: 限制只能上传jpg图片
+    accept: .jpg
     receiver: /api/upload/file
 ```
 
@@ -283,8 +283,8 @@ body:
     label: image
     receiver: /api/upload/file
     autoFill:
-      myUrl: "${url}"
-  - type: input-text
+      myUrl: ${url}
+  - type: text
     name: myUrl
     label: url
 ```
@@ -306,23 +306,23 @@ body:
     multiple: true
     receiver: /api/upload/file
     autoFill:
-      myUrl: "${items|pick:url}"
-      lastUrl: "${items|last|pick:url}"
+      myUrl: ${items|pick:url}
+      lastUrl: ${items|last|pick:url}
   - type: tpl
     label: false
     inline: false
-    tpl: "<strong>myUrl集合</strong>"
+    tpl: <strong>myUrl集合</strong>
   - type: each
     name: myUrl
     className: mb-1
     items:
       type: tpl
-      tpl: "<span class='label label-info m-l-sm inline-block mb-1'>${item}</span>"
+      tpl: <span class='label label-info m-l-sm inline-block mb-1'>${item}</span>
   - type: tpl
     label: false
     inline: false
-    tpl: "<strong>lastUrl</strong>"
-  - type: input-text
+    tpl: <strong>lastUrl</strong>
+  - type: text
     name: lastUrl
     label: lastUrl
     inline: false
@@ -358,30 +358,64 @@ body:
 表单反显时用 `initAutoFill` 控制 `autoFill` 是否执行（默认 `true`，与 Amis 源码一致；Amis 属性表写 `false`，按源码为准）。Amis 原例放在 CRUD 弹窗里，这里用等价 form 展示：
 
 ```schema: scope="body"
-type: form
-data:
-  image: "https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg"
-body:
-  - type: input-image
-    name: image
-    label: image
-    receiver: /api/upload/file
-    autoFill:
-      text: "${url}"
-    initAutoFill: true
-  - type: input-text
-    name: text
-    label: 文本
-  - type: input-image
-    name: carousel
-    label: image
-    receiver: /api/upload/file
-    autoFill:
-      id: "${url}"
-    initAutoFill: false
-  - type: input-text
-    name: id
+type: crud
+api: /api/mock2/crud/list
+perPage: 3
+columns:
+  - type: operation
+    label: 操作
+    buttons:
+      - type: button
+        label: 修改
+        level: link
+        size: xs
+        actionType: dialog
+        dialog:
+          title: 修改
+          size: lg
+          body:
+            type: form
+            horizontal:
+              left: 3
+              right: 9
+            api: https://3xsw4ap8wah59.cfc-execute.bj.baidubce.com/api/amis-mock/mock2/form/saveForm
+            body:
+              - type: input-image
+                name: image
+                label: image
+                receiver: https://3xsw4ap8wah59.cfc-execute.bj.baidubce.com/api/amis-mock/upload/file
+                autoFill:
+                  text: ${url}
+                initAutoFill: true
+              - type: input-text
+                name: text
+                label: 文本
+              - type: input-image
+                name: carousel
+                label: image
+                receiver: https://3xsw4ap8wah59.cfc-execute.bj.baidubce.com/api/amis-mock/upload/file
+                autoFill:
+                  id: ${url}
+                initAutoFill: false
+              - type: input-text
+                name: id
+                label: ID
+  - name: id
     label: ID
+    type: text
+  - name: text
+    label: 文本
+    type: text
+  - type: image
+    label: 图片
+    name: image
+    enlargeAble: true
+    title: "233"
+    thumbMode: cover
+  - name: carousel
+    label: 轮播图
+    type: carousel
+    width: "300"
 ```
 
 ## 拖拽排序
@@ -397,11 +431,9 @@ data:
     - http://www.sortablejs.com/assets/img/bower.png
     - http://www.sortablejs.com/assets/img/js.png
 body:
-  - type: tpl
-    tpl: 'Images: <br/>${image|split|join:"<br/>"}'
+  - 'Images: <br />${image|split|join:"<br />"}'
   - type: input-image
     name: image
-    label: Images
     multiple: true
     draggable: true
 ```

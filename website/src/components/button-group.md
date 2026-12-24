@@ -41,15 +41,15 @@ buttons:
 配置 `vertical: true`：
 
 ```schema: scope="body"
-{
-  "type": "button-group",
-  "vertical": true,
-  "buttons": [
-    { "type": "button", "label": "按钮1" },
-    { "type": "button", "label": "按钮2" },
-    { "type": "button", "label": "按钮3" }
-  ]
-}
+- type: button-group
+  vertical: true
+  buttons:
+    - type: button
+      label: 按钮1
+    - type: button
+      label: 按钮2
+    - type: button
+      label: 按钮3
 ```
 
 ## 平铺模式
@@ -57,15 +57,15 @@ buttons:
 配置 `tiled: true`：
 
 ```schema: scope="body"
-{
-  "type": "button-group",
-  "tiled": true,
-  "buttons": [
-    { "type": "button", "label": "按钮1" },
-    { "type": "button", "label": "按钮2" },
-    { "type": "button", "label": "按钮3" }
-  ]
-}
+- type: button-group
+  tiled: true
+  buttons:
+    - type: button
+      label: 按钮1
+    - type: button
+      label: 按钮2
+    - type: button
+      label: 按钮3
 ```
 
 ## 按钮主题样式
@@ -73,16 +73,17 @@ buttons:
 `btnLevel` 统一设置按钮主题；`buttons` 里的 `level` 优先。`btnActiveLevel` 给点选激活态用，普通按钮组不切换选中。
 
 ```schema: scope="body"
-{
-  "type": "button-group",
-  "btnLevel": "light",
-  "btnActiveLevel": "warning",
-  "buttons": [
-    { "type": "button", "label": "按钮1" },
-    { "type": "button", "label": "按钮2" },
-    { "type": "button", "label": "按钮3", "level": "primary" }
-  ]
-}
+- type: button-group
+  btnLevel: light
+  btnActiveLevel: warning
+  buttons:
+    - type: button
+      label: 按钮1
+    - type: button
+      label: 按钮2
+    - type: button
+      label: 按钮3
+      level: primary
 ```
 
 ## 属性表

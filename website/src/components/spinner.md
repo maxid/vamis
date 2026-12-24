@@ -23,17 +23,17 @@ Page / Service / CRUD / Form / Dialog / Select / InputText / InputTree / TreeSel
 `show` 控制是否画出指示器。默认 true。
 
 ```schema: scope="body"
-type: spinner
-show: true
+type: page
+body:
+  type: spinner
+  show: true
 ```
 
 `size` 只有 `sm`、`lg` 和空值三档。
 
 ```schema: scope="body"
-type: flex
-justify: flex-start
-alignItems: center
-items:
+type: page
+body:
   - type: spinner
     show: true
     size: sm
@@ -50,20 +50,20 @@ items:
 `className` 同时落在宿主 `div.vamis-node` 与实际指示器根，作者样式可直接命中 `.vamis-spinner`。`spinnerClassName` 打在 icon 上。`spinnerWrapClassName` 只在作为容器时打在包裹层。
 
 ```schema: scope="body"
-type: spinner
-show: true
-className: my-spinner
-spinnerClassName: my-spinner-custom-icon
-spinnerWrapClassName: my-spinner-wrap
+type: page
+body:
+  - type: spinner
+    show: true
+    className: my-spinner
+    spinnerClassName: my-spinner-custom-icon
+    spinnerWrapClassName: my-spinner-wrap
 ```
 
 `icon` 可以是内置名（文档主路径是 `reload`）、字体 class（如 `fa fa-spinner`）、或带 `.` 的图片 URL。
 
 ```schema: scope="body"
-type: flex
-justify: flex-start
-alignItems: center
-items:
+type: page
+body:
   - type: spinner
     show: true
     icon: ""
@@ -84,10 +84,8 @@ items:
 `tip` 配文案。`tipPlacement` 相对图标：`top` / `right` / `bottom`（默认）/ `left`。
 
 ```schema: scope="body"
-type: flex
-justify: flex-start
-alignItems: center
-items:
+type: page
+body:
   - type: spinner
     show: true
     tip: 加载中...
@@ -110,23 +108,33 @@ items:
 
 `delay` 是 `show` 变为 true 之后再等多少毫秒才画出。默认 0。对照不要用 `delay: 1000` 当活示例（收割时指示器可能还没出现）。
 
+```schema
+type: page
+body:
+  type: spinner
+  show: true
+  delay: 1000
+```
+
 ## 作为容器使用
 
 有 `body` 时指示器居中叠在内容上。`overlay: true` 才加半透明遮罩（源码默认 false）。遮罩默认 `rgba(255,255,255,0.1)` + 1px blur。
 
 ```schema: scope="body"
-type: spinner
-show: true
-overlay: true
+type: page
 body:
-  type: form
+  type: spinner
+  show: true
+  overlay: true
   body:
-    - type: input-text
-      name: name
-      label: 姓名：
-    - name: email
-      type: input-email
-      label: 邮箱：
+    type: form
+    body:
+      - type: input-text
+        name: name
+        label: 姓名：
+      - name: email
+        type: input-email
+        label: 邮箱：
 ```
 
 ## Spinner 在组件树中的默认表现
@@ -148,15 +156,17 @@ body:
 `showOn` 表达式优先于 `show`。
 
 ```schema: scope="body"
-type: form
+type: page
 body:
-  - type: switch
-    name: show
-    label: show
-    value: true
-  - type: spinner
-    overlay: false
-    showOn: ${show}
+  type: form
+  body:
+    - type: switch
+      name: show
+      label: show
+      value: true
+    - type: spinner
+      overlay: false
+      showOn: this.show
 ```
 
 ## 属性表

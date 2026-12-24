@@ -28,33 +28,35 @@ value: "<div>html</div>"
 多行 `value` 用 YAML `|` 块标量（JSON 里仍写 `\n`，同等有效）：
 
 ```schema: scope="body"
-type: code
-language: javascript
-value: |
-  (function () {
-    let schema = {
-      type: 'page',
-      title: '表单页面',
-      body: {
-        type: 'form',
-        mode: 'horizontal',
-        api: '/saveForm',
-        body: [
-          {
-            label: 'Name',
-            type: 'input-text',
-            name: 'name'
-          },
-          {
-            label: 'Email',
-            type: 'input-email',
-            name: 'email'
-          }
-        ]
-      }
-    };
-    console.log(schema);
-  })();
+body:
+  type: code
+  language: javascript
+  value: |-
+    (function () {
+      let vamis = vamisRequire('vamis/embed');
+      let vamisJSON = {
+        type: 'page',
+        title: '表单页面',
+        body: {
+          type: 'form',
+          mode: 'horizontal',
+          api: '/saveForm',
+          body: [
+            {
+              label: 'Name',
+              type: 'input-text',
+              name: 'name'
+            },
+            {
+              label: 'Email',
+              type: 'input-email',
+              name: 'email'
+            }
+          ]
+        }
+      };
+      let vamisScoped = vamis.embed('#root', vamisJSON);
+    })();
 ```
 
 `language` 支持从数据域取值：
@@ -65,9 +67,9 @@ data:
   lang: javascript
 body:
   type: code
-  language: "${lang}"
-  value: |
-    function hello() {
+  language: ${lang}
+  value: |-
+    function vamis() {
       console.log('vamis');
     }
 ```
@@ -93,11 +95,11 @@ body:
 ```schema: scope="body"
 type: code
 language: javascript
-tabSize: 4
-value: |
-  function hello() {
+value: |-
+  function vamis() {
   	console.log('vamis');
   }
+tabSize: 4
 ```
 
 ## 超出换行
@@ -107,12 +109,12 @@ value: |
 ```schema: scope="body"
 type: code
 language: typescript
-tabSize: 4
 wordWrap: false
-value: |
-  function hello() {
+value: |-
+  function vamis() {
   	console.log('vamis')	console.log('vamis')	console.log('vamis')	console.log('vamis')	console.log('vamis')	console.log('vamis');
   }
+tabSize: 4
 ```
 
 ## 最大高度
@@ -120,35 +122,37 @@ value: |
 `maxHeight` 限制高度，超出滚动。
 
 ```schema: scope="body"
-type: code
-language: javascript
-className: border
-maxHeight: 200
-value: |
-  (function () {
-    let schema = {
-      type: 'page',
-      title: '表单页面',
-      body: {
-        type: 'form',
-        mode: 'horizontal',
-        api: '/saveForm',
-        body: [
-          {
-            label: 'Name',
-            type: 'input-text',
-            name: 'name'
-          },
-          {
-            label: 'Email',
-            type: 'input-email',
-            name: 'email'
-          }
-        ]
-      }
-    };
-    console.log(schema);
-  })();
+body:
+  type: code
+  language: javascript
+  className: b-a
+  maxHeight: 200
+  value: |-
+    (function () {
+      let vamis = vamisRequire('vamis/embed');
+      let vamisJSON = {
+        type: 'page',
+        title: '表单页面',
+        body: {
+          type: 'form',
+          mode: 'horizontal',
+          api: '/saveForm',
+          body: [
+            {
+              label: 'Name',
+              type: 'input-text',
+              name: 'name'
+            },
+            {
+              label: 'Email',
+              type: 'input-email',
+              name: 'email'
+            }
+          ]
+        }
+      };
+      let vamisScoped = vamis.embed('#root', vamisJSON);
+    })();
 ```
 
 ## 自定义语言高亮

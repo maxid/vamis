@@ -115,14 +115,67 @@ body:
 
 ```schema
 type: page
+data:
+  imageList:
+    - name: vamis
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
+    - name: vamis
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg@s_0,w_216,l_1,f_jpg,q_80
+    - name: tom
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg@s_0,w_216,l_1,f_jpg,q_80
+    - name: jack
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg@s_0,w_216,l_1,f_jpg,q_80
+body:
+  type: crud
+  source: ${imageList}
+  syncLocation: false
+  columns:
+    - name: name
+      label: 名称
+    - type: image
+      name: image_url
+      label: 图片
+      enlargeAble: true
+```
+
+`enlargeTitle` 和 `enlargeCaption` 配置放大预览中的标题和描述。
+
+```schema
+type: page
+data:
+  imageList:
+    - name: vamis
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
+    - name: vamis
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692942/d8e4992057f9.jpeg@s_0,w_216,l_1,f_jpg,q_80
+    - name: tom
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693148/1314a2a3d3f6.jpeg@s_0,w_216,l_1,f_jpg,q_80
+    - name: jack
+      image_url: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395693379/8f2e79f82be0.jpeg@s_0,w_216,l_1,f_jpg,q_80
+body:
+  type: crud
+  source: ${imageList}
+  syncLocation: false
+  columns:
+    - name: name
+      label: 名称
+    - type: image
+      name: image_url
+      label: 图片
+      enlargeAble: true
+      enlargeWithGallary: false
+```
+
+列表里默认会把各行图片收成图集（`enlargeWithGallary` 默认 true）。**未接**：当前放大只预览这一张，不收集同行其它图。
+
+```schema
+type: page
 body:
   type: image
   src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
   originalSrc: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg
   enlargeAble: true
 ```
-
-`enlargeTitle` 和 `enlargeCaption` 配置放大预览中的标题和描述。
 
 ```schema
 type: page
@@ -134,8 +187,6 @@ body:
   enlargeTitle: 这是一个标题
   enlargeCaption: 这是一段描述
 ```
-
-列表里默认会把各行图片收成图集（`enlargeWithGallary` 默认 true）。**未接**：当前放大只预览这一张，不收集同行其它图。
 
 ## 设置高宽
 
@@ -222,7 +273,7 @@ data:
 body:
   - type: static-image
     name: image
-    label: 图片
+    label: 颜色
     innerClassName: no-border
 ```
 
@@ -233,7 +284,7 @@ body:
 ```schema: scope="body"
 type: image
 src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
-className: cursor-pointer
+class: cursor-pointer
 clickAction:
   actionType: dialog
   dialog:
@@ -347,11 +398,13 @@ type: page
 body:
   type: container
   body:
-    - type: image
-      className: mb-1
-      src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
-      originalSrc: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg
-      id: previewImage
+    - type: container
+      body:
+        - type: image
+          className: mb-1
+          src: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg@s_0,w_216,l_1,f_jpg,q_80
+          originalSrc: https://internal-amis-res.cdn.bcebos.com/images/2020-1/1578395692722/4f3cb4202335.jpeg
+          id: previewImage
     - type: action
       label: 预览图片
       onEvent:

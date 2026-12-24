@@ -338,20 +338,17 @@ body:
 > - 写了固定宽度的列，表头拖拽调整的是其它没钉死的列。
 
 ```schema: scope="body"
-type: service
-api: /api/mock2/sample?perPage=10
-body:
-  - type: table
-    source: $rows
-    tableLayout: fixed
-    columns:
-      - name: id
-        label: ID
-      - name: engine
-        label: Rendering engine
-        width: 150
-      - name: browser
-        label: Browser
+type: crud
+api: /api/mock2/sample?waitSeconds=1
+tableLayout: fixed
+columns:
+  - name: id
+    label: ID
+  - name: engine
+    label: Rendering engine
+    width: 150
+  - name: browser
+    label: Browser
 ```
 
 #### 百分比
@@ -359,17 +356,14 @@ body:
 也可以用百分比指定列宽：
 
 ```schema: scope="body"
-type: service
+type: crud
 api: /api/mock2/sample?perPage=10
-body:
-  - type: table
-    source: $rows
-    columns:
-      - name: id
-        label: ID
-      - name: engine
-        label: Rendering engine
-        width: 50%
+columns:
+  - name: id
+    label: ID
+  - name: engine
+    label: Rendering engine
+    width: 50%
 ```
 
 ### 列对齐方式
@@ -386,8 +380,7 @@ body:
     columns:
       - name: engine
         label: Engine
-      - name: version
-        label: Version
+      - label: Version
         type: tpl
         tpl: ${version | number}
         align: right
@@ -585,34 +578,28 @@ body:
 列上配置 `copyable: true`，内容旁边会多出一个复制图标，点击复制这一格显示的内容：
 
 ```schema: scope="body"
-type: service
+type: crud
 api: /api/mock2/sample?perPage=10
-body:
-  - type: table
-    source: $rows
-    columns:
-      - name: id
-        label: ID
-      - name: engine
-        label: Rendering engine
-        copyable: true
+columns:
+  - name: id
+    label: ID
+  - name: engine
+    label: Rendering engine
+    copyable: true
 ```
 
 也可以写成对象，自定义复制的内容：
 
 ```schema: scope="body"
-type: service
+type: crud
 api: /api/mock2/sample?perPage=10
-body:
-  - type: table
-    source: $rows
-    columns:
-      - name: id
-        label: ID
-      - name: engine
-        label: Rendering engine
-        copyable:
-          content: 复制的内容是：${engine}
+columns:
+  - name: id
+    label: ID
+  - name: engine
+    label: Rendering engine
+    copyable:
+      content: 复制的内容是：${engine}
 ```
 
 ### 弹出框（popOver）
@@ -620,7 +607,7 @@ body:
 列上配置 `popOver`，内容旁边会出现一个图标，点击后弹出框展示更多内容：
 
 ```schema: scope="body"
-type: service
+type: page
 data:
   table:
     - id: 1
@@ -628,18 +615,18 @@ data:
     - id: 2
       text: The longest word in any of the major English language dictionaries is pneumonoultramicroscopicsilicovolcanoconiosis, a word that refers to a lung disease contracted from the inhalation of very fine silica particles, specifically from a volcano; medically, it is the same as silicosis.
 body:
-  - type: table
+  - type: crud
     source: ${table}
     columns:
       - name: id
         label: ID
       - type: container
-        label: long text
         style:
           display: inline-block
         body:
           type: tpl
           name: text
+          label: long text
           className: text-ellipsis
           style:
             max-width: 300px
@@ -681,24 +668,38 @@ popOver 的其它配置见 [popover](/components/popover)。
 3. 在第一列上配置 `isHead: true`
 
 ```schema: scope="body"
-type: service
+type: crud
 api: /api/mock2/sample?perPage=10
-body:
-  - type: table
-    source: $rows
-    combineNum: 1
-    columns:
-      - name: engine
-        label: ""
-        isHead: true
-      - name: browser
-        label: ""
-      - name: platform
-        label: ""
-      - name: version
-        label: ""
-      - name: grade
-        label: ""
+affixHeader: false
+combineNum: 1
+columns:
+  - name: engine
+    label: ""
+    isHead: true
+  - name: browser
+    label: ""
+  - name: platform
+    label: ""
+  - name: version
+    label: ""
+  - name: grade
+    label: ""
+```
+
+```schema: scope="body"
+type: crud
+api: /api/mock2/sample?waitSeconds=1
+columns:
+  - name: id
+    label: ID
+  - name: engine
+    label: Rendering engine
+    popOver:
+      body:
+        type: tpl
+        tpl: 偏了一点的popover
+      offset:
+        y: 100
 ```
 
 ## 嵌套

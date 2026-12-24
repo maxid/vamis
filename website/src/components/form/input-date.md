@@ -141,13 +141,13 @@ body:
   - type: input-date
     name: start
     label: 开始时间
-    minDate: '1591862818'
-    description: 限制可选最小日期是 2020-06-11 16:06:58
+    minDate: "1591862818"
+    description: 限制可选最小日期是 <code>2020-06-11 16:06:58</code>
   - type: input-date
     name: end
     label: 结束时间
-    maxDate: '1591862818'
-    description: 限制可选最大日期是 2020-06-11 16:06:58
+    maxDate: "1591862818"
+    description: 限制可选最大日期是 <code>2020-06-11 16:06:58</code>
 ```
 
 ### 支持相对值

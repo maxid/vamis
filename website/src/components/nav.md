@@ -25,21 +25,21 @@ stacked: true
 className: w-md
 itemBadge:
   mode: ribbon
-  text: "${customText}"
+  text: ${customText}
   position: top-left
   visibleOn: this.customText
-  level: "${customLevel}"
+  level: ${customLevel}
 links:
   - label: Nav 1
-    to: "?to=nav1"
+    to: /docs/index
     icon: https://suda.cdn.bcebos.com/images%2F2021-01%2Fdiamond.svg
     active: true
   - label: Nav 2
-    to: "?to=nav2"
+    to: /docs/api
     customText: HOT
     customLevel: danger
   - label: Nav 3
-    to: "?to=nav3"
+    to: /docs/renderers
     customText: SUC
     customLevel: success
   - label: 外部地址
@@ -52,26 +52,25 @@ links:
 `unfolded: true` 默认展开子级。
 
 ```schema: scope="body"
-{
-  "type": "nav",
-  "stacked": true,
-  "className": "w-md",
-  "links": [
-    { "label": "Nav 1", "to": "?to=n1", "icon": "fa fa-user", "active": true },
-    {
-      "label": "Nav 2",
-      "unfolded": true,
-      "children": [
-        {
-          "label": "Nav 2-1",
-          "children": [{ "label": "Nav 2-1-1", "to": "?to=n211" }]
-        },
-        { "label": "Nav 2-2", "to": "?to=n22" }
-      ]
-    },
-    { "label": "Nav 3", "to": "?to=n3" }
-  ]
-}
+type: nav
+stacked: true
+className: w-md
+links:
+  - label: Nav 1
+    to: /docs/index
+    icon: fa fa-user
+    active: true
+  - label: Nav 2
+    unfolded: true
+    children:
+      - label: Nav 2-1
+        children:
+          - label: Nav 2-1-1
+            to: /docs/api-2-1-1
+      - label: Nav 2-2
+        to: /docs/api-2-2
+  - label: Nav 3
+    to: /docs/renderers
 ```
 
 ## 横向摆放
@@ -79,15 +78,16 @@ links:
 `stacked: false`（或 `mode: horizontal`）：
 
 ```schema: scope="body"
-{
-  "type": "nav",
-  "stacked": false,
-  "links": [
-    { "label": "Nav 1", "to": "?to=h1", "icon": "fa fa-user" },
-    { "label": "Nav 2", "to": "?to=h2" },
-    { "label": "Nav 3", "to": "?to=h3" }
-  ]
-}
+type: nav
+stacked: false
+links:
+  - label: Nav 1
+    to: /docs/index
+    icon: fa fa-user
+  - label: Nav 2
+    to: /docs/api
+  - label: Nav 3
+    to: /docs/renderers
 ```
 
 ### 响应式收纳
@@ -95,58 +95,69 @@ links:
 横向（`stacked: false`）模式下配置 `overflow`，实现导航响应式收纳；超出宽度的项收进下拉浮层。
 
 ```schema: scope="body"
-{
-  "type": "nav",
-  "stacked": false,
-  "overflow": {
-    "enable": true
-  },
-  "links": [
-    { "label": "Nav 1", "to": "?to=nav1" },
-    { "label": "Nav 2", "to": "?to=nav2" },
-    { "label": "Nav 3", "to": "?to=nav3" },
-    { "label": "Nav 4", "to": "?to=nav4" },
-    { "label": "Nav 5", "to": "?to=nav5" },
-    { "label": "Nav 6", "to": "?to=nav6" },
-    { "label": "Nav 7", "to": "?to=nav7" },
-    { "label": "Nav 8", "to": "?to=nav8" },
-    { "label": "Nav 9", "to": "?to=nav9" },
-    { "label": "Nav 10", "to": "?to=nav10" },
-    {
-      "label": "Nav 11",
-      "to": "?to=nav11",
-      "children": [{ "label": "Nav 13", "to": "?to=nav13" }]
-    },
-    { "label": "Nav 12", "to": "?to=nav12" }
-  ]
-}
+type: nav
+stacked: false
+overflow:
+  enable: true
+links:
+  - label: Nav 1
+    to: ?to=nav1
+  - label: Nav 2
+    to: ?to=nav1
+  - label: Nav 3
+    to: ?to=nav3
+  - label: Nav 4
+    to: ?to=nav4
+  - label: Nav 5
+    to: ?to=nav5
+  - label: Nav 6
+    to: ?to=nav6
+  - label: Nav 7
+    to: ?to=nav7
+  - label: Nav 8
+    to: ?to=nav8
+  - label: Nav 9
+    to: ?to=nav9
+  - label: Nav 10
+    to: ?to=nav10
+  - label: Nav 11
+    to: ?to=nav11
+    children:
+      - label: Nav 13
+        to: ?to=nav13
+  - label: Nav 12
+    to: ?to=nav12
 ```
 
 设置 `maxVisibleCount` 可以自定义强制展示的导航数量，不设置则自动计算；`overflowIndicator` 自定义菜单按钮图标，`overflowLabel` 自定义文本。
 
 ```schema: scope="body"
-{
-  "type": "nav",
-  "stacked": false,
-  "overflow": {
-    "enable": true,
-    "overflowClassName": "nav-overflow-btn",
-    "overflowPopoverClassName": "nav-overflow-popover",
-    "overflowIndicator": "fas fa-angle-double-down",
-    "overflowLabel": "更多",
-    "maxVisibleCount": 5
-  },
-  "links": [
-    { "label": "Nav 1", "to": "?to=nav1" },
-    { "label": "Nav 2", "to": "?to=nav2" },
-    { "label": "Nav 3", "to": "?to=nav3" },
-    { "label": "Nav 4", "to": "?to=nav4" },
-    { "label": "Nav 5", "to": "?to=nav5" },
-    { "label": "Nav 6", "to": "?to=nav6" },
-    { "label": "Nav 7", "to": "?to=nav7" },
-    { "label": "Nav 8 Nav 8 Nav 8 Nav 8 Nav 8", "to": "?to=nav8" }
-  ]
-}
+type: nav
+stacked: false
+overflow:
+  enable: true
+  overflowClassName: nav-overflow-btn
+  overflowPopoverClassName: nav-overflow-popover
+  overflowIndicator: fas fa-angle-double-down
+  overflowLabel: 更多
+  maxVisibleCount: 5
+links:
+  - label: Nav 1
+    to: ?to=nav1
+  - label: Nav 2
+    to: ?to=nav1
+  - label: Nav 3
+    to: ?to=nav3
+  - label: Nav 4
+    to: ?to=nav4
+  - label: Nav 5
+    to: ?to=nav5
+  - label: Nav 6
+    to: ?to=nav6
+  - label: Nav 7
+    to: ?to=nav7
+  - label: Nav 8 Nav 8 Nav 8 Nav 8 Nav 8
+    to: ?to=nav8
 ```
 
 横向导航默认用下拉框收纳；设置 `overflow.mode` 为 `swipe` 改为左右滚动的菜单，配合两端箭头滚动查看。
@@ -228,20 +239,20 @@ links:
 `source` 取上下文数组：
 
 ```schema
-{
-  "type": "page",
-  "data": {
-    "nav": [
-      { "label": "Nav 1", "to": "?to=d1" },
-      { "label": "Nav 2", "to": "?to=d2" }
-    ]
-  },
-  "body": {
-    "type": "nav",
-    "stacked": true,
-    "source": "${nav}"
-  }
-}
+type: page
+data:
+  nav:
+    - label: Nav 1
+      to: /docs/index
+      icon: fa fa-user
+    - label: Nav 2
+      to: /docs/api
+    - label: Nav 3
+      to: /docs/renderers
+body:
+  type: nav
+  stacked: true
+  source: ${nav}
 ```
 
 ## 懒加载

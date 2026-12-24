@@ -110,15 +110,15 @@ outline: deep
 `text` 可以取上下文变量。
 
 ```schema
-type: page
 data:
   myData: 10
+type: page
 body:
-  type: avatar
-  badge:
-    mode: text
-    visibleOn: this.myData > 1
-    text: "${myData}"
+  - type: avatar
+    badge:
+      mode: text
+      visibleOn: this.myData > 1
+      text: ${myData}
 ```
 
 ## 设置封顶值
@@ -128,11 +128,11 @@ body:
 ```schema
 type: page
 body:
-  type: avatar
-  badge:
-    mode: text
-    text: 10
-    overflowCount: 9
+  - type: avatar
+    badge:
+      mode: text
+      text: 10
+      overflowCount: 9
 ```
 
 ## 动态控制是否显示角标

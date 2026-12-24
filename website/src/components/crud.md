@@ -22,110 +22,58 @@ CRUD，即增删改查组件，主要用来展现数据列表，并支持各类�
 最基本的用法是配置 **数据源接口(api)** 以及 **展示列(columns)**
 
 ```schema: scope="body"
-{
-  "type": "crud",
-  "api": "/api/mock2/sample",
-  "syncLocation": false,
-  "columns": [
-    {
-      "name": "id",
-      "label": "ID"
-    },
-    {
-      "name": "engine",
-      "label": "Rendering engine"
-    },
-    {
-      "name": "browser",
-      "label": "Browser"
-    },
-    {
-      "name": "platform",
-      "label": "Platform(s)"
-    },
-    {
-      "name": "version",
-      "label": "Engine version",
-      "searchable": {
-        "type": "select",
-        "name": "version",
-        "label": "Engine version",
-        "clearable": true,
-        "multiple": true,
-        "searchable": true,
-        "checkAll": true,
-        "options": ["1.7", "3.3", "5.6"],
-        "maxTagCount": 10,
-        "extractValue": true,
-        "joinValues": false,
-        "delimiter": ",",
-        "defaultCheckAll": false,
-        "checkAllLabel": "全选"
-      }
-    },
-    {
-      "name": "grade",
-      "label": "CSS grade"
-    },
-    {
-      "type": "operation",
-      "label": "操作",
-      "buttons": [
-        {
-          "label": "详情",
-          "type": "button",
-          "level": "link",
-          "actionType": "dialog",
-          "dialog": {
-            "title": "查看详情",
-            "body": {
-              "type": "form",
-              "body": [
-                {
-                  "type": "input-text",
-                  "name": "engine",
-                  "label": "Engine"
-                },
-                {
-                  "type": "input-text",
-                  "name": "browser",
-                  "label": "Browser"
-                },
-                {
-                  "type": "input-text",
-                  "name": "platform",
-                  "label": "platform"
-                },
-                {
-                  "type": "input-text",
-                  "name": "version",
-                  "label": "version"
-                },
-                {
-                  "type": "control",
-                  "label": "grade",
-                  "body": {
-                    "type": "tag",
-                    "label": "${grade}",
-                    "displayMode": "normal",
-                    "color": "active"
-                  }
-                }
-              ]
-            }
-          }
-        },
-        {
-          "label": "删除",
-          "type": "button",
-          "level": "link",
-          "className": "text-danger",
-          "disabledOn": "this.grade === 'A'"
-        }
-      ]
-    }
-  ]
-}
+type: crud
+api: /api/mock2/sample
+syncLocation: false
+columns:
+  - name: id
+    label: ID
+  - name: engine
+    label: Rendering engine
+  - name: browser
+    label: Browser
+  - name: platform
+    label: Platform(s)
+  - name: version
+    label: Engine version
+  - name: grade
+    label: CSS grade
+  - type: operation
+    label: 操作
+    buttons:
+      - label: 详情
+        type: button
+        level: link
+        actionType: dialog
+        dialog:
+          title: 查看详情
+          body:
+            type: form
+            body:
+              - type: input-text
+                name: engine
+                label: Engine
+              - type: input-text
+                name: browser
+                label: Browser
+              - type: input-text
+                name: platform
+                label: platform
+              - type: input-text
+                name: version
+                label: version
+              - type: control
+                label: grade
+                body:
+                  type: tag
+                  label: ${grade}
+                  displayMode: normal
+                  color: active
+      - label: 删除
+        type: button
+        level: link
+        className: text-danger
+        disabledOn: this.grade === 'A'
 ```
 
 ## 数据源接口

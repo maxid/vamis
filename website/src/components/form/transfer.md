@@ -833,51 +833,35 @@ valueField: value
 > 仅列表（list）和表格（table）展示模式支持分页，接口的数据结构参考[CRUD 数据源接口格式](../crud#数据结构)
 
 ```schema: scope="body"
-{
-  "type": "form",
-  "debug": true,
-  "body": [
-    {
-      "label": "默认",
-      "type": "transfer",
-      "name": "transfer",
-      "joinValues": false,
-      "extractValue": false,
-      "source": "/api/mock2/options/transfer?page=${page}&perPage=${perPage}",
-      "pagination": {
-        "enable": true,
-        "layout": [
-          "pager",
-          "perpage",
-          "total"
-        ],
-        "popOverContainerSelector": "[data-vamis-panel]"
-      },
-      "value": [
-        {
-          "label": "Laura Lewis",
-          "value": "1",
-          "id": 1
-        },
-        {
-          "label": "Christopher Rodriguez",
-          "value": "3",
-          "id": 3
-        },
-        {
-          "label": "Laura Miller",
-          "value": "12",
-          "id": 12
-        },
-        {
-          "label": "Patricia Robinson",
-          "value": "14",
-          "id": 14
-        }
-      ]
-    }
-  ]
-}
+type: form
+debug: true
+body:
+  - label: 默认
+    type: transfer
+    name: transfer
+    joinValues: false
+    extractValue: false
+    source: /api/mock2/options/transfer?page=${page}&perPage=${perPage}
+    pagination:
+      enable: true
+      layout:
+        - pager
+        - perpage
+        - total
+      popOverContainerSelector: .cxd-Panel--form
+    value:
+      - label: Laura Lewis
+        value: "1"
+        id: 1
+      - label: Christopher Rodriguez
+        value: "3"
+        id: 3
+      - label: Laura Miller
+        value: "12"
+        id: 12
+      - label: Patricia Robinson
+        value: "14"
+        id: 14
 ```
 
 ### 前端分页
@@ -885,63 +869,42 @@ valueField: value
 当使用数据域变量作为数据源时，支持实现前端一次性加载并分页
 
 ```schema: scope="body"
-{
-  "type": "form",
-  "debug": true,
-  "body": [
-    {
-      "type": "service",
-      "api": {
-        "url": "/api/mock2/options/loadDataOnce",
-        "method": "get",
-        "responseData": {
-          "transferOptions": "${items}"
-        }
-      },
-      "body": [
-        {
-          "label": "默认",
-          "type": "transfer",
-          "name": "transfer",
-          "joinValues": false,
-          "extractValue": false,
-          "source": "${transferOptions}",
-          "pagination": {
-            "enable": true,
-            "layout": [
-              "pager",
-              "perpage",
-              "total"
-            ],
-            "popOverContainerSelector": "[data-vamis-panel]"
-          },
-          "value": [
-            {
-              "label": "Laura Lewis",
-              "value": "1",
-              "id": 1
-            },
-            {
-              "label": "Christopher Rodriguez",
-              "value": "3",
-              "id": 3
-            },
-            {
-              "label": "Laura Miller",
-              "value": "12",
-              "id": 12
-            },
-            {
-              "label": "Patricia Robinson",
-              "value": "14",
-              "id": 14
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
+type: form
+debug: true
+body:
+  - type: service
+    api:
+      url: /api/mock2/options/loadDataOnce
+      method: get
+      responseData:
+        transferOptions: ${items}
+    body:
+      - label: 默认
+        type: transfer
+        name: transfer
+        joinValues: false
+        extractValue: false
+        source: ${transferOptions}
+        pagination:
+          enable: true
+          layout:
+            - pager
+            - perpage
+            - total
+          popOverContainerSelector: .cxd-Panel--form
+        value:
+          - label: Laura Lewis
+            value: "1"
+            id: 1
+          - label: Christopher Rodriguez
+            value: "3"
+            id: 3
+          - label: Laura Miller
+            value: "12"
+            id: 12
+          - label: Patricia Robinson
+            value: "14"
+            id: 14
 ```
 
 ## 属性表

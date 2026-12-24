@@ -118,14 +118,10 @@ body:
 ```schema
 type: page
 body:
-  - type: progress
-    mode: circle
-    value: 60
-    valueTpl: "${value}个"
-  - type: divider
-  - type: progress
-    value: 60
-    showLabel: false
+  type: progress
+  mode: circle
+  value: 60
+  valueTpl: ${value}个
 ```
 
 ## 阈值（刻度）
@@ -269,6 +265,44 @@ List 的内容、Card 卡片的内容配置同上
 |----------|----------|------|
 | `reset` | - | 重置为 0 |
 | `setValue` | `args.value` | 更新进度 |
+
+### reset
+
+```schema: scope="body"
+type: page
+body:
+  - type: progress
+    name: progress
+    id: progress
+    value: 67
+  - type: button
+    label: 重置值
+    onEvent:
+      click:
+        actions:
+          - actionType: reset
+            componentId: progress
+```
+
+### setValue
+
+```schema: scope="body"
+type: page
+body:
+  - type: progress
+    name: progress
+    id: progress
+    value: 67
+  - type: button
+    label: 设置值
+    onEvent:
+      click:
+        actions:
+          - actionType: setValue
+            componentId: progress
+            args:
+              value: 20
+```
 
 ## 和 Amis 文档的差异
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core。

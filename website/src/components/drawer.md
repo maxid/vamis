@@ -197,17 +197,17 @@ actionType: drawer
 drawer:
   title: 提示
   body:
-    type: button-toolbar
-    buttons:
-      - type: button
-        label: 默认的 ajax 请求
-        actionType: ajax
-        api: /api/mock2/form/saveForm?waitSeconds=1
-      - type: button
-        label: ajax 请求成功后关闭抽屉
-        actionType: ajax
-        api: /api/mock2/form/saveForm?waitSeconds=1
-        close: true
+    - type: button-toolbar
+      buttons:
+        - type: button
+          label: 默认的 ajax 请求
+          actionType: ajax
+          api: /api/mock2/form/saveForm?waitSeconds=1
+        - type: button
+          label: ajax 请求成功后关闭抽屉
+          actionType: ajax
+          api: /api/mock2/form/saveForm?waitSeconds=1
+          close: true
 ```
 
 关外层抽屉：给外层抽屉写 `name`，内层按钮写 `close: "drawer_1"`。

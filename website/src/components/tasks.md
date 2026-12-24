@@ -80,14 +80,10 @@ items:
 `checkApi` 返回 `response.data` 任务数组。挂载时会强制查一次；只要还有 `loadingStatusCode`（默认 2）的任务，就每隔 `interval`（默认 3000ms）再查一次，全部结束即停。
 
 ```schema: scope="body"
-[
-  {
-    "type": "tasks",
-    "name": "tasks",
-    "checkApi": "/api/mock2/task"
-  },
-  "为了演示，目前获取的状态都是随时间随机出现的。"
-]
+- type: tasks
+  name: tasks
+  checkApi: /api/mock2/task
+- 为了演示，目前获取的状态都是随机出现的。
 ```
 
 ## submitApi / reSubmitApi

@@ -81,16 +81,16 @@ scheduleAction:
 type: page
 data:
   schedules:
-    - startTime: "2021-12-11 05:14:00"
-      endTime: "2021-12-11 06:14:00"
+    - startTime: 2021-12-11 05:14:00
+      endTime: 2021-12-11 06:14:00
       content: 这是一个日程1
-    - startTime: "2021-12-21 05:14:00"
-      endTime: "2021-12-22 05:14:00"
+    - startTime: 2021-12-21 05:14:00
+      endTime: 2021-12-22 05:14:00
       content: 这是一个日程2
 body:
-  type: calendar
-  value: "1638288000"
-  schedules: "${schedules}"
+  - type: calendar
+    value: "1638288000"
+    schedules: ${schedules}
 ```
 
 ## 放大模式

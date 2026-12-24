@@ -19,6 +19,7 @@ outline: deep
 
 ```schema: scope="body"
 type: audio
+src: /audio/demo.wav
 ```
 
 ## 倍速
