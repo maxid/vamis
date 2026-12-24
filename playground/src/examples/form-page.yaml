@@ -25,5 +25,3 @@ spec:
         - type: switch
           name: vip
           label: VIP
-        - type: unknown-chart
-          title: 未知类型应占位

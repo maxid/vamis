@@ -84,12 +84,9 @@ const page = await browser.newPage({
   deviceScaleFactor: 2,
 })
 
-// 1) 编辑器主图：先删掉默认示例里的 unknown-chart 占位
+// 1) 编辑器主图
 await page.goto('http://127.0.0.1:5173/editor', { waitUntil: 'networkidle' })
 await page.waitForTimeout(2000)
-await page.getByText('未知类型', { exact: false }).first().click()
-await page.getByRole('button', { name: '删除' }).first().click()
-await page.waitForTimeout(500)
 await page.screenshot({ path: 'assets/readme/editor.png' })
 
 // 2) 对照图：同一份 CRUD schema，Amis 左 / Vamis 右
@@ -106,7 +103,6 @@ await browser.close()
 注意：
 
 - 对照页左侧依赖 unpkg 的 Amis 6.13.0，网络慢时多等；截之前确认两边都有内容。
-- 编辑器默认 schema 带一个 `unknown-chart` 占位（用来演示"未知 type 不崩"），做产品图时先删掉，否则看起来像 bug。
 - 截图前确认页面在浅色、桌面、默认密度；不要带浏览器地址栏和书签。
 - 截完用 `sips -g pixelWidth -g pixelHeight` 检查尺寸；README 用 2x 图即可，不用再放大。
 
