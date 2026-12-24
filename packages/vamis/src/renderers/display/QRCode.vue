@@ -6,7 +6,7 @@ import {
   resolveInlineStyle,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { computeQrRender, type QrLogoConfig } from './qr-render'
 import { readRaw } from './prop'
 

@@ -15,7 +15,7 @@ Vamis 有两种用法，和 Amis 一样：
 
 作者态同时支持 YAML 与 JSON（IR 信封也能进）。两条入口走同一套渲染器，不是两套运行时。
 
-两条现在都能跑。JS SDK 先 `pnpm --filter @vamis/sdk build`，产物在 `packages/vamis-sdk/dist/`。
+两条现在都能跑。JS SDK 先 `pnpm --filter @maxid-open/vamis-sdk build`，产物在 `packages/vamis-sdk/dist/`。
 
 ## 环境前提
 
@@ -38,8 +38,8 @@ pnpm dev          # 同一应用：文档（首页）/ 组件 / 示例 / 编辑�
 ```typescript
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot } from 'vamis'
-import '@vamis/ui/styles.css'
+import { VamisRoot } from '@maxid-open/vamis'
+import '@maxid-open/vamis-ui/styles.css'
 
 const app = createApp({
   components: { VamisRoot },
@@ -57,17 +57,17 @@ app.use(createPinia())
 app.mount('#app')
 ```
 
-必须挂 Pinia：内部状态 hub 用它，不引入 MST。运行后应显示标题 `Hello` 和正文「来自 schema 的页面」。如果只有文字没有控件皮肤，先检查 `@vamis/ui/styles.css` 是否被构建工具实际加载；其它失败见 [常见问题](/start/faq)。
+必须挂 Pinia：内部状态 hub 用它，不引入 MST。运行后应显示标题 `Hello` 和正文「来自 schema 的页面」。如果只有文字没有控件皮肤，先检查 `@maxid-open/vamis-ui/styles.css` 是否被构建工具实际加载；其它失败见 [常见问题](/start/faq)。
 
 ### 只使用 UI 组件
 
-`@vamis/ui` 可脱离低代码运行时单独使用。它不依赖 `@vamis/core`、`vamis` 或 Pinia；按钮、输入框、对话框等原语可以直接用于普通 Vue 页面，Vamis 编辑器自身外壳也使用这一层。
+`@maxid-open/vamis-ui` 可脱离低代码运行时单独使用。它不依赖 `@maxid-open/vamis-core`、`@maxid-open/vamis` 或 Pinia；按钮、输入框、对话框等原语可以直接用于普通 Vue 页面，Vamis 编辑器自身外壳也使用这一层。
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, Input } from '@vamis/ui'
-import '@vamis/ui/styles.css'
+import { Button, Input } from '@maxid-open/vamis-ui'
+import '@maxid-open/vamis-ui/styles.css'
 
 const name = ref('')
 </script>
@@ -80,7 +80,7 @@ const name = ref('')
 </template>
 ```
 
-需要 Schema 表单、数据域和动作时再引入 `vamis` / `VamisRoot`；只使用 UI 原语不必挂载运行时。`@vamis/editor` 的属性面板则复用完整 Vamis 渲染器，证明两条使用方式可以组合。
+需要 Schema 表单、数据域和动作时再引入 `@maxid-open/vamis` / `VamisRoot`；只使用 UI 原语不必挂载运行时。`@maxid-open/vamis-editor` 的属性面板则复用完整 Vamis 渲染器，证明两条使用方式可以组合。
 
 ## JS SDK
 
@@ -132,7 +132,7 @@ body:
 ```
 
 ```typescript
-import { parseSchemaText, VamisRoot } from 'vamis'
+import { parseSchemaText, VamisRoot } from '@maxid-open/vamis'
 const schema = parseSchemaText(text) // YAML 或 JSON 字符串
 ```
 
@@ -156,7 +156,7 @@ spec:
 请求、跳转、提示都走 `env`，渲染器禁止自己 `fetch`：
 
 ```typescript
-import { createDefaultEnv } from '@vamis/core'
+import { createDefaultEnv } from '@maxid-open/vamis-core'
 
 const env = createDefaultEnv({
   fetcher: (api) => fetch(api.url).then((r) => r.json()),

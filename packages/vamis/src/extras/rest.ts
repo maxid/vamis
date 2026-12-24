@@ -1,4 +1,4 @@
-import { registerRenderer } from '@vamis/core'
+import { registerRenderer } from '@maxid-open/vamis-core'
 import Remark from '../renderers/rest/Remark.vue'
 import DropdownButton from '../renderers/rest/DropdownButton.vue'
 import StaticValue from '../renderers/rest/StaticValue.vue'

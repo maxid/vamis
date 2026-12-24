@@ -20,7 +20,7 @@ InputTree 是 `useTreeField` 组合式状态的一层薄壳：InputTree.vue 只�
 4. **搜索**：本地搜索保留匹配分支；远程 `searchApi` 结果只放 `remoteFiltered`，清搜索后回到本地树；搜索不改变选中值。
 5. **懒加载**：`deferLoad` 用节点 `deferApi` 或 schema `deferApi/source`；成功后合并子节点、展开，派发 `deferLoadFinished`；失败保留原树。
 6. **值写回**：统一 `fieldApi.setValue(name, dumpTreeValue(...))`；无 name 不写；树 CUD 删除节点要同步剔除选中值。
-7. **包边界**：无 `<style>`、无直接 fetch；`requestApi` 统一；树样式在 `@vamis/ui` token。
+7. **包边界**：无 `<style>`、无直接 fetch；`requestApi` 统一；树样式在 `@maxid-open/vamis-ui` token。
 
 ### 1.2 边界用例
 
@@ -134,7 +134,7 @@ selected: normalizeNodePath / parseOptionsValue(fieldApi.getValue(name))
 
 ## 5. 样式与边界
 
-- 默认类：`.vamis-input-tree__control`、tree 节点/缩进/展开线/搜索框等，位于 `@vamis/ui/styles.css`。
+- 默认类：`.vamis-input-tree__control`、tree 节点/缩进/展开线/搜索框等，位于 `@maxid-open/vamis-ui/styles.css`。
 - 渲染器无 `<style>`；缩进/图标/展开线/选中态走 token。
 - 窄屏、深色虚拟列表、搜索 sticky 需单独核。
 - 作者 className 只落 `div.vamis-node`。

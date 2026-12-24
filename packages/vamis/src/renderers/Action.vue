@@ -46,8 +46,8 @@ import {
   useScoped,
   writeCountdownEnd,
   type SchemaObject,
-} from '@vamis/core'
-import { Button, cn, levelToVariant, sizeToButtonSize } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button, cn, levelToVariant, sizeToButtonSize } from '@maxid-open/vamis-ui'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'

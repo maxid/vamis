@@ -60,8 +60,8 @@ import {
   type ChangeReason,
   type SchemaCollection,
   type SchemaObject,
-} from '@vamis/core'
-import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, cn } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, cn } from '@maxid-open/vamis-ui'
 import { provideForm, useForm } from '../formContext'
 import { runAutoFillRequest } from '../formAutoFill'
 import { provideActionLoading } from '../actionLoadingContext'

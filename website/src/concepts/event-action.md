@@ -1834,7 +1834,7 @@ Vamis 也保留 `env.debug: true` 作为简写。日志按动作分组，只包�
 - 数据类型支持范围：`基础类型`、`对象类型`、`数组类型`，数据类型取决于目标组件所需数据值类型
 - 目标组件支持范围：`form`、`dialog`、`drawer`、`wizard`、`service`、`page`、`app`、`chart`，以及数据`输入类`组件
 - < 2.3.2 及以下版本，虽然更新数据可以实现对组件数据域的更新，但如果更新数据动作的数据值来自前面的异步动作（例如 发送 http 请求、自定义 JS（异步）），则后面的动作只能通过事件变量`${event.data.xxx}`来获取异步动作产生的数据，无法通过当前数据域`${xxx}`直接获取更新后的数据。
-- 它的值通常都是对象形式，比如 form 传递的值应该是类似 `{"user": "vamis"}`，这时就会更新表单里的 `user` 字段值为 `vamis`
+- 它的值通常都是对象形式，比如 form 传递的值应该是类似 `{"user": "vamis"}`，这时就会更新表单里的 `user` 字段值为 `@maxid-open/vamis`
 
 ```schema
 {
@@ -2640,7 +2640,7 @@ Vamis 也保留 `env.debug: true` 作为简写。日志按动作分组，只包�
 除了内置动作，还可以通过同一张注册表扩展动作。处理器接收动作与当前上下文，无需模拟 Amis 的 React 类接口。
 
 ```javascript
-import { registerAction } from '@vamis/core'
+import { registerAction } from '@maxid-open/vamis-core'
 
 registerAction('my-action', async (action, ctx) => {
   const { param1, param2 } = action.args || {}

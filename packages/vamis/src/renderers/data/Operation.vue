@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, asArray, type SchemaObject } from '@vamis/core'
+import { SchemaRenderer, asArray, type SchemaObject } from '@maxid-open/vamis-core'
 
 const props = defineProps<{
   schema: SchemaObject

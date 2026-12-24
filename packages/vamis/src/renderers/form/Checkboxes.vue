@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
-import { VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   evalExpression,
@@ -11,7 +11,7 @@ import {
   useEnv,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useOptionsControl } from '../../optionsControl'
 import FormItem from '../FormItem.vue'
 

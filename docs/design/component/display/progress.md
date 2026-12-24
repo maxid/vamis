@@ -10,7 +10,7 @@
 > 先过边界，再谈属性/样式。以下 P0 项任一被破坏，后面的功能都不算完成。
 
 - **契约边界**：只消费 `schema` / `data` / `env`；字段名与 Amis 对齐，扩展只加新字段，不改写作者 schema。
-- **包边界**：默认皮肤与 chrome 图标归 `@vamis/ui`；渲染器不带 `<style>`、不直接 `fetch`；作者 `className` 不能替代默认皮肤。
+- **包边界**：默认皮肤与 chrome 图标归 `@maxid-open/vamis-ui`；渲染器不带 `<style>`、不直接 `fetch`；作者 `className` 不能替代默认皮肤。
 - **数据域**：用 `useData` / `useScoped` 读取/提供数据；离开数据域时不能残留旧值或旧 scope。
 - **事件/动作**：事件先 `dispatch` 再提交本地状态；可阻止事件必须检查 `prevented`；组件动作通过 scoped API 暴露。
 - **展示**：空值/空数组、`source` 未就绪、长文本、模板转义、`tpl` 与 `html` 的信任边界。
@@ -42,9 +42,9 @@
 
 ## 5. 样式与边界
 
-- 相关默认皮肤类：`.vamis-progress`, `.vamis-progress__animate`, `.vamis-progress__bar`, `.vamis-progress__circle-label`, `.vamis-progress__inter`, `.vamis-progress__line`, `.vamis-progress__stripe`, `.vamis-progress__text`, `.vamis-progress__threshold`, `.vamis-progress__threshold-text`（定义在 `@vamis/ui/styles.css`）
+- 相关默认皮肤类：`.vamis-progress`, `.vamis-progress__animate`, `.vamis-progress__bar`, `.vamis-progress__circle-label`, `.vamis-progress__inter`, `.vamis-progress__line`, `.vamis-progress__stripe`, `.vamis-progress__text`, `.vamis-progress__threshold`, `.vamis-progress__threshold-text`（定义在 `@maxid-open/vamis-ui/styles.css`）
 - 渲染器不得带 `<style>`；颜色/字号/圆角/间距用 `--*` token，不写死 hex/px。
-- `@vamis/ui` 不反向依赖 core；schema/env 读取留在 `packages/vamis`；不直接 `fetch`。
+- `@maxid-open/vamis-ui` 不反向依赖 core；schema/env 读取留在 `packages/vamis`；不直接 `fetch`。
 
 ## 6. 当前状态与缺口
 

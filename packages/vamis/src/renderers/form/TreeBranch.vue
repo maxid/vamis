@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   flattenVisibleOptions,
@@ -11,7 +11,7 @@ import {
   type ResolvedIcon,
   type OptionItem,
   type SchemaNode,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import Spinner from '../Spinner.vue'
 import IconMark from '../IconMark.vue'
 

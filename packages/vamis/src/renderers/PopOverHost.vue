@@ -23,8 +23,8 @@ import {
   useOverlayOwner,
   SchemaRenderer,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisGalleryToolIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisGalleryToolIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../overlay/VamisOverlay.vue'
 
 /** 未启用时根是 `<slot />` fragment，不能 inherit 落下的 disabled。 */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { VamisClear, VamisIcon } from '@vamis/ui'
+import { VamisClear, VamisIcon } from '@maxid-open/vamis-ui'
 
 const props = withDefaults(defineProps<{
   modelValue?: string

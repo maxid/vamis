@@ -16,7 +16,7 @@ import {
   useEnv,
   type CalendarCell,
   type Dayjs,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import CalendarWheel from '../display/CalendarWheel.vue'
 
 type MobileViewMode = 'days' | 'months' | 'quarters'

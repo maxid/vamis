@@ -6,7 +6,7 @@
  * 多级表头（children）、行列合并、排序 / 筛选 / 搜索、同层拖拽排序、
  * 总结栏（headSummary / footSummary，多行 / colSpan / fixed）、列宽调整、列显示、
  * 可复制 / 弹出框 / 行角标 / 表头提示 / 行操作按钮、quickEdit 批量与即时保存。
- * 纯模型在 `@vamis/core` 的 `utils/table2` + `utils/table`；单元格复用 `TableCellBody`。
+ * 纯模型在 `@maxid-open/vamis-core` 的 `utils/table2` + `utils/table`；单元格复用 `TableCellBody`。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type CSSProperties } from 'vue'
 import Sortable, { type SortableEvent } from 'sortablejs'
@@ -82,7 +82,7 @@ import {
   type Table2HeadCell,
   type Table2RowTreeNode,
   type TableSummaryCell,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Button,
   Checkbox,
@@ -90,7 +90,7 @@ import {
   VamisSpinnerMark,
   VamisTableEmptyIcon,
   VamisTableIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import BadgeHost from '../BadgeHost.vue'
 import TableCellBody from '../table/TableCellBody.vue'

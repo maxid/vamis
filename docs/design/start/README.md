@@ -13,8 +13,8 @@ Start 是**首次成功路径**：介绍 → 快速开始 → JS SDK → FAQ。�
 
 1. **双入口**：Vue `<VamisRoot :schema>` 与 JS SDK `vamis.embed`；同一内核，不是两套运行时。
 2. **作者态**：YAML / JSON 并列；IR 信封也可进；示例不要只给一种。
-3. **安装**：workspace 用 pnpm；发布后用 npm 包名；样式必须引 `@vamis/ui/styles.css`。
-4. **构建**：SDK 先 `pnpm --filter @vamis/sdk build`；产物在 `packages/vamis-sdk/dist/`；不要把源码路径当 CDN。
+3. **安装**：workspace 用 pnpm；发布后用 npm 包名；样式必须引 `@maxid-open/vamis-ui/styles.css`。
+4. **构建**：SDK 先 `pnpm --filter @maxid-open/vamis-sdk build`；产物在 `packages/vamis-sdk/dist/`；不要把源码路径当 CDN。
 5. **品牌**：Mock API/示例用 Vamis 品牌，不出现 Amis 自称或假主机。
 6. **FAQ 先给结论**：每条问题一个可执行答案，再给原因/链接。
 7. **不承诺未发布能力**：npm 发布、CDN 版本、云端编辑器若未交付，标注为规划。

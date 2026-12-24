@@ -1,7 +1,7 @@
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import { embed } from '../src/embed'
-import 'vamis'
+import '@maxid-open/vamis'
 
 const mounts: Array<ReturnType<typeof embed>> = []
 

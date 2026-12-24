@@ -80,11 +80,11 @@ export default defineConfig({
     plugins: [tailwindcss(), mockApiPlugin()],
     resolve: {
       alias: [
-        { find: '@vamis/ui', replacement: pkg('vamis-ui') },
-        { find: '@vamis/core', replacement: pkg('vamis-core') },
-        { find: '@vamis/formula', replacement: pkg('vamis-formula') },
-        { find: '@vamis/editor', replacement: pkg('vamis-editor') },
-        { find: 'vamis', replacement: path.join(pkg('vamis'), 'index.ts') },
+        { find: '@maxid-open/vamis-ui', replacement: pkg('vamis-ui') },
+        { find: '@maxid-open/vamis-core', replacement: pkg('vamis-core') },
+        { find: '@maxid-open/vamis-formula', replacement: pkg('vamis-formula') },
+        { find: '@maxid-open/vamis-editor', replacement: pkg('vamis-editor') },
+        { find: '@maxid-open/vamis', replacement: path.join(pkg('vamis'), 'index.ts') },
         {
           find: 'monaco-editor/min/vs/editor/editor.main.css',
           replacement: path.join(repo, 'packages/vamis/node_modules/monaco-editor/min/vs/editor/editor.main.css'),

@@ -8,7 +8,7 @@ import {
   useToastState,
   type ToastItem,
   type ToastPosition,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import ToastMessage from './ToastMessage.vue'
 
 const env = useEnv()

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, asArray, resolveClassName, useData, type SchemaObject } from '@vamis/core'
-import { Card, CardContent } from '@vamis/ui'
+import { SchemaRenderer, asArray, resolveClassName, useData, type SchemaObject } from '@maxid-open/vamis-core'
+import { Card, CardContent } from '@maxid-open/vamis-ui'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()

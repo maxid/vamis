@@ -783,7 +783,7 @@ body:
 }
 ```
 
-默认的校验信息如下，可以直接配置文字，也可用多语言中的 key。key 对应的 zh-CN 文案在 `@vamis/core` 的 `validateLocaleZh`。
+默认的校验信息如下，可以直接配置文字，也可用多语言中的 key。key 对应的 zh-CN 文案在 `@maxid-open/vamis-core` 的 `validateLocaleZh`。
 
 ```json
 {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { preloadLazyRenderers, VamisRoot } from 'vamis/lazy'
+import { preloadLazyRenderers, VamisRoot } from '@maxid-open/vamis/lazy'
 import {
   applyPreviewChrome,
   PREVIEW_PAINTED,

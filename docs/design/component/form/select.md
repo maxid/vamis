@@ -151,7 +151,7 @@ options ── searchable ──> filtered
 
 ## 5. 样式与边界
 
-- 默认类：`.vamis-select`、`.vamis-select-overflow`、`.vamis-select__chip`、`.vamis-select__caret`、`.vamis-popup__picker` 等，位于 `@vamis/ui/styles.css`。
+- 默认类：`.vamis-select`、`.vamis-select-overflow`、`.vamis-select__chip`、`.vamis-select__caret`、`.vamis-popup__picker` 等，位于 `@maxid-open/vamis-ui/styles.css`。
 - 弹层/标签/tooltip 走 token；渲染器无 `<style>`；深色只替换 token。
 - 分组组头与组内子项共用 `.vamis-select__item-label`：基类显式落普通 option 的 14 / 32px、400、`neutral-text-2`；组头 modifier 覆写为 14 / 21px、400、`neutral-text-5` + padding 4×12，子项只额外缩进 24，选中态再用 primary。
 - 表格面板对齐 Amis `TableSelection`：12 / 18px，表头 padding 8×12，数据行 top 6 / bottom 8 / left 12 / right 18，末列右 18；行 hover / active / disabled 复用 `select-option-*`。`.vamis-select__table-pane` 是唯一滚动宿主。

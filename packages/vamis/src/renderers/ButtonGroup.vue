@@ -6,7 +6,7 @@ import {
   buttonGroupTiled,
   buttonGroupVertical,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 defineOptions({ inheritAttrs: false })
 

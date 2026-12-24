@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useOverlayOwner } from '@vamis/core'
+import { useOverlayOwner } from '@maxid-open/vamis-core'
 import VamisTooltipLayer from './VamisTooltipLayer.vue'
 
 const anchorEl = ref<HTMLElement | null>(null)

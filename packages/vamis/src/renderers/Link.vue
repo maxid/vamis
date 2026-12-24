@@ -8,8 +8,8 @@ import {
   resolveIcon,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
-import { cn } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { cn } from '@maxid-open/vamis-ui'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
 

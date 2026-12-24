@@ -32,8 +32,8 @@ import {
   useScoped,
   type CustomStyleClassName,
   type SchemaObject,
-} from '@vamis/core'
-import { Button, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button, VamisIcon } from '@maxid-open/vamis-ui'
 import { matchListRows } from './list-utils'
 import { useCrudHost } from './data/crudHost'
 import RowValueHost from './data/RowValueHost.vue'

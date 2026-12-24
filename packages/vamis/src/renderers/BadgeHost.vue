@@ -17,7 +17,7 @@ import {
   resolveInlineStyle,
   useData,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 /** 无 badge 时根是 `<slot />` fragment，不能 inherit SchemaRenderer 经 Tpl 落下的 disabled。 */
 defineOptions({ inheritAttrs: false })

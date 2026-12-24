@@ -18,7 +18,7 @@
 4. **弹层表单**：`body` 是 form 时，默认 `mode: horizontal`、`wrapWithPanel: false`；未写 actions 不画默认提交；`confirm` 动作优先 `submitDialogForm`，不要绕过表单校验。
 5. **尺寸**：默认 500px，`size` xs–full、`width/height` 自定义；<576px 拉满；不要用 Tailwind `max-w-*` 运行时拼接。
 6. **层级/焦点**：z-index `--z-modal` 1400；焦点在弹层内，关闭后归还；嵌套弹层顺序不能乱。
-7. **包边界**：无 `<style>`、无直接 fetch；Dialog/Overlay 样式走 `@vamis/ui` token。
+7. **包边界**：无 `<style>`、无直接 fetch；Dialog/Overlay 样式走 `@maxid-open/vamis-ui` token。
 
 ### 1.2 边界用例
 

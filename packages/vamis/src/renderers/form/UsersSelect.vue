@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Select from './Select.vue'
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const patched = computed(() => ({

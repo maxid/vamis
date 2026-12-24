@@ -12,7 +12,7 @@ import {
   tooltipTheme,
   tooltipTitle,
   type OverlayContainer,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import VamisOverlay from './VamisOverlay.vue'
 
 const props = defineProps<{

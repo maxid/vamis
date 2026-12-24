@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { VamisCaret, VamisIcon } from '@vamis/ui'
-import { filterTpl, resolveClassName, useData, type OptionItem, type SchemaObject } from '@vamis/core'
+import { VamisCaret, VamisIcon } from '@maxid-open/vamis-ui'
+import { filterTpl, resolveClassName, useData, type OptionItem, type SchemaObject } from '@maxid-open/vamis-core'
 import VamisOverlay from '../../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{

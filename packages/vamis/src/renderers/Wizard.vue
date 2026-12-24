@@ -27,8 +27,8 @@ import {
   type SchemaObject,
   type VamisEvent,
   resolveClassName,
-} from '@vamis/core'
-import { Button, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button, VamisIcon } from '@maxid-open/vamis-ui'
 import { provideWizardGate } from '../wizardGate'
 
 const props = defineProps<{

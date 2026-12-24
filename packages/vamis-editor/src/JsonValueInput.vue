@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Textarea } from '@vamis/ui'
+import { Textarea } from '@maxid-open/vamis-ui'
 
 const props = defineProps<{
   modelValue?: unknown

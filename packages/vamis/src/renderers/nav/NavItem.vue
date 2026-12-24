@@ -8,8 +8,8 @@ import {
   type NavLink,
   type ResolvedIcon,
   type SchemaObject,
-} from '@vamis/core'
-import { VAMIS_ICONS, VamisIcon, VamisSpinnerMark, type VamisIconName } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VAMIS_ICONS, VamisIcon, VamisSpinnerMark, type VamisIconName } from '@maxid-open/vamis-ui'
 import BadgeHost from '../BadgeHost.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'

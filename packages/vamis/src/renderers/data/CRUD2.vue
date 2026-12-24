@@ -11,8 +11,8 @@ import {
   useRendererHub,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
-import { Button } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button } from '@maxid-open/vamis-ui'
 import {
   asToolbarSchema,
   isBulkToolbar,

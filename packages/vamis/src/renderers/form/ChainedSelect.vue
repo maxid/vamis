@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { VamisCaret, VamisClose, VamisIcon, VamisSpinnerMark } from '@vamis/ui'
+import { VamisCaret, VamisClose, VamisIcon, VamisSpinnerMark } from '@maxid-open/vamis-ui'
 import {
   CALENDAR_PICKER_VISIBLE,
   createVamisEvent,
@@ -23,7 +23,7 @@ import {
   type CalendarPickerOption,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import Spinner from '../Spinner.vue'

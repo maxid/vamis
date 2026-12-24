@@ -11,7 +11,7 @@ import {
   useScoped,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { provideQuickEditDraft } from '../formContext'
 
 defineOptions({ inheritAttrs: false })

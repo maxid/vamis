@@ -15,8 +15,8 @@ import {
   useData,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import IconMark from './IconMark.vue'
 import VamisOverlay from '../overlay/VamisOverlay.vue'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'

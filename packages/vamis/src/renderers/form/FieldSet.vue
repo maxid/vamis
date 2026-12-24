@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { VamisCaret } from '@vamis/ui'
+import { VamisCaret } from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   asArray,
@@ -10,7 +10,7 @@ import {
   useData,
   type SchemaNode,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { provideForm, provideFormLayout, useForm, useFormLayout } from '../../formContext'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()

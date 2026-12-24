@@ -7,7 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => readFileSync(resolve(here, rel), 'utf8')
 describe('cards', () => {
   it('exposes select actions and doc table', () => {
-    // 皮肤在 @vamis/ui 的 styles.css，渲染器不带 <style>
+    // 皮肤在 @maxid-open/vamis-ui 的 styles.css，渲染器不带 <style>
     const vue = read('../../vamis/src/renderers/Cards.vue') + read('../../vamis-ui/src/styles.css')
     for (const t of [
       "type === 'selectAll'",
@@ -41,7 +41,7 @@ describe('cards', () => {
     const card = read('../../vamis/src/renderers/Card.vue') + read('../../vamis-ui/src/styles.css')
     expect(card).toContain('--card-checked-fieldLabel')
     expect(card).toContain('is-modified')
-    // 拖拽手柄是 @vamis/ui 登记的 drag-bar（Amis 原件是 stroke），渲染器不写 <svg>
+    // 拖拽手柄是 @maxid-open/vamis-ui 登记的 drag-bar（Amis 原件是 stroke），渲染器不写 <svg>
     expect(card).toContain('<VamisIcon name="drag-bar"')
     expect(read('../../vamis-ui/src/ui/vamis-icons.ts')).toContain('translate(5 1)')
     const theme = read('../../vamis-ui/src/styles.css')

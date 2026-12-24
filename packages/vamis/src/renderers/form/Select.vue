@@ -27,8 +27,8 @@ import {
   type OptionItem,
   type SchemaNode,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisCaret, VamisClear, VamisIcon, VamisClose } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisCaret, VamisClear, VamisIcon, VamisClose } from '@maxid-open/vamis-ui'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import VamisPopUp from '../../overlay/VamisPopUp.vue'

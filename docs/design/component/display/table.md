@@ -28,7 +28,7 @@
 3. **状态分层**：`propItems → localRows → search/filter → sort → dragOrder → tree → visibleRows → windowRows` 每层只做一件事；禁止在模板里再派生第二套行数组。
 4. **行树一致**：选择、展开、合并、总结、动作目标、Footable 都从同一棵 `tree` 派生。子行是否参与合并、选择、拖拽必须显式定义，不能靠“看起来对”。
 5. **测量契约**：`colPx`、sticky offset、`affixReady`、虚拟行高共用同一测量结果；改固定列/吸顶/虚拟窗口必须同时检查另外两者。
-6. **包边界与样式**：渲染器无 `<style>`、无直接 `fetch`；默认皮肤在 `@vamis/ui` 的 token 里；作者 `className` 不能替代默认皮肤。
+6. **包边界与样式**：渲染器无 `<style>`、无直接 `fetch`；默认皮肤在 `@maxid-open/vamis-ui` 的 token 里；作者 `className` 不能替代默认皮肤。
 7. **未接项隔离**：`quickSaveApi` 仍是独立刀；`reUseRow` / `export-excel` 已在 2026-12-20 补齐（见 §6）。
 
 ### 1.2 边界用例（先写，再实现）
@@ -176,7 +176,7 @@ setData(values, replace?, index?, condition?)
 | [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | `--table-*` token、表头/行/固定列/吸顶/空态/修改态样式 |
 | [`table.test.ts`](../../../../packages/vamis-core/__tests__/table.test.ts) | 行树、路径、目标匹配、合并、分组、总结、色阶、Footable、排序等纯函数回归 |
 
-**包边界**：渲染器不写 `<style>`、不直接 `fetch`；单元格子件读 `schema` / `data` / `env`；默认皮肤在 `@vamis/ui`。
+**包边界**：渲染器不写 `<style>`、不直接 `fetch`；单元格子件读 `schema` / `data` / `env`；默认皮肤在 `@maxid-open/vamis-ui`。
 
 ### 4.2 数据管线（从源到可见行）
 
@@ -239,7 +239,7 @@ propItems ── localRows（setData 覆盖） ──> sourceItems
 
 ### 4.6 样式与视觉
 
-- 组件 token：`--table-row-h` / `--table-cell-*` / `--table-thead-*` / `--table-checked-*` / `--table-heading-*` / `--table-modified-*`，定义在 `@vamis/ui/styles.css`。
+- 组件 token：`--table-row-h` / `--table-cell-*` / `--table-thead-*` / `--table-checked-*` / `--table-heading-*` / `--table-modified-*`，定义在 `@maxid-open/vamis-ui/styles.css`。
 - 密度：紧凑/舒适走 `[data-density]` 的 token 覆盖；行高/单元格 padding/表头/工具栏都走变量，不写死 px。
 - 固定列：左侧 sticky 用 `left` 实测偏移，右侧用 `right`；表头/表体/吸顶克隆必须同步宽度与 sticky。
 - 深色：只依赖 token；不要给 `.dark .vamis-table` 另写一套颜色，检查表头分隔、hover、修改态、空态、固定列阴影。

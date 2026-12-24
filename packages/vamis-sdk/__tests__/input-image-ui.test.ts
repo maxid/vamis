@@ -18,7 +18,7 @@ vi.mock('cropperjs', () => {
 vi.mock('cropperjs/dist/cropper.css', () => ({}))
 
 import { embed } from '../src/embed'
-import 'vamis'
+import '@maxid-open/vamis'
 
 const mounts: Array<ReturnType<typeof embed>> = []
 

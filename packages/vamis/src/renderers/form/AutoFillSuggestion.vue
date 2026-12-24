@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, Dialog, DialogCloseButton, DialogContent, DialogFooter, DialogHeader, DialogTitle, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@vamis/ui'
+import { Button, Dialog, DialogCloseButton, DialogContent, DialogFooter, DialogHeader, DialogTitle, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@maxid-open/vamis-ui'
 import {
   autoFillConfig,
   dialogSizeClass,
@@ -11,7 +11,7 @@ import {
   type OverlayContainer,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import AutoFillSuggestionPanel from './AutoFillSuggestionPanel.vue'
 

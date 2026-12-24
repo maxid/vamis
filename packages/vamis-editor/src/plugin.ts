@@ -1,5 +1,5 @@
 import type { VNode } from 'vue'
-import type { RendererConfig, SchemaCollection, SchemaObject } from '@vamis/core'
+import type { RendererConfig, SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
 import type { EditorManager, EditorNode } from './manager'
 
 export interface RegionConfig {

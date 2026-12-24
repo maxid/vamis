@@ -50,8 +50,8 @@ import {
   useScoped,
   type CustomStyleClassName,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisCaret, VamisClose, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisCaret, VamisClose, VamisIcon } from '@maxid-open/vamis-ui'
 import { useFieldValue } from '../formContext'
 import IconMark from './IconMark.vue'
 import VamisOverlay from '../overlay/VamisOverlay.vue'

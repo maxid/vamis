@@ -8,20 +8,20 @@ title: 可视化编辑器
 已接插件协议与组件/大纲/画布/属性工作区，Form / CRUD 专用面板、事件动作设计器、区域占位、iframe 移动预览与画布 / 面板拖拽改尺寸可用；源码为按需弹窗。完整内置面板库、插件市场与逐项 Amis Editor 复刻未接。
 :::
 
-`@vamis/editor` 基于 Vamis 运行时提供可视化编辑器。它沿用 Amis Editor 的插件协议主路径，但实现使用 Vue 响应式状态，不依赖 React、MST 或 `amis-editor-core`。编辑器外壳使用可独立的 `@vamis/ui`，属性面板直接通过 Vamis `SchemaRenderer` 渲染表单项，与业务页面共用组件、数据宿主和校验行为。
+`@maxid-open/vamis-editor` 基于 Vamis 运行时提供可视化编辑器。它沿用 Amis Editor 的插件协议主路径，但实现使用 Vue 响应式状态，不依赖 React、MST 或 `amis-editor-core`。编辑器外壳使用可独立的 `@maxid-open/vamis-ui`，属性面板直接通过 Vamis `SchemaRenderer` 渲染表单项，与业务页面共用组件、数据宿主和校验行为。
 
 本地执行 `pnpm dev`，打开 `/editor`。
 
 ## 使用
 
 ```bash
-pnpm add @vamis/editor
+pnpm add @maxid-open/vamis-editor
 ```
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Editor, type SchemaObject } from '@vamis/editor'
+import { Editor, type SchemaObject } from '@maxid-open/vamis-editor'
 
 const value = ref<SchemaObject>({
   type: 'page',
@@ -81,7 +81,7 @@ const value = ref<SchemaObject>({
 先注册 Vamis 渲染器，再用 `rendererName` 将编辑器插件关联到同一个 `type`。
 
 ```ts
-import { registerRenderer } from '@vamis/core'
+import { registerRenderer } from '@maxid-open/vamis-core'
 import MyRenderer from './MyRenderer.vue'
 
 registerRenderer({
@@ -92,7 +92,7 @@ registerRenderer({
 ```
 
 ```ts
-import { BasePlugin } from '@vamis/editor'
+import { BasePlugin } from '@maxid-open/vamis-editor'
 
 export class MyRendererPlugin extends BasePlugin {
   rendererName = 'my-renderer'
@@ -139,7 +139,7 @@ export class MyRendererPlugin extends BasePlugin {
 启用方式与 Amis 相同：全局注册会影响后续创建的所有编辑器，实例 `plugins` 只影响当前编辑器。
 
 ```ts
-import { registerEditorPlugin } from '@vamis/editor'
+import { registerEditorPlugin } from '@maxid-open/vamis-editor'
 
 registerEditorPlugin(MyRendererPlugin)
 ```
@@ -161,7 +161,7 @@ registerEditorPlugin(MyRendererPlugin)
 ## 容器区域
 
 ```ts
-import { BasePlugin, type RegionConfig } from '@vamis/editor'
+import { BasePlugin, type RegionConfig } from '@maxid-open/vamis-editor'
 
 export class ContainerPlugin extends BasePlugin {
   rendererName = 'my-container'
@@ -238,7 +238,7 @@ panelBodyCreator = (context) => [
 - 移动画布使用**同源 iframe** 渲染 Vamis，复制宿主样式与主题类并监听主题变化；`env.mobileUI: true`、`env.getModalContainer` 指向 iframe 文档。iframe 内的点击、右键、拖拽与快捷键会转发回编辑器，画布选中态继续生效。手机壳默认外宽 395（内容 375）、高 812，对齐 Amis 移动预览的 10px `#222` 边框与 30px 圆角。
 - 画布右侧 / 底部 / 右下角提供拖拽手柄，可改宽度、高度或同时改宽高；工具条显示当前尺寸并可「自适应」重置。
 - 左侧组件面板与右侧属性面板提供拖拽分隔条；右侧面板默认 280px、最小 260px、最大 600px，与 Amis `WidthDraggableBtn` 的约束一致。
-- 移动预览的 iframe 使用同源文档复制样式，不是独立构建入口；`@vamis/ui` 的 `Dialog` / `Sheet` 仍经 Vue Teleport 挂到宿主文档，因此移动预览中打开对话框/抽屉时不会裁在手机壳内。挂载到 `env.getModalContainer` 的 Vamis 浮层会进入 iframe。
+- 移动预览的 iframe 使用同源文档复制样式，不是独立构建入口；`@maxid-open/vamis-ui` 的 `Dialog` / `Sheet` 仍经 Vue Teleport 挂到宿主文档，因此移动预览中打开对话框/抽屉时不会裁在手机壳内。挂载到 `env.getModalContainer` 的 Vamis 浮层会进入 iframe。
 
 ## 脚手架
 
@@ -299,7 +299,7 @@ popOverBody = [
 
 ```vue
 <script setup lang="ts">
-import { MiniEditor } from '@vamis/editor'
+import { MiniEditor } from '@maxid-open/vamis-editor'
 </script>
 
 <template>
@@ -317,10 +317,10 @@ import { MiniEditor } from '@vamis/editor'
 
 | 差异 | Vamis | Amis 6.13.0 / 源码依据 |
 |------|-------|------------------------|
-| 编辑器外壳 | `@vamis/ui` 的 shadcn 外壳；左右面板宽度默认 260 / 280，右侧 260–600 可拖 | `amis-editor-core/src/component/base/WidthDraggableBtn.tsx` 最小 260；`_rightPanel.scss` 280 / 最大 600；`_leftPanel.scss` 308（48 图标栏 + 260 内容） |
+| 编辑器外壳 | `@maxid-open/vamis-ui` 的 shadcn 外壳；左右面板宽度默认 260 / 280，右侧 260–600 可拖 | `amis-editor-core/src/component/base/WidthDraggableBtn.tsx` 最小 260；`_rightPanel.scss` 280 / 最大 600；`_leftPanel.scss` 308（48 图标栏 + 260 内容） |
 | CRUD 面板层级 | 编辑器固定外层「属性 / 外观 / 事件」，把 Amis 的「常规 / 接口 / 其他」收进属性页分组 | `plugin/CRUD.tsx` `panelBodyCreator` 为「常规 / 接口 / 外观 / 事件 / 其他」；Vamis 外层三页是现有工作区架构 |
 | 事件动作编辑 | 行内卡片直接编辑事件、动作与公共字段 | `renderer/event-control/index.tsx` 使用事件/动作弹窗与 `action-config-dialog.tsx`；Vamis 按现有 `SchemaRenderer` 面板架构增量实现，未做逐项弹窗复刻 |
-| 移动 iframe 浮层 | iframe 内主内容隔离；`@vamis/ui` Dialog/Sheet 仍 Teleport 到宿主文档 | `component/IFramePreview.tsx` 用 `react-frame-component` 在 iframe 文档内挂载；`env.getModalContainer` 指向 iframe body |
+| 移动 iframe 浮层 | iframe 内主内容隔离；`@maxid-open/vamis-ui` Dialog/Sheet 仍 Teleport 到宿主文档 | `component/IFramePreview.tsx` 用 `react-frame-component` 在 iframe 文档内挂载；`env.getModalContainer` 指向 iframe body |
 | 画布尺寸 | 新增画布宽/高拖拽手柄与「自适应」重置（Vamis 扩展） | Amis 编辑器只提供左右面板宽度拖拽（`WidthDraggableBtn`），没有画布宽高拖拽 |
 | 移动手机壳 | 395×812 外框（内容 375），10px `#222` 边框、30px 圆角 | `scss/editor.scss` `.ae-Preview-body.is-mobile` 为 10px `#222` 边框、30px 圆角、内容宽度 375；Amis 高度随预览区伸缩 |
 | 未覆盖字段 | Form / CRUD 面板只列运行时已消费且编辑器控件能表达的字段 | Amis Form / CRUD 面板含 API 配置弹层、`themeCss` 可视化面板、条件/联动等完整面板库；本刀不宣称完整复刻 |
@@ -329,7 +329,7 @@ import { MiniEditor } from '@vamis/editor'
 
 - Amis 全量内置组件面板、样式控件和事件动作设计器的逐项复刻。
 - `renderMethod` / VNode `RegionWrapper` 等 React 专用扩展点。
-- 移动 iframe 内 `@vamis/ui` Dialog / Sheet 的 portal 容器透传；当前仍挂到宿主文档。
+- 移动 iframe 内 `@maxid-open/vamis-ui` Dialog / Sheet 的 portal 容器透传；当前仍挂到宿主文档。
 - `beforeResolveJsonSchema` / `afterResolveJsonSchema` 与外部 `$schemaUrl` 提示源。
 - 插件市场、多人协作和可视化逻辑编排。
 

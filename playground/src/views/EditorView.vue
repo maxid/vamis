@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { VamisEditor } from '@vamis/editor'
+import { VamisEditor } from '@maxid-open/vamis-editor'
 import formPage from '../examples/form-page.yaml?raw'
 import showcasePage from '../examples/editor-showcase.yaml?raw'
 

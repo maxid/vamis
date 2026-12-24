@@ -12,7 +12,7 @@ import {
   useRendererApi,
   type SchemaNode,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { provideCollapseGroup } from './collapseGroup'
 import { useForm } from '../formContext'
 

@@ -59,7 +59,7 @@ Amis 的 `HBox.tsx` 没有 `themeCss` 字段，因此不再把它记为缺口。
 ## 5. 样式
 
 - 根 `data-vamis-hbox` + `data-gap` / `data-align` / `data-valign`；列 `data-hbox-col` + `data-hbox-width` / `data-hbox-valign`。
-- gap token 在 `@vamis/ui` `styles.css` 里落负 margin + 半 padding：`xs` 4px（±2）、`md` 16px（±8）等，与 Amis `_hbox.scss` 实测一致。
+- gap token 在 `@maxid-open/vamis-ui` `styles.css` 里落负 margin + 半 padding：`xs` 4px（±2）、`md` 16px（±8）等，与 Amis `_hbox.scss` 实测一致。
 - `columnClassName` 与 `style` 只作用列容器；根 `className` / `style` 走 SchemaRenderer 外层 `.vamis-node`。
 
 ## 6. 缺口

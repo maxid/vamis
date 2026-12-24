@@ -29,7 +29,7 @@ import {
   type AppNavItem,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import IconMark from '../IconMark.vue'
 
 const props = defineProps<{ schema: SchemaObject }>()

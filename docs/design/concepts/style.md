@@ -9,7 +9,7 @@
 ## 1. 边界与优先级
 
 1. **四条通道**：cssVars / className / 主题包 / style；互不替代。
-2. **token 优先**：不写 cxd-*、不编译 Amis SCSS；默认皮肤归 `@vamis/ui`。
+2. **token 优先**：不写 cxd-*、不编译 Amis SCSS；默认皮肤归 `@maxid-open/vamis-ui`。
 3. **className 位置**：落 `.vamis-node`；需要内层时用 `bodyClassName` 或 HTML 岛。
 4. **响应式/状态**：`m:`/`pc:`、hover/active/focus/disabled 由 helper 支持；不要自造断点。
 5. **安全**：作者 style 是可信配置；用户输入不进 style/class。

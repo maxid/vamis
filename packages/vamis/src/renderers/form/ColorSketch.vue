@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { RgbaColor } from '@vamis/core'
+import type { RgbaColor } from '@maxid-open/vamis-core'
 
 const props = defineProps<{
   hsv: { h: number; s: number; v: number; a: number }

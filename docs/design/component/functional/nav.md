@@ -20,7 +20,7 @@ Nav 已接完整主路径与高级能力：多级导航列表、远程 / 懒加�
 8. **收纳**：横向 popup 用 ResizeObserver + 实际宽度求最大可见项，`maxVisibleCount` 强制；`overflow.mode: swipe` 走 `HorizontalScroll` 同构（箭头按 clientWidth 滚动、竖轮转横滚、滚动条隐藏）；垂直项内 `link.overflow` 默认展示 `maxVisibleCount || 2` 项后接「…」行，点击一次性展开全部。
 9. **搜索**：`searchable` 框展开 / mini 切换，默认 250ms 防抖（`searchImediately !== false`）；`matchFunc` 字符串仅 `env.trusted` 编译，函数直接调用；命中项整棵保留并 `unfolded: true`，无结果回退原列表（Amis 行为）；默认匹配 label/title/key 且含 children 的父项直接命中（Amis `handleSearch` 行为）。
 10. **拖拽**：仅垂直 inline；dragBar 位于行左，拖拽 drop indicator 支持 top/bottom/self；`dragOnSameLevel` 限制父级列表；排序后 `saveOrderApi` POST（数据域含 `data: links`），成功后 `reload`，无 API 时 `env.alert('NAV saveOrderApi is required!')`；`navMoveLink` 纯函数保证不修改原树。
-11. **包边界**：无 `<style>`、无 fetch；chrome 走 `@vamis/ui` 的 `VamisIcon` / `VamisSpinnerMark` 与 token。
+11. **包边界**：无 `<style>`、无 fetch；chrome 走 `@maxid-open/vamis-ui` 的 `VamisIcon` / `VamisSpinnerMark` 与 token。
 
 ### 边界用例
 

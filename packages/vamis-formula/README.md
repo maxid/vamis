@@ -1,4 +1,4 @@
-# @vamis/formula
+# @maxid-open/vamis-formula
 
 Vamis 公式引擎：表达式、模板 `${}`、过滤器、内置函数。
 
@@ -7,10 +7,10 @@ Vamis 公式引擎：表达式、模板 `${}`、过滤器、内置函数。
 对外入口：
 
 ```ts
-import { evaluate, parse, registerFilter, registerFunction } from '@vamis/formula'
+import { evaluate, parse, registerFilter, registerFunction } from '@maxid-open/vamis-formula'
 
 evaluate('${name}', { name: 'Ada' })
 evaluate('1 + 2', {}, { evalMode: true })
 ```
 
-运行时薄封装在 `@vamis/core` 的 `evalFormula` / `filterTpl`。
+运行时薄封装在 `@maxid-open/vamis-core` 的 `evalFormula` / `filterTpl`。

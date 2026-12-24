@@ -11,8 +11,8 @@ import {
   type PullRefreshContentText,
   type PullRefreshStatus,
   type PullRefreshTouchDirection,
-} from '@vamis/core'
-import { VAMIS_ICONS, VamisIcon, type VamisIconName } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VAMIS_ICONS, VamisIcon, type VamisIconName } from '@maxid-open/vamis-ui'
 
 const props = withDefaults(
   defineProps<{

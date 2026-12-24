@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { provideData, useData, useEnv, type SchemaObject } from '@vamis/core'
+import { provideData, useData, useEnv, type SchemaObject } from '@maxid-open/vamis-core'
 import Select from '../form/Select.vue'
 
 const props = defineProps<{

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, asArray, getByPath, useData, type SchemaObject } from '@vamis/core'
+import { SchemaRenderer, asArray, getByPath, useData, type SchemaObject } from '@maxid-open/vamis-core'
 import FormItem from '../FormItem.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()

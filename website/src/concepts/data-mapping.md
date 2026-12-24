@@ -413,10 +413,10 @@ body:
 
 ## 自定义过滤器
 
-从 `vamis` 或 `@vamis/formula` 取 `registerFilter`（不要用 `amisRequire`）：
+从 `@maxid-open/vamis` 或 `@maxid-open/vamis-formula` 取 `registerFilter`（不要用 `amisRequire`）：
 
 ```typescript
-import { registerFilter } from 'vamis'
+import { registerFilter } from '@maxid-open/vamis'
 
 registerFilter('count', (input: string) =>
   typeof input === 'string' ? input.length : 0,

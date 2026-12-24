@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buttonVariants, levelToVariant, sizeToButtonSize } from '@vamis/ui'
+import { buttonVariants, levelToVariant, sizeToButtonSize } from '@maxid-open/vamis-ui'
 
 describe('levelToVariant', () => {
   it('maps Amis button levels onto cxd-like variants', () => {

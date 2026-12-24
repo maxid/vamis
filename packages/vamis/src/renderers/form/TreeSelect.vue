@@ -17,8 +17,8 @@ import {
   useScope,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisCaret, VamisClear, VamisClose } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisCaret, VamisClear, VamisClose } from '@maxid-open/vamis-ui'
 import FormItem from '../FormItem.vue'
 import TreeBranch from './TreeBranch.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'

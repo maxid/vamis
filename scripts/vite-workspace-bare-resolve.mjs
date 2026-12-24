@@ -31,8 +31,8 @@ export function workspaceBareResolve(repo, extraDirs = []) {
         id.startsWith('.') ||
         id.startsWith('/') ||
         path.isAbsolute(id) ||
-        id.startsWith('@vamis/') ||
-        id === 'vamis' ||
+        id.startsWith('@maxid-open/') ||
+        id === '@maxid-open/vamis' ||
         id.startsWith('virtual:') ||
         id.startsWith('@/')
       ) {

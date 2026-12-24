@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Button } from '@vamis/ui'
-import type { SchemaObject } from '@vamis/core'
+import { Button } from '@maxid-open/vamis-ui'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 

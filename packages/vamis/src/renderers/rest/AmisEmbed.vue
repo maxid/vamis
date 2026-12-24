@@ -6,7 +6,7 @@ import {
   resolveAmisEmbed,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, unknown> }>()
 const env = useEnv()

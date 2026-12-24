@@ -7,7 +7,7 @@ import {
   useEnv,
   useOverlayOwner,
   type CalendarPickerOption,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import CalendarWheel from '../display/CalendarWheel.vue'
 import PickerFade from './PickerFade.vue'
 

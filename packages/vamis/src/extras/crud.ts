@@ -1,4 +1,4 @@
-import { registerRenderer } from '@vamis/core'
+import { registerRenderer } from '@maxid-open/vamis-core'
 import Operation from '../renderers/data/Operation.vue'
 import ColumnToggler from '../renderers/data/ColumnToggler.vue'
 import Table2 from '../renderers/data/Table2.vue'

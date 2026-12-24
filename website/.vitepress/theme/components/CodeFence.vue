@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Code, LazyComponent } from 'vamis'
+import { Code, LazyComponent } from '@maxid-open/vamis'
 
 const props = defineProps<{
   language?: string

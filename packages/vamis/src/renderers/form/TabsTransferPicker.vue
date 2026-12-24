@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import TransferPicker from './TransferPicker.vue'
 
 defineProps<{ schema: SchemaObject; disabled?: boolean }>()

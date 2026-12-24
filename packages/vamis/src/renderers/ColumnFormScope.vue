@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormHorizontal } from '@vamis/core'
+import type { FormHorizontal } from '@maxid-open/vamis-core'
 import { provideForm, provideFormLayout, useForm, useFormLayout } from '../formContext'
 
 const props = defineProps<{

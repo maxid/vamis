@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Checkbox, VamisCaret, VamisIcon } from '@vamis/ui'
-import { actionTooltipConfig, overlayContainerFrom, resolveIcon, useEnv, type SchemaObject } from '@vamis/core'
+import { Checkbox, VamisCaret, VamisIcon } from '@maxid-open/vamis-ui'
+import { actionTooltipConfig, overlayContainerFrom, resolveIcon, useEnv, type SchemaObject } from '@maxid-open/vamis-core'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import IconMark from '../IconMark.vue'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'

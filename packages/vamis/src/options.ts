@@ -20,6 +20,6 @@ export {
   type OptionItem,
   type OptionsControlConfig,
   type OptionsValueConfig,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 export { useOptionsControl } from './optionsControl'

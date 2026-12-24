@@ -14,7 +14,7 @@ import {
   useScoped,
   type SchemaObject,
   type ShapeStrokeType,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any>; disabled?: boolean }>()
 const env = useEnv()

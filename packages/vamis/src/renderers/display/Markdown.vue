@@ -8,7 +8,7 @@ import {
   resolveValue,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { renderMarkdown } from './markdown'
 import { readRaw, readText } from './prop'
 

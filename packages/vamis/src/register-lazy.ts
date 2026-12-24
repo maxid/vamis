@@ -1,5 +1,5 @@
 import { defineAsyncComponent, type Component } from 'vue'
-import { registerRenderer, type SchemaObject } from '@vamis/core'
+import { registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
 import { RENDERER_DEFS, type RendererDef } from './renderer-defs'
 import { RENDERER_LOADERS } from './renderer-loaders'
 

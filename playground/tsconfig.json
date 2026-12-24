@@ -12,13 +12,13 @@
     "types": ["vite/client"],
     "noEmit": true,
     "paths": {
-      "@vamis/core": ["../packages/vamis-core/src/index.ts"],
-      "@vamis/core/*": ["../packages/vamis-core/src/*"],
-      "@vamis/ui": ["../packages/vamis-ui/src/index.ts"],
-      "@vamis/ui/*": ["../packages/vamis-ui/src/*"],
-      "@vamis/editor": ["../packages/vamis-editor/src/index.ts"],
-      "vamis/lazy": ["../packages/vamis/src/lazy.ts"],
-      "vamis": ["../packages/vamis/src/index.ts"]
+      "@maxid-open/vamis-core": ["../packages/vamis-core/src/index.ts"],
+      "@maxid-open/vamis-core/*": ["../packages/vamis-core/src/*"],
+      "@maxid-open/vamis-ui": ["../packages/vamis-ui/src/index.ts"],
+      "@maxid-open/vamis-ui/*": ["../packages/vamis-ui/src/*"],
+      "@maxid-open/vamis-editor": ["../packages/vamis-editor/src/index.ts"],
+      "@maxid-open/vamis/lazy": ["../packages/vamis/src/lazy.ts"],
+      "@maxid-open/vamis": ["../packages/vamis/src/index.ts"]
     }
   },
   "include": ["src", "../packages", "../website/nav.d.mts"],

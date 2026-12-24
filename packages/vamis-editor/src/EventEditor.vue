@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { Badge, Button, Input, Label, Textarea } from '@vamis/ui'
-import { cloneSchema, type SchemaObject } from '@vamis/core'
+import { Badge, Button, Input, Label, Textarea } from '@maxid-open/vamis-ui'
+import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
 import JsonValueInput from './JsonValueInput.vue'
 import {
   ACTION_OPTIONS,

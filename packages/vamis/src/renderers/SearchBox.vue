@@ -13,8 +13,8 @@ import {
   useScoped,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import { useForm, useFieldValue } from '../formContext'
 import { useCrudHost } from './data/crudHost'
 import { useSearchQueryHost } from './data/queryHost'

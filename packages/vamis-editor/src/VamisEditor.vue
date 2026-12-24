@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import 'vamis'
-import { VamisRoot } from 'vamis'
+import '@maxid-open/vamis'
+import { VamisRoot } from '@maxid-open/vamis'
 import {
   IR_API_VERSION,
   annotateEditorPaths,
@@ -18,7 +18,7 @@ import {
   type IrDocument,
   type RendererEnv,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Alert,
   AlertDescription,
@@ -33,7 +33,7 @@ import {
   Input,
   ScrollArea,
   Textarea,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import './builtins'
 import './editor.css'
 import { EditorManager, primaryRegionKey, type EditorNode } from './manager'

@@ -13,10 +13,10 @@ importers:
 
   packages/vamis:
     dependencies:
-      '@vamis/core':
+      '@maxid-open/vamis-core':
         specifier: workspace:*
         version: link:../vamis-core
-      '@vamis/ui':
+      '@maxid-open/vamis-ui':
         specifier: workspace:*
         version: link:../vamis-ui
       cropperjs:
@@ -47,7 +47,7 @@ importers:
 
   packages/vamis-core:
     dependencies:
-      '@vamis/formula':
+      '@maxid-open/vamis-formula':
         specifier: workspace:*
         version: link:../vamis-formula
       dayjs:
@@ -72,15 +72,15 @@ importers:
 
   packages/vamis-editor:
     dependencies:
-      '@vamis/core':
-        specifier: workspace:*
-        version: link:../vamis-core
-      '@vamis/ui':
-        specifier: workspace:*
-        version: link:../vamis-ui
-      vamis:
+      '@maxid-open/vamis':
         specifier: workspace:*
         version: link:../vamis
+      '@maxid-open/vamis-core':
+        specifier: workspace:*
+        version: link:../vamis-core
+      '@maxid-open/vamis-ui':
+        specifier: workspace:*
+        version: link:../vamis-ui
       vue:
         specifier: ^3.5.22
         version: 3.5.44(typescript@5.9.3)
@@ -116,10 +116,13 @@ importers:
 
   packages/vamis-sdk:
     dependencies:
-      '@vamis/core':
+      '@maxid-open/vamis':
+        specifier: workspace:*
+        version: link:../vamis
+      '@maxid-open/vamis-core':
         specifier: workspace:*
         version: link:../vamis-core
-      '@vamis/ui':
+      '@maxid-open/vamis-ui':
         specifier: workspace:*
         version: link:../vamis-ui
       dayjs:
@@ -128,9 +131,6 @@ importers:
       pinia:
         specifier: ^3.0.0
         version: 3.0.4(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
-      vamis:
-        specifier: workspace:*
-        version: link:../vamis
       vue:
         specifier: ^3.5.22
         version: 3.5.44(typescript@5.9.3)
@@ -195,13 +195,16 @@ importers:
 
   playground:
     dependencies:
-      '@vamis/core':
+      '@maxid-open/vamis':
+        specifier: workspace:*
+        version: link:../packages/vamis
+      '@maxid-open/vamis-core':
         specifier: workspace:*
         version: link:../packages/vamis-core
-      '@vamis/editor':
+      '@maxid-open/vamis-editor':
         specifier: workspace:*
         version: link:../packages/vamis-editor
-      '@vamis/ui':
+      '@maxid-open/vamis-ui':
         specifier: workspace:*
         version: link:../packages/vamis-ui
       markdown-it:
@@ -210,9 +213,6 @@ importers:
       pinia:
         specifier: ^3.0.0
         version: 3.0.4(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
-      vamis:
-        specifier: workspace:*
-        version: link:../packages/vamis
       vue:
         specifier: ^3.5.22
         version: 3.5.44(typescript@5.9.3)
@@ -247,18 +247,18 @@ importers:
 
   website:
     dependencies:
-      '@vamis/core':
+      '@maxid-open/vamis':
+        specifier: workspace:*
+        version: link:../packages/vamis
+      '@maxid-open/vamis-core':
         specifier: workspace:*
         version: link:../packages/vamis-core
-      '@vamis/ui':
+      '@maxid-open/vamis-ui':
         specifier: workspace:*
         version: link:../packages/vamis-ui
       pinia:
         specifier: ^3.0.0
         version: 3.0.4(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
-      vamis:
-        specifier: workspace:*
-        version: link:../packages/vamis
       vue:
         specifier: ^3.5.22
         version: 3.5.44(typescript@5.9.3)

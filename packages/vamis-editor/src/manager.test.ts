@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { registerRenderer, type SchemaObject } from '@vamis/core'
+import { registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
 import { EditorManager } from './manager'
 import { BasePlugin, type BaseEventContext, type ToolbarItem } from './plugin'
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref } from 'vue'
-import { VamisIcon } from '@vamis/ui'
-import { jsonPathString, jsonVirtualWindow, type JsonPath } from '@vamis/core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
+import { jsonPathString, jsonVirtualWindow, type JsonPath } from '@maxid-open/vamis-core'
 import { JsonTreeKey } from './json-context'
 
 defineOptions({ name: 'JsonNode' })

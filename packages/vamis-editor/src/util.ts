@@ -1,4 +1,4 @@
-import { cloneSchema, type SchemaObject } from '@vamis/core'
+import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
 
 let seed = 0
 

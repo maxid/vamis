@@ -36,7 +36,7 @@
 | `pb-0` | `padding-bottom: 0;` |
 | `pl-0` | `padding-left: 0;` |
 
-> 完整 259 个类名由 `@vamis/ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
+> 完整 259 个类名由 `@maxid-open/vamis-ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
 
 ## 3. 实现
 

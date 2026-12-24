@@ -23,8 +23,8 @@ import {
   type PlainObject,
   type SchemaApi,
   type SchemaObject,
-} from '@vamis/core'
-import { cn } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { cn } from '@maxid-open/vamis-ui'
 import Remark from './rest/Remark.vue'
 import Spinner from './Spinner.vue'
 import PullRefresh from './PullRefresh.vue'

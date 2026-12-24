@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ResolvedIcon } from '@vamis/core'
+import type { ResolvedIcon } from '@maxid-open/vamis-core'
 
 defineProps<{
   icon: ResolvedIcon

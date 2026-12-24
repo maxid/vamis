@@ -15,8 +15,8 @@ import {
   useScoped,
   type ChangeReason,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisClear } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisClear } from '@maxid-open/vamis-ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 

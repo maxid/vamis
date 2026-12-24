@@ -95,7 +95,7 @@ body:
 | `size` | `string` | `md` | 高度档，同 Editor |
 | `editorTheme` | `string` | | `vs` / `vs-dark`。未写时随文档浅色 / 深色 |
 
-> schema 层不提供 `editorDidMount`：Amis 6.13.0 `DiffEditor.tsx` 只把内部 `handleEditorMounted` 传给 Amis UI 的 DiffEditor 组件，文档属性表也未列该字段；Vamis 对齐。宿主直接调用 `@vamis/sdk` 的 `mountDiffEditor` 时可传 `editorDidMount(editor, monaco)`，参数与清理语义同 [Editor 自定义开发](/components/form/editor#编辑器自定义开发)。
+> schema 层不提供 `editorDidMount`：Amis 6.13.0 `DiffEditor.tsx` 只把内部 `handleEditorMounted` 传给 Amis UI 的 DiffEditor 组件，文档属性表也未列该字段；Vamis 对齐。宿主直接调用 `@maxid-open/vamis-sdk` 的 `mountDiffEditor` 时可传 `editorDidMount(editor, monaco)`，参数与清理语义同 [Editor 自定义开发](/components/form/editor#编辑器自定义开发)。
 
 ## 事件表
 

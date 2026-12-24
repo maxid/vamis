@@ -1,4 +1,4 @@
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 
 export type CatalogKind = 'component' | 'example'
 

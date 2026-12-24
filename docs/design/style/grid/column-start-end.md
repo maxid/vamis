@@ -36,7 +36,7 @@
 | `col-span-12` | `grid-column: span 12 / span 12` |
 | `col-span-full` | `grid-column: 1 / -1` |
 
-> 完整 42 个类名由 `@vamis/ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
+> 完整 42 个类名由 `@maxid-open/vamis-ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
 
 ## 3. 实现
 

@@ -3,7 +3,7 @@ import type { TabsTriggerProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { TabsTrigger, useForwardProps } from "reka-ui"
-import { cn } from "@vamis/ui/lib/utils"
+import { cn } from "@maxid-open/vamis-ui/lib/utils"
 
 const props = defineProps<TabsTriggerProps & { class?: HTMLAttributes["class"] }>()
 

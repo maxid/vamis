@@ -1,6 +1,6 @@
 import { createApp, defineComponent, h, nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
-import { VamisScrollbar } from '@vamis/ui'
+import { VamisScrollbar } from '@maxid-open/vamis-ui'
 
 const apps: Array<ReturnType<typeof createApp>> = []
 

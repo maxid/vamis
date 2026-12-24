@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Label, cn } from '@vamis/ui'
+import { Label, cn } from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   autoFillConfig,
@@ -30,7 +30,7 @@ import {
   useScoped,
   type AutoFillMode,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm, useFormLayout } from '../formContext'
 import { autoFillSuggestionValues } from '../formAutoFill'
 import AutoFillSuggestion from './form/AutoFillSuggestion.vue'

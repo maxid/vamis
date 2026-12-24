@@ -36,7 +36,7 @@
 | `rounded-b-sm` | `border-bottom-right-radius: 0.125rem; border-bottom-left-radius: 0.125rem;` |
 | `rounded-l-sm` | `border-top-left-radius: 0.125rem; border-bottom-left-radius: 0.125rem;` |
 
-> 完整 81 个类名由 `@vamis/ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
+> 完整 81 个类名由 `@maxid-open/vamis-ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
 
 ## 3. 实现
 

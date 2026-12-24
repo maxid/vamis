@@ -1,14 +1,14 @@
 /**
  * D2 统一表达式层：表达式 / 模板 / 过滤器 / 整值取值共用同一套 parser + evaluator。
  *
- * - 只把 schema 里的字符串交给 `@vamis/formula`，不执行任意 JS（JS 函数体只在受信任的
+ * - 只把 schema 里的字符串交给 `@maxid-open/vamis-formula`，不执行任意 JS（JS 函数体只在受信任的
  *   动作 / 接口 / matchFunc 入口走 `env.trusted`）。
  * - 模板默认转义：`evalTemplate(..., { asHtml: true })` 对 `${x}` 补 `|html`，只有 `|raw`
  *   才允许 HTML 字符串；纯文本模板不返回 `html` 字段。
  * - 错误统一分类为 parse（语法错误）与 runtime（求值异常），结构化写入
  *   `env.onDiagnostic`（type: 'expression'），debug 开关打开时再由 reportDiagnostic 输出到控制台。
  */
-import { evaluate, parse, type ASTNode, type EvaluatorOptions, type ParserOptions } from '@vamis/formula'
+import { evaluate, parse, type ASTNode, type EvaluatorOptions, type ParserOptions } from '@maxid-open/vamis-formula'
 import type { PlainObject, RendererEnv } from './types'
 import { reportDiagnostic } from './diagnostic'
 import './filters'
@@ -35,7 +35,7 @@ export type ExprOutcome =
 export interface ExprEvalOptions extends ParserOptions {
   /** 求值默认补的过滤器；模板模式 `evalTemplate` 会按 asHtml / |raw 传 html 或 raw。 */
   defaultFilter?: string
-  /** 过滤器 / 函数覆盖，对齐 `@vamis/formula` EvaluatorOptions。 */
+  /** 过滤器 / 函数覆盖，对齐 `@maxid-open/vamis-formula` EvaluatorOptions。 */
   filters?: EvaluatorOptions['filters']
   functions?: EvaluatorOptions['functions']
   /** 宿主 env；未传时从 data.__env 继承（SchemaRenderer 注入的公开数据域）。 */

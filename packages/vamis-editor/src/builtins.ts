@@ -1,4 +1,4 @@
-import { canInsertChild, registerRenderer, type SchemaObject } from '@vamis/core'
+import { canInsertChild, registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
 import EventEditorRenderer from './EventEditorRenderer.vue'
 import {
   BasePlugin,

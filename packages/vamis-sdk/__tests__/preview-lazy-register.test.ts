@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getRenderers, resolveRenderer } from '@vamis/core'
+import { getRenderers, resolveRenderer } from '@maxid-open/vamis-core'
 import '../../vamis/src/register-lazy'
 import { RENDERER_DEFS } from '../../vamis/src/renderer-defs'
 

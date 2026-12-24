@@ -6,7 +6,7 @@ import {
   useScoped,
   type ConditionGroup as ConditionGroupValue,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import ConditionGroup from './condition/ConditionGroup.vue'

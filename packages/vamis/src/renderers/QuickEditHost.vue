@@ -14,8 +14,8 @@ import {
   useEnv,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
-import { Button, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button, VamisIcon } from '@maxid-open/vamis-ui'
 import IconMark from './IconMark.vue'
 import QuickEditPane from './QuickEditPane.vue'
 import VamisOverlay from '../overlay/VamisOverlay.vue'

@@ -57,9 +57,9 @@ pnpm dev        # docs / components / examples / editor, http://127.0.0.1:5173
 ```ts
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot } from 'vamis'
-import '@vamis/ui/styles.css'
-import 'vamis'
+import { VamisRoot } from '@maxid-open/vamis'
+import '@maxid-open/vamis-ui/styles.css'
+import '@maxid-open/vamis'
 
 const app = createApp({
   components: { VamisRoot },
@@ -129,7 +129,7 @@ body:
 ```
 
 ```ts
-import { parseSchemaText } from 'vamis'
+import { parseSchemaText } from '@maxid-open/vamis'
 const schema = parseSchemaText(text) // JSON if it starts with { or [, YAML otherwise
 ```
 
@@ -175,14 +175,16 @@ Progress is public: docs pages show implementation percentages, and every task u
 | `/sdk/embed-case.html` | Single-engine embed page |
 
 ```bash
-pnpm test        # formula + core + sdk
+pnpm version:set 0.1.0-alpha.2  # set one fixed SemVer across root + all workspaces
+pnpm version:check # check version drift; also runs before tests and npm publishing
+pnpm test        # formula + core + editor + sdk (version check first)
 pnpm typecheck   # vue-tsc --noEmit; must stay 0
 pnpm sdk:build   # build packages/vamis-sdk/dist/sdk.js
 pnpm build       # SDK + playground production build
 pnpm compare     # Playwright parity run; --page <type> / --mobile
 ```
 
-The `@vamis/sdk` test suite also mounts every `playground/src/examples/*.yaml` file (15 at the time of writing) through `import.meta.glob`, asserting no unknown-renderer placeholder and checking each sample's title and key copy. It covers initial YAML mounting/copy only — not `vamis-form.json`, interactions, real Canvas/iframe loading or visual parity. See the [verification spec](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md).
+The `@maxid-open/vamis-sdk` test suite also mounts every `playground/src/examples/*.yaml` file (15 at the time of writing) through `import.meta.glob`, asserting no unknown-renderer placeholder and checking each sample's title and key copy. It covers initial YAML mounting/copy only — not `vamis-form.json`, interactions, real Canvas/iframe loading or visual parity. See the [verification spec](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md).
 
 `pnpm build` writes a fully static site (one `index.html` per route); the GitHub Pages workflow is in [.github/workflows/pages.yml](.github/workflows/pages.yml).
 
@@ -208,6 +210,6 @@ website                 Markdown source for docs (optional VitePress export)
 
 ## License
 
-Apache-2.0. `@vamis/formula` is MIT, ported from `amis-formula@6.13.0`; UI primitives come from shadcn-vue (MIT). Amis concept and schema compatibility follow Apache-2.0; see [NOTICE](NOTICE).
+Apache-2.0. `@maxid-open/vamis-formula` is MIT, ported from `amis-formula@6.13.0`; UI primitives come from shadcn-vue (MIT). Amis concept and schema compatibility follow Apache-2.0; see [NOTICE](NOTICE).
 
 **Unofficial project, not affiliated with Baidu.** Do not copy Amis source, logos, or documentation into this repository.

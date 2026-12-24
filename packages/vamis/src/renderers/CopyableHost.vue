@@ -16,8 +16,8 @@ import {
   useEnv,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisTableIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisTableIcon } from '@maxid-open/vamis-ui'
 import IconMark from './IconMark.vue'
 
 const props = defineProps<{

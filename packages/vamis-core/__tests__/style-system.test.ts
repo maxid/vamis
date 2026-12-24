@@ -238,7 +238,7 @@ const RENDERER_CEILING = {
   semanticColor: 1,
 }
 
-/** 模板里拿字符当图标。箭头 / 叉 / 勾都该是 @vamis/ui 的 Vamis* 图标。 */
+/** 模板里拿字符当图标。箭头 / 叉 / 勾都该是 @maxid-open/vamis-ui 的 Vamis* 图标。 */
 const UNICODE_ICON = /[×✕✖✓✔▾▸▴◂▼▲◀▶‹›«»]/
 /** lucide 是第二套字形，chrome 图标要换成 Amis 转写的 `VamisIcon`。 */
 const LUCIDE_TAG = /<(?:XIcon|Check|Pencil|PlayIcon|PauseIcon|Volume2Icon|VolumeXIcon)[\s/>]/g

@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   VamisIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import {
   createVamisEvent,
   dialogSizeClass,
@@ -27,7 +27,7 @@ import {
   useScoped,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import NestedFormScope from '../../NestedFormScope.vue'
 import FormItem from '../FormItem.vue'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue'
-import { ScrollArea, VamisIcon } from '@vamis/ui'
+import { ScrollArea, VamisIcon } from '@maxid-open/vamis-ui'
 import {
   jsonAddChild,
   jsonPathString,
@@ -9,7 +9,7 @@ import {
   jsonSetAt,
   useData,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import JsonNode from './JsonNode.vue'
 import { readRaw } from './prop'

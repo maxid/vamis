@@ -49,8 +49,8 @@ import {
   useScoped,
   type ActionSchema,
   type SchemaObject,
-} from '@vamis/core'
-import { Checkbox, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Checkbox, VamisIcon } from '@maxid-open/vamis-ui'
 import { useCardsSelect } from './cardsSelect'
 import { useActionLoading } from '../actionLoadingContext'
 

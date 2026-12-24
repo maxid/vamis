@@ -1,4 +1,4 @@
-import { registerRenderer } from '@vamis/core'
+import { registerRenderer } from '@maxid-open/vamis-core'
 import Page from './renderers/Page.vue'
 import Tpl from './renderers/Tpl.vue'
 import Container from './renderers/Container.vue'

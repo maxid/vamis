@@ -1,4 +1,4 @@
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 
 export type PropControl = 'text' | 'textarea' | 'number' | 'boolean' | 'select'
 export type EventActionType = 'toast' | 'ajax' | 'dialog' | 'drawer' | 'setValue' | 'reload'

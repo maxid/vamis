@@ -53,5 +53,5 @@ BarCode JsBarcode 默认几何 / 选项 / CODE128 / CODE39 / pharmacode
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现：对齐 Amis 6.13.0 `BarCode.tsx` → JsBarcode：`value`/`name`、`className`/`style`、`options` 透传（format 默认 auto → CODE128；支持 CODE128 auto（B/C 偶数位）、CODE39、pharmacode；width 2、height 100、displayValue true、fontSize 20、textMargin 2、margin 10、background #fff、lineColor #000、font monospace、textAlign、textPosition top/bottom、marginTop/Bottom/Left/Right、text、fontOptions）；输出内联 SVG data URL 到 `<img>`（根 `data-testid="barcode"`，`> img` 居中），画布尺寸/文本宽度（canvas measureText，测试回退估算）与 bars 坐标按 JsBarcode SVG/canvas 计算。
 
-- 双站桌面浅色 2 例：`pharmacode` 123 + width 4/height 40/lineColor #0aa 的图 116×82、默认 CODE128 例 Vamis 值 `vamis` 200×142 vs Amis `amis` 178×142（Vamis 品牌值多 1 字符，公式一致）；根居中与 `display:block; margin:0 auto` 一致。
+- 双站桌面浅色 2 例：`pharmacode` 123 + width 4/height 40/lineColor #0aa 的图 116×82、默认 CODE128 例 Vamis 值 `@maxid-open/vamis` 200×142 vs Amis `amis` 178×142（Vamis 品牌值多 1 字符，公式一致）；根居中与 `display:block; margin:0 auto` 一致。
 - 未移植 JsBarcode 全部 symbology（EAN/UPC/ITF/MSI/CODE93 等）与 canvas 位图渲染细节（用同尺寸 SVG data URL 等价呈现在 img）；`themeCss` 走全局。

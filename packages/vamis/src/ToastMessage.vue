@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { SchemaRenderer, type ToastItem } from '@vamis/core'
-import { VamisIcon, levelToFeedbackIcon } from '@vamis/ui'
+import { SchemaRenderer, type ToastItem } from '@maxid-open/vamis-core'
+import { VamisIcon, levelToFeedbackIcon } from '@maxid-open/vamis-ui'
 
 const props = defineProps<{ item: ToastItem }>()
 const emit = defineEmits<{ dismiss: [] }>()

@@ -12,8 +12,8 @@ import {
   useOverlay,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import { readRaw } from './prop'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()

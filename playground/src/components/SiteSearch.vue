@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Dialog, DialogClose, DialogContent, DialogTitle, Input } from '@vamis/ui'
+import { Dialog, DialogClose, DialogContent, DialogTitle, Input } from '@maxid-open/vamis-ui'
 import { searchHits, type SearchHit } from '../search/catalog'
 
 const open = ref(false)

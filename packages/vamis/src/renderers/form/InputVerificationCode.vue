@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { Input } from '@vamis/ui'
+import { Input } from '@maxid-open/vamis-ui'
 import {
   createVamisEvent,
   eventEvalData,
@@ -13,7 +13,7 @@ import {
   useScope,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 

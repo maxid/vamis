@@ -1,7 +1,7 @@
 {
-  "name": "@vamis/docs",
+  "name": "@maxid-open/vamis-docs",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "type": "module",
   "scripts": {
     "dev": "vitepress dev",
@@ -11,10 +11,10 @@
     "gen:style": "node scripts/gen-style-helper-pages.mjs"
   },
   "dependencies": {
-    "@vamis/core": "workspace:*",
-    "@vamis/ui": "workspace:*",
+    "@maxid-open/vamis-core": "workspace:*",
+    "@maxid-open/vamis-ui": "workspace:*",
     "pinia": "^3.0.0",
-    "vamis": "workspace:*",
+    "@maxid-open/vamis": "workspace:*",
     "vue": "^3.5.22"
   },
   "devDependencies": {

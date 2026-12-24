@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-Table2 已从「轻量表格」升级为对齐 Amis 6.13.0 `renderers/Table2` + `amis-ui Table` 的完整表格渲染器：选择与树级联、展开行、树形行、多级表头、固定表头/列、拖拽、总结栏、列宽调整、列显示、列排序/筛选/搜索、copyable/popOver/badge/remark/itemActions、quickEdit 批量/即时保存、事件与组件动作均已接通。实现复用 `@vamis/core` 的 `utils/table.ts` + `utils/table2.ts` 与 `TableCellBody` / `TableHeadSearch` / `TableHeadFilter` / `ColumnToggler` / `BadgeHost` / `CopyableHost` / `QuickEditHost`，不另起一套单元格与浮层。
+Table2 已从「轻量表格」升级为对齐 Amis 6.13.0 `renderers/Table2` + `amis-ui Table` 的完整表格渲染器：选择与树级联、展开行、树形行、多级表头、固定表头/列、拖拽、总结栏、列宽调整、列显示、列排序/筛选/搜索、copyable/popOver/badge/remark/itemActions、quickEdit 批量/即时保存、事件与组件动作均已接通。实现复用 `@maxid-open/vamis-core` 的 `utils/table.ts` + `utils/table2.ts` 与 `TableCellBody` / `TableHeadSearch` / `TableHeadFilter` / `ColumnToggler` / `BadgeHost` / `CopyableHost` / `QuickEditHost`，不另起一套单元格与浮层。
 
 ## 1. 边界与优先级
 
@@ -20,7 +20,7 @@ Table2 已从「轻量表格」升级为对齐 Amis 6.13.0 `renderers/Table2` + 
 6. **表头/固定**：`table2ColumnsModel` 生成任意层级表头（rowSpan/colSpan/first-last leaf）；`fixed` 继承；`scroll.x` 自动表格宽度、`scroll.y`/`sticky` 粘性 thead/tfoot；固定列以 sticky 偏移（实测列宽）吸左右，带左右阴影。
 7. **总结栏**：`headSummary` / `footSummary` 支持一维/二维、`colSpan`、`fixed` 与内置勾选/展开列宽度吸收；`text` schema 按显示文本渲染。
 8. **渲染边界**：`table2CellIsRenderer` 的列走 `TableCellBody`，纯文本走占位/文本；`title`/`footer` 可以是字符串模板或 SchemaNode；`itemBadge` / `remark` / `itemActions` 复用既有 Host；`className` 静态落表头 wrapper / 单元格内层，`classNameExpr` 按行求值；作者 `className` 仍只落 `div.vamis-node`。
-9. **包边界**：无 `<style>`、无直接 fetch；皮肤全部在 `@vamis/ui` 的 `styles.css` `.vamis-table2` 规则；`Cell` 密度继续吃 `--table-*` token。
+9. **包边界**：无 `<style>`、无直接 fetch；皮肤全部在 `@maxid-open/vamis-ui` 的 `styles.css` `.vamis-table2` 规则；`Cell` 密度继续吃 `--table-*` token。
 
 ### 1.2 边界用例
 

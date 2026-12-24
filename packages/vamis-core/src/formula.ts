@@ -1,8 +1,8 @@
 /**
  * 表达式层对外门面：统一求值在 `./expr`（D2），这里只保留公式函数注册与
- * `@vamis/formula` 的兼容再导出，老调用方继续从 `@vamis/core` 取同一套入口。
+ * `@maxid-open/vamis-formula` 的兼容再导出，老调用方继续从 `@maxid-open/vamis-core` 取同一套入口。
  */
-import { registerFunction, type Evaluator } from '@vamis/formula'
+import { registerFunction, type Evaluator } from '@maxid-open/vamis-formula'
 import { getByPath } from './scope'
 
 export {
@@ -18,7 +18,7 @@ export {
   registerFunction,
   registerFormula,
   extendsFilters,
-} from '@vamis/formula'
+} from '@maxid-open/vamis-formula'
 
 export {
   expr,

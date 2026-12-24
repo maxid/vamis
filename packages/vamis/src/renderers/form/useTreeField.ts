@@ -42,7 +42,7 @@ import {
   type PlainObject,
   type SchemaApi,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { normalizeOptions, optionValuesEqual, parseOptionsValue } from '../../options'
 import { useFieldValue } from '../../formContext'
 import { useTreeState } from './useTreeState'

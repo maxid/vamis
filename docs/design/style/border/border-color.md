@@ -36,7 +36,7 @@
 | `border-gray-500` | `border-color: #6b7280` |
 | `border-gray-600` | `border-color: #4b5563` |
 
-> 完整 105 个类名由 `@vamis/ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
+> 完整 105 个类名由 `@maxid-open/vamis-ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
 
 ## 3. 实现
 

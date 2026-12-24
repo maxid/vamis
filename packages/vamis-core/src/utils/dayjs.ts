@@ -5,7 +5,7 @@
  * 当前语言 → 默认语言 → zh-CN → 原 key 的文案回退链在 locale.ts；
  * 这里只负责日期区域名，未加载的区域回退到默认语言，再回退到内置 zh-cn / en。
  */
-import { dayjs, isDayjs, parseDate, type Dayjs, type ParseDateOptions } from '@vamis/formula'
+import { dayjs, isDayjs, parseDate, type Dayjs, type ParseDateOptions } from '@maxid-open/vamis-formula'
 import 'dayjs/locale/zh-cn'
 import 'dayjs/locale/zh-tw'
 import 'dayjs/locale/zh-hk'

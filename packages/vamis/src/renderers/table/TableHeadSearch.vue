@@ -4,8 +4,8 @@
  * 里面是一张小表单（重置 / 取消 / 搜索）。弹层贴整格 th，走 `VamisOverlay`。
  */
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
-import { SchemaRenderer, useScoped, type SchemaObject } from '@vamis/core'
-import { Button, VamisTableIcon } from '@vamis/ui'
+import { SchemaRenderer, useScoped, type SchemaObject } from '@maxid-open/vamis-core'
+import { Button, VamisTableIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{

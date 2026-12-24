@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { VamisRoot, LazyComponent, parseSchemaText } from 'vamis'
+import { VamisRoot, LazyComponent, parseSchemaText } from '@maxid-open/vamis'
 import { applySchemaScope, scopeAuthoringText } from '../../../../playground/src/docs/schema-scope'
 import SchemaSourceEditor from '../../../../playground/src/components/SchemaSourceEditor.vue'
 

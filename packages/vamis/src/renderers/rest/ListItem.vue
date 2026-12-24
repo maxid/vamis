@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SchemaRenderer, asArray, filterTpl, popOverFieldSchema, resolveClassName, type SchemaObject } from '@vamis/core'
+import { SchemaRenderer, asArray, filterTpl, popOverFieldSchema, resolveClassName, type SchemaObject } from '@maxid-open/vamis-core'
 import { provideListItemField } from '../listItemField'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()

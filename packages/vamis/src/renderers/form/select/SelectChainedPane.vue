@@ -7,8 +7,8 @@ import {
   resolveClassName,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
-import { Checkbox } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Checkbox } from '@maxid-open/vamis-ui'
 import Spinner from '../../Spinner.vue'
 import { useTreeState } from '../useTreeState'
 

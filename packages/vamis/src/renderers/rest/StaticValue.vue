@@ -8,7 +8,7 @@ import {
   resolveInlineStyle,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { formatDate, readValue } from './format'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()

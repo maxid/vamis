@@ -1,6 +1,6 @@
 {
-  "name": "@vamis/formula",
-  "version": "0.1.0",
+  "name": "@maxid-open/vamis-formula",
+  "version": "0.1.0-alpha.1",
   "type": "module",
   "description": "Vamis 公式引擎。从 amis-formula@6.13.0（MIT）搬运，表达式 / 过滤器 / 内置函数对齐 Amis。",
   "license": "MIT",

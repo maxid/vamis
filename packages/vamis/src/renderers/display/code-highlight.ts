@@ -1,5 +1,5 @@
 import type * as Monaco from 'monaco-editor'
-import type { EditorDidMountFn } from '@vamis/core'
+import type { EditorDidMountFn } from '@maxid-open/vamis-core'
 import './monaco-host.css'
 
 export type CodeToken = {

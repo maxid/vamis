@@ -1,4 +1,4 @@
-import { registerRenderer } from '@vamis/core'
+import { registerRenderer } from '@maxid-open/vamis-core'
 import Picker from '../renderers/form/Picker.vue'
 import InputTag from '../renderers/form/InputTag.vue'
 import InputColor from '../renderers/form/InputColor.vue'

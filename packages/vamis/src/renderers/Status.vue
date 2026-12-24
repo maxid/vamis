@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { filterTpl, type SchemaObject } from '@vamis/core'
+import { filterTpl, type SchemaObject } from '@maxid-open/vamis-core'
 import IconMark from './IconMark.vue'
 import { resolveVamisIcon } from '../icon-registry'
 

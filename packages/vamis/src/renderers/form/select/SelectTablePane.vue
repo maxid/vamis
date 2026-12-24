@@ -6,7 +6,7 @@ import {
   optionValuesEqual,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Checkbox,
   Table,
@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
   VamisClose,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 
 const props = defineProps<{
   schema: SchemaObject

@@ -1,5 +1,5 @@
 import { inject, provide, type InjectionKey } from 'vue'
-import type { PlainObject } from '@vamis/core'
+import type { PlainObject } from '@maxid-open/vamis-core'
 
 /** 行内 QuickEditHost 确认后把多字段值交回所在行（Table / List / Cards 共用）。 */
 export type RowQuickEditHandler = (

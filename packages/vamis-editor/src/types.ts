@@ -1,7 +1,7 @@
-import type { RendererEnv, SchemaObject } from '@vamis/core'
+import type { RendererEnv, SchemaObject } from '@maxid-open/vamis-core'
 import type { EditorManagerConfig } from './manager'
 
-export type { RendererEnv, SchemaCollection, SchemaObject } from '@vamis/core'
+export type { RendererEnv, SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
 
 export interface EditorProps extends Omit<EditorManagerConfig, 'onChange'> {
   value?: SchemaObject

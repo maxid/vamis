@@ -22,7 +22,7 @@ import {
   type NodeState,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { runAutoFillRequest } from './formAutoFill'
 import {
   provideComboRadio,

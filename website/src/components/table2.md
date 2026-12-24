@@ -5544,7 +5544,7 @@ value 结构说明：
 ## 与 Amis 的差异
 
 - **作者态**：Vamis 同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- **mock 路径与品牌**：活示例统一用 `/api/mock2/sample`（Amis 文档写 `/api/sample` 或外网百度 mock 域名）；`setValue` 示例里的引擎名写作 `vamis`（Amis 为 `amis`）。组件 type、schema 字段、事件与动作名不改写。
+- **mock 路径与品牌**：活示例统一用 `/api/mock2/sample`（Amis 文档写 `/api/sample` 或外网百度 mock 域名）；`setValue` 示例里的引擎名写作 `@maxid-open/vamis`（Amis 为 `amis`）。组件 type、schema 字段、事件与动作名不改写。
 - **示例 JSON 修正**：Amis 6.13.0 文档里 5 段示例含非法 JSON（单引号 `'left'` / 尾逗号 / JS 对象字面量键），Vamis 文档已改为合法 JSON 以便活示例解析；语义不变，示例字段与主路径逐项对应。
 - **DOM 外壳**：Amis `Table2` 的标题/工具栏/表格/表尾分属 `.Table-render-wrapper`、`.Table2` 等；Vamis 根为 `.vamis-table2`（含工具栏与标题），固定表头采用同一张表上的 sticky `thead`/`tfoot`，而 Amis `scroll.y` 是表头/表体/表尾三张表。视觉与滚动行为对齐；`scroll.y` + 行选择时 Amis 的头表独立量宽，首列勾选格/顶部总结列宽与 Vamis 单表有约 5.5px 分配差（依据 Amis `Amis UI/src/components/table/index.tsx` `renderScrollTableHeader/renderScrollTableBody` 与 `ColGroup.tsx` 的 `syncTableWidth`）。
 - **`scroll.x` 流式列宽分配**：Amis `Table2` 通过 `Amis UI Table` 的 `ColGroup` / `syncTableWidth` 延迟写 `--Table-column-*-width` 并锁 `table-layout`；Vamis 在自动布局下按同一内容分配，`宽 1000px` 的流式示例中个别水列宽度有 2–4px（约 1%）比例差，配置了 `width` 的列与固定列宽一致（依据 `ColGroup.tsx` `syncTableWidth`）。

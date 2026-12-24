@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { tryEvalFormula, tryEvalValue, useEnv, useScoped, type ExprEvalOptions, type SchemaObject } from '@vamis/core'
-import { Input } from '@vamis/ui'
+import { tryEvalFormula, tryEvalValue, useEnv, useScoped, type ExprEvalOptions, type SchemaObject } from '@maxid-open/vamis-core'
+import { Input } from '@maxid-open/vamis-ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
-import { useData } from '@vamis/core'
+import { useData } from '@maxid-open/vamis-core'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()

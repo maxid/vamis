@@ -1,4 +1,4 @@
-import { filterTpl, formatInputDate, normalizeDate, type SchemaObject } from '@vamis/core'
+import { filterTpl, formatInputDate, normalizeDate, type SchemaObject } from '@maxid-open/vamis-core'
 
 export function pad(value: number) {
   return String(value).padStart(2, '0')

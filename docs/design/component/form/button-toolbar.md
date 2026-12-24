@@ -93,7 +93,7 @@ flowchart LR
 
 ## 8. 后续
 
-保持薄容器。若未来要 100%，先统一 `className` / `style` 的宿主落点策略，再评估是否把工具条盒模型收进 `@vamis/ui` 的 toolbar 类，避免 Tailwind utility 散落在渲染器里。
+保持薄容器。若未来要 100%，先统一 `className` / `style` 的宿主落点策略，再评估是否把工具条盒模型收进 `@maxid-open/vamis-ui` 的 toolbar 类，避免 Tailwind utility 散落在渲染器里。
 
 ---
 

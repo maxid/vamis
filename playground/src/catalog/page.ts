@@ -1,4 +1,4 @@
-import { IR_API_VERSION, yamlFromIr, type SchemaObject } from '@vamis/core'
+import { IR_API_VERSION, yamlFromIr, type SchemaObject } from '@maxid-open/vamis-core'
 
 function slug(input: string): string {
   return (

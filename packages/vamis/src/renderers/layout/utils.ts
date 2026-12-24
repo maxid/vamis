@@ -1,4 +1,4 @@
-import { asArray, resolveValue, type SchemaNode, type SchemaObject } from '@vamis/core'
+import { asArray, resolveValue, type SchemaNode, type SchemaObject } from '@maxid-open/vamis-core'
 
 const LAYOUT_ONLY = new Set(['grid-column', 'hbox-column', 'vbox-row'])
 

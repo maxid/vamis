@@ -41,8 +41,8 @@ import {
   type FileItem,
   type SchemaApi,
   type SchemaObject,
-} from '@vamis/core'
-import { Button, VamisClose, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button, VamisClose, VamisIcon } from '@maxid-open/vamis-ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import ImageCropper from './ImageCropper.vue'

@@ -17,7 +17,7 @@ Panel 是**带标题/体/脚/操作的面板**，对齐 Amis 6.13.0 `Panel.tsx` 
 4. **折叠**：`collapsible: true` 才显示箭头；箭头走 `VamisIcon down-arrow-bold`（inline SVG，基线 + `top: 0.125em` 对齐 Amis `svg.icon`）；`mobileUI && collapsible` 初始收起（Amis 构造函数）。
 5. **底栏**：`actions` 按 `action.type || 'button'` 渲染；`actionsClassName` 替换默认底栏类；footer 同；`footerControlClassName` 在 footerWrap；`affixFooter` truthy 时 footerWrap sticky。
 6. **子表单模式**：`subFormMode` / `subFormHorizontal` 经局部表单上下文覆盖 Panel 子树（无祖先 Form 也生效）；Amis 源码只传 body 子项，Vamis 局部上下文作用于整个 Panel 子树。
-7. **包边界**：无 `<style>`、无 fetch；样式在 `@vamis/ui` 的 `styles.css`，皮肤走共享 CustomStyle 管道。
+7. **包边界**：无 `<style>`、无 fetch；样式在 `@maxid-open/vamis-ui` 的 `styles.css`，皮肤走共享 CustomStyle 管道。
 
 ### 优先级
 

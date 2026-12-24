@@ -13,8 +13,8 @@ import {
   type CalendarCell,
   type CalendarLane,
   type CalendarPickerOption,
-} from '@vamis/core'
-import { VamisDateArrow } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisDateArrow } from '@maxid-open/vamis-ui'
 import CalendarWheel from '../display/CalendarWheel.vue'
 import PickerFade from './PickerFade.vue'
 

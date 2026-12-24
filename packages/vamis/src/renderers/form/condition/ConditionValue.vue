@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Input, VamisSwitch } from '@vamis/ui'
-import { useEnv, type SchemaObject } from '@vamis/core'
+import { Input, VamisSwitch } from '@maxid-open/vamis-ui'
+import { useEnv, type SchemaObject } from '@maxid-open/vamis-core'
 import ConditionFormulaValue from './ConditionFormulaValue.vue'
 
 const props = defineProps<{

@@ -1,4 +1,4 @@
-import { asArray, filterTpl, resolveValue, type SchemaObject } from '@vamis/core'
+import { asArray, filterTpl, resolveValue, type SchemaObject } from '@maxid-open/vamis-core'
 
 export function readRaw(schema: SchemaObject, data: Record<string, any>, keys: string[] = ['value']): unknown {
   for (const key of keys) {

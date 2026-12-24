@@ -4,8 +4,8 @@
  * 单选点一下即生效；`filterable.multiple` 是勾选框；有选中时末尾多一项「重置」。
  */
 import { computed, ref } from 'vue'
-import type { SchemaObject, TableFilterOption } from '@vamis/core'
-import { Checkbox, VamisTableIcon } from '@vamis/ui'
+import type { SchemaObject, TableFilterOption } from '@maxid-open/vamis-core'
+import { Checkbox, VamisTableIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{

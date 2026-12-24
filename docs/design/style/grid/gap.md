@@ -36,7 +36,7 @@
 | `gap-1` | `gap: 0.25rem;` |
 | `gap-x-1` | `column-gap: 0.25rem;` |
 
-> 完整 111 个类名由 `@vamis/ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
+> 完整 111 个类名由 `@maxid-open/vamis-ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
 
 ## 3. 实现
 

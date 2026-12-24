@@ -74,7 +74,7 @@ import {
   type SchemaApi,
   type SchemaObject,
   type TableRowNode,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Button,
   Table,
@@ -88,7 +88,7 @@ import {
   VamisSpinnerMark,
   VamisTableEmptyIcon,
   VamisTableIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import Pagination from '../Pagination.vue'

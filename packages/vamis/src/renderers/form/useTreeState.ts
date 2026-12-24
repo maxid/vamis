@@ -24,7 +24,7 @@ import {
   type OptionItem,
   type SchemaApi,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 export interface TreeStateContext {
   schema: Ref<SchemaObject>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { filterTpl, iconVendor, type SchemaObject } from '@vamis/core'
-import { useData } from '@vamis/core'
+import { filterTpl, iconVendor, type SchemaObject } from '@maxid-open/vamis-core'
+import { useData } from '@maxid-open/vamis-core'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
 import { resolveVamisIcon, type VamisResolvedIcon } from '../icon-registry'

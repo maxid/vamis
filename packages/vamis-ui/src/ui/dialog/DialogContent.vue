@@ -7,7 +7,7 @@ import {
   DialogPortal,
   useForwardPropsEmits,
 } from "reka-ui"
-import { cn } from "@vamis/ui/lib/utils"
+import { cn } from "@maxid-open/vamis-ui/lib/utils"
 import DialogOverlay from "./DialogOverlay.vue"
 import DialogCloseButton from "./DialogCloseButton.vue"
 

@@ -9,8 +9,8 @@ import {
   useEnv,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
-import { VAMIS_ICONS, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VAMIS_ICONS, VamisIcon } from '@maxid-open/vamis-ui'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const env = useEnv()

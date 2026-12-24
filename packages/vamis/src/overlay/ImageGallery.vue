@@ -7,8 +7,8 @@ import {
   useEnv,
   useOverlayOwner,
   type ImageToolbarAction,
-} from '@vamis/core'
-import { VamisClose, VamisGalleryToolIcon, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisClose, VamisGalleryToolIcon, VamisIcon } from '@maxid-open/vamis-ui'
 
 export type ImageGalleryItem = {
   src: string

@@ -22,7 +22,7 @@ function sourceFiles(dir: string): string[] {
 function workspaceImports(pkg: string): Map<string, string[]> {
   const found = new Map<string, string[]>()
   const src = join(packagesDir, pkg, 'src')
-  const pattern = /(?:from|import)\s*\(?\s*['"](@vamis\/[a-z-]+|vamis)(?:\/[^'"]*)?['"]/g
+  const pattern = /(?:from|import)\s*\(?\s*['"](@maxid-open\/[a-z-]+)(?:\/[^'"]*)?['"]/g
   for (const file of sourceFiles(src)) {
     const text = readFileSync(file, 'utf8')
     for (const match of text.matchAll(pattern)) {
@@ -34,11 +34,11 @@ function workspaceImports(pkg: string): Map<string, string[]> {
   return found
 }
 
-/** 每个文件从 `@vamis/ui` 具名导入的符号。 */
+/** 每个文件从 `@maxid-open/vamis-ui` 具名导入的符号。 */
 function uiImports(pkg: string): Array<{ file: string; names: string[] }> {
   const out: Array<{ file: string; names: string[] }> = []
   const src = join(packagesDir, pkg, 'src')
-  const pattern = /import\s*(?:type\s*)?\{([^}]+)\}\s*from\s*['"]@vamis\/ui['"]/gs
+  const pattern = /import\s*(?:type\s*)?\{([^}]+)\}\s*from\s*['"]@maxid-open\/vamis-ui['"]/gs
   for (const file of sourceFiles(src)) {
     const text = readFileSync(file, 'utf8')
     const names: string[] = []
@@ -63,26 +63,26 @@ function expectOnly(pkg: string, self: string, allowed: string[]) {
 }
 
 describe('package boundaries', () => {
-  it('@vamis/formula depends on no workspace package', () => {
-    expectOnly('vamis-formula', '@vamis/formula', [])
+  it('@maxid-open/vamis-formula depends on no workspace package', () => {
+    expectOnly('vamis-formula', '@maxid-open/vamis-formula', [])
   })
 
-  it('@vamis/core depends only on @vamis/formula', () => {
-    expectOnly('vamis-core', '@vamis/core', ['@vamis/formula'])
+  it('@maxid-open/vamis-core depends only on @maxid-open/vamis-formula', () => {
+    expectOnly('vamis-core', '@maxid-open/vamis-core', ['@maxid-open/vamis-formula'])
   })
 
-  it('@vamis/ui depends on no workspace package', () => {
-    expectOnly('vamis-ui', '@vamis/ui', [])
+  it('@maxid-open/vamis-ui depends on no workspace package', () => {
+    expectOnly('vamis-ui', '@maxid-open/vamis-ui', [])
   })
 
-  it('vamis depends only on core / ui / formula', () => {
-    expectOnly('vamis', 'vamis', ['@vamis/core', '@vamis/ui', '@vamis/formula'])
+  it('@maxid-open/vamis depends only on core / ui / formula', () => {
+    expectOnly('vamis', '@maxid-open/vamis', ['@maxid-open/vamis-core', '@maxid-open/vamis-ui', '@maxid-open/vamis-formula'])
   })
 
-  it('@vamis/ui does not ship shadcn recipes that Amis types replace', () => {
+  it('@maxid-open/vamis-ui does not ship shadcn recipes that Amis types replace', () => {
     const index = readFileSync(join(packagesDir, 'vamis-ui/src/index.ts'), 'utf8')
     const pkg = readFileSync(join(packagesDir, 'vamis-ui/package.json'), 'utf8')
-    // Toast 走 @vamis/core 的 store + ToastHost；Tooltip 走 VamisTooltipLayer。
+    // Toast 走 @maxid-open/vamis-core 的 store + ToastHost；Tooltip 走 VamisTooltipLayer。
     expect(index).not.toMatch(/ui\/(sonner|tooltip)'/)
     expect(pkg).not.toContain('vue-sonner')
   })
@@ -134,7 +134,7 @@ describe('package boundaries', () => {
   })
 
   it('renderers carry no <style> block', () => {
-    // Amis 的组件样式全在 amis-ui/scss；Vamis 的默认皮肤同样只有 @vamis/ui 的 styles.css 一个家。
+    // Amis 的组件样式全在 amis-ui/scss；Vamis 的默认皮肤同样只有 @maxid-open/vamis-ui 的 styles.css 一个家。
     const src = join(packagesDir, 'vamis/src')
     const withStyle = sourceFiles(src)
       .filter(file => file.endsWith('.vue') && /<style[\s>]/.test(readFileSync(file, 'utf8')))
@@ -143,7 +143,7 @@ describe('package boundaries', () => {
     expect(withStyle).toEqual([])
   })
 
-  it('chrome SVG icons live in @vamis/ui, not next to renderers', () => {
+  it('chrome SVG icons live in @maxid-open/vamis-ui, not next to renderers', () => {
     const src = join(packagesDir, 'vamis/src')
     const strays = sourceFiles(src)
       .map(file => relative(src, file).split('\\').join('/'))

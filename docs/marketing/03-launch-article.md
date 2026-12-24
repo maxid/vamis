@@ -106,13 +106,13 @@ spec:
 
 **⑤ 状态用 Pinia hub。** 表单、CRUD、弹窗这些需要跨层级共享的状态，收进 Pinia；不引入 MST。对 Vue 团队来说，这是现成的调试工具和心智模型。
 
-最小 Vue 用法（npm 包发布前按仓库 workspace 引用，包名相同；发布后直接 `pnpm add vamis @vamis/ui`）：
+最小 Vue 用法（npm 包发布前按仓库 workspace 引用，包名相同；发布后直接 `pnpm add @maxid-open/vamis @maxid-open/vamis-ui`）：
 
 ```ts
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot, parseSchemaText } from 'vamis'
-import '@vamis/ui/styles.css'
+import { VamisRoot, parseSchemaText } from '@maxid-open/vamis'
+import '@maxid-open/vamis-ui/styles.css'
 
 const app = createApp({
   components: { VamisRoot },
@@ -218,7 +218,7 @@ pnpm dev        # http://127.0.0.1:5173
 - **平均语义 68%，不是 100%。** 155 个侧栏组件里只有 `container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；大量布局壳停在 40–70%，不要把「主路径 + 缺 themeCss」说成 80%+。
 - **还有 3 个 Amis type 和 1 个别名没注册。** 未知 type 会显示占位，不会崩，但也不是实现。
 - **D6 的 combo 独立数据域、D8 的可视化调试面板 / 数据链检查器、D7 的渲染器 API 余项仍缺。** 复杂表单路径值与可视化调试仍不完整。
-- **没有插件市场。** `@vamis/editor` 只是可视化骨架，不是 amis-editor。
+- **没有插件市场。** `@maxid-open/vamis-editor` 只是可视化骨架，不是 amis-editor。
 - **不搬 office / PDF 真实预览、TinyMCE。** 这些不在当前范围。
 - **没有大规模生产验证。** 性能、极端 schema、旧浏览器/WebView 只做了有限覆盖。
 - **英文文档只有 README。** 组件文档目前是中文。

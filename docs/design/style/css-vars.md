@@ -9,14 +9,14 @@ CSS 变量页定义**token 契约**：Amis 变量名 → Vamis token、`page.css
 
 ## 1. 边界与优先级
 
-1. token 只引用；默认皮肤归 `@vamis/ui`。
+1. token 只引用；默认皮肤归 `@maxid-open/vamis-ui`。
 2. Amis 名映射到 Vamis token，不维护两套值。
 3. `page.cssVars` 写根 style；主题包换 `[data-theme]`/`.dark`。
 4. 覆盖顺序：作者 cssVars > 主题 token > 默认。
 
 ## 2. 类名/变量契约
 
-页面契约：主题切包 = 换 `[data-theme]` / `.dark` 的 `--colors-*` 色阶，不是换 class 前缀。`page.cssVars` 与 IR `metadata.style.cssVars` 都会写到根节点 style。实现见 `@vamis/core` 的 `resolveCssVars`。
+页面契约：主题切包 = 换 `[data-theme]` / `.dark` 的 `--colors-*` 色阶，不是换 class 前缀。`page.cssVars` 与 IR `metadata.style.cssVars` 都会写到根节点 style。实现见 `@maxid-open/vamis-core` 的 `resolveCssVars`。
 
 
 

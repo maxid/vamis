@@ -155,7 +155,7 @@ const SDK_MISSING_HTML = `<!doctype html>
   </head>
   <body style="font:14px/1.5 system-ui;padding:24px;color:#334155">
     <p>没有 SDK 产物，iframe 无法演示。请先运行：</p>
-    <pre style="background:#f1f5f9;padding:12px;border-radius:8px">pnpm --filter @vamis/sdk build</pre>
+    <pre style="background:#f1f5f9;padding:12px;border-radius:8px">pnpm --filter @maxid-open/vamis-sdk build</pre>
     <p>完整站点构建用 <code>pnpm build</code>，会先打 SDK 再拷到 <code>/sdk/hello.html</code>。</p>
   </body>
 </html>
@@ -277,7 +277,7 @@ function serveSdk(): Plugin {
         fs.cpSync(dir, dest, { recursive: true })
         return
       }
-      console.warn('[vamis-sdk-assets] packages/vamis-sdk/dist/sdk.js missing; run pnpm --filter @vamis/sdk build')
+      console.warn('[vamis-sdk-assets] packages/vamis-sdk/dist/sdk.js missing; run pnpm --filter @maxid-open/vamis-sdk build')
       fs.mkdirSync(dest, { recursive: true })
       fs.writeFileSync(path.join(dest, 'hello.html'), SDK_MISSING_HTML)
     },
@@ -298,12 +298,12 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
-      { find: '@vamis/ui', replacement: pkg('vamis-ui') },
-      { find: '@vamis/core', replacement: pkg('vamis-core') },
-      { find: '@vamis/formula', replacement: pkg('vamis-formula') },
-      { find: '@vamis/editor', replacement: pkg('vamis-editor') },
-      { find: 'vamis/lazy', replacement: path.join(pkg('vamis'), 'lazy.ts') },
-      { find: 'vamis', replacement: path.join(pkg('vamis'), 'index.ts') },
+      { find: '@maxid-open/vamis-ui', replacement: pkg('vamis-ui') },
+      { find: '@maxid-open/vamis-core', replacement: pkg('vamis-core') },
+      { find: '@maxid-open/vamis-formula', replacement: pkg('vamis-formula') },
+      { find: '@maxid-open/vamis-editor', replacement: pkg('vamis-editor') },
+      { find: '@maxid-open/vamis/lazy', replacement: path.join(pkg('vamis'), 'lazy.ts') },
+      { find: '@maxid-open/vamis', replacement: path.join(pkg('vamis'), 'index.ts') },
       {
         find: 'monaco-editor/min/vs/editor/editor.main.css',
         replacement: path.join(repo, 'packages/vamis/node_modules/monaco-editor/min/vs/editor/editor.main.css'),

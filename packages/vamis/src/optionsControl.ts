@@ -50,7 +50,7 @@ import {
   type OptionItem,
   type OptionsControlConfig,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useComboUnique, useFieldValue, useForm } from './formContext'
 
 export interface OptionsControlValueBinding {

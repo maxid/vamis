@@ -1,4 +1,4 @@
-@import "@vamis/ui/styles.css";
+@import "@maxid-open/vamis-ui/styles.css";
 
 /* 只扫运行时 Vue。不要 @source website md / playground 文档壳 / 编辑器 / SDK：
    预览 iframe 不加载它们，别把它们的工具类带进来。 */

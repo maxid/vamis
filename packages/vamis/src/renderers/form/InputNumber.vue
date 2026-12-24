@@ -31,8 +31,8 @@ import {
   useScope,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisCaret, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisCaret, VamisIcon } from '@maxid-open/vamis-ui'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'

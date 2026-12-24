@@ -19,8 +19,8 @@ import {
   useData,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisSpinnerMark, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisSpinnerMark, VamisIcon } from '@maxid-open/vamis-ui'
 import IconMark from './IconMark.vue'
 
 const props = defineProps<{

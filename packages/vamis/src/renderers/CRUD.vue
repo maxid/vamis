@@ -48,7 +48,7 @@ import {
   type SchemaApi,
   type SchemaObject,
   type TableRowNode,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Button,
   Checkbox,
@@ -61,7 +61,7 @@ import {
   VamisCaret,
   VamisClose,
   VamisTableIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import Cards from './Cards.vue'
 import List from './List.vue'
 import ImageGallery, { type ImageGalleryItem } from '../overlay/ImageGallery.vue'

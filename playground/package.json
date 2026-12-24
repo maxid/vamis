@@ -1,7 +1,7 @@
 {
-  "name": "@vamis/playground",
+  "name": "@maxid-open/vamis-playground",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,11 +10,11 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "@vamis/core": "workspace:*",
-    "@vamis/editor": "workspace:*",
-    "@vamis/ui": "workspace:*",
+    "@maxid-open/vamis-core": "workspace:*",
+    "@maxid-open/vamis-editor": "workspace:*",
+    "@maxid-open/vamis-ui": "workspace:*",
     "pinia": "^3.0.0",
-    "vamis": "workspace:*",
+    "@maxid-open/vamis": "workspace:*",
     "vue": "^3.5.22",
     "vue-router": "^4.5.0",
     "markdown-it": "^14.1.0"
