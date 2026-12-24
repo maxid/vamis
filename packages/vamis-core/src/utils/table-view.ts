@@ -17,7 +17,7 @@ function cssSize(value: unknown): string | undefined {
 
 function mapExpr(value: unknown, data: PlainObject): unknown {
   if (typeof value !== 'string') return value
-  if (!value.includes('${') && !value.includes('$')) return value
+  if (!value.includes('$')) return value
   return resolveValue(value, data)
 }
 
@@ -125,7 +125,7 @@ export function tableViewCols(schema: unknown, data: PlainObject = {}): TableVie
     const span = Number(mapped.span)
     return {
       span: Number.isFinite(span) && span > 0 ? span : undefined,
-      style: mapStyle(mapped.style ?? asRecord(col).style, data),
+      style: mapped.style as Record<string, unknown> | undefined,
     }
   })
 }
