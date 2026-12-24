@@ -115,6 +115,7 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => {
+  rootScope.dispose()
   releaseDebugPanel?.()
   releaseDebugPanel = null
   syncDocumentChromeRadius(chromeOwner, false)

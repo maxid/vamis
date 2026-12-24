@@ -42,4 +42,31 @@ describe('event debounce', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(callback).toHaveBeenCalledOnce()
   })
+
+  it('collapses a long high-frequency burst to one trailing callback', async () => {
+    vi.useFakeTimers()
+    const callback = vi.fn(async () => undefined)
+    const handler = createEventDebounce({ wait: 100, maxWait: 150 })
+    for (let i = 0; i < 8; i++) {
+      await handler.run(callback)
+      await vi.advanceTimersByTimeAsync(20)
+    }
+    expect(callback).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(callback).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancel drops the pending callback and the same debouncer can be reused', async () => {
+    vi.useFakeTimers()
+    const callback = vi.fn(async () => undefined)
+    const handler = createEventDebounce({ wait: 100 })
+    await handler.run(callback)
+    handler.cancel()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(callback).not.toHaveBeenCalled()
+
+    await handler.run(callback)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(callback).toHaveBeenCalledOnce()
+  })
 })

@@ -1,7 +1,7 @@
 # Vamis 运行时语义设计（amis 文档对齐）
 
 - 日期：2026-10-20
-- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api / 异步自定义规则 / InputTable 行内校验与行级 API / `pipeIn` / `pipeOut` 值适配已接；D7 RendererApi 注入（dispatch / reload / setData / doAction / component）与 editor / diff-editor / Collapse 组件动作已接；D10 `CopyableHost` / `QuickEditHost` 已覆盖 Static / Table / CRUD；D8 见 [CONTEXT.md](../../../CONTEXT.md)）
+- 状态：部分落地（D1–D5 P0 已接；D6 路径值 / `clearValueOnHidden` / `validateApi` / 提交 `errors` / `autoFill` / Combo 行域 scaffold、嵌套校验与子项 api / 异步自定义规则 / InputTable 行内校验与行级 API / `pipeIn` / `pipeOut` 值适配已接；D7 RendererApi 注入（dispatch / reload / setData / doAction / component）与 editor / diff-editor / Collapse 组件动作已接；D10 `CopyableHost` / `QuickEditHost` 已覆盖 Static / Table / CRUD；D9 通用 `Scope.track` 去抖 / 销毁清理与监听器 debounce / track 生命周期已接；D8 见 [CONTEXT.md](../../../CONTEXT.md)）
 - 范围：数据域、表达式/模板、API、事件动作、表单、CRUD、渲染器契约、扩展、主题/i18n、诊断、IR
 - 参考：`../amis/docs/zh-CN`（amis 6.13.0 / master `43a33ee06`）
 - 关联：
@@ -26,7 +26,7 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 | D6 | 表单值支持路径（`a.b[0].c`），提交返回数据合并进表单域，校验走可注册规则 | P0 |
 | D7 | 渲染器契约固定为 `schema/data/env/api`，注册信息包含 `scope/test/weight`，`isolateScope` 真正生效 | P0 已落地 |
 | D8 | 调试能力内建：`enableVamisDebug` / `vamisDebug=1`、动作日志、未知 type 与动作带 schema path / actionType 报告 | P0 |
-| D9 | 接口联动与 `trackExpression` 用依赖收集实现自动刷新 | P1 |
+| D9 | 接口联动与 `trackExpression` 用依赖收集实现自动刷新 | P1（通用 `Scope.track` 已落地；既有接口仍以 `isApiOutdated` 判定） |
 | D10 | CRUD 语义补齐：filter 独立作用域、`loadDataOnce`、`syncLocation`、`quickEdit`、`matchFunc` | P1 |
 | D11 | 插件化：renderer/action/filter/validator/locale/theme 都可注册；**JS SDK `embed` 是必须的产品入口** | P0（SDK 外壳）/ P1（注册表补齐） |
 | D12 | YAML 保持纯数据：函数只以字符串/注册表进入，不引入 YAML tag，不默认执行任意 JS | 全局约束 |
@@ -48,11 +48,11 @@ amis 文档真正定义的不是“组件清单”，而是一套**运行时语�
 
 | 模块 | 现在有什么 | 关键缺口 |
 |------|-----------|----------|
-| Scope | 显式 `Scope`：根吃 URL query；`page`/`form`/`service`/`crud` 建子域；inherit 节点（含 container `data`）不建域；`__super` / `__prev` / `__changeReason` 已有；接口与表单数据域 `trackExpression` 已接 | 通用 `Scope.track` 去抖仍属 D9；其余 Amis 列表容器尚未全部 `scope: self` |
+| Scope | 显式 `Scope`：根吃 URL query；`page`/`form`/`service`/`crud` 建子域；inherit 节点（含 container `data`）不建域；`__super` / `__prev` / `__changeReason` 已有；接口与表单数据域 `trackExpression` 已接；通用 `Scope.track` 默认 100ms 去抖 / 结构化值比较 / 幂等 disposer / `dispose()` 清理已接 | 其余 Amis 列表容器尚未全部 `scope: self`；既有接口刷新仍主要走组件 watcher + `isApiOutdated`，尚未全量迁到 `Scope.track` |
 | Expression | `evalFormula` + `evalExpression` + `filterTpl` + `evalTemplate` + `resolveValue`，引擎是仓内 `@vamis/formula` | D2 P0：Tpl 对齐 Amis，始终 HTML 插入，插值默认 `|html` 转义，`\|raw` 才不转义；过滤器 `raw/html/json/date/datetime/number/percent/default/truncate/first`。Amis 扩展过滤器（`map`/`bytes` 等）已接 |
 | API | 字符串/对象、method/url/data/headers、GET 拼 query、`normalizePayload` | `requestApi` 已接 sendOn/cache/adaptor/`responseData`/`replaceData`/`messages`/`responseType`/`dataType`/GET `api.data`；page/form/service/select 已接 url 自动刷新。`qsOptions` 常用数组格式已接；全局 adaptor、blob 附件头仍 P1 |
-| Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接；可视化 Debug 面板与数据链检查器已接（脱敏 + 开发开关） |
-| Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用 | 接口去抖仍属 D9；`clearValueOnHidden` 已接；Combo 行域 scaffold / 嵌套校验 / 子项 api 已接 |
+| Actions | `registerAction` + `VamisEvent`；P0 动作、控制流、广播、受信任自定义 JS、浏览器 / 打印、`outputVar`、静默 AJAX、validate、显示 / 启用状态、GETRENDERERDATA / GETRENDERERPROP 已接 | 动作 / API / 表达式 / 渲染器诊断已接；监听器 debounce / track 与组件 setState 已接，卸载 / 换 schema / 配置变更取消待执行队列；可视化 Debug 面板与数据链检查器已接（脱敏 + 开发开关） |
+| Linkage | `resolveTargets`：动态名 / 逗号多目标 / `name?a=${a}`；点号 `form.select`；Form `target`；`reload`/`setValue` 已接；SDK `getComponentByName` / `getComponentById` / `doAction` 可调用；通用去抖追踪原语见 `Scope.track` | 接口自动刷新仍由组件 watcher + `isApiOutdated` 判定；`clearValueOnHidden` 已接；Combo 行域 scaffold / 嵌套校验 / 子项 api 已接 |
 | Form | 表单 store、路径值、`initApi`、`validate/submit/reset`、提交合并、`target`；`validateOnChange` / `requiredOn` / `clearValueOnHidden` / `validateApi` / `autoFill` 已接；校验可用 `addRule` 扩展；FormItem `validate` / Form `onValidate` 走 `validateAsync` | Combo 行域 scaffold / 嵌套校验 / 子项 api 已接；InputTable 行内校验 / 行级 add/update/delete API 已接 |
 | CRUD | api/分页/filter/sort/selection/bulkActions/headerToolbar/弹窗编辑；`loadDataOnce` / `syncLocation` / `quickEdit` / 表达式与 `env.trusted` 下 JS 函数 `matchFunc` / `quickSaveApi` / `quickSaveItemApi` / 工具栏关键字已接；filter 是内嵌独立表单域 | `autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序（`drag-toggler`）仍缺 |
 | Renderer | `registerRenderer({type, alias, component, isFormItem, scope, test, weight, isolateScope})`；`isolateScope` 不再向上查 | 无注入 `dispatch` / `reload`；渲染错误边界已接（D8）；未知 type 仍占位 |
@@ -132,7 +132,19 @@ export interface Scope {
   set(path: string, value: unknown, reason?: ChangeReason): void
   merge(values: PlainObject, mode?: 'merge' | 'override'): void
   superData(): PlainObject                      // __super 的实体
-  track(expression: string, fn: () => void): () => void
+  track<T = any>(
+    expression: string | readonly string[],     // `${...}` / 模板 / 数据链路径；"none" 不订阅
+    fn: (value: T, previousValue: T | undefined) => void,
+    options?: ScopeTrackOptions,
+  ): () => void                                // 幂等 disposer
+  dispose(): void                               // 取消本域全部 track 与待执行回调
+}
+
+export interface ScopeTrackOptions {
+  wait?: number                                 // 默认 100ms
+  maxWait?: number                              // 默认 10000ms；0 关闭
+  leading?: boolean                             // 默认 false
+  trailing?: boolean                            // 默认 true
 }
 
 export type ChangeReason = 'init' | 'input' | 'api' | 'formula' | 'hide' | 'action'
@@ -146,9 +158,11 @@ export type ChangeReason = 'init' | 'input' | 'api' | 'formula' | 'hide' | 'acti
   - `self`：创建子 Scope 并在卸载时销毁；
   - `isolate`：子 Scope 不向上查找（`isolateScope: true` 的真正语义）。
 - `data` 属性统一走 `scope.merge(schema.data)`。
-- `trackExpression`：`"none"` 不追踪；接口与表单已按模板结果比较决定是否刷新，表单只同步声明过的同名字段。通用 `Scope.track` 依赖收集与去抖仍属 D9。
+- `trackExpression`：`"none"` 不追踪；接口与表单已按模板结果比较决定是否刷新，表单只同步声明过的同名字段。本字段语义不变，不在这里重复实现。
+- `Scope.track`（D9 通用机制）：表达式沿用 `trackExpression` 语法，支持 `${...}` / 混合模板 / 表达式数组，裸字符串按数据链路径读取；`"none"` / 空表达式返回空 disposer。结果做类型感知 + 稳定键序的结构比较（数组顺序敏感，支持循环引用），只有结果真正变化才调度；单表达式回调收到原值，数组回调收到结果数组。默认 `wait=100` trailing、`maxWait=10000`，支持 `leading` / `trailing`；`wait: 0` 立即触发、`leading` 与 `trailing` 同关则不订阅。订阅使用独立 effect scope，返回幂等 disposer；`Scope.dispose()` 会取消 Vue watcher、定时器与待执行回调，之后 `track` 返回空 disposer。`SchemaRenderer` 在子域切换 / 卸载与 `VamisRoot` 卸载时调用 `dispose()`。
+- 对标依据：Amis 6.13.0 没有公开的 `Scope.track` API（其对上层数据的追踪由 `WithStore.tsx:241/271` 的 `tokenize` 比较和 `utils/api.ts:854` 的 `isApiOutdated` 实现）；`Scope.track` 是 Vamis D9 设计里的通用内核接口，不新增 schema 字段。监听器 `debounce` / `track` 对齐 Amis `utils/renderer-event.ts:350-390`：`track` 每次事件以 `{ eventType, eventData: { trackId, trackName } }` 上报 `env.tracker`，动作按 lodash debounce 同款选项去抖；Vamis `runOnEvent` 在配置变化时重建去抖器，`cancelEventDebounce` 在卸载 / schema 替换 / 监听器变更时清掉待执行队列。
 
-验收：`page > service > tpl` 的变量遮蔽、`__super` 读取、URL `?word=myquery`、`data` + `initApi` 合并、`trackExpression: none` 均与 amis 文档示例一致。
+验收：`page > service > tpl` 的变量遮蔽、`__super` 读取、URL `?word=myquery`、`data` + `initApi` 合并、`trackExpression: none` 均与 amis 文档示例一致；`Scope.track` 的默认去抖、高频连续更新、表达式链 / 父子域、`dispose()` 清理与监听器高频 / 取消回归见 `packages/vamis-core/__tests__/scope-track.test.ts`、`event-debounce.test.ts`、`listener-debounce.test.ts` 与 SDK `embed.test.ts`。
 
 <a id="d1-scope-table"></a>
 
@@ -269,7 +283,7 @@ export async function requestApi(api: SchemaApi, ctx: ApiContext): Promise<Paylo
 联动（P1）：
 
 - 从 `api.url`、`api.data`、`sendOn` 中提取 `${...}` 依赖变量。
-- `Scope.track(deps, refresh)`；同一接口去抖 100ms；`trackExpression` 可覆盖默认依赖。
+- 通用 `Scope.track(expression, callback, options?)` 已提供（默认 100ms 去抖，`trackExpression` 可覆盖默认依赖）；既有接口调用面仍使用各自的 watcher + `isApiOutdated` 比较，后续迁移不需再实现去抖原语。
 - `sendOn` 表达式本身也应可触发重新求值。
 
 显式决策：`requestAdaptor` / `adaptor` 的字符串函数体默认关闭，开启需 `env.trusted: true`；更推荐 `env.fetcher` 或注册函数。
@@ -317,8 +331,8 @@ export type ActionHandler = (action: ActionSchema, ctx: ActionContext) => Promis
 - 调试：每次动作打印 `actionType/args/event`，由 `env.debug` 控制。
 
 P0 内置动作：ajax、toast、alert、confirm、dialog、drawer、close、setValue、setData、reload、submit、reset、link/url、copy、wait。
-控制流、broadcast、动态 target、outputVar、组件 setState、监听器 debounce / track 均已接。
-P2：custom script、print、email、browser forward/back/refresh、tracker。
+控制流、broadcast、动态 target、outputVar、组件 setState、监听器 debounce / track 均已接；待执行去抖在工作台卸载 / schema 替换 / 配置变化时取消。
+P2：email、移动端专用 UI、富文本等非核心余项；`env.tracker` 已随监听器 `track` 与 link 埋点接入。
 
 ## 9. 表单（D6）
 
@@ -481,13 +495,13 @@ export function usePlugin(plugin: VamisPlugin): void
 
 | 能力 | amis | Vamis 现状 | 决策 | 阶段 |
 |------|------|-----------|------|------|
-| 数据域/链 | 显式作用域 + `__super` + URL | 显式 Scope + URL 种子已接；接口与表单 `trackExpression` 已接，通用 Scope.track 去抖仍缺 | D1/D9 | P0 骨架完成 |
+| 数据域/链 | 显式作用域 + `__super` + URL | 显式 Scope + URL 种子已接；接口与表单 `trackExpression` 已接；通用 `Scope.track` 去抖、结构化比较与 `dispose()` 已接 | D1/D9 | P0 骨架完成 |
 | 显隐/禁用联动 | `visibleOn` 等全节点 | 已有（core） | 保持 | 完成 |
 | 模板过滤器 | `\|raw`/`\|json` 等 | P0 与 Amis 扩展过滤器均已接 | D2 | 完成 |
 | HTML 安全 | 默认转义 + raw | Tpl 始终 HTML 插入；插值默认转义，`\|raw` 不转义 | D2 | P0 完成 |
 | API 基础 | method/url/data/headers | method/url/data/headers 与 GET data 已接 | D3 | P0 完成 |
 | API 高级 | sendOn/cache/adaptor/responseData | `requestApi` P0 与 `qsOptions` 常用数组格式已接；全局 adaptor / blob 下载动作 P1 | D3 | P0 完成 |
-| 接口自动刷新 | 依赖跟踪 | page/form `initApi`、service、select `source`、crud/chart/markdown 已按 Amis `isApiOutdated`（无 `$` 只初始化拉一次）；未做 Scope.track 去抖 | D9 | P0 部分 |
+| 接口自动刷新 | 依赖跟踪 | page/form `initApi`、service、select `source`、crud/chart/markdown 已按 Amis `isApiOutdated`（无 `$` 只初始化拉一次）；通用 `Scope.track` 去抖原语已接，既有接口尚未整体迁移 | D9 | P0 部分 |
 | 事件上下文 | `event.data`/`__rendererData` | `VamisEvent` + `__rendererData` 已接 | D4 | P0 完成 |
 | 动作控制流 | 条件/循环/并行/错误策略 | 条件、循环（break/continue）、switch、parallel、ignoreError 已接 | D4 | 主路径完成 |
 | 组件联动 | 动态 target/多目标/数据合并 | `resolveTargets` + 点号 `form.select` + Form `target` 已接；SDK `getComponentByName`/`doAction` 可用 | D5 | P0 完成 |
@@ -522,7 +536,7 @@ export function usePlugin(plugin: VamisPlugin): void
 
 ### P1（深度对齐）
 
-- 通用 `Scope.track` 依赖收集与去抖；接口 / 表单 `trackExpression` 已接。
+- 通用 `Scope.track` 依赖收集与去抖已接（默认 100ms、结构化比较、幂等 disposer / `dispose()`）；接口 / 表单 `trackExpression` 已接，既有接口刷新尚未全量迁到 `Scope.track`。
 - 动作主路径与监听器高级配置已接；后续主要是诊断与可观测性。
 - 表单：异步自定义校验与 InputTable 行内校验 / 行级 API 已接。
 - CRUD：`autoGenerateFilter`、列头 searchable/filterable 弹层、列拖拽排序；`matchFunc`（`env.trusted`）/ quickSave API 已有，见 2026-12-22 CRUD verify spec。

@@ -291,7 +291,21 @@ export function withNativeEvent(data: PlainObject, nativeEvent?: { type: string 
   return eventEvalData(data, event)
 }
 
-const listenerDebouncers = new WeakMap<SchemaObject, Map<string, ReturnType<typeof createEventDebounce>>>()
+type ListenerDebouncer = {
+  signature: string
+  handler: ReturnType<typeof createEventDebounce>
+}
+
+const listenerDebouncers = new WeakMap<SchemaObject, Map<string, ListenerDebouncer>>()
+
+function debounceSignature(config: EventDebounceConfig): string {
+  return [
+    config.wait ?? '',
+    config.maxWait ?? '',
+    config.leading ?? '',
+    config.trailing ?? '',
+  ].join('|')
+}
 
 function listenerDebounce(schema: SchemaObject, eventName: string, config?: EventDebounceConfig) {
   if (!config) return undefined
@@ -300,18 +314,20 @@ function listenerDebounce(schema: SchemaObject, eventName: string, config?: Even
     handlers = new Map()
     listenerDebouncers.set(schema, handlers)
   }
-  let handler = handlers.get(eventName)
-  if (!handler) {
-    handler = createEventDebounce(config)
-    handlers.set(eventName, handler)
+  const signature = debounceSignature(config)
+  let entry = handlers.get(eventName)
+  if (!entry || entry.signature !== signature) {
+    entry?.handler.cancel()
+    entry = { signature, handler: createEventDebounce(config) }
+    handlers.set(eventName, entry)
   }
-  return handler
+  return entry.handler
 }
 
 export function cancelEventDebounce(schema: SchemaObject): void {
   const handlers = listenerDebouncers.get(schema)
   if (!handlers) return
-  for (const handler of handlers.values()) handler.cancel()
+  for (const entry of handlers.values()) entry.handler.cancel()
   listenerDebouncers.delete(schema)
 }
 

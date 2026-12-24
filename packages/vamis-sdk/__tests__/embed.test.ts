@@ -1,7 +1,7 @@
 import { defineComponent, h, nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { embed, normalizeEmbedSchema } from '../src/embed'
-import { IR_API_VERSION, registerRenderer, registerTheme, useEnv } from '@vamis/core'
+import { IR_API_VERSION, registerRenderer, registerTheme, useEnv, useScope, type Scope } from '@vamis/core'
 import 'vamis'
 
 const mounts: Array<ReturnType<typeof embed>> = []
@@ -1389,6 +1389,83 @@ describe('embed', () => {
     expect(tracker).toHaveBeenCalledWith({ eventType: 'change', eventData: { trackId: 'search', trackName: '搜索输入' } })
     await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(1))
     expect(notify).toHaveBeenCalledWith('info', 'ab', expect.any(Object))
+  })
+
+  it('cancels a pending listener debounce when unmounted', async () => {
+    const notify = vi.fn()
+    const { host, scoped } = mount({
+      type: 'page',
+      body: {
+        type: 'input-text',
+        name: 'keyword',
+        onEvent: {
+          change: {
+            debounce: { wait: 80 },
+            actions: [{ actionType: 'toast', args: { msg: '${keyword}' } }],
+          },
+        },
+      },
+    }, undefined, { notify })
+    await nextTick()
+    const input = host.querySelector('input[name="keyword"]') as HTMLInputElement
+    input.value = 'pending'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    scoped.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 120))
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('cancels a pending listener debounce when the schema is replaced', async () => {
+    const notify = vi.fn()
+    const { host, scoped } = mount({
+      type: 'page',
+      body: {
+        type: 'input-text',
+        name: 'keyword',
+        onEvent: {
+          change: {
+            debounce: { wait: 80 },
+            actions: [{ actionType: 'toast', args: { msg: '${keyword}' } }],
+          },
+        },
+      },
+    }, undefined, { notify })
+    await nextTick()
+    const input = host.querySelector('input[name="keyword"]') as HTMLInputElement
+    input.value = 'stale'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    scoped.updateSchema({ type: 'page', body: 'replaced' })
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 120))
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('disposes a renderer-owned Scope and its tracks on unmount', async () => {
+    const notify = vi.fn()
+    let captured: Scope | undefined
+    registerRenderer({
+      type: 'docs-scope-track-probe',
+      scope: 'self',
+      component: defineComponent({
+        props: { schema: { type: Object, required: true }, data: { type: Object, required: true } },
+        setup() {
+          captured = useScope().value
+          captured?.track('${value}', (value) => notify('info', String(value)), { wait: 20 })
+          return () => h('div', 'scope probe')
+        },
+      }),
+    })
+    const { scoped } = mount({
+      type: 'page',
+      data: { value: 1 },
+      body: { type: 'docs-scope-track-probe' },
+    }, undefined, { notify })
+    await nextTick()
+    expect(captured).toBeTruthy()
+    scoped.unmount()
+    captured?.set('value', 2)
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(notify).not.toHaveBeenCalled()
   })
 
   it('tracks link clicks as eventType url with href/blank/body', async () => {
