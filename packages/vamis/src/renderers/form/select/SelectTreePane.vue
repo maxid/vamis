@@ -9,8 +9,8 @@ import {
   walkOptions,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import TreeBranch from '../TreeBranch.vue'
 import { useTreeState } from '../useTreeState'
 

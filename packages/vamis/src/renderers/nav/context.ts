@@ -1,5 +1,5 @@
 import { inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import type { NavLink, ResolvedIcon, SchemaObject } from '@vamis/core'
+import type { NavLink, ResolvedIcon, SchemaObject } from '@maxid-open/vamis-core'
 
 export type NavMode = 'inline' | 'float' | 'panel' | 'horizontal'
 

@@ -8,9 +8,9 @@ import {
   useScoped,
   type RendererApi,
   type ScopedComponent,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { embed } from '../src/embed'
-import 'vamis'
+import '@maxid-open/vamis'
 
 const mounts: Array<ReturnType<typeof embed>> = []
 const registeredTypes: string[] = []

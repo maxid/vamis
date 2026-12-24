@@ -56,7 +56,7 @@ export {
   registerSchemaFieldDoc,
   registerSchemaTypeCatalog,
   publishRendererIntellisense,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 export type {
   ApiObject,
@@ -66,4 +66,4 @@ export type {
   RendererEnv,
   Direction,
   DirectionInput,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'

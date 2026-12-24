@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, toRef } from 'vue'
-import { filterTpl, useData, useScoped, type SchemaObject } from '@vamis/core'
+import { filterTpl, useData, useScoped, type SchemaObject } from '@maxid-open/vamis-core'
 import FormItem from '../FormItem.vue'
 import TreeBranch from './TreeBranch.vue'
 import TreeSearchBox from './TreeSearchBox.vue'

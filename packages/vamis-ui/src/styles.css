@@ -19268,7 +19268,7 @@ svg.icon-fail {
 }
 
 /* Amis Table-checkCell 的 Checkbox label 为 24×21（16px 方框 + 点击区/行高），
-   CRUD 手写表直接用 @vamis/ui Checkbox 时补同样外盒，行列高与列宽才对得上。 */
+   CRUD 手写表直接用 @maxid-open/vamis-ui Checkbox 时补同样外盒，行列高与列宽才对得上。 */
 .vamis-crud .vamis-crud-check {
   display: inline-flex;
   align-items: center;

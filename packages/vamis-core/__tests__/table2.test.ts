@@ -357,7 +357,7 @@ describe('table2 renderer pins Amis main-path markup', () => {
     expect(vue).not.toMatch(/<style[\s>]/)
     expect(vue).not.toContain('fetch(')
     expect(vue).not.toContain('cxd-')
-    // 皮肤在 @vamis/ui 的 styles.css，渲染器不带 <style>
+    // 皮肤在 @maxid-open/vamis-ui 的 styles.css，渲染器不带 <style>
     expect(ui).toContain('.vamis-table2 {')
     expect(ui).toContain('.vamis-table2-title')
     expect(ui).toContain('.vamis-table2-footer')

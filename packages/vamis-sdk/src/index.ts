@@ -1,4 +1,4 @@
-import 'vamis'
+import '@maxid-open/vamis'
 import './style.css'
 import {
   embed,
@@ -27,7 +27,7 @@ import {
   registerSchemaPropertyDoc,
   registerSchemaTypeCatalog,
   mountFormEditor,
-} from 'vamis'
+} from '@maxid-open/vamis'
 
 export {
   embed,

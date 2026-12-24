@@ -1,6 +1,6 @@
 {
-  "name": "@vamis/editor",
-  "version": "0.1.0",
+  "name": "@maxid-open/vamis-editor",
+  "version": "0.1.0-alpha.1",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -12,9 +12,9 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
-    "@vamis/core": "workspace:*",
-    "@vamis/ui": "workspace:*",
-    "vamis": "workspace:*",
+    "@maxid-open/vamis-core": "workspace:*",
+    "@maxid-open/vamis-ui": "workspace:*",
+    "@maxid-open/vamis": "workspace:*",
     "vue": "^3.5.22",
     "yaml": "^2.8.1"
   },

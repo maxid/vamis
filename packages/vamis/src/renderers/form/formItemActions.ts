@@ -1,5 +1,5 @@
 import { onBeforeUnmount } from 'vue'
-import { useScoped, type PlainObject, type ScopedComponent, type SchemaObject } from '@vamis/core'
+import { useScoped, type PlainObject, type ScopedComponent, type SchemaObject } from '@maxid-open/vamis-core'
 
 export interface FormItemComponentApiOptions {
   schema: () => SchemaObject

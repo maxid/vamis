@@ -41,7 +41,7 @@ import {
   useScoped,
   type FormHorizontal,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Button,
   Select,
@@ -54,7 +54,7 @@ import {
   TabsList,
   TabsTrigger,
   VamisIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import { provideComboUniqueHost, useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import NestedFormScope from '../../NestedFormScope.vue'

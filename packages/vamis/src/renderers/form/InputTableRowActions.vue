@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useEnv } from '@vamis/core'
-import { Button, VamisIcon } from '@vamis/ui'
+import { useEnv } from '@maxid-open/vamis-core'
+import { Button, VamisIcon } from '@maxid-open/vamis-ui'
 
 defineProps<{
   pending?: boolean

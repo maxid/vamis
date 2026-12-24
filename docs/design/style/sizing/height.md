@@ -36,7 +36,7 @@
 | `h-12` | `height: 3rem;` |
 | `h-14` | `height: 3.5rem;` |
 
-> 完整 97 个类名由 `@vamis/ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
+> 完整 97 个类名由 `@maxid-open/vamis-ui` helper 生成器维护；本设计只摘录前 14 个作契约样本。
 
 ## 3. 实现
 

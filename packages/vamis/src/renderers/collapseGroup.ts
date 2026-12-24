@@ -1,5 +1,5 @@
 import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import type { SchemaNode } from '@vamis/core'
+import type { SchemaNode } from '@maxid-open/vamis-core'
 
 export type CollapseGroupApi = {
   grouped: true

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { embed } from '../src/embed'
 import { setChartRuntimeLoader } from '../../vamis/src/renderers/chartRuntime'
 import { VAMIS_CHART_THEME } from '../../vamis/src/renderers/chartTheme'
-import 'vamis'
+import '@maxid-open/vamis'
 
 const chartState = vi.hoisted(() => ({
   instances: [] as any[],

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Checkbox } from '@vamis/ui'
+import { Checkbox } from '@maxid-open/vamis-ui'
 import {
   createVamisEvent,
   eventEvalData,
@@ -15,7 +15,7 @@ import {
   useScoped,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 

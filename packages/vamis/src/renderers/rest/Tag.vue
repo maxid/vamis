@@ -11,8 +11,8 @@ import {
   useScoped,
   type ResolvedIcon,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisClose, VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisClose, VamisIcon } from '@maxid-open/vamis-ui'
 import IconMark from '../IconMark.vue'
 import { readValue } from './format'
 

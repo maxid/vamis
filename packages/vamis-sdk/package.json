@@ -1,6 +1,6 @@
 {
-  "name": "@vamis/sdk",
-  "version": "0.1.0",
+  "name": "@maxid-open/vamis-sdk",
+  "version": "0.1.0-alpha.1",
   "type": "module",
   "description": "Vamis JS SDK：任意 HTML 用 vamis.embed 挂运行时",
   "license": "Apache-2.0",
@@ -18,11 +18,11 @@
     "compare": "node compare/run.mjs"
   },
   "dependencies": {
-    "@vamis/core": "workspace:*",
-    "@vamis/ui": "workspace:*",
+    "@maxid-open/vamis-core": "workspace:*",
+    "@maxid-open/vamis-ui": "workspace:*",
     "dayjs": "^1.11.18",
     "pinia": "^3.0.0",
-    "vamis": "workspace:*",
+    "@maxid-open/vamis": "workspace:*",
     "vue": "^3.5.22",
     "yaml": "^2.8.1"
   },

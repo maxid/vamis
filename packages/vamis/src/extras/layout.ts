@@ -1,4 +1,4 @@
-import { registerRenderer } from '@vamis/core'
+import { registerRenderer } from '@maxid-open/vamis-core'
 import App from '../renderers/layout/App.vue'
 import HBox from '../renderers/layout/HBox.vue'
 import VBox from '../renderers/layout/VBox.vue'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { Input, VamisIcon } from '@vamis/ui'
+import { Input, VamisIcon } from '@maxid-open/vamis-ui'
 import Field from './Field.vue'
 
 interface Member {

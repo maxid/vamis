@@ -47,19 +47,19 @@ alwaysApply: true
 ### 编辑器节点缓存要跟随 Schema 版本失效
 - 踩过：管理器提交后重建了 `Map<id, node>`，但 Vue 的选中计算只读 `activeId`，画布已经换新，属性面板仍拿旧节点；撤销后面板不回填，后续编辑还可能覆盖新值。
 - 稳定做法：从缓存取当前节点时同时读响应式 `state.version`（或直接把节点索引做成响应式），增删改、撤销、重做都递增版本。内部 `$$id` / `__editorPath` 只用于 DOM 关联，对外输出统一 `JSONPipeOut` 清理。真实浏览器要核「修改 → 撤销 → 重做后面板与画布一致」，不能只测管理器数据。
-- 触及：`@vamis/editor` `SchemaRenderer`
+- 触及：`@maxid-open/vamis-editor` `SchemaRenderer`
 - 规则：`packages/vamis-editor/src/VamisEditor.vue`；`packages/vamis-editor/src/manager.ts`
 
 ### 设计器源码按需打开，面板字段必须真实驱动画布
 - 踩过：把 Monaco 常驻右栏下方会挤压属性区并提前加载编辑器；Page 的区域复选若只写 `schema.regions`，运行时没有消费就成了假配置。
 - 稳定做法：组件 / 大纲、画布、属性 / 外观 / 事件各占独立工作区，源码用按需弹窗。新增面板字段先查运行时契约；`regions` 这类显隐要接到真实渲染，并用「修改 → 画布变化 → 撤销」验收，不只看输出 JSON。
-- 触及：`@vamis/editor` `page`
+- 触及：`@maxid-open/vamis-editor` `page`
 - 规则：`packages/vamis-editor/src/VamisEditor.vue`；`packages/vamis/src/renderers/Page.vue`
 
 ### 编辑器面板复用 SchemaRenderer，用 ValueHost 回写
 - 踩过：属性面板手写 Input / Select / Switch，和真实 Vamis 表单的行为、布局逐渐分叉；只在外层识别自定义控件时，嵌套 Collapse 里的控件仍会被运行时当未知类型。
-- 稳定做法：外壳用无 core 依赖的 `@vamis/ui`，属性面板用完整 `SchemaRenderer`。在面板宿主提供独立 env、`provideData` 和 `provideValueHost`，由宿主把字段变化回写当前编辑节点；`pipeIn` / 默认值进面板数据，`pipeOut` 在回写前执行。编辑器专用控件通过 `registerRenderer` 注册，使任意嵌套容器都能解析。
-- 触及：`@vamis/editor` `@vamis/ui`
+- 稳定做法：外壳用无 core 依赖的 `@maxid-open/vamis-ui`，属性面板用完整 `SchemaRenderer`。在面板宿主提供独立 env、`provideData` 和 `provideValueHost`，由宿主把字段变化回写当前编辑节点；`pipeIn` / 默认值进面板数据，`pipeOut` 在回写前执行。编辑器专用控件通过 `registerRenderer` 注册，使任意嵌套容器都能解析。
+- 触及：`@maxid-open/vamis-editor` `@maxid-open/vamis-ui`
 - 规则：`packages/vamis-editor/src/SchemaControls.vue`；`packages/vamis-editor/src/EventEditorRenderer.vue`
 
 ### 动作控制流共享事件数据，广播总线按根实例隔离
@@ -101,12 +101,12 @@ alwaysApply: true
 ### 已注册 ≠ 已完成
 - 踩过：`registerRenderer` 有调用就标完成；`page` 因 `pullRefresh` 未接从 100% 打回进行中。
 - 稳定做法：组件 + 文档必须对标或超越 Amis 属性/事件/动作/章节，缺一不得 100%。被 D1–D8 挡住时进度可升、状态保持「进行中」，原因写决策号。进度数字只按「逐章节两站核过」算：`table` 对照 33/33 时标 99%，被用户打回，实际还缺十几项。对照条数全过不能当百分比。**80% 同样**：只写「文档主路径已对齐 + 缺 themeCss」的布局壳 / 包装器不得进 80（2026-11-16 把 flex/grid/web-component/amis 等从 80–90 打回 40–70）。侧栏着色跟档位：≥80 才 info。**`themeCss` 不是每个 type 的专属缺口**：它是编辑器 CustomStyle / FormItem 工厂 HOC，Amis 6.13 的 InputNumber 属性表根本没列。Select / Transfer 已 100% 且同样没接这条管道。双站核完、对照 P0 0 的表单项不要停在 92% 干等全局皮肤 API。
-- 触及：`page` `container` `table` `flex` `grid` `web-component` `amis` `input-number` `@vamis/editor`（管理器 API 可用不代表工作区 / 面板 / 交互已对齐）
+- 触及：`page` `container` `table` `flex` `grid` `web-component` `amis` `input-number` `@maxid-open/vamis-editor`（管理器 API 可用不代表工作区 / 面板 / 交互已对齐）
 - 规则：组件 P0 TODO「实现标准」；`.cursor/rules/update-progress.mdc`
 
 ### 文档移动预览 iframe 不要打进站点壳 CSS
 - 踩过：`preview-frame-main` 引 playground `style.css`，每个示例 iframe 解析约 1.26MB（文档 prose、手机外框、`@source` 全站 md）。对照 https://mobile.ant.design/ 会显得极慢：那边是移动站本身 / 单组件 demo，不是 N 份完整文档 CSS。
-- 稳定做法：iframe 只引 `preview-frame.css`（`@vamis/ui` + 页槽）。helper 已在 `@vamis/ui`，不要 `@source website md`。手机外框留在父页 `style.css`。生产 mock 动态 import。不要另打一份 mobile SDK。
+- 稳定做法：iframe 只引 `preview-frame.css`（`@maxid-open/vamis-ui` + 页槽）。helper 已在 `@maxid-open/vamis-ui`，不要 `@source website md`。手机外框留在父页 `style.css`。生产 mock 动态 import。不要另打一份 mobile SDK。
 - 触及：文档移动预览
 - 规则：`.cursor/rules/site.mdc`；`playground/src/preview-frame.css`
 
@@ -256,7 +256,7 @@ alwaysApply: true
 
 ### 对标文档要改写成 Vamis，不要整节粘贴
 - 踩过：格式校验整节 splice Amis `formitem.md`，把 `2.2.0` / `1.4.0`、`github.com/baidu/amis`、「amis 会有默认的报错信息」带进 Vamis 文档。Vamis 没有 Amis 的版本线，也不是 Amis 仓库。
-- 稳定做法：先读两边 markdown 对比差什么。业务、示例、规则说明对齐；产品版本列、Amis GitHub、产品自称改写成 Vamis（locale 链 `@vamis/core` 的 `validateLocaleZh`）。没有对应版本就删列，不要空着或填 Amis 号。`rewriteProse` 还要清 `> 1.1.6 版本`、`> since 1.1.6`、行内 `(3.6.0 及以上版本)`，不要只匹配「及以上版本」独占一行。围栏里的「版本号」字段名和「Mini 版本」功能名留下。Amis 旧示例里的 `type: text` 在 6.13 已不是注册 type（Amis 渲染不出来），改写时换 `input-text`，不要照抄旧别名。
+- 稳定做法：先读两边 markdown 对比差什么。业务、示例、规则说明对齐；产品版本列、Amis GitHub、产品自称改写成 Vamis（locale 链 `@maxid-open/vamis-core` 的 `validateLocaleZh`）。没有对应版本就删列，不要空着或填 Amis 号。`rewriteProse` 还要清 `> 1.1.6 版本`、`> since 1.1.6`、行内 `(3.6.0 及以上版本)`，不要只匹配「及以上版本」独占一行。围栏里的「版本号」字段名和「Mini 版本」功能名留下。Amis 旧示例里的 `type: text` 在 6.13 已不是注册 type（Amis 渲染不出来），改写时换 `input-text`，不要照抄旧别名。
 - 触及：FormItem `input-image` `form` `input-tree` `tree-select`
 - 规则：`.cursor/rules/site.mdc`；`website/scripts/rewrite-amis-doc.mjs`
 
@@ -641,7 +641,7 @@ alwaysApply: true
 - 规则：`.cursor/rules/component.mdc`
 
 ### Switch 是 44×20 轨道 + 原生 checkbox，不要 shadcn Switch 皮
-- 踩过：旧 `switch` 直接套 `@vamis/ui` 的 shadcn Switch（约 18×32、无 onText/offText、无 option），`trueValue` 被 `!!value` 盖掉，对照连值都对不上。
+- 踩过：旧 `switch` 直接套 `@maxid-open/vamis-ui` 的 shadcn Switch（约 18×32、无 onText/offText、无 option），`trueValue` 被 `!!value` 盖掉，对照连值都对不上。
 - 稳定做法：`label` 当轨道 + 原生 checkbox（a11y），`--switch-*` 转写 Amis `_switch.scss`：44×20 / 16 滑块 + 2px 边 / 30 圆角 / 12-700 白字；sm 28×16 / 12 滑块。`:focus-visible` 用共享 focus ring 画在轨道，不能只让隐藏 input 获得焦点而无视觉反馈。`trueValue` / `falseValue` 复用 checkbox helpers（宽松相等，默认 true/false）；`onText` / `offText` 分字符串、只有 icon 的对象、SchemaCollection 三路；`loading` / `loadingOn` 期间不可操作，转圈画在滑块位。`option` 是开关右侧说明，不是 FormItem label。
 - 触及：`switch`
 - 规则：`.cursor/rules/component.mdc`；`packages/vamis-ui/src/styles.css`
@@ -1019,13 +1019,13 @@ alwaysApply: true
 
 ### 图标走 resolveIcon，字形走字体
 - 踩过：用 `/` 判断 URL（Amis 看 `.`）；CSS mask 给每个 `fa-*` 画一套；`fa fa-plus` 再叠 `vendor: fa`；未写 `label` 补了「按钮」。
-- 稳定做法：`<svg` → 内联；含 `.` → `<img>`；否则 `<i class>`。完整 `fa fa-*` 不要再加前缀。空 label 有 icon 就只画图标。FA 从 `@vamis/ui/fontawesome.css` 进 `sdk.css`，不要 `@import` 进走 Tailwind 的 `styles.css`（woff 会变 base64）。
+- 稳定做法：`<svg` → 内联；含 `.` → `<img>`；否则 `<i class>`。完整 `fa fa-*` 不要再加前缀。空 label 有 icon 就只画图标。FA 从 `@maxid-open/vamis-ui/fontawesome.css` 进 `sdk.css`，不要 `@import` 进走 Tailwind 的 `styles.css`（woff 会变 base64）。
 - 触及：`action` `button` `icon` `avatar` `nav` `breadcrumb` `dropdown-button` `card` `cards`
 - 规则：`.cursor/rules/style.mdc`
 
 ### chrome 图标只有一个登记表，不要在渲染器里内联 svg 或用字符
 - 踩过：同一个勾 / 叉 / 翻页箭头在 24 个渲染器里各抄一份 `<svg>`，另有 8 个文件拿 `×` `›` `▾` `+` 当图标（吃宿主字族，粗细和基线不稳），再加 lucide，四套并存。改一个字形要找十几处。
-- 稳定做法：静态 chrome 图标走 `<VamisIcon name>`，字形登记在 `@vamis/ui` 的 `vamis-icons.ts`（已合并 amis-r `amis-ui/src/icons/*.svg` 全部 103 个，加 Vamis 专用项共 115；沿用上游名字）。有展开 / 动画 / 两态的才写专用 `Vamis*` 组件。渲染器里的 `<svg>` 只留数据图形（进度环、迷你图、二维码、形状）。`VamisIcon` 根是裸 `<svg>`，没有 `.vamis-icon` class；尺寸选择器必须打在宿主 `svg` 上并给宽高（`1em` 或 px），不要写成 `.vamis-icon`。`font-size: 0` + 固定盒的热区里放 SVG 时，SVG 自己要有宽高，不要靠 `1em`。树箭头用 `down-arrow-bold`（折叠 -90°），节点按 folder/file 选图标，不要用通用 caret 或漏掉节点图标。
+- 稳定做法：静态 chrome 图标走 `<VamisIcon name>`，字形登记在 `@maxid-open/vamis-ui` 的 `vamis-icons.ts`（已合并 amis-r `amis-ui/src/icons/*.svg` 全部 103 个，加 Vamis 专用项共 115；沿用上游名字）。有展开 / 动画 / 两态的才写专用 `Vamis*` 组件。渲染器里的 `<svg>` 只留数据图形（进度环、迷你图、二维码、形状）。`VamisIcon` 根是裸 `<svg>`，没有 `.vamis-icon` class；尺寸选择器必须打在宿主 `svg` 上并给宽高（`1em` 或 px），不要写成 `.vamis-icon`。`font-size: 0` + 固定盒的热区里放 SVG 时，SVG 自己要有宽高，不要靠 `1em`。树箭头用 `down-arrow-bold`（折叠 -90°），节点按 folder/file 选图标，不要用通用 caret 或漏掉节点图标。
 - 触及：`select` `pagination` `input-number` `cards` `card` `tabs` `input-file` `input-image` `image` `checkbox` `radio` `input-date` `input-date-range` `tag` `remark` `table2` `carousel` `input-tag` `transfer` `nested-select` `toast` `alert` `wizard` `audio` `crud` `input-tree` `tree-select`
 - 规则：`.cursor/rules/style.mdc`「图标」；`packages/vamis-core/__tests__/style-system.test.ts`
 
@@ -1134,7 +1134,7 @@ alwaysApply: true
 
 ### 模板里的 Tailwind 字号 / 语义色是皮肤，不要当默认
 - 踩过：`Transfer` / `Picker` / `CRUD` / `Table2` 用 `text-sm` / `text-xs` / `text-muted-foreground` 当默认样子。`text-sm` 行高 20，不是根上 14 / 1.5；`text-muted-foreground` 也不落在 Amis 的灰阶角色上。`Table2` 表头还用 `color-mix` + `--muted-foreground` 做成第三套，和表格原语的 fill-10 / 14px 正文色对不上。
-- 稳定做法：默认字号、字色、底色写 `.vamis-xxx` + 标尺 / 组件 token。占位走 `--control-placeholder` / `--text-muted`，标题走 `--text-secondary`，正文走 `--text-color`。表头一律 `--table-thead-bg` / `--table-thead-font-size` / `--text-color`，不要 `color-mix`。lucide 关闭 / 播放也换 `VamisIcon`，不要再从 `@vamis/ui` 转出 lucide。
+- 稳定做法：默认字号、字色、底色写 `.vamis-xxx` + 标尺 / 组件 token。占位走 `--control-placeholder` / `--text-muted`，标题走 `--text-secondary`，正文走 `--text-color`。表头一律 `--table-thead-bg` / `--table-thead-font-size` / `--text-color`，不要 `color-mix`。lucide 关闭 / 播放也换 `VamisIcon`，不要再从 `@maxid-open/vamis-ui` 转出 lucide。
 - 触及：`transfer` `picker` `input-range` `table2` `crud` `select` `audio` `toast` `alert` `wizard` `tasks` `timeline` `app` `carousel` `breadcrumb` `json` `nested-select` `steps` `page` `anchor-nav` `property` `markdown` `static` `nav` `form` `grid-nav` `log` `fieldset` `input-rating` `input-rich-text` `input-month-range` `barcode` `qrcode` `formitem` `tree-select` `collapse` `editor` `iframe` `input-sub-form` `chart` `images` `progress` `status` `operation` `sparkline` `video` `chained-select` `condition-builder` `input-time-range` `input-tree` `json-schema` `input-tag` `matrix-checkboxes` `radios` `collapse-group` `mapping` `dialog` `drawer` `diff-editor` `input-color` `input-signature` `shape`
 - 规则：`.cursor/rules/style.mdc`「标尺」；`docs/superpowers/specs/2026-11-15-vamis-style-standard.md`
 
@@ -1145,8 +1145,8 @@ alwaysApply: true
 - 规则：`.cursor/rules/style.mdc`「标尺」；`packages/vamis-ui/src/ui/table/`；`style-system.test.ts`
 
 ### 包分工先对 Amis 三层，再判「放错了」
-- 踩过：看到 `renderers/table/` 下一堆子件，直觉是「UI 的东西该进 `@vamis/ui`」；又看到 `styles.css` 8000 多行全是 `.vamis-xxx`，直觉是「渲染器皮肤堆在 ui 里越界」。对着 Amis 一核两个都不对：`amis` 渲染器包零样式文件、零 SVG，SCSS 和图标全在 `amis-ui`；`Table/TableCell.tsx` 这类读 schema 的子件留在渲染器包。真正的偏差是 16 个渲染器自带 `<style>`（CSS 两个家）、纯 SVG 图标放在渲染器目录、ui 留着没人用的 shadcn 导出（`sonner` / `Tooltip` / `Separator`）和一份与 core 重复的 `resolveCssVars`。
-- 稳定做法：判断放哪先问「要不要读 schema / data / env」。要 → 渲染器包（带 env 的共享浮层件在 `src/overlay/`）；纯 SVG、无状态原语、CSS → ui。`@vamis/ui` 不依赖 `@vamis/core`，这是和 Amis 唯一的差别。渲染器不写 `<style>`（16 个存量已全部迁进 `styles.css`）。ui 的导出零引用就删，不要「先备着」。把 `scoped` 样式迁成全局时：属性选择器要补宿主前缀（`Grid` 的 `[data-col]` 会漏到表格的 `<col data-col>`）；`:deep()` / `:slotted()` 展开成后代选择器；读 `.vue` 源码断言 CSS 的单测改读 `styles.css` 对应那一段。
+- 踩过：看到 `renderers/table/` 下一堆子件，直觉是「UI 的东西该进 `@maxid-open/vamis-ui`」；又看到 `styles.css` 8000 多行全是 `.vamis-xxx`，直觉是「渲染器皮肤堆在 ui 里越界」。对着 Amis 一核两个都不对：`amis` 渲染器包零样式文件、零 SVG，SCSS 和图标全在 `amis-ui`；`Table/TableCell.tsx` 这类读 schema 的子件留在渲染器包。真正的偏差是 16 个渲染器自带 `<style>`（CSS 两个家）、纯 SVG 图标放在渲染器目录、ui 留着没人用的 shadcn 导出（`sonner` / `Tooltip` / `Separator`）和一份与 core 重复的 `resolveCssVars`。
+- 稳定做法：判断放哪先问「要不要读 schema / data / env」。要 → 渲染器包（带 env 的共享浮层件在 `src/overlay/`）；纯 SVG、无状态原语、CSS → ui。`@maxid-open/vamis-ui` 不依赖 `@maxid-open/vamis-core`，这是和 Amis 唯一的差别。渲染器不写 `<style>`（16 个存量已全部迁进 `styles.css`）。ui 的导出零引用就删，不要「先备着」。把 `scoped` 样式迁成全局时：属性选择器要补宿主前缀（`Grid` 的 `[data-col]` 会漏到表格的 `<col data-col>`）；`:deep()` / `:slotted()` 展开成后代选择器；读 `.vue` 源码断言 CSS 的单测改读 `styles.css` 对应那一段。
 - 触及：`table` `grid` `card` `pagination` `calendar` 包结构
 - 规则：`.cursor/rules/packages.mdc`；`packages/vamis-core/__tests__/package-boundary.test.ts`
 
@@ -1812,7 +1812,7 @@ alwaysApply: true
 
 ### List 的选择态是组件本地态；itemAction 用 runAction
 - 踩过：selectable 时点整行就勾选；itemClick toast 要 `${event.data.item.index}` 才对得上 Amis。带 `id` 的动作示例对照先按 `#id` 命中 Vamis `.vamis-node`，Amis 没有 → rendered/value 假红。行内 Action 的 `.vamis-node.w-full` 把 float 动作条拉成整行，点行 / 勾选 / itemAction / itemClick 都被挡住；itemAction 弹层还要传 `overlay`。
-- 稳定做法：行点击用 `@click.capture`（内层 `SchemaRenderer` 的 host click 会抢冒泡）；先拦真正的控件/按钮（对齐 `isClickOnInput`）；有 `onEvent.itemClick` 就不走 `itemAction`；`runAction` / `runOnEvent` 带上 `overlay`。勾选复用 `@vamis/ui` Checkbox / `.vamis-radio-dot`（与 Table2 同一套），未写 `checkOnItemClick: false` 时点行也可勾。动作条 `.vamis-node` 必须 `width: auto`，行 `display: flex; align-items: center`。对照把 `list` 放进 `TREE_LAYOUT`；`table` 同理（动作表示例给表格写了 `id`，只有 Vamis 包装层带 `#id`）。
+- 稳定做法：行点击用 `@click.capture`（内层 `SchemaRenderer` 的 host click 会抢冒泡）；先拦真正的控件/按钮（对齐 `isClickOnInput`）；有 `onEvent.itemClick` 就不走 `itemAction`；`runAction` / `runOnEvent` 带上 `overlay`。勾选复用 `@maxid-open/vamis-ui` Checkbox / `.vamis-radio-dot`（与 Table2 同一套），未写 `checkOnItemClick: false` 时点行也可勾。动作条 `.vamis-node` 必须 `width: auto`，行 `display: flex; align-items: center`。对照把 `list` 放进 `TREE_LAYOUT`；`table` 同理（动作表示例给表格写了 `id`，只有 Vamis 包装层带 `#id`）。
 - 触及：`list` `list-item` `table2` `table`
 - 规则：Amis `List.tsx` handleClick / itemAction 互斥；`packages/vamis-sdk/embed-case.html`
 
@@ -1836,7 +1836,7 @@ alwaysApply: true
 
 ### 组件滚动条显式保留是 Vamis 优化项
 - 踩过：Amis 没有主动隐藏滚动条；问题是 macOS overlay scrollbar 在无交互时自动淡出，内容溢出后用户看不出列表、表格、树还能滚。只写 `scrollbar-color` / `::-webkit-scrollbar` / `scrollbar-gutter` 仍不能保证 WebKit 常显。
-- 稳定做法：用 `@vamis/ui` 的 `VamisScrollbar` 读取真实 `scrollHeight / clientHeight / scrollTop`，只有实际溢出才显示应用层 thumb；监听 scroll、ResizeObserver 和子树 MutationObserver，滚动宿主隐藏系统条，thumb 支持轨道点击与拖拽。`:root` 只保留 `--scrollbar-*` 尺寸 / 颜色；出现与否不能靠原生 overlay 虚线上报。
+- 稳定做法：用 `@maxid-open/vamis-ui` 的 `VamisScrollbar` 读取真实 `scrollHeight / clientHeight / scrollTop`，只有实际溢出才显示应用层 thumb；监听 scroll、ResizeObserver 和子树 MutationObserver，滚动宿主隐藏系统条，thumb 支持轨道点击与拖拽。`:root` 只保留 `--scrollbar-*` 尺寸 / 颜色；出现与否不能靠原生 overlay 虚线上报。
 - 触及：`transfer` list / table / tree；其他组件扩展时复用 `VamisScrollbar` 并逐宿主核盒宽、虚拟列表和深浅主题。
 - 规则：`packages/vamis-ui/src/ui/scrollbar/VamisScrollbar.vue`；Amis 本身未隐藏，此项归 Vamis 可用性优化
 
@@ -1994,7 +1994,7 @@ alwaysApply: true
 
 ### 图片裁剪用 cropperjs 1.x，不要 cropperjs 2
 - 踩过：Amis `react-cropper` 2.1.8 包的是 cropperjs 1.x（`rotate` / `getCroppedCanvas`）；cropperjs 2 是另一套 API。
-- 稳定做法：`vamis` 依赖 `cropperjs@1.6.2`，Vue 包装 `ImageCropper.vue` 动态 `import('cropperjs')` + `cropperjs/dist/cropper.css`，不要再引 react-cropper。工具栏尺寸打在 `.vamis-image-control__crop-tool svg`（`VamisIcon` 是裸 svg，没有 `.vamis-icon`）。
+- 稳定做法：`@maxid-open/vamis` 依赖 `cropperjs@1.6.2`，Vue 包装 `ImageCropper.vue` 动态 `import('cropperjs')` + `cropperjs/dist/cropper.css`，不要再引 react-cropper。工具栏尺寸打在 `.vamis-image-control__crop-tool svg`（`VamisIcon` 是裸 svg，没有 `.vamis-icon`）。
 - 触及：`input-image`
 - 规则：本文；`packages/vamis/src/renderers/form/ImageCropper.vue`
 

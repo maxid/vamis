@@ -1,8 +1,8 @@
 import { defineComponent, h, nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { embed, normalizeEmbedSchema } from '../src/embed'
-import { IR_API_VERSION, registerRenderer, registerTheme, useEnv, useScope, type Scope } from '@vamis/core'
-import 'vamis'
+import { IR_API_VERSION, registerRenderer, registerTheme, useEnv, useScope, type Scope } from '@maxid-open/vamis-core'
+import '@maxid-open/vamis'
 
 const mounts: Array<ReturnType<typeof embed>> = []
 

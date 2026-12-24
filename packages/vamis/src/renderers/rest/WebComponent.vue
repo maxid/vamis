@@ -8,7 +8,7 @@ import {
   webComponentProps,
   webComponentTag,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 
 defineOptions({ inheritAttrs: false })

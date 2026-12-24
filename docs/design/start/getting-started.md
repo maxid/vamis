@@ -10,7 +10,7 @@
 
 1. **最短路径**：一屏内完成；不先讲架构。
 2. **双入口**：Vue 为主，JS SDK 链到 sdk 页。
-3. **样式必需**：`@vamis/ui/styles.css` 不能省略。
+3. **样式必需**：`@maxid-open/vamis-ui/styles.css` 不能省略。
 4. **作者态**：JSON 主例，YAML 对照；IR 只给信封。
 5. **失败态**：缺样式、未注册 type、接口 404 排查。
 6. **版本**：不承诺未发布 npm/CDN。

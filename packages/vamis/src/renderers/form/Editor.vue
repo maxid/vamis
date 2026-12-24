@@ -9,7 +9,7 @@ import {
   useOverlayOwner,
   useRendererApi,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import { useFormItemComponentApi } from './formItemActions'

@@ -12,7 +12,7 @@ import {
   resolveClassName,
   useData,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import Image from './Image.vue'
 
 const props = defineProps<{ schema: SchemaObject; data?: Record<string, any> }>()

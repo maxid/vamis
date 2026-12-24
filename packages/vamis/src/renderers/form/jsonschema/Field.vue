@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Input, VamisSwitch } from '@vamis/ui'
+import { Input, VamisSwitch } from '@maxid-open/vamis-ui'
 import ObjectField from './ObjectField.vue'
 import ArrayField from './ArrayField.vue'
 

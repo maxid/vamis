@@ -1,4 +1,4 @@
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import { toPageYaml } from './page'
 import type { CatalogGroup, CatalogLeaf, ComponentDef, ComponentRole } from './types'
 

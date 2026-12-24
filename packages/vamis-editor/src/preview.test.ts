@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import { injectRegionPlaceholders, placeholderParentPath, stripEditorPlaceholders } from './preview'
 import type { EditorNode } from './manager'
 import type { RendererInfo } from './plugin'

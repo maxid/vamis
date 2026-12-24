@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { eachResolvedValue, evalTemplate, tplMaxLine, tplPlainPlaceholder, tplPlainText, tplPlainValue, tplWrapperTag, type SchemaObject } from '@vamis/core'
+import { eachResolvedValue, evalTemplate, tplMaxLine, tplPlainPlaceholder, tplPlainText, tplPlainValue, tplWrapperTag, type SchemaObject } from '@maxid-open/vamis-core'
 import PopOverHost from './PopOverHost.vue'
 import BadgeHost from './BadgeHost.vue'
 

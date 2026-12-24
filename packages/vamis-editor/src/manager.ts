@@ -16,7 +16,7 @@ import {
   setByPathCopy,
   type RendererConfig,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   BasePlugin,
   createEvent,

@@ -1,4 +1,4 @@
-import { formatSchemaAs, parseSchemaText } from '@vamis/core'
+import { formatSchemaAs, parseSchemaText } from '@maxid-open/vamis-core'
 
 /** Amis ```schema: scope="body|page|form|form-item"``` 包装。文档片段不是完整 page 时，套一层再交给运行时。 */
 

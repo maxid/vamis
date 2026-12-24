@@ -7,8 +7,8 @@ import {
   useEnv,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
-import { Checkbox } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Checkbox } from '@maxid-open/vamis-ui'
 import SelectChainedPane from './SelectChainedPane.vue'
 import SelectTablePane from './SelectTablePane.vue'
 import SelectTreePane from './SelectTreePane.vue'

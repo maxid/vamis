@@ -6,7 +6,7 @@ import {
   VamisClose,
   VamisIcon,
   VamisScrollbar,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   createVamisEvent,
@@ -26,7 +26,7 @@ import {
   useScoped,
   walkOptions,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import Pagination from '../Pagination.vue'

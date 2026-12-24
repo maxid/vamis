@@ -64,7 +64,7 @@ Amis 语义差异请用「Amis 语义差异」模板，附 Amis 文档链接或�
 
 ## 许可
 
-贡献即同意按 Apache-2.0 授权（`@vamis/formula` 为 MIT）。不需要签 CLA。
+贡献即同意按 Apache-2.0 授权（`@maxid-open/vamis-formula` 为 MIT）。不需要签 CLA。
 
 ## 沟通
 

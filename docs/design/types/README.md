@@ -39,7 +39,7 @@ Types 是作者/扩展者的**契约层**：API、ClassName、Definitions、Sche
 ## 3. 实现与数据流
 
 - [requestApi](../../../packages/vamis-core/src/utils/api.ts)：API 管线与 `env.fetcher`。
-- [resolveClassName](../../../packages/vamis-core/src)：class 解析；样式 helper 在 `@vamis-ui`。
+- [resolveClassName](../../../packages/vamis-core/src)：class 解析；样式 helper 在 `@maxid-open-ui`。
 - [SchemaRenderer](../../../packages/vamis-core/src/SchemaRenderer.vue)：SchemaNode 分派。
 - [类型源](../../../website/src/types)：4 篇 + `website/nav.mjs` 的 `typeNav`。
 

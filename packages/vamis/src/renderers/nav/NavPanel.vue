@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { NavLink } from '@vamis/core'
+import type { NavLink } from '@maxid-open/vamis-core'
 import { useNavContext } from './context'
 import NavIcon from './NavGlyph.vue'
 

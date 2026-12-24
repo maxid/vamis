@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { VamisClose, VamisIcon } from '@vamis/ui'
+import { VamisClose, VamisIcon } from '@maxid-open/vamis-ui'
 import {
   asArray,
   collectFormItems,
@@ -16,7 +16,7 @@ import {
   useScope,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import { consumeSortableDrag, useSortableDrag } from '../useSortable'

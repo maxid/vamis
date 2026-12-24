@@ -4,7 +4,7 @@ import {
   optionValuesEqual,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import TreeBranch from '../TreeBranch.vue'
 import { useTreeState } from '../useTreeState'
 

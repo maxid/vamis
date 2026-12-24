@@ -18,9 +18,9 @@ import {
   useEnv,
   useScope,
   useValueHost,
-} from '@vamis/core'
-import type { FieldValueOverride, FormHorizontal, NodeState, SchemaObject } from '@vamis/core'
-import type { ChangeReason, PlainObject } from '@vamis/core'
+} from '@maxid-open/vamis-core'
+import type { FieldValueOverride, FormHorizontal, NodeState, SchemaObject } from '@maxid-open/vamis-core'
+import type { ChangeReason, PlainObject } from '@maxid-open/vamis-core'
 
 export interface FormContext {
   store: NodeState

@@ -19,7 +19,7 @@ import {
   useData,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import BadgeHost from './BadgeHost.vue'
 
 const props = defineProps<{

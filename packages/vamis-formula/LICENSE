@@ -1,4 +1,4 @@
-@vamis/formula contains two layers of copyright.
+@maxid-open/vamis-formula contains two layers of copyright.
 
 1. Lexer / parser / evaluator / filters / builtin functions
    were copied from amis-formula 6.13.0

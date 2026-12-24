@@ -14,7 +14,7 @@ import {
   type PlainObject,
   type SchemaApi,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import CopyableHost from '../CopyableHost.vue'
 import FormItem from '../FormItem.vue'

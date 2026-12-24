@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue"
 import type { BadgeVariants } from "."
 import { reactiveOmit } from "@vueuse/core"
 import { Primitive } from "reka-ui"
-import { cn } from "@vamis/ui/lib/utils"
+import { cn } from "@maxid-open/vamis-ui/lib/utils"
 import { badgeVariants } from "."
 
 const props = defineProps<PrimitiveProps & {

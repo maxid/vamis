@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()

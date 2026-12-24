@@ -1,6 +1,6 @@
 {
-  "name": "@vamis/core",
-  "version": "0.1.0",
+  "name": "@maxid-open/vamis-core",
+  "version": "0.1.0-alpha.1",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -12,7 +12,7 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
-    "@vamis/formula": "workspace:*",
+    "@maxid-open/vamis-formula": "workspace:*",
     "dayjs": "^1.11.18",
     "pinia": "^3.0.0",
     "vue": "^3.5.22",

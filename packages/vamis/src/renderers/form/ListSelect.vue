@@ -10,7 +10,7 @@ import {
   useData,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useOptionsControl } from '../../optionsControl'
 import { useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'

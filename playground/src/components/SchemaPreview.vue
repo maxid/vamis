@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { VamisRoot, LazyComponent, parseSchemaText } from 'vamis'
-import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@vamis/ui'
+import { VamisRoot, LazyComponent, parseSchemaText } from '@maxid-open/vamis'
+import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@maxid-open/vamis-ui'
 import { applySchemaScope, scopeAuthoringText } from '../docs/schema-scope'
 import { withBase } from '../docs/base'
 import { docViewport } from '../docs/doc-viewport'

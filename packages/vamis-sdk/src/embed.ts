@@ -12,10 +12,10 @@ import {
   type PlainObject,
   type RendererConfig,
   type RendererEnv,
-} from 'vamis'
-import type { ActionSchema, ScopedContext } from '@vamis/core'
+} from '@maxid-open/vamis'
+import type { ActionSchema, ScopedContext } from '@maxid-open/vamis-core'
 
-export type { DirectionInput } from 'vamis'
+export type { DirectionInput } from '@maxid-open/vamis'
 
 export type EmbedProps = {
   data?: PlainObject

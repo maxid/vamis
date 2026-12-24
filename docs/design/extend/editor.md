@@ -4,7 +4,7 @@
 
 ## 0. 设计结论
 
-编辑器按 Amis Editor 的插件协议主路径增量实现：**schema 是唯一真源**，面板只读写 schema 字段；外壳复用独立 `@vamis/ui`，属性 / 外观 / 事件面板由 Vamis `SchemaRenderer` 自驱。完整内置面板库与插件市场不冒充已复刻。
+编辑器按 Amis Editor 的插件协议主路径增量实现：**schema 是唯一真源**，面板只读写 schema 字段；外壳复用独立 `@maxid-open/vamis-ui`，属性 / 外观 / 事件面板由 Vamis `SchemaRenderer` 自驱。完整内置面板库与插件市场不冒充已复刻。
 
 ## 1. 边界与优先级
 
@@ -12,7 +12,7 @@
 2. **字段名**：与 Amis 一致；不发明平行配置。
 3. **点选/拖拽**：画布选中同步树/属性；拖拽改层级；空区域占位可点击选中父节点、可接收拖入。
 4. **YAML/JSON**：运行时二者同源；源码弹窗 YAML / JSON 双 Tab 实时同步。
-5. **包边界**：`@vamis/editor` 依赖 core / ui / vamis；`@vamis/ui` 仍不依赖任何 workspace 包；编辑器外壳与样式只在 editor 包。
+5. **包边界**：`@maxid-open/vamis-editor` 依赖 core / ui / vamis；`@maxid-open/vamis-ui` 仍不依赖任何 workspace 包；编辑器外壳与样式只在 editor 包。
 6. **未实现**：插件市场、协作、完整撤销栈、代码生成、完整内置面板库。
 
 ## 2. 本刀实现
@@ -31,7 +31,7 @@
 | 外壳 | shadcn 壳层；左面板 48 + 260、右 280，可拖 | `WidthDraggableBtn.tsx` 最小 260；`_leftPanel.scss` 308；`_rightPanel.scss` 280 / max 600 |
 | CRUD 面板层级 | 外层「属性 / 外观 / 事件」；属性页分组「常规 / 操作列 / 接口 / 其他」 | `plugin/CRUD.tsx` 为「常规 / 接口 / 外观 / 事件 / 其他」；Vamis 外层三页是现有工作区架构 |
 | 事件动作编辑 | 行内卡片 + 参数表单 | `renderer/event-control/index.tsx` / `action-config-dialog.tsx` 弹窗式；未逐项复刻 |
-| 移动 iframe 浮层 | 主内容隔离；`@vamis/ui` Dialog/Sheet 仍 Teleport 到宿主文档 | `component/IFramePreview.tsx` 在 iframe 文档内挂载；Vamis 只透传 `env.getModalContainer` 给 Vamis 浮层 |
+| 移动 iframe 浮层 | 主内容隔离；`@maxid-open/vamis-ui` Dialog/Sheet 仍 Teleport 到宿主文档 | `component/IFramePreview.tsx` 在 iframe 文档内挂载；Vamis 只透传 `env.getModalContainer` 给 Vamis 浮层 |
 | 画布尺寸 | 画布宽/高拖拽与自适应重置（Vamis 扩展） | Amis 只有左右面板宽度拖拽，无画布尺寸拖拽 |
 | 移动壳高度 | 395×812 固定外框 | `scss/editor.scss` `.ae-Preview-body.is-mobile` 随预览区高度伸缩 |
 | 面板覆盖 | Form / CRUD 只列运行时已消费且控件可表达的字段 | Amis 完整面板库含 API 配置弹层、`themeCss` 可视化等 |

@@ -6,7 +6,7 @@ outline: deep
 # Icon 图标
 
 ::: info 实现进度 96% · 进行中
-文档主路径已对齐：名称默认 FA v4、URL、内联 SVG、`vendor` 空给 FA5/6、颜色/字号、click / mouseenter / mouseleave。2026-12-24 补齐 Amis 6.13.0 的 `registerIcon` 组件表（107 个名字 → `@vamis/ui` 的 103 份同源 SVG）、Amis `iconfont` 字体与 796 个 `.icon-*`（来自 Amis SDK 的 iconfont.css，woff/ttf 随 `@vamis/ui`）、`iconContent` class 读 `content` 中 `<svg>` 的 CSS 通道。
+文档主路径已对齐：名称默认 FA v4、URL、内联 SVG、`vendor` 空给 FA5/6、颜色/字号、click / mouseenter / mouseleave。2026-12-24 补齐 Amis 6.13.0 的 `registerIcon` 组件表（107 个名字 → `@maxid-open/vamis-ui` 的 103 份同源 SVG）、Amis `iconfont` 字体与 796 个 `.icon-*`（来自 Amis SDK 的 iconfont.css，woff/ttf 随 `@maxid-open/vamis-ui`）、`iconContent` class 读 `content` 中 `<svg>` 的 CSS 通道。
 :::
 
 `icon` 对齐 Amis 同名 schema。作者态 YAML 与 JSON 同等有效。字形走 `sdk.css` 里的 Font Awesome + v4-shims。
@@ -160,7 +160,7 @@ onEvent:
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
-- Font Awesome 与 Amis `iconfont` 都随 `@vamis/ui` / `sdk.css` 提供，不必再单独引 `all.css` / `iconfont.css`。
+- Font Awesome 与 Amis `iconfont` 都随 `@maxid-open/vamis-ui` / `sdk.css` 提供，不必再单独引 `all.css` / `iconfont.css`。
 - 已写完整 `fa fa-*` 时不再叠 `vendor: fa` 前缀。
 - `registerIcon` 表由 Amis UI `src/components/icons.tsx` 的 109 条调用折叠为 107 个唯一名字；`iconContent` 与 Amis IconUI 一样给 div 挂 class 并读取计算样式 `content` 里的 `<svg>` 注入 innerHTML。
 - 仍余全局 `text-info` 等调色板差、主题 `themeCss`；作者 `className` 挂在外层 `.vamis-node`（文本大小 / 行高通过继承对齐，Amis 直接挂图标元素）。

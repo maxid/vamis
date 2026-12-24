@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { VamisClose } from '@vamis/ui'
+import { VamisClose } from '@maxid-open/vamis-ui'
 import {
   countVisibleTagsByWidth,
   createVamisEvent,
@@ -20,7 +20,7 @@ import {
   useScoped,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import { useOptionsControl } from '../../optionsControl'
 import { optionValuesEqual } from '../../options'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { VAMIS_ICONS, VamisIcon, type VamisIconName } from '@vamis/ui'
-import type { ResolvedIcon } from '@vamis/core'
+import { VAMIS_ICONS, VamisIcon, type VamisIconName } from '@maxid-open/vamis-ui'
+import type { ResolvedIcon } from '@maxid-open/vamis-core'
 import IconMark from '../IconMark.vue'
 
 const props = defineProps<{

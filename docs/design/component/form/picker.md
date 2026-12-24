@@ -18,7 +18,7 @@ Picker 是“表单字段 + CRUD 弹层 + pickerSchema 自定义内容”的组�
 4. **pickerSchema 桥接**：确认时按 `id/name` 找内层组件 API：`selectedItems`（table/crud）或 `valueField` 字段（form）；`mode: table` 的 `children` 由 CRUD 行树承载；找不到就保持 draft，不报错、不清空。
 5. **选项来源**：静态 `options` / 变量 `source` / API `source` 归一为 `rawOptions`；远程失败保留空选项，不覆盖已有选择。
 6. **分页/选择**：默认 `perPage` 交给 CRUD 本地分页；`keepItemSelectionOnPageChange` 保留跨页选中；自定义 CRUD 搜索/分页沿用 CRUD 契约，不在 Picker 另造一套。
-7. **包边界**：渲染器无 `<style>`、无直接 fetch（`requestApi` 除外）；默认皮肤走 `@vamis/ui` token。
+7. **包边界**：渲染器无 `<style>`、无直接 fetch（`requestApi` 除外）；默认皮肤走 `@maxid-open/vamis-ui` token。
 8. **触发器键盘**：control 可聚焦，`Space` 打开，`Backspace` 删除最后一个已选项；焦点样式仍走共享 focus token。
 
 ### 1.2 边界用例
@@ -128,7 +128,7 @@ confirm  → 桥接 selectedItems → commitPickerValues → FormItem 写值
 
 ## 5. 样式与边界
 
-- 默认类：`.vamis-picker__dialog`、`.vamis-crud-list`、`.vamis-crud-list-item` 等，位于 `@vamis/ui/styles.css`。
+- 默认类：`.vamis-picker__dialog`、`.vamis-crud-list`、`.vamis-crud-list-item` 等，位于 `@maxid-open/vamis-ui/styles.css`。
 - 弹框实测：内容 `500×240`（3 项 `283.5`）、行高 `42.5`、列表右缩 `15px`、ListItem 底边距 `8px`、标题 500 / 14 / 21、关闭钮 `16×22`、圆角 6px。
 - Trigger：Picker 不消费 FormItem 的 `size` 宽度档；`size: lg` 仍铺满 1230px 值列。不要再给 Picker 套 `--form-control-width-lg`。
 - Drawer 实测：桌面右侧 `500×800`、header 54、body 上下 24、footer 57 / padding 12 / gap 20、关闭钮 `12×16`；375px 下抽屉 375 全宽、header 374（左 1px 边框）。

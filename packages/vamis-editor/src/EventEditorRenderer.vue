@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@vamis/core'
+import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
 import EventEditor from './EventEditor.vue'
 
 const props = defineProps<{

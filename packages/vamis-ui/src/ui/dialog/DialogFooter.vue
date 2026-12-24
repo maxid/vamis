@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
 import { DialogClose } from "reka-ui"
-import { cn } from "@vamis/ui/lib/utils"
+import { cn } from "@maxid-open/vamis-ui/lib/utils"
 import { Button } from "../button"
 
 const props = withDefaults(defineProps<{

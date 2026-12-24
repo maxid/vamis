@@ -9,7 +9,7 @@
 ## 1. 边界与优先级
 
 1. **只读**：求值不产生写值/请求副作用。
-2. **上下文**：当前数据域；函数/过滤器来自 `@vamis/formula`。
+2. **上下文**：当前数据域；函数/过滤器来自 `@maxid-open/vamis-formula`。
 3. **错误**：缺变量/类型错误要可诊断；不能静默当 false/0。
 4. **与模板分工**：表达式返回任意值；模板只返回字符串。
 5. **与联动分工**：表达式用于条件；写值/请求归动作。
@@ -24,9 +24,9 @@
 
 ## 3. 实现
 
-- [@vamis/formula](../../../packages/vamis-formula)：parser / evaluator / filter / 函数手册。
+- [@maxid-open/vamis-formula](../../../packages/vamis-formula)：parser / evaluator / filter / 函数手册。
 - [expr.ts](../../../packages/vamis-core/src/expr.ts)：D2 统一表达式层（`ExprApi`：eval / evalValue / evalTemplate / evalCondition；异常分 `parse` / `runtime`）。
-- [formula.ts](../../../packages/vamis-core/src/formula.ts)：`@vamis/formula` 兼容门面 + `GETRENDERER*` 注册。
+- [formula.ts](../../../packages/vamis-core/src/formula.ts)：`@maxid-open/vamis-formula` 兼容门面 + `GETRENDERER*` 注册。
 - [SchemaRenderer](../../../packages/vamis-core/src/SchemaRenderer.vue)：条件求值（`isVisible` / `isDisabled`）。
 
 ## 4. 缺口
@@ -40,6 +40,6 @@
 - [x] formula 包与运行时封装已定位
 - [x] 布尔/对象/空值示例可运行
 - [x] 缺变量/类型错误可复现（语法 / 运行时诊断）
-- [x] P0/P1 函数表对齐（@vamis/formula 手册）
+- [x] P0/P1 函数表对齐（@maxid-open/vamis-formula 手册）
 - [x] 与联动/事件动作互链
 - [x] 深色/移动可读（Vamis 文档站 / SDK）

@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from 'vue'
-import type { PlainObject } from '@vamis/core'
+import type { PlainObject } from '@maxid-open/vamis-core'
 
 export type SearchQueryHandler = (extra: PlainObject) => Promise<void> | void
 

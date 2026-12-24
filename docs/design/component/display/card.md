@@ -18,7 +18,7 @@ Card 是单卡展示组件，也是 Cards 的行渲染器。它负责**单卡外
 4. **媒体**：image/video 的 url/poster/autoPlay/position/className 走 `cardMedia*`；视频不自动劫持点击。
 5. **字段/标签**：`label` 模式与单元格/字段值走 `cardField*`；SchemaRenderer 的 extra-data 是行数据，不是页面根域。
 6. **工具栏/操作**：toolbar 与 footer actions 都是 Action schema；点击必须阻止冒泡到卡片。
-7. **包边界**：无 `<style>`、无直接 fetch；卡片/媒体/工具栏走 `@vamis/ui` token；作者 className 只落节点。
+7. **包边界**：无 `<style>`、无直接 fetch；卡片/媒体/工具栏走 `@maxid-open/vamis-ui` token；作者 className 只落节点。
 
 ### 1.2 边界用例
 

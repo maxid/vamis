@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { provideScoped, useScoped, type ScopedContext } from '@vamis/core'
+import { provideScoped, useScoped, type ScopedContext } from '@maxid-open/vamis-core'
 
 const props = defineProps<{
   scoped?: ScopedContext

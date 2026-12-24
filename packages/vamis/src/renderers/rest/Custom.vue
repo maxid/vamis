@@ -30,7 +30,7 @@ import {
   type CustomOnUpdate,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 
 const props = defineProps<{

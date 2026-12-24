@@ -1,4 +1,4 @@
-import { registerFilter } from '@vamis/formula'
+import { registerFilter } from '@maxid-open/vamis-formula'
 import { parseDate } from './utils/dayjs'
 import './filters-extra'
 

@@ -39,7 +39,7 @@
 | 占位 / 当前值 | 替换为 | 出现位置 |
 |---------------|--------|----------|
 | `https://maxid.github.io/vamis/` | 自定义域名（如 `https://vamis.dev/`），GitHub Pages 作为备份 | README、文案、文章 |
-| `{{NPM}}` | `vamis`（npm 发布后） | README、文案 |
+| `{{NPM}}` | `@maxid-open/vamis`（npm 发布后） | README、文案 |
 | `{{DISCUSSIONS}}` | 仓库 Discussions 地址 | 文案 |
 | `{{COMPARE_URL}}` | `<demo>/sdk/compare.html` | 文案、文章 |
 

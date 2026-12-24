@@ -25,8 +25,8 @@ import {
   type PlainObject,
   type SchemaObject,
   type TaskItem,
-} from '@vamis/core'
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, VamisSpinnerMark } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, VamisSpinnerMark } from '@maxid-open/vamis-ui'
 
 const props = defineProps<{
   schema: SchemaObject

@@ -222,7 +222,7 @@ describe('calendar value and schedules', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const vue = readFileSync(resolve(here, '../../vamis/src/renderers/calendar/DateCalendarPanel.vue'), 'utf8')
     expect(vue).toContain('class="vamis-cal-chip-text"')
-    // 月历皮肤在 @vamis/ui 的 styles.css，渲染器不带 <style>
+    // 月历皮肤在 @maxid-open/vamis-ui 的 styles.css，渲染器不带 <style>
     const css = readFileSync(resolve(here, '../../vamis-ui/src/styles.css'), 'utf8')
     const chip = css.slice(css.indexOf('.vamis-cal-chip-text {'))
     expect(chip.slice(0, chip.indexOf('}'))).toContain('position: absolute')

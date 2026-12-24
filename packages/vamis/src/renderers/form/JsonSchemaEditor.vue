@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useData, type SchemaObject } from '@vamis/core'
+import { useData, type SchemaObject } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import Field from './schemaeditor/Field.vue'

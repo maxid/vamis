@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
-import { Button, levelToVariant, sizeToButtonSize } from '@vamis/ui'
+import { Button, levelToVariant, sizeToButtonSize } from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   evalExpression,
@@ -13,7 +13,7 @@ import {
   useData,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useOptionsControl } from '../../optionsControl'
 import FormItem from '../FormItem.vue'
 import BadgeHost from '../BadgeHost.vue'

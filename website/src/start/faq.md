@@ -22,7 +22,7 @@ Node.js 至少 **20**，仓库 `.nvmrc` 当前为 **24.14.1**；pnpm 按根目�
 
 ## 示例只有文字、没有正常样式怎么办？
 
-Vue 入口确认加载 `@vamis/ui/styles.css`；JS SDK 确认加载 `sdk.css`，并保留 `sdk.js` 同目录的 ESM chunks。仍异常时检查构建工具是否把 CSS 排除，以及浏览器控制台是否有资源 404。
+Vue 入口确认加载 `@maxid-open/vamis-ui/styles.css`；JS SDK 确认加载 `sdk.css`，并保留 `sdk.js` 同目录的 ESM chunks。仍异常时检查构建工具是否把 CSS 排除，以及浏览器控制台是否有资源 404。
 
 ## 页面出现未知组件或类型怎么办？
 
@@ -42,7 +42,7 @@ Vue 入口确认加载 `@vamis/ui/styles.css`；JS SDK 确认加载 `sdk.css`，
 
 ## 有没有 JS SDK？能像 Amis 那样 `embed` 吗？
 
-有。任意 HTML 用 `vamis.embed(container, schema)`，对齐 `amis.embed`。产物：`pnpm --filter @vamis/sdk build` → `packages/vamis-sdk/dist/sdk.js`。见 [JS SDK](/start/sdk)。Vue 工程继续用 `VamisRoot`。两条入口同一内核，没有 `amisRequire`，也不单独引入 `cxd.css`（能力打进 `sdk.css`）。
+有。任意 HTML 用 `vamis.embed(container, schema)`，对齐 `amis.embed`。产物：`pnpm --filter @maxid-open/vamis-sdk build` → `packages/vamis-sdk/dist/sdk.js`。见 [JS SDK](/start/sdk)。Vue 工程继续用 `VamisRoot`。两条入口同一内核，没有 `amisRequire`，也不单独引入 `cxd.css`（能力打进 `sdk.css`）。
 
 ## 为什么文档示例滚到可见才打 initApi？
 

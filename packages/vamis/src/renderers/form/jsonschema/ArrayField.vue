@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import Field from './Field.vue'
 
 interface ArrayMember {

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # 样式
 
-合并自原 `cxd-transcribe`、`style-behavior-parity`。约束 `@vamis/ui`、`/style` 活示例、schema `className`。
+合并自原 `cxd-transcribe`、`style-behavior-parity`。约束 `@maxid-open/vamis-ui`、`/style` 活示例、schema `className`。
 
 ## 判断标准：遵循还是违反 shadcn / Tailwind
 
@@ -110,7 +110,7 @@ unlayered 组件 CSS、`--tooltip-*` / `--form-item-*` / `--checkbox-*`、helper
 - **双轨**：默认 token alias hex 色阶；`oklch()` / `color-mix(in oklch)` 只进 `@supports (color: oklch(0 0 0))`（浅色 `:not(.dark)`）。选择器不写 oklch。SDK `@supports not` 只再垫色阶 alias，不钉某一包 hex
 - **`:style`** 只放作者在 schema 里写的值、运行时量出来的几何、带 alpha 的字面色。默认皮肤常量写 class + token；作者没写时给 `undefined`，不要回落一个 hex。模板不写静态 `style="…"`
 - **原语配方打在原语上**（`[data-slot="…"]`），不要挂在某一个渲染器的外壳下。表格 th 14 / td 12 在 `[data-slot="table-head"]` / `[data-slot="table-cell"]`，`Table` / `CRUD` / `InputTable` / `Tasks` 共用
-- **组件滚动条不依赖系统 overlay**：需要“溢出时常显”时，用 `@vamis/ui` 的 `VamisScrollbar` 读真实溢出并画应用层 thumb；原生 `scrollbar-color` / `::-webkit-scrollbar` 只能算皮肤，不能保证 macOS WebKit 常显。出现条件仍是 `scrollHeight > clientHeight`，不要无条件造滚动内容
+- **组件滚动条不依赖系统 overlay**：需要“溢出时常显”时，用 `@maxid-open/vamis-ui` 的 `VamisScrollbar` 读真实溢出并画应用层 thumb；原生 `scrollbar-color` / `::-webkit-scrollbar` 只能算皮肤，不能保证 macOS WebKit 常显。出现条件仍是 `scrollHeight > clientHeight`，不要无条件造滚动内容
 - 守卫：`packages/vamis-core/__tests__/style-system.test.ts`。上限只许减
 
 ## 深色主题（浮层必核）
@@ -148,7 +148,7 @@ unlayered 组件 CSS、`--tooltip-*` / `--form-item-*` / `--checkbox-*`、helper
 - **识别顺序**（与 Amis 一致）：`<svg` 字符串 → 内联 SVG；字符串含 `.` → `<img src>`；否则当 class 打在 `<i>`
 - **vendor**（`type: icon` 默认 `fa`）：`fa` → `fa fa-${name}`；`iconfont` → `iconfont icon-${name}`；`""` 原样落下（FA5/6 或宿主自己的字体）。已是 `fa fa-*` 完整 class 时不要再叠前缀
 - **Action / 按钮** 的 `icon: "fa fa-plus"` 已经是完整 class，不要再套一层 `vendor: fa`
-- **Font Awesome** 走 `@vamis/ui/fontawesome.css`（Playground JS 入口引入）。SDK 构建后把 `all.min.css` + `v4-shims.min.css` 追加进 `sdk.css`，webfont 拷到 `dist/assets/`。不要 `@import` 进走 Tailwind 的 `styles.css`（lib 模式会把 woff 做成 base64）。不搬 Amis 自有 `iconfont.woff`；`vendor: iconfont` 需宿主自备那份 CSS
+- **Font Awesome** 走 `@maxid-open/vamis-ui/fontawesome.css`（Playground JS 入口引入）。SDK 构建后把 `all.min.css` + `v4-shims.min.css` 追加进 `sdk.css`，webfont 拷到 `dist/assets/`。不要 `@import` 进走 Tailwind 的 `styles.css`（lib 模式会把 woff 做成 base64）。不搬 Amis 自有 `iconfont.woff`；`vendor: iconfont` 需宿主自备那份 CSS
 - **自定义**：图片 URL、SVG 字符串、`{ id: "svg-…" }` sprite、宿主字体 + class。不要为常用名再写 SVG 掩膜当扩展点
 
 禁止：用 helper CSS 冒充 Font Awesome；用 `/` 判断 URL（Amis 看 `.`）；把 `helpers-fa.css` 掩膜当作者自定义图标通道

@@ -118,7 +118,7 @@ unmount → stopPolling + closeWs + dataProvider cleanup + unregister + hub.remo
 
 ## 5. 样式与边界
 
-- 默认：service 容器本身无皮肤；error alert/spinner 用 `@vamis/ui` 原语/token。
+- 默认：service 容器本身无皮肤；error alert/spinner 用 `@maxid-open/vamis-ui` 原语/token。
 - 错误层与内容层不要互相遮挡；loading 只覆盖内容区。
 - 深色/窄屏/空态单独核。
 

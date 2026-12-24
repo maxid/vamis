@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { VamisIcon } from '@vamis/ui'
-import { SchemaRenderer, useData, useEnv, type SchemaObject } from '@vamis/core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
+import { SchemaRenderer, useData, useEnv, type SchemaObject } from '@maxid-open/vamis-core'
 
 interface RangePair {
   min: number

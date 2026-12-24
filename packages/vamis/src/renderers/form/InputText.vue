@@ -21,8 +21,8 @@ import {
   useScoped,
   type ChangeReason,
   type SchemaObject,
-} from '@vamis/core'
-import { cn, VamisClear, VamisClose, VamisPasswordToggle } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { cn, VamisClear, VamisClose, VamisPasswordToggle } from '@maxid-open/vamis-ui'
 import { controlInputValue, useFieldValue, useForm } from '../../formContext'
 import { optionValuesEqual, type OptionItem } from '../../options'
 import FormItem from '../FormItem.vue'

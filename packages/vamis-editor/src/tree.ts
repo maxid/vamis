@@ -1,5 +1,5 @@
-import type { SchemaNode, SchemaObject } from '@vamis/core'
-import { childCollections } from '@vamis/core'
+import type { SchemaNode, SchemaObject } from '@maxid-open/vamis-core'
+import { childCollections } from '@maxid-open/vamis-core'
 
 export interface SchemaTreeNode {
   id: string

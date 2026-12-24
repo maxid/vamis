@@ -7,7 +7,7 @@ import {
   useData,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useOptionsControl } from '../../optionsControl'
 import { optionValuesEqual } from '../../options'
 import { useFieldValue, useForm } from '../../formContext'

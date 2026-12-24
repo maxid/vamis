@@ -14,7 +14,7 @@
 
 **Vamis** 用 Vue 3 复刻百度 Amis 的 JSON 低代码运行时。作者态同时支持 **YAML 1.2 Core** 与 **JSON**（不强制 YAML）；信封对齐 LCDP IR（`apiVersion: lcdp.ir/v1`）。按 Amis **组件 type / schema 语义** 搬运；UI 原语是 **shadcn-vue**（reka-ui + CSS 变量 + Tailwind）。**不搬 `cxd-` 前缀和主题 SCSS**；cxd 的盒子、密度、helper、交互尽量像素级转写到这套设计语言。
 
-**技术栈**：Vue 3.5 + TypeScript + Vite + pnpm workspace + Pinia + Tailwind + shadcn-vue + `@vamis/formula`（从 `amis-formula@6.13.0` 搬运）。
+**技术栈**：Vue 3.5 + TypeScript + Vite + pnpm workspace + Pinia + Tailwind + shadcn-vue + `@maxid-open/vamis-formula`（从 `amis-formula@6.13.0` 搬运）。
 
 ## 项目结构
 
@@ -38,10 +38,12 @@ docs/marketing/         发布材料（首发文案 / 检查清单 / 截图；�
 
 ```bash
 pnpm install
+pnpm version:set 0.1.0-alpha.2  # SemVer fixed versioning：统一根 + 全部 workspace
+pnpm version:check              # 校验根 SemVer 与所有 workspace 版本一致
 pnpm dev          # 文档（首页）/ 组件 / 示例，默认 http://127.0.0.1:5173
 pnpm dev -- --host  # 监听所有网卡；手机用终端 Network 地址（同 Wi-Fi）
 pnpm docs         # 同上（文档不另起端口）
-pnpm test         # @vamis/formula + @vamis/core + @vamis/editor + @vamis/sdk vitest
+pnpm test         # @maxid-open/vamis-formula + @maxid-open/vamis-core + @maxid-open/vamis-editor + @maxid-open/vamis-sdk vitest
 pnpm compare:p0   # Amis vs Vamis SDK 盒模型对照（Playwright；失败 exit 1）
 pnpm compare      # 对照 + 文档 schema 收割；用例按 Amis 侧栏 文档/组件/样式
                   # 全局修完必须全量重跑；组件修完只跑自身：`--page button`
@@ -60,10 +62,10 @@ pnpm registry:gen # 改 register.ts / extras/*.ts 后同步按需注册生成文
 ## 架构约定
 
 - Schema 字段名与 Amis 语义不改写；扩展只加新字段或新 IR `kind`。
-- 包分工对齐 Amis 三层（core / ui / 渲染器）：`@vamis/ui` 不依赖 `@vamis/core`；渲染器默认皮肤和 chrome 图标归 `@vamis/ui`，读 schema / env 的子件留在 `packages/vamis`。渲染器不带 `<style>`。规则：`.cursor/rules/packages.mdc`，`pnpm test` 里的 `package-boundary.test.ts` 守着。
+- 包分工对齐 Amis 三层（core / ui / 渲染器）：`@maxid-open/vamis-ui` 不依赖 `@maxid-open/vamis-core`；渲染器默认皮肤和 chrome 图标归 `@maxid-open/vamis-ui`，读 schema / env 的子件留在 `packages/vamis`。渲染器不带 `<style>`。规则：`.cursor/rules/packages.mdc`，`pnpm test` 里的 `package-boundary.test.ts` 守着。
 - 渲染器只消费 `schema` / `data` / `env`；禁止组件内直接 `fetch`。
 - 状态用 Pinia hub，不引入 MST。
-- 嵌入必须两条入口：Vue `VamisRoot` 和 JS SDK `vamis.embed`。SDK 不另做渲染器，不搬 `amisRequire`。 `pnpm --filter @vamis/sdk build` 打 `sdk.js`。
+- 嵌入必须两条入口：Vue `VamisRoot` 和 JS SDK `vamis.embed`。SDK 不另做渲染器，不搬 `amisRequire`。 `pnpm --filter @maxid-open/vamis-sdk build` 打 `sdk.js`。
 - 对照是**批次档**，不是每刀必跑：`compare-cases.js` 是 `/sdk/compare.html` 的生成运行资产，不进 git。该 type 告一段落、冲 80%、或改了探针能扫到的静态 schema / 全局 token 才 `pnpm sdk:build` + `pnpm compare --page <type>`；窄屏再 `--mobile`。单刀交互 / 盒模型以双站验图为准。规则：`.cursor/rules/compare.mdc`。
 - 组件同步按复杂度串行分批：轻 2–3、中 2、重（`action` 行为枢纽、`table` / `table2` / `crud` / `form` / `chart`）1 个切片。对照跟 type 告一段落 / 冲 80%，不要每刀对照。口径见 `.cursor/rules/component.mdc`「串行分批」。依赖顺序按解锁分 U + 综合分，见组件 TODO「依赖与优先级」。
 - 图标对齐 Amis：`icon` 落到 `<i>` / `<img>` / SVG，字形走 Font Awesome（打进 `sdk.css`），不要用 CSS mask 画 `fa-*`。规则：`.cursor/rules/style.mdc`「图标」。

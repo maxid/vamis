@@ -1,4 +1,4 @@
-import type { RendererConfig } from '@vamis/core'
+import type { RendererConfig } from '@maxid-open/vamis-core'
 
 /**
  * 渲染器注册元数据的唯一真源：type / alias / 选项 + 相对 renderers/ 的组件文件。

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, VamisIcon } from '@vamis/ui'
-import { parse, resolveValue, useData, useEnv, type SchemaObject } from '@vamis/core'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, VamisIcon } from '@maxid-open/vamis-ui'
+import { parse, resolveValue, useData, useEnv, type SchemaObject } from '@maxid-open/vamis-core'
 
 const props = defineProps<{
   modelValue: unknown

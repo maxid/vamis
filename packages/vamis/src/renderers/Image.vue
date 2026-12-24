@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import { computed, inject, onBeforeUnmount, ref } from 'vue'
 import {
   createVamisEvent,
@@ -35,7 +35,7 @@ import {
   useScoped,
   type ActionSchema,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import ImageGallery, { type ImageGalleryItem } from '../overlay/ImageGallery.vue'
 import { ImageGalleryHostKey } from './imageGalleryContext'
 

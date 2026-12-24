@@ -666,8 +666,8 @@ describe('Amis width helpers', () => {
       resolve(here, '../../../playground/src/components/SchemaSourceEditor.vue'),
       'utf8',
     )
-    expect(schemaEditor).toContain("from 'vamis'")
-    expect(schemaEditor).toContain("from '@vamis/core'")
+    expect(schemaEditor).toContain("from '@maxid-open/vamis'")
+    expect(schemaEditor).toContain("from '@maxid-open/vamis-core'")
     expect(schemaEditor).toContain('VamisRoot')
     expect(schemaEditor).toContain('hidden: true')
     expect(schemaEditor).toContain("intellisense: 'schema'")
@@ -698,7 +698,7 @@ describe('Amis width helpers', () => {
     expect(editorDoc).toContain('registerSchemaTypeDoc')
     expect(editorDoc).toContain('registerSchemaFieldDoc')
     expect(editorDoc).toContain('组件树')
-    expect(editorDoc).toContain('@vamis/core')
+    expect(editorDoc).toContain('@maxid-open/vamis-core')
     const completionsSrc = readFileSync(resolve(here, '../src/schema-completions.ts'), 'utf8')
     expect(completionsSrc).toContain('$defs')
     expect(completionsSrc).toContain('locateSchemaCursor')

@@ -33,8 +33,8 @@ import {
   type ResolvedIcon,
   type SchemaApi,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisIcon, VamisSpinnerMark } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisIcon, VamisSpinnerMark } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../overlay/VamisOverlay.vue'
 import NavIcon from './nav/NavGlyph.vue'
 import NavItem from './nav/NavItem.vue'

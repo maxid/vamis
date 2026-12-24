@@ -18,7 +18,7 @@ import {
   useRendererApi,
   type ResolvedIcon,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Alert,
   AlertDescription,
@@ -27,7 +27,7 @@ import {
   VamisIcon,
   levelToAlertVariant,
   type VamisIconName,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import IconMark from './IconMark.vue'
 
 const props = defineProps<{

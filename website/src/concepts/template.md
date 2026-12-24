@@ -8,7 +8,7 @@ title: 模板
 已对齐并核完 Amis「模板」主路径：插值、缺失 / 空值与对象转换、HTML / `raw` 信任边界、表达式、过滤器及注意事项均有活示例。`json` 默认紧凑，`json:2` 由作者显式选择格式化。不实现 lodash `<% %>`（D2）。
 :::
 
-模板用来把数据域里的值填进文本。主路径是 `${name}` 插值，由 `@vamis/formula` 求值。作者态 **JSON 与 YAML 并列**，解析后进同一引擎。
+模板用来把数据域里的值填进文本。主路径是 `${name}` 插值，由 `@maxid-open/vamis-formula` 求值。作者态 **JSON 与 YAML 并列**，解析后进同一引擎。
 
 `page` 的 `body` 如果是字符串，会当成 `tpl`。`label`、`title`、`confirmText` 等文本属性同样走模板。
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { Button } from '@vamis/ui'
+import { Button } from '@maxid-open/vamis-ui'
 import ChromeSwitch from './components/ChromeSwitch.vue'
 import SiteSearch from './components/SiteSearch.vue'
 import { withBase } from './docs/base'

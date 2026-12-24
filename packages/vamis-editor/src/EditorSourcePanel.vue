@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { VamisRoot } from '@vamis/core'
-import { Editor, syncAuthoringText } from 'vamis'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@vamis/ui'
+import { VamisRoot } from '@maxid-open/vamis-core'
+import { Editor, syncAuthoringText } from '@maxid-open/vamis'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@maxid-open/vamis-ui'
 
 const props = defineProps<{
   source: string

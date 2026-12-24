@@ -1,4 +1,4 @@
-import { evalExpression, filterTpl } from '@vamis/core'
+import { evalExpression, filterTpl } from '@maxid-open/vamis-core'
 
 /** Amis `getIndexDataField`：`listItem.title: ${name}` 抽 `name`。 */
 export function listIndexDataField(listItem: unknown, indexField?: string): string {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
-import { Checkbox, VamisCaret, VamisClear, VamisIcon } from '@vamis/ui'
+import { Checkbox, VamisCaret, VamisClear, VamisIcon } from '@maxid-open/vamis-ui'
 import {
   filterTpl,
   resolveClassName,
@@ -9,7 +9,7 @@ import {
   useScoped,
   type OptionItem,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'

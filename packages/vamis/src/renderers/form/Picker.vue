@@ -15,7 +15,7 @@ import {
   SheetTitle,
   VamisClose,
   VamisIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   countVisibleTagsByWidth,
@@ -38,7 +38,7 @@ import {
   useScope,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import FormItem from '../FormItem.vue'

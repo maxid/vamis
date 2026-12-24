@@ -23,7 +23,7 @@ import {
   type CustomStyleClassName,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { isVamisDarkTheme, loadChartRuntime, type ChartRuntime } from './chartRuntime'
 import { VAMIS_CHART_THEME } from './chartTheme'
 

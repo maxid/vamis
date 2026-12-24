@@ -27,7 +27,7 @@ import {
   type SchemaObject,
   type ServiceDataProviderCollection,
   type ServiceProviderEvent,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import Spinner from './Spinner.vue'
 
 const props = defineProps<{

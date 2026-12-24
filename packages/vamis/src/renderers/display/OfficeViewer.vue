@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import ViewerStub from './ViewerStub.vue'
 import { fileNameOf, readSrc } from './prop'
 

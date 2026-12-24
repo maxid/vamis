@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge } from '@vamis/ui'
+import { Badge } from '@maxid-open/vamis-ui'
 import type { SchemaTreeNode } from './tree'
 import { PALETTE_MIME, TREE_MIME } from './palette'
 

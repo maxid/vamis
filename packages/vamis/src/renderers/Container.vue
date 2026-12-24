@@ -8,7 +8,7 @@ import {
   useData,
   type CustomStyleClassName,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 const SAFE_WRAPPER_TAGS = new Set([
   'div',

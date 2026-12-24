@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
 import { useVModel } from "@vueuse/core"
-import { cn } from "@vamis/ui/lib/utils"
+import { cn } from "@maxid-open/vamis-ui/lib/utils"
 
 const props = defineProps<{
   defaultValue?: string | number

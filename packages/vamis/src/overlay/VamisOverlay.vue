@@ -8,7 +8,7 @@ import {
   useEnv,
   useOverlayOwner,
   type OverlayContainer,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 const props = withDefaults(
   defineProps<{

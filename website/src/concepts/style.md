@@ -186,7 +186,7 @@ vamis.embed('#root', schema, {}, { chromeRadius: 'round' })
 Vue 与 JS SDK 都可以注册一份 token，再用 `env.theme` 选择。请在挂载前注册；IR `metadata.style.cssVars` 的页面级覆盖优先级更高。
 
 ```js
-import { registerTheme } from 'vamis'
+import { registerTheme } from '@maxid-open/vamis'
 
 registerTheme('brand-purple', {
   '--primary': '#7266ba',

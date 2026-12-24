@@ -58,7 +58,7 @@ function attr(tag, name) {
 }
 
 const htmlFile = path.join(dist, 'preview-frame.html')
-if (!fs.existsSync(htmlFile)) fail(`找不到构建产物：${htmlFile}（先运行 pnpm build 或 pnpm --filter @vamis/playground build）`)
+if (!fs.existsSync(htmlFile)) fail(`找不到构建产物：${htmlFile}（先运行 pnpm build 或 pnpm --filter @maxid-open/vamis-playground build）`)
 const html = fs.readFileSync(htmlFile, 'utf8')
 
 const roots = []

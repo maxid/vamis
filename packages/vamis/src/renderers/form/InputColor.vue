@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { VamisCaret, VamisClear } from '@vamis/ui'
+import { VamisCaret, VamisClear } from '@maxid-open/vamis-ui'
 import {
   INPUT_COLOR_PRESETS,
   colorFormatOf,
@@ -12,7 +12,7 @@ import {
   useEnv,
   type RgbaColor,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'

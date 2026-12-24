@@ -1,10 +1,10 @@
 // @vitest-environment-options {"settings":{"disableIframePageLoading":true}}
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { VamisDiagnostic } from '@vamis/core'
+import type { VamisDiagnostic } from '@maxid-open/vamis-core'
 import { embed } from '../src/embed'
 import { setChartRuntimeLoader } from '../../vamis/src/renderers/chartRuntime'
-import 'vamis'
+import '@maxid-open/vamis'
 
 /**
  * 与 playground/src/samples.ts 同一加载方式：glob 实际示例文件，不写死数量。

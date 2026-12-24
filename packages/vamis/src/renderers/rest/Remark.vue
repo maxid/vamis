@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   filterTpl,
@@ -25,7 +25,7 @@ import {
   useEnv,
   useOverlay,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import IconMark from '../IconMark.vue'
 

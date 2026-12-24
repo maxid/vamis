@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { filterTpl, SchemaRenderer, type SchemaObject } from '@vamis/core'
+import { filterTpl, SchemaRenderer, type SchemaObject } from '@maxid-open/vamis-core'
 import CopyableHost from '../CopyableHost.vue'
 import PopOverHost from '../PopOverHost.vue'
 import QuickEditHost from '../QuickEditHost.vue'

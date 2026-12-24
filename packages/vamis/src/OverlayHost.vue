@@ -37,7 +37,7 @@ import {
   type OverlayLayerState,
   type ScopedComponent,
   type ScopedContext,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Dialog,
   DialogClose,
@@ -52,7 +52,7 @@ import {
   SheetHeader,
   SheetTitle,
   VamisIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import RowValueHost from './renderers/data/RowValueHost.vue'
 import Spinner from './renderers/Spinner.vue'
 import OverlayScope from './OverlayScope.vue'

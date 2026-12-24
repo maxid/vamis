@@ -9,7 +9,7 @@ import {
   useOverlay,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { readRaw } from './prop'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any>; disabled?: boolean }>()

@@ -1,10 +1,10 @@
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createDefaultEnv } from 'vamis'
+import { createDefaultEnv } from '@maxid-open/vamis'
 import ExcelJS from 'exceljs'
 import { embed } from '../src/embed'
 import { buildTableExcel } from '../../vamis/src/renderers/table/exportExcel'
-import 'vamis'
+import '@maxid-open/vamis'
 
 const mounts: Array<ReturnType<typeof embed>> = []
 const originalCreateObjectURL = URL.createObjectURL

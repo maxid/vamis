@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Button, VamisClear, VamisIcon } from '@vamis/ui'
+import { Button, VamisClear, VamisIcon } from '@maxid-open/vamis-ui'
 import {
   addDateDuration,
   applyDateRangePart,
@@ -45,7 +45,7 @@ import {
   type InputDateTimeUnit,
   type SchemaObject,
   type TranslateFn,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import DateCalendarPanel, { type DateCalendarView } from '../calendar/DateCalendarPanel.vue'

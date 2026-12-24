@@ -132,7 +132,7 @@ input draft ──> suggest/multiple ? draft : commitNormal
 
 ## 5. 样式与边界
 
-- 默认类：`.vamis-text-control`、`__addon`、`__affix`、`__counter`、`__chip` 等，位于 `@vamis/ui/styles.css`。
+- 默认类：`.vamis-text-control`、`__addon`、`__affix`、`__counter`、`__chip` 等，位于 `@maxid-open/vamis-ui/styles.css`。
 - 输入框/前后缀/addOn/计数器/标签走 token；渲染器无 `<style>`。
 - 选择器弹层复用 `VamisOverlay` / popup 样式，不写第二套。
 - 窄屏、密码 reveal、深色、错误态已实测；输入内盒与显隐钮尺寸按 Amis 计算样式落到 token。

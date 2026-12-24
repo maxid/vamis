@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { inputKvComboSchema, type SchemaObject } from '@vamis/core'
+import { inputKvComboSchema, type SchemaObject } from '@maxid-open/vamis-core'
 import Combo from './Combo.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()

@@ -14,7 +14,7 @@ import {
   paginationWrapperSlice,
   useData,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import Pagination from '../Pagination.vue'
 
 const props = defineProps<{ schema: SchemaObject }>()

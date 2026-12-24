@@ -26,7 +26,7 @@ Form 是 Vamis 表单项的根数据域与提交/校验壳。它自身不画具�
 4. **提交时序**：`trimValues` → 本地校验 → 异步 `validateApi` → `target` / `api` → 数据合并 → `submit` 事件 → `submitSucc` / `submitFail` → `clearPersistDataAfterSubmit` / `resetAfterSubmit` / `redirect` / 关闭弹层。不要把事件放到 API 前面（与 Amis 的差异已写在在线文档）。
 5. **错误形状**：`store.errors` 以字段名为键；`rules` 命中 `name` 时高亮对应项，否则错误挂 `__form`；远程提交错误按字段回填。FormItem 的错误态统一落到 `is-error`，控件边框和 Dialog footer 的 `Dialog-error` 共用 `--destructive`，摘要走 `Form.validateFailed` locale。
 6. **Scope / 持久化**：`persistData` / `persistDataKeys` 只持久化指定表单数据；`clearPersistDataAfterSubmit` 默认清；从 Scope 合并/替换要区分 `merge` / `override`。
-7. **包边界**：渲染器无 `<style>`、无直接 `fetch`；`requestApi(env)` 统一网络；`@vamis/ui` 不依赖 core。
+7. **包边界**：渲染器无 `<style>`、无直接 `fetch`；`requestApi(env)` 统一网络；`@maxid-open/vamis-ui` 不依赖 core。
 
 ### 1.2 边界用例（先写，再实现）
 
@@ -160,7 +160,7 @@ props.data + schema.data + initFormStoreData
 
 ## 5. 样式与边界
 
-- 默认皮肤类：`.vamis-form`、`.vamis-form--inline`、`.vamis-form-actions`、`.vamis-form-debug`、`.vamis-form-footer-wrap`、`.vamis-form-panel`、`.vamis-form-panel__header`、`.vamis-form__error`（`@vamis/ui/styles.css`）。
+- 默认皮肤类：`.vamis-form`、`.vamis-form--inline`、`.vamis-form-actions`、`.vamis-form-debug`、`.vamis-form-footer-wrap`、`.vamis-form-panel`、`.vamis-form-panel__header`、`.vamis-form__error`（`@maxid-open/vamis-ui/styles.css`）。
 - 渲染器无 `<style>`；panel/标题/间距/动作栏走 token；`rounded` 是过渡 API，不要新增组件级圆角字段。
 - 水平/行内/窄屏：label 宽度、必填星、actions 对齐按 FormItem/Amis 规则；深色只换 token。
 - 弹层窄屏：<576px 弹层拉满、底栏横排均分；不要把 Dialog 默认宽度写进 Form。

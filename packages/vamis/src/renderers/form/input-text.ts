@@ -20,4 +20,4 @@ export {
   type NormalizedAddOn,
   type TextMatchPart,
   type TextTransform,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'

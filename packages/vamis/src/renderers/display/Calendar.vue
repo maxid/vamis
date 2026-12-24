@@ -29,7 +29,7 @@ import {
   type ActionSchema,
   type CalendarCell,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import DateCalendarPanel, { type DateCalendarView } from '../calendar/DateCalendarPanel.vue'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, unknown> }>()

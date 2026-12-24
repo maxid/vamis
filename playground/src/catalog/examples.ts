@@ -1,4 +1,4 @@
-import { jsonToIr, yamlFromIr } from '@vamis/core'
+import { jsonToIr, yamlFromIr } from '@maxid-open/vamis-core'
 import { yamlSamples } from '../samples'
 import vamisForm from '../examples/vamis-form.json?raw'
 import type { CatalogGroup, CatalogLeaf } from './types'

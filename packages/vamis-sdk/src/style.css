@@ -1,4 +1,4 @@
-@import "@vamis/ui/styles.css";
+@import "@maxid-open/vamis-ui/styles.css";
 
 @source "../../vamis/**/*.{vue,ts}";
 @source "../../vamis-core/**/*.{vue,ts}";

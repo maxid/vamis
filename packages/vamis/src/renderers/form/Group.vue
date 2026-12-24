@@ -10,7 +10,7 @@ import {
   groupHasLabelWrapper,
   type SchemaNode,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useForm, useFormLayout } from '../../formContext'
 import FormItem from '../FormItem.vue'
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { cn, Input, VamisClear } from '@vamis/ui'
+import { cn, Input, VamisClear } from '@maxid-open/vamis-ui'
 
 const model = defineModel<string>({ default: '' })
 const props = defineProps<{

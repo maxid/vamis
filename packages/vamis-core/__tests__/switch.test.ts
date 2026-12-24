@@ -42,7 +42,7 @@ describe('switch chrome', () => {
     expect(vue).toContain('loadingOn')
     expect(vue).toContain('optionAtLeft')
     expect(vue).toContain('getValue: () => current.value')
-    expect(vue).not.toContain("from '@vamis/ui'")
+    expect(vue).not.toContain("from '@maxid-open/vamis-ui'")
     expect(vue).not.toContain('SwitchRoot')
   })
 

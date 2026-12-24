@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { resolveValue, type SchemaObject } from '@vamis/core'
+import { resolveValue, type SchemaObject } from '@maxid-open/vamis-core'
 import {
   applyEditorTheme,
   editorChrome,

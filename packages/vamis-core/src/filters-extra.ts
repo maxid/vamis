@@ -1,4 +1,4 @@
-import { extendsFilters, getFilters } from '@vamis/formula'
+import { extendsFilters, getFilters } from '@maxid-open/vamis-formula'
 import { dayjs, parseDate } from './utils/dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { getByPath } from './scope'

@@ -131,7 +131,7 @@ commit(next) → change 事件 → write(next) → 可选 close
 
 ## 5. 样式与边界
 
-- 默认类：calendar/picker/date panel 相关，位于 `@vamis/ui/styles.css`；渲染器无 `<style>`。
+- 默认类：calendar/picker/date panel 相关，位于 `@maxid-open/vamis-ui/styles.css`；渲染器无 `<style>`。
 - 日期弹层/日历格/快捷键/移动端滚轮走 token；不要写死 px/hex。
 - 深色下日历边框、禁用格、快捷键 hover、选中年月要单独看；窄屏使用底部弹层。
 - 作者 `className` 只落 `div.vamis-node`。

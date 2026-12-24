@@ -47,7 +47,7 @@ Amis LOC 是 `@Renderer`/`@FormItem`/`OptionsControl` 入口文件行数（不�
 
 ## 规范基线
 
-- `@vamis/ui` 不依赖 core；渲染器默认皮肤与 chrome 图标归 `@vamis/ui`，渲染器不带 `<style>`。
+- `@maxid-open/vamis-ui` 不依赖 core；渲染器默认皮肤与 chrome 图标归 `@maxid-open/vamis-ui`，渲染器不带 `<style>`。
 - 表单：`FormItem` + `formContext`；数据域：`useData`/`useScoped`；网络：`requestApi(env)`；浮层：`VamisOverlay`/`PopOverHost`；图标：`resolveIcon`。
 - 样式照 [样式规范](../../superpowers/specs/2026-11-15-vamis-style-standard.md)：token 只引用，选择器不写死字号/色号；作者值才走 `:style`。
 

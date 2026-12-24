@@ -14,8 +14,8 @@ import {
   useScoped,
   type SchemaNode,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisCaret } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisCaret } from '@maxid-open/vamis-ui'
 import { useCollapseGroup } from './collapseGroup'
 
 const props = defineProps<{

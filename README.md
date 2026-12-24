@@ -38,7 +38,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 | 反馈 | 92%（均） | Alert、Dialog、Drawer、Spinner、Toast |
 | 布局 / 功能 | 81% / 74%（均） | Page、Container、Tabs、Collapse、Action、Nav 等 |
 | JS SDK | 90% | `vamis.embed`、`updateSchema`、`updateProps`、`doAction` |
-| UI 原语 | 可独立使用 | `@vamis/ui` 直接提供 Vue Button / Input / Dialog 等，无 core / Pinia 依赖 |
+| UI 原语 | 可独立使用 | `@maxid-open/vamis-ui` 直接提供 Vue Button / Input / Dialog 等，无 core / Pinia 依赖 |
 | 可视化编辑器 | 主路径 | 组件树 / 画布 / 插件面板 / 事件钩子 / YAML+JSON，无插件市场 |
 | 样式 | 部分 | 辅助类、CSS 变量、深色；色盘表仍在补 |
 
@@ -58,9 +58,9 @@ pnpm dev        # 文档 / 组件 / 示例 / 编辑器，http://127.0.0.1:5173
 ```ts
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot } from 'vamis'
-import '@vamis/ui/styles.css'
-import 'vamis'
+import { VamisRoot } from '@maxid-open/vamis'
+import '@maxid-open/vamis-ui/styles.css'
+import '@maxid-open/vamis'
 
 const app = createApp({
   components: { VamisRoot },
@@ -130,7 +130,7 @@ body:
 ```
 
 ```ts
-import { parseSchemaText } from 'vamis'
+import { parseSchemaText } from '@maxid-open/vamis'
 const schema = parseSchemaText(text) // 以 { / [ 开头走 JSON，否则 YAML
 ```
 
@@ -199,7 +199,9 @@ type 覆盖复算：`pnpm status -- --amis ../amis`。
 | `/sdk/embed-case.html` | 单引擎真机页 |
 
 ```bash
-pnpm test        # formula + core + sdk
+pnpm version:set 0.1.0-alpha.2  # 统一根 + 全部 workspace 的 SemVer 固定版本
+pnpm version:check # 检查版本漂移；pnpm test 与 npm 发布脚本也会执行
+pnpm test        # formula + core + editor + sdk（先检查版本一致性）
 pnpm typecheck   # vue-tsc --noEmit；必须 0 错误
 pnpm sdk:build   # 打 packages/vamis-sdk/dist/sdk.js
 pnpm build       # SDK + playground 生产构建
@@ -208,9 +210,9 @@ pnpm preview:size    # 文档移动预览初始静态载荷预算门禁（pnpm b
 pnpm registry:gen    # 改了 register.ts / extras/*.ts 后同步按需注册生成文件
 ```
 
-示例冒烟：`pnpm test` 的 `@vamis/sdk` 套件用 `import.meta.glob` 自动发现并挂载 `playground/src/examples/*.yaml`（当前 15 个），逐例断言无「未知类型」占位并检查标题 / 关键文案。只覆盖 YAML 初始挂载与文案，不含 `vamis-form.json`、交互、真实 Canvas / iframe 加载与双站视觉；见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)。
+示例冒烟：`pnpm test` 的 `@maxid-open/vamis-sdk` 套件用 `import.meta.glob` 自动发现并挂载 `playground/src/examples/*.yaml`（当前 15 个），逐例断言无「未知类型」占位并检查标题 / 关键文案。只覆盖 YAML 初始挂载与文案，不含 `vamis-form.json`、交互、真实 Canvas / iframe 加载与双站视觉；见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)。
 
-文档移动预览的 `preview-frame.html` 是固定 375×812 的单例 iframe，入口走 `vamis/lazy`（按需注册表 + 动态分块），不加载全量 `register.ts`；`preview-frame.css` 在生产构建里裁掉 `min-width>375px` 的桌面断点 / `pc:` helper。`pnpm registry:check`（`pnpm test` 开头）校验 `renderer-defs.ts` / `renderer-loaders.ts` 与全量注册表同步；`pnpm preview:size` 校验首屏静态载荷预算（raw ≤ 2.2MB、gzip ≤ 520KB、brotli ≤ 410KB、JS raw ≤ 1MB）。数字与双站证据见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-doc-mobile-preview-size-verify.md)。
+文档移动预览的 `preview-frame.html` 是固定 375×812 的单例 iframe，入口走 `@maxid-open/vamis/lazy`（按需注册表 + 动态分块），不加载全量 `register.ts`；`preview-frame.css` 在生产构建里裁掉 `min-width>375px` 的桌面断点 / `pc:` helper。`pnpm registry:check`（`pnpm test` 开头）校验 `renderer-defs.ts` / `renderer-loaders.ts` 与全量注册表同步；`pnpm preview:size` 校验首屏静态载荷预算（raw ≤ 2.2MB、gzip ≤ 520KB、brotli ≤ 410KB、JS raw ≤ 1MB）。数字与双站证据见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-doc-mobile-preview-size-verify.md)。
 
 `pnpm build` 产出全静态目录，每个文档/组件路由都有 `index.html`；GitHub Pages 工作流见 [.github/workflows/pages.yml](.github/workflows/pages.yml)。本地按 Pages 路径预览：
 
@@ -257,6 +259,6 @@ docs/marketing/         发布材料（首发文案 / 检查清单 / 截图）
 
 ## 许可
 
-Apache-2.0；公式层 `@vamis/formula` 为 MIT（来自 `amis-formula@6.13.0`），UI 原语来自 shadcn-vue（MIT）。Amis 概念与 schema 兼容性遵循 Apache-2.0，见 [NOTICE](NOTICE)。
+Apache-2.0；公式层 `@maxid-open/vamis-formula` 为 MIT（来自 `amis-formula@6.13.0`），UI 原语来自 shadcn-vue（MIT）。Amis 概念与 schema 兼容性遵循 Apache-2.0，见 [NOTICE](NOTICE)。
 
 **非百度官方项目，与百度无关联。** 不要在本仓库复制 Amis 源码、logo 或文档原文。

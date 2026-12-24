@@ -12,7 +12,7 @@ title: 自定义组件
 
 ```ts
 import { defineComponent, h } from 'vue'
-import { registerRenderer, useEnv } from '@vamis/core'
+import { registerRenderer, useEnv } from '@maxid-open/vamis-core'
 
 registerRenderer({
   type: 'hello',
@@ -100,7 +100,7 @@ vamis.addRule(
 Vue 宿主的用法是类似的：
 
 ```javascript
-import { addRule } from '@vamis/core'
+import { addRule } from '@maxid-open/vamis-core'
 ```
 
 ### 更加灵活的提示错误

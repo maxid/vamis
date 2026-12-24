@@ -1,4 +1,4 @@
-import { registerRenderer } from '@vamis/core'
+import { registerRenderer } from '@maxid-open/vamis-core'
 import Video from '../renderers/display/Video.vue'
 import Audio from '../renderers/display/Audio.vue'
 import IFrame from '../renderers/display/IFrame.vue'

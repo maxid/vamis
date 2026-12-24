@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
-import { provideScoped, provideValueHost, useScoped } from '@vamis/core'
+import { provideScoped, provideValueHost, useScoped } from '@maxid-open/vamis-core'
 import { provideRowQuickEdit } from '../rowQuickEdit'
 
 /**

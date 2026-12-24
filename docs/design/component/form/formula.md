@@ -34,7 +34,7 @@ Formula 是**公式写值**：`formula` / `value` 计算、`initSet` / `autoSet`
 ## 2. 复杂度
 
 - 等级：**M 中**（Amis `Formula.tsx` 181 行；Vamis `Formula.vue` 约 130 行）。
-- 依赖：`@vamis/core` `expr.ts` / `formula.ts`；`@vamis/formula` parser / evaluator；FormItem / Form 域。
+- 依赖：`@maxid-open/vamis-core` `expr.ts` / `formula.ts`；`@maxid-open/vamis-formula` parser / evaluator；FormItem / Form 域。
 - 风险：公式求值 / 回环 / NaN / 异常静默；模板安全默认转义。
 
 ## 3. 契约
@@ -52,7 +52,7 @@ Formula 是**公式写值**：`formula` / `value` 计算、`initSet` / `autoSet`
 
 - [`form/Formula.vue`](../../../../packages/vamis/src/renderers/form/Formula.vue)：computed 求值状态（`evaluateFormula`）/ `conditionMet` / `apply(mode)` / watch / API。
 - [`core/src/expr.ts`](../../../../packages/vamis-core/src/expr.ts)：D2 统一表达式层 `ExprApi`（`eval` / `evalValue` / `evalTemplate` / `evalCondition`）与 `tryEval*` 结构化结果；模板默认转义与 `|raw` 边界；诊断分类。
-- [`core/src/formula.ts`](../../../../packages/vamis-core/src/formula.ts)：`@vamis/formula` 兼容门面 + `GETRENDERERDATA` / `GETRENDERERPROP` 函数注册。
+- [`core/src/formula.ts`](../../../../packages/vamis-core/src/formula.ts)：`@maxid-open/vamis-formula` 兼容门面 + `GETRENDERERDATA` / `GETRENDERERPROP` 函数注册。
 - [`core/__tests__/expression-layer.test.ts`](../../../../packages/vamis-core/__tests__/expression-layer.test.ts)：7 条统一层回归；[`vamis-sdk/__tests__/formula-ui.test.ts`](../../../../packages/vamis-sdk/__tests__/formula-ui.test.ts)：5 条 UI / 错误 / 安全回归。
 
 ## 5. 样式

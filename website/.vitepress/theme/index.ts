@@ -1,6 +1,6 @@
 import { createPinia } from 'pinia'
 import DefaultTheme from 'vitepress/theme'
-import 'vamis'
+import '@maxid-open/vamis'
 import SchemaPreview from './components/SchemaPreview.vue'
 import CodeFence from './components/CodeFence.vue'
 import './style.css'

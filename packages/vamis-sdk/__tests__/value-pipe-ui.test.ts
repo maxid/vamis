@@ -1,8 +1,8 @@
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clearValuePipes, registerValuePipe } from '@vamis/core'
+import { clearValuePipes, registerValuePipe } from '@maxid-open/vamis-core'
 import { embed } from '../src/embed'
-import 'vamis'
+import '@maxid-open/vamis'
 
 const mounts: Array<ReturnType<typeof embed>> = []
 const scopes = new WeakMap<HTMLElement, ReturnType<typeof embed>>()

@@ -8,7 +8,7 @@
 |---|----|------|------|------|------|
 | 1 | GitHub About / topics / homepage | ⚠️ 仓库描述是泛描述，缺 Vue / Amis 关键词 | 复制 [01-github-profile.md](01-github-profile.md) 里的文案，设 homepage 为演示域名 | GitHub 搜索 `amis vue` / `vue lowcode` 能命中；About 一眼能看出是什么 | 作者 |
 | 2 | README 首屏（中 / 英） | ✅ 本包已改 [README.md](../../README.md) 与 [README.en.md](../../README.en.md) | 替换 demo 域名为自定义域名；确认图片可访问 | 无痕窗口 10 秒内能说出「是什么、给谁、现在能跑什么」 | 作者 |
-| 3 | npm 可安装 | ⚠️ 见 [05-npm-release.md](05-npm-release.md) | 补构建产物 + 包元数据 + 注册 `@vamis` scope | 全新目录 `pnpm add vamis` 后能 `import { VamisRoot }` 渲染 | 作者 |
+| 3 | npm 可安装 | ⚠️ 见 [05-npm-release.md](05-npm-release.md) | 补构建产物 + 包元数据 + 注册 `@maxid-open` scope | 全新目录 `pnpm add @maxid-open/vamis` 后能 `import { VamisRoot }` 渲染 | 作者 |
 | 4 | 演示站可达 | ⚠️ `maxid.github.io` 在当前网络被重定向；GitHub Pages 作为唯一入口有风险 | 换自定义域名（Cloudflare Pages 等）；GitHub Pages 留作备份；手机 4G 实测 | 国内手机 4G 打开 ≤3s；`/`、`/components`、`/sdk/compare.html` 都能用 | 作者 |
 | 5 | 首屏截图 | ✅ `assets/readme/editor.png`、`assets/readme/compare-amis.png` | 检查 alt 文案；README 引用路径 | 图片在 GitHub 页面正常渲染 | 已完成 |
 | 6 | 社区文件 | ✅ [CONTRIBUTING.md](../../CONTRIBUTING.md)、[SECURITY.md](../../SECURITY.md)、[ROADMAP.md](../../ROADMAP.md)、[CHANGELOG.md](../../CHANGELOG.md)、issue / PR 模板已在本包补齐 | 需要在 GitHub 上打开 Discussions 并建分类 | 陌生人能知道怎么提 issue、怎么跑测试、怎么参与 | 作者 |
@@ -65,7 +65,7 @@
 1. **无痕桌面**：打开仓库 → 10 秒内能说出是什么、现在能跑什么、怎么试。
 2. **手机 4G（不连 Wi-Fi、不开代理）**：打开演示站 → 首页 CRUD 能滚、能点；对照页能打开；加载 ≤3s。
 3. **冷启动**：删掉本地 `node_modules`，按 README 从 `pnpm install` 走到 `pnpm dev`，记录耗时和报错。
-4. **npm**（发布后）：空目录 `pnpm add vamis @vamis/ui` + Vite Vue 模板，按 README 渲染一个表单。
+4. **npm**（发布后）：空目录 `pnpm add @maxid-open/vamis @maxid-open/vamis-ui` + Vite Vue 模板，按 README 渲染一个表单。
 5. **链接**：README / 文案 / 文章里的每个链接点一遍；过期链接和 `localhost` 全部清掉。
 6. **搜索**：GitHub 搜 `amis vue`、`vue lowcode`、`vamis`；确认 About / topics 生效。
 7. **图片**：README 在手机宽度下图片不溢出，alt 文案完整。

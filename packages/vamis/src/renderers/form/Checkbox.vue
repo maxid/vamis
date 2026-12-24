@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { cn, VamisIcon } from '@vamis/ui'
+import { cn, VamisIcon } from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
   checkboxClearValue,
@@ -24,7 +24,7 @@ import {
   useScope,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import BadgeHost from '../BadgeHost.vue'

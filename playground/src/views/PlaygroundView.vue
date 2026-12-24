@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { VamisRoot, jsonToIr, parseSchemaText, yamlFromIr } from 'vamis'
+import { VamisRoot, jsonToIr, parseSchemaText, yamlFromIr } from '@maxid-open/vamis'
 import {
   Alert,
   AlertDescription,
@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
   Textarea,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import CatalogTree from '../components/CatalogTree.vue'
 import DocPhonePreview from '../components/DocPhonePreview.vue'
 import { docViewport } from '../docs/doc-viewport'

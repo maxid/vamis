@@ -18,7 +18,7 @@ Cards 是“列表数据 → 卡片网格”的容器：它自己管理本地行
 4. **未保存修改**：`localRows` + origin 标记 + `modifiedCount`；提交/放弃只处理本地修改，不写远端。
 5. **Card 契约**：Cards 只传 `schema.card` + 行数据；单卡选择态/点击/媒体/工具条由 Card 负责，不要在 Cards 里重复画卡内容。
 6. **布局**：columns / masonry/h-stretch/cover 由 Cards 计算；窄屏列数/卡片宽度走 token，不写死 px。
-7. **包边界**：无 `<style>`、无直接 fetch；默认皮肤在 `@vamis/ui`；作者 className 只落 `div.vamis-node`。
+7. **包边界**：无 `<style>`、无直接 fetch；默认皮肤在 `@maxid-open/vamis-ui`；作者 className 只落 `div.vamis-node`。
 
 ### 1.2 边界用例
 

@@ -84,7 +84,7 @@ rows ──add/remove/persistCurrent──> flattenArrayRows(flat) ──setValu
 
 ## 5. 样式与边界
 
-- 行布局 `space-y-2 flex`；增删按钮走 `@vamis/ui` Button。
+- 行布局 `space-y-2 flex`；增删按钮走 `@maxid-open/vamis-ui` Button。
 - 无专属皮肤类；无 `<style>`。
 - 深色下输入框 / 按钮走 token；375 由移动对照覆盖。
 

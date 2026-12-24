@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Button, Input, VamisIcon } from '@vamis/ui'
+import { Button, Input, VamisIcon } from '@maxid-open/vamis-ui'
 import {
   CONDITION_OPERATORS,
   emptyConditionGroup,
@@ -13,7 +13,7 @@ import {
   type ConditionNode,
   type ConditionRule,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import ConditionValue from './ConditionValue.vue'
 
 const props = defineProps<{

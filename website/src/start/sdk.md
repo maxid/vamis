@@ -10,7 +10,7 @@ title: JS SDK
 
 任意 HTML 页面用 `<script>` 嵌入 Vamis，对齐 Amis 的 `amis.embed`。内部仍是 `VamisRoot`，不是第二套运行时。
 
-构建：`pnpm --filter @vamis/sdk build`，产物在 `packages/vamis-sdk/dist/`（`sdk.js` 小 loader + `sdk.esm.js` 与 chunks + `sdk.css` + `hello.html`）。外链仍是 `sdk.js`，monaco / echarts 用到才加载。Playground 在 `/sdk/hello.html` 提供同一份无构建示例。和 Amis 对同一份 schema 时打开 [`/sdk/compare.html`](/sdk/compare.html)（`amis.embed` 与 `vamis.embed` 各一栏；Amis 侧并行拉官方 `sdk.css` / `helper.css` / `iconfont.css`；视口可切桌面（≥768）/ 移动（375）；用例按 Amis 侧栏 **文档 / 组件 / 样式**；**组件**按 schema 树结点对值 / name / 动作，不是整页 smoke；结果表按用例量测类型换列；**编辑 Schema** YAML / JSON 双 Tab）。命令：`pnpm compare:p0` / `pnpm compare`（全局修完必须全量）/ `pnpm compare --page button`（组件修完只跑自身）/ `pnpm compare --mobile`（375px 窄屏），报告见仓库 `docs/superpowers/specs/2026-10-24-sdk-compare-report.md`。Vue 工程请走 [快速开始](/start/getting-started)。
+构建：`pnpm --filter @maxid-open/vamis-sdk build`，产物在 `packages/vamis-sdk/dist/`（`sdk.js` 小 loader + `sdk.esm.js` 与 chunks + `sdk.css` + `hello.html`）。外链仍是 `sdk.js`，monaco / echarts 用到才加载。Playground 在 `/sdk/hello.html` 提供同一份无构建示例。和 Amis 对同一份 schema 时打开 [`/sdk/compare.html`](/sdk/compare.html)（`amis.embed` 与 `vamis.embed` 各一栏；Amis 侧并行拉官方 `sdk.css` / `helper.css` / `iconfont.css`；视口可切桌面（≥768）/ 移动（375）；用例按 Amis 侧栏 **文档 / 组件 / 样式**；**组件**按 schema 树结点对值 / name / 动作，不是整页 smoke；结果表按用例量测类型换列；**编辑 Schema** YAML / JSON 双 Tab）。命令：`pnpm compare:p0` / `pnpm compare`（全局修完必须全量）/ `pnpm compare --page button`（组件修完只跑自身）/ `pnpm compare --mobile`（375px 窄屏），报告见仓库 `docs/superpowers/specs/2026-10-24-sdk-compare-report.md`。Vue 工程请走 [快速开始](/start/getting-started)。
 
 下面 iframe 跑打包后的 `sdk.js`：
 
@@ -65,7 +65,7 @@ vamis.embed(container, schema, props?, env?) → VamisScoped
 - `vamis is not defined`：确认先加载 `sdk.js`，并等待脚本执行后再调用 `embed`；loader 会再加载同目录的 ESM chunks，不能只复制单个 `sdk.js`。
 - 页面没有样式：确认同目录的 `sdk.css` 已加载，且资源路径与 HTML 的相对位置正确。
 - `container not found`：先确认容器元素已经存在；选择器找不到时 `embed` 会直接抛错。
-- 未知 type：先检查内置 `vamis` 注册是否加载；自定义 type 还要在 `embed` 前调用 `vamis.registerRenderer`。
+- 未知 type：先检查内置 `@maxid-open/vamis` 注册是否加载；自定义 type 还要在 `embed` 前调用 `vamis.registerRenderer`。
 - 接口失败：检查网络状态、CORS 与 `{ status, msg, data }` 返回格式；需要自定义请求时注入 `env.fetcher`。
 
 ## 和 Vue 的关系

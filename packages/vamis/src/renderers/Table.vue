@@ -2,7 +2,7 @@
 /**
  * Table。对齐 Amis 6.13 `renderers/Table`：行树（嵌套 / Footable）、表头排序 / 搜索 / 过滤、
  * 固定列、合并单元格、超级表头、总结行、行角标、行悬浮按钮、拖拽排序、快速编辑与组件动作。
- * 纯逻辑在 `@vamis/core` 的 `utils/table.ts`，这里只管状态和 DOM。
+ * 纯逻辑在 `@maxid-open/vamis-core` 的 `utils/table.ts`，这里只管状态和 DOM。
  */
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, toRaw, watch, type Slot } from 'vue'
 import {
@@ -56,7 +56,7 @@ import {
   type SchemaObject,
   type TableRowNode,
   type TableSummaryCell,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Button,
   Table,
@@ -69,7 +69,7 @@ import {
   VamisSpinnerMark,
   VamisTableEmptyIcon,
   VamisTableIcon,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 import BadgeHost from './BadgeHost.vue'
 import ColumnToggler from './data/ColumnToggler.vue'
 import { provideColumnToggle, useColumnToggle } from './data/crudHost'

@@ -5,7 +5,7 @@ import {
   schemaCompletionsAt,
   schemaHoverAt,
   type SchemaCompletion,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import type * as Monaco from 'monaco-editor'
 
 type MonacoNS = typeof Monaco

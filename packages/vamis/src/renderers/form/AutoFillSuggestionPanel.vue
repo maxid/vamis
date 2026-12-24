@@ -8,7 +8,7 @@ import {
   useEnv,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { provideQuickEditDraft } from '../../formContext'
 
 const props = defineProps<{

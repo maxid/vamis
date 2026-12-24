@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import { computed, ref, watch } from 'vue'
 import {
   createVamisEvent,
@@ -26,7 +26,7 @@ import {
   useScope,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useFieldValue } from '../formContext'
 import PaginationPerPage from './PaginationPerPage.vue'
 

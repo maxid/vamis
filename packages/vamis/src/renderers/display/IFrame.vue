@@ -15,7 +15,7 @@ import {
   useScoped,
   type PlainObject,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { readSrc } from './prop'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()

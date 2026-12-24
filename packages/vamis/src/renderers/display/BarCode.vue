@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { filterTpl, resolveClassName, resolveInlineStyle, type SchemaObject } from '@vamis/core'
+import { filterTpl, resolveClassName, resolveInlineStyle, type SchemaObject } from '@maxid-open/vamis-core'
 import { encodeBarcode } from './barcode'
 import { readText } from './prop'
 

@@ -9,7 +9,7 @@ import {
   resolveClassName,
   useData,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { layoutNodes } from './utils'
 
 const props = defineProps<{ schema: SchemaObject }>()

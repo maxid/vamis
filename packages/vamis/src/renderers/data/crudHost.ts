@@ -1,5 +1,5 @@
 import { computed, inject, provide, reactive, type ComputedRef, type InjectionKey } from 'vue'
-import type { PlainObject, SchemaObject } from '@vamis/core'
+import type { PlainObject, SchemaObject } from '@maxid-open/vamis-core'
 
 export interface CrudHostApi {
   name?: string

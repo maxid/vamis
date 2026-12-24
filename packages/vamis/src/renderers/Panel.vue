@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VamisIcon } from '@vamis/ui'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import { computed, ref } from 'vue'
 import {
   SchemaRenderer,
@@ -21,7 +21,7 @@ import {
   useEnv,
   type CustomStyleClassName,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { provideForm, provideFormLayout, useForm, useFormLayout } from '../formContext'
 
 const props = defineProps<{ schema: SchemaObject }>()

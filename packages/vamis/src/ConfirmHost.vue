@@ -8,7 +8,7 @@ import {
   useConfirmState,
   useEnv,
   useOverlayOwner,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import {
   Button,
   Dialog,
@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   levelToVariant,
-} from '@vamis/ui'
+} from '@maxid-open/vamis-ui'
 
 const state = useConfirmState()
 const env = useEnv()

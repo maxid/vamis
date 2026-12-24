@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { getRenderers } from 'vamis'
+import { getRenderers } from '@maxid-open/vamis'
 import { RENDERER_DEFS } from '../../vamis/src/renderer-defs'
 import { RENDERER_LOADERS } from '../../vamis/src/renderer-loaders'
 

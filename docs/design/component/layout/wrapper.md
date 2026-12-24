@@ -22,7 +22,7 @@ Amis `Wrapper.tsx` 没有 `themeCss` 字段，不再记为缺口。
 3. **style**：对象或表达式结果，解析后与 size padding 合并；同名属性以作者 style 为准。
 4. **disabled**：父级 / 自身的禁用状态经 SchemaRenderer 传给每个子 schema；嵌套 wrapper 继续向下传。
 5. **className**：按仓库约定打在 SchemaRenderer 宿主 `.vamis-node`；`innerClassName` 是 Vamis 扩展，作用内部包裹层。
-6. **包边界**：无 `<style>`、无 fetch；样式落在 `@vamis/ui` token 与 utility。
+6. **包边界**：无 `<style>`、无 fetch；样式落在 `@maxid-open/vamis-ui` token 与 utility。
 
 ### 边界用例
 

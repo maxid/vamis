@@ -1,10 +1,10 @@
 /**
  * 作者 schema 的 icon 字段共用解析：内联 SVG / URL / FA / iconfont，
  * 以及 Amis 6.13.0 `amis-ui` 的 registerIcon 表（`icon: success`、`icon: plus` …）。
- * 组件表在 `@vamis/ui`（唯一 SVG 资产处），映射键在 `@vamis/core`，这里只拼 HTML。
+ * 组件表在 `@maxid-open/vamis-ui`（唯一 SVG 资产处），映射键在 `@maxid-open/vamis-core`，这里只拼 HTML。
  */
-import { iconRegisteredKey, resolveIcon, type ResolvedIcon } from '@vamis/core'
-import { VAMIS_ICONS, type VamisIconName } from '@vamis/ui'
+import { iconRegisteredKey, resolveIcon, type ResolvedIcon } from '@maxid-open/vamis-core'
+import { VAMIS_ICONS, type VamisIconName } from '@maxid-open/vamis-ui'
 
 export type VamisResolvedIcon = ResolvedIcon & { registered?: true }
 

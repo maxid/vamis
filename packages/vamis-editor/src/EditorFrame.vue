@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref, watch, createApp, h, type App } from 'vue'
-import { VamisRoot } from 'vamis'
+import { VamisRoot } from '@maxid-open/vamis'
 import {
   EditorSelectionKey,
   type EditorSelection,
   type RendererEnv,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 const props = defineProps<{
   schema: SchemaObject

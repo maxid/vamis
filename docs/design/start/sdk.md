@@ -8,7 +8,7 @@ SDK 页定义**任意 HTML 嵌入**：`sdk.js` loader + `vamis.embed('#root', sc
 
 ## 1. 边界与优先级
 
-1. **产物**：`pnpm --filter @vamis/sdk build` → `dist/sdk.js`/`sdk.css`。
+1. **产物**：`pnpm --filter @maxid-open/vamis-sdk build` → `dist/sdk.js`/`sdk.css`。
 2. **入口**：`vamis.embed`；`registerRenderer` 同注册表。
 3. **样式**：`sdk.css` 必须加载；否则控件裸奔。
 4. **作者态**：schema 可 JSON/YAML；embed 参数与 locale 目标契约。

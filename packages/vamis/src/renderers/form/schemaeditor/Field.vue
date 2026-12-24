@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Checkbox, Input, VamisIcon } from '@vamis/ui'
+import { Checkbox, Input, VamisIcon } from '@maxid-open/vamis-ui'
 import ObjectEditor from './ObjectEditor.vue'
 
 interface TypeOption {

@@ -136,10 +136,10 @@ body:
 
 感知目录来自 **组件自述**：`registerRenderer({ name, description, schema, isFormItem, alias })` 注册即补全 / 悬停。`isFormItem: true` 自动带上表单项通用字段；`alias` 共用同一套说明。已注册的布局 / 表单 / 展示 / 反馈组件都有各自的属性、事件、动作说明（同名 `size` / `options` 按当前节点 type 分支）。低码应用自定义 type 把字段写在 `schema` 即可。
 
-目录查询在 `@vamis/core`（`catalogFor(type)`），Monaco 挂载在 `vamis` 的 `registerSchemaIntellisense`。两种用法：
+目录查询在 `@maxid-open/vamis-core`（`catalogFor(type)`），Monaco 挂载在 `@maxid-open/vamis` 的 `registerSchemaIntellisense`。两种用法：
 
 1. schema 写 `intellisense: schema`（`yaml-editor` / `json-editor` 或 `language: yaml|json`），Editor 自动挂上。
-2. 自管 Monaco 时 `import { registerSchemaIntellisense } from 'vamis'`，对 yaml/json 模型调用一次。
+2. 自管 Monaco 时 `import { registerSchemaIntellisense } from '@maxid-open/vamis'`，对 yaml/json 模型调用一次。
 
 仍可用 `registerSchemaTypeDoc` / `registerSchemaFieldDoc` 事后补一条。不要把网站 Markdown 当目录源。YAML 与 JSON 都有效。
 

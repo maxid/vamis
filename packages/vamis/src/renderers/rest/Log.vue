@@ -7,8 +7,8 @@ import {
   resolveValue,
   useEnv,
   type SchemaObject,
-} from '@vamis/core'
-import { VamisIcon } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import { readText } from '../display/prop'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()

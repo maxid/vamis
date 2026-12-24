@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SchemaRenderer, formLayoutSkipCol, resolveClassName, type SchemaNode } from '@vamis/core'
+import { SchemaRenderer, formLayoutSkipCol, resolveClassName, type SchemaNode } from '@maxid-open/vamis-core'
 
 const props = defineProps<{
   nodes: SchemaNode[]

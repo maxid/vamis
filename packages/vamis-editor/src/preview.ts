@@ -1,4 +1,4 @@
-import { childCollections, ensureArray, joinPath, type SchemaObject } from '@vamis/core'
+import { childCollections, ensureArray, joinPath, type SchemaObject } from '@maxid-open/vamis-core'
 import type { EditorManager, EditorNode } from './manager'
 
 export interface RegionPlaceholder {

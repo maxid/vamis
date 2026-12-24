@@ -19,7 +19,7 @@ import {
   useData,
   type CustomStyleClassName,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import ColumnFormScope from './ColumnFormScope.vue'
 
 const props = defineProps<{

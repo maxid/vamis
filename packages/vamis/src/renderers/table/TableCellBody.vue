@@ -12,7 +12,7 @@ import {
   provideValueHost,
   useScoped,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import CopyableHost from '../CopyableHost.vue'
 import PopOverHost from '../PopOverHost.vue'
 import QuickEditHost from '../QuickEditHost.vue'

@@ -16,7 +16,7 @@ ButtonGroupSelect 已从手写 `options → Button` 切到共享 `useOptionsCont
 2. **切换**：点击调用 `ctl.toggle(option)`；禁用项、禁用表单、只读态都不写值；`change` 可 preventDefault。
 3. **布局**：容器 `data-vamis-button-group`，`inline-flex` + wrap；`vertical` 纵排、`tiled` 等宽、`block` 拉满；邻钮 -1px 叠边，首尾保留圆角。
 4. **表单**：`isFormItem: true`，包 FormItem；`label` / `description` / 校验 / static 由 FormItem 提供。
-5. **包边界**：无 `<style>`、无 fetch；按钮 / 角标走 `@vamis/ui` 与共享 Host。
+5. **包边界**：无 `<style>`、无 fetch；按钮 / 角标走 `@maxid-open/vamis-ui` 与共享 Host。
 
 ### 边界用例
 

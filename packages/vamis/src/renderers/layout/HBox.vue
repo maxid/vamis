@@ -20,7 +20,7 @@ import {
   resolveInlineStyle,
   useData,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 import { useListItemField } from '../listItemField'
 import ColumnFormScope from '../ColumnFormScope.vue'
 

@@ -18,7 +18,7 @@ import {
   type PlainObject,
   type RendererEnv,
   type SchemaObject,
-} from '@vamis/core'
+} from '@maxid-open/vamis-core'
 
 export interface TableExcelRow {
   data: PlainObject

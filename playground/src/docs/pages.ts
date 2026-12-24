@@ -34,11 +34,11 @@ for (const key of Object.keys(files)) {
   byRel.set(key.slice(i + '/website/src'.length), files[key])
 }
 
-/** Amis `!!!include(amis-formula/lib/doc.md)!!!` — 手册真源是仓内 `@vamis/formula`。 */
+/** Amis `!!!include(amis-formula/lib/doc.md)!!!` — 手册真源是仓内 `@maxid-open/vamis-formula`。 */
 export async function expandDocIncludes(raw: string): Promise<string> {
-  if (!raw.includes('!!!include(@vamis/formula)!!!')) return raw
+  if (!raw.includes('!!!include(@maxid-open/vamis-formula)!!!')) return raw
   const handbook = await loadFormulaHandbook()
-  return raw.replaceAll('!!!include(@vamis/formula)!!!', handbook)
+  return raw.replaceAll('!!!include(@maxid-open/vamis-formula)!!!', handbook)
 }
 
 export async function resolveDoc(pathname: string): Promise<{ rel: string; raw: string } | null> {

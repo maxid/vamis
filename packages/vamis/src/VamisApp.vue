@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { VamisRoot } from '@vamis/core'
-import type { DirectionInput } from '@vamis/core'
+import { VamisRoot } from '@maxid-open/vamis-core'
+import type { DirectionInput } from '@maxid-open/vamis-core'
 import OverlayHost from './OverlayHost.vue'
 import ConfirmHost from './ConfirmHost.vue'
 import DataTooltipHost from './overlay/DataTooltipHost.vue'
 import ToastHost from './ToastHost.vue'
-import type { PlainObject, RendererEnv, ScopedContext, TranslateFn } from '@vamis/core'
+import type { PlainObject, RendererEnv, ScopedContext, TranslateFn } from '@maxid-open/vamis-core'
 
 defineProps<{
   schema: unknown

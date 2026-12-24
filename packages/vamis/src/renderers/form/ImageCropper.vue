@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useEnv, type ImageCropOptions } from '@vamis/core'
-import { VamisIcon } from '@vamis/ui'
+import { useEnv, type ImageCropOptions } from '@maxid-open/vamis-core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 
 type CropperInstance = {
   rotate(deg: number): void

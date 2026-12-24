@@ -16,7 +16,7 @@ InputCity 当前是**内置 3 省示例**（50 行）：省/市两级 Select，�
 2. **数据边界**：当前 `CITIES` 硬编码 3 省，是示例不是全国；文档/验收必须标明。
 3. **联动**：切换省必须清空市；市选项只来自当前省；非法省值要兜底。
 4. **字段名**：当前固定 `province/city`；`provinceField` / `cityField` 未接。
-5. **包边界**：无 `<style>`、无 fetch；Select/token 由 `@vamis/ui`。
+5. **包边界**：无 `<style>`、无 fetch；Select/token 由 `@maxid-open/vamis-ui`。
 
 ### 1.2 边界用例
 

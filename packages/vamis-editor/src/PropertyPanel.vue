@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Button, Input, Label, Textarea } from '@vamis/ui'
-import type { SchemaObject } from '@vamis/core'
+import { Button, Input, Label, Textarea } from '@maxid-open/vamis-ui'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import { fieldsForType, type EventActionType, type PropField } from './panels'
 
 const props = defineProps<{

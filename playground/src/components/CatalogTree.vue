@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, ScrollArea } from '@vamis/ui'
+import { Button, ScrollArea } from '@maxid-open/vamis-ui'
 import FilterInput from './FilterInput.vue'
-import { cn } from '@vamis/ui/lib/utils'
+import { cn } from '@maxid-open/vamis-ui/lib/utils'
 import type { CatalogGroup, CatalogLeaf } from '../catalog'
 
 const props = defineProps<{

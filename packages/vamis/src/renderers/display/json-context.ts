@@ -1,5 +1,5 @@
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
-import type { JsonPath } from '@vamis/core'
+import type { JsonPath } from '@maxid-open/vamis-core'
 
 /** Json 渲染器根节点提供的树操作；JsonNode 递归注入。 */
 export interface JsonTreeHost {

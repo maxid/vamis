@@ -17,7 +17,7 @@ InputTable 当前是**可交互的行内编辑表格**：用 UI Table 手画列�
 3. **列 schema**：`columns` / `items` 只取列定义，`label: false` 用于单元格；无 `type` 时按 `quickEdit` 推断 `input-text` / `plain`，显式 `operation` 保留并承载行级按钮。
 4. **校验**：行内 required/validations 走 InputTable pending，不把列字段收成顶层 FormItem；`minLength` / `maxLength` 不进 `parseValidations`（会变成字符长度，且抢在 `Table.editing` 前面）。
 5. **公开事件与公开动作**：`addApi/updateApi/deleteApi` 与 `add` / `edit` / `delete` / `change` / `orderChange` 及 Confirm/Success/Fail 已接；`doAction` 已接 `add` / `addItem` / `deleteItem` / `clear` / `reset` / `initDrag` / `cancelDrag`（以及按 `valueField` + `payload` 的 `remove`/`delete`）。仍注册 `getData/setData` scoped API。
-6. **包边界**：无 `<style>`、无直接 fetch；表格/按钮样式走 `@vamis/ui` token。
+6. **包边界**：无 `<style>`、无直接 fetch；表格/按钮样式走 `@maxid-open/vamis-ui` token。
 
 ### 1.2 边界用例
 

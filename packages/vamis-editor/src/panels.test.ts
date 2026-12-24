@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { crudPanelBody, fieldsForType, formPanelBody, panelBodyForType } from './panels'
-import type { SchemaObject } from '@vamis/core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 
 function walk(nodes: SchemaObject[], visit: (node: SchemaObject) => void) {
   for (const node of nodes) {

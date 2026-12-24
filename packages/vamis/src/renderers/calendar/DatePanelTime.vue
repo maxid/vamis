@@ -7,8 +7,8 @@ import {
   useEnv,
   type Dayjs,
   type InputDateTimeUnit,
-} from '@vamis/core'
-import { Button } from '@vamis/ui'
+} from '@maxid-open/vamis-core'
+import { Button } from '@maxid-open/vamis-ui'
 
 const props = withDefaults(
   defineProps<{

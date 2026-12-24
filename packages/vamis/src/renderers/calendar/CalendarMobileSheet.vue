@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { resolveOverlayContainer, useEnv, useOverlayOwner } from '@vamis/core'
-import { VamisClose } from '@vamis/ui'
+import { resolveOverlayContainer, useEnv, useOverlayOwner } from '@maxid-open/vamis-core'
+import { VamisClose } from '@maxid-open/vamis-ui'
 
 const props = withDefaults(
   defineProps<{

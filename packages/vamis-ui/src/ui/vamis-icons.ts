@@ -2,7 +2,7 @@
  * chrome 图标的唯一登记处：viewBox + 字形内容。
  * amis-r/packages/amis-ui/src/icons/*.svg 已全部合并；Vamis 专用图标保留。
  * 渲染器模板里不写 chrome <svg>，一律 <VamisIcon name>；尺寸和颜色由调用处决定。
- * 作者 schema 的 icon 字段不走这里，走 @vamis/core 的 resolveIcon。
+ * 作者 schema 的 icon 字段不走这里，走 @maxid-open/vamis-core 的 resolveIcon。
  */
 export const VAMIS_ICONS = {
   /** icons/alert-danger.svg */
