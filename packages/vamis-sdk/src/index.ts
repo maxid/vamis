@@ -5,6 +5,7 @@ import {
   normalizeEmbedSchema,
   type EmbedEnv,
   type EmbedProps,
+  type DirectionInput,
   type VamisScoped,
 } from './embed'
 import {
@@ -33,6 +34,7 @@ export {
   normalizeEmbedSchema,
   type EmbedEnv,
   type EmbedProps,
+  type DirectionInput,
   type VamisScoped,
 }
 export {

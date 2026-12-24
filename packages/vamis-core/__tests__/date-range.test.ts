@@ -38,8 +38,8 @@ describe('input-date-range', () => {
     expect(css).toContain('--cal-between-bg')
     expect(css).toContain('.vamis-date-range__rangers')
     // 对齐 Amis `.DateRangePicker-rangers`：左对齐 inline-block + margin-right 32。
-    expect(css).toContain('padding: 0 0 0 10px')
-    expect(css).toContain('margin: 0 32px 0 0')
+    expect(css).toContain('padding-block: 0;\n  padding-inline: 10px 0;')
+    expect(css).toContain('margin-block: 0;\n  margin-inline: 0 32px;')
   })
 
   it('opens year/month views, keeps two months apart, and does not fork arrow hiding', () => {

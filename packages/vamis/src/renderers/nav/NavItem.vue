@@ -84,7 +84,7 @@ const isGroup = computed(() => props.link.mode === 'group')
 const itemStyle = computed(() => {
   if (!ctx.stacked.value) return undefined
   if (collapsedTop.value) return undefined
-  if (props.popup) return { paddingLeft: `${ctx.indentSize.value}px` }
+  if (props.popup) return { paddingInlineStart: `${ctx.indentSize.value}px` }
   return { paddingLeft: `${props.link.depth * ctx.indentSize.value}px` }
 })
 

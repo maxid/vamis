@@ -112,6 +112,8 @@ export type OverlayPositionOpts = {
   height?: number
   placement?: string
   offset?: [number, number]
+  /** RTL 时 auto 的候选先从 inline-start（右侧）对齐开始试。显式方位仍是物理方位。 */
+  rtl?: boolean
 }
 
 function viewSize(): { scrollX: number; scrollY: number; viewW: number; viewH: number } {
@@ -207,7 +209,15 @@ export function overlayPosition(target: HTMLElement, opts?: OverlayPositionOpts)
   const shift = (c: OverlayCoords): OverlayCoords =>
     ox || oy ? { ...c, top: c.top + oy, left: c.left + ox } : c
 
-  const placement = opts?.placement && opts.placement !== 'auto' ? opts.placement : 'auto'
+  const rawPlacement = opts?.placement && opts.placement !== 'auto' ? opts.placement : 'auto'
+  const mirror = (p: string) =>
+    p
+      .split('-')
+      .map((part) => (part === 'left' ? 'right' : part === 'right' ? 'left' : part))
+      .join('-')
+  // RTL：所有横向放置语义镜像（left ↔ right），返回的 activePlacement 是实际物理方位，供箭头使用。
+  const placement =
+    opts?.rtl && rawPlacement !== 'auto' && rawPlacement !== 'center' ? mirror(rawPlacement) : rawPlacement
   if (placement === 'center') {
     return shift({
       left: child.left + (child.width - overlayW) / 2,
@@ -220,7 +230,7 @@ export function overlayPosition(target: HTMLElement, opts?: OverlayPositionOpts)
     ? OVERLAY_SIDE_TESTS[placement]
     : null
   const tests = isAuto
-    ? [...OVERLAY_AUTO_PLACEMENTS]
+    ? [...OVERLAY_AUTO_PLACEMENTS].map((p) => (opts?.rtl ? mirror(p) : p))
     : sideTests
       ? [...sideTests]
       : placement.split(/\s+/).filter(Boolean)

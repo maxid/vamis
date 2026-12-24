@@ -161,6 +161,7 @@ export const extendNav = [
   { text: '自定义组件', link: '/extend/custom' },
   { text: '编辑器', link: '/extend/editor' },
   { text: '国际化', link: '/extend/i18n' },
+  { text: '从右到左（RTL）', link: '/extend/rtl' },
   { text: '调试', link: '/extend/debug' },
 ]
 

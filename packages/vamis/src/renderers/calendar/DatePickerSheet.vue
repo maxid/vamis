@@ -99,6 +99,7 @@ onBeforeUnmount(() => {
     <div
       v-if="visible"
       class="vamis-date-sheet"
+      :dir="env.direction"
       :class="{ 'is-in': phase === 'in', 'is-out': phase === 'out' }"
       :data-vamis-overlay-owner="overlayOwner || undefined"
       role="presentation"

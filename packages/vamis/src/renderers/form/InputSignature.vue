@@ -291,11 +291,11 @@ function onDialogToggle(next: boolean) {
             <div class="vamis-signature__toolbar">
               <Button type="button" variant="outline" size="sm" :aria-label="env.translate('Signature.clear')" @click="clear">
                 <span v-if="clearLabel">{{ clearLabel }}</span>
-                <VamisIcon name="close" :class="{ 'ml-1': !!clearLabel }" />
+                <VamisIcon name="close" :class="{ 'ms-1': !!clearLabel }" />
               </Button>
               <Button type="button" variant="outline" size="sm" :aria-label="env.translate('Signature.undo')" @click="undo">
                 <span v-if="undoLabel">{{ undoLabel }}</span>
-                <VamisIcon name="undo" :class="{ 'ml-1': !!undoLabel }" />
+                <VamisIcon name="undo" :class="{ 'ms-1': !!undoLabel }" />
               </Button>
             </div>
           </div>
@@ -325,11 +325,11 @@ function onDialogToggle(next: boolean) {
         <div class="vamis-signature__actions-left">
           <Button type="button" variant="outline" size="sm" :disabled="disabled || schema.disabled === true" :aria-label="env.translate('Signature.clear')" @click="clear">
             <span v-if="clearLabel">{{ clearLabel }}</span>
-            <VamisIcon name="close" :class="{ 'ml-1': !!clearLabel }" />
+            <VamisIcon name="close" :class="{ 'ms-1': !!clearLabel }" />
           </Button>
           <Button type="button" variant="outline" size="sm" :disabled="disabled || schema.disabled === true" :aria-label="env.translate('Signature.undo')" @click="undo">
             <span v-if="undoLabel">{{ undoLabel }}</span>
-            <VamisIcon name="undo" :class="{ 'ml-1': !!undoLabel }" />
+            <VamisIcon name="undo" :class="{ 'ms-1': !!undoLabel }" />
           </Button>
           <Button type="button" variant="outline" size="sm" :aria-label="fullScreen ? env.translate('Dialog.reset') : env.translate('Dialog.screen')" @click="toggleFullScreen">
             <VamisIcon :name="fullScreen ? 'unfullscreen' : 'fullscreen'" />

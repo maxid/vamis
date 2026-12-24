@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
+  useEnv,
   claimToastHost,
   dismissToast,
   releaseToastHost,
@@ -10,6 +11,7 @@ import {
 } from '@vamis/core'
 import ToastMessage from './ToastMessage.vue'
 
+const env = useEnv()
 const state = useToastState()
 const hostId = ref(0)
 const primary = computed(() => state.primaryHost === hostId.value)
@@ -38,7 +40,7 @@ function wrapMobile(items: ToastItem[]) {
 
 <template>
   <Teleport to="body">
-    <div v-if="primary" class="vamis-toast-layer" data-vamis-toast="host">
+    <div v-if="primary" class="vamis-toast-layer" data-vamis-toast="host" :dir="env.direction">
       <div
         v-for="[position, items] in groups"
         :key="position"

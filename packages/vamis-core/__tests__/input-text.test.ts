@@ -183,7 +183,7 @@ describe('input-text renderer reuse', () => {
     expect(css).not.toContain(
       '.vamis-text-control--with-addon .vamis-text-control__input:not(:last-child)',
     )
-    expect(css).toContain('margin-left: -1px')
+    expect(css).toContain('margin-inline-start: -1px')
     expect(css).toContain(
       '.vamis-text-control:hover:not(.is-disabled) .vamis-text-control__addon--button [data-slot=\'button\']',
     )

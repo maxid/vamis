@@ -38,13 +38,13 @@ describe('Vamis chrome radius global switch', () => {
     expect(css).toContain('.vamis-page {\n')
     expect(css).toContain('border-radius: var(--page-radius)')
     expect(css).toContain('border-radius: var(--panel-radius)')
-    expect(css).toContain('border-radius: var(--panel-radius) var(--panel-radius) 0 0')
+    expect(css).toContain('border-start-start-radius: var(--panel-radius);\n  border-start-end-radius: var(--panel-radius);')
     expect(css).toContain('[data-slot=\'dialog-content\'] {\n  border-radius: var(--dialog-radius);')
     expect(css).toContain('[data-slot=\'sheet-content\'] {\n  border-radius: var(--drawer-radius);')
     expect(css).toContain('border-radius: var(--drawer-radius);')
     expect(css).toContain('border-radius: var(--card-radius)')
     expect(css).toContain(
-      'border-radius: var(--table-heading-radius) var(--table-heading-radius) 0 0',
+      'border-start-start-radius: var(--table-heading-radius);\n  border-start-end-radius: var(--table-heading-radius);',
     )
     expect(css).toContain('[data-vamis-dialog-inline] {\n  border-radius: var(--dialog-radius)')
     expect(css).toContain('[data-vamis-drawer-inline] {\n  border-radius: var(--drawer-radius)')

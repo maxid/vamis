@@ -448,6 +448,7 @@ onBeforeUnmount(() => {
       @update:open="setDialogOpen(layer, $event)"
     >
       <DialogContent
+        :dir="env.direction"
         data-vamis-overlay="dialog"
         :data-vamis-overlay-owner="overlayOwner || undefined"
         :data-vamis-dialog-key="layer.key"
@@ -524,6 +525,7 @@ onBeforeUnmount(() => {
   >
     <Sheet :open="true" @update:open="setDrawerOpen(layer, $event)">
       <SheetContent
+        :dir="env.direction"
         class="vamis-drawer-panel"
         data-vamis-overlay="drawer"
         :data-vamis-overlay-owner="overlayOwner || undefined"

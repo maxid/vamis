@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   overlayContainerFrom,
   overlayIsMobile,
+  scrollEdges,
   useEnv,
   useOverlayOwner,
   type ImageToolbarAction,
@@ -90,8 +91,10 @@ function updateScrollBar() {
   }
   const inner = el.firstElementChild as HTMLElement | null
   if (!inner) return
-  scrollLeading.value = el.scrollLeft <= 0
-  scrollTrailing.value = el.offsetWidth + el.scrollLeft >= inner.offsetWidth - 1
+  const rtl = getComputedStyle(el).direction === 'rtl'
+  const edges = scrollEdges(el, rtl ? 'rtl' : 'ltr')
+  scrollLeading.value = edges.fromStart <= 1
+  scrollTrailing.value = edges.fromEnd <= 1
 }
 
 function scrollActiveIntoView() {
@@ -113,10 +116,11 @@ function scrollHold(direction: 1 | -1) {
   const inner = el.firstElementChild as HTMLElement | null
   if (!inner) return
   const gap = inner.offsetWidth - el.offsetWidth
-  el.scrollTo({ left: el.scrollLeft + gap * 0.1 * direction, top: 0, behavior: 'smooth' })
+  const sign = getComputedStyle(el).direction === 'rtl' ? -direction : direction
+  el.scrollTo({ left: el.scrollLeft + gap * 0.1 * sign, top: 0, behavior: 'smooth' })
   stopScrollHold()
   scrollHoldTimer = setInterval(() => {
-    el.scrollTo({ left: el.scrollLeft + 5 * direction, top: 0, behavior: 'smooth' })
+    el.scrollTo({ left: el.scrollLeft + 5 * sign, top: 0, behavior: 'smooth' })
   }, 50)
   window.addEventListener('mouseup', stopScrollHold)
 }
@@ -219,6 +223,7 @@ const mobile = overlayIsMobile(undefined, env)
   <Teleport :to="container">
     <div
       class="vamis-image-gallery"
+      :dir="env.direction"
       :class="[{ 'is-mobile': mobile }, galleryClass]"
       :data-vamis-overlay-owner="overlayOwner || undefined"
       role="dialog"

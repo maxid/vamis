@@ -2265,7 +2265,7 @@ onBeforeUnmount(() => {
             <template v-if="isNested && colIndex === 0">
               <span
                 class="vamis-table__indent"
-                :style="{ paddingLeft: `calc(${node.depth - 1} * var(--table-tree-indent))` }"
+                :style="{ paddingInlineStart: `calc(${node.depth - 1} * var(--table-tree-indent))` }"
               />
               <a
                 v-if="crudRowExpandable(node)"

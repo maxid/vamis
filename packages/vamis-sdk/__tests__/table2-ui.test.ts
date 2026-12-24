@@ -340,7 +340,7 @@ describe('Table2 grouping / fixed / summary / query', () => {
     expect(headEngine.className).toContain('is-sticky-left')
     const bodyEngine = host.querySelector<HTMLElement>('tbody tr td:nth-child(2)')!
     expect(bodyEngine.className).toContain('is-sticky')
-    expect(bodyEngine.style.left).toBe('0px')
+    expect(bodyEngine.style.insetInlineStart).toBe('0px')
     // 总结栏：顶部行 colspan 吸收勾选列；底部固定列 sticky
     const headSum = host.querySelector<HTMLElement>('.vamis-table2-head-summary-row')!
     expect(headSum.textContent).toContain('顶部')

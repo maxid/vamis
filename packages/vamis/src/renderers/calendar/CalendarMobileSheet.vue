@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { resolveOverlayContainer, useOverlayOwner } from '@vamis/core'
+import { resolveOverlayContainer, useEnv, useOverlayOwner } from '@vamis/core'
 import { VamisClose } from '@vamis/ui'
 
 const props = withDefaults(
@@ -15,6 +15,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ close: [] }>()
+const env = useEnv()
 const overlayOwner = useOverlayOwner()
 const target = computed(() => resolveOverlayContainer(props.container))
 const visible = ref(false)
@@ -79,6 +80,7 @@ onBeforeUnmount(() => {
     <div
       v-if="visible"
       class="vamis-cal-mobile-pop"
+      :dir="env.direction"
       :class="[panelClass, { 'is-in': phase === 'in', 'is-out': phase === 'out' }]"
       :data-vamis-overlay-owner="overlayOwner || undefined"
       role="presentation"

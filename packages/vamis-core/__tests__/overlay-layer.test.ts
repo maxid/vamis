@@ -231,6 +231,18 @@ describe('overlay-layer', () => {
     expect(vue).toContain('targetObserver')
     expect(vue).toContain("visibility: ready ? 'visible' : 'hidden'")
   })
+  it('mirrors auto and explicit horizontal placements under RTL', () => {
+    const target = rect(200, 400, 200, 32)
+    stubViewport({ scrollY: 0, scrollX: 0, innerWidth: 1280, innerHeight: 900 })
+    const ltr = overlayPosition(target, { gap: 4, width: 242, height: 292 })
+    expect(ltr).toMatchObject({ top: 236, left: 400, activePlacement: 'left-bottom-left-top' })
+    const rtl = overlayPosition(target, { gap: 4, width: 242, height: 292, rtl: true })
+    expect(rtl).toMatchObject({ top: 236, left: 358, activePlacement: 'right-bottom-right-top' })
+    const mirroredSide = overlayPosition(target, { gap: 4, width: 100, height: 40, placement: 'left', rtl: true })
+    expect(mirroredSide).toMatchObject({ left: 604, activePlacement: 'right-center-left-center' })
+    const mirroredExplicit = overlayPosition(target, { gap: 4, width: 100, height: 40, placement: 'left-bottom-left-top', rtl: true })
+    expect(mirroredExplicit.activePlacement).toBe('right-bottom-right-top')
+  })
 })
 
 function rect(top: number, left: number, width: number, height: number): HTMLElement {

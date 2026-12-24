@@ -39,6 +39,9 @@ export {
   setDefaultLocale,
   getDefaultLocale,
   makeTranslator,
+  normalizeDirection,
+  resolveDirection,
+  isRtlLocale,
   runActions,
   SCHEMA_PROPERTY_DOCS,
   SCHEMA_TYPE_DOCS,
@@ -61,4 +64,6 @@ export type {
   PlainObject,
   RendererConfig,
   RendererEnv,
+  Direction,
+  DirectionInput,
 } from '@vamis/core'

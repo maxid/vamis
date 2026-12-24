@@ -20,7 +20,7 @@ describe('radio chrome', () => {
     expect(css).toContain('.no-grow')
     expect(css).not.toMatch(/\.vamis-radio-option \{[^}]*display: inline-flex/)
     expect(css).toMatch(/\.vamis-radio-option \{[^}]*display: inline-block/)
-    expect(css).toMatch(/\.vamis-radio__mark \{[^}]*margin-right: var\(--radio-gap\)/)
+    expect(css).toMatch(/\.vamis-radio__mark \{[^}]*margin-inline-end: var\(--radio-gap\)/)
   })
 
   it('form radio keeps a named focusable native radio, combo inject, no RadioGroup', () => {

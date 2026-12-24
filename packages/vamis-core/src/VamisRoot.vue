@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, shallowReactive, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowReactive, watch } from 'vue'
 import { compileIrToWidget, jsonToIr } from './ir'
 import { resolveCssVars } from './style'
 import { createDefaultEnv } from './env'
 import { getDefaultLocale, makeTranslator, normalizeLocale, type TranslateFn } from './locale'
+import {
+  isRtlLocale,
+  normalizeDirection,
+  readElementDirection,
+  type Direction,
+  type DirectionInput,
+} from './direction'
 import { applySchemaEnv, replaceSchemaText, schemaEnvIsMobile } from './utils/schema-locale'
 import { syncDayjsLocale } from './utils/dayjs'
 import { themeTokens } from './theme'
@@ -33,13 +40,25 @@ const props = defineProps<{
   data?: PlainObject
   locale?: string
   translate?: TranslateFn
+  direction?: DirectionInput
   env?: Partial<RendererEnv>
 }>()
 
 const currentLocale = computed(() => normalizeLocale(props.locale || props.env?.locale || getDefaultLocale()))
+const explicitDirection = computed<Direction | undefined>(() => normalizeDirection(props.direction))
+const schemaDirection = computed<Direction | undefined>(() => {
+  const raw = props.schema
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  return normalizeDirection((raw as Record<string, unknown>).direction as string | undefined)
+})
+const rootDir = computed<Direction | undefined>(
+  () => explicitDirection.value ?? schemaDirection.value ?? (isRtlLocale(currentLocale.value) ? 'rtl' : undefined),
+)
+const rootEl = ref<HTMLElement | null>(null)
 const env = shallowReactive(createDefaultEnv({
   ...(props.env || {}),
   locale: currentLocale.value,
+  direction: rootDir.value ?? 'ltr',
   translate: (str, data) => {
     const translate = props.translate || makeTranslator(currentLocale.value)
     return translate(str, data)
@@ -49,6 +68,17 @@ syncDayjsLocale(currentLocale.value, getDefaultLocale())
 watch(currentLocale, (locale) => {
   env.locale = locale
   syncDayjsLocale(locale, getDefaultLocale())
+})
+function syncEnvDirection() {
+  if (rootDir.value) {
+    env.direction = rootDir.value
+    return
+  }
+  env.direction = readElementDirection(rootEl.value || (typeof document !== 'undefined' ? document.documentElement : null))
+}
+watch([rootDir, currentLocale], () => {
+  if (rootDir.value) syncEnvDirection()
+  else void nextTick(syncEnvDirection)
 })
 provideEnv(env)
 provideOverlayOwner()
@@ -125,7 +155,15 @@ defineExpose({ scoped })
 
 const mobileViewport = ref(schemaEnvIsMobile())
 let removeEnvMobileListener: (() => void) | undefined
+let dirObserver: MutationObserver | undefined
 onMounted(() => {
+  syncEnvDirection()
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+    dirObserver = new MutationObserver(() => {
+      if (!rootDir.value) syncEnvDirection()
+    })
+    dirObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['dir'] })
+  }
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
   const media = window.matchMedia('(max-width: 768px)')
   const onMedia = () => {
@@ -136,6 +174,8 @@ onMounted(() => {
   removeEnvMobileListener = () => media.removeEventListener?.('change', onMedia)
 })
 onBeforeUnmount(() => {
+  dirObserver?.disconnect()
+  dirObserver = undefined
   removeEnvMobileListener?.()
   removeEnvMobileListener = undefined
 })
@@ -162,8 +202,10 @@ const rootVars = computed(() => resolveCssVars({
 
 <template>
   <div
+    ref="rootEl"
     class="vamis-root w-full text-foreground"
     data-api-version="lcdp.ir/v1"
+    :dir="rootDir"
     :data-density="density"
     :data-vamis-radius="chromeRadius"
     :style="rootVars"

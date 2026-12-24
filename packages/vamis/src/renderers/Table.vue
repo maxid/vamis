@@ -18,6 +18,8 @@ import {
   requestApi,
   resolveClassName,
   resolveInlineStyle,
+  scrollEdges,
+  textAlignForDirection,
   runHostAction,
   runOnEvent,
   setByPathCopy,
@@ -934,7 +936,8 @@ function summarySchema(cell: TableSummaryCell): SchemaObject {
 
 function summaryStyle(cell: TableSummaryCell) {
   const style: Record<string, string> = { ...resolveInlineStyle(cell.style, summaryData.value) }
-  if (cell.align) style.textAlign = String(cell.align)
+  const cellAlign = textAlignForDirection(cell.align, env.direction)
+  if (cellAlign) style.textAlign = cellAlign
   if (cell.vAlign) style.verticalAlign = String(cell.vAlign)
   return style
 }
@@ -1082,8 +1085,16 @@ function measure() {
     const head = affixHeadEl.value
     if (head && head.scrollLeft !== el.scrollLeft) head.scrollLeft = el.scrollLeft
   }
-  const left = el.scrollLeft > 0
-  const right = Math.ceil(el.scrollLeft + el.clientWidth) < el.scrollWidth
+  let left: boolean
+  let right: boolean
+  if (getComputedStyle(el).direction === 'rtl') {
+    const edges = scrollEdges(el, 'rtl')
+    left = edges.fromStart > 1
+    right = edges.fromEnd > 1
+  } else {
+    left = el.scrollLeft > 0
+    right = Math.ceil(el.scrollLeft + el.clientWidth) < el.scrollWidth
+  }
   if (left !== scrollState.value.left || right !== scrollState.value.right) scrollState.value = { left, right }
 }
 
@@ -1102,7 +1113,7 @@ const stickyList = computed<Sticky[]>(() => {
       const last = !fixed.slice(i + 1).includes('left')
       return {
         className: `is-sticky is-sticky-left${last ? ' is-sticky-last-left' : ''}`,
-        style: { left: `${left}px` },
+        style: { insetInlineStart: `${left}px` },
       }
     }
     if (side === 'right') {
@@ -1111,7 +1122,7 @@ const stickyList = computed<Sticky[]>(() => {
       const first = !fixed.slice(0, i).includes('right')
       return {
         className: `is-sticky is-sticky-right${first ? ' is-sticky-first-right' : ''}`,
-        style: { right: `${right}px` },
+        style: { insetInlineEnd: `${right}px` },
       }
     }
     return NO_STICKY
@@ -1195,7 +1206,11 @@ function headClass(col: SchemaObject, ci: number) {
 
 function headStyle(col: SchemaObject, ci: number) {
   const align = col.headerAlign || col.align
-  return [colWidthStyle(col), align ? { textAlign: String(align) } : undefined, colSticky(ci).style]
+  return [
+    colWidthStyle(col),
+    { textAlign: textAlignForDirection(align || 'left', env.direction) },
+    colSticky(ci).style,
+  ]
 }
 
 /* ------------------------------------------------------------------ 单元格 */
@@ -1217,7 +1232,8 @@ function cellStyle(col: SchemaObject, row: TableRowNode, ci: number) {
   const style: Record<string, string> = {}
   const own = resolveInlineStyle(col.style, rowScope(row))
   for (const [key, value] of Object.entries(own)) if (!OMIT_CELL_STYLE.has(key)) style[key] = value
-  if (col.align) style.textAlign = String(col.align)
+  const colTextAlign = textAlignForDirection(col.align, env.direction)
+  if (colTextAlign) style.textAlign = colTextAlign
   if (col.vAlign) style.verticalAlign = String(col.vAlign)
   if (col.backgroundScale) {
     const color = tableBackgroundScale(col, row.data, ctx.value, sourceItems.value)
@@ -2137,7 +2153,7 @@ function setDragBtnEl(el: unknown) {
                   <template v-if="ci === 0 && isNested">
                     <span
                       class="vamis-table__indent"
-                      :style="{ paddingLeft: `calc(${row.depth - 1} * var(--table-tree-indent))` }"
+                      :style="{ paddingInlineStart: `calc(${row.depth - 1} * var(--table-tree-indent))` }"
                     /><span v-if="deferLoading.has(row.id)" class="vamis-table__defer-spinner">
                       <VamisSpinnerMark />
                     </span><a

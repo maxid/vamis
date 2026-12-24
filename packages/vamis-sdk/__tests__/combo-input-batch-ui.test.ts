@@ -383,7 +383,7 @@ describe('InputRange parity', () => {
     const track = host.querySelector<HTMLElement>('.vamis-range-slider__track')!
     track.getBoundingClientRect = () => rect(100)
     const handle = host.querySelector<HTMLElement>('.vamis-range-slider__handle')!
-    expect(handle.style.left).toBe('20%')
+    expect(handle.style.insetInlineStart).toBe('20%')
     track.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 55, button: 0 }))
     await flush()
     expect(formData(scoped, 'rangeForm').range).toBe(55)

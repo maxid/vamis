@@ -3,6 +3,7 @@ import type { VamisEventBus } from './event-bus'
 import type { VamisDiagnostic } from './diagnostic'
 import type { ReplaceTextIgnoreKeys } from './utils/schema-locale'
 import type { TranslateFn } from './locale'
+import type { Direction } from './direction'
 
 export type PlainObject = Record<string, any>
 
@@ -255,6 +256,11 @@ export interface RendererEnv {
   chromeRadius?: ChromeRadiusMode
   locale?: string
   translate: TranslateFn
+  /**
+   * 已解析的书写方向（`ltr` / `rtl`）。由 `VamisRoot` 按 `direction` prop、
+   * RTL 语种 locale 或宿主 DOM 的 `dir` 计算；组件用于 Teleport 浮层与坐标换算。
+   */
+  direction?: Direction
   /** 对 schema 字符串做全局替换；locale 覆盖之后执行。 */
   replaceText?: Record<string, unknown>
   /** 默认排除 type/name/mode/target/reload/persistData。 */

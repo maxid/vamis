@@ -482,16 +482,16 @@ defineExpose({ reload: reloadApp, setValue: (value: PlainObject) => setAppData(v
           <p
             v-if="row.group"
             class="vamis-app__group px-2 pt-2 pb-1 font-mono tracking-[0.16em] uppercase"
-            :style="{ paddingLeft: `${0.5 + row.depth}rem` }"
+            :style="{ paddingInlineStart: `${0.5 + row.depth}rem` }"
           >
             {{ row.item.label }}
           </p>
           <button
             v-else
             type="button"
-            class="vamis-app__nav w-full rounded-md px-2 py-1.5 text-left"
+            class="vamis-app__nav w-full rounded-md px-2 py-1.5 text-start"
             :class="activeNavPath === row.item.path ? 'is-active' : ''"
-            :style="{ paddingLeft: `${0.5 + row.depth}rem` }"
+            :style="{ paddingInlineStart: `${0.5 + row.depth}rem` }"
             :data-app-path="row.item.path"
             @click="select(row.item)"
           >

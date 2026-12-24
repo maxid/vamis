@@ -53,7 +53,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           data-slot="dialog-close"
           :data-tooltip="props.closeLabel"
           data-position="left"
-          class="absolute top-4 right-4 p-0.5 transition-colors rounded hover:bg-secondary"
+          class="absolute top-4 end-4 p-0.5 transition-colors rounded hover:bg-secondary"
           :aria-label="props.closeLabel"
         >
           <X class="w-4 h-4" />

@@ -434,7 +434,7 @@ onErrorCaptured((error) => {
       v-if="canDrag"
       type="button"
       draggable="true"
-      class="absolute -left-1 top-1 z-10 h-4 w-3 cursor-grab rounded-sm bg-primary text-[9px] leading-4 text-primary-foreground"
+      class="absolute -start-1 top-1 z-10 h-4 w-3 cursor-grab rounded-sm bg-primary text-[9px] leading-4 text-primary-foreground"
       aria-label="拖动节点"
       @click.stop
       @dragstart.stop="onEditorDragStart"

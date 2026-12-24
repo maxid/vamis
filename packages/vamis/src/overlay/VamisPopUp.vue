@@ -95,6 +95,7 @@ onBeforeUnmount(() => {
     <div
       v-if="visible"
       class="vamis-popup"
+      :dir="env.direction"
       :data-vamis-overlay-owner="overlayOwner || undefined"
       :class="[
         panelClassName,

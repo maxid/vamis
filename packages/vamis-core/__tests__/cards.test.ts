@@ -35,7 +35,7 @@ describe('cards', () => {
       'is-unsaved',
       '--cards-unsaved-heading-bg',
       '--cards-toolbar-margin-x',
-      "padding: var(--gap-xs) 0",
+      "padding-block: var(--gap-xs);",
     ])
       expect(vue).toContain(t)
     const card = read('../../vamis/src/renderers/Card.vue') + read('../../vamis-ui/src/styles.css')

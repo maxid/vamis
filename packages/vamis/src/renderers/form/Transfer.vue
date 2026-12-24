@@ -1268,7 +1268,7 @@ watch(
               v-if="row.kind === 'group'"
               class="vamis-transfer__group"
               :style="{
-                paddingLeft: `${8 + row.depth * 16}px`,
+                paddingInlineStart: `${8 + row.depth * 16}px`,
                 height: `${virtualItemHeight}px`,
               }"
             >
@@ -1284,7 +1284,7 @@ watch(
                 ),
               }"
               :style="{
-                paddingLeft: `${8 + row.depth * 16}px`,
+                paddingInlineStart: `${8 + row.depth * 16}px`,
                 height: `${virtualItemHeight}px`,
               }"
               role="checkbox"

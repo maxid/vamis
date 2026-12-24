@@ -30,6 +30,8 @@ import {
   requestApi,
   resolveActionMessage,
   resolveClassName,
+  scrollEdges,
+  textAlignForDirection,
   runOnEvent,
   setByPathCopy,
   table2ApplySelection,
@@ -713,8 +715,16 @@ function measure() {
   }
   const el = contentEl.value
   if (el) {
-    const left = el.scrollLeft > 0
-    const right = Math.ceil(el.scrollLeft + el.clientWidth) < el.scrollWidth
+    let left: boolean
+    let right: boolean
+    if (getComputedStyle(el).direction === 'rtl') {
+      const edges = scrollEdges(el, 'rtl')
+      left = edges.fromStart > 1
+      right = edges.fromEnd > 1
+    } else {
+      left = el.scrollLeft > 0
+      right = Math.ceil(el.scrollLeft + el.clientWidth) < el.scrollWidth
+    }
     if (left !== scrollState.value.left || right !== scrollState.value.right) scrollState.value = { left, right }
   }
 }
@@ -730,7 +740,7 @@ function stickyAt(index: number): { className: string; style?: CSSProperties } {
     const last = !allFixed.value.slice(index + 1).includes('left')
     return {
       className: `is-sticky is-sticky-left${last ? ' is-sticky-last-left' : ''}`,
-      style: { left: `${round2(left)}px` },
+      style: { insetInlineStart: `${round2(left)}px` },
     }
   }
   let right = 0
@@ -738,7 +748,7 @@ function stickyAt(index: number): { className: string; style?: CSSProperties } {
   const first = !allFixed.value.slice(0, index).includes('right')
   return {
     className: `is-sticky is-sticky-right${first ? ' is-sticky-first-right' : ''}`,
-    style: { right: `${round2(right)}px` },
+    style: { insetInlineEnd: `${round2(right)}px` },
   }
 }
 
@@ -926,7 +936,11 @@ function headerJustify(col: Row): string {
 
 function headerAlignClass(col: Row): string {
   const align = col.headerAlign || col.align
-  return align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : ''
+  if (align === 'center') return 'text-center'
+  const actual = textAlignForDirection(align, env.direction)
+  if (actual === 'right') return 'text-right'
+  if (actual === 'left') return 'text-left'
+  return ''
 }
 
 function remarkSchemaOf(col: Row): SchemaObject | null {
@@ -1577,8 +1591,9 @@ function spanOf(node: Table2RowTreeNode, ci: number): SpanInfo {
 
 function colAlignClass(col: Row): string {
   if (col.align === 'center') return 'text-center'
-  if (col.align === 'right') return 'text-right'
-  if (col.align === 'left') return 'text-left'
+  const actual = textAlignForDirection(col.align, env.direction)
+  if (actual === 'right') return 'text-right'
+  if (actual === 'left') return 'text-left'
   return ''
 }
 
@@ -1771,7 +1786,7 @@ function summarySticky(cell: SummaryCell, index: number, cells: SummaryCell[]): 
     const last = !cells.slice(index + 1).some((item) => summaryCellFixed(item) === 'left')
     return {
       className: `is-sticky is-sticky-left${last ? ' is-sticky-last-left' : ''}`,
-      style: { left: `${round2(left)}px` },
+      style: { insetInlineStart: `${round2(left)}px` },
     }
   }
   let right = 0
@@ -1781,7 +1796,7 @@ function summarySticky(cell: SummaryCell, index: number, cells: SummaryCell[]): 
   const first = !cells.slice(0, index).some((item) => summaryCellFixed(item) === 'right')
   return {
     className: `is-sticky is-sticky-right${first ? ' is-sticky-first-right' : ''}`,
-    style: { right: `${round2(right)}px` },
+    style: { insetInlineEnd: `${round2(right)}px` },
   }
 }
 

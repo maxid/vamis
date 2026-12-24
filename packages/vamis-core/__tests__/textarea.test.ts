@@ -41,8 +41,8 @@ describe('textarea', () => {
     const counterStart = css.indexOf('.vamis-textarea-control__counter {')
     const counterRule = css.slice(counterStart, css.indexOf('}', counterStart) + 1)
     for (const declaration of [
-      'left: 1px',
-      'right: var(--textarea-counter-right)',
+      'inset-inline-start: 1px',
+      'inset-inline-end: var(--textarea-counter-right)',
       'bottom: 1px',
       'padding-bottom: var(--gap-xs)',
       'font-size: var(--fontSizeBase)',
