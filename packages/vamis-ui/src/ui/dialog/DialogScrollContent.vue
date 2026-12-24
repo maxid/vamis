@@ -24,6 +24,14 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, "class", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+
+function onOpenAutoFocus(event: Event) {
+  event.preventDefault()
+  const root = event.target
+  if (!(root instanceof HTMLElement)) return
+  if (!root.hasAttribute("tabindex")) root.tabIndex = -1
+  root.focus()
+}
 </script>
 
 <template>
@@ -32,6 +40,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
     >
       <DialogContent
+        tabindex="-1"
         :class="
           cn(
             'relative z-50 grid w-full max-w-lg my-8 gap-4 border border-border bg-background p-6 shadow-lg duration-200 sm:rounded-lg md:w-full',
@@ -39,6 +48,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           )
         "
         v-bind="{ ...$attrs, ...forwarded }"
+        @open-auto-focus="onOpenAutoFocus"
         @pointer-down-outside="(event) => {
           const originalEvent = event.detail.originalEvent;
           const target = originalEvent.target as HTMLElement;
