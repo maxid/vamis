@@ -84,13 +84,15 @@ const overlay = useOverlay()
 const scope = useScope()
 const wizardGate = useWizardGate()
 const definitions = useDefinitions()
-const PERSIST_KEY = typeof props.schema.persistData === 'string' ? props.schema.persistData : ''
+const persistKey = computed(() =>
+  typeof props.schema.persistData === 'string' ? props.schema.persistData : '',
+)
 
 /** Amis persistData：localStorage 恢复 + 只存 persistDataKeys（缺省全存）。 */
 function readPersisted(defaults: Record<string, any>): Record<string, any> {
-  if (!PERSIST_KEY || typeof localStorage === 'undefined') return cloneData(defaults)
+  if (!persistKey.value || typeof localStorage === 'undefined') return cloneData(defaults)
   try {
-    const raw = localStorage.getItem(PERSIST_KEY)
+    const raw = localStorage.getItem(persistKey.value)
     if (!raw) return defaults
     const parsed = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults
@@ -106,7 +108,7 @@ function readPersisted(defaults: Record<string, any>): Record<string, any> {
 }
 
 function persistNow() {
-  if (!PERSIST_KEY || typeof localStorage === 'undefined') return
+  if (!persistKey.value || typeof localStorage === 'undefined') return
   try {
     const keys = asArray(props.schema.persistDataKeys).map(String)
     const out: Record<string, unknown> = {}
@@ -115,16 +117,16 @@ function persistNow() {
       if (keys.length && !keys.includes(key)) continue
       out[key] = value
     }
-    localStorage.setItem(PERSIST_KEY, JSON.stringify(out))
+    localStorage.setItem(persistKey.value, JSON.stringify(out))
   } catch {
     /* 隐私模式 / QuotaExceeded 时静默 */
   }
 }
 
 function clearPersisted() {
-  if (!PERSIST_KEY || typeof localStorage === 'undefined') return
+  if (!persistKey.value || typeof localStorage === 'undefined') return
   try {
-    localStorage.removeItem(PERSIST_KEY)
+    localStorage.removeItem(persistKey.value)
   } catch {
     /* ignore */
   }
@@ -1079,6 +1081,13 @@ watch(
     wizardGate?.notifyValues({ ...store.data })
   },
   { deep: true },
+)
+watch(
+  persistKey,
+  (next, previous) => {
+    if (next && next !== previous) persistNow()
+  },
+  { immediate: true },
 )
 watch(
   () => [props.schema.trackExpression, props.data] as const,

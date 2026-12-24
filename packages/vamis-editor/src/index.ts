@@ -10,6 +10,7 @@ export { BasicToolbarPlugin } from './builtins'
 export { buildSchemaTree } from './tree'
 export type { SchemaTreeNode } from './tree'
 export { paletteGroups, snippetByType } from './palette'
+export type { PaletteGroup, PaletteItem } from './palette'
 export { formPanelBody, crudPanelBody, panelBodyForType, fieldsForType } from './panels'
 export {
   ACTION_OPTIONS,

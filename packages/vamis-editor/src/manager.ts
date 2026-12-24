@@ -128,6 +128,7 @@ interface ManagerState {
   panels: PanelItem[]
   toolbars: ToolbarItem[]
   contextMenu: { id: string; region: string; x: number; y: number; menus: ContextMenuEntry[] } | null
+  hasClipboard: boolean
   scaffoldRequest: ScaffoldRequest | null
   quickEditId: string
   version: number
@@ -194,6 +195,7 @@ export class EditorManager {
       panels: [],
       toolbars: [],
       contextMenu: null,
+      hasClipboard: false,
       scaffoldRequest: null,
       quickEditId: '',
       version: 0,
@@ -223,6 +225,10 @@ export class EditorManager {
   get canRedo(): boolean {
     void this.state.version
     return this.redoStack.length > 0
+  }
+
+  get hasClipboard(): boolean {
+    return this.state.hasClipboard
   }
 
   get value(): SchemaObject {
@@ -651,7 +657,7 @@ export class EditorManager {
       target = target.parent
     }
     const region = options.region || primaryRegionKey(target) || defaultRegion(target.schema).key
-    if (subRenderer?.scaffoldForm && !options.skipScaffold) {
+    if (subRenderer?.scaffoldForm && !subRenderer.scaffoldForm.canSkip && !options.skipScaffold) {
       this.state.scaffoldRequest = {
         form: subRenderer.scaffoldForm,
         value: schema,
@@ -701,18 +707,19 @@ export class EditorManager {
     this.state.quickEditId = ''
   }
 
-  moveUp() {
-    return this.moveBy(-1)
+  moveUp(id = this.state.activeId) {
+    return this.moveBy(-1, id)
   }
 
-  moveDown() {
-    return this.moveBy(1)
+  moveDown(id = this.state.activeId) {
+    return this.moveBy(1, id)
   }
 
-  private moveBy(direction: -1 | 1) {
-    const node = this.activeNode
+  private moveBy(direction: -1 | 1, id: string) {
+    const node = this.getNodeById(id)
     if (!node?.parent || !node.moveable) return false
     const siblings = ensureArray(node.parent.schema, node.region || '')
+    if (node.index + direction < 0 || node.index + direction >= siblings.length) return false
     const target = siblings[node.index + direction]
     const context: MoveEventContext = {
       ...this.buildEventContext(node.parent),
@@ -810,7 +817,10 @@ export class EditorManager {
 
   copy(id = this.state.activeId) {
     const node = this.getNodeById(id)
-    if (node) this.clipboardData = JSONPipeOut(cloneSchema(node.schema), false)
+    if (node) {
+      this.clipboardData = JSONPipeOut(cloneSchema(node.schema), false)
+      this.state.hasClipboard = true
+    }
   }
 
   cut(id = this.state.activeId) {

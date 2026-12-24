@@ -58,7 +58,7 @@ alwaysApply: true
 
 ### 编辑器面板复用 SchemaRenderer，用 ValueHost 回写
 - 踩过：属性面板手写 Input / Select / Switch，和真实 Vamis 表单的行为、布局逐渐分叉；只在外层识别自定义控件时，嵌套 Collapse 里的控件仍会被运行时当未知类型。
-- 稳定做法：外壳用无 core 依赖的 `@maxid-open/vamis-ui`，属性面板用完整 `SchemaRenderer`。在面板宿主提供独立 env、`provideData` 和 `provideValueHost`，由宿主把字段变化回写当前编辑节点；`pipeIn` / 默认值进面板数据，`pipeOut` 在回写前执行。编辑器专用控件通过 `registerRenderer` 注册，使任意嵌套容器都能解析。
+- 稳定做法：外壳用无 core 依赖的 `@maxid-open/vamis-ui`，属性面板用完整 `SchemaRenderer`。在面板宿主提供独立 env、`provideData` 和 `provideValueHost`，由宿主把字段变化回写当前编辑节点；`pipeIn` / 默认值进面板数据，`pipeOut` 在回写前执行，且传给子控件的 schema 副本要删除已执行的 `pipeIn` / `pipeOut`，否则 `useFieldValue` 会二次转换；默认值只在原值为 `undefined` 时补，`pipeIn` 后显式的 `false` 不得被默认覆盖。有面板元数据的类型不能只从左侧物料清单反推插件，Schema 里不在物料架上的类型（如 `input-email`）也要注册 `disabledRendererPlugin` 的面板插件。编辑器专用控件通过 `registerRenderer` 注册，使任意嵌套容器都能解析。
 - 触及：`@maxid-open/vamis-editor` `@maxid-open/vamis-ui`
 - 规则：`packages/vamis-editor/src/SchemaControls.vue`；`packages/vamis-editor/src/EventEditorRenderer.vue`
 

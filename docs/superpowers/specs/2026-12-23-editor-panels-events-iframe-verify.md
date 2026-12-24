@@ -1,6 +1,6 @@
 # 编辑器：Form / CRUD 专用面板、事件动作设计器、区域占位、iframe 移动隔离与拖拽改尺寸验证规格
 
-> 状态：**已实现（2026-12-23）** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：Amis 官方编辑器 demo **6.11.0**（当前可公开访问的最新官方编辑器 demo；6.13.0 只发布源码/npm 包，没有官方在线编辑器 demo）· Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：**未达 80%+**，完整内置面板库、弹窗式动作配置逐项对齐与 iframe 内 Dialog/Sheet portal 仍缺。
+> 状态：**2026-12-23 首版与 2026-12-24 五项对齐切片均已实现并双站核验（§5）** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：**整体仍未达 80%+**，完整物料扩充、API / 校验规则专用弹层、事件动作弹窗与 iframe 内 Dialog/Sheet portal 仍缺。
 
 ## 1. 范围与实现
 
@@ -87,3 +87,71 @@
 - 移动 iframe 中 `@vamis/ui` Dialog / Sheet 的 portal 容器未透传；需要改 `@vamis/ui` 原语并回归所有弹层。
 - Amis 浏览器参照是官方 6.11.0 编辑器 demo；行为与字段以 6.13.0 源码核对，未找到可公开访问的 6.13.0 在线编辑器 demo。若后续有 6.13.0 demo，应重跑本规格矩阵。
 - 编辑器仍非 80%+ / 100%，不得以本规格作为「完整 Amis Editor 已复刻」的依据。
+
+---
+
+## 5. 2026-12-24 五项编辑器对齐（图标分组 / 右栏 / 元数据回写 / toolbarPopover / 右键菜单）
+
+### 5.1 范围与实现
+
+| 用户要求 | 交付与落点 |
+|----------|------------|
+| 1. 复用 Amis 图标；「布局」是否包括文本 | 左侧保留原有 49 个物料，使用 Amis 同源 SVG（含工具栏与壳层共 **59/59 个 SVG 文件与 Amis 源文件字节一致**：46 个物料图 + 13 个 `amis-editor-core` 工具图），16×16 `currentColor` 内联渲染；分组对齐 Amis 五组「布局容器 / 数据容器 / 表单项 / 功能 / 展示」，支持折叠和搜索自动展开。**`tpl` 文本移到「展示」，布局容器不再包含文本**；`form` / `crud`（增删改查）归入「数据容器」。CRUD 名称对齐 `CRUD.tsx` 的 `name = '增删改查'`。 |
+| 2. 右侧风格与 Amis 统一，用 Vamis 原生组件 | 右栏继续由 `SchemaRenderer` 自驱；新增编辑器专用 `packages/vamis-editor/src/panel.css`，作用域限制在 `.vamis-editor-right-panel` / `.vamis-editor-controls`。分组条、右箭头、横向标签/控件槽、开关右对齐和字号按本地 Amis 6.13 实测；浅色保持 `#f2f2f4` 分组头，深色改走 `--card` / `--muted` / `--foreground` token。 |
+| 3. 对标组件 schema 元数据，变化实时更新配置 | `panel-metadata.ts` 通过 `panelBodyForType` 为全部 49 个物料 type 及 `input-email` / `input-password` / `input-url` / `action` / `table` / `collapse` / 别名提供专用三页面板。字段均使用运行时真实 schema 名（不写 `type` 编辑框，不伪造 `feat` / `dsType`）。`SchemaControls` 修复默认 `pipeIn/pipeOut` 双跑、switch `false` 被默认值覆盖、`event-editor` 数据干扰、嵌套字段收集与 undo/redo 缓存滞后；非法 JSON 不落 schema。`Form.vue` 的 `persistData` 改为响应式 `persistKey` 并补动态开启/关闭写入。非物料架的 `input-email` 等类型注册 `disabledRendererPlugin: true` 插件，提供 info/面板但不出现在左侧物料列表。 |
+| 4. `editor toolbarPopover` 对标 | 去掉画布上方静态选中工具条，改为跟随选中节点定位的蓝色 `toolbarPopover`（24px 高、`#205dd9`、圆角 0）：父级/当前名称、向前/向后插入组件（弹可搜索组件选择层，按 `beforeId` 精确插入）、快速构建、快速配置（有 `popOverBody` 时）、删除、更多。「更多」单击直接打开完整右键菜单，并附多区域插入区域、非空区域清空及插件自定义文本工具项。支持滚动、尺寸变化、iframe 内目标跟随与边缘翻转。 |
+| 5. 右键菜单对标 | `EditorContextMenu.vue` + `EditorContextMenuList.vue` 实现主菜单与多级 hover/focus/方向键子菜单。顺序：选中当前、选中层级、取消选中、向前/后移动、重复一份、复制/剪切/粘贴配置、删除、撤销/重做、插入组件、替换组件、快速构建（适用时）。右键非激活目标不抢占 `activeId`；移动按菜单目标节点 id 执行；剪贴板有内部 `hasClipboard` 状态；插入/替换以组件子菜单真实执行 `addChild` / `replaceChild`。iframe 内右键坐标通过 `frameElement` 换算到宿主视口并防溢出。 |
+
+**快速构建脚手架**：Form / CRUD / `input-table` 配置实例级 `scaffoldForm`（`canRebuild: true, canSkip: true`），点物料插入时不弹窗，`reScaffold` 打开对话框时保留 `body` / `columns` 子树。
+
+### 5.2 双站基准与证据位置
+
+- **Amis**：本地 6.13.0 编辑器 `http://127.0.0.1:8888/packages/amis-editor/`（不是上一节的 6.11.0 线上 demo），用 `window.editorStore.setSchema` 注入同一 schema。
+- **Vamis**：`http://127.0.0.1:5173/editor`，注入同一 `EditorManager.setSchema`；窗口 1600×1000、中文 locale、浅色；另测深色和移动 iframe。
+- **共同 schema**：Page（title `Simple Form Page`、subTitle `页面 / 表单黄金样例`、`regions: ['body']`）+ Form（title `表单`、`mode: horizontal`、`api: /api/mock2/form/saveForm`）+ `input-text(Name, required)`、`input-email(Email)`、`switch(VIP)`。
+- 按规则**先拍 Amis，再拍 Vamis** 同一状态。截图和结构化 metrics 保存在 `/tmp/vamis-editor-align/`（不入库）：
+  - 并排图：`compare-palette.png`、`compare-form-selected.png`、`compare-context-menu.png`。
+  - 原图：`final-amis-*.png`、`final-vamis-*.png`（含 `final-vamis-email-panel.png`）以及深色右键截图 `vamis-dark-context.png`。
+  - 数据：`final-visual-metrics.json`、`verify-report.json`。
+
+### 5.3 计算样式 / 盒模型核对
+
+| 对象 | Amis 6.13 实测 | Vamis 实测 | 结论 |
+|------|----------------|-----------|------|
+| 右侧分组标题条（数据源/基本/提交设置/组合校验） | 宽 280、高 31、背景 `rgb(242,242,244)`、字色 `rgb(7,12,20)`、12px / 500 / 18px、padding `6px 12px`、radius 0 | 宽 279（右栏自带 1px 左边框）、高 31，其余全部相同 | 数值相等，差 1px 外框归属 |
+| 长开关标签（自动填充数据域同名变量） | 标签列 2/3（170.66px）占 2 栏，开关靠最右（44×20） | 标签 `flex-basis: 66.6667%`，value 剩余 1/3 右对齐；实测标签单行 | 对齐 |
+| 工具条高度 / 颜色 / 圆角 | 24px、`rgb(32,93,217)`、白字、12px/24px、radius 0 | 24px、`rgb(32,93,217)`、白字、12px/24px、radius 0 | 全等 |
+| 工具条与选中 Form 位置 | 浮条底边贴合选中区上缘 | Form 顶 `y=208.5`，工具条 `top=184.5, height=24, bottom=208.5` | 贴合（桌面允许伸入画布上方灰留白，不全受内部画布顶边推到底部） |
+| 右键主菜单宽度 / 行高 / 壳 | 宽 158、菜单项高 30、radius 6、shadow `rgba(7,12,20,0.12) 0 2px 8px`、字 12px | 宽 158、菜单项高 30、radius 6、同一 shadow、字 12px | 全等（总高 494 vs 496，差 1px×2 外边框） |
+| 右键 15 项文案与顺序 | 选中表单…快速构建「表单」共 15 项 | 共 15 项且顺序、文案逐项一致 | 一致；Vamis 因未放 `DataDebug` bug 图标但保留右键完整菜单 |
+| 物料卡与图标 | 卡高 32、图标 16×16、字号 14px / 21px | 卡高 32、图标 16×16、字号 14px / 21px；49 项文字 `scrollWidth <= clientWidth` | 全等、0 截断 |
+
+### 5.4 端到端行为实测（Playwright Chromium）
+
+四组脚本全部通过，Vamis 页面 `pageerror` / console error 均为 **0**：
+
+1. `palette-icons-groups`：五组顺序、布局组不含文本、展示组含文本、49 项 16×16 SVG、无 `▣`、32px 卡、折叠与搜索自动展开。
+2. `form-panel-live-metadata`：Form 分组全宽与样式；`title` 修改后 schema 与画布同步变化；撤销后二者回到 `表单`、重做后回到新值；`canAccessSuperData` 来回切换写 `false` / `true`；`persistData` 开启生成字符串键并立即写入 localStorage、关闭删除键；`style.width` 写 `420px` 与清空删除；`mode` 选「行内布局」写 `inline`；`input-email` 切回属性页显示专用分组，修改 label 同步到 schema 与画布；无旧 `options` 文本重复块。
+3. `toolbar-and-context-menus`：工具条贴边与主按钮齐全；`insert-before` 弹出组件选择并插入到 Form 前；快速构建修改标题且保留 3 个原字段；点「更多」立即出现含标准 15 项及「清空容器」的完整菜单；清空容器后字段清空、撤销恢复 3 个字段；Escape 关闭；复制配置后粘贴解禁；重复一份、撤销、插入组件子菜单、替换组件子菜单均改变真实 schema 并可撤销；非激活输入项右键不改 `activeId`，「选中层级 → 表单」选中正确父节点；「取消选中」后工具条移除。右键标准菜单本身仍为无附加项的 15 项。
+4. `mobile-iframe-and-dark`：移动 iframe 内选中 Form 的工具条限制在手机画布内；iframe 内右键菜单在宿主视口的落点与目标坐标差小于 12px（未被手机边框裁剪）；切回桌面恢复 DOM；深色模式下分组头与右键菜单均非白底浅色。
+
+### 5.5 自动化、构建与已知非本任务失败
+
+- `pnpm --filter @maxid-open/vamis-editor test`：**8 文件、55/55 通过**（含新增 `SchemaControls` 11 条、`interactions` 11 条、palette、图标清洗、panels、manager 等）。
+- `pnpm --filter @maxid-open/vamis-core exec vitest run __tests__/form-events.test.ts __tests__/form-item.test.ts __tests__/package-boundary.test.ts`：**65/65 通过**。
+- `packages/vamis-sdk/__tests__/persist-data-dynamic-ui.test.ts`：通过（`embed` + `updateSchema` 动态开启立即写当前值、开启后修改继续写、关闭后不再写）。
+- SDK 全量 `pnpm --filter @maxid-open/vamis-sdk test`：**991 通过 / 2 失败（993）**。两条失败均为本任务开始前已存在的失败：`i18n.test.ts` 的 dayjs `Yesterday` 相对时间、`input-table-highlight-ui.test.ts` 的 `extraName` 读取数组为空；与本次编辑器及 `persistData` 修改无关。
+- 根 `pnpm test`：`version:check`、registry 生成门禁、formula 测试通过；core **1363 通过 / 6 失败（1369）** 后链式命令按 pnpm 默认停止。6 条失败为既有文档/白名单断言：`group`（期望 75% 而文档已 85%）、`button-group` 文档 JSON 字符串、`transfer` 文档选择器字符串、组件 `editor` 文档 YAML 字符串、`mock-brand`（`group.md:305` 既有小写 amis 文本）、`spec-layout`（既有 `2026-12-23-amis-upstream-3-commits-eval.md` 未在白名单）。这些文件均非本任务修改，本次未新增根 spec 文件。
+- `pnpm typecheck`：**0 错误**（代码收工复核）。
+- Playground 生产构建 `pnpm --filter @maxid-open/vamis-playground build`：通过，生成 243 个静态路由 + 404；`pnpm preview:size`：预算门禁通过（raw 2,075,117 ≤ 2,200,000、gzip 485,010 ≤ 520,000、brotli 376,862 ≤ 410,000）。
+- 编辑器百分比保持 **70% 进行中**，未虚标 80%+。
+
+### 5.6 本批差异与源码依据
+
+| # | 差异 | Amis 6.13 源码依据 | Vamis 处置与理由 |
+|---|------|--------------------|------------------|
+| 1 | Form 数据源页无「使用场景 / 数据源（`feat` / `dsType`）」下拉 | `amis-editor/src/plugin/Form/Form.tsx` `scaffoldForm`（`feat` 字段约 473 行）与数据源 builder（`dsType` 约 585–720 行）用它们驱动 DSBuilder 生成字段和接口 | `feat` / `dsType` 是插件向导状态；Vamis Form 运行时读取 `initApi` / `api` 等而不消费它们，故只展示真实生效的接口字段，避免假配置 |
+| 2 | API / 校验规则 / `options` 用文本或 JSON 编辑，无专用弹窗 | Amis `ApiControl`、Form 规则控件与 `themeCss` 面板 | 复用 Vamis `SchemaRenderer` 可渲染控件实时回写；专用弹层列入后续，不伪造未接按钮 |
+| 3 | 插入/替换用子菜单直接完成，不开抽屉式物料面板 | `amis-editor-core/src/plugin/BasicToolbar.tsx`（插入/替换菜单与 `showInsertRendererPanel`） | 区域、组件选择与执行结果保留；载体改为多层菜单 / 工具条选择层，交互链路更短 |
+| 4 | 主工具条无 `fa fa-bug`「上下文数据」按钮 | `amis-editor-core/src/plugin/DataDebug.tsx:34-41`（`order: -1000`，打开组件 props.data 查看弹窗） | Vamis 编辑器尚无组件实例 `props.data` 检查弹窗；不画无响应图标，列入未接 |
+| 5 | 编辑器外层保留 Vamis 站点顶栏、示例选择器与源码入口；物料为原有 49 项 | Amis 独立编辑器壳与全量插件物料库 | 保留 Vamis 宿主工作区，不扩未列物料范围；未接项如实写入网站「与 Amis 的差异 / 明确未接」 |
