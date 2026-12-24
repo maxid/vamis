@@ -62,6 +62,18 @@ alwaysApply: true
 - 触及：`@maxid-open/vamis-editor` `@maxid-open/vamis-ui`
 - 规则：`packages/vamis-editor/src/SchemaControls.vue`；`packages/vamis-editor/src/EventEditorRenderer.vue`
 
+### 数组复选写回必须 joinValues:false，数组条件用 ARRAYINCLUDES
+- 踩过：Page `regions` 复选框未关 `joinValues`，点击后写入 `'toolbar,aside,header'` 字符串而 `Page.vue` 只认数组，画布不变；改成数组后 `hiddenOn` 又写 JS `regions.includes('aside')`，Vamis 公式没有该方法调用，`.includes` 返回 false 导致联动字段不隐藏。只读 JSON 或绕过 label 直接改 input 会漏掉真实点击问题。
+- 稳定做法：schema 期望数组的复选字段写 `joinValues: false`、`extractValue: true`，`pipeIn` 兼容逗号字符串；`hiddenOn` / `visibleOn` 用 `ARRAYINCLUDES(regions, 'aside')`，不写 `arr.includes`。验收用真实鼠标点 label，同时核 `input.checked`、`schema` 值类型和画布 DOM 可见性。
+- 触及：`@maxid-open/vamis-editor` `page` `regions` `checkboxes`
+- 规则：`packages/vamis-editor/src/builtins.ts`；`packages/vamis-formula/src/evalutor.ts` `fnARRAYINCLUDES`
+
+### 多级菜单子层位置直读锚点并加悬停意图
+- 踩过：子菜单 style 依赖位置字典映射，`openPath` 已展开但 DOM inline style 停在 `left:0; top:0`；改成即时定位后，鼠标从父项斜线移向下方深层子项会穿过兄弟菜单并立即切换子层，按移动前坐标点击执行成相邻菜单动作（把「插入」误点成「替换」）。
+- 稳定做法：子层显隐只由 `openPath` 驱动，渲染时从当前锚点 DOM `getBoundingClientRect()` 计算 `left/top`；鼠标切换兄弟子层加约 120ms 悬停意图延迟（叶子关闭更深子层约 180ms），指针进入当前子层或离开主菜单立即取消定时器（对 `openPath` 做同步深度 watch 清定时器），并做真实斜线移动后点击的浏览器回归。
+- 触及：`@maxid-open/vamis-editor` `context-menu` `toolbarPopover`
+- 规则：`packages/vamis-editor/src/EditorContextMenuList.vue`；`EditorContextMenu.test.ts`
+
 ### 动作控制流共享事件数据，广播总线按根实例隔离
 - 踩过：`loopName` 先过 `filterTpl` 会把数组字符串化；自定义动作 / AJAX 改了 `event.data`，后续动作却仍读旧 `ctx.data`。全局单例广播还会让多个 embed 实例互相收消息。
 - 稳定做法：`loopName` 直接交 `resolveValue`；每次动作合并最新 `event.data`，`outputVar` 也写回事件。循环用每层的 flow 状态实现 break/continue。广播 bus 挂在 `env`（每个 VamisRoot 一份），监听按 weight 降序并在卸载时解绑；自定义字符串脚本仅 `env.trusted`。

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paletteGroups } from './palette'
+import { matchesPaletteKeyword, paletteGroups, paletteSearchText } from './palette'
 import { resolveRendererIconSvg } from './renderer-icons'
 
 describe('palette groups and icons', () => {
@@ -31,7 +31,7 @@ describe('palette groups and icons', () => {
     expect(new Set(items.map((item) => item.type)).size).toBe(items.length)
 
     const labelByType = new Map(items.map((item) => [item.type, item.label]))
-    expect(labelByType.get('input-text')).toBe('单行文本框')
+    expect(labelByType.get('input-text')).toBe('文本框')
     expect(labelByType.get('textarea')).toBe('多行文本框')
     expect(labelByType.get('input-number')).toBe('数字框')
     expect(labelByType.get('select')).toBe('下拉框')
@@ -43,5 +43,26 @@ describe('palette groups and icons', () => {
       expect(svg, `${item.type} -> ${item.icon}`).toContain('<svg')
       expect(svg).not.toContain('▣')
     }
+  })
+
+  it('associates keywords like email with input-text using Amis plugin keywords and synonyms', () => {
+    const textItem = paletteGroups.flatMap((group) => group.items).find((item) => item.type === 'input-text')!
+    const renderer = {
+      name: textItem.label,
+      description: `文本输入框（${textItem.type}）`,
+      rendererName: textItem.type,
+      type: textItem.type,
+      scaffold: textItem.snippet,
+      searchKeywords: paletteSearchText(textItem),
+    }
+    expect(matchesPaletteKeyword(renderer, 'email')).toBe(true)
+    expect(matchesPaletteKeyword(renderer, '邮箱')).toBe(true)
+    expect(matchesPaletteKeyword(renderer, 'input-email')).toBe(true)
+    expect(matchesPaletteKeyword(renderer, '文本 email')).toBe(true)
+    expect(matchesPaletteKeyword(renderer, '不存在的组件关键字')).toBe(false)
+    expect(matchesPaletteKeyword(renderer, '')).toBe(true)
+
+    const selectItem = paletteGroups.flatMap((group) => group.items).find((item) => item.type === 'select')!
+    expect(matchesPaletteKeyword({ name: selectItem.label, searchKeywords: paletteSearchText(selectItem) }, '下拉')).toBe(true)
   })
 })

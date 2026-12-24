@@ -12,8 +12,18 @@ interface PlaceholderManager {
 }
 
 const PLACEHOLDER_REGIONS = new Set(['body', 'items', 'buttons'])
+const PAGE_REGION_KEYS = ['body', 'toolbar', 'aside', 'header'] as const
+export const DEFAULT_PAGE_EDITOR_REGIONS = ['body', 'toolbar', 'aside', 'header']
 
-function placeholderHtml(label: string, region: string): string {
+export function normalizePageRegions(value: unknown): string[] | null {
+  if (Array.isArray(value)) return value.map(String)
+  if (typeof value === 'string' && value.trim()) {
+    return value.split(',').map((item) => item.trim()).filter(Boolean)
+  }
+  return null
+}
+
+function placeholderHtml(label: string, region: string, pageRegion = false): string {
   const safe = label.replace(/[&<>"']/g, (char) => {
     switch (char) {
       case '&':
@@ -28,13 +38,14 @@ function placeholderHtml(label: string, region: string): string {
         return '&#39;'
     }
   })
-  return `<div class="vamis-editor-region-placeholder" data-editor-region="${region}">${safe}</div>`
+  const modifier = pageRegion ? ' vamis-editor-page-region-placeholder' : ''
+  return `<div class="vamis-editor-region-placeholder${modifier}" data-editor-region="${region}">${safe}</div>`
 }
 
-function createPlaceholder(parentPath: string, region: string, label: string): SchemaObject {
+function createPlaceholder(parentPath: string, region: string, label: string, pageRegion = false): SchemaObject {
   return {
     type: 'tpl',
-    tpl: placeholderHtml(label, region),
+    tpl: placeholderHtml(label, region, pageRegion),
     className: 'vamis-editor-region-placeholder-wrap',
     __editorPlaceholder: true,
     __editorPath: parentPath,
@@ -42,8 +53,55 @@ function createPlaceholder(parentPath: string, region: string, label: string): S
   }
 }
 
+function regionEmpty(value: unknown): boolean {
+  return value == null || value === '' || (Array.isArray(value) && value.length === 0)
+}
+
+/** 只在画布克隆体上规范化 Page 区域；不修改 EditorManager 中的原始 Schema。 */
+export function preparePageEditorRegions(
+  root: SchemaObject,
+  options: { defaultAll?: boolean } = {},
+): void {
+  const visit = (node: SchemaObject, path: string) => {
+    if (!node || typeof node !== 'object' || node.__editorPlaceholder) return
+    for (const { key, nodes } of childCollections(node)) {
+      nodes.forEach((child, index) => {
+        if (child && typeof child === 'object') visit(child as SchemaObject, joinPath(path, key, index))
+      })
+    }
+    if (node.type !== 'page') return
+
+    const explicit = normalizePageRegions(node.regions)
+    const fillRegions =
+      explicit || (options.defaultAll === false ? null : [...DEFAULT_PAGE_EDITOR_REGIONS])
+    if (!fillRegions) return
+    node.regions = [...fillRegions]
+    const enabled = (key: string) => fillRegions.includes(key)
+
+    if (enabled('toolbar') && regionEmpty(node.toolbar)) {
+      node.toolbar = [createPlaceholder(path, 'toolbar', '工具栏', true)]
+    }
+    if (enabled('aside') && regionEmpty(node.aside)) {
+      node.aside = [createPlaceholder(path, 'aside', '边栏内容', true)]
+    }
+    if (enabled('header') && !node.title && !node.subTitle && !node.remark) {
+      node.title = {
+        type: 'tpl',
+        tpl: '页面标题',
+        className: 'vamis-editor-page-title-placeholder',
+        __editorPath: path,
+      }
+    }
+  }
+  visit(root, '')
+}
+
 function shouldInjectRegion(node: SchemaObject, region: string): boolean {
   if (!PLACEHOLDER_REGIONS.has(region)) return false
+  if (node.type === 'page' && (PAGE_REGION_KEYS as readonly string[]).includes(region)) {
+    const explicit = normalizePageRegions(node.regions)
+    if (explicit && !explicit.includes(region)) return false
+  }
   const value = node[region]
   if (region === 'body') {
     return value == null || (Array.isArray(value) && value.length === 0)

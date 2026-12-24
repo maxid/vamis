@@ -1,6 +1,6 @@
 # 编辑器：Form / CRUD 专用面板、事件动作设计器、区域占位、iframe 移动隔离与拖拽改尺寸验证规格
 
-> 状态：**2026-12-23 首版与 2026-12-24 五项对齐切片均已实现并双站核验（§5）** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：**整体仍未达 80%+**，完整物料扩充、API / 校验规则专用弹层、事件动作弹窗与 iframe 内 Dialog/Sheet portal 仍缺。
+> 状态：**2026-12-23 首版、2026-12-24 五项对齐切片（§5）与二次真实鼠标回归修正（§6）均已实现并双站核验** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：**整体仍未达 80%+**，完整物料扩充、API / 校验规则专用弹层、事件动作弹窗与 iframe 内 Dialog/Sheet portal 仍缺。
 
 ## 1. 范围与实现
 
@@ -155,3 +155,60 @@
 | 3 | 插入/替换用子菜单直接完成，不开抽屉式物料面板 | `amis-editor-core/src/plugin/BasicToolbar.tsx`（插入/替换菜单与 `showInsertRendererPanel`） | 区域、组件选择与执行结果保留；载体改为多层菜单 / 工具条选择层，交互链路更短 |
 | 4 | 主工具条无 `fa fa-bug`「上下文数据」按钮 | `amis-editor-core/src/plugin/DataDebug.tsx:34-41`（`order: -1000`，打开组件 props.data 查看弹窗） | Vamis 编辑器尚无组件实例 `props.data` 检查弹窗；不画无响应图标，列入未接 |
 | 5 | 编辑器外层保留 Vamis 站点顶栏、示例选择器与源码入口；物料为原有 49 项 | Amis 独立编辑器壳与全量插件物料库 | 保留 Vamis 宿主工作区，不扩未列物料范围；未接项如实写入网站「与 Amis 的差异 / 明确未接」 |
+
+---
+
+## 6. 2026-12-24 二次回归修正：真实鼠标路径下的四项重点
+
+### 6.1 用户反馈与根因
+
+§5 的脚本大量使用了 `evaluate(el.click())`、直接读 schema 断言或漏掉依赖联动，漏掉了以下真实用户路径：
+
+| # | 现象 | 根因 |
+|---|------|------|
+| 1 | 取消「区域展示 → 内容区」复选后，设计器内容区仍显示 | `Checkboxes` 默认 `joinValues: true`，写入 `schema.regions` 的是逗号字符串（如 `'toolbar,aside,header'`），而 `Page.vue` 的 `configuredRegions` 只接受 `Array.isArray`，于是按 `null`（全部启用）处理。另发现 Page 面板 5 个 `hiddenOn` 写成 JS `regions.includes('aside')`，而 Vamis 公式引擎对应函数是 `ARRAYINCLUDES(regions, 'aside')`，方法调用返回 false，导致关联设置项不隐藏。 |
+| 2 | Page 画布只随内容缩成一张小卡片；设计模式下空边栏、工具栏不显示 | 桌面画布 `min-height` 受 ScrollArea 内层 auto 高度 wrapper 限制，未铺满滚动视口；`Page.vue` 的 `hasAside` / `hasToolbar` 即使在 `regions` 显式数组中仍额外要求内容非空；通用占位注入器只处理 `body` 空数组，不处理 `toolbar` / `aside` 未定义或空数组。 |
+| 3 | 搜索 `email` 显示「没有匹配的组件」 | 物料 `searchKeywords` 只拼了当前标签与 `type`（`单行文本框 input-text`），未包含 Amis `InputText.tsx:39-40` 的真实关键词 `'文本框、邮箱框、input-email、URL框、input-url、密码框、input-password、密码输入框'`；标签也未用 Amis 的「文本框」。 |
+| 4 | 「更多 → 插入区域」子菜单跳到左上角 `(0,0)` | 子菜单 `openPath` 变化已触发显隐，但位置字典 `submenuPositions` 的突变没有驱动 inline style 更新，模板保留初始 `{left:0,top:0}`。修掉位置后又发现斜线移向深层子项会穿过兄弟菜单并立即切换子层，导致按移动前坐标点击误执行「替换组件」。 |
+
+### 6.2 修复与契约
+
+- **区域显隐**：
+  - `pagePanel.regions` 按 Amis `Page.tsx:165-179` 配置 `joinValues: false`、`extractValue: true`、`inline: false`、`pipeIn` / `pipeOut`（缺省四区）；`pipeIn` 额外兼容旧逗号字符串，保证已被旧 bug 写入的 YAML 复选状态与画布一致。
+  - `Page.vue` 的 `configuredRegions` 兼容数组与逗号串；显式 `regions` 下 `hasAside` / `hasToolbar` / `hasTitleBlock` 只按 `regionEnabled` 决定（与 Amis `Page.tsx:861,913,1044` 对齐），`body` 继续走 `v-if="regionEnabled('body')"`。原始 `body` 数据在隐藏期间完整保留在 `manager.schema` 中。
+  - Page 面板 `hiddenOn` 全部改为 `regions && !ARRAYINCLUDES(regions, 'aside')`。
+- **全屏编辑 Page 与默认占位**：
+  - `preview.ts` 新增纯函数 `preparePageEditorRegions(root, { defaultAll })`：只在 `previewWidget` 克隆体上设置默认四区并生成 `工具栏`、`边栏内容`、缺省标题占位；显式数组时严格按数组过滤。桌面 `defaultAll: true`，移动默认不注入桌面边栏/工具栏。
+  - `shouldInjectRegion` 对显式 `regions` 禁用的 Page 区域不再注入占位。占位节点 `__editorPath` 在 `annotateEditorPaths` 之后写入为父节点路径，点选/拖入仍指向父节点与目标区域，但不显示选中蓝环与拖拽手柄。
+  - 视口高度由 `ResizeObserver` 测量 ScrollArea viewport，stage 最小高为视口高，画布四周 16px 内边距（`p-4`），桌面无手动高度时画布 `min-height = viewportHeight - 32`。
+- **关联搜索**：
+  - `palette.ts` 新增 `paletteSearchText`（Amis 原插件 `searchKeywords` + 类型/标签 + 中英文同义词）与 `matchesPaletteKeyword`（空格分词、逐词关联包含、名称/description/searchKeywords/type/scaffold.type 联合 haystack）。`input-text` 标签改回「文本框」，插件 `this.searchKeywords` 使用 `paletteSearchText(item)`。
+- **子菜单位置与悬停意图**：
+  - 移除 `submenuPositions` 字典；`EditorContextMenuList` 只维护 `openPath`，每次渲染 `positionFor` 直接从当前 entry DOM `getBoundingClientRect()` 计算像素字符串 `left/top`。
+  - 加悬停意图定时器：兄弟子层切换延迟 `120ms`，叶子项关闭更深子层延迟 `180ms`；指针进入当前打开子层立即取消定时器，对 `openPath` 的同步深度 watch 负责在所有外部重置（含空数组 splice）时清理定时器。
+
+### 6.3 真实鼠标 / 键盘双站与回归证据
+
+工具与窗口：Playwright Chromium 1600×1000；Amis 本地 6.13 `/packages/amis-editor/`；Vamis `/editor`。每条路径都用真实 `page.mouse` / `locator.click()` / `pressSequentially()`，不用 `el.click()` 替代。
+
+**双站截图**（先 Amis 后 Vamis；存 `/tmp/vamis-editor-align/`，不入库）：
+
+| 状态 | Amis | Vamis | 结果 |
+|------|------|-------|------|
+| 默认四区全部显示、Page 全屏 | `four-amis-page-all.png` | `four-vamis-page-all.png` | Vamis 画布距预览视口四边 16px（x 差 16、宽差 32、高差约 32）；Page 内 `.vamis-page` 高 778、边栏高 778、边栏占位高 778、垂直中心偏差 0、占位无蓝色阴影；标题栏/工具栏/边栏/正文全部存在 |
+| 取消「内容区」后 | `four-amis-body-hidden.png` | `four-vamis-body-hidden.png` | 两边 checkbox 都未勾、画布 Form 立即隐藏；Vamis `schema.regions` 为数组 `['toolbar','aside','header']`，而 `schema.body.length` 仍为 1（原数据未丢）；撤销恢复勾选和正文、重做再次隐藏 |
+| `email` 关键字搜索 | 截图见用户参考 / Amis 本地同结果 | `four-vamis-email-search.png` | Vamis 仅显示 `表单项 → 文本框`；真实键盘 `pressSequentially` 输入；点击结果向目标插入 `input-text`，`密码` 也关联到文本框 |
+| 子菜单斜线移动 | `clean-amis-submenu.png`（「插入组件」→ 区域子层） | `four-vamis-submenu-open.png`、`clean-vamis-submenu.png` | 「插入区域」子菜单 x 紧贴父项右缘（402 → 404）、y 差 4px，不在 (0,0)；干净会话右键「插入组件」对照：Amis 子层 x=691（父右缘 683，偏移 8px），Vamis x=699（父右缘 697，偏移 2px），均在锚点旁且不破视口；鼠标斜线穿过后子层保持打开，`插入组件 → 文本框` 点击执行的是**插入到 Form.body**而非替换 Form |
+
+**其他真实面板联动实测**：
+- 取消边栏：`.vamis-page__aside` 为 0，且依赖项 `asideResizor` 同步隐藏；重勾后两者恢复。取消标题栏、工具栏同样即时生效。
+- 键盘输入「键盘实时标题」后 `schema.title` 与 `.vamis-page__title` 同时更新；「边栏位置」点「右」后 `schema.asidePosition === 'right'`、Page 带 `vamis-page--right-aside` 且边栏移到主内容右侧；`asideResizor` 开关控制 `.vamis-page__resizor` 显隐。
+- Form 选中后真实输入 `title`（实时表单标题）和 `submitText`（立即保存），schema 与画布文本同步更新。
+- 「插入区域」子菜单选「边栏」后点击左侧「按钮」物料，真实写进 `Page.aside`（说明子菜单选择结果与物料插入路径也联动）；右键「插入组件 → 文本框」真实写进 `Form.body`。
+
+**自动化结果**：
+- `pnpm --filter @maxid-open/vamis-editor test`：**9 文件、61/61 通过**（新增预览区域 3 条、菜单定位与 hover intent 2 条、关键词联想 1 条，更新原预览 6 条等）。
+- `pnpm --filter @maxid-open/vamis-sdk exec vitest run __tests__/page-regions-ui.test.ts __tests__/persist-data-dynamic-ui.test.ts`：**2/2 通过**（含数组与逗号字符串 regions 的运行时渲染/隐藏/恢复）。SDK 全量重跑：**992 通过 / 2 失败（994，比上轮多 1 条新增通过）**，失败仍只有既有的 `i18n.test.ts`（Yesterday）与 `input-table-highlight-ui.test.ts`（extraName），Page `regions` 改动未引入新增失败。
+- `pnpm typecheck`：**0 错误**。
+- 上一轮通用四组 Playwright 回归脚本重跑仍全部通过（含深色与移动 iframe），浏览器错误为 0。
+- 新增两条稳定经验到 `.cursor/rules/lessons.mdc`（数组复选 + `ARRAYINCLUDES`、多级菜单位置直读与悬停意图）。编辑器整体仍为 **70% 进行中**，不虚抬百分比。

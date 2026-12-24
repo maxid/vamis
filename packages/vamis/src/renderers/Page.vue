@@ -61,13 +61,20 @@ const PageContentShell = defineComponent({
 const body = computed(() => asArray(props.schema.body || props.schema.children))
 const toolbar = computed(() => asArray(props.schema.toolbar))
 const aside = computed(() => asArray(props.schema.aside))
-const configuredRegions = computed(() =>
-  Array.isArray(props.schema.regions) ? props.schema.regions.map(String) : null,
-)
+const configuredRegions = computed<string[] | null>(() => {
+  const raw = props.schema.regions
+  if (Array.isArray(raw)) return raw.map(String)
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw.split(',').map((item) => item.trim()).filter(Boolean)
+  }
+  return null
+})
 function regionEnabled(region: string): boolean {
   return !configuredRegions.value || configuredRegions.value.includes(region)
 }
-const hasAside = computed(() => regionEnabled('aside') && aside.value.length > 0)
+const hasAside = computed(() =>
+  configuredRegions.value ? regionEnabled('aside') : aside.value.length > 0,
+)
 const asideOnLeft = computed(() => props.schema.asidePosition !== 'right')
 const asideSticky = computed(() => props.schema.asideSticky !== false)
 const asideMinWidth = computed(() => {
@@ -82,10 +89,14 @@ const viewData = computed(() => scope.value?.resolved() ?? { ...props.data })
 const cssVars = computed(() =>
   resolveCssVars(props.schema.cssVars as Record<string, string> | undefined),
 )
-const hasTitleBlock = computed(
-  () => regionEnabled('header') && !!(props.schema.title || props.schema.subTitle || props.schema.remark),
+const hasTitleBlock = computed(() =>
+  configuredRegions.value
+    ? regionEnabled('header')
+    : !!(props.schema.title || props.schema.subTitle || props.schema.remark),
 )
-const hasToolbar = computed(() => regionEnabled('toolbar') && toolbar.value.length > 0)
+const hasToolbar = computed(() =>
+  configuredRegions.value ? regionEnabled('toolbar') : toolbar.value.length > 0,
+)
 const hasHeaderRow = computed(() => hasTitleBlock.value && hasToolbar.value)
 const mobileUI = computed(() => {
   const explicit = props.schema.mobileUI

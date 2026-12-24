@@ -12,7 +12,6 @@ const props = defineProps<{
 
 const rootRef = ref<HTMLElement | null>(null)
 const openPath = reactive<number[]>([])
-const submenuPositions = reactive<Record<string, { left: number; top: number }>>({})
 const position = reactive({ x: 0, y: 0 })
 let observer: ResizeObserver | null = null
 let listening = false
@@ -36,7 +35,6 @@ function updatePosition() {
 
 function resetSubmenus() {
   openPath.splice(0, openPath.length)
-  for (const key of Object.keys(submenuPositions)) delete submenuPositions[key]
 }
 
 function close() {
@@ -135,7 +133,6 @@ onBeforeUnmount(() => {
       <EditorContextMenuList
         :entries="menu.menus"
         :open-path="openPath"
-        :submenu-positions="submenuPositions"
         @select="onSelect"
       />
     </div>

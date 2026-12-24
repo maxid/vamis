@@ -593,3 +593,102 @@
   box-shadow: 0 2px 8px rgb(7 12 20 / 12%);
   color: var(--card-foreground, #151b26);
 }
+
+.vamis-editor-stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.vamis-editor-canvas {
+  display: flex;
+  flex-direction: column;
+}
+
+.vamis-editor-canvas > .vamis-root {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.vamis-editor-canvas > .vamis-root > .vamis-node {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.vamis-editor-canvas > .vamis-root > .vamis-node > .vamis-page {
+  flex: 1 0 auto;
+  min-height: 100%;
+}
+
+.vamis-editor-page-region-placeholder {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px dashed color-mix(in srgb, var(--border, #e8e9eb) 85%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground, #8a8f99);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: center;
+}
+
+.vamis-editor-canvas .vamis-page__toolbar > .vamis-editor-region-placeholder-wrap,
+.vamis-editor-canvas .vamis-page__toolbar > .vamis-node:has(> .vamis-editor-region-placeholder-wrap) {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+
+.vamis-editor-canvas .vamis-page__aside:has(.vamis-editor-page-region-placeholder) {
+  display: flex;
+  flex-direction: column;
+}
+
+.vamis-editor-canvas .vamis-page__aside:has(.vamis-editor-page-region-placeholder) > .vamis-node {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin: 0;
+}
+
+.vamis-editor-canvas .vamis-page__aside .vamis-editor-region-placeholder-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin: 0;
+}
+
+.vamis-editor-canvas .vamis-page__aside .vamis-editor-region-placeholder-wrap > * {
+  flex: 1 1 auto;
+}
+
+.vamis-editor-canvas .vamis-page__aside .vamis-editor-page-region-placeholder {
+  display: flex;
+  min-height: 200px;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.vamis-editor-page-title-placeholder {
+  color: var(--muted-foreground, #8a8f99);
+  font-weight: 400;
+}
+
+.vamis-editor-canvas .vamis-editor-region-placeholder-wrap {
+  box-shadow: none !important;
+}
+
+.vamis-editor-canvas .vamis-editor-region-placeholder-wrap > button[aria-label="拖动节点"] {
+  display: none;
+}
+
+.vamis-editor-canvas .vamis-page__aside .vamis-html:has(> .vamis-editor-page-region-placeholder) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 100%;
+}
