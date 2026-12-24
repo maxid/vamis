@@ -87,6 +87,8 @@
 
 口径：Playground 切「深色」，打开该页 tooltip / 下拉 / PopOver / Dialog / Toast。过了对照 ≠ 已核。`themeCss` 余项不挡打勾。收工把「未核」改成「已核」并写日期。
 
+> 2026-12-24 收口：剩余项逐项切深色手开浮层并双站 Amis 6.13.0 对标（桌面 / 375 × 浅 / 深），见 [验证规格](./component/other/2026-12-24-dark-overlay-regression-verify.md)。顺手修两处共享 token：breadcrumb 末项/下拉项误用浅色专用 `--image-hover-ink` → `--colors-neutral-text-2`、下拉项底 `--colors-neutral-text-11`（对齐 Amis `_breadcrumb.scss`，末项对比 1.11 → 15.0）；`:root --white` 被 `afc028cd` 误改成自引用 `var(--white)` → 恢复 `#ffffff`（浅色 `tooltip--dark` / mobile Toast / badge 字色；新增 `dark-overlay.test.ts` 6 条守卫）。唯一保留未核：`html` 文档活示例根 schema 缺 `type`，Vamis 落未知类型占位（Amis 渲染为 Page），待文档/根 schema 默认对齐后补核；渲染器同 `tpl` 已核。
+
 范围：主表进度 **≥80%**（主路径对齐过），外加对照跑过、带浮层但不足 80% 的（`form` / `table2` / `card` / `cards` / `image` / Options）。占位 / 精简（&lt;50%）不进。
 
 ### 有独立浮层（优先）
@@ -95,28 +97,28 @@
 |------|------|------|------|
 | `select` | 下拉 + tag tooltip + `+N` 溢出 | 已核 | 2026-11-07。溢出走 `--select-menu-*`，tooltip 走 `--tooltip-*` |
 | `tooltip-wrapper` | Tooltip | 已核 | 2026-11-16。基本配置 hover 浮层：升高面 / 文字 / 边框都走深色 token，Teleport 正常 |
-| `remark` | Tooltip | 未核 | 浮层已复用 `--tooltip-*`，仍需深色手核 |
-| `action` / `button` | tooltip / disabledTip；confirm Dialog | 未核 | |
-| `dropdown-button` | 下拉菜单 | 未核 | 贴触发器 `VamisOverlay`（窄屏也是），深色菜单 / tooltip 仍要手开 |
-| `input-text` | 选择器建议下拉 | 未核 | 贴输入框 `VamisOverlay`（窄屏也是），深色建议仍要手开 |
-| `input-password` | 同 input-text | 未核 | |
+| `remark` | Tooltip | 已核 2026-12-24 | 深色手开 110×39：底 `#0f151e` / 字 `#f7f8fa` / 边 `#334155`；双站桌面/375 浅深见 [验证规格](./component/other/2026-12-24-dark-overlay-regression-verify.md) |
+| `action` / `button` | tooltip / disabledTip；confirm Dialog | 已核 2026-12-24 | tooltip 110×39；confirm 500×164、dialog 500×165 底 `#182230` / 边 `#334155`，遮罩 rgba(0,0,0,.7)；双站核 |
+| `dropdown-button` | 下拉菜单 | 已核 2026-12-24 | 深色手开 160×106 底 `#182230` / 边 `#334155` / 圆角 2px，项 hover 暗底；双站核 |
+| `input-text` | 选择器建议下拉 | 已核 2026-12-24 | 深色手开 `.vamis-text-control__popover`：选择器 826×42 / 自动补全 826×170，底 `#182230`；双站核 |
+| `input-password` | 同 input-text | 已核 2026-12-24 | 默认 `revealPassword` 深色可点（字 `#f7f8fa`），切明文正常；双站核 |
 | `input-date` / `input-datetime` / `calendar` | 日期 PopOver | 已核 2026-11-07 | `--cal-*` alias `--select-menu-*`，`.dark` 覆盖格子 hover / 非本月 |
 | `dialog` | Modal | 已核 | 2026-11-20。盒模型、0.7 遮罩、Spinner overlay、拖拽与 375px 均分按钮已复核 |
 | `drawer` | 抽屉 | 已核 2026-12-22 | 双站浅/深 × 桌面/375 实拍：遮罩 rgba(0,0,0,.6)、面板/header/body/footer/关闭钮盒模型、四向与多级递减均已核；差异表见验证规格 |
-| `toast` | 轻提示 | 未核 | 桌面浮层已走 token，仍需深色手核 |
+| `toast` | 轻提示 | 已核 2026-12-24 | 深色手开 400×34 底 `#182230` / 字 `#f7f8fa`；四类型与 Schema 节点（400×62）均暗底；双站核 |
 | `popOver` | 字段弹出 | 已核 | 2026-11-10。浅 320 白底 / 深 `--popover-layer-bg: #182230`，表格列 `center` 盖整格 td，`--z-popover` 1400 |
-| `breadcrumb` | 文档记缺 tooltip 浮层 | 未核 | 有下拉项时核 |
-| `page` | remark / spinner overlay | 未核 | |
-| `form` / FormItem / Options | labelRemark；Options 下拉 | 未核 | form 88%，对照过 |
-| `table2` | 表头/筛选等浮层 | 未核 | 70%，对照过 |
-| `card` / `cards` | 卡片操作/弹出 | 未核 | 对照过 |
+| `breadcrumb` | 文档记缺 tooltip 浮层 | 已核 2026-12-24 | 深色下拉 70×81 底 `#182230`；修复末项/下拉项误用 `--image-hover-ink` → `--colors-neutral-text-2`（对比 1.11 → 15.0），项底 `--colors-neutral-text-11`；双站核 |
+| `page` | remark / spinner overlay | 已核 2026-12-24 | spinner overlay 876×200 rgba(255,255,255,.1) 与 Amis 一致；Page remark 复用 Remark（同 remark 行） |
+| `form` / FormItem / Options | labelRemark；Options 下拉 | 已核 2026-12-24 | labelRemark tooltip 110×39 底 `#0f151e`；select popover 826×106 底 `#182230`；双站核 |
+| `table2` | 表头/筛选等浮层 | 已核 2026-12-24 | 表头 remark tooltip 82×39；列 popOver 320×47 底 `#182230`；quickEdit select 弹层暗底；双站核 |
+| `card` / `cards` | 卡片操作/弹出 | 已核 2026-12-24 | 卡片操作 / 按钮卡片 dialog 500×165 底 `#182230`；cards quickEdit popover 底 `#182230`（Amis 无同页 quickEdit 示例） |
 | `image` | 预览 | 已核 | 2026-11-10。放大层永远黑底白字，不跟 `.dark` 换肤 |
 | `alert` | 关闭事件 | 已核 | `close` 事件 + `preventDefault`（2026-12-24） |
 | `spinner` | overlay | 已核 | 2026-11-21。桌面 / 移动、深色和 375px 已核 |
-| `badge` | 角标宿主 | 未核 | |
-| `avatar` | badge | 未核 | |
+| `badge` | 角标宿主 | 已核 2026-12-24 | 深色默认皮随共享 Badge token，无白底；双站核 |
+| `avatar` | badge | 已核 2026-12-24 | 深色默认皮 + 角标无白底；白字 on `#d1d5db` 与 Amis dark 一致（Amis 无角标活示例） |
 | `nav` | overflow / itemBadge | 已核 | 2026-12-23：popup / swipe / 项收纳、collapsed、searchable、draggable、itemActions / itemBadge、float / panel、URL active、disabledTip，桌面 / 375px × 浅 / 深双站实测，差异见 [Nav 验证规格](./component/functional/2026-12-23-nav-dual-site-verify.md) |
-| `wizard` | 步骤里的 form/dialog | 未核 | |
+| `wizard` | 步骤里的 form/dialog | 已核 2026-12-24 | 深色步骤表单（Panel `#182230`）正常；dialog 为共享 Dialog（已核），Amis wizard 文档无 dialog 示例 |
 | `picker` | 弹层多选 | 默认弹框 / drawer / 宽度折叠 / 树表已核 | 99%，trigger 满宽、按真实宽度折叠、完整已选对象跨页保留、默认 CRUD list、modalMode、overflowConfig 全部主字段、已选栏、staticItemClick、strictMode、table/list/cards 桥接与 table `children` 行树已对齐；树表 375 / 深色已核 |
 | `input-number` | 单位下拉 | 已核 | 2026-11-26。桌面 Overlay / 375px PopUp、深色菜单与单位按钮均核过；复用 `--select-menu-*` |
 
@@ -124,20 +126,20 @@
 
 | type | 进度 | 深色 | 备注 |
 |------|------|------|------|
-| `container` | 100% | 未核 | |
-| `icon` `tpl` `html` | 96% / 92–94% | 未核 | icon 2026-12-24：registerIcon / iconfont / iconContent 已双站注入核；深色待核 |
+| `container` | 100% | 已核 2026-12-24 | 深色默认皮无白盒；双站核 |
+| `icon` `tpl` `html` | 96% / 92–94% | icon / tpl 已核 2026-12-24；html 未核 | 深色默认皮 icon / tpl 无白盒（双站核）；**html 文档活示例根 schema 缺 `type`，Vamis 文档容器渲染「未知类型」占位**（Amis 同例能渲染为 Page）→ 待文档 / 根 schema 默认对齐后补手核（渲染器是 tpl 别名） |
 | `checkbox` | 90% | 已核 | 2026-11-07。无独立浮层；浅+深默认皮（16 盒 / 按钮模式 / 禁用灰底） |
 | `switch` | 93% | 已核 | 2026-11-26。无独立浮层；浅 `#d4d6d9` / 深 `#84878c`，滑块 16 白 / 深 `#f7f8fa`，选中走 `--primary`；原生 checkbox 键盘焦点把共享 focus ring 画在 44×20 轨道，375px 已核；`change` 示例的 toast 属全局 |
 | `hidden` | 100% | 无需核 | 2026-11-12。`wrap: false` 不落 DOM，无可视默认皮与浮层 |
 | `input-image` | 92% | 已核 | 2026-12-03。cropperjs 1.x 裁剪与 `fixedSize` 占位宽度已接；余 `themeCss` |
 | `textarea` | 92% | 已核 | 2026-11-26。桌面 counter / readOnly / clear / reset 焦点、375px 无边框 16/24 与深色已核；无独立浮层 |
-| `editor` `code` `diff-editor` | 85% / 92% / 65% | editor / diff-editor 已核 2026-12-24；code 待核 | Monaco 有自己的 vs-dark；editor / diff-editor 双站桌面 / 375 × 浅 / 深截图、盒模型与计算样式见 [editorDidMount 验证规格](./component/form/2026-12-24-editor-did-mount-verify.md)；深色壳差按全局 token、Amis DiffEditor 默认 `editorTheme: 'vs'` 源码依据记录 |
+| `editor` `code` `diff-editor` | 85% / 92% / 65% | editor / diff-editor 已核 2026-12-24；code 已核 2026-12-24 | Monaco 有自己的 vs-dark（深色 `#1e1e1e`）；editor / diff-editor 双站桌面 / 375 × 浅 / 深截图、盒模型与计算样式见 [editorDidMount 验证规格](./component/form/2026-12-24-editor-did-mount-verify.md)；深色壳差按全局 token、Amis DiffEditor 默认 `editorTheme: 'vs'` 源码依据记录；Amis `code` 用 Prism `<code>`（Vamis 用只读 Monaco，见 code 文档既有差异） |
 | `collapse` / `tabs` / `portlet` | 85% / 100% / 85% | collapse / tabs / portlet 均已核（2026-12-23） | 2026-11-13 / 2026-12-23。`showTip` 深色 tooltip 底 `#182230` / 字 `#f7f8fa`，不写死白盒。tabs / collapse / portlet 双站实测见验证规格 |
 | `panel` `wrapper` `flex` `grid` `grid-2d` `hbox` | panel / flex / grid / grid-2d / hbox / wrapper 80% | panel 已核 2026-12-22；flex / grid / grid-2d / hbox / wrapper 已核 2026-12-07 | panel 色档走 `--primary` 等 token，深色标题栏跟品牌色，深浅色差走全局 token；hbox / wrapper 无自有配色 |
 | `divider` `pagination` `pagination-wrapper` `switch-container` | 80% / 98% / 80% / 80% | pagination / switch-container 已核；divider / pagination-wrapper 已核 2026-12-23 | switch-container `themeCss` / `wrapperCustomStyle` 已接共享管道（2026-12-20） |
 | `button-group` | 92% | 已核 | 邻钮 1px 负缝打在 `.vamis-node`，hover 抬 wrapper；无独立浮层 |
-| `table-view` | 80% | 未核 | 2026-12-24 编辑器拖格子已接；深色待核 |
-| `app` `anchor-nav` `service` | 55% / 85% / 100% | service 已核 2026-12-20；anchor-nav 已核 2026-12-23；app 未核 | `service` `dataProvider` / `ws` / jsonp / `js:` 已接；深色 Page heading / 面板 fill-11，不是白盒。 |
+| `table-view` | 80% | 已核 2026-12-24 | 深色默认皮无白盒；示例行白底来自 schema 的 `background: #F7F7F7`（Amis 同） |
+| `app` `anchor-nav` `service` | 55% / 85% / 100% | service 已核 2026-12-20；anchor-nav 已核 2026-12-23；app 已核 2026-12-24 | `service` `dataProvider` / `ws` / jsonp / `js:` 已接；深色 Page heading / 面板 fill-11，不是白盒；app 深色活示例无白盒（Amis app 文档无活示例，不双站）。 |
 | `audio` | 80% | 已核 2026-12-24 | 皮肤 / 直播流 / 交互双站核，见验证规格 |
 
 ---

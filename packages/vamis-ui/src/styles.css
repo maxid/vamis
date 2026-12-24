@@ -133,7 +133,7 @@
   --borderRadiusLg: var(--borders-radius-5);
   --borderRadiusFull: 9999px;
   /* 不随浅深色翻转的黑白：色块上的字、图片预览舞台。 */
-  --white: var(--white);
+  --white: #ffffff;
   --black: #000000;
   /* 文字四档：正文 / 次要（标签）/ 辅助（说明、图标）/ 弱（占位、禁用）。 */
   --text-color: var(--colors-neutral-text-2);
@@ -5097,7 +5097,7 @@
     overflow: hidden;
     touch-action: none;
   }
-  /* 渐变色由 PickerFade 运行时写字面 hsla（绕过 lightningcss → var(--white)e6）。这里只定位和 background-size。 */
+  /* 渐变色由 PickerFade 运行时写字面 hsla（绕过 lightningcss → #ffffffe6）。这里只定位和 background-size。 */
   .vamis-picker-fade,
   .vamis-date-sheet__fade,
   .vamis-cal-picker-mask {
@@ -14973,7 +14973,8 @@ svg.icon-fail {
 }
 .vamis-breadcrumb__item.is-last .vamis-breadcrumb__item-default {
   font-weight: var(--fontWeightMd);
-  color: var(--image-hover-ink);
+  /* Amis --Breadcrumb-item-last-color: var(--colors-neutral-text-2)，深浅两套主题各自反转。 */
+  color: var(--colors-neutral-text-2);
 }
 .vamis-breadcrumb__item.is-opened .vamis-breadcrumb__item-default {
   color: var(--primary);
@@ -14982,7 +14983,8 @@ svg.icon-fail {
 .vamis-breadcrumb__item-dropdown {
   display: inline;
   cursor: pointer;
-  color: var(--image-hover-ink);
+  /* Amis --BreadcrumbDropdown-item-default-color: var(--colors-neutral-text-2)。 */
+  color: var(--colors-neutral-text-2);
   text-decoration: none;
 }
 /* Amis 全局 `a` 字号 14/21，dropdown 内 href 项为 a，无 href 项为 span 继承 ul 12/18。 */
@@ -15048,8 +15050,9 @@ svg.icon-fail {
   box-sizing: border-box;
   vertical-align: middle;
   user-select: none;
-  color: var(--image-hover-ink);
-  background-color: var(--colors-neutral-fill-11);
+  /* Amis --BreadcrumbDropdown-item-default-bg / -color 都走中性阶反转。 */
+  color: var(--colors-neutral-text-2);
+  background-color: var(--colors-neutral-text-11);
 }
 .vamis-breadcrumb__dropdown > li:hover {
   background: var(--select-option-hover-bg);
