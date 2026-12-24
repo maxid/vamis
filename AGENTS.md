@@ -51,6 +51,8 @@ pnpm sdk:build    # 打 JS SDK：packages/vamis-sdk/dist/sdk.js
 pnpm build        # SDK + playground 生产构建（GitHub Pages：VITE_BASE=/<repo>/）
 pnpm typecheck    # vue-tsc --noEmit；必须 0 错误，CI 门禁
 pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 ../amis）
+pnpm preview:size # 文档移动预览首屏静态载荷预算门禁（pnpm build 末尾自动跑）
+pnpm registry:gen # 改 register.ts / extras/*.ts 后同步按需注册生成文件（pnpm test 校验）
 ```
 
 对照源码：默认 `../amis`（6.13.0）。怎么查文档 / 样式 / 核心 / 组件见 `.cursor/rules/amis-lookup.mdc`。组件进度见 [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)。
