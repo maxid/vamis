@@ -15917,7 +15917,9 @@ svg.icon-fail {
 .vamis-page__resizor {
   position: absolute;
   top: 50%;
-  inset-inline-end: calc(var(--page-resizor-offset) * -1);
+  /* writing-mode: vertical-lr 会把 inset-inline-* 映射到上下，手柄必须用物理 left/right。 */
+  right: calc(var(--page-resizor-offset) * -1);
+  left: auto;
   z-index: 1;
   box-sizing: border-box;
   width: var(--page-resizor-w);
@@ -15942,8 +15944,8 @@ svg.icon-fail {
   box-shadow: var(--select-menu-shadow);
 }
 .vamis-page--right-aside > .vamis-page__aside > .vamis-page__resizor {
-  inset-inline-end: auto;
-  inset-inline-start: calc(var(--page-resizor-offset) * -1);
+  right: auto;
+  left: calc(var(--page-resizor-offset) * -1);
 }
 
 @media (max-width: 767px) {

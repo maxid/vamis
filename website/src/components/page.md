@@ -276,7 +276,7 @@ body:
 
 ## aside 可调整宽度
 
-`asideResizor: true` 后可拖宽，夹在 `asideMinWidth` / `asideMaxWidth` 之间（未写时约 160–400）。
+`asideResizor: true` 后可拖宽，夹在 `asideMinWidth` / `asideMaxWidth` 之间（未写时约 160–350）。
 
 ```schema
 {
@@ -338,7 +338,7 @@ body:
 | `aside` | [SchemaNode](/types/schemanode) | | 侧栏 |
 | `asideResizor` | `boolean` | | 侧栏可拖宽 |
 | `asideMinWidth` | `number` | `160` | 拖宽下限（未写时） |
-| `asideMaxWidth` | `number` | `400` | 拖宽上限（未写时） |
+| `asideMaxWidth` | `number` | `350` | 拖宽上限（未写时） |
 | `asideSticky` | `boolean` | `true` | 侧栏 CSS sticky |
 | `asidePosition` | `"left" \| "right"` | `"left"` | 侧栏位置 |
 | `toolbar` | [SchemaNode](/types/schemanode) | | 顶栏右侧（无标题时仍在顶部） |

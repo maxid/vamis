@@ -365,7 +365,7 @@ alwaysApply: true
 
 ### Page header 要有 padding 和底边，不要只改标题字号
 - 踩过：第五刀把 title 从 `text-xl font-semibold` 改成 16/400，没补 Amis `Page-header` 的 10×16 和 1px 底边，标题贴在预览顶上，和正文也对不齐。
-- 稳定做法：`.vamis-page` 转写 `_page.scss`。header padding 走 `--page-header-padding-*`，`main > header` / `header-row` 底边 `--border`，body `--page-body-padding`，aside 默认 160 + 右边。标题字号只是其中一条。侧栏拖宽手柄是 12×24 的 `···`，不是通高 4px 条。
+- 稳定做法：`.vamis-page` 转写 `_page.scss`。header padding 走 `--page-header-padding-*`，`main > header` / `header-row` 底边 `--border`，body `--page-body-padding`，aside 默认 160 + 右边。标题字号只是其中一条。侧栏拖宽手柄是 12×24 的 `···`，不是通高 4px 条。手柄自己 `writing-mode: vertical-lr`，定位必须写物理 `right` / `left`（左栏贴右缘 -6px，右栏贴左缘 -6px）；`inset-inline-*` 会按竖排映射到上下，手柄掉到侧栏左缘。未写 `asideMaxWidth` 时上限跟 Amis 源码 **350**，不要写成文档示例里的 400。
 - 触及：`page`
 - 规则：Amis `_page.scss` / `Page.tsx` `renderHeader`；本文
 

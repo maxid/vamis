@@ -32,7 +32,7 @@ import { SearchQueryKey } from './data/queryHost'
 import { provideActionLoading } from '../actionLoadingContext'
 
 const DEFAULT_ASIDE_MIN = 160
-const DEFAULT_ASIDE_MAX = 400
+const DEFAULT_ASIDE_MAX = 350
 const DEFAULT_ASIDE_WIDTH = 160
 
 const props = defineProps<{
