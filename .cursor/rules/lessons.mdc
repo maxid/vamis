@@ -741,8 +741,9 @@ alwaysApply: true
 ### 深色浮层靠 `.dark` 换 token，不要写死浅色底
 - 踩过：Select 标签 tooltip / `maxTagCount` 溢出层在深色页仍白底；`--tooltip-bg: #fff` 只在 `:root`。日期弹层、桌面 Toast、`--remark-bg` 也曾写死 `#fff`。对照不切深色、不探 hover，先前组件没核到。
 - 稳定做法：浮层底/边/字走 token。`:root` 浅色，`.dark` 覆盖同一批。下拉走 `--select-menu-*`，提示走 `--tooltip-*`，月历弹层走 `--cal-*`（底/边 alias `--select-menu-*`，格子 hover `--cal-cell-hover-*`，非本月 `--cal-other`）。收工切 Playground「深色」打开 tooltip / popover / 下拉。禁止在 `.vamis-xxx` 写死 `#fff` 当 Teleport 面板底。升高面的底统一 alias `--card`（深色 fill-11 `#182230`），不要每个组件各起一个带 hex 的 `--xxx-bg` 再到 `.dark` 里各盖一次：token 引用色阶 / `--card` 之后深色自动跟，`.dark` 只留色阶翻转后不对的那几条。删 `.dark` 覆盖前先看 `@supports` 块：那里重写过 `:root` 的 token（`--primary-hover` / `--link-hover-color`），`.dark` 的覆盖不能删。
-- 触及：`select` `tooltip-wrapper` `remark` `toast` `input-date` `calendar` `dropdown-button` `dialog` `action` `popOver`
+- 触及：`select` `tooltip-wrapper` `remark` `toast` `input-date` `calendar` `dropdown-button` `dialog` `action` `popOver` `breadcrumb`
 - 规则：`.cursor/rules/style.mdc`「深色主题」
+- 补记（2026-12-24，breadcrumb）：会随主题反转的文字只能用中性阶（Amis `--Breadcrumb-item-last-color` / `--BreadcrumbDropdown-item-default-color` = `--colors-neutral-text-2`，项底 `--colors-neutral-text-11`）；不要借 `--image-hover-ink`（浅色表面专用 `#0b0a22`），深色下末项/下拉项近黑字叠暗底，对比度 1.11。
 
 ### Overlay Tooltip 按 `_tooltip.scss` 转写，量进 :root，不要自造一款
 - 踩过：用 shadcn `--popover` / `--radius` 画 12px、padding 6×10、圆角 4、5px 实心三角；对齐后又把 `#fff` / `8px` 写死在 `.vamis-tooltip`。文档示例改成「上/左/右/下」丢掉 FA 图标。宿主 `style` 漏进浮层。
