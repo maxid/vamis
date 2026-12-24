@@ -11,6 +11,7 @@ import {
   useForwardPropsEmits,
 } from "reka-ui"
 import { cn } from "@maxid-open/vamis-ui/lib/utils"
+import { useModalPortalTarget } from "../../lib/portal-target"
 
 defineOptions({
   inheritAttrs: false,
@@ -24,6 +25,7 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, "class", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+const portalTarget = useModalPortalTarget()
 
 function onOpenAutoFocus(event: Event) {
   event.preventDefault()
@@ -35,7 +37,7 @@ function onOpenAutoFocus(event: Event) {
 </script>
 
 <template>
-  <DialogPortal>
+  <DialogPortal :to="portalTarget || undefined">
     <DialogOverlay
       class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
     >

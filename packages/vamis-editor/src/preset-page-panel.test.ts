@@ -203,8 +203,8 @@ describe('sub renderer picker requests and context menus', () => {
     const formNode = manager.getNodeByPath('body.0')!
     const panelNode = manager.getNodeByPath('body.1')!
     expect(formNode.info?.regions).toEqual([
-      { key: 'body', label: '表单集合' },
-      { key: 'actions', label: '操作区' },
+      { key: 'body', label: '表单集合', preferTag: '表单项' },
+      { key: 'actions', label: '操作区', preferTag: '按钮' },
     ])
     expect(panelNode.info?.regions).toEqual([
       { key: 'body', label: '内容区' },

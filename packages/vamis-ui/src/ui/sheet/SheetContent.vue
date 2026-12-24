@@ -10,6 +10,7 @@ import {
   useForwardPropsEmits,
 } from "reka-ui"
 import { cn } from "@maxid-open/vamis-ui/lib/utils"
+import { useModalPortalTarget } from "../../lib/portal-target"
 import SheetOverlay from "./SheetOverlay.vue"
 
 interface SheetContentProps extends DialogContentProps {
@@ -36,10 +37,11 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, "class", "overlayClass", "side", "showCloseButton", "overlay", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+const portalTarget = useModalPortalTarget()
 </script>
 
 <template>
-  <DialogPortal>
+  <DialogPortal :to="portalTarget || undefined">
     <SheetOverlay v-if="overlay" :class="overlayClass" />
     <DialogContent
       data-slot="sheet-content"

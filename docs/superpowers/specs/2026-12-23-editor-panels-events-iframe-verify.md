@@ -1,6 +1,6 @@
 # 编辑器：Form / CRUD 专用面板、事件动作设计器、区域占位、iframe 移动隔离与拖拽改尺寸验证规格
 
-> 状态：**2026-12-23 首版、2026-12-24 五项对齐切片（§5）、二次真实鼠标回归修正（§6）与 2026-12-25 六项点名位置修正 + 逐组件审计（§7）均已实现并双站核验** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：**整体仍为 70% 进行中、未达 80%+**，剩余待办已整理为 [逐组件对标 TODO LIST](../plans/2026-12-25-vamis-editor-alignment-todo.md)（P0 7 / P1 13 / P2 5）。
+> 状态：**2026-12-23 首版、2026-12-24 五项对齐切片（§5）、二次真实鼠标回归修正（§6）、2026-12-25 六项点名位置修正 + 逐组件审计（§7）与 2026-12-25 P0–P2 TODO 执行复核（§8）均已实现并双站核验** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：§7 时点为 70%；§8 执行完 P0–P2 25 项待办复核后调整为 **80% 进行中（主路径可用，未宣称完整复刻 Amis Editor）**，剩余明确未接项见 §8.6 与 [逐组件对标 TODO LIST](../plans/2026-12-25-vamis-editor-alignment-todo.md)。
 
 ## 1. 范围与实现
 
@@ -298,3 +298,127 @@ Playwright Chromium（1600×1000），所有被测交互均为真实 `page.mouse
   - 二次四场景回归：全部通过（`ALL FOUR USER SCENARIOS PASSED`），浏览器错误 0。
   - 通用四组端到端（`palette-icons-groups`、`form-panel-live-metadata`、`toolbar-and-context-menus`、`mobile-iframe-and-dark`）：4/4 全部通过，浏览器错误 0。
 - 编辑器整体百分比保持 **70% 进行中**，未因抽屉与面板对齐虚抬到 80%。
+
+---
+
+## 8. P0–P2 TODO LIST 执行与双站复核（2026-12-25 第二批）
+
+### 8.1 范围、提交与执行方式
+
+- 前置状态：上一批「自定义物料、侧栏收缩与插入/替换抽屉 + 对标 TODO」已本地提交（commit `f4d69e5b`，未 push）。本轮按用户指令「提交后执行 todo list」，执行 `docs/superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md` 中的 25 项 P0–P2 待办并回填勾选。
+- 编码与验收方式：编码由多个 coder 子代理（模型 k3.2-flash）在互不重叠的文件归属下并行完成；主代理负责接缝集成、根因诊断、单测/typecheck 门禁与真实鼠标/键盘浏览器验收。所有被测交互均用 Playwright `page.mouse.click` / `locator.click` / `ElementHandle.click` / `pressSequentially` / 真实剪贴板 `Meta+V`，未用 `el.click()` 冒充用户点击（`setSchema` / `setActivePath` 仅作初始用例或前置选中准备）。
+- 落库审计脚本与规格：`scripts/audit-editor-components.mjs` 与 `scripts/editor-audit-specs.json`（99 项离线规格，剥离 `$$id` 与外部主机 URL；可一键重跑，只写 `--out` 目录不改仓库文件）。
+
+### 8.2 实现与根因修复要点
+
+1. **属性「状态」组与表单项「校验」组**（`panel-metadata.ts` `stateGroup` / `commonStateGroup` / `withCommonPropertyGroups`、`builtins.ts` `pagePanel`）：属性页通用补「状态」组（`visible` 可见开关、`visibleOn` 条件文本、运行时消费类型的 `disabled` 禁用开关），外观页移除旧显隐/状态组；表单项属性页补「校验」组（`required` 移入不重复、`validateApi`、`validateOnChange`；`switch` 不放 `required`）。Amis 的 `validateTrigger` 运行时不消费，不放假的枚举下拉，值变化触发用 `validateOnChange` 表达。CRUD 的「状态」组在「其他」页签。
+2. **接口 API 配置弹层**（`ApiConfigControl.vue`、`panel-special-controls.ts`）：注册 `api-config-control` 面板渲染器（`panelCustomControl: true`），URL 输入 + 齿轮按钮（`aria-label="配置接口"`）弹 Vamis `Dialog`「接口配置」，支持 `url/method(get,post,put,delete)/data/headers/qs`；`get` 无附加 JSON 写字符串 URL，否则写 `{url, method, ...}` 对象；非法 JSON 提示错误且不关闭、不写 Schema。接入 Page `initApi`、Form 4 个接口字段、CRUD 3 个接口字段。未加 `dsType/feat`（第 7 节映射差异）。
+3. **Page 静态数据 KV 与响应式数据域**（`KvDataEditor.vue`、`kv-data.ts`、`SchemaRenderer.vue`）：
+   - 面板 KV 控件显示 `<空>` / `+ 新增` / 行输入 / 删除 `×`。
+   - 根因修复 1：编辑器内部 `state.schema.data` 经 `JSONPipeIn` 含 `$$id`，原 `toRows` 把 `$$id` 渲染成伪行，导致删第一行删错对象；现 `cleanKvSource` 过滤所有 `$` 开头键。
+   - 根因修复 2：空行新增（外部值未变）原先也触发 `setValue` 压历史栈；现仅当 `rowsToKvObject` 与外部清洗值序列化不同才 `host.setValue`，且 `watch` 回显命中时复位 `lastEmittedJson` 防外部 undo/redo 不同步。
+   - 根因修复 3：`SchemaRenderer.vue` 原 `childScope` 只在建域时读一次 `schema.data`，后续改 `schema.data` 不合并进 scope；新增 `watch(schemaData, {deep:true})` 按差异键增量 merge、删除键置 `undefined`，**不覆盖用户在表单里手输的其他字段值**（有 SDK 回归 `schema-data-reactive-ui.test.ts` 佐证）。因此 KV 改 `a=1` 后画布 `${a}` 立即解析为 `1`。
+4. **可视化列表编辑**（`ListItemsEditor.vue`、`list-items-control.ts`）：`options`、`tabs`、`columns`、`buttons` 接入 `list-items-editor`（`panelCustomControl: true`，`SchemaControls.isPanelFieldNode` 排除自定义面板控件避免混入普通表单字段收集）。支持增删、上移/下移与子字段即时写回。
+5. **CRUD 外层五页签、动态页签与列级面板**（`crudPanelBody`、`VamisEditor.vue`、`manager.ts`、`builtins.ts`）：
+   - `crudPanelBody()` 顶层直接返回 5 个 tab（`常规/接口/外观/事件/其他`），与 Amis `CRUD.tsx` `panelBodyCreator` 替换外层页签行为一致；`VamisEditor.vue` 新增 `panelTabTitles` 读取当前面板顶层 `tabs` 标题列表（默认 `['属性','外观','事件']`），外层按钮栏内联 `gridTemplateColumns` 按页签数自适应，切节点时当前页签不存在则落到第一页。`事件` 页内含真实 `event-editor`（`onEvent`），全树字段 `name` 无重复。
+   - 列点选：`manager.refreshNodes` 对 `columns` 区域子节点（父类型 `table/crud/crud2`）用 `TABLE_COLUMN_RENDERER` 元数据识别，`TableColumnPlugin` 提供 `label/name/width/align/sortable/fixed` 与外观 `className` 字段（均 grep 核对运行时消费）；`onCanvasClick` 识别点击 `<th>` 并按表头文字/位置映射到 `columns.N` 选中列节点。
+   - 根因修复（列宽/对齐不生效）：`Table.vue` `colWidthStyle` / `colGroupStyle` 对字符串数字 `'210'` 原样输出无单位 `width: 210`（非法 CSS 被忽略）；`CRUD.vue` 手写 `<TableHead>` / `<TableCell>` 未绑列 `width/align` 样式。新增 `packages/vamis/src/renderers/table/column-style.ts` `normalizeColWidth`（数字字符串补 `px`）统一供 `Table.vue` 与 `CRUD.vue` 使用，并为 `CRUD.vue` 列头/单元格补绑 `crudHeadStyle`（`headerAlign || align`）与 `crudCellStyle`（`align`）样式。实测 CRUD 列 `width='210'` 时画布 `<th>` 计算宽 210px、`textAlign` 为 `right`。
+6. **移动 iframe 业务弹层 portal 与指针锁根因**（`packages/vamis-ui/src/lib/portal-target.ts`、`DialogContent.vue`、`DialogScrollContent.vue`、`SheetContent.vue`、`EditorFrame.vue`、`iframe-body-lock.ts`）：
+   - 新增 `ModalPortalTargetKey`（provide/inject），vamis-ui Dialog/Sheet Portal 使用 `:to="portalTarget || undefined"`；`EditorFrame.vue` 在 iframe 内 `innerApp` 上 provide `computed(() => frameDoc?.body)`。业务 Dialog / Drawer / Sheet 的弹层与遮罩均落在 iframe `body` 内。
+   - **根因（深链排查）**：弹层打开后手机上所有按钮（包括弹窗关闭钮）点不动。用 `document.elementFromPoint` 与捕获事件追踪发现点击落在宿主 `<html>` 上——原因是 reka-ui `DialogContentModal` 调用的 `useBodyScrollLock` 硬编码操作模块级全局 `document.body`（非层所在文档），往**宿主** `body` 写入内联 `pointer-events: none; overflow: hidden`，`<iframe>` 作为宿主 `body` 子元素继承 `pointer-events: none` 从而鼠标穿透。
+   - **修复**：`iframe-body-lock.ts` 监听 iframe `body` 的内联 `pointer-events`（MutationObserver + 100ms 兜底轮询），仅当 iframe `body` 被模态锁为 `none` 时往宿主 `<head>` 注入一条带 `!important` 的 `html body { pointer-events: auto !important; }` 样式；iframe `body` 自己的 `pointer-events: none` 锁保持不变（手机屏内仍是遮罩拦截 + 弹层 `auto`），关闭弹层或卸载时立即移除该样式节点并恢复原内联值。默认 `closeOnEsc` 为 false 与 Amis 一致（Amis/Vamis 的 `dialogCloseOnEsc` 均为 `closeOnEsc === true`）；默认弹层通过弹窗内关闭按钮真实鼠标点击关闭，`closeOnEsc: true` 时 Escape 经 iframe `window`（reka `onKeyStroke` target 为 `ownerDocument.defaultView`）正常关闭。
+7. **工作区左轨、视图结构、全局变量、源码、面包屑、多选、上下文数据、区域胶囊**：
+   - 左轨：`组件` → `全局变量`（第 2 枚）→ `大纲` → 底部 `源码`。全局变量面板（`GlobalVariablesPanel.vue`）经 `manager.setRootDataValue` / `replaceRootData` / `removeRootDataValue` 绑定根 `schema.data`（可撤销，过滤非法/内部键；值尝试 JSON.parse 否则存字符串）。
+   - 视图结构（`tree.ts` `buildOutlineNodes` / `filterOutlineNodes` / `collectDialogEntries`、`SchemaTreeNav.vue`）：标题「视图结构」、tabs「组件大纲 / 弹窗列表」、搜索 placeholder「查询页面元素」；中文插件名 + 虚拟区域节点（无 type Badge）；节点 `searchText` 聚合 label/schema.label/schema.title/schema.name/type，搜索保留祖先链；虚拟区域行点击 emit `select-region` 由 `onSelectOutlineRegion` 选中父节点、设插入目标区域并高亮；「弹窗列表」列出 `actionType: 'dialog'` 等来源，点击选中宿主节点。
+   - 源码：移除原源码 Modal，左轨/顶部「源码」切 `leftPanel = 'source'` 在左侧内嵌 `EditorSourcePanel`（Monaco 内嵌，保留 YAML/JSON 双 Tab、错误提示与上一份有效 Schema 保留逻辑，`data-source-back-components` 返回组件面板）。
+   - 面包屑、多选与上下文数据：画布祖先面包屑（`data-breadcrumb-node-id` 点击 `setActiveId`）；`setActiveId` 同 id 时清理多余 `selections` 修复，`Shift/Ctrl/Cmd` 点选 `toggleSelection` 与 `.vamis-editor-multi-selected` 多选高亮，右键「取消多选」；工具条首枚「上下文数据」（`order: -1000`）弹只读 JSON `Dialog`，`context-data.ts` 从画布节点元素 Vue 实例链提取该节点渲染器自身的 `props.data`（非父容器 data）序列化（WeakSet 防循环、剔除 `$` 键与函数）。
+   - 区域高亮胶囊：`EditorRegionHighlight.vue` + `region-highlight.ts`（`unionRects`）为选中节点区域与当前父区域渲染蓝框和 `#2468f2` 蓝底胶囊（区域名 `| ×`），清空调 `emptyRegion`，叠加层 `pointer-events: none`、胶囊可点、移动模式下关闭。
+8. **事件紧凑下拉与单动作弹窗**（`EventEditor.vue`）：空态全宽「添加事件」下拉 + 「快去添加事件，让你的产品动起来吧」；已添加事件在下拉里禁用；事件条目可折叠（新增默认展开）含防重/埋点；动作摘要行 + 「添加动作 / 编辑」弹窗内按 `actionType` 切换参数 Schema，「确定」一次性写回 `onEvent`、「取消」丢弃草稿。
+9. **快速构建真正重建字段/列**（`builtins.ts` `scaffoldFormForType`）：Form `body` 与 CRUD/`input-table` `columns` 用 `list-items-editor`（带 `pipeIn` / `pipeOut` 映射到真实 Schema 数组并保留原有项额外键），预填现有清单，增删改后确认同时更新 `title` 与 `body` / `columns`。
+10. **物料扩充、描述/链接、抽屉候选与多 tags**（`palette.ts`、`palette-descriptions.ts`、`drawer-order.ts`、`EditorInsertDrawer.vue`、`EditorSubRendererPicker.vue`、`manager.ts`）：
+    - `paletteGroups` 扩至 113 项（布局容器 11 / 数据容器 4 / 表单项 48 / 功能 17 / 展示 33）：覆盖 Amis 非 `my-renderer` 基础侧栏 109 个物料并同前缀顺序，另保留 4 个 Vamis 补充物料；补齐新增物料对应的同源 SVG。`description` 为真实功能文案，`docLink` 指向已核对的 Vamis 本站 `components/...` 文档路由，抽屉渲染 `target="_blank"` 的「详情」链接。
+    - `getRenderersForRegion(targetId, regionKey)` 按区域 `accept/hiddenOn` 过滤并按 `preferTag` 优先（返回新数组不改全局候选）。插入抽屉经 `buildDrawerGroups` 处理：普通区域严格按左侧分组顺序；带 `preferTag` 区域置顶推荐（Form 表单集合「表单项」组置顶、操作区新增置顶「按钮」推荐组），其余组保持左侧顺序；多 tag 物料跨组展示，卡片 key 为 `组名:id`。抽屉过渡 `0.3s`，reka Sheet 原生 Tab 焦点圈定与 Escape 关闭经实测生效。
+
+### 8.3 自动化测试与类型门禁（最终定稿代码实跑）
+
+| 项目 | 实测结果 | 既有基线说明 |
+|------|----------|--------------|
+| `pnpm --filter @maxid-open/vamis-editor test` | **172/172 通过**（28 个测试文件，0 失败） | 本轮新增测试全部包含在内 |
+| `pnpm typecheck`（`vue-tsc --noEmit`） | **0 错误（exit 0）** | CI 门禁保持 0 |
+| 包边界 `package-boundary.test.ts` | **10/10 通过** | `vamis-ui` 不依赖 `vamis-core` 未破 |
+| SDK 全量 `pnpm --filter @maxid-open/vamis-sdk test` | **998 通过 / 2 失败（共 1000）** | 失败仅既有的 2 条：`i18n.test.ts`（Yesterday 相对时间）与 `input-table-highlight-ui.test.ts`（extraName）；较基线 994 增加 6 条新测试全过 |
+| core `mock-brand.test.ts` | **8 通过 / 1 失败（共 9）**，唯一失败为既有 `components/form/group.md:305` | 唯一失败项为既有 `components/form/group.md:305`（本轮未改该行）；website 编辑器页更新后无新增 brand 违规 |
+| core `spec-layout.test.ts` | **1 通过 / 1 失败（共 2）**，既有根 spec 白名单 25 vs 24 | 既有根 spec 白名单基线（25 vs 24），未新建根 spec 文件 |
+
+### 8.4 既有浏览器回归与专项真实鼠标/键盘验证
+
+- 既有脚本重跑（冻结代码串行执行）：
+  - `verify-wave3.mjs`：**18/18 PASS，exit 0**（视图结构大纲/弹窗列表/虚拟区域、全局变量 `greet` 画布实时解析、内嵌源码 Monaco 粘贴与容错、面包屑跳选、Shift 多选与右键取消多选）。
+  - `verify-wave1.mjs`：**15/15 PASS，exit 0**（属性状态组/选项列表/标签新增/KV/API 弹层/事件紧凑下拉与动作弹窗/移动 iframe 弹窗入 iframe）。
+  - `verify-six-points.mjs`：**18/18 PASS，exit 0**（自定义布局插入、左右收缩恢复、占位样式、开关右对齐与条件显隐、下拉刷新开关联动、417 插入抽屉连续插入且保持打开、500 替换抽屉、前插选择抽屉、「更多」=右键菜单、0 错误）。
+  - `verify-region-hl.mjs`：**ALL CHECKS PASSED，exit 0**（区域胶囊色 `rgb(36, 104, 242)`、清空恢复、点胶囊文字不切换选中、点占位设插入区域后物料插入、子项点选正常、0 错误）。
+- 本轮补充专项真实鼠标验证（脚本报告落盘 `/tmp/vamis-editor-align/`）：
+  - 23 个代表组件属性「状态」组：22 个平铺组件外层「属性」100% 含「状态」组及「可见/条件」，CRUD 在「其他」页签含「状态/可见/条件」；`visible` 开关与 `visibleOn=false` 输入均实时隐藏画布节点、恢复可见。
+  - 校验组：打开 `required` / `validateOnChange` 开关、输入 `validateApi` 后三者均写入 schema；空值点提交产生 `.is-error` 与「这是必填项」可见错误文案。
+  - KV：无 `$$id` 伪行，`a=1` 写入后画布文本变为「值:1」，撤销到无 `a` 画布恢复、重做到 `a=1`、删除后 `schema.data` 无 `a`。
+  - 列表与列：options 新增「上海/sh」后画布下拉可见「上海」；tabs 新增后画布出现可点击「新标签页」；CRUD 面板改列标题表头变「编号列」，点选列后列宽 210、右对齐同步到画布 `<th>`（宽 210px、textAlign right）。
+  - 移动 iframe：默认 Dialog 与默认 Drawer 弹层均在 iframe 内（宽 375、矩形完全贴合 iframe），遮罩宽 375 只盖手机屏，宿主 body 泄漏 0；打开时宿主 body 计算指针为 `auto`、iframe body 为 `none`；点关闭按钮真实鼠标点击后弹层消失且两者均恢复（宿主 `auto`、iframe body 内联 `''`）；`closeOnEsc: true` 的 Dialog/Drawer 按 Escape 均关闭。
+  - `themeCss` 计算样式实测：Panel 标题背景 `#e0f2fe` → `rgb(224, 242, 254)`，Panel 内容 `#fef3c7` → `rgb(254, 243, 199)`，Form 标题 `#fde68a` → `rgb(253, 230, 138)`，Form 标签色 `#b91c1c` → `rgb(185, 28, 28)`，Page 标题 `#dcfce7` → `rgb(220, 252, 231)`。
+  - 抽屉：Form「操作区」抽屉首组「按钮」首项「按钮」；Form「表单集合」抽屉首组「表单项」；Page「内容区」抽屉与左侧系统物料 5 组组名、组序、组内名称顺序完全相等；连续 Tab 25 次焦点不出抽屉，Escape 正常关闭，过渡时长 `0.3s`。
+  - 宿主插件：tags `['自定义', '表单项']` 且 `isBaseComponent: false` 的插件同现两组并均可真实点击插入（body 0→2，无重复 key 警告）；`isBaseComponent` 未写与为 false 的插件均不进「系统组件」。
+  - 上下文数据：选中带根 `data.ctxUser='张三数据域'` 的节点后，「上下文数据」弹窗 JSON 含 `ctxUser: "张三数据域"` 且关闭正常。
+
+### 8.5 99 项双站扩面审计与全物料点击冒烟结果
+
+全量审计命令（可一键重跑）：
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" \
+  node scripts/audit-editor-components.mjs --platform both --out /tmp/vamis-editor-audit
+```
+
+| 审计指标 | 双站实测结果 |
+|----------|--------------|
+| 规格总数 | **99** 项（同一份离线基准 Schema 注入两站） |
+| 画布 DOM 命中目标元素 | Amis **99/99**；Vamis **99/99** |
+| 目标节点真实鼠标选中命中 | Amis **99/99**（其中大纲回退 13）；Vamis **99/99**（其中大纲回退 21）；双站同时 **99/99** |
+| 外层页签序列完全一致 | **51/99** |
+| 共同外层页签字段标签同名重合 | **468/1780（26.3%）**；首个属性页标签重合 **385/1205（32%）** |
+| 至少 1 个字段真实回写改变目标节点 Schema | Amis **91/99**；Vamis **99/99**；双站同时 **91/99** |
+| 工具条首枚动作按钮为「上下文数据」 | Amis **99/99**；Vamis **99/99** |
+| 非网络/非 React 告警 JS 错误为 0 | Vamis **99/99** |
+
+- 记录完整性核对：点名类别覆盖映射表见 TODO 第 8.2 节（全部覆盖）。
+- 补采来源说明（如实记录）：全量单轮跑完后，仅 `tag` / `datetime` / `flex` / `list` 4 项因当时脚本自身误向「条件」（`visibleOn`）输入 falsy 文本隐藏了节点或触发输入弹层导致漏采右键菜单；修正脚本候选过滤与菜单重试后，用同一脚本定向 `--only tag,datetime,flex,list` 补采并合并重算本表汇总（其余 95 项保持原单轮结果），说明与 key 列表落盘 `/tmp/vamis-editor-audit/patched-keys.json`。右键菜单项采集现已双站 **99/99 非空**，双站并排图 **99/99 张** 齐全。
+- 双站同时回写未同时通过的条目（如实列出，供后续按面板字段细项继续拆解）：Vamis 侧回写未改 Schema 的 key：无（全部通过）；Amis 侧回写未改 Schema 的 key：flex、tpl、nav、progress、remark、tag、custom、iframe。
+- 外层页签序列不同的条目：panel(属性/外观 vs 属性/外观/事件)；flex(属性/外观 vs 属性/外观/事件)；divider(属性/外观 vs 属性/外观/事件)；wrapper(属性/外观 vs 属性/外观/事件)；uuid(常规/外观/显隐/验证 vs 属性/外观/事件)；button-toolbar(属性/外观 vs 属性/外观/事件)；dropdown-button(属性/外观 vs 属性/外观/事件)；alert(属性/外观 vs 属性/外观/事件)；wizard(常规/接口/外观/其他/事件 vs 属性/外观/事件)；button-group(属性/外观 vs 属性/外观/事件)；each(属性/外观 vs 属性/外观/事件)；property(常规/外观/显隐 vs 属性/外观/事件)；breadcrumb(常规/外观/显隐 vs 属性/外观/事件)；progress(属性/外观 vs 属性/外观/事件)；status(属性/外观 vs 属性/外观/事件)；mapping(属性/外观 vs 属性/外观/事件)；steps(属性/外观 vs 属性/外观/事件)；remark( vs 属性/外观/事件)；crud2(属性/事件 vs 属性/外观/事件)；input-color(属性/外观 vs 属性/外观/事件)；input-kv(常规/外观/显隐/验证 vs 属性/外观/事件)；static(属性/外观 vs 属性/外观/事件)；link(属性/外观 vs 属性/外观/事件)；markdown(常规/外观/显隐 vs 属性/外观/事件)；input-group(属性/外观 vs 属性/外观/事件)；input-repeat(常规/外观/显隐/验证 vs 属性/外观/事件)；input-sub-form(常规/外观/显隐/验证 vs 属性/外观/事件)；fieldset(常规/外观/显隐/验证 vs 属性/外观/事件)；condition-builder(常规/外观/显隐/验证 vs 属性/外观/事件)；tabs-transfer(属性/事件 vs 属性/外观/事件)；tooltip-wrapper(属性/外观 vs 属性/外观/事件)；anchor-nav(属性/外观 vs 属性/外观/事件)；table-view(属性/外观 vs 属性/外观/事件)；custom( vs 属性/外观/事件)；iframe(属性/外观 vs 属性/外观/事件)；qrcode(常规/外观/显隐 vs 属性/外观/事件)；card(常规/外观/显隐 vs 属性/外观/事件)；sparkline(属性/外观 vs 属性/外观/事件)；datetime(属性/外观 vs 属性/外观/事件)；json(属性/外观 vs 属性/外观/事件)；timeline(属性/外观 vs 属性/外观/事件)；code(常规/外观/显隐 vs 属性/外观/事件)；log(属性/外观 vs 属性/外观/事件)；cards(属性/外观 vs 属性/外观/事件)；list(属性/外观 vs 属性/外观/事件)；hidden(常规/外观/显隐/验证 vs 属性/外观/事件)；input-kvs(常规/外观/显隐/验证 vs 属性/外观/事件)；formula(常规/外观/显隐/验证 vs 属性/外观/事件)。
+- fatal 异常项：Amis 0 项；Vamis 0 项。
+- Vamis 侧仍有 JS 错误的条目：0 项。
+- 双站并排审计截图：`/tmp/vamis-editor-audit/screenshots/pair-<key>.png` 已按 key 生成；单站原图与 JSON/MD 汇总均在 `/tmp/vamis-editor-audit/`（只写临时目录，不入库）。
+
+**全物料点击插入冒烟**（对左侧系统 113 项 + 自定义预设逐项真实鼠标点击插入、检查 DOM 与「未知渲染器」与右面板与错误后点真实「撤销」恢复）：
+
+- 总计 **127** 项，通过 **127** 项，失败 **0** 项。
+- 逐项结果 JSON：`/tmp/vamis-editor-align/palette-smoke-all.json`；执行日志：`/tmp/vamis-editor-align/palette-smoke.log`。
+
+### 8.6 剩余未接项与编辑器进度口径（70% → 80% 进行中）
+
+编辑器外层工作区、物料库、专用面板、属性状态/校验组、列表编辑、API 弹层、事件紧凑下拉与动作弹窗、快速构建、左侧源码/大纲/全局变量、区域胶囊/面包屑/多选/上下文数据与移动 iframe 业务弹层闭环均已可用并双站实测。剩余明确未接项（不虚报已接）：
+
+- Amis DSBuilder 数据源可视化拖拽向导（Form `feat` / `dsType`）。
+- 可视化校验规则构建器与 `validateTrigger` 枚举。
+- 多状态 `themeCss`（hover/active/focused/disabled）与样式构建器高阶组合控件、`动画` 分组（进入/强调/悬浮/退出动画）。
+- 选择抽屉 `RendererThumb` 实时组件缩略预览（当前静态图标卡片 + 描述 + 本站详情链接）；部分组件中文命名细节差异（如 `table` 叫「表格」而 Amis 叫「原子表格」）与少数非通用专有面板项（AddOn/计数器等）。
+- `renderMethod` / VNode `RegionWrapper` React 专用扩展、`beforeResolveJsonSchema` / `afterResolveJsonSchema` 与外部 `$schemaUrl` 提示源、插件市场 / 多人协作 / 可视化逻辑编排。
+
+据此把编辑器整体进度从 70% 调整为 **80%（进行中）**：主路径与高频编辑闭环已完整可用且双站覆盖扩大，但剩余 DSBuilder、规则构建器、多状态 themeCss 样式构建器等高级子系统未接，不宣称 100% 或完整复刻 Amis Editor。
+
+### 8.7 本轮人工目检并排与专项截图路径
+
+双站并排图（左 Amis 6.13、右 Vamis，均位于 `/tmp/vamis-editor-align/`）：
+
+- `final-pair-01-page-props.png`、`final-pair-02-input-state-validation.png`、`final-pair-03-form-capsules-toolbar.png`
+- `final-pair-04-crud-five-tabs.png`、`final-pair-05-outline-view-structure.png`、`final-pair-06-select-options-editor.png`
+- 99 项逐组件双站并排图：`/tmp/vamis-editor-audit/screenshots/pair-*.png`
+
+专项图（均位于 `/tmp/vamis-editor-align/`）：`w5-themecss-panel-form.png`、`w5-form-themecss-header.png`、`w5-validation-required.png`、`w5-mobile-dialog-in-iframe.png`、`w5-mobile-drawer-in-iframe.png`、`w5-context-data-dialog.png`。

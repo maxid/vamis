@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch, createApp, h, type App } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, createApp, h, type App } from 'vue'
 import { VamisRoot } from '@maxid-open/vamis'
+import { ModalPortalTargetKey } from '@maxid-open/vamis-ui'
+import { attachIframeHostBodyLock } from './iframe-body-lock'
 import {
   EditorSelectionKey,
   type EditorSelection,
@@ -29,6 +31,7 @@ const ready = ref(false)
 let app: App | null = null
 let frameDoc: Document | null = null
 let observer: MutationObserver | null = null
+let stopIframeBodyLock: (() => void) | null = null
 let mounted = false
 
 const state = reactive({
@@ -153,10 +156,17 @@ function mountFrame() {
         },
       }),
   })
+  innerApp.provide(
+    ModalPortalTargetKey,
+    computed(() => frame.value?.contentDocument?.body || null),
+  )
   if (props.selection) innerApp.provide(EditorSelectionKey, props.selection)
   innerApp.mount(mountEl)
   app = innerApp
   attachEvents(doc)
+  stopIframeBodyLock?.()
+  const iframeBodyLock = attachIframeHostBodyLock(doc, document)
+  stopIframeBodyLock = () => iframeBodyLock.stop()
   observeTheme()
   ready.value = true
   emit('ready')
@@ -174,6 +184,8 @@ watch(frame, (value) => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = null
+  stopIframeBodyLock?.()
+  stopIframeBodyLock = null
   if (frameDoc) {
     detachEvents(frameDoc)
     frameDoc = null

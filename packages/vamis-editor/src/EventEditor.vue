@@ -1,6 +1,17 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { Badge, Button, Input, Label, Textarea } from '@maxid-open/vamis-ui'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Textarea,
+} from '@maxid-open/vamis-ui'
 import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
 import JsonValueInput from './JsonValueInput.vue'
 import {
@@ -25,17 +36,21 @@ const emit = defineEmits<{
   change: [value: Record<string, any>]
 }>()
 
-const newEventName = ref('')
-const actionDrafts = reactive<Record<string, string>>({})
-const collapsed = reactive<Record<string, boolean>>({})
 const actionOptions = ACTION_OPTIONS
+const menuOpen = ref(false)
+const dropdownRef = ref<HTMLElement | null>(null)
+const collapsed = reactive<Record<string, boolean>>({})
 const availableEvents = computed(() => eventsForType(props.componentType))
 const events = computed(() => cloneOnEvent(props.value))
 const eventNames = computed(() => Object.keys(events.value))
-const addableEvents = computed(() => {
-  const used = new Set(eventNames.value)
-  return availableEvents.value.filter((item) => !used.has(item.name))
-})
+const usedEvents = computed(() => new Set(eventNames.value))
+
+const draftAction = ref<SchemaObject | null>(null)
+const draftEventName = ref('')
+const draftIndex = ref(-1)
+const isNewAction = computed(() => draftIndex.value < 0)
+const draftFields = computed(() => (draftAction.value ? fieldsOf(draftAction.value) : []))
+const draftType = computed(() => String(draftAction.value?.actionType || ''))
 
 function commit(next: Record<string, any>) {
   emit('change', next)
@@ -58,39 +73,43 @@ function descriptionOfEvent(name: string): string {
   return eventOptionFor(name, props.componentType).description || name
 }
 
-function addEvent() {
-  const name = newEventName.value || addableEvents.value[0]?.name
-  if (!name || events.value[name]) return
-  const next = cloneOnEvent(events.value)
+function isCollapsed(name: string): boolean {
+  return collapsed[name] ?? true
+}
+
+function onToggleCollapse(name: string) {
+  collapsed[name] = !isCollapsed(name)
+}
+
+function isEventAdded(name: string): boolean {
+  return usedEvents.value.has(name)
+}
+
+function addEvent(name: string) {
+  if (!name || isEventAdded(name)) return
+  const next = cloneOnEvent(props.value)
   next[name] = { actions: [] }
-  newEventName.value = ''
+  collapsed[name] = false
+  menuOpen.value = false
   commit(next)
 }
 
 function removeEvent(name: string) {
-  const next = cloneOnEvent(events.value)
+  const next = cloneOnEvent(props.value)
   delete next[name]
   commit(next)
 }
 
 function patchEvent(name: string, patch: Record<string, any>, removeKeys: string[] = []) {
-  const next = cloneOnEvent(events.value)
+  const next = cloneOnEvent(props.value)
   const config = { ...(next[name] || { actions: [] }), ...patch }
   for (const key of removeKeys) delete config[key]
   next[name] = config
   commit(next)
 }
 
-function addAction(name: string) {
-  const type = actionDrafts[name] || 'toast'
-  const next = cloneOnEvent(events.value)
-  const config = { ...(next[name] || {}), actions: [...actionsOf(name), createAction(type)] }
-  next[name] = config
-  commit(next)
-}
-
 function removeAction(name: string, index: number) {
-  const next = cloneOnEvent(events.value)
+  const next = cloneOnEvent(props.value)
   const actions = [...actionsOf(name)]
   actions.splice(index, 1)
   next[name] = { ...(next[name] || {}), actions }
@@ -103,7 +122,7 @@ function moveAction(name: string, index: number, direction: -1 | 1) {
   if (target < 0 || target >= actions.length) return
   const [item] = actions.splice(index, 1)
   actions.splice(target, 0, item)
-  const next = cloneOnEvent(events.value)
+  const next = cloneOnEvent(props.value)
   next[name] = { ...(next[name] || {}), actions }
   commit(next)
 }
@@ -111,25 +130,57 @@ function moveAction(name: string, index: number, direction: -1 | 1) {
 function duplicateAction(name: string, index: number) {
   const actions = [...actionsOf(name)]
   actions.splice(index + 1, 0, cloneSchema(actions[index]))
-  const next = cloneOnEvent(events.value)
+  const next = cloneOnEvent(props.value)
   next[name] = { ...(next[name] || {}), actions }
   commit(next)
 }
 
-function patchAction(name: string, index: number, patch: SchemaObject) {
-  const actions = [...actionsOf(name)]
-  actions[index] = patch
-  const next = cloneOnEvent(events.value)
-  next[name] = { ...(next[name] || {}), actions }
+function openAddAction(name: string) {
+  draftEventName.value = name
+  draftIndex.value = -1
+  draftAction.value = createAction('toast')
+}
+
+function openEditAction(name: string, index: number) {
+  const current = actionsOf(name)[index]
+  if (!current) return
+  draftEventName.value = name
+  draftIndex.value = index
+  draftAction.value = cloneSchema(current)
+}
+
+function closeDraft() {
+  draftAction.value = null
+  draftEventName.value = ''
+  draftIndex.value = -1
+}
+
+function onDraftOpenChange(open: boolean) {
+  if (!open) closeDraft()
+}
+
+function confirmDraft() {
+  if (!draftAction.value || !draftEventName.value) return
+  const name = draftEventName.value
+  const next = cloneOnEvent(props.value)
+  const config = { ...(next[name] || {}), actions: [...actionsOf(name)] }
+  const copy = cloneSchema(draftAction.value)
+  const index = draftIndex.value
+  if (index >= 0 && index < config.actions.length) config.actions.splice(index, 1, copy)
+  else config.actions.push(copy)
+  next[name] = config
+  closeDraft()
   commit(next)
 }
 
-function setField(name: string, index: number, key: string, value: unknown) {
-  patchAction(name, index, setActionValue(actionsOf(name)[index], key, value))
+function onDraftTypeChange(type: string) {
+  if (!draftAction.value || !type) return
+  draftAction.value = changeActionType(draftAction.value, type)
 }
 
-function onActionTypeChange(name: string, index: number, type: string) {
-  patchAction(name, index, changeActionType(actionsOf(name)[index], type))
+function updateDraftField(key: string, value: unknown) {
+  if (!draftAction.value) return
+  draftAction.value = setActionValue(draftAction.value, key, value)
 }
 
 function fieldValue(action: SchemaObject, field: EditorActionField): unknown {
@@ -149,22 +200,21 @@ function fieldNumber(action: SchemaObject, field: EditorActionField): number | '
   return Number.isFinite(num) ? num : ''
 }
 
-function onBoolean(name: string, index: number, field: EditorActionField, checked: boolean) {
-  setField(name, index, field.key, checked)
+function onDraftBoolean(field: EditorActionField, checked: boolean) {
+  updateDraftField(field.key, checked)
 }
 
-function onText(name: string, index: number, field: EditorActionField, raw: unknown) {
+function onDraftText(field: EditorActionField, raw: unknown) {
   if (field.control === 'number') {
     const num = Number(raw)
-    setField(name, index, field.key, raw === '' || !Number.isFinite(num) ? undefined : num)
+    updateDraftField(field.key, raw === '' || !Number.isFinite(num) ? undefined : num)
     return
   }
-  if (raw === '') setField(name, index, field.key, undefined)
-  else setField(name, index, field.key, raw)
+  updateDraftField(field.key, raw === '' ? undefined : raw)
 }
 
-function onJson(name: string, index: number, field: EditorActionField, value: unknown) {
-  setField(name, index, field.key, value)
+function onDraftJson(field: EditorActionField, value: unknown) {
+  updateDraftField(field.key, value)
 }
 
 function toggleDebounce(name: string, enabled: boolean) {
@@ -198,180 +248,190 @@ function setTrackField(name: string, key: 'id' | 'name', raw: unknown) {
   else patchEvent(name, { track })
 }
 
-function actionFields(action: SchemaObject): EditorActionOption | undefined {
-  return actionOptionFor(String(action.actionType || ''))
-}
-
 function fieldsOf(action: SchemaObject): EditorActionField[] {
-  return actionFields(action)?.fields || []
+  return actionOptionFor(String(action.actionType || ''))?.fields || []
 }
 
-const expressionValue = (action: SchemaObject) => String(action.expression ?? '')
-const confirmTextValue = (action: SchemaObject) => String(action.confirmText ?? '')
-
-function setCommon(name: string, index: number, key: string, raw: unknown) {
-  setField(name, index, key, raw === '' ? undefined : raw)
+function actionLabelOf(action: SchemaObject): string {
+  const type = String(action.actionType || '')
+  return actionOptionFor(type)?.label || type || '动作'
 }
 
-function onToggleCollapse(name: string) {
-  collapsed[name] = !collapsed[name]
+function shortText(value: unknown): string {
+  if (value == null || value === '') return ''
+  const text = typeof value === 'string' ? value : JSON.stringify(value)
+  if (!text) return ''
+  return text.length > 48 ? `${text.slice(0, 48)}…` : text
 }
 
+function actionSummary(action: SchemaObject): string {
+  const type = String(action.actionType || '')
+  const preferred: Record<string, string[]> = {
+    toast: ['msg'],
+    ajax: ['api', 'url'],
+    setValue: ['componentId', 'value'],
+    url: ['url'],
+    link: ['link'],
+    dialog: ['dialog.title'],
+    drawer: ['drawer.title'],
+    reload: ['componentId'],
+    broadcast: ['eventName'],
+    custom: ['args.script'],
+    confirmDialog: ['msg'],
+  }
+  for (const key of preferred[type] || []) {
+    const text = shortText(getActionValue(action, key))
+    if (text) return text
+  }
+  for (const field of fieldsOf(action)) {
+    const text = shortText(getActionValue(action, field.key))
+    if (text) return `${field.label}：${text}`
+  }
+  return ''
+}
+
+function expressionValue(action: SchemaObject): string {
+  return String(getActionValue(action, 'expression') ?? '')
+}
+
+function confirmTextValue(action: SchemaObject): string {
+  return String(getActionValue(action, 'confirmText') ?? '')
+}
+
+function onDocumentClick(event: MouseEvent) {
+  if (!menuOpen.value) return
+  const root = dropdownRef.value
+  if (root && event.target instanceof Node && !root.contains(event.target)) menuOpen.value = false
+}
+
+onMounted(() => document.addEventListener('click', onDocumentClick))
+onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 </script>
 
 <template>
   <div class="space-y-3" data-editor-event-designer>
-    <div class="flex flex-wrap items-center gap-2">
-      <Label class="text-xs text-muted-foreground">已配置 {{ eventNames.length }} 个事件</Label>
-      <div class="ml-auto flex min-w-0 items-center gap-1">
-        <select
-          v-model="newEventName"
-          class="h-8 min-w-0 rounded-md border bg-background px-2 text-sm"
-          aria-label="选择事件"
-          :disabled="!addableEvents.length"
+    <div ref="dropdownRef" class="relative" data-add-event-dropdown>
+      <Button
+        type="button"
+        class="add-event-dropdown w-full"
+        aria-haspopup="menu"
+        :aria-expanded="menuOpen"
+        data-add-event
+        @click="menuOpen = !menuOpen"
+      >
+        <span>添加事件</span>
+        <svg class="ml-1 size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </Button>
+      <div
+        v-if="menuOpen"
+        role="menu"
+        data-event-menu
+        class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+      >
+        <button
+          v-for="item in availableEvents"
+          :key="item.name"
+          type="button"
+          role="menuitem"
+          class="flex w-full items-center rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+          :data-event-option="item.name"
+          :disabled="isEventAdded(item.name)"
+          :title="isEventAdded(item.name) ? '您已添加该事件' : item.description"
+          @click="addEvent(item.name)"
         >
-          <option value="">{{ addableEvents.length ? '选择事件…' : '事件已全部添加' }}</option>
-          <option v-for="item in addableEvents" :key="item.name" :value="item.name">
-            {{ item.label }}（{{ item.name }}）
-          </option>
-        </select>
-        <Button size="sm" variant="outline" :disabled="!addableEvents.length" @click="addEvent">添加事件</Button>
+          {{ item.label }}
+        </button>
       </div>
     </div>
 
-    <p v-if="!eventNames.length" class="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
+    <p v-if="!eventNames.length" class="text-center text-xs text-muted-foreground" data-event-empty-hint>
       快去添加事件，让你的产品动起来吧
     </p>
 
     <section
       v-for="eventName in eventNames"
       :key="eventName"
-      class="rounded-md border"
+      class="rounded-md border bg-card"
       :data-event-name="eventName"
+      data-event-item
     >
-      <header class="flex items-center gap-2 border-b px-2 py-1.5">
-        <button type="button" class="flex min-w-0 items-center gap-1 text-left" :title="descriptionOfEvent(eventName)" @click="onToggleCollapse(eventName)">
-          <span class="text-xs text-muted-foreground">{{ collapsed[eventName] ? '▸' : '▾' }}</span>
+      <header class="flex items-center gap-1 px-2 py-1.5" :class="isCollapsed(eventName) ? '' : 'border-b'">
+        <button
+          type="button"
+          data-event-toggle
+          class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+          :title="descriptionOfEvent(eventName)"
+          :aria-expanded="!isCollapsed(eventName)"
+          @click="onToggleCollapse(eventName)"
+        >
+          <span class="text-xs text-muted-foreground">{{ isCollapsed(eventName) ? '▸' : '▾' }}</span>
           <span class="truncate text-sm font-medium">{{ labelOfEvent(eventName) }}</span>
-          <code class="text-[11px] text-muted-foreground">{{ eventName }}</code>
+          <span class="ml-auto shrink-0 text-[11px] text-muted-foreground">{{ actionsOf(eventName).length }} 个动作</span>
         </button>
-        <span class="ml-auto text-[11px] text-muted-foreground">{{ actionsOf(eventName).length }} 个动作</span>
-        <Button size="sm" variant="ghost" class="h-7 px-2 text-xs text-destructive" @click="removeEvent(eventName)">删除事件</Button>
+        <Button size="sm" variant="ghost" class="h-7 shrink-0 px-2 text-xs text-destructive" data-event-delete @click="removeEvent(eventName)">
+          删除事件
+        </Button>
       </header>
 
-      <div v-show="!collapsed[eventName]" class="space-y-2 p-2">
-        <div v-for="(action, index) in actionsOf(eventName)" :key="index" class="space-y-2 rounded-md border bg-muted/20 p-2">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="cursor-grab text-muted-foreground" title="动作顺序" aria-hidden="true">⋮⋮</span>
-            <Badge variant="outline" class="font-mono text-[10px]">{{ index + 1 }}</Badge>
-            <select
-              class="h-7 rounded-md border bg-background px-1.5 text-xs"
-              :value="String(action.actionType || '')"
-              aria-label="动作类型"
-              @change="onActionTypeChange(eventName, index, ($event.target as HTMLSelectElement).value)"
+      <div v-show="!isCollapsed(eventName)" class="space-y-2 p-2">
+        <div
+          v-for="(action, index) in actionsOf(eventName)"
+          :key="index"
+          class="flex flex-wrap items-center gap-1.5 rounded-md border bg-muted/20 px-2 py-1.5"
+          :data-action-index="index"
+          data-action-row
+        >
+          <Badge variant="outline" class="font-mono text-[10px]">{{ index + 1 }}</Badge>
+          <span class="shrink-0 text-xs font-medium" data-action-label>{{ actionLabelOf(action) }}</span>
+          <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground" data-action-summary :title="actionSummary(action)">
+            {{ actionSummary(action) }}
+          </span>
+          <span class="ml-auto flex items-center gap-0.5">
+            <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs" data-action-edit title="编辑动作" @click="openEditAction(eventName, index)">
+              编辑
+            </Button>
+            <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs" data-action-copy title="复制动作" @click="duplicateAction(eventName, index)">
+              复制
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              class="h-7 px-1.5 text-xs"
+              data-action-move-up
+              :disabled="index === 0"
+              title="上移动作"
+              @click="moveAction(eventName, index, -1)"
             >
-              <option v-if="!actionOptionFor(String(action.actionType || ''))" :value="String(action.actionType || '')">
-                {{ action.actionType || 'action' }}
-              </option>
-              <option v-for="option in actionOptions" :key="option.type" :value="option.type">
-                {{ option.label }}（{{ option.type }}）
-              </option>
-            </select>
-            <span class="ml-auto flex items-center gap-0.5">
-              <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs" :disabled="index === 0" title="上移动作" @click="moveAction(eventName, index, -1)">↑</Button>
-              <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs" :disabled="index === actionsOf(eventName).length - 1" title="下移动作" @click="moveAction(eventName, index, 1)">↓</Button>
-              <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs" title="复制动作" @click="duplicateAction(eventName, index)">复制</Button>
-              <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs text-destructive" title="删除动作" @click="removeAction(eventName, index)">删除</Button>
-            </span>
-          </div>
-          <p v-if="actionFields(action)?.description" class="text-[11px] text-muted-foreground">{{ actionFields(action)?.description }}</p>
-
-          <div v-if="fieldsOf(action).length" class="grid gap-2">
-            <template v-for="field in fieldsOf(action)" :key="field.key">
-              <label v-if="field.control === 'boolean'" class="flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  :checked="!!fieldValue(action, field)"
-                  @change="onBoolean(eventName, index, field, ($event.target as HTMLInputElement).checked)"
-                />
-                {{ field.label }}
-              </label>
-              <div v-else class="grid gap-1">
-                <Label class="text-xs">{{ field.label }}</Label>
-                <select
-                  v-if="field.control === 'select'"
-                  class="h-8 rounded-md border bg-background px-2 text-sm"
-                  :value="fieldString(action, field)"
-                  :aria-label="field.label"
-                  @change="onText(eventName, index, field, ($event.target as HTMLSelectElement).value)"
-                >
-                  <option value="">（空）</option>
-                  <option v-for="opt in field.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                </select>
-                <Textarea
-                  v-else-if="field.control === 'textarea'"
-                  :model-value="fieldString(action, field)"
-                  :placeholder="field.placeholder"
-                  class="min-h-16 font-mono text-xs"
-                  :aria-label="field.label"
-                  @update:model-value="onText(eventName, index, field, $event)"
-                />
-                <JsonValueInput
-                  v-else-if="field.control === 'json'"
-                  :model-value="fieldValue(action, field)"
-                  :placeholder="field.placeholder"
-                  @update:model-value="onJson(eventName, index, field, $event)"
-                />
-                <Input
-                  v-else
-                  :type="field.control === 'number' ? 'number' : 'text'"
-                  :model-value="field.control === 'number' ? fieldNumber(action, field) : fieldString(action, field)"
-                  :placeholder="field.placeholder"
-                  :aria-label="field.label"
-                  @update:model-value="onText(eventName, index, field, $event)"
-                />
-              </div>
-            </template>
-          </div>
-          <p v-else-if="action.actionType === 'close'" class="text-[11px] text-muted-foreground">该动作没有必填参数。</p>
-
-          <details class="text-xs">
-            <summary class="cursor-pointer select-none text-muted-foreground">高级（执行条件 / 确认文案）</summary>
-            <div class="mt-2 grid gap-2">
-              <div class="grid gap-1">
-                <Label class="text-xs">执行条件</Label>
-                <Input
-                  :model-value="expressionValue(action)"
-                  placeholder="例如：${status === 1}"
-                  aria-label="执行条件"
-                  @update:model-value="setCommon(eventName, index, 'expression', $event)"
-                />
-              </div>
-              <div class="grid gap-1">
-                <Label class="text-xs">确认文案</Label>
-                <Input
-                  :model-value="confirmTextValue(action)"
-                  placeholder="执行前弹出确认"
-                  aria-label="确认文案"
-                  @update:model-value="setCommon(eventName, index, 'confirmText', $event)"
-                />
-              </div>
-            </div>
-          </details>
+              上移
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              class="h-7 px-1.5 text-xs"
+              data-action-move-down
+              :disabled="index === actionsOf(eventName).length - 1"
+              title="下移动作"
+              @click="moveAction(eventName, index, 1)"
+            >
+              下移
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              class="h-7 px-1.5 text-xs text-destructive"
+              data-action-delete
+              title="删除动作"
+              @click="removeAction(eventName, index)"
+            >
+              删除
+            </Button>
+          </span>
         </div>
 
-        <div class="flex items-center gap-1">
-          <select
-            class="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs"
-            :value="actionDrafts[eventName] || 'toast'"
-            :aria-label="`${labelOfEvent(eventName)} 新增动作类型`"
-            @change="actionDrafts[eventName] = ($event.target as HTMLSelectElement).value"
-          >
-            <option v-for="option in actionOptions" :key="option.type" :value="option.type">
-              {{ option.label }}（{{ option.type }}）
-            </option>
-          </select>
-          <Button size="sm" variant="outline" @click="addAction(eventName)">添加动作</Button>
+        <div class="flex items-center pt-1">
+          <Button size="sm" variant="outline" class="w-full" data-add-action @click="openAddAction(eventName)">添加动作</Button>
         </div>
 
         <details class="rounded-md border bg-card/60 p-2 text-xs">
@@ -426,5 +486,123 @@ function onToggleCollapse(name: string) {
         </details>
       </div>
     </section>
+
+    <Dialog :open="!!draftAction" @update:open="onDraftOpenChange">
+      <DialogContent v-if="draftAction" class="max-w-xl max-h-[85vh] overflow-y-auto" data-event-action-dialog>
+        <div class="px-6 pt-6">
+          <DialogHeader>
+            <DialogTitle>{{ isNewAction ? '添加动作' : '编辑动作' }}</DialogTitle>
+          </DialogHeader>
+        </div>
+
+        <div class="grid gap-4 px-6 py-4">
+          <div class="grid gap-1.5">
+            <Label class="text-xs">动作类型</Label>
+            <select
+              data-field="actionType"
+              aria-label="动作类型"
+              class="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              :value="draftType"
+              @change="onDraftTypeChange(($event.target as HTMLSelectElement).value)"
+            >
+              <option v-if="!actionOptionFor(draftType)" :value="draftType">{{ draftType || 'action' }}</option>
+              <option v-for="option in actionOptions" :key="option.type" :value="option.type">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+
+          <p v-if="actionOptionFor(draftType)?.description" class="text-xs text-muted-foreground">
+            {{ actionOptionFor(draftType)?.description }}
+          </p>
+
+          <div v-if="draftFields.length" class="grid gap-3 sm:grid-cols-2">
+            <template v-for="field in draftFields" :key="field.key">
+              <div
+                :data-action-field="field.key"
+                :class="field.control === 'boolean' ? 'flex items-end' : 'grid gap-1.5'"
+              >
+                <label v-if="field.control === 'boolean'" class="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    :data-field="field.key"
+                    :checked="!!fieldValue(draftAction, field)"
+                    @change="onDraftBoolean(field, ($event.target as HTMLInputElement).checked)"
+                  />
+                  {{ field.label }}
+                </label>
+                <template v-else>
+                  <Label class="text-xs">{{ field.label }}</Label>
+                  <select
+                    v-if="field.control === 'select'"
+                    class="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                    :data-field="field.key"
+                    :value="fieldString(draftAction, field)"
+                    :aria-label="field.label"
+                    @change="onDraftText(field, ($event.target as HTMLSelectElement).value)"
+                  >
+                    <option value="">（空）</option>
+                    <option v-for="opt in field.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                  </select>
+                  <Textarea
+                    v-else-if="field.control === 'textarea'"
+                    :model-value="fieldString(draftAction, field)"
+                    :placeholder="field.placeholder"
+                    :data-field="field.key"
+                    class="min-h-20 font-mono text-xs"
+                    :aria-label="field.label"
+                    @update:model-value="onDraftText(field, $event)"
+                  />
+                  <JsonValueInput
+                    v-else-if="field.control === 'json'"
+                    :model-value="fieldValue(draftAction, field)"
+                    :placeholder="field.placeholder"
+                    @update:model-value="onDraftJson(field, $event)"
+                  />
+                  <Input
+                    v-else
+                    :type="field.control === 'number' ? 'number' : 'text'"
+                    :model-value="field.control === 'number' ? fieldNumber(draftAction, field) : fieldString(draftAction, field)"
+                    :placeholder="field.placeholder"
+                    :data-field="field.key"
+                    :aria-label="field.label"
+                    @update:model-value="onDraftText(field, $event)"
+                  />
+                </template>
+              </div>
+            </template>
+          </div>
+          <p v-else-if="draftType === 'close'" class="text-xs text-muted-foreground">该动作没有必填参数。</p>
+
+          <div class="grid gap-3 border-t pt-3 sm:grid-cols-2">
+            <div class="grid gap-1.5">
+              <Label class="text-xs">执行条件</Label>
+              <Input
+                :model-value="expressionValue(draftAction)"
+                placeholder="例如：${status === 1}"
+                data-field="expression"
+                aria-label="执行条件"
+                @update:model-value="updateDraftField('expression', $event === '' ? undefined : $event)"
+              />
+            </div>
+            <div class="grid gap-1.5">
+              <Label class="text-xs">确认文案</Label>
+              <Input
+                :model-value="confirmTextValue(draftAction)"
+                placeholder="执行前弹出确认"
+                data-field="confirmText"
+                aria-label="确认文案"
+                @update:model-value="updateDraftField('confirmText', $event === '' ? undefined : $event)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter class="px-6 pb-6">
+          <Button variant="outline" data-dialog-cancel @click="closeDraft">取消</Button>
+          <Button data-dialog-confirm @click="confirmDraft">确定</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

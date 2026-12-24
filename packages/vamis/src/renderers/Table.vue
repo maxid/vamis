@@ -77,6 +77,7 @@ import TableCellBody from './table/TableCellBody.vue'
 import TableHeadFilter from './table/TableHeadFilter.vue'
 import TableHeadSearch from './table/TableHeadSearch.vue'
 import { exportTableExcel } from './table/exportExcel'
+import { normalizeColWidth } from './table/column-style'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import { useActionLoading } from '../actionLoadingContext'
 
@@ -999,9 +1000,8 @@ function leadColStyle(kind: LeadKind) {
 function colWidthStyle(col: SchemaObject) {
   const dragged = draggedColStyle(colKey(col))
   if (dragged) return dragged
-  const w = col.width
-  if (w == null || w === '') return undefined
-  const value = typeof w === 'number' ? `${w}px` : String(w)
+  const value = normalizeColWidth(col.width)
+  if (!value) return undefined
   return { width: value, maxWidth: value, overflow: 'hidden' }
 }
 
@@ -1009,9 +1009,8 @@ function colWidthStyle(col: SchemaObject) {
 function colGroupStyle(col: SchemaObject) {
   const dragged = draggedColStyle(colKey(col))
   if (dragged) return dragged
-  const w = col.width
-  if (w == null || w === '') return undefined
-  const value = typeof w === 'number' ? `${w}px` : String(w)
+  const value = normalizeColWidth(col.width)
+  if (!value) return undefined
   return { width: value, minWidth: value }
 }
 

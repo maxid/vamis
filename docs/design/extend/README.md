@@ -24,7 +24,7 @@ Extend 描述 Vamis 的**扩展边界**：自定义渲染器、编辑器、国�
 | 页面 | 设计重点 | 自报 |
 |---|---|---|
 | [自定义组件](custom.md) | registerRenderer、test/weight/isolateScope、SDK 注册 | 55% |
-| [编辑器](editor.md) | 树/画布/属性/Schema、写回契约 | 35% |
+| [编辑器](editor.md) | 树/画布/专用与通用元数据面板/Schema、事件弹窗与写回契约 | 80%（进行中） |
 | [国际化](i18n.md) | locale、内置文案、replaceText、dayjs 区域格式化 | 90% |
 | [从右到左（RTL）](rtl.md) | direction 入口、逻辑属性、Teleport 浮层、组件影响面与 Amis 差异 | 单独立项已交付 |
 | [调试](debug.md) | env/全局/URL 开关、诊断对象、日志分组、可视化 Debug 面板与数据链检查器 | 100% |

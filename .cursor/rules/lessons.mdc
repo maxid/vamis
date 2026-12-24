@@ -46,7 +46,7 @@ alwaysApply: true
 
 ### 编辑器节点缓存要跟随 Schema 版本失效
 - 踩过：管理器提交后重建了 `Map<id, node>`，但 Vue 的选中计算只读 `activeId`，画布已经换新，属性面板仍拿旧节点；撤销后面板不回填，后续编辑还可能覆盖新值。
-- 稳定做法：从缓存取当前节点时同时读响应式 `state.version`（或直接把节点索引做成响应式），增删改、撤销、重做都递增版本。内部 `$$id` / `__editorPath` 只用于 DOM 关联，对外输出统一 `JSONPipeOut` 清理。真实浏览器要核「修改 → 撤销 → 重做后面板与画布一致」，不能只测管理器数据。
+- 稳定做法：从缓存取当前节点时同时读响应式 `state.version`（或直接把节点索引做成响应式），增删改、撤销、重做都递增版本。内部 `$$id` / `__editorPath` 只用于 DOM 关联，对外输出统一 `JSONPipeOut` 清理；画布 `themeCss` 所需的 `u:ve-*` 节点 `id` 也只加在预览克隆体 `previewWidget` 上（按 `path` 确定性生成），不回写 `state.schema`。真实浏览器要核「修改 → 撤销 → 重做后面板与画布一致」，不能只测管理器数据。
 - 触及：`@maxid-open/vamis-editor` `SchemaRenderer`
 - 规则：`packages/vamis-editor/src/VamisEditor.vue`；`packages/vamis-editor/src/manager.ts`
 
@@ -413,8 +413,8 @@ alwaysApply: true
 
 ### Amis `wrap:false` 的功能性渲染器不要包 `.vamis-node`
 - 踩过：`hidden` 已渲染 null，但 SchemaRenderer 仍包一层空 div；Amis FormItem `wrap:false` 完全不落 DOM，空包装层会进 flex/gap，也让对照 `findNodeEl` 把它当结点。
-- 稳定做法：`RendererConfig` 加 `wrap?: boolean`；`registerRenderer({ type: 'hidden', wrap: false })`；SchemaRenderer 在 `wrap === false` 时直接挂组件（不落包装层、不可拖拽选中）。组件返回 null/注释，值仍由表单域初始化与提交。
-- 触及：`hidden`
+- 稳定做法：`RendererConfig` 加 `wrap?: boolean`；`registerRenderer({ type: 'hidden', wrap: false })`；SchemaRenderer 在 `wrap === false` 时直接挂组件（运行时与预览不落包装层、组件返回 null/注释时值仍由表单域初始化与提交）。但在**编辑器设计态**（`useEditorSelection` 启用且节点 `editorPath != null`）要给可见 `wrap:false` 节点补 `.vamis-node` 选择包装（带 `data-editor-path`/`data-editor-id`），否则画布点它只会选中父容器；不可见的 `hidden` 不进包装仍靠大纲选中。
+- 触及：`hidden` `custom`
 - 规则：`packages/vamis-core/src/SchemaRenderer.vue`；`packages/vamis-core/src/types.ts`
 
 ### 无 chrome 的宿主 fragment 根要 inheritAttrs: false
@@ -2128,6 +2128,24 @@ alwaysApply: true
 
 ### themeCss 皮肤走共享 CustomStyle 管道，不让默认壳权重压过单类作者皮肤
 - 踩过：把主题皮肤抄到每个渲染器会丢 `wrapperCustomStyle` / 表达式 `-index` / `styleIdCount` 等链路；即使接入共享管道，Vamis 默认 `[data-vamis-grid] > [data-col]`（0,2,0）也会压过单类 `baseControlClassName-{id}`（0,1,0），使 Grid 列 `padding-and-margin` 的左右 padding 不生效；Tabs 的 `panelControlClassName` 在 Amis Tab 同时挂链接与 pane，只挂 pane 会少一块可见皮肤。
-- 稳定做法：只在共享 CustomStyle 管道（`packages/vamis-core/src/custom-style.ts` + `CustomStyle.vue`）实现注入 / 清理 / classNames 权重 / 表达式；渲染器只声明与 Amis 同源的 `classNames` 映射和挂点。默认壳需要被 themeCss 覆盖的属性，选择器权重不得超过作者单类（可用 `:where()` 归零宿主属性前缀，对齐 Amis `.cxd-Grid-col--*`）；Amis 的 className 双挂点（如 Tab 的 link + pane）要一起接。哪些组件已接只按实际接入核销 TODO 的 themeCss 单项。
-- 触及：`panel` `cards` `tabs` `grid` `flex` `container` `each` `divider` `switch-container`
+- 稳定做法：只在共享 CustomStyle 管道（`packages/vamis-core/src/custom-style.ts` + `CustomStyle.vue`）实现注入 / 清理 / classNames 权重 / 表达式；渲染器只声明与 Amis 同源的 `classNames` 映射和挂点（运行时无显式 `schema.id` 时不注入是契约，编辑器画布靠克隆体补 id 而非改运行时契约）。默认壳需要被 themeCss 覆盖的属性，选择器权重不得超过作者单类（可用 `:where()` 归零宿主属性前缀，对齐 Amis `.cxd-Grid-col--*`）；皮肤规则本身用复合类或更高优先级变量时，可用 Amis 同源 `weights.default.important`（如 Form `headerControlClassName` / Page `baseControlClassName`）压过皮肤底色。Amis 的 className 双挂点（如 Tab 的 link + pane）要一起接。哪些组件已接只按实际接入核销 TODO 的 themeCss 单项。
+- 触及：`panel` `cards` `tabs` `grid` `flex` `container` `each` `divider` `switch-container` `page` `form`
 - 规则：本文；`docs/superpowers/specs/2026-12-20-vamis-custom-style-theme-css.md`；`packages/vamis-core/src/custom-style.ts`
+
+### Portal 进 iframe 的模态仍会把宿主 body 锁成 pointer-events:none，链接动作直接跳 location
+- 踩过：vamis-ui Dialog/Sheet 的 `DialogPortal` 指到 iframe `body` 后，弹层矩形与遮罩都在手机壳内，但打开后弹窗里的关闭按钮和内容全点不动，`document.elementFromPoint` 返回宿主 `<html>`。根因是 reka `DialogContentModal` 的 `useBodyScrollLock` 硬编码模块级全局 `document.body` 写 `pointer-events: none; overflow: hidden`（`DismissableLayer` 自己的 per-owner 锁反而写在层 `ownerDocument`）；`<iframe>` 是宿主 body 子元素会继承 `none` 鼠标穿透。设计态 `Nav`/`Breadcrumb` 点链接同理：子项直接调 `env.jumpTo` 走 `location.assign`，外层 `onCanvasClick` 的 DOM `preventDefault` 在子处理器之后才轮到，拦不住程序化跳转。
+- 稳定做法：跨文档（iframe）Teleport 弹层后，同时检查「弹层矩形在哪个文档」与「宿主 `body` 的 `pointer-events`/`overflow` 内联值」。宿主豁免样式只在 iframe `body` 确实被模态锁定时注入，关闭/卸载即移除（`iframe-body-lock.ts`），不永久拆掉宿主模态锁（编辑器壳层 Modal 还要用）。验证关闭行为分清默认 `closeOnEsc: false`（Amis 同默认，点关闭钮）与 `closeOnEsc: true`（Escape 监听在层所在文档的 `window`）。设计态防链接跳转要在编辑器 `previewEnv.jumpTo` 按 `isPreview` 加闸（预览态透传），不能只靠外层 DOM `preventDefault`。
+- 触及：`dialog` `drawer` `sheet` `nav` `breadcrumb` `page`
+- 规则：本文；`packages/vamis-editor/src/iframe-body-lock.ts`；`packages/vamis-editor/src/VamisEditor.vue`
+
+### 面板控件读内部 state.schema 会吃到 $$id，schema.data 变更要增量合并进 scope
+- 踩过：编辑器 `state.schema` 经 `JSONPipeIn` 后嵌套 plain object（含 `schema.data`）带 `$$id`；`m.value` 经 `JSONPipeOut` 看着干净，但面板 KV 控件直接 `Object.entries` 把 `$$id` 渲染成第一行，点删除第一行删的是内部键而用户键还在；空行新增未改外部值也 emit 多压一条历史。改 `schema.data` 后画布 `${a}` 不变，是因为 `SchemaRenderer` 只在建 `childScope` 时读一次 `schema.data`（`overlayInit`），后续 `schema.data` 变更从不合并进 scope。
+- 稳定做法：面板自定义控件读内部 schema 子对象必须过滤 `$` 开头键；发射值与外部清洗值相等时不 emit（未输入键的本地空行不压历史），`watch` 回显去重标记命中后复位。`SchemaRenderer` 合并后续 `schema.data` 时只往已存在的 `childScope` 增量 merge 新增/变化键、删除键置 `undefined`（不摊给所有 `inherit` 域，守住 Form 清值契约），且只覆盖 `schema.data` 里动过的键，不整体覆盖用户在表单里手输的其他字段。
+- 触及：`page` `kv-data-editor` `SchemaRenderer`
+- 规则：本文；`packages/vamis-core/src/SchemaRenderer.vue`；`packages/vamis-editor/src/kv-data.ts`
+
+### 自动化交互脚本要避开定时器悬挂、防抖丢值与过渡坐标误点
+- 踩过：测试脚本里四类坑都会伪装成「产品功能坏了」：① `Promise.race` 超时 `setTimeout` 没 `clearTimeout`，断言早跑完 Node 仍挂住整段超时时长像卡死；② 紧跟 `Tab` 撞上 Amis 面板 `onChange` 防抖，input.value 已变但 store 慢一拍（下一次读才读到上一次值），`Meta+A` 后 `Backspace` 先清空还会触发面板重建/失焦；③ 没读 `aria-expanded` 就盲点折叠组 header（组默认已展开，一点反收起），随后往 `height:0; overflow:hidden` 里的元素坐标点鼠标，全落在下层兄弟 header 上；④ `page.locator('父 :scope > div > button')` 里的 `:scope` 相对 document 根而非链上容器，点击静默不生效；`ElementHandle` 没有 `pressSequentially`（仅 `Locator` 有）。
+- 稳定做法：超时用 finally `clearTimeout` 的 helper 并在超时分支主动 `context.close()` 清理孤儿 context。输入用 `Locator.pressSequentially`（ElementHandle 用 `.type`）后先等防抖（Amis 面板约 600–700ms）再 `Tab`。展开折叠先读 `aria-expanded`，只在非 `'true'` 时点击一次；面板控件用 Playwright `Locator`/`ElementHandle.click()`（自带滚入视野与命中检查重试），不用裸 `page.mouse.click` 点折叠裁剪区。链式定位用 `parent.locator('> div')` 不用字符串 `:scope`。怀疑被遮挡时先打印 `document.elementFromPoint(中心)` 与目标盒高确认再改产品代码。
+- 触及：`vamis-editor` `amis-editor` 审计脚本
+- 规则：本文；`scripts/audit-editor-components.mjs`

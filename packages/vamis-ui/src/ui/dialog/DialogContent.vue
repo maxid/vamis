@@ -8,6 +8,7 @@ import {
   useForwardPropsEmits,
 } from "reka-ui"
 import { cn } from "@maxid-open/vamis-ui/lib/utils"
+import { useModalPortalTarget } from "../../lib/portal-target"
 import DialogOverlay from "./DialogOverlay.vue"
 import DialogCloseButton from "./DialogCloseButton.vue"
 
@@ -23,6 +24,7 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, "class", "showCloseButton", "overlayClass", "closeLabel")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+const portalTarget = useModalPortalTarget()
 
 function onOpenAutoFocus(event: Event) {
   // 关闭钮是弹层里第一个可聚焦控件。默认焦点落上去时，DataTooltipHost 会立刻弹出「关闭」。
@@ -36,7 +38,7 @@ function onOpenAutoFocus(event: Event) {
 </script>
 
 <template>
-  <DialogPortal>
+  <DialogPortal :to="portalTarget || undefined">
     <DialogOverlay :class="props.overlayClass" />
     <DialogContent
       data-slot="dialog-content"

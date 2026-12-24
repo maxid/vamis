@@ -36,6 +36,7 @@ import {
   setByPathCopy,
   tableBuildRows,
   tableFlattenRows,
+  textAlignForDirection,
   useEnv,
   useFormApi,
   useOverlay,
@@ -74,6 +75,7 @@ import PopOverHost from './PopOverHost.vue'
 import Spinner from './Spinner.vue'
 import RowValueHost from './data/RowValueHost.vue'
 import { exportTableExcel } from './table/exportExcel'
+import { columnWidthBoxStyle } from './table/column-style'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import { useActionLoading } from '../actionLoadingContext'
 import {
@@ -1467,6 +1469,20 @@ function sortMark(col: SchemaObject) {
   return store.query.orderDir === 'desc' ? ' ↓' : ' ↑'
 }
 
+function crudHeadStyle(col: SchemaObject) {
+  return [
+    columnWidthBoxStyle(col.width),
+    { textAlign: textAlignForDirection((col.headerAlign || col.align || 'left') as string, env.direction) },
+  ]
+}
+
+function crudCellStyle(col: SchemaObject) {
+  return [
+    columnWidthBoxStyle(col.width),
+    { textAlign: textAlignForDirection((col.align || 'left') as string, env.direction) },
+  ]
+}
+
 function rowKey(row: Record<string, any>) {
   return row[primaryField.value] ?? JSON.stringify(row)
 }
@@ -2206,6 +2222,7 @@ onBeforeUnmount(() => {
             v-for="(col, colIndex) in columns"
             :key="`${col.name || col.label || ''}`"
             :class="col.name && col.sortable !== false && col.type !== 'operation' ? 'cursor-pointer select-none' : ''"
+            :style="crudHeadStyle(col)"
             @click="toggleSort(col)"
           >
             <a
@@ -2261,6 +2278,7 @@ onBeforeUnmount(() => {
             v-for="(col, colIndex) in columns"
             :key="`${col.name || col.label || ''}`"
             :class="{ 'vamis-table__primary-cell': isNested && colIndex === 0 }"
+            :style="crudCellStyle(col)"
           >
             <template v-if="isNested && colIndex === 0">
               <span

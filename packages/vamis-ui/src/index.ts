@@ -65,3 +65,10 @@ export {
   SheetHeader,
   SheetTitle,
 } from './ui/sheet'
+export {
+  ModalPortalTargetKey,
+  provideModalPortalTarget,
+  useModalPortalTarget,
+  type ModalPortalTarget,
+  type ModalPortalTargetSource,
+} from './lib/portal-target'

@@ -34,8 +34,16 @@ function itemTags(item: SubRendererInfo): string[] {
   return tags.length ? tags : ['自定义']
 }
 
+const baseRenderers = computed(() => {
+  void props.manager.state.version
+  const source = props.manager.state.availableRenderers
+  return props.request
+    ? props.manager.getRenderersForRegion(props.request.targetId, props.request.region || 'body')
+    : source
+})
+
 const matchedRenderers = computed(() =>
-  props.manager.state.availableRenderers.filter((item) => matchesPaletteKeyword(item, search.value)),
+  baseRenderers.value.filter((item) => matchesPaletteKeyword(item, search.value)),
 )
 
 watch(search, () => {
@@ -63,7 +71,9 @@ const visibleItems = computed(() =>
 )
 
 const selectedRenderer = computed(
-  () => props.manager.state.availableRenderers.find((item) => item.id === selectedId.value),
+  () =>
+    baseRenderers.value.find((item) => item.id === selectedId.value) ||
+    props.manager.state.availableRenderers.find((item) => item.id === selectedId.value),
 )
 
 const targetNode = computed(() =>
@@ -171,6 +181,15 @@ function confirmWith(item: SubRendererInfo) {
               <div class="vamis-editor-sub-picker__info">
                 <h4>{{ item.name }}</h4>
                 <p>{{ item.description || item.name }}</p>
+                <a
+                  v-if="item.docLink"
+                  :href="item.docLink"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="vamis-editor-sub-picker__doc-link"
+                  @click.stop
+                  @dblclick.stop
+                >详情</a>
               </div>
             </li>
           </ul>

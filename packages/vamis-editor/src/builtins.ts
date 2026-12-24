@@ -1,11 +1,14 @@
 import { canInsertChild, insertKeyFor, registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
 import EventEditorRenderer from './EventEditorRenderer.vue'
+import { kvDataField, apiConfigField, registerPanelSpecialControls } from './panel-special-controls'
 import {
   BasePlugin,
   type BaseEventContext,
   type BuildPanelEventContext,
   type ContextMenuEntry,
   type ContextMenuEventContext,
+  type RendererInfoResolveEventContext,
+  type BasicRendererInfo,
   type BasicSubRenderInfo,
   type PluginInterface,
   type RegionConfig,
@@ -15,16 +18,18 @@ import { primaryRegionKey, registerEditorPlugin } from './manager'
 import { paletteGroups, paletteSearchText } from './palette'
 import { collectPointerChain, getMoveAvailability } from './interactions'
 import { fieldsForType, panelBodyForType } from './panels'
-import { dedicatedPanelTypes } from './panel-metadata'
+import { commonStateGroup, dedicatedPanelTypes } from './panel-metadata'
 import { PRESET_SCAFFOLD_ITEMS } from './presets'
 import type { ScaffoldForm } from './plugin'
+import { listItemsField, registerListItemsControl } from './list-items-control'
+import { FallbackMetadataPlugin } from './fallback-plugin'
 
 function regionsFor(scaffold: SchemaObject): RegionConfig[] | undefined {
   if (!canInsertChild(scaffold)) return undefined
   if (scaffold.type === 'form') {
     return [
-      { key: 'body', label: '表单集合' },
-      { key: 'actions', label: '操作区' },
+      { key: 'body', label: '表单集合', preferTag: '表单项' },
+      { key: 'actions', label: '操作区', preferTag: '按钮' },
     ]
   }
   if (scaffold.type === 'panel') {
@@ -69,12 +74,6 @@ function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): Sc
               { type: 'input-text', name: 'style.background', label: '背景' },
               { type: 'input-text', name: 'style.color', label: '文字颜色' },
             ]),
-            group('状态', [
-              { type: 'switch', name: 'hidden', label: '隐藏' },
-              { type: 'switch', name: 'disabled', label: '禁用' },
-              { type: 'input-text', name: 'visibleOn', label: '显隐表达式' },
-              { type: 'input-text', name: 'disabledOn', label: '禁用表达式' },
-            ]),
           ],
         },
         {
@@ -86,7 +85,7 @@ function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): Sc
   ]
 }
 
-function panelFor(type: string): SchemaObject[] {
+export function panelFor(type: string): SchemaObject[] {
   const dedicated = panelBodyForType(type)
   if (dedicated) return dedicated
   const fields = fieldsForType(type).map((field) => ({
@@ -104,7 +103,25 @@ function panelFor(type: string): SchemaObject[] {
     label: field.label,
     options: field.options,
   }))
-  return editorTabs([group('基本', [{ type: 'input-text', name: 'type', label: '组件类型' }, ...fields])])
+  const stateGroup = commonStateGroup(type)
+  const reserved = new Set<string>(['type', 'className'])
+  const collectNames = (value: unknown) => {
+    if (Array.isArray(value)) {
+      for (const item of value) collectNames(item)
+      return
+    }
+    if (!value || typeof value !== 'object') return
+    const node = value as SchemaObject
+    if (typeof node.name === 'string' && node.name) reserved.add(node.name)
+    if (Array.isArray(node.body)) collectNames(node.body)
+    if (Array.isArray(node.tabs)) collectNames(node.tabs)
+  }
+  collectNames(stateGroup)
+  const filteredFields = fields.filter((field) => !field.name || !reserved.has(String(field.name)))
+  return editorTabs([
+    group('基本', filteredFields.length ? filteredFields : [{ type: 'input-text', name: 'className', label: 'CSS 类名' }]),
+    stateGroup,
+  ])
 }
 
 const PAGE_REGIONS_DEFAULT = ['body', 'toolbar', 'aside', 'header']
@@ -183,8 +200,8 @@ function pagePanel(): SchemaObject[] {
       },
     ]),
     group('数据', [
-      { type: 'json', name: 'data', label: '组件静态数据', placeholder: '{ "key": "value" }' },
-      { type: 'input-text', name: 'initApi', label: '初始化接口', placeholder: 'http://' },
+      kvDataField('data', '组件静态数据'),
+      apiConfigField('initApi', '初始化接口', { placeholder: 'http://' }),
     ]),
     group('移动端', [
       {
@@ -206,6 +223,36 @@ function pagePanel(): SchemaObject[] {
         label: '释放文案',
         hiddenOn: '!(pullRefresh && pullRefresh.disabled === false)',
       },
+    ]),
+    commonStateGroup('page'),
+  ], [
+    group('基本样式', [
+      { type: 'input-text', name: 'className', label: 'CSS 类名' },
+      { type: 'input-text', name: 'style.width', label: '宽度', placeholder: 'auto / 100% / 320px' },
+      { type: 'input-text', name: 'style.height', label: '高度', placeholder: 'auto / 240px' },
+      { type: 'input-text', name: 'style.background', label: '背景' },
+      { type: 'input-text', name: 'style.color', label: '文字颜色' },
+      { type: 'input-text', name: 'themeCss.baseControlClassName.background', label: '整体背景色', placeholder: '如 #f8fafc' },
+    ]),
+    group('标题栏样式', [
+      { type: 'input-text', name: 'headerClassName', label: '标题 CSS 类名' },
+      { type: 'input-text', name: 'themeCss.headerControlClassName.background', label: '标题背景色', placeholder: '如 #e0f2fe' },
+      { type: 'input-text', name: 'themeCss.titleControlClassName.color', label: '标题文字色', placeholder: '如 #1e3a8a' },
+    ]),
+    group('内容区样式', [
+      { type: 'input-text', name: 'bodyClassName', label: '内容 CSS 类名' },
+      { type: 'input-text', name: 'themeCss.bodyControlClassName.background', label: '内容背景色', placeholder: '如 #fef3c7' },
+    ]),
+    group('工具栏样式', [
+      { type: 'input-text', name: 'toolbarClassName', label: '工具栏 CSS 类名' },
+      { type: 'input-text', name: 'themeCss.toolbarControlClassName.background', label: '工具栏背景色' },
+    ]),
+    group('边栏样式', [
+      { type: 'input-text', name: 'asideClassName', label: '边栏 CSS 类名' },
+      { type: 'input-text', name: 'themeCss.asideControlClassName.background', label: '边栏背景色' },
+    ]),
+    group('自定义样式', [
+      { type: 'json', name: 'css', label: '自定义 CSS（JSON）', placeholder: '{"h1":{"color":"#1d4ed8"}}' },
     ]),
   ])
 }
@@ -249,7 +296,31 @@ const MODE_OPTIONS = [
 ]
 
 function scaffoldFormForType(type: string): ScaffoldForm | undefined {
+  const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+  const cleanTop = (values: Record<string, unknown>): SchemaObject => {
+    const next: SchemaObject = {}
+    for (const [key, value] of Object.entries(values)) {
+      if (value !== undefined) next[key] = value
+    }
+    return next
+  }
+  const normalizeList = (raw: unknown, itemType: 'form' | 'crud' | 'input-table'): SchemaObject[] => {
+    if (!Array.isArray(raw)) return []
+    const list: SchemaObject[] = []
+    for (const entry of raw) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue
+      const item = clone(entry as SchemaObject)
+      if (typeof item.name !== 'string' || !item.name.trim()) {
+        item.name = itemType === 'form' ? 'field' : 'col'
+      }
+      if (item.label == null || item.label === '') item.label = String(item.name)
+      if (itemType !== 'crud' && (typeof item.type !== 'string' || !item.type)) item.type = 'input-text'
+      list.push(item)
+    }
+    return list
+  }
   if (type === 'form') {
+    registerListItemsControl()
     return {
       title: '快速构建「表单」',
       canRebuild: true,
@@ -260,42 +331,93 @@ function scaffoldFormForType(type: string): ScaffoldForm | undefined {
         { type: 'input-text', name: 'submitText', label: '提交按钮名称' },
         { type: 'select', name: 'mode', label: '展示模式', value: 'normal', options: MODE_OPTIONS },
         { type: 'input-text', name: 'api', label: '保存接口' },
+        listItemsField('body', '表单项', {
+          addText: '添加表单项',
+          showMove: true,
+          itemDefaults: { type: 'input-text', label: '新字段', name: 'field' },
+          fields: [
+            { key: 'label', label: '标签' },
+            { key: 'name', label: '字段名' },
+          ],
+        }),
       ],
+      pipeIn: (schema) => ({
+        ...clone(schema),
+        body: Array.isArray(schema.body) ? clone(schema.body) : [],
+      }),
+      pipeOut: (values) => {
+        const next = cleanTop(values)
+        next.type = 'form'
+        next.body = normalizeList(values.body, 'form')
+        if (!next.api) delete next.api
+        return next
+      },
     }
   }
   if (type === 'crud' || type === 'input-table') {
+    const isInputTable = type === 'input-table'
+    registerListItemsControl()
     return {
-      title: type === 'crud' ? '快速构建「CRUD」' : '快速构建「表格编辑框」',
+      title: isInputTable ? '快速构建「表格编辑框」' : '快速构建「CRUD」',
       canRebuild: true,
       canSkip: true,
       body: [
         { type: 'input-text', name: 'title', label: '标题' },
         { type: 'input-text', name: 'api', label: '数据接口' },
         { type: 'input-number', name: 'perPage', label: '每页条数', value: 10, min: 1 },
+        listItemsField('columns', '表格列', {
+          addText: '添加列',
+          showMove: true,
+          itemDefaults: isInputTable
+            ? { type: 'input-text', name: 'col', label: '新列' }
+            : { name: 'col', label: '新列' },
+          fields: [
+            { key: 'label', label: '列名' },
+            { key: 'name', label: '字段' },
+          ],
+        }),
       ],
+      pipeIn: (schema) => ({
+        ...clone(schema),
+        columns: Array.isArray(schema.columns) ? clone(schema.columns) : [],
+      }),
+      pipeOut: (values) => {
+        const next = cleanTop(values)
+        next.type = isInputTable ? 'input-table' : 'crud'
+        next.columns = normalizeList(values.columns, type)
+        if (!next.api) delete next.api
+        return next
+      },
     }
   }
   return undefined
 }
 
 function registerPalettePlugins() {
+  const seenTypes = new Set<string>()
+  let itemIndex = 0
   for (const group of paletteGroups) {
     for (const item of group.items) {
+      const currentIndex = itemIndex++
+      const pascal = item.type.replace(/(^|-)([a-z])/g, (_match, _dash, char: string) => char.toUpperCase())
+      const pluginId = `Vamis${pascal}${seenTypes.has(item.type) ? currentIndex : ''}Plugin`
+      seenTypes.add(item.type)
       class PalettePlugin extends BasePlugin {
-        static id = `Vamis${item.type.replace(/(^|-)([a-z])/g, (_match, _dash, char: string) => char.toUpperCase())}Plugin`
+        static id = pluginId
         static scene = ['global', 'layout']
 
         constructor(manager: InstanceType<typeof BasePlugin>['manager']) {
           super(manager)
           this.name = item.label
-          this.rendererName = item.type
+          this.rendererName = item.snippet.type || item.type
           this.type = item.type
           this.scaffold = item.snippet
           this.previewSchema = item.snippet
           this.icon = item.icon
           this.pluginIcon = item.icon
           this.searchKeywords = paletteSearchText(item)
-          this.description = `${item.label}（${item.type}）`
+          this.description = item.description || `${item.label}（${item.type}）`
+          this.docLink = item.docLink
           this.tags = [group.title]
           this.isBaseComponent = true
           this.regions = regionsFor(item.snippet)
@@ -375,6 +497,13 @@ export class BasicToolbarPlugin extends BasePlugin {
 
   buildEditorToolbar(context: BaseEventContext, toolbars: ToolbarItem[]) {
     const node = context.node
+    toolbars.push({
+      id: 'context-data',
+      icon: 'context-data',
+      tooltip: '上下文数据',
+      order: -1000,
+      onClick: () => this.manager.openContextData(node.id),
+    })
     if (node.parent) {
       const parentRegions = (node.parent.info?.regions || []).filter(
         (region) => !region.hiddenOn?.(node.parent!.schema),
@@ -699,9 +828,83 @@ registerRenderer({
   name: '事件动作编辑器',
   component: EventEditorRenderer,
 })
+registerPanelSpecialControls()
+
+export class TableColumnPlugin extends BasePlugin {
+  static id = 'VamisTableColumnPlugin'
+  static scene = ['global', 'layout']
+  name = '列'
+  description = '表格列配置'
+  rendererName = '__table-column'
+  disabledRendererPlugin = true
+  isBaseComponent = false
+  order = -500
+  icon = 'table'
+  pluginIcon = 'table'
+  panelTitle = '列'
+  replaceable = false
+  removable = false
+  typeMutable = false
+  panelBody = editorTabs(
+    [
+      group('基本', [
+        { type: 'input-text', name: 'label', label: '列名' },
+        { type: 'input-text', name: 'name', label: '字段名' },
+        { type: 'input-text', name: 'width', label: '列宽', placeholder: '如 120' },
+        {
+          type: 'select',
+          name: 'align',
+          label: '对齐',
+          options: [
+            { label: '左对齐', value: 'left' },
+            { label: '居中', value: 'center' },
+            { label: '右对齐', value: 'right' },
+          ],
+        },
+        { type: 'switch', name: 'sortable', label: '可排序' },
+        {
+          type: 'select',
+          name: 'fixed',
+          label: '固定列',
+          options: [
+            { label: '不固定', value: '' },
+            { label: '固定在左', value: 'left' },
+            { label: '固定在右', value: 'right' },
+          ],
+        },
+      ]),
+    ],
+    [group('基本样式', [{ type: 'input-text', name: 'className', label: '列 CSS 类名' }])],
+  )
+
+  getRendererInfo(context: RendererInfoResolveEventContext): BasicRendererInfo | void {
+    if (context?.renderer?.type !== '__table-column') return
+    const schema = context.schema || {}
+    return {
+      name: `${schema.label || schema.name || '列'}列`,
+      icon: this.icon,
+      pluginIcon: this.pluginIcon,
+      description: this.description,
+      tags: ['数据容器'],
+      isBaseComponent: false,
+      disabledRendererPlugin: true,
+      rendererName: '__table-column',
+      regions: [],
+      replaceable: false,
+      removable: false,
+      typeMutable: false,
+    }
+  }
+
+  buildSubRenderers(): BasicSubRenderInfo[] {
+    return []
+  }
+}
 
 registerEditorPlugin(BasicToolbarPlugin)
 registerEditorPlugin(PagePlugin)
+registerEditorPlugin(TableColumnPlugin)
 registerEditorPlugin(PresetScaffoldPlugin)
 registerPalettePlugins()
 registerPanelOnlyPlugins()
+registerEditorPlugin(FallbackMetadataPlugin)
