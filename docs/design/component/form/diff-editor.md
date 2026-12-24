@@ -6,7 +6,7 @@
 
 ## 0. 一页结论
 
-DiffEditor 是 Monaco DiffEditor 容器：左侧 `diffValue` 只读、右侧绑定 `name` 修改值；语言/主题/高度/options 与 Editor 共用 `code-highlight`。核心风险是**只读原值模板、modified 值同步、语言推断、主题/dispose**。
+DiffEditor 是 Monaco DiffEditor 容器：左侧 `diffValue` 只读、右侧绑定 `name` 修改值；语言/主题/高度/options 与 Editor 共用 `code-highlight`（低层 `mountDiffEditor` 支持 `editorDidMount` 回调；schema 层按 Amis 6.13.0 不透传）。核心风险是**只读原值模板、modified 值同步、语言推断、主题/dispose**。
 
 ## 1. 边界与优先级（先读）
 
@@ -29,7 +29,7 @@ DiffEditor 是 Monaco DiffEditor 容器：左侧 `diffValue` 只读、右侧绑�
 - disabled/readOnly
 - 暗色切换/卸载/布局
 - 长文本/窄屏/全屏（若支持）
-- 动作已接（D7）；editorDidMount 未接
+- 动作已接（D7）；schema 层 `editorDidMount` 按 Amis 6.13.0 不声明 / 不透传（非缺口）；低层 `mountDiffEditor` 支持 `(editor, monaco)` 回调与清理
 
 ### 1.3 优先级
 
@@ -62,12 +62,12 @@ DiffEditor 是 Monaco DiffEditor 容器：左侧 `diffValue` 只读、右侧绑�
 | `language` | 语言 | 已接，支持变量 |
 | `editorTheme` / options / height | 外观 | 已接 |
 | `disabled` / `readOnly` | 只读 | 部分 |
-| `editorDidMount` | 挂载回调 | 未接 |
+| `editorDidMount` | 挂载回调 | schema 层不适用：Amis 6.13.0 `DiffEditor.tsx:228-240` 仅传内部 `handleEditorMounted`、未声明 / 未透传该字段；Vamis 对齐。低层 `mountDiffEditor` 已支持回调与返回清理函数 |
 | 动作 | clear / reset / focus / setValue | 已接（D7；只改右侧，共享 RendererApi + 统一动作入口） |
 
 ### 3.3 事件/API
 
-文档目标事件：change/focus/blur 已接（经注入的 `RendererApi.dispatch` 走 `onEvent`）。组件 API 已注册（`clear` / `reset` / `focus` / `setValue`）；`editorDidMount` 未接。
+文档目标事件：change/focus/blur 已接（经注入的 `RendererApi.dispatch` 走 `onEvent`）。组件 API 已注册（`clear` / `reset` / `focus` / `setValue`）。schema 层不提供 `editorDidMount`（Amis 6.13.0 `DiffEditor.tsx` 不透传，非缺口）；共享低层 `mountDiffEditor` 接受 `editorDidMount(editor, monaco)`，在左右 model 设置完成后调用，返回函数在 `dispose()` 中先于 model / editor 销毁调用一次，异常诊断同 Editor。
 
 ## 4. Vamis 架构
 
@@ -76,7 +76,7 @@ DiffEditor 是 Monaco DiffEditor 容器：左侧 `diffValue` 只读、右侧绑�
 | 文件 | 职责 |
 |---|---|
 | [`form/DiffEditor.vue`](../../../../packages/vamis/src/renderers/form/DiffEditor.vue) | diffValue/name、language/theme、挂载/事件 |
-| [`display/code-highlight.ts`](../../../../packages/vamis/src/renderers/display/code-highlight.ts) | Monaco Diff 动态加载、mount、主题、normalize |
+| [`display/code-highlight.ts`](../../../../packages/vamis/src/renderers/display/code-highlight.ts) | Monaco Diff 动态加载、`createDiffEditorSession` / `mountDiffEditor`、editorDidMount 回调与清理、主题、normalize |
 | [`FormItem.vue`](../../../../packages/vamis/src/renderers/FormItem.vue) | label/校验/静态/错误 |
 
 ### 4.2 状态
@@ -86,12 +86,14 @@ diffValue (filterTpl) → 左侧只读 model
 field value/schema.value → 右侧 modified model
 Monaco change → 写 name（如果可编辑）
 dark observer/theme → 两侧主题
+左/右 model setModel → editorDidMount(diffEditor, monaco)（低层回调）→ 登记返回清理
 dispose → 销毁左右 model/session
 ```
 
 - 左侧不写值；右侧是唯一表单值。
 - seed 只对右侧；模板 diffValue 只渲染。
 - 语言变化需要重建/更新 model；不要在旧 model 上换语言。
+- `editorDidMount` 不在 schema 层接线；SDK 宿主直接调用 `mountDiffEditor` 时可传回调，参数为 `(IDiffEditor, monaco)`。
 
 ## 5. 样式与边界
 
@@ -101,19 +103,19 @@ dispose → 销毁左右 model/session
 
 ## 6. 当前状态与缺口
 
-- 已接：diffValue/name、language、theme、height/options、Monaco Diff 挂载/销毁。
-- 未接/未核：editorDidMount、disabled/readOnly 细节。D7 动作与 change/focus/blur 双站桌面 / 375 × 浅 / 深实测见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md)。
+- 已接：diffValue/name、language、theme、height/options、Monaco Diff 挂载/销毁、低层 `mountDiffEditor` 的 `editorDidMount` 回调与清理。D7 动作与 change/focus/blur 双站桌面 / 375 × 浅 / 深实测见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md) 与 [editorDidMount 验证规格](../../../superpowers/specs/component/form/2026-12-24-editor-did-mount-verify.md)。
+- 未接/未核：schema 层 `editorDidMount` 非 Amis 契约不接；disabled/readOnly 细节与 `themeCss` / `wrapperCustomStyle`（全局管道）。
 - 对照：TODO 65%；本轮未重跑 compare。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：4 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis DiffEditor / code-highlight 已定位
 - [x] 复杂度、依赖、集成面已盘点
 - [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（已接，待 editorDidMount）
+- [x] 事件 / 动作 / editorDidMount 边界核对（schema 层按 Amis 不接；低层回调与清理已测）
 - [ ] 边界用例逐项核对
 - [ ] 组件页活示例运行、无 console error
 - [ ] `pnpm test`（DiffEditor 相关）
@@ -124,8 +126,8 @@ dispose → 销毁左右 model/session
 
 ## 8. 后续
 
-1. 补 editorDidMount 与事件完整性复核。
-2. 验证 disabled/readOnly 与外部 setValue。
+1. 复核事件完整性与 disabled/readOnly 细节。
+2. 验证外部 setValue 与 `themeCss` / `wrapperCustomStyle` 全局管道。
 3. 深色/窄屏专项复核。
 
 ---

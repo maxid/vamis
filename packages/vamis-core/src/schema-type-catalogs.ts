@@ -159,6 +159,11 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
         'Editor',
         '代码感知。true 走语言默认；false 关闭；schema 按**组件树**补全：先定位封装节点的 type，再用该 type 的属性/事件/动作说明。',
       ),
+      editorDidMount: doc(
+        'editorDidMount',
+        'Editor',
+        '挂载回调 (editor, monaco)。函数值直接调用；字符串函数体仅在 env.trusted === true 时按函数体编译。可返回清理函数，卸载 / 重建时调用一次。',
+      ),
       value: doc('value', 'Editor', '代码文本。'),
     },
     events: {

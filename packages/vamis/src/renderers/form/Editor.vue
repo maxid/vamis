@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
+  compileEditorDidMount,
   getByPath,
+  reportDiagnostic,
   resolveValue,
+  useEnv,
   useOverlayOwner,
   useRendererApi,
   type SchemaObject,
@@ -17,6 +20,7 @@ import {
   normalizeEditorValue,
   syncEditorPlaceholder,
   syncOverflowHostTheme,
+  type MountFormEditorOpts,
 } from '../display/code-highlight'
 
 const props = defineProps<{
@@ -33,6 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const form = useForm()
+const env = useEnv()
 
 const fieldApi = useFieldValue(() => props.schema)
 const rendererApi = useRendererApi()
@@ -189,6 +194,38 @@ function syncPlaceholder() {
   syncEditorPlaceholder(session.monaco, session.editor, placeholderEl.value)
 }
 
+/** Amis `Editor.tsx` handleEditorMounted：函数值直接用；字符串函数体仅在 env.trusted 编译。 */
+function resolveEditorDidMount(): MountFormEditorOpts['editorDidMount'] {
+  const raw = props.schema.editorDidMount
+  const hook = compileEditorDidMount(raw, env.trusted === true)
+  if (!hook) {
+    if (typeof raw === 'string' && raw.trim()) {
+      reportDiagnostic(env, {
+        type: 'renderer',
+        message:
+          env.trusted === true
+            ? 'editorDidMount 函数体无法编译'
+            : 'editorDidMount 字符串函数体需要 env.trusted，已跳过',
+        detail: { component: 'editor', id: props.schema.id, name: props.schema.name },
+      })
+    }
+    return undefined
+  }
+  return (editor, monaco) => {
+    try {
+      return hook(editor, monaco)
+    } catch (error) {
+      reportDiagnostic(env, {
+        type: 'renderer',
+        message: 'editorDidMount 执行失败',
+        detail: { component: 'editor', id: props.schema.id, name: props.schema.name },
+        error,
+      })
+      return undefined
+    }
+  }
+}
+
 async function mount() {
   const el = host.value
   if (!el || disposed) return
@@ -202,6 +239,7 @@ async function mount() {
     readOnly: !!props.disabled,
     extra: extra.value,
     intellisense: intellisense.value,
+    editorDidMount: resolveEditorDidMount(),
   })
   if (disposed) {
     session.dispose()
