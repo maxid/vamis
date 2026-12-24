@@ -11,7 +11,7 @@ import Shape from '../renderers/rest/Shape.vue'
 import Card2 from '../renderers/rest/Card2.vue'
 import Control from '../renderers/rest/Control.vue'
 import TableView from '../renderers/rest/TableView.vue'
-import AmisEmbed from '../renderers/rest/AmisEmbed.vue'
+import VamisEmbed from '../renderers/rest/VamisEmbed.vue'
 import WebComponent from '../renderers/rest/WebComponent.vue'
 import Custom from '../renderers/rest/Custom.vue'
 import Radio from '../renderers/form/Radio.vue'
@@ -64,7 +64,7 @@ registerRenderer({ type: 'shape', component: Shape, wrap: false })
 registerRenderer({ type: 'card2', component: Card2 })
 registerRenderer({ type: 'control', component: Control })
 registerRenderer({ type: 'table-view', component: TableView })
-registerRenderer({ type: 'amis', component: AmisEmbed })
+registerRenderer({ type: 'vamis', alias: ['amis'], component: VamisEmbed })
 registerRenderer({ type: 'web-component', component: WebComponent })
 // Amis Custom 把 className / id / style / html 直接落在根元素；Vamis 去掉外层 .vamis-node 保持一致 DOM。
 registerRenderer({ type: 'custom', component: Custom, wrap: false })
