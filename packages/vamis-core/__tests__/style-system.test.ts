@@ -69,6 +69,16 @@ describe('style ruler: styles.css', () => {
     expect(plainDeclarations(/#[0-9a-fA-F]{3,8}\b/)).toEqual([])
   })
 
+  it('page aside resizor uses physical edges because the handle is vertical-lr', () => {
+    const block = css.match(/\.vamis-page__resizor\s*\{[^}]+\}/)?.[0] ?? ''
+    expect(block).toMatch(/writing-mode:\s*vertical-lr/)
+    expect(block).toMatch(/right:\s*calc\(var\(--page-resizor-offset\) \* -1\)/)
+    expect(block).not.toMatch(/inset-inline-/)
+    const rightAside = css.match(/\.vamis-page--right-aside > \.vamis-page__aside > \.vamis-page__resizor\s*\{[^}]+\}/)?.[0] ?? ''
+    expect(rightAside).toMatch(/left:\s*calc\(var\(--page-resizor-offset\) \* -1\)/)
+    expect(rightAside).not.toMatch(/inset-inline-/)
+  })
+
   it('token fallbacks are not a second source of truth', () => {
     // `var(--x, #fff)` 会让同一个量有两处定义
     expect(css.match(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g) ?? []).toEqual([])
