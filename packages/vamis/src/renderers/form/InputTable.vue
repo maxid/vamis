@@ -1766,7 +1766,7 @@ function rowClass(row: TableRowNode) {
               <div v-if="ci === 0 && isNested" class="vamis-input-table__tree-cell">
                 <span
                   class="vamis-table__indent"
-                  :style="{ paddingLeft: `calc(${row.depth - 1} * var(--table-tree-indent))` }"
+                  :style="{ paddingInlineStart: `calc(${row.depth - 1} * var(--table-tree-indent))` }"
                 />
                 <span v-if="deferLoading.has(row.id)" class="vamis-table__defer-spinner">
                   <VamisSpinnerMark />

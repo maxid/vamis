@@ -84,7 +84,7 @@ describe('select docs', () => {
 
     expect(itemRule).toContain('color: var(--select-option-color)')
     expect(itemRule).toContain('line-height: var(--select-option-line-height)')
-    expect(childRule).toContain('padding-left: var(--select-group-item-indent)')
+    expect(childRule).toContain('padding-inline-start: var(--select-group-item-indent)')
     expect(itemLabelRule).toContain('color: var(--select-option-color)')
     expect(groupLabelRule).toContain('color: var(--select-group-color)')
     expect(css).toContain('.vamis-select__item.is-active:hover .vamis-select__item-label')
@@ -178,7 +178,7 @@ describe('select docs', () => {
     expect(placeholderRule).toContain('color: var(--text-muted)')
     expect(placeholderRule).toContain('font-size: var(--fontSizeBase)')
     expect(spinnerRule).toContain('flex: 0 0 auto')
-    expect(spinnerRule).toContain('margin-left: var(--gap-sm)')
+    expect(spinnerRule).toContain('margin-inline-start: var(--gap-sm)')
   })
 
   it('keeps the creatable action outside the scrolling option list', () => {
@@ -279,7 +279,7 @@ describe('select docs', () => {
       '.vamis-select__table thead [data-slot="table-row"]',
     )
 
-    expect(headRule).toContain('border-right: 1px solid var(--card)')
+    expect(headRule).toContain('border-inline-end: 1px solid var(--card)')
     expect(headRule).toContain('border-bottom: 1px solid var(--card)')
     expect(headerRowRule).toContain('background: var(--table-thead-bg)')
     expect(headerRowRule).toContain('border-bottom: 1px solid var(--border)')

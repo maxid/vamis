@@ -60,6 +60,7 @@ function preventOutside(event: Event) {
   <Dialog :open="!!current">
     <DialogContent
       v-if="current"
+      :dir="env.direction"
       data-vamis-confirm
       :data-vamis-overlay-owner="overlayOwner || undefined"
       overlay-class="vamis-confirm-overlay"
@@ -68,7 +69,7 @@ function preventOutside(event: Event) {
       @pointer-down-outside="preventOutside"
       @escape-key-down="onEscape"
     >
-      <DialogHeader v-if="current.title" class="text-left">
+      <DialogHeader v-if="current.title" class="text-start">
         <DialogTitle>{{ current.title }}</DialogTitle>
       </DialogHeader>
       <DialogTitle v-else class="sr-only">{{ env.translate('Alert.info') }}</DialogTitle>

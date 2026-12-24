@@ -23,6 +23,7 @@ import {
   runOnEvent,
   useData,
   useEnv,
+  scrollEdges,
   useFormApi,
   useOverlay,
   useScope,
@@ -724,6 +725,12 @@ let swipeResizeObserver: ResizeObserver | null = null
 function updateSwipeArrows() {
   const main = swipeMainEl.value
   if (!main) return
+  if (getComputedStyle(main).direction === 'rtl') {
+    const edges = scrollEdges(main, 'rtl')
+    swipeAtStart.value = edges.fromStart <= 1
+    swipeAtEnd.value = edges.fromEnd <= 1
+    return
+  }
   swipeAtStart.value = main.scrollLeft <= 1
   swipeAtEnd.value = main.scrollLeft + main.clientWidth >= main.scrollWidth - 1
 }
@@ -740,6 +747,11 @@ function updateSwipeMetrics() {
 function scrollSwipe(direction: number) {
   const main = swipeMainEl.value
   if (!main) return
+  if (getComputedStyle(main).direction === 'rtl') {
+    main.scrollBy({ left: main.clientWidth * direction * -1, behavior: 'smooth' })
+    setTimeout(updateSwipeArrows, 320)
+    return
+  }
   const target = Math.max(
     0,
     Math.min(main.scrollWidth - main.clientWidth, main.scrollLeft + main.clientWidth * direction),
@@ -753,7 +765,8 @@ function onSwipeWheel(event: WheelEvent) {
   const main = swipeMainEl.value
   if (!main) return
   if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-    main.scrollLeft += event.deltaY
+    const rtl = getComputedStyle(main).direction === 'rtl'
+    main.scrollLeft += event.deltaY * (rtl ? -1 : 1)
     event.preventDefault()
     updateSwipeArrows()
   }

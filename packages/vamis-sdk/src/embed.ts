@@ -7,6 +7,7 @@ import {
   parseSchemaText,
   runActions,
   type ApiObject,
+  type DirectionInput,
   type Payload,
   type PlainObject,
   type RendererConfig,
@@ -14,10 +15,14 @@ import {
 } from 'vamis'
 import type { ActionSchema, ScopedContext } from '@vamis/core'
 
+export type { DirectionInput } from 'vamis'
+
 export type EmbedProps = {
   data?: PlainObject
   context?: PlainObject
   locale?: string
+  /** 书写方向：`ltr` / `rtl`；缺省 `auto` 按 locale 与宿主 DOM 决定。 */
+  direction?: DirectionInput
 }
 
 const THEME_PACKS = new Set(['cxd', 'antd', 'ang', 'dark', 'green', 'amber', 'gold'])
@@ -105,6 +110,7 @@ export function embed(
     schema: normalizeEmbedSchema(schema),
     data: { ...(props?.data || {}) } as PlainObject,
     locale: props?.locale || getDefaultLocale(),
+    direction: props?.direction,
     env: makeEnv(env),
   })
   const rootRef = ref<{ scoped?: ScopedContext } | null>(null)
@@ -119,6 +125,7 @@ export function embed(
             schema: state.schema,
             data: state.data,
             locale: state.locale,
+            direction: state.direction,
             env: state.env,
           }),
         ])
@@ -151,6 +158,7 @@ export function embed(
       assertAlive()
       if (next.data) Object.assign(state.data, next.data)
       if (next.locale !== undefined) state.locale = next.locale
+      if (next.direction !== undefined) state.direction = next.direction
       if (callback) void nextTick(callback)
     },
     updateSchema(nextSchema, nextProps) {
@@ -158,6 +166,7 @@ export function embed(
       state.schema = normalizeEmbedSchema(nextSchema)
       if (nextProps?.data) Object.assign(state.data, nextProps.data)
       if (nextProps?.locale !== undefined) state.locale = nextProps.locale
+      if (nextProps?.direction !== undefined) state.direction = nextProps.direction
     },
     unmount() {
       if (!alive) return

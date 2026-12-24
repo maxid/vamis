@@ -508,7 +508,7 @@ onBeforeUnmount(() => {
               <div
                 v-for="(sub, si) in marqueeWindows[key] || []"
                 :key="si"
-                :style="{ width: `${100 / multipleCount}%`, height: '100%', float: 'left' }"
+                :style="{ width: `${100 / multipleCount}%`, height: '100%', float: 'inline-start' }"
               >
                 <SchemaRenderer
                   v-if="itemSchemaFor(sub)"
@@ -565,7 +565,7 @@ onBeforeUnmount(() => {
             <div
               v-for="(sub, si) in windows[index]"
               :key="si"
-              :style="{ width: `${100 / multipleCount}%`, height: '100%', float: 'left' }"
+              :style="{ width: `${100 / multipleCount}%`, height: '100%', float: 'inline-start' }"
             >
               <SchemaRenderer
                 v-if="itemSchemaFor(sub)"

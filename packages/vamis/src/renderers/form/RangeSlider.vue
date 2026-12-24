@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { VamisIcon } from '@vamis/ui'
-import { SchemaRenderer, useData, type SchemaObject } from '@vamis/core'
+import { SchemaRenderer, useData, useEnv, type SchemaObject } from '@vamis/core'
 
 interface RangePair {
   min: number
@@ -43,6 +43,7 @@ const emit = defineEmits<{
   (e: 'after-change'): void
 }>()
 const data = useData()
+const env = useEnv()
 const trackEl = ref<HTMLElement | null>(null)
 const dragging = ref<'min' | 'max' | 'single' | null>(null)
 const hover = ref<'min' | 'max' | 'single' | null>(null)
@@ -98,7 +99,7 @@ function valueFromPointer(clientX: number): number {
   if (!el) return props.min
   const rect = el.getBoundingClientRect()
   if (!(rect.width > 0)) return props.min
-  const ratio = (clientX - rect.left) / rect.width
+  const ratio = env.direction === 'rtl' ? (rect.right - clientX) / rect.width : (clientX - rect.left) / rect.width
   return props.min + ratio * (props.max - props.min)
 }
 
@@ -184,8 +185,9 @@ function onKeydown(event: KeyboardEvent, type: 'min' | 'max' | 'single') {
   if (props.disabled) return
   const step = props.step > 0 ? props.step : 1
   let delta = 0
-  if (event.key === 'ArrowRight' || event.key === 'ArrowUp') delta = step
-  else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') delta = -step
+  const rtl = env.direction === 'rtl'
+  if (event.key === 'ArrowRight' || event.key === 'ArrowUp') delta = rtl ? -step : step
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') delta = rtl ? step : -step
   else if (event.key === 'Home') delta = props.min - (props.multiple ? internal.pair[type as 'min' | 'max'] : internal.single)
   else if (event.key === 'End') delta = props.max - (props.multiple ? internal.pair[type as 'min' | 'max'] : internal.single)
   else return
@@ -233,11 +235,11 @@ const handles = computed(() => {
 const activeTrackStyle = computed(() => {
   if (props.multiple) {
     return {
-      left: toCssPct(internal.pair.min),
+      insetInlineStart: toCssPct(internal.pair.min),
       width: toCssPct(internal.pair.max) === '0%' ? '0%' : `${Math.max(0, pct(internal.pair.max) - pct(internal.pair.min))}%`,
     }
   }
-  return { left: '0%', width: toCssPct(internal.single) }
+  return { insetInlineStart: '0%', width: toCssPct(internal.single) }
 })
 
 const stepDots = computed<number[]>(() => {
@@ -336,7 +338,7 @@ function placementFor(): string {
             v-for="(dot, i) in stepDots"
             :key="i"
             class="vamis-range-slider__track-dot"
-            :style="{ left: `${dot}%` }"
+            :style="{ insetInlineStart: `${dot}%` }"
           />
         </div>
         <div
@@ -344,7 +346,7 @@ function placementFor(): string {
           :key="handle.type"
           class="vamis-range-slider__handle"
           :class="{ 'is-dragging': dragging === handle.type }"
-          :style="{ left: toCssPct(handle.value), zIndex: dragging === handle.type ? 2 : 1 }"
+          :style="{ insetInlineStart: toCssPct(handle.value), zIndex: dragging === handle.type ? 2 : 1 }"
           role="slider"
           :tabindex="disabled ? -1 : 0"
           :aria-valuemin="min"
@@ -374,7 +376,7 @@ function placementFor(): string {
         <div
           v-for="row in markRows"
           :key="row.key"
-          :style="{ left: row.offset, width: row.width }"
+          :style="{ insetInlineStart: row.offset, width: row.width }"
         >
           <span :style="row.style">
             <SchemaRenderer v-if="row.schema" :schema="row.schema" :extra-data="data" />

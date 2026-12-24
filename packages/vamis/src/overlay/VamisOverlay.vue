@@ -5,6 +5,7 @@ import {
   overlayPosition,
   overlayTooltipSide,
   resolveOverlayContainer,
+  useEnv,
   useOverlayOwner,
   type OverlayContainer,
 } from '@vamis/core'
@@ -23,6 +24,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ outside: []; placed: [] }>()
+const env = useEnv()
 const overlayOwner = useOverlayOwner()
 
 const layerEl = ref<HTMLElement | null>(null)
@@ -56,6 +58,7 @@ function place() {
     height: layer?.offsetHeight,
     placement: props.placement,
     offset: props.offset,
+    rtl: env.direction === 'rtl',
   })
   coords.value = { top: pos.top, left: pos.left }
   activePlacement.value = pos.activePlacement
@@ -136,6 +139,7 @@ onBeforeUnmount(() => {
       v-if="show"
       ref="layerEl"
       class="vamis-overlay"
+      :dir="env.direction"
       :class="[layerClass, ready ? 'is-placed' : '']"
       data-vamis-overlay-layer
       :data-vamis-overlay-owner="overlayOwner || undefined"

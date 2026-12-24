@@ -1039,7 +1039,7 @@ useSortableDrag({
               <SelectTrigger class="vamis-combo-condition-trigger">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent :dir="env.direction">
                 <SelectItem
                   v-for="condition in conditions"
                   :key="String(condition.label)"

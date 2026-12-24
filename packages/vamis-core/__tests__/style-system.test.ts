@@ -176,7 +176,7 @@ describe('style ruler: styles.css', () => {
       /\.vamis-transfer__table-selection \.vamis-select__table \[data-slot="table-head"\][\s\S]*font-size:\s*var\(--fontSizeBase\)/,
     )
     expect(css).toMatch(
-      /\.vamis-transfer__tree-selection[\s\S]*?\.vamis-tree__check\.vamis-checkbox__mark\s*\{[^}]*margin-right:\s*var\(--gap-sm\)/,
+      /\.vamis-transfer__tree-selection[\s\S]*?\.vamis-tree__check\.vamis-checkbox__mark\s*\{[^}]*margin-inline-end:\s*var\(--gap-sm\)/,
     )
     expect(css).toMatch(
       /\.vamis-select__associated-right-label\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/,
@@ -306,7 +306,7 @@ describe('style ruler: table primitive', () => {
       /\.vamis-table__expand-space \{[^}]*width:\s*calc\(var\(--table-expand-btn-w\) \+ var\(--gap-sm\)\)/,
     )
     expect(css).not.toMatch(
-      /\.vamis-input-table__tree-cell > \.vamis-table__expand-space,[^}]*margin-right/,
+      /\.vamis-input-table__tree-cell > \.vamis-table__expand-space,[^}]*margin-inline-end/,
     )
     expect(css).not.toMatch(
       /\.vamis-input-table tr\.is-pending \{\s*background:\s*var\(--table-hover-bg\)/,

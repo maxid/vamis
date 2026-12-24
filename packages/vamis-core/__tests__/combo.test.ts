@@ -28,7 +28,7 @@ describe('combo chrome', () => {
 
   it('keeps the Amis 32×72 add button recipe', () => {
     expect(css).toMatch(
-      /\.vamis-combo \.vamis-combo-add \{[^}]*gap: var\(--gap-xs\)[^}]*padding: var\(--gap-xs\) var\(--gap-base\)/,
+      /\.vamis-combo \.vamis-combo-add \{[^}]*gap: var\(--gap-xs\)[^}]*padding-block: var\(--gap-xs\);[^}]*padding-inline: var\(--gap-base\)/,
     )
     expect(css).toMatch(/\.vamis-combo \.vamis-combo-add svg \{[^}]*width: var\(--icon-size\)/)
   })

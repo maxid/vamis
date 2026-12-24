@@ -39,4 +39,4 @@
 | 3–4 | `ColumnToggler.vue`、`Table2.vue`、`Combo.vue`、`TreeSelect.vue`、`TableHeadSearch.vue`、`SchemaRenderer.vue`、`actions/run.ts`、`utils/options.ts` | 列显示/全选、分页、删除/拖拽 aria、表格搜索/重置/取消、组件诊断/动作错误、选项标签 | P2 |
 | 1–3 | 其余 60+ 文件（`Action.vue`、`Chart.vue`、`DatePart.vue`、`LocationPicker.vue`、`Placeholder.vue`、各 `display/*` 空态等） | 零散错误、占位、aria、图表缺配置提示 | P2/P3，逐组件收口 |
 
-> 说明：`packages/vamis/src/renderers/form/DateRange.vue`、`InputDate.vue`、`Calendar.vue`、`CalendarWheel` 路径、`OverlayHost.vue`、`ConfirmHost.vue`、`Dialog`/`Sheet` 原始语中不再保留本任务优先区的硬编码中文（仅 `DialogCloseButton` / `SheetContent` / `DialogFooter` / `DialogScrollContent` 保留可被覆盖的中文默认 prop，以兼容独立使用 `@vamis/ui` 的场景）。RTL 单独立项，不在本清单或本卡范围内。
+> 说明：`packages/vamis/src/renderers/form/DateRange.vue`、`InputDate.vue`、`Calendar.vue`、`CalendarWheel` 路径、`OverlayHost.vue`、`ConfirmHost.vue`、`Dialog`/`Sheet` 原始语中不再保留本任务优先区的硬编码中文（仅 `DialogCloseButton` / `SheetContent` / `DialogFooter` / `DialogScrollContent` 保留可被覆盖的中文默认 prop，以兼容独立使用 `@vamis/ui` 的场景）。RTL 单独立项已交付（见 [RTL 设计](rtl.md)），不在本清单或本卡范围内。

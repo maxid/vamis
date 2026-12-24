@@ -118,7 +118,7 @@ onBeforeUnmount(() => scoped?.unregister(progressApi as never))
           v-for="(item, i) in thresholds"
           :key="i"
           class="vamis-progress__threshold"
-          :style="{ left: `${item.value}%`, borderColor: item.color }"
+          :style="{ insetInlineStart: `${item.value}%`, borderColor: item.color }"
         >
           <span v-if="showThresholdText" class="vamis-progress__threshold-text">{{ item.value }}%</span>
         </span>

@@ -17,6 +17,7 @@ import {
   spinnerTipPlacement,
   subscribeSpinnerParents,
   useData,
+  useEnv,
   type SchemaObject,
 } from '@vamis/core'
 import { VamisSpinnerMark, VamisIcon } from '@vamis/ui'
@@ -28,6 +29,7 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 const data = useData()
+const env = useEnv()
 const markRef = ref<HTMLElement | null>(null)
 const parentEl = ref<HTMLElement | null>(null)
 const showMarker = ref(true)
@@ -232,8 +234,9 @@ onBeforeUnmount(() => {
     <span v-if="showMarker" ref="markRef" class="vamis-spinner-mark" />
     <Teleport :key="portalDisabled ? 'inline' : 'portal'" :to="portalTo" :disabled="portalDisabled">
       <template v-if="visible">
-        <div v-if="overlay" class="vamis-spinner__overlay" />
+        <div v-if="overlay" class="vamis-spinner__overlay" :dir="env.direction" />
         <div
+          :dir="env.direction"
           class="vamis-spinner vamis-spinner--overlay"
           :class="[placeClass, rootClass]"
         >
@@ -267,9 +270,10 @@ onBeforeUnmount(() => {
     <span v-if="showMarker" ref="markRef" class="vamis-spinner-mark" />
     <Teleport :key="portalDisabled ? 'inline' : 'portal'" :to="portalTo" :disabled="portalDisabled">
       <template v-if="visible">
-        <div v-if="overlay" class="vamis-spinner__overlay" />
+        <div v-if="overlay" class="vamis-spinner__overlay" :dir="env.direction" />
         <div
           data-vamis-spinner
+          :dir="env.direction"
           class="vamis-spinner"
           :class="[placeClass, overlay && 'vamis-spinner--overlay', rootClass]"
         >

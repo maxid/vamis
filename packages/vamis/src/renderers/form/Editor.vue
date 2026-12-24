@@ -320,6 +320,7 @@ watch(fullscreen, async () => {
   >
     <Teleport to="body" :disabled="!fullscreen">
       <div
+        :dir="env.direction"
         class="vamis-monaco relative w-full min-w-0 overflow-visible rounded-md border"
         :data-vamis-overlay-owner="overlayOwner || undefined"
         :class="{

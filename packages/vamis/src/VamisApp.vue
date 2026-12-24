@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { VamisRoot } from '@vamis/core'
+import type { DirectionInput } from '@vamis/core'
 import OverlayHost from './OverlayHost.vue'
 import ConfirmHost from './ConfirmHost.vue'
 import DataTooltipHost from './overlay/DataTooltipHost.vue'
@@ -12,6 +13,7 @@ defineProps<{
   data?: PlainObject
   locale?: string
   translate?: TranslateFn
+  direction?: DirectionInput
   env?: Partial<RendererEnv>
 }>()
 
@@ -24,7 +26,15 @@ defineExpose({
 </script>
 
 <template>
-  <VamisRoot ref="rootRef" :schema="schema" :data="data" :locale="locale" :translate="translate" :env="env">
+  <VamisRoot
+    ref="rootRef"
+    :schema="schema"
+    :data="data"
+    :locale="locale"
+    :translate="translate"
+    :direction="direction"
+    :env="env"
+  >
     <OverlayHost />
     <DataTooltipHost />
     <ConfirmHost />

@@ -42,7 +42,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       <DialogCloseButton
         v-if="showCloseButton"
         :label="props.closeLabel"
-        class="top-4 right-4"
+        class="top-4 end-4"
       />
     </DialogContent>
   </DialogPortal>

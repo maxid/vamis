@@ -237,7 +237,7 @@ function onScroll(event: Event) {
       <div class="vamis-json-node__row is-object">
         <button
           type="button"
-          class="vamis-json-node__toggle inline-flex items-center gap-1 text-left"
+          class="vamis-json-node__toggle inline-flex items-center gap-1 text-start"
           @click="toggleOpen"
         >
           <span class="vamis-json-node__toggle-box" :class="{ 'is-open': open }">

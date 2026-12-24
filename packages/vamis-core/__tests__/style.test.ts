@@ -250,7 +250,7 @@ describe('Amis width helpers', () => {
     expect(css).toContain('.vamis-form-item--horizontal-justify')
     expect(css).toContain('--panel-footer-padding-y: var(--gap-sm)')
     expect(css).toContain('.vamis-form-footer-wrap')
-    expect(css).toContain('margin: 0 -12px 10px')
+    expect(css).toContain('margin-block: 0 10px;\n    margin-inline: -12px;')
     expect(css).toContain('.vamis-select.is-mobile .vamis-select__input')
     expect(css).toContain('.vamis-select__search--sheet')
     expect(css).toContain('--select-group-padding-x: 12px')
@@ -748,7 +748,7 @@ describe('Amis width helpers', () => {
     expect(theme).toContain('.vamis-form-debug .vamis-json-node')
     expect(theme).toContain('.vamis-json-node__toggle-box')
     expect(theme).toContain('--json-rjv-indent: 20px')
-    expect(theme).toContain('padding: 3px 5px 3px var(--json-rjv-indent)')
+    expect(theme).toContain('padding-block: 3px;\n  padding-inline: var(--json-rjv-indent) 5px;')
     expect(theme).toContain('.vamis-json-node__ellipsis')
     expect(theme).toContain('.vamis-json-node__value.is-boolean')
     expect(theme).toContain('.vamis-json-node__value.is-null')
@@ -886,7 +886,7 @@ describe('schemaNodeDisplayClass', () => {
     expect(css).toContain('border-radius: var(--drawer-radius)')
     expect(css).toContain('border-radius: var(--card-radius)')
     expect(css).toContain(
-      'border-radius: var(--table-heading-radius) var(--table-heading-radius) 0 0',
+      'border-start-start-radius: var(--table-heading-radius);\n  border-start-end-radius: var(--table-heading-radius);',
     )
     expect(css).not.toContain('.vamis-page.is-rounded')
     expect(css).not.toContain('.vamis-form-panel.rounded-lg')

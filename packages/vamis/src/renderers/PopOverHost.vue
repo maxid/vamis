@@ -244,6 +244,7 @@ onBeforeUnmount(() => {
     <Teleport v-else-if="localOpen" to="body">
       <div
         class="vamis-popover-fixed"
+        :dir="env.direction"
         :class="`vamis-popover-fixed--${position}`"
         :data-vamis-overlay-owner="overlayOwner || undefined"
         role="dialog"
