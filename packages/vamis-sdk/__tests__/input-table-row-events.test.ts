@@ -86,7 +86,7 @@ describe('InputTable rowClick / deferApi', () => {
     await nextTick()
     expect(toastBodies()).toHaveLength(1)
 
-    host.querySelector('.vamis-input-table-add-row')?.click()
+    ;(host.querySelector('.vamis-input-table-add-row') as HTMLElement | null)?.click()
     await nextTick()
     expect(toastBodies()).toHaveLength(1)
   })

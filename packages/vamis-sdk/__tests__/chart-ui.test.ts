@@ -444,7 +444,7 @@ describe('Chart parity (Amis 6.13.0 Chart.tsx)', () => {
 
   it('supports setValue/reload/highlight-style component actions against chart local data', async () => {
     let apiLine = [1, 2, 3]
-    const fetcher = vi.fn(async () => ({ status: 0, data: { line: apiLine } }))
+    const fetcher = vi.fn(async (_api?: unknown, _data?: { xAxis?: unknown }) => ({ status: 0, data: { line: apiLine } }))
     const { scoped } = mount(
       {
         type: 'chart',

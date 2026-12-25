@@ -51,7 +51,7 @@ pnpm compare      # 对照 + 文档 schema 收割；用例按 Amis 侧栏 文档
                   # `--mobile` / `pnpm compare:mobile` 按 375px 跑 Amis 窄屏表单
 pnpm sdk:build    # 打 JS SDK：packages/vamis-sdk/dist/sdk.js
 pnpm build        # SDK + playground 生产构建（GitHub Pages：VITE_BASE=/<repo>/）
-pnpm typecheck    # vue-tsc --noEmit；必须 0 错误，CI 门禁
+pnpm typecheck    # 全仓 vue-tsc --noEmit（包、测试、playground、website）；必须 0 错误，CI 门禁
 pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 ../amis）
 pnpm preview:size # 文档移动预览首屏静态载荷预算门禁（pnpm build 末尾自动跑）
 pnpm registry:gen # 改 register.ts / extras/*.ts 后同步按需注册生成文件（pnpm test 校验）
@@ -69,7 +69,7 @@ pnpm registry:gen # 改 register.ts / extras/*.ts 后同步按需注册生成文
 - 对照是**批次档**，不是每刀必跑：`compare-cases.js` 是 `/sdk/compare.html` 的生成运行资产，不进 git。该 type 告一段落、冲 80%、或改了探针能扫到的静态 schema / 全局 token 才 `pnpm sdk:build` + `pnpm compare --page <type>`；窄屏再 `--mobile`。单刀交互 / 盒模型以双站验图为准。规则：`.cursor/rules/compare.mdc`。
 - 组件同步按复杂度串行分批：轻 2–3、中 2、重（`action` 行为枢纽、`table` / `table2` / `crud` / `form` / `chart`）1 个切片。对照跟 type 告一段落 / 冲 80%，不要每刀对照。口径见 `.cursor/rules/component.mdc`「串行分批」。依赖顺序按解锁分 U + 综合分，见组件 TODO「依赖与优先级」。
 - 图标对齐 Amis：`icon` 落到 `<i>` / `<img>` / SVG，字形走 Font Awesome（打进 `sdk.css`），不要用 CSS mask 画 `fa-*`。规则：`.cursor/rules/style.mdc`「图标」。
-- **`pnpm typecheck` 必须保持 0。** 改 TS / Vue / playground 收工前再跑；非 0 不许声称完成、不许合入。规则：`.cursor/rules/typecheck.mdc`。
+- **`pnpm typecheck` 必须保持 0。** 检查覆盖 `packages/` 源码与测试、`playground/`、`website/.vitepress`。改 TS / Vue / 测试 / playground 收工前再跑；非 0 不许声称完成、不许合入。规则：`.cursor/rules/typecheck.mdc`。
 - Mock / schema / 用户可见示例文案用 Vamis 品牌，不要出现 Amis 自称、`fex` 或 `amis.example` 假主机；守卫覆盖 Playground、公式手册、website 正文与宿主全局名。入站 `/api/amis-mock/` 别名、兼容 type / 事件和真 CDN 图床可留。规则：`.cursor/rules/site.mdc`「Mock API 品牌」。
 - 宿主 API / env / 全局变量 / URL 开关与函数签名默认用 Vamis 品牌（如 `enableVamisDebug`、`vamisDebug=1`）；Amis schema 兼容字段不改名。规则：`.cursor/rules/site.mdc`「宿主 API 品牌」。
 - 站点 / 样式 / 组件 / 对照约定见项目规则：`.cursor/rules/site.mdc`、`style.mdc`、`component.mdc`、`compare.mdc`。Amis 对照仓位置与查阅见 `amis-lookup.mdc`。可见 UI 必须用 Amis 对应页截图或录像自检，见 `amis-visual-verify.mdc`。包分工见 `packages.mdc`。日期/日历复用链与浮层 z-index 见 `reuse-overlay.mdc`。收工按三档，见 `update-progress.mdc`。可复用根因才写 `lessons.mdc`，不要每刀流水账。

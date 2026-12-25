@@ -130,7 +130,7 @@ describe('Nav interactions', () => {
   it('loads deferred children once and reports loaded', async () => {
     let resolveFetch!: (value: unknown) => void
     const fetcher = vi.fn(
-      () =>
+      (_api?: { url?: string }) =>
         new Promise((resolve) => {
           resolveFetch = resolve
         }),
@@ -211,7 +211,7 @@ describe('Nav interactions', () => {
     await nextTick()
     expect(navLabels(host)).toEqual(['分组 A', '分组 B'])
 
-    const nav = scoped.getComponentById('asideNav')
+    const nav = scoped.getComponentById('asideNav') as { doAction?: (action: unknown) => unknown } | undefined
     expect(nav?.doAction).toBeTruthy()
 
     await nav?.doAction?.({ actionType: 'updateItems', args: { value: '分组 A' } })
@@ -288,7 +288,7 @@ describe('Nav interactions', () => {
     expect(navLabels(host)).toEqual(['', 'D'])
     expect(notify).not.toHaveBeenCalled()
 
-    const nav = scoped.getComponentById('navCol')
+    const nav = scoped.getComponentById('navCol') as { doAction?: (action: unknown) => unknown } | undefined
     await nav?.doAction?.({ actionType: 'collapse', args: { value: false } })
     await vi.waitFor(() =>
       expect(notify.mock.calls.map((call) => call[1])).toContain('折叠:false'),

@@ -3,7 +3,24 @@ import { createVamisEvent, eventEvalData, runAction, runActions, runOnEvent, wit
 import type { ActionContext } from '../src/actions/run'
 import { ScopedContext } from '../src/scoped'
 import { resetStatusStore, statusDisabledOf, statusStaticOf, statusVisibleOf } from '../src/status-store'
-import { createOverlay } from '../src/overlay'
+import { createOverlay, type OverlayApi } from '../src/overlay'
+import { makeTranslator } from '../src/locale'
+
+function overlayStub(partial: Partial<OverlayApi> & Pick<OverlayApi, 'state'>): OverlayApi {
+  return {
+    openDialog: vi.fn(async (): Promise<Record<string, unknown> | false> => false),
+    openDrawer: vi.fn(async (): Promise<Record<string, unknown> | false> => false),
+    closeDialog: vi.fn(),
+    closeDrawer: vi.fn(),
+    closeById: vi.fn(),
+    close: vi.fn(),
+    setValue: vi.fn(),
+    registerDialogForm: vi.fn(),
+    unregisterDialogForm: vi.fn(),
+    submitDialogForm: vi.fn(async () => false),
+    ...partial,
+  }
+}
 
 function ctx(partial: Partial<ActionContext> = {}): ActionContext {
   return {
@@ -13,6 +30,7 @@ function ctx(partial: Partial<ActionContext> = {}): ActionContext {
       jumpTo: vi.fn(),
       alert: vi.fn(),
       confirm: vi.fn(async () => true),
+      translate: makeTranslator(),
     },
     data: { name: 'Ada' },
     ...partial,
@@ -238,6 +256,7 @@ describe('onEvent actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
     })
     await runAction({ actionType: 'ajax', api: '/api/mock2/form/saveForm' }, context)
@@ -247,15 +266,15 @@ describe('onEvent actions', () => {
   it('opens dialog overlay from onEvent click', async () => {
     const openDialog = vi.fn()
     const context = ctx({
-      overlay: {
-        state: { dialog: null, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: null, drawer: null, data: {}, seq: 0 },
         openDialog,
         openDrawer: vi.fn(),
         closeDialog: vi.fn(),
         closeDrawer: vi.fn(),
         closeById: vi.fn(),
         close: vi.fn(),
-      },
+      }),
     })
     await runOnEvent(
       {
@@ -280,16 +299,17 @@ describe('onEvent actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm,
+        translate: makeTranslator(),
       },
-      overlay: {
-        state: { dialog: { title: 'X' }, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: { title: 'X' }, drawer: null, data: {}, seq: 0 },
         openDialog: vi.fn(),
         openDrawer: vi.fn(),
         closeDialog,
         closeDrawer: vi.fn(),
         closeById: vi.fn(),
         close: vi.fn(),
-      },
+      }),
     })
     await runAction({ actionType: 'confirm' }, context)
     expect(closeDialog).toHaveBeenCalled()
@@ -300,8 +320,8 @@ describe('onEvent actions', () => {
     const closeDialog = vi.fn()
     const submitDialogForm = vi.fn(async () => true)
     const context = ctx({
-      overlay: {
-        state: { dialog: { title: '编辑选项' }, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: { title: '编辑选项' }, drawer: null, data: {}, seq: 0 },
         openDialog: vi.fn(),
         openDrawer: vi.fn(),
         closeDialog,
@@ -309,7 +329,7 @@ describe('onEvent actions', () => {
         closeById: vi.fn(),
         close: vi.fn(),
         submitDialogForm,
-      },
+      }),
     })
     await runAction({ actionType: 'confirm' }, context)
     expect(submitDialogForm).toHaveBeenCalled()
@@ -327,6 +347,7 @@ describe('onEvent actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
       event: createVamisEvent('click', {}),
     })
@@ -347,15 +368,15 @@ describe('onEvent actions', () => {
 
   it('does not close after feedback when form closeOnSubmit is false', async () => {
     const closeDialog = vi.fn()
-    const openDialog = vi.fn(async () => true as const)
+    const openDialog = vi.fn(async () => ({}) as Record<string, unknown>)
     const submitDialogFormResult = vi.fn(async () => ({
       found: true,
       ok: true,
       closeOnSubmit: false,
     }))
     const context = ctx({
-      overlay: {
-        state: { dialog: { title: '编辑' }, drawer: null, data: { name: 'Ada' } },
+      overlay: overlayStub({
+        state: { dialog: { title: '编辑' }, drawer: null, data: { name: 'Ada' }, seq: 0 },
         openDialog,
         openDrawer: vi.fn(),
         closeDialog,
@@ -363,7 +384,7 @@ describe('onEvent actions', () => {
         closeById: vi.fn(),
         close: vi.fn(),
         submitDialogFormResult,
-      },
+      }),
     })
     await runAction({ actionType: 'confirm', feedback: { body: '已保存' } }, context)
     expect(submitDialogFormResult).toHaveBeenCalledWith(false)
@@ -375,8 +396,8 @@ describe('onEvent actions', () => {
     const closeDialog = vi.fn()
     const submitDialogFormResult = vi.fn(async () => ({ found: true, ok: true }))
     const context = ctx({
-      overlay: {
-        state: { dialog: { title: '编辑' }, drawer: null, data: { name: 'Ada' } },
+      overlay: overlayStub({
+        state: { dialog: { title: '编辑' }, drawer: null, data: { name: 'Ada' }, seq: 0 },
         openDialog: vi.fn(),
         openDrawer: vi.fn(),
         closeDialog,
@@ -384,7 +405,7 @@ describe('onEvent actions', () => {
         closeById: vi.fn(),
         close: vi.fn(),
         submitDialogFormResult,
-      },
+      }),
     })
     await runAction({ actionType: 'confirm', close: false }, context)
     expect(submitDialogFormResult).toHaveBeenCalledWith(false)
@@ -419,15 +440,15 @@ describe('onEvent actions', () => {
     const openDialog = vi.fn(async () => false as const)
     const context = ctx({
       event,
-      overlay: {
-        state: { dialog: null, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: null, drawer: null, data: {}, seq: 0 },
         openDialog,
         openDrawer: vi.fn(),
         closeDialog: vi.fn(),
         closeDrawer: vi.fn(),
         closeById: vi.fn(),
         close: vi.fn(),
-      },
+      }),
     })
     await runActions([
       {
@@ -458,9 +479,10 @@ describe('onEvent actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
-      overlay: {
-        state: { dialog: { title: '提交' }, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: { title: '提交' }, drawer: null, data: {}, seq: 0 },
         openDialog: vi.fn(),
         openDrawer: vi.fn(),
         closeDialog: vi.fn(),
@@ -469,7 +491,7 @@ describe('onEvent actions', () => {
         close: vi.fn(),
         getActiveDialogKey: () => 7,
         setDialogStatus,
-      },
+      }),
       loading: { begin },
     })
     const pending = runAction({ actionType: 'ajax', api: '/api/mock2/form/saveForm' }, context)
@@ -651,18 +673,18 @@ describe('onEvent actions', () => {
 
   it('custom confirmDialog waits for overlay result', async () => {
     const event = createVamisEvent('click')
-    const openDialog = vi.fn(async () => false)
+    const openDialog = vi.fn(async (): Promise<Record<string, unknown> | false> => false)
     const context = ctx({
       event,
-      overlay: {
-        state: { dialog: null, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: null, drawer: null, data: {}, seq: 0 },
         openDialog,
         openDrawer: vi.fn(),
         closeDialog: vi.fn(),
         closeDrawer: vi.fn(),
         closeById: vi.fn(),
         close: vi.fn(),
-      },
+      }),
     })
     await runActions(
       [
@@ -761,15 +783,15 @@ describe('onEvent actions', () => {
   it('ajax redirects and opens feedback after success', async () => {
     const openDialog = vi.fn()
     const context = ctx({
-      overlay: {
-        state: { dialog: null, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: null, drawer: null, data: {}, seq: 0 },
         openDialog,
         openDrawer: vi.fn(),
         closeDialog: vi.fn(),
         closeDrawer: vi.fn(),
         closeById: vi.fn(),
         close: vi.fn(),
-      },
+      }),
     })
     await runAction(
       {
@@ -853,6 +875,7 @@ describe('onEvent actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
     })
     await runAction({ actionType: 'download', api: '/api/download', downloadFileName: 'out.pdf' }, context)
@@ -899,6 +922,7 @@ describe('onEvent actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
     })
     await runActions(
@@ -925,15 +949,15 @@ describe('onEvent actions', () => {
     )
     const context = ctx({
       event,
-      overlay: {
-        state: { dialog: null, drawer: null, data: {} },
+      overlay: overlayStub({
+        state: { dialog: null, drawer: null, data: {}, seq: 0 },
         openDialog: vi.fn(),
         openDrawer,
         closeDialog: vi.fn(),
         closeDrawer: vi.fn(),
         closeById: vi.fn(),
         close: vi.fn(),
-      },
+      }),
     })
     const pending = runAction(
       { actionType: 'drawer', waitForAction: true, drawer: { title: '右' } },

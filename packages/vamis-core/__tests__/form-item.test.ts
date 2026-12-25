@@ -366,7 +366,7 @@ describe('syncInheritedParentData', () => {
 
 describe('applyFormItemDefaults', () => {
   it('prefers value expressions, then name mapping, then plain value', () => {
-    const data = { item1: 'hello world!', item2: 'hello amis!', item3: 'hello amis-editor!' }
+    const data: Record<string, unknown> = { item1: 'hello world!', item2: 'hello amis!', item3: 'hello amis-editor!' }
     applyFormItemDefaults(
       [
         { name: 'test1', value: '123' },

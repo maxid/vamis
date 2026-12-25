@@ -18,6 +18,7 @@ import {
   tabsResolveActiveKey,
   tabsUseAutoOverflow,
   tabsVisitedKeys,
+  type TabItem,
 } from '../src/utils/tabs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -133,7 +134,7 @@ describe('tabs', () => {
     expect(tabUnmountOnExit({}, true)).toBe(true)
     expect(tabUnmountOnExit({}, false)).toBe(false)
 
-    const keyOf = (tab: { hash?: string }, index: number) => tab.hash ?? String(index)
+    const keyOf = (tab: TabItem, index: number) => (typeof tab.hash === 'string' ? tab.hash : String(index))
     const tabs = [{ hash: 'a' }, { hash: 'b', reload: true }, { hash: 'c' }]
     // mountOnEnter=true 初始只挂激活项（与 React Transition 初始 UNMOUNTED 一致）
     expect([...tabsVisitedKeys(tabs, 'a', keyOf, new Set(), { mountOnEnter: true, initial: true })]).toEqual(['a'])

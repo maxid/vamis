@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { defaultFetcher, isEffectiveApi, normalizeApi, normalizePayload, requestApi, apiTrackKey, isApiOutdated } from '../src/utils/api'
 import type { RendererEnv } from '../src/types'
+import { makeTranslator } from '../src/locale'
 
 function env(fetcher: RendererEnv['fetcher'], extra: Partial<RendererEnv> = {}): RendererEnv {
   return {
@@ -9,6 +10,7 @@ function env(fetcher: RendererEnv['fetcher'], extra: Partial<RendererEnv> = {}):
     jumpTo: vi.fn(),
     alert: vi.fn(),
     confirm: vi.fn(async () => true),
+    translate: makeTranslator(),
     ...extra,
   }
 }
@@ -162,18 +164,18 @@ describe('requestApi', () => {
         data: { schemaType: 'crud', __scoped: scoped, __env: { x: 1 } },
       },
     )
-    expect(fetcher.mock.calls[0][1]).toEqual({ schemaType: 'crud' })
-    expect(fetcher.mock.calls[0][1]).not.toHaveProperty('__scoped')
+    expect(fetcher.mock.calls[0]?.[1]).toEqual({ schemaType: 'crud' })
+    expect(fetcher.mock.calls[0]?.[1]).not.toHaveProperty('__scoped')
   })
 
   it('emptyDataIfUnset keeps ajax POST from sending the data domain', async () => {
-    const fetcher = vi.fn(async () => ({ status: 0, msg: 'ok', data: {} }))
+    const fetcher = vi.fn<RendererEnv['fetcher']>(async () => ({ status: 0, msg: 'ok', data: {} }))
     await requestApi(
       { method: 'post', url: '/api/mock2/form/saveForm' },
       { env: env(fetcher), data: { name: 'Ada' } },
       { autoAppend: true, emptyDataIfUnset: true },
     )
-    expect(fetcher.mock.calls[0][0].data).toEqual({})
+    expect(fetcher.mock.calls[0]?.[0].data).toEqual({})
   })
 
   it('maps responseData with & flatten', async () => {
@@ -366,14 +368,14 @@ describe('isApiOutdated', () => {
 
 describe('qsOptions', () => {
   it('serializes form arrays and nested objects with the selected array format', async () => {
-    const fetch = vi.fn(async () => ({ json: async () => ({ status: 0, data: {} }) }))
+    const fetch = vi.fn(async (_url: string, _options?: { body?: string }) => ({ json: async () => ({ status: 0, data: {} }) }))
     vi.stubGlobal('fetch', fetch)
     try {
       await defaultFetcher({
         url: '/api/form', method: 'post', dataType: 'form',
         data: { tags: ['a', 'b'], nested: { value: '中文' } }, qsOptions: { arrayFormat: 'repeat' },
       })
-      expect(fetch.mock.calls[0][1].body).toBe('tags=a&tags=b&nested%5Bvalue%5D=%E4%B8%AD%E6%96%87')
+      expect(fetch.mock.calls[0]?.[1]?.body).toBe('tags=a&tags=b&nested%5Bvalue%5D=%E4%B8%AD%E6%96%87')
     } finally {
       vi.unstubAllGlobals()
     }
@@ -402,7 +404,7 @@ describe('qsOptions', () => {
   it('JSON body strips __scoped so circular scoped graphs do not throw', async () => {
     const scoped: Record<string, unknown> = {}
     scoped.parent = scoped
-    const fetch = vi.fn(async () => ({ json: async () => ({ status: 0, data: {} }) }))
+    const fetch = vi.fn(async (_url: string, _options?: { body?: string }) => ({ json: async () => ({ status: 0, data: {} }) }))
     vi.stubGlobal('fetch', fetch)
     try {
       await expect(
@@ -411,7 +413,7 @@ describe('qsOptions', () => {
           { schemaType: 'crud', __scoped: scoped },
         ),
       ).resolves.toMatchObject({ ok: true })
-      expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ schemaType: 'crud' })
+      expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toEqual({ schemaType: 'crud' })
     } finally {
       vi.unstubAllGlobals()
     }

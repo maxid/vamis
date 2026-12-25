@@ -2395,7 +2395,7 @@ describe('Select option mutation events', () => {
   it('defers only the clicked Select chained parent', async () => {
     let resolveFetch!: (value: unknown) => void
     const fetcher = vi.fn(
-      () =>
+      (_api?: unknown, _data?: { label?: string; value?: string }) =>
         new Promise((resolve) => {
           resolveFetch = resolve
         }),
@@ -3508,7 +3508,7 @@ describe('Select option mutation events', () => {
   it('defers Select tree nodes and emits deferLoadFinished once', async () => {
     let resolveFetch!: (value: unknown) => void
     const fetcher = vi.fn(
-      () =>
+      (_api?: unknown, _data?: { label?: string; value?: string }) =>
         new Promise((resolve) => {
           resolveFetch = resolve
         }),
@@ -3669,10 +3669,10 @@ describe('Select option mutation events', () => {
     expect(list).toBeTruthy()
     expect(list?.contains(create as Node)).toBe(false)
     expect(
-      search?.compareDocumentPosition(create as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      (search?.compareDocumentPosition(create as Node) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(
-      create?.compareDocumentPosition(list as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      (create?.compareDocumentPosition(list as Node) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 
@@ -3713,7 +3713,7 @@ describe('Select option mutation events', () => {
     expect(list).toBeTruthy()
     expect(list?.contains(create as Node)).toBe(false)
     expect(
-      create?.compareDocumentPosition(list as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      (create?.compareDocumentPosition(list as Node) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 

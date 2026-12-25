@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
+import { registerRenderer, type SchemaCollection, type SchemaObject } from '@maxid-open/vamis-core'
 import { EditorManager } from './manager'
 import { BasePlugin, type BaseEventContext, type ToolbarItem } from './plugin'
 
@@ -37,6 +37,11 @@ function createManager(config: ConstructorParameters<typeof EditorManager>[0] = 
 
 function child(manager: EditorManager) {
   return manager.activeNode?.children[0] || manager.getNodeByPath('body.0')!
+}
+
+function schemaItems(body: SchemaCollection | undefined): SchemaObject[] {
+  if (!Array.isArray(body)) throw new Error('expected schema array')
+  return body.filter((item): item is SchemaObject => Boolean(item) && typeof item === 'object')
 }
 
 describe('EditorManager', () => {
@@ -139,13 +144,13 @@ describe('EditorManager', () => {
 
     manager.setActiveId(duplicate!.id)
     expect(manager.moveUp()).toBe(true)
-    expect(manager.value.body[0].target).toBe('world')
+    expect(schemaItems(manager.value.body)[0]?.target).toBe('world')
 
     const afterReplace = vi.fn()
     const replacing = createManager({ afterReplace })
     const replacingNode = child(replacing)
     expect(replacing.replaceChild(replacingNode.id, { type: 'my-renderer', target: 'replacement' })).toBe(true)
-    expect(replacing.value.body[0].target).toBe('replacement')
+    expect(schemaItems(replacing.value.body)[0]?.target).toBe('replacement')
     expect(afterReplace).toHaveBeenCalledOnce()
 
     const protectedManager = createManager({ beforeDelete: () => false })
@@ -185,7 +190,7 @@ describe('EditorManager', () => {
     manager.addElem(renderer)
     expect(manager.state.scaffoldRequest?.form.title).toBe('创建组件')
     manager.completeScaffold({ target: 'value' })
-    expect(manager.value.body[0].target).toBe('custom-value')
+    expect(schemaItems(manager.value.body)[0]?.target).toBe('custom-value')
   })
 
   it('filters private fields and supports external undo handlers through config', () => {
@@ -195,8 +200,8 @@ describe('EditorManager', () => {
       isHiddenProps: (key) => key === 'secret',
     })
     manager.updateField(child(manager).id, 'secret', 'hidden')
-    expect(manager.value.body[0].secret).toBeUndefined()
-    expect(manager.value.body[0].target).toBe('world')
+    expect(schemaItems(manager.value.body)[0]?.secret).toBeUndefined()
+    expect(schemaItems(manager.value.body)[0]?.target).toBe('world')
     manager.undo()
     expect(onUndo).toHaveBeenCalledOnce()
   })

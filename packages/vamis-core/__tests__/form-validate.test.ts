@@ -18,7 +18,7 @@ describe('schema validate helpers', () => {
   })
 
   it('keeps real functions even when untrusted', () => {
-    const fn = compileSchemaValidate((_values, value) => (value === 1 ? 'bad' : true), false)
+    const fn = compileSchemaValidate((_values: unknown, value: unknown) => (value === 1 ? 'bad' : true), false)
     expect(fn).toEqual(expect.any(Function))
   })
 
@@ -33,7 +33,7 @@ describe('schema validate helpers', () => {
   })
 
   it('awaits a Promise-returning validate function', async () => {
-    const fn = compileSchemaValidate(async (_values, value) => {
+    const fn = compileSchemaValidate(async (_values: unknown, value: unknown) => {
       await Promise.resolve()
       return value === 'ok' ? true : '异步失败'
     }, false)

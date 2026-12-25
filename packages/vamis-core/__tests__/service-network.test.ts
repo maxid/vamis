@@ -4,6 +4,7 @@ import { normalizeApi, requestApi, defaultFetcher } from '../src/utils/api'
 import { normalizeServiceWsApi } from '../src/utils/service'
 import type { RendererEnv } from '../src/types'
 import { handleMockApi, isMockFile } from '../../../playground/src/mock/handler'
+import { makeTranslator } from '../src/locale'
 
 function env(fetcher: RendererEnv['fetcher'], extra: Partial<RendererEnv> = {}): RendererEnv {
   return {
@@ -12,8 +13,14 @@ function env(fetcher: RendererEnv['fetcher'], extra: Partial<RendererEnv> = {}):
     jumpTo: vi.fn(),
     alert: vi.fn(),
     confirm: vi.fn(async () => true),
+    translate: makeTranslator(),
     ...extra,
   }
+}
+
+type FakeHead = {
+  appendChild(script: FakeScript): FakeScript
+  removeChild(script: FakeScript): FakeScript
 }
 
 type FakeScript = {
@@ -155,7 +162,7 @@ describe('jsonp / js schemaApi pipeline', () => {
   })
 
   it('runs trusted js: source returned by fetcher and exposes api', async () => {
-    const fetcher = vi.fn(async () => `return { type: 'button', label: '按钮修改', url: api.url }`)
+    const fetcher = vi.fn<RendererEnv['fetcher']>(async () => `return { type: 'button', label: '按钮修改', url: api.url }`)
     const result = await requestApi('js:/api/mock2/service/jsschema', {
       env: env(fetcher, { trusted: true }),
       data: {},

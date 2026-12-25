@@ -3,6 +3,7 @@ import { createVamisEvent, eventEvalData, hideEventFields } from '../src/actions
 import { runActions, runOnEvent } from '../src/actions/run'
 import type { ActionContext } from '../src/actions/run'
 import { createScope } from '../src/scope'
+import { makeTranslator } from '../src/locale'
 
 function ctx(partial: Partial<ActionContext> = {}): ActionContext {
   return {
@@ -12,6 +13,7 @@ function ctx(partial: Partial<ActionContext> = {}): ActionContext {
       jumpTo: vi.fn(),
       alert: vi.fn(),
       confirm: vi.fn(async () => true),
+      translate: makeTranslator(),
     },
     data: { name: 'Ada' },
     ...partial,

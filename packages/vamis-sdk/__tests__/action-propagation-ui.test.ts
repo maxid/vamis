@@ -82,7 +82,7 @@ describe('shared action host propagation', () => {
       { items: [{ id: 1, name: 'Ada' }] },
     )
     await flush()
-    hidden.host.querySelector('tbody tr')!.click()
+    ;(hidden.host.querySelector('tbody tr') as HTMLElement).click()
     await flush()
     expect(messages(notify).some(([, msg]) => msg === 'hidden')).toBe(false)
   })
@@ -108,7 +108,7 @@ describe('shared action host propagation', () => {
       { items: [{ id: 1, name: 'Ada' }] },
     )
     await flush()
-    host.querySelector('tbody tr')!.click()
+    ;(host.querySelector('tbody tr') as HTMLElement).click()
     await waitFor(() => messages(notify).some(([, msg]) => msg === 'row-click:Ada'))
     await flush()
     expect(messages(notify).some(([, msg]) => msg === 'item-action')).toBe(false)
@@ -230,7 +230,7 @@ describe('shared action host propagation', () => {
       { items: [{ id: 1, name: 'Ada' }] },
     )
     await flush()
-    prevented.host.querySelector('tbody tr')!.click()
+    ;(prevented.host.querySelector('tbody tr') as HTMLElement).click()
     await waitFor(() => messages(notify).some(([, msg]) => msg === 'row-click:Ada'))
     await flush()
     expect(messages(notify).some(([, msg]) => msg === 'item-action')).toBe(false)
@@ -353,7 +353,7 @@ describe('shared action host propagation', () => {
       { items: [{ id: 1, name: 'Ada' }] },
     )
     await flush()
-    host.querySelector('tbody tr')!.click()
+    ;(host.querySelector('tbody tr') as HTMLElement).click()
     await waitFor(() =>
       [...document.querySelectorAll('[role="dialog"]')].some((el) =>
         (el.textContent || '').includes('已保存 Ada'),

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createVamisEvent, runAction, type ActionContext } from '../src/actions/run'
 import { runHostAction, runSchemaOnClick } from '../src/actions/host'
 import { notifyActionMessage, resolveActionMessage } from '../src/utils/api'
+import { makeTranslator } from '../src/locale'
 
 function ctx(partial: Partial<ActionContext> = {}): ActionContext {
   return {
@@ -11,6 +12,7 @@ function ctx(partial: Partial<ActionContext> = {}): ActionContext {
       jumpTo: vi.fn(),
       alert: vi.fn(),
       confirm: vi.fn(async () => true),
+      translate: makeTranslator(),
     } as ActionContext['env'],
     data: { name: 'Ada', show: true },
     ...partial,

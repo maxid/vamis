@@ -59,12 +59,12 @@ describe('CRUD / Table column width & align', () => {
 
     const th = Array.from(host.querySelectorAll('th')).find((el) => el.textContent?.includes('编号列'))
     expect(th).toBeDefined()
-    expect(th!.style.width).toBe('210px')
-    expect(th!.style.textAlign).toBe('right')
+    expect((th as HTMLElement).style.width).toBe('210px')
+    expect((th as HTMLElement).style.textAlign).toBe('right')
 
     const tds = host.querySelectorAll('tbody td')
     expect(tds.length).toBeGreaterThan(0)
-    expect(tds[0].style.textAlign).toBe('right')
+    expect((tds[0] as HTMLElement).style.textAlign).toBe('right')
   })
 
   it('applies normalized string width and align on Table head', async () => {
@@ -78,7 +78,7 @@ describe('CRUD / Table column width & align', () => {
 
     const th = Array.from(host.querySelectorAll('th')).find((el) => el.textContent?.includes('编号列'))
     expect(th).toBeDefined()
-    expect(th!.style.width).toBe('210px')
-    expect(th!.style.textAlign).toBe('right')
+    expect((th as HTMLElement).style.width).toBe('210px')
+    expect((th as HTMLElement).style.textAlign).toBe('right')
   })
 })

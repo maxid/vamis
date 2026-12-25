@@ -29,7 +29,7 @@ describe('custom hooks', () => {
       true,
     )
     const onChange = vi.fn()
-    const props = { env: { trusted: true } }
+    const props = { env: { trusted: true, notify: vi.fn() } }
     expect((mount.fn as any)('dom', 'value', onChange, props)).toEqual({
       dom: 'dom',
       value: 'value',
@@ -111,7 +111,7 @@ describe('cloneCustomData', () => {
     expect(copy.self).toBe(copy)
     expect(copy.fn).toBe(fn)
     expect(copy.map).not.toBe(cyclic.map)
-    expect(copy.map.get('k')).not.toBe((cyclic.map as Map<string, unknown>).get('k'))
+    expect(copy.map instanceof Map ? copy.map.get('k') : undefined).not.toBe((cyclic.map as Map<string, unknown>).get('k'))
     expect(copy.set).not.toBe(cyclic.set)
   })
 })

@@ -8,6 +8,7 @@ import {
   crudApplyColumnFilters,
   crudApplyFilters,
   crudMatchSorter,
+  type CrudMatchFuncOptions,
   crudQuickSaveData,
   crudQuickSaveItemData,
   crudRowDiff,
@@ -80,7 +81,7 @@ describe('crud', () => {
     const watched = (
       items: any[],
       itemsRaw: any[],
-      opts: typeof options,
+      opts: CrudMatchFuncOptions,
     ) => {
       seen.push({ items, raw: itemsRaw })
       expect(opts.query).toBe(options.query)

@@ -3,6 +3,7 @@
 declare module 'sortablejs' {
   export interface SortableEvent {
     item: HTMLElement
+    from?: HTMLElement
     to: HTMLElement
     oldIndex?: number
     newIndex?: number
@@ -18,7 +19,9 @@ declare module 'sortablejs' {
   }
   export default class Sortable {
     constructor(el: HTMLElement, options?: SortableOptions)
+    options: SortableOptions
     destroy(): void
+    static get(el: HTMLElement): Sortable | undefined
   }
 }
 

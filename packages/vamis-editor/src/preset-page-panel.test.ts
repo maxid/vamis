@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { evalExpression, registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
+import { evalExpression, registerRenderer, type SchemaCollection, type SchemaObject } from '@maxid-open/vamis-core'
 import { PagePlugin } from './builtins'
 import { EditorManager } from './manager'
 import type { ContextMenuEntry, ContextMenuItem } from './plugin'
@@ -14,6 +14,11 @@ function pageGroups(manager: EditorManager): Record<string, SchemaObject[]> {
   const propertyTab = tabs.find((tab) => tab.title === '属性')!
   const groups = propertyTab.body as SchemaObject[]
   return Object.fromEntries(groups.map((item) => [String(item.title), item.body as SchemaObject[]]))
+}
+
+function schemaItems(body: SchemaCollection | undefined): SchemaObject[] {
+  if (!Array.isArray(body)) throw new Error('expected schema array')
+  return body.filter((item): item is SchemaObject => Boolean(item) && typeof item === 'object')
 }
 
 function byName(items: SchemaObject[], name: string): SchemaObject {
@@ -262,7 +267,7 @@ describe('sub renderer picker requests and context menus', () => {
     expect(clear.label).toBe('清空容器')
     expect(clear.disabled).toBe(false)
     clear.onSelect?.()
-    expect((manager.value.body[0] as SchemaObject).body).toEqual([])
+    expect(schemaItems(manager.value.body)[0]?.body).toEqual([])
 
     manager.openContextMenu(containerNode.id, '', { x: 10, y: 10 })
     expect(menuItem(manager.state.contextMenu!.menus, 'clear').disabled).toBe(true)

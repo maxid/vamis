@@ -1,5 +1,6 @@
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ApiObject } from '@maxid-open/vamis-core'
 import { embed } from '../src/embed'
 import '@maxid-open/vamis'
 
@@ -104,7 +105,7 @@ describe('Custom lifecycle JS', () => {
       unmount: any[]
     } = { mount: [], update: [], unmount: [] }
     const notify = vi.fn()
-    const fetcher = vi.fn(async () => ({ status: 0, data: {} }))
+    const fetcher = vi.fn(async (_api: ApiObject) => ({ status: 0, data: {} }))
 
     const onMount = vi.fn((dom: HTMLElement, value: unknown, onChange: any, props: any) => {
       calls.mount.push({ dom, value, onChange, props })
@@ -177,9 +178,9 @@ describe('Custom lifecycle JS', () => {
     const form = host.querySelector('form')!
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await vi.waitFor(() => expect(fetcher).toHaveBeenCalled())
-    const request = fetcher.mock.calls[0][0] as { url?: string; data?: Record<string, unknown> }
-    expect(request.url).toContain('/api/custom/save')
-    expect(request.data).toMatchObject({ myName: 'changed', email: 'a@b.c' })
+    const request = fetcher.mock.calls[0]?.[0]
+    expect(request?.url).toContain('/api/custom/save')
+    expect(request?.data).toMatchObject({ myName: 'changed', email: 'a@b.c' })
 
     unmount(scoped)
     await flush()
