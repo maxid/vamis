@@ -310,12 +310,16 @@ export function controlWidthForSize(size?: unknown): string | undefined {
   return CONTROL_WIDTH[size]
 }
 
-function isUnsafeCss(value: string): boolean {
-  return /<\/|@import|expression\s*\(/i.test(value)
+export function isUnsafeCss(value: string): boolean {
+  return /<\/|<script|@import|expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding/i.test(value)
 }
 
-/** Amis `page.css` 对象 → CSS 文本。挂到 Page 上，卸载时一起带走。 */
+/** Amis `page.css` 标准 CSS 字符串或对象 → CSS 文本。挂到 Page 上，卸载时一起带走。 */
 export function buildCssBlock(rules: unknown): string {
+  if (typeof rules === 'string') {
+    if (!rules.trim() || isUnsafeCss(rules)) return ''
+    return rules
+  }
   if (!rules || typeof rules !== 'object' || Array.isArray(rules)) return ''
   let css = ''
   for (const [selector, declaration] of Object.entries(rules as Record<string, unknown>)) {

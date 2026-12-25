@@ -263,13 +263,13 @@ const editorId = computed(() => {
   const id = normalized.value?.$$id
   return editor && unref(editor.enabled) && typeof id === 'string' ? id : undefined
 })
-const editorSelected = computed(
-  () => !!editor && editorPath.value != null && editor.selectedPath.value === editorPath.value,
+const canDrag = computed(
+  () =>
+    !!editor &&
+    editorPath.value != null &&
+    editorPath.value !== '' &&
+    !normalized.value?.__editorPlaceholder,
 )
-const editorDrop = computed(
-  () => !!editor && editorPath.value != null && editor.dropPath?.value === editorPath.value,
-)
-const canDrag = computed(() => !!editor && !!editorPath.value)
 const formItemStaticClass = computed(() => {
   const schema = normalized.value
   if (!schema || !renderer.value?.isFormItem) return false
@@ -433,6 +433,7 @@ onErrorCaptured((error) => {
     :data-id="nodeId"
     :data-editor-path="editorPath"
     :data-editor-id="editorId"
+    :data-editor-placeholder="normalized.__editorPlaceholder ? 'true' : undefined"
     :draggable="canDrag || undefined"
     :data-debug-id="debugActive ? debugNodeId : undefined"
     :class="[
@@ -440,14 +441,7 @@ onErrorCaptured((error) => {
       fillsLayoutSlot(normalized.type) && !nodeDisplayClass ? 'w-full min-w-0' : '',
       nodeDisplayClass,
       nodeClass,
-      editor && editorPath != null
-        ? [
-            'relative',
-            canDrag ? 'cursor-grab' : '',
-            editorSelected ? 'rounded-sm ring-2 ring-primary ring-offset-1' : 'rounded-sm hover:ring-1 hover:ring-primary/40',
-            editorDrop ? 'ring-2 ring-dashed ring-primary' : '',
-          ]
-        : '',
+      editor && editorPath != null ? ['relative', canDrag ? 'cursor-grab' : ''] : '',
     ]"
     :style="nodeStyle"
     @click="onHostEvent($event, 'click')"
@@ -455,17 +449,6 @@ onErrorCaptured((error) => {
     @mouseleave="onHostEvent($event, 'mouseleave')"
     @dragstart="onEditorDragStart"
   >
-    <button
-      v-if="canDrag"
-      type="button"
-      draggable="true"
-      class="absolute -start-1 top-1 z-10 h-4 w-3 cursor-grab rounded-sm bg-primary text-[9px] leading-4 text-primary-foreground"
-      aria-label="拖动节点"
-      @click.stop
-      @dragstart.stop="onEditorDragStart"
-    >
-      ⋮
-    </button>
     <component
       :is="renderer.component"
       v-if="renderer"

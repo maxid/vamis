@@ -43,7 +43,7 @@ export function computeToolbarPlacement(options: {
     (rect.bottom ?? rect.top) >= bounds.top &&
     rect.top <= bounds.bottom
   const left = Math.min(Math.max(rect.left, bounds.left), Math.max(bounds.left, bounds.right - width))
-  const aboveTop = rect.top - height
+  const aboveTop = rect.top - height + 2
   if (aboveTop >= bounds.top) {
     return { visible, left, top: aboveTop, maxWidth: availableWidth, placement: 'top' }
   }
@@ -115,14 +115,46 @@ function nodeFromElement(
   manager: Pick<EditorManager, 'getNodeById' | 'getNodeByPath'>,
 ): EditorNode | undefined {
   if (!target || typeof (target as Element).closest !== 'function') return undefined
-  const element = (target as Element).closest('[data-editor-id], [data-editor-path]')
-  if (!element) return undefined
-  const id = element.getAttribute('data-editor-id') || ''
-  const path = element.getAttribute('data-editor-path')
+  let cursor = (target as Element).closest<HTMLElement>('[data-editor-id], [data-editor-path]')
+  while (cursor) {
+    const placeholder =
+      cursor.classList.contains('vamis-editor-region-placeholder-wrap') ||
+      cursor.getAttribute('data-editor-placeholder') === 'true'
+    if (!placeholder) {
+      const id = cursor.getAttribute('data-editor-id') || ''
+      const path = cursor.getAttribute('data-editor-path')
+      const node =
+        (id ? manager.getNodeById(id) : undefined) ||
+        (path != null ? manager.getNodeByPath(path) : undefined)
+      if (node) return node
+    }
+    cursor = cursor.parentElement?.closest<HTMLElement>('[data-editor-id], [data-editor-path]') || null
+  }
+  return undefined
+}
+
+function isEditableLevelNode(node: EditorNode | undefined): node is EditorNode {
   return (
-    (id ? manager.getNodeById(id) : undefined) ||
-    (path != null ? manager.getNodeByPath(path) : undefined)
+    !!node &&
+    node.info?.editable !== false &&
+    !(node as EditorNode & { isRegion?: boolean }).isRegion &&
+    !node.schema?.__editorPlaceholder
   )
+}
+
+function chainFromElements(
+  elements: Element[],
+  manager: Pick<EditorManager, 'getNodeById' | 'getNodeByPath'>,
+): EditorNode[] {
+  const nodes: EditorNode[] = []
+  const seen = new Set<string>()
+  for (const element of elements) {
+    const candidate = nodeFromElement(element, manager)
+    if (!isEditableLevelNode(candidate) || seen.has(candidate.id)) continue
+    seen.add(candidate.id)
+    nodes.push(candidate)
+  }
+  return nodes
 }
 
 export function collectPointerChain(
@@ -136,7 +168,10 @@ export function collectPointerChain(
     (target as Node | null)?.nodeType === 9
       ? (target as unknown as Document)
       : (target as Node | null)?.ownerDocument
-  let deepest = nodeFromElement(target, manager)
+  const targetNode = nodeFromElement(target, manager)
+  const fallback =
+    (isEditableLevelNode(targetNode) ? targetNode : undefined) ||
+    (isEditableLevelNode(fallbackNode) ? fallbackNode : undefined)
 
   if (
     targetDoc &&
@@ -146,18 +181,42 @@ export function collectPointerChain(
     Number.isFinite(clientX) &&
     Number.isFinite(clientY)
   ) {
-    const elements = targetDoc.elementsFromPoint(clientX, clientY)
-    for (const element of elements) {
-      const candidate = nodeFromElement(element, manager)
-      if (candidate && candidate.info?.editable !== false) {
-        deepest = candidate
-        break
+    const rawNodes = chainFromElements(targetDoc.elementsFromPoint(clientX, clientY), manager)
+    const frame = targetDoc.defaultView?.frameElement as HTMLIFrameElement | null | undefined
+    if (frame && typeof frame.getBoundingClientRect === 'function') {
+      const frameRect = frame.getBoundingClientRect()
+      const scaleX = frameRect.width / (frame.clientWidth || frameRect.width || 1) || 1
+      const scaleY = frameRect.height / (frame.clientHeight || frameRect.height || 1) || 1
+      const localX = (clientX - frameRect.left) / scaleX
+      const localY = (clientY - frameRect.top) / scaleY
+      const hasExpected = (nodes: EditorNode[]) =>
+        nodes.some((node) => node.id === (targetNode?.id || fallback?.id))
+      const clientWidth = targetDoc.documentElement?.clientWidth || 0
+      if (!hasExpected(rawNodes) || (clientWidth > 0 && clientX > clientWidth)) {
+        const convertedNodes = chainFromElements(targetDoc.elementsFromPoint(localX, localY), manager)
+        if (convertedNodes.length && (!rawNodes.length || hasExpected(convertedNodes))) {
+          return convertedNodes
+        }
       }
     }
+    if (rawNodes.length) return rawNodes
   }
 
-  if (!deepest || deepest.info?.editable === false) deepest = fallbackNode
-  return ancestorChain(deepest).filter((node) => node.info?.editable !== false)
+  return ancestorChain(fallback).filter(isEditableLevelNode)
+}
+
+export function breadcrumbSiblings(node: EditorNode | undefined): EditorNode[] {
+  if (!node?.parent) return []
+  const seen = new Set<string>()
+  const siblings: EditorNode[] = []
+  for (const child of node.parent.children || []) {
+    if (child.schema?.__editorPlaceholder) continue
+    if (node.region && child.region !== node.region) continue
+    if (seen.has(child.id)) continue
+    seen.add(child.id)
+    siblings.push(child)
+  }
+  return siblings
 }
 
 export function resolveContextMenuNode(
@@ -175,8 +234,10 @@ export function resolveContextMenuNode(
   return clickedNode
 }
 
-export function hostPointFromMouseEvent(event: MouseEvent): { x: number; y: number } {
-  const view = (event.target as Node | null)?.ownerDocument?.defaultView
+export function hostPointFromMouseEvent(event: MouseEvent | DragEvent): { x: number; y: number } {
+  const rawTarget = event.target as Node | null
+  const doc = rawTarget?.nodeType === 9 ? (rawTarget as unknown as Document) : rawTarget?.ownerDocument
+  const view = doc?.defaultView || (event.view as Window | null)
   const frameElement = view?.frameElement as HTMLElement | null | undefined
   if (frameElement && typeof frameElement.getBoundingClientRect === 'function') {
     const frameRect = frameElement.getBoundingClientRect()
@@ -190,4 +251,257 @@ export function hostPointFromMouseEvent(event: MouseEvent): { x: number; y: numb
     }
   }
   return { x: event.clientX, y: event.clientY }
+}
+
+export interface LeftRailItem {
+  key: 'components' | 'globals' | 'outline' | 'source'
+  icon: string
+  tooltip: string
+}
+
+export const EDITOR_LEFT_RAIL_ITEMS: LeftRailItem[] = [
+  { key: 'components', icon: 'editor-renderer', tooltip: '组件' },
+  { key: 'globals', icon: 'global-var', tooltip: '全局变量' },
+  { key: 'outline', icon: 'editor-outline', tooltip: '大纲' },
+  { key: 'source', icon: 'editor-code', tooltip: '代码' },
+]
+
+export function editorNodeLabel(
+  node: Pick<EditorNode, 'label' | 'info' | 'type' | 'schema' | 'region'>,
+): string {
+  if (node.region === 'columns' && node.label) return node.label
+  const instanceLabel =
+    node.schema && typeof node.schema.label === 'string' ? node.schema.label.trim() : ''
+  if (instanceLabel) return instanceLabel
+  if (!node.schema && node.label) return node.label
+  return node.info?.name || node.label || node.type || ''
+}
+
+const TOOLBAR_BUTTON_TYPES = new Set(['button', 'submit', 'reset'])
+
+const TOOLBAR_TYPE_NAMES: Record<string, string> = {
+  button: '按钮',
+  submit: '提交',
+  reset: '重置',
+}
+
+export function toolbarNodeLabel(node: Pick<EditorNode, 'label' | 'info' | 'type' | 'schema' | 'region'>): string {
+  if (node.region === 'columns' && node.label) return node.label
+  const type = String(node.type || node.schema?.type || '')
+  const pluginName = typeof node.info?.name === 'string' ? node.info.name.trim() : ''
+  if (TOOLBAR_BUTTON_TYPES.has(type)) {
+    const instanceLabel = typeof node.schema?.label === 'string' ? node.schema.label.trim() : ''
+    return instanceLabel || TOOLBAR_TYPE_NAMES[type] || pluginName || type
+  }
+  if (pluginName && pluginName !== type) return pluginName
+  return TOOLBAR_TYPE_NAMES[type] || pluginName || type
+}
+
+export const TPL_WRAPPER_FORMAT_OPTIONS = [
+  { label: '普通文字', value: 'plain-text' },
+  { label: '段落', value: 'p' },
+  { label: '一级标题', value: 'h1' },
+  { label: '二级标题', value: 'h2' },
+  { label: '三级标题', value: 'h3' },
+  { label: '四级标题', value: 'h4' },
+  { label: '五级标题', value: 'h5' },
+  { label: '六级标题', value: 'h6' },
+  { label: '富文本', value: 'rich-text' },
+] as const
+
+const TPL_FORMAT_MODEL_VALUES = new Set<string>(TPL_WRAPPER_FORMAT_OPTIONS.map((item) => item.value))
+
+export function tplWrapperFormatModel(wrapperComponent: unknown): string {
+  if (wrapperComponent === undefined || wrapperComponent === 'rich-text') return 'rich-text'
+  if (wrapperComponent === '' || wrapperComponent === 'plain-text') return 'plain-text'
+  if (typeof wrapperComponent === 'string' && TPL_FORMAT_MODEL_VALUES.has(wrapperComponent)) {
+    return wrapperComponent
+  }
+  return 'plain-text'
+}
+
+export function tplWrapperFormatValue(modelValue: unknown): string | undefined {
+  if (modelValue === 'rich-text' || modelValue == null) return undefined
+  if (modelValue === 'plain-text') return ''
+  if (typeof modelValue === 'string' && TPL_FORMAT_MODEL_VALUES.has(modelValue)) return modelValue
+  return undefined
+}
+
+export function isTplRichContentMode(wrapperComponent: unknown): boolean {
+  return wrapperComponent === undefined || wrapperComponent === 'rich-text'
+}
+
+export function computeQuickEditPopoverPosition(options: {
+  anchor: BoxRect
+  popover: { width: number; height: number }
+  viewport: { width: number; height: number }
+  offset?: number
+}): { left: number; top: number; placement: 'top' | 'bottom' } {
+  const { anchor, popover, viewport, offset = 4 } = options
+  const width = Math.min(popover.width || 445, Math.max(0, viewport.width - 16))
+  const height = popover.height || 0
+  const left = Math.min(Math.max(8, anchor.left), Math.max(8, viewport.width - width - 8))
+  const belowTop = anchor.bottom + offset
+  const aboveTop = anchor.top - height - offset
+  if (belowTop + height <= viewport.height - 8 || aboveTop < 8) {
+    return {
+      left,
+      top: belowTop + height > viewport.height - 8 ? Math.max(8, viewport.height - height - 8) : belowTop,
+      placement: 'bottom',
+    }
+  }
+  return { left, top: aboveTop, placement: 'top' }
+}
+
+export interface DropBoxRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface DropSiblingEntry {
+  id: string
+  path: string
+  region?: string
+  rect: DropBoxRect
+}
+
+export interface DropInsertionResult {
+  position: 'before' | 'after' | 'inside'
+  beforeId: string | undefined
+  afterId: string | undefined
+  indicatorRect: { left: number; top: number; width: number }
+}
+
+export function computeSiblingInsertion(
+  siblings: DropSiblingEntry[],
+  point: { x: number; y: number },
+  containerRect?: DropBoxRect,
+): DropInsertionResult {
+  const valid = siblings
+    .filter((item) => item.rect && item.rect.width > 0 && item.rect.height > 0)
+    .slice()
+    .sort((a, b) => (a.rect.top - b.rect.top) || (a.rect.left - b.rect.left))
+  if (!valid.length) {
+    const base = containerRect || { left: point.x, top: point.y, width: 200, height: 40 }
+    return {
+      position: 'inside',
+      beforeId: undefined,
+      afterId: undefined,
+      indicatorRect: {
+        left: base.left + 8,
+        top: base.top + 12,
+        width: Math.max(40, base.width - 16),
+      },
+    }
+  }
+
+  for (let i = 0; i < valid.length; i++) {
+    const item = valid[i]
+    const midY = item.rect.top + item.rect.height / 2
+    if (point.y < midY) {
+      return {
+        position: i === 0 ? 'before' : 'after',
+        beforeId: item.id,
+        afterId: i > 0 ? valid[i - 1].id : undefined,
+        indicatorRect: {
+          left: item.rect.left,
+          top: item.rect.top - 1.5,
+          width: item.rect.width,
+        },
+      }
+    }
+  }
+  const last = valid[valid.length - 1]
+  return {
+    position: 'after',
+    beforeId: undefined,
+    afterId: last.id,
+    indicatorRect: {
+      left: last.rect.left,
+      top: last.rect.top + last.rect.height - 1.5,
+      width: last.rect.width,
+    },
+  }
+}
+
+const DROP_REGION_FALLBACK_LABELS: Record<string, string> = {
+  body: '内容区',
+  aside: '边栏',
+  toolbar: '工具栏',
+  header: '标题栏',
+  actions: '操作区',
+  buttons: '按钮组',
+  items: '子项',
+  footer: '底部区域',
+}
+
+export interface DropRegionRow {
+  key: string
+  nodeId: string
+  nodePath: string
+  region: string
+  regionLabel: string
+  label: string
+}
+
+interface DropRowHost {
+  id: string
+  path: string
+  type: string
+  label: string
+  schema: EditorNode['schema']
+  info?: EditorNode['info']
+  children?: DropRowHost[]
+}
+
+function isSubPath(path: string, ancestorPath: string): boolean {
+  if (!ancestorPath) return true
+  return path === ancestorPath || path.startsWith(`${ancestorPath}.`)
+}
+
+export function buildDropRegionRows(
+  root: DropRowHost | undefined | null,
+  options: { excludeId?: string | null; excludePath?: string | null } = {},
+): DropRegionRow[] {
+  if (!root) return []
+  const rows: DropRegionRow[] = []
+  const visit = (node: DropRowHost) => {
+    if (
+      (options.excludeId && node.id === options.excludeId) ||
+      (options.excludePath != null && options.excludePath !== '' && isSubPath(node.path, options.excludePath))
+    ) {
+      return
+    }
+    const visibleRegions = (node.info?.regions || []).filter(
+      (region) =>
+        region.key !== 'columns' &&
+        region.key !== 'tabs' &&
+        region.key !== 'header' &&
+        !region.hiddenOn?.(node.schema),
+    )
+    if (visibleRegions.length) {
+      const hostLabel = node.info?.name || node.label || node.type
+      for (const region of visibleRegions) {
+        const fallback = DROP_REGION_FALLBACK_LABELS[region.key] || region.key
+        const rawRegionLabel = region.label || ''
+        const hasLatinOnly = /^[a-zA-Z0-9_-]+$/.test(rawRegionLabel)
+        const regionLabel = !rawRegionLabel || (hasLatinOnly && rawRegionLabel === region.key)
+          ? fallback
+          : rawRegionLabel
+        rows.push({
+          key: `${node.id}:${region.key}`,
+          nodeId: node.id,
+          nodePath: node.path,
+          region: region.key,
+          regionLabel,
+          label: visibleRegions.length === 1 ? hostLabel : `(${hostLabel})${regionLabel}`,
+        })
+      }
+    }
+    for (const child of node.children || []) visit(child)
+  }
+  visit(root)
+  return rows
 }

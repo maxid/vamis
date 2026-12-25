@@ -4,10 +4,21 @@ export interface EditorEventOption {
   name: string
   label: string
   description?: string
+  defaultShow?: boolean
+  strongDesc?: string
   types?: string[]
 }
 
-export type EditorActionControl = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'json'
+export type EditorActionControl =
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'boolean'
+  | 'select'
+  | 'json'
+  | 'button-group-select'
+
+export type ActionGroup = '页面' | '弹窗消息' | '服务' | '组件' | '其他'
 
 export interface EditorActionField {
   key: string
@@ -16,44 +27,109 @@ export interface EditorActionField {
   options?: { label: string; value: string }[]
   placeholder?: string
   defaultValue?: unknown
+  minRows?: number
+  min?: number
+  max?: number
+  suffix?: string
+  required?: boolean
+  description?: string
+  visibleOn?: (action: Record<string, any>) => boolean
 }
 
 export interface EditorActionOption {
   type: string
   label: string
   description?: string
+  group: ActionGroup
   fields: EditorActionField[]
 }
 
-const COMMON_EVENTS: EditorEventOption[] = [
-  { name: 'click', label: '点击', description: '点击组件时触发' },
-  { name: 'change', label: '值变化', description: '表单值发生变化时触发' },
-  { name: 'focus', label: '聚焦', description: '组件获得焦点时触发' },
-  { name: 'blur', label: '失焦', description: '组件失去焦点时触发' },
-  { name: 'mouseenter', label: '鼠标移入', description: '鼠标移入组件时触发' },
-  { name: 'mouseleave', label: '鼠标移出', description: '鼠标移出组件时触发' },
-  { name: 'enter', label: '回车', description: '输入框按下回车时触发' },
+export const ACTION_GROUPS: ActionGroup[] = ['页面', '弹窗消息', '服务', '组件', '其他']
+
+const BUTTON_EVENTS: EditorEventOption[] = [
+  { name: 'click', label: '点击', description: '点击时触发', defaultShow: true },
+  { name: 'mouseenter', label: '鼠标移入', description: '鼠标移入时触发' },
+  { name: 'mouseleave', label: '鼠标移出', description: '鼠标移出时触发' },
+]
+
+const INPUT_TEXT_EVENTS: EditorEventOption[] = [
+  { name: 'change', label: '值变化', description: '输入框内容变化' },
+  { name: 'focus', label: '获取焦点', description: '输入框获取焦点' },
+  { name: 'blur', label: '失去焦点', description: '输入框失去焦点' },
+  { name: 'review', label: '查看密码', description: '点击查看密码图标时' },
+  { name: 'encrypt', label: '隐藏密码', description: '点击隐藏密码图标时' },
+]
+
+const FORM_EVENTS: EditorEventOption[] = [
+  { name: 'inited', label: '表单初始化完成', description: '表单初始化完成时触发' },
+  { name: 'change', label: '数值变化', description: '表单值变化时触发' },
+  { name: 'formItemValidateSucc', label: '表单项校验成功', description: '表单项校验成功后触发' },
+  { name: 'formItemValidateError', label: '表单项校验失败', description: '表单项校验失败后触发' },
+  { name: 'validateSucc', label: '表单校验成功', description: '表单校验成功后触发' },
+  { name: 'validateError', label: '表单校验失败', description: '表单校验失败后触发' },
+  { name: 'submit', label: '表单提交', description: '表单提交时触发' },
+  { name: 'submitSucc', label: '提交成功', description: '表单提交成功后触发' },
+  { name: 'submitFail', label: '提交失败', description: '表单提交失败后触发' },
+  { name: 'initApiFinished', label: '初始化数据接口请求完成', description: '远程初始化数据接口请求完成时触发' },
+  { name: 'asyncApiFinished', label: '远程请求轮询结束', description: 'asyncApi 远程请求轮询结束后触发' },
+]
+
+const CRUD_EVENTS: EditorEventOption[] = [
+  { name: 'selectedChange', label: '选择表格项', description: '选择表格项变化时触发' },
+  { name: 'orderChange', label: '行排序', description: '行顺序调整后触发' },
+  { name: 'columnToggled', label: '列显示变化', description: '列显示配置变化时触发' },
+  { name: 'rowClick', label: '行单击', description: '单击表格行时触发' },
+  { name: 'quickSaveSucc', label: '快速保存成功', description: '批量快速保存成功后触发' },
+  { name: 'quickSaveFail', label: '快速保存失败', description: '批量快速保存失败后触发' },
+  { name: 'quickSaveItemSucc', label: '行快速保存成功', description: '单行快速保存成功后触发' },
+  { name: 'quickSaveItemFail', label: '行快速保存失败', description: '单行快速保存失败后触发' },
+]
+
+const PAGE_EVENTS: EditorEventOption[] = [
+  { name: 'init', label: '初始化', description: '组件实例被创建并插入 DOM 中时触发' },
+  { name: 'inited', label: '初始化数据接口请求完成', description: '远程初始化数据接口请求完成时触发' },
+  { name: 'pullRefresh', label: '下拉刷新', description: '开启下拉刷新后，下拉释放后触发（仅用于移动端）' },
+]
+
+const GENERIC_EVENTS: EditorEventOption[] = [
+  { name: 'click', label: '点击', description: '点击时触发' },
+  { name: 'mouseenter', label: '鼠标移入', description: '鼠标移入时触发' },
+  { name: 'mouseleave', label: '鼠标移出', description: '鼠标移出时触发' },
 ]
 
 const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
-  form: [
-    { name: 'submit', label: '提交', description: '提交表单时触发', types: ['form'] },
-    { name: 'submitSucc', label: '提交成功', description: '保存接口成功后触发', types: ['form'] },
-    { name: 'submitFail', label: '提交失败', description: '保存接口失败后触发', types: ['form'] },
-    { name: 'inited', label: '初始化完成', description: '表单初始化数据完成后触发', types: ['form'] },
-    { name: 'initApiFinished', label: '初始化接口完成', description: 'initApi 完成后触发', types: ['form'] },
-    { name: 'asyncApiFinished', label: '异步检测完成', description: 'asyncApi 返回 finished 后触发', types: ['form'] },
-  ],
-  crud: [
-    { name: 'itemClick', label: '行点击', description: '点击表格行时触发', types: ['crud'] },
-    { name: 'rowClick', label: '行点击（rowClick）', description: '点击表格行时触发', types: ['crud'] },
-    { name: 'rowDbClick', label: '行双击', description: '双击表格行时触发', types: ['crud'] },
-    { name: 'columnToggled', label: '列显隐变化', description: '列显隐配置变化时触发', types: ['crud'] },
-    { name: 'quickSaveSucc', label: '快速保存成功', description: '批量快速保存成功后触发', types: ['crud'] },
-    { name: 'quickSaveFail', label: '快速保存失败', description: '批量快速保存失败后触发', types: ['crud'] },
-    { name: 'quickSaveItemSucc', label: '行快速保存成功', description: '单行快速保存成功后触发', types: ['crud'] },
-    { name: 'quickSaveItemFail', label: '行快速保存失败', description: '单行快速保存失败后触发', types: ['crud'] },
-  ],
+  button: BUTTON_EVENTS,
+  action: BUTTON_EVENTS,
+  submit: BUTTON_EVENTS,
+  'input-text': INPUT_TEXT_EVENTS,
+  form: FORM_EVENTS,
+  crud: CRUD_EVENTS,
+  crud2: CRUD_EVENTS,
+  page: PAGE_EVENTS,
+}
+
+const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
+  ...INPUT_TEXT_EVENTS,
+  ...FORM_EVENTS,
+  ...CRUD_EVENTS,
+  ...PAGE_EVENTS,
+  ...BUTTON_EVENTS,
+  { name: 'enter', label: '回车', description: '输入框按下回车时触发' },
+  { name: 'clear', label: '清空', description: '清空输入内容时触发' },
+  { name: 'itemClick', label: '行点击', description: '点击表格行时触发' },
+  { name: 'columnSort', label: '列排序', description: '列排序变化时触发' },
+  { name: 'columnFilter', label: '列筛选', description: '列筛选变化时触发' },
+  { name: 'columnSearch', label: '列搜索', description: '列搜索时触发' },
+  { name: 'rowDbClick', label: '行双击', description: '双击表格行时触发' },
+  { name: 'rowMouseEnter', label: '鼠标移入行事件', description: '鼠标移入表格行时触发' },
+  { name: 'rowMouseLeave', label: '鼠标移出行事件', description: '鼠标移出表格行时触发' },
+  { name: 'research', label: '重新加载', description: '重新加载或查询重置时触发' },
+  { name: 'fetchInited', label: '初始化数据接口请求完成', description: '远程初始化数据接口请求完成时触发' },
+]
+
+const EVENT_LOOKUP = new Map<string, EditorEventOption>()
+for (const item of [...GENERIC_EVENTS, ...KNOWN_EVENT_EXTRAS]) {
+  if (!EVENT_LOOKUP.has(item.name)) EVENT_LOOKUP.set(item.name, item)
 }
 
 const SIZE_OPTIONS = [
@@ -61,97 +137,16 @@ const SIZE_OPTIONS = [
   { label: 'sm', value: 'sm' },
   { label: 'md', value: 'md' },
   { label: 'lg', value: 'lg' },
-  { label: 'xl', value: 'xl' },
 ]
 
 export const ACTION_OPTIONS: EditorActionOption[] = [
   {
-    type: 'toast',
-    label: '轻提示',
-    description: '显示一条全局轻提示',
-    fields: [
-      { key: 'msg', label: '提示文案', control: 'textarea', defaultValue: '操作成功' },
-      {
-        key: 'level',
-        label: '提示级别',
-        control: 'select',
-        options: [
-          { label: 'info', value: 'info' },
-          { label: 'success', value: 'success' },
-          { label: 'warning', value: 'warning' },
-          { label: 'error', value: 'error' },
-        ],
-        defaultValue: 'info',
-      },
-    ],
-  },
-  {
-    type: 'ajax',
-    label: '发送请求',
-    description: '发送一次 API 请求并写回响应数据',
-    fields: [
-      { key: 'api', label: '接口地址', control: 'text', placeholder: '/api/mock2/form/saveForm' },
-      { key: 'data', label: '请求数据', control: 'json', placeholder: '{"key":"value"}' },
-      { key: 'messages.success', label: '成功提示', control: 'text' },
-      { key: 'messages.failed', label: '失败提示', control: 'text' },
-      { key: 'options.silent', label: '静默请求', control: 'boolean' },
-    ],
-  },
-  {
-    type: 'dialog',
-    label: '打开对话框',
-    description: '打开一个对话框并渲染 dialog Schema',
-    fields: [
-      { key: 'dialog.title', label: '标题', control: 'text', defaultValue: '对话框' },
-      { key: 'dialog.body', label: '内容 Schema', control: 'json', defaultValue: { type: 'tpl', tpl: '内容' } },
-      { key: 'dialog.size', label: '尺寸', control: 'select', options: SIZE_OPTIONS, defaultValue: 'md' },
-      { key: 'waitForAction', label: '等待确认', control: 'boolean' },
-    ],
-  },
-  {
-    type: 'drawer',
-    label: '打开抽屉',
-    description: '打开一个抽屉并渲染 drawer Schema',
-    fields: [
-      { key: 'drawer.title', label: '标题', control: 'text', defaultValue: '抽屉' },
-      { key: 'drawer.body', label: '内容 Schema', control: 'json', defaultValue: { type: 'tpl', tpl: '内容' } },
-      { key: 'drawer.size', label: '尺寸', control: 'select', options: SIZE_OPTIONS, defaultValue: 'md' },
-      { key: 'waitForAction', label: '等待确认', control: 'boolean' },
-    ],
-  },
-  {
-    type: 'setValue',
-    label: '设置值',
-    description: '给当前数据域或指定组件写值',
-    fields: [
-      { key: 'value', label: '值', control: 'json', defaultValue: {} },
-      { key: 'componentId', label: '目标组件', control: 'text', placeholder: '组件 id' },
-    ],
-  },
-  {
-    type: 'reload',
-    label: '刷新组件',
-    description: '重新加载指定组件的数据',
-    fields: [
-      { key: 'componentId', label: '目标组件', control: 'text', placeholder: '组件 id' },
-      { key: 'data', label: '刷新数据', control: 'json' },
-    ],
-  },
-  {
-    type: 'copy',
-    label: '复制内容',
-    description: '复制模板结果到剪贴板',
-    fields: [
-      { key: 'copy', label: '复制模板', control: 'textarea', defaultValue: '${id}' },
-      { key: 'componentId', label: '目标组件', control: 'text', placeholder: '组件 id' },
-    ],
-  },
-  {
     type: 'url',
     label: '跳转链接',
-    description: '打开目标地址',
+    description: '跳转至指定链接的页面',
+    group: '页面',
     fields: [
-      { key: 'url', label: '地址', control: 'text', placeholder: 'https://example.com' },
+      { key: 'url', label: '页面地址', control: 'text', placeholder: '请输入页面地址，支持模板变量' },
       { key: 'blank', label: '新窗口打开', control: 'boolean' },
     ],
   },
@@ -159,82 +154,251 @@ export const ACTION_OPTIONS: EditorActionOption[] = [
     type: 'link',
     label: '页面跳转',
     description: '单页内跳转目标地址',
+    group: '页面',
     fields: [
-      { key: 'link', label: '地址', control: 'text', placeholder: 'https://example.com' },
+      { key: 'link', label: '页面地址', control: 'text', placeholder: '请输入页面路径' },
       { key: 'blank', label: '新窗口打开', control: 'boolean' },
     ],
+  },
+  {
+    type: 'dialog',
+    label: '打开弹窗',
+    description: '打开弹窗，弹窗内支持复杂的交互设计',
+    group: '弹窗消息',
+    fields: [
+      { key: 'dialog.title', label: '标题', control: 'text', defaultValue: '对话框', placeholder: '请输入' },
+      { key: 'dialog.body', label: '内容 Schema', control: 'json', defaultValue: { type: 'tpl', tpl: '内容' } },
+      { key: 'dialog.size', label: '尺寸', control: 'select', options: SIZE_OPTIONS, defaultValue: 'md' },
+      {
+        key: 'waitForAction',
+        label: '等待弹窗',
+        control: 'boolean',
+        description: '当前打开弹窗动作结束后，才执行下一步动作',
+      },
+      {
+        key: 'outputVar',
+        label: '响应结果',
+        control: 'text',
+        placeholder: '请输入存储响应结果的变量名称',
+        visibleOn: (action) => action.waitForAction === true,
+      },
+    ],
+  },
+  {
+    type: 'drawer',
+    label: '打开抽屉',
+    description: '打开抽屉并渲染 drawer Schema',
+    group: '弹窗消息',
+    fields: [
+      { key: 'drawer.title', label: '标题', control: 'text', defaultValue: '抽屉', placeholder: '请输入' },
+      { key: 'drawer.body', label: '内容 Schema', control: 'json', defaultValue: { type: 'tpl', tpl: '内容' } },
+      { key: 'drawer.size', label: '尺寸', control: 'select', options: SIZE_OPTIONS, defaultValue: 'md' },
+      {
+        key: 'waitForAction',
+        label: '等待弹窗',
+        control: 'boolean',
+        description: '当前打开抽屉动作结束后，才执行下一步动作',
+      },
+      {
+        key: 'outputVar',
+        label: '响应结果',
+        control: 'text',
+        placeholder: '请输入存储响应结果的变量名称',
+        visibleOn: (action) => action.waitForAction === true,
+      },
+    ],
+  },
+  {
+    type: 'closeDialog',
+    label: '关闭弹窗',
+    description: '关闭当前或指定对话框',
+    group: '弹窗消息',
+    fields: [{ key: 'componentId', label: '目标对话框', control: 'text', placeholder: '对话框 id，留空关闭当前弹窗' }],
+  },
+  {
+    type: 'closeDrawer',
+    label: '关闭抽屉',
+    description: '关闭当前或指定抽屉',
+    group: '弹窗消息',
+    fields: [{ key: 'componentId', label: '目标抽屉', control: 'text', placeholder: '抽屉 id，留空关闭当前抽屉' }],
+  },
+  {
+    type: 'close',
+    label: '关闭当前弹层',
+    description: '关闭当前对话框或抽屉',
+    group: '弹窗消息',
+    fields: [],
   },
   {
     type: 'confirmDialog',
     label: '确认弹窗',
     description: '弹出确认框，取消时中断后续动作',
+    group: '弹窗消息',
     fields: [
-      { key: 'msg', label: '确认文案', control: 'textarea', defaultValue: '确认执行该操作？' },
-      { key: 'title', label: '标题', control: 'text' },
+      { key: 'args.msg', label: '确认文案', control: 'textarea', defaultValue: '确认执行该操作？', minRows: 3 },
+      { key: 'args.title', label: '标题', control: 'text', placeholder: '请输入' },
+    ],
+  },
+  {
+    type: 'toast',
+    label: '消息提醒',
+    description: '弹出消息提醒',
+    group: '弹窗消息',
+    fields: [
+      {
+        key: 'level',
+        label: '消息类型',
+        control: 'button-group-select',
+        options: [
+          { label: '提示', value: 'info' },
+          { label: '警告', value: 'warning' },
+          { label: '成功', value: 'success' },
+          { label: '错误', value: 'error' },
+        ],
+        defaultValue: 'info',
+        required: true,
+      },
+      { key: 'msg', label: '消息内容', control: 'textarea', defaultValue: '操作成功', minRows: 3, placeholder: '请输入', required: true },
+      { key: 'args.title', label: '标题内容', control: 'text', placeholder: '请输入' },
+      { key: 'args.timeout', label: '持续时间(ms)', control: 'number', min: 0, placeholder: '默认 4000' },
+      {
+        key: 'args.position',
+        label: '显示位置',
+        control: 'select',
+        defaultValue: 'top-right',
+        options: [
+          { label: '左上', value: 'top-left' },
+          { label: '中上', value: 'top-center' },
+          { label: '右上', value: 'top-right' },
+          { label: '左下', value: 'bottom-left' },
+          { label: '中下', value: 'bottom-center' },
+          { label: '右下', value: 'bottom-right' },
+        ],
+      },
+      { key: 'args.closeButton', label: '展示关闭按钮', control: 'boolean', defaultValue: true },
+      { key: 'args.showIcon', label: '展示图标', control: 'boolean', defaultValue: true },
+    ],
+  },
+  {
+    type: 'ajax',
+    label: '发送请求',
+    description: '配置并发送API请求',
+    group: '服务',
+    fields: [
+      { key: 'api', label: '接口地址', control: 'text', placeholder: '/api/mock2/form/saveForm' },
+      { key: 'data', label: '请求数据', control: 'json', placeholder: '{"key":"value"}' },
+      { key: 'messages.success', label: '成功提示', control: 'text', placeholder: '留空取接口返回 msg' },
+      { key: 'messages.failed', label: '失败提示', control: 'text', placeholder: '留空取接口返回 msg' },
+      { key: 'options.silent', label: '静默请求', control: 'boolean' },
+      { key: 'outputVar', label: '请求结果', control: 'text', placeholder: '默认 responseResult' },
+    ],
+  },
+  {
+    type: 'download',
+    label: '下载文件',
+    description: '触发下载文件',
+    group: '服务',
+    fields: [
+      { key: 'api', label: '接口地址', control: 'text', placeholder: '下载接口地址' },
+      { key: 'downloadFileName', label: '文件名称', control: 'text', placeholder: '默认取接口文件名或 download' },
+      { key: 'data', label: '请求数据', control: 'json' },
+    ],
+  },
+  {
+    type: 'setValue',
+    label: '变量赋值',
+    description: '更新目标组件或变量的数据值',
+    group: '组件',
+    fields: [
+      { key: 'value', label: '值', control: 'json', defaultValue: {} },
+      { key: 'componentId', label: '目标组件', control: 'text', placeholder: '组件 id，留空作用于当前表单' },
+    ],
+  },
+  {
+    type: 'reload',
+    label: '重新请求数据',
+    description: '重新加载指定组件的数据',
+    group: '组件',
+    fields: [
+      { key: 'componentId', label: '选择组件', control: 'text', placeholder: '组件 id' },
+      { key: 'data', label: '刷新数据', control: 'json' },
+      {
+        key: 'dataMergeMode',
+        label: '数据合并',
+        control: 'select',
+        options: [
+          { label: '合并', value: 'merge' },
+          { label: '覆盖', value: 'override' },
+        ],
+      },
     ],
   },
   {
     type: 'submit',
     label: '提交表单',
     description: '提交当前表单或指定表单',
-    fields: [{ key: 'componentId', label: '目标表单', control: 'text', placeholder: '表单 id' }],
+    group: '组件',
+    fields: [{ key: 'componentId', label: '目标表单', control: 'text', placeholder: '表单 id，留空提交当前表单' }],
   },
   {
     type: 'reset',
     label: '重置表单',
     description: '重置当前表单或指定表单',
-    fields: [{ key: 'componentId', label: '目标表单', control: 'text', placeholder: '表单 id' }],
+    group: '组件',
+    fields: [{ key: 'componentId', label: '目标表单', control: 'text', placeholder: '表单 id，留空重置当前表单' }],
   },
   {
-    type: 'closeDialog',
-    label: '关闭对话框',
-    description: '关闭当前或指定对话框',
-    fields: [{ key: 'componentId', label: '目标对话框', control: 'text', placeholder: '对话框 id' }],
-  },
-  {
-    type: 'closeDrawer',
-    label: '关闭抽屉',
-    description: '关闭当前或指定抽屉',
-    fields: [{ key: 'componentId', label: '目标抽屉', control: 'text', placeholder: '抽屉 id' }],
-  },
-  { type: 'close', label: '关闭当前弹层', description: '关闭当前对话框或抽屉', fields: [] },
-  {
-    type: 'broadcast',
-    label: '广播事件',
-    description: '通过 env.bus 广播自定义事件',
+    type: 'copy',
+    label: '复制内容',
+    description: '复制文本内容至粘贴板',
+    group: '其他',
     fields: [
-      { key: 'eventName', label: '事件名', control: 'text', placeholder: 'refresh' },
-      { key: 'data', label: '广播数据', control: 'json' },
+      { key: 'copy', label: '内容模板', control: 'textarea', defaultValue: '${id}', minRows: 3 },
+      {
+        key: 'copyFormat',
+        label: '复制格式',
+        control: 'select',
+        options: [
+          { label: '纯文本', value: 'text/plain' },
+          { label: '富文本', value: 'text/html' },
+        ],
+        defaultValue: 'text/plain',
+      },
     ],
   },
   {
     type: 'custom',
-    label: '自定义脚本',
-    description: '仅在 env.trusted 开启时执行',
+    label: '自定义JS',
+    description: '通过JavaScript自定义动作逻辑（仅在 env.trusted 开启时执行）',
+    group: '其他',
     fields: [
-      { key: 'args.script', label: '脚本内容', control: 'textarea', placeholder: 'return event' },
+      { key: 'args.script', label: '自定义JS', control: 'textarea', placeholder: 'return event', minRows: 5 },
+    ],
+  },
+  {
+    type: 'broadcast',
+    label: '全局广播事件',
+    description: '触发全局广播事件',
+    group: '其他',
+    fields: [
+      { key: 'eventName', label: '事件名', control: 'text', placeholder: '请输入广播事件名' },
+      { key: 'data', label: '参数映射', control: 'json' },
     ],
   },
 ]
 
 const ACTION_MAP = new Map(ACTION_OPTIONS.map((item) => [item.type, item]))
-const EVENT_MAP = new Map(COMMON_EVENTS.map((item) => [item.name, item]))
 
 export function eventsForType(type?: string): EditorEventOption[] {
-  const result = [...COMMON_EVENTS]
-  const seen = new Set(result.map((item) => item.name))
-  const extra = (type && TYPE_EVENTS[type]) || []
-  for (const item of extra) {
-    if (seen.has(item.name)) continue
-    seen.add(item.name)
-    result.push(item)
-  }
-  return result
+  const key = String(type || '').toLowerCase()
+  const found = TYPE_EVENTS[key]
+  if (found) return found.map((item) => ({ ...item }))
+  return GENERIC_EVENTS.map((item) => ({ ...item }))
 }
 
 export function eventOptionFor(name: string, type?: string): EditorEventOption {
-  const found = eventsForType(type).find((item) => item.name === name)
-  return found || { name, label: name }
+  const found = eventsForType(type).find((item) => item.name === name) || EVENT_LOOKUP.get(name)
+  return found ? { ...found } : { name, label: name }
 }
 
 export function actionOptionFor(type: string): EditorActionOption | undefined {
@@ -243,6 +407,24 @@ export function actionOptionFor(type: string): EditorActionOption | undefined {
 
 export function actionLabel(type: string): string {
   return ACTION_MAP.get(type)?.label || type || '动作'
+}
+
+export function actionGroupTree(): { group: ActionGroup; items: EditorActionOption[] }[] {
+  return ACTION_GROUPS.map((group) => ({
+    group,
+    items: ACTION_OPTIONS.filter((item) => item.group === group),
+  })).filter((item) => item.items.length)
+}
+
+function stripEditorIds(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripEditorIds)
+  if (!value || typeof value !== 'object') return value
+  const out: Record<string, unknown> = {}
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (key === '$$id') continue
+    out[key] = stripEditorIds(child)
+  }
+  return out
 }
 
 function readPath(target: Record<string, any>, path: string): unknown {
@@ -257,9 +439,11 @@ function readPath(target: Record<string, any>, path: string): unknown {
 
 function writePath(target: Record<string, any>, path: string, value: unknown): void {
   const parts = path.split('.')
+  const parents: { obj: Record<string, any>; key: string }[] = []
   let cursor: Record<string, any> = target
   for (let index = 0; index < parts.length - 1; index += 1) {
     const part = parts[index]
+    parents.push({ obj: cursor, key: part })
     if (!cursor[part] || typeof cursor[part] !== 'object' || Array.isArray(cursor[part])) {
       if (value === undefined) return
       cursor[part] = {}
@@ -269,14 +453,12 @@ function writePath(target: Record<string, any>, path: string, value: unknown): v
   const last = parts[parts.length - 1]
   if (value === undefined) delete cursor[last]
   else cursor[last] = value
-  // 清理空的分组对象，避免切换字段后留下 {}。
-  for (let index = parts.length - 2; index >= 0; index -= 1) {
-    const parentParts = parts.slice(0, index + 1)
-    const parent = readPath(target, parentParts.join('.')) as Record<string, unknown> | undefined
-    if (!parent || typeof parent !== 'object' || Array.isArray(parent) || Object.keys(parent).length > 0) break
-    const grandPath = parentParts.slice(0, -1).join('.')
-    if (!grandPath) delete target[parentParts[0]]
-    else writePath(target, grandPath + '.' + parentParts[parentParts.length - 1], undefined)
+  for (let index = parents.length - 1; index >= 0; index -= 1) {
+    const { obj, key } = parents[index]
+    const child = obj[key]
+    if (child && typeof child === 'object' && !Array.isArray(child) && Object.keys(child).length === 0) {
+      delete obj[key]
+    }
   }
 }
 
@@ -285,7 +467,7 @@ export function getActionValue(action: Record<string, any>, key: string): unknow
 }
 
 export function setActionValue(action: SchemaObject, key: string, value: unknown): SchemaObject {
-  const next = JSON.parse(JSON.stringify(action)) as Record<string, any>
+  const next = JSON.parse(JSON.stringify(action || {})) as Record<string, any>
   writePath(next, key, value)
   return next
 }
@@ -302,19 +484,191 @@ export function createAction(type: string): SchemaObject {
   return action
 }
 
-const COMMON_ACTION_KEYS = ['expression', 'confirmText', 'ignoreError', 'outputVar']
+const COMMON_ACTION_KEYS = [
+  'expression',
+  'stopPropagation',
+  'preventDefault',
+  'confirmText',
+  'ignoreError',
+  'outputVar',
+  'description',
+]
 
 export function changeActionType(action: SchemaObject, type: string): SchemaObject {
   const next = createAction(type)
   for (const key of COMMON_ACTION_KEYS) {
     if (action[key] !== undefined) next[key] = JSON.parse(JSON.stringify(action[key]))
   }
-  if (action.componentId !== undefined && (next.actionType === 'reload' || next.actionType === 'setValue' || next.actionType === 'copy')) {
-    next.componentId = action.componentId
+  if (action.componentId !== undefined) {
+    const targetTypes = ['reload', 'setValue', 'copy', 'submit', 'reset', 'closeDialog', 'closeDrawer']
+    if (targetTypes.includes(type)) next.componentId = action.componentId
   }
   return next
 }
 
-export function cloneOnEvent(value: Record<string, any> | undefined): Record<string, any> {
-  return value ? (JSON.parse(JSON.stringify(value)) as Record<string, any>) : {}
+export function cloneOnEvent(value: Record<string, any> | undefined | null): Record<string, any> {
+  if (!value || typeof value !== 'object') return {}
+  return stripEditorIds(value) as Record<string, any>
+}
+
+export function actionFieldSchema(field: EditorActionField): SchemaObject {
+  const base: SchemaObject = {
+    name: field.key,
+    label: field.label,
+    mode: 'horizontal',
+  }
+  if (field.required) base.required = true
+  if (field.placeholder != null) base.placeholder = field.placeholder
+  if (field.description) base.description = field.description
+  if (field.control === 'boolean') return { ...base, type: 'switch' }
+  if (field.control === 'json') return { ...base, type: 'event-json-field' }
+  if (field.control === 'button-group-select') return { ...base, type: 'button-group-select', options: field.options || [] }
+  if (field.control === 'select') return { ...base, type: 'select', options: field.options || [] }
+  if (field.control === 'number') {
+    const node: SchemaObject = { ...base, type: 'input-number' }
+    if (field.min != null) node.min = field.min
+    if (field.max != null) node.max = field.max
+    if (field.suffix) node.suffix = field.suffix
+    return node
+  }
+  if (field.control === 'textarea') return { ...base, type: 'textarea', minRows: field.minRows ?? 3 }
+  return { ...base, type: 'input-text' }
+}
+
+export function actionSummaryOf(action: SchemaObject): string {
+  const type = String(action.actionType || '')
+  const option = actionOptionFor(type)
+  const short = (value: unknown): string => {
+    if (value == null || value === '') return ''
+    if (typeof value === 'boolean') return value ? '开启' : '关闭'
+    const text = typeof value === 'string' ? value : JSON.stringify(value)
+    if (!text || text === '{}') return ''
+    return text.length > 48 ? `${text.slice(0, 48)}…` : text
+  }
+  const preferred: Record<string, string[]> = {
+    toast: ['msg'],
+    ajax: ['api'],
+    download: ['api'],
+    setValue: ['componentId', 'value'],
+    reload: ['componentId'],
+    url: ['url'],
+    link: ['link'],
+    dialog: ['dialog.title'],
+    drawer: ['drawer.title'],
+    confirmDialog: ['args.msg'],
+    copy: ['copy'],
+    broadcast: ['eventName'],
+    custom: ['args.script'],
+  }
+  for (const key of preferred[type] || []) {
+    const text = short(getActionValue(action, key))
+    if (text) return text
+  }
+  for (const field of option?.fields || []) {
+    const text = short(getActionValue(action, field.key))
+    if (text) return `${field.label}：${text}`
+  }
+  return ''
+}
+
+export function reorderActions(actions: SchemaObject[], from: number, to: number): SchemaObject[] {
+  const next = actions.map((item) => cloneSchemaSafe(item))
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return next
+  if (from < 0 || from >= next.length || to < 0 || to >= next.length || from === to) return next
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
+function cloneSchemaSafe<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
+export interface CommonUseAction {
+  label: string
+  value: string
+  use: number
+}
+
+const COMMON_USE_STORAGE_KEY = 'common-use-actions'
+
+interface StorageLike {
+  getItem(key: string): string | null
+  setItem?(key: string, value: string): void
+}
+
+function resolveStorage(storage?: StorageLike): StorageLike | undefined {
+  if (storage) return storage
+  try {
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+export function getCommonUseActions(storage?: StorageLike): CommonUseAction[] {
+  const target = resolveStorage(storage)
+  if (!target) return []
+  try {
+    const raw = JSON.parse(target.getItem(COMMON_USE_STORAGE_KEY) || '[]')
+    if (!Array.isArray(raw)) return []
+    return raw
+      .filter((item) => item && typeof item.value === 'string' && typeof item.label === 'string')
+      .map((item) => ({ label: item.label, value: item.value, use: Number(item.use) || 1 }))
+      .sort((a, b) => b.use - a.use)
+      .slice(0, 5)
+  } catch {
+    return []
+  }
+}
+
+export function recordCommonUseAction(entry: { label: string; value: string }, storage?: StorageLike): void {
+  const target = resolveStorage(storage)
+  if (!target || !entry.value) return
+  let list: CommonUseAction[]
+  try {
+    const raw = JSON.parse(target.getItem(COMMON_USE_STORAGE_KEY) || '[]')
+    list = Array.isArray(raw) ? raw : []
+  } catch {
+    list = []
+  }
+  const index = list.findIndex((item) => item && item.value === entry.value)
+  if (index >= 0) list[index].use = (Number(list[index].use) || 1) + 1
+  else list.unshift({ label: entry.label, value: entry.value, use: 1 })
+  list.sort((a, b) => b.use - a.use)
+  try {
+    target.setItem?.(COMMON_USE_STORAGE_KEY, JSON.stringify(list))
+  } catch {
+    // ignore quota / private mode errors
+  }
+}
+
+export function unwrapEventPanelNodes(nodes: SchemaObject[]): SchemaObject[] {
+  const list = Array.isArray(nodes) ? nodes : []
+  const out: SchemaObject[] = []
+  for (const node of list) {
+    if (!node || typeof node !== 'object') continue
+    const isGroup = node.type === 'collapse' || node.type === 'panel' || node.type === 'fieldset'
+    const children = Array.isArray(node.body) ? node.body : node.body && typeof node.body === 'object' ? [node.body as SchemaObject] : []
+    if (
+      isGroup &&
+      children.length > 0 &&
+      children.every((child): child is SchemaObject => Boolean(child) && typeof child === 'object' && child.type === 'event-editor')
+    ) {
+      for (const child of children) {
+        const clean = { ...child }
+        delete clean.label
+        out.push(clean)
+      }
+      continue
+    }
+    if (node.type === 'event-editor') {
+      const clean = { ...node }
+      delete clean.label
+      out.push(clean)
+      continue
+    }
+    out.push(node)
+  }
+  return out
 }

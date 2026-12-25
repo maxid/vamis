@@ -27,6 +27,8 @@ export interface FormContext {
   mode?: string
   horizontal?: FormHorizontal | null
   labelAlign?: string
+  /** Amis `formLabelOverflow`：表单级 `labelOverflow`，项级未写时落到 label。 */
+  labelOverflow?: string
   /** Amis `formLabelWidth`：表单级 `labelWidth`，项级未写时落到 label。 */
   labelWidth?: unknown
   isStatic?: () => boolean

@@ -1,0 +1,14 @@
+// 转写 Amis editor 工具条与动作卡 SVG 字形（常量，非用户输入）。
+export const EVENT_ICON_DEFS = {
+  add: { viewBox: "0 0 16 16", body: "<path d=\"M8.5 2v5.5H14v1H8.5V14h-1V8.5H2v-1h5.5V2h1Z\" fill=\"currentColor\" fill-rule=\"evenodd\" />" },
+  deleteEvent: { viewBox: "0 0 16 16", body: "<path d=\"M12.833 2.499V3.5H11.33l.001 10h-9v-10H.832V2.499h12ZM10.331 3.5h-7v9h7v-9Zm-4.5 2.999v4h-1v-4h1Zm3 0v4h-1v-4h1ZM8.832.5v.999h-4V.5h4Z\" fill=\"currentColor\" fill-rule=\"evenodd\" />" },
+  eventSetting: { viewBox: "0 0 16 16", body: "<g fill=\"none\" fill-rule=\"evenodd\"><path d=\"M0 0h16v16H0z\" /><path d=\"M7.356 14H2.333c-.552 0-1-.504-1-1.125v-9.75c0-.621.448-1.125 1-1.125h11.334c.552 0 1 .504 1 1.125v4.522\" stroke=\"#151B26\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M1.333 3a1 1 0 0 1 1-1h11.334a1 1 0 0 1 1 1v3H1.333V3Z\" stroke=\"#151B26\" /><path d=\"M3.333 3.333a.667.667 0 1 1 0 1.334.667.667 0 0 1 0-1.334Zm2 0a.667.667 0 1 1 0 1.334.667.667 0 0 1 0-1.334Z\" fill=\"#151B26\" fill-rule=\"nonzero\" /><g stroke=\"#151B26\" stroke-linejoin=\"round\"><path d=\"m13.192 14.017 1.5-2.5-1.5-2.5h-3l-1.5 2.5 1.5 2.5z\" /><path d=\"M11.692 12.42a.912.912 0 0 0 .92-.903.912.912 0 0 0-.92-.903.912.912 0 0 0-.921.903c0 .498.412.903.92.903Z\" /></g></g>" },
+  chevron: { viewBox: "0 0 16 16", body: "<path stroke=\"currentColor\" stroke-linejoin=\"round\" d=\"m2.35 5.497 5.657 5.657 5.657-5.657\" fill=\"none\" />" },
+  drag: { viewBox: "0 0 16 16", body: "<path d=\"M5.167 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm0-5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm0-5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm-4 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm0-5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm0-5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z\" fill=\"#84868C\" fill-rule=\"evenodd\" />" },
+  setting: { viewBox: "0 0 16 16", body: "<g fill=\"none\" fill-rule=\"evenodd\"><path d=\"M0 0h16v16H0z\" /><path d=\"M11.5 2 15 8.063l-3.5 6.062h-7L1 8.063 4.5 2h7Zm-.578 1H5.077L2.155 8.064l2.922 5.06h5.845l2.924-5.06L10.922 3ZM8 6.064a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0 1a1.001 1.001 0 0 0 0 2 1.001 1.001 0 0 0 0-2Z\" fill=\"#84868C\" fill-rule=\"nonzero\" /></g>" },
+  deleteAction: { viewBox: "0 0 16 16", body: "<path d=\"M14.333 3.499V4.5H12.83l.001 10h-9v-10H2.332V3.499h12ZM11.831 4.5h-7v9h7v-9Zm-4.5 2.999v4h-1v-4h1Zm3 0v4h-1v-4h1Zm.001-5.999v.999h-4V1.5h4Z\" fill=\"currentColor\" fill-rule=\"evenodd\" />" },
+} as const
+
+export const SEARCH_ICON_BODY = "<path d=\"M7.5 12A4.505 4.505 0 0 1 3 7.5C3 5.019 5.019 3 7.5 3S12 5.019 12 7.5 9.981 12 7.5 12Zm6.294 1.089-2.071-2.07A5.482 5.482 0 0 0 13 7.5C13 4.468 10.533 2 7.5 2A5.506 5.506 0 0 0 2 7.5C2 10.532 4.467 13 7.5 13a5.475 5.475 0 0 0 3.516-1.274l2.071 2.071.707-.708Z\" fill=\"#080E1A\" fill-rule=\"evenodd\" />"
+
+export const CHECK_ICON_BODY = "<path d=\"m13.52 4 .707.706-7.072 7.071.002.001-.708.707L1.5 7.535l.706-.706 4.242 4.242 7.072-7.07Z\" fill=\"#2468F2\" fill-rule=\"evenodd\" />"

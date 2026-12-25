@@ -5858,6 +5858,22 @@
   color: var(--form-item-color);
 }
 
+.vamis-form-item__label--ellipsis > .vamis-form-item__label-inner {
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.vamis-form-item__label--ellipsis .vamis-form-item__label-text {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
 /*
  * Amis `Form-item.is-error` 是验证态的唯一传递点：
  * 控件边框 / focus 跟 `--Form-item-onError-*` 走，错误文案继续用 destructive。

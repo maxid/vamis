@@ -1,0 +1,258 @@
+.vamis-editor-remark-field > .vamis-form-item__value {
+  display: flex;
+  align-items: center;
+}
+
+.vamis-remark-switch-more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--control-h, 32px);
+}
+
+.vamis-remark-switch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vamis-remark-setting-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--foreground, #070c14);
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.vamis-remark-setting-entry:hover {
+  color: var(--primary);
+}
+
+.vamis-remark-setting-edit {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground, #5c5f66);
+}
+
+.vamis-remark-switch-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0;
+  border: 0;
+  background: var(--border, #e5e7eb);
+}
+
+.vamis-remark-dialog {
+  box-sizing: border-box;
+}
+
+.vamis-remark-dialog__header {
+  padding: 16px 24px 0;
+}
+
+.vamis-remark-dialog__title {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.vamis-remark-dialog__grid {
+  align-items: start;
+}
+
+.vamis-remark-dialog__label {
+  display: block;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--foreground, #070c14);
+}
+
+.vamis-remark-placement-group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.vamis-remark-dialog .vamis-remark-placement-btn {
+  min-width: 40px;
+  height: 32px;
+  padding: 0 12px;
+}
+
+.vamis-remark-placement-btn:not(:first-child) {
+  margin-left: -1px;
+}
+
+.vamis-remark-placement-btn:not(:first-child):not(:last-child) {
+  border-radius: 0;
+}
+
+.vamis-remark-placement-btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.vamis-remark-placement-btn:last-child {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.vamis-remark-icon-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vamis-remark-icon-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: var(--control-h, 32px);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  font-size: 14px;
+}
+
+.vamis-remark-dialog .vamis-remark-icon-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  min-width: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground, #5c5f66);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.vamis-remark-icon-clear:hover {
+  color: var(--foreground, #070c14);
+}
+
+.vamis-remark-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.vamis-remark-dialog .vamis-remark-icon-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  color: var(--foreground, #070c14);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.vamis-remark-dialog .vamis-remark-icon-choice:hover,
+.vamis-remark-dialog .vamis-remark-icon-choice.is-active {
+  border-color: var(--primary);
+  background: var(--card, #fff);
+  color: var(--primary);
+}
+
+.vamis-remark-trigger-select {
+  position: relative;
+}
+
+.vamis-remark-dialog .vamis-remark-trigger-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  min-height: var(--control-h, 32px);
+  padding: 3px 10px;
+  border: 1px solid var(--input, var(--border, #e5e7eb));
+  border-radius: 4px;
+  background: var(--card, #fff);
+  color: var(--foreground, #070c14);
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.vamis-remark-trigger-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vamis-remark-trigger-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--muted, #f2f2f4);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-remark-trigger-arrow {
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 11px;
+}
+
+.vamis-remark-trigger-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 4px;
+  background: var(--card, #fff);
+}
+
+.vamis-remark-trigger-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.vamis-remark-trigger-option:hover {
+  background: var(--accent, #f5f5f7);
+}
+
+.vamis-remark-trigger-option [data-slot='checkbox'] {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.vamis-remark-rootclose-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+}

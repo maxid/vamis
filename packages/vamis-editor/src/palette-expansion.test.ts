@@ -192,10 +192,17 @@ describe('scaffoldForm field and column builders', () => {
 
   it('Form pipeIn/pipeOut preserves extra item props, adds fields and leaves no draft keys', () => {
     const form = scaffoldFormFor('form')
-    const titleField = form.body.find((node) => node.name === 'title')!
-    expect(titleField.type).toBe('input-text')
+    expect(form.title).toBe('表单创建向导')
+    expect(form.modalWidth).toBe(700)
+    expect(form.canSkip).toBe(false)
+    expect(form.stepsBody).not.toBe(true)
+    expect(form.body.some((node) => node.name === 'title')).toBe(false)
+    expect(form.body.find((node) => node.name === 'scenePreset')?.type).toBe('radios')
+    expect(form.body.find((node) => node.name === 'api')?.type).toBe('api-config-control')
+    expect(form.body.find((node) => node.name === 'operatorsDraft')?.type).toBe('checkboxes')
     const listControl = form.body.find((node) => node.type === 'list-items-editor')!
     expect(listControl.name).toBe('body')
+    expect((listControl.fields as Array<Record<string, unknown>>).some((f) => f.key === 'type' && f.type === 'select')).toBe(true)
     expect(listControl.panelCustomControl).toBe(true)
     for (const field of listControl.fields as Array<Record<string, unknown>>) {
       expect(field.key).toBeTruthy()
@@ -277,7 +284,8 @@ describe('scaffoldForm field and column builders', () => {
     const crud = scaffoldFormFor('crud')
     const listControl = crud.body.find((node) => node.type === 'list-items-editor')!
     expect(listControl.name).toBe('columns')
-    expect(crud.body.some((node) => node.name === 'perPage')).toBe(true)
+    expect(crud.body.some((node) => node.name === 'perPage')).toBe(false)
+    expect(crud.body.find((node) => node.name === 'api')?.type).toBe('api-config-control')
 
     const original: SchemaObject = {
       type: 'crud',
@@ -294,8 +302,11 @@ describe('scaffoldForm field and column builders', () => {
     const out = crud.pipeOut!(values)
     expect(out.type).toBe('crud')
     expect(out.title).toBe('新表格')
-    expect(out.columns).toHaveLength(3)
-    expect((out.columns as SchemaObject[])[0]).toMatchObject({ name: 'id', sortable: true })
+    expect(out.columns).toHaveLength(4)
+    expect((out.columns as SchemaObject[])[0]).toMatchObject({ name: 'id', label: 'ID', sortable: true })
+    expect((out.columns as SchemaObject[])[3]).toMatchObject({ type: 'operation', label: '操作' })
+    expect('perPage' in out).toBe(false)
+    expect('crudFeaturesDraft' in out).toBe(false)
     expect(Object.values(out).every((value) => value !== undefined)).toBe(true)
 
     const inputTable = scaffoldFormFor('input-table')

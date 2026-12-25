@@ -2,7 +2,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { primaryRegionKey, type EditorManager, type EditorNode } from './manager'
 import type { RegionConfig } from './plugin'
-import { unionRects, type PlainRect } from './region-highlight'
+import {
+  filterRegionHighlightCandidates,
+  shouldShowRegionBox,
+  unionRects,
+  type PlainRect,
+  type RegionHighlightHit,
+} from './region-highlight'
+import { findOverlayNodeElement } from './selection-overlay'
 
 const props = defineProps<{
   manager: EditorManager
@@ -10,6 +17,9 @@ const props = defineProps<{
   selected?: EditorNode | null
   readonly?: boolean
   disabled?: boolean
+  activeRegion?: RegionHighlightHit | null
+  hoverRegion?: RegionHighlightHit | null
+  dropRegion?: RegionHighlightHit | null
 }>()
 
 const emit = defineEmits<{
@@ -19,6 +29,8 @@ const emit = defineEmits<{
 interface RegionTarget {
   owner: EditorNode
   region: RegionConfig
+  candidateCount: number
+  hostActive: boolean
 }
 
 interface RegionBox {
@@ -35,35 +47,69 @@ interface RegionBox {
 }
 
 const boxes = ref<RegionBox[]>([])
+const tipHoveredKey = ref<string | null>(null)
 let rafId = 0
 let observer: ResizeObserver | null = null
-let observedCanvas: HTMLElement | null = null
+const observedElements = new Set<Element>()
+
+function isMemberImmutable(owner: EditorNode, key: string): boolean {
+  const info = owner.info
+  if (!info) return false
+  const flag = info.memberImmutable
+  if (flag === true || (Array.isArray(flag) && flag.includes(key))) return true
+  const region = (info.regions || []).find((item) => item.key === key)
+  return region?.memberImmutable === true
+}
+
+function ownerCandidateRegions(owner: EditorNode): RegionConfig[] {
+  return filterRegionHighlightCandidates(owner.info?.regions, owner.schema).filter(
+    (region) => !isMemberImmutable(owner, region.key),
+  )
+}
+
+function getOwnerByPath(path: string): EditorNode | undefined {
+  try {
+    return props.manager.getNodeByPath(path)
+  } catch {
+    return undefined
+  }
+}
 
 const regionTargets = computed<RegionTarget[]>(() => {
-  if (props.readonly || props.disabled || !props.selected) return []
-  const selected = props.selected
+  void props.manager.state.version
+  void props.manager.state.activeId
+  if (props.readonly || props.disabled) return []
+  const owners = new Map<string, EditorNode>()
+  if (props.selected) owners.set(props.selected.id, props.selected)
+  for (const hit of [props.activeRegion, props.hoverRegion, props.dropRegion]) {
+    if (!hit) continue
+    const owner = getOwnerByPath(hit.path)
+    if (owner && !owners.has(owner.id)) owners.set(owner.id, owner)
+  }
+
   const result: RegionTarget[] = []
-  const seen = new Set<string>()
-
-  const push = (owner: EditorNode, region: RegionConfig | undefined) => {
-    if (!region || region.hiddenOn?.(owner.schema)) return
-    const key = `${owner.id}:${region.key}`
-    if (seen.has(key)) return
-    seen.add(key)
-    result.push({ owner, region })
-  }
-
-  for (const region of selected.info?.regions || []) {
-    push(selected, region)
-  }
-
-  const parent = selected.parent
-  if (parent && selected.region) {
-    for (const region of parent.info?.regions || []) {
-      if (region.key === selected.region) push(parent, region)
+  for (const owner of owners.values()) {
+    const candidates = ownerCandidateRegions(owner)
+    if (!candidates.length) continue
+    const hostActive = owner.id === props.manager.state.activeId
+    for (const region of candidates) {
+      if (
+        !shouldShowRegionBox({
+          regionKey: region.key,
+          ownerPath: owner.path,
+          hostActive,
+          candidateCount: candidates.length,
+          activeRegion: props.activeRegion,
+          hoverRegion: props.hoverRegion,
+          dropRegion: props.dropRegion,
+          tipHovered: tipHoveredKey.value === `${owner.id}:${region.key}`,
+        })
+      ) {
+        continue
+      }
+      result.push({ owner, region, candidateCount: candidates.length, hostActive })
     }
   }
-
   return result
 })
 
@@ -72,22 +118,13 @@ function resolveCanvas(): HTMLElement | null {
   return canvas && canvas.isConnected ? canvas : null
 }
 
-function findNodeRoot(root: ParentNode, path: string): HTMLElement | null {
-  for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-editor-path]'))) {
-    if (el.getAttribute('data-editor-path') !== path) continue
-    const rect = el.getBoundingClientRect()
-    if (rect.width > 0 && rect.height > 0) return el
-  }
-  return null
-}
-
 function toPlainRect(rect: DOMRect): PlainRect {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
 }
 
 function measureTarget(canvas: HTMLElement, target: RegionTarget): RegionBox | null {
   const { owner, region } = target
-  const ownerRoot = findNodeRoot(canvas, owner.path)
+  const ownerRoot = findOverlayNodeElement(canvas, owner.path, owner.id)
   if (!ownerRoot) return null
 
   const primaryKey = primaryRegionKey(owner)
@@ -96,7 +133,7 @@ function measureTarget(canvas: HTMLElement, target: RegionTarget): RegionBox | n
   )
   const childRects: PlainRect[] = []
   for (const child of regionChildren) {
-    const el = findNodeRoot(ownerRoot, child.path)
+    const el = findOverlayNodeElement(ownerRoot, child.path, child.id)
     if (!el) continue
     const rect = toPlainRect(el.getBoundingClientRect())
     if (rect.width > 0 && rect.height > 0) childRects.push(rect)
@@ -112,9 +149,8 @@ function measureTarget(canvas: HTMLElement, target: RegionTarget): RegionBox | n
     }
   }
 
-  const rect =
-    unionRects(childRects.length ? childRects : placeholderRects) ||
-    toPlainRect(ownerRoot.getBoundingClientRect())
+  const rect = unionRects(childRects.length ? childRects : placeholderRects)
+  if (!rect) return null
   const content = owner.schema[region.key]
   return {
     key: `${owner.id}:${region.key}`,
@@ -140,43 +176,93 @@ function computeBoxes(): RegionBox[] {
   return next
 }
 
+function refreshBoxes() {
+  boxes.value = computeBoxes()
+  syncObserved([
+    props.canvas,
+    ...targetsElementsForObserve(),
+  ])
+}
+
+function targetsElementsForObserve(): Element[] {
+  const canvas = resolveCanvas()
+  if (!canvas) return []
+  return boxes.value
+    .map((b) => findOverlayNodeElement(canvas, b.ownerPath, b.ownerId))
+    .filter((el): el is HTMLElement => !!el)
+}
+
 function scheduleMeasure() {
   if (typeof window === 'undefined' || rafId) return
   rafId = window.requestAnimationFrame(() => {
     rafId = 0
-    boxes.value = computeBoxes()
+    refreshBoxes()
   })
 }
 
-function bindResizeObserver() {
-  const canvas = props.canvas || null
-  if (observedCanvas === canvas && (canvas ? !!observer : true)) return
-  if (!observer && typeof ResizeObserver !== 'undefined') {
-    observer = new ResizeObserver(() => scheduleMeasure())
+function syncObserved(elements: Array<Element | null | undefined>) {
+  if (!observer) return
+  const next = new Set(elements.filter((item): item is Element => !!item && item.isConnected))
+  for (const previous of Array.from(observedElements)) {
+    if (!next.has(previous)) {
+      observer.unobserve(previous)
+      observedElements.delete(previous)
+    }
   }
-  if (observedCanvas && observer) observer.unobserve(observedCanvas)
-  observedCanvas = canvas
-  if (observedCanvas && observer) observer.observe(observedCanvas)
+  for (const element of next) {
+    if (!observedElements.has(element)) {
+      observer.observe(element)
+      observedElements.add(element)
+    }
+  }
 }
 
 function clearRegion(box: RegionBox) {
   if (!box.hasContent || props.readonly || props.disabled) return
   props.manager.emptyRegion(box.ownerId, box.regionKey)
-  nextTick(scheduleMeasure)
+  nextTick(refreshBoxes)
+}
+
+function onTipEnter(box: RegionBox) {
+  tipHoveredKey.value = box.key
+  refreshBoxes()
+}
+
+function onTipLeave(box: RegionBox) {
+  if (tipHoveredKey.value === box.key) tipHoveredKey.value = null
+  refreshBoxes()
 }
 
 watch(
-  () => [props.selected?.id, props.manager.state.version, props.canvas, props.disabled, props.readonly],
+  () => [
+    props.selected?.id,
+    props.manager.state.activeId,
+    props.manager.state.version,
+    props.canvas,
+    props.disabled,
+    props.readonly,
+    props.activeRegion?.path,
+    props.activeRegion?.region,
+    props.hoverRegion?.path,
+    props.hoverRegion?.region,
+    props.dropRegion?.path,
+    props.dropRegion?.region,
+  ],
   () => {
-    bindResizeObserver()
-    nextTick(() => scheduleMeasure())
-    scheduleMeasure()
+    refreshBoxes()
+    nextTick(() => {
+      refreshBoxes()
+      scheduleMeasure()
+    })
   },
-  { immediate: true },
+  { immediate: true, flush: 'post' },
 )
 
 onMounted(() => {
-  bindResizeObserver()
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(() => scheduleMeasure())
+  }
+  refreshBoxes()
   window.addEventListener('resize', scheduleMeasure)
   window.addEventListener('scroll', scheduleMeasure, true)
   nextTick(scheduleMeasure)
@@ -187,7 +273,7 @@ onBeforeUnmount(() => {
   rafId = 0
   observer?.disconnect()
   observer = null
-  observedCanvas = null
+  observedElements.clear()
   if (typeof window !== 'undefined') {
     window.removeEventListener('resize', scheduleMeasure)
     window.removeEventListener('scroll', scheduleMeasure, true)
@@ -217,6 +303,8 @@ onBeforeUnmount(() => {
           @click.stop
           @mousedown.stop
           @pointerdown.stop
+          @mouseenter="onTipEnter(b)"
+          @mouseleave="onTipLeave(b)"
         >
           <button
             type="button"
@@ -236,6 +324,7 @@ onBeforeUnmount(() => {
             :data-owner-path="b.ownerPath"
             :disabled="!b.hasContent"
             @click.stop.prevent="clearRegion(b)"
+            @mousedown.stop
           >
             ×
           </button>

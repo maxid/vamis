@@ -18,7 +18,7 @@ const emit = defineEmits<{
   'select-region': [parentPath: string, regionKey: string]
   drop: [path: string, type: string]
   move: [fromPath: string, toPath: string]
-  contextmenu: [path: string, event: MouseEvent]
+  contextmenu: [path: string, event: MouseEvent, region?: string]
 }>()
 
 function isRegionNode(node: NavNode): node is OutlineNode {
@@ -47,7 +47,10 @@ function onRowClick(node: NavNode) {
 }
 
 function onRowContextMenu(node: NavNode, event: MouseEvent) {
-  if (isRegionNode(node)) return
+  if (isRegionNode(node)) {
+    emit('contextmenu', node.parentPath ?? '', event, node.regionKey || '')
+    return
+  }
   emit('contextmenu', node.path, event)
 }
 
@@ -95,6 +98,7 @@ function onDrop(event: DragEvent, path: string) {
         :style="{ paddingLeft: `${8 + (depth || 0) * 12}px` }"
         :data-outline-path="node.path"
         :data-region-key="isRegionNode(node) ? node.regionKey : undefined"
+        :data-node-region="isRegionNode(node) ? node.regionKey : undefined"
         @click="onRowClick(node)"
         @contextmenu.prevent="onRowContextMenu(node, $event)"
         @dragstart="onRowDragStart($event, node)"
@@ -121,7 +125,7 @@ function onDrop(event: DragEvent, path: string) {
         @select-region="(parentPath, regionKey) => emit('select-region', parentPath, regionKey)"
         @drop="(childPath, type) => emit('drop', childPath, type)"
         @move="(from, to) => emit('move', from, to)"
-        @contextmenu="(path, event) => emit('contextmenu', path, event)"
+        @contextmenu="(path, event, region) => emit('contextmenu', path, event, region)"
       />
     </div>
   </div>

@@ -104,3 +104,76 @@ describe('remark overlay skin', () => {
     expect(layer.placement).toBe('right')
   })
 })
+
+describe('remark flat title compatibility', () => {
+  it('reads flat title + content and exposes both in layer and dialog schemas', () => {
+    const flat = {
+      title: '提示A',
+      content: '内容B',
+      placement: 'right',
+      icon: 'fa fa-question-circle',
+      className: 'Remark--warning',
+      trigger: ['hover'],
+    }
+    const filtered = remarkFilterContents(flat)
+    expect(filtered?.title).toBe('提示A')
+    expect(filtered?.content).toBe('内容B')
+    expect(remarkHasTip(flat)).toBe(true)
+
+    const layer = remarkLayerSchema(flat)
+    expect(layer.title).toBe('提示A')
+    expect(layer.content).toBe('内容B')
+    expect(layer.placement).toBe('right')
+    expect(remarkHostClassName(flat)).toBe('Remark--warning')
+    expect(remarkIconRaw(flat)).toBe('fa fa-question-circle')
+    expect(remarkTriggers(flat)).toEqual(['hover'])
+
+    expect(remarkDialogSchema({ title: '平铺标题', content: '平铺正文' })).toEqual({
+      type: 'dialog',
+      title: '平铺标题',
+      body: '平铺正文',
+      actions: [],
+    })
+  })
+
+  it('supports title-only, empty-title content and template evaluation on flat objects', () => {
+    expect(remarkFilterContents({ title: '只有标题' })).toMatchObject({ title: '只有标题' })
+    expect(remarkLayerSchema({ title: '只有标题' }).content).toBeUndefined()
+    expect(remarkFilterContents({ title: '', content: '保留正文' })).toMatchObject({
+      title: '',
+      content: '保留正文',
+    })
+    expect(remarkFilterContents({ title: '${user}', content: '你好 ${user}' }, { user: '小明' })).toMatchObject({
+      title: '小明',
+      content: '你好 小明',
+    })
+  })
+
+  it('keeps nested tooltip priority over flat title/content and string tooltip priority', () => {
+    expect(
+      remarkFilterContents({
+        title: '平铺标题',
+        content: '平铺内容',
+        tooltip: { title: '嵌套标题', content: '嵌套内容' },
+      }),
+    ).toMatchObject({ title: '嵌套标题', content: '嵌套内容' })
+    expect(remarkFilterContents({ title: '平铺标题', tooltip: '字符串覆盖', content: '内容' })).toEqual({
+      content: '字符串覆盖',
+    })
+    expect(remarkFilterContents({ tooltip: { title: '嵌套', body: '正文' }, content: '顶层' })).toMatchObject({
+      title: '嵌套',
+      content: '正文',
+    })
+  })
+
+  it('does not throw or fabricate tips on null / false / invalid / empty values', () => {
+    for (const bad of [null, undefined, false, true, '', 0, [], {}, { title: '' }, { title: false, content: '' }]) {
+      expect(() => remarkFilterContents(bad)).not.toThrow()
+      expect(remarkFilterContents(bad)).toBeUndefined()
+      expect(remarkHasTip(bad)).toBe(false)
+    }
+    expect(remarkPlacement({ placement: 'not-a-place' })).toBe('top')
+    expect(remarkTriggers({ trigger: ['bogus'] })).toEqual(['hover', 'focus'])
+    expect(remarkTriggers({ trigger: [] })).toEqual(['hover', 'focus'])
+  })
+})

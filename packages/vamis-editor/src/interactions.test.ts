@@ -10,6 +10,7 @@ import {
   computeToolbarPlacement,
   getMoveAvailability,
   hostPointFromMouseEvent,
+  toolbarNodeLabel,
 } from './interactions'
 
 beforeAll(() => {
@@ -362,10 +363,12 @@ describe('toolbar and context menu contracts', () => {
     expect(manager.state.availableRenderers.filter((item) => item.rendererName === 'form')).toHaveLength(1)
 
     const formRenderer = manager.state.availableRenderers.find((item) => item.rendererName === 'form')!
-    expect(formRenderer.scaffoldForm).toMatchObject({ canRebuild: true, canSkip: true })
+    expect(formRenderer.scaffoldForm).toMatchObject({ canRebuild: true, canSkip: false })
     manager.setActiveId(manager.getNodeByPath('body.0')!.id)
-    expect(manager.addElem(formRenderer)).not.toBeNull()
-    expect(manager.state.scaffoldRequest).toBeNull()
+    expect(manager.addElem(formRenderer)).toBeNull()
+    expect(manager.state.scaffoldRequest?.form.title).toBe('表单创建向导')
+    manager.cancelScaffold()
+    expect(manager.addElem(formRenderer, { skipScaffold: true })).not.toBeNull()
 
     manager.setActiveId(manager.getNodeByPath('body.0')!.id)
     manager.reScaffold()
@@ -377,5 +380,31 @@ describe('toolbar and context menu contracts', () => {
     expect(nextForm?.title).toBe('快速构建后的表单')
     expect(nextForm?.mode).toBe('horizontal')
     expect(schemaItems(nextForm?.body)[0]?.type).toBe('input-email')
+  })
+})
+
+describe('toolbarNodeLabel', () => {
+  const base = (overrides: Record<string, unknown>) =>
+    ({ id: 'n1', path: 'body.0', children: [], label: '', type: 'tpl', schema: {}, ...overrides }) as never
+
+  it('returns plugin Chinese name without title or form item label path', () => {
+    expect(toolbarNodeLabel(base({ type: 'page', label: '页面标题甲', schema: { type: 'page', title: '页面标题甲' }, info: { name: '页面' } }))).toBe('页面')
+    expect(toolbarNodeLabel(base({ type: 'form', label: '表单标题乙', schema: { type: 'form', title: '表单标题乙' }, info: { name: '表单' } }))).toBe('表单')
+    expect(toolbarNodeLabel(base({ type: 'input-text', label: '用户名', schema: { type: 'input-text', label: '用户名' }, info: { name: '文本框' } }))).toBe('文本框')
+    expect(toolbarNodeLabel(base({ type: 'input-text', label: 'username', schema: { type: 'input-text', name: 'username' }, info: { name: '文本框' } }))).toBe('文本框')
+    expect(toolbarNodeLabel(base({ type: 'tpl', label: 'tpl', schema: { type: 'tpl', tpl: '正文' }, info: { name: '文字' } }))).toBe('文字')
+    expect(toolbarNodeLabel(base({ type: 'container', label: 'container', schema: { type: 'container' }, info: { name: '容器' } }))).toBe('容器')
+  })
+
+  it('prefers instance label only for button family with Chinese fallback', () => {
+    expect(toolbarNodeLabel(base({ type: 'button', schema: { type: 'button', label: '按钮甲' }, info: { name: '按钮' } }))).toBe('按钮甲')
+    expect(toolbarNodeLabel(base({ type: 'button', schema: { type: 'button' }, info: { name: '按钮' } }))).toBe('按钮')
+    expect(toolbarNodeLabel(base({ type: 'submit', label: '提交', schema: { type: 'submit', label: '提交' } }))).toBe('提交')
+    expect(toolbarNodeLabel(base({ type: 'submit', label: 'submit', schema: { type: 'submit' }, info: { name: 'submit' } }))).toBe('提交')
+    expect(toolbarNodeLabel(base({ type: 'reset', label: 'reset', schema: { type: 'reset' } }))).toBe('重置')
+  })
+
+  it('keeps table column label', () => {
+    expect(toolbarNodeLabel(base({ region: 'columns', label: '姓名列', schema: { type: 'text', label: '姓名' } }))).toBe('姓名列')
   })
 })

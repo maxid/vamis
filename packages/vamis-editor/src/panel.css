@@ -569,7 +569,7 @@
 .vamis-editor-controls .vamis-list-items-editor__fields {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--list-field-count, 2), minmax(0, 1fr));
   gap: 4px 6px;
   min-width: 0;
 }
@@ -701,4 +701,81 @@
   max-width: 140px;
   margin-left: auto;
   margin-inline-start: auto;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__select {
+  box-sizing: border-box;
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 1px solid var(--input, #d1d5db);
+  border-radius: 4px;
+  background: var(--card, #fff);
+  color: inherit;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  color: var(--editor-label-color, #5c5f66);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__header-cell {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__header-cell:last-child {
+  flex: 0 0 64px;
+  text-align: center;
+}
+
+.vamis-editor-controls .vamis-list-items-editor--table .vamis-list-items-editor__row {
+  align-items: center;
+  padding: 6px 8px;
+}
+
+.vamis-editor-controls .vamis-list-items-editor--table .vamis-list-items-editor__fields {
+  grid-template-columns: repeat(var(--list-field-count, 3), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vamis-editor-controls .vamis-list-items-editor--table .vamis-list-items-editor__field {
+  flex: 1 1 0;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__footer {
+  display: flex;
+  align-items: center;
+}
+
+.vamis-editor-controls .vamis-list-items-editor--table .vamis-list-items-editor__add,
+.vamis-editor-controls .vamis-list-items-editor--inline .vamis-list-items-editor__add {
+  width: auto;
+  min-width: 96px;
+  padding: 0 14px;
+  text-align: center;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__add--primary {
+  border-color: var(--primary, #2468f2) !important;
+  background: var(--primary, #2468f2) !important;
+  color: var(--primary-foreground, #fff) !important;
+}
+
+.vamis-editor-controls .vamis-list-items-editor__add--primary:hover:not(:disabled) {
+  background: var(--primary, #2468f2) !important;
+  opacity: 0.9;
 }

@@ -11,6 +11,7 @@ import {
   isAncestorPath,
   joinPath,
   moveAt,
+  pushToast,
   removeAt,
   resolveRenderer,
   setByPathCopy,
@@ -165,6 +166,21 @@ function defaultRegion(schema: SchemaObject): RegionConfig {
 
 const REGION_PRIORITY = ['body', 'items', 'buttons', 'tabs', 'steps', 'columns']
 
+export function resolveTabsActiveBodyInsert(
+  tabsSchema: SchemaObject,
+  activeTabIndex = 0,
+): { tabIndex: number; relativePath: string; region: string } {
+  const list = Array.isArray(tabsSchema?.tabs) ? tabsSchema.tabs : []
+  const tabIndex = list.length
+    ? Math.min(list.length - 1, Math.max(0, Math.floor(Number(activeTabIndex) || 0)))
+    : 0
+  return {
+    tabIndex,
+    relativePath: list.length ? `tabs.${tabIndex}.body` : 'tabs',
+    region: list.length ? 'body' : 'tabs',
+  }
+}
+
 function isValidRootDataKey(key: string): boolean {
   return (
     typeof key === 'string' &&
@@ -177,11 +193,25 @@ function isValidRootDataKey(key: string): boolean {
 
 /** 新增组件优先落到内容区，而不是 Page 的工具栏 / 边栏。 */
 export function primaryRegionKey(target: EditorNode): string {
+  if (target.schema?.type === 'tabs') return 'body'
   const regions = target.info?.regions || []
   for (const key of REGION_PRIORITY) {
     if (regions.some((region) => region.key === key)) return key
   }
   return regions[0]?.key || insertKeyFor(target.schema)
+}
+
+/** 从子节点路径（如 body.0.tabs.1.body.0）解析所属 tabs 容器路径与激活 tab 索引。 */
+export function tabsIndexFromChildPath(
+  tabsPath: string,
+  candidatePath: string | undefined,
+): number | undefined {
+  if (!candidatePath) return undefined
+  const prefix = `${tabsPath ? `${tabsPath}.` : ''}tabs.`
+  if (!candidatePath.startsWith(prefix)) return undefined
+  const rest = candidatePath.slice(prefix.length)
+  const match = /^(\d+)(?:\.|$)/.exec(rest)
+  return match ? Number(match[1]) : undefined
 }
 
 export class EditorManager {
@@ -193,6 +223,7 @@ export class EditorManager {
   private undoStack: SchemaObject[] = []
   private redoStack: SchemaObject[] = []
   private clipboardData: SchemaObject | null = null
+  private tabsActiveIndices = new Map<string, number>()
   private listeners: Array<{ type: string; fn: (event: PluginEvent<any>) => unknown }> = []
 
   constructor(config: EditorManagerConfig = {}, schema: SchemaObject = { type: 'page', body: [] }) {
@@ -356,7 +387,7 @@ export class EditorManager {
     this.redoStack.push(cloneSchema(this.state.schema))
     this.state.schema = previous
     this.refreshNodes()
-    if (!this.nodes.has(this.state.activeId)) this.state.activeId = this.state.schema.$$id || ''
+    if (this.state.activeId && !this.nodes.has(this.state.activeId)) this.state.activeId = this.state.schema.$$id || ''
     this.rebuild()
     this.emitChange()
   }
@@ -371,7 +402,7 @@ export class EditorManager {
     this.undoStack.push(cloneSchema(this.state.schema))
     this.state.schema = next
     this.refreshNodes()
-    if (!this.nodes.has(this.state.activeId)) this.state.activeId = this.state.schema.$$id || ''
+    if (this.state.activeId && !this.nodes.has(this.state.activeId)) this.state.activeId = this.state.schema.$$id || ''
     this.rebuild()
     this.emitChange()
   }
@@ -510,6 +541,15 @@ export class EditorManager {
     this.rebuild()
     const node = this.getNodeById(id)
     if (node) {
+      let ancestor: EditorNode | undefined = node
+      while (ancestor) {
+        if (ancestor.schema?.type === 'tabs') {
+          const idx = tabsIndexFromChildPath(ancestor.path, node.path)
+          if (idx !== undefined) this.tabsActiveIndices.set(ancestor.path, idx)
+          break
+        }
+        ancestor = ancestor.parent
+      }
       const context: ActiveEventContext = { ...this.buildEventContext(node), active: true }
       this.trigger('active', context)
     }
@@ -752,6 +792,41 @@ export class EditorManager {
     return !this.trigger('dnd-accept', context).prevented
   }
 
+  setTabsActiveIndex(tabsPath: string, index: number): void {
+    if (Number.isFinite(index) && index >= 0) {
+      this.tabsActiveIndices.set(tabsPath, Math.floor(index))
+    }
+  }
+
+  getTabsActiveIndex(tabsNode: EditorNode): number {
+    const list = Array.isArray(tabsNode.schema.tabs) ? tabsNode.schema.tabs : []
+    const max = Math.max(0, list.length - 1)
+    const stored = this.tabsActiveIndices.get(tabsNode.path)
+    if (stored !== undefined) return Math.min(max, Math.max(0, stored))
+    const fromChild = tabsIndexFromChildPath(tabsNode.path, this.activeNode?.path)
+    return fromChild !== undefined ? Math.min(max, Math.max(0, fromChild)) : 0
+  }
+
+  /** Tabs 容器的内容插入落到当前激活 tab 的 body 数组，toolbar 显式指定时才写 toolbar。 */
+  resolveTabsInsertLocation(
+    target: EditorNode,
+    region?: string,
+  ): { id: string; path: string; region: string } | null {
+    if (target.schema?.type !== 'tabs') return null
+    if (region === 'toolbar') return { id: target.id, path: target.path, region: 'toolbar' }
+    const list = Array.isArray(target.schema.tabs) ? target.schema.tabs : []
+    if (!list.length) return { id: target.id, path: target.path, region: 'tabs' }
+    const { tabIndex: index } = resolveTabsActiveBodyInsert(target.schema, this.getTabsActiveIndex(target))
+    const tabPath = joinPath(target.path, 'tabs', index)
+    const tabNode = this.getNodeByPath(tabPath)
+    if (tabNode) return { id: tabNode.id, path: tabPath, region: 'body' }
+    const schemaTarget = getNodeAt(this.state.schema, tabPath)
+    if (schemaTarget && typeof schemaTarget === 'object' && schemaTarget.$$id) {
+      return { id: String(schemaTarget.$$id), path: tabPath, region: 'body' }
+    }
+    return { id: target.id, path: target.path, region: 'tabs' }
+  }
+
   addChild(
     id: string,
     region: string,
@@ -759,8 +834,17 @@ export class EditorManager {
     beforeId?: string,
     subRenderer?: SubRendererInfo | RendererInfo,
   ): EditorNode | null {
-    const target = this.getNodeById(id)
+    let target = this.getNodeById(id)
     if (!target) return null
+    const resolvedTabs = this.resolveTabsInsertLocation(target, region)
+    if (resolvedTabs) {
+      const resolvedNode = this.getNodeById(resolvedTabs.id)
+      if (resolvedNode) {
+        target = resolvedNode
+        id = resolvedNode.id
+        region = resolvedTabs.region
+      }
+    }
     const child = JSONPipeIn(cloneSchema(json), true)
     if (!this.accept(target, region, child)) return null
     const collection = ensureArray(target.schema, region)
@@ -832,7 +916,8 @@ export class EditorManager {
   completeScaffold(values: Record<string, unknown>) {
     const request = this.state.scaffoldRequest
     if (!request) return
-    const schema = request.form.pipeOut?.(values) || ({ ...request.value, ...values } as SchemaObject)
+    const schema = cloneSchema(request.form.pipeOut?.(values) || ({ ...request.value, ...values } as SchemaObject))
+    if (!schema.$$id && request.value.$$id) schema.$$id = request.value.$$id
     this.state.scaffoldRequest = null
     if (request.mode === 'replace') this.replaceChild(request.targetId, schema, request.subRenderer)
     else this.addChild(request.targetId, request.region, schema, request.beforeId, request.subRenderer)
@@ -917,10 +1002,9 @@ export class EditorManager {
     sourceCollection.splice(sourceInfo.index, 1)
     const nextTarget = getNodeAt(next, target.path)
     const targetCollection = ensureArray(nextTarget, region)
-    let index = beforeId
+    const index = beforeId
       ? targetCollection.findIndex((item) => item && typeof item === 'object' && item.$$id === beforeId)
       : -1
-    if (sourceInfo.parent === nextTarget && sourceInfo.key === region && sourceInfo.index < index) index -= 1
     targetCollection.splice(index < 0 ? targetCollection.length : index, 0, nextSource)
     this.commit(next, sourceId)
     this.trigger('after-move', context)
@@ -972,27 +1056,44 @@ export class EditorManager {
     return duplicated
   }
 
-  copy(id = this.state.activeId) {
+  private writeClipboard(id: string): boolean {
     const node = this.getNodeById(id)
-    if (node) {
-      this.clipboardData = JSONPipeOut(cloneSchema(node.schema), false)
-      this.state.hasClipboard = true
-    }
+    if (!node) return false
+    this.clipboardData = JSONPipeOut(cloneSchema(node.schema), false)
+    this.state.hasClipboard = true
+    return true
+  }
+
+  copy(id = this.state.activeId) {
+    if (!this.writeClipboard(id)) return false
+    pushToast('info', '配置项已复制')
+    return true
   }
 
   cut(id = this.state.activeId) {
-    this.copy(id)
-    this.del(id)
+    const node = this.getNodeById(id)
+    if (!node?.parent || !node.removable) return false
+    if (!this.writeClipboard(id)) return false
+    if (!this.del(id)) return false
+    pushToast('info', '配置项已剪切')
+    return true
   }
 
   paste(id = this.state.activeId, region?: string) {
-    if (!this.clipboardData) return null
+    if (!this.clipboardData) {
+      pushToast('warning', '剪切板内容为空')
+      return null
+    }
     const node = this.getNodeById(id)
     if (!node) return null
     const schema = reGenerateID(this.clipboardData)
     if (region) return this.addChild(id, region, schema)
-    this.replaceChild(id, schema)
-    return null
+    if (!node.replaceable) return null
+    if (node.parent) {
+      const parentRegion = node.region || insertKeyFor(node.parent.schema)
+      if (!Array.isArray(node.parent.schema[parentRegion])) return null
+    }
+    return this.replaceChild(id, schema) ? this.getNodeById(this.state.activeId) || null : null
   }
 
   replaceChild(id: string, json: SchemaObject, subRenderer?: SubRendererInfo | RendererInfo): boolean {
@@ -1023,7 +1124,14 @@ export class EditorManager {
   emptyRegion(id: string, region: string) {
     const node = this.getNodeById(id)
     if (!node) return
+    const resolvedTabs = this.resolveTabsInsertLocation(node, region)
     const next = cloneSchema(this.state.schema)
+    if (resolvedTabs && resolvedTabs.region !== 'tabs') {
+      const targetPath = resolvedTabs.path
+      getNodeAt(next, targetPath)[resolvedTabs.region] = []
+      this.commit(next, resolvedTabs.id)
+      return
+    }
     getNodeAt(next, node.path)[region] = []
     this.commit(next, id)
   }
@@ -1067,7 +1175,10 @@ export class EditorManager {
   openInsertPanel(request: InsertPanelRequest) {
     this.closeContextMenu()
     this.state.subRendererPanelRequest = null
-    this.state.insertPanelRequest = { ...request }
+    const target = this.getNodeById(request.targetId)
+    let region = request.region
+    if (target?.schema.type === 'tabs' && region !== 'toolbar') region = 'body'
+    this.state.insertPanelRequest = { ...request, region }
   }
 
   closeInsertPanel() {

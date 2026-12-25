@@ -89,7 +89,7 @@ export const REGION_LABELS: Record<string, string> = {
   actions: '操作区',
   header: '标题区',
   columns: '列',
-  items: '内容区',
+  items: '子节点集合',
   tabs: '选项卡',
   steps: '步骤',
   filter: '筛选区',

@@ -6,6 +6,7 @@ const props = defineProps<{
   modelValue?: unknown
   placeholder?: string
   rows?: number
+  disabled?: boolean
 }>()
 const emit = defineEmits<{
   'update:modelValue': [value: unknown]
@@ -56,6 +57,7 @@ function onInput(raw: string | number) {
     <Textarea
       :model-value="draft"
       :placeholder="placeholder"
+      :disabled="disabled"
       class="min-h-16 font-mono text-xs"
       :class="invalid ? 'border-destructive' : ''"
       :rows="rows"

@@ -54,6 +54,7 @@ export {
   CardTitle,
 } from './ui/card'
 export { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
+export { HoverCard, HoverCardContent, HoverCardTrigger } from './ui/hover-card'
 export { ScrollArea } from './ui/scroll-area'
 export { VamisScrollbar } from './ui/scrollbar'
 export { Alert, AlertDescription, AlertTitle, levelToAlertVariant, levelToFeedbackIcon } from './ui/alert'

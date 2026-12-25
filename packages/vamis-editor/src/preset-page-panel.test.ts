@@ -310,7 +310,7 @@ describe('sub renderer picker requests and context menus', () => {
       '清空',
       '粘贴',
     ])
-    expect(menuItem(menus, 'paste').disabled).toBe(true)
+    expect(menuItem(menus, 'paste').disabled).toBeFalsy()
 
     menuItem(menus, 'insert').onSelect?.()
     expect(manager.state.contextMenu).toBeNull()

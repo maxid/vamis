@@ -1,6 +1,6 @@
 # 编辑器：Form / CRUD 专用面板、事件动作设计器、区域占位、iframe 移动隔离与拖拽改尺寸验证规格
 
-> 状态：**2026-12-23 首版、2026-12-24 五项对齐切片（§5）、二次真实鼠标回归修正（§6）、2026-12-25 六项点名位置修正 + 逐组件审计（§7）与 2026-12-25 P0–P2 TODO 执行复核（§8）均已实现并双站核验** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 结论：§5–§8 的窄口径功能已交付（§7 时点 70%，§8 窄口径复核后曾记为 **80% 进行中**）；但 **2026-12-25 上午二次真实点击复核（§9）证伪其中 5 项勾选并回退**，编辑器整体进度由 80% **回校准为 70% 进行中**，36 项细化待办见 [逐组件对标 TODO LIST 第 9 节](../plans/2026-12-25-vamis-editor-alignment-todo.md)（证据与校准依据详见 §9）。
+> 状态：**2026-12-23 首版、2026-12-24 五项对齐切片（§5）、二次真实鼠标回归修正（§6）、2026-12-25 六项点名位置修正 + 逐组件审计（§7）、P0–P2 TODO 第一批执行（§8）、二次真实点击回校准（§9）与第三轮 41 项收口 + 后续新反馈落地（§10）均已留档** · 基准：Amis **6.13.0** 源码（`../amis/packages/amis-editor`、`amis-editor-core`）· 浏览器参照：§1–§4 使用 Amis 官方 demo **6.11.0**；§5 起使用本地 Amis **6.13.0** 编辑器 `http://127.0.0.1:8888/packages/amis-editor/` · Vamis 站点：`http://127.0.0.1:5173/editor` · 当前结论（2026-12-25 第三轮后）：§9 回退的 5 项旧勾选已由对应 `ED-NP*` 新项覆盖完成、36 项细化待办全部编码并通过定向双站/浏览器验收，TODO LIST 全文 **75 项 `[x]` / 0 项 `[ ]`**，编辑器整体进度由 70% 调整为 **80% 进行中**（仍有 §10.5 列出的明确未接子系统与事件/外观剩余差异，不宣称完整 Amis Editor / 100%）。§8 的 39/0、80% 与 §9 的 34/41、70% 均为各自时点历史结论，原证据与数字原样保留；最新汇总见 §10 与 [TODO LIST 第 10 节](../plans/2026-12-25-vamis-editor-alignment-todo.md)。
 
 ## 1. 范围与实现
 
@@ -403,7 +403,7 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" \
 
 ### 8.6 剩余未接项与编辑器进度口径（70% → 80% 进行中）
 
-> 注（2026-12-25 二次复核）：本节「70% → 80%」口径基于窄口径脚本指标，已被 §9 证伪部分前提并回校准为 **70% 进行中**；原文保留作历史记录。
+> 注（2026-12-25 二次复核；其后第三轮已收口）：本节「70% → 80%」口径当时基于窄口径脚本指标，被 §9 证伪部分前提并回校准为 **70% 进行中**；随后第 9 节回退 5 项与 36 项新待办已全部落地并定向验收，当前进度重新定为 **80% 进行中**（依据见 §10，不再是本节窄口径指标）。本段及以下原文保留作历史记录。
 
 编辑器外层工作区、物料库、专用面板、属性状态/校验组、列表编辑、API 弹层、事件紧凑下拉与动作弹窗、快速构建、左侧源码/大纲/全局变量、区域胶囊/面包屑/多选/上下文数据与移动 iframe 业务弹层闭环均已可用并双站实测。剩余明确未接项（不虚报已接）：
 
@@ -1130,3 +1130,120 @@ Amis 插入线与拖拽样式源码补充：`packages/amis-editor-core/src/dnd/d
    更直接的是，§8.5 自己实测的外层页签完全一致率只有 **`51/99`**、共同外层页签字段标签重合率只有 **`26.3%`（468/1780）**、首个属性页标签重合率只有 **`32%`（385/1205）**；上一轮却只拿 4 个 100% 指标把进度推到 80%，忽略了低重合率指标和画布设计态视觉模型。同时 §9.1 边界 1 已说明「条件」（`cond-ds`）探针脚本本身报错无报告，那部分也不在已证实范围内。
 3. **为什么定 70% 而不是更高或更低**：Vamis 编辑器现有的工作区骨架、SchemaRenderer 自驱面板、113 项物料与 14 预设、属性状态/校验组、KV/列表编辑、CRUD 五页签与列点选、移动 iframe 隔离与业务弹层入壳、插入/替换抽屉、内嵌 Monaco 等底座是真实可用的（这点支撑 70% 基线，不低于 §7 的 70%）；但画布设计态最核心的**视觉语言模型**（Page 可缺省区域平时隐藏/选中挂载、独立 overlay 选中与 hover 框、`rhlbox` 按需高亮）、关键属性弹层（API 高级设置三页签与合并写回、remark 开关与 `title` 平铺消费）、**四类快速构建向导**、**拖拽投放反馈与左栏联动**、**Theme 取色器与多状态/标准 CSS 样式构建器**仍存在系统性差距（本轮一口气细化出 36 项新待办即为证明）。在这种差距下宣称 80% 会误导后续排期与验收预期，因此**回校准为 70% 进行中**（不虚抬、也不全盘否定已交付底座）。
 4. **后续升档规则**：必须真实执行完 `ED-NP0-*` 全部 8 项 P0 底座修复，并在真实鼠标双站截图与可重跑脚本下验收通过 `ED-NP1` / `ED-NP2` 中对应模块后，才重新评估是否进入 **80%**；**未满足验收一律不勾选，不凭脚本指标或窄口径单测提前把进度改回 80% / 100%**。
+
+> 执行后续（2026-12-25）：上述升档条件已按真实鼠标/键盘双站定向验收执行完毕（含 `ED-NP2-04` 被后续用户新反馈更新的默认 YAML + JSON 口径），5 个回退旧项与 36 个新项已全部改为 `[x]`，TODO 为 **75 `[x]` / 0 `[ ]`**，编辑器进度据此调整为 **80% 进行中**（非 100%，未接项与真实差异见 §10.5）。本节上方 §9.8.3 的 34/41、70% 数字保留作当时校准历史记录。
+
+
+---
+
+## 10. 第三轮执行收口与后续新反馈验证（2026-12-25）
+
+本节记录 §9 列出的回退 5 项与新增 36 项的实际执行验收，以及此后用户补充的新反馈落地结果，是当前编辑器对标进度与证据真源。§8 的「39 `[x]` / 0 `[ ]`、80%」与 §9 的「34 `[x]` / 41 `[ ]`、70% 进行中」均为当时历史结论，保留原文与原始证据不改。
+
+### 10.1 验收方法、进度结论与旧回退项覆盖
+
+- **验收方法**：沿用 §9 的真实鼠标/键盘纪律（`page.mouse.move/down/up/click`、`locator.click`、`pressSequentially`、`keyboard.press`、真实剪贴板 `Meta+V`，拖拽在 `mouse.up` 前抓过程 DOM/计算样式/截图）；`setSchema`/`setActivePath` 只作前置准备。Amis 基准为本地 6.13.0（`http://127.0.0.1:8888/packages/amis-editor/`），Vamis 为 `http://127.0.0.1:5173/editor`。源码与 JSON 报告只落 `/tmp`，不入库。
+- **最终勾选**：TODO LIST 全文 **75 项 `- [x]` / 0 项 `- [ ]`**（第 3 节 14 + 第 4–6 节 25 + 第 9 节 36），36 个 `ED-NP*` 编号在 TODO 中各出现一次、无重复无缺号。41 个本轮改勾条目（5 个回退恢复项 + 36 个新项）每条下方均有「执行验收复核（2026-12-25）」一句记录真实结果与证据路径。
+- **进度 70% → 80% 进行中**：本次升档依据是设计态画布规则、独立 overlay、区域激活占位、API/remark 弹层与运行时消费、四类向导、拖拽反馈、Theme 样式构建器、工作区 P2 细节和后续新反馈均有定向实测证据；不是沿用 §8 单字段回写指标。仍标 **进行中**、不宣称完整 Amis Editor / 100%，原因见 §10.5。
+
+5 个二次复核回退旧项的覆盖关系（回退原文保留在各 TODO 条目内作历史校准记录）：
+
+| 回退旧项（现已恢复 `[x]`） | 覆盖它的新项（均已验收 `[x]`） | 覆盖结论与证据 |
+|--------------------------|--------------------------------|----------------|
+| `ED-D06` | `ED-NP0-01`、`ED-NP0-02`（协同 `ED-NP2-06`） | Page 未激活/选 Form/input 时无 `toolbar`/`aside` DOM 与假占位，选中 Page 才临时挂载；取消选中无根蓝环；「区域展示」取消内容区隐藏且保留 `body` 数据的原有效结论保留。证据 `/tmp/editor-p0-dual-verify/report.json` **29/29** |
+| `ED-D09` | `ED-NP0-08`、`ED-NP0-01`（协同 `ED-NP1-17`、`ED-NP2-06`） | Form 激活注入「操作区」占位并替换默认 submit，点选子项恢复提交；Panel 空按钮组两站均不显示假占位（纠正原「空 actions 必显示虚线占位」过宽口径）；区域插入中文标签正确。证据 P0 报告 **29/29** 与 `/tmp/editor-p1-remaining/report.json` **6/6** |
+| `ED-P0-03` | `ED-NP0-04`、`ED-NP0-05`（场景/来源草稿协同 `ED-NP1-04`） | 接口弹层升级为 800px「高级设置」三页签、合并写回不丢未编辑键、去 `qs` 死键，Page `initApi` 已消费 `silent`/`messages`（`/tmp/editor-p0-dual-verify/report.json` 与 `packages/vamis-sdk/__tests__/page-init-api-messages-ui.test.ts`）；「使用场景/数据来源」在表单创建向导内以面板草稿提供并映射真实 `api`/`body`/`actions`（`ED-NP1-04` 通过），完整 DSBuilder 拖拽数据源仍未接（§10.5） |
+| `ED-P1-03` | `ED-NP1-03` | 800px 弹窗内 60px「当前/上层/上 N 层」数据链列表 + 默认折叠 2 层只读 JSON 树替换旧 512px `<pre>`，过滤 `__super` 等内部键且只读不写回，`/tmp/editor-np1-verify/result.json` `ED-NP1-03` **19/19** |
+| `ED-P1-05` | `ED-NP0-08`、`ED-NP0-02`（协同 `ED-NP1-17`） | 区域高亮改为命中/唯一子区域规则而非选中容器常亮，去掉父区域混入与整 `ownerRoot` 兜底大框，选中框为独立 2px overlay，区域清空能力保留。证据 P0 报告 **29/29** 与 `packages/vamis-editor/src/region-highlight.test.ts` |
+
+### 10.2 36 个 `ED-NP*` 新项定向验收索引
+
+所有报告均已读取核对汇总字段；`/tmp` 被清理时需按脚本重跑。括号内为对应报告段或单测文件。
+
+| 批次 / 报告证据 | 新项 ID 与实测结果 |
+|-----------------|--------------------|
+| `/tmp/editor-p0-dual-verify/report.json`（`summary`: passed **29** / failed **0**，`errors: {}`，同目录 `pair-*.png`） | `ED-NP0-01`（Page 未选 aside/toolbar 不挂载、选 Page 挂载且 Form 920↔760px 对齐 Amis 955↔795px）、`ED-NP0-02`（独立 `2px solid rgb(32,93,217)` overlay，根/占位误描边修复，另 `selection-overlay.test.ts`）、`ED-NP0-03`（两轮退出预览高度恢复与新 viewport ResizeObserver 重绑，另 `stage-viewport.test.ts`）、`ED-NP0-04`（800px 三页签、PATCH 五档、接口设置字段与保留未编辑键写回，`api-config-control.test.ts`）、`ED-NP0-05`（HTTP 5 组/`messages`/合并写回 + `Page.vue` `initApi` `silent`/`messages` 消费，另 `page-init-api-messages-ui.test.ts`）、`ED-NP0-06`（Page remark 开关默认对象、800px 弹窗精确写回与平铺 `title` 运行时显示，`remark-switch-control.test.ts`）、`ED-NP0-07`（表单项 `labelRemark`/`remark` 双行分写、FormItem 双图标并存运行时生效，另 `form-item-remark-ui.test.ts`）、`ED-NP0-08`（rhlbox 命中规则、Form「操作区」占位与提交按钮互斥恢复，`region-highlight.test.ts`） |
+| `/tmp/editor-np1-verify/result.json`（`failures: []`，按段 pass 相加 **116/116**） | `ED-NP1-01`（21 pass：4 枚纯 SVG 左轨、静态 import 同源 `global-var` path、60px pitch、黑底 tooltip）、`ED-NP1-02`（16 pass：16×16 帮助问号图标、右侧宽 220–328px 白底可交互富提示与本站详情链接）、`ED-NP1-03`（19 pass：分层列表 + 默认折叠 2 层只读 JSON 树、无 `<pre>`/无内部键污染）、`ED-NP1-08`（15 pass：445px 锚定非模态 PopOver、`wrapperComponent` 实时改 `<p>`、外点/Esc 关）、`ED-NP1-09`（16 pass：拖拽 3px 蓝插入线、原节点虚框、拖拽藏工具条、去常驻 `⋮` 手柄）、`ED-NP1-10`（13 pass：拖拽切视图结构投放区、MIME/`effectAllowed` 对齐）、`ED-NP1-14`（13 pass，另 `ED-NP1-14-MOBILE` 3 pass：实例 label、child tip 与不遮挡上方文字；后续新反馈进一步校准见 §10.3） |
+| `/tmp/editor-p1-remaining/report.json`（`summary`: total **6** / pass **6** / fail **0**，`allOk: true`）与 `extra-runtime-report.json`（`allOk: true`，7 个运行时步骤全过） | `ED-NP1-04`（「表单创建向导」700px、场景 4 项、数据来源草稿 API/静态显隐、齿轮 API、字段类型下拉与操作按钮生成，无草稿键泄漏）、`ED-NP1-05`（「增删改查快速开始-CRUD」800px、自动生成列前不污染画布、7 项启用功能与类型下拉、真实 CRUD 按钮）、`ED-NP1-06`（crud2 锤子入口与「表格2.0创建向导」两步 `stepsBody`、跨步草稿保留、「货号」列渲染）、`ED-NP1-07`（普通 table「快速构建表格」与「新增一列」，生成 3 列保持 `type: 'table'`）、`ED-NP1-15`（大纲区域右键「粘贴」插入、复制/剪切 toast、空剪贴板「剪切板内容为空」提示、非数组父属性禁用）、`ED-NP1-17`（Tabs `toolbar` 激活占位显隐、无英文 `tabs` 前缀胶囊、插入落当前激活 `tabs[N].body`） |
+| `/tmp/theme-e2e/report.json`（`summary`: total **5** / passed **5** / failed **0**，`errors: []`）与 `/tmp/vamis-theme-audit/result.json`（`pageErrors`/`consoleErrors` 均 `[]`） | `ED-NP1-11`（色块 DIV 触发器 0 input、242px 左弹主题色盘、`var(--colors-brand-5)` 写 `background:default` 且输入框 computed 为 `rgb(36,104,242)`）、`ED-NP1-12`（Monaco 标准 CSS 写 `wrapperCustomStyle` 选择器块，`buildCssBlock` 支持字符串并做 `isUnsafeCss` 过滤，computed 与撤销通过，另 `css-code.test.ts`/`css-code-editor.test.ts`）、`ED-NP1-13`（状态 select 与 `:default`/`:hover` 等后缀键隔离写回、面板状态键不进 Schema，Page body hover `rgb(254,243,199)`↔`rgb(253,230,138)`，另 `theme-css-keys.test.ts`）、`ED-NP1-16`（边框/圆角/边距对象子键编译为正确 CSS，实测 `2px solid`、`20px/12px` 圆角、`8px` padding、`6px` margin，`theme-box-model.test.ts`）、`ED-NP1-18`（Page/Panel/Form 共用 `theme:base` builder 与背景/阴影/字体/区域显隐实测，另 `/tmp/theme-panel-audit/final3/report.json` 27 项 PASS；动画组后续变化见 §10.3）、`ED-NP2-06`（flex 占位「子节点集合」920×23 且外层高 34、container 内容区高 34、panel/tabs 高 23，`placeholder-size.test.ts`）、`ED-NP2-10`（取色四页签、主题色搜索 43→4 再恢复、`presetColors` 上限 8 去重与编辑删除、渐变与 `url(...)` 写回及 computed `backgroundImage`、图片不入预设） |
+| `/tmp/editor-p2-verify/vamis-report.json`（8 场景全部 `ok: true`、`failures: []`）与对照 `amis-report.json` | `ED-NP2-01`（场景 01：顶栏 48px 保留、原按钮原地「预览/编辑」72×32 切换、无「退出预览」浮钮、预览可交互与高度恢复）、`ED-NP2-02`（场景 02：顶栏减法、无 PC 尺寸/自适应文本、快捷键弹窗所列快捷键真实按键生效）、`ED-NP2-03`（场景 03：23px 面包屑、实例 label、hover 兄弟下拉切换；后续新反馈路径分工另由 16 组工具条报告确认）、`ED-NP2-04`（场景 04 验证当前节点局部替换、非法保留上一份、多选隐藏代码页签与撤销；源码格式与页签口径由后续新反馈覆盖，见 `yaml-source-report.json` 与 §10.3）、`ED-NP2-05`（场景 05：`elementsFromPoint` 全命中 z 序与实例 label、非父子重叠项和移动 iframe 坐标）、`ED-NP2-07`（场景 07：无原生 `title`、`data-tooltip` bottom 单例黑底气泡 `rgba(7,12,20,0.85)`）、`ED-NP2-08`（场景 08：默认 iPhone SE iframe 375×667、XR 414×896、50% 视觉缩放而 `innerWidth` 仍 414、旋转与自定义尺寸不改 Schema）、`ED-NP2-09`（场景 09：16×16 图钉、面板 fixed 悬浮而 48px 左轨占位不变、主区左移扩宽、二次点击恢复且不进撤销栈） |
+
+源码面板最新格式口径专项证据 `/tmp/editor-p2-verify/yaml-source-report.json`：`ok: true`、`failures: []`、`errors: []`；`defaultYaml` 确认初始 `language: "yaml"` 且 YAML 页签 active，改 YAML 后仅目标按钮 `label0` 变化（`label1` 与根 `title` 不变、撤销步数 1、内部 id 保留），YAML→JSON→YAML 切换同步文本且切换不触发额外写入，切节点自动刷新并清错误，重新打开默认 YAML，两种格式撤销/重做均过，多选时代码轨隐藏且左面板回到 `components`，移动 iframe 内修改 YAML 同步画布文字；截图见同目录 `vamis-yaml-default-first.png`、`vamis-yaml-failure.png`、`vamis-json-synced-tab.png`、`vamis-source-mobile-iframe.png`。该结果覆盖 `ED-NP2-04` 原文中「没有 YAML / JSON 两个 Tab」的旧预期，原因与范围见 §10.3。
+
+### 10.3 后续新反馈契约与实测证据（逐项）
+
+1. **抽屉与编辑器浮层层级统一由 overlay 控制**
+   - 实现：`packages/vamis-editor/src/editor-overlay.ts` 的 `EditorOverlayLayerController` 监听 `body` 下 `[data-slot="dialog-overlay"][data-state="open"]` 与 `[data-slot="sheet-overlay"][data-state="open"]`，存在模态 overlay 时给 `body` 加 `vamis-editor-modal-open`。`editor.css:1023-1033` 在该类下把选中工具条、更多菜单、右键菜单及子层、快捷编辑 PopOver、悬浮左面板、面板折叠手柄、深色 tooltip 的 `z-index` 统一降到 `var(--z-fixed, 1200) !important` 并设 `pointer-events: none`，抽屉/Dialog 关闭后自动移除该类恢复。
+   - 实测：`/tmp/verify-overlay-zindex/report.json` `summary` 为 `total: 30, passed: 30, failed: 0`（覆盖双站插入/替换抽屉打开时工具条与区域 tip 不可命中、关闭后选中 id 保留且工具条恢复、连续插入抽屉仍开、移动 iframe 抽屉、业务 Dialog 与快捷 PopOver 层级），代表截图 `pair-insert-open.png`、`pair-replace-open.png`、`vamis-insert-continuous-open.png`。
+
+2. **工具条默认标签只显示当前组件类型 / 按钮实例 label，完整路径在面包屑**
+   - 契约：`toolbarPopover` 当前段默认只显示类型 label（`页面`、`表单`、`文本框`、`文字`）或按钮实例 `label`（`按钮甲`、`提交`），不把整条祖先链塞进浮动工具条；完整祖先路径由画布上方 23px 面包屑承担（如 `页面 > 表单 > 文本框`、`页面 > 表单 > 按钮甲`）。
+   - 实测：`/tmp/vamis-toolbar-verify/results.json` 共 **16 组**（`desktop` 8 项、`mobile-device` 4 项、`mobile-390` 4 项）逐组比对 `vamisHeader` 与 `vamisBreadcrumb`，例如 `button` 为 header=`按钮甲` / crumb=`页面 > 表单 > 按钮甲`，`input-text` 为 header=`文本框` / crumb=`页面 > 表单 > 文本框`，`submit-default` 显示 `提交`；工具条高 24px。截图含双站 `amis-*.png`/`vamis-desktop-*.png`、黑色 tooltip `vamis-desktop-black-tooltip.png`、右键选中层级 `vamis-desktop-context-menu-hierarchy.png` 及移动截图。
+
+3. **事件面板与动作弹窗重写**
+   - 重写 `EventEditor.vue`：全宽 12px 蓝框无箭头添加事件按钮（空态云朵插画 + 引导文案），下拉只列真实派发事件、已添加禁用并提示「您已添加该事件」；事件条目头 32px / `rgb(242,242,244)` / `1px solid rgb(212,214,217)`，右侧 4 个同源 16×16 SVG 图标（添加/删除事件/事件配置/展开收起），事件配置弹窗（标题 `<事件名>-事件配置`、宽 500px）集中编辑 `debounce.wait`（number 120）与 `track.id`/`track.name`，确认一次性写回。
+   - 新增 `EventActionDialog.vue` + `EventSchemaForm.vue`：动作弹窗标题「动作配置」，内容宽 **800px**（高 562 vs Amis 563，1px 边框差）、内面板 **750×420**；左栏 183–191px「执行动作」搜索框 + 5 组可折叠树（选中浅蓝底 + 对勾 SVG），标题行支持 localStorage `common-use-actions` 使用频次前 5 的「常用动作：」标签；右栏依次为 `动作说明`、`动作描述`（512 字计数）、`基础设置`（按 `actionType` 切换参数，无参数显示「无配置内容」空态）与 `高级设置`（`ignoreError` 三态分段按钮、`stopPropagation`、`expression`），未选动作显示「请选择执行动作」，footer 从左到右 `取消` / `确认`，未选动作确认有校验提示不写 Schema。
+   - 真实 Schema 与运行时：`event-actions.ts` 按组件真实派发事件列目录，`ACTION_OPTIONS` 由旧 17 种补齐为 **18 种真实动作**（补 `download` 下载文件）；修正 toast 参数到 `args.*` 或运行时兼容顶层、`confirmDialog` 到 `args.msg`/`args.title`，删除 `copy.componentId` 等假字段；导出 `onEvent` 剥净 `$$id` 与 `__*` 私有键。`event-runtime.test.ts` 用真实 `runOnEvent` 验证 toast、`confirmDialog` 取消拦截、`expression`/`confirmText` 条件、`debounce.wait` 去抖、`track` 埋点回调及 `onEvent` 撤销/重做。
+   - 双站实测与补测说明：`/tmp/event-audit/final/results.json` 与报告 `/tmp/event-audit/event-panel-diff-report.md`（§四）记录 Vamis 侧 button **14/14**、其余 4 类各 **13/13** 面板步骤全过、0 页面错误，动作弹窗左右栏分界 x=609 与标签/控件起点均与 Amis 对齐；预览点击按钮弹出条件确认后的右上角 toast。原始 JSON 中 `input-text` 的 `runtimePreview` 步骤因脚本对 checkbox 选择器执行 `.fill` 报 `Error: Input of type "checkbox" cannot be filled`，Amis 侧 5 个组件在该单轮脚本中有 5 个 `action*`/`eventSetting*` 步骤因 modal 定位超时记入 `stepErrors`；这些点已由报告列出的补测覆盖（`/tmp/event-audit/fixup/results.json`、`/tmp/event-audit/last/amis-setting-results.json`、`two-amis-setting.json`，以及 Vamis 输入变化提示截图 `/tmp/event-audit/last/vamis-input-text-change-toast.png`、常用动作截图 `vamis-button-common-actions-dialog.png`），本文保留原始字段不篡改。
+
+4. **外观面板二次逐组对齐**
+   - 统一布局与复合控件：复合样式字段改为 Amis 的「上方 12px 标签 + 下方全宽 256px 控件」白底行，组头 31px；边框为 72×72 十字定位器 + 宽度/线型下拉 + 32px 色块，圆角为 64×32 双方框图标切换，边距为图标切换 + 外/内边距并列下拉与图示盒，阴影默认收起为「阴影」头 + 棋盘预览块 + 预设下拉（齿轮/自定义才展开阴影层），字体含 `font-family`/斜体/下划线/删除线/对齐 senior 区与 `1.5` 无单位倍数行高。
+   - 分组与状态差异修正：Page/Panel/Form 用统一 `theme-base-builder.ts`，按 Amis `needState`（如 Panel/Form 区域无状态下拉且 Schema 键无 `:default` 后缀）、`hideBorder/hideRadius/hideMargin/hideBackground/hideShadow` 控制各组子集；补齐 `input-text` 的「表单项（隐藏标题/宽度）」「标题样式」「输入框样式（文字→背景→边框→边距→圆角，状态 `常规/悬浮/选中/禁用`）」及条件「描述样式」「AddOn样式」，Button 补「基本」外观组（`level`/`activeLevel`/`block`/`size`）与「图标尺寸」，自定义 CSS 按 `wrapperCustomStyle` 多选择器块组织；边框/字体/阴影色块弹层改为 `主题颜色 / 自定义颜色` 两页签主题色盘。
+   - 实测：`/tmp/theme-panel-audit/final3/report.json` 与 `/tmp/theme-panel-audit/REPORT.md` 记录 **27 项终验全部 PASS**（含 5 组件分组/默认展开态、状态下拉选项、无状态组核对、边框两页签色盘与 `#12ab34` 写回 computed `rgb(18,171,52)`、行高 `1.5` 与色值 `#8a1e3c` computed、Monaco CSS 写 `wrapperCustomStyle` 后 computed 生效、`隐藏标题` 写 `label:false` 且无临时键、窄栏 260px 下拉/色盘不越界与纵向可滚到底、768px 窄视口正常滚动），双站 `errors.amis`/`errors.vamis` 均 `[]`；15 个外观测试文件 100/100 通过；pair 截图 `pair-*-top.png`/`pair-*-focus.png`/`pair-*-bottom.png` 等均已目检。**时点说明**：final3 采集时面板尚含 Amis 对照用的「动画」组标题，随后按用户新反馈移除了假 `animations` 开关/组，最终面板形态以 `wrapup-report.json` 为准（见下条）。
+
+5. **源码面板默认 YAML + JSON 切换、当前节点局部写回**
+   - 最终契约（后续用户反馈，覆盖 §9 对 `ED-NP2-04` 的纯 JSON 预期）：左轨第 4 枚「代码」图标进入左侧内嵌源码面板，**默认激活 YAML 页签**，提供 **JSON** 页签切换，两格式双向同步且单纯切 Tab 不改 Schema；数据源是**当前选中节点**而非整棵根 Schema（过滤 `$$` 私有字段显示，写回时保留节点内部 `$$id`/`id` 身份），写回走节点局部替换而不是 `manager.setSchema` 整根替换；非法 YAML/JSON 显示错误条并保留上一份有效 Schema；切换选中节点自动刷新源码；多选时隐藏左轨代码页签并自动退出源码面板；移动 iframe 内同样按节点写回。Amis 自身源码面板仍为纯 JSON（`amis-report.json` `code.yamlTabs: 0`），YAML 默认 + 双格式切换是 Vamis 按用户要求保留的增强。
+
+6. **`description` / `addOn` / `iconSize` / `wrapperCustomStyle` 运行时消费补齐**
+   - 外观二次报告 §四第 2 点当时标记的 4 个渲染器挂载缺口，随后已在渲染器侧补齐并实测：`FormItem.vue` 的 `useCustomStyle` 补入 `descriptionClassName`、`addOnClassName` 等 class key 并接入 `wrapperCustomStyle`（label/输入框选择器生效），`Action.vue` 的自定义样式 classNames 补 `iconClassName` 使 `themeCss.iconClassName.iconSize:<state>` 落到图标元素。
+   - 实测 `/tmp/theme-panel-runtime/report.json` **11/11 检查全过、`errs: []`**：`descriptionClassName` 字体色写 `#1a73e8` 后画布描述文字 computed 由 `rgb(132,135,140)` 变 `rgb(26,115,232)`；AddOn 写 `#d93025` 变 `rgb(217,48,37)` 且键盘 undo/redo 正确恢复；`wrapperCustomStyle` 自定义「标题样式」使 label computed color 为 `rgb(18,171,52)`；Button「图标尺寸」`24px` 写 `iconSize:default` 后左右两枚图标 computed `width/height/font-size` 均为 `24px`；移动 375px iframe 内继承上述桌面样式且 iframe 内右侧面板写入 + undo/redo 同样生效。对应 SDK 测试文件 `packages/vamis-sdk/__tests__/theme-panel-consumption-ui.test.ts`、`page-form-theme-boxshadow-ui.test.ts` 已落盘。
+
+7. **移除 `animations` 假开关、普通宽度用 `size`、`labelOverflow` 真实生效**
+   - `animations` 假开关移除：Page/Panel/Form/`input-text`/`button` 外观组列表均不含「动画」组，DOM 中 `[data-name^="animations"]` 为 0，导出 Schema 无 `animations` 字段；完整动画引擎仍未接，列入 §10.5 未接子系统，不放假配置。
+   - 普通宽度用 `size`：表单项外观「表单项」暴露运行时真实消费的 `size` 宽度控件（`colSizeCount: 0`、`sizeCount: 1`）；选「小」写 `schema.size = "sm"`（无 `colSize`）且控件计算宽 `160px`，选「占满」写 `schema.size = "full"` 并挂 `vamis-control--full`（宽 772px），清除后删除 `size` 键回到 fluid。Amis `Form mode: flex` 下的 `colSize` 体系未接，不在普通模式伪造 `colSize`。
+   - `labelOverflow` 真实生效：Form 面板「文本超出处理」选「溢出隐藏」写 `schema.labelOverflow = "ellipsis"`，`FormItem.vue`（亦支持继承 Form 值）加 `vamis-form-item__label--ellipsis`，实测 `overflow: hidden`、`text-overflow: ellipsis`、`white-space: nowrap` 且 `clientW: 80 < scrollW: 252` 真实截断；切回「默认」移除省略类并恢复 `overflow: visible`；键盘 undo/redo、移动 iframe 内截断均生效。
+   - 证据：`/tmp/theme-panel-runtime/wrapup-report.json` `checks` 数组 **16 条全部 `ok: true`**（5 个组件的组列表无假动画检查在循环内生成 5 条 + 其余 11 条功能/Schema/iframe/零错误检查），外加 `appearanceReport` 对 5 个组件逐组复核（对应 **17 项 wrapup** 核对口径），`errs: []`，截图 `05-no-animation-panel.png`–`08-input-size-field.png`。
+
+### 10.4 编辑器 UI 控件架构原则与实测审计
+
+- **优先 `SchemaRenderer` / Vamis 渲染器 / `vamis-ui`**：面板与弹窗内的表单控件优先交给 `SchemaControls` / `SchemaRenderer`（如 `EventSchemaForm.vue` 内用 `SchemaRenderer` 渲染动作参数 schema），按钮、输入框、下拉、开关、Tabs、Dialog/Sheet/HoverCard 等原子件用 `@maxid-open/vamis-ui`。新增可交互原语（HoverCard）在 `vamis-ui` 内基于其自有 `reka-ui` 依赖封装并导出，编辑器包不引入未声明依赖，也不直接裸写原生 `<select>` / `<input type="color">`。
+- **专用能力用 `registerRenderer` + `ValueHost`**：API 高级设置、remark 开关弹窗、主题取色/边框/圆角/边距/阴影/字体、事件 JSON 字段等专用控件在 `panel-special-controls.ts` / `event-controls.ts` 用 `registerRenderer` 注册（`panelCustomControl: true` 或 `isFormItem: true` 按面板契约），控件内部用 `provideValueHost` / `useValueHost` 通过 `ValueHost.setValue` 写回字段值，不在外层重复跑 `pipeIn`/`pipeOut`（避免 `SchemaControls` 与自定义控件双跑转换）。
+- **审计证据**：`/tmp/vamis-theme-audit/result.json` 的 `nativeAudit` 为 `nativeSelectCount: 0`、`nativeColorInputCount: 0`、`nonVamisNonRangeInputs: 0`，且 `pageErrors: []`、`consoleErrors: []`；该审计还实测了阴影预设与自定义多层（`rgba(1,2,3,0.5) 3px 4px 9px 1px`）、hover 状态独立规则（`.baseControlClassName-ve-root:hover`）与 Monaco CSS 生效。事件 5 个相关 `.vue` 模板中原生 `<input>/<select>/<option>/<textarea>` 数量为 **0**（事件报告 §二自查）。包边界 `package-boundary.test.ts` 10/10 通过，`vamis-ui` 仍不依赖 `vamis-core`。
+
+### 10.5 最终门禁数字（全仓 `pnpm test` 非全绿，如实记录）
+
+| 检查项 | 最终记录 | 基线/范围说明 |
+|--------|----------|---------------|
+| `pnpm typecheck` | **0 错误（exit 0）** | 全仓根 `tsconfig.json` `vue-tsc --noEmit` 门禁 |
+| `pnpm --filter @maxid-open/vamis-editor test` | **56 个测试文件、333/333 通过（0 失败）** | 含 `node-source`、`EditorSourcePanel`、`api-config-control`、`remark-switch-control`、主题 builder/控件、拖拽、事件等新增与更新用例 |
+| `vamis-formula` 测试 | **185/185 通过** | 0 失败 |
+| `vamis-core` 全量（此前一轮实跑记录） | **1370/1376 通过**（6 失败） | 6 条均为本任务前已存在的失败：`button-group`、`group`、`mock-brand`（`group.md:305`）、`spec-layout`（根 spec 白名单）、`style`（width helpers）、`transfer`；未改这些文档基线去凑绿 |
+| `vamis-core` 本轮相关定向测试 | **78/78 通过** | `package-boundary`、`custom-style`、`style-system`、`editor`、`remark` 定向测试集合 |
+| `vamis-sdk` 全量 | **1019/1021 通过**（2 失败） | 仅既有 `i18n.test.ts`（dayjs `Yesterday` 相对时间）与 `input-table-highlight` 测试（`extraName` 读取空数组）失败，非本轮引入 |
+| 外观二次定向 vitest（阶段记录） | **15 文件、100/100 通过** | 文件清单见 `/tmp/theme-panel-audit/REPORT.md` §二.6 |
+| 事件阶段定向 vitest（阶段记录） | **6 文件、54/54 通过** | `event-actions`/`EventEditor`/`event-runtime`/`SchemaControls`/`crud-appearance`/`panels` 与包边界 10/10（事件报告 §三） |
+
+- 根 `pnpm test` 串行链在 core 上述 6 条既有失败处提前停止，且 SDK 另有上述 2 条既有失败，因此**全仓 `pnpm test` 不是全绿**，本规格与 TODO 均不作「全仓测试全绿」声明。
+
+### 10.6 仍未接子系统与剩余真实差异（不虚报完整对齐）
+
+- **明确未接的子系统（后续迭代的真实候选范围）**：
+  1. **完整 `animations` 动画引擎**：进入/强调/悬浮/退出动画配置到运行时关键帧/过渡类的完整执行链路未接（面板假开关已移除）。
+  2. **Form `mode: flex` 与 `colSize`**：flex 表单布局模式及按 `colSize` 分配列宽未接；普通表单项宽度目前用已消费的 `size`。
+  3. **完整 DSBuilder 可视化拖拽数据源构建器**：未做拖拽字段/接口映射生成完整页面数据的 DSBuilder；`dsType`/`feat` 仅作向导内部草稿或映射真实 `api`/`initApi`，不持久化进导出 Schema。
+  4. **可视化校验规则构建器与 `validateTrigger`**：多规则可视化条件构建器与 `validateTrigger` 枚举未接（运行时消费 `required`/`validateApi`/`validateOnChange`）。
+  5. **动作组件树与公式构建器等运行时/编辑器缺口**：动作弹窗 `componentId` 为文本输入而非跨组件树 `tree-select`；`执行条件`/`阻断条件` 为表达式文本框而非公式弹窗构建器；未接运行时契约的其余 Amis 动作类型不在目录内。
+  6. **选择抽屉 `RendererThumb` 实时缩略预览**：当前为静态图标卡片 + 描述 + 本站「详情」链接，未同时挂载上百个真实组件实例做缩略预览。
+  7. **React 专用扩展**：`renderMethod` / VNode `RegionWrapper`、`beforeResolveJsonSchema` / `afterResolveJsonSchema` 等 React 宿主扩展点，以及外部 `$schemaUrl` JSON Schema 提示源接入（Vamis 内置源码能力不依赖外部 URI 才显示）。
+  8. **插件市场 / 多人协作**：在线插件市场、协同编辑/冲突合并及可视化逻辑编排平台能力均未接。
+- **EVENT 面板剩余真实差异（来源 `/tmp/event-audit/event-panel-diff-report.md` §五）**：
+  - **动作目录数量**：Vamis 列运行时已核实的 **18 种**动作，Amis `actionTree` 有 5 组约 **26 个**（`组件可见性`、`组件可用性`、`组件展示态`、`清空表单`、`校验表单`、`校验表单项`、`组件特性动作`、`刷新页面`、`回退页面` 等未在 Vamis 动作目录中提供，需先核 `run.ts` 处理器再扩）。
+  - **参数 Schema 与 `ignoreError` 语义**：Vamis toast 写顶层 `level`/`msg` + `args` 附加项，不带 Amis `__title`/`__actionDesc`/`__statusType` 编辑器字段（Vamis 运行时兼容 Amis 导出的 `args.msgType`/`args.msg` 等）；Vamis `ignoreError` 只在动作抛错/失败时忽略，不完全覆盖 Amis「找不到目标组件也忽略」的所有分支。
+  - **事件目录与运行时事件语义**：`input-text` 下拉不含由 Form 派发而非字段自身派发的 `formItemValidateSucc/Error`；CRUD 下拉不含 Vamis CRUD 未派发的 `fetchInited`/`research`/`columnSort` 等（也不伪造 Amis 演示全局事件 A/B）；`form.submit` 在 Vamis 触发回调但不按 Amis 语义阻止默认校验/提交，因此未放「配置该事件后将不会触发默认提交」的 `strongDesc` 警告。
+  - **交互细节**：已添加禁用提示用原生 `title`（Amis 为左侧 TooltipWrapper）；动作卡保留第 3 个复制图标（Amis 为 2 图标），排序用 HTML5 拖拽支持同一事件内重排，未实现 Amis Sortable 跨事件 `group` 拖动；动作摘要保留参数摘要文本而未加 Amis 的蓝色 `提示` 小标签样式；`panel`/`flex`/`divider` 在 Vamis 仍保留第三「事件」页签（Amis 只有属性/外观）。
+- **外观面板剩余真实差异（来源 `/tmp/theme-panel-audit/REPORT.md` §四与后续运行时验收更新）**：
+  - **Panel 内容区 `subFormHorizontal` 结构差（bodyH 490 vs Amis 726.9）**：Amis `styleStateFunc` 用状态表达式覆盖 `extra` 的 `visibleOn`，使 `subFormHorizontalMode` 与同 `name: subFormHorizontal` 的 combo 双控件在继承态也强显；Vamis 为避免同绑一个 key 的 pipeOut 冲突，只保留单一 `表单展示模式`（`subFormMode`）模型，未复刻同名双控件强显。
+  - **宿主外层与 demo 默认上下文差异**：Vamis `/editor` 位于 Playground 页面内，外层容器有 16px 外边距（右栏右界 x=1583 vs Amis 1600）且 tab 上方有页面工具栏（外观 tab y=175.5 vs Amis 46）；Amis demo 默认 `ctx.regions = ['body']` 导致未显式写 `regions` 时只显示内容区组，Vamis 未注入该 demo `ctx`（显式写 `schema.regions` 后区域组显隐一致）。
+  - **自定义 CSS / 字体 token 提示 / Form 布局文案细节**：自定义 CSS 选择器 key 用 Vamis 真实类名（`.vamis-page__body` 等）而非 `.cxd-*`，编辑载体为内联 Monaco（带选择器代码头）而非 Amis Ace 的 `{ }` 包裹页脚与右上角 expand 弹层；字体下拉占位是通用省略文案，未接 Amis `editorValueToken` 的默认 token 提示文案；Form「布局」`mode`/`labelAlign` 选项文案保留 Vamis 面板契约（未改成 Amis「网格/内联/水平/垂直」全套文案）。
+  - **390px 移动视口三栏宿主布局**：右栏 aside 在 390 视口下位于 `x=325, w=260`（右缘 585 超出视口）且左组件抽屉同开；右栏内部 `ctrlsSw == ctrlsCw`（259==259）无横向溢出，260px 窄栏与 768px 视口滚动/弹层均已实测正常，该现象属于外层三栏移动壳布局而非本批面板控件问题。
+  - **动画与源码格式有意差异**：Amis 外观有「动画」配置组，Vamis 在动画引擎未接前移除假开关组（后续接运行时后再恢复真实组）；源码面板默认 YAML + JSON 切换是用户指定增强，区别于 Amis 纯 JSON Monaco（见 §10.3 第 5 条）。

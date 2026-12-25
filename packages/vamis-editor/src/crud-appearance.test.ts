@@ -18,6 +18,15 @@ const SUPPORTED_CONTROLS = new Set([
   'checkboxes',
   'button-group-select',
   'api-config-control',
+  'remark-switch-control',
+  'theme-color-control',
+  'theme-border-control',
+  'theme-radius-control',
+  'theme-padding-control',
+  'theme-shadow-control',
+  'theme-font-control',
+  'theme-base-fields',
+  'css-code-editor',
   'tpl',
 ])
 
@@ -188,7 +197,7 @@ describe('region appearance groups (ED-P2-01)', () => {
     },
     {
       type: 'panel',
-      groups: ['标题区样式', '内容区样式', '底部区样式', '按钮区样式'],
+      groups: ['基本样式', '标题区样式', '内容区样式', '底部区样式'],
       names: ['headerClassName', 'bodyClassName', 'footerClassName', 'footerWrapClassName', 'actionsClassName'],
     },
     { type: 'container', groups: ['内容区样式'], names: ['bodyClassName'] },

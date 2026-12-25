@@ -3,8 +3,8 @@ import { inject, provide, type InjectionKey, type Ref } from 'vue'
 export const EDITOR_PATH_MIME = 'application/x-vamis-tree-path'
 
 export interface EditorSelection {
-  selectedPath: Ref<string>
-  dropPath?: Ref<string>
+  selectedPath: Ref<string | null>
+  dropPath?: Ref<string | null>
   select: (path: string) => void
   enabled: boolean | Ref<boolean>
 }

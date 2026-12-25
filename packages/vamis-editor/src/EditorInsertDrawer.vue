@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
-import { Input, ScrollArea, Sheet, SheetContent, SheetTitle } from '@maxid-open/vamis-ui'
+import { Input, ScrollArea, Sheet, SheetContent, SheetTitle, Tabs, TabsList, TabsTrigger } from '@maxid-open/vamis-ui'
 import { primaryRegionKey, type EditorManager, type InsertPanelRequest, type ScaffoldRequest } from './manager'
 import type { SubRendererInfo } from './plugin'
 import { matchesPaletteKeyword, matchesPaletteScope, paletteGroups } from './palette'
@@ -95,24 +95,12 @@ function onPick(item: SubRendererInfo) {
           <SheetTitle class="text-base font-medium">{{ request?.mode === 'replace' ? '替换组件面板' : '插入组件面板' }}</SheetTitle>
           <p class="mt-1 text-xs text-muted-foreground">组件</p>
         </div>
-        <div class="mt-3 grid grid-cols-2 text-sm" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="scope === 'base'"
-            class="border-b-2 py-2"
-            :class="scope === 'base' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'"
-            @click="scope = 'base'"
-          >系统组件</button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="scope === 'custom'"
-            class="border-b-2 py-2"
-            :class="scope === 'custom' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'"
-            @click="scope = 'custom'"
-          >自定义组件</button>
-        </div>
+        <Tabs v-model="scope" class="vamis-editor-insert-drawer__tabs mt-3 text-sm">
+          <TabsList class="vamis-editor-insert-drawer__tabs-list">
+            <TabsTrigger value="base" class="vamis-editor-insert-drawer__tabs-trigger" data-scope-tab="base">系统组件</TabsTrigger>
+            <TabsTrigger value="custom" class="vamis-editor-insert-drawer__tabs-trigger" data-scope-tab="custom">自定义组件</TabsTrigger>
+          </TabsList>
+        </Tabs>
         <div class="py-3">
           <Input v-model="search" placeholder="输入关键字查询组件" aria-label="搜索插入组件" />
         </div>

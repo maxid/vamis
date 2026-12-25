@@ -11,6 +11,7 @@ import {
   filterTpl,
   isEffectiveApi,
   requestApi,
+  resolveActionMessage,
   pullRefreshEnabled,
   resolvePullRefreshConfig,
   resolveClassName,
@@ -18,6 +19,7 @@ import {
   runOnEvent,
   useEnv,
   useCustomStyle,
+  themeStateWeights,
   useOverlay,
   useScope,
   useScoped,
@@ -120,19 +122,27 @@ const rootClass = computed(() =>
   ),
 )
 const PAGE_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'baseControlClassName', weights: themeStateWeights({ defaultImportant: true }) },
   {
-    key: 'baseControlClassName',
-    weights: {
-      default: { important: true },
-      hover: { important: true },
-      active: { important: true },
-    },
+    key: 'headerControlClassName',
+    weights: themeStateWeights({ suf: '.vamis-page__header', defaultImportant: false }),
   },
-  { key: 'headerControlClassName', weights: { default: { suf: '.vamis-page__header' } } },
-  { key: 'titleControlClassName', weights: { default: { suf: '.vamis-page__title' } } },
-  { key: 'toolbarControlClassName', weights: { default: { suf: '.vamis-page__toolbar' } } },
-  { key: 'bodyControlClassName', weights: { default: { suf: '.vamis-page__body' } } },
-  { key: 'asideControlClassName', weights: { default: { suf: '.vamis-page__aside' } } },
+  {
+    key: 'titleControlClassName',
+    weights: themeStateWeights({ suf: '.vamis-page__title', defaultImportant: false }),
+  },
+  {
+    key: 'toolbarControlClassName',
+    weights: themeStateWeights({ suf: '.vamis-page__toolbar', defaultImportant: false }),
+  },
+  {
+    key: 'bodyControlClassName',
+    weights: themeStateWeights({ suf: '.vamis-page__body', defaultImportant: false }),
+  },
+  {
+    key: 'asideControlClassName',
+    weights: themeStateWeights({ suf: '.vamis-page__aside', defaultImportant: false }),
+  },
 ]
 const { themeClass: customThemeClass, wrapperClass: customWrapperClass } = useCustomStyle(
   () => props.schema,
@@ -264,6 +274,27 @@ function schedulePoll() {
   }, Math.max(interval, 1000))
 }
 
+function initApiObject(api: SchemaApi | undefined): SchemaObject | undefined {
+  return api && typeof api === 'object' && !Array.isArray(api) ? (api as SchemaObject) : undefined
+}
+
+function hasInitApiMessage(api: SchemaApi | undefined, kind: 'success' | 'failed'): boolean {
+  const msg = initApiObject(api)?.messages
+  if (!msg || typeof msg !== 'object') return false
+  const raw = (msg as Record<string, unknown>)[kind]
+  return typeof raw === 'string' ? raw.trim().length > 0 : Boolean(raw)
+}
+
+function initMessageData(payload: { data?: unknown; msg?: unknown }): PlainObject {
+  return {
+    ...viewData.value,
+    ...(payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+      ? (payload.data as PlainObject)
+      : {}),
+    responseMsg: typeof payload.msg === 'string' ? payload.msg : '',
+  }
+}
+
 async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) {
   const initApi = props.schema.initApi as SchemaApi | undefined
   const allowed = options.initial
@@ -271,8 +302,10 @@ async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) 
     : isEffectiveApi(initApi, viewData.value)
   if (!allowed) return
   if (loading.value) return
+  const apiObj = initApiObject(initApi)
+  const effectiveSilent = options.silent === true || apiObj?.silent === true
   loading.value = true
-  silentLoading.value = !!options.silent
+  silentLoading.value = effectiveSilent
   clearTimer()
   try {
     const result = await requestApi(initApi, { env, data: viewData.value, reason: 'init' })
@@ -290,9 +323,23 @@ async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) 
     }
     await runOnEvent(props.schema, 'inited', eventCtx(eventData, 'inited'))
     if (ok) {
+      if (!effectiveSilent && hasInitApiMessage(initApi, 'success')) {
+        const successMsg = resolveActionMessage('success', payload, {
+          api: initApi,
+          data: initMessageData(payload),
+        })
+        if (successMsg) env.notify('success', successMsg)
+      }
       schedulePoll()
-    } else if (!options.silent) {
-      env.notify('error', payload.msg || '初始化失败')
+    } else if (!result.skipped && !effectiveSilent) {
+      const failedMsg =
+        resolveActionMessage('failed', payload, {
+          api: initApi,
+          data: initMessageData(payload),
+        }) ||
+        payload.msg ||
+        '初始化失败'
+      if (failedMsg) env.notify('error', failedMsg)
     }
   } catch (error) {
     const msg = error instanceof Error ? error.message : '初始化失败'
@@ -309,7 +356,15 @@ async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) 
         'inited',
       ),
     )
-    if (!options.silent) env.notify('error', msg)
+    if (!effectiveSilent) {
+      const failedMsg =
+        resolveActionMessage(
+          'failed',
+          { status: 1, msg, data: {} },
+          { api: initApi, data: { ...viewData.value, responseMsg: msg } },
+        ) || msg
+      if (failedMsg) env.notify('error', failedMsg)
+    }
   } finally {
     loading.value = false
     silentLoading.value = false

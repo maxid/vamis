@@ -32,64 +32,83 @@ function tabByTitle(body: SchemaObject[], title: string): SchemaObject {
   return outerTabs(body).find((tab) => tab.title === title)!
 }
 
-describe('themeCss panel fields and runtime compilation (ED-P2-01)', () => {
-  it('adds themeCss fields into existing panel appearance groups without duplicate names', () => {
+function themeBaseFieldBaseNames(group: SchemaObject): string[] {
+  const configs = ((group.body as SchemaObject[])[0]?.fieldConfigs || []) as Array<{ baseName: string }>
+  return configs.map((item) => item.baseName)
+}
+
+describe('themeCss panel fields and runtime compilation (ED-P2-01 / ED-NP1-18)', () => {
+  it('builds Panel region groups through shared theme builder with independent class names', () => {
     const body = buildPanelBody('panel')!
     const appearance = tabByTitle(body, '外观')
     const names = namesOf(appearance)
     expect(new Set(names).size).toBe(names.length)
 
-    for (const expected of [
-      'themeCss.baseControlClassName.background',
-      'themeCss.headerControlClassName.background',
-      'themeCss.titleControlClassName.color',
-      'themeCss.bodyControlClassName.background',
-      'themeCss.bodyControlClassName.color',
-      'themeCss.footerControlClassName.background',
-    ]) {
-      expect(names).toContain(expected)
+    const groups = appearance.body as SchemaObject[]
+    for (const [title, ctrl] of [
+      ['基本样式', 'baseControlClassName'],
+      ['标题区样式', 'headerControlClassName'],
+      ['内容区样式', 'bodyControlClassName'],
+      ['底部区样式', 'footerControlClassName'],
+    ] as const) {
+      const group = groups.find((item) => item.title === title)!
+      expect(themeBaseFieldBaseNames(group)).toContain(`themeCss.${ctrl}.background`)
+      expect(namesOf(group)).not.toContain('style.background')
     }
+    expect(names).toContain('headerClassName')
+    expect(names).toContain('bodyClassName')
+    expect(names).toContain('footerClassName')
 
     const allPanelNames = namesOf(body)
     expect(new Set(allPanelNames).size).toBe(allPanelNames.length)
   })
 
-  it('compiles themeCss values into CSS via formatStyle and round-trips via SchemaControls helpers', async () => {
+  it('compiles stateful themeCss values via formatStyle and round-trips className via SchemaControls', async () => {
     const css = formatStyle(
-      { bodyControlClassName: { background: '#ff0000' } },
-      [{ key: 'bodyControlClassName' }],
-      'abc',
+      {
+        bodyControlClassName: {
+          'background:default': '#ff0000',
+          'background:hover': 'var(--colors-brand-5)',
+          'boxShadow:default': '0px 8px 16px 0px rgba(0, 0, 0, 0.15)',
+        },
+      },
+      [{ key: 'bodyControlClassName', weights: { default: { important: true }, hover: { important: true } } }],
+      'u:abc',
     )
-    expect(css.value).toContain('background: #ff0000')
-    expect(css.value).toContain('bodyControlClassName-abc')
+    expect(css.value).toContain('background: #ff0000 !important;')
+    expect(css.value).toContain('background: var(--colors-brand-5) !important;')
+    expect(css.value).toContain('box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.15) !important;')
+    expect(css.value).toContain('bodyControlClassName-abc:hover')
 
     const { buildPanelData, collectPanelFields, convertPanelWriteValue } = await import('./SchemaControls.vue')
     const appearance = tabByTitle(buildPanelBody('panel')!, '外观')
     const fields = collectPanelFields(appearance.body)
-    const fieldName = 'themeCss.bodyControlClassName.background'
-    expect(fields.has(fieldName)).toBe(true)
-
-    const field = fields.get(fieldName)!
-    const converted = convertPanelWriteValue(field, '#ff0000', {})
-    expect(converted).toEqual({ ok: true, value: '#ff0000' })
-
-    const schema = setByPathCopy({}, fieldName, converted.value)
-    const panelData = buildPanelData(fields, schema)
-    expect((panelData.themeCss as SchemaObject).bodyControlClassName).toEqual({ background: '#ff0000' })
+    expect(fields.has('className')).toBe(true)
+    const field = fields.get('className')!
+    const converted = convertPanelWriteValue(field, 'custom-panel', {})
+    expect(converted).toEqual({ ok: true, value: 'custom-panel' })
+    const schema = setByPathCopy({}, 'className', converted.value)
+    expect(buildPanelData(fields, schema).className).toBe('custom-panel')
   })
 
-  it('only adds themeCss keys consumed by Container and Tabs', () => {
+  it('only adds themeCss keys consumed by Container and color controls on Tabs', () => {
     const containerAppearance = tabByTitle(buildPanelBody('container')!, '外观')
-    expect(namesOf(containerAppearance)).toContain('themeCss.baseControlClassName.background')
+    expect(themeBaseFieldBaseNames((containerAppearance.body as SchemaObject[])[0])).toContain(
+      'themeCss.baseControlClassName.background',
+    )
 
     const tabsAppearance = tabByTitle(buildPanelBody('tabs')!, '外观')
     const tabsNames = namesOf(tabsAppearance)
-    expect(tabsNames).toContain('themeCss.titleControlClassName.background')
-    expect(tabsNames).toContain('themeCss.toolbarControlClassName.background')
-    expect(tabsNames).toContain('themeCss.contentControlClassName.background')
+    for (const name of [
+      'themeCss.titleControlClassName.background',
+      'themeCss.toolbarControlClassName.background',
+      'themeCss.contentControlClassName.background',
+    ]) {
+      expect(tabsNames).toContain(name)
+    }
   })
 
-  it('builds Page appearance groups from Page.vue consumed region classNames and keeps state group in 属性', () => {
+  it('builds Page appearance region groups in Amis order with regions hiddenOn and standard CSS editor', () => {
     const manager = new EditorManager({}, { type: 'page', title: 't', body: [] })
     const pagePlugin = new PagePlugin(manager)
     const body = pagePlugin.panelBody!
@@ -100,33 +119,35 @@ describe('themeCss panel fields and runtime compilation (ED-P2-01)', () => {
     expect(new Set(propNames).size).toBe(propNames.length)
     expect((propertyTab.body as SchemaObject[]).some((group) => group.title === '状态')).toBe(true)
 
-    const appearanceNames = namesOf(appearanceTab)
-    expect(new Set(appearanceNames).size).toBe(appearanceNames.length)
-    expect(appearanceNames).not.toContain('hidden')
-    for (const expected of [
-      'className',
-      'style.width',
-      'style.height',
-      'style.background',
-      'style.color',
-      'headerClassName',
-      'bodyClassName',
-      'toolbarClassName',
-      'asideClassName',
-      'themeCss.baseControlClassName.background',
-      'themeCss.headerControlClassName.background',
-      'themeCss.titleControlClassName.color',
-      'themeCss.bodyControlClassName.background',
-      'themeCss.toolbarControlClassName.background',
-      'themeCss.asideControlClassName.background',
-    ]) {
-      expect(appearanceNames).toContain(expected)
+    const groups = appearanceTab.body as SchemaObject[]
+    const titles = groups.map((group) => String(group.title))
+    expect(titles).toEqual(['基本样式', '内容区样式', '标题栏样式', '工具栏样式', '边栏样式', '自定义样式'])
+
+    for (const group of groups.slice(0, 5)) {
+      expect(group.type).toBe('collapse')
+      expect(group.collapsed).toBe(false)
+      expect(namesOf(group)).toEqual([])
     }
+    expect(groups[1].hiddenOn).toContain('body')
+    expect(groups[2].hiddenOn).toContain('header')
+    expect(groups[3].hiddenOn).toContain('toolbar')
+    expect(groups[4].hiddenOn).toContain('aside')
+
+    const appearanceNames = namesOf(appearanceTab)
     expect(appearanceNames).not.toContain('titleClassName')
-    expect(appearanceNames).toContain('css')
-    const appearanceTitles = (appearanceTab.body as SchemaObject[]).map((group) => group.title)
-    expect(appearanceTitles).toContain('标题栏样式')
-    expect(appearanceTitles).toContain('自定义样式')
+    expect(appearanceNames).not.toContain('className')
+    expect(appearanceNames).not.toContain('style.width')
+    expect(appearanceNames).not.toContain('style.background')
+    expect(appearanceNames).not.toContain('css')
+    expect(appearanceNames).toContain('wrapperCustomStyle[root]')
+    expect(appearanceNames).toContain('wrapperCustomStyle[.vamis-page__body]')
+    expect(appearanceNames).not.toContain('animations.enter')
+    expect(groups[5].title).toBe('自定义样式')
+    expect(groups[5].collapsed).toBe(false)
+    const cssFields = groups[5].body as SchemaObject[]
+    expect(cssFields).toHaveLength(5)
+    expect(cssFields[0].type).toBe('css-code-editor')
+    expect(cssFields[0].label).toBe('页面基本样式')
   })
 })
 

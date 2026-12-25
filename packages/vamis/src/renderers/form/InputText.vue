@@ -13,6 +13,8 @@ import {
   resolveClassName,
   resolveIcon,
   runOnEvent,
+  themeStateWeights,
+  useCustomStyle,
   useData,
   useEnv,
   useFormApi,
@@ -20,6 +22,7 @@ import {
   useScope,
   useScoped,
   type ChangeReason,
+  type CustomStyleClassName,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { cn, VamisClear, VamisClose, VamisPasswordToggle } from '@maxid-open/vamis-ui'
@@ -199,6 +202,40 @@ const loadingSpinnerSchema = computed(() => ({
   spinnerClassName: 'vamis-text-control__spinner',
   loadingConfig: props.schema.loadingConfig,
 }))
+const INPUT_TEXT_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  {
+    key: 'inputControlClassName',
+    weights: {
+      default: { important: true },
+      hover: { important: true },
+      active: { important: true },
+      focused: { important: true, parent: '.vamis-text-control.is-focused' },
+      disabled: { important: true, parent: '.vamis-text-control.is-disabled' },
+    },
+  },
+  {
+    key: 'labelClassName',
+    weights: {
+      default: { important: true },
+      hover: { important: true },
+      active: { important: true },
+      focused: { important: true, suf: ':focus-within' },
+      disabled: { important: true, parent: '.vamis-form-item.is-disabled' },
+    },
+  },
+  {
+    key: 'addOnClassName',
+    weights: themeStateWeights({
+      defaultImportant: true,
+      focusedParent: '.vamis-text-control.is-focused',
+      disabledParent: '.vamis-text-control.is-disabled',
+    }),
+  },
+]
+const { themeClass: inputThemeClass, wrapperClass: inputWrapperClass } = useCustomStyle(
+  () => props.schema,
+  { classNames: INPUT_TEXT_CUSTOM_STYLE_CLASSES },
+)
 const inputControlClass = computed(() =>
   cn(
     'vamis-text-control__input',
@@ -206,6 +243,7 @@ const inputControlClass = computed(() =>
     suggest.value && 'vamis-text-control__input--suggest',
     multiple.value && 'vamis-text-control__input--multiple',
     resolveClassName(props.schema.inputControlClassName, viewData.value),
+    inputThemeClass('inputControlClassName'),
   ),
 )
 const nativeClass = computed(() =>
@@ -581,17 +619,23 @@ watch(
     <div
       ref="rootEl"
       class="vamis-text-control"
-      :class="{
-        'vamis-text-control--with-addon': !!addOn,
-        'is-focused': focused,
-        'is-disabled': disabled || readOnly,
-        'is-readonly': readOnly,
-      }"
+      :class="[
+        inputWrapperClass,
+        {
+          'vamis-text-control--with-addon': !!addOn,
+          'is-focused': focused,
+          'is-disabled': disabled || readOnly,
+          'is-readonly': readOnly,
+        },
+      ]"
     >
       <div
         v-if="addOn && addOn.position === 'left'"
         class="vamis-text-control__addon"
-        :class="addOn.kind === 'action' ? 'vamis-text-control__addon--button' : 'vamis-text-control__addon--text'"
+        :class="[
+          addOn.kind === 'action' ? 'vamis-text-control__addon--button' : 'vamis-text-control__addon--text',
+          inputThemeClass('addOnClassName'),
+        ]"
       >
         <SchemaRenderer v-if="addOn.kind === 'action'" :schema="addOn.schema" />
         <span v-else class="vamis-text-control__addon-text">
@@ -701,7 +745,10 @@ watch(
       <div
         v-if="addOn && addOn.position === 'right'"
         class="vamis-text-control__addon"
-        :class="addOn.kind === 'action' ? 'vamis-text-control__addon--button' : 'vamis-text-control__addon--text'"
+        :class="[
+          addOn.kind === 'action' ? 'vamis-text-control__addon--button' : 'vamis-text-control__addon--text',
+          inputThemeClass('addOnClassName'),
+        ]"
       >
         <SchemaRenderer v-if="addOn.kind === 'action'" :schema="addOn.schema" />
         <span v-else class="vamis-text-control__addon-text">

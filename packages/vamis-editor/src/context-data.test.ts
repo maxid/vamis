@@ -111,3 +111,86 @@ describe('safeStringifyContextData', () => {
     expect(safeStringifyContextData(broken)).toBe('Error: boom')
   })
 })
+
+import {
+  buildContextDataChain,
+  findContextDataChainFromElement,
+  sanitizeContextLayer,
+} from './context-data'
+
+describe('context data layers', () => {
+  it('builds 当前/上层/上2层 from real __super chain without flattening parent keys into current layer', () => {
+    const grand = { rootVar: 'r-val', shared: 'fromRoot' }
+    const parent = { ...grand, pageVar: 'p-val', shared: 'fromPage', __super: grand }
+    const current = {
+      ...parent,
+      formVar: 'f-val',
+      shared: 'fromForm',
+      $$id: 'u:node',
+      __prev: { a: 1 },
+      __changeReason: { type: 'input' },
+      __scoped: { components: [1] },
+      __env: { fetcher: () => {} },
+      onChange: () => 1,
+      __super: parent,
+    }
+
+    const chain = buildContextDataChain(current)
+    expect(chain.map((l) => l.label)).toEqual(['当前', '上层', '上2层'])
+    expect(chain[0].data.formVar).toBe('f-val')
+    expect(chain[0].data.shared).toBe('fromForm')
+    expect('pageVar' in chain[0].data).toBe(false)
+    expect('$$id' in chain[0].data).toBe(false)
+    expect(chain[1].data.pageVar).toBe('p-val')
+    expect('formVar' in chain[1].data).toBe(false)
+    expect(chain[2].data.rootVar).toBe('r-val')
+
+    const serialized = JSON.stringify(chain)
+    expect(serialized).not.toContain('__super')
+    expect(serialized).not.toContain('__prev')
+    expect(serialized).not.toContain('__changeReason')
+    expect(serialized).not.toContain('__scoped')
+  })
+
+  it('supports prototype-chain parents and never loops on circular references', () => {
+    const protoObj = { protoKey: 'yes', pageVar: 'p' }
+    const child = Object.create(protoObj) as Record<string, unknown>
+    child.ownKey = 'own'
+    child.self = child
+
+    const clean = sanitizeContextLayer(child)
+    expect(clean.ownKey).toBe('own')
+    expect('protoKey' in clean).toBe(false)
+    expect(JSON.stringify(clean)).not.toContain('protoKey')
+
+    const chain = buildContextDataChain(child)
+    expect(chain[0].label).toBe('当前')
+    expect(chain[1].data.protoKey).toBe('yes')
+  })
+
+  it('reads real Vue Scope chain from provides (Symbol vamis-scope) without mixing own keys', () => {
+    const scopeSym = Symbol('vamis-scope')
+    const rootScope = { data: { pageVar: 'p-val', rootOnly: 1 }, resolved: () => ({}), parent: undefined }
+    const formScope = {
+      data: { formVar: 'f-val' },
+      resolved: () => ({}),
+      parent: rootScope,
+    }
+    const refScope = { __v_isRef: true, value: formScope }
+    const vm = {
+      props: { schema: { type: 'form' }, data: { formVar: 'f-val', pageVar: 'p-val' } },
+      provides: { [scopeSym]: refScope },
+      parent: null,
+    }
+    const chain = findContextDataChainFromElement({ __vueParentComponent: vm })
+    expect(chain).toHaveLength(2)
+    expect(chain[0]).toEqual({ label: '当前', data: { formVar: 'f-val' } })
+    expect(chain[1].data.pageVar).toBe('p-val')
+    expect('formVar' in chain[1].data).toBe(false)
+  })
+
+  it('returns only 当前 when a flat single-layer object has no parent', () => {
+    const chain = buildContextDataChain({ only: 1, $$internal: 'x' })
+    expect(chain).toEqual([{ label: '当前', data: { only: 1 } }])
+  })
+})

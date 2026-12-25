@@ -102,7 +102,7 @@ export function remarkFilterContents(
   data: PlainObject = {},
 ): Record<string, unknown> | undefined {
   const rec = asRecord(schema)
-  const tooltip = rec.tooltip ?? rec.content
+  const tooltip = rec.tooltip ?? (rec.title != null && rec.title !== false ? rec : rec.content)
   if (typeof tooltip === 'string') {
     const text = filterTpl(tooltip, data)
     return text ? { content: text } : undefined

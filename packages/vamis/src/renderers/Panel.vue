@@ -17,6 +17,7 @@ import {
   panelTitle,
   resolveClassName,
   useCustomStyle,
+  themeStateWeights,
   useData,
   useEnv,
   type CustomStyleClassName,
@@ -113,14 +114,14 @@ const defaultActionsClass = computed(() => (actionsClass.value ? '' : 'vamis-pan
 // 对齐 Amis Panel：themeCss 的 classNames 映射与权重（Amis 用 `.cxd-Panel-heading`，
 // 本仓不搬 cxd 前缀，用默认皮肤类得到同样的特异性与替换语义）。
 const PANEL_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
-  { key: 'baseControlClassName' },
-  { key: 'bodyControlClassName' },
+  { key: 'baseControlClassName', weights: themeStateWeights({ defaultImportant: false }) },
+  { key: 'bodyControlClassName', weights: themeStateWeights({ defaultImportant: false }) },
   {
     key: 'headerControlClassName',
-    weights: { default: { suf: '.vamis-panel-heading' } },
+    weights: themeStateWeights({ suf: '.vamis-panel-heading', defaultImportant: false }),
   },
-  { key: 'titleControlClassName' },
-  { key: 'footerControlClassName' },
+  { key: 'titleControlClassName', weights: themeStateWeights({ defaultImportant: false }) },
+  { key: 'footerControlClassName', weights: themeStateWeights({ defaultImportant: false }) },
 ]
 const { themeClass: customThemeClass, wrapperClass } = useCustomStyle(
   () => props.schema,

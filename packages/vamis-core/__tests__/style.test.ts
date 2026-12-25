@@ -2025,4 +2025,17 @@ describe('buildCssBlock', () => {
     expect(buildCssBlock({ '.x</style>': { color: 'red' } })).toBe('')
     expect(buildCssBlock({ '.x': { color: 'red; } body { display:none' } })).toBe('')
   })
+
+  it('passes standard CSS strings through and rejects XSS / import / expression / javascript URLs', () => {
+    const css = '.vamis-page__title { color: rgb(1, 2, 3); }\n.foo:hover { background: var(--colors-brand-5); }'
+    expect(buildCssBlock(css)).toBe(css)
+    expect(buildCssBlock('  .a { color: red; }\n')).toContain('.a { color: red; }')
+    expect(buildCssBlock('   ')).toBe('')
+    expect(buildCssBlock('</style><script src="https://evil.test/x.js"></script>')).toBe('')
+    expect(buildCssBlock('.a { color: red; } @import url(https://evil.test/a.css);')).toBe('')
+    expect(buildCssBlock('.a { width: expression(alert(1)); }')).toBe('')
+    expect(buildCssBlock('.a { background: url(javascript:alert(1)); }')).toBe('')
+    expect(buildCssBlock('<script>alert(1)</script>')).toBe('')
+    expect(buildCssBlock({ h1: { color: '#1d4ed8' } })).toContain('color: #1d4ed8;')
+  })
 })
