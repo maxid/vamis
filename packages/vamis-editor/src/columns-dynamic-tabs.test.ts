@@ -104,7 +104,14 @@ describe('table column editor info and dynamic panel tabs metadata', () => {
     const propNames = collectFields(propBody).map((field) => field.name)
     expect(new Set(propNames).size).toBe(propNames.length)
     expect(collectFields(appearanceBody).some((field) => field.name === 'hidden')).toBe(false)
-    expect(collectFields(appearanceBody).some((field) => field.name === 'style.width')).toBe(true)
+    const basicGroup = appearanceBody.find((group) => group.title === '基本样式') as SchemaObject | undefined
+    expect(basicGroup).toBeTruthy()
+    const themeFields = (basicGroup!.body as SchemaObject[]).find((node) => node.type === 'theme-base-fields')
+    expect(themeFields).toBeTruthy()
+    const baseNames = (themeFields!.fieldConfigs as Array<{ baseName: string }>).map((item) => item.baseName)
+    expect(baseNames).toContain('themeCss.baseControlClassName.background')
+    expect(collectFields(appearanceBody).some((field) => field.name === 'style.background')).toBe(false)
+    expect(JSON.stringify(appearanceBody)).not.toContain('"style.background"')
   })
 
   it('panelFor fallback has unique 属性 names, no editable type field and appends 状态 group', () => {

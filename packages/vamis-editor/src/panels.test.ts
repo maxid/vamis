@@ -40,7 +40,28 @@ const SUPPORTED_CONTROLS = new Set([
   'checkboxes',
   'button-group-select',
   'api-config-control',
+  'remark-switch-control',
+  'theme-color-control',
+  'theme-border-control',
+  'theme-radius-control',
+  'theme-padding-control',
+  'theme-shadow-control',
+  'theme-font-control',
+  'theme-base-fields',
+  'css-code-editor',
   'tpl',
+])
+
+const STRUCTURED_APPEARANCE_TYPES = new Set([
+  'container',
+  'panel',
+  'form',
+  'input-text',
+  'input-email',
+  'input-password',
+  'input-url',
+  'button',
+  'action',
 ])
 
 const paletteTypes = [...new Set(paletteGroups.flatMap((group) => group.items.map((item) => item.type)))]
@@ -64,7 +85,7 @@ describe('palette panel coverage', () => {
         expect((tab.body as SchemaObject[]).length, `${type}:${String(tab.title)}`).toBeGreaterThan(0)
         for (const group of tab.body as SchemaObject[]) {
           expect(group.type, `${type} group`).toBe('collapse')
-          expect(group.collapsed).toBe(false)
+          expect(group.collapsed === false || group.title === 'CSS 类名').toBe(true)
           expect(Array.isArray(group.body) && (group.body as SchemaObject[]).length > 0).toBe(true)
         }
       }
@@ -237,9 +258,24 @@ describe('panel value defaults and pipes', () => {
       const body = panelBodyForType(type)!
       const appearance = (body[0].tabs as SchemaObject[]).find((tab) => tab.title === '外观')!
       const fields = fieldMap(appearance.body as SchemaObject[])
-      for (const key of ['style.width', 'style.height', 'style.background', 'style.color', 'className']) {
-        expect(fields.has(key), `${type} 外观缺少 ${key}`).toBe(true)
+      if (STRUCTURED_APPEARANCE_TYPES.has(type)) {
+        const amisHasClassGroup = !['input-text', 'input-email', 'input-password', 'input-url', 'button', 'action'].includes(type)
+        expect(fields.has('className'), `${type} 外观类名组与 Amis 一致`).toBe(amisHasClassGroup)
+        const typesInAppearance: string[] = []
+        walk(appearance.body, (node) => {
+          if (node.type) typesInAppearance.push(String(node.type))
+        })
+        expect(
+          typesInAppearance.some((t) => t === 'theme-base-fields' || t === 'theme-color-control'),
+          `${type} 外观使用主题控件`,
+        ).toBe(true)
+        expect(fields.has('style.background'), `${type} 区域外观不再写外层 style.background`).toBe(false)
+      } else {
+        for (const key of ['style.width', 'style.height', 'style.background', 'style.color', 'className']) {
+          expect(fields.has(key), `${type} 外观缺少 ${key}`).toBe(true)
+        }
       }
+      expect([...fields.keys()].some((name) => name.startsWith('__editorState'))).toBe(false)
       for (const key of ['hidden', 'disabled', 'visibleOn', 'disabledOn']) {
         expect(fields.has(key), `${type} 外观仍含状态字段 ${key}`).toBe(false)
       }

@@ -52,6 +52,7 @@ import {
   useRendererHub,
   useDefinitions,
   useCustomStyle,
+  themeStateWeights,
   useScope,
   useScoped,
   provideScoped,
@@ -308,14 +309,20 @@ const showReset = computed(() => props.schema.reset === true)
 /** Amis Form 把 affixFooter 交给 Panel `Panel-fixedBottom`。true / always。 */
 const affixFooter = computed(() => panelAffixFooter(props.schema))
 const FORM_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
-  { key: 'panelClassName', weights: { default: { important: true } } },
-  { key: 'formControlClassName' },
-  { key: 'headerControlClassName', weights: { default: { important: true } } },
-  { key: 'headerTitleControlClassName', weights: { default: { important: true } } },
-  { key: 'bodyControlClassName', weights: { default: { important: true } } },
-  { key: 'actionsControlClassName', weights: { default: { important: true } } },
-  { key: 'itemClassName', weights: { default: { inner: '.vamis-form-item' } } },
-  { key: 'itemLabelClassName', weights: { default: { inner: '.vamis-form-item__label' } } },
+  { key: 'panelClassName', weights: themeStateWeights({ defaultImportant: true }) },
+  { key: 'formControlClassName', weights: themeStateWeights({ defaultImportant: false }) },
+  { key: 'headerControlClassName', weights: themeStateWeights({ defaultImportant: true }) },
+  { key: 'headerTitleControlClassName', weights: themeStateWeights({ defaultImportant: true }) },
+  { key: 'bodyControlClassName', weights: themeStateWeights({ defaultImportant: true }) },
+  { key: 'actionsControlClassName', weights: themeStateWeights({ defaultImportant: true }) },
+  {
+    key: 'itemClassName',
+    weights: themeStateWeights({ defaultImportant: false, inner: '.vamis-form-item' }),
+  },
+  {
+    key: 'itemLabelClassName',
+    weights: themeStateWeights({ defaultImportant: false, inner: '.vamis-form-item__label' }),
+  },
 ]
 const { themeClass: customThemeClass, wrapperClass: customWrapperClass } = useCustomStyle(
   () => props.schema,
@@ -1026,6 +1033,9 @@ provideForm({
   mode: String(props.schema.mode || 'normal'),
   horizontal: formHorizontalFromSchema(props.schema),
   labelAlign: props.schema.labelAlign === 'left' ? 'left' : 'right',
+  get labelOverflow() {
+    return props.schema.labelOverflow as string | undefined
+  },
   labelWidth: props.schema.labelWidth,
   isStatic: formApi.isStatic,
   getValue,

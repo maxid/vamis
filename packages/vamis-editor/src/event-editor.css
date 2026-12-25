@@ -1,0 +1,902 @@
+.vamis-editor-controls [data-editor-event-designer].vamis-event-editor,
+.vamis-editor-right-panel [data-editor-event-designer].vamis-event-editor {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  overflow-x: visible;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground, #151b26);
+  background: var(--card, #fff);
+}
+
+.vamis-event-editor,
+.vamis-event-editor *,
+.vamis-event-action-dialog,
+.vamis-event-action-dialog *,
+.vamis-event-setting-dialog,
+.vamis-event-setting-dialog * {
+  box-sizing: border-box;
+}
+
+.vamis-event-editor {
+  width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground, #151b26);
+}
+
+.vamis-event-header-wrap {
+  position: relative;
+  width: 100%;
+  z-index: 2;
+}
+
+.vamis-event-control-header {
+  width: 100%;
+  padding: 12px;
+  background: var(--card, #fff);
+  border: none;
+  margin: 0;
+}
+
+.vamis-editor-controls .vamis-event-add-btn,
+.vamis-event-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #528eff;
+  border-radius: 4px;
+  background: #fff;
+  color: #528eff;
+  font-size: 12px;
+  line-height: 30px;
+  font-weight: 400;
+  text-align: center;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.vamis-editor-controls .vamis-event-add-btn:hover:not(:disabled),
+.vamis-event-add-btn:hover:not(:disabled) {
+  border-color: #2468f2;
+  color: #2468f2;
+  background: #f7faff;
+}
+
+.vamis-event-add-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vamis-event-menu {
+  position: absolute;
+  top: 48px;
+  left: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--popover, #fff);
+  border: 1px solid #f2f3f5;
+  border-radius: 4px;
+  box-shadow: rgba(0, 0, 0, 0.1) 0 1px 3px 0, rgba(0, 0, 0, 0.06) 0 1px 2px 0;
+  max-height: 272px;
+  overflow-y: auto;
+  z-index: 30;
+}
+
+.vamis-event-menu-item {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 12px;
+  margin: 0;
+  font-size: 12px;
+  color: #151b26;
+  background: transparent;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vamis-event-menu-item:hover:not(.is-disabled) {
+  background: #f5f7fa;
+}
+
+.vamis-event-menu-link {
+  display: block;
+  height: 32px;
+  line-height: 32px;
+  font-size: 12px;
+  color: inherit;
+  text-decoration: none;
+  cursor: inherit;
+}
+
+.vamis-event-menu-item.is-disabled,
+.vamis-event-menu-item.is-disabled .vamis-event-menu-link {
+  color: #b4b6ba;
+  cursor: not-allowed;
+  background: transparent;
+}
+
+.vamis-event-control-content {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vamis-event-item {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vamis-event-item-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  background: #f2f2f4;
+  border: 1px solid #d4d6d9;
+  border-left: none;
+  border-right: none;
+  font-weight: 500;
+  font-size: 12px;
+  color: #151b26;
+}
+
+.vamis-event-item:last-child .vamis-event-item-header {
+  border-bottom: 1px solid #d4d6d9;
+}
+
+.vamis-event-item .vamis-event-item-header.no-bd-btm {
+  border-bottom: none;
+}
+
+.vamis-event-item-title {
+  max-width: 156px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: inherit;
+}
+
+.vamis-event-item-toolbar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.vamis-event-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 12px;
+  padding: 0;
+  color: #30343f;
+  cursor: pointer;
+  background: transparent;
+}
+
+.vamis-event-tool:last-child {
+  margin-right: 0;
+}
+
+.vamis-event-tool:hover:not(.is-disabled) {
+  color: #2468f2;
+}
+
+.vamis-event-tool.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vamis-event-tool svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.vamis-event-chevron {
+  transition: transform 0.15s ease;
+}
+
+.vamis-event-chevron.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+.vamis-event-strong-desc {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px;
+  padding: 6px 10px;
+  background: #ebf4ff;
+  color: #5c5f66;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.vamis-event-strong-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #2468f2;
+}
+
+.vamis-event-item-content {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 12px 12px 0;
+  background: var(--card, #fff);
+  list-style: none;
+}
+
+.vamis-option-control-item {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 12px;
+  background: #f7f7f9;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  list-style: none;
+}
+
+.vamis-option-control-item:hover {
+  border-color: #2468f2;
+}
+
+.vamis-option-control-item.is-dragging {
+  opacity: 0.55;
+  border-top: 2px solid #2468f2;
+}
+
+.vamis-action-control-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.vamis-action-control-left,
+.vamis-action-control-right {
+  display: flex;
+  align-items: center;
+}
+
+.vamis-action-control-left {
+  min-width: 0;
+  color: #303540;
+  font-size: 12px;
+}
+
+.vamis-action-drag-bar {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  line-height: 1;
+  cursor: move;
+  color: #8c8c8c;
+}
+
+.vamis-action-drag-bar svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.vamis-action-item-type {
+  max-width: 144px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 16px;
+  color: #303540;
+}
+
+.vamis-action-desc-tip {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  color: #84868c;
+}
+
+.vamis-action-desc-tip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vamis-action-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  padding: 0;
+  color: #84868c;
+  cursor: pointer;
+}
+
+.vamis-action-tool:last-child {
+  margin-right: 0;
+}
+
+.vamis-action-tool:hover:not(.is-disabled) {
+  color: #2468f2;
+}
+
+.vamis-action-tool svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.vamis-action-copy-tool {
+  font-size: 14px;
+}
+
+.vamis-action-copy-tool svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vamis-action-control-content {
+  color: #84868c;
+  letter-spacing: 0;
+  line-height: 20px;
+  font-weight: 400;
+  font-size: 12px;
+  margin-top: 4px;
+  padding-left: 20px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.vamis-event-placeholder {
+  color: #84868c;
+  line-height: 24px;
+  font-size: 12px;
+  text-align: center;
+  width: 124px;
+  height: 348px;
+  padding-top: 300px;
+  background-image: url('./icons/event-empty.png');
+  background-repeat: no-repeat;
+  background-size: 90px 90px;
+  background-position: 50% 80%;
+  margin: 0 auto;
+}
+
+.vamis-event-action-dialog[data-slot='dialog-content'] {
+  width: 800px;
+  max-width: calc(100vw - 32px);
+  top: 60px;
+  border-radius: 4px;
+  background: var(--card, #fff);
+  color: var(--foreground, #151b26);
+  border: 1px solid #e8e9eb;
+}
+
+.vamis-event-setting-dialog[data-slot='dialog-content'] {
+  width: 500px;
+  max-width: calc(100vw - 32px);
+  top: 60px;
+  border-radius: 4px;
+  background: var(--card, #fff);
+  color: var(--foreground, #151b26);
+}
+
+.vamis-event-setting-dialog .vamis-event-dialog-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vamis-event-dialog-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 24px 24px 18px;
+  margin: 0;
+  border: none;
+}
+
+.vamis-event-dialog-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--foreground, #151b26);
+}
+
+.vamis-event-action-body {
+  padding: 0 24px;
+  margin: 0;
+}
+
+.vamis-action-config-panel {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 420px;
+  max-height: 420px;
+  background: var(--card, #fff);
+  border: 1px solid #e8e9eb;
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--foreground, #151b26);
+}
+
+.vamis-action-config-panel input,
+.vamis-action-config-panel textarea,
+.vamis-action-config-panel button,
+.vamis-action-config-panel label {
+  font-size: 12px;
+}
+
+.vamis-action-panel-title {
+  display: flex;
+  align-items: center;
+  margin: 16px 16px 12px;
+  line-height: 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--foreground, #151b26);
+}
+
+.vamis-action-left-panel {
+  display: flex;
+  flex-direction: column;
+  width: 183px;
+  flex: 0 0 183px;
+  max-width: 183px;
+  min-width: 183px;
+  height: 100%;
+  padding-right: 0;
+  border-right: 1px solid #e8e9eb;
+}
+
+.vamis-action-tree-search {
+  position: relative;
+  margin: 0 16px 8px;
+}
+
+.vamis-action-tree-search .vamis-action-tree-search-input {
+  height: 32px;
+  min-height: 32px;
+  padding-right: 28px;
+  font-size: 12px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.vamis-action-search-icon {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.vamis-action-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  color: #84868c;
+  cursor: pointer;
+}
+
+.vamis-action-tree {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid #e8e9eb;
+}
+
+.vamis-action-tree-group {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  height: 32px;
+  line-height: 32px;
+  padding: 0 16px;
+  font-size: 12px;
+  color: var(--foreground, #151b26);
+  cursor: pointer;
+  user-select: none;
+}
+
+.vamis-action-tree-group:hover {
+  background: #f5f7fa;
+}
+
+.vamis-action-group-caret {
+  width: 14px;
+  height: 14px;
+  color: #84868c;
+  transform: rotate(180deg);
+}
+
+.vamis-action-group-caret.is-collapsed {
+  transform: rotate(0deg);
+}
+
+.vamis-action-tree-leaf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  line-height: 32px;
+  padding: 0 16px 0 32px;
+  font-size: 12px;
+  color: var(--foreground, #151b26);
+  cursor: pointer;
+  user-select: none;
+}
+
+.vamis-action-tree-leaf-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.vamis-action-tree-leaf:hover {
+  background: #f5f7fa;
+}
+
+.vamis-action-tree-leaf.is-checked {
+  background: #ebf2ff;
+  color: #151b26;
+}
+
+.vamis-action-tree-check {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-left: 8px;
+}
+
+.vamis-action-tree-no-result {
+  padding: 24px 16px;
+  text-align: center;
+  color: #84868c;
+  font-size: 12px;
+  margin: 0;
+}
+
+.vamis-action-right-panel {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 8px 0 0;
+}
+
+.vamis-action-right-container {
+  margin: 0 16px 16px;
+}
+
+.vamis-action-right-container .vamis-action-panel-title {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.vamis-action-title-desc {
+  min-height: 22px;
+}
+
+.vamis-action-help-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  color: #84868c;
+}
+
+.vamis-action-help-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vamis-action-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 320px;
+  gap: 8px;
+  color: #84868c;
+  font-size: 12px;
+  line-height: 24px;
+}
+
+.vamis-action-placeholder.is-no-settings {
+  min-height: 160px;
+}
+
+.vamis-action-placeholder-img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.vamis-event-schema-form {
+  width: 100%;
+  min-width: 0;
+  --form-item-gap: 24px;
+}
+
+.vamis-event-schema-form > .vamis-node {
+  width: 100%;
+  min-width: 0;
+}
+
+.vamis-event-schema-form .vamis-form-item {
+  margin-bottom: 24px;
+}
+
+.vamis-event-schema-form .vamis-form-item--horizontal {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+  column-gap: 0;
+  margin-bottom: 24px;
+}
+
+.vamis-event-schema-form .vamis-form-item--horizontal > .vamis-form-item__label {
+  width: var(--event-label-width);
+  flex: 0 0 var(--event-label-width);
+  max-width: var(--event-label-width);
+  justify-content: flex-end;
+  text-align: right;
+  padding-top: 7px;
+  margin-inline-end: 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground, #151b26);
+}
+
+.vamis-event-schema-form .is-label-left .vamis-form-item--horizontal > .vamis-form-item__label,
+.vamis-event-schema-form.is-label-left .vamis-form-item--horizontal > .vamis-form-item__label {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.vamis-event-schema-form .vamis-form-item--horizontal > .vamis-form-item__value {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.vamis-event-schema-form .vamis-form-description,
+.vamis-event-schema-form .vamis-form-description p,
+.vamis-event-schema-form .vamis-form-description span {
+  margin-top: 4px;
+  margin-bottom: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: #84868c;
+}
+
+.vamis-action-ignore-remark {
+  margin: -16px 0 18px calc(100px + 12px);
+  color: #84868c;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-event-form-error {
+  margin: 0 0 8px;
+  color: var(--destructive, #f23d3d);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-event-dialog-footer[data-slot='dialog-footer'] {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 24px 24px;
+  margin: 0;
+}
+
+.vamis-event-dialog-btn {
+  width: 72px;
+  min-width: 72px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 12px;
+  line-height: 30px;
+  border-radius: 4px;
+}
+
+.vamis-event-dialog-btn--primary {
+  background: #2468f2;
+  border-color: #2468f2;
+  color: #fff;
+}
+
+.vamis-event-dialog-btn--primary:hover:not(:disabled) {
+  background: #1d58d1;
+  border-color: #1d58d1;
+  color: #fff;
+}
+
+.vamis-event-setting-body {
+  padding: 0 24px;
+}
+
+.vamis-event-setting-body .vamis-event-schema-form .vamis-form-item--horizontal > .vamis-form-item__label {
+  margin-inline-end: 16px;
+}
+
+.vamis-event-setting-body .vamis-switch-control {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 0;
+  line-height: 0;
+}
+
+.vamis-event-setting-body .vamis-switch {
+  vertical-align: top;
+}
+
+.vamis-event-setting-body .vamis-form-description,
+.vamis-event-setting-body .vamis-form-description p,
+.vamis-event-setting-body .vamis-form-description span {
+  max-width: 322px;
+  line-height: 18px;
+}
+
+.vamis-event-setting-dialog .vamis-event-dialog-header {
+  padding-bottom: 17px;
+}
+
+.vamis-event-setting-body .vamis-event-schema-form > .vamis-node:last-child .vamis-form-item {
+  margin-bottom: 0;
+}
+
+.vamis-event-setting-dialog .vamis-event-dialog-footer[data-slot='dialog-footer'] {
+  padding: 24px 24px 25px;
+}
+
+:root.dark .vamis-event-control-header,
+:root.dark .vamis-event-item-content,
+:root.dark .vamis-action-config-panel {
+  background: var(--card);
+}
+
+:root.dark .vamis-event-item-header {
+  background: var(--muted);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+:root.dark .vamis-option-control-item {
+  background: var(--muted);
+}
+
+:root.dark .vamis-option-control-item:hover {
+  border-color: var(--primary);
+}
+
+:root.dark .vamis-action-item-type,
+:root.dark .vamis-action-control-left,
+:root.dark .vamis-event-menu-item {
+  color: var(--foreground);
+}
+
+:root.dark .vamis-event-menu-item:hover:not(.is-disabled),
+:root.dark .vamis-action-tree-group:hover,
+:root.dark .vamis-action-tree-leaf:hover {
+  background: var(--accent);
+}
+
+:root.dark .vamis-action-tree-leaf.is-checked {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--foreground);
+}
+
+:root.dark .vamis-action-tree-search .vamis-action-tree-search-input {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+:root.dark .vamis-event-menu {
+  background: var(--popover);
+  border-color: var(--border);
+}
+
+:root.dark .vamis-action-panel-title,
+:root.dark .vamis-action-tree-group,
+:root.dark .vamis-action-tree-leaf {
+  color: var(--foreground);
+}
+
+.vamis-action-search-clear svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.vamis-event-action-body {
+  position: relative;
+}
+
+.vamis-common-actions {
+  position: absolute;
+  top: -36px;
+  left: 128px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  z-index: 2;
+}
+
+.vamis-common-actions-label {
+  line-height: 24px;
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--foreground, #151b26);
+}
+
+.vamis-common-action-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 120px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid #2468f2;
+  border-radius: 12px;
+  color: #2468f2;
+  background: var(--card, #fff);
+  font-size: 12px;
+  line-height: 22px;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

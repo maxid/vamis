@@ -1,7 +1,19 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { listItemsField, registerListItemsControl } from './list-items-control'
-import { apiConfigField } from './panel-special-controls'
+import { apiConfigField, remarkField } from './panel-special-controls'
 import type { PropField } from './panels'
+import {
+  THEME_SIZE_OPTIONS,
+  appearanceGroup,
+  cssCodeField,
+  customCssGroup,
+  singleCssGroup,
+  themeBaseFieldsSchema,
+  themeBaseGroup,
+  themeColorField,
+  themeFontField,
+  themePaddingField,
+} from './theme-base-builder'
 
 registerListItemsControl()
 
@@ -102,8 +114,82 @@ function formItemAppearance(): SchemaObject[] {
       text('className', 'CSS 类名'),
       text('style.width', '宽度', { placeholder: 'auto / 100% / 320px' }),
       text('style.height', '高度', { placeholder: 'auto / 240px' }),
-      text('style.background', '背景'),
-      text('style.color', '文字颜色'),
+      themeColorField('style.background', '背景'),
+      themeColorField('style.color', '文字颜色'),
+    ]),
+  ]
+}
+
+function inputTextAppearance(): SchemaObject[] {
+  return [
+    appearanceGroup('表单项', [
+      themeBaseFieldsSchema({
+        needState: false,
+        fieldOrder: [],
+        extra: [
+          { type: 'switch', name: '__themeLabelHide', label: '隐藏标题', mode: 'horizontal' },
+          {
+            type: 'select',
+            name: 'size',
+            label: '宽度',
+            mode: 'horizontal',
+            options: [
+              { label: '占满', value: 'full' },
+              { label: '极小', value: 'xs' },
+              { label: '小', value: 'sm' },
+              { label: '中', value: 'md' },
+              { label: '大', value: 'lg' },
+            ],
+            placeholder: '自适应',
+            clearable: true,
+          },
+        ],
+      }),
+    ]),
+    appearanceGroup('标题样式', [
+      sel('labelAlign', '位置', [
+        { label: '继承', value: 'inherit' },
+        { label: '上下布局', value: 'top' },
+        { label: '水平居左', value: 'left' },
+        { label: '水平居右', value: 'right' },
+      ], { placeholder: '继承' }),
+      sel('labelWidth', '宽度', THEME_SIZE_OPTIONS, { hiddenOn: 'this.labelAlign == "top"', placeholder: '大小' }),
+      themeFontField('文字', 'themeCss.labelClassName.font:default', { hasSenior: false }),
+      themePaddingField('themeCss.labelClassName.padding-and-margin:default', '边距'),
+    ], { visibleOn: 'this.label !== false' }),
+    appearanceGroup('描述样式', [
+      themeFontField('文字', 'themeCss.descriptionClassName.font:default'),
+      sel('themeCss.descriptionClassName.margin-top:default', '上间距', THEME_SIZE_OPTIONS, { placeholder: '上间距' }),
+    ], { visibleOn: 'this.description' }),
+    appearanceGroup('输入框样式', [
+      themeBaseFieldsSchema({
+        classname: 'inputControlClassName',
+        states: [
+          { label: '常规', value: 'default' },
+          { label: '悬浮', value: 'hover' },
+          { label: '选中', value: 'focused' },
+          { label: '禁用', value: 'disabled' },
+        ],
+        fieldOrder: ['font', 'background', 'border', 'padding-and-margin', 'radius'],
+        labelOverrides: {
+          font: '文字',
+          background: '背景',
+          border: '边框',
+          'padding-and-margin': '边距',
+          radius: '圆角',
+        },
+      }),
+    ]),
+    appearanceGroup('AddOn样式', [
+      themeFontField('文字', 'themeCss.addOnClassName.font:default'),
+      themePaddingField('themeCss.addOnClassName.padding-and-margin:default', '边距'),
+    ], { visibleOn: 'this.addOn && this.addOn.type === "text"' }),
+    singleCssGroup([
+      { label: '表单项基本样式', selector: '.vamis-text-control', isRoot: true },
+      { label: '标题样式', selector: '.vamis-form-item__label' },
+      { label: '文本框基本样式', selector: '.vamis-text-control' },
+      { label: '输入框外层样式', selector: '.vamis-text-control__input' },
+      { label: '输入框样式', selector: '.vamis-text-control__native' },
     ]),
   ]
 }
@@ -188,6 +274,24 @@ function withCommonPropertyGroups(type: string, body: SchemaObject[]): SchemaObj
               : node,
           )
           .filter((node) => !Array.isArray(node.body) || (node.body as SchemaObject[]).length > 0)
+        if (FORM_ITEM_PANEL_TYPES.has(type)) {
+          const basicGroup = nextBody.find((node) => node.title === '基本' && Array.isArray(node.body))
+          if (basicGroup) {
+            const basicBody = (basicGroup.body as SchemaObject[]).filter(
+              (field) => field?.name !== 'labelRemark' && field?.name !== 'remark',
+            )
+            const anchorIndex = basicBody.findIndex((field) =>
+              field?.name === 'placeholder' || field?.name === 'description',
+            )
+            const hints = [
+              remarkField('labelRemark', '标题提示'),
+              remarkField('remark', '控件提示'),
+            ]
+            basicGroup.body = anchorIndex >= 0
+              ? [...basicBody.slice(0, anchorIndex), ...hints, ...basicBody.slice(anchorIndex)]
+              : [...basicBody, ...hints]
+          }
+        }
         nextBody.push(stateGroup(type))
         if (FORM_ITEM_PANEL_TYPES.has(type)) {
           const validationFields: SchemaObject[] = []
@@ -282,6 +386,10 @@ const persistDataPipeOut = (value: unknown, oldValue: unknown, data?: SchemaObje
 }
 
 /** Form 专用面板：按 Amis Form 属性 / 外观 / 事件分组，覆盖 Vamis 运行时已消费的字段。 */
+function labelOverflowPipeIn(value: unknown): unknown {
+  return value === undefined || value === null || value === '' ? 'default' : value
+}
+
 function formPanelBodyBase(): SchemaObject[] {
   return panelBody(
     [
@@ -315,40 +423,90 @@ function formPanelBodyBase(): SchemaObject[] {
       group('高级', [sw('debug', '开启调试')]),
     ],
     [
-      group('布局', [
-        sel('mode', '展示模式', [
+      appearanceGroup('布局', [
+        sel('mode', '布局', [
           { label: '上下布局', value: 'normal' },
           { label: '水平布局', value: 'horizontal' },
           { label: '行内布局', value: 'inline' },
         ]),
-        sel('labelAlign', '标签对齐', ALIGN_OPTIONS, { hiddenOn: "mode && mode !== 'horizontal'" }),
-        num('labelWidth', '标签宽度', { min: 0, hiddenOn: "mode && mode !== 'horizontal'" }),
         num('columnCount', '列数', { min: 1, precision: 0 }),
-        swDefaultOn('wrapWithPanel', '使用 Panel 包裹'),
-        sw('affixFooter', '固定底部'),
+        swDefaultOn('wrapWithPanel', 'Panel包裹'),
+        sw('affixFooter', '吸附操作栏', { visibleOn: 'this.wrapWithPanel !== false' }),
       ]),
-      ...appearanceBody([
-        group('Panel样式', [
-          text('panelClassName', 'Panel CSS 类名'),
-          text('themeCss.panelClassName.background', 'Panel 背景色'),
-        ]),
-        group('标题区样式', [
-          text('headerClassName', '标题栏 CSS 类名'),
-          text('titleClassName', '标题文字 CSS 类名'),
-          text('themeCss.headerControlClassName.background', '标题背景色', { placeholder: '如 #e0f2fe' }),
-          text('themeCss.headerTitleControlClassName.color', '标题文字色', { placeholder: '如 #1e3a8a' }),
-        ]),
-        group('内容区样式', [
-          text('bodyClassName', '内容区 CSS 类名'),
-          text('themeCss.bodyControlClassName.background', '内容背景色'),
-        ]),
-        group('操作区样式', [
-          text('footerWrapClassName', '底部容器 CSS 类名'),
-          text('actionsClassName', '操作按钮区 CSS 类名'),
-          text('themeCss.actionsControlClassName.background', '操作区背景色'),
-        ]),
-        group('表单项样式', [text('themeCss.itemLabelClassName.color', '标签文字色')]),
+      themeBaseGroup({
+        classname: 'formControlClassName',
+        title: '表单样式',
+        needState: false,
+        hiddenOn: 'this.wrapWithPanel !== false',
+      }),
+      themeBaseGroup({
+        classname: 'panelClassName',
+        title: 'Panel样式',
+        needState: false,
+        hidePadding: true,
+        visibleOn: 'this.wrapWithPanel !== false',
+      }),
+      themeBaseGroup({
+        classname: 'headerControlClassName',
+        title: '标题区样式',
+        needState: false,
+        hideRadius: true,
+        hideShadow: true,
+        hideMargin: true,
+        visibleOn: 'this.wrapWithPanel !== false',
+        extra: [themeFontField('文字', 'themeCss.headerTitleControlClassName.font')],
+      }),
+      themeBaseGroup({
+        classname: 'bodyControlClassName',
+        title: '内容区样式',
+        needState: false,
+        hideRadius: true,
+        hideShadow: true,
+        hideBorder: true,
+        hideMargin: true,
+        hideBackground: true,
+        visibleOn: 'this.wrapWithPanel !== false',
+      }),
+      appearanceGroup('表单项样式', [
+        sel('labelAlign', '标题位置', ALIGN_OPTIONS, { placeholder: '水平居左' }),
+        sel('labelWidth', '标题宽度', THEME_SIZE_OPTIONS, {
+          hiddenOn: 'this.mode === "normal" || this.labelAlign === "top"',
+          placeholder: '标题宽度',
+        }),
+        {
+          type: 'button-group-select',
+          name: 'labelOverflow',
+          label: '文本超出处理',
+          size: 'xs',
+          options: [
+            { label: '默认', value: 'default' },
+            { label: '溢出隐藏', value: 'ellipsis' },
+          ],
+          pipeIn: labelOverflowPipeIn,
+        },
+        themeFontField('标题文字', 'themeCss.itemLabelClassName.font'),
+        themePaddingField('themeCss.itemLabelClassName.padding-and-margin', '标题边距', { hidePadding: true }),
+        themePaddingField('themeCss.itemClassName.padding-and-margin', '表单项边距', { hidePadding: true }),
       ]),
+      themeBaseGroup({
+        classname: 'actionsControlClassName',
+        title: '操作区样式',
+        needState: false,
+        hideRadius: true,
+        hideShadow: true,
+        hideMargin: true,
+        visibleOn: 'this.wrapWithPanel !== false',
+      }),
+      customCssGroup(cssCodeField('wrapperCustomStyle', '自定义样式', { selector: 'root', height: 180 })),
+      appearanceGroup('CSS 类名', [
+        text('className', '外层'),
+        text('panelClassName', 'Panel 类名', { visibleOn: 'this.wrapWithPanel !== false' }),
+        text('headerClassName', '标题区', { visibleOn: 'this.wrapWithPanel !== false' }),
+        text('titleClassName', '标题文字'),
+        text('bodyClassName', '内容区', { visibleOn: 'this.wrapWithPanel !== false' }),
+        text('footerWrapClassName', '底部容器'),
+        text('actionsClassName', '操作区', { visibleOn: 'this.wrapWithPanel !== false' }),
+      ], { collapsed: true }),
     ],
   )
 }
@@ -470,25 +628,28 @@ function crudPanelBodyBase(): SchemaObject[] {
 }
 
 function inputTextPanel(extraInputFields: SchemaObject[] = []): SchemaObject[] {
-  return panelBody([
-    formItemGroup({
-      placeholder: '请输入',
-      extra: [sw('readOnly', '只读')],
-    }),
-    group('输入设置', [
-      text('value', '默认值'),
-      text('prefix', '前缀'),
-      text('suffix', '后缀'),
-      sw('clearable', '可清除'),
-      swDefaultOn('trimContents', '自动去除空格'),
-      ...extraInputFields,
-    ]),
-    group('长度与样式', [
-      num('maxLength', '最大长度', { min: 1, precision: 0 }),
-      sw('showCounter', '显示字数统计'),
-      sel('borderMode', '边框模式', BORDER_OPTIONS),
-    ]),
-  ])
+  return panelBody(
+    [
+      formItemGroup({
+        placeholder: '请输入',
+        extra: [sw('readOnly', '只读')],
+      }),
+      group('输入设置', [
+        text('value', '默认值'),
+        text('prefix', '前缀'),
+        text('suffix', '后缀'),
+        sw('clearable', '可清除'),
+        swDefaultOn('trimContents', '自动去除空格'),
+        ...extraInputFields,
+      ]),
+      group('长度与样式', [
+        num('maxLength', '最大长度', { min: 1, precision: 0 }),
+        sw('showCounter', '显示字数统计'),
+        sel('borderMode', '边框模式', BORDER_OPTIONS),
+      ]),
+    ],
+    inputTextAppearance(),
+  )
 }
 
 export function crudPanelBody(): SchemaObject[] {
@@ -1038,14 +1199,24 @@ function buildChartPanel(): SchemaObject[] {
 }
 
 function buildButtonPanel(): SchemaObject[] {
+  const levelOptions = [
+    { label: '默认', value: 'default' },
+    { label: '链接', value: 'link' },
+    { label: '主色', value: 'primary' },
+    { label: '淡色', value: 'light' },
+    { label: '深色', value: 'dark' },
+    { label: '提示', value: 'info' },
+    { label: '成功', value: 'success' },
+    { label: '警告', value: 'warning' },
+    { label: '严重', value: 'danger' },
+    { label: '次要', value: 'secondary' },
+    { label: '加强', value: 'enhance' },
+  ]
   return panelBody([
     group('基本', [
       text('label', '按钮文案'),
-      sel('level', '按钮样式', LEVEL_OPTIONS),
-      sel('size', '尺寸', SIZE_OPTIONS),
       text('icon', '左侧图标', { placeholder: '如 fa-check' }),
       text('rightIcon', '右侧图标'),
-      sw('block', '块状显示'),
       text('tooltip', '悬浮提示'),
       text('confirmText', '确认提示文案'),
     ]),
@@ -1065,6 +1236,43 @@ function buildButtonPanel(): SchemaObject[] {
       text('api', '请求接口', { hiddenOn: "actionType && actionType !== 'ajax'" }),
       text('msg', '提示文案', { hiddenOn: "actionType && actionType !== 'toast'" }),
       text('url', '跳转地址', { hiddenOn: "actionType !== 'url' && actionType !== 'link'" }),
+    ]),
+  ], [
+    appearanceGroup('基本', [
+      sel('level', '样式', levelOptions),
+      sel('activeLevel', '高亮样式', levelOptions, { visibleOn: 'this.active' }),
+      sw('block', '块状显示'),
+      {
+        type: 'button-group-select',
+        name: 'size',
+        label: '尺寸',
+        size: 'xs',
+        options: [
+          { label: '极小', value: 'xs' },
+          { label: '小', value: 'sm' },
+          { label: '中', value: 'md' },
+          { label: '大', value: 'lg' },
+        ],
+      },
+    ]),
+    themeBaseGroup({
+      classname: 'className',
+      title: '基本样式',
+      states: ['default', 'hover', 'active'],
+      fieldOrder: ['font', 'background', 'border', 'padding-and-margin', 'radius'],
+      extra: [
+        {
+          type: 'select',
+          name: 'themeCss.iconClassName.iconSize',
+          label: '图标尺寸',
+          options: THEME_SIZE_OPTIONS,
+          placeholder: '图标尺寸',
+        },
+      ],
+    }),
+    singleCssGroup([
+      { label: '按钮基本样式', selector: '.vamis-button', isRoot: true },
+      { label: '按钮内容样式', selector: 'span' },
     ]),
   ])
 }
@@ -1321,40 +1529,61 @@ function buildContainerPanel(): SchemaObject[] {
         text('wrapperComponent', '容器标签', { placeholder: 'div / section / main' }),
       ]),
     ],
-    appearanceBody([
-      group('内容区样式', [
+    [
+      themeBaseGroup({ classname: 'baseControlClassName', title: '内容区样式' }),
+      group('CSS 类名', [
+        text('className', 'CSS 类名'),
         text('bodyClassName', '内容区 CSS 类名'),
-        text('themeCss.baseControlClassName.background', '容器背景色', { placeholder: '如 #f8fafc' }),
       ]),
-    ]),
+    ],
   )
 }
 
 function buildPanelPanel(): SchemaObject[] {
-  const appearance = appearanceBody([
-    group('标题区样式', [
-      text('headerClassName', '标题区 CSS 类名'),
-      text('themeCss.headerControlClassName.background', '标题背景色', { placeholder: '如 #e0f2fe' }),
-      text('themeCss.titleControlClassName.color', '标题文字色', { placeholder: '如 #1e3a8a' }),
-    ]),
-    group('内容区样式', [
-      text('bodyClassName', '内容区 CSS 类名'),
-      text('themeCss.bodyControlClassName.background', '内容背景色', { placeholder: '如 #fef3c7' }),
-      text('themeCss.bodyControlClassName.color', '内容文字色'),
-    ]),
-    group('底部区样式', [
-      text('footerClassName', '底部 CSS 类名'),
-      text('footerWrapClassName', '底部容器 CSS 类名'),
-      text('themeCss.footerControlClassName.background', '底部背景色'),
-    ]),
-    group('按钮区样式', [text('actionsClassName', '按钮区 CSS 类名')]),
-  ])
-  const baseAppearance = appearance.find((item) => item.title === '基本样式')
-  if (baseAppearance && Array.isArray(baseAppearance.body)) {
-    baseAppearance.body.push(
-      text('themeCss.baseControlClassName.background', '整体背景色', { placeholder: '如 #f8fafc' }),
-    )
-  }
+  const appearance: SchemaObject[] = [
+    themeBaseGroup({ classname: 'baseControlClassName', title: '基本样式', needState: false }),
+    themeBaseGroup({
+      classname: 'headerControlClassName',
+      title: '标题区样式',
+      needState: false,
+      extra: [themeFontField('文字', 'themeCss.titleControlClassName.font')],
+    }),
+    themeBaseGroup({
+      classname: 'bodyControlClassName',
+      title: '内容区样式',
+      needState: false,
+      extra: [
+        {
+          type: 'button-group-select',
+          name: 'subFormMode',
+          label: '表单展示模式',
+          options: [
+            { label: '继承', value: '' },
+            { label: '正常', value: 'normal' },
+            { label: '内联', value: 'inline' },
+            { label: '水平', value: 'horizontal' },
+          ],
+        },
+      ],
+    }),
+    themeBaseGroup({
+      classname: 'footerControlClassName',
+      title: '底部区样式',
+      needState: false,
+      extra: [
+        { type: 'switch', name: 'affixFooter', label: '固定底部' },
+      ],
+    }),
+    customCssGroup(cssCodeField('wrapperCustomStyle', '自定义样式', { selector: 'root', height: 180 })),
+    appearanceGroup('CSS 类名', [
+      text('className', '外层'),
+      text('headerClassName', '头部区域'),
+      text('bodyClassName', '内容区域'),
+      text('footerClassName', '底部区域'),
+      text('footerWrapClassName', '底部容器'),
+      text('actionsClassName', '按钮外层'),
+    ], { collapsed: true }),
+  ]
   return panelBody(
     [
       group('基本', [
@@ -1362,14 +1591,6 @@ function buildPanelPanel(): SchemaObject[] {
         text('header', '头部内容'),
         text('footer', '底部内容'),
         text('actions', '按钮内容'),
-        sw('affixFooter', '固定底部'),
-      ]),
-      group('布局与样式', [
-        sel('subFormMode', '表单展示模式', [
-          { label: '上下布局', value: 'normal' },
-          { label: '水平布局', value: 'horizontal' },
-          { label: '行内布局', value: 'inline' },
-        ]),
       ]),
     ],
     appearance,
@@ -1452,20 +1673,27 @@ function buildTabsPanel(): SchemaObject[] {
     group('关联数据', [
       text('source', '数据源变量', { placeholder: '${tabs}' }),
     ]),
-  ], appearanceBody([
+  ], [
+    group('基本样式', [
+      text('className', 'CSS 类名'),
+      text('style.width', '宽度', { placeholder: 'auto / 100% / 320px' }),
+      text('style.height', '高度', { placeholder: 'auto / 240px' }),
+      themeColorField('style.background', '背景'),
+      themeColorField('style.color', '文字颜色'),
+    ]),
     group('标题区样式', [
       text('linksClassName', '标签栏 CSS 类名'),
-      text('themeCss.titleControlClassName.background', '标签背景色'),
+      themeColorField('themeCss.titleControlClassName.background', '标签背景色'),
     ]),
     group('工具栏样式', [
       text('toolbarClassName', '工具栏 CSS 类名'),
-      text('themeCss.toolbarControlClassName.background', '工具栏背景色'),
+      themeColorField('themeCss.toolbarControlClassName.background', '工具栏背景色'),
     ]),
     group('内容区样式', [
       text('contentClassName', '内容区 CSS 类名'),
-      text('themeCss.contentControlClassName.background', '内容背景色'),
+      themeColorField('themeCss.contentControlClassName.background', '内容背景色'),
     ]),
-  ]))
+  ])
 }
 
 function buildDividerPanel(): SchemaObject[] {

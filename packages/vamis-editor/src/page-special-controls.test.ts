@@ -217,26 +217,24 @@ describe('ApiConfigControl', () => {
 
     const dialog = findDialog()
     expect(dialog).not.toBeNull()
-    expect(dialog?.textContent).toContain('接口配置')
+    expect(dialog?.textContent).toContain('高级设置')
+    expect(dialog?.querySelector('select[data-field="method"]')).toBeNull()
+    expect(dialog?.querySelector('[data-field="qs"]')).toBeNull()
 
     setNativeValue(dialog!.querySelector('input[data-field="url"]'), '/api/test')
-    setNativeValue(dialog!.querySelector('select[data-field="method"]'), 'post', 'change')
-    setNativeValue(dialog!.querySelector('textarea[data-field="data"]'), '{ "x": 1 }')
+    click(dialog!.querySelector('button[data-field="method"][data-value="post"]'))
     await flush()
 
-    click(findDialogButton('确定')!)
+    click(findDialogButton('确认')!)
     await flush()
 
-    expect(calls.at(-1)).toEqual(['initApi', { url: '/api/test', method: 'post', data: { x: 1 } }])
+    expect(calls.at(-1)).toEqual(['initApi', { method: 'post', url: '/api/test' }])
     expect(findDialog()).toBeNull()
     expect((inlineUrl() as HTMLInputElement).value).toBe('/api/test')
 
     setNativeValue(inlineUrl(), '/api/inline-2')
     await flush()
-    expect(calls.at(-1)).toEqual([
-      'initApi',
-      { url: '/api/inline-2', method: 'post', data: { x: 1 } },
-    ])
+    expect(calls.at(-1)).toEqual(['initApi', { url: '/api/inline-2', method: 'post' }])
   })
 
   it('rejects invalid JSON without closing or writing, and cancel discards edits', async () => {
@@ -252,11 +250,21 @@ describe('ApiConfigControl', () => {
     let dialog = findDialog()
     expect(dialog).not.toBeNull()
 
-    setNativeValue(dialog!.querySelector('input[data-field="url"]'), '/api/changed')
-    setNativeValue(dialog!.querySelector('textarea[data-field="data"]'), '{bad')
+    const httpTab = Array.from(dialog!.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+      (el) => el.textContent?.trim() === 'HTTP配置',
+    )!
+    httpTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
     await flush()
 
-    click(findDialogButton('确定')!)
+    click(dialog!.querySelector('input[aria-label="请求头"]'))
+    await flush()
+    click(dialog!.querySelector('[data-mode-toggle="headers"]'))
+    await flush()
+    setNativeValue(dialog!.querySelector('textarea[data-json-field="headers"]'), '{bad')
+    setNativeValue(dialog!.querySelector('input[data-field="url"]'), '/api/changed')
+    await flush()
+
+    click(findDialogButton('确认')!)
     await flush()
 
     expect(findDialog()).not.toBeNull()
@@ -276,9 +284,9 @@ describe('ApiConfigControl', () => {
     dialog = findDialog()
     setNativeValue(dialog!.querySelector('input[data-field="url"]'), '/api/clean-get')
     await flush()
-    click(findDialogButton('确定')!)
+    click(findDialogButton('确认')!)
     await flush()
-    expect(calls.at(-1)).toEqual(['initApi', '/api/clean-get'])
+    expect(calls.at(-1)).toEqual(['initApi', { method: 'get', url: '/api/clean-get' }])
     expect(findDialog()).toBeNull()
   })
 })

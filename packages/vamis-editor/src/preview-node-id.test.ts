@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SchemaObject } from '@maxid-open/vamis-core'
-import { ensurePreviewNodeIds } from './preview'
+import { applyActivePageRegionPlaceholders, ensurePreviewNodeIds } from './preview'
 
 describe('ensurePreviewNodeIds', () => {
   it('assigns deterministic ids on the clone without touching existing ids or placeholders', () => {
@@ -27,5 +27,16 @@ describe('ensurePreviewNodeIds', () => {
     const clone2 = JSON.parse(JSON.stringify(root)) as SchemaObject
     ensurePreviewNodeIds(clone2)
     expect((clone2.body as SchemaObject[])[0].id).toBe(body[0].id)
+  })
+
+  it('keeps injected page placeholders marked __editorPlaceholder and without business id on active clone only', () => {
+    const root: SchemaObject = { type: 'page', body: [] }
+    applyActivePageRegionPlaceholders(root, { activePath: null })
+    expect(root.aside).toBeUndefined()
+    applyActivePageRegionPlaceholders(root, { activePath: '' })
+    ensurePreviewNodeIds(root)
+    expect((root.aside as SchemaObject[])[0]).toMatchObject({ __editorPlaceholder: true, __editorPath: '' })
+    expect((root.aside as SchemaObject[])[0]).not.toHaveProperty('id')
+    expect(root).not.toHaveProperty('regions')
   })
 })

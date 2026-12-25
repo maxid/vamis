@@ -25,5 +25,10 @@ export {
   cloneOnEvent,
 } from './event-actions'
 export type { EditorEventOption, EditorActionField, EditorActionOption, EditorActionControl } from './event-actions'
-export { injectRegionPlaceholders, placeholderParentPath, stripEditorPlaceholders } from './preview'
+export {
+  applyActivePageRegionPlaceholders,
+  injectRegionPlaceholders,
+  placeholderParentPath,
+  stripEditorPlaceholders,
+} from './preview'
 export type { RegionPlaceholder } from './preview'

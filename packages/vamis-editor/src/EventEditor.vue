@@ -1,63 +1,75 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
-  Label,
-  Textarea,
+  VamisIcon,
 } from '@maxid-open/vamis-ui'
 import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
-import JsonValueInput from './JsonValueInput.vue'
+import EventActionDialog from './EventActionDialog.vue'
+import EventSchemaForm from './EventSchemaForm.vue'
 import {
-  ACTION_OPTIONS,
-  actionOptionFor,
-  changeActionType,
+  actionLabel,
+  actionSummaryOf,
   cloneOnEvent,
-  createAction,
   eventOptionFor,
   eventsForType,
-  getActionValue,
-  setActionValue,
-  type EditorActionField,
-  type EditorActionOption,
+  reorderActions,
 } from './event-actions'
+import { EVENT_ICON_DEFS } from './event-icons'
+import eventEmptyImg from './icons/event-empty.png'
+import './event-editor.css'
 
-const props = defineProps<{
-  value?: Record<string, any>
-  componentType?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    value?: Record<string, any>
+    componentType?: string
+    disabled?: boolean
+  }>(),
+  { value: undefined, componentType: '', disabled: false },
+)
 const emit = defineEmits<{
   change: [value: Record<string, any>]
 }>()
 
-const actionOptions = ACTION_OPTIONS
 const menuOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
-const collapsed = reactive<Record<string, boolean>>({})
+const expandedMap = reactive<Record<string, boolean>>({})
+
 const availableEvents = computed(() => eventsForType(props.componentType))
-const events = computed(() => cloneOnEvent(props.value))
-const eventNames = computed(() => Object.keys(events.value))
+const cleanValue = computed(() => cloneOnEvent(props.value))
+
+function defaultEventNames(): string[] {
+  if (props.value != null) return []
+  return availableEvents.value.filter((item) => item.defaultShow).map((item) => item.name)
+}
+
+const eventNames = computed(() => {
+  const names = Object.keys(cleanValue.value).filter(
+    (key) => !key.startsWith('$$') && cleanValue.value[key] && typeof cleanValue.value[key] === 'object',
+  )
+  for (const name of defaultEventNames()) {
+    if (!names.includes(name)) names.push(name)
+  }
+  return names
+})
+
 const usedEvents = computed(() => new Set(eventNames.value))
 
-const draftAction = ref<SchemaObject | null>(null)
-const draftEventName = ref('')
-const draftIndex = ref(-1)
-const isNewAction = computed(() => draftIndex.value < 0)
-const draftFields = computed(() => (draftAction.value ? fieldsOf(draftAction.value) : []))
-const draftType = computed(() => String(draftAction.value?.actionType || ''))
-
 function commit(next: Record<string, any>) {
-  emit('change', next)
+  if (props.disabled) return
+  emit('change', cloneOnEvent(next))
 }
 
 function eventConfig(name: string): Record<string, any> {
-  return events.value[name] || {}
+  const raw = cleanValue.value[name]
+  if (raw && typeof raw === 'object') return raw
+  return { actions: [] }
 }
 
 function actionsOf(name: string): SchemaObject[] {
@@ -73,80 +85,128 @@ function descriptionOfEvent(name: string): string {
   return eventOptionFor(name, props.componentType).description || name
 }
 
-function isCollapsed(name: string): boolean {
-  return collapsed[name] ?? true
+function strongDescOfEvent(name: string): string {
+  return eventOptionFor(name, props.componentType).strongDesc || ''
+}
+
+function isExpanded(name: string): boolean {
+  return expandedMap[name] !== false
+}
+
+function showHeaderBottomBorder(name: string): boolean {
+  return (actionsOf(name).length > 0 && isExpanded(name)) || !!strongDescOfEvent(name)
 }
 
 function onToggleCollapse(name: string) {
-  collapsed[name] = !isCollapsed(name)
+  expandedMap[name] = !isExpanded(name)
 }
 
 function isEventAdded(name: string): boolean {
   return usedEvents.value.has(name)
 }
 
+function ensureEventInNext(next: Record<string, any>, name: string): Record<string, any> {
+  if (!next[name] || typeof next[name] !== 'object') next[name] = { actions: [] }
+  return next[name]
+}
+
 function addEvent(name: string) {
-  if (!name || isEventAdded(name)) return
+  if (!name || isEventAdded(name) || props.disabled) return
   const next = cloneOnEvent(props.value)
+  for (const defName of defaultEventNames()) {
+    if (!next[defName]) next[defName] = { actions: [] }
+  }
   next[name] = { actions: [] }
-  collapsed[name] = false
+  expandedMap[name] = true
   menuOpen.value = false
   commit(next)
 }
 
 function removeEvent(name: string) {
+  if (props.disabled) return
   const next = cloneOnEvent(props.value)
   delete next[name]
-  commit(next)
-}
-
-function patchEvent(name: string, patch: Record<string, any>, removeKeys: string[] = []) {
-  const next = cloneOnEvent(props.value)
-  const config = { ...(next[name] || { actions: [] }), ...patch }
-  for (const key of removeKeys) delete config[key]
-  next[name] = config
+  for (const defName of defaultEventNames()) {
+    if (defName !== name && !next[defName]) next[defName] = { actions: [] }
+  }
   commit(next)
 }
 
 function removeAction(name: string, index: number) {
+  if (props.disabled) return
   const next = cloneOnEvent(props.value)
-  const actions = [...actionsOf(name)]
-  actions.splice(index, 1)
-  next[name] = { ...(next[name] || {}), actions }
-  commit(next)
-}
-
-function moveAction(name: string, index: number, direction: -1 | 1) {
-  const actions = [...actionsOf(name)]
-  const target = index + direction
-  if (target < 0 || target >= actions.length) return
-  const [item] = actions.splice(index, 1)
-  actions.splice(target, 0, item)
-  const next = cloneOnEvent(props.value)
-  next[name] = { ...(next[name] || {}), actions }
+  const config = ensureEventInNext(next, name)
+  config.actions = actionsOf(name).filter((_item, itemIndex) => itemIndex !== index)
   commit(next)
 }
 
 function duplicateAction(name: string, index: number) {
-  const actions = [...actionsOf(name)]
-  actions.splice(index + 1, 0, cloneSchema(actions[index]))
+  if (props.disabled) return
   const next = cloneOnEvent(props.value)
-  next[name] = { ...(next[name] || {}), actions }
+  const config = ensureEventInNext(next, name)
+  const list = actionsOf(name).map((item) => cloneSchema(item))
+  if (index < 0 || index >= list.length) return
+  list.splice(index + 1, 0, cloneSchema(list[index]))
+  config.actions = list
   commit(next)
 }
 
+function moveActionTo(name: string, from: number, to: number) {
+  if (props.disabled || from === to) return
+  const next = cloneOnEvent(props.value)
+  const config = ensureEventInNext(next, name)
+  config.actions = reorderActions(actionsOf(name), from, to)
+  commit(next)
+}
+
+const dragState = ref<{ eventName: string; index: number } | null>(null)
+
+function onDragStart(eventName: string, index: number, event: DragEvent) {
+  if (props.disabled) {
+    event.preventDefault()
+    return
+  }
+  dragState.value = { eventName, index }
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', String(index))
+  }
+}
+
+function onDrop(eventName: string, index: number, event: DragEvent) {
+  event.preventDefault()
+  const state = dragState.value
+  dragState.value = null
+  if (!state || state.eventName !== eventName) return
+  moveActionTo(eventName, state.index, index)
+}
+
+function onDragEnd() {
+  dragState.value = null
+}
+
+const draftAction = ref<SchemaObject | null>(null)
+const draftEventName = ref('')
+const draftIndex = ref(-1)
+
 function openAddAction(name: string) {
+  if (props.disabled) return
   draftEventName.value = name
   draftIndex.value = -1
-  draftAction.value = createAction('toast')
+  draftAction.value = { actionType: '' }
 }
 
 function openEditAction(name: string, index: number) {
+  if (props.disabled) return
   const current = actionsOf(name)[index]
   if (!current) return
   draftEventName.value = name
   draftIndex.value = index
   draftAction.value = cloneSchema(current)
+}
+
+function onDraftOpenChange(open: boolean) {
+  if (!open) closeDraft()
 }
 
 function closeDraft() {
@@ -155,147 +215,106 @@ function closeDraft() {
   draftIndex.value = -1
 }
 
-function onDraftOpenChange(open: boolean) {
-  if (!open) closeDraft()
-}
-
-function confirmDraft() {
-  if (!draftAction.value || !draftEventName.value) return
+function confirmDraft(action: SchemaObject) {
   const name = draftEventName.value
+  if (!name || !action?.actionType) return
   const next = cloneOnEvent(props.value)
-  const config = { ...(next[name] || {}), actions: [...actionsOf(name)] }
-  const copy = cloneSchema(draftAction.value)
-  const index = draftIndex.value
-  if (index >= 0 && index < config.actions.length) config.actions.splice(index, 1, copy)
-  else config.actions.push(copy)
-  next[name] = config
+  const config = ensureEventInNext(next, name)
+  const list = actionsOf(name).map((item) => cloneSchema(item))
+  const copy = cloneSchema(action)
+  if (draftIndex.value >= 0 && draftIndex.value < list.length) list.splice(draftIndex.value, 1, copy)
+  else list.push(copy)
+  config.actions = list
   closeDraft()
   commit(next)
 }
 
-function onDraftTypeChange(type: string) {
-  if (!draftAction.value || !type) return
-  draftAction.value = changeActionType(draftAction.value, type)
+const settingOpen = ref(false)
+const settingEventName = ref('')
+const settingDraft = ref<Record<string, any>>({})
+const settingError = ref('')
+
+const settingEventLabel = computed(() => labelOfEvent(settingEventName.value))
+
+const settingNodes = computed<SchemaObject[]>(() => {
+  const nodes: SchemaObject[] = [
+    {
+      type: 'switch',
+      name: 'debounce.open',
+      label: '事件防重',
+      description: '开启事件防重后，防重时间内多次触发事件只会执行最后一次',
+    },
+  ]
+  if (settingDraft.value.debounce?.open) {
+    nodes.push({
+      type: 'input-number',
+      name: 'debounce.wait',
+      label: '防重时间',
+      required: true,
+      min: 0,
+      max: 10000,
+      suffix: 'ms',
+    })
+  }
+  nodes.push({
+    type: 'switch',
+    name: 'track.open',
+    label: '事件埋点',
+    description: '开启事件埋点后，每次事件触发都会发送埋点数据到后台',
+  })
+  if (settingDraft.value.track?.open) {
+    nodes.push({ type: 'input-text', name: 'track.id', label: 'track-id', required: true })
+    nodes.push({ type: 'input-text', name: 'track.name', label: 'track-name', required: true })
+  }
+  return nodes
+})
+
+function openEventSettings(name: string) {
+  const conf = eventConfig(name)
+  settingEventName.value = name
+  settingError.value = ''
+  settingDraft.value = {
+    debounce: {
+      open: !!conf.debounce,
+      wait: conf.debounce?.wait ?? 100,
+    },
+    track: {
+      open: !!conf.track,
+      id: conf.track?.id ?? '',
+      name: conf.track?.name ?? '',
+    },
+  }
+  settingOpen.value = true
 }
 
-function updateDraftField(key: string, value: unknown) {
-  if (!draftAction.value) return
-  draftAction.value = setActionValue(draftAction.value, key, value)
-}
-
-function fieldValue(action: SchemaObject, field: EditorActionField): unknown {
-  const value = getActionValue(action, field.key)
-  return value === undefined ? field.defaultValue : value
-}
-
-function fieldString(action: SchemaObject, field: EditorActionField): string {
-  const value = fieldValue(action, field)
-  return value == null ? '' : String(value)
-}
-
-function fieldNumber(action: SchemaObject, field: EditorActionField): number | '' {
-  const value = fieldValue(action, field)
-  if (value == null || value === '') return ''
-  const num = Number(value)
-  return Number.isFinite(num) ? num : ''
-}
-
-function onDraftBoolean(field: EditorActionField, checked: boolean) {
-  updateDraftField(field.key, checked)
-}
-
-function onDraftText(field: EditorActionField, raw: unknown) {
-  if (field.control === 'number') {
-    const num = Number(raw)
-    updateDraftField(field.key, raw === '' || !Number.isFinite(num) ? undefined : num)
+function confirmEventSettings() {
+  if (props.disabled) return
+  const name = settingEventName.value
+  if (!name) return
+  const draft = settingDraft.value
+  const debounceOn = draft.debounce?.open === true
+  const trackOn = draft.track?.open === true
+  const wait = Number(draft.debounce?.wait)
+  if (debounceOn && (!Number.isFinite(wait) || wait < 0 || wait > 10000)) {
+    settingError.value = '防重时间须为 0 至 10000 之间的数字'
     return
   }
-  updateDraftField(field.key, raw === '' ? undefined : raw)
-}
-
-function onDraftJson(field: EditorActionField, value: unknown) {
-  updateDraftField(field.key, value)
-}
-
-function toggleDebounce(name: string, enabled: boolean) {
-  if (!enabled) {
-    patchEvent(name, {}, ['debounce'])
+  const trackId = draft.track?.id == null ? '' : String(draft.track.id)
+  const trackName = draft.track?.name == null ? '' : String(draft.track.name)
+  if (trackOn && (!trackId.trim() || !trackName.trim())) {
+    settingError.value = '请填写 track-id 和 track-name'
     return
   }
-  const current = eventConfig(name).debounce
-  patchEvent(name, { debounce: { wait: current?.wait ?? 100 } })
-}
 
-function setDebounceWait(name: string, raw: unknown) {
-  const num = Number(raw)
-  const wait = Number.isFinite(num) && num >= 0 ? num : 100
-  patchEvent(name, { debounce: { ...(eventConfig(name).debounce || {}), wait } })
-}
-
-function toggleTrack(name: string, enabled: boolean) {
-  if (!enabled) {
-    patchEvent(name, {}, ['track'])
-    return
-  }
-  const current = eventConfig(name).track
-  patchEvent(name, { track: { id: current?.id ?? '', name: current?.name ?? '' } })
-}
-
-function setTrackField(name: string, key: 'id' | 'name', raw: unknown) {
-  const value = raw === '' ? undefined : raw
-  const track = { ...(eventConfig(name).track || {}), [key]: value }
-  if (track.id === undefined && track.name === undefined) patchEvent(name, {}, ['track'])
-  else patchEvent(name, { track })
-}
-
-function fieldsOf(action: SchemaObject): EditorActionField[] {
-  return actionOptionFor(String(action.actionType || ''))?.fields || []
-}
-
-function actionLabelOf(action: SchemaObject): string {
-  const type = String(action.actionType || '')
-  return actionOptionFor(type)?.label || type || '动作'
-}
-
-function shortText(value: unknown): string {
-  if (value == null || value === '') return ''
-  const text = typeof value === 'string' ? value : JSON.stringify(value)
-  if (!text) return ''
-  return text.length > 48 ? `${text.slice(0, 48)}…` : text
-}
-
-function actionSummary(action: SchemaObject): string {
-  const type = String(action.actionType || '')
-  const preferred: Record<string, string[]> = {
-    toast: ['msg'],
-    ajax: ['api', 'url'],
-    setValue: ['componentId', 'value'],
-    url: ['url'],
-    link: ['link'],
-    dialog: ['dialog.title'],
-    drawer: ['drawer.title'],
-    reload: ['componentId'],
-    broadcast: ['eventName'],
-    custom: ['args.script'],
-    confirmDialog: ['msg'],
-  }
-  for (const key of preferred[type] || []) {
-    const text = shortText(getActionValue(action, key))
-    if (text) return text
-  }
-  for (const field of fieldsOf(action)) {
-    const text = shortText(getActionValue(action, field.key))
-    if (text) return `${field.label}：${text}`
-  }
-  return ''
-}
-
-function expressionValue(action: SchemaObject): string {
-  return String(getActionValue(action, 'expression') ?? '')
-}
-
-function confirmTextValue(action: SchemaObject): string {
-  return String(getActionValue(action, 'confirmText') ?? '')
+  const next = cloneOnEvent(props.value)
+  const config: Record<string, any> = { ...eventConfig(name) }
+  delete config.debounce
+  delete config.track
+  if (debounceOn) config.debounce = { wait }
+  if (trackOn) config.track = { id: trackId, name: trackName }
+  next[name] = config
+  settingOpen.value = false
+  commit(next)
 }
 
 function onDocumentClick(event: MouseEvent) {
@@ -304,303 +323,251 @@ function onDocumentClick(event: MouseEvent) {
   if (root && event.target instanceof Node && !root.contains(event.target)) menuOpen.value = false
 }
 
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') menuOpen.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onDocumentKeydown)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onDocumentKeydown)
+})
 </script>
 
 <template>
-  <div class="space-y-3" data-editor-event-designer>
-    <div ref="dropdownRef" class="relative" data-add-event-dropdown>
-      <Button
-        type="button"
-        class="add-event-dropdown w-full"
-        aria-haspopup="menu"
-        :aria-expanded="menuOpen"
-        data-add-event
-        @click="menuOpen = !menuOpen"
-      >
-        <span>添加事件</span>
-        <svg class="ml-1 size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </Button>
-      <div
-        v-if="menuOpen"
-        role="menu"
-        data-event-menu
-        class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
-      >
-        <button
-          v-for="item in availableEvents"
-          :key="item.name"
+  <div class="vamis-event-editor" data-editor-event-designer>
+    <div ref="dropdownRef" class="vamis-event-header-wrap">
+      <header class="vamis-event-control-header" :class="{ 'no-bd-btm': !eventNames.length }">
+        <Button
           type="button"
-          role="menuitem"
-          class="flex w-full items-center rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
-          :data-event-option="item.name"
-          :disabled="isEventAdded(item.name)"
-          :title="isEventAdded(item.name) ? '您已添加该事件' : item.description"
-          @click="addEvent(item.name)"
+          variant="outline"
+          class="vamis-event-add-btn add-event-dropdown"
+          aria-haspopup="menu"
+          :aria-expanded="menuOpen"
+          :disabled="disabled"
+          data-add-event
+          @click.stop="menuOpen = !menuOpen"
         >
-          {{ item.label }}
-        </button>
-      </div>
-    </div>
-
-    <p v-if="!eventNames.length" class="text-center text-xs text-muted-foreground" data-event-empty-hint>
-      快去添加事件，让你的产品动起来吧
-    </p>
-
-    <section
-      v-for="eventName in eventNames"
-      :key="eventName"
-      class="rounded-md border bg-card"
-      :data-event-name="eventName"
-      data-event-item
-    >
-      <header class="flex items-center gap-1 px-2 py-1.5" :class="isCollapsed(eventName) ? '' : 'border-b'">
-        <button
-          type="button"
-          data-event-toggle
-          class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-          :title="descriptionOfEvent(eventName)"
-          :aria-expanded="!isCollapsed(eventName)"
-          @click="onToggleCollapse(eventName)"
-        >
-          <span class="text-xs text-muted-foreground">{{ isCollapsed(eventName) ? '▸' : '▾' }}</span>
-          <span class="truncate text-sm font-medium">{{ labelOfEvent(eventName) }}</span>
-          <span class="ml-auto shrink-0 text-[11px] text-muted-foreground">{{ actionsOf(eventName).length }} 个动作</span>
-        </button>
-        <Button size="sm" variant="ghost" class="h-7 shrink-0 px-2 text-xs text-destructive" data-event-delete @click="removeEvent(eventName)">
-          删除事件
+          添加事件
         </Button>
       </header>
-
-      <div v-show="!isCollapsed(eventName)" class="space-y-2 p-2">
-        <div
-          v-for="(action, index) in actionsOf(eventName)"
-          :key="index"
-          class="flex flex-wrap items-center gap-1.5 rounded-md border bg-muted/20 px-2 py-1.5"
-          :data-action-index="index"
-          data-action-row
+      <ul v-if="menuOpen" role="menu" data-event-menu class="vamis-event-menu">
+        <li
+          v-for="item in availableEvents"
+          :key="item.name"
+          role="menuitem"
+          tabindex="0"
+          class="vamis-event-menu-item"
+          :class="{ 'is-disabled': isEventAdded(item.name) || disabled }"
+          :aria-disabled="isEventAdded(item.name) || disabled"
+          :data-event-option="item.name"
+          :title="isEventAdded(item.name) ? '您已添加该事件' : undefined"
+          @click="addEvent(item.name)"
+          @keydown.enter.prevent="addEvent(item.name)"
         >
-          <Badge variant="outline" class="font-mono text-[10px]">{{ index + 1 }}</Badge>
-          <span class="shrink-0 text-xs font-medium" data-action-label>{{ actionLabelOf(action) }}</span>
-          <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground" data-action-summary :title="actionSummary(action)">
-            {{ actionSummary(action) }}
-          </span>
-          <span class="ml-auto flex items-center gap-0.5">
-            <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs" data-action-edit title="编辑动作" @click="openEditAction(eventName, index)">
-              编辑
-            </Button>
-            <Button size="sm" variant="ghost" class="h-7 px-1.5 text-xs" data-action-copy title="复制动作" @click="duplicateAction(eventName, index)">
-              复制
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              class="h-7 px-1.5 text-xs"
-              data-action-move-up
-              :disabled="index === 0"
-              title="上移动作"
-              @click="moveAction(eventName, index, -1)"
-            >
-              上移
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              class="h-7 px-1.5 text-xs"
-              data-action-move-down
-              :disabled="index === actionsOf(eventName).length - 1"
-              title="下移动作"
-              @click="moveAction(eventName, index, 1)"
-            >
-              下移
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              class="h-7 px-1.5 text-xs text-destructive"
-              data-action-delete
-              title="删除动作"
-              @click="removeAction(eventName, index)"
-            >
-              删除
-            </Button>
-          </span>
-        </div>
+          <a class="vamis-event-menu-link">{{ item.label }}</a>
+        </li>
+      </ul>
+    </div>
 
-        <div class="flex items-center pt-1">
-          <Button size="sm" variant="outline" class="w-full" data-add-action @click="openAddAction(eventName)">添加动作</Button>
-        </div>
-
-        <details class="rounded-md border bg-card/60 p-2 text-xs">
-          <summary class="cursor-pointer select-none text-muted-foreground">
-            事件设置（防重 {{ eventConfig(eventName).debounce ? '已开启' : '关闭' }} / 埋点 {{ eventConfig(eventName).track ? '已开启' : '关闭' }}）
-          </summary>
-          <div class="mt-2 grid gap-2">
-            <label class="flex items-center gap-2">
-              <input
-                type="checkbox"
-                :checked="!!eventConfig(eventName).debounce"
-                @change="toggleDebounce(eventName, ($event.target as HTMLInputElement).checked)"
-              />
-              事件防重
-            </label>
-            <div v-if="eventConfig(eventName).debounce" class="grid gap-1">
-              <Label class="text-xs">防重时间（ms）</Label>
-              <Input
-                type="number"
-                :model-value="eventConfig(eventName).debounce?.wait ?? 100"
-                aria-label="防重时间"
-                @update:model-value="setDebounceWait(eventName, $event)"
+    <ul class="vamis-event-control-content">
+      <li v-for="eventName in eventNames" :key="eventName" class="vamis-event-item" :data-event-name="eventName" data-event-item>
+        <div
+          class="vamis-event-item-header"
+          :class="{ 'no-bd-btm': !showHeaderBottomBorder(eventName) }"
+          :data-event-header="eventName"
+        >
+          <div class="vamis-event-item-title" :title="descriptionOfEvent(eventName)">
+            {{ labelOfEvent(eventName) }}
+          </div>
+          <div class="vamis-event-item-toolbar">
+            <div
+              class="vamis-event-tool"
+              :class="{ 'is-disabled': disabled }"
+              role="button"
+              tabindex="0"
+              title="添加动作"
+              aria-label="添加动作"
+              data-event-add-action
+              @click.stop="openAddAction(eventName)"
+              @keydown.enter.prevent.stop="openAddAction(eventName)"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.add.body" />
+            </div>
+            <div
+              class="vamis-event-tool"
+              :class="{ 'is-disabled': disabled }"
+              role="button"
+              tabindex="0"
+              title="删除事件"
+              aria-label="删除事件"
+              data-event-delete
+              @click.stop="removeEvent(eventName)"
+              @keydown.enter.prevent.stop="removeEvent(eventName)"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.deleteEvent.body" />
+            </div>
+            <div
+              class="vamis-event-tool"
+              :class="{ 'is-disabled': disabled }"
+              role="button"
+              tabindex="0"
+              title="事件配置"
+              aria-label="事件配置"
+              data-event-settings
+              @click.stop="openEventSettings(eventName)"
+              @keydown.enter.prevent.stop="openEventSettings(eventName)"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.eventSetting.body" />
+            </div>
+            <div
+              class="vamis-event-tool"
+              role="button"
+              tabindex="0"
+              :title="isExpanded(eventName) ? '收起' : '展开'"
+              :aria-label="isExpanded(eventName) ? '收起' : '展开'"
+              :aria-expanded="isExpanded(eventName)"
+              data-event-toggle
+              @click.stop="onToggleCollapse(eventName)"
+              @keydown.enter.prevent.stop="onToggleCollapse(eventName)"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                class="vamis-event-chevron"
+                :class="{ 'is-collapsed': !isExpanded(eventName) }"
+                aria-hidden="true"
+                v-html="EVENT_ICON_DEFS.chevron.body"
               />
             </div>
-            <label class="flex items-center gap-2">
-              <input
-                type="checkbox"
-                :checked="!!eventConfig(eventName).track"
-                @change="toggleTrack(eventName, ($event.target as HTMLInputElement).checked)"
-              />
-              事件埋点
-            </label>
-            <template v-if="eventConfig(eventName).track">
-              <div class="grid gap-1">
-                <Label class="text-xs">track id</Label>
-                <Input
-                  :model-value="String(eventConfig(eventName).track?.id ?? '')"
-                  aria-label="track id"
-                  @update:model-value="setTrackField(eventName, 'id', $event)"
-                />
-              </div>
-              <div class="grid gap-1">
-                <Label class="text-xs">track name</Label>
-                <Input
-                  :model-value="String(eventConfig(eventName).track?.name ?? '')"
-                  aria-label="track name"
-                  @update:model-value="setTrackField(eventName, 'name', $event)"
-                />
-              </div>
-            </template>
           </div>
-        </details>
+        </div>
+
+        <div v-if="strongDescOfEvent(eventName)" class="vamis-event-strong-desc">
+          <VamisIcon name="info" class="vamis-event-strong-icon" />
+          <span class="vamis-event-strong-text">温馨提示：{{ strongDescOfEvent(eventName) }}</span>
+        </div>
+
+        <ul v-if="actionsOf(eventName).length && isExpanded(eventName)" class="vamis-event-item-content">
+          <li
+            v-for="(action, index) in actionsOf(eventName)"
+            :key="index"
+            class="vamis-option-control-item"
+            :class="{ 'is-dragging': dragState?.eventName === eventName && dragState?.index === index }"
+            :data-action-index="index"
+            data-action-row
+            draggable="true"
+            @dragstart="onDragStart(eventName, index, $event)"
+            @dragover.prevent
+            @drop="onDrop(eventName, index, $event)"
+            @dragend="onDragEnd"
+          >
+            <div class="vamis-action-control-header">
+              <div class="vamis-action-control-left">
+                <div class="vamis-action-drag-bar" title="拖拽排序" aria-label="拖拽排序" data-action-drag>
+                  <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.drag.body" />
+                </div>
+                <div class="vamis-action-item-type" data-action-label>{{ actionLabel(String(action.actionType || '')) }}</div>
+                <span v-if="action.description" class="vamis-action-desc-tip" :title="String(action.description)">
+                  <VamisIcon name="question" />
+                </span>
+              </div>
+              <div class="vamis-action-control-right">
+                <div
+                  class="vamis-action-tool"
+                  :class="{ 'is-disabled': disabled }"
+                  role="button"
+                  tabindex="0"
+                  title="编辑动作"
+                  aria-label="编辑动作"
+                  data-action-edit
+                  @click.stop="openEditAction(eventName, index)"
+                  @keydown.enter.prevent.stop="openEditAction(eventName, index)"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.setting.body" />
+                </div>
+                <div
+                  class="vamis-action-tool vamis-action-copy-tool"
+                  :class="{ 'is-disabled': disabled }"
+                  role="button"
+                  tabindex="0"
+                  title="复制动作"
+                  aria-label="复制动作"
+                  data-action-copy
+                  @click.stop="duplicateAction(eventName, index)"
+                  @keydown.enter.prevent.stop="duplicateAction(eventName, index)"
+                >
+                  <VamisIcon name="copy" />
+                </div>
+                <div
+                  class="vamis-action-tool"
+                  :class="{ 'is-disabled': disabled }"
+                  role="button"
+                  tabindex="0"
+                  title="删除动作"
+                  aria-label="删除动作"
+                  data-action-delete
+                  @click.stop="removeAction(eventName, index)"
+                  @keydown.enter.prevent.stop="removeAction(eventName, index)"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.deleteAction.body" />
+                </div>
+              </div>
+            </div>
+            <div
+              v-if="actionSummaryOf(action)"
+              class="vamis-action-control-content"
+              data-action-summary
+              :title="actionSummaryOf(action)"
+            >
+              {{ actionSummaryOf(action) }}
+            </div>
+          </li>
+        </ul>
+      </li>
+
+      <div v-if="!eventNames.length" class="vamis-event-placeholder" data-event-empty-hint>
+        快去添加事件，让你的产品动起来吧
       </div>
-    </section>
+    </ul>
 
-    <Dialog :open="!!draftAction" @update:open="onDraftOpenChange">
-      <DialogContent v-if="draftAction" class="max-w-xl max-h-[85vh] overflow-y-auto" data-event-action-dialog>
-        <div class="px-6 pt-6">
-          <DialogHeader>
-            <DialogTitle>{{ isNewAction ? '添加动作' : '编辑动作' }}</DialogTitle>
-          </DialogHeader>
+    <EventActionDialog
+      :open="!!draftAction"
+      :initial-action="draftAction"
+      :disabled="disabled"
+      @update:open="onDraftOpenChange"
+      @confirm="confirmDraft"
+    />
+
+    <Dialog :open="settingOpen" @update:open="(next) => (settingOpen = next)">
+      <DialogContent v-if="settingOpen" class="vamis-event-setting-dialog" :show-close-button="false" data-event-setting-dialog>
+        <DialogHeader class="vamis-event-dialog-header">
+          <DialogTitle class="vamis-event-dialog-title">{{ settingEventLabel }}-事件配置</DialogTitle>
+          <DialogDescription class="sr-only">配置当前事件的防重与埋点</DialogDescription>
+        </DialogHeader>
+        <div class="vamis-event-setting-body">
+          <EventSchemaForm v-model="settingDraft" :nodes="settingNodes" :label-width="112" :disabled="disabled" />
+          <p v-if="settingError" class="vamis-event-form-error" data-event-setting-error>{{ settingError }}</p>
         </div>
-
-        <div class="grid gap-4 px-6 py-4">
-          <div class="grid gap-1.5">
-            <Label class="text-xs">动作类型</Label>
-            <select
-              data-field="actionType"
-              aria-label="动作类型"
-              class="h-9 w-full rounded-md border bg-background px-3 text-sm"
-              :value="draftType"
-              @change="onDraftTypeChange(($event.target as HTMLSelectElement).value)"
-            >
-              <option v-if="!actionOptionFor(draftType)" :value="draftType">{{ draftType || 'action' }}</option>
-              <option v-for="option in actionOptions" :key="option.type" :value="option.type">
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
-
-          <p v-if="actionOptionFor(draftType)?.description" class="text-xs text-muted-foreground">
-            {{ actionOptionFor(draftType)?.description }}
-          </p>
-
-          <div v-if="draftFields.length" class="grid gap-3 sm:grid-cols-2">
-            <template v-for="field in draftFields" :key="field.key">
-              <div
-                :data-action-field="field.key"
-                :class="field.control === 'boolean' ? 'flex items-end' : 'grid gap-1.5'"
-              >
-                <label v-if="field.control === 'boolean'" class="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    :data-field="field.key"
-                    :checked="!!fieldValue(draftAction, field)"
-                    @change="onDraftBoolean(field, ($event.target as HTMLInputElement).checked)"
-                  />
-                  {{ field.label }}
-                </label>
-                <template v-else>
-                  <Label class="text-xs">{{ field.label }}</Label>
-                  <select
-                    v-if="field.control === 'select'"
-                    class="h-9 w-full rounded-md border bg-background px-3 text-sm"
-                    :data-field="field.key"
-                    :value="fieldString(draftAction, field)"
-                    :aria-label="field.label"
-                    @change="onDraftText(field, ($event.target as HTMLSelectElement).value)"
-                  >
-                    <option value="">（空）</option>
-                    <option v-for="opt in field.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                  </select>
-                  <Textarea
-                    v-else-if="field.control === 'textarea'"
-                    :model-value="fieldString(draftAction, field)"
-                    :placeholder="field.placeholder"
-                    :data-field="field.key"
-                    class="min-h-20 font-mono text-xs"
-                    :aria-label="field.label"
-                    @update:model-value="onDraftText(field, $event)"
-                  />
-                  <JsonValueInput
-                    v-else-if="field.control === 'json'"
-                    :model-value="fieldValue(draftAction, field)"
-                    :placeholder="field.placeholder"
-                    @update:model-value="onDraftJson(field, $event)"
-                  />
-                  <Input
-                    v-else
-                    :type="field.control === 'number' ? 'number' : 'text'"
-                    :model-value="field.control === 'number' ? fieldNumber(draftAction, field) : fieldString(draftAction, field)"
-                    :placeholder="field.placeholder"
-                    :data-field="field.key"
-                    :aria-label="field.label"
-                    @update:model-value="onDraftText(field, $event)"
-                  />
-                </template>
-              </div>
-            </template>
-          </div>
-          <p v-else-if="draftType === 'close'" class="text-xs text-muted-foreground">该动作没有必填参数。</p>
-
-          <div class="grid gap-3 border-t pt-3 sm:grid-cols-2">
-            <div class="grid gap-1.5">
-              <Label class="text-xs">执行条件</Label>
-              <Input
-                :model-value="expressionValue(draftAction)"
-                placeholder="例如：${status === 1}"
-                data-field="expression"
-                aria-label="执行条件"
-                @update:model-value="updateDraftField('expression', $event === '' ? undefined : $event)"
-              />
-            </div>
-            <div class="grid gap-1.5">
-              <Label class="text-xs">确认文案</Label>
-              <Input
-                :model-value="confirmTextValue(draftAction)"
-                placeholder="执行前弹出确认"
-                data-field="confirmText"
-                aria-label="确认文案"
-                @update:model-value="updateDraftField('confirmText', $event === '' ? undefined : $event)"
-              />
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter class="px-6 pb-6">
-          <Button variant="outline" data-dialog-cancel @click="closeDraft">取消</Button>
-          <Button data-dialog-confirm @click="confirmDraft">确定</Button>
+        <DialogFooter class="vamis-event-dialog-footer">
+          <Button
+            variant="outline"
+            class="vamis-event-dialog-btn"
+            data-event-setting-cancel
+            @click="settingOpen = false"
+          >
+            取消
+          </Button>
+          <Button
+            class="vamis-event-dialog-btn vamis-event-dialog-btn--primary"
+            data-event-setting-confirm
+            :disabled="disabled"
+            @click="confirmEventSettings"
+          >
+            确认
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

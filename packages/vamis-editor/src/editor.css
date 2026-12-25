@@ -20,6 +20,7 @@
 
 .vamis-editor-frame {
   display: block;
+  flex: 0 0 100%;
   width: 100%;
   height: 100%;
   border: 0;
@@ -142,8 +143,7 @@
 }
 
 .vamis-editor-canvas--mobile {
-  border-width: 10px;
-  border-color: #222;
+  border: 10px solid #222;
   border-radius: 30px;
   padding: 0;
   background: var(--muted, #f7f7f9);
@@ -166,12 +166,6 @@
   width: 100%;
   height: 100%;
   fill: currentColor;
-}
-
-/* 画布节点由外层选中环表达选中态，隐藏 core 默认的小蓝拖拽柄。 */
-.vamis-editor-canvas [data-editor-path] > button[aria-label='拖动节点'],
-.vamis-editor-frame-root [data-editor-path] > button[aria-label='拖动节点'] {
-  display: none !important;
 }
 
 /* 左侧组件物料面板 */
@@ -279,27 +273,6 @@
   height: 100%;
   align-items: center;
   overflow: hidden;
-}
-
-.vamis-editor-toolbar-parent {
-  display: block;
-  max-width: 96px;
-  height: 100%;
-  overflow: hidden;
-  padding: 0 7px;
-  border: 0;
-  border-right: 1px solid rgb(255 255 255 / 22%);
-  background: rgb(255 255 255 / 10%);
-  color: rgb(255 255 255 / 88%);
-  cursor: pointer;
-  font: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.vamis-editor-toolbar-parent:hover {
-  background: rgb(255 255 255 / 20%);
-  color: #fff;
 }
 
 .vamis-editor-toolbar-current {
@@ -618,10 +591,6 @@
 
 .vamis-editor-canvas .vamis-editor-region-placeholder-wrap {
   box-shadow: none !important;
-}
-
-.vamis-editor-canvas .vamis-editor-region-placeholder-wrap > button[aria-label="拖动节点"] {
-  display: none;
 }
 
 .vamis-editor-canvas .vamis-page__aside .vamis-html:has(> .vamis-editor-page-region-placeholder) {
@@ -1017,16 +986,889 @@
   opacity: 0.7;
 }
 
-.vamis-editor-canvas .vamis-editor-multi-selected,
-.vamis-editor-multi-selected {
-  outline: 2px dashed var(--primary, #2468f2) !important;
-  outline-offset: -2px !important;
+.vamis-editor-selection-overlay-layer { position: fixed; inset: 0; z-index: 38; pointer-events: none; }
+.vamis-editor-hlbox-selected { position: fixed; box-sizing: border-box; border: 2px solid rgb(32, 93, 217); background: rgba(32, 93, 217, 0.05); box-shadow: none; pointer-events: none; }
+.vamis-editor-hlbox-hover { position: fixed; box-sizing: border-box; border: 1px dashed rgba(32, 93, 217, 0.75); background: transparent; box-shadow: none; pointer-events: none; }
+.vamis-editor-hlbox-multi { position: fixed; box-sizing: border-box; border: 1px dashed rgb(32, 93, 217); background: transparent; box-shadow: none; pointer-events: none; }
+
+.vamis-editor-canvas .vamis-form-actions .vamis-editor-region-placeholder-wrap {
+  flex: 1 1 100%;
+  min-width: 120px;
+  min-height: 0;
+  margin: 0;
+}
+
+.vamis-editor-canvas .vamis-form-actions .vamis-editor-region-placeholder-wrap .vamis-html {
+  display: block;
+  width: 100%;
+}
+
+.vamis-editor-canvas .vamis-form-actions .vamis-editor-region-placeholder {
+  width: 100%;
+  min-height: 23px;
 }
 
 .vamis-editor-region-highlight-layer { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
-.vamis-editor-region-box { box-sizing: border-box; border: 1px solid rgba(36, 104, 242, 0.45); pointer-events: none; }
-.vamis-editor-region-tip { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #2468f2; color: #fff; font-size: 12px; line-height: 20px; white-space: nowrap; box-shadow: 0 1px 4px rgb(0 0 0 / 15%); pointer-events: auto; user-select: none; }
+.vamis-editor-region-box { box-sizing: border-box; border: 1px solid rgb(50, 107, 225); background: transparent; box-shadow: none; pointer-events: none; }
+.vamis-editor-region-tip { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; height: 18px; padding: 0 8px; border-radius: 3px 3px 0 0; background: rgb(32, 93, 217); color: #fff; font-size: 11px; line-height: 12px; white-space: nowrap; pointer-events: auto; user-select: none; }
 .vamis-editor-region-tip-text { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .vamis-editor-region-tip-sep { margin: 0 6px; color: rgb(255 255 255 / 70%); font-size: 11px; }
 .vamis-editor-region-clear { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 16px; padding: 0; border: 0; background: transparent; color: #fff; font-size: 13px; line-height: 1; cursor: pointer; }
 .vamis-editor-region-clear:disabled { opacity: 0.45; cursor: default; }
+
+/* 阻塞式 Dialog/Sheet 打开时（body 由 EditorOverlayLayerController 标记），
+   Teleport 到 body 的画布工具条/菜单/快捷弹层/浮窗/提示统一退到 --z-modal(1400) 遮罩之下的
+   --z-fixed(1200) 层并禁用指针。选中框(38)、区域框(42)、拖拽指示线(45)本就在该层之下。
+   元素不卸载、不改选中态，遮罩关闭后自动恢复原层级与位置（对齐 Amis hlbox/toolbar 处于 .ae-Main 低层）。 */
+body.vamis-editor-modal-open .vamis-editor-toolbar-popover,
+body.vamis-editor-modal-open .vamis-editor-toolbar-more-popover,
+body.vamis-editor-modal-open .vamis-editor-context-menu,
+body.vamis-editor-modal-open .vamis-editor-context-submenu,
+body.vamis-editor-modal-open .vamis-editor-quick-popover,
+body.vamis-editor-modal-open .vamis-editor-left-panel--floating,
+body.vamis-editor-modal-open .vamis-editor-panel-collapse,
+body.vamis-editor-modal-open .vamis-editor-dark-tooltip {
+  z-index: var(--z-fixed, 1200) !important;
+  pointer-events: none;
+}
+
+/* 插入组件抽屉页签（vamis-ui Tabs，下划线样式对齐原双 button 视觉） */
+.vamis-editor-insert-drawer .vamis-editor-insert-drawer__tabs { gap: 0; }
+.vamis-editor-insert-drawer .vamis-editor-insert-drawer__tabs-list {
+  display: flex;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border, #e8e9eb);
+  border-radius: 0;
+}
+.vamis-editor-insert-drawer .vamis-editor-insert-drawer__tabs-trigger {
+  flex: 1 1 0%;
+  height: auto;
+  margin-bottom: -1px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground, #5c5f66);
+  font-weight: 400;
+}
+.vamis-editor-insert-drawer .vamis-editor-insert-drawer__tabs-trigger[data-state='active'] {
+  background: transparent;
+  color: var(--primary, #2468f2);
+  border-bottom-color: var(--primary, #2468f2);
+  box-shadow: none;
+}
+
+/* 左轨四枚纯 SVG 页签与自定义 tooltip（ED-NP1-01） */
+.vamis-editor-left-rail {
+  box-sizing: border-box;
+  padding-top: 20px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.vamis-editor-rail-btn {
+  position: relative;
+  display: flex;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 12px 0;
+  padding: 0;
+  border: 0;
+  border-left: 0 solid rgb(36, 104, 242);
+  box-sizing: border-box;
+  background-color: transparent;
+  color: rgb(132, 135, 140);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.vamis-editor-rail-btn.is-active {
+  border-left-width: 3px;
+  border-left-style: solid;
+  border-left-color: rgb(36, 104, 242);
+  background-color: rgb(238, 243, 254);
+  color: rgb(36, 104, 242);
+}
+
+.vamis-editor-dark-tooltip {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background-color: rgba(7, 12, 20, 0.85);
+  color: rgb(255, 255, 255);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.vamis-editor-breadcrumb {
+  height: 23px;
+  min-height: 23px;
+  line-height: 22px;
+  font-size: 12px;
+}
+
+.vamis-editor-breadcrumb-item {
+  height: 22px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.vamis-editor-breadcrumb-siblings-popover {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.vamis-editor-left-panel--floating {
+  position: fixed;
+  z-index: 1960;
+  background: var(--card, #fff);
+  box-shadow: 4px 0 16px rgb(15 23 42 / 14%);
+}
+
+.vamis-editor-panel-pin {
+  position: absolute !important;
+  top: 12px !important;
+  right: 12px !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 !important;
+  border-radius: 2px !important;
+  color: var(--muted-foreground, #5c5f66);
+}
+
+.vamis-editor-panel-pin:hover {
+  color: var(--primary, #2468f2);
+}
+
+.vamis-editor-panel-pin .vamis-editor-icon {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.vamis-editor-mobile-tool-shell {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 8px 8px 0;
+  background: transparent;
+}
+
+.vamis-editor-mobile-dev-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 6px;
+  background: var(--card, #fff);
+  color: var(--foreground, #1f2329);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 8%);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.vamis-editor-mobile-dev-label {
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.vamis-editor-mobile-resolution {
+  display: inline-flex;
+  align-items: center;
+  min-width: 66px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.vamis-editor-mobile-custom-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vamis-editor-mobile-viewport-slot {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.vamis-editor-shortcut-dialog {
+  top: 80px !important;
+  width: 440px !important;
+  max-width: calc(100vw - 32px) !important;
+  border-radius: 6px !important;
+  background: var(--card, #fff);
+  box-shadow: 0 10px 32px rgb(15 23 42 / 16%) !important;
+}
+
+.vamis-editor-shortcut-header {
+  padding: 16px 44px 12px 20px;
+  border-bottom: 1px solid var(--border, #e8e9eb);
+}
+
+.vamis-editor-shortcut-list {
+  padding: 10px 20px 16px;
+}
+
+.vamis-shortcut-item {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--foreground, #1f2329);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.vamis-shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vamis-shortcut-keys kbd {
+  display: inline-flex;
+  min-width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border: 1px solid var(--border, #d8dce3);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--muted, #f5f6f8);
+  color: var(--foreground, #1f2329);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* 物料卡帮助图标与右侧可交互富提示（ED-NP1-02） */
+.vamis-editor-palette-item {
+  cursor: default;
+}
+
+.vamis-editor-palette-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: grab;
+  font: inherit;
+  text-align: left;
+}
+
+.vamis-editor-palette-main:active {
+  cursor: grabbing;
+}
+
+.vamis-editor-palette-label {
+  max-width: 80px;
+}
+
+.vamis-editor-palette-item:hover .vamis-editor-palette-label {
+  max-width: 64px;
+}
+
+.vamis-editor-palette-help {
+  display: none;
+  flex: 0 0 16px;
+  min-width: 16px;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #84878c;
+  cursor: help;
+}
+
+.vamis-editor-palette-help:hover {
+  color: rgb(36, 104, 242);
+}
+
+.vamis-editor-palette-item:hover .vamis-editor-palette-help,
+.vamis-editor-palette-help[data-state='open'] {
+  display: flex;
+}
+
+
+.vamis-editor-renderer-thumb {
+  box-sizing: border-box;
+  width: 320px;
+  max-width: 328px;
+  min-width: 220px;
+  min-height: 70px;
+  padding: 6px 10px 8px;
+  border: 1px solid rgb(242, 243, 245);
+  border-radius: 4px;
+  background-color: rgb(255, 255, 255);
+  box-shadow:
+    rgba(0, 0, 0, 0.06) 0px 4px 5px 0px,
+    rgba(0, 0, 0, 0.04) 0px 2px 4px 0px,
+    rgba(0, 0, 0, 0.08) 0px 0px 2px 0px;
+  color: #1f2329;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-editor-renderer-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  color: #1f2329;
+}
+
+.vamis-editor-renderer-desc {
+  margin-top: 2px;
+  color: #4e5969;
+  word-break: break-word;
+}
+
+.vamis-editor-renderer-link {
+  display: inline-block;
+  margin-top: 4px;
+  color: rgb(32, 93, 217);
+  font-size: 12px;
+  line-height: 18px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.vamis-editor-renderer-link:hover {
+  text-decoration: underline;
+}
+
+.vamis-editor-renderer-preview {
+  max-height: 200px;
+  margin-top: 6px;
+  overflow: auto;
+  border-top: 1px solid #f2f3f5;
+  padding-top: 6px;
+}
+
+.vamis-editor-renderer-preview-inner {
+  width: 296px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 工具条当前组件标题配色（默认只显示当前组件） */
+.vamis-editor-toolbar-current {
+  background: rgba(32, 93, 217, 0.8);
+  color: #fff;
+}
+
+/* 上下文数据层级链与只读 JSON 树（ED-NP1-03） */
+.vamis-editor-context-dialog {
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.vamis-editor-context-dialog-header {
+  padding: 16px 20px 12px;
+}
+
+.vamis-editor-context-dialog-footer {
+  margin: 0;
+  padding: 12px 20px 16px;
+  border-top: 0;
+}
+
+.vamis-data-chain {
+  display: flex;
+  height: 330px;
+  min-height: 280px;
+  margin: 0 20px;
+  border: 1px solid #eef0f3;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.vamis-data-chain-aside {
+  width: 60px;
+  flex: 0 0 60px;
+  border-right: 1px solid #eef0f3;
+  background: #fafbfc;
+}
+
+.vamis-data-chain-list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.vamis-data-chain-item {
+  width: 100%;
+  height: auto;
+  padding: 7px 2px;
+  color: #4e5969;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.vamis-data-chain-item:hover {
+  background: #f0f2f5;
+}
+
+.vamis-data-chain-item.is-active {
+  background: #e9edf3;
+  color: #1f2329;
+  font-weight: 500;
+}
+
+.vamis-data-chain-view {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.vamis-json-tree {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 22px;
+}
+
+.vamis-json-tree-row {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.vamis-json-tree-toggle {
+  display: inline-flex;
+  flex: 0 0 14px;
+  min-width: 14px;
+  width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8c939d;
+  cursor: pointer;
+}
+
+.vamis-json-tree-toggle:hover {
+  color: #205dd9;
+}
+
+.vamis-json-tree-toggle-spacer {
+  display: inline-block;
+  flex: 0 0 14px;
+  width: 14px;
+  margin-right: 6px;
+}
+
+.vamis-json-tree-key {
+  color: #2f5cb7;
+}
+
+.vamis-json-tree-colon {
+  margin-right: 6px;
+  color: #6b7280;
+}
+
+.vamis-json-tree-children {
+  padding-left: 20px;
+}
+
+.vamis-json-tree-close-bracket {
+  color: #4e5969;
+}
+
+.vamis-json-tree-bracket,
+.vamis-json-tree-summary,
+.vamis-json-tree-count {
+  color: #6b7280;
+}
+
+.vamis-json-tree-count {
+  margin: 0 4px;
+}
+
+.vamis-json-tree-value.is-string {
+  color: #16a34a;
+}
+
+.vamis-json-tree-value.is-number {
+  color: #d97706;
+}
+
+.vamis-json-tree-value.is-boolean {
+  color: #9333ea;
+}
+
+.vamis-json-tree-value.is-null {
+  color: #8c939d;
+}
+
+/* tpl 非模态锚定快速编辑浮层（ED-NP1-08） */
+.vamis-editor-quick-popover {
+  position: fixed;
+  z-index: 2300;
+  box-sizing: border-box;
+  width: 445px;
+  max-width: calc(100vw - 16px);
+  padding: 0;
+  border: 1px solid rgb(242, 243, 245);
+  border-radius: 4px;
+  background: rgb(255, 255, 255);
+  box-shadow: rgba(0, 0, 0, 0.15) 0px 8px 16px;
+  color: #1f2329;
+}
+
+.vamis-editor-quick-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  min-width: 22px;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #8a8f99;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.vamis-editor-quick-close:hover {
+  background: #f2f3f5;
+  color: #1f2329;
+}
+
+.vamis-editor-quick-body {
+  padding: 14px 16px 16px;
+}
+
+.vamis-editor-quick-field + .vamis-editor-quick-field {
+  margin-top: 12px;
+}
+
+.vamis-editor-quick-label {
+  margin-bottom: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.vamis-editor-quick-tools {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.vamis-editor-quick-tools button {
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid #d8dce3;
+  border-radius: 3px;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 22px;
+}
+
+.vamis-editor-quick-tools button:hover {
+  border-color: rgb(32, 93, 217);
+  color: rgb(32, 93, 217);
+}
+
+.vamis-editor-quick-textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 8px;
+  border: 1px solid #d8dce3;
+  border-radius: 4px;
+  outline: none;
+  background: #fff;
+  color: #1f2329;
+  font-size: 13px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+.vamis-editor-quick-textarea:focus {
+  border-color: rgb(32, 93, 217);
+}
+
+.vamis-editor-quick-field [data-slot='select-trigger'] {
+  width: 100%;
+}
+
+/* 拖拽插入指示线、原位置虚框与目标区域高亮（ED-NP1-09 / ED-NP1-10） */
+.vamis-editor-drag-indicator {
+  position: fixed;
+  z-index: 45;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: rgb(32, 93, 217);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.vamis-editor-node-dragging {
+  pointer-events: none !important;
+  opacity: 0.5;
+  outline: 1px dashed rgb(32, 93, 217);
+  outline-offset: -1px;
+  background-color: rgba(10, 19, 37, 0.08);
+}
+
+.vamis-editor-canvas .vamis-editor-dragenter,
+.vamis-editor-frame-root .vamis-editor-dragenter {
+  box-shadow: inset 0 0 0 1px rgba(32, 93, 217, 0.45);
+}
+
+.vamis-editor-outline-drop-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.vamis-editor-outline-drop-tip {
+  flex: 0 0 auto;
+  padding: 10px 12px 6px;
+  color: #18a058;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.vamis-editor-outline-drop {
+  padding: 4px 8px 16px;
+}
+
+.vamis-editor-outline-drop-node {
+  padding: 7px 10px;
+  border-radius: 4px;
+  color: #1f2329;
+  cursor: copy;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.vamis-editor-outline-drop-node:hover,
+.vamis-editor-outline-drop-node.is-active {
+  background: rgba(32, 93, 217, 0.1);
+  color: rgb(32, 93, 217);
+}
+
+.vamis-editor-scaffold-dialog {
+  max-height: calc(100vh - 80px);
+}
+
+.vamis-editor-scaffold-dialog__header {
+  padding: 16px 24px 12px;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+}
+
+.vamis-editor-scaffold-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.vamis-editor-scaffold-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 24px 4px;
+}
+
+.vamis-editor-scaffold-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.vamis-editor-scaffold-step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+  color: #5c5f66;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vamis-editor-scaffold-step.is-active {
+  color: var(--primary, #2468f2);
+  font-weight: 500;
+}
+
+.vamis-editor-scaffold-step.is-active .vamis-editor-scaffold-step-dot {
+  background: var(--primary, #2468f2);
+  color: #fff;
+}
+
+.vamis-editor-scaffold-step.is-done .vamis-editor-scaffold-step-dot {
+  background: rgba(36, 104, 242, 0.15);
+  color: var(--primary, #2468f2);
+}
+
+.vamis-editor-scaffold-step-line {
+  width: 64px;
+  height: 2px;
+  margin: 0 12px;
+  background: #e5e7eb;
+}
+
+.vamis-editor-scaffold-step-line.is-done {
+  background: var(--primary, #2468f2);
+}
+
+.vamis-editor-scaffold-body {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 16px 24px;
+}
+
+.vamis-editor-scaffold-error {
+  margin: 8px 0 0;
+  color: #dc2626;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.vamis-editor-scaffold-footer {
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--border, #e5e7eb);
+}
+
+.vamis-editor-scaffold-dialog .vamis-editor-controls .vamis-form-item--horizontal {
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.vamis-editor-scaffold-dialog .vamis-editor-controls .vamis-form-item--horizontal > .vamis-form-item__label {
+  min-height: 30px;
+  align-items: center;
+  padding-top: 4px;
+  line-height: 20px;
+}
+
+.vamis-editor-scaffold-dialog .vamis-editor-controls .vamis-list-items-editor--table,
+.vamis-editor-scaffold-dialog .vamis-editor-controls .vamis-list-items-editor--inline {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.vamis-editor-scaffold-dialog .vamis-editor-controls .vamis-list-items-editor--table.vamis-form-item--horizontal {
+  display: grid;
+}
+
+.vamis-editor-scaffold-dialog .vamis-editor-controls .vamis-list-items-editor--inline > .vamis-list-items-editor__body {
+  width: 100%;
+}
+
+.vamis-editor-scaffold-dialog .vamis-editor-controls .vamis-list-items-editor--inline .vamis-list-items-editor__row {
+  display: flex;
+  align-items: center;
+}
+
+.vamis-scaffold-fetch-row {
+  margin-bottom: 8px;
+}
+
+.vamis-scaffold-fetch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 28px;
+  cursor: pointer;
+}
+
+.vamis-scaffold-fetch-btn.is-outline {
+  border: 1px solid var(--input, #d1d5db);
+  background: #fff;
+  color: #1f2329;
+}
+
+.vamis-scaffold-fetch-btn.is-link {
+  height: 24px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary, #2468f2);
+}
+
+.vamis-scaffold-fetch-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vamis-scaffold-fetch-status {
+  margin: 6px 0 0;
+  color: var(--primary, #2468f2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-scaffold-fetch-status.is-error {
+  color: #dc2626;
+}

@@ -19,10 +19,19 @@ export interface InlineEditableElement {
   mode?: 'plain-text' | 'rich-text'
 }
 
+export interface ScaffoldStep {
+  title: string
+  body: SchemaObject[]
+}
+
 export interface ScaffoldForm {
   title?: string
   body: SchemaObject[]
   controls?: SchemaObject[]
+  steps?: ScaffoldStep[]
+  stepsBody?: boolean
+  modalWidth?: number
+  scaffoldKind?: string
   mode?: string
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'full'
   canSkip?: boolean

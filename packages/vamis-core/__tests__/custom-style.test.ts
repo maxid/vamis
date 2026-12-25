@@ -6,6 +6,7 @@ import {
   inheritValueMap,
   isStyleExpression,
   setThemeClassName,
+  themeStateWeights,
   valueMap,
   type CustomStyleClassName,
 } from '../src/custom-style'
@@ -294,5 +295,61 @@ describe('setThemeClassName', () => {
     expect(
       setThemeClassName({ name: 'wrapperCustomStyle', id: 'u:id', themeCss: { root: {} }, extra: 'item' }),
     ).toBe('wrapperCustomStyle-id-item')
+  })
+})
+
+
+describe('themeStateWeights multi-state selectors (ED-NP1-13 / ED-NP1-18)', () => {
+  it('emits distinct default/hover/active/focused/disabled selectors with element suffix and important states', () => {
+    const weights = themeStateWeights({ suf: '.vamis-page__body', defaultImportant: false })
+    expect(weights.default).toEqual({ suf: '.vamis-page__body' })
+    const { value } = formatStyle(
+      {
+        bodyControlClassName: {
+          'background:default': '#111111',
+          'background:hover': '#22c55e',
+          'background:active': '#ff0000',
+          'background:focused': '#0000ff',
+          'background:disabled': '#999999',
+          'boxShadow:default': '0px 8px 16px 0px rgba(0, 0, 0, 0.15)',
+        },
+      },
+      [{ key: 'bodyControlClassName', weights }],
+      'u:body1',
+    )
+    expect(value).toContain(' .bodyControlClassName-body1.vamis-page__body {')
+    expect(value).toContain('background: #111111;')
+    expect(value).toContain(' .bodyControlClassName-body1.vamis-page__body:hover {')
+    expect(value).toContain(' .bodyControlClassName-body1.vamis-page__body:hover:active {')
+    expect(value).toContain(' .bodyControlClassName-body1.vamis-page__body:focus-within {')
+    expect(value).toContain(' .bodyControlClassName-body1.vamis-page__body.is-disabled {')
+    expect(value).toContain('box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.15);')
+    const selectors = value
+      .split('}')
+      .map((block) => block.split('{')[0]?.trim())
+      .filter(Boolean)
+    expect(new Set(selectors).size).toBe(selectors.length)
+  })
+
+  it('supports parent-scoped focused/disabled selectors for input wrappers', () => {
+    const weights = themeStateWeights({
+      defaultImportant: true,
+      focusedParent: '.vamis-text-control.is-focused',
+      disabledParent: '.vamis-text-control.is-disabled',
+    })
+    const { value } = formatStyle(
+      {
+        inputControlClassName: {
+          'background:default': '#fff',
+          'background:focused': '#eef',
+          'background:disabled': '#eee',
+        },
+      },
+      [{ key: 'inputControlClassName', weights }],
+      'u:i1',
+    )
+    expect(value).toContain(' .inputControlClassName-i1 {')
+    expect(value).toContain('.vamis-text-control.is-focused .inputControlClassName-i1 {')
+    expect(value).toContain('.vamis-text-control.is-disabled .inputControlClassName-i1 {')
   })
 })

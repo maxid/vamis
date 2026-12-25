@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { primaryRegionKey, type EditorManager, type EditorNode } from './manager'
 import type { ToolbarItem } from './plugin'
-import { computeToolbarPlacement, findEditorNodeElement } from './interactions'
+import { computeToolbarPlacement, findEditorNodeElement, toolbarNodeLabel } from './interactions'
 import EditorRendererIcon from './EditorRendererIcon.vue'
 
 const props = defineProps<{
@@ -12,6 +12,7 @@ const props = defineProps<{
   stage?: HTMLElement | null
   canvas?: HTMLElement | null
   insertRegion?: string
+  revision?: string | number
 }>()
 
 defineEmits<{
@@ -208,6 +209,7 @@ watch(
     props.stage,
     props.insertRegion,
     props.readonly,
+    props.revision,
   ],
   () => nextTick(scheduleMeasure),
   { deep: true },
@@ -251,16 +253,7 @@ onBeforeUnmount(() => {
       @contextmenu.stop.prevent
     >
       <div class="vamis-editor-toolbar-nav">
-        <button
-          v-if="node.parent"
-          type="button"
-          class="vamis-editor-toolbar-parent"
-          :title="`选中父级：${node.parent.info?.name || node.parent.label}`"
-          @click.stop="manager.setActiveId(node.parent.id)"
-        >
-          {{ node.parent.info?.name || node.parent.label }}
-        </button>
-        <span class="vamis-editor-toolbar-current">{{ node.info?.name || node.label }}</span>
+        <span class="vamis-editor-toolbar-current" data-nav="current">{{ toolbarNodeLabel(node) }}</span>
       </div>
 
       <div class="vamis-editor-toolbar-actions">
@@ -271,7 +264,9 @@ onBeforeUnmount(() => {
           class="vamis-editor-toolbar-button"
           :data-id="item.id"
           :disabled="item.disabled"
-          :title="item.tooltip || item.label"
+          :data-tooltip="item.tooltip || item.label || item.id"
+          data-position="bottom"
+          data-editor-tip
           :aria-label="item.tooltip || item.label || item.id"
           @click.stop="runToolbar(item, $event)"
         >
@@ -283,7 +278,9 @@ onBeforeUnmount(() => {
           type="button"
           class="vamis-editor-toolbar-button vamis-editor-toolbar-more"
           data-id="more"
-          title="更多"
+          data-tooltip="更多"
+          data-position="bottom"
+          data-editor-tip
           aria-label="更多"
           :aria-expanded="!!manager.state.contextMenu"
           @click.stop="openFullMenu"

@@ -68,6 +68,49 @@ export interface CustomStyleClassName {
   weights?: Partial<Record<CustomStyleStatus, CustomStyleWeights>>
 }
 
+export interface ThemeStateWeightsOptions {
+  important?: boolean
+  defaultImportant?: boolean
+  suf?: string
+  inner?: string
+  focusedSuf?: string
+  disabledSuf?: string
+  focusedParent?: string
+  disabledParent?: string
+}
+
+/** 为 5 种 themeCss 状态生成互不碰撞的 weights；STATUS_PSEUDO 已带 :hover，不重复拼接。 */
+export function themeStateWeights(
+  options: ThemeStateWeightsOptions = {},
+): Record<CustomStyleStatus, CustomStyleWeights> {
+  const suf = options.suf || ''
+  const imp = options.important ?? true
+  const defImp = options.defaultImportant ?? options.important ?? false
+  const common = (): CustomStyleWeights => ({
+    ...(suf ? { suf } : {}),
+    ...(options.inner ? { inner: options.inner } : {}),
+  })
+  return {
+    default: { ...common(), ...(defImp ? { important: true } : {}) },
+    hover: { ...common(), ...(imp ? { important: true } : {}) },
+    active: { ...common(), ...(imp ? { important: true } : {}) },
+    focused: {
+      ...common(),
+      ...(options.focusedParent
+        ? { parent: options.focusedParent }
+        : { suf: options.focusedSuf ?? `${suf}:focus-within` }),
+      ...(imp ? { important: true } : {}),
+    },
+    disabled: {
+      ...common(),
+      ...(options.disabledParent
+        ? { parent: options.disabledParent }
+        : { suf: options.disabledSuf ?? `${suf}.is-disabled` }),
+      ...(imp ? { important: true } : {}),
+    },
+  }
+}
+
 export type CustomStyleObject = Record<string, any>
 
 export function isPlainObject(value: unknown): value is Record<string, any> {

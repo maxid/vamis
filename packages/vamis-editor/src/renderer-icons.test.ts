@@ -8,3 +8,23 @@ describe('renderer icon safety', () => {
     expect(safe).not.toMatch(/script|foreignObject|onclick|javascript:/i)
   })
 })
+
+describe('static toolbar icons mapping', () => {
+  it('resolves global-var, editor-code and editor-help from static imports without glob cache', () => {
+    const globalVar = resolveRendererIconSvg('global-var')
+    expect(globalVar).toContain('<svg')
+    expect(globalVar).toContain('viewBox="0 0 1024 1024"')
+    expect(globalVar.match(/<path\s+d="([^"]+)"/)?.[1]?.length || 0).toBeGreaterThan(100)
+
+    const code = resolveRendererIconSvg('editor-code')
+    expect(code).toContain('<svg')
+    expect(code).toContain('viewBox="0 0 6 6"')
+
+    const help = resolveRendererIconSvg('editor-help')
+    expect(help).toContain('<svg')
+    expect(help).toContain('viewBox="0 0 16 16"')
+
+    expect(resolveRendererIconSvg('editor-renderer')).toContain('viewBox="0 0 6 6"')
+    expect(resolveRendererIconSvg('editor-outline')).toContain('viewBox="0 0 6 6"')
+  })
+})

@@ -41,10 +41,13 @@ import {
   useData,
   useEnv,
   useFormApi,
+  useCustomStyle,
+  themeStateWeights,
   useOverlay,
   useScope,
   useScoped,
   writeCountdownEnd,
+  type CustomStyleClassName,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { Button, cn, levelToVariant, sizeToButtonSize } from '@maxid-open/vamis-ui'
@@ -114,10 +117,36 @@ const displayLabel = computed(() => {
   }
   return label.value
 })
+const ACTION_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  {
+    key: 'className',
+    weights: themeStateWeights({
+      defaultImportant: true,
+      disabledSuf: ':disabled',
+      focusedSuf: ':focus-visible',
+    }),
+  },
+  {
+    key: 'iconClassName',
+    weights: themeStateWeights({
+      defaultImportant: true,
+      disabledSuf: ':disabled',
+      focusedSuf: ':focus-visible',
+    }),
+  },
+]
+const { themeClass: actionThemeClass, wrapperClass: actionWrapperClass } = useCustomStyle(
+  () => props.schema,
+  { classNames: ACTION_CUSTOM_STYLE_CLASSES },
+)
+const actionIconThemeClass = computed(() => actionThemeClass('iconClassName'))
+const actionIconImgClass = computed(() => cn('size-4', actionIconThemeClass.value))
 const buttonClass = computed(() =>
   cn(
     block.value ? 'w-full' : undefined,
     isActive.value ? actionActiveClassName(props.schema) : undefined,
+    actionThemeClass('className'),
+    actionWrapperClass.value,
   ),
 )
 
@@ -350,9 +379,9 @@ onBeforeUnmount(() => {
       @focusin="onFocusIn"
       @focusout="onFocusOut"
     >
-      <IconMark v-if="icon.kind !== 'empty'" :icon="icon" img-class="size-4" />
+      <IconMark v-if="icon.kind !== 'empty'" :icon="icon" :img-class="actionIconImgClass" />
       <span v-if="showLabel">{{ displayLabel }}</span>
-      <IconMark v-if="rightIcon.kind !== 'empty'" :icon="rightIcon" img-class="size-4" />
+      <IconMark v-if="rightIcon.kind !== 'empty'" :icon="rightIcon" :img-class="actionIconImgClass" />
     </a>
     <a
       v-else-if="isMenuItem"
@@ -368,9 +397,9 @@ onBeforeUnmount(() => {
       @focusin="onFocusIn"
       @focusout="onFocusOut"
     >
-      <IconMark v-if="icon.kind !== 'empty'" :icon="icon" img-class="size-4" />
+      <IconMark v-if="icon.kind !== 'empty'" :icon="icon" :img-class="actionIconImgClass" />
       <span v-if="showLabel">{{ displayLabel }}</span>
-      <IconMark v-if="rightIcon.kind !== 'empty'" :icon="rightIcon" img-class="size-4" />
+      <IconMark v-if="rightIcon.kind !== 'empty'" :icon="rightIcon" :img-class="actionIconImgClass" />
     </a>
     <span
       v-else
@@ -396,9 +425,9 @@ onBeforeUnmount(() => {
           class="inline-block size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
           aria-hidden="true"
         />
-        <IconMark v-else-if="icon.kind !== 'empty'" :icon="icon" img-class="size-4" />
-        <template v-if="showLabel">{{ displayLabel }}</template>
-        <IconMark v-if="rightIcon.kind !== 'empty'" :icon="rightIcon" img-class="size-4" />
+        <IconMark v-else-if="icon.kind !== 'empty'" :icon="icon" :img-class="actionIconImgClass" />
+        <span v-if="showLabel">{{ displayLabel }}</span>
+        <IconMark v-if="rightIcon.kind !== 'empty'" :icon="rightIcon" :img-class="actionIconImgClass" />
       </Button>
     </span>
     <VamisTooltipLayer

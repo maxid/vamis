@@ -1,0 +1,2558 @@
+/* 外观页 Theme 系列专用控件与占位尺寸（独立于 editor.css，便于并行维护）。 */
+
+.vamis-editor-controls .vamis-theme-color-field > .vamis-form-item__value,
+.vamis-editor-controls .vamis-theme-box-field > .vamis-form-item__value,
+.vamis-editor-controls .vamis-theme-shadow-field > .vamis-form-item__value,
+.vamis-editor-controls .vamis-theme-font-field > .vamis-form-item__value,
+.vamis-editor-controls .vamis-css-code-field > .vamis-form-item__value,
+.vamis-editor-controls .vamis-theme-state-field > .vamis-form-item__value {
+  min-width: 0;
+}
+
+.vamis-theme-color-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--background, #ffffff);
+  color: var(--foreground, #151b26);
+  cursor: pointer;
+  user-select: none;
+}
+
+.vamis-theme-color-trigger:hover {
+  border-color: var(--primary, #2468f2);
+}
+
+.vamis-theme-color-trigger.is-open {
+  border-color: var(--primary, #2468f2);
+  box-shadow: 0 0 0 2px rgb(36 104 242 / 12%);
+}
+
+.vamis-theme-color-trigger.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.vamis-theme-color-swatch {
+  position: relative;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 12%);
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.vamis-theme-color-swatch.is-transparent {
+  background-image:
+    linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+    linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+    linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+  background-size: 10px 10px;
+}
+
+.vamis-theme-color-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.vamis-theme-color-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--muted, #f2f3f5);
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 12px;
+  line-height: 14px;
+  cursor: pointer;
+}
+
+.vamis-theme-color-clear:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.vamis-theme-color-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground, #84878c);
+}
+
+.vamis-theme-color-trigger.is-open .vamis-theme-color-arrow svg {
+  transform: rotate(90deg);
+}
+
+.vamis-theme-color-popover {
+  z-index: 10000;
+  box-sizing: border-box;
+  overflow: visible;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 6px;
+  background: var(--popover, var(--card, #ffffff));
+  color: var(--popover-foreground, var(--foreground, #151b26));
+  box-shadow: 0 10px 28px rgb(15 23 42 / 16%);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.vamis-theme-color-tabs {
+  display: flex;
+  align-items: stretch;
+  height: 34px;
+  border-bottom: 1px solid var(--border, #e8e9eb);
+}
+
+.vamis-theme-color-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vamis-theme-color-tab.is-active {
+  border-bottom-color: var(--primary, #2468f2);
+  color: var(--primary, #2468f2);
+  font-weight: 500;
+}
+
+.vamis-theme-tab-body {
+  padding: 8px 10px 6px;
+}
+
+.vamis-theme-color-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--background, #ffffff);
+  color: var(--foreground, #151b26);
+  font-size: 12px;
+  outline: none;
+}
+
+.vamis-theme-color-search:focus {
+  border-color: var(--primary, #2468f2);
+}
+
+.vamis-theme-color-groups {
+  max-height: 278px;
+  margin-top: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.vamis-theme-color-group {
+  margin-bottom: 7px;
+}
+
+.vamis-theme-color-group-title {
+  margin-bottom: 4px;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.vamis-theme-color-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+
+.ThemeColorList-content-label {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ThemeColorList-content-label:hover,
+.ThemeColorList-content-label.is-selected {
+  border-color: var(--primary, #2468f2);
+}
+
+.ThemeColorList-content-label-inner {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 20px;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 3px;
+}
+
+.vamis-theme-color-none-slash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top left,
+    transparent calc(50% - 1px),
+    #ef4444 calc(50% - 1px),
+    #ef4444 calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+.vamis-theme-color-empty {
+  padding: 16px 0;
+  color: var(--muted-foreground, #84878c);
+  text-align: center;
+}
+
+.vamis-theme-custom-color {
+  padding: 10px;
+}
+
+.vamis-color-saturation {
+  position: relative;
+  height: 104px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  cursor: crosshair;
+}
+
+.vamis-color-saturation-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 2px rgb(0 0 0 / 60%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.vamis-color-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.vamis-color-slider-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.vamis-color-slider-label {
+  width: 14px;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 11px;
+}
+
+.vamis-custom-color-inputs {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.vamis-custom-color-inputs input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0 4px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--background, #ffffff);
+  color: var(--foreground, #151b26);
+  font-size: 11px;
+}
+
+.vamis-theme-gradient,
+.vamis-theme-image {
+  padding: 10px;
+}
+
+.vamis-gradient-preview-bar {
+  height: 28px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+}
+
+.vamis-gradient-angle-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.vamis-gradient-angle-row input,
+.vamis-gradient-stop-color,
+.vamis-gradient-stop-pos,
+.vamis-image-label input[type='text'],
+.vamis-image-label select {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--background, #ffffff);
+  color: var(--foreground, #151b26);
+  font-size: 12px;
+}
+
+.vamis-gradient-angle-row input {
+  width: 68px;
+}
+
+.vamis-gradient-stop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.vamis-gradient-stop-color {
+  flex: 1;
+}
+
+.vamis-gradient-stop-pos {
+  width: 52px;
+}
+
+.vamis-gradient-stop-remove {
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground, #84878c);
+  cursor: pointer;
+}
+
+.vamis-gradient-add,
+.vamis-shadow-add-layer {
+  width: 100%;
+  height: 28px;
+  border: 1px dashed var(--border, #d4d6d9);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--primary, #2468f2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vamis-image-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.vamis-image-label input[type='text'],
+.vamis-image-label select {
+  width: 100%;
+}
+
+.Theme-ColorSelect-PresetColors {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--border, #e8e9eb);
+}
+
+.vamis-theme-preset-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 18px;
+  margin-bottom: 6px;
+}
+
+.vamis-theme-preset-edit {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--primary, #2468f2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vamis-theme-preset-empty {
+  color: var(--muted-foreground, #b8babf);
+  font-size: 11px;
+}
+
+.vamis-theme-preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vamis-theme-preset-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 14%);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.vamis-theme-preset-swatch.is-editing {
+  box-shadow: 0 0 0 2px rgb(239 68 68 / 35%);
+}
+
+/* 边框 / 圆角 / 边距 / 阴影 / 字体 */
+.vamis-theme-box-value,
+.vamis-theme-shadow-value,
+.vamis-theme-font-value {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vamis-theme-box-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.vamis-border-sides,
+.vamis-radius-modes,
+.vamis-pm-tabs,
+.vamis-shadow-inset-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--muted, #f2f3f5);
+}
+
+.vamis-border-side-btn,
+.vamis-radius-mode-btn,
+.vamis-pm-tab,
+.vamis-shadow-inset-toggle button {
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.vamis-border-side-btn.is-active,
+.vamis-radius-mode-btn.is-active,
+.vamis-pm-tab.is-active,
+.vamis-shadow-inset-toggle button.is-active {
+  background: var(--card, #ffffff);
+  color: var(--primary, #2468f2);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+
+.vamis-theme-field-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground, #84878c);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vamis-border-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.vamis-border-params > *:first-child {
+  width: 100%;
+}
+
+.vamis-border-width-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vamis-border-width-input,
+.vamis-border-color-input,
+.vamis-radius-all-input,
+.vamis-radius-corner-input,
+.vamis-pm-all-input,
+.vamis-pm-dir-input,
+.vamis-shadow-params-grid input,
+.vamis-shadow-color-input,
+.vamis-font-size-wrap input,
+.vamis-font-line-height-wrap input,
+.vamis-font-color-input {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--background, #ffffff);
+  color: var(--foreground, #151b26);
+  font-size: 12px;
+}
+
+.vamis-border-width-input {
+  width: 52px;
+}
+
+.vamis-border-color-wrap {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.vamis-border-color-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.vamis-border-color-swatch,
+.vamis-shadow-color-swatch,
+.vamis-font-color-swatch {
+  width: 26px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--card, #ffffff);
+  cursor: pointer;
+  flex: 0 0 26px;
+}
+
+.vamis-radius-all-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vamis-radius-all-input {
+  flex: 1;
+}
+
+.vamis-radius-corners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vamis-radius-corner-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.vamis-radius-corner-input {
+  flex: 1;
+}
+
+.vamis-pm-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vamis-pm-custom-btn {
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--primary, #2468f2);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.vamis-pm-all-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vamis-pm-all-input {
+  flex: 1;
+}
+
+.vamis-pm-directions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vamis-pm-dir-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.vamis-pm-dir-input {
+  flex: 1;
+}
+
+.vamis-shadow-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vamis-shadow-preview-box {
+  width: 34px;
+  height: 28px;
+  flex: 0 0 34px;
+  border-radius: 4px;
+  background: var(--card, #ffffff);
+}
+
+.vamis-shadow-preview-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground, #84878c);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vamis-shadow-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.vamis-shadow-layers-title {
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 11px;
+}
+
+.vamis-shadow-layer {
+  padding: 6px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+}
+
+.vamis-shadow-layer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.vamis-shadow-layer-remove {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground, #84878c);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.vamis-shadow-params-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.vamis-shadow-params-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 10px;
+}
+
+.vamis-shadow-params-grid input {
+  width: 100%;
+  padding: 0 4px;
+}
+
+.vamis-shadow-color-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.vamis-shadow-color-input {
+  flex: 1;
+}
+
+.vamis-font-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vamis-font-size-wrap,
+.vamis-font-line-height-wrap {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vamis-font-size-wrap input,
+.vamis-font-line-height-wrap input {
+  flex: 1;
+}
+
+.vamis-font-color-wrap {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vamis-font-color-input {
+  flex: 1;
+}
+
+.vamis-css-code-block {
+  width: 100%;
+}
+
+.vamis-css-selector-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 11px;
+}
+
+.vamis-css-selector-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--background, #ffffff);
+  color: var(--foreground, #151b26);
+  font-size: 12px;
+}
+
+.vamis-css-monaco-host {
+  overflow: hidden;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+}
+
+.vamis-css-fallback-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+/* ED-NP2-06：空区域占位文案宽度/高度（仅编辑器画布，不污染运行时）。 */
+.vamis-editor-canvas .vamis-editor-region-placeholder-wrap {
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.vamis-editor-canvas .vamis-editor-region-placeholder-wrap > .vamis-html {
+  width: 100%;
+  min-height: 0;
+}
+
+.vamis-editor-canvas .vamis-node:has(> div > .vamis-editor-region-placeholder-wrap.vamis-editor-placeholder--flex) {
+  min-height: 34px;
+}
+
+/* Vamis UI 原语与内嵌 SchemaRenderer（select / input-color）紧凑适配 */
+.vamis-theme-color-popover .vamis-theme-color-tabs-root {
+  gap: 0;
+}
+
+.vamis-theme-color-popover .vamis-theme-color-tabs {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border-bottom: 1px solid var(--border, #e8e9eb);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 0;
+}
+
+.vamis-theme-color-popover .vamis-theme-color-tab,
+.vamis-theme-color-popover .vamis-theme-color-tab[data-state='active'] {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 33px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.vamis-theme-color-popover .vamis-theme-color-tab:hover {
+  background: transparent;
+  color: var(--primary, #2468f2);
+}
+
+.vamis-theme-color-popover .vamis-theme-color-tab.is-active,
+.vamis-theme-color-popover .vamis-theme-color-tab[data-state='active'] {
+  border-bottom-color: var(--primary, #2468f2);
+  background: transparent;
+  color: var(--primary, #2468f2);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.vamis-theme-color-search-wrap .vamis-theme-color-search,
+.vamis-custom-color-inputs input,
+.vamis-gradient-angle-row input,
+.vamis-gradient-stop-row .vamis-gradient-stop-color,
+.vamis-gradient-stop-row .vamis-gradient-stop-pos,
+.vamis-image-label input[type='text'],
+.vamis-border-params input.vamis-border-width-input,
+.vamis-border-color-wrap input.vamis-border-color-input,
+.vamis-radius-all-wrap input.vamis-radius-all-input,
+.vamis-radius-corners input.vamis-radius-corner-input,
+.vamis-pm-all-wrap input.vamis-pm-all-input,
+.vamis-pm-directions input.vamis-pm-dir-input,
+.vamis-shadow-params-grid input,
+.vamis-shadow-color-row input.vamis-shadow-color-input,
+.vamis-font-row input {
+  box-sizing: border-box;
+  height: 28px;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--background, #ffffff);
+  color: var(--foreground, #151b26);
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.vamis-theme-color-search-wrap .vamis-theme-color-search {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+}
+
+.vamis-gradient-angle-row input {
+  width: 68px;
+}
+
+.vamis-gradient-stop-row .vamis-gradient-stop-color {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.vamis-gradient-stop-row .vamis-gradient-stop-pos {
+  flex: 0 0 52px;
+  width: 52px;
+}
+
+.vamis-border-params input.vamis-border-width-input {
+  width: 52px;
+}
+
+.vamis-border-color-wrap input.vamis-border-color-input,
+.vamis-radius-all-wrap input.vamis-radius-all-input,
+.vamis-pm-all-wrap input.vamis-pm-all-input,
+.vamis-shadow-color-row input.vamis-shadow-color-input,
+.vamis-font-color-wrap input.vamis-font-color-input {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.vamis-theme-color-trigger .vamis-theme-color-clear {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--muted, #f2f3f5);
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 12px;
+}
+
+.vamis-theme-color-trigger .vamis-theme-color-clear:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.vamis-theme-color-grid .ThemeColorList-content-label {
+  display: block;
+  width: 100%;
+  height: 26px;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.vamis-theme-color-grid .ThemeColorList-content-label:hover,
+.vamis-theme-color-grid .ThemeColorList-content-label.is-selected {
+  border-color: var(--primary, #2468f2);
+  background: transparent;
+}
+
+.vamis-theme-color-grid .ThemeColorList-content-label-inner {
+  width: 100%;
+  height: 20px;
+}
+
+.vamis-gradient-stop-remove,
+.vamis-gradient-stops .vamis-gradient-stop-remove {
+  width: 22px;
+  height: 26px;
+  min-width: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground, #84878c);
+  box-shadow: none;
+}
+
+.vamis-theme-gradient .vamis-gradient-add,
+.vamis-shadow-layers .vamis-shadow-add-layer {
+  width: 100%;
+  height: 28px;
+  border: 1px dashed var(--border, #d4d6d9);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--primary, #2468f2);
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.vamis-theme-preset-header .vamis-theme-preset-edit {
+  height: auto;
+  padding: 0 2px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.vamis-theme-preset-list .vamis-theme-preset-swatch {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 14%);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.vamis-border-sides .vamis-border-side-btn,
+.vamis-radius-modes .vamis-radius-mode-btn,
+.vamis-pm-tabs .vamis-pm-tab,
+.vamis-shadow-inset-toggle > button {
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted-foreground, #5c5f66);
+  font-size: 11px;
+  box-shadow: none;
+}
+
+.vamis-border-sides .vamis-border-side-btn:hover,
+.vamis-radius-modes .vamis-radius-mode-btn:hover,
+.vamis-pm-tabs .vamis-pm-tab:hover,
+.vamis-shadow-inset-toggle > button:hover {
+  background: transparent;
+  color: var(--muted-foreground, #5c5f66);
+}
+
+.vamis-border-sides .vamis-border-side-btn.is-active,
+.vamis-border-sides .vamis-border-side-btn.is-active:hover,
+.vamis-radius-modes .vamis-radius-mode-btn.is-active,
+.vamis-radius-modes .vamis-radius-mode-btn.is-active:hover,
+.vamis-pm-tabs .vamis-pm-tab.is-active,
+.vamis-pm-tabs .vamis-pm-tab.is-active:hover,
+.vamis-shadow-inset-toggle > button.is-active,
+.vamis-shadow-inset-toggle > button.is-active:hover {
+  background: var(--card, #ffffff);
+  color: var(--primary, #2468f2);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+
+.vamis-theme-box-bar .vamis-theme-field-clear,
+.vamis-font-row .vamis-theme-field-clear {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  flex: 0 0 22px;
+  padding: 0;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground, #84878c);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.vamis-pm-bar-actions .vamis-pm-custom-btn {
+  height: 24px;
+  padding: 0 6px;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.vamis-shadow-layers .vamis-shadow-layer-remove {
+  height: 22px;
+  padding: 0 4px;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+.vamis-theme-child-control {
+  min-width: 0;
+}
+
+.vamis-theme-child-block {
+  display: block;
+  width: 100%;
+}
+
+.vamis-theme-child-control > .vamis-node,
+.vamis-theme-child-control .vamis-form-item {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.vamis-theme-child-control .vamis-form-item {
+  gap: 0;
+}
+
+.vamis-theme-child-control .vamis-form-item > .vamis-form-item__value {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.vamis-theme-child-control .vamis-select__input {
+  min-height: 28px;
+  height: 28px;
+  padding-block: 2px;
+  padding-inline: 8px;
+  border-color: var(--border, #e8e9eb);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.vamis-border-style-select,
+.vamis-shadow-preset-wrap,
+.vamis-font-weight-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vamis-border-style-select {
+  width: 100%;
+}
+
+.vamis-theme-color-swatch-only {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+}
+
+.vamis-theme-color-swatch-only > .vamis-node,
+.vamis-theme-color-swatch-only .vamis-form-item,
+.vamis-theme-color-swatch-only .vamis-form-item > .vamis-form-item__value,
+.vamis-theme-color-swatch-only .vamis-control--fluid {
+  width: 28px;
+  max-width: 28px;
+  margin: 0;
+  padding: 0;
+}
+
+.vamis-theme-color-swatch-only .vamis-color-picker {
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  justify-content: center;
+  align-items: center;
+  border-color: var(--border, #e8e9eb);
+  border-radius: 4px;
+}
+
+.vamis-theme-color-swatch-only .vamis-color-picker__preview {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.vamis-theme-color-swatch-only .vamis-color-picker__swatch {
+  width: 100%;
+  height: 100%;
+}
+
+.vamis-theme-color-swatch-only .vamis-color-picker__input,
+.vamis-theme-color-swatch-only .vamis-color-picker__arrow {
+  display: none;
+}
+
+.vamis-css-selector-bar input {
+  height: 26px;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.vamis-css-code-block .vamis-css-fallback-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100px;
+  padding: 6px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.vamis-theme-color-popover .vamis-custom-color-inputs input {
+  padding: 0 4px;
+  font-size: 11px;
+}
+
+.vamis-theme-color-popover .vamis-custom-color-inputs {
+  grid-template-columns: 1.55fr repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+
+/* ===== Amis 外观面板（280px 右栏）对齐：组头/复合控件标尺 ===== */
+
+.vamis-editor-right-panel .vamis-collapse__header.vamis-theme-group-heading,
+.vamis-editor-controls .vamis-collapse__header.vamis-theme-group-heading {
+  height: 31px;
+  min-height: 31px;
+  padding: 6px 12px;
+  background: #f2f2f4;
+  color: #070c14;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.vamis-editor-right-panel .vamis-theme-base-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.vamis-editor-right-panel .vamis-theme-base-fields > *,
+.vamis-editor-right-panel .vamis-theme-base-fields > .vamis-node > .vamis-form-item,
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-form-item {
+  margin-bottom: 0;
+}
+
+.vamis-editor-right-panel .vamis-form-item.vamis-theme-state-field.vamis-form-item--horizontal {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 0;
+  height: 32px;
+  min-height: 32px;
+  margin-bottom: 0;
+}
+
+.vamis-editor-right-panel .vamis-theme-state-field > .vamis-form-item__label {
+  flex: 0 0 33.3333%;
+  width: 33.3333%;
+  max-width: 33.3333%;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  font-size: 12px;
+  line-height: 32px;
+  color: #5c5f66;
+}
+
+.vamis-editor-right-panel .vamis-theme-state-field > .vamis-form-item__label .vamis-form-item__label-inner {
+  font-size: 12px;
+  line-height: 32px;
+}
+
+.vamis-editor-right-panel .vamis-theme-state-field > .vamis-form-item__value {
+  flex: 1 1 0;
+  width: auto;
+  max-width: none;
+  height: 32px;
+}
+
+.vamis-editor-right-panel .vamis-form-item.vamis-theme-box-field,
+.vamis-editor-right-panel .vamis-form-item.vamis-theme-color-field,
+.vamis-editor-right-panel .vamis-form-item.vamis-theme-font-field,
+.vamis-editor-right-panel .vamis-form-item.vamis-theme-shadow-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 0;
+}
+
+.vamis-editor-right-panel .vamis-theme-base-fields > .vamis-node:last-child > .vamis-form-item,
+.vamis-editor-right-panel .vamis-theme-base-fields > .vamis-form-item:last-child,
+.vamis-editor-right-panel .vamis-collapse__content > .vamis-node:last-child > .vamis-form-item.vamis-theme-box-field,
+.vamis-editor-right-panel .vamis-collapse__content > .vamis-node:last-child > .vamis-form-item.vamis-theme-font-field,
+.vamis-editor-right-panel .vamis-collapse__content > .vamis-node:last-child > .vamis-form-item.vamis-theme-color-field,
+.vamis-editor-right-panel .vamis-collapse__content > .vamis-node:last-child > .vamis-form-item.vamis-theme-shadow-field {
+  margin-bottom: 0;
+}
+
+.vamis-editor-right-panel .vamis-theme-box-field > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-theme-font-field > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-theme-shadow-field > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-theme-color-field > .vamis-form-item__label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #5c5f66;
+  text-align: left;
+}
+
+.vamis-editor-right-panel .vamis-theme-box-field > .vamis-form-item__label .vamis-form-item__label-inner,
+.vamis-editor-right-panel .vamis-theme-font-field > .vamis-form-item__label .vamis-form-item__label-inner,
+.vamis-editor-right-panel .vamis-theme-shadow-field > .vamis-form-item__label .vamis-form-item__label-inner,
+.vamis-editor-right-panel .vamis-theme-color-field > .vamis-form-item__label .vamis-form-item__label-inner {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #5c5f66;
+}
+
+.vamis-editor-right-panel .vamis-theme-color-field > .vamis-form-item__label {
+  height: 32px;
+  margin-bottom: 0;
+  line-height: 32px;
+}
+
+.vamis-editor-right-panel .vamis-theme-color-field > .vamis-form-item__label .vamis-form-item__label-inner {
+  line-height: 32px;
+}
+
+.vamis-editor-right-panel .vamis-theme-box-field > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-theme-font-field > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-theme-shadow-field > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-theme-color-field > .vamis-form-item__value {
+  display: block;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.vamis-editor-right-panel .vamis-theme-color-trigger {
+  height: 32px;
+  padding: 0 10px;
+  gap: 6px;
+  border-color: #e8e9eb;
+}
+
+.vamis-editor-right-panel .vamis-theme-color-trigger.is-empty .vamis-theme-color-swatch {
+  border-color: transparent;
+  background-color: #ffffff;
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    #ef4444 calc(50% - 1px),
+    #ef4444 calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+.vamis-editor-right-panel .vamis-theme-color-arrow svg {
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+
+.vamis-editor-right-panel .vamis-theme-color-trigger.is-open .vamis-theme-color-arrow svg {
+  transform: rotate(270deg);
+}
+
+/* 内部 SchemaRenderer select 统一 32px（覆盖早期 28px 紧凑规则） */
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-select__input,
+.vamis-editor-right-panel .vamis-theme-box-value .vamis-select__input,
+.vamis-editor-right-panel .vamis-theme-font-value .vamis-select__input,
+.vamis-editor-right-panel .vamis-theme-shadow-value .vamis-select__input,
+.vamis-editor-right-panel .vamis-theme-pm-popover .vamis-select__input {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-color: #e8e9eb;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* 边框：标签在上 + 72x72 十字定位 + 宽度下拉 + 线型/色块 */
+.vamis-theme-border-main {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.vamis-border-map {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  background: #f7f7f9;
+  border-radius: 4px;
+}
+
+.vamis-theme-border-main .vamis-border-pos {
+  position: absolute;
+  width: 14px;
+  min-width: 14px;
+  height: 14px;
+  min-height: 14px;
+  padding: 0;
+  border: 2px solid #d4d6d9;
+  border-radius: 1px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.vamis-theme-border-main .vamis-border-pos:hover {
+  background: transparent;
+  border-color: #2468f2;
+}
+
+.vamis-border-pos--top {
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.vamis-border-pos--top::after {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 2px;
+  background: #5c5f66;
+  position: absolute;
+  left: -1px;
+  top: -3px;
+}
+.vamis-border-pos--bottom {
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.vamis-border-pos--bottom::after {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 2px;
+  background: #5c5f66;
+  position: absolute;
+  left: -1px;
+  bottom: -3px;
+}
+.vamis-border-pos--left {
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.vamis-border-pos--left::after {
+  content: '';
+  display: block;
+  width: 2px;
+  height: 12px;
+  background: #5c5f66;
+  position: absolute;
+  left: -3px;
+  top: -1px;
+}
+.vamis-border-pos--right {
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.vamis-border-pos--right::after {
+  content: '';
+  display: block;
+  width: 2px;
+  height: 12px;
+  background: #5c5f66;
+  position: absolute;
+  right: -3px;
+  top: -1px;
+}
+.vamis-border-pos--all {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-color: #5c5f66;
+}
+
+.vamis-theme-border-main .vamis-border-pos.is-active {
+  border-color: #2468f2;
+}
+.vamis-theme-border-main .vamis-border-pos.is-active::after {
+  background: #2468f2;
+}
+.vamis-border-pos--all.is-active {
+  border: 2px solid #2468f2;
+}
+
+.vamis-theme-border-settings {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vamis-border-bottom-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vamis-border-bottom-row .vamis-border-style-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.vamis-editor-right-panel .vamis-border-color-swatch.vamis-theme-color-swatch-only,
+.vamis-editor-right-panel .vamis-border-color-swatch.vamis-theme-color-swatch-only > .vamis-node,
+.vamis-editor-right-panel .vamis-border-color-swatch.vamis-theme-color-swatch-only .vamis-form-item,
+.vamis-editor-right-panel .vamis-border-color-swatch.vamis-theme-color-swatch-only .vamis-form-item > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-border-color-swatch.vamis-theme-color-swatch-only .vamis-control--fluid {
+  width: 32px;
+  max-width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+}
+
+.vamis-editor-right-panel .vamis-border-color-swatch .vamis-color-picker {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.vamis-editor-right-panel .vamis-border-color-swatch .vamis-color-picker__preview {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid rgb(0 0 0 / 8%);
+}
+
+/* 圆角与边距模式切换器 */
+.vamis-theme-radius-inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vamis-theme-radius-control {
+  padding-bottom: 8px;
+}
+
+.vamis-theme-radius-control:has(.vamis-radius-corners) {
+  padding-bottom: 0;
+}
+
+.vamis-box-mode-toggle {
+  display: flex;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 32px;
+  background: #f7f7f9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.vamis-editor-right-panel .vamis-box-mode-toggle .vamis-box-mode-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #5c5f66;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vamis-editor-right-panel .vamis-box-mode-toggle .vamis-box-mode-btn:hover {
+  background: #f2f3f5;
+  color: #5c5f66;
+}
+
+.vamis-editor-right-panel .vamis-box-mode-toggle .vamis-box-mode-btn--custom {
+  border-left: 1px solid #e8e9eb;
+}
+
+.vamis-editor-right-panel .vamis-box-mode-toggle .vamis-box-mode-btn.is-active,
+.vamis-editor-right-panel .vamis-box-mode-toggle .vamis-box-mode-btn.is-active:hover {
+  background: transparent;
+  color: #2468f2;
+}
+
+.vamis-radius-all-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vamis-radius-corners {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.vamis-radius-corner-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vamis-radius-corner-col > .vamis-theme-child-control {
+  width: 100%;
+}
+
+.vamis-radius-corner-marker {
+  width: 10px;
+  height: 10px;
+  border: 0 solid #5c5f66;
+  margin: 8px auto;
+  border-radius: 2px;
+}
+
+.vamis-radius-corner-marker.tl { border-top-width: 2px; border-left-width: 2px; }
+.vamis-radius-corner-marker.tr { border-top-width: 2px; border-right-width: 2px; }
+.vamis-radius-corner-marker.bl { border-bottom-width: 2px; border-left-width: 2px; }
+.vamis-radius-corner-marker.br { border-bottom-width: 2px; border-right-width: 2px; }
+
+/* 边距：64px 切换 + 外边距/内边距并列下拉与下方标签 */
+.vamis-theme-pm-inner {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.vamis-pm-columns {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 4px;
+  display: flex;
+  gap: 4px;
+}
+
+.vamis-pm-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.vamis-pm-col-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: #5c5f66;
+  text-align: center;
+}
+
+.vamis-theme-pm-diagram {
+  position: relative;
+  width: 100%;
+  max-width: 256px;
+  height: 132px;
+  margin: 8px auto 0;
+  background: #e9f0fc;
+  border: 1px solid #e3ebfa;
+  border-radius: 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.vamis-theme-pm-diagram-ring {
+  position: absolute;
+  inset: 28px 46px;
+  background: #f8faff;
+  border: 1px solid #d5e1f7;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.vamis-theme-pm-diagram-tag {
+  position: absolute;
+  font-size: 11px;
+  line-height: 14px;
+  color: #5c5f66;
+  pointer-events: none;
+}
+
+.vamis-theme-pm-diagram-tag--outer { top: 1px; left: 3px; }
+.vamis-theme-pm-diagram-tag--inner { top: 29px; left: 48px; }
+
+.vamis-theme-pm-diagram .vamis-theme-pm-pos-btn {
+  position: absolute;
+  height: 20px;
+  min-height: 20px;
+  min-width: 30px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 88%);
+  box-shadow: none;
+  font-size: 11px;
+  line-height: 18px;
+  color: #151b26;
+}
+
+.vamis-theme-pm-diagram .vamis-theme-pm-pos-btn:hover {
+  border-color: #2468f2;
+  color: #2468f2;
+  background: #fff;
+}
+
+.vamis-theme-pm-pos-btn--margin-top { top: 4px; left: 50%; transform: translateX(-50%); }
+.vamis-theme-pm-pos-btn--margin-bottom { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.vamis-theme-pm-pos-btn--margin-left { left: 4px; top: 50%; transform: translateY(-50%); }
+.vamis-theme-pm-pos-btn--margin-right { right: 4px; top: 50%; transform: translateY(-50%); }
+.vamis-theme-pm-pos-btn--padding-top { top: 34px; left: 50%; transform: translateX(-50%); }
+.vamis-theme-pm-pos-btn--padding-bottom { bottom: 34px; left: 50%; transform: translateX(-50%); }
+.vamis-theme-pm-pos-btn--padding-left { left: 54px; top: 50%; transform: translateY(-50%); }
+.vamis-theme-pm-pos-btn--padding-right { right: 54px; top: 50%; transform: translateY(-50%); }
+
+.vamis-theme-pm-popover {
+  position: fixed;
+  z-index: 10010;
+  width: 200px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #e8e9eb;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+}
+
+/* 字体：头 20 + mb8 + 行1 32 + mb12 + 行2 32 + 标签 4+20 = 128px */
+.vamis-editor-right-panel .vamis-form-item > .vamis-form-item__label.vamis-theme-control-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  margin: 0 0 8px;
+  line-height: 20px;
+}
+
+.vamis-editor-right-panel .vamis-form-item > .vamis-form-item__label.vamis-theme-shadow-head {
+  margin-bottom: 12px;
+}
+
+.vamis-theme-control-head .vamis-form-item__label-inner {
+  font-size: 12px;
+  line-height: 20px;
+  color: #5c5f66;
+}
+
+.vamis-theme-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vamis-editor-right-panel .vamis-theme-head-actions .vamis-theme-head-btn {
+  width: 16px;
+  min-width: 16px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #5c5f66;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vamis-editor-right-panel .vamis-theme-head-actions .vamis-theme-head-btn:hover {
+  background: transparent;
+  color: #2468f2;
+}
+
+.vamis-editor-right-panel .vamis-theme-head-actions .vamis-theme-head-btn.is-active {
+  color: #2468f2;
+}
+
+.vamis-theme-open-btn svg {
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+
+.vamis-theme-open-btn.is-open svg {
+  transform: rotate(270deg);
+}
+
+.vamis-editor-right-panel .vamis-theme-font-value {
+  display: block;
+}
+
+.vamis-font-line {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.vamis-font-line--meta {
+  margin-bottom: 0;
+}
+
+.vamis-font-color-box {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  margin-right: 4px;
+}
+
+.vamis-font-color-box .vamis-node,
+.vamis-font-color-box .vamis-form-item,
+.vamis-font-color-box .vamis-form-item > .vamis-form-item__value {
+  width: 32px !important;
+  max-width: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.vamis-font-color-box .vamis-color-picker {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: none !important;
+}
+
+.vamis-font-color-box .vamis-color-picker__preview {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 4px;
+}
+
+.vamis-font-size-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vamis-font-col {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.vamis-font-col:last-child {
+  margin-right: 0;
+}
+
+.vamis-font-col-label {
+  font-size: 12px;
+  color: #5c5f66;
+  line-height: 20px;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.vamis-font-style-bar {
+  display: flex;
+  height: 32px;
+  margin-top: 8px;
+  margin-bottom: 12px;
+  background: #f7f7f9;
+}
+
+.vamis-editor-right-panel .vamis-font-style-bar .vamis-font-style-btn {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #5c5f66;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vamis-editor-right-panel .vamis-font-style-bar .vamis-font-style-btn.is-selected {
+  background: transparent;
+  color: #2468f2;
+}
+
+.vamis-font-style-bar .vamis-font-style-btn.right-line {
+  border-right: 1px solid #d8d8d8;
+}
+
+.vamis-font-style-btn.is-italic { font-style: italic; font-family: serif; }
+.vamis-font-style-btn.is-underline { text-decoration: underline; }
+.vamis-font-style-btn.is-line-through { text-decoration: line-through; }
+
+/* 阴影 */
+.vamis-theme-shadow-line {
+  display: flex;
+  align-items: center;
+}
+
+.vamis-theme-shadow-view {
+  width: 42px;
+  height: 32px;
+  flex: 0 0 42px;
+  margin-right: 4px;
+  border: 1px solid rgb(151 151 151 / 15%);
+  border-radius: 4px;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #f7f8fa 25%, transparent 25%, transparent 75%, #f7f8fa 75%, #f7f8fa),
+    linear-gradient(45deg, #f7f8fa 25%, transparent 25%, transparent 75%, #f7f8fa 75%, #f7f8fa);
+  background-size: 10px 10px;
+  background-position: 0 0, 5px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.vamis-theme-shadow-view-inner {
+  width: 28px;
+  height: 20px;
+  background: #ffffff;
+}
+
+.vamis-shadow-preset-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vamis-theme-shadow-custom {
+  margin-top: 10px;
+  padding: 10px;
+  background: #f7f7f9;
+  border-radius: 4px;
+}
+
+.vamis-shadow-custom-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vamis-shadow-custom-title {
+  font-size: 12px;
+  line-height: 20px;
+  color: #5c5f66;
+}
+
+.vamis-shadow-plus-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.vamis-editor-right-panel .vamis-shadow-plus-wrap .vamis-shadow-plus-btn {
+  width: 16px;
+  min-width: 16px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #5c5f66;
+  text-decoration: none;
+}
+
+.vamis-shadow-plus-menu {
+  position: absolute;
+  right: 0;
+  top: 24px;
+  z-index: 30;
+  width: 88px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e8e9eb;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vamis-editor-right-panel .vamis-shadow-plus-menu .vamis-shadow-plus-menu-item {
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  justify-content: flex-start;
+  font-size: 12px;
+}
+
+.vamis-shadow-layer-line {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 12px;
+}
+
+.vamis-shadow-col {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.vamis-shadow-col input {
+  width: 100%;
+  min-width: 0;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 4px !important;
+  border: 1px solid #e8e9eb !important;
+  border-radius: 4px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  text-align: center;
+}
+
+.vamis-shadow-color-box {
+  height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.vamis-shadow-color-box .vamis-node,
+.vamis-shadow-color-box .vamis-form-item,
+.vamis-shadow-color-box .vamis-form-item > .vamis-form-item__value {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.vamis-shadow-color-box .vamis-color-picker {
+  width: 100% !important;
+  height: 32px !important;
+  padding: 4px !important;
+  border: 1px solid rgb(151 151 151 / 20%) !important;
+  border-radius: 4px;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  justify-content: center !important;
+}
+
+.vamis-shadow-item-label {
+  font-size: 12px;
+  line-height: 12px;
+  margin: 4px 0 8px;
+  text-align: center;
+  color: #5c5f66;
+  white-space: nowrap;
+}
+
+.vamis-editor-right-panel .vamis-shadow-layer-line .vamis-shadow-trash-btn {
+  flex: 0 0 16px;
+  width: 16px;
+  min-width: 16px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #84868c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vamis-editor-right-panel .vamis-shadow-layer-line .vamis-shadow-trash-btn:hover:not(:disabled) {
+  background: transparent;
+  color: #2468f2;
+}
+
+.vamis-theme-shadow-preview-pop {
+  position: fixed;
+  z-index: 10020;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  border: 1px solid #e8e9eb;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 14%);
+  pointer-events: none;
+  font-size: 12px;
+}
+
+.vamis-theme-shadow-preview-pop-title {
+  font-weight: 500;
+  color: #050a10;
+  margin-bottom: 8px;
+}
+
+.vamis-theme-shadow-preview-pop-board {
+  height: 100px;
+  border: 1px solid #e8e9eb;
+  border-radius: 4px;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #f7f8fa 25%, transparent 25%, transparent 75%, #f7f8fa 75%, #f7f8fa),
+    linear-gradient(45deg, #f7f8fa 25%, transparent 25%, transparent 75%, #f7f8fa 75%, #f7f8fa);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vamis-theme-shadow-preview-pop-square {
+  width: 150px;
+  height: 64px;
+  background: #ffffff;
+}
+
+.vamis-theme-shadow-preview-pop-value {
+  margin-top: 8px;
+  color: #83868c;
+  line-height: 18px;
+  word-break: break-all;
+}
+
+/* 自定义 CSS：整段 theme-cssCode（无行标签/选择器条，180px Monaco） */
+.vamis-theme-full-css-body .vamis-css-code-field {
+  display: block;
+  margin-bottom: 0 !important;
+}
+
+.vamis-theme-full-css-body .vamis-css-code-field > .vamis-form-item__label,
+.vamis-theme-full-css-body .vamis-css-selector-bar {
+  display: none !important;
+}
+
+.vamis-theme-full-css-body .vamis-css-code-field > .vamis-form-item__value {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* 自定义 CSS：单选择器 theme:singleCssCode（标签在上 + 代码头 + 编辑器） */
+.vamis-theme-single-css-body .vamis-collapse__content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vamis-theme-single-css-body .vamis-collapse__content > *,
+.vamis-theme-single-css-body .vamis-css-code-field {
+  margin-bottom: 0 !important;
+}
+
+.vamis-theme-single-css-body .vamis-form-item.vamis-css-code-field {
+  display: block;
+}
+
+.vamis-editor-right-panel .vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 18px;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #5c5f66;
+}
+
+.vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__label .vamis-form-item__label-inner {
+  font-size: 12px;
+  line-height: 18px;
+  color: #5c5f66;
+}
+
+.vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__value {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.vamis-theme-single-css-body .vamis-css-selector-bar {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid #e8e9eb;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: #fafbfc;
+}
+
+.vamis-theme-single-css-body .vamis-css-selector-bar > span {
+  display: none;
+}
+
+.vamis-theme-single-css-body .vamis-css-selector-bar input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #151b26;
+}
+
+.vamis-theme-single-css-body .vamis-css-selector-bar::after {
+  content: ' {';
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #151b26;
+}
+
+.vamis-theme-single-css-body .vamis-css-monaco-host {
+  border-radius: 0 0 4px 4px;
+}
+
+
+/* 覆盖 panel.css 后加载的同优先级横向 label/value max-width 规则：主题复合控件值列必须 100% 宽 */
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-box-field > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-color-field > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-font-field > .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-shadow-field > .vamis-form-item__label {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-box-field > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-color-field > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-font-field > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-shadow-field > .vamis-form-item__value {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+}
+
+/* 内嵌 SchemaRenderer 控件链宽度和流式布局，消除 grid min-content 撑破/收缩 */
+.vamis-editor-right-panel .vamis-theme-child-control,
+.vamis-editor-right-panel .vamis-theme-child-control > .vamis-node,
+.vamis-editor-right-panel .vamis-theme-child-control > .vamis-node > .vamis-form-item,
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-form-item,
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-form-item > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-control--fluid {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-select {
+  display: flex !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-select__input {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+/* 色块内嵌子链固定尺寸（覆盖上面 100% 链规则） */
+.vamis-editor-right-panel .vamis-theme-box-field .vamis-border-color-swatch.vamis-theme-color-swatch-only,
+.vamis-editor-right-panel .vamis-theme-box-field .vamis-border-color-swatch.vamis-theme-color-swatch-only > .vamis-node,
+.vamis-editor-right-panel .vamis-theme-box-field .vamis-border-color-swatch.vamis-theme-color-swatch-only .vamis-form-item,
+.vamis-editor-right-panel .vamis-theme-box-field .vamis-border-color-swatch.vamis-theme-color-swatch-only .vamis-form-item > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-theme-box-field .vamis-border-color-swatch.vamis-theme-color-swatch-only .vamis-control--fluid {
+  display: block !important;
+  width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+}
+
+.vamis-editor-right-panel .vamis-font-color-box.vamis-theme-color-swatch-only,
+.vamis-editor-right-panel .vamis-font-color-box.vamis-theme-color-swatch-only > .vamis-node,
+.vamis-editor-right-panel .vamis-font-color-box.vamis-theme-color-swatch-only .vamis-form-item,
+.vamis-editor-right-panel .vamis-font-color-box.vamis-theme-color-swatch-only .vamis-form-item > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-font-color-box.vamis-theme-color-swatch-only .vamis-control--fluid {
+  display: block !important;
+  width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 32px !important;
+}
+
+.vamis-editor-right-panel .vamis-shadow-color-box.vamis-theme-color-swatch-only,
+.vamis-editor-right-panel .vamis-shadow-color-box.vamis-theme-color-swatch-only > .vamis-node,
+.vamis-editor-right-panel .vamis-shadow-color-box.vamis-theme-color-swatch-only .vamis-form-item,
+.vamis-editor-right-panel .vamis-shadow-color-box.vamis-theme-color-swatch-only .vamis-form-item > .vamis-form-item__value,
+.vamis-editor-right-panel .vamis-shadow-color-box.vamis-theme-color-swatch-only .vamis-control--fluid {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 32px !important;
+}
+
+.vamis-editor-right-panel .vamis-shadow-color-box .vamis-color-picker {
+  width: 100% !important;
+  height: 32px !important;
+  margin: 0 !important;
+}
+
+/* 空背景斜杠只画一条，不继承棋盘格 background-size/position */
+.vamis-editor-right-panel .vamis-theme-color-trigger.is-empty .vamis-theme-color-swatch {
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  background-repeat: no-repeat !important;
+}
+
+/* 内嵌子控件 label 已隐藏，确保不占高度 */
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-shadow-color-box .vamis-form-item__label,
+.vamis-editor-right-panel .vamis-font-color-box .vamis-form-item__label {
+  display: none !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-color-field.vamis-form-item--normal,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-box-field.vamis-form-item--normal,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-font-field.vamis-form-item--normal,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-shadow-field.vamis-form-item--normal {
+  display: block !important;
+}
+
+/* 精确锁定 base-fields 子项零底距与顶部标签间距（压过 panel.css 后加载规则） */
+.vamis-editor-right-panel .vamis-editor-controls .vamis-theme-base-fields .vamis-form-item {
+  margin-bottom: 0 !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-box-field > .vamis-form-item__label {
+  margin: 0 0 10px !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-color-field > .vamis-form-item__label {
+  height: 32px !important;
+  line-height: 32px !important;
+  margin: 0 !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-color-field > .vamis-form-item__label .vamis-form-item__label-inner {
+  line-height: 32px !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-theme-single-css-body .vamis-form-item.vamis-css-code-field,
+.vamis-editor-controls .vamis-theme-single-css-body .vamis-form-item.vamis-css-code-field {
+  display: block !important;
+  margin-bottom: 0 !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__label,
+.vamis-editor-controls .vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__label {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  height: 18px !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 18px !important;
+  color: #5c5f66 !important;
+}
+
+.vamis-editor-right-panel .vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__label .vamis-form-item__label-inner {
+  font-size: 12px;
+  line-height: 18px;
+  color: #5c5f66;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__value,
+.vamis-editor-controls .vamis-theme-single-css-body .vamis-css-code-field > .vamis-form-item__value {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+}
+
+/* base-fields 内横向普通子项（隐藏标题 / 宽度 / 固定底部 / 图标尺寸）行高与标签对齐 */
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-form-item--horizontal:not(.vamis-theme-state-field) {
+  height: 32px;
+  min-height: 32px;
+  align-items: flex-start;
+}
+
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-form-item--horizontal:not(.vamis-theme-state-field) > .vamis-form-item__label {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 !important;
+  align-items: center;
+  font-size: 12px;
+  color: #5c5f66;
+}
+
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-form-item--horizontal:not(.vamis-theme-state-field) > .vamis-form-item__label .vamis-form-item__label-inner {
+  line-height: 32px;
+}
+
+/* 头部标题左、齿轮/箭头右（覆盖上方 label display:block !important） */
+.vamis-editor-right-panel .vamis-form-item > .vamis-form-item__label.vamis-theme-control-head,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-font-field > .vamis-form-item__label.vamis-theme-control-head,
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-shadow-field > .vamis-form-item__label.vamis-theme-control-head {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  line-height: 20px;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-font-field > .vamis-form-item__label.vamis-theme-control-head {
+  margin: 0 0 8px !important;
+}
+
+.vamis-editor-right-panel .vamis-editor-controls .vamis-form-item.vamis-theme-shadow-field > .vamis-form-item__label.vamis-theme-control-head {
+  margin: 0 0 12px !important;
+}
+
+.vamis-theme-head-actions {
+  flex: 0 0 auto;
+}
+
+/* 主题下拉值与占位单行省略，不折行 */
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-select__input,
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-select__input {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-select__value,
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-select__placeholder,
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-select__value,
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-select__placeholder {
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.vamis-editor-right-panel .vamis-theme-child-control .vamis-select__suffix,
+.vamis-editor-right-panel .vamis-theme-base-fields .vamis-select__suffix {
+  flex: 0 0 auto;
+}
+
+/* 背景触发器纯白底，与 Amis input 触发器一致 */
+.vamis-editor-right-panel .vamis-theme-color-trigger {
+  background-color: #ffffff !important;
+}
+
+/* 直接作为 collapse content 子节点的 wrap:false 主题控件最后一行去掉底部 12px 外边距 */
+.vamis-editor-right-panel .vamis-collapse__content > .vamis-form-item:last-child,
+.vamis-editor-controls .vamis-collapse__content > .vamis-form-item:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* 外观组内 button-group-select 行高 32px 对齐 Amis */
+.vamis-editor-right-panel .vamis-theme-group-body .vamis-form-item:has(.vamis-button-group),
+.vamis-editor-controls .vamis-theme-group-body .vamis-form-item:has(.vamis-button-group) {
+  min-height: 32px !important;
+}
+
+.vamis-editor-right-panel .vamis-theme-group-body .vamis-form-item:has([data-vamis-button-group]),
+.vamis-editor-controls .vamis-theme-group-body .vamis-form-item:has([data-vamis-button-group]) {
+  min-height: 32px !important;
+}
+
+/* 色块触发器（border/font/shadow 共用）：纯 32px 色块，打开主题色盘弹层 */
+.vamis-theme-swatch-host .vamis-theme-color-inline,
+.vamis-theme-swatch-host .vamis-theme-color-inline-value {
+  display: block;
+  width: 100%;
+  height: 32px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-theme-color-trigger {
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 !important;
+  border: 1px solid rgb(151 151 151 / 22%) !important;
+  border-radius: 4px !important;
+  background-color: #ffffff !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-theme-color-trigger > .vamis-theme-color-swatch {
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 100% !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+}
+
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-theme-color-trigger.is-empty > .vamis-theme-color-swatch {
+  border-color: transparent !important;
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+    linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+    linear-gradient(-45deg, transparent 75%, #e5e7eb 75%) !important;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0 !important;
+  background-size: 8px 8px !important;
+}
+
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-theme-color-label,
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-theme-color-arrow,
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-theme-color-clear {
+  display: none !important;
+}
+
+.vamis-editor-right-panel .vamis-theme-swatch-host,
+.vamis-editor-right-panel .vamis-theme-swatch-host > .vamis-node,
+.vamis-editor-right-panel .vamis-theme-swatch-host > .vamis-node > div,
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-form-item,
+.vamis-editor-right-panel .vamis-theme-swatch-host .vamis-form-item > .vamis-form-item__value {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.vamis-border-color-swatch.vamis-theme-swatch-host {
+  width: 32px !important;
+  max-width: 32px !important;
+  flex: 0 0 32px !important;
+}
+
+.vamis-font-color-box.vamis-theme-swatch-host {
+  width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 32px !important;
+  margin-right: 4px;
+}
+
+.vamis-shadow-color-box.vamis-theme-swatch-host {
+  width: 100% !important;
+  height: 32px !important;
+  display: block !important;
+}
+
+.vamis-editor-right-panel .vamis-font-color-box .vamis-theme-color-trigger {
+  border-radius: 4px !important;
+}

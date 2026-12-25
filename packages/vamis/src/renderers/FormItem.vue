@@ -25,10 +25,13 @@ import {
   statusStaticOf,
   compileSchemaValidate,
   runSchemaValidate,
+  themeStateWeights,
+  useCustomStyle,
   useData,
   useEnv,
   useScoped,
   type AutoFillMode,
+  type CustomStyleClassName,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm, useFormLayout } from '../formContext'
@@ -190,6 +193,10 @@ const showLabel = computed(() => !hideLabel.value && props.schema.label != null 
 const labelText = computed(() =>
   showLabel.value ? filterTpl(String(props.schema.label ?? ''), itemData.value) : '',
 )
+const labelEllipsis = computed(
+  () => (props.schema.labelOverflow || form?.labelOverflow) === 'ellipsis',
+)
+const labelPlainTitle = computed(() => labelText.value.replace(/<[^>]*>/g, ''))
 const descriptionHtml = computed(() => formItemDescriptionHtml(props.schema, itemData.value))
 const descriptionNode = computed(() => formItemDescriptionNode(props.schema))
 const itemLayoutClass = computed(() => {
@@ -232,6 +239,30 @@ const isStatic = computed(() =>
     statusStaticOf(props.schema, itemData.value),
   ),
 )
+const { themeClass: formItemThemeClass, wrapperClass: formItemWrapperClass } = useCustomStyle(
+  () => props.schema,
+  { inject: false },
+)
+const FORM_ITEM_DESCRIPTION_STYLE_CLASSES: CustomStyleClassName[] = [
+  {
+    key: 'descriptionClassName',
+    weights: themeStateWeights({
+      defaultImportant: true,
+      disabledParent: '.vamis-form-item.is-disabled',
+    }),
+  },
+]
+const descriptionStyleId = computed(() =>
+  props.schema.id != null && props.schema.id !== '' ? `${props.schema.id}-item` : undefined,
+)
+const { themeClass: formItemDescThemeClass } = useCustomStyle(
+  () => props.schema,
+  {
+    id: descriptionStyleId,
+    classNames: FORM_ITEM_DESCRIPTION_STYLE_CLASSES,
+    wrapperCustomStyle: () => undefined,
+  },
+)
 const labelClass = computed(() => {
   const h = horizontalConfig.value
   const staticLabel = isStatic.value
@@ -243,6 +274,8 @@ const labelClass = computed(() => {
   return cn(
     isStatic.value && props.schema.staticClassName ? '' : resolveClassName(props.schema.className, itemData.value),
     labelAuthor,
+    formItemThemeClass('labelClassName'),
+    labelEllipsis.value && 'vamis-form-item__label--ellipsis',
     h ? formHorizontalLabelClass(h, labelAlign.value) : '',
   )
 })
@@ -303,9 +336,19 @@ const labelRemark = computed(() => {
   const raw = props.schema.labelRemark
   if (!raw) return null
   if (typeof raw === 'string') return { type: 'remark', content: raw } as SchemaObject
-  if (typeof raw === 'object') {
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
     const rec = raw as SchemaObject
     return rec.type ? rec : ({ type: 'remark', ...rec } as SchemaObject)
+  }
+  return null
+})
+const controlRemark = computed(() => {
+  const raw = props.schema.remark
+  if (!raw) return null
+  if (typeof raw === 'string') return { type: 'remark', content: raw, placement: 'top' } as SchemaObject
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    const rec = raw as SchemaObject
+    return rec.type ? rec : ({ type: 'remark', placement: 'top', ...rec } as SchemaObject)
   }
   return null
 })
@@ -321,7 +364,7 @@ const paintLabel = computed(() => {
   <div
     ref="rootEl"
     class="vamis-form-item"
-    :class="[itemLayoutClass, itemStaticClass, { 'is-error': !!error, 'vamis-form-item--has-label-width': !!labelWidthStyle }]"
+    :class="[itemLayoutClass, itemStaticClass, formItemWrapperClass, { 'is-error': !!error, 'is-disabled': props.schema.disabled === true, 'vamis-form-item--has-label-width': !!labelWidthStyle }]"
     :style="labelWidthVarStyle"
     :data-name="schema.inputOnly ? undefined : schema.name"
     @focusin="onItemFocusIn"
@@ -335,16 +378,24 @@ const paintLabel = computed(() => {
       :style="labelWidthStyle"
     >
       <span class="vamis-form-item__label-inner">
-        <span v-if="showLabel" v-html="labelText" />
+        <span
+          v-if="showLabel"
+          class="vamis-form-item__label-text"
+          :title="labelEllipsis ? labelPlainTitle : undefined"
+          v-html="labelText"
+        />
         <span v-if="required && (showLabel || labelRemark)" class="vamis-form-item__star">*</span>
         <SchemaRenderer v-if="labelRemark" :schema="labelRemark" :extra-data="itemData" />
       </span>
     </Label>
-    <div class="vamis-form-item__value min-w-0" :class="valueClass">
+    <div
+      class="vamis-form-item__value min-w-0"
+      :class="[valueClass, controlRemark && 'flex flex-wrap items-center gap-x-1']"
+    >
       <div
         v-if="isStatic && !ownsStatic"
         class="vamis-form-static"
-        :class="inputClass"
+        :class="[inputClass, controlRemark && 'flex-1 min-w-0']"
       >
         <template v-if="staticNodes">
           <SchemaRenderer
@@ -366,6 +417,7 @@ const paintLabel = computed(() => {
         v-else
         class="min-w-0"
         :class="cn(
+          controlRemark && 'flex-1',
           sizeName ? `vamis-control--${sizeName}` : 'vamis-control--fluid',
           inlineControl && 'is-inline',
           inputClass,
@@ -374,18 +426,21 @@ const paintLabel = computed(() => {
       >
         <slot />
       </div>
-      <p v-if="error" class="vamis-form__error">{{ error }}</p>
+      <div v-if="controlRemark" class="vamis-form-item__control-remark shrink-0" data-form-item-remark="control">
+        <SchemaRenderer :schema="controlRemark" :extra-data="itemData" />
+      </div>
+      <p v-if="error" :class="['vamis-form__error', controlRemark && 'w-full']">{{ error }}</p>
       <div
         v-else-if="descriptionNode"
         class="vamis-form-description"
-        :class="descriptionClass"
+        :class="[descriptionClass, formItemDescThemeClass('descriptionClassName'), controlRemark && 'w-full']"
       >
         <SchemaRenderer :schema="descriptionNode" :extra-data="itemData" />
       </div>
       <div
         v-else-if="descriptionHtml"
         class="vamis-form-description"
-        :class="descriptionClass"
+        :class="[descriptionClass, formItemDescThemeClass('descriptionClassName'), controlRemark && 'w-full']"
         v-html="descriptionHtml"
       />
     </div>
