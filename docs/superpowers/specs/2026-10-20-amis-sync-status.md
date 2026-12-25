@@ -1,7 +1,7 @@
 # Vamis × amis 同步状态
 
-- 同步时间：2026-12-25（覆盖、155 行语义汇总与仓库健康复核；其余快照日期见各行）
-- Vamis 基线：`f5204eb9`（`main`，与 `origin/main` 一致；同步前工作区干净，本轮状态文档与优先级脚本改动未提交）
+- 同步时间：2026-12-25（覆盖、155 行语义汇总、仓库健康与 worktree 复核；其余快照日期见各行）
+- Vamis 基线：`5ebc159a`（`main`，2026-12-25；领先 `origin/main` `f5204eb9` 2 个提交、未推送；同步前主工作区干净，本轮状态文档改动未提交）；链接 worktree `../vamis-component-contract` 在 `experiment/component-contract` @ `5faca834`（领先 `main` 1 个提交、工作区干净、无上游）已提交 Button 事件契约单一真源切片（待评审；该 worktree 复核根 `pnpm test` 2939/2939、`pnpm typecheck` 0，`pnpm build` 自测通过；未合入、不计入主仓进度）
 - amis 基线：`43a33ee06`（本地 `master`，2026-03-18，6.13.0）；`origin/master` 仍为 `b07b9e53a`（2026-12-07，领先 3 个提交；2026-12-25 `ls-remote` 复核；未合并到本地工作树）。3 个提交已逐项评估：公式 `9d75c38` 已回移，CityArea `bfc107a` / Drawer spacer `b07b9e5` 暂不纳入（理由见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)）
 - amis 版本：6.13.0（`packages/amis/package.json`）
 - amis 本地路径：`../amis`（相对本仓库根；仓不在旁时用 `--amis <相对路径>`）
@@ -11,7 +11,7 @@
 
 1. **上游 amis 3 个领先提交已复核（2026-12-25）**：本地 `master` 仍为 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 仍为 `b07b9e53a`（2026-12-07，领先 3 个提交），本轮 `git ls-remote` 无新增。2026-12-23 已逐项评估：**公式 CEIL / UPPERMONEY 浮点乘法修复 `9d75c38` 纳入并已回移**；**CityArea 移动端直辖区县值 `bfc107a` 暂不纳入**（InputCity 已接全国省市区数据，仍无 CityArea 移动端区县选择器）；**Drawer body 顶距 spacer `b07b9e5` 暂不纳入**（Vamis Drawer 未接 `themeCss` / `drawerBodyClassName`）。详见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)。未合并 `../amis` 工作树。
 2. **type 名称覆盖 189 / 189（100.0%）**：Vamis 注册 type 163 + 独有别名 75 = 238；遗漏 0，Vamis 扩展 49。2026-12-20 补齐 4 项：`cascader-select` 复用 `NestedSelect` 按变体注册；`card-item-field` / `cell-field` 并入 `cell` 别名；`navigation` 并入 `nav` 别名。2026-12-24 Schema 内嵌渲染器主 type 改为 `vamis`，`amis` 改为兼容别名。本轮 `pnpm status -- --amis ../amis` 复算结果不变。
-3. **语义进度（2026-12-25）**：侧栏 155 项已完成 **17**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`、`service`、`page`、`action`、`tabs`）/ 进行中 138 / 未开始 0；按 155 行主表重算均值 **85.5%**（各分类均：布局 87%、功能 92%、数据输入 84%、数据展示 84%、反馈 95%、其他 84%；≥80% **137**、≥50% **150**）。本轮只校正派生汇总，未调整任何组件行值；2026-11-16 打回虚高 80%+ 的口径继续生效。D1–D5 P0 已落地；D6 P0 已接；D7 RendererApi 注入与组件动作已接；D8 诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器已接。
+3. **语义进度（2026-12-25）**：侧栏 155 项已完成 **17**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`、`service`、`page`、`action`、`tabs`）/ 进行中 138 / 未开始 0；按 155 行主表重算均值 **85.5%**（各分类均：布局 87%、功能 92%、数据输入 84%、数据展示 84%、反馈 95%、其他 84%；≥80% **137**、≥50% **150**）。本轮只校正派生汇总，未调整任何组件行值；2026-11-16 打回虚高 80%+ 的口径继续生效。D1–D5 P0 已落地；D6 P0 已接；D7 RendererApi 注入与组件动作已接；D8 诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器已接。链接 worktree 的 Button 事件契约切片待评审、未合入，不纳入上述进度。
 4. **主要缺口仍是深度不是数量**：CRUD 高级行为、低覆盖重型输入、真实地图 / 富文本 / Office 预览，以及可视化编辑器的动画、DSBuilder、公式构建器等子系统未对齐。按文档侧栏拆开的语义进度见 [组件 P0 TODO](./2026-10-20-vamis-component-todo.md)（已注册 ≠ 语义完成）。任务级进度与下一步见仓库根 [CONTEXT.md](../../../CONTEXT.md)。
 
 ## 1. 上游对齐
@@ -21,8 +21,8 @@
 | amis 本地 master | `43a33ee06`，2026-03-18 |
 | amis origin/master | `b07b9e53a`，2026-12-07（2026-12-25 `ls-remote` 复核；领先本地 3 个提交，未合并；已逐项评估：公式 `9d75c38` 回移，CityArea / Drawer 暂不纳入） |
 | amis 包版本 | 6.13.0 |
-| Vamis HEAD | `f5204eb9`，2026-12-25，`main` 与 `origin/main` 一致 |
-| 工作区增量 | 本轮同步 README / CONTEXT / 本文 / 组件 TODO，并让 `scripts/component-priority.mjs` 从分类主表同步状态与进度到全量顺序及分 type 依赖图；未改运行时，未提交，未修改 `../amis` |
+| Vamis HEAD | `5ebc159a`，2026-12-25，`main` 领先 `origin/main`（`f5204eb9`）2 个提交、未推送；同步前主工作区干净，本轮状态文档改动未提交 |
+| 工作区增量 | 本地未推送的 `1d8833f6`（状态同步与优先级脚本派生）与 `5ebc159a`（编辑器插件事件 / 动作元数据协议首批五类组件迁移）已提交到 `main`；链接 worktree `../vamis-component-contract` 的 `experiment/component-contract` 已提交 `5faca834`（`feat(vamis): 建立 Button 事件契约单一真源`），待评审、未合入；本轮状态同步只改文档，未改运行时，未修改 `../amis` |
 | Vamis 公式引擎 | 仓内 `@maxid-open/vamis-formula`，从 amis-formula 6.13.0 源码搬运；P0 与 Amis 扩展过滤器已接；2026-12-23 回移 `origin/master` `9d75c38`（CEIL / UPPERMONEY 浮点修复） |
 
 结论：Vamis 本地 amis 对照基线仍为 `43a33ee06`（6.13.0）；上游 `origin/master` 的 3 个新提交已逐项评估（见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)），其中公式修复 `9d75c38` 已回移、其余 2 项写明前置与未实现范围；本轮上游哈希无新增，未合并上游。
@@ -31,13 +31,22 @@
 
 | 检查 | 命令 | 结果 |
 |------|------|------|
-| 单元测试 | `pnpm test` | 源码用例：formula 185 + core 1376 + editor 343 + SDK 1021 = **2925**，全部通过（2026-12-25 本轮复核） |
+| 单元测试 | `pnpm test` | 源码用例：formula 185 + core 1376 + editor 354 + SDK 1021 = **2936**，全部通过（2026-12-25 本轮复核） |
 | 构建 | `pnpm build` | 通过（2026-12-25 本轮复核；SDK + playground 生产构建、243 条静态路由与预览载荷预算均通过） |
 | 类型检查 | `pnpm typecheck` | **0 错误**（2026-12-25 本轮复核；CI 门禁） |
-| 工作区 | `git status` | HEAD `f5204eb9`，`main` 与 `origin/main` 一致；同步前干净，本轮状态文档与优先级脚本改动未提交 |
+| 工作区 | `git status` | HEAD `5ebc159a`，`main` 领先 `origin/main` 2 个提交（未推送）；同步前主工作区干净，本轮状态文档改动未提交；链接 worktree 干净，`experiment/component-contract` 领先 `main` 1 个提交（`5faca834`，见 2.1） |
 | 对照 | 报告 + 本机目录 | 本机生成目录 **2276**（2026-12-22）；组件批次结果见 CONTEXT 与对照报告。本轮只做状态同步，未重跑 `pnpm compare` |
 
-结论：本轮 `test` **2925/2925**、`typecheck` 0、`build` 与预览载荷预算全部通过。对照目录沿用 **2276**，未把状态同步当作新增对照验收；`pnpm typecheck` 必须保持 0，PR / Pages 工作流按此门禁。
+结论：本轮 `test` **2936/2936**、`typecheck` 0、`build` 与预览载荷预算全部通过；同步前主工作区干净、2 个本地提交待推送，本轮状态文档改动未提交。链接 worktree 的 Button 事件契约切片已提交在实验分支（`5faca834`）、待评审未合入，不计入本轮测试与进度。对照目录沿用 **2276**，未把状态同步当作新增对照验收；`pnpm typecheck` 必须保持 0，PR / Pages 工作流按此门禁。
+
+### 2.1 Worktree 状态（2026-12-25 23:16 快照）
+
+| worktree | 分支 / HEAD | 状态 |
+|----------|-------------|------|
+| `vamis`（主） | `main` @ `5ebc159a` | 复核前工作区干净，本轮状态文档改动未提交；领先 `origin/main`（`f5204eb9`）2 个提交（`1d8833f6` 状态同步、`5ebc159a` 编辑器插件事件 / 动作元数据协议），尚未推送 |
+| `../vamis-component-contract`（链接） | `experiment/component-contract` @ `5faca834` | 领先 `main` 1 个提交（`feat(vamis): 建立 Button 事件契约单一真源`），工作区干净、无上游；Button 事件契约单一真源切片已完成待评审（本机复核 editor **356/356**、根 `pnpm test` **2939/2939**（formula 185 + core 1376 + editor 356 + SDK 1022）、`pnpm typecheck` **0**；该 worktree 自测 `pnpm build` 通过）；未合入、未推送、未计入主仓测试与进度 |
+
+实验分支切片已提交为 `5faca834`（15 个文件，+237/-27），不作为主仓交付：新增 `@maxid-open/vamis/contracts` 子路径（纯重导出，esbuild tree-shake 实测约 686B）与 `packages/vamis/src/renderers/Action.meta.ts`，导出 `ACTION_EVENTS` / `ACTION_EVENT` / `ActionEventName` / `ActionEventContext`；运行时 `Action.vue` 用契约标识与类型驱动 `click` / `mouseenter` / `mouseleave` 的 `runOnEvent`，编辑器内建 `button` / `action` 插件 `events` 与 `eventsForType` 的 `button` / `action` / `submit` 回退均从同一契约派生；另补 SDK `button-events-contract-ui.test.ts`、editor 测试与 tsconfig / Vite 别名接线。严格 TDD 3 个垂直切片新增 3 条测试；本刀仅 Button 事件切片，属性 / 样式与其他组件契约尚未迁移，主 worktree 不含这些改动。
 
 ## 3. amis type 覆盖
 
@@ -141,6 +150,10 @@ git -C ../amis log --oneline -1 master
 pnpm test
 pnpm build
 pnpm typecheck
+
+# worktree（只读）
+git worktree list --porcelain
+git -C ../vamis-component-contract status --short --branch
 ```
 
 覆盖数字变化时，同步更新本文第 3 节的表格与结论。

@@ -1,6 +1,6 @@
 # Amis 只能 React？我用 Vue 3 重写了整套低代码运行时
 
-> 同一份 schema，189/189 个 Amis type，2925 个测试，2276 条并排对照用例。
+> 同一份 schema，189/189 个 Amis type，2936 个测试，2276 条并排对照用例。
 >
 > 利益相关：我是 Vamis 作者。本文是项目首发文，含完整的限制说明。
 
@@ -18,7 +18,7 @@ Amis 是百度开源的 JSON 低代码框架：用一份 schema 描述后台页�
 - 侧栏 155 个组件，**语义平均 85.5%**，`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page` / `action` / `tabs` 17 个到 100%；
 - `VamisRoot`（Vue）和 `vamis.embed`（任意 HTML）两条入口，同一套内核；
 - YAML 与 JSON 双作者态，信封对齐 LCDP IR；
-- 2925 个单测，2276 条 Playwright 并排对照用例；
+- 2936 个单测，2276 条 Playwright 并排对照用例；
 - **alpha，不建议直接上关键生产。**
 
 这篇文章讲三件事：为什么重写而不是封装、怎么保证像 Amis、以及现在还不能做什么。
@@ -170,7 +170,7 @@ app.mount('#app')
 目前的结果：
 
 - 对照目录 **2276** 条（2026-12-22）；组件批次结果见 `CONTEXT.md` 与对照报告，本轮状态同步未重跑全量对照；
-- 单测 **2925** 个（formula 185 + core 1376 + editor 343 + SDK 1021），全部通过；
+- 单测 **2936** 个（formula 185 + core 1376 + editor 354 + SDK 1021），全部通过；
 - 桌面与 375 移动端都能跑，对照页可切视口。
 
 这套对照方法论本身也可能是项目除了运行时之外最有价值的产出：它把"像不像"从审美问题变成了可回归的测试问题。

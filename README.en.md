@@ -7,7 +7,7 @@ Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-2925%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-2936%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
 [Live demo](https://maxid.github.io/vamis/) · [Component docs](https://maxid.github.io/vamis/components) · [Amis side-by-side](https://maxid.github.io/vamis/sdk/compare.html) · [中文](README.md)
@@ -159,8 +159,9 @@ Progress is public: docs pages show implementation percentages, and every task u
 - Amis type names covered: **189 / 189 (100.0%)**. Vamis registers 163 types and 75 aliases (238 total, 49 Vamis extensions); no Amis type names remain.
 - 155 sidebar components: **17 complete** (`container`, `hidden`, `toast`, `dialog`, `spinner`, `select`, `tree-select`, `input-tree`, `transfer`, `input-number`, `static`, `mapping`, `link`, `service`, `page`, `action`, `tabs`), 138 in progress, **85.5% average** semantic parity (137 at ≥80%, 150 at ≥50%).
 - Kernel D1–D5 P0 landed; D6 P0 (path values / `validateApi` / submit `errors` / `autoFill` / Combo child `api` / InputTable row validation and row-level APIs) is in; D7 registration metadata and RendererApi injection are in; D8 diagnostics, the render error boundary, and the visual debug panel with data-chain inspector (redacted, dev-switch gated) are in.
-- Tests: formula 185 + core 1376 + editor 343 + SDK 1021 = **2925 passing**; `pnpm typecheck` is **0**, and `pnpm build` plus the preview-size budget pass (all rechecked 2026-12-25). The worktree was clean before this sync; the status docs and priority-script changes are uncommitted.
-- HEAD is `f5204eb9` (`main` matches `origin/main`). The local Amis checkout remains at `43a33ee06` (6.13.0); `origin/master` is still `b07b9e53a` (2026-12-07, 3 commits ahead), rechecked read-only with no new changes. The three commits were evaluated previously and have not been merged or ported wholesale.
+- Tests: formula 185 + core 1376 + editor 354 + SDK 1021 = **2936 passing**; `pnpm typecheck` is **0**, and `pnpm build` (243 static routes) plus the preview-size budget pass (all rechecked 2026-12-25).
+- HEAD is `5ebc159a` (`main` is 2 commits ahead of `origin/main`, unpushed; the main worktree was clean before this sync, and the status-doc changes are uncommitted). The local Amis checkout remains at `43a33ee06` (6.13.0); `origin/master` is still `b07b9e53a` (2026-12-07, 3 commits ahead), rechecked read-only with no new changes. The three commits were evaluated previously and have not been merged or ported wholesale.
+- The linked worktree `vamis-component-contract` (branch `experiment/component-contract`, commit `5faca834`, one commit ahead of `main`) carries a committed Button event-contract single-source slice (verified in that worktree at 2939/2939 tests and typecheck 0, with its build passing); it is awaiting review, not merged, and not included in the main checkout's test or progress counts.
 
 ## Development
 
