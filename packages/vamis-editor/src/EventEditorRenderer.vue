@@ -4,7 +4,7 @@ import { EnvKey, getByPath, makeTranslator, useData, useValueHost, type SchemaOb
 import EventEditor from './EventEditor.vue'
 import { EditorManagerKey } from './manager'
 import { editorActionOptionsFromPlugin, editorEventOptionsFromPlugin } from './event-actions'
-import { EditorEventTranslateKey, registerActionEventLocales } from './event-locale'
+import { EditorEventTranslateKey } from './event-locale'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -20,7 +20,6 @@ const manager = inject(EditorManagerKey, undefined)
 const env = inject(EnvKey, undefined)
 const editorTranslate = inject(EditorEventTranslateKey, undefined)
 const translator = computed<TranslateFn>(() => {
-  registerActionEventLocales()
   if (editorTranslate) return editorTranslate.value
   const locale = env?.locale
   const custom = env?.translate

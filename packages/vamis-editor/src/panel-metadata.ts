@@ -2,6 +2,7 @@ import type { SchemaObject } from '@maxid-open/vamis-core'
 import { listItemsField, registerListItemsControl } from './list-items-control'
 import { apiConfigField, remarkField } from './panel-special-controls'
 import type { PropField } from './panels'
+import { panelGroupEditorId } from './panel-ids'
 import {
   THEME_SIZE_OPTIONS,
   appearanceGroup,
@@ -55,8 +56,15 @@ function json(name: string, label: string, placeholder?: string, extra: Partial<
   return { type: 'json', name, label, placeholder, ...extra }
 }
 
-function group(title: string, body: SchemaObject[]): SchemaObject {
-  return { type: 'collapse', title, body, collapsed: false, expandIconPosition: 'right' }
+export function group(title: string, body: SchemaObject[], id?: string): SchemaObject {
+  return {
+    type: 'collapse',
+    __editorId: panelGroupEditorId(title, id),
+    title,
+    body,
+    collapsed: false,
+    expandIconPosition: 'right',
+  }
 }
 
 const ALIGN_OPTIONS: Option[] = [
@@ -250,14 +258,17 @@ export function commonStateGroup(type: string): SchemaObject {
   return stateGroup(type)
 }
 
-function withCommonPropertyGroups(type: string, body: SchemaObject[]): SchemaObject[] {
+export function withCommonPropertyGroups(type: string, body: SchemaObject[]): SchemaObject[] {
   if (type === 'crud') return body
   return body.map((root) => {
     if (root.type !== 'tabs' || !Array.isArray(root.tabs)) return root
     return {
       ...root,
       tabs: (root.tabs as SchemaObject[]).map((tab) => {
-        if (tab.title !== '属性' || !Array.isArray(tab.body)) return tab
+        const isProperties = tab.__editorId
+          ? tab.__editorId === 'properties'
+          : tab.title === '属性'
+        if (!isProperties || !Array.isArray(tab.body)) return tab
         const propBody = tab.body as SchemaObject[]
         const namesToMove = new Set<string>(STATE_FIELD_NAMES)
         let requiredField: SchemaObject | undefined
@@ -268,6 +279,12 @@ function withCommonPropertyGroups(type: string, body: SchemaObject[]): SchemaObj
             .find((node) => node?.name === 'required')
         }
         const nextBody = propBody
+          .filter((node) => {
+            const id = typeof node.__editorId === 'string' ? node.__editorId : ''
+            if (id === 'state' || id === 'validation') return false
+            if (!id && (node.title === '状态' || node.title === '校验')) return false
+            return true
+          })
           .map((node) =>
             Array.isArray(node.body)
               ? { ...node, body: (node.body as SchemaObject[]).filter((field) => !namesToMove.has(String(field?.name || ''))) }
@@ -275,7 +292,9 @@ function withCommonPropertyGroups(type: string, body: SchemaObject[]): SchemaObj
           )
           .filter((node) => !Array.isArray(node.body) || (node.body as SchemaObject[]).length > 0)
         if (FORM_ITEM_PANEL_TYPES.has(type)) {
-          const basicGroup = nextBody.find((node) => node.title === '基本' && Array.isArray(node.body))
+          const basicGroup = nextBody.find(
+            (node) => (node.__editorId ? node.__editorId === 'basic' : node.title === '基本') && Array.isArray(node.body),
+          )
           if (basicGroup) {
             const basicBody = (basicGroup.body as SchemaObject[]).filter(
               (field) => field?.name !== 'labelRemark' && field?.name !== 'remark',
@@ -347,6 +366,7 @@ function appearanceBody(extraGroups: SchemaObject[] = []): SchemaObject[] {
 
 function eventTab(): SchemaObject {
   return {
+    __editorId: 'events',
     title: '事件',
     body: [group('事件动作', [{ type: 'event-editor', name: 'onEvent', label: '事件配置' }])],
   }
@@ -358,8 +378,8 @@ function panelBody(properties: SchemaObject[], appearance?: SchemaObject[]): Sch
       type: 'tabs',
       tabsMode: 'line',
       tabs: [
-        { title: '属性', body: properties },
-        { title: '外观', body: appearance || appearanceBody() },
+        { __editorId: 'properties', title: '属性', body: properties },
+        { __editorId: 'appearance', title: '外观', body: appearance || appearanceBody() },
         eventTab(),
       ],
     },
@@ -544,6 +564,7 @@ function crudPanelBodyBase(): SchemaObject[] {
       tabsMode: 'line',
       tabs: [
         {
+          __editorId: 'general',
           title: '常规',
           body: [
             group('常用设置', [
@@ -569,6 +590,7 @@ function crudPanelBodyBase(): SchemaObject[] {
           ],
         },
         {
+          __editorId: 'api',
           title: '接口',
           body: [
             group('接口配置', [
@@ -590,6 +612,7 @@ function crudPanelBodyBase(): SchemaObject[] {
           ],
         },
         {
+          __editorId: 'appearance',
           title: '外观',
           body: [
             group('列表', [
@@ -613,6 +636,7 @@ function crudPanelBodyBase(): SchemaObject[] {
         },
         eventTab(),
         {
+          __editorId: 'other',
           title: '其他',
           body: [
             stateGroup('crud'),
@@ -1849,7 +1873,7 @@ function controlFor(node: SchemaObject): PropField['control'] | undefined {
   return undefined
 }
 
-function collectTopLevelFields(nodes: unknown, out: PropField[], seen: Set<string>) {
+export function collectTopLevelFields(nodes: unknown, out: PropField[], seen: Set<string>) {
   if (!Array.isArray(nodes)) return
   for (const item of nodes as SchemaObject[]) {
     if (!item || typeof item !== 'object') continue
@@ -1859,7 +1883,9 @@ function collectTopLevelFields(nodes: unknown, out: PropField[], seen: Set<strin
     }
     if (item.type === 'tabs' && Array.isArray(item.tabs)) {
       const itemTabs = item.tabs as SchemaObject[]
-      const propTab = itemTabs.find((tab) => tab?.title === '属性')
+      const propTab = itemTabs.find((tab) =>
+        tab?.__editorId ? tab.__editorId === 'properties' : tab?.title === '属性',
+      )
       if (propTab) collectTopLevelFields(propTab.body, out, seen)
       else itemTabs.forEach((tab) => collectTopLevelFields(tab?.body, out, seen))
       continue

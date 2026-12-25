@@ -1,3 +1,5 @@
+import type { ComponentContract } from '../component-contract'
+
 export const ACTION_EVENT = {
   click: 'click',
   mouseenter: 'mouseenter',
@@ -62,3 +64,9 @@ export const ACTION_EVENTS: readonly ActionEventMeta[] = [
     dataSchema: mouseEventDataSchema(),
   },
 ]
+
+export const ACTION_CONTRACT: ComponentContract = {
+  protocol: 1,
+  type: 'action',
+  events: ACTION_EVENTS,
+}

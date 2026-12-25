@@ -49,7 +49,9 @@ import {
   type SubRendererInfo,
   type ToolbarItem,
 } from './plugin'
+import type { ComponentContractDiagnostic } from '@maxid-open/vamis/contracts'
 import { JSONPipeIn, JSONPipeOut, camelize, guid, reGenerateID, schemaLabel } from './util'
+import { isBuiltinPluginEventDefaults, resolveEditorEvents } from './event-actions'
 
 export type PluginRegistration =
   | PluginClass
@@ -225,6 +227,8 @@ export class EditorManager {
   readonly plugins: PluginInterface[] = []
   readonly pluginEvents: PluginEvents = {}
   readonly pluginActions: PluginActions = {}
+  private readonly builtinPluginEventSources: Record<string, RendererPluginEvent[]> = {}
+  private readonly eventContractDiagnostics: ComponentContractDiagnostic[] = []
   readonly state: ManagerState
   readonly config: EditorManagerConfig
   private nodes = new Map<string, EditorNode>()
@@ -254,7 +258,13 @@ export class EditorManager {
       Object.assign(plugin, options)
       this.plugins.push(plugin)
       if (plugin.rendererName) {
-        if (plugin.events !== undefined) this.pluginEvents[plugin.rendererName] = plugin.events
+        if (plugin.events !== undefined) {
+          if (isBuiltinPluginEventDefaults(plugin.events)) {
+            this.builtinPluginEventSources[plugin.rendererName] = plugin.events
+          } else {
+            this.pluginEvents[plugin.rendererName] = plugin.events
+          }
+        }
         if (plugin.actions !== undefined) this.pluginActions[plugin.rendererName] = plugin.actions
       }
     }
@@ -285,10 +295,27 @@ export class EditorManager {
   }
 
   getPluginEvents(rendererName: string, schema: SchemaObject = { type: rendererName }): RendererPluginEvent[] | undefined {
-    const source = this.pluginEvents[rendererName]
-    if (!source) return undefined
-    const list = typeof source === 'function' ? source(schema) : source
-    return Array.isArray(list) ? list.map((item) => ({ ...item })) : undefined
+    const resolved = resolveEditorEvents({
+      type: rendererName,
+      schema,
+      getHostEvents: (type) => this.pluginEvents[type],
+      legacyPluginEvents: this.builtinPluginEventSources[rendererName],
+      includeGeneric: false,
+    })
+    for (const diagnostic of resolved.diagnostics) {
+      if (
+        !this.eventContractDiagnostics.some(
+          (item) => item.type === diagnostic.type && item.path === diagnostic.path && item.reason === diagnostic.reason,
+        )
+      ) {
+        this.eventContractDiagnostics.push({ ...diagnostic })
+      }
+    }
+    return resolved.events ? resolved.events.map((item) => ({ ...item })) : undefined
+  }
+
+  getEventContractDiagnostics(): ComponentContractDiagnostic[] {
+    return this.eventContractDiagnostics.map((item) => ({ ...item }))
   }
 
   getPluginActions(rendererName: string): RendererPluginAction[] | undefined {

@@ -1,6 +1,6 @@
 import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
-import { ACTION_EVENTS } from '@maxid-open/vamis/contracts'
-import { registerActionEventLocales } from './event-locale'
+import { getComponentContract, type ComponentContractDiagnostic, type ComponentEventContract } from '@maxid-open/vamis/contracts'
+import { registerComponentContractLocales } from './event-locale'
 import type { RendererPluginAction, RendererPluginEvent } from './plugin'
 
 export interface EditorEventOption {
@@ -94,7 +94,11 @@ const GENERIC_EVENTS: EditorEventOption[] = [
   { name: 'mouseleave', label: '鼠标移出', description: '鼠标移出时触发' },
 ]
 
-const buttonEditorEvents: EditorEventOption[] = editorEventOptionsFromPlugin(ACTION_EVENTS)
+const LEGACY_SUBMIT_EVENTS: EditorEventOption[] = [
+  { name: 'click', label: 'Action.event.click', description: 'Action.event.click.description', defaultShow: true },
+  { name: 'mouseenter', label: 'Action.event.mouseenter', description: 'Action.event.mouseenter.description' },
+  { name: 'mouseleave', label: 'Action.event.mouseleave', description: 'Action.event.mouseleave.description' },
+]
 
 const defaultEventTranslate: TranslateFn = (str, data) => makeTranslator()(str, data)
 
@@ -105,9 +109,7 @@ function translateEventOption(item: EditorEventOption, translate: TranslateFn): 
 }
 
 const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
-  button: buttonEditorEvents,
-  action: buttonEditorEvents,
-  submit: buttonEditorEvents,
+  submit: LEGACY_SUBMIT_EVENTS,
   'input-text': INPUT_TEXT_EVENTS,
   form: FORM_EVENTS,
   crud: CRUD_EVENTS,
@@ -120,7 +122,6 @@ const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
   ...FORM_EVENTS,
   ...CRUD_EVENTS,
   ...PAGE_EVENTS,
-  ...buttonEditorEvents,
   { name: 'enter', label: '回车', description: '输入框按下回车时触发' },
   { name: 'clear', label: '清空', description: '清空输入内容时触发' },
   { name: 'itemClick', label: '行点击', description: '点击表格行时触发' },
@@ -145,8 +146,6 @@ function toRendererPluginEvents(options: EditorEventOption[]): RendererPluginEve
 }
 
 export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {
-  button: ACTION_EVENTS.map((event) => ({ ...event })),
-  action: ACTION_EVENTS.map((event) => ({ ...event })),
   'input-text': toRendererPluginEvents(INPUT_TEXT_EVENTS),
   form: toRendererPluginEvents(FORM_EVENTS),
   crud: toRendererPluginEvents(CRUD_EVENTS),
@@ -428,11 +427,116 @@ export function editorEventOptionsFromPlugin(
   })
 }
 
+export type HostEventSource = RendererPluginEvent[] | ((schema: SchemaObject) => RendererPluginEvent[])
+
+export interface ResolveEditorEventsOptions {
+  type: string
+  schema?: SchemaObject
+  getHostEvents?: (type: string) => HostEventSource | undefined
+  legacyPluginEvents?: RendererPluginEvent[]
+  includeGeneric?: boolean
+}
+
+export interface ResolvedEditorEvents {
+  source: 'host' | 'contract' | 'unsupported' | 'legacy' | 'generic' | 'none'
+  canonicalType?: string
+  events?: RendererPluginEvent[]
+  diagnostics: ComponentContractDiagnostic[]
+}
+
+const builtinEventDefaultSources = new WeakSet<RendererPluginEvent[]>()
+
+export function markBuiltinPluginEvents(events: RendererPluginEvent[]): RendererPluginEvent[] {
+  builtinEventDefaultSources.add(events)
+  return events
+}
+
+export function isBuiltinPluginEventDefaults(value: unknown): value is RendererPluginEvent[] {
+  return Array.isArray(value) && builtinEventDefaultSources.has(value)
+}
+
+function clonePluginEvents(events: readonly RendererPluginEvent[]): RendererPluginEvent[] {
+  return events.map((event) => {
+    const item: RendererPluginEvent = { ...event }
+    if (Array.isArray(event.dataSchema)) {
+      item.dataSchema = JSON.parse(JSON.stringify(event.dataSchema)) as unknown[]
+    }
+    return item
+  })
+}
+
+function pluginEventsFromContract(events: readonly ComponentEventContract[]): RendererPluginEvent[] {
+  return events.map((event) => {
+    const item: RendererPluginEvent = { eventName: event.eventName, eventLabel: event.eventLabel }
+    if (event.description !== undefined) item.description = event.description
+    if (event.defaultShow !== undefined) item.defaultShow = event.defaultShow
+    if (event.strongDesc !== undefined) item.strongDesc = event.strongDesc
+    if (event.dataSchema !== undefined) {
+      item.dataSchema = JSON.parse(JSON.stringify(event.dataSchema)) as unknown[]
+    }
+    return item
+  })
+}
+
+export function resolveEditorEvents(options: ResolveEditorEventsOptions): ResolvedEditorEvents {
+  const key = String(options.type || '').toLowerCase()
+  const takeHost = (source: HostEventSource | undefined): RendererPluginEvent[] | undefined => {
+    if (source === undefined) return undefined
+    const list = typeof source === 'function' ? source(options.schema || { type: options.type }) : source
+    return Array.isArray(list) ? clonePluginEvents(list) : undefined
+  }
+
+  const requestedHost = takeHost(options.getHostEvents?.(options.type))
+  if (requestedHost !== undefined) {
+    return { source: 'host', events: requestedHost, diagnostics: [] }
+  }
+
+  const lookup = getComponentContract(key)
+  if (key === 'button' || key === 'action') {
+    const canonicalType = (lookup.status === 'absent' ? undefined : lookup.canonicalType) || 'action'
+    if (canonicalType.toLowerCase() !== key) {
+      const canonicalHost = takeHost(options.getHostEvents?.(canonicalType))
+      if (canonicalHost !== undefined) {
+        return { source: 'host', canonicalType, events: canonicalHost, diagnostics: [] }
+      }
+    }
+  }
+  if (lookup.status === 'unsupported') {
+    return {
+      source: 'unsupported',
+      canonicalType: lookup.canonicalType,
+      events: [],
+      diagnostics: lookup.diagnostics,
+    }
+  }
+  if (lookup.status === 'found') {
+    registerComponentContractLocales(lookup.canonicalType)
+    if ((key === 'button' || key === 'action') && Array.isArray(lookup.contract.events)) {
+      return {
+        source: 'contract',
+        canonicalType: lookup.canonicalType,
+        events: pluginEventsFromContract(lookup.contract.events),
+        diagnostics: [],
+      }
+    }
+  }
+
+  if (Array.isArray(options.legacyPluginEvents)) {
+    return { source: 'legacy', events: clonePluginEvents(options.legacyPluginEvents), diagnostics: [] }
+  }
+  const legacy = TYPE_EVENTS[key]
+  if (legacy) {
+    return { source: 'legacy', events: toRendererPluginEvents(legacy), diagnostics: [] }
+  }
+  if (options.includeGeneric) {
+    return { source: 'generic', events: toRendererPluginEvents(GENERIC_EVENTS), diagnostics: [] }
+  }
+  return { source: 'none', diagnostics: [] }
+}
+
 export function eventsForType(type?: string, translate: TranslateFn = defaultEventTranslate): EditorEventOption[] {
-  registerActionEventLocales()
-  const key = String(type || '').toLowerCase()
-  const found = TYPE_EVENTS[key] ?? GENERIC_EVENTS
-  return found.map((item) => translateEventOption(item, translate))
+  const resolved = resolveEditorEvents({ type: String(type || ''), includeGeneric: true })
+  return editorEventOptionsFromPlugin(resolved.events ?? [], translate)
 }
 
 export function eventOptionFor(
@@ -440,7 +544,6 @@ export function eventOptionFor(
   type?: string,
   translate: TranslateFn = defaultEventTranslate,
 ): EditorEventOption {
-  registerActionEventLocales()
   const localized = eventsForType(type, translate).find((item) => item.name === name)
   if (localized) return localized
   const found = EVENT_LOOKUP.get(name)

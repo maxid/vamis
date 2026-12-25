@@ -44,7 +44,7 @@ import { PALETTE_MIME, TREE_MIME, matchesPaletteKeyword, matchesPaletteScope } f
 import SchemaTreeNav from './SchemaTreeNav.vue'
 import GlobalVariablesPanel from './GlobalVariablesPanel.vue'
 import SchemaControls from './SchemaControls.vue'
-import { panelTabTitlesForBody } from './panels'
+import { panelTabDescriptorsForBody } from './panels'
 import { unwrapEventPanelNodes } from './event-actions'
 import EditorSourcePanel from './EditorSourcePanel.vue'
 import EditorFrame from './EditorFrame.vue'
@@ -149,7 +149,7 @@ const handledKeyEvents = new WeakSet<KeyboardEvent>()
 
 const paletteScope = ref<'base' | 'custom'>('base')
 const collapsedPaletteGroups = ref<Record<string, boolean>>({})
-const rightTab = ref<string>('属性')
+const rightTab = ref<string>('properties')
 const outlineTab = ref<'outline' | 'dialogs'>('outline')
 const outlineSearch = ref('')
 const selectedRegionNodePath = ref('')
@@ -464,11 +464,16 @@ watch(
   },
   { immediate: true },
 )
-const panelTabTitles = computed<string[]>(() => panelTabTitlesForBody(currentPanel.value?.body))
+const panelTabs = computed(() => panelTabDescriptorsForBody(currentPanel.value?.body))
+const activePanelTabTitle = computed(
+  () => panelTabs.value.find((tab) => tab.id === rightTab.value)?.title || rightTab.value,
+)
 watch(
-  [() => selected.value?.id, () => panelTabTitles.value.join('|')],
+  [() => selected.value?.id, () => panelTabs.value.map((tab) => tab.id).join('|')],
   () => {
-    if (!panelTabTitles.value.includes(rightTab.value)) rightTab.value = panelTabTitles.value[0] || '属性'
+    if (!panelTabs.value.some((tab) => tab.id === rightTab.value)) {
+      rightTab.value = panelTabs.value[0]?.id || 'properties'
+    }
   },
   { immediate: true },
 )
@@ -478,18 +483,16 @@ const currentPanelBody = computed(() => {
   const nodes = Array.isArray(body) ? body : [body]
   for (const node of nodes) {
     if (!node || typeof node !== 'object' || node.type !== 'tabs') continue
-    const tabs = Array.isArray(node.tabs) ? node.tabs : []
-    const tab = tabs.find(
-      (item) => item && typeof item === 'object' && item.title === rightTab.value,
-    )
+    const match = panelTabDescriptorsForBody([node]).find((tab) => tab.id === rightTab.value)
+    const tab = match?.tab
     if (tab && typeof tab === 'object') {
-      const body = unwrapEventPanelNodes(tab.body || [])
+      const body = unwrapEventPanelNodes((Array.isArray(tab.body) ? tab.body : []) as SchemaObject[])
       return props.readonly
         ? body.map((node) => (node.type === 'event-editor' ? { ...node, disabled: true } : node))
         : body
     }
   }
-  return rightTab.value === '属性' ? nodes : []
+  return rightTab.value === (panelTabs.value[0]?.id ?? 'properties') ? nodes : []
 })
 const panelComponent = computed(() => {
   const panel = currentPanel.value
@@ -2123,16 +2126,16 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
       <aside v-if="!isPreview && !mini && !rightPanelCollapsed" class="vamis-editor-right-panel relative flex shrink-0 flex-col border-l bg-card" :style="{ width: `${rightPanelWidth}px` }">
         <div
           class="grid h-11 shrink-0 grid-cols-3 border-b text-sm"
-          :style="{ gridTemplateColumns: 'repeat(' + panelTabTitles.length + ', minmax(0, 1fr))' }"
+          :style="{ gridTemplateColumns: 'repeat(' + panelTabs.length + ', minmax(0, 1fr))' }"
         >
           <button
-            v-for="tab in panelTabTitles"
-            :key="tab"
+            v-for="tab in panelTabs"
+            :key="tab.id"
             type="button"
             class="border-b-2"
-            :class="rightTab === tab ? 'border-primary text-primary' : 'border-transparent'"
-            @click="rightTab = tab"
-          >{{ tab }}</button>
+            :class="rightTab === tab.id ? 'border-primary text-primary' : 'border-transparent'"
+            @click="rightTab = tab.id"
+          >{{ tab.title }}</button>
         </div>
         <div v-if="panels.length > 1" class="flex shrink-0 gap-1 border-b px-3 py-2">
           <Button
@@ -2145,7 +2148,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </div>
         <ScrollArea class="min-h-0 flex-1">
           <div v-if="selected" class="vamis-editor-right-panel-content">
-            <component :is="panelComponent" v-if="panelComponent && rightTab === (panelTabTitles[0] || '属性')" />
+            <component :is="panelComponent" v-if="panelComponent && rightTab === (panelTabs[0]?.id || 'properties')" />
             <SchemaControls
               v-else-if="currentPanelBody.length"
               :nodes="currentPanelBody"
@@ -2153,7 +2156,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
               :readonly="readonly"
               @patch="patchPanel"
             />
-            <p v-else class="px-4 py-8 text-center text-xs text-muted-foreground">当前组件暂无{{ rightTab }}配置。</p>
+            <p v-else class="px-4 py-8 text-center text-xs text-muted-foreground">当前组件暂无{{ activePanelTabTitle }}配置。</p>
           </div>
         </ScrollArea>
         <div
