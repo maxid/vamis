@@ -36,6 +36,7 @@ const GLOBAL_SPECS = [
   '2026-12-24-rtl-support-verify.md',
   '2026-12-25-vamis-component-contract-single-source.md',
   '2026-12-26-vamis-ai-frontend-authoring-design.md',
+  '2026-12-26-vamis-pro-design.md',
 ]
 
 const COMPONENT_CATEGORIES = new Set([

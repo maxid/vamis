@@ -130,6 +130,18 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@26.6.5)(happy-dom@20.14.6)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.1)
 
+  packages/vamis-pro:
+    devDependencies:
+      '@maxid-open/vamis-core':
+        specifier: workspace:*
+        version: link:../vamis-core
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@26.6.5)(happy-dom@20.14.6)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.1)
+
   packages/vamis-sdk:
     dependencies:
       '@maxid-open/vamis':
@@ -154,6 +166,9 @@ importers:
         specifier: ^2.8.1
         version: 2.9.1
     devDependencies:
+      '@maxid-open/vamis-pro':
+        specifier: workspace:*
+        version: link:../vamis-pro
       '@tailwindcss/vite':
         specifier: ^4.1.14
         version: 4.3.3(vite@7.3.7(@types/node@26.6.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.1))

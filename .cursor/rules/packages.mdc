@@ -18,6 +18,7 @@ alwaysApply: true
 - `@maxid-open/vamis-formula`、`@maxid-open/vamis-ui`：不依赖任何 workspace 包
 - `@maxid-open/vamis-core`：只依赖 `@maxid-open/vamis-formula`
 - `@maxid-open/vamis`：只依赖 core / ui / formula
+- `@maxid-open/vamis-pro`：私有生成模块，`src` 仅从 core 导入类型。布局、业务模式和模板输出普通 Schema，不注册渲染器；SDK 仅在测试中使用 Pro。
 - 运行时代码禁止跨包相对路径 import（`../../vamis-ui/src/...`），走包名。Tailwind `@source`、文档 glob、单测读源码不算
 
 ## 东西放哪

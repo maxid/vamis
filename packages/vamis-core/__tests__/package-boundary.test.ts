@@ -79,6 +79,15 @@ describe('package boundaries', () => {
     expectOnly('vamis', '@maxid-open/vamis', ['@maxid-open/vamis-core', '@maxid-open/vamis-ui', '@maxid-open/vamis-formula'])
   })
 
+  it('keeps Pro generation out of the runtime and SDK', () => {
+    expectOnly('vamis-pro', '@maxid-open/vamis-pro', ['@maxid-open/vamis-core'])
+    expect(workspaceImports('vamis-sdk').has('@maxid-open/vamis-pro')).toBe(false)
+    for (const file of sourceFiles(join(packagesDir, 'vamis-pro/src'))) {
+      const source = readFileSync(file, 'utf8').replace(/import type\s*\{[^}]*\}\s*from\s*['"]@maxid-open\/vamis-core['"]/g, '')
+      expect(source, file).not.toContain('@maxid-open/vamis-core')
+    }
+  })
+
   it('@maxid-open/vamis-ui does not ship shadcn recipes that Amis types replace', () => {
     const index = readFileSync(join(packagesDir, 'vamis-ui/src/index.ts'), 'utf8')
     const pkg = readFileSync(join(packagesDir, 'vamis-ui/package.json'), 'utf8')
