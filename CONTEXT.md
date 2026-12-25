@@ -65,7 +65,7 @@ flowchart LR
 | **占位 / 精简** | 占位：明确未接入；精简：能绑值渲染但缺真实能力（`editor` Monaco 编辑器、地图、Office 预览等） |
 | **JS SDK** | 任意 HTML 用 `vamis.embed` 挂运行时（对齐 Amis `amis.embed`）。规格见 [JS SDK](docs/superpowers/specs/2026-10-21-vamis-js-sdk.md)；P0 已落地 |
 
-## 当前进度（2026-12-25）
+## 当前进度（2026-12-26）
 
 回写时更新日期，并同步组件 TODO 汇总行、同步状态里的覆盖数字（若 type 有增减）。
 
@@ -84,7 +84,7 @@ flowchart LR
 
 **最近交付**
 
-- **组件契约单一真源设计规格（2026-12-25，实验分支 `experiment/component-contract`）**：新增[设计规格](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)，以 CC-D1–D10 固定组件能力契约与业务 Schema 两类真源、`vamis-editor → vamis → vamis-core` 依赖方向、无副作用 contracts 出口、宿主覆盖与 locale 回退，并给出属性/样式/事件同步流程、CC-01–CC-07 阶段计划及逐行为 TDD 验收矩阵；已从编辑器与 i18n 长期设计文档互链，下一刀按 CC-04 先做 Button `label` 属性切片，本轮仅改文档。
+- **组件契约方案复核（2026-12-26，实验分支 `experiment/component-contract`）**：完善[设计规格](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)，明确组件升级重构建时 editor 自动适配的边界、旧 Schema 保真和组件运行时 / 面板 i18n 的双版本验收；仅改文档，现有 editor 366 项及 SDK 定向 13 项通过。
 - **Button 事件契约 i18n 垂直切片（2026-12-25，实验分支 `experiment/component-contract`）**：契约 `Action.meta.ts` 的 `eventLabel`/`description`/`dataSchema` 标题改为稳定翻译键（`Action.event.click`、`Action.event.click.description`、`Action.event.data.context`、`Action.event.data.nativeEvent` 等），`eventName`/`ACTION_EVENT` 与 `onEvent` 键保持 `click`/`mouseenter`/`mouseleave` 不变；同置纯语言包/纯解析 `Action.locale.ts`（`ACTION_EVENT_LOCALES` zh-CN/en-US、`localizeActionEvents`）经无副作用 `@maxid-open/vamis/contracts` 导出，编辑器经 `extendLocale(..., false)` 首次显式注册且不覆盖宿主预置翻译，宿主后续 `registerLocale`/`extendLocale` 覆盖与 core 回退链生效；`VamisEditor` 以轻量 `EditorEventTranslateKey` 提供 computed `makeTranslator(vamisEnv.locale ?? amisEnv.locale)`（独立 `EventEditorRenderer` 路径亦尊重注入 env 的 locale/translate），语言响应式切换不重建 Manager、不改 Schema，Manager 元数据仍存键；严格 TDD 新增 10 条测试（含宿主覆盖/回退/普通自定义字符串与未迁移 `input-text`/`form`/`crud`/`page` 中文基线回归），editor **366/366**、SDK Button/i18n 定向 **21/21**、根 `pnpm test` **2949/2949**、`pnpm typecheck` **0**；未改 exports/Vite 配置（contracts 子路径 esbuild 纯打包实测约 3.0KB 不拉 `.vue`），属性/样式仍未迁移。
 - **实验分支 Button 事件契约单一真源切片（2026-12-25，`experiment/component-contract`）**：组件旁契约 `packages/vamis/src/renderers/Action.meta.ts` 经公共子路径 `@maxid-open/vamis/contracts`（纯重导出，esbuild tree-shake 实测约 686B，不引入运行时 SFC 或编辑器代码）导出 `ACTION_EVENTS` / `ACTION_EVENT` / `ActionEventName` / `ActionEventContext`；运行时 `Action.vue` 以契约标识与类型驱动 `click`/`mouseenter`/`mouseleave` 的 `runOnEvent`，编辑器内建 `button` 与 `action` 插件 `events` 及 `eventsForType` 的 `button`/`action`/`submit` 回退均从同一契约派生（`event-actions.ts` 不再保留独立 `BUTTON_EVENTS`），宿主显式 `events`/`pluginEvents` 覆盖与 `input-text`/`form`/`crud`/`page`/`reset`/通用回退保持基线；严格 TDD 3 个垂直切片各 RED→GREEN 新增 3 条测试（含真实 Button 交互派发契约事件并执行 `onEvent` 及 `context.nativeEvent` 数据契约核对），`vamis-editor` **356/356**、SDK Button 定向 **15/15**、根 `pnpm test` **2939/2939**、`pnpm typecheck` **0**、`pnpm build` 通过；本刀仅为实验分支 Button 事件切片，属性和样式及其他组件契约尚未迁移。
 
@@ -897,7 +897,7 @@ flowchart LR
 
 ## 后续计划
 
-- **组件契约后续切片（实验分支）**：Button/Action 事件契约单一真源及事件 i18n 已在 `experiment/component-contract` 交付待评审；后续编码先读[单一真源设计规格](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)，下一刀按 CC-04 以 Button `label` 做首个属性 TDD 垂直切片，验证中英文显示、Schema 写回、画布变化与撤销重做，再逐组迁移枚举/默认值、复杂属性和样式，保持宿主插件覆盖与 `typecheck` 0。
+- **组件契约后续切片（实验分支）**：先按[规格 CC-04a 与 §12.1](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)用 Action 两版事件夹具验证同一 editor 的契约发现、宿主覆盖与升级适配，再推进稳定分组 ID、`block` / `label` 属性和独立运行时 i18n。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。
 - **Custom 余项**：本批 `onMount` / `onUpdate` / `onUnmount`、html 直通与表单写值已交付待验收（t-mxukqn2y-ca1d19，90%）；余 Amis React 专用 `props.render` / `renderChild`（不在文档契约）、全局 Tailwind preflight / 深色 token 对裸 HTML 原生控件的影响；字符串函数体保持 `env.trusted` 门，不回归无条件 `new Function`。证据与差异见 [Custom 验证规格](docs/superpowers/specs/component/functional/2026-12-24-custom-dual-site-verify.md)。
 - **示例冒烟边界**：Playground YAML 挂载冒烟已交付待验收（t-mxukonkp-9g3v5z）；当前覆盖 15 个 YAML 的无未知类型占位 + 关键文案，未覆盖 `vamis-form.json`、交互与视觉；后续按需扩到 JSON 示例与按需内容（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。

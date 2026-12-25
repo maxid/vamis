@@ -1,9 +1,9 @@
 # 组件契约单一真源设计：运行时、编辑器与 i18n 同步
 
 - 日期：2026-12-25
-- 状态：**实验进行中**；Button/Action 事件契约与事件 i18n 已落地，属性、样式、专有动作和其他组件尚未迁移
+- 状态：**有条件可行，实验进行中**；Button/Action 事件契约与事件 i18n 已落地。下述版本适配、通用解析器、属性/样式、运行时组件语言包联动与升级门禁均为待实施设计
 - 实验分支：`experiment/component-contract`
-- 保留基线：`main@5ebc159a`（编辑器插件事件/动作元数据协议）
+- 分叉基线：`5ebc159a`（编辑器插件事件/动作元数据协议，固定提交，不指代当前 `main`）
 - 已交付实验提交：`5faca834`（Button 事件契约）、`ca4e8533`（Button 事件契约 i18n）
 - 适用范围：组件能力元数据、编辑器右侧面板、运行时事件、组件语言包
 - 关联文档：[编辑器设计](../../design/extend/editor.md)、[国际化设计](../../design/extend/i18n.md)、[编辑器面板验证规格](2026-12-23-editor-panels-events-iframe-verify.md)
@@ -17,7 +17,30 @@
 1. **业务 Schema 是页面状态真源**：面板修改、撤销重做、源码编辑和画布预览都读写 Schema。
 2. **组件契约是组件能力真源**：组件有哪些属性、样式区域、事件和专有动作，由组件旁契约声明；运行时和编辑器不得各自维护互相漂移的清单。
 
-新增组件能力时，先修改组件契约和运行时实现，编辑器通过契约获得配置能力；面板是否出现该能力，再由运行时消费测试证明，不能只验证 JSON 写回。
+**自动适配的判据**：保持 editor 生产源码不变，只升级同一份组件实现、契约和语言资源并重新构建，已支持的能力能在真实面板中出现、编辑和撤销，且被当前画布及 SDK 消费。只改 Vue 代码而不声明契约，或只让面板多写一个 JSON 键，都不算适配。
+
+**组件 i18n 的判据**：同一组件在编辑器、画布、独立 Vue 应用和 SDK 中使用同一套语言选择与回退规则。面板字段名、运行时内置提示和用户填写的业务值是三类不同的文本；切换语言不能把界面翻译写进页面。
+
+### 0.1 可行性依据与现存缺口
+
+本次以 `bdcd3c17` 的实际链路为准：
+
+- **能复用**：`Action.vue` 已按 `ACTION_EVENT` 派发；`Action.meta.ts`、`Action.locale.ts` 通过纯 `contracts` 出口供 editor 使用。`plugin-events.test.ts` 与 SDK 的 `button-events-contract-ui.test.ts` 分别覆盖菜单和真实派发。这证明一个组件的事件清单能共享，尚未证明版本升级。
+- **还不能自动发现**：`event-actions.ts` 手工填充 `TYPE_EVENTS` 与 `BUILTIN_PLUGIN_EVENTS`；`builtins.ts` 为物料和仅面板插件分别复制清单。`buildButtonPanel()` 仍手写字段、枚举和布局。若仅把 `text('label', '按钮文案')` 换成 `text(meta.label.name, …)`，下一个新增字段依然不会出现。
+- **还不能整体切换语言**：`withCommonPropertyGroups()`、`collectTopLevelFields()` 根据中文标题 `属性` / `基本` 分流；`panels.ts` 在模块初始化时生成 `typeProps`，内建插件也提前构造 `panelBody`。先翻译再匹配会丢分组，先翻译再缓存会冻结语言。`VamisEditor.vue` 的事件翻译注入和独立事件面板对宿主 `translate` 的处理也不同。
+- **事件 i18n 不是运行时 i18n**：`event-locale.ts` 由编辑器触发，独立渲染不经过它。`Action.vue` 两处异常兜底仍写死「操作失败」。反过来，core 已实现 locale、插值、业务 Schema 本地化与 SDK 更新，不应重建这些机制。
+
+### 0.2 版本承诺
+
+本仓按 `pnpm version:check` 固定版本发布，editor 以 `workspace:*` 引用 vamis，`./contracts` 是静态模块。第一阶段只支持**同一构建里的适配**：使用同一份 vamis 实现与契约，同一份 core 注册表；升级依赖后重新构建、重新加载。已发布的旧 JS 不会感知磁盘上的新包。若宿主独立部署编辑器与远端运行时，必须另行设计运行时能力握手和资源加载；本期不通过读取本地包版本猜远端能力。
+
+区分三个概念：
+
+1. **发布版本**标识一组 workspace 产物，供定位问题，不在 editor 写 `if (version >= …)` 分支。
+2. **契约协议 `protocol: 1`** 定义消费者读懂的结构和语义。可忽略的附加信息向后兼容；改变必需字段语义或编码时升级协议。未知协议不猜测、不冒充未迁移组件。
+3. **业务 Schema 兼容性**由真实字段、事件名、枚举值和缺省行为决定。协议相同也可能发生破坏性变更。不要把包版本、协议号或翻译后的默认值写入用户页面，更不修改 `lcdp.ir/v1`。
+
+新增已支持类型的可编辑属性、可选枚举值、已开放事件页中的事件和翻译资源，目标是 editor 零源码改动。新交互控件、复杂联动、新样式挂载方式、破坏性改名与默认行为变化必须显式适配；不能自动推断。详见 §7、§9。
 
 ## 1. 背景与问题
 
@@ -70,6 +93,9 @@ Vamis 基线已把事件/动作元数据接入编辑器插件协议，但内建�
 | CC-D8 | 别名共享规范契约 | `button`/`action` 等别名不得复制事件清单；场景差异用 overlay 表达 |
 | CC-D9 | 面板存在不等于能力完成 | 必须由真实运行时行为或计算样式验收 |
 | CC-D10 | 逐组件、逐能力迁移 | 每次 RED → GREEN 只实现当前行为，GREEN 后再去重 |
+| CC-D11 | 以同构建的组件契约驱动升级 | editor 只识别协议和能力语义，不按组件版本维护清单 |
+| CC-D12 | 先按稳定 ID 组装，最后按实例翻译 | 标题、描述、选项文案不参与匹配、缓存身份或持久化 |
+| CC-D13 | 未知能力保留数据，限制编辑 | 不把未知协议当 legacy；禁止静默改值、补默认或删除旧配置 |
 
 ## 4. 目标架构
 
@@ -102,10 +128,17 @@ flowchart LR
 依赖规则：
 
 - 运行时组件可以同目录导入契约常量与类型。
-- 编辑器通过公共 `contracts` 子路径读取内建契约。
+- 编辑器通过公共 `contracts` 子路径按 type 查询内建契约；不逐组件导入 `ACTION_EVENTS` 等专属常量。已有命名导出保持兼容。
 - 契约可以使用 `import type` 引用 core 类型；运行时值依赖应保持最小。
 - 契约不得导入 `.vue`、editor 插件、编辑器控件或 DOM API。
-- 语言包注册由消费方显式执行；内建默认语言包不得覆盖宿主预置翻译。
+- 语言包注册由消费方显式执行；内建默认语言包不得覆盖宿主预置翻译。运行时不通过 editor 或全量 `contracts` 索引注册资源。
+
+### 4.1 契约发现与运行时一致性（拟新增）
+
+- `packages/vamis/src/contracts.ts` 暴露纯查询 `getComponentContract(type)` 和按规范类型取得资源的纯查询。索引只收同置元数据和语言资源，不 import `register.ts`、`renderer-loaders`、SFC 或带注册副作用的入口。首批在 vamis 包内显式收录规范契约；给已有契约加字段不改索引。索引收录不是新增物料、默认 scaffold 或自动生成专用布局。
+- 规范类型及别名沿用 `register.ts` / `extras` → `renderer-defs.ts` 已生成的 `RENDERER_DEFS`，不在 `*.meta.ts` 另写 `aliases`。对静态 type/alias 建索引；同名冲突、孤立契约在测试中失败。依赖 `test`、权重或宿主重注册的动态匹配，以实际 renderer 和插件声明为准，不能仅凭近似名称套用内建契约。
+- 返回原请求类型与规范契约，分别用于精确覆盖与共享能力。`button`、`submit`、`reset` 在运行时都指向 `action`，**不等于**都应展示相同面板。保留 `button` / `action` 的内建事件、`submit` 的类型回退和 `reset` 的通用回退作为迁移基线；扩展到新场景需显式开放并有测试，不改写 Schema 的 `type`。
+- 解析结果须区分 `found`、`absent`、`unsupported`。发布构建中缺少 `./contracts` 导出是依赖错误，静态导入失败不能靠运行时回退处理。`unsupported` 仅针对已加载但不理解的数据。新协议、新控件或声明失配给出含 type、能力路径、原因的诊断；不使其他组件失效。
 
 ## 5. 文件与命名约定
 
@@ -137,27 +170,30 @@ packages/vamis-editor/src/EventEditorRenderer.vue
 
 ```ts
 export interface ComponentContract {
-  type: string
-  aliases?: readonly string[]
-  properties?: Readonly<Record<string, ComponentPropertyContract>>
-  styles?: Readonly<Record<string, ComponentStyleContract>>
+  readonly protocol: 1
+  readonly type: string // 规范 type，索引从此字段取键
+  properties?: readonly ComponentPropertyContract[]
+  styles?: readonly ComponentStyleContract[]
   events?: readonly ComponentEventContract[]
   actions?: readonly ComponentActionContract[]
 }
 
+type Scalar = string | number | boolean | null
+
 export interface ComponentPropertyContract {
   name: string
-  label: string
-  description?: string
+  labelKey: string
+  descriptionKey?: string
   valueType: 'string' | 'number' | 'boolean' | 'object' | 'array' | 'schema'
-  control: string
-  defaultValue?: unknown
-  options?: readonly { label: string; value: unknown }[]
+  accepts?: readonly Scalar[] // 额外合法哨兵值，例如 label: false
+  edit: 'auto' | 'custom' | 'readonly'
+  defaultValue?: Scalar // 仅无条件常量，缺省不代表空串
+  options?: readonly { labelKey: string; value: Scalar }[]
 }
 
 export interface ComponentStyleContract {
   className: string
-  label: string
+  labelKey: string
   states?: readonly ('default' | 'hover' | 'active' | 'focused' | 'disabled')[]
   capabilities?: readonly (
     | 'font'
@@ -168,21 +204,21 @@ export interface ComponentStyleContract {
     | 'margin'
     | 'shadow'
   )[]
-  selectors?: readonly { label: string; selector: string; isRoot?: boolean }[]
+  selectors?: readonly { labelKey: string; selector: string; isRoot?: boolean }[]
 }
 
 export interface ComponentEventContract {
   eventName: string
-  eventLabel: string
+  eventLabel: string // 保持现有事件 API；内建契约存 key
   description?: string
   defaultShow?: boolean
   strongDesc?: string
-  dataSchema?: unknown[]
+  dataSchema?: readonly Record<string, unknown>[]
 }
 
 export interface ComponentActionContract {
   actionType: string
-  actionLabel: string
+  actionLabel: string // 内建契约存 key
   description?: string
 }
 ```
@@ -191,11 +227,22 @@ export interface ComponentActionContract {
 
 属性契约声明运行时真实消费的 Schema 字段及其编辑器表示：
 
-- `name` 是真实 Schema 路径，不另造 `feat`、`dsType` 等持久化假键。
-- `control` 使用编辑器可解析的控件标识；具体控件实现仍在 editor。
-- 默认值、枚举和选项由运行时与面板共享，避免两边各写一份。
+- `name` 是唯一的真实 Schema 路径，不再同时维护 `Record` 的外层键。属性、样式区、事件、专有动作分别按 `name`、`className`、`eventName`、`actionType` 去重。数组顺序只决定默认展示顺序，不作为身份。
+- 契约给出值域与是否允许自动编辑，不暴露 `input-text` 等 editor 控件名。首版 `auto` 只处理已有适配器的顶层标量与同类型选项；`custom` 需要专用编辑器，`readonly` 只读。路径、复合值、表达式或哨兵值不能无损处理时，保留原值并提示，不把对象转字符串。不能用默认文本框兜底任意新类型。
+- 运行时已经在 core 或 UI 纯函数里定义的计算规则不反向依赖 vamis。可共享常量在原所有者处定义并单向引用；涉及条件的缺省值仍由运行时计算，用行为测试约束。`defaultValue` 仅在原值为 `undefined` 时作为面板提示，不能在打开、切语言、保存其他字段时写回；显式 `false`、`0`、`''`、`null` 不能被覆盖。恢复缺省应删除该字段而非写入当前默认值。
 - 面板内部状态使用 `__editor*` 前缀，并在写回前清理。
 - 复杂显隐、所在 Dialog/Drawer 等路径条件和跨字段布局可以留在插件，不强行塞入通用契约。
+
+以 Button 两个属性验证边界：
+
+```ts
+const properties = [
+  { name: 'label', labelKey: 'Action.property.label', valueType: 'string', accepts: [false], edit: 'auto' },
+  { name: 'block', labelKey: 'Action.property.block', valueType: 'boolean', defaultValue: false, edit: 'auto' },
+] as const satisfies readonly ComponentPropertyContract[]
+```
+
+`actionLabel()` 对未设置的 `label` 可回退 `title`，而 `false`、空串显式隐藏；字符串可以是模板。面板只编辑原始表达式，不能把求值结果或回退标题填回 `label`。`actionLevel()` 存在 `primary` 回退，`size` 还受纯图标状态影响，不能照抄下拉首项作为运行时默认。
 
 ### 6.2 样式契约
 
@@ -224,13 +271,21 @@ export interface ComponentActionContract {
   → 迁移期 legacy 回退
 ```
 
-约束：
+### 7.1 一条解析链，按能力覆盖
 
-1. 宿主覆盖按完整能力声明处理，不与内建列表隐式拼接，避免重复事件。
-2. 未迁移组件继续走 legacy 回退，迁移过程中保持现有 UI 和 `onEvent` 行为。
-3. `EditorManager` 保存原始元数据和翻译键，不保存某一语言下的解析结果。
-4. `panelBodyCreator(context)` 继续负责场景布局和动态条件。
-5. 面板写回仍走 `SchemaControls` / `ValueHost` / `manager.updateField` 或 `panelChangeValue`，保持撤销重做。
+1. 先保留请求 type，查找该类型宿主显式声明，再查允许继承的规范类型宿主声明；最后才取内建契约与场景策略。沿用 Manager 注册顺序及动态 `events(schema)`，不要把 `builtins.ts` 预填的静态列表误判为宿主覆盖。宿主自定义整份面板时不强行追加自动字段。
+2. **未提供与显式空列表不同**：`undefined` 表示该能力未接管，可下探；`[]` 表示已接管但不提供该类能力，禁止拼接或回退。只覆盖事件不影响属性、样式和专有动作。专有动作与全局通用动作分开，不能因空列表隐藏通用动作。
+3. 迁移以能力为单位。事件列表一次迁完整；属性逐字段迁移时，保留未迁移的手写控件，已迁移的控件原位换成字段引用。已删除的契约项不能经旧表或 `GENERIC_EVENTS` 复活。历史 `EVENT_LOOKUP` 只可辅助显示旧配置，不能决定能否新增。
+4. `getPluginEvents`、独立 `eventsForType`、物料插件与仅面板插件共用同一个内建解析器，按调用上下文叠加宿主策略。`EditorManager` 与模块级缓存只保留原始契约、键和布局，不缓存翻译后的副本。不得共享可写的 `options`、`dataSchema` 等嵌套对象。
+
+### 7.2 让新增字段无需编辑面板代码
+
+布局只声明稳定槽位（如 `properties.basic`、`appearance.base`）、需要精确排布的字段引用、专用控件和显式排除项。对已启用契约的面板，按以下顺序生成：
+
+1. 用 `name` 放置显式引用，记录已消费字段。引用丢失、重名或与手写字段撞名在开发/CI 报错，线上跳过冲突编辑入口，不重复生成。专用布局可以调整顺序和控件，不能重写值域、默认值或事件清单。
+2. **收集剩余项**：未放置、未排除且适配器支持的 `auto` 字段按契约顺序进入属性页的“其他属性”组，空组不渲染。已支持的枚举更新来自 `options`，无需另维护白名单。`custom` 无适配器、未知语义或当前值不可表示时，给出只读提示与源码入口。新增样式区域/事件仅进入已开放的对应页，不自动给未迁移类型创建整套面板。
+3. 先用稳定页签/分组 ID 合并公共属性、校验和状态，再创建按实例翻译的展示副本。`withCommonPropertyGroups`、`collectTopLevelFields`、活动页签和分组展开状态均不得以翻译后的标题为键。旧 `panelBodyForType` / `fieldsForType` 无上下文调用保持兼容，不把 `typeProps` 初始化快照用作响应式展示源。
+4. 编辑仍走 `SchemaControls` / `ValueHost` / `manager.updateField` 或 `panelChangeValue`，只提交用户改动的路径；`pipeIn` / `pipeOut` 各执行一次。不能用面板模型整体重建业务 Schema。显隐、方向和语言变化都不产生历史记录，撤销/重做后按当前节点及 `state.version` 取值。
 
 ## 8. i18n 设计
 
@@ -245,22 +300,31 @@ Action.event.data.context
 Action.event.data.nativeEvent
 ```
 
-`Action.locale.ts` 同置提供 `zh-CN` 和 `en-US`。翻译键属于组件契约公共 API，应避免无兼容计划地改名。
+`Action.locale.ts` 同置提供 `zh-CN` 和 `en-US`。翻译键属于组件契约公共 API，应避免无兼容计划地改名。按文案的所有者划分：
+
+- **组件能力文案**：`Action.property.label`（按钮文案 / Button text）、`Action.option.level.primary`、`Action.style.*`、`Action.event.*`、`Action.action.*`。翻译描述、选项标签、样式区域、`strongDesc` 和事件数据结构的标题，不翻译 `value`、选择器、属性路径或示例数据。旧的 `eventLabel` 等字段通过适配器解析，不要求宿主重写插件。
+- **组件运行时内置文案**：如 `Action.runtime.failed`（操作失败 / Action failed）。在实际通知、渲染或校验时调用当前 `env.translate`，只替代内置兜底；已有 `Error.message`、用户 `confirmText` 等保留来源语义。已有 core 公共键继续复用，不在每个组件复制一份。
+- **编辑器公共文案**：页签“属性 / 外观 / 事件”、通用分组、操作按钮和兼容性诊断归 `Editor.*`，不随每个组件重复打包。组件名、专有字段和专有动作描述由对应契约提供。此切片不承诺翻译整个 editor 外壳。
+
+组件资源文件可分开导出运行时包和元数据包；`ACTION_EVENT_LOCALES` 作为兼容出口。新字段用明确的 `labelKey` / `descriptionKey`。旧插件字符串按原翻译器规则兼容，不对任意对象递归翻译所有 `title`，特别是 `default`、`examples`、参数模板及嵌套业务 Schema。
 
 ### 8.2 注册与回退
 
 - 契约和语言包导入本身不调用 `registerLocale`。
-- 编辑器首次需要内建文案时显式注册，使用 `extendLocale(name, pack, false)` 保留宿主预置值。
+- 编辑器解析该组件的面板或独立事件控件时，确保对应元数据资源已注册；独立 Vue / SDK / lazy 渲染器在组件首次使用内置文案前显式准备运行时资源（如组件 `setup` 中调用同一注册辅助）。不能依靠先打开事件页或导入 editor。lazy 入口只随当前组件加载运行时资源，不能引入全量面板语言包。
+- 两条路径都用 `extendLocale(name, pack, false)` 保留宿主预置值。按资源包身份和规范化 locale 去重，不再使用全局单个 `actionLocalesRegistered` 布尔值。注册与翻译分开，去重的是资源，不是某个实例的翻译结果。不同组件不能用同一键注册不同默认值。
 - 宿主后续 `registerLocale` / `extendLocale` 可以覆盖内建值。
 - 缺少翻译时沿用 core 回退链；普通中文字符串未注册为 key 时原样显示。
-- `vamisEnv.locale` 优先于 `amisEnv.locale`；语言变化通过 computed translator 驱动面板重算。
+- Editor 按 `vamisEnv.locale ?? amisEnv.locale ?? getDefaultLocale()` 选择语言，由 core 归一化。显式传入的宿主 `translate` 优先（同名按 vamisEnv 优先），否则由当前 locale 创建翻译器。独立控件尊重注入的 env；`VamisEditor` 需要将同一实例的选择传给面板和画布，不能只给事件页 `makeTranslator` 或把初始化时的默认中文函数当成显式覆盖。宿主自定义翻译器自行负责未命中回退。
+- 独立 Vue `VamisRoot` 沿用 `props.locale` / `env.locale` 及显式 `props.translate`；SDK 以现有 `embed` 的 `props.locale`、`updateProps({ locale })` 和 `updateSchema(schema, { locale })` 验收，不假定 SDK 已支持额外翻译器参数。两个实例切换语言互不影响，禁止用 `setDefaultLocale` 实现实例切换。全局注册表适用于共享资源，实例私有覆盖不能写入全局。
+- 契约的展示副本按当前语言与翻译器重新计算，不重建 Manager、重挂应用或丢失当前选择、未提交输入及历史。切语言测试覆盖已打开的页签、下拉、提示和运行时组件；不能只验证下一次打开时语言正确。
 - 仅调用 `extendLocale` 不会强制已挂载面板重算，这是 core 注册表当前边界；语言切换或后续解析读取最新值。
 
 ### 8.3 不翻译的内容
 
 - `type`、`rendererName`、属性名和样式类键。
 - `eventName`、`actionType` 和 `onEvent` 键。
-- 业务 Schema 值、事件 payload 和接口数据。
+- 业务 Schema 值、事件 payload 和接口数据。这里约束的是**契约翻译器**；业务主动配置的 `locale` 覆盖和 `replaceText` 仍由 core 在渲染副本上按原顺序处理，编辑器保留作者态原文。
 - 用户输入的自定义普通字符串。
 
 ## 9. 新增能力时如何同步
@@ -271,7 +335,7 @@ Action.event.data.nativeEvent
 2. 在运行时实现真实消费，必要时复用契约默认值或枚举。
 3. 编辑器从契约生成或补全字段，保留场景布局。
 4. 先写失败测试，再验证“修改面板 → Schema 写回 → 画布/运行时行为变化 → 撤销重做恢复”。
-5. 补齐 zh-CN；有英文主路径时同步补 en-US，缺翻译必须可回退。
+5. 迁入契约的键同步补齐 zh-CN 和 en-US，其他语言和运行时缺键仍须可回退。
 
 ### 9.2 新增样式区域或状态
 
@@ -287,17 +351,18 @@ Action.event.data.nativeEvent
 3. 编辑器事件下拉自动获得该事件。
 4. 真实用户操作必须执行对应 `onEvent`，语言切换不得改变配置键。
 
-### 9.4 删除或重命名能力
+### 9.4 删除、重命名与旧页面保护
 
-- 先评估既有 Schema 兼容和迁移策略。
-- 删除运行时能力时同步删除契约与面板项，并保留必要的历史 Schema 兼容测试。
-- 重命名事件不能通过翻译键完成；需要显式版本或兼容映射决策。
+- **弃用先于移除**：从新增选项中去掉弃用项，已有值仍可识别并提示替代项。移除后保留旧字段、未知枚举、`themeCss` 区域、`onEvent` 及其动作参数，显示原始标识和兼容性提示；编辑其他字段、保存、撤销、降级再打开均不得吞值。保留数据不等于新版运行时仍会执行旧能力。
+- **重命名不是换翻译键**：若承诺兼容，由运行时先支持双读；新旧键同时存在时新键优先，事件不得双派发。旧文档不自动改写；显式迁移须预览差异、检测冲突并可一次撤销。语义、类型或枚举映射不唯一时不猜测转换。
+- **缺省行为也是契约**：修改默认值、收窄枚举、改变事件 payload 或同名动作含义，都要用旧页面验证。缺省字段无法反推作者使用的包版本；没有可靠版本来源时保留旧语义或要求显式选择，不能打开即补值。
+- 对比上个发布基线的规范化契约快照（测试夹具，不参与运行时解析）：按类型和稳定标识区分新增、删除、值域变化、默认值变化与翻译键变化，忽略纯布局顺序和翻译内容。破坏性差异没有兼容说明、旧 Schema 用例与处置策略时不允许发布；禁止只刷新快照绕过。快照无法识别纯函数行为变化，仍须运行时测试。
 
 ## 10. 分阶段实施计划
 
 ### CC-01：编辑器插件协议基线（已完成）
 
-- `main@5ebc159a` 保留 `events`/`actions` 插件协议、Manager 索引、宿主扩展和回退。
+- `5ebc159a` 保留 `events`/`actions` 插件协议、Manager 索引、宿主扩展和回退。
 - 该基线用于对照和回退，不随实验分支后续提交移动。
 
 ### CC-02：Button 事件单一真源（已完成）
@@ -311,17 +376,28 @@ Action.event.data.nativeEvent
 - `ca4e8533` 增加稳定翻译键、zh-CN/en-US、宿主覆盖与语言响应式切换。
 - 保持 Schema、事件标识和 Manager 原始元数据不被翻译污染。
 
-### CC-04：Button 属性契约（下一步）
+### CC-04a：先验证契约解析与升级（下一步）
+
+1. 以已有 Action 事件为唯一试点，在 `contracts` 入口增加协议和规范类型查询；保留旧导出。内建插件及无 Manager 路径共用解析器，删除 editor 对 Action 事件与语言包的直接依赖。
+2. 用 §12 的 A/B 夹具证明新事件及文案无须修改 editor；验证 `submit` / `reset`、宿主动态覆盖、显式 `[]` 与不支持的协议。先做这组小门禁，不等全部组件迁移。
+3. 给页签和分组引入稳定内部 ID，先验证中文下行为等价，再切英文验证公共状态、校验、兼容字段提取均不丢失；外部插件旧布局不破坏。
+
+### CC-04b：Button 属性契约（待实施）
 
 按垂直切片逐项推进，不一次性搬完整个 `panelBody`：
 
-1. 选择一个简单字段（建议 `label`），让面板从契约获得字段名、控件与文案。
-2. 验证中文/英文显示、真实写回、画布 label 变化和撤销重做。
-3. 再迁 `level`、`size`、`block` 等带共享枚举或默认值的字段。
+1. 先迁 `block`，删除手写开关，用布尔适配器验证默认提示、真实写回、布局变化与撤销重做；再用夹具验证未放置字段能被“其他属性”收集。
+2. 迁 `label`，验证中文/英文标题与业务值分离，覆盖缺省、`title` 回退、空串、`false` 和模板。
+3. 再迁 `level`、`size` 的枚举、选项翻译与动态缺省行为。
 4. 最后处理 tooltip、badge、二次确认等复杂面板；其场景布局可继续由编辑器拥有。
 5. 每迁一组就删除对应重复元数据，不能长期保留两份可独立修改的清单。
 
 完成标准：Button 基础属性不再分别维护“运行时默认值/枚举”和“编辑器默认值/枚举”；复杂布局仍有明确编辑器归属。
+
+### CC-04c：Button 运行时 i18n 闭环（待实施）
+
+- 替换 `Action.vue` 两处内置错误兜底，验证无需载入 editor 的独立 Vue、SDK 和 lazy 路径，以及普通错误消息不被翻译覆盖。
+- 同一编辑器实例切换 locale 后，面板元数据、画布内置文案一起变化，业务值保持原样；验证并排双实例、宿主覆盖优先级及缺键回退。通过后才能称 Button 的这些路径已支持组件 i18n。
 
 ### CC-05：Button 样式契约（待实施）
 
@@ -345,7 +421,7 @@ Action.event.data.nativeEvent
 - 共享表单项属性契约。
 - 通用样式能力复用。
 - 从契约生成部分文档或面板 Schema。
-- CI 中的重复清单、未翻译键和运行时消费守卫。
+- 将已验证的升级、双语完整性和运行时消费检查推广到全量组件，评估是否需要生成索引。
 
 ## 11. TDD 工作规程
 
@@ -389,6 +465,20 @@ Action.event.data.nativeEvent
 | 别名 | 别名共享契约，场景差异不复制清单 |
 | 包边界 | contracts 不拉入 SFC/editor，不形成反向依赖 |
 
+### 12.1 最小升级实验（待实施）
+
+在测试中准备 A、B 两组同协议的组件入口，**同一套 editor 生产代码、布局和宿主配置**分别对接两组。每组包含匹配的组件实现、契约、词包；隔离模块缓存、渲染器和语言注册表。用测试入口或模块别名切换，不在产品中增加读版本的分支，也不能直接给插件塞入 B 的事件列表。
+
+1. **A → B，事件**：A 只有 `click`；B 增加真实派发的 `mouseenter` 及中英文文案。断言 A 菜单没有它，B 的 Manager 和无 Manager 菜单各出现一次；从 B 菜单绑定动作，在画布或 SDK 触发一次且 payload 匹配。测试显式写出预期标识，不能只把契约数组和它自己的映射比较。
+2. **A → B，属性**：用移除手写 `block` 后的布局。A 不含该能力，B 增加 `block`，不加布局引用。在 B 中通过自动分组切换，验证真实按钮布局和撤销重做。再覆盖给已有选项增加一个值、未知控件只读、显式 `[]` 与新增字段不重复。
+3. **B → A → B，保真**：带 `block: false`、`onEvent.mouseenter`、动作参数、未知枚举及未知样式的页面在 A 只修改 `label`，保存后除该路径外与原数据深度相等；B 重开仍可触发原事件。模拟协议不支持时不能从 legacy 造出可编辑假能力。
+4. **同一 B，两种语言**：真实面板停在同一页签，由中文切英文再切回；字段、选项、事件、运行时兜底提示都更新，未触发 `change`，Schema、撤销栈、选中节点不变。再在完全未加载 editor 的 Vue / SDK 环境验证运行时提示。
+
+### 12.2 持续门禁
+
+- 对已迁移范围检查规范类型能匹配注册表、字段/事件唯一、控件可解析、各语言键非空、插值参数集合一致，缺键测试要直接核对原始资源，避免中文回退掩盖漏译。
+- 运行时只读契约、编辑器读契约以及 SDK/lazy 的构建边界分开验收。对纯 `contracts` 做入口依赖检查；对 lazy 预览检查未加载组件资源和既有体积预算。`pnpm registry:check` 仅校验渲染器注册生成物，不代替契约检查。
+
 每个编码切片至少运行相关包测试和 `pnpm typecheck`。阶段收口运行：
 
 ```bash
@@ -406,16 +496,18 @@ pnpm build
 
 ## 13. 当前实现状态与已知边界
 
-已验证：
+已验证的基线（不是 §12.1 的升级实验结果）：
 
 - Button/Action 事件来自组件旁契约。
 - 运行时 click/mouseenter/mouseleave 与契约标识一致。
 - 编辑器 button/action 与无 Manager 回退不再持有独立 Button 事件清单。
 - Button 事件文案支持 zh-CN/en-US、宿主覆盖和 locale 响应式切换。
-- 根测试 2949/2949、`pnpm typecheck` 0；Button 契约切片阶段 `pnpm build` 通过。
+- 既有切片记录：根测试 2949/2949、`pnpm typecheck` 0；Button 契约切片阶段 `pnpm build` 通过。
+- 本次方案复核：`pnpm version:check`、`pnpm registry:check` 通过；editor 全部 366 项、SDK `button-events-contract-ui` / `button-variants` / `i18n` 定向 13 项通过。仅校验现有行为，未更改实现。
 
 仍未完成：
 
+- 通用契约查询、版本兼容判定、按稳定 ID 组装、升级夹具和运行时组件语言资源尚未实施。
 - Button 属性和样式契约未迁移。
 - `input-text`/`form`/`crud`/`page` 事件仍使用 editor 内清单和普通中文 label。
 - `dataSchema` 已可本地化，但事件 UI 尚未消费它做变量提示。
