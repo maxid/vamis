@@ -1,6 +1,6 @@
 # 编辑器设计
 
-> 状态：**进行中 80%** · Amis 核对：Amis 6.13.0 `amis-editor` / `amis-editor-core` 源码 + 本地 6.13.0 编辑器浏览器实测 · 对应站点：`/editor` · 使用文档：[website/src/extend/editor.md](../../../website/src/extend/editor.md) · 验证与对标：[验证规格 §5–§9](../../superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md)、[对标 TODO LIST（收口见第 10 节）](../../superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md)
+> 状态：**进行中 80%** · Amis 核对：Amis 6.13.0 `amis-editor` / `amis-editor-core` 源码 + 本地 6.13.0 编辑器浏览器实测 · 对应站点：`/editor` · 使用文档：[website/src/extend/editor.md](../../../website/src/extend/editor.md) · 验证与对标：[验证规格 §5–§9](../../superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md)、[对标 TODO LIST（收口见第 10 节）](../../superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md) · 组件契约实验：[单一真源设计规格](../../superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)
 
 ## 0. 设计结论
 
