@@ -18,6 +18,7 @@
       "@maxid-open/vamis-ui/*": ["../packages/vamis-ui/src/*"],
       "@maxid-open/vamis-editor": ["../packages/vamis-editor/src/index.ts"],
       "@maxid-open/vamis/lazy": ["../packages/vamis/src/lazy.ts"],
+      "@maxid-open/vamis/contracts": ["../packages/vamis/src/contracts.ts"],
       "@maxid-open/vamis": ["../packages/vamis/src/index.ts"]
     }
   },
