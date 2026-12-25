@@ -1,6 +1,6 @@
 # Amis 只能 React？我用 Vue 3 重写了整套低代码运行时
 
-> 同一份 schema，189/189 个 Amis type，1841 个测试，2264 条并排对照用例。
+> 同一份 schema，189/189 个 Amis type，2925 个测试，2276 条并排对照用例。
 >
 > 利益相关：我是 Vamis 作者。本文是项目首发文，含完整的限制说明。
 
@@ -15,10 +15,10 @@ Amis 是百度开源的 JSON 低代码框架：用一份 schema 描述后台页�
 过去三周，我把这套运行时用 Vue 3 重写了一遍，取名 **Vamis**，今天开源 alpha：
 
 - Amis type 名称覆盖 **189 / 189（100.0%）**，遗漏 0；
-- 侧栏 155 个组件，**语义平均 68%**，`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；
+- 侧栏 155 个组件，**语义平均 85.5%**，`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page` / `action` / `tabs` 17 个到 100%；
 - `VamisRoot`（Vue）和 `vamis.embed`（任意 HTML）两条入口，同一套内核；
 - YAML 与 JSON 双作者态，信封对齐 LCDP IR；
-- 1841 个单测，2264 条 Playwright 并排对照用例；
+- 2925 个单测，2276 条 Playwright 并排对照用例；
 - **alpha，不建议直接上关键生产。**
 
 这篇文章讲三件事：为什么重写而不是封装、怎么保证像 Amis、以及现在还不能做什么。
@@ -169,9 +169,8 @@ app.mount('#app')
 
 目前的结果：
 
-- 对照目录 **2264** 条；
-- 最新报告为移动专项：**1 例 / 1 过 / 0 败（P0 0，2026-12-09）**；2026-12-19 状态同步未重跑全量对照；
-- 单测 **1841** 个（formula 185 + core 1093 + editor 8 + sdk 555）；
+- 对照目录 **2276** 条（2026-12-22）；组件批次结果见 `CONTEXT.md` 与对照报告，本轮状态同步未重跑全量对照；
+- 单测 **2925** 个（formula 185 + core 1376 + editor 343 + SDK 1021），全部通过；
 - 桌面与 375 移动端都能跑，对照页可切视口。
 
 这套对照方法论本身也可能是项目除了运行时之外最有价值的产出：它把"像不像"从审美问题变成了可回归的测试问题。
@@ -185,15 +184,15 @@ app.mount('#app')
 | 能力 | 状态 | 说明 |
 |------|------|------|
 | 表单 | 95% | 布局、校验、联动、提交、`static`、窄屏 375 |
-| FormItem | 91% | 规则表、`$1`、`validate.*`、`addRule` |
-| CRUD | 73% | 查询、分页、批量、弹窗编辑、切页 Spinner |
-| Table / Table2 | 88% / 72% | Table 主路径与固定列已接；Table2 仍缺固定列等 |
-| 日期 | 92% | 桌面月历 + 移动端滚轮、范围、`minDate` / `maxDate` |
-| Select / Checkbox / InputText | 100% / 90% / 94% | 桌面 + 移动、搜索、多选、分组、树模式、节点 defer |
-| 向导 / Dialog / Drawer / Toast | 50% / 100% / 88% / 100% | 向导仍缺 API 主路径；弹层与 Toast 已推进 |
+| FormItem | 95% | 路径值、异步校验、参照录入、静态展示与事件动作 |
+| CRUD | 80% | 查询、分页、批量、弹窗编辑、切页 Spinner |
+| Table / Table2 | 95% / 86% | 固定列、树形行、快编与汇总已接；高级列语义仍在补 |
+| 日期 | 96–98% | 桌面月历 + 移动端滚轮 / 月历、范围、快捷项 |
+| Select / Checkbox / InputText | 100% / 90% / 95% | 桌面 + 移动、搜索、多选、分组、树模式、节点 defer |
+| 向导 / Dialog / Drawer / Toast | 80% / 100% / 95% / 100% | 向导 API 主路径已接；Drawer 余 resizable / themeCss |
 | JS SDK | 90% | `vamis.embed` / `updateSchema` / `updateProps` / `doAction` |
-| 编辑器 | 骨架 | 组件树 / 画布 / 属性 / YAML，无插件市场 |
-| 样式 | 部分 | 辅助类、token、深色；色盘表仍在补 |
+| 编辑器 | 80%（进行中） | 工作区、专用面板、事件动作、主题外观与 YAML+JSON |
+| 样式 | 首页 50% / CSS 变量 70% | 辅助类与色盘表 90%，支持深色与 RTL |
 
 截图（仓库 `assets/readme/`）：
 
@@ -215,10 +214,10 @@ pnpm dev        # http://127.0.0.1:5173
 
 这一节建议所有 alpha 项目都写，而且写在显眼位置。
 
-- **平均语义 68%，不是 100%。** 155 个侧栏组件里只有 `container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` 13 个到 100%；大量布局壳停在 40–70%，不要把「主路径 + 缺 themeCss」说成 80%+。
-- **还有 3 个 Amis type 和 1 个别名没注册。** 未知 type 会显示占位，不会崩，但也不是实现。
-- **D6 的 combo 独立数据域、D8 的可视化调试面板 / 数据链检查器、D7 的渲染器 API 余项仍缺。** 复杂表单路径值与可视化调试仍不完整。
-- **没有插件市场。** `@maxid-open/vamis-editor` 只是可视化骨架，不是 amis-editor。
+- **平均语义 85.5%，不是 100%。** 155 个侧栏组件里有 `container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page` / `action` / `tabs` 17 个到 100%；剩余主要是低覆盖重型输入、地图 / 富文本 / Office 预览与高级子系统。
+- **还有 18 个侧栏条目低于 80%。** type 名称覆盖已到 100%，但名称注册不代表属性、事件、动作与文档章节都对齐。
+- **CRUD 与 Table 仍有高级缺口。** `autoGenerateFilter`、列拖拽排序、列头 searchable / filterable 弹层、Table `quickSaveApi` / `persistKey` 等仍在补。
+- **编辑器高级子系统未接。** 当前为 80% 进行中；完整动画、DSBuilder、公式构建器、插件市场与多人协作仍缺。
 - **不搬 office / PDF 真实预览、TinyMCE。** 这些不在当前范围。
 - **没有大规模生产验证。** 性能、极端 schema、旧浏览器/WebView 只做了有限覆盖。
 - **英文文档只有 README。** 组件文档目前是中文。
@@ -232,10 +231,10 @@ pnpm dev        # http://127.0.0.1:5173
 三周，250+ 次提交，一个人。这个速度里 AI 编码助手承担了大量重复工作：组件骨架、文档搬运、对照用例、样式 token 对齐。但真正决定质量的不是生成速度，而是三件事：
 
 1. **架构和边界**：哪些进 IR、哪些留在渲染器、哪些字段不改写；
-2. **对照和验收**：2264 条用例、盒模型、移动端，AI 生成的代码必须过这一关；
+2. **对照和验收**：2276 条用例、盒模型、移动端，AI 生成的代码必须过这一关；
 3. **取舍**：哪些组件先做、哪些明确不做，进度表必须是真的。
 
-越往下写越清楚：一个人可以写出 185 个 type 的骨架，但没法独自验证 185 个 type 的真实语义。真实项目里的 schema 千奇百怪，只有拿到别人的 schema，才知道下一个坑在哪。
+越往下写越清楚：一个人可以写出 189 个 type 的骨架，但没法独自验证 189 个 type 的真实语义。真实项目里的 schema 千奇百怪，只有拿到别人的 schema，才知道下一个坑在哪。
 
 所以现在开源，想要三样东西：
 
@@ -243,7 +242,7 @@ pnpm dev        # http://127.0.0.1:5173
 - **对照用例**：你有一个 Amis 页面，愿意提供一份脱敏 schema，我们就可以把它加进对照目录；
 - **组件/文档贡献**：组件 TODO 和依赖顺序是公开的，文档纠错、样式补全、英文翻译都欢迎。
 
-路线图不藏：先补 `radio` 等主路径组件，再把 `table` / `crud` 语义拉上来，然后 D6 / D7 / D8，最后是样式收尾和 1.0。完整顺序在仓库 `CONTEXT.md` 和组件 TODO 里，任务收工必须回写——这也是我给自己定的规矩。
+路线图不藏：先补编辑器的动作组件树选择器与公式构建器等高级子系统，同时推进 npm 库构建和 consumer 验收；运行时再按组件 TODO 收口 CRUD 高级行为与低覆盖重型输入。完整顺序在仓库 `CONTEXT.md` 和组件 TODO 里，任务收工必须回写——这也是我给自己定的规矩。
 
 ---
 

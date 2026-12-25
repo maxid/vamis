@@ -7,7 +7,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-1841%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-2925%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
 [在线 Demo](https://maxid.github.io/vamis/) · [组件文档](https://maxid.github.io/vamis/components) · [与 Amis 并排对照](https://maxid.github.io/vamis/sdk/compare.html) · [English](README.en.md)
@@ -15,7 +15,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 ![Vamis 编辑器：左侧组件树、中间实时预览、右侧属性与 YAML/JSON](assets/readme/editor.png)
 
 > [!WARNING]
-> **早期 alpha，非百度官方项目，与百度无关联。** 189 / 189 个 Amis type 名称已注册，侧栏组件语义平均 **68%**；适合评估、试用和参与共建，不建议直接用于关键生产。
+> **早期 alpha，非百度官方项目，与百度无关联。** 189 / 189 个 Amis type 名称已注册，侧栏组件语义平均 **85.5%**；适合评估、试用和参与共建，不建议直接用于关键生产。
 
 ## 为什么是 Vamis
 
@@ -31,16 +31,16 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 
 | 能力 | 状态 | 说明 |
 |------|------|------|
-| 表单 / FormItem | 进行中 95% / 91% | 布局、校验、联动、提交、`static`、375 窄屏 |
-| CRUD / Table / Table2 | 73% / 88% / 72% | 查询、分页、批量、弹窗编辑；列语义仍在补 |
-| 日期 / 选择器 | 92% | 桌面月历 + 移动端滚轮、`minDate` / `maxDate` |
-| 数据展示 | 63%（均） | Card / List / Image / Calendar / Table View 等 |
-| 反馈 | 92%（均） | Alert、Dialog、Drawer、Spinner、Toast |
-| 布局 / 功能 | 81% / 74%（均） | Page、Container、Tabs、Collapse、Action、Nav 等 |
+| 表单 / FormItem | 进行中 95% / 95% | 布局、校验、联动、提交、`static`、375 窄屏 |
+| CRUD / Table / Table2 | 80% / 95% / 86% | 查询、分页、批量、弹窗编辑；列语义仍在补 |
+| 日期 / 选择器 | 日期 96–98% / 选择器主路径 100% | 桌面月历 + 移动端滚轮 / 月历、范围与快捷项 |
+| 数据展示 | 84%（均） | Card / List / Image / Calendar / Table View 等 |
+| 反馈 | 95%（均） | Alert、Dialog、Drawer、Spinner、Toast |
+| 布局 / 功能 | 87% / 92%（均） | Page、Container、Tabs、Collapse、Action、Nav 等 |
 | JS SDK | 90% | `vamis.embed`、`updateSchema`、`updateProps`、`doAction` |
 | UI 原语 | 可独立使用 | `@maxid-open/vamis-ui` 直接提供 Vue Button / Input / Dialog 等，无 core / Pinia 依赖 |
-| 可视化编辑器 | 主路径 | 组件树 / 画布 / 插件面板 / 事件钩子 / YAML+JSON，无插件市场 |
-| 样式 | 部分 | 辅助类、CSS 变量、深色；色盘表仍在补 |
+| 可视化编辑器 | 80%（进行中） | 工作区、专用面板、事件动作、主题外观与 YAML+JSON；高级子系统仍在补 |
+| 样式 | 首页 50% / CSS 变量 70% | 辅助类与色盘表 90%，支持深色与 RTL |
 
 每个组件文档页标题下都标了真实进度；`已注册 ≠ 语义完成`。完整状态见 [CONTEXT.md](CONTEXT.md) 与 [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)。
 
@@ -165,7 +165,7 @@ spec:
 | `FormDef` / `TableDef` | 已能编译成 form / crud 预览 |
 | 存储 | 不实现 `lcdp_ir_def`；宿主把 `UiPage` 注册成 `LcdpIrKind` 即可收纳 |
 
-黄金样例（`playground/src/examples/`，共 14 个 YAML）：`form-page.yaml`（从 Amis `examples/components/Page/Form.jsx` 转出）、`vamis-form.json`（原始 JSON）、`crud-page.yaml`（查询表 + 表格 + 弹窗编辑）。
+黄金样例（`playground/src/examples/`，共 15 个 YAML + 1 个 JSON）：`form-page.yaml`（从 Amis `examples/components/Page/Form.jsx` 转出）、`vamis-form.json`（原始 JSON）、`crud-page.yaml`（查询表 + 表格 + 弹窗编辑）。
 
 </details>
 
@@ -173,18 +173,18 @@ spec:
 
 - **不是 fork，不复制 Amis 源码。** Amis 是 Apache-2.0，Vamis 只做 schema 语义兼容；公式引擎从 MIT 的 `amis-formula@6.13.0` 移植，署名见 [NOTICE](NOTICE)。
 - **不是"像素复制"。** 对齐的是盒模型、密度、交互和语义；UI 用 shadcn-vue / Tailwind 重新实现。
-- **对照是工程，不是感觉。** Playwright 用同一份 schema 在 Amis 与 Vamis 两边挂 iframe，按 schema 树结点比较渲染、`value`、`getComponentByName`、动作结果；当前本机目录 **2264** 条（2026-12-15 生成）；仓库内最新报告为移动专项 1 例 / 1 过 / 0 败（P0 0，2026-12-09）；本轮未重跑对照。
+- **对照是工程，不是感觉。** Playwright 用同一份 schema 在 Amis 与 Vamis 两边挂 iframe，按 schema 树结点比较渲染、`value`、`getComponentByName`、动作结果；当前本机目录 **2276** 条（2026-12-22）；组件批次结果见 [CONTEXT.md](CONTEXT.md) 与对照报告，本轮状态同步未重跑对照。
 - **进度公开。** 文档页显示实现进度，每刀收工回写 `CONTEXT.md` 一句交付 + 一条下一步；上游对齐 6.13.0。
 
 type 覆盖复算：`pnpm status -- --amis ../amis`。
 
-## 项目状态（2026-12-20）
+## 项目状态（2026-12-25）
 
-- amis type 名称覆盖 **189 / 189（100.0%）**：Vamis 注册 type 161、别名 76、合计 237，Vamis 扩展 48；遗漏 0。
-- 侧栏 155 个组件：已完成 **13**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link`），进行中 142，平均 **68%**（≥80% 71 项、≥50% 114 项）。
+- amis type 名称覆盖 **189 / 189（100.0%）**：Vamis 注册 type 163、别名 75、合计 238，Vamis 扩展 49；遗漏 0。
+- 侧栏 155 个组件：已完成 **17**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page` / `action` / `tabs`），进行中 138，平均 **85.5%**（≥80% 137 项、≥50% 150 项）。
 - kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息与 RendererApi 注入已接；D8 诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器已接（脱敏 + 开发开关）。
-- 测试：formula 185 + core 1093 + editor 8 + sdk 555 = **1841**，全部通过（含本轮 InputColor 样式守卫修复）；`pnpm typecheck` **0 错误**。工作区有 4 个样式守卫修复代码/测试文件及本轮同步文档未提交。
-- 本轮快进合并 `origin/main` 27 个提交至 `aa3684f0`（`main` 与 `origin/main` 一致）。本地参照仓 amis 仍为 `43a33ee06`（6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交），已直连 fetch 查看，未合并/搬运。
+- 测试：formula 185 + core 1376 + editor 343 + SDK 1021 = **2925**，全部通过；`pnpm typecheck` **0 错误**，`pnpm build` 与预览载荷预算通过（均于 2026-12-25 复核）。同步前工作区干净，本轮状态文档与优先级脚本改动未提交。
+- HEAD 为 `f5204eb9`（`main` 与 `origin/main` 一致）。本地参照仓 amis 仍为 `43a33ee06`（6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交），本轮只读复核无新增，既有 3 项已评估，未合并 / 搬运。
 
 ## 开发
 

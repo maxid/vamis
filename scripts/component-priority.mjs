@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * 从组件 TODO「全量顺序」表读依赖边，按「拓扑约束 + 解锁分 + 综合分」重算实施顺序并回写该节。
+ * 状态与进度始终以分类主表为准，同步到全量顺序和分 type 依赖图。
  *
  * 边 A 依赖 B：B 必须先做。就绪集（依赖均已排）里：
  *   S = 被依赖 × (max深度 + 1) + 深度
@@ -142,6 +143,53 @@ function parseNodes(text) {
   }
   if (rows.length < 100) throw new Error(`parsed too few rows: ${rows.length}`)
   return { start, end, rows }
+}
+
+function syncMainProgress(text, rows) {
+  const byKey = new Map()
+  let inMainTable = false
+  for (const line of text.split('\n')) {
+    if (/^## (布局|功能|数据输入|数据展示|反馈|其他)（/.test(line)) {
+      inMainTable = true
+      continue
+    }
+    if (inMainTable && line === '---') {
+      inMainTable = false
+      continue
+    }
+    if (!inMainTable || !line.startsWith('|')) continue
+    const cells = line
+      .slice(1, line.lastIndexOf('|'))
+      .split('|')
+      .map((cell) => cell.trim())
+    const progress = cells.find((cell) => /^\d+%$/.test(cell))
+    if (!progress) continue
+    const status = cells.find((cell) => /^(未开始|进行中|已完成)$/.test(cell)) || '进行中'
+    for (const key of nodeKeys(cells.slice(0, 2).join(' '))) {
+      const previous = byKey.get(key)
+      if (previous && (previous.status !== status || previous.progress !== progress)) {
+        throw new Error(`${key} 在分类主表有冲突的状态 / 进度`)
+      }
+      byKey.set(key, { status, progress })
+    }
+  }
+
+  const changed = []
+  for (const row of rows) {
+    const keys = nodeKeys(row.label)
+    const current = keys.map((key) => byKey.get(key)).find(Boolean)
+    if (!current) throw new Error(`${row.label} 在分类主表缺少状态 / 进度`)
+    if (row.status !== current.status || row.progress !== current.progress) {
+      changed.push({
+        key: keys[0],
+        from: `${row.status} ${row.progress}`,
+        to: `${current.status} ${current.progress}`,
+      })
+      row.status = current.status
+      row.progress = current.progress
+    }
+  }
+  return changed
 }
 
 function rank(rows) {
@@ -512,7 +560,7 @@ function renderSection(result) {
 - \`office-viewer\` 的 Word/Excel 两行共用一个 type，只列一次；主表 155 行对应 ${count} 个 type 节点。
 - 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：${next}。
 - 示例：\`icon → badge → tpl → tooltip-wrapper → remark → FormItem\`；\`action → {icon, tpl, tooltip-wrapper, badge, toast}\`；\`form → panel / spinner / FormItem / Options + input-*\`；\`calendar → input-date\`。
-- 重算：\`node scripts/component-priority.mjs\`（读本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
+- 重算：\`node scripts/component-priority.mjs\`（读分类主表状态 / 进度与本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
 
 ${overview(ranked)}
 
@@ -562,6 +610,7 @@ ${orderTable(ranked)}
 function main() {
   const text = fs.readFileSync(todoPath, 'utf8')
   const { start, end, rows } = parseNodes(text)
+  const progressPatch = syncMainProgress(text, rows)
   const depPatch = applyBuildDeps(rows)
   const result = rank(rows)
   result.depPatch = depPatch
@@ -577,6 +626,8 @@ function main() {
         nodes: result.count,
         maxH: result.maxH,
         weight: result.weight,
+        progressPatch: progressPatch.length,
+        progressPatchSample: progressPatch.slice(0, 24),
         depPatch: depPatch.length,
         depPatchSample: depPatch.slice(0, 24),
         moved: changed.length,
