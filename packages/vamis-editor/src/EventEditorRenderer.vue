@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { EnvKey, getByPath, makeTranslator, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import EventEditor from './EventEditor.vue'
 import { EditorManagerKey } from './manager'
 import { editorActionOptionsFromPlugin, editorEventOptionsFromPlugin } from './event-actions'
+import { EditorEventTranslateKey, registerActionEventLocales } from './event-locale'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -16,6 +17,15 @@ const value = computed(
 )
 const componentType = computed(() => String((data.value as Record<string, any>)?.type || ''))
 const manager = inject(EditorManagerKey, undefined)
+const env = inject(EnvKey, undefined)
+const editorTranslate = inject(EditorEventTranslateKey, undefined)
+const translator = computed<TranslateFn>(() => {
+  registerActionEventLocales()
+  if (editorTranslate) return editorTranslate.value
+  const locale = env?.locale
+  const custom = env?.translate
+  return (str, data) => (custom ? custom(str, data) : makeTranslator(locale)(str, data))
+})
 const rendererNames = computed(() => {
   const schema = (data.value || {}) as SchemaObject
   const names = [String(schema.type || '')]
@@ -28,10 +38,11 @@ const rendererNames = computed(() => {
 })
 const pluginEvents = computed(() => {
   if (!manager) return undefined
+  const translate = translator.value
   const schema = (data.value || {}) as SchemaObject
   for (const name of rendererNames.value) {
     const list = manager.getPluginEvents(name, schema)
-    if (list) return editorEventOptionsFromPlugin(list)
+    if (list) return editorEventOptionsFromPlugin(list, translate)
   }
   return undefined
 })
@@ -55,6 +66,7 @@ function change(next: Record<string, any>) {
     :value="value"
     :component-type="componentType"
     :events="pluginEvents"
+    :translate="translator"
     :actions="pluginActions"
     :disabled="isDisabled"
     @change="change"
