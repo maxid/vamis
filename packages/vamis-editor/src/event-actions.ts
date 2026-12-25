@@ -1,4 +1,5 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
+import type { RendererPluginAction, RendererPluginEvent } from './plugin'
 
 export interface EditorEventOption {
   name: string
@@ -126,6 +127,24 @@ const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
   { name: 'research', label: '重新加载', description: '重新加载或查询重置时触发' },
   { name: 'fetchInited', label: '初始化数据接口请求完成', description: '远程初始化数据接口请求完成时触发' },
 ]
+
+function toRendererPluginEvents(options: EditorEventOption[]): RendererPluginEvent[] {
+  return options.map(({ name, label, description, defaultShow, strongDesc }) => {
+    const item: RendererPluginEvent = { eventName: name, eventLabel: label }
+    if (description !== undefined) item.description = description
+    if (defaultShow !== undefined) item.defaultShow = defaultShow
+    if (strongDesc !== undefined) item.strongDesc = strongDesc
+    return item
+  })
+}
+
+export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {
+  button: toRendererPluginEvents(BUTTON_EVENTS),
+  'input-text': toRendererPluginEvents(INPUT_TEXT_EVENTS),
+  form: toRendererPluginEvents(FORM_EVENTS),
+  crud: toRendererPluginEvents(CRUD_EVENTS),
+  page: toRendererPluginEvents(PAGE_EVENTS),
+}
 
 const EVENT_LOOKUP = new Map<string, EditorEventOption>()
 for (const item of [...GENERIC_EVENTS, ...KNOWN_EVENT_EXTRAS]) {
@@ -389,6 +408,16 @@ export const ACTION_OPTIONS: EditorActionOption[] = [
 
 const ACTION_MAP = new Map(ACTION_OPTIONS.map((item) => [item.type, item]))
 
+export function editorEventOptionsFromPlugin(events: RendererPluginEvent[]): EditorEventOption[] {
+  return events.map(({ eventName, eventLabel, description, defaultShow, strongDesc }) => {
+    const item: EditorEventOption = { name: eventName, label: eventLabel }
+    if (description !== undefined) item.description = description
+    if (defaultShow !== undefined) item.defaultShow = defaultShow
+    if (strongDesc !== undefined) item.strongDesc = strongDesc
+    return item
+  })
+}
+
 export function eventsForType(type?: string): EditorEventOption[] {
   const key = String(type || '').toLowerCase()
   const found = TYPE_EVENTS[key]
@@ -399,6 +428,22 @@ export function eventsForType(type?: string): EditorEventOption[] {
 export function eventOptionFor(name: string, type?: string): EditorEventOption {
   const found = eventsForType(type).find((item) => item.name === name) || EVENT_LOOKUP.get(name)
   return found ? { ...found } : { name, label: name }
+}
+
+export function editorActionOptionsFromPlugin(actions: RendererPluginAction[]): EditorActionOption[] {
+  const options: EditorActionOption[] = []
+  for (const item of actions) {
+    if (!item.actionType) continue
+    const option: EditorActionOption = {
+      type: item.actionType,
+      label: item.actionLabel || item.actionType,
+      group: item.group || '组件',
+      fields: item.fields || [],
+    }
+    if (item.description !== undefined) option.description = item.description
+    options.push(option)
+  }
+  return options
 }
 
 export function actionOptionFor(type: string): EditorActionOption | undefined {
@@ -472,8 +517,8 @@ export function setActionValue(action: SchemaObject, key: string, value: unknown
   return next
 }
 
-export function createAction(type: string): SchemaObject {
-  const option = ACTION_MAP.get(type)
+export function createAction(type: string, extraOptions?: EditorActionOption[]): SchemaObject {
+  const option = extraOptions?.find((item) => item.type === type) || ACTION_MAP.get(type)
   const action: SchemaObject = { actionType: type }
   if (!option) return action
   for (const field of option.fields) {
@@ -494,8 +539,8 @@ const COMMON_ACTION_KEYS = [
   'description',
 ]
 
-export function changeActionType(action: SchemaObject, type: string): SchemaObject {
-  const next = createAction(type)
+export function changeActionType(action: SchemaObject, type: string, extraOptions?: EditorActionOption[]): SchemaObject {
+  const next = createAction(type, extraOptions)
   for (const key of COMMON_ACTION_KEYS) {
     if (action[key] !== undefined) next[key] = JSON.parse(JSON.stringify(action[key]))
   }

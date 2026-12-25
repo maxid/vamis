@@ -20,6 +20,8 @@ import {
   eventOptionFor,
   eventsForType,
   reorderActions,
+  type EditorActionOption,
+  type EditorEventOption,
 } from './event-actions'
 import { EVENT_ICON_DEFS } from './event-icons'
 import eventEmptyImg from './icons/event-empty.png'
@@ -29,9 +31,11 @@ const props = withDefaults(
   defineProps<{
     value?: Record<string, any>
     componentType?: string
+    events?: EditorEventOption[]
+    actions?: EditorActionOption[]
     disabled?: boolean
   }>(),
-  { value: undefined, componentType: '', disabled: false },
+  { value: undefined, componentType: '', events: undefined, actions: undefined, disabled: false },
 )
 const emit = defineEmits<{
   change: [value: Record<string, any>]
@@ -41,7 +45,7 @@ const menuOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const expandedMap = reactive<Record<string, boolean>>({})
 
-const availableEvents = computed(() => eventsForType(props.componentType))
+const availableEvents = computed(() => props.events ?? eventsForType(props.componentType))
 const cleanValue = computed(() => cloneOnEvent(props.value))
 
 function defaultEventNames(): string[] {
@@ -77,16 +81,24 @@ function actionsOf(name: string): SchemaObject[] {
   return Array.isArray(actions) ? actions : []
 }
 
+function optionForEvent(name: string): EditorEventOption {
+  return availableEvents.value.find((item) => item.name === name) || eventOptionFor(name, props.componentType)
+}
+
 function labelOfEvent(name: string): string {
-  return eventOptionFor(name, props.componentType).label
+  return optionForEvent(name).label
+}
+
+function labelOfAction(type: string): string {
+  return props.actions?.find((item) => item.type === type)?.label || actionLabel(type)
 }
 
 function descriptionOfEvent(name: string): string {
-  return eventOptionFor(name, props.componentType).description || name
+  return optionForEvent(name).description || name
 }
 
 function strongDescOfEvent(name: string): string {
-  return eventOptionFor(name, props.componentType).strongDesc || ''
+  return optionForEvent(name).strongDesc || ''
 }
 
 function isExpanded(name: string): boolean {
@@ -469,7 +481,7 @@ onBeforeUnmount(() => {
                 <div class="vamis-action-drag-bar" title="拖拽排序" aria-label="拖拽排序" data-action-drag>
                   <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.drag.body" />
                 </div>
-                <div class="vamis-action-item-type" data-action-label>{{ actionLabel(String(action.actionType || '')) }}</div>
+                <div class="vamis-action-item-type" data-action-label>{{ labelOfAction(String(action.actionType || '')) }}</div>
                 <span v-if="action.description" class="vamis-action-desc-tip" :title="String(action.description)">
                   <VamisIcon name="question" />
                 </span>
@@ -536,6 +548,7 @@ onBeforeUnmount(() => {
     <EventActionDialog
       :open="!!draftAction"
       :initial-action="draftAction"
+      :actions="actions"
       :disabled="disabled"
       @update:open="onDraftOpenChange"
       @confirm="confirmDraft"

@@ -1,5 +1,19 @@
-import type { SchemaObject } from '@maxid-open/vamis-core'
+import type { SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
 import { buildPanelBody, dedicatedPanelTypes, legacyFieldsForPanel } from './panel-metadata'
+
+export function panelTabTitlesForBody(body: SchemaCollection | undefined): string[] {
+  const nodes = body == null ? [] : Array.isArray(body) ? body : [body]
+  for (const node of nodes) {
+    if (node && typeof node === 'object' && node.type === 'tabs' && Array.isArray(node.tabs) && node.tabs.length) {
+      const titles = node.tabs
+        .map((tab) => (tab && typeof tab === 'object' ? String(tab.title || '') : ''))
+        .filter(Boolean)
+      if (titles.length) return titles
+    }
+  }
+  const hasEventEditor = nodes.some((node) => node && typeof node === 'object' && node.type === 'event-editor')
+  return hasEventEditor ? ['属性', '外观', '事件'] : ['属性', '外观']
+}
 
 export type PropControl = 'text' | 'textarea' | 'number' | 'boolean' | 'select'
 export type EventActionType = 'toast' | 'ajax' | 'dialog' | 'drawer' | 'setValue' | 'reload'

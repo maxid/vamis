@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { reactive, type InjectionKey } from 'vue'
 import {
   canInsertChild,
   childCollections,
@@ -36,8 +36,12 @@ import {
   type PluginEvent,
   type PluginEventListener,
   type PluginInterface,
+  type PluginActions,
+  type PluginEvents,
   type RegionConfig,
   type RendererInfo,
+  type RendererPluginAction,
+  type RendererPluginEvent,
   type RendererInfoResolveEventContext,
   type ReplaceEventContext,
   type ScaffoldForm,
@@ -214,9 +218,13 @@ export function tabsIndexFromChildPath(
   return match ? Number(match[1]) : undefined
 }
 
+export const EditorManagerKey: InjectionKey<EditorManager> = Symbol('vamis-editor-manager')
+
 export class EditorManager {
   readonly id = guid()
   readonly plugins: PluginInterface[] = []
+  readonly pluginEvents: PluginEvents = {}
+  readonly pluginActions: PluginActions = {}
   readonly state: ManagerState
   readonly config: EditorManagerConfig
   private nodes = new Map<string, EditorNode>()
@@ -245,6 +253,10 @@ export class EditorManager {
       const plugin = new Plugin(this, options)
       Object.assign(plugin, options)
       this.plugins.push(plugin)
+      if (plugin.rendererName) {
+        if (plugin.events !== undefined) this.pluginEvents[plugin.rendererName] = plugin.events
+        if (plugin.actions !== undefined) this.pluginActions[plugin.rendererName] = plugin.actions
+      }
     }
     this.plugins.sort((a, b) => (a.order || 0) - (b.order || 0))
     this.state = reactive({
@@ -270,6 +282,18 @@ export class EditorManager {
 
   get schema(): SchemaObject {
     return this.state.schema
+  }
+
+  getPluginEvents(rendererName: string, schema: SchemaObject = { type: rendererName }): RendererPluginEvent[] | undefined {
+    const source = this.pluginEvents[rendererName]
+    if (!source) return undefined
+    const list = typeof source === 'function' ? source(schema) : source
+    return Array.isArray(list) ? list.map((item) => ({ ...item })) : undefined
+  }
+
+  getPluginActions(rendererName: string): RendererPluginAction[] | undefined {
+    const list = this.pluginActions[rendererName]
+    return Array.isArray(list) ? list.map((item) => ({ ...item })) : undefined
   }
 
   get activeId(): string {

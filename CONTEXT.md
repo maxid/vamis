@@ -84,6 +84,8 @@ flowchart LR
 
 **最近交付**
 
+- **编辑器插件事件/动作元数据协议首批迁移（2026-12-25）**：插件声明 Amis 风格 `events`（数组或 `schema => 数组`）/ `actions`，`EditorManager` 按 `rendererName` 建 `pluginEvents`/`pluginActions` 索引与解析方法，`button`（既有动态物料插件）、`input-text`、`form`、`crud`（动态物料插件）、`page`（`PagePlugin`）事件元数据与迁移前列表一致，真实 `EventEditorRenderer` 路径优先读插件元数据且未迁移类型回退 `event-actions`（不与回退叠加）、自定义宿主插件专有动作可在原动作弹窗选择并写回原 `onEvent` 结构（撤销/重做与运行时契约不变），无 `event-editor` 节点的非 tabs 面板不再兜底出「事件」页；严格 TDD 新增 11 条测试，`pnpm --filter @maxid-open/vamis-editor test` **354/354**、根 `pnpm test` **2936/2936**、`pnpm typecheck` **0**。
+
 - **项目状态同步（2026-12-25）**：按 155 行组件主表与 `pnpm status -- --amis ../amis` 结果统一中英文 README、组件 TODO / 依赖图、Amis 同步状态和本文的当前数字，`component-priority.mjs` 现在会从主表同步派生状态与进度；根 `pnpm test` **2925/2925**、`pnpm typecheck` **0**、`pnpm build` 与预览载荷预算全部通过。
 
 - **CI 全量测试全绿与 Amis Schema 对齐复核（2026-12-25）**：修复 Transfer 分页示例的 Vamis 弹层容器选择器并以 YAML 解析守卫替代 JSON 文本匹配，Editor 基本用法按 Amis 6.13 原 Schema 保持 `placeholder`（不再为测试改回 `value`），ButtonGroup 仅改测试为 YAML/JSON 语义解析，Group 进度断言对齐真源 85% 并清理品牌误判，跨组件上游评估登记根 spec 白名单；SDK 修复 `Tpl` 对 `env.locale` 的响应式依赖，i18n 保留 Amis `embed` 场景并另测非 embed 快捷项，InputTable `extraName` 测试改用真实 DateRange DOM。根 `pnpm test` **2925/2925**（formula 185 + core 1376 + editor 343 + SDK 1021）、`pnpm typecheck` 0、`pnpm build` 与预览载荷预算全部通过。
@@ -891,7 +893,7 @@ flowchart LR
 
 ## 后续计划
 
-- **编辑器后续视觉反馈逐轮验收**：物料按钮左对齐与浮动 handle 位置本轮已交付；下一刀按用户下一轮视觉/交互反馈做 Amis 8888 vs Vamis 5173 双站实测与回归，保持 `typecheck` 0。
+- **编辑器后续视觉反馈与元数据批次**：插件事件/动作元数据协议与首批五类迁移本轮已交付；下一刀按用户下一轮反馈做 Amis 8888 vs Vamis 5173 双站实测与回归，并按收益把其余已接事件类型迁入插件 `events`（保留 `event-actions` 回退），保持 `typecheck` 0。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。
 - **Custom 余项**：本批 `onMount` / `onUpdate` / `onUnmount`、html 直通与表单写值已交付待验收（t-mxukqn2y-ca1d19，90%）；余 Amis React 专用 `props.render` / `renderChild`（不在文档契约）、全局 Tailwind preflight / 深色 token 对裸 HTML 原生控件的影响；字符串函数体保持 `env.trusted` 门，不回归无条件 `new Function`。证据与差异见 [Custom 验证规格](docs/superpowers/specs/component/functional/2026-12-24-custom-dual-site-verify.md)。
 - **示例冒烟边界**：Playground YAML 挂载冒烟已交付待验收（t-mxukonkp-9g3v5z）；当前覆盖 15 个 YAML 的无未知类型占位 + 关键文案，未覆盖 `vamis-form.json`、交互与视觉；后续按需扩到 JSON 示例与按需内容（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。
