@@ -1,33 +1,34 @@
 # 编辑器设计
 
-> 状态：**进行中 80%** · Amis 核对：Amis 6.13.0 `amis-editor` / `amis-editor-core` 源码 + 本地 6.13.0 编辑器浏览器实测 · 对应站点：`/editor` · 使用文档：[website/src/extend/editor.md](../../../website/src/extend/editor.md) · 验证与对标：[验证规格 §5–§8](../../superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md)、[对标 TODO LIST](../../superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md)
+> 状态：**进行中 70%** · Amis 核对：Amis 6.13.0 `amis-editor` / `amis-editor-core` 源码 + 本地 6.13.0 编辑器浏览器实测 · 对应站点：`/editor` · 使用文档：[website/src/extend/editor.md](../../../website/src/extend/editor.md) · 验证与对标：[验证规格 §5–§9](../../superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md)、[对标 TODO LIST](../../superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md)
 
 ## 0. 设计结论
 
-编辑器按 Amis Editor 的插件协议主路径增量实现：**schema 是唯一真源**，面板只读写 schema 字段；外壳复用独立 `@maxid-open/vamis-ui`，属性 / 外观 / 事件面板由 Vamis `SchemaRenderer` 自驱。完整内置面板库与插件市场不冒充已复刻。
+编辑器按 Amis Editor 的插件协议主路径增量实现：**schema 是唯一真源**，面板只读写 schema 字段；外壳复用独立 `@maxid-open/vamis-ui`，属性 / 外观 / 事件面板由 Vamis `SchemaRenderer` 自驱。完整内置面板库与插件市场不冒充已复刻。第二轮真实鼠标/键盘双站复核表明，设计态占位与高亮模型、API/`remark` 弹窗、快速构建向导、拖拽反馈与样式构建器的入口虽已部分落地，但形态与规则尚未对齐 Amis（详见第 3 节差异表与[对标 TODO LIST 第 9 节](../../superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md)）。
 
 ## 1. 边界与优先级
 
-1. **真源**：schema 是唯一真源；编辑器内部 `$$id` / `__editorPath` / 占位标记只存在于编辑态克隆体。
-2. **字段名**：与 Amis 一致；不发明平行配置。
-3. **点选/拖拽**：画布选中同步树/属性；拖拽改层级；空区域占位可点击选中父节点、可接收拖入。
-4. **YAML/JSON**：运行时二者同源；源码在左侧内容面板内嵌 Monaco（YAML / JSON 双 Tab 实时同步），不弹居中遮罩窗；非法输入保留上一份有效 Schema。
+1. **真源**：schema 是唯一真源；编辑器内部 `$$id` / `__editorPath` / 占位标记只存在于编辑态克隆体（当前 `preview.ts:74-86` 在克隆体强写四区 `regions` 虽不进业务 Schema，但污染了画布 DOM 显隐与布局，需按 `ED-NP0-01` 移除伪造 `regions` 与常驻假占位）。
+2. **字段名**：与 Amis 一致；不发明平行配置（当前 `ApiConfigControl` 自造的 `qs` 键即为反例，运行时读 `query` 不读 `qs`，见 `ED-NP0-04`）。
+3. **点选/拖拽**：画布选中同步树/属性；拖拽改层级；空区域占位可点击选中父节点、可接收拖入（占位显隐时机、选中/区域高亮规则对齐见 `ED-NP0-01` / `ED-NP0-02` / `ED-NP0-08`）。
+4. **YAML/JSON**：运行时二者同源；源码在左侧内容面板内嵌 Monaco（YAML / JSON 双 Tab 实时同步，双 Tab 为 Vamis 扩展），不弹居中遮罩窗；非法输入保留上一份有效 Schema。当前绑定整棵根 Schema 替换，按选中节点绑定与多选禁用规则见 `ED-NP2-04`。
 5. **包边界**：`@maxid-open/vamis-editor` 依赖 core / ui / vamis；`@maxid-open/vamis-ui` 不依赖 `vamis-core`；编辑器外壳与样式只在 editor 包（渲染器/编辑器组件不带 `<style>` 块，样式归 `editor.css` / `panel.css` 或 Tailwind 类）。
-6. **不伪造未接能力**：面板与菜单只暴露运行时真实消费的字段；`validateTrigger`（运行时不消费）、`dsType` / `feat`（DSBuilder 插件状态）、多状态 `themeCss` 与动画面板、规则构建器等未接项不做假开关。
+6. **不伪造未接能力**：面板与菜单只暴露运行时真实消费的字段；`validateTrigger`（运行时不消费）、`dsType` / `feat`（DSBuilder 插件状态）、多状态 `themeCss` 与动画面板、规则构建器等未接项不做假开关；已接窄口径字段（如 `qs`、`silent`/`messages` 之于 Page `initApi`）不得写成已生效。
 
 ## 2. 本刀实现
 
 - **专用面板与通用元数据回退**：[panels.ts](../../../packages/vamis-editor/src/panels.ts) / [panel-metadata.ts](../../../packages/vamis-editor/src/panel-metadata.ts) 提供 `formPanelBody` / `crudPanelBody` / `panelBodyForType` / `commonStateGroup`；[SchemaControls.vue](../../../packages/vamis-editor/src/SchemaControls.vue) 用 Vamis `SchemaRenderer` 渲染面板并通过 `ValueHost.setValue` → `convertPanelWriteValue`（`pipeOut` / JSON 容错）→ `manager.updateField` 即时写回。外层页签由当前面板顶层 `tabs` 动态驱动：CRUD 外层为「常规 / 接口 / 外观 / 事件 / 其他」，常规组件默认「属性 / 外观 / 事件」。未进物料架和专属列表的运行时类型由 [fallback-plugin.ts](../../../packages/vamis-editor/src/fallback-plugin.ts)（`order: 100000` 排最后、不上物料架）提供兜底真实标量字段 + 状态组面板。
-- **属性状态/校验组与专用面板控件**：属性页通用「状态」组（`visible` 布尔映射、`visibleOn` 表达式、适用的 `disabled`）；表单项「校验」组（`required`、`validateApi`、`validateOnChange`）。面板内自定义控件以 `panelCustomControl: true` 注册并通过 `SchemaControls` 的 `ValueHost` 写回：`ApiConfigControl.vue`（URL/method/data/headers/qs 弹窗，非法 JSON 不写入）、`KvDataEditor.vue`（键值对增删，过滤内部 `$$id`、无变化不压历史）、`ListItemsEditor.vue`（`options`/`tabs`/`columns`/`buttons` 增删排序编辑）。列节点用 `__table-column` / `TableColumnPlugin` 提供列面板，`<th>` 点击映射到 `columns.N`；`Table.vue` 与 `CRUD.vue` 共用 `table/column-style.ts` 保证数字字符串宽度补 `px` 且 CRUD 列宽/对齐生效。
-- **外观 `themeCss` 预览**：运行时保持 Amis「显式 `schema.id` 才注入 `themeCss`/`wrapperCustomStyle`」契约；`Page.vue` 与 `Form.vue` 补齐 `useCustomStyle` 映射（与既有 `Panel`/`Container`/`Tabs` 一致）。编辑器只在画布预览克隆体 `previewWidget` 上调用 `ensurePreviewNodeIds` 按 `path` 生成确定性 `id: "u:ve-*"`，不写入业务 Schema。Page 另支持 `css`（`buildCssBlock` 编译为 `<style>`）。
+- **属性状态/校验组与专用面板控件**：属性页通用「状态」组（`visible` 布尔映射、`visibleOn` 表达式、适用的 `disabled`）；表单项「校验」组（`required`、`validateApi`、`validateOnChange`）。面板内自定义控件以 `panelCustomControl: true` 注册并通过 `SchemaControls` 的 `ValueHost` 写回：`ApiConfigControl.vue` 当前为「接口配置」Dialog（约 576px 无页签，URL/method get·post·put·delete/data/headers/qs 文本域，非法 JSON 不写入），存在 `qs` 死键（运行时只读 `api.query`）、method 缺 `patch`、确认整体覆盖丢未编辑键三处缺陷，尚未对齐 Amis 800px「高级设置」三页签（接口设置 / HTTP配置 / 提示信息）及 `sendOn`/`dataType`/`cache`/`responseType`/`replaceData`/`silent`/`messages` 合并写回（`ED-P0-03` 回退，`ED-NP0-04`、`ED-NP0-05`）；运行时矩阵确认 `requestAdaptor`/`adaptor` 字符串代码体需 `env.trusted === true`，而 `silent`/`messages` 尚未被 Page `initApi` 消费。`KvDataEditor.vue`（键值对增删，过滤内部 `$$id`、无变化不压历史）、`ListItemsEditor.vue`（`options`/`tabs`/`columns`/`buttons` 增删排序编辑）可用。列节点用 `__table-column` / `TableColumnPlugin` 提供列面板，`<th>` 点击映射到 `columns.N`；`Table.vue` 与 `CRUD.vue` 共用 `table/column-style.ts` 保证数字字符串宽度补 `px` 且 CRUD 列宽/对齐生效。
+- **remark 提示配置差距**：Page「控件提示」（`builtins.ts:158-163`）目前只是普通文本输入框，无开关与「设置」弹窗；`packages/vamis-core/src/utils/remark.ts:103-117` 只读嵌套 `tooltip` / `content` 导致平铺 `remark.title` 丢失（`ED-NP0-06`）。表单项面板缺 `labelRemark`（标题提示）/ `remark`（控件提示）双行配置，且 `FormItem.vue:302-311` 只渲染 `labelRemark` 不渲染 `schema.remark`（`ED-NP0-07`）。
+- **外观 `themeCss` 预览与样式控件差距**：运行时保持 Amis「显式 `schema.id` 才注入 `themeCss`/`wrapperCustomStyle`」契约；`Page.vue` 与 `Form.vue` 补齐 `useCustomStyle` 映射（与既有 `Panel`/`Container`/`Tabs` 一致）。编辑器只在画布预览克隆体 `previewWidget` 上调用 `ensurePreviewNodeIds` 按 `path` 生成确定性 `id: "u:ve-*"`，不写入业务 Schema。Page `css` 当前为 `type: 'json'` 字段，要求手写「选择器 → 声明」JSON 对象（`Page.vue:191` 经 `buildCssBlock` 编译为 `<style>`，`packages/vamis-core/src/style.ts:318` 对字符串输入直接返回空串，尚不支持标准 CSS 字符串）。与 Amis 的差距：颜色字段为文本输入而非色块触发器，不支持 `var(--colors-*)` 主题变量预览与 `background:default` 键格式，无取色器「主题颜色 / 自定义颜色 / 渐变 / 图片」四页签、主题色搜索与常用颜色预设（`ED-NP1-11`、`ED-NP2-10`）；无外观状态切换与 `:default`/`:hover`/`:active` 等 `themeCss` 后缀联动（`ED-NP1-13`）；无标准 CSS Monaco 编辑与运行时支持（`ED-NP1-12`）；无边框/圆角/边距结构化构建器对接现有 `formatStyle` 对象规则（`ED-NP1-16`，`packages/vamis-core/src/custom-style.ts:190`）。用户补充的 Page 双站截图进一步确认：`ED-P2-01` 只证明区域分组名和默认背景/文字色写回，基本、内容区、标题栏、工具栏、边栏仍未统一为 Amis `theme:base` 的「状态 / 边框 / 圆角 / 边距 / 背景 / 阴影」组合，标题文字扩展与区域 `regions` 显隐也未对齐；需用共享区域构建器复用上述子控件，并补 `background:<state>`、`boxShadow:<state>` 与标题字体写回及画布计算样式验收（`ED-NP1-18`）。
 - **事件动作设计器**：[event-actions.ts](../../../packages/vamis-editor/src/event-actions.ts) 与 [EventEditor.vue](../../../packages/vamis-editor/src/EventEditor.vue)：空态全宽「添加事件」下拉与引导文案，已添加事件禁用；事件条目折叠展示（防重 `debounce.wait`、埋点 `track`），动作以摘要行展示，「添加动作 / 编辑」打开单动作弹窗按 `actionType` 切换参数 Schema，「确定」一次性写回 `onEvent`、「取消」丢弃草稿。
-- **快速构建**：[builtins.ts](../../../packages/vamis-editor/src/builtins.ts) `scaffoldFormForType` 的 Form `body` 与 CRUD/`input-table` `columns` 用列表编辑器预填现有清单，确认后 `pipeOut` 同时重建 `title` 与 `body` / `columns` 并保留原项额外键。
-- **左轨四面板与源码**：左轨按钮为「组件」「全局变量」（第 2 枚，映射根 `schema.data`，由 `SchemaRenderer` 对 `schema.data` 做响应式增量合并供 `${name}` 实时解析且不覆盖表单手输值）「大纲」（标题「视图结构」，含「组件大纲 / 弹窗列表」页签与 `查询页面元素` 搜索、中文名与虚拟区域行）以及底部「源码」（左侧内嵌 `EditorSourcePanel` Monaco，无 Modal 遮罩）。系统物料 113 项（Amis 109 基础物料前缀顺序 + 4 个 Vamis 补充物料）+ 自定义 14 布局预设，宿主插件按 `isBaseComponent` 互斥分流并按 `tags` 跨组展示；描述与 `docLink` 使用真实中文说明和本站文档路由。
-- **工作区交互**：工具条首枚「上下文数据」（读取当前节点渲染器 `props.data` 展示只读 JSON 弹窗）；画布上方祖先面包屑；Shift/Cmd 多选高亮与右键「取消多选」；区域高亮蓝框与「区域名 + 清空」胶囊（`EditorRegionHighlight.vue`，清空调 `emptyRegion`、不抢选中、可撤销）；插入抽屉（417px）与选择抽屉（500px）按目标区域 `accept`/`preferTag` 取候选（普通区域与左侧顺序一致、`preferTag` 区域推荐组置顶，多 tags 跨组、key `${group.title}:${item.id}`，过渡 0.3s）。右键「更多」与右键菜单一致，子菜单坐标实时按锚点 DOM 计算。设计态在 `previewEnv.jumpTo` 加守卫（非预览态不执行跳转、预览态透传；因 `Nav`/`Breadcrumb` 子项直接调 `env.jumpTo` 走 `location.assign`，且 `onCanvasClick` 按既有契约不用 `preventDefault`/`stopPropagation` 拦截冒泡）。
-- **区域占位与 `wrap:false` 选择包装**：[preview.ts](../../../packages/vamis-editor/src/preview.ts) 的 `injectRegionPlaceholders` 只改预览克隆体，为空的 `body` / `items` / `buttons` 区域注入占位节点；点选与拖入按父节点与区域处理。`SchemaRenderer` 在运行时保持 `wrap: false` 裸渲染，在编辑器态为可见 `wrap: false` 节点补 `.vamis-node` 选择包装使其可点选（不可见的 `hidden` 由大纲选中）。
-- **iframe 移动隔离与业务弹层入手机壳**：[EditorFrame.vue](../../../packages/vamis-editor/src/EditorFrame.vue) 在移动模式把 Vamis 挂到同源 iframe 文档，复制宿主样式与主题类、监听主题变化，注入 `mobileUI` / `getModalContainer`，并把 iframe 内点击 / 右键 / 拖拽 / 快捷键转回编辑器。手机壳 395×812（内容 375），10px `#222` 边框与 30px 圆角对齐 Amis。`ModalPortalTargetKey` 把 vamis-ui Dialog/Sheet 的 `DialogPortal` 指向 iframe `body`（编辑器壳层弹窗仍挂宿主 body）；因 reka `useBodyScrollLock` 会误把宿主 `document.body` 锁为 `pointer-events: none` 导致 `<iframe>` 鼠标穿透，`iframe-body-lock.ts` 在 iframe 模态锁期间给宿主 `body` 临时注入 `pointer-events: auto !important` 豁免并在关闭/卸载时移除。
-- **拖拽改尺寸**：画布右侧 / 底部 / 右下角手柄改宽、高、宽高；工具条显示尺寸并可「自适应」重置；左右面板分隔条可拖拽，右侧 260–600、默认 280。
-- **示例**：[EditorView.vue](../../../playground/src/views/EditorView.vue) 提供「表单页面」与「Form / CRUD / 事件动作」示例切换；新增 [editor-showcase.yaml](../../../playground/src/examples/editor-showcase.yaml) 覆盖专用面板、事件防重/埋点、空容器占位与 CRUD。
+- **快速构建（窄口径）**：[builtins.ts](../../../packages/vamis-editor/src/builtins.ts) `scaffoldFormForType` 的 Form `body` 与 CRUD/`input-table` `columns` 用列表编辑器预填现有清单，确认后 `pipeOut` 同时重建 `title` 与 `body` / `columns` 并保留原项额外键（`ED-P1-08` 仅证这一通用字段/列重建窄口径）。Amis 四类向导均未对齐：Form「表单创建向导」（`ED-NP1-04`）、CRUD「增删改查快速开始-CRUD」（`ED-NP1-05`）、`stepsBody` 状态机与 crud2 两步向导（`ED-NP1-06`）、普通 `table`「快速构建表格」（`ED-NP1-07`）。
+- **左轨四面板、物料提示与源码**：左轨按钮目前为图标 + 10px 中文小字 + 原生 `title`：「组件」「全局变量」（第 2 枚错用 `url-plugin` 链接图标且 dev `import.meta.glob` 缓存漏 56 个后加 SVG 致空串，业务上映射根 `schema.data` 由 `SchemaRenderer` 响应式增量合并供 `${name}` 实时解析）「大纲」（标题「视图结构」，含「组件大纲 / 弹窗列表」页签与 `查询页面元素` 搜索）以及底部文本 `</>`「源码」按钮；Amis 为四枚 48×48 纯 SVG 图标（pitch 60 无中文小字、自定义 tooltip、代码图标入列不钉底部），差距见 `ED-NP1-01`。左面板无 Amis「悬浮模式」图钉（`position:fixed` 浮层 + 画布扩宽，`LeftPanels.tsx:34,54-58,122-139`，`ED-NP2-09`）。物料卡 hover 只有原生 `title`，无 Amis `editor-help` 问号与富提示浮层（`RenderersPanel.tsx:215-258`，`ED-NP1-02`；`ED-P2-02` 仅证选择抽屉描述/详情链接）。源码面板为左侧内嵌 `EditorSourcePanel` Monaco（无 Modal 遮罩），但当前 `onSourceUpdate` 把整棵根 Schema `setSchema` 替换，而非 Amis `valueWithoutHiddenProps` 取 `activeId` 当前选中节点局部 patch，且多选禁用/隐藏规则未对齐（`ED-NP2-04`）。系统物料 113 项（Amis 109 基础物料前缀顺序 + 4 个 Vamis 补充物料）+ 自定义 14 布局预设，宿主插件按 `isBaseComponent` 互斥分流并按 `tags` 跨组展示；描述与 `docLink` 使用真实中文说明和本站文档路由。
+- **工作区交互（入口已接、规则多处未对齐）**：工具条首枚「上下文数据」弹窗已存在，但内容是含 `__super`/`__prev`/`__changeReason`/`__scoped`/`[Circular]` 噪声的 `<pre>`，而非 Amis `.aeDataChain` 当前/上层/上 N 层层级列表 + 只读 JSON 树（`ED-P1-03` 回退，`ED-NP1-03`）；工具条用插件名非实例 label、缺 child tip、原生 `title` 且遮挡上方文字（`ED-NP1-14`、`ED-NP2-07`）。祖先面包屑可点击跳选，但非 23px 实例标签规格且无同级兄弟下拉（`ED-NP2-03`）；Shift/Cmd 多选高亮与右键「取消多选」可用。「选中层级」按祖先链而非 Amis `elementsFromPoint` 命中 + 实例 label（`ED-NP2-05`）。区域高亮叠加层 `EditorRegionHighlight.vue` 选中即常亮蓝框+胶囊，混入父容器同 key 区域并以整个 `ownerRoot` 兜底（「操作区」套住整个 Form，`ED-P1-05` 回退；清空调 `emptyRegion`、不抢选中、可撤销本身可用，目标规则见 `ED-NP0-08`）。插入抽屉（417px）与选择抽屉（500px）按目标区域 `accept`/`preferTag` 取候选（普通区域与左侧顺序一致、`preferTag` 区域推荐组置顶，多 tags 跨组、key `${group.title}:${item.id}`，过渡 0.3s）已实测成立；`ED-D10` 仅证工具条贴合与插入/替换抽屉。右键「更多」与右键菜单一致，子菜单坐标实时按锚点 DOM 计算。剪贴板核心语义（内部剪贴板、粘贴配置替换目标节点、重复一份紧邻插入）与 Amis 一致，但大纲区域右键「粘贴」入口不可达、复制/剪切缺 toast、空剪贴板与禁用条件不同（`ED-NP1-15`）。设计态在 `previewEnv.jumpTo` 加守卫（非预览态不执行跳转、预览态透传）保持有效。`tpl` 等 `popOverBody` 快速配置入口已接，但当前是居中模态 Dialog + textarea，而非 Amis 锚定非模态 `PopOver`（富文本 + `wrapperComponent` 下拉、`submitOnChange` 实时写回，`PopOverForm.tsx:27-88`，`ED-NP1-08`）。
+- **区域占位与选中高亮（`ED-D06` / `ED-D09` 回退，`ED-D07` 仅窄口径成立）**：[preview.ts](../../../packages/vamis-editor/src/preview.ts) 的 `injectRegionPlaceholders` 与 `preparePageEditorRegions` 在非预览态无条件执行：Page 未声明 `regions` 时被强写四区 `regions`，空 toolbar/aside 假占位不看选中态常驻 DOM 并挤压正文宽度（Amis `ContainerWrapper.tsx:78-122` 仅容器激活/drop 时注入 dummy，Page toolbar/aside 未选中或选中其它组件时 DOM 不挂载，`ED-NP0-01`）。普通空容器 `body`（container/tab/flex/collapse/panel）未选中常驻占位与 Amis `RegionWrapper` `:first-child` 规则方向一致（`ED-D07` 只证了灰占位色值 `#b8babf`/`rgba(10,19,37,0.05)`/`1px dashed #ced0d3`，不证显隐/文案/尺寸）；Panel 空 `actions` 两站均不显示；Form 选中后仍显示提交按钮、未以「操作区」灰占位替换 submit（`ED-D09` 回退，`ED-NP0-08`）；Tabs toolbar 激活占位与 tabs 本体/虚拟 tab 点选待核（`ED-NP1-17`）；flex 空占位显示英文 `items` 窄条而非「子节点集合」（`ED-NP2-06`）。选中/hover 高亮直接加在 `.vamis-node` wrapper 的 `ring` 上而非 Amis 独立 overlay `.ae-Editor-hlbox`（选中 2px solid / hover 1px dashed），且 `dropPath` 初值 `''`、空 `selectedPath` 回退 `''` 与占位共享父 `__editorPath` 造成根节点与占位 wrapper 误描蓝环（`ED-NP0-02`）。`SchemaRenderer` 在运行时保持 `wrap: false` 裸渲染，在编辑器态为可见 `wrap: false` 节点补 `.vamis-node` 选择包装使其可点选（不可见的 `hidden` 由大纲选中）。
+- **iframe 移动隔离、业务弹层入手机壳与移动尺寸差距**：[EditorFrame.vue](../../../packages/vamis-editor/src/EditorFrame.vue) 在移动模式把 Vamis 挂到同源 iframe 文档，复制宿主样式与主题类、监听主题变化，注入 `mobileUI` / `getModalContainer`，并把 iframe 内点击 / 右键 / 拖拽 / 快捷键转回编辑器。手机壳 395×812（10px `#222` 边框、30px 圆角）对齐 Amis 样式，但顶栏尺寸标签写 `395×812` 而实测内部 iframe 为 `375×792`，且无 Amis `MobileDevTool` 的机型/缩放/横竖屏工具条（`ED-NP2-08`）。`ModalPortalTargetKey` 把 vamis-ui Dialog/Sheet 的 `DialogPortal` 指向 iframe `body`（编辑器壳层弹窗仍挂宿主 body）；因 reka `useBodyScrollLock` 会误把宿主 `document.body` 锁为 `pointer-events: none` 导致 `<iframe>` 鼠标穿透，`iframe-body-lock.ts` 在 iframe 模态锁期间给宿主 `body` 临时注入 `pointer-events: auto !important` 豁免并在关闭/卸载时移除。
+- **预览切换、顶栏与拖拽改尺寸**：预览当前卸载顶栏并浮「退出预览」按钮，退出预览后画布高度从 748px 塌缩至 365.4px（`VamisEditor.vue:451-466` `stageViewportHeight` 置 null 且 ResizeObserver 未重绑新 DOM，`ED-NP0-03`）；Amis 保留 48px 顶栏、原按钮「预览 ↔ 编辑」切换且高度稳定（`ED-NP2-01`）。顶栏多出撤销/重做/源码按钮、PC 尺寸文本与节点名，缺「当前可用快捷键」弹窗（`ED-NP2-02`）。画布右侧 / 底部 / 右下角手柄改宽、高、宽高与「自适应」重置（Vamis 扩展）、左右面板分隔条拖拽（右侧 260–600、默认 280）与收缩手柄可用；但画布内拖拽缺 3px 蓝插入指示线与原节点虚框、有常驻 `⋮` 手柄且拖拽工具条遮挡（`ED-NP1-09`），拖拽时左栏不自动切「视图结构」投放区、MIME/`effectAllowed` 不一致（`ED-NP1-10`）。
+- **示例**：[EditorView.vue](../../../playground/src/views/EditorView.vue) 提供「表单页面」与「Form / CRUD / 事件动作」示例切换；[editor-showcase.yaml](../../../playground/src/examples/editor-showcase.yaml) 覆盖专用面板、事件防重/埋点、空容器占位与 CRUD。
 
 ## 3. 与 Amis 的差异
 
@@ -38,27 +39,32 @@
 | 事件动作编辑 | 紧凑「添加事件」下拉 + 折叠事件条目 + 单动作配置弹窗；旧版「配置动作」入口未复刻 | `renderer/event-control/index.tsx` / `action-config-dialog.tsx` 弹窗式，另有旧版入口 |
 | 移动 iframe 浮层 | 业务 Dialog / Drawer / Sheet 已 portal 进 iframe `body`，矩形落在手机壳内，关闭按钮与 `closeOnEsc: true` 的 Escape 均可用，关闭后宿主指针恢复；弹层拖拽定位读取宿主 window/document | `component/IFramePreview.tsx` 在 iframe 文档内整树挂载；Vamis 弹层定位仍部分读宿主 window |
 | 画布尺寸 | 画布宽/高拖拽与自适应重置（Vamis 扩展） | Amis 只有左右面板宽度拖拽，无画布尺寸拖拽 |
-| 移动壳高度 | 395×812 固定外框 | `scss/editor.scss` `.ae-Preview-body.is-mobile` 随预览区高度伸缩 |
-| 面板覆盖 | 覆盖常用属性/外观/状态/校验/列表编辑与 API 弹层及区域默认态 `themeCss` 颜色，只放运行时消费字段 | Amis 完整面板库另含 DSBuilder 数据源向导、规则构建器、多状态 `themeCss` 构建器与动画面板 |
-| 全局变量与校验触发 | 全局变量绑定根 `schema.data`；校验触发用 `validateOnChange` 开关 | Amis 用独立 `globalVariables` 注册表与 `validateTrigger` 枚举 |
-| 物料与选择抽屉缩略图 | 系统物料 113 项（Amis 109 基础物料 + 4 个 Vamis 补充）；选择抽屉用静态图标卡片而非实时缩略图 | Amis 侧栏含 demo `my-renderer`；选择抽屉用 `<RendererThumb>` 实时缩略预览 |
+| 移动壳与尺寸标签 | 395×812 固定外框，但尺寸标签写 395×812 而实际 iframe 375×792；无机型/缩放/横竖屏工具条（`ED-NP2-08`） | `scss/editor.scss` `.ae-Preview-body.is-mobile` 随预览区高度伸缩；`Editor.tsx:676-688` `MobileDevTool` 设备工具条 |
+| 面板覆盖与 API 弹层 | 覆盖常用属性/外观/状态/校验/列表编辑与区域默认态 `themeCss` 颜色；API 弹层仅窄口径基础 Dialog（`qs` 死键/缺 patch/覆盖丢键，`ED-P0-03` 回退、`ED-NP0-04`/`05`） | Amis 完整面板库含 `APIControl.tsx` 800px 三页签高级设置（合并写回）、DSBuilder 数据源向导、规则构建器、多状态 `themeCss` 构建器与动画面板 |
+| 全局变量与校验触发 | 全局变量绑定根 `schema.data`（左轨图标选型错，见 `ED-NP1-01`）；校验触发用 `validateOnChange` 开关 | Amis 用独立 `globalVariables` 注册表、`global-var` 纯 SVG 图标与 `validateTrigger` 枚举 |
+| 物料与选择抽屉缩略图 | 系统物料 113 项（Amis 109 基础物料 + 4 个 Vamis 补充）；选择抽屉用静态图标卡片而非实时缩略图（描述/详情链接已接，`ED-P2-02` 仅证此）；物料卡无 hover 富提示（`ED-NP1-02`） | Amis 侧栏含 demo `my-renderer`；选择抽屉用 `<RendererThumb>` 实时缩略预览；物料卡 hover 出 `editor-help` 富提示（`RenderersPanel.tsx:215-258`） |
+| Page 区域占位与选中/区域高亮 | Page toolbar/aside 假占位常驻、强写四区 `regions`（`ED-D06` 回退、`ED-NP0-01`）；根节点与占位误描蓝环、选中用 wrapper `ring`（`ED-NP0-02`）；区域胶囊混入父区域/套整 Form（`ED-P1-05` 回退、`ED-NP0-08`）；Form 选中无操作区占位（`ED-D09` 回退） | `ContainerWrapper.tsx:78-122` 激活注 dummy；独立 `.ae-Editor-hlbox` 选中 2px solid / hover 1px dashed（`HighlightBox.tsx:203-270`）；`.ae-Editor-rhlbox` 仅命中高亮显示（`editor.scss:1477-1619`）；Form 激活 dummy 替换 submit |
+| 预览、顶栏、面包屑与源码作用域 | 预览退画布高度塌缩至 365.4px 且顶栏换「退出预览」（`ED-NP0-03`、`ED-NP2-01`）；顶栏多撤销/重做/源码/尺寸文本、无快捷键弹窗（`ED-NP2-02`）；面包屑非 23px/无兄弟下拉（`ED-NP2-03`）；源码改整棵根 Schema（`ED-NP2-04`） | `Editor.tsx:658-715` 预览保留 48px 顶栏「预览 ↔ 编辑」；`ShortcutKey.tsx:101-177` 快捷键弹窗；`Breadcrumb.tsx:204-266` 23px 兄弟下拉；`editor.ts:599-614` 源码绑定 `activeId` 当前节点 |
 
 ## 4. 验收与证据
 
-- 单测与门禁：最新测试计数、包边界、`pnpm typecheck` 0、SDK 与 core 既有基线失败区分见 [验证规格 §5–§8](../../superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md)。
+- 单测与门禁：最新测试计数、包边界、`pnpm typecheck` 0、SDK 与 core 既有基线失败区分见 [验证规格 §5–§9](../../superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md)。
 - 扩面审计与物料冒烟：可一键重跑的 `scripts/audit-editor-components.mjs` + `scripts/editor-audit-specs.json`（99 项离线规格，双站采集页签/分组/标签/工具条/右键/回写并生成并排截图）与 127 项物料点击插入冒烟结果见验证规格 §8.5。
-- 真实浏览器双站对比截图、计算样式与实测数值见验证规格 §5–§8。进度口径：**80% 进行中**（主路径与 P0–P2 对标项闭环已交付，DSBuilder 数据源向导、规则构建器、多状态 `themeCss` 样式构建器与动画面板等高级子系统未接）。
+- 真实浏览器双站对比截图、计算样式与实测数值见验证规格 §5–§8；第二轮真实鼠标/键盘专项复核（占位与区域框、左轨/工作区、API 与 remark 弹窗、拖拽/快速构建/外观/顶栏/移动等补充点位）证据与结论见验证规格 §9。进度口径：**70% 进行中**——原 80% 口径被二次复核证伪：5 项窄口径勾选回退 `[x]`→`[ ]`（`ED-D06` Page 默认四区常显、`ED-D09` Form/Panel 空区域占位口径、`ED-P0-03` API 弹层 `qs` 死键与覆盖丢键、`ED-P1-03` 上下文数据含噪 `<pre>`、`ED-P1-05` 区域胶囊混入父区域/整 owner 大框），7 项保留 `[x]` 但仅窄口径成立（`ED-D07` 只证灰占位色值、`ED-P1-08` 只证通用字段/列重建、`ED-P2-02` 只证选择抽屉描述/详情、`ED-D10` 只证工具条贴合与插入/替换抽屉、`ED-P1-09` 只证左侧内嵌 Monaco、`ED-P1-04` 只证祖先链跳选、`ED-P2-01` 只证区域分组名与默认背景/文字色写回），并在 TODO 第 9 节新增 36 项细化待办（P0 8 / P1 18 / P2 10），回退与新增后全文共 **34 项 `[x]` / 41 项 `[ ]`**。设计态占位与高亮模型、API/remark 弹层、四类快速构建向导、拖拽反馈与样式构建器仍有系统差距，DSBuilder 数据源向导、规则构建器与动画面板等高级子系统仍未接。
 
 ## 5. 验收清单（已核对）
 
+以下勾选仅对应括号内注明的窄口径事实，不代表对应模块已全面对齐 Amis；未勾项汇总见对标 TODO 第 9 节与验证规格 §9。
+
 - [x] Form / CRUD 专用面板与未覆盖运行时类型兜底元数据面板（外层页签动态驱动）
-- [x] 属性通用「状态」组、表单项「校验」组、API 齿轮弹层、KV 编辑器、选项/标签页/列列表编辑与列点选
+- [x] 属性通用「状态」组、表单项「校验」组、基础 API 齿轮弹层入口（`qs`/覆盖丢键缺陷见 `ED-NP0-04`）、KV 编辑器、选项/标签页/列列表编辑与列点选
 - [x] 事件紧凑下拉、已添加事件条目折叠与单动作配置弹窗
-- [x] 113 项系统物料与 14 预设、描述/详情链接、自定义插件多 tags 跨组
-- [x] 左轨全局变量、视图结构大纲（组件大纲/弹窗列表/搜索/虚拟区域）与左侧内嵌 Monaco 源码
-- [x] 上下文数据弹窗、祖先面包屑、多选、区域蓝框胶囊、快速构建字段/列重建
-- [x] 移动 iframe 隔离与画布内业务 Dialog/Drawer portal 入手机壳、关闭与指针恢复
-- [x] 区域占位可点选父节点、可拖入，插入/替换抽屉区域候选与多 tags 跨组
-- [x] 画布宽高与左右面板宽度拖拽、左右侧栏收缩手柄
-- [x] 单测、`pnpm typecheck` 0、文档与差异表同步
+- [x] 113 项系统物料与 14 预设、描述/详情链接、自定义插件多 tags 跨组（物料 hover 富提示未接 `ED-NP1-02`）
+- [x] 左轨全局变量数据面板（图标选型/纯 SVG 未对齐 `ED-NP1-01`）、视图结构大纲（组件大纲/弹窗列表/搜索/虚拟区域）与左侧内嵌 Monaco 源码（绑定整根 Schema，当前节点绑定见 `ED-NP2-04`）
+- [x] 上下文数据弹窗入口（含噪 `<pre>` 待改 `ED-NP1-03`）、祖先面包屑点击跳选（23px/兄弟下拉见 `ED-NP2-03`）、多选、区域胶囊清空与撤销（高亮规则见 `ED-NP0-08`）、通用快速构建字段/列重建（四类向导见 `ED-NP1-04`–`ED-NP1-07`）
+- [x] 移动 iframe 隔离与画布内业务 Dialog/Drawer portal 入手机壳、关闭与指针恢复（尺寸标签与设备工具条见 `ED-NP2-08`）
+- [x] 普通空区域占位可点选父节点、可拖入（显隐时机与 Form 操作区规则见 `ED-NP0-01`/`ED-NP0-08`），插入/替换抽屉区域候选与多 tags 跨组
+- [x] 画布宽高与左右面板宽度拖拽、左右侧栏收缩手柄（画布拖拽反馈见 `ED-NP1-09`/`ED-NP1-10`）
+- [x] 单测、`pnpm typecheck` 0、文档与差异表同步（本轮仅回校准文档口径，未改运行时代码）
 - [ ] DSBuilder 数据源向导、可视化校验规则构建器、多状态 `themeCss` 样式构建器与动画面板、选择抽屉实时缩略图、外部 `$schemaUrl` 提示源、插件市场与协作（保持未接）
+- [ ] 第二轮复核回退的 5 项（`ED-D06` / `ED-D09` / `ED-P0-03` / `ED-P1-03` / `ED-P1-05`）与 TODO 第 9 节 36 项细化待办（`ED-NP0-01`–`ED-NP2-10`），明细与验收标准见 [对标 TODO LIST 第 9 节](../../superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md) 与 [验证规格 §9](../../superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md)
