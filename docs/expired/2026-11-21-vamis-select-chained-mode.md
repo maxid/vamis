@@ -5,7 +5,7 @@
 - 范围：`select` 的 `selectMode: chained`
 - Amis 水标：6.13.0 `ChainedSelection`
 - 关联文档：
-  - [Select 组件设计](../../../../design/component/form/select.md)
+  - [Select 组件设计](../design/component/form/select.md)
   - [Select 剩余语义完成设计](2026-11-19-vamis-select-completion-design.md)
 
 ## 1. Amis 契约

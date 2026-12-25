@@ -5,7 +5,7 @@
 - 范围：`select` 的 `selectMode: table`
 - Amis 水标：6.13.0 `TableSelection`
 - 关联文档：
-  - [Select 组件设计](../../../../design/component/form/select.md)
+  - [Select 组件设计](../design/component/form/select.md)
   - [Select 剩余语义完成设计](2026-11-19-vamis-select-completion-design.md)
   - [Amis Select 关联组件与共享能力测绘](2026-11-19-amis-select-shared-surface-analysis.md)
 

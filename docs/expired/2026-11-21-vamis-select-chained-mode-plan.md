@@ -1,12 +1,12 @@
 # Vamis Select Chained Mode Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> 已归档，请勿重复执行。当前状态见 [Select 设计](../design/component/form/select.md)。
 
 **Goal:** Add Amis-compatible `selectMode: chained` using a column path pane.
 
 **Architecture:** `SelectChainedPane` owns path expansion and leaf emission. `Select.vue` keeps option search, value serialization, mobile draft and change dispatch.
 
-**Spec:** `docs/superpowers/specs/component/form/2026-11-21-vamis-select-chained-mode.md`
+**Spec:** [Select 级联模式完成设计](2026-11-21-vamis-select-chained-mode.md)
 
 ### Task 1: Contract Tests
 

@@ -1,6 +1,6 @@
 # Vamis Spinner Completion Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> 已归档，请勿重复执行。当前状态见 [Spinner 设计](../design/component/feedback/spinner.md)。
 
 **Goal:** Complete Spinner's remaining Amis-compatible semantics and shared Select host integration while preserving the intentional Vamis diamond indicator.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Vue 3, TypeScript, Vitest, Playwright compare, CSS tokens.
 
-**Spec:** `docs/superpowers/specs/component/feedback/2026-11-20-vamis-spinner-completion-design.md`
+**Spec:** [Spinner 完成设计](2026-11-20-vamis-spinner-completion-design.md)
 
 ## Global Constraints
 

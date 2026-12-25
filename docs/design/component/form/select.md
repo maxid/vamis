@@ -3,9 +3,7 @@
 > 状态：**已完成 100%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/select) · Amis：`/zh-CN/components/form/select`
 > 盘点日期：2026-11-21。本文是研发设计文档；完整属性 / 事件 / 动作表以在线文档为准。
-> 剩余语义实现规格：[Select 剩余语义完成设计](../../../superpowers/specs/component/form/2026-11-19-vamis-select-completion-design.md)
-> 表格模式完成规格：[Select 表格模式完成设计](../../../superpowers/specs/component/form/2026-11-21-vamis-select-table-mode.md)
-> 级联模式完成规格：[Select 级联模式完成设计](../../../superpowers/specs/component/form/2026-11-21-vamis-select-chained-mode.md)
+> 历史规格（已归档）：[剩余语义](../../../expired/2026-11-19-vamis-select-completion-design.md) · [表格模式](../../../expired/2026-11-21-vamis-select-table-mode.md) · [级联模式](../../../expired/2026-11-21-vamis-select-chained-mode.md)
 
 ## 0. 一页结论
 

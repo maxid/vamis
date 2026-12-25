@@ -2,7 +2,7 @@
 
 > 状态：**已完成 100%** · 复杂度：**M 中**
 > 文档：[在线 API 手册](/components/spinner) · Amis：`/zh-CN/components/spinner`
-> 完成规格：[Spinner 完成设计](../../../superpowers/specs/component/feedback/2026-11-20-vamis-spinner-completion-design.md)
+> 历史规格（已归档）：[Spinner 完成设计](../../../expired/2026-11-20-vamis-spinner-completion-design.md)
 > 盘点日期：2026-11-21。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论

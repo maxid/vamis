@@ -6,8 +6,8 @@
 - 用途：给 Select 的 `table / tree / chained / associated`、`deferApi`、CUD 事件及相关组件研发提供公共依赖地图
 - 关联文档：
   - [Select 剩余语义完成设计](2026-11-19-vamis-select-completion-design.md)
-  - [Select 组件设计](../../../../design/component/form/select.md)
-  - [Options 组件设计](../../../../design/component/form/options.md)
+  - [Select 组件设计](../design/component/form/select.md)
+  - [Options 组件设计](../design/component/form/options.md)
 
 ## 1. 结论
 
