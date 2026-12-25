@@ -5,7 +5,7 @@ alwaysApply: true
 
 # typecheck 必须为 0
 
-`pnpm typecheck` 用仓库根 `tsconfig.typecheck.json` 跑 `vue-tsc --noEmit`，覆盖 `packages/`（含测试）、`playground/`（含 `vite.config.ts`）和 `website/.vitepress`。基线是 **0 错误**。改代码、改类型、改 Vue、改 tsconfig、改文档生成器——凡会进这份检查的，**声称完成前必须再跑一遍且仍为 0**。CI 同样按 0 门禁，不许带着错误合入。
+`pnpm typecheck` 用仓库根 `tsconfig.json`（继承 `tsconfig.typecheck.json`）跑 `vue-tsc --noEmit`，覆盖 `packages/`（含测试）、`playground/`（含 `vite.config.ts`）和 `website/.vitepress`。根目录必须有这份 `tsconfig.json`，否则编辑器和裸 `vue-tsc` 会落到默认 ES5，`Map` / `Set` 迭代就会报 TS2802。基线是 **0 错误**。改代码、改类型、改 Vue、改 tsconfig、改文档生成器——凡会进这份检查的，**声称完成前必须再跑一遍且仍为 0**。CI 同样按 0 门禁，不许带着错误合入。
 
 ## 必须
 
@@ -23,3 +23,4 @@ alwaysApply: true
 - 只跑 `pnpm test` / `pnpm build` 就声称完成
 - 把 typecheck 失败留给下一刀或 CI
 - 只跑 playground 那份旧检查，漏掉包测试和 Vite 配置
+- 删掉根 `tsconfig.json`，让包内文件按默认 ES5 检查并冒出 TS2802
