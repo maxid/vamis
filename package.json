@@ -17,7 +17,7 @@
     "registry:gen": "node scripts/gen-renderer-defs.mjs",
     "registry:check": "node scripts/gen-renderer-defs.mjs --check",
     "preview": "pnpm --filter @maxid-open/vamis-playground preview --",
-    "test": "pnpm version:check && node scripts/gen-renderer-defs.mjs --check && pnpm --filter @maxid-open/vamis-formula test && pnpm --filter @maxid-open/vamis-core test && pnpm --filter @maxid-open/vamis-editor test && pnpm --filter @maxid-open/vamis-sdk test",
+    "test": "pnpm version:check && node scripts/gen-renderer-defs.mjs --check && pnpm --filter @maxid-open/vamis-formula test && pnpm --filter @maxid-open/vamis-core test && pnpm --filter @maxid-open/vamis-pro test && pnpm --filter @maxid-open/vamis-editor test && pnpm --filter @maxid-open/vamis-sdk test",
     "compare": "node scripts/sdk-compare.mjs",
     "compare:p0": "node scripts/sdk-compare.mjs --p0",
     "compare:mobile": "node scripts/sdk-compare.mjs --mobile",

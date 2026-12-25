@@ -27,6 +27,7 @@
     "yaml": "^2.8.1"
   },
   "devDependencies": {
+    "@maxid-open/vamis-pro": "workspace:*",
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-vue": "^6.0.1",
     "happy-dom": "^20.0.0",

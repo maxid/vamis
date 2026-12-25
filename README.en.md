@@ -178,7 +178,7 @@ Progress is public: docs pages show implementation percentages, and every task u
 ```bash
 pnpm version:set 0.1.0-alpha.2  # set one fixed SemVer across root + all workspaces
 pnpm version:check # check version drift; also runs before tests and npm publishing
-pnpm test        # formula + core + editor + sdk (version check first)
+pnpm test        # formula + core + pro + editor + sdk (version check first)
 pnpm typecheck   # vue-tsc --noEmit; must stay 0
 pnpm sdk:build   # build packages/vamis-sdk/dist/sdk.js
 pnpm build       # SDK + playground production build
@@ -196,6 +196,7 @@ packages/vamis-core     factory, IR, formula wrapper, Pinia hub, SchemaRenderer,
 packages/vamis-formula  expression engine (ported from amis-formula 6.13.0, MIT)
 packages/vamis-ui       shadcn-vue primitives, chrome icons, theme tokens / helpers, default skins of all renderers (no workspace deps)
 packages/vamis          Amis type renderers, env-aware shared overlays, global hosts
+packages/vamis-pro      private admin app scaffold: layouts, patterns and templates emit plain schema
 packages/vamis-editor   visual editor (plugin manager / tree / preview / properties / YAML+JSON schema)
 packages/vamis-sdk      JS SDK (sdk.js + vamis.embed)
 playground              docs / components / styles / examples / editor (Vite, port 5173)

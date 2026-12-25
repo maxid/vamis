@@ -86,6 +86,7 @@ flowchart LR
 
 **最近交付**
 
+- **Vamis Pro 骨架（2026-12-26）**：按[企业后台应用规范](docs/superpowers/specs/2026-12-26-vamis-pro-design.md)新增[私有生成模块](packages/vamis-pro/README.md)，用普通 App / Page / CRUD Schema 实现双语订单列表、查询与当前行详情，未新增运行时或发布包。
 - **文档归档（2026-12-26）**：将运行时 P0、Select、Spinner 的 7 份已执行计划和 5 份阶段设计与调研移入[过期文档归档](docs/expired/README.md)，避免历史步骤被当作当前待办。
 - **AI 驱动应用前端设计（2026-12-26）**：新增[生成与协同编辑规范](docs/superpowers/specs/2026-12-26-vamis-ai-frontend-authoring-design.md)，用订单审核贯通组件与资源契约、模式编译、业务 i18n、隔离验收和可撤销修改；本次仅定义方案与评测标准，未实现 AI 生成工具。
 - **组件契约方案复核（2026-12-26，实验分支 `experiment/component-contract`）**：完善[设计规格](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)，明确组件升级重构建时 editor 自动适配的边界、旧 Schema 保真和组件运行时 / 面板 i18n 的双版本验收；仅改文档，现有 editor 366 项及 SDK 定向 13 项通过。
@@ -902,6 +903,7 @@ flowchart LR
 
 ## 后续计划
 
+- **Vamis Pro-01**：以[订单模板](packages/vamis-pro/src/templates/orders.ts)建设可独立启动的参考应用，先接隔离数据与工作台，再按资源契约补编辑、审核和权限，覆盖 Vue 与 SDK 两个入口。
 - **文档维护**：Editor 对齐清单仍有后续事项，待收口并有现行设计接替后再按[归档约定](docs/expired/README.md#归档约定)迁移。
 - **组件契约与 AI-01**：按[组件契约 CC-04a](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)验证 Action 两版事件、宿主覆盖和 editor 升级适配；复用同一夹具验证[生成规范 AI-01](docs/superpowers/specs/2026-12-26-vamis-ai-frontend-authoring-design.md)的查询、补全与诊断一致性，后续再迁移属性和运行时 i18n。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。

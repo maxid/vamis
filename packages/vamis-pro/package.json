@@ -1,0 +1,21 @@
+{
+  "name": "@maxid-open/vamis-pro",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "description": "Vamis 企业后台布局、业务模式与应用模板，生成普通 Vamis Schema",
+  "license": "Apache-2.0",
+  "sideEffects": false,
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@maxid-open/vamis-core": "workspace:*",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

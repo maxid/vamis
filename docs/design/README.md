@@ -6,6 +6,8 @@
 
 跨组件设计规格：[组件契约单一真源](../superpowers/specs/2026-12-25-vamis-component-contract-single-source.md) · [AI 驱动的应用前端生成与协同编辑](../superpowers/specs/2026-12-26-vamis-ai-frontend-authoring-design.md)（提案）。
 
+[Vamis Pro 企业后台应用规范](../superpowers/specs/2026-12-26-vamis-pro-design.md) · [私有模块与订单模板用法](../../packages/vamis-pro/README.md)（只读骨架）。
+
 [过期文档归档](../expired/README.md)收录已执行的计划和已被长期设计取代的阶段规格，仅供追溯。
 
 > 站点文档域按 `website/src` 逐页建立设计文档，设计内容在 `docs/design/` 内；站点只作为内容真源。
