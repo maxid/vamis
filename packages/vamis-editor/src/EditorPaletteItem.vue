@@ -48,7 +48,7 @@ const previewSchema = computed<SchemaObject | undefined>(() => {
       type="button"
       variant="ghost"
       size="sm"
-      class="vamis-editor-palette-main"
+      class="vamis-editor-palette-main justify-start text-left"
       draggable="true"
       :aria-label="`添加${item.name}`"
       @click="emit('insert', item)"

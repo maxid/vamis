@@ -84,6 +84,10 @@ flowchart LR
 
 **最近交付**
 
+- **编辑器浮动模式左面板 handle 位置修正（2026-12-25）**：根因是 handle 作为 `.vamis-editor-body`（`position:relative`）的绝对定位子元素，却使用视口坐标 `floatingPanelRect.left + width - 1` 计算 `left`，把 `body.left`（17px）二次累加导致悬浮展开时 handle 偏离面板右缘 16px（341 对 324）。现拆出纯函数 `left-panel-layout.ts`：悬浮展开 handle 改 `position:fixed`、左缘 = 视口 `panel.right - 1`、垂直中心 = 面板中心；非悬浮/折叠保持 body 内 `absolute`、左缘分别为 `48 + width - 1` 与 `47`（折叠贴常驻 48px 轨道右缘，不再另加 48px placeholder）；图钉折叠隐藏、预览态 handle 隐藏均与 Amis 实测一致；z-index 走 `.vamis-editor-panel-collapse--floating`(1965) > 浮动面板(1960)，继续被阻塞遮罩规则统一压到 1200 并禁用指针。新增 `left-panel-layout.test.ts` 7 条，双站 Playwright 163/163（证据 `/tmp/vamis-floating-handle/verify/report.json` 与 7 张 pair 截图）。
+
+- **编辑器左侧物料按钮统一左对齐（2026-12-25）**：`EditorPaletteItem` 主按钮继续复用 vamis-ui `Button`，补 `justify-start text-left` 与 `.vamis-editor-palette-main` 显式 `justify-content: flex-start` / `text-align: left`、8px 图标-文字间距、label `min-width: 0` 省略与 16px 独立帮助图标，图标距卡片左缘统一 9px、文字起点统一 33px（与 Amis 实测一致）；插入抽屉补显式 `justify-content: flex-start` 与标签防溢出（尺寸 34px、三列宽 ~122.66px 不变）；新增 `palette-align.test.ts` 3 条，editor 包 57 文件 336/336、`typecheck` 0、双站 Playwright 49 项断言全过（证据 `/tmp/vamis-palette-align/verify/`）。
+
 - **可视化编辑器第三轮 TODO 收口与后续新反馈落地（2026-12-25）**：§9 二次复核回退的 5 个旧勾选（`ED-D06`/`ED-D09`/`ED-P0-03`/`ED-P1-03`/`ED-P1-05`）均由对应 `ED-NP*` 新项覆盖恢复，36 个 `ED-NP0`–`ED-NP2` 新项全部编码并逐项附真实验收复核，TODO 达 **75 项 [x] / 0 项 [ ]**，编辑器进度由 70% 调整为 **80% 进行中**（不宣称完整 Amis Editor / 100%）；除画布激活区域/独立 overlay 高亮、API 三页签与 remark 双提示运行时消费、四类构建向导、拖拽反馈/左栏联动、外观 `theme:base` 样式构建器与 P2 工作区外，后续新反馈也已落地：抽屉层级经 `EditorOverlayLayerController` 统一 overlay 控制（`/tmp/verify-overlay-zindex/report.json` 30/30）、工具条默认只显示当前类型/按钮实例 label 而完整路径入面包屑（16 组核对）、事件面板与 800px 动作弹窗重写（18 种运行时真实动作、干净 `onEvent`）、外观二次逐组对齐（27 项 PASS）、源码默认 YAML+JSON 切换并当前节点局部写回、`description`/`addOn`/`iconSize`/`wrapperCustomStyle` 运行时消费、移除 `animations` 假开关（普通宽度走 `size`、`labelOverflow` 真实省略）；证据与回退映射见 [验证规格 §10](docs/superpowers/specs/2026-12-23-editor-panels-events-iframe-verify.md) 与 [TODO §10](docs/superpowers/plans/2026-12-25-vamis-editor-alignment-todo.md)，最终门禁 `typecheck` 0、editor 56 文件 333/333、formula 185/185、core 定向 78/78（全量此前记录 1370/1376 仅既有 button-group/group/mock-brand/spec-layout/style/transfer 6 败）、SDK 1019/1021（仅既有 i18n 与 input-table-highlight 2 败），**全仓 `pnpm test` 非全绿**。
 
 - **全仓 typecheck 收到 0（2026-12-25）**：根目录补上 `tsconfig.json`（ES2022），包内 `Map<string, SchemaObject>` 迭代不再落到默认 ES5 的 TS2802；`pnpm typecheck` 覆盖包源码、测试、playground 和 website。`pnpm typecheck` 0。
@@ -883,6 +887,7 @@ flowchart LR
 
 ## 后续计划
 
+- **编辑器后续视觉反馈逐轮验收**：物料按钮左对齐与浮动 handle 位置本轮已交付；下一刀按用户下一轮视觉/交互反馈做 Amis 8888 vs Vamis 5173 双站实测与回归，保持 `typecheck` 0。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。
 - **Custom 余项**：本批 `onMount` / `onUpdate` / `onUnmount`、html 直通与表单写值已交付待验收（t-mxukqn2y-ca1d19，90%）；余 Amis React 专用 `props.render` / `renderChild`（不在文档契约）、全局 Tailwind preflight / 深色 token 对裸 HTML 原生控件的影响；字符串函数体保持 `env.trusted` 门，不回归无条件 `new Function`。证据与差异见 [Custom 验证规格](docs/superpowers/specs/component/functional/2026-12-24-custom-dual-site-verify.md)。
 - **示例冒烟边界**：Playground YAML 挂载冒烟已交付待验收（t-mxukonkp-9g3v5z）；当前覆盖 15 个 YAML 的无未知类型占位 + 关键文案，未覆盖 `vamis-form.json`、交互与视觉；后续按需扩到 JSON 示例与按需内容（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。
