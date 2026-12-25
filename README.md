@@ -7,7 +7,7 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-2925%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-2936%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
 [在线 Demo](https://maxid.github.io/vamis/) · [组件文档](https://maxid.github.io/vamis/components) · [与 Amis 并排对照](https://maxid.github.io/vamis/sdk/compare.html) · [English](README.en.md)
@@ -183,8 +183,9 @@ type 覆盖复算：`pnpm status -- --amis ../amis`。
 - amis type 名称覆盖 **189 / 189（100.0%）**：Vamis 注册 type 163、别名 75、合计 238，Vamis 扩展 49；遗漏 0。
 - 侧栏 155 个组件：已完成 **17**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page` / `action` / `tabs`），进行中 138，平均 **85.5%**（≥80% 137 项、≥50% 150 项）。
 - kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息与 RendererApi 注入已接；D8 诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器已接（脱敏 + 开发开关）。
-- 测试：formula 185 + core 1376 + editor 343 + SDK 1021 = **2925**，全部通过；`pnpm typecheck` **0 错误**，`pnpm build` 与预览载荷预算通过（均于 2026-12-25 复核）。同步前工作区干净，本轮状态文档与优先级脚本改动未提交。
-- HEAD 为 `f5204eb9`（`main` 与 `origin/main` 一致）。本地参照仓 amis 仍为 `43a33ee06`（6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交），本轮只读复核无新增，既有 3 项已评估，未合并 / 搬运。
+- 测试：formula 185 + core 1376 + editor 354 + SDK 1021 = **2936**，全部通过；`pnpm typecheck` **0 错误**，`pnpm build`（243 条静态路由）与预览载荷预算通过（均于 2026-12-25 复核）。
+- HEAD 为 `5ebc159a`（`main` 领先 `origin/main` 2 个提交，未推送；同步前主工作区干净，本轮状态文档改动未提交）。本地参照仓 amis 仍为 `43a33ee06`（6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交），本轮只读复核无新增，既有 3 项已评估，未合并 / 搬运。
+- 链接 worktree `vamis-component-contract`（分支 `experiment/component-contract`，提交 `5faca834`，领先 `main` 1 个提交）已提交 Button 事件契约单一真源切片（该 worktree 复核根 `pnpm test` 2939/2939、`pnpm typecheck` 0，`pnpm build` 自测通过）；待评审、尚未合入，不计入主仓测试与进度。
 
 ## 开发
 
