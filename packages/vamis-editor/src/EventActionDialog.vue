@@ -19,7 +19,6 @@ import {
   ACTION_OPTIONS,
   actionFieldSchema,
   actionLabel,
-  actionOptionFor,
   changeActionType,
   getCommonUseActions,
   recordCommonUseAction,
@@ -33,9 +32,10 @@ const props = withDefaults(
   defineProps<{
     open: boolean
     initialAction?: SchemaObject | null
+    actions?: EditorActionOption[]
     disabled?: boolean
   }>(),
-  { initialAction: null, disabled: false },
+  { initialAction: null, actions: undefined, disabled: false },
 )
 const emit = defineEmits<{
   'update:open': [open: boolean]
@@ -61,19 +61,28 @@ watch(
 )
 
 const draftType = computed(() => String(draft.value.actionType || ''))
-const currentOption = computed(() => actionOptionFor(draftType.value))
+const combinedOptions = computed(() => {
+  const extra = props.actions || []
+  const extraTypes = new Set(extra.map((item) => item.type))
+  return [...extra, ...ACTION_OPTIONS.filter((item) => !extraTypes.has(item.type))]
+})
+const currentOption = computed(() => combinedOptions.value.find((item) => item.type === draftType.value))
 
 const treeGroups = computed(() => {
   const kw = search.value.trim().toLowerCase()
   const groups: { group: string; items: EditorActionOption[] }[] = ACTION_GROUPS.map((group) => ({
     group,
-    items: ACTION_OPTIONS.filter(
+    items: combinedOptions.value.filter(
       (option) =>
         option.group === group &&
         (!kw || option.label.toLowerCase().includes(kw) || option.type.toLowerCase().includes(kw)),
     ),
   }))
-  if (draftType.value && !actionOptionFor(draftType.value) && (!kw || draftType.value.toLowerCase().includes(kw))) {
+  if (
+    draftType.value &&
+    !combinedOptions.value.some((item) => item.type === draftType.value) &&
+    (!kw || draftType.value.toLowerCase().includes(kw))
+  ) {
     groups.push({ group: '已配置动作', items: [{ type: draftType.value, label: draftType.value, group: '其他', fields: [] }] })
   }
   return groups.filter((item) => item.items.length)
@@ -90,7 +99,7 @@ function toggleGroup(group: string) {
 function selectActionType(type: string) {
   if (props.disabled) return
   if (draftType.value === type) return
-  draft.value = changeActionType(draft.value, type)
+  draft.value = changeActionType(draft.value, type, combinedOptions.value)
   submitError.value = ''
 }
 
@@ -153,7 +162,7 @@ function confirm() {
     submitError.value = '请选择执行动作'
     return
   }
-  recordCommonUseAction({ label: actionLabel(draftType.value), value: draftType.value })
+  recordCommonUseAction({ label: currentOption.value?.label || actionLabel(draftType.value), value: draftType.value })
   emit('confirm', cloneSchema(draft.value))
 }
 </script>

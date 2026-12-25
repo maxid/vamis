@@ -18,6 +18,7 @@ import { primaryRegionKey, registerEditorPlugin } from './manager'
 import { paletteGroups, paletteSearchText } from './palette'
 import { collectPointerChain, editorNodeLabel, getMoveAvailability } from './interactions'
 import { fieldsForType, panelBodyForType } from './panels'
+import { BUILTIN_PLUGIN_EVENTS } from './event-actions'
 import { commonStateGroup, dedicatedPanelTypes } from './panel-metadata'
 import { PRESET_SCAFFOLD_ITEMS } from './presets'
 import { scaffoldFormForType } from './scaffold-forms'
@@ -257,6 +258,7 @@ export class PagePlugin extends BasePlugin {
   description = '页面容器'
   rendererName = 'page'
   scaffold = { type: 'page', body: [] }
+  events = BUILTIN_PLUGIN_EVENTS.page.map((event) => ({ ...event }))
   isBaseComponent = true
   disabledRendererPlugin = true
   panelTitle = '页面'
@@ -312,6 +314,9 @@ function registerPalettePlugins() {
           this.regions = regionsFor(item.snippet)
           this.panelTitle = item.label
           this.panelBody = panelFor(item.type)
+          if (BUILTIN_PLUGIN_EVENTS[item.type]) {
+            this.events = BUILTIN_PLUGIN_EVENTS[item.type].map((event) => ({ ...event }))
+          }
           this.scaffoldForm = scaffoldFormForType(item.type)
           if (item.type === 'tpl') this.popOverBody = [{ type: 'textarea', name: 'tpl', label: '内容' }]
         }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
 import '@maxid-open/vamis'
 import { ToastHost, VamisRoot } from '@maxid-open/vamis'
 import {
@@ -35,13 +35,14 @@ import {
 } from '@maxid-open/vamis-ui'
 import './builtins'
 import './editor.css'
-import { EditorManager, primaryRegionKey, type EditorNode } from './manager'
+import { EditorManager, EditorManagerKey, primaryRegionKey, type EditorNode } from './manager'
 import type { PanelItem, SubRendererInfo } from './plugin'
 import { buildOutlineNodes, collectDialogEntries, filterOutlineNodes } from './tree'
 import { PALETTE_MIME, TREE_MIME, matchesPaletteKeyword, matchesPaletteScope } from './palette'
 import SchemaTreeNav from './SchemaTreeNav.vue'
 import GlobalVariablesPanel from './GlobalVariablesPanel.vue'
 import SchemaControls from './SchemaControls.vue'
+import { panelTabTitlesForBody } from './panels'
 import { unwrapEventPanelNodes } from './event-actions'
 import EditorSourcePanel from './EditorSourcePanel.vue'
 import EditorFrame from './EditorFrame.vue'
@@ -187,6 +188,7 @@ const manager = new EditorManager(
   },
   initial.root,
 )
+provide(EditorManagerKey, manager)
 const isPreview = computed(() => internalPreview.value)
 const selected = computed(() => {
   void manager.state.version
@@ -454,18 +456,7 @@ watch(
   },
   { immediate: true },
 )
-const panelTabTitles = computed<string[]>(() => {
-  const body = currentPanel.value?.body
-  if (body == null) return ['属性', '外观', '事件']
-  const nodes = Array.isArray(body) ? body : [body]
-  for (const node of nodes) {
-    if (node && typeof node === 'object' && node.type === 'tabs' && Array.isArray(node.tabs) && node.tabs.length) {
-      const titles = node.tabs.map((t) => String(t?.title || '')).filter(Boolean)
-      if (titles.length) return titles
-    }
-  }
-  return ['属性', '外观', '事件']
-})
+const panelTabTitles = computed<string[]>(() => panelTabTitlesForBody(currentPanel.value?.body))
 watch(
   [() => selected.value?.id, () => panelTabTitles.value.join('|')],
   () => {

@@ -1,6 +1,39 @@
 import type { VNode } from 'vue'
 import type { RendererConfig, SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
 import type { EditorManager, EditorNode } from './manager'
+import type { ActionGroup, EditorActionField } from './event-actions'
+
+export interface RendererPluginEvent {
+  eventName: string
+  eventLabel: string
+  description?: string
+  defaultShow?: boolean
+  isBroadcast?: boolean
+  owner?: string
+  dataSchema?: unknown[] | ((manager: EditorManager) => unknown[])
+  strongDesc?: string
+}
+
+export interface RendererPluginAction {
+  actionType?: string
+  actionLabel?: string
+  description?: string
+  schema?: unknown
+  supportComponents?: string[] | string
+  innerArgs?: string[]
+  actions?: Array<Pick<RendererPluginAction, 'actionType' | 'innerArgs'>>
+  children?: RendererPluginAction[]
+  fields?: EditorActionField[]
+  group?: ActionGroup
+}
+
+export interface PluginEvents {
+  [rendererName: string]: RendererPluginEvent[] | ((schema: SchemaObject) => RendererPluginEvent[])
+}
+
+export interface PluginActions {
+  [rendererName: string]: RendererPluginAction[]
+}
 
 export interface RegionConfig {
   key: string
@@ -306,6 +339,8 @@ export interface PluginInterface extends PluginEventListener, Partial<BasicRende
   panelControlsCreator?: (context: BaseEventContext) => SchemaObject[]
   popOverBody?: SchemaObject[]
   popOverBodyCreator?: (context: BaseEventContext) => SchemaObject[]
+  events?: RendererPluginEvent[] | ((schema: SchemaObject) => RendererPluginEvent[])
+  actions?: RendererPluginAction[]
   getRendererInfo?: (context: RendererInfoResolveEventContext) => BasicRendererInfo | void
   buildEditorToolbar?: (context: BaseEventContext, toolbars: ToolbarItem[]) => void
   buildEditorContextMenu?: (context: ContextMenuEventContext, menus: ContextMenuEntry[]) => void
@@ -369,6 +404,8 @@ export abstract class BasePlugin implements PluginInterface {
   panelControlsCreator?: (context: BaseEventContext) => SchemaObject[]
   popOverBody?: SchemaObject[]
   popOverBodyCreator?: (context: BaseEventContext) => SchemaObject[]
+  events?: RendererPluginEvent[] | ((schema: SchemaObject) => RendererPluginEvent[])
+  actions?: RendererPluginAction[]
 
   constructor(readonly manager: EditorManager) {}
 

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
 import EventEditor from './EventEditor.vue'
+import { EditorManagerKey } from './manager'
+import { editorActionOptionsFromPlugin, editorEventOptionsFromPlugin } from './event-actions'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -13,6 +15,34 @@ const value = computed(
   () => (props.schema.name ? (getByPath(data.value, props.schema.name) as Record<string, any> | undefined) : undefined),
 )
 const componentType = computed(() => String((data.value as Record<string, any>)?.type || ''))
+const manager = inject(EditorManagerKey, undefined)
+const rendererNames = computed(() => {
+  const schema = (data.value || {}) as SchemaObject
+  const names = [String(schema.type || '')]
+  const active = manager?.activeNode
+  if (active && (!schema.$$id || active.id === String(schema.$$id))) {
+    if (active.info?.rendererName) names.push(active.info.rendererName)
+    if (active.info?.plugin.rendererName) names.push(active.info.plugin.rendererName)
+  }
+  return Array.from(new Set(names.filter(Boolean)))
+})
+const pluginEvents = computed(() => {
+  if (!manager) return undefined
+  const schema = (data.value || {}) as SchemaObject
+  for (const name of rendererNames.value) {
+    const list = manager.getPluginEvents(name, schema)
+    if (list) return editorEventOptionsFromPlugin(list)
+  }
+  return undefined
+})
+const pluginActions = computed(() => {
+  if (!manager) return undefined
+  for (const name of rendererNames.value) {
+    const list = manager.getPluginActions(name)
+    if (list) return editorActionOptionsFromPlugin(list)
+  }
+  return undefined
+})
 const isDisabled = computed(() => props.disabled === true || props.schema.disabled === true)
 
 function change(next: Record<string, any>) {
@@ -24,6 +54,8 @@ function change(next: Record<string, any>) {
   <EventEditor
     :value="value"
     :component-type="componentType"
+    :events="pluginEvents"
+    :actions="pluginActions"
     :disabled="isDisabled"
     @change="change"
   />
