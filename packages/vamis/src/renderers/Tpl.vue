@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { eachResolvedValue, evalTemplate, tplMaxLine, tplPlainPlaceholder, tplPlainText, tplPlainValue, tplWrapperTag, type SchemaObject } from '@maxid-open/vamis-core'
+import { eachResolvedValue, evalTemplate, tplMaxLine, tplPlainPlaceholder, tplPlainText, tplPlainValue, tplWrapperTag, useEnv, type SchemaObject } from '@maxid-open/vamis-core'
 import PopOverHost from './PopOverHost.vue'
 import BadgeHost from './BadgeHost.vue'
 
@@ -11,9 +11,11 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 
+const env = useEnv()
 const tag = computed(() => tplWrapperTag(props.schema))
 
 const rendered = computed(() => {
+  void env.locale
   if (props.schema.raw != null && props.schema.raw !== '') {
     const raw = String(props.schema.raw)
     return { text: raw, html: raw, usedFilters: [] as string[], muted: false }

@@ -848,7 +848,7 @@ body:
         - pager
         - perpage
         - total
-      popOverContainerSelector: .cxd-Panel--form
+      popOverContainerSelector: "[data-vamis-panel]"
     value:
       - label: Laura Lewis
         value: "1"
@@ -891,7 +891,7 @@ body:
             - pager
             - perpage
             - total
-          popOverContainerSelector: .cxd-Panel--form
+          popOverContainerSelector: "[data-vamis-panel]"
         value:
           - label: Laura Lewis
             value: "1"

@@ -1210,20 +1210,21 @@ Amis 插入线与拖拽样式源码补充：`packages/amis-editor-core/src/dnd/d
 - **专用能力用 `registerRenderer` + `ValueHost`**：API 高级设置、remark 开关弹窗、主题取色/边框/圆角/边距/阴影/字体、事件 JSON 字段等专用控件在 `panel-special-controls.ts` / `event-controls.ts` 用 `registerRenderer` 注册（`panelCustomControl: true` 或 `isFormItem: true` 按面板契约），控件内部用 `provideValueHost` / `useValueHost` 通过 `ValueHost.setValue` 写回字段值，不在外层重复跑 `pipeIn`/`pipeOut`（避免 `SchemaControls` 与自定义控件双跑转换）。
 - **审计证据**：`/tmp/vamis-theme-audit/result.json` 的 `nativeAudit` 为 `nativeSelectCount: 0`、`nativeColorInputCount: 0`、`nonVamisNonRangeInputs: 0`，且 `pageErrors: []`、`consoleErrors: []`；该审计还实测了阴影预设与自定义多层（`rgba(1,2,3,0.5) 3px 4px 9px 1px`）、hover 状态独立规则（`.baseControlClassName-ve-root:hover`）与 Monaco CSS 生效。事件 5 个相关 `.vue` 模板中原生 `<input>/<select>/<option>/<textarea>` 数量为 **0**（事件报告 §二自查）。包边界 `package-boundary.test.ts` 10/10 通过，`vamis-ui` 仍不依赖 `vamis-core`。
 
-### 10.5 最终门禁数字（全仓 `pnpm test` 非全绿，如实记录）
+### 10.5 最终门禁数字（CI 全绿）
 
 | 检查项 | 最终记录 | 基线/范围说明 |
 |--------|----------|---------------|
 | `pnpm typecheck` | **0 错误（exit 0）** | 全仓根 `tsconfig.json` `vue-tsc --noEmit` 门禁 |
-| `pnpm --filter @maxid-open/vamis-editor test` | **56 个测试文件、333/333 通过（0 失败）** | 含 `node-source`、`EditorSourcePanel`、`api-config-control`、`remark-switch-control`、主题 builder/控件、拖拽、事件等新增与更新用例 |
+| 根 `pnpm test` | **2925/2925 通过（exit 0）** | formula 185 + core 1376 + editor 343 + SDK 1021，无失败、无跳过 |
+| `pnpm --filter @maxid-open/vamis-editor test` | **58 个测试文件、343/343 通过** | 含源码、API/remark、主题、拖拽、事件、物料与浮动面板用例 |
 | `vamis-formula` 测试 | **185/185 通过** | 0 失败 |
-| `vamis-core` 全量（此前一轮实跑记录） | **1370/1376 通过**（6 失败） | 6 条均为本任务前已存在的失败：`button-group`、`group`、`mock-brand`（`group.md:305`）、`spec-layout`（根 spec 白名单）、`style`（width helpers）、`transfer`；未改这些文档基线去凑绿 |
-| `vamis-core` 本轮相关定向测试 | **78/78 通过** | `package-boundary`、`custom-style`、`style-system`、`editor`、`remark` 定向测试集合 |
-| `vamis-sdk` 全量 | **1019/1021 通过**（2 失败） | 仅既有 `i18n.test.ts`（dayjs `Yesterday` 相对时间）与 `input-table-highlight` 测试（`extraName` 读取空数组）失败，非本轮引入 |
+| `vamis-core` 全量 | **143 个测试文件、1376/1376 通过** | Transfer/ButtonGroup 使用 YAML/JSON 语义解析；Editor 保留 Amis `placeholder` Schema；Group、品牌、根 spec 守卫全部通过 |
+| `vamis-sdk` 全量 | **114 个测试文件、1021/1021 通过** | `Tpl` locale 重算已修；embed 与非 embed 快捷项分别按 Amis 契约验证；extraName DOM 断言已纠正 |
+| `pnpm build` + `preview:size` | **通过** | 243 个静态路由，移动预览载荷预算通过 |
 | 外观二次定向 vitest（阶段记录） | **15 文件、100/100 通过** | 文件清单见 `/tmp/theme-panel-audit/REPORT.md` §二.6 |
 | 事件阶段定向 vitest（阶段记录） | **6 文件、54/54 通过** | `event-actions`/`EventEditor`/`event-runtime`/`SchemaControls`/`crud-appearance`/`panels` 与包边界 10/10（事件报告 §三） |
 
-- 根 `pnpm test` 串行链在 core 上述 6 条既有失败处提前停止，且 SDK 另有上述 2 条既有失败，因此**全仓 `pnpm test` 不是全绿**，本规格与 TODO 均不作「全仓测试全绿」声明。
+- 根 `pnpm test` 已实跑 **exit 0**（日志 `/tmp/vamis-pnpm-test-final.log`）。修复过程中未为通过测试改写 Amis Schema：Editor 基本用法保留 `placeholder`，ButtonGroup 只改语义解析；Transfer 仅将弹层容器选择器从 Amis cxd DOM 适配到 Vamis DOM。
 
 ### 10.6 仍未接子系统与剩余真实差异（不虚报完整对齐）
 

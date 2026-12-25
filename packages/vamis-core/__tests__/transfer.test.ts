@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 import { catalogFor } from '../src/schema-type-catalog'
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => readFileSync(resolve(here, rel), 'utf8')
@@ -26,10 +27,30 @@ describe('transfer', () => {
       '## 属性表',
       '## 和 Amis 文档的差异',
     ]) expect(doc).toContain(h)
-    expect(doc).not.toContain(
-      '"popOverContainerSelector": ".cxd-Panel--form"',
-    )
-    expect(doc).toContain('"popOverContainerSelector": "[data-vamis-panel]"')
+    const blocks = [...doc.matchAll(/```(?:schema|yaml|json)[^\n]*\n([\s\S]*?)```/g)]
+    expect(blocks.length).toBeGreaterThan(0)
+    const paginationSelectors: unknown[] = []
+    const visit = (node: unknown) => {
+      if (!node || typeof node !== 'object') return
+      if (Array.isArray(node)) {
+        for (const item of node) visit(item)
+        return
+      }
+      const record = node as Record<string, unknown>
+      for (const [key, value] of Object.entries(record)) {
+        if (key === 'popOverContainerSelector') paginationSelectors.push(value)
+        visit(value)
+      }
+    }
+    for (const [, body] of blocks) {
+      visit(parse(body))
+    }
+    expect(paginationSelectors.length).toBeGreaterThan(0)
+    expect(paginationSelectors).not.toContain('.cxd-Panel--form')
+    for (const selector of paginationSelectors) {
+      expect(String(selector)).not.toContain('cxd-')
+      expect(selector).toBe('[data-vamis-panel]')
+    }
   })
 
   it('exposes the Amis Transfer schema fields in editor completions', () => {

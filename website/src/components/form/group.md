@@ -302,7 +302,7 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 新增「间距」活示例：Amis 6.13.0 文档只在属性表声明 `gap: xs / sm / normal`，没有对应示例；Vamis 用一个表单展示三档（Amis 侧用同 schema 注入文档页示例做双站核对）。按 `amis-ui/scss/_properties.scss` + `_group.scss`：`xs` gutter 10px，`sm` 与 `normal` 都走 `--gap-md` / 默认 `--Form--horizontal-gutterWidth` = 16px；`normal` 会输出类名但没有单独 SCSS 规则；`vertical` 不输出 gap 类；<768 不生效。
+- 新增「间距」活示例：Amis 6.13.0 文档只在属性表声明 `gap: xs / sm / normal`，没有对应示例；Vamis 用一个表单展示三档（Amis 侧用同 schema 注入文档页示例做双站核对）。按 Amis UI 的 `_properties.scss` + `_group.scss`：`xs` gutter 10px，`sm` 与 `normal` 都走 `--gap-md` / 默认 `--Form--horizontal-gutterWidth` = 16px；`normal` 会输出类名但没有单独 SCSS 规则；`vertical` 不输出 gap 类；<768 不生效。
 - 组标签：`label` 按 Amis `Group.tsx` 的 `typeof label !== 'undefined'` 包 FormItem，`label:false` / `''` 仍保留包装层（只是不画文本）；`label` 模板表达式取数据域；static 表单只折子项，不把 Group 折成纯文本。
 - 深色主题（全局 FormItem / 主题差）：Amis `themes/cxd.ts` 给 `form.horizontal.leftFixed=true`，`dark` 主题未覆写，横向表单项 label 走 `2/12`（实测 123px）；Vamis 深色沿用 cxd 固定 98px。Amis dark 标签文字色 `#e8e9eb` vs Vamis `--text-secondary` `#d4dae3`。
 - 375px 窄屏（全局移动皮肤差）：Group 已对齐 Amis 移动规则——`columnRatio` 列盒 `width:100%`、列 `margin-bottom:0`、horizontal 无 label 的 value 占满、label 包装内子项 `padding-bottom:10px`；剩余输入内部差来自全局 InputText 移动皮肤（Amis 21px 无边框下划线 vs Vamis 23px）。

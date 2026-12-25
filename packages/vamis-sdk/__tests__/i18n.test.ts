@@ -100,7 +100,7 @@ describe('SDK i18n', () => {
   it('switches dayjs display formats, relative time and date shortcuts with locale without remounting', async () => {
     const { host, scoped } = mount({
       type: 'page',
-      data: { created: new Date() },
+      data: { created: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) },
       body: [
         {
           type: 'input-date',
@@ -117,23 +117,39 @@ describe('SDK i18n', () => {
           embed: true,
           shortcuts: ['yesterday', 'today', 'tomorrow'],
         },
+        {
+          type: 'input-date',
+          name: 'withShortcuts',
+          label: 'With shortcuts',
+          value: '2026-06-11',
+          shortcuts: ['yesterday', 'today', 'tomorrow'],
+        },
         { type: 'tpl', tpl: '${created|fromNow}' },
       ],
     }, { locale: 'en-US', data: { date: '2026-06-11' } })
     await nextTick()
     const input = host.querySelector('input[name="date"]') as HTMLInputElement
     expect(input.value).toBe('June 11, 2026')
-    expect(host.textContent).toContain('Yesterday')
-    expect(host.textContent).toContain('Today')
-    expect(host.textContent).toContain('Tomorrow')
-    expect(host.textContent).toMatch(/ago/)
+    const embedRoot = host.querySelector('.vamis-date-picker.is-embed[data-slot="input-date"]')
+    expect(embedRoot).toBeTruthy()
+    expect(embedRoot!.querySelector('.vamis-date-picker__popover.is-embed .vamis-cal')).toBeTruthy()
+    expect(embedRoot!.querySelector('.vamis-date-picker__shortcuts')).toBeNull()
+    expect(embedRoot!.querySelectorAll('.vamis-date-picker__shortcut')).toHaveLength(0)
+    expect(document.querySelectorAll('.vamis-date-picker__shortcut')).toHaveLength(0)
+    const shortcutInput = host.querySelector('input[name="withShortcuts"]') as HTMLInputElement
+    shortcutInput.click()
+    await nextTick()
+    await nextTick()
+    const shortcutLabels = () =>
+      [...document.querySelectorAll('.vamis-date-picker__shortcut')].map((el) => el.textContent?.trim())
+    expect(shortcutLabels()).toEqual(['Yesterday', 'Today', 'Tomorrow'])
+    expect(embedRoot!.querySelectorAll('.vamis-date-picker__shortcut')).toHaveLength(0)
+    expect(host.textContent).toContain('3 days ago')
 
     scoped.updateProps({ locale: 'zh-CN' })
     await nextTick()
     expect(input.value).toBe('六月 11, 2026')
-    expect(host.textContent).toContain('昨天')
-    expect(host.textContent).toContain('今天')
-    expect(host.textContent).toContain('明天')
-    expect(host.textContent).toContain('前')
+    expect(shortcutLabels()).toEqual(['昨天', '今天', '明天'])
+    expect(host.textContent).toMatch(/3\s*天前/)
   })
 })

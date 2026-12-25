@@ -9,7 +9,7 @@ describe('group', () => {
     const vue = read('../../vamis/src/renderers/form/Group.vue')
     for (const t of ['columnRatio', 'ratioStyle', 'flex:', 'maxWidth']) expect(vue).toContain(t)
     const doc = read('../../../website/src/components/form/group.md')
-    expect(doc).toContain('实现进度 75%')
+    expect(doc).toContain('实现进度 85%')
     expect(doc).toContain('`columnRatio` 按 12 等分')
   })
 })

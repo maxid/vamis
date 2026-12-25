@@ -25,6 +25,7 @@ const GLOBAL_SPECS = [
   '2026-12-20-vamis-custom-style-theme-css.md',
   '2026-12-23-action-overlay-next-condition-verify.md',
   '2026-12-23-action-propagation-verify.md',
+  '2026-12-23-amis-upstream-3-commits-eval.md',
   '2026-12-23-debug-panel-d8-verify.md',
   '2026-12-23-editor-panels-events-iframe-verify.md',
   '2026-12-23-i18n-dayjs-verify.md',
