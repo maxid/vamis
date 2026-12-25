@@ -21,7 +21,7 @@
     "compare": "node scripts/sdk-compare.mjs",
     "compare:p0": "node scripts/sdk-compare.mjs --p0",
     "compare:mobile": "node scripts/sdk-compare.mjs --mobile",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.typecheck.json",
+    "typecheck": "vue-tsc --noEmit",
     "status": "node scripts/amis-parity.mjs"
   },
   "engines": {

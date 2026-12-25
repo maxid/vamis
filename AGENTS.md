@@ -51,7 +51,7 @@ pnpm compare      # 对照 + 文档 schema 收割；用例按 Amis 侧栏 文档
                   # `--mobile` / `pnpm compare:mobile` 按 375px 跑 Amis 窄屏表单
 pnpm sdk:build    # 打 JS SDK：packages/vamis-sdk/dist/sdk.js
 pnpm build        # SDK + playground 生产构建（GitHub Pages：VITE_BASE=/<repo>/）
-pnpm typecheck    # 全仓 vue-tsc --noEmit（包、测试、playground、website）；必须 0 错误，CI 门禁
+pnpm typecheck    # 根 tsconfig.json 全仓 vue-tsc --noEmit（包、测试、playground、website）；必须 0 错误，CI 门禁
 pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 ../amis）
 pnpm preview:size # 文档移动预览首屏静态载荷预算门禁（pnpm build 末尾自动跑）
 pnpm registry:gen # 改 register.ts / extras/*.ts 后同步按需注册生成文件（pnpm test 校验）
