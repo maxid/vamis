@@ -10,7 +10,7 @@ import {
   DialogTitle,
   VamisIcon,
 } from '@maxid-open/vamis-ui'
-import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
+import { cloneSchema, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import EventActionDialog from './EventActionDialog.vue'
 import EventSchemaForm from './EventSchemaForm.vue'
 import {
@@ -32,10 +32,11 @@ const props = withDefaults(
     value?: Record<string, any>
     componentType?: string
     events?: EditorEventOption[]
+    translate?: TranslateFn
     actions?: EditorActionOption[]
     disabled?: boolean
   }>(),
-  { value: undefined, componentType: '', events: undefined, actions: undefined, disabled: false },
+  { value: undefined, componentType: '', events: undefined, translate: undefined, actions: undefined, disabled: false },
 )
 const emit = defineEmits<{
   change: [value: Record<string, any>]
@@ -45,7 +46,7 @@ const menuOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const expandedMap = reactive<Record<string, boolean>>({})
 
-const availableEvents = computed(() => props.events ?? eventsForType(props.componentType))
+const availableEvents = computed(() => props.events ?? eventsForType(props.componentType, props.translate))
 const cleanValue = computed(() => cloneOnEvent(props.value))
 
 function defaultEventNames(): string[] {
@@ -82,7 +83,7 @@ function actionsOf(name: string): SchemaObject[] {
 }
 
 function optionForEvent(name: string): EditorEventOption {
-  return availableEvents.value.find((item) => item.name === name) || eventOptionFor(name, props.componentType)
+  return availableEvents.value.find((item) => item.name === name) || eventOptionFor(name, props.componentType, props.translate)
 }
 
 function labelOfEvent(name: string): string {

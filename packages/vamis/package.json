@@ -6,7 +6,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./lazy": "./src/lazy.ts"
+    "./lazy": "./src/lazy.ts",
+    "./contracts": "./src/contracts.ts"
   },
   "license": "Apache-2.0",
   "dependencies": {

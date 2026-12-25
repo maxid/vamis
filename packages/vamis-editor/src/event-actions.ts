@@ -1,4 +1,6 @@
-import type { SchemaObject } from '@maxid-open/vamis-core'
+import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { ACTION_EVENTS } from '@maxid-open/vamis/contracts'
+import { registerActionEventLocales } from './event-locale'
 import type { RendererPluginAction, RendererPluginEvent } from './plugin'
 
 export interface EditorEventOption {
@@ -47,12 +49,6 @@ export interface EditorActionOption {
 
 export const ACTION_GROUPS: ActionGroup[] = ['页面', '弹窗消息', '服务', '组件', '其他']
 
-const BUTTON_EVENTS: EditorEventOption[] = [
-  { name: 'click', label: '点击', description: '点击时触发', defaultShow: true },
-  { name: 'mouseenter', label: '鼠标移入', description: '鼠标移入时触发' },
-  { name: 'mouseleave', label: '鼠标移出', description: '鼠标移出时触发' },
-]
-
 const INPUT_TEXT_EVENTS: EditorEventOption[] = [
   { name: 'change', label: '值变化', description: '输入框内容变化' },
   { name: 'focus', label: '获取焦点', description: '输入框获取焦点' },
@@ -98,10 +94,20 @@ const GENERIC_EVENTS: EditorEventOption[] = [
   { name: 'mouseleave', label: '鼠标移出', description: '鼠标移出时触发' },
 ]
 
+const buttonEditorEvents: EditorEventOption[] = editorEventOptionsFromPlugin(ACTION_EVENTS)
+
+const defaultEventTranslate: TranslateFn = (str, data) => makeTranslator()(str, data)
+
+function translateEventOption(item: EditorEventOption, translate: TranslateFn): EditorEventOption {
+  const next: EditorEventOption = { ...item, label: translate(item.label) }
+  if (item.description !== undefined) next.description = translate(item.description)
+  return next
+}
+
 const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
-  button: BUTTON_EVENTS,
-  action: BUTTON_EVENTS,
-  submit: BUTTON_EVENTS,
+  button: buttonEditorEvents,
+  action: buttonEditorEvents,
+  submit: buttonEditorEvents,
   'input-text': INPUT_TEXT_EVENTS,
   form: FORM_EVENTS,
   crud: CRUD_EVENTS,
@@ -114,7 +120,7 @@ const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
   ...FORM_EVENTS,
   ...CRUD_EVENTS,
   ...PAGE_EVENTS,
-  ...BUTTON_EVENTS,
+  ...buttonEditorEvents,
   { name: 'enter', label: '回车', description: '输入框按下回车时触发' },
   { name: 'clear', label: '清空', description: '清空输入内容时触发' },
   { name: 'itemClick', label: '行点击', description: '点击表格行时触发' },
@@ -139,7 +145,8 @@ function toRendererPluginEvents(options: EditorEventOption[]): RendererPluginEve
 }
 
 export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {
-  button: toRendererPluginEvents(BUTTON_EVENTS),
+  button: ACTION_EVENTS.map((event) => ({ ...event })),
+  action: ACTION_EVENTS.map((event) => ({ ...event })),
   'input-text': toRendererPluginEvents(INPUT_TEXT_EVENTS),
   form: toRendererPluginEvents(FORM_EVENTS),
   crud: toRendererPluginEvents(CRUD_EVENTS),
@@ -408,26 +415,36 @@ export const ACTION_OPTIONS: EditorActionOption[] = [
 
 const ACTION_MAP = new Map(ACTION_OPTIONS.map((item) => [item.type, item]))
 
-export function editorEventOptionsFromPlugin(events: RendererPluginEvent[]): EditorEventOption[] {
+export function editorEventOptionsFromPlugin(
+  events: readonly RendererPluginEvent[],
+  translate?: TranslateFn,
+): EditorEventOption[] {
   return events.map(({ eventName, eventLabel, description, defaultShow, strongDesc }) => {
-    const item: EditorEventOption = { name: eventName, label: eventLabel }
-    if (description !== undefined) item.description = description
+    const item: EditorEventOption = { name: eventName, label: translate ? translate(eventLabel) : eventLabel }
+    if (description !== undefined) item.description = translate ? translate(description) : description
     if (defaultShow !== undefined) item.defaultShow = defaultShow
     if (strongDesc !== undefined) item.strongDesc = strongDesc
     return item
   })
 }
 
-export function eventsForType(type?: string): EditorEventOption[] {
+export function eventsForType(type?: string, translate: TranslateFn = defaultEventTranslate): EditorEventOption[] {
+  registerActionEventLocales()
   const key = String(type || '').toLowerCase()
-  const found = TYPE_EVENTS[key]
-  if (found) return found.map((item) => ({ ...item }))
-  return GENERIC_EVENTS.map((item) => ({ ...item }))
+  const found = TYPE_EVENTS[key] ?? GENERIC_EVENTS
+  return found.map((item) => translateEventOption(item, translate))
 }
 
-export function eventOptionFor(name: string, type?: string): EditorEventOption {
-  const found = eventsForType(type).find((item) => item.name === name) || EVENT_LOOKUP.get(name)
-  return found ? { ...found } : { name, label: name }
+export function eventOptionFor(
+  name: string,
+  type?: string,
+  translate: TranslateFn = defaultEventTranslate,
+): EditorEventOption {
+  registerActionEventLocales()
+  const localized = eventsForType(type, translate).find((item) => item.name === name)
+  if (localized) return localized
+  const found = EVENT_LOOKUP.get(name)
+  return found ? translateEventOption(found, translate) : { name, label: name }
 }
 
 export function editorActionOptionsFromPlugin(actions: RendererPluginAction[]): EditorActionOption[] {

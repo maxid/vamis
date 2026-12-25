@@ -34,6 +34,7 @@ const GLOBAL_SPECS = [
   '2026-12-23-style-palette-classname-verify.md',
   '2026-12-23-vamis-chrome-radius-verify.md',
   '2026-12-24-rtl-support-verify.md',
+  '2026-12-25-vamis-component-contract-single-source.md',
 ]
 
 const COMPONENT_CATEGORIES = new Set([
