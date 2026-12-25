@@ -28,11 +28,11 @@ function mouseEventDataSchema(): Array<Record<string, unknown>> {
       properties: {
         context: {
           type: 'object',
-          title: '上下文',
+          title: 'Action.event.data.context',
           properties: {
             nativeEvent: {
               type: 'object',
-              title: '鼠标事件对象',
+              title: 'Action.event.data.nativeEvent',
             },
           },
         },
@@ -44,21 +44,21 @@ function mouseEventDataSchema(): Array<Record<string, unknown>> {
 export const ACTION_EVENTS: readonly ActionEventMeta[] = [
   {
     eventName: ACTION_EVENT.click,
-    eventLabel: '点击',
-    description: '点击时触发',
+    eventLabel: 'Action.event.click',
+    description: 'Action.event.click.description',
     defaultShow: true,
     dataSchema: mouseEventDataSchema(),
   },
   {
     eventName: ACTION_EVENT.mouseenter,
-    eventLabel: '鼠标移入',
-    description: '鼠标移入时触发',
+    eventLabel: 'Action.event.mouseenter',
+    description: 'Action.event.mouseenter.description',
     dataSchema: mouseEventDataSchema(),
   },
   {
     eventName: ACTION_EVENT.mouseleave,
-    eventLabel: '鼠标移出',
-    description: '鼠标移出时触发',
+    eventLabel: 'Action.event.mouseleave',
+    description: 'Action.event.mouseleave.description',
     dataSchema: mouseEventDataSchema(),
   },
 ]

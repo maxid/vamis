@@ -125,9 +125,9 @@ describe('plugin event/action metadata', () => {
 
     expect(buttonPlugins).toHaveLength(1)
     expect(manager.getPluginEvents('button', { type: 'button' })).toEqual([
-      { eventName: 'click', eventLabel: '点击', description: '点击时触发', defaultShow: true, dataSchema: expect.any(Array) },
-      { eventName: 'mouseenter', eventLabel: '鼠标移入', description: '鼠标移入时触发', dataSchema: expect.any(Array) },
-      { eventName: 'mouseleave', eventLabel: '鼠标移出', description: '鼠标移出时触发', dataSchema: expect.any(Array) },
+      { eventName: 'click', eventLabel: 'Action.event.click', description: 'Action.event.click.description', defaultShow: true, dataSchema: expect.any(Array) },
+      { eventName: 'mouseenter', eventLabel: 'Action.event.mouseenter', description: 'Action.event.mouseenter.description', dataSchema: expect.any(Array) },
+      { eventName: 'mouseleave', eventLabel: 'Action.event.mouseleave', description: 'Action.event.mouseleave.description', dataSchema: expect.any(Array) },
     ])
   })
 

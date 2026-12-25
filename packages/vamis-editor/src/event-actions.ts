@@ -1,5 +1,6 @@
-import type { SchemaObject } from '@maxid-open/vamis-core'
+import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { ACTION_EVENTS } from '@maxid-open/vamis/contracts'
+import { registerActionEventLocales } from './event-locale'
 import type { RendererPluginAction, RendererPluginEvent } from './plugin'
 
 export interface EditorEventOption {
@@ -94,6 +95,14 @@ const GENERIC_EVENTS: EditorEventOption[] = [
 ]
 
 const buttonEditorEvents: EditorEventOption[] = editorEventOptionsFromPlugin(ACTION_EVENTS)
+
+const defaultEventTranslate: TranslateFn = (str, data) => makeTranslator()(str, data)
+
+function translateEventOption(item: EditorEventOption, translate: TranslateFn): EditorEventOption {
+  const next: EditorEventOption = { ...item, label: translate(item.label) }
+  if (item.description !== undefined) next.description = translate(item.description)
+  return next
+}
 
 const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
   button: buttonEditorEvents,
@@ -406,26 +415,36 @@ export const ACTION_OPTIONS: EditorActionOption[] = [
 
 const ACTION_MAP = new Map(ACTION_OPTIONS.map((item) => [item.type, item]))
 
-export function editorEventOptionsFromPlugin(events: readonly RendererPluginEvent[]): EditorEventOption[] {
+export function editorEventOptionsFromPlugin(
+  events: readonly RendererPluginEvent[],
+  translate?: TranslateFn,
+): EditorEventOption[] {
   return events.map(({ eventName, eventLabel, description, defaultShow, strongDesc }) => {
-    const item: EditorEventOption = { name: eventName, label: eventLabel }
-    if (description !== undefined) item.description = description
+    const item: EditorEventOption = { name: eventName, label: translate ? translate(eventLabel) : eventLabel }
+    if (description !== undefined) item.description = translate ? translate(description) : description
     if (defaultShow !== undefined) item.defaultShow = defaultShow
     if (strongDesc !== undefined) item.strongDesc = strongDesc
     return item
   })
 }
 
-export function eventsForType(type?: string): EditorEventOption[] {
+export function eventsForType(type?: string, translate: TranslateFn = defaultEventTranslate): EditorEventOption[] {
+  registerActionEventLocales()
   const key = String(type || '').toLowerCase()
-  const found = TYPE_EVENTS[key]
-  if (found) return found.map((item) => ({ ...item }))
-  return GENERIC_EVENTS.map((item) => ({ ...item }))
+  const found = TYPE_EVENTS[key] ?? GENERIC_EVENTS
+  return found.map((item) => translateEventOption(item, translate))
 }
 
-export function eventOptionFor(name: string, type?: string): EditorEventOption {
-  const found = eventsForType(type).find((item) => item.name === name) || EVENT_LOOKUP.get(name)
-  return found ? { ...found } : { name, label: name }
+export function eventOptionFor(
+  name: string,
+  type?: string,
+  translate: TranslateFn = defaultEventTranslate,
+): EditorEventOption {
+  registerActionEventLocales()
+  const localized = eventsForType(type, translate).find((item) => item.name === name)
+  if (localized) return localized
+  const found = EVENT_LOOKUP.get(name)
+  return found ? translateEventOption(found, translate) : { name, label: name }
 }
 
 export function editorActionOptionsFromPlugin(actions: RendererPluginAction[]): EditorActionOption[] {

@@ -12,6 +12,7 @@ import {
   formatSchemaAs,
   insertKeyFor,
   jsonToIr,
+  makeTranslator,
   parseToIr,
   provideEditorSelection,
   provideEnv,
@@ -19,6 +20,7 @@ import {
   type IrDocument,
   type RendererEnv,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 import {
   Button,
@@ -79,6 +81,7 @@ import ContextDataDialog from './ContextDataDialog.vue'
 import EditorScaffoldDialog from './EditorScaffoldDialog.vue'
 import MobileDeviceToolbar from './MobileDeviceToolbar.vue'
 import type { NodeSourceFormat } from './node-source'
+import { EditorEventTranslateKey } from './event-locale'
 import { EDITOR_SHORTCUTS, isMacPlatform, shortcutKeysFor } from './shortcut-items'
 import { EditorTooltipController } from './editor-tooltip'
 import { EditorOverlayLayerController } from './editor-overlay'
@@ -279,7 +282,12 @@ const previewEnv = computed<Partial<RendererEnv>>(() => {
     },
   }
 })
-provideEnv(createDefaultEnv({ ...(previewEnv.value as RendererEnv), parseLocation: false }))
+const editorPanelEnv = createDefaultEnv({ ...(previewEnv.value as RendererEnv), parseLocation: false })
+provideEnv(editorPanelEnv)
+provide(
+  EditorEventTranslateKey,
+  computed<TranslateFn>(() => makeTranslator(props.vamisEnv?.locale ?? props.amisEnv?.locale)),
+)
 
 const panels = computed(() => manager.state.panels.filter((panel) => panel.position !== 'left'))
 const currentPanel = computed<PanelItem | undefined>(
