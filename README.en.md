@@ -7,7 +7,7 @@ Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-1841%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-2925%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
 [Live demo](https://maxid.github.io/vamis/) · [Component docs](https://maxid.github.io/vamis/components) · [Amis side-by-side](https://maxid.github.io/vamis/sdk/compare.html) · [中文](README.md)
@@ -15,7 +15,7 @@ Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue
 ![Vamis editor: component tree, live preview, properties and YAML/IR](assets/readme/editor.png)
 
 > [!WARNING]
-> **Early alpha. Unofficial project, not affiliated with Baidu.** 189/189 Amis component types are registered, but average semantic parity across the 155 sidebar components is **68%**. Use it for evaluation and feedback, not for critical production yet.
+> **Early alpha. Unofficial project, not affiliated with Baidu.** 189/189 Amis component types are registered, but average semantic parity across the 155 sidebar components is **85.5%**. Use it for evaluation and feedback, not for critical production yet.
 
 ## Why Vamis
 
@@ -31,15 +31,15 @@ Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue
 
 | Area | Status | Notes |
 |------|--------|-------|
-| Form / FormItem | In progress 95% / 91% | layout, validation, linkage, submit, `static`, 375 mobile |
-| CRUD / Table / Table2 | 73% / 88% / 72% | query, pagination, bulk actions, dialog editing; column semantics still landing |
-| Date / pickers | 92% | desktop calendar + mobile wheel, `minDate` / `maxDate` |
-| Data display | 63% avg | Card, List, Image, Calendar, Table View, … |
-| Feedback | 92% avg | Alert, Dialog, Drawer, Spinner, Toast |
-| Layout / functional | 81% / 74% avg | Page, Container, Tabs, Collapse, Action, Nav, … |
+| Form / FormItem | In progress 95% / 95% | layout, validation, linkage, submit, `static`, 375 mobile |
+| CRUD / Table / Table2 | 80% / 95% / 86% | query, pagination, bulk actions, dialog editing; column semantics still landing |
+| Date / pickers | Dates 96–98% / core pickers 100% | desktop calendar, mobile wheel/calendar, ranges and shortcuts |
+| Data display | 84% avg | Card, List, Image, Calendar, Table View, … |
+| Feedback | 95% avg | Alert, Dialog, Drawer, Spinner, Toast |
+| Layout / functional | 87% / 92% avg | Page, Container, Tabs, Collapse, Action, Nav, … |
 | JS SDK | 90% | `vamis.embed`, `updateSchema`, `updateProps`, `doAction` |
-| Visual editor | Skeleton | tree / canvas / properties / YAML; no plugin marketplace |
-| Styles | Partial | helpers, CSS variables, dark mode; color palette still WIP |
+| Visual editor | 80% in progress | workspaces, dedicated panels, event actions, theme editor and YAML+JSON |
+| Styles | Home 50% / CSS variables 70% | helpers and palette tables 90%, dark mode and RTL |
 
 Every component docs page shows its real implementation progress. "Registered" does not mean "semantically complete". See [CONTEXT.md](CONTEXT.md) and the [component TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md) (both in Chinese).
 
@@ -150,17 +150,17 @@ Unknown `type` / unimplemented `kind` renders a placeholder instead of crashing.
 
 ## How parity is verified
 
-Playwright mounts the same schema with `amis.embed` and `vamis.embed` side by side, then compares schema-tree nodes — rendered or not, runtime `value`, `getComponentByName`, and action results — rather than whole-page screenshots. The local generated catalog has **2,264 comparison cases** (docs 158 / components 1,635 / style 471; generated 2026-12-15). The latest report in the repo is a mobile-only run: 1 case / 1 pass / 0 fail (P0 0, report dated 2026-12-09); this sync did not rerun comparisons. The same harness also checks box model and 375px mobile behavior.
+Playwright mounts the same schema with `amis.embed` and `vamis.embed` side by side, then compares schema-tree nodes — rendered or not, runtime `value`, `getComponentByName`, and action results — rather than whole-page screenshots. The local generated catalog has **2,276 comparison cases** (2026-12-22). See [CONTEXT.md](CONTEXT.md) and the comparison report for component-batch results; this status sync did not rerun comparisons. The same harness also checks box model and 375px mobile behavior.
 
 Progress is public: docs pages show implementation percentages, and every task updates `CONTEXT.md`.
 
-## Status (2026-12-20)
+## Status (2026-12-25)
 
-- Amis type names covered: **189 / 189 (100.0%)**. Vamis registers 161 types and 76 aliases (237 total, 48 Vamis extensions); no Amis type names remain.
-- 155 sidebar components: **13 complete** (`container`, `hidden`, `toast`, `dialog`, `spinner`, `select`, `tree-select`, `input-tree`, `transfer`, `input-number`, `static`, `mapping`, `link`), 142 in progress, **68% average** semantic parity (71 at ≥80%, 114 at ≥50%).
+- Amis type names covered: **189 / 189 (100.0%)**. Vamis registers 163 types and 75 aliases (238 total, 49 Vamis extensions); no Amis type names remain.
+- 155 sidebar components: **17 complete** (`container`, `hidden`, `toast`, `dialog`, `spinner`, `select`, `tree-select`, `input-tree`, `transfer`, `input-number`, `static`, `mapping`, `link`, `service`, `page`, `action`, `tabs`), 138 in progress, **85.5% average** semantic parity (137 at ≥80%, 150 at ≥50%).
 - Kernel D1–D5 P0 landed; D6 P0 (path values / `validateApi` / submit `errors` / `autoFill` / Combo child `api` / InputTable row validation and row-level APIs) is in; D7 registration metadata and RendererApi injection are in; D8 diagnostics, the render error boundary, and the visual debug panel with data-chain inspector (redacted, dev-switch gated) are in.
-- Tests: formula 185 + core 1093 + editor 8 + sdk 555 = **1841 passing** (includes this round's InputColor style-guard fix); `pnpm typecheck` is **0** (CI gate). Four style-guard code/test files and the synced status docs remain uncommitted.
-- This sync fast-forwarded 27 commits from `origin/main` to `aa3684f0` (`main` matches `origin/main`). The local reference checkout of Amis remains at `43a33ee06` (6.13.0); `origin/master` is `b07b9e53a` (2026-12-07, 3 commits ahead), fetched directly for inspection but not merged or ported.
+- Tests: formula 185 + core 1376 + editor 343 + SDK 1021 = **2925 passing**; `pnpm typecheck` is **0**, and `pnpm build` plus the preview-size budget pass (all rechecked 2026-12-25). The worktree was clean before this sync; the status docs and priority-script changes are uncommitted.
+- HEAD is `f5204eb9` (`main` matches `origin/main`). The local Amis checkout remains at `43a33ee06` (6.13.0); `origin/master` is still `b07b9e53a` (2026-12-07, 3 commits ahead), rechecked read-only with no new changes. The three commits were evaluated previously and have not been merged or ported wholesale.
 
 ## Development
 
@@ -170,7 +170,7 @@ Progress is public: docs pages show implementation percentages, and every task u
 | `/components` | Component docs with live YAML/JSON preview |
 | `/style` | Style / CSS variables / helpers |
 | `/examples` | Examples: tree + preview + schema |
-| `/editor` | Editor skeleton |
+| `/editor` | Visual editor workspaces, canvas, dedicated panels and YAML/JSON schema |
 | `/sdk/compare.html` | Amis vs Vamis side-by-side |
 | `/sdk/embed-case.html` | Single-engine embed page |
 

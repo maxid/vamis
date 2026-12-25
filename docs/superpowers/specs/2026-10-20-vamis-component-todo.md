@@ -1,6 +1,6 @@
 # Vamis 组件 P0 TODO（amis 文档对齐）
 
-- 日期：2026-10-21（进度核对：2026-11-24；Picker / CRUD 行树）
+- 日期：2026-10-21（进度核对：2026-12-25；155 行主表重算）
 - 状态：对照清单（进度 + 依赖优先级；不改分类）
 - 优先级：阶段 **P0**；实施顺序按依赖链拓扑 + 解锁分 U + 综合分；**全表**按构建依赖补边后重算（见文末「依赖与优先级」）；「全量顺序」与「实现复杂度评估」的「侧栏」列同步站点左侧导航 P0 / P1 / P2
 - 设计口径：[运行时语义设计](./2026-10-20-vamis-runtime-semantics-design.md)
@@ -24,7 +24,7 @@
 3. **状态**
    - `未开始`：未注册，且没有等价能力（属性级能力也算）。
    - `进行中`：已注册或有部分能力，但未达到「实现标准」：占位 / 精简 / 缺 amis 已有能力或文档章节 / 被 P0 kernel（D1–D8）挡住。
-   - `已完成`：满足「实现标准」：组件与文档均对标或超越 amis 对等内容。当前 **15 项**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page`）。
+   - `已完成`：满足「实现标准」：组件与文档均对标或超越 amis 对等内容。当前 **17 项**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page` / `action` / `tabs`）。
 4. **进度**是渲染器深度，不是 type 覆盖率（覆盖率 100.0%（189/189）见同步状态）。档位：
    | 进度 | 含义 |
    |------|------|
@@ -73,16 +73,16 @@
 | 分类 | 已完成 / 总数 | 进行中 | 未开始 | 平均进度 | ≥50%（主路径可用） | ≥80%（接近标准） |
 |------|---------------|--------|--------|----------|-------------------|------------------|
 | 布局 | 3 / 15 | 12 | 0 | 87% | 15 | 15 |
-| 功能 | 2 / 12 | 10 | 0 | 86% | 11 | 11 |
-| 数据输入 | 7 / 72 | 65 | 0 | 72% | 56 | 38 |
-| 数据展示 | 2 / 44 | 42 | 0 | 63% | 32 | 18 |
-| 反馈 | 3 / 5 | 2 | 0 | 93% | 5 | 4 |
-| 其他 | 0 / 7 | 7 | 0 | 58% | 4 | 2 |
-| **合计** | **17 / 155** | **138** | **0** | **73%** | **123** | **88** |
+| 功能 | 2 / 12 | 10 | 0 | 92% | 12 | 12 |
+| 数据输入 | 7 / 72 | 65 | 0 | 84% | 70 | 57 |
+| 数据展示 | 2 / 44 | 42 | 0 | 84% | 41 | 41 |
+| 反馈 | 3 / 5 | 2 | 0 | 95% | 5 | 5 |
+| 其他 | 0 / 7 | 7 | 0 | 84% | 7 | 7 |
+| **合计** | **17 / 155** | **138** | **0** | **85.5%** | **150** | **137** |
 
 侧栏已无未开始项。当前已完成 `container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`、`service`、`page`、`action`、`tabs`。2026-11-16 把「主路径 + 缺 themeCss」顶到 80%+ 的一批打回 40–70%（布局壳、包装器、对照大面积失败）。≥80 只留给双站核过、剩余缺口可数的项。
 
-执行顺序见文末「依赖与优先级」：先解锁主干 #1–#10（`icon`、`badge`、`tpl`、`tooltip-wrapper`、`remark`、FormItem、`toast`、`action`…），`form` #27、`dialog` #44、`crud` #64、`page` #65，零被依赖从 #66 起，`app` #154 最后。`spinner` 已齐；继续补 badge / tooltip-wrapper / remark，避免把剩余选择器依赖当成已解锁。
+执行顺序见文末「依赖与优先级」：先解锁主干 #1–#10（`icon`、`badge`、`tpl`、`tooltip-wrapper`、`remark`、FormItem、`toast`、`action`…），`form` #27、`dialog` #43、`crud` #46、`page` #65，零被依赖从 #66 起，`app` #154 最后。`spinner` 已齐；继续补 badge / tooltip-wrapper / remark，避免把剩余选择器依赖当成已解锁。
 
 ## 深色浮层回归（已推进组件）
 
@@ -169,7 +169,7 @@
 
 ---
 
-## 功能（2/12，均 86%）
+## 功能（2/12，均 92%）
 
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
@@ -188,7 +188,7 @@
 
 ---
 
-## 数据输入（7/72，均 67%）
+## 数据输入（7/72，均 84%）
 
 Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表单项（D6），必须进清单。
 
@@ -269,7 +269,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 
 ---
 
-## 数据展示（2/44，均 67%）
+## 数据展示（2/44，均 84%）
 
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
@@ -320,7 +320,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 
 ---
 
-## 反馈（3/5，均 93%）
+## 反馈（3/5，均 95%）
 
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
@@ -332,7 +332,7 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 
 ---
 
-## 其他（0/7，均 58%）
+## 其他（0/7，均 84%）
 
 | type | 文档 | vamis 文档 | amis 文档 | 状态 | 进度 | 原因 | P |
 |------|------|------|------|------|------|------|------|
@@ -361,9 +361,9 @@ Form / FormItem / Options 是契约页，不是业务 type，但挡住所有表�
 - 优先级 `#1` 最先做，`#154` 最后做。分类表 `P` 列仍是项目阶段（全表 P0）。侧栏把速览四段收成 **P0 / P1 / P2**（解锁主干 / 主路径容器 / 零被依赖+`app`）；全量顺序的「侧栏」列与站点左侧导航同口径（`playground/src/docs/component-priority.ts` 的 `STAGE_RANK_MAX`）；**执行顺序看全量顺序**。
 - `FormItem` / `Options` 是契约节点；`toast` 是动作；`badge` / `popOver` 是属性型节点，均按组件计入。
 - `office-viewer` 的 Word/Excel 两行共用一个 type，只列一次；主表 155 行对应 154 个 type 节点。
-- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`table`（#37，88%）、`card`（#39，80%）、`cards`（#45，80%）、`crud`（#46，80%）（`formula` #48 已到 90%，剩高级钩子）。
+- 跳过 Custom 与 office/pdf；「下一批」跳过已完成和进度 ≥90% 的主干余项。当前建议下一批：`panel`（#18，80%）、`card`（#39，80%）、`cards`（#45，80%）、`crud`（#46，80%）、`chart`（#49，88%）、`grid`（#53，80%）、`radios`（#58，85%）、`input-kv`（#62，85%）。
 - 示例：`icon → badge → tpl → tooltip-wrapper → remark → FormItem`；`action → {icon, tpl, tooltip-wrapper, badge, toast}`；`form → panel / spinner / FormItem / Options + input-*`；`calendar → input-date`。
-- 重算：`node scripts/component-priority.mjs`（读本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
+- 重算：`node scripts/component-priority.mjs`（读分类主表状态 / 进度与本表依赖列，回写本节 + [分 type 依赖图](./2026-10-20-vamis-component-deps.md)）。拓扑图只画主干；分 type 图是开工前置闭包（全部祖先，不是只有直接依赖）；全表看「全量顺序」。
 
 ### 速览
 
@@ -430,25 +430,25 @@ flowchart LR
 
 | # | type | 依赖 | 深度 | 被依赖 | S | U | 侧栏 | 状态 | 进度 |
 |---|------|------|------|--------|---|---|------|------|------|
-| 1 | `icon` | — | 12 | 17 | 233 | 501 | P0 | 进行中 | 90% |
+| 1 | `icon` | — | 12 | 17 | 233 | 501 | P0 | 进行中 | 96% |
 | 2 | `badge` | `icon` | 11 | 7 | 102 | 501 | P0 | 进行中 | 95% |
 | 3 | `tpl` | `badge` | 10 | 29 | 387 | 501 | P0 | 进行中 | 92% |
 | 4 | `tooltip-wrapper` | `tpl` | 9 | 3 | 48 | 501 | P0 | 进行中 | 92% |
 | 5 | `remark` | `tooltip-wrapper`、`icon`、`tpl` | 8 | 2 | 34 | 501 | P0 | 进行中 | 92% |
 | 6 | FormItem（契约） | `remark` | 7 | 38 | 501 | 501 | P0 | 进行中 | 95% |
 | 7 | `toast`（动作） | `icon`、`tpl` | 9 | 1 | 22 | 437 | P0 | 已完成 | 100% |
-| 8 | `action` | `icon`、`tpl`、`tooltip-wrapper`、`badge`、`toast` | 8 | 33 | 437 | 437 | P0 | 进行中 | 95% |
+| 8 | `action` | `icon`、`tpl`、`tooltip-wrapper`、`badge`、`toast` | 8 | 33 | 437 | 437 | P0 | 已完成 | 100% |
 | 9 | `container` | `tpl` | 9 | 23 | 308 | 308 | P0 | 已完成 | 100% |
 | 10 | Options（契约） | FormItem | 6 | 9 | 123 | 161 | P0 | 进行中 | 95% |
-| 11 | `input-text` | FormItem、Options、`action` | 5 | 12 | 161 | 161 | P1 | 进行中 | 94% |
+| 11 | `input-text` | FormItem、Options、`action` | 5 | 12 | 161 | 161 | P1 | 进行中 | 95% |
 | 12 | `spinner` | `tpl` | 9 | 7 | 100 | 135 | P1 | 已完成 | 100% |
 | 13 | `select` | FormItem、Options、`spinner` | 5 | 10 | 135 | 135 | P1 | 已完成 | 100% |
 | 14 | `checkbox` | FormItem | 6 | 8 | 110 | 134 | P1 | 进行中 | 90% |
-| 15 | `input-date` | FormItem | 6 | 8 | 110 | 134 | P1 | 进行中 | 92% |
-| 16 | `image` | — | 12 | 5 | 77 | 134 | P1 | 进行中 | 90% |
-| 17 | `popOver` | `tpl` | 9 | 5 | 74 | 134 | P1 | 进行中 | 90% |
+| 15 | `input-date` | FormItem | 6 | 8 | 110 | 134 | P1 | 进行中 | 98% |
+| 16 | `image` | — | 12 | 5 | 77 | 134 | P1 | 进行中 | 95% |
+| 17 | `popOver` | `tpl` | 9 | 5 | 74 | 134 | P1 | 进行中 | 95% |
 | 18 | `panel` | `container`、`action`、`tpl` | 7 | 3 | 46 | 134 | P1 | 进行中 | 80% |
-| 19 | `input-file` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 94% |
+| 19 | `input-file` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 95% |
 | 20 | `input-number` | FormItem | 6 | 2 | 32 | 134 | P1 | 已完成 | 100% |
 | 21 | `radio` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 92% |
 | 22 | `switch` | FormItem | 6 | 2 | 32 | 134 | P1 | 进行中 | 93% |
@@ -458,15 +458,15 @@ flowchart LR
 | 26 | `static` | FormItem、`popOver`、`tpl` | 6 | 1 | 19 | 134 | P1 | 已完成 | 100% |
 | 27 | `form` | FormItem、Options、`action`、`container`、`input-text`、`textarea`、`input-number`、`select`、`checkbox`、`radio`、`switch`、`hidden`、`static`、`input-date`、`input-file`、`input-image`、`panel`、`spinner` | 4 | 10 | 134 | 134 | P1 | 进行中 | 95% |
 | 28 | `mapping` | — | 12 | 5 | 77 | 77 | P1 | 已完成 | 100% |
-| 29 | `input-date-range` | `input-date`、FormItem | 5 | 5 | 70 | 70 | P1 | 进行中 | 90% |
+| 29 | `input-date-range` | `input-date`、FormItem | 5 | 5 | 70 | 70 | P1 | 进行中 | 98% |
 | 30 | `link` | `icon`、`badge` | 10 | 4 | 62 | 62 | P1 | 已完成 | 100% |
 | 31 | `service` | `container`、`action`、`tpl`、`spinner` | 7 | 4 | 59 | 59 | P1 | 已完成 | 100% |
 | 32 | `each` | `tpl` | 9 | 1 | 22 | 59 | P1 | 进行中 | 90% |
-| 33 | `list` | `each`、`tpl`、`action`、`popOver` | 7 | 4 | 59 | 59 | P1 | 进行中 | 90% |
+| 33 | `list` | `each`、`tpl`、`action`、`popOver` | 7 | 4 | 59 | 59 | P1 | 进行中 | 95% |
 | 34 | `tag` | — | 12 | 3 | 51 | 51 | P1 | 进行中 | 90% |
 | 35 | `tabs` | `container`、`action`、`tpl` | 7 | 3 | 46 | 46 | P1 | 已完成 | 100% |
 | 36 | `pagination` | `action` | 7 | 2 | 33 | 33 | P1 | 进行中 | 98% |
-| 37 | `table` | `tpl`、`mapping`、`action`、`popOver`、`badge` | 7 | 2 | 33 | 33 | P1 | 进行中 | 88% |
+| 37 | `table` | `tpl`、`mapping`、`action`、`popOver`、`badge` | 7 | 2 | 33 | 33 | P1 | 进行中 | 95% |
 | 38 | `avatar` | `image`、`icon`、`badge` | 10 | 1 | 23 | 33 | P1 | 进行中 | 90% |
 | 39 | `card` | `image`、`avatar`、`action`、`tag`、`tpl` | 7 | 2 | 33 | 33 | P1 | 进行中 | 80% |
 | 40 | `button` | `action` | 7 | 1 | 20 | 32 | P1 | 进行中 | 96% |
@@ -479,111 +479,111 @@ flowchart LR
 | 47 | `picker` | `crud`、`list` | 1 | 2 | 27 | 27 | P1 | 进行中 | 99% |
 | 48 | `formula` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 90% |
 | 49 | `chart` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 88% |
-| 50 | `progress` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 85% |
-| 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 80% |
-| 52 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 80% |
+| 50 | `progress` | — | 12 | 1 | 25 | 25 | P1 | 进行中 | 95% |
+| 51 | `status` | `icon` | 11 | 1 | 24 | 24 | P1 | 进行中 | 95% |
+| 52 | `flex` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 90% |
 | 53 | `grid` | `container` | 8 | 1 | 21 | 21 | P1 | 进行中 | 80% |
 | 54 | `nav` | `icon`、`action`、`tpl`、`link`、`badge` | 7 | 1 | 20 | 20 | P1 | 进行中 | 95% |
-| 55 | `input-datetime` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 62% |
-| 56 | `input-month` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
-| 57 | `input-quarter` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
+| 55 | `input-datetime` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 96% |
+| 56 | `input-month` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 96% |
+| 57 | `input-quarter` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 96% |
 | 58 | `radios` | `radio`、Options | 5 | 1 | 18 | 18 | P1 | 进行中 | 85% |
-| 59 | `input-time` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 60% |
+| 59 | `input-time` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 96% |
 | 60 | `input-tree` | FormItem、`checkbox`、Options | 5 | 1 | 18 | 18 | P1 | 已完成 | 100% |
-| 61 | `input-year` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 45% |
-| 62 | `input-kv` | FormItem、`input-text`、`action` | 4 | 1 | 17 | 17 | P1 | 进行中 | 80% |
-| 63 | `json-schema` | FormItem、`input-text`、`input-number`、`checkbox`、`switch`、`select` | 4 | 1 | 17 | 17 | P1 | 进行中 | 30% |
+| 61 | `input-year` | `input-date` | 5 | 1 | 18 | 18 | P1 | 进行中 | 96% |
+| 62 | `input-kv` | FormItem、`input-text`、`action` | 4 | 1 | 17 | 17 | P1 | 进行中 | 85% |
+| 63 | `json-schema` | FormItem、`input-text`、`input-number`、`checkbox`、`switch`、`select` | 4 | 1 | 17 | 17 | P1 | 进行中 | 60% |
 | 64 | `tabs-transfer` | `transfer`、`tabs` | 4 | 1 | 17 | 17 | P1 | 进行中 | 80% |
 | 65 | `page` | `container`、`panel`、`flex`、`grid`、`tabs`、`action`、`service`、`dialog`、`drawer`、`crud`、`form`、`tpl`、`spinner`、`remark` | 1 | 1 | 14 | 14 | P1 | 已完成 | 100% |
-| 66 | `divider` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 65% |
+| 66 | `divider` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
 | 67 | `custom` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 90% |
 | 68 | `code` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 92% |
-| 69 | `color` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 50% |
-| 70 | `date` / `datetime` / `time` / `month` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 60% |
+| 69 | `color` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 92% |
+| 70 | `date` / `datetime` / `time` / `month` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 90% |
 | 71 | `html` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 90% |
-| 72 | `iframe` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 55% |
-| 73 | `json` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 50% |
-| 74 | `log` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 25% |
-| 75 | `number` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 60% |
-| 76 | `markdown` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
+| 72 | `iframe` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 90% |
+| 73 | `json` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
+| 74 | `log` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 85% |
+| 75 | `number` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 95% |
+| 76 | `markdown` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 88% |
 | 77 | `office-viewer`（Word/Excel） | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 10% |
 | 78 | `pdf-viewer` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 10% |
-| 79 | `qrcode` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
-| 80 | `barcode` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
-| 81 | `sparkline` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
-| 82 | `video` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
-| 83 | `shape` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 40% |
-| 84 | `slider` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 45% |
+| 79 | `qrcode` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 90% |
+| 80 | `barcode` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 88% |
+| 81 | `sparkline` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 92% |
+| 82 | `video` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
+| 83 | `shape` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 95% |
+| 84 | `slider` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 90% |
 | 85 | `audio` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
 | 86 | `web-component` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
 | 87 | `amis` | — | 12 | 0 | 12 | 12 | P2 | 进行中 | 80% |
-| 88 | `images` | `image` | 11 | 0 | 11 | 11 | P2 | 进行中 | 58% |
-| 89 | `table-view` | `tpl`、`mapping`、`tag` | 9 | 0 | 9 | 9 | P2 | 进行中 | 65% |
-| 90 | `steps` | `icon`、`tpl` | 9 | 0 | 9 | 9 | P2 | 进行中 | 55% |
-| 91 | `property` | `tpl`、`mapping` | 9 | 0 | 9 | 9 | P2 | 进行中 | 50% |
+| 88 | `images` | `image` | 11 | 0 | 11 | 11 | P2 | 进行中 | 85% |
+| 89 | `table-view` | `tpl`、`mapping`、`tag` | 9 | 0 | 9 | 9 | P2 | 进行中 | 80% |
+| 90 | `steps` | `icon`、`tpl` | 9 | 0 | 9 | 9 | P2 | 进行中 | 88% |
+| 91 | `property` | `tpl`、`mapping` | 9 | 0 | 9 | 9 | P2 | 进行中 | 95% |
 | 92 | `breadcrumb` | `link`、`icon` | 9 | 0 | 9 | 9 | P2 | 进行中 | 85% |
 | 93 | `anchor-nav` | `link`、`icon` | 9 | 0 | 9 | 9 | P2 | 进行中 | 85% |
-| 94 | `grid-nav` | `icon`、`link`、`tpl` | 9 | 0 | 9 | 9 | P2 | 进行中 | 50% |
+| 94 | `grid-nav` | `icon`、`link`、`tpl` | 9 | 0 | 9 | 9 | P2 | 进行中 | 90% |
 | 95 | `collapse` / `collapse-group` | `container`、`tpl` | 8 | 0 | 8 | 8 | P2 | 进行中 | 85% |
 | 96 | `grid-2d` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 97 | `hbox` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 98 | `wrapper` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 99 | `switch-container` | `container` | 8 | 0 | 8 | 8 | P2 | 进行中 | 80% |
 | 100 | `button-toolbar` | `action`、`container` | 7 | 0 | 7 | 7 | P2 | 进行中 | 80% |
-| 101 | `carousel` | `image`、`tpl`、`action` | 7 | 0 | 7 | 7 | P2 | 进行中 | 45% |
-| 102 | `search-box` | `action`、`icon` | 7 | 0 | 7 | 7 | P2 | 进行中 | 50% |
+| 101 | `carousel` | `image`、`tpl`、`action` | 7 | 0 | 7 | 7 | P2 | 进行中 | 88% |
+| 102 | `search-box` | `action`、`icon` | 7 | 0 | 7 | 7 | P2 | 进行中 | 88% |
 | 103 | `alert` | `action`、`icon` | 7 | 0 | 7 | 7 | P2 | 进行中 | 80% |
 | 104 | `tasks` | `action`、`progress`、`status` | 7 | 0 | 7 | 7 | P2 | 进行中 | 80% |
-| 105 | `timeline` | `icon`、`tpl`、`card` | 6 | 0 | 6 | 6 | P2 | 进行中 | 50% |
-| 106 | `control` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 80% |
-| 107 | `input-color` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 70% |
-| 108 | `input-formula` | `formula`、FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 30% |
+| 105 | `timeline` | `icon`、`tpl`、`card` | 6 | 0 | 6 | 6 | P2 | 进行中 | 88% |
+| 106 | `control` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 85% |
+| 107 | `input-color` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 80% |
+| 108 | `input-formula` | `formula`、FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 65% |
 | 109 | `diff-editor` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 65% |
 | 110 | `editor` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 85% |
 | 111 | `input-rating` | FormItem、`icon` | 6 | 0 | 6 | 6 | P2 | 进行中 | 85% |
 | 112 | `input-range` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 88% |
 | 113 | `input-rich-text` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 25% |
-| 114 | `input-signature` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 35% |
-| 115 | `fieldset` | FormItem、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 70% |
+| 114 | `input-signature` | FormItem | 6 | 0 | 6 | 6 | P2 | 进行中 | 65% |
+| 115 | `fieldset` | FormItem、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 80% |
 | 116 | `group` | FormItem、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 85% |
 | 117 | `pagination-wrapper` | `pagination`、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 80% |
 | 118 | `portlet` | `tabs`、`action`、`container` | 6 | 0 | 6 | 6 | P2 | 进行中 | 85% |
-| 119 | `checkboxes` | `checkbox`、Options、FormItem | 5 | 0 | 5 | 5 | P2 | 进行中 | 70% |
-| 120 | `input-excel` | FormItem、`input-file` | 5 | 0 | 5 | 5 | P2 | 进行中 | 20% |
-| 121 | `matrix-checkboxes` | `checkbox` | 5 | 0 | 5 | 5 | P2 | 进行中 | 40% |
+| 119 | `checkboxes` | `checkbox`、Options、FormItem | 5 | 0 | 5 | 5 | P2 | 进行中 | 80% |
+| 120 | `input-excel` | FormItem、`input-file` | 5 | 0 | 5 | 5 | P2 | 进行中 | 70% |
+| 121 | `matrix-checkboxes` | `checkbox` | 5 | 0 | 5 | 5 | P2 | 进行中 | 70% |
 | 122 | `table2` | `tpl`、`action`、`checkbox`、`popOver`、`badge`、`mapping` | 5 | 0 | 5 | 5 | P2 | 进行中 | 86% |
 | 123 | `dropdown-button` | `action`、`button-group`、`tooltip-wrapper`、`icon` | 5 | 0 | 5 | 5 | P2 | 进行中 | 90% |
-| 124 | `button-group-select` | Options、FormItem、`button-group` | 5 | 0 | 5 | 5 | P2 | 进行中 | 80% |
-| 125 | `calendar` | `input-date`、`tpl` | 5 | 0 | 5 | 5 | P2 | 进行中 | 88% |
+| 124 | `button-group-select` | Options、FormItem、`button-group` | 5 | 0 | 5 | 5 | P2 | 进行中 | 85% |
+| 125 | `calendar` | `input-date`、`tpl` | 5 | 0 | 5 | 5 | P2 | 进行中 | 95% |
 | 126 | `input-group` | `container`、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 80% |
-| 127 | `location-picker` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 25% |
-| 128 | `uuid` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 70% |
+| 127 | `location-picker` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 40% |
+| 128 | `uuid` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 80% |
 | 129 | `input-password` | `input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 94% |
 | 130 | `input-repeat` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 80% |
-| 131 | `input-verification-code` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 50% |
-| 132 | `chained-select` | `select` | 4 | 0 | 4 | 4 | P2 | 进行中 | 65% |
-| 133 | `input-city` | FormItem、`select` | 4 | 0 | 4 | 4 | P2 | 进行中 | 25% |
-| 134 | `condition-builder` | FormItem、Options、`select`、`input-text`、`action` | 4 | 0 | 4 | 4 | P2 | 进行中 | 35% |
-| 135 | `input-datetime-range` | `input-datetime`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 45% |
-| 136 | `input-month-range` | `input-month`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 45% |
-| 137 | `nested-select` | `select` | 4 | 0 | 4 | 4 | P2 | 进行中 | 48% |
-| 138 | `input-quarter-range` | `input-quarter`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 45% |
+| 131 | `input-verification-code` | FormItem、`input-text` | 4 | 0 | 4 | 4 | P2 | 进行中 | 75% |
+| 132 | `chained-select` | `select` | 4 | 0 | 4 | 4 | P2 | 进行中 | 80% |
+| 133 | `input-city` | FormItem、`select` | 4 | 0 | 4 | 4 | P2 | 进行中 | 70% |
+| 134 | `condition-builder` | FormItem、Options、`select`、`input-text`、`action` | 4 | 0 | 4 | 4 | P2 | 进行中 | 60% |
+| 135 | `input-datetime-range` | `input-datetime`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 96% |
+| 136 | `input-month-range` | `input-month`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 96% |
+| 137 | `nested-select` | `select` | 4 | 0 | 4 | 4 | P2 | 进行中 | 75% |
+| 138 | `input-quarter-range` | `input-quarter`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 96% |
 | 139 | `chart-radios` | `radios`、`chart` | 4 | 0 | 4 | 4 | P2 | 进行中 | 80% |
 | 140 | `input-tag` | `select`、`tag` | 4 | 0 | 4 | 4 | P2 | 进行中 | 85% |
-| 141 | `input-time-range` | `input-time`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 45% |
+| 141 | `input-time-range` | `input-time`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 96% |
 | 142 | `tree-select` | `select`、`input-tree` | 4 | 0 | 4 | 4 | P2 | 已完成 | 100% |
-| 143 | `input-year-range` | `input-year`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 45% |
-| 144 | `list-select` | `select`、`list` | 4 | 0 | 4 | 4 | P2 | 进行中 | 80% |
-| 145 | `input-kvs` | `input-kv`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
-| 146 | `input-array` | `form`、`action`、`input-text`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 70% |
-| 147 | `combo` | `form`、`action`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 79% |
+| 143 | `input-year-range` | `input-year`、`input-date-range` | 4 | 0 | 4 | 4 | P2 | 进行中 | 96% |
+| 144 | `list-select` | `select`、`list` | 4 | 0 | 4 | 4 | P2 | 进行中 | 85% |
+| 145 | `input-kvs` | `input-kv`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 85% |
+| 146 | `input-array` | `form`、`action`、`input-text`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
+| 147 | `combo` | `form`、`action`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
 | 148 | `input-sub-form` | `form`、`action`、`service`、`container` | 3 | 0 | 3 | 3 | P2 | 进行中 | 82% |
 | 149 | `input-table` | `form`、`table`、`action`、`input-text`、`select`、`checkbox` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
-| 150 | `json-schema-editor` | `json-schema`、`form`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 30% |
+| 150 | `json-schema-editor` | `json-schema`、`form`、`action` | 3 | 0 | 3 | 3 | P2 | 进行中 | 55% |
 | 151 | `wizard` | `form`、`action`、`panel` | 3 | 0 | 3 | 3 | P2 | 进行中 | 80% |
 | 152 | `transfer-picker` | `transfer`、`picker` | 0 | 0 | 0 | 0 | P2 | 进行中 | 75% |
 | 153 | `tabs-transfer-picker` | `tabs-transfer`、`picker` | 0 | 0 | 0 | 0 | P2 | 进行中 | 70% |
-| 154 | `app` | `page`、`nav`、`service` | 0 | 0 | 0 | 0 | P2 | 进行中 | 55% |
+| 154 | `app` | `page`、`nav`、`service` | 0 | 0 | 0 | 0 | P2 | 进行中 | 85% |
 
 
 ## 附录：侧栏没有、Vamis 已注册

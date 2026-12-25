@@ -75,7 +75,7 @@ json
 
 1. 一句话定位（Amis 的 Schema，原生跑在 Vue 3 上）。
 2. 一张真实产品截图（编辑器 / CRUD / 对照页三选一，不要放 logo 墙）。
-3. 状态说明：alpha、189/189 type、语义 68%、非官方。
+3. 状态说明：alpha、189/189 type、语义 85.5%、非官方。
 4. 三个入口：Demo、文档、对照页。
 
 徽章建议（npm 发布前不要放 npm 徽章，会显示 package not found）：
@@ -84,7 +84,7 @@ json
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-1841%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-2925%20passing-brightgreen.svg)](package.json)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 ```
 
@@ -117,20 +117,20 @@ v0.1.0-alpha.1 — 第一次公开 alpha
 
 ## 这次有什么
 
-- 189 / 189 个 Amis type 名称已注册，组件语义平均 68%
+- 189 / 189 个 Amis type 名称已注册，组件语义平均 85.5%
 - Vue `VamisRoot` + 任意 HTML `vamis.embed` 两条入口
 - YAML / JSON 双作者态，信封对齐 LCDP IR（`apiVersion: lcdp.ir/v1`）
-- 1841 个单测通过；本机对照目录 2264 条。其余全量对照基线见报告
+- 2925 个单测通过；本机对照目录 2276 条。其余全量对照基线见报告
 - 在线 Demo / 组件文档 / Amis 并排对照页
 
 ## 现在能跑
 
-表单、CRUD、表格、日期（含 375 移动端滚轮）、向导、SDK 嵌入、可视化编辑器骨架。
+表单、CRUD、表格、日期（含 375 移动端滚轮 / 月历）、向导、SDK 嵌入、可视化编辑器工作区与专用面板。
 
 ## 已知限制
 
-- `table` / `crud` / `diff-editor` 等语义仍在补，详见 CONTEXT.md
-- combo 独立数据域、D8 可视化调试面板、D7 渲染器 API 余项未完成
+- `crud` 高级行为、`diff-editor` 与低覆盖重型输入等语义仍在补，详见 CONTEXT.md
+- 编辑器完整动画、DSBuilder、公式构建器、插件市场与多人协作未接
 - npm 包（如果这次还没发）：本 release 仅提供源码运行
 
 ## 链接
