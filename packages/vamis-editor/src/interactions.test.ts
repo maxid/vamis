@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
+import { registerRenderer, type SchemaCollection, type SchemaObject } from '@maxid-open/vamis-core'
 import { BasicToolbarPlugin } from './builtins'
 import { EditorManager, type EditorNode } from './manager'
 import { BasePlugin } from './plugin'
@@ -65,6 +65,11 @@ function menuItem(menus: ContextMenuEntry[], id: string): ContextMenuItem {
   const found = plainMenuItems(menus).find((item) => item.id === id)
   if (!found) throw new Error(`Missing menu item ${id}`)
   return found
+}
+
+function schemaItems(body: SchemaCollection | undefined): SchemaObject[] {
+  if (!Array.isArray(body)) throw new Error('expected schema array')
+  return body.filter((item): item is SchemaObject => Boolean(item) && typeof item === 'object')
 }
 
 describe('editor interaction geometry', () => {
@@ -198,7 +203,7 @@ describe('toolbar and context menu contracts', () => {
     const pasteConfig = menuItem(manager.state.contextMenu!.menus, 'paste-config')
     expect(pasteConfig.disabled).toBe(false)
     pasteConfig.onSelect?.()
-    expect(manager.value.body.map((item) => item.name)).toEqual(['second', 'second'])
+    expect(schemaItems(manager.value.body).map((item) => item.name)).toEqual(['second', 'second'])
 
     manager.openContextMenu(String(manager.schema.$$id), '', { x: 300, y: 200 })
     const rootMenus = manager.state.contextMenu!.menus
@@ -215,7 +220,9 @@ describe('toolbar and context menu contracts', () => {
     manager.openContextMenu(leaf.id, '', { x: 10, y: 10 })
     const level = menuItem(manager.state.contextMenu!.menus, 'select-level')
     expect(level.children?.length).toBe(2)
-    level.children![0].onSelect?.()
+    const firstLevel = level.children?.[0]
+    if (!firstLevel || firstLevel === '|') throw new Error('missing level menu item')
+    firstLevel.onSelect?.()
     expect(manager.activeId).toBe(leaf.id)
 
     manager.openContextMenu(rootId, '', { x: 10, y: 10 })
@@ -283,7 +290,7 @@ describe('toolbar and context menu contracts', () => {
     expect(manager.state.insertPanelRequest).toBeNull()
 
     expect(manager.replaceChild(freshLeaf.id, { type: 'tpl', tpl: '替换后' }, tplRenderer)).toBe(true)
-    expect((manager.value.body[0] as SchemaObject).tpl).toBe('替换后')
+    expect(schemaItems(manager.value.body)[0]?.tpl).toBe('替换后')
 
     manager.setSchema({ type: 'test-box', body: [], footer: [] })
     const boxId = String(manager.schema.$$id)
@@ -302,7 +309,7 @@ describe('toolbar and context menu contracts', () => {
     manager.openContextMenu(second.id, '', { x: 20, y: 20 })
     expect(manager.activeId).toBe(first.id)
     menuItem(manager.state.contextMenu!.menus, 'move-up').onSelect?.()
-    expect(manager.value.body.map((item) => item.name)).toEqual(['second', 'first'])
+    expect(schemaItems(manager.value.body).map((item) => item.name)).toEqual(['second', 'first'])
   })
 
   it('collects pointer chain fallback from node ancestors when no DOM element is hit', () => {
@@ -366,9 +373,9 @@ describe('toolbar and context menu contracts', () => {
     expect(request.form.canRebuild).toBe(true)
     expect(manager.state.scaffoldRequest).not.toBeNull()
     manager.completeScaffold({ ...request.value, title: '快速构建后的表单' })
-    const nextForm = manager.value.body[0] as SchemaObject
-    expect(nextForm.title).toBe('快速构建后的表单')
-    expect(nextForm.mode).toBe('horizontal')
-    expect((nextForm.body as SchemaObject[])[0].type).toBe('input-email')
+    const nextForm = schemaItems(manager.value.body)[0]
+    expect(nextForm?.title).toBe('快速构建后的表单')
+    expect(nextForm?.mode).toBe('horizontal')
+    expect(schemaItems(nextForm?.body)[0]?.type).toBe('input-email')
   })
 })

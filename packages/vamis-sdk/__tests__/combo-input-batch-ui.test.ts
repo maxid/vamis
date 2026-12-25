@@ -247,7 +247,7 @@ describe('ChartRadios parity', () => {
     chart.handlers.click({ componentType: 'series', seriesType: 'pie', dataIndex: 1 })
     await flush(3)
     expect(host.querySelector('.vamis-html')?.textContent).toContain('M=b')
-    expect(chart.actions.some((item) => item.type === 'highlight' && item.dataIndex === 1)).toBe(true)
+    expect(chart.actions.some((item: { type?: string; dataIndex?: number }) => item.type === 'highlight' && item.dataIndex === 1)).toBe(true)
     expect(formData(scoped, 'chartForm').main).toBe('b')
   })
 
@@ -304,7 +304,7 @@ describe('InputRating parity', () => {
     expect(host.querySelectorAll('.vamis-rating__star.is-active')).toHaveLength(2)
     expect(host.querySelectorAll('.vamis-rating__star.is-half')).toHaveLength(1)
     expect(host.querySelector('.vamis-rating__text')?.textContent).toBe('一般')
-    expect(host.querySelector('.vamis-rating__star.is-active')?.style.color).toBe('rgb(119, 168, 141)')
+    expect((host.querySelector('.vamis-rating__star.is-active') as HTMLElement | null)?.style.color).toBe('rgb(119, 168, 141)')
     expect(host.querySelectorAll('.vamis-rating__star.verify-char')).toHaveLength(5)
     expect(host.querySelector('.vamis-rating__text.verify-rating-text')?.textContent).toBe('一般')
     stars[0]!.getBoundingClientRect = () => rect(24)

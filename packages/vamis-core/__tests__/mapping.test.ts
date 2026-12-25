@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { requestApi } from '../src/utils/api'
 import { mappingSourceApi } from '../src/utils/mapping-source'
 import type { RendererEnv } from '../src/types'
+import { makeTranslator } from '../src/locale'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => readFileSync(resolve(here, rel), 'utf8')
@@ -16,6 +17,7 @@ function env(fetcher: RendererEnv['fetcher']): RendererEnv {
     jumpTo: vi.fn(),
     alert: vi.fn(),
     confirm: vi.fn(async () => true),
+    translate: makeTranslator(),
   }
 }
 

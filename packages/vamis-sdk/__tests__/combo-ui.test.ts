@@ -1131,11 +1131,12 @@ describe('Combo chrome', () => {
     expect(host.querySelectorAll('.vamis-combo-drag')).toHaveLength(2)
 
     const list = host.querySelector('.vamis-combo-items')
-    await vi.waitFor(() => expect(Sortable.get(list as HTMLElement)).toBeTruthy())
-    const sortable = Sortable.get(list as HTMLElement)
+    if (!(list instanceof HTMLElement)) throw new Error('combo list missing')
+    await vi.waitFor(() => expect(Sortable.get(list)).toBeTruthy())
+    const sortable = Sortable.get(list)
     const items = [...host.querySelectorAll('.vamis-combo-item')]
     const moved = items[0] as HTMLElement
-    list?.insertBefore(moved, items[1].nextSibling)
+    list.insertBefore(moved, items[1].nextSibling)
     sortable?.options.onEnd?.({
       item: moved,
       from: list,

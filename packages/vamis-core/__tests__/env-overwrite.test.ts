@@ -34,10 +34,12 @@ describe('applySchemaEnv（对齐 Amis envOverwrite）', () => {
     const out = applySchemaEnv(schema, undefined, true)
     expect(out).not.toBe(schema)
     expect(schema.body[0]).toHaveProperty('mobile')
-    expect(out.body[0]).toMatchObject({ type: 'input-text', name: 'phone', label: '电话' })
-    expect(out.body[0]).not.toHaveProperty('mobile')
-    expect(out.body[1].items[0]).toEqual({ type: 'tpl', tpl: 'A-mobile' })
-    expect(out.body[1].items[1]).toEqual({ type: 'tpl', tpl: 'B' })
+    const phone = out.body[0] as { type?: string; name?: string; label?: string }
+    const flex = out.body[1] as { items?: unknown[] }
+    expect(phone).toMatchObject({ type: 'input-text', name: 'phone', label: '电话' })
+    expect(phone).not.toHaveProperty('mobile')
+    expect(flex.items?.[0]).toEqual({ type: 'tpl', tpl: 'A-mobile' })
+    expect(flex.items?.[1]).toEqual({ type: 'tpl', tpl: 'B' })
   })
 
   it('lets locale override win over mobile on the same node', () => {

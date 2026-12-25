@@ -378,7 +378,7 @@ describe('nav-group', () => {
       measure: { type: 'smoke' },
     })
     expect(form.bucket).toBe('components')
-    expect(form.measure.type).toBe('tree')
+    expect(form.measure?.type).toBe('tree')
     const helpers = decorateCase({
       id: 'helper-m-l',
       layer: 'p0',
@@ -386,7 +386,7 @@ describe('nav-group', () => {
       schema: {},
       measure: { type: 'pair' },
     })
-    expect(helpers.measure.type).toBe('pair')
+    expect(helpers.measure?.type).toBe('pair')
   })
 })
 

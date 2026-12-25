@@ -90,8 +90,10 @@ describe('shared Sortable lifecycle', () => {
 
     const app = createApp(Host)
     app.mount(root)
-    await vi.waitFor(() => expect(Sortable.get(list as HTMLElement)).toBeTruthy())
-    const sortable = Sortable.get(list as HTMLElement)
+    if (!list) throw new Error('list missing')
+    await vi.waitFor(() => expect(Sortable.get(list!)).toBeTruthy())
+    const sortable = Sortable.get(list)
+    if (!sortable) throw new Error('sortable missing')
     const destroy = vi.spyOn(sortable, 'destroy')
 
     app.unmount()

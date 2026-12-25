@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "preserve",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "vitest/globals", "node"],
+    "noEmit": true,
+    "paths": {
+      "@maxid-open/vamis-core": ["./packages/vamis-core/src/index.ts"],
+      "@maxid-open/vamis-core/*": ["./packages/vamis-core/src/*"],
+      "@maxid-open/vamis-ui": ["./packages/vamis-ui/src/index.ts"],
+      "@maxid-open/vamis-ui/*": ["./packages/vamis-ui/src/*"],
+      "@maxid-open/vamis-editor": ["./packages/vamis-editor/src/index.ts"],
+      "@maxid-open/vamis/lazy": ["./packages/vamis/src/lazy.ts"],
+      "@maxid-open/vamis": ["./packages/vamis/src/index.ts"]
+    }
+  },
+  "include": [
+    "playground/src",
+    "playground/vite.config.ts",
+    "playground/static-pages.ts",
+    "packages",
+    "website/.vitepress",
+    "website/nav.d.mts",
+    "typecheck-env.d.ts"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/dist"
+  ]
+}

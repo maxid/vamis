@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createVamisEvent, runAction, runActions, type ActionContext } from '../src/actions/run'
 import { eventEvalData } from '../src/actions/event'
 import { ScopedContext } from '../src/scoped'
+import { makeTranslator } from '../src/locale'
 
 function ctx(partial: Partial<ActionContext> = {}): ActionContext {
   return {
@@ -11,6 +12,7 @@ function ctx(partial: Partial<ActionContext> = {}): ActionContext {
       jumpTo: vi.fn(),
       alert: vi.fn(),
       confirm: vi.fn(async () => true),
+      translate: makeTranslator(),
     },
     data: {},
     ...partial,
@@ -75,6 +77,7 @@ describe('control flow and browser actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
     })
     await runAction({
@@ -191,6 +194,7 @@ describe('control flow and browser actions', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
     })
     await runActions(

@@ -4,6 +4,7 @@ import { reportDiagnostic } from '../src/diagnostic'
 import { runAction } from '../src/actions/run'
 import { requestApi } from '../src/utils/api'
 import type { RendererEnv } from '../src/types'
+import { makeTranslator } from '../src/locale'
 
 function env(partial: Partial<RendererEnv> = {}): RendererEnv {
   return {
@@ -12,6 +13,7 @@ function env(partial: Partial<RendererEnv> = {}): RendererEnv {
     jumpTo: vi.fn(),
     alert: vi.fn(),
     confirm: vi.fn(async () => true),
+    translate: makeTranslator(),
     ...partial,
   }
 }

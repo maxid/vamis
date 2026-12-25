@@ -142,7 +142,7 @@ describe('InputTable copy / index / filter / resize', () => {
     await nextTick()
     expect(aCol?.style.width).toMatch(/px$/)
     expect(aCol?.style.minWidth).toBe(aCol?.style.width)
-    expect(host.querySelector('col[data-col="index"]')?.style.width).toBe('var(--table-index-w)')
+    expect((host.querySelector('col[data-col="index"]') as HTMLElement | null)?.style.width).toBe('var(--table-index-w)')
     expect(host.querySelector('.vamis-table-wrap.is-fixed')).toBeNull()
   })
 

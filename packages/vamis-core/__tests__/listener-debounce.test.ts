@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cancelEventDebounce, runOnEvent, type ActionContext } from '../src/actions/run'
+import { makeTranslator } from '../src/locale'
 
 afterEach(() => vi.useRealTimers())
 
@@ -11,6 +12,7 @@ function listenerCtx(data: Record<string, unknown>, tracker?: ActionContext['env
       jumpTo: vi.fn(),
       alert: vi.fn(),
       confirm: vi.fn(async () => true),
+      translate: makeTranslator(),
       tracker,
     },
     data,

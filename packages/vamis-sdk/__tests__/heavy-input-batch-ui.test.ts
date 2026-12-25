@@ -473,7 +473,7 @@ describe('InputExcel markup parity', () => {
     expect(zones).toHaveLength(2)
     expect(zones[0].textContent).toContain('拖拽 Excel 到这，或点击上传')
     expect(host.querySelectorAll<HTMLInputElement>('.vamis-excel-control__input')[1].multiple).toBe(true)
-    expect(host.querySelectorAll('.vamis-excel-control__input')[0].accept).toBe('.xlsx,.xls')
+    expect(host.querySelectorAll<HTMLInputElement>('.vamis-excel-control__input')[0]?.accept).toBe('.xlsx,.xls')
   })
 })
 

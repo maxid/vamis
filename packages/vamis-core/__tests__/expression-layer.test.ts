@@ -13,6 +13,7 @@ import {
   tryFilterTpl,
 } from '../src/formula'
 import type { RendererEnv } from '../src/types'
+import { makeTranslator } from '../src/locale'
 
 function env(partial: Partial<RendererEnv> = {}): RendererEnv {
   return {
@@ -21,6 +22,7 @@ function env(partial: Partial<RendererEnv> = {}): RendererEnv {
     jumpTo: vi.fn(),
     alert: vi.fn(),
     confirm: vi.fn(async () => true),
+    translate: makeTranslator(),
     ...partial,
   }
 }

@@ -8,7 +8,8 @@ import type { PlainObject, SchemaApi, SchemaObject } from '../types'
 
 export interface OptionItem {
   label: string
-  value: unknown
+  /** 分组头可以没有 value；没有可用 value 的项不能入选。 */
+  value?: unknown
   disabled?: boolean
   children?: OptionItem[]
   defer?: boolean

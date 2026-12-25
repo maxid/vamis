@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createEventBus } from '../src/event-bus'
 import { runAction, type ActionContext } from '../src/actions/run'
+import { makeTranslator } from '../src/locale'
 
 describe('VamisEventBus', () => {
   it('runs listeners by descending weight and unsubscribes', async () => {
@@ -27,6 +28,7 @@ describe('VamisEventBus', () => {
         jumpTo: vi.fn(),
         alert: vi.fn(),
         confirm: vi.fn(async () => true),
+        translate: makeTranslator(),
       },
       data: { name: 'Vamis' },
     }
