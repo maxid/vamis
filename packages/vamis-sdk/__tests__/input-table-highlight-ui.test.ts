@@ -90,7 +90,9 @@ describe('InputTable rowClassNameExpr / extraName', () => {
     })
 
     await nextTick()
-    const times = host.querySelectorAll<HTMLInputElement>('input[type="time"]')
+    const rangeRoot = host.querySelector('.vamis-input-table tbody .vamis-date-range')
+    expect(rangeRoot).toBeTruthy()
+    const times = rangeRoot!.querySelectorAll<HTMLInputElement>('input.vamis-date-range__input')
     expect([...times].map((node) => node.value)).toEqual(['06:00', '07:00'])
 
     times[1]!.value = '08:00'

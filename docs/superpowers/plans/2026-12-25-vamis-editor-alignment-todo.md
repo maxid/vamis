@@ -1635,19 +1635,20 @@
 - **专用能力走注册渲染器 + ValueHost**：API 高级设置、remark 开关弹窗、主题取色/边框圆角边距/阴影/字体、事件 JSON 参数等专用控件通过 `registerRenderer` 注册到编辑器面板渲染表（`panel-special-controls.ts`、`event-controls.ts`），内部用 `provideValueHost` / `useValueHost` 的 `ValueHost.setValue` 写回；面板专用 CSS 集中在 `editor.css`/`panel.css`/`theme-builder.css`/`event-editor.css` 等编辑器样式表，渲染器不新增 `<style>`。
 - **实测无原生表单退化**：`/tmp/vamis-theme-audit/result.json` 记录外观面板 `nativeSelectCount: 0`、`nativeColorInputCount: 0`；事件相关 5 个 `.vue` 模板原生 `<input>/<select>/<option>/<textarea>` 为 **0**（见事件报告 §二）；包边界 `package-boundary.test.ts` 10/10 通过。
 
-### 10.4 最终门禁数字（如实记录，全仓 `pnpm test` 非全绿）
+### 10.4 最终门禁数字（CI 全绿）
 
 | 门禁 / 测试 | 最终记录结果 | 说明 |
 |-------------|--------------|------|
 | `pnpm typecheck`（根 `vue-tsc --noEmit`） | **0 错误（exit 0）** | CI 门禁保持 0 |
-| `vamis-editor` vitest 全量 | **56 个测试文件、333/333 通过** | 含本轮全部新增/更新面板、主题、源码、拖拽与事件用例 |
+| 根 `pnpm test` | **2925/2925 通过（exit 0）** | formula 185 + core 1376 + editor 343 + SDK 1021，无失败、无跳过 |
+| `vamis-editor` vitest 全量 | **58 个测试文件、343/343 通过** | 含面板、主题、源码、拖拽、事件、物料对齐与浮动面板用例 |
 | `vamis-formula` 全量 | **185/185 通过** | 0 失败 |
-| `vamis-core` 全量（此前一轮记录） | **1370/1376 通过**（仅既有 6 条失败） | 6 条既有失败：`button-group`、`group`、`mock-brand`、`spec-layout`、`style`、`transfer`；非本轮新增 |
-| `vamis-core` 本轮相关定向测试 | **78/78 通过** | `package-boundary` / `custom-style` / `style-system` / `editor` / `remark` 定向集合 |
-| `vamis-sdk` 全量 | **1019/1021 通过**（仅既有 2 条失败） | 失败仅既有 `i18n.test.ts`（Yesterday 相对时间）与 `input-table-highlight`（`extraName`） |
+| `vamis-core` 全量 | **143 个测试文件、1376/1376 通过** | Transfer/ButtonGroup 改 YAML 语义守卫，Editor 保持 Amis `placeholder` Schema，Group 进度与品牌守卫、根 spec 白名单均已修正 |
+| `vamis-sdk` 全量 | **114 个测试文件、1021/1021 通过** | `Tpl` 随 locale 重算；保留 embed 场景并验证非 embed 快捷项；InputTable extraName 使用真实 DateRange DOM |
+| `pnpm build` + `preview:size` | **通过** | 243 个静态路由；移动预览 raw/gzip/brotli/JS 均在预算内 |
 | 主题相关定向单测（外观二次阶段） | **15 个测试文件、100/100 通过** | 明细见 `/tmp/theme-panel-audit/REPORT.md` §二.6；事件阶段另有 6 文件 54/54（见事件报告 §三） |
 
-- **不要把全仓 `pnpm test` 写成全绿**：根测试链在 core 出现上述 6 条既有失败时会提前中断，且 SDK 也有上述 2 条既有失败；本批未新增上述基线之外的失败。事件脚本原始落盘（`/tmp/event-audit/final/results.json`）中 Vamis `input-text` 的 `runtimePreview` 有一次脚本把 checkbox 当文本框 `.fill` 的选择器报错，Amis 侧 5 个组件在单轮脚本中也有动作后步骤 modal 定位超时；报告已用 `/tmp/event-audit/fixup/results.json`、`/tmp/event-audit/last/amis-setting-results.json` 与截图 `/tmp/event-audit/last/vamis-input-text-change-toast.png` 等补测核实并如实说明（详见事件报告 §四），不在本文抹除原始 `stepErrors` 字段。
+- **Amis Schema 对齐与 CI 修复口径**：Editor 基本用法保持 Amis 6.13 的 `placeholder` 且断言无 `value`，ButtonGroup 不改 Schema 仅改测试解析；Transfer 保留字段结构，只把 Amis `.cxd-Panel--form` 适配为 Vamis 真实 `[data-vamis-panel]`。完整日志 `/tmp/vamis-pnpm-test-final.log` 记录根 `pnpm test` exit 0。事件脚本原始落盘（`/tmp/event-audit/final/results.json`）中 Vamis `input-text` 的 `runtimePreview` 有一次脚本把 checkbox 当文本框 `.fill` 的选择器报错，Amis 侧 5 个组件在单轮脚本中也有动作后步骤 modal 定位超时；报告已用 `/tmp/event-audit/fixup/results.json`、`/tmp/event-audit/last/amis-setting-results.json` 与截图 `/tmp/event-audit/last/vamis-input-text-change-toast.png` 等补测核实并如实说明（详见事件报告 §四），不在本文抹除原始 `stepErrors` 字段。
 
 ### 10.5 仍未接子系统与报告确认的真实差异
 

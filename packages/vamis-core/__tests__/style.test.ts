@@ -6,6 +6,7 @@ import {
   compileIrToWidget,
   IR_API_VERSION,
   jsonToIr,
+  parseSchemaText,
 } from '../src/ir'
 import {
   buildCssBlock,
@@ -686,7 +687,17 @@ describe('Amis width helpers', () => {
     )
     expect(diffVue).toContain('seedFormValue')
     expect(diffVue).not.toContain('未加载 Monaco')
-    expect(editorDoc).toMatch(/## 基本用法[\s\S]{0,400}value: \|/)
+    const basicUsage = editorDoc.match(/## 基本用法\n([\s\S]*?)(?=\n## |$)/)?.[1] ?? ''
+    const basicFence = basicUsage.match(/```schema[^\n]*\n([\s\S]*?)```/)?.[1] ?? ''
+    const basicSchema = parseSchemaText(basicFence) as {
+      type?: string
+      body?: Array<{ type?: string; placeholder?: unknown; value?: unknown }>
+    }
+    expect(basicSchema.type).toBe('form')
+    const basicEditor = basicSchema.body?.find((item) => item.type === 'editor')
+    expect(typeof basicEditor?.placeholder).toBe('string')
+    expect(String(basicEditor?.placeholder)).toContain('console.log')
+    expect(basicEditor?.value == null).toBe(true)
     expect(editorDoc).toContain('## 占位')
     expect(editorDoc).toContain('## 隐藏按钮区')
     expect(editorDoc).toContain('## Schema 代码感知')
