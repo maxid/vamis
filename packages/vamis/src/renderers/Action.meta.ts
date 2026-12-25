@@ -1,0 +1,64 @@
+export const ACTION_EVENT = {
+  click: 'click',
+  mouseenter: 'mouseenter',
+  mouseleave: 'mouseleave',
+} as const
+
+export type ActionEventName = (typeof ACTION_EVENT)[keyof typeof ACTION_EVENT]
+
+export interface ActionEventContext {
+  nativeEvent?: {
+    type: string
+    target?: { className: string }
+  }
+}
+
+export interface ActionEventMeta {
+  eventName: ActionEventName
+  eventLabel: string
+  description?: string
+  defaultShow?: boolean
+  dataSchema?: Array<Record<string, unknown>>
+}
+
+function mouseEventDataSchema(): Array<Record<string, unknown>> {
+  return [
+    {
+      type: 'object',
+      properties: {
+        context: {
+          type: 'object',
+          title: 'Action.event.data.context',
+          properties: {
+            nativeEvent: {
+              type: 'object',
+              title: 'Action.event.data.nativeEvent',
+            },
+          },
+        },
+      },
+    },
+  ]
+}
+
+export const ACTION_EVENTS: readonly ActionEventMeta[] = [
+  {
+    eventName: ACTION_EVENT.click,
+    eventLabel: 'Action.event.click',
+    description: 'Action.event.click.description',
+    defaultShow: true,
+    dataSchema: mouseEventDataSchema(),
+  },
+  {
+    eventName: ACTION_EVENT.mouseenter,
+    eventLabel: 'Action.event.mouseenter',
+    description: 'Action.event.mouseenter.description',
+    dataSchema: mouseEventDataSchema(),
+  },
+  {
+    eventName: ACTION_EVENT.mouseleave,
+    eventLabel: 'Action.event.mouseleave',
+    description: 'Action.event.mouseleave.description',
+    dataSchema: mouseEventDataSchema(),
+  },
+]

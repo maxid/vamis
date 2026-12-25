@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, reactive, type App } from 'vue'
 import { registerRenderer, setByPathCopy, type SchemaObject } from '@maxid-open/vamis-core'
+import { ACTION_EVENTS } from '@maxid-open/vamis/contracts'
 import InputText from '../../vamis/src/renderers/form/InputText.vue'
 import Textarea from '../../vamis/src/renderers/form/Textarea.vue'
 import ButtonGroupSelect from '../../vamis/src/renderers/form/ButtonGroupSelect.vue'
@@ -41,7 +42,7 @@ async function flush() {
   await nextTick()
 }
 
-function mountEventPanel(manager: EditorManager, value: SchemaObject) {
+function mountEventPanel(manager: EditorManager | undefined, value: SchemaObject) {
   const model = reactive<SchemaObject>(JSON.parse(JSON.stringify(value)))
   const el = document.createElement('div')
   document.body.appendChild(el)
@@ -56,7 +57,7 @@ function mountEventPanel(manager: EditorManager, value: SchemaObject) {
         },
       }),
   })
-  app.provide(EditorManagerKey, manager)
+  if (manager) app.provide(EditorManagerKey, manager)
   app.mount(el)
   mountedApps.push({ app, el })
   return { el, model }
@@ -124,10 +125,29 @@ describe('plugin event/action metadata', () => {
 
     expect(buttonPlugins).toHaveLength(1)
     expect(manager.getPluginEvents('button', { type: 'button' })).toEqual([
-      { eventName: 'click', eventLabel: '点击', description: '点击时触发', defaultShow: true },
-      { eventName: 'mouseenter', eventLabel: '鼠标移入', description: '鼠标移入时触发' },
-      { eventName: 'mouseleave', eventLabel: '鼠标移出', description: '鼠标移出时触发' },
+      { eventName: 'click', eventLabel: 'Action.event.click', description: 'Action.event.click.description', defaultShow: true, dataSchema: expect.any(Array) },
+      { eventName: 'mouseenter', eventLabel: 'Action.event.mouseenter', description: 'Action.event.mouseenter.description', dataSchema: expect.any(Array) },
+      { eventName: 'mouseleave', eventLabel: 'Action.event.mouseleave', description: 'Action.event.mouseleave.description', dataSchema: expect.any(Array) },
     ])
+  })
+
+  it('serves built-in button plugin and real event panel options from the shared component contract', async () => {
+    const manager = new EditorManager({ autoFocus: true }, { type: 'button', label: 'B' })
+    expect(manager.getPluginEvents('button', { type: 'button' })).toEqual(
+      ACTION_EVENTS.map((item) => ({ ...item })),
+    )
+
+    const { el } = mountEventPanel(manager, { type: 'button', label: 'B' })
+    await flush()
+
+    const defaultItem = el.querySelector<HTMLElement>('[data-event-name="click"]')
+    expect(defaultItem?.textContent).toContain('点击')
+    el.querySelector<HTMLElement>('[data-add-event]')!.click()
+    await flush()
+    const options = Array.from(el.querySelectorAll<HTMLElement>('[data-event-option]')).map((item) =>
+      item.getAttribute('data-event-option'),
+    )
+    expect(options).toEqual(ACTION_EVENTS.map((item) => item.eventName))
   })
 
   it('keeps input-text, form, crud and page plugin event lists identical to the pre-migration lists', () => {
@@ -254,6 +274,43 @@ describe('plugin event/action metadata', () => {
       )
       expect(options).toEqual(eventsForType(type).map((item) => item.name))
     }
+  })
+
+  it('serves action alias plugin events from contract and keeps no-manager button/submit/reset fallbacks on baseline', async () => {
+    const manager = new EditorManager({ autoFocus: false }, { type: 'action', label: 'A' })
+    expect(manager.getPluginEvents('action', { type: 'action' })).toEqual(
+      ACTION_EVENTS.map((item) => ({ ...item })),
+    )
+
+    const actionPanel = mountEventPanel(manager, { type: 'action', label: 'A' })
+    await flush()
+    actionPanel.el.querySelector<HTMLElement>('[data-add-event]')!.click()
+    await flush()
+    expect(Array.from(actionPanel.el.querySelectorAll('[data-event-option]')).map((n) => n.getAttribute('data-event-option'))).toEqual(
+      ACTION_EVENTS.map((item) => item.eventName),
+    )
+
+    for (const type of ['button', 'action', 'submit']) {
+      const { el } = mountEventPanel(undefined, { type })
+      await flush()
+      expect(el.querySelector('[data-event-name="click"]')?.textContent).toContain('点击')
+      el.querySelector<HTMLElement>('[data-add-event]')!.click()
+      await flush()
+      expect(Array.from(el.querySelectorAll('[data-event-option]')).map((n) => n.getAttribute('data-event-option'))).toEqual(
+        ACTION_EVENTS.map((item) => item.eventName),
+      )
+    }
+
+    const resetPanel = mountEventPanel(undefined, { type: 'reset' })
+    await flush()
+    expect(resetPanel.el.querySelector('[data-event-name="click"]')).toBeNull()
+    resetPanel.el.querySelector<HTMLElement>('[data-add-event]')!.click()
+    await flush()
+    expect(Array.from(resetPanel.el.querySelectorAll('[data-event-option]')).map((n) => n.getAttribute('data-event-option'))).toEqual([
+      'click',
+      'mouseenter',
+      'mouseleave',
+    ])
   })
 
   it('evaluates schema-driven plugin event functions against the live panel schema', async () => {

@@ -65,11 +65,11 @@ flowchart LR
 | **占位 / 精简** | 占位：明确未接入；精简：能绑值渲染但缺真实能力（`editor` Monaco 编辑器、地图、Office 预览等） |
 | **JS SDK** | 任意 HTML 用 `vamis.embed` 挂运行时（对齐 Amis `amis.embed`）。规格见 [JS SDK](docs/superpowers/specs/2026-10-21-vamis-js-sdk.md)；P0 已落地 |
 
-## 当前进度（2026-12-25）
+## 当前进度（2026-12-26）
 
 回写时更新日期，并同步组件 TODO 汇总行、同步状态里的覆盖数字（若 type 有增减）。
 
-> 工作区：`main` @ `5ebc159a`（领先 `origin/main` 2 个提交、未推送；同步前主工作区干净，本轮状态文档改动未提交）；链接 worktree `vamis-component-contract`（`experiment/component-contract` @ `5faca834`，领先 `main` 1 个提交、工作区干净、无上游）已提交 Button 事件契约单一真源切片 `feat(vamis): 建立 Button 事件契约单一真源`，待评审、未合入、不计入主仓测试与进度（该 worktree 复核根 `pnpm test` 2939/2939、`pnpm typecheck` 0，`pnpm build` 自测通过）。
+> `main` 已合入 `experiment/component-contract` 至 `b474ef58`：Button/Action 事件契约与事件 i18n 成为主线基线。2026-12-26 合并复核 `pnpm test` **2949/2949**（formula 185 + core 1376 + editor 366 + SDK 1022），`pnpm typecheck` 通过。组件属性、样式、升级适配与独立运行时 i18n 仍按规格分步验证，不据此上调组件完成度。
 
 | 面 | 状态 | 说明 |
 |----|------|------|
@@ -86,7 +86,10 @@ flowchart LR
 
 **最近交付**
 
-- **项目状态同步（2026-12-25，含 worktree）**：主工作区复核根 `pnpm test` **2936/2936**（formula 185 + core 1376 + editor 354 + SDK 1021）、`pnpm typecheck` **0**、`pnpm build` **243** 条静态路由与预览载荷预算通过；覆盖率保持 189/189、组件语义 85.5%，同步中英文 README、同步状态与营销口径。`main` @ `5ebc159a` 领先 `origin/main`（`f5204eb9`）2 个提交未推送；链接 worktree `vamis-component-contract`（`experiment/component-contract` @ `5faca834`，领先 `main` 1 个提交、工作区干净、无上游）已提交 Button 事件契约单一真源切片（待评审；该 worktree 复核根 `pnpm test` 2939/2939、`pnpm typecheck` 0，`pnpm build` 自测通过），未合入、不计入主仓进度。
+- **组件契约方案复核（2026-12-26，实验分支 `experiment/component-contract`）**：完善[设计规格](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)，明确组件升级重构建时 editor 自动适配的边界、旧 Schema 保真和组件运行时 / 面板 i18n 的双版本验收；仅改文档，现有 editor 366 项及 SDK 定向 13 项通过。
+- **Button 事件契约 i18n 垂直切片（2026-12-25，实验分支 `experiment/component-contract`）**：契约 `Action.meta.ts` 的 `eventLabel`/`description`/`dataSchema` 标题改为稳定翻译键（`Action.event.click`、`Action.event.click.description`、`Action.event.data.context`、`Action.event.data.nativeEvent` 等），`eventName`/`ACTION_EVENT` 与 `onEvent` 键保持 `click`/`mouseenter`/`mouseleave` 不变；同置纯语言包/纯解析 `Action.locale.ts`（`ACTION_EVENT_LOCALES` zh-CN/en-US、`localizeActionEvents`）经无副作用 `@maxid-open/vamis/contracts` 导出，编辑器经 `extendLocale(..., false)` 首次显式注册且不覆盖宿主预置翻译，宿主后续 `registerLocale`/`extendLocale` 覆盖与 core 回退链生效；`VamisEditor` 以轻量 `EditorEventTranslateKey` 提供 computed `makeTranslator(vamisEnv.locale ?? amisEnv.locale)`（独立 `EventEditorRenderer` 路径亦尊重注入 env 的 locale/translate），语言响应式切换不重建 Manager、不改 Schema，Manager 元数据仍存键；严格 TDD 新增 10 条测试（含宿主覆盖/回退/普通自定义字符串与未迁移 `input-text`/`form`/`crud`/`page` 中文基线回归），editor **366/366**、SDK Button/i18n 定向 **21/21**、根 `pnpm test` **2949/2949**、`pnpm typecheck` **0**；未改 exports/Vite 配置（contracts 子路径 esbuild 纯打包实测约 3.0KB 不拉 `.vue`），属性/样式仍未迁移。
+- **实验分支 Button 事件契约单一真源切片（2026-12-25，`experiment/component-contract`）**：组件旁契约 `packages/vamis/src/renderers/Action.meta.ts` 经公共子路径 `@maxid-open/vamis/contracts`（纯重导出，esbuild tree-shake 实测约 686B，不引入运行时 SFC 或编辑器代码）导出 `ACTION_EVENTS` / `ACTION_EVENT` / `ActionEventName` / `ActionEventContext`；运行时 `Action.vue` 以契约标识与类型驱动 `click`/`mouseenter`/`mouseleave` 的 `runOnEvent`，编辑器内建 `button` 与 `action` 插件 `events` 及 `eventsForType` 的 `button`/`action`/`submit` 回退均从同一契约派生（`event-actions.ts` 不再保留独立 `BUTTON_EVENTS`），宿主显式 `events`/`pluginEvents` 覆盖与 `input-text`/`form`/`crud`/`page`/`reset`/通用回退保持基线；严格 TDD 3 个垂直切片各 RED→GREEN 新增 3 条测试（含真实 Button 交互派发契约事件并执行 `onEvent` 及 `context.nativeEvent` 数据契约核对），`vamis-editor` **356/356**、SDK Button 定向 **15/15**、根 `pnpm test` **2939/2939**、`pnpm typecheck` **0**、`pnpm build` 通过；本刀仅为实验分支 Button 事件切片，属性和样式及其他组件契约尚未迁移。
+- **项目状态同步（2026-12-25，合并前基线）**：主工作区复核根 `pnpm test` **2936/2936**（formula 185 + core 1376 + editor 354 + SDK 1021）、`pnpm typecheck` **0**、`pnpm build` **243** 条静态路由与预览载荷预算通过；覆盖率保持 189/189、组件语义 85.5%，同步中英文 README、同步状态与营销口径。
 
 - **编辑器插件事件/动作元数据协议首批迁移（2026-12-25）**：插件声明 Amis 风格 `events`（数组或 `schema => 数组`）/ `actions`，`EditorManager` 按 `rendererName` 建 `pluginEvents`/`pluginActions` 索引与解析方法，`button`（既有动态物料插件）、`input-text`、`form`、`crud`（动态物料插件）、`page`（`PagePlugin`）事件元数据与迁移前列表一致，真实 `EventEditorRenderer` 路径优先读插件元数据且未迁移类型回退 `event-actions`（不与回退叠加）、自定义宿主插件专有动作可在原动作弹窗选择并写回原 `onEvent` 结构（撤销/重做与运行时契约不变），无 `event-editor` 节点的非 tabs 面板不再兜底出「事件」页；严格 TDD 新增 11 条测试，`pnpm --filter @maxid-open/vamis-editor test` **354/354**、根 `pnpm test` **2936/2936**、`pnpm typecheck` **0**。
 
@@ -897,7 +900,7 @@ flowchart LR
 
 ## 后续计划
 
-- **编辑器后续视觉反馈与元数据批次**：插件事件/动作元数据协议与首批五类迁移本轮已交付；下一刀按用户下一轮反馈做 Amis 8888 vs Vamis 5173 双站实测与回归，并按收益把其余已接事件类型迁入插件 `events`（保留 `event-actions` 回退），保持 `typecheck` 0。
+- **组件契约后续切片**：先按[规格 CC-04a 与 §12.1](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)用 Action 两版事件夹具验证同一 editor 的契约发现、宿主覆盖与升级适配，再推进稳定分组 ID、`block` / `label` 属性和独立运行时 i18n。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。
 - **Custom 余项**：本批 `onMount` / `onUpdate` / `onUnmount`、html 直通与表单写值已交付待验收（t-mxukqn2y-ca1d19，90%）；余 Amis React 专用 `props.render` / `renderChild`（不在文档契约）、全局 Tailwind preflight / 深色 token 对裸 HTML 原生控件的影响；字符串函数体保持 `env.trusted` 门，不回归无条件 `new Function`。证据与差异见 [Custom 验证规格](docs/superpowers/specs/component/functional/2026-12-24-custom-dual-site-verify.md)。
 - **示例冒烟边界**：Playground YAML 挂载冒烟已交付待验收（t-mxukonkp-9g3v5z）；当前覆盖 15 个 YAML 的无未知类型占位 + 关键文案，未覆盖 `vamis-form.json`、交互与视觉；后续按需扩到 JSON 示例与按需内容（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。

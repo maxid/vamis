@@ -56,6 +56,7 @@ import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
 import { useActionLoading } from '../actionLoadingContext'
 import { useCrudHost } from './data/crudHost'
+import { ACTION_EVENT, type ActionEventName } from './Action.meta'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -200,7 +201,7 @@ function rowNav() {
   return { items, index, baseData: crudHost.getData?.() || {} }
 }
 
-function makeCtx(native?: Event, type = 'click') {
+function makeCtx(native?: Event, type: ActionEventName = ACTION_EVENT.click) {
   const event = createVamisEvent(type, data.value, native || { type })
   return {
     env,
@@ -247,7 +248,7 @@ async function onClick(native?: Event) {
     if (!(await env.confirm(confirmText, title))) return
   }
   try {
-    await runOnEvent(props.schema, 'click', ctx)
+    await runOnEvent(props.schema, ACTION_EVENT.click, ctx)
     if (!ctx.event.prevented) {
       const ran = await runAction(
         { ...props.schema, actionType: kind.value, ignoreConfirm: true },
@@ -299,19 +300,19 @@ function hideTip(immediate = false) {
   }, wait)
 }
 
-async function runPointerEvent(name: 'mouseenter' | 'mouseleave', native: Event) {
+async function runPointerEvent(name: ActionEventName, native: Event) {
   const ctx = makeCtx(native, name)
   await runOnEvent(props.schema, name, ctx)
 }
 
 function onEnter(native: MouseEvent) {
   if (tipTriggers.value.includes('hover')) showTip()
-  if (!isDisabled.value) void runPointerEvent('mouseenter', native)
+  if (!isDisabled.value) void runPointerEvent(ACTION_EVENT.mouseenter, native)
 }
 
 function onLeave(native: MouseEvent) {
   if (tipTriggers.value.includes('hover')) hideTip()
-  if (!isDisabled.value) void runPointerEvent('mouseleave', native)
+  if (!isDisabled.value) void runPointerEvent(ACTION_EVENT.mouseleave, native)
 }
 
 function onFocusIn() {

@@ -360,6 +360,9 @@ function registerPanelOnlyPlugins() {
         this.isBaseComponent = true
         this.panelTitle = name
         this.panelBody = body
+        if (BUILTIN_PLUGIN_EVENTS[type]) {
+          this.events = BUILTIN_PLUGIN_EVENTS[type].map((event) => ({ ...event }))
+        }
         this.regions =
           type === 'action'
             ? undefined
