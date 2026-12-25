@@ -1,6 +1,6 @@
 # Vamis Select Table Mode Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> 已归档，请勿重复执行。当前状态见 [Select 设计](../design/component/form/select.md)。
 
 **Goal:** Add Amis-compatible `selectMode: table` without mounting the full Table renderer.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Vue 3, TypeScript, Vitest + happy-dom, Playwright, Amis 6.13.0.
 
-**Spec:** `docs/superpowers/specs/component/form/2026-11-21-vamis-select-table-mode.md`
+**Spec:** [Select 表格模式完成设计](2026-11-21-vamis-select-table-mode.md)
 
 ## Global Constraints
 

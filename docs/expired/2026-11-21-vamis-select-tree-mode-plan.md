@@ -1,6 +1,6 @@
 # Vamis Select Tree Mode Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> 已归档，请勿重复执行。当前状态见 [Select 设计](../design/component/form/select.md)。
 
 **Goal:** Make `selectMode: tree` and node-level `deferApi` work through an embeddable tree pane that reuses Vamis tree state instead of mounting `TreeSelect`.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Vue 3, TypeScript, Vitest, happy-dom SDK integration tests, Playwright compare, Amis 6.13.0 as the behavioral waterline.
 
-**Spec:** `docs/superpowers/specs/component/form/2026-11-19-vamis-select-completion-design.md`
+**Spec:** [Select 剩余语义完成设计](2026-11-19-vamis-select-completion-design.md)
 
 ## Global Constraints
 
@@ -143,7 +143,7 @@ Expected: PASS.
 **Files:**
 - Modify: `website/src/components/form/select.md`
 - Modify: `docs/design/component/form/select.md`
-- Modify: `docs/superpowers/specs/component/form/2026-11-19-vamis-select-completion-design.md`
+- Modify: `docs/expired/2026-11-19-vamis-select-completion-design.md`
 - Modify: `docs/superpowers/specs/2026-10-20-vamis-component-todo.md`
 - Modify: `CONTEXT.md`
 

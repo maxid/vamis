@@ -1,6 +1,6 @@
 # Vamis Select Options CUD Events Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+> 已归档，请勿重复执行。当前状态见 [Select 设计](../design/component/form/select.md)。
 
 **Goal:** Align `addConfirm` / `editConfirm` / `deleteConfirm` event payload and ordering with Amis before local option mutation or option API requests.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Vue 3 composables, TypeScript, Vitest, happy-dom SDK tests, Amis 6.13.0 as the behavioral waterline.
 
-**Spec:** `docs/superpowers/specs/component/form/2026-11-19-vamis-select-completion-design.md`
+**Spec:** [Select 剩余语义完成设计](2026-11-19-vamis-select-completion-design.md)
 
 ## Global Constraints
 
@@ -284,7 +284,7 @@ Expected: PASS.
 - Modify: `docs/superpowers/specs/2026-10-20-vamis-component-todo.md`
 - Modify: `docs/design/component/form/select.md`
 - Modify: `website/src/components/form/select.md`
-- Modify: `docs/superpowers/specs/component/form/2026-11-19-vamis-select-completion-design.md`
+- Modify: `docs/expired/2026-11-19-vamis-select-completion-design.md`
 
 - [x] **Step 1: Update docs**
 

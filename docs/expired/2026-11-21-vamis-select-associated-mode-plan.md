@@ -1,6 +1,6 @@
 # Vamis Select Associated Mode Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> 已归档，请勿重复执行。当前状态见 [Select 设计](../design/component/form/select.md)。
 
 **Goal:** Add the Amis-compatible `selectMode: associated` main path without turning Associated Selection into a second form control.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Vue 3, `@vamis/core` `OptionItem` / `normalizeOptions` / tree helpers, existing `SelectTreePane`, `SelectTablePane`, `SelectChainedPane`, `@vamis/ui`, Vitest + SDK DOM tests.
 
-**Spec:** `docs/superpowers/specs/component/form/2026-11-19-vamis-select-completion-design.md`
+**Spec:** [Select 剩余语义完成设计](2026-11-19-vamis-select-completion-design.md)
 
 ## Global Constraints
 
@@ -183,7 +183,7 @@ git commit -m "fix(select): 收口关联选择数据与移动草稿"
 
 **Files:**
 - Modify: `docs/design/component/form/select.md`
-- Modify: `docs/superpowers/specs/component/form/2026-11-19-vamis-select-completion-design.md`
+- Modify: `docs/expired/2026-11-19-vamis-select-completion-design.md`
 - Modify: `docs/superpowers/specs/2026-10-20-vamis-component-todo.md`
 - Modify: `CONTEXT.md`
 - Modify: `website/src/components/form/select.md`

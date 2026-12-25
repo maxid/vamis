@@ -5,19 +5,19 @@
 - 范围：`select` 的 Options CUD 事件、`deferApi`、`selectMode: table / tree / chained / associated`、`searchResultMode`
 - Amis 基线：6.13.0
 - 关联文档：
-  - [Select 组件设计](../../../../design/component/form/select.md)
-  - [Options 组件设计](../../../../design/component/form/options.md)
+  - [Select 组件设计](../design/component/form/select.md)
+  - [Options 组件设计](../design/component/form/options.md)
   - [Amis Select 关联组件与共享能力测绘](2026-11-19-amis-select-shared-surface-analysis.md)
   - [Select 表格模式完成设计](2026-11-21-vamis-select-table-mode.md)
   - [Select 级联模式完成设计](2026-11-21-vamis-select-chained-mode.md)
-  - [运行时语义](../../2026-10-20-vamis-runtime-semantics-design.md)
-  - [组件 P0 TODO](../../2026-10-20-vamis-component-todo.md)
+  - [运行时语义](../superpowers/specs/2026-10-20-vamis-runtime-semantics-design.md)
+  - [组件 P0 TODO](../superpowers/specs/2026-10-20-vamis-component-todo.md)
 
 ## 0. 文档边界
 
 本文件是 Select 剩余工作的**执行设计**，只描述待实现增量、实施顺序和验收方式。
 
-- [Select 组件设计](../../../../design/component/form/select.md) 是组件的长期设计和当前状态真源：负责边界、现有架构、当前缺口、进度与验收清单。
+- [Select 组件设计](../design/component/form/select.md) 是组件的长期设计和当前状态真源：负责边界、现有架构、当前缺口、进度与验收清单。
 - 本文件不维护组件百分比，不重复完整属性表，不替代 Amis 契约调查。
 - Amis 6.13.0 源码始终是行为水标；本文件负责把水标映射到 Vamis 的实施切片。
 - 每个切片落地后必须回写组件设计、组件 P0 TODO、`CONTEXT.md` 和在线组件页；本文件只更新交付状态与残余项。
