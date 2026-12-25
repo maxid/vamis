@@ -1,5 +1,6 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { themeStateOptions, stripThemeStateSuffix, type ThemeStatus } from './theme-css-keys'
+import { stablePanelGroupId } from './panel-ids'
 
 export type ThemeControlKind =
   | 'font'
@@ -367,6 +368,7 @@ export function themeBaseGroup(options: ThemeBaseGroupOptions = {}): SchemaObjec
     bodyClassName: APPEARANCE_BODY_CLASS,
     body: [themeBaseFieldsSchema(options)],
   }
+  group.__editorId = stablePanelGroupId(String(group.title), String(options.classname || (options as { region?: string }).region || ''))
   if (options.hiddenOn) group.hiddenOn = options.hiddenOn
   if (options.visibleOn) group.visibleOn = options.visibleOn
   return group
@@ -383,6 +385,7 @@ export function appearanceGroup(
     collapsed: extra.collapsed ?? false,
     expandIconPosition: 'right',
     ...extra,
+    __editorId: typeof extra.__editorId === 'string' && extra.__editorId ? extra.__editorId : stablePanelGroupId(title, String(extra.bodyClassName || '')),
     headingClassName: APPEARANCE_HEADING_CLASS,
     bodyClassName: bodyClassWith(extra.bodyClassName),
     body,

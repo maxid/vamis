@@ -162,7 +162,7 @@ export function normalizePanelNodes(
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import {
   SchemaRenderer,
   createDefaultEnv,
@@ -202,12 +202,46 @@ provideValueHost({
   },
 })
 
-const normalizedNodes = computed(() => normalizePanelNodes(props.nodes, props.readonly))
+const stableGroupSchemas = new Map<string, SchemaObject>()
+
+const normalizedNodes = computed(() => {
+  const list = normalizePanelNodes(props.nodes, props.readonly)
+  const nextCache = new Map<string, SchemaObject>()
+  const scope = props.identity ?? props.path ?? ''
+  const result = list.map((child) => {
+    if (!child || typeof child !== 'object') return child
+    const node = child as SchemaObject
+    if (typeof node.__editorId !== 'string' || !node.__editorId) return child
+    const key = `${scope}.${node.__editorId}`
+    let target = stableGroupSchemas.get(key)
+    if (!target || target.type !== node.type) {
+      target = reactive({ ...node }) as SchemaObject
+    } else {
+      for (const existingKey of Object.keys(target)) {
+        if (!(existingKey in node)) delete target[existingKey]
+      }
+      for (const [propKey, propValue] of Object.entries(node)) {
+        if (target[propKey] !== propValue) target[propKey] = propValue
+      }
+    }
+    nextCache.set(key, target)
+    return target
+  })
+  stableGroupSchemas.clear()
+  for (const [cacheKey, schema] of nextCache) stableGroupSchemas.set(cacheKey, schema)
+  return result
+})
+
+function nodeRenderKey(child: SchemaNode, index: number): string {
+  const editorId = child && typeof child === 'object' ? (child as SchemaObject).__editorId : undefined
+  const segment = typeof editorId === 'string' && editorId ? editorId : index
+  return `${props.identity ?? props.path ?? ''}.${segment}`
+}
 </script>
 
 <template>
   <div class="vamis-editor-controls">
-    <template v-for="(child, index) in normalizedNodes" :key="`${identity ?? path}.${index}`">
+    <template v-for="(child, index) in normalizedNodes" :key="nodeRenderKey(child, index)">
       <SchemaRenderer
         v-if="child && typeof child === 'object' && isVisible(child, panelData)"
         :schema="child"

@@ -7,6 +7,7 @@ import {
 } from './plugin'
 import type { EditorManager } from './manager'
 import { commonStateGroup } from './panel-metadata'
+import { panelGroupEditorId } from './panel-ids'
 
 const SKIPPED_BASIC_KEYS = new Set([
   'type',
@@ -50,13 +51,14 @@ export function buildFallbackPanelBody(type: string, schema: SchemaObject): Sche
 
   const propBody: SchemaObject[] = []
   if (basicFields.length) {
-    propBody.push({ type: 'collapse', title: '基本', body: basicFields })
+    propBody.push({ type: 'collapse', __editorId: panelGroupEditorId('基本'), title: '基本', body: basicFields })
   }
   propBody.push(commonStateGroup(type))
 
   const appBody: SchemaObject[] = [
     {
       type: 'collapse',
+      __editorId: panelGroupEditorId('基本样式'),
       title: '基本样式',
       body: [
         { type: 'input-text', name: 'className', label: 'CSS 类名' },
@@ -71,6 +73,7 @@ export function buildFallbackPanelBody(type: string, schema: SchemaObject): Sche
   const evBody: SchemaObject[] = [
     {
       type: 'collapse',
+      __editorId: panelGroupEditorId('事件'),
       title: '事件',
       body: [{ type: 'event-editor', name: 'onEvent', label: '事件配置' }],
     },
@@ -81,9 +84,9 @@ export function buildFallbackPanelBody(type: string, schema: SchemaObject): Sche
       type: 'tabs',
       tabsMode: 'line',
       tabs: [
-        { title: '属性', body: propBody },
-        { title: '外观', body: appBody },
-        { title: '事件', body: evBody },
+        { __editorId: 'properties', title: '属性', body: propBody },
+        { __editorId: 'appearance', title: '外观', body: appBody },
+        { __editorId: 'events', title: '事件', body: evBody },
       ],
     },
   ]

@@ -1,6 +1,33 @@
 import type { SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
 import { buildPanelBody, dedicatedPanelTypes, legacyFieldsForPanel } from './panel-metadata'
 
+export interface PanelTabDescriptor {
+  id: string
+  title: string
+  tab: SchemaObject
+}
+
+export function panelTabDescriptorsForBody(body: SchemaCollection | undefined): PanelTabDescriptor[] {
+  const nodes = body == null ? [] : Array.isArray(body) ? body : [body]
+  for (const node of nodes) {
+    if (node && typeof node === 'object' && node.type === 'tabs' && Array.isArray(node.tabs) && node.tabs.length) {
+      const descriptors = (node.tabs as SchemaObject[])
+        .filter((tab) => tab && typeof tab === 'object')
+        .map((tab) => ({
+          id: typeof tab.__editorId === 'string' && tab.__editorId ? tab.__editorId : String(tab.title || ''),
+          title: String(tab.title || ''),
+          tab,
+        }))
+        .filter((item) => item.id && item.title)
+      if (descriptors.length) return descriptors
+    }
+  }
+  const hasEventEditor = nodes.some((node) => node && typeof node === 'object' && node.type === 'event-editor')
+  const titles = hasEventEditor ? ['属性', '外观', '事件'] : ['属性', '外观']
+  const ids = ['properties', 'appearance', 'events']
+  return titles.map((title, index) => ({ id: ids[index], title, tab: { title } }))
+}
+
 export function panelTabTitlesForBody(body: SchemaCollection | undefined): string[] {
   const nodes = body == null ? [] : Array.isArray(body) ? body : [body]
   for (const node of nodes) {

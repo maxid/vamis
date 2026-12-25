@@ -11,11 +11,20 @@ export { buildSchemaTree } from './tree'
 export type { SchemaTreeNode } from './tree'
 export { paletteGroups, snippetByType } from './palette'
 export type { PaletteGroup, PaletteItem } from './palette'
-export { formPanelBody, crudPanelBody, panelBodyForType, fieldsForType, panelTabTitlesForBody } from './panels'
+export {
+  formPanelBody,
+  crudPanelBody,
+  panelBodyForType,
+  fieldsForType,
+  panelTabTitlesForBody,
+  panelTabDescriptorsForBody,
+} from './panels'
+export type { PanelTabDescriptor } from './panels'
 export {
   ACTION_OPTIONS,
   eventsForType,
   eventOptionFor,
+  resolveEditorEvents,
   actionOptionFor,
   actionLabel,
   createAction,
@@ -24,7 +33,14 @@ export {
   setActionValue,
   cloneOnEvent,
 } from './event-actions'
-export type { EditorEventOption, EditorActionField, EditorActionOption, EditorActionControl } from './event-actions'
+export type {
+  EditorEventOption,
+  EditorActionField,
+  EditorActionOption,
+  EditorActionControl,
+  ResolveEditorEventsOptions,
+  ResolvedEditorEvents,
+} from './event-actions'
 export {
   applyActivePageRegionPlaceholders,
   injectRegionPlaceholders,

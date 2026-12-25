@@ -69,7 +69,7 @@ flowchart LR
 
 回写时更新日期，并同步组件 TODO 汇总行、同步状态里的覆盖数字（若 type 有增减）。
 
-> `main` 已合入 `experiment/component-contract` 至 `b474ef58`：Button/Action 事件契约与事件 i18n 成为主线基线。2026-12-26 合并复核 `pnpm test` **2949/2949**（formula 185 + core 1376 + editor 366 + SDK 1022），`pnpm typecheck` 通过。组件属性、样式、升级适配与独立运行时 i18n 仍按规格分步验证，不据此上调组件完成度。
+> `main` 已合入 `experiment/component-contract` 至 `b474ef58`：Button/Action 事件契约与事件 i18n 成为主线基线。2026-12-26 合并复核 `pnpm test` **2949/2949**（formula 185 + core 1376 + editor 366 + SDK 1022），`pnpm typecheck` 通过。通用事件契约查询、共享事件解析器与事件 A/B 升级夹具已在 `dev` 落地（CC-04a）；属性升级适配、属性/样式契约与独立运行时 i18n 仍按规格分步验证，不据此上调组件完成度。
 
 | 面 | 状态 | 说明 |
 |----|------|------|
@@ -86,6 +86,7 @@ flowchart LR
 
 **最近交付**
 
+- **组件契约 CC-04a（2026-12-26，`dev`）**：按[组件契约规格](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)交付三项试点收口：在无副作用的 `@maxid-open/vamis/contracts` 提供 `protocol: 1` 的 `getComponentContract` / `getComponentContractLocales`（及 `createComponentContractQuery`），区分 `found`/`absent`/`unsupported`、沿用 `RENDERER_DEFS` 静态别名并保留旧导出；`Manager.getPluginEvents` 与无 Manager `eventsForType` 共用 `resolveEditorEvents`（请求类型宿主显式含动态 `events(schema)` 与显式 `[]` → 规范 `action` 宿主显式 → 内建契约 → legacy，`submit` 类型回退与 `reset` 通用回退保持，`builtins` 预填不误判为宿主覆盖，`unsupported` 不落 legacy 并给含 `type`/`path`/`reason` 诊断，editor 产品代码去掉 `ACTION_EVENTS`/`ACTION_EVENT_LOCALES` 直依并按资源包身份去重注册语言资源）；A/B 事件升级夹具证明同一 editor 代码与宿主配置下 B 新增真实 `mouseenter` 与中英文、两条菜单各出现一次、从 B 菜单绑定 `toast` 并画布触发一次且 payload 匹配；页签与内建分组带稳定 `__editorId`（与 body 字段/顺序解耦，无 ID 旧布局按 `title` 回退），公共组装/字段提取/`rightTab`/`SchemaControls` ID 优先，英文标题副本下状态/校验/字段完整且活动页签与 collapse 展开态、Schema 和历史不变。根 `pnpm test` **2977/2977**、`pnpm --filter @maxid-open/vamis-editor test` **384/384**、`pnpm typecheck` **0**、`git diff --check` 通过、`pnpm build`（含 `preview:size` 预算）通过；无可见样式/交互变化，组件完成度不上调。
 - **Vamis Pro 规范细化（2026-12-26）**：对照 App 可行性评估和主线源码，补齐[独立与嵌入式导航、缓存隔离、权限请求及分阶段验收](docs/superpowers/specs/2026-12-26-vamis-pro-design.md)，本次仅更新设计，运行能力仍为 Pro-00。
 - **Vamis Pro 骨架（2026-12-26）**：按[企业后台应用规范](docs/superpowers/specs/2026-12-26-vamis-pro-design.md)新增[私有生成模块](packages/vamis-pro/README.md)，用普通 App / Page / CRUD Schema 实现双语订单列表、查询与当前行详情，未新增运行时或发布包。
 - **文档归档（2026-12-26）**：将运行时 P0、Select、Spinner 的 7 份已执行计划和 5 份阶段设计与调研移入[过期文档归档](docs/expired/README.md)，避免历史步骤被当作当前待办。
@@ -906,7 +907,7 @@ flowchart LR
 
 - **Vamis Pro-01a**：先按[规范 §7.1](docs/superpowers/specs/2026-12-26-vamis-pro-design.md)复现 NAV-01～03（查询恢复、取消离开、参数切换与远程 Schema 竞态），通过后再接订单中心隔离数据和写操作。
 - **文档维护**：Editor 对齐清单仍有后续事项，待收口并有现行设计接替后再按[归档约定](docs/expired/README.md#归档约定)迁移。
-- **组件契约与 AI-01**：按[组件契约 CC-04a](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)验证 Action 两版事件、宿主覆盖和 editor 升级适配；复用同一夹具验证[生成规范 AI-01](docs/superpowers/specs/2026-12-26-vamis-ai-frontend-authoring-design.md)的查询、补全与诊断一致性，后续再迁移属性和运行时 i18n。
+- **组件契约 CC-04b 与 AI-01**：按[组件契约规格 CC-04b](docs/superpowers/specs/2026-12-25-vamis-component-contract-single-source.md)先迁 Button 的 `block`（删手写开关，做布尔适配、真实写回、布局变化与撤销重做，并验证未放置 `auto` 字段被“其他属性”自动分组收集），再迁 `label`（中英标题与业务值分离，覆盖缺省、`title` 回退、空串、`false` 与模板）；继续复用同一 A/B 夹具支持[生成规范 AI-01](docs/superpowers/specs/2026-12-26-vamis-ai-frontend-authoring-design.md)的查询、补全与诊断一致性。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。
 - **Custom 余项**：本批 `onMount` / `onUpdate` / `onUnmount`、html 直通与表单写值已交付待验收（t-mxukqn2y-ca1d19，90%）；余 Amis React 专用 `props.render` / `renderChild`（不在文档契约）、全局 Tailwind preflight / 深色 token 对裸 HTML 原生控件的影响；字符串函数体保持 `env.trusted` 门，不回归无条件 `new Function`。证据与差异见 [Custom 验证规格](docs/superpowers/specs/component/functional/2026-12-24-custom-dual-site-verify.md)。
 - **示例冒烟边界**：Playground YAML 挂载冒烟已交付待验收（t-mxukonkp-9g3v5z）；当前覆盖 15 个 YAML 的无未知类型占位 + 关键文案，未覆盖 `vamis-form.json`、交互与视觉；后续按需扩到 JSON 示例与按需内容（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。

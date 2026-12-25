@@ -18,7 +18,8 @@ import { primaryRegionKey, registerEditorPlugin } from './manager'
 import { paletteGroups, paletteSearchText } from './palette'
 import { collectPointerChain, editorNodeLabel, getMoveAvailability } from './interactions'
 import { fieldsForType, panelBodyForType } from './panels'
-import { BUILTIN_PLUGIN_EVENTS } from './event-actions'
+import { panelGroupEditorId } from './panel-ids'
+import { BUILTIN_PLUGIN_EVENTS, markBuiltinPluginEvents } from './event-actions'
 import { commonStateGroup, dedicatedPanelTypes } from './panel-metadata'
 import { PRESET_SCAFFOLD_ITEMS } from './presets'
 import { scaffoldFormForType } from './scaffold-forms'
@@ -61,8 +62,8 @@ function regionsFor(scaffold: SchemaObject): RegionConfig[] | undefined {
   return [{ key, label: key === 'body' ? '内容区' : key === 'items' ? '子节点集合' : key }]
 }
 
-function group(title: string, body: SchemaObject[]): SchemaObject {
-  return { type: 'collapse', title, body, collapsed: false }
+function group(title: string, body: SchemaObject[], id?: string): SchemaObject {
+  return { type: 'collapse', __editorId: panelGroupEditorId(title, id), title, body, collapsed: false }
 }
 
 function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): SchemaObject[] {
@@ -71,8 +72,9 @@ function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): Sc
       type: 'tabs',
       tabsMode: 'line',
       tabs: [
-        { title: '属性', body: properties },
+        { __editorId: 'properties', title: '属性', body: properties },
         {
+          __editorId: 'appearance',
           title: '外观',
           body: appearance || [
             group('基本样式', [
@@ -85,6 +87,7 @@ function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): Sc
           ],
         },
         {
+          __editorId: 'events',
           title: '事件',
           body: [group('事件动作', [{ type: 'event-editor', name: 'onEvent', label: '事件配置' }])],
         },
@@ -258,7 +261,7 @@ export class PagePlugin extends BasePlugin {
   description = '页面容器'
   rendererName = 'page'
   scaffold = { type: 'page', body: [] }
-  events = BUILTIN_PLUGIN_EVENTS.page.map((event) => ({ ...event }))
+  events = markBuiltinPluginEvents(BUILTIN_PLUGIN_EVENTS.page.map((event) => ({ ...event })))
   isBaseComponent = true
   disabledRendererPlugin = true
   panelTitle = '页面'
@@ -315,7 +318,7 @@ function registerPalettePlugins() {
           this.panelTitle = item.label
           this.panelBody = panelFor(item.type)
           if (BUILTIN_PLUGIN_EVENTS[item.type]) {
-            this.events = BUILTIN_PLUGIN_EVENTS[item.type].map((event) => ({ ...event }))
+            this.events = markBuiltinPluginEvents(BUILTIN_PLUGIN_EVENTS[item.type].map((event) => ({ ...event })))
           }
           this.scaffoldForm = scaffoldFormForType(item.type)
           if (item.type === 'tpl') this.popOverBody = [{ type: 'textarea', name: 'tpl', label: '内容' }]
@@ -361,7 +364,7 @@ function registerPanelOnlyPlugins() {
         this.panelTitle = name
         this.panelBody = body
         if (BUILTIN_PLUGIN_EVENTS[type]) {
-          this.events = BUILTIN_PLUGIN_EVENTS[type].map((event) => ({ ...event }))
+          this.events = markBuiltinPluginEvents(BUILTIN_PLUGIN_EVENTS[type].map((event) => ({ ...event })))
         }
         this.regions =
           type === 'action'
