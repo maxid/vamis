@@ -81,6 +81,7 @@ import type { NodeSourceFormat } from './node-source'
 import { EDITOR_SHORTCUTS, isMacPlatform, shortcutKeysFor } from './shortcut-items'
 import { EditorTooltipController } from './editor-tooltip'
 import { EditorOverlayLayerController } from './editor-overlay'
+import { buildLeftPanelHandleStyle, buildLeftPanelStyle } from './left-panel-layout'
 import {
   applyMobileCustomDimension,
   applyMobileDevicePreset,
@@ -242,18 +243,22 @@ const mobileSlotStyle = computed(() => mobileShellBoxStyle(mobileView))
 const mobileLayoutRevision = computed(
   () => `${mobileView.device}:${mobileView.width}x${mobileView.height}@${mobileView.scale}`,
 )
-const leftPanelStyle = computed<Record<string, string>>(() => {
-  const style: Record<string, string> = { width: `${leftPanelWidth.value}px` }
-  if (leftPanelFloating.value && !leftPanelCollapsed.value) {
-    style.left = `${floatingPanelRect.left}px`
-    style.top = `${floatingPanelRect.top}px`
-    style.height = `${floatingPanelRect.height}px`
-    style.position = 'fixed'
-  } else {
-    style.position = 'relative'
-  }
-  return style
-})
+const leftPanelStyle = computed<Record<string, string>>(() =>
+  buildLeftPanelStyle({
+    width: leftPanelWidth.value,
+    floating: leftPanelFloating.value,
+    collapsed: leftPanelCollapsed.value,
+    floatingRect: floatingPanelRect,
+  }),
+)
+const leftPanelHandleStyle = computed<Record<string, string>>(() =>
+  buildLeftPanelHandleStyle({
+    width: leftPanelWidth.value,
+    floating: leftPanelFloating.value,
+    collapsed: leftPanelCollapsed.value,
+    floatingRect: floatingPanelRect,
+  }),
+)
 const defaultEnvForJump = createDefaultEnv({ parseLocation: false })
 const previewEnv = computed<Partial<RendererEnv>>(() => {
   const base = {
@@ -2194,7 +2199,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         v-if="!isPreview && !mini"
         type="button"
         class="vamis-editor-panel-collapse vamis-editor-panel-collapse--left"
-        :style="{ left: `${leftPanelFloating && !leftPanelCollapsed ? floatingPanelRect.left + leftPanelWidth - 1 : leftPanelCollapsed ? 47 : leftPanelWidth + 47}px`, zIndex: leftPanelFloating && !leftPanelCollapsed ? 1965 : undefined }"
+        :class="{ 'vamis-editor-panel-collapse--floating': leftPanelFloating && !leftPanelCollapsed }"
+        :style="leftPanelHandleStyle"
         :aria-label="leftPanelCollapsed ? '展开左侧面板' : '收起左侧面板'"
         :data-tooltip="leftPanelCollapsed ? '展开左侧面板' : '收起左侧面板'"
         data-position="right"

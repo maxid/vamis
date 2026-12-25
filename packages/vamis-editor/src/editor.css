@@ -617,6 +617,7 @@
   color: #a1a6b3;
   cursor: pointer;
 }
+.vamis-editor-panel-collapse--floating { z-index: 1965; }
 .vamis-editor-panel-collapse:hover { color: var(--primary, #2468f2); }
 
 .vamis-editor-insert-drawer__grid {
@@ -630,6 +631,7 @@
   height: 34px;
   min-width: 0;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   padding: 0 8px;
   border: 1px solid var(--border, #e8e9eb);
@@ -640,6 +642,10 @@
   font-size: 12px;
   line-height: 18px;
   text-align: left;
+}
+
+.vamis-editor-insert-drawer__item .truncate {
+  min-width: 0;
 }
 
 .vamis-editor-insert-drawer__item:hover {
@@ -1277,7 +1283,8 @@ body.vamis-editor-modal-open .vamis-editor-dark-tooltip {
   min-width: 0;
   height: 100%;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 8px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1293,6 +1300,7 @@ body.vamis-editor-modal-open .vamis-editor-dark-tooltip {
 }
 
 .vamis-editor-palette-label {
+  min-width: 0;
   max-width: 80px;
 }
 
