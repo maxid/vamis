@@ -65,6 +65,6 @@ const appSchema = createAdminApp('订单示例', [
 ## 3. 源码与示例目录边界（已落地）
 
 - `packages/vamis-pro/src/` 只保留通用编译器与预置模板：`layouts/admin.ts`、`patterns/resource-management.ts`、`presets/*.ts`、`capabilities.ts`、`error.ts`，包根不导出 Mock 或具体订单业务模板。
-- 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据移到 `playground/src/mock/pro/`。文档站全站示例与 `/api/pro-mock/` 双通道 Mock 分发属于后续切片交付内容，目前[全站示例](/pro/demo)页面先提供入口与深链预览。
+- 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据移到 `playground/src/mock/pro/`。目前[全站示例](/pro/demo)已挂载 `App` 外壳并通过 `env.location`/`watchRouteChange`/`updateLocation` 接入 `/pro/demo/...` 子路径深链（如 `/pro/demo/dashboard`、`/pro/demo/orders`，非 hash 模式、不污染全局 `#/`），刷新可直接恢复当前子页；当前内部 4 个页面暂为内嵌占位页，完整业务数据、登录与角色交互（§9.4.3）及 `/api/pro-mock/` 双通道 Mock 分发（§9.4.4）将在后续切片替换接入。
 
 继续阅读：[企业协议接入](/pro/protocol-integration) · [认证模板与密码保护](/pro/auth-templates) · [返回 Pro 宣传页](/pro)
