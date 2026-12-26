@@ -217,7 +217,9 @@ const fetcher = createProtocolFetcher({
 
 ### 接口缓存 cache
 
-`cache` 为毫秒。相同 method + url + body 在窗口内复用上次结果。适合列表每一行都打同一个 Service。
+`cache` 为毫秒。相同分区 + method + url + body 在窗口内复用上次成功结果。适合列表每一行都打同一个 Service。
+
+分区缓存与身份隔离（Pro §4.5）：数字 `cache` 的键默认包含当前应用实例标识以及宿主提供的非敏感身份分区（`userId` / `tenantId` / `permissionRevision`，通过 `env.cacheScope` 或 `setEnvCacheIdentity` 设置，键里绝不包含 token 等凭据）。失败结果与已作废请求不会写入缓存。宿主在用户登出、切换用户/租户、权限变更时调用 `setEnvCacheIdentity(env.cacheScope ?? env, { userId, tenantId, permissionRevision })` 或 `invalidateEnvCache(...)`，会立即中止/作废在途旧请求、清空数字缓存，并由 App 清空远程 Schema、重取菜单与当前 Schema、重建页面实例并清除旧草稿。宿主未调用失效接口直接改业务数据时仍应主动刷新列表（列表写后 `reload`），不要长期依赖 TTL。
 
 ```schema: scope="body"
 {

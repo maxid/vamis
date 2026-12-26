@@ -13,6 +13,14 @@ import { parseContentDisposition } from './action'
 import { dataMapping } from './data-mapping'
 import { publicScopeData } from '../scope'
 import { reportDiagnostic } from '../diagnostic'
+import {
+  getCachePartitionKey,
+  getCacheScopeEpoch,
+  getCacheScopeState,
+  registerCachePurgeForState,
+  registerInFlightController,
+  type CacheScopeState,
+} from './cache-scope'
 
 export interface ApiContext {
   env: RendererEnv
@@ -35,9 +43,20 @@ export interface RequestApiOptions {
   emptyDataIfUnset?: boolean
 }
 
-type CacheEntry = { expires: number; result: ApiResult }
+type CacheEntry = { expires: number; result: ApiResult; epoch: number }
 
 const apiCache = new Map<string, CacheEntry>()
+const purgeRegisteredScopes = new WeakSet<CacheScopeState>()
+
+function ensureCachePurgeRegistered(env: RendererEnv) {
+  const state = getCacheScopeState(env)
+  if (!purgeRegisteredScopes.has(state)) {
+    purgeRegisteredScopes.add(state)
+    registerCachePurgeForState(state, () => {
+      apiCache.clear()
+    })
+  }
+}
 const fnCache = new Map<string, Function>()
 
 function isPlainObject(value: unknown): value is PlainObject {
@@ -368,8 +387,8 @@ export function normalizePayload(raw: unknown): Payload {
   return { status: 0, ok: true, data: body }
 }
 
-function cacheKey(api: ApiObject): string {
-  return `${api.method || 'get'}:${api.url}:${JSON.stringify(api.data ?? null)}`
+function cacheKey(api: ApiObject, partitionKey: string): string {
+  return `${partitionKey}|${api.method || 'get'}:${api.url}:${JSON.stringify(api.data ?? null)}`
 }
 
 /** 拉取类接口自动刷新的跟踪值。对象形式配了 `data` 则默认不跟踪 url（Amis 同款）。 */
@@ -556,11 +575,18 @@ export async function requestApi(
   }
 
   if (typeof built.cache === 'number' && built.cache > 0) {
-    const key = cacheKey(built)
+    ensureCachePurgeRegistered(ctx.env)
+    const partitionKey = getCachePartitionKey(ctx.env)
+    const epochAtStart = getCacheScopeEpoch(ctx.env)
+    const key = cacheKey(built, partitionKey)
     const hit = apiCache.get(key)
-    if (hit && hit.expires > Date.now()) return hit.result
+    if (hit && hit.expires > Date.now() && hit.epoch === epochAtStart) return hit.result
+    if (hit) apiCache.delete(key)
     const result = await fetchAndFinalize(built, ctx)
-    apiCache.set(key, { expires: Date.now() + built.cache, result })
+    // 失败、skipped 或期间发生过身份失效的结果一律不写入数字缓存（Pro §4.5 / ACL-01）。
+    if (result.ok && !result.skipped && getCacheScopeEpoch(ctx.env) === epochAtStart) {
+      apiCache.set(key, { expires: Date.now() + built.cache, result, epoch: epochAtStart })
+    }
     return result
   }
 
@@ -571,16 +597,38 @@ function fetcherPayload(api: ApiObject, ctx: ApiContext): PlainObject {
   return isPlainObject(api.data) ? api.data : publicScopeData(ctx.data)
 }
 
+const staleSkippedResult = (): ApiResult => ({
+  skipped: true,
+  ok: true,
+  payload: { status: 0, ok: true, data: undefined },
+  data: undefined,
+  replaceData: false,
+})
+
 async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiResult> {
+  const epochAtStart = getCacheScopeEpoch(ctx.env)
+  const method = String(api.method || 'get').toLowerCase()
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : undefined
+  const unregisterCtrl = ctrl ? registerInFlightController(ctx.env, ctrl) : undefined
+  const isStale = () =>
+    getCacheScopeEpoch(ctx.env) !== epochAtStart || (ctrl?.signal.aborted === true)
   try {
-    const method = String(api.method || 'get').toLowerCase()
-    const raw =
-      method === 'jsonp'
-        ? await jsonpRequest(api)
-        : method === 'js'
-          ? await jsRequest(api, ctx)
-          : await ctx.env.fetcher(api, fetcherPayload(api, ctx))
+    let raw: unknown
+    if (method === 'jsonp') {
+      raw = await jsonpRequest(api)
+    } else if (method === 'js') {
+      raw = await jsRequest(api, ctx)
+    } else {
+      const payload = fetcherPayload(api, ctx)
+      // 仅对声明支持第三参的 fetcher 传 signal，保持既有 2 参 env.fetcher 调用签名兼容。
+      raw =
+        ctrl && ctx.env.fetcher.length >= 3
+          ? await ctx.env.fetcher(api, payload, { signal: ctrl.signal })
+          : await ctx.env.fetcher(api, payload)
+    }
+    if (isStale()) return staleSkippedResult()
     const result = await finalize(raw, api, ctx)
+    if (isStale()) return staleSkippedResult()
     reportDiagnostic(ctx.env, {
       type: 'api',
       message: `response ${api.url}`,
@@ -589,12 +637,15 @@ async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiRes
     })
     return result
   } catch (error) {
+    if (isStale()) return staleSkippedResult()
     reportDiagnostic(ctx.env, {
       type: 'api',
       message: `request failed ${api.url}`,
       error,
     })
     throw error
+  } finally {
+    unregisterCtrl?.()
   }
 }
 
@@ -687,7 +738,7 @@ export function notifyActionMessage(
   return message
 }
 
-export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promise<unknown> {
+export async function defaultFetcher(api: ApiObject, data?: PlainObject, options?: { signal?: AbortSignal }): Promise<unknown> {
   const method = (api.method || 'get').toUpperCase()
   const isGet = method === 'GET' || method === 'HEAD'
   const url = new URL(api.url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
@@ -709,8 +760,10 @@ export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promis
     }
   }
 
+  const signalInit = options?.signal ? { signal: options.signal } : {}
+
   if (api.responseType === 'blob') {
-    const response = await fetch(url.toString(), { method, headers, body })
+    const response = await fetch(url.toString(), { method, headers, body, ...signalInit })
     const blob = await response.blob()
     const fileName =
       parseContentDisposition(response.headers.get('Content-Disposition') || response.headers.get('content-disposition')) ||
@@ -718,7 +771,7 @@ export async function defaultFetcher(api: ApiObject, data?: PlainObject): Promis
     return { status: 0, ok: true, data: blob, fileName }
   }
 
-  const response = await fetch(url.toString(), { method, headers, body })
+  const response = await fetch(url.toString(), { method, headers, body, ...signalInit })
   const contentType = String(response.headers?.get?.('content-type') || '')
   if (api.responseType === 'text' || /(?:javascript|ecmascript)/i.test(contentType)) {
     return await response.text()

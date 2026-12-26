@@ -1,7 +1,7 @@
 # Vamis Pro 企业后台应用设计规范
 
 - 日期：2026-12-26
-- 状态：**Pro-00 只读骨架与 Pro-01a 导航底座已实现，订单中心参考应用（01b）与写操作（01c）待建设**。Pro 生成模块仍只提供静态导航、只读列表模式和中英文订单模板；底层 App/CRUD/env 已具备 Pro-01a 的位置分域、离开守卫、参数级 Schema 隔离与嵌入位置接口。未发布 npm 包，不是开箱即用的管理系统。
+- 状态：**Pro-00 只读骨架、Pro-01a 导航底座与 Pro-01b 前半（`API-01` 协议 fetcher 适配、`ACL-01` 缓存身份分区与失效）已实现；隔离订单中心参考应用（01b 外壳体验）与写操作（01c）待建设**。Pro 生成模块仍只提供静态导航、只读列表模式和中英文订单模板，并在模式输入层拒绝未声明字段（含 `cache` 注入）；未发布 npm 包，不是开箱即用的管理系统。
 - 适用范围：后台应用的布局、业务模式、模板、生成与交接。面向宿主开发者、可视化编辑器和 AI 三种使用方式。
 - 依据：[AI 驱动的应用前端生成与协同编辑 §4–5](2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[App](../../design/component/functional/app.md)、[样式规范](2026-11-15-vamis-style-standard.md)。
 - 实现：[私有工作区模块](../../../packages/vamis-pro/README.md)。
@@ -105,7 +105,7 @@ detail: { presentation: drawer, source: currentRow }
 
 ### 4.5 分开管理远程 Schema、页面实例和业务数据
 
-**Pro-01a 后当前状态（2026-12-26）**：`App.vue` 的远程 Schema 缓存键已改为「路由 key + 实际 `params` 序列化」并按每次请求的 `serial` 丢弃迟到响应和迟到错误提示；页面实例键含实际 `params`，`/orders/1`→`/orders/2` 会重挂实例并重拉 Schema，而列表翻页（只改 query）不重挂也不重拉布局；新增 `refreshSchema`/`reloadSchema`（`defineExpose` / scoped 实例 / `doAction`）专门重取当前 Schema，App `reload` 保持只重拉顶层菜单 `api`。当前页顶层 `definitions` 已由 `AppPageDefinitionsScope` 就近覆盖并回退根定义。**未接**：按应用/租户/用户/权限修订的缓存分区与失效、`requestApi` 数字 `cache` 身份隔离（`ACL-01`，归 01b），以下对应目标项仍按其执行。
+**Pro-01a 后当前状态（2026-12-26）**：`App.vue` 的远程 Schema 缓存键已改为「路由 key + 实际 `params` 序列化」并按每次请求的 `serial` 丢弃迟到响应和迟到错误提示；页面实例键含实际 `params`，`/orders/1`→`/orders/2` 会重挂实例并重拉 Schema，而列表翻页（只改 query）不重挂也不重拉布局；新增 `refreshSchema`/`reloadSchema`（`defineExpose` / scoped 实例 / `doAction`）专门重取当前 Schema，App `reload` 保持只重拉顶层菜单 `api`。当前页顶层 `definitions` 已由 `AppPageDefinitionsScope` 就近覆盖并回退根定义。**`ACL-01` 身份缓存分区与失效已在 Pro-01b S2 落地**（数字 `apiCache` 按应用实例+用户/租户/权限修订分区与 `epoch` 校验、失败/迟到不缓存；`invalidateEnvCache`/`setEnvCacheIdentity` 先失效/中止/清缓存再清 App Schema、远端菜单与根域草稿并两阶段重挂页面；新菜单移除当前页自动选首个有权页）。多页签实例复用与语言/`replaceText` 维度的 Schema 缓存细分仍按后续阶段执行。
 
 **落地前现状（Pro-01a 前，留存作背景）**：[App.vue](../../../packages/vamis/src/renderers/layout/App.vue) 的 `schemaStore` 按 `route.path` 查找，用未展开的 `schemaApi` 配置判断复用；页面实例键为路由键加 Schema 版本。不同路由来回切换会重建；同一 `/orders/:id` 从 `1` 切到 `2` 却可能沿用旧实例和远程 Schema。App `reload` 重拉顶层菜单，不等于刷新当前页。
 
@@ -177,7 +177,7 @@ detail: { presentation: drawer, source: currentRow }
 - `NAV-02` 编辑未保存时分别点菜单、面包屑、同窗外链和浏览器后退；取消保持草稿且目标请求为零，确认只切换一次。连续点击、重定向、`popstate` 与 `hashchange` 同时触发不得重复确认。真实浏览器验证撤销回退后仍可继续前进/后退。
 - `NAV-03` 从 `/orders/1` 快速跳到 `/orders/2`，延迟第一个远程 Schema 响应，最终只见订单 2。刷新当前 Schema 时请求次数加一，菜单请求不变；仅翻页不重新请求 Schema。含参数祖先链接不得保留字面量 `:id`；不同页同名 `$ref` 不串用。
 
-**01b 隔离数据与只读应用（模板 / 参考宿主）**。固定至少两页订单和两个不同权限的身份；可控制响应延时与错误，不连接生产。工作台、列表和详情通过 Vue、SDK 两种入口运行；分别验证侧栏折叠、移动抽屉、键盘焦点、双语、深浅色和窄屏。至少保留一份可复现的导出 JSON、请求记录及视口验证结果。
+**01b 隔离数据与只读应用（模板 / 参考宿主）**——**进行中**：`API-01`（`createProtocolFetcher` + CRUD 失败非空态）与 `ACL-01`（`cache-scope` 分区/失效 + App 清 Schema/菜单/草稿与菜单撤页切换）已交付并有测试；下方外壳、双入口、双语/深浅色/窄屏与可复现导出证据仍待 S3 收口。固定至少两页订单和两个不同权限的身份；可控制响应延时与错误，不连接生产。工作台、列表和详情通过 Vue、SDK 两种入口运行；分别验证侧栏折叠、移动抽屉、键盘焦点、双语、深浅色和窄屏。至少保留一份可复现的导出 JSON、请求记录及视口验证结果。
 
 - `API-01` 逐项回放正常列表、空数组、未映射业务码、错误总数、500 HTML、401 空体和 403。只有合法空数组展示空态。两个并发请求遇到 401 最多续期一次，失败只跳登录一次。
 - `ACL-01` 无权用户直接打开详情、通过重定向进入或在菜单更新后失权，均不得继续显示旧内容。切换用户后请求相同 URL，不能复用前一身份的响应；旧请求迟到不覆盖新页面。

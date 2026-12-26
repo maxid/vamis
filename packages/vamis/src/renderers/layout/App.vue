@@ -25,7 +25,7 @@ const AppPageDefinitionsScope = defineComponent({
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   SchemaRenderer,
   appBrandName,
@@ -46,6 +46,7 @@ import {
   createVamisEvent,
   eventEvalData,
   isRouteGuardBypassed,
+  onEnvCacheInvalidate,
   parseAppLocation,
   parseAppQuery,
   provideAppRouteOwner,
@@ -750,8 +751,11 @@ const pageDefinitions = computed<Record<string, SchemaObject> | undefined>(() =>
   const defs = activeSchema.value?.definitions
   return defs && typeof defs === 'object' && !Array.isArray(defs) ? defs : undefined
 })
+const partitionVersion = ref(0)
+const partitionResetting = ref(false)
+let partitionResetSerial = 0
 const activePageKey = computed(
-  () => `${activeRoute.value?.key || ''}|${stableParamsKey(activeParams.value)}:${activeSchemaVersion.value}`,
+  () => `${activeRoute.value?.key || ''}|${stableParamsKey(activeParams.value)}:${activeSchemaVersion.value}:p${partitionVersion.value}`,
 )
 
 /* ---------- init 事件 / 生命周期 ---------- */
@@ -793,11 +797,48 @@ const scopedInstance = {
 }
 
 let unwatchRouteChange: (() => void) | undefined
+let unsubscribeCacheInvalidation: (() => void) | undefined
+let stopRemoteMenuWatch: (() => void) | undefined
 
 onMounted(async () => {
   mounted = true
   stampInitialEntry()
   scoped?.register(scopedInstance as never)
+  unsubscribeCacheInvalidation = onEnvCacheInvalidate(env, () => {
+    if (disposed) return
+    // 先丢弃旧菜单/Schema 的在途回写，再清 Schema 缓存、远端菜单和页面实例（草稿随实例卸载清空）。
+    apiSerial++
+    for (const key of Object.keys(schemaStore)) delete schemaStore[key]
+    if (props.schema.api) remotePages.value = null
+    const resetToken = ++partitionResetSerial
+    // 两阶段重置：先卸载旧页面（让卸载时的表单 lazy.flush 全部落回旧域），再在 nextTick 后清根域并挂新页，
+    // 避免卸载 flush 把旧草稿写在新表单初始化之前。
+    partitionResetting.value = true
+    void nextTick(() => {
+      if (disposed || resetToken !== partitionResetSerial) return
+      scope.value?.merge({}, 'override')
+      partitionVersion.value++
+      partitionResetting.value = false
+      const route = activeRoute.value
+      if (route) void loadRouteSchema(route, { ...activeParams.value }, { force: true })
+      if (props.schema.api) void reloadApp()
+    })
+  })
+  stopRemoteMenuWatch = watch(
+    () => remotePages.value,
+    (next) => {
+      if (disposed || next == null || !(loc.value.hash || hostRouter)) return
+      // 新菜单移除了当前页：撤销当前地址展示并选择首个有权普通页（强制撤权优先于草稿确认）。
+      const matched = appMatchRoute(routes.value, loc.value.path)
+      if (matched) return
+      const home = appDefaultPage(routes.value)
+      if (home?.path) {
+        runWithRouteGuardBypass(env, () => {
+          void setRouteHash(home.path, true)
+        })
+      }
+    },
+  )
   if (hostRouter && typeof env.watchRouteChange === 'function') {
     unwatchRouteChange = env.watchRouteChange(scheduleLocationFlush)
   } else if (!hostRouter && typeof window !== 'undefined') {
@@ -814,6 +855,10 @@ onBeforeUnmount(() => {
   clearReverting()
   apiSerial++
   scoped?.unregister(scopedInstance as never)
+  unsubscribeCacheInvalidation?.()
+  unsubscribeCacheInvalidation = undefined
+  stopRemoteMenuWatch?.()
+  stopRemoteMenuWatch = undefined
   unwatchRouteChange?.()
   unwatchRouteChange = undefined
   if (typeof window !== 'undefined') {
@@ -892,7 +937,7 @@ defineExpose({
         <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">加载中...</div>
         <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
         <AppPageDefinitionsScope
-          v-else-if="!notFound && activeSchema && activeRoute"
+          v-else-if="!partitionResetting && !notFound && activeSchema && activeRoute"
           :key="activePageKey"
           :definitions="pageDefinitions"
         >
@@ -901,6 +946,7 @@ defineExpose({
             :extra-data="pageExtraData"
           />
         </AppPageDefinitionsScope>
+        <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">加载中...</div>
         <p v-else class="vamis-app__empty">页面不存在</p>
       </div>
     </div>

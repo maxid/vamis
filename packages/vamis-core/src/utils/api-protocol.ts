@@ -233,12 +233,22 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
     return fetch(fullUrl, init)
   }
 
-  async function execute(api: ApiObject, data: PlainObject | undefined, isRetry: boolean): Promise<PlainObject> {
+  async function execute(
+    api: ApiObject,
+    data: PlainObject | undefined,
+    isRetry: boolean,
+    externalSignal?: AbortSignal,
+  ): Promise<PlainObject> {
     const cfg = configFor(api)
     const requestId = `req-${++requestSeq}`
     const startedSeq = ++networkSeq
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined
     const timedOut = { value: false }
+    const onExternalAbort = () => controller?.abort()
+    if (externalSignal) {
+      if (externalSignal.aborted) controller?.abort()
+      else externalSignal.addEventListener('abort', onExternalAbort, { once: true })
+    }
     const timer = controller && timeoutMs > 0
       ? setTimeout(() => {
           timedOut.value = true
@@ -257,6 +267,7 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
       return failureEnvelope(6001, '网络连接异常，请检查网络后重试', 'network', requestId)
     } finally {
       if (timer) clearTimeout(timer)
+      externalSignal?.removeEventListener('abort', onExternalAbort)
     }
 
     const httpStatus = response.status
@@ -271,7 +282,7 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
         return failureEnvelope(401, '登录状态已失效，请重新登录', 'unauthorized', requestId, { httpStatus: 401 })
       }
       if (isReplayableRead(api, cfg)) {
-        return execute(api, data, true)
+        return execute(api, data, true, externalSignal)
       }
       return failureEnvelope(401, '未授权执行该操作', 'unauthorized', requestId, { httpStatus: 401 })
     }
@@ -383,7 +394,11 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
     }
   }
 
-  return async function protocolFetcher(api: ApiObject, data?: PlainObject): Promise<PlainObject> {
-    return execute(api, data, false)
+  return async function protocolFetcher(
+    api: ApiObject,
+    data?: PlainObject,
+    requestOptions?: { signal?: AbortSignal },
+  ): Promise<PlainObject> {
+    return execute(api, data, false, requestOptions?.signal)
   }
 }

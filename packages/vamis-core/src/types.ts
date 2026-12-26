@@ -225,8 +225,8 @@ export interface EventTrack {
 }
 
 export interface RendererEnv {
-  /** 返回原始响应体；`requestApi` 再 `normalizePayload`。 */
-  fetcher: (api: ApiObject, data?: PlainObject) => Promise<unknown>
+  /** 返回原始响应体；`requestApi` 再 `normalizePayload`。可选第三参 `signal`（仅对声明支持第三参的 fetcher 传递）。 */
+  fetcher: (api: ApiObject, data?: PlainObject, options?: { signal?: AbortSignal }) => Promise<unknown>
   /** 对齐 Amis `env.wsFetcher`：Service 通过它连接 WebSocket。缺省由 `createDefaultEnv` 提供标准实现。 */
   wsFetcher?: WsFetcher
   notify: (type: NotifyType, msg: string, conf?: NotifyConf) => void
@@ -239,6 +239,8 @@ export interface RendererEnv {
   isCurrentUrl?(link: string, ctx?: PlainObject): boolean | { params?: Record<string, unknown> }
   /** 对齐 Amis `env.watchRouteChange`：宿主路由已提交位置的通知订阅，返回注销函数。 */
   watchRouteChange?(fn: () => void): () => void
+  /** 非敏感缓存身份句柄（userId/tenantId/permissionRevision）；宿主通过 `setEnvCacheIdentity` 更新并触发缓存/在途失效。 */
+  cacheScope?: PlainObject
   /**
    * 对齐 Amis `env.blockRouting`。Form `promptPageLeave` 在脏时返回确认文案。
    * 宿主不传时，默认 env 用它拦 `jumpTo` / `updateLocation`（新窗口 `blank` 不拦）。
