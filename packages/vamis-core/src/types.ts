@@ -96,6 +96,27 @@ export type ResponseAdaptor = (
   context: PlainObject,
 ) => any
 
+/** 通用请求拦截器（与 Amis 6.13 `RequestAdaptor` 签名一致）。 */
+export type ApiRequestInterceptor = RequestAdaptor
+
+/** 响应拦截器 stage：`'raw'` 在 finalize 前处理原始报文，默认 `'normalized'` 在归一化/responseData 后处理业务 data。 */
+export type ApiResponseInterceptorStage = 'raw' | 'normalized'
+
+/** 通用响应拦截器（与 Amis 6.13 `ResponseAdaptor` 签名兼容：返回 undefined/null 时回退当前 payload）。 */
+export type ApiResponseInterceptor = (
+  payload: any,
+  response: any,
+  api: ApiObject,
+  context: PlainObject,
+) => any | Promise<any>
+
+export interface ApiResponseInterceptorEntry {
+  fn: ApiResponseInterceptor
+  stage?: ApiResponseInterceptorStage
+}
+
+export type ApiResponseInterceptorInput = ApiResponseInterceptor | ApiResponseInterceptorEntry
+
 export interface ApiObject {
   method?: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'jsonp' | 'js'
   url: string
@@ -227,6 +248,17 @@ export interface EventTrack {
 export interface RendererEnv {
   /** 返回原始响应体；`requestApi` 再 `normalizePayload`。可选第三参 `signal`（仅对声明支持第三参的 fetcher 传递）。 */
   fetcher: (api: ApiObject, data?: PlainObject, options?: { signal?: AbortSignal }) => Promise<unknown>
+  /** 实例级请求拦截器：单接口 `requestAdaptor` 之后、全局 `addApiRequestAdaptor` 之前按数组顺序执行（作用于请求拷贝）。 */
+  apiRequestInterceptors?: ApiRequestInterceptor[]
+  /** 实例级响应拦截器：函数默认 `normalized` stage，对象 `{ fn, stage }` 可指定 `raw` 或 `normalized`；同一 stage 内全局先于实例级执行。 */
+  apiResponseInterceptors?: ApiResponseInterceptorInput[]
+  /** 添加实例级请求拦截器并返回注销函数（`createDefaultEnv` 默认提供；也可直接操作 `apiRequestInterceptors` 数组）。 */
+  addRequestInterceptor?: (fn: ApiRequestInterceptor) => () => void
+  /** 添加实例级响应拦截器（`options.stage` 默认 `'normalized'`）并返回注销函数（`createDefaultEnv` 默认提供）。 */
+  addResponseInterceptor?: (
+    fn: ApiResponseInterceptor,
+    options?: { stage?: ApiResponseInterceptorStage },
+  ) => () => void
   /** 对齐 Amis `env.wsFetcher`：Service 通过它连接 WebSocket。缺省由 `createDefaultEnv` 提供标准实现。 */
   wsFetcher?: WsFetcher
   notify: (type: NotifyType, msg: string, conf?: NotifyConf) => void

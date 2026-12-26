@@ -1,4 +1,11 @@
-import type { NotifyConf, RendererEnv } from './types'
+import type {
+  ApiRequestInterceptor,
+  ApiResponseInterceptor,
+  ApiResponseInterceptorInput,
+  ApiResponseInterceptorStage,
+  NotifyConf,
+  RendererEnv,
+} from './types'
 import { defaultFetcher } from './utils/api'
 import { hasConfirmHost, openConfirm, type ConfirmOptions } from './confirm-store'
 import { pushToast } from './toast-store'
@@ -123,6 +130,38 @@ export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): Renderer
       return typeof document !== 'undefined' ? document.body : undefined
     },
     ...overrides,
+  }
+  if (!Array.isArray(env.apiRequestInterceptors)) env.apiRequestInterceptors = []
+  if (!Array.isArray(env.apiResponseInterceptors)) env.apiResponseInterceptors = []
+  if (typeof env.addRequestInterceptor !== 'function') {
+    env.addRequestInterceptor = (fn: ApiRequestInterceptor) => {
+      const list = (env.apiRequestInterceptors || (env.apiRequestInterceptors = [])) as ApiRequestInterceptor[]
+      if (typeof fn !== 'function') return () => {}
+      list.push(fn)
+      let active = true
+      return () => {
+        if (!active) return
+        active = false
+        const idx = list.indexOf(fn)
+        if (idx >= 0) list.splice(idx, 1)
+      }
+    }
+  }
+  if (typeof env.addResponseInterceptor !== 'function') {
+    env.addResponseInterceptor = (fn: ApiResponseInterceptor, options?: { stage?: ApiResponseInterceptorStage }) => {
+      const list = (env.apiResponseInterceptors || (env.apiResponseInterceptors = [])) as ApiResponseInterceptorInput[]
+      if (typeof fn !== 'function') return () => {}
+      const entry: ApiResponseInterceptorInput =
+        options?.stage === 'raw' ? { fn, stage: 'raw' } : fn
+      list.push(entry)
+      let active = true
+      return () => {
+        if (!active) return
+        active = false
+        const idx = list.indexOf(entry)
+        if (idx >= 0) list.splice(idx, 1)
+      }
+    }
   }
   if (typeof overrides.blockRouting !== 'function') {
     env.blockRouting = (fn) => registerEnvRouteBlocker(env, fn)

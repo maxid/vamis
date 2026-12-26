@@ -4,7 +4,7 @@
 
 ## 0. 设计结论
 
-API 类型页定义**唯一请求管线**：normalize → sendOn → requestAdaptor → cache → fetch → payload → adaptor → responseData，由 `env.fetcher` 发出。渲染器禁止自行 fetch。
+API 类型页定义**唯一请求管线**：normalize → sendOn → GET data 拼 query → requestAdaptor → 实例请求拦截器 → 全局请求拦截器 → GET URL/query 规范化重建 → reportDiagnostic → cache → fetch（`env.fetcher`）→ raw 响应拦截器 → adaptor → normalizePayload → responseData → normalized 响应拦截器，渲染器禁止自行 fetch。
 
 ## 1. 边界与优先级
 
@@ -20,12 +20,25 @@ API 类型页定义**唯一请求管线**：normalize → sendOn → requestAdap
 5. **GET 域**：initApi 不把整个数据域拼 query。AI 场景下查询参数只来自声明白名单（如 `Order.list.query` 的 `page`/`perPage`/`status`），外层 URL 的 `?lang=` 等宿主参数不混入。
 6. **安全与副作用边界**：不打印密钥；错误提示不泄露响应体（调试面板已脱敏，见 [调试](../extend/debug.md)）。AI 生成/预览默认在独立模拟环境运行，宿主在执行边界拦截 HTTP、WebSocket、外部导航、资源加载与下载，**未绑定请求直接拒绝、不回落真实网络**（不能靠 `env.trusted`、组件显隐或 `env` 单项开关充当完整隔离）。真实写操作须由授权用户在受控环境确认并由服务端重新鉴权；网络中断且写结果未知时先查状态，**不自动重放**，冲突保留输入并提示重新加载；只发送声明的可写字段，主键取自当前资源（行操作取当前行主键，不取页面 `id`），必要时携带并发版本（AI §4/§6.1、Pro §5/§5.1）。
 
+### 通用请求/响应拦截器（已落地，对应通用扩展设计 §6 与 §11）
+
+实施前已核对本机 Amis **6.13.0** 源码（`amis-core/src/utils/api.ts` 与 `types.ts`）：`RequestAdaptor = (api, context) => ApiObject | Promise<ApiObject>`、`ResponseAdaptor = (payload, response, api, context) => any`；`addApiRequestAdaptor` / `addApiResponseAdaptor` 返回注销函数 `() => remove...`；请求回退 `(await fn(api, context)) || api`（返回 falsy 沿用原 api），响应回退 `result ?? current`（`undefined`/`null` 回退当前值，`0`/`false`/`''` 保留）。Vamis 在 `utils/api.ts` 与 `types.ts`/`env.ts` 落地如下契约：
+
+- **全局 API（从 `@maxid-open/vamis-core` 根入口导出）**：`addApiRequestAdaptor(fn)`、`removeApiRequestAdaptor(fn)`、`addApiResponseAdaptor(fn, options?: { stage?: 'raw' | 'normalized' })`、`removeApiResponseAdaptor(fn)`。`add*` 均返回注销函数；`remove*` 移除首个匹配项（与 Amis 一致）。全局响应默认 `normalized` stage。
+- **实例级 API（`RendererEnv`）**：数组 `apiRequestInterceptors?: ApiRequestInterceptor[]`、`apiResponseInterceptors?: Array<ApiResponseInterceptor | { fn, stage? }>`（元素直接写函数默认 `normalized`，或写 `{ fn, stage: 'raw' }` 指定挂点）；`createDefaultEnv` / `VamisRoot` / `embed` 环境默认提供 `env.addRequestInterceptor(fn): () => void` 与 `env.addResponseInterceptor(fn, options?: { stage? }): () => void`（返回幂等注销函数），也可直接对数组 `push`/`splice` 动态增删。实例数组随各自 `env` 独立，多实例不串扰。
+- **执行顺序（测试锁定）**：
+  - 请求链：`requestAdaptor`（单接口）→ **实例级** `apiRequestInterceptors`（数组顺序）→ **全局** `addApiRequestAdaptor`（注册顺序）→ GET URL/query 规范化重建 → `built.context = ctx.data` → `reportDiagnostic`（`request ...`）→ 缓存/ `env.fetcher`。传给请求拦截器第二参 `context` 是 `publicScopeData(ctx.data)` 公开拷贝。
+  - 响应链：`env.fetcher` 原始响应（非 `skipped`/未过期）→ `stage: 'raw'` 响应拦截器（**先全局注册顺序，后实例级数组顺序**）→ `finalize`（`api.adaptor` → `normalizePayload` → `responseData` 映射）→ `stage: 'normalized'`（默认）响应拦截器（**先全局注册顺序，后实例级数组顺序**）→ 回填 `result.data` 与 `result.payload.data` → 响应 `reportDiagnostic` → 返回 `ApiResult`。
+- **请求拷贝与 GET URL 规范化**：进入拦截器前对 `built.data`/`built.query` 做纯数据深拷贝（保留 `File`/`Blob` 等非普通对象引用）、`headers` 浅拷贝，绝不在拦截器层写回 `ctx.data` / Form `store.data`；每次新 `requestApi`（含用户重试）都是全新执行帧与独立标记，会拿最新原文重新执行（典型加密场景每次得到新密文）。同一请求对象若内部重复进入，以非枚举 `Symbol` 标记跳过已应用过的同一函数引用，且该标记不进入 `JSON.stringify`。仅在注册了请求拦截器时执行 GET URL 规范化重建：解析最终 `built.url` 的查询串与 `built.query`、拦截器新增的 `built.data` 按键级去重合并（显式修改 `query`/`data` 的键优先于仅改 URL 查询串的键，未改动键保持合并值；`null`/`undefined`/对象值沿用 `appendQuery` 跳过规则），最终 `api.url` 同名参数只出现一次、密文覆盖生效且无重复 `?`。**未注册任何请求拦截器时 `requestApi` 请求构建代码路径完全不变**。
+- **响应 stage 与失败/skipped 边界**：`raw` stage 在 `finalize` 前处理非 `skipped` 原始响应体（适合整体解密还原后端 JSON 信封）；`normalized`（默认）stage 仅在 `result.ok && !result.skipped` 时执行业务 `data` 处理（业务失败信封不改写）。传输完成时若已过期（缓存 epoch 变化 / `AbortController` abort）直接返回 `skipped` 结果，不执行任何响应拦截器；拦截器执行途中过期也在下一步前停止并返回 `skipped`。`mockResponse` 本地夹具分支保持原样直返 `finalize`，不经 `fetchAndFinalize` 拦截器。
+- **抛错统一处理、不重复弹提示**：请求/响应拦截器抛错均不自行 `notify` 或 `console.error`，而是沿用统一请求失败路径向上抛出并记 `request failed ...` 诊断（响应拦截器抛错走 `fetchAndFinalize` catch，与网络异常完全一致）——由调用方既有单点收口：`Form` 失败 `notify` 一次并发 `submitFail`，`sequence` 内 `ajax` 按序列 `onError`/`notifyOnError` 统一一次通知且不打印多余 `console.error`，非序列 `ajax` 保持既有异常处理行为。
+
 ## 2. 内容契约
 
 - 先字符串后对象；方法/URL/参数表。
 - 返回格式与错误形态表格化。
 - 管线每阶段给可观察结果。
-- P1（全局 adaptor/blob 下载）标未接。
+- 全局请求/响应 adaptor 与实例拦截器已接（见上节）；Blob `Content-Disposition` 文件名解析已接（HTTP 状态检查缺口见下）。
 - 与 concepts/data-mapping、concepts/event-action 互链。
 
 ## 3. 实现
@@ -37,7 +50,7 @@ API 类型页定义**唯一请求管线**：normalize → sendOn → requestAdap
 
 ## 4. 缺口
 
-- 全局 `addApiRequestAdaptor` 未接；Blob 的 `Content-Disposition` 文件名解析已接（Blob 分支同样未先判 `response.ok`）。
+- ~~全局 `addApiRequestAdaptor` 未接~~（已落地 `addApiRequestAdaptor`/`removeApiRequestAdaptor`/`addApiResponseAdaptor`/`removeApiResponseAdaptor` 与实例级 `apiRequestInterceptors`/`apiResponseInterceptors`，见 §1 专节）；Blob 的 `Content-Disposition` 文件名解析已接（Blob 分支同样未先判 `response.ok`）。
 - **HTTP 状态与业务码判定缺口（Pro §5.1，`API-01` 已通过 `createProtocolFetcher` 落地）**：默认 `defaultFetcher` / `normalizePayload` 为兼容 Amis **保持原语义不变**（未先查 HTTP 状态、解析失败可回退 `{}`、顶层 `code` 不参与默认成功判断）。企业协议由新增的 `createProtocolFetcher`（`utils/api-protocol.ts`）以宿主 `env.fetcher` 方式提供：HTTP 状态/Content-Type 优先、错误分类（不泄露 HTML 原文）、401 单续期与仅 GET/HEAD 单次重放（写操作不重放）、403 不续期、`allowNoContent` 204 门控、`isList` 下 `items`/`total` 严格校验，以及 `code-msg-data` 显式 `successCode`（区分数字与字符串）与字段映射；内置协议提示默认中文，支持经 `messages` 选项按 `ProtocolMessageKey` 覆盖以便宿主注入英文等其它语言文案。注意：前置访问权检查与菜单权限投影仍归宿主/守卫（非 fetcher 单独完成）。
 - ~~模块级缓存隔离缺口~~ **`ACL-01` 已落地**：`apiCache` 虽仍为全局模块 `Map`，但键已含应用实例与非敏感身份分区及 `epoch` 代次校验，配套 `invalidateEnvCache`/`setEnvCacheIdentity` 主动失效清空接口，失败/`skipped` 不写入；`vamis-pro` 生成器拒绝模式输入携带 `cache` 键。剩余约束：宿主需在身份/权限变更时显式调用失效接口，多标签页间 localStorage 广播式撤权同步不在内核自动范围内（归宿主接入）。
 - **资源契约与生成前校验未实现（AI §4/§6，AI-02 提案）**：`validateApplication`（拟议纯 TS 入口）及资源操作绑定（`MISSING_API`、`UNBOUND_RESOURCE`/`UNBOUND_OPERATION`、响应与声明字段/分页不一致检查）尚未实现；`ProCompileError` 的 8 个错误码（`EMPTY_APP`/`INVALID_ROUTE`/`DUPLICATE_ROUTE`/`UNSUPPORTED_PATTERN`/`UNBOUND_RESOURCE`/`UNBOUND_OPERATION`/`INVALID_FIELDS`/`UNKNOWN_FIELD`）目前只在 `vamis-pro` 类型化输入编译时抛出，不是通用不可信 JSON 校验器（Pro §3）。

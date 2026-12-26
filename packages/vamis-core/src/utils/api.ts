@@ -1,5 +1,9 @@
 import type {
   ApiObject,
+  ApiRequestInterceptor,
+  ApiResponseInterceptor,
+  ApiResponseInterceptorInput,
+  ApiResponseInterceptorStage,
   Payload,
   PlainObject,
   RendererEnv,
@@ -106,6 +110,268 @@ async function runResponseAdaptor(
     if (fn) return await fn(payload, response, api, data)
   }
   return payload
+}
+
+// ---------- 通用请求/响应拦截器（实例级优先 + Amis 同名全局入口，设计 §6） ----------
+
+interface InterceptorWithStage {
+  fn: ApiResponseInterceptor
+  stage: ApiResponseInterceptorStage
+}
+
+const globalApiRequestInterceptors: ApiRequestInterceptor[] = []
+const globalApiResponseInterceptors: InterceptorWithStage[] = []
+
+/** 添加全局请求拦截器（Amis 6.13 同名兼容：返回注销函数，返回 falsy 时沿用原 api）。 */
+export function addApiRequestAdaptor(adaptor: ApiRequestInterceptor): () => void {
+  if (typeof adaptor !== 'function') return () => {}
+  globalApiRequestInterceptors.push(adaptor)
+  return () => removeApiRequestAdaptor(adaptor)
+}
+
+/** 移除首个匹配的全局请求拦截器（与 Amis 6.13 findIndex+splice 语义一致）。 */
+export function removeApiRequestAdaptor(adaptor: ApiRequestInterceptor): void {
+  const idx = globalApiRequestInterceptors.indexOf(adaptor)
+  if (idx >= 0) globalApiRequestInterceptors.splice(idx, 1)
+}
+
+/** 添加全局响应拦截器（Amis 6.13 同名兼容：返回注销函数；默认 normalized stage，可显式指定 raw）。 */
+export function addApiResponseAdaptor(
+  adaptor: ApiResponseInterceptor,
+  options?: { stage?: ApiResponseInterceptorStage },
+): () => void {
+  if (typeof adaptor !== 'function') return () => {}
+  globalApiResponseInterceptors.push({
+    fn: adaptor,
+    stage: options?.stage === 'raw' ? 'raw' : 'normalized',
+  })
+  return () => removeApiResponseAdaptor(adaptor)
+}
+
+/** 移除首个匹配的全局响应拦截器（与 Amis 6.13 findIndex+splice 语义一致）。 */
+export function removeApiResponseAdaptor(adaptor: ApiResponseInterceptor): void {
+  const idx = globalApiResponseInterceptors.findIndex((item) => item.fn === adaptor)
+  if (idx >= 0) globalApiResponseInterceptors.splice(idx, 1)
+}
+
+function clonePlainData(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
+  if (value == null || typeof value !== 'object') return value
+  if (seen.has(value as object)) return seen.get(value as object)
+  if (Array.isArray(value)) {
+    const out: unknown[] = []
+    seen.set(value as object, out)
+    for (const item of value) out.push(clonePlainData(item, seen))
+    return out
+  }
+  if (isPlainObject(value)) {
+    const out: PlainObject = {}
+    seen.set(value as object, out)
+    for (const key of Object.keys(value)) out[key] = clonePlainData((value as PlainObject)[key], seen)
+    return out
+  }
+  // File / Blob / Date / FormData 等非纯数据对象保持引用不破坏类型
+  return value
+}
+
+function cloneApiForInterceptor(api: ApiObject): ApiObject {
+  const copy: ApiObject = { ...api }
+  if (isPlainObject(api.data)) copy.data = clonePlainData(api.data) as PlainObject
+  else if (Array.isArray(api.data)) copy.data = clonePlainData(api.data) as unknown as PlainObject
+  if (isPlainObject(api.query)) copy.query = clonePlainData(api.query) as PlainObject
+  if (isPlainObject(api.headers)) copy.headers = { ...(api.headers as PlainObject) }
+  return copy
+}
+
+const APPLIED_REQ_INTERCEPTORS = Symbol('vamisAppliedRequestInterceptors')
+
+function decodeUrlPart(raw: string): string {
+  try {
+    return decodeURIComponent(raw.replace(/\+/g, ' '))
+  } catch {
+    return raw
+  }
+}
+
+function parseUrlQueryMap(url: string): Map<string, string> {
+  const map = new Map<string, string>()
+  const hashIdx = url.indexOf('#')
+  const beforeHash = hashIdx >= 0 ? url.slice(0, hashIdx) : url
+  const qIdx = beforeHash.indexOf('?')
+  if (qIdx < 0) return map
+  const qs = beforeHash.slice(qIdx + 1)
+  for (const part of qs.split('&')) {
+    if (!part) continue
+    const eq = part.indexOf('=')
+    const rawKey = eq >= 0 ? part.slice(0, eq) : part
+    const rawVal = eq >= 0 ? part.slice(eq + 1) : ''
+    map.set(decodeUrlPart(rawKey), decodeUrlPart(rawVal))
+  }
+  return map
+}
+
+function sameQueryValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if ((a == null || typeof a !== 'object') && (b == null || typeof b !== 'object')) return false
+  try {
+    return JSON.stringify(a) === JSON.stringify(b)
+  } catch {
+    return false
+  }
+}
+
+/** 拦截器返回后统一按键级去重合并重建 GET URL：同名参数只出现一次，显式 query/data 改动优先于 URL 改动。 */
+function rebuildGetUrlAndQuery(
+  current: ApiObject,
+  preQuery: PlainObject,
+  preData: PlainObject,
+  preUrlMap: Map<string, string>,
+): void {
+  const rawUrl = typeof current.url === 'string' ? current.url : String(current.url ?? '')
+  const hashIdx = rawUrl.indexOf('#')
+  const hash = hashIdx >= 0 ? rawUrl.slice(hashIdx) : ''
+  const beforeHash = hashIdx >= 0 ? rawUrl.slice(0, hashIdx) : rawUrl
+  const qIdx = beforeHash.indexOf('?')
+  const basePath = qIdx >= 0 ? beforeHash.slice(0, qIdx) : beforeHash
+
+  const postUrlMap = parseUrlQueryMap(rawUrl)
+  const postQuery: PlainObject = isPlainObject(current.query) ? current.query : {}
+  const postData: PlainObject = isPlainObject(current.data) ? current.data : {}
+
+  const keys: string[] = []
+  const seenKeys = new Set<string>()
+  for (const k of [...postUrlMap.keys(), ...Object.keys(postQuery), ...Object.keys(postData)]) {
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k)
+      keys.push(k)
+    }
+  }
+
+  const parts: string[] = []
+  const mergedQuery: PlainObject = {}
+  for (const key of keys) {
+    const inQ = Object.prototype.hasOwnProperty.call(postQuery, key)
+    const inUrl = postUrlMap.has(key)
+    const inD = Object.prototype.hasOwnProperty.call(postData, key)
+    const preInQ = Object.prototype.hasOwnProperty.call(preQuery, key)
+    const preInD = Object.prototype.hasOwnProperty.call(preData, key)
+
+    const qChanged = inQ !== preInQ || (inQ && !sameQueryValue(postQuery[key], preQuery[key]))
+    const dChanged = inD !== preInD || (inD && !sameQueryValue(postData[key], preData[key]))
+    const urlChanged = inUrl !== preUrlMap.has(key) || (inUrl && postUrlMap.get(key) !== preUrlMap.get(key))
+
+    let value: unknown
+    let has = false
+    if (qChanged && inQ) {
+      value = postQuery[key]
+      has = true
+    } else if (dChanged && inD) {
+      value = postData[key]
+      has = true
+    } else if (urlChanged && inUrl) {
+      value = postUrlMap.get(key)
+      has = true
+    } else if (inQ) {
+      value = postQuery[key]
+      has = true
+    } else if (inUrl) {
+      value = postUrlMap.get(key)
+      has = true
+    } else if (inD) {
+      value = postData[key]
+      has = true
+    }
+
+    if (!has || value === undefined || value === null) continue
+    if (typeof value === 'object') continue
+    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    mergedQuery[key] = value
+  }
+
+  current.url = (parts.length ? `${basePath}?${parts.join('&')}` : basePath) + hash
+  current.query = mergedQuery
+}
+
+async function runRequestInterceptors(
+  built: ApiObject,
+  ctx: ApiContext,
+  instList: ApiRequestInterceptor[],
+): Promise<ApiObject> {
+  const globalList = globalApiRequestInterceptors
+  if (!instList.length && !globalList.length) return built
+
+  const preQuerySnapshot: PlainObject = isPlainObject(built.query)
+    ? (clonePlainData(built.query) as PlainObject)
+    : {}
+  const preDataSnapshot: PlainObject = isPlainObject(built.data)
+    ? (clonePlainData(built.data) as PlainObject)
+    : {}
+  const preUrlSnapshot = parseUrlQueryMap(String(built.url || ''))
+  const prevApplied = (built as unknown as Record<symbol, unknown>)[APPLIED_REQ_INTERCEPTORS]
+  const applied = new Set<ApiRequestInterceptor>(
+    prevApplied instanceof Set ? (prevApplied as Set<ApiRequestInterceptor>) : [],
+  )
+
+  // 实例级（数组顺序）优先，再全局 addApiRequestAdaptor（注册顺序）
+  const chain: ApiRequestInterceptor[] = [...instList, ...globalList]
+  const publicCtx = publicScopeData(ctx.data)
+  let current: ApiObject = cloneApiForInterceptor(built)
+
+  for (const fn of chain) {
+    if (typeof fn !== 'function' || applied.has(fn)) continue
+    const input = cloneApiForInterceptor(current)
+    const ret = await fn(input, publicCtx)
+    current = ret && typeof ret === 'object' && !Array.isArray(ret) ? (ret as ApiObject) : input
+    applied.add(fn)
+  }
+
+  if (current.method == null) current.method = built.method
+  if (typeof current.url !== 'string') current.url = String(current.url ?? '')
+  if (String(current.method || built.method || 'get').toLowerCase() === 'get') {
+    rebuildGetUrlAndQuery(current, preQuerySnapshot, preDataSnapshot, preUrlSnapshot)
+  }
+  Object.defineProperty(current, APPLIED_REQ_INTERCEPTORS, {
+    value: applied,
+    enumerable: false,
+    configurable: true,
+    writable: true,
+  })
+  return current
+}
+
+function normalizeResponseEntries(list: ApiResponseInterceptorInput[] | undefined): InterceptorWithStage[] {
+  if (!Array.isArray(list)) return []
+  const out: InterceptorWithStage[] = []
+  for (const item of list) {
+    if (typeof item === 'function') out.push({ fn: item, stage: 'normalized' })
+    else if (item && typeof item === 'object' && typeof item.fn === 'function') {
+      out.push({ fn: item.fn, stage: item.stage === 'raw' ? 'raw' : 'normalized' })
+    }
+  }
+  return out
+}
+
+/** 指定 stage 的响应拦截器：同一 stage 内先全局（注册顺序）后实例级（数组顺序）；返回 undefined/null 回退当前 payload。 */
+async function runResponseStageInterceptors(
+  stage: ApiResponseInterceptorStage,
+  payload: unknown,
+  api: ApiObject,
+  ctx: ApiContext,
+  isStale: () => boolean,
+): Promise<unknown> {
+  const items = [...globalApiResponseInterceptors, ...normalizeResponseEntries(ctx.env.apiResponseInterceptors)].filter(
+    (item) => item.stage === stage,
+  )
+  if (!items.length) return payload
+
+  let current = payload
+  const responseObj: { data: unknown } = { data: current }
+  for (const item of items) {
+    if (isStale()) break
+    responseObj.data = current
+    const ret = await item.fn(current, responseObj, api, publicScopeData(ctx.data))
+    if (ret !== undefined && ret !== null) current = ret
+  }
+  return current
 }
 
 function appendQuery(url: string, query: PlainObject): string {
@@ -536,6 +802,7 @@ export async function requestApi(
   }
 
   built = await runRequestAdaptor(built.requestAdaptor, built, ctx.data, ctx.env.trusted)
+  built = await runRequestInterceptors(built, ctx, Array.isArray(ctx.env.apiRequestInterceptors) ? ctx.env.apiRequestInterceptors : [])
   built.context = ctx.data
   reportDiagnostic(ctx.env, {
     type: 'api',
@@ -627,8 +894,19 @@ async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiRes
           : await ctx.env.fetcher(api, payload)
     }
     if (isStale()) return staleSkippedResult()
-    const result = await finalize(raw, api, ctx)
+    // raw 阶段：finalize/normalizePayload 前处理原始报文（用于整体解密还原信封）；非 stale/skipped 才进入。
+    const rawProcessed = await runResponseStageInterceptors('raw', raw, api, ctx, isStale)
     if (isStale()) return staleSkippedResult()
+    let result = await finalize(rawProcessed, api, ctx)
+    if (isStale()) return staleSkippedResult()
+    // normalized 阶段（默认）：finalize + responseData 后处理业务 data；失败业务信封不误改写。
+    if (result.ok && !result.skipped) {
+      const nextData = await runResponseStageInterceptors('normalized', result.data, api, ctx, isStale)
+      if (isStale()) return staleSkippedResult()
+      if (nextData !== result.data) {
+        result = { ...result, data: nextData, payload: { ...result.payload, data: nextData } }
+      }
+    }
     reportDiagnostic(ctx.env, {
       type: 'api',
       message: `response ${api.url}`,

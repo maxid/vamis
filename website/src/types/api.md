@@ -303,6 +303,72 @@ const fetcher = createProtocolFetcher({
 
 `requestAdaptor` 里给 api 加上 `mockResponse` 会拦住真实请求，直接用这份结果（便于本地模拟）。
 
+#### 全局与实例级请求 / 响应拦截器
+
+除了单个接口上的 `requestAdaptor` / `adaptor`，还可以用宿主函数对一批请求统一做请求头、签名字段或报文加解密处理。所有拦截器都是预先注册的函数引用，不走字符串编译，也不需要 `env.trusted`。
+
+**1. 实例级（推荐，不同实例互不干扰）**
+
+通过 `env` 传入数组或使用便捷添加方法（`addRequestInterceptor` / `addResponseInterceptor` 返回注销函数）：
+
+```ts
+import { createDefaultEnv } from '@maxid-open/vamis-core'
+
+const env = createDefaultEnv({
+  fetcher: myFetcher,
+  // 直接给初始数组也可以：apiRequestInterceptors: [...]
+})
+
+// 添加请求拦截器：(api, context) => api，返回 undefined 时保留原 api 的修改
+const offReq = env.addRequestInterceptor?.((api) => {
+  return {
+    ...api,
+    data: api.data ? { ...api.data } : api.data, // 在拷贝上改写，不影响表单输入值
+    headers: { ...api.headers, 'X-Trace': 'demo' },
+  }
+})
+// 卸载时注销：offReq?.()
+
+// 添加响应拦截器：默认 normalized 阶段处理业务 data
+const offResp = env.addResponseInterceptor?.((data) => {
+  return data // 返回新 data；返回 undefined / null 表示不改写
+})
+
+// 需要整体解密 / 还原后端原始 JSON 信封时指定 raw 阶段（在解析 status/data 之前执行）：
+env.addResponseInterceptor?.((rawBody) => decryptEnvelopeToJson(rawBody), { stage: 'raw' })
+```
+
+也可以直接操作 `env.apiRequestInterceptors` 数组和 `env.apiResponseInterceptors` 数组（元素为函数，或 `{ fn, stage: 'raw' | 'normalized' }` 对象），动态 `push` / `splice` 立即对后续请求生效。
+
+**2. 全局（Amis 6.13 同名 API）**
+
+从 `@maxid-open/vamis-core` 导入 `addApiRequestAdaptor`、`removeApiRequestAdaptor`、`addApiResponseAdaptor`、`removeApiResponseAdaptor`（对页面内所有实例生效）：
+
+```ts
+import {
+  addApiRequestAdaptor,
+  removeApiRequestAdaptor,
+  addApiResponseAdaptor,
+  removeApiResponseAdaptor,
+} from '@maxid-open/vamis-core'
+
+const reqFn = (api, context) => ({ ...api, headers: { ...api.headers, 'X-Global': '1' } })
+const dispose = addApiRequestAdaptor(reqFn) // 返回注销函数，也可调用 removeApiRequestAdaptor(reqFn)
+
+const resFn = (payload, response, api, context) => payload // 默认 normalized 阶段
+const disposeRes = addApiResponseAdaptor(resFn)
+// 全局 raw 阶段可写第二个参数：addApiResponseAdaptor(fn, { stage: 'raw' })
+```
+
+**顺序、位置与行为边界（已按 Amis 6.13 源码核对签名）**
+
+- 请求执行顺序：单接口 `requestAdaptor` → 实例级 `apiRequestInterceptors`（数组顺序）→ 全局 `addApiRequestAdaptor`（注册顺序）→ GET URL/query 规范化重建 → 诊断与发出请求。
+- 响应执行顺序：`fetcher` 返回 → `raw` 阶段响应拦截器（先全局后实例）→ 单接口 `adaptor` → `normalizePayload` / `responseData` → `normalized` 阶段响应拦截器（默认阶段，先全局后实例）→ 返回结果。
+- 返回值规则：请求拦截器返回新 `api` 对象时使用新对象属性，返回 `undefined` 等空值时保留已修改的原 `api`；响应拦截器返回 `undefined` 或 `null` 时保留当前 payload（`??` 语义，返回 `0`/`false`/`''` 仍会生效）。
+- 请求拷贝与 URL 规范化：拦截器拿到的是 `data`/`query` 拷贝，不会把密文等改写回写到表单 `store.data` 或 `ctx.data`；重试是一次全新的 `requestApi`，会用最新输入重新执行拦截器。GET 请求在拦截器结束后统一按参数键去重合并重建 `api.url`，同名参数不会重复拼接，`query`/`data` 中显式改写的值或 `url` 中显式改写的值都会正确落到最终 `api.url`。
+- 失败与过期保护：`raw` 阶段处理非跳过的原始响应；`normalized` 默认阶段只在业务成功（`ok: true` 且非 `skipped`）时处理业务 `data`（业务失败响应不被字段改写）；请求已过期/被取消（迟到 `skipped`）时不执行响应拦截器。`mockResponse` 本地模拟响应不走这组响应拦截器。
+- 抛错处理：拦截器抛异常不会重复弹 toast 或重复打印错误，按普通请求失败处理向上抛出并记录失败诊断（由表单、`sequence` 或调用方按各自既有规则收口提示一次）。
+
 ### 文件下载
 
 `responseType: "blob"` 时 fetcher 返回 Blob。完整下载还依赖响应头 `Content-Disposition`；跨域需暴露该头。覆盖 `env.fetcher` 时自己处理附件。
