@@ -39,10 +39,19 @@ import VamisOverlay from '../overlay/VamisOverlay.vue'
 import NavIcon from './nav/NavGlyph.vue'
 import NavItem from './nav/NavItem.vue'
 import { provideNavContext, type NavContext, type NavMode } from './nav/context'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { NAV_RUNTIME_LOCALES } from './Nav.locale'
+
+registerComponentRuntimeLocales(NAV_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
 const env = useEnv()
+const clearSearchLabel = computed(() => translateComponentRuntime(env, 'Nav.clearSearch', { fallback: '清除搜索' }))
+const cancelSearchLabel = computed(() => translateComponentRuntime(env, 'Nav.cancelSearch', { fallback: '取消搜索' }))
+const searchActionLabel = computed(() => translateComponentRuntime(env, 'search', { fallback: '搜索' }))
+const scrollPrevLabel = computed(() => translateComponentRuntime(env, 'Image.scrollPrev', { fallback: '向左滚动' }))
+const scrollNextLabel = computed(() => translateComponentRuntime(env, 'Image.scrollNext', { fallback: '向右滚动' }))
 const scoped = useScoped()
 const overlay = useOverlay()
 const formApi = useFormApi()
@@ -226,7 +235,7 @@ const searchClearable = computed(() => searchConfig.value.clearable !== false)
 const searchImmediate = computed(() => searchConfig.value.searchImediately !== false)
 const searchPlaceholder = computed(() => {
   const raw = searchConfig.value.placeholder
-  return typeof raw === 'string' && raw ? raw : env.translate('placeholder.enter')
+  return typeof raw === 'string' && raw ? raw : translateComponentRuntime(env, 'placeholder.enter', { fallback: '请输入' })
 })
 const searchClassName = computed(() =>
   resolveClassName(searchConfig.value.className, data.value),
@@ -991,7 +1000,7 @@ async function saveOrder(links: unknown[]) {
     ).catch(() => null)
     await reload()
   } else {
-    env.alert('NAV saveOrderApi is required!')
+    env.alert(translateComponentRuntime(env, 'Nav.saveOrderApiRequired', { fallback: 'NAV saveOrderApi is required!' }))
   }
 }
 
@@ -1188,7 +1197,7 @@ onBeforeUnmount(() => {
         v-if="searchClearable && searchInput && (!searchMini || searchActive)"
         class="vamis-searchbox__clear"
         role="button"
-        aria-label="清除搜索"
+        :aria-label="clearSearchLabel"
         @click="clearSearch"
       >
         <VamisIcon name="close" />
@@ -1197,7 +1206,7 @@ onBeforeUnmount(() => {
         v-if="!searchMini"
         class="vamis-searchbox__btn"
         role="button"
-        aria-label="搜索"
+        :aria-label="searchActionLabel"
         @click="commitSearch"
       >
         <VamisIcon name="search" />
@@ -1206,7 +1215,7 @@ onBeforeUnmount(() => {
         v-else-if="searchActive"
         class="vamis-searchbox__btn"
         role="button"
-        aria-label="取消搜索"
+        :aria-label="cancelSearchLabel"
         @click="cancelSearch"
       >
         <VamisIcon name="close" />
@@ -1215,7 +1224,7 @@ onBeforeUnmount(() => {
         v-else
         class="vamis-searchbox__btn"
         role="button"
-        aria-label="搜索"
+        :aria-label="searchActionLabel"
         @click="activateSearch"
       >
         <VamisIcon name="search" />
@@ -1232,7 +1241,7 @@ onBeforeUnmount(() => {
         class="vamis-nav__scroll-arrow vamis-nav__scroll-arrow--left"
         :class="{ 'is-disabled': swipeAtStart }"
         role="button"
-        aria-label="向左滚动"
+        :aria-label="scrollPrevLabel"
         @click="scrollSwipe(-1)"
       >
         <VamisIcon name="right-arrow-bold" />
@@ -1301,7 +1310,7 @@ onBeforeUnmount(() => {
         class="vamis-nav__scroll-arrow vamis-nav__scroll-arrow--right"
         :class="{ 'is-disabled': swipeAtEnd }"
         role="button"
-        aria-label="向右滚动"
+        :aria-label="scrollNextLabel"
         @click="scrollSwipe(1)"
       >
         <VamisIcon name="right-arrow-bold" />

@@ -39,6 +39,24 @@ import { PORTLET_CONTRACT } from './renderers/layout/Portlet.meta'
 import { PORTLET_LOCALES } from './renderers/layout/Portlet.locale'
 import { TABS_CONTRACT } from './renderers/Tabs.meta'
 import { TABS_LOCALES } from './renderers/Tabs.locale'
+import { BUTTON_GROUP_CONTRACT } from './renderers/ButtonGroup.meta'
+import { BUTTON_GROUP_LOCALES } from './renderers/ButtonGroup.locale'
+import { BUTTON_TOOLBAR_CONTRACT } from './renderers/ButtonToolbar.meta'
+import { BUTTON_TOOLBAR_LOCALES } from './renderers/ButtonToolbar.locale'
+import { BREADCRUMB_CONTRACT } from './renderers/Breadcrumb.meta'
+import { BREADCRUMB_LOCALES } from './renderers/Breadcrumb.locale'
+import { ANCHOR_NAV_CONTRACT } from './renderers/layout/AnchorNav.meta'
+import { ANCHOR_NAV_LOCALES } from './renderers/layout/AnchorNav.locale'
+import { TOOLTIP_WRAPPER_CONTRACT } from './renderers/layout/TooltipWrapper.meta'
+import { TOOLTIP_WRAPPER_LOCALES } from './renderers/layout/TooltipWrapper.locale'
+import { POP_OVER_CONTRACT } from './renderers/PopOver.meta'
+import { POP_OVER_LOCALES } from './renderers/PopOver.locale'
+import { CUSTOM_CONTRACT } from './renderers/rest/Custom.meta'
+import { CUSTOM_LOCALES } from './renderers/rest/Custom.locale'
+import { DROPDOWN_BUTTON_CONTRACT } from './renderers/rest/DropdownButton.meta'
+import { DROPDOWN_BUTTON_LOCALES } from './renderers/rest/DropdownButton.locale'
+import { NAV_CONTRACT } from './renderers/Nav.meta'
+import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
   ComponentContract,
@@ -157,6 +175,97 @@ export { PORTLET_LOCALES, PORTLET_RUNTIME_LOCALES } from './renderers/layout/Por
 export { TABS_CONTRACT, TABS_EVENT, TABS_PROPERTIES, TABS_STYLES, TABS_EVENTS, TABS_NON_PROPERTY_FIELDS } from './renderers/Tabs.meta'
 export type { TabsEventName, TabsNonPropertyFieldMeta } from './renderers/Tabs.meta'
 export { TABS_LOCALES, TABS_RUNTIME_LOCALES } from './renderers/Tabs.locale'
+export {
+  BUTTON_GROUP_CONTRACT,
+  BUTTON_GROUP_EVENT,
+  BUTTON_GROUP_PROPERTIES,
+  BUTTON_GROUP_STYLES,
+  BUTTON_GROUP_EVENTS,
+  BUTTON_GROUP_NON_PROPERTY_FIELDS,
+  createButtonCollectionProperties,
+} from './renderers/ButtonGroup.meta'
+export type { ButtonGroupEventName, ButtonGroupNonPropertyFieldMeta } from './renderers/ButtonGroup.meta'
+export { BUTTON_GROUP_LOCALES } from './renderers/ButtonGroup.locale'
+export {
+  BUTTON_TOOLBAR_CONTRACT,
+  BUTTON_TOOLBAR_EVENT,
+  BUTTON_TOOLBAR_PROPERTIES,
+  BUTTON_TOOLBAR_STYLES,
+  BUTTON_TOOLBAR_EVENTS,
+  BUTTON_TOOLBAR_NON_PROPERTY_FIELDS,
+} from './renderers/ButtonToolbar.meta'
+export type { ButtonToolbarEventName, ButtonToolbarNonPropertyFieldMeta } from './renderers/ButtonToolbar.meta'
+export { BUTTON_TOOLBAR_LOCALES } from './renderers/ButtonToolbar.locale'
+export {
+  BREADCRUMB_CONTRACT,
+  BREADCRUMB_EVENT,
+  BREADCRUMB_PROPERTIES,
+  BREADCRUMB_STYLES,
+  BREADCRUMB_EVENTS,
+  BREADCRUMB_NON_PROPERTY_FIELDS,
+} from './renderers/Breadcrumb.meta'
+export type { BreadcrumbEventName, BreadcrumbNonPropertyFieldMeta } from './renderers/Breadcrumb.meta'
+export { BREADCRUMB_LOCALES, BREADCRUMB_RUNTIME_LOCALES } from './renderers/Breadcrumb.locale'
+export {
+  ANCHOR_NAV_CONTRACT,
+  ANCHOR_NAV_EVENT,
+  ANCHOR_NAV_PROPERTIES,
+  ANCHOR_NAV_STYLES,
+  ANCHOR_NAV_EVENTS,
+  ANCHOR_NAV_NON_PROPERTY_FIELDS,
+} from './renderers/layout/AnchorNav.meta'
+export type { AnchorNavEventName, AnchorNavNonPropertyFieldMeta } from './renderers/layout/AnchorNav.meta'
+export { ANCHOR_NAV_LOCALES } from './renderers/layout/AnchorNav.locale'
+export {
+  TOOLTIP_WRAPPER_CONTRACT,
+  TOOLTIP_WRAPPER_EVENT,
+  TOOLTIP_WRAPPER_PROPERTIES,
+  TOOLTIP_WRAPPER_STYLES,
+  TOOLTIP_WRAPPER_EVENTS,
+  TOOLTIP_WRAPPER_NON_PROPERTY_FIELDS,
+} from './renderers/layout/TooltipWrapper.meta'
+export type { TooltipWrapperEventName, TooltipWrapperNonPropertyFieldMeta } from './renderers/layout/TooltipWrapper.meta'
+export { TOOLTIP_WRAPPER_LOCALES } from './renderers/layout/TooltipWrapper.locale'
+export {
+  POP_OVER_CONTRACT,
+  POP_OVER_EVENT,
+  POP_OVER_PROPERTIES,
+  POP_OVER_STYLES,
+  POP_OVER_EVENTS,
+  POP_OVER_NON_PROPERTY_FIELDS,
+} from './renderers/PopOver.meta'
+export type { PopOverNonPropertyFieldMeta } from './renderers/PopOver.meta'
+export { POP_OVER_LOCALES, POP_OVER_RUNTIME_LOCALES } from './renderers/PopOver.locale'
+export {
+  CUSTOM_CONTRACT,
+  CUSTOM_EVENT,
+  CUSTOM_PROPERTIES,
+  CUSTOM_STYLES,
+  CUSTOM_EVENTS,
+  CUSTOM_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Custom.meta'
+export type { CustomEventName, CustomNonPropertyFieldMeta } from './renderers/rest/Custom.meta'
+export { CUSTOM_LOCALES } from './renderers/rest/Custom.locale'
+export {
+  DROPDOWN_BUTTON_CONTRACT,
+  DROPDOWN_BUTTON_EVENT,
+  DROPDOWN_BUTTON_PROPERTIES,
+  DROPDOWN_BUTTON_STYLES,
+  DROPDOWN_BUTTON_EVENTS,
+  DROPDOWN_BUTTON_NON_PROPERTY_FIELDS,
+} from './renderers/rest/DropdownButton.meta'
+export type { DropdownButtonEventName, DropdownButtonNonPropertyFieldMeta } from './renderers/rest/DropdownButton.meta'
+export { DROPDOWN_BUTTON_LOCALES } from './renderers/rest/DropdownButton.locale'
+export {
+  NAV_CONTRACT,
+  NAV_EVENT,
+  NAV_PROPERTIES,
+  NAV_STYLES,
+  NAV_EVENTS,
+  NAV_NON_PROPERTY_FIELDS,
+} from './renderers/Nav.meta'
+export type { NavEventName, NavNonPropertyFieldMeta } from './renderers/Nav.meta'
+export { NAV_LOCALES, NAV_RUNTIME_LOCALES } from './renderers/Nav.locale'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -197,6 +306,15 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: COLLAPSE_GROUP_CONTRACT, locales: COLLAPSE_GROUP_LOCALES },
   { contract: PORTLET_CONTRACT, locales: PORTLET_LOCALES },
   { contract: TABS_CONTRACT, locales: TABS_LOCALES },
+  { contract: BUTTON_GROUP_CONTRACT, locales: BUTTON_GROUP_LOCALES },
+  { contract: BUTTON_TOOLBAR_CONTRACT, locales: BUTTON_TOOLBAR_LOCALES },
+  { contract: BREADCRUMB_CONTRACT, locales: BREADCRUMB_LOCALES },
+  { contract: ANCHOR_NAV_CONTRACT, locales: ANCHOR_NAV_LOCALES },
+  { contract: TOOLTIP_WRAPPER_CONTRACT, locales: TOOLTIP_WRAPPER_LOCALES },
+  { contract: POP_OVER_CONTRACT, locales: POP_OVER_LOCALES },
+  { contract: CUSTOM_CONTRACT, locales: CUSTOM_LOCALES },
+  { contract: DROPDOWN_BUTTON_CONTRACT, locales: DROPDOWN_BUTTON_LOCALES },
+  { contract: NAV_CONTRACT, locales: NAV_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

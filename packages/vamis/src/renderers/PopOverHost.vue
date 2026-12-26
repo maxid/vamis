@@ -26,6 +26,10 @@ import {
 } from '@maxid-open/vamis-core'
 import { VamisGalleryToolIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../overlay/VamisOverlay.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { POP_OVER_RUNTIME_LOCALES } from './PopOver.locale'
+
+registerComponentRuntimeLocales(POP_OVER_RUNTIME_LOCALES)
 
 /** 未启用时根是 `<slot />` fragment，不能 inherit 落下的 disabled。 */
 defineOptions({ inheritAttrs: false })
@@ -39,6 +43,8 @@ const props = defineProps<{
 
 const injected = useData()
 const env = useEnv()
+const viewDetailLabel = computed(() => translateComponentRuntime(env, 'PopOver.viewDetail', { fallback: '查看详情' }))
+const closeActionLabel = computed(() => translateComponentRuntime(env, 'PopOver.close', { fallback: '关闭' }))
 const overlay = useOverlay()
 const overlayOwner = useOverlayOwner()
 const data = computed(() => ({ ...injected.value, ...(props.data || {}) }))
@@ -111,7 +117,7 @@ function openLocal() {
 }
 
 function openOverlay() {
-  const schema = popOverOverlaySchema(props.schema, data.value)
+  const schema = popOverOverlaySchema(props.schema, data.value, closeActionLabel.value)
   if (mode.value === 'drawer') overlay?.openDrawer(schema, data.value)
   else overlay?.openDialog(schema, data.value)
 }
@@ -210,7 +216,7 @@ onBeforeUnmount(() => {
       class="vamis-popover-btn"
       role="button"
       tabindex="0"
-      aria-label="查看详情"
+      :aria-label="viewDetailLabel"
       @click.stop="onClick"
     >
       <VamisGalleryToolIcon name="zoom-in" />

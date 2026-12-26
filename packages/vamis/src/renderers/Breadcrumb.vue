@@ -20,10 +20,15 @@ import { VamisIcon } from '@maxid-open/vamis-ui'
 import IconMark from './IconMark.vue'
 import VamisOverlay from '../overlay/VamisOverlay.vue'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { BREADCRUMB_RUNTIME_LOCALES } from './Breadcrumb.locale'
+
+registerComponentRuntimeLocales(BREADCRUMB_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
 const env = useEnv()
+const dropdownFallbackLabel = computed(() => translateComponentRuntime(env, 'Breadcrumb.dropdown', { fallback: '下拉菜单' }))
 const items = computed(() => breadcrumbItems(props.schema, data.value))
 const separator = computed(() => breadcrumbSeparator(props.schema))
 const maxLength = computed(() => breadcrumbLabelMaxLength(props.schema))
@@ -213,7 +218,7 @@ onBeforeUnmount(() => clearTipTimers())
           class="vamis-breadcrumb__caret"
           role="button"
           :aria-expanded="openIndex === i ? 'true' : 'false'"
-          :aria-label="display(item, i).text || 'dropdown'"
+          :aria-label="display(item, i).text || dropdownFallbackLabel"
           @click.stop="toggleDropdown(i)"
         >
           <VamisIcon name="down" class="icon" />

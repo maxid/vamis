@@ -154,13 +154,13 @@ export function popOverBodyNode(schema: unknown): SchemaObject {
   return asTpl('')
 }
 
-export function popOverOverlaySchema(schema: unknown, data: PlainObject = {}): SchemaObject {
+export function popOverOverlaySchema(schema: unknown, data: PlainObject = {}, closeLabel = '关闭'): SchemaObject {
   const mode = popOverMode(schema)
   const obj = popOverObject(schema) || {}
   const title = popOverTitle(schema, data)
   const body = popOverBodyNode(schema)
   return {
-    actions: [{ label: '关闭', type: 'button', actionType: 'cancel' }],
+    actions: [{ label: closeLabel, type: 'button', actionType: 'cancel' }],
     ...obj,
     type: mode,
     title: title || (typeof obj.title === 'string' || obj.title === false ? obj.title : undefined),

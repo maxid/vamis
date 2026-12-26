@@ -5,6 +5,7 @@ import {
   iconBuiltinSvg,
   resolveClassName,
   resolveIcon,
+  useEnv,
   type NavLink,
   type ResolvedIcon,
   type SchemaObject,
@@ -16,6 +17,7 @@ import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import NavIcon from './NavGlyph.vue'
 import NavPanel from './NavPanel.vue'
 import { useNavContext } from './context'
+import { translateComponentRuntime } from '../../component-runtime-locale'
 
 const props = withDefaults(
   defineProps<{
@@ -27,6 +29,8 @@ const props = withDefaults(
 )
 
 const ctx = useNavContext()
+const env = useEnv()
+const dragSortTitle = computed(() => translateComponentRuntime(env, 'Nav.dragSort', { fallback: '拖拽排序' }))
 const itemEl = ref<HTMLElement | null>(null)
 const hoverOpenTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
@@ -343,7 +347,7 @@ onBeforeUnmount(() => {
               v-if="showDrag"
               class="vamis-nav__drag"
               draggable="true"
-              title="拖拽排序"
+              :title="dragSortTitle"
               @click.stop.prevent
             >
               <VamisIcon name="drag-bar" />
@@ -439,7 +443,7 @@ onBeforeUnmount(() => {
             v-if="showDrag"
             class="vamis-nav__drag"
             draggable="true"
-            title="拖拽排序"
+            :title="dragSortTitle"
             @click.stop.prevent
           >
             <VamisIcon name="drag-bar" />

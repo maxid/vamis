@@ -100,12 +100,6 @@ const LEVEL_OPTIONS: Option[] = [
   { label: '危险', value: 'danger' },
 ]
 
-const SIZE_OPTIONS: Option[] = [
-  { label: '小', value: 'xs' },
-  { label: '较小', value: 'sm' },
-  { label: '默认', value: 'md' },
-  { label: '大', value: 'lg' },
-]
 
 /** 通用 FormItem「基本」分组：name / label / placeholder / description，按控件能力裁剪。 */
 function formItemGroup(options: {
@@ -1170,42 +1164,202 @@ function buildImagePanel(): SchemaObject[] {
 
 function buildNavPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      sel('mode', '菜单模式', [
-        { label: '悬浮', value: 'float' },
-        { label: '面板', value: 'panel' },
-      ]),
-      sw('stacked', '纵向内联菜单'),
-      sw('accordion', '手风琴展开'),
-      sw('collapsed', '默认折叠'),
-      num('indentSize', '缩进宽度', { min: 0 }),
-    ]),
-    group('菜单数据', [
-      json('links', '菜单配置', '[{"label":"首页","to":"/"}]'),
-      text('source', '动态数据源'),
-      text('valueField', '值字段'),
-    ]),
-    group('交互', [
-      sw('searchable', '支持搜索'),
-      sw('draggable', '可拖拽排序'),
-      sw('dragOnSameLevel', '仅同级拖拽'),
-    ]),
+    {
+      ...group('菜单模式与层级', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('stacked'),
+        contractPropRef('accordion'),
+        contractPropRef('defaultOpenLevel'),
+        contractPropRef('level'),
+        contractPropRef('indentSize'),
+      ], 'nav-mode'),
+      __editorTitleKey: 'Nav.group.mode',
+    },
+    {
+      ...group('菜单数据与定位', [
+        contractPropRef('links'),
+        contractPropRef('body'),
+        contractPropRef('source', { customField: { type: 'input-text' } }),
+        contractPropRef('valueField'),
+        contractPropRef('showKey'),
+      ], 'nav-data'),
+      __editorTitleKey: 'Nav.group.data',
+    },
+    {
+      ...group('搜索、拖拽与交互', [
+        contractPropRef('searchable'),
+        contractPropRef('searchConfig'),
+        contractPropRef('draggable'),
+        contractPropRef('dragOnSameLevel', { visibleOn: 'this.draggable' }),
+      ], 'nav-interact'),
+      __editorTitleKey: 'Nav.group.interact',
+    },
+    {
+      ...group('角标、操作与展开外观', [
+        contractPropRef('expandPosition', { clearable: true }),
+        contractPropRef('expandIcon', { customField: { type: 'input-text' } }),
+        contractPropRef('itemBadge'),
+        contractPropRef('itemActions'),
+        contractPropRef('overflow'),
+        contractPropRef('deferApi', { customField: { type: 'input-text' } }),
+        contractPropRef('saveOrderApi', { customField: { type: 'input-text' } }),
+        contractPropRef('name'),
+      ], 'nav-items'),
+      __editorTitleKey: 'Nav.group.items',
+    },
+  ], [
+    {
+      ...group('弹出层类名', [
+        contractPropRef('popupClassName'),
+      ], 'nav-css'),
+      __editorTitleKey: 'Nav.group.css',
+    },
+    ...appearanceBody(),
   ])
 }
 
 function buildBreadcrumbPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      text('separator', '分隔符', { placeholder: '/' }),
-      text('source', '动态数据源'),
-      json('items', '面包屑数据', '[{"label":"首页","href":"/"}]'),
-    ]),
-  ], appearanceBody([
-    group('样式类名', [
-      text('itemClassName', '面包屑项 CSS 类名'),
-      text('separatorClassName', '分隔符 CSS 类名'),
-    ]),
-  ]))
+    {
+      ...group('基本', [
+        contractPropRef('separator'),
+        contractPropRef('source', { customField: { type: 'input-text' } }),
+        contractPropRef('labelMaxLength'),
+        contractPropRef('tooltipPosition', { clearable: true }),
+      ], 'breadcrumb-basic'),
+      __editorTitleKey: 'Breadcrumb.group.basic',
+    },
+    {
+      ...group('数据', [
+        contractPropRef('items'),
+        contractPropRef('links'),
+        contractPropRef('options'),
+      ], 'breadcrumb-data'),
+      __editorTitleKey: 'Breadcrumb.group.data',
+    },
+  ], [
+    {
+      ...group('样式类名', [
+        contractPropRef('itemClassName'),
+        contractPropRef('separatorClassName'),
+        contractPropRef('dropdownClassName'),
+        contractPropRef('dropdownItemClassName'),
+      ], 'breadcrumb-css'),
+      __editorTitleKey: 'Breadcrumb.group.css',
+    },
+    ...appearanceBody(),
+  ])
+}
+
+function buildAnchorNavPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('锚点设置', [
+        contractPropRef('links'),
+        contractPropRef('active', { customField: { type: 'input-text', pipeOut: numericStringOut } }),
+      ], 'anchor-nav-basic'),
+      __editorTitleKey: 'AnchorNav.group.basic',
+    },
+  ], [
+    {
+      ...group('锚点类名', [
+        contractPropRef('linkClassName'),
+        contractPropRef('sectionClassName'),
+      ], 'anchor-nav-css'),
+      __editorTitleKey: 'AnchorNav.group.css',
+    },
+    ...appearanceBody(),
+  ])
+}
+
+function buildTooltipWrapperPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('提示内容', [
+        contractPropRef('title', { customField: { type: 'input-text' } }),
+        contractPropRef('content', { customField: { type: 'input-text' } }),
+        contractPropRef('tooltip', { customField: { type: 'input-text' } }),
+        contractPropRef('body'),
+      ], 'tooltip-wrapper-content'),
+      __editorTitleKey: 'TooltipWrapper.group.content',
+    },
+    {
+      ...group('触发与位置', [
+        contractPropRef('placement', { clearable: true }),
+        contractPropRef('trigger'),
+        contractPropRef('tooltipTheme', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('wrapperComponent'),
+      ], 'tooltip-wrapper-trigger'),
+      __editorTitleKey: 'TooltipWrapper.group.trigger',
+    },
+    {
+      ...group('浮层细节', [
+        contractPropRef('showArrow'),
+        contractPropRef('enterable'),
+        contractPropRef('rootClose'),
+        contractPropRef('mouseEnterDelay'),
+        contractPropRef('offset'),
+        contractPropRef('tooltipStyle'),
+        contractPropRef('popOverContainerSelector'),
+      ], 'tooltip-wrapper-advanced'),
+      __editorTitleKey: 'TooltipWrapper.group.advanced',
+    },
+  ], [
+    {
+      ...group('浮层样式类名', [
+        contractPropRef('tooltipClassName'),
+        contractPropRef('tooltipArrowClassName'),
+        contractPropRef('tooltipBodyClassName'),
+      ], 'tooltip-wrapper-css'),
+      __editorTitleKey: 'TooltipWrapper.group.css',
+    },
+    ...appearanceBody(),
+  ])
+}
+
+function buildCustomPanel(): SchemaObject[] {
+  const codeField = (name: string) => contractPropRef(name, { customField: { type: 'textarea', minRows: 4 } })
+  return panelBody([
+    {
+      ...group('HTML 与内容', [
+        codeField('html'),
+        contractPropRef('body'),
+      ], 'custom-content'),
+      __editorTitleKey: 'Custom.group.content',
+    },
+    {
+      ...group('生命周期钩子', [
+        codeField('onMount'),
+        codeField('onUpdate'),
+        codeField('onUnmount'),
+      ], 'custom-hooks'),
+      __editorTitleKey: 'Custom.group.hooks',
+    },
+    {
+      ...group('数据与标识', [
+        contractPropRef('name'),
+        contractPropRef('value'),
+        contractPropRef('id'),
+        contractPropRef('wrapperComponent'),
+        contractPropRef('cssVars'),
+      ], 'custom-data'),
+      __editorTitleKey: 'Custom.group.data',
+    },
+  ], appearanceBody())
+}
+
+export function popOverHostPropertyPanelLayout(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('弹出提示配置', [
+        contractPropRef('popOver', { customField: { type: 'input-text' } }),
+        contractPropRef('popOverEnable'),
+        contractPropRef('popOverEnableOn'),
+      ], 'popover-host-config'),
+      __editorTitleKey: 'PopOver.group.host',
+    },
+  ], appearanceBody())
 }
 
 function buildCollapseGroupPanel(): SchemaObject[] {
@@ -1442,17 +1596,57 @@ function buildButtonPanel(): SchemaObject[] {
 
 function buildButtonGroupPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      buttonsListField(),
-      sw('vertical', '纵向排列'),
-      sw('tiled', '平铺模式'),
-    ]),
-  ])
+    {
+      ...group('按钮组', [
+        contractPropRef('btnLevel', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('vertical'),
+        contractPropRef('tiled'),
+      ], 'button-group-options'),
+      __editorTitleKey: 'ButtonGroup.group.options',
+    },
+    {
+      ...group('按钮集合', [
+        { ...buttonsListField(), __editorLabelKey: 'ButtonGroup.property.buttons' },
+      ], 'button-group-items'),
+      __editorTitleKey: 'ButtonGroup.group.items',
+    },
+  ], appearanceBody())
 }
 
 function buildButtonToolbarPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [buttonsListField()]),
+    {
+      ...group('按钮与标题', [
+        contractPropRef('name'),
+        contractPropRef('label'),
+        contractPropRef('labelRemark'),
+        contractPropRef('remark'),
+        contractPropRef('description'),
+        { ...buttonsListField(), __editorLabelKey: 'ButtonToolbar.property.buttons' },
+      ], 'button-toolbar-basic'),
+      __editorTitleKey: 'ButtonToolbar.group.basic',
+    },
+    {
+      ...group('校验', [
+        contractPropRef('required'),
+        contractPropRef('validateOnChange'),
+      ], 'button-toolbar-validation'),
+      __editorTitleKey: 'ButtonToolbar.group.validation',
+    },
+  ], [
+    {
+      ...group('表单项外观', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth', { customField: { type: 'input-text' } }),
+        contractPropRef('labelClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('inputClassName'),
+      ], 'button-toolbar-appearance-form'),
+      __editorTitleKey: 'ButtonToolbar.group.appearanceFormItem',
+    },
+    ...appearanceBody(),
   ])
 }
 
@@ -1492,34 +1686,51 @@ function buildSearchBoxPanel(): SchemaObject[] {
 
 function buildDropdownButtonPanel(): SchemaObject[] {
   return panelBody([
-    group('按钮外观与文案', [
-      text('label', '按钮文案'),
-      sel('level', '展示样式', LEVEL_OPTIONS),
-      sel('size', '尺寸', SIZE_OPTIONS),
-      text('icon', '图标'),
-      text('rightIcon', '右侧图标'),
-      sw('block', '块状按钮'),
-      sw('iconOnly', '只显示 icon'),
-      sw('hideCaret', '隐藏下拉图标'),
-    ]),
-    group('菜单与交互', [
-      listItemsField('buttons', '按钮列表', {
-        addText: '添加按钮',
-        itemDefaults: { type: 'button', label: '按钮' },
-        fields: [{ key: 'label', label: '按钮文案' }],
-      }),
-      sel('trigger', '触发方式', [
-        { label: '点击', value: 'click' },
-        { label: '悬浮', value: 'hover' },
-      ]),
-      sel('align', '菜单对齐', [
-        { label: '居左', value: 'left' },
-        { label: '居右', value: 'right' },
-      ]),
-      sw('defaultIsOpened', '默认展开'),
-      sw('closeOnClick', '点击内容关闭'),
-      swDefaultOn('closeOnOutside', '点击外部关闭'),
-    ]),
+    {
+      ...group('按钮外观与文案', [
+        contractPropRef('label'),
+        contractPropRef('level', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('icon'),
+        contractPropRef('rightIcon'),
+        contractPropRef('block'),
+        contractPropRef('iconOnly'),
+        contractPropRef('hideCaret'),
+      ], 'dropdown-button-look'),
+      __editorTitleKey: 'DropdownButton.group.look',
+    },
+    {
+      ...group('菜单与交互', [
+        { ...buttonsListField(), __editorLabelKey: 'DropdownButton.property.buttons' },
+        contractPropRef('trigger', { clearable: true }),
+        contractPropRef('align', { clearable: true }),
+        contractPropRef('defaultIsOpened'),
+        contractPropRef('closeOnClick'),
+        contractPropRef('closeOnOutside'),
+        contractPropRef('body'),
+      ], 'dropdown-button-menu'),
+      __editorTitleKey: 'DropdownButton.group.menu',
+    },
+    {
+      ...group('提示', [
+        contractPropRef('tooltip', { customField: { type: 'input-text' } }),
+        contractPropRef('disabledTip', { customField: { type: 'input-text' } }),
+        contractPropRef('title', { customField: { type: 'input-text' } }),
+        contractPropRef('tooltipPlacement', { clearable: true }),
+        contractPropRef('placement', { clearable: true }),
+        contractPropRef('tooltipRootClose'),
+      ], 'dropdown-button-tip'),
+      __editorTitleKey: 'DropdownButton.group.tip',
+    },
+  ], [
+    {
+      ...group('按钮与菜单类名', [
+        contractPropRef('btnClassName'),
+        contractPropRef('menuClassName'),
+      ], 'dropdown-button-css'),
+      __editorTitleKey: 'DropdownButton.group.css',
+    },
+    ...appearanceBody(),
   ])
 }
 
@@ -2053,6 +2264,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   image: buildImagePanel,
   nav: buildNavPanel,
   breadcrumb: buildBreadcrumbPanel,
+  'anchor-nav': buildAnchorNavPanel,
+  'tooltip-wrapper': buildTooltipWrapperPanel,
+  custom: buildCustomPanel,
   'collapse-group': buildCollapseGroupPanel,
   collapse: buildCollapsePanel,
   progress: buildProgressPanel,

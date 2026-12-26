@@ -183,9 +183,9 @@ alwaysApply: true
 - 规则：`packages/vamis-core/src/actions/event.ts`；`packages/vamis-core/src/actions/run.ts`；Amis `resolveEventData`
 
 ### 渲染器自己派发的事件，宿主不要再派一次
-- 踩过：Action 在按钮/容器上绑 `mouseenter` / `mouseleave` 并 `runOnEvent`（兼 tooltip）；`SchemaRenderer` 外层 `div.vamis-node` 也对同一 schema 走 `onHostEvent`。悬停一次 toast 两条。click 早已用 `SELF_CLICK_TYPES` 跳过宿主。
-- 稳定做法：组件自己处理的指针事件，宿主 `shouldHandleHostEvent` 必须跳过。`tpl` / `icon` 这类自己不绑指针的仍由宿主派发。mouseenter 不冒泡，子节点 `stopPropagation` 挡不住父级自己的 mouseenter。
-- 触及：`action` `button` `tag`
+- 踩过：Action 在按钮/容器上绑 `mouseenter` / `mouseleave` 并 `runOnEvent`（兼 tooltip）；`SchemaRenderer` 外层 `div.vamis-node` 也对同一 schema 走 `onHostEvent`。悬停一次 toast 两条。`custom`（`wrap:false`）运行时虽裸渲染无外层节点、由自身 `onHostEvent` 派发 3 鼠标事件，但编辑器选中态因 `editorPath` 仍包一层 `.vamis-node`，真实指针进入路径会同时触发包装层与 Custom 根两个 `mouseenter`，导致编辑器里双派。
+- 稳定做法：组件根上自己始终绑了对应鼠标事件处理的，无论运行时 `wrap:false` 与否，都要在 `SELF_CLICK_TYPES` / `SELF_POINTER_TYPES` 跳过外层包装转发（豁免只作用于 SchemaRenderer 外层 `onHostEvent`，不影响组件自身监听）。`tpl` / `icon` 这类自己不绑指针的仍由宿主派发。mouseenter 不冒泡，子节点 `stopPropagation` 挡不住父级自己的 mouseenter；测真实双派必须模拟指针路径上包装层与目标根各收到一次 `mouseenter` 或用 Chromium `page.mouse.move`，且注意外层 `.vamis-node` 与内层根可能同带 `className` 而选错查询目标。
+- 触及：`action` `button` `tag` `custom`
 - 规则：`packages/vamis-core/src/SchemaRenderer.vue` `shouldHandleHostEvent`
 
 ### 无 label 的容器 Action 按下标找节点

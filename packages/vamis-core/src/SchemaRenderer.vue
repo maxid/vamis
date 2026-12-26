@@ -58,10 +58,11 @@ const SELF_CLICK_TYPES = new Set([
   'image',
   'static-image',
   'tag',
+  'custom',
 ])
 
-/** Action 自己在按钮/容器上派 mouseenter/leave（兼 tooltip）。宿主再派会 toast 两次。 */
-const SELF_POINTER_TYPES = new Set(['action', 'button', 'submit', 'reset', 'tag'])
+/** Action/Custom 自己在按钮/容器上派 mouseenter/leave（Custom wrap:false 根始终自监听，编辑器选中包装外层不得再派）。 */
+const SELF_POINTER_TYPES = new Set(['action', 'button', 'submit', 'reset', 'tag', 'custom'])
 
 const props = defineProps<{
   schema?: SchemaNode | null
