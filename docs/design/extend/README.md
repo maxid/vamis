@@ -15,7 +15,7 @@ Extend 描述 Vamis 的**扩展边界**：自定义渲染器、编辑器、国�
 2. **禁止直接 fetch**：请求走 `env.fetcher` / `requestApi`，或包在 `service`。
 3. **两入口同一注册表**：Vue `VamisRoot` 与 JS SDK `vamis.registerRenderer` 必须同语义；SDK 不另做一套渲染器。
 4. **编辑器只写业务 Schema、组件能力走契约**：选中节点回写 Amis 字段名，不发明平行配置；页面状态真源是业务 Schema，已迁移组件的能力真源是 `@maxid-open/vamis/contracts` 的组件契约（宿主显式插件元数据优先、`[]` 显式接管、未知协议不回落造能力），未迁移能力保留插件/legacy 回退；契约迁移不上调 Amis Editor 对齐百分比（见 [组件契约规格](../../superpowers/specs/2026-12-25-vamis-component-contract-single-source.md) 与 [编辑器设计](editor.md)）。没有插件市场，不按 amis-editor 验收；AI 协同修改与 Vamis Pro 交接按 [AI 规范（提案）](../../superpowers/specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[Pro 规范](../../superpowers/specs/2026-12-26-vamis-pro-design.md) 的未交付门禁执行，不承诺云端协作。
-5. **i18n 分层与双通道**：组件能力元数据文案、组件运行时内置提示、编辑器工具文案（`Editor.*`）与应用业务词包四类归属分开，业务词包不进组件默认语言包；界面文案与业务 Schema 值分开（切语言不改事件名、`onEvent` 键、选项 `value` 与用户业务值）。`locale` / `registerLocale` / `replaceText` / schema 覆盖已接；组件语言资源用纯数据 `*.locale.ts` + `extendLocale(..., false)` 显式注册并保留宿主覆盖，其余组件运行时内置文案继续按契约抽取（Button/Action 的 `Action.runtime.failed` 兜底已在工作区接入 CC-04c 运行时词包助手并通过定向测试、规格 §13 与 CONTEXT 已回写待提交；其余内置提示尚未迁移，见 [国际化设计](i18n.md)）。
+5. **i18n 分层与双通道**：组件能力元数据文案、组件运行时内置提示、编辑器工具文案（`Editor.*`）与应用业务词包四类归属分开，业务词包不进组件默认语言包；界面文案与业务 Schema 值分开（切语言不改事件名、`onEvent` 键、选项 `value` 与用户业务值）。`locale` / `registerLocale` / `replaceText` / schema 覆盖已接；组件语言资源用纯数据 `*.locale.ts` + `extendLocale(..., false)` 显式注册并保留宿主覆盖，其余组件运行时内置文案继续按契约抽取（Button/Action 的 `Action.runtime.failed` 兜底已接入 CC-04c 运行时词包助手并通过定向测试（已随当前 HEAD 提交合入）；其余内置提示尚未迁移，见 [国际化设计](i18n.md)）。
 6. **调试品牌**：`enableVamisDebug` / `vamisDebug=1`；`schema.debug` 只显示表单域，不开启动作日志；诊断走 `env.onDiagnostic`。
 7. **扩展不等于云端**：文档不承诺云端插件、远程加载组件。
 

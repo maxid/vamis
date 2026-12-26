@@ -75,7 +75,7 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 |---|---|---|
 | `api` / `source` | 列表数据 | `api` 走 requestApi；无 api 时用本地 items；解析 `items/rows/data` 结构。注意：列表「成功」依赖 `requestApi` 的 `result.ok`（当前默认归一化不先查 HTTP 状态、不读顶层 `code`），受保护列表在身份分区与失效落地前禁用数字 `cache`；宿主 `{code,msg,data}` 服务须显式经 `env.fetcher` 声明成功码与字段映射，校验 `items` 数组与 `total` 非负整数，错误响应不得当空列表（见 [API 类型](../../types/api.md)、[Pro §5.1](../../../superpowers/specs/2026-12-26-vamis-pro-design.md)） |
 | `loadDataOnce` | 一次拉全量后本地分页/筛选/排序 | 不能每次筛选都重拉；`matchFunc` 支持表达式与 `env.trusted` 下的 JS 函数字符串，另有 `options.matchSorter` 兼容子集；未受信任字符串回退默认列过滤。AI/Pro 生成物不得依赖 `matchFunc` JS 脚本（AI §6.1 / Pro §2） |
-| `syncLocation` | page/perPage 同步外层 URL search | 只在 true 时写；当前只读写外层 `location.search` 的 `page`/`perPage`（不恢复筛选字段）；App/宿主路由场景按 §1 第 4 条交由导航所有者接管 |
+| `syncLocation` | 查询/分页参数同步 URL | **Amis 6.13 默认 `true`、同步完整筛选 query + page/perPage**（读写 `location.search`，经 `env.updateLocation` 写 `?` 查询串）；**Vamis 现状默认 `false`**（须显式 `syncLocation: true`），只读写外层 `location.search` 的 `page`/`perPage`（不恢复筛选字段）；App/宿主路由场景按 §1 第 4 条交由导航所有者接管（详见 §3.3 末 Amis 核对） |
 | `perPage` / `page` | 分页 | 远程/本地都按同一 store.page/perPage |
 | `filter` / `autoGenerateFilter` | 查询表单 | 提交走 reload(query)，不要直接改 items |
 | `headerToolbar` / `footerToolbar` | 工具栏 | table 模式支持内置关键字（bulkActions、statistics、pagination、switch-per-page、load-more、filter-toggler、export-csv、export-excel、reload、columns-toggler）与自定义 schema；cards 模式注入 Cards-toolbar；`drag-toggler` 依赖列拖拽排序，未接不渲染 |
@@ -103,7 +103,22 @@ CRUD 事件存在**三处口径不一致的现状缺口**（已核代码，直�
 - `eventName`、`onEvent` 键、`dataSchema` 字段名不翻译；`dataSchema` 只描述真实事件上下文并翻译标题（当前 `crud` 尚无契约 `dataSchema`）。
 - AI 校验遇到目标构建未声明的事件（如 `onEvent.quickEditSuccess`）返回稳定错误码 `UNKNOWN_EVENT`、指向作者态文档的 JSON Pointer（如 `/spec/body/0/onEvent/quickEditSuccess`）与基于真实契约的建议（`quickSaveItemSucc` / `quickSaveSucc`）；**单行与批量事件有歧义时询问用户，不按字符串相似度自动替换**（候选建议不等于自动替换授权，AI §6）。
 
-Amis 文档还列出 `fetchInited`、`saveOrderSucc`、`columnSort`、`columnFilter`、`columnSearch` 等事件，**当前 Vamis 只覆盖一部分**：`saveOrder*` 列拖拽排序未接，`quickSaveApi` 只在 CRUD 接入（Table renderer 自身仍待接）。docs 在线事件表按 Amis 目标书写，不能据此声称实现完整。
+#### Amis 6.13.0 源码级事件与 `syncLocation` 核对（`../amis` commit `43a33ee06`）
+
+**结论：`quickEditSuccess` 在整个 Amis 仓（`packages/` 与 `docs/`）零命中，既不在 Amis 运行时派发、不在官方文档事件表，也不在 Amis 官方编辑器插件事件元数据里。** 因此它与 Amis 无关，属于 Vamis 补全目录的孤立漂移项：修复方向是**从补全目录移除/替换并改由契约派生**，**绝不**为了迁就补全目录在 Vamis 运行时新造 `quickEditSuccess`（代码改动仍需单独授权实施）。
+
+Amis 事件真实来源分三层（迁移 `crud` 事件契约 CC-06 时必须按这三层核对，不能照抄任何单一清单）：
+
+1. **`CRUD.tsx` 直接派发的 8 个事件**（均在 `packages/amis/src/renderers/CRUD.tsx`）：
+   - `fetchInited`（1561 行，首次请求完成）与 **`research`**（1576 行，非首次重新加载或查询重置完成后；两者 payload 均含 `responseData`/`responseStatus`/`responseMsg`，支持 `prevented` 返回拦截默认数据设置）。注意 `research` 未在文档 17 项事件表单列，但**在 Amis 官方编辑器事件元数据中明确存在**（`packages/amis-editor/src/plugin/CRUD.tsx:130-158` 定义 `eventName: 'research'`、`eventLabel: '重新加载'` 及 `dataSchema`）。
+   - `quickSaveSucc`（1805）、`quickSaveFail`（1822）、`quickSaveItemSucc`（1851）、`quickSaveItemFail`（1870）与 `saveOrderSucc`（1998）、`saveOrderFail`（2013）。`quickSaveSucc`/`quickSaveItemSucc` 在 `event.prevented` 时跳过默认 reload（1811–1818、1858–1864）；`quickSaveItemSucc` 数据含 `item`/`modified`/`origin`/`result`（1836–1855），`quickSaveItemFail` 另支持 `resetOnFailed` 回滚（1867）。
+2. **内层控件事件接管与转发 `INNER_EVENTS`（11 项）**：`CRUD.tsx:578-590,694-696` 定义 `INNER_EVENTS`（`selectedChange`、`columnSort`、`columnFilter`、`columnSearch`、`columnToggled`、`orderChange`、`rowClick`、`rowDbClick`、`rowMouseEnter`、`rowMouseLeave`、`selected`），用 `filterOnEvent` 只放行这些键给内层列表/卡片处理；外层 `CRUD.dispatchEvent`（2289–2305）对 `selectedChange` 额外附加 `unSelectedItems` 等字段（2297–2304）。因此 `selectedChange`/`orderChange` 在 Amis 确实有效，但依赖内层 Table/Cards 真实触发——Vamis 当前手写轻量 CRUD 壳未完整转发（§3.3 第 2 点），CC-06 时应先决定补齐真实派发还是暂不从契约宣称支持。
+3. **官方文档口径**：`docs/zh-CN/components/crud.md:4528-4547` 事件表列 17 项（含 `fetchInited`、两组 quickSave、`saveOrder*`、`selectedChange`、列交互、`rowClick` 家族等），未单列 `research` 与 `selected`——**官方文档表、官方编辑器插件 `events`、运行时源码三者本身就不完全重合**，Vamis 契约 `crud.events` 应按「Vamis 运行时真实派发且与 Amis 同名语义一致」逐项核对后再声明。
+
+**`syncLocation` 的 Amis 源码机制**（解释为什么它属于导航位置问题而非 CRUD 私事）：
+
+- 默认值：**`true`**（`CRUD.tsx:328-331` 注释「是否将过滤条件的参数同步到地址栏,默认为true」、`:660` `defaultProps.syncLocation = true`）。**Vamis 现状默认关闭（`!== true` 即不写）**，这是 Vamis 与 Amis 的既有默认值差异（调整默认值会影响内嵌 Picker/多 CRUD 页面现有行为，需单独评估，本刀不改运行时）。
+- 恢复与写入：挂载时从 `props.location`（缺省回退 `window.location.search`）经 `parseQuery` 恢复**整个查询对象**进 `store.updateQuery`（`CRUD.tsx:740-753`），并在 `props.location.search` 变化时重算（836–845）；搜索/筛选/分页时（`CRUD.tsx:1270-1289`、`packages/amis-core/src/store/crud.ts:167-220` `updateQuery`）把 `query` 合并并回第 1 页规则交给 store，经 `updater` 生成 `` `?${qsstringify(query)}` `` 调 `env.updateLocation`（`CRUD.tsx:1224-1226,1284-1286`）。所以 **Amis 的 `syncLocation` 天然会写外层 `?query`（包含筛选项），在 hash 路由 App 下同样会与 App 抢地址栏**——Pro §4.4 要求「接入统一导航协议时禁用 CRUD 自写 `syncLocation`、由导航所有者同步白名单 query」与 Amis 的真实实现机制完全对得上。
 
 > 实现刀应优先决定：继续手写并补事件，还是把列表切到 Table renderer 后复用 Table 的事件/动作。后者的长期成本更低。
 
@@ -211,7 +226,7 @@ store.items ──> list / 手写 table / Cards
 
 ### 规格对齐目标验收（CC-06 / AI-01 / Pro-01，未实现前保持 `[ ]`）
 
-- [ ] **CC-06 `crud` 事件契约迁移**：`crud` 事件在组件契约中声明稳定 `eventName` 与双语 `labelKey`/`dataSchema`，`resolveEditorEvents`（Manager 与 `eventsForType`）从契约派生；editor `CRUD_EVENTS` 重复清单删除；运行时真实派发事件名与契约一致（不混入未派发的 `quickEditSuccess`），宿主显式 `[]` 清空事件列表且不回落 legacy，语言切换不改 `onEvent` 键与 Schema。
+- [ ] **CC-06 `crud` 事件契约迁移**：`crud` 事件在组件契约中声明稳定 `eventName` 与双语 `labelKey`/`dataSchema`，`resolveEditorEvents`（Manager 与 `eventsForType`）从契约派生；editor `CRUD_EVENTS` 与补全目录中的重复/漂移清单清理（补全目录的 `quickEditSuccess` 已证实非 Amis 事件，移除且不在运行时新造）。契约项逐项核对 Amis 三层口径：Amis 直接派发 8 项（`fetchInited`、`research`、`quickSaveSucc`/`quickSaveFail`、`quickSaveItemSucc`/`quickSaveItemFail`、`saveOrderSucc`/`saveOrderFail`）+ `INNER_EVENTS` 转发项（`selectedChange`/`orderChange`/`rowClick` 家族等）——只把 Vamis 运行时真实派发且语义一致的事件放进 `crud` 契约（未补齐 `research`、`saveOrder*` 或内层转发前不提前声明），事件 payload/`dataSchema` 按 Amis 实际字段与 Vamis 实现核对，宿主显式 `[]` 清空事件列表且不回落 legacy，语言切换不改 `onEvent` 键与 Schema。
 - [ ] **AI-01 补全/校验与契约同源**：`schema-completions.ts` / `catalogFor` 的事件与字段视图在目标构建下由契约解析派生（宿主 `[]` 不被回填）；对 `crud` 提交 `onEvent.quickEditSuccess` 产出 `UNKNOWN_EVENT`（`severity: 'error'`、作者态 JSON Pointer 如 `/spec/body/0/onEvent/quickEditSuccess`、建议来自真实契约），单行/批量语义不明时给 `needsInput` 询问而非按相似度自动替换。
 - [ ] **Pro `NAV-01`（CRUD 侧）**：由导航所有者统一同步 `#/orders?status=pending&page=2` 白名单查询（CRUD `syncLocation` 自写关闭）；首屏先还原再请求且请求次数为 1，`lang` 不进业务请求；筛选变化回第 1 页并 `replace`、返回详情恢复原页码与筛选；`page` 非正数回退 1、`perPage` 限于声明选项。
 - [ ] **Pro `API-01` / `ACL-01`（列表响应与缓存）**：列表接口回放正常列表、合法空数组（仅它显示空态）、未映射业务码、`total` 非非负整数、`500 HTML`、`401` 空体与 `403`——非 2xx、解析失败、错误业务码均进错误态而非空列表；受保护列表未启用模块级 `apiCache` 或已做身份分区与撤权失效，切换身份请求同 URL 不复用旧响应。
