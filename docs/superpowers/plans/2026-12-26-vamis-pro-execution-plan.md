@@ -1,7 +1,7 @@
 # Vamis Pro 执行计划与验收清单
 
 - 日期：2026-12-26
-- 状态：**Pro-01 已完成（Pro-01a、S1/S2/S3/S4 与 §8 出口收口全部完成；自动推进到此停止，Pro-02～04 须用户另行确认）**
+- 状态：**Pro-01 已完成；后续扩展计划（§9.5 → §9.6 → §9.4，含通用 `App` `bare`）已获用户批准，由持久自动任务持续推进中（§9.1～§9.3 与公网 npm 发布不在自动范围）**
 - 定位：**执行进度与逐项 checklist 真源**。长期规范与架构契约看[企业后台应用规范](../specs/2026-12-26-vamis-pro-design.md)与 `docs/design/` 下组件/类型文档；「执行到哪一刀、哪些验收项已勾、测试与证据是什么」以本文为准。设计文档中的勾选只表示对应契约能力点已落地，不在设计文档里堆叠执行流水账。
 - 范围：当前覆盖 **Pro-01a ～ Pro-01c（Pro-01 全阶段）**；§9 的 Pro-02～Pro-04 仅列路线与前置门槛，**不在当前自动推进范围内，须用户另行确认后才可启动**。
 - 关联真源：[Pro 规范](../specs/2026-12-26-vamis-pro-design.md)、[AI 前端生成规范](../specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](../specs/2026-12-25-vamis-component-contract-single-source.md)、[App 设计](../../design/component/functional/app.md)、[API 类型设计](../../design/types/api.md)、[CRUD 设计](../../design/component/display/crud.md)。
@@ -39,6 +39,9 @@
 | S4 | 编辑与审核写操作（`01c`，`Order.approve` 与 `WRITE-01`） | **已完成** | S1、S2、S3 全部完成 | `feat(pro): 落地 Pro-01c Order.approve 写审核与 WRITE-01` | `order-write.test.ts`（8 项）、`pro-order-center-write-ui.test.ts`（18 项双入口）；Chromium 20/20；`crud.md` WRITE-01 与 `api.md` 第 4 条已勾 |
 | Pro-01 出口 | Pro-01 参考应用阶段总收口 | **已完成** | S4 已完成 | `test(pro): 收口 Pro-01 脱离生成包纯运行端重挂验收` | `pro-order-center-runtime-only.test.ts`（5 项：仅 `VamisRoot` / 仅 `vamis.embed` 零 Pro 包依赖）；Chromium 10/10（构建图 0 模块来自 Pro 包） |
 | Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
+| Pro-Docs | 文档站 PRO 宣传页与 PRO 全站示例（Mock 由文档站提供、不进 `vamis-pro`） | **已批准（自动顺序第 3 组）** | 顺序前置 §9.5、§9.6 完成 | 待实施提交 | §9.4 清单（`/pro` 宣传页、`/pro/demo` 全站示例、`playground/src/mock/pro` 双通道 Mock） |
+| Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **已批准（自动顺序第 1 组）** | 用户已评审批准（§11 八项按推荐定稿） | 待实施提交 | [通用扩展设计规范 §1～§11](../specs/2026-12-26-vamis-generic-flow-and-crypto-design.md)；§9.5 checklist（含通用 `App` `bare`） |
+| Auth-Templates | `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语） | **已批准（自动顺序第 2 组）** | 前置 §9.5 通用原语与算法积木全部完成 | 待实施提交 | Pro 规范 §5.3；§9.6 checklist（订单与 Mock 外移、URL 全参数化模板） |
 
 ---
 
@@ -221,8 +224,97 @@
 - [ ] 库构建产物化：生成端 ESM + `.d.ts`（纯生成不加载 Vue/CSS），Vue 运行端编译后入口 + 类型 + **完整预编译 CSS**（消费者免 Tailwind `@source` 扫描）。
 - [ ] 仓库外空目录安装实际打包产物、禁用 workspace 别名与源码扫描验收通过（`VamisRoot` 与仅 `sdk.js`+`sdk.css` 双路径、桌面/窄屏/图标字体/主题、Vue 单实例、资源 404、无意外 Monaco/ECharts 首屏依赖）。未过前继续私有使用，不承诺公开 npm 安装。
 
----
 
+### 9.4 文档站交付：PRO 宣传页与 PRO 全站示例（后续已排期任务，Mock 归文档站）
+
+> 来源：用户明确要求「文档站也要增加 PRO 的宣传页以及 PRO 全站示例（配套 mock，该 mock 不在 `vamis-pro`，而是文档站提供），作为后续任务」。本节为**后续待启动任务**：用户已于 2026-12-26 批准将本组纳入持续自动推进（顺序排在 §9.5、§9.6 两组完成之后执行）；推进时仍不改变 Pro-01 已完成结论。
+
+- **承载与路由**（依据当前文档站实际结构）：文档站运行壳为 `playground`（`playground/src/router.ts` `createWebHistory`），Markdown 正文在 `website/src/**.md` 由 `DocView` 渲染，侧栏来自 `website/nav.mjs`，顶部导航在 `playground/src/App.vue`。
+- **宣传页定位**：面向外部访客介绍 Vamis Pro 是什么、与 `vamis`/`vamis-core`/`vamis-ui` 的关系与差异化价值，并引导到全站示例、接入文档与编辑器。
+- **全站示例定位**：完整可操作的多页企业后台演示，而非单页组件堆砌；Mock 与演示数据全部归宿主文档站，验证「预置 Schema + 后端接口集成 + 运行端脱离生成包」的真实形态。
+
+#### 9.4.1 入口、路由与导航接入
+- [ ] `playground/src/router.ts` 增加 `/pro`（宣传页）与 `/pro/demo`（含子路径深链，如 `/pro/demo/dashboard`、`/pro/demo/orders`）路由；顶部 `playground/src/App.vue` 增加「Pro」导航入口并支持 `/pro` 前缀高亮（`navClass`/`docsNavClass` 规则同步核对）。
+- [ ] 说明型指南正文放 `website/src/pro/`（如接入指南、配置说明），`website/nav.mjs` 增加 `proNav` 并在 `playground/src/docs/sidebar.ts` 正确分组挂载；若 `/pro` 采用专属营销布局（`ProLandingView.vue` 风格 Hero/卡片/CTA），需保证与文档侧栏互不遮挡、从 `/pro` 可一键跳到指南与 `/pro/demo`。
+- [ ] 全站示例挂载在 `ProDemoView.vue`（新增宿主视图）：内部 `app` 路由通过 Pro-01a 已支持的宿主位置接口（`env.location`/`watchRouteChange`/`updateLocation`）接入 playground 的 `vue-router` 子路径（或内存路由不污染地址栏，二选一并写明口径；优先支持深链刷新恢复的 `/pro/demo/...` 子路由），**绝不写全局 `#/...` 抢文档站地址栏、不引入第二个窗口 hash 路由器**。
+
+#### 9.4.2 PRO 宣传页内容（`/pro`）
+- [ ] Hero 与行动按钮：一句话价值定位（预置企业后台 Schema 骨架与页面模板、路由加载业务 Schema、标准 Vamis 运行时）、「打开全站示例」「接入指南」「查看源码/设计规范」CTA。
+- [ ] 核心能力矩阵与架构边界图：预置 Schema 模板、多页 `app` 路由与按需 `schemaApi`、`API-01` 企业协议接入、`ACL-01` 身份缓存隔离、权限投影与审核写、运行端仅 `VamisRoot`/`vamis.embed` 零生成包依赖（可用 mermaid 或静态说明块，遵循文档站规范）。
+- [ ] 快速接入代码示例：给出真实的 `createProtocolFetcher`（含 `headers`/`refreshSession`/`messages`）与 `app`/`schemaApi` 配置片段，保证复制到当前版本可编译运行，不贴未实现 API 当现成功能。
+- [ ] **宣传诚实口径**：明确 `@maxid-open/vamis-pro` 当前为 `private` 内部工作区包、**尚未公开发布 npm**（公开 npm 安装属 Pro-04 验收项）；社交登录、OAuth2/OIDC 等 SSO、手机号登录、2FA 两阶段认证、滑动验证码按**届时实际完成状态**标注「已支持」或「路线规划中」，未落地前不得写成已交付；不上调任何组件 Amis 对齐百分比、不冒充 Amis 双站像素已核。
+- [ ] 宣传页在桌面 1440px 与移动 375px、浅色/深色主题、中文/英文环境下排版与对比度可读、按钮可键盘到达。
+
+#### 9.4.3 PRO 全站示例（`/pro/demo`）
+- [ ] 完整后台页面覆盖：工作台（指标卡/趋势占位须注明演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、`Order.approve` 审核写全流程）、管理报表（按角色控制菜单与访问）、个人中心 Profile（资料查看/编辑/修改密码表单交互）、403 / 404 / 500 异常页以及加载/合法空/请求失败状态区分。
+- [ ] 登录与登出闭环：示例提供带独立外观的登录页入口（利用 `App` 无壳页能力或独立演示视图路由实现登录页不带后台侧栏，待通用 `bare` 能力落地或示例宿主路由外层实现，选定后写明方式），跑通「登录 → 进入后台 → 退出清会话回登录页」；社交/SSO/手机号/2FA/滑块面板随对应扩展完成后接入本示例或另设登录方式切换演示区。
+- [ ] 角色与故障注入交互：页面提供明显的演示控制条（当前角色 `admin`/`viewer` 切换、接口延时与故障注入开关、重置演示数据按钮）；切角色调用 S2 `setEnvCacheIdentity`/`invalidateEnvCache` 走完整身份缓存与菜单清理（含 `canViewAdminReport`/`canApproveOrder` 投影同步更新），不残留前一角色页面或菜单。
+- [ ] 外壳与可访问性：演示壳显式开启 `collapsibleSidebar: true` 验证桌面折叠与 375px 移动抽屉焦点回归；键盘可达、深色对比可读、长英文不横向溢出。
+
+#### 9.4.4 文档站提供配套 Mock（硬约束：不进 `vamis-pro`）
+- [ ] Mock 代码全部位于文档站工程 `playground/src/mock/pro/`（如 `orders.ts`、`auth.ts`、`menu.ts`、`handler.ts`），`@maxid-open/vamis-pro` 的 `src` 与导出中**不包含该 Mock，也不反向 import `playground`**。
+- [ ] **接入文档站现有双通道 Mock 分发**：在 `playground/src/mock/handler.ts` 对专用前缀 `/api/pro-mock/` 做前置路由分发到 `handleProMock({ method, pathname, query, body })`——使开发环境 Vite 中间件（`mock/plugin.ts`）与生产静态托管浏览器补丁（`main.ts` 中 `installMockFetch`）**同时命中**，保证 GitHub Pages 纯静态部署零后端可跑。
+- [ ] Mock 隔离与确定性：`/api/pro-mock/*` 未命中已注册端点时直接返回 404/405，**不 fallthrough 到 `extras.ts` 或默认 mock 兜底**；不影响现有 `/api/mock2/*` 等组件示例请求；支持至少两页订单与两个角色权限差异、`setDelay`/延时查询参数、业务失败/500 HTML/401/403/版本冲突场景；请求日志脱敏不记凭据，不出现 `fex`/`amis.example` 等非 Vamis 自称。
+- [ ] 若 `vamis-pro/src/mock/order-center.ts` 与示例型 `templates/order-center.ts` 的清理迁移与本任务同批推进：先迁移 Mock 到文档站/测试夹具并更新引用测试，`vamis-pro` 只保留通用模板层（或预置模板 JSON 资源），保证 `package-boundary.test.ts` 与现有 Pro 测试全过。
+
+#### 9.4.5 验收与门禁
+- [ ] 自动化测试（组件/路由集成测试）与 `pnpm typecheck`（遵循既有基线规则）、`package-boundary`/`style-system`/`mock-brand` 通过；不改动组件生成计划表与契约生成文件。
+- [ ] 真实 Chromium（Playwright）分别在 **① Vite dev（mock 中间件）** 与 **② 生产构建 + 静态/Preview 服务（`installMockFetch`，无后端）** 两种模式下各跑一遍核心旅程：宣传页 CTA → 登录演示 → 工作台 → 订单筛选/翻页/详情/审核写 → 管理报表（admin 可见数据 / viewer 403）→ 角色切换权限即时收敛 → Profile → 登出回登录页；全程外部网络请求为 **0**、`pageerror`/`console.error` 为 **0**，1440px 与 375px、浅/深色截图证据存 `/tmp` 或文档站验收附件（截图不入 git 源码目录）。
+- [ ] 同步 Pro 规范、站点文档（若宣传页另有 `website/src` 正文）与 `CONTEXT.md` 进度回写；未通过的子项保持 `[ ]`。
+
+### 9.5 通用动作流与数据变换能力建设（含纯密码算法积木）——待设计评审任务
+
+> 状态：**用户已于 2026-12-26 评审通过并授权持久自动任务推进**（设计 §11 八项已按推荐拍板）。本组为自动推进**第 1 组**；全部完成并勾选后才进入第 2 组（§9.6）。部分推进时可逐小项勾选已实测通过的 `- [ ]`，未实测项保持 `[ ]`。
+
+#### 9.5.1 通用动作原语（`vamis-core` 动作层）
+- [ ] 统一 `outputVar` 写入收口 helper 并支持所有动作节点声明 `outputVar`（含新动作默认输出）；既有 5 类动作（`validate`/`ajax`/`dialog`/`drawer`/`validateFormItem`）的默认变量名与值结构**完全兼容不变**（对照设计 §2 及现有全部 `outputVar` 测试）。
+- [ ] 建立单次调用内部执行结局 `'ok' | 'skipped' | 'failed'` 机制（不改动 `runAction` 对外 `Promise<boolean>` 返回签名），正确区分「`expression` 条件不满足跳过」与「执行失败」，解决误用布尔值把跳过当中断的问题（设计 §3.2）。
+- [ ] 新增通用 `actionType: 'sequence'`（`children` 数组、`stopOnError` 默认 true、`expression`/`outputVar` 支持）：`skipped` 继续、`ok` 继续、`failed` 默认立即终止后续节点且静默失败（如 `ajax` `silent`）也能被识别为失败短路；序列失败统一只通知一次（或按 `onError` 子链处理），不打印多余 `console.error`、不叠多个 toast；向上下文写入标准 `errorInfo`（`message`/`status`/`httpStatus`/`businessCode`/`errorCategory`/`data`）（设计 §3.2～§3.5）。
+- [ ] `switch` 与 `sequence` 组合无回归：「`switch` 分支项写 `{ actionType: 'sequence', expression, children }`」只执行首个匹配分支的多步链，未被选中的 `sequence` 因 `expression` 跳过不误触发 `switch` 提前 `break`；`sequence` 内嵌 `parallel` 并发组测试通过（设计 §3.4）。
+- [ ] 新增通用 `actionType: 'invoke'` 与 `registerActionHandler`/`unregisterActionHandler` + 实例级 `env.actionHandlers`（实例级优先）：`input` 经 `dataMapping` 解析后调用命名函数、结果统一按定稿结构 `{ ok, value, msg, errorInfo }`写入 `outputVar`；未注册 handler 记为 `'failed'` 且不泄露 input 原文；源码无 `eval`/`new Function`（设计 §5）。
+- [ ] `Form` 的 `onEvent.submitFail` 增量下发 `result`/`responseData`/`responseStatus`/`responseMsg`/`errorInfo`（保留原 `error` 字段、`Promise<boolean>` 与 `redirect`/关窗语义不变），使失败分支可用表达式按业务码分流（设计 §4）。
+
+#### 9.5.2 通用请求/响应拦截器与辅助契约
+- [ ] 实例级 `env` 请求/响应拦截器（含返回注销函数的添加方法）与 Amis 同名全局 `addApiRequestAdaptor`/`removeApiRequestAdaptor`/`addApiResponseAdaptor`/`removeApiResponseAdaptor` 落地；执行顺序文档与测试锁定（实例级优先，实施前核对 Amis 6.13 同名回调签名）（设计 §6.1～§6.2）。
+- [ ] 请求拦截器在现有 `requestAdaptor` 之后、`reportDiagnostic` 之前按序执行并作用于**请求数据拷贝**：拦截器改写后统一重建规范化 URL/query（GET 场景下同名参数不重复拼接、密文值正确覆盖到最终 `api.url`）；绝不回写 `ctx.data` / Form `store.data`（重试自动用最新原文重新执行）（设计 §6.3）。
+- [ ] 响应拦截器按设计 §11 拍板的 stage 位置（原始报文 vs 解析后数据）接入 `fetchAndFinalize` 且失败/迟到 `skipped` 时不误改写；拦截器抛错走统一请求失败处理且不重复弹提示。
+- [ ] 按钮 `countDown` 支持字符串模板插值（`filterTpl` 后转有限正数，非正回 0，`Action.vue` 传入当前 `data`），纯数字行为不变（设计 §7.1）。
+- [ ] `debug-sanitize.ts` 新增 `registerSensitiveDebugKeys(keys): () => void`（返回注销函数）并纳入默认通用 PII 键（手机号/证件号/银行卡等）；`env.onDiagnostic` 与 `console.debug` 默认是否切为脱敏副本按定稿默认脱敏 + `env.rawDiagnosticDetail === true` 开关实现（若拍板默认脱敏，提供 `env.rawDiagnosticDetail === true` 显式开关并同步更新 `debug.md` 原契约说明）（设计 §7.2）。
+
+- [ ] 通用 `App` 支持 `pages[].bare`（或等价参数命名，默认 `false`）无壳路由属性：默认 `false` 时 App DOM/布局保持原样；命中 `bare: true` 路由时 App 只渲染该页 Schema、不渲染后台侧栏/顶栏/面包屑壳，路由位置与守卫仍由 App 单一持有（支持登录页、回调页等无壳场景）；补渲染与路由测试，同步 `app` 目录描述与 `app.md`（设计 §11 补充定稿）。
+
+#### 9.5.3 纯密码算法积木与通用性硬验收门禁
+- [ ] 按设计 §11 拍板建立独立纯函数包 `@maxid-open/vamis-crypto`（`packages/vamis-crypto`）：零 Vue、零 `vamis-core` 运行时依赖；同步在 `package-boundary.test.ts` 登记允许依赖白名单，不进 `vamis-core` `dependencies` 与根入口导出（设计 §8.1）。
+- [ ] 实现纯函数算法积木（无任何 URL/字段/业务参数、不发网络、不读写 storage、不缓存密钥）：`sm2Encrypt`/`sm2Decrypt`（`cipherMode: 'C1C3C2'|'C1C2C3'`、`04` 前缀与 hex/base64 编码可配）、`sm3Digest`/`sm3Hmac`、`sm4Encrypt`/`sm4Decrypt`（CBC/ECB、PKCS7、key/IV 编码与输出编码可配）、安全随机数生成；按需附 WebCrypto 原生 RSA-OAEP/AES-GCM 封装（设计 §8.2）。
+- [ ] 标准向量与兼容性测试全过：GM/T SM3/SM4 公开标准测试向量精确匹配；SM2 在 C1C3C2 与 C1C2C3 下分别往返解密成功、错误模式配置互解失败（模拟不同 Java 对端默认参数）；同明文两次加密密文不同但均可解密（设计 §8.3）。
+- [ ] 通用 `slider-verify` 值表单项（`isFormItem: true`）落地：`challengeApi`/`verifyApi` 均走 `requestApi`（不裸 fetch），`valueField` 点路径提取 value（未声明且非字符串响应时不瞎猜并报配置诊断）、`challengeParamMapping` 映射提交参数、scoped `reload` 重置拉新挑战、键盘可达与非纯颜色状态提示；皮肤全 token 无 `<style>`；第三方 SDK 仅由宿主自定义组件注册接入，Vamis 包不内置厂商脚本（设计 §7.3）。
+- [ ] **§9.1 双异构业务黑盒替换测试通过**：场景 A（多步骤外部身份核验流：自定义成功码与票据字段、条件分支短信/直接两段换证、失败步后续 API 0 调用断言、白名单目标跳转）与场景 B（完全不同领域的多步骤业务单据审批链：高风险复核确认、锁单 token 串到下一步、非加密类业务计算 handler 签名）在同一未修改的通用内核源码上全部跑通，切换两场景内核源码 0 修改（设计 §9.1）。
+- [ ] **§9.2 源码静态与依赖守护测试通过**：通用动作引擎与 `utils/api.ts` 不含业务案例专属词；`vamis-core/package.json` 不含国密依赖；`invoke`/`sequence` 源码不含 `new Function`/`eval(`（设计 §9.2）。
+- [ ] 全量门禁通过：core / pro / sdk 全量测试与新增包测试 100% 通过，`typecheck` 符合基线门禁，`gen-renderer-defs --check`、`version:check`、`package-boundary`/`style-system`/`mock-brand` 通过；`docs/design/` 与 `website/src` 相关文档按已落地证据更新现状（不上调 Amis 百分比、不提前写成已支持）。
+
+### 9.6 `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语）——待设计评审任务
+
+> 状态：**已获用户批准纳入持久自动推进**（自动顺序**第 2 组**，硬前置 §9.5 全部完成后再开始）。全部勾选完成后再进入第 3 组（§9.4 文档站宣传页与全站示例）。
+
+#### 9.6.1 `vamis-pro` 源码收敛（具体订单业务与 Mock 外移）
+- [ ] `packages/vamis-pro/src/mock/order-center.ts` 移出 `src`：Mock 职责迁到文档站 `playground/src/mock/pro/`（与 §9.4 双通道分发协同）与测试专用夹具模块；`src/index.ts` **不再导出任何 Mock**。
+- [ ] 具体订单业务预设 `src/templates/order-center.ts` 与简易 `templates/orders.ts` 移出 `src`（示例配方 JSON 归文档站示例/夹具；确定性导出测试改用示例侧参数生成，符合 §11.1 定稿），`index.ts` 只保留通用布局、模式与预置模板组装导出。
+- [ ] 更新 `vamis-pro` 与 `vamis-sdk` 中引用上述旧导出的测试（`pro.test.ts`、`order-center.test.ts`、`order-write.test.ts`、`pro-order-ui.test.ts`、`pro-order-center-ui.test.ts`、`pro-order-center-write-ui.test.ts`、`acl-01-cache-ui.test.ts` 等）的 import 来源到新的示例/夹具位置，测试覆盖范围与断言强度不削弱。
+- [ ] `package-boundary.test.ts` 全过（`vamis-pro/src` 仍纯类型依赖 core、无 Vue/CSS/网络副作用），已入库 JSON 夹具与「脱离 Pro 包纯运行端重挂只读+审核」测试（`pro-order-center-runtime-only.test.ts`）保持全绿。
+
+#### 9.6.2 通用预置 Schema 模板与纯函数参数填充器
+- [ ] 多套统一外观登录骨架模板（居中卡片 / 左右分栏 / 全屏背景）：外观差异只在外层布局容器与样式 class，内部共用同一「认证方式面板区」子树参数（支持传入单面板 Schema 或模板内置面板组合参数），深浅色与 token 主题一致可读。
+- [ ] 通用账号密码与短信登录面板参数化模板：接口 URL、`api.data` 字段名映射、字段 label 词包、协议勾选开关、短信发码按钮 URL 与动态 `countDown` 变量名全部来自参数；模板常量不含 `/passport`、`ckey`、`enable` 等特定后端接口或字段名。
+- [ ] 通用多步骤状态面板骨架模板：以外层容器内存 `data` 状态键名（键名本身也可参数化）+ 子面板插槽/`visibleOn` 条件组合，作为承载 2FA 二次验证、首次改初始密码、补充确认等步骤的通用载体；同时提供可选的「改密成功登出重登」动作序列参数化片段（登出 URL 与登录跳转 URL 由参数传入）。
+- [ ] 社交/SSO 跳转按钮片段模板：接收 `{ label, icon?, url }` 数组参数生成标准按钮/`url` 跳转动作节点列表（无硬编码厂商域名、无 iframe 嵌套外部授权页）；Profile 资料/修改密码模板与 403/404/500/结果模板齐备。
+- [ ] 所有模板导出为纯函数组装接口（纯计算、相同参数输出语义一致 JSON、深拷贝不共享可变引用、无函数/脚本/随机 ID）；模板可 `JSON.stringify` → `JSON.parse` 后脱离 `@maxid-open/vamis-pro` 在 `VamisRoot` 与 `vamis.embed` 直接挂载运行。
+
+#### 9.6.3 模板级集成验收（以消费方示例验证通用性）
+- [ ] 用至少两套协议字段/成功码/步骤数均不同的模拟后端（含一套参考 `frontend-passport` 多 API 风格与一套异构风格，配置与 Mock 分别放在测试/文档站侧）驱动同一批参数化模板，双入口（`VamisRoot`/`vamis.embed`）跑通：预检 → 分支短信或直接进入 → 首次改密 → 改密后登出重登 / 2FA 面板切换 / 多端确认分支（按模板参数开启的子集逐项验证）。
+- [ ] 密码敏感保护集成验收：分别接入 RSA 与国密 SM2 纯算法 handler（或请求拦截器方式），验证请求发出为后端可解密的密文、重试与修改输入后总是加密最新原文不重复二次加密、调试日志/诊断回调无明文泄露（按 §9.5 拍板的脱敏口径）。
+- [ ] 新预置模板与文档站 §9.4 `/pro` 宣传页、`/pro/demo` 全站示例衔接时，宣传文案严格按已落地清单标注「已支持/规划中」；最终门禁全过并在同一提交内回写本 plan 对应 checklist、`CONTEXT.md` 与 Pro 规范 §5.3 状态。
+
+---
 ## 10. 执行记录区（每刀收口时追加一行摘要，checklist 本体仍在对应小节勾选）
 
 | 日期 | 切片 | 结果 | 实测门禁 | 证据/备注 |

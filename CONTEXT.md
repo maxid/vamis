@@ -927,7 +927,7 @@ flowchart LR
 
 ## 后续计划
 
-- **vamis-pro 定位收敛与登录体系扩展（方向评估中，须用户确认方案后实施）**：组件复核还原已完成；拟将 `vamis-pro` 收敛为预置 Schema 模板库（订单中心与 Mock 移出 `src` 至示例/夹具，补 `App` 无壳路由/权限守卫/`initApi` 等通用能力），并规划社交账号登录、OAuth2 等单点登录、手机号登录、两阶段认证与滑动验证码的统一 Schema 方案。Pro-02～04 仍须另行确认。
+- **通用动作流/密码算法扩展、认证模板与文档站 PRO 示例（已定稿批准，持久自动推进中）**：[通用动作流与数据变换扩展设计规范](docs/superpowers/specs/2026-12-26-vamis-generic-flow-and-crypto-design.md) 已按推荐方案定稿（§11 八项已拍板），与 [Pro 规范](docs/superpowers/specs/2026-12-26-vamis-pro-design.md) §5.3 及[执行计划](docs/superpowers/plans/2026-12-26-vamis-pro-execution-plan.md) §9.5～§9.6、§9.4 已本地提交 `dev`；自动推进严格按 §9.5（含通用 `App` `bare`）→ §9.6（订单与 Mock 外移 + 认证模板）→ §9.4（文档站 `/pro` 宣传页与 `/pro/demo` 全站示例，Mock 在 `playground/src/mock/pro`）顺序执行，§9.1～§9.3 与公网 npm 发布不在自动范围。
 - **文档维护**：Editor 对齐清单仍有后续事项，待收口并有现行设计接替后再按[归档约定](docs/expired/README.md#归档约定)迁移。
 - **组件契约执行（B-L01）**：G4 已完成，标准根 `pnpm test` **3362/3362**、Chromium **17/17**、八项 Checklist 与三个 canonical 单元全部通过，B-* 批次已放行。下一刀按[执行计划](docs/superpowers/plans/2026-12-26-vamis-component-contract-execution-plan.md)推进 **B-L01 基础容器与盒布局**（8 个 canonical 单元），逐行为 TDD，复用现有契约解析、样式与 i18n 基座，按单元验收并执行批次根门禁。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。
