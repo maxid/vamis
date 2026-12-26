@@ -22,7 +22,7 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 8. **单一导航所有者与两种交付方式（Pro §2.2 目标，嵌入路由隔离未闭环）**：
    - **独立运行**：交付 `app.pages` + 业务词包，由 `VamisRoot` 或 `vamis.embed` 挂载；App 管理 `#/…` 并生成菜单/面包屑/正文，宿主提供 `env`、资源绑定与身份上下文，**不再挂第二个路由器**；一个浏览器窗口只允许一个实例写全局 hash。
    - **已有 Vue 后台**：宿主路由器拥有 URL、登录、菜单、页签与离开确认；消费 `compileResourcePage` 单页结果或把 `app.pages` 页面挂到宿主路由出口，不用隐藏 App 菜单假装嵌入。预览与同屏多实例默认用不写浏览器历史的内存导航。
-   - **现状缺口（已核代码）**：`env.parseLocation: false` 当前只控制 `VamisRoot.vue` 是否把 `location.search` 合入根数据域（`VamisRoot.vue` `parseLocation === false ? {} : parseSearch()`），**`App.vue` 并不读取 `parseLocation`**，`readLocation` / `setRouteHash` 仍直接读写全局 `window.location.hash`。因此在 App 支持宿主位置上下文与「不读写全局地址」模式（§4.4 位置契约）落地前，嵌入 Vue 后台仅靠 `env.parseLocation: false` **不能**阻止 App 改写全局地址；Pro/AI 生成器在嵌入模式下未确认宿主路由适配前必须拒绝启用依赖全局路由的功能（Pro-01a）。
+   - **现状缺口（已核代码）**：`env.parseLocation: false` 当前只控制 `VamisRoot.vue` 是否把 `location.search` 合入根数据域（`VamisRoot.vue` `parseLocation === false ? {} : parseSearch()`），**`App.vue` 并不读取 `parseLocation`**，`readLocation` / `setRouteHash` 仍直接读写全局 `window.location.hash`。因此在 App 支持宿主位置上下文与「不读写全局地址」模式（§4.4 位置契约）落地前，嵌入 Vue 后台仅靠 `env.parseLocation: false` **不能**阻止 App 改写全局地址；Pro/AI 生成器在嵌入模式下未确认宿主路由适配前必须拒绝启用依赖全局路由的功能（Pro-01a）。Amis 对应的现成位置抽象（`env.isCurrentUrl` / `env.updateLocation` / `env.watchRouteChange` / 注入 `location`）已核对见 §3.1。
 9. **位置与查询分域（Pro §4.4 目标，`params`/`query` 分离未接）**：现状 `App.vue` `readLocation` / `setRouteHash` / `navigateRoute` 都用 `.split('?')[0]` 丢掉 `?` 后查询，只向页面注入路径 `:param`（`params`）。目标「已提交位置」包含稳定路由 ID、实际路径、已解码 `params`、按页面声明解析的白名单 `query` 与历史条目标识；独立模式从 `#/orders?status=pending&page=2` 取查询，外层 `?lang=en` 归宿主、不并入订单筛选；`params` 与 `query` 分域，`query` 不能覆盖主键、身份、权限或请求地址，不把草稿/敏感值写入地址。列表只同步白名单 `page`、`perPage` 与声明筛选项：非法页码回退 1、每页条数限于声明选项、首次先还原再请求、筛选变化回第 1 页并 `replace`、进详情 `push`、返回恢复筛选/页码/滚动，多列表按稳定列表 ID 分区。接入前必须禁用内层 CRUD 自写 `syncLocation` 与内层 Tabs 的 `hash`（见 [CRUD](../display/crud.md)、[Tabs](../layout/tabs.md)）。
 10. **离开确认与导航提交（Pro §4.4 目标，未接）**：现状 `createDefaultEnv` 的 `blockRouting` 包装只拦非新窗口的 `env.jumpTo`，**不拦 `env.updateLocation`**（`types.ts` 注释提及 `updateLocation` 与实现不符，属已知注释/实现差异）；且 `env.updateLocation` 返回 `void` 并同步 `pushState`/`replaceState`，`App.setRouteHash` 调用后**立即**设置本地 `loc.value`，不等待确认。目标顺序为：解析目标 → 检查访问权 → 收集脏表单/页签阻塞项并合并一次确认 → 允许后才提交历史与本地位置、高亮和目标请求；取消则 URL、当前页、焦点、草稿与请求次数均不变。确认期间只允许一个在途导航；处理 `popstate`/`hashchange` 按历史条目标识去重，取消后恢复上一条已提交位置且不新增历史或重复确认；整页卸载用原生 `beforeunload`，卸载注销订阅/阻塞器；强制登出/权限撤销优先于草稿提示（`NAV-02`）。
 11. **缓存隔离、实例键与竞态（Pro §4.5 目标，未接）**：现状 `App.vue` `schemaStore` 以 `route.path`（模板路径）为键、按未展开 `schemaApi` 序列化判断是否复用，实例键为路由键 + Schema 版本——不同路由来回切换会重建，同一 `/orders/:id` 从 `1` 切到 `2` 可能沿用旧实例/远程 Schema。目标：
@@ -63,6 +63,17 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 | init / reload / setValue | 事件动作 | 已接；`reload` 重拉顶层菜单 `api`（不刷新当前页 Schema / 列表）；scope 注册 + defineExpose |
 | 位置 `params`/`query` 分域与离开守卫 | 企业导航目标 | **Pro-01a 未接**：现状丢 `?` 后查询、`updateLocation` 后立即改本地 `loc`；目标见 §1 第 9–10 条与 `NAV-01`/`NAV-02` |
 | 缓存分区与 Schema 实例键 | 多页/多实例缓存目标 | **Pro-01a 未接**：`schemaStore` 按 `route.path` 键与未展开 `schemaApi` 复用；目标见 §1 第 11 条与 `NAV-03`/`ACL-01` |
+
+### 3.1 Amis 6.13.0 源码核对（`../amis` commit `43a33ee06`）与差异归属
+
+以下均已对照 Amis 源码/文档原文，用来区分「Vamis 未对齐」「Pro 刻意增强」与「宿主接入协议」，避免把 Pro 的目标约束误当成 Amis 现有行为：
+
+- **`isDefaultPage` 与 404**：Amis 确认是**路由未命中时的回退/404 页**（`packages/amis-core/src/store/app.ts:241-247`：无 `isCurrentUrl` 命中时才找首个 `isDefaultPage` 页，仍无则 `activePage = null`；`packages/amis/src/renderers/App.tsx:539-542` 在 `!store.activePage` 时渲染 `<NotFound>页面不存在</NotFound>`；官方文档 `docs/zh-CN/components/app.md:70` 明确「当你需要自定义 404 页面的时候有用…只有第一个才会有用」）。Vamis 的 `appNotFoundPage` / `appDefaultPage` 与该语义一致，Pro `createAdminApp`「首个普通页作首页、`isDefaultPage` 仅作 404」也与 Amis 一致。
+- **位置读取、匹配、监听与写入（Amis 现成的宿主抽象）**：Amis `App` **不在组件内部直接读写 `window.location.hash`**：匹配走 **`env.isCurrentUrl(item.path, item)`**（`store/app.ts:225`，宿主 env 实现可返回 `boolean | { params }`；默认实现 `packages/amis-core/src/factory.tsx:516-538` 用 `window.location.pathname`/`search` 匹配，不含 hash 路由逻辑，hash 支持靠宿主 env 覆盖）；路由变化监听走 **`env.watchRouteChange`**（`App.tsx:198-206`）与注入的 **`props.location`**（`App.tsx:230-236`；`packages/amis-core/src/Root.tsx:23,119` 的 `RootRenderProps.location` 沿渲染树传入）；跳转走 `env.jumpTo` / 宿主 `updateLocation`。`pageData` 只注入 `{ params: activePage?.params || {} }`（`store/app.ts:64-68`）。
+  - **对 Pro 嵌入决策的含义**：Amis 在嵌入时隔离宿主路由靠的就是覆盖 `env.isCurrentUrl` / `env.updateLocation` / `env.watchRouteChange` 并传入 `location`，**而不是 `parseLocation`**。Vamis `App.vue` 目前没有调用 `env.isCurrentUrl`/`env.watchRouteChange`（自写 `appMatchRoute` + `window.location.hash`），因此 Pro 嵌入落地的首选路径是**让 Vamis `App` 接回这些 Amis 式 `env` 位置接口（或把 Pro §4.4 位置契约适配到它们）**，而不是改 `env.parseLocation` 的既有语义。`app.md` §1 第 8 条的缺口判断不变。
+- **同路由 `:param` 切换与实例复用**：Amis `setActivePage`（`store/app.ts:150-159`）在 **`activePage.id` 相同时直接 return，仅在传入 `params` 时更新 `activePage.params`**；页面渲染 key 为 `` `${store.activePage?.id}-${store.schemaKey}` ``（`App.tsx:533`），`schemaKey` 只在 `page.schema` 赋值或 `fetchSchema` 成功时刷新为时间戳（`store/app.ts:202`、`packages/amis-core/src/store/service.ts:474`）。**即 `/orders/:id` 从 `1` 切到 `2` 且路由项 id 相同时，Amis 默认也不重挂页面、不因参数变化自动重拉 `schemaApi`**。
+  - 因此 Pro 要求的「`/orders/1` 与 `/orders/2` 独立详情实例/页签、按参数隔离缓存 Schema」是**面向后台并行详情页的显式增强策略**，需声明哪些参数参与实例与 Schema 身份，不能宣称 Amis 原生如此；`NAV-03`（延迟第一个远程 Schema 响应、最终只见订单 2）落地时也须保证参数变化确实触发新请求并按请求序号丢弃迟到响应（若沿用同 `apiKey` 不重拉，该场景不会产生第二次请求）。
+- **`reload` 与 `document.title`**：Amis `App.reload`（`App.tsx:244-289`）同样只在 `isEffectiveApi(api)` 时重拉顶层 `api`（`fetchInitData` → `setPages` → `updateActivePage`），**无 `api` 时不重拉当前页 `schemaApi`**；所以 Pro「不改已有 `reload` 含义、区分刷新菜单/重取当前 Schema/重载业务数据」与 Amis 兼容。Amis `setActivePage` 会写 `document.title = page.label`（`store/app.ts:196-198`），而 Vamis `App.vue` 当前不写 `document.title`——Pro「嵌入页不改宿主标题」在 Vamis 现状天然满足，后续若补 title 同步须只在非嵌入模式启用。
 
 ## 4. 架构
 
@@ -106,7 +117,7 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 
 - [ ] `NAV-01`：从 `/index.html?lang=en#/orders?status=pending&page=2` 打开，首个列表请求携带正确筛选 `status` 与 `page=2` 且只发一次；进详情返回后列表恢复第 2 页；外层 `lang` 不变且不进入列表请求。宿主路由版本执行相同流程，嵌入实例不另写 hash。组合内内层 CRUD `syncLocation` 与 Tabs `hash` 已关闭。
 - [ ] `NAV-02`：编辑未保存时分别点菜单、面包屑、同窗外链与浏览器后退——取消保持草稿且目标请求为零，确认只切换一次；连续点击、重定向、`popstate` 与 `hashchange` 同时触发不重复确认；真实浏览器验证撤销回退后仍可继续前进/后退；强制登出/撤权不被草稿取消拦截。
-- [ ] `NAV-03`：从 `/orders/1` 快速跳到 `/orders/2`（延迟第一个远程 Schema 响应），最终只见订单 2；刷新当前 Schema 请求次数 +1 而菜单请求不变；仅翻页不重新请求 Schema；含参数祖先面包屑链接不含字面量 `:id`；不同页同名 `$ref` 不串用（前置见 [Definitions](../../types/definitions.md)）。
+- [ ] `NAV-03`：从 `/orders/1` 快速跳到 `/orders/2`（延迟第一个远程 Schema 响应），最终只见订单 2；刷新当前 Schema 请求次数 +1 而菜单请求不变；仅翻页不重新请求 Schema；含参数祖先面包屑链接不含字面量 `:id`；不同页同名 `$ref` 不串用（前置见 [Definitions](../../types/definitions.md)）。落地注意（§3.1 已核 Amis）：Amis 默认同 `activePage.id` 不重挂也不因 `params` 变化重拉 `schemaApi`，因此实现前须先明确「哪些 `params` 参与远程 Schema 身份/实例身份」，保证参数变化确实发起新请求（不为内联 `schema` 页多刷），再按请求序号丢弃迟到响应；「刷新当前 Schema」走独立动作意图、不复用 `App.reload`。
 - [ ] 嵌入路由隔离：宿主传入路由上下文后，`App` 不读写全局 `window.location.hash`、不调用全局 `updateLocation`（不能仅靠当前只管 query 合并的 `env.parseLocation: false`）；预览/同屏多实例内存导航互不影响。
 - [ ] 缓存身份隔离与失效（`ACL-01` 前置）：切换用户/租户或撤权后请求相同 URL 不复用前一身份响应；登出/撤权先使在途旧请求失效再清空缓存与草稿；迟到响应与迟到错误提示不回写新页面；未启用未隔离的数字 `cache`。
 
