@@ -56,6 +56,8 @@ pnpm typecheck    # 根 tsconfig.json 全仓 vue-tsc --noEmit（包、测试、p
 pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 ../amis）
 pnpm preview:size # 文档移动预览首屏静态载荷预算门禁（pnpm build 末尾自动跑）
 pnpm registry:gen # 改 register.ts / extras/*.ts 后同步按需注册生成文件（pnpm test 校验）
+pnpm contract:plan # 重算 155 项组件契约审计并生成执行计划，保留 Checklist 与验收记录
+pnpm contract:plan:check # 校验计划完整性、Checklist/状态一致性及已迁契约漂移
 ```
 
 对照源码：默认 `../amis`（6.13.0）。怎么查文档 / 样式 / 核心 / 组件见 `.cursor/rules/amis-lookup.mdc`。组件进度见 [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)。
@@ -66,6 +68,7 @@ pnpm registry:gen # 改 register.ts / extras/*.ts 后同步按需注册生成文
 - 包分工对齐 Amis 三层（core / ui / 渲染器）：`@maxid-open/vamis-ui` 不依赖 `@maxid-open/vamis-core`；渲染器默认皮肤和 chrome 图标归 `@maxid-open/vamis-ui`，读 schema / env 的子件留在 `packages/vamis`。渲染器不带 `<style>`。规则：`.cursor/rules/packages.mdc`，`pnpm test` 里的 `package-boundary.test.ts` 守着。
 - 渲染器只消费 `schema` / `data` / `env`；禁止组件内直接 `fetch`。
 - 状态用 Pinia hub，不引入 MST。
+- **i18n 统一标准（含设计器）**：core 运行时、组件契约与 editor 外壳/共享控件/嵌套 SchemaRenderer 共用 core 注册与回退（`registerLocalePack` / `makeTranslator`，`extendLocale(..., false)` 保留宿主覆盖）。公共外壳/公共控件文案用稳定 `Editor.*` 键归 editor 词包（`registerEditorLocales`），组件能力与运行时文案键归组件契约/运行时词包；业务 Schema 值、业务 `label`/`title`、事件名/属性名/选项 `value` 不翻译。所有新设计器代码必须使用统一机制（`useEditorTranslate` / `EditorTranslateKey` / 继承 `env.translate`），禁止私有翻译器、初始化中文 env 覆盖宿主环境或新增硬编码界面文案；展示副本与业务 Schema、稳定 ID 分离（细则主规格 §8.4）。
 - 嵌入必须两条入口：Vue `VamisRoot` 和 JS SDK `vamis.embed`。SDK 不另做渲染器，不搬 `amisRequire`。 `pnpm --filter @maxid-open/vamis-sdk build` 打 `sdk.js`。
 - 对照是**批次档**，不是每刀必跑：`compare-cases.js` 是 `/sdk/compare.html` 的生成运行资产，不进 git。该 type 告一段落、冲 80%、或改了探针能扫到的静态 schema / 全局 token 才 `pnpm sdk:build` + `pnpm compare --page <type>`；窄屏再 `--mobile`。单刀交互 / 盒模型以双站验图为准。规则：`.cursor/rules/compare.mdc`。
 - 组件同步按复杂度串行分批：轻 2–3、中 2、重（`action` 行为枢纽、`table` / `table2` / `crud` / `form` / `chart`）1 个切片。对照跟 type 告一段落 / 冲 80%，不要每刀对照。口径见 `.cursor/rules/component.mdc`「串行分批」。依赖顺序按解锁分 U + 综合分，见组件 TODO「依赖与优先级」。

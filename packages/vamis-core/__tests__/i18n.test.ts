@@ -6,6 +6,7 @@ import {
   makeTranslator,
   normalizeLocale,
   registerLocale,
+  registerLocalePack,
   removeLocaleData,
   setDefaultLocale,
 } from '../src/locale'
@@ -61,6 +62,38 @@ describe('locale registry', () => {
     setDefaultLocale('en')
     expect(makeTranslator('ja-JP')('Form.title')).toBe('Form')
     setDefaultLocale(previous)
+  })
+})
+
+describe('registerLocalePack', () => {
+  it('deduplicates by pack identity and normalized locale while preserving host presets and later overrides', () => {
+    const keys = ['LocalePack.test.preset', 'LocalePack.test.greet', 'LocalePack.test.extra']
+    try {
+      extendLocale('en-US', { 'LocalePack.test.preset': 'Host preset EN' })
+      const pack = {
+        zh_CN: { 'LocalePack.test.preset': '内置中文预设' },
+        en: {
+          'LocalePack.test.preset': 'Pack preset EN',
+          'LocalePack.test.greet': 'Hello {{name}}',
+        },
+      }
+      registerLocalePack(pack)
+      expect(makeTranslator('zh-CN')('LocalePack.test.preset')).toBe('内置中文预设')
+      expect(makeTranslator('en-US')('LocalePack.test.preset')).toBe('Host preset EN')
+      expect(makeTranslator('en-US')('LocalePack.test.greet', { name: 'Ada' })).toBe('Hello Ada')
+
+      extendLocale('en-US', { 'LocalePack.test.greet': 'Host later {{name}}' })
+      removeLocaleData('en-US', 'LocalePack.test.extra')
+      registerLocalePack(pack)
+      expect(makeTranslator('en-US')('LocalePack.test.greet', { name: 'Bo' })).toBe('Host later Bo')
+
+      const otherPack = { 'en-US': { 'LocalePack.test.extra': 'Extra from other pack' } }
+      registerLocalePack(otherPack)
+      expect(makeTranslator('en-US')('LocalePack.test.extra')).toBe('Extra from other pack')
+    } finally {
+      removeLocaleData('zh-CN', keys)
+      removeLocaleData('en-US', keys)
+    }
   })
 })
 

@@ -37,6 +37,26 @@ export function extendLocale(name: string, config: LocaleConfig, cover = true): 
     : { ...config, ...(locales[locale] || {}) }
 }
 
+export type LocalePack = Record<string, LocaleConfig>
+
+const registeredLocalePacks = new WeakMap<LocalePack, Set<string>>()
+
+export function registerLocalePack(pack: LocalePack): void {
+  if (!pack || typeof pack !== 'object') return
+  let registeredLocales = registeredLocalePacks.get(pack)
+  if (!registeredLocales) {
+    registeredLocales = new Set<string>()
+    registeredLocalePacks.set(pack, registeredLocales)
+  }
+  for (const [name, messages] of Object.entries(pack)) {
+    if (!messages || typeof messages !== 'object') continue
+    const locale = normalizeLocale(name)
+    if (registeredLocales.has(locale)) continue
+    extendLocale(locale, messages, false)
+    registeredLocales.add(locale)
+  }
+}
+
 export function removeLocaleData(name: string, key: string[] | string): void {
   if (Array.isArray(key)) {
     for (const item of key) removeLocaleData(name, item)

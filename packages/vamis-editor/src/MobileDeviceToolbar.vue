@@ -2,11 +2,10 @@
 import { computed } from 'vue'
 import {
   SchemaRenderer,
-  createDefaultEnv,
   provideData,
-  provideEnv,
   provideValueHost,
 } from '@maxid-open/vamis-core'
+import { provideEditorPanelEnv } from './editor-i18n'
 import type { MobileDeviceViewState } from './mobile-device'
 import './mobile-device-control'
 
@@ -20,7 +19,7 @@ const emit = defineEmits<{
   action: [name: string]
 }>()
 
-provideEnv(createDefaultEnv({ parseLocation: false }))
+provideEditorPanelEnv()
 provideData(computed(() => ({ ...props.value })))
 provideValueHost({
   setValue(name, value) {

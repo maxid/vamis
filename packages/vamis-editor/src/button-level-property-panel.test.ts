@@ -29,8 +29,9 @@ async function flush() {
 }
 
 async function switchRightTab(el: HTMLElement, title: string) {
+  const candidates = title === '属性' ? ['属性', 'Properties'] : title === '外观' ? ['外观', 'Appearance'] : [title]
   const tabButton = Array.from(el.querySelectorAll<HTMLButtonElement>('.vamis-editor-right-panel button')).find(
-    (btn) => btn.classList.contains('border-b-2') && btn.textContent?.trim() === title,
+    (btn) => btn.classList.contains('border-b-2') && candidates.includes(btn.textContent?.trim() || ''),
   )
   expect(tabButton).toBeTruthy()
   tabButton!.click()

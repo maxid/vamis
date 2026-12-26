@@ -304,7 +304,7 @@ Action.event.data.nativeEvent
 
 - **组件能力文案**：`Action.property.label`（按钮文案 / Button text）、`Action.option.level.primary`、`Action.style.*`、`Action.event.*`、`Action.action.*`。翻译描述、选项标签、样式区域、`strongDesc` 和事件数据结构的标题，不翻译 `value`、选择器、属性路径或示例数据。旧的 `eventLabel` 等字段通过适配器解析，不要求宿主重写插件。
 - **组件运行时内置文案**：如 `Action.runtime.failed`（操作失败 / Action failed）。在实际通知、渲染或校验时调用当前 `env.translate`，只替代内置兜底；已有 `Error.message`、用户 `confirmText` 等保留来源语义。已有 core 公共键继续复用，不在每个组件复制一份。
-- **编辑器公共文案**：页签“属性 / 外观 / 事件”、通用分组、操作按钮和兼容性诊断归 `Editor.*`，不随每个组件重复打包。组件名、专有字段和专有动作描述由对应契约提供。此切片不承诺翻译整个 editor 外壳。
+- **编辑器公共文案**：页签“属性 / 外观 / 事件”、通用分组、操作按钮和兼容性诊断归 `Editor.*`，不随每个组件重复打包。组件名、专有字段和专有动作描述由对应契约提供。编辑器外壳、共享控件与嵌套 `SchemaRenderer` 与 core 运行时、组件契约遵循同一 i18n 标准，并按 §8.4 的 G3D-a/b/c 阶段明确收口。
 
 组件资源文件可分开导出运行时包和元数据包；`ACTION_EVENT_LOCALES` 作为兼容出口。新字段用明确的 `labelKey` / `descriptionKey`。旧插件字符串按原翻译器规则兼容，不对任意对象递归翻译所有 `title`，特别是 `default`、`examples`、参数模板及嵌套业务 Schema。
 
@@ -312,7 +312,7 @@ Action.event.data.nativeEvent
 
 - 契约和语言包导入本身不调用 `registerLocale`。
 - 编辑器解析该组件的面板或独立事件控件时，确保对应元数据资源已注册；独立 Vue / SDK / lazy 渲染器在组件首次使用内置文案前显式准备运行时资源（如组件 `setup` 中调用同一注册辅助）。不能依靠先打开事件页或导入 editor。lazy 入口只随当前组件加载运行时资源，不能引入全量面板语言包。
-- 两条路径都用 `extendLocale(name, pack, false)` 保留宿主预置值。按资源包身份和规范化 locale 去重，不再使用全局单个 `actionLocalesRegistered` 布尔值。注册与翻译分开，去重的是资源，不是某个实例的翻译结果。不同组件不能用同一键注册不同默认值。
+- 两条路径都委托 core 通用 `registerLocalePack`（内部按资源包身份和规范化 locale 去重并调用 `extendLocale(name, pack, false)`）保留宿主预置值，不再各自维护平行 `WeakMap` 去重器或全局单个布尔标志。注册与翻译分开，去重的是资源，不是某个实例的翻译结果。不同组件不能用同一键注册不同默认值。
 - 宿主后续 `registerLocale` / `extendLocale` 可以覆盖内建值。
 - 缺少翻译时沿用 core 回退链；普通中文字符串未注册为 key 时原样显示。
 - Editor 按 `vamisEnv.locale ?? amisEnv.locale ?? getDefaultLocale()` 选择语言，由 core 归一化。显式传入的宿主 `translate` 优先（同名按 vamisEnv 优先），否则由当前 locale 创建翻译器。独立控件尊重注入的 env；`VamisEditor` 需要将同一实例的选择传给面板和画布，不能只给事件页 `makeTranslator` 或把初始化时的默认中文函数当成显式覆盖。宿主自定义翻译器自行负责未命中回退。
@@ -326,6 +326,24 @@ Action.event.data.nativeEvent
 - `eventName`、`actionType` 和 `onEvent` 键。
 - 业务 Schema 值、事件 payload 和接口数据。这里约束的是**契约翻译器**；业务主动配置的 `locale` 覆盖和 `replaceText` 仍由 core 在渲染副本上按原顺序处理，编辑器保留作者态原文。
 - 用户输入的自定义普通字符串。
+
+### 8.4 全局统一 i18n 标准与设计器分阶段收口（G3D）
+
+**统一标准**：core 运行时、组件契约（能力元数据与运行时提示）以及 `vamis-editor` 外壳 / 共享控件 / 嵌套 `SchemaRenderer` 遵循同一套 i18n 标准，设计器不是独立翻译体系：
+
+1. **稳定 key 与归属**：组件能力与运行时键归组件同置 `*.locale.ts`；编辑器公共界面文案（左面板标题、右栏页签、公共分组、公共按钮与提示）归 editor 公共词包 `Editor.*`，不进组件默认词包。
+2. **core 注册与回退**：所有公共词包通过 core `registerLocalePack`（按资源包对象身份 + `normalizeLocale` 去重，`extendLocale(..., false)`）注册，翻译回退沿用 core `makeTranslator` 链（当前 locale → 默认 locale → `zh-CN` → key）。`registerComponentRuntimeLocales`、`registerComponentContractLocales`、`registerEditorLocales` 均委托同一 core API。`@maxid-open/vamis/contracts` 纯入口保持导入零注册副作用。
+3. **宿主优先**：显式宿主翻译器 `vamisEnv.translate ?? amisEnv.translate` 优先；宿主预置 `registerLocale`/`extendLocale` 不被内建注册覆盖，宿主后续 `registerLocale`/`extendLocale`（默认 `cover=true`）可覆盖内建值。
+4. **实例 locale 响应式**：`VamisEditor` 只创建一个 computed translator（`vamisEnv.locale ?? amisEnv.locale ?? getDefaultLocale()`），经统一注入 key `EditorTranslateKey` 与 `useEditorTranslate()` 提供（旧 `EditorEventTranslateKey` 保留为同一机制的兼容别名/出口）；`editorPanelEnv.translate` 转发该 computed 且 `locale` 响应式同步，不捕获初始化中文函数。独立/未注入场景 `useEditorTranslate` 回退注入的 `EnvKey.translate` / `EnvKey.locale`，再回退 core 默认。`SchemaControls` 等嵌套面板容器继承祖先 `EnvKey`，standalone 时才创建默认 env，不用默认中文 env 覆盖宿主 `fetcher`/`notify`/`translate`/`locale`。
+5. **展示副本与业务值/稳定 ID 分离**：`panelTabDescriptorsForBody` / `panelTabTitlesForBody` / `typeProps` / `fieldsForType` 保留中文旧 API 兼容；`VamisEditor` 在显示层按稳定 `__editorId` / tab id 映射 `Editor.*` 键生成展示副本（`panelTabDescriptorsForBody` 的中文标题不改动，无 `__editorId` 的外部旧布局回退 ID 与宿主自定义标题原样保留）。切语言只重算展示副本，不重建 Manager、不改 `rightTab` 稳定 ID、业务 Schema、选中、undo 栈与未提交草稿，不用 `setDefaultLocale` 切实例语言。
+6. **三条禁止**：禁止新增私有翻译器/平行语言包注册器；禁止用初始化默认中文 env 覆盖宿主环境；禁止硬编码新设计器界面文案。所有新设计器代码必须使用统一机制（`useEditorTranslate` / `EditorTranslateKey` / 继承 `env.translate` / `registerLocalePack`）。
+
+**G3D 分阶段收口（对应执行计划 36 批中的平台批 `G3D`，位于 G3 与 P-ACT 之间，P-ACT 与后续所有批前置它）：**
+
+- **G3D-a（统一基座 + 主壳公共页签）**：core `registerLocalePack` 与 vamis/editor 注册委托、`editor-i18n.ts`（`EDITOR_LOCALES`、`registerEditorLocales`、`EditorTranslateKey`/`EditorEventTranslateKey`、`useEditorTranslate`）、`VamisEditor` 唯一 computed translator 与响应式 `editorPanelEnv`、`EventEditorRenderer` 与 `ContractReadonlyPropertyControl` 复用 `useEditorTranslate`、`SchemaControls`（及同类 `MobileDeviceToolbar`/`EventSchemaForm`）继承祖先 env；主壳左面板标题（组件/视图结构/源码/全局变量）、右侧普通 `properties`/`appearance`/`events` 与 CRUD `general`/`api`/`other` 页签显示、预览/编辑及安全可映射的公共组（`basic`/`state`/`validation`/`other-properties`）展示副本。
+- **G3D-b（公共控件收口）**：共享弹窗（动作/API/源码/上下文/向导弹窗的标题与确认取消）、通知、主题/样式构建器公共控件（ThemeColor/BoxModel/Shadow/Font 等）、事件公共控件与 `dataSchema` 变量提示、API 配置与 remark 提示开关等公共控件文案；G3D-a 未覆盖的其他公共外壳文案也在此收口。
+- **G3D-c（存量守卫与全工作区验收）**：设计器硬编码中文、私有 translator、默认中文 env 覆盖的存量守卫（只减不增）与并排双实例不同 locale 的全工作区（外壳 + 公共控件 + 已迁契约面板 + 画布）验收。
+- **组件专有边界**：组件专有 legacy 面板字段与专有描述仍在各 CCP 批按契约迁移，G3D 不一把全翻，也不因 G3D-a 子切片交付而宣称 G3D 整批或整个设计器已全量双语；`G3D` 批次 Checklist 在 a/b/c 三阶段完成前不预勾。
 
 ## 9. 新增能力时如何同步
 
@@ -542,7 +560,7 @@ CC-04b 的保真与未知控件只读切片已在 `dev` 工作区验证：
 仍未完成：
 
 - Button 剩余复杂属性（CC-04b 后续）与全量样式契约中的 `iconClassName` 区域、图标选择器等仍未迁移，归 P-ACT（CC-05 通用框架与 `className` pilot 已完成）；§12.1 第 4 项已由 G3 通用运行时机制与 `Action.runtime.failed` 平台载体完成部分收口，全量组件文案同实例响应式更新仍未收口。显式 `contract-property` 引用若指向不支持属性，目前仍按诊断跳过，尚未改为原位只读；非顶层路径仍不自动收集。
-- 通用运行时语言资源注册/解析机制（`component-runtime-locale.ts`）与 `Action.vue` 两处非 `Error` 兜底 i18n 已交付并验证独立 Vue / SDK（含 dist 浏览器）/ lazy / 双实例 / `VamisEditor` 同实例切换（CC-04c 平台部分）；Button 其余内置运行时文案未逐项审计，`Editor.*` 外壳与字段级全量语言包未做，`typeProps`/`fieldsForType` 标签仍是中文兼容快照。CC-04a 的标题切换验证采用同一生产面板模型替换展示 title 并触发面板重建，未承诺仅调用 `extendLocale` 即自动重算全部面板。
+- 通用运行时语言资源注册/解析机制（`component-runtime-locale.ts`）与 `Action.vue` 两处非 `Error` 兜底 i18n 已交付并验证独立 Vue / SDK（含 dist 浏览器）/ lazy / 双实例 / `VamisEditor` 同实例切换（CC-04c 平台部分）；Button 其余内置运行时文案未逐项审计，`Editor.*` 外壳与公共控件按 §8.4 的 G3D-a/b/c 分阶段收口（G3D-a 交付统一基座与主壳首个切片，G3D-b/c 与其余组件专有 legacy 面板文案未收口），`typeProps`/`fieldsForType` 标签保持中文兼容快照。CC-04a 的标题切换验证采用同一生产面板模型替换展示 title 并触发面板重建，未承诺仅调用 `extendLocale` 即自动重算全部面板。
 - 非公共分组的 `__editorId` 由创建时标题与语义键哈希生成并固定（公共组为固定 `basic`/`state`/`validation`）；多份不同契约条目占用同一静态 type/alias 键已由查询显式拒绝（返回 `unsupported`）并由 G3 `--check` 漂移守卫阻断。无 Manager 的 `eventsForType` 在不支持协议时返回 `[]`，纯解析 `resolveEditorEvents` 返回 `diagnostics`，未另设无 Manager 诊断收集器。
 - `input-text`/`form`/`crud`/`crud2`/`page` 事件仍使用 editor 内清单和普通中文 label（其他组件事件迁移属 CC-06）。
 - `dataSchema` 已可本地化，但事件 UI 尚未消费它做变量提示。

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import { makeTranslator, type SchemaObject } from '@maxid-open/vamis-core'
+import type { SchemaObject } from '@maxid-open/vamis-core'
 import { Button } from '@maxid-open/vamis-ui'
-import { EditorEventTranslateKey } from './event-locale'
+import { useEditorTranslate } from './editor-i18n'
 import { EditorManagerKey } from './manager'
 import {
   EDITOR_CONTRACT_READONLY_HINT_KEY,
@@ -15,9 +15,8 @@ defineProps<{
   disabled?: boolean
 }>()
 
-const fallbackTranslate = makeTranslator()
-const translateRef = inject(EditorEventTranslateKey, undefined)
-const t = (key: string) => (translateRef ? translateRef.value : fallbackTranslate)(key)
+const translateRef = useEditorTranslate()
+const t = (key: string) => translateRef.value(key)
 
 const openSource = inject(EditorOpenNodeSourceKey, undefined)
 const canOpenSource = computed(() => typeof openSource === 'function')

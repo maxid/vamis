@@ -7,6 +7,13 @@ export * from './plugin'
 export * from './types'
 export * from './util'
 export { BasicToolbarPlugin } from './builtins'
+export {
+  EDITOR_LOCALES,
+  EditorEventTranslateKey,
+  EditorTranslateKey,
+  registerEditorLocales,
+  useEditorTranslate,
+} from './editor-i18n'
 export { buildSchemaTree } from './tree'
 export type { SchemaTreeNode } from './tree'
 export { paletteGroups, snippetByType } from './palette'

@@ -174,7 +174,7 @@ describe('event editor contract i18n', () => {
     await flush()
 
     const eventTab = Array.from(el.querySelectorAll<HTMLButtonElement>('aside.vamis-editor-right-panel button')).find(
-      (btn) => btn.textContent?.trim() === '事件',
+      (btn) => btn.textContent?.trim() === '事件' || btn.textContent?.trim() === 'Events',
     )
     expect(eventTab).toBeTruthy()
     eventTab!.click()
@@ -223,7 +223,7 @@ describe('event editor contract i18n', () => {
     await flush()
 
     const eventTab = Array.from(el.querySelectorAll<HTMLButtonElement>('aside.vamis-editor-right-panel button')).find(
-      (btn) => btn.textContent?.trim() === '事件',
+      (btn) => btn.textContent?.trim() === '事件' || btn.textContent?.trim() === 'Events',
     )!
     eventTab.click()
     await flush()
@@ -273,7 +273,7 @@ describe('event editor contract i18n', () => {
     await flush()
 
     const eventTab = Array.from(el.querySelectorAll<HTMLButtonElement>('aside.vamis-editor-right-panel button')).find(
-      (btn) => btn.textContent?.trim() === '事件',
+      (btn) => btn.textContent?.trim() === '事件' || btn.textContent?.trim() === 'Events',
     )!
     eventTab.click()
     await flush()

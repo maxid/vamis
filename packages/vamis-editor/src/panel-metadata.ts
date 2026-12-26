@@ -1241,8 +1241,19 @@ function buildButtonPanel(): SchemaObject[] {
       { type: CONTRACT_PROPERTY_REF_TYPE, name: 'label' },
       text('icon', '左侧图标', { placeholder: '如 fa-check' }),
       text('rightIcon', '右侧图标'),
-      text('tooltip', '悬浮提示'),
-      text('confirmText', '确认提示文案'),
+      {
+        type: CONTRACT_PROPERTY_REF_TYPE,
+        name: 'tooltip',
+        customField: { type: 'input-text', __editorKeepEmptyString: true },
+      },
+      {
+        type: CONTRACT_PROPERTY_REF_TYPE,
+        name: 'disabledTip',
+        customField: { type: 'input-text', __editorKeepEmptyString: true },
+      },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'tooltipPlacement' },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'confirmText' },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'confirmTitle' },
     ]),
     group('点击动作', [
       sel('actionType', '动作类型', [

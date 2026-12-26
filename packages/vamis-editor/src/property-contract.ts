@@ -227,6 +227,45 @@ export function readonlyPropertyControlForContract(
   }
 }
 
+function customFieldControlForContract(
+  prop: ComponentPropertyContract,
+  customField: unknown,
+  translate: TranslateFn,
+  currentValue: unknown,
+): SchemaObject | null {
+  if (!customField || typeof customField !== 'object' || Array.isArray(customField)) return null
+  const template = customField as SchemaObject
+  const type = String(template.type || '').toLowerCase()
+  if (type !== 'input-text' && type !== 'textarea') return null
+  const valueOk =
+    currentValue === undefined ||
+    typeof currentValue === 'string' ||
+    (currentValue === false && prop.accepts?.includes(false) === true)
+  if (!valueOk) return null
+
+  const {
+    name: _name,
+    label: _label,
+    value: _value,
+    options: _options,
+    fieldName: _fieldName,
+    ...rest
+  } = template
+  const node: SchemaObject = {
+    ...rest,
+    type,
+    name: prop.name,
+    label: translate(prop.labelKey),
+    __editorLabelKey: prop.labelKey,
+    __editorContractField: prop.name,
+  }
+  if (prop.accepts?.includes(false) && typeof node.pipeIn !== 'function') {
+    node.pipeIn = (value: unknown) => (value === false ? '' : value)
+  }
+  if (prop.defaultValue !== undefined) node.value = prop.defaultValue
+  return node
+}
+
 function applyContractRefDisplayPrefs(refNode: SchemaObject, control: SchemaObject): SchemaObject {
   if (control.type !== 'select') return control
   const next: SchemaObject = { ...control }
@@ -353,9 +392,15 @@ export function composePropertyContractPanel(
         if (options.enabled === false) continue
         const name = typeof node.name === 'string' ? node.name : ''
         const prop = name ? propByName.get(name) : undefined
-        const control = prop ? propertyControlForContract(prop, translate) : null
+        const currentValue = options.schema ? options.schema[name] : undefined
+        const control =
+          prop?.edit === 'auto'
+            ? propertyControlForContract(prop, translate, currentValue)
+            : prop?.edit === 'custom'
+              ? customFieldControlForContract(prop, node.customField, translate, currentValue)
+              : null
         const path = `panel.${CONTRACT_PROPERTY_REF_TYPE}.${name || 'unknown'}`
-        if (!name || !control) {
+        if (!name || !prop) {
           noteIssue(path, `Missing or unsupported contract property reference "${name}"`)
           continue
         }
@@ -369,7 +414,14 @@ export function composePropertyContractPanel(
         }
         seenRefNames.add(name)
         consumed.push(name)
-        out.push(applyContractRefDisplayPrefs(node, control))
+        if (!control) {
+          const reason = isContractValueRepresentable(prop, currentValue)
+            ? String(prop.edit || 'custom')
+            : 'current-value'
+          out.push(readonlyPropertyControlForContract(prop, translate, reason))
+        } else {
+          out.push(applyContractRefDisplayPrefs(node, control))
+        }
         continue
       }
       const next: SchemaObject = { ...node }

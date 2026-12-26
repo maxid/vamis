@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import { EnvKey, getByPath, makeTranslator, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
 import EventEditor from './EventEditor.vue'
 import { EditorManagerKey } from './manager'
 import { editorActionOptionsFromPlugin, editorEventOptionsFromPlugin } from './event-actions'
-import { EditorEventTranslateKey } from './event-locale'
+import { useEditorTranslate } from './editor-i18n'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -17,14 +17,7 @@ const value = computed(
 )
 const componentType = computed(() => String((data.value as Record<string, any>)?.type || ''))
 const manager = inject(EditorManagerKey, undefined)
-const env = inject(EnvKey, undefined)
-const editorTranslate = inject(EditorEventTranslateKey, undefined)
-const translator = computed<TranslateFn>(() => {
-  if (editorTranslate) return editorTranslate.value
-  const locale = env?.locale
-  const custom = env?.translate
-  return (str, data) => (custom ? custom(str, data) : makeTranslator(locale)(str, data))
-})
+const translator = useEditorTranslate()
 const rendererNames = computed(() => {
   const schema = (data.value || {}) as SchemaObject
   const names = [String(schema.type || '')]
