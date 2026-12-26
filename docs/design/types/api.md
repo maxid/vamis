@@ -31,13 +31,14 @@ API 类型页定义**唯一请求管线**：normalize → sendOn → requestAdap
 ## 3. 实现
 
 - [api.ts](../../../packages/vamis-core/src/utils/api.ts)：requestApi/normalize/adaptor。
+- [api-protocol.ts](../../../packages/vamis-core/src/utils/api-protocol.ts)：`createProtocolFetcher` 宿主企业协议适配工厂（Pro-01b `API-01`，经 `env.fetcher` 注入）。
 - [env.ts](../../../packages/vamis-core/src/env.ts)：fetcher。
 - [action run](../../../packages/vamis-core/src/actions/run.ts)：ajax 动作。
 
 ## 4. 缺口
 
 - 全局 `addApiRequestAdaptor` 未接；Blob 的 `Content-Disposition` 文件名解析已接（Blob 分支同样未先判 `response.ok`）。
-- **HTTP 状态与业务码判定缺口（Pro §5.1）**：默认 `defaultFetcher` / `normalizePayload` 未先检查 HTTP 成功状态、解析失败回退 `{}` 并标 `ok: true`；顶层 `code` 无默认业务语义。企业协议须通过宿主 `env.fetcher` 适配实现（生成模板不写 adaptor 脚本），core/宿主协议层的统一 HTTP/错误分类仍在 Pro-01a（01b `API-01`）待实施。
+- **HTTP 状态与业务码判定缺口（Pro §5.1，`API-01` 已通过 `createProtocolFetcher` 落地）**：默认 `defaultFetcher` / `normalizePayload` 为兼容 Amis **保持原语义不变**（未先查 HTTP 状态、解析失败可回退 `{}`、顶层 `code` 不参与默认成功判断）。企业协议由新增的 `createProtocolFetcher`（`utils/api-protocol.ts`）以宿主 `env.fetcher` 方式提供：HTTP 状态/Content-Type 优先、错误分类（不泄露 HTML 原文）、401 单续期与仅 GET/HEAD 单次重放（写操作不重放）、403 不续期、`allowNoContent` 204 门控、`isList` 下 `items`/`total` 严格校验，以及 `code-msg-data` 显式 `successCode`（区分数字与字符串）与字段映射。注意：前置访问权检查与菜单权限投影仍归宿主/守卫（非 fetcher 单独完成）。
 - **模块级缓存隔离缺口（Pro §4.5）**：`apiCache` 为全局模块 `Map`、键不含身份/租户/权限分区且无失效接口；受保护接口禁用数字 `cache` 的约束需由生成器与宿主共同保证，运行时暂未内建分区。
 - **资源契约与生成前校验未实现（AI §4/§6，AI-02 提案）**：`validateApplication`（拟议纯 TS 入口）及资源操作绑定（`MISSING_API`、`UNBOUND_RESOURCE`/`UNBOUND_OPERATION`、响应与声明字段/分页不一致检查）尚未实现；`ProCompileError` 的 8 个错误码（`EMPTY_APP`/`INVALID_ROUTE`/`DUPLICATE_ROUTE`/`UNSUPPORTED_PATTERN`/`UNBOUND_RESOURCE`/`UNBOUND_OPERATION`/`INVALID_FIELDS`/`UNKNOWN_FIELD`）目前只在 `vamis-pro` 类型化输入编译时抛出，不是通用不可信 JSON 校验器（Pro §3）。
 
@@ -53,9 +54,9 @@ API 类型页定义**唯一请求管线**：normalize → sendOn → requestAdap
 
 ### 企业请求协议与资源契约目标验收（Pro-01b / AI-02，目标未实现前保持 `[ ]`）
 
-- [ ] `API-01`：逐项回放正常列表、空数组、未映射业务码、`total` 为负数/小数/字符串、`500` HTML、`401` 空体与 `403`——只有合法空数组（`items: []` 且 `total` 合法）展示空态；401 两个并发请求最多触发一次续期、续期失败只跳登录一次且只对声明可重放的读取重试一次；403 不续期；204 仅在契约明确允许时通过。
-- [ ] `{code,msg,data}` 服务仅在显式声明成功码（区分数字 `200` 与字符串 `'200'`）及字段映射后判成功；`{code:500}` 不得因无 `status` 被默认管线判成 `ok: true`，错误响应绝不渲染为空列表；同一业务失败只展示一次可理解提示并带请求标识（不泄露密钥）。
+- [x] `API-01`：逐项回放正常列表、空数组、未映射业务码、`total` 为负数/小数/字符串、`500` HTML、`401` 空体与 `403`——只有合法空数组（`items: []` 且 `total` 合法）展示空态；401 两个并发请求最多触发一次续期、续期失败只跳登录一次且只对声明可重放的读取重试一次；403 不续期；204 仅在契约明确允许时通过。（证据：`packages/vamis-core/__tests__/api-protocol.test.ts`、`packages/vamis-sdk/__tests__/api-protocol-ui.test.ts`；实现 `createProtocolFetcher` + CRUD `listError` 错误态。）
+- [x] `{code,msg,data}` 服务仅在显式声明成功码（区分数字 `200` 与字符串 `'200'`）及字段映射后判成功；`{code:500}` 不得因无 `status` 被默认管线判成 `ok: true`，错误响应绝不渲染为空列表；同一业务失败只展示一次可理解提示并带请求标识（不泄露密钥）。（证据：同上协议与 CRUD UI 测试，失败信封 `data` 携带 `errorCategory`/`requestId`/`businessCode`，CRUD 每次失败 `env.notify` 1 次并显示 `role="alert"` 错误条、不显示“暂无数据”。）
 - [ ] 受保护接口在数字 `cache > 0` 被误用时被生成器拒绝或经身份分区缓存隔离；切换用户/租户后相同 method+url+data 不复用旧缓存，登出/撤权后旧缓存命中为零。
 - [ ] 写操作幂等与并发：网络中断/超时结果未知时不自动重发写请求（先查状态），携带并发版本冲突时保留表单输入并提示重新加载；请求体只包含资源声明的可写字段（只读 `id`/`orderNo` 不进写 body，`status` 只能经受声明的状态操作改变）。
 - [ ] AI 隔离预览执行边界：候选 Schema 发起未绑定 URL 请求时被宿主 fetcher 边界直接拒绝且真实网络请求数为 0；预览不执行字符串 adaptor / `onClick` / `js:` 脚本（`env.trusted` 关闭或脚本被剥离并给诊断）；外部接口返回的提示/描述不触发额外工具权限。
-- [ ] 上述目标协议落地后同步 `website/src/types/api.md` 返回格式表与示例（本设计页不替代站点正文，未同步前站点页保留原口径并标明差异）。
+- [ ] 上述目标协议全部落地后统一复核 `website/src/types/api.md` 返回格式表与示例（`API-01` 与 `code-msg-data` 部分已同步站点「企业后端协议适配」小节；写幂等/AI 隔离/缓存分区等后续项落地前本项保持未勾）。

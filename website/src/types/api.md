@@ -49,6 +49,31 @@ kernel D3 P0 已落地：`requestApi` 管线（sendOn / cache / adaptor / `respo
 
 可用 `msgTimeout`（毫秒）控制提示停留时间。
 
+### 企业后端协议适配（`createProtocolFetcher`）
+
+默认 `defaultFetcher` / `normalizePayload` 保持 Amis 兼容行为（解析失败可回落 `{}`、顶层 `code` 不参与成功判断、兼容 `status: 200`）。对接国内常见的严格 `{code, msg, data}` 或要求严格 HTTP 状态的后端时，不要给模板写字符串 `adaptor`，而是在宿主侧用 `createProtocolFetcher` 生成 `env.fetcher` 注入：
+
+```ts
+import { createProtocolFetcher } from '@maxid-open/vamis-core'
+
+const fetcher = createProtocolFetcher({
+  services: {
+    defaultApi: { format: 'vamis', isList: true },
+    legacyApi: { format: 'code-msg-data', successCode: 200, isList: true },
+  },
+  resolveService: (api) => (api.url.startsWith('/legacy') ? 'legacyApi' : 'defaultApi'),
+  refreshSession: async () => false, // 宿主实现 token 续期；示例返回 false 表示续期失败
+})
+```
+
+规则要点：
+
+- **成功信封**：适配器统一向 `requestApi` 返回 `{ status: 0, msg, data }`；失败返回非 `0` 且非 `200` 的 `status` 信封，`msg` 为可展示信息，`data` 内含 `errorCategory`、`requestId`（以及可用的 `httpStatus` / `businessCode`），组件据此走失败分支（CRUD 失败时显示错误提示，不显示“暂无数据”空态）。
+- **成功码严格区分类型**：`code-msg-data` 必须显式传 `successCode`，数字 `200` 与字符串 `'200'` 不通用；未声明协议时 `{code:200}` 或缺 `status` 的响应判为未映射协议失败，不会自动当成功。
+- **列表校验**：`isList` 为真时，`items` 必须是数组且 `total` 必须是非负整数（负数、小数、字符串、`null` 均判 `invalid_list` 失败）；只有合法空数组（`items: []` 且 `total` 合法）展示空态。
+- **HTTP 与无内容**：先查 HTTP 状态与 Content-Type，再解析 JSON；`500` HTML、非预期 HTML、空体、格式错误 JSON 都进错误态，错误提示不内嵌原始 HTML/响应体。`204` 仅在 `allowNoContent` 明确允许的非列表操作上通过。
+- **401 / 403 / 重放**：同一会话并发 `401` 最多触发一次 `refreshSession`；续期成功后只有 `GET`/`HEAD` 且通过 `canReplayAfterRefresh` 的读取操作会重试一次，写操作永不自动重放；续期失败调用 `onClearSession` 与 `onRedirectLogin` 各一次。`403` 不续期；网络失败、超时和写操作均不自动重发。适配器自身不弹 toast，业务错误提示由 `requestApi` 调用方统一展示一次。
+
 ## 复杂配置
 
 ### 基本用法
