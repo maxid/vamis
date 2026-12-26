@@ -75,6 +75,27 @@ describe('package boundaries', () => {
     expectOnly('vamis-ui', '@maxid-open/vamis-ui', [])
   })
 
+  it('@maxid-open/vamis-crypto 是纯函数包：零 Vue/零 vamis-core/零 workspace 依赖，外部 dependencies 白名单仅 sm-crypto', () => {
+    expectOnly('vamis-crypto', '@maxid-open/vamis-crypto', [])
+    const pkgJson = JSON.parse(readFileSync(join(packagesDir, 'vamis-crypto/package.json'), 'utf8'))
+    expect(Object.keys(pkgJson.dependencies || {})).toEqual(['sm-crypto'])
+    expect(pkgJson.private).toBe(true)
+    for (const file of sourceFiles(join(packagesDir, 'vamis-crypto/src'))) {
+      const text = readFileSync(file, 'utf8')
+      expect(text, file).not.toMatch(/from\s+['"]vue['"]/)
+      expect(text, file).not.toContain('@maxid-open/vamis-core')
+    }
+  })
+
+  it('@maxid-open/vamis-crypto 不进入 vamis-core 的 dependencies 与根入口导出（sm-crypto 也不进 core）', () => {
+    const corePkg = JSON.parse(readFileSync(join(packagesDir, 'vamis-core/package.json'), 'utf8'))
+    expect(corePkg.dependencies || {}).not.toHaveProperty('@maxid-open/vamis-crypto')
+    expect(corePkg.dependencies || {}).not.toHaveProperty('sm-crypto')
+    const coreIndex = readFileSync(join(packagesDir, 'vamis-core/src/index.ts'), 'utf8')
+    expect(coreIndex).not.toContain('vamis-crypto')
+    expect(coreIndex).not.toContain('sm-crypto')
+  })
+
   it('@maxid-open/vamis depends only on core / ui / formula', () => {
     expectOnly('vamis', '@maxid-open/vamis', ['@maxid-open/vamis-core', '@maxid-open/vamis-ui', '@maxid-open/vamis-formula'])
   })
