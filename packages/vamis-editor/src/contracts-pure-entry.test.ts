@@ -57,6 +57,28 @@ describe('contracts pure entry and contract hygiene', () => {
     const sourceText = readFileSync(resolve(vamisSrc, 'contracts.ts'), 'utf8')
     expect(sourceText).not.toContain('registerLocale(')
     expect(sourceText).not.toContain('extendLocale(')
+    expect(sourceText).not.toContain('component-runtime-locale')
+    expect(visitedFiles.some((file) => file.endsWith('component-runtime-locale.ts'))).toBe(false)
+    expect(makeTranslator('en-US')('Action.runtime.failed')).toBe('Action.runtime.failed')
+  })
+
+  it('keeps the generic runtime locale helper free of SFC, register.ts, contracts and editor imports', () => {
+    const helperFile = resolve(vamisSrc, 'component-runtime-locale.ts')
+    const helperSource = readFileSync(helperFile, 'utf8')
+    expect(helperSource).not.toMatch(/from\s+['"][^'"]*vamis-editor/)
+    expect(helperSource).not.toMatch(/from\s+['"][^'"]*\.vue['"]/)
+    expect(helperSource).not.toMatch(/from\s+['"][^'"]*register(?:-lazy)?\.ts?['"]/)
+    expect(helperSource).not.toMatch(/from\s+['"][^'"]*contracts['"]/)
+
+    const visited = new Set<string>()
+    const queue = [helperFile]
+    while (queue.length) {
+      const file = queue.pop()!
+      if (visited.has(file)) continue
+      visited.add(file)
+      queue.push(...localImports(file))
+    }
+    expect([...visited].every((file) => !file.endsWith('.vue') && !file.includes('vamis-editor') && !/register(?:-lazy)?\.ts$/.test(file))).toBe(true)
   })
 
   it('indexes canonical contracts and RENDERER_DEFS aliases with unique events and complete zh-CN/en-US keys', () => {

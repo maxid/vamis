@@ -22,7 +22,9 @@
     "compare:p0": "node scripts/sdk-compare.mjs --p0",
     "compare:mobile": "node scripts/sdk-compare.mjs --mobile",
     "typecheck": "vue-tsc --noEmit",
-    "status": "node scripts/amis-parity.mjs"
+    "status": "node scripts/amis-parity.mjs",
+    "contract:plan": "node scripts/component-contract-plan.mjs",
+    "contract:plan:check": "node scripts/component-contract-plan.mjs --check"
   },
   "engines": {
     "node": ">=20"

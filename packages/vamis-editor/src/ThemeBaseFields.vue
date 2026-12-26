@@ -151,7 +151,7 @@ function fieldSchema(cfg: ThemeBaseFieldConfig): SchemaObject {
       data-panel-control="theme-state-select"
     >
       <div class="vamis-form-item__label">
-        <span class="vamis-form-item__label-inner">状态</span>
+        <span class="vamis-form-item__label-inner">{{ schema.stateLabel || '状态' }}</span>
       </div>
       <div class="vamis-form-item__value">
         <div class="vamis-theme-child-control" data-field="theme-state">

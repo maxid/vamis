@@ -14,10 +14,10 @@ Types 是作者/扩展者的**契约层**：API、ClassName、Definitions、Sche
 1. **字段名不改写**：API/ClassName/SchemaNode 字段与 Amis 同形；扩展只加新字段/IR kind。
 2. **API 单一管线**：所有请求走 `requestApi`（normalize → sendOn → adaptor → cache → fetch → payload → adaptor → responseData）；渲染器禁止自己 fetch。
 3. **ClassName 统一入口**：`resolveClassName` 支持字符串/对象/模板；`m:`/`pc:`/状态前缀；表单项 className 落标签。
-4. **Definitions 顶级**：`definitions` 只能在顶级；`$ref` 已按节点浅解析，本地覆盖、递归按需展开、未知引用诊断。
-5. **SchemaNode 三态**：模板字符串 / Schema 对象 / SchemaArray；`false` 不渲染；字符串按 `tpl`。
-6. **TS 类型宽松**：`SchemaObject` 仍宽松，文档不要承诺穷尽联合类型。
-7. **API 返回**：`data/status/msg` 与 `responseData/replaceData` 语义要写清；GET initApi 不把域拼 query。
+4. **Definitions 顶级**：`definitions` 只能在顶级注册（`VamisRoot` 仅提供根定义）；`$ref` 已按节点浅解析，本地字段覆盖、递归按需展开、未知引用诊断。Pro 要求的「页面级 `definitions` 就近覆盖+回退根、兄弟页不串用」尚未实现，AI/Pro 在此之前禁止生成依赖局部覆盖的页面（见 [definitions.md](definitions.md)）。
+5. **SchemaNode 三态**：模板字符串 / Schema 对象 / SchemaArray；`false` 不渲染；字符串按 `tpl`。节点身份区分作者显式唯一 ID 与会话内 `$$id`（导出剥离），AI 跨保存索引与来源映射存于 Schema 之外（见 [schemanode.md](schemanode.md)）。
+6. **TS 类型宽松**：`SchemaObject` 仍宽松，文档不要承诺穷尽联合类型；AI 生成视图可用 JSON Schema 约束候选输出，但生成时更严格不等于削弱运行时对旧配置的兼容读取。
+7. **API 返回与缓存边界**：`data/status/msg` 与 `responseData/replaceData` 语义要写清，并说明当前 `defaultFetcher`/`normalizePayload` 不先查 HTTP 状态、不解释顶层 `code`；企业 `{code,msg,data}` 协议须经宿主 `env.fetcher` 显式声明成功码，受保护接口禁用未分区的模块级数字 `cache`（见 [api.md](api.md)）；GET initApi 不把域拼 query。
 
 ### 1.2 页面清单
 
@@ -53,10 +53,10 @@ SchemaNode
 
 ## 4. 当前缺口
 
-- Definitions 已接 `$ref`；静态循环依赖图检测不在当前范围，递归需有停止条件。
-- API 全局 `addApiRequestAdaptor`、blob 下载等 P1 未接。
-- ClassName 其余组件 `xxxClassName` 消费点已补（2026-12-23）；hover 全矩阵仍按组件推进。
-- `SchemaObject` 类型仍宽松，无法靠 TS 穷尽校验。
+- Definitions 已接根级 `$ref`；静态循环依赖图检测不在当前范围，递归需有停止条件；页面级 `definitions` 就近覆盖未实现（Pro §4.5 要求 AI/Pro 暂不生成依赖它的页面）。
+- API 全局 `addApiRequestAdaptor` 未接；Blob `Content-Disposition` 文件名解析已接，但默认 JSON/Blob 分支未先检查 HTTP 状态、`code` 业务码需显式宿主适配，受保护接口的数字缓存未做身份分区（见 [api.md](api.md)）。
+- ClassName 其余组件 `xxxClassName` 消费点已补（2026-12-23）；hover 全矩阵仍按组件推进；样式契约区域（`themeCss` 键）与 `className` 字段的区分见 [classname.md](classname.md)。
+- `SchemaObject` 类型仍宽松，无法靠 TS 穷尽校验；AI 节点持久身份索引、来源映射与局部 `definitions` 在对应提案阶段（AI-03/04、Pro-03）交付前保持未勾选门禁。
 
 ## 5. 验收清单（已核对）
 

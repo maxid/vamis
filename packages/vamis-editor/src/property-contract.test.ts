@@ -769,9 +769,10 @@ describe('unsupported and custom contract fields collected as readonly items in 
 
     const entries = groups[0].body as SchemaObject[]
     expect(entries.map(fieldKey)).toEqual(['autoFlag', 'customObj', 'roStr', 'autoArr', 'autoNum', 'futureSem'])
-    const readonlyEntries = entries.slice(1)
+    expect(entries[4]).toMatchObject({ type: 'input-number', name: 'autoNum', clearValueOnEmpty: true })
+    const readonlyEntries = entries.filter((node) => node.type === 'contract-property-readonly')
+    expect(readonlyEntries.map(fieldKey)).toEqual(['customObj', 'roStr', 'autoArr', 'futureSem'])
     for (const node of readonlyEntries) {
-      expect(node.type).toBe('contract-property-readonly')
       expect(node.panelCustomControl).toBe(true)
       expect('name' in node).toBe(false)
       expect(node.__editorContractField).toBe(fieldKey(node))

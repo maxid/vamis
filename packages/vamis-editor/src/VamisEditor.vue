@@ -46,6 +46,7 @@ import GlobalVariablesPanel from './GlobalVariablesPanel.vue'
 import SchemaControls from './SchemaControls.vue'
 import { panelTabDescriptorsForBody } from './panels'
 import { localizePropertyContractPanel } from './property-contract'
+import { localizeStyleContractPanel } from './style-contract'
 import { unwrapEventPanelNodes } from './event-actions'
 import EditorSourcePanel from './EditorSourcePanel.vue'
 import { EditorOpenNodeSourceKey } from './contract-readonly'
@@ -497,8 +498,11 @@ const currentPanelBody = computed(() => {
     const match = panelTabDescriptorsForBody([node]).find((tab) => tab.id === rightTab.value)
     const tab = match?.tab
     if (tab && typeof tab === 'object') {
-      const body = localizePropertyContractPanel(
-        unwrapEventPanelNodes((Array.isArray(tab.body) ? tab.body : []) as SchemaObject[]) as SchemaObject[],
+      const body = localizeStyleContractPanel(
+        localizePropertyContractPanel(
+          unwrapEventPanelNodes((Array.isArray(tab.body) ? tab.body : []) as SchemaObject[]) as SchemaObject[],
+          panelFieldTranslate.value,
+        ),
         panelFieldTranslate.value,
       )
       return props.readonly
@@ -507,7 +511,10 @@ const currentPanelBody = computed(() => {
     }
   }
   return rightTab.value === (panelTabs.value[0]?.id ?? 'properties')
-    ? localizePropertyContractPanel(nodes as SchemaObject[], panelFieldTranslate.value)
+    ? localizeStyleContractPanel(
+        localizePropertyContractPanel(nodes as SchemaObject[], panelFieldTranslate.value),
+        panelFieldTranslate.value,
+      )
     : []
 })
 const panelComponent = computed(() => {

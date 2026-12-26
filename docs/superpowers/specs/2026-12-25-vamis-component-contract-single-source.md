@@ -398,16 +398,19 @@ Action.event.data.nativeEvent
 
 完成标准：Button 基础属性不再分别维护“运行时默认值/枚举”和“编辑器默认值/枚举”；复杂布局仍有明确编辑器归属。
 
-### CC-04c：Button 运行时 i18n 闭环（待实施）
+### CC-04c：Button 运行时 i18n 闭环（平台机制与 Action 兜底已验证，完整 Button 仍归 P-ACT）
 
-- 替换 `Action.vue` 两处内置错误兜底，验证无需载入 editor 的独立 Vue、SDK 和 lazy 路径，以及普通错误消息不被翻译覆盖。
-- 同一编辑器实例切换 locale 后，面板元数据、画布内置文案一起变化，业务值保持原样；验证并排双实例、宿主覆盖优先级及缺键回退。通过后才能称 Button 的这些路径已支持组件 i18n。
+- **已交付通用运行时机制（G3）**：`packages/vamis/src/component-runtime-locale.ts` 提供 `registerComponentRuntimeLocales(pack)` 与 `translateComponentRuntime(env, key, options)`。组件显式传同目录语言包，按资源包对象身份 + core `normalizeLocale` 去重调用 `extendLocale(locale, messages, false)`；宿主预置翻译不被覆盖、宿主后续 `extendLocale` 可覆盖且组件重复注册不复活旧值，`env.translate` 显式优先，支持 `data` `{{}}` 插值与缺失 key 回退（`env.translate` 未命中再经 `makeTranslator(env.locale)`，再 `fallbackKey`/`fallback`，最终回退 key）。helper 不 import editor/SFC/`register.ts`/`contracts`，`contracts` 纯入口零 locale 注册，不做全量语言包副作用注册，也未新增 i18n 库或第二套 locale 状态。
+- **已验证 Action 平台载体**：`Action.vue` setup 显式注册自己的 `ACTION_EVENT_LOCALES`，两处 catch 的非 `Error` 兜底改用稳定 `Action.runtime.failed`（zh-CN「操作失败」、en-US「Operation failed」入 `Action.locale.ts`）；`Error.message` 原样保留、用户 `confirmText` 不覆盖；运行时资源不依赖 editor 的 `event-locale.ts`。独立 Vue `VamisRoot`（含第二 catch 分支与 `translate` prop/预置及后续 `extendLocale` 覆盖）、源码 `vamis.embed`（初始 en、`updateProps` zh↔en、双实例隔离）、lazy 路径（加载 Action chunk 前 key 未注册、加载后自注册翻译、无需 editor）均已通过真实点击与真实通知队列测试。`pnpm sdk:build` 后另以真实 Chromium 加载 `dist/sdk.js`（经典 loader + `sdk.esm.js` chunks）实测双实例、`updateProps`、宿主预置与 `Error('dist-exact-message')`，0 pageerror。
+- **编辑器同实例切换**：`VamisEditor` 同实例 zh→en→zh 下字段、选项、事件、样式标签同步变化，运行时新触发的兜底通知跟随当前语言；只验证新触发通知，不声称已入队/已显示 toast retroactive 改写。Schema、undo、`activeId`、`rightTab` 与左栏源码面板未提交草稿均不变。
+- **仍在 P-ACT（不声称完整 Button i18n 完成）**：Button 是否还有其余内置运行时文案需逐项审计并接入回归，连同 CC-04b 复杂属性与 CC-05 `iconClassName`/全量样式一起归 P-ACT；#16/#18 保持 `进行中` 且同单元同批。
 
-### CC-05：Button 样式契约（待实施）
+### CC-05：Button 样式契约（通用框架与 className pilot 已完成，Button 全量仍在 P-ACT）
 
-- 先迁 `className` 的 `default`/`hover`/`active` 状态和字体、背景、边框、圆角、间距能力。
-- 再迁根按钮、内容和图标选择器。
-- 用真实 Button DOM 的计算样式与状态键验收，保持 `wrapperCustomStyle` 和 `themeCss` 形状不变。
+- **已完成（G2 通用样式框架）**：`packages/vamis-editor/src/style-contract.ts` 交付 `resolveEditorStyles`（请求 type 宿主显式含函数/`[]` → 通用 canonical 宿主 → 内建 `contract.styles` → `none`，`unsupported` 空能力+诊断，深拷贝并复用词包注册）、`contract-style` 显式引用（仅 `className` 标识，`extra` 只作面板附加字段不覆盖契约）与 `composeStyleContractPanel`（复用 `themeBaseGroup`/`themeBaseFieldsSchema`/`singleCssGroup`，能力映射与 padding/margin 分别隐藏、selectors → `wrapperCustomStyle[root或selector]`、只向已有 appearance 页按契约顺序自动收集未放置区域、排除与重复/丢失/手写冲突诊断、重组合幂等、稳定 `__editorId`）、`localizeStyleContractPanel`（同实例切 zh-CN/en-US 更新组 title、selector label 与能力/状态标题，rightTab/选中/collapse/Schema/undo 不变）。Manager/插件 `styles` 与无 Manager `buildPanelBody`/`panelBodyForType` 均已接入，`contracts` 纯入口不变。
+- **已完成（Action `className` pilot）**：`ACTION_CONTRACT.styles` 只增加 `className` 一个区域（`default`/`hover`/`active`、`font/background/border/padding/margin/radius`、根 `.vamis-button` isRoot 与内容 `span` 选择器，中英文 `labelKey` 齐全）；`buildButtonPanel` 删除手写 `themeBaseGroup(className)` 与 `singleCssGroup`，改用携带 `iconSize` 手写 `extra` 的 `contract-style` 引用，`level`/`activeLevel`/`size` 不动，全面板基础组与 `自定义样式` 组、root/span 字段各一份。
+- **仍在 P-ACT（未迁，不声称 Button 完成）**：`iconClassName` 样式区域、图标选择器与 Button 其余全量 `styles`、剩余复杂属性与 Button 其余内置运行时文案（若有）收口仍留 P-ACT；G3 只验证了通用运行时机制与 `Action.runtime.failed` 兜底。#16/#18 保持 `进行中` 且同单元同批。`Action.vue` 运行时样式映射未改，`themeCss`/`wrapperCustomStyle` 形状不变。
+- **计算样式验收**：独立 fixture 契约+词包 A/B 证明仅 B 新增未引用样式区域即自动出现并生效；真实 Chromium（Playwright）实测真实 `ThemeColorControl` 修改后 Action 按钮 `getComputedStyle` 背景 `rgb(255, 255, 255)` → `rgb(26, 43, 60)`、undo/redo 精确恢复目标 class 与 `<style>` 规则、切英文保持业务 Schema 与计算样式不变，fixture `useCustomStyle` 目标背景 `rgba(0, 0, 0, 0)` → `rgb(26, 43, 60)` 同验通过。
 
 ### CC-06：其余首批事件契约（待实施）
 
@@ -418,14 +421,18 @@ Action.event.data.nativeEvent
 - 文案翻译键与语言包对齐。
 - 删除对应 editor 重复清单后再进入下一个组件。
 
-### CC-07：属性/样式推广与漂移守卫（待评估）
+### CC-07：属性/样式推广与漂移守卫（执行计划已建，全量按清单推进）
 
-只有在 Button 和至少一个表单组件证明契约模型后，才评估：
+全量 155 项的属性、事件与样式契约摸底和分批执行以[组件契约全量执行计划](../plans/2026-12-26-vamis-component-contract-execution-plan.md)为清单真源。该计划由 `scripts/component-contract-plan.mjs` 从 TODO「实现复杂度评估」155 行主表、真实契约查询、`resolveEditorEvents`、`panel-metadata` 专用面板构建器与运行时 `useCustomStyle` 挂载实时审计生成；`pnpm contract:plan` 重新生成，`pnpm contract:plan:check` 校验 155 完整性、编号/type/批次、规范契约单元不拆批、CC-06 顺序与文档无漂移，并已接入 G3 通用漂移守卫（纯评估器 `scripts/component-contract-drift.mjs`，只对 `found` canonical 及其专用面板/索引检查契约与 locale、索引冲突、内部唯一、真实 `buildPanelBody`/`EditorManager` 双路径字段与样式引用、运行时 `useCustomStyle` 挂载、事件 `contract` 来源与 legacy 去重，对真实漂移 exit 1；覆盖与不能覆盖范围见计划 §5.3）。不接入根 `test`，避免给未迁移旧组件加门禁。
 
-- 共享表单项属性契约。
-- 通用样式能力复用。
-- 从契约生成部分文档或面板 Schema。
-- 将已验证的升级、双语完整性和运行时消费检查推广到全量组件，评估是否需要生成索引。
+推广放行门槛仍按本节原约束：**先完成 Button（CC-04b 收尾、CC-04c 运行时 i18n、CC-05 样式）与 InputText 表单试点验证，并交付共享 FormItem/Options 契约阶段**，之后才推广到依赖它们的广泛表单项和其余组件。全量实施单元划分、批次规模（常规 4–12 单元、重型 1–3 单元）、并行 lane 条件与共享文件串行规则、每批 Definition of Done 和状态回写规则统一执行该计划清单，不另维护第二份 155 列表。
+
+计划内推进范围：
+
+- 共享表单项（FormItem / Options / Control）契约与通用 Options/FormItem 属性片段。
+- 通用 `number` 属性适配与 `object`/`array`/`schema` 的 `custom`/`readonly` 边界、通用样式解析器/外观构建器与样式能力复用。
+- 从契约派生或校验外观面板与逐字段核对清单（以运行时真实挂载与 Amis/设计文档核对为前提，不从种子计数生成假字段）。
+- 将已验证的升级（A/B 或等效）、zh-CN/en-US 完整性和运行时计算样式/payload 检查推广到全部 155 项；`--check` 为审计与计划一致性校验，不替代各组件包测试与根 `pnpm test` / `pnpm typecheck` 门禁。契约迁移本身不上调组件 TODO 完成度。
 
 ## 11. TDD 工作规程
 
@@ -534,14 +541,14 @@ CC-04b 的保真与未知控件只读切片已在 `dev` 工作区验证：
 
 仍未完成：
 
-- Button 复杂属性及样式契约未迁移（CC-04b 后续 / CC-05）；§12.1 第 4 项同一实例切 locale 时字段/选项/运行时提示全量响应式更新未收口。显式 `contract-property` 引用若指向不支持属性，目前仍按诊断跳过，尚未改为原位只读；非顶层路径仍不自动收集。
-- 运行时组件语言资源与独立 Vue / SDK / lazy 内置文案注册联动未实施；`Action.vue` 两处内置「操作失败」兜底 i18n（CC-04c）未改；`Editor.*` 外壳与字段级全量语言包未做，`typeProps`/`fieldsForType` 标签仍是中文兼容快照。CC-04a 的标题切换验证采用同一生产面板模型替换展示 title 并触发面板重建，未承诺仅调用 `extendLocale` 即自动重算全部面板。
-- 非公共分组的 `__editorId` 由创建时标题与语义键哈希生成并固定（公共组为固定 `basic`/`state`/`validation`）；多份不同契约条目占用同一静态 type/alias 键时的显式冲突拒绝尚未单独强化（首批仅 `action` 一个契约条目，事件重名与畸形声明已拒绝并返回 `unsupported`）。无 Manager 的 `eventsForType` 在不支持协议时返回 `[]`，纯解析 `resolveEditorEvents` 返回 `diagnostics`，未另设无 Manager 诊断收集器。
+- Button 剩余复杂属性（CC-04b 后续）与全量样式契约中的 `iconClassName` 区域、图标选择器等仍未迁移，归 P-ACT（CC-05 通用框架与 `className` pilot 已完成）；§12.1 第 4 项已由 G3 通用运行时机制与 `Action.runtime.failed` 平台载体完成部分收口，全量组件文案同实例响应式更新仍未收口。显式 `contract-property` 引用若指向不支持属性，目前仍按诊断跳过，尚未改为原位只读；非顶层路径仍不自动收集。
+- 通用运行时语言资源注册/解析机制（`component-runtime-locale.ts`）与 `Action.vue` 两处非 `Error` 兜底 i18n 已交付并验证独立 Vue / SDK（含 dist 浏览器）/ lazy / 双实例 / `VamisEditor` 同实例切换（CC-04c 平台部分）；Button 其余内置运行时文案未逐项审计，`Editor.*` 外壳与字段级全量语言包未做，`typeProps`/`fieldsForType` 标签仍是中文兼容快照。CC-04a 的标题切换验证采用同一生产面板模型替换展示 title 并触发面板重建，未承诺仅调用 `extendLocale` 即自动重算全部面板。
+- 非公共分组的 `__editorId` 由创建时标题与语义键哈希生成并固定（公共组为固定 `basic`/`state`/`validation`）；多份不同契约条目占用同一静态 type/alias 键已由查询显式拒绝（返回 `unsupported`）并由 G3 `--check` 漂移守卫阻断。无 Manager 的 `eventsForType` 在不支持协议时返回 `[]`，纯解析 `resolveEditorEvents` 返回 `diagnostics`，未另设无 Manager 诊断收集器。
 - `input-text`/`form`/`crud`/`crud2`/`page` 事件仍使用 editor 内清单和普通中文 label（其他组件事件迁移属 CC-06）。
 - `dataSchema` 已可本地化，但事件 UI 尚未消费它做变量提示。
 - 组件专有 `actions` 尚未按组件契约迁移（事件空列表不影响 `actions` 或全局通用动作）。
 - core 语言注册表本身不是响应式数据源，单独注册语言包不会自动重绘已挂载面板。
-- 尚无跨组件契约审计器或文档生成器。
+- 跨组件契约基线审计器与全量执行计划生成器已交付（`scripts/component-contract-plan.mjs`，覆盖 TODO 155 项）；用于自动生成编辑器面板 Schema 的文档/面板代码生成器仍无。
 
 ## 14. 给编码执行者的任务模板
 

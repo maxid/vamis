@@ -49,13 +49,19 @@ import {
   type SubRendererInfo,
   type ToolbarItem,
 } from './plugin'
-import type { ComponentContractDiagnostic, ComponentPropertyContract } from '@maxid-open/vamis/contracts'
+import type { ComponentContractDiagnostic, ComponentPropertyContract, ComponentStyleContract } from '@maxid-open/vamis/contracts'
 import {
   composePropertyContractPanel,
   hasContractPropertyReferences,
   resolveEditorProperties,
   type HostPropertySource,
 } from './property-contract'
+import {
+  composeStyleContractPanel,
+  hasContractStyleReferences,
+  resolveEditorStyles,
+  type HostStyleSource,
+} from './style-contract'
 import { JSONPipeIn, JSONPipeOut, camelize, guid, reGenerateID, schemaLabel } from './util'
 import { isBuiltinPluginEventDefaults, resolveEditorEvents } from './event-actions'
 
@@ -234,9 +240,11 @@ export class EditorManager {
   readonly pluginEvents: PluginEvents = {}
   readonly pluginActions: PluginActions = {}
   readonly pluginProperties: Record<string, HostPropertySource> = {}
+  readonly pluginStyles: Record<string, HostStyleSource> = {}
   private readonly builtinPluginEventSources: Record<string, RendererPluginEvent[]> = {}
   private readonly eventContractDiagnostics: ComponentContractDiagnostic[] = []
   private readonly propertyContractDiagnostics: ComponentContractDiagnostic[] = []
+  private readonly styleContractDiagnostics: ComponentContractDiagnostic[] = []
   readonly state: ManagerState
   readonly config: EditorManagerConfig
   private nodes = new Map<string, EditorNode>()
@@ -275,6 +283,7 @@ export class EditorManager {
         }
         if (plugin.actions !== undefined) this.pluginActions[plugin.rendererName] = plugin.actions
         if (plugin.properties !== undefined) this.pluginProperties[plugin.rendererName] = plugin.properties
+        if (plugin.styles !== undefined) this.pluginStyles[plugin.rendererName] = plugin.styles
       }
     }
     this.plugins.sort((a, b) => (a.order || 0) - (b.order || 0))
@@ -354,6 +363,37 @@ export class EditorManager {
         )
       ) {
         this.propertyContractDiagnostics.push({ ...diagnostic })
+      }
+    }
+  }
+
+  getPluginStyles(rendererName: string, schema: SchemaObject = { type: rendererName }): ComponentStyleContract[] | undefined {
+    const resolved = this.resolveStylesForType(rendererName, schema)
+    return resolved.source === 'none' ? undefined : resolved.styles
+  }
+
+  getStyleContractDiagnostics(): ComponentContractDiagnostic[] {
+    return this.styleContractDiagnostics.map((item) => ({ ...item }))
+  }
+
+  private resolveStylesForType(type: string, schema?: SchemaObject) {
+    const resolved = resolveEditorStyles({
+      type,
+      schema,
+      getHostStyles: (key) => this.pluginStyles[key] ?? this.pluginStyles[key.toLowerCase()],
+    })
+    this.recordStyleContractDiagnostics(resolved.diagnostics)
+    return resolved
+  }
+
+  private recordStyleContractDiagnostics(diagnostics: readonly ComponentContractDiagnostic[]) {
+    for (const diagnostic of diagnostics) {
+      if (
+        !this.styleContractDiagnostics.some(
+          (item) => item.type === diagnostic.type && item.path === diagnostic.path && item.reason === diagnostic.reason,
+        )
+      ) {
+        this.styleContractDiagnostics.push({ ...diagnostic })
       }
     }
   }
@@ -712,18 +752,36 @@ export class EditorManager {
         const owner = owners.get(panel)
         const rawBody = (panel.body == null ? [] : Array.isArray(panel.body) ? panel.body : [panel.body]) as SchemaObject[]
         const isContractLayout = owner?.contractPanelLayout === true
-        if (!isContractLayout && !hasContractPropertyReferences(rawBody)) return panel
+        const hasPropRefs = hasContractPropertyReferences(rawBody)
+        const hasStyleRefs = hasContractStyleReferences(rawBody)
+        if (!isContractLayout && !hasPropRefs && !hasStyleRefs) return panel
         const type = String(node.schema.type || owner?.rendererName || '')
-        const resolved = this.resolvePropertiesForType(type, node.schema)
-        const composed = composePropertyContractPanel(rawBody, resolved.properties, {
-          type,
-          schema: node.schema,
-          autoCollect: isContractLayout,
-          enabled: resolved.source === 'contract' || resolved.source === 'host',
-          strict: false,
-        })
-        this.recordPropertyContractDiagnostics(composed.diagnostics)
-        return { ...panel, body: composed.body }
+        let body = rawBody
+        if (isContractLayout || hasPropRefs) {
+          const resolved = this.resolvePropertiesForType(type, node.schema)
+          const composed = composePropertyContractPanel(body, resolved.properties, {
+            type,
+            schema: node.schema,
+            autoCollect: isContractLayout,
+            enabled: resolved.source === 'contract' || resolved.source === 'host',
+            strict: false,
+          })
+          this.recordPropertyContractDiagnostics(composed.diagnostics)
+          body = composed.body
+        }
+        if (isContractLayout || hasStyleRefs) {
+          const resolvedStyles = this.resolveStylesForType(type, node.schema)
+          const composedStyles = composeStyleContractPanel(body, resolvedStyles.styles, {
+            type,
+            schema: node.schema,
+            autoCollect: isContractLayout,
+            enabled: resolvedStyles.source === 'contract' || resolvedStyles.source === 'host',
+            strict: false,
+          })
+          this.recordStyleContractDiagnostics(composedStyles.diagnostics)
+          body = composedStyles.body
+        }
+        return { ...panel, body }
       })
     }
     this.state.panels = panels.sort((a, b) => (a.order || 0) - (b.order || 0))

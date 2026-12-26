@@ -96,7 +96,7 @@ function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): Sc
   ]
 }
 
-export function panelFor(type: string, options?: { composeContractProperties?: boolean }): SchemaObject[] {
+export function panelFor(type: string, options?: Parameters<typeof panelBodyForType>[1]): SchemaObject[] {
   const dedicated = panelBodyForType(type, options)
   if (dedicated) return dedicated
   const fields = fieldsForType(type).map((field) => ({

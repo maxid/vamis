@@ -23,7 +23,7 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 1. **分页/查询语义**：`store.query` 是唯一查询源；翻页/改 perPage/筛选都走 `reload`；远程模式 query 里必须有 `page/perPage/orderBy/orderDir`，`sanitizeQuery` 不得把 page/perPage 再塞进额外参数。
 2. **loadDataOnce**：首次拉全量（page=1, perPage=999999），之后翻页/筛选/排序**本地**处理；`allItems` 只存原始全量，不能把筛选后的列表覆盖回去。
 3. **选择跨页**：默认 `keepItemSelectionOnPageChange !== true` 时翻页/刷新清空 `selectedItems`；批量动作只对当前 `selectedItems` 生效，`primaryField` 缺失时不要瞎猜 id。
-4. **同步地址栏**：`syncLocation: true` 才写 URL；写 URL 用 `replaceState`，读回时只恢复 page/perPage 与查询字段，避免历史栈爆炸。
+4. **同步地址栏**：独立 CRUD 在 `syncLocation: true` 时用 `window.history.replaceState` 写外层 `window.location.search`（见 `CRUD.vue` `syncFromLocation`/`syncToLocation`）；**当前代码只读写 `page`、`perPage` 两个参数，不同步筛选字段**。在 App hash 路由（`#/orders?…`）或已有 Vue 宿主后台中，外层 `location.search` 属于宿主（如 `?lang=en`），CRUD 自写外层 search 会与导航所有者冲突：**企业组合场景（Pro-01a）接入导航协议前必须禁用 CRUD 自写 `syncLocation`**，改由导航所有者同步白名单查询（`page`/`perPage`/声明筛选项），非法页码回退 1、筛选变化回第 1 页并 `replace`、多列表按稳定列表 ID 分区（[Pro 规范 §4.4](../../../superpowers/specs/2026-12-26-vamis-pro-design.md)、[App 设计](../functional/app.md)）。
 5. **弹层 reload 边界**：行操作弹层提交后 `reload` 目标是列表；不要把弹层表单数据写回当前行之外的作用域。
 6. **网络边界**：只走 `requestApi(env)`；错误提示走 `env.notify`；组件内不直接 fetch。
 7. **包边界/样式**：渲染器无 `<style>`；CRUD/toolbar/统计/操作列走 `--crud-*` token；深色只换 token。
@@ -35,7 +35,7 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 
 - `api` 缺失、`source`/本地 items、返回空列表、返回错误结构
 - 远程分页 / `loadDataOnce` / `perPage` 切换 / 排序后分页
-- `syncLocation` 打开时首屏、前进后退、筛选与 page 的覆盖顺序
+- 独立 `syncLocation: true` 时外层 search 的 `page/perPage` 读写（当前不恢复筛选字段）；App/宿主组合下自写 `syncLocation` 关闭后的导航所有者白名单查询与 `lang` 隔离（目标 `NAV-01`）
 - `children` 行树：默认折叠、单分支展开、父/子级联选择、跨页保留、`expandConfig`
 - 批量选择：跨页、`keepItemSelectionOnPageChange`、无 `primaryField`、空选择
 - `bulkActions` 默认启用、`selectable: true` 但无 bulk、`checkOnItemClick`
@@ -73,9 +73,9 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 
 | 属性 | 语义 | 实现要求 |
 |---|---|---|
-| `api` / `source` | 列表数据 | `api` 走 requestApi；无 api 时用本地 items；解析 `items/rows/data` 结构 |
-| `loadDataOnce` | 一次拉全量后本地分页/筛选/排序 | 不能每次筛选都重拉；`matchFunc` 支持表达式与 `env.trusted` 下的 JS 函数字符串，另有 `options.matchSorter` 兼容子集；未受信任字符串回退默认列过滤 |
-| `syncLocation` | page/perPage/查询同步 URL | 只在 true 时写；避免循环 |
+| `api` / `source` | 列表数据 | `api` 走 requestApi；无 api 时用本地 items；解析 `items/rows/data` 结构。注意：列表「成功」依赖 `requestApi` 的 `result.ok`（当前默认归一化不先查 HTTP 状态、不读顶层 `code`），受保护列表在身份分区与失效落地前禁用数字 `cache`；宿主 `{code,msg,data}` 服务须显式经 `env.fetcher` 声明成功码与字段映射，校验 `items` 数组与 `total` 非负整数，错误响应不得当空列表（见 [API 类型](../../types/api.md)、[Pro §5.1](../../../superpowers/specs/2026-12-26-vamis-pro-design.md)） |
+| `loadDataOnce` | 一次拉全量后本地分页/筛选/排序 | 不能每次筛选都重拉；`matchFunc` 支持表达式与 `env.trusted` 下的 JS 函数字符串，另有 `options.matchSorter` 兼容子集；未受信任字符串回退默认列过滤。AI/Pro 生成物不得依赖 `matchFunc` JS 脚本（AI §6.1 / Pro §2） |
+| `syncLocation` | page/perPage 同步外层 URL search | 只在 true 时写；当前只读写外层 `location.search` 的 `page`/`perPage`（不恢复筛选字段）；App/宿主路由场景按 §1 第 4 条交由导航所有者接管 |
 | `perPage` / `page` | 分页 | 远程/本地都按同一 store.page/perPage |
 | `filter` / `autoGenerateFilter` | 查询表单 | 提交走 reload(query)，不要直接改 items |
 | `headerToolbar` / `footerToolbar` | 工具栏 | table 模式支持内置关键字（bulkActions、statistics、pagination、switch-per-page、load-more、filter-toggler、export-csv、export-excel、reload、columns-toggler）与自定义 schema；cards 模式注入 Cards-toolbar；`drag-toggler` 依赖列拖拽排序，未接不渲染 |
@@ -89,13 +89,21 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 | `quickEdit`（列） | 单元格编辑 | 共享 `QuickEditHost`（inline / popOver / body），文本/数字/select/textarea 等；`quickEditEnabledOn`；`quickSaveApi` 批量保存与 `saveImmediately` + `quickSaveItemApi` 即时保存；未提交栏、提交/放弃、失败回滚与刷新目标 |
 | `copyable`（列） | 单元格复制 | 共享 `CopyableHost`（与 Amis `HocCopyable` 一致：`Field--copyable` 等价壳 + 常显复制按钮、默认 `${name | raw}`、`content` / `tooltip` 模板、`Copyable.tip`）；与 `quickEdit` 同格时 CopyableHost 在外、QuickEditHost 在内：Amis DOM 顺序是内容 → 编辑铅笔 → 复制按钮（`td` class 顺序 `Field--copyable Field--quickEditable`） |
 
-### 3.3 事件
+### 3.3 事件与事件契约来源
 
-Amis 文档列出的 CRUD 事件（`fetchInited`、`quickSaveSucc`、`quickSaveItemSucc`、`saveOrderSucc`、`selectedChange`、`columnSort`、`columnFilter`、`columnSearch`、`orderChange`、`columnToggled`、`rowClick` 等）**当前 Vamis 只覆盖一部分**：
+CRUD 事件存在**三处口径不一致的现状缺口**（已核代码，直接违反 CC「单一真源」与 AI §1.1/§3 要求，CC-06 / AI-01 待收口）：
 
-- 选择/行点击/排序/筛选等主要依赖手写 Table 的 DOM，`selectedChange` 等事件没有完整转发；
-- `quickSaveSucc` / `quickSaveFail` / `quickSaveItemSucc` / `quickSaveItemFail` 已派发并支持 `preventDefault` 取消默认刷新；`saveOrder*` 列拖拽排序仍未接（单列 backlog）；`quickSaveApi` 只在 CRUD 接入，Table renderer 自身仍待接。
-- docs 事件表是按 Amis 目标写的，不能据此声称实现完整。
+1. **运行时真实派发**（`CRUD.vue`）：已确认直接 `runOnEvent` 派发 `quickSaveItemSucc` / `quickSaveItemFail`（单行即时保存）与 `quickSaveSucc` / `quickSaveFail`（批量快速保存），支持 `preventDefault` 取消默认刷新；另派发 `rowClick`、`columnToggled`。`CRUD.vue` **从不派发 `quickEditSuccess`**。
+2. **编辑器右侧事件面板**：`crud` 事件尚未迁入组件契约（CC-06），仍读 `event-actions.ts` 的手写 `CRUD_EVENTS`（`TYPE_EVENTS` 中 `crud` 与 `crud2` 共用，含 `selectedChange`、`orderChange`、`columnToggled`、`rowClick` 与 `quickSave*` 四项，共 8 项）和普通中文 label。需注意 `CRUD.vue` 另定义了 `CARDS_CRUD_EVENTS = ['selected', 'selectedChange', 'rowClick', 'orderChange']`（`CRUD.vue:486`）：在 **`mode: cards`** 下会把这四个 `onEvent` 键透传给内层 Cards 渲染；但这只覆盖 cards 模式子件透传，**CRUD 手写 table 壳自身并未通过 `runOnEvent` 派发 `selectedChange`/`orderChange`**，因此面板在 table 模式下可勾这两项也不代表点击会按该事件契约触发。
+3. **YAML/JSON 智能补全与悬停目录**：core 的 `schema-completions.ts`（`schemaCompletionsAt` / `resolveSchemaFieldDoc`）经 `catalogFor` 读 `schema-type-catalogs.ts` 的静态 `TYPE_CATALOGS`，其中 `crud.events` 只列了 `quickEditSuccess`（AI §1.1 点名的漂移）。它与右侧面板清单、运行时真实派发都不一致，**不能作为事件存在或可执行性的真源**。
+
+目标契约（CC-06 / AI §3、§6，未实现）：
+
+- `crud` 事件契约随组件同置并经 `resolveEditorEvents` / 共享契约解析供编辑器面板、补全目录、校验器与 AI 工具**共同派生**；补全目录、文档与工具描述都只是契约派生物，宿主显式 `[]` 不能被通用回退重新填充。
+- `eventName`、`onEvent` 键、`dataSchema` 字段名不翻译；`dataSchema` 只描述真实事件上下文并翻译标题（当前 `crud` 尚无契约 `dataSchema`）。
+- AI 校验遇到目标构建未声明的事件（如 `onEvent.quickEditSuccess`）返回稳定错误码 `UNKNOWN_EVENT`、指向作者态文档的 JSON Pointer（如 `/spec/body/0/onEvent/quickEditSuccess`）与基于真实契约的建议（`quickSaveItemSucc` / `quickSaveSucc`）；**单行与批量事件有歧义时询问用户，不按字符串相似度自动替换**（候选建议不等于自动替换授权，AI §6）。
+
+Amis 文档还列出 `fetchInited`、`saveOrderSucc`、`columnSort`、`columnFilter`、`columnSearch` 等事件，**当前 Vamis 只覆盖一部分**：`saveOrder*` 列拖拽排序未接，`quickSaveApi` 只在 CRUD 接入（Table renderer 自身仍待接）。docs 在线事件表按 Amis 目标书写，不能据此声称实现完整。
 
 > 实现刀应优先决定：继续手写并补事件，还是把列表切到 Table renderer 后复用 Table 的事件/动作。后者的长期成本更低。
 
@@ -168,9 +176,9 @@ store.items ──> list / 手写 table / Cards
 - 对照记录：桌面 **63/92** / 移动 **63/92**（2026-11-25，P0 0；其余既有失败见对照报告，本刀未扩大处理）。
 - 缺：
   - **列表能力分叉**：排序/筛选/拖拽/嵌套/行事件没有 Table 完整；长期应 CRUD 套 Table。
-  - **事件/动作**：quickSave\*、saveOrder\*、部分 Table 动作未接。
-  - **quickSaveApi**：快速编辑不会自动保存。
-  - **JS 函数式 matchFunc** 不支持（只支持表达式）。
+  - **事件契约与动作**：`crud` 事件仍由编辑器手写 `CRUD_EVENTS` 与静态补全目录分别维护（未迁组件契约，且补全目录 `quickEditSuccess` 非真实派发事件，见 §3.3）；`selectedChange`/`orderChange`/`saveOrder*` 等选择/拖拽排序事件未完整落地；CRUD `select`/`submitQuickEdit` 等 Table 系公开动作未完整实现（见 §3.4）。
+  - **快速保存覆盖范围**：CRUD 已接 `quickSaveApi`（批量）与 `quickSaveItemApi`（即时保存）及对应 `quickSaveSucc`/`quickSaveItemSucc` 事件；未接的是 **Table renderer 自身的 `quickSaveApi`** 与 `saveOrder*` 拖拽排序保存（见 §3.3、§3.4）。
+  - **matchFunc 边界**：表达式与 `env.trusted === true` 下的 JS 函数字符串已支持（§3.2）；AI/Pro 生成的 Schema 不依赖 trusted JS，仅用声明式表达式与白名单筛选。
   - headerToolbar 关键字、复杂列配置、移动端深色逐章。
 
 ## 7. 验收计划与完成度
@@ -196,16 +204,25 @@ store.items ──> list / 手写 table / Cards
 - `loadDataOnce` 的本地筛选/排序与远程分页不串
 - 选择跨页、`primaryField`、bulk 数据
 - Picker 打开回填、无变更确认、普通 list 无 bulk 计数
-- `syncLocation` 不循环、不污染历史
-- 弹层提交后的 reload 目标
+- 独立 `syncLocation` 只写外层 `page/perPage` 且不循环、不污染历史；App/宿主组合下自写 `syncLocation` 被禁用且不污染宿主 `?lang=…`
+- 弹层提交后的 reload 目标；行操作 ajax 默认 reload 列表与 `reload: none` 边界
+- 事件三处来源（运行时派发 / 编辑器面板 / 补全目录）差异如实披露，不把 `quickEditSuccess` 当真实事件
 - cards 模式与 table 模式不是两套数据源
+
+### 规格对齐目标验收（CC-06 / AI-01 / Pro-01，未实现前保持 `[ ]`）
+
+- [ ] **CC-06 `crud` 事件契约迁移**：`crud` 事件在组件契约中声明稳定 `eventName` 与双语 `labelKey`/`dataSchema`，`resolveEditorEvents`（Manager 与 `eventsForType`）从契约派生；editor `CRUD_EVENTS` 重复清单删除；运行时真实派发事件名与契约一致（不混入未派发的 `quickEditSuccess`），宿主显式 `[]` 清空事件列表且不回落 legacy，语言切换不改 `onEvent` 键与 Schema。
+- [ ] **AI-01 补全/校验与契约同源**：`schema-completions.ts` / `catalogFor` 的事件与字段视图在目标构建下由契约解析派生（宿主 `[]` 不被回填）；对 `crud` 提交 `onEvent.quickEditSuccess` 产出 `UNKNOWN_EVENT`（`severity: 'error'`、作者态 JSON Pointer 如 `/spec/body/0/onEvent/quickEditSuccess`、建议来自真实契约），单行/批量语义不明时给 `needsInput` 询问而非按相似度自动替换。
+- [ ] **Pro `NAV-01`（CRUD 侧）**：由导航所有者统一同步 `#/orders?status=pending&page=2` 白名单查询（CRUD `syncLocation` 自写关闭）；首屏先还原再请求且请求次数为 1，`lang` 不进业务请求；筛选变化回第 1 页并 `replace`、返回详情恢复原页码与筛选；`page` 非正数回退 1、`perPage` 限于声明选项。
+- [ ] **Pro `API-01` / `ACL-01`（列表响应与缓存）**：列表接口回放正常列表、合法空数组（仅它显示空态）、未映射业务码、`total` 非非负整数、`500 HTML`、`401` 空体与 `403`——非 2xx、解析失败、错误业务码均进错误态而非空列表；受保护列表未启用模块级 `apiCache` 或已做身份分区与撤权失效，切换身份请求同 URL 不复用旧响应。
+- [ ] **Pro `WRITE-01` / 字段映射门禁（Pro-01c 目标）**：`status` 字段筛选用枚举原值 `select`（标签来自业务词包，未知枚举显示原值不自动选首项），`approve` 等状态转换只走显式声明权限与确认的操作入口、不能用普通字段编辑/`quickEdit` 绕开；提交只含白名单可写字段且主键来自当前行（不取页面同名 `id`），提交中防连点重复请求，超时/结果未知不自动重放，失败保留行状态与输入，成功后只刷新所属列表且保留筛选（当前页变空且非第一页时回退一页）；未声明权限或操作时生成/执行直接拒绝（Pro §5/§5.1/§5.2/§7.1）。注：当前 Pro-00 的 `compileResourcePage` 只实现只读子集，传 `actions` 已会抛 `ProCompileError('UNBOUND_OPERATION', 'actions')`，本条是升级目标。
 
 ## 8. 后续
 
-1. **先做架构决策**：CRUD 列表复用 Table renderer（推荐），还是继续手写并补事件/动作；决策前不要再扩列能力。
-2. 若复用 Table：先抽 `resolveTableSource` / 行操作 / bulk 适配层，保留现有 store.query/reload。
-3. 补 quickSaveApi / quickSave* 事件或明确不做，从在线文档移除误导。
-4. 最后做移动/深色/嵌套 CRUD 的专项对照。
+1. **先做架构决策**：CRUD 列表复用 Table renderer（推荐），还是继续手写并补事件/动作；决策前不要再扩列能力（AI/Pro 模板按 §4.3 / Pro §5.2 约束也不得依赖尚未完成的 CRUD / Table 重构）。
+2. 若复用 Table：先抽 `resolveTableSource` / 行操作 / bulk 适配层，保留现有 store.query/reload，并补齐 `selectedChange`/`orderChange`/`saveOrder*` 等真实派发后再声明。
+3. 事件契约与补全对齐按 CC-06 / AI-01 推进：以真实派发与组件契约消除 `CRUD_EVENTS` 与 `TYPE_CATALOGS` 的 `quickEditSuccess` 漂移，并核对在线文档事件表不误导；Table renderer 自身 `quickSaveApi` 另行补齐。
+4. 企业 URL 查询同步由 App/导航所有者在 Pro-01a 统一收口（CRUD 侧禁用自写外层 `syncLocation`），再做移动/深色/嵌套 CRUD 的专项对照。
 
 ---
 

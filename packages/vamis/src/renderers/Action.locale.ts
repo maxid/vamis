@@ -30,6 +30,10 @@ export const ACTION_EVENT_LOCALES: Record<string, LocaleConfig> = {
     'Action.property.size.option.sm': '小',
     'Action.property.size.option.md': '中',
     'Action.property.size.option.lg': '大',
+    'Action.style.className': '基本样式',
+    'Action.style.className.selector.root': '按钮基本样式',
+    'Action.style.className.selector.content': '按钮内容样式',
+    'Action.runtime.failed': '操作失败',
   },
   'en-US': {
     'Action.event.click': 'Click',
@@ -59,6 +63,10 @@ export const ACTION_EVENT_LOCALES: Record<string, LocaleConfig> = {
     'Action.property.size.option.sm': 'Small',
     'Action.property.size.option.md': 'Medium',
     'Action.property.size.option.lg': 'Large',
+    'Action.style.className': 'Basic styles',
+    'Action.style.className.selector.root': 'Button base styles',
+    'Action.style.className.selector.content': 'Button content styles',
+    'Action.runtime.failed': 'Operation failed',
   },
 }
 

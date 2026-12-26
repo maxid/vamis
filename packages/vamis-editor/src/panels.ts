@@ -114,7 +114,7 @@ export function fieldsForType(type?: string, schema?: Record<string, unknown> | 
 
 export function panelBodyForType(
   type?: string,
-  options?: { composeContractProperties?: boolean },
+  options?: Parameters<typeof buildPanelBody>[1],
 ): SchemaObject[] | undefined {
   if (!type) return undefined
   return buildPanelBody(type, options)
