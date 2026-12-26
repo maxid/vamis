@@ -1,6 +1,7 @@
 {
   "name": "@maxid-open/vamis-editor",
   "version": "0.1.0-alpha.1",
+  "description": "Vamis 可视化编辑器：组件树、画布预览、属性/事件/样式面板与 YAML/JSON Schema 双向编辑。",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

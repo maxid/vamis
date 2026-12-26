@@ -1,6 +1,7 @@
 {
   "name": "@maxid-open/vamis",
   "version": "0.1.0-alpha.1",
+  "description": "Vamis Amis 兼容渲染器集合与 Vue 3 低代码运行时主入口（VamisRoot）。",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
