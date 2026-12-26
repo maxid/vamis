@@ -128,7 +128,7 @@ const BATCH_DEFS = [
     id: 'B-L01', kind: 'normal', stage: '布局/功能',
     title: '布局：基础容器与盒布局',
     rows: [2, 5, 6, 7, 8, 13, 15, 11], pre: ['G4'], lanes: '2–3',
-    focus: 'container/panel 与 flex/grid/grid-2d/hbox/wrapper/switch-container；注意 grid 列、switch-container 等嵌套样式与区域 className 挂载，区分容器 children 子 Schema 为 custom/readonly。',
+    focus: '已完成 8 个独立 canonical（container/flex/grid/grid-2d/hbox/wrapper/switch-container/panel）：55 属性（32 auto + 23 custom）、24 宿主事件、9 个真实样式区域（grid-2d/hbox/wrapper 显式空），旧手写清单删除并补齐 4 个契约专用面板。标准根 pnpm test 3468/3468、Chromium 51/51、构建与 preview:size、八项 Checklist 和八个最终单元全过，下一阶段为 B-L02。',
   },
   {
     id: 'B-L02', kind: 'normal', stage: '布局/功能',
@@ -1217,6 +1217,16 @@ const STANDARD_BATCH_CHECKLIST_TEXTS = {
 }
 
 const BATCH_CHECKLIST_OVERRIDES = {
+  'B-L01': {
+    props: '**属性真实写回 / undo（已验证，勾选）**：8 个独立 canonical 共 **55** 个属性（32 `auto` + 23 `custom`）：container 4、flex 7、grid 5、grid-2d 7、hbox 7、wrapper 4、switch-container 1、panel 20。种子覆盖并补齐真实运行时非种子字段（Panel `headerControlClassName`/`bodyControlClassName`/`headerTitleControlClassName`/`actionsControlClassName`/`panelClassName`/`mobileUI`、HBox `subFormMode`/`subFormHorizontal`、Flex `mobile` 窄屏覆盖、Grid `body` 别名、Grid2D `gapRow`/`rowGap` 回退等）。仅无条件布尔缺省 `wrapperBody`/`wrap` 设 `defaultValue: true` 面板提示（实测不落 Schema、显式 `false` 不覆盖），动态默认（Flex direction/justify/alignItems/alignContent、Grid/HBox gap/align、Grid2D cols=12/rowHeight=3.125rem/width=auto、Wrapper size=md、Panel affixFooter/mobileUI）均无静态 `defaultValue`。复杂 `body/items/columns/grids/actions/header/footer/mobile/subFormHorizontal` 全部 `custom` 只读卡 + 真实源码 YAML 深等保真不字符串化（Panel `title` 联合 customField 支持字符串模板与数字保型编辑，对象/false 落只读卡；Grid2D 5 个 `number|string` 尺寸字段 customField `pipeOut` 保数字类型）。真实 `VamisEditor` 控件写回驱动画布 DOM 与盒模型并精确 undo/redo，覆盖 `false`/`0`/`""`/`null`/`always`/未知旧枚举与 `visible` pipeIn/pipeOut，打开面板与切语言不写默认（`container/flex/grid/grid2d/hbox/wrapper/switch-container/panel` 的 `*-editor.test.ts`、`*-styles-i18n.test.ts`）。',
+    events: '**事件真实 payload（已验证，勾选）**：8 个渲染器源码审计均无自有 `dispatchEvent` 专有事件，亦均不在 `SchemaRenderer` `SELF_CLICK_TYPES`/`SELF_POINTER_TYPES` 豁免集，外层 `.vamis-node` 宿主真实派发 `click`/`mouseenter`/`mouseleave`（Amis `Container`/`SwitchContainer` 插件与运行时同样声明/派发这 3 个鼠标事件）。8 份契约各声明 3 个事件（共 24 项，含 `context.nativeEvent` `dataSchema` 双语标题），`resolveEditorEvents` 来源全部为 `contract`，Manager 与无 Manager 菜单均恰好 3 项无重复（不再走 generic 兜底）。真实 `VamisEditor` 画布与真实 Chromium `page.mouse` 移入/移出/点击实测每次触发恰好一次 toast，payload `${event.context.nativeEvent.type}`/`${event.type}` 与 `dataSchema` 一致；切语言 `eventName` 与业务 `onEvent`（含未知自定义事件键）深等不变，宿主插件显式 `events` 与 `[]` 覆盖优先，`submit`/`reset` 回退未触碰（各组件 `*-editor.test.ts`、Chromium `/tmp/vamis-bl01-verify/report.json` 8/8 鼠标事件组全过）。',
+    styles: '**样式真实计算值（已验证，勾选）**：只声明真实 `useCustomStyle`/`<CustomStyle>` 挂载的 **9** 个区域与 **15** 个 selector 项。`container`/`flex`/`grid` 各 1 个 `baseControlClassName`（无 weights 时 focused/disabled 选择器会与 default 碰撞，故只声明 `default/hover/active` 3 态，6 能力，`selectors` 为 `root` 与 `.vamis-node`），`switch-container` 为 1 个 `baseControlClassName`（3 态、3 个 selector：`root`、`.vamis-node`、`.vamis-switch-container__body`）；`panel` 5 个区域 `baseControlClassName`/`bodyControlClassName`/`headerControlClassName`/`titleControlClassName`/`footerControlClassName`（`themeStateWeights` 5 态选择器互不碰撞，声明全 5 态与 6 能力，共 6 个 selector：`root`/`.vamis-node`/`.vamis-panel-heading`/`.vamis-panel-body`/`h3`/`.vamis-panel-footer`）。`grid-2d`/`hbox`/`wrapper` 运行时无 `useCustomStyle`（Amis 亦无对应 themeCss），契约 `styles` 显式 `[]` 且外观页 0 个伪造 `theme-base-fields`，通用 `className`/`style.*` 槽位保留。真实 Chromium `getComputedStyle` 实测：Container 默认外壳 `display: contents` 时样式落 `.vamis-container-body`、默认样式态 15/19/23px、`wrapperBody:false` 有样式时外壳变真实盒子承接类与计算样式、非 div `section` 外壳生效与卸载 `<style>` 清理；Panel 5 区域各 5 态字号全部命中指定计算值、5 个 selector letterSpacing 命中各自 DOM、清样式与卸载清理正确；Flex `mobile.direction` 在 375px 视口 computed `flex-direction: column` 桌面回 `row`；Grid 根样式与列 `col-nested` 嵌套 `themeCss` 边界分离（列样式类不挂根）。Grid 列嵌套 `themeCss`/`wrapperCustomStyle`（需列 `id` 才生成类名与注入）在审计与 NON_PROPERTY 中记录 owner，不建伪 canonical（`grid2d` 等无 style 挂载测试与 `report.json` 实测全过）。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（已验证，勾选）**：8 个同置 `*.locale.ts` 原始词包 zh/en 键集完全一致、非空并过 `validateComponentContractLocales`：Container 16、Flex 45、Grid 30、Grid2D 15、HBox 33、Wrapper 18、SwitchContainer 13、Panel 50 键（合计各语言 220 键，前缀互不冲突），纯 `@maxid-open/vamis/contracts` 导入零注册副作用（`b-l01-pure-locales.test.ts` 与 `contracts-pure-entry.test.ts` 通过）。运行时内置文案审计：其余 7 个组件为**无**（不造 runtime key、不改 SFC setup），仅 Panel 已有 `env.translate("Panel.collapse")` 直接复用 core 公共键（zh `折叠` / en `Collapse`），Panel 词包刻意不重复打包该键，真实切语言箭头 `aria-label` 双语切换实证。真实已挂载 `VamisEditor` zh→en→zh 与并排双实例切换属性 label/选项 label/事件菜单 label/dataSchema 标题/样式组与 selector/state 标签/只读卡提示与打开源码按钮/`CSS 类名` 组标题（`__editorTitleKey`）同步变化，业务 Schema、选项 `value`、事件名、`eventName`/`onEvent` 键与撤销栈不变；宿主 `vamisEnv.translate` 优先、`registerLocale` 预置不被 `registerLocalePack` 覆盖、后续 `extendLocale` 覆盖与缺键回退均实证。editor i18n 守卫基线上限 `panel-metadata.ts` 由 826 降至 **789**（总硬编码中文 2197→2160，0 新增/超基线文件，守卫测试通过）。',
+    upgrade: '**A/B 与 B→A→B 保真（已验证，勾选）**：8 个单元各自用自包含生产 `VamisEditor` 三代（B1→A→B2）`vi.resetModules` + `vi.doMock` 仅切换 `@maxid-open/vamis/contracts` 查询（同一 editor 生产代码、同一布局与宿主配置，不向宿主插件塞清单）实证。其中 **container 与 panel** 走完整真实 `VamisEditor` 升级路径（`container-roundtrip.test.ts` B-only `wrapperBody` 开关与 `.vamis-node` selector；`panel-roundtrip.test.ts` B 20 属性/A 19 属性、`subFormMode` B 多 `horizontal` 枚举、B 多 `mouseenter` 菜单事件与 `.vamis-node` selector），其余 6 个经同一生产面板公共 API 参数化差量（flex B-only `alignContent` 与 `justify` `space-evenly` 枚举；grid B-only `valign` 与 `.vamis-node` selector；grid-2d B-only `cols` number 控件；hbox B-only `valign` select；wrapper B-only `wrap` 开关驱动内层包装 div 增减；switch-container B-only `.vamis-switch-container__body` selector 经真实 CSS 编辑器写回与 B 多 `mouseenter` 事件菜单）。各组 A 均 0 缺失 ref 诊断、B-only 项在 A 不出现，A 只改一个字段（`wrapperComponent`/`direction`/`gap`/`rowHeight`/`title`/`className` 等）后所有 B 新增字段/未知枚举、复杂子 Schema 数组或对象、未知 `themeCss` 区域与 token、`wrapperCustomStyle` 未知选择器与块、未知字段及未知 `onEvent` 键全部深等保真，A undo/redo 精确往返，重开 B2 控件与样式恢复并真实触发 click/mouseenter toast 一次且不改 Schema。',
+    cleanup: '**旧清单删除（已核对，勾选）**：`panel-metadata.ts` 中 `buildContainerPanel` 手写 `wrapperComponent` 与 `themeBaseGroup`/`bodyClassName` 文本、`buildPanelPanel` 手写 `title/header/footer/actions` 文本（旧会把对象字符串化）、手写 4 组 `needState:false` `themeBaseGroup`、内嵌 `subFormMode`/`affixFooter` extra、手写 `wrapperCustomStyle` `customCssGroup` 与 6 个区域 class 文本、`buildWrapperPanel` 手写 `innerClassName`、`buildFlexPanel` 手写 4 组 select/options（含旧 `alignContent` 残缺 5 选项）全部删除，替换为 `contract-property`/`contract-style` 显式引用、布局条件属性与自动收集；`grid`/`switch-container` 原物料 `panelFor` 空 `className` 回退面板与 `grid-2d`/`hbox` 的 `FallbackMetadataPlugin` 动态标量键面板由新建专用契约引用面板替代（`PANEL_BUILDERS` 新增 `grid`/`grid-2d`/`hbox`/`switch-container` 4 键，保留通用 `formItemAppearance()` 非契约 `className`/`style.*` 槽位与公共 `状态` 组 `visible`/`visibleOn`，Container/Panel 保留单一 `className` 通用外观槽位与契约样式区域）。8 个 canonical 在 `TYPE_EVENTS`/`BUILTIN_PLUGIN_EVENTS`/`builtins.ts` 本就无手写事件列表，无需删除伪事件项；`resolveEditorEvents` 改由契约接管后不再混入 generic。`buildPanelBody` 与真实 `EditorManager.buildPanels()` 双路径属性/样式/事件诊断均为 `[]`，`legacyFieldsForPanel`/`typeProps`/`fieldsForType` 键无重复，`pnpm contract:plan` + `contract:plan:check`（漂移守卫 found canonical 14、0 错误 0 待核）通过。既有测试仅按契约样式迁移更新 `theme-base-builder.test.ts` 中 Panel 内容组 `needState` 与 `fieldConfigs` 标签一处断言（迁移理由已验证并记录规格 §13），其余既有断言原样全过。',
+    gates: '**根 test / typecheck / 计划校验（已验收）**：标准根 `pnpm test` **3468/3468** 通过（formula 185、core 1456、pro 22、editor 692、SDK 1113），`pnpm typecheck` **0**、`pnpm contract:plan:check`（含漂移守卫）、i18n guard、`git diff --check` 通过；`pnpm build`（含 SDK、playground 与 preview:size 预算）通过。真实 Chromium **51/51**、0 pageerror，19 张编辑器与双站截图已逐张核对；Grid R2 漏跑前置 RED 已用反向变异补验并如实记录。',
+    writeback: '**状态与证据回写（已验收）**：8 个 canonical 的 55 属性、24 事件、9 样式区域与 15 selector、双语及 A/B 证据已回写主规格、计划与 CONTEXT；§7.3 已记录实际 AI 分钟和 `/tmp/vamis-bl01-verify/`。B-L01 八项 Checklist、CCP-002/005/006/007/008/011/013/015 与八个最终单元全部完成，下一阶段为 B-L02。',
+  },
   'G4': {
     props: '**属性真实写回 / undo（已验证，勾选；根 pnpm test 与最终单元状态留收口人）**：FormItem `createFormItemProperties()` 36 项（27 auto + 9 custom，含 `label` accepts `[false]`、`horizontal`/`validations`/`validationErrors`/`autoFill`/`staticSchema` custom、`labelRemark`/`remark` customField `remark-switch-control`、`validateApi` customField `api-config-control`、`labelWidth` customField `input-text`），全字段动态默认不设静态 defaultValue；Options `createOptionsProperties()` 18 项（基础 11 + 搜索扩展 7，基础与 `Source`/`FieldProjection`/`ValueSerialization`/`Interaction` 细分纯工厂均独立深拷贝且支持 `exclude`）；Control 37 项（26 auto + 11 custom，复用 FormItem 去 placeholder + `body`/`control` schema/custom 只读源码）。真实 `VamisEditor` 经控件改 `label`/`description`/`required`/`labelWidth`/`size` 与 Control `name`/`label`/`disabled` 驱动画布并 undo/redo 精确恢复，`visible` 布尔保留 `pipeIn`（`v !== false`）与 `pipeOut`（`v ? undefined : false`）各一次，`defaultValue` 提示不落 Schema，`body` 对象/数组与复杂 `validations`/`themeCss` 深等保真不字符串化（`g4-input-text-shared-writeback.test.ts`、`g4-control-editor-writeback.test.ts`）。',
     events: '**事件真实 payload（已验证，勾选）**：`formitem`/`options` 为 kernel 共享契约，`events` 显式 `[]`，`resolveEditorEvents` 来源为 `contract` 且菜单/Manager 均 0 项（不伪造通用鼠标事件或运行时 renderer）。`control` 为真实注册包裹器，`CONTROL_EVENTS` 3 项 `click`/`mouseenter`/`mouseleave` 由 SchemaRenderer 外层 `.vamis-node` 宿主真实派发（Control 不在 SELF_CLICK/SELF_POINTER 集）：真实画布与 Chromium 鼠标 `page.mouse` 实测每事件恰好 1 次 toast，payload `${event.context.nativeEvent.type}`/`${event.type}` 与 `dataSchema`（`context.nativeEvent`）一致；切语言 `eventName`/`onEvent` 键不变，宿主显式 `events`/`[]` 优先（`control-events-runtime.test.ts`、`/tmp/vamis-g4-verify/report.json`）。InputText 既有 8 场景事件与密码隔离全回归通过。',
@@ -1284,7 +1294,8 @@ function batchChecklistItems(batch) {
       batch.id === 'P-ACT' ||
       batch.id === 'P-DIV' ||
       batch.id === 'P-IT' ||
-      batch.id === 'G4'
+      batch.id === 'G4' ||
+      batch.id === 'B-L01'
     return { id, text, defaultChecked }
   })
 }
@@ -1354,7 +1365,10 @@ function renderChecklists(audited, existingText) {
     unitLines.push(checkboxLine(
       g.itemId,
       `**最终单元验收**｜批次 \`${g.batchId}\`，canonical 单元 ${canonicalLabel}：${ccpDesc}——${splitNote}。`,
-      ['unit:action', 'unit:divider', 'unit:input-text', 'unit:contract:formitem', 'unit:contract:options', 'unit:control'].includes(g.itemId),
+      [
+        'unit:action', 'unit:divider', 'unit:input-text', 'unit:contract:formitem', 'unit:contract:options', 'unit:control',
+        'unit:container', 'unit:flex', 'unit:grid', 'unit:grid-2d', 'unit:hbox', 'unit:panel', 'unit:wrapper', 'unit:switch-container',
+      ].includes(g.itemId),
     ))
   }
   unitLines.push(UNIT_CHECKLISTS_END)
@@ -1575,6 +1589,14 @@ function buildFamilyAndNotes(audited) {
   }
 
   const rowNotes = {
+    2: 'B-L01 实现与证据已交付：4 属性（3 auto + 1 custom，wrapperBody 布尔 defaultValue 提示不落库）+ 1 baseControlClassName 样式区域（3 态/2 selector）+ 3 宿主事件；默认 div display:contents 样式落 body、wrapperBody:false 有样式外壳成真实盒子经 Chromium getComputedStyle 实证；词包 16 键，运行时内置文案无；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
+    5: 'B-L01 实现与证据已交付：7 属性（4 auto + 3 custom，含 mobile 窄屏覆盖对象只读与 justify 8/alignContent 8 完整 Amis 枚举）+ 1 样式区域（3 态/2 selector）+ 3 宿主事件；375px 视口 mobile.direction computed 覆盖已实证；词包 45 键，运行时文案无；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
+    6: 'B-L01 实现与证据已交付：新建专用契约引用面板替代物料残缺 fallback（5 属性 3 auto + 2 custom，valign 经自动收集一次）+ 根 1 样式区域（3 态/2 selector）+ 3 宿主事件；列 themeCss/wrapperCustomStyle/columnClassName 等属 columns[i] 内嵌 owner（需列 id 注入）不建伪 canonical；词包 30 键；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
+    7: 'B-L01 实现与证据已交付：新建专用契约引用面板替代动态标量 fallback（7 属性全种子：cols number auto + 5 个 string/number union customField input-text 数字保型 + grids 只读源码）+ 显式空样式 styles: []（运行时不挂 useCustomStyle，未伪造管道）+ 3 宿主事件；词包 15 键；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
+    8: 'B-L01 实现与证据已交付：新建专用契约引用面板替代动态标量 fallback（7 属性：gap/align/valign 枚举 + subFormMode 含空串继承项驱动子表单项类名 + columns/body/subFormHorizontal custom 只读）+ 显式空样式 + 3 宿主事件；列宽/mode 等属列项内嵌配置；词包 33 键；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
+    13: 'B-L01 实现与证据已交付：4 属性（size 6 档含 xl 覆盖运行时全集、wrap defaultValue 提示、innerClassName、body 只读）+ 显式空样式（Wrapper.vue 无 useCustomStyle，Amis 亦无 themeCss）+ 3 宿主事件；style 同时落外层 .vamis-node 与内层 innerStyle 已记录 owner，disabled 经 props 透传子项；词包 18 键；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
+    15: 'B-L01 实现与证据已交付：唯一业务字段 items array/custom 只读（首个 visibleOn 命中项 body 渲染与 disabled props 透传已实证，schema.activeIndex 未被 SFC 读取故不声明）+ 1 样式区域（3 态/3 selector 含 .vamis-switch-container__body）+ 3 宿主事件；词包 13 键；Amis 侧无 switch-container 路由正文已如实记录截图；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
+    11: 'B-L01 实现与证据已交付：20 属性（14 auto + 6 custom，核清 themeCss 5 key 与作者 headerTitleControlClassName 等 10 个顶层类名/色档字段分层）+ 5 真实样式区域全 5 态（6 selector）+ 3 宿主事件；Panel.collapse 保持 core/env 翻译不重复打包；title 联合 customField 字符串/数字/对象分流；词包 50 键，Chromium 5 区域×5 态与 5 selector 计算值全过；标准根 pnpm test 3468/3468 与批次八项 Checklist 全过，单元已完成',
     1: 'PagePlugin 插件面板（pagePanel）需与契约引用合并核对，页面区域 body/aside/toolbar/header 走子 Schema 边界',
     3: '单行含 collapse/collapse-group 两个规范 type，对应 Collapse.vue 与 CollapseGroup.vue 两份渲染文件，分别建契约或明确引用关系',
     4: '独立 canonical divider 契约已落地：7 种子属性（6 auto + title schema/custom，title customField 支持字符串/数字输入、对象/数组只读源码不字符串化，均无 defaultValue 由 core 动态回退）+ titleWrapperControlClassName/titleControlClassName 2 个 default 样式区域（无 selectors）+ click/mouseenter/mouseleave 3 宿主事件契约；非契约字段归 DIVIDER_NON_PROPERTY_FIELDS 与公共组，运行时内置文案无；A/B 与 B→A→B 深等保真、Chromium 14/14 与标准根 pnpm test 3264/3264 通过，八项 Checklist、#4 与 unit:divider 已完成',
@@ -1787,7 +1809,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
       statuses = new Map()
     }
     for (const r of audited) {
-      if (statuses.has(r.n) && ([4, 16, 18, 29, 30, 31, 67, 84].includes(r.n))) {
+      if (statuses.has(r.n) && ([2, 4, 5, 6, 7, 8, 11, 13, 15, 16, 18, 29, 30, 31, 67, 84].includes(r.n))) {
         ok(statuses.get(r.n) !== '未开始', `已完成组件契约（#${r.n}）状态不可回退为「未开始」`)
       }
     }
@@ -1852,7 +1874,7 @@ function renderPlan(audited, meta, options = {}) {
   const statusFromDisk = extractStatuses(existingText)
   const statusByN = new Map()
   for (const row of audited) {
-    const status = statusFromDisk.get(row.n) || ([4, 16, 18, 29, 30, 31, 67, 84].includes(row.n) ? '已完成' : '未开始')
+    const status = statusFromDisk.get(row.n) || ([2, 4, 5, 6, 7, 8, 11, 13, 15, 16, 18, 29, 30, 31, 67, 84].includes(row.n) ? '已完成' : '未开始')
     statusByN.set(row.n, status)
   }
 
@@ -1912,7 +1934,7 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT 与 G4 已完成，B-* 批次已放行，下一阶段为 B-L01**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4 与 B-L01 已完成，下一阶段为 B-L02**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
     `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
     `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
@@ -2180,7 +2202,7 @@ function renderPlan(audited, meta, options = {}) {
     '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态与预勾**：`action`（#16）、`button`（#18）、`divider`（#4）、`input-text`（#84）、`input-password`（#67）、`formitem`（#29）、`options`（#31）与 `control`（#30）已完成，其余 147 行默认 `未开始`；`unit:action`、`unit:divider`、`unit:input-text`、`unit:contract:formitem`、`unit:contract:options` 与 `unit:control` 已勾。G0–G3D 平台批、P-ACT、P-DIV、P-IT 与 G4 八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
+    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4 与 B-L01 对应的 16 个 CCP 行已完成，其余 139 行默认 `未开始`；这 5 个组件/共享批的 14 个最终单元已勾。G0–G3D 平台批及上述 5 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
     '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
     '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
     '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
@@ -2402,7 +2424,7 @@ async function main() {
   for (const tr of parseExecutionTableRows(freshText)) {
     const idMatch = tr.cells[0].match(/`CCP-(\d{3})`/)
     const n = idMatch ? Number(idMatch[1]) : -1
-    const expectedStatus = [4, 16, 18, 29, 30, 31, 67, 84].includes(n) ? '已完成' : '未开始'
+    const expectedStatus = [2, 4, 5, 6, 7, 8, 11, 13, 15, 16, 18, 29, 30, 31, 67, 84].includes(n) ? '已完成' : '未开始'
     if (tr.cells[tr.cells.length - 1] !== expectedStatus) {
       errors.push(`全新生成的 ${tr.cells[0]} 默认状态应为 ${expectedStatus}，实际 ${tr.cells[tr.cells.length - 1]}`)
     }

@@ -11,6 +11,22 @@ import { OPTIONS_CONTRACT } from './renderers/Options.meta'
 import { OPTIONS_LOCALES } from './renderers/Options.locale'
 import { CONTROL_CONTRACT } from './renderers/Control.meta'
 import { CONTROL_LOCALES } from './renderers/Control.locale'
+import { CONTAINER_CONTRACT } from './renderers/Container.meta'
+import { CONTAINER_LOCALES } from './renderers/Container.locale'
+import { FLEX_CONTRACT } from './renderers/Flex.meta'
+import { FLEX_LOCALES } from './renderers/Flex.locale'
+import { GRID_CONTRACT } from './renderers/Grid.meta'
+import { GRID_LOCALES } from './renderers/Grid.locale'
+import { GRID_2D_CONTRACT } from './renderers/layout/Grid2D.meta'
+import { GRID_2D_LOCALES } from './renderers/layout/Grid2D.locale'
+import { HBOX_CONTRACT } from './renderers/layout/HBox.meta'
+import { HBOX_LOCALES } from './renderers/layout/HBox.locale'
+import { WRAPPER_CONTRACT } from './renderers/Wrapper.meta'
+import { WRAPPER_LOCALES } from './renderers/Wrapper.locale'
+import { SWITCH_CONTAINER_CONTRACT } from './renderers/layout/SwitchContainer.meta'
+import { SWITCH_CONTAINER_LOCALES } from './renderers/layout/SwitchContainer.locale'
+import { PANEL_CONTRACT } from './renderers/Panel.meta'
+import { PANEL_LOCALES } from './renderers/Panel.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
   ComponentContract,
@@ -80,6 +96,30 @@ export {
   createOptionsValueSerializationProperties,
   createOptionsInteractionProperties,
 } from './renderers/Options.meta'
+export { CONTAINER_CONTRACT, CONTAINER_EVENT, CONTAINER_PROPERTIES, CONTAINER_STYLES, CONTAINER_EVENTS, CONTAINER_NON_PROPERTY_FIELDS } from './renderers/Container.meta'
+export type { ContainerEventName, ContainerNonPropertyFieldMeta } from './renderers/Container.meta'
+export { CONTAINER_LOCALES } from './renderers/Container.locale'
+export { FLEX_CONTRACT, FLEX_EVENT, FLEX_PROPERTIES, FLEX_STYLES, FLEX_EVENTS, FLEX_NON_PROPERTY_FIELDS } from './renderers/Flex.meta'
+export type { FlexEventName, FlexNonPropertyFieldMeta } from './renderers/Flex.meta'
+export { FLEX_LOCALES } from './renderers/Flex.locale'
+export { GRID_CONTRACT, GRID_EVENT, GRID_PROPERTIES, GRID_STYLES, GRID_EVENTS, GRID_NON_PROPERTY_FIELDS } from './renderers/Grid.meta'
+export type { GridEventName, GridNonPropertyFieldMeta } from './renderers/Grid.meta'
+export { GRID_LOCALES } from './renderers/Grid.locale'
+export { GRID_2D_CONTRACT, GRID_2D_EVENT, GRID_2D_PROPERTIES, GRID_2D_STYLES, GRID_2D_EVENTS, GRID_2D_NON_PROPERTY_FIELDS } from './renderers/layout/Grid2D.meta'
+export type { Grid2DEventName, Grid2DNonPropertyFieldMeta } from './renderers/layout/Grid2D.meta'
+export { GRID_2D_LOCALES } from './renderers/layout/Grid2D.locale'
+export { HBOX_CONTRACT, HBOX_EVENT, HBOX_PROPERTIES, HBOX_STYLES, HBOX_EVENTS, HBOX_NON_PROPERTY_FIELDS } from './renderers/layout/HBox.meta'
+export type { HBoxEventName, HBoxNonPropertyFieldMeta } from './renderers/layout/HBox.meta'
+export { HBOX_LOCALES } from './renderers/layout/HBox.locale'
+export { WRAPPER_CONTRACT, WRAPPER_EVENT, WRAPPER_PROPERTIES, WRAPPER_STYLES, WRAPPER_EVENTS, WRAPPER_NON_PROPERTY_FIELDS } from './renderers/Wrapper.meta'
+export type { WrapperEventName, WrapperNonPropertyFieldMeta } from './renderers/Wrapper.meta'
+export { WRAPPER_LOCALES } from './renderers/Wrapper.locale'
+export { SWITCH_CONTAINER_CONTRACT, SWITCH_CONTAINER_EVENT, SWITCH_CONTAINER_PROPERTIES, SWITCH_CONTAINER_STYLES, SWITCH_CONTAINER_EVENTS, SWITCH_CONTAINER_NON_PROPERTY_FIELDS } from './renderers/layout/SwitchContainer.meta'
+export type { SwitchContainerEventName, SwitchContainerNonPropertyFieldMeta } from './renderers/layout/SwitchContainer.meta'
+export { SWITCH_CONTAINER_LOCALES } from './renderers/layout/SwitchContainer.locale'
+export { PANEL_CONTRACT, PANEL_EVENT, PANEL_PROPERTIES, PANEL_STYLES, PANEL_EVENTS, PANEL_NON_PROPERTY_FIELDS } from './renderers/Panel.meta'
+export type { PanelEventName, PanelNonPropertyFieldMeta } from './renderers/Panel.meta'
+export { PANEL_LOCALES } from './renderers/Panel.locale'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -106,6 +146,14 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: FORM_ITEM_CONTRACT, locales: FORM_ITEM_LOCALES },
   { contract: OPTIONS_CONTRACT, locales: OPTIONS_LOCALES },
   { contract: CONTROL_CONTRACT, locales: CONTROL_LOCALES },
+  { contract: CONTAINER_CONTRACT, locales: CONTAINER_LOCALES },
+  { contract: FLEX_CONTRACT, locales: FLEX_LOCALES },
+  { contract: GRID_CONTRACT, locales: GRID_LOCALES },
+  { contract: GRID_2D_CONTRACT, locales: GRID_2D_LOCALES },
+  { contract: HBOX_CONTRACT, locales: HBOX_LOCALES },
+  { contract: WRAPPER_CONTRACT, locales: WRAPPER_LOCALES },
+  { contract: SWITCH_CONTAINER_CONTRACT, locales: SWITCH_CONTAINER_LOCALES },
+  { contract: PANEL_CONTRACT, locales: PANEL_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

@@ -1657,116 +1657,115 @@ function buildTplPanel(): SchemaObject[] {
 function buildContainerPanel(): SchemaObject[] {
   return panelBody(
     [
-      group('基本', [
-        text('wrapperComponent', '容器标签', { placeholder: 'div / section / main' }),
-      ]),
+      group('基本', [contractPropRef('wrapperComponent')], 'basic'),
+      group('内容', [contractPropRef('body')], 'container-content'),
     ],
     [
-      themeBaseGroup({ classname: 'baseControlClassName', title: '内容区样式' }),
-      group('CSS 类名', [
-        text('className', 'CSS 类名'),
-        text('bodyClassName', '内容区 CSS 类名'),
-      ]),
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'baseControlClassName' },
+      {
+        ...group('CSS 类名', [
+          text('className', 'CSS 类名'),
+          contractPropRef('bodyClassName'),
+        ], 'container-css-class'),
+        __editorTitleKey: 'Container.group.cssClass',
+      },
     ],
   )
 }
 
 function buildPanelPanel(): SchemaObject[] {
-  const appearance: SchemaObject[] = [
-    themeBaseGroup({ classname: 'baseControlClassName', title: '基本样式', needState: false }),
-    themeBaseGroup({
-      classname: 'headerControlClassName',
-      title: '标题区样式',
-      needState: false,
-      extra: [themeFontField('文字', 'themeCss.titleControlClassName.font')],
-    }),
-    themeBaseGroup({
-      classname: 'bodyControlClassName',
-      title: '内容区样式',
-      needState: false,
-      extra: [
-        {
-          type: 'button-group-select',
-          name: 'subFormMode',
-          label: '表单展示模式',
-          options: [
-            { label: '继承', value: '' },
-            { label: '正常', value: 'normal' },
-            { label: '内联', value: 'inline' },
-            { label: '水平', value: 'horizontal' },
-          ],
-        },
-      ],
-    }),
-    themeBaseGroup({
-      classname: 'footerControlClassName',
-      title: '底部区样式',
-      needState: false,
-      extra: [
-        { type: 'switch', name: 'affixFooter', label: '固定底部' },
-      ],
-    }),
-    customCssGroup(cssCodeField('wrapperCustomStyle', '自定义样式', { selector: 'root', height: 180 })),
-    appearanceGroup('CSS 类名', [
-      text('className', '外层'),
-      text('headerClassName', '头部区域'),
-      text('bodyClassName', '内容区域'),
-      text('footerClassName', '底部区域'),
-      text('footerWrapClassName', '底部容器'),
-      text('actionsClassName', '按钮外层'),
-    ], { collapsed: true }),
-  ]
   return panelBody(
     [
       group('基本', [
-        text('title', '标题'),
-        text('header', '头部内容'),
-        text('footer', '底部内容'),
-        text('actions', '按钮内容'),
-      ]),
+        contractPropRef('title', {
+          customField: { type: 'input-text', __editorKeepEmptyString: true },
+        }),
+        contractPropRef('header'),
+        contractPropRef('body'),
+        contractPropRef('footer'),
+        contractPropRef('actions'),
+      ], 'basic'),
+      group('折叠与排版', [
+        contractPropRef('collapsible'),
+        contractPropRef('affixFooter'),
+        contractPropRef('mobileUI'),
+        contractPropRef('subFormMode'),
+        contractPropRef('subFormHorizontal'),
+      ], 'panel-behavior'),
     ],
-    appearance,
+    [
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'baseControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'headerControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'bodyControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'titleControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'footerControlClassName' },
+      {
+        ...group('CSS 类名', [
+          text('className', '外层 CSS 类名'),
+          contractPropRef('headerClassName'),
+          contractPropRef('bodyClassName'),
+          contractPropRef('footerClassName'),
+          contractPropRef('footerWrapClassName'),
+          contractPropRef('actionsClassName'),
+          contractPropRef('bodyControlClassName'),
+          contractPropRef('headerTitleControlClassName'),
+          contractPropRef('actionsControlClassName'),
+          contractPropRef('panelClassName'),
+        ], 'panel-css-classes'),
+        __editorTitleKey: 'Panel.group.cssClass',
+      },
+    ],
   )
 }
 
 function buildWrapperPanel(): SchemaObject[] {
-  return panelBody([
-    group('基本', [text('innerClassName', '内部 CSS 类名')]),
-  ])
+  return panelBody(
+    [
+      group('基本', [contractPropRef('size'), contractPropRef('innerClassName')], 'basic'),
+      group('内容', [contractPropRef('body')], 'wrapper-body'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildFlexPanel(): SchemaObject[] {
-  return panelBody([
-    group('布局', [
-      sel('direction', '主轴方向', [
-        { label: '横向', value: 'row' },
-        { label: '纵向', value: 'column' },
-        { label: '横向反向', value: 'row-reverse' },
-        { label: '纵向反向', value: 'column-reverse' },
-      ]),
-      sel('justify', '主轴对齐', [
-        { label: '居左', value: 'flex-start' },
-        { label: '居中', value: 'center' },
-        { label: '居右', value: 'flex-end' },
-        { label: '两端对齐', value: 'space-between' },
-        { label: '环绕间距', value: 'space-around' },
-      ]),
-      sel('alignItems', '交叉轴对齐', [
-        { label: '顶部', value: 'flex-start' },
-        { label: '居中', value: 'center' },
-        { label: '底部', value: 'flex-end' },
-        { label: '拉伸', value: 'stretch' },
-        { label: '基线', value: 'baseline' },
-      ]),
-      sel('alignContent', '多行对齐', [
-        { label: '顶部', value: 'flex-start' },
-        { label: '居中', value: 'center' },
-        { label: '底部', value: 'flex-end' },
-        { label: '拉伸', value: 'stretch' },
-        { label: '两端对齐', value: 'space-between' },
-      ]),
-    ]),
-  ])
+  return panelBody(
+    [
+      group('布局', [
+        contractPropRef('direction'),
+        contractPropRef('justify'),
+        contractPropRef('alignItems'),
+      ], 'flex-layout'),
+      group('子节点与窄屏', [
+        contractPropRef('items'),
+        contractPropRef('body'),
+        contractPropRef('mobile'),
+      ], 'flex-items'),
+    ],
+    [
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'baseControlClassName' },
+      ...appearanceBody(),
+    ],
+  )
+}
+
+function buildGridPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      group('栅格设置', [
+        contractPropRef('gap'),
+        contractPropRef('align'),
+      ], 'grid-settings'),
+      group('列与内容', [
+        contractPropRef('columns'),
+        contractPropRef('body'),
+      ], 'grid-columns'),
+    ],
+    [
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'baseControlClassName' },
+      ...appearanceBody(),
+    ],
+  )
 }
 
 function buildTabsPanel(): SchemaObject[] {
@@ -1899,6 +1898,10 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   panel: buildPanelPanel,
   wrapper: buildWrapperPanel,
   flex: buildFlexPanel,
+  grid: buildGridPanel,
+  'grid-2d': buildGrid2DPanel,
+  hbox: buildHBoxPanel,
+  'switch-container': buildSwitchContainerPanel,
   tabs: buildTabsPanel,
   divider: buildDividerPanel,
   alert: buildAlertPanel,
@@ -1950,6 +1953,59 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   uuid: buildUuidPanel,
   'list-select': buildListSelectPanel,
   table: buildTablePanel,
+}
+
+function grid2dUnionRef(name: string, placeholder?: string): SchemaObject {
+  return contractPropRef(name, {
+    customField: { type: 'input-text', pipeOut: numericStringOut },
+    ...(placeholder !== undefined ? { placeholder } : {}),
+  })
+}
+
+function buildGrid2DPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      group('二维网格设置', [
+        grid2dUnionRef('gap'),
+        grid2dUnionRef('gapRow'),
+        grid2dUnionRef('rowGap'),
+        grid2dUnionRef('rowHeight', '3.125rem'),
+        grid2dUnionRef('width', 'auto'),
+      ], 'grid2d-settings'),
+      group('格子集合', [contractPropRef('grids')], 'grid2d-grids'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildHBoxPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      group('水平布局', [
+        contractPropRef('gap'),
+        contractPropRef('align'),
+        contractPropRef('subFormMode', { clearable: true }),
+      ], 'hbox-layout'),
+      group('列与子表单', [
+        contractPropRef('columns'),
+        contractPropRef('body'),
+        contractPropRef('subFormHorizontal'),
+      ], 'hbox-columns'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildSwitchContainerPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      group('基本', [contractPropRef('items')], 'basic'),
+    ],
+    [
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'baseControlClassName' },
+      ...appearanceBody(),
+    ],
+  )
 }
 
 const PANEL_ALIASES: Record<string, string> = {

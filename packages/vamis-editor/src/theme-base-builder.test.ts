@@ -72,8 +72,15 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
     const formContent = formGroups.find((g) => g.title === '内容区样式')!
     expect(fieldConfigsOf(pageContent).map((c) => c.label)).toEqual(['边框', '圆角', '边距', '背景', '阴影'])
     expect(JSON.stringify(pageContent.body).match(/themeCss\.\w+\.(?:border|radius|padding-and-margin|background|boxShadow):default/g)).toHaveLength(5)
-    expect((panelContent.body as SchemaObject[])[0].needState).toBe(false)
-    expect(fieldConfigsOf(panelContent).map((c) => c.label)).toEqual(['边框', '圆角', '边距', '背景', '阴影', '表单展示模式'])
+    expect((panelContent.body as SchemaObject[])[0].needState).toBe(true)
+    expect(((panelContent.body as SchemaObject[])[0].stateOptions as Array<{ value: string }>).map((o) => o.value)).toEqual([
+      'default',
+      'hover',
+      'active',
+      'focused',
+      'disabled',
+    ])
+    expect(fieldConfigsOf(panelContent).map((c) => c.label)).toEqual(['文字', '背景', '边框', '圆角', '边距'])
     expect(fieldConfigsOf(formContent).map((c) => c.label)).toEqual(['边距'])
     expect((formContent.body as SchemaObject[])[0].fieldConfigs[0].hideMargin).toBe(true)
 
