@@ -3,7 +3,7 @@ import { createApp, defineComponent, h, nextTick, reactive, type App } from 'vue
 import { createPinia } from 'pinia'
 import { VamisRoot, createProtocolFetcher, setEnvCacheIdentity, type PlainObject, type RendererEnv } from '@maxid-open/vamis-core'
 import { embed } from '../src/embed'
-import { createOrderCenterApp, type OrderCenterRole } from '@maxid-open/vamis-pro'
+import { createOrderCenterApp, type OrderCenterRole } from '../../vamis-pro/test-fixtures/order-templates'
 import { createOrderCenterMock } from '../../vamis-pro/test-fixtures/order-center-mock'
 import { OverlayHost, ToastHost } from '@maxid-open/vamis'
 import '@maxid-open/vamis'

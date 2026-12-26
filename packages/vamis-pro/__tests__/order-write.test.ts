@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest'
 import {
   ProCompileError,
   compileResourcePage,
-  createOrderCenterApp,
   type ResourceApproveBinding,
   type ResourceBinding,
   type ResourcePattern,
 } from '../src'
 import { createOrderCenterMock } from '../test-fixtures/order-center-mock'
+import { createOrderCenterApp } from '../test-fixtures/order-templates'
 
 function makeApproveBinding(patch: Partial<ResourceApproveBinding> = {}): ResourceApproveBinding {
   return {

@@ -29,7 +29,7 @@
 
 生成调用是纯计算。相同的模板版本、模式版本、资源修订、语言和配置必须产生语义相同的 JSON；不得依赖随机 ID、当前时间或环境探测。实例之间不得共享可变默认配置。交付前按 JSON 序列化再重新挂载，防止意外依赖函数或内存对象。
 
-**后续模板层收敛方向（已定稿待自动推进，不改写上文 Pro-01 已实现事实）**：在保持运行端零依赖 Pro 包的前提下，`vamis-pro` 后续收敛为**通用预置 Schema 模板库**（纯 JSON/纯数据模板资产 + 纯函数参数组装），交付通用 App 骨架模板、多套统一外观登录页骨架、通用多步骤状态面板骨架、Profile/账户页与异常结果页等。模板只通过参数接收业务接口 URL、字段映射、跳转目标与词包，不内置特定后端协议、平台域名或厂商分支。当前 Pro-01 阶段放在 `src` 内的 `templates/orders.ts`、`templates/order-center.ts` 具体订单业务预设与 `src/mock/order-center.ts` 模拟网关，后续随[执行计划 §9.4 文档站交付](../plans/2026-12-26-vamis-pro-execution-plan.md)与 §9.6 一并迁移至文档站示例与测试夹具，`src/index.ts` 不再导出 Mock。通用模板与模式层同样遵守「第二个不同后端/认证协议不得通过 `if (protocol === ...)`、`if (vendor === ...)` 增加定制分支」的红线。
+**后续模板层收敛方向（§9.6.1 源码外移已完成，§9.6.2 预置模板续项推进中；不改写上文 Pro-01 已实现事实）**：在保持运行端零依赖 Pro 包的前提下，`vamis-pro` 后续收敛为**通用预置 Schema 模板库**（纯 JSON/纯数据模板资产 + 纯函数参数组装），交付通用 App 骨架模板、多套统一外观登录页骨架、通用多步骤状态面板骨架、Profile/账户页与异常结果页等。模板只通过参数接收业务接口 URL、字段映射、跳转目标与词包，不内置特定后端协议、平台域名或厂商分支。按 §11.1 定稿，原 Pro-01 阶段的 `templates/orders.ts`、`templates/order-center.ts` 具体订单示例配方已迁至文档站示例目录 `playground/src/examples/pro/`，`src/mock/order-center.ts` 模拟网关已迁至 `playground/src/mock/pro/order-center.ts`，测试统一经 `vamis-pro/test-fixtures/` 夹具入口引用；`src/index.ts` 已移除 Mock 与具体订单模板导出（通用预置模板随 §9.6.2 加入导出与[执行计划](../plans/2026-12-26-vamis-pro-execution-plan.md) §9.4 衔接）。通用模板与模式层同样遵守「第二个不同后端/认证协议不得通过 `if (protocol === ...)`、`if (vendor === ...)` 增加定制分支」的红线。
 
 ### 2.1 可行性评估的取舍
 

@@ -1,5 +1,5 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
-import { compileResourcePage, type ResourceApproveBinding } from '../patterns/resource-management'
+import { compileResourcePage, type ResourceApproveBinding } from '../../../../packages/vamis-pro/src/patterns/resource-management'
 
 export type OrderCenterLocale = 'zh-CN' | 'en-US'
 export type OrderCenterRole = 'admin' | 'viewer'

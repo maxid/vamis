@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { compileResourcePage, createAdminApp, createOrderApp, type ResourcePattern } from '../src'
+import { compileResourcePage, createAdminApp, type ResourcePattern } from '../src'
+import { createOrderApp } from '../test-fixtures/order-templates'
 
 const pattern: ResourcePattern = {
   pattern: 'resource-management',

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import '@maxid-open/vamis'
-import { createOrderApp } from '@maxid-open/vamis-pro'
+import { createOrderApp } from '../../vamis-pro/test-fixtures/order-templates'
 import { embed } from '../src/embed'
 
 it.each([

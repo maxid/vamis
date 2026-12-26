@@ -7,7 +7,7 @@ import {
   createOrderCenterApp,
   type OrderCenterLocale,
   type OrderCenterRole,
-} from '@maxid-open/vamis-pro'
+} from '../../vamis-pro/test-fixtures/order-templates'
 import {
   createOrderCenterMock,
   type OrderCenterScenario,

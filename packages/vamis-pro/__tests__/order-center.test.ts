@@ -3,10 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // 纯 TS 测试环境无 Vue SFC 插件，直接从纯函数模块导入而非 core 桶文件（避免连带 .vue）。
 import { appNav } from '../../vamis-core/src/utils/app'
-import {
-  createOrderCenterApp,
-  buildOrderCenterPages,
-} from '../src'
+import { createOrderCenterApp, buildOrderCenterPages } from '../test-fixtures/order-templates'
 import { createOrderCenterMock } from '../test-fixtures/order-center-mock'
 
 describe('Pro S3 order center template (pure generation)', () => {
