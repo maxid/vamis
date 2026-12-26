@@ -5,5 +5,7 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     environment: 'node',
+    maxWorkers: 2,
+    testTimeout: 30000,
   },
 })

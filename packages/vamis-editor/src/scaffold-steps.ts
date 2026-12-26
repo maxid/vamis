@@ -18,7 +18,7 @@ export interface ScaffoldWizardState {
 
 export interface ScaffoldStepValidation {
   ok: boolean
-  errors: Array<{ name: string; message: string }>
+  errors: Array<{ name: string; label: string; message: string }>
 }
 
 export const SCAFFOLD_FETCHER_KEY: InjectionKey<() => RendererEnv['fetcher']> = Symbol(
@@ -138,12 +138,12 @@ export function validateScaffoldStep(
   values: Record<string, unknown>,
 ): ScaffoldStepValidation {
   const nodes = scaffoldCurrentStepNodes(form, step)
-  const errors: Array<{ name: string; message: string }> = []
+  const errors: Array<{ name: string; label: string; message: string }> = []
   for (const field of collectRequiredFieldNodes(nodes, values)) {
     const name = String(field.name)
     if (isEmptyFieldValue(getByPath(values, name))) {
       const label = String(field.label || name)
-      errors.push({ name, message: `${label}不能为空` })
+      errors.push({ name, label, message: `${label}不能为空` })
     }
   }
   return { ok: errors.length === 0, errors }

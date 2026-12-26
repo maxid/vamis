@@ -7,20 +7,26 @@ import {
   useData,
   useValueHost,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 import { Button } from '@maxid-open/vamis-ui'
 import { readThemeFieldValue, writeThemeFieldValue } from './theme-css-keys'
 import {
-  THEME_SIZE_OPTIONS,
+  localizeThemeDefaultLabel,
+  localizeThemeSizeOptions,
   themeInlineSelectSchema,
   themeSwatchColorSchema,
 } from './theme-base-builder'
+import { provideEditorPanelEnv, useEditorTranslate } from './editor-i18n'
 import {
   BORDER_SIDES,
   RADIUS_KEYS,
   buildBorderField,
   buildRadiusField,
   buildSpacingField,
+  localizeBorderStyleOptions,
+  localizeBorderWidthOptions,
+  localizeRadiusOptions,
   pxValue,
   readBorderModel,
   readRadiusModel,
@@ -60,10 +66,13 @@ const fieldName = computed(() => {
   return name
 })
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
+provideEditorPanelEnv()
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
 const rowLabel = computed(() =>
-  String(
-    props.schema.label ||
-      (boxKind.value === 'border' ? '边框' : boxKind.value === 'radius' ? '圆角' : '边距'),
+  localizeThemeDefaultLabel(
+    String(props.schema.label || (boxKind.value === 'border' ? '边框' : boxKind.value === 'radius' ? '圆角' : '边距')),
+    translator.value,
   ),
 )
 
@@ -80,27 +89,17 @@ function commitBoxModel(next: Record<string, string> | undefined) {
   writeThemeFieldValue(host, data.value, fieldName.value, next)
 }
 
-const BORDER_WIDTH_OPTIONS = [
-  { label: '无(0px)', value: '0px' },
-  { label: '常规(1px)', value: '1px' },
-  { label: '中粗(2px)', value: '2px' },
-  { label: '特粗(4px)', value: '4px' },
-]
-const BORDER_STYLE_SELECT_OPTIONS = [
+const BORDER_STYLE_SOURCE_ORDER = [
   { label: '无', value: 'none' },
   { label: '实线', value: 'solid' },
   { label: '虚线', value: 'dashed' },
   { label: '点线', value: 'dotted' },
 ]
-const RADIUS_OPTIONS = [
-  { label: '无(0px)', value: '0px' },
-  { label: '圆角1(2px)', value: '2px' },
-  { label: '圆角2(4px)', value: '4px' },
-  { label: '圆角3(6px)', value: '6px' },
-  { label: '圆角4(8px)', value: '8px' },
-  { label: '圆角5(10px)', value: '10px' },
-  { label: '圆角6(50%)', value: '50%' },
-]
+const BORDER_WIDTH_OPTIONS = computed(() => localizeBorderWidthOptions(translator.value))
+const BORDER_STYLE_SELECT_OPTIONS = computed(() =>
+  localizeBorderStyleOptions(translator.value, BORDER_STYLE_SOURCE_ORDER),
+)
+const RADIUS_OPTIONS = computed(() => localizeRadiusOptions(translator.value))
 
 function withCurrentOption(
   options: Array<{ label: string; value: string }>,
@@ -112,13 +111,13 @@ function withCurrentOption(
 
 const borderModel = ref<BorderModel>(readBorderModel(undefined))
 const activeSide = ref<'all' | BorderSide>('all')
-const sideLabels: Array<{ side: 'all' | BorderSide; label: string }> = [
-  { side: 'top', label: '上边框' },
-  { side: 'all', label: '全部边框' },
-  { side: 'left', label: '左边框' },
-  { side: 'right', label: '右边框' },
-  { side: 'bottom', label: '下边框' },
-]
+const sideLabels = computed<Array<{ side: 'all' | BorderSide; label: string }>>(() => [
+  { side: 'top', label: t('Editor.box.sideTop') },
+  { side: 'all', label: t('Editor.box.sideAll') },
+  { side: 'left', label: t('Editor.box.sideLeft') },
+  { side: 'right', label: t('Editor.box.sideRight') },
+  { side: 'bottom', label: t('Editor.box.sideBottom') },
+])
 
 const targetSides = computed<readonly BorderSide[]>(() =>
   activeSide.value === 'all' ? BORDER_SIDES : [activeSide.value],
@@ -156,7 +155,7 @@ const radiusValues = ref<Record<RadiusKey, string>>({
 })
 const radiusAllUniformValue = computed(() => radiusValues.value['top-left-border-radius'])
 const radiusAllUniform = computed(() => RADIUS_KEYS.every((key) => radiusValues.value[key] === radiusAllUniformValue.value))
-const radiusAllPlaceholder = computed(() => (radiusAllUniform.value || !hasLocalModel.value ? '圆角' : '分别配置'))
+const radiusAllPlaceholder = computed(() => (radiusAllUniform.value || !hasLocalModel.value ? t('Editor.box.radiusLabel') : t('Editor.box.separateConfig')))
 
 const showMarginTab = computed(() => props.schema.hideMargin !== true)
 const showPaddingTab = computed(() => props.schema.hidePadding !== true)
@@ -182,13 +181,13 @@ const paddingUniformValue = computed(() => (paddingSpaceInfo.value.uniform ? pad
 const borderWidthSelectSchema = computed(() =>
   themeInlineSelectSchema(
     WIDTH_LOCAL_NAME,
-    withCurrentOption(BORDER_WIDTH_OPTIONS, hasLocalModel.value ? borderWidthUniformValue.value : ''),
-    '边框粗细',
+    withCurrentOption(BORDER_WIDTH_OPTIONS.value, hasLocalModel.value ? borderWidthUniformValue.value : ''),
+    t('Editor.box.widthPlaceholder'),
     { searchable: true, creatable: true, disabled: locked.value },
   ),
 )
 const borderStyleSelectSchema = computed(() =>
-  themeInlineSelectSchema(STYLE_LOCAL_NAME, BORDER_STYLE_SELECT_OPTIONS, '边框样式', { disabled: locked.value }),
+  themeInlineSelectSchema(STYLE_LOCAL_NAME, BORDER_STYLE_SELECT_OPTIONS.value, t('Editor.box.stylePlaceholder'), { disabled: locked.value }),
 )
 const borderColorSwatchSchema = computed(() =>
   themeSwatchColorSchema(COLOR_SWATCH_LOCAL_NAME),
@@ -196,7 +195,7 @@ const borderColorSwatchSchema = computed(() =>
 const radiusAllSelectSchema = computed(() =>
   themeInlineSelectSchema(
     RADIUS_ALL_LOCAL_NAME,
-    withCurrentOption(RADIUS_OPTIONS, radiusAllUniform.value ? radiusAllUniformValue.value : ''),
+    withCurrentOption(RADIUS_OPTIONS.value, radiusAllUniform.value ? radiusAllUniformValue.value : ''),
     radiusAllPlaceholder.value,
     { searchable: true, creatable: true, disabled: locked.value || customRadius.value },
   ),
@@ -204,19 +203,19 @@ const radiusAllSelectSchema = computed(() =>
 function radiusCornerSelectSchema(key: RadiusKey): SchemaObject {
   return themeInlineSelectSchema(
     `${RADIUS_CORNER_LOCAL_PREFIX}${key}`,
-    withCurrentOption(RADIUS_OPTIONS, radiusValues.value[key] || ''),
+    withCurrentOption(RADIUS_OPTIONS.value, radiusValues.value[key] || ''),
     '',
     { searchable: true, creatable: true, disabled: locked.value },
   )
 }
 
-const marginOptions = computed(() => THEME_SIZE_OPTIONS)
-const paddingOptions = computed(() => THEME_SIZE_OPTIONS.filter((opt) => opt.value !== 'auto'))
+const marginOptions = computed(() => localizeThemeSizeOptions(translator.value))
+const paddingOptions = computed(() => marginOptions.value.filter((opt) => opt.value !== 'auto'))
 const marginAllSelectSchema = computed(() =>
   themeInlineSelectSchema(
     PM_MARGIN_ALL_LOCAL_NAME,
     withCurrentOption(marginOptions.value, marginUniformValue.value),
-    marginSpaceInfo.value.uniform ? '外边距' : '分别配置',
+    marginSpaceInfo.value.uniform ? t('Editor.box.marginLabel') : t('Editor.box.separateConfig'),
     { searchable: true, creatable: true, disabled: locked.value },
   ),
 )
@@ -224,7 +223,7 @@ const paddingAllSelectSchema = computed(() =>
   themeInlineSelectSchema(
     PM_PADDING_ALL_LOCAL_NAME,
     withCurrentOption(paddingOptions.value, paddingUniformValue.value),
-    paddingSpaceInfo.value.uniform ? '内边距' : '分别配置',
+    paddingSpaceInfo.value.uniform ? t('Editor.box.paddingLabel') : t('Editor.box.separateConfig'),
     { searchable: true, creatable: true, disabled: locked.value },
   ),
 )
@@ -321,18 +320,18 @@ function onSpaceAllValue(kind: 'margin' | 'padding', raw: unknown) {
   commitBoxModel(buildSpacingField(next))
 }
 
-const pmPositions: Array<{ key: SpacingKey; label: string; cls: string }> = [
-  { key: 'marginTop', label: '上外边距', cls: 'margin-top' },
-  { key: 'marginRight', label: '右外边距', cls: 'margin-right' },
-  { key: 'marginBottom', label: '下外边距', cls: 'margin-bottom' },
-  { key: 'marginLeft', label: '左外边距', cls: 'margin-left' },
-  { key: 'paddingTop', label: '上内边距', cls: 'padding-top' },
-  { key: 'paddingRight', label: '右内边距', cls: 'padding-right' },
-  { key: 'paddingBottom', label: '下内边距', cls: 'padding-bottom' },
-  { key: 'paddingLeft', label: '左内边距', cls: 'padding-left' },
-]
+const pmPositions = computed<Array<{ key: SpacingKey; label: string; cls: string }>>(() => [
+  { key: 'marginTop', label: t('Editor.box.marginTop'), cls: 'margin-top' },
+  { key: 'marginRight', label: t('Editor.box.marginRight'), cls: 'margin-right' },
+  { key: 'marginBottom', label: t('Editor.box.marginBottom'), cls: 'margin-bottom' },
+  { key: 'marginLeft', label: t('Editor.box.marginLeft'), cls: 'margin-left' },
+  { key: 'paddingTop', label: t('Editor.box.paddingTop'), cls: 'padding-top' },
+  { key: 'paddingRight', label: t('Editor.box.paddingRight'), cls: 'padding-right' },
+  { key: 'paddingBottom', label: t('Editor.box.paddingBottom'), cls: 'padding-bottom' },
+  { key: 'paddingLeft', label: t('Editor.box.paddingLeft'), cls: 'padding-left' },
+])
 const visiblePmPositions = computed(() =>
-  pmPositions.filter((item) =>
+  pmPositions.value.filter((item) =>
     item.key.startsWith('margin') ? showMarginTab.value : showPaddingTab.value,
   ),
 )
@@ -471,7 +470,7 @@ loadDraft()
     <div class="vamis-form-item__value vamis-theme-box-value">
       <div v-if="boxKind === 'border'" class="vamis-theme-border-control">
         <div class="vamis-theme-border-main">
-          <div class="vamis-border-map" role="group" aria-label="边框方向">
+          <div class="vamis-border-map" role="group" :aria-label="t('Editor.box.borderDirectionAria')">
             <Button
               v-for="item in sideLabels"
               :key="item.side"
@@ -506,7 +505,7 @@ loadDraft()
 
       <div v-else-if="boxKind === 'radius'" class="vamis-theme-radius-control">
         <div class="vamis-theme-radius-inner">
-          <div class="vamis-box-mode-toggle" role="group" aria-label="圆角模式">
+          <div class="vamis-box-mode-toggle" role="group" :aria-label="t('Editor.box.radiusModeAria')">
             <Button
               type="button"
               variant="ghost"
@@ -514,8 +513,8 @@ loadDraft()
               class="vamis-box-mode-btn"
               :class="{ 'is-active': !customRadius }"
               data-mode="all"
-              aria-label="统一圆角"
-              title="统一圆角"
+              :aria-label="t('Editor.box.uniformRadius')"
+              :title="t('Editor.box.uniformRadius')"
               :aria-pressed="!customRadius"
               :disabled="locked"
               @click="customRadius = false"
@@ -529,8 +528,8 @@ loadDraft()
               class="vamis-box-mode-btn vamis-box-mode-btn--custom"
               :class="{ 'is-active': customRadius }"
               data-mode="custom"
-              aria-label="分别配置圆角"
-              title="分别配置圆角"
+              :aria-label="t('Editor.box.customRadius')"
+              :title="t('Editor.box.customRadius')"
               :aria-pressed="customRadius"
               :disabled="locked"
               @click="customRadius = true"
@@ -554,7 +553,7 @@ loadDraft()
 
       <div v-else class="vamis-theme-padding-control">
         <div class="vamis-theme-pm-inner">
-          <div class="vamis-box-mode-toggle" role="group" aria-label="边距模式">
+          <div class="vamis-box-mode-toggle" role="group" :aria-label="t('Editor.box.spacingModeAria')">
             <Button
               type="button"
               variant="ghost"
@@ -562,8 +561,8 @@ loadDraft()
               class="vamis-box-mode-btn"
               :class="{ 'is-active': pmMode === 'all' }"
               data-mode="all"
-              aria-label="统一边距"
-              title="统一边距"
+              :aria-label="t('Editor.box.uniformSpacing')"
+              :title="t('Editor.box.uniformSpacing')"
               :aria-pressed="pmMode === 'all'"
               :disabled="locked"
               @click="pmMode = 'all'"
@@ -578,8 +577,8 @@ loadDraft()
               :class="{ 'is-active': pmMode === 'custom' }"
               data-mode="custom"
               data-action="toggle-pm-custom"
-              aria-label="分别配置边距"
-              title="分别配置边距"
+              :aria-label="t('Editor.box.customSpacing')"
+              :title="t('Editor.box.customSpacing')"
               :aria-pressed="pmMode === 'custom'"
               :disabled="locked"
               @click="pmMode = pmMode === 'custom' ? 'all' : 'custom'"
@@ -592,13 +591,13 @@ loadDraft()
               <div class="vamis-theme-child-control" data-field="space-all">
                 <SchemaRenderer :schema="marginAllSelectSchema" :disabled="locked" />
               </div>
-              <div class="vamis-pm-col-label">外边距</div>
+              <div class="vamis-pm-col-label">{{ t('Editor.box.marginLabel') }}</div>
             </div>
             <div v-if="showPaddingTab" class="vamis-pm-col" data-pm-col="padding" data-space-kind="padding">
               <div class="vamis-theme-child-control" data-field="space-all">
                 <SchemaRenderer :schema="paddingAllSelectSchema" :disabled="locked" />
               </div>
-              <div class="vamis-pm-col-label">内边距</div>
+              <div class="vamis-pm-col-label">{{ t('Editor.box.paddingLabel') }}</div>
             </div>
           </div>
         </div>
@@ -608,8 +607,8 @@ loadDraft()
           :class="{ 'is-margin-only': showMarginTab && !showPaddingTab, 'is-padding-only': showPaddingTab && !showMarginTab }"
         >
           <div class="vamis-theme-pm-diagram-ring"></div>
-          <div class="vamis-theme-pm-diagram-tag vamis-theme-pm-diagram-tag--outer">外边距</div>
-          <div class="vamis-theme-pm-diagram-tag vamis-theme-pm-diagram-tag--inner">内边距</div>
+          <div class="vamis-theme-pm-diagram-tag vamis-theme-pm-diagram-tag--outer">{{ t('Editor.box.marginLabel') }}</div>
+          <div class="vamis-theme-pm-diagram-tag vamis-theme-pm-diagram-tag--inner">{{ t('Editor.box.paddingLabel') }}</div>
           <Button
             v-for="pos in visiblePmPositions"
             :key="pos.key"
@@ -631,7 +630,7 @@ loadDraft()
             v-if="pmCustomOpen"
             class="vamis-theme-pm-popover"
             role="dialog"
-            aria-label="边距方向设置"
+            :aria-label="t('Editor.box.pmPopoverAria')"
             :style="{ left: `${pmCustomPos.left}px`, top: `${pmCustomPos.top}px` }"
           >
             <div class="vamis-theme-child-control" data-field="pm-custom-select">

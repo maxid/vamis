@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { Textarea } from '@maxid-open/vamis-ui'
+import { useEditorTranslate } from './editor-i18n'
+
+const translate = useEditorTranslate()
 
 const props = defineProps<{
   modelValue?: unknown
@@ -63,6 +66,6 @@ function onInput(raw: string | number) {
       :rows="rows"
       @update:model-value="onInput"
     />
-    <p v-if="invalid" class="text-[11px] text-destructive">JSON 格式不正确，暂未写入 Schema</p>
+    <p v-if="invalid" class="text-[11px] text-destructive">{{ translate('Editor.jsonField.invalidJson') }}</p>
   </div>
 </template>

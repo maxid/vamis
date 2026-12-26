@@ -5,9 +5,14 @@ import { ModalPortalTargetKey } from '@maxid-open/vamis-ui'
 import { attachIframeHostBodyLock } from './iframe-body-lock'
 import {
   EditorSelectionKey,
+  createPinia,
+  getDefaultLocale,
+  makeTranslator,
+  normalizeLocale,
   type EditorSelection,
   type RendererEnv,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 
 const props = defineProps<{
@@ -46,12 +51,17 @@ watch(
   },
 )
 watch(
-  () => props.env,
-  (value) => {
-    state.env = value || {}
+  () => [props.env, props.env?.locale, props.env?.translate] as const,
+  () => {
+    state.env = props.env || {}
   },
-  { deep: false },
 )
+const rootLocale = computed(() => normalizeLocale(state.env.locale || getDefaultLocale()))
+const rootTranslate: TranslateFn = (key, data) => {
+  const hostTranslate = state.env.translate
+  return hostTranslate ? hostTranslate(key, data) : makeTranslator(rootLocale.value)(key, data)
+}
+const iframeTitle = computed(() => rootTranslate('Editor.frame.mobileTitle'))
 
 function copyStyleTags(target: Document) {
   const head = target.head
@@ -154,8 +164,11 @@ function mountFrame() {
           parseLocation: false,
           getModalContainer: () => frameDoc?.body || undefined,
         },
+        locale: rootLocale.value,
+        translate: rootTranslate,
       }),
   })
+  innerApp.use(createPinia())
   innerApp.provide(
     ModalPortalTargetKey,
     computed(() => frame.value?.contentDocument?.body || null),
@@ -200,6 +213,6 @@ onBeforeUnmount(() => {
   <iframe
     ref="frame"
     class="vamis-editor-frame"
-    title="移动预览（iframe 隔离）"
+    :title="iframeTitle"
   />
 </template>

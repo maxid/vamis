@@ -12,19 +12,23 @@ import {
   VamisClear,
   VamisIcon,
 } from '@maxid-open/vamis-ui'
-import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
+import { cloneSchema, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import EventSchemaForm from './EventSchemaForm.vue'
 import {
   ACTION_GROUPS,
   ACTION_OPTIONS,
   actionFieldSchema,
+  actionGroupDisplayLabel,
   actionLabel,
   changeActionType,
   getCommonUseActions,
+  localizeActionOption,
   recordCommonUseAction,
   type CommonUseAction,
   type EditorActionOption,
+  type EventVariableHint,
 } from './event-actions'
+import { useEditorTranslate } from './editor-i18n'
 import { CHECK_ICON_BODY, SEARCH_ICON_BODY } from './event-icons'
 import eventEmptyImg from './icons/event-empty.png'
 
@@ -33,18 +37,23 @@ const props = withDefaults(
     open: boolean
     initialAction?: SchemaObject | null
     actions?: EditorActionOption[]
+    eventVariables?: EventVariableHint[]
     disabled?: boolean
   }>(),
-  { initialAction: null, actions: undefined, disabled: false },
+  { initialAction: null, actions: undefined, eventVariables: () => [], disabled: false },
 )
 const emit = defineEmits<{
   'update:open': [open: boolean]
   confirm: [action: SchemaObject]
 }>()
 
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, data) => translator.value(key, data)
+
 const draft = ref<SchemaObject>({})
 const search = ref('')
-const submitError = ref('')
+const submitErrorKey = ref('')
+const submitError = computed(() => (submitErrorKey.value ? t(submitErrorKey.value) : ''))
 const commonActions = ref<CommonUseAction[]>([])
 const expanded = reactive<Record<string, boolean>>({})
 
@@ -54,7 +63,7 @@ watch(
     if (!open) return
     draft.value = cloneSchema(props.initialAction || {})
     search.value = ''
-    submitError.value = ''
+    submitErrorKey.value = ''
     commonActions.value = getCommonUseActions()
   },
   { immediate: true },
@@ -62,16 +71,21 @@ watch(
 
 const draftType = computed(() => String(draft.value.actionType || ''))
 const combinedOptions = computed(() => {
-  const extra = props.actions || []
+  const translate = translator.value
+  const extra = (props.actions || []).map((item) => localizeActionOption(item, translate))
   const extraTypes = new Set(extra.map((item) => item.type))
-  return [...extra, ...ACTION_OPTIONS.filter((item) => !extraTypes.has(item.type))]
+  return [
+    ...extra,
+    ...ACTION_OPTIONS.filter((item) => !extraTypes.has(item.type)).map((item) => localizeActionOption(item, translate)),
+  ]
 })
 const currentOption = computed(() => combinedOptions.value.find((item) => item.type === draftType.value))
 
 const treeGroups = computed(() => {
   const kw = search.value.trim().toLowerCase()
-  const groups: { group: string; items: EditorActionOption[] }[] = ACTION_GROUPS.map((group) => ({
+  const groups: { group: string; label: string; items: EditorActionOption[] }[] = ACTION_GROUPS.map((group) => ({
     group,
+    label: actionGroupDisplayLabel(group, translator.value),
     items: combinedOptions.value.filter(
       (option) =>
         option.group === group &&
@@ -83,7 +97,11 @@ const treeGroups = computed(() => {
     !combinedOptions.value.some((item) => item.type === draftType.value) &&
     (!kw || draftType.value.toLowerCase().includes(kw))
   ) {
-    groups.push({ group: '已配置动作', items: [{ type: draftType.value, label: draftType.value, group: '其他', fields: [] }] })
+    groups.push({
+      group: '已配置动作',
+      label: actionGroupDisplayLabel('已配置动作', translator.value),
+      items: [{ type: draftType.value, label: draftType.value, group: '其他', fields: [] }],
+    })
   }
   return groups.filter((item) => item.items.length)
 })
@@ -100,14 +118,14 @@ function selectActionType(type: string) {
   if (props.disabled) return
   if (draftType.value === type) return
   draft.value = changeActionType(draft.value, type, combinedOptions.value)
-  submitError.value = ''
+  submitErrorKey.value = ''
 }
 
 const descriptionNodes = computed<SchemaObject[]>(() => [
   {
     type: 'textarea',
     name: 'description',
-    label: '动作描述',
+    label: t('Editor.actionDialog.actionDescLabel'),
     mode: 'horizontal',
     minRows: 3,
     maxLength: 512,
@@ -121,36 +139,55 @@ const basicNodes = computed<SchemaObject[]>(() => {
   if (!option) return []
   return option.fields
     .filter((field) => (field.visibleOn ? field.visibleOn(draft.value) : true))
-    .map(actionFieldSchema)
+    .map((field) => actionFieldSchema(field))
 })
 
-const ignoreErrorField: SchemaObject = {
+const ignoreErrorField = computed<SchemaObject>(() => ({
   type: 'button-group-select',
   name: 'ignoreError',
-  label: '错误忽略',
+  label: t('Editor.actionDialog.ignoreErrorLabel'),
   options: [
-    { label: '忽略', value: '1' },
-    { label: '不忽略', value: '2' },
-    { label: '预设', value: '3' },
+    { label: t('Editor.actionDialog.ignoreErrorIgnore'), value: '1' },
+    { label: t('Editor.actionDialog.ignoreErrorNoIgnore'), value: '2' },
+    { label: t('Editor.actionDialog.ignoreErrorPreset'), value: '3' },
   ],
   pipeIn: (value: unknown) => (value === true ? '1' : value === false ? '2' : '3'),
   pipeOut: (value: unknown) => (value === '1' ? true : value === '2' ? false : undefined),
-}
+}))
 
 const ignoreErrorRemark = computed(() => {
   const value = draft.value.ignoreError
-  if (value === false) return '找不到组件和动作执行失败都中断'
-  if (value === undefined) return '找不到组件容忍，动作执行失败才中断'
+  if (value === false) return t('Editor.actionDialog.ignoreRemarkFalse')
+  if (value === undefined) return t('Editor.actionDialog.ignoreRemarkUndefined')
   return ''
 })
 
-const advancedRestNodes: SchemaObject[] = [
-  { type: 'input-text', name: 'stopPropagation', label: '阻断条件', placeholder: '点击编写表达式' },
-  { type: 'input-text', name: 'expression', label: '执行条件', placeholder: '默认执行该动作' },
-  { type: 'input-text', name: 'confirmText', label: '确认文案', placeholder: '执行前弹出确认' },
-]
+const advancedRestNodes = computed<SchemaObject[]>(() => [
+  {
+    type: 'input-text',
+    name: 'stopPropagation',
+    label: t('Editor.actionDialog.stopPropagationLabel'),
+    placeholder: t('Editor.actionDialog.stopPropagationPlaceholder'),
+  },
+  {
+    type: 'input-text',
+    name: 'expression',
+    label: t('Editor.actionDialog.expressionLabel'),
+    placeholder: t('Editor.actionDialog.expressionPlaceholder'),
+  },
+  {
+    type: 'input-text',
+    name: 'confirmText',
+    label: t('Editor.actionDialog.confirmTextLabel'),
+    placeholder: t('Editor.actionDialog.confirmTextPlaceholder'),
+  },
+])
 
 const showBasicPlaceholder = computed(() => !!draftType.value && basicNodes.value.length === 0)
+
+function commonActionLabel(item: CommonUseAction): string {
+  return combinedOptions.value.find((option) => option.type === item.value)?.label || item.label
+}
 
 function close() {
   emit('update:open', false)
@@ -159,10 +196,13 @@ function close() {
 function confirm() {
   if (props.disabled) return
   if (!draftType.value) {
-    submitError.value = '请选择执行动作'
+    submitErrorKey.value = 'Editor.actionDialog.selectPlaceholder'
     return
   }
-  recordCommonUseAction({ label: currentOption.value?.label || actionLabel(draftType.value), value: draftType.value })
+  recordCommonUseAction({
+    label: currentOption.value?.label || actionLabel(draftType.value, translator.value),
+    value: draftType.value,
+  })
   emit('confirm', cloneSchema(draft.value))
 }
 </script>
@@ -177,13 +217,13 @@ function confirm() {
       @escape-key-down.prevent
     >
       <DialogHeader class="vamis-event-dialog-header">
-        <DialogTitle class="vamis-event-dialog-title">动作配置</DialogTitle>
-        <DialogDescription class="sr-only">选择执行动作并配置动作参数、高级设置</DialogDescription>
+        <DialogTitle class="vamis-event-dialog-title">{{ t('Editor.actionDialog.title') }}</DialogTitle>
+        <DialogDescription class="sr-only">{{ t('Editor.actionDialog.description') }}</DialogDescription>
       </DialogHeader>
 
       <div class="vamis-event-action-body">
         <div v-if="commonActions.length" class="vamis-common-actions" data-common-actions>
-          <span class="vamis-common-actions-label">常用动作：</span>
+          <span class="vamis-common-actions-label">{{ t('Editor.actionDialog.commonActions') }}</span>
           <div
             v-for="item in commonActions"
             :key="item.value"
@@ -194,18 +234,18 @@ function confirm() {
             @click="selectActionType(item.value)"
             @keydown.enter.prevent="selectActionType(item.value)"
           >
-            {{ item.label }}
+            {{ commonActionLabel(item) }}
           </div>
         </div>
         <div class="vamis-action-config-panel">
           <div class="vamis-action-left-panel">
-            <div class="vamis-action-panel-title">执行动作</div>
+            <div class="vamis-action-panel-title">{{ t('Editor.actionDialog.executeAction') }}</div>
             <div class="vamis-action-tree-search">
               <Input
                 :model-value="search"
                 class="vamis-action-tree-search-input"
-                placeholder="请搜索执行动作"
-                aria-label="请搜索执行动作"
+                :placeholder="t('Editor.actionDialog.searchPlaceholder')"
+                :aria-label="t('Editor.actionDialog.searchPlaceholder')"
                 data-action-search
                 @update:model-value="search = String($event)"
               />
@@ -221,13 +261,13 @@ function confirm() {
                 class="vamis-action-search-clear"
                 role="button"
                 tabindex="0"
-                aria-label="清空搜索"
+                :aria-label="t('Editor.actionDialog.clearSearch')"
                 @click="search = ''"
                 @keydown.enter.prevent="search = ''"
               ><VamisClear /></span>
             </div>
 
-            <div class="vamis-action-tree" role="tree" aria-label="执行动作">
+            <div class="vamis-action-tree" role="tree" :aria-label="t('Editor.actionDialog.executeAction')">
               <div v-for="group in treeGroups" :key="group.group" class="vamis-action-tree-group-wrap">
                 <div
                   class="vamis-action-tree-group"
@@ -239,7 +279,7 @@ function confirm() {
                   @keydown.enter.prevent="toggleGroup(group.group)"
                   @keydown.space.prevent="toggleGroup(group.group)"
                 >
-                  <span>{{ group.group }}</span>
+                  <span>{{ group.label }}</span>
                   <svg
                     class="vamis-action-group-caret"
                     :class="{ 'is-collapsed': !groupExpanded(group.group) }"
@@ -273,21 +313,35 @@ function confirm() {
                   </div>
                 </div>
               </div>
-              <p v-if="!treeGroups.length" class="vamis-action-tree-no-result">未匹配到数据</p>
+              <p v-if="!treeGroups.length" class="vamis-action-tree-no-result">{{ t('Editor.actionDialog.noMatch') }}</p>
             </div>
           </div>
 
           <div class="vamis-action-right-panel">
             <div class="vamis-action-right-container">
+              <section v-if="eventVariables.length" class="vamis-event-variables" data-event-variables>
+                <div class="vamis-event-variables-title">{{ t('Editor.eventVariables.title') }}</div>
+                <ul class="vamis-event-variables-list">
+                  <li
+                    v-for="item in eventVariables"
+                    :key="item.path"
+                    class="vamis-event-variable-item"
+                    :data-event-variable-path="item.path"
+                  >
+                    <code class="vamis-event-variable-path">{{ item.path }}</code>
+                    <span class="vamis-event-variable-title">{{ item.title }}</span>
+                  </li>
+                </ul>
+              </section>
               <template v-if="!draftType">
                 <div class="vamis-action-placeholder" data-action-empty-placeholder>
                   <img :src="eventEmptyImg" alt="" class="vamis-action-placeholder-img" />
-                  <span>请选择执行动作</span>
+                  <span>{{ t('Editor.actionDialog.selectPlaceholder') }}</span>
                 </div>
               </template>
               <template v-else>
                 <div class="vamis-action-panel-title vamis-action-title-desc">
-                  <span>动作说明</span>
+                  <span>{{ t('Editor.actionDialog.actionDescTitle') }}</span>
                   <span
                     v-if="currentOption?.description"
                     class="vamis-action-help-icon"
@@ -298,7 +352,7 @@ function confirm() {
                 </div>
                 <EventSchemaForm :model-value="draft" :nodes="descriptionNodes" :disabled="disabled" @update:model-value="draft = $event" />
 
-                <div class="vamis-action-panel-title">基础设置</div>
+                <div class="vamis-action-panel-title">{{ t('Editor.actionDialog.basicSettings') }}</div>
                 <EventSchemaForm v-if="basicNodes.length" v-model="draft" :nodes="basicNodes" :disabled="disabled" />
                 <div
                   v-else-if="showBasicPlaceholder"
@@ -306,10 +360,10 @@ function confirm() {
                   data-action-no-settings
                 >
                   <img :src="eventEmptyImg" alt="" class="vamis-action-placeholder-img" />
-                  <span>无配置内容</span>
+                  <span>{{ t('Editor.actionDialog.noSettings') }}</span>
                 </div>
 
-                <div class="vamis-action-panel-title">高级设置</div>
+                <div class="vamis-action-panel-title">{{ t('Editor.actionDialog.advancedSettings') }}</div>
                 <EventSchemaForm :model-value="draft" :nodes="[ignoreErrorField]" :disabled="disabled" @update:model-value="draft = $event" />
                 <p v-if="ignoreErrorRemark" class="vamis-action-ignore-remark">{{ ignoreErrorRemark }}</p>
                 <EventSchemaForm :model-value="draft" :nodes="advancedRestNodes" :disabled="disabled" @update:model-value="draft = $event" />
@@ -322,10 +376,10 @@ function confirm() {
 
       <DialogFooter class="vamis-event-dialog-footer">
         <Button variant="outline" class="vamis-event-dialog-btn" data-dialog-cancel :disabled="disabled" @click="close">
-          取消
+          {{ t('Editor.action.cancel') }}
         </Button>
         <Button class="vamis-event-dialog-btn vamis-event-dialog-btn--primary" data-dialog-confirm :disabled="disabled" @click="confirm">
-          确认
+          {{ t('Editor.action.confirm') }}
         </Button>
       </DialogFooter>
     </DialogContent>

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
+import { cloneSchema, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { Input, ScrollArea, Sheet, SheetContent, SheetTitle, Tabs, TabsList, TabsTrigger } from '@maxid-open/vamis-ui'
 import { primaryRegionKey, type EditorManager, type InsertPanelRequest, type ScaffoldRequest } from './manager'
 import type { SubRendererInfo } from './plugin'
 import { matchesPaletteKeyword, matchesPaletteScope, paletteGroups } from './palette'
 import { buildDrawerGroups } from './drawer-order'
 import EditorRendererIcon from './EditorRendererIcon.vue'
+import { useEditorTranslate } from './editor-i18n'
 import './editor.css'
 
 const props = defineProps<{
@@ -14,6 +15,8 @@ const props = defineProps<{
   manager: EditorManager
 }>()
 const emit = defineEmits<{ close: [] }>()
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, data) => translator.value(key, data)
 
 const scope = ref<'base' | 'custom'>('base')
 const search = ref('')
@@ -87,22 +90,22 @@ function onPick(item: SubRendererInfo) {
     <SheetContent
       side="left"
       :show-close-button="true"
-      close-label="关闭插入组件面板"
+      :close-label="t('Editor.insertDrawer.closeAria')"
       class="vamis-editor-insert-drawer flex w-[417px] max-w-[417px] flex-col gap-0 p-0 sm:max-w-[417px]"
     >
       <div class="vamis-editor-insert-drawer__header shrink-0 px-4 pt-4">
         <div class="pr-8">
-          <SheetTitle class="text-base font-medium">{{ request?.mode === 'replace' ? '替换组件面板' : '插入组件面板' }}</SheetTitle>
-          <p class="mt-1 text-xs text-muted-foreground">组件</p>
+          <SheetTitle class="text-base font-medium">{{ request?.mode === 'replace' ? t('Editor.insertDrawer.replaceTitle') : t('Editor.insertDrawer.insertTitle') }}</SheetTitle>
+          <p class="mt-1 text-xs text-muted-foreground">{{ t('Editor.leftPanel.components') }}</p>
         </div>
         <Tabs v-model="scope" class="vamis-editor-insert-drawer__tabs mt-3 text-sm">
           <TabsList class="vamis-editor-insert-drawer__tabs-list">
-            <TabsTrigger value="base" class="vamis-editor-insert-drawer__tabs-trigger" data-scope-tab="base">系统组件</TabsTrigger>
-            <TabsTrigger value="custom" class="vamis-editor-insert-drawer__tabs-trigger" data-scope-tab="custom">自定义组件</TabsTrigger>
+            <TabsTrigger value="base" class="vamis-editor-insert-drawer__tabs-trigger" data-scope-tab="base">{{ t('Editor.palette.systemComponents') }}</TabsTrigger>
+            <TabsTrigger value="custom" class="vamis-editor-insert-drawer__tabs-trigger" data-scope-tab="custom">{{ t('Editor.palette.customComponents') }}</TabsTrigger>
           </TabsList>
         </Tabs>
         <div class="py-3">
-          <Input v-model="search" placeholder="输入关键字查询组件" aria-label="搜索插入组件" />
+          <Input v-model="search" :placeholder="t('Editor.palette.searchPlaceholder')" :aria-label="t('Editor.insertDrawer.searchAria')" />
         </div>
       </div>
       <ScrollArea class="min-h-0 flex-1">
@@ -123,7 +126,7 @@ function onPick(item: SubRendererInfo) {
               </button>
             </div>
           </section>
-          <p v-if="!groups.length" class="py-8 text-center text-xs text-muted-foreground">没有匹配的组件</p>
+          <p v-if="!groups.length" class="py-8 text-center text-xs text-muted-foreground">{{ t('Editor.palette.noMatch') }}</p>
         </div>
       </ScrollArea>
     </SheetContent>

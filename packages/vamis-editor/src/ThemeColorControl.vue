@@ -7,6 +7,7 @@ import {
   useData,
   useValueHost,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 import {
   Button,
@@ -18,18 +19,20 @@ import {
 } from '@maxid-open/vamis-ui'
 import { readThemeFieldValue, writeThemeFieldValue } from './theme-css-keys'
 import { themeInlineSelectSchema } from './theme-base-builder'
+import { provideEditorPanelEnv, useEditorTranslate } from './editor-i18n'
 import {
   THEME_COLOR_GROUPS,
+  localizeThemeColorGroups,
   themeColorTriggerLabel,
 } from './theme-color-tokens'
 import {
-  IMAGE_MODE_OPTIONS,
-  IMAGE_POSITION_OPTIONS,
   filterThemeTokens,
   formatColorWrite,
   formatGradientValue,
   formatImageBackground,
   hsvToRgb,
+  localizeImageModeOptions,
+  localizeImagePositionOptions,
   parseCssColor,
   parseGradientValue,
   parseImageBackground,
@@ -57,12 +60,17 @@ const outerHost = host
 const modalPortal = useModalPortalTarget()
 
 type TabKey = 'theme' | 'custom' | 'gradient' | 'image'
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'theme', label: '主题颜色' },
-  { key: 'custom', label: '自定义颜色' },
-  { key: 'gradient', label: '渐变' },
-  { key: 'image', label: '图片' },
-]
+const TAB_LABEL_KEYS: Record<TabKey, string> = {
+  theme: 'Editor.themeColor.tabTheme',
+  custom: 'Editor.themeColor.tabCustom',
+  gradient: 'Editor.themeColor.tabGradient',
+  image: 'Editor.themeColor.tabImage',
+}
+const TAB_KEYS: TabKey[] = ['theme', 'custom', 'gradient', 'image']
+
+provideEditorPanelEnv()
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
 
 const triggerRef = ref<HTMLElement | null>(null)
 const popupRef = ref<HTMLElement | null>(null)
@@ -76,19 +84,19 @@ const presetEditing = ref(false)
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
 const fieldName = computed(() => String(props.schema.name || ''))
 const isInline = computed(() => props.schema.label === false || props.schema.inline === true)
-const rowLabel = computed(() => (props.schema.label === false ? '' : String(props.schema.label || '颜色')))
-const placeholder = computed(() => (props.schema.placeholder !== undefined ? String(props.schema.placeholder) : '请选择颜色'))
+const rowLabel = computed(() => (props.schema.label === false ? '' : String(props.schema.label || t('Editor.theme.colorLabel'))))
+const placeholder = computed(() => (props.schema.placeholder !== undefined ? String(props.schema.placeholder) : t('Editor.themeColor.placeholder')))
 const value = computed<unknown>(() =>
   fieldName.value ? readThemeFieldValue(data.value, fieldName.value) : undefined,
 )
 const hasValue = computed(() => typeof value.value === 'string' && value.value.length > 0)
-const triggerText = computed(() => themeColorTriggerLabel(value.value, placeholder.value))
+const triggerText = computed(() => themeColorTriggerLabel(value.value, placeholder.value, translator.value))
 const swatchStyle = computed(() => swatchPreviewStyle(value.value))
 
 const visibleTabs = computed(() =>
-  TABS.filter((tab) => tab.key !== 'gradient' || props.schema.needGradient !== false).filter(
-    (tab) => tab.key !== 'image' || props.schema.needImage !== false,
-  ),
+  TAB_KEYS.filter((key) => key !== 'gradient' || props.schema.needGradient !== false)
+    .filter((key) => key !== 'image' || props.schema.needImage !== false)
+    .map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) })),
 )
 
 const portalTarget = computed<HTMLElement | null>(() => {
@@ -107,7 +115,7 @@ const portalTarget = computed<HTMLElement | null>(() => {
 })
 
 const filteredGroups = computed<ThemeColorGroup[]>(() =>
-  filterThemeTokens(THEME_COLOR_GROUPS, searchKeyword.value),
+  filterThemeTokens(localizeThemeColorGroups(THEME_COLOR_GROUPS, translator.value), searchKeyword.value),
 )
 
 const DEFAULT_RGB: RgbColor = { r: 36, g: 104, b: 242, a: 1 }
@@ -396,10 +404,10 @@ provideValueHost({
 })
 
 const imageModeSelectSchema = computed(() =>
-  themeInlineSelectSchema(IMAGE_MODE_LOCAL_NAME, IMAGE_MODE_OPTIONS, '填充模式'),
+  themeInlineSelectSchema(IMAGE_MODE_LOCAL_NAME, localizeImageModeOptions(translator.value), t('Editor.themeColor.imageMode')),
 )
 const imagePositionSelectSchema = computed(() =>
-  themeInlineSelectSchema(IMAGE_POSITION_LOCAL_NAME, IMAGE_POSITION_OPTIONS, '位置'),
+  themeInlineSelectSchema(IMAGE_POSITION_LOCAL_NAME, localizeImagePositionOptions(translator.value), t('Editor.themeColor.imagePosition')),
 )
 
 function onImageModeChange(value: unknown) {
@@ -423,7 +431,7 @@ function onSearchInput(value: unknown) {
 
 function onTabsModelUpdate(value: unknown) {
   const key = String(value) as TabKey
-  if (TABS.some((tab) => tab.key === key)) switchTab(key)
+  if (TAB_KEYS.includes(key)) switchTab(key)
 }
 </script>
 
@@ -443,7 +451,7 @@ function onTabsModelUpdate(value: unknown) {
         :class="{ 'is-open': open, 'is-empty': !hasValue, 'is-disabled': locked }"
         role="button"
         :tabindex="locked ? -1 : 0"
-        :aria-label="isInline ? String(schema.colorAriaLabel || '选择颜色') : rowLabel"
+        :aria-label="isInline ? String(schema.colorAriaLabel || t('Editor.themeColor.colorAria')) : rowLabel"
         :data-value="value ?? ''"
         @click="openPopup"
         @keydown.enter.prevent="openPopup"
@@ -461,8 +469,8 @@ function onTabsModelUpdate(value: unknown) {
           variant="ghost"
           size="icon-xs"
           class="Theme-ColorPicker-clear vamis-theme-color-clear"
-          aria-label="清除颜色"
-          title="清除颜色"
+          :aria-label="t('Editor.themeColor.clearAria')"
+          :title="t('Editor.themeColor.clearAria')"
           @click="clearColor"
         >×</Button>
         <span class="Theme-ColorPicker-arrow vamis-theme-color-arrow" aria-hidden="true">
@@ -479,7 +487,7 @@ function onTabsModelUpdate(value: unknown) {
         ref="popupRef"
         class="Theme-ColorSelect vamis-theme-color-popover cxd-PopOver cxd-PopOver--left"
         role="dialog"
-        aria-label="颜色选择"
+        :aria-label="t('Editor.themeColor.popoverAria')"
         :style="popupBoxStyle"
         @mousedown.stop
         @click.stop
@@ -503,8 +511,8 @@ function onTabsModelUpdate(value: unknown) {
               type="text"
               class="vamis-theme-color-search"
               data-field="theme-color-search"
-              placeholder="输入色值或名称搜索"
-              aria-label="搜索主题颜色"
+              :placeholder="t('Editor.themeColor.searchPlaceholder')"
+              :aria-label="t('Editor.themeColor.searchAria')"
               @input="onSearchInput(($event.target as HTMLInputElement).value)"
             />
           </div>
@@ -539,7 +547,7 @@ function onTabsModelUpdate(value: unknown) {
                 </Button>
               </div>
             </div>
-            <div v-if="filteredGroups.length === 0" class="vamis-theme-color-empty">无匹配颜色</div>
+            <div v-if="filteredGroups.length === 0" class="vamis-theme-color-empty">{{ t('Editor.themeColor.noMatch') }}</div>
           </div>
         </div>
 
@@ -566,7 +574,7 @@ function onTabsModelUpdate(value: unknown) {
               max="360"
               class="vamis-color-hue-slider"
               :value="hueInput"
-              aria-label="色相"
+              :aria-label="t('Editor.themeColor.hueAria')"
               @input="onHueChange(($event.target as HTMLInputElement).value)"
             />
           </div>
@@ -578,7 +586,7 @@ function onTabsModelUpdate(value: unknown) {
               max="100"
               class="vamis-color-alpha-slider"
               :value="Math.round(customColor.a * 100)"
-              aria-label="透明度"
+              :aria-label="t('Editor.themeColor.alphaAria')"
               @input="onAlphaSlider(($event.target as HTMLInputElement).value)"
             />
           </div>
@@ -587,7 +595,7 @@ function onTabsModelUpdate(value: unknown) {
               type="text"
               class="vamis-custom-color-hex"
               data-field="hex"
-              aria-label="十六进制颜色"
+              :aria-label="t('Editor.themeColor.hexAria')"
               :model-value="hexInput"
               placeholder="2468F2"
               @input="onHexInput(($event.target as HTMLInputElement).value)"
@@ -642,11 +650,11 @@ function onTabsModelUpdate(value: unknown) {
             data-field="gradient-preview"
           ></div>
           <label class="vamis-gradient-angle-row">
-            <span>角度</span>
+            <span>{{ t('Editor.themeColor.gradientAngle') }}</span>
             <Input
               type="number"
               data-field="gradient-angle"
-              aria-label="渐变角度"
+              :aria-label="t('Editor.themeColor.gradientAngleAria')"
               :model-value="gradientModel.angle"
               @input="onGradientAngle(($event.target as HTMLInputElement).value)"
             />
@@ -663,7 +671,7 @@ function onTabsModelUpdate(value: unknown) {
                 type="text"
                 class="vamis-gradient-stop-color"
                 :data-stop-index="index"
-                :aria-label="`色标 ${index + 1} 颜色`"
+                :aria-label="t('Editor.themeColor.stopColorAria', { index: index + 1 })"
                 :model-value="stop.color"
                 @input="onStopColor(index, ($event.target as HTMLInputElement).value)"
               />
@@ -673,7 +681,7 @@ function onTabsModelUpdate(value: unknown) {
                 max="100"
                 class="vamis-gradient-stop-pos"
                 :data-stop-pos="index"
-                :aria-label="`色标 ${index + 1} 位置`"
+                :aria-label="t('Editor.themeColor.stopPosAria', { index: index + 1 })"
                 :model-value="stop.position"
                 @input="onStopPosition(index, ($event.target as HTMLInputElement).value)"
               />
@@ -683,7 +691,7 @@ function onTabsModelUpdate(value: unknown) {
                 variant="ghost"
                 size="icon-xs"
                 class="vamis-gradient-stop-remove"
-                :aria-label="`删除色标 ${index + 1}`"
+                :aria-label="t('Editor.themeColor.removeStopAria', { index: index + 1 })"
                 @click="removeGradientStop(index)"
               >×</Button>
             </div>
@@ -695,28 +703,28 @@ function onTabsModelUpdate(value: unknown) {
             class="vamis-gradient-add"
             data-action="add-gradient-stop"
             @click="addGradientStop"
-          >+ 添加色标</Button>
+          >{{ t('Editor.themeColor.addStop') }}</Button>
         </div>
 
         <div v-else class="vamis-theme-image" data-tab-panel="image">
           <label class="vamis-image-label">
-            <span>图片地址</span>
+            <span>{{ t('Editor.themeColor.imageUrl') }}</span>
             <Input
               type="text"
               data-field="image-url"
-              placeholder="请输入图片 URL"
+              :placeholder="t('Editor.themeColor.imageUrlPlaceholder')"
               :model-value="imageUrl"
               @input="onImageUrlInput(($event.target as HTMLInputElement).value)"
             />
           </label>
           <label class="vamis-image-label">
-            <span>填充模式</span>
+            <span>{{ t('Editor.themeColor.imageMode') }}</span>
             <span class="vamis-theme-child-control vamis-theme-child-block" data-field="image-mode">
               <SchemaRenderer :schema="imageModeSelectSchema" />
             </span>
           </label>
           <label class="vamis-image-label">
-            <span>位置</span>
+            <span>{{ t('Editor.themeColor.imagePosition') }}</span>
             <span class="vamis-theme-child-control vamis-theme-child-block" data-field="image-position">
               <SchemaRenderer :schema="imagePositionSelectSchema" />
             </span>
@@ -725,7 +733,7 @@ function onTabsModelUpdate(value: unknown) {
 
         <div class="Theme-ColorSelect-PresetColors vamis-theme-preset-colors" data-role="preset-colors">
           <div class="vamis-theme-preset-header">
-            <span>常用颜色</span>
+            <span>{{ t('Editor.themeColor.presetTitle') }}</span>
             <Button
               v-if="presetColorTotal(presetStore) > 0"
               type="button"
@@ -734,9 +742,9 @@ function onTabsModelUpdate(value: unknown) {
               class="vamis-theme-preset-edit"
               data-action="toggle-preset-edit"
               @click="presetEditing = !presetEditing"
-            >{{ presetEditing ? '完成' : '编辑' }}</Button>
+            >{{ presetEditing ? t('Editor.themeColor.presetDone') : t('Editor.themeColor.presetEdit') }}</Button>
           </div>
-          <div v-if="presetColorTotal(presetStore) === 0" class="vamis-theme-preset-empty">点击上方颜色添加</div>
+          <div v-if="presetColorTotal(presetStore) === 0" class="vamis-theme-preset-empty">{{ t('Editor.themeColor.presetEmpty') }}</div>
           <div v-else class="vamis-theme-preset-list">
             <Button
               v-for="item in [...presetStore.colors, ...presetStore.linearGradient]"

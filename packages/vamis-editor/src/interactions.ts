@@ -1,3 +1,4 @@
+import type { TranslateFn } from '@maxid-open/vamis-core'
 import type { EditorManager, EditorNode } from './manager'
 
 export interface BoxRect {
@@ -308,6 +309,25 @@ export const TPL_WRAPPER_FORMAT_OPTIONS = [
   { label: '六级标题', value: 'h6' },
   { label: '富文本', value: 'rich-text' },
 ] as const
+
+const TPL_FORMAT_LABEL_KEYS: Record<string, string> = {
+  'plain-text': 'Editor.quickEdit.formatPlainText',
+  p: 'Editor.quickEdit.formatParagraph',
+  h1: 'Editor.quickEdit.formatH1',
+  h2: 'Editor.quickEdit.formatH2',
+  h3: 'Editor.quickEdit.formatH3',
+  h4: 'Editor.quickEdit.formatH4',
+  h5: 'Editor.quickEdit.formatH5',
+  h6: 'Editor.quickEdit.formatH6',
+  'rich-text': 'Editor.quickEdit.formatRichText',
+}
+
+export function localizeTplWrapperFormatOptions(translate: TranslateFn) {
+  return TPL_WRAPPER_FORMAT_OPTIONS.map((item) => ({
+    ...item,
+    label: translate(TPL_FORMAT_LABEL_KEYS[item.value]),
+  }))
+}
 
 const TPL_FORMAT_MODEL_VALUES = new Set<string>(TPL_WRAPPER_FORMAT_OPTIONS.map((item) => item.value))
 

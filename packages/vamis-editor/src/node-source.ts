@@ -1,4 +1,4 @@
-import { cloneSchema, formatSchemaAs, parseYaml, type SchemaObject } from '@maxid-open/vamis-core'
+import { cloneSchema, formatSchemaAs, parseYaml, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { guid } from './util'
 
 export type NodeSourceFormat = 'yaml' | 'json'
@@ -74,19 +74,29 @@ export function parseNodeSourcePatch(
   text: string,
   currentSchema: SchemaObject,
   format: NodeSourceFormat = 'yaml',
+  translate?: TranslateFn,
 ): NodeSourcePatchResult {
   const label = format === 'yaml' ? 'YAML' : 'JSON'
   let parsed: unknown
   try {
     parsed = format === 'yaml' ? parseYaml(text) : JSON.parse(text)
   } catch (error) {
-    return { ok: false, error: `${label} 解析失败：${error instanceof Error ? error.message : String(error)}` }
+    const detail = error instanceof Error ? error.message : String(error)
+    return {
+      ok: false,
+      error: translate
+        ? translate('Editor.source.parseFailed', { format: label, detail })
+        : `${label} 解析失败：${detail}`,
+    }
   }
   if (!isPlainObject(parsed)) {
-    return { ok: false, error: `节点源码必须是 ${label} 对象` }
+    return {
+      ok: false,
+      error: translate ? translate('Editor.source.notObject', { format: label }) : `节点源码必须是 ${label} 对象`,
+    }
   }
   if (typeof parsed.type !== 'string' || !parsed.type.trim()) {
-    return { ok: false, error: '缺少 type 字段' }
+    return { ok: false, error: translate ? translate('Editor.source.missingType') : '缺少 type 字段' }
   }
   const cleaned = cleanNodeSourceValue(cloneSchema(parsed))
   const value = attachNodeInternalIds(cleaned, currentSchema, true, new Set()) as SchemaObject

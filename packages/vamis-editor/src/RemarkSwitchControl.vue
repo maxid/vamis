@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { getByPath, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import {
   Button,
   Checkbox,
@@ -16,9 +16,9 @@ import {
 } from '@maxid-open/vamis-ui'
 import {
   REMARK_COMMON_ICONS,
-  REMARK_PLACEMENTS,
-  REMARK_TRIGGER_OPTIONS,
   createRemarkDialogDraft,
+  localizeRemarkPlacements,
+  localizeRemarkTriggerOptions,
   isRemarkSwitchChecked,
   mergeRemarkDialogDraft,
   normalizeRemarkTrigger,
@@ -27,6 +27,7 @@ import {
   remarkTriggerLabel,
   type RemarkDialogDraft,
 } from './remark-control'
+import { useEditorTranslate } from './editor-i18n'
 import './remark-control.css'
 
 const props = defineProps<{
@@ -37,9 +38,13 @@ const props = defineProps<{
 const data = useData()
 const host = useValueHost()
 
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
 const fieldName = computed(() => String(props.schema.name || 'remark'))
-const rowLabel = computed(() => remarkControlLabel(props.schema))
-const dialogTitle = computed(() => remarkControlLabel(props.schema))
+const rowLabel = computed(() => remarkControlLabel(props.schema, undefined, translator.value))
+const dialogTitle = computed(() => remarkControlLabel(props.schema, undefined, translator.value))
+const localizedPlacements = computed(() => localizeRemarkPlacements(translator.value))
+const localizedTriggers = computed(() => localizeRemarkTriggerOptions(translator.value))
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
 const value = computed(() => getByPath(data.value, fieldName.value))
 const checked = computed(() => isRemarkSwitchChecked(value.value))
@@ -99,12 +104,12 @@ function toggleTrigger(value: string) {
             size="xs"
             class="vamis-remark-setting-entry"
             data-action="edit-remark"
-            data-tooltip="编辑详情"
+            :data-tooltip="t('Editor.remark.editDetail')"
             data-position="bottom"
-            title="编辑详情"
+            :title="t('Editor.remark.editDetail')"
             @click="openDialog"
           >
-            <span class="vamis-remark-setting-label">设置</span>
+            <span class="vamis-remark-setting-label">{{ t('Editor.remark.settings') }}</span>
             <span class="vamis-remark-setting-edit" aria-hidden="true">
               <svg viewBox="0 0 14 14" width="12" height="12" xmlns="http://www.w3.org/2000/svg">
                 <path
@@ -139,24 +144,24 @@ function toggleTrigger(value: string) {
         <div class="vamis-remark-dialog__grid grid grid-cols-2 gap-6 px-6 py-4">
           <div class="vamis-remark-dialog__col space-y-3" data-col="left">
             <div class="space-y-1.5" data-field-row="title">
-              <Label class="vamis-remark-dialog__label">提示标题</Label>
+              <Label class="vamis-remark-dialog__label">{{ t('Editor.remark.titleLabel') }}</Label>
               <Input
                 :model-value="draft.title"
                 type="text"
                 name="title"
                 data-field="title"
-                aria-label="提示标题"
-                placeholder="请输入提示标题"
+                :aria-label="t('Editor.remark.titleLabel')"
+                :placeholder="t('Editor.remark.titlePlaceholder')"
                 @input="draft.title = ($event.target as HTMLInputElement).value"
               />
             </div>
             <div class="space-y-1.5" data-field-row="content">
-              <Label class="vamis-remark-dialog__label">内容</Label>
+              <Label class="vamis-remark-dialog__label">{{ t('Editor.remark.contentLabel') }}</Label>
               <Textarea
                 :model-value="draft.content"
                 name="content"
                 data-field="content"
-                aria-label="内容"
+                :aria-label="t('Editor.remark.contentLabel')"
                 class="min-h-[67px]"
                 @input="draft.content = ($event.target as HTMLTextAreaElement).value"
               />
@@ -165,10 +170,10 @@ function toggleTrigger(value: string) {
 
           <div class="vamis-remark-dialog__col space-y-3" data-col="right">
             <div class="space-y-1.5" data-field-row="placement">
-              <Label class="vamis-remark-dialog__label">弹出位置</Label>
-              <div class="vamis-remark-placement-group" data-field="placement" role="group" aria-label="弹出位置">
+              <Label class="vamis-remark-dialog__label">{{ t('Editor.remark.placementLabel') }}</Label>
+              <div class="vamis-remark-placement-group" data-field="placement" role="group" :aria-label="t('Editor.remark.placementLabel')">
                 <Button
-                  v-for="opt in REMARK_PLACEMENTS"
+                  v-for="opt in localizedPlacements"
                   :key="opt.value"
                   type="button"
                   :variant="draft.placement === opt.value ? 'default' : 'outline'"
@@ -187,7 +192,7 @@ function toggleTrigger(value: string) {
             </div>
 
             <div class="space-y-1.5" data-field-row="icon">
-              <Label class="vamis-remark-dialog__label">图标</Label>
+              <Label class="vamis-remark-dialog__label">{{ t('Editor.remark.iconLabel') }}</Label>
               <div class="vamis-remark-icon-picker">
                 <div class="vamis-remark-icon-input">
                   <span class="vamis-remark-icon-preview">
@@ -198,8 +203,8 @@ function toggleTrigger(value: string) {
                     type="text"
                     name="icon"
                     data-field="icon"
-                    aria-label="图标"
-                    placeholder="点击选择图标"
+                    :aria-label="t('Editor.remark.iconLabel')"
+                    :placeholder="t('Editor.remark.iconPlaceholder')"
                     @input="draft.icon = ($event.target as HTMLInputElement).value"
                   />
                   <Button
@@ -209,8 +214,8 @@ function toggleTrigger(value: string) {
                     size="icon-xs"
                     class="vamis-remark-icon-clear"
                     data-action="clear-icon"
-                    aria-label="清除图标"
-                    title="清除图标"
+                    :aria-label="t('Editor.remark.clearIcon')"
+                    :title="t('Editor.remark.clearIcon')"
                     @click="draft.icon = ''"
                   >
                     ×
@@ -236,20 +241,20 @@ function toggleTrigger(value: string) {
             </div>
 
             <div class="space-y-1.5" data-field-row="className">
-              <Label class="vamis-remark-dialog__label">CSS 类名</Label>
+              <Label class="vamis-remark-dialog__label">{{ t('Editor.remark.classNameLabel') }}</Label>
               <Input
                 :model-value="draft.className"
                 type="text"
                 name="className"
                 data-field="className"
-                aria-label="CSS 类名"
+                :aria-label="t('Editor.remark.classNameLabel')"
                 @input="draft.className = ($event.target as HTMLInputElement).value"
               />
             </div>
 
             <div class="space-y-1.5" data-field-row="trigger">
-              <Label class="vamis-remark-dialog__label">触发方式</Label>
-              <div class="vamis-remark-trigger-select" data-field="trigger" role="group" aria-label="触发方式">
+              <Label class="vamis-remark-dialog__label">{{ t('Editor.remark.triggerLabel') }}</Label>
+              <div class="vamis-remark-trigger-select" data-field="trigger" role="group" :aria-label="t('Editor.remark.triggerLabel')">
                 <Button
                   type="button"
                   variant="outline"
@@ -266,13 +271,13 @@ function toggleTrigger(value: string) {
                       :key="item"
                       class="vamis-remark-trigger-tag"
                       :data-trigger-value="item"
-                    >{{ remarkTriggerLabel(item) }}</span>
+                    >{{ remarkTriggerLabel(item, translator) }}</span>
                   </span>
                   <span class="vamis-remark-trigger-arrow" aria-hidden="true">{{ triggerOpen ? '▴' : '▾' }}</span>
                 </Button>
-                <div v-if="triggerOpen" class="vamis-remark-trigger-options" role="group" aria-label="触发方式选项">
+                <div v-if="triggerOpen" class="vamis-remark-trigger-options" role="group" :aria-label="t('Editor.remark.triggerOptionsAria')">
                   <div
-                    v-for="opt in REMARK_TRIGGER_OPTIONS"
+                    v-for="opt in localizedTriggers"
                     :key="opt.value"
                     class="vamis-remark-trigger-option"
                     :data-option-value="opt.value"
@@ -293,11 +298,11 @@ function toggleTrigger(value: string) {
             </div>
 
             <div v-if="rootCloseVisible" class="vamis-remark-rootclose-row" data-field-row="rootClose">
-              <Label class="vamis-remark-dialog__label">点击空白关闭</Label>
+              <Label class="vamis-remark-dialog__label">{{ t('Editor.remark.rootCloseLabel') }}</Label>
               <div data-field="rootClose">
                 <VamisSwitch
                   :model-value="draft.rootClose"
-                  aria-label="点击空白关闭"
+                  :aria-label="t('Editor.remark.rootCloseLabel')"
                   @update:model-value="draft.rootClose = $event"
                 />
               </div>
@@ -306,8 +311,8 @@ function toggleTrigger(value: string) {
         </div>
 
         <DialogFooter class="px-6 pb-4">
-          <Button type="button" variant="outline" data-action="cancel" @click="closeDialog">取消</Button>
-          <Button type="button" data-action="confirm" @click="confirmDialog">确认</Button>
+          <Button type="button" variant="outline" data-action="cancel" @click="closeDialog">{{ t('Editor.action.cancel') }}</Button>
+          <Button type="button" data-action="confirm" @click="confirmDialog">{{ t('Editor.action.confirm') }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

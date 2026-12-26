@@ -1,3 +1,4 @@
+import type { TranslateFn } from '@maxid-open/vamis-core'
 import { splitTopLevel } from './theme-color'
 import { pxValue } from './theme-box-model'
 
@@ -121,3 +122,28 @@ export const SHADOW_PRESETS: Array<{ label: string; value: string; shadow?: stri
   },
   { label: '自定义', value: 'custom' },
 ]
+
+const SHADOW_LABEL_KEYS: Record<string, string> = {
+  '无阴影': 'Editor.shadow.presetNone',
+  '阴影sm': 'Editor.shadow.presetSm',
+  '阴影': 'Editor.shadow.presetNormal',
+  '阴影md': 'Editor.shadow.presetMd',
+  '阴影lg': 'Editor.shadow.presetLg',
+  '阴影xl': 'Editor.shadow.presetXl',
+  '阴影2xl': 'Editor.shadow.preset2xl',
+  '浅阴影': 'Editor.shadow.presetLight',
+  '中阴影': 'Editor.shadow.presetMedium',
+  '深阴影': 'Editor.shadow.presetStrong',
+  '自定义': 'Editor.shadow.custom',
+}
+
+export function localizeShadowPresetLabel(label: string, translate: TranslateFn): string {
+  const key = SHADOW_LABEL_KEYS[label]
+  return key ? translate(key) : label
+}
+
+export function localizeShadowPresets(
+  translate: TranslateFn,
+): Array<{ label: string; value: string; shadow?: string }> {
+  return SHADOW_PRESETS.map((item) => ({ ...item, label: localizeShadowPresetLabel(item.label, translate) }))
+}

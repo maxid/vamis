@@ -1,4 +1,5 @@
-import { extendLocale, registerRenderer, type RendererConfig, type SchemaObject } from '@maxid-open/vamis-core'
+import { registerRenderer, type RendererConfig, type SchemaObject } from '@maxid-open/vamis-core'
+import { registerEditorLocales } from './editor-i18n'
 import KvDataEditor from './KvDataEditor.vue'
 import ContractReadonlyPropertyControl from './ContractReadonlyPropertyControl.vue'
 import {
@@ -59,22 +60,7 @@ export function remarkField(
 
 export function registerPanelSpecialControls(): void {
   if (registered) return
-  extendLocale(
-    'zh-CN',
-    {
-      [EDITOR_CONTRACT_READONLY_HINT_KEY]: '暂不支持可视化编辑',
-      [EDITOR_CONTRACT_READONLY_OPEN_SOURCE_KEY]: '打开源码',
-    },
-    false,
-  )
-  extendLocale(
-    'en-US',
-    {
-      [EDITOR_CONTRACT_READONLY_HINT_KEY]: 'Visual editing is not supported for this field yet',
-      [EDITOR_CONTRACT_READONLY_OPEN_SOURCE_KEY]: 'Open source',
-    },
-    false,
-  )
+  registerEditorLocales()
   registerRenderer({
     type: CONTRACT_PROPERTY_READONLY_TYPE,
     name: '契约只读属性提示',

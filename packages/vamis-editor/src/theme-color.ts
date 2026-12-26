@@ -1,3 +1,4 @@
+import type { TranslateFn } from '@maxid-open/vamis-core'
 import {
   THEME_COLOR_GROUPS,
   findThemeToken,
@@ -262,6 +263,36 @@ export const IMAGE_MODE_OPTIONS = [
   { label: '原图', value: 'auto no-repeat' },
   { label: '平铺', value: 'auto repeat' },
 ]
+
+const IMAGE_POSITION_LABEL_KEYS: Record<string, string> = {
+  'center center': 'Editor.imagePos.center',
+  'left top': 'Editor.imagePos.leftTop',
+  'center top': 'Editor.imagePos.centerTop',
+  'right top': 'Editor.imagePos.rightTop',
+  'left center': 'Editor.imagePos.leftCenter',
+  'right center': 'Editor.imagePos.rightCenter',
+  'left bottom': 'Editor.imagePos.leftBottom',
+  'center bottom': 'Editor.imagePos.centerBottom',
+  'right bottom': 'Editor.imagePos.rightBottom',
+}
+
+const IMAGE_MODE_LABEL_KEYS: Record<string, string> = {
+  '100% 100% no-repeat': 'Editor.imageMode.stretch',
+  'cover no-repeat': 'Editor.imageMode.cover',
+  'auto no-repeat': 'Editor.imageMode.original',
+  'auto repeat': 'Editor.imageMode.tile',
+}
+
+export function localizeImageModeOptions(translate: TranslateFn): Array<{ label: string; value: string }> {
+  return IMAGE_MODE_OPTIONS.map((opt) => ({ label: translate(IMAGE_MODE_LABEL_KEYS[opt.value]), value: opt.value }))
+}
+
+export function localizeImagePositionOptions(translate: TranslateFn): Array<{ label: string; value: string }> {
+  return IMAGE_POSITION_OPTIONS.map((opt) => ({
+    label: translate(IMAGE_POSITION_LABEL_KEYS[opt.value]),
+    value: opt.value,
+  }))
+}
 
 export function formatImageBackground(url: string, position = 'center center', mode = '100% 100% no-repeat'): string {
   const cleanUrl = url.trim()

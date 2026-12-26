@@ -171,11 +171,11 @@ describe('Appearance panel runtime themeCss / wrapperCustomStyle consumption', (
     }
 
     const btnCss = styleText('amis-btn-icon-size') || ''
-    expect(btnCss).toContain('.iconClassName-btn-icon-size:hover {')
+    expect(btnCss).toContain('.iconClassName-btn-icon-size:not(:disabled):not(.is-disabled):hover {')
     expect(btnCss).toContain('width: 2rem !important;')
     expect(btnCss).toContain('height: 2rem !important;')
     expect(btnCss).toContain('font-size: 2rem !important;')
-    expect(btnCss).toContain('.iconClassName-btn-icon-size:hover:active {')
+    expect(btnCss).toContain('.iconClassName-btn-icon-size:not(:disabled):not(.is-disabled):hover:active {')
 
     const labelSpan = Array.from(btn.children).find((el) => el.tagName === 'SPAN' && el.textContent === '左右图标') as HTMLElement
     expect(labelSpan).toBeDefined()

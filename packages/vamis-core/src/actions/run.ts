@@ -1,6 +1,7 @@
 import type { ActionSchema, PlainObject, RendererEnv, SchemaObject } from '../types'
 import { notifyActionMessage, requestApi, resolveActionMessage } from '../utils/api'
 import { evalExpression, filterTpl, isVisible, resolveValue } from '../formula'
+import { makeTranslator } from '../locale'
 import { tableConditionMatch } from '../utils/table'
 import { dataMapping } from '../utils/data-mapping'
 import { printElements } from './print'
@@ -847,6 +848,13 @@ async function navigateOverlay(
 
 let builtins = false
 
+function translateCoreRuntimeKey(env: RendererEnv, key: string): string {
+  const direct = env.translate?.(key)
+  if (direct && direct !== key) return direct
+  const local = makeTranslator(env.locale)(key)
+  return local || key
+}
+
 function registerBuiltinActions() {
   if (builtins) return
   builtins = true
@@ -889,7 +897,7 @@ function registerBuiltinActions() {
       if (!result.ok) {
         const failed = resolveActionMessage('failed', result.payload, {
           ...messageOptions,
-          fallback: '请求失败',
+          fallback: translateCoreRuntimeKey(ctx.env, 'Action.requestFailed'),
         })
         if (!silent) {
           ctx.env.notify('error', String(failed))
@@ -924,8 +932,9 @@ function registerBuiltinActions() {
     if (!result.ok) {
       const failed = resolveActionMessage('failed', result.payload, {
         api: rawApi,
+        action,
         data,
-        fallback: '请求失败',
+        fallback: translateCoreRuntimeKey(ctx.env, 'Action.requestFailed'),
       })
       ctx.env.notify('error', String(failed))
       throw new Error(String(failed))
@@ -948,7 +957,9 @@ function registerBuiltinActions() {
   })
 
   registerAction('toast', async (action, ctx) => {
-    notifyToasts(ctx.env.notify, action, actionData(action, ctx))
+    notifyToasts(ctx.env.notify, action, actionData(action, ctx), {
+      translate: (key) => translateCoreRuntimeKey(ctx.env, key),
+    })
   })
 
   registerAction('alert', async (action, ctx) => {

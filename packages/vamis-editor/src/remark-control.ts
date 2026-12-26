@@ -1,4 +1,4 @@
-import type { SchemaObject } from '@maxid-open/vamis-core'
+import type { SchemaObject, TranslateFn } from '@maxid-open/vamis-core'
 
 export const REMARK_PLACEMENTS = [
   { label: '上', value: 'top' },
@@ -78,12 +78,45 @@ export function normalizeRemarkTrigger(value: unknown): string[] {
   return cleaned.length ? Array.from(new Set(cleaned)) : ['hover']
 }
 
-export function remarkControlLabel(schema: SchemaObject, fallback?: string): string {
-  if (typeof schema.label === 'string' && schema.label) return schema.label
-  return fallback || (schema.name === 'labelRemark' ? '标题提示' : '控件提示')
+const PLACEMENT_LABEL_KEYS: Record<string, string> = {
+  top: 'Editor.remark.placementTop',
+  bottom: 'Editor.remark.placementBottom',
+  left: 'Editor.remark.placementLeft',
+  right: 'Editor.remark.placementRight',
 }
 
-export function remarkTriggerLabel(value: string): string {
+const TRIGGER_LABEL_KEYS: Record<string, string> = {
+  hover: 'Editor.remark.triggerHover',
+  click: 'Editor.remark.triggerClick',
+}
+
+export function localizeRemarkPlacements(translate: TranslateFn): Array<{ label: string; value: string }> {
+  return REMARK_PLACEMENTS.map((opt) => ({ label: translate(PLACEMENT_LABEL_KEYS[opt.value]), value: opt.value }))
+}
+
+export function localizeRemarkTriggerOptions(translate: TranslateFn): Array<{ label: string; value: string }> {
+  return REMARK_TRIGGER_OPTIONS.map((opt) => ({ label: translate(TRIGGER_LABEL_KEYS[opt.value]), value: opt.value }))
+}
+
+export function remarkControlLabel(
+  schema: SchemaObject,
+  fallback?: string,
+  translate?: TranslateFn,
+): string {
+  const titleDefault = translate ? translate('Editor.remark.labelTitle') : '标题提示'
+  const controlDefault = translate ? translate('Editor.remark.labelControl') : '控件提示'
+  if (typeof schema.label === 'string' && schema.label) {
+    if (translate && schema.label === '标题提示') return titleDefault
+    if (translate && schema.label === '控件提示') return controlDefault
+    return schema.label
+  }
+  if (fallback) return fallback
+  return schema.name === 'labelRemark' ? titleDefault : controlDefault
+}
+
+export function remarkTriggerLabel(value: string, translate?: TranslateFn): string {
+  const key = TRIGGER_LABEL_KEYS[value]
+  if (key && translate) return translate(key)
   return REMARK_TRIGGER_OPTIONS.find((opt) => opt.value === value)?.label || value
 }
 

@@ -31,14 +31,87 @@ const ACTION_CONTRACT_PROPERTY_NAMES = [
   'disabledTip',
   'tooltipPlacement',
   'badge',
+  'icon',
+  'rightIcon',
+  'actionType',
+  'msg',
+  'url',
+  'api',
+  'activeLevel',
+  'primary',
+  'active',
+  'activeClassName',
+  'countDown',
+  'countDownTpl',
+  'hotKey',
+  'loading',
+  'loadingOn',
+  'redirect',
+  'downloadFileName',
+  'fileName',
+  'blank',
+  'copyFormat',
+  'title',
+  'iconOnly',
+  'tooltipRootClose',
+  'vendor',
+  'popOverContainerSelector',
+  'body',
+  'feedback',
+  'dialog',
+  'drawer',
+  'toast',
+  'required',
+  'nextCondition',
+  'close',
+  'tooltipTrigger',
+  'reload',
+  'args',
+  'messages',
+  'onClick',
 ]
 
 function expectButtonOtherProperties(group: SchemaObject | undefined) {
   const body = Array.isArray(group?.body) ? (group!.body as SchemaObject[]) : []
   const writable = body.filter((node) => typeof node.name === 'string' && node.name)
   const readonlyNodes = body.filter((node) => node.type === CONTRACT_PROPERTY_READONLY_TYPE)
-  expect(writable.map((node) => node.name)).toEqual(['block'])
-  expect(readonlyNodes.map((node) => node.fieldName)).toEqual(['badge'])
+  expect(writable.map((node) => node.name)).toEqual([
+    'block',
+    'primary',
+    'active',
+    'activeClassName',
+    'countDown',
+    'countDownTpl',
+    'hotKey',
+    'loading',
+    'loadingOn',
+    'redirect',
+    'downloadFileName',
+    'fileName',
+    'blank',
+    'copyFormat',
+    'title',
+    'iconOnly',
+    'tooltipRootClose',
+    'vendor',
+    'popOverContainerSelector',
+  ])
+  expect(readonlyNodes.map((node) => node.fieldName)).toEqual([
+    'badge',
+    'body',
+    'feedback',
+    'dialog',
+    'drawer',
+    'toast',
+    'required',
+    'nextCondition',
+    'close',
+    'tooltipTrigger',
+    'reload',
+    'args',
+    'messages',
+    'onClick',
+  ])
   for (const node of readonlyNodes) expect(node.name).toBeUndefined()
 }
 
@@ -48,7 +121,7 @@ describe('editor property contract resolver and adapter', () => {
     expect(resolved.source).toBe('contract')
     expect(resolved.canonicalType).toBe('action')
     expect(resolved.diagnostics).toEqual([])
-    expect(resolved.properties).toHaveLength(10)
+    expect(resolved.properties).toHaveLength(48)
     expect(resolved.properties.map((p) => p.name)).toEqual(ACTION_CONTRACT_PROPERTY_NAMES)
     expect(resolved.properties[0]).toMatchObject({
       name: 'block',
@@ -332,7 +405,7 @@ describe('EditorManager property contract consumption', () => {
     const emptyPanel = emptyManager.state.panels.find((item) => item.key === 'config')!
     expect(allNodesWithName(emptyPanel.body, 'block')).toHaveLength(0)
     expect(allNodesWithName(emptyPanel.body, 'label')).toHaveLength(0)
-    expect(allNodesWithName(emptyPanel.body, 'icon')).toHaveLength(1)
+    expect(allNodesWithName(emptyPanel.body, 'icon')).toHaveLength(0)
 
     class HostCustomPropsPlugin extends BasePlugin {
       rendererName = 'button'
@@ -663,7 +736,7 @@ describe('level contract placement and activeLevel derived options in button lay
     expectButtonOtherProperties(otherGroup)
   })
 
-  it('places size explicit ref with button-group-select display prefs once and keeps label/level refs once with only block in 其他属性', () => {
+  it('places size explicit ref with button-group-select display prefs once and keeps label/level refs once and collects remaining unreferenced properties in 其他属性', () => {
     const body = panelBodyForType('button')!
     const tabs = panelTabDescriptorsForBody(body)
     const appearance = tabs.find((item) => item.id === 'appearance')!.tab
@@ -739,7 +812,8 @@ describe('contract panel refs under disabled or host-overridden properties', () 
     const panel = manager.state.panels.find((item) => item.key === 'config')!
     expect(allNodesWithName(panel.body, 'block')).toHaveLength(0)
     expect(allNodesWithName(panel.body, 'label')).toHaveLength(0)
-    expect(allNodesWithName(panel.body, 'icon')).toHaveLength(1)
+    expect(allNodesWithName(panel.body, 'icon')).toHaveLength(0)
+    expect(allNodesWithName(panel.body, 'activeLevel')).toHaveLength(0)
   })
 })
 

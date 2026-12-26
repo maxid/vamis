@@ -1,3 +1,5 @@
+import type { TranslateFn } from '@maxid-open/vamis-core'
+
 export interface ThemeColorToken {
   group: string
   label: string
@@ -111,11 +113,78 @@ export function findThemeToken(value: unknown): ThemeColorToken | undefined {
   return undefined
 }
 
-export function themeColorTriggerLabel(value: unknown, placeholder = '请选择颜色'): string {
+const GROUP_LABEL_KEY: Record<string, string> = {
+  '通用': 'Editor.themeToken.groupGeneral',
+  '品牌色': 'Editor.themeToken.groupBrand',
+  '文字': 'Editor.themeToken.groupText',
+  '填充': 'Editor.themeToken.groupFill',
+  '线条': 'Editor.themeToken.groupLine',
+  '失败色': 'Editor.themeToken.groupError',
+  '警告色': 'Editor.themeToken.groupWarning',
+  '成功色': 'Editor.themeToken.groupSuccess',
+  '链接色': 'Editor.themeToken.groupLink',
+  '提示色': 'Editor.themeToken.groupInfo',
+  '其他色': 'Editor.themeToken.groupOther',
+}
+
+const TOKEN_LABEL_KEY: Record<string, string> = {
+  '透明': 'Editor.themeToken.transparent',
+  '无': 'Editor.themeToken.none',
+  '常规': 'Editor.themeToken.regular',
+  '点击': 'Editor.themeToken.active',
+  '悬浮': 'Editor.themeToken.hover',
+  '背景': 'Editor.themeToken.background',
+  '强调/正文标题': 'Editor.themeToken.textStrong',
+  '次强调/正文标题': 'Editor.themeToken.textSecondary',
+  '辅助说明': 'Editor.themeToken.textCaption',
+  '禁用': 'Editor.themeToken.disabled',
+  '纯白文字': 'Editor.themeToken.whiteText',
+  '纯白填充': 'Editor.themeToken.whiteFill',
+  '浅/禁用背景': 'Editor.themeToken.lightFill',
+  '分割线': 'Editor.themeToken.divider',
+  '深/灰底悬浮': 'Editor.themeToken.darkHover',
+  '浅': 'Editor.themeToken.light',
+  '深': 'Editor.themeToken.dark',
+  '重': 'Editor.themeToken.heavy',
+  '深蓝': 'Editor.themeToken.deepBlue',
+  '浅蓝': 'Editor.themeToken.lightBlue',
+  '极浅蓝': 'Editor.themeToken.lighterBlue',
+  '中蓝': 'Editor.themeToken.mediumBlue',
+}
+
+export function localizeThemeTokenLabel(label: string, translate?: TranslateFn): string {
+  const key = TOKEN_LABEL_KEY[label]
+  return key && translate ? translate(key) : label
+}
+
+export function localizeThemeColorGroups(groups: ThemeColorGroup[], translate: TranslateFn): ThemeColorGroup[] {
+  return groups.map((group) => {
+    const groupKey = GROUP_LABEL_KEY[group.label]
+    return {
+      ...group,
+      label: groupKey ? translate(groupKey) : group.label,
+      tokens: group.tokens.map((token) => ({
+        ...token,
+        label: localizeThemeTokenLabel(token.label, translate),
+      })),
+    }
+  })
+}
+
+export function themeColorTriggerLabel(
+  value: unknown,
+  placeholder = '请选择颜色',
+  translate?: TranslateFn,
+): string {
   if (typeof value !== 'string' || !value) return placeholder
-  if (value === 'transparent' || value === 'none') return '透明'
+  if (value === 'transparent' || value === 'none') {
+    return translate ? translate('Editor.themeColor.transparent') : '透明'
+  }
   const token = findThemeToken(value)
-  if (token) return `${token.label}-${token.realValue}`
-  if (value.startsWith('var(') && !value.includes('--colors-')) return `继承常规-${value}`
+  if (token) return `${localizeThemeTokenLabel(token.label, translate)}-${token.realValue}`
+  if (value.startsWith('var(') && !value.includes('--colors-')) {
+    const prefix = translate ? translate('Editor.themeColor.inheritRegular') : '继承常规'
+    return `${prefix}-${value}`
+  }
   return value
 }

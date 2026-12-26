@@ -224,6 +224,6 @@ describe('themeCss region state / boxShadow / font / css runtime consumption', (
     expect(btn?.classList.contains('className-btn-theme-1')).toBe(true)
     const css = document.getElementById('amis-btn-theme-1')?.textContent || ''
     expect(css).toContain('background: #ff0000 !important;')
-    expect(css).toContain('.className-btn-theme-1:hover')
+    expect(css).toContain('.className-btn-theme-1:not(:disabled):not(.is-disabled):hover')
   })
 })

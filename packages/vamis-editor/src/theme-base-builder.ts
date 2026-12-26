@@ -1,6 +1,7 @@
-import type { SchemaObject } from '@maxid-open/vamis-core'
+import type { SchemaObject, TranslateFn } from '@maxid-open/vamis-core'
 import { themeStateOptions, stripThemeStateSuffix, type ThemeStatus } from './theme-css-keys'
 import { stablePanelGroupId } from './panel-ids'
+import { registerEditorLocales } from './editor-i18n'
 
 export type ThemeControlKind =
   | 'font'
@@ -14,6 +15,7 @@ export type ThemeControlKind =
 export interface ThemeBaseFieldConfig {
   kind: ThemeControlKind
   label: string
+  __editorLabelKey?: string
   prop: string
   baseName: string
   name: string
@@ -319,6 +321,7 @@ export function themeBaseFieldConfigs(options: ThemeBaseGroupOptions = {}): Them
       configs.push({
         kind: 'custom',
         label: typeof extra.label === 'string' ? extra.label : DEFAULT_LABELS.custom,
+        ...(typeof extra.__editorLabelKey === 'string' ? { __editorLabelKey: extra.__editorLabelKey } : {}),
         prop: baseName,
         baseName,
         name: options.needState !== false && baseName.startsWith('themeCss.') ? `${baseName}:default` : baseName,
@@ -426,4 +429,50 @@ export function singleCssGroup(
     }),
     { bodyClassName: 'vamis-theme-single-css-body' },
   )
+}
+
+const SIZE_LABEL_KEYS: Record<string, string> = {
+  '0rem': 'Editor.box.sizeNone',
+  '0.125rem': 'Editor.box.sizeXs',
+  '0.25rem': 'Editor.box.size2xs',
+  '0.375rem': 'Editor.box.sizeSm',
+  '0.5rem': 'Editor.box.sizeNormal',
+  '0.625rem': 'Editor.box.sizeMd',
+  '0.75rem': 'Editor.box.sizeLg',
+  '0.875rem': 'Editor.box.sizeXl',
+  '1rem': 'Editor.box.size2xl',
+}
+
+export function localizeThemeSizeOptions(translate: TranslateFn): Array<{ label: string; value: string }> {
+  registerEditorLocales()
+  return THEME_SIZE_OPTIONS.map((opt) => ({
+    label: SIZE_LABEL_KEYS[opt.value] ? translate(SIZE_LABEL_KEYS[opt.value]) : opt.label,
+    value: opt.value,
+  }))
+}
+
+export function themeSizeOptionContracts(): Array<{ label: string; value: string; __editorLabelKey?: string }> {
+  return THEME_SIZE_OPTIONS.map((opt) => ({
+    label: opt.label,
+    value: opt.value,
+    ...(SIZE_LABEL_KEYS[opt.value] ? { __editorLabelKey: SIZE_LABEL_KEYS[opt.value] } : {}),
+  }))
+}
+
+const DEFAULT_FIELD_LABEL_KEYS: Record<string, string> = {
+  '文字': 'Editor.styleContract.cap.font',
+  '背景': 'Editor.styleContract.cap.background',
+  '边框': 'Editor.styleContract.cap.border',
+  '边距': 'Editor.styleContract.cap.paddingAndMargin',
+  '圆角': 'Editor.styleContract.cap.radius',
+  '阴影': 'Editor.styleContract.cap.shadow',
+  '样式': 'Editor.theme.customFieldLabel',
+  '颜色': 'Editor.theme.colorLabel',
+  '自定义样式': 'Editor.cssCode.label',
+}
+
+export function localizeThemeDefaultLabel(label: string, translate: TranslateFn): string {
+  registerEditorLocales()
+  const key = DEFAULT_FIELD_LABEL_KEYS[label]
+  return key ? translate(key) : label
 }

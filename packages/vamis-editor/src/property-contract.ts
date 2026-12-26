@@ -236,12 +236,15 @@ function customFieldControlForContract(
   if (!customField || typeof customField !== 'object' || Array.isArray(customField)) return null
   const template = customField as SchemaObject
   const type = String(template.type || '').toLowerCase()
-  if (type !== 'input-text' && type !== 'textarea') return null
+  if (type !== 'input-text' && type !== 'textarea' && type !== 'input-number') return null
+  const numberValue = typeof currentValue === 'number' && Number.isFinite(currentValue)
   const valueOk =
     currentValue === undefined ||
     typeof currentValue === 'string' ||
+    numberValue ||
     (currentValue === false && prop.accepts?.includes(false) === true)
   if (!valueOk) return null
+  if (type === 'input-number' && currentValue !== undefined && !numberValue) return null
 
   const {
     name: _name,
@@ -262,13 +265,31 @@ function customFieldControlForContract(
   if (prop.accepts?.includes(false) && typeof node.pipeIn !== 'function') {
     node.pipeIn = (value: unknown) => (value === false ? '' : value)
   }
+  if (numberValue && type === 'input-text' && typeof node.pipeOut !== 'function') {
+    node.pipeOut = (value: unknown) => {
+      if (typeof value !== 'string' || !value.trim()) return value
+      const num = Number(value)
+      return Number.isFinite(num) ? num : value
+    }
+  }
   if (prop.defaultValue !== undefined) node.value = prop.defaultValue
   return node
 }
 
-function applyContractRefDisplayPrefs(refNode: SchemaObject, control: SchemaObject): SchemaObject {
-  if (control.type !== 'select') return control
+function applyContractRefDisplayPrefs(
+  refNode: SchemaObject,
+  control: SchemaObject,
+  translate: TranslateFn,
+): SchemaObject {
   const next: SchemaObject = { ...control }
+  if (typeof refNode.hiddenOn === 'string') next.hiddenOn = refNode.hiddenOn
+  if (typeof refNode.visibleOn === 'string') next.visibleOn = refNode.visibleOn
+  if (typeof refNode.placeholder === 'string') next.placeholder = refNode.placeholder
+  if (typeof refNode.placeholderKey === 'string' && refNode.placeholderKey) {
+    next.placeholder = translate(refNode.placeholderKey)
+    next.__editorPlaceholderKey = refNode.placeholderKey
+  }
+  if (control.type !== 'select') return next
   if (typeof refNode.control === 'string' && ENUM_REF_CONTROLS.has(refNode.control)) {
     next.type = refNode.control
   }
@@ -420,7 +441,7 @@ export function composePropertyContractPanel(
             : 'current-value'
           out.push(readonlyPropertyControlForContract(prop, translate, reason))
         } else {
-          out.push(applyContractRefDisplayPrefs(node, control))
+          out.push(applyContractRefDisplayPrefs(node, control, translate))
         }
         continue
       }
@@ -525,6 +546,9 @@ export function localizePropertyContractPanel(nodes: SchemaObject[], translate: 
     const next: SchemaObject = { ...node }
     if (typeof next.__editorLabelKey === 'string' && next.__editorLabelKey) {
       next.label = translate(next.__editorLabelKey)
+    }
+    if (typeof next.__editorPlaceholderKey === 'string' && next.__editorPlaceholderKey) {
+      next.placeholder = translate(next.__editorPlaceholderKey)
     }
     if (Array.isArray(next.options)) {
       next.options = next.options.map((item) => {

@@ -1,3 +1,5 @@
+import type { TranslateFn } from '@maxid-open/vamis-core'
+
 interface VueComponentLike {
   props?: Record<string, unknown> | null
   parent?: VueComponentLike | null
@@ -81,6 +83,13 @@ export function contextLayerLabel(index: number): string {
   if (index <= 0) return '当前'
   if (index === 1) return '上层'
   return `上${index}层`
+}
+
+export function contextLayerDisplayLabel(index: number, translate?: TranslateFn): string {
+  if (!translate) return contextLayerLabel(index)
+  if (index <= 0) return translate('Editor.contextData.layerCurrent')
+  if (index === 1) return translate('Editor.contextData.layerParent')
+  return translate('Editor.contextData.layerAncestor', { count: index })
 }
 
 function sanitizeContextValue(value: unknown, ancestors: WeakSet<object>, depth: number): unknown {

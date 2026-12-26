@@ -18,6 +18,27 @@ export const EDITOR_SHORTCUTS: ShortcutDefinition[] = [
   { id: 'move-down', title: '向下移动', keys: { mac: ['⌘', '↓'], other: ['Ctrl', '↓'] } },
 ]
 
+import type { TranslateFn } from '@maxid-open/vamis-core'
+
+const SHORTCUT_TITLE_KEYS: Record<string, string> = {
+  copy: 'Editor.shortcut.copy',
+  paste: 'Editor.shortcut.paste',
+  cut: 'Editor.shortcut.cut',
+  undo: 'Editor.shortcut.undo',
+  redo: 'Editor.shortcut.redo',
+  save: 'Editor.shortcut.save',
+  preview: 'Editor.shortcut.preview',
+  delete: 'Editor.shortcut.delete',
+  backspace: 'Editor.shortcut.delete',
+  'move-up': 'Editor.shortcut.moveUp',
+  'move-down': 'Editor.shortcut.moveDown',
+}
+
+export function shortcutDisplayTitle(id: string, fallback: string, translate?: TranslateFn): string {
+  const key = SHORTCUT_TITLE_KEYS[id]
+  return translate && key ? translate(key) : fallback
+}
+
 export function isMacPlatform(platform?: string): boolean {
   return /Mac/i.test(platform ?? (typeof navigator !== 'undefined' ? navigator.platform : ''))
 }

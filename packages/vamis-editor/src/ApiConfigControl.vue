@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { computed, reactive, ref, watch } from 'vue'
+import { getByPath, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import {
   Button,
   Dialog,
@@ -17,20 +17,20 @@ import {
   VamisSwitch,
 } from '@maxid-open/vamis-ui'
 import {
-  API_DIALOG_TABS,
   API_METHOD_OPTIONS,
-  DATA_RECEIVE_HELP,
-  DATA_SEND_HELP,
   DATA_TYPE_OPTIONS,
-  createApiDialogDraft,
+  buildApiErrorKeys,
   buildConfirmedApi,
+  createApiDialogDraft,
   dataTypeDescription,
+  localizeApiDialogTabs,
   type ApiDialogDraft,
   type ApiDialogTabKey,
   type KvGroupKey,
 } from './api-config'
 import ApiConfigKvGroup from './ApiConfigKvGroup.vue'
 import ApiConfigAdaptorGroup from './ApiConfigAdaptorGroup.vue'
+import { useEditorTranslate } from './editor-i18n'
 import './api-config.css'
 
 const props = defineProps<{
@@ -82,14 +82,19 @@ function onUrlInput(raw: string | number) {
 const dialogOpen = ref(false)
 const activeTab = ref<ApiDialogTabKey>('interface')
 const draft = ref<ApiDialogDraft>(createApiDialogDraft(undefined))
-const urlError = ref('')
-const cacheError = ref('')
-const groupErrors = reactive<Record<string, string>>({})
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
+const dialogTabs = computed(() => localizeApiDialogTabs(translator.value))
+const dataTypeHelp = computed(() => dataTypeDescription(draft.value.dataType, t))
+
+const urlErrorKey = ref('')
+const cacheErrorKey = ref('')
+const groupErrorKeys = reactive<Record<string, string>>({})
 
 function clearErrors() {
-  urlError.value = ''
-  cacheError.value = ''
-  for (const key of Object.keys(groupErrors)) delete groupErrors[key]
+  urlErrorKey.value = ''
+  cacheErrorKey.value = ''
+  for (const key of Object.keys(groupErrorKeys)) delete groupErrorKeys[key]
 }
 
 function openDialog() {
@@ -131,12 +136,12 @@ function onSilentChange(value: boolean) {
 function onCacheToggle(value: boolean) {
   draft.value.cacheEnabled = value
   if (value) draft.value.cacheMs = 3000
-  cacheError.value = ''
+  cacheErrorKey.value = ''
 }
 
 function onCacheMsInput(value: string | number) {
   draft.value.cacheMs = value
-  cacheError.value = ''
+  cacheErrorKey.value = ''
 }
 
 function onResponseTypeChange(value: boolean) {
@@ -149,7 +154,7 @@ function onReplaceDataChange(value: boolean) {
 
 function onDraftUrlInput(value: string | number) {
   draft.value.url = String(value ?? '')
-  if (draft.value.url.trim()) urlError.value = ''
+  if (draft.value.url.trim()) urlErrorKey.value = ''
 }
 
 function onDraftSendOnInput(value: string | number) {
@@ -158,14 +163,15 @@ function onDraftSendOnInput(value: string | number) {
 
 function confirmDialog() {
   clearErrors()
-  const result = buildConfirmedApi(currentValue(), draft.value)
+  const result = buildConfirmedApi(currentValue(), draft.value, t)
   if (!result.ok) {
-    urlError.value = result.errors.url || ''
-    cacheError.value = result.errors.cache || ''
+    const errorKeys = buildApiErrorKeys(draft.value)
+    urlErrorKey.value = errorKeys.url || ''
+    cacheErrorKey.value = errorKeys.cache || ''
     for (const key of ['headers', 'data', 'responseData', 'query'] as KvGroupKey[]) {
-      if (result.errors[key]) groupErrors[key] = result.errors[key]
+      if (errorKeys[key]) groupErrorKeys[key] = errorKeys[key]
     }
-    if (urlError.value || cacheError.value) activeTab.value = 'interface'
+    if (urlErrorKey.value || cacheErrorKey.value) activeTab.value = 'interface'
     else activeTab.value = 'http'
     return
   }
@@ -187,7 +193,7 @@ function confirmDialog() {
           :model-value="urlDraft"
           class="vamis-editor-api-url min-w-0 flex-1"
           :placeholder="String(schema.placeholder || 'http://')"
-          aria-label="接口地址输入"
+          :aria-label="t('Editor.api.urlInputAria')"
           data-field="url"
           @update:model-value="onUrlInput"
         />
@@ -196,8 +202,8 @@ function confirmDialog() {
           variant="ghost"
           size="sm"
           class="vamis-editor-api-settings shrink-0 px-2"
-          aria-label="配置接口"
-          title="配置接口"
+          :aria-label="t('Editor.api.settings')"
+          :title="t('Editor.api.settings')"
           @click="openDialog"
         >
           <svg
@@ -229,15 +235,15 @@ function confirmDialog() {
         @escape-key-down="onEscapeKeyDown"
       >
         <DialogHeader class="vamis-editor-api-dialog__header">
-          <DialogTitle class="font-bold">高级设置</DialogTitle>
-          <DialogDescription class="sr-only">配置接口的请求参数、HTTP 映射、适配器与提示信息</DialogDescription>
+          <DialogTitle class="font-bold">{{ t('Editor.api.advancedTitle') }}</DialogTitle>
+          <DialogDescription class="sr-only">{{ t('Editor.api.dialogDesc') }}</DialogDescription>
         </DialogHeader>
 
         <div class="vamis-editor-api-dialog__body">
           <Tabs v-model="activeTab" class="vamis-api-tabs">
             <TabsList class="vamis-api-tabs__list">
               <TabsTrigger
-                v-for="tab in API_DIALOG_TABS"
+                v-for="tab in dialogTabs"
                 :key="tab.value"
                 :value="tab.value"
                 class="vamis-api-tabs__trigger"
@@ -254,9 +260,9 @@ function confirmDialog() {
               data-tab-panel="interface"
             >
               <div class="vamis-api-field" data-api-field="method">
-                <div class="vamis-api-field__label">发送方式</div>
+                <div class="vamis-api-field__label">{{ t('Editor.api.methodLabel') }}</div>
                 <div class="vamis-api-field__control">
-                  <div class="vamis-api-btn-group" role="group" aria-label="发送方式">
+                  <div class="vamis-api-btn-group" role="group" :aria-label="t('Editor.api.methodLabel')">
                     <Button
                       v-for="opt in API_METHOD_OPTIONS"
                       :key="opt.value"
@@ -278,38 +284,38 @@ function confirmDialog() {
 
               <div class="vamis-api-field is-required" data-api-field="url">
                 <div class="vamis-api-field__label">
-                  <span class="vamis-api-required-star" aria-hidden="true">*</span>接口地址
+                  <span class="vamis-api-required-star" aria-hidden="true">*</span>{{ t('Editor.api.urlLabel') }}
                 </div>
                 <div class="vamis-api-field__control">
                   <Input
                     :model-value="draft.url"
                     data-field="url"
-                    aria-label="接口地址"
+                    :aria-label="t('Editor.api.urlLabel')"
                     placeholder="http://"
                     @update:model-value="onDraftUrlInput"
                   />
-                  <p v-if="urlError" class="vamis-api-field__error" data-error-for="url">{{ urlError }}</p>
+                  <p v-if="urlErrorKey" class="vamis-api-field__error" data-error-for="url">{{ t(urlErrorKey) }}</p>
                 </div>
               </div>
 
               <div class="vamis-api-field" data-api-field="sendOn">
-                <div class="vamis-api-field__label">发送条件</div>
+                <div class="vamis-api-field__label">{{ t('Editor.api.sendOnLabel') }}</div>
                 <div class="vamis-api-field__control">
                   <Input
                     :model-value="draft.sendOn"
                     data-field="sendOn"
-                    aria-label="发送条件"
-                    placeholder='如：this.type == "123"'
+                    :aria-label="t('Editor.api.sendOnLabel')"
+                    :placeholder="t('Editor.api.sendOnPlaceholder')"
                     @update:model-value="onDraftSendOnInput"
                   />
-                  <p class="vamis-api-help">用表达式来设置该请求的发送条件</p>
+                  <p class="vamis-api-help">{{ t('Editor.api.sendOnHelp') }}</p>
                 </div>
               </div>
 
               <div class="vamis-api-field" data-api-field="dataType">
-                <div class="vamis-api-field__label">数据格式</div>
+                <div class="vamis-api-field__label">{{ t('Editor.api.dataTypeLabel') }}</div>
                 <div class="vamis-api-field__control">
-                  <div class="vamis-api-btn-group" role="group" aria-label="数据格式">
+                  <div class="vamis-api-btn-group" role="group" :aria-label="t('Editor.api.dataTypeLabel')">
                     <Button
                       v-for="opt in DATA_TYPE_OPTIONS"
                       :key="opt.value"
@@ -326,18 +332,18 @@ function confirmDialog() {
                       {{ opt.label }}
                     </Button>
                   </div>
-                  <p class="vamis-api-help" data-description-for="dataType">{{ dataTypeDescription(draft.dataType) }}</p>
+                  <p class="vamis-api-help" data-description-for="dataType">{{ dataTypeHelp }}</p>
                 </div>
               </div>
 
               <div class="vamis-api-field" data-api-field="silent">
                 <div class="vamis-api-field__label">
-                  <span title="是否静默发送请求，屏蔽报错提示">静默请求</span>
+                  <span :title="t('Editor.api.silentTip')">{{ t('Editor.api.silentLabel') }}</span>
                 </div>
                 <div class="vamis-api-field__control vamis-api-field__control--switch">
                   <VamisSwitch
                     :model-value="draft.silent"
-                    aria-label="静默请求"
+                    :aria-label="t('Editor.api.silentLabel')"
                     data-switch-for="silent"
                     @update:model-value="onSilentChange"
                   />
@@ -345,11 +351,11 @@ function confirmDialog() {
               </div>
 
               <div class="vamis-api-field" data-api-field="cache">
-                <div class="vamis-api-field__label">是否设置缓存</div>
+                <div class="vamis-api-field__label">{{ t('Editor.api.cacheLabel') }}</div>
                 <div class="vamis-api-field__control vamis-api-field__control--switch">
                   <VamisSwitch
                     :model-value="draft.cacheEnabled"
-                    aria-label="是否设置缓存"
+                    :aria-label="t('Editor.api.cacheLabel')"
                     data-switch-for="cache"
                     @update:model-value="onCacheToggle"
                   />
@@ -365,37 +371,37 @@ function confirmDialog() {
                     data-field="cache"
                     :min="0"
                     :step="500"
-                    aria-label="缓存有效时间"
+                    :aria-label="t('Editor.api.cacheMsAria')"
                     @update:model-value="onCacheMsInput"
                   />
-                  <p v-if="cacheError" class="vamis-api-field__error" data-error-for="cache">{{ cacheError }}</p>
-                  <p class="vamis-api-help">设置该请求缓存有效时间，单位 ms</p>
+                  <p v-if="cacheErrorKey" class="vamis-api-field__error" data-error-for="cache">{{ t(cacheErrorKey) }}</p>
+                  <p class="vamis-api-help">{{ t('Editor.api.cacheHelp') }}</p>
                 </div>
               </div>
 
               <div class="vamis-api-field" data-api-field="responseType">
-                <div class="vamis-api-field__label">文件下载</div>
+                <div class="vamis-api-field__label">{{ t('Editor.api.responseTypeLabel') }}</div>
                 <div class="vamis-api-field__control vamis-api-field__control--switch">
                   <VamisSwitch
                     :model-value="draft.responseBlob"
-                    aria-label="文件下载"
+                    :aria-label="t('Editor.api.responseTypeLabel')"
                     data-switch-for="responseType"
                     @update:model-value="onResponseTypeChange"
                   />
-                  <p class="vamis-api-help">当接口为二进制文件下载时请勾选，否则会文件乱码。</p>
+                  <p class="vamis-api-help">{{ t('Editor.api.responseTypeHelp') }}</p>
                 </div>
               </div>
 
               <div class="vamis-api-field vamis-api-field--with-desc" data-api-field="replaceData">
-                <div class="vamis-api-field__label">数据替换</div>
+                <div class="vamis-api-field__label">{{ t('Editor.api.replaceDataLabel') }}</div>
                 <div class="vamis-api-field__control vamis-api-field__control--switch">
                   <VamisSwitch
                     :model-value="draft.replaceData"
-                    aria-label="数据替换"
+                    :aria-label="t('Editor.api.replaceDataLabel')"
                     data-switch-for="replaceData"
                     @update:model-value="onReplaceDataChange"
                   />
-                  <p class="vamis-api-help">默认数据为追加方式，开启后完全替换当前数据</p>
+                  <p class="vamis-api-help">{{ t('Editor.api.replaceDataHelp') }}</p>
                 </div>
               </div>
             </TabsContent>
@@ -408,54 +414,54 @@ function confirmDialog() {
               data-tab-panel="http"
             >
               <ApiConfigKvGroup
-                label="请求头"
+                :label="t('Editor.api.headersLabel')"
                 field="headers"
                 :group="draft.headers"
-                tip="可以配置headers对象，添加自定义请求头"
+                :tip="t('Editor.api.headersTip')"
                 :suggestions="['Content-Encoding', 'Content-Type']"
-                :error="groupErrors.headers"
+                :error="groupErrorKeys.headers ? t(groupErrorKeys.headers) : ''"
               />
 
               <ApiConfigKvGroup
-                label="发送数据"
+                :label="t('Editor.api.dataLabel')"
                 field="data"
                 :group="draft.data"
-                tip="当没开启数据映射时，发送 API 的时候会发送尽可能多的数据；开启后可自定义发送的数据映射"
-                :help-text="DATA_SEND_HELP"
-                :error="groupErrors.data"
+                :tip="t('Editor.api.dataTip')"
+                :help-text="t('Editor.api.dataSendHelp')"
+                :error="groupErrorKeys.data ? t(groupErrorKeys.data) : ''"
               />
 
               <ApiConfigAdaptorGroup
-                label="发送适配器"
+                :label="t('Editor.api.requestAdaptorLabel')"
                 field="requestAdaptor"
                 :draft="draft"
                 params-text="api, context"
-                return-tip="必须将修改好的 api 对象 return 出去。"
+                :return-tip="t('Editor.api.requestAdaptorReturn')"
               />
 
               <ApiConfigKvGroup
-                label="返回数据"
+                :label="t('Editor.api.responseDataLabel')"
                 field="responseData"
                 :group="draft.responseData"
-                tip="如果需要对返回结果中的data做额外的数据处理，请开启此选项"
-                :help-text="DATA_RECEIVE_HELP"
-                :error="groupErrors.responseData"
+                :tip="t('Editor.api.responseDataTip')"
+                :help-text="t('Editor.api.dataReceiveHelp')"
+                :error="groupErrorKeys.responseData ? t(groupErrorKeys.responseData) : ''"
               />
 
               <ApiConfigAdaptorGroup
-                label="返回适配器"
+                :label="t('Editor.api.adaptorLabel')"
                 field="adaptor"
                 :draft="draft"
                 params-text="payload, response, api, context"
-                return-tip="返回处理后的响应数据（payload）。"
+                :return-tip="t('Editor.api.adaptorReturn')"
               />
 
               <ApiConfigKvGroup
-                label="查询参数"
+                :label="t('Editor.api.queryLabel')"
                 field="query"
                 :group="draft.query"
-                tip="配置 URL 查询参数（写入 api.query，支持 ${} 模板值）"
-                :error="groupErrors.query"
+                :tip="t('Editor.api.queryTip')"
+                :error="groupErrorKeys.query ? t(groupErrorKeys.query) : ''"
               />
             </TabsContent>
 
@@ -467,27 +473,27 @@ function confirmDialog() {
               data-tab-panel="messages"
             >
               <div class="vamis-api-messages" data-field-group="messages">
-                <div class="vamis-api-messages__title">默认提示文案</div>
+                <div class="vamis-api-messages__title">{{ t('Editor.api.messagesTitle') }}</div>
                 <div class="vamis-api-field" data-api-field="messages.success">
-                  <div class="vamis-api-field__label">请求成功</div>
+                  <div class="vamis-api-field__label">{{ t('Editor.api.successLabel') }}</div>
                   <div class="vamis-api-field__control">
                     <Input
                       :model-value="draft.messagesSuccess"
                       name="success"
                       data-field="messages.success"
-                      aria-label="请求成功"
+                      :aria-label="t('Editor.api.successLabel')"
                       @update:model-value="draft.messagesSuccess = String($event ?? '')"
                     />
                   </div>
                 </div>
                 <div class="vamis-api-field" data-api-field="messages.failed">
-                  <div class="vamis-api-field__label">请求失败</div>
+                  <div class="vamis-api-field__label">{{ t('Editor.api.failedLabel') }}</div>
                   <div class="vamis-api-field__control">
                     <Input
                       :model-value="draft.messagesFailed"
                       name="failed"
                       data-field="messages.failed"
-                      aria-label="请求失败"
+                      :aria-label="t('Editor.api.failedLabel')"
                       @update:model-value="draft.messagesFailed = String($event ?? '')"
                     />
                   </div>
@@ -498,8 +504,8 @@ function confirmDialog() {
         </div>
 
         <DialogFooter class="vamis-editor-api-dialog__footer">
-          <Button type="button" variant="outline" data-action="cancel" @click="closeDialog">取消</Button>
-          <Button type="button" variant="default" data-action="confirm" @click="confirmDialog">确认</Button>
+          <Button type="button" variant="outline" data-action="cancel" @click="closeDialog">{{ t('Editor.action.cancel') }}</Button>
+          <Button type="button" variant="default" data-action="confirm" @click="confirmDialog">{{ t('Editor.action.confirm') }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

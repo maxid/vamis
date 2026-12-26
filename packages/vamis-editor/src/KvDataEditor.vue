@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { getByPath, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { useEditorTranslate } from './editor-i18n'
 import { Button, Input } from '@maxid-open/vamis-ui'
 import {
   cleanKvSource,
@@ -17,6 +18,13 @@ const props = defineProps<{
 const data = useData()
 const host = useValueHost()
 
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
+const headerLabel = computed(() =>
+  !props.schema.label || props.schema.label === '组件静态数据'
+    ? t('Editor.kv.defaultLabel')
+    : String(props.schema.label),
+)
 const value = computed(() =>
   props.schema.name ? getByPath(data.value, props.schema.name) : undefined,
 )
@@ -75,9 +83,9 @@ function removeRow(index: number) {
     data-panel-control="kv-data-editor"
     :data-name="schema.name"
   >
-    <div class="vamis-editor-kv-header">{{ schema.label || '组件静态数据' }}</div>
+    <div class="vamis-editor-kv-header">{{ headerLabel }}</div>
     <div class="vamis-editor-kv-body">
-      <div v-if="rows.length === 0" class="vamis-editor-kv-empty">{{ '<空>' }}</div>
+      <div v-if="rows.length === 0" class="vamis-editor-kv-empty">{{ t('Editor.kv.empty') }}</div>
       <div v-else class="vamis-editor-kv-rows">
         <div
           v-for="(row, index) in rows"
@@ -88,24 +96,24 @@ function removeRow(index: number) {
           <Input
             :model-value="row.key"
             class="vamis-editor-kv-key"
-            placeholder="键"
+            :placeholder="t('Editor.kv.keyPlaceholder')"
             data-field="key"
-            :aria-label="`键 ${index + 1}`"
+            :aria-label="t('Editor.kv.keyAria', { index: index + 1 })"
             @update:model-value="onKeyInput(row, $event)"
           />
           <Input
             :model-value="row.value"
             class="vamis-editor-kv-value"
-            placeholder="值"
+            :placeholder="t('Editor.kv.valuePlaceholder')"
             data-field="value"
-            :aria-label="`值 ${index + 1}`"
+            :aria-label="t('Editor.kv.valueAria', { index: index + 1 })"
             @update:model-value="onValueInput(row, $event)"
           />
           <button
             type="button"
             class="vamis-editor-kv-remove"
-            aria-label="删除键值对"
-            title="删除"
+            :aria-label="t('Editor.api.removeKvAria')"
+            :title="t('Editor.common.remove')"
             @click="removeRow(index)"
           >
             ×
@@ -117,9 +125,9 @@ function removeRow(index: number) {
         variant="outline"
         size="sm"
         class="vamis-editor-kv-add w-full justify-center"
-        aria-label="新增键值对"
+        :aria-label="t('Editor.kv.addAria')"
         @click="addRow"
-      >+ 新增</Button>
+      >{{ t('Editor.kv.addButton') }}</Button>
     </div>
   </div>
 </template>

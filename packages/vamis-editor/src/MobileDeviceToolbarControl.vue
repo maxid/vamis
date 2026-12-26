@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { getByPath, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { useEditorTranslate } from './editor-i18n'
 import {
   Button,
   Input,
@@ -24,6 +25,14 @@ const props = defineProps<{
 const data = useData()
 const host = useValueHost()
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
+const devicePresets = computed(() =>
+  MOBILE_DEVICE_PRESETS.map((item) => ({
+    ...item,
+    label: item.name === 'custom' ? t('Editor.mobileDevice.customOption') : item.label,
+  })),
+)
 
 const device = computed(() => String(getByPath(data.value as Record<string, unknown>, 'device') || 'iPhone SE'))
 const width = computed(() => normalizeMobileDimension(getByPath(data.value as Record<string, unknown>, 'width'), 375))
@@ -69,18 +78,18 @@ function runCommand(command: string) {
 
 <template>
   <div class="vamis-editor-mobile-dev-tool" data-mobile-dev-tool :data-scale-percent="scale">
-    <span class="vamis-editor-mobile-dev-label">尺寸:</span>
+    <span class="vamis-editor-mobile-dev-label">{{ t('Editor.mobileDevice.sizeLabel') }}</span>
     <Select :model-value="device" :disabled="locked" @update:model-value="onDeviceChange">
       <SelectTrigger
         class="vamis-editor-mobile-device-select h-7 w-[164px] text-xs"
         data-mobile-device-select
-        aria-label="预览机型"
+        :aria-label="t('Editor.mobileDevice.deviceAria')"
       >
         <SelectValue placeholder="iPhone SE" />
       </SelectTrigger>
       <SelectContent class="z-[2300]" position="popper">
         <SelectItem
-          v-for="item in MOBILE_DEVICE_PRESETS"
+          v-for="item in devicePresets"
           :key="item.name"
           :value="item.name"
           class="text-xs"
@@ -97,7 +106,7 @@ function runCommand(command: string) {
         :model-value="draftWidth"
         type="number"
         class="h-7 w-16 px-1.5 text-xs"
-        aria-label="自定义宽度"
+        :aria-label="t('Editor.mobileDevice.customWidthAria')"
         data-mobile-custom-width
         :disabled="locked"
         @update:model-value="onCustomDimension('width', $event)"
@@ -107,7 +116,7 @@ function runCommand(command: string) {
         :model-value="draftHeight"
         type="number"
         class="h-7 w-16 px-1.5 text-xs"
-        aria-label="自定义高度"
+        :aria-label="t('Editor.mobileDevice.customHeightAria')"
         data-mobile-custom-height
         :disabled="locked"
         @update:model-value="onCustomDimension('height', $event)"
@@ -118,7 +127,7 @@ function runCommand(command: string) {
       <SelectTrigger
         class="vamis-editor-mobile-scale-select h-7 w-[82px] text-xs"
         data-mobile-scale-select
-        aria-label="预览缩放比例"
+        :aria-label="t('Editor.mobileDevice.scaleAria')"
       >
         <SelectValue :placeholder="`${scale}%`" />
       </SelectTrigger>
@@ -141,7 +150,7 @@ function runCommand(command: string) {
       data-mobile-auto-scale
       :disabled="locked"
       @click="runCommand('auto')"
-    >自适应</Button>
+    >{{ t('Editor.mobileDevice.autoScale') }}</Button>
 
     <Button
       type="button"
@@ -149,7 +158,7 @@ function runCommand(command: string) {
       size="icon-xs"
       class="vamis-editor-mobile-rotate h-7 w-7"
       data-mobile-rotate
-      aria-label="横竖屏切换"
+      :aria-label="t('Editor.mobileDevice.rotateAria')"
       :disabled="locked"
       @click="runCommand('rotate')"
     >

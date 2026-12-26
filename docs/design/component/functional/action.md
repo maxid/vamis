@@ -89,14 +89,14 @@ Action 不是普通按钮，是 Vamis 的**行为枢纽**：按钮/链接/菜单
 
 `onClick` 字符串 JS 只在 `env.trusted` 执行；非 trusted 直接跳过，不当作普通 action（AI/Pro 生成的不可信候选禁用 trusted 脚本，见 [事件动作](../../concepts/event-action.md)）。
 
-**事件与能力契约来源（CC-02/CC-03/CC-04a/04b/05 切片）**：`click`/`mouseenter`/`mouseleave` 的稳定标识、`eventLabel`（键）、`description` 与 `dataSchema` 来自同置 [`Action.meta.ts`](../../../../packages/vamis/src/renderers/Action.meta.ts) 的 `ACTION_EVENTS`（`ACTION_CONTRACT.events`），运行时与编辑器 `button`/`action` 菜单经无副作用子路径 `@maxid-open/vamis/contracts` 共享，语言包在同置 [`Action.locale.ts`](../../../../packages/vamis/src/renderers/Action.locale.ts)（`Action.event.*`，zh-CN/en-US）。`eventName`、`onEvent` 键、`dataSchema` 字段名不翻译；`dataSchema` 描述真实 `context`/`nativeEvent` 上下文。`ACTION_CONTRACT.actions`（组件专有动作）尚未迁移填充，专有动作与全局通用动作分开（CC §6.3、§13）。**运行时错误兜底 i18n（CC-04c / G3，2026-12-26 工作区已落地实测、尚未提交回写规格）**：`Action.vue` 原两处写死 `'操作失败'` 的兜底分支已改为 `translateComponentRuntime(env, 'Action.runtime.failed')`（保留 `Error.message` 原文），词条在 `Action.locale.ts` 的 `Action.runtime.failed`（zh-CN `'操作失败'` / en-US `'Operation failed'`）；通用运行时语言包助手 [`component-runtime-locale.ts`](../../../../packages/vamis/src/component-runtime-locale.ts) 按资源包 `WeakMap` 身份 + 规范化 locale 去重并以 `extendLocale(locale, messages, false)` 注册，`translateComponentRuntime` 优先 `env.translate` 再以 `makeTranslator(env.locale)` 回退。本轮实测相关 SDK 定向测试 12/12 通过，并通过真实 `dist` SDK Chromium 与 `VamisEditor` 画布+面板同实例切语言测试；CC 规格 §13/CC-04c 与 `CONTEXT.md` 已回写（未提交，根全量 `pnpm test` 留主代理），其余组件内置提示仍在硬编码清单中，不能宣称全部运行时文案已完整双语。
+**事件与能力契约来源（CC-02/CC-03/CC-04a/04b/05 切片）**：`click`/`mouseenter`/`mouseleave` 的稳定标识、`eventLabel`（键）、`description` 与 `dataSchema` 来自同置 [`Action.meta.ts`](../../../../packages/vamis/src/renderers/Action.meta.ts) 的 `ACTION_EVENTS`（`ACTION_CONTRACT.events`），运行时与编辑器 `button`/`action` 菜单经无副作用子路径 `@maxid-open/vamis/contracts` 共享，语言包在同置 [`Action.locale.ts`](../../../../packages/vamis/src/renderers/Action.locale.ts)（`Action.event.*`，zh-CN/en-US）。`eventName`、`onEvent` 键、`dataSchema` 字段名不翻译；`dataSchema` 描述真实 `context`/`nativeEvent` 上下文。`ACTION_CONTRACT.actions`（组件专有动作）尚未迁移填充，专有动作与全局通用动作分开（CC §6.3、§13）。**运行时错误兜底 i18n（CC-04c / G3，2026-12-26 工作区已落地实测、尚未提交回写规格）**：`Action.vue` 原两处写死 `'操作失败'` 的兜底分支已改为 `translateComponentRuntime(env, 'Action.runtime.failed')`（保留 `Error.message` 原文），词条在 `Action.locale.ts` 的 `Action.runtime.failed`（zh-CN `'操作失败'` / en-US `'Operation failed'`）；通用运行时语言包助手 [`component-runtime-locale.ts`](../../../../packages/vamis/src/component-runtime-locale.ts) 按资源包 `WeakMap` 身份 + 规范化 locale 去重并以 `extendLocale(locale, messages, false)` 注册，`translateComponentRuntime` 优先 `env.translate` 再以 `makeTranslator(env.locale)` 回退。本轮实测相关 SDK 定向测试 12/12 通过，并通过真实 `dist` SDK Chromium 与 `VamisEditor` 画布+面板同实例切语言测试；CC 规格 §13/CC-04c 与 `CONTEXT.md` 已回写（标准根 `pnpm test` 已复核 **3208/3208**），其余组件内置提示仍在硬编码清单中，不能宣称全部运行时文案已完整双语。
 
 ### 3.5 Amis 6.13.0 源码核对（`../amis` commit `43a33ee06`）
 
 - **别名注册**：`packages/amis/src/renderers/Action.tsx:604-607` 为 `@Renderer({ type: 'action', alias: ['button', 'submit', 'reset'] })`——Amis 中 `button`/`submit`/`reset` 确实与 `action` 共用同一渲染器类。编辑器侧按具体 `type` 配面板策略（Vamis CC §4.1 让 `button`/`action` 事件读契约、`submit` 类型回退、`reset` 通用回退是编辑器面板策略，与运行时别名不冲突）。
 - **事件名、数据与 `preventDefault`**：`handleAction`/`handleClick` 确认通过后 `await dispatchEvent(...)` 并检查 `rendererEvent?.prevented` 决定是否继续执行动作（`Action.tsx:675-708`）；`handleMouseEnter`/`handleMouseLeave` 用 `createObject(data, { nativeEvent: e })` 作数据派发（`Action.tsx:725-743`）。底层 `dispatchEvent`（`packages/amis-core/src/utils/renderer-event.ts:270-320`）取 `eventName = typeof e === 'string' ? e : e.type`（`278` 行，原生 `mouseenter`/`mouseleave`/`click` 事件因此得到稳定字符串名），`createRendererEvent`（`80-108`）令 `event.data` 指向 `context.data`、原始事件放在 `context.nativeEvent`，`preventDefault()` 设 `prevented = true`。Vamis 契约 `dataSchema` 字段以 Vamis 运行时事件对象和 CC-02 已验契约（`Action.meta.ts`）为准，文档不拿 Amis 的嵌套 getter 去改写既有用户 `onEvent` 配置。
 - **`level` 值域（核对契约属性扩展）**：Amis `packages/amis-ui/src/components/Button.tsx:22` 注释列出的标准 `level` 为 `'link' | 'primary' | 'secondary' | 'info' | 'success' | 'warning' | 'danger' | 'light' | 'dark' | 'default'`——**原生包含 `danger`**。Vamis `ACTION_PROPERTIES.level.options` 有 11 档（上述 10 档加 `enhance`）。A/B 测试里「给 B 的 `level` 增加 `danger`」只是夹具先在 A 中删去该项、再验证 B 增量的构造手段，**不代表 `danger` 是 Amis 没有的新 level**；当前主线 `Action.meta.ts` 已含 `danger`。
-- **`ACTION_PROPERTIES` 规模口径**：契约属性已声明 10 项（7 个 `edit: 'auto'` + 3 个 `edit: 'custom'`：`tooltip`/`disabledTip` 为 `schema` 类型、`badge` 为 `object` 类型），声明在契约中 ≠ 复杂自定义面板已收口；实时清单以 `Action.meta.ts` 为准，不在长期设计文档写死静态项数。
+- **`ACTION_PROPERTIES` 规模口径**：实时清单以 `Action.meta.ts` 为准（P-ACT 工作区已扩至 48 项：31 `auto` + 17 `custom`，覆盖 39/40 `TYPE_CATALOGS` 种子属性与 9 个非种子运行时字段；`link` 与通用动作参数等由 `ACTION_NON_PROPERTY_FIELDS` 声明 owner）。`custom` 项无专用编辑器时渲染只读提示 + 源码入口，不等于专用可视化编辑器已建；完整字段差量见 CC 规格 §13 P-ACT 收口段。
 
 ## 4. Vamis 架构
 
@@ -105,7 +105,7 @@ Action 不是普通按钮，是 Vamis 的**行为枢纽**：按钮/链接/菜单
 | 文件 | 职责 |
 |---|---|
 | [`Action.vue`](../../../../packages/vamis/src/renderers/Action.vue) | 点击/热键/倒计时/tooltip/容器、label/icon/loading 外观（两处 ajax/异常兜底已改走 `translateComponentRuntime(env, 'Action.runtime.failed')`） |
-| [`Action.meta.ts`](../../../../packages/vamis/src/renderers/Action.meta.ts) / [`Action.locale.ts`](../../../../packages/vamis/src/renderers/Action.locale.ts) | 同置能力契约（`ACTION_CONTRACT`：`events` + `ACTION_PROPERTIES` 四项 + `ACTION_STYLES` 的 `className` pilot）与纯语言包/纯解析（导入无注册副作用） |
+| [`Action.meta.ts`](../../../../packages/vamis/src/renderers/Action.meta.ts) / [`Action.locale.ts`](../../../../packages/vamis/src/renderers/Action.locale.ts) | 同置能力契约（`ACTION_CONTRACT`：`events` + `ACTION_PROPERTIES` + `ACTION_STYLES` 的 `className`/`iconClassName` 两区域）与纯语言包/纯解析（导入无注册副作用） |
 | [`contracts.ts`](../../../../packages/vamis/src/contracts.ts) | `@maxid-open/vamis/contracts` 纯查询出口（`getComponentContract` / `getComponentContractLocales`，`protocol: 1`） |
 | [`actions/run.ts`](../../../../packages/vamis-core/src/actions/run.ts) | `runAction` / `runActions`：confirm、dialog、ajax、toast、copy、link、控制流 |
 | [`actions/event.ts`](../../../../packages/vamis-core/src/actions/event.ts) | 事件对象、preventDefault、trusted 判定 |
@@ -180,9 +180,11 @@ click / hotKey
 - [x] 首批属性契约：`block`/`label`/`level`/`size` 四项首批 `edit: 'auto'` 属性接入 `resolveEditorProperties` / `composePropertyContractPanel`（当前 `ACTION_PROPERTIES` 已扩展至更多声明项，实时清单以 `Action.meta.ts` 为准，见 §3.5），默认提示不写 Schema、动态缺省与未知旧值保留、A/B 新增字段/枚举免改 editor 代码可见并真实生效（CC-04b，见 CC §13）；后续追加的 `confirmText`/`confirmTitle`/`tooltipPlacement` 等 `auto` 项及 `tooltip`/`disabledTip`/`badge` `custom` 项按 P-ACT 批次各自验收，不在本条一并预勾
 - [x] 样式契约 pilot：`ACTION_STYLES` 仅含 `className` 区域，外观引用与 `themeBaseGroup` 无重复基础组，真实计算样式与撤销重做通过（CC-05 G2/pilot）
 - [x] CC-04c `Action.runtime.failed` 运行时词包切片（2026-12-26 工作区实测通过，尚未提交）：`Action.vue` 两处兜底改用 `translateComponentRuntime(env, 'Action.runtime.failed')`（优先 `env.translate`、回退 `makeTranslator(env.locale)`，保留 `Error.message` 与 `confirmText` 原文），运行时语言包助手按 `WeakMap` 包身份 + 规范化 locale 去重并调 `extendLocale(..., false)`；独立 `VamisRoot` / SDK `embed`（同实例 `updateProps` zh→en、双实例不同 locale 隔离）/ lazy chunk 注册且不拉全量面板词包均经测试通过（12/12）
-- [x] CC-04c / G3 规格与 CONTEXT 回写、`pnpm typecheck` 0 及编辑器画布内嵌实例 + 面板同实例切语言合并验证（Schema/undo/选中/rightTab/未提交输入不变）；工作区提交与根全量 `pnpm test` 按当轮分工留主代理
-- [ ] 其余 Action 属性（tooltip/badge/confirm 等 CC-04b 剩余项）、`iconClassName` 等其余样式区域（P-ACT）与组件专有 `actions`（CC-07）迁入契约并删除对应手写重复清单；未迁完前本设计文档与面板差异表保持「部分契约化」表述
-- [ ] 契约属性/事件/样式与运行时语言包通过 `validateComponentContractLocales` 或等效检查：zh-CN/en-US 非空、插值参数集合一致（直查原始资源，避免中文回退掩盖漏译，CC §12.2）
+- [x] CC-04c / G3 规格与 CONTEXT 回写、`pnpm typecheck` 0 及编辑器画布内嵌实例 + 面板同实例切语言合并验证（Schema/undo/选中/rightTab/未提交输入不变）；标准根 `pnpm test` 已在 P-ACT 收口复核为 **3208/3208**
+- [x] P-ACT 属性与样式区域迁移：`ACTION_PROPERTIES` 覆盖 39/40 种子属性与 9 个非种子运行时字段（`link` 与通用动作参数有明确 owner），`iconClassName` 入契约且面板手写属性控件清零（P-ACT `props`/`styles`/`cleanup` 已勾，见 CC 规格 §13 差量表）
+- [x] P-ACT 最终验收：标准根 `pnpm test` **3208/3208** 通过，八项 Checklist、`gates`/`writeback` 与 `unit:action` 全部勾选，#16/#18 已完成
+- [ ] 组件专有 `actions`（CC-07）迁入契约，专有动作与全局通用动作继续分离
+- [x] 契约属性/事件/样式与运行时语言包通过 `validateComponentContractLocales`：zh-CN/en-US 非空、键集合和插值参数一致，完整 A/B 与漂移守卫通过
 
 ## 8. 后续
 

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { Button } from '@maxid-open/vamis-ui'
+import type { TranslateFn } from '@maxid-open/vamis-core'
 import type { EditorManager } from './manager'
+import { useEditorTranslate } from './editor-i18n'
 
 const props = defineProps<{ manager: EditorManager }>()
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, data) => translator.value(key, data)
 
 const KEY_PATTERN = /^[\w$\u4e00-\u9fa5][\w$\u4e00-\u9fa5]*$/
 const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -66,7 +70,7 @@ async function addVariable() {
   props.manager.setRootDataValue(name, '')
   await nextTick()
   const input = rootEl.value?.querySelector<HTMLInputElement>(
-    `.vamis-editor-global-var-row[data-var-key="${name}"] input[aria-label="变量名"]`,
+    `.vamis-editor-global-var-row[data-var-key="${name}"] input[data-var-name]`,
   )
   input?.focus()
   input?.select()
@@ -77,8 +81,8 @@ const rootEl = ref<HTMLElement | null>(null)
 
 <template>
   <div ref="rootEl" class="vamis-editor-global-vars p-3 text-xs" data-panel-control="global-vars">
-    <p class="mb-2 text-xs text-muted-foreground">变量列表</p>
-    <p v-if="keys.length === 0" class="py-6 text-center text-xs text-muted-foreground">暂无</p>
+    <p class="mb-2 text-xs text-muted-foreground">{{ t('Editor.globals.listTitle') }}</p>
+    <p v-if="keys.length === 0" class="py-6 text-center text-xs text-muted-foreground">{{ t('Editor.globals.empty') }}</p>
     <div
       v-for="key in keys"
       :key="key"
@@ -89,27 +93,27 @@ const rootEl = ref<HTMLElement | null>(null)
         <input
           :value="key"
           :data-var-name="key"
-          placeholder="变量名"
-          aria-label="变量名"
+          :placeholder="t('Editor.globals.keyLabel')"
+          :aria-label="t('Editor.globals.keyLabel')"
           class="h-7 min-w-0 flex-1 rounded border bg-background px-2 text-xs"
           @change="onRenameKey(key, $event)"
         />
         <button
           type="button"
-          :aria-label="`删除全局变量-${key}`"
+          :aria-label="t('Editor.globals.removeAria', { key })"
           data-remove-var
           class="h-7 shrink-0 rounded border bg-background px-2 text-xs text-destructive hover:bg-accent"
           @click="removeVariable(key)"
         >
-          删除
+          {{ t('Editor.action.delete') }}
         </button>
       </div>
       <div class="mt-1.5">
         <input
           :value="formatValue(rootData[key])"
           :data-var-value="key"
-          placeholder="变量值"
-          aria-label="变量值"
+          :placeholder="t('Editor.globals.valueLabel')"
+          :aria-label="t('Editor.globals.valueLabel')"
           class="h-7 w-full rounded border bg-background px-2 font-mono text-xs"
           @change="onChangeValue(key, $event)"
         />
@@ -123,7 +127,7 @@ const rootEl = ref<HTMLElement | null>(null)
       data-add-global-var
       @click="addVariable"
     >
-      新增全局变量
+      {{ t('Editor.globals.add') }}
     </Button>
   </div>
 </template>

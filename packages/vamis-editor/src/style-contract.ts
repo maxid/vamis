@@ -1,7 +1,8 @@
 import type { ComponentContractDiagnostic, ComponentStyleContract } from '@maxid-open/vamis/contracts'
 import { getComponentContract } from '@maxid-open/vamis/contracts'
-import { extendLocale, makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { registerComponentContractLocales } from './event-locale'
+import { registerEditorLocales } from './editor-i18n'
 import { singleCssGroup, themeBaseGroup, type ThemeControlKind } from './theme-base-builder'
 
 export const CONTRACT_STYLE_REF_TYPE = 'contract-style'
@@ -25,45 +26,8 @@ const STATE_LABEL_KEYS: Record<string, string> = {
   disabled: 'Editor.styleContract.state.disabled',
 }
 
-const STYLE_LABELS_ZH: Record<string, string> = {
-  [CUSTOM_STYLE_GROUP_LABEL_KEY]: '自定义样式',
-  [STYLE_STATE_LABEL_KEY]: '状态',
-  'Editor.styleContract.cap.font': '文字',
-  'Editor.styleContract.cap.background': '背景',
-  'Editor.styleContract.cap.paddingAndMargin': '边距',
-  'Editor.styleContract.cap.border': '边框',
-  'Editor.styleContract.cap.radius': '圆角',
-  'Editor.styleContract.cap.shadow': '阴影',
-  'Editor.styleContract.state.default': '常规',
-  'Editor.styleContract.state.hover': '悬浮',
-  'Editor.styleContract.state.active': '点击',
-  'Editor.styleContract.state.focused': '选中',
-  'Editor.styleContract.state.disabled': '禁用',
-}
-
-const STYLE_LABELS_EN: Record<string, string> = {
-  [CUSTOM_STYLE_GROUP_LABEL_KEY]: 'Custom CSS',
-  [STYLE_STATE_LABEL_KEY]: 'State',
-  'Editor.styleContract.cap.font': 'Font',
-  'Editor.styleContract.cap.background': 'Background',
-  'Editor.styleContract.cap.paddingAndMargin': 'Spacing',
-  'Editor.styleContract.cap.border': 'Border',
-  'Editor.styleContract.cap.radius': 'Radius',
-  'Editor.styleContract.cap.shadow': 'Shadow',
-  'Editor.styleContract.state.default': 'Default',
-  'Editor.styleContract.state.hover': 'Hover',
-  'Editor.styleContract.state.active': 'Active',
-  'Editor.styleContract.state.focused': 'Focused',
-  'Editor.styleContract.state.disabled': 'Disabled',
-}
-
-let styleLabelsRegistered = false
-
 export function registerStyleContractLocales(): void {
-  if (styleLabelsRegistered) return
-  extendLocale('zh-CN', STYLE_LABELS_ZH, false)
-  extendLocale('en-US', STYLE_LABELS_EN, false)
-  styleLabelsRegistered = true
+  registerEditorLocales()
 }
 
 function styleCapabilityOrder(capabilities: readonly string[] | undefined): ThemeControlKind[] {

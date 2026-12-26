@@ -1,6 +1,8 @@
 import type { LocaleConfig } from '@maxid-open/vamis-core'
 import { ACTION_CONTRACT } from './renderers/Action.meta'
 import { ACTION_EVENT_LOCALES } from './renderers/Action.locale'
+import { DIVIDER_CONTRACT } from './renderers/Divider.meta'
+import { DIVIDER_EVENT_LOCALES } from './renderers/Divider.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
   ComponentContract,
@@ -10,9 +12,12 @@ import type {
   ComponentContractLookup,
 } from './component-contract'
 
-export { ACTION_EVENT, ACTION_EVENTS, ACTION_PROPERTIES, ACTION_STYLES, ACTION_CONTRACT } from './renderers/Action.meta'
-export type { ActionEventContext, ActionEventMeta, ActionEventName } from './renderers/Action.meta'
+export { ACTION_EVENT, ACTION_EVENTS, ACTION_PROPERTIES, ACTION_STYLES, ACTION_CONTRACT, ACTION_NON_PROPERTY_FIELDS } from './renderers/Action.meta'
+export type { ActionEventContext, ActionEventMeta, ActionEventName, ActionNonPropertyFieldMeta } from './renderers/Action.meta'
 export { ACTION_EVENT_LOCALES, localizeActionEvents } from './renderers/Action.locale'
+export { DIVIDER_EVENT, DIVIDER_EVENTS, DIVIDER_PROPERTIES, DIVIDER_STYLES, DIVIDER_CONTRACT, DIVIDER_NON_PROPERTY_FIELDS } from './renderers/Divider.meta'
+export type { DividerEventContext, DividerEventName, DividerNonPropertyFieldMeta } from './renderers/Divider.meta'
+export { DIVIDER_EVENT_LOCALES } from './renderers/Divider.locale'
 export type {
   ComponentActionContract,
   ComponentContract,
@@ -33,6 +38,7 @@ interface IndexedContract {
 
 const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: ACTION_CONTRACT, locales: ACTION_EVENT_LOCALES },
+  { contract: DIVIDER_CONTRACT, locales: DIVIDER_EVENT_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

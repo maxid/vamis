@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { getByPath, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { useEditorTranslate } from './editor-i18n'
 import {
   Button,
   Input,
@@ -19,15 +20,17 @@ const props = defineProps<{
 const data = useData()
 const host = useValueHost()
 
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
 const fieldName = computed(() => String(props.schema.name || ''))
 const label = computed(() =>
   props.schema.label === false || props.schema.label == null ? '' : String(props.schema.label),
 )
-const addText = computed(() => String(props.schema.addText || '新增'))
+const addText = computed(() => (!props.schema.addText || props.schema.addText === '新增' ? t('Editor.common.add') : String(props.schema.addText)))
 const addPrefix = computed(() =>
   props.schema.addPrefix !== undefined ? String(props.schema.addPrefix) : '+ ',
 )
-const emptyText = computed(() => String(props.schema.emptyText || '暂无项目'))
+const emptyText = computed(() => (!props.schema.emptyText || props.schema.emptyText === '暂无项目' ? t('Editor.list.empty') : String(props.schema.emptyText)))
 const showMove = computed(() => props.schema.showMove !== false)
 const locked = computed(() => props.schema.disabled === true)
 const layout = computed<ListItemsLayout>(() =>
@@ -158,7 +161,7 @@ function moveItem(index: number, offset: number) {
           class="vamis-list-items-editor__header-cell"
           :data-key="field.key"
         >{{ field.label }}</span>
-        <span v-if="rowActions !== 'none'" class="vamis-list-items-editor__header-cell">操作</span>
+        <span v-if="rowActions !== 'none'" class="vamis-list-items-editor__header-cell">{{ t('Editor.list.actionsHeader') }}</span>
       </div>
       <div class="vamis-list-items-editor__list">
         <div
@@ -230,8 +233,8 @@ function moveItem(index: number, offset: number) {
                 size="xs"
                 class="vamis-list-items-editor__action vamis-list-items-editor__move-up"
                 data-action="move-up"
-                title="上移"
-                aria-label="上移"
+                :title="t('Editor.list.moveUp')"
+                :aria-label="t('Editor.list.moveUp')"
                 :disabled="locked || index === 0"
                 @click="moveItem(index, -1)"
               >
@@ -244,8 +247,8 @@ function moveItem(index: number, offset: number) {
                 size="xs"
                 class="vamis-list-items-editor__action vamis-list-items-editor__move-down"
                 data-action="move-down"
-                title="下移"
-                aria-label="下移"
+                :title="t('Editor.list.moveDown')"
+                :aria-label="t('Editor.list.moveDown')"
                 :disabled="locked || index === items.length - 1"
                 @click="moveItem(index, 1)"
               >
@@ -257,12 +260,12 @@ function moveItem(index: number, offset: number) {
                 size="xs"
                 class="vamis-list-items-editor__action vamis-list-items-editor__delete"
                 data-action="remove"
-                title="删除"
-                aria-label="删除"
+                :title="t('Editor.common.remove')"
+                :aria-label="t('Editor.common.remove')"
                 :disabled="locked"
                 @click="removeItem(index)"
               >
-                删除
+                {{ t('Editor.common.remove') }}
               </Button>
             </template>
             <template v-else-if="rowActions === 'add-remove'">
@@ -272,8 +275,8 @@ function moveItem(index: number, offset: number) {
                 size="xs"
                 class="vamis-list-items-editor__action vamis-list-items-editor__row-add"
                 data-action="insert-after"
-                title="新增"
-                aria-label="新增一行"
+                :title="t('Editor.common.add')"
+                :aria-label="t('Editor.list.addRow')"
                 :disabled="locked"
                 @click="insertAfter(index)"
               >
@@ -285,8 +288,8 @@ function moveItem(index: number, offset: number) {
                 size="xs"
                 class="vamis-list-items-editor__action vamis-list-items-editor__delete"
                 data-action="remove"
-                title="删除"
-                aria-label="删除一行"
+                :title="t('Editor.common.remove')"
+                :aria-label="t('Editor.list.removeRow')"
                 :disabled="locked"
                 @click="removeItem(index)"
               >
@@ -300,12 +303,12 @@ function moveItem(index: number, offset: number) {
                 size="xs"
                 class="vamis-list-items-editor__action vamis-list-items-editor__delete"
                 data-action="remove"
-                title="删除"
-                aria-label="删除一行"
+                :title="t('Editor.common.remove')"
+                :aria-label="t('Editor.list.removeRow')"
                 :disabled="locked"
                 @click="removeItem(index)"
               >
-                删除
+                {{ t('Editor.common.remove') }}
               </Button>
             </template>
           </div>

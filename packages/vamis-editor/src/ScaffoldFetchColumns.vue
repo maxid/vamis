@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
-import { getByPath, pushToast, useData, useEnv, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { getByPath, pushToast, useData, useEnv, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { useEditorTranslate } from './editor-i18n'
 import { Button } from '@maxid-open/vamis-ui'
 import { extractRowsFromApiResponse, normalizeScaffoldFetchApi, rowsToScaffoldColumns } from './scaffold-api'
 import { SCAFFOLD_FETCHER_KEY } from './scaffold-steps'
@@ -15,11 +16,22 @@ const env = useEnv()
 const injectedFetcher = inject(SCAFFOLD_FETCHER_KEY, null)
 
 const loading = ref(false)
-const statusText = ref('')
+const statusKey = ref('')
+const statusParams = ref<Record<string, unknown>>({})
+const statusText = computed(() => (statusKey.value ? t(statusKey.value, statusParams.value) : ''))
 const statusError = ref(false)
 
+function setStatus(key: string, params?: Record<string, unknown>) {
+  statusKey.value = key
+  statusParams.value = params || {}
+}
+
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
 const buttonLabel = computed(() =>
-  String(props.schema.buttonLabel || '格式校验并自动生成列配置'),
+  !props.schema.buttonLabel || props.schema.buttonLabel === '格式校验并自动生成列配置'
+    ? t('Editor.scaffoldFetch.button')
+    : String(props.schema.buttonLabel),
 )
 const linkMode = computed(() => props.schema.linkMode === true)
 
@@ -29,30 +41,32 @@ async function onClick() {
   const targetField = String(props.schema.targetField || 'columns')
   const api = normalizeScaffoldFetchApi(getByPath(data.value, apiField))
   if (!api) {
-    statusText.value = '请先填写接口地址'
+    setStatus('Editor.scaffoldFetch.missingApi')
     statusError.value = true
-    pushToast('warning', '请先填写接口地址')
+    pushToast('warning', statusText.value)
     return
   }
   const fetcher = injectedFetcher ? injectedFetcher() : env.fetcher
   loading.value = true
-  statusText.value = ''
+  setStatus('')
   statusError.value = false
   try {
     const response = await fetcher(api, {})
     const rows = extractRowsFromApiResponse(response)
     if (!rows || !rows.length) {
-      statusText.value = 'API返回格式不正确，请点击接口地址右侧示例查看CRUD数据接口结构要求'
+      setStatus('Editor.scaffoldFetch.invalidFormat')
       statusError.value = true
       pushToast('warning', statusText.value)
       return
     }
     const columns = rowsToScaffoldColumns(rows)
     host?.setValue(targetField, columns)
-    statusText.value = `已生成 ${columns.length} 列`
+    setStatus('Editor.scaffoldFetch.generated', { count: columns.length })
     statusError.value = false
   } catch (error) {
-    statusText.value = `接口请求失败：${error instanceof Error ? error.message : String(error)}`
+    setStatus('Editor.scaffoldFetch.requestFailed', {
+      detail: error instanceof Error ? error.message : String(error),
+    })
     statusError.value = true
     pushToast('error', statusText.value)
   } finally {

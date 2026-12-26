@@ -19,12 +19,14 @@ import {
   cloneOnEvent,
   eventOptionFor,
   eventsForType,
+  flattenEventVariables,
   reorderActions,
   type EditorActionOption,
   type EditorEventOption,
 } from './event-actions'
 import { EVENT_ICON_DEFS } from './event-icons'
 import eventEmptyImg from './icons/event-empty.png'
+import { useEditorTranslate } from './editor-i18n'
 import './event-editor.css'
 
 const props = withDefaults(
@@ -42,11 +44,15 @@ const emit = defineEmits<{
   change: [value: Record<string, any>]
 }>()
 
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, data) => translator.value(key, data)
+const eventTranslate = computed<TranslateFn>(() => props.translate ?? translator.value)
+
 const menuOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const expandedMap = reactive<Record<string, boolean>>({})
 
-const availableEvents = computed(() => props.events ?? eventsForType(props.componentType, props.translate))
+const availableEvents = computed(() => props.events ?? eventsForType(props.componentType, eventTranslate.value))
 const cleanValue = computed(() => cloneOnEvent(props.value))
 
 function defaultEventNames(): string[] {
@@ -83,7 +89,7 @@ function actionsOf(name: string): SchemaObject[] {
 }
 
 function optionForEvent(name: string): EditorEventOption {
-  return availableEvents.value.find((item) => item.name === name) || eventOptionFor(name, props.componentType, props.translate)
+  return availableEvents.value.find((item) => item.name === name) || eventOptionFor(name, props.componentType, eventTranslate.value)
 }
 
 function labelOfEvent(name: string): string {
@@ -91,7 +97,11 @@ function labelOfEvent(name: string): string {
 }
 
 function labelOfAction(type: string): string {
-  return props.actions?.find((item) => item.type === type)?.label || actionLabel(type)
+  return props.actions?.find((item) => item.type === type)?.label || actionLabel(type, translator.value)
+}
+
+function summaryOfAction(action: SchemaObject): string {
+  return actionSummaryOf(action, translator.value)
 }
 
 function descriptionOfEvent(name: string): string {
@@ -201,6 +211,9 @@ function onDragEnd() {
 const draftAction = ref<SchemaObject | null>(null)
 const draftEventName = ref('')
 const draftIndex = ref(-1)
+const draftEventVariables = computed(() =>
+  draftEventName.value ? flattenEventVariables(optionForEvent(draftEventName.value).dataSchema) : [],
+)
 
 function openAddAction(name: string) {
   if (props.disabled) return
@@ -245,24 +258,25 @@ function confirmDraft(action: SchemaObject) {
 const settingOpen = ref(false)
 const settingEventName = ref('')
 const settingDraft = ref<Record<string, any>>({})
-const settingError = ref('')
+const settingErrorKey = ref('')
 
 const settingEventLabel = computed(() => labelOfEvent(settingEventName.value))
+const settingError = computed(() => (settingErrorKey.value ? t(settingErrorKey.value) : ''))
 
 const settingNodes = computed<SchemaObject[]>(() => {
   const nodes: SchemaObject[] = [
     {
       type: 'switch',
       name: 'debounce.open',
-      label: '事件防重',
-      description: '开启事件防重后，防重时间内多次触发事件只会执行最后一次',
+      label: t('Editor.event.debounceLabel'),
+      description: t('Editor.event.debounceDesc'),
     },
   ]
   if (settingDraft.value.debounce?.open) {
     nodes.push({
       type: 'input-number',
       name: 'debounce.wait',
-      label: '防重时间',
+      label: t('Editor.event.debounceWaitLabel'),
       required: true,
       min: 0,
       max: 10000,
@@ -272,8 +286,8 @@ const settingNodes = computed<SchemaObject[]>(() => {
   nodes.push({
     type: 'switch',
     name: 'track.open',
-    label: '事件埋点',
-    description: '开启事件埋点后，每次事件触发都会发送埋点数据到后台',
+    label: t('Editor.event.trackLabel'),
+    description: t('Editor.event.trackDesc'),
   })
   if (settingDraft.value.track?.open) {
     nodes.push({ type: 'input-text', name: 'track.id', label: 'track-id', required: true })
@@ -285,7 +299,7 @@ const settingNodes = computed<SchemaObject[]>(() => {
 function openEventSettings(name: string) {
   const conf = eventConfig(name)
   settingEventName.value = name
-  settingError.value = ''
+  settingErrorKey.value = ''
   settingDraft.value = {
     debounce: {
       open: !!conf.debounce,
@@ -309,13 +323,13 @@ function confirmEventSettings() {
   const trackOn = draft.track?.open === true
   const wait = Number(draft.debounce?.wait)
   if (debounceOn && (!Number.isFinite(wait) || wait < 0 || wait > 10000)) {
-    settingError.value = '防重时间须为 0 至 10000 之间的数字'
+    settingErrorKey.value = 'Editor.event.debounceInvalid'
     return
   }
   const trackId = draft.track?.id == null ? '' : String(draft.track.id)
   const trackName = draft.track?.name == null ? '' : String(draft.track.name)
   if (trackOn && (!trackId.trim() || !trackName.trim())) {
-    settingError.value = '请填写 track-id 和 track-name'
+    settingErrorKey.value = 'Editor.event.trackRequired'
     return
   }
 
@@ -364,7 +378,7 @@ onBeforeUnmount(() => {
           data-add-event
           @click.stop="menuOpen = !menuOpen"
         >
-          添加事件
+          {{ t('Editor.event.addEvent') }}
         </Button>
       </header>
       <ul v-if="menuOpen" role="menu" data-event-menu class="vamis-event-menu">
@@ -377,7 +391,7 @@ onBeforeUnmount(() => {
           :class="{ 'is-disabled': isEventAdded(item.name) || disabled }"
           :aria-disabled="isEventAdded(item.name) || disabled"
           :data-event-option="item.name"
-          :title="isEventAdded(item.name) ? '您已添加该事件' : undefined"
+          :title="isEventAdded(item.name) ? t('Editor.event.alreadyAdded') : undefined"
           @click="addEvent(item.name)"
           @keydown.enter.prevent="addEvent(item.name)"
         >
@@ -402,8 +416,8 @@ onBeforeUnmount(() => {
               :class="{ 'is-disabled': disabled }"
               role="button"
               tabindex="0"
-              title="添加动作"
-              aria-label="添加动作"
+              :title="t('Editor.event.addAction')"
+              :aria-label="t('Editor.event.addAction')"
               data-event-add-action
               @click.stop="openAddAction(eventName)"
               @keydown.enter.prevent.stop="openAddAction(eventName)"
@@ -415,8 +429,8 @@ onBeforeUnmount(() => {
               :class="{ 'is-disabled': disabled }"
               role="button"
               tabindex="0"
-              title="删除事件"
-              aria-label="删除事件"
+              :title="t('Editor.event.removeEvent')"
+              :aria-label="t('Editor.event.removeEvent')"
               data-event-delete
               @click.stop="removeEvent(eventName)"
               @keydown.enter.prevent.stop="removeEvent(eventName)"
@@ -428,8 +442,8 @@ onBeforeUnmount(() => {
               :class="{ 'is-disabled': disabled }"
               role="button"
               tabindex="0"
-              title="事件配置"
-              aria-label="事件配置"
+              :title="t('Editor.event.settings')"
+              :aria-label="t('Editor.event.settings')"
               data-event-settings
               @click.stop="openEventSettings(eventName)"
               @keydown.enter.prevent.stop="openEventSettings(eventName)"
@@ -440,8 +454,8 @@ onBeforeUnmount(() => {
               class="vamis-event-tool"
               role="button"
               tabindex="0"
-              :title="isExpanded(eventName) ? '收起' : '展开'"
-              :aria-label="isExpanded(eventName) ? '收起' : '展开'"
+              :title="isExpanded(eventName) ? t('Editor.event.collapse') : t('Editor.event.expand')"
+              :aria-label="isExpanded(eventName) ? t('Editor.event.collapse') : t('Editor.event.expand')"
               :aria-expanded="isExpanded(eventName)"
               data-event-toggle
               @click.stop="onToggleCollapse(eventName)"
@@ -460,7 +474,7 @@ onBeforeUnmount(() => {
 
         <div v-if="strongDescOfEvent(eventName)" class="vamis-event-strong-desc">
           <VamisIcon name="info" class="vamis-event-strong-icon" />
-          <span class="vamis-event-strong-text">温馨提示：{{ strongDescOfEvent(eventName) }}</span>
+          <span class="vamis-event-strong-text">{{ t('Editor.event.strongTip', { text: strongDescOfEvent(eventName) }) }}</span>
         </div>
 
         <ul v-if="actionsOf(eventName).length && isExpanded(eventName)" class="vamis-event-item-content">
@@ -479,7 +493,7 @@ onBeforeUnmount(() => {
           >
             <div class="vamis-action-control-header">
               <div class="vamis-action-control-left">
-                <div class="vamis-action-drag-bar" title="拖拽排序" aria-label="拖拽排序" data-action-drag>
+                <div class="vamis-action-drag-bar" :title="t('Editor.event.dragSort')" :aria-label="t('Editor.event.dragSort')" data-action-drag>
                   <svg viewBox="0 0 16 16" aria-hidden="true" v-html="EVENT_ICON_DEFS.drag.body" />
                 </div>
                 <div class="vamis-action-item-type" data-action-label>{{ labelOfAction(String(action.actionType || '')) }}</div>
@@ -493,8 +507,8 @@ onBeforeUnmount(() => {
                   :class="{ 'is-disabled': disabled }"
                   role="button"
                   tabindex="0"
-                  title="编辑动作"
-                  aria-label="编辑动作"
+                  :title="t('Editor.event.editAction')"
+                  :aria-label="t('Editor.event.editAction')"
                   data-action-edit
                   @click.stop="openEditAction(eventName, index)"
                   @keydown.enter.prevent.stop="openEditAction(eventName, index)"
@@ -506,8 +520,8 @@ onBeforeUnmount(() => {
                   :class="{ 'is-disabled': disabled }"
                   role="button"
                   tabindex="0"
-                  title="复制动作"
-                  aria-label="复制动作"
+                  :title="t('Editor.event.copyAction')"
+                  :aria-label="t('Editor.event.copyAction')"
                   data-action-copy
                   @click.stop="duplicateAction(eventName, index)"
                   @keydown.enter.prevent.stop="duplicateAction(eventName, index)"
@@ -519,8 +533,8 @@ onBeforeUnmount(() => {
                   :class="{ 'is-disabled': disabled }"
                   role="button"
                   tabindex="0"
-                  title="删除动作"
-                  aria-label="删除动作"
+                  :title="t('Editor.event.removeAction')"
+                  :aria-label="t('Editor.event.removeAction')"
                   data-action-delete
                   @click.stop="removeAction(eventName, index)"
                   @keydown.enter.prevent.stop="removeAction(eventName, index)"
@@ -530,19 +544,19 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div
-              v-if="actionSummaryOf(action)"
+              v-if="summaryOfAction(action)"
               class="vamis-action-control-content"
               data-action-summary
-              :title="actionSummaryOf(action)"
+              :title="summaryOfAction(action)"
             >
-              {{ actionSummaryOf(action) }}
+              {{ summaryOfAction(action) }}
             </div>
           </li>
         </ul>
       </li>
 
       <div v-if="!eventNames.length" class="vamis-event-placeholder" data-event-empty-hint>
-        快去添加事件，让你的产品动起来吧
+        {{ t('Editor.event.emptyHint') }}
       </div>
     </ul>
 
@@ -550,6 +564,7 @@ onBeforeUnmount(() => {
       :open="!!draftAction"
       :initial-action="draftAction"
       :actions="actions"
+      :event-variables="draftEventVariables"
       :disabled="disabled"
       @update:open="onDraftOpenChange"
       @confirm="confirmDraft"
@@ -558,8 +573,8 @@ onBeforeUnmount(() => {
     <Dialog :open="settingOpen" @update:open="(next) => (settingOpen = next)">
       <DialogContent v-if="settingOpen" class="vamis-event-setting-dialog" :show-close-button="false" data-event-setting-dialog>
         <DialogHeader class="vamis-event-dialog-header">
-          <DialogTitle class="vamis-event-dialog-title">{{ settingEventLabel }}-事件配置</DialogTitle>
-          <DialogDescription class="sr-only">配置当前事件的防重与埋点</DialogDescription>
+          <DialogTitle class="vamis-event-dialog-title">{{ t('Editor.event.settingsTitle', { label: settingEventLabel }) }}</DialogTitle>
+          <DialogDescription class="sr-only">{{ t('Editor.event.settingsDesc') }}</DialogDescription>
         </DialogHeader>
         <div class="vamis-event-setting-body">
           <EventSchemaForm v-model="settingDraft" :nodes="settingNodes" :label-width="112" :disabled="disabled" />
@@ -572,7 +587,7 @@ onBeforeUnmount(() => {
             data-event-setting-cancel
             @click="settingOpen = false"
           >
-            取消
+            {{ t('Editor.action.cancel') }}
           </Button>
           <Button
             class="vamis-event-dialog-btn vamis-event-dialog-btn--primary"
@@ -580,7 +595,7 @@ onBeforeUnmount(() => {
             :disabled="disabled"
             @click="confirmEventSettings"
           >
-            确认
+            {{ t('Editor.action.confirm') }}
           </Button>
         </DialogFooter>
       </DialogContent>

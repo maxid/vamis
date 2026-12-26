@@ -118,26 +118,40 @@ const tipEnterable = computed(() => (tipConfig.value ? tooltipEnterable(tipConfi
 const block = computed(() => props.schema.block === true)
 const displayLabel = computed(() => {
   if (inCountDown.value) {
-    return filterTpl(actionCountDownTpl(props.schema), { ...data.value, timeLeft: timeLeft.value })
+    const tpl = actionCountDownTpl(
+      props.schema,
+      translateComponentRuntime(env, 'Action.runtime.countDown', { fallback: '${timeLeft} 秒' }),
+    )
+    return filterTpl(tpl, { ...data.value, timeLeft: timeLeft.value })
   }
   return label.value
 })
+const INTERACTIVE_PSEUDO_GUARD = ':not(:disabled):not(.is-disabled)'
+
 const ACTION_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
   {
     key: 'className',
-    weights: themeStateWeights({
-      defaultImportant: true,
-      disabledSuf: ':disabled',
-      focusedSuf: ':focus-visible',
-    }),
+    weights: {
+      ...themeStateWeights({
+        defaultImportant: true,
+        disabledSuf: ':disabled',
+        focusedSuf: ':focus-visible',
+      }),
+      hover: { suf: INTERACTIVE_PSEUDO_GUARD, important: true },
+      active: { suf: INTERACTIVE_PSEUDO_GUARD, important: true },
+    },
   },
   {
     key: 'iconClassName',
-    weights: themeStateWeights({
-      defaultImportant: true,
-      disabledSuf: ':disabled',
-      focusedSuf: ':focus-visible',
-    }),
+    weights: {
+      ...themeStateWeights({
+        defaultImportant: true,
+        disabledSuf: ':disabled',
+        focusedSuf: ':focus-visible',
+      }),
+      hover: { suf: INTERACTIVE_PSEUDO_GUARD, important: true },
+      active: { suf: INTERACTIVE_PSEUDO_GUARD, important: true },
+    },
   },
 ]
 const { themeClass: actionThemeClass, wrapperClass: actionWrapperClass } = useCustomStyle(

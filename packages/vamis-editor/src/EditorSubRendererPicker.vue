@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { cloneSchema, type SchemaObject } from '@maxid-open/vamis-core'
+import { cloneSchema, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { Button, Input, Sheet, SheetContent, SheetTitle } from '@maxid-open/vamis-ui'
 import type { EditorManager, SubRendererPanelRequest } from './manager'
 import type { SubRendererInfo } from './plugin'
 import { matchesPaletteKeyword } from './palette'
 import EditorRendererIcon from './EditorRendererIcon.vue'
+import { useEditorTranslate } from './editor-i18n'
 import './editor.css'
 
 const props = defineProps<{
@@ -13,6 +14,8 @@ const props = defineProps<{
   manager: EditorManager
 }>()
 const emit = defineEmits<{ close: [] }>()
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, data) => translator.value(key, data)
 
 const search = ref('')
 const activeTag = ref('全部')
@@ -80,7 +83,7 @@ const targetNode = computed(() =>
   props.manager.getNodeById(props.request?.targetId || ''),
 )
 const targetName = computed(
-  () => targetNode.value?.info?.name || targetNode.value?.label || '容器',
+  () => targetNode.value?.info?.name || targetNode.value?.label || t('Editor.subPicker.containerFallback'),
 )
 const regionLabel = computed(() => {
   const region = props.request?.region || ''
@@ -135,21 +138,21 @@ function confirmWith(item: SubRendererInfo) {
     <SheetContent
       side="left"
       :show-close-button="true"
-      close-label="关闭"
+      :close-label="t('Editor.dialog.close')"
       class="vamis-editor-sub-picker flex w-[500px] max-w-[500px] flex-col gap-0 p-0 sm:max-w-[500px]"
       data-testid="sub-renderer-picker"
     >
       <div class="vamis-editor-sub-picker__header">
         <SheetTitle class="text-base font-medium">
-          <template v-if="request?.mode === 'replace'">更改组件类型</template>
+          <template v-if="request?.mode === 'replace'">{{ t('Editor.subPicker.changeTypeTitle') }}</template>
           <template v-else>
-            选中组件插入到 <code class="vamis-editor-sub-picker__target">{{ targetName }} &gt; {{ regionLabel }}</code>
+            {{ t('Editor.subPicker.insertToPrefix') }} <code class="vamis-editor-sub-picker__target">{{ targetName }} &gt; {{ regionLabel }}</code>
           </template>
         </SheetTitle>
       </div>
 
       <div class="vamis-editor-sub-picker__search">
-        <Input v-model="search" placeholder="输入关键字可过滤组件" aria-label="过滤组件" />
+        <Input v-model="search" :placeholder="t('Editor.subPicker.searchPlaceholder')" :aria-label="t('Editor.subPicker.searchAria')" />
       </div>
 
       <div class="vamis-editor-sub-picker__body">
@@ -160,7 +163,7 @@ function confirmWith(item: SubRendererInfo) {
               :class="{ 'is-active': currentTag === tag }"
               :data-tag="tag"
               @click="activeTag = tag"
-            >{{ tag }}</button>
+            >{{ tag === '全部' ? t('Editor.subPicker.allTags') : tag }}</button>
           </li>
         </ul>
 
@@ -189,19 +192,19 @@ function confirmWith(item: SubRendererInfo) {
                   class="vamis-editor-sub-picker__doc-link"
                   @click.stop
                   @dblclick.stop
-                >详情</a>
+                >{{ t('Editor.palette.detail') }}</a>
               </div>
             </li>
           </ul>
-          <p v-else class="vamis-editor-sub-picker__empty">没有可用组件，也许你该切换容器试试。</p>
+          <p v-else class="vamis-editor-sub-picker__empty">{{ t('Editor.subPicker.empty') }}</p>
         </div>
       </div>
 
       <div class="vamis-editor-sub-picker__footer">
         <Button :disabled="!selectedRenderer" @click="confirmSelected">
-          {{ request?.mode === 'replace' ? '替换' : '插入' }}
+          {{ request?.mode === 'replace' ? t('Editor.subPicker.replace') : t('Editor.subPicker.insert') }}
         </Button>
-        <Button variant="outline" @click="emit('close')">取消</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('Editor.action.cancel') }}</Button>
       </div>
     </SheetContent>
   </Sheet>
