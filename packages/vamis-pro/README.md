@@ -31,6 +31,8 @@ const json = JSON.stringify(schema, null, 2)
 
 ## 扩展与验证
 
+- 阶段执行进度与逐项验收 checklist 见[Vamis Pro 执行计划](../../docs/superpowers/plans/2026-12-26-vamis-pro-execution-plan.md)（设计规范只维护长期契约）。
+
 - 新业务先参考[订单模板](src/templates/orders.ts)，将字段白名单、词包和接口交给宿主。单页调用 `compileResourcePage`，多页再用 `createAdminApp` 组合。
 - 错误通过 `ProCompileError.code` 与 `.path` 定位。当前不支持写操作、动态路由生成、任意外部 JSON 或直接接入模型。
 - 仓库根目录运行 `pnpm --filter @maxid-open/vamis-pro test`；用 `pnpm --filter @maxid-open/vamis-sdk exec vitest run __tests__/pro-order-ui.test.ts` 验证真实渲染和查询。两者均已接入 `pnpm test`。

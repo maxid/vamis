@@ -163,6 +163,8 @@ detail: { presentation: drawer, source: currentRow }
 
 ## 7. 分阶段验收
 
+> 执行进度与逐项验收 checklist 真源：[Vamis Pro 执行计划与验收清单](../plans/2026-12-26-vamis-pro-execution-plan.md)。本节定义各阶段目标与口径；具体执行到哪一刀、checklist 勾选与证据在计划文档中维护。
+
 1. **Pro-00 骨架（已实现）**：私有模块通过类型和包边界检查；订单模板可序列化，SDK 还原后能按订单号查询、打开第二行详情且不额外请求。设备列表复用同一模式。没有新增 renderer、站点入口或正式发布物。证据：[编译测试](../../../packages/vamis-pro/__tests__/pro.test.ts)、[SDK 订单测试](../../../packages/vamis-sdk/__tests__/pro-order-ui.test.ts)。
 2. **Pro-01 参考应用**：先验证导航和请求边界，再交付可启动的订单中心和隔离数据。按 §7.1 分步验收，不能把只读演示当作可写后台。
 3. **Pro-02 模式复用**：第二个业务接入，验证新增资源不改模式内部；补资源契约、业务词包、版本和写操作测试，对齐 AI-02。

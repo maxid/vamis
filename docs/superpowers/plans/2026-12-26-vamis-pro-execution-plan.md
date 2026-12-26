@@ -1,0 +1,255 @@
+# Vamis Pro 执行计划与验收清单
+
+- 日期：2026-12-26
+- 状态：**进行中（Pro-01b：S1、S2 已完成；下一刀 S3 隔离数据订单中心参考应用）**
+- 定位：**执行进度与逐项 checklist 真源**。长期规范与架构契约看[企业后台应用规范](../specs/2026-12-26-vamis-pro-design.md)与 `docs/design/` 下组件/类型文档；「执行到哪一刀、哪些验收项已勾、测试与证据是什么」以本文为准。设计文档中的勾选只表示对应契约能力点已落地，不在设计文档里堆叠执行流水账。
+- 范围：当前覆盖 **Pro-01a ～ Pro-01c（Pro-01 全阶段）**；§9 的 Pro-02～Pro-04 仅列路线与前置门槛，**不在当前自动推进范围内，须用户另行确认后才可启动**。
+- 关联真源：[Pro 规范](../specs/2026-12-26-vamis-pro-design.md)、[AI 前端生成规范](../specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](../specs/2026-12-25-vamis-component-contract-single-source.md)、[App 设计](../../design/component/functional/app.md)、[API 类型设计](../../design/types/api.md)、[CRUD 设计](../../design/component/display/crud.md)。
+- 进度口径：本计划不上调任何组件的 Amis 对齐百分比（组件百分比仍以[组件 P0 TODO](../specs/2026-10-20-vamis-component-todo.md)为准）。commit hash 可通过 `git log` 按下方「提交主题」列查询；本刀提交内不自引用自身 hash。
+
+---
+
+## 1. 执行原则与并行安全约定（当前用户拍板口径）
+
+1. **直接在主工作区 `dev` 线性本地提交**：在主工作区 `/Users/maxid/Develop/IdeaProjects/github/vamis` 的 `dev` 分支推进，**不用 worktree、不另拉分支、不 merge/rebase、不切换分支、不 push**。若分支非 `dev` 则停止并报告。
+2. **严格保护并行未提交工作**：
+   - 每刀开场记录 `git status --short` 脏文件集合 `DIRTY_BEFORE`；只允许对**开场时干净（不在 `DIRTY_BEFORE` 中）**的文件整文件 `git add`。
+   - 若本刀必需核心文件在开场已被其他 agent 改脏，不整文件提交它、不覆盖/还原它；优先选不冲突的工作面推进，连续被占无法推进时写 `STOPPED:` 自停。
+   - `CONTEXT.md` 只通过 `git show HEAD:CONTEXT.md` + `git hash-object -w` + `git update-index --cacheinfo` 暂存**基于最新 HEAD 的本刀变更**，绝不整文件 `git add CONTEXT.md`。
+   - 禁止 `git add -A` / `git add .` / `git stash` / `git reset --hard` / `git checkout --` / `git clean`；commit 前后校验暂存与提交文件集合恰好等于预期集合。
+3. **只跑本机任务**：禁止 Cloud Agent、云端子代理、push 及任何远端写操作；不派生子代理团队；不杀进程、不抢占 `5173`/`8888` 端口（Vite / Playwright 一律用随机空闲端口，截图放 `/tmp` 不进 git）。
+4. **每刀质量门禁**：
+   - 先写失败测试再实现；本刀新增验收测试与相关模块既有测试必须 100% 通过；收工跑 `core`、`pro`、`sdk` 全量（涉及 editor 契约时再跑 editor）。
+   - 测试命令统一用 `pnpm --filter @maxid-open/vamis-xxx exec vitest run --maxWorkers=4`（**严禁写成 `pnpm ... test -- --maxWorkers=4`**，多加 `--` 会使 worker 参数失效拉满 CPU 造成假超时）；纯 `Test timed out` 用 `--maxWorkers=2` 单跑复核。
+   - `pnpm typecheck`：基线为 0 时收工必须 **0**；若出现并行 agent 未提交 WIP 引起的非本刀错误，必须证明错误文件不在本刀暂存集合且本刀文件 0 错误，如实记录数字与归属（不谎称 `typecheck 0`），未确认归属的本刀相关失败绝不提交。
+   - `node scripts/gen-renderer-defs.mjs --check`、`pnpm version:check` 必过（改注册表先 `pnpm registry:gen`）。
+5. **每刀回写顺序**：先写代码过门禁 → 在同一 commit 里更新本文 checklist（只勾有证据的项）与必要的契约设计文档状态 → 本地 commit → 追加 4 行记录到 `/tmp/vamis-pro-auto-progress.md`（含实测 commit hash，供外部监听任务汇报）。
+6. 当前自动推进运行形态（仅作会话参考，实时状态以 `CronList` 查询 `[AUTO-VAMIS-PRO-DEV]` / `[AUTO-VAMIS-PRO-MONITOR]` 为准）：每 5 分钟监听汇报并检查开发是否空闲，空闲即排入下一分钟一次性开发切片，实现背靠背推进；Pro-01 全部完成或连续无进展死循环保护触发时自动停止。
+
+---
+
+## 2. 阶段与切片总览（执行进度速查）
+
+| 编号 | 切片名称 | 状态 | 硬前置 | 提交主题（`git log` 可查） | 主要证据与位置 |
+|---|---|---|---|---|---|
+| Pro-01a | 导航与离开保护（core / App / CRUD / Tabs / Form） | **已完成** | Pro-00（已具备） | `feat(pro): 落地 Pro-01a 路由守卫与多页导航底座`（`8506928b`） | `app-location.test.ts`、`app-pro-navigation-ui.test.ts`；`app.md` NAV-01～03 与嵌入隔离已勾 |
+| S1 | `API-01` 请求协议与错误分类（`createProtocolFetcher` + CRUD 错误态） | **已完成** | Pro-01a | `feat(pro): 落地 API-01 企业请求协议 fetcher 适配与列表错误态`（`0970d408`） | `api-protocol.test.ts`（14 项）、`api-protocol-ui.test.ts`（8 项）；`api.md` 前 2 项已勾 |
+| S2 | `ACL-01` 缓存身份分区与失效（`cache-scope` + `requestApi` + App 重置） | **已完成** | S1 同阶段顺序（非技术强依赖，按串行完成） | `feat(pro): 落地 ACL-01 缓存身份分区与失效隔离`（`e024bde7`） | `cache-isolation.test.ts`（7 项）、`acl-01-cache-ui.test.ts`（4 项）；`app.md` `ACL-01`、`api.md` 缓存项已勾 |
+| S3 | 隔离数据与只读订单中心参考应用（`01b` 外壳体验与证据收口） | **未开始（下一刀）** | Pro-01a（已满足） | 待提交 | §6 全部必勾项（含 §6.5 门禁） |
+| S4 | 编辑与审核写操作（`01c`，`Order.approve` 与 `WRITE-01`） | **未开始（锁定）** | **S1、S2、S3 全部完成** | 待提交 | §7 全部必勾项（含 §7.4 门禁） |
+| Pro-01 出口 | Pro-01 参考应用阶段总收口 | **未完成** | S4 完成 | 待提交 | §8 Pro-01 收口 Checklist |
+| Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
+
+---
+
+## 3. Pro-01a 已完成验收记录（追溯）
+
+提交主题：`feat(pro): 落地 Pro-01a 路由守卫与多页导航底座`。
+
+- [x] `NAV-01`：hash 内查询与外层 `?lang=en` 分离、`params`/`query` 分域下发、白名单 `page`/`perPage`/声明筛选同步、首次还原只请求一次、返回恢复第 2 页；内层 CRUD 不写外层 `syncLocation`、内层 Tabs 不写 `#key`。
+- [x] `NAV-02`：菜单、面包屑、同窗外链与浏览器后退的取消/确认提交顺序；确认在途去重；`popstate` + `hashchange` 去重；取消按 `history.go` 回退不新增历史条目；真实 Chromium 前进/后退验证通过；强制登出/撤权 `runWithRouteGuardBypass` 跳过草稿确认。
+- [x] `NAV-03`：参数级 Schema 缓存与实例键、`serial` 丢弃迟到响应/错误、`refreshSchema`/`reloadSchema` 与 `App.reload` 分离、祖先面包屑 `:param` 回填、页面级 `definitions` 就近覆盖与根回退（前置 `$ref` 不串页）。
+- [x] 嵌入路由隔离：`env.location` / `env.watchRouteChange` / `env.updateLocation` 宿主模式不读写全局 hash；双实例内存路由互不干扰。
+- [x] 回归保持：无 hash 首页回退、隐藏页可路由、`redirect`/`rewrite`、`isDefaultPage` 仅作 404、`_replace=1`（`app-routing-ui.test.ts` 7/7 保持通过）。
+
+---
+
+## 4. S1 已完成验收记录（`API-01`）
+
+提交主题：`feat(pro): 落地 API-01 企业请求协议 fetcher 适配与列表错误态`。新增 `packages/vamis-core/src/utils/api-protocol.ts` 的 `createProtocolFetcher`（宿主 `env.fetcher` 注入，`defaultFetcher` 默认兼容语义不变）。
+
+- [x] 配置安全门：`code-msg-data` 未显式声明 `successCode` 时工厂同步抛错；数字 `200` 与字符串 `'200'` 严格区分类型，交叉类型判失败。
+- [x] 正常列表与合法空列表：仅 `items` 为数组且 `total` 为非负整数（非负数/小数/字符串/`NaN` 或 `null`）判成功；其余返回 `invalid_list` 失败而非空列表。
+- [x] 未映射业务码与协议：默认协议下 `{code:200}` 或缺 `status`、字符串 `'0'`、`{status:7}` 均判失败（非 0 且非 200 的 `status` 信封）；`{code:500}` 判 `ok: false` 并保留 `businessCode`。
+- [x] HTTP 优先与内容解析：`500` HTML 先查状态不泄露 HTML 内容到 `msg`；`200` 但 `text/html` 判 `unexpected_html`；空体判 `empty_body`；坏 JSON 判 `invalid_json`。
+- [x] `204` 门控：仅 `allowNoContent` 为真且非列表时通过；列表传 `204` 仍拒绝。
+- [x] 401 单飞续期与重放：两个并发 `401` 只触发 1 次 `refreshSession`；续期成功后仅 `GET`/`HEAD` 各重试至多 1 次，写操作即使配置允许也永不重放；续期失败 `onClearSession` 与 `onRedirectLogin` 各 1 次且不自动重放；`403` 不触发续期并回调 `onForbidden` 1 次。
+- [x] 网络与超时不重放：写操作网络失败 `errorCategory: 'network'` 只发 1 次；超时单独分类 `timeout`。
+- [x] CRUD 空态与单次通知：失败显示 `[data-crud-load-error][role="alert"]`，不显示“暂无数据”，`env.notify('error', ...)` 恰好 1 次；失败信封 `data` 含 `errorCategory`、`requestId`、`httpStatus`/`businessCode`。
+- [x] 文档同步与门禁：core 1407/1407、pro 6/6、sdk 1063/1063，`typecheck` 0→0，`api.md` 前两项勾选，站点 `website/src/types/api.md` 新增企业协议适配小节。
+
+---
+
+## 5. S2 已完成验收记录（`ACL-01`）
+
+提交主题：`feat(pro): 落地 ACL-01 缓存身份分区与失效隔离`。新增 `packages/vamis-core/src/utils/cache-scope.ts`，改造 `requestApi` 数字缓存与在途请求生命周期、`App.vue` 两阶段身份重置。
+
+- [x] 分区键组成与安全：键包含应用实例标识与非敏感 `userId`/`tenantId`/`permissionRevision`；即使 `cacheScope` 对象上额外放了 `token` 字段也不进入分区键（`getCachePartitionKey` 断言不含凭据字符串）。
+- [x] 切换用户 / 租户 / 权限修订隔离：开启数字 `cache: 60000` 时，切换其中任一维度后请求相同 method+url+data 均缓存未命中、重新调用 `env.fetcher` 并返回新身份数据，不复用前一身份结果。
+- [x] 应用实例隔离与 TTL 兼容：不同 `env` 实例不共享数字缓存；同一 `env` 内 TTL 窗口内正常复用缓存（`api.test.ts` 既有用例保持通过）。
+- [x] 登出/撤权后旧缓存命中为零：`invalidateEnvCache` 清空数字缓存并递增 `epoch` 后，再次请求相同 URL 强制回源，旧缓存命中为 0。
+- [x] 只缓存有效结果：业务失败（`status` 非 0）、`skipped` 结果以及请求期间发生身份失效的结果一律不写入数字缓存。
+- [x] 不可取消在途请求迟到丢弃：切换身份后才返回的旧 `200` 响应返回 `skipped: true`、不写回 `data`、不触发错误 toast、不产生迟到诊断；切换身份后才 reject 的旧请求以 `{ skipped: true }` 正常 resolve 而不抛出、不发错误诊断。
+- [x] 可取消传输真实中止：`createProtocolFetcher` 收到 `requestApi` 传入的 `signal`（`protocolFetcher.length === 3`）并在 `invalidateEnvCache` 时触发内部 `AbortController` 中止传输，传输 `signal.aborted === true`，最终 `requestApi` 返回 `skipped`。
+- [x] App 页面/Schema/草稿清理：切用户后旧页面 DOM 脱离文档（旧 input `isConnected === false`）、当前活 DOM 不含旧草稿值；两阶段重置先让旧表单卸载 `lazy.flush` 落回旧域，再清根数据域并挂新页；切换时未等完 250ms trailing 写出的草稿也不污染新表单。
+- [x] App 远端菜单清理与撤页跳转：切用户后丢弃旧 `remotePages` 并重新拉取菜单；新菜单不含当前路径时自动切到首个有权普通页，不残留旧菜单 label 或旧页面正文。
+- [x] App 在途远程 Schema 隔离：u1 慢远程 Schema 未返回时切到 u2，u2 Schema 正常渲染后 u1 迟到响应不覆盖页面（`schemaStore` 清空后旧请求回写检查 `!current` 丢弃）。
+- [x] 生成器拒绝数字 `cache` 误用：`vamis-pro` `compileResourcePage` 对模式输入中的 `cache` 字段抛 `UNSUPPORTED_PATTERN`（`checkKeys` 白名单）；核心数字缓存同时已完成分区与失效双保险。
+- [x] 文档与门禁同步：`app.md` 企业后台组合验收 `ACL-01` 项、`api.md` 数字缓存隔离项均已勾；站点 `website/src/types/api.md` 缓存小节同步分区与失效口径。实测 core 1414/1414、pro 6/6、sdk 1067/1067（合计 2487/2487）；本刀文件 TS 0（外部并行 WIP `component-contract.ts` 2 个 TS7006 未计入提交，已在执行记录说明）。
+
+---
+
+## 6. S3 实施步骤与验收 Checklist（当前下一刀：`01b` 隔离订单中心参考应用）
+
+> 目标：交付**可启动、带隔离 Mock 数据、通过双入口与外壳/视口/主题/双语验收**的订单中心参考应用；仍保持只读（审核写操作在 S4 才开放）。任何子项未过测试或浏览器验证都保持 `[ ]`。
+
+#
+
+---
+
+## 6.1 隔离数据与资源夹具（不连接生产）
+
+- [ ] 固定 Mock 数据集至少覆盖**两页订单**（例如 `perPage: 2` 且 ≥3 条或 ≥2 页可翻页数据），订单含稳定 `id`、`orderNo`、`amount`（明确单位/币种展示约束按 Pro 规范 §5.2）、`status` 原值（`pending` / `approved` 等原值）及两个以上业务字段。
+- [ ] 固定**至少两个不同权限身份**夹具（例如 `viewer` 与 `admin`：权限集、可见菜单/可访问页面不同，`viewer` 无 `order.approve` 权限，为 S4 预留同一夹具）。
+- [ ] Mock 网关支持**可控响应延时**（指定请求延迟 N ms 才返回）与**可控错误注入**（正常、空结果、403、401、500 HTML、错误业务码），全程不访问任何真实生产接口、不外发网络请求（未绑定 URL 直接拦截拒绝）。
+- [ ] 请求记录器：Mock 网关记录每次请求的方法、URL 白名单参数与身份标签，可导出为 JSON 快照供验收断言与回放比对；夹具本身不含真实 token / 密钥。
+
+#
+
+---
+
+## 6.2 模板、布局与包边界
+
+- [ ] 多页后台通过现有 `app.pages` / `createAdminApp` 组织（工作台、订单列表、订单详情或当前行抽屉详情、403/404 状态页），**不新增 `pro-layout`/`pro-app` 渲染器、不覆盖 `app`、不引入第二个路由器或第二个数据仓库**。
+- [ ] `packages/vamis-pro` 继续只做生成期纯函数（`package-boundary.test.ts` 保持通过）：源码仅从 core 导入类型，无 Vue SFC、无 CSS 导入、无 `fetch`、无全局注册副作用；参考宿主 / 可启动示范页面放在合适的宿主位置（playground 路由示例或 SDK 测试宿主/独立示例文件），**不在 `vamis-pro/src` 放运行时组件**。
+- [ ] 嵌入已有导航的场景只消费 `compileResourcePage` 单页或 `pages[i].schema`，不重复渲染侧栏；独立运行交付 `app.pages` 由 App 统一管理 `#/...`（同一窗口不挂第二个写全局 hash 的路由器）。
+- [ ] 未验证的 CRUD/Table 增强（列拖拽、`autoGenerateFilter` 等）不作为依赖；模板只使用已验证的筛选与布局能力。
+
+#
+
+---
+
+## 6.3 双入口运行与外壳交互（Playwright 真实浏览器 + 定向测试）
+
+- [ ] 同一份序列化 JSON 产物分别经 **Vue `VamisRoot`** 与 **JS SDK `vamis.embed`** 挂载跑通：工作台 → 订单列表（筛选、分页第 2 页）→ 订单详情（点击第 2 行打开对应订单而非首行）→ 返回列表恢复筛选与页码；两条路径下核心流程请求参数与展示一致。
+- [ ] 独立外壳桌面侧栏可折叠（折叠后菜单图标/提示与主内容宽度正常、选中态正确），桌面 1440px 下内容与导航滚动不互相遮挡。
+- [ ] 窄屏 375px 下侧栏改为可收起抽屉导航：打开抽屉 → 键盘/Esc 或点选菜单关闭 → **焦点回到触发按钮**；不重复弹出第二套导航；长英文文案不溢出遮挡操作。
+- [ ] 键盘可达性：侧栏菜单、筛选输入、查询/重置、行详情按钮、抽屉关闭均可用 Tab 到达并有可见焦点，主要按钮可键盘触发。
+- [ ] 加载、空结果（仅合法空数组）、请求失败（`500` HTML / 错误业务码）、无权（`403` / 无权访问页）与 404 五种状态**可区分**（不是统一显示空表）；未绑定写操作绝不出现假「成功」提示。
+- [ ] 权限与菜单联动：`viewer` 直接访问受限详情或隐藏参数路由时不展示旧敏感内容（走 403/无权态或被守卫拦截），菜单只投影有权可见项；切换身份复用 S2 `setEnvCacheIdentity` 后不残留前一身份页面、Schema 或草稿（引用 `acl-01-cache-ui.test.ts` 并补参考应用下的端到端用例）。
+
+#
+
+---
+
+## 6.4 双语、深浅色与视口证据留存
+
+- [ ] 双语运行：分别用 `zh-CN` 与 `en-US` 生成模板并同步设置宿主运行时 `env.locale`，验证组件内置提示与业务词条各自走对应通道、字段名/路由/接口参数/枚举提交原值不随语言改变；生成结果切换 `locale` 时无随机 ID/时间戳导致的不稳定差异（确定性序列化测试）。
+- [ ] 浅色与 `.dark` 深色主题分别检查列表、筛选区、抽屉、403/404 与错误条，文字与按钮对比可读、无白底刺眼或不可见文字。
+- [ ] 1440px 与 375px 两个视口分别对 Vue 与 SDK 入口保存关键页面截图到 `/tmp`（不进 git），记录视口、入口、语言、主题与检查结果清单。
+- [ ] 交付一份**可复现的导出 JSON**（生成产物 `JSON.stringify` 后 `JSON.parse` 重挂仍通过核心流程，不依赖内存函数或共享可变默认配置）与对应的**请求记录 JSON 快照**（可放测试夹具目录并 git 跟踪，截图本身仍只放 `/tmp`）。
+- [ ] Amis 对照诚实口径：若 `5173`/`8888` 被并行进程占用无法启动标准 Amis 6.13 文档站对照，在本 checklist 备注实际原因并保持 Amis 像素对照项**未勾或单独说明未核**，绝不拿 Playwright 通过冒充 Amis 双站已核（[组件 P0 TODO 口径](../specs/2026-10-20-vamis-component-todo.md)）。
+
+#
+
+---
+
+## 6.5 S3 出口门禁与文档同步
+
+- [ ] S3 定向自动化测试与真实 Chromium 用例全过；`core`、`pro`、`sdk` 全量测试通过；`typecheck` 符合 §1.4 门禁；`package-boundary.test.ts`、`style-system.test.ts`、`mock-brand.test.ts`、`version:check` 全过。
+- [ ] §6.1～§6.4 必勾项全部 `[x]`（Amis 像素对照若因端口未核单列说明，不冒充通过），在本节记录 commit 标题与实测测试数字、截图/导出文件路径。
+- [ ] 同步 Pro 规范 §7.1 `01b` 状态为已完成，并在 `app.md` 或参考应用对应文档补一句参考应用入口与运行方式（设计文档只写契约与用法，不重复贴 checklist）。
+
+---
+
+## 7. S4 编辑与审核写操作（`01c`，前置：S1、S2、S3 全部完成）
+
+> 前置检查：只有 §2 中 S1、S2、S3 均为「已完成」且对应测试在当轮基线通过时，才允许开始本组；否则必须拒绝推进。
+
+#
+
+---
+
+## 7.1 资源契约与模式输入（拒绝未声明写操作）
+
+- [ ] 资源契约显式声明 `Order.approve`：`resource`、主键字段（如 `id`）、HTTP 方法（`POST` 等宿主批准方法）、站内路径模板与路径参数绑定（`/orders/{id}/approve` 类白名单站内路径，不含主机名/query 串/脚本）、权限标识 `order.approve`、确认策略（确认文案/级别）及成功刷新目标。
+- [ ] 宿主 `ResourceBinding` 只接受已批准的资源与操作绑定；请求/模式输入若声明了 `approve` 但未绑定该操作、缺权限声明或路径不合法，编译期抛稳定 `ProCompileError`（如 `UNBOUND_OPERATION` / `UNBOUND_RESOURCE` / 权限未绑定错误码），**绝不静默忽略、不生成可点击的假成功按钮、不回落默认接口**。
+- [ ] 扩展模式输入的 `actions` 白名单（当前 v1 遇到 `'actions' in input` 直接抛 `UNBOUND_OPERATION`，升级时按规范明确版本与允许键），保持确定性纯函数输出与深拷贝独立配置（相同版本+资源修订+配置输出语义一致 JSON）。
+
+#
+
+---
+
+## 7.2 字段、筛选与状态转换边界
+
+- [ ] `status` 列表筛选用 `select`（`options` 来自枚举声明，label 走业务词包展示文本），查询与提交参数始终为原值（`pending` / `approved`），未知枚举显示原值且不自动选中首项。
+- [ ] 仅 `status=pending` 且当前身份具备 `order.approve` 权限时显示审核入口（`visibleOn` 仅作展示投影，不作后端授权替代；文案明确后端须重新鉴权）。
+- [ ] `approve` 只能经显式声明的操作按钮+确认弹层触发；`quickEdit` / 普通表单字段编辑不能改 `status` 绕过状态转换（操作列与可编辑列分离）。
+- [ ] 确认弹层内如含审核原因等输入，提交只包含声明的可写白名单字段与当前行主键（行主键来自当前行 `row`，绝不取页面同名 `id`）。
+
+#
+
+---
+
+## 7.3 `WRITE-01` 行为与并发安全验收
+
+- [ ] 用两条不同主键的 `pending` 订单验证「只操作目标行」（如只审核 `B-02`，`A-01` 状态与请求不受影响，且页面级另设不同 `id` 时仍用行主键请求正确 URL）。
+- [ ] 取消确认时写请求数为 **0**，列表数据与状态不变。
+- [ ] 确认后提交期间按钮进入 loading/禁用防重，快速连点只发出 **1 次** `POST` 写请求。
+- [ ] 成功路径：只刷新所属列表（不清菜单、不整页刷新），**保留当前筛选条件**；若审核后当前页变空且页码大于 1，自动回退一页并保持筛选。
+- [ ] 失败路径（业务码失败 / HTTP 500 / `403`）：保留行原状态与上下文输入（含审核原因等表单值），错误提示可理解且只展示一次，不当作成功刷新清空输入。
+- [ ] 超时或网络中断（结果未知）：**不自动重放写请求**（通过 `createProtocolFetcher` 网络/超时分支已禁重放的基础上，补端到端断言传输次数为 1）；需要时先查状态再人工重试。
+- [ ] 并发修改冲突（如携带版本 `version` 或返回冲突码 `409`/约定业务码）：保留本地输入并提示重新加载最新状态，不覆盖他人已变更结果。
+- [ ] `api.md` 第 4 条（写操作幂等与并发、可写字段白名单只读字段不进写 body）经核对逐项满足后勾选；不满足的子句保持未勾并写明缺口。
+
+#
+
+---
+
+## 7.4 S4 门禁与文档同步
+
+- [ ] `WRITE-01` 全部用例在真实渲染（SDK + `VamisRoot`）与核心纯编译测试中通过；`core`、`pro`、`sdk` 全量通过，`typecheck` 符合 §1.4，`version:check` / `gen-renderer-defs --check` 通过。
+- [ ] 勾选 `docs/design/component/display/crud.md` 中的 `Pro WRITE-01 / 字段映射门禁` 项；同步 Pro 规范 §5「待实施」标注、§7 Pro-01 条目与 `packages/vamis-pro/README.md`（去除「当前不支持写操作」的过时总述，改为列出唯一已支持写操作及其边界）。
+
+---
+
+## 8. Pro-01 阶段收口 Checklist（全部满足后停止自动推进）
+
+- [ ] §2 总览中 Pro-01a、S1、S2、S3、S4 状态均为「已完成」且 §3～§7 对应切片必勾项全勾。
+- [ ] 移除模型服务配置与生成期包 `@maxid-open/vamis-pro` 后，将序列化订单中心 JSON 在仅 `VamisRoot` 与仅 `vamis.embed` 环境重跑核心只读+审核流程通过（Pro §7 Pro-04 中「脱离生成端运行」前置子集；公开 npm 安装验收仍归 Pro-04）。
+- [ ] 最终门禁全过并线性提交到本地 `dev`；进度日志 `/tmp/vamis-pro-auto-progress.md` 最后一行写 `STOPPED: Pro-01 全部完成`；常驻开发任务通过 `CronList` 精确匹配 `[AUTO-VAMIS-PRO-DEV]` 删除（不误删监听与一次性标记），监听任务随后汇报并最终关闭自身。
+
+---
+
+## 9. 后续阶段前置门槛（不在当前自动任务范围内，须用户另行确认）
+
+#
+
+---
+
+## 9.1 Pro-02 模式复用（对齐 AI-02）
+
+- [ ] 第二个不同业务资源接入同一 `resource-management` 模式，模式代码内**不出现 `if (resource === 'Order')` 类资源分支**，各有独立字段/词包/接口绑定与回归用例。
+- [ ] 资源契约模型（字段类型/读写范围/枚举/单位/权限/操作）、业务词包编译与运行时切换门禁（`i18n.md`：稳定键映射节点 locale 覆盖，切换语言不改字段名/提交枚举原值、不重置表单）落地。
+- [ ] 作用域静态校验与隔离预览执行边界（`api.md` 第 5 条 AI 隔离预览：未绑定 URL 由宿主边界直接拒绝且真实网络为 0；禁用字符串 adaptor / `onClick` / `js:` 脚本）落地后再开放 AI 输入。
+
+#
+
+---
+
+## 9.2 Pro-03 多页与编辑（对齐 AI-03 / AI-04）
+
+- [ ] LCDP 对齐后的应用清单编译（`UiApplication` 未进 `lcdp.ir/v1` 前不得直接送运行时以占位页冒充成功）；路由引用/循环依赖/跨页参数静态检查与 `$ref` 作者态 JSON Pointer 定位（`definitions.md` 第 3 条静态检查项）。
+- [ ] AI-01 契约四入口同源：`input-text → form → page → crud` 事件契约顺序按契约执行计划推进（不改生成表），消除 CRUD `quickEditSuccess` 补全漂移并产出稳定错误码；组件 A/B 版本夹具验收。
+- [ ] 协同修改：`baseRevision` 操作集、Schema 外稳定节点身份索引、人工非重叠修改保留与重叠冲突选择、一次撤销恢复 Schema+词包+绑定（`editor.md` / AI-04），在此之前只输出候选与 Diff 不自动回写。
+- [ ] 多页签独立门槛：Scope/注册表/Pinia 节点/监听器/轮询隔离，50 次开关循环 + 批量取消关闭 + LRU 超限淘汰 + 撤权 + 卸载基线数量回基线测试全过；未过前多页签保活默认关闭。
+
+#
+
+---
+
+## 9.3 Pro-04 AI 与发布评估（公开分发门槛）
+
+- [ ] 模板、Editor、AI 三入口同一业务需求可交接，接入前校验结构与权限策略；评测集硬约束达标（未声明组件/字段为 0、未授权请求为 0）。
+- [ ] 库构建产物化：生成端 ESM + `.d.ts`（纯生成不加载 Vue/CSS），Vue 运行端编译后入口 + 类型 + **完整预编译 CSS**（消费者免 Tailwind `@source` 扫描）。
+- [ ] 仓库外空目录安装实际打包产物、禁用 workspace 别名与源码扫描验收通过（`VamisRoot` 与仅 `sdk.js`+`sdk.css` 双路径、桌面/窄屏/图标字体/主题、Vue 单实例、资源 404、无意外 Monaco/ECharts 首屏依赖）。未过前继续私有使用，不承诺公开 npm 安装。
+
+---
+
+## 10. 执行记录区（每刀收口时追加一行摘要，checklist 本体仍在对应小节勾选）
+
+| 日期 | 切片 | 结果 | 实测门禁 | 证据/备注 |
+|---|---|---|---|---|
+| 2026-12-26 | Pro-01a | 已完成（`8506928b`） | 当时全量 3134/3134、`typecheck` 0，Chromium NAV-01/02 通过 | 见 §3 与 `app.md` |
+| 2026-12-26 | S1 `API-01` | 已完成（`0970d408`） | core 1407 + pro 6 + sdk 1063 = 2476/2476，`typecheck` 0→0 | 见 §4 与 `api.md` |
+| 2026-12-26 | S2 `ACL-01` | 已完成（`e024bde7`） | core 1414 + pro 6 + sdk 1067 = 2487/2487；本刀文件 TS 0（外部并行 WIP `component-contract.ts` 2 个 TS7006 未计入） | 见 `cache-isolation.test.ts`、`acl-01-cache-ui.test.ts`；`app.md`/`api.md` 对应项已勾 |

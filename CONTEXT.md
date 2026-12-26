@@ -921,7 +921,7 @@ flowchart LR
 
 ## 后续计划
 
-- **Vamis Pro-01b 下一刀（S3 隔离数据订单中心参考应用）**：S1（`API-01` 协议 fetcher 适配）与 S2（`ACL-01` 缓存身份分区与失效）已交付；下一刀按规范 §7.1 01b 交付隔离 Mock 数据（至少两页订单与两个不同权限身份、可控延时/错误）与双入口（Vue `VamisRoot` + SDK `vamis.embed`）订单中心参考应用，验收侧栏折叠、移动抽屉与焦点回归、1440/375、键盘、深浅色与双语并保存导出 JSON 与证据（端口随机避让 5173/8888），完成后才推进 S4 `01c` 写操作（`WRITE-01`）。
+- **Vamis Pro-01b 下一刀（S3 隔离数据订单中心参考应用）**：S1（`API-01` 协议 fetcher 适配）与 S2（`ACL-01` 缓存身份分区与失效）已交付；下一刀按规范 §7.1 01b 交付隔离 Mock 数据（至少两页订单与两个不同权限身份、可控延时/错误）与双入口（Vue `VamisRoot` + SDK `vamis.embed`）订单中心参考应用，验收侧栏折叠、移动抽屉与焦点回归、1440/375、键盘、深浅色与双语并保存导出 JSON 与证据（端口随机避让 5173/8888），完成后才推进 S4 `01c` 写操作（`WRITE-01`）（执行进度与逐项 checklist 真源：`docs/superpowers/plans/2026-12-26-vamis-pro-execution-plan.md`）。
 - **文档维护**：Editor 对齐清单仍有后续事项，待收口并有现行设计接替后再按[归档约定](docs/expired/README.md#归档约定)迁移。
 - **组件契约执行（P-IT）**：P-DIV Divider 已完成，标准根 `pnpm test` **3264/3264**、Chromium **14/14**、八项 Checklist 与 `unit:divider` 全部通过。下一刀按[执行计划](docs/superpowers/plans/2026-12-26-vamis-component-contract-execution-plan.md)推进 **P-IT**（`input-text`/`input-password` 同 canonical 单元），逐行为 RED→最小实现→GREEN，核清密码场景事件隔离、真实属性/样式与 A/B 保真，完成后再进入 G4 共享 FormItem/Options/Control 契约。
 - **npm 构建产物与 consumer 验收**：发布脚本、`@maxid-open` 包名与 SemVer fixed 版本管理已交付；下一刀按 `docs/marketing/05-npm-release.md` 用 `version:set` 推进 alpha → beta → rc → 稳定版，并补齐各包库构建、exports/types/CSS 与元数据缺口，真实发布后在空目录安装 npm 产物并验证 `VamisRoot`、样式字体、Vue 单实例和 404，当前除 `@maxid-open/vamis-sdk` 外的 `src/*.ts` 入口缺口仍是发布阻塞。
