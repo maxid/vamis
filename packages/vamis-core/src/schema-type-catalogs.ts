@@ -529,7 +529,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     ellipsisPageGap: '内嵌 pagination 点省略号跳过的页数，默认 5。',
   }, { slots: ['body'] }),
   app: fields('App', {
-    pages: '子页面列表。第一层多为分组。',
+    pages: '子页面列表（子项可配 bare: true 无壳渲染，默认 false）。第一层多为分组。',
     brandName: '品牌名。',
     logo: 'Logo 图片地址。',
     header: '顶栏。',

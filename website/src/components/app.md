@@ -160,6 +160,7 @@ pages:
   - `rewrite` 改成渲染其他路径的页面，这个方式页面地址不会发生修改。
   - `isDefaultPage` 当你需要自定义 404 页面的时候有用，不要出现多个这样的页面，因为只有第一个才会有用。
   - `visible` 有些页面可能不想出现在菜单中，可以配置成 `false`，另外带参数的路由无需配置，直接就是不可见的。
+  - `bare` 设为 `true` 时该页面以**无壳方式**渲染：只输出当前页的 `schema` 内容，不显示侧栏菜单、`brandName`/`logo`/`header` 顶栏、面包屑和 `footer` 页脚。适合登录页、回调页、全屏详情等不需要后台外框的路由（Vamis 扩展能力，默认 `false` 时外壳与原来完全一致）。无壳页通常同时配置 `visible: false` 避免出现在菜单里；路由地址、`params`/`query` 参数以及表单未保存离开确认仍由 App 统一管理，切换回普通页面后外壳自动恢复。
   - `className` 菜单类名。
 
 ## 属性表
@@ -178,6 +179,7 @@ pages:
 | pages[].rewrite | `string` | | 渲染指定 path 的页面，地址不变；已接入 |
 | pages[].isDefaultPage | `boolean` | | 自定义 404，只认第一个 |
 | pages[].visible | `boolean` | | `false` 不出现在菜单 |
+| pages[].bare | `boolean` | `false` | `true` 时只渲染该页 Schema、不渲染侧栏/顶栏/面包屑/页脚壳（路由位置与离开守卫仍由 App 持有） |
 | brandName | `string` | | 应用名称 |
 | logo | `string` | | 图片地址 |
 | header | Schema | | 顶栏 |

@@ -40,7 +40,7 @@
 | Pro-01 出口 | Pro-01 参考应用阶段总收口 | **已完成** | S4 已完成 | `test(pro): 收口 Pro-01 脱离生成包纯运行端重挂验收` | `pro-order-center-runtime-only.test.ts`（5 项：仅 `VamisRoot` / 仅 `vamis.embed` 零 Pro 包依赖）；Chromium 10/10（构建图 0 模块来自 Pro 包） |
 | Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
 | Pro-Docs | 文档站 PRO 宣传页与 PRO 全站示例（Mock 由文档站提供、不进 `vamis-pro`） | **已批准（自动顺序第 3 组）** | 顺序前置 §9.5、§9.6 完成 | 待实施提交 | §9.4 清单（`/pro` 宣传页、`/pro/demo` 全站示例、`playground/src/mock/pro` 双通道 Mock） |
-| Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **进行中（已勾 11/19 项）** | 用户已评审批准（§11 八项按推荐定稿） | `feat(core): 落地实例与全局请求响应拦截器及 URL 规范化` | `api-interceptors.test.ts`（9 项）、`api-interceptors-ui.test.ts`（4 项）；§9.5.2 前 5 项已勾（请求/响应拦截器、URL 重建、`countDown`、`debug-sanitize`） |
+| Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **进行中（已勾 12/19 项）** | 用户已评审批准（§11 八项按推荐定稿） | `feat(app): 新增 pages[].bare 无壳路由属性` | `app-bare.test.ts`（2 项）、`app-bare-ui.test.ts`（4 项）；§9.5.1 与 §9.5.2 已全部勾选（12/12），仅剩 §9.5.3 七项 |
 | Auth-Templates | `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语） | **已批准（自动顺序第 2 组）** | 前置 §9.5 通用原语与算法积木全部完成 | 待实施提交 | Pro 规范 §5.3；§9.6 checklist（订单与 Mock 外移、URL 全参数化模板） |
 
 ---
@@ -281,7 +281,7 @@
 - [x] 按钮 `countDown` 支持字符串模板插值（`filterTpl` 后转有限正数，非正回 0，`Action.vue` 传入当前 `data`），纯数字行为不变（设计 §7.1）。
 - [x] `debug-sanitize.ts` 新增 `registerSensitiveDebugKeys(keys): () => void`（返回注销函数）并纳入默认通用 PII 键（手机号/证件号/银行卡等）；`env.onDiagnostic` 与 `console.debug` 默认是否切为脱敏副本按定稿默认脱敏 + `env.rawDiagnosticDetail === true` 开关实现（若拍板默认脱敏，提供 `env.rawDiagnosticDetail === true` 显式开关并同步更新 `debug.md` 原契约说明）（设计 §7.2）。
 
-- [ ] 通用 `App` 支持 `pages[].bare`（或等价参数命名，默认 `false`）无壳路由属性：默认 `false` 时 App DOM/布局保持原样；命中 `bare: true` 路由时 App 只渲染该页 Schema、不渲染后台侧栏/顶栏/面包屑壳，路由位置与守卫仍由 App 单一持有（支持登录页、回调页等无壳场景）；补渲染与路由测试，同步 `app` 目录描述与 `app.md`（设计 §11 补充定稿）。
+- [x] 通用 `App` 支持 `pages[].bare`（或等价参数命名，默认 `false`）无壳路由属性：默认 `false` 时 App DOM/布局保持原样；命中 `bare: true` 路由时 App 只渲染该页 Schema、不渲染后台侧栏/顶栏/面包屑壳，路由位置与守卫仍由 App 单一持有（支持登录页、回调页等无壳场景）；补渲染与路由测试，同步 `app` 目录描述与 `app.md`（设计 §11 补充定稿）。
 
 #### 9.5.3 纯密码算法积木与通用性硬验收门禁
 - [ ] 按设计 §11 拍板建立独立纯函数包 `@maxid-open/vamis-crypto`（`packages/vamis-crypto`）：零 Vue、零 `vamis-core` 运行时依赖；同步在 `package-boundary.test.ts` 登记允许依赖白名单，不进 `vamis-core` `dependencies` 与根入口导出（设计 §8.1）。
@@ -331,3 +331,4 @@
 | 2026-12-26 | §9.5 第 3 刀：`invoke` 动作/命名 handler 注册与 `Form.submitFail` 增量失败上下文 | 部分完成（§9.5 勾 6/19，§9.5.1 全勾） | core 1448 + pro 22 + sdk 1107 = 2577/2577，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `action-invoke.test.ts`（8 项）+ `invoke-and-submit-fail-ui.test.ts`（4 项）；§11.6 输出信封与失败 errorInfo、`env.actionHandlers` 优先且严禁字符串编译；`submitFail` 补 `result`/`responseData`/`responseStatus`/`responseMsg`/`errorInfo` 且保留 `error`/返回值/`redirect`/关窗不变；同步事件动作与 Form 设计/站点文档 |
 | 2026-12-26 | §9.5 第 4 刀：`countDown` 模板插值与 `debug-sanitize` 动态键/默认脱敏 | 部分完成（§9.5 勾 8/19） | core 1456 + pro 22 + sdk 1109 = 2587/2587，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `actionCountDown(schema, data)` 模板插值且纯数字不变、`Action.vue` 传 `data.value`；`registerSensitiveDebugKeys`（引用计数+注销）与内置 PII 键；`env.onDiagnostic` 与诊断 `console.debug` 默认脱敏、`env.rawDiagnosticDetail === true` 开原文（4 处旧原文测试断言按新契约同步）；`debug.md`/`action.md`/目录说明已同步 |
 | 2026-12-26 | §9.5 第 5 刀：通用请求/响应拦截器与规范化 URL 重建 | 部分完成（§9.5 勾 11/19） | core 1465 + pro 22 + sdk 1113 = 2600/2600，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | 核对 Amis 6.13.0 源码签名；`add/removeApiRequestAdaptor`/`add/removeApiResponseAdaptor` 与实例数组/`addRequestInterceptor`/`addResponseInterceptor` 落地；请求顺序（requestAdaptor→实例→全局）与响应顺序（raw 全局/实例→adaptor/normalize/responseData→normalized 全局/实例）测试锁定；GET 键级去重与密文覆盖、拷贝不改 store.data（真实 Form 重试新密文验证）、raw/normalized 双 stage、失败与 stale skipped 不改写、抛错走统一失败路径不叠提示；同步 `api.md`（设计/站点） |
+| 2026-12-26 | §9.5 第 6 刀：通用 `App` `pages[].bare` 无壳路由 | 部分完成（§9.5 勾 12/19，§9.5.2 全勾） | core 1467 + pro 22 + sdk 1117 = 2606/2606，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `appRoutes` 仅在 `bare === true` 时附加键；`App.vue` 命中 `bare` 分支只渲染页 Schema 不渲染侧栏/顶栏/面包屑/页脚，默认与 `bare:false` innerHTML 逐字节一致；hash/`params`/`query` 与脏表单离开守卫仍由 App 单一路由管线持有；同步 `app.md`（设计/站点）与 `schema-type-catalogs.ts` |

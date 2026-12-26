@@ -422,6 +422,7 @@ const activeParams = computed(() => resolved.value.params)
 const activeQuery = computed(() => resolved.value.query)
 const activeNavPath = computed(() => resolved.value.matchedPath || activeRoute.value?.path || '')
 const notFound = computed(() => resolved.value.notFound || (!resolved.value.redirect && !activeRoute.value))
+const isBarePage = computed(() => !notFound.value && activeRoute.value?.bare === true)
 
 function cleanRouteInput(path: string): string {
   const raw = String(path || '/')
@@ -958,6 +959,23 @@ defineExpose({
 
 <template>
   <div ref="rootEl" data-vamis-app class="w-full min-w-0 overflow-hidden rounded-lg border">
+    <template v-if="isBarePage">
+      <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">加载中...</div>
+      <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
+      <AppPageDefinitionsScope
+        v-else-if="!partitionResetting && !notFound && activeSchema && activeRoute"
+        :key="activePageKey"
+        :definitions="pageDefinitions"
+      >
+        <SchemaRenderer
+          :schema="activeSchema"
+          :extra-data="pageExtraData"
+        />
+      </AppPageDefinitionsScope>
+      <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">加载中...</div>
+      <p v-else class="vamis-app__empty">页面不存在</p>
+    </template>
+    <template v-else>
     <div
       v-if="brand || logoSrc || header.length"
       class="flex items-center gap-2 border-b px-4 py-3"
@@ -1064,5 +1082,6 @@ defineExpose({
     <div v-if="footer.length" class="border-t px-4 py-3">
       <SchemaRenderer v-for="(node, i) in footer" :key="i" :schema="node" />
     </div>
+    </template>
   </div>
 </template>

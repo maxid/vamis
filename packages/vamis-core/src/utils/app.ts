@@ -25,6 +25,8 @@ export type AppNavItem = {
   rewrite?: string
   isDefault: boolean
   visible: boolean
+  /** 无壳页标记：仅当 pages[].bare === true 时附加，默认不写入该键。 */
+  bare?: boolean
   remote: boolean
   children: AppNavItem[]
 }
@@ -95,6 +97,7 @@ export function appRoutes(
       rewrite: typeof page.rewrite === 'string' && page.rewrite ? page.rewrite : undefined,
       isDefault: page.isDefaultPage === true,
       visible: page.visible !== false,
+      ...(page.bare === true ? { bare: true } : {}),
       remote: !!schemaApi && schemaApi !== false && schemaApi !== '',
       children,
     })

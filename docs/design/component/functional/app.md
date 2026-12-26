@@ -14,6 +14,8 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 
 1. **路由**：`appRoutes`/`appMatchRoute` 匹配 hash `#/path` 与 pathname（静态段与必填 `:param`）；无 hash 回退首个普通页；显式未知 hash → isDefaultPage 或「页面不存在」。隐藏菜单只影响导航展示，不等于禁止访问。
 2. **页面**：schema 内嵌 / schemaApi（post `_replace=1`，请求态 / 错态）/ rewrite（地址不变）/ redirect（更新 hash，外链 jumpTo，链式防环）；link 外链 blank。
+   - **无壳路由属性 `pages[].bare`（已落地，Vamis 通用扩展，设计 §11 补充定稿）**：默认 `false`（省略或显式 `false` 时 App 根节点下 DOM 与原布局逐字节一致，`appRoutes` 只在 `page.bare === true` 时附加 `bare: true` 键）。命中解析后的 `activeRoute`（内嵌 `schema`、`schemaApi` 远程页、`rewrite` 后的目标页均按当前页项读取 `bare`）且非 404 时，App 只渲染该页 Schema（保留原加载中/错误/`partitionResetting`/空态分支与 `AppPageDefinitionsScope`、`pageExtraData` 的 `params`/`query` 注入），**不渲染**侧栏导航/`asideBefore`/`asideAfter`、顶栏 brand/logo/`header`、面包屑、`.vamis-app__main` 壳容器与页脚；根节点 `data-vamis-app` 仍挂载，`ref`、Scope、`scoped` 注册与页面实例 `:key` 生命周期不变。
+   - **路由位置与守卫仍由 App 单一持有**：`bare` 只切换模板壳分支，所有 hash/`env.location`/`updateLocation` 同步、`params`/`query` 分域计算、`setRouteHash`/`flushWindowLocation` 与 `confirmEnvRouteGuard`（含 `promptPageLeave` 脏表单离开确认、取消后 `revertToCommitted` 回退）仍在 App 内原路径执行，不新建路由器、不在无壳分支绕过守卫。本属性不隐式修改 `visible`（是否显示在菜单仍由 `visible` 与参数路由规则决定，登录/回调等无壳页通常同时写 `visible: false`）。路由级权限守卫与 `App.initApi` 仍按本节后续任务单独评估，不在 `bare` 内扩张。证据：core `app-bare.test.ts`（2 项）与 SDK `app-bare-ui.test.ts`（4 项：初始无壳+query/params、默认与 `bare:false` innerHTML 完全一致、壳↔无壳双向切换、无壳脏表单守卫取消回退与确认放行），`app-routing-ui.test.ts`/`app-pro-navigation-ui.test.ts` 无回归。
 3. **远程 pages**：`api` 拉 `data.pages`，成功替换页面树；加载中保留本地；支持 replaceText/envOverwrite。`reload`（`reloadApp`）当前只重拉顶层菜单 `api`（可合并 `extra` 到 `data`），**不等于刷新当前页 Schema 或业务列表**。
 4. **导航**：appNav/appFlat 展平 pages，group 只作标题；visible false / 参数路由隐藏；icon IconMark；当前 active 按 matchedPath。
 5. **面包屑 / 槽位**：AppBcn 默认显示；brand/logo/header/asideBefore/asideAfter/footer。
@@ -51,6 +53,7 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 | 属性 | 语义 | 现状 |
 |---|---|---|
 | pages/分组 | 导航 | 已接（生成 /page-N；visible / 参数路由隐藏） |
+| `pages[].bare` | 无壳页面 | 已接（Vamis 扩展，默认 `false` 壳与 DOM 不变；命中时只渲染该页 Schema，路由/离开守卫仍由 App 持有） |
 | schema/schemaApi/link | 页面 | 已接；schemaApi 远程 + envOverwrite/replaceText |
 | api 拉 pages | 远程页面树 | 已接（data.pages；加载 / 错误） |
 | hash 路由 / :param | 路由 | 已接 #/path、hashchange/popstate、params 注入；文档预览多 App 隔离 |
