@@ -1,4 +1,5 @@
-import { handleMockApi, isMockFile, waitMockDelay } from './handler'
+import { handleMockApi, isMockFile, isMockRaw, waitMockDelay } from './handler'
+import { waitProMockDelay } from './pro/handler'
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input
@@ -27,13 +28,14 @@ function installMockScripts() {
         const query = Object.fromEntries(target.searchParams)
         void (async () => {
           await waitMockDelay(query)
+          await waitProMockDelay({ pathname: target.pathname, query })
           const payload = handleMockApi({
             method: 'GET',
             pathname: target.pathname,
             query,
             body: {},
           })
-          const body = isMockFile(payload) ? payload.body : JSON.stringify(payload)
+          const body = isMockFile(payload) || isMockRaw(payload) ? payload.body : JSON.stringify(payload)
           try {
             new Function(body)()
             child.dispatchEvent(new Event('load'))
@@ -74,12 +76,19 @@ export function installMockFetch() {
 
     const query = Object.fromEntries(url.searchParams)
     await waitMockDelay(query)
+    await waitProMockDelay({ pathname: url.pathname, query })
     const payload = handleMockApi({
       method,
       pathname: url.pathname,
       query,
       body,
     })
+    if (isMockRaw(payload)) {
+      return new Response(payload.body, {
+        status: payload.httpStatus,
+        headers: { 'Content-Type': payload.contentType },
+      })
+    }
     if (isMockFile(payload)) {
       return new Response(payload.body, {
         status: 200,

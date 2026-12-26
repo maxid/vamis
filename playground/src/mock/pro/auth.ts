@@ -1,0 +1,101 @@
+/** Pro 全站示例演示认证 Mock（纯内存，不校验真实生产口令强度；日志只记白名单元信息）。 */
+
+import { jsonRaw, type MockRaw } from '../raw-response'
+import type { MockPayload } from '../handler'
+
+export interface ProAuthInput {
+  method: string
+  subPath: string
+  query: Record<string, string>
+  body: Record<string, unknown>
+}
+
+export interface ProAuthLogRecord {
+  method: string
+  path: string
+  role: 'admin' | 'viewer'
+  bodyFields: string[]
+}
+
+const authLog: ProAuthLogRecord[] = []
+
+export function resetProAuthLog(): void {
+  authLog.length = 0
+}
+
+export function proAuthLogSnapshot(): ProAuthLogRecord[] {
+  return JSON.parse(JSON.stringify(authLog)) as ProAuthLogRecord[]
+}
+
+function roleOf(input: ProAuthInput): 'admin' | 'viewer' {
+  const raw = input.query.role || (typeof input.body.role === 'string' ? input.body.role : '')
+  return raw === 'viewer' ? 'viewer' : 'admin'
+}
+
+function pushAuthLog(input: ProAuthInput, role: 'admin' | 'viewer'): void {
+  authLog.push({
+    method: input.method,
+    path: `/api/pro-mock${input.subPath}`,
+    role,
+    bodyFields: Object.keys(input.body || {}).filter((k) => {
+      const lower = k.toLowerCase()
+      return !(lower.includes('password') || lower.includes('token') || lower.includes('secret') || lower.includes('cookie'))
+    }),
+  })
+}
+
+function okJson(data: unknown, msg = 'ok'): MockPayload {
+  return { status: 0, msg, data }
+}
+
+export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null {
+  const sub = input.subPath.replace(/\/+$/, '')
+  if (!sub.startsWith('/auth/')) return null
+
+  const { method } = input
+  const role = roleOf(input)
+
+  if (sub === '/auth/login') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    pushAuthLog(input, role)
+    const username = String(input.body.username || input.query.username || '')
+    const password = String(input.body.password || '')
+    const expected =
+      username === 'admin' ? 'demo-admin-pwd' : username === 'viewer' ? 'demo-viewer-pwd' : ''
+    if (!expected || password !== expected) {
+      return { status: 4001, msg: '账号或密码错误（演示口令见指南）' }
+    }
+    const loginRole: 'admin' | 'viewer' = username === 'admin' ? 'admin' : 'viewer'
+    return okJson({ token: `pro-demo-token-${loginRole}`, role: loginRole })
+  }
+
+  if (sub === '/auth/logout') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    pushAuthLog(input, role)
+    return okJson({})
+  }
+
+  if (sub === '/auth/profile') {
+    if (method !== 'GET' && method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    return okJson({
+      username: role,
+      name: role === 'admin' ? '演示管理员' : '演示访客',
+      role,
+      canApproveOrder: role === 'admin',
+      canViewAdminReport: role === 'admin',
+    })
+  }
+
+  if (sub === '/auth/password') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    pushAuthLog(input, role)
+    const oldPassword = String(input.body.oldPassword || '')
+    const newPassword = String(input.body.newPassword || '')
+    if (!oldPassword || !newPassword) {
+      return { status: 4002, msg: '原密码与新密码不能为空' }
+    }
+    return okJson({ ok: true }, '密码已更新（演示环境仅校验非空）')
+  }
+
+  return null
+}

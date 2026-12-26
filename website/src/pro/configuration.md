@@ -65,6 +65,14 @@ const appSchema = createAdminApp('订单示例', [
 ## 3. 源码与示例目录边界（已落地）
 
 - `packages/vamis-pro/src/` 只保留通用编译器与预置模板：`layouts/admin.ts`、`patterns/resource-management.ts`、`presets/*.ts`、`capabilities.ts`、`error.ts`，包根不导出 Mock 或具体订单业务模板。
-- 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据移到 `playground/src/mock/pro/`。目前[全站示例](/pro/demo)已挂载 `App` 外壳并通过 `env.location`/`watchRouteChange`/`updateLocation` 接入 `/pro/demo/...` 子路径深链（如 `/pro/demo/dashboard`、`/pro/demo/orders`，非 hash 模式、不污染全局 `#/`），刷新可直接恢复当前子页；当前内部 4 个页面暂为内嵌占位页，完整业务数据、登录与角色交互（§9.4.3）及 `/api/pro-mock/` 双通道 Mock 分发（§9.4.4）将在后续切片替换接入。
+- 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据移到 `playground/src/mock/pro/`。目前[全站示例](/pro/demo)已挂载 `App` 外壳并通过 `env.location`/`watchRouteChange`/`updateLocation` 接入 `/pro/demo/...` 子路径深链（如 `/pro/demo/dashboard`、`/pro/demo/orders`，非 hash 模式、不污染全局 `#/`），刷新可直接恢复当前子页；当前内部 4 个页面暂为内嵌占位页，完整业务页面与角色交互（§9.4.3）将在后续切片替换接入。
+
+### 4. 文档站双通道 Mock（已落地 `/api/pro-mock/`）
+
+全站示例配套 Mock 全部由文档站工程提供，位于 `playground/src/mock/pro/`（**不进入 `vamis-pro` 包**）。`playground/src/mock/handler.ts` 对 `/api/pro-mock/` 前缀前置分发到 `handleProMock({ method, pathname, query, body })`，因此开发环境 Vite 中间件与生产静态站的 `installMockFetch` 命中同一份处理器，纯静态部署（如 GitHub Pages）无需后端即可返回数据：
+
+- **可用端点**：`GET /api/pro-mock/orders`（支持 `page`/`perPage`/`orderNo`/`status` 筛选与分页，`?role=admin|viewer` 控制角色）、`POST /api/pro-mock/orders/{id}/approve`（带 `version` 乐观锁审核写，viewer 直接 HTTP 403，版本或状态不符返回业务码 409）、`GET /api/pro-mock/menu?role=...`、`GET /api/pro-mock/admin-report?role=...`、`POST /api/pro-mock/auth/login`（演示口令：admin 为 `demo-admin-pwd`、viewer 为 `demo-viewer-pwd`）、`POST /api/pro-mock/auth/logout`、`GET /api/pro-mock/auth/profile`、`POST /api/pro-mock/auth/password`。
+- **演示控制与故障注入**：`POST /api/pro-mock/control/delay`（`{ delayMs }` 设置后续全局延时，或在任意订单请求加 `?delayMs=200` 单次延时）、`POST /api/pro-mock/control/scenario`（切换 `businessError`/`fail500`/`unauthorized401`/`forbidden403`/`writeConflict` 等场景）、`POST /api/pro-mock/control/reset`（重置数据、场景、延时与日志）。
+- **隔离保证**：`/api/pro-mock/` 下未注册的端点直接返回 HTTP 404（方法不符 405），不会落入通用示例 Mock 兜底；原有 `/api/mock2/*` 等组件示例请求完全不受影响。请求日志仅记录白名单参数，不记录密码或令牌值。
 
 继续阅读：[企业协议接入](/pro/protocol-integration) · [认证模板与密码保护](/pro/auth-templates) · [返回 Pro 宣传页](/pro)

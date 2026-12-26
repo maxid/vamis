@@ -1,4 +1,8 @@
 import { handleMockExtras } from './extras'
+import { handleProMock } from './pro/handler'
+import { isMockRaw, type MockRaw } from './raw-response'
+
+export { isMockRaw, type MockRaw }
 import { cloneRows, createSampleRows, type SampleRow } from './sample'
 
 export type MockFile = {
@@ -17,7 +21,7 @@ export type MockJson = {
 
 export type MockPayload = MockJson | MockFile
 
-export function isMockFile(payload: MockPayload): payload is MockFile {
+export function isMockFile(payload: unknown): payload is MockFile {
   return (payload as MockFile).__file === true
 }
 
@@ -233,7 +237,7 @@ export function handleMockApi(input: {
   pathname: string
   query?: Record<string, string>
   body?: Record<string, any>
-}): MockPayload {
+}): MockPayload | MockRaw {
   const method = (input.method || 'GET').toUpperCase()
   let pathname = (input.pathname || '').split('?')[0]
   const query = input.query || {}
@@ -243,6 +247,9 @@ export function handleMockApi(input: {
     pathname = `/api/mock2/${pathname.slice('/api/amis-mock/mock2/'.length)}`
   } else if (pathname === '/api/amis-mock/sample' || pathname === '/api/sample') {
     pathname = '/api/mock2/sample'
+  }
+  if (pathname === '/api/pro-mock' || pathname.startsWith('/api/pro-mock/')) {
+    return handleProMock({ method, pathname, query, body })
   }
   const extra = handleMockExtras({ method, pathname, query, body })
   if (extra) return extra
