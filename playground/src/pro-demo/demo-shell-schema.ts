@@ -331,6 +331,19 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): Sche
                   { type: 'submit', label: '保存配置', level: 'primary' },
                 ],
               },
+              {
+                type: 'panel',
+                title: '长英文与接口路径自适应预览',
+                body: [
+                  {
+                    type: 'container',
+                    className: 'pro-demo-long-en break-all max-w-full min-w-0 text-xs text-muted-foreground',
+                    body: [
+                      { type: 'tpl', tpl: 'RequestEndpoint: https://your-tenant-gateway.example.org/api/pro-mock/orders?orderNo=V-2026-000001&status=pending&page=1 — SuperLongEnglishIdentifierForResponsiveWrapVerificationABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' },
+                    ],
+                  },
+                ],
+              },
             ],
           },
         },
