@@ -180,6 +180,14 @@ watch(
               示例
             </RouterLink>
             <RouterLink
+              to="/pro"
+              data-site-nav="pro"
+              class="rounded-md px-3 py-1.5 hover:bg-accent"
+              :class="navClass('/pro')"
+            >
+              Pro
+            </RouterLink>
+            <RouterLink
               to="/editor"
               class="rounded-md px-3 py-1.5 hover:bg-accent"
               :class="navClass('/editor', true)"

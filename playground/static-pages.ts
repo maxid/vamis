@@ -22,7 +22,7 @@ export function routeFromMarkdown(websiteSrc: string, file: string): string {
 }
 
 export function collectPlaygroundRoutes(websiteSrc: string): string[] {
-  const routes = new Set<string>(['/', '/editor', '/docs', '/components', '/style', '/examples'])
+  const routes = new Set<string>(['/', '/editor', '/docs', '/components', '/style', '/examples', '/pro', '/pro/demo'])
   for (const file of walkMarkdown(websiteSrc)) {
     routes.add(routeFromMarkdown(websiteSrc, file))
   }
