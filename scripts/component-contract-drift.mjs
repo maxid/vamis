@@ -297,3 +297,20 @@ export function evaluateContractDrift(input) {
 
   return { errors, pending, stats }
 }
+
+const SHARED_SHELL_STYLE_SOURCES = {
+  formitem: ['FormItem.vue'],
+  control: ['FormItem.vue'],
+}
+
+export function canonicalStyleScanFiles(canonicalType, registryFiles = []) {
+  const out = []
+  for (const file of Array.isArray(registryFiles) ? registryFiles : []) {
+    if (typeof file === 'string' && file && !out.includes(file)) out.push(file)
+  }
+  const extras = SHARED_SHELL_STYLE_SOURCES[String(canonicalType || '').toLowerCase()] || []
+  for (const file of extras) {
+    if (!out.includes(file)) out.push(file)
+  }
+  return out
+}

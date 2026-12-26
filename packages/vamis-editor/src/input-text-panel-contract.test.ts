@@ -31,8 +31,12 @@ for (const type of ['input-text', 'input-password', 'input-email', 'input-url'])
   registerRenderer({ type, name: type, component: { name: `PanelProbe_${type}` } })
 }
 
+function oneNodeType(all: SchemaObject[], name: string): string | undefined {
+  return all.find((n) => n.__editorContractField === name)?.type as string | undefined
+}
+
 describe('P-IT InputText panel contract references and style cleanup', () => {
-  it('replaces handwritten properties/options/themeCss/wrapper lists with contract refs while keeping FormItem G4 slots and zero diagnostics on buildPanelBody and Manager', () => {
+  it('replaces handwritten properties/options/themeCss/wrapper and G4 FormItem lists with contract refs and zero diagnostics on buildPanelBody and Manager', () => {
     for (const type of ['input-text', 'input-password', 'input-email', 'input-url']) {
       const rawBody = buildPanelBody(type, { composeContractProperties: false, composeContractStyles: false })!
       const rawContractNamed: string[] = []
@@ -88,6 +92,16 @@ describe('P-IT InputText panel contract references and style cleanup', () => {
           : INPUT_TEXT_PROPERTIES.filter((p) => p.name !== 'revealPassword').map((p) => p.name)
         for (const propName of expectedProps) {
           const propMeta = INPUT_TEXT_PROPERTIES.find((p) => p.name === propName)!
+          if (propMeta.edit === 'custom' && (propName === 'labelRemark' || propName === 'remark' || propName === 'validateApi' || propName === 'labelWidth')) {
+            expect(
+              all.filter((n) => n.__editorContractField === propName),
+              `${type} ${label} dedicated custom editor ${propName}`,
+            ).toHaveLength(1)
+            const expectedEditorType =
+              propName === 'validateApi' ? 'api-config-control' : propName === 'labelWidth' ? 'input-text' : 'remark-switch-control'
+            expect(oneNodeType(all, propName), `${type} ${label} dedicated custom editor type ${propName}`).toBe(expectedEditorType)
+            continue
+          }
           if (propMeta.edit === 'custom' && propName !== 'addOn') {
             expect(
               all.filter((n) => n.name === propName),
@@ -118,7 +132,11 @@ describe('P-IT InputText panel contract references and style cleanup', () => {
         }
         const sizeExtras = all.flatMap((n) => (Array.isArray(n.fieldConfigs) ? (n.fieldConfigs as SchemaObject[]) : []))
           .filter((cfg) => (cfg.customSchema as SchemaObject | undefined)?.name === 'size')
-        expect(sizeExtras, `${type} ${label} shared size extra`).toHaveLength(1)
+        expect(sizeExtras, `${type} ${label} legacy handwritten size extra`).toHaveLength(0)
+        expect(
+          all.filter((n) => n.name === 'size' && n.__editorContractField === 'size'),
+          `${type} ${label} shared size contract field`,
+        ).toHaveLength(1)
 
         for (const style of INPUT_TEXT_STYLES) {
           expect(all.filter((n) => n.__editorId === `contract-style:base:${style.className}`), `${type} ${label} base group`).toHaveLength(1)

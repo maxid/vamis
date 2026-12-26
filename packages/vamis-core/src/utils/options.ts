@@ -5,6 +5,7 @@ import { resolveValue } from '../formula'
 import { getPathValue } from './path-value'
 import { SELECT_POPUP_HEIGHT } from './overlay-layer'
 import type { PlainObject, SchemaApi, SchemaObject } from '../types'
+import type { TranslateFn } from '../locale'
 
 export interface OptionItem {
   label: string
@@ -180,16 +181,19 @@ export function optionsControlConfig(schema: PlainObject = {}): OptionsControlCo
   }
 }
 
-export function optionsKindLabel(schema: PlainObject = {}): string {
-  return schema.optionLabel != null && String(schema.optionLabel) ? String(schema.optionLabel) : '选项'
+export function optionsKindLabel(schema: PlainObject = {}, translate?: TranslateFn): string {
+  if (schema.optionLabel != null && String(schema.optionLabel)) return String(schema.optionLabel)
+  return translate ? translate('Options.runtime.option') : '选项'
 }
 
-export function optionsCreateBtnLabel(schema: PlainObject = {}): string {
+export function optionsCreateBtnLabel(schema: PlainObject = {}, translate?: TranslateFn): string {
   if (schema.createBtnLabel != null && String(schema.createBtnLabel)) return String(schema.createBtnLabel)
+  if (translate) return translate('Options.runtime.createLabel', { label: optionsKindLabel(schema, translate) })
   return `新增${optionsKindLabel(schema)}`
 }
 
-export function optionsEditDialogTitle(schema: PlainObject = {}): string {
+export function optionsEditDialogTitle(schema: PlainObject = {}, translate?: TranslateFn): string {
+  if (translate) return translate('Options.runtime.editLabel', { label: optionsKindLabel(schema, translate) })
   return `编辑${optionsKindLabel(schema)}`
 }
 
@@ -200,12 +204,12 @@ export function optionsHasCustomControls(schema: PlainObject = {}): boolean {
   return (Array.isArray(add) && add.length > 0) || (Array.isArray(edit) && edit.length > 0)
 }
 
-function optionsNameControl(schema: PlainObject, required: boolean): PlainObject {
+function optionsNameControl(schema: PlainObject, required: boolean, translate?: TranslateFn): PlainObject {
   return {
     type: 'input-text',
     name: optionsLabelField(schema),
     label: false,
-    placeholder: '请输入名称',
+    placeholder: translate ? translate('Options.runtime.namePlaceholder') : '请输入名称',
     ...(required ? { required: true } : {}),
   }
 }
@@ -215,35 +219,35 @@ function overlayDialogFrom(schema: PlainObject, key: 'addDialog' | 'editDialog')
   return isPlainObject(raw) ? raw : {}
 }
 
-function optionsFormControls(schema: PlainObject, key: 'addControls' | 'editControls', requiredDefault: boolean): unknown[] {
+function optionsFormControls(schema: PlainObject, key: 'addControls' | 'editControls', requiredDefault: boolean, translate?: TranslateFn): unknown[] {
   const raw = schema[key]
   if (Array.isArray(raw) && raw.length) return raw
-  return [optionsNameControl(schema, requiredDefault)]
+  return [optionsNameControl(schema, requiredDefault, translate)]
 }
 
 /** Options / InputTree 新增弹层。对齐 Amis `handleOptionAdd`：默认标题「新增选项」，无 addControls 时补 label 输入。 */
-export function optionsAddDialogSchema(schema: PlainObject = {}): SchemaObject {
+export function optionsAddDialogSchema(schema: PlainObject = {}, translate?: TranslateFn): SchemaObject {
   return {
     type: 'dialog',
-    title: optionsCreateBtnLabel(schema),
+    title: optionsCreateBtnLabel(schema, translate),
     ...overlayDialogFrom(schema, 'addDialog'),
     body: {
       type: 'form',
-      body: optionsFormControls(schema, 'addControls', true),
+      body: optionsFormControls(schema, 'addControls', true, translate),
     },
   }
 }
 
 /** Options / InputTree 编辑弹层。对齐 Amis `handleOptionEdit`。 */
-export function optionsEditDialogSchema(schema: PlainObject = {}): SchemaObject {
+export function optionsEditDialogSchema(schema: PlainObject = {}, translate?: TranslateFn): SchemaObject {
   return {
     type: 'dialog',
-    title: optionsEditDialogTitle(schema),
+    title: optionsEditDialogTitle(schema, translate),
     ...overlayDialogFrom(schema, 'editDialog'),
     body: {
       type: 'form',
       ...(schema.editInitApi != null ? { initApi: schema.editInitApi } : {}),
-      body: optionsFormControls(schema, 'editControls', false),
+      body: optionsFormControls(schema, 'editControls', false, translate),
     },
   }
 }

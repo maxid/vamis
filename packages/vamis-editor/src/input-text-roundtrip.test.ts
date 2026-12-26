@@ -151,8 +151,8 @@ describe('P-IT InputText contract A/B and B->A->B fidelity with unchanged editor
     const notifyB1 = vi.fn()
     const b1 = await mountEditor(genB1, initialSnapshot, reactive({ locale: 'zh-CN', notify: notifyB1 }))
     const mB1 = b1.manager()
-    expect(mB1.getPluginProperties('input-text')!).toHaveLength(29)
-    expect(mB1.getPluginProperties('input-password')!).toHaveLength(30)
+    expect(mB1.getPluginProperties('input-text')!).toHaveLength(64)
+    expect(mB1.getPluginProperties('input-password')!).toHaveLength(65)
     expect(mB1.getPluginStyles('input-text')!.map((s) => s.className)).toEqual([
       'inputControlClassName',
       'labelClassName',

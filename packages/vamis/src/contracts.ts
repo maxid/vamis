@@ -4,7 +4,13 @@ import { ACTION_EVENT_LOCALES } from './renderers/Action.locale'
 import { DIVIDER_CONTRACT } from './renderers/Divider.meta'
 import { DIVIDER_EVENT_LOCALES } from './renderers/Divider.locale'
 import { INPUT_TEXT_CONTRACT } from './renderers/InputText.meta'
-import { INPUT_TEXT_EVENT_LOCALES } from './renderers/InputText.locale'
+import { INPUT_TEXT_EVENT_LOCALES, INPUT_TEXT_CONTRACT_LOCALES } from './renderers/InputText.locale'
+import { FORM_ITEM_CONTRACT } from './renderers/FormItem.meta'
+import { FORM_ITEM_LOCALES } from './renderers/FormItem.locale'
+import { OPTIONS_CONTRACT } from './renderers/Options.meta'
+import { OPTIONS_LOCALES } from './renderers/Options.locale'
+import { CONTROL_CONTRACT } from './renderers/Control.meta'
+import { CONTROL_LOCALES } from './renderers/Control.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
   ComponentContract,
@@ -29,7 +35,51 @@ export {
   INPUT_TEXT_NON_PROPERTY_FIELDS,
 } from './renderers/InputText.meta'
 export type { InputTextEventContext, InputTextEventName, InputTextNonPropertyFieldMeta } from './renderers/InputText.meta'
-export { INPUT_TEXT_EVENT_LOCALES } from './renderers/InputText.locale'
+export { INPUT_TEXT_EVENT_LOCALES, INPUT_TEXT_CONTRACT_LOCALES } from './renderers/InputText.locale'
+export {
+  createFormItemProperties,
+  createFormItemBasicProperties,
+  createFormItemRemarkProperties,
+  createFormItemValidationProperties,
+  createFormItemStateProperties,
+  createFormItemLayoutProperties,
+  cloneSharedProperties,
+  composeContractProperties,
+} from './renderers/FormItem.meta'
+export type { FormItemFragmentOptions, FormItemNonPropertyFieldMeta } from './renderers/FormItem.meta'
+export {
+  FORM_ITEM_PROPERTIES,
+  FORM_ITEM_STYLES,
+  FORM_ITEM_EVENTS,
+  FORM_ITEM_CONTRACT,
+  FORM_ITEM_NON_PROPERTY_FIELDS,
+  createFormItemStyles,
+} from './renderers/FormItem.meta'
+export { FORM_ITEM_LOCALES } from './renderers/FormItem.locale'
+export { OPTIONS_PROPERTIES, OPTIONS_STYLES, OPTIONS_EVENTS, OPTIONS_CONTRACT, OPTIONS_NON_PROPERTY_FIELDS } from './renderers/Options.meta'
+export type { OptionsNonPropertyFieldMeta } from './renderers/Options.meta'
+export { OPTIONS_LOCALES } from './renderers/Options.locale'
+export {
+  CONTROL_EVENT,
+  CONTROL_EVENTS,
+  CONTROL_PROPERTIES,
+  CONTROL_STYLES,
+  CONTROL_CONTRACT,
+  CONTROL_NON_PROPERTY_FIELDS,
+  createControlProperties,
+  createControlStyles,
+} from './renderers/Control.meta'
+export type { ControlEventContext, ControlEventName, ControlNonPropertyFieldMeta } from './renderers/Control.meta'
+export { CONTROL_LOCALES } from './renderers/Control.locale'
+export {
+  createOptionsBaseProperties,
+  createOptionsSearchProperties,
+  createOptionsProperties,
+  createOptionsSourceProperties,
+  createOptionsFieldProjectionProperties,
+  createOptionsValueSerializationProperties,
+  createOptionsInteractionProperties,
+} from './renderers/Options.meta'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -52,7 +102,10 @@ interface IndexedContract {
 const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: ACTION_CONTRACT, locales: ACTION_EVENT_LOCALES },
   { contract: DIVIDER_CONTRACT, locales: DIVIDER_EVENT_LOCALES },
-  { contract: INPUT_TEXT_CONTRACT, locales: INPUT_TEXT_EVENT_LOCALES },
+  { contract: INPUT_TEXT_CONTRACT, locales: INPUT_TEXT_CONTRACT_LOCALES },
+  { contract: FORM_ITEM_CONTRACT, locales: FORM_ITEM_LOCALES },
+  { contract: OPTIONS_CONTRACT, locales: OPTIONS_LOCALES },
+  { contract: CONTROL_CONTRACT, locales: CONTROL_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

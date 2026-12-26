@@ -173,7 +173,7 @@ describe('P-IT InputText editor metadata i18n on one mounted VamisEditor', () =>
     const vamisEnv = reactive({
       locale: 'zh-CN',
       translate: (key: string, data?: Record<string, unknown>) =>
-        key === 'InputText.property.placeholder' ? '宿主占位标签' : makeTranslator('zh-CN')(key, data),
+        key === 'FormItem.property.placeholder' ? '宿主占位标签' : makeTranslator('zh-CN')(key, data),
     })
     const { el, manager } = await mountEditor({ type: 'input-text', label: '业务标题原文', placeholder: '业务占位原文' }, vamisEnv)
     expect(fieldItems(el, 'placeholder')[0].querySelector('.vamis-form-item__label')?.textContent?.trim()).toBe('宿主占位标签')

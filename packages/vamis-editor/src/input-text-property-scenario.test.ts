@@ -12,7 +12,7 @@ describe('P-IT InputText property scenario filtering', () => {
     expect(text.diagnostics).toEqual([])
     const textNames = text.properties.map((p) => p.name)
     expect(textNames).not.toContain('revealPassword')
-    expect(textNames).toHaveLength(29)
+    expect(textNames).toHaveLength(64)
     for (const name of ['readOnly', 'placeholder', 'clearable', 'maxLength', 'borderMode', 'options', 'transform', 'loadingConfig']) {
       expect(textNames, `text has ${name}`).toContain(name)
     }
@@ -23,7 +23,7 @@ describe('P-IT InputText property scenario filtering', () => {
     const reveal = passwordProps.find((p) => p.name === 'revealPassword')
     expect(reveal).toBeTruthy()
     expect(reveal?.types).toEqual(['input-password'])
-    expect(passwordProps).toHaveLength(30)
+    expect(passwordProps).toHaveLength(65)
     for (const name of ['readOnly', 'placeholder', 'clearable', 'maxLength', 'minLength', 'borderMode', 'showCounter', 'trimContents']) {
       expect(passwordProps.map((p) => p.name), `password keeps ${name}`).toContain(name)
     }

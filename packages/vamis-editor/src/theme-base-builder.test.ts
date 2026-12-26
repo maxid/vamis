@@ -104,7 +104,7 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
     expect(appearanceBody[2].visibleOn).toBe('this.description')
     expect(appearanceBody[7].__editorStyleRegion).toBe('addOnClassName')
     const labelFields = (appearanceBody[1].body as SchemaObject[]).map((n) => n.type)
-    expect(labelFields).toEqual(['select', 'select'])
+    expect(labelFields).toEqual(['select', 'input-text', 'input-text', 'input-text'])
     const labelBase = (appearanceBody[5].body as SchemaObject[]).find((n) => n.type === 'theme-base-fields')!
     expect(labelBase.classname).toBe('labelClassName')
   })
@@ -128,16 +128,17 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
     const inputGroups = appearanceGroups(inputBody)
     const itemGroup = inputGroups.find((g) => g.title === '表单项')!
     const baseFields = (itemGroup.body as SchemaObject[]).find((n) => n.type === 'theme-base-fields')!
-    const sizeCfg = (baseFields.fieldConfigs as SchemaObject[]).find((c) => c.baseName === 'size')!
-    expect(sizeCfg).toBeDefined()
-    const sizeSchema = sizeCfg.customSchema as SchemaObject
-    expect(sizeSchema.name).toBe('size')
-    expect((sizeSchema.options as Array<{ value: string }>).map((o) => o.value)).toEqual([
-      'full',
+    const sizeCfg = (baseFields.fieldConfigs as SchemaObject[]).find((c) => c.baseName === 'size')
+    expect(sizeCfg, 'legacy handwritten size extra removed').toBeUndefined()
+    const sizeFields = (itemGroup.body as SchemaObject[]).filter((n) => n.name === 'size' && n.type === 'select')
+    expect(sizeFields).toHaveLength(1)
+    expect(sizeFields[0].__editorContractField).toBe('size')
+    expect((sizeFields[0].options as Array<{ value: string }>).map((o) => o.value)).toEqual([
       'xs',
       'sm',
       'md',
       'lg',
+      'full',
     ])
 
     const formBodyJson = JSON.stringify(formBody)

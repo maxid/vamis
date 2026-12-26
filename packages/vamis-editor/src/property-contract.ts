@@ -167,6 +167,10 @@ export function propertyControlForContract(
       __editorLabelKey: prop.labelKey,
       __editorContractField: prop.name,
     }
+    if (prop.name === 'visible') {
+      node.pipeIn = (value: unknown) => value !== false
+      node.pipeOut = (value: unknown) => (value ? undefined : false)
+    }
     if (prop.defaultValue !== undefined) node.value = prop.defaultValue === true
     return node
   }
@@ -237,6 +241,33 @@ function customFieldControlForContract(
   if (!customField || typeof customField !== 'object' || Array.isArray(customField)) return null
   const template = customField as SchemaObject
   const type = String(template.type || '').toLowerCase()
+  const isPlainRecord = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value)
+  if (type === 'remark-switch-control' || type === 'api-config-control') {
+    const unionOk =
+      currentValue === undefined ||
+      typeof currentValue === 'string' ||
+      (type === 'remark-switch-control' && typeof currentValue === 'boolean') ||
+      isPlainRecord(currentValue)
+    if (!unionOk) return null
+    const {
+      name: _name,
+      label: _label,
+      value: _value,
+      options: _options,
+      fieldName: _fieldName,
+      ...rest
+    } = template
+    const node: SchemaObject = {
+      ...rest,
+      type,
+      name: prop.name,
+      label: translate(prop.labelKey),
+      __editorLabelKey: prop.labelKey,
+      __editorContractField: prop.name,
+    }
+    if (type === 'api-config-control' && node.placeholder === undefined) node.placeholder = 'http://'
+    return node
+  }
   if (type !== 'input-text' && type !== 'textarea' && type !== 'input-number') return null
   const numberValue = typeof currentValue === 'number' && Number.isFinite(currentValue)
   const valueOk =
@@ -286,6 +317,7 @@ function applyContractRefDisplayPrefs(
   if (typeof refNode.hiddenOn === 'string') next.hiddenOn = refNode.hiddenOn
   if (typeof refNode.visibleOn === 'string') next.visibleOn = refNode.visibleOn
   if (typeof refNode.placeholder === 'string') next.placeholder = refNode.placeholder
+  if (typeof refNode.clearable === 'boolean') next.clearable = refNode.clearable
   if (typeof refNode.placeholderKey === 'string' && refNode.placeholderKey) {
     next.placeholder = translate(refNode.placeholderKey)
     next.__editorPlaceholderKey = refNode.placeholderKey
@@ -547,6 +579,9 @@ export function localizePropertyContractPanel(nodes: SchemaObject[], translate: 
     const next: SchemaObject = { ...node }
     if (typeof next.__editorLabelKey === 'string' && next.__editorLabelKey) {
       next.label = translate(next.__editorLabelKey)
+    }
+    if (typeof next.__editorTitleKey === 'string' && next.__editorTitleKey) {
+      next.title = translate(next.__editorTitleKey)
     }
     if (typeof next.__editorPlaceholderKey === 'string' && next.__editorPlaceholderKey) {
       next.placeholder = translate(next.__editorPlaceholderKey)

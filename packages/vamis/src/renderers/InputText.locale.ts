@@ -1,3 +1,5 @@
+import { FORM_ITEM_LOCALES } from './FormItem.locale'
+import { OPTIONS_LOCALES } from './Options.locale'
 import type { LocaleConfig } from '@maxid-open/vamis-core'
 
 export const INPUT_TEXT_EVENT_LOCALES: Record<string, LocaleConfig> = {
@@ -144,5 +146,18 @@ export const INPUT_TEXT_EVENT_LOCALES: Record<string, LocaleConfig> = {
     'InputText.runtime.loading': 'Loading…',
     'InputText.runtime.sourceLoadFailed': 'Failed to load options',
     'InputText.runtime.autocompleteFailed': 'Autocomplete failed',
+  },
+}
+
+export const INPUT_TEXT_CONTRACT_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...OPTIONS_LOCALES['zh-CN'],
+    ...INPUT_TEXT_EVENT_LOCALES['zh-CN'],
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...OPTIONS_LOCALES['en-US'],
+    ...INPUT_TEXT_EVENT_LOCALES['en-US'],
   },
 }

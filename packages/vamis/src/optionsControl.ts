@@ -50,8 +50,13 @@ import {
   type OptionItem,
   type OptionsControlConfig,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 import { useComboUnique, useFieldValue, useForm } from './formContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from './component-runtime-locale'
+import { OPTIONS_LOCALES } from './renderers/Options.locale'
+
+registerComponentRuntimeLocales(OPTIONS_LOCALES)
 
 export interface OptionsControlValueBinding {
   value: () => unknown
@@ -67,6 +72,7 @@ export function useOptionsControl(
   const fieldApi = useFieldValue(schema)
   const comboUnique = useComboUnique()
   const env = useEnv()
+  const t: TranslateFn = (key, data) => translateComponentRuntime(env, key, { data })
   const scoped = useScoped()
   const scope = useScope()
   const overlay = useOverlay()
@@ -91,7 +97,7 @@ export function useOptionsControl(
   const placeholder = computed(() =>
     schema.value.placeholder != null ? String(schema.value.placeholder) : env.translate('Select.placeholder'),
   )
-  const createLabel = computed(() => optionsCreateBtnLabel(schema.value))
+  const createLabel = computed(() => optionsCreateBtnLabel(schema.value, t))
   const autoComplete = computed(() => isOptionsAutoComplete(schema.value))
   const pristine = ref<unknown>(undefined)
 
@@ -286,7 +292,7 @@ export function useOptionsControl(
         type: 'input-text',
         name: labelField,
         label: false,
-        placeholder: '请输入名称',
+        placeholder: t('Options.runtime.namePlaceholder'),
       },
     ]
   }
@@ -294,7 +300,7 @@ export function useOptionsControl(
   async function openAddDialog() {
     if (disabled?.value || !overlay) return
     const result = await overlay.openDialog(
-      optionsAddDialogSchema(schema.value),
+      optionsAddDialogSchema(schema.value, t),
       { ...data.value },
     )
     if (!result) return
@@ -313,7 +319,7 @@ export function useOptionsControl(
       env,
       data,
       payload,
-      failureMessage: method === 'delete' ? '删除选项失败' : '编辑选项失败',
+      failureMessage: method === 'delete' ? t('Options.runtime.deleteFailed') : t('Options.runtime.editFailed'),
     })
   }
 
@@ -356,7 +362,7 @@ export function useOptionsControl(
     const result = await overlay.openDialog(
       {
         type: 'dialog',
-        title: optionsEditDialogTitle(schema.value),
+        title: optionsEditDialogTitle(schema.value, t),
         ...editDialog,
         body: {
           type: 'form',
@@ -398,7 +404,7 @@ export function useOptionsControl(
       env,
       data: patch,
       payload: { ...data.value, ...patch },
-      failureMessage: '编辑选项失败',
+      failureMessage: t('Options.runtime.editFailed'),
     })
     if (!saved.ok) return
     const nextPatch = saved.data as OptionItem
@@ -480,7 +486,7 @@ export function useOptionsControl(
       env,
       data: item,
       payload: { ...data.value, ...values },
-      failureMessage: '新增选项失败',
+      failureMessage: t('Options.runtime.addFailed'),
     })
     if (!saved.ok) return
     const nextItem = saved.data as OptionItem
@@ -551,7 +557,7 @@ export function useOptionsControl(
       remote.value = list
       applyDefaultSelection(list, payload.value)
     } catch (error) {
-      env.notify('error', error instanceof Error ? error.message : '选项加载失败')
+      env.notify('error', error instanceof Error ? error.message : t('Options.runtime.sourceLoadFailed'))
     } finally {
       loading.value = false
     }
@@ -570,7 +576,7 @@ export function useOptionsControl(
       remote.value = normalizeOptions(payload.list, config.value.labelField, config.value.valueField)
     } catch (error) {
       if (seq !== autoCompleteSeq) return
-      env.notify('error', error instanceof Error ? error.message : '自动补全失败')
+      env.notify('error', error instanceof Error ? error.message : t('Options.runtime.autocompleteFailed'))
     } finally {
       if (seq === autoCompleteSeq) loading.value = false
     }
@@ -596,7 +602,7 @@ export function useOptionsControl(
       searchResults.value = normalizeOptions(payload.list, config.value.labelField, config.value.valueField)
     } catch (error) {
       if (seq !== autoCompleteSeq) return
-      env.notify('error', error instanceof Error ? error.message : '搜索失败')
+      env.notify('error', error instanceof Error ? error.message : t('Options.runtime.searchFailed'))
     } finally {
       if (seq === autoCompleteSeq) loading.value = false
     }

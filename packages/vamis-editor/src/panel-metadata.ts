@@ -6,6 +6,7 @@ import { panelGroupEditorId } from './panel-ids'
 import {
   CONTRACT_PROPERTY_REF_TYPE,
   composePropertyContractPanel,
+  localizePropertyContractPanel,
   resolveEditorProperties,
 } from './property-contract'
 import {
@@ -151,37 +152,25 @@ function inputTextAppearance(): SchemaObject[] {
         fieldOrder: [],
         extra: [
           { type: 'switch', name: '__themeLabelHide', label: '隐藏标题', mode: 'horizontal' },
-          {
-            type: 'select',
-            name: 'size',
-            label: '宽度',
-            mode: 'horizontal',
-            options: [
-              { label: '占满', value: 'full' },
-              { label: '极小', value: 'xs' },
-              { label: '小', value: 'sm' },
-              { label: '中', value: 'md' },
-              { label: '大', value: 'lg' },
-            ],
-            placeholder: '自适应',
-            clearable: true,
-          },
         ],
       }),
-    ]),
+      contractPropRef('size', { clearable: true, placeholderKey: 'FormItem.property.size.placeholder' }),
+      contractPropRef('mode'),
+      contractPropRef('inline'),
+      contractPropRef('horizontal'),
+      contractPropRef('inputClassName'),
+    ], { __editorTitleKey: 'FormItem.group.shell' }),
     appearanceGroup('标题样式', [
-      sel('labelAlign', '位置', [
-        { label: '继承', value: 'inherit' },
-        { label: '上下布局', value: 'top' },
-        { label: '水平居左', value: 'left' },
-        { label: '水平居右', value: 'right' },
-      ], { placeholder: '继承' }),
-      sel('labelWidth', '宽度', THEME_SIZE_OPTIONS, { hiddenOn: 'this.labelAlign == "top"', placeholder: '大小' }),
-    ], { visibleOn: 'this.label !== false' }),
+      contractPropRef('labelAlign', { placeholderKey: 'FormItem.property.labelAlign.placeholder' }),
+      contractPropRef('labelWidth', { customField: { type: 'input-text' }, placeholder: '120px' }),
+      contractPropRef('labelOverflow'),
+      contractPropRef('labelClassName'),
+    ], { visibleOn: 'this.label !== false', __editorTitleKey: 'FormItem.group.labelStyle' }),
     appearanceGroup('描述样式', [
       themeFontField('文字', 'themeCss.descriptionClassName.font:default'),
       sel('themeCss.descriptionClassName.margin-top:default', '上间距', THEME_SIZE_OPTIONS, { placeholder: '上间距' }),
-    ], { visibleOn: 'this.description' }),
+      contractPropRef('descriptionClassName'),
+    ], { visibleOn: 'this.description', __editorTitleKey: 'FormItem.group.descriptionStyle' }),
     { type: CONTRACT_STYLE_REF_TYPE, className: 'inputControlClassName' },
   ]
 }
@@ -254,6 +243,17 @@ export function withCommonPropertyGroups(type: string, body: SchemaObject[]): Sc
           : tab.title === '属性'
         if (!isProperties || !Array.isArray(tab.body)) return tab
         const propBody = tab.body as SchemaObject[]
+        if (propBody.some((node) => node?.__editorContractGroup === true)) {
+          const seenIds = new Set<string>()
+          const deduped = propBody.filter((node) => {
+            const id = typeof node.__editorId === 'string' ? node.__editorId : ''
+            if (!id) return true
+            if (seenIds.has(id)) return false
+            seenIds.add(id)
+            return true
+          })
+          return { ...tab, body: deduped }
+        }
         const namesToMove = new Set<string>(STATE_FIELD_NAMES)
         let requiredField: SchemaObject | undefined
         if (FORM_ITEM_PANEL_TYPES.has(type)) {
@@ -635,19 +635,63 @@ function crudPanelBodyBase(): SchemaObject[] {
   ]
 }
 
+const GROUP_TITLE_BASIC = '基本'
+const GROUP_TITLE_STATE = '状态'
+const GROUP_TITLE_VALIDATION = '校验'
+
+function managedContractGroup(title: string, body: SchemaObject[], id: string, titleKey?: string): SchemaObject {
+  return { ...group(title, body, id), __editorContractGroup: true, ...(titleKey ? { __editorTitleKey: titleKey } : {}) }
+}
+
+function contractTitleGroup(title: string, body: SchemaObject[], id: string, titleKey: string): SchemaObject {
+  return { ...group(title, body, id), __editorTitleKey: titleKey }
+}
+
+function formItemValidationContractRefs(): SchemaObject[] {
+  return [
+    contractPropRef('required'),
+    contractPropRef('requiredOn'),
+    contractPropRef('validateApi', { customField: { type: 'api-config-control', panelCustomControl: true } }),
+    contractPropRef('validateOnChange'),
+    contractPropRef('validations'),
+    contractPropRef('validationErrors'),
+    contractPropRef('autoFill'),
+    contractPropRef('submitOnChange'),
+    contractPropRef('clearValueOnHidden'),
+  ]
+}
+
+function formItemStateContractRefs(): SchemaObject[] {
+  return [
+    contractPropRef('visible'),
+    contractPropRef('visibleOn', { placeholderKey: 'FormItem.property.visibleOn.placeholder' }),
+    contractPropRef('disabled'),
+    contractPropRef('disabledOn'),
+    contractPropRef('static'),
+    contractPropRef('staticOn'),
+  ]
+}
+
+function formItemBasicContractRefs(placeholder: SchemaObject | null): SchemaObject[] {
+  return [
+    contractPropRef('name'),
+    contractPropRef('label'),
+    contractPropRef('labelRemark', { customField: { type: 'remark-switch-control', panelCustomControl: true } }),
+    contractPropRef('remark', { customField: { type: 'remark-switch-control', panelCustomControl: true } }),
+    ...(placeholder ? [placeholder] : []),
+    contractPropRef('description'),
+  ]
+}
+
 function inputTextPanel(extraInputFields: SchemaObject[] = []): SchemaObject[] {
-  const basic = formItemGroup({ placeholder: false })
-  const basicBody = basic.body as SchemaObject[]
-  const labelIndex = basicBody.findIndex((field) => field.name === 'label')
-  basicBody.splice(
-    labelIndex >= 0 ? labelIndex + 1 : basicBody.length,
-    0,
-    contractPropRef('placeholder', { placeholderKey: 'InputText.property.placeholder.hint' }),
-  )
-  basicBody.push(contractPropRef('readOnly'))
   return panelBody(
     [
-      basic,
+      group(GROUP_TITLE_BASIC, [
+        ...formItemBasicContractRefs(
+          contractPropRef('placeholder', { placeholderKey: 'InputText.property.placeholder.hint' }),
+        ),
+        contractPropRef('readOnly'),
+      ], 'basic'),
       group('输入设置', [
         contractPropRef('value'),
         contractPropRef('prefix'),
@@ -680,8 +724,72 @@ function inputTextPanel(extraInputFields: SchemaObject[] = []): SchemaObject[] {
         contractPropRef('borderMode'),
         contractPropRef('nativeAutoComplete'),
       ]),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        ...formItemStateContractRefs(),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
     ],
     inputTextAppearance(),
+  )
+}
+
+function buildFormItemPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      group(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildOptionsPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      contractTitleGroup('选项数据', [
+        contractPropRef('options'),
+        contractPropRef('source'),
+        contractPropRef('autoComplete'),
+        contractPropRef('labelField', { placeholder: 'label' }),
+        contractPropRef('valueField', { placeholder: 'value' }),
+      ], 'options-source', 'Options.group.source'),
+      contractTitleGroup('值序列化', [
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter', { placeholder: ',' }),
+        contractPropRef('creatable'),
+        contractPropRef('clearable'),
+      ], 'options-value', 'Options.group.value'),
+      contractTitleGroup('搜索与选择', [
+        contractPropRef('searchable'),
+        contractPropRef('searchApi'),
+        contractPropRef('filterOption'),
+        contractPropRef('selectFirst'),
+        contractPropRef('checkAll'),
+        contractPropRef('checkAllBySearch'),
+        contractPropRef('hideSelected'),
+      ], 'options-search', 'Options.group.search'),
+    ],
+    [],
+  )
+}
+
+function buildControlPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      group(GROUP_TITLE_BASIC, formItemBasicContractRefs(null), 'basic'),
+      { ...group('包裹内容', [contractPropRef('body'), contractPropRef('control')]), __editorTitleKey: 'Control.group.body' },
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
   )
 }
 
@@ -1802,6 +1910,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   textarea: buildTextareaPanel,
   'input-number': buildInputNumberPanel,
   select: buildSelectPanel,
+  formitem: buildFormItemPanel,
+  options: buildOptionsPanel,
+  control: buildControlPanel,
   checkbox: buildCheckboxPanel,
   switch: buildSwitchPanel,
   'input-date': buildInputDatePanel,
@@ -1899,11 +2010,11 @@ export function buildPanelBody(
       strict: false,
     }).body
   }
-  return body
+  return localizePropertyContractPanel(body, translate)
 }
 
 function controlFor(node: SchemaObject): PropField['control'] | undefined {
-  if (node.type === 'input-text') return 'text'
+  if (node.type === 'input-text' || node.type === 'api-config-control' || node.type === 'remark-switch-control') return 'text'
   if (node.type === 'textarea' || node.type === 'json') return 'textarea'
   if (node.type === 'input-number') return 'number'
   if (node.type === 'switch') return 'boolean'

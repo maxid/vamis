@@ -35,6 +35,8 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm, useFormLayout } from '../formContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { FORM_ITEM_LOCALES } from './FormItem.locale'
 import { autoFillSuggestionValues } from '../formAutoFill'
 import AutoFillSuggestion from './form/AutoFillSuggestion.vue'
 
@@ -49,6 +51,7 @@ const formLayout = useFormLayout()
 const field = useFieldValue()
 const data = useData()
 const env = useEnv()
+registerComponentRuntimeLocales(FORM_ITEM_LOCALES)
 const scoped = useScoped()
 const schemaValidateKey = Symbol('schema-validate')
 const rootEl = ref<HTMLElement | null>(null)
@@ -161,11 +164,11 @@ function attachFormItemValidate() {
     if (typeof component.validateControl !== 'function') return result
     try {
       const own = await component.validateControl()
-      if (own === false) return { error: '表单验证失败', value: result.value }
+      if (own === false) return { error: translateComponentRuntime(env, 'FormItem.runtime.validateFailed'), value: result.value }
       if (typeof own === 'string' && own) return { error: own, value: result.value }
     } catch (error) {
       return {
-        error: error instanceof Error ? error.message : '表单验证失败',
+        error: error instanceof Error ? error.message : translateComponentRuntime(env, 'FormItem.runtime.validateFailed'),
         value: result.value,
       }
     }
