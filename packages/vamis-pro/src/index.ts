@@ -29,3 +29,22 @@ export {
   type PasswordChangeLogoutOptions,
   type StepTransitionOptions,
 } from './presets/auth-multistep'
+export {
+  createExceptionPageTemplate,
+  createProfilePageTemplate,
+  createResultTemplate,
+  createSocialSsoButtonFragment,
+  type ExceptionKind,
+  type ExceptionPageOptions,
+  type PasswordChangeFieldNames,
+  type PasswordChangeSectionOptions,
+  type ProfileFieldInputType,
+  type ProfileFieldSpec,
+  type ProfilePageOptions,
+  type ProfileSectionOptions,
+  type ResultActionItem,
+  type ResultPageKind,
+  type ResultPageOptions,
+  type SocialSsoButtonItem,
+  type SocialSsoButtonListOptions,
+} from './presets/profile-status'

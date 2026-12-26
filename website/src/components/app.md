@@ -160,7 +160,7 @@ pages:
   - `rewrite` 改成渲染其他路径的页面，这个方式页面地址不会发生修改。
   - `isDefaultPage` 当你需要自定义 404 页面的时候有用，不要出现多个这样的页面，因为只有第一个才会有用。
   - `visible` 有些页面可能不想出现在菜单中，可以配置成 `false`，另外带参数的路由无需配置，直接就是不可见的。
-  - `bare` 设为 `true` 时该页面以**无壳方式**渲染：只输出当前页的 `schema` 内容，不显示侧栏菜单、`brandName`/`logo`/`header` 顶栏、面包屑和 `footer` 页脚。适合登录页、回调页、全屏详情等不需要后台外框的路由（Vamis 扩展能力，默认 `false` 时外壳与原来完全一致）。无壳页通常同时配置 `visible: false` 避免出现在菜单里；路由地址、`params`/`query` 参数以及表单未保存离开确认仍由 App 统一管理，切换回普通页面后外壳自动恢复。 内部 `@maxid-open/vamis-pro` 已提供 `createLoginShellTemplate`（居中卡片/左右分栏/全屏背景三种外观）`createCredentialSmsPanelTemplate`（参数化账号密码+短信面板）与 `createMultiStepPanelTemplate`（多步骤内存状态骨架）纯 JSON 模板组装函数，生成结果经序列化后可直接放入 `bare` 页的 `schema` 使用，运行页本身不需要依赖 Pro 包。
+  - `bare` 设为 `true` 时该页面以**无壳方式**渲染：只输出当前页的 `schema` 内容，不显示侧栏菜单、`brandName`/`logo`/`header` 顶栏、面包屑和 `footer` 页脚。适合登录页、回调页、全屏详情等不需要后台外框的路由（Vamis 扩展能力，默认 `false` 时外壳与原来完全一致）。无壳页通常同时配置 `visible: false` 避免出现在菜单里；路由地址、`params`/`query` 参数以及表单未保存离开确认仍由 App 统一管理，切换回普通页面后外壳自动恢复。 内部 `@maxid-open/vamis-pro` 已提供 `createLoginShellTemplate`（居中卡片/左右分栏/全屏背景三种外观）`createCredentialSmsPanelTemplate`（参数化账号密码+短信面板）与 `createMultiStepPanelTemplate`（多步骤内存状态骨架）纯 JSON 模板组装函数，生成结果经序列化后可直接放入 `bare` 页的 `schema` 使用，运行页本身不需要依赖 Pro 包；`createProfilePageTemplate`、`createExceptionPageTemplate`（403/404/500）与 `createResultTemplate`（结果页）也可用于普通或 `bare` 路由页。
   - `className` 菜单类名。
 
 ## 属性表

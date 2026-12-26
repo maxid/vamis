@@ -60,7 +60,7 @@ const loginPage = createLoginShellTemplate({ variant: 'split', panel })
 // 可直接作为通用 App 无壳页 Schema：{ label: '登录', url: '/login', bare: true, visible: false, schema: loginPage }
 ```
 
-`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。社交/SSO、Profile/异常页模板与双协议集成验收仍在后续推进（见 Pro 规范 §5.3 状态清单）。
+`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。社交/SSO、Profile/改密与异常/结果模板见下方两节；全模板总契约核对与双协议集成验收仍在后续推进（见 Pro 规范 §5.3 状态清单）。
 
 ### 多步骤状态骨架与「改密成功登出重登」片段
 
@@ -114,5 +114,50 @@ const flow = createMultiStepPanelTemplate({
 ```
 
 步骤子面板在条件不满足时直接卸载，隐藏分支表单的 `required` 不会阻塞当前步骤提交；步骤状态仅存外层 `page` Scope 内存数据域，不写入 URL query 或 `localStorage`。`createPasswordChangeLogoutSequence` 也可单独用于任何 `onEvent` 的 `actions` 列表。
+
+### 社交/SSO 按钮片段、Profile/改密与异常/结果页模板
+
+以下四个纯函数均从本包根入口导出，只返回普通 Schema JSON：
+
+- `createSocialSsoButtonFragment(items, options?)`：接收 `{ label, icon?, url }` 数组（`url` 做安全校验），返回 `button` + `actionType: 'url'` 节点列表，可直接放进任意 `page`/`container` 的 `body`；不硬编码任何厂商域名、不内嵌外部授权页 iframe，点击通过运行时 `jumpTo` 跳转。
+- `createProfilePageTemplate({ profile, password })`：生成资料 + 改密组合 `page`。资料表单支持 `initUrl` 回显（GET）、`fields` 字段描述（`input-text`/`input-email`/`input-password`/`textarea` 等）与 `fieldMapping` 保存白名单映射；密码表单三字段 `input-password` 默认必填，支持 `fieldNames`/`fieldMapping`/`labels`，传 `onSuccessRelogin` 即在改密成功后执行登出重登序列。
+- `createExceptionPageTemplate({ kind, ... })`：`kind` 为 `'403' | '404' | '500'`，默认文案可覆写，支持 `homeUrl`/`homeLabel` 回首页按钮与 `showBack` 返回按钮开关。
+- `createResultTemplate({ kind, ... })`：`kind` 为 `'success' | 'error' | 'warning' | 'info'`，全 token 文字色类配明确文字标题，支持 `description` 与 `actions: [{ label, url, primary? }]` 按钮列表。
+
+```ts
+import {
+  createExceptionPageTemplate,
+  createProfilePageTemplate,
+  createResultTemplate,
+  createSocialSsoButtonFragment,
+} from '@maxid-open/vamis-pro'
+
+const ssoButtons = createSocialSsoButtonFragment([
+  { label: '企业 IdP 登录', url: 'https://sso.example.com/authorize?client_id=app1' },
+])
+// 用法：{ type: 'container', body: ssoButtons }
+
+const profilePage = createProfilePageTemplate({
+  profile: {
+    url: '/api/me/save',
+    initUrl: '/api/me/detail',
+    fieldMapping: { displayName: 'nick' },
+    fields: [
+      { name: 'displayName', label: '昵称', required: true },
+      { name: 'email', label: '邮箱', inputType: 'input-email' },
+    ],
+  },
+  password: {
+    url: '/api/me/password',
+    fieldMapping: { oldPassword: 'oldPwd', newPassword: 'newPwd', confirmPassword: 'confirmPwd' },
+    onSuccessRelogin: { logoutUrl: '/api/me/logout', loginUrl: '/index.html#/login' },
+  },
+})
+
+const forbidden403 = createExceptionPageTemplate({ kind: '403', homeUrl: '/index.html#/home' })
+const donePage = createResultTemplate({ kind: 'success', title: '提交完成', actions: [{ label: '返回首页', url: '/index.html#/home' }] })
+```
+
+资料 `initApi` 回填的字段对应表单内部 `name`，保存请求只发送 `fields` 中声明且经 `fieldMapping` 映射后的 `api.data` 白名单键。
 
 详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。

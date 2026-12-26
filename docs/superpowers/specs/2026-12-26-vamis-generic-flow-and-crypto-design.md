@@ -419,7 +419,7 @@ type ActionHandlerFn = (
 7. **§11.7 滑块首期范围**：Vamis 包内交付自研通用 **`slider-verify`** 值表单项（`isFormItem: true`、`challengeApi`/`verifyApi`/`valueField` 点路径可配、键盘可达、scoped `reload`、全 token 皮肤）；TAC/极验等第三方厂商 SDK 只由宿主封装自定义 `type` 组件接入，Vamis 包不内置厂商脚本。
 8. **§11.8 预置认证模板首期清单**：首批交付①多套统一外观登录骨架（居中卡片/左右分栏/背景式，共享认证面板插槽参数）、②参数化账号密码+短信双面板、③通用多步骤状态面板骨架（状态键名参数化，可承载 2FA/首登改密/补充确认）、④社交/SSO 跳转按钮片段；⑤ Profile/修改密码页模板紧随一批交付。
 
-> 实施状态注记（不改变上方定稿条文）：§11.1 外移、§9.5 通用原语与 `App` `bare` 均已落地；§11.8 中①②（`createLoginShellTemplate` 三外观骨架与 `createCredentialSmsPanelTemplate` 账号密码+短信双面板）以及③的多步骤载体与「改密成功登出重登」片段（`createMultiStepPanelTemplate`、`createStepTransitionAction`、`createPasswordChangeLogoutSequence`）已交付并通过纯 JSON 脱离 Pro 包双入口验收；④社交/SSO 片段、⑤ Profile/改密与异常页模板及模板级多步骤/密码保护集成验收仍按 plan §9.6 后续小步推进。
+> 实施状态注记（不改变上方定稿条文）：§11.1 外移、§9.5 通用原语与 `App` `bare` 均已落地；§11.8 所列①～⑤ 对应的首批预置函数（登录骨架①、账号密码+短信双面板②、多步骤载体与改密登出重登片段③、社交/SSO 跳转按钮片段④、Profile/修改密码⑤，另补 403/404/500 异常与结果页模板）均已交付并经纯 JSON 脱离 Pro 包双入口验收；剩余为 plan §9.6.2 全模板纯函数总契约总项核对与 §9.6.3 模板级多步骤/密码保护集成验收及 §9.4 宣传页衔接。
 
 **补充定稿（登录页无壳与授权推进顺序）**：
 - **登录页无壳承载**：首期在通用 `App` 补齐 `pages[].bare`（默认 `false` 保持原 App DOM/布局；命中 `bare` 路由时 App 只渲染该页 Schema、不渲染后台侧栏/顶栏壳，但仍由 App 单一持有路由位置与守卫），作为 §9.5 通用辅助项实现，供登录/回调等无壳页使用；路由级权限守卫与 `App.initApi` 按 `app.md` 后续单独任务评估，不在本轮扩张。
