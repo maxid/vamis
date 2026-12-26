@@ -1,0 +1,40 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/order-center/menu",
+    "query": {},
+    "role": "admin"
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders",
+    "query": {
+      "page": "1",
+      "perPage": "2",
+      "orderNo": ""
+    },
+    "role": "admin"
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders",
+    "query": {
+      "page": "2",
+      "perPage": "2",
+      "orderNo": "V-00"
+    },
+    "role": "admin"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin-report",
+    "query": {},
+    "role": "viewer"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin-report",
+    "query": {},
+    "role": "admin"
+  }
+]

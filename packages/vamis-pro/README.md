@@ -34,6 +34,7 @@ const json = JSON.stringify(schema, null, 2)
 - 阶段执行进度与逐项验收 checklist 见[Vamis Pro 执行计划](../../docs/superpowers/plans/2026-12-26-vamis-pro-execution-plan.md)（设计规范只维护长期契约）。
 
 - 新业务先参考[订单模板](src/templates/orders.ts)，将字段白名单、词包和接口交给宿主。单页调用 `compileResourcePage`，多页再用 `createAdminApp` 组合。
+- **订单中心参考模板（只读，S3）**：`createOrderCenterApp({ locale, role, listUrl, perPage, menuUrl })` 生成「工作台 / 订单查询 / 管理报表 / 404」的 `app.pages` 普通 Schema（管理报表 `visible` 按 `role` 投影，页面内 `visibleOn` 用 `data.canViewAdminReport` 控制 403 提示与受限 CRUD 挂载；`isDefaultPage` 仅作 404）。`createOrderCenterMock({ locale })` 是纯内存、确定性的模拟数据网关（无网络、无定时器、无 Vue）：`handle({ method, url, role })` 返回 `{ httpStatus, contentType, bodyText, delayMs }`，宿主 transport 自行 `await` 延时后构造 `Response` 交给 `createProtocolFetcher`；支持 `setDelay`/`setScenario`/`snapshotRequests`（只记白名单 query 与角色，不记凭据）。交付时先 `JSON.stringify` → `JSON.parse` 重挂，运行端只用 `VamisRoot` 或 `vamis.embed`，不依赖本包。
 - 错误通过 `ProCompileError.code` 与 `.path` 定位。当前不支持写操作、动态路由生成、任意外部 JSON 或直接接入模型。
 - 仓库根目录运行 `pnpm --filter @maxid-open/vamis-pro test`；用 `pnpm --filter @maxid-open/vamis-sdk exec vitest run __tests__/pro-order-ui.test.ts` 验证真实渲染和查询。两者均已接入 `pnpm test`。
 

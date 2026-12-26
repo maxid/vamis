@@ -1,0 +1,172 @@
+{
+  "type": "app",
+  "brandName": "Vamis 订单中心",
+  "showBreadcrumb": true,
+  "pages": [
+    {
+      "label": "工作台",
+      "url": "/dashboard",
+      "schema": {
+        "type": "page",
+        "title": "工作台",
+        "body": [
+          {
+            "type": "panel",
+            "title": "工作台",
+            "body": [
+              {
+                "type": "tpl",
+                "tpl": "欢迎使用 Vamis 订单中心演示工作台。本环境使用隔离模拟数据，左侧菜单进入「订单查询」查看两页以上订单并打开详情。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "订单查询",
+      "url": "/orders",
+      "schema": {
+        "type": "page",
+        "title": "订单查询",
+        "body": {
+          "type": "crud",
+          "syncLocation": false,
+          "api": {
+            "method": "get",
+            "url": "/api/orders"
+          },
+          "filter": {
+            "body": [
+              {
+                "type": "input-text",
+                "name": "orderNo",
+                "label": "订单号"
+              }
+            ],
+            "actions": [
+              {
+                "type": "submit",
+                "label": "查询"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "name": "orderNo",
+              "label": "订单号"
+            },
+            {
+              "name": "amount",
+              "label": "金额"
+            },
+            {
+              "name": "status",
+              "label": "状态"
+            },
+            {
+              "name": "customer",
+              "label": "客户"
+            },
+            {
+              "type": "operation",
+              "label": "操作",
+              "buttons": [
+                {
+                  "type": "button",
+                  "label": "详情",
+                  "actionType": "drawer",
+                  "drawer": {
+                    "title": "详情",
+                    "body": {
+                      "type": "property",
+                      "items": [
+                        {
+                          "label": "订单号",
+                          "content": "${orderNo}"
+                        },
+                        {
+                          "label": "金额",
+                          "content": "${amount}"
+                        },
+                        {
+                          "label": "状态",
+                          "content": "${status}"
+                        },
+                        {
+                          "label": "客户",
+                          "content": "${customer}"
+                        }
+                      ]
+                    },
+                    "actions": [
+                      {
+                        "type": "button",
+                        "label": "关闭",
+                        "actionType": "close"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "perPage": 2,
+          "alwaysShowPagination": true
+        }
+      }
+    },
+    {
+      "label": "管理报表",
+      "url": "/admin-report",
+      "visible": true,
+      "schema": {
+        "type": "page",
+        "title": "管理报表",
+        "body": [
+          {
+            "type": "alert",
+            "level": "warning",
+            "body": "403 无权访问管理报表",
+            "visibleOn": "!canViewAdminReport",
+            "className": "vamis-order-center-forbidden"
+          },
+          {
+            "type": "crud",
+            "api": {
+              "method": "get",
+              "url": "/api/admin-report"
+            },
+            "visibleOn": "canViewAdminReport",
+            "columns": [
+              {
+                "name": "metric",
+                "label": "机密指标"
+              },
+              {
+                "name": "value",
+                "label": "数值"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "404",
+      "url": "/404",
+      "isDefaultPage": true,
+      "visible": false,
+      "schema": {
+        "type": "page",
+        "body": [
+          {
+            "type": "alert",
+            "level": "info",
+            "body": "404 页面不存在"
+          }
+        ]
+      }
+    }
+  ]
+}

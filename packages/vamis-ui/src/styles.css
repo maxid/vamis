@@ -15316,6 +15316,133 @@ svg.icon-fail {
   min-width: 0;
 }
 
+.vamis-app__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.vamis-app__aside {
+  min-width: 0;
+  overflow-y: auto;
+}
+.vamis-app__aside-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-block-end: var(--gap-xs);
+}
+.vamis-app__desktop-fold,
+.vamis-app__mobile-close,
+.vamis-app__mobile-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-xs);
+  min-height: 28px;
+  padding-inline: 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.vamis-app__desktop-fold:hover,
+.vamis-app__mobile-close:hover,
+.vamis-app__mobile-trigger:hover {
+  background: var(--select-option-hover-bg);
+}
+.vamis-app__toggle-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.vamis-app__mobile-close {
+  display: none;
+}
+.vamis-app__mobile-bar {
+  display: flex;
+  align-items: center;
+  margin-block-end: var(--gap-xs);
+}
+.vamis-app__mobile-trigger {
+  border-color: var(--border);
+}
+.vamis-app__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(15, 23, 42, 0.35);
+}
+.vamis-app__nav:focus-visible,
+.vamis-app__desktop-fold:focus-visible,
+.vamis-app__mobile-close:focus-visible,
+.vamis-app__mobile-trigger:focus-visible,
+.vamis-app__breadcrumb-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+@media (max-width: 1023px) {
+  .vamis-app__layout {
+    display: block;
+  }
+  .vamis-app__aside {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 16rem;
+    max-width: 82vw;
+    z-index: 50;
+    background: var(--background);
+    border-inline-end: 1px solid var(--border);
+    transform: translateX(-100%);
+    transition: transform 0.18s ease-out;
+  }
+  [dir="rtl"] .vamis-app__aside {
+    transform: translateX(100%);
+  }
+  .vamis-app__aside.is-open {
+    transform: translateX(0);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  }
+  .vamis-app__desktop-fold {
+    display: none;
+  }
+  .vamis-app__mobile-close {
+    display: inline-flex;
+  }
+  .vamis-app__main {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .vamis-app__layout {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+  .vamis-app__layout.is-folded {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+  .vamis-app__aside {
+    max-height: 100%;
+    border-inline-end: 1px solid var(--border);
+  }
+  .vamis-app__layout.is-folded .vamis-app__nav-label,
+  .vamis-app__layout.is-folded .vamis-app__group {
+    display: none;
+  }
+  .vamis-app__layout.is-folded .vamis-app__nav {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .vamis-app__mobile-bar,
+  .vamis-app__mobile-close,
+  .vamis-app__backdrop {
+    display: none;
+  }
+}
+
 .vamis-carousel {
   background: var(--fill-10);
 }

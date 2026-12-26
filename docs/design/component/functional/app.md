@@ -126,6 +126,11 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 1. Amis 基础路由 / `schemaApi` / redirect / rewrite 主路径已在组件内收口，视觉与像素余项按组件双站对照推进。
 2. Pro-01a（导航与离开保护、参数级 Schema/实例隔离、嵌入位置接口、页面级 `definitions`）已交付；下一步进入 **Pro-01b**（隔离 Mock 数据与双入口订单中心参考应用、`API-01` 宿主请求协议适配与 HTTP/错误分类、`ACL-01` 缓存身份分区与失效、侧栏折叠/移动抽屉/窄屏/双语/深浅色验收），01a 与 01b 均通过后才开放 Pro-01c（`approve` 写操作与 `WRITE-01`）。在 01b 完成前，受保护的远程 Schema/列表接口继续禁用 `requestApi` 数字 `cache`，多页签保活仍保持默认关闭。
 
+## 订单中心参考模板与宿主运行方式（Pro-01b S3，只读）
+
+- 生成期入口（私有包 `@maxid-open/vamis-pro`，纯函数）：`createOrderCenterApp({ locale, role, listUrl = '/api/orders', perPage = 2, menuUrl })` 返回普通 `app.pages` JSON（`/dashboard`、`/orders`、`/admin-report`、`/404`；`menuUrl` 可指向宿主菜单接口拉取按角色裁剪的 `pages`）。`createOrderCenterMock({ locale })` 是纯内存 Mock（不直接 fetch、不启定时器），通过宿主 transport 适配给 `createProtocolFetcher` 后注入 `env.fetcher`。
+- 运行：交付前将生成结果 `JSON.stringify` 再 `JSON.parse`；独立运行用 `VamisRoot`（带 `<OverlayHost>` 默认 slot，同官方 `VamisApp`）或 `vamis.embed` 挂载，宿主把运行时 `env.locale` 同步设为模板 `locale`；App 已内建桌面侧栏折叠按钮与窄屏抽屉（Esc / 关闭钮 / 点选菜单关闭并把焦点还给触发按钮），样式类在 `vamis-ui/styles.css`。`canViewAdminReport` 作为宿主注入根数据的权限投影标志，App 切身份重置时会保留该基线键、清除页面草稿键。
+
 ---
 
 返回 [组件设计索引](../README.md)

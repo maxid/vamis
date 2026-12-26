@@ -505,6 +505,54 @@ function select(item: AppNavItem) {
   navigateRoute(item.path)
 }
 
+/* ---------- 侧栏折叠与移动端抽屉（本地 UI 状态，不引入新 schema 字段或第二路由器） ---------- */
+const sidebarFolded = ref(false)
+const mobileNavOpen = ref(false)
+const mobileTriggerRef = ref<HTMLButtonElement | null>(null)
+const mobileCloseRef = ref<HTMLButtonElement | null>(null)
+
+function shellIcon(name: string) {
+  return resolveIcon(`fa fa-${name}`, {})
+}
+
+function toggleSidebarFold() {
+  sidebarFolded.value = !sidebarFolded.value
+}
+
+function focusFirstAsideItem() {
+  const root = rootEl.value
+  if (!root) return
+  const first = root.querySelector<HTMLButtonElement>('.vamis-app__aside.is-open .vamis-app__nav:not(.is-group)')
+    || mobileCloseRef.value
+  first?.focus()
+}
+
+function openMobileNav() {
+  mobileNavOpen.value = true
+  void nextTick(() => focusFirstAsideItem())
+}
+
+function closeMobileNav(returnFocus = true) {
+  if (!mobileNavOpen.value) return
+  mobileNavOpen.value = false
+  if (returnFocus) {
+    void nextTick(() => mobileTriggerRef.value?.focus())
+  }
+}
+
+function onNavSelect(item: AppNavItem) {
+  const wasMobileOpen = mobileNavOpen.value
+  if (wasMobileOpen) closeMobileNav(true)
+  select(item)
+}
+
+watch(
+  () => loc.value.raw,
+  () => {
+    if (mobileNavOpen.value) closeMobileNav(false)
+  },
+)
+
 function navigateBreadcrumb(item: { path: string }) {
   if (!item.path) return
   if (item.path === '/') {
@@ -736,7 +784,7 @@ const breadcrumb = computed(() =>
   appBreadcrumb(routes.value, activeRoute.value?.path || '', {
     showFullBreadcrumbPath: props.schema.showFullBreadcrumbPath === true,
     showBreadcrumbHomePath: props.schema.showBreadcrumbHomePath !== false,
-    homeLabel: '首页',
+    homeLabel: env.translate('App.home'),
     params: activeParams.value,
   }),
 )
@@ -754,6 +802,8 @@ const pageDefinitions = computed<Record<string, SchemaObject> | undefined>(() =>
 const partitionVersion = ref(0)
 const partitionResetting = ref(false)
 let partitionResetSerial = 0
+// 挂载时根域已有的键属于宿主会话/上下文（如权限标志），切换身份时保留；页面期间新增的草稿键清除。
+const baselineScopeKeys = new Set<string>(Object.keys(scope.value?.data || {}))
 const activePageKey = computed(
   () => `${activeRoute.value?.key || ''}|${stableParamsKey(activeParams.value)}:${activeSchemaVersion.value}:p${partitionVersion.value}`,
 )
@@ -816,7 +866,11 @@ onMounted(async () => {
     partitionResetting.value = true
     void nextTick(() => {
       if (disposed || resetToken !== partitionResetSerial) return
-      scope.value?.merge({}, 'override')
+      const preserved: PlainObject = {}
+      for (const [key, val] of Object.entries(scope.value?.data || {})) {
+        if (baselineScopeKeys.has(key)) preserved[key] = val
+      }
+      scope.value?.merge(preserved, 'override')
       partitionVersion.value++
       partitionResetting.value = false
       const route = activeRoute.value
@@ -894,8 +948,32 @@ defineExpose({
       <h1 v-if="brand" class="vamis-app__brand">{{ brand }}</h1>
       <SchemaRenderer v-for="(node, i) in header" :key="i" :schema="node" />
     </div>
-    <div class="grid gap-0 lg:grid-cols-[13rem_minmax(0,1fr)]">
-      <div class="space-y-1 border-b p-2 lg:border-r lg:border-b-0">
+    <div class="vamis-app__layout grid gap-0 lg:grid-cols-[13rem_minmax(0,1fr)]" :class="{ 'is-folded': sidebarFolded }">
+      <div
+        class="vamis-app__aside space-y-1 border-b p-2 lg:border-r lg:border-b-0"
+        :class="{ 'is-folded': sidebarFolded, 'is-open': mobileNavOpen }"
+        @keydown.esc="closeMobileNav(true)"
+      >
+        <div class="vamis-app__aside-head">
+          <button
+            type="button"
+            class="vamis-app__desktop-fold"
+            :aria-label="env.translate(sidebarFolded ? 'App.expandSidebar' : 'App.collapseSidebar')"
+            :aria-expanded="!sidebarFolded"
+            @click="toggleSidebarFold"
+          >
+            <IconMark :icon="shellIcon(sidebarFolded ? 'indent' : 'dedent')" img-class="vamis-app__toggle-icon" />
+          </button>
+          <button
+            ref="mobileCloseRef"
+            type="button"
+            class="vamis-app__mobile-close"
+            :aria-label="env.translate('App.closeMenu')"
+            @click="closeMobileNav(true)"
+          >
+            <IconMark :icon="shellIcon('times')" img-class="vamis-app__toggle-icon" />
+          </button>
+        </div>
         <SchemaRenderer v-for="(node, i) in asideBefore" :key="`before-${i}`" :schema="node" />
         <template v-for="row in flat" :key="row.item.key">
           <p
@@ -912,15 +990,31 @@ defineExpose({
             :class="activeNavPath === row.item.path ? 'is-active' : ''"
             :style="{ paddingInlineStart: `${0.5 + row.depth}rem` }"
             :data-app-path="row.item.path"
-            @click="select(row.item)"
+            :title="sidebarFolded ? row.item.label : undefined"
+            :aria-current="activeNavPath === row.item.path ? 'page' : undefined"
+            @click="onNavSelect(row.item)"
           >
-            <IconMark v-if="row.item.icon" :icon="iconOf(row.item)" img-class="vamis-app__nav-icon" />
+            <IconMark :icon="row.item.icon ? iconOf(row.item) : shellIcon('circle')" img-class="vamis-app__nav-icon" />
             <span class="vamis-app__nav-label">{{ row.item.label }}</span>
           </button>
         </template>
         <SchemaRenderer v-for="(node, i) in asideAfter" :key="`after-${i}`" :schema="node" />
       </div>
-      <div class="min-w-0 space-y-3 p-4">
+      <div v-if="mobileNavOpen" class="vamis-app__backdrop" aria-hidden="true" @click="closeMobileNav(true)" />
+      <div class="vamis-app__main min-w-0 space-y-3 p-4">
+        <div class="vamis-app__mobile-bar">
+          <button
+            ref="mobileTriggerRef"
+            type="button"
+            class="vamis-app__mobile-trigger"
+            :aria-label="env.translate('App.openMenu')"
+            :aria-expanded="mobileNavOpen"
+            @click="mobileNavOpen ? closeMobileNav(true) : openMobileNav()"
+          >
+            <IconMark :icon="shellIcon('bars')" img-class="vamis-app__toggle-icon" />
+            <span>{{ env.translate('App.openMenu') }}</span>
+          </button>
+        </div>
         <ul v-if="showBreadcrumb" class="vamis-app__breadcrumb" aria-label="breadcrumb">
           <li v-for="(crumb, i) in breadcrumb" :key="i" class="vamis-app__breadcrumb-item">
             <button
