@@ -17,8 +17,9 @@
 | `sm4Decrypt` | `(cipherText: string, key: string, options?: Sm4Options) => string` | **已落地**（返回 UTF-8 明文字符串，跨实现往返验证） |
 | `generateRandomHex` | `(byteLength = 16) => string`（默认 16 字节 = 32 个小写 hex 字符） | **已落地**（Web Crypto `getRandomValues`，不用 `Math.random`） |
 | `generateSm4Key` | `(byteLength = 16) => string`（默认 16 字节 = 32 hex 字符，可直接作 `keyEncoding: 'hex'` 的 SM4 密钥） | **已落地** |
+| `sm2Encrypt` | `(plainText: string, publicKey: string, options?: Sm2Options) => string` | **已落地**（SM2 纯函数加密，随机密文往返、跨模式互解失败与模拟 Java 对端参数测试全过） |
+| `sm2Decrypt` | `(cipherText: string, privateKey: string, options?: Sm2Options) => string` | **已落地**（C3 完整性/模式/密钥不符显式抛错；主要用于对拍验证与受控服务端 Node 环境） |
 | 编码工具 | `utf8ToBytes` / `bytesToUtf8` / `hexToBytes` / `bytesToHex` / `base64ToBytes` / `bytesToBase64` | **已落地**（纯 RFC 4648 / 严格 hex，无 Node `Buffer` 依赖） |
-| `sm2Encrypt` / `sm2Decrypt` | SM2 非对称加解密与模式/前缀对拍 | **尚未导出（下一刀补齐，落地前请勿引用）** |
 
 ### `Sm4Options` 约定（务必按此传参）
 
@@ -29,6 +30,15 @@
 - `outputEncoding?: 'hex' 或 'base64'`：**指密文编码**——在 `sm4Encrypt` 是输出密文的编码（默认 `'hex'`），在 `sm4Decrypt` 是传入 `cipherText` 的编码（默认 `'hex'`），因此两侧用同一 `outputEncoding` 即可往返。
 - `inputEncoding?: 'utf8' 或 'hex'`：仅用于 `sm4Encrypt` 的 `plainText` 输入（默认 `'utf8'`）。`sm4Decrypt` 返回 UTF-8 明文字符串，密文非正整数个 16 字节分组时直接报错。
 
+### `Sm2Options` 约定（跨 Java 后端对拍必读）
+
+- `cipherMode?: 'C1C3C2' 或 'C1C2C3'`：**默认 `'C1C3C2'`**（对应 Hutool 新版 SM2 默认与 `sm-crypto` 内部 `mode=1`）；老版本 BouncyCastle / 部分 Java 工具默认是 `'C1C2C3'`（`sm-crypto` 内部 `mode=0`）。**配置错了模式不会解出乱码，而是直接抛错**（内部 C3 摘要校验失败显式抛异常）。
+- `publicKeyFormat?: 'auto' 或 'uncompressed-hex'`：`auto`（默认）接受带 `04` 前缀的 130 位非压缩公钥 hex 或不带 `04` 的 128 位 hex（自动补齐给底层校验曲线方程）；`uncompressed-hex` 严格校验 `04` 开头 + 128 hex（130 位），不满足直接抛错。
+- `c1Prefix?: boolean`：**默认 `true`**，表示密文 C1 前带 1 个字节的 `04` 前缀；设 `false` 表示密文首字节直接是 C1 的 X 坐标首字节。**本选项严格按位置处理字节边界，绝不靠「首字节是不是 `0x04`」猜测**（因为 X 坐标首字节有 1/256 概率天然等于 `0x04`）。必须与对端实际密文布局一致（如 Hutool `SmUtil.sm2().encryptHex(..., false)` 无 `04` 与带 `04` 变体需分别配 `c1Prefix: false/true`）。前缀配置不匹配会抛错。
+- `encoding?: 'hex' 或 'base64'`：**指密文编码**——`sm2Encrypt` 输出编码（默认 `'hex'`），`sm2Decrypt` 输入 `cipherText` 编码（默认 `'hex'`）。跨编码转换可对 `hex` 密文用 `hexToBytes` + `bytesToBase64` 转换。
+- `sm2Encrypt` 输入 `plainText` 为 UTF-8 文本，每次加密内部生成新随机点（非确定性加密）；`sm2Decrypt` 输入私钥必须是 **64 位 hex（32 字节）**，非 64 位 hex 直接报错。`sm2Encrypt`/`sm2Decrypt` 均无 URL/字段/业务参数、不发请求、不缓存密钥。
+- **私钥使用红线**：浏览器前端业务加密通常只需要服务端公钥调 `sm2Encrypt`，私钥只保存在服务端；`sm2Decrypt` 提供在纯函数包内是为了完整往返测试与受控服务端（Node）环境验证，**严禁把私钥写进前端 Schema、模板常量或打包进浏览器业务代码**。
+
 ## 典型用法（由宿主代码调用，不进 Schema 字符串编译）
 
 ```ts
@@ -37,9 +47,17 @@ import {
   sm3Hmac,
   sm4Encrypt,
   sm4Decrypt,
+  sm2Encrypt,
   generateSm4Key,
   generateRandomHex,
 } from '@maxid-open/vamis-crypto'
+
+// 0) SM2 公钥加密（公钥可由后端下发到页面内存；cipherMode 必须与后端 Java 对端一致）
+const encryptedForServer = sm2Encrypt('待保护字段值', serverPublicKeyHexFromServer, {
+  cipherMode: 'C1C3C2',
+  c1Prefix: true,
+  encoding: 'base64',
+})
 
 // 1) 摘要 / HMAC
 const digestHex = sm3Digest('abc')
