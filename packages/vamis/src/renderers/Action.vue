@@ -57,6 +57,10 @@ import IconMark from './IconMark.vue'
 import { useActionLoading } from '../actionLoadingContext'
 import { useCrudHost } from './data/crudHost'
 import { ACTION_EVENT, type ActionEventName } from './Action.meta'
+import { ACTION_EVENT_LOCALES } from './Action.locale'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+
+registerComponentRuntimeLocales(ACTION_EVENT_LOCALES)
 
 const props = defineProps<{
   schema: SchemaObject
@@ -236,7 +240,7 @@ async function onClick(native?: Event) {
           ),
       })
     } catch (error) {
-      env.notify('error', error instanceof Error ? error.message : '操作失败')
+      env.notify('error', error instanceof Error ? error.message : translateComponentRuntime(env, 'Action.runtime.failed'))
       allowed = false
     }
     if (!allowed) return
@@ -257,7 +261,7 @@ async function onClick(native?: Event) {
       if (ran) startCountDown()
     }
   } catch (error) {
-    env.notify('error', error instanceof Error ? error.message : '操作失败')
+    env.notify('error', error instanceof Error ? error.message : translateComponentRuntime(env, 'Action.runtime.failed'))
   }
 }
 

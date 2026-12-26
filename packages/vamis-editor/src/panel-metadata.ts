@@ -10,6 +10,11 @@ import {
   resolveEditorProperties,
 } from './property-contract'
 import {
+  CONTRACT_STYLE_REF_TYPE,
+  composeStyleContractPanel,
+  resolveEditorStyles,
+} from './style-contract'
+import {
   THEME_SIZE_OPTIONS,
   appearanceGroup,
   cssCodeField,
@@ -1269,11 +1274,9 @@ function buildButtonPanel(): SchemaObject[] {
       },
       { type: CONTRACT_PROPERTY_REF_TYPE, name: 'size', control: 'button-group-select', size: 'xs' },
     ]),
-    themeBaseGroup({
-      classname: 'className',
-      title: '基本样式',
-      states: ['default', 'hover', 'active'],
-      fieldOrder: ['font', 'background', 'border', 'padding-and-margin', 'radius'],
+    {
+      type: CONTRACT_STYLE_REF_TYPE,
+      className: 'className',
       extra: [
         {
           type: 'select',
@@ -1283,11 +1286,7 @@ function buildButtonPanel(): SchemaObject[] {
           placeholder: '图标尺寸',
         },
       ],
-    }),
-    singleCssGroup([
-      { label: '按钮基本样式', selector: '.vamis-button', isRoot: true },
-      { label: '按钮内容样式', selector: 'span' },
-    ]),
+    },
   ])
 }
 
@@ -1852,8 +1851,10 @@ export function buildPanelBody(
   type: string,
   options: {
     composeContractProperties?: boolean
+    composeContractStyles?: boolean
     translate?: TranslateFn
     exclude?: readonly string[]
+    excludeStyles?: readonly string[]
     schema?: SchemaObject
   } = {},
 ): SchemaObject[] | undefined {
@@ -1861,15 +1862,34 @@ export function buildPanelBody(
   const builder = Object.prototype.hasOwnProperty.call(PANEL_BUILDERS, key) ? PANEL_BUILDERS[key] : undefined
   if (!builder) return undefined
   const common = withCommonPropertyGroups(key, builder())
-  if (options.composeContractProperties === false) return common
-  const resolved = resolveEditorProperties({ type: key })
-  return composePropertyContractPanel(common, resolved.properties, {
-    type: key,
-    schema: options.schema,
-    translate: options.translate ?? makeTranslator(),
-    exclude: options.exclude,
-    enabled: resolved.source === 'contract' || resolved.source === 'host',
-  }).body
+  const composeProps = options.composeContractProperties !== false
+  const composeStyles = options.composeContractStyles ?? composeProps
+  if (!composeProps && !composeStyles) return common
+  let body = common
+  const translate = options.translate ?? makeTranslator()
+  if (composeProps) {
+    const resolved = resolveEditorProperties({ type: key })
+    body = composePropertyContractPanel(body, resolved.properties, {
+      type: key,
+      schema: options.schema,
+      translate,
+      exclude: options.exclude,
+      enabled: resolved.source === 'contract' || resolved.source === 'host',
+    }).body
+  }
+  if (composeStyles) {
+    const resolvedStyles = resolveEditorStyles({ type: key, schema: options.schema })
+    body = composeStyleContractPanel(body, resolvedStyles.styles, {
+      type: key,
+      schema: options.schema,
+      translate,
+      exclude: options.excludeStyles,
+      autoCollect: true,
+      enabled: resolvedStyles.source === 'contract' || resolvedStyles.source === 'host',
+      strict: false,
+    }).body
+  }
+  return body
 }
 
 function controlFor(node: SchemaObject): PropField['control'] | undefined {

@@ -14,6 +14,7 @@ ClassName 页定义**作者类名解析**：字符串/对象/模板，`resolveCl
 4. **前缀**：`m:` <768px、`pc:` ≥768px；状态 hover/active/focus/disabled/group-hover。
 5. **默认宽度**：容器/控件默认铺满，不教先写 `w-full`。
 6. **已接**：其余组件 `xxxClassName` 消费点已补（2026-12-23，差异与未适用项见 [验证规格](../../superpowers/specs/2026-12-23-style-palette-classname-verify.md)）；hover 全矩阵仍按组件推进。
+7. **区分作者 `className` 字段、`themeCss` 区域键与样式契约（CC §6.2）**：Schema 的 `className` / `bodyClassName` / `xxxClassName` 是字符串/对象/模板类名配置；`themeCss` 的键（如 `className` 区域、`background:<state>`）与 `wrapperCustomStyle` 的选择器对象走 CustomStyle 管道。组件样式契约 `ComponentStyleContract` 里的字段名 **`className` 指的是 `themeCss` 区域键（挂载点标识）**，不是 `schema.className` 的值；`states` 只列运行时真实消费的状态后缀（`default`/`hover`/`active`/`focused`/`disabled`），`capabilities` 声明可用样式能力组，`selectors` 对应 `wrapperCustomStyle` 目标。CSS 变量默认值与组件 token 归主题系统所有，契约只引用 token、不复制整套主题 CSS。编辑器外观契约面板验收看目标 DOM 的真实计算样式与状态，不能只看 Schema 多出 `themeCss` 键（CC-D9）。
 
 ## 2. 内容契约
 

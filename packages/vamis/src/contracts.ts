@@ -10,7 +10,7 @@ import type {
   ComponentContractLookup,
 } from './component-contract'
 
-export { ACTION_EVENT, ACTION_EVENTS, ACTION_PROPERTIES, ACTION_CONTRACT } from './renderers/Action.meta'
+export { ACTION_EVENT, ACTION_EVENTS, ACTION_PROPERTIES, ACTION_STYLES, ACTION_CONTRACT } from './renderers/Action.meta'
 export type { ActionEventContext, ActionEventMeta, ActionEventName } from './renderers/Action.meta'
 export { ACTION_EVENT_LOCALES, localizeActionEvents } from './renderers/Action.locale'
 export type {
@@ -35,6 +35,138 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: ACTION_CONTRACT, locales: ACTION_EVENT_LOCALES },
 ]
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isContractScalarValue(value: unknown): boolean {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'boolean' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  )
+}
+
+function interpolationParams(text: string): Set<string> {
+  const params = new Set<string>()
+  for (const match of text.matchAll(/(\\)?\{\{([^{}]+?)\}\}/g)) {
+    if (match[1]) continue
+    const token = match[2].trim()
+    if (token) params.add(token)
+  }
+  return params
+}
+
+function collectContractLocaleKeys(contract: ComponentContract): string[] {
+  const keys = new Set<string>()
+  const addKey = (value: unknown) => {
+    if (typeof value === 'string' && value.trim()) keys.add(value)
+  }
+  const visitDataSchema = (value: unknown) => {
+    if (Array.isArray(value)) {
+      value.forEach(visitDataSchema)
+      return
+    }
+    if (!isPlainRecord(value)) return
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'title') addKey(child)
+      visitDataSchema(child)
+    }
+  }
+
+  if (Array.isArray(contract?.properties)) {
+    for (const prop of contract.properties) {
+      if (!prop || typeof prop !== 'object') continue
+      addKey(prop.labelKey)
+      addKey(prop.descriptionKey)
+      if (Array.isArray(prop.options)) {
+        for (const option of prop.options) {
+          if (option && typeof option === 'object') addKey(option.labelKey)
+        }
+      }
+    }
+  }
+  if (Array.isArray(contract?.events)) {
+    for (const event of contract.events) {
+      if (!event || typeof event !== 'object') continue
+      addKey(event.eventLabel)
+      addKey(event.description)
+      addKey(event.strongDesc)
+      if (event.dataSchema !== undefined) visitDataSchema(event.dataSchema)
+    }
+  }
+  if (Array.isArray(contract?.styles)) {
+    for (const style of contract.styles) {
+      if (!style || typeof style !== 'object') continue
+      addKey(style.labelKey)
+      if (Array.isArray(style.selectors)) {
+        for (const sel of style.selectors) {
+          if (sel && typeof sel === 'object') addKey(sel.labelKey)
+        }
+      }
+    }
+  }
+  if (Array.isArray(contract?.actions)) {
+    for (const action of contract.actions) {
+      if (!action || typeof action !== 'object') continue
+      addKey(action.actionLabel)
+      addKey(action.description)
+    }
+  }
+  return [...keys]
+}
+
+export function validateComponentContractLocales(
+  contract: ComponentContract,
+  locales?: Record<string, LocaleConfig> | null,
+): ComponentContractDiagnostic[] {
+  const type = String(contract?.type || '')
+  const diagnostics: ComponentContractDiagnostic[] = []
+  const zh = locales?.['zh-CN']
+  const en = locales?.['en-US']
+  if (!isPlainRecord(zh)) {
+    diagnostics.push({ type, path: 'locales.zh-CN', reason: 'Component contract locales require a zh-CN string dictionary' })
+  }
+  if (!isPlainRecord(en)) {
+    diagnostics.push({ type, path: 'locales.en-US', reason: 'Component contract locales require an en-US string dictionary' })
+  }
+  if (!isPlainRecord(zh) || !isPlainRecord(en)) return diagnostics
+
+  const allKeys = [...new Set([...Object.keys(zh), ...Object.keys(en), ...collectContractLocaleKeys(contract)])]
+  for (const key of allKeys) {
+    const zhHas = Object.prototype.hasOwnProperty.call(zh, key)
+    const enHas = Object.prototype.hasOwnProperty.call(en, key)
+    if (!zhHas) {
+      diagnostics.push({ type, path: `locales.zh-CN.${key}`, reason: `Missing locale key "${key}" in zh-CN` })
+    }
+    if (!enHas) {
+      diagnostics.push({ type, path: `locales.en-US.${key}`, reason: `Missing locale key "${key}" in en-US` })
+    }
+    const zhValue = zh[key]
+    const enValue = en[key]
+    if (zhHas && (typeof zhValue !== 'string' || !zhValue.trim())) {
+      diagnostics.push({ type, path: `locales.zh-CN.${key}`, reason: `zh-CN locale value for "${key}" must be a non-empty string` })
+    }
+    if (enHas && (typeof enValue !== 'string' || !enValue.trim())) {
+      diagnostics.push({ type, path: `locales.en-US.${key}`, reason: `en-US locale value for "${key}" must be a non-empty string` })
+    }
+    if (zhHas && enHas && typeof zhValue === 'string' && typeof enValue === 'string') {
+      const zhParams = interpolationParams(zhValue)
+      const enParams = interpolationParams(enValue)
+      const sameParams = zhParams.size === enParams.size && [...zhParams].every((param) => enParams.has(param))
+      if (!sameParams) {
+        diagnostics.push({
+          type,
+          path: `locales.en-US.${key}`,
+          reason: `Locale interpolation parameter mismatch for "${key}" (zh-CN: ${[...zhParams].join(',') || 'none'}; en-US: ${[...enParams].join(',') || 'none'})`,
+        })
+      }
+    }
+  }
+  return diagnostics
+}
+
 export function createComponentContractQuery(
   entries: readonly ComponentContractEntry[] = DEFAULT_ENTRIES,
   rendererDefs: readonly { type: string; alias?: string | string[] }[] = RENDERER_DEFS,
@@ -42,7 +174,7 @@ export function createComponentContractQuery(
   getComponentContract: (type: string) => ComponentContractLookup
   getComponentContractLocales: (type: string) => ComponentContractLocaleLookup
 } {
-  const byKey = new Map<string, IndexedContract>()
+  const claimantsByKey = new Map<string, IndexedContract[]>()
   for (const entry of entries) {
     const indexed: IndexedContract = { contract: entry.contract, locales: entry.locales ?? {} }
     const canonical = String(entry.contract?.type || '').toLowerCase()
@@ -53,7 +185,26 @@ export function createComponentContractQuery(
         keys.add(alias.toLowerCase())
       }
     }
-    for (const key of keys) byKey.set(key, indexed)
+    for (const key of keys) {
+      const list = claimantsByKey.get(key) ?? []
+      list.push(indexed)
+      claimantsByKey.set(key, list)
+    }
+  }
+
+  const byKey = new Map<string, IndexedContract>()
+  const conflictReasonsByKey = new Map<string, string>()
+  for (const [key, claimants] of claimantsByKey) {
+    const canonicals = [...new Set(claimants.map((item) => String(item.contract?.type ?? '')))]
+    const distinctContracts = new Set(claimants.map((item) => item.contract))
+    if (canonicals.length > 1 || distinctContracts.size > 1) {
+      conflictReasonsByKey.set(
+        key,
+        `Conflicting component contract entries claim key "${key}" (canonical types: ${canonicals.join(', ') || 'unknown'})`,
+      )
+    } else {
+      byKey.set(key, claimants[0])
+    }
   }
 
   function validateContract(contract: ComponentContract, requestedType: string): ComponentContractDiagnostic[] {
@@ -151,6 +302,121 @@ export function createComponentContractQuery(
               reason: `Unsupported property edit mode "${String(item.edit)}"`,
             })
           }
+          if (item.defaultValue !== undefined && !isContractScalarValue(item.defaultValue)) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.defaultValue`,
+              reason: 'Property defaultValue must be a finite scalar (string, number, boolean or null)',
+            })
+          }
+          const options = item.options
+          if (options !== undefined) {
+            if (!Array.isArray(options)) {
+              diagnostics.push({ type: requestedType, path: `${base}.options`, reason: 'Property options must be an array' })
+            } else {
+              const seenValues = new Set<unknown>()
+              options.forEach((option, optionIndex) => {
+                const optBase = `${base}.options[${optionIndex}]`
+                if (!option || typeof option !== 'object') {
+                  diagnostics.push({ type: requestedType, path: optBase, reason: 'Property option must be an object' })
+                  return
+                }
+                if (typeof option.labelKey !== 'string' || !option.labelKey.trim()) {
+                  diagnostics.push({ type: requestedType, path: `${optBase}.labelKey`, reason: 'Property option requires a non-empty string labelKey' })
+                }
+                if (!isContractScalarValue(option.value)) {
+                  diagnostics.push({ type: requestedType, path: `${optBase}.value`, reason: 'Property option value must be a finite scalar (string, number, boolean or null)' })
+                  return
+                }
+                if (seenValues.has(option.value)) {
+                  diagnostics.push({ type: requestedType, path: `${optBase}.value`, reason: `Duplicate property option value "${String(option.value)}"` })
+                }
+                seenValues.add(option.value)
+              })
+            }
+          }
+        })
+      }
+    }
+
+    const styles = contract.styles
+    if (styles !== undefined) {
+      if (!Array.isArray(styles)) {
+        diagnostics.push({ type: requestedType, path: 'contract.styles', reason: 'contract.styles must be an array' })
+      } else {
+        const stateValues = new Set(['default', 'hover', 'active', 'focused', 'disabled'])
+        const capabilityValues = new Set(['font', 'background', 'border', 'radius', 'padding', 'margin', 'shadow'])
+        const checkEnumList = (value: unknown, allowed: Set<string>, path: string, label: string) => {
+          if (!Array.isArray(value)) {
+            diagnostics.push({ type: requestedType, path, reason: `${label} must be an array` })
+            return
+          }
+          const seen = new Set<string>()
+          value.forEach((entry, entryIndex) => {
+            if (typeof entry !== 'string' || !allowed.has(entry)) {
+              diagnostics.push({ type: requestedType, path: `${path}[${entryIndex}]`, reason: `Unsupported ${label} value "${String(entry)}"` })
+              return
+            }
+            if (seen.has(entry)) {
+              diagnostics.push({ type: requestedType, path: `${path}[${entryIndex}]`, reason: `Duplicate ${label} value "${entry}"` })
+            }
+            seen.add(entry)
+          })
+        }
+
+        const seenClassNames = new Set<string>()
+        styles.forEach((item, index) => {
+          const base = `contract.styles[${index}]`
+          if (!item || typeof item !== 'object') {
+            diagnostics.push({ type: requestedType, path: base, reason: 'Style contract item must be an object' })
+            return
+          }
+          if (typeof item.className !== 'string' || !item.className.trim()) {
+            diagnostics.push({ type: requestedType, path: `${base}.className`, reason: 'Style contract requires a non-empty string className' })
+          } else {
+            if (seenClassNames.has(item.className)) {
+              diagnostics.push({ type: requestedType, path: `${base}.className`, reason: `Duplicate style className "${item.className}" in contract.styles` })
+            }
+            seenClassNames.add(item.className)
+          }
+          if (typeof item.labelKey !== 'string' || !item.labelKey.trim()) {
+            diagnostics.push({ type: requestedType, path: `${base}.labelKey`, reason: 'Style contract requires a non-empty string labelKey' })
+          }
+          if (item.states !== undefined) {
+            checkEnumList(item.states, stateValues, `${base}.states`, 'style state')
+          }
+          if (item.capabilities !== undefined) {
+            checkEnumList(item.capabilities, capabilityValues, `${base}.capabilities`, 'style capability')
+          }
+          const selectors = item.selectors
+          if (selectors !== undefined) {
+            if (!Array.isArray(selectors)) {
+              diagnostics.push({ type: requestedType, path: `${base}.selectors`, reason: 'Style selectors must be an array' })
+            } else {
+              const seenSelectors = new Set<string>()
+              selectors.forEach((sel, selIndex) => {
+                const selBase = `${base}.selectors[${selIndex}]`
+                if (!sel || typeof sel !== 'object') {
+                  diagnostics.push({ type: requestedType, path: selBase, reason: 'Style selector item must be an object' })
+                  return
+                }
+                if (typeof sel.labelKey !== 'string' || !sel.labelKey.trim()) {
+                  diagnostics.push({ type: requestedType, path: `${selBase}.labelKey`, reason: 'Style selector requires a non-empty string labelKey' })
+                }
+                if (typeof sel.selector !== 'string' || !sel.selector.trim()) {
+                  diagnostics.push({ type: requestedType, path: `${selBase}.selector`, reason: 'Style selector requires a non-empty string selector' })
+                } else {
+                  if (seenSelectors.has(sel.selector)) {
+                    diagnostics.push({ type: requestedType, path: `${selBase}.selector`, reason: `Duplicate selector "${sel.selector}" in style selectors` })
+                  }
+                  seenSelectors.add(sel.selector)
+                }
+                if (sel.isRoot !== undefined && typeof sel.isRoot !== 'boolean') {
+                  diagnostics.push({ type: requestedType, path: `${selBase}.isRoot`, reason: 'Style selector isRoot must be a boolean when present' })
+                }
+              })
+            }
+          }
         })
       }
     }
@@ -159,7 +425,16 @@ export function createComponentContractQuery(
 
   function getComponentContract(type: string): ComponentContractLookup {
     const requestedType = String(type ?? '')
-    const indexed = byKey.get(requestedType.toLowerCase())
+    const lookupKey = requestedType.toLowerCase()
+    const conflictReason = conflictReasonsByKey.get(lookupKey)
+    if (conflictReason) {
+      return {
+        status: 'unsupported',
+        requestedType,
+        diagnostics: [{ type: requestedType, path: `contract.index.${lookupKey}`, reason: conflictReason }],
+      }
+    }
+    const indexed = byKey.get(lookupKey)
     if (!indexed) return { status: 'absent', requestedType }
     const diagnostics = validateContract(indexed.contract, requestedType)
     if (diagnostics.length) {

@@ -53,7 +53,8 @@ IR / YAML / JSON ────────────┘
 
 - npm / CDN 未发布，正文明确按 workspace 与本地构建产物使用。
 - Node/pnpm/浏览器前提、SDK 样式和 chunks 路径、FAQ 排查树均已补齐。
-- `updateProps` 当前只合并 data；locale / context 不冒称已应用。
+- `updateProps` 已支持 `data`、`locale` 与 `direction`（`packages/vamis-sdk/src/embed.ts`：分别合并 `data`、更新 `state.locale` / `state.direction`，不重挂 Vue app），`updateSchema(schema, { locale })` 也可同步切语言（旧结论「只合并 data、不应用 locale」已过时）；其他 EmbedProps 字段不要冒称已被 `updateProps` 热更新。
+- **交付物独立运行边界（AI §1 / Pro §1、§7）**：无论是手写、编辑器搭建、AI 生成还是 Pro 模板产出的普通 Schema / `app.pages`，运行端只依赖 `VamisRoot` 或 `vamis.embed`；移除模型配置、AI 生成服务与生成期模块（含私有 `@maxid-open/vamis-pro`）后仍须可运行。当前尚未发布 npm/CDN 的包不作安装承诺；Pro 公开分发前须先通过 Pro-04 的独立目录安装验收（预编译 ESM/类型/CSS、消费者免 Tailwind 扫描、仅 SDK+`sdk.css` 挂载）。
 
 ## 5. 验收清单（已核对）
 

@@ -1,4 +1,4 @@
-import type { ComponentContract, ComponentPropertyContract } from '../component-contract'
+import type { ComponentContract, ComponentPropertyContract, ComponentStyleContract } from '../component-contract'
 
 export const ACTION_EVENT = {
   click: 'click',
@@ -113,9 +113,23 @@ export const ACTION_PROPERTIES: readonly ComponentPropertyContract[] = [
   },
 ]
 
+export const ACTION_STYLES: readonly ComponentStyleContract[] = [
+  {
+    className: 'className',
+    labelKey: 'Action.style.className',
+    states: ['default', 'hover', 'active'],
+    capabilities: ['font', 'background', 'border', 'padding', 'margin', 'radius'],
+    selectors: [
+      { labelKey: 'Action.style.className.selector.root', selector: '.vamis-button', isRoot: true },
+      { labelKey: 'Action.style.className.selector.content', selector: 'span' },
+    ],
+  },
+]
+
 export const ACTION_CONTRACT: ComponentContract = {
   protocol: 1,
   type: 'action',
   properties: ACTION_PROPERTIES,
+  styles: ACTION_STYLES,
   events: ACTION_EVENTS,
 }

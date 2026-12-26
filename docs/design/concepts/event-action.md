@@ -14,7 +14,10 @@
 4. **异步**：请求/弹窗/等待必须 await；不能 fire-and-forget。
 5. **上下文**：事件 data + 当前域 + 响应；`__rendererData` 只补当前 name。
 6. **控制流**：条件/循环/并行/排他要有明确终止。
-7. **安全**：自定义 JS 只在受控事件动作；模板 raw 不在此列。
+7. **安全**：自定义 JS 只在受控事件动作（受 `env.trusted` 门控）；模板 raw 不在此列。AI/Pro 生成的不可信候选禁用 trusted 脚本模式、任意 JS 与原始 HTML（AI §6.1）。
+8. **事件与专有动作能力真源（CC §3/§6.3、AI §3）**：已迁移组件的 `eventName`、标签键与 `dataSchema`（事件上下文结构）来自组件旁契约（如 `ACTION_CONTRACT.events`），专有动作契约（`ComponentActionContract`）只声明组件专有动作，全局通用动作继续由动作系统/动作注册表提供（组件专有动作空列表不能隐藏通用动作）。编辑器事件菜单、YAML/JSON 补全（`schema-completions.ts`）、校验器与 AI 工具查询应从**同一契约解析结果**派生，宿主显式 `[]` 表示不接管/不提供该类能力、不被通用回退重新填充（CC §7.1、AI §3）。现状只有 Button/Action 事件完成契约迁移；其他组件仍分散在 editor `event-actions.ts` 与 core `schema-type-catalogs.ts`（典型漂移：补全目录给 `crud` 写 `quickEditSuccess`，而 `CRUD.vue` 只派发 `quickSaveItemSucc`/`quickSaveSucc` 等，见 [CRUD 设计](../component/display/crud.md) §3.3）。
+9. **事件名与键不翻译、`dataSchema` 语义（CC-D5、§8）**：`eventName`、`actionType`、`onEvent` 键、`dataSchema` 字段名不随语言改变；`eventLabel`/`description`/`dataSchema` 标题用翻译键在展示副本上本地化，旧宿主字符串配置保持兼容。契约声明了事件也不自动给组件面板添加事件页（面板显式放 `event-editor` 才显示）。
+10. **权限与预览副作用边界（AI §1.2/§6.1、Pro §5）**：`preventDefault`、`confirmText`/`confirm`、按钮显隐/`disabledOn` 与宿主 `env` 检查都只是交互控制，**不等于授权**；`env.trusted` 或组件显隐单独也都不是完整隔离机制。真实写操作须由授权用户在受控环境确认并由服务端重新鉴权；未绑定操作不能生成可点击的假接口或假成功通知。AI 生成/预览在独立模拟环境挂载并回放场景时，宿主执行边界拦截未批准的 HTTP/WebSocket/外部导航/下载请求（直接拒绝、不回落真实网络），回放中**渲染占位、错误目标、重复写请求均判失败**，没有异常日志不代表流程正确。
 
 ## 2. 内容契约
 
@@ -32,8 +35,10 @@
 
 ## 4. 缺口
 
-- 动作日志/诊断与调试文档的可视化面板未接。
+- ~~动作日志/诊断与调试文档的可视化面板未接~~（已过时）：D8 诊断、`env.onDiagnostic`、动作开始/结束日志与右侧可视化 Debug 面板均已接（见 [调试设计](../extend/debug.md) 与 `debug-panel-ui.test.ts`）。
 - 并行/排他/循环的失败恢复策略未统一。
+- **事件/动作契约覆盖缺口（CC-06/CC-07，CC §13）**：除 Button/Action 事件外，其余组件事件仍是 editor 手写中文清单，`input-text`/`form`/`page`/`crud` 与补全目录（`TYPE_CATALOGS`）存在漂移（如 `crud` 的 `quickEditSuccess`）；组件专有 `actions` 尚未按 `ComponentActionContract` 迁入组件契约；事件 `dataSchema` 虽已可本地化，但事件配置 UI 尚未消费它做变量提示。
+- **AI 动作/事件语义校验与隔离回放未实现（AI §6，AI-02/04 提案）**：`validateApplication`、作者态 JSON Pointer + 稳定错误码（`UNKNOWN_EVENT`、`MISSING_API` 等）诊断、`suggestions` 计算与隔离 Mock 回放（收集脱敏 `env.onDiagnostic`、请求记录与 UI 断言）均未实现；运行时事后 `env.onDiagnostic` 不等于生成前静态校验通过。
 
 ## 5. 验收清单（文档核对：3 / 12）
 
@@ -45,3 +50,12 @@
 - [ ] 广播/JS 边界示例可运行
 - [ ] 与 Action/API 互链
 - [ ] 深色/移动可读
+
+### 契约事件与 AI 动作门禁验收（CC-06 / AI-01/02，区分现状与待实现）
+
+- [x] Button/Action `click`/`mouseenter`/`mouseleave` 事件名与 `onEvent` 键来自组件契约且中英文切换不变，真实按钮交互触发一次并携带契约声明的 `context`（CC-02/03 切片证据见 CC §13、`plugin-events.test.ts` / SDK `button-events-contract-ui.test.ts`）
+- [ ] 组件专有 `actions` 契约迁移（CC-07 范围）：专有动作与全局通用动作在面板分组与回写结构上保持分离，宿主 `events: []` 不影响专有/通用 `actions`；`dataSchema` 字段与真实事件 payload 键一致，并在事件参数配置中提供受上下文约束的变量提示（不只用于下拉文案）。
+- [ ] AI 动作/事件静态与运行时验收（AI §6/§9.1）：
+  - 结构/语义：声明 `actionType: 'ajax'` 但无已绑定接口时返回 `MISSING_API`；引用目标组件/动作不存在、动作参数类型或事件 payload 字段与 `dataSchema` 不符时给 `error` 级诊断（稳定 `code`、作者态 JSON Pointer `file`+`path`、`component`、`message`），工具只按 `code` 分支、不解析翻译后的 `message`；`suggestions` 仅作候选提示，不自动改写 `onEvent`。
+  - 权限与确认：`visibleOn` 为真或按钮可见不代表有权限；无 `order.approve` 权限策略下生成器不提供审核入口或返回权限错误；有权限时取消确认发 0 次写请求，确认只发一次目标请求且动作串行顺序不被并发重复点击打乱。
+  - 隔离回放：使用固定 Mock 回放成功、失败、空列表、慢响应夹具，断言 UI 结果与请求记录，而不只断言无异常日志；回放期间把写操作伪装成「成功」toast 但无后端响应、重复发写请求、渲染出占位页或将目标写错组件，均判场景失败。

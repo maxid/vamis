@@ -57,6 +57,23 @@ export {
   CONTRACT_PROPERTY_READONLY_TYPE,
   EditorOpenNodeSourceKey,
 } from './contract-readonly'
+export {
+  CONTRACT_STYLE_REF_TYPE,
+  CUSTOM_STYLE_GROUP_LABEL_KEY,
+  cloneStyleContract,
+  composeStyleContractPanel,
+  hasContractStyleReferences,
+  localizeStyleContractPanel,
+  registerStyleContractLocales,
+  resolveEditorStyles,
+} from './style-contract'
+export type {
+  ComposeStyleContractPanelOptions,
+  ComposedStylePanel,
+  HostStyleSource,
+  ResolveEditorStylesOptions,
+  ResolvedEditorStyles,
+} from './style-contract'
 export type {
   ContractPropertyOption,
   ComposePropertyContractPanelOptions,

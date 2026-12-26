@@ -144,6 +144,7 @@ export function propertyOptionsForContract(
 
 function isContractValueRepresentable(prop: ComponentPropertyContract, value: unknown): boolean {
   if (value === undefined) return true
+  if (prop.valueType === 'number') return typeof value === 'number' && Number.isFinite(value)
   if (value === false && Array.isArray(prop.accepts) && prop.accepts.includes(false)) return true
   if (prop.valueType === 'boolean') return typeof value === 'boolean'
   if (prop.valueType === 'string') return typeof value === 'string'
@@ -191,6 +192,19 @@ export function propertyControlForContract(
     if (prop.accepts?.includes(false)) {
       node.pipeIn = (value: unknown) => (value === false ? '' : value)
     }
+    return node
+  }
+  if (prop.valueType === 'number') {
+    const node: SchemaObject = {
+      type: 'input-number',
+      name: prop.name,
+      label: translate(prop.labelKey),
+      clearValueOnEmpty: true,
+      precision: 10,
+      __editorLabelKey: prop.labelKey,
+      __editorContractField: prop.name,
+    }
+    if (prop.defaultValue !== undefined) node.value = prop.defaultValue
     return node
   }
   return null
