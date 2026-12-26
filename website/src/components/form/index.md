@@ -1893,6 +1893,44 @@ body:
             componentId: form
 ```
 
+## 滑块行为验证（slider-verify）
+
+`slider-verify` 是一个通用的滑块行为验证值表单项（Vamis 扩展，`type: "slider-verify"`）。它只负责拉取挑战、接收滑动偏移并请求验证接口，验证通过后把约定字段提取出的票据值当作普通表单项的 `value` 写进表单（支持 `name`、`label`、`required`、`disabled`），**不绑定任何特定后端字段名或第三方厂商脚本**。
+
+```json
+{
+  "type": "form",
+  "api": "/your/form/save",
+  "body": [
+    {
+      "type": "slider-verify",
+      "name": "captchaProof",
+      "label": "滑动验证",
+      "required": true,
+      "challengeApi": "/your/challenge/init",
+      "verifyApi": {
+        "url": "/your/challenge/check",
+        "method": "post"
+      },
+      "valueField": "ticket",
+      "challengeParamMapping": {
+        "challengeId": "${challengeId}",
+        "x": "${offsetX}"
+      }
+    }
+  ]
+}
+```
+
+**配置与交互规则**
+
+- `challengeApi`：拉取挑战的接口（走统一请求管线 `requestApi`，默认 `get`）；返回的业务 `data` 可用于 `challengeParamMapping` 模板取值（也可通过 `${challenge.xxx}` 引用整个挑战对象）。
+- `verifyApi`：验证接口（默认 `post`）。`challengeParamMapping` 把挑战字段和当前滑块偏移 `offsetX` 映射成提交参数（例如上面映射后提交 `{ challengeId: '后端返回的ID', x: 当前偏移 }`）；未配 `challengeParamMapping` 时默认提交 `{ offsetX }`。若同时写了 `verifyApi.data`，会与映射结果合并。
+- `valueField`：从验证成功响应的业务 `data` 里按点路径取哪个字段作为表单项 `value`（如 `"ticket"` 或 `"result.token"`）。**未配置时**：只有当响应 `data` 本身是字符串时才取整串；若 `data` 是对象，组件不会瞎猜字段名，会发出配置诊断并视为验证未通过。
+- `resetOnFail`：默认 `true`，验证未通过时自动清空已写入的值、偏移归零并重新拉取新挑战；设为 `false` 则失败后不自动重拉挑战，保留失败提示供用户重试。
+- 操作与无障碍：聚焦滑块手柄后按 `←` / `→`（或 `↑` / `↓`）移动偏移（步长 `step` 默认 4 像素），`Home` / `End` 跳到起点或终点，按 `Enter` 提交验证；也可直接点击旁边的「验证」按钮，或鼠标拖动手柄松手提交。状态栏始终有可读文字提示（`role="status"`），不只靠颜色区分通过/失败。
+- 重置与第三方验证组件：支持通用 `reload` 动作（`{ "actionType": "reload", "target": "组件id或name" }`），会清空当前票据值并重新拉取挑战。需要接入第三方滑动/行为验证服务商 SDK 时，推荐由宿主把厂商 SDK 封装成自定义表单值组件后用 `registerRenderer` 注册，本组件本身不加载任何厂商外部脚本。
+
 ## 和 Amis 文档的差异
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。

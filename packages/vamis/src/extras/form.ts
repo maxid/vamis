@@ -3,6 +3,7 @@ import Picker from '../renderers/form/Picker.vue'
 import InputTag from '../renderers/form/InputTag.vue'
 import InputColor from '../renderers/form/InputColor.vue'
 import InputRange from '../renderers/form/InputRange.vue'
+import SliderVerify from '../renderers/form/SliderVerify.vue'
 import FieldSet from '../renderers/form/FieldSet.vue'
 import Group from '../renderers/form/Group.vue'
 import InputGroup from '../renderers/form/InputGroup.vue'
@@ -18,6 +19,7 @@ registerRenderer({ type: 'picker', component: Picker, isFormItem: true })
 registerRenderer({ type: 'input-tag', component: InputTag, isFormItem: true })
 registerRenderer({ type: 'input-color', component: InputColor, isFormItem: true })
 registerRenderer({ type: 'input-range', component: InputRange, isFormItem: true })
+registerRenderer({ type: 'slider-verify', component: SliderVerify, isFormItem: true })
 registerRenderer({ type: 'fieldset', alias: ['fieldSet'], component: FieldSet, isFormItem: true })
 registerRenderer({ type: 'group', component: Group })
 registerRenderer({ type: 'input-group', component: InputGroup, isFormItem: true })

@@ -147,6 +147,7 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
   'chart-radios': doc('ChartRadios 图表单选', '数据输入', '图表点选形态的单选。'),
   'input-rating': doc('InputRating 评分', '数据输入', '星级评分。'),
   'input-range': doc('InputRange 滑块', '数据输入', '数值滑块。'),
+  'slider-verify': doc('滑块行为验证', '数据输入', '通用滑块行为验证值表单项：拉取挑战并提交偏移验证后，按 valueField 提取票据值写入表单，不绑定厂商脚本或固定业务字段。'),
   'input-repeat': doc('InputRepeat 重复频率', '数据输入', '选择重复周期。'),
   'input-rich-text': doc('InputRichText 富文本', '数据输入', '富文本编辑。'),
   select: doc('Select 下拉框', '数据输入', '下拉选择。menuTpl / 分组 / overlay / maxTagCount / searchable；table/tree/chained 未接。'),

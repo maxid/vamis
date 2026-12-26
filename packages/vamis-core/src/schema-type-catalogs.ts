@@ -539,6 +539,27 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     api: '远程拉 pages，尚未接入。',
     collapsibleSidebar: '可选外壳增强（Vamis 扩展）：开启桌面侧栏折叠与窄屏抽屉导航，默认 false 保持原 App DOM 与布局。',
   }, { slots: ['pages', 'header', 'footer'], actions: { reload: '刷新。尚未接入。', setValue: '更新数据。尚未接入。' } }),
+  'slider-verify': fields(
+    '滑块行为验证',
+    {
+      name: '表单项字段名；验证通过后提取出的 value 写入该字段。',
+      label: '表单项标签。',
+      required: '是否必填（未验证通过拿到票据值时按必填拦截提交）。',
+      disabled: '禁用拖拽、键盘移动与验证提交。',
+      challengeApi: '拉取验证挑战素材的接口（统一走 requestApi，默认 get）。',
+      verifyApi: '提交滑动偏移量等验证参数做校验的接口（统一走 requestApi，默认 post）。',
+      valueField: '从 verifyApi 成功响应业务 data 中提取 value 的点路径（如 ticket）；未填时仅 data 为字符串才取整串，否则报配置诊断不瞎猜。',
+      challengeParamMapping: '映射为 verifyApi 提交参数的对象模板（经 dataMapping 读取挑战字段与当前偏移 offsetX，如 { challengeId: "${challengeId}", x: "${offsetX}" }）。',
+      resetOnFail: '验证不通过时是否自动重新拉取新挑战并重置偏移量，默认 true。',
+      step: '键盘方向键每次移动的像素步长，默认 4。',
+      maxOffset: '滑块可移动的最大偏移像素，默认 240。',
+    },
+    {
+      formItem: true,
+      events: { change: '值变化（验证通过写入票据或重置清空时触发）。' },
+      actions: { reload: '清空当前验证值、偏移归零并重新拉取新挑战（scoped reload）。' },
+    },
+  ),
   service: fields('Service', {
     api: '拉数接口。url 不含 $ 时通常只在挂载拉一次。',
     schemaApi: '拉子 schema；返回 data 当 widget 树渲染。支持 jsonp: / js:（js: 需 env.trusted）。',

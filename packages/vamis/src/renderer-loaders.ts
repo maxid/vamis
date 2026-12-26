@@ -88,6 +88,7 @@ export const RENDERER_LOADERS: Record<string, RendererLoader> = {
   'form/Radio.vue': () => import('./renderers/form/Radio.vue'),
   'form/Radios.vue': () => import('./renderers/form/Radios.vue'),
   'form/Select.vue': () => import('./renderers/form/Select.vue'),
+  'form/SliderVerify.vue': () => import('./renderers/form/SliderVerify.vue'),
   'form/Static.vue': () => import('./renderers/form/Static.vue'),
   'form/Switch.vue': () => import('./renderers/form/Switch.vue'),
   'form/TabsTransfer.vue': () => import('./renderers/form/TabsTransfer.vue'),

@@ -81,6 +81,7 @@ export const RENDERER_DEFS: readonly RendererDef[] = [
   { type: 'input-tag', file: 'form/InputTag.vue', isFormItem: true },
   { type: 'input-color', file: 'form/InputColor.vue', isFormItem: true },
   { type: 'input-range', file: 'form/InputRange.vue', isFormItem: true },
+  { type: 'slider-verify', file: 'form/SliderVerify.vue', isFormItem: true },
   { type: 'fieldset', file: 'form/FieldSet.vue', alias: ['fieldSet'], isFormItem: true },
   { type: 'group', file: 'form/Group.vue' },
   { type: 'input-group', file: 'form/InputGroup.vue', isFormItem: true },

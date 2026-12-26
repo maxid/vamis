@@ -86,6 +86,19 @@ FormItem 是**表单项外壳契约**：label/description/required/校验/静态
 
 FormItem 改动必须跑全表单对照；不要为单控件加特例。
 
+## 扩展值表单项契约：`slider-verify`（滑块行为验证，已落地）
+
+- **定位与注册**：`type: 'slider-verify'`，`isFormItem: true`，中文标题「滑块行为验证」（`SCHEMA_TYPE_DOCS` 与 `TYPE_CATALOGS['slider-verify']` 已登记，懒加载/全量注册双通道可用；`extras/form.ts` 注册并经 `pnpm registry:gen` 同步 `renderer-defs.ts`/`renderer-loaders.ts`）。它只是一个**存储验证票据值的普通表单项**，与登录/密码/任何后端协议无关。
+- **请求与值契约**（全部 HTTP 走 `requestApi(env)`，绝不裸网络请求）：
+  - `challengeApi`（默认 `get`，`autoAppend: false`）拉取挑战素材，业务 `data` 保存在组件内供参数映射引用；请求失败/非 `ok` 在状态区显示文本。
+  - `verifyApi`（默认 `post`，`autoAppend: false`）提交验证。提交参数 `data` 由「作者在 `verifyApi.data` 声明的映射」与「`challengeParamMapping` 结果」合并（`challengeParamMapping` 经 core 纯函数 `buildSliderChallengeMapping` 求值：映射域合并公开数据域副本、`challengeApi` 业务 `data` 顶层字段、`challenge` 整体引用及当前偏移 `offsetX`；未声明 mapping 时默认 `{ offsetX }`）。
+  - 验证成功（`result.ok && !result.skipped`）后按 `valueField` 点路径从业务 `result.data` 提取值（纯函数 `extractSliderVerifyValue`）；取到非空值后经 `useFieldValue().setValue(name, value)`（不传延迟 reason，立即落 Form store）写入表单，`required` 校验、`validate` 与提交 `api.data` 映射均按普通表单项工作。未声明 `valueField` 时：仅当业务 `data` 为非空字符串才取整串；否则**不猜测字段**，发 `type: 'renderer'` 配置诊断（`reportDiagnostic`）并按验证未通过处理。声明了 `valueField` 但取不到非空值同样发 `renderer` 诊断并按失败处理。
+- **失败、`resetOnFail` 与代次防串扰**：业务失败（`!result.ok`）、请求异常或值提取失败均清空表单值、写非空文本失败原因，并按 `resetOnFail !== false`（默认 `true`）重置偏移为 `0` 并重新拉取挑战（`resetOnFail: false` 时不自动重拉挑战，保留当前失败状态供重试）。挑战刷新在失败后保留失败提示文本不立即被「待验证」冲掉；组件维护独立的 `verifySeq` / `challengeSeq` 代次与卸载 `disposed` 标志，**迟到旧响应（含 `skipped`）不会覆盖重置后的新状态**。
+- **scoped `reload` 与表单项 API**：注册 `scopedApi`（`name`/`id` 同时匹配 `getComponentByName`/`getComponentById`），实现 `reload(extra)`（清空当前值、偏移归零、作废在途验证并重新拉取挑战）、`getData`/`setData`/`doAction`。通用动作 `{ actionType: 'reload', target: '<id或name>' }` 经 `scoped.reload` 直接触发。
+- **键盘可达、禁用与非纯颜色状态**：手柄 `role="slider"`、`tabindex`（硬禁用时 `-1`）、`aria-label`/`aria-valuemin`/`aria-valuemax`/`aria-valuenow`/`aria-disabled` 齐全；方向键左右（上下同向）按 `step`（默认 `4` 像素）移动，`Home`/`End` 跳首尾，`Enter` 提交验证；另提供显式「验证」按钮，鼠标拖拽松手也提交验证（规则明确）。`locked`（`disabled`/`readOnly`/静态态/`success`/`verifying`）时禁用手势与键盘并给 `aria-disabled`。状态区固定 `role="status"` + `aria-live="polite"` 文本（待验证/挑战加载中/验证中/验证通过/具体失败或配置原因）与 `data-status` 属性，**不只靠颜色表达成功失败**。
+- **皮肤与第三方边界**：组件无 `<style>` 块，默认皮肤集中在 `packages/vamis-ui/src/styles.css` 的 `.vamis-slider-verify*` 规则（全部 `var(--token)` 颜色、字号取 `--fontSizeBase`、无硬编码 hex、不生成图标 SVG 文件），过 `style-system.test.ts` 与 `package-boundary.test.ts`。**厂商第三方 SDK（行为验证服务商脚本等）不在 Vamis 包内内置**：宿主需自行封装符合 `value` + `change` 契约的小型组件并经 `registerRenderer({ type: '...', component, isFormItem: true })` 注册接入。
+- **证据**：core `slider-verify-utils.test.ts`（纯函数与目录/皮肤守护 4 项）与 SDK `slider-verify-ui.test.ts`（6 项真实 Form 挂载：键盘+Enter 提取 `valueField` 并过 `required`/提交映射、`valueField` 缺省字符串/非字符串分流与配置诊断、`resetOnFail` 开/关对比、按钮 reload 动作与 `getComponentById().reload`、迟到旧验证响应代次丢弃、`disabled` 键盘拦截与 ARIA 属性）。
+
 ---
 
 返回 [组件设计索引](../README.md)
