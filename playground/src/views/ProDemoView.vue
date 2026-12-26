@@ -125,7 +125,7 @@ function attachRoleToApi(api: ApiObject): ApiObject {
 const captureLoginInterceptor = (payload: unknown, _response: unknown, api: ApiObject) => {
   const url = String(api.url || '')
   if (
-    (url.includes('/api/pro-mock/auth/login') || url.includes('/api/pro-mock/auth/sms-login')) &&
+    (url.includes('/api/pro-mock/auth/login') || url.includes('/api/pro-mock/auth/sms-login') || url.includes('/api/pro-mock/auth/2fa/login')) &&
     payload &&
     typeof payload === 'object'
   ) {

@@ -136,5 +136,21 @@ export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null
     return { status: 4201, msg: '滑动距离不足，请向右拖动后再试' }
   }
 
+  if (sub === '/auth/2fa/login') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    pushAuthLog(input, role)
+    const username = String(input.body.username || '').trim()
+    const otpCode = String(input.body.otpCode || '').trim()
+    if (!username || otpCode !== '888888') {
+      return { status: 4006, msg: '动态口令错误（演示动态口令为 888888）' }
+    }
+    const loginRole: 'admin' | 'viewer' = username === 'viewer' ? 'viewer' : 'admin'
+    return okJson({
+      token: `pro-demo-2fa-token-${loginRole}`,
+      role: loginRole,
+      name: loginRole === 'admin' ? '系统管理员' : '访客用户',
+    })
+  }
+
   return null
 }

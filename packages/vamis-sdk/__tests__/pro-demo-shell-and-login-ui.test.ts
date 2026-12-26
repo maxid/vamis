@@ -252,6 +252,33 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toContain('sso=enterprise'), { timeout: 5000 })
     expect(router.currentRoute.value.path).toBe('/pro/demo/login')
   })
+
+  it('2FA 两步验证登录演示区：第一步填账号切步，错误动态口令拦截，viewer + 888888 登录进后台且无管理报表菜单', { timeout: 25000 }, async () => {
+    const { host, router } = await mountShellAt('/pro/demo/login')
+    const box = () => host.querySelector('.pro-demo-login-2fa') as HTMLElement
+    await vi.waitFor(() => expect(box()?.querySelector('input[name="account"]')).toBeTruthy(), { timeout: 10000 })
+
+    await typeInput(box().querySelector('input[name="account"]')!, 'viewer')
+    btnByText(box(), '下一步：输入动态口令')!.click()
+    await vi.waitFor(() => expect(box().querySelector('input[name="otpInput"]')).toBeTruthy(), { timeout: 5000 })
+
+    // 错误口令先拦截
+    await typeInput(box().querySelector('input[name="otpInput"]')!, '111111')
+    btnByText(box(), '验证并登录')!.click()
+    await flushUi(8)
+    expect(sessionStorage.getItem(SESSION_KEY)).toBeNull()
+    expect(router.currentRoute.value.path).toBe('/pro/demo/login')
+
+    // 正确口令 888888 登录
+    await typeInput(box().querySelector('input[name="otpInput"]')!, '888888')
+    btnByText(box(), '验证并登录')!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/dashboard'), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__nav[data-app-path="/orders"]')).toBeTruthy(), { timeout: 10000 })
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '{}')
+    expect(saved.token).toBeTruthy()
+    expect(saved.role).toBe('viewer')
+    expect(host.querySelector('.vamis-app__nav[data-app-path="/reports"]')).toBeNull()
+  })
 })
 
 async function typeInput(input: HTMLInputElement, value: string) {

@@ -6,6 +6,7 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { buildOrderCenterPages } from '../examples/pro/order-center'
 import { createSocialSsoButtonFragment } from '../../../packages/vamis-pro/src/presets/profile-status'
+import { createMultiStepPanelTemplate } from '../../../packages/vamis-pro/src/presets/auth-multistep'
 import {
   createExceptionPageTemplate,
   createProfilePageTemplate,
@@ -106,6 +107,64 @@ function buildDemoLoginPageSchema(): SchemaObject {
             { label: '企业 SSO 登录', url: '/pro/demo/login?sso=enterprise' },
             { label: '统一身份入口', url: '/pro/demo/login?sso=passport' },
           ], { level: 'default' }),
+        ],
+      },
+      {
+        type: 'container',
+        className: 'pro-demo-login-2fa mt-3 border-t pt-3',
+        body: [
+          { type: 'tpl', tpl: '<p class="mb-2 text-xs font-medium text-muted-foreground">2FA 两步验证登录演示（账号填 admin 或 viewer，演示动态口令 888888）</p>' },
+          createMultiStepPanelTemplate({
+            stateField: 'tfaStep',
+            hostName: 'proDemoTfaHost',
+            initialStep: 'step1',
+            initialData: { tfaAccount: 'viewer' },
+            steps: [
+              {
+                value: 'step1',
+                panel: {
+                  type: 'form',
+                  wrapWithPanel: false,
+                  data: { account: 'viewer' },
+                  body: [
+                    { type: 'input-text', name: 'account', label: '企业账号', required: true },
+                    {
+                      type: 'button',
+                      label: '下一步：输入动态口令',
+                      actionType: 'setValue',
+                      target: 'proDemoTfaHost',
+                      args: { value: { tfaStep: 'step2', tfaAccount: '${account}' } },
+                    },
+                  ],
+                },
+              },
+              {
+                value: 'step2',
+                panel: {
+                  type: 'form',
+                  wrapWithPanel: false,
+                  api: {
+                    method: 'post',
+                    url: '/api/pro-mock/auth/2fa/login',
+                    dataType: 'json',
+                    data: { username: '${tfaAccount}', otpCode: '${otpInput}' },
+                  },
+                  body: [
+                    { type: 'hidden', name: 'tfaAccount' },
+                    { type: 'input-text', name: 'otpInput', label: '动态口令', required: true },
+                    {
+                      type: 'button',
+                      label: '上一步',
+                      actionType: 'setValue',
+                      target: 'proDemoTfaHost',
+                      args: { value: { tfaStep: 'step1' } },
+                    },
+                    { type: 'submit', label: '验证并登录', level: 'primary', primary: true },
+                  ],
+                },
+              },
+            ],
+          }),
         ],
       },
     )

@@ -70,7 +70,7 @@ const appSchema = createAdminApp('订单示例', [
 ### 3.1 登录页与登录/登出闭环（已落地主体）
 
 - **方式**：选用通用 `App` 的 `pages[].bare` 无壳页承载登录页（`url: /login`、`bare: true`、`visible: false`），宿主对应深链 `/pro/demo/login`——登录时 `App` 只渲染登录 Schema（左右分栏 `split` 外观：左侧品牌 LOGO/名称与数据看板视觉插画，右侧账户登录卡片），不渲染后台侧栏与顶栏。
-- **演示账号**：账号密码 `admin` / `demo-admin-pwd`（管理员，可看管理报表和审核订单）或 `viewer` / `demo-viewer-pwd`（访客，管理报表菜单隐藏且直达显示 403）；切到「短信登录」用手机号加验证码 `246810`（点「获取验证码」有 30 秒倒计时演示）。登录卡片下方另有滑块行为验证体验区（接 `/auth/slider/challenge` 与 `/auth/slider/verify`）与社交/SSO URL 跳转按钮片段。
+- **演示账号**：账号密码 `admin` / `demo-admin-pwd`（管理员，可看管理报表和审核订单）或 `viewer` / `demo-viewer-pwd`（访客，管理报表菜单隐藏且直达显示 403）；切到「短信登录」用手机号加验证码 `246810`（点「获取验证码」有 30 秒倒计时演示）。登录卡片下方另有：① **2FA 两步验证登录演示区**（第一步输入账号 `admin` 或 `viewer`，第二步输入演示动态口令 **`888888`** 完成两步登录，同样支持角色菜单投影）；② 滑块行为验证体验区（接 `/auth/slider/challenge` 与 `/auth/slider/verify`）；③ 社交/SSO URL 跳转按钮片段。
 - **闭环规则**：未登录访问 `/pro/demo/...` 后台页会自动跳转到 `/pro/demo/login` 并带上 `redirect` 参数；登录成功进入后台并跳回原 `redirect` 目标（默认 `/pro/demo/dashboard`）；演示会话仅存于浏览器 `sessionStorage`（只存 token、角色和昵称，绝不存密码），刷新不丢；点击右上角用户名 →「退出登录」清除会话并返回登录页。
 
 页面内独立的角色/故障注入控制条（`setEnvCacheIdentity` 缓存清理切换）、2FA 面板切换演示区与移动端抽屉焦点细节将在后续切片继续补齐。
