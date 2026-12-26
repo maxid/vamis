@@ -58,6 +58,10 @@ import IconMark from './IconMark.vue'
 import VamisOverlay from '../overlay/VamisOverlay.vue'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import { consumeSortableDrag, useSortableDrag } from './useSortable'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { TABS_RUNTIME_LOCALES } from './Tabs.locale'
+
+registerComponentRuntimeLocales(TABS_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
@@ -169,6 +173,10 @@ function titleOf(tab: (typeof tabs.value)[number]) {
   const raw = tabTitle(tab, scopeOf(tab))
   if (raw == null || raw === false) return ''
   return String(raw)
+}
+
+function defaultTabTitle(index: number): string {
+  return translateComponentRuntime(env, 'Tabs.defaultTabTitle', { data: { index }, fallback: 'Tab {{index}}' })
 }
 
 function writeValue(tab: (typeof tabs.value)[number] | undefined, index: number, key: string) {
@@ -299,7 +307,7 @@ const addable = computed(() => props.schema.addable === true)
 const editable = computed(() => props.schema.editable === true)
 const addBtnText = computed(() => tabsAddBtnText(props.schema))
 const collapseAt = computed(() => tabsCollapseOnExceed(props.schema))
-const collapseLabel = computed(() => tabsCollapseBtnLabel(props.schema))
+const collapseLabel = computed(() => tabsCollapseBtnLabel(props.schema, env.translate))
 const useAutoOverflow = computed(() => tabsUseAutoOverflow(props.schema))
 const overflowing = ref(false)
 const hiddenIndexes = ref<number[]>([])
@@ -428,7 +436,7 @@ const overflowTabs = computed(() => {
 
 function addTab() {
   edited = true
-  const next = { title: `Tab ${localTabs.value.length + 1}`, tab: '' } as (typeof localTabs.value)[number]
+  const next = { title: defaultTabTitle(localTabs.value.length + 1), tab: '' } as (typeof localTabs.value)[number]
   localTabs.value = [...localTabs.value, next]
   const key = keyOf(next, localTabs.value.length - 1)
   active.value = key
@@ -769,7 +777,7 @@ const rootClass = computed(() =>
               />
               <span class="vamis-tabs__text">
                 <SchemaRenderer v-if="item.tab.title && typeof item.tab.title === 'object'" :schema="item.tab.title" :extra-data="extraOf(item.tab)" />
-                <template v-else>{{ titleOf(item.tab) || `Tab ${item.i + 1}` }}</template>
+                <template v-else>{{ titleOf(item.tab) || defaultTabTitle(item.i + 1) }}</template>
               </span>
               <IconMark
                 v-if="iconOf(item.tab).kind !== 'empty' && tabIconPosition(item.tab) === 'right'"
@@ -894,7 +902,7 @@ const rootClass = computed(() =>
             tabPanelThemeClass(item.tab),
           ]"
           @click="onSelect(item.tab, item.i)"
-        >{{ titleOf(item.tab) || `Tab ${item.i + 1}` }}</li>
+        >{{ titleOf(item.tab) || defaultTabTitle(item.i + 1) }}</li>
       </ul>
     </VamisOverlay>
     <VamisTooltipLayer

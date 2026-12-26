@@ -13,12 +13,19 @@ import {
   paginationWrapperPosition,
   paginationWrapperSlice,
   useData,
+  useEnv,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import Pagination from '../Pagination.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { PAGINATION_WRAPPER_RUNTIME_LOCALES } from './PaginationWrapper.locale'
+
+registerComponentRuntimeLocales(PAGINATION_WRAPPER_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
+const env = useEnv()
+const emptyText = computed(() => translateComponentRuntime(env, 'PaginationWrapper.placeholder', { fallback: '请配置内容' }))
 const page = ref(1)
 const perPage = ref(paginationWrapperPerPage(props.schema))
 
@@ -66,7 +73,7 @@ function onPageChange(next: number, nextPerPage?: number) {
     <template v-if="body.length">
       <SchemaRenderer v-for="(node, i) in body" :key="i" :schema="node" :extra-data="extraData" />
     </template>
-    <span v-else>请配置内容</span>
+    <span v-else>{{ emptyText }}</span>
     <div v-if="position === 'bottom'" data-vamis-pagination-wrapper-pager>
       <Pagination :schema="pagerSchema" @page-change="onPageChange" />
     </div>

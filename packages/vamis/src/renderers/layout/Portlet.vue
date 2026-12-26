@@ -34,6 +34,10 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import IconMark from '../IconMark.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { PORTLET_RUNTIME_LOCALES } from './Portlet.locale'
+
+registerComponentRuntimeLocales(PORTLET_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
@@ -69,6 +73,10 @@ function extraOf(tab: (typeof tabs.value)[number]) {
 
 function keyOf(tab: (typeof tabs.value)[number], index: number) {
   return tabKey(tab, index, scopeOf(tab))
+}
+
+function defaultTabTitle(index: number): string {
+  return translateComponentRuntime(env, 'Portlet.defaultTabTitle', { data: { index }, fallback: 'Tab {{index}}' })
 }
 
 function titleOf(tab: (typeof tabs.value)[number]) {
@@ -205,7 +213,7 @@ async function onSelect(tab: (typeof tabs.value)[number], index: number) {
                     :schema="tab.title"
                     :extra-data="extraOf(tab)"
                   />
-                  <template v-else>{{ titleOf(tab) || `Tab ${i + 1}` }}</template>
+                  <template v-else>{{ titleOf(tab) || defaultTabTitle(i + 1) }}</template>
                 </span>
                 <IconMark
                   v-if="iconOf(tab).kind !== 'empty' && tabIconPosition(tab) === 'right'"

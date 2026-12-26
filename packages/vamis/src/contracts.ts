@@ -27,6 +27,18 @@ import { SWITCH_CONTAINER_CONTRACT } from './renderers/layout/SwitchContainer.me
 import { SWITCH_CONTAINER_LOCALES } from './renderers/layout/SwitchContainer.locale'
 import { PANEL_CONTRACT } from './renderers/Panel.meta'
 import { PANEL_LOCALES } from './renderers/Panel.locale'
+import { PAGINATION_WRAPPER_CONTRACT } from './renderers/layout/PaginationWrapper.meta'
+import { PAGINATION_WRAPPER_LOCALES } from './renderers/layout/PaginationWrapper.locale'
+import { PAGINATION_CONTRACT } from './renderers/Pagination.meta'
+import { PAGINATION_LOCALES } from './renderers/Pagination.locale'
+import { COLLAPSE_CONTRACT } from './renderers/Collapse.meta'
+import { COLLAPSE_LOCALES } from './renderers/Collapse.locale'
+import { COLLAPSE_GROUP_CONTRACT } from './renderers/CollapseGroup.meta'
+import { COLLAPSE_GROUP_LOCALES } from './renderers/CollapseGroup.locale'
+import { PORTLET_CONTRACT } from './renderers/layout/Portlet.meta'
+import { PORTLET_LOCALES } from './renderers/layout/Portlet.locale'
+import { TABS_CONTRACT } from './renderers/Tabs.meta'
+import { TABS_LOCALES } from './renderers/Tabs.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
   ComponentContract,
@@ -120,6 +132,31 @@ export { SWITCH_CONTAINER_LOCALES } from './renderers/layout/SwitchContainer.loc
 export { PANEL_CONTRACT, PANEL_EVENT, PANEL_PROPERTIES, PANEL_STYLES, PANEL_EVENTS, PANEL_NON_PROPERTY_FIELDS } from './renderers/Panel.meta'
 export type { PanelEventName, PanelNonPropertyFieldMeta } from './renderers/Panel.meta'
 export { PANEL_LOCALES } from './renderers/Panel.locale'
+export {
+  PAGINATION_WRAPPER_CONTRACT,
+  PAGINATION_WRAPPER_EVENT,
+  PAGINATION_WRAPPER_PROPERTIES,
+  PAGINATION_WRAPPER_STYLES,
+  PAGINATION_WRAPPER_EVENTS,
+  PAGINATION_WRAPPER_NON_PROPERTY_FIELDS,
+} from './renderers/layout/PaginationWrapper.meta'
+export type { PaginationWrapperEventName, PaginationWrapperNonPropertyFieldMeta } from './renderers/layout/PaginationWrapper.meta'
+export { PAGINATION_WRAPPER_LOCALES, PAGINATION_WRAPPER_RUNTIME_LOCALES } from './renderers/layout/PaginationWrapper.locale'
+export { PAGINATION_CONTRACT, PAGINATION_EVENT, PAGINATION_PROPERTIES, PAGINATION_STYLES, PAGINATION_EVENTS, PAGINATION_NON_PROPERTY_FIELDS } from './renderers/Pagination.meta'
+export type { PaginationEventName, PaginationNonPropertyFieldMeta } from './renderers/Pagination.meta'
+export { PAGINATION_LOCALES } from './renderers/Pagination.locale'
+export { COLLAPSE_CONTRACT, COLLAPSE_EVENT, COLLAPSE_PROPERTIES, COLLAPSE_STYLES, COLLAPSE_EVENTS, COLLAPSE_NON_PROPERTY_FIELDS } from './renderers/Collapse.meta'
+export type { CollapseEventName, CollapseNonPropertyFieldMeta } from './renderers/Collapse.meta'
+export { COLLAPSE_LOCALES } from './renderers/Collapse.locale'
+export { COLLAPSE_GROUP_CONTRACT, COLLAPSE_GROUP_EVENT, COLLAPSE_GROUP_PROPERTIES, COLLAPSE_GROUP_STYLES, COLLAPSE_GROUP_EVENTS, COLLAPSE_GROUP_NON_PROPERTY_FIELDS } from './renderers/CollapseGroup.meta'
+export type { CollapseGroupEventName, CollapseGroupNonPropertyFieldMeta } from './renderers/CollapseGroup.meta'
+export { COLLAPSE_GROUP_LOCALES } from './renderers/CollapseGroup.locale'
+export { PORTLET_CONTRACT, PORTLET_EVENT, PORTLET_PROPERTIES, PORTLET_STYLES, PORTLET_EVENTS, PORTLET_NON_PROPERTY_FIELDS } from './renderers/layout/Portlet.meta'
+export type { PortletEventName, PortletNonPropertyFieldMeta } from './renderers/layout/Portlet.meta'
+export { PORTLET_LOCALES, PORTLET_RUNTIME_LOCALES } from './renderers/layout/Portlet.locale'
+export { TABS_CONTRACT, TABS_EVENT, TABS_PROPERTIES, TABS_STYLES, TABS_EVENTS, TABS_NON_PROPERTY_FIELDS } from './renderers/Tabs.meta'
+export type { TabsEventName, TabsNonPropertyFieldMeta } from './renderers/Tabs.meta'
+export { TABS_LOCALES, TABS_RUNTIME_LOCALES } from './renderers/Tabs.locale'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -154,6 +191,12 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: WRAPPER_CONTRACT, locales: WRAPPER_LOCALES },
   { contract: SWITCH_CONTAINER_CONTRACT, locales: SWITCH_CONTAINER_LOCALES },
   { contract: PANEL_CONTRACT, locales: PANEL_LOCALES },
+  { contract: PAGINATION_WRAPPER_CONTRACT, locales: PAGINATION_WRAPPER_LOCALES },
+  { contract: PAGINATION_CONTRACT, locales: PAGINATION_LOCALES },
+  { contract: COLLAPSE_CONTRACT, locales: COLLAPSE_LOCALES },
+  { contract: COLLAPSE_GROUP_CONTRACT, locales: COLLAPSE_GROUP_LOCALES },
+  { contract: PORTLET_CONTRACT, locales: PORTLET_LOCALES },
+  { contract: TABS_CONTRACT, locales: TABS_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

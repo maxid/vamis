@@ -2,6 +2,7 @@
 
 import { filterTpl, isDisabled, isVisible, resolveValue } from '../formula'
 import { getByPath } from '../scope'
+import type { TranslateFn } from '../locale'
 import type { SchemaNode, SchemaObject } from '../types'
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -61,9 +62,10 @@ export function tabsCollapseOnExceed(schema: unknown): number {
 
 const TABS_LOCALE: Record<string, string> = { more: '更多' }
 
-export function tabsCollapseBtnLabel(schema: unknown): string {
+export function tabsCollapseBtnLabel(schema: unknown, translate?: TranslateFn): string {
   const text = asRecord(schema).collapseBtnLabel
   const raw = text != null && String(text).trim() ? String(text) : 'more'
+  if (typeof translate === 'function') return translate(raw)
   return TABS_LOCALE[raw] || raw
 }
 

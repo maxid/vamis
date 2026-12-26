@@ -1209,38 +1209,69 @@ function buildBreadcrumbPanel(): SchemaObject[] {
 }
 
 function buildCollapseGroupPanel(): SchemaObject[] {
-  return panelBody([
-    group('基本', [
-      sw('accordion', '手风琴模式'),
-      text('activeKey', '激活面板 key'),
-      sw('enableFieldSetStyle', 'FieldSet 风格'),
-      sel('expandIconPosition', '图标位置', [
-        { label: '左侧', value: 'left' },
-        { label: '右侧', value: 'right' },
-      ]),
-    ]),
-  ])
+  return panelBody(
+    [
+      {
+        ...group('折叠选项', [
+          contractPropRef('accordion'),
+          contractPropRef('activeKey', { customField: { type: 'input-text', pipeOut: numericStringOut } }),
+          contractPropRef('expandIconPosition', { clearable: true }),
+        ], 'collapse-group-options'),
+        __editorTitleKey: 'CollapseGroup.group.options',
+      },
+      {
+        ...group('分组子项', [
+          contractPropRef('body'),
+          contractPropRef('accordions'),
+          contractPropRef('expandIcon'),
+        ], 'collapse-group-items'),
+        __editorTitleKey: 'CollapseGroup.group.items',
+      },
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildCollapsePanel(): SchemaObject[] {
+  const titleRef = (name: string) =>
+    contractPropRef(name, { customField: { type: 'input-text', __editorKeepEmptyString: true } })
   return panelBody(
     [
-      group('基本', [
-        text('title', '标题'),
-        text('header', '自定义头部'),
-        sw('collapsed', '默认折叠'),
-        swDefaultOn('collapsable', '可折叠'),
-        swDefaultOn('showArrow', '显示箭头'),
-        sel('expandIconPosition', '箭头位置', [
-          { label: '左侧', value: 'left' },
-          { label: '右侧', value: 'right' },
-        ]),
-      ]),
+      {
+        ...group('折叠行为', [
+          contractPropRef('collapsed'),
+          contractPropRef('collapsable'),
+          contractPropRef('showArrow'),
+          contractPropRef('expandIconPosition', { clearable: true }),
+          contractPropRef('active'),
+          contractPropRef('mountOnEnter'),
+          contractPropRef('enableFieldSetStyle'),
+        ], 'collapse-behavior'),
+        __editorTitleKey: 'Collapse.group.behavior',
+      },
+      {
+        ...group('标题与内容', [
+          titleRef('title'),
+          titleRef('header'),
+          titleRef('label'),
+          contractPropRef('key', { customField: { type: 'input-text', pipeOut: numericStringOut } }),
+          contractPropRef('body'),
+          contractPropRef('expandIcon'),
+        ], 'collapse-header-body'),
+        __editorTitleKey: 'Collapse.group.headerContent',
+      },
     ],
-    appearanceBody([
-      group('标题区样式', [text('headingClassName', '标题区 CSS 类名')]),
-      group('内容区样式', [text('bodyClassName', '内容区 CSS 类名')]),
-    ]),
+    [
+      {
+        ...group('标题区样式', [contractPropRef('headingClassName')], 'collapse-heading-style'),
+        __editorTitleKey: 'Collapse.group.headingStyle',
+      },
+      {
+        ...group('内容区样式', [contractPropRef('bodyClassName')], 'collapse-body-style'),
+        __editorTitleKey: 'Collapse.group.bodyStyle',
+      },
+      ...appearanceBody(),
+    ],
   )
 }
 
@@ -1769,62 +1800,54 @@ function buildGridPanel(): SchemaObject[] {
 }
 
 function buildTabsPanel(): SchemaObject[] {
-  return panelBody([
-    group('基本', [
-      sel('tabsMode', '展示形式', [
-        { label: '线型', value: 'line' },
-        { label: '卡片', value: 'card' },
-        { label: '按钮', value: 'radio' },
-        { label: '纵向', value: 'vertical' },
-        { label: 'Chrome', value: 'chrome' },
-        { label: '简洁', value: 'simple' },
-      ]),
-      text('defaultKey', '默认激活项', {
-        placeholder: '选项卡索引或 hash',
-        pipeOut: numericStringOut,
-      }),
-      text('activeKey', '激活项', {
-        placeholder: '支持变量，如 ${activeTab}',
-        pipeOut: numericStringOut,
-      }),
-      listItemsField('tabs', '选项卡', {
-        addText: '新增',
-        itemDefaults: { title: '标签页', body: [] },
-        fields: [{ key: 'title', label: '标题' }],
-        showMove: true,
-      }),
-    ]),
-    group('交互', [
-      sw('closable', '可关闭'),
-      sw('addable', '可新增'),
-      sw('editable', '可编辑标题'),
-      sw('draggable', '可拖拽排序'),
-      sw('swipeable', '支持滑动切换'),
-    ]),
-    group('关联数据', [
-      text('source', '数据源变量', { placeholder: '${tabs}' }),
-    ]),
-  ], [
-    group('基本样式', [
-      text('className', 'CSS 类名'),
-      text('style.width', '宽度', { placeholder: 'auto / 100% / 320px' }),
-      text('style.height', '高度', { placeholder: 'auto / 240px' }),
-      themeColorField('style.background', '背景'),
-      themeColorField('style.color', '文字颜色'),
-    ]),
-    group('标题区样式', [
-      text('linksClassName', '标签栏 CSS 类名'),
-      themeColorField('themeCss.titleControlClassName.background', '标签背景色'),
-    ]),
-    group('工具栏样式', [
-      text('toolbarClassName', '工具栏 CSS 类名'),
-      themeColorField('themeCss.toolbarControlClassName.background', '工具栏背景色'),
-    ]),
-    group('内容区样式', [
-      text('contentClassName', '内容区 CSS 类名'),
-      themeColorField('themeCss.contentControlClassName.background', '内容背景色'),
-    ]),
-  ])
+  return panelBody(
+    [
+      {
+        ...group('展示与模式', [
+          contractPropRef('tabsMode', { clearable: true }),
+          contractPropRef('sidePosition', { clearable: true }),
+          contractPropRef('defaultKey', { customField: { type: 'input-text', pipeOut: numericStringOut } }),
+          contractPropRef('activeKey', { customField: { type: 'input-text', pipeOut: numericStringOut } }),
+        ], 'tabs-display'),
+        __editorTitleKey: 'Tabs.group.display',
+      },
+      {
+        ...group('数据源与工具栏', [
+          contractPropRef('source', { placeholder: '${tabs}' }),
+          contractPropRef('toolbar'),
+        ], 'tabs-data'),
+        __editorTitleKey: 'Tabs.group.data',
+      },
+      {
+        ...group('选项卡列表', [
+          {
+            ...listItemsField('tabs', '选项卡', {
+              addText: '新增',
+              itemDefaults: { title: '标签页', body: [] },
+              fields: [{ key: 'title', label: '标题' }],
+              showMove: true,
+            }),
+            __editorLabelKey: 'Tabs.property.tabs',
+          },
+        ], 'tabs-list'),
+        __editorTitleKey: 'Tabs.group.tabs',
+      },
+    ],
+    [
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'titleControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'toolbarControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'contentControlClassName' },
+      {
+        ...group('CSS 类名', [
+          contractPropRef('linksClassName'),
+          contractPropRef('toolbarClassName'),
+          contractPropRef('contentClassName'),
+        ], 'tabs-css-class'),
+        __editorTitleKey: 'Tabs.group.cssClass',
+      },
+      ...appearanceBody(),
+    ],
+  )
 }
 
 function buildDividerPanel(): SchemaObject[] {
@@ -1890,6 +1913,102 @@ function buildWizardPanel(): SchemaObject[] {
 
 type PanelBuilder = () => SchemaObject[]
 
+
+function buildPaginationWrapperPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('分页与位置', [
+        contractPropRef('position', { clearable: true }),
+        contractPropRef('perPage'),
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('showPageInput'),
+        contractPropRef('maxButtons'),
+      ], 'pagination-wrapper-paging'),
+      __editorTitleKey: 'PaginationWrapper.group.paging',
+    },
+    {
+      ...group('数据域映射', [
+        contractPropRef('inputName'),
+        contractPropRef('outputName'),
+      ], 'pagination-wrapper-data'),
+      __editorTitleKey: 'PaginationWrapper.group.data',
+    },
+    {
+      ...group('分页内容', [contractPropRef('body')], 'pagination-wrapper-body'),
+      __editorTitleKey: 'PaginationWrapper.group.body',
+    },
+  ])
+}
+
+
+function buildPaginationPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('分页模式与尺寸', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('perPage'),
+        contractPropRef('maxButtons'),
+        contractPropRef('ellipsisPageGap'),
+      ], 'pagination-mode'),
+      __editorTitleKey: 'Pagination.group.mode',
+    },
+    {
+      ...group('页码与总数', [
+        contractPropRef('activePage'),
+        contractPropRef('total'),
+        contractPropRef('lastPage'),
+        contractPropRef('value'),
+      ], 'pagination-pages'),
+      __editorTitleKey: 'Pagination.group.pages',
+    },
+    {
+      ...group('部件开关', [
+        contractPropRef('showPerPage'),
+        contractPropRef('showPageInput'),
+        contractPropRef('hasNext'),
+        contractPropRef('layout'),
+        contractPropRef('perPageAvailable'),
+      ], 'pagination-widgets'),
+      __editorTitleKey: 'Pagination.group.widgets',
+    },
+  ])
+}
+
+
+function buildPortletPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('栏目显示', [
+        contractPropRef('tabsMode', { clearable: true }),
+        contractPropRef('description'),
+        contractPropRef('hideHeader'),
+        contractPropRef('divider'),
+        contractPropRef('mountOnEnter'),
+        contractPropRef('activeKey', { customField: { type: 'input-text', pipeOut: numericStringOut } }),
+      ], 'portlet-display'),
+      __editorTitleKey: 'Portlet.group.display',
+    },
+    {
+      ...group('栏目与工具栏', [
+        contractPropRef('tabs'),
+        contractPropRef('toolbar'),
+      ], 'portlet-items'),
+      __editorTitleKey: 'Portlet.group.items',
+    },
+  ], [
+    {
+      ...group('CSS 类名', [
+        contractPropRef('tabsClassName'),
+        contractPropRef('linksClassName'),
+        contractPropRef('contentClassName'),
+      ], 'portlet-css-class'),
+      __editorTitleKey: 'Portlet.group.cssClass',
+    },
+    ...appearanceBody(),
+  ])
+}
+
 const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   form: formPanelBodyBase,
   crud: crudPanelBodyBase,
@@ -1902,6 +2021,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'grid-2d': buildGrid2DPanel,
   hbox: buildHBoxPanel,
   'switch-container': buildSwitchContainerPanel,
+  'pagination-wrapper': buildPaginationWrapperPanel,
+  pagination: buildPaginationPanel,
+  portlet: buildPortletPanel,
   tabs: buildTabsPanel,
   divider: buildDividerPanel,
   alert: buildAlertPanel,

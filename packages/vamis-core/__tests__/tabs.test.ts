@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveValue } from '../src/formula'
+import { makeTranslator } from '../src/locale'
 import {
   compileTabsOnSelect,
   tabFormValue,
@@ -202,4 +203,13 @@ describe('tabs', () => {
     expect(tabsIndexesEqual([2], [2])).toBe(true)
     expect(tabsIndexesEqual([2], [1, 2])).toBe(false)
   })
+  it('supports optional translate for default/more collapse label while keeping legacy pure default and custom label fidelity', () => {
+    expect(tabsCollapseBtnLabel({}, makeTranslator('zh-CN'))).toBe('更多')
+    expect(tabsCollapseBtnLabel({}, makeTranslator('en-US'))).toBe('More')
+    expect(tabsCollapseBtnLabel({ collapseBtnLabel: 'more' }, makeTranslator('en-US'))).toBe('More')
+    expect(tabsCollapseBtnLabel({ collapseBtnLabel: '展开' }, makeTranslator('en-US'))).toBe('展开')
+    expect(tabsCollapseBtnLabel({ collapseBtnLabel: '自定义折叠' }, (key) => `HOST:${key}`)).toBe('HOST:自定义折叠')
+    expect(tabsCollapseBtnLabel({})).toBe('更多')
+  })
+
 })

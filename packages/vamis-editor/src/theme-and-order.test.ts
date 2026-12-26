@@ -98,13 +98,14 @@ describe('themeCss panel fields and runtime compilation (ED-P2-01 / ED-NP1-18)',
     )
 
     const tabsAppearance = tabByTitle(buildPanelBody('tabs')!, '外观')
-    const tabsNames = namesOf(tabsAppearance)
-    for (const name of [
-      'themeCss.titleControlClassName.background',
-      'themeCss.toolbarControlClassName.background',
-      'themeCss.contentControlClassName.background',
-    ]) {
-      expect(tabsNames).toContain(name)
+    const tabsGroups = tabsAppearance.body as SchemaObject[]
+    for (const [title, ctrl] of [
+      ['标题区样式', 'titleControlClassName'],
+      ['工具栏样式', 'toolbarControlClassName'],
+      ['内容区样式', 'contentControlClassName'],
+    ] as const) {
+      const group = tabsGroups.find((item) => item.title === title)!
+      expect(themeBaseFieldBaseNames(group)).toContain(`themeCss.${ctrl}.background`)
     }
   })
 

@@ -17,6 +17,7 @@ import {
 } from '@maxid-open/vamis-core'
 import { VamisCaret } from '@maxid-open/vamis-ui'
 import { useCollapseGroup } from './collapseGroup'
+import { translateComponentRuntime } from '../component-runtime-locale'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -66,7 +67,7 @@ const headerIsSchema = computed(() => {
 const headerText = computed(() => {
   const raw = headerNode.value
   if (typeof raw === 'string' || typeof raw === 'number') return filterTpl(String(raw), data.value)
-  return '折叠'
+  return translateComponentRuntime(env, 'Panel.collapse', { fallback: '折叠' })
 })
 const body = computed(() => asArray(props.schema.body))
 const headingClass = computed(() => String(props.schema.headingClassName || ''))
