@@ -1,6 +1,7 @@
 {
   "name": "@maxid-open/vamis-core",
   "version": "0.1.0-alpha.1",
+  "description": "Vamis 核心运行时内核：IR 与 Schema 转换、渲染器注册表、Pinia 状态 hub、env、公式封装与组件 schema 纯函数。",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
