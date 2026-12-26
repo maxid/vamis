@@ -1,3 +1,5 @@
+import type { TranslateFn } from '@maxid-open/vamis-core'
+
 export type ApiDialogTabKey = 'interface' | 'http' | 'messages'
 
 export const API_DIALOG_TABS: ReadonlyArray<{ value: ApiDialogTabKey; label: string }> = [
@@ -13,6 +15,15 @@ export const API_METHOD_OPTIONS = [
   { label: 'PATCH', value: 'patch' },
   { label: 'DELETE', value: 'delete' },
 ] as const
+
+export function localizeApiDialogTabs(translate: TranslateFn): Array<{ value: ApiDialogTabKey; label: string }> {
+  const keys: Record<ApiDialogTabKey, string> = {
+    interface: 'Editor.api.tabInterface',
+    http: 'Editor.api.tabHttp',
+    messages: 'Editor.api.tabMessages',
+  }
+  return API_DIALOG_TABS.map((tab) => ({ value: tab.value, label: translate(keys[tab.value]) }))
+}
 
 export const DATA_TYPE_OPTIONS = [
   { label: 'JSON', value: 'json' },
@@ -118,8 +129,10 @@ export function dataTypeMime(dataType: unknown): string {
   return ''
 }
 
-export function dataTypeDescription(dataType: unknown): string {
-  return `发送体格式为：${dataTypeMime(dataType)}，当发送内容中存在文件时会自动使用 form-data 格式。`
+export function dataTypeDescription(dataType: unknown, translate?: TranslateFn): string {
+  const mime = dataTypeMime(dataType)
+  if (translate) return translate('Editor.api.dataTypeDesc', { mime })
+  return `发送体格式为：${mime}，当发送内容中存在文件时会自动使用 form-data 格式。`
 }
 
 export function parseApiShorthand(value: string): Record<string, unknown> {
@@ -213,6 +226,7 @@ export function kvRowsToObject(
 
 export function parseJsonObjectText(
   text: string,
+  translate?: TranslateFn,
 ):
   | { ok: true; value: Record<string, unknown> }
   | { ok: false; error: string } {
@@ -222,12 +236,19 @@ export function parseJsonObjectText(
   try {
     parsed = JSON.parse(trimmed)
   } catch {
-    return { ok: false, error: 'JSON 格式错误' }
+    return { ok: false, error: translate ? translate('Editor.api.jsonInvalid') : 'JSON 格式错误' }
   }
   if (!isPlainObject(parsed)) {
-    return { ok: false, error: 'JSON 格式错误（需为对象）' }
+    return { ok: false, error: translate ? translate('Editor.api.jsonNotObject') : 'JSON 格式错误（需为对象）' }
   }
   return { ok: true, value: parsed }
+}
+
+const API_ERROR_ZH: Record<string, string> = {
+  'Editor.api.urlRequired': '接口地址不能为空（必填）',
+  'Editor.api.cacheInvalid': '缓存有效时间需为不小于 0 的数字（单位 ms）',
+  'Editor.api.jsonInvalid': 'JSON 格式错误',
+  'Editor.api.jsonNotObject': 'JSON 格式错误（需为对象）',
 }
 
 export function deepMergeApi(
@@ -365,33 +386,56 @@ export type BuildApiDialogResult =
   | { ok: true; value: Record<string, unknown> }
   | { ok: false; errors: Record<string, string> }
 
-export function buildConfirmedApi(
-  original: unknown,
-  draft: ApiDialogDraft,
-): BuildApiDialogResult {
-  const errors: Record<string, string> = {}
-  const url = draft.url.trim()
-  if (!url) errors.url = '接口地址不能为空（必填）'
-
-  let cacheNumber = 3000
+export function buildApiErrorKeys(draft: ApiDialogDraft): Record<string, string> {
+  const keys: Record<string, string> = {}
+  if (!draft.url.trim()) keys.url = 'Editor.api.urlRequired'
   if (draft.cacheEnabled) {
     const raw = typeof draft.cacheMs === 'string' ? draft.cacheMs.trim() : draft.cacheMs
     const num = typeof raw === 'number' ? raw : Number(raw)
-    if (raw === '' || !Number.isFinite(num) || num < 0) {
-      errors.cache = '缓存有效时间需为不小于 0 的数字（单位 ms）'
-    } else {
-      cacheNumber = num
+    if (raw === '' || !Number.isFinite(num) || num < 0) keys.cache = 'Editor.api.cacheInvalid'
+  }
+  const kvKeys: KvGroupKey[] = ['headers', 'data', 'responseData', 'query']
+  for (const key of kvKeys) {
+    const group = draft[key]
+    if (group.enabled && group.mode === 'json') {
+      const trimmed = group.jsonText.trim()
+      if (!trimmed) continue
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (!isPlainObject(parsed)) keys[key] = 'Editor.api.jsonNotObject'
+      } catch {
+        keys[key] = 'Editor.api.jsonInvalid'
+      }
     }
+  }
+  return keys
+}
+
+export function buildConfirmedApi(
+  original: unknown,
+  draft: ApiDialogDraft,
+  translate?: TranslateFn,
+): BuildApiDialogResult {
+  const errorKeys = buildApiErrorKeys(draft)
+  const errors: Record<string, string> = {}
+  for (const [field, key] of Object.entries(errorKeys)) {
+    errors[field] = translate ? translate(key) : API_ERROR_ZH[key]
+  }
+
+  const url = draft.url.trim()
+  let cacheNumber = 3000
+  if (draft.cacheEnabled) {
+    const raw = typeof draft.cacheMs === 'string' ? draft.cacheMs.trim() : draft.cacheMs
+    cacheNumber = typeof raw === 'number' ? raw : Number(raw)
   }
 
   const kvKeys: KvGroupKey[] = ['headers', 'data', 'responseData', 'query']
   const parsedJsonGroups: Partial<Record<KvGroupKey, Record<string, unknown>>> = {}
   for (const key of kvKeys) {
     const group = draft[key]
-    if (group.enabled && group.mode === 'json') {
-      const parsed = parseJsonObjectText(group.jsonText)
-      if (!parsed.ok) errors[key] = parsed.error
-      else parsedJsonGroups[key] = parsed.value
+    if (group.enabled && group.mode === 'json' && !errorKeys[key]) {
+      const parsed = parseJsonObjectText(group.jsonText, translate)
+      if (parsed.ok) parsedJsonGroups[key] = parsed.value
     }
   }
 

@@ -7,9 +7,11 @@ import {
   useData,
   useValueHost,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
-import { isThemeStatus, themeStateOptions, type ThemeStatus, type ThemeStateOption } from './theme-css-keys'
-import { themeInlineSelectSchema, type ThemeBaseFieldConfig } from './theme-base-builder'
+import { DEFAULT_THEME_STATE_OPTIONS, isThemeStatus, themeStateOptions, type ThemeStatus, type ThemeStateOption } from './theme-css-keys'
+import { localizeThemeDefaultLabel, themeInlineSelectSchema, type ThemeBaseFieldConfig } from './theme-base-builder'
+import { useEditorTranslate } from './editor-i18n'
 
 const props = defineProps<{
   schema: SchemaObject
@@ -19,23 +21,44 @@ const props = defineProps<{
 const data = useData()
 const outerHost = useValueHost()
 
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
+
+function stateLabelForStatus(value: ThemeStatus, rawLabel?: unknown, labelKey?: unknown): string {
+  if (typeof labelKey === 'string' && labelKey) return t(labelKey)
+  const defaultLabel = DEFAULT_THEME_STATE_OPTIONS.find((opt) => opt.value === value)?.label
+  if (typeof rawLabel === 'string' && rawLabel && rawLabel !== defaultLabel) return rawLabel
+  return t(`Editor.styleContract.state.${value}`)
+}
+
 const stateOptions = computed<ThemeStateOption[]>(() => {
   const raw = props.schema.stateOptions
   if (Array.isArray(raw) && raw.length) {
     const items = raw
       .map((item) => {
-        const rec: { label?: unknown; value?: unknown } =
-          item && typeof item === 'object' ? (item as { label?: unknown; value?: unknown }) : { value: item }
+        const rec: { label?: unknown; value?: unknown; __editorLabelKey?: unknown } =
+          item && typeof item === 'object'
+            ? (item as { label?: unknown; value?: unknown; __editorLabelKey?: unknown })
+            : { value: item }
         if (!isThemeStatus(rec.value)) return undefined
         return {
-          label: typeof rec.label === 'string' && rec.label ? rec.label : rec.value,
+          label: stateLabelForStatus(rec.value, rec.label, rec.__editorLabelKey),
           value: rec.value,
         }
       })
       .filter((item): item is ThemeStateOption => !!item)
     if (items.length) return items
   }
-  return themeStateOptions()
+  return themeStateOptions().map((opt) => ({ ...opt, label: stateLabelForStatus(opt.value) }))
+})
+
+const stateRowLabel = computed(() => {
+  if (typeof props.schema.__editorStateLabelKey === 'string' && props.schema.__editorStateLabelKey) {
+    return t(props.schema.__editorStateLabelKey)
+  }
+  const raw = props.schema.stateLabel
+  if (typeof raw === 'string' && raw && raw !== '状态') return raw
+  return t('Editor.styleContract.state')
 })
 
 const activeState = ref<ThemeStatus>(
@@ -77,7 +100,7 @@ provideValueHost({
 })
 
 const stateSelectSchema = computed(() =>
-  themeInlineSelectSchema(STATE_LOCAL_NAME, stateOptions.value, '常规', {
+  themeInlineSelectSchema(STATE_LOCAL_NAME, stateOptions.value, t('Editor.styleContract.state.default'), {
     disabled: props.disabled === true || props.schema.disabled === true,
   }),
 )
@@ -92,12 +115,31 @@ const locked = computed(() => props.disabled === true || props.schema.disabled =
 
 function fieldSchema(cfg: ThemeBaseFieldConfig): SchemaObject {
   const name = needState.value ? `${cfg.baseName}:${activeState.value}` : cfg.baseName
+  const label = cfg.__editorLabelKey
+    ? t(cfg.__editorLabelKey)
+    : typeof cfg.label === 'string' && cfg.label
+      ? localizeThemeDefaultLabel(cfg.label, translator.value)
+      : cfg.label
   if (cfg.kind === 'custom' && cfg.customSchema) {
+    const customSchema = cfg.customSchema
+    const placeholder =
+      typeof customSchema.__editorPlaceholderKey === 'string' && customSchema.__editorPlaceholderKey
+        ? t(customSchema.__editorPlaceholderKey)
+        : customSchema.placeholder
+    const options = Array.isArray(customSchema.options)
+      ? (customSchema.options as SchemaObject[]).map((opt) =>
+          opt && typeof opt.__editorLabelKey === 'string'
+            ? { ...opt, label: t(opt.__editorLabelKey) }
+            : opt,
+        )
+      : undefined
     return {
-      ...cfg.customSchema,
+      ...customSchema,
       name,
-      label: cfg.label || cfg.customSchema.label || false,
-      mode: cfg.customSchema.mode || 'horizontal',
+      label: label || customSchema.label || false,
+      mode: customSchema.mode || 'horizontal',
+      ...(placeholder !== undefined ? { placeholder } : {}),
+      ...(options ? { options } : {}),
     }
   }
   switch (cfg.kind) {
@@ -105,7 +147,7 @@ function fieldSchema(cfg: ThemeBaseFieldConfig): SchemaObject {
       return {
         type: 'theme-font-control',
         name,
-        label: cfg.label,
+        label,
         ...(cfg.hasSenior !== undefined ? { hasSenior: cfg.hasSenior } : {}),
         panelCustomControl: true,
       }
@@ -113,7 +155,7 @@ function fieldSchema(cfg: ThemeBaseFieldConfig): SchemaObject {
       return {
         type: 'theme-color-control',
         name,
-        label: cfg.label,
+        label,
         labelMode: 'input',
         placeholder: '',
         needGradient: true,
@@ -121,23 +163,23 @@ function fieldSchema(cfg: ThemeBaseFieldConfig): SchemaObject {
         panelCustomControl: true,
       }
     case 'border':
-      return { type: 'theme-border-control', name, label: cfg.label, boxKind: 'border', panelCustomControl: true }
+      return { type: 'theme-border-control', name, label, boxKind: 'border', panelCustomControl: true }
     case 'radius':
-      return { type: 'theme-radius-control', name, label: cfg.label, boxKind: 'radius', panelCustomControl: true }
+      return { type: 'theme-radius-control', name, label, boxKind: 'radius', panelCustomControl: true }
     case 'padding-and-margin':
       return {
         type: 'theme-padding-control',
         name,
-        label: cfg.label,
+        label,
         boxKind: 'padding-and-margin',
         panelCustomControl: true,
         hideMargin: cfg.hideMargin,
         hidePadding: cfg.hidePadding,
       }
     case 'boxShadow':
-      return { type: 'theme-shadow-control', name, label: cfg.label, panelCustomControl: true }
+      return { type: 'theme-shadow-control', name, label, panelCustomControl: true }
     default:
-      return { type: 'theme-color-control', name, label: cfg.label, labelMode: 'input', panelCustomControl: true }
+      return { type: 'theme-color-control', name, label, labelMode: 'input', panelCustomControl: true }
   }
 }
 </script>
@@ -151,7 +193,7 @@ function fieldSchema(cfg: ThemeBaseFieldConfig): SchemaObject {
       data-panel-control="theme-state-select"
     >
       <div class="vamis-form-item__label">
-        <span class="vamis-form-item__label-inner">{{ schema.stateLabel || '状态' }}</span>
+        <span class="vamis-form-item__label-inner">{{ stateRowLabel }}</span>
       </div>
       <div class="vamis-form-item__value">
         <div class="vamis-theme-child-control" data-field="theme-state">

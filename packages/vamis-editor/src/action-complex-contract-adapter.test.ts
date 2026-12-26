@@ -119,7 +119,21 @@ describe('explicit contract-property fallback boundary', () => {
     expect(getComponentContractLocales('button')).toMatchObject({ status: 'found', canonicalType: 'action' })
 
     const byName = new Map(ACTION_CONTRACT.properties?.map((p) => [p.name, p]))
-    const expected = ['tooltip', 'disabledTip', 'tooltipPlacement', 'confirmText', 'confirmTitle', 'badge']
+    const expected = [
+      'tooltip',
+      'disabledTip',
+      'tooltipPlacement',
+      'confirmText',
+      'confirmTitle',
+      'badge',
+      'icon',
+      'rightIcon',
+      'actionType',
+      'msg',
+      'url',
+      'api',
+      'activeLevel',
+    ]
     for (const name of expected) {
       const prop = byName.get(name)
       expect(prop, name).toBeTruthy()
@@ -130,5 +144,47 @@ describe('explicit contract-property fallback boundary', () => {
         expect(ACTION_EVENT_LOCALES['en-US'][opt.labelKey]).toBeTruthy()
       }
     }
+  })
+
+  it('preserves ref hiddenOn/visibleOn/placeholder and translates placeholderKey on compose and locale switch', () => {
+    const props: ComponentPropertyContract[] = [
+      { name: 'icon', labelKey: 'Fixture.icon', valueType: 'string', edit: 'auto' },
+      { name: 'activeLevel', labelKey: 'Fixture.activeLevel', valueType: 'string', edit: 'auto', options: [{ labelKey: 'Fixture.optA', value: 'a' }] },
+      { name: 'api', labelKey: 'Fixture.api', valueType: 'schema', edit: 'custom' },
+    ]
+    const layout: SchemaObject[] = [{
+      type: 'collapse',
+      title: 'G',
+      body: [
+        { type: CONTRACT_PROPERTY_REF_TYPE, name: 'icon', placeholder: '如 fa-check' },
+        { type: CONTRACT_PROPERTY_REF_TYPE, name: 'activeLevel', visibleOn: 'this.active' },
+        {
+          type: CONTRACT_PROPERTY_REF_TYPE,
+          name: 'api',
+          hiddenOn: "actionType && actionType !== 'ajax'",
+          placeholderKey: 'Fixture.api.placeholder',
+          customField: { type: 'input-text', __editorKeepEmptyString: true },
+        },
+      ],
+    }]
+    const composed = composePropertyContractPanel(layout, props, {
+      type: 'probe',
+      translate: (key) => `zh:${key}`,
+    })
+    expect(composed.diagnostics).toEqual([])
+    const [iconNode, activeNode, apiNode] = composed.body[0].body as SchemaObject[]
+    expect(iconNode).toMatchObject({ type: 'input-text', name: 'icon', placeholder: '如 fa-check' })
+    expect(activeNode).toMatchObject({ type: 'select', name: 'activeLevel', visibleOn: 'this.active', clearable: false })
+    expect(apiNode).toMatchObject({
+      type: 'input-text',
+      name: 'api',
+      hiddenOn: "actionType && actionType !== 'ajax'",
+      placeholder: 'zh:Fixture.api.placeholder',
+      __editorPlaceholderKey: 'Fixture.api.placeholder',
+    })
+
+    const en = localizePropertyContractPanel(composed.body, (key) => `en:${key}`)
+    expect((en[0].body as SchemaObject[])[2].placeholder).toBe('en:Fixture.api.placeholder')
+    expect((en[0].body as SchemaObject[])[2].hiddenOn).toBe("actionType && actionType !== 'ajax'")
   })
 })

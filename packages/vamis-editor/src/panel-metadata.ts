@@ -6,7 +6,6 @@ import { panelGroupEditorId } from './panel-ids'
 import {
   CONTRACT_PROPERTY_REF_TYPE,
   composePropertyContractPanel,
-  propertyOptionsForContract,
   resolveEditorProperties,
 } from './property-contract'
 import {
@@ -16,6 +15,7 @@ import {
 } from './style-contract'
 import {
   THEME_SIZE_OPTIONS,
+  themeSizeOptionContracts,
   appearanceGroup,
   cssCodeField,
   customCssGroup,
@@ -1234,13 +1234,11 @@ function buildChartPanel(): SchemaObject[] {
 }
 
 function buildButtonPanel(): SchemaObject[] {
-  const levelContract = resolveEditorProperties({ type: 'action' }).properties.find((prop) => prop.name === 'level')
-  const activeLevelOptions = levelContract ? propertyOptionsForContract(levelContract, makeTranslator()) : []
   return panelBody([
     group('基本', [
       { type: CONTRACT_PROPERTY_REF_TYPE, name: 'label' },
-      text('icon', '左侧图标', { placeholder: '如 fa-check' }),
-      text('rightIcon', '右侧图标'),
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'icon', placeholder: '如 fa-check' },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'rightIcon' },
       {
         type: CONTRACT_PROPERTY_REF_TYPE,
         name: 'tooltip',
@@ -1256,45 +1254,49 @@ function buildButtonPanel(): SchemaObject[] {
       { type: CONTRACT_PROPERTY_REF_TYPE, name: 'confirmTitle' },
     ]),
     group('点击动作', [
-      sel('actionType', '动作类型', [
-        { label: '接口请求', value: 'ajax' },
-        { label: '提示消息', value: 'toast' },
-        { label: '对话框', value: 'dialog' },
-        { label: '抽屉', value: 'drawer' },
-        { label: '设置值', value: 'setValue' },
-        { label: '重新加载', value: 'reload' },
-        { label: '链接跳转', value: 'url' },
-        { label: '内部链接', value: 'link' },
-        { label: '提交表单', value: 'submit' },
-        { label: '重置表单', value: 'reset' },
-      ], { placeholder: '选择动作类型' }),
-      text('api', '请求接口', { hiddenOn: "actionType && actionType !== 'ajax'" }),
-      text('msg', '提示文案', { hiddenOn: "actionType && actionType !== 'toast'" }),
-      text('url', '跳转地址', { hiddenOn: "actionType !== 'url' && actionType !== 'link'" }),
+      {
+        type: CONTRACT_PROPERTY_REF_TYPE,
+        name: 'actionType',
+        placeholderKey: 'Action.property.actionType.placeholder',
+      },
+      {
+        type: CONTRACT_PROPERTY_REF_TYPE,
+        name: 'api',
+        hiddenOn: "actionType && actionType !== 'ajax'",
+        customField: { type: 'input-text', __editorKeepEmptyString: true },
+      },
+      {
+        type: CONTRACT_PROPERTY_REF_TYPE,
+        name: 'msg',
+        hiddenOn: "actionType && actionType !== 'toast'",
+      },
+      {
+        type: CONTRACT_PROPERTY_REF_TYPE,
+        name: 'url',
+        hiddenOn: "actionType !== 'url' && actionType !== 'link'",
+      },
     ]),
   ], [
     appearanceGroup('基本', [
       { type: CONTRACT_PROPERTY_REF_TYPE, name: 'level' },
-      {
-        type: 'select',
-        name: 'activeLevel',
-        label: '高亮样式',
-        options: activeLevelOptions,
-        clearable: false,
-        visibleOn: 'this.active',
-      },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'activeLevel', visibleOn: 'this.active' },
       { type: CONTRACT_PROPERTY_REF_TYPE, name: 'size', control: 'button-group-select', size: 'xs' },
     ]),
     {
       type: CONTRACT_STYLE_REF_TYPE,
       className: 'className',
+    },
+    {
+      type: CONTRACT_STYLE_REF_TYPE,
+      className: 'iconClassName',
       extra: [
         {
           type: 'select',
           name: 'themeCss.iconClassName.iconSize',
-          label: '图标尺寸',
-          options: THEME_SIZE_OPTIONS,
-          placeholder: '图标尺寸',
+          label: '',
+          __editorLabelKey: 'Action.style.iconSize',
+          __editorPlaceholderKey: 'Action.style.iconSize',
+          options: themeSizeOptionContracts(),
         },
       ],
     },
@@ -1723,23 +1725,21 @@ function buildTabsPanel(): SchemaObject[] {
 function buildDividerPanel(): SchemaObject[] {
   return panelBody([
     group('基本', [
-      text('title', '标题'),
-      sel('lineStyle', '线型', [
-        { label: '实线', value: 'solid' },
-        { label: '虚线', value: 'dashed' },
-      ]),
-      sel('direction', '方向', [
-        { label: '横向', value: 'horizontal' },
-        { label: '纵向', value: 'vertical' },
-      ]),
-      sel('titlePosition', '标题位置', [
-        { label: '居左', value: 'left' },
-        { label: '居中', value: 'center' },
-        { label: '居右', value: 'right' },
-      ], { hiddenOn: "direction === 'vertical'" }),
+      {
+        type: CONTRACT_PROPERTY_REF_TYPE,
+        name: 'title',
+        customField: { type: 'input-text', __editorKeepEmptyString: true, clearValueOnEmpty: true },
+      },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'lineStyle' },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'direction' },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'titlePosition', hiddenOn: "direction === 'vertical'" },
     ]),
   ], appearanceBody([
-    group('分割线颜色', [text('color', '颜色', { placeholder: '#e5e7eb' })]),
+    group('分割线颜色', [
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'color', placeholder: '#e5e7eb' },
+    ]),
+    { type: CONTRACT_STYLE_REF_TYPE, className: 'titleWrapperControlClassName' },
+    { type: CONTRACT_STYLE_REF_TYPE, className: 'titleControlClassName' },
   ]))
 }
 
@@ -1886,6 +1886,7 @@ export function buildPanelBody(
       translate,
       exclude: options.exclude,
       enabled: resolved.source === 'contract' || resolved.source === 'host',
+      strict: false,
     }).body
   }
   if (composeStyles) {

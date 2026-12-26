@@ -1,3 +1,4 @@
+import type { TranslateFn } from '@maxid-open/vamis-core'
 export type BorderSide = 'top' | 'right' | 'bottom' | 'left'
 
 export const BORDER_SIDES: readonly BorderSide[] = ['top', 'right', 'bottom', 'left']
@@ -173,4 +174,41 @@ export function buildBoxModelField(
   if (kind === 'border') return buildBorderField(model as BorderModel)
   if (kind === 'radius') return buildRadiusField((model || {}) as Partial<RadiusValues>)
   return buildSpacingField((model || {}) as SpacingModel)
+}
+
+const BORDER_STYLE_LABEL_KEYS: Record<string, string> = {
+  none: 'Editor.box.styleNone',
+  solid: 'Editor.box.styleSolid',
+  dashed: 'Editor.box.styleDashed',
+  dotted: 'Editor.box.styleDotted',
+}
+
+export function localizeBorderStyleOptions(
+  translate: TranslateFn,
+  source: ReadonlyArray<{ label: string; value: string }> = BORDER_STYLE_OPTIONS,
+): Array<{ label: string; value: string }> {
+  return source.map((opt) => ({ label: translate(BORDER_STYLE_LABEL_KEYS[opt.value]), value: opt.value }))
+}
+
+export function localizeBorderWidthOptions(translate: TranslateFn): Array<{ label: string; value: string }> {
+  return [
+    { label: translate('Editor.box.widthNone'), value: '0px' },
+    { label: translate('Editor.box.widthRegular'), value: '1px' },
+    { label: translate('Editor.box.widthMedium'), value: '2px' },
+    { label: translate('Editor.box.widthThick'), value: '4px' },
+  ]
+}
+
+export function localizeRadiusOptions(translate: TranslateFn): Array<{ label: string; value: string }> {
+  return [
+    { label: translate('Editor.box.widthNone'), value: '0px' },
+    ...[
+      [1, '2px'],
+      [2, '4px'],
+      [3, '6px'],
+      [4, '8px'],
+      [5, '10px'],
+    ].map(([n, size]) => ({ label: translate('Editor.box.radiusOption', { n, size }), value: String(size) })),
+    { label: translate('Editor.box.radiusOption', { n: 6, size: '50%' }), value: '50%' },
+  ]
 }

@@ -17,6 +17,7 @@ import {
   setByPathCopy,
   type RendererConfig,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 import {
   BasePlugin,
@@ -109,6 +110,7 @@ export interface EditorManagerConfig extends PluginEventListener {
   disablePluginList?: string[] | ((id: string, plugin: PluginClass) => boolean)
   plugins?: PluginRegistration[]
   isHiddenProps?: (key: string) => boolean
+  translate?: TranslateFn
 }
 
 export interface EditorNode {
@@ -1235,9 +1237,13 @@ export class EditorManager {
     return true
   }
 
+  private notifyText(key: string, fallback: string): string {
+    return this.config.translate ? this.config.translate(key) : fallback
+  }
+
   copy(id = this.state.activeId) {
     if (!this.writeClipboard(id)) return false
-    pushToast('info', '配置项已复制')
+    pushToast('info', this.notifyText('Editor.notify.copied', '配置项已复制'))
     return true
   }
 
@@ -1246,13 +1252,13 @@ export class EditorManager {
     if (!node?.parent || !node.removable) return false
     if (!this.writeClipboard(id)) return false
     if (!this.del(id)) return false
-    pushToast('info', '配置项已剪切')
+    pushToast('info', this.notifyText('Editor.notify.cut', '配置项已剪切'))
     return true
   }
 
   paste(id = this.state.activeId, region?: string) {
     if (!this.clipboardData) {
-      pushToast('warning', '剪切板内容为空')
+      pushToast('warning', this.notifyText('Editor.notify.clipboardEmpty', '剪切板内容为空'))
       return null
     }
     const node = this.getNodeById(id)

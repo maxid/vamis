@@ -7,10 +7,12 @@ import {
   useData,
   useValueHost,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 import { Button } from '@maxid-open/vamis-ui'
 import { readThemeFieldValue, writeThemeFieldValue } from './theme-css-keys'
-import { themeInlineSelectSchema, themeSwatchColorSchema } from './theme-base-builder'
+import { localizeThemeDefaultLabel, themeInlineSelectSchema, themeSwatchColorSchema } from './theme-base-builder'
+import { provideEditorPanelEnv, useEditorTranslate } from './editor-i18n'
 import { pxValue } from './theme-box-model'
 
 const props = defineProps<{
@@ -30,7 +32,10 @@ const fieldName = computed(() => {
   return name
 })
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
-const rowLabel = computed(() => String(props.schema.label || '文字'))
+provideEditorPanelEnv()
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
+const rowLabel = computed(() => localizeThemeDefaultLabel(String(props.schema.label || '文字'), translator.value))
 const hasSenior = computed(() => props.schema.hasSenior !== false)
 
 interface FontDraft {
@@ -53,11 +58,13 @@ const FONT_WEIGHT_OPTIONS = Array.from({ length: 9 }, (_, i) => {
   const w = String(100 * (i + 1))
   return { label: w, value: w }
 })
-const LINE_HEIGHT_OPTIONS = [
-  { label: '1.3倍', value: '1.3' },
-  { label: '1.5倍', value: '1.5' },
-  { label: '1.7倍', value: '1.7' },
-]
+const LINE_HEIGHT_VALUES = ['1.3', '1.5', '1.7']
+const LINE_HEIGHT_OPTIONS = computed(() =>
+  LINE_HEIGHT_VALUES.map((value) => ({
+    label: t('Editor.font.lineHeightOption', { value }),
+    value,
+  })),
+)
 const FONT_FAMILY_OPTIONS = [
   '-apple-system',
   'BlinkMacSystemFont',
@@ -160,24 +167,24 @@ function withCurrent(
 }
 
 const fontSizeSelectSchema = computed(() =>
-  themeInlineSelectSchema(SIZE_LOCAL_NAME, withCurrent(FONT_SIZE_OPTIONS, draft.value.fontSize), '字体大小', {
+  themeInlineSelectSchema(SIZE_LOCAL_NAME, withCurrent(FONT_SIZE_OPTIONS, draft.value.fontSize), t('Editor.font.sizePlaceholder'), {
     searchable: true,
     creatable: true,
     disabled: locked.value,
   }),
 )
 const fontWeightSelectSchema = computed(() =>
-  themeInlineSelectSchema(WEIGHT_LOCAL_NAME, FONT_WEIGHT_OPTIONS, '字体字重', {
+  themeInlineSelectSchema(WEIGHT_LOCAL_NAME, FONT_WEIGHT_OPTIONS, t('Editor.font.weightPlaceholder'), {
     disabled: locked.value,
   }),
 )
 const lineHeightSelectSchema = computed(() =>
-  themeInlineSelectSchema(LINE_HEIGHT_LOCAL_NAME, withCurrent(LINE_HEIGHT_OPTIONS, draft.value.lineHeight), '字体行高', {
+  themeInlineSelectSchema(LINE_HEIGHT_LOCAL_NAME, withCurrent(LINE_HEIGHT_OPTIONS.value, draft.value.lineHeight), t('Editor.font.lineHeightPlaceholder'), {
     disabled: locked.value,
   }),
 )
 const fontFamilySelectSchema = computed(() =>
-  themeInlineSelectSchema(FAMILY_LOCAL_NAME, withCurrent(FONT_FAMILY_OPTIONS, draft.value.fontFamily), '字体', {
+  themeInlineSelectSchema(FAMILY_LOCAL_NAME, withCurrent(FONT_FAMILY_OPTIONS, draft.value.fontFamily), t('Editor.font.family'), {
     searchable: true,
     creatable: true,
     disabled: locked.value,
@@ -241,11 +248,11 @@ watch(
   },
 )
 
-const styleIcons = [
-  { key: 'fontStyle' as const, value: 'italic', label: '斜体', cls: 'italic' },
-  { key: 'textDecoration' as const, value: 'underline', label: '下划线', cls: 'underline' },
-  { key: 'textDecoration' as const, value: 'line-through', label: '删除线', cls: 'line-through' },
-]
+const styleIcons = computed(() => [
+  { key: 'fontStyle' as const, value: 'italic', label: t('Editor.font.italic'), cls: 'italic' },
+  { key: 'textDecoration' as const, value: 'underline', label: t('Editor.font.underline'), cls: 'underline' },
+  { key: 'textDecoration' as const, value: 'line-through', label: t('Editor.font.lineThrough'), cls: 'line-through' },
+])
 </script>
 
 <template>
@@ -265,8 +272,8 @@ const styleIcons = [
           class="vamis-theme-head-btn vamis-theme-senior-btn"
           :class="{ 'is-active': senior }"
           data-action="toggle-font-senior"
-          aria-label="扩展配置"
-          title="扩展配置"
+          :aria-label="t('Editor.theme.seniorConfig')"
+          :title="t('Editor.theme.seniorConfig')"
           :aria-pressed="senior"
           :disabled="locked"
           @click="senior = !senior"
@@ -280,7 +287,7 @@ const styleIcons = [
           class="vamis-theme-head-btn vamis-theme-open-btn"
           :class="{ 'is-open': open }"
           data-action="toggle-font-open"
-          aria-label="展开或收起文字样式"
+          :aria-label="t('Editor.font.toggleText')"
           :aria-expanded="open"
           @click="open = !open"
         >
@@ -302,19 +309,19 @@ const styleIcons = [
           <div class="vamis-theme-child-control" data-field="font-weight">
             <SchemaRenderer :schema="fontWeightSelectSchema" :disabled="locked" />
           </div>
-          <div class="vamis-font-col-label">字重</div>
+          <div class="vamis-font-col-label">{{ t('Editor.font.weightLabel') }}</div>
         </div>
         <div class="vamis-font-col">
           <div class="vamis-theme-child-control" data-field="font-line-height">
             <SchemaRenderer :schema="lineHeightSelectSchema" :disabled="locked" />
           </div>
-          <div class="vamis-font-col-label">行高</div>
+          <div class="vamis-font-col-label">{{ t('Editor.font.lineHeightLabel') }}</div>
         </div>
         <div class="vamis-font-col">
           <div class="vamis-theme-child-control" data-field="font-family">
             <SchemaRenderer :schema="fontFamilySelectSchema" :disabled="locked" />
           </div>
-          <div class="vamis-font-col-label">字体</div>
+          <div class="vamis-font-col-label">{{ t('Editor.font.family') }}</div>
         </div>
       </div>
 
@@ -346,7 +353,7 @@ const styleIcons = [
             class="vamis-font-style-btn"
             :class="{ 'is-selected': draft.textAlign === align, 'right-line': idx === 3 }"
             :data-text-align="align"
-            :aria-label="`对齐 ${align}`"
+            :aria-label="t('Editor.font.alignAria', { align })"
             :aria-pressed="draft.textAlign === align"
             :disabled="locked"
             @click="toggleDraftProp('textAlign', align)"
@@ -367,7 +374,7 @@ const styleIcons = [
             class="vamis-font-style-btn"
             :class="{ 'is-selected': draft.verticalAlign === valign }"
             :data-vertical-align="valign"
-            :aria-label="`垂直对齐 ${valign}`"
+            :aria-label="t('Editor.font.valignAria', { valign })"
             :aria-pressed="draft.verticalAlign === valign"
             :disabled="locked"
             @click="toggleDraftProp('verticalAlign', valign)"

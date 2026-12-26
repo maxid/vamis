@@ -27,10 +27,14 @@ describe('lazy renderer path runtime Action locale registration', () => {
   it('registers Action runtime fallback only when Action chunk loads, without editor or full register.ts', async () => {
     expect(makeTranslator('en-US')('Action.runtime.failed')).toBe('Action.runtime.failed')
     expect(makeTranslator('zh-CN')('Action.runtime.failed')).toBe('Action.runtime.failed')
+    expect(makeTranslator('en-US')('Action.runtime.countDown')).toBe('Action.runtime.countDown')
+    expect(makeTranslator('zh-CN')('Action.runtime.countDown')).toBe('Action.runtime.countDown')
 
     const lazyMod = await import('../../vamis/src/lazy')
     expect(makeTranslator('en-US')('Action.runtime.failed')).toBe('Action.runtime.failed')
     expect(makeTranslator('zh-CN')('Action.runtime.failed')).toBe('Action.runtime.failed')
+    expect(makeTranslator('en-US')('Action.runtime.countDown')).toBe('Action.runtime.countDown')
+    expect(makeTranslator('zh-CN')('Action.runtime.countDown')).toBe('Action.runtime.countDown')
 
     const state = reactive({ locale: 'en-US' })
     const el = document.createElement('div')
@@ -56,6 +60,8 @@ describe('lazy renderer path runtime Action locale registration', () => {
     app.mount(el)
 
     const button = await flushUntilButton(el)
+    expect(makeTranslator('en-US')('Action.runtime.countDown')).toBe('Wait for ${timeLeft}s')
+    expect(makeTranslator('zh-CN')('Action.runtime.countDown')).toBe('${timeLeft} 秒')
     button.click()
     await nextTick()
     await new Promise((resolve) => setTimeout(resolve, 20))

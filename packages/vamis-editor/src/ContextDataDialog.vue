@@ -9,19 +9,26 @@ import {
   DialogTitle,
 } from '@maxid-open/vamis-ui'
 import type { EditorManager, EditorNode } from './manager'
+import type { TranslateFn } from '@maxid-open/vamis-core'
 import {
+  contextLayerDisplayLabel,
   findContextDataChainFromElement,
   sanitizeContextLayer,
   type ContextDataLayer,
 } from './context-data'
 import { findOverlayNodeElement } from './selection-overlay'
 import ContextJsonTree from './ContextJsonTree.vue'
+import { useEditorTranslate } from './editor-i18n'
 
 const props = defineProps<{
   node?: EditorNode | null
   manager: EditorManager
   canvas?: HTMLElement | null
 }>()
+
+const translate = useEditorTranslate()
+const t: TranslateFn = (key, data) => translate.value(key, data)
+const layerLabel = (index: number) => contextLayerDisplayLabel(index, translate.value)
 
 const chain = ref<ContextDataLayer[]>([{ label: '当前', data: {} }])
 const activeIndex = ref(0)
@@ -98,12 +105,12 @@ onBeforeUnmount(() => {
       data-context-data-dialog
     >
       <DialogHeader class="vamis-editor-context-dialog-header">
-        <DialogTitle>上下文数据</DialogTitle>
+        <DialogTitle>{{ t('Editor.contextData.title') }}</DialogTitle>
       </DialogHeader>
       <div class="vamis-data-chain" data-context-data-chain>
         <aside class="vamis-data-chain-aside" data-context-data-layers>
           <ul class="vamis-data-chain-list">
-            <li v-for="(layer, index) in chain" :key="index">
+            <li v-for="(_, index) in chain" :key="index">
               <Button
                 type="button"
                 variant="ghost"
@@ -112,7 +119,7 @@ onBeforeUnmount(() => {
                 :class="{ 'is-active': index === activeIndex }"
                 :data-layer-index="index"
                 @click="activeIndex = index"
-              >{{ layer.label }}</Button>
+              >{{ layerLabel(index) }}</Button>
             </li>
           </ul>
         </aside>
@@ -126,8 +133,8 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <DialogFooter class="vamis-editor-context-dialog-footer">
-        <Button type="button" data-context-confirm @click="close">确认</Button>
-        <Button type="button" variant="outline" data-context-cancel @click="close">取消</Button>
+        <Button type="button" data-context-confirm @click="close">{{ t('Editor.action.confirm') }}</Button>
+        <Button type="button" variant="outline" data-context-cancel @click="close">{{ t('Editor.action.cancel') }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

@@ -92,7 +92,7 @@ import {
   localizeEditorPanelTabTitle,
   registerEditorLocales,
 } from './editor-i18n'
-import { EDITOR_SHORTCUTS, isMacPlatform, shortcutKeysFor } from './shortcut-items'
+import { EDITOR_SHORTCUTS, isMacPlatform, shortcutDisplayTitle, shortcutKeysFor } from './shortcut-items'
 import { EditorTooltipController } from './editor-tooltip'
 import { EditorOverlayLayerController } from './editor-overlay'
 import { buildLeftPanelHandleStyle, buildLeftPanelStyle } from './left-panel-layout'
@@ -185,9 +185,18 @@ const internalMobile = ref(!!props.isMobile)
 let lastObject: SchemaObject | null = null
 let lastText = initial.text || ''
 
+registerEditorLocales()
+const editorLocale = computed(() => props.vamisEnv?.locale ?? props.amisEnv?.locale ?? getDefaultLocale())
+const editorTranslate = computed<TranslateFn>(() => {
+  const hostTranslate = props.vamisEnv?.translate ?? props.amisEnv?.translate
+  if (hostTranslate) return hostTranslate
+  return makeTranslator(normalizeLocale(editorLocale.value))
+})
+
 const manager = new EditorManager(
   {
     ...props,
+    translate: (str, data) => editorTranslate.value(str, data),
     onChange: handleManagerChange,
     onPreview(value) {
       internalPreview.value = value
@@ -238,8 +247,8 @@ const previewWidget = computed(() => {
   annotateEditorPaths(filtered)
   ensurePreviewNodeIds(filtered)
   if (!isPreview.value) {
-    applyActivePageRegionPlaceholders(filtered, context)
-    injectRegionPlaceholders(filtered, manager, context)
+    applyActivePageRegionPlaceholders(filtered, context, editorTranslate.value)
+    injectRegionPlaceholders(filtered, manager, context, editorTranslate.value)
   }
   return filtered
 })
@@ -279,6 +288,8 @@ const leftPanelHandleStyle = computed<Record<string, string>>(() =>
   }),
 )
 const defaultEnvForJump = createDefaultEnv({ parseLocation: false })
+const canvasLocale = computed(() => normalizeLocale(editorLocale.value))
+const canvasTranslate: TranslateFn = (str, data) => editorTranslate.value(str, data)
 const previewEnv = computed<Partial<RendererEnv>>(() => {
   const base = {
     ...(props.amisEnv || {}),
@@ -287,6 +298,8 @@ const previewEnv = computed<Partial<RendererEnv>>(() => {
   const baseJumpTo = base.jumpTo || defaultEnvForJump.jumpTo
   return {
     ...base,
+    locale: canvasLocale.value,
+    translate: canvasTranslate,
     theme: props.theme || props.vamisEnv?.theme || props.amisEnv?.theme,
     parseLocation: false,
     // 设计态拦截跳转（Nav/Breadcrumb 子项点击直接调 env.jumpTo，DOM preventDefault 拦不住）；预览态正常跳转。
@@ -295,13 +308,6 @@ const previewEnv = computed<Partial<RendererEnv>>(() => {
       return baseJumpTo(to, opts)
     },
   }
-})
-registerEditorLocales()
-const editorLocale = computed(() => props.vamisEnv?.locale ?? props.amisEnv?.locale ?? getDefaultLocale())
-const editorTranslate = computed<TranslateFn>(() => {
-  const hostTranslate = props.vamisEnv?.translate ?? props.amisEnv?.translate
-  if (hostTranslate) return hostTranslate
-  return makeTranslator(normalizeLocale(editorLocale.value))
 })
 provide(EditorTranslateKey, editorTranslate)
 const panelFieldTranslate = editorTranslate
@@ -375,14 +381,25 @@ const hasMultiSelection = computed(() => {
   void manager.state.version
   return manager.state.selections.length > 0
 })
-const visibleLeftRailItems = computed(() =>
-  hasMultiSelection.value
+const LEFT_RAIL_TOOLTIP_KEYS: Record<string, string> = {
+  components: 'Editor.leftPanel.components',
+  globals: 'Editor.leftPanel.globals',
+  outline: 'Editor.leftRail.outline',
+  source: 'Editor.leftRail.source',
+}
+const visibleLeftRailItems = computed(() => {
+  const items = hasMultiSelection.value
     ? EDITOR_LEFT_RAIL_ITEMS.filter((item) => item.key !== 'source')
-    : EDITOR_LEFT_RAIL_ITEMS,
-)
+    : EDITOR_LEFT_RAIL_ITEMS
+  return items.map((item) => ({
+    ...item,
+    tooltip: editorTranslate.value(LEFT_RAIL_TOOLTIP_KEYS[item.key]),
+  }))
+})
 const shortcutItems = computed(() =>
   EDITOR_SHORTCUTS.map((item) => ({
     ...item,
+    title: shortcutDisplayTitle(item.id, item.title, editorTranslate.value),
     letters: shortcutKeysFor(item, isMac),
   })),
 )
@@ -498,6 +515,9 @@ const panelTabs = computed(() =>
 )
 const activePanelTabTitle = computed(
   () => panelTabs.value.find((tab) => tab.id === rightTab.value)?.title || rightTab.value,
+)
+const currentPanelEmptyText = computed(() =>
+  editorTranslate.value('Editor.shell.currentPanelEmpty', { title: activePanelTabTitle.value }),
 )
 watch(
   [() => selected.value?.id, () => panelTabs.value.map((tab) => tab.id).join('|')],
@@ -1776,7 +1796,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
       data-editor-header
     >
       <div class="vamis-editor-header-brand flex min-w-0 items-center text-xs">
-        <span class="font-medium text-foreground">Vamis 可视化编辑器</span>
+        <span class="font-medium text-foreground">{{ shellText('Editor.shell.brand') }}</span>
       </div>
       <div class="vamis-editor-view-mode-group absolute left-1/2 flex -translate-x-1/2 items-center gap-1">
         <Button
@@ -1786,8 +1806,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           class="vamis-editor-mode-btn h-8 w-8 rounded-[4px]"
           :class="!internalMobile ? 'bg-muted text-primary hover:bg-muted' : 'text-muted-foreground'"
           data-mode="desktop"
-          aria-label="桌面"
-          data-tooltip="桌面预览"
+          :aria-label="shellText('Editor.shell.desktopAria')"
+          :data-tooltip="shellText('Editor.shell.desktopTooltip')"
           data-position="bottom"
           data-editor-tip
           @click="setMobile(false)"
@@ -1799,8 +1819,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           class="vamis-editor-mode-btn h-8 w-8 rounded-[4px]"
           :class="internalMobile ? 'bg-muted text-primary hover:bg-muted' : 'text-muted-foreground'"
           data-mode="mobile"
-          aria-label="移动"
-          data-tooltip="移动预览"
+          :aria-label="shellText('Editor.shell.mobileAria')"
+          :data-tooltip="shellText('Editor.shell.mobileTooltip')"
           data-position="bottom"
           data-editor-tip
           @click="setMobile(true)"
@@ -1812,9 +1832,9 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           variant="ghost"
           size="icon-sm"
           class="shortcut-icon-btn h-8 w-8"
-          aria-label="当前可用快捷键"
+          :aria-label="shellText('Editor.shortcut.title')"
           data-shortcut-trigger
-          data-tooltip="点击查看当前可用快捷键"
+          :data-tooltip="shellText('Editor.shortcut.tooltip')"
           data-position="bottom"
           data-editor-tip
           @click="shortcutOpen = true"
@@ -1868,9 +1888,9 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
             variant="ghost"
             size="icon-xs"
             class="vamis-editor-panel-pin"
-            :aria-label="leftPanelFloating ? '关闭悬浮模式' : '开启悬浮模式'"
+            :aria-label="leftPanelFloating ? shellText('Editor.shell.unpinPanel') : shellText('Editor.shell.pinPanel')"
             :data-pin-icon="leftPanelFloating ? 'editor-fixed' : 'editor-no-fixed'"
-            :data-tooltip="leftPanelFloating ? '关闭悬浮模式' : '开启悬浮模式'"
+            :data-tooltip="leftPanelFloating ? shellText('Editor.shell.unpinPanel') : shellText('Editor.shell.pinPanel')"
             data-position="right"
             data-editor-tip
             @click.stop="toggleLeftPanelFloating"
@@ -1883,8 +1903,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </div>
         <template v-if="isDragging">
           <div class="grid shrink-0 grid-cols-2 border-b text-sm">
-            <span class="border-b-2 border-primary py-2 text-center text-primary">组件大纲</span>
-            <span class="border-b-2 border-transparent py-2 text-center text-muted-foreground">弹窗列表</span>
+            <span class="border-b-2 border-primary py-2 text-center text-primary">{{ shellText('Editor.shell.componentOutline') }}</span>
+            <span class="border-b-2 border-transparent py-2 text-center text-muted-foreground">{{ shellText('Editor.shell.dialogList') }}</span>
           </div>
           <EditorOutlineDrop
             :manager="manager"
@@ -1903,16 +1923,16 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
               class="border-b-2 py-2"
               :class="paletteScope === 'base' ? 'border-primary text-primary' : 'border-transparent'"
               @click="paletteScope = 'base'"
-            >系统组件</button>
+            >{{ shellText('Editor.palette.systemComponents') }}</button>
             <button
               type="button"
               class="border-b-2 py-2"
               :class="paletteScope === 'custom' ? 'border-primary text-primary' : 'border-transparent'"
               @click="paletteScope = 'custom'"
-            >自定义组件</button>
+            >{{ shellText('Editor.palette.customComponents') }}</button>
           </div>
           <div class="border-b p-3">
-            <Input v-model="paletteSearch" placeholder="输入关键字查询组件" aria-label="搜索组件" />
+            <Input v-model="paletteSearch" :placeholder="shellText('Editor.palette.searchPlaceholder')" :aria-label="shellText('Editor.palette.searchAria')" />
           </div>
           <ScrollArea class="min-h-0 flex-1">
             <div class="vamis-editor-palette-list">
@@ -1947,7 +1967,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
                   />
                 </div>
               </section>
-              <p v-if="!palette.length" class="py-8 text-center text-xs text-muted-foreground">没有匹配的组件</p>
+              <p v-if="!palette.length" class="py-8 text-center text-xs text-muted-foreground">{{ shellText('Editor.palette.noMatch') }}</p>
             </div>
           </ScrollArea>
         </div>
@@ -1959,18 +1979,18 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
               :class="outlineTab === 'outline' ? 'border-primary text-primary' : 'border-transparent'"
               data-outline-tab="outline"
               @click="outlineTab = 'outline'"
-            >组件大纲</button>
+            >{{ shellText('Editor.shell.componentOutline') }}</button>
             <button
               type="button"
               class="border-b-2 py-2"
               :class="outlineTab === 'dialogs' ? 'border-primary text-primary' : 'border-transparent'"
               data-outline-tab="dialogs"
               @click="outlineTab = 'dialogs'"
-            >弹窗列表</button>
+            >{{ shellText('Editor.shell.dialogList') }}</button>
           </div>
           <template v-if="outlineTab === 'outline'">
             <div class="shrink-0 border-b p-2">
-              <Input v-model="outlineSearch" placeholder="查询页面元素" aria-label="查询页面元素" />
+              <Input v-model="outlineSearch" :placeholder="shellText('Editor.shell.outlineSearchPlaceholder')" :aria-label="shellText('Editor.shell.outlineSearchPlaceholder')" />
             </div>
             <ScrollArea class="min-h-0 flex-1">
               <nav class="p-2 text-sm">
@@ -2001,7 +2021,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
               >
                 <span class="truncate">{{ entry.label }}</span>
               </button>
-              <p v-if="!dialogEntries.length" class="py-8 text-center text-xs text-muted-foreground">暂无弹窗</p>
+              <p v-if="!dialogEntries.length" class="py-8 text-center text-xs text-muted-foreground">{{ shellText('Editor.shell.noDialogs') }}</p>
             </div>
           </ScrollArea>
         </template>
@@ -2029,7 +2049,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         </div>
         <div
           class="vamis-editor-panel-resize vamis-editor-panel-resize--left"
-          data-tooltip="拖拽调整左侧面板宽度"
+          :data-tooltip="shellText('Editor.shell.resizeLeftPanel')"
           data-position="right"
           data-editor-tip
           @pointerdown="startPanelResize('left', $event)"
@@ -2145,26 +2165,26 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
                 @frame-context-menu="onCanvasContextMenu"
                 @frame-keydown="onKeydown"
               />
-              <VamisRoot v-else :schema="previewWidget" :env="previewEnv" />
+              <VamisRoot v-else :schema="previewWidget" :env="previewEnv" :locale="canvasLocale" :translate="canvasTranslate" />
               <div
                 v-if="!internalMobile"
                 class="vamis-editor-resize-handle vamis-editor-resize-handle--width"
                 :class="{ 'is-active': resizing === 'width' || resizing === 'both' }"
-                title="拖拽调整画布宽度"
+                :title="shellText('Editor.shell.resizeCanvasWidth')"
                 @pointerdown="startResize('width', $event)"
               />
               <div
                 v-if="!internalMobile"
                 class="vamis-editor-resize-handle vamis-editor-resize-handle--height"
                 :class="{ 'is-active': resizing === 'height' || resizing === 'both' }"
-                title="拖拽调整画布高度"
+                :title="shellText('Editor.shell.resizeCanvasHeight')"
                 @pointerdown="startResize('height', $event)"
               />
               <div
                 v-if="!internalMobile"
                 class="vamis-editor-resize-handle vamis-editor-resize-handle--corner"
                 :class="{ 'is-active': resizing === 'both' }"
-                title="拖拽同时调整宽高"
+                :title="shellText('Editor.shell.resizeCanvasBoth')"
                 @pointerdown="startResize('both', $event)"
               />
             </div>
@@ -2206,12 +2226,12 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
               :readonly="readonly"
               @patch="patchPanel"
             />
-            <p v-else class="px-4 py-8 text-center text-xs text-muted-foreground">当前组件暂无{{ activePanelTabTitle }}配置。</p>
+            <p v-else class="px-4 py-8 text-center text-xs text-muted-foreground">{{ currentPanelEmptyText }}</p>
           </div>
         </ScrollArea>
         <div
           class="vamis-editor-panel-resize vamis-editor-panel-resize--right"
-          title="拖拽调整右侧面板宽度"
+          :title="shellText('Editor.shell.resizeRightPanel')"
           @pointerdown="startPanelResize('right', $event)"
         />
       </aside>
@@ -2253,8 +2273,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         class="vamis-editor-panel-collapse vamis-editor-panel-collapse--left"
         :class="{ 'vamis-editor-panel-collapse--floating': leftPanelFloating && !leftPanelCollapsed }"
         :style="leftPanelHandleStyle"
-        :aria-label="leftPanelCollapsed ? '展开左侧面板' : '收起左侧面板'"
-        :data-tooltip="leftPanelCollapsed ? '展开左侧面板' : '收起左侧面板'"
+        :aria-label="leftPanelCollapsed ? shellText('Editor.shell.expandLeftPanel') : shellText('Editor.shell.collapseLeftPanel')"
+        :data-tooltip="leftPanelCollapsed ? shellText('Editor.shell.expandLeftPanel') : shellText('Editor.shell.collapseLeftPanel')"
         data-position="right"
         data-editor-tip
         @click.stop="toggleLeftPanelCollapsed"
@@ -2268,8 +2288,8 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
         type="button"
         class="vamis-editor-panel-collapse vamis-editor-panel-collapse--right"
         :style="{ right: `${rightPanelCollapsed ? 0 : rightPanelWidth - 1}px` }"
-        :aria-label="rightPanelCollapsed ? '展开右侧面板' : '收起右侧面板'"
-        :data-tooltip="rightPanelCollapsed ? '展开右侧面板' : '收起右侧面板'"
+        :aria-label="rightPanelCollapsed ? shellText('Editor.shell.expandRightPanel') : shellText('Editor.shell.collapseRightPanel')"
+        :data-tooltip="rightPanelCollapsed ? shellText('Editor.shell.expandRightPanel') : shellText('Editor.shell.collapseRightPanel')"
         data-position="left"
         data-editor-tip
         @click.stop="rightPanelCollapsed = !rightPanelCollapsed"
@@ -2282,9 +2302,9 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
 
     <Dialog v-model:open="shortcutOpen">
       <DialogContent class="vamis-editor-shortcut-dialog">
-        <DialogDescription class="sr-only">编辑器当前真实生效的键盘快捷键</DialogDescription>
+        <DialogDescription class="sr-only">{{ shellText('Editor.shortcut.description') }}</DialogDescription>
         <DialogHeader class="vamis-editor-shortcut-header">
-          <DialogTitle>当前可用快捷键</DialogTitle>
+          <DialogTitle>{{ shellText('Editor.shortcut.title') }}</DialogTitle>
         </DialogHeader>
         <div class="vamis-editor-shortcut-list">
           <div

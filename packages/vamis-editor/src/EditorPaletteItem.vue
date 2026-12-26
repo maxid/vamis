@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { VamisRoot, cloneSchema, createDefaultEnv, type SchemaObject } from '@maxid-open/vamis-core'
+import { computed, inject } from 'vue'
+import { EnvKey, VamisRoot, cloneSchema, createDefaultEnv, getDefaultLocale, normalizeLocale, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { Button, HoverCard, HoverCardContent, HoverCardTrigger } from '@maxid-open/vamis-ui'
 import type { SubRendererInfo } from './plugin'
 import EditorRendererIcon from './EditorRendererIcon.vue'
+import { useEditorTranslate } from './editor-i18n'
 
 const props = defineProps<{
   item: SubRendererInfo
@@ -14,6 +15,12 @@ const emit = defineEmits<{
   dragstart: [event: DragEvent, item: SubRendererInfo]
   dragend: [event: DragEvent]
 }>()
+
+const translator = useEditorTranslate()
+const ancestorEnv = inject(EnvKey, undefined)
+const previewLocale = computed(() => normalizeLocale(ancestorEnv?.locale || getDefaultLocale()))
+const previewTranslate: TranslateFn = (key, data) => translator.value(key, data)
+const t: TranslateFn = (key, data) => translator.value(key, data)
 
 const previewEnv = createDefaultEnv({ parseLocation: false })
 previewEnv.jumpTo = () => {}
@@ -50,7 +57,7 @@ const previewSchema = computed<SchemaObject | undefined>(() => {
       size="sm"
       class="vamis-editor-palette-main justify-start text-left"
       draggable="true"
-      :aria-label="`添加${item.name}`"
+      :aria-label="t('Editor.palette.addAria', { name: item.name })"
       @click="emit('insert', item)"
       @dragstart="emit('dragstart', $event, item)"
       @dragend="emit('dragend', $event)"
@@ -71,7 +78,7 @@ const previewSchema = computed<SchemaObject | undefined>(() => {
           size="icon-xs"
           class="vamis-editor-palette-help ae-RendererIcon"
           :data-help-icon="item.name"
-          :aria-label="`${item.name}详情`"
+          :aria-label="t('Editor.palette.detailAria', { name: item.name })"
           @click.stop.prevent
           @mousedown.stop
           @dragstart.stop.prevent
@@ -92,10 +99,10 @@ const previewSchema = computed<SchemaObject | undefined>(() => {
           :href="docHref"
           target="_blank"
           rel="noopener noreferrer"
-        >详情</a>
+        >{{ t('Editor.palette.detail') }}</a>
         <div v-if="previewSchema" class="vamis-editor-renderer-preview">
           <div class="vamis-editor-renderer-preview-inner" inert>
-            <VamisRoot :schema="previewSchema" :env="previewEnv" />
+            <VamisRoot :schema="previewSchema" :env="previewEnv" :locale="previewLocale" :translate="previewTranslate" />
           </div>
         </div>
       </HoverCardContent>

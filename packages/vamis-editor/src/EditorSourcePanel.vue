@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { VamisRoot, type SchemaObject } from '@maxid-open/vamis-core'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { EnvKey, VamisRoot, getDefaultLocale, normalizeLocale, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { Editor } from '@maxid-open/vamis'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@maxid-open/vamis-ui'
+import { useEditorTranslate } from './editor-i18n'
 import {
   cleanNodeSourceValue,
   nodeSourceText,
@@ -26,6 +27,11 @@ const emit = defineEmits<{
   patch: [value: SchemaObject, identity: string]
   error: [string]
 }>()
+
+const translator = useEditorTranslate()
+const ancestorEnv = inject(EnvKey, undefined)
+const rootLocale = computed(() => normalizeLocale(ancestorEnv?.locale || getDefaultLocale()))
+const rootTranslate: TranslateFn = (key, data) => translator.value(key, data)
 
 const initial = nodeSourceTexts(props.schema || { type: 'page' })
 const yamlText = ref(initial.yaml)
@@ -71,9 +77,9 @@ function clearTimer() {
 
 function applyDraft(format: NodeSourceFormat, text: string, identity: string): boolean {
   const currentSchema = props.schema || { type: 'page' }
-  const result = parseNodeSourcePatch(text, currentSchema, format)
+  const result = parseNodeSourcePatch(text, currentSchema, format, rootTranslate)
   if (!result.ok || !result.value) {
-    emit('error', result.error || `${format === 'yaml' ? 'YAML' : 'JSON'} 格式无效`)
+    emit('error', result.error || rootTranslate('Editor.source.invalidFormat', { format: format === 'yaml' ? 'YAML' : 'JSON' }))
     return false
   }
 
@@ -149,7 +155,7 @@ onBeforeUnmount(clearTimer)
 </script>
 
 <template>
-  <VamisRoot :schema="hostSchema" class="vamis-editor-node-source flex min-h-0 flex-1 flex-col">
+  <VamisRoot :schema="hostSchema" :locale="rootLocale" :translate="rootTranslate" class="vamis-editor-node-source flex min-h-0 flex-1 flex-col">
     <Tabs
       :model-value="activeFormat"
       class="flex min-h-0 flex-1 flex-col gap-2"

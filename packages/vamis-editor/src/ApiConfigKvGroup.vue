@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { TranslateFn } from '@maxid-open/vamis-core'
+import { useEditorTranslate } from './editor-i18n'
 import { Button, Input, Textarea, VamisSwitch } from '@maxid-open/vamis-ui'
 import {
   kvRowsToObject,
@@ -21,6 +23,9 @@ const props = withDefaults(
   }>(),
   { helpText: '', tip: '', suggestions: () => [], error: '' },
 )
+
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
 
 let seq = 0
 let groupSeq = 0
@@ -116,11 +121,11 @@ function onJsonText(value: string | number) {
           :data-mode-toggle="field"
           @click="switchMode"
         >
-          {{ group.mode === 'json' ? '键值编辑' : 'JSON 编辑' }}
+          {{ group.mode === 'json' ? t('Editor.api.kvMode') : t('Editor.api.jsonMode') }}
         </Button>
       </div>
       <template v-if="group.mode === 'kv'">
-        <div v-if="group.rows.length === 0" class="vamis-api-kv__empty">暂无配置项，点击「新增」添加</div>
+        <div v-if="group.rows.length === 0" class="vamis-api-kv__empty">{{ t('Editor.api.kvEmpty') }}</div>
         <div
           v-for="(row, index) in group.rows"
           :key="row.id ?? index"
@@ -149,8 +154,8 @@ function onJsonText(value: string | number) {
             variant="ghost"
             size="icon-xs"
             class="vamis-api-kv__remove"
-            aria-label="删除键值对"
-            title="删除"
+            :aria-label="t('Editor.api.removeKvAria')"
+            :title="t('Editor.common.remove')"
             @click="removeRow(index)"
           >
             ×
@@ -168,7 +173,7 @@ function onJsonText(value: string | number) {
             :data-add-kv="field"
             @click="addRow"
           >
-            新增
+            {{ t('Editor.common.add') }}
           </Button>
         </div>
       </template>

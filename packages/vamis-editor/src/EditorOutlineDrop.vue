@@ -3,6 +3,9 @@ import { computed } from 'vue'
 import { ScrollArea } from '@maxid-open/vamis-ui'
 import type { EditorManager } from './manager'
 import { buildDropRegionRows } from './interactions'
+import { useEditorTranslate } from './editor-i18n'
+
+const translator = useEditorTranslate()
 
 const props = defineProps<{
   manager: EditorManager
@@ -29,7 +32,7 @@ const rows = computed(() => {
 
 <template>
   <div class="vamis-editor-outline-drop-wrap">
-    <div class="vamis-editor-outline-drop-tip" data-outline-drop-tip>可拖入以下区域固定拖入容器</div>
+    <div class="vamis-editor-outline-drop-tip" data-outline-drop-tip>{{ translator('Editor.outlineDrop.tip') }}</div>
     <ScrollArea class="min-h-0 flex-1">
       <div class="vamis-editor-outline-drop" data-outline-drop-list>
         <div

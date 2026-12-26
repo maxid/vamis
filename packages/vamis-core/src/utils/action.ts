@@ -206,10 +206,10 @@ export function actionCountDown(schema: unknown): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 
-export function actionCountDownTpl(schema: unknown): string {
+export function actionCountDownTpl(schema: unknown, fallback = '${timeLeft} 秒'): string {
   const raw = asRecord(schema).countDownTpl
   if (typeof raw === 'string' && raw) return raw
-  return '${timeLeft} 秒'
+  return fallback
 }
 
 export function actionHotKey(schema: unknown): string {

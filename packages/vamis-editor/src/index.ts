@@ -39,9 +39,12 @@ export {
   getActionValue,
   setActionValue,
   cloneOnEvent,
+  flattenEventVariables,
+  localizeEventDataSchema,
 } from './event-actions'
 export type {
   EditorEventOption,
+  EventVariableHint,
   EditorActionField,
   EditorActionOption,
   EditorActionControl,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue'
-import { createDefaultEnv, type RendererEnv, type SchemaObject } from '@maxid-open/vamis-core'
+import { createDefaultEnv, type RendererEnv, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import {
   Button,
   Dialog,
@@ -13,7 +13,6 @@ import type { EditorManager, ScaffoldRequest } from './manager'
 import type { ScaffoldFooterAction, ScaffoldWizardState } from './scaffold-steps'
 import {
   SCAFFOLD_FETCHER_KEY,
-  SCAFFOLD_FOOTER_LABELS,
   createScaffoldWizardState,
   goToNextScaffoldStep,
   goToPrevScaffoldStep,
@@ -24,6 +23,7 @@ import {
   scaffoldSteps,
 } from './scaffold-steps'
 import SchemaControls from './SchemaControls.vue'
+import { useEditorTranslate } from './editor-i18n'
 
 const props = defineProps<{
   request: ScaffoldRequest | null
@@ -31,16 +31,33 @@ const props = defineProps<{
   fetcher?: RendererEnv['fetcher']
 }>()
 
+const translate = useEditorTranslate()
+const t: TranslateFn = (key, data) => translate.value(key, data)
+
 const defaultEnv = createDefaultEnv({ parseLocation: false })
 provide(SCAFFOLD_FETCHER_KEY, () => props.fetcher || defaultEnv.fetcher)
 
 const wizard = ref<ScaffoldWizardState>({ step: 0, values: {} })
-const errorText = ref('')
+const stepErrors = ref<Array<{ name: string; label: string }>>([])
+const errorText = computed(() =>
+  stepErrors.value.length
+    ? stepErrors.value.map((item) => t('Editor.scaffold.requiredField', { label: item.label })).join('；')
+    : '',
+)
+
+const FOOTER_LABEL_KEYS: Record<ScaffoldFooterAction, string> = {
+  skip: 'Editor.scaffold.skip',
+  prev: 'Editor.scaffold.prev',
+  next: 'Editor.scaffold.next',
+  confirm: 'Editor.action.confirm',
+  cancel: 'Editor.action.cancel',
+}
+const footerLabel = (action: ScaffoldFooterAction) => t(FOOTER_LABEL_KEYS[action])
 
 watch(
   () => props.request,
   (request) => {
-    errorText.value = ''
+    stepErrors.value = []
     if (!request) {
       wizard.value = { step: 0, values: {} }
       return
@@ -76,31 +93,31 @@ function onNext() {
   if (!form.value) return
   const result = goToNextScaffoldStep(form.value, wizard.value)
   if (!result.validation.ok) {
-    errorText.value = result.validation.errors.map((item) => item.message).join('；')
+    stepErrors.value = result.validation.errors
     return
   }
-  errorText.value = ''
+  stepErrors.value = []
   wizard.value = result.state
 }
 
 function onPrev() {
-  errorText.value = ''
+  stepErrors.value = []
   if (!form.value) return
   wizard.value = goToPrevScaffoldStep(form.value, wizard.value)
 }
 
 function onConfirm() {
-  errorText.value = ''
+  stepErrors.value = []
   props.manager.completeScaffold(cleanScaffoldSubmitValues(wizard.value.values))
 }
 
 function onSkip() {
-  errorText.value = ''
+  stepErrors.value = []
   props.manager.completeScaffold(cleanScaffoldSubmitValues(wizard.value.values))
 }
 
 function onCancel() {
-  errorText.value = ''
+  stepErrors.value = []
   props.manager.cancelScaffold()
 }
 
@@ -140,7 +157,7 @@ function onEscapeKeyDown(event: Event) {
       @interact-outside.prevent
     >
       <DialogHeader class="vamis-editor-scaffold-dialog__header">
-        <DialogTitle class="vamis-editor-scaffold-dialog__title">{{ form.title || '配置组件' }}</DialogTitle>
+        <DialogTitle class="vamis-editor-scaffold-dialog__title">{{ form.title || t('Editor.scaffold.defaultTitle') }}</DialogTitle>
       </DialogHeader>
 
       <div
@@ -148,7 +165,7 @@ function onEscapeKeyDown(event: Event) {
         class="vamis-editor-scaffold-steps"
         data-scaffold-steps
         role="list"
-        aria-label="向导步骤"
+        :aria-label="t('Editor.scaffold.stepsAria')"
       >
         <template v-for="(stepItem, index) in steps" :key="`${index}-${stepItem.title}`">
           <div
@@ -191,7 +208,7 @@ function onEscapeKeyDown(event: Event) {
           :variant="isPrimaryAction(action) ? 'default' : 'outline'"
           :data-scaffold-action="action"
           @click="onAction(action)"
-        >{{ SCAFFOLD_FOOTER_LABELS[action] }}</Button>
+        >{{ footerLabel(action) }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

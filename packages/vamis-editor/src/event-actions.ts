@@ -10,6 +10,7 @@ export interface EditorEventOption {
   defaultShow?: boolean
   strongDesc?: string
   types?: string[]
+  dataSchema?: RendererPluginEvent['dataSchema']
 }
 
 export type EditorActionControl =
@@ -414,17 +415,64 @@ export const ACTION_OPTIONS: EditorActionOption[] = [
 
 const ACTION_MAP = new Map(ACTION_OPTIONS.map((item) => [item.type, item]))
 
+export function localizeEventDataSchema(value: unknown, translate?: TranslateFn): unknown {
+  if (Array.isArray(value)) return value.map((item) => localizeEventDataSchema(item, translate))
+  if (!value || typeof value !== 'object') return value
+  const out: Record<string, unknown> = {}
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    out[key] = key === 'title' && typeof child === 'string' && translate
+      ? translate(child)
+      : localizeEventDataSchema(child, translate)
+  }
+  return out
+}
+
 export function editorEventOptionsFromPlugin(
   events: readonly RendererPluginEvent[],
   translate?: TranslateFn,
 ): EditorEventOption[] {
-  return events.map(({ eventName, eventLabel, description, defaultShow, strongDesc }) => {
+  return events.map(({ eventName, eventLabel, description, defaultShow, strongDesc, dataSchema }) => {
     const item: EditorEventOption = { name: eventName, label: translate ? translate(eventLabel) : eventLabel }
     if (description !== undefined) item.description = translate ? translate(description) : description
     if (defaultShow !== undefined) item.defaultShow = defaultShow
     if (strongDesc !== undefined) item.strongDesc = strongDesc
+    if (Array.isArray(dataSchema)) item.dataSchema = localizeEventDataSchema(dataSchema, translate) as unknown[]
+    else if (typeof dataSchema === 'function') item.dataSchema = dataSchema
     return item
   })
+}
+
+export interface EventVariableHint {
+  path: string
+  title: string
+}
+
+export function flattenEventVariables(dataSchema: unknown): EventVariableHint[] {
+  if (!Array.isArray(dataSchema)) return []
+  const out: EventVariableHint[] = []
+  const walkProperties = (node: Record<string, unknown>, prefix: string) => {
+    const properties = node.properties
+    if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return
+    for (const [key, rawChild] of Object.entries(properties as Record<string, unknown>)) {
+      if (!rawChild || typeof rawChild !== 'object' || Array.isArray(rawChild)) continue
+      const child = rawChild as Record<string, unknown>
+      const path = prefix ? `${prefix}.${key}` : key
+      if (typeof child.title === 'string' && child.title) out.push({ path, title: child.title })
+      walkProperties(child, path)
+      if (child.items && typeof child.items === 'object' && !Array.isArray(child.items)) {
+        walkProperties(child.items as Record<string, unknown>, `${path}[]`)
+      }
+    }
+  }
+  for (const root of dataSchema) {
+    if (!root || typeof root !== 'object' || Array.isArray(root)) continue
+    const node = root as Record<string, unknown>
+    walkProperties(node, '')
+    if (!node.properties && node.items && typeof node.items === 'object' && !Array.isArray(node.items)) {
+      walkProperties(node.items as Record<string, unknown>, '')
+    }
+  }
+  return out
 }
 
 export type HostEventSource = RendererPluginEvent[] | ((schema: SchemaObject) => RendererPluginEvent[])
@@ -511,7 +559,8 @@ export function resolveEditorEvents(options: ResolveEditorEventsOptions): Resolv
   }
   if (lookup.status === 'found') {
     registerComponentContractLocales(lookup.canonicalType)
-    if ((key === 'button' || key === 'action') && Array.isArray(lookup.contract.events)) {
+    const canonicalSelf = String(lookup.canonicalType || '').toLowerCase() === key
+    if ((canonicalSelf || key === 'button' || key === 'action') && Array.isArray(lookup.contract.events)) {
       return {
         source: 'contract',
         canonicalType: lookup.canonicalType,
@@ -570,8 +619,164 @@ export function actionOptionFor(type: string): EditorActionOption | undefined {
   return ACTION_MAP.get(type)
 }
 
-export function actionLabel(type: string): string {
-  return ACTION_MAP.get(type)?.label || type || '动作'
+const BUILTIN_ACTION_TEXT_KEYS: Record<string, string> = {
+  '跳转链接': 'Editor.actionItem.url.label',
+  '页面跳转': 'Editor.actionItem.link.label',
+  '打开弹窗': 'Editor.actionItem.dialog.label',
+  '打开抽屉': 'Editor.actionItem.drawer.label',
+  '关闭弹窗': 'Editor.actionItem.closeDialog.label',
+  '关闭抽屉': 'Editor.actionItem.closeDrawer.label',
+  '关闭当前弹层': 'Editor.actionItem.close.label',
+  '确认弹窗': 'Editor.actionItem.confirmDialog.label',
+  '消息提醒': 'Editor.actionItem.toast.label',
+  '发送请求': 'Editor.actionItem.ajax.label',
+  '下载文件': 'Editor.actionItem.download.label',
+  '变量赋值': 'Editor.actionItem.setValue.label',
+  '重新请求数据': 'Editor.actionItem.reload.label',
+  '提交表单': 'Editor.actionItem.submit.label',
+  '重置表单': 'Editor.actionItem.reset.label',
+  '复制内容': 'Editor.actionItem.copy.label',
+  '自定义JS': 'Editor.actionItem.custom.label',
+  '全局广播事件': 'Editor.actionItem.broadcast.label',
+  '跳转至指定链接的页面': 'Editor.actionItem.url.description',
+  '单页内跳转目标地址': 'Editor.actionItem.link.description',
+  '打开弹窗，弹窗内支持复杂的交互设计': 'Editor.actionItem.dialog.description',
+  '打开抽屉并渲染 drawer Schema': 'Editor.actionItem.drawer.description',
+  '关闭当前或指定对话框': 'Editor.actionItem.closeDialog.description',
+  '关闭当前或指定抽屉': 'Editor.actionItem.closeDrawer.description',
+  '关闭当前对话框或抽屉': 'Editor.actionItem.close.description',
+  '弹出确认框，取消时中断后续动作': 'Editor.actionItem.confirmDialog.description',
+  '弹出消息提醒': 'Editor.actionItem.toast.description',
+  '配置并发送API请求': 'Editor.actionItem.ajax.description',
+  '触发下载文件': 'Editor.actionItem.download.description',
+  '更新目标组件或变量的数据值': 'Editor.actionItem.setValue.description',
+  '重新加载指定组件的数据': 'Editor.actionItem.reload.description',
+  '提交当前表单或指定表单': 'Editor.actionItem.submit.description',
+  '重置当前表单或指定表单': 'Editor.actionItem.reset.description',
+  '复制文本内容至粘贴板': 'Editor.actionItem.copy.description',
+  '通过JavaScript自定义动作逻辑（仅在 env.trusted 开启时执行）': 'Editor.actionItem.custom.description',
+  '触发全局广播事件': 'Editor.actionItem.broadcast.description',
+  '页面地址': 'Editor.actionField.url.label',
+  '新窗口打开': 'Editor.actionField.blank.label',
+  '标题': 'Editor.actionField.title.label',
+  '内容 Schema': 'Editor.actionField.contentSchema.label',
+  '尺寸': 'Editor.actionField.size.label',
+  '等待弹窗': 'Editor.actionField.waitForAction.label',
+  '响应结果': 'Editor.actionField.outputVar.label',
+  '目标对话框': 'Editor.actionField.targetDialog.label',
+  '目标抽屉': 'Editor.actionField.targetDrawer.label',
+  '确认文案': 'Editor.actionDialog.confirmTextLabel',
+  '消息类型': 'Editor.actionField.level.label',
+  '消息内容': 'Editor.actionField.msg.label',
+  '标题内容': 'Editor.actionField.titleContent.label',
+  '持续时间(ms)': 'Editor.actionField.timeout.label',
+  '显示位置': 'Editor.actionField.position.label',
+  '展示关闭按钮': 'Editor.actionField.closeButton.label',
+  '展示图标': 'Editor.actionField.showIcon.label',
+  '接口地址': 'Editor.actionField.api.label',
+  '请求数据': 'Editor.actionField.data.label',
+  '成功提示': 'Editor.actionField.successMsg.label',
+  '失败提示': 'Editor.actionField.failedMsg.label',
+  '静默请求': 'Editor.actionField.silent.label',
+  '请求结果': 'Editor.actionField.requestResult.label',
+  '文件名称': 'Editor.actionField.fileName.label',
+  '值': 'Editor.actionField.value.label',
+  '目标组件': 'Editor.actionField.targetComponent.label',
+  '选择组件': 'Editor.actionField.selectComponent.label',
+  '刷新数据': 'Editor.actionField.reloadData.label',
+  '数据合并': 'Editor.actionField.dataMergeMode.label',
+  '目标表单': 'Editor.actionField.targetForm.label',
+  '内容模板': 'Editor.actionField.copy.label',
+  '复制格式': 'Editor.actionField.copyFormat.label',
+  '事件名': 'Editor.actionField.eventName.label',
+  '参数映射': 'Editor.actionField.dataMapping.label',
+  '当前打开弹窗动作结束后，才执行下一步动作': 'Editor.actionField.waitDialogDesc',
+  '当前打开抽屉动作结束后，才执行下一步动作': 'Editor.actionField.waitDrawerDesc',
+  '请输入页面地址，支持模板变量': 'Editor.actionField.placeholder.pageUrl',
+  '请输入页面路径': 'Editor.actionField.placeholder.pageLink',
+  '请输入': 'Editor.actionField.placeholder.enter',
+  '对话框 id，留空关闭当前弹窗': 'Editor.actionField.placeholder.closeDialogId',
+  '抽屉 id，留空关闭当前抽屉': 'Editor.actionField.placeholder.closeDrawerId',
+  '留空取接口返回 msg': 'Editor.actionField.placeholder.fallbackMsg',
+  '默认 responseResult': 'Editor.actionField.placeholder.defaultResponseResult',
+  '下载接口地址': 'Editor.actionField.placeholder.downloadApi',
+  '默认取接口文件名或 download': 'Editor.actionField.placeholder.downloadFileName',
+  '组件 id，留空作用于当前表单': 'Editor.actionField.placeholder.componentIdForm',
+  '组件 id': 'Editor.actionField.placeholder.componentId',
+  '表单 id，留空提交当前表单': 'Editor.actionField.placeholder.submitFormId',
+  '表单 id，留空重置当前表单': 'Editor.actionField.placeholder.resetFormId',
+  '请输入广播事件名': 'Editor.actionField.placeholder.broadcastEventName',
+  '提示': 'Editor.actionOption.levelInfo',
+  '警告': 'Editor.actionOption.levelWarning',
+  '成功': 'Editor.actionOption.levelSuccess',
+  '错误': 'Editor.actionOption.levelError',
+  '左上': 'Editor.actionOption.posTopLeft',
+  '中上': 'Editor.actionOption.posTopCenter',
+  '右上': 'Editor.actionOption.posTopRight',
+  '左下': 'Editor.actionOption.posBottomLeft',
+  '中下': 'Editor.actionOption.posBottomCenter',
+  '右下': 'Editor.actionOption.posBottomRight',
+  '合并': 'Editor.actionOption.merge',
+  '覆盖': 'Editor.actionOption.override',
+  '纯文本': 'Editor.actionOption.plainText',
+  '富文本': 'Editor.quickEdit.formatRichText',
+}
+
+const ACTION_GROUP_LABEL_KEYS: Record<string, string> = {
+  页面: 'Editor.actionGroup.page',
+  弹窗消息: 'Editor.actionGroup.dialogMessage',
+  服务: 'Editor.actionGroup.service',
+  组件: 'Editor.actionGroup.component',
+  其他: 'Editor.actionGroup.other',
+  已配置动作: 'Editor.actionDialog.configuredGroup',
+}
+
+export function translateBuiltinActionText(text: string, translate?: TranslateFn): string {
+  if (!translate) return text
+  const key = BUILTIN_ACTION_TEXT_KEYS[text]
+  return key ? translate(key) : text
+}
+
+export function actionGroupDisplayLabel(group: string, translate?: TranslateFn): string {
+  const key = ACTION_GROUP_LABEL_KEYS[group]
+  return translate && key ? translate(key) : group
+}
+
+export function localizeActionField(field: EditorActionField, translate?: TranslateFn): EditorActionField {
+  if (!translate) return field
+  const next: EditorActionField = {
+    ...field,
+    label: translateBuiltinActionText(field.label, translate),
+  }
+  if (field.placeholder !== undefined) next.placeholder = translateBuiltinActionText(field.placeholder, translate)
+  if (field.description !== undefined) next.description = translateBuiltinActionText(field.description, translate)
+  if (field.options) {
+    next.options = field.options.map((option) => ({
+      ...option,
+      label: translateBuiltinActionText(option.label, translate),
+    }))
+  }
+  return next
+}
+
+export function localizeActionOption(option: EditorActionOption, translate?: TranslateFn): EditorActionOption {
+  if (!translate) return option
+  const next: EditorActionOption = {
+    ...option,
+    label: translateBuiltinActionText(option.label, translate),
+    fields: option.fields.map((field) => localizeActionField(field, translate)),
+  }
+  if (option.description !== undefined) next.description = translateBuiltinActionText(option.description, translate)
+  return next
+}
+
+export function actionLabel(type: string, translate?: TranslateFn): string {
+  const option = ACTION_MAP.get(type)
+  if (translate) {
+    if (option) return translateBuiltinActionText(option.label, translate)
+    return type || translate('Editor.event.fallbackActionLabel')
+  }
+  return option?.label || type || '动作'
 }
 
 export function actionGroupTree(): { group: ActionGroup; items: EditorActionOption[] }[] {
@@ -676,36 +881,40 @@ export function cloneOnEvent(value: Record<string, any> | undefined | null): Rec
   return stripEditorIds(value) as Record<string, any>
 }
 
-export function actionFieldSchema(field: EditorActionField): SchemaObject {
+export function actionFieldSchema(field: EditorActionField, translate?: TranslateFn): SchemaObject {
+  const resolved = translate ? localizeActionField(field, translate) : field
   const base: SchemaObject = {
-    name: field.key,
-    label: field.label,
+    name: resolved.key,
+    label: resolved.label,
     mode: 'horizontal',
   }
-  if (field.required) base.required = true
-  if (field.placeholder != null) base.placeholder = field.placeholder
-  if (field.description) base.description = field.description
-  if (field.control === 'boolean') return { ...base, type: 'switch' }
-  if (field.control === 'json') return { ...base, type: 'event-json-field' }
-  if (field.control === 'button-group-select') return { ...base, type: 'button-group-select', options: field.options || [] }
-  if (field.control === 'select') return { ...base, type: 'select', options: field.options || [] }
-  if (field.control === 'number') {
+  if (resolved.required) base.required = true
+  if (resolved.placeholder != null) base.placeholder = resolved.placeholder
+  if (resolved.description) base.description = resolved.description
+  if (resolved.control === 'boolean') return { ...base, type: 'switch' }
+  if (resolved.control === 'json') return { ...base, type: 'event-json-field' }
+  if (resolved.control === 'button-group-select') return { ...base, type: 'button-group-select', options: resolved.options || [] }
+  if (resolved.control === 'select') return { ...base, type: 'select', options: resolved.options || [] }
+  if (resolved.control === 'number') {
     const node: SchemaObject = { ...base, type: 'input-number' }
-    if (field.min != null) node.min = field.min
-    if (field.max != null) node.max = field.max
-    if (field.suffix) node.suffix = field.suffix
+    if (resolved.min != null) node.min = resolved.min
+    if (resolved.max != null) node.max = resolved.max
+    if (resolved.suffix) node.suffix = resolved.suffix
     return node
   }
-  if (field.control === 'textarea') return { ...base, type: 'textarea', minRows: field.minRows ?? 3 }
+  if (resolved.control === 'textarea') return { ...base, type: 'textarea', minRows: resolved.minRows ?? 3 }
   return { ...base, type: 'input-text' }
 }
 
-export function actionSummaryOf(action: SchemaObject): string {
+export function actionSummaryOf(action: SchemaObject, translate?: TranslateFn): string {
   const type = String(action.actionType || '')
   const option = actionOptionFor(type)
   const short = (value: unknown): string => {
     if (value == null || value === '') return ''
-    if (typeof value === 'boolean') return value ? '开启' : '关闭'
+    if (typeof value === 'boolean') {
+      if (!translate) return value ? '开启' : '关闭'
+      return translate(value ? 'Editor.action.summaryOn' : 'Editor.action.summaryOff')
+    }
     const text = typeof value === 'string' ? value : JSON.stringify(value)
     if (!text || text === '{}') return ''
     return text.length > 48 ? `${text.slice(0, 48)}…` : text
@@ -731,7 +940,10 @@ export function actionSummaryOf(action: SchemaObject): string {
   }
   for (const field of option?.fields || []) {
     const text = short(getActionValue(action, field.key))
-    if (text) return `${field.label}：${text}`
+    if (text) {
+      const label = translateBuiltinActionText(field.label, translate)
+      return `${label}：${text}`
+    }
   }
   return ''
 }

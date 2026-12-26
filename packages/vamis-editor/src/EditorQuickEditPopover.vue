@@ -9,8 +9,10 @@ import {
   SelectValue,
   Textarea,
 } from '@maxid-open/vamis-ui'
+import type { TranslateFn } from '@maxid-open/vamis-core'
 import type { EditorManager, EditorNode } from './manager'
-import { TPL_WRAPPER_FORMAT_OPTIONS, computeQuickEditPopoverPosition, isTplRichContentMode, tplWrapperFormatModel, tplWrapperFormatValue } from './interactions'
+import { computeQuickEditPopoverPosition, isTplRichContentMode, localizeTplWrapperFormatOptions, tplWrapperFormatModel, tplWrapperFormatValue } from './interactions'
+import { useEditorTranslate } from './editor-i18n'
 import { findOverlayNodeElement, toHostViewportRect } from './selection-overlay'
 
 const props = defineProps<{
@@ -18,6 +20,10 @@ const props = defineProps<{
   manager: EditorManager
   canvas?: HTMLElement | null
 }>()
+
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, data) => translator.value(key, data)
+const formatOptions = computed(() => localizeTplWrapperFormatOptions(translator.value))
 
 const popoverRef = ref<HTMLElement | null>(null)
 const contentTextareaRef = ref<{ $el?: unknown } | null>(null)
@@ -279,17 +285,17 @@ function wrapSelection(before: string, after: string) {
         variant="ghost"
         size="icon-xs"
         class="vamis-editor-quick-close"
-        aria-label="关闭"
+        :aria-label="t('Editor.dialog.close')"
         data-quick-edit-close
         @click.stop="close"
       >×</Button>
       <div class="vamis-editor-quick-body">
         <div v-if="richContent" class="vamis-editor-quick-field" data-quick-field="tpl-rich">
-          <div class="vamis-editor-quick-label">内容</div>
+          <div class="vamis-editor-quick-label">{{ t('Editor.quickEdit.content') }}</div>
           <div class="vamis-editor-quick-tools">
-            <Button type="button" variant="outline" size="sm" data-quick-format="bold" aria-label="加粗" @mousedown.prevent @click.stop="wrapSelection('<b>', '</b>')"><b>B</b></Button>
-            <Button type="button" variant="outline" size="sm" data-quick-format="italic" aria-label="斜体" @mousedown.prevent @click.stop="wrapSelection('<i>', '</i>')"><i>I</i></Button>
-            <Button type="button" variant="outline" size="sm" data-quick-format="paragraph" aria-label="段落标签" @mousedown.prevent @click.stop="wrapSelection('<p>', '</p>')">&lt;p&gt;</Button>
+            <Button type="button" variant="outline" size="sm" data-quick-format="bold" :aria-label="t('Editor.quickEdit.bold')" @mousedown.prevent @click.stop="wrapSelection('<b>', '</b>')"><b>B</b></Button>
+            <Button type="button" variant="outline" size="sm" data-quick-format="italic" :aria-label="t('Editor.quickEdit.italic')" @mousedown.prevent @click.stop="wrapSelection('<i>', '</i>')"><i>I</i></Button>
+            <Button type="button" variant="outline" size="sm" data-quick-format="paragraph" :aria-label="t('Editor.quickEdit.paragraph')" @mousedown.prevent @click.stop="wrapSelection('<p>', '</p>')">&lt;p&gt;</Button>
           </div>
           <Textarea
             ref="contentTextareaRef"
@@ -301,7 +307,7 @@ function wrapSelection(before: string, after: string) {
           />
         </div>
         <div v-else class="vamis-editor-quick-field" data-quick-field="tpl-text">
-          <label for="vamis-quick-tpl-text" class="vamis-editor-quick-label">文字内容</label>
+          <label for="vamis-quick-tpl-text" class="vamis-editor-quick-label">{{ t('Editor.quickEdit.textContent') }}</label>
           <Textarea
             id="vamis-quick-tpl-text"
             ref="contentTextareaRef"
@@ -313,13 +319,13 @@ function wrapSelection(before: string, after: string) {
           />
         </div>
         <div class="vamis-editor-quick-field" data-quick-field="wrapperComponent">
-          <div class="vamis-editor-quick-label">文字格式</div>
+          <div class="vamis-editor-quick-label">{{ t('Editor.quickEdit.textFormat') }}</div>
           <Select :model-value="wrapperFormatModel" @update:model-value="onWrapperFormat">
-            <SelectTrigger data-field="wrapperComponent" aria-label="文字格式" size="sm">
-              <SelectValue placeholder="富文本" />
+            <SelectTrigger data-field="wrapperComponent" :aria-label="t('Editor.quickEdit.textFormat')" size="sm">
+              <SelectValue :placeholder="t('Editor.quickEdit.formatRichText')" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="opt in TPL_WRAPPER_FORMAT_OPTIONS" :key="opt.value" :value="opt.value">
+              <SelectItem v-for="opt in formatOptions" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </SelectItem>
             </SelectContent>

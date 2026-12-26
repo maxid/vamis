@@ -4,6 +4,9 @@ import { primaryRegionKey, type EditorManager, type EditorNode } from './manager
 import type { ToolbarItem } from './plugin'
 import { computeToolbarPlacement, findEditorNodeElement, toolbarNodeLabel } from './interactions'
 import EditorRendererIcon from './EditorRendererIcon.vue'
+import { useEditorTranslate } from './editor-i18n'
+
+const translator = useEditorTranslate()
 
 const props = defineProps<{
   node?: EditorNode
@@ -278,10 +281,10 @@ onBeforeUnmount(() => {
           type="button"
           class="vamis-editor-toolbar-button vamis-editor-toolbar-more"
           data-id="more"
-          data-tooltip="更多"
+          :data-tooltip="translator('Editor.toolbar.more')"
           data-position="bottom"
           data-editor-tip
-          aria-label="更多"
+          :aria-label="translator('Editor.toolbar.more')"
           :aria-expanded="!!manager.state.contextMenu"
           @click.stop="openFullMenu"
         >

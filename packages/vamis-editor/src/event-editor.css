@@ -900,3 +900,45 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+.vamis-event-variables {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #e8e9eb);
+  border-radius: 4px;
+  background: var(--muted, #f7f8fa);
+}
+
+.vamis-event-variables-title {
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--foreground, #151b26);
+}
+
+.vamis-event-variables-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.vamis-event-variable-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.vamis-event-variable-path {
+  font-family: var(--fonts-mono-family, monospace);
+  color: var(--foreground, #151b26);
+}
+
+.vamis-event-variable-title {
+  color: var(--muted-foreground, #646a73);
+}

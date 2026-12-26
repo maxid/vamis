@@ -169,11 +169,11 @@ export function toastNotifyConf(notice: ToastNotice, data: PlainObject = {}, mob
   }
 }
 
-function toastFallbackText(notice: ToastNotice): string {
+function toastFallbackText(notice: ToastNotice, fallback: string): string {
   if (notice.body) return notice.body
   if (notice.title) return notice.title
   if (notice.bodySchema || notice.titleSchema || notice.allowEmpty) return ''
-  return '提示'
+  return fallback
 }
 
 /** 抽出 notices 并 `env.notify`。移动端默认 center / 3000，且一次只留一条。 */
@@ -181,9 +181,11 @@ export function notifyToasts(
   notify: (type: NotifyType, msg: string, conf?: NotifyConf) => void,
   action: unknown,
   data: PlainObject = {},
+  options: { fallback?: string; translate?: (key: string) => string } = {},
 ) {
   const mobile = isMobileToast()
+  const fallback = options.fallback ?? options.translate?.('Toast.fallback') ?? '提示'
   for (const notice of toastNotices(action, data, mobile)) {
-    notify(notice.level, toastFallbackText(notice), toastNotifyConf(notice, data, mobile))
+    notify(notice.level, toastFallbackText(notice, fallback), toastNotifyConf(notice, data, mobile))
   }
 }

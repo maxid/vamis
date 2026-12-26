@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import type { PlainObject } from '../types'
 
+export { createPinia } from 'pinia'
+
 let seq = 0
 export function createStoreId(prefix = 'node'): string {
   seq += 1

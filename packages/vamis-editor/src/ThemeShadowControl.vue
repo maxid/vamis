@@ -7,13 +7,16 @@ import {
   useData,
   useValueHost,
   type SchemaObject,
+  type TranslateFn,
 } from '@maxid-open/vamis-core'
 import { Button, Input } from '@maxid-open/vamis-ui'
 import { readThemeFieldValue, writeThemeFieldValue } from './theme-css-keys'
-import { themeInlineSelectSchema, themeSwatchColorSchema } from './theme-base-builder'
+import { localizeThemeDefaultLabel, themeInlineSelectSchema, themeSwatchColorSchema } from './theme-base-builder'
+import { provideEditorPanelEnv, useEditorTranslate } from './editor-i18n'
 import {
   defaultShadowLayer,
   formatShadowValue,
+  localizeShadowPresetLabel,
   parseShadowValue,
   type ShadowLayer,
 } from './theme-shadow'
@@ -35,7 +38,10 @@ const fieldName = computed(() => {
   return name
 })
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
-const rowLabel = computed(() => String(props.schema.label || '阴影'))
+provideEditorPanelEnv()
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
+const rowLabel = computed(() => localizeThemeDefaultLabel(String(props.schema.label || '阴影'), translator.value))
 const hasSenior = computed(() => props.schema.hasSenior !== false)
 
 interface LayerDraft {
@@ -146,7 +152,7 @@ const presetLocalValue = computed(() => {
   if (raw === 'none') return 'none'
   return findPresetKey(raw)
 })
-const presetPlaceholder = computed(() => (displayShadow.value && !presetLocalValue.value ? '自定义' : '无阴影'))
+const presetPlaceholder = computed(() => (displayShadow.value && !presetLocalValue.value ? t('Editor.shadow.custom') : t('Editor.shadow.presetNone')))
 
 const PRESET_LOCAL_NAME = '__themeShadowPreset'
 const COLOR_LOCAL_PREFIX = '__themeShadowLayerColor_'
@@ -162,7 +168,7 @@ provideData(computed(() => ({ ...data.value, ...localValues.value })))
 const presetSelectSchema = computed(() =>
   themeInlineSelectSchema(
     PRESET_LOCAL_NAME,
-    SHADOW_PRESET_ITEMS.map((item) => ({ label: item.label, value: item.value })),
+    SHADOW_PRESET_ITEMS.map((item) => ({ label: localizeShadowPresetLabel(item.label, translator.value), value: item.value })),
     presetPlaceholder.value,
     { clearable: true, disabled: locked.value },
   ),
@@ -312,8 +318,8 @@ provideValueHost({
           class="vamis-theme-head-btn vamis-theme-senior-btn"
           :class="{ 'is-active': senior }"
           data-action="toggle-shadow-senior"
-          aria-label="扩展配置"
-          title="扩展配置"
+          :aria-label="t('Editor.theme.seniorConfig')"
+          :title="t('Editor.theme.seniorConfig')"
           :aria-pressed="senior"
           :disabled="locked"
           @click="senior = !senior"
@@ -327,7 +333,7 @@ provideValueHost({
           class="vamis-theme-head-btn vamis-theme-open-btn"
           :class="{ 'is-open': open }"
           data-action="toggle-shadow-open"
-          aria-label="展开或收起阴影"
+          :aria-label="t('Editor.shadow.toggleShadow')"
           :aria-expanded="open"
           @click="open = !open"
         >
@@ -353,7 +359,7 @@ provideValueHost({
 
       <div v-if="senior" class="vamis-theme-shadow-custom">
         <div class="vamis-shadow-custom-header">
-          <div class="vamis-shadow-custom-title">阴影层</div>
+          <div class="vamis-shadow-custom-title">{{ t('Editor.shadow.layersTitle') }}</div>
           <div class="vamis-shadow-plus-wrap">
             <Button
               type="button"
@@ -361,8 +367,8 @@ provideValueHost({
               size="icon-xs"
               class="vamis-shadow-plus-btn"
               data-action="toggle-shadow-plus"
-              aria-label="添加阴影层"
-              title="添加阴影"
+              :aria-label="t('Editor.shadow.addLayerAria')"
+              :title="t('Editor.shadow.addLayerTitle')"
               :aria-expanded="plusMenuOpen"
               :disabled="locked"
               @click.stop="plusMenuOpen = !plusMenuOpen"
@@ -378,7 +384,7 @@ provideValueHost({
                 data-action="add-outer-shadow"
                 role="menuitem"
                 @click="addLayer(false)"
-              >外阴影</Button>
+              >{{ t('Editor.shadow.outerShadow') }}</Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -387,7 +393,7 @@ provideValueHost({
                 data-action="add-inner-shadow"
                 role="menuitem"
                 @click="addLayer(true)"
-              >内阴影</Button>
+              >{{ t('Editor.shadow.innerShadow') }}</Button>
             </div>
           </div>
         </div>
@@ -401,7 +407,7 @@ provideValueHost({
                 :disabled="locked"
               />
             </div>
-            <div class="vamis-shadow-item-label">{{ layer.inset ? '内阴影' : '外阴影' }}</div>
+            <div class="vamis-shadow-item-label">{{ layer.inset ? t('Editor.shadow.innerShadow') : t('Editor.shadow.outerShadow') }}</div>
           </div>
           <div class="vamis-shadow-col">
             <Input
@@ -409,7 +415,7 @@ provideValueHost({
               type="text"
               inputmode="decimal"
               data-field="shadow-x"
-              aria-label="阴影 X"
+              :aria-label="t('Editor.shadow.xAria')"
               :disabled="locked"
               @input="updateLayerParam(index, 'x', ($event.target as HTMLInputElement).value)"
             />
@@ -421,7 +427,7 @@ provideValueHost({
               type="text"
               inputmode="decimal"
               data-field="shadow-y"
-              aria-label="阴影 Y"
+              :aria-label="t('Editor.shadow.yAria')"
               :disabled="locked"
               @input="updateLayerParam(index, 'y', ($event.target as HTMLInputElement).value)"
             />
@@ -433,11 +439,11 @@ provideValueHost({
               type="text"
               inputmode="decimal"
               data-field="shadow-blur"
-              aria-label="阴影模糊"
+              :aria-label="t('Editor.shadow.blurAria')"
               :disabled="locked"
               @input="updateLayerParam(index, 'blur', ($event.target as HTMLInputElement).value)"
             />
-            <div class="vamis-shadow-item-label">模糊</div>
+            <div class="vamis-shadow-item-label">{{ t('Editor.shadow.blurLabel') }}</div>
           </div>
           <div class="vamis-shadow-col">
             <Input
@@ -445,19 +451,19 @@ provideValueHost({
               type="text"
               inputmode="decimal"
               data-field="shadow-spread"
-              aria-label="阴影扩展"
+              :aria-label="t('Editor.shadow.spreadAria')"
               :disabled="locked"
               @input="updateLayerParam(index, 'spread', ($event.target as HTMLInputElement).value)"
             />
-            <div class="vamis-shadow-item-label">扩展</div>
+            <div class="vamis-shadow-item-label">{{ t('Editor.shadow.spreadLabel') }}</div>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
             class="vamis-shadow-trash-btn"
-            :aria-label="`删除阴影层 ${index + 1}`"
-            :title="drafts.length <= 1 ? '至少保留一层' : '删除阴影'"
+            :aria-label="t('Editor.shadow.removeLayerAria', { index: index + 1 })"
+            :title="drafts.length <= 1 ? t('Editor.shadow.keepOneLayer') : t('Editor.shadow.removeLayerTitle')"
             data-action="remove-shadow-layer"
             :disabled="locked || drafts.length <= 1"
             @click="removeLayer(index)"
@@ -474,11 +480,11 @@ provideValueHost({
         class="vamis-theme-shadow-preview-pop"
         :style="{ left: `${previewPos.left}px`, top: `${previewPos.top}px` }"
       >
-        <div class="vamis-theme-shadow-preview-pop-title">阴影预览</div>
+        <div class="vamis-theme-shadow-preview-pop-title">{{ t('Editor.shadow.previewTitle') }}</div>
         <div class="vamis-theme-shadow-preview-pop-board">
           <div class="vamis-theme-shadow-preview-pop-square" :style="previewLayersStyle"></div>
         </div>
-        <div class="vamis-theme-shadow-preview-pop-value">{{ displayShadow || '无阴影' }}</div>
+        <div class="vamis-theme-shadow-preview-pop-value">{{ displayShadow || t('Editor.shadow.presetNone') }}</div>
       </div>
     </Teleport>
   </div>

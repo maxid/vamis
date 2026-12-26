@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
+import { getByPath, useData, useValueHost, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { Input, Textarea } from '@maxid-open/vamis-ui'
 import {
   buildWrapperCustomStylePatch,
@@ -9,6 +9,8 @@ import {
   wrapperSelectorText,
 } from './css-code'
 import { writeThemeFieldValue } from './theme-css-keys'
+import { localizeThemeDefaultLabel } from './theme-base-builder'
+import { useEditorTranslate } from './editor-i18n'
 
 interface MonacoEditorLike {
   getValue(): string
@@ -37,7 +39,17 @@ const valueMode = computed<'string' | 'wrapperCustomStyle'>(() =>
     : 'string',
 )
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
-const rowLabel = computed(() => (props.schema.label === false ? '自定义样式' : String(props.schema.label || '自定义样式')))
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, params) => translator.value(key, params)
+const rowLabel = computed(() => {
+  if (typeof props.schema.__editorLabelKey === 'string' && props.schema.__editorLabelKey) {
+    return t(props.schema.__editorLabelKey)
+  }
+  return localizeThemeDefaultLabel(props.schema.label === false ? '自定义样式' : String(props.schema.label || '自定义样式'), translator.value)
+})
+const selectorPlaceholder = computed(() =>
+  valueMode.value === 'wrapperCustomStyle' ? t('Editor.cssCode.wrapperPlaceholder') : t('Editor.cssCode.rulePlaceholder'),
+)
 
 const hostEl = ref<HTMLElement | null>(null)
 const fallbackMode = ref(false)
@@ -243,12 +255,12 @@ onBeforeUnmount(() => {
     <div class="vamis-form-item__value">
       <div class="vamis-css-code-block ae-SingleThemeCssCode">
         <label class="vamis-css-selector-bar">
-          <span>选择器</span>
+          <span>{{ t('Editor.cssCode.selectorLabel') }}</span>
           <Input
             :model-value="selectorText"
             type="text"
             data-field="css-selector"
-            :placeholder="valueMode === 'wrapperCustomStyle' ? 'root 或子选择器，如 span' : '如 .vamis-page__title（可留空写完整规则）'"
+            :placeholder="selectorPlaceholder"
             :disabled="locked"
             @update:model-value="selectorText = String($event)"
             @change="onSelectorChange"

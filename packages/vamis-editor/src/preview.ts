@@ -1,4 +1,4 @@
-import { childCollections, ensureArray, joinPath, type SchemaObject } from '@maxid-open/vamis-core'
+import { childCollections, ensureArray, joinPath, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import type { EditorManager, EditorNode } from './manager'
 import { REGION_LABELS } from './tree'
 
@@ -65,6 +65,29 @@ function placeholderHeight(ownerType: string, region: string): number | undefine
   return undefined
 }
 
+const REGION_LABEL_TRANSLATE_KEYS: Record<string, string> = {
+  body: 'Editor.region.body',
+  aside: 'Editor.region.aside',
+  toolbar: 'Editor.region.toolbar',
+  actions: 'Editor.region.actions',
+  header: 'Editor.region.header',
+  items: 'Editor.region.items',
+  columns: 'Editor.region.columns',
+  tabs: 'Editor.region.tabs',
+  steps: 'Editor.region.steps',
+  filter: 'Editor.region.filter',
+}
+
+function translatedLabel(translate: TranslateFn | undefined, key: string, fallback: string): string {
+  return translate ? translate(key) : fallback
+}
+
+function fallbackRegionLabel(regionKey: string, translate?: TranslateFn): string {
+  const key = REGION_LABEL_TRANSLATE_KEYS[regionKey]
+  if (key) return translatedLabel(translate, key, REGION_LABELS[regionKey] || '内容区')
+  return translatedLabel(translate, 'Editor.region.body', '内容区')
+}
+
 function createPlaceholder(
   parentPath: string,
   region: string,
@@ -113,6 +136,7 @@ export function isContainerPathActive(
 export function applyActivePageRegionPlaceholders(
   root: SchemaObject,
   context: RegionActivationContext = {},
+  translate?: TranslateFn,
 ): void {
   const visit = (node: SchemaObject, path: string) => {
     if (!node || typeof node !== 'object' || node.__editorPlaceholder) return
@@ -127,15 +151,15 @@ export function applyActivePageRegionPlaceholders(
     const enabled = (key: string) => !explicit || explicit.includes(key)
 
     if (enabled('toolbar') && regionEmpty(node.toolbar)) {
-      node.toolbar = [createPlaceholder(path, 'toolbar', '工具栏', true)]
+      node.toolbar = [createPlaceholder(path, 'toolbar', translatedLabel(translate, 'Editor.region.toolbar', '工具栏'), true)]
     }
     if (enabled('aside') && regionEmpty(node.aside)) {
-      node.aside = [createPlaceholder(path, 'aside', '边栏内容', true)]
+      node.aside = [createPlaceholder(path, 'aside', translatedLabel(translate, 'Editor.region.asideContent', '边栏内容'), true)]
     }
     if (enabled('header') && !node.title && !node.subTitle && !node.remark) {
       node.title = {
         type: 'tpl',
-        tpl: '页面标题',
+        tpl: translatedLabel(translate, 'Editor.region.pageTitle', '页面标题'),
         className: 'vamis-editor-page-title-placeholder',
         __editorPath: path,
       }
@@ -190,6 +214,7 @@ export function injectRegionPlaceholders(
   root: SchemaObject,
   manager: Pick<EditorManager, 'getNodeByPath'> | PlaceholderManager,
   context: RegionActivationContext = {},
+  translate?: TranslateFn,
 ): RegionPlaceholder[] {
   const inserted: RegionPlaceholder[] = []
 
@@ -206,7 +231,7 @@ export function injectRegionPlaceholders(
     const editorNode = manager.getNodeByPath(path)
     const info = editorNode?.info
     if (shouldInjectTabsToolbarPlaceholder(node, path, context)) {
-      const label = '工具栏'
+      const label = translatedLabel(translate, 'Editor.region.toolbar', '工具栏')
       node.toolbar = [createPlaceholder(path, 'toolbar', label, false, 'tabs')]
       inserted.push({ path, region: 'toolbar', label })
     }
@@ -216,7 +241,7 @@ export function injectRegionPlaceholders(
         if (region.hiddenOn?.(node)) continue
         if (region.key === 'actions') {
           if (!shouldInjectFormActionsPlaceholder(node, path, context)) continue
-          const label = '操作区'
+          const label = translatedLabel(translate, 'Editor.region.actions', '操作区')
           const placeholder = createPlaceholder(path, region.key, label, false, String(node.type || ''))
           ensureArray(node, region.key).push(placeholder)
           inserted.push({ path, region: region.key, label })
@@ -226,8 +251,8 @@ export function injectRegionPlaceholders(
         const label =
           region.placeholder ||
           (region.key === 'items'
-            ? REGION_LABELS[region.key] || '子节点集合'
-            : region.label || REGION_LABELS[region.key] || '内容区')
+            ? fallbackRegionLabel(region.key, translate)
+            : region.label || fallbackRegionLabel(region.key, translate))
         const placeholder = createPlaceholder(path, region.key, label, false, String(node.type || ''))
         ensureArray(node, region.key).push(placeholder)
         inserted.push({ path, region: region.key, label })
@@ -237,15 +262,17 @@ export function injectRegionPlaceholders(
     // TableView 单元格（trs.N.tds.M）支持把组件拖进格子；没有 body 也补占位。
     if (!node.type && /(^|\.)tds\.\d+$/.test(path) && editorNode) {
       if (node.body == null || (Array.isArray(node.body) && node.body.length === 0)) {
-        const placeholder = createPlaceholder(path, 'body', '单元格', false, 'td')
+        const label = translatedLabel(translate, 'Editor.region.cell', '单元格')
+        const placeholder = createPlaceholder(path, 'body', label, false, 'td')
         ensureArray(node, 'body').push(placeholder)
-        inserted.push({ path, region: 'body', label: '单元格' })
+        inserted.push({ path, region: 'body', label })
       }
     } else if (!node.type && Array.isArray(node.body) && node.body.length === 0 && editorNode) {
       // Tabs / Steps 这类没有 type 的条目本身不在 renderer registry 里，但 body 是合法区域。
-      const placeholder = createPlaceholder(path, 'body', '内容区', false, 'tab')
+      const label = translatedLabel(translate, 'Editor.region.body', '内容区')
+      const placeholder = createPlaceholder(path, 'body', label, false, 'tab')
       node.body.push(placeholder)
-      inserted.push({ path, region: 'body', label: '内容区' })
+      inserted.push({ path, region: 'body', label })
     }
   }
 

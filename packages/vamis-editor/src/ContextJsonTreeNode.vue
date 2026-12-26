@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Button } from '@maxid-open/vamis-ui'
+import type { TranslateFn } from '@maxid-open/vamis-core'
+import { useEditorTranslate } from './editor-i18n'
+
+const translator = useEditorTranslate()
+const t: TranslateFn = (key, data) => translator.value(key, data)
 
 const props = defineProps<{
   name?: string
@@ -24,6 +29,9 @@ const entries = computed<Array<[string, unknown]>>(() => {
   if (props.value && typeof props.value === 'object') return Object.entries(props.value as Record<string, unknown>)
   return []
 })
+const itemCountLabel = computed(() =>
+  t(entries.value.length === 1 ? 'Editor.jsonTree.itemsOne' : 'Editor.jsonTree.itemsOther', { count: entries.value.length }),
+)
 const displayValue = computed(() => {
   if (kind.value === 'string') {
     const text = JSON.stringify(String(props.value))
@@ -43,7 +51,7 @@ const displayValue = computed(() => {
         size="icon-xs"
         class="vamis-json-tree-toggle"
         :aria-expanded="expanded"
-        :aria-label="expanded ? '折叠节点' : '展开节点'"
+        :aria-label="expanded ? t('Editor.jsonTree.collapse') : t('Editor.jsonTree.expand')"
         @click.stop="expanded = !expanded"
         @dblclick.stop
       >
@@ -64,7 +72,7 @@ const displayValue = computed(() => {
         <span class="vamis-json-tree-bracket">{{ kind === 'array' ? '[' : '{' }}</span>
         <template v-if="!expanded">
           <span class="vamis-json-tree-summary">…</span>
-          <span class="vamis-json-tree-count">{{ entries.length }} items</span>
+          <span class="vamis-json-tree-count">{{ itemCountLabel }}</span>
           <span class="vamis-json-tree-bracket">{{ kind === 'array' ? ']' : '}' }}</span>
         </template>
       </template>
