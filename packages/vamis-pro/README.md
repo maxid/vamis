@@ -60,7 +60,7 @@ const loginPage = createLoginShellTemplate({ variant: 'split', panel })
 // 可直接作为通用 App 无壳页 Schema：{ label: '登录', url: '/login', bare: true, visible: false, schema: loginPage }
 ```
 
-`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。社交/SSO、Profile/改密与异常/结果模板见下方两节；全模板总契约核对与双协议集成验收仍在后续推进（见 Pro 规范 §5.3 状态清单）。
+`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。社交/SSO、Profile/改密与异常/结果模板见下方两节；全模板纯函数总契约与脱离本包双入口重挂已验收完成（§9.6.2 达 5/5：包根全部 9 个预置函数均经引用零共享深拷贝与 `VamisRoot`/`embed` 纯 JSON 重挂测试）；仅剩双协议模板级集成验收（§9.6.3）仍在后续推进（见 Pro 规范 §5.3 状态清单）。
 
 ### 多步骤状态骨架与「改密成功登出重登」片段
 

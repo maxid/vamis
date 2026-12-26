@@ -161,7 +161,7 @@ detail: { presentation: drawer, source: currentRow }
 
 只生成目标版本已经验证的能力。列拖拽、自动筛选、自适应表单栅格等增强未验证时，允许经用户确认改用显式筛选和基础布局；权限、校验、必填字段及操作语义不得降级。模板不得依赖尚未完成的 CRUD / Table 重构。
 
-### 5.3 多步骤认证与企业登录模板（已定稿，§9.6.2 第 1～4 项功能预置模板已落地，待全模板总契约与集成验收收口，消费通用原语）
+### 5.3 多步骤认证与企业登录模板（已定稿，§9.6.2 预置模板与纯函数总契约已完成 5/5，待 §9.6.3 集成验收，消费通用原语）
 
 多步骤登录、短信二次校验、两阶段认证（2FA）、首次登录强制改初始密码、多端登录冲突确认等场景，本质是**「多次 API 调用 + 用户交互分支 + 步骤间数据传递」的通用流程组合**，不应做成绑定特定后端字段名或换票次数的私有登录状态机。本规范约定模板层的消费契约如下（通用动作与请求机制本身见[通用扩展设计规范](2026-12-26-vamis-generic-flow-and-crypto-design.md)，此处只规定模板如何组合它们）：
 
@@ -179,7 +179,8 @@ detail: { presentation: drawer, source: currentRow }
 - `createSocialSsoButtonFragment(items, options?)`（已落地）：接收 `{ label, icon?, url }[]`（URL 经安全校验、`label`/`icon` 非空校验；`options` 可选 `level`/`block`），深拷贝生成 `{ type: 'button', actionType: 'url', label, url, ... }` 标准按钮跳转动作节点列表（可直接作为 `page`/`container` 的 `body` 数组使用），不内置任何厂商域名常量、不内嵌第三方授权页框架（无 iframe），点击由运行时 `jumpTo` 跳到参数传入的授权/入口地址。传空数组返回空列表。
 - `createProfilePageTemplate(options)`（已落地）：组合「资料表单 + 修改密码表单」的 `page` Schema。资料表单 `profile` 参数含 `url`、`initUrl`（可选 GET 回显接口，按表单内部 `name` 回填）、`method`（`post`/`put`）、`fields`（`name`/`label`/`inputType`（`input-text`/`input-email`/`input-password`/`textarea`）/`required`/`disabled`/`placeholder` 描述数组，未传时给通用默认字段）、`fieldMapping`（内部 `name` → 保存 `api.data` 目标键，未列字段不进提交白名单）与 `labels`（`title`/`submit`）。密码表单 `password` 参数含 `url`/`method`、`fieldNames`（三个 `input-password` 的内部字段名，互不重复）、`fieldMapping`（目标请求键映射）、`labels`（标题、三字段与提交按钮词包，三字段本地 `required` 校验）与可选 `onSuccessRelogin`（传入即复用 `createPasswordChangeLogoutSequence` 挂到 `onEvent.submitSucc.actions`）。接口响应加密同样由宿主拦截器/handler 负责。
 - `createExceptionPageTemplate(options)` 与 `createResultTemplate(options)`（已落地）：异常模板 `kind` 限定 `'403'|'404'|'500'`，内置通用可覆写标题/描述词包，`homeUrl`（安全校验）生成 `url` 回首页按钮、`showBack !== false` 时生成 `goBack` 返回按钮；结果模板 `kind` 为 `'success'|'error'|'warning'|'info'`，标题使用 `text-success`/`text-destructive`/`text-warning`/`text-primary` 全 token 语义色类（无硬编码色值）并配文字标题（非纯颜色提示），支持 `title`/`description` 覆写与 `actions: [{ label, url, primary? }]` URL 跳转按钮白名单。两类页面均为普通 `page` Schema，既可放后台普通 `App` 页面，也可放 `bare` 路由。
-- **尚未完成 checklist 收口项（不冒充已全勾）**：§9.6.2 第 310 行「所有模板」纯函数与脱离 Pro 挂载总契约的跨全部模板汇总核对，以及 §9.6.3 三项模板级集成验收（双异构多 API 模拟后端驱动多步骤开启子集双入口验收、RSA 与 SM2 密码保护模板级集成验收、与 §9.4 宣传口径衔接及最终规范状态回写）。对应 checklist 以[执行计划 §9.6](../plans/2026-12-26-vamis-pro-execution-plan.md) 为准。
+- **全模板纯函数与脱离 Pro 双入口重挂总契约（已验收，§9.6.2 达 5/5）**：包根从 `./presets/` 导出的全部 9 个值导出函数（`createLoginShellTemplate`、`createCredentialSmsPanelTemplate`、`createMultiStepPanelTemplate`、`createStepTransitionAction`、`createPasswordChangeLogoutSequence`、`createSocialSsoButtonFragment`、`createProfilePageTemplate`、`createExceptionPageTemplate`、`createResultTemplate`）经跨全部导出的自动完备性契约测试统一验收：纯计算（冻结入参下同参输出序列化逐字节一致、深篡改单次输出不影响后续调用）、纯 JSON（无函数/`undefined` 键/非纯对象原型、JSON 往返恒等）、深拷贝（两次输出之间以及输出与入参之间的可变对象引用交集均为 0）、无随机 ID/脚本编译源，且各页面/面板产出（动作与数组片段嵌入标准事件/容器后）经 `JSON.stringify` → `JSON.parse` 后脱离 `@maxid-open/vamis-pro` 在 `VamisRoot` 与 `vamis.embed` 双入口直接挂载运行正常、零未知类型占位（证据：`preset-purity-contract.test.ts` 53 项、`preset-runtime-only-ui.test.ts` 11 项）。动作/数组片段消费方式：步骤切换动作可展开到按钮节点或放入事件 `actions`，登出重登序列放入事件 `actions`，社交按钮数组直接作为容器 `body`。
+- **尚未完成 checklist 收口项（仅剩 §9.6.3 三项）**：§9.6.3 的两套异构多 API 模拟后端驱动参数化模板双入口多步骤集成验收、RSA 与 SM2 密码保护模板级集成验收、以及与 §9.4 `/pro` 宣传页「已支持/规划中」口径衔接和最终规范状态回写。§9.6.3 未全勾前不进入 §9.4 自动开发，也不触发自停。
 
 ## 6. Editor 与 AI 交接（待实施）
 
