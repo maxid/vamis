@@ -54,7 +54,7 @@ SchemaNode
 ## 4. 当前缺口
 
 - Definitions 已接根级 `$ref`；静态循环依赖图检测不在当前范围，递归需有停止条件；页面级 `definitions` 就近覆盖未实现（Pro §4.5 要求 AI/Pro 暂不生成依赖它的页面）。
-- API 全局 `addApiRequestAdaptor` 未接；Blob `Content-Disposition` 文件名解析已接，但默认 JSON/Blob 分支未先检查 HTTP 状态、`code` 业务码需显式宿主适配，受保护接口的数字缓存未做身份分区（见 [api.md](api.md)）。
+- API 全局 `addApiRequestAdaptor`/`removeApiRequestAdaptor`/`addApiResponseAdaptor`/`removeApiResponseAdaptor` 与实例级请求/响应拦截器已落地（见 [api.md](api.md) §1 专节）；数字缓存已具备身份分区与失效清空（`ACL-01`），Blob `Content-Disposition` 文件名解析已接。剩余边界：默认 `defaultFetcher` 的 JSON/Blob 分支未先检查 HTTP 状态、`code` 业务码需显式 `createProtocolFetcher` 或宿主 fetcher 适配（默认 `defaultFetcher` 为兼容 Amis 保持原语义）。
 - ClassName 其余组件 `xxxClassName` 消费点已补（2026-12-23）；hover 全矩阵仍按组件推进；样式契约区域（`themeCss` 键）与 `className` 字段的区分见 [classname.md](classname.md)。
 - `SchemaObject` 类型仍宽松，无法靠 TS 穷尽校验；AI 节点持久身份索引、来源映射与局部 `definitions` 在对应提案阶段（AI-03/04、Pro-03）交付前保持未勾选门禁。
 
