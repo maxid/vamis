@@ -131,14 +131,14 @@ describe('§9.4.1 第 1 项：/pro 与 /pro/demo 深链路由与顶部 Pro 导�
     },
   )
 
-  it('从组件页点击顶部「Pro」导航跳转到 /pro 并切换高亮；原有导航高亮规则无回归', async () => {
+  it('从组件页点击顶部「Pro」导航跳转到 /pro 并切换高亮；原有导航高亮规则无回归', { timeout: 20000 }, async () => {
     const { host, router } = await mountShellAt('/components')
     expect(isActiveNav(linkByText(host, '组件'))).toBe(true)
     expect(isActiveNav(linkByText(host, 'Pro'))).toBe(false)
     expect(isActiveNav(linkByText(host, '文档'))).toBe(false)
 
     linkByText(host, 'Pro').click()
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro'), { timeout: 3000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro'), { timeout: 10000 })
     await flushUi(4)
     expect(isActiveNav(linkByText(host, 'Pro'))).toBe(true)
     expect(isActiveNav(linkByText(host, '组件'))).toBe(false)

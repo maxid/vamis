@@ -3,6 +3,7 @@ export const conceptNav: { text: string; link: string }[]
 export const styleStartNav: { text: string; link: string }[]
 export const typeNav: { text: string; link: string }[]
 export const extendNav: { text: string; link: string }[]
+export const proNav: { text: string; link: string }[]
 
 export type CompItem = {
   text: string

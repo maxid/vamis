@@ -3,6 +3,7 @@ import {
   conceptNav,
   extendNav,
   isCompGroup,
+  proNav,
   startNav,
   styleNav,
   typeNav,
@@ -92,7 +93,12 @@ export const styleGroups: SideGroup[] = styleNav.map((entry) =>
   ),
 )
 
+export const proGroups: SideGroup[] = [
+  withGroupProgress({ text: 'Vamis Pro', items: mapItems(proNav) }),
+]
+
 export function groupsForPath(path: string): SideGroup[] {
+  if (path === '/docs/pro' || path.startsWith('/docs/pro/')) return proGroups
   if (path === '/components' || path.startsWith('/components/')) return componentGroups
   if (
     path === '/style' ||

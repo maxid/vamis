@@ -165,6 +165,15 @@ export const extendNav = [
   { text: '调试', link: '/extend/debug' },
 ]
 
+export const proNav = [
+  { text: 'Pro 宣传页', link: '/pro' },
+  { text: '全站示例', link: '/pro/demo' },
+  { text: '接入指南', link: '/pro/getting-started' },
+  { text: '配置说明', link: '/pro/configuration' },
+  { text: '企业协议接入', link: '/pro/protocol-integration' },
+  { text: '认证模板与密码保护', link: '/pro/auth-templates' },
+]
+
 /**
  * @typedef {{ text: string, link: string, type?: string, role?: 'root'|'form'|'item'|'widget'|'docs' }} CompItem
  * @typedef {{ text: string, collapsed?: boolean, items: CompItem[] }} CompGroup
@@ -383,5 +392,6 @@ export function sidebar() {
     '/components/': componentNav,
     '/types/': [{ text: '类型', items: typeNav }],
     '/extend/': [{ text: '扩展', items: extendNav }],
+    '/pro/': [{ text: 'Vamis Pro', items: proNav }],
   }
 }

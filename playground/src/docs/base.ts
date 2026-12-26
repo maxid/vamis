@@ -28,6 +28,10 @@ function splitHash(link: string): { path: string; hash: string } {
 export function playgroundHref(link: string, fromRel = ''): string {
   if (!link || link.startsWith('http') || link.startsWith('#') || link.startsWith('mailto:')) return link
   const { path, hash } = splitHash(link)
+  // Pro 专属营销页与全站示例是真实 Vue 路由，不加 /docs 前缀；其余 /pro/* 指南仍映射到 /docs/pro/*
+  if (path === '/pro' || path === '/pro/' || path === '/pro/demo' || path.startsWith('/pro/demo/')) {
+    return trimSlash(path) + hash
+  }
   if (
     path.startsWith('/components') ||
     path.startsWith('/style') ||
