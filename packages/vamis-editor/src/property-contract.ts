@@ -7,6 +7,9 @@ export const CONTRACT_PROPERTY_REF_TYPE = 'contract-property'
 export const OTHER_PROPERTIES_GROUP_ID = 'other-properties'
 export const OTHER_PROPERTIES_GROUP_TITLE = '其他属性'
 
+const ENUM_REF_CONTROLS = new Set(['button-group-select'])
+const ENUM_REF_CONTROL_SIZES = new Set(['xs', 'sm', 'md', 'lg'])
+
 const NON_FIELD_TYPES = new Set([
   'collapse',
   'collapse-group',
@@ -119,6 +122,24 @@ export function isTopLevelPropertyName(name: string): boolean {
   return !!name && !name.includes('.') && !name.includes('[') && !name.startsWith('__editor')
 }
 
+export type ContractPropertyOption = {
+  label: string
+  value: NonNullable<ComponentPropertyContract['options']>[number]['value']
+  __editorLabelKey: string
+}
+
+export function propertyOptionsForContract(
+  prop: ComponentPropertyContract,
+  translate: TranslateFn,
+): ContractPropertyOption[] {
+  if (!Array.isArray(prop.options)) return []
+  return prop.options.map((option) => ({
+    label: translate(option.labelKey),
+    value: option.value,
+    __editorLabelKey: option.labelKey,
+  }))
+}
+
 export function propertyControlForContract(
   prop: ComponentPropertyContract,
   translate: TranslateFn,
@@ -136,6 +157,17 @@ export function propertyControlForContract(
     return node
   }
   if (prop.valueType === 'string') {
+    if (Array.isArray(prop.options)) {
+      return {
+        type: 'select',
+        name: prop.name,
+        label: translate(prop.labelKey),
+        options: propertyOptionsForContract(prop, translate),
+        clearable: false,
+        __editorLabelKey: prop.labelKey,
+        __editorContractField: prop.name,
+      }
+    }
     const node: SchemaObject = {
       type: 'input-text',
       name: prop.name,
@@ -150,6 +182,22 @@ export function propertyControlForContract(
     return node
   }
   return null
+}
+
+function applyContractRefDisplayPrefs(refNode: SchemaObject, control: SchemaObject): SchemaObject {
+  if (control.type !== 'select') return control
+  const next: SchemaObject = { ...control }
+  if (typeof refNode.control === 'string' && ENUM_REF_CONTROLS.has(refNode.control)) {
+    next.type = refNode.control
+  }
+  if (
+    next.type === 'button-group-select' &&
+    typeof refNode.size === 'string' &&
+    ENUM_REF_CONTROL_SIZES.has(refNode.size)
+  ) {
+    next.size = refNode.size
+  }
+  return next
 }
 
 function cloneLayoutNodes(nodes: unknown): SchemaObject[] {
@@ -278,7 +326,7 @@ export function composePropertyContractPanel(
         }
         seenRefNames.add(name)
         consumed.push(name)
-        out.push(control)
+        out.push(applyContractRefDisplayPrefs(node, control))
         continue
       }
       const next: SchemaObject = { ...node }
@@ -366,6 +414,16 @@ export function localizePropertyContractPanel(nodes: SchemaObject[], translate: 
     const next: SchemaObject = { ...node }
     if (typeof next.__editorLabelKey === 'string' && next.__editorLabelKey) {
       next.label = translate(next.__editorLabelKey)
+    }
+    if (Array.isArray(next.options)) {
+      next.options = next.options.map((item) => {
+        if (!item || typeof item !== 'object') return item
+        const option = { ...(item as SchemaObject) }
+        if (typeof option.__editorLabelKey === 'string' && option.__editorLabelKey) {
+          option.label = translate(option.__editorLabelKey)
+        }
+        return option
+      })
     }
     if (Array.isArray(next.body)) next.body = localizePropertyContractPanel(next.body as SchemaObject[], translate)
     if (Array.isArray(next.tabs)) {

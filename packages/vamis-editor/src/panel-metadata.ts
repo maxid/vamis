@@ -3,7 +3,12 @@ import { listItemsField, registerListItemsControl } from './list-items-control'
 import { apiConfigField, remarkField } from './panel-special-controls'
 import type { PropField } from './panels'
 import { panelGroupEditorId } from './panel-ids'
-import { CONTRACT_PROPERTY_REF_TYPE, composePropertyContractPanel, resolveEditorProperties } from './property-contract'
+import {
+  CONTRACT_PROPERTY_REF_TYPE,
+  composePropertyContractPanel,
+  propertyOptionsForContract,
+  resolveEditorProperties,
+} from './property-contract'
 import {
   THEME_SIZE_OPTIONS,
   appearanceGroup,
@@ -1224,19 +1229,8 @@ function buildChartPanel(): SchemaObject[] {
 }
 
 function buildButtonPanel(): SchemaObject[] {
-  const levelOptions = [
-    { label: '默认', value: 'default' },
-    { label: '链接', value: 'link' },
-    { label: '主色', value: 'primary' },
-    { label: '淡色', value: 'light' },
-    { label: '深色', value: 'dark' },
-    { label: '提示', value: 'info' },
-    { label: '成功', value: 'success' },
-    { label: '警告', value: 'warning' },
-    { label: '严重', value: 'danger' },
-    { label: '次要', value: 'secondary' },
-    { label: '加强', value: 'enhance' },
-  ]
+  const levelContract = resolveEditorProperties({ type: 'action' }).properties.find((prop) => prop.name === 'level')
+  const activeLevelOptions = levelContract ? propertyOptionsForContract(levelContract, makeTranslator()) : []
   return panelBody([
     group('基本', [
       { type: CONTRACT_PROPERTY_REF_TYPE, name: 'label' },
@@ -1264,20 +1258,16 @@ function buildButtonPanel(): SchemaObject[] {
     ]),
   ], [
     appearanceGroup('基本', [
-      sel('level', '样式', levelOptions),
-      sel('activeLevel', '高亮样式', levelOptions, { visibleOn: 'this.active' }),
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'level' },
       {
-        type: 'button-group-select',
-        name: 'size',
-        label: '尺寸',
-        size: 'xs',
-        options: [
-          { label: '极小', value: 'xs' },
-          { label: '小', value: 'sm' },
-          { label: '中', value: 'md' },
-          { label: '大', value: 'lg' },
-        ],
+        type: 'select',
+        name: 'activeLevel',
+        label: '高亮样式',
+        options: activeLevelOptions,
+        clearable: false,
+        visibleOn: 'this.active',
       },
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'size', control: 'button-group-select', size: 'xs' },
     ]),
     themeBaseGroup({
       classname: 'className',

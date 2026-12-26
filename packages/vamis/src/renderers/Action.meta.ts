@@ -80,6 +80,37 @@ export const ACTION_PROPERTIES: readonly ComponentPropertyContract[] = [
     accepts: [false],
     edit: 'auto',
   },
+  {
+    name: 'level',
+    labelKey: 'Action.property.level',
+    valueType: 'string',
+    edit: 'auto',
+    options: [
+      { labelKey: 'Action.property.level.option.default', value: 'default' },
+      { labelKey: 'Action.property.level.option.link', value: 'link' },
+      { labelKey: 'Action.property.level.option.primary', value: 'primary' },
+      { labelKey: 'Action.property.level.option.light', value: 'light' },
+      { labelKey: 'Action.property.level.option.dark', value: 'dark' },
+      { labelKey: 'Action.property.level.option.info', value: 'info' },
+      { labelKey: 'Action.property.level.option.success', value: 'success' },
+      { labelKey: 'Action.property.level.option.warning', value: 'warning' },
+      { labelKey: 'Action.property.level.option.danger', value: 'danger' },
+      { labelKey: 'Action.property.level.option.secondary', value: 'secondary' },
+      { labelKey: 'Action.property.level.option.enhance', value: 'enhance' },
+    ],
+  },
+  {
+    name: 'size',
+    labelKey: 'Action.property.size',
+    valueType: 'string',
+    edit: 'auto',
+    options: [
+      { labelKey: 'Action.property.size.option.xs', value: 'xs' },
+      { labelKey: 'Action.property.size.option.sm', value: 'sm' },
+      { labelKey: 'Action.property.size.option.md', value: 'md' },
+      { labelKey: 'Action.property.size.option.lg', value: 'lg' },
+    ],
+  },
 ]
 
 export const ACTION_CONTRACT: ComponentContract = {

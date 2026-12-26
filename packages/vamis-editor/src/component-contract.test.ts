@@ -91,6 +91,107 @@ describe('component contract public queries', () => {
     expect(locales.locales['en-US']?.['Action.property.label']).toBe('Button text')
   })
 
+  it('exposes level string auto enum property with 11 stable options and bilingual labels without static defaultValue', () => {
+    const lookup = getComponentContract('button')
+    expect(lookup.status).toBe('found')
+    if (lookup.status !== 'found') return
+    const level = lookup.contract.properties?.find((item) => item.name === 'level')!
+    expect(level).toBeTruthy()
+    expect(level).toMatchObject({
+      name: 'level',
+      labelKey: 'Action.property.level',
+      valueType: 'string',
+      edit: 'auto',
+    })
+    expect(Object.prototype.hasOwnProperty.call(level, 'defaultValue')).toBe(false)
+
+    const expectedOptions: Array<[string, string, string]> = [
+      ['default', '默认', 'Default'],
+      ['link', '链接', 'Link'],
+      ['primary', '主色', 'Primary'],
+      ['light', '淡色', 'Light'],
+      ['dark', '深色', 'Dark'],
+      ['info', '提示', 'Info'],
+      ['success', '成功', 'Success'],
+      ['warning', '警告', 'Warning'],
+      ['danger', '严重', 'Danger'],
+      ['secondary', '次要', 'Secondary'],
+      ['enhance', '加强', 'Enhance'],
+    ]
+    expect(level.options?.map((option) => option.value)).toEqual(expectedOptions.map(([value]) => value))
+    expect(level.options?.map((option) => option.labelKey)).toEqual([
+      'Action.property.level.option.default',
+      'Action.property.level.option.link',
+      'Action.property.level.option.primary',
+      'Action.property.level.option.light',
+      'Action.property.level.option.dark',
+      'Action.property.level.option.info',
+      'Action.property.level.option.success',
+      'Action.property.level.option.warning',
+      'Action.property.level.option.danger',
+      'Action.property.level.option.secondary',
+      'Action.property.level.option.enhance',
+    ])
+
+    const actionLookup = getComponentContract('action')
+    expect(actionLookup.status).toBe('found')
+    if (actionLookup.status !== 'found') return
+    expect(actionLookup.contract.properties).toBe(lookup.contract.properties)
+
+    const locales = getComponentContractLocales('button')
+    expect(locales.status).toBe('found')
+    if (locales.status !== 'found') return
+    const zh = locales.locales['zh-CN'] || {}
+    const en = locales.locales['en-US'] || {}
+    expect(zh['Action.property.level']).toBe('样式')
+    expect(en['Action.property.level']).toBe('Style')
+    for (const [value, zhLabel, enLabel] of expectedOptions) {
+      const option = level.options!.find((item) => item.value === value)!
+      expect(zh[option.labelKey]).toBe(zhLabel)
+      expect(en[option.labelKey]).toBe(enLabel)
+    }
+  })
+
+  it('exposes size string auto enum property with xs/sm/md/lg options, bilingual labels and no editor control or defaultValue', () => {
+    const lookup = getComponentContract('button')
+    expect(lookup.status).toBe('found')
+    if (lookup.status !== 'found') return
+    const size = lookup.contract.properties?.find((item) => item.name === 'size')!
+    expect(size).toBeTruthy()
+    expect(size).toEqual({
+      name: 'size',
+      labelKey: 'Action.property.size',
+      valueType: 'string',
+      edit: 'auto',
+      options: [
+        { labelKey: 'Action.property.size.option.xs', value: 'xs' },
+        { labelKey: 'Action.property.size.option.sm', value: 'sm' },
+        { labelKey: 'Action.property.size.option.md', value: 'md' },
+        { labelKey: 'Action.property.size.option.lg', value: 'lg' },
+      ],
+    })
+    expect(Object.prototype.hasOwnProperty.call(size, 'defaultValue')).toBe(false)
+    expect(Object.prototype.hasOwnProperty.call(size, 'control')).toBe(false)
+
+    const locales = getComponentContractLocales('action')
+    expect(locales.status).toBe('found')
+    if (locales.status !== 'found') return
+    const zh = locales.locales['zh-CN'] || {}
+    const en = locales.locales['en-US'] || {}
+    expect(zh['Action.property.size']).toBe('尺寸')
+    expect(en['Action.property.size']).toBe('Size')
+    const expectedLabels: Array<[string, string, string]> = [
+      ['Action.property.size.option.xs', '极小', 'Extra small'],
+      ['Action.property.size.option.sm', '小', 'Small'],
+      ['Action.property.size.option.md', '中', 'Medium'],
+      ['Action.property.size.option.lg', '大', 'Large'],
+    ]
+    for (const [key, zhLabel, enLabel] of expectedLabels) {
+      expect(zh[key]).toBe(zhLabel)
+      expect(en[key]).toBe(enLabel)
+    }
+  })
+
   it('validates properties declarations and reports unsupported diagnostics even when events are omitted', () => {
     const base = ACTION_CONTRACT
     const invalidCases: Array<{ contract: unknown; pathPrefix: string }> = [
