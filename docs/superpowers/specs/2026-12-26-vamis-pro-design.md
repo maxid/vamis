@@ -1,11 +1,11 @@
 # Vamis Pro 企业后台应用设计规范
 
 - 日期：2026-12-26
-- 状态：**内部骨架已实现，完整后台待建设**。当前只提供静态导航、只读列表模式和中英文订单模板。未发布 npm 包，不是开箱即用的管理系统。
+- 状态：**Pro-00 只读骨架与 Pro-01a 导航底座已实现，订单中心参考应用（01b）与写操作（01c）待建设**。Pro 生成模块仍只提供静态导航、只读列表模式和中英文订单模板；底层 App/CRUD/env 已具备 Pro-01a 的位置分域、离开守卫、参数级 Schema 隔离与嵌入位置接口。未发布 npm 包，不是开箱即用的管理系统。
 - 适用范围：后台应用的布局、业务模式、模板、生成与交接。面向宿主开发者、可视化编辑器和 AI 三种使用方式。
 - 依据：[AI 驱动的应用前端生成与协同编辑 §4–5](2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[App](../../design/component/functional/app.md)、[样式规范](2026-11-15-vamis-style-standard.md)。
 - 实现：[私有工作区模块](../../../packages/vamis-pro/README.md)。
-- 阅读约定：第 3 节和 Pro-00 描述当前实现；以下新增的宿主协议、缓存策略、业务操作和验收用例均为设计要求，不是现有 API 或通过记录。
+- 阅读约定：第 3 节描述 Pro-00 只读生成骨架，§7.1 `01a`（NAV-01～03、嵌入路由隔离、参数级 Schema 隔离与 App 页 `definitions`）已交付并有测试证据；`01b`/`01c` 与 `ACL-01`、业务词包/AI 交接、多页签和公开 npm 分发仍是设计要求，不是现有 API 或通过记录。
 
 ## 1. 目标与取舍
 
@@ -91,7 +91,9 @@ detail: { presentation: drawer, source: currentRow }
 
 ### 4.4 导航协议与离开确认
 
-**现状**：[App.vue](../../../packages/vamis/src/renderers/layout/App.vue) 读写 hash 时去掉 `?` 后的内容，只向页面注入 `params`；[CRUD.vue](../../../packages/vamis/src/renderers/CRUD.vue) 的 `syncLocation` 读写外层 `location.search`，只处理 `page/perPage`；[Tabs.vue](../../../packages/vamis/src/renderers/Tabs.vue) 的 `hash` 会写 `#key`。三者不能同时拥有地址栏。[默认 env](../../../packages/vamis-core/src/env.ts) 在宿主未覆盖 `blockRouting` 时只包装非新窗口的 `jumpTo`；App 调 `updateLocation` 后直接更新 `loc`，并不等待确认。
+**Pro-01a 后当前状态（2026-12-26）**：下述四项硬冲突已在通用层收口——`App.vue` 解析 `#/path?query` 内的 query 并注入 `{ params, query }` 两个独立域（外层 `location.search` 不并入 hash query）；App 页内的 [CRUD.vue](../../../packages/vamis/src/renderers/CRUD.vue) 通过注入的 `AppRouteOwner` 桥接读写白名单 `page`/`perPage`/声明筛选键（不再自写外层 `location.search`，`vamis-pro` 模板也显式输出 `syncLocation: false`），[Tabs.vue](../../../packages/vamis/src/renderers/Tabs.vue) 在 App 路由下忽略 `hash` 同步与全局监听；[默认 env](../../../packages/vamis-core/src/env.ts) 的 `blockRouting` 同时包装非新窗口 `jumpTo` 和 `updateLocation`（共享 `route-guard.ts` 状态与 `confirmEnvRouteGuard` 去重），App 先确认再提交 `loc`，外部 `popstate`/`hashchange` 去重并在取消时按 `history.state` 栈位 `history.go` 回退不新增历史；宿主传入 `env.location`/`env.watchRouteChange` + `env.updateLocation` 后 App 不读写全局 hash。尚未落地的协议细则：多列表独立分页键、滚动位置恢复、多来源脏页签统一一次确认（见 [App 设计](../../design/component/functional/app.md) §1 第 9–10 条）。
+
+**落地前现状（Pro-01a 前，留存作背景）**：[App.vue](../../../packages/vamis/src/renderers/layout/App.vue) 读写 hash 时去掉 `?` 后的内容，只向页面注入 `params`；[CRUD.vue](../../../packages/vamis/src/renderers/CRUD.vue) 的 `syncLocation` 读写外层 `location.search`，只处理 `page/perPage`；[Tabs.vue](../../../packages/vamis/src/renderers/Tabs.vue) 的 `hash` 会写 `#key`。三者不能同时拥有地址栏。[默认 env](../../../packages/vamis-core/src/env.ts) 在宿主未覆盖 `blockRouting` 时只包装非新窗口的 `jumpTo`；App 调 `updateLocation` 后直接更新 `loc`，并不等待确认。
 
 **位置契约**：由导航所有者提供读取、订阅、请求跳转和注销能力。一次已提交的位置包含稳定的路由 ID、实际路径、已解码 `params`、按页面声明解析的 `query` 和历史条目标识。匹配模板与实际路径分开，菜单、高亮、面包屑和页面参数只能读取同一份已提交位置。不能用 DOM 选择器或当前 URL 猜测宿主模式。现有 `updateLocation(...): void` 是写入通知，不能把它的返回值当作守卫结果。
 
@@ -103,10 +105,12 @@ detail: { presentation: drawer, source: currentRow }
 
 ### 4.5 分开管理远程 Schema、页面实例和业务数据
 
-**现状**：[App.vue](../../../packages/vamis/src/renderers/layout/App.vue) 的 `schemaStore` 按 `route.path` 查找，用未展开的 `schemaApi` 配置判断复用；页面实例键为路由键加 Schema 版本。不同路由来回切换会重建；同一 `/orders/:id` 从 `1` 切到 `2` 却可能沿用旧实例和远程 Schema。App `reload` 重拉顶层菜单，不等于刷新当前页。
+**Pro-01a 后当前状态（2026-12-26）**：`App.vue` 的远程 Schema 缓存键已改为「路由 key + 实际 `params` 序列化」并按每次请求的 `serial` 丢弃迟到响应和迟到错误提示；页面实例键含实际 `params`，`/orders/1`→`/orders/2` 会重挂实例并重拉 Schema，而列表翻页（只改 query）不重挂也不重拉布局；新增 `refreshSchema`/`reloadSchema`（`defineExpose` / scoped 实例 / `doAction`）专门重取当前 Schema，App `reload` 保持只重拉顶层菜单 `api`。当前页顶层 `definitions` 已由 `AppPageDefinitionsScope` 就近覆盖并回退根定义。**未接**：按应用/租户/用户/权限修订的缓存分区与失效、`requestApi` 数字 `cache` 身份隔离（`ACL-01`，归 01b），以下对应目标项仍按其执行。
+
+**落地前现状（Pro-01a 前，留存作背景）**：[App.vue](../../../packages/vamis/src/renderers/layout/App.vue) 的 `schemaStore` 按 `route.path` 查找，用未展开的 `schemaApi` 配置判断复用；页面实例键为路由键加 Schema 版本。不同路由来回切换会重建；同一 `/orders/:id` 从 `1` 切到 `2` 却可能沿用旧实例和远程 Schema。App `reload` 重拉顶层菜单，不等于刷新当前页。
 
 - **隔离边界**：应用实例、租户、用户和权限修订共同确定缓存分区。登出、切换租户或撤权时先使旧请求失效，再清空相关页签、数据、Schema 和草稿。缓存键只包含非敏感标识，不包含认证凭据。
-- **远程 Schema**：在分区内使用页面 ID、实际路径参数、声明影响结构的 query、资源/模板修订和有效请求标识。受语言、移动端或宿主替换词影响的处理结果也要区分环境，或只缓存原始 Schema 后重新处理。列表翻页不重取布局。页面级 `definitions` 就近优先，缺项才回退到根；切页不能污染兄弟页。当前 [VamisRoot](../../../packages/vamis-core/src/VamisRoot.vue) 仅提供根定义，未补齐前禁止生成依赖局部覆盖的页面。
+- **远程 Schema**：在分区内使用页面 ID、实际路径参数、声明影响结构的 query、资源/模板修订和有效请求标识。受语言、移动端或宿主替换词影响的处理结果也要区分环境，或只缓存原始 Schema 后重新处理。列表翻页不重取布局。页面级 `definitions` 就近优先，缺项才回退到根；切页不能污染兄弟页。当前 [VamisRoot](../../../packages/vamis-core/src/VamisRoot.vue) 提供根定义，App 当前页边界已由 `AppPageDefinitionsScope` 提供「本页优先、根回退」就近上下文（Pro-01a 已验证）；非 App 边界的局部覆盖仍禁止依赖。
 - **页签与实例**：默认只保留当前页；显式启用后，页签按路由 ID、主键参数和声明参与身份的 query 区分。`/orders/1` 与 `/orders/2` 产生两个详情页签，`/orders?page=1` 与 `?page=2` 更新同一个列表。Schema 修订改变时先处理脏数据，再重建实例，不新增同名页签。
 - **业务数据**：只刷新所属列表或详情，不清空菜单和其他页。当前 [requestApi](../../../packages/vamis-core/src/utils/api.ts) 的数字 `cache` 是模块级缓存，键只含方法、URL 和数据，命中时不会再调用 `env.fetcher`。在具备身份隔离与失效能力前，受保护的菜单、远程 Schema 与业务接口不得启用该缓存。
 - **刷新与竞态**：区分刷新菜单、重新获取当前 Schema、重新加载业务数据三个意图，不改变已有 App `reload` 的含义。切页、刷新或关闭时撤销可取消的请求；不可取消时按分区、目标键和请求序号丢弃迟到结果，包括错误提示。失败可重试，不把失败结果当成功缓存。新菜单移除当前页时撤销访问并选择首个有权页面，无可用页时展示无权状态。
@@ -167,7 +171,7 @@ detail: { presentation: drawer, source: currentRow }
 
 ### 7.1 Pro-01 实施顺序与退出条件
 
-**01a 导航与离开保护（core / App / CRUD）**。先在 [App 路由测试](../../../packages/vamis-sdk/__tests__/app-routing-ui.test.ts) 旁建立失败场景，再改通用能力。保留原有无 hash 首页、隐藏页可路由、重定向和 `_replace=1` 行为。
+**01a 导航与离开保护（core / App / CRUD）**——**已实现并通过验收（2026-12-26）**。已在 [App 路由测试](../../../packages/vamis-sdk/__tests__/app-routing-ui.test.ts) 旁新建 [`app-pro-navigation-ui.test.ts`](../../../packages/vamis-sdk/__tests__/app-pro-navigation-ui.test.ts) 与 [`app-location.test.ts`](../../../packages/vamis-core/__tests__/app-location.test.ts) 先红后绿，保留原有无 hash 首页、隐藏页可路由、重定向和 `_replace=1` 行为（`app-routing-ui.test.ts` 全过）；另用 Playwright Chromium 在随机端口跑通真实浏览器深链与取消回退后的前进/后退（`history.length` 不变、单次确认）。身份分区缓存与 `API-01` 仍归下方 01b，多页签页签守卫归 Pro-03。
 
 - `NAV-01` 从 `/index.html?lang=en#/orders?status=pending&page=2` 打开，首个列表请求携带正确筛选与页码且只发一次。进详情后返回，列表恢复第 2 页；外层 `lang` 不变、不进入请求。宿主路由版本执行相同流程，嵌入实例不另写 hash。
 - `NAV-02` 编辑未保存时分别点菜单、面包屑、同窗外链和浏览器后退；取消保持草稿且目标请求为零，确认只切换一次。连续点击、重定向、`popstate` 与 `hashchange` 同时触发不得重复确认。真实浏览器验证撤销回退后仍可继续前进/后退。

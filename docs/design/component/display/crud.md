@@ -23,7 +23,7 @@ CRUD 是“查询 + 列表 + 分页 + 行操作 + 批量操作 + 弹层表单”
 1. **分页/查询语义**：`store.query` 是唯一查询源；翻页/改 perPage/筛选都走 `reload`；远程模式 query 里必须有 `page/perPage/orderBy/orderDir`，`sanitizeQuery` 不得把 page/perPage 再塞进额外参数。
 2. **loadDataOnce**：首次拉全量（page=1, perPage=999999），之后翻页/筛选/排序**本地**处理；`allItems` 只存原始全量，不能把筛选后的列表覆盖回去。
 3. **选择跨页**：默认 `keepItemSelectionOnPageChange !== true` 时翻页/刷新清空 `selectedItems`；批量动作只对当前 `selectedItems` 生效，`primaryField` 缺失时不要瞎猜 id。
-4. **同步地址栏**：独立 CRUD 在 `syncLocation: true` 时用 `window.history.replaceState` 写外层 `window.location.search`（见 `CRUD.vue` `syncFromLocation`/`syncToLocation`）；**当前代码只读写 `page`、`perPage` 两个参数，不同步筛选字段**。在 App hash 路由（`#/orders?…`）或已有 Vue 宿主后台中，外层 `location.search` 属于宿主（如 `?lang=en`），CRUD 自写外层 search 会与导航所有者冲突：**企业组合场景（Pro-01a）接入导航协议前必须禁用 CRUD 自写 `syncLocation`**，改由导航所有者同步白名单查询（`page`/`perPage`/声明筛选项），非法页码回退 1、筛选变化回第 1 页并 `replace`、多列表按稳定列表 ID 分区（[Pro 规范 §4.4](../../../superpowers/specs/2026-12-26-vamis-pro-design.md)、[App 设计](../functional/app.md)）。
+4. **同步地址栏**：独立 CRUD（不在 App 页内）在 `syncLocation: true` 时用 `window.history.replaceState` 写外层 `window.location.search`（`syncFromLocation`/`syncToLocation` 仍只读写 `page`、`perPage`），Amis 单页语义不变。在 App hash 路由（`#/orders?…`）中，外层 `location.search` 属于宿主（如 `?lang=en`），CRUD 自写外层 search 会与导航所有者冲突：**Pro-01a 已落地 `AppRouteOwner` 桥接收口**——`CRUD.vue` 检测到 `useAppRouteOwner()` 存在时，忽略自身 `syncLocation` 开关（即使 schema 写了 `syncLocation: true` 也不碰 `window.location.search`），改由 App 桥接在首次 `reload` 前还原白名单 `page`/`perPage`/`filter` 声明字段（非法页码回退 1、`perPage` 限 `perPageAvailable`、首次请求只发一次），分页/筛选变化通过桥接以 `replace` 写回 `#path?query`（只写白名单键、筛选回第 1 页、不触发二次请求或重拉 Schema）；`vamis-pro` 生成的 CRUD 也显式写 `syncLocation: false`（[Pro 规范 §4.4](../../../superpowers/specs/2026-12-26-vamis-pro-design.md)、[App 设计](../functional/app.md)）。多列表独立分页键与滚动恢复仍未接。
 5. **弹层 reload 边界**：行操作弹层提交后 `reload` 目标是列表；不要把弹层表单数据写回当前行之外的作用域。
 6. **网络边界**：只走 `requestApi(env)`；错误提示走 `env.notify`；组件内不直接 fetch。
 7. **包边界/样式**：渲染器无 `<style>`；CRUD/toolbar/统计/操作列走 `--crud-*` token；深色只换 token。
@@ -237,7 +237,7 @@ store.items ──> list / 手写 table / Cards
 1. **先做架构决策**：CRUD 列表复用 Table renderer（推荐），还是继续手写并补事件/动作；决策前不要再扩列能力（AI/Pro 模板按 §4.3 / Pro §5.2 约束也不得依赖尚未完成的 CRUD / Table 重构）。
 2. 若复用 Table：先抽 `resolveTableSource` / 行操作 / bulk 适配层，保留现有 store.query/reload，并补齐 `selectedChange`/`orderChange`/`saveOrder*` 等真实派发后再声明。
 3. 事件契约与补全对齐按 CC-06 / AI-01 推进：以真实派发与组件契约消除 `CRUD_EVENTS` 与 `TYPE_CATALOGS` 的 `quickEditSuccess` 漂移，并核对在线文档事件表不误导；Table renderer 自身 `quickSaveApi` 另行补齐。
-4. 企业 URL 查询同步由 App/导航所有者在 Pro-01a 统一收口（CRUD 侧禁用自写外层 `syncLocation`），再做移动/深色/嵌套 CRUD 的专项对照。
+4. 企业 URL 查询同步已由 App/导航所有者在 Pro-01a 统一收口（App 页内经 `AppRouteOwner` 桥接读写白名单查询、禁用 CRUD 自写外层 `syncLocation`；独立 CRUD 保持原 `syncLocation` 语义），后续再做移动/深色/嵌套 CRUD 的专项对照。
 
 ---
 

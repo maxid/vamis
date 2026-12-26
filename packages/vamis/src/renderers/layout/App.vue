@@ -1,3 +1,29 @@
+<script lang="ts">
+import { computed as computedRef, defineComponent, type PropType } from 'vue'
+import { provideDefinitions, useDefinitions } from '@maxid-open/vamis-core'
+import type { SchemaObject as DefinitionsSchemaObject } from '@maxid-open/vamis-core'
+
+/** 当前页 Schema 顶层的 `definitions` 就近优先、缺项回退外层根定义（对齐 Amis App.resolveDefinitions）。 */
+const AppPageDefinitionsScope = defineComponent({
+  name: 'AppPageDefinitionsScope',
+  props: {
+    definitions: {
+      type: Object as PropType<Record<string, DefinitionsSchemaObject> | undefined>,
+      default: undefined,
+    },
+  },
+  setup(props, { slots }) {
+    const parent = useDefinitions()
+    const merged = computedRef<Record<string, DefinitionsSchemaObject>>(() => ({
+      ...(parent?.value || {}),
+      ...(props.definitions || {}),
+    }))
+    provideDefinitions(merged)
+    return () => slots.default?.()
+  },
+})
+</script>
+
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
@@ -6,19 +32,28 @@ import {
   appBreadcrumb,
   appDefaultPage,
   appFlat,
+  appLocationKey,
   appMatchRoute,
   appNav,
   appNotFoundPage,
+  appReplaceUrlParams,
   appRouteByPath,
   appRoutes,
   appSlot,
   applySchemaEnv,
+  buildAppSearch,
+  confirmEnvRouteGuard,
   createVamisEvent,
   eventEvalData,
+  isRouteGuardBypassed,
+  parseAppLocation,
+  parseAppQuery,
+  provideAppRouteOwner,
   replaceSchemaText,
   requestApi,
   resolveIcon,
   runOnEvent,
+  runWithRouteGuardBypass,
   schemaEnvIsMobile,
   useData,
   useEnv,
@@ -26,7 +61,9 @@ import {
   useOverlay,
   useScope,
   useScoped,
+  type AppLocationState,
   type AppNavItem,
+  type AppRouteOwner,
   type PlainObject,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
@@ -39,6 +76,8 @@ const scoped = useScoped()
 const scope = useScope()
 const overlay = useOverlay()
 const formApi = useFormApi()
+let mounted = false
+let disposed = false
 
 const brand = computed(() => appBrandName(props.schema, data.value))
 const header = computed(() => appSlot(props.schema, 'header'))
@@ -110,25 +149,190 @@ async function reloadApp(extra?: PlainObject) {
   }
 }
 
-/* ---------- 路由（hash #/path，路径匹配 :param；无 hash 时兼容 pathname / 默认页） ---------- */
-type Loc = { path: string; hash: boolean }
-function readLocation(): Loc {
-  if (typeof window === 'undefined' || !window.location) return { path: '/', hash: false }
-  const hash = window.location.hash || ''
-  if (hash.startsWith('#/')) return { path: hash.slice(1).split('?')[0] || '/', hash: true }
-  return { path: (window.location.pathname || '/').split('?')[0] || '/', hash: false }
+/* ---------- 路由（位置契约：hash #/path?query 与宿主路由隔离；守卫通过后才提交本地位置） ---------- */
+const hostRouter = typeof env.watchRouteChange === 'function' || !!env.location
+
+function readCurrentLocation(): AppLocationState {
+  if (hostRouter && env.location) return parseAppLocation(env.location)
+  if (typeof window === 'undefined' || !window.location) return parseAppLocation('/')
+  return parseAppLocation({
+    pathname: window.location.pathname,
+    search: window.location.search,
+    hash: window.location.hash,
+  })
+}
+
+function windowHref(): string {
+  if (typeof window === 'undefined') return ''
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`
 }
 
 const rootEl = ref<HTMLElement | null>(null)
 const inDocPreview = computed(() => !!rootEl.value?.closest('.doc-play__preview'))
-const loc = ref<Loc>(readLocation())
-function onLocationChange() {
-  loc.value = readLocation()
+const loc = ref<AppLocationState>(readCurrentLocation())
+
+let committedBrowserHref = !hostRouter ? windowHref() : ''
+let navIndexCounter = typeof window !== 'undefined' && Number.isInteger(Number(window.history.state?.__vamisNavIdx))
+  ? Number(window.history.state.__vamisNavIdx)
+  : 0
+let committedNavIdx = navIndexCounter
+let committedNavKey = typeof window !== 'undefined' && typeof window.history.state?.__vamisNavKey === 'string'
+  ? String(window.history.state.__vamisNavKey)
+  : ''
+let entryKeySeed = 0
+let revertingTo: { href: string; timer: ReturnType<typeof setTimeout> } | null = null
+let locationFlushScheduled = false
+let extNavToken = 0
+
+function nextEntryKey(): string {
+  return `vamis-${Date.now().toString(36)}-${++entryKeySeed}-${Math.floor(Math.random() * 1e6).toString(36)}`
+}
+
+function stampEntryState(idx: number, key: string) {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return
+  try {
+    window.history.replaceState(
+      { ...(window.history.state || {}), __vamisNavIdx: idx, __vamisNavKey: key },
+      '',
+      window.location.href,
+    )
+  } catch {
+    /* ignore */
+  }
+}
+
+function stampInitialEntry() {
+  if (hostRouter || typeof window === 'undefined') return
+  const state = window.history.state || {}
+  if (Number.isInteger(state.__vamisNavIdx) && typeof state.__vamisNavKey === 'string') {
+    committedNavIdx = Number(state.__vamisNavIdx)
+    committedNavKey = String(state.__vamisNavKey)
+    navIndexCounter = Math.max(navIndexCounter, committedNavIdx)
+  } else {
+    committedNavKey = committedNavKey || nextEntryKey()
+    committedNavIdx = navIndexCounter
+    stampEntryState(committedNavIdx, committedNavKey)
+  }
+  committedBrowserHref = windowHref()
+}
+
+function adoptCurrentEntryStamp() {
+  if (typeof window === 'undefined') return
+  const state = window.history.state || {}
+  if (Number.isInteger(state.__vamisNavIdx) && typeof state.__vamisNavKey === 'string') {
+    committedNavIdx = Number(state.__vamisNavIdx)
+    committedNavKey = String(state.__vamisNavKey)
+    navIndexCounter = Math.max(navIndexCounter, committedNavIdx)
+  } else {
+    committedNavIdx = ++navIndexCounter
+    committedNavKey = nextEntryKey()
+    stampEntryState(committedNavIdx, committedNavKey)
+  }
+}
+
+function clearReverting() {
+  if (revertingTo) {
+    clearTimeout(revertingTo.timer)
+    revertingTo = null
+  }
+}
+
+function revertToCommitted(currentIdx?: number) {
+  if (typeof window === 'undefined') return
+  const targetHref = committedBrowserHref
+  const delta = typeof currentIdx === 'number' && currentIdx !== committedNavIdx
+    ? committedNavIdx - currentIdx
+    : 0
+  clearReverting()
+  const timer = setTimeout(() => {
+    if (!revertingTo || revertingTo.timer !== timer) return
+    revertingTo = null
+    if (windowHref() !== targetHref) {
+      runWithRouteGuardBypass(env, () => window.history.replaceState(window.history.state, '', targetHref))
+    }
+    const restored = readCurrentLocation()
+    if (appLocationKey(restored) !== appLocationKey(loc.value)) loc.value = restored
+  }, 500)
+  revertingTo = { href: targetHref, timer }
+  if (delta !== 0 && typeof window.history.go === 'function') {
+    window.history.go(delta)
+    return
+  }
+  if (windowHref() !== targetHref) {
+    runWithRouteGuardBypass(env, () => window.history.replaceState(window.history.state, '', targetHref))
+  }
+  clearReverting()
+}
+
+async function flushWindowLocation() {
+  if (disposed || typeof window === 'undefined') return
+  const actualHref = windowHref()
+
+  if (revertingTo) {
+    if (actualHref === revertingTo.href || appLocationKey(readCurrentLocation()) === appLocationKey(loc.value)) {
+      clearReverting()
+    }
+    return
+  }
+
+  if (isRouteGuardBypassed(env)) {
+    const next = readCurrentLocation()
+    loc.value = next
+    committedBrowserHref = actualHref
+    adoptCurrentEntryStamp()
+    return
+  }
+
+  const next = readCurrentLocation()
+  if (actualHref === committedBrowserHref || appLocationKey(next) === appLocationKey(loc.value)) {
+    committedBrowserHref = actualHref
+    adoptCurrentEntryStamp()
+    return
+  }
+
+  const token = ++extNavToken
+  const stateIdx = window.history.state?.__vamisNavIdx
+  const currentIdx = typeof stateIdx === 'number' && Number.isFinite(stateIdx) ? stateIdx : undefined
+  const ok = await confirmEnvRouteGuard(env, {
+    path: next.path,
+    query: next.query,
+    raw: next.raw,
+    from: loc.value.raw,
+    type: 'popstate',
+  })
+  if (disposed) return
+  if (token !== extNavToken) {
+    if (!isRouteGuardBypassed(env) && windowHref() !== committedBrowserHref) revertToCommitted(currentIdx)
+    return
+  }
+  if (ok) {
+    loc.value = next
+    committedBrowserHref = windowHref()
+    adoptCurrentEntryStamp()
+    return
+  }
+  revertToCommitted(currentIdx)
+}
+
+function scheduleLocationFlush() {
+  if (disposed) return
+  if (hostRouter) {
+    const next = readCurrentLocation()
+    if (appLocationKey(next) !== appLocationKey(loc.value)) loc.value = next
+    return
+  }
+  if (locationFlushScheduled) return
+  locationFlushScheduled = true
+  queueMicrotask(() => {
+    locationFlushScheduled = false
+    void flushWindowLocation()
+  })
 }
 
 type Resolved = {
   route: AppNavItem | null
   params: Record<string, string>
+  query: Record<string, string>
   notFound: boolean
   redirect?: string
   viaRewrite?: string
@@ -141,6 +345,7 @@ function resolveLocation(): Resolved {
   const matched = appMatchRoute(list, current.path)
   let route: AppNavItem | undefined
   let params: Record<string, string> = {}
+  let query: Record<string, string> = { ...current.query }
   let redirect: string | undefined
   let matchedPath: string | undefined
   let notFound = false
@@ -180,21 +385,23 @@ function resolveLocation(): Resolved {
     for (let hop = 0; hop < 12 && route; hop++) {
       if (route.redirect) {
         const to = route.redirect
-        if (seen.has(route.path)) return { route: null, params: {}, notFound: true }
+        if (seen.has(route.path)) return { route: null, params: {}, query: {}, notFound: true }
         seen.add(route.path)
         if (/^(https?:)?\/\//i.test(to)) {
-          return { route: null, params: {}, notFound: false, redirect: to }
+          return { route: null, params: {}, query, notFound: false, redirect: to }
         }
         const next = appMatchRoute(list, to.split('?')[0])
         redirect ??= to
-        if (!next) return { route: null, params: {}, notFound: false, redirect: to }
+        const qIdx = to.indexOf('?')
+        if (qIdx >= 0) query = parseAppQuery(to.slice(qIdx + 1))
+        if (!next) return { route: null, params: {}, query, notFound: false, redirect: to }
         route = next.route
         params = next.params
         continue
       }
       if (route.rewrite) {
         const target = appRouteByPath(list, route.rewrite)
-        if (!target || seen.has(route.rewrite)) return { route: null, params: {}, notFound: true }
+        if (!target || seen.has(route.rewrite)) return { route: null, params: {}, query, notFound: true }
         seen.add(route.rewrite)
         viaRewrite ||= route.path
         route = target
@@ -204,39 +411,87 @@ function resolveLocation(): Resolved {
       break
     }
   }
-  return { route: route || null, params, notFound: notFound && !route, redirect, viaRewrite, matchedPath }
+  return { route: route || null, params, query, notFound: notFound && !route, redirect, viaRewrite, matchedPath }
 }
 
 const resolved = computed<Resolved>(() => resolveLocation())
 const activeRoute = computed(() => resolved.value.route)
 const activeRoutePath = computed(() => activeRoute.value?.path || '')
 const activeParams = computed(() => resolved.value.params)
+const activeQuery = computed(() => resolved.value.query)
 const activeNavPath = computed(() => resolved.value.matchedPath || activeRoute.value?.path || '')
 const notFound = computed(() => resolved.value.notFound || (!resolved.value.redirect && !activeRoute.value))
 
-function setRouteHash(path: string, replace = false) {
-  const clean = String(path || '/').split('?')[0] || '/'
-  const hash = `#${clean}`
-  if (env.updateLocation) env.updateLocation(hash, replace)
-  else if (typeof window !== 'undefined') {
-    try {
-      if (replace) window.history.replaceState(window.history.state, '', hash)
-      else window.history.pushState(window.history.state, '', hash)
-      window.dispatchEvent(new HashChangeEvent('hashchange'))
-    } catch {
-      window.location.hash = clean
+function cleanRouteInput(path: string): string {
+  const raw = String(path || '/')
+  const withoutHash = raw.startsWith('#') ? raw.slice(1) : raw
+  return withoutHash.startsWith('/') ? withoutHash : `/${withoutHash}`
+}
+
+async function setRouteHash(path: string, replace = false): Promise<boolean> {
+  if (/^(https?:)?\/\//i.test(String(path || ''))) {
+    env.jumpTo(String(path), { blank: true })
+    return true
+  }
+  const cleanRaw = cleanRouteInput(path)
+  const useHashUrl = hostRouter ? loc.value.hash : true
+  const targetLoc = parseAppLocation(cleanRaw, useHashUrl)
+  if (appLocationKey(targetLoc) === appLocationKey(loc.value)) return false
+
+  const to = useHashUrl ? `#${cleanRaw}` : cleanRaw
+  const ok = await confirmEnvRouteGuard(env, {
+    path: targetLoc.path,
+    query: targetLoc.query,
+    raw: targetLoc.raw,
+    to,
+    type: 'push',
+  })
+  if (!ok || disposed) return false
+
+  runWithRouteGuardBypass(env, () => {
+    if (env.updateLocation) {
+      env.updateLocation(to, replace)
+    } else if (!hostRouter && typeof window !== 'undefined') {
+      try {
+        const href = `${window.location.pathname}${window.location.search}${to}`
+        if (replace) window.history.replaceState(window.history.state, '', href)
+        else window.history.pushState(window.history.state, '', href)
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      } catch {
+        /* ignore */
+      }
+    }
+  })
+
+  if (hostRouter) {
+    loc.value = targetLoc
+    return true
+  }
+
+  const actual = readCurrentLocation()
+  const urlCommitted = appLocationKey(actual) === appLocationKey(targetLoc)
+  loc.value = urlCommitted ? actual : targetLoc
+  if (urlCommitted && typeof window !== 'undefined') {
+    committedBrowserHref = windowHref()
+    if (replace) {
+      committedNavKey = committedNavKey || nextEntryKey()
+      stampEntryState(committedNavIdx, committedNavKey)
+    } else {
+      navIndexCounter = Math.max(navIndexCounter, committedNavIdx) + 1
+      committedNavIdx = navIndexCounter
+      committedNavKey = nextEntryKey()
+      stampEntryState(committedNavIdx, committedNavKey)
     }
   }
-  loc.value = { path: clean, hash: true }
+  return true
 }
 
 function navigateRoute(path: string, replace = false) {
-  const clean = String(path || '/').split('?')[0] || '/'
-  if (/^(https?:)?\/\//i.test(clean)) {
-    env.jumpTo(clean, { blank: true })
+  if (/^(https?:)?\/\//i.test(String(path || ''))) {
+    env.jumpTo(String(path || '/'), { blank: true })
     return
   }
-  setRouteHash(clean, replace)
+  void setRouteHash(cleanRouteInput(path), replace)
 }
 
 function select(item: AppNavItem) {
@@ -264,14 +519,72 @@ watch(
   (to) => {
     if (!to) return
     if (/^(https?:)?\/\//i.test(to)) env.jumpTo(to)
-    else setRouteHash(to, true)
+    else void setRouteHash(to, true)
   },
   { immediate: true },
 )
 
-/* ---------- schemaApi（每页一个；默认 post + _replace=1；envOverwrite / replaceText） ---------- */
+/* ---------- 列表查询桥：CRUD 只读写白名单 query，不碰外层 location.search ---------- */
+function currentRouteAddressPath(): string {
+  if (loc.value.hash) return loc.value.path
+  const route = activeRoute.value
+  if (!route?.path) return loc.value.path
+  if (route.path.includes(':')) return appReplaceUrlParams(route.path, activeParams.value) || loc.value.path
+  return route.path
+}
+
+const appRouteOwner: AppRouteOwner = {
+  readListQuery(allowedKeys, defaults) {
+    const q = loc.value.query
+    const pageNum = q.page != null && q.page !== '' ? Number(q.page) : NaN
+    const page = Number.isInteger(pageNum) && pageNum >= 1 ? pageNum : 1
+    let perPage = defaults.perPage
+    if (q.perPage != null && q.perPage !== '') {
+      const pp = Number(q.perPage)
+      const opts = defaults.perPageOptions
+      if (Number.isInteger(pp) && pp >= 1 && (!opts || !opts.length || opts.includes(pp))) perPage = pp
+    }
+    const filters: Record<string, string> = {}
+    for (const key of allowedKeys) {
+      if (key === 'page' || key === 'perPage') continue
+      if (Object.hasOwn(q, key) && q[key] !== '') filters[key] = q[key]
+    }
+    return { page, perPage, filters }
+  },
+  writeListQuery(next, allowedKeys, defaults) {
+    if (disposed) return
+    const currentCanonical = buildAppSearch(parseAppQuery(loc.value.queryString))
+    // 只同步白名单字段：未声明的 query 键与空筛选一并清理。
+    const merged: Record<string, unknown> = {}
+    for (const key of allowedKeys) {
+      const val = next.filters[key]
+      if (val != null && val !== '') merged[key] = val
+    }
+    if (next.page > 1) merged.page = next.page
+    if (next.perPage !== defaults.perPage) merged.perPage = next.perPage
+    const nextQs = buildAppSearch(merged)
+    if (nextQs === currentCanonical) return
+
+    const useHashUrl = hostRouter ? loc.value.hash : true
+    const targetLoc = parseAppLocation(`${currentRouteAddressPath()}${nextQs ? `?${nextQs}` : ''}`, useHashUrl)
+    const to = useHashUrl ? `#${targetLoc.raw}` : targetLoc.raw
+    runWithRouteGuardBypass(env, () => {
+      if (env.updateLocation) {
+        env.updateLocation(to, true)
+      } else if (!hostRouter && typeof window !== 'undefined') {
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${to}`)
+      }
+    })
+    loc.value = targetLoc
+    if (!hostRouter && typeof window !== 'undefined') committedBrowserHref = windowHref()
+  },
+}
+provideAppRouteOwner(appRouteOwner)
+
+/* ---------- schemaApi（按实际路径参数区分缓存与请求身份；迟到结果按序号丢弃） ---------- */
 type RemoteSchemaEntry = {
   apiKey: string
+  serial: number
   loading: boolean
   schema?: SchemaObject
   error?: string
@@ -279,6 +592,7 @@ type RemoteSchemaEntry = {
 }
 const schemaStore = reactive<Record<string, RemoteSchemaEntry>>({})
 let schemaSerial = 0
+let schemaVersionSeed = 0
 
 function apiKeyOf(api: unknown): string {
   try {
@@ -288,8 +602,18 @@ function apiKeyOf(api: unknown): string {
   }
 }
 
+function stableParamsKey(params: Record<string, unknown>): string {
+  const keys = Object.keys(params || {}).sort()
+  return JSON.stringify(keys.map((k) => [k, params[k]]))
+}
+
+function routeSchemaKey(route: AppNavItem, params: Record<string, unknown>): string {
+  return `${route.key || route.path}::${stableParamsKey(params)}`
+}
+
 function withReplaceFlag(api: unknown): unknown {
-  const add = (url: string) => `${url}${url.includes('?') ? '&' : '?'}_replace=1`
+  const add = (url: string) =>
+    /([?&])_replace=1(&|$)/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}_replace=1`
   if (typeof api === 'string') return add(api)
   if (api && typeof api === 'object' && !Array.isArray(api)) {
     const rec = api as Record<string, unknown>
@@ -300,7 +624,7 @@ function withReplaceFlag(api: unknown): unknown {
 
 const activeSchemaEntry = computed(() => {
   const route = activeRoute.value
-  return route ? schemaStore[route.path] : undefined
+  return route ? schemaStore[routeSchemaKey(route, activeParams.value)] : undefined
 })
 const activeSchema = computed<SchemaObject | undefined>(() => {
   const route = activeRoute.value
@@ -311,26 +635,42 @@ const activeSchema = computed<SchemaObject | undefined>(() => {
 const activeSchemaLoading = computed(() => {
   const route = activeRoute.value
   if (!route || route.schema || !route.schemaApi) return false
-  return !!activeSchemaEntry.value?.loading
+  const entry = activeSchemaEntry.value
+  return entry ? entry.loading : true
 })
 const activeSchemaError = computed(() => activeSchemaEntry.value?.error || '')
 const activeSchemaVersion = computed(() => activeSchemaEntry.value?.version || 0)
 
-async function loadRouteSchema(route: AppNavItem) {
-  if (!route.schemaApi || route.schema) return
-  const key = route.path
+async function loadRouteSchema(
+  route: AppNavItem,
+  params: Record<string, string>,
+  options: { force?: boolean } = {},
+): Promise<void> {
+  if (!route.schemaApi || route.schema || disposed) return
+  const key = routeSchemaKey(route, params)
   const apiKey = apiKeyOf(route.schemaApi)
   const existing = schemaStore[key]
-  if (existing && existing.apiKey === apiKey && (existing.loading || existing.schema || existing.error === 'skipped')) return
-  schemaStore[key] = { apiKey, loading: true, schema: existing?.schema, error: '', version: existing?.version || 0 }
+  if (!options.force && existing && existing.apiKey === apiKey && (existing.loading || existing.schema || existing.error === 'skipped')) return
+  const serial = ++schemaSerial
+  schemaStore[key] = {
+    apiKey,
+    serial,
+    loading: true,
+    schema: existing?.schema,
+    error: '',
+    version: existing?.version || 0,
+  }
+  const reqParams = { ...params }
+  const reqQuery = { ...loc.value.query }
   try {
     const result = await requestApi(
       withReplaceFlag(route.schemaApi) as never,
-      { env, data: { ...data.value, params: activeParams.value }, reason: 'init' },
+      { env, data: { ...data.value, params: reqParams, query: reqQuery }, reason: 'init' },
       { defaultMethod: 'post' },
     )
+    if (disposed) return
     const current = schemaStore[key]
-    if (!current || current.apiKey !== apiKey) return
+    if (!current || current.serial !== serial) return
     if (result.skipped) {
       current.loading = false
       current.error = 'skipped'
@@ -359,27 +699,33 @@ async function loadRouteSchema(route: AppNavItem) {
     current.schema = schema
     current.loading = false
     current.error = ''
-    current.version = ++schemaSerial
+    current.version = ++schemaVersionSeed
   } catch (error) {
+    if (disposed) return
     const current = schemaStore[key]
-    if (current && current.apiKey === apiKey) {
-      const msg = error instanceof Error ? error.message : '加载失败'
-      current.loading = false
-      current.error = msg
-      env.notify('error', msg)
-    }
+    if (!current || current.serial !== serial) return
+    const msg = error instanceof Error ? error.message : '加载失败'
+    current.loading = false
+    current.error = msg
+    env.notify('error', msg)
   }
+}
+
+function refreshCurrentSchema(): Promise<void> {
+  const route = activeRoute.value
+  if (!route) return Promise.resolve()
+  return loadRouteSchema(route, activeParams.value, { force: true })
 }
 
 watch(
   () => {
     const route = activeRoute.value
     if (!route?.schemaApi || route.schema) return null
-    return [route.path, apiKeyOf(route.schemaApi)] as const
+    return `${routeSchemaKey(route, activeParams.value)}|${apiKeyOf(route.schemaApi)}`
   },
   () => {
     const route = activeRoute.value
-    if (route) void loadRouteSchema(route)
+    if (route) void loadRouteSchema(route, { ...activeParams.value })
   },
   { immediate: true },
 )
@@ -390,6 +736,7 @@ const breadcrumb = computed(() =>
     showFullBreadcrumbPath: props.schema.showFullBreadcrumbPath === true,
     showBreadcrumbHomePath: props.schema.showBreadcrumbHomePath !== false,
     homeLabel: '首页',
+    params: activeParams.value,
   }),
 )
 const showBreadcrumb = computed(() => props.schema.showBreadcrumb !== false && !notFound.value && breadcrumb.value.length > 0)
@@ -398,12 +745,16 @@ function iconOf(item: AppNavItem) {
   return resolveIcon(item.icon, {})
 }
 
-const pageExtraData = computed<Record<string, unknown>>(() => ({ params: activeParams.value }))
-const activePageKey = computed(() => `${activeRoute.value?.key || ''}:${activeSchemaVersion.value}`)
+const pageExtraData = computed<Record<string, unknown>>(() => ({ params: activeParams.value, query: activeQuery.value }))
+const pageDefinitions = computed<Record<string, SchemaObject> | undefined>(() => {
+  const defs = activeSchema.value?.definitions
+  return defs && typeof defs === 'object' && !Array.isArray(defs) ? defs : undefined
+})
+const activePageKey = computed(
+  () => `${activeRoute.value?.key || ''}|${stableParamsKey(activeParams.value)}:${activeSchemaVersion.value}`,
+)
 
 /* ---------- init 事件 / 生命周期 ---------- */
-let mounted = false
-let disposed = false
 
 function setAppData(values: PlainObject, replace = false) {
   if (!values || typeof values !== 'object' || Array.isArray(values)) return
@@ -430,26 +781,44 @@ const scopedInstance = {
   type: 'app',
   schema: props.schema as unknown as PlainObject,
   reload: async (extra?: PlainObject) => reloadApp(extra),
+  refreshSchema: () => refreshCurrentSchema(),
+  reloadSchema: () => refreshCurrentSchema(),
+  doAction: async (action: { actionType?: string }) => {
+    if (action?.actionType === 'refreshSchema' || action?.actionType === 'reloadSchema') {
+      await refreshCurrentSchema()
+    }
+  },
   getData: () => ({ ...data.value }),
   setData: (values: PlainObject, replace = false) => setAppData(values, replace),
 }
 
+let unwatchRouteChange: (() => void) | undefined
+
 onMounted(async () => {
   mounted = true
+  stampInitialEntry()
   scoped?.register(scopedInstance as never)
-  window.addEventListener('hashchange', onLocationChange)
-  window.addEventListener('popstate', onLocationChange)
+  if (hostRouter && typeof env.watchRouteChange === 'function') {
+    unwatchRouteChange = env.watchRouteChange(scheduleLocationFlush)
+  } else if (!hostRouter && typeof window !== 'undefined') {
+    window.addEventListener('hashchange', scheduleLocationFlush)
+    window.addEventListener('popstate', scheduleLocationFlush)
+  }
   const event = await runInitEvent()
   if (!disposed && !event.prevented) await reloadApp()
 })
 
 onBeforeUnmount(() => {
   disposed = true
+  extNavToken++
+  clearReverting()
   apiSerial++
   scoped?.unregister(scopedInstance as never)
+  unwatchRouteChange?.()
+  unwatchRouteChange = undefined
   if (typeof window !== 'undefined') {
-    window.removeEventListener('hashchange', onLocationChange)
-    window.removeEventListener('popstate', onLocationChange)
+    window.removeEventListener('hashchange', scheduleLocationFlush)
+    window.removeEventListener('popstate', scheduleLocationFlush)
   }
 })
 
@@ -462,7 +831,12 @@ watch(
   },
 )
 
-defineExpose({ reload: reloadApp, setValue: (value: PlainObject) => setAppData(value) })
+defineExpose({
+  reload: reloadApp,
+  refreshSchema: refreshCurrentSchema,
+  reloadSchema: refreshCurrentSchema,
+  setValue: (value: PlainObject) => setAppData(value),
+})
 </script>
 
 <template>
@@ -517,12 +891,16 @@ defineExpose({ reload: reloadApp, setValue: (value: PlainObject) => setAppData(v
         </ul>
         <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">加载中...</div>
         <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
-        <SchemaRenderer
+        <AppPageDefinitionsScope
           v-else-if="!notFound && activeSchema && activeRoute"
           :key="activePageKey"
-          :schema="activeSchema"
-          :extra-data="pageExtraData"
-        />
+          :definitions="pageDefinitions"
+        >
+          <SchemaRenderer
+            :schema="activeSchema"
+            :extra-data="pageExtraData"
+          />
+        </AppPageDefinitionsScope>
         <p v-else class="vamis-app__empty">页面不存在</p>
       </div>
     </div>

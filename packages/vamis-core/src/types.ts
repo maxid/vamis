@@ -233,6 +233,12 @@ export interface RendererEnv {
   jumpTo: (to: string, opts?: JumpToOptions) => void
   /** 对齐 Amis `env.updateLocation`。Tabs `hash` 写 `#key`；`replace` 走 `history.replaceState`。 */
   updateLocation?: (to: string, replace?: boolean) => void
+  /** 对齐 Amis `env.location`：宿主路由器注入的位置快照；传入后 App 不再直接读写 `window.location`。 */
+  location?: { pathname?: string; search?: string; hash?: string; state?: unknown }
+  /** 对齐 Amis `env.isCurrentUrl`：宿主判断链接是否为当前地址（可用于自定义路由匹配）。 */
+  isCurrentUrl?(link: string, ctx?: PlainObject): boolean | { params?: Record<string, unknown> }
+  /** 对齐 Amis `env.watchRouteChange`：宿主路由已提交位置的通知订阅，返回注销函数。 */
+  watchRouteChange?(fn: () => void): () => void
   /**
    * 对齐 Amis `env.blockRouting`。Form `promptPageLeave` 在脏时返回确认文案。
    * 宿主不传时，默认 env 用它拦 `jumpTo` / `updateLocation`（新窗口 `blank` 不拦）。

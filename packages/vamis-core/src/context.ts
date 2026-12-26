@@ -34,6 +34,35 @@ export function useDefinitions() {
   return inject(DefinitionsKey, undefined)
 }
 
+export interface AppListQuerySnapshot {
+  page: number
+  perPage: number
+  filters: Record<string, string>
+}
+
+/** App 作为页面导航所有者向 CRUD 等列表提供的查询读写桥，避免列表自写外层 URL。 */
+export interface AppRouteOwner {
+  readListQuery(
+    allowedKeys: readonly string[],
+    defaults: { perPage: number; perPageOptions?: readonly number[] },
+  ): AppListQuerySnapshot
+  writeListQuery(
+    query: AppListQuerySnapshot,
+    allowedKeys: readonly string[],
+    defaults: { perPage: number },
+  ): void
+}
+
+export const AppRouteOwnerKey: InjectionKey<AppRouteOwner> = Symbol('vamis-app-route-owner')
+
+export function provideAppRouteOwner(owner: AppRouteOwner) {
+  provide(AppRouteOwnerKey, owner)
+}
+
+export function useAppRouteOwner(): AppRouteOwner | undefined {
+  return inject(AppRouteOwnerKey, undefined)
+}
+
 export function provideEnv(env: RendererEnv) {
   provide(EnvKey, env)
 }

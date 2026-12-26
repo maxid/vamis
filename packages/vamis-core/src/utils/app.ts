@@ -215,22 +215,30 @@ export function appRouteTrail(items: AppNavItem[], path: string, trail: AppNavIt
 
 export type AppBreadcrumbItem = { label: string; path: string }
 
-/** 对齐 Amis AppStore bcn 生成：祖先（带 label+path）+ 当前页（无 path）；可选首页 `/`。 */
+/** 对齐 Amis AppStore bcn 生成：祖先（带 label+path）+ 当前页（无 path）；可选首页 `/` 与 `:param` 回填。 */
 export function appBreadcrumb(
   routes: AppNavItem[],
   targetPath: string,
-  options: { showFullBreadcrumbPath?: boolean; showBreadcrumbHomePath?: boolean; homeLabel?: string } = {},
+  options: {
+    showFullBreadcrumbPath?: boolean
+    showBreadcrumbHomePath?: boolean
+    homeLabel?: string
+    params?: Record<string, string>
+  } = {},
 ): AppBreadcrumbItem[] {
   const trail = appRouteTrail(routes, targetPath)
   if (!trail) return []
+  const params = options.params || {}
+  const resolvePath = (item: AppNavItem) =>
+    item.path.includes(':') ? appReplaceUrlParams(item.path, params) : item.path
   let bcn: AppBreadcrumbItem[]
   if (options.showFullBreadcrumbPath) {
-    bcn = trail.filter((item) => item.label).map((item) => ({ label: item.label, path: item.path }))
+    bcn = trail.filter((item) => item.label).map((item) => ({ label: item.label, path: resolvePath(item) }))
   } else {
     bcn = trail
       .slice(0, -1)
       .filter((item) => item.path && item.label)
-      .map((item) => ({ label: item.label, path: item.path }))
+      .map((item) => ({ label: item.label, path: resolvePath(item) }))
     const current = trail[trail.length - 1]
     if (current?.label) bcn.push({ label: current.label, path: '' })
   }
@@ -238,4 +246,138 @@ export function appBreadcrumb(
     bcn.unshift({ label: options.homeLabel || '首页', path: '/' })
   }
   return bcn
+}
+
+export interface AppLocationState {
+  /** 路由路径（不含 query），如 `/orders`。 */
+  path: string
+  /** 路由自己的原始 query 串（不含前导 `?`）。 */
+  queryString: string
+  /** 解码后的 query 键值（重复键取首值，忽略原型污染键）。 */
+  query: Record<string, string>
+  /** 路由内完整地址 `path?query`（不含 `#`）。 */
+  raw: string
+  /** 是否来自 `#/...` hash 路由。 */
+  hash: boolean
+}
+
+function safeQueryKey(key: string): boolean {
+  return key !== '__proto__' && key !== 'constructor' && key !== 'prototype' && key !== ''
+}
+
+export function parseAppQuery(search = ''): Record<string, string> {
+  const clean = search.startsWith('?') ? search.slice(1) : search
+  const out: Record<string, string> = {}
+  if (!clean) return out
+  const params = new URLSearchParams(clean)
+  for (const [key, value] of params.entries()) {
+    if (!safeQueryKey(key)) continue
+    if (!Object.hasOwn(out, key)) out[key] = value
+  }
+  return out
+}
+
+/** 规范化 query 串：按 key 字典序排序，去掉 undefined/null/空字符串，保证同语义输入串稳定。 */
+export function buildAppSearch(query: Record<string, unknown>): string {
+  const entries: Array<[string, string]> = []
+  for (const [key, value] of Object.entries(query || {})) {
+    if (!safeQueryKey(key) || value == null || value === '') continue
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item != null && item !== '') entries.push([key, String(item)])
+      }
+    } else {
+      entries.push([key, String(value)])
+    }
+  }
+  entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+  const params = new URLSearchParams()
+  for (const [key, value] of entries) params.append(key, value)
+  return params.toString()
+}
+
+function splitRouteRaw(raw: string): { path: string; queryString: string } {
+  const q = raw.indexOf('?')
+  const path = (q >= 0 ? raw.slice(0, q) : raw) || '/'
+  const queryString = q >= 0 ? raw.slice(q + 1) : ''
+  return { path, queryString }
+}
+
+function makeAppLocation(path: string, queryString: string, hash: boolean): AppLocationState {
+  const normalizedPath = path || '/'
+  const normalizedQuery = queryString || ''
+  return {
+    path: normalizedPath,
+    queryString: normalizedQuery,
+    query: parseAppQuery(normalizedQuery),
+    raw: `${normalizedPath}${normalizedQuery ? `?${normalizedQuery}` : ''}`,
+    hash,
+  }
+}
+
+/**
+ * 读取已提交位置。hash 路由只取 `#/path?query` 内的查询（外层 `location.search` 归宿主）；
+ * 非 hash 取 pathname + search。外层 `?lang=en` 不会进入 hash 页 `query`。
+ */
+export function parseAppLocation(
+  input: string | { pathname?: string; search?: string; hash?: string },
+  forceHash?: boolean,
+): AppLocationState {
+  if (typeof input === 'string') {
+    const raw = input || '/'
+    if (raw.startsWith('#/')) {
+      const { path, queryString } = splitRouteRaw(raw.slice(1))
+      return makeAppLocation(path, queryString, true)
+    }
+    if (raw.startsWith('#')) {
+      return makeAppLocation('/', '', forceHash ?? false)
+    }
+    const { path, queryString } = splitRouteRaw(raw)
+    return makeAppLocation(path, queryString, forceHash ?? false)
+  }
+  const hash = input.hash || ''
+  if (hash.startsWith('#/')) {
+    const { path, queryString } = splitRouteRaw(hash.slice(1))
+    return makeAppLocation(path, queryString, true)
+  }
+  const queryString = (input.search || '').replace(/^\?/, '')
+  return makeAppLocation(input.pathname || '/', queryString, false)
+}
+
+export function appLocationKey(loc: Pick<AppLocationState, 'path' | 'queryString'>): string {
+  return `${loc.path}${loc.queryString ? `?${loc.queryString}` : ''}`
+}
+
+/** 模式中的 `:param` 名列表（顺序去重）。 */
+export function appParamNames(pattern: string): string[] {
+  const out: string[] = []
+  for (const seg of String(pattern || '').split('/')) {
+    if (!seg.startsWith(':')) continue
+    const name = seg.slice(1).split(/[.(:]/)[0]
+    if (name && !out.includes(name)) out.push(name)
+  }
+  return out
+}
+
+/** 替换路径中的 `:param` 并编码；任一参数缺失返回 `''`（调用方只展示文本、不输出字面 `:id` 链接）。 */
+export function appReplaceUrlParams(path: string, params: Record<string, unknown> = {}): string {
+  const raw = String(path || '')
+  const q = raw.indexOf('?')
+  const purePath = q >= 0 ? raw.slice(0, q) : raw
+  const suffix = q >= 0 ? raw.slice(q) : ''
+  const segments = purePath.split('/')
+  const filled: string[] = []
+  for (const seg of segments) {
+    if (!seg.startsWith(':')) {
+      filled.push(seg)
+      continue
+    }
+    const name = seg.slice(1).split(/[.(:]/)[0]
+    const value = params[name]
+    if (value == null || value === '') return ''
+    filled.push(encodeURIComponent(String(value)))
+  }
+  const result = filled.join('/') || '/'
+  if (result.split('/').some((seg) => seg.startsWith(':'))) return ''
+  return `${result}${suffix}`
 }
