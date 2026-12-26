@@ -382,17 +382,19 @@ Action.event.data.nativeEvent
 2. `resolveEditorEvents` 由 Manager `getPluginEvents` 与无 Manager `eventsForType` 共用：请求类型宿主显式元数据（含动态 `events(schema)` 与显式 `[]` 接管）→ 允许继承的规范类型（`action`）宿主显式元数据 → 内建契约（`button`/`action`）→ legacy（含 `submit` 类型回退与 `reset` 通用回退）。`builtins.ts` 预填事件单独标记，不再进入宿主覆盖表；`unsupported` 不落入 legacy 生成假能力，返回 `[]` 并经 `manager.getEventContractDiagnostics()` 或纯解析返回值提供诊断，不影响其他组件；事件解析不影响 `actions`。A/B 夹具（§12.1 第 1 项）已证明同一 editor 代码与宿主配置下 B 新增真实 `mouseenter` 与中英文、Manager/无 Manager 菜单各出现一次，且可从 B 菜单绑定 `toast` 在画布真实触发一次并匹配 payload。
 3. 普通页签（`properties`/`appearance`/`events`）、CRUD 页签（`general`/`api`/`appearance`/`events`/`other`）及内建分组已带 `__editorId`（`basic`/`state`/`validation` 及与字段内容/顺序无关的创建时固定 ID）。无 ID 外部旧布局回退按 `title` 解析，`panelTabTitlesForBody` 中文旧 API 保留；`withCommonPropertyGroups`、`collectTopLevelFields`（`legacyFieldsForPanel`/`fieldsForType` 同源）、`VamisEditor` 的 `rightTab` 与 `SchemaControls` 渲染 key 均 ID 优先。中文组装保持等价；同一生产面板仅替换展示 title 的英文副本下公共状态、校验、remark 不重复，活动页签、选中节点、Schema、撤销栈与 collapse 展开/收起状态保持，不写业务 Schema 或触发 `patch`/`change`。
 
-### CC-04b：Button 属性契约（进行中，`block` / `label` 已完成）
+### CC-04b：Button 属性契约（进行中，`block` / `label` / `level` / `size` 已完成）
 
 按垂直切片逐项推进，不一次性搬完整个 `panelBody`：
 
 1. **已完成 `block`**：删除手写开关，布尔适配器验证默认提示、真实写回、布局变化与撤销重做；A/B 夹具验证未放置字段被“其他属性”收集且不重复。
 2. **已完成 `label`**：通过 `contract-property` 显式引用保留基本组位置，中文/英文标题与业务值分离，覆盖缺省、`title` 回退、空串、`false` 和模板。
-3. **下一步**迁 `level`、`size` 的枚举、选项翻译与动态缺省行为。
+3. **已完成 `level` / `size`**：迁移枚举与选项翻译，`activeLevel` 复用 `level` 契约选项；保留 `primary` 和纯图标尺寸的动态缺省，A/B 实验覆盖已有枚举新增值。
 4. 最后处理 tooltip、badge、二次确认等复杂面板；其场景布局可继续由编辑器拥有。
 5. 每迁一组就删除对应重复元数据，不能长期保留两份可独立修改的清单。
 
-已交付通用 `resolveEditorProperties` / `composePropertyContractPanel`：请求类型与规范类型宿主显式属性（含动态函数和 `[]`）优先于内建契约，`unsupported` 返回空能力和诊断；受支持的顶层布尔/字符串 `auto` 字段可自动收集，显式引用记录消费并防止重名、丢失和手写冲突。Manager 保存未组合基础布局，在构建面板时应用宿主接管；翻译只作用于展示副本。`block` 默认值仅作面板提示，`label` 的 `false` 仅在面板数据中显示为空串，清空契约文本字段可写回真正的 `''`，不会回填 `title` 或求值后的模板。
+已交付通用 `resolveEditorProperties` / `composePropertyContractPanel`：请求类型与规范类型宿主显式属性（含动态函数和 `[]`）优先于内建契约，`unsupported` 返回空能力和诊断；受支持的顶层布尔/字符串/枚举 `auto` 字段可自动收集，显式引用记录消费并防止重名、丢失和手写冲突。Manager 保存未组合基础布局，在构建面板时应用宿主接管；翻译只作用于展示副本，字段和选项可同实例切换语言。`block` 默认值仅作面板提示，`label` 的 `false` 仅在面板数据中显示为空串，清空契约文本字段可写回真正的 `''`，不会回填 `title` 或求值后的模板。
+
+`level` / `size` 不声明会误表示运行时动态缺省的静态 `defaultValue`。显式引用可用白名单展示偏好把枚举 `select` 调整为 `button-group-select`，但不能重写契约值域、选项、标签或默认值；`size` 借此保留原分段按钮外观。未知旧枚举不被首项覆盖，切换语言、编辑其他字段和撤销重做均保留原值。
 
 完成标准：Button 基础属性不再分别维护“运行时默认值/枚举”和“编辑器默认值/枚举”；复杂布局仍有明确编辑器归属。
 
@@ -469,12 +471,12 @@ Action.event.data.nativeEvent
 
 ### 12.1 最小升级实验
 
-> 进度：第 1 项（事件）已完成（CC-04a）；第 2 项的 `block` 自动发现、真实布局、撤销重做、显式 `[]` 与去重已完成，枚举新增值和未知控件只读仍待后续属性切片；第 3 项完整属性保真依赖 CC-04b 后续，第 4 项全量字段/选项/运行时提示同实例随 locale 切换依赖 CC-04b/c（第 3 项中的「协议不支持不从 legacy 造可编辑假能力」已分别覆盖事件和属性解析）。
+> 进度：第 1 项（事件）已完成（CC-04a）；第 2 项的 `block` 自动发现、真实布局、撤销重做、显式 `[]`、去重和 `level` 枚举新增值已完成，未知控件只读仍待后续属性切片；第 3 项完整属性保真依赖 CC-04b 后续，第 4 项全量字段/选项/运行时提示同实例随 locale 切换依赖 CC-04b/c（第 3 项中的「协议不支持不从 legacy 造可编辑假能力」已分别覆盖事件和属性解析）。
 
 在测试中准备 A、B 两组同协议的组件入口，**同一套 editor 生产代码、布局和宿主配置**分别对接两组。每组包含匹配的组件实现、契约、词包；隔离模块缓存、渲染器和语言注册表。用测试入口或模块别名切换，不在产品中增加读版本的分支，也不能直接给插件塞入 B 的事件列表。
 
 1. **A → B，事件（已完成）**：A 只有 `click`；B 增加真实派发的 `mouseenter` 及中英文文案。断言 A 菜单没有它，B 的 Manager 和无 Manager 菜单各出现一次；从 B 菜单绑定动作，在画布或 SDK 触发一次且 payload 匹配。测试显式写出预期标识，不能只把契约数组和它自己的映射比较。
-2. **A → B，属性（`block` 子项已完成）**：用移除手写 `block` 后的布局。A 不含该能力，B 增加 `block`，不加布局引用。在 B 中通过自动分组切换，验证真实按钮布局和撤销重做；这些路径及显式 `[]`、新增字段不重复已通过。后续再覆盖给已有选项增加一个值、未知控件只读。
+2. **A → B，属性（字段与枚举升级已完成，未知控件只读待做）**：用移除手写 `block` 后的布局。A 不含该能力，B 增加 `block`，不加布局引用；在 B 中通过自动分组切换，真实布局和撤销重做已通过。A/B 的 `level` 已有选项由 B 仅修改契约与词包增加 `danger`，菜单自动出现一次、写回并驱动真实夹具布局、撤销重做和中英文切换均通过；显式 `[]` 与新增字段不重复也已覆盖。后续再覆盖未知控件只读。
 3. **B → A → B，保真**：带 `block: false`、`onEvent.mouseenter`、动作参数、未知枚举及未知样式的页面在 A 只修改 `label`，保存后除该路径外与原数据深度相等；B 重开仍可触发原事件。模拟协议不支持时不能从 legacy 造出可编辑假能力。
 4. **同一 B，两种语言**：真实面板停在同一页签，由中文切英文再切回；字段、选项、事件、运行时兜底提示都更新，未触发 `change`，Schema、撤销栈、选中节点不变。再在完全未加载 editor 的 Vue / SDK 环境验证运行时提示。
 
@@ -516,16 +518,16 @@ CC-04a 已在 `dev` 工作区验证：
 - §12.1 第 1 项 A/B 事件升级实验通过（A 无 `mouseenter`，B 两条菜单各出现一次、菜单绑定动作并画布真实派发匹配 payload）；稳定 `__editorId` 与字段内容/顺序解耦，中文等价、无 ID 旧布局回退、英文标题副本下公共状态/校验/字段提取完整且活动页签与 collapse 展开状态保持。
 - 本轮门禁记录：`pnpm --filter @maxid-open/vamis-editor test` **384/384**、`pnpm typecheck` **0**、`git diff --check` 通过、`pnpm build` 通过（SDK + playground 构建与 `preview:size` 预算通过）。文档回写后已复核根 `pnpm test` **2977/2977**（formula 185 + core 1377 + pro 6 + editor 384 + SDK 1025），`pnpm typecheck` **0**。本轮无可见样式/交互变化，未做截图对照。
 
-CC-04b 的 `block` / `label` 切片已在 `dev` 工作区验证：
+CC-04b 的 `block` / `label` / `level` / `size` 切片已在 `dev` 工作区验证：
 
-- `ACTION_PROPERTIES` 与组件同置并带 zh-CN/en-US；通用属性解析、宿主接管、诊断、布尔/字符串适配器、显式引用与“其他属性”自动收集已接入 Manager 和无 Manager 面板。Button 手写 `block` / `label` 控件已删除，`label` 通过引用保持原位，`block` 自动进入属性页“其他属性”且全面板只出现一次。
-- 真实 `VamisEditor` + `Action.vue` 覆盖默认提示不写 Schema、显式 `false`、真实写回与按钮布局、撤销重做、同实例中英文切换；`label` 的缺省/`title` 回退、空串、`false`、模板原文编辑与运行时求值均保持原语义。
-- §12.1 第 2 项 `block` A/B 升级实验通过：A 无字段，B 仅增加组件契约和词包即自动出现一个开关，写回只增加目标路径并驱动夹具真实布局，撤销重做及 locale 切换不污染其他数据。
-- 门禁：根 `pnpm test` **3007/3007**（formula 185 + core 1378 + pro 6 + editor 413 + SDK 1025），`pnpm typecheck` **0**，`git diff --check` 通过。双站 Button 编辑器真实浏览器审计 1/1 通过（选中、实时编辑、页签及 Vamis 无 JS 错误），截图位于 `/tmp/vamis-contract-cc04b-verify/screenshots/pair-button.png`；差异是 Vamis 按本规格把 `block` 放入“其他属性”，不据此声称整个 Button 面板已与 Amis 对齐。
+- `ACTION_PROPERTIES` 与组件同置并带 zh-CN/en-US；通用属性解析、宿主接管、诊断、布尔/字符串/枚举适配器、显式引用与“其他属性”自动收集已接入 Manager 和无 Manager 面板。Button 手写 `block` / `label` / `level` / `size` 控件已删除，`label` / `level` / `size` 通过引用保持原位，`block` 自动进入属性页“其他属性”且全面板只出现一次；`activeLevel` 复用 `level` 契约选项。
+- 真实 `VamisEditor` + `Action.vue` 覆盖默认提示不写 Schema、显式 `false`、真实写回与按钮布局/样式/尺寸、撤销重做、同实例字段与选项中英文切换；`label` 的缺省/`title` 回退、空串、`false`、模板原文编辑与运行时求值均保持原语义。`level` 的 `primary` 回退、纯图标 `size` 缺省及未知旧 `level` / `size` 字符串均保持动态运行时行为，不被首项覆盖。
+- §12.1 第 2 项 `block` 和 `level` A/B 升级实验通过：A 无 `block`，B 仅增加组件契约和词包即自动出现一个开关；B 仅给已有 `level` 增加 `danger` 选项和词包即自动出现一个菜单项。两者写回只增加目标路径并驱动夹具真实布局，撤销重做及 locale 切换不污染其他数据。
+- 门禁：根 `pnpm test` **3024/3024**（formula 185 + core 1378 + pro 6 + editor 430 + SDK 1025），`pnpm typecheck` **0**，`git diff --check` 通过。双站 Button 编辑器真实浏览器审计 1/1 通过（选中、实时编辑、页签及 Vamis 无 JS 错误），截图位于 `/tmp/vamis-contract-cc04b-verify/screenshots/pair-button.png`；差异是 Vamis 按本规格把 `block` 放入“其他属性”，不据此声称整个 Button 面板已与 Amis 对齐。`level` / `size` 切片保持原控件位置和外观，未引入新的视觉结构差异。
 
 仍未完成：
 
-- Button `level` / `size`、复杂属性及样式契约未迁移（CC-04b 后续 / CC-05）；§12.1 第 2 项枚举新增值与未知控件只读、第 3 项含属性改动的 B→A→B 深度保真、第 4 项同一实例切 locale 时字段/选项/运行时提示全量响应式更新未收口。
+- Button 复杂属性及样式契约未迁移（CC-04b 后续 / CC-05）；§12.1 第 2 项未知控件只读、第 3 项含属性改动的 B→A→B 深度保真、第 4 项同一实例切 locale 时字段/选项/运行时提示全量响应式更新未收口。
 - 运行时组件语言资源与独立 Vue / SDK / lazy 内置文案注册联动未实施；`Action.vue` 两处内置「操作失败」兜底 i18n（CC-04c）未改；`Editor.*` 外壳与字段级全量语言包未做，`typeProps`/`fieldsForType` 标签仍是中文兼容快照。CC-04a 的标题切换验证采用同一生产面板模型替换展示 title 并触发面板重建，未承诺仅调用 `extendLocale` 即自动重算全部面板。
 - 非公共分组的 `__editorId` 由创建时标题与语义键哈希生成并固定（公共组为固定 `basic`/`state`/`validation`）；多份不同契约条目占用同一静态 type/alias 键时的显式冲突拒绝尚未单独强化（首批仅 `action` 一个契约条目，事件重名与畸形声明已拒绝并返回 `unsupported`）。无 Manager 的 `eventsForType` 在不支持协议时返回 `[]`，纯解析 `resolveEditorEvents` 返回 `diagnostics`，未另设无 Manager 诊断收集器。
 - `input-text`/`form`/`crud`/`crud2`/`page` 事件仍使用 editor 内清单和普通中文 label（其他组件事件迁移属 CC-06）。

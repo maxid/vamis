@@ -290,7 +290,7 @@ export function registerContractUpgradeTests(variant: UpgradeVariant) {
       const fixtureBtn = () => el.querySelector<HTMLElement>('[data-editor-canvas] [data-fixture-btn]')!
 
       if (variant === 'A') {
-        expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['label'])
+        expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['label', 'level', 'size'])
         expect(blockItems()).toHaveLength(0)
         expect(Object.prototype.hasOwnProperty.call(manager.schema, 'block')).toBe(false)
         expect(manager.canUndo).toBe(false)
@@ -308,7 +308,7 @@ export function registerContractUpgradeTests(variant: UpgradeVariant) {
         return
       }
 
-      expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['label', 'block'])
+      expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['label', 'level', 'size', 'block'])
       expect(blockItems()).toHaveLength(1)
       const initialClean = JSON.parse(JSON.stringify(manager.value)) as SchemaObject
       expect(Object.prototype.hasOwnProperty.call(manager.schema, 'block')).toBe(false)
@@ -375,6 +375,139 @@ export function registerContractUpgradeTests(variant: UpgradeVariant) {
       expect(labelEn.trim()).toContain('B Block Layout')
       expect(blockItems()).toHaveLength(1)
       expect(manager.value).toEqual({ ...initialClean, block: false })
+      expect(onChange.mock.calls.length).toBe(changesBeforeLocale)
+    })
+
+    it('adds one enum value to existing level options only via B contract/locales with real fixture DOM and undo/redo', async () => {
+      const vamisEnv = reactive({ locale: 'zh-CN' })
+      const onChange = vi.fn()
+      let exposed: { manager: EditorManager } | null = null
+      const el = document.createElement('div')
+      document.body.appendChild(el)
+      const app = createApp({
+        render: () =>
+          h(VamisEditor, {
+            ref: (instance: unknown) => {
+              exposed = instance as { manager: EditorManager } | null
+            },
+            value: { type: 'button', label: '夹具按钮', actionType: 'toast', msg: '保留提示' },
+            plugins: [SharedHostPlugin],
+            vamisEnv,
+            onChange,
+          } as Partial<EditorProps> & Record<string, unknown>),
+      })
+      app.use(createPinia())
+      app.mount(el)
+      cleanups.push(() => {
+        app.unmount()
+        el.remove()
+      })
+      await flush()
+
+      const appearanceTab = Array.from(el.querySelectorAll<HTMLButtonElement>('.vamis-editor-right-panel button')).find(
+        (btn) => btn.classList.contains('border-b-2') && btn.textContent?.trim() === '外观',
+      )!
+      expect(appearanceTab).toBeTruthy()
+      appearanceTab.click()
+      await flush()
+
+      const manager = exposed!.manager
+      const levelItems = () =>
+        el.querySelectorAll<HTMLElement>('.vamis-editor-right-panel .vamis-form-item[data-name="level"]')
+      const levelSingle = () => levelItems()[0]?.querySelector('.vamis-select__single')?.textContent?.trim() || null
+      const levelLabel = () =>
+        levelItems()[0]?.querySelector('.vamis-form-item__label')?.textContent?.trim() || ''
+      const fixtureBtn = () => el.querySelector<HTMLElement>('[data-editor-canvas] [data-fixture-btn]')!
+      const openDropdown = async () => {
+        levelItems()[0]!.querySelector<HTMLElement>('.vamis-select__input')!.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true }),
+        )
+        await flush()
+        return Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'))
+      }
+      const closeDropdown = async () => {
+        levelItems()[0]!.querySelector<HTMLElement>('.vamis-select__input')!.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true }),
+        )
+        await flush()
+      }
+
+      expect(levelItems()).toHaveLength(1)
+      expect(levelLabel()).toContain('夹具样式')
+      expect(levelLabel()).not.toContain('UpgradeFixture.property.level')
+      const initialClean = JSON.parse(JSON.stringify(manager.value)) as SchemaObject
+      expect(Object.prototype.hasOwnProperty.call(manager.schema, 'level')).toBe(false)
+      expect(manager.canUndo).toBe(false)
+      expect(onChange).not.toHaveBeenCalled()
+      expect(fixtureBtn().getAttribute('data-fixture-level')).toBe('')
+
+      const firstOptions = (await openDropdown()).map((node) => (node.textContent || '').trim())
+      await closeDropdown()
+      expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(0)
+
+      if (variant === 'A') {
+        expect(firstOptions).toEqual(['默认', '主色'])
+        expect(firstOptions).not.toContain('B危险选项')
+        expect(fixtureBtn().classList.contains('fixture-level-danger')).toBe(false)
+
+        await openDropdown()
+        const basePrimary = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find(
+          (node) => (node.textContent || '').trim() === '主色',
+        )!
+        basePrimary.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+        await flush()
+        expect(manager.value).toEqual({ ...initialClean, level: 'primary' })
+        expect(fixtureBtn().getAttribute('data-fixture-level')).toBe('primary')
+        expect(fixtureBtn().classList.contains('fixture-level-primary')).toBe(true)
+
+        manager.undo()
+        await flush()
+        expect(manager.value).toEqual(initialClean)
+        expect(fixtureBtn().getAttribute('data-fixture-level')).toBe('')
+        return
+      }
+
+      expect(firstOptions).toEqual(['默认', '主色', 'B危险选项'])
+      expect(firstOptions.filter((label) => label === 'B危险选项')).toHaveLength(1)
+      expect(levelSingle()).toBeNull()
+
+      await openDropdown()
+      const dangerOption = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find(
+        (node) => (node.textContent || '').trim() === 'B危险选项',
+      )!
+      dangerOption.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      await flush()
+
+      expect(manager.value).toEqual({ ...initialClean, level: 'danger' })
+      expect(levelSingle()).toBe('B危险选项')
+      expect(fixtureBtn().getAttribute('data-fixture-level')).toBe('danger')
+      expect(fixtureBtn().classList.contains('fixture-level-danger')).toBe(true)
+
+      manager.undo()
+      await flush()
+      expect(manager.value).toEqual(initialClean)
+      expect(Object.prototype.hasOwnProperty.call(manager.schema, 'level')).toBe(false)
+      expect(levelSingle()).toBeNull()
+      expect(fixtureBtn().getAttribute('data-fixture-level')).toBe('')
+      expect(fixtureBtn().classList.contains('fixture-level-danger')).toBe(false)
+
+      manager.redo()
+      await flush()
+      expect(manager.value).toEqual({ ...initialClean, level: 'danger' })
+      expect(fixtureBtn().getAttribute('data-fixture-level')).toBe('danger')
+      expect(fixtureBtn().classList.contains('fixture-level-danger')).toBe(true)
+
+      const changesBeforeLocale = onChange.mock.calls.length
+      vamisEnv.locale = 'en-US'
+      await flush()
+      expect(levelLabel()).toContain('Fixture level')
+      expect(levelSingle()).toBe('B Danger Choice')
+      const enOptions = (await openDropdown()).map((node) => (node.textContent || '').trim())
+      expect(enOptions).toEqual(['Default', 'Primary', 'B Danger Choice'])
+      expect(enOptions.filter((label) => label === 'B Danger Choice')).toHaveLength(1)
+      await closeDropdown()
+      expect(manager.value).toEqual({ ...initialClean, level: 'danger' })
+      expect(fixtureBtn().getAttribute('data-fixture-level')).toBe('danger')
       expect(onChange.mock.calls.length).toBe(changesBeforeLocale)
     })
   })

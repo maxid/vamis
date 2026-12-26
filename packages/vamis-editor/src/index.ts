@@ -49,9 +49,11 @@ export {
   hasContractPropertyReferences,
   localizePropertyContractPanel,
   propertyControlForContract,
+  propertyOptionsForContract,
   resolveEditorProperties,
 } from './property-contract'
 export type {
+  ContractPropertyOption,
   ComposePropertyContractPanelOptions,
   ComposedPropertyPanel,
   HostPropertySource,

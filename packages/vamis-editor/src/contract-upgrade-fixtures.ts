@@ -18,6 +18,8 @@ export const UPGRADE_CLICK_KEY = 'UpgradeFixture.event.click'
 export const UPGRADE_MOUSEENTER_KEY = 'UpgradeFixture.event.mouseenter'
 export const UPGRADE_BLOCK_KEY = 'UpgradeFixture.property.block'
 export const UPGRADE_LABEL_KEY = 'UpgradeFixture.property.label'
+export const UPGRADE_LEVEL_KEY = 'UpgradeFixture.property.level'
+export const UPGRADE_SIZE_KEY = 'UpgradeFixture.property.size'
 export const UPGRADE_PAYLOAD_MARKER = 'fixture-marker-7'
 
 export function createUpgradeFixtureParts(variant: UpgradeVariant): {
@@ -31,9 +33,52 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
     accepts: [false],
     edit: 'auto',
   } as const
+  const levelOptions = [
+    { labelKey: 'UpgradeFixture.property.level.option.default', value: 'default' },
+    { labelKey: 'UpgradeFixture.property.level.option.primary', value: 'primary' },
+  ]
+  const levelProperty = {
+    name: 'level',
+    labelKey: UPGRADE_LEVEL_KEY,
+    valueType: 'string',
+    edit: 'auto',
+    options: levelOptions,
+  } as const
+  const sizeProperty = {
+    name: 'size',
+    labelKey: UPGRADE_SIZE_KEY,
+    valueType: 'string',
+    edit: 'auto',
+    options: [
+      { labelKey: 'UpgradeFixture.property.size.option.xs', value: 'xs' },
+      { labelKey: 'UpgradeFixture.property.size.option.sm', value: 'sm' },
+      { labelKey: 'UpgradeFixture.property.size.option.md', value: 'md' },
+      { labelKey: 'UpgradeFixture.property.size.option.lg', value: 'lg' },
+    ],
+  } as const
   const labelLocales = {
-    'zh-CN': { [UPGRADE_LABEL_KEY]: '按钮文案' },
-    'en-US': { [UPGRADE_LABEL_KEY]: 'Button text' },
+    'zh-CN': {
+      [UPGRADE_LABEL_KEY]: '按钮文案',
+      [UPGRADE_LEVEL_KEY]: '夹具样式',
+      'UpgradeFixture.property.level.option.default': '默认',
+      'UpgradeFixture.property.level.option.primary': '主色',
+      [UPGRADE_SIZE_KEY]: '夹具尺寸',
+      'UpgradeFixture.property.size.option.xs': '极小',
+      'UpgradeFixture.property.size.option.sm': '小',
+      'UpgradeFixture.property.size.option.md': '中',
+      'UpgradeFixture.property.size.option.lg': '大',
+    },
+    'en-US': {
+      [UPGRADE_LABEL_KEY]: 'Button text',
+      [UPGRADE_LEVEL_KEY]: 'Fixture level',
+      'UpgradeFixture.property.level.option.default': 'Default',
+      'UpgradeFixture.property.level.option.primary': 'Primary',
+      [UPGRADE_SIZE_KEY]: 'Fixture size',
+      'UpgradeFixture.property.size.option.xs': 'Extra small',
+      'UpgradeFixture.property.size.option.sm': 'Small',
+      'UpgradeFixture.property.size.option.md': 'Medium',
+      'UpgradeFixture.property.size.option.lg': 'Large',
+    },
   }
   const clickEvent = {
     eventName: 'click',
@@ -55,7 +100,12 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
   }
   if (variant === 'A') {
     return {
-      contract: { protocol: 1, type: 'action', properties: [labelProperty], events: [clickEvent] },
+      contract: {
+        protocol: 1,
+        type: 'action',
+        properties: [labelProperty, levelProperty, sizeProperty],
+        events: [clickEvent],
+      },
       locales: clickLocales,
     }
   }
@@ -65,6 +115,14 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
       type: 'action',
       properties: [
         labelProperty,
+        {
+          ...levelProperty,
+          options: [
+            ...levelOptions,
+            { labelKey: 'UpgradeFixture.property.level.option.danger', value: 'danger' },
+          ],
+        },
+        sizeProperty,
         {
           name: 'block',
           labelKey: UPGRADE_BLOCK_KEY,
@@ -88,12 +146,14 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
         [UPGRADE_MOUSEENTER_KEY]: 'B悬停进入',
         [`${UPGRADE_MOUSEENTER_KEY}.description`]: 'B鼠标移入时触发',
         [UPGRADE_BLOCK_KEY]: 'B整块显示',
+        'UpgradeFixture.property.level.option.danger': 'B危险选项',
       },
       'en-US': {
         ...clickLocales['en-US'],
         [UPGRADE_MOUSEENTER_KEY]: 'B Mouse Enter',
         [`${UPGRADE_MOUSEENTER_KEY}.description`]: 'B triggered on mouse enter',
         [UPGRADE_BLOCK_KEY]: 'B Block Layout',
+        'UpgradeFixture.property.level.option.danger': 'B Danger Choice',
       },
     },
   }
@@ -137,13 +197,15 @@ export function createUpgradeFixtureComponent(variant: UpgradeVariant) {
         if (emitted.has('click')) listeners.onClick = (event) => void dispatch('click', event)
         if (emitted.has('mouseenter')) listeners.onMouseenter = (event) => void dispatch('mouseenter', event)
         const blockActive = variant === 'B' && props.schema.block === true
+        const level = typeof props.schema.level === 'string' ? props.schema.level : ''
         return h(
           'button',
           {
             type: 'button',
-            class: ['fixture-runtime-btn', blockActive ? 'w-full' : undefined],
+            class: ['fixture-runtime-btn', blockActive ? 'w-full' : undefined, level ? `fixture-level-${level}` : undefined],
             'data-fixture-btn': '',
             'data-block-full': blockActive ? 'true' : 'false',
+            'data-fixture-level': level,
             ...listeners,
           },
           'fixture',

@@ -5,6 +5,7 @@ import { ACTION_CONTRACT, type ComponentPropertyContract } from '@maxid-open/vam
 import {
   CONTRACT_PROPERTY_REF_TYPE,
   composePropertyContractPanel,
+  localizePropertyContractPanel,
   propertyControlForContract,
   resolveEditorProperties,
   type HostPropertySource,
@@ -23,7 +24,7 @@ describe('editor property contract resolver and adapter', () => {
     expect(resolved.source).toBe('contract')
     expect(resolved.canonicalType).toBe('action')
     expect(resolved.diagnostics).toEqual([])
-    expect(resolved.properties).toHaveLength(2)
+    expect(resolved.properties).toHaveLength(4)
     expect(resolved.properties[0]).toMatchObject({
       name: 'block',
       labelKey: 'Action.property.block',
@@ -89,7 +90,7 @@ describe('editor property contract resolver and adapter', () => {
 
     const noHost = resolveEditorProperties({ type: 'button', getHostProperties: () => undefined })
     expect(noHost.source).toBe('contract')
-    expect(noHost.properties.map((p) => p.name)).toEqual(['block', 'label'])
+    expect(noHost.properties.map((p) => p.name)).toEqual(['block', 'label', 'level', 'size'])
   })
 })
 
@@ -282,7 +283,7 @@ describe('explicit property references, exclusions and conflict protection', () 
 describe('EditorManager property contract consumption', () => {
   it('builds builtin button panels from contract, lets host properties/[] take over and resolves explicit refs on host panels', () => {
     const manager = new EditorManager({ autoFocus: true }, { type: 'button', label: 'B' })
-    expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['block', 'label'])
+    expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['block', 'label', 'level', 'size'])
     const panel = manager.state.panels.find((item) => item.key === 'config')!
     expect(allNodesWithName(panel.body, 'block')).toHaveLength(1)
     const panelTabs = panelTabDescriptorsForBody(panel.body)
@@ -386,6 +387,176 @@ describe('string property adapter for label', () => {
   })
 })
 
+describe('string enum property adapter and option localization', () => {
+  it('maps options string property to non-clearable select with localized labels and re-localizes options without mutating contract', () => {
+    const levelProp = ACTION_CONTRACT.properties!.find((item) => item.name === 'level')!
+    const contractSnapshot = JSON.parse(JSON.stringify(levelProp))
+    const zhNode = propertyControlForContract(levelProp, makeTranslator('zh-CN'))!
+    expect(zhNode).toMatchObject({
+      type: 'select',
+      name: 'level',
+      label: '样式',
+      clearable: false,
+      __editorLabelKey: 'Action.property.level',
+      __editorContractField: 'level',
+    })
+    expect(zhNode.value).toBeUndefined()
+    const zhPairs: Array<[string, string]> = [
+      ['默认', 'default'],
+      ['链接', 'link'],
+      ['主色', 'primary'],
+      ['淡色', 'light'],
+      ['深色', 'dark'],
+      ['提示', 'info'],
+      ['成功', 'success'],
+      ['警告', 'warning'],
+      ['严重', 'danger'],
+      ['次要', 'secondary'],
+      ['加强', 'enhance'],
+    ]
+    const enPairs: Array<[string, string]> = [
+      ['Default', 'default'],
+      ['Link', 'link'],
+      ['Primary', 'primary'],
+      ['Light', 'light'],
+      ['Dark', 'dark'],
+      ['Info', 'info'],
+      ['Success', 'success'],
+      ['Warning', 'warning'],
+      ['Danger', 'danger'],
+      ['Secondary', 'secondary'],
+      ['Enhance', 'enhance'],
+    ]
+    expect((zhNode.options as Array<{ label: string; value: string }>).map((o) => [o.label, o.value])).toEqual(zhPairs)
+
+    const plainText = propertyControlForContract(
+      { name: 'tooltip', labelKey: 'K.tooltip', valueType: 'string', edit: 'auto' },
+      makeTranslator('zh-CN'),
+    )!
+    expect(plainText.type).toBe('input-text')
+    expect(plainText.options).toBeUndefined()
+
+    const layout = [{ type: 'collapse', title: '基本', body: [zhNode] }]
+    const enLayout = localizePropertyContractPanel(layout, makeTranslator('en-US'))
+    const enLevel = (enLayout[0].body as SchemaObject[])[0]
+    expect(enLevel.label).toBe('Style')
+    expect((enLevel.options as Array<{ label: string; value: string }>).map((o) => [o.label, o.value])).toEqual(enPairs)
+    expect(enLevel.options).not.toBe(zhNode.options)
+    expect((zhNode.options as Array<{ label: string; value: string }>).map((o) => [o.label, o.value])).toEqual(zhPairs)
+    expect(levelProp).toEqual(contractSnapshot)
+  })
+})
+
+describe('layout display preferences on explicit contract-property refs', () => {
+  it('applies whitelisted control and size prefs from ref without letting ref rewrite contract label, options or value', () => {
+    const sizeProp = ACTION_CONTRACT.properties!.find((item) => item.name === 'size')!
+    const contractSnapshot = JSON.stringify(sizeProp)
+    const layout: SchemaObject[] = [
+      {
+        type: 'tabs',
+        tabs: [
+          {
+            __editorId: 'appearance',
+            title: '外观',
+            body: [
+              {
+                type: 'collapse',
+                __editorId: 'g1',
+                title: '基本',
+                body: [
+                  {
+                    type: CONTRACT_PROPERTY_REF_TYPE,
+                    name: 'size',
+                    control: 'button-group-select',
+                    size: 'xs',
+                    options: [{ label: '伪造选项', value: 'bogus' }],
+                    defaultValue: 'lg',
+                    value: 'lg',
+                    label: '布局伪造标题',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]
+    const composed = composePropertyContractPanel(layout, [sizeProp], { type: 'button' })
+    const nodes = allNodesWithName(composed.body, 'size')
+    expect(nodes).toHaveLength(1)
+    const node = nodes[0]
+    expect(node).toMatchObject({
+      type: 'button-group-select',
+      name: 'size',
+      size: 'xs',
+      label: '尺寸',
+      __editorLabelKey: 'Action.property.size',
+      __editorContractField: 'size',
+    })
+    expect(node.options.map((option: { label: string; value: string }) => option.label)).toEqual(['极小', '小', '中', '大'])
+    expect(node.options.map((option: { value: string }) => option.value)).toEqual(['xs', 'sm', 'md', 'lg'])
+    expect(node.value).toBeUndefined()
+    expect(node.defaultValue).toBeUndefined()
+    expect(composed.diagnostics).toEqual([])
+    expect(JSON.stringify(sizeProp)).toBe(contractSnapshot)
+  })
+
+  it('ignores non-whitelisted control/size prefs, ignores prefs on boolean props and auto-collects size as generic select', () => {
+    const sizeProp = ACTION_CONTRACT.properties!.find((item) => item.name === 'size')!
+    const blockProp = ACTION_CONTRACT.properties!.find((item) => item.name === 'block')!
+    const layout: SchemaObject[] = [
+      {
+        type: 'tabs',
+        tabs: [
+          {
+            __editorId: 'properties',
+            title: '属性',
+            body: [
+              {
+                type: 'collapse',
+                __editorId: 'g1',
+                title: '基本',
+                body: [
+                  { type: CONTRACT_PROPERTY_REF_TYPE, name: 'size', control: 'switch', size: 'xl' },
+                  { type: CONTRACT_PROPERTY_REF_TYPE, name: 'block', control: 'button-group-select', size: 'xs' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]
+    const composed = composePropertyContractPanel(layout, [sizeProp, blockProp], { type: 'probe' })
+    const sizeNodes = allNodesWithName(composed.body, 'size')
+    expect(sizeNodes).toHaveLength(1)
+    expect(sizeNodes[0].type).toBe('select')
+    expect(sizeNodes[0].size).toBeUndefined()
+    expect(sizeNodes[0].options.map((option: { value: string }) => option.value)).toEqual(['xs', 'sm', 'md', 'lg'])
+    const blockNodes = allNodesWithName(composed.body, 'block')
+    expect(blockNodes).toHaveLength(1)
+    expect(blockNodes[0].type).toBe('switch')
+
+    const autoLayout: SchemaObject[] = [
+      { type: 'tabs', tabs: [{ __editorId: 'properties', title: '属性', body: [] }] },
+    ]
+    const autoComposed = composePropertyContractPanel(autoLayout, [sizeProp], { type: 'button' })
+    const autoSize = allNodesWithName(autoComposed.body, 'size')
+    expect(autoSize).toHaveLength(1)
+    expect(autoSize[0].type).toBe('select')
+    expect(autoSize[0].__editorContractAuto).toBe(true)
+    expect(autoSize[0].size).toBeUndefined()
+
+    const badSizeLayout = structuredClone(layout)
+    const badRef = allNodesWithName(badSizeLayout, 'size')[0]
+    badRef.control = 'button-group-select'
+    badRef.size = 'xl'
+    const badSizeComposed = composePropertyContractPanel(badSizeLayout, [sizeProp, blockProp], { type: 'button' })
+    const badSizeNode = allNodesWithName(badSizeComposed.body, 'size')[0]
+    expect(badSizeNode.type).toBe('button-group-select')
+    expect(badSizeNode.size).toBeUndefined()
+  })
+})
+
 describe('label explicit reference placement in button layout', () => {
   it('places contract label once at the first slot of 基本 via explicit ref without entering 其他属性, and recomposes idempotently', () => {
     const body = panelBodyForType('button')!
@@ -415,6 +586,103 @@ describe('label explicit reference placement in button layout', () => {
     expect((reOther.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
   })
 
+})
+
+describe('level contract placement and activeLevel derived options in button layout', () => {
+  it('places contract level once at first slot of appearance 基本 and derives activeLevel options from level contract', () => {
+    const body = panelBodyForType('button')!
+    const tabs = panelTabDescriptorsForBody(body)
+    const appearance = tabs.find((item) => item.id === 'appearance')!.tab
+    const groups = appearance.body as SchemaObject[]
+    const levelOwner = groups.find((group) =>
+      (group.body as SchemaObject[] | undefined)?.some((node) => node.name === 'level'),
+    )!
+    expect(levelOwner).toBeTruthy()
+    expect(levelOwner.title).toBe('基本')
+    const bodyNames = (levelOwner.body as SchemaObject[]).map((node) => node.name)
+    expect(bodyNames.slice(0, 3)).toEqual(['level', 'activeLevel', 'size'])
+
+    const levelNode = (levelOwner.body as SchemaObject[])[0]
+    const activeLevelNode = (levelOwner.body as SchemaObject[])[1]
+    const expectedValues = ['default', 'link', 'primary', 'light', 'dark', 'info', 'success', 'warning', 'danger', 'secondary', 'enhance']
+    expect(levelNode).toMatchObject({
+      type: 'select',
+      name: 'level',
+      label: '样式',
+      clearable: false,
+      __editorLabelKey: 'Action.property.level',
+      __editorContractField: 'level',
+    })
+    expect(levelNode.options.map((option: { value: string }) => option.value)).toEqual(expectedValues)
+    expect(activeLevelNode).toMatchObject({
+      type: 'select',
+      name: 'activeLevel',
+      label: '高亮样式',
+      clearable: false,
+      visibleOn: 'this.active',
+    })
+    expect(activeLevelNode.options.map((option: { value: string }) => option.value)).toEqual(expectedValues)
+    expect(activeLevelNode.options.map((option: { __editorLabelKey: string }) => option.__editorLabelKey)).toEqual(
+      levelNode.options.map((option: { __editorLabelKey: string }) => option.__editorLabelKey),
+    )
+
+    expect(allNodesWithName(body, 'level')).toHaveLength(1)
+    expect(allNodesWithName(body, 'activeLevel')).toHaveLength(1)
+    const propsTab = tabs.find((item) => item.id === 'properties')!.tab
+    expect(allNodesWithName(propsTab, 'level')).toHaveLength(0)
+    const otherGroup = (propsTab.body as SchemaObject[]).find((group) => group.__editorId === 'other-properties')!
+    expect((otherGroup.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
+  })
+
+  it('places size explicit ref with button-group-select display prefs once and keeps label/level refs once with only block in 其他属性', () => {
+    const body = panelBodyForType('button')!
+    const tabs = panelTabDescriptorsForBody(body)
+    const appearance = tabs.find((item) => item.id === 'appearance')!.tab
+    const groups = appearance.body as SchemaObject[]
+    const levelOwner = groups.find((group) =>
+      (group.body as SchemaObject[] | undefined)?.some((node) => node.name === 'level'),
+    )!
+    const bodyNames = (levelOwner.body as SchemaObject[]).map((node) => node.name)
+    expect(bodyNames.slice(0, 3)).toEqual(['level', 'activeLevel', 'size'])
+
+    const sizeNode = (levelOwner.body as SchemaObject[])[2]
+    expect(sizeNode).toMatchObject({
+      type: 'button-group-select',
+      name: 'size',
+      label: '尺寸',
+      size: 'xs',
+      __editorLabelKey: 'Action.property.size',
+      __editorContractField: 'size',
+    })
+    expect(sizeNode.options.map((option: { label: string; value: string }) => [option.label, option.value])).toEqual([
+      ['极小', 'xs'],
+      ['小', 'sm'],
+      ['中', 'md'],
+      ['大', 'lg'],
+    ])
+    expect(sizeNode.value).toBeUndefined()
+
+    for (const name of ['label', 'level', 'size', 'activeLevel']) {
+      expect(allNodesWithName(body, name), `${name} count`).toHaveLength(1)
+    }
+    const propsTab = tabs.find((item) => item.id === 'properties')!.tab
+    expect(allNodesWithName(propsTab, 'size')).toHaveLength(0)
+    const otherGroup = (propsTab.body as SchemaObject[]).find((group) => group.__editorId === 'other-properties')!
+    expect((otherGroup.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
+
+    const baseBody = panelBodyForType('button', { composeContractProperties: false })!
+    const refs = (function collect(nodes: SchemaObject[]): SchemaObject[] {
+      return nodes.reduce<SchemaObject[]>((acc, item) => {
+        if (item.type === CONTRACT_PROPERTY_REF_TYPE && item.name === 'size') acc.push(item)
+        if (Array.isArray(item.body)) acc.push(...collect(item.body as SchemaObject[]))
+        if (Array.isArray(item.tabs)) acc.push(...collect(item.tabs as SchemaObject[]))
+        return acc
+      }, [])
+    })(baseBody)
+    expect(refs).toHaveLength(1)
+    expect(refs[0]).toMatchObject({ control: 'button-group-select', size: 'xs' })
+    expect(refs[0].options).toBeUndefined()
+  })
 })
 
 describe('contract panel refs under disabled or host-overridden properties', () => {

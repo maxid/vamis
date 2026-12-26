@@ -49,7 +49,7 @@ describe('unsupported/absent property contract handling in editor resolver', () 
 
     const button = resolveEditorProperties({ type: 'button' })
     expect(button.source).toBe('contract')
-    expect(button.properties.map((item) => item.name)).toEqual(['block', 'label'])
+    expect(button.properties.map((item) => item.name)).toEqual(['block', 'label', 'level', 'size'])
   })
 })
 
@@ -58,7 +58,7 @@ describe('EditorManager property contract diagnostics and APIs', () => {
     const manager = new EditorManager({ autoFocus: false }, { type: 'input-email' })
     expect(manager.getPluginProperties('input-email')).toEqual([])
     expect(manager.getPluginProperties('input-email')).toEqual([])
-    expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['block', 'label'])
+    expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['block', 'label', 'level', 'size'])
     const diagnostics = manager.getPropertyContractDiagnostics()
     expect(diagnostics.filter((item) => item.type === 'input-email')).toHaveLength(1)
     expect(diagnostics[0]).toMatchObject({ type: 'input-email', path: 'contract.properties[1].name' })
