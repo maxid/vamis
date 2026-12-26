@@ -110,7 +110,7 @@ const BATCH_DEFS = [
     id: 'P-DIV', kind: 'pilot', stage: '轻/中试点',
     title: '轻/中试点：Divider',
     rows: [4], pre: ['G3D'], lanes: '1',
-    focus: '已完成 Divider 独立 canonical 契约（DIVIDER_CONTRACT protocol 1，type divider）与同置 Divider.meta.ts/Divider.locale.ts：TYPE_CATALOGS 全部 7 种子属性入契约（lineStyle/direction/color/titleClassName/titlePosition string auto、rotate number auto、title schema/custom + customField 字符串/数字编辑且对象/数组只读源码不字符串化），全部无 defaultValue、动态回退仍由 core divider.ts 负责；DIVIDER_NON_PROPERTY_FIELDS 记录 type/id/name/className/style/themeCss/wrapperCustomStyle/onEvent/公共状态组 owner（wrapperClass 未挂 DOM，不声明 wrapperCustomStyle selectors）。样式 2 区域 titleWrapperControlClassName（default/border，一份契约映射 ::before 与 ::after）与 titleControlClassName（default/font+background；运行时 weights 仅 default important，hover 无 important 会被 default 覆盖故不声明 hover），selectors 均空。事件 click/mouseenter/mouseleave 入契约（SchemaRenderer 宿主真实派发，dataSchema context.nativeEvent），resolveEditorEvents 泛化为 canonical 自身（及既有 action/button）接管且不抢 submit/reset 的 legacy/generic 回退。运行时内置文案审计为无，Divider.vue 未加 setup 词包，editor 解析注册元数据词包。六项功能 Checklist 已验证勾选，gates/writeback 与 #4/unit:divider 留主代理根 test 复核。',
+    focus: '已完成 Divider 独立 canonical 契约（DIVIDER_CONTRACT protocol 1，type divider）与同置 Divider.meta.ts/Divider.locale.ts：TYPE_CATALOGS 全部 7 种子属性入契约（lineStyle/direction/color/titleClassName/titlePosition string auto、rotate number auto、title schema/custom + customField 字符串/数字编辑且对象/数组只读源码不字符串化），全部无 defaultValue、动态回退仍由 core divider.ts 负责；DIVIDER_NON_PROPERTY_FIELDS 记录 type/id/name/className/style/themeCss/wrapperCustomStyle/onEvent/公共状态组 owner（wrapperClass 未挂 DOM，不声明 wrapperCustomStyle selectors）。样式 2 区域 titleWrapperControlClassName（default/border，一份契约映射 ::before 与 ::after）与 titleControlClassName（default/font+background；运行时 weights 仅 default important，hover 无 important 会被 default 覆盖故不声明 hover），selectors 均空。事件 click/mouseenter/mouseleave 入契约（SchemaRenderer 宿主真实派发，dataSchema context.nativeEvent），resolveEditorEvents 泛化为 canonical 自身（及既有 action/button）接管且不抢 submit/reset 的 legacy/generic 回退。运行时内置文案审计为无，Divider.vue 未加 setup 词包，editor 解析注册元数据词包。八项 Checklist 已全部勾选，标准根 pnpm test 3264/3264 通过，#4 与 unit:divider 已完成，下一阶段为 P-IT。',
   },
   {
     id: 'P-IT', kind: 'pilot', stage: 'InputText XL 试点',
@@ -1228,8 +1228,8 @@ const BATCH_CHECKLIST_OVERRIDES = {
     i18n: '**zh-CN / en-US 与宿主覆盖（已验证，勾选）**：`Divider.locale.ts` 原始 zh-CN/en-US 词包键集合完全一致、非空，`validateComponentContractLocales(DIVIDER_CONTRACT, DIVIDER_EVENT_LOCALES)` 0 诊断，覆盖 7 属性 label、7 枚举 option、2 样式区域 label、3 事件 label/description 与 dataSchema `context`/`nativeEvent` title。纯 `@maxid-open/vamis/contracts` 入口导入不注册词包（`makeTranslator` 仍返回原 key），由 editor `resolveEditorProperties`/`resolveEditorStyles`/`resolveEditorEvents` 经 `registerComponentContractLocales` 注册元数据词包。同一已挂载 `VamisEditor` zh→en→zh 切换属性 label、select 选项 label、事件菜单 label（`eventName` 仍为 click/mouseenter/mouseleave）与样式组 title/状态/能力 label，业务 `title`/`color`/`onEvent`/undo 栈不变；宿主 `vamisEnv.translate` 对 `Divider.property.color` 覆盖优先生效。Divider 运行时内置文案源码审计为**无**（`Divider.vue`/`divider.ts` 不渲染固定提示文案），故不造 runtime key、不改 `Divider.vue` setup、无需 `registerComponentRuntimeLocales`。',
     upgrade: '**A/B 或等效升级 + B→A→B 保真（已验证，勾选）**：`divider-roundtrip-fixtures.ts` + `divider-roundtrip.test.ts` 使用同一 `VamisEditor` 生产代码、同一 `buildDividerPanel` 布局与内置 Palette 插件（不给宿主插件塞 B 清单），以 `vi.resetModules`+`vi.doMock` 仅切换 `@maxid-open/vamis/contracts` 查询结果：A 契约只有 5 个布局 ref 属性（`lineStyle`/`direction`/`color`/`title`/`titlePosition`）、仅 `titleControlClassName` 1 样式区域，B 为完整 `DIVIDER_CONTRACT`（多出自动收集的 `rotate`/`titleClassName` 真实属性与 `titleWrapperControlClassName` 真实样式区域）与对应词包。B1 中 A 没有的 `rotate`/`titleClassName` 控件与 `titleWrapperControlClassName` 基础组自动出现一次且零诊断，`rotate` 真实改为 30 生效；降级 A 重开面板这 3 项自动消失，A 中只改 `title` 后全部 B 字段（rotate 30、titleClassName）、`color`、未知字段 `unknownCustomField`、未知 `themeCss` key/区域、`wrapperCustomStyle` 与未知 `onEvent.bizCustomEvent` 及 `mouseenter` 动作 args 全部深等保真，A undo/redo 精确往返；重开 B 控件与样式区域恢复显示原值，真实 click/mouseenter 各触发一次且不改 Schema。',
     cleanup: '**旧清单删除（已核对，勾选）**：`buildDividerPanel` 已删除手写 `text("title")`、`lineStyle`/`direction`/`titlePosition` 三组手写 `sel` 与 options 数组、手写 `color` 文本字段及 `分割线颜色` 内的重复输入，替换为 5 个 `contract-property` 显式引用（`title` 带 `customField` input-text、`titlePosition` 保留 `hiddenOn` 条件，`rotate`/`titleClassName` 自动收集不重复）与 2 个 `contract-style` 引用；外观保留非 `themeCss` 冲突的 `formItemAppearance()` 通用 `className`/`style.*` 控件。`TYPE_EVENTS`、`BUILTIN_PLUGIN_EVENTS` 与 `builtins.ts` 均无 divider 手写事件清单，事件由契约接管后 generic 不再重复混入；`legacyFieldsForPanel`/`typeProps`/`fieldsForType` 键无重复，真实漂移守卫 `evaluateContractDrift` 对 divider 0 错误 0 待核。',
-    gates: '**根 test / typecheck / 计划校验（待主代理根 test，暂不勾选）**：P-DIV 全部切片遵循 RED→预期失败→最小实现→GREEN；editor 无排除标准配置（maxWorkers 2 / timeout 30000）**117 文件 / 603 测试全过**（较 P-ACT 586 净增 17：7 个新 Divider 测试文件 17 条，含面板/字段/事件/升级/真实控件/往返），core 全量 **147 文件 / 1393 测试全过**，SDK 定向（custom-style/button-events/theme-panel/runtime-locale/portlet-gaps）**5 文件 / 28 测试全过**，`pnpm typecheck` **0**、`node scripts/editor-i18n-guard.mjs`（ok=true，中文计数 2278→2246，减少 32 处，0 新增/超基线文件）与 i18n guard 测试、`version:check`/`gen-renderer-defs --check`、`pnpm contract:plan:check`（含漂移守卫）与 `git diff --check` 通过；真实 Chromium `getComputedStyle`/面板控件/事件/切语言矩阵 **14/14**（`/tmp/vamis-pdiv-verify/report.json`，0 pageerror），Amis 8888 `/zh-CN/components/divider` 与 Vamis 5173 `/components/divider` 文档截图已核对。标准根 `pnpm test`（含 version:check/registry:check）按分工留主代理统一跑全工作区未提交改动后确认，本项在主代理根 test 通过前保持 `[ ]`。',
-    writeback: '**状态与证据回写（部分回写完成，待主代理收口，暂不勾选）**：字段/样式/事件/非契约 owner/运行时无内置文案审计、RED→GREEN 与 Chromium 报告已回写主规格 §13 P-DIV 段、本生成器 `focus`/行备注/§2 汇总/§3.6 说明与 `CONTEXT.md` 最近交付/后续计划；§7.3 已填实际 AI 分钟与 `/tmp/vamis-pdiv-verify` 证据路径，P-DIV 功能六项 Checklist 已勾，§6 `CCP-004` 行状态保持 `进行中`、`unit:divider` 保持 `[ ]`（符合状态↔勾选一致性校验）。待主代理根 `pnpm test` 全过后统一把 #4 改为 `已完成`、同笔勾 `unit:divider` 与 `gates`/`writeback` 并再跑 `pnpm contract:plan` + `--check`。',
+    gates: '**根 test / typecheck / 计划校验（已验收）**：P-DIV 全部切片遵循 RED→预期失败→最小实现→GREEN；标准根 `pnpm test` **3264/3264** 通过（formula 185、core 1407、pro 6、editor 603、SDK 1063），editor 无排除标准配置（maxWorkers 2 / timeout 30000）**117 文件 / 603 测试全过**，`pnpm typecheck` **0**、`node scripts/editor-i18n-guard.mjs`（中文计数 2278→2246，0 新增/超基线文件）与 i18n guard 测试、`version:check`/`gen-renderer-defs --check`、`pnpm contract:plan:check`（含漂移守卫）与 `git diff --check` 通过；真实 Chromium `getComputedStyle`/面板控件/事件/切语言矩阵 **14/14**（`/tmp/vamis-pdiv-verify/report.json`，0 pageerror），Amis 8888 与 Vamis 5173 文档截图已核对。',
+    writeback: '**状态与证据回写（已验收）**：字段、样式、事件、非契约 owner、运行时无内置文案审计、RED→GREEN、根门禁与 Chromium 报告已回写主规格 §13、本计划与 CONTEXT；§7.3 已记录实际 AI 分钟和证据路径，P-DIV 八项 Checklist 全部勾选，§6 `CCP-004` 为 `已完成`，`unit:divider` 已勾，下一阶段为 P-IT。',
   },
   'P-IT': {
     cleanup: `**旧清单删除（含 CC-06 第 1 步）**：除标准属性手写项清理外，必须删除 \`TYPE_EVENTS['input-text']\` 与 \`BUILTIN_PLUGIN_EVENTS['input-text']\`，泛化 \`event-actions.ts\` 写死 button/action 的 canonical 继承并按场景区分 input-password（\`review\`/\`encrypt\` 归属核清），保留 \`submit\`/\`reset\` 回退不复活已删项。`,
@@ -1259,7 +1259,7 @@ function batchChecklistItems(batch) {
     const defaultChecked =
       batch.kind === 'platform' ||
       batch.id === 'P-ACT' ||
-      (batch.id === 'P-DIV' && ['props', 'events', 'styles', 'i18n', 'upgrade', 'cleanup'].includes(dim))
+      batch.id === 'P-DIV'
     return { id, text, defaultChecked }
   })
 }
@@ -1329,7 +1329,7 @@ function renderChecklists(audited, existingText) {
     unitLines.push(checkboxLine(
       g.itemId,
       `**最终单元验收**｜批次 \`${g.batchId}\`，canonical 单元 ${canonicalLabel}：${ccpDesc}——${splitNote}。`,
-      g.itemId === 'unit:action',
+      g.itemId === 'unit:action' || g.itemId === 'unit:divider',
     ))
   }
   unitLines.push(UNIT_CHECKLISTS_END)
@@ -1552,7 +1552,7 @@ function buildFamilyAndNotes(audited) {
   const rowNotes = {
     1: 'PagePlugin 插件面板（pagePanel）需与契约引用合并核对，页面区域 body/aside/toolbar/header 走子 Schema 边界',
     3: '单行含 collapse/collapse-group 两个规范 type，对应 Collapse.vue 与 CollapseGroup.vue 两份渲染文件，分别建契约或明确引用关系',
-    4: '独立 canonical divider 契约已落地：7 种子属性（6 auto + title schema/custom，title customField 支持字符串/数字输入、对象/数组只读源码不字符串化，均无 defaultValue 由 core 动态回退）+ titleWrapperControlClassName/titleControlClassName 2 个 default 样式区域（无 selectors）+ click/mouseenter/mouseleave 3 宿主事件契约（消除 generic 回退且菜单不重复）；非契约 className/style/themeCss/wrapperCustomStyle/onEvent 等归 DIVIDER_NON_PROPERTY_FIELDS 与公共组；运行时内置文案无；A/B 与 B→A→B 深等保真及 Chromium 计算样式 14/14 通过，功能六项 Checklist 已勾，根 test 门禁与 #4/unit:divider 最终验收留主代理复核',
+    4: '独立 canonical divider 契约已落地：7 种子属性（6 auto + title schema/custom，title customField 支持字符串/数字输入、对象/数组只读源码不字符串化，均无 defaultValue 由 core 动态回退）+ titleWrapperControlClassName/titleControlClassName 2 个 default 样式区域（无 selectors）+ click/mouseenter/mouseleave 3 宿主事件契约；非契约字段归 DIVIDER_NON_PROPERTY_FIELDS 与公共组，运行时内置文案无；A/B 与 B→A→B 深等保真、Chromium 14/14 与标准根 pnpm test 3264/3264 通过，八项 Checklist、#4 与 unit:divider 已完成',
     16: '已入契约 48 个属性（31 auto + 17 custom 只读+源码；含 39/40 种子属性，link 由 url 槽位与 actionJumpUrl 回退覆盖）与 9 个非种子运行时字段，target/copy/content/onEvent/状态组/样式通道等经 ACTION_NON_PROPERTY_FIELDS 显式 owner 覆盖；3 个事件契约化，className 与 iconClassName 2 个样式区域及 hover/active 伪类计算值、CSS 编辑器改写经 Chromium 实证；Action.runtime.failed/countDown 与 Toast.fallback/Action.requestFailed 三处运行时回退已双语并经 SDK updateProps 验证，完整 Action A/B 与真 Action.vue B→A→B 深等保真通过；八项 P-ACT Checklist 全部已勾，标准根 pnpm test 3208/3208 通过，Action/Button 单元已完成',
     18: '与 #16 action 共享 canonical action 契约（button 为 RENDERER_DEFS alias）：48 个属性（39/40 种子 + 9 非种子）与 className/iconClassName 2 个样式区域已契约化，面板无手写重复属性/options，3 处运行时回退文案与完整 A/B、B→A→B 保真已实证；根 pnpm test 3208/3208 通过，已与 #16 同步标记已完成',
     27: 'type 为 popOver（大写 O），未直接出现在 RENDERER_DEFS type/alias；浮层经宿主机制承载，事件与样式挂载按真实 DOM 核',
@@ -1762,8 +1762,8 @@ function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
       statuses = new Map()
     }
     for (const r of audited) {
-      if (statuses.has(r.n) && (r.n === 16 || r.n === 18)) {
-        ok(statuses.get(r.n) !== '未开始', `Button/Action（#${r.n}）状态不可回退为「未开始」`)
+      if (statuses.has(r.n) && (r.n === 4 || r.n === 16 || r.n === 18)) {
+        ok(statuses.get(r.n) !== '未开始', `已完成组件契约（#${r.n}）状态不可回退为「未开始」`)
       }
     }
     const statusByUnit = new Map()
@@ -1827,7 +1827,7 @@ function renderPlan(audited, meta, options = {}) {
   const statusFromDisk = extractStatuses(existingText)
   const statusByN = new Map()
   for (const row of audited) {
-    const status = statusFromDisk.get(row.n) || (row.n === 16 || row.n === 18 ? '已完成' : '未开始')
+    const status = statusFromDisk.get(row.n) || (row.n === 4 || row.n === 16 || row.n === 18 ? '已完成' : '未开始')
     statusByN.set(row.n, status)
   }
 
@@ -1887,7 +1887,7 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT 已完成，P-DIV 进行中（功能六项已勾，根 test 待复核）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV 已完成，下一阶段为 P-IT**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
     `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
     `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
@@ -2033,7 +2033,7 @@ function renderPlan(audited, meta, options = {}) {
     '  1. **CC-04b 属性迁移收口（48 项 + 显式 owner 边界）**：`ACTION_PROPERTIES` 共 48 项（31 auto + 17 custom），覆盖 39/40 `TYPE_CATALOGS` 种子属性与 `iconOnly`/`tooltipRootClose`/`vendor`/`popOverContainerSelector`/`reload`/`tooltipTrigger`/`args`/`messages`/`onClick` 9 个非种子运行时字段；`actionType` 保持面板原 10 项子集与 unknown 旧值保真，`activeLevel` 与 `level` 共用 options。唯一未入契约种子键 `link` 由 `url` 字段（`actionType=url/link` 条件显示）与 `actionJumpUrl` 的 `rec.url || rec.link` 回退覆盖；`target`/`copy`/`content`/`onEvent`/`componentId`/`componentName`/`disabled`/`visible`/`visibleOn`/样式通道等不进入 `ACTION_PROPERTIES` 的字段全部由 `ACTION_NON_PROPERTY_FIELDS` 给出 owner 与理由。复合/联合 `custom` 字段无专用编辑器时统一走 `contract-property-readonly` 只读提示 + 当前节点源码入口，不字符串化。',
     '  2. **运行时 i18n、样式与升级收口**：`Action.runtime.failed` 与倒计时默认模板 `Action.runtime.countDown`（组件词包）、`Toast.fallback`/`Action.requestFailed`（core 词包）均已双语接入并经 SDK `updateProps` 验证；样式 `className`/`iconClassName` 2 区域、hover/active `:not(:disabled):not(.is-disabled)` 权重守卫与 CSS 编辑器 `wrapperCustomStyle` 真实改写/undo/redo 通过 Vitest 与真实 Chromium `getComputedStyle` 自检（`/tmp/vamis-pact-final-verify/report.json` 9/9）。完整 Action A/B（B 仅契约/词包新增字段与样式区域）与真 `Action.vue` B→A→B 深等保真通过；`P-ACT` 八项 Checklist 与 `unit:action` 已全部勾选，标准根 `pnpm test` **3208/3208** 通过。',
     '  - **验收**：Button 单元八项 DoD（§5.1）全部通过，#16/#18 已同步标记 `已完成`，`unit:action` 已勾。',
-    '- **P-DIV（#4 `divider`，1 实施单元，进行中——功能六项 DoD 已验证勾选，根 test 门禁待主代理复核）**：Divider 独立 canonical 契约已落地：7 种子属性全入契约（6 auto + `title` `schema/custom`+customField 字符串/数字编辑与对象/数组只读源码，全部无 `defaultValue` 由 core 动态回退）；样式 `titleWrapperControlClassName`/`titleControlClassName` 2 个仅 `default` 区域（运行时 weights 仅 default `important`，不伪造 hover），均不声明 `selectors`（`wrapperClass` 未挂 DOM）；`click`/`mouseenter`/`mouseleave` 3 宿主事件契约接管，`resolveEditorEvents` 泛化到 canonical 自身并保留 `submit`/`reset` 回退；运行时内置文案审计为无、纯入口零词包注册；A/B 与 B→A→B 深等保真通过；真实 Chromium 计算样式/控件/事件/切语言 **14/14** 与 Amis/Vamis 双站文档截图核对通过。原试点目标（已有 useCustomStyle 挂载的非 Button 组件验证）已达成，#4 与 `unit:divider` 保持未收口直至主代理根 `pnpm test` 通过。',
+    '- **P-DIV（#4 `divider`，1 实施单元，已完成）**：Divider 独立 canonical 契约已落地：7 种子属性全入契约（6 auto + `title` `schema/custom`+customField 字符串/数字编辑与对象/数组只读源码，全部无 `defaultValue` 由 core 动态回退）；样式 `titleWrapperControlClassName`/`titleControlClassName` 2 个仅 `default` 区域（运行时 weights 仅 default `important`，不伪造 hover），均不声明 `selectors`（`wrapperClass` 未挂 DOM）；`click`/`mouseenter`/`mouseleave` 3 宿主事件契约接管，`resolveEditorEvents` 泛化到 canonical 自身并保留 `submit`/`reset` 回退；运行时内置文案审计为无、纯入口零词包注册；A/B 与 B→A→B 深等保真、真实 Chromium **14/14** 与标准根 `pnpm test` **3264/3264** 通过。八项 Checklist 与 `unit:divider` 全部勾选，#4 已完成，下一阶段为 P-IT。',
     '- **P-IT（#84 `input-text` + #67 `input-password`，同一 canonical `input-text` 单元，2 行 1 单元）**：',
     '  - `input-password` 在 `RENDERER_DEFS` 是 `input-text` 的静态 alias，两行共享 `contract.type = \'input-text\'` 规范契约；`input-password` 专有 `revealPassword` 等属性与 `review`/`encrypt` 事件用场景 overlay/请求 type 策略限定，不污染普通 `input-text`。',
     '  - 完成 **CC-06 第 1 步 `input-text` 事件契约**：核 `change/focus/blur` 与 `INPUT_TEXT_EVENTS` 中 `review/encrypt` 的真实派发与 payload，补齐真实支持的事件，删除 `TYPE_EVENTS[\'input-text\']` 与 `BUILTIN_PLUGIN_EVENTS[\'input-text\']`，泛化 `event-actions.ts` 写死 `button`/`action` 的 canonical 继承并保留 `submit`/`reset` 回退。',
@@ -2081,7 +2081,7 @@ function renderPlan(audited, meta, options = {}) {
     '',
     '**相对家族默认顺序的显式调整及理由（均可由 `--check` 验证）：**',
     '',
-    '0. **用户确定的优先级调序：平台 G0–G3 与设计器一致性 G3D 先于一切组件批继续推进，Button 剩余复杂属性移出平台必需项**：先完成 G0（审计/协议/locale/冲突校验）、G1（number 通用属性适配）、G2（通用样式构建，Action 仅最小 styles pilot）、G3（通用运行时 i18n 与漂移守卫）四个 0 组件行平台批，并在 G3 与 P-ACT 之间插入 G3D（Designer consistency / i18n，0 组件行平台批，分 a/b/c 三阶段验收）；G3D 验收后已完成 P-ACT（action/button 同一单元，已完成），P-DIV 进行中（功能六项 DoD 已勾，待主代理根 test 后勾齐 gates/writeback 并改 #4/unit:divider），随后 P-IT；`P-IT` 之后才进入共享 FormItem/Options/Control（G4，名称保持共享 FormItem/Options，避免与平台 G3 重号）。`--check` 断言批次总数 36、平台批为前五批（G0/G1/G2/G3/G3D）且 `rows` 为空、P-ACT 与所有后续非平台批均在 G3D 之后、推广批均在 G4 之后。',
+    '0. **用户确定的优先级调序：平台 G0–G3 与设计器一致性 G3D 先于一切组件批继续推进，Button 剩余复杂属性移出平台必需项**：先完成 G0（审计/协议/locale/冲突校验）、G1（number 通用属性适配）、G2（通用样式构建，Action 仅最小 styles pilot）、G3（通用运行时 i18n 与漂移守卫）四个 0 组件行平台批，并在 G3 与 P-ACT 之间插入 G3D（Designer consistency / i18n，0 组件行平台批，分 a/b/c 三阶段验收）；G3D 验收后已完成 P-ACT（action/button 同一单元）与 P-DIV（divider，根 3264/3264 与八项 Checklist 全过），随后 P-IT；`P-IT` 之后才进入共享 FormItem/Options/Control（G4，名称保持共享 FormItem/Options，避免与平台 G3 重号）。`--check` 断言批次总数 36、平台批为前五批（G0/G1/G2/G3/G3D）且 `rows` 为空、P-ACT 与所有后续非平台批均在 G3D 之后、推广批均在 G4 之后。',
     '1. **`input-password`（#67）并入 `P-IT` InputText XL 试点批**：按 TODO 分类它原可排后面，但 `RENDERER_DEFS` 将 `input-password` 定义为 `input-text` 的静态 alias，共享规范契约键 `input-text`。若拆到后续批次，一旦 `input-text` 契约入索引，`input-password` 会立刻经 alias 命中部分契约而出现属性/事件半迁移。故将两行作为同一实施单元在 `P-IT` 一次闭环（CC-06 第 1 步 `input-text` 也在此完成）。',
     '2. **`page`（#1）不放在早期「布局/功能」批，而与 `service`/`app` 组成 `B-PageSvc` 重型枢纽批放在 `form` 之后、`crud` 之前**：CC-06 硬约束要求事件契约顺序 `input-text → form → page → crud`，同时要求每组件按垂直切片干净收口、避免长期双真源。把页面/服务/应用三个数据域/容器枢纽作为 heavy 批（3 单元）排在 `B-FormCore`（CC-06 `form`）之后，既严格满足 `form < page`，也让 `page` 与 XL/L 枢纽同组，不拆开 `page` 的属性与事件两半。`page` 批次前置声明 `B-FormCore`，执行表顺序也严格位于 `form` 之后。',
     '3. **表格族 `B-TABLE` 排在 `page` 之后、`B-CRUD` 之前**：`crud` 强依赖表格列模型与分页/选择契约，`table/table2/table-view` 先行共享列契约可减少 CRUD 返工；CC-06 只约束到 `crud`（此时 `input-text < form < page < crud` 依然严格递增）。`Dialog/Drawer`（`B-Overlay`）作为反馈分类的重型弹层容器标 `heavy`（2 单元）放在「反馈/其他」阶段尾部，不受常规批 4–12 下限限制。',
@@ -2153,7 +2153,7 @@ function renderPlan(audited, meta, options = {}) {
     '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态与预勾**：`action`（#16）与 `button`（#18）已完成，其余 153 行默认 `未开始`；`unit:action` 已勾，P-DIV 六项功能 Checklist 默认预勾（gates/writeback 保持 `[ ]`）。G0–G3D 平台批与 P-ACT 八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
+    '- **初始状态与预勾**：`action`（#16）、`button`（#18）与 `divider`（#4）已完成，其余 152 行默认 `未开始`；`unit:action`、`unit:divider` 已勾。G0–G3D 平台批、P-ACT 与 P-DIV 八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
     '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
     '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
     '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
@@ -2375,7 +2375,7 @@ async function main() {
   for (const tr of parseExecutionTableRows(freshText)) {
     const idMatch = tr.cells[0].match(/`CCP-(\d{3})`/)
     const n = idMatch ? Number(idMatch[1]) : -1
-    const expectedStatus = n === 16 || n === 18 ? '已完成' : '未开始'
+    const expectedStatus = n === 4 || n === 16 || n === 18 ? '已完成' : '未开始'
     if (tr.cells[tr.cells.length - 1] !== expectedStatus) {
       errors.push(`全新生成的 ${tr.cells[0]} 默认状态应为 ${expectedStatus}，实际 ${tr.cells[tr.cells.length - 1]}`)
     }

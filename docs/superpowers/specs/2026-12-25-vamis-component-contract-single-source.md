@@ -631,7 +631,7 @@ CC-04b 的保真与未知控件只读切片已在 `dev` 工作区验证：
 - core 语言注册表本身不是响应式数据源，单独注册语言包不会自动重绘已挂载面板。
 - 跨组件契约基线审计器与全量执行计划生成器已交付（`scripts/component-contract-plan.mjs`，覆盖 TODO 155 项）；用于自动生成编辑器面板 Schema 的文档/面板代码生成器仍无。
 
-#### P-DIV Divider 完整契约试点审计与验收记录（2026-12-26 工作区，待主代理根 test）
+#### P-DIV Divider 完整契约试点审计与验收记录（2026-12-26，已完成）
 
 **范围与 canonical**：独立 canonical `divider`（`RENDERER_DEFS` 仅 `{ type: 'divider', file: 'Divider.vue' }`，`register.ts` 独立注册，无静态 alias；`PANEL_ALIASES` 无 divider 映射）。同置纯数据 `packages/vamis/src/renderers/Divider.meta.ts` 与 `Divider.locale.ts`（`DIVIDER_EVENT_LOCALES`），`contracts.ts` `DEFAULT_ENTRIES` 增加 `{ contract: DIVIDER_CONTRACT, locales: DIVIDER_EVENT_LOCALES }` 并纯导出 `DIVIDER_CONTRACT`/`DIVIDER_PROPERTIES`/`DIVIDER_STYLES`/`DIVIDER_EVENTS`/`DIVIDER_EVENT`/`DIVIDER_NON_PROPERTY_FIELDS`/`DIVIDER_EVENT_LOCALES` 及相关类型。纯入口零注册副作用、零 `.vue`/`register.ts`/editor 依赖由 `contracts-pure-entry.test.ts` 与 `divider-contract.test.ts` 实证。`Divider.vue` 与 `packages/vamis-core/src/utils/divider.ts` 运行时渲染逻辑未改。组件 TODO 百分比不上调。
 
@@ -678,7 +678,7 @@ CC-04b 的保真与未知控件只读切片已在 `dev` 工作区验证：
 4. S4 事件契约接管与泛化：`divider-events-contract.test.ts` 先 RED（source `generic`、Manager `getPluginEvents` undefined）→ 泛化第一版导致 `event-contract-source.test.ts`/`plugin-events.test.ts` 的 `submit`/`reset` 回退 2 处失败 → 收紧 canonicalSelf+button/action 后 28/28 GREEN。
 5. S7 样式状态真实性由 Chromium 反向补刀 TDD：实测 `titleControlClassName` hover 26px 被 default 24px `!important` 覆盖后，先把 `divider-contract.test.ts` 预期改为 `states: ['default']`（RED：`['default','hover']` ≠ `['default']`）→ 改 `Divider.meta.ts` `states` 收敛 → GREEN，Chromium 矩阵随后 14/14。
 
-**H. Checklist 与剩余门禁状态**：执行计划 P-DIV `props`/`events`/`styles`/`i18n`/`upgrade`/`cleanup` 六项已勾 `[x]`；`gates`、`writeback` 保持 `[ ]`；§6 `CCP-004`（#4）状态保持 `进行中`，§7.4.2 `unit:divider` 保持 `[ ]`（状态↔勾选一致性校验通过），`contract:plan` 与 `contract:plan:check`（含漂移守卫：found canonical 2、面板类型 3、属性/样式/事件 55/4/6、运行时挂载待核 0）通过；editor 无排除标准配置（maxWorkers 2 / timeout 30000）**117 文件 / 603 测试全过**，core **147 文件 / 1393 全过**，SDK 定向 **5 文件 / 28 全过**，`pnpm typecheck` **0**，`node scripts/editor-i18n-guard.mjs`（ok=true，硬编码中文 2278→2246 减少 32 处，0 新增/超基线文件）、`version:check`/`gen-renderer-defs --check` 与 `git diff --check` 通过。剩余仅由主代理跑全工作区标准根 `pnpm test` 复核 G3D/P-ACT/P-DIV 未提交改动总和；通过后主代理同一笔把 #4 改 `已完成`、勾 `unit:divider` 与 `P-DIV:gates`/`writeback`，再跑 `pnpm contract:plan` 与 `--check` 即可收口 P-DIV。P-IT 未启动。
+**H. Checklist 与门禁验收**：标准根 `pnpm test` **3264/3264** 通过（formula 185、core 1407、pro 6、editor 603、SDK 1063），`pnpm typecheck` **0**，`contract:plan:check`（含漂移守卫）与 `git diff --check` 通过；真实 Chromium **14/14**、0 pageerror。执行计划 P-DIV 八项 Checklist 全部勾选，§6 `CCP-004`（#4）为 `已完成`，§7.4.2 `unit:divider` 已勾，§7.3 验收记录收口日期为 2026-12-26。下一阶段为 P-IT。
 
 ## 14. 给编码执行者的任务模板
 
