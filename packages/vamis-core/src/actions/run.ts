@@ -1,5 +1,5 @@
 import type { ActionSchema, PlainObject, RendererEnv, SchemaObject } from '../types'
-import { notifyActionMessage, requestApi, resolveActionMessage } from '../utils/api'
+import { notifyActionMessage, requestApi, resolveActionMessage, type ApiResult } from '../utils/api'
 import { evalExpression, filterTpl, isVisible, resolveValue } from '../formula'
 import { makeTranslator } from '../locale'
 import { tableConditionMatch } from '../utils/table'
@@ -46,10 +46,22 @@ export interface ActionRowNav {
 
 export type ActionOutcome = 'ok' | 'skipped' | 'failed'
 
+/** 标准失败上下文（不含请求原文与凭据），供 sequence / 分支表达式读取。 */
+export interface ActionErrorInfo {
+  message: string
+  status?: number
+  httpStatus?: number
+  businessCode?: string | number
+  errorCategory?: string
+  data?: unknown
+}
+
 export interface ActionOutcomeResult {
+  /** 三态结局是否为 ok（等价于 outcome === 'ok'）。 */
   ok: boolean
   outcome: ActionOutcome
   cancelled?: boolean
+  errorInfo?: ActionErrorInfo
 }
 
 export interface ActionContext {
@@ -73,6 +85,14 @@ export interface ActionContext {
     outcome: ActionOutcome
     cancelled: boolean
     outputWritten: boolean
+    errorInfo?: ActionErrorInfo
+  }
+  /** @internal sequence 子树内共享的失败收口状态（抑制子动作即时通知/console.error，保证整条链只收口一次）。 */
+  _sequence?: {
+    feedbackHandled: boolean
+    onErrorRan: boolean
+    failureSeq: number
+    lastErrorInfo?: ActionErrorInfo
   }
 }
 
@@ -414,9 +434,12 @@ export async function runAction(action: ActionSchema, ctx: ActionContext): Promi
 
 /** 与 runAction 同一执行语义，额外返回单次调用的内部结局（区分条件跳过、用户取消与执行失败），并发调用帧互相隔离。 */
 export async function runActionWithOutcome(action: ActionSchema, ctx: ActionContext): Promise<ActionOutcomeResult> {
-  const frame = { outcome: 'ok' as ActionOutcome, cancelled: false, outputWritten: false }
-  const ok = await executeAction(action, ctx, frame)
-  return frame.cancelled ? { ok, outcome: frame.outcome, cancelled: true } : { ok, outcome: frame.outcome }
+  const frame: NonNullable<ActionContext['_execFrame']> = { outcome: 'ok', cancelled: false, outputWritten: false }
+  await executeAction(action, ctx, frame)
+  const result: ActionOutcomeResult = { ok: frame.outcome === 'ok', outcome: frame.outcome }
+  if (frame.cancelled) result.cancelled = true
+  if (frame.errorInfo) result.errorInfo = frame.errorInfo
+  return result
 }
 
 async function executeAction(action: ActionSchema, ctx: ActionContext, frame: NonNullable<ActionContext['_execFrame']>): Promise<boolean> {
@@ -456,7 +479,9 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
   const required = actionRequiredNames(action)
   if (required.length && ctx.form?.validate && !ctx.form.validate(required)) {
     frame.outcome = 'failed'
-    ctx.env.notify('error', ctx.env.translate?.('Form.validateFailed') || '依赖的部分字段没有通过验证')
+    const msg = ctx.env.translate?.('Form.validateFailed') || '依赖的部分字段没有通过验证'
+    frame.errorInfo = { message: msg }
+    if (!ctx._sequence) ctx.env.notify('error', msg)
     return false
   }
   const handler = getAction(type)
@@ -498,7 +523,11 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
     }
   } catch (error) {
     frame.outcome = 'failed'
+    if (!frame.errorInfo) {
+      frame.errorInfo = exceptionErrorInfo(error, translateCoreRuntimeKey(ctx.env, 'Action.requestFailed'))
+    }
     if (action.ignoreError) return false
+    if (ctx._sequence) return false
     // 对齐 Amis runActions：默认停后续、不把异常抛出页面。
     ctx.event?.preventDefault()
     ctx.event?.stopPropagation()
@@ -545,7 +574,74 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
 
   if (truthyFlag(action.preventDefault, data)) ctx.event?.preventDefault()
   if (truthyFlag(action.stopPropagation, data)) ctx.event?.stopPropagation()
-  return true
+  // sequence 节点已执行即向 switch 等调用方返回 true（使其停止后续分支）；三态结局由 runActionWithOutcome 读取。
+  return frame.outcome === 'failed' && type !== 'sequence' ? false : true
+}
+
+function pickFiniteNumber(obj: PlainObject, key: string): number | undefined {
+  const value = obj[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function pickNonEmptyString(obj: PlainObject, key: string): string | undefined {
+  const value = obj[key]
+  return typeof value === 'string' && value ? value : undefined
+}
+
+function pickCode(obj: PlainObject, key: string): string | number | undefined {
+  const value = obj[key]
+  if (typeof value === 'string') return value
+  return pickFiniteNumber(obj, key)
+}
+
+function copyErrorData(value: unknown): unknown {
+  if (value === undefined) return undefined
+  if (Array.isArray(value)) return value.slice()
+  if (value && typeof value === 'object') return { ...(value as PlainObject) }
+  return value
+}
+
+/** 从 requestApi 失败结果提取标准 errorInfo：只读响应信封，不附带任何请求原文。 */
+function apiResultErrorInfo(result: ApiResult, message: string): ActionErrorInfo {
+  const payloadObj = asRecord(result.payload)
+  const dataObj = asRecord(result.data)
+  const info: ActionErrorInfo = { message }
+  const status = pickFiniteNumber(payloadObj, 'status')
+  const httpStatus = pickFiniteNumber(dataObj, 'httpStatus') ?? pickFiniteNumber(payloadObj, 'httpStatus')
+  const businessCode =
+    pickCode(dataObj, 'businessCode') ?? pickCode(payloadObj, 'businessCode') ?? status
+  const errorCategory = pickNonEmptyString(dataObj, 'errorCategory') ?? pickNonEmptyString(payloadObj, 'errorCategory')
+  if (status !== undefined) info.status = status
+  if (httpStatus !== undefined) info.httpStatus = httpStatus
+  if (businessCode !== undefined) info.businessCode = businessCode
+  if (errorCategory !== undefined) info.errorCategory = errorCategory
+  const copied = copyErrorData(result.data)
+  if (copied !== undefined) info.data = copied
+  return info
+}
+
+function exceptionErrorInfo(error: unknown, fallbackMessage: string): ActionErrorInfo {
+  const errObj = error && typeof error === 'object' ? (error as PlainObject) : {}
+  const rawMessage =
+    error instanceof Error && error.message
+      ? error.message
+      : typeof error === 'string' && error
+        ? error
+        : ''
+  const info: ActionErrorInfo = { message: rawMessage || fallbackMessage }
+  const status = pickFiniteNumber(errObj, 'status')
+  const httpStatus = pickFiniteNumber(errObj, 'httpStatus')
+  const businessCode = pickCode(errObj, 'businessCode')
+  const errorCategory = pickNonEmptyString(errObj, 'errorCategory')
+  if (status !== undefined) info.status = status
+  if (httpStatus !== undefined) info.httpStatus = httpStatus
+  if (businessCode !== undefined) info.businessCode = businessCode
+  if (errorCategory !== undefined) info.errorCategory = errorCategory
+  if (Object.prototype.hasOwnProperty.call(errObj, 'data')) {
+    const copied = copyErrorData(errObj.data)
+    if (copied !== undefined) info.data = copied
+  }
+  return info
 }
 
 /** Amis CmptAction：`componentId` 跨域按 id 找（form 外也能点到 form 内）；name/target 只沿父链。 */
@@ -961,9 +1057,20 @@ function registerBuiltinActions() {
           ...messageOptions,
           fallback: translateCoreRuntimeKey(ctx.env, 'Action.requestFailed'),
         })
+        const failMsg = String(failed)
+        if (ctx._sequence) {
+          // sequence 子链内：把失败信封挂到当前子动作局部帧供 sequence 提取 errorInfo，即时 toast 统一由 sequence 收口。
+          // silent 失败在 sequence 内同样判定为 failed 以触发短路（未声明 ignoreError 时）；非 sequence 场景完全不变。
+          if (!action.ignoreError && ctx._execFrame) {
+            ctx._execFrame.errorInfo = apiResultErrorInfo(result, failMsg)
+            if (silent) ctx._execFrame.outcome = 'failed'
+          }
+          if (silent || action.ignoreError) return
+          throw new Error(failMsg)
+        }
         if (!silent) {
-          ctx.env.notify('error', String(failed))
-          throw new Error(String(failed))
+          ctx.env.notify('error', failMsg)
+          throw new Error(failMsg)
         }
         return
       }
@@ -1232,12 +1339,23 @@ function registerBuiltinActions() {
   })
   registerAction('validate', async (action, ctx) => {
     const components = actionComponents(action, ctx)
+    let failedInSequence = false
     for (const component of components) {
       if (!component?.validate && !component?.validateAsync) continue
       const valid = await (component.validateAsync?.() ?? component.validate?.())
       const payload = component.getData?.() || {}
       writeFormActionResult(action, ctx, !!valid, payload, component.getErrors?.())
-      if (!valid) ctx.env.notify('error', failedValidateMessage(ctx))
+      if (!valid) {
+        if (ctx._sequence) {
+          if (!action.ignoreError) failedInSequence = true
+        } else {
+          ctx.env.notify('error', failedValidateMessage(ctx))
+        }
+      }
+    }
+    if (failedInSequence && ctx._execFrame) {
+      ctx._execFrame.outcome = 'failed'
+      ctx._execFrame.errorInfo = { message: failedValidateMessage(ctx) }
     }
   })
   registerAction('validateFormItem', async (action, ctx) => {
@@ -1459,8 +1577,95 @@ function registerBuiltinActions() {
       if (await runAction(branch, ctx)) break
     }
   })
+  registerAction('sequence', async (action, ctx) => {
+    const parentSeq = ctx._sequence
+    const isRootSequence = !parentSeq
+    const seqState = parentSeq || { feedbackHandled: false, onErrorRan: false, failureSeq: 0 }
+    const childCtx: ActionContext = { ...ctx, _sequence: seqState }
+    const rawList = Array.isArray(action.children)
+      ? action.children
+      : Array.isArray(action.actions)
+        ? (action.actions as unknown[])
+        : []
+    const children = rawList.filter(
+      (item: unknown): item is ActionSchema => !!item && typeof item === 'object' && !Array.isArray(item),
+    )
+    const stopOnError = action.stopOnError !== false
+    const selfFrame = ctx._execFrame
+    let lastErrorInfo: ActionErrorInfo | undefined
+
+    for (let i = 0; i < children.length; i++) {
+      if (ctx.event?.stopped || (ctx.loopFlow && ctx.loopFlow.status !== 'normal')) break
+      const child = children[i]
+      const failureSeqBefore = seqState.failureSeq
+      const res = await runActionWithOutcome(child, childCtx)
+
+      if (res.cancelled) {
+        // 用户取消子步骤确认：终止当前序列并向上传递取消/终止信号，不误报为业务失败。
+        if (selfFrame) {
+          selfFrame.cancelled = true
+          selfFrame.outcome = 'skipped'
+        }
+        ctx.event?.stopPropagation()
+        break
+      }
+
+      // 直接子动作失败，或子动作（如 switch）内部嵌套的 sequence 失败：统一按失败处理。
+      const nestedSeqFailed = seqState.failureSeq !== failureSeqBefore
+      const childFailed = res.outcome === 'failed' || nestedSeqFailed
+      if (childFailed && !child.ignoreError) {
+        lastErrorInfo =
+          res.errorInfo ||
+          seqState.lastErrorInfo || { message: translateCoreRuntimeKey(ctx.env, 'Action.requestFailed') }
+        if (selfFrame) {
+          selfFrame.outcome = 'failed'
+          selfFrame.errorInfo = lastErrorInfo
+        }
+        ctx.event?.setData({ errorInfo: lastErrorInfo })
+        if (stopOnError) break
+        continue
+      }
+
+      // 显式 stop / break / continue 信号向上传递，不误报为业务失败。
+      if (ctx.event?.stopped || (ctx.loopFlow && ctx.loopFlow.status !== 'normal')) break
+    }
+
+    const failed = selfFrame?.outcome === 'failed'
+    if (failed) {
+      const info = lastErrorInfo || { message: translateCoreRuntimeKey(ctx.env, 'Action.requestFailed') }
+      lastErrorInfo = info
+      ctx.event?.setData({ errorInfo: info })
+      if (!seqState.feedbackHandled) {
+        const onErrorActions = asActions(action.onError)
+        if (onErrorActions.length) {
+          seqState.feedbackHandled = true
+          seqState.onErrorRan = true
+          await runActions(onErrorActions, { ...ctx, _sequence: undefined })
+        } else if (action.notifyOnError !== false) {
+          seqState.feedbackHandled = true
+          ctx.env.notify('error', info.message)
+        }
+      }
+      // 标记本序列已失败：若外层隔着 switch 等容器，外层 sequence 仍可据此短路而不丢失失败。
+      seqState.failureSeq += 1
+      seqState.lastErrorInfo = info
+      // 仅最外层 sequence 负责把未由 onError 接管的失败向上终止外层 runActions（嵌套层交给父 sequence 的 stopOnError 决定）。
+      if (isRootSequence && !seqState.onErrorRan) {
+        ctx.event?.preventDefault()
+        ctx.event?.stopPropagation()
+      }
+    }
+
+    const outcome: ActionOutcome = failed ? 'failed' : selfFrame?.outcome === 'skipped' ? 'skipped' : 'ok'
+    const summary: PlainObject = { ok: outcome === 'ok', outcome }
+    if (lastErrorInfo) summary.errorInfo = lastErrorInfo
+    return summary
+  })
   registerAction('parallel', async (action, ctx) => {
-    await Promise.all((action.children || []).map((child: ActionSchema) => runAction(child, ctx)))
+    // parallel 保持既有并发语义：直接子项不继承外层 sequence 的失败通知抑制，
+    // 非静默失败仍自行提示并置 event.stopped，外层 sequence 依据 stopped 终止而不叠加 toast。
+    const childCtx = ctx._sequence ? { ...ctx, _sequence: undefined } : ctx
+    await Promise.all((action.children || []).map((child: ActionSchema) => runAction(child, childCtx)))
   })
 
   registerAction('preventDefault', async (_action, ctx) => {

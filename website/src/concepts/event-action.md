@@ -3221,6 +3221,72 @@ scoped.doAction({ actionType: 'toast', msg: '外部触发' })
 | -------- | ---------------------------------------------------- | ------ | ------ |
 | children | Array<[动作](/concepts/event-action#动作)> | -      | 子动作 |
 
+## 串行序列（sequence）与失败分支
+
+`actionType: 'sequence'` 用于把多个动作组成一条**严格串行**的执行链（前一个异步动作完成后再执行下一个），典型用于「先调接口拿票据/公钥 → 按上一步结果条件分流 → 连续完成多步请求」等多步流程。它不依赖 `event.stopped` 判断跳过与失败，而是按每个子动作的内部执行结局（`ok` / `skipped` / `failed`）决定走向。
+
+```schema
+{
+  "type": "page",
+  "body": {
+    "type": "button",
+    "label": "分两步串行请求",
+    "onEvent": {
+      "click": {
+        "actions": [
+          {
+            "actionType": "sequence",
+            "children": [
+              {
+                "actionType": "ajax",
+                "api": "/api/mock2/form/initData",
+                "outputVar": "first"
+              },
+              {
+                "actionType": "ajax",
+                "expression": "first.responseStatus === 0",
+                "api": {
+                  "url": "/api/mock2/form/saveForm",
+                  "method": "post",
+                  "data": {
+                    "fromFirst": "${first.responseData.name}"
+                  }
+                }
+              }
+            ],
+            "onError": [
+              {
+                "actionType": "toast",
+                "msg": "流程中止：${errorInfo.message}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+**规则说明**
+
+- `children` 为子动作数组（未写 `children` 时可回退使用别名 `actions`，两者同时存在时以 `children` 为准）；空数组视为成功空操作。
+- 子动作结局为 `skipped`（如 `expression` 条件不满足）或 `ok` 时继续下一个；`ajax` 业务失败（**即使配置了 `silent: true`**，只要该子节点未写 `ignoreError: true`）、动作抛异常、`required`/`validate` 校验失败均记为 `failed`。
+- `stopOnError` 默认为 `true`：`failed` 时立即停止后续子动作；设为 `false` 时继续后续子动作，后续节点可通过 `errorInfo` 或失败节点的 `outputVar` 写 `expression` 做条件分支。
+- 用户确认取消（`confirmText`/`confirmDialog` 取消）或子动作显式 `stop`/`break` 会终止序列，但不会被当作业务失败处理。
+- **失败提示只收口一次**：序列内子动作失败时不会各自弹错误 toast、也不打印多余的 `console.error`。序列失败时：若声明了 `onError`（动作数组），执行 `onError` 子链替代默认错误提示（由 `onError` 自行决定提示、恢复或 `stop`）；否则在 `notifyOnError !== false`（默认）时统一调用一次 `env.notify('error', errorInfo.message)`；`notifyOnError: false` 则完全静默。嵌套 `sequence` 或 `switch` 内的 `sequence` 失败不会重复叠加错误 toast。最外层 `sequence` 未由 `onError` 接管的失败会置 `event.stopped`，使外层后续动作不再继续。
+- **`errorInfo` 结构**：失败时写入 `event.data.errorInfo`（含 `message` 可展示错误消息，以及可选的 `status` 业务状态码、`httpStatus`、`businessCode` 业务码、`errorCategory` 错误分类、`data` 响应 `data` 副本），可在后续或 `onError` 动作中用 `errorInfo.businessCode === 409` 等表达式精确分支；不附带请求原文。
+- `sequence` 自身支持 `expression`、`visible` 等通用属性，声明 `outputVar` 时写入 `{ ok, outcome, errorInfo? }` 摘要。
+- 与 `switch`、`parallel` 组合：可直接用 `switch` 的分支项写 `{ "actionType": "sequence", "expression": "...", "children": [...] }`（各分支项需带 `expression`），未命中分支因条件跳过不会触发 `switch` 提前 `break`，命中分支只执行其自身多步链；`sequence` 内嵌 `parallel` 会等待并发组所有子任务完成后才继续后续串行步骤（`parallel` 内部子任务的失败提示与 `event.stopped` 保持其原有语义）。
+- 不在 `sequence` 内的存量 `actions` 行为完全不变（例如 `ajax` 的 `silent: true` 失败仍保持静默返回且不阻断后续动作）。
+
+| 属性名 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| children | Array | - | 串行子动作数组（优先于 `actions` 别名） |
+| stopOnError | boolean | true | 子动作失败时是否立即停止后续子动作 |
+| notifyOnError | boolean | true | 无 `onError` 时是否统一弹出一次错误提示；设 false 完全静默 |
+| onError | Array | - | 失败时执行的自定义动作数组，可通过 `errorInfo` 读取失败详情 |
+
 # 动作间数据传递
 
 从事件触发开始，整个数据流包含事件本身产生的事件数据和动作产生的动作数据，事件源头产生的数据在 AMIS 事件动作机制底层已经自动加入渲染器数据域，可以通过`xxx`直接获取（`< 2.3.2 及以下版本 为 event.data.xxx`），而部分动作产生的数据如何流动需要交互设计者进行介入，对于数据流动可以通过数据映射，将上一个动作产生的数据作为动作参数写入下一个动作。
