@@ -80,6 +80,8 @@ export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null
     return okJson({
       username: role,
       name: role === 'admin' ? '演示管理员' : '演示访客',
+      email: role === 'admin' ? 'admin@vamis.local' : 'viewer@vamis.local',
+      bio: '这是文档站 Mock 返回的演示简介（演示数据）',
       role,
       canApproveOrder: role === 'admin',
       canViewAdminReport: role === 'admin',

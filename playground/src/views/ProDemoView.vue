@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { VamisRoot } from '@maxid-open/vamis'
-import type { RendererEnv } from '@maxid-open/vamis-core'
+import type { ApiObject, RendererEnv } from '@maxid-open/vamis-core'
 import { buildProDemoShellSchema } from '../pro-demo/demo-shell-schema'
 import { demoRouteTargetFromInternalTo, internalLocationForDemoRoute } from '../pro-demo/host-location'
 
@@ -15,7 +15,12 @@ const subPath = computed(() => {
   return raw ? String(raw) : ''
 })
 
-const schema = buildProDemoShellSchema()
+const currentRole = computed<'admin' | 'viewer'>(() => (route.query.role === 'viewer' ? 'viewer' : 'admin'))
+const schema = computed(() => buildProDemoShellSchema({ role: currentRole.value }))
+const rootData = computed(() => ({
+  canApproveOrder: currentRole.value === 'admin',
+  canViewAdminReport: currentRole.value === 'admin',
+}))
 
 function currentSearch(): string {
   const full = route.fullPath || ''
@@ -36,8 +41,24 @@ function syncSnapshot() {
   locationSnapshot.hash = next.hash
 }
 
+function attachRoleToApi(api: ApiObject): ApiObject {
+  const rawUrl = String(api.url || '')
+  if (!rawUrl.startsWith('/api/pro-mock/')) return api
+  const [base, queryPart = ''] = rawUrl.split('?')
+  const params = new URLSearchParams(queryPart)
+  params.set('role', currentRole.value)
+  const qs = params.toString()
+  return { ...api, url: qs ? `${base}?${qs}` : base }
+}
+
 const demoEnv: Partial<RendererEnv> = {
   location: locationSnapshot as RendererEnv['location'],
+  apiRequestInterceptors: [attachRoleToApi],
+  jumpTo(to: string) {
+    if (String(to || '').startsWith('/pro/demo')) {
+      void router.push(to).catch(() => {})
+    }
+  },
   watchRouteChange(fn: () => void) {
     routeListeners.add(fn)
     return () => {
@@ -71,6 +92,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section data-pro-demo :data-pro-demo-path="subPath" class="w-full min-w-0">
-    <VamisRoot :schema="schema" :env="demoEnv" />
+    <VamisRoot :schema="schema" :data="rootData" :env="demoEnv" />
   </section>
 </template>

@@ -36,6 +36,7 @@ const SCENARIOS: readonly OrderCenterScenario[] = [
 
 let orderMock = createOrderCenterMock({ enableApprove: true })
 let defaultDelayMs = 0
+let currentScenario: OrderCenterScenario = 'normal'
 let customControlLog: Array<{ method: string; path: string; role: 'admin' | 'viewer' }> = []
 
 function recordControl(input: ProMockHandleInput, role: 'admin' | 'viewer'): void {
@@ -78,7 +79,16 @@ function callOrderGateway(method: string, gatewayPath: string, input: ProMockHan
     role,
     body: input.body,
   }
-  return toMockPayload(orderMock.handle(req))
+  const override = String(input.query?.mockScenario || '') as OrderCenterScenario
+  const prevScenario = currentScenario
+  if (override && SCENARIOS.includes(override) && override !== prevScenario) {
+    orderMock.setScenario(override)
+  }
+  try {
+    return toMockPayload(orderMock.handle(req))
+  } finally {
+    if (override && override !== prevScenario) orderMock.setScenario(prevScenario)
+  }
 }
 
 /**
@@ -118,6 +128,7 @@ export function handleProMock(rawInput: ProMockHandleInput): ProMockPayload {
         return { status: 4004, msg: '不支持的 Mock 场景' }
       }
       orderMock.setScenario(next)
+      currentScenario = next
       return { status: 0, msg: 'ok', data: { scenario: next } }
     }
     if (sub === '/control/reset') {
@@ -180,6 +191,7 @@ export async function waitProMockDelay(input: { pathname: string; query?: Record
 export function resetProMock(): void {
   orderMock = createOrderCenterMock({ enableApprove: true })
   defaultDelayMs = 0
+  currentScenario = 'normal'
   customControlLog = []
   resetProAuthLog()
 }
