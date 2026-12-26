@@ -174,7 +174,8 @@ describe('Pro S4 resource contract Order.approve compilation guardrails', () => 
     expect(dlg.title).toBe('订单审核')
     expect(dlg.body.type).toBe('form')
     expect(dlg.body.wrapWithPanel).toBe(false)
-    expect(dlg.body.reload).toBe(crud.name)
+    expect(dlg.body.reload).toBeUndefined()
+    expect(dlg.body.onEvent.submitSucc.actions).toEqual([{ actionType: 'reload', target: crud.name }])
     expect(dlg.body.api.method).toBe('post')
     expect(dlg.body.api.url).toBe('/api/orders/${id}/approve')
     // 写 body 只含声明可写白名单：version + reason；主键走路径参数，id/orderNo/status 不进 body

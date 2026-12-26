@@ -73,6 +73,7 @@ const fetcher = createProtocolFetcher({
 - **列表校验**：`isList` 为真时，`items` 必须是数组且 `total` 必须是非负整数（负数、小数、字符串、`null` 均判 `invalid_list` 失败）；只有合法空数组（`items: []` 且 `total` 合法）展示空态。
 - **HTTP 与无内容**：先查 HTTP 状态与 Content-Type，再解析 JSON；`500` HTML、非预期 HTML、空体、格式错误 JSON 都进错误态，错误提示不内嵌原始 HTML/响应体。`204` 仅在 `allowNoContent` 明确允许的非列表操作上通过。
 - **401 / 403 / 重放**：同一会话并发 `401` 最多触发一次 `refreshSession`；续期成功后只有 `GET`/`HEAD` 且通过 `canReplayAfterRefresh` 的读取操作会重试一次，写操作永不自动重放；续期失败调用 `onClearSession` 与 `onRedirectLogin` 各一次。`403` 不续期；网络失败、超时和写操作均不自动重发。适配器自身不弹 toast，业务错误提示由 `requestApi` 调用方统一展示一次。
+- **提示文案多语言**：适配器内置协议提示默认中文，可通过 `messages` 选项按类型覆盖（如 `{ messages: { timeout: 'Request timed out' } }`，`httpError` 支持 `{status}` 占位），宿主可按当前界面语言注入；业务接口返回的 `msg` 仍优先展示。
 - **写请求体白名单与并发**：写表单或行操作的 `api.data` 只声明允许提交的可写白名单字段（如 `{ version: '${version}', reason: '${reason}' }`），声明后 `requestApi` 只映射并发送这些键，页面或行上的只读 `id`/`orderNo`/`status` 不会进入写 body；主键放在路径模板中（如 `/api/orders/${id}/approve`）。超时或网络中断（含服务端可能已受理但响应丢失）客户端不会自动重发写请求，应先重新查询最新状态再决定是否人工重试；携带 `version` 乐观锁的并发冲突由后端返回业务失败码与提示文案，表单保留输入且不关闭弹层。配置 `isList` 函数时用精确路径匹配列表端点（如 `pathname === '/api/orders'`），避免把同前缀的 `/api/orders/{id}/approve` 误判为列表而要求 `items`/`total`。
 
 ## 复杂配置

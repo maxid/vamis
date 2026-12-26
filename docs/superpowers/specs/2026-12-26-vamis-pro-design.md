@@ -130,7 +130,7 @@ detail: { presentation: drawer, source: currentRow }
 
 模式 `actions: [{ operation: 'approve' }]` 只生成普通 Schema：操作列按钮 `visibleOn`（状态原值匹配且 `permissionFlag` 为真）+ `actionType: 'dialog'`，弹层内为 `form`（`wrapWithPanel: false`、`mode: 'normal'`）+ 底部 `cancel`/`confirm` 按钮。主键由 URL 路径参数从当前行映射（表单 `data` 显式钉住行字段，不取页面同名 `id`），请求 body 只含 `api.data` 声明的 `versionField` 与 `reasonField` 白名单（`id`/`orderNo`/`status` 不进写 body，`status` 仅由后端审核动作改变）；`status` 列与可编辑列不设 `quickEdit`。入口显隐仅作展示投影，确认弹层 `notice` 与文档明确后端必须重新校验身份、`order.approve` 权限和业务状态；菜单过滤、路由拦截、按钮可见性均不能授权。
 
-`WRITE-01` 运行时语义：`Form` 提交有同步单飞 `submitInFlight` 守卫且弹层在途 `loading` 禁用底部按钮（连点只发 1 次 POST）；取消不发请求并保留筛选、页码与行状态；失败（业务码/500 HTML/403）保留行原状态与表单输入、弹层不关闭、单次错误通知、不刷新列表清空输入；成功只刷新目标列表（`reload` 指向 CRUD 编译期 `name`，不重拉 App 菜单或整页），`Form` 仅传表单字段值且 `CRUD` 在有筛选声明时按筛选/列/既有查询白名单过滤 `extra`（不污染 query、不重置页码），重拉后当前页为空且 `total > 0` 且页码大于 1 时保持筛选逐页回退页码。超时/网络中断写结果未知时不自动重放，先查状态再人工重试；并发版本冲突返回非零业务码（约定冲突文案含重新加载提示），保留输入。`status` 筛选在声明 `enums` 时生成为 `select`（`options` label 取 `enumLabels` 词包、`value` 为原值，`selectFirst` 不开启，未知枚举由 `Select` 回显原值并标记 `is-invalid`）。业务词包生成时选择 `zh-CN`/`en-US`；运行中已挂载业务文案热切换、通用创建/编辑表单和多资源写操作仍归 Pro-02 后续设计。
+`WRITE-01` 运行时语义：`Form` 提交有同步单飞 `submitInFlight` 守卫且弹层在途 `loading` 禁用底部按钮（连点只发 1 次 POST）；取消不发请求并保留筛选、页码与行状态；失败（业务码/500 HTML/403）保留行原状态与表单输入、弹层不关闭、单次错误通知、不刷新列表清空输入；成功只刷新目标列表：审核表单不设 `Form.reload`，改由 `onEvent.submitSucc` 发不带 `data` 的标准 `reload` 动作（`target` 为 CRUD 编译期 `name`），`extra` 为 `undefined` 因而不污染 `store.query` 也不重置页码，不改 `Form.reload`/`target` 传 `store.data` 与 `CRUD.reload(extra)` 合并任意查询参数的通用契约（不重拉 App 菜单或整页）；`CRUD` 重拉后仅当返回为空且当前页超出 `total` 对应的最大页码时直接收敛到最大页码（最多补拉一次，不逐页循环）。超时/网络中断写结果未知时不自动重放，先查状态再人工重试；并发版本冲突返回非零业务码（约定冲突文案含重新加载提示），保留输入。`status` 筛选在声明 `enums` 时生成为 `select`（`options` label 取 `enumLabels` 词包、`value` 为原值，`selectFirst` 不开启，未知枚举由 `Select` 回显原值并标记 `is-invalid`）。业务词包生成时选择 `zh-CN`/`en-US`；运行中已挂载业务文案热切换、通用创建/编辑表单和多资源写操作仍归 Pro-02 后续设计。
 
 组件自带文案走组件契约和运行时词包；“订单号”“审核原因”等走应用词包。业务枚举使用原值提交、按语言显示。切换语言不重建资源、不重置表单、不得把翻译后的值写回 Schema 字段名。缺词给出定位与回退，宿主覆盖优先。
 
@@ -183,7 +183,7 @@ detail: { presentation: drawer, source: currentRow }
 - `NAV-02` 编辑未保存时分别点菜单、面包屑、同窗外链和浏览器后退；取消保持草稿且目标请求为零，确认只切换一次。连续点击、重定向、`popstate` 与 `hashchange` 同时触发不得重复确认。真实浏览器验证撤销回退后仍可继续前进/后退。
 - `NAV-03` 从 `/orders/1` 快速跳到 `/orders/2`，延迟第一个远程 Schema 响应，最终只见订单 2。刷新当前 Schema 时请求次数加一，菜单请求不变；仅翻页不重新请求 Schema。含参数祖先链接不得保留字面量 `:id`；不同页同名 `$ref` 不串用。
 
-**01b 隔离数据与只读应用（模板 / 参考宿主）**——**已实现并通过验收（2026-12-26）**：`createOrderCenterApp` 参考模板与 `createOrderCenterMock` 纯内存隔离 Mock 已交付；`API-01`（`createProtocolFetcher` + CRUD 失败非空态）、`ACL-01`（分区缓存与两阶段重置）、App 桌面侧栏折叠与移动抽屉（Esc/点选关闭焦点回触发按钮）及双语/深浅色/1440 与 375/键盘/双入口在 happy-dom 与生产包真实 Chromium 验收通过。固定至少两页订单和两个不同权限的身份；可控制响应延时与错误，不连接生产。工作台、列表和详情通过 Vue、SDK 两种入口运行；分别验证侧栏折叠、移动抽屉、键盘焦点、双语、深浅色和窄屏。至少保留一份可复现的导出 JSON、请求记录及视口验证结果。
+**01b 隔离数据与只读应用（模板 / 参考宿主）**——**已实现并通过验收（2026-12-26）**：`createOrderCenterApp` 参考模板与 `createOrderCenterMock` 纯内存隔离 Mock 已交付；`API-01`（`createProtocolFetcher` + CRUD 失败非空态）、`ACL-01`（分区缓存与两阶段重置）、App 可选外壳 `collapsibleSidebar`（默认关闭保持原 App DOM，开启后支持桌面侧栏折叠与移动抽屉，Esc/点选关闭焦点回触发按钮）及双语/深浅色/1440 与 375/键盘/双入口在 happy-dom 与生产包真实 Chromium 验收通过。固定至少两页订单和两个不同权限的身份；可控制响应延时与错误，不连接生产。工作台、列表和详情通过 Vue、SDK 两种入口运行；分别验证侧栏折叠、移动抽屉、键盘焦点、双语、深浅色和窄屏。至少保留一份可复现的导出 JSON、请求记录及视口验证结果。
 
 - `API-01` 逐项回放正常列表、空数组、未映射业务码、错误总数、500 HTML、401 空体和 403。只有合法空数组展示空态。两个并发请求遇到 401 最多续期一次，失败只跳登录一次。
 - `ACL-01` 无权用户直接打开详情、通过重定向进入或在菜单更新后失权，均不得继续显示旧内容。切换用户后请求相同 URL，不能复用前一身份的响应；旧请求迟到不覆盖新页面。

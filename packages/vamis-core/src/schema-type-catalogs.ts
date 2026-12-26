@@ -537,6 +537,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
     asideAfter: '菜单下方。',
     footer: '页脚。',
     api: '远程拉 pages，尚未接入。',
+    collapsibleSidebar: '可选外壳增强（Vamis 扩展）：开启桌面侧栏折叠与窄屏抽屉导航，默认 false 保持原 App DOM 与布局。',
   }, { slots: ['pages', 'header', 'footer'], actions: { reload: '刷新。尚未接入。', setValue: '更新数据。尚未接入。' } }),
   service: fields('Service', {
     api: '拉数接口。url 不含 $ 时通常只在挂载拉一次。',

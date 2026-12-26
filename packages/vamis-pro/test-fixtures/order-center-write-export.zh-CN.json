@@ -119,7 +119,16 @@
                         },
                         "dataType": "json"
                       },
-                      "reload": "OrderCrudList",
+                      "onEvent": {
+                        "submitSucc": {
+                          "actions": [
+                            {
+                              "actionType": "reload",
+                              "target": "OrderCrudList"
+                            }
+                          ]
+                        }
+                      },
                       "body": [
                         {
                           "type": "tpl",

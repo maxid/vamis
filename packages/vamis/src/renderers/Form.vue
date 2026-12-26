@@ -831,16 +831,6 @@ async function submit(closeDialog = true): Promise<boolean> {
   }
 }
 
-/** 表单触发的目标 reload 只携带已声明表单字段值，避免把 mergeApiData 合并进来的服务端响应字段灌成列表筛选。 */
-function reloadFormValues(): Record<string, any> {
-  const out: Record<string, any> = {}
-  for (const item of formItems()) {
-    const name = item.name ? String(item.name) : ''
-    if (name && Object.prototype.hasOwnProperty.call(store.data, name)) out[name] = store.data[name]
-  }
-  return out
-}
-
 async function runSubmit(closeDialog = true): Promise<boolean> {
   flushPendingFields()
   setDialogStatus({ loading: true, error: '' })
@@ -865,7 +855,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
   }
   const target = typeof props.schema.target === 'string' ? props.schema.target.trim() : ''
   if (target) {
-    await scoped.reload(target, reloadFormValues())
+    await scoped.reload(target, store.data)
     await runOnEvent(props.schema, 'submit', formEventCtx('submit'))
     closeOverlayDialog(store.data, closeDialog)
     return true
@@ -873,7 +863,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
   const api = props.schema.api
   if (!api) {
     if (props.schema.reload) {
-      await scoped.reload(props.schema.reload, reloadFormValues())
+      await scoped.reload(props.schema.reload, store.data)
     } else if (!dialogFormBound) {
       env.notify('success', env.translate('Form.submitWithoutApi'))
     }
@@ -903,7 +893,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
       scope.value?.merge(result.data as Record<string, unknown>, result.replaceData ? 'override' : 'merge', 'api')
     }
     if (props.schema.reload) {
-      await scoped.reload(props.schema.reload, reloadFormValues())
+      await scoped.reload(props.schema.reload, store.data)
     }
     await runOnEvent(props.schema, 'submit', formEventCtx('submit'))
     // 对齐 Amis saveRemote onSuccess：先 submitSucc（event.data.result = 接口 data），再等 asyncApi，prevented 才跳过「保存成功」。

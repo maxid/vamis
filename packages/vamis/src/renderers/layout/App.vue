@@ -505,18 +505,36 @@ function select(item: AppNavItem) {
   navigateRoute(item.path)
 }
 
-/* ---------- 侧栏折叠与移动端抽屉（本地 UI 状态，不引入新 schema 字段或第二路由器） ---------- */
+/* ---------- 可选外壳：侧栏折叠与移动端抽屉（collapsibleSidebar 显式开启，默认 false 保持原 App DOM/布局） ---------- */
+const collapsibleSidebar = computed(() => props.schema.collapsibleSidebar === true)
 const sidebarFolded = ref(false)
 const mobileNavOpen = ref(false)
 const mobileTriggerRef = ref<HTMLButtonElement | null>(null)
 const mobileCloseRef = ref<HTMLButtonElement | null>(null)
+
+const appLayoutClass = computed(() =>
+  collapsibleSidebar.value
+    ? ['vamis-app__layout', 'grid', 'gap-0', { 'is-folded': sidebarFolded.value }]
+    : ['grid', 'gap-0', 'lg:grid-cols-[13rem_minmax(0,1fr)]'],
+)
+const appAsideClass = computed(() =>
+  collapsibleSidebar.value
+    ? ['vamis-app__aside', 'space-y-1', 'border-b', 'p-2', { 'is-open': mobileNavOpen.value }]
+    : ['space-y-1', 'border-b', 'p-2', 'lg:border-r', 'lg:border-b-0'],
+)
 
 function shellIcon(name: string) {
   return resolveIcon(`fa fa-${name}`, {})
 }
 
 function toggleSidebarFold() {
+  if (!collapsibleSidebar.value) return
   sidebarFolded.value = !sidebarFolded.value
+}
+
+function navItemStyle(item: AppNavItem, depth: number) {
+  if (collapsibleSidebar.value && sidebarFolded.value && item.icon) return undefined
+  return { paddingInlineStart: `${0.5 + depth}rem` }
 }
 
 function focusFirstAsideItem() {
@@ -948,13 +966,12 @@ defineExpose({
       <h1 v-if="brand" class="vamis-app__brand">{{ brand }}</h1>
       <SchemaRenderer v-for="(node, i) in header" :key="i" :schema="node" />
     </div>
-    <div class="vamis-app__layout grid gap-0 lg:grid-cols-[13rem_minmax(0,1fr)]" :class="{ 'is-folded': sidebarFolded }">
+    <div :class="appLayoutClass">
       <div
-        class="vamis-app__aside space-y-1 border-b p-2 lg:border-r lg:border-b-0"
-        :class="{ 'is-folded': sidebarFolded, 'is-open': mobileNavOpen }"
+        :class="appAsideClass"
         @keydown.esc="closeMobileNav(true)"
       >
-        <div class="vamis-app__aside-head">
+        <div v-if="collapsibleSidebar" class="vamis-app__aside-head">
           <button
             type="button"
             class="vamis-app__desktop-fold"
@@ -987,22 +1004,22 @@ defineExpose({
             v-else
             type="button"
             class="vamis-app__nav w-full rounded-md px-2 py-1.5 text-start"
-            :class="activeNavPath === row.item.path ? 'is-active' : ''"
-            :style="{ paddingInlineStart: `${0.5 + row.depth}rem` }"
+            :class="[activeNavPath === row.item.path ? 'is-active' : '', collapsibleSidebar && row.item.icon ? 'has-icon' : '']"
+            :style="navItemStyle(row.item, row.depth)"
             :data-app-path="row.item.path"
-            :title="sidebarFolded ? row.item.label : undefined"
+            :title="collapsibleSidebar && sidebarFolded ? row.item.label : undefined"
             :aria-current="activeNavPath === row.item.path ? 'page' : undefined"
             @click="onNavSelect(row.item)"
           >
-            <IconMark :icon="row.item.icon ? iconOf(row.item) : shellIcon('circle')" img-class="vamis-app__nav-icon" />
+            <IconMark v-if="row.item.icon" :icon="iconOf(row.item)" img-class="vamis-app__nav-icon" />
             <span class="vamis-app__nav-label">{{ row.item.label }}</span>
           </button>
         </template>
         <SchemaRenderer v-for="(node, i) in asideAfter" :key="`after-${i}`" :schema="node" />
       </div>
-      <div v-if="mobileNavOpen" class="vamis-app__backdrop" aria-hidden="true" @click="closeMobileNav(true)" />
+      <div v-if="collapsibleSidebar && mobileNavOpen" class="vamis-app__backdrop" aria-hidden="true" @click="closeMobileNav(true)" />
       <div class="vamis-app__main min-w-0 space-y-3 p-4">
-        <div class="vamis-app__mobile-bar">
+        <div v-if="collapsibleSidebar" class="vamis-app__mobile-bar">
           <button
             ref="mobileTriggerRef"
             type="button"

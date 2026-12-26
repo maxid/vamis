@@ -83,7 +83,7 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 ## 5. 样式
 
 - app 边框/侧栏/品牌/内容；token；无 `<style>`；窄屏/深色单独核。
-- Pro 目标外框约束（Pro §4.2/§4.6，未验收）：默认桌面 1440px 与窄屏 375px 检查；窄屏侧栏改可收起抽屉、关闭后焦点回到触发按钮；侧栏折叠、多页签、缓存等可选能力未过隔离验收前默认不开启；嵌入页不改宿主 `document.title`、不重复渲染宿主导航。
+- Pro 目标外框约束（Pro §4.2/§4.6，未验收）：默认桌面 1440px 与窄屏 375px 检查；窄屏侧栏改可收起抽屉、关闭后焦点回到触发按钮；侧栏折叠（`collapsibleSidebar` 默认关闭，仅显式开启生效）、多页签、缓存等可选能力未过隔离验收前默认不开启；嵌入页不改宿主 `document.title`、不重复渲染宿主导航。
 
 ## 6. 缺口
 
@@ -129,7 +129,7 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 ## 订单中心参考模板与宿主运行方式（Pro-01b S3，只读）
 
 - 生成期入口（私有包 `@maxid-open/vamis-pro`，纯函数）：`createOrderCenterApp({ locale, role, listUrl = '/api/orders', perPage = 2, menuUrl })` 返回普通 `app.pages` JSON（`/dashboard`、`/orders`、`/admin-report`、`/404`；`menuUrl` 可指向宿主菜单接口拉取按角色裁剪的 `pages`）。`createOrderCenterMock({ locale })` 是纯内存 Mock（不直接 fetch、不启定时器），通过宿主 transport 适配给 `createProtocolFetcher` 后注入 `env.fetcher`。
-- 运行：交付前将生成结果 `JSON.stringify` 再 `JSON.parse`；独立运行用 `VamisRoot`（带 `<OverlayHost>` 默认 slot，同官方 `VamisApp`）或 `vamis.embed` 挂载，宿主把运行时 `env.locale` 同步设为模板 `locale`；App 已内建桌面侧栏折叠按钮与窄屏抽屉（Esc / 关闭钮 / 点选菜单关闭并把焦点还给触发按钮），样式类在 `vamis-ui/styles.css`。`canViewAdminReport` 作为宿主注入根数据的权限投影标志，App 切身份重置时会保留该基线键、清除页面草稿键。
+- 运行：交付前将生成结果 `JSON.stringify` 再 `JSON.parse`；独立运行用 `VamisRoot`（带 `<OverlayHost>` 默认 slot，同官方 `VamisApp`）或 `vamis.embed` 挂载，宿主把运行时 `env.locale` 同步设为模板 `locale`；App 提供可选外壳开关 `collapsibleSidebar`（Vamis 扩展字段，**默认 `false`**：不渲染折叠按钮栏/移动触发条、不加侧栏假圆图标、保持原 App 布局与网格/窄屏堆叠类）；显式设 `collapsibleSidebar: true` 才启用桌面侧栏折叠与窄屏 off-canvas 抽屉（Esc / 关闭钮 / 点选菜单关闭并把焦点还给触发按钮，样式在 `vamis-ui/styles.css` 且全部走主题 token，不引入硬编码色值）。`canViewAdminReport` 作为宿主注入根数据的权限投影标志，App 切身份重置时会保留该基线键、清除页面草稿键。
 
 ---
 

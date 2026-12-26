@@ -283,13 +283,32 @@ describe('S3 order center dual-entry flow, five states, permissions and shell', 
   })
 
   it('supports desktop sidebar fold toggle and mobile drawer open/Escape close/focus return/menu-select close', async () => {
+    // 默认未声明 collapsibleSidebar：保持原 App DOM/布局，不出现折叠栏/移动抽屉条，也不给无图标菜单强加假图标
+    window.history.replaceState({}, '', '/index.html#/a')
+    const defaultHost = document.createElement('div')
+    document.body.appendChild(defaultHost)
+    const defaultApp = embed(defaultHost, {
+      type: 'app',
+      brandName: 'Vamis 默认后台',
+      pages: [{ label: '页面A', url: '/a', schema: { type: 'page', body: 'DEFAULT_A' } }],
+    }, undefined, { notify: () => {} })
+    await vi.waitFor(() => expect(defaultHost.textContent).toContain('DEFAULT_A'))
+    expect(defaultHost.querySelector('.vamis-app__desktop-fold')).toBeNull()
+    expect(defaultHost.querySelector('.vamis-app__mobile-bar')).toBeNull()
+    expect(defaultHost.querySelector('.vamis-app__aside-head')).toBeNull()
+    expect(defaultHost.querySelector('.vamis-app__layout')).toBeNull()
+    expect(defaultHost.querySelectorAll('.vamis-app__nav .vamis-app__nav-icon')).toHaveLength(0)
+    defaultApp.unmount()
+    defaultHost.remove()
+
     window.history.replaceState({}, '', '/index.html#/a')
     const schema = {
       type: 'app',
       brandName: 'Vamis 后台',
+      collapsibleSidebar: true,
       pages: [
-        { label: '页面A', url: '/a', schema: { type: 'page', body: 'PAGE_A_BODY' } },
-        { label: '页面B', url: '/b', schema: { type: 'page', body: 'PAGE_B_BODY' } },
+        { label: '页面A', url: '/a', icon: 'fa fa-folder', schema: { type: 'page', body: 'PAGE_A_BODY' } },
+        { label: '页面B', url: '/b', icon: 'fa fa-folder', schema: { type: 'page', body: 'PAGE_B_BODY' } },
       ],
     }
     const host = document.createElement('div')

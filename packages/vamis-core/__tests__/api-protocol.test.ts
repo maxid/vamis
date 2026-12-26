@@ -246,6 +246,19 @@ describe('API-01 401 session refresh, replay and 403 rules', () => {
     const tRes = await callApi(timeoutFetcher, { url: '/api/slow', method: 'post' }, { v: 1 })
     expect(tRes.ok).toBe(false)
     expect(tRes.data?.errorCategory).toBe('timeout')
+
+    // messages 覆盖内置文案（供宿主按语言注入），默认中文保持不变
+    const enFetcher = createProtocolFetcher({
+      timeoutMs: 30,
+      messages: { timeout: 'Request timed out' },
+      transport: (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+        }),
+    })
+    const enRes = await callApi(enFetcher, { url: '/api/slow-en', method: 'post' }, { v: 1 })
+    expect(enRes.ok).toBe(false)
+    expect(enRes.payload.msg).toBe('Request timed out')
   })
 })
 

@@ -274,7 +274,11 @@ function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, 
             data: bodyDataMap,
             dataType: 'json',
           },
-          reload: crudName,
+          onEvent: {
+            submitSucc: {
+              actions: [{ actionType: 'reload', target: crudName }],
+            },
+          },
           body: formItems,
         },
         actions: [

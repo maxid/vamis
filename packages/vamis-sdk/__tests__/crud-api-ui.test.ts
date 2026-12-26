@@ -531,4 +531,56 @@ describe('CRUD headerToolbar keywords', () => {
     await waitFor(() => host.querySelectorAll('tbody tr').length === 20)
     await waitFor(() => host.querySelector('.vamis-crud-load-more')?.textContent?.includes('没有更多数据了') === true)
   })
+
+  it('CRUD.reload 与 Form.reload 保持通用传参语义（不丢弃非筛选字段或 form.data 映射字段）', async () => {
+    const seenUrls: string[] = []
+    const fetcher = vi.fn(async (api: { url?: string }) => {
+      seenUrls.push(String(api.url || ''))
+      return { status: 0, msg: '', data: { items: [{ id: 1, engine: 'A' }], total: 1 } }
+    })
+    const { host, scoped } = mount(
+      {
+        type: 'page',
+        body: [
+          {
+            type: 'crud',
+            name: 'targetCrudGeneral',
+            api: '/api/general-reload',
+            filter: { body: [{ type: 'input-text', name: 'orderNo', label: '订单号' }] },
+            columns: [{ name: 'id', label: 'ID' }, { name: 'engine', label: 'Engine' }],
+          },
+          {
+            type: 'form',
+            name: 'reloadSourceForm',
+            data: { extraParam: 'mappedVal' },
+            reload: 'targetCrudGeneral',
+            body: [{ type: 'input-text', name: 'title', label: '标题' }],
+            actions: [{ type: 'submit', label: '提交联动' }],
+          },
+        ],
+      },
+      undefined,
+      { fetcher },
+    )
+    await waitFor(() => host.textContent?.includes('A') === true)
+    await flush()
+
+    // 1) 外部直接调 CRUD.reload 携带非 filter/列名的参数，应原样进入列表请求 query
+    const crud = scoped.getComponentByName('targetCrudGeneral') as { reload: (extra?: Record<string, unknown>) => Promise<void> }
+    seenUrls.length = 0
+    await crud.reload({ scene: 'customExternal' })
+    await flush()
+    expect(seenUrls.some((u) => u.includes('scene=customExternal'))).toBe(true)
+
+    // 2) Form reload 传完整 store.data（包含 form.data 声明的 extraParam），不被裁剪
+    const form = scoped.getComponentByName('reloadSourceForm') as { submit?: (close?: boolean) => Promise<boolean>; doAction?: (a: { actionType: string }) => Promise<void> } | undefined
+    seenUrls.length = 0
+    if (form && typeof form.submit === 'function') {
+      await form.submit(false)
+    } else {
+      buttonByText(host, '提交联动')!.click()
+    }
+    await waitFor(() => seenUrls.some((u) => u.includes('extraParam=mappedVal')))
+    expect(seenUrls.some((u) => u.includes('extraParam=mappedVal'))).toBe(true)
+  })
 })

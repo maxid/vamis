@@ -39,6 +39,25 @@ export interface ProtocolServiceConfig {
   canReplayAfterRefresh?: (api: ApiObject) => boolean
 }
 
+export type ProtocolMessageKey =
+  | 'timeout'
+  | 'network'
+  | 'unauthorized'
+  | 'unauthorizedReplay'
+  | 'forbidden'
+  | 'httpError'
+  | 'emptyBody'
+  | 'unexpectedHtml'
+  | 'invalidContentType'
+  | 'readFailed'
+  | 'invalidJson'
+  | 'invalidEnvelope'
+  | 'missingCode'
+  | 'unsupportedCodeType'
+  | 'unmappedCodeFallback'
+  | 'businessErrorFallback'
+  | 'invalidList'
+
 export interface ProtocolFetcherOptions {
   /** 默认服务配置。 */
   defaultService?: ProtocolServiceConfig
@@ -52,6 +71,8 @@ export interface ProtocolFetcherOptions {
   transport?: (url: string, init: RequestInit) => Promise<Response>
   /** 超时毫秒，默认 15000；`<= 0` 关闭超时。 */
   timeoutMs?: number
+  /** 内置协议错误提示文案覆盖（支持多语言）；默认中文，`httpError` 支持 `{status}` 占位。 */
+  messages?: Partial<Record<ProtocolMessageKey, string>>
   /** 401 续期回调：返回 true 成功，false/抛错为失败。 */
   refreshSession?: () => Promise<boolean>
   /** 会话续期彻底失败时清理本地会话（每次失效周期最多一次）。 */
@@ -111,6 +132,10 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
   for (const [key, cfg] of Object.entries(options.services || {})) validateServiceConfig(`services.${key}`, cfg)
 
   const defaultService: ProtocolServiceConfig = options.defaultService || {}
+  function msgText(key: ProtocolMessageKey, fallback: string): string {
+    const custom = options.messages?.[key]
+    return typeof custom === 'string' && custom.length > 0 ? custom : fallback
+  }
   const timeoutMs = options.timeoutMs === undefined ? 15000 : options.timeoutMs
 
   let networkSeq = 0
@@ -262,9 +287,9 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
       response = await sendTransport(url, init)
     } catch {
       if (timedOut.value) {
-        return failureEnvelope(504, '请求超时，请稍后重试', 'timeout', requestId)
+        return failureEnvelope(504, msgText('timeout', '请求超时，请稍后重试'), 'timeout', requestId)
       }
-      return failureEnvelope(6001, '网络连接异常，请检查网络后重试', 'network', requestId)
+      return failureEnvelope(6001, msgText('network', '网络连接异常，请检查网络后重试'), 'network', requestId)
     } finally {
       if (timer) clearTimeout(timer)
       externalSignal?.removeEventListener('abort', onExternalAbort)
@@ -274,17 +299,17 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
     if (httpStatus === 401) {
       if (isRetry) {
         handleSessionExpiredOnce()
-        return failureEnvelope(401, '登录状态已失效，请重新登录', 'unauthorized', requestId, { httpStatus: 401 })
+        return failureEnvelope(401, msgText('unauthorized', '登录状态已失效，请重新登录'), 'unauthorized', requestId, { httpStatus: 401 })
       }
       const refreshed = options.refreshSession ? await obtainRefresh(startedSeq) : false
       if (!refreshed) {
         handleSessionExpiredOnce()
-        return failureEnvelope(401, '登录状态已失效，请重新登录', 'unauthorized', requestId, { httpStatus: 401 })
+        return failureEnvelope(401, msgText('unauthorized', '登录状态已失效，请重新登录'), 'unauthorized', requestId, { httpStatus: 401 })
       }
       if (isReplayableRead(api, cfg)) {
         return execute(api, data, true, externalSignal)
       }
-      return failureEnvelope(401, '未授权执行该操作', 'unauthorized', requestId, { httpStatus: 401 })
+      return failureEnvelope(401, msgText('unauthorizedReplay', '未授权执行该操作'), 'unauthorized', requestId, { httpStatus: 401 })
     }
 
     if (httpStatus === 403) {
@@ -293,13 +318,13 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
       } catch {
         /* ignore */
       }
-      return failureEnvelope(403, '无权访问该资源', 'forbidden', requestId, { httpStatus: 403 })
+      return failureEnvelope(403, msgText('forbidden', '无权访问该资源'), 'forbidden', requestId, { httpStatus: 403 })
     }
 
     const okHttp = (response as { ok?: boolean }).ok
     const is2xx = typeof okHttp === 'boolean' ? okHttp : httpStatus >= 200 && httpStatus < 300
     if (!is2xx) {
-      return failureEnvelope(httpStatus, `请求失败（HTTP ${httpStatus}）`, 'http_error', requestId, { httpStatus })
+      return failureEnvelope(httpStatus, msgText('httpError', '请求失败（HTTP {status}）').replace('{status}', String(httpStatus)), 'http_error', requestId, { httpStatus })
     }
 
     // 2xx 证明当前会话可用，为下一轮失效恢复通知配额。
@@ -311,34 +336,34 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
       if (allowNoContent && !isList) {
         return { status: 0, msg: '', data: {} }
       }
-      return failureEnvelope(6002, '接口返回空响应', 'empty_body', requestId, { httpStatus: 204 })
+      return failureEnvelope(6002, msgText('emptyBody', '接口返回空响应'), 'empty_body', requestId, { httpStatus: 204 })
     }
 
     const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase()
     if (contentType.includes('text/html')) {
-      return failureEnvelope(6002, '接口返回了非预期的页面内容', 'unexpected_html', requestId, { httpStatus })
+      return failureEnvelope(6002, msgText('unexpectedHtml', '接口返回了非预期的页面内容'), 'unexpected_html', requestId, { httpStatus })
     }
     if (contentType && !contentType.includes('json') && !contentType.includes('text/plain')) {
-      return failureEnvelope(6002, '接口返回了非预期的数据格式', 'invalid_envelope', requestId, { httpStatus })
+      return failureEnvelope(6002, msgText('invalidContentType', '接口返回了非预期的数据格式'), 'invalid_envelope', requestId, { httpStatus })
     }
 
     let text: string
     try {
       text = await response.text()
     } catch {
-      return failureEnvelope(6001, '读取接口响应失败', 'network', requestId, { httpStatus })
+      return failureEnvelope(6001, msgText('readFailed', '读取接口响应失败'), 'network', requestId, { httpStatus })
     }
     if (!text || !text.trim()) {
-      return failureEnvelope(6002, '接口返回空响应', 'empty_body', requestId, { httpStatus })
+      return failureEnvelope(6002, msgText('emptyBody', '接口返回空响应'), 'empty_body', requestId, { httpStatus })
     }
     let body: unknown
     try {
       body = JSON.parse(text)
     } catch {
-      return failureEnvelope(6002, '接口响应格式错误', 'invalid_json', requestId, { httpStatus })
+      return failureEnvelope(6002, msgText('invalidJson', '接口响应格式错误'), 'invalid_json', requestId, { httpStatus })
     }
     if (!isPlainObject(body)) {
-      return failureEnvelope(6004, '接口响应协议格式不正确', 'invalid_envelope', requestId, { httpStatus })
+      return failureEnvelope(6004, msgText('invalidEnvelope', '接口响应协议格式不正确'), 'invalid_envelope', requestId, { httpStatus })
     }
 
     const codeField = cfg.codeField || (cfg.format === 'code-msg-data' ? 'code' : 'status')
@@ -347,16 +372,16 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
     const successCode = cfg.format === 'code-msg-data' ? cfg.successCode : (cfg.successCode ?? 0)
 
     if (!hasOwn(body, codeField)) {
-      return failureEnvelope(6004, '接口响应缺少业务状态码', 'unmapped_code', requestId, { httpStatus })
+      return failureEnvelope(6004, msgText('missingCode', '接口响应缺少业务状态码'), 'unmapped_code', requestId, { httpStatus })
     }
     const rawCode = body[codeField]
     if (typeof rawCode !== 'number' && typeof rawCode !== 'string') {
-      return failureEnvelope(6004, '接口业务状态码类型不受支持', 'unmapped_code', requestId, { httpStatus })
+      return failureEnvelope(6004, msgText('unsupportedCodeType', '接口业务状态码类型不受支持'), 'unmapped_code', requestId, { httpStatus })
     }
     const codeMatches = typeof rawCode === typeof successCode && rawCode === successCode
     if (!codeMatches) {
       const category: ProtocolErrorCategory = typeof rawCode !== typeof successCode ? 'unmapped_code' : 'business_error'
-      const msg = safeText(body[msgField], category === 'unmapped_code' ? '未识别的业务状态码' : '请求处理失败')
+      const msg = safeText(body[msgField], category === 'unmapped_code' ? msgText('unmappedCodeFallback', '未识别的业务状态码') : msgText('businessErrorFallback', '请求处理失败'))
       const safeBusinessCode = rawCode
       return failureEnvelope(failureStatus(rawCode), msg, category, requestId, {
         httpStatus,
@@ -369,12 +394,12 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
     const isList = evalFlag(cfg.isList, api, false)
     if (isList) {
       if (!isPlainObject(businessData)) {
-        return failureEnvelope(6005, '列表数据格式不正确', 'invalid_list', requestId, { httpStatus, businessCode: rawCode })
+        return failureEnvelope(6005, msgText('invalidList', '列表数据格式不正确'), 'invalid_list', requestId, { httpStatus, businessCode: rawCode })
       }
       const items = readPath(businessData, cfg.itemsPath || 'items')
       const total = readPath(businessData, cfg.totalPath || 'total')
       if (!Array.isArray(items) || typeof total !== 'number' || !Number.isInteger(total) || total < 0) {
-        return failureEnvelope(6005, '列表数据格式不正确', 'invalid_list', requestId, { httpStatus, businessCode: rawCode })
+        return failureEnvelope(6005, msgText('invalidList', '列表数据格式不正确'), 'invalid_list', requestId, { httpStatus, businessCode: rawCode })
       }
       return {
         status: 0,
