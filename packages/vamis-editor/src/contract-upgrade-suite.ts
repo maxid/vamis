@@ -17,13 +17,16 @@ import Switch from '../../vamis/src/renderers/form/Switch.vue'
 import ButtonGroupSelect from '../../vamis/src/renderers/form/ButtonGroupSelect.vue'
 import { registerRenderer } from '@maxid-open/vamis-core'
 import { EditorManager, EditorManagerKey } from './manager'
-import { BasePlugin } from './plugin'
 import { eventsForType } from './event-actions'
 import SchemaControls from './SchemaControls.vue'
 import VamisEditor from './VamisEditor.vue'
 import type { EditorProps } from './types'
 import { EditorEventTranslateKey } from './event-locale'
-import { createUpgradeFixtureComponent, type UpgradeVariant } from './contract-upgrade-fixtures'
+import {
+  SharedHostPlugin,
+  createUpgradeFixtureComponent,
+  type UpgradeVariant,
+} from './contract-upgrade-fixtures'
 
 import './builtins'
 
@@ -32,12 +35,6 @@ registerRenderer({ type: 'textarea', isFormItem: true, component: Textarea })
 registerRenderer({ type: 'input-number', isFormItem: true, component: InputNumber })
 registerRenderer({ type: 'switch', isFormItem: true, component: Switch })
 registerRenderer({ type: 'button-group-select', isFormItem: true, component: ButtonGroupSelect })
-
-// A 与 B 完全相同的宿主插件配置：不声明 events，也不把 B 的事件清单塞进宿主插件。
-class SharedHostPlugin extends BasePlugin {
-  rendererName = 'button'
-  name = '共享宿主按钮'
-}
 
 const cleanups: Array<() => void> = []
 

@@ -471,13 +471,13 @@ Action.event.data.nativeEvent
 
 ### 12.1 最小升级实验
 
-> 进度：第 1 项（事件）已完成（CC-04a）；第 2 项的 `block` 自动发现、真实布局、撤销重做、显式 `[]`、去重和 `level` 枚举新增值已完成，未知控件只读仍待后续属性切片；第 3 项完整属性保真依赖 CC-04b 后续，第 4 项全量字段/选项/运行时提示同实例随 locale 切换依赖 CC-04b/c（第 3 项中的「协议不支持不从 legacy 造可编辑假能力」已分别覆盖事件和属性解析）。
+> 进度：第 1 项事件、第 2 项属性/枚举/未知控件升级、第 3 项 B→A→B 完整保真均已完成；第 4 项全量字段/选项/运行时提示同实例随 locale 切换依赖 CC-04b/c。协议不支持不从 legacy 造可编辑假能力已覆盖事件、属性及完整 roundtrip 隔离回归。
 
 在测试中准备 A、B 两组同协议的组件入口，**同一套 editor 生产代码、布局和宿主配置**分别对接两组。每组包含匹配的组件实现、契约、词包；隔离模块缓存、渲染器和语言注册表。用测试入口或模块别名切换，不在产品中增加读版本的分支，也不能直接给插件塞入 B 的事件列表。
 
 1. **A → B，事件（已完成）**：A 只有 `click`；B 增加真实派发的 `mouseenter` 及中英文文案。断言 A 菜单没有它，B 的 Manager 和无 Manager 菜单各出现一次；从 B 菜单绑定动作，在画布或 SDK 触发一次且 payload 匹配。测试显式写出预期标识，不能只把契约数组和它自己的映射比较。
-2. **A → B，属性（字段与枚举升级已完成，未知控件只读待做）**：用移除手写 `block` 后的布局。A 不含该能力，B 增加 `block`，不加布局引用；在 B 中通过自动分组切换，真实布局和撤销重做已通过。A/B 的 `level` 已有选项由 B 仅修改契约与词包增加 `danger`，菜单自动出现一次、写回并驱动真实夹具布局、撤销重做和中英文切换均通过；显式 `[]` 与新增字段不重复也已覆盖。后续再覆盖未知控件只读。
-3. **B → A → B，保真**：带 `block: false`、`onEvent.mouseenter`、动作参数、未知枚举及未知样式的页面在 A 只修改 `label`，保存后除该路径外与原数据深度相等；B 重开仍可触发原事件。模拟协议不支持时不能从 legacy 造出可编辑假能力。
+2. **A → B，属性（已完成）**：A 不含 `block`，B 仅修改契约/词包即可自动出现并驱动真实布局；B 给已有 `level` 增加 `danger` 同样自动出现且支持写回、撤销重做和中英文。显式 `[]` 与新增字段不重复已覆盖。B 新增 `customLayoutSpec` 对象/`custom` 属性时，A 不出现，B 只读提示出现一次，无对象字符串化或可写控件，点击可真实展开当前节点源码，业务 Schema 与历史不变。
+3. **B → A → B，保真（已完成）**：带 `block: false`、`onEvent.mouseenter`、嵌套动作参数、未知 `level` / `size` 及未知 `themeCss` 的页面在 A 只通过真实输入框修改 `label`，导出后除该路径外与原数据深度相等；切语言/页签不增加历史，撤销直达原值。B 重开后字段与事件恢复，`mouseenter` 在画布触发一次且 payload/参数保持。协议不支持时属性/事件均为空能力并给出诊断，不从 legacy 造可编辑假能力。
 4. **同一 B，两种语言**：真实面板停在同一页签，由中文切英文再切回；字段、选项、事件、运行时兜底提示都更新，未触发 `change`，Schema、撤销栈、选中节点不变。再在完全未加载 editor 的 Vue / SDK 环境验证运行时提示。
 
 ### 12.2 持续门禁
@@ -525,9 +525,16 @@ CC-04b 的 `block` / `label` / `level` / `size` 切片已在 `dev` 工作区验�
 - §12.1 第 2 项 `block` 和 `level` A/B 升级实验通过：A 无 `block`，B 仅增加组件契约和词包即自动出现一个开关；B 仅给已有 `level` 增加 `danger` 选项和词包即自动出现一个菜单项。两者写回只增加目标路径并驱动夹具真实布局，撤销重做及 locale 切换不污染其他数据。
 - 门禁：根 `pnpm test` **3024/3024**（formula 185 + core 1378 + pro 6 + editor 430 + SDK 1025），`pnpm typecheck` **0**，`git diff --check` 通过。双站 Button 编辑器真实浏览器审计 1/1 通过（选中、实时编辑、页签及 Vamis 无 JS 错误），截图位于 `/tmp/vamis-contract-cc04b-verify/screenshots/pair-button.png`；差异是 Vamis 按本规格把 `block` 放入“其他属性”，不据此声称整个 Button 面板已与 Amis 对齐。`level` / `size` 切片保持原控件位置和外观，未引入新的视觉结构差异。
 
+CC-04b 的保真与未知控件只读切片已在 `dev` 工作区验证：
+
+- 未放置、未排除的顶层 `custom` / `readonly` / 无适配器 `auto` 及当前值不可表示字段自动进入“其他属性”只读项；只读节点没有业务 `name`，不会进入 `ValueHost`、`pipeIn` / `pipeOut` 或历史，也不会把对象/数组值字符串化。字段标题随组件词包切换语言。
+- editor 专用只读控件提供中英文提示与“打开源码”入口，经 provide/inject 调用现有 `selectLeftPanel('source')`，真实展开左栏并打开当前节点 YAML/JSON 源码；独立 `SchemaControls` 无回调时入口禁用。
+- §12.1 第 2、3 项已收口：B→A→B 完整数据除显式 `label` 外深度相等，重开 B 可恢复编辑并真实触发一次 `mouseenter`；协议不支持不回落 legacy。保真实验未要求产品修复，验证了现有写回链本身具备保真能力。
+- 本切片门禁：根 `pnpm test` **3031/3031**（formula 185 + core 1378 + pro 6 + editor 437 + SDK 1025），`pnpm typecheck` **0**，`git diff --check` 通过。
+
 仍未完成：
 
-- Button 复杂属性及样式契约未迁移（CC-04b 后续 / CC-05）；§12.1 第 2 项未知控件只读、第 3 项含属性改动的 B→A→B 深度保真、第 4 项同一实例切 locale 时字段/选项/运行时提示全量响应式更新未收口。
+- Button 复杂属性及样式契约未迁移（CC-04b 后续 / CC-05）；§12.1 第 4 项同一实例切 locale 时字段/选项/运行时提示全量响应式更新未收口。显式 `contract-property` 引用若指向不支持属性，目前仍按诊断跳过，尚未改为原位只读；非顶层路径仍不自动收集。
 - 运行时组件语言资源与独立 Vue / SDK / lazy 内置文案注册联动未实施；`Action.vue` 两处内置「操作失败」兜底 i18n（CC-04c）未改；`Editor.*` 外壳与字段级全量语言包未做，`typeProps`/`fieldsForType` 标签仍是中文兼容快照。CC-04a 的标题切换验证采用同一生产面板模型替换展示 title 并触发面板重建，未承诺仅调用 `extendLocale` 即自动重算全部面板。
 - 非公共分组的 `__editorId` 由创建时标题与语义键哈希生成并固定（公共组为固定 `basic`/`state`/`validation`）；多份不同契约条目占用同一静态 type/alias 键时的显式冲突拒绝尚未单独强化（首批仅 `action` 一个契约条目，事件重名与畸形声明已拒绝并返回 `unsupported`）。无 Manager 的 `eventsForType` 在不支持协议时返回 `[]`，纯解析 `resolveEditorEvents` 返回 `diagnostics`，未另设无 Manager 诊断收集器。
 - `input-text`/`form`/`crud`/`crud2`/`page` 事件仍使用 editor 内清单和普通中文 label（其他组件事件迁移属 CC-06）。

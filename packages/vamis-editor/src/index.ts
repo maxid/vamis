@@ -50,8 +50,13 @@ export {
   localizePropertyContractPanel,
   propertyControlForContract,
   propertyOptionsForContract,
+  readonlyPropertyControlForContract,
   resolveEditorProperties,
 } from './property-contract'
+export {
+  CONTRACT_PROPERTY_READONLY_TYPE,
+  EditorOpenNodeSourceKey,
+} from './contract-readonly'
 export type {
   ContractPropertyOption,
   ComposePropertyContractPanelOptions,
