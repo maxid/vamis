@@ -65,7 +65,15 @@ const appSchema = createAdminApp('订单示例', [
 ## 3. 源码与示例目录边界（已落地）
 
 - `packages/vamis-pro/src/` 只保留通用编译器与预置模板：`layouts/admin.ts`、`patterns/resource-management.ts`、`presets/*.ts`、`capabilities.ts`、`error.ts`，包根不导出 Mock 或具体订单业务模板。
-- 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据移到 `playground/src/mock/pro/`。目前[全站示例](/pro/demo)已挂载 `App` 外壳并通过 `env.location`/`watchRouteChange`/`updateLocation` 接入 `/pro/demo/...` 子路径深链（如 `/pro/demo/dashboard`、`/pro/demo/orders`、`/pro/demo/reports`、`/pro/demo/profile`、`/pro/demo/states`、`/pro/demo/403` 等，非 hash 模式、不污染全局 `#/`），刷新可直接恢复当前子页。内部已接入上述 `/api/pro-mock/` 接口的完整业务页：工作台（指标卡与趋势占位均标注演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、`Order.approve` 弹窗审核写）、管理报表（角色菜单显隐与权限投影访问控制，支持 URL 带 `?role=viewer` 或 `?role=admin` 预览不同角色视角）、个人中心（资料回填编辑与修改密码）、403/404/500 异常页与 `/states` 加载/合法空/请求失败三态演示；URL `?role=` 参数会经请求拦截器自动附加到全部 `/api/pro-mock/` 请求上。登录与登出闭环、页面内演示角色切换控制条（身份缓存清理）与折叠侧栏/移动抽屉细节仍将在后续切片补齐。
+- 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据移到 `playground/src/mock/pro/`。目前[全站示例](/pro/demo)已挂载 `App` 外壳并通过 `env.location`/`watchRouteChange`/`updateLocation` 接入 `/pro/demo/...` 子路径深链（如 `/pro/demo/dashboard`、`/pro/demo/orders`、`/pro/demo/reports`、`/pro/demo/profile`、`/pro/demo/states`、`/pro/demo/403` 等，非 hash 模式、不污染全局 `#/`），刷新可直接恢复当前子页。内部已接入上述 `/api/pro-mock/` 接口的完整业务页：工作台（指标卡与趋势占位均标注演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、`Order.approve` 弹窗审核写）、管理报表（角色菜单显隐与权限投影访问控制，支持 URL 带 `?role=viewer` 或 `?role=admin` 预览不同角色视角）、个人中心（资料回填编辑与修改密码）、403/404/500 异常页与 `/states` 加载/合法空/请求失败三态演示；URL `?role=` 参数会经请求拦截器自动附加到全部 `/api/pro-mock/` 请求上。外壳已包含品牌 LOGO 与名称、折叠侧栏按钮、面包屑、分组图标菜单与右上角工具栏（公告弹窗 + 用户下拉菜单，含用户中心、系统配置、清理演示缓存、退出登录）。
+
+### 3.1 登录页与登录/登出闭环（已落地主体）
+
+- **方式**：选用通用 `App` 的 `pages[].bare` 无壳页承载登录页（`url: /login`、`bare: true`、`visible: false`），宿主对应深链 `/pro/demo/login`——登录时 `App` 只渲染登录 Schema（左右分栏 `split` 外观：左侧品牌 LOGO/名称与数据看板视觉插画，右侧账户登录卡片），不渲染后台侧栏与顶栏。
+- **演示账号**：账号密码 `admin` / `demo-admin-pwd`（管理员，可看管理报表和审核订单）或 `viewer` / `demo-viewer-pwd`（访客，管理报表菜单隐藏且直达显示 403）；切到「短信登录」用手机号加验证码 `246810`（点「获取验证码」有 30 秒倒计时演示）。登录卡片下方另有滑块行为验证体验区（接 `/auth/slider/challenge` 与 `/auth/slider/verify`）与社交/SSO URL 跳转按钮片段。
+- **闭环规则**：未登录访问 `/pro/demo/...` 后台页会自动跳转到 `/pro/demo/login` 并带上 `redirect` 参数；登录成功进入后台并跳回原 `redirect` 目标（默认 `/pro/demo/dashboard`）；演示会话仅存于浏览器 `sessionStorage`（只存 token、角色和昵称，绝不存密码），刷新不丢；点击右上角用户名 →「退出登录」清除会话并返回登录页。
+
+页面内独立的角色/故障注入控制条（`setEnvCacheIdentity` 缓存清理切换）、2FA 面板切换演示区与移动端抽屉焦点细节将在后续切片继续补齐。
 
 ### 4. 文档站双通道 Mock（已落地 `/api/pro-mock/`）
 

@@ -66,7 +66,11 @@ export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null
       return { status: 4001, msg: '账号或密码错误（演示口令见指南）' }
     }
     const loginRole: 'admin' | 'viewer' = username === 'admin' ? 'admin' : 'viewer'
-    return okJson({ token: `pro-demo-token-${loginRole}`, role: loginRole })
+    return okJson({
+      token: `pro-demo-token-${loginRole}`,
+      role: loginRole,
+      name: loginRole === 'admin' ? '系统管理员' : '访客用户',
+    })
   }
 
   if (sub === '/auth/logout') {
@@ -97,6 +101,39 @@ export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null
       return { status: 4002, msg: '原密码与新密码不能为空' }
     }
     return okJson({ ok: true }, '密码已更新（演示环境仅校验非空）')
+  }
+
+  if (sub === '/auth/sms/send') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    pushAuthLog(input, role)
+    const phone = String(input.body.phone || input.query.phone || '').trim()
+    if (!phone) return { status: 4005, msg: '请输入手机号' }
+    return okJson({ cooldown: 30, devCode: '246810' }, '验证码已发送（演示验证码 246810）')
+  }
+
+  if (sub === '/auth/sms-login') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    pushAuthLog(input, role)
+    const phone = String(input.body.phone || '').trim()
+    const smsCode = String(input.body.smsCode || '').trim()
+    if (!phone || smsCode !== '246810') {
+      return { status: 4003, msg: '手机号或验证码错误（演示验证码为 246810）' }
+    }
+    return okJson({ token: 'pro-demo-sms-token', role: 'admin', name: '系统管理员' })
+  }
+
+  if (sub === '/auth/slider/challenge') {
+    if (method !== 'GET' && method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    return okJson({ challengeId: 'demo-challenge-001', targetX: 60 }, '')
+  }
+
+  if (sub === '/auth/slider/verify') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    const offsetX = Number(input.body.offsetX ?? 0)
+    if (Number.isFinite(offsetX) && offsetX >= 40) {
+      return okJson({ ticket: `slide-ticket-${String(input.body.challengeId || 'demo')}` }, '验证通过')
+    }
+    return { status: 4201, msg: '滑动距离不足，请向右拖动后再试' }
   }
 
   return null

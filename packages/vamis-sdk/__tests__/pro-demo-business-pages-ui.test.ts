@@ -15,6 +15,8 @@ const apps: MountedApp[] = []
 const origWindowFetch = window.fetch
 
 beforeEach(() => {
+  sessionStorage.clear()
+  sessionStorage.setItem('vamis-pro-demo-session', JSON.stringify({ token: 'test-seed-token', role: 'admin', name: '系统管理员' }))
   resetProMock()
   window.fetch = origWindowFetch
   installMockFetch()
@@ -42,6 +44,7 @@ afterEach(async () => {
   globalThis.fetch = origWindowFetch
   window.history.replaceState({}, '', '/')
   localStorage.clear()
+  sessionStorage.clear()
   resetProMock()
   vi.restoreAllMocks()
 })
@@ -89,15 +92,16 @@ describe('§9.4.3 第 1 项：全站示例完整业务页面覆盖（接 /api/pr
   it('Schema 纯函数契约：pages 全部内嵌 schema、包含全部必需路由、角色菜单有差异', () => {
     const adminSchema = buildProDemoShellSchema({ role: 'admin' })
     expect(adminSchema.type).toBe('app')
-    expect(adminSchema.pages.every((p: { schema?: unknown }) => Boolean(p.schema))).toBe(true)
-    const urls = adminSchema.pages.map((p: { url: string }) => p.url)
+    expect(adminSchema.pages.every((p: { schema?: unknown; children?: unknown }) => Boolean(p.schema) || Array.isArray(p.children))).toBe(true)
+    const urls: string[] = []; const collectUrls = (arr: Array<Record<string, unknown>>) => { for (const p of arr) { if (typeof p.url === 'string') urls.push(p.url); if (Array.isArray(p.children)) collectUrls(p.children as Array<Record<string, unknown>>) } }; collectUrls(adminSchema.pages)
     for (const u of ['/dashboard', '/orders', '/reports', '/profile', '/403', '/404', '/500']) {
       expect(urls).toContain(u)
     }
 
     const viewerSchema = buildProDemoShellSchema({ role: 'viewer' })
-    const viewerVisibleReport = viewerSchema.pages.find((p: { url: string }) => p.url === '/reports') as { visible?: boolean } | undefined
-    const adminVisibleReport = adminSchema.pages.find((p: { url: string }) => p.url === '/reports') as { visible?: boolean }
+    const findReport = (nodes: Array<Record<string, unknown>>): { visible?: boolean } | undefined => { for (const n of nodes) { if (n.url === '/reports') return n as { visible?: boolean }; if (Array.isArray(n.children)) { const r = findReport(n.children as Array<Record<string, unknown>>); if (r) return r } } return undefined }
+    const viewerVisibleReport = findReport(viewerSchema.pages)
+    const adminVisibleReport = findReport(adminSchema.pages)!
     expect(adminVisibleReport.visible).not.toBe(false)
     expect(viewerVisibleReport?.visible).toBe(false)
   })

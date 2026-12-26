@@ -16,6 +16,8 @@ type MountedApp = { app: App; host: HTMLElement; router: Router }
 const apps: MountedApp[] = []
 
 beforeEach(() => {
+  sessionStorage.clear()
+  sessionStorage.setItem('vamis-pro-demo-session', JSON.stringify({ token: 'test-seed-token', role: 'admin', name: '系统管理员' }))
   const realFetch = globalThis.fetch
   vi.stubGlobal('fetch', (input: unknown, init?: RequestInit) => {
     const url =
@@ -39,6 +41,7 @@ afterEach(async () => {
   }
   window.history.replaceState({}, '', '/')
   localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -101,13 +104,13 @@ describe('§9.4.1 第 3 项：ProDemoView 挂载 App 并通过宿主位置接口
     const schema = buildProDemoShellSchema()
     expect(schema.type).toBe('app')
     expect(Array.isArray(schema.pages)).toBe(true)
-    const urls = (schema.pages as Array<{ url: string; schema?: unknown }>).map((p) => p.url)
+    const urls: string[] = []; const collectUrls = (nodes: Array<Record<string, unknown>>) => { for (const n of nodes) { if (typeof n.url === 'string') urls.push(n.url); if (Array.isArray(n.children)) collectUrls(n.children as Array<Record<string, unknown>>) } }; collectUrls(schema.pages)
     for (const u of urls) {
       expect(u.startsWith('/')).toBe(true)
     }
     expect(urls).toContain('/dashboard')
     expect(urls).toContain('/orders')
-    expect(schema.pages.every((p: { schema?: unknown }) => Boolean(p.schema))).toBe(true)
+    expect(schema.pages.every((p: { schema?: unknown; children?: unknown }) => Boolean(p.schema) || Array.isArray(p.children))).toBe(true)
   })
 
   it('/pro/demo 默认渲染内部 dashboard 首页，不渲染骨架占位文案，绝不写全局 #/', { timeout: 20000 }, async () => {

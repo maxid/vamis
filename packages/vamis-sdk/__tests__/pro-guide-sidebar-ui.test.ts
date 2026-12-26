@@ -34,6 +34,8 @@ const GUIDE_TITLES: Record<(typeof GUIDE_SLUGS)[number], string> = {
 const proNav = (siteNav as unknown as { proNav?: { text: string; link: string }[] }).proNav
 
 beforeEach(() => {
+  sessionStorage.clear()
+  sessionStorage.setItem('vamis-pro-demo-session', JSON.stringify({ token: 'guide-test-token', role: 'admin', name: '系统管理员' }))
   const realFetch = globalThis.fetch
   vi.stubGlobal('fetch', (input: unknown, init?: RequestInit) => {
     const url =
@@ -57,6 +59,7 @@ afterEach(async () => {
   }
   window.history.replaceState({}, '', '/')
   localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

@@ -13,6 +13,8 @@ type MountedApp = { app: App; host: HTMLElement; router: Router }
 const apps: MountedApp[] = []
 
 beforeEach(() => {
+  sessionStorage.clear()
+  sessionStorage.setItem('vamis-pro-demo-session', JSON.stringify({ token: 'test-seed-token', role: 'admin', name: '系统管理员' }))
   const realFetch = globalThis.fetch
   vi.stubGlobal('fetch', (input: unknown, init?: RequestInit) => {
     const url =
@@ -36,6 +38,7 @@ afterEach(async () => {
   }
   window.history.replaceState({}, '', '/')
   localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
