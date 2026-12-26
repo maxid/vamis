@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# 按内部依赖拓扑构建并发布 Vamis 包到 npmjs。
+# 按内部依赖拓扑构建并发布 Vamis 包到 npmjs（默认）或 npm 私服。
 # 用法：
-#   NPM_TOKEN=... ./npmjs-publish.sh                  # 全量发布
+#   NPM_TOKEN=... ./npmjs-publish.sh                  # 全量发布到 npmjs
 #   NPM_TOKEN=... ./npmjs-publish.sh sdk              # 自动补未发布的内部依赖
 #   NPM_TOKEN=... ./npmjs-publish.sh vamis-sdk @maxid-open/vamis-editor
+#   ./npmjs-publish.sh --private                     # 发布到本地私服（默认 http://localhost:4873/）
+#   ./npmjs-publish.sh --private --overwrite         # 私服同版本覆盖重发（本地验证迭代）
+#   ./npmjs-publish.sh --registry http://localhost:4873/
 # 版本以根 package.json 为唯一真源，发布前用 scripts/version.mjs --check 校验固定版本组；
 # prerelease 使用首个标识作为 tag（alpha/beta/rc 等），稳定版使用 latest。
 # 不要把 token 写进本文件。
@@ -13,6 +16,7 @@ set -euo pipefail
 INIT_PATH="$(cd "$(dirname "$0")" && pwd)"
 PACKAGES_DIR="$INIT_PATH/packages"
 NPMJS="https://registry.npmjs.org/"
+DEFAULT_PRIVATE_REGISTRY="http://localhost:4873/"
 
 # 固定顺序就是六个发布包的拓扑序；选择子集时仍按此顺序构建和发布。
 ALL_MODULES=(formula core ui vamis sdk editor)
@@ -22,11 +26,19 @@ FULL_PUBLISH=1
 usage() {
   cat <<'EOF'
 用法：
-  NPM_TOKEN=... ./npmjs-publish.sh [模块 ...]
+  NPM_TOKEN=... ./npmjs-publish.sh [选项] [模块 ...]
+  ./npmjs-publish.sh --private [选项] [模块 ...]
   ./npmjs-publish.sh --help
 
 无参数发布全部六个包。指定模块时，自动补入目标版本尚未发布的内部依赖，
 最终顺序固定为：formula -> core -> ui -> vamis -> sdk / editor。
+
+发布目标与选项：
+  --private            发布到私服，地址取 PRIVATE_NPM_REGISTRY，默认 http://localhost:4873/
+  --registry <URL>     发布到指定 registry（初始值也可取环境变量 NPM_REGISTRY；多个目标参数后指定者生效）
+  --overwrite          目标版本已存在时先 unpublish 该版本再重发（仅限非 npmjs 私服）
+  --skip-checks        跳过 pnpm test / pnpm typecheck（仅限非 npmjs 私服，version 检查仍执行）
+  -h, --help           显示本帮助
 
 模块名（目录短名、完整包名和简短别名均可）：
   formula       vamis-formula       @maxid-open/vamis-formula
@@ -47,16 +59,24 @@ usage() {
   - workspace:* 不改写，由 pnpm publish 转成实际版本。
 
 执行流程：version.mjs --check -> npm whoami -> 依赖闭包与拓扑排序 -> pnpm install ->
-pnpm test -> pnpm typecheck -> 选中包已有的 build -> npm pack --dry-run ->
-逐包 pnpm publish -> registry 可见性等待 -> dist-tag 设置与校验 -> 最终确认。
-已发布版本会跳过重复发布，但仍会补设/修复并校验本次 dist-tag；部分发布后可重入。
-npm staged 冲突会打印审批提示。
+pnpm test -> pnpm typecheck（私服可加 --skip-checks 跳过这两项）-> 选中包已有的 build ->
+npm pack --dry-run -> 逐包 pnpm publish -> registry 可见性等待 -> dist-tag 设置与校验 -> 最终确认。
+已发布版本会跳过重复发布（私服可加 --overwrite 覆盖），但仍会补设/修复并校验本次 dist-tag；
+部分发布后可重入。npm staged 冲突会打印审批提示（仅 npmjs）。
 
-NPM_TOKEN 使用 maxid-open 组织的 Granular Access Token（Read and write + Bypass 2FA）。
-token 只写入 mktemp 创建的临时 npmrc，退出时由 trap 删除，不会打印。
+凭证：
+  - npmjs：必须提供 NPM_TOKEN（maxid-open 组织的 Granular Access Token，Read and write + Bypass 2FA）。
+  - 私服/自定义 registry：优先使用 NPM_TOKEN（如已设置）；未设置时回退到本机已有 npm 登录态
+    （~/.npmrc 中对应 registry 的 _authToken）。未登录时可执行：
+      npm login --auth-type=legacy --registry http://localhost:4873/
+    首次使用会创建账号（Verdaccio 默认开放前 1000 个本地用户注册）。
+  - token 只写入 mktemp 创建的临时 npmrc（保留原 ~/.npmrc 其它配置并覆盖目标 registry），
+    退出时由 trap 删除，不会打印，也不要把 token 写进脚本或仓库。
+
 pack 的 --dry-run 只预览产物；脚本其余步骤会执行真实发布。
 当前除 @maxid-open/vamis-sdk 外，包入口仍指向 src/*.ts；发布前必须人工核对 pack
-输出，发布后按 docs/marketing/05-npm-release.md 做空目录 consumer 验证。
+输出。npmjs 发布后按 docs/marketing/05-npm-release.md 做空目录 consumer 验证；
+私服源码包在消费方 Vite 中需将 @maxid-open/* 加入 optimizeDeps.exclude。
 EOF
 }
 
@@ -104,15 +124,92 @@ contains_module() {
   return 1
 }
 
-if [[ $# -eq 1 && ( "$1" == "-h" || "$1" == "--help" ) ]]; then
-  usage
-  exit 0
+TARGET_REGISTRY_INPUT="${NPM_REGISTRY:-}"
+PRIVATE_REGISTRY_URL="${PRIVATE_NPM_REGISTRY:-$DEFAULT_PRIVATE_REGISTRY}"
+OVERWRITE=0
+SKIP_CHECKS=0
+MODULE_ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --private|--private-registry)
+      TARGET_REGISTRY_INPUT="$PRIVATE_REGISTRY_URL"
+      shift
+      ;;
+    --registry)
+      if [[ $# -lt 2 || -z "${2:-}" ]]; then
+        echo "错误：--registry 需要一个非空 URL 参数" >&2
+        exit 1
+      fi
+      TARGET_REGISTRY_INPUT="$2"
+      shift 2
+      ;;
+    --registry=*)
+      TARGET_REGISTRY_INPUT="${1#*=}"
+      if [[ -z "$TARGET_REGISTRY_INPUT" ]]; then
+        echo "错误：--registry 参数不能为空" >&2
+        exit 1
+      fi
+      shift
+      ;;
+    --overwrite)
+      OVERWRITE=1
+      shift
+      ;;
+    --skip-checks)
+      SKIP_CHECKS=1
+      shift
+      ;;
+    --)
+      shift
+      while [[ $# -gt 0 ]]; do
+        MODULE_ARGS+=("$1")
+        shift
+      done
+      ;;
+    -*)
+      echo "错误：未知选项：$1" >&2
+      exit 1
+      ;;
+    *)
+      MODULE_ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+TARGET_REGISTRY="${TARGET_REGISTRY_INPUT:-$NPMJS}"
+if [[ "$TARGET_REGISTRY" != http://* && "$TARGET_REGISTRY" != https://* ]]; then
+  echo "错误：registry 必须以 http:// 或 https:// 开头：$TARGET_REGISTRY" >&2
+  exit 1
+fi
+if [[ "$TARGET_REGISTRY" != */ ]]; then
+  TARGET_REGISTRY="$TARGET_REGISTRY/"
 fi
 
-if [[ $# -gt 0 ]]; then
+is_npmjs_target() {
+  [[ "$TARGET_REGISTRY" == "$NPMJS" ]]
+}
+
+if is_npmjs_target; then
+  if [[ "$OVERWRITE" -eq 1 ]]; then
+    echo "错误：--overwrite 仅允许用于私服/非 npmjs 目标，禁止用于 npmjs。" >&2
+    exit 1
+  fi
+  if [[ "$SKIP_CHECKS" -eq 1 ]]; then
+    echo "错误：--skip-checks 仅允许用于私服/非 npmjs 目标，npmjs 发布必须通过全部检查。" >&2
+    exit 1
+  fi
+fi
+
+if [[ "${#MODULE_ARGS[@]}" -gt 0 ]]; then
   FULL_PUBLISH=0
   PUBLISH_MODULES=()
-  for arg in "$@"; do
+  for arg in "${MODULE_ARGS[@]}"; do
     case "$arg" in
       formula|vamis-formula|@maxid-open/vamis-formula) name="formula" ;;
       core|vamis-core|@maxid-open/vamis-core) name="core" ;;
@@ -120,10 +217,6 @@ if [[ $# -gt 0 ]]; then
       vamis|@maxid-open/vamis) name="vamis" ;;
       sdk|vamis-sdk|@maxid-open/vamis-sdk) name="sdk" ;;
       editor|vamis-editor|@maxid-open/vamis-editor) name="editor" ;;
-      -h|--help)
-        usage
-        exit 0
-        ;;
       *)
         echo "错误：未知模块：$arg" >&2
         echo "可用模块：formula core ui vamis sdk editor（也支持目录短名和完整包名）" >&2
@@ -163,8 +256,9 @@ else
   PUBLISH_TAG="latest"
 fi
 
-if [[ -z "${NPM_TOKEN:-}" ]]; then
+if is_npmjs_target && [[ -z "${NPM_TOKEN:-}" ]]; then
   echo "请先导出 NPM_TOKEN（Granular Access Token，Read and write + Bypass 2FA，组织 maxid-open）。" >&2
+  echo "发布到私服请使用 --private 或 --registry <URL>，私服可使用本机已登录的 npm 凭证。" >&2
   echo "不要把 token 写进脚本或仓库。" >&2
   exit 1
 fi
@@ -175,6 +269,7 @@ for name in "${ALL_MODULES[@]}"; do
   fi
 done
 
+ORIGINAL_USERCONFIG="${npm_config_userconfig:-${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}}"
 NPM_USERCONFIG=""
 cleanup() {
   if [[ -n "$NPM_USERCONFIG" && -f "$NPM_USERCONFIG" ]]; then
@@ -184,19 +279,34 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 临时 npm 凭证，发完或失败退出均由 trap 删除。
+# 临时 npm 凭证，发完或失败退出均由 trap 删除；保留原 npmrc 中的既有登录态等配置。
 umask 077
 NPM_USERCONFIG="$(mktemp "${TMPDIR:-/tmp}/vamis-npmrc.XXXXXX")"
-printf '//registry.npmjs.org/:_authToken=%s\nregistry=https://registry.npmjs.org/\n' "$NPM_TOKEN" > "$NPM_USERCONFIG"
+if [[ -f "$ORIGINAL_USERCONFIG" ]]; then
+  grep -v -E '^[[:space:]]*registry[[:space:]]*=' "$ORIGINAL_USERCONFIG" > "$NPM_USERCONFIG" || true
+fi
+printf 'registry=%s\n' "$TARGET_REGISTRY" >> "$NPM_USERCONFIG"
+if [[ -n "${NPM_TOKEN:-}" ]]; then
+  AUTH_PREFIX="$(node -e 'const u = new URL(process.argv[1]); const p = u.pathname.endsWith("/") ? u.pathname : u.pathname + "/"; process.stdout.write("//" + u.host + p)' "$TARGET_REGISTRY")"
+  printf '%s:_authToken=%s\n' "$AUTH_PREFIX" "$NPM_TOKEN" >> "$NPM_USERCONFIG"
+fi
 export NPM_CONFIG_USERCONFIG="$NPM_USERCONFIG"
 export npm_config_userconfig="$NPM_USERCONFIG"
-export npm_config_registry="$NPMJS"
-npm whoami --userconfig "$NPM_USERCONFIG" --registry "$NPMJS"
+export npm_config_registry="$TARGET_REGISTRY"
+if ! npm whoami --userconfig "$NPM_USERCONFIG" --registry "$TARGET_REGISTRY"; then
+  echo "错误：目标 registry（$TARGET_REGISTRY）身份校验失败。" >&2
+  if ! is_npmjs_target; then
+    echo "请先登录私服（首次执行会自动注册账号）：npm login --auth-type=legacy --registry $TARGET_REGISTRY" >&2
+    echo "或通过 NPM_TOKEN=<token> 传入私服凭证。" >&2
+  fi
+  exit 1
+fi
+echo "==> 发布目标 registry：${TARGET_REGISTRY}（whoami 通过）"
 
 is_published() {
   local pkg="$1"
   local expected="$2"
-  [[ "$(npm view "${pkg}@${expected}" version --registry "$NPMJS" 2>/dev/null || true)" == "$expected" ]]
+  [[ "$(npm view "${pkg}@${expected}" version --registry "$TARGET_REGISTRY" 2>/dev/null || true)" == "$expected" ]]
 }
 
 workspace_dependencies() {
@@ -269,8 +379,12 @@ echo "==> 发布版本：${VERSION}（${PUBLISH_TAG} tag）"
 
 cd "$INIT_PATH"
 pnpm install --registry "$NPMJS"
-pnpm test
-pnpm typecheck
+if [[ "$SKIP_CHECKS" -eq 1 ]]; then
+  echo "==> 跳过 pnpm test / pnpm typecheck（--skip-checks，仅限私服验证）"
+else
+  pnpm test
+  pnpm typecheck
+fi
 
 for name in "${PUBLISH_MODULES[@]}"; do
   pkg="$(package_name "$name")"
@@ -288,7 +402,7 @@ for name in "${PUBLISH_MODULES[@]}"; do
   echo "==> npm pack --dry-run $pkg"
   (
     cd "$PACKAGES_DIR/$(module_dir "$name")"
-    npm pack --dry-run --registry "$NPMJS"
+    npm pack --dry-run --registry "$TARGET_REGISTRY"
   )
 done
 
@@ -317,7 +431,7 @@ print_staged_help() {
 }
 
 dist_tag_version() {
-  npm view "$1" "dist-tags.$2" --registry "$NPMJS" 2>/dev/null || true
+  npm view "$1" "dist-tags.$2" --registry "$TARGET_REGISTRY" 2>/dev/null || true
 }
 
 verify_dist_tag() {
@@ -340,7 +454,7 @@ ensure_dist_tag() {
   actual="$(dist_tag_version "$pkg" "$tag")"
   if [[ "$actual" != "$expected" ]]; then
     echo "==> 修复 ${pkg} 的 ${tag} 标签：${actual:-<空>} -> ${expected}"
-    if ! npm dist-tag add "${pkg}@${expected}" "$tag" --registry "$NPMJS" >/dev/null 2>&1; then
+    if ! npm dist-tag add "${pkg}@${expected}" "$tag" --registry "$TARGET_REGISTRY" >/dev/null 2>&1; then
       echo "错误：${pkg}@${expected} 的 ${tag} 标签设置失败" >&2
       return 1
     fi
@@ -353,14 +467,31 @@ for name in "${PUBLISH_MODULES[@]}"; do
   ver="$(package_version "$name")"
 
   if is_published "$pkg" "$ver"; then
-    echo "==> skip ${pkg}@${ver}（已发布）"
-    ensure_dist_tag "$pkg" "$ver" "$PUBLISH_TAG"
-    continue
+    if [[ "$OVERWRITE" -eq 1 ]]; then
+      echo "==> overwrite：先 unpublish ${pkg}@${ver}"
+      npm unpublish "${pkg}@${ver}" --force --registry "$TARGET_REGISTRY"
+      i=0
+      while is_published "$pkg" "$ver" && [[ "$i" -lt 15 ]]; do
+        i=$((i + 1))
+        sleep 1
+      done
+      if is_published "$pkg" "$ver"; then
+        echo "错误：${pkg}@${ver} unpublish 后仍可见，无法覆盖" >&2
+        exit 1
+      fi
+    else
+      echo "==> skip ${pkg}@${ver}（已发布）"
+      if ! is_npmjs_target; then
+        echo "    提示：私服已有同版本；本地改了代码想覆盖重发请加 --overwrite，或先 pnpm version:set 升版本。"
+      fi
+      ensure_dist_tag "$pkg" "$ver" "$PUBLISH_TAG"
+      continue
+    fi
   fi
 
   echo "==> publish $pkg@$ver"
   set +e
-  publish_out="$(pnpm --filter "$pkg" publish --access public --tag "$PUBLISH_TAG" --no-git-checks --registry "$NPMJS" 2>&1)"
+  publish_out="$(pnpm --filter "$pkg" publish --access public --tag "$PUBLISH_TAG" --no-git-checks --registry "$TARGET_REGISTRY" 2>&1)"
   publish_rc=$?
   set -e
   printf '%s\n' "$publish_out"
@@ -368,7 +499,9 @@ for name in "${PUBLISH_MODULES[@]}"; do
   if [[ "$publish_rc" -ne 0 ]]; then
     case "$publish_out" in
       *"previously staged version"*)
-        print_staged_help "$pkg" "$ver"
+        if is_npmjs_target; then
+          print_staged_help "$pkg" "$ver"
+        fi
         exit 1
         ;;
     esac
@@ -377,9 +510,13 @@ for name in "${PUBLISH_MODULES[@]}"; do
   fi
 
   if ! wait_published "$pkg" "$ver"; then
+    if ! is_npmjs_target; then
+      echo "错误：$pkg@$ver 发布后未在目标 registry（$TARGET_REGISTRY）出现" >&2
+      exit 1
+    fi
     echo "==> $pkg@$ver 未出现在 packument，使用 --force 重试"
     set +e
-    publish_out="$(pnpm --filter "$pkg" publish --access public --tag "$PUBLISH_TAG" --no-git-checks --force --registry "$NPMJS" 2>&1)"
+    publish_out="$(pnpm --filter "$pkg" publish --access public --tag "$PUBLISH_TAG" --no-git-checks --force --registry "$TARGET_REGISTRY" 2>&1)"
     publish_rc=$?
     set -e
     printf '%s\n' "$publish_out"
@@ -400,16 +537,23 @@ for name in "${PUBLISH_MODULES[@]}"; do
   echo "==> $pkg@$ver 已发布（tag ${PUBLISH_TAG}）"
 done
 
-# 最终确认所有选中版本在 npmjs 可见，且本次 dist-tag 均指向目标版本。
+# 最终确认所有选中版本在目标 registry 可见，且本次 dist-tag 均指向目标版本。
 for name in "${PUBLISH_MODULES[@]}"; do
   pkg="$(package_name "$name")"
   ver="$(package_version "$name")"
   if ! is_published "$pkg" "$ver"; then
-    echo "错误：$pkg@$ver 未出现在 npmjs packument" >&2
+    echo "错误：$pkg@$ver 未出现在目标 registry（$TARGET_REGISTRY）packument" >&2
     exit 1
   fi
   verify_dist_tag "$pkg" "$ver" "$PUBLISH_TAG"
 done
 
-printf '发布完成：%s  version=%s tag=%s\n' "${PUBLISH_MODULES[*]}" "$VERSION" "$PUBLISH_TAG"
-echo "后续：在空目录安装实际 npm 包，按 docs/marketing/05-npm-release.md 完成 consumer 验证。"
+printf '发布完成：%s  version=%s tag=%s registry=%s\n' "${PUBLISH_MODULES[*]}" "$VERSION" "$PUBLISH_TAG" "$TARGET_REGISTRY"
+if is_npmjs_target; then
+  echo "后续：在空目录安装实际 npm 包，按 docs/marketing/05-npm-release.md 完成 consumer 验证。"
+else
+  cat <<EOF
+私服使用：在消费项目的 .npmrc 加入 @maxid-open:registry=${TARGET_REGISTRY}，再安装所需 @maxid-open/* 包。
+注意：源码入口包在 Vite 消费方需加入 optimizeDeps.exclude（@maxid-open/*），并安装 tailwindcss 与 tw-animate-css 以处理 styles.css。
+EOF
+fi
