@@ -24,6 +24,7 @@ import type { EditorProps } from './types'
 import { EditorEventTranslateKey } from './event-locale'
 import {
   SharedHostPlugin,
+  UPGRADE_LAYOUT_COMPLEX_PROPERTY_NAMES,
   createUpgradeFixtureComponent,
   type UpgradeVariant,
 } from './contract-upgrade-fixtures'
@@ -287,7 +288,12 @@ export function registerContractUpgradeTests(variant: UpgradeVariant) {
       const fixtureBtn = () => el.querySelector<HTMLElement>('[data-editor-canvas] [data-fixture-btn]')!
 
       if (variant === 'A') {
-        expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['label', 'level', 'size'])
+        expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual([
+          'label',
+          'level',
+          'size',
+          ...UPGRADE_LAYOUT_COMPLEX_PROPERTY_NAMES,
+        ])
         expect(blockItems()).toHaveLength(0)
         expect(Object.prototype.hasOwnProperty.call(manager.schema, 'block')).toBe(false)
         expect(manager.canUndo).toBe(false)
@@ -305,7 +311,13 @@ export function registerContractUpgradeTests(variant: UpgradeVariant) {
         return
       }
 
-      expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['label', 'level', 'size', 'block'])
+      expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual([
+        'label',
+        'level',
+        'size',
+        ...UPGRADE_LAYOUT_COMPLEX_PROPERTY_NAMES,
+        'block',
+      ])
       expect(blockItems()).toHaveLength(1)
       const initialClean = JSON.parse(JSON.stringify(manager.value)) as SchemaObject
       expect(Object.prototype.hasOwnProperty.call(manager.schema, 'block')).toBe(false)

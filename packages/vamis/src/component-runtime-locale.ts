@@ -1,8 +1,7 @@
 import {
-  extendLocale,
   localeFormatter,
   makeTranslator,
-  normalizeLocale,
+  registerLocalePack,
   type LocaleConfig,
   type PlainObject,
   type RendererEnv,
@@ -16,22 +15,8 @@ export interface ComponentRuntimeTranslateOptions {
   fallback?: string
 }
 
-const registeredRuntimePacks = new WeakMap<ComponentRuntimeLocalePack, Set<string>>()
-
 export function registerComponentRuntimeLocales(pack: ComponentRuntimeLocalePack): void {
-  if (!pack || typeof pack !== 'object') return
-  let registeredLocales = registeredRuntimePacks.get(pack)
-  if (!registeredLocales) {
-    registeredLocales = new Set<string>()
-    registeredRuntimePacks.set(pack, registeredLocales)
-  }
-  for (const [name, messages] of Object.entries(pack)) {
-    if (!messages || typeof messages !== 'object') continue
-    const locale = normalizeLocale(name)
-    if (registeredLocales.has(locale)) continue
-    extendLocale(locale, messages, false)
-    registeredLocales.add(locale)
-  }
+  registerLocalePack(pack)
 }
 
 export function translateComponentRuntime(

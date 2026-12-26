@@ -181,7 +181,7 @@ export function registerStyleContractUpgradeTests(variant: StyleUpgradeVariant) 
       const activeTabEn = Array.from(el.querySelectorAll<HTMLButtonElement>('.vamis-editor-right-panel button.border-b-2')).find(
         (b) => b.classList.contains('text-primary'),
       )
-      expect(activeTabEn?.textContent?.trim()).toBe('外观')
+      expect(activeTabEn?.textContent?.trim()).toBe('Appearance')
       expect(manager.activeId).toBe(selectedBefore)
       expect(manager.value).toEqual(cleanAfterApply)
       expect(onChange.mock.calls.length).toBe(changesBeforeLocale)

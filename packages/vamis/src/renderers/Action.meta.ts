@@ -111,6 +111,49 @@ export const ACTION_PROPERTIES: readonly ComponentPropertyContract[] = [
       { labelKey: 'Action.property.size.option.lg', value: 'lg' },
     ],
   },
+  {
+    name: 'confirmText',
+    labelKey: 'Action.property.confirmText',
+    valueType: 'string',
+    accepts: [false],
+    edit: 'auto',
+  },
+  {
+    name: 'confirmTitle',
+    labelKey: 'Action.property.confirmTitle',
+    valueType: 'string',
+    edit: 'auto',
+  },
+  {
+    name: 'tooltip',
+    labelKey: 'Action.property.tooltip',
+    valueType: 'schema',
+    edit: 'custom',
+  },
+  {
+    name: 'disabledTip',
+    labelKey: 'Action.property.disabledTip',
+    valueType: 'schema',
+    edit: 'custom',
+  },
+  {
+    name: 'tooltipPlacement',
+    labelKey: 'Action.property.tooltipPlacement',
+    valueType: 'string',
+    edit: 'auto',
+    options: [
+      { labelKey: 'Action.property.tooltipPlacement.option.top', value: 'top' },
+      { labelKey: 'Action.property.tooltipPlacement.option.right', value: 'right' },
+      { labelKey: 'Action.property.tooltipPlacement.option.bottom', value: 'bottom' },
+      { labelKey: 'Action.property.tooltipPlacement.option.left', value: 'left' },
+    ],
+  },
+  {
+    name: 'badge',
+    labelKey: 'Action.property.badge',
+    valueType: 'object',
+    edit: 'custom',
+  },
 ]
 
 export const ACTION_STYLES: readonly ComponentStyleContract[] = [

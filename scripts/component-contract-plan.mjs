@@ -12,8 +12,8 @@
  *   - packages/vamis/src/renderers 下全部 .vue 的 TypeScript AST 样式挂载扫描（useCustomStyle / CUSTOM_STYLE_CLASSES 常量 / wrapperCustomStyle）
  *
  * 用法：
- *   node scripts/component-contract-plan.mjs              # 生成/刷新计划 md（保留已回写的状态与批次验收记录块）
- *   node scripts/component-contract-plan.mjs --check      # 校验 155 完整性、批次规则与计划文件无漂移
+ *   node scripts/component-contract-plan.mjs              # 生成/刷新计划 md（保留状态列、§7.4 Checklist 勾选与 §7.3 记录块）
+ *   node scripts/component-contract-plan.mjs --check      # 校验 155 完整性、批次规则、Checklist 完整/一致与计划文件无漂移
  *   node scripts/component-contract-plan.mjs --out /tmp/plan.md
  *   node scripts/component-contract-plan.mjs --json /tmp/audit.json   # 可选导出机器可读审计明细到指定路径
  */
@@ -36,10 +36,17 @@ const STATUS_VALUES = new Set(['未开始', '进行中', '已完成', '阻塞'])
 const BASELINE_COMMIT = 'a8b7419a'
 const RECORDS_START = '<!-- batch-records:start -->'
 const RECORDS_END = '<!-- batch-records:end -->'
+const BATCH_CHECKLISTS_START = '<!-- batch-checklists:start -->'
+const BATCH_CHECKLISTS_END = '<!-- batch-checklists:end -->'
+const UNIT_CHECKLISTS_START = '<!-- unit-checklists:start -->'
+const UNIT_CHECKLISTS_END = '<!-- unit-checklists:end -->'
+const ITEM_ID_RE = /^[A-Za-z0-9][A-Za-z0-9:+-]*$/
+const CCP_RE = /CCP-\d{3}/g
+const CHECKLIST_DIMS = ['props', 'events', 'styles', 'i18n', 'upgrade', 'cleanup', 'gates', 'writeback']
 
-const EXPECTED_BATCH_COUNT = 35
-const PRIORITY_RULE = '用户确定的优先级：通用框架未验收前，不启动组件批量迁移'
-const PLATFORM_BATCH_IDS = ['G0', 'G1', 'G2', 'G3']
+const EXPECTED_BATCH_COUNT = 36
+const PRIORITY_RULE = '用户确定的优先级：通用框架与设计器一致性（i18n）验收前，不启动或继续组件批量迁移'
+const PLATFORM_BATCH_IDS = ['G0', 'G1', 'G2', 'G3', 'G3D']
 const PILOT_BATCH_IDS = ['P-ACT', 'P-DIV', 'P-IT']
 
 const STAGE_ORDER = [
@@ -47,6 +54,7 @@ const STAGE_ORDER = [
   '通用属性适配',
   '通用样式构建',
   '通用运行时i18n',
+  '设计器一致性i18n',
   'Button/Action试点',
   '轻/中试点',
   'InputText XL 试点',
@@ -87,15 +95,21 @@ const BATCH_DEFS = [
     focus: '已落地 component-runtime-locale.ts（pack 身份+规范化 locale 去重 extendLocale(..., false)、env.translate 优先/插值/缺失回退）与 Action.vue setup 自注册和两处非 Error 兜底 Action.runtime.failed；--check 接入 found canonical 契约/locale/索引/唯一性、真实面板与 Manager、样式挂载/引用、事件 contract 来源与 legacy 去重漂移守卫，并写明覆盖/不能覆盖范围。',
   },
   {
+    id: 'G3D', kind: 'platform', stage: '设计器一致性i18n',
+    title: 'G3D 设计器一致性 / i18n（Designer consistency / i18n）',
+    rows: [], pre: ['G3'], lanes: '1',
+    focus: 'core、组件契约与 vamis-editor 外壳/共享控件/嵌套 SchemaRenderer 遵循同一 i18n 标准，分阶段收口：G3D-a 统一语言包注册/翻译器/响应式 env + 主壳公共页签；G3D-b 共享弹窗、通知、主题/事件/API/remark 等公共控件；G3D-c 硬编码存量守卫与双实例全工作区验收。组件专有 legacy 面板文案仍归各 CCP 批迁移，本批 0 组件行且不预勾整批完成项。',
+  },
+  {
     id: 'P-ACT', kind: 'pilot', stage: 'Button/Action试点',
     title: 'P-ACT Button/Action 组件试点收口（action/button 同一 canonical 单元）',
-    rows: [16, 18], pre: ['G3'], lanes: '1（同一 canonical 单元不拆 lane）',
-    focus: '在 G0–G3 平台阶段全部完成后收口 Button 组件单元：迁移 tooltip、badge、二次确认（confirmText/位置/类型）等剩余复杂属性，核运行时内置文案接入与 CC-05 完整样式契约，八项 DoD 全过后 #16/#18 才一起改为已完成。',
+    rows: [16, 18], pre: ['G3D'], lanes: '1（同一 canonical 单元不拆 lane）',
+    focus: '在 G0–G3 平台阶段与 G3D 设计器一致性 i18n 验收后收口 Button 组件单元：迁移 tooltip、badge、二次确认（confirmText/位置/类型）等剩余复杂属性，核运行时内置文案接入与 CC-05 完整样式契约，八项 DoD 全过后 #16/#18 才一起改为已完成。',
   },
   {
     id: 'P-DIV', kind: 'pilot', stage: '轻/中试点',
     title: '轻/中试点：Divider',
-    rows: [4], pre: ['G3'], lanes: '1',
+    rows: [4], pre: ['G3D'], lanes: '1',
     focus: 'M 级非表单项验证通用属性适配与 G2 样式构建器在已有 useCustomStyle 挂载组件上的全闭环，实测非 Button 组件边际 AI 分钟。',
   },
   {
@@ -108,7 +122,7 @@ const BATCH_DEFS = [
     id: 'G4', kind: 'shared-contract', stage: '共享契约',
     title: '共享 FormItem / Options 契约（含 Control 包裹契约）',
     rows: [29, 31, 30], pre: ['P-IT'], lanes: '1–2（FormItem 与 Options 两族可并行，共享 schema 值片段串行）',
-    focus: '在平台 G0–G3 与试点 P-ACT/P-IT 验证后抽取共享契约：formitem 外壳/校验/布局契约、options 值序列化/选项/搜索/source 契约、control 包裹契约；对 P-IT 的 input-text 做 FormItem 复用回归。广泛表单项必须在本阶段之后。',
+    focus: '在平台 G0–G3、设计器一致性 G3D 与试点 P-ACT/P-IT 验证后抽取共享契约：formitem 外壳/校验/布局契约、options 值序列化/选项/搜索/source 契约、control 包裹契约；对 P-IT 的 input-text 做 FormItem 复用回归。广泛表单项必须在本阶段之后。',
   },
   {
     id: 'B-L01', kind: 'normal', stage: '布局/功能',
@@ -1129,6 +1143,348 @@ function countBy(items, keyFn) {
   return out
 }
 
+const ccpId = (n) => `CCP-${String(n).padStart(3, '0')}`
+
+// 平台批 G0–G3 已有证据的预勾文本：组件级 N/A 项写明原因与平台侧已验证范围，不冒充 Button/组件全量验收。
+// G3D 提供分阶段说明文本但不预勾（defaultChecked=false），即使 G3D-a 子切片已交付也不预勾整批 DoD。
+const PLATFORM_CHECKLIST_TEXTS = {
+  G0: {
+    props: '**属性结构校验基线（平台项）**：`validateContract` 的 properties/options/defaultValue 结构校验（含合法 `false`/`0`/`\'\'`/`null` 不误杀）RED→GREEN 通过。组件属性写回：N/A（平台批 0 组件行，不迁移组件属性）。',
+    events: '**事件契约结构基线（平台项）**：`validateContract` events/dataSchema 结构与必需 locale 键推导校验通过。组件运行时事件 payload：N/A（平台批 0 组件行，事件来源接管自 G1 后各组件批与 P-ACT 验证）。',
+    styles: '**样式契约结构基线（平台项）**：`validateContract` styles/className/states/capabilities/selectors 结构校验通过。运行时计算样式：N/A（平台批 0 组件行，计算样式在 G2 夹具/Action pilot 实测）。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（纯校验）**：`validateComponentContractLocales` 直接读原始两语言包校验非空、键集合与插值参数一致（不被 core 中文回退掩盖）；纯函数不注册 locale、导入 `contracts` 不拉 SFC/editor。',
+    upgrade: '**协议与索引基座（A/B 组件升级 N/A）**：本批固化 `protocol: 1` 与索引冲突显式拒绝（冲突键 `unsupported` 带诊断、不后写覆盖、其余类型仍 `found`）；组件面板 A/B 升级在 G2 与后续批次实测，本批不冒充组件 A/B 验收。',
+    cleanup: '**审计/校验工具固化（组件旧清单删除 N/A）**：交付 `component-contract-plan.mjs` 与 `--check`（155 完整性、批次/canonical 不拆、CC-06 顺序）且不接入根 test；平台批不占组件行，无组件手写面板/legacy 清单可删。',
+    gates: '**根 test / typecheck / 计划校验**：根 `pnpm test` **3082/3082**、`pnpm typecheck` **0**、`pnpm contract:plan:check` 通过（见 §7.3 G0 行记录）。',
+    writeback: '**状态与证据回写（平台项）**：§6 不占组件行（N/A 组件状态列）；§7.3 G0 行已回写 AI 耗时口径、根 test/typecheck/守卫证据与收口日期 `2026-12-26`，CONTEXT 平台进度已记录。',
+  },
+  G1: {
+    props: '**number 通用属性写回 / undo（平台夹具实测）**：顶层 `number` + `auto` → `input-number`；`0`/正数/负数/小数写回、清空写 `undefined`/删字段而非 `0`、undo/redo 精确恢复、`defaultValue` 仅作缺省提示不写 Schema、`NaN`/字符串当前值与 `object`/`array`/`schema` 误配 auto 走只读保护，经真实 `SchemaControls`/`VamisEditor` DOM 测试通过（具体见 `contract-number-property.test.ts`）。组件行属性迁移：N/A（0 组件行）。',
+    events: '**事件影响面回归（平台项）**：本批只扩展属性适配器、不改事件契约或派发（N/A 新增事件 payload 验收）；既有事件来源与面板测试随 editor/根测试全量回归无回退。',
+    styles: '**样式影响面回归（平台项）**：本批不改样式契约与运行时挂载（N/A 新增样式计算值验收）；既有外观面板与样式测试回归无回退。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（回归）**：复用既有 `contract-property` 与只读保护词包，无新增未翻译硬编码；既有双语与宿主覆盖测试随根 `pnpm test` 3082/3082 回归通过。',
+    upgrade: '**通用升级与 B→A→B 保真（平台夹具）**：number 契约经通用属性组合路径注入面板且不污染 A 契约源；B→A→B 往返未知字段/既有属性保真由通用升级与 roundtrip 测试回归覆盖。',
+    cleanup: '**旧清单处理（平台边界）**：本批只补通用 number 自动适配能力，不新增组件手写清单迁入（组件旧手写项删除 N/A，归各组件批）；`auto` 收集与手写槽位去重/冲突诊断测试通过。',
+    gates: '**根 test / typecheck / 计划校验**：根 `pnpm test` **3082/3082**、`pnpm typecheck` **0**、`pnpm contract:plan:check` 通过（见 §7.3 G1 行记录）。',
+    writeback: '**状态与证据回写（平台项）**：§6 不占组件行（N/A 组件状态列）；§7.3 G1 行已回写证据文件与收口日期 `2026-12-26`。',
+  },
+  G2: {
+    props: '**样式面板写回 / undo（平台框架）**：样式控件写入 `themeCss`/`wrapperCustomStyle` 目标键，undo/redo 精确恢复，组合后无同名字段/重复组，`contract-style` 引用与手写 `iconSize` extra 共存正确（`style-contract*.test.ts`）。组件新增业务属性迁移：N/A（仅 className 最小样式 pilot）。',
+    events: '**事件影响面回归（平台项）**：本批为通用样式框架（N/A 组件事件契约迁移）；事件来源与 Manager 事件面板测试随 editor 465/465 回归无回退。',
+    styles: '**真实计算样式（Chromium `getComputedStyle` 实测）**：Action 背景 `rgb(255, 255, 255)` → `rgb(26, 43, 60)`，undo 回白且去 class、redo 恢复且保留 `<style>` 规则；独立 fixture 背景 `rgba(0, 0, 0, 0)` → `rgb(26, 43, 60)` 同样通过 undo/redo。仅证明平台机制与 `className` pilot，不代表 Button 全量样式收口。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（样式面板）**：`localizeStyleContractPanel` 同实例切语言更新样式组 title、selector label、能力与状态标题而 Schema/rightTab/选中/collapse/undo 不变；`className` 区域与 selector 词包过 locale 校验与宿主优先级测试。',
+    upgrade: '**A/B 或等效升级（样式区域）**：契约+词包 A/B 实验（B 新增未在布局引用的 `accentSurfaceClassName` 区域）验证 A 不出现、B 自动出现一次并中英文切换；`composeStyleContractPanel` 重组合幂等。组件全量属性升级 B→A→B 归 P-ACT。',
+    cleanup: '**旧清单删除（仅限 G2 pilot 范围）**：`buildButtonPanel` 已删除手写 `themeBaseGroup` 与 `singleCssGroup` 并改为带 `iconSize` extra 的 `contract-style` 引用，className 基础组与 `自定义样式` 组/root/span 编辑器各一份；`iconClassName` 与其余手写外观清理未做，留 P-ACT（不在本项冒领）。',
+    gates: '**根 test / typecheck / 计划校验**：editor **465/465**（原 446 全保留）、根 `pnpm test` **3082/3082**、`pnpm typecheck` **0**、`pnpm contract:plan:check` 通过（见 §7.3 G2 行记录）。',
+    writeback: '**状态与证据回写（平台项）**：§6 不占组件行，#16/#18 保持 `进行中`（未因 pilot 提前标完成）；§7.3 G2 行已回写测试与 Chromium 实测证据、收口日期 `2026-12-26`。',
+  },
+  G3: {
+    props: '**语言切换对 Schema/撤销栈无副作用（平台项）**：同实例 zh→en→zh 切换不改变 Schema、选中节点与撤销栈（已由 `action-runtime-locale-editor.test.ts` 等验证）。新增组件属性迁移：N/A（0 组件行）。',
+    events: '**事件来源漂移守卫（平台项）**：found canonical 的契约事件来源必须为 `contract`、事件名无重复且与契约集合一致、无 legacy/generic 混入与多余菜单项，夹具证明真实漂移 exit 1；不在本项冒领组件事件 payload 全量复核（P-ACT 单列）。',
+    styles: '**样式契约漂移守卫（平台项）**：`contract-style` 引用解析/重复/丢失诊断与契约 `styles[].className` 对照 AST 运行时挂载核对上线（不可判定挂载列 `待核` 不误报），夹具测试通过；不冒充 Button 全量计算样式验收（归 P-ACT）。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（运行时机制 + Action 验证载体）**：`registerComponentRuntimeLocales` 按包身份+规范化 locale 去重 `extendLocale(..., false)`，宿主预置不覆盖、宿主后续覆盖优先、`env.translate` 优先/插值/缺失回退；`Action.runtime.failed`（zh「操作失败」/en「Operation failed」）在 VamisRoot、SDK embed（updateProps zh↔en、双实例隔离）、lazy 分块与 VamisEditor 真实点击验证。Button 其余内置文案核对留 P-ACT。',
+    upgrade: '**升级与回退回归（平台项）**：通用运行时 locale 机制与漂移守卫不改变契约索引升级语义；既有 A/B 与 B→A→B 契约测试随 editor **476/476** 全量回归通过。',
+    cleanup: '**旧硬编码清单收敛（平台载体范围）**：Action 两处 catch 非 `Error` 兜底硬编码中文收敛为稳定 key `Action.runtime.failed`（`Error.message` 与用户 `confirmText` 不覆盖）；本批无组件 legacy 事件清单可删（N/A）。',
+    gates: '**根 test / typecheck / 计划校验**：根 `pnpm test` **3082/3082**、editor **476/476**、SDK **1037/1037**、`pnpm typecheck` **0**、`pnpm contract:plan:check` 与 dist SDK Chromium 实测（宿主预置保留、双实例隔离、pageerror 0）通过（见 §7.3 G3 行记录）。',
+    writeback: '**状态与证据回写（平台项）**：§6 #16/#18 保持 `进行中`；§7.3 G3 行已回写实际 AI 分钟（`合计 25（墙钟 25，1 lane）`）与证据、收口日期 `2026-12-26`，CONTEXT 已回写。',
+  },
+  G3D: {
+    props: '**属性与状态保真（G3D-a/b/c 未收口，不预勾）**：G3D-a 统一 translator/env 下切语言不改 Schema、Manager、选中、rightTab、undo 与未提交输入的基座验证随本刀落地，但 G3D-b 公共控件与 G3D-c 全工作区验收未完成，整批不预勾。',
+    events: '**事件面板与公共事件控件（G3D-b 未收口，不预勾）**：G3D-a 仅保证事件翻译器来源统一与既有事件面板 i18n 回归；事件菜单、动作描述、`dataSchema` 变量提示与事件弹窗公共控件的全量双语及真实 payload 回归归 G3D-b/c，本项不预勾。',
+    styles: '**外观/主题公共控件（G3D-b 未收口，不预勾）**：样式契约本地化机制已存在，但主题/样式构建器公共控件（ThemeColor/BoxModel/Shadow/Font 等）的外壳硬编码文案与公共按钮尚未收口（G3D-b），本项不预勾。',
+    i18n: '**统一词包/翻译器与主壳公共页签（仅 G3D-a 子切片，不预勾整批）**：G3D-a 交付 core `registerLocalePack` 统一去重注册、`useEditorTranslate` 唯一翻译器来源、响应式 `editorPanelEnv` 与 `SchemaControls` 继承祖先 env，及主壳左标题/右页签/预览编辑翻译；G3D-b（共享弹窗/通知/主题/事件/API/remark 公共控件与剩余公共组）与 G3D-c（硬编码存量守卫与双实例全工作区验收）未完成，本项不预勾。',
+    upgrade: '**组件专有面板升级边界（G3D-c 未收口，不预勾）**：本批只统一外壳/公共控件翻译机制；组件专有 legacy 面板文案仍由各 CCP 批迁移，A/B 升级下编辑器公共文案与组件专有文案分层保真在 G3D-c 验收，本项不预勾。',
+    cleanup: '**私有翻译器与初始化中文 env 清理（部分完成，整批不预勾）**：G3D-a 清理 `VamisEditor` 平行 translator 与 `SchemaControls` 默认中文 env 覆盖；其余共享弹窗/公共控件残留私有翻译器、默认 env 覆盖和硬编码中文存量清单收敛归 G3D-b/c，本项不预勾。',
+    gates: '**定向/根 test / typecheck / 计划校验（G3D 整批未收口）**：G3D-a 已跑 core/editor 定向、无排除 editor 全量 505/505、根 `pnpm test` 3117/3117、`pnpm typecheck` 0 与 `pnpm contract:plan:check`；整批收口仍须 G3D-b/c 完成后重跑全部门禁，本项不预勾。',
+    writeback: '**阶段与证据回写（G3D 分 a/b/c 阶段）**：G3D-a 作为子切片交付并在规格/CONTEXT 记录，但 G3D 整批在 a/b/c 三阶段全部验收前不标完成、§7.3 不填整批收口日期、本 Checklist 不预勾，本项不预勾。',
+  },
+}
+
+const STANDARD_BATCH_CHECKLIST_TEXTS = {
+  props: '**属性真实写回 / undo**：本批所有实施单元在真实 `VamisEditor`/`Manager` 面板经真实控件改值，业务 Schema 仅目标路径变化、`pipeIn`/`pipeOut` 各一次、`undo`/`redo` 精确恢复；`defaultValue` 不误写、动态回退不写死、显式 `false`/`0`/`""`/`null` 与未知旧枚举不被覆盖、`custom`/`readonly` 不字符串化（§5.1 第 1 项）。',
+  events: '**事件真实 payload**：契约事件在编辑器下拉与 Manager/无 Manager 路径均只出现一次；真实用户操作触发一次且仅一次 `onEvent`，payload 字段/类型与契约 `dataSchema` 一致；切语言后 `eventName` 不变；宿主显式 `events`/`pluginEvents`（含 `[]`）覆盖优先。确无组件事件的行须源码核实并在任务单注明「运行时无专有事件」。',
+  styles: '**样式真实计算值**：契约 `styles` 与运行时 `useCustomStyle` 挂载一致；真实浏览器 `getComputedStyle`（或 Playwright）验证目标 DOM 在 `default`/`hover`/`active`/`focused`/`disabled` 适用状态及 `selectors`（含 `wrapperCustomStyle`）生效，重置/卸载清理正确；共享壳/Host 间接消费须给出真实 DOM 证据，只断言 JSON 键或 `<style>` 存在不算过。',
+  i18n: '**zh-CN / en-US 与宿主覆盖**：原始词包两语言键齐全非空、键集合与插值参数一致并过 `validateComponentContractLocales`；同一已挂载实例切语言后字段/选项/事件/样式标签同步变化而 Schema/事件名/选择器/撤销栈/未提交输入不变；宿主 `translate`、预置与后续 `registerLocale`/`extendLocale` 覆盖优先、缺键回退正常。无内置运行时文案须源码核实后注明。',
+  upgrade: '**A/B 或等效升级 + B→A→B 保真**：同一 editor 生产代码/布局/宿主配置下，B 仅改契约与词包即出现新增真实属性/枚举/事件/样式并生效、A 不出现；覆盖未知字段/未知枚举/未知 `themeCss`/未知 `onEvent` 的 B→A→B 往返保真；用等效证明时须在任务单写明理由并覆盖「editor 零源码改动升级」判据。',
+  cleanup: '**旧清单删除**：迁入契约的属性/options/defaultValue 与事件清单从 `panel-metadata.ts`/`panels.ts`/`builtins.ts` 手写项及 `TYPE_EVENTS`/`BUILTIN_PLUGIN_EVENTS` 删除，保留槽位用 `contract-property` 引用；alias 继承与 `submit`/`reset`/`multi-select` 等应保留回退逐项回归不误删。',
+  gates: '**根 test / typecheck / 计划校验**：切片遵循 RED→GREEN；批次收口根 `pnpm test` 全绿（含 `version:check`/`registry:check`）、`pnpm typecheck` **0**、`pnpm contract:plan:check`（含漂移守卫）与 `git diff --check` 通过；改 exports/入口/lazy 加跑 `pnpm build` 与 `preview:size`；可见面板/样式变化按规则补 Amis+Vamis 双站截图验证。',
+  writeback: '**状态与 AI 分钟 / 证据回写**：§6 执行表同单元所有行状态统一推进（八项全过才一起改 `已完成` 并勾 §7.4.2 对应单元最终验收，两者同一笔编辑完成）；§7.3 填实际 AI 分钟与证据链接；依次跑 `pnpm contract:plan` 与 `pnpm contract:plan:check` 通过，收口人回写 `CONTEXT.md`（TODO 百分比不动）。',
+}
+
+const BATCH_CHECKLIST_OVERRIDES = {
+  'P-ACT': {
+    props: '**属性真实写回 / undo（未收口，不可预勾）**：当前仅 `block`/`label`/`level`/`size` 入契约；仍须完成 tooltip、`badge`、二次确认（`confirmText`/位置/类型）等剩余复杂属性迁移，并按 §5.1 第 1 项对 Button 全量属性实测写回/undo 与 `custom` 边界。G1/G2 平台通过不代替本项。',
+    events: '**事件真实 payload（已有完整证据，预勾）**：`click`/`mouseenter`/`mouseleave` 已由 `action` 契约接管（`TYPE_EVENTS`/`BUILTIN_PLUGIN_EVENTS` 无 action/button 手写清单，`submit`/`reset` 回退保留），插件/Manager 与无 Manager 路径不叠加兜底（`plugin-events.test.ts`、`event-contract-source.test.ts`）；真实 Button 交互派发 3 事件且 `context.nativeEvent` 字段与 `dataSchema` 一致（`packages/vamis-sdk/__tests__/button-events-contract-ui.test.ts`），B→A→B 中 `mouseenter` 真实触发一次（`contract-upgrade-roundtrip.test.ts`）。',
+    styles: '**样式真实计算值（未收口，不可因 G2 pilot 预勾）**：完成 CC-05 全量 `styles`（`iconClassName` 与完整区域、`default`/`hover`/`active` 等状态与 selectors）并在真实浏览器核对 `getComputedStyle` 与状态切换、undo 清理；当前仅有 `className` 最小 pilot。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（Button 全量未收口）**：`Action.runtime.failed` 与现有属性/事件词包已双语验证，但仍须源码核对 Button 其余内置运行时文案（若有）接入运行时 locale 并回归 `env.translate`/宿主覆盖优先；未核完前不预勾。',
+    upgrade: '**A/B 或等效升级 + B→A→B 保真（全量合并未收口）**：已有属性/事件局部升级与 `mouseenter` roundtrip 测试；须在 P-ACT 全部属性+样式+词包合并后做一次完整 A/B（或注明理由的等效证明）与含新复杂属性的 B→A→B 保真回归。',
+    cleanup: '**旧清单删除（未收口）**：P-ACT 新迁入的复杂属性对应手写控件/`typeProps` 重复项全部删除并改 `contract-property` 引用（当前仅基础 4 属性与 className 样式组完成清理），复核 alias/`submit`/`reset` 回退无误伤。',
+    gates: '**根 test / typecheck / 计划校验（须在 P-ACT 变更后重跑）**：G3 基线的根 test 3082/3082 与 typecheck 0 只是开工基线；P-ACT 收口须重跑定向测试、根 `pnpm test` 全绿、`pnpm typecheck` 0、`pnpm contract:plan:check` 与 `git diff --check`，并按可见面板变化做双站验证。',
+    writeback: '**状态与 AI 分钟 / 证据回写（未收口）**：#16 与 #18 同步改 `已完成` 且同一笔编辑勾 `unit:action` 最终验收（§7.4.2），§7.3 P-ACT 行填入实际 AI 分钟与证据，跑 `pnpm contract:plan` + `--check` 通过并回写 CONTEXT。',
+  },
+  'P-IT': {
+    cleanup: `**旧清单删除（含 CC-06 第 1 步）**：除标准属性手写项清理外，必须删除 \`TYPE_EVENTS['input-text']\` 与 \`BUILTIN_PLUGIN_EVENTS['input-text']\`，泛化 \`event-actions.ts\` 写死 button/action 的 canonical 继承并按场景区分 input-password（\`review\`/\`encrypt\` 归属核清），保留 \`submit\`/\`reset\` 回退不复活已删项。`,
+  },
+  'B-FormCore': {
+    cleanup: '**旧清单删除（含 CC-06 第 2 步）**：`form` 11 个 legacy 事件逐一核真实派发与 payload 后删除 `TYPE_EVENTS.form` 与 `BUILTIN_PLUGIN_EVENTS.form`；fieldset/group 及 form 手写属性面板重复字段清理为契约引用，不误删宿主显式覆盖。',
+  },
+  'B-PageSvc': {
+    cleanup: '**旧清单删除（含 CC-06 第 3 步）**：完成 `page` 事件契约（init/inited/pullRefresh 对齐）后删除 `TYPE_EVENTS.page` 与 `BUILTIN_PLUGIN_EVENTS.page`；PagePlugin `pagePanel` 与契约引用合并不重复。',
+  },
+  'B-CRUD': {
+    cleanup: '**旧清单删除（含 CC-06 第 4 步）**：CRUD_EVENTS 与动作面板核对后删除 `TYPE_EVENTS.crud`、别名键 `TYPE_EVENTS.crud2` 与 `BUILTIN_PLUGIN_EVENTS.crud`，收敛手写常规/接口/外观/事件/其他五页签重复清单，回归 `crud2` 渲染与编辑器面板。',
+  },
+}
+
+function batchChecklistItems(batch) {
+  return CHECKLIST_DIMS.map((dim) => {
+    const id = `${batch.id}:${dim}`
+    let text
+    if (batch.kind === 'platform') {
+      text = PLATFORM_CHECKLIST_TEXTS[batch.id][dim]
+    } else {
+      text = STANDARD_BATCH_CHECKLIST_TEXTS[dim]
+      const override = BATCH_CHECKLIST_OVERRIDES[batch.id]?.[dim]
+      if (override) text = override
+    }
+    const defaultChecked = (batch.kind === 'platform' && batch.id !== 'G3D') || (batch.id === 'P-ACT' && dim === 'events')
+    return { id, text, defaultChecked }
+  })
+}
+
+function collectUnitGroups(audited) {
+  const execOrder = computeExecutionOrder(audited)
+  const groups = []
+  const byKey = new Map()
+  for (const row of execOrder) {
+    if (!byKey.has(row.unitKey)) {
+      const g = { unitKey: row.unitKey, batchId: row.batchId, rows: [], itemId: `unit:${row.unitKey}` }
+      byKey.set(row.unitKey, g)
+      groups.push(g)
+    }
+    byKey.get(row.unitKey).rows.push(row)
+  }
+  for (const g of groups) {
+    g.rows.sort((a, b) => a.n - b.n)
+    g.ccpIds = g.rows.map((r) => ccpId(r.n))
+  }
+  return groups
+}
+
+function extractCheckboxStates(existingText) {
+  const map = new Map()
+  if (!existingText) return map
+  for (const line of existingText.split('\n')) {
+    const m = line.match(/^- \[( |x)\] `([^`]+)`\s+\S/)
+    if (m) map.set(m[2], m[1] === 'x')
+  }
+  return map
+}
+
+function renderChecklists(audited, existingText) {
+  const diskStates = extractCheckboxStates(existingText)
+  const checkboxLine = (id, text, defaultChecked) => {
+    const checked = diskStates.has(id) ? diskStates.get(id) : defaultChecked
+    return `- [${checked ? 'x' : ' '}] \`${id}\` ${text}`
+  }
+
+  const lines = [
+    BATCH_CHECKLISTS_START,
+  ]
+  for (const b of BATCH_DEFS) {
+    const rowsInB = audited.filter((r) => r.batchId === b.id)
+    lines.push(
+      `<!-- batch-checklist:${b.id}:start -->`,
+      `**批次 \`${b.id}\`**｜${b.title}（${b.kind}，${rowsInB.length} 组件行；人工证据与 AI 分钟填 §7.3 对应行）`,
+      '',
+      ...batchChecklistItems(b).map((it) => checkboxLine(it.id, it.text, it.defaultChecked)),
+      `<!-- batch-checklist:${b.id}:end -->`,
+      '',
+    )
+  }
+  lines.push(BATCH_CHECKLISTS_END)
+
+  const units = collectUnitGroups(audited)
+  const unitLines = [UNIT_CHECKLISTS_START]
+  for (const g of units) {
+    const canonicalLabel = g.rows[0].canonicals.length
+      ? `\`${g.rows[0].canonicals.join('` / `')}\``
+      : `\`${g.unitKey}\``
+    const ccpDesc = g.rows.map((r) => `${ccpId(r.n)}（\`${mdCell(r.type)}\`）`).join(' + ')
+    const splitNote = g.rows.length > 1
+      ? `本单元 ${g.rows.length} 行（含 alias/场景行）共享同一实施单元，不可拆开单独宣称完成，八项 DoD 全过且 §6 状态同改 \`已完成\` 后才勾`
+      : '八项 DoD 全过且 §6 状态改为 `已完成` 后才勾（两者同一笔编辑完成）'
+    unitLines.push(checkboxLine(
+      g.itemId,
+      `**最终单元验收**｜批次 \`${g.batchId}\`，canonical 单元 ${canonicalLabel}：${ccpDesc}——${splitNote}。`,
+      false,
+    ))
+  }
+  unitLines.push(UNIT_CHECKLISTS_END)
+
+  return {
+    batchSection: lines.join('\n'),
+    unitSection: unitLines.join('\n'),
+  }
+}
+
+function parseCheckboxDocument(mdText) {
+  const entries = []
+  const malformed = []
+  let inFence = false
+  const lines = mdText.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*```/.test(lines[i])) {
+      inFence = !inFence
+      continue
+    }
+    if (inFence || !/^\s*-\s*\[/.test(lines[i])) continue
+    const m = lines[i].match(/^- \[( |x)\] `([^`]+)`\s+\S/)
+    if (!m) malformed.push({ lineIndex: i, line: lines[i] })
+    else entries.push({ lineIndex: i, checked: m[1] === 'x', id: m[2], line: lines[i] })
+  }
+  return { lines, entries, malformed }
+}
+
+function findSingleMarkerLine(lines, marker, label, errors) {
+  const indices = []
+  lines.forEach((line, i) => {
+    if (line.trim() === marker) indices.push(i)
+  })
+  if (indices.length !== 1) {
+    errors.push(`${label}：标记 ${marker} 须恰好出现 1 次，实际 ${indices.length} 次`)
+    return -1
+  }
+  return indices[0]
+}
+
+function validateChecklists(mdText, audited, statusByN, errors, label, options = {}) {
+  const strict = options.strict !== false
+  const { lines, entries, malformed } = parseCheckboxDocument(mdText)
+  const expectedBatchIds = new Set()
+  for (const b of BATCH_DEFS) {
+    for (const dim of CHECKLIST_DIMS) expectedBatchIds.add(`${b.id}:${dim}`)
+  }
+  const unitGroups = collectUnitGroups(audited)
+  const expectedUnitMap = new Map(unitGroups.map((g) => [g.itemId, g]))
+  const expectedIds = new Set([...expectedBatchIds, ...expectedUnitMap.keys()])
+  if (strict && expectedIds.size !== BATCH_DEFS.length * CHECKLIST_DIMS.length + unitGroups.length) {
+    errors.push(`${label}：生成器内部 item ID 发生冲突`)
+  }
+
+  if (strict) {
+    for (const m of malformed) {
+      errors.push(`${label}：第 ${m.lineIndex + 1} 行 checkbox 格式非法（必须严格为 \`\`- [ ] \`itemId\` 说明\`\` 或 \`\`- [x] \`itemId\` 说明\`\`，只能手改方括号内空格与 x）：${m.line.slice(0, 80)}`)
+    }
+  }
+
+  const byId = new Map()
+  for (const e of entries) {
+    if (!byId.has(e.id)) byId.set(e.id, [])
+    byId.get(e.id).push(e)
+    if (strict && !ITEM_ID_RE.test(e.id)) {
+      errors.push(`${label}：非法 item ID 格式「${e.id}」（第 ${e.lineIndex + 1} 行）`)
+    } else if (strict && !expectedIds.has(e.id)) {
+      errors.push(`${label}：未知 item ID「${e.id}」（第 ${e.lineIndex + 1} 行）`)
+    }
+  }
+  for (const [id, list] of byId) {
+    if (list.length > 1) {
+      errors.push(`${label}：checkbox item ID 重复「${id}」（行号 ${list.map((e) => e.lineIndex + 1).join(', ')}）`)
+    }
+  }
+  if (strict) {
+    for (const id of expectedIds) {
+      if (!byId.has(id)) errors.push(`${label}：缺少 checklist 项「${id}」`)
+    }
+  }
+
+  // 批次 checklist 区块与归属校验（严格模式）
+  const bStart = strict ? findSingleMarkerLine(lines, BATCH_CHECKLISTS_START, label, errors) : -1
+  const bEnd = strict ? findSingleMarkerLine(lines, BATCH_CHECKLISTS_END, label, errors) : -1
+  if (bStart >= 0 && bEnd > bStart) {
+    const sub = lines.slice(bStart + 1, bEnd)
+    const markers = []
+    sub.forEach((line, i) => {
+      const m = line.trim().match(/^<!-- batch-checklist:([A-Za-z0-9-]+):(start|end) -->$/)
+      if (m) markers.push({ batchId: m[1], kind: m[2], lineIndex: bStart + 1 + i })
+    })
+    const expectedBatchOrder = BATCH_DEFS.map((b) => b.id)
+    const pairedBatchIds = []
+    let pairingOk = true
+    for (let i = 0; i < markers.length; i += 2) {
+      const s = markers[i]
+      const e = markers[i + 1]
+      if (!s || !e || s.kind !== 'start' || e.kind !== 'end' || s.batchId !== e.batchId) pairingOk = false
+      else pairedBatchIds.push(s.batchId)
+    }
+    if (!pairingOk || JSON.stringify(pairedBatchIds) !== JSON.stringify(expectedBatchOrder)) {
+      errors.push(`${label}：批次 checklist 边界标记不配对或批次集合/顺序与 BATCH_DEFS（${EXPECTED_BATCH_COUNT} 批）不一致（实际配对：${pairedBatchIds.join(', ') || '无'}）`)
+    } else {
+      for (let i = 0; i < pairedBatchIds.length; i++) {
+        const batchId = pairedBatchIds[i]
+        const from = markers[i * 2].lineIndex
+        const to = markers[i * 2 + 1].lineIndex
+        const idsInBlock = entries.filter((e) => e.lineIndex > from && e.lineIndex < to).map((e) => e.id)
+        const expectedIdsInBlock = CHECKLIST_DIMS.map((d) => `${batchId}:${d}`)
+        if (JSON.stringify(idsInBlock) !== JSON.stringify(expectedIdsInBlock)) {
+          errors.push(`${label}：批次 ${batchId} checklist 须按序恰好包含 ${expectedIdsInBlock.join(', ')}，实际为 ${idsInBlock.join(', ') || '空'}`)
+        }
+      }
+    }
+  }
+
+  // 最终单元验收区：所有 155 CCP 恰好一次、canonical 单元一行一勾不拆不合（严格模式）
+  const uStart = strict ? findSingleMarkerLine(lines, UNIT_CHECKLISTS_START, label, errors) : -1
+  const uEnd = strict ? findSingleMarkerLine(lines, UNIT_CHECKLISTS_END, label, errors) : -1
+  if (uStart >= 0 && uEnd > uStart) {
+    const regionText = lines.slice(uStart + 1, uEnd).join('\n')
+    const allCcp = regionText.match(CCP_RE) || []
+    const ccpCounts = new Map()
+    for (const c of allCcp) ccpCounts.set(c, (ccpCounts.get(c) || 0) + 1)
+    if (allCcp.length !== 155) {
+      errors.push(`${label}：最终单元验收区 CCP 编号出现总次数应为 155（不含额外引用），实际 ${allCcp.length}`)
+    }
+    const ccpProblems = []
+    for (let n = 1; n <= 155; n++) {
+      const id = ccpId(n)
+      const c = ccpCounts.get(id) || 0
+      if (c !== 1) ccpProblems.push(`${id}×${c}`)
+    }
+    if (ccpProblems.length) {
+      errors.push(`${label}：最终单元验收区 CCP ID 覆盖异常（每个须恰好 1 次）：${ccpProblems.join(', ')}`)
+    }
+
+    const unitEntriesInRegion = entries.filter((e) => e.lineIndex > uStart && e.lineIndex < uEnd)
+    if (unitEntriesInRegion.length !== unitGroups.length) {
+      errors.push(`${label}：最终单元验收勾选行数应为 ${unitGroups.length}（每个 canonical 单元一行），实际 ${unitEntriesInRegion.length}`)
+    }
+    for (const e of unitEntriesInRegion) {
+      const g = expectedUnitMap.get(e.id)
+      if (!g) continue
+      const actualCcp = e.line.match(CCP_RE) || []
+      if (JSON.stringify(actualCcp) !== JSON.stringify(g.ccpIds)) {
+        errors.push(`${label}：最终验收项 ${e.id} 的 CCP 覆盖为 [${actualCcp.join(', ')}]，应为 [${g.ccpIds.join(', ')}]（canonical 单元不可拆分或跨单元合并）`)
+      }
+    }
+  }
+
+  // 状态列与最终单元验收勾选一致性（部分批次维度勾选不受此限）
+  for (const g of unitGroups) {
+    const entry = byId.get(g.itemId)?.[0]
+    if (!entry) continue
+    const states = g.rows.map((r) => statusByN.get(r.n))
+    if (states.some((s) => !STATUS_VALUES.has(s))) continue
+    const allDone = states.every((s) => s === '已完成')
+    if (allDone && !entry.checked) {
+      errors.push(`${label}：单元「${g.unitKey}」（${g.ccpIds.join(', ')}）状态为「已完成」但最终验收未勾选（须同一笔编辑同步勾选后再生成）`)
+    }
+    if (!allDone && entry.checked) {
+      errors.push(`${label}：单元「${g.unitKey}」（${g.ccpIds.join(', ')}）已勾选最终验收，但状态为「${[...new Set(states)].join('/')}」而非「已完成」（须同一笔编辑同步状态后再生成）`)
+    }
+  }
+}
+
 function mdCell(s) {
   return String(s).replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>')
 }
@@ -1237,7 +1593,7 @@ function buildFamilyAndNotes(audited) {
   return unitGroups
 }
 
-function validatePlanIntegrity(audited, meta, existingPlanText) {
+function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
   const errors = []
   const ok = (cond, msg) => {
     if (!cond) errors.push(msg)
@@ -1343,13 +1699,14 @@ function validatePlanIntegrity(audited, meta, existingPlanText) {
   ok(PLATFORM_BATCH_IDS.every((id, i) => BATCH_DEFS[i]?.id === id && BATCH_DEFS[i]?.kind === 'platform'),
     `前 ${PLATFORM_BATCH_IDS.length} 个批次必须依次为平台批次 ${PLATFORM_BATCH_IDS.join('/')}`)
   ok(idxOfBatch('G0') < idxOfBatch('G1') && idxOfBatch('G1') < idxOfBatch('G2') &&
-     idxOfBatch('G2') < idxOfBatch('G3'), '平台前置链必须为 G0(审计/协议/locale/冲突) → G1(通用属性 number) → G2(通用样式构建) → G3(通用运行时 i18n 与漂移守卫)')
+     idxOfBatch('G2') < idxOfBatch('G3') && idxOfBatch('G3') < idxOfBatch('G3D'),
+    '平台前置链必须为 G0(审计/协议/locale/冲突) → G1(通用属性 number) → G2(通用样式构建) → G3(通用运行时 i18n 与漂移守卫) → G3D(设计器一致性/i18n)')
   for (const pilotId of PILOT_BATCH_IDS) {
-    ok(idxOfBatch(pilotId) > idxOfBatch('G3'), `组件试点 ${pilotId} 必须在全部平台阶段 G0–G3 之后`)
+    ok(idxOfBatch(pilotId) > idxOfBatch('G3D'), `组件试点 ${pilotId} 必须在平台 G0–G3 与 G3D 之后`)
     ok(idxOfBatch(pilotId) < idxOfBatch('G4'), `组件试点 ${pilotId} 必须在共享契约 G4 之前`)
   }
   ok(idxOfBatch('P-ACT') < idxOfBatch('P-DIV') && idxOfBatch('P-DIV') < idxOfBatch('P-IT') &&
-     idxOfBatch('P-IT') < idxOfBatch('G4'), '试点与共享链必须为平台 G0–G3 → P-ACT(Button) → P-DIV(Divider) → P-IT(InputText) → G4(共享 FormItem/Options/Control)')
+     idxOfBatch('P-IT') < idxOfBatch('G4'), '试点与共享链必须为平台 G0–G3 + G3D → P-ACT(Button) → P-DIV(Divider) → P-IT(InputText) → G4(共享 FormItem/Options/Control)')
   ok(byN.get(16) && assigned.get(16) === 'P-ACT' && assigned.get(18) === 'P-ACT' && byN.get(4) && assigned.get(4) === 'P-DIV',
     'Button/Action（#16/#18）必须在 P-ACT，Divider（#4）必须在 P-DIV')
 
@@ -1360,7 +1717,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText) {
   }
   for (const b of BATCH_DEFS) {
     if (b.kind !== 'platform') {
-      ok(idxOfBatch(b.id) > idxOfBatch('G3'), `非平台批次 ${b.id} 必须在全部平台批次 G0–G3 之后`)
+      ok(idxOfBatch(b.id) > idxOfBatch('G3D'), `非平台批次 ${b.id} 必须在全部平台批次 G0–G3 与 G3D 之后`)
     }
     if (b.kind === 'normal' || b.kind === 'heavy') {
       ok(idxOfBatch(b.id) > idxOfBatch('G4'), `推广批次 ${b.id} 必须在平台 G0–G3、试点（P-ACT/P-IT）与 G4 共享契约之后`)
@@ -1409,6 +1766,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText) {
         ok(false, `同一规范共享单元「${uk}」的各行状态必须一致，当前为 ${[...m.entries()].map(([st, ns]) => `${st}:#${ns.join(',#')}`).join(' / ')}`)
       }
     }
+    validateChecklists(existingPlanText, audited, statuses, errors, '磁盘计划', { strict: !!options.strictChecklist })
   }
 
   return errors
@@ -1462,6 +1820,7 @@ function renderPlan(audited, meta, options = {}) {
 
   const unitGroups = buildFamilyAndNotes(audited)
   const execOrder = computeExecutionOrder(audited)
+  const checklistSections = renderChecklists(audited, existingText)
   const batchById = new Map(BATCH_DEFS.map((b) => [b.id, b]))
   const batchIdx = new Map(BATCH_DEFS.map((b, i) => [b.id, i]))
   const unitGroupSize = new Map()
@@ -1512,10 +1871,11 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已全部验收，下一刀 P-ACT）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
-    `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 全部验收通过后，才允许启动 P-ACT / P-DIV / P-IT 等任何组件试点；试点与 G4 共享契约验收后再进入批量推广。`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT 保持进行中）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
-    `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列**；修改批次配置后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check]\`）。重生成会自动保留执行表「状态」列已回写值与 §7.3 批次验收记录块。`,
+    `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
+    '- **验收勾选速查（§7.4）**：直接手改 §7.4 的 `- [ ]` ↔ `- [x]`（保持 ``- [x] `itemId` 说明`` 格式与 item ID 不变）。批次 Checklist 允许部分维度先勾且状态保持 `进行中`；最终单元验收勾选与 §6 状态列强绑定——**收口时同一笔编辑把该单元所有行状态改为 `已完成` 并勾对应 `unit:*` 行，回退时同一笔取消勾选并改回 `进行中`**，然后再依次跑 `pnpm contract:plan`（按批次 ID + item ID / 单元 ID 对齐保留，不靠行号或标题）和 `pnpm contract:plan:check`。',
     `- 关联真源：[组件契约单一真源主规格](../specs/2026-12-25-vamis-component-contract-single-source.md)（下称「主规格」，其 CC-07 已链接本计划作为全量执行清单）、[组件 P0 TODO 实现复杂度评估表](../specs/2026-10-20-vamis-component-todo.md)（下称「TODO 主表」）、[155 篇设计文档索引](../../design/component/README.md)。`,
     '',
     '## 1. 审计口径与图例',
@@ -1525,7 +1885,7 @@ function renderPlan(audited, meta, options = {}) {
     '| 数据源 | 提取方法 | 角色与边界 |',
     '|---|---|---|',
     '| TODO「实现复杂度评估」表 | 纯 Node 解析表头与 155 个数据行（按表头名定位列，不手抄） | **唯一主清单**：155 项、编号 #1–#155、分类、组件名、type、侧栏档位、等级、Amis LOC、Vamis LOC、依赖数、集成面、设计文档链接。绝不用 163 个注册 type 或 type+alias 总数替代；#16 `action` 与 #18 `button` 两行均保留。 |',
-    `| \`@maxid-open/vamis/contracts\` 的 \`getComponentContract\` | Vite SSR \`ssrLoadModule\` 执行真实查询（纯入口无副作用） | **真实组件契约**：本基线仅 \`action\`（规范契约 \`action\`，含 \`block/label/level/size\` 4 属性与 \`click/mouseenter/mouseleave\` 3 事件，\`styles\` 当前为 ${contractFoundRows[0]?.contractStyleCount ?? 0}（G2 仅 className 最小 pilot））与别名 \`button\` 返回 \`found\`。其余行标 \`契P— / 契S—\`，表示**契约尚未接管**，不代表组件没有这些能力。 |`,
+    `| \`@maxid-open/vamis/contracts\` 的 \`getComponentContract\` | Vite SSR \`ssrLoadModule\` 执行真实查询（纯入口无副作用） | **真实组件契约**：本基线仅 \`action\`（规范契约 \`action\`，实时审计属性数 ${contractFoundRows[0]?.contractPropCount ?? 0}（CC-04b 基础属性与 P-ACT 复杂属性，详见 §6 契P 列）、\`click/mouseenter/mouseleave\` 3 事件，\`styles\` 当前为 ${contractFoundRows[0]?.contractStyleCount ?? 0}（G2 仅 className 最小 pilot））与别名 \`button\` 返回 \`found\`。其余行标 \`契P— / 契S—\`，表示**契约尚未接管**，不代表组件没有这些能力。 |`,
     `| \`packages/vamis-editor/src/event-actions.ts\` | Vite SSR 加载后逐 token 调用真实 \`resolveEditorEvents({ type, includeGeneric: true/false })\` | **编辑器事件来源**：区分 \`contract\` / \`legacy\` / \`generic\` / \`none\`（同时记录关闭通用回退后的严格来源）。\`generic\` 只是通用 click/mouseenter/mouseleave 兜底，**绝不算组件事件已迁移**。 |`,
     '| `packages/vamis-editor/src/panel-metadata.ts` | Vite SSR 加载（`.vue` 以空组件桩替代，只执行纯面板 Schema 构建器，不渲染 DOM），调用真实 `hasDedicatedPanel` / `buildPanelBody` | **editor 面板摸底**：专用面板有无 + 属性字段 `name` 去重数 + 外观组/字段数。无专用 builder 的行一律记 `待核`（可能由 `builtins.ts` 插件 `panelBody` 或动态 fallback 提供），不伪造精确字段数。 |',
     `| \`packages/vamis-core/src/schema-type-catalogs.ts\` \`TYPE_CATALOGS\`（本基线 ${meta.catalogKeyCount} 个键） | Vite SSR \`ssrLoadModule\` 读取（与数据 URL 转译等价的纯模块读取，支持精确键与大小写一致键匹配，不猜测同义词映射） | **运行时自述种子**：统计 \`properties\` / \`events\` / \`actions\` 键数。种子是文档/补全提示，**种子计数不是组件完整能力上限；种子缺失（\`种无\`）不等于运行时没有该字段或事件**。 |`,
@@ -1538,7 +1898,7 @@ function renderPlan(audited, meta, options = {}) {
     '',
     '| 列 | 格式 | 含义 |',
     '|---|---|---|',
-    '| `P`（属性） | `契P<契约属性> · 种P<种子属性> · 面P<面板字段>(<专/非专>)` | `契P—` = 组件契约未接管属性；`契P4(block/label/level/size)` = 仅 Action 规范契约已声明的 4 个属性。`种P无` = `TYPE_CATALOGS` 无该键；`种P<number>` 为种子属性键数（`*` 多 type 并集，`缺` 行内部分 token 无种子）。`面P` 为有专用面板时的字段去重数（`*` 多 token 并集），无专用面板为 `面P待核(非专)`。 |',
+    '| `P`（属性） | `契P<契约属性> · 种P<种子属性> · 面P<面板字段>(<专/非专>)` | `契P—` = 组件契约未接管属性；`契P4(block/label/level/size)` 为格式图例示例（Action 实时契约属性数以实时审计 `契P<n>` 与 §2.2 数值为准）。`种P无` = `TYPE_CATALOGS` 无该键；`种P<number>` 为种子属性键数（`*` 多 type 并集，`缺` 行内部分 token 无种子）。`面P` 为有专用面板时的字段去重数（`*` 多 token 并集），无专用面板为 `面P待核(非专)`。 |',
     '| `E`（事件） | `<来源> <事件数> · 种E<数/无> · 种A<数/无>` | 来源为 \`contract\`（契约已接管，Button 附事件名）/ \`legacy\`（`input-text`/`form`/`crud`/`page` 等 editor 手写专属中文清单）/ \`generic\`（仅通用三事件兜底，未迁移）/ \`none\`（无事件；`includeGeneric: true` 下本表不会落入）。`种E`/`种A` 为自述种子事件/动作键数。 |',
     '| `S`（契约与运行时样式） | `契S<数或—> · 运行挂k<keys>[·w]` 或 `契S<数或—> · 运行未发现/待核` | `契S` 为契约 `styles` 区域数（`契S—` 表示契约未接管，`契S0` 表示契约已接管但尚未声明样式区域，`契S<n>` 为实时声明数；当前 Action 契约仅含 `className` 最小 pilot 1 个区域）。`k` = 该组件映射渲染文件中传给 `useCustomStyle` 的 `classNames` 与 `*CUSTOM_STYLE_CLASSES` 常量的 `key` 并集去重数（`k待核` 表示含无法静态解析的外部表达式，未编造数字）。`w` = 存在未禁用 `wrapperCustomStyle` 的 `useCustomStyle` 调用通道。 |',
     '| `编辑器外观` | `面S<G>组/<F>字段` 或 `面S待核(非专)` | editor 外观页的 `collapse` 分组数（含嵌套）与去重字段 `name` 控件数（`theme-font-control` 等复合控件按 1 个面板控件计）。**属于编辑器现状，与运行时样式契约、运行时真实挂载分开解读**。 |',
@@ -1567,7 +1927,7 @@ function renderPlan(audited, meta, options = {}) {
     '| 维度 | 基线统计 | 明细与解读 |',
     '|---|---|---|',
     `| 组件契约已接管 | **${contractFoundRows.length} / ${audited.length}** 行（${contractFoundRows.map((r) => `#${r.n} ${r.type}→canonical ${r.contractCanonical}`).join('；')}） | 仅 Action.meta.ts 一个真实契约文件；` +
-      `契约 properties = ${contractFoundRows[0]?.contractPropCount ?? 0}（block/label/level/size），events = 3（click/mouseenter/mouseleave），styles = ${contractFoundRows[0]?.contractStyleCount ?? 0}，专有 actions 未声明。其余 ${audited.length - contractFoundRows.length} 行全部 ` +
+      `契约 properties = ${contractFoundRows[0]?.contractPropCount ?? 0}（实时契约属性数），events = 3（click/mouseenter/mouseleave），styles = ${contractFoundRows[0]?.contractStyleCount ?? 0}，专有 actions 未声明。其余 ${audited.length - contractFoundRows.length} 行全部 ` +
       `未接管属性/样式契约。 |`,
     `| 自述种子覆盖 | 有种子行 **${audited.length - seedMissingRows.length}**，完全无种子行 **${seedMissingRows.length}** | 完全无种子的行：${listRowLabels(seedMissingRows)}。其中 \`button\`（种子在 action 键下）、\`input-password\`/\`input-datetime\`/\`input-time\`（alias 在规范 type 键下）属别名无独立种子键，\`html\`/\`amis\` 同理；仍须按运行时核对，不能当无能力。 |`,
     `| editor 专用面板（PANEL_BUILDERS） | 静态 builder **${meta.buildersStaticCount}** 个 + 别名映射 **${meta.aliasesStaticCount}** 个 = \`dedicatedPanelTypes()\` **${meta.dedicatedPanelTypesCount}** 个 | 155 行中任一/全部 token 命中专用 builder 的行 **${dedicatedRows.length}** 行（完全专用 **${fullDedicatedRows.length}** 行，部分专用 **${partialDedicatedRows.length}** 行${partialDedicatedRows.length ? '：' + listRowLabels(partialDedicatedRows) : ''}），无专用 builder **${audited.length - dedicatedRows.length}** 行（字段数全部标 \`待核\`）。 |`,
@@ -1596,9 +1956,9 @@ function renderPlan(audited, meta, options = {}) {
     '**C. 单行含多个 type 的特殊行：**',
     '- `#3 collapse/collapse-group`：对应 `Collapse.vue` 与 `CollapseGroup.vue` 两个文件；`#111 date/datetime/time/month`：四个 type 均映射 `rest/StaticValue.vue`（且 `date`/`datetime`/`time`/`month` 各为独立 canonical）。一行保留在 155 表内，内部按各 token 核字段与事件差异。',
     '',
-    `## 3. 平台前置与共享能力规范（G0–G3 平台、P-ACT/P-DIV/P-IT 试点与 G4 共享契约）`,
+    `## 3. 平台前置、设计器一致性与共享能力规范（G0–G3 平台、G3D 设计器一致性、P-ACT/P-DIV/P-IT 试点与 G4 共享契约）`,
     '',
-    `> **${PRIORITY_RULE}** 平台 G0、G1、G2、G3 四批均已验收通过，下一刀为组件试点 P-ACT（#16/#18 保持进行中直至八项 DoD 全过）；平台批不占用 155 组件行。`,
+    `> **${PRIORITY_RULE}** 平台 G0、G1、G2、G3 四批均已验收通过；G3D（Designer consistency / i18n）平台批验收后才继续推进组件试点与推广（当前工作区 P-ACT #16/#18 保持 \`进行中\` 直至八项 DoD 全过，不因计划重生成改变状态）。平台批不占用 155 组件行。`,
     '',
     '### 3.1 G0：审计/协议/locale/冲突校验基座（0 组件行）',
     '',
@@ -1638,14 +1998,22 @@ function renderPlan(audited, meta, options = {}) {
     '### 3.4 G3：通用运行时 i18n 与漂移守卫（0 组件行）',
     '',
     '- **状态**：**已完成（平台机制与 Action 兜底验证；完整 Button 仍归 P-ACT）**。',
-    '- **通用运行时语言资源机制**：`packages/vamis/src/component-runtime-locale.ts` 提供 `registerComponentRuntimeLocales(pack)` 与 `translateComponentRuntime(env, key, options)`，组件显式传同目录语言包，按资源包对象身份 + 规范化 locale（core `normalizeLocale`）去重调用 `extendLocale(locale, messages, false)`；宿主预置键不被覆盖、宿主后续 `extendLocale`（默认 cover=true）可覆盖且再次挂载不复活已删覆盖，`env.translate` 显式优先，支持 `data` `{{}}` 插值与缺失 key 回退（`env.translate` 未命中再经 `makeTranslator(env.locale)` 回退，随后 `fallbackKey`/`fallback`，最终回退 key）。不依赖 editor/`event-locale.ts`、不 import SFC/`register.ts`，`contracts` 纯入口不注册任何语言、不引入 helper，无全量语言包副作用注册。',
+    '- **通用运行时语言资源机制**：`packages/vamis/src/component-runtime-locale.ts` 提供 `registerComponentRuntimeLocales(pack)`（委托 core 统一 `registerLocalePack`，按资源包对象身份 + 规范化 locale `normalizeLocale` 去重并调用 `extendLocale(locale, messages, false)`；G3D-a 起 editor `registerComponentContractLocales` 与新 `registerEditorLocales` 同样委托该 core API）与 `translateComponentRuntime(env, key, options)`；宿主预置键不被覆盖、宿主后续 `extendLocale`（默认 cover=true）可覆盖且再次挂载不复活已删覆盖，`env.translate` 显式优先，支持 `data` `{{}}` 插值与缺失 key 回退（`env.translate` 未命中再经 `makeTranslator(env.locale)` 回退，随后 `fallbackKey`/`fallback`，最终回退 key）。不依赖 editor/`event-locale.ts`、不 import SFC/`register.ts`，`contracts` 纯入口不注册任何语言、不引入 helper，无全量语言包副作用注册。',
     '- **Action 平台验证载体**：`Action.vue` setup 显式调用 `registerComponentRuntimeLocales(ACTION_EVENT_LOCALES)`；两处 catch 的非 `Error` 兜底统一为稳定 key `Action.runtime.failed`（zh-CN「操作失败」、en-US「Operation failed」，均在 `Action.locale.ts`），`Error.message` 原样保留、用户 `confirmText` 不覆盖。独立 Vue `VamisRoot`、SDK `vamis.embed`（初始 en、`updateProps` zh↔en、双实例隔离）、lazy 按需分块（加载 Action 前 key 未注册、加载后自动翻译、无需 editor）与 `VamisEditor` 同实例 zh→en→zh 均已用真实点击与真实 `env.notify` 验证；历史已入队 toast 不做 retroactive 改写声明，仅断言新触发通知跟随语言。未迁 `iconClassName`、P-ACT 复杂属性或 Button 其他运行时文案。',
     '- **漂移守卫**：`scripts/component-contract-drift.mjs` 纯评估器接入 `scripts/component-contract-plan.mjs` 与 `--check`，对真实漂移 `exit 1`；漏 en key、重复面板 auto 字段、失效/重复 `contract-style` 引用、契约 style 指向运行时扫描不到的挂载、事件回退 legacy/generic 均经夹具测试证明失败。覆盖与不能覆盖范围见 §5.3。',
     '- **验收结果**：editor 全量 **476/476**（原 **465** 全保留，新增 11 条）通过，SDK 全量 **1037/1037**（含本刀新增 12 条通用 helper/宿主/embed/lazy 测试）通过，`pnpm typecheck` **0**，`pnpm contract:plan:check` 通过（found canonical 1、内建专用面板类型 2、属性/样式/事件 4/1/3、运行时挂载待核 0）。`pnpm sdk:build` 后真实 Chromium 加载 `dist/sdk.js` 实测：宿主预置 `Browser host preset` 保留、A/B 双实例分别稳定 `操作失败`/`Operation failed`、`updateProps` zh↔en 跟随、`Error` 原样为 `dist-exact-message`、pageerror 0；浏览器脚本经 stdin 执行、本地静态服务与临时目录测试产物均已清理/不入库。最终根 `pnpm test` **3082/3082** 通过。',
     '',
-    '### 3.5 P-ACT / P-DIV / P-IT：平台之后的三组组件试点（G0–G3 全验收后才允许启动）',
+    '### 3.5 G3D：设计器一致性 / i18n（Designer consistency / i18n，0 组件行）',
     '',
-    '- **P-ACT（#16 `action` + #18 `button`，同一 canonical `action` 单元，2 行 1 单元，当前状态 `进行中`）**：平台完成之后收口 Button 组件自身范围：',
+    '- **目标**：core 运行时、组件契约与 `vamis-editor` 外壳 / 共享控件 / 嵌套 `SchemaRenderer` 遵循同一 i18n 标准：稳定 key、core `registerLocalePack` / `makeTranslator` 注册与回退、宿主 `translate` 与预置/后续 `registerLocale`/`extendLocale` 覆盖优先、实例 `locale` 响应式、展示副本与业务 Schema / 稳定 ID 分离；禁止新增私有翻译器、初始化中文 `env` 覆盖宿主环境、硬编码新界面文案。',
+    '- **G3D-a（基座 + 主壳公共页签，本刀子切片）**：core `registerLocalePack` 统一去重注册，`registerComponentRuntimeLocales` 与 `registerComponentContractLocales` 委托同一实现；editor `registerEditorLocales`（`Editor.*` 词包走同一 core API）、唯一 computed `editorTranslate` 与 `useEditorTranslate`（`EditorEventTranslateKey` 保留兼容 alias），`editorPanelEnv.translate`/`locale` 响应式同步；`SchemaControls`（及小范围同类 `MobileDeviceToolbar`/`EventSchemaForm`）不再无条件 provide 初始化中文 env；主壳左面板标题（组件/视图结构/源码/全局变量）、右侧普通 `properties/appearance/events` 与 CRUD `general/api/other` 页签显示、预览/编辑及公共组展示副本翻译。G3D-a 只是 G3D 的一个子切片，不预勾 G3D 批次 Checklist 或宣称 G3D 完成。',
+    '- **G3D-b（公共控件收口）**：共享弹窗（含 `ContextDataDialog`/`EditorScaffoldDialog`/动作弹窗等确认取消与标题）、通知、主题/样式构建器公共控件（ThemeColor/BoxModel/Shadow/Font 等）、事件/动作公共控件与 `dataSchema` 变量提示、API 配置、remark 提示开关等公共控件文案，以及 `EditorPaletteItem` 预览 env、`MiniEditor` 等公共入口；组件专有 legacy 面板字段不在 G3D 一把全翻，仍归各 CCP 批迁移。',
+    '- **G3D-c（守卫与全工作区验收）**：设计器硬编码中文/私有 translator/默认 env 覆盖存量守卫（上限只减不增）与并排双实例不同 locale 全工作区验收（外壳+公共控件+已迁契约组件面板+画布），确保状态/Schema/undo/未提交输入保真。',
+    '- **Checklist 与状态**：§7.4.1 `G3D:*` 8 项在本计划新增时全部默认 `[ ]`（不预勾），§7.3 G3D 行在 a/b/c 三阶段全部验收前保持 `待填`；P-ACT 行状态与已勾项由重生成原样保留。',
+    '',
+    '### 3.6 P-ACT / P-DIV / P-IT：平台之后的三组组件试点（G0–G3 与 G3D 验收后才允许启动/继续）',
+    '',
+    '- **P-ACT（#16 `action` + #18 `button`，同一 canonical `action` 单元，2 行 1 单元，当前状态 `进行中`）**：G0–G3 与 G3D 验收之后继续收口 Button 组件自身范围：',
     '  1. **CC-04b 复杂属性收尾（原误列平台必需项，现归入 P-ACT）**：迁移 tooltip、badge、二次确认（confirmText/位置/类型）等剩余复杂属性；复用 G1 通用适配，需专用布局的用 `contract-property` 引用并删手写重复清单。',
     '  2. **运行时 i18n 与样式全量收口**：G3 通用运行时 i18n 机制与 `Action.runtime.failed` 兜底已在 VamisRoot/SDK/lazy/双实例/VamisEditor 验证；P-ACT 核对 Button 是否还有其余内置运行时文案需接入并回归 G3 机制，完成 CC-05 全量 `styles`（`iconClassName` 与完整 `styles`、default/hover/active 等真实状态与 selectors，保持 `themeCss`/`wrapperCustomStyle` 形状）。G2/G3 平台验证不等于 Button 收口。',
     '  - **验收**：Button 单元八项 DoD（§5.1）全部通过；此前 #16/#18 始终保持 `进行中`。',
@@ -1656,14 +2024,14 @@ function renderPlan(audited, meta, options = {}) {
     '  - 沉淀 FormItem 共享需求（label/description/remark/required/validations/labelWidth/horizontal/size/disabled 等）作为 G4 输入；广泛表单项推广一律等 G4。',
     '- **组件推广放行闸门**：P-IT 验证完成后才执行 **G4 共享 FormItem/Options/Control 契约**；G4 全绿并回归 InputText 后，才允许启动 `B-*` 批量推广。',
     '',
-    '### 3.6 G4：共享 FormItem / Options / Control 契约（#29 formitem、#31 options、#30 control）',
+    '### 3.7 G4：共享 FormItem / Options / Control 契约（#29 formitem、#31 options、#30 control）',
     '',
     '- **`formitem`（#29）**：声明 FormItem 外壳共享属性片段/契约工厂（`name/label/placeholder/description/labelRemark/remark/required/disabled/readonly/visibleOn/disabledOn/validateApi/validateOnChange/size/horizontal/labelWidth/labelAlign` 等，以运行时 `FormItem.vue`/`formContext.ts` 与 Amis FormItem 逐项核对后定稿）；表单项控件的规范契约通过共享片段组装自身 `properties`（每个组件契约仍是完整自包含的 `properties` 数组或经确定性纯函数展开），面板合并公共组按稳定 `__editorId` 去重。`static` 与 `validations` 复杂对象走 `custom`/`readonly`。',
     '- **`options`（#31）**：抽取 Options 共享属性片段（`options`/`source`/`labelField`/`valueField`/`multiple`/`joinValues`/`extractValue`/`delimiter`/`searchable`/`searchApi`/`filterOption`/`clearable` 等，以 `optionsControl.ts`/`options.ts` 与各控件差异核实），形成可被 Select/Checkboxes/Picker/Tree/Transfer 契约复用的纯函数，不建全局可变共享数组引用。',
     '- **`control`（#30）**：表单项包裹控件契约，复用 FormItem 片段并核专属包裹字段。',
     '- **验收**：共享片段在 InputText（P-IT 回归）+ 至少 2 个差异较大的选择器/输入组件夹具上验证无字段重复、无交叉污染；`object`/`array` Options 配置走已验证 `custom` 或只读边界；通过后才放行 `B-*` 批次。',
     '',
-    '### 3.7 跨阶段共享平台技术规则（所有批次必须遵守）',
+    '### 3.8 跨阶段共享平台技术规则（所有批次必须遵守）',
     '',
     '- **契约文件与出口**：规范组件同目录建 `<Name>.meta.ts`（纯数据、无注册副作用、不 import `.vue`/editor）与 `<Name>.locale.ts`（zh-CN/en-US 与纯本地化函数）；`contracts.ts` 的 `DEFAULT_ENTRIES` 只收录规范契约（如 `contract.type = \'action\'` 收录一次，`button` 由 alias 索引命中，不再单独加 `button` 条目）。同一 canonical 的 3 个日期行或 2 个 KV/Office 场景不得产生两份同名 `type` 契约条目。',
     '- **纯入口与包边界**：`contracts` 子路径不得拉入 SFC、`register.ts` 或 editor；组件运行时语言包只随对应组件懒加载注册，不进全量 contracts 首屏索引；不引入新的 i18n 库或第二套 locale 状态。改 exports/构建入口后必须跑 `pnpm build` 与 `pnpm preview:size`。',
@@ -1679,7 +2047,8 @@ function renderPlan(audited, meta, options = {}) {
     'G0 平台：审计/协议/locale/冲突校验',
     '  → G1 平台：通用属性适配与解析（boolean/string/enum/readonly + number）',
     '  → G2 平台：通用样式解析/构建（Action 最小 styles pilot 仅证平台，不收口 Button）',
-    '  → G3 平台：通用运行时 i18n 与漂移守卫（以上四批全过才放行组件试点）',
+    '  → G3 平台：通用运行时 i18n 与漂移守卫',
+    '  → G3D 平台：设计器一致性 / i18n（G3D-a 基座+主壳页签 → G3D-b 公共控件 → G3D-c 存量守卫与双实例全工作区验收；全部验收后才继续组件批）',
     '  → P-ACT 组件试点：Button/Action 同一单元收口（CC-04b 复杂属性 + i18n/样式收口，2 行，保持进行中直至 DoD 全过）',
     '  → P-DIV 组件试点：轻/中 Divider',
     '  → P-IT 组件试点：InputText XL（含 alias input-password 同单元；CC-06 input-text）',
@@ -1696,15 +2065,15 @@ function renderPlan(audited, meta, options = {}) {
     '',
     '**相对家族默认顺序的显式调整及理由（均可由 `--check` 验证）：**',
     '',
-    '0. **用户确定的优先级调序：平台 G0–G3 先于一切组件试点，Button 剩余复杂属性移出平台必需项**：按用户最新指令，先完成 G0（审计/协议/locale/冲突校验）、G1（number 通用属性适配）、G2（通用样式构建，Action 仅最小 styles pilot）、G3（通用运行时 i18n 与漂移守卫）四个 0 组件行平台批，再进入 P-ACT（action/button 同一单元，保持 `进行中`）、P-DIV、P-IT；`P-IT` 之后才进入共享 FormItem/Options/Control（改名 G4，避免与平台 G3 重号）。`--check` 断言批次总数 35、平台批为前四批且 `rows` 为空、所有非平台批均在 G3 之后、推广批均在 G4 之后。',
+    '0. **用户确定的优先级调序：平台 G0–G3 与设计器一致性 G3D 先于一切组件批继续推进，Button 剩余复杂属性移出平台必需项**：先完成 G0（审计/协议/locale/冲突校验）、G1（number 通用属性适配）、G2（通用样式构建，Action 仅最小 styles pilot）、G3（通用运行时 i18n 与漂移守卫）四个 0 组件行平台批，并在 G3 与 P-ACT 之间插入 G3D（Designer consistency / i18n，0 组件行平台批，分 a/b/c 三阶段验收）；G3D 验收后再继续推进 P-ACT（action/button 同一单元，当前保持 `进行中`）、P-DIV、P-IT；`P-IT` 之后才进入共享 FormItem/Options/Control（G4，名称保持共享 FormItem/Options，避免与平台 G3 重号）。`--check` 断言批次总数 36、平台批为前五批（G0/G1/G2/G3/G3D）且 `rows` 为空、P-ACT 与所有后续非平台批均在 G3D 之后、推广批均在 G4 之后。',
     '1. **`input-password`（#67）并入 `P-IT` InputText XL 试点批**：按 TODO 分类它原可排后面，但 `RENDERER_DEFS` 将 `input-password` 定义为 `input-text` 的静态 alias，共享规范契约键 `input-text`。若拆到后续批次，一旦 `input-text` 契约入索引，`input-password` 会立刻经 alias 命中部分契约而出现属性/事件半迁移。故将两行作为同一实施单元在 `P-IT` 一次闭环（CC-06 第 1 步 `input-text` 也在此完成）。',
     '2. **`page`（#1）不放在早期「布局/功能」批，而与 `service`/`app` 组成 `B-PageSvc` 重型枢纽批放在 `form` 之后、`crud` 之前**：CC-06 硬约束要求事件契约顺序 `input-text → form → page → crud`，同时要求每组件按垂直切片干净收口、避免长期双真源。把页面/服务/应用三个数据域/容器枢纽作为 heavy 批（3 单元）排在 `B-FormCore`（CC-06 `form`）之后，既严格满足 `form < page`，也让 `page` 与 XL/L 枢纽同组，不拆开 `page` 的属性与事件两半。`page` 批次前置声明 `B-FormCore`，执行表顺序也严格位于 `form` 之后。',
     '3. **表格族 `B-TABLE` 排在 `page` 之后、`B-CRUD` 之前**：`crud` 强依赖表格列模型与分页/选择契约，`table/table2/table-view` 先行共享列契约可减少 CRUD 返工；CC-06 只约束到 `crud`（此时 `input-text < form < page < crud` 依然严格递增）。`Dialog/Drawer`（`B-Overlay`）作为反馈分类的重型弹层容器标 `heavy`（2 单元）放在「反馈/其他」阶段尾部，不受常规批 4–12 下限限制。',
     '',
     '### 4.2 批次总览表',
     '',
-    '- 估算口径（纯 AI 编码执行）：全计划所有批次（含 G0–G3 平台批）统一为 **「审计后待测 / 按批次记录实际 AI 分钟」**，不预填日历工期类数字；实测结果回写到 §7.3 的 `实际 AI 分钟` 列。',
-    '- `kind` 规则：`normal` = 常规推广批（每批 **4–12 个实施单元**，本计划全部满足）；`heavy` = 重型批（每批 **1–3 个实施单元**，重型单独或 2–3 个）；`platform`（G0–G3，均 0 组件行）、`pilot`（P-ACT 2 行 / P-DIV 1 行 / P-IT 2 行，各 1 实施单元）、`shared-contract`（G4）为平台、试点与共享契约特例（单元数见下表）。',
+    '- 估算口径（纯 AI 编码执行）：全计划所有批次（含 G0–G3 与 G3D 平台批）统一为 **「审计后待测 / 按批次记录实际 AI 分钟」**，不预填日历工期类数字；实测结果回写到 §7.3 的 `实际 AI 分钟` 列。',
+    '- `kind` 规则：`normal` = 常规推广批（每批 **4–12 个实施单元**，本计划全部满足）；`heavy` = 重型批（每批 **1–3 个实施单元**，重型单独或 2–3 个）；`platform`（G0–G3 与 G3D，均 0 组件行）、`pilot`（P-ACT 2 行 / P-DIV 1 行 / P-IT 2 行，各 1 实施单元）、`shared-contract`（G4）为平台、试点与共享契约特例（单元数见下表）。',
     '',
     '| 顺序 | 批次 ID | 阶段 | kind | 主题 | 行数 | 实施单元数 | 状态分布（未/进/完/阻） | 前置批次 | 建议 lanes |',
     '|---:|---|---|---|---|---:|---:|---|---|---|',
@@ -1732,7 +2101,7 @@ function renderPlan(audited, meta, options = {}) {
     '',
     '### 4.4 并行 lane 适用条件（2–4 条纯 AI 编码 lane）',
     '',
-    '- **默认 1–2 条 lane**：所有 G0–G3 平台基线阶段（平台批本身串行顺序验收），以及试点阶段与重型批中共享契约片段尚未抽出的阶段。重型的「单独 1 个」批（如 `B-CRUD`）在组件内按「属性组 → 样式 → 事件 → 清理」垂直切片串行，不为凑 lane 并行改同一契约文件。',
+    '- **默认 1–2 条 lane**：所有 G0–G3 与 G3D 平台基线阶段（平台批本身串行顺序验收），以及试点阶段与重型批中共享契约片段尚未抽出的阶段。重型的「单独 1 个」批（如 `B-CRUD`）在组件内按「属性组 → 样式 → 事件 → 清理」垂直切片串行，不为凑 lane 并行改同一契约文件。',
     '- **开 3 条 lane 的条件（需同时满足）**：当前批次为 `normal` 且实施单元数 **≥ 8**；拆分后的各 lane 负责的规范契约/词包/组件测试文件互不重叠；**没有任何一个规范共享单元（多行共享同一 canonical）被拆到不同 lane**（例如 `B-Date1` 的 `input-date/input-datetime/input-time` 三行必须整体在 lane A，lane B 只能拿 `input-month` 等独立 canonical，且共享日期片段一旦需改动先由主 lane 串行落盘）。',
     '- **开第 4 条 lane 的条件**：仅当 `normal` 批实施单元数 **≥ 10**、共享属性片段与样式契约 helper 已提前在本批开工前合入稳定基线（lane 只写各自组件的 `*.meta.ts`/`*.locale.ts`/专属测试，不改公共 helper）、且收口人已安排好公共索引文件的串行合并窗口。不满足任一条件时退回 2–3 条 lane。',
     '- **同一 SFC 多 canonical 的 lane 隔离**：如 `input-month` 与 `input-date` 共用 `InputDate.vue`，不同 lane 分别改各自契约时**不得同时改 `InputDate.vue` 的运行时逻辑**；若某字段确需改运行时消费，先在批内协调将该运行时改动归并到单一 lane 提交。',
@@ -1763,16 +2132,22 @@ function renderPlan(audited, meta, options = {}) {
     '5. **A/B 或等效升级**：按主规格 §12.1 思路，用**同一套 editor 生产代码、布局和宿主配置**分别挂 A（旧契约/词包）与 B（新契约/词包）证明：B 仅改组件契约与语言资源即可让新增真实属性、枚举值、事件或样式区域出现并真实生效，A 不出现；覆盖带未知字段/未知枚举/未知 `themeCss`/未知 `onEvent` 的 B→A→B 保真。轻组件若使用等效证明（例如基于通用升级夹具 + 本组件契约差量快照与真实面板注入），必须在任务单写明等效理由并经复核确认覆盖「editor 零源码改动即升级」判据。',
     '6. **旧清单删除**：已迁入契约的属性字段、枚举 options、默认值和事件清单从 editor 旧手写处删除（`panel-metadata.ts` 对应手写控件或插件 `panelBody`/`typeProps` 重复项、`event-actions.ts` 的 `TYPE_EVENTS`/`BUILTIN_PLUGIN_EVENTS` 及 `builtins.ts` 中对应预填列表）；保留的布局槽位用 `contract-property` 引用契约，不再复制 label/options/defaultValue 真源。CRUD 批同时清理 `TYPE_EVENTS.crud2` 并回归；Button/InputText/日期/模板等 alias 相关回退逐项回归（`submit`/`reset`/`multi-select`/`static-table` 等不在误删范围的要保留）。',
     '7. **根 test / typecheck 与边界门禁**：每个垂直切片遵循 RED → 最小实现 → GREEN；单组件收口运行相关定向测试与 `pnpm typecheck`（必须 **0 错误**）；**批次收口必须跑根 `pnpm test`（全绿，含 `version:check`、`registry:check`）与 `git diff --check`**。修改包 exports、`contracts` 入口、Vite alias 或 lazy 入口时加跑 `pnpm build` 与 `pnpm preview:size`；`package-boundary` 与 contracts 纯入口依赖检查通过。面板结构、样式或交互有可见变化时按 `.cursor/rules/amis-visual-verify.mdc` 补 Amis + Vamis 双站真实浏览器验证与截图。',
-    '8. **计划状态回写**：批次收口人把本计划执行表中该单元所有行「状态」统一更新（全单元过八项才一起改 `已完成`），填写 §7.3 实际 AI 分钟与证据链接，运行 `pnpm contract:plan`（同步批次状态汇总）和 `pnpm contract:plan:check` 通过后交付，并在 `CONTEXT.md` 更新「最近交付」一句与「后续计划」一条（TODO 百分比不动）。',
+    '8. **计划状态与 Checklist 回写**：批次收口人把本计划执行表中该单元所有行「状态」统一更新（全单元过八项才一起改 `已完成`），并在**同一笔手动编辑**中把 §7.4.2 该单元的最终验收行改为 `- [x]`（不拆单元），勾选 §7.4.1 本批对应 DoD 项，填写 §7.3 实际 AI 分钟与证据链接，运行 `pnpm contract:plan`（同步批次状态汇总并保留勾选）和 `pnpm contract:plan:check` 通过后交付，并在 `CONTEXT.md` 更新「最近交付」一句与「后续计划」一条（TODO 百分比不动）。',
     '',
-    '### 5.2 状态流转与回写规则',
+    '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态**：除 `action`（#16）与 `button`（#18）为 **`进行中`** 外，其余 153 行全部为 **`未开始`**。Button 已完成的事件/部分属性契约已在摘要写明，但整体仍 `进行中`。',
-    '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。',
-    '- **阻塞**：外部契约/平台缺口确实阻塞时保持或改为 `阻塞`，并在 §7.3 或当轮说明中写明阻塞原因（遵循 AGENTS「未合入的项保持原状态并注明阻塞」，不虚报完成）。',
+    '- **初始状态与预勾**：除 `action`（#16）与 `button`（#18）为 **`进行中`** 外，其余 153 行全部为 **`未开始`**。§7.4.1 中 G0–G3 平台批 8 项已按既有证据预勾 `[x]`（组件级 N/A 项写明原因，不冒充组件验收）；G3D 虽属 `platform`，但因按 G3D-a/b/c 三阶段分步收口，其 8 项 Checklist **全部不预勾 `[ ]`**（即使 G3D-a 子切片交付也不预勾整批项）；P-ACT 仅 `events`（事件真实 payload）证据完整预勾，属性/样式/i18n 全量/升级/清理/门禁/回写均不勾；其余批次全 `[ ]`，§7.4.2 所有单元最终验收全 `[ ]`。',
+    '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
+    '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
+    '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
+    '  1. **收口前**：确认该 canonical 单元八项 DoD 全部满足、§7.4.1 对应批次维度已验证、§7.3 已填 AI 分钟与证据。',
+    '  2. **同一笔手动编辑改两处**：把 §6 执行表中该单元**所有行**「状态」改为 `已完成`，**同时**把 §7.4.2 该单元唯一一行 `- [ ] \`unit:...\`` 改为 `- [x]`。不要分两次保存后跑生成器（`--check` 与重生成都会拦截最终验收勾选与状态不一致、或 item ID 重复；缺行/旧版无 Checklist 则由重生成按默认态补齐）。',
+    '  3. **重生成与校验**：依次运行 `pnpm contract:plan`（按稳定 ID 保留勾选与状态并刷新审计摘要/批次状态分布）和 `pnpm contract:plan:check`（显式校验「已完成」↔已勾最终验收双向一致、155 CCP 各覆盖一次、canonical 不拆、item ID 无非法/重复/缺失）。',
+    '  4. **回退顺序**：复核发现不达标需回退时，在**同一笔编辑**中把该 `unit:*` 行改回 `- [ ]` 并把执行表该单元所有行改回 `进行中`（或 `阻塞`），再运行 `pnpm contract:plan` 与 `--check`。批次收尾则在该批全部单元完成后勾齐 §7.4.1 剩余项（尤其 `writeback`）。',
+    '- **阻塞**：外部契约/平台缺口确实阻塞时保持或改为 `阻塞`（此时最终验收必须为 `[ ]`），并在 §7.3 或当轮说明中写明阻塞原因（遵循 AGENTS「未合入的项保持原状态并注明阻塞」，不虚报完成）。',
     '- **刷新与校验**：' +
-      '`pnpm contract:plan` 重算实时审计数据（若其他主线代码变动导致计数变化，表格摘要会随之更新）并保留磁盘上已有的合法状态与 §7.3 记录块；`pnpm contract:plan:check` 校验 155 完整、编号/type/批次/链接/状态合法、批次规则与 CC-06 顺序，以及文件与实时生成结果一致。',
+      `\`pnpm contract:plan\` 重算实时审计数据（若其他主线代码变动导致计数变化，表格摘要会随之更新）并保留磁盘上已有的合法状态、§7.4 勾选与 §7.3 记录块；\`pnpm contract:plan:check\` 校验 155 完整、编号/type/批次/链接/状态合法、批次规则与 CC-06 顺序、${EXPECTED_BATCH_COUNT} 批 Checklist 完整与最终单元验收区 155 CCP 恰好一次/canonical 不拆/item ID 合法无重复/状态与勾选一致，以及文件与实时生成结果无漂移。`,
     '- 本脚本命令**刻意不接入根 `test`**：在全部 155 项迁移完成前，旧组件仍有手写面板与 `generic` 事件，契约覆盖率本身不作为每次 `pnpm test` 的阻断条件；各迁移组件的行为门禁由包测试、根 `pnpm test` 和 `pnpm typecheck` 把关。',
     '',
     '### 5.3 漂移守卫覆盖范围 / 不能覆盖范围',
@@ -1829,7 +2204,7 @@ function renderPlan(audited, meta, options = {}) {
     '- RED → GREEN 切片顺序：<每个可观察行为一条测试名>',
     '- 回归要求：宿主覆盖与显式 []、zh/en 与宿主 locale 优先级、Schema 与事件键不被翻译污染、undo/redo、B→A→B 保真',
     '- 门禁命令：定向包测试 + pnpm typecheck；批次收口根 pnpm test + git diff --check（涉及构建入口另加 pnpm build / preview:size）',
-    '- 收工回写：删除的旧清单路径清单、本计划状态列更新、§7.3 实际 AI 分钟；CONTEXT 由收口人写，组件 TODO 百分比不动',
+    '- 收工回写：删除的旧清单路径清单、§7.4.1 批次 DoD 勾选、同单元状态列与 §7.4.2 最终验收同一笔同步更新、§7.3 实际 AI 分钟；CONTEXT 由收口人写，组件 TODO 百分比不动',
     '```',
     '',
     '### 7.2 真实字段核对表模板（每刀必填，不拿种子/面板计数顶替）',
@@ -1854,11 +2229,24 @@ function renderPlan(audited, meta, options = {}) {
     '',
     '### 7.3 批次验收与实际 AI 分钟记录（人工回写区，脚本重生成原样保留）',
     '',
-    '> 填写说明：`实际 AI 分钟` 记录该批次从开工到全部 DoD 门禁全绿的有效 AI 执行总耗时（多 lane 并行时同时记录墙钟分钟与合计 AI 分钟，格式如 `合计 320（墙钟 95，3 lanes）`）；G0–G3 平台批同样在「实际 AI 分钟」列标记实测分钟数，「AI 耗时估算口径」列保持「审计后待测 / 按批次记录实际 AI 分钟」，不预填日历工期单位。重生成按批次 ID 对齐保留各行已填记录。',
+    '> 填写说明：`实际 AI 分钟` 记录该批次从开工到全部 DoD 门禁全绿的有效 AI 执行总耗时（多 lane 并行时同时记录墙钟分钟与合计 AI 分钟，格式如 `合计 320（墙钟 95，3 lanes）`）；G0–G3 与 G3D 平台批同样在「实际 AI 分钟」列标记实测分钟数，「AI 耗时估算口径」列保持「审计后待测 / 按批次记录实际 AI 分钟」，不预填日历工期单位（G3D 在 a/b/c 三阶段全部验收前保持 `待填`）。重生成按批次 ID 对齐保留各行已填记录。',
     '',
 )
   push(renderRecordsBlock(existingText))
   push(
+    '',
+    '### 7.4 验收 Checklist（可勾选验收真源，重生成按稳定 ID 保留）',
+    '',
+    '> 使用说明：本节全部由生成器产出结构。**手动验收只需把 `- [ ]` 改为 `- [x]`（取消则改回 `- [ ]`）**，保留行首方括号格式与紧随其后的反引号 itemId 标记不变；不要在本节内另加没有 item ID 的 `- [ ]` 行，也不要改 item ID 或挪动条目归属批次/单元。执行中的 DoD 过程勾选在 §7.4.1 按批次进行（允许部分勾选 + `进行中`）；§7.4.2 每个 canonical 实施单元只有**一行最终验收勾选**（同行列出该单元全部 CCP ID，alias/场景行不可拆开单独宣称完成），且必须与 §6 执行表「状态」同进同完。回写顺序与回退顺序见 §5.2。',
+    `> 校验口径（\`pnpm contract:plan:check\`）：① ${EXPECTED_BATCH_COUNT} 个批次 checklist 边界标记配对且每批恰好按序含 8 个 \`<批次ID>:<维度ID>\` 项；② 最终单元验收区每行 ID 为 \`unit:<unitKey>\`，每个单元恰好一行、该单元所有 CCP ID 恰好在行内且全部 155 个 \`CCP-NNN\` 在整个区域各出现恰好 1 次（canonical 不可拆到多个勾选、也不可跨单元合并）；③ 全文 item ID 格式合法、无未知/重复/缺失；④ 任一单元状态为 \`已完成\` 当且仅当对应 \`unit:*\` 已勾 \`[x]\`，否则 \`--check\` 报错退出（exit 1）。`,
+    '',
+    `#### 7.4.1 批次验收 Checklist（${EXPECTED_BATCH_COUNT} 批）`,
+    '',
+    checklistSections.batchSection,
+    '',
+    '#### 7.4.2 最终单元验收 Checklist（canonical 实施单元，覆盖全部 155 CCP ID）',
+    '',
+    checklistSections.unitSection,
     '',
     '## 8. 已知边界与风险清单（执行时必须正视）',
     '',
@@ -1868,7 +2256,7 @@ function renderPlan(audited, meta, options = {}) {
     '4. **canonical / alias 冲突与场景污染**：`input-password`（→`input-text`）、`input-datetime`/`input-time`（→`input-date`）、`input-datetime-range`（→`input-date-range`）、`html`（→`tpl`）、`button`（→`action`）在 `RENDERER_DEFS` 是静态 alias；`input-month`/`input-quarter`/`input-year` 等则是共用 SFC 但独立 canonical。契约索引按规范 type 注册，绝不为 alias 另建不同 `contract.type` 或重复键条目；`event-actions.ts` 目前把 canonical 事件继承写死在 `button`/`action`，推广 alias 前必须先泛化并测试 `submit`/`reset` 等回退。多契约同键冲突拒绝已列入 G0 基座并由查询索引显式拒绝（冲突键返回 `unsupported`）。',
     '5. **特殊 155 行结构**：`#3 collapse/collapse-group` 与 `#111 date/datetime/time/month` 是一行多 type；`#126/#127` 是两行同为 `office-viewer`（Word 与 Excel 入口）。同一 `contract.type` 只能有一份规范契约对象；多 type 行的种子/外观汇总标 `*`，审计摘要内的计数不能直接当成某个单 type 的独立字段数。',
     '6. **非 155 行但必须同步处理的 legacy 键**：`event-actions.ts` 的 `TYPE_EVENTS` 还有 `crud2`（复用 `CRUD_EVENTS`）和 `submit`（`LEGACY_SUBMIT_EVENTS` 引用 Action 翻译键）。`B-CRUD` 清理 CRUD legacy 时必须一并处理 `crud2` 键与 `BUILTIN_PLUGIN_EVENTS`；`submit` 作为 `action` alias 的遗留类型回退在 P-ACT/Button 事件回归时核对，不盲目删除导致提交按钮事件回退变化。',
-    '7. **编辑器现有兼容快照与外壳翻译**：主规格 §13 明确 `typeProps`/`fieldsForType` 标签仍是中文兼容快照，`Editor.*` 外壳语言包未全做，`dataSchema` 尚未被事件 UI 用于变量提示，组件专有 `actions` 未按契约迁移。各刀验收范围以主规格边界为准，不把「组件契约已迁移」夸大为「编辑器全外壳已双语」或「事件变量提示已完成」。',
+    '7. **编辑器现有兼容快照与外壳分阶段翻译**：主规格 §8/§13 明确 `typeProps`/`fieldsForType` 标签仍是中文兼容快照，编辑器外壳/公共控件/嵌套 SchemaRenderer 与 core、组件契约遵循同一 i18n 标准并按 G3D-a/b/c 分阶段收口（G3D-a 仅覆盖统一基座与主壳公共页签/公共组首个切片），`dataSchema` 尚未被事件 UI 全量用于变量提示，组件专有 `actions` 与组件专有 legacy 面板字段归各 CCP 批迁移。各刀验收范围以主规格与 G3D 阶段边界为准，不把「G3D-a 子切片已交付」夸大为「编辑器全外壳已双语」或「事件变量提示已完成」。',
     '8. **对照与截图纪律**：契约迁移若只改内部元数据且面板视觉不变，按主规格 §12 不机械跑全量 SDK 对照；若外观组/属性槽位/事件页结构或计算样式发生变化，按 `.cursor/rules/amis-visual-verify.mdc` 做双站同状态实测与截图，批次级 `compare` 仍按 `.cursor/rules/compare.mdc` 的批次口径执行。',
     '',
   )
@@ -1942,7 +2330,7 @@ async function main() {
   const driftResult = evaluateContractDrift(driftInput)
 
   const existingText = fs.existsSync(opts.out) ? fs.readFileSync(opts.out, 'utf8') : ''
-  const errors = [...validatePlanIntegrity(audited, meta, existingText || null), ...driftResult.errors]
+  const errors = [...validatePlanIntegrity(audited, meta, existingText || null, { strictChecklist: opts.check }), ...driftResult.errors]
 
   const checkRenderedInvariants = (text, label) => {
     if (!text.includes(PRIORITY_RULE)) errors.push(`${label}：缺少顶部优先级规则「${PRIORITY_RULE}」`)
@@ -1955,6 +2343,14 @@ async function main() {
     if (JSON.stringify(ids) !== JSON.stringify(expectedIds)) {
       errors.push(`${label}：验收记录批次 ID 列表须与 BATCH_DEFS（${expectedIds.length} 批）一致`)
     }
+    let statusMap
+    try {
+      statusMap = extractStatuses(text)
+    } catch (e) {
+      errors.push(`${label}：状态解析失败：${e.message}`)
+      return
+    }
+    validateChecklists(text, audited, statusMap, errors, label)
   }
 
   // 额外自检：全新生成（无历史状态）时默认状态必须严格满足未开始/进行中规则
@@ -2000,13 +2396,14 @@ async function main() {
     }
     if (errors.length) {
       console.error('[component-contract-plan] --check 未通过：')
-      for (const e of errors) console.error(`  - ${e}`)
+      for (const e of [...new Set(errors)]) console.error(`  - ${e}`)
       process.exitCode = 1
       return
     }
     const normalCount = BATCH_DEFS.filter((b) => b.kind === 'normal').length
     const heavyCount = BATCH_DEFS.filter((b) => b.kind === 'heavy').length
-    console.log(`[component-contract-plan] --check 通过：155 项完整（S7/M60/L40/XL48），执行表 155 行 ID/type/批次/链接/状态合法且无遗漏，共 ${BATCH_DEFS.length} 个批次（常规批 ${normalCount} 个均 4–12 单元、重型批 ${heavyCount} 个均 1–3 单元），CC-06 顺序与 canonical 单元完整性通过，计划文件与实时审计一致；漂移守卫通过（found canonical ${driftResult.stats.canonicalCount} 个、内建专用面板类型 ${driftResult.stats.panelTypeCount} 个、属性/样式/事件 ${driftResult.stats.propertyCount}/${driftResult.stats.styleCount}/${driftResult.stats.eventCount} 项，运行时挂载待核 ${driftResult.pending.length} 项）。`)
+    const unitCount = collectUnitGroups(audited).length
+    console.log(`[component-contract-plan] --check 通过：155 项完整（S7/M60/L40/XL48），执行表 155 行 ID/type/批次/链接/状态合法且无遗漏，共 ${BATCH_DEFS.length} 个批次（常规批 ${normalCount} 个均 4–12 单元、重型批 ${heavyCount} 个均 1–3 单元），CC-06 顺序与 canonical 单元完整性通过；Checklist 完整（${BATCH_DEFS.length} 批×${CHECKLIST_DIMS.length} 项、${unitCount} 个单元最终验收覆盖 155 个 CCP ID 各一次、无非法/重复 ID、状态↔勾选一致）；计划文件与实时审计一致；漂移守卫通过（found canonical ${driftResult.stats.canonicalCount} 个、内建专用面板类型 ${driftResult.stats.panelTypeCount} 个、属性/样式/事件 ${driftResult.stats.propertyCount}/${driftResult.stats.styleCount}/${driftResult.stats.eventCount} 项，运行时挂载待核 ${driftResult.pending.length} 项）。`)
     for (const item of driftResult.pending) console.log(`  ${item}`)
     return
   }

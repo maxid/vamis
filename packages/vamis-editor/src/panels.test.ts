@@ -50,6 +50,7 @@ const SUPPORTED_CONTROLS = new Set([
   'theme-base-fields',
   'css-code-editor',
   'tpl',
+  'contract-property-readonly',
 ])
 
 const STRUCTURED_APPEARANCE_TYPES = new Set([

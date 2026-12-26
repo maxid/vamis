@@ -13,11 +13,34 @@ import {
 import { fieldsForType, panelBodyForType, panelTabDescriptorsForBody } from './panels'
 import { collectTopLevelFields } from './panel-metadata'
 import { isPanelFieldNode } from './SchemaControls.vue'
+import { CONTRACT_PROPERTY_READONLY_TYPE } from './contract-readonly'
 import { EditorManager } from './manager'
 import { BasePlugin } from './plugin'
 import './builtins'
 
 registerRenderer({ type: 'button', component: { render: () => null } })
+
+const ACTION_CONTRACT_PROPERTY_NAMES = [
+  'block',
+  'label',
+  'level',
+  'size',
+  'confirmText',
+  'confirmTitle',
+  'tooltip',
+  'disabledTip',
+  'tooltipPlacement',
+  'badge',
+]
+
+function expectButtonOtherProperties(group: SchemaObject | undefined) {
+  const body = Array.isArray(group?.body) ? (group!.body as SchemaObject[]) : []
+  const writable = body.filter((node) => typeof node.name === 'string' && node.name)
+  const readonlyNodes = body.filter((node) => node.type === CONTRACT_PROPERTY_READONLY_TYPE)
+  expect(writable.map((node) => node.name)).toEqual(['block'])
+  expect(readonlyNodes.map((node) => node.fieldName)).toEqual(['badge'])
+  for (const node of readonlyNodes) expect(node.name).toBeUndefined()
+}
 
 describe('editor property contract resolver and adapter', () => {
   it('resolves contract properties for button alias, registers component locales on resolution and returns detached copies', () => {
@@ -25,7 +48,8 @@ describe('editor property contract resolver and adapter', () => {
     expect(resolved.source).toBe('contract')
     expect(resolved.canonicalType).toBe('action')
     expect(resolved.diagnostics).toEqual([])
-    expect(resolved.properties).toHaveLength(4)
+    expect(resolved.properties).toHaveLength(10)
+    expect(resolved.properties.map((p) => p.name)).toEqual(ACTION_CONTRACT_PROPERTY_NAMES)
     expect(resolved.properties[0]).toMatchObject({
       name: 'block',
       labelKey: 'Action.property.block',
@@ -91,7 +115,7 @@ describe('editor property contract resolver and adapter', () => {
 
     const noHost = resolveEditorProperties({ type: 'button', getHostProperties: () => undefined })
     expect(noHost.source).toBe('contract')
-    expect(noHost.properties.map((p) => p.name)).toEqual(['block', 'label', 'level', 'size'])
+    expect(noHost.properties.map((p) => p.name)).toEqual(ACTION_CONTRACT_PROPERTY_NAMES)
   })
 })
 
@@ -288,7 +312,7 @@ describe('explicit property references, exclusions and conflict protection', () 
 describe('EditorManager property contract consumption', () => {
   it('builds builtin button panels from contract, lets host properties/[] take over and resolves explicit refs on host panels', () => {
     const manager = new EditorManager({ autoFocus: true }, { type: 'button', label: 'B' })
-    expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(['block', 'label', 'level', 'size'])
+    expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(ACTION_CONTRACT_PROPERTY_NAMES)
     const panel = manager.state.panels.find((item) => item.key === 'config')!
     expect(allNodesWithName(panel.body, 'block')).toHaveLength(1)
     const panelTabs = panelTabDescriptorsForBody(panel.body)
@@ -579,7 +603,7 @@ describe('label explicit reference placement in button layout', () => {
     })
     expect(allNodesWithName(body, 'label')).toHaveLength(1)
     const other = groups.find((group) => group.__editorId === 'other-properties')!
-    expect((other.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
+    expectButtonOtherProperties(other)
 
     const recomposed = composePropertyContractPanel(body, resolveEditorProperties({ type: 'button' }).properties, {
       type: 'button',
@@ -588,7 +612,7 @@ describe('label explicit reference placement in button layout', () => {
     const reGroups = ((recomposed.body[0].tabs as SchemaObject[]).find((tab) => tab.__editorId === 'properties')!)
       .body as SchemaObject[]
     const reOther = reGroups.find((group) => group.__editorId === 'other-properties')!
-    expect((reOther.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
+    expectButtonOtherProperties(reOther)
   })
 
 })
@@ -636,7 +660,7 @@ describe('level contract placement and activeLevel derived options in button lay
     const propsTab = tabs.find((item) => item.id === 'properties')!.tab
     expect(allNodesWithName(propsTab, 'level')).toHaveLength(0)
     const otherGroup = (propsTab.body as SchemaObject[]).find((group) => group.__editorId === 'other-properties')!
-    expect((otherGroup.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
+    expectButtonOtherProperties(otherGroup)
   })
 
   it('places size explicit ref with button-group-select display prefs once and keeps label/level refs once with only block in 其他属性', () => {
@@ -673,7 +697,7 @@ describe('level contract placement and activeLevel derived options in button lay
     const propsTab = tabs.find((item) => item.id === 'properties')!.tab
     expect(allNodesWithName(propsTab, 'size')).toHaveLength(0)
     const otherGroup = (propsTab.body as SchemaObject[]).find((group) => group.__editorId === 'other-properties')!
-    expect((otherGroup.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
+    expectButtonOtherProperties(otherGroup)
 
     const baseBody = panelBodyForType('button', { composeContractProperties: false })!
     const refs = (function collect(nodes: SchemaObject[]): SchemaObject[] {

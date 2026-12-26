@@ -9,6 +9,7 @@ import {
 } from '@maxid-open/vamis-core'
 import type {
   ComponentContract,
+  ComponentPropertyContract,
   createComponentContractQuery,
 } from '@maxid-open/vamis/contracts'
 import { BasePlugin } from './plugin'
@@ -27,6 +28,78 @@ export const UPGRADE_LEVEL_KEY = 'UpgradeFixture.property.level'
 export const UPGRADE_SIZE_KEY = 'UpgradeFixture.property.size'
 export const UPGRADE_CUSTOM_PROPERTY_KEY = 'UpgradeFixture.property.customLayoutSpec'
 export const UPGRADE_PAYLOAD_MARKER = 'fixture-marker-7'
+export const UPGRADE_LAYOUT_COMPLEX_PROPERTY_NAMES = [
+  'tooltip',
+  'disabledTip',
+  'tooltipPlacement',
+  'confirmText',
+  'confirmTitle',
+] as const
+
+function layoutComplexProperties(): ComponentPropertyContract[] {
+  return [
+    {
+      name: 'tooltip',
+      labelKey: 'UpgradeFixture.property.tooltip',
+      valueType: 'schema',
+      edit: 'custom',
+    },
+    {
+      name: 'disabledTip',
+      labelKey: 'UpgradeFixture.property.disabledTip',
+      valueType: 'schema',
+      edit: 'custom',
+    },
+    {
+      name: 'tooltipPlacement',
+      labelKey: 'UpgradeFixture.property.tooltipPlacement',
+      valueType: 'string',
+      edit: 'auto',
+      options: ['top', 'right', 'bottom', 'left'].map((value) => ({
+        labelKey: `UpgradeFixture.property.tooltipPlacement.option.${value}`,
+        value,
+      })),
+    },
+    {
+      name: 'confirmText',
+      labelKey: 'UpgradeFixture.property.confirmText',
+      valueType: 'string',
+      accepts: [false],
+      edit: 'auto',
+    },
+    {
+      name: 'confirmTitle',
+      labelKey: 'UpgradeFixture.property.confirmTitle',
+      valueType: 'string',
+      edit: 'auto',
+    },
+  ]
+}
+
+const complexPropertyLocales: Record<'zh-CN' | 'en-US', LocaleConfig> = {
+  'zh-CN': {
+    'UpgradeFixture.property.tooltip': '悬浮提示',
+    'UpgradeFixture.property.disabledTip': '禁用提示',
+    'UpgradeFixture.property.tooltipPlacement': '提示位置',
+    'UpgradeFixture.property.tooltipPlacement.option.top': '上方',
+    'UpgradeFixture.property.tooltipPlacement.option.right': '右侧',
+    'UpgradeFixture.property.tooltipPlacement.option.bottom': '下方',
+    'UpgradeFixture.property.tooltipPlacement.option.left': '左侧',
+    'UpgradeFixture.property.confirmText': '确认提示文案',
+    'UpgradeFixture.property.confirmTitle': '确认提示标题',
+  },
+  'en-US': {
+    'UpgradeFixture.property.tooltip': 'Tooltip',
+    'UpgradeFixture.property.disabledTip': 'Disabled tip',
+    'UpgradeFixture.property.tooltipPlacement': 'Tooltip placement',
+    'UpgradeFixture.property.tooltipPlacement.option.top': 'Top',
+    'UpgradeFixture.property.tooltipPlacement.option.right': 'Right',
+    'UpgradeFixture.property.tooltipPlacement.option.bottom': 'Bottom',
+    'UpgradeFixture.property.tooltipPlacement.option.left': 'Left',
+    'UpgradeFixture.property.confirmText': 'Confirm text',
+    'UpgradeFixture.property.confirmTitle': 'Confirm title',
+  },
+}
 
 export class SharedHostPlugin extends BasePlugin {
   rendererName = 'button'
@@ -102,11 +175,13 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant, options: Upgr
       [UPGRADE_CLICK_KEY]: '点击',
       [`${UPGRADE_CLICK_KEY}.description`]: '点击时触发',
       ...labelLocales['zh-CN'],
+      ...complexPropertyLocales['zh-CN'],
     },
     'en-US': {
       [UPGRADE_CLICK_KEY]: 'Click',
       [`${UPGRADE_CLICK_KEY}.description`]: 'Triggered on click',
       ...labelLocales['en-US'],
+      ...complexPropertyLocales['en-US'],
     },
   }
   if (variant === 'A') {
@@ -114,7 +189,7 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant, options: Upgr
       contract: {
         protocol: 1,
         type: 'action',
-        properties: [labelProperty, levelProperty, sizeProperty],
+        properties: [labelProperty, levelProperty, sizeProperty, ...layoutComplexProperties()],
         events: [clickEvent],
       },
       locales: clickLocales,
@@ -141,6 +216,7 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant, options: Upgr
           ],
         },
         sizeProperty,
+        ...layoutComplexProperties(),
         {
           name: 'block',
           labelKey: UPGRADE_BLOCK_KEY,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowReactive, watch, watchEffect } from 'vue'
 import '@maxid-open/vamis'
 import { ToastHost, VamisRoot } from '@maxid-open/vamis'
 import {
@@ -10,9 +10,11 @@ import {
   compileIrToWidget,
   createDefaultEnv,
   formatSchemaAs,
+  getDefaultLocale,
   insertKeyFor,
   jsonToIr,
   makeTranslator,
+  normalizeLocale,
   parseToIr,
   provideEditorSelection,
   provideEnv,
@@ -84,7 +86,12 @@ import ContextDataDialog from './ContextDataDialog.vue'
 import EditorScaffoldDialog from './EditorScaffoldDialog.vue'
 import MobileDeviceToolbar from './MobileDeviceToolbar.vue'
 import type { NodeSourceFormat } from './node-source'
-import { EditorEventTranslateKey } from './event-locale'
+import {
+  EditorTranslateKey,
+  localizeEditorCommonGroups,
+  localizeEditorPanelTabTitle,
+  registerEditorLocales,
+} from './editor-i18n'
 import { EDITOR_SHORTCUTS, isMacPlatform, shortcutKeysFor } from './shortcut-items'
 import { EditorTooltipController } from './editor-tooltip'
 import { EditorOverlayLayerController } from './editor-overlay'
@@ -289,17 +296,23 @@ const previewEnv = computed<Partial<RendererEnv>>(() => {
     },
   }
 })
-const editorPanelEnv = createDefaultEnv({ ...(previewEnv.value as RendererEnv), parseLocation: false })
-provideEnv(editorPanelEnv)
-provide(
-  EditorEventTranslateKey,
-  computed<TranslateFn>(() => makeTranslator(props.vamisEnv?.locale ?? props.amisEnv?.locale)),
-)
-const panelFieldTranslate = computed<TranslateFn>(() => {
+registerEditorLocales()
+const editorLocale = computed(() => props.vamisEnv?.locale ?? props.amisEnv?.locale ?? getDefaultLocale())
+const editorTranslate = computed<TranslateFn>(() => {
   const hostTranslate = props.vamisEnv?.translate ?? props.amisEnv?.translate
   if (hostTranslate) return hostTranslate
-  return makeTranslator(props.vamisEnv?.locale ?? props.amisEnv?.locale)
+  return makeTranslator(normalizeLocale(editorLocale.value))
 })
+provide(EditorTranslateKey, editorTranslate)
+const panelFieldTranslate = editorTranslate
+const editorPanelEnv = shallowReactive(
+  createDefaultEnv({ ...(previewEnv.value as RendererEnv), parseLocation: false }),
+) as RendererEnv
+editorPanelEnv.translate = (str, data) => editorTranslate.value(str, data)
+watchEffect(() => {
+  editorPanelEnv.locale = normalizeLocale(editorLocale.value)
+})
+provideEnv(editorPanelEnv)
 
 const panels = computed(() => manager.state.panels.filter((panel) => panel.position !== 'left'))
 const currentPanel = computed<PanelItem | undefined>(
@@ -319,16 +332,17 @@ function togglePaletteGroup(title: string) {
   }
 }
 
+const shellText = (key: string) => editorTranslate.value(key)
 const leftPanelTitle = computed(() => {
   switch (leftPanel.value) {
     case 'outline':
-      return '视图结构'
+      return editorTranslate.value('Editor.leftPanel.outline')
     case 'globals':
-      return '全局变量'
+      return editorTranslate.value('Editor.leftPanel.globals')
     case 'source':
-      return '源码'
+      return editorTranslate.value('Editor.leftPanel.source')
     default:
-      return '组件'
+      return editorTranslate.value('Editor.leftPanel.components')
   }
 })
 const outlineSourceNodes = computed<EditorNode[]>(() => {
@@ -476,7 +490,12 @@ watch(
   },
   { immediate: true },
 )
-const panelTabs = computed(() => panelTabDescriptorsForBody(currentPanel.value?.body))
+const panelTabs = computed(() =>
+  panelTabDescriptorsForBody(currentPanel.value?.body).map((tab) => ({
+    ...tab,
+    title: localizeEditorPanelTabTitle(tab.id, tab.title, panelFieldTranslate.value),
+  })),
+)
 const activePanelTabTitle = computed(
   () => panelTabs.value.find((tab) => tab.id === rightTab.value)?.title || rightTab.value,
 )
@@ -498,9 +517,12 @@ const currentPanelBody = computed(() => {
     const match = panelTabDescriptorsForBody([node]).find((tab) => tab.id === rightTab.value)
     const tab = match?.tab
     if (tab && typeof tab === 'object') {
-      const body = localizeStyleContractPanel(
-        localizePropertyContractPanel(
-          unwrapEventPanelNodes((Array.isArray(tab.body) ? tab.body : []) as SchemaObject[]) as SchemaObject[],
+      const body = localizeEditorCommonGroups(
+        localizeStyleContractPanel(
+          localizePropertyContractPanel(
+            unwrapEventPanelNodes((Array.isArray(tab.body) ? tab.body : []) as SchemaObject[]) as SchemaObject[],
+            panelFieldTranslate.value,
+          ),
           panelFieldTranslate.value,
         ),
         panelFieldTranslate.value,
@@ -511,8 +533,11 @@ const currentPanelBody = computed(() => {
     }
   }
   return rightTab.value === (panelTabs.value[0]?.id ?? 'properties')
-    ? localizeStyleContractPanel(
-        localizePropertyContractPanel(nodes as SchemaObject[], panelFieldTranslate.value),
+    ? localizeEditorCommonGroups(
+        localizeStyleContractPanel(
+          localizePropertyContractPanel(nodes as SchemaObject[], panelFieldTranslate.value),
+          panelFieldTranslate.value,
+        ),
         panelFieldTranslate.value,
       )
     : []
@@ -563,7 +588,9 @@ function createIdleDragState(): EditorDragState {
 
 const dragState = reactive<EditorDragState>(createIdleDragState())
 const isDragging = computed(() => dragState.active)
-const effectiveLeftPanelTitle = computed(() => (isDragging.value ? '视图结构' : leftPanelTitle.value))
+const effectiveLeftPanelTitle = computed(() =>
+  isDragging.value ? shellText('Editor.leftPanel.outline') : leftPanelTitle.value,
+)
 const dragIndicatorStyle = computed<Record<string, string>>(() => {
   const rect = dragState.indicatorRect
   return {
@@ -1797,7 +1824,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
           class="header-action-btn vamis-editor-preview-btn h-8 w-[72px] rounded-[4px] px-0 text-xs"
           :data-preview="isPreview ? 'editing' : 'preview'"
           @click="togglePreview"
-        >{{ isPreview ? '编辑' : '预览' }}</Button>
+        >{{ isPreview ? shellText('Editor.action.edit') : shellText('Editor.action.preview') }}</Button>
       </div>
     </div>
 

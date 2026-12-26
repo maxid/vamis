@@ -212,8 +212,10 @@ function elQueryAll(el: HTMLElement, selector: string): HTMLElement[] {
 }
 
 async function switchRightTab(el: HTMLElement, title: string) {
+  const candidates =
+    title === '属性' ? ['属性', 'Properties'] : title === '外观' ? ['外观', 'Appearance'] : title === '事件' ? ['事件', 'Events'] : [title]
   const button = elQueryAll(el, '.vamis-editor-right-panel button.border-b-2').find(
-    (node) => node.textContent?.trim() === title,
+    (node) => candidates.includes(node.textContent?.trim() || ''),
   )
   expect(button, `right tab ${title}`).toBeTruthy()
   button!.click()
@@ -244,6 +246,11 @@ describe('contract property readonly + source entry and B->A->B upgrade experime
       'label',
       'level',
       'size',
+      'tooltip',
+      'disabledTip',
+      'tooltipPlacement',
+      'confirmText',
+      'confirmTitle',
     ])
     expect(editorA.el.querySelectorAll('[data-contract-readonly][data-field-name="customLayoutSpec"]')).toHaveLength(0)
     expect(editorA.el.textContent).not.toContain('B专用布局参数')
@@ -260,6 +267,11 @@ describe('contract property readonly + source entry and B->A->B upgrade experime
       'label',
       'level',
       'size',
+      'tooltip',
+      'disabledTip',
+      'tooltipPlacement',
+      'confirmText',
+      'confirmTitle',
       'block',
       'customLayoutSpec',
     ])
@@ -390,7 +402,16 @@ describe('contract property readonly + source entry and B->A->B upgrade experime
     const editorA = await mountEditor(genA, exportedFromB1, vamisEnvA, onChangeA)
     const mA = editorA.manager
     const activeIdA = mA().activeId
-    expect(mA().getPluginProperties('button')?.map((p) => p.name)).toEqual(['label', 'level', 'size'])
+    expect(mA().getPluginProperties('button')?.map((p) => p.name)).toEqual([
+      'label',
+      'level',
+      'size',
+      'tooltip',
+      'disabledTip',
+      'tooltipPlacement',
+      'confirmText',
+      'confirmTitle',
+    ])
     expect(
       editorA.el.querySelectorAll('.vamis-editor-right-panel .vamis-form-item[data-name="block"]'),
     ).toHaveLength(0)

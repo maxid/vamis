@@ -2,15 +2,14 @@
 import { computed } from 'vue'
 import {
   SchemaRenderer,
-  createDefaultEnv,
   getByPath,
   isVisible,
   provideData,
-  provideEnv,
   provideValueHost,
   setByPathCopy,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import { provideEditorPanelEnv } from './editor-i18n'
 import { registerEventControls } from './event-controls'
 import { setActionValue } from './event-actions'
 
@@ -30,7 +29,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: Record<string, any>]
 }>()
 
-provideEnv(createDefaultEnv({ parseLocation: false }))
+provideEditorPanelEnv()
 
 const fieldMap = computed(() => {
   const map = new Map<string, SchemaObject>()

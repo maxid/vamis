@@ -168,12 +168,11 @@ import './panel-special-controls'
 import { computed, reactive } from 'vue'
 import {
   SchemaRenderer,
-  createDefaultEnv,
   isVisible,
   provideData,
-  provideEnv,
   provideValueHost,
 } from '@maxid-open/vamis-core'
+import { provideEditorPanelEnv } from './editor-i18n'
 import './panel.css'
 
 const props = withDefaults(
@@ -190,7 +189,7 @@ const emit = defineEmits<{
   patch: [field: string, value: unknown]
 }>()
 
-provideEnv(createDefaultEnv({ parseLocation: false }))
+provideEditorPanelEnv()
 
 const fields = computed(() => collectPanelFields(props.nodes))
 const panelData = computed(() => buildPanelData(fields.value, props.value))

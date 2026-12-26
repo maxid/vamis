@@ -28,6 +28,7 @@ const SUPPORTED_CONTROLS = new Set([
   'theme-base-fields',
   'css-code-editor',
   'tpl',
+  'contract-property-readonly',
 ])
 
 function walk(nodes: unknown, visit: (node: SchemaObject) => void) {
