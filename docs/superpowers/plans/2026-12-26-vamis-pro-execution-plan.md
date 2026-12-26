@@ -1,7 +1,7 @@
 # Vamis Pro 执行计划与验收清单
 
 - 日期：2026-12-26
-- 状态：**Pro-01 已完成；第 1 组 §9.5（19/19）、第 2 组 §9.6（12/12）与第 3 组 §9.4（19/19）checklist 已全部勾选完成（§9.1～§9.3 未授权未启动；顶部最终收口状态见下一笔 docs(pro) 收尾提交）**
+- 状态：**Pro-01 与已批准后续扩展计划（§9.5、§9.6、§9.4）全部完成（§9.1～§9.3 未授权未启动）**
 - 定位：**执行进度与逐项 checklist 真源**。长期规范与架构契约看[企业后台应用规范](../specs/2026-12-26-vamis-pro-design.md)与 `docs/design/` 下组件/类型文档；「执行到哪一刀、哪些验收项已勾、测试与证据是什么」以本文为准。设计文档中的勾选只表示对应契约能力点已落地，不在设计文档里堆叠执行流水账。
 - 范围：当前覆盖 **Pro-01a ～ Pro-01c（Pro-01 全阶段）**；§9 的 Pro-02～Pro-04 仅列路线与前置门槛，**不在当前自动推进范围内，须用户另行确认后才可启动**。
 - 关联真源：[Pro 规范](../specs/2026-12-26-vamis-pro-design.md)、[AI 前端生成规范](../specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](../specs/2026-12-25-vamis-component-contract-single-source.md)、[App 设计](../../design/component/functional/app.md)、[API 类型设计](../../design/types/api.md)、[CRUD 设计](../../design/component/display/crud.md)。
