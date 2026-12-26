@@ -1,11 +1,11 @@
 # Vamis Pro 企业后台应用设计规范
 
 - 日期：2026-12-26
-- 状态：**Pro-00 骨架、Pro-01a 导航底座与 Pro-01b（`API-01`、`ACL-01`、隔离数据只读订单中心参考应用）已实现；写操作（01c）待建设**。Pro 生成模块只提供生成期纯函数与普通 Schema 模板（含只读订单中心参考模板与纯内存 Mock 网关）；未发布 npm 包。
+- 状态：**Pro-00 骨架、Pro-01a 导航底座、Pro-01b（`API-01`、`ACL-01`、隔离数据订单中心参考应用）与 01c 审核写操作（`Order.approve` / `WRITE-01`）已实现；Pro-01 最后一步脱离生成包的独立重挂收口见执行计划 §8**。Pro 生成模块只提供生成期纯函数与普通 Schema 模板（含订单中心参考模板与纯内存 Mock 网关）；未发布 npm 包。
 - 适用范围：后台应用的布局、业务模式、模板、生成与交接。面向宿主开发者、可视化编辑器和 AI 三种使用方式。
 - 依据：[AI 驱动的应用前端生成与协同编辑 §4–5](2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[App](../../design/component/functional/app.md)、[样式规范](2026-11-15-vamis-style-standard.md)。
 - 实现：[私有工作区模块](../../../packages/vamis-pro/README.md)。
-- 阅读约定：第 3 节描述 Pro-00 只读生成骨架，§7.1 `01a`（NAV-01～03、嵌入路由隔离、参数级 Schema 隔离与 App 页 `definitions`）已交付并有测试证据；`01b`/`01c` 与 `ACL-01`、业务词包/AI 交接、多页签和公开 npm 分发仍是设计要求，不是现有 API 或通过记录。
+- 阅读约定：第 3 节描述 Pro-00 只读生成骨架与 v1 输入基线；§7.1 `01a`（NAV-01～03 等）、`01b`（`API-01`、`ACL-01`、隔离只读订单中心）与 `01c` 的审核写操作 `Order.approve`（`WRITE-01`）已交付并有测试证据；通用创建/编辑表单、多业务资源契约与词包热切换、AI 交接、多页签和公开 npm 分发仍是后续阶段设计要求。执行进度与逐项 checklist 真源为[执行计划](../plans/2026-12-26-vamis-pro-execution-plan.md)。
 
 ## 1. 目标与取舍
 
@@ -64,7 +64,7 @@ detail: { presentation: drawer, source: currentRow }
 4. `createAdminApp` 按输入顺序生成 `pages[].{label,url,schema}`。首个普通页为首页；`isDefaultPage` 在现有 App 表示 404。当前仅支持非空、唯一路径的静态菜单；参数页、菜单分组和外链先用现有 App 能力，不由本骨架生成。
 5. `createOrderApp` 将查询页放在 `/orders`，默认 `zh-CN`，可生成 `en-US`。业务词包只改显示文案，字段名、请求参数、路由和动作标识保持一致。宿主另行设置运行时 `env.locale`；骨架未实现已挂载业务文案热切换。
 
-`ProCompileError` 含稳定 `code` 和输入 `path`。空应用、非法路由、重复路由分别为 `EMPTY_APP`、`INVALID_ROUTE`、`DUPLICATE_ROUTE`；不支持的模式版本或属性为 `UNSUPPORTED_PATTERN`；资源不匹配、未绑定操作为 `UNBOUND_RESOURCE`、`UNBOUND_OPERATION`；字段列表无效或引用未知字段为 `INVALID_FIELDS`、`UNKNOWN_FIELD`。整次编译失败时不交付部分结果。例：`actions: [{ operation: approve }]` 在本阶段必须失败，不能静默忽略或生成可点击的假按钮。
+`ProCompileError` 含稳定 `code` 和输入 `path`。空应用、非法路由、重复路由分别为 `EMPTY_APP`、`INVALID_ROUTE`、`DUPLICATE_ROUTE`；不支持的模式版本或属性为 `UNSUPPORTED_PATTERN`；资源不匹配、未绑定操作（含权限或写路径未按白名单绑定）为 `UNBOUND_RESOURCE`、`UNBOUND_OPERATION`；字段列表无效或引用未知字段为 `INVALID_FIELDS`、`UNKNOWN_FIELD`。整次编译失败时不交付部分结果。v1 输入白名单新增可选 `actions`（元素仅允许 `operation`、`placement` 键，`placement` 仅 `row`，版本号仍为 `1`，其他版本仍抛 `UNSUPPORTED_PATTERN`）：当前仅放行 `operation: 'approve'`，且必须由宿主 `binding.operations.approve` 显式批准绑定；未绑定该操作、缺权限或权限不在 `allowedPermissions`、写方法非 `post/put/patch`、路径含主机名/query/fragment/`${}` 或未绑定占位参数时均抛 `UNBOUND_OPERATION`，输入携带 `api`/`onClick` 等覆盖键抛 `UNSUPPORTED_PATTERN`，绝不静默忽略或生成可点击的假按钮；未声明 `actions` 的只读调用输出保持不变。
 
 这些检查面向类型化调用，并非通用不可信 JSON 校验器。模板、词包、资源绑定与传入布局的页面必须来自可信宿主。接入外部 AI 输入前须实现第 6 节的完整校验。
 
@@ -124,9 +124,13 @@ detail: { presentation: drawer, source: currentRow }
 - 参考应用默认最多驻留 10 个页面实例。超限优先淘汰最久未访问的非活动干净实例，页签可保留可重建的查询快照；无可淘汰对象时提示先保存或关闭，禁止静默丢弃脏页。未通过隔离测试不得开启保活。
 - 独立外壳桌面侧栏可折叠，内容与导航独立滚动；移动端以抽屉替代侧栏，关闭后焦点回到触发按钮。父级高亮、徽标、页签与 `document.title` 由已提交位置和应用词包派生。若复用 Nav，先适配 `to` 与选中态，点击只提交一次导航；嵌入页不改宿主标题。
 
-## 5. 写操作、权限与国际化（待实施）
+## 5. 写操作、权限与国际化（`Order.approve` 审核写已落地，通用创建/编辑与多操作归 Pro-02）
 
-订单审核作为第一项写操作：资源契约声明 `Order.approve`、主键、方法、路径参数、权限 `order.approve` 与确认策略。仅在宿主允许且当前行 `status=pending` 时提供入口。取消不发请求，确认只提交该行主键，提交期间禁止重复操作，失败保留上下文，成功刷新原列表并保留筛选。后端必须重新校验身份、权限和业务状态；菜单过滤、路由拦截、按钮可见性均不能授权。
+订单审核作为第一项写操作（**01c 已实现**）：宿主 `ResourceBinding` 的 `operations.approve`（`ResourceApproveBinding`）声明 HTTP 写方法（`post`/`put`/`patch`，订单中心用 `post`）、`{param}` 占位站内路径模板与 `pathParams` 行字段绑定（默认 `{id}` 映射 `primaryKey`）、权限标识 `permission: 'order.approve'`（须在 `allowedPermissions` 内）与宿主展示权限字段 `permissionFlag`（如 `canApproveOrder`）、行状态门禁 `when`（如 `{ field: 'status', from: ['pending'] }`）、并发版本字段 `versionField`（如 `version`）、可选审核原因字段 `reasonField`（禁止占用主键/`orderNo`/状态字段/版本字段）和 `confirm`（标题、确认/取消文案与后端复核提示 `notice`），以及 `labels.approve` 按钮文案。
+
+模式 `actions: [{ operation: 'approve' }]` 只生成普通 Schema：操作列按钮 `visibleOn`（状态原值匹配且 `permissionFlag` 为真）+ `actionType: 'dialog'`，弹层内为 `form`（`wrapWithPanel: false`、`mode: 'normal'`）+ 底部 `cancel`/`confirm` 按钮。主键由 URL 路径参数从当前行映射（表单 `data` 显式钉住行字段，不取页面同名 `id`），请求 body 只含 `api.data` 声明的 `versionField` 与 `reasonField` 白名单（`id`/`orderNo`/`status` 不进写 body，`status` 仅由后端审核动作改变）；`status` 列与可编辑列不设 `quickEdit`。入口显隐仅作展示投影，确认弹层 `notice` 与文档明确后端必须重新校验身份、`order.approve` 权限和业务状态；菜单过滤、路由拦截、按钮可见性均不能授权。
+
+`WRITE-01` 运行时语义：`Form` 提交有同步单飞 `submitInFlight` 守卫且弹层在途 `loading` 禁用底部按钮（连点只发 1 次 POST）；取消不发请求并保留筛选、页码与行状态；失败（业务码/500 HTML/403）保留行原状态与表单输入、弹层不关闭、单次错误通知、不刷新列表清空输入；成功只刷新目标列表（`reload` 指向 CRUD 编译期 `name`，不重拉 App 菜单或整页），`Form` 仅传表单字段值且 `CRUD` 在有筛选声明时按筛选/列/既有查询白名单过滤 `extra`（不污染 query、不重置页码），重拉后当前页为空且 `total > 0` 且页码大于 1 时保持筛选逐页回退页码。超时/网络中断写结果未知时不自动重放，先查状态再人工重试；并发版本冲突返回非零业务码（约定冲突文案含重新加载提示），保留输入。`status` 筛选在声明 `enums` 时生成为 `select`（`options` label 取 `enumLabels` 词包、`value` 为原值，`selectFirst` 不开启，未知枚举由 `Select` 回显原值并标记 `is-invalid`）。业务词包生成时选择 `zh-CN`/`en-US`；运行中已挂载业务文案热切换、通用创建/编辑表单和多资源写操作仍归 Pro-02 后续设计。
 
 组件自带文案走组件契约和运行时词包；“订单号”“审核原因”等走应用词包。业务枚举使用原值提交、按语言显示。切换语言不重建资源、不重置表单、不得把翻译后的值写回 Schema 字段名。缺词给出定位与回退，宿主覆盖优先。
 
@@ -143,7 +147,7 @@ detail: { presentation: drawer, source: currentRow }
 
 ### 5.2 字段到列表、表单和详情的映射
 
-目标是一个字段定义服务多个视图，而不是让模型为每种视图重复推断。资源声明类型、读写范围、枚举原值、单位和可用操作；模式只选择展示顺序、筛选方式及操作位置。以下示例为升级约束，**不扩展 §3 已实现的 v1 输入**。
+目标是一个字段定义服务多个视图，而不是让模型为每种视图重复推断。资源声明类型、读写范围、枚举原值、单位和可用操作；模式只选择展示顺序、筛选方式及操作位置。其中 `status` 枚举 `select` 筛选与 `actions` 中的 `approve` 已作为 v1 白名单扩展落地（见上 §5）；其余通用读写范围、创建/编辑表单与金额/日期写回约束仍属后续阶段升级约束，未默认扩展到全部 v1 输入。
 
 - `orderNo`：文本列、文本筛选、只读详情。只有资源声明可编辑才进入编辑输入；显示在详情里不代表允许提交。
 - `status`：列表用枚举标签，筛选用 `select`，查询与提交仍为 `pending` 等原值。未知枚举显示原值并提示，不能自动选中首项。`approve` 是操作，不允许用普通字段编辑绕开状态转换。
@@ -166,7 +170,7 @@ detail: { presentation: drawer, source: currentRow }
 > 执行进度与逐项验收 checklist 真源：[Vamis Pro 执行计划与验收清单](../plans/2026-12-26-vamis-pro-execution-plan.md)。本节定义各阶段目标与口径；具体执行到哪一刀、checklist 勾选与证据在计划文档中维护。
 
 1. **Pro-00 骨架（已实现）**：私有模块通过类型和包边界检查；订单模板可序列化，SDK 还原后能按订单号查询、打开第二行详情且不额外请求。设备列表复用同一模式。没有新增 renderer、站点入口或正式发布物。证据：[编译测试](../../../packages/vamis-pro/__tests__/pro.test.ts)、[SDK 订单测试](../../../packages/vamis-sdk/__tests__/pro-order-ui.test.ts)。
-2. **Pro-01 参考应用**：先验证导航和请求边界，再交付可启动的订单中心和隔离数据。按 §7.1 分步验收，不能把只读演示当作可写后台。
+2. **Pro-01 参考应用**：先验证导航和请求边界，再交付可启动的订单中心、隔离数据与审核写操作。按 §7.1 分步验收（`01a`、`01b`、`01c` 审核写均已实现）；阶段出口最后一步（脱离生成包独立重挂只读+审核）以[执行计划](../plans/2026-12-26-vamis-pro-execution-plan.md) §8 为准。
 3. **Pro-02 模式复用**：第二个业务接入，验证新增资源不改模式内部；补资源契约、业务词包、版本和写操作测试，对齐 AI-02。
 4. **Pro-03 多页与编辑**：应用清单、跨页校验、权限投影、Editor 保真、升级冲突和撤销，对齐 AI-03/04。用 A/B 组件版本夹具验证新增能力可发现、旧页面仍可运行。
 5. **Pro-04 AI 与发布评估**：同一业务需求分别从模板、Editor 与 AI 进入，输出可检查、可交接；移除模型服务和 Pro 后仍可独立运行。只有复用边界稳定、消费者构建和版本兼容验证通过，才评估公开发布。
@@ -184,7 +188,7 @@ detail: { presentation: drawer, source: currentRow }
 - `API-01` 逐项回放正常列表、空数组、未映射业务码、错误总数、500 HTML、401 空体和 403。只有合法空数组展示空态。两个并发请求遇到 401 最多续期一次，失败只跳登录一次。
 - `ACL-01` 无权用户直接打开详情、通过重定向进入或在菜单更新后失权，均不得继续显示旧内容。切换用户后请求相同 URL，不能复用前一身份的响应；旧请求迟到不覆盖新页面。
 
-**01c 编辑与审核（业务模板 / 宿主）**。完成 01a、01b 后才开放写操作。`WRITE-01` 用两条不同主键的待审核订单，核对取消零请求、连点一次提交、只操作第二行、成功保留筛选、失败保留输入；模拟超时及并发修改，确认无自动重复审批。未声明权限或写操作时测试必须拒绝生成或执行。
+**01c 审核写操作（业务模板 / 宿主）**——**`Order.approve` 已实现并通过验收（2026-12-26）**：在 01a、01b 之后开放唯一审核写操作 `Order.approve`（通用创建/字段编辑表单不在本刀范围）。`createOrderCenterApp({ enableApprove: true })` 显式开启审核按钮、审核原因确认弹层与 `status` 枚举 `select` 筛选（默认 `enableApprove: false` 的只读模板输出保持兼容不变）；`createOrderCenterMock({ enableApprove: true })` 只绑定 `POST /api/orders/{id}/approve` 并对非 admin 身份强制 403、非 `pending` 状态与 `version` 版本不匹配返回冲突。`WRITE-01` 已在 [`order-write.test.ts`](../../../packages/vamis-pro/__tests__/order-write.test.ts) 与 [`pro-order-center-write-ui.test.ts`](../../../packages/vamis-sdk/__tests__/pro-order-center-write-ui.test.ts)（SDK `vamis.embed` 与 Vue `VamisRoot` 双入口 `it.each` 各 9 项）验证两条不同主键只操作目标行、行主键非页面 `id`、取消零请求、连点一次提交与在途禁用、成功保留筛选与空页回退、失败保留输入与单次通知、超时/网络中断无自动重放、并发冲突保留输入提示重新加载，并在真实 Chromium 生产包 20/20 通过；未声明权限或写操作时编译期抛 `ProCompileError`。
 
 ### 7.2 可选多页签与外部分发的独立门槛
 

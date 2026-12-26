@@ -1380,8 +1380,17 @@ function bulkActionSchema(btn: SchemaObject): SchemaObject {
 
 function sanitizeQuery(extra: Record<string, any>) {
   const next: Record<string, any> = {}
-  for (const [key, value] of Object.entries(extra)) {
+  // 有筛选声明时，行操作/弹窗表单成功 reload 携带的行字段与表单草稿（如 id/reason/version）
+  // 不应污染列表查询或重置页码；筛选表单字段、列字段与既有查询键仍在白名单内（WRITE-01）。
+  const hasFilterFields = filterFieldNames.value.length > 0
+  const allowed = new Set([
+    ...filterFieldNames.value,
+    ...Object.keys(store.query || {}),
+    ...rawColumns.value.map((col) => String(col.name || '')).filter(Boolean),
+  ])
+  for (const [key, value] of Object.entries(extra || {})) {
     if (key === 'page' || key === 'perPage') continue
+    if (hasFilterFields && !allowed.has(key)) continue
     next[key] = value
   }
   return next
@@ -1478,14 +1487,36 @@ async function reload(extra: Record<string, any> = {}) {
       orderBy: store.query.orderBy,
       orderDir: store.query.orderDir,
     }
-    const result = await requestApi(props.schema.api, { env, data: query, reason: 'reload' }, { autoAppend: true })
+    let result = await requestApi(props.schema.api, { env, data: query, reason: 'reload' }, { autoAppend: true })
     if (result.skipped) return
     if (!result.ok) {
       listError.value = result.payload.msg || '加载失败'
       env.notify('error', listError.value)
       return
     }
-    const { items, total } = parseListPayload(result.data)
+    let { items, total } = parseListPayload(result.data)
+    // 写操作成功后若当前页已空（total > 0 且 store.page > 1），保持筛选逐页回退页码直至非空或回到第 1 页（WRITE-01）。
+    while (!items.length && total > 0 && store.page > 1) {
+      store.page = Math.max(1, store.page - 1)
+      const retryQuery = {
+        ...store.query,
+        page: store.page,
+        perPage: store.perPage,
+        orderBy: store.query.orderBy,
+        orderDir: store.query.orderDir,
+      }
+      result = await requestApi(props.schema.api, { env, data: retryQuery, reason: 'reload' }, { autoAppend: true })
+      if (result.skipped) return
+      if (!result.ok) {
+        listError.value = result.payload.msg || '加载失败'
+        env.notify('error', listError.value)
+        return
+      }
+      const parsed = parseListPayload(result.data)
+      items = parsed.items
+      total = parsed.total
+    }
+    syncBridgeLocation()
     listError.value = ''
     store.items = items
     store.total = total

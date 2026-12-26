@@ -1,7 +1,7 @@
 # Vamis Pro 执行计划与验收清单
 
 - 日期：2026-12-26
-- 状态：**进行中（Pro-01b 已完成：S1、S2、S3 全部完成；下一刀 S4 写操作与审核）**
+- 状态：**进行中（S1、S2、S3、S4 已完成；下一刀 §8 Pro-01 收口）**
 - 定位：**执行进度与逐项 checklist 真源**。长期规范与架构契约看[企业后台应用规范](../specs/2026-12-26-vamis-pro-design.md)与 `docs/design/` 下组件/类型文档；「执行到哪一刀、哪些验收项已勾、测试与证据是什么」以本文为准。设计文档中的勾选只表示对应契约能力点已落地，不在设计文档里堆叠执行流水账。
 - 范围：当前覆盖 **Pro-01a ～ Pro-01c（Pro-01 全阶段）**；§9 的 Pro-02～Pro-04 仅列路线与前置门槛，**不在当前自动推进范围内，须用户另行确认后才可启动**。
 - 关联真源：[Pro 规范](../specs/2026-12-26-vamis-pro-design.md)、[AI 前端生成规范](../specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](../specs/2026-12-25-vamis-component-contract-single-source.md)、[App 设计](../../design/component/functional/app.md)、[API 类型设计](../../design/types/api.md)、[CRUD 设计](../../design/component/display/crud.md)。
@@ -36,8 +36,8 @@
 | S1 | `API-01` 请求协议与错误分类（`createProtocolFetcher` + CRUD 错误态） | **已完成** | Pro-01a | `feat(pro): 落地 API-01 企业请求协议 fetcher 适配与列表错误态`（`0970d408`） | `api-protocol.test.ts`（14 项）、`api-protocol-ui.test.ts`（8 项）；`api.md` 前 2 项已勾 |
 | S2 | `ACL-01` 缓存身份分区与失效（`cache-scope` + `requestApi` + App 重置） | **已完成** | S1 同阶段顺序（非技术强依赖，按串行完成） | `feat(pro): 落地 ACL-01 缓存身份分区与失效隔离`（`e024bde7`） | `cache-isolation.test.ts`（7 项）、`acl-01-cache-ui.test.ts`（4 项）；`app.md` `ACL-01`、`api.md` 缓存项已勾 |
 | S3 | 隔离数据与只读订单中心参考应用（`01b` 外壳体验与证据收口） | **已完成** | Pro-01a（已满足） | `feat(pro): 落地 Pro-01b 隔离数据订单中心参考应用与外壳` | `packages/vamis-pro/test-fixtures/order-center-export.zh-CN.json`、`order-center-requests.snapshot.json`、`pro-order-center-ui.test.ts`、`order-center.test.ts`；Chromium 19/19 通过（截图在 `/tmp`，未入库） |
-| S4 | 编辑与审核写操作（`01c`，`Order.approve` 与 `WRITE-01`） | **未开始（下一刀）** | **S1、S2、S3 全部完成** | 待提交 | §7 全部必勾项（含 §7.4 门禁） |
-| Pro-01 出口 | Pro-01 参考应用阶段总收口 | **未完成** | S4 完成 | 待提交 | §8 Pro-01 收口 Checklist |
+| S4 | 编辑与审核写操作（`01c`，`Order.approve` 与 `WRITE-01`） | **已完成** | S1、S2、S3 全部完成 | `feat(pro): 落地 Pro-01c Order.approve 写审核与 WRITE-01` | `order-write.test.ts`（8 项）、`pro-order-center-write-ui.test.ts`（18 项双入口）；Chromium 20/20；`crud.md` WRITE-01 与 `api.md` 第 4 条已勾 |
+| Pro-01 出口 | Pro-01 参考应用阶段总收口 | **未完成（下一刀）** | S4 已完成 | 待提交 | §8 Pro-01 收口 Checklist |
 | Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
 
 ---
@@ -150,32 +150,39 @@
 
 ### 7.1 资源契约与模式输入（拒绝未声明写操作）
 
-- [ ] 资源契约显式声明 `Order.approve`：`resource`、主键字段（如 `id`）、HTTP 方法（`POST` 等宿主批准方法）、站内路径模板与路径参数绑定（`/orders/{id}/approve` 类白名单站内路径，不含主机名/query 串/脚本）、权限标识 `order.approve`、确认策略（确认文案/级别）及成功刷新目标。
-- [ ] 宿主 `ResourceBinding` 只接受已批准的资源与操作绑定；请求/模式输入若声明了 `approve` 但未绑定该操作、缺权限声明或路径不合法，编译期抛稳定 `ProCompileError`（如 `UNBOUND_OPERATION` / `UNBOUND_RESOURCE` / 权限未绑定错误码），**绝不静默忽略、不生成可点击的假成功按钮、不回落默认接口**。
-- [ ] 扩展模式输入的 `actions` 白名单（当前 v1 遇到 `'actions' in input` 直接抛 `UNBOUND_OPERATION`，升级时按规范明确版本与允许键），保持确定性纯函数输出与深拷贝独立配置（相同版本+资源修订+配置输出语义一致 JSON）。
+- [x] 资源契约显式声明 `Order.approve`：`resource`、主键字段（如 `id`）、HTTP 方法（`POST` 等宿主批准方法）、站内路径模板与路径参数绑定（`/orders/{id}/approve` 类白名单站内路径，不含主机名/query 串/脚本）、权限标识 `order.approve`、确认策略（确认文案/级别）及成功刷新目标。
+- [x] 宿主 `ResourceBinding` 只接受已批准的资源与操作绑定；请求/模式输入若声明了 `approve` 但未绑定该操作、缺权限声明或路径不合法，编译期抛稳定 `ProCompileError`（如 `UNBOUND_OPERATION` / `UNBOUND_RESOURCE` / 权限未绑定错误码），**绝不静默忽略、不生成可点击的假成功按钮、不回落默认接口**。
+- [x] 扩展模式输入的 `actions` 白名单（当前 v1 遇到 `'actions' in input` 直接抛 `UNBOUND_OPERATION`，升级时按规范明确版本与允许键），保持确定性纯函数输出与深拷贝独立配置（相同版本+资源修订+配置输出语义一致 JSON）。
 
 ### 7.2 字段、筛选与状态转换边界
 
-- [ ] `status` 列表筛选用 `select`（`options` 来自枚举声明，label 走业务词包展示文本），查询与提交参数始终为原值（`pending` / `approved`），未知枚举显示原值且不自动选中首项。
-- [ ] 仅 `status=pending` 且当前身份具备 `order.approve` 权限时显示审核入口（`visibleOn` 仅作展示投影，不作后端授权替代；文案明确后端须重新鉴权）。
-- [ ] `approve` 只能经显式声明的操作按钮+确认弹层触发；`quickEdit` / 普通表单字段编辑不能改 `status` 绕过状态转换（操作列与可编辑列分离）。
-- [ ] 确认弹层内如含审核原因等输入，提交只包含声明的可写白名单字段与当前行主键（行主键来自当前行 `row`，绝不取页面同名 `id`）。
+- [x] `status` 列表筛选用 `select`（`options` 来自枚举声明，label 走业务词包展示文本），查询与提交参数始终为原值（`pending` / `approved`），未知枚举显示原值且不自动选中首项。
+- [x] 仅 `status=pending` 且当前身份具备 `order.approve` 权限时显示审核入口（`visibleOn` 仅作展示投影，不作后端授权替代；文案明确后端须重新鉴权）。
+- [x] `approve` 只能经显式声明的操作按钮+确认弹层触发；`quickEdit` / 普通表单字段编辑不能改 `status` 绕过状态转换（操作列与可编辑列分离）。
+- [x] 确认弹层内如含审核原因等输入，提交只包含声明的可写白名单字段与当前行主键（行主键来自当前行 `row`，绝不取页面同名 `id`）。
 
 ### 7.3 `WRITE-01` 行为与并发安全验收
 
-- [ ] 用两条不同主键的 `pending` 订单验证「只操作目标行」（如只审核 `B-02`，`A-01` 状态与请求不受影响，且页面级另设不同 `id` 时仍用行主键请求正确 URL）。
-- [ ] 取消确认时写请求数为 **0**，列表数据与状态不变。
-- [ ] 确认后提交期间按钮进入 loading/禁用防重，快速连点只发出 **1 次** `POST` 写请求。
-- [ ] 成功路径：只刷新所属列表（不清菜单、不整页刷新），**保留当前筛选条件**；若审核后当前页变空且页码大于 1，自动回退一页并保持筛选。
-- [ ] 失败路径（业务码失败 / HTTP 500 / `403`）：保留行原状态与上下文输入（含审核原因等表单值），错误提示可理解且只展示一次，不当作成功刷新清空输入。
-- [ ] 超时或网络中断（结果未知）：**不自动重放写请求**（通过 `createProtocolFetcher` 网络/超时分支已禁重放的基础上，补端到端断言传输次数为 1）；需要时先查状态再人工重试。
-- [ ] 并发修改冲突（如携带版本 `version` 或返回冲突码 `409`/约定业务码）：保留本地输入并提示重新加载最新状态，不覆盖他人已变更结果。
-- [ ] `api.md` 第 4 条（写操作幂等与并发、可写字段白名单只读字段不进写 body）经核对逐项满足后勾选；不满足的子句保持未勾并写明缺口。
+- [x] 用两条不同主键的 `pending` 订单验证「只操作目标行」（如只审核 `B-02`，`A-01` 状态与请求不受影响，且页面级另设不同 `id` 时仍用行主键请求正确 URL）。
+- [x] 取消确认时写请求数为 **0**，列表数据与状态不变。
+- [x] 确认后提交期间按钮进入 loading/禁用防重，快速连点只发出 **1 次** `POST` 写请求。
+- [x] 成功路径：只刷新所属列表（不清菜单、不整页刷新），**保留当前筛选条件**；若审核后当前页变空且页码大于 1，自动回退一页并保持筛选。
+- [x] 失败路径（业务码失败 / HTTP 500 / `403`）：保留行原状态与上下文输入（含审核原因等表单值），错误提示可理解且只展示一次，不当作成功刷新清空输入。
+- [x] 超时或网络中断（结果未知）：**不自动重放写请求**（通过 `createProtocolFetcher` 网络/超时分支已禁重放的基础上，补端到端断言传输次数为 1）；需要时先查状态再人工重试。
+- [x] 并发修改冲突（如携带版本 `version` 或返回冲突码 `409`/约定业务码）：保留本地输入并提示重新加载最新状态，不覆盖他人已变更结果。
+- [x] `api.md` 第 4 条（写操作幂等与并发、可写字段白名单只读字段不进写 body）经核对逐项满足后勾选；不满足的子句保持未勾并写明缺口。
 
 ### 7.4 S4 门禁与文档同步
 
-- [ ] `WRITE-01` 全部用例在真实渲染（SDK + `VamisRoot`）与核心纯编译测试中通过；`core`、`pro`、`sdk` 全量通过，`typecheck` 符合 §1.4，`version:check` / `gen-renderer-defs --check` 通过。
-- [ ] 勾选 `docs/design/component/display/crud.md` 中的 `Pro WRITE-01 / 字段映射门禁` 项；同步 Pro 规范 §5「待实施」标注、§7 Pro-01 条目与 `packages/vamis-pro/README.md`（去除「当前不支持写操作」的过时总述，改为列出唯一已支持写操作及其边界）。
+- [x] `WRITE-01` 全部用例在真实渲染（SDK + `VamisRoot`）与核心纯编译测试中通过；`core`、`pro`、`sdk` 全量通过，`typecheck` 符合 §1.4，`version:check` / `gen-renderer-defs --check` 通过。
+- [x] 勾选 `docs/design/component/display/crud.md` 中的 `Pro WRITE-01 / 字段映射门禁` 项；同步 Pro 规范 §5「待实施」标注、§7 Pro-01 条目与 `packages/vamis-pro/README.md`（去除「当前不支持写操作」的过时总述，改为列出唯一已支持写操作及其边界）。
+
+> **S4 实测证据汇总（2026-12-26）**：
+> - 自动化门禁：core **1414/1414**、pro **22/22**（含新增 `order-write.test.ts` 8 项）、sdk **1095/1095**（含新增 `pro-order-center-write-ui.test.ts` 18 项，`it.each(['sdk','vue'])` 双入口），本刀提交口径合计 **2531/2531**；当前工作区并行 agent 未跟踪测试 `formitem-runtime-locale.test.ts`（2 项）一并运行时实测 sdk **1097/1097**（工作区合计 2533/2533）全过。`gen-renderer-defs --check`、`version:check`（含 core 内 `package-boundary`/`style-system`/`mock-brand`）全过。
+> - `typecheck`：开场基线 **0**；收工本刀文件 **0** 错误。全仓剩余错误全部位于并行 agent 未跟踪 WIP 测试文件 `packages/vamis-editor/src/formitem-contract.test.ts`、`g4-control-editor-writeback.test.ts`、`options-consumers-reuse.test.ts`（并行写入中数量动态变化，本刀门禁实测一次为 26 个），均不在本刀暂存集合内（按 §1.4 如实记录归属，未改未提交他人文件）。
+> - 真实 Chromium（Vite 生产构建 `/tmp` 临时产物 + 随机端口静态服务 + 外部非本地请求全拦截）：**20/20 通过**，外部网络请求 **0**、`pageerror`/`console.error` **0**；8 张截图在 `/tmp`（`pro-s4-approve-dialog-1440-zh.png`、`pro-s4-submitting-disabled.png`、`pro-s4-after-approve-fallback.png`、`pro-s4-failure-preserved-input.png`、`pro-s4-timeout-kept-input.png`、`pro-s4-conflict-kept-input.png`、`pro-s4-mobile-375-approve-dialog.png`、`pro-s4-dark-approve-dialog.png`），报告 `/tmp/pro-s4-browser-report.json`。
+> - 最小通用层修正（均经全量回归）：`Form` 提交增加同步单飞 `submitInFlight` 守卫（同一微任务连点也只发 1 次写请求），`Form` 成功 `reload` 只传表单字段值（避免 `mergeApiData` 合入的服务端 `status`/`orderNo` 污染目标列表筛选）；`CRUD` 有筛选声明时 `reload(extra)` 只并入筛选/列/既有查询白名单键（行字段与草稿不进 query、不重置页码），远程重拉当前页变空且 `total > 0` 且 `store.page > 1` 时保持筛选逐页回退页码。已知保留边界：`createProtocolFetcher` 内置协议提示语仍为中文（沿用 S3 记录，未在本刀扩大改动）。
+> - 入库写模板静态导出夹具：`packages/vamis-pro/test-fixtures/order-center-write-export.zh-CN.json`（由确定性测试断言等于 `createOrderCenterApp({ listUrl: '/api/orders', locale: 'zh-CN', role: 'admin', perPage: 2, enableApprove: true })`），供 §8 脱离生成包独立重挂直接加载。Amis 双站像素对照沿用 §6 未核说明（本刀为 Pro 契约与写行为验收，不冒充 Amis 像素已核）。
 
 ---
 
@@ -218,3 +225,4 @@
 | 2026-12-26 | S1 `API-01` | 已完成（`0970d408`） | core 1407 + pro 6 + sdk 1063 = 2476/2476，`typecheck` 0→0 | 见 §4 与 `api.md` |
 | 2026-12-26 | S2 `ACL-01` | 已完成（`e024bde7`） | core 1414 + pro 6 + sdk 1067 = 2487/2487；本刀文件 TS 0（外部并行 WIP `component-contract.ts` 2 个 TS7006 未计入） | 见 `cache-isolation.test.ts`、`acl-01-cache-ui.test.ts`；`app.md`/`api.md` 对应项已勾 |
 | 2026-12-26 | S3 订单中心参考应用与外壳 | 已完成 | core 1414 + pro 14 + sdk 1077 = 2505/2505，`typecheck` 0（基线 2 外部 WIP 错归零），Chromium 19/19 | 见 §6 与 `order-center.test.ts`、`pro-order-center-ui.test.ts`、两个入库 JSON 夹具 |
+| 2026-12-26 | S4 `Order.approve` 写审核与 `WRITE-01` | 已完成 | core 1414 + pro 22 + sdk 1095 = 2531/2531（工作区含并行未跟踪 WIP 测试实测 2533/2533 全过）；本刀文件 TS 0（外部并行未跟踪 editor WIP 测试 TS 错不在本刀集合），Chromium 20/20 | 见 §7 与 `order-write.test.ts`、`pro-order-center-write-ui.test.ts`；`crud.md` `WRITE-01` 与 `api.md` 第 4 条已勾 |

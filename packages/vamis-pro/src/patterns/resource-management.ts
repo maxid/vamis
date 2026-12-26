@@ -1,12 +1,45 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
 
+export interface ResourceActionPattern {
+  operation: string
+  placement?: 'row'
+}
+
 export interface ResourcePattern {
   pattern: 'resource-management'
   version: 1
   resource: string
   list: { columns: readonly string[]; filters?: readonly string[] }
   detail?: { presentation: 'drawer'; source: 'currentRow' }
+  /** 模式意图只声明操作标识与位置；URL、方法、权限等只能来自宿主 ResourceBinding。 */
+  actions?: readonly ResourceActionPattern[]
+}
+
+/** 宿主明确批准的 Order.approve 类审核写操作绑定（v1 仅放行 approve 写动作）。 */
+export interface ResourceApproveBinding {
+  method: 'post' | 'put' | 'patch'
+  /** 站内路径模板，使用 `{param}` 声明路径参数占位（如 `/api/orders/{id}/approve`）；禁止主机名/query/fragment/脚本。 */
+  url: string
+  /** `{param}` -> 行字段名映射；缺省 `id` 映射到 `primaryKey`，其余映射同名字段。 */
+  pathParams?: Readonly<Record<string, string>>
+  /** 后端鉴权权限标识（如 `order.approve`），若宿主给出 `allowedPermissions` 必须命中。 */
+  permission: string
+  /** 宿主注入的展示权限投影布尔字段名（如 `canApproveOrder`），仅用于按钮显隐，不作后端授权依据。 */
+  permissionFlag: string
+  /** 行状态门禁：仅当 `row[field]` 属于 `from` 时显示操作入口。 */
+  when: { field: string; from: readonly string[] }
+  /** 乐观锁并发版本字段（如 `version`），存在时随写 body 提交。 */
+  versionField?: string
+  /** 可选审核原因输入：只能绑定普通可写白名单字段，禁止覆盖主键/orderNo/status/版本字段。 */
+  reasonField?: { name: string; label: string; required?: boolean }
+  confirm: {
+    title: string
+    confirmText: string
+    cancelText: string
+    /** 确认弹层内明确说明后端须重新鉴权与复核状态的文案。 */
+    notice: string
+  }
 }
 
 /** 由宿主提供，不能从模式请求中推断 URL 或可读字段。 */
@@ -14,9 +47,25 @@ export interface ResourceBinding {
   resource: string
   title: string
   fields: Readonly<Record<string, string>>
-  operations: { list: { method: 'get'; url: string } }
-  labels: { operation: string; detail: string; close: string; search: string }
+  operations: {
+    list: { method: 'get'; url: string }
+    approve?: ResourceApproveBinding
+  }
+  labels: { operation: string; detail: string; close: string; search: string; approve?: string }
+  /** 行主键字段名，默认 `id`；审核请求主键只从当前行取值。 */
+  primaryKey?: string
+  /** 枚举字段原值声明（如 `{ status: ['pending', 'approved'] }`），用于 select 筛选。 */
+  enums?: Readonly<Record<string, readonly string[]>>
+  /** 枚举业务词包标签（按语言传入），提交仍为枚举原值。 */
+  enumLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>
+  /** 宿主允许的操作权限标识白名单（若声明则 approve.permission 必须在其中）。 */
+  allowedPermissions?: readonly string[]
 }
+
+const IDENT_RE = /^[a-zA-Z_]\w*$/
+const PERMISSION_RE = /^[a-zA-Z][\w.-]*$/
+const URL_SEGMENT_RE = /^[\w-]+$/
+const PARAM_TOKEN_RE = /^\{([a-zA-Z_]\w*)\}$/
 
 function checkKeys(value: object, allowed: string[], prefix = '') {
   for (const key of Object.keys(value)) {
@@ -29,18 +78,218 @@ function resolveFields(names: readonly string[], fields: ResourceBinding['fields
     throw new ProCompileError('INVALID_FIELDS', path)
   }
   return names.map((name, index) => {
-    if (typeof name !== 'string' || !/^[a-zA-Z_]\w*$/.test(name) || !Object.hasOwn(fields, name)) {
+    if (typeof name !== 'string' || !IDENT_RE.test(name) || !Object.hasOwn(fields, name)) {
       throw new ProCompileError('UNKNOWN_FIELD', `${path}[${index}]`)
     }
     return { name, label: fields[name] }
   })
 }
 
+function failApprove(path: string): never {
+  throw new ProCompileError('UNBOUND_OPERATION', path)
+}
+
+function nonEmptyText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+function isIdentifier(value: unknown): value is string {
+  return typeof value === 'string' && IDENT_RE.test(value)
+}
+
+/** 校验并拆解 `{param}` 站内路径模板，拒绝一切主机名、协议相对地址、query/hash、空白和 `${}` 模板串。 */
+function parseApproveUrlTemplate(raw: unknown): string[] {
+  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//')) failApprove('operations.approve.url')
+  if (/[?#\\'"`\s]/.test(raw) || raw.includes('${') || raw.includes('://')) failApprove('operations.approve.url')
+  const body = raw.slice(1)
+  if (!body) failApprove('operations.approve.url')
+  const segments = body.split('/')
+  for (const seg of segments) {
+    if (!URL_SEGMENT_RE.test(seg) && !PARAM_TOKEN_RE.test(seg)) failApprove('operations.approve.url')
+  }
+  return segments
+}
+
+function singleQuoted(value: string): string {
+  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+}
+
+function filterControlFor(field: { name: string; label: string }, binding: ResourceBinding): SchemaObject {
+  const enumValues = binding.enums?.[field.name]
+  if (Array.isArray(enumValues) && enumValues.length > 0) {
+    for (const v of enumValues) {
+      if (!nonEmptyText(v)) throw new ProCompileError('INVALID_FIELDS', `enums.${field.name}`)
+    }
+    return {
+      type: 'select',
+      name: field.name,
+      label: field.label,
+      options: enumValues.map((value) => ({
+        label: binding.enumLabels?.[field.name]?.[value] ?? value,
+        value,
+      })),
+      // 不设置 selectFirst/value：未知原值由 Select 回显原始字符串（showInvalidMatch 标记未匹配），绝不自动选首项
+      showInvalidMatch: true,
+    }
+  }
+  return { type: 'input-text', name: field.name, label: field.label }
+}
+
+function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, crudName: string): { button: SchemaObject; crudName: string } {
+  const b = binding.operations?.approve
+  if (!b || typeof b !== 'object') failApprove('operations.approve')
+  if (b.method !== 'post' && b.method !== 'put' && b.method !== 'patch') failApprove('operations.approve.method')
+
+  if (!nonEmptyText(b.permission) || !PERMISSION_RE.test(b.permission)) failApprove('operations.approve.permission')
+  if (binding.allowedPermissions !== undefined) {
+    if (!Array.isArray(binding.allowedPermissions) || !binding.allowedPermissions.includes(b.permission)) {
+      failApprove('operations.approve.permission')
+    }
+  }
+  if (!isIdentifier(b.permissionFlag)) failApprove('operations.approve.permissionFlag')
+
+  const primaryKey = binding.primaryKey ?? 'id'
+  if (!isIdentifier(primaryKey)) throw new ProCompileError('INVALID_FIELDS', 'primaryKey')
+
+  const segments = parseApproveUrlTemplate(b.url)
+  const params: string[] = []
+  for (const seg of segments) {
+    const m = PARAM_TOKEN_RE.exec(seg)
+    if (m) params.push(m[1])
+  }
+
+  if (b.pathParams !== undefined && (!b.pathParams || typeof b.pathParams !== 'object' || Array.isArray(b.pathParams))) {
+    failApprove('operations.approve.pathParams')
+  }
+  for (const key of Object.keys(b.pathParams || {})) {
+    if (!params.includes(key)) failApprove('operations.approve.pathParams')
+  }
+
+  if (b.versionField !== undefined && (!isIdentifier(b.versionField) || b.versionField === primaryKey)) {
+    failApprove('operations.approve.versionField')
+  }
+
+  const knownRowFields = new Set([
+    primaryKey,
+    ...Object.keys(binding.fields || {}),
+    ...(b.versionField ? [b.versionField] : []),
+  ])
+  const paramRowField: Record<string, string> = {}
+  const urlRowFields: string[] = []
+  for (const p of params) {
+    const rowField = b.pathParams?.[p] ?? (p === 'id' ? primaryKey : p)
+    if (!isIdentifier(rowField) || !knownRowFields.has(rowField)) failApprove('operations.approve.pathParams')
+    paramRowField[p] = rowField
+    if (!urlRowFields.includes(rowField)) urlRowFields.push(rowField)
+  }
+  const apiUrl = '/' + segments
+    .map((seg) => {
+      const m = PARAM_TOKEN_RE.exec(seg)
+      return m ? `\${${paramRowField[m[1]]}}` : seg
+    })
+    .join('/')
+
+  if (
+    !b.when
+    || typeof b.when !== 'object'
+    || Array.isArray(b.when)
+    || !Object.hasOwn(binding.fields || {}, b.when.field)
+    || !Array.isArray(b.when.from)
+    || b.when.from.length === 0
+    || b.when.from.some((v) => !nonEmptyText(v))
+    || new Set(b.when.from).size !== b.when.from.length
+  ) {
+    failApprove('operations.approve.when')
+  }
+
+  if (b.reasonField !== undefined) {
+    const r = b.reasonField
+    if (
+      !r
+      || typeof r !== 'object'
+      || !isIdentifier(r.name)
+      || r.name === primaryKey
+      || r.name === 'orderNo'
+      || r.name === b.when.field
+      || r.name === b.versionField
+      || !nonEmptyText(r.label)
+      || (r.required !== undefined && typeof r.required !== 'boolean')
+    ) {
+      failApprove('operations.approve.reasonField')
+    }
+  }
+
+  if (!b.confirm || typeof b.confirm !== 'object') failApprove('operations.approve.confirm')
+  if (!nonEmptyText(b.confirm.title) || !nonEmptyText(b.confirm.confirmText) || !nonEmptyText(b.confirm.cancelText) || !nonEmptyText(b.confirm.notice)) {
+    failApprove('operations.approve.confirm')
+  }
+  if (!nonEmptyText(binding.labels?.approve)) failApprove('labels.approve')
+
+  // body 白名单只含并发版本与审核原因等显式声明字段；主键只经路径参数传递，status 仅由后端审核动作改变
+  const bodyDataMap: Record<string, string> = {}
+  if (b.versionField) bodyDataMap[b.versionField] = `\${${b.versionField}}`
+  if (b.reasonField) bodyDataMap[b.reasonField.name] = `\${${b.reasonField.name}}`
+
+  // 表单数据域显式钉住当前行主键/路径行字段与版本：绝不回落页面同名 id
+  const formDataMap: Record<string, string> = {}
+  for (const rf of urlRowFields) formDataMap[rf] = `\${${rf}}`
+  if (b.versionField) formDataMap[b.versionField] = `\${${b.versionField}}`
+
+  const statusClauses = b.when.from.map((v) => `${b.when.field} === ${singleQuoted(v)}`)
+  const statusExpr = statusClauses.length === 1 ? statusClauses[0] : `(${statusClauses.join(' || ')})`
+  const visibleOn = `${statusExpr} && ${b.permissionFlag}`
+
+  const formItems: SchemaObject[] = [
+    { type: 'tpl', tpl: b.confirm.notice },
+  ]
+  if (b.reasonField) {
+    formItems.push({
+      type: 'input-text',
+      name: b.reasonField.name,
+      label: b.reasonField.label,
+      required: b.reasonField.required === true,
+    })
+  }
+
+  return {
+    crudName,
+    button: {
+      type: 'button',
+      actionType: 'dialog',
+      label: binding.labels.approve,
+      level: 'primary',
+      size: 'sm',
+      visibleOn,
+      data: { ...formDataMap },
+      dialog: {
+        title: b.confirm.title,
+        body: {
+          type: 'form',
+          mode: 'normal',
+          wrapWithPanel: false,
+          data: formDataMap,
+          api: {
+            method: b.method,
+            url: apiUrl,
+            data: bodyDataMap,
+            dataType: 'json',
+          },
+          reload: crudName,
+          body: formItems,
+        },
+        actions: [
+          { type: 'button', actionType: 'cancel', label: b.confirm.cancelText },
+          { type: 'button', actionType: 'confirm', label: b.confirm.confirmText, primary: true, level: 'primary' },
+        ],
+      },
+    } as SchemaObject,
+  }
+}
+
 export function compileResourcePage(input: ResourcePattern, binding: ResourceBinding) {
   if (input?.pattern !== 'resource-management') throw new ProCompileError('UNSUPPORTED_PATTERN', 'pattern')
   if (input.version !== 1) throw new ProCompileError('UNSUPPORTED_PATTERN', 'version')
-  if ('actions' in input) throw new ProCompileError('UNBOUND_OPERATION', 'actions')
-  checkKeys(input, ['pattern', 'version', 'resource', 'list', 'detail'])
+  checkKeys(input, ['pattern', 'version', 'resource', 'list', 'detail', 'actions'])
   if (!input.resource || input.resource !== binding.resource) {
     throw new ProCompileError('UNBOUND_RESOURCE', 'resource')
   }
@@ -48,40 +297,76 @@ export function compileResourcePage(input: ResourcePattern, binding: ResourceBin
   if (api?.method !== 'get' || typeof api.url !== 'string' || !/^(?:\/[\w-]+)+$/.test(api.url)) {
     throw new ProCompileError('UNBOUND_OPERATION', 'operations.list')
   }
+
+  const rawActions = input.actions === undefined ? [] : input.actions
+  if (!Array.isArray(rawActions)) throw new ProCompileError('UNSUPPORTED_PATTERN', 'actions')
+  const declaredOps: string[] = []
+  rawActions.forEach((action, index) => {
+    if (!action || typeof action !== 'object' || Array.isArray(action)) {
+      throw new ProCompileError('UNSUPPORTED_PATTERN', `actions[${index}]`)
+    }
+    checkKeys(action, ['operation', 'placement'], `actions[${index}].`)
+    if (action.placement !== undefined && action.placement !== 'row') {
+      throw new ProCompileError('UNSUPPORTED_PATTERN', `actions[${index}].placement`)
+    }
+    if (typeof action.operation !== 'string' || action.operation !== 'approve') {
+      throw new ProCompileError('UNBOUND_OPERATION', `actions[${index}].operation`)
+    }
+    if (declaredOps.includes(action.operation)) {
+      throw new ProCompileError('UNSUPPORTED_PATTERN', `actions[${index}].operation`)
+    }
+    declaredOps.push(action.operation)
+  })
+
   if (!input.list?.columns?.length) throw new ProCompileError('INVALID_FIELDS', 'list.columns')
   checkKeys(input.list, ['columns', 'filters'], 'list.')
   const fields = resolveFields(input.list.columns, binding.fields, 'list.columns')
   const filters = resolveFields(input.list.filters === undefined ? [] : input.list.filters, binding.fields, 'list.filters')
+
+  const hasApprove = declaredOps.includes('approve')
+  const safeResource = String(input.resource).replace(/[^a-zA-Z0-9_]/g, '') || 'Resource'
+  const crudName = `${safeResource}CrudList`
+  const approveCompiled = hasApprove ? compileApproveButton(input, binding, crudName) : undefined
+
   const columns: SchemaObject[] = [...fields]
+  const operationButtons: SchemaObject[] = []
+  if (approveCompiled) operationButtons.push(approveCompiled.button)
   if (input.detail !== undefined) {
     if (input.detail?.presentation !== 'drawer' || input.detail.source !== 'currentRow') {
       throw new ProCompileError('UNSUPPORTED_PATTERN', 'detail')
     }
     checkKeys(input.detail, ['presentation', 'source'], 'detail.')
-    const { operation, detail, close } = binding.labels
-    columns.push({
-      type: 'operation', label: operation,
-      buttons: [{
-        type: 'button', label: detail, actionType: 'drawer',
-        drawer: {
-          title: detail,
-          body: {
-            type: 'property',
-            items: fields.map(({ name, label }) => ({ label, content: `\${${name}}` })),
-          },
-          actions: [{ type: 'button', label: close, actionType: 'close' }],
+    const { close } = binding.labels
+    const detailLabel = binding.labels.detail
+    operationButtons.push({
+      type: 'button', label: detailLabel, actionType: 'drawer',
+      drawer: {
+        title: detailLabel,
+        body: {
+          type: 'property',
+          items: fields.map(({ name, label }) => ({ label, content: `\${${name}}` })),
         },
-      }],
+        actions: [{ type: 'button', label: close, actionType: 'close' }],
+      },
     })
   }
+  if (operationButtons.length) {
+    columns.push({
+      type: 'operation',
+      label: binding.labels.operation,
+      buttons: operationButtons,
+    })
+  }
+
   const filter = {
-    body: filters.map(field => ({ type: 'input-text', ...field })),
+    body: filters.map((field) => filterControlFor(field, binding)),
     actions: [{ type: 'submit', label: binding.labels.search }],
   }
   return {
     type: 'page', title: binding.title,
     body: {
       type: 'crud',
+      ...(approveCompiled ? { name: crudName } : {}),
       syncLocation: false,
       api: { method: api.method, url: api.url },
       ...(filters.length ? { filter } : {}),

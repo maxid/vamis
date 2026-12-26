@@ -818,7 +818,30 @@ function setDialogStatus(status: { loading?: boolean; error?: string }) {
   overlay?.setDialogStatus?.(dialogFormKey, status)
 }
 
+let submitInFlight = false
+
+/** 同步单飞守卫：同一微任务内连点或弹层底部按钮重复触发时直接忽略，避免发出第二次写请求。 */
 async function submit(closeDialog = true): Promise<boolean> {
+  if (submitInFlight || store.saving) return false
+  submitInFlight = true
+  try {
+    return await runSubmit(closeDialog)
+  } finally {
+    submitInFlight = false
+  }
+}
+
+/** 表单触发的目标 reload 只携带已声明表单字段值，避免把 mergeApiData 合并进来的服务端响应字段灌成列表筛选。 */
+function reloadFormValues(): Record<string, any> {
+  const out: Record<string, any> = {}
+  for (const item of formItems()) {
+    const name = item.name ? String(item.name) : ''
+    if (name && Object.prototype.hasOwnProperty.call(store.data, name)) out[name] = store.data[name]
+  }
+  return out
+}
+
+async function runSubmit(closeDialog = true): Promise<boolean> {
   flushPendingFields()
   setDialogStatus({ loading: true, error: '' })
   if (props.schema.trimValues === true) {
@@ -842,7 +865,7 @@ async function submit(closeDialog = true): Promise<boolean> {
   }
   const target = typeof props.schema.target === 'string' ? props.schema.target.trim() : ''
   if (target) {
-    await scoped.reload(target, store.data)
+    await scoped.reload(target, reloadFormValues())
     await runOnEvent(props.schema, 'submit', formEventCtx('submit'))
     closeOverlayDialog(store.data, closeDialog)
     return true
@@ -850,7 +873,7 @@ async function submit(closeDialog = true): Promise<boolean> {
   const api = props.schema.api
   if (!api) {
     if (props.schema.reload) {
-      await scoped.reload(props.schema.reload, store.data)
+      await scoped.reload(props.schema.reload, reloadFormValues())
     } else if (!dialogFormBound) {
       env.notify('success', env.translate('Form.submitWithoutApi'))
     }
@@ -880,7 +903,7 @@ async function submit(closeDialog = true): Promise<boolean> {
       scope.value?.merge(result.data as Record<string, unknown>, result.replaceData ? 'override' : 'merge', 'api')
     }
     if (props.schema.reload) {
-      await scoped.reload(props.schema.reload, store.data)
+      await scoped.reload(props.schema.reload, reloadFormValues())
     }
     await runOnEvent(props.schema, 'submit', formEventCtx('submit'))
     // 对齐 Amis saveRemote onSuccess：先 submitSucc（event.data.result = 接口 data），再等 asyncApi，prevented 才跳过「保存成功」。
