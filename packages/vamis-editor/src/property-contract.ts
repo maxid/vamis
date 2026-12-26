@@ -2,6 +2,7 @@ import type { ComponentContractDiagnostic, ComponentPropertyContract } from '@ma
 import { getComponentContract } from '@maxid-open/vamis/contracts'
 import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { registerComponentContractLocales } from './event-locale'
+import { CONTRACT_PROPERTY_READONLY_TYPE } from './contract-readonly'
 
 export const CONTRACT_PROPERTY_REF_TYPE = 'contract-property'
 export const OTHER_PROPERTIES_GROUP_ID = 'other-properties'
@@ -105,6 +106,7 @@ export function resolveEditorProperties(options: ResolveEditorPropertiesOptions)
 
 export interface ComposePropertyContractPanelOptions {
   type: string
+  schema?: SchemaObject
   translate?: TranslateFn
   exclude?: readonly string[]
   autoCollect?: boolean
@@ -140,11 +142,21 @@ export function propertyOptionsForContract(
   }))
 }
 
+function isContractValueRepresentable(prop: ComponentPropertyContract, value: unknown): boolean {
+  if (value === undefined) return true
+  if (value === false && Array.isArray(prop.accepts) && prop.accepts.includes(false)) return true
+  if (prop.valueType === 'boolean') return typeof value === 'boolean'
+  if (prop.valueType === 'string') return typeof value === 'string'
+  return false
+}
+
 export function propertyControlForContract(
   prop: ComponentPropertyContract,
   translate: TranslateFn,
+  currentValue?: unknown,
 ): SchemaObject | null {
   if (prop.edit !== 'auto' || !isTopLevelPropertyName(prop.name)) return null
+  if (!isContractValueRepresentable(prop, currentValue)) return null
   if (prop.valueType === 'boolean') {
     const node: SchemaObject = {
       type: 'switch',
@@ -182,6 +194,23 @@ export function propertyControlForContract(
     return node
   }
   return null
+}
+
+export function readonlyPropertyControlForContract(
+  prop: ComponentPropertyContract,
+  translate: TranslateFn,
+  reason: string,
+): SchemaObject {
+  return {
+    type: CONTRACT_PROPERTY_READONLY_TYPE,
+    fieldName: prop.name,
+    label: translate(prop.labelKey),
+    reason,
+    panelCustomControl: true,
+    __editorLabelKey: prop.labelKey,
+    __editorContractField: prop.name,
+    __editorContractAuto: true,
+  }
 }
 
 function applyContractRefDisplayPrefs(refNode: SchemaObject, control: SchemaObject): SchemaObject {
@@ -377,12 +406,28 @@ export function composePropertyContractPanel(
         const remaining: SchemaObject[] = []
         const placed = new Set<string>()
         for (const prop of properties) {
-          if (placed.has(prop.name) || consumedSet.has(prop.name) || handWritten.has(prop.name) || tabExcluded.has(prop.name)) {
+          if (
+            !isTopLevelPropertyName(prop.name) ||
+            placed.has(prop.name) ||
+            consumedSet.has(prop.name) ||
+            handWritten.has(prop.name) ||
+            tabExcluded.has(prop.name)
+          ) {
             continue
           }
-          const control = propertyControlForContract(prop, translate)
-          if (!control) continue
+          const currentValue = options.schema ? options.schema[prop.name] : undefined
+          const control = propertyControlForContract(prop, translate, currentValue)
           placed.add(prop.name)
+          if (!control) {
+            const reason =
+              prop.edit !== 'auto'
+                ? String(prop.edit || 'custom')
+                : isContractValueRepresentable(prop, currentValue)
+                  ? 'unsupported'
+                  : 'current-value'
+            remaining.push(readonlyPropertyControlForContract(prop, translate, reason))
+            continue
+          }
           remaining.push({ ...control, __editorContractAuto: true })
         }
         if (remaining.length) {

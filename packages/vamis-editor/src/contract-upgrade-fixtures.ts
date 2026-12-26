@@ -11,8 +11,13 @@ import type {
   ComponentContract,
   createComponentContractQuery,
 } from '@maxid-open/vamis/contracts'
+import { BasePlugin } from './plugin'
 
 export type UpgradeVariant = 'A' | 'B'
+
+export interface UpgradeFixtureOptions {
+  customProperty?: boolean
+}
 
 export const UPGRADE_CLICK_KEY = 'UpgradeFixture.event.click'
 export const UPGRADE_MOUSEENTER_KEY = 'UpgradeFixture.event.mouseenter'
@@ -20,9 +25,15 @@ export const UPGRADE_BLOCK_KEY = 'UpgradeFixture.property.block'
 export const UPGRADE_LABEL_KEY = 'UpgradeFixture.property.label'
 export const UPGRADE_LEVEL_KEY = 'UpgradeFixture.property.level'
 export const UPGRADE_SIZE_KEY = 'UpgradeFixture.property.size'
+export const UPGRADE_CUSTOM_PROPERTY_KEY = 'UpgradeFixture.property.customLayoutSpec'
 export const UPGRADE_PAYLOAD_MARKER = 'fixture-marker-7'
 
-export function createUpgradeFixtureParts(variant: UpgradeVariant): {
+export class SharedHostPlugin extends BasePlugin {
+  rendererName = 'button'
+  name = '共享宿主按钮'
+}
+
+export function createUpgradeFixtureParts(variant: UpgradeVariant, options: UpgradeFixtureOptions = {}): {
   contract: ComponentContract
   locales: Record<string, LocaleConfig>
 } {
@@ -109,6 +120,13 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
       locales: clickLocales,
     }
   }
+  const withCustom = options.customProperty === true
+  const customPropertyLocales: Record<'zh-CN' | 'en-US', LocaleConfig> = withCustom
+    ? {
+        'zh-CN': { [UPGRADE_CUSTOM_PROPERTY_KEY]: 'B专用布局参数' },
+        'en-US': { [UPGRADE_CUSTOM_PROPERTY_KEY]: 'B Custom Layout Spec' },
+      }
+    : { 'zh-CN': {}, 'en-US': {} }
   return {
     contract: {
       protocol: 1,
@@ -130,6 +148,9 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
           defaultValue: false,
           edit: 'auto',
         },
+        ...(withCustom
+          ? [{ name: 'customLayoutSpec', labelKey: UPGRADE_CUSTOM_PROPERTY_KEY, valueType: 'object' as const, edit: 'custom' as const }]
+          : []),
       ],
       events: [
         clickEvent,
@@ -147,6 +168,7 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
         [`${UPGRADE_MOUSEENTER_KEY}.description`]: 'B鼠标移入时触发',
         [UPGRADE_BLOCK_KEY]: 'B整块显示',
         'UpgradeFixture.property.level.option.danger': 'B危险选项',
+        ...customPropertyLocales['zh-CN'],
       },
       'en-US': {
         ...clickLocales['en-US'],
@@ -154,6 +176,7 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
         [`${UPGRADE_MOUSEENTER_KEY}.description`]: 'B triggered on mouse enter',
         [UPGRADE_BLOCK_KEY]: 'B Block Layout',
         'UpgradeFixture.property.level.option.danger': 'B Danger Choice',
+        ...customPropertyLocales['en-US'],
       },
     },
   }
@@ -162,8 +185,9 @@ export function createUpgradeFixtureParts(variant: UpgradeVariant): {
 export function createUpgradeFixtureContracts(
   variant: UpgradeVariant,
   factory: typeof createComponentContractQuery,
+  options: UpgradeFixtureOptions = {},
 ): Pick<ReturnType<typeof createComponentContractQuery>, 'getComponentContract' | 'getComponentContractLocales'> {
-  const { contract, locales } = createUpgradeFixtureParts(variant)
+  const { contract, locales } = createUpgradeFixtureParts(variant, options)
   const query = factory([{ contract, locales }])
   return {
     getComponentContract: query.getComponentContract,

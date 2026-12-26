@@ -48,6 +48,7 @@ import { panelTabDescriptorsForBody } from './panels'
 import { localizePropertyContractPanel } from './property-contract'
 import { unwrapEventPanelNodes } from './event-actions'
 import EditorSourcePanel from './EditorSourcePanel.vue'
+import { EditorOpenNodeSourceKey } from './contract-readonly'
 import EditorFrame from './EditorFrame.vue'
 import EditorRendererIcon from './EditorRendererIcon.vue'
 import EditorNodeToolbar from './EditorNodeToolbar.vue'
@@ -193,6 +194,10 @@ const manager = new EditorManager(
   initial.root,
 )
 provide(EditorManagerKey, manager)
+provide(EditorOpenNodeSourceKey, (nodeId?: string) => {
+  if (nodeId && nodeId !== manager.state.activeId) manager.setActiveId(nodeId)
+  selectLeftPanel('source')
+})
 const isPreview = computed(() => internalPreview.value)
 const selected = computed(() => {
   void manager.state.version

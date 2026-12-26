@@ -1850,7 +1850,12 @@ export function hasDedicatedPanel(type?: string): boolean {
 
 export function buildPanelBody(
   type: string,
-  options: { composeContractProperties?: boolean; translate?: TranslateFn; exclude?: readonly string[] } = {},
+  options: {
+    composeContractProperties?: boolean
+    translate?: TranslateFn
+    exclude?: readonly string[]
+    schema?: SchemaObject
+  } = {},
 ): SchemaObject[] | undefined {
   const key = PANEL_ALIASES[type] || type
   const builder = Object.prototype.hasOwnProperty.call(PANEL_BUILDERS, key) ? PANEL_BUILDERS[key] : undefined
@@ -1860,6 +1865,7 @@ export function buildPanelBody(
   const resolved = resolveEditorProperties({ type: key })
   return composePropertyContractPanel(common, resolved.properties, {
     type: key,
+    schema: options.schema,
     translate: options.translate ?? makeTranslator(),
     exclude: options.exclude,
     enabled: resolved.source === 'contract' || resolved.source === 'host',

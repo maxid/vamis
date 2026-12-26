@@ -12,6 +12,7 @@ import {
 } from './property-contract'
 import { fieldsForType, panelBodyForType, panelTabDescriptorsForBody } from './panels'
 import { collectTopLevelFields } from './panel-metadata'
+import { isPanelFieldNode } from './SchemaControls.vue'
 import { EditorManager } from './manager'
 import { BasePlugin } from './plugin'
 import './builtins'
@@ -168,7 +169,11 @@ describe('property panel auto collection adapter', () => {
     const tabBody = ((composed.body[0].tabs as SchemaObject[])[0].body) as SchemaObject[]
     const other = tabBody.find((node) => node.__editorId === 'other-properties')!
     expect(other.title).toBe('其他属性')
-    expect((other.body as SchemaObject[]).map((node) => node.name)).toEqual(['block'])
+    expect((other.body as SchemaObject[]).filter((node) => node.name).map((node) => node.name)).toEqual(['block'])
+    expect((other.body as SchemaObject[]).filter((node) => !node.name).map((node) => node.fieldName)).toEqual([
+      'obj',
+      'customOne',
+    ])
 
     const empty = composePropertyContractPanel(layout, [], { type: 'probe' })
     expect(groupTitles((empty.body[0].tabs as SchemaObject[])[0])).not.toContain('其他属性')
@@ -711,5 +716,175 @@ describe('contract panel refs under disabled or host-overridden properties', () 
     expect(allNodesWithName(panel.body, 'block')).toHaveLength(0)
     expect(allNodesWithName(panel.body, 'label')).toHaveLength(0)
     expect(allNodesWithName(panel.body, 'icon')).toHaveLength(1)
+  })
+})
+
+describe('unsupported and custom contract fields collected as readonly items in 其他属性', () => {
+  const mixedLayout: SchemaObject[] = [
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          __editorId: 'properties',
+          title: '属性',
+          body: [
+            { type: 'collapse', __editorId: 'basic', title: '基本', body: [{ type: 'input-text', name: 'label', label: '手写文案' }] },
+            { type: 'collapse', __editorId: 'state', title: '状态', body: [] },
+          ],
+        },
+      ],
+    },
+  ]
+  const mixedProps: ComponentPropertyContract[] = [
+    { name: 'label', labelKey: 'L.label', valueType: 'string', edit: 'auto' },
+    { name: 'autoFlag', labelKey: 'L.autoFlag', valueType: 'boolean', edit: 'auto' },
+    { name: 'customObj', labelKey: 'L.customObj', valueType: 'object', edit: 'custom' },
+    { name: 'roStr', labelKey: 'L.roStr', valueType: 'string', edit: 'readonly' },
+    { name: 'autoArr', labelKey: 'L.autoArr', valueType: 'array', edit: 'auto' },
+    { name: 'autoNum', labelKey: 'L.autoNum', valueType: 'number', edit: 'auto' },
+    {
+      name: 'futureSem',
+      labelKey: 'L.futureSem',
+      valueType: 'color-token' as ComponentPropertyContract['valueType'],
+      edit: 'auto',
+    },
+    { name: 'excludedCustom', labelKey: 'L.excludedCustom', valueType: 'string', edit: 'custom' },
+    { name: 'style.deep', labelKey: 'L.deep', valueType: 'object', edit: 'custom' },
+  ]
+  const translate = (key: string) => `译:${key}`
+  const fieldKey = (node: SchemaObject) => String(node.name || node.fieldName || '')
+
+  it('auto-collects unplaced custom/readonly/unsupported fields once as non-field readonly nodes with translated labelKey and keeps exclusions/empty-group/autoCollect/enabled rules', () => {
+    const opts = { type: 'button', translate, exclude: ['excludedCustom'] }
+    const result = composePropertyContractPanel(mixedLayout, mixedProps, opts)
+    expect(result.diagnostics).toEqual([])
+
+    const tabs = result.body[0].tabs as SchemaObject[]
+    const propsTab = tabs[0]
+    const tabBody = propsTab.body as SchemaObject[]
+    const groups = tabBody.filter((group) => group.__editorId === 'other-properties')
+    expect(groups).toHaveLength(1)
+    expect(tabBody.indexOf(groups[0])).toBeLessThan(tabBody.findIndex((g) => g.__editorId === 'state'))
+    expect(groups[0].title).toBe('其他属性')
+
+    const entries = groups[0].body as SchemaObject[]
+    expect(entries.map(fieldKey)).toEqual(['autoFlag', 'customObj', 'roStr', 'autoArr', 'autoNum', 'futureSem'])
+    const readonlyEntries = entries.slice(1)
+    for (const node of readonlyEntries) {
+      expect(node.type).toBe('contract-property-readonly')
+      expect(node.panelCustomControl).toBe(true)
+      expect('name' in node).toBe(false)
+      expect(node.__editorContractField).toBe(fieldKey(node))
+      expect(node.__editorLabelKey).toMatch(/^L\./)
+      expect(node.label).toBe(`译:${node.__editorLabelKey}`)
+      expect(typeof node.reason).toBe('string')
+      expect(isPanelFieldNode(node)).toBe(false)
+    }
+
+    const recomposed = composePropertyContractPanel(result.body, mixedProps, opts)
+    const reOther = ((recomposed.body[0].tabs as SchemaObject[])[0].body as SchemaObject[]).filter(
+      (group) => group.__editorId === 'other-properties',
+    )
+    expect(reOther).toHaveLength(1)
+    expect((reOther[0].body as SchemaObject[]).map(fieldKey)).toEqual(entries.map(fieldKey))
+
+    const onlyCustom: ComponentPropertyContract[] = [
+      { name: 'onlyCustom', labelKey: 'L.onlyCustom', valueType: 'string', edit: 'custom' },
+    ]
+    const excludedOnly = composePropertyContractPanel(mixedLayout, onlyCustom, {
+      type: 'button',
+      exclude: ['onlyCustom'],
+    })
+    expect(groupTitles((excludedOnly.body[0].tabs as SchemaObject[])[0])).not.toContain('其他属性')
+
+    const autoOff = composePropertyContractPanel(mixedLayout, onlyCustom, { type: 'button', autoCollect: false })
+    expect(groupTitles((autoOff.body[0].tabs as SchemaObject[])[0])).not.toContain('其他属性')
+
+    const disabledPanel = composePropertyContractPanel(mixedLayout, onlyCustom, { type: 'button', enabled: false })
+    expect(groupTitles((disabledPanel.body[0].tabs as SchemaObject[])[0])).not.toContain('其他属性')
+  })
+
+  it('routes unrepresentable current values of auto fields to readonly without stringifying objects and keeps representable false/unknown enum writable in compose and Manager panels', () => {
+    const valueLayout: SchemaObject[] = [
+      {
+        type: 'tabs',
+        tabs: [{ __editorId: 'properties', title: '属性', body: [{ type: 'collapse', __editorId: 'basic', title: '基本', body: [] }] }],
+      },
+    ]
+    const valueProps: ComponentPropertyContract[] = [
+      { name: 'switchField', labelKey: 'V.switchField', valueType: 'boolean', edit: 'auto' },
+      { name: 'textObj', labelKey: 'V.textObj', valueType: 'string', edit: 'auto' },
+      { name: 'numOnText', labelKey: 'V.numOnText', valueType: 'string', edit: 'auto' },
+      { name: 'keepBool', labelKey: 'V.keepBool', valueType: 'boolean', edit: 'auto' },
+      { name: 'label', labelKey: 'V.label', valueType: 'string', accepts: [false], edit: 'auto' },
+      {
+        name: 'level',
+        labelKey: 'V.level',
+        valueType: 'string',
+        edit: 'auto',
+        options: [{ labelKey: 'V.optA', value: 'a' }],
+      },
+    ]
+    const currentSchema: SchemaObject = {
+      type: 'probe-value',
+      switchField: 'yes',
+      textObj: { raw: { inner: 'KEEP-RAW-77' } },
+      numOnText: 42,
+      keepBool: false,
+      label: false,
+      level: 'legacy-unknown',
+    }
+    const composed = composePropertyContractPanel(valueLayout, valueProps, {
+      type: 'probe-value',
+      schema: currentSchema,
+    })
+    const otherGroup = ((composed.body[0].tabs as SchemaObject[])[0].body as SchemaObject[]).find(
+      (group) => group.__editorId === 'other-properties',
+    )!
+    const body = otherGroup.body as SchemaObject[]
+    expect(body.map(fieldKey)).toEqual(['switchField', 'textObj', 'numOnText', 'keepBool', 'label', 'level'])
+    for (const key of ['switchField', 'textObj', 'numOnText']) {
+      const node = body.find((item) => fieldKey(item) === key)!
+      expect(node.type).toBe('contract-property-readonly')
+      expect('name' in node).toBe(false)
+    }
+    expect(JSON.stringify(otherGroup)).not.toContain('KEEP-RAW-77')
+
+    expect(body[3]).toMatchObject({ type: 'switch', name: 'keepBool' })
+    expect(body[4]).toMatchObject({ type: 'input-text', name: 'label' })
+    expect(body[5]).toMatchObject({ type: 'select', name: 'level' })
+
+    const noSchema = composePropertyContractPanel(valueLayout, valueProps, { type: 'probe-value' })
+    const noSchemaOther = ((noSchema.body[0].tabs as SchemaObject[])[0].body as SchemaObject[]).find(
+      (group) => group.__editorId === 'other-properties',
+    )!
+    expect((noSchemaOther.body as SchemaObject[]).map((node) => node.name)).toEqual(valueProps.map((p) => p.name))
+
+    class ProbeValueButtonPlugin extends BasePlugin {
+      rendererName = 'button'
+      properties: readonly ComponentPropertyContract[] = valueProps
+    }
+    const manager = new EditorManager(
+      { autoFocus: true, plugins: [ProbeValueButtonPlugin] },
+      { ...currentSchema, type: 'button' },
+    )
+    expect(manager.getPluginProperties('button')?.map((item) => item.name)).toEqual(valueProps.map((p) => p.name))
+    expect(manager.value.textObj).toEqual({ raw: { inner: 'KEEP-RAW-77' } })
+    const panel = manager.state.panels.find((item) => item.key === 'config')!
+    const managerFields: SchemaObject[] = []
+    const walk = (nodes: unknown) => {
+      if (!Array.isArray(nodes)) return
+      for (const item of nodes as SchemaObject[]) {
+        managerFields.push(item)
+        walk(item.body)
+        if (Array.isArray(item.tabs)) {
+          for (const tab of item.tabs as SchemaObject[]) walk(tab.body)
+        }
+      }
+    }
+    walk(panel.body)
+    const textObjNodes = managerFields.filter((node) => node.fieldName === 'textObj' || node.name === 'textObj')
+    expect(textObjNodes).toHaveLength(1)
+    expect(textObjNodes[0].type).toBe('contract-property-readonly')
   })
 })

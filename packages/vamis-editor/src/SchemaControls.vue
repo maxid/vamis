@@ -164,6 +164,7 @@ export function normalizePanelNodes(
 </script>
 
 <script setup lang="ts">
+import './panel-special-controls'
 import { computed, reactive } from 'vue'
 import {
   SchemaRenderer,

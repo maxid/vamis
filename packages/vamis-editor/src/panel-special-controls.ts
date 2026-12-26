@@ -1,5 +1,11 @@
-import { registerRenderer, type RendererConfig, type SchemaObject } from '@maxid-open/vamis-core'
+import { extendLocale, registerRenderer, type RendererConfig, type SchemaObject } from '@maxid-open/vamis-core'
 import KvDataEditor from './KvDataEditor.vue'
+import ContractReadonlyPropertyControl from './ContractReadonlyPropertyControl.vue'
+import {
+  CONTRACT_PROPERTY_READONLY_TYPE,
+  EDITOR_CONTRACT_READONLY_HINT_KEY,
+  EDITOR_CONTRACT_READONLY_OPEN_SOURCE_KEY,
+} from './contract-readonly'
 import ApiConfigControl from './ApiConfigControl.vue'
 import RemarkSwitchControl from './RemarkSwitchControl.vue'
 import ThemeColorControl from './ThemeColorControl.vue'
@@ -53,6 +59,28 @@ export function remarkField(
 
 export function registerPanelSpecialControls(): void {
   if (registered) return
+  extendLocale(
+    'zh-CN',
+    {
+      [EDITOR_CONTRACT_READONLY_HINT_KEY]: '暂不支持可视化编辑',
+      [EDITOR_CONTRACT_READONLY_OPEN_SOURCE_KEY]: '打开源码',
+    },
+    false,
+  )
+  extendLocale(
+    'en-US',
+    {
+      [EDITOR_CONTRACT_READONLY_HINT_KEY]: 'Visual editing is not supported for this field yet',
+      [EDITOR_CONTRACT_READONLY_OPEN_SOURCE_KEY]: 'Open source',
+    },
+    false,
+  )
+  registerRenderer({
+    type: CONTRACT_PROPERTY_READONLY_TYPE,
+    name: '契约只读属性提示',
+    component: ContractReadonlyPropertyControl,
+    wrap: false,
+  })
   registerRenderer({
     type: 'kv-data-editor',
     name: '组件静态数据键值对编辑器',

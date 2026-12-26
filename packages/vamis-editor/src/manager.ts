@@ -717,6 +717,7 @@ export class EditorManager {
         const resolved = this.resolvePropertiesForType(type, node.schema)
         const composed = composePropertyContractPanel(rawBody, resolved.properties, {
           type,
+          schema: node.schema,
           autoCollect: isContractLayout,
           enabled: resolved.source === 'contract' || resolved.source === 'host',
           strict: false,
