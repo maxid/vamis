@@ -1,4 +1,4 @@
-import type { LocaleConfig } from '@maxid-open/vamis-core'
+import type { LocaleConfig, SchemaObject } from '@maxid-open/vamis-core'
 
 export type ComponentContractScalar = string | number | boolean | null
 
@@ -11,6 +11,7 @@ export interface ComponentPropertyContract {
   edit: 'auto' | 'custom' | 'readonly'
   defaultValue?: ComponentContractScalar
   options?: readonly { labelKey: string; value: ComponentContractScalar }[]
+  types?: readonly string[]
 }
 
 export interface ComponentStyleContract {
@@ -36,6 +37,9 @@ export interface ComponentEventContract {
   defaultShow?: boolean
   strongDesc?: string
   dataSchema?: readonly Record<string, unknown>[]
+  types?: readonly string[]
+  requiresSuggest?: boolean
+  requiresCreatable?: boolean
 }
 
 export interface ComponentActionContract {
@@ -47,6 +51,7 @@ export interface ComponentActionContract {
 export interface ComponentContract {
   readonly protocol: 1
   readonly type: string
+  scenarioTypes?: readonly string[]
   properties?: readonly ComponentPropertyContract[]
   styles?: readonly ComponentStyleContract[]
   events?: readonly ComponentEventContract[]
@@ -72,4 +77,40 @@ export type ComponentContractLocaleLookup =
 export interface ComponentContractEntry {
   contract: ComponentContract
   locales?: Record<string, LocaleConfig>
+}
+
+export function selectContractProperties(
+  contract: ComponentContract,
+  requestedType: string,
+  schema?: SchemaObject,
+): ComponentPropertyContract[] {
+  const scenarioType = String(requestedType || schema?.type || contract.type || '').toLowerCase()
+  const list = Array.isArray(contract.properties) ? contract.properties : []
+  return list.filter((prop) => {
+    if (prop.types === undefined) return true
+    return prop.types.some((type: string) => String(type).toLowerCase() === scenarioType)
+  })
+}
+
+export function selectContractEvents(
+  contract: ComponentContract,
+  requestedType: string,
+  schema?: SchemaObject,
+): ComponentEventContract[] {
+  const scenarioType = String(requestedType || schema?.type || contract.type || '').toLowerCase()
+  const list = Array.isArray(contract.events) ? contract.events : []
+  return list.filter((event) => {
+    if (event.types !== undefined && !event.types.some((type: string) => String(type).toLowerCase() === scenarioType)) {
+      return false
+    }
+    if (event.requiresSuggest === true && !contractSchemaHasSuggest(schema)) return false
+    if (event.requiresCreatable === true && schema?.creatable === false) return false
+    return true
+  })
+}
+
+function contractSchemaHasSuggest(schema?: SchemaObject): boolean {
+  if (!schema || schema.autoComplete === false) return false
+  const options = schema.options
+  return !!(schema.source || schema.autoComplete || (Array.isArray(options) && options.length))
 }

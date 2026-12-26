@@ -32,15 +32,21 @@ describe('editor event action catalog', () => {
       'change',
       'focus',
       'blur',
-      'review',
-      'encrypt',
+      'clear',
     ])
     expect(eventsForType('input-text').map((item) => item.label)).toEqual([
       '值变化',
       '获取焦点',
       '失去焦点',
-      '查看密码',
-      '隐藏密码',
+      '清空',
+    ])
+    expect(eventsForType('input-password').map((item) => item.name)).toEqual([
+      'change',
+      'focus',
+      'blur',
+      'clear',
+      'review',
+      'encrypt',
     ])
 
     const form = eventsForType('form').map((item) => item.name)

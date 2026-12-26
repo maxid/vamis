@@ -139,6 +139,10 @@ function formItemAppearance(): SchemaObject[] {
   ]
 }
 
+function contractPropRef(name: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return { type: CONTRACT_PROPERTY_REF_TYPE, name, ...extra }
+}
+
 function inputTextAppearance(): SchemaObject[] {
   return [
     appearanceGroup('表单项', [
@@ -173,43 +177,12 @@ function inputTextAppearance(): SchemaObject[] {
         { label: '水平居右', value: 'right' },
       ], { placeholder: '继承' }),
       sel('labelWidth', '宽度', THEME_SIZE_OPTIONS, { hiddenOn: 'this.labelAlign == "top"', placeholder: '大小' }),
-      themeFontField('文字', 'themeCss.labelClassName.font:default', { hasSenior: false }),
-      themePaddingField('themeCss.labelClassName.padding-and-margin:default', '边距'),
     ], { visibleOn: 'this.label !== false' }),
     appearanceGroup('描述样式', [
       themeFontField('文字', 'themeCss.descriptionClassName.font:default'),
       sel('themeCss.descriptionClassName.margin-top:default', '上间距', THEME_SIZE_OPTIONS, { placeholder: '上间距' }),
     ], { visibleOn: 'this.description' }),
-    appearanceGroup('输入框样式', [
-      themeBaseFieldsSchema({
-        classname: 'inputControlClassName',
-        states: [
-          { label: '常规', value: 'default' },
-          { label: '悬浮', value: 'hover' },
-          { label: '选中', value: 'focused' },
-          { label: '禁用', value: 'disabled' },
-        ],
-        fieldOrder: ['font', 'background', 'border', 'padding-and-margin', 'radius'],
-        labelOverrides: {
-          font: '文字',
-          background: '背景',
-          border: '边框',
-          'padding-and-margin': '边距',
-          radius: '圆角',
-        },
-      }),
-    ]),
-    appearanceGroup('AddOn样式', [
-      themeFontField('文字', 'themeCss.addOnClassName.font:default'),
-      themePaddingField('themeCss.addOnClassName.padding-and-margin:default', '边距'),
-    ], { visibleOn: 'this.addOn && this.addOn.type === "text"' }),
-    singleCssGroup([
-      { label: '表单项基本样式', selector: '.vamis-text-control', isRoot: true },
-      { label: '标题样式', selector: '.vamis-form-item__label' },
-      { label: '文本框基本样式', selector: '.vamis-text-control' },
-      { label: '输入框外层样式', selector: '.vamis-text-control__input' },
-      { label: '输入框样式', selector: '.vamis-text-control__native' },
-    ]),
+    { type: CONTRACT_STYLE_REF_TYPE, className: 'inputControlClassName' },
   ]
 }
 
@@ -663,24 +636,49 @@ function crudPanelBodyBase(): SchemaObject[] {
 }
 
 function inputTextPanel(extraInputFields: SchemaObject[] = []): SchemaObject[] {
+  const basic = formItemGroup({ placeholder: false })
+  const basicBody = basic.body as SchemaObject[]
+  const labelIndex = basicBody.findIndex((field) => field.name === 'label')
+  basicBody.splice(
+    labelIndex >= 0 ? labelIndex + 1 : basicBody.length,
+    0,
+    contractPropRef('placeholder', { placeholderKey: 'InputText.property.placeholder.hint' }),
+  )
+  basicBody.push(contractPropRef('readOnly'))
   return panelBody(
     [
-      formItemGroup({
-        placeholder: '请输入',
-        extra: [sw('readOnly', '只读')],
-      }),
+      basic,
       group('输入设置', [
-        text('value', '默认值'),
-        text('prefix', '前缀'),
-        text('suffix', '后缀'),
-        sw('clearable', '可清除'),
-        swDefaultOn('trimContents', '自动去除空格'),
+        contractPropRef('value'),
+        contractPropRef('prefix'),
+        contractPropRef('suffix'),
+        contractPropRef('clearable'),
+        contractPropRef('trimContents'),
+        contractPropRef('clearValueOnEmpty'),
+        contractPropRef('resetValue'),
         ...extraInputFields,
+        contractPropRef('addOn', {
+          customField: { type: 'input-text', __editorKeepEmptyString: true },
+        }),
+        contractPropRef('options'),
+        contractPropRef('source'),
+        contractPropRef('autoComplete'),
+        contractPropRef('multiple'),
+        contractPropRef('creatable'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter', { placeholder: ',' }),
+        contractPropRef('labelField', { placeholder: 'label' }),
+        contractPropRef('valueField', { placeholder: 'value' }),
+        contractPropRef('transform'),
+        contractPropRef('loadingConfig'),
       ]),
       group('长度与样式', [
-        num('maxLength', '最大长度', { min: 1, precision: 0 }),
-        sw('showCounter', '显示字数统计'),
-        sel('borderMode', '边框模式', BORDER_OPTIONS),
+        contractPropRef('maxLength'),
+        contractPropRef('minLength'),
+        contractPropRef('showCounter'),
+        contractPropRef('borderMode'),
+        contractPropRef('nativeAutoComplete'),
       ]),
     ],
     inputTextAppearance(),
@@ -1799,7 +1797,7 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   wizard: buildWizardPanel,
   'input-text': buildInputTextPanel,
   'input-email': buildInputTextPanel,
-  'input-password': () => inputTextPanel([sw('revealPassword', '显示密码切换')]),
+  'input-password': () => inputTextPanel([contractPropRef('revealPassword')]),
   'input-url': buildInputTextPanel,
   textarea: buildTextareaPanel,
   'input-number': buildInputNumberPanel,
@@ -1879,7 +1877,7 @@ export function buildPanelBody(
   let body = common
   const translate = options.translate ?? makeTranslator()
   if (composeProps) {
-    const resolved = resolveEditorProperties({ type: key })
+    const resolved = resolveEditorProperties({ type: key, schema: options.schema })
     body = composePropertyContractPanel(body, resolved.properties, {
       type: key,
       schema: options.schema,

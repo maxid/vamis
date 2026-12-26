@@ -422,6 +422,7 @@ export function composeStyleContractPanel(
             continue
           }
           consumedSet.add(style.className)
+          consumed.push(style.className)
           const groups = buildGroupsChecked(style, undefined).map((group) => ({
             ...group,
             __editorContractAuto: true,

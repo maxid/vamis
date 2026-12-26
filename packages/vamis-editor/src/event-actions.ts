@@ -1,5 +1,10 @@
 import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
-import { getComponentContract, type ComponentContractDiagnostic, type ComponentEventContract } from '@maxid-open/vamis/contracts'
+import {
+  getComponentContract,
+  selectContractEvents,
+  type ComponentContractDiagnostic,
+  type ComponentEventContract,
+} from '@maxid-open/vamis/contracts'
 import { registerComponentContractLocales } from './event-locale'
 import type { RendererPluginAction, RendererPluginEvent } from './plugin'
 
@@ -49,14 +54,6 @@ export interface EditorActionOption {
 }
 
 export const ACTION_GROUPS: ActionGroup[] = ['页面', '弹窗消息', '服务', '组件', '其他']
-
-const INPUT_TEXT_EVENTS: EditorEventOption[] = [
-  { name: 'change', label: '值变化', description: '输入框内容变化' },
-  { name: 'focus', label: '获取焦点', description: '输入框获取焦点' },
-  { name: 'blur', label: '失去焦点', description: '输入框失去焦点' },
-  { name: 'review', label: '查看密码', description: '点击查看密码图标时' },
-  { name: 'encrypt', label: '隐藏密码', description: '点击隐藏密码图标时' },
-]
 
 const FORM_EVENTS: EditorEventOption[] = [
   { name: 'inited', label: '表单初始化完成', description: '表单初始化完成时触发' },
@@ -111,7 +108,6 @@ function translateEventOption(item: EditorEventOption, translate: TranslateFn): 
 
 const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
   submit: LEGACY_SUBMIT_EVENTS,
-  'input-text': INPUT_TEXT_EVENTS,
   form: FORM_EVENTS,
   crud: CRUD_EVENTS,
   crud2: CRUD_EVENTS,
@@ -119,7 +115,6 @@ const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
 }
 
 const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
-  ...INPUT_TEXT_EVENTS,
   ...FORM_EVENTS,
   ...CRUD_EVENTS,
   ...PAGE_EVENTS,
@@ -147,7 +142,6 @@ function toRendererPluginEvents(options: EditorEventOption[]): RendererPluginEve
 }
 
 export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {
-  'input-text': toRendererPluginEvents(INPUT_TEXT_EVENTS),
   form: toRendererPluginEvents(FORM_EVENTS),
   crud: toRendererPluginEvents(CRUD_EVENTS),
   page: toRendererPluginEvents(PAGE_EVENTS),
@@ -540,9 +534,13 @@ export function resolveEditorEvents(options: ResolveEditorEventsOptions): Resolv
   }
 
   const lookup = getComponentContract(key)
-  if (key === 'button' || key === 'action') {
-    const canonicalType = (lookup.status === 'absent' ? undefined : lookup.canonicalType) || 'action'
-    if (canonicalType.toLowerCase() !== key) {
+  const scenarioInheritTypes =
+    lookup.status === 'found' ? (lookup.contract.scenarioTypes ?? []).map((item) => String(item).toLowerCase()) : []
+  if (key === 'button' || key === 'action' || scenarioInheritTypes.includes(key)) {
+    const canonicalType =
+      (lookup.status === 'absent' ? undefined : lookup.canonicalType) ||
+      (key === 'button' || key === 'action' ? 'action' : undefined)
+    if (canonicalType && canonicalType.toLowerCase() !== key) {
       const canonicalHost = takeHost(options.getHostEvents?.(canonicalType))
       if (canonicalHost !== undefined) {
         return { source: 'host', canonicalType, events: canonicalHost, diagnostics: [] }
@@ -560,11 +558,12 @@ export function resolveEditorEvents(options: ResolveEditorEventsOptions): Resolv
   if (lookup.status === 'found') {
     registerComponentContractLocales(lookup.canonicalType)
     const canonicalSelf = String(lookup.canonicalType || '').toLowerCase() === key
-    if ((canonicalSelf || key === 'button' || key === 'action') && Array.isArray(lookup.contract.events)) {
+    const scenarioTypes = new Set((lookup.contract.scenarioTypes ?? []).map((item) => String(item).toLowerCase()))
+    if ((canonicalSelf || key === 'button' || key === 'action' || scenarioTypes.has(key)) && Array.isArray(lookup.contract.events)) {
       return {
         source: 'contract',
         canonicalType: lookup.canonicalType,
-        events: pluginEventsFromContract(lookup.contract.events),
+        events: pluginEventsFromContract(selectContractEvents(lookup.contract, options.type, options.schema)),
         diagnostics: [],
       }
     }
@@ -583,8 +582,12 @@ export function resolveEditorEvents(options: ResolveEditorEventsOptions): Resolv
   return { source: 'none', diagnostics: [] }
 }
 
-export function eventsForType(type?: string, translate: TranslateFn = defaultEventTranslate): EditorEventOption[] {
-  const resolved = resolveEditorEvents({ type: String(type || ''), includeGeneric: true })
+export function eventsForType(
+  type?: string,
+  translate: TranslateFn = defaultEventTranslate,
+  schema?: SchemaObject,
+): EditorEventOption[] {
+  const resolved = resolveEditorEvents({ type: String(type || ''), schema, includeGeneric: true })
   return editorEventOptionsFromPlugin(resolved.events ?? [], translate)
 }
 

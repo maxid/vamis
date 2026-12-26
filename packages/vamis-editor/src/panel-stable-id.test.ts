@@ -123,6 +123,7 @@ describe('panel stable internal IDs', () => {
       '基本',
       '输入设置',
       '长度与样式',
+      '其他属性',
       '状态',
       '校验',
     ])
@@ -136,6 +137,7 @@ describe('panel stable internal IDs', () => {
       '基本',
       '输入设置',
       '长度与样式',
+      '其他属性',
       '状态',
       '校验',
     ])

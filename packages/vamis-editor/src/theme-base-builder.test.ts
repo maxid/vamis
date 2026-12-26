@@ -93,15 +93,20 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
       '标题样式',
       '描述样式',
       '输入框样式',
+      '自定义样式',
+      '标签样式',
+      '自定义样式',
       'AddOn样式',
       '自定义样式',
     ])
     const appearanceBody = appearanceTab.body as SchemaObject[]
     expect(appearanceBody[1].visibleOn).toBe('this.label !== false')
     expect(appearanceBody[2].visibleOn).toBe('this.description')
-    expect(appearanceBody[4].visibleOn).toBe('this.addOn && this.addOn.type === "text"')
+    expect(appearanceBody[7].__editorStyleRegion).toBe('addOnClassName')
     const labelFields = (appearanceBody[1].body as SchemaObject[]).map((n) => n.type)
-    expect(labelFields).toEqual(['select', 'select', 'theme-font-control', 'theme-padding-control'])
+    expect(labelFields).toEqual(['select', 'select'])
+    const labelBase = (appearanceBody[5].body as SchemaObject[]).find((n) => n.type === 'theme-base-fields')!
+    expect(labelBase.classname).toBe('labelClassName')
   })
 
   it('removes unwired animation/colSize controls and exposes real consumed size width', () => {

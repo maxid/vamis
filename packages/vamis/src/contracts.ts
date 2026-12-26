@@ -3,6 +3,8 @@ import { ACTION_CONTRACT } from './renderers/Action.meta'
 import { ACTION_EVENT_LOCALES } from './renderers/Action.locale'
 import { DIVIDER_CONTRACT } from './renderers/Divider.meta'
 import { DIVIDER_EVENT_LOCALES } from './renderers/Divider.locale'
+import { INPUT_TEXT_CONTRACT } from './renderers/InputText.meta'
+import { INPUT_TEXT_EVENT_LOCALES } from './renderers/InputText.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
   ComponentContract,
@@ -18,6 +20,17 @@ export { ACTION_EVENT_LOCALES, localizeActionEvents } from './renderers/Action.l
 export { DIVIDER_EVENT, DIVIDER_EVENTS, DIVIDER_PROPERTIES, DIVIDER_STYLES, DIVIDER_CONTRACT, DIVIDER_NON_PROPERTY_FIELDS } from './renderers/Divider.meta'
 export type { DividerEventContext, DividerEventName, DividerNonPropertyFieldMeta } from './renderers/Divider.meta'
 export { DIVIDER_EVENT_LOCALES } from './renderers/Divider.locale'
+export {
+  INPUT_TEXT_CONTRACT,
+  INPUT_TEXT_EVENT,
+  INPUT_TEXT_PROPERTIES,
+  INPUT_TEXT_STYLES,
+  INPUT_TEXT_EVENTS,
+  INPUT_TEXT_NON_PROPERTY_FIELDS,
+} from './renderers/InputText.meta'
+export type { InputTextEventContext, InputTextEventName, InputTextNonPropertyFieldMeta } from './renderers/InputText.meta'
+export { INPUT_TEXT_EVENT_LOCALES } from './renderers/InputText.locale'
+export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
   ComponentContract,
@@ -39,6 +52,7 @@ interface IndexedContract {
 const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: ACTION_CONTRACT, locales: ACTION_EVENT_LOCALES },
   { contract: DIVIDER_CONTRACT, locales: DIVIDER_EVENT_LOCALES },
+  { contract: INPUT_TEXT_CONTRACT, locales: INPUT_TEXT_EVENT_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

@@ -150,10 +150,19 @@ describe('plugin event/action metadata', () => {
     expect(options).toEqual(ACTION_EVENTS.map((item) => item.eventName))
   })
 
-  it('keeps input-text, form, crud and page plugin event lists identical to the pre-migration lists', () => {
+  it('keeps form, crud and page plugin event lists identical to the pre-migration lists while input-text moves to contract', () => {
     const manager = new EditorManager({ autoFocus: false }, { type: 'page', body: [] })
 
-    for (const type of ['input-text', 'form', 'crud', 'page']) {
+    const inputOwner = manager.plugins.find((plugin) => plugin.rendererName === 'input-text' && plugin.events !== undefined)
+    expect(inputOwner).toBeUndefined()
+    expect(manager.getPluginEvents('input-text', { type: 'input-text' })?.map((item) => item.eventName)).toEqual([
+      'change',
+      'focus',
+      'blur',
+      'clear',
+    ])
+
+    for (const type of ['form', 'crud', 'page']) {
       const expected = eventsForType(type).map(({ name, label, description, defaultShow, strongDesc }) => ({
         eventName: name,
         eventLabel: label,

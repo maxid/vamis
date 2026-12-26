@@ -116,7 +116,7 @@ const BATCH_DEFS = [
     id: 'P-IT', kind: 'pilot', stage: 'InputText XL 试点',
     title: 'InputText XL 试点（含 canonical 别名行 input-password，CC-06 第 1 步）',
     rows: [84, 67], pre: ['P-DIV'], lanes: '1（同 canonical input-text 单元 2 行必须同 lane）',
-    focus: 'input-text 与 alias input-password 共享 canonical `input-text` 契约并做场景 overlay；完成 CC-06 第 1 步 input-text 事件契约（厘清 INPUT_TEXT_EVENTS 中 review/encrypt 的真实归属），沉淀 FormItem 共享需求供 G4 抽取。',
+    focus: '已完成 input-text 与 alias input-password 共享 canonical `input-text` 契约：30 属性（26 auto + 4 custom）、8 场景事件与 3 样式区域，普通输入框隔离 review/encrypt/revealPassword，suggest 场景才显示 click/enter；8 处运行时文案双语接入，旧属性/事件/样式清单删除，A/B 与 B→A→B 保真通过。标准根 pnpm test 3311/3311、Chromium 20/20、八项 Checklist 与 unit:input-text 全过，#84/#67 同步完成，下一阶段为 G4。',
   },
   {
     id: 'G4', kind: 'shared-contract', stage: '共享契约',
@@ -750,7 +750,9 @@ async function collectContractDriftInput({
         coreMod.registerRenderer({ type, component: { name: `ContractDriftGuardStub_${type}` } })
       }
     }
-    const eventCheckTypes = [...new Set([contract.type, ...indexTypes.filter((type) => pm.hasDedicatedPanel(type))])]
+    const eventCheckTypes = Array.isArray(contract.scenarioTypes)
+      ? [...new Set([contract.type, ...contract.scenarioTypes])]
+      : [...new Set([contract.type, ...indexTypes.filter((type) => pm.hasDedicatedPanel(type))])]
     const panels = []
     const events = []
     for (const type of eventCheckTypes) {
@@ -845,6 +847,9 @@ async function collectContractDriftInput({
       runtimeStyles,
       panels,
       events,
+      expectedEventsByType: Object.fromEntries(
+        eventCheckTypes.map((type) => [type, contractsMod.selectContractEvents(contract, type).map((item) => item.eventName)]),
+      ),
     })
   }
   return { canonicals }
@@ -1232,7 +1237,14 @@ const BATCH_CHECKLIST_OVERRIDES = {
     writeback: '**状态与证据回写（已验收）**：字段、样式、事件、非契约 owner、运行时无内置文案审计、RED→GREEN、根门禁与 Chromium 报告已回写主规格 §13、本计划与 CONTEXT；§7.3 已记录实际 AI 分钟和证据路径，P-DIV 八项 Checklist 全部勾选，§6 `CCP-004` 为 `已完成`，`unit:divider` 已勾，下一阶段为 P-IT。',
   },
   'P-IT': {
-    cleanup: `**旧清单删除（含 CC-06 第 1 步）**：除标准属性手写项清理外，必须删除 \`TYPE_EVENTS['input-text']\` 与 \`BUILTIN_PLUGIN_EVENTS['input-text']\`，泛化 \`event-actions.ts\` 写死 button/action 的 canonical 继承并按场景区分 input-password（\`review\`/\`encrypt\` 归属核清），保留 \`submit\`/\`reset\` 回退不复活已删项。`,
+    props: `**属性真实写回 / undo（已验证，勾选）**：canonical \`input-text\` \`INPUT_TEXT_PROPERTIES\` 共 **30 项**（26 \`auto\` + 4 \`custom\`：\`addOn\` \`schema/custom\`+customField 文本编辑且对象回落只读、\`options\`/\`transform\`/\`loadingConfig\` 只读卡+源码入口不字符串化），覆盖全部 **26** 个 \`TYPE_CATALOGS\` 种子键并新增真实运行时字段 \`value\`/\`readOnly\`/\`revealPassword\`/\`loadingConfig\`；仅 4 个动态默认 true 布尔开关设 \`defaultValue: true\` 面板提示（实测不落 Schema、显式 \`false\` 不覆盖），\`revealPassword\` 经 \`types:[input-password]\` 限定密码场景。真实 \`VamisEditor\` 控件写回 placeholder/maxLength(0)/clearable/readOnly/revealPassword/suffix(空串) 驱动画布 DOM 并 undo/redo 精确恢复，\`prefix:null\`、未知 \`borderMode\` 枚举、\`options\`/\`transform\`/\`addOn\` 对象均深等保真（\`input-text-editor-writeback.test.ts\`、\`input-text-panel-contract.test.ts\`）。`,
+    events: `**事件真实 payload（已验证，勾选）**：契约 \`INPUT_TEXT_EVENTS\` 8 项按场景选择（纯函数 \`selectContractEvents\`）：\`input-text\` 基础 \`change/focus/blur/clear\`（不含 review/encrypt），\`input-password\` 基础多出 \`review/encrypt\`；\`click\` 仅 suggest 模式、\`enter\` 仅 suggest 且 \`creatable !== false\` 出现（无 suggest 回车实测 0 派发）。已删除 \`INPUT_TEXT_EVENTS\` 及 \`TYPE_EVENTS['input-text']\`/\`BUILTIN_PLUGIN_EVENTS['input-text']\`/\`KNOWN_EVENT_EXTRAS\` 挂载；\`resolveEditorEvents\` 支持 \`scenarioTypes\`（\`input-password\`）继承与 canonical 宿主事件继承、宿主显式 \`events\`/\`pluginEvents\`（含 \`[]\`）最高优先；\`input-email\`/\`input-url\` 等其它 alias 保持 generic 回退不污染，\`submit\`/\`reset\` 回退保留。真实 Vue/Chromium 实测各事件触发一次且 payload \`event.data.value\`/\`event.data[name]\`/带 native 事件的 \`event.context.nativeEvent\` 与 \`dataSchema\`（\`data\`、\`data.value\`、\`context.nativeEvent(.type)\`）一致（\`input-text-events-contract.test.ts\`、\`input-text-events-runtime.test.ts\`、Chromium \`/tmp/vamis-pit-verify/report.json\`）。`,
+    styles: `**样式真实计算值（已验证，勾选）**：\`INPUT_TEXT_STYLES\` 仅 3 个真实挂载区域 \`inputControlClassName\`/\`labelClassName\`/\`addOnClassName\`，\`selectors\` 共 4 个真实可达目标（\`root\`→\`.vamis-text-control\` 因 \`inputWrapperClass\` 已挂载而真实生效、\`.vamis-text-control__native\`、\`.vamis-form-item__label\`、\`.vamis-text-control__addon\`）。真实 Chromium \`getComputedStyle\` 验证：inputControl default/hover/focused/disabled 字号 15/19/23/25px（\`active\` 因 mousedown 聚焦被后序 focused 权重覆盖故不声明）、label default/hover/active/disabled 13/17/20/28px（\`focused\` 权重 \`:focus-within\` 在 label 上聚焦输入框实测仍 13px 故不声明）、addOn 五态 14/18/22/26/30px；状态选择器选项数恰为 4/4/5；4 个 \`wrapperCustomStyle\` 选择器经真实 CSS 编辑器 fallback 输入分别写出 letter-spacing 4/3/2/5px 到各自目标且 4 步 undo/redo 精确恢复，预设 \`wrapperCustomStyle\` 静态计算值同验通过（\`/tmp/vamis-pit-verify/report.json\`）。`,
+    i18n: `**zh-CN / en-US 与宿主覆盖（已验证，勾选）**：\`INPUT_TEXT_EVENT_LOCALES\` 两语言各 **70** 键键集完全一致、非空、插值一致并过 \`validateComponentContractLocales\`（含 **8** 个 \`InputText.runtime.*\` 运行时键）；元数据词包只在 editor 解析时注册，\`InputText.vue\` 模块级 \`registerComponentRuntimeLocales\` 自注册运行时词包且纯 \`contracts\` 入口零注册副作用。运行时 8 处固定文案（chip 移除/clear 清除/密码显示隐藏 aria、新增前缀、加载中、source/autoComplete 非 Error 失败兜底）接入 \`translateComponentRuntime\`，\`Error.message\` 原文不翻译；SDK 同实例 \`updateProps\` zh→en→zh 与双实例隔离通过。真实 \`VamisEditor\` 同实例切 \`vamisEnv.locale\` 字段/placeholder 提示/边框 options/样式组/事件菜单双语切换而 Schema、onEvent 键、undo 栈不变，宿主 \`vamisEnv.translate\` 与 \`extendLocale\`/env.translate 覆盖优先（\`input-text-locale-pure.test.ts\`、\`input-text-i18n-editor.test.ts\`、SDK \`input-text-runtime-locale.test.ts\`）。i18n guard 基线上限由 2278 下调至 **2205**（仅减不增，\`event-actions.ts\` 234→224、\`panel-metadata.ts\` 897→834）。`,
+    upgrade: `**A/B 或等效升级 + B→A→B 保真（已验证，勾选）**：\`input-text-roundtrip-fixtures.ts\`/\`input-text-roundtrip.test.ts\` 用同一 editor 生产代码、布局与 Palette 插件（无宿主伪造清单、三代 \`vi.resetModules\` 真实 \`VamisEditor\`+真 \`InputText.vue\`）：A 契约少 2 个真实自动收集类名字段（\`inputControlClassName\`/\`nativeInputClassName\`）与 2 个样式区域（\`labelClassName\`/\`addOnClassName\`），B 仅契约+词包即自动出现这 2 字段与 2 样式区域（\`other-properties\` 顺序确定、3 区域各 1 次）并真实写回画布 class。B→A 面板项消失但 Schema 原值不动，A 只改 \`placeholder\` 后所有新增字段、未知 \`themeCss\` 区域与内部键、\`wrapperCustomStyle\` 未知选择器、未知字段与 \`onEvent.bizCustomInputEvt\` 深等保真，A undo/redo 精确恢复；重开 B 面板/样式/画布 class 恢复且画布 focus 真实触发一次 onEvent。`,
+    cleanup: `**旧清单删除（含 CC-06 第 1 步，已核对勾选）**：已删除 \`event-actions.ts\` 的 \`INPUT_TEXT_EVENTS\`、\`TYPE_EVENTS['input-text']\`、\`BUILTIN_PLUGIN_EVENTS['input-text']\` 及 \`KNOWN_EVENT_EXTRAS\` 中的 INPUT_TEXT 展开，内建 \`input-text\`/\`input-password\` 插件不再挂手写 \`events\`，事件由契约统一接管且 \`review\`/\`encrypt\` 不进入普通 \`input-text\` 菜单、不经 \`EVENT_LOOKUP\` 复活中文旧标签；\`submit\`/\`reset\` 回退与非契约 alias 的 generic 回退保持原基线。\`inputTextPanel\`/\`inputTextAppearance\` 手写属性、options、\`themeCss.inputControlClassName/labelClassName/addOnClassName\` 和旧 5 项 \`singleCssGroup\` 已删并改为契约引用/自动收集，保留 FormItem G4 基本/校验/状态组与 \`size\`/\`labelAlign\`/\`labelWidth\`/\`descriptionClassName\` 非契约槽位；\`buildPanelBody\` 与 Manager 双路径属性/样式/事件诊断均 0，真实漂移守卫 0 错误 0 待核（\`input-text-panel-contract.test.ts\`，G4 共享需求已记录在 \`INPUT_TEXT_NON_PROPERTY_FIELDS\` 与主规格）。`,
+    gates: `**根 test / typecheck / 计划校验（已验收）**：全部切片遵循 RED→预期失败→最小实现→GREEN；标准根 \`pnpm test\` **3311/3311** 通过（formula 185、core 1414、pro 14、editor 621、SDK 1077），\`pnpm typecheck\` **0**，\`pnpm contract:plan:check\`（含场景漂移守卫）、i18n guard 与 \`git diff --check\` 通过；因修改 contracts 入口，\`pnpm build\`（含 SDK、playground 与 preview:size 预算）通过。真实 Chromium 属性/事件/样式/i18n 矩阵 **20/20**、0 pageerror，Amis 与 Vamis input-text/input-password 同路径截图已核对。`,
+    writeback: `**状态与证据回写（已验收）**：30 属性、8 事件、3 样式区域、场景继承与 G4 owner 需求已回写主规格、执行计划和 CONTEXT；§7.3 已记录实际 AI 分钟与 \`/tmp/vamis-pit-verify/\` 证据，P-IT 八项 Checklist 全勾，CCP-084/CCP-067 同步为已完成，\`unit:input-text\` 已勾，下一阶段为 G4。`,
   },
   'B-FormCore': {
     cleanup: '**旧清单删除（含 CC-06 第 2 步）**：`form` 11 个 legacy 事件逐一核真实派发与 payload 后删除 `TYPE_EVENTS.form` 与 `BUILTIN_PLUGIN_EVENTS.form`；fieldset/group 及 form 手写属性面板重复字段清理为契约引用，不误删宿主显式覆盖。',
@@ -1259,7 +1271,8 @@ function batchChecklistItems(batch) {
     const defaultChecked =
       batch.kind === 'platform' ||
       batch.id === 'P-ACT' ||
-      batch.id === 'P-DIV'
+      batch.id === 'P-DIV' ||
+      batch.id === 'P-IT'
     return { id, text, defaultChecked }
   })
 }
@@ -1329,7 +1342,7 @@ function renderChecklists(audited, existingText) {
     unitLines.push(checkboxLine(
       g.itemId,
       `**最终单元验收**｜批次 \`${g.batchId}\`，canonical 单元 ${canonicalLabel}：${ccpDesc}——${splitNote}。`,
-      g.itemId === 'unit:action' || g.itemId === 'unit:divider',
+      ['unit:action', 'unit:divider', 'unit:input-text'].includes(g.itemId),
     ))
   }
   unitLines.push(UNIT_CHECKLISTS_END)
@@ -1559,8 +1572,8 @@ function buildFamilyAndNotes(audited) {
     29: 'kernel 表单项外壳契约（非 RENDERER_DEFS 注册业务 type），样式扫描参考 FormItem.vue（含 descriptionClassName 与 wrapperCustomStyle）',
     43: '在 RENDERER_DEFS 是 input-date 的静态 alias（canonical input-date），但 PANEL_ALIASES 未映射该键，PANEL_BUILDERS 直查为非专——须实测右栏是否经插件/规范类型回退拿到日期面板',
     46: '在 RENDERER_DEFS 是 input-date-range 的静态 alias，PANEL_ALIASES 未含该键（非专/待核），与 #45 同 canonical 单元一起收口并验证别名右栏一致',
-    67: '在 RENDERER_DEFS 是 input-text 的 alias（同 canonical input-text），但 PANEL_BUILDERS 有独立 input-password 构建器（含 revealPassword 等 22 字段）且事件走 generic 3 而 input-text 走 legacy 5——必须同批同 lane 处理事件继承与属性场景差异',
-    84: '当前事件为 legacy 5（含密码相关 review/encrypt），而 alias input-password 仅 generic 3；CC-06 第 1 步须核运行时真实派发，把密码专属事件/字段与 input-text 本体在共享契约上用场景策略分清',
+    67: 'P-IT 同一 canonical input-text 单元的密码场景行：契约元数据 30 属性中 revealPassword 经 types=[input-password] 限定，密码场景解析出 30 属性与基础 6 事件（change/focus/blur/clear/review/encrypt，suggest+creatable 另加 click/enter）；标准根 pnpm test 3311/3311、Chromium 20/20 与八项 Checklist 全过，已与 #84 同步完成',
+    84: 'P-IT canonical input-text 主条目：TYPE_CATALOGS 26 种子全入契约（另加 value/readOnly/revealPassword/loadingConfig 共 30 项，26 auto + 4 custom），基础事件契约 4（change/focus/blur/clear）不混 review/encrypt，suggest 场景按 schema 动态出现 click/enter；标准根 pnpm test 3311/3311、Chromium 20/20 与八项 Checklist 全过，已与 #67 同步完成',
     86: '在 RENDERER_DEFS 是 input-date 的静态 alias（canonical input-date），PANEL_ALIASES 未含 time 映射（非专/待核），与 #42/#43 同单元验证 time 格式 overlay',
     30: '表单项包裹基础控件，与 G4 FormItem 外壳契约协同验证，不复制 FormItem 字段清单',
     31: 'kernel 选择器共享契约（非独立业务 type，核心为 optionsControl.ts + options.ts 无独立 SFC），样式在各 Options 控件自身 SFC 消费',
@@ -1762,7 +1775,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
       statuses = new Map()
     }
     for (const r of audited) {
-      if (statuses.has(r.n) && (r.n === 4 || r.n === 16 || r.n === 18)) {
+      if (statuses.has(r.n) && ([4, 16, 18, 67, 84].includes(r.n))) {
         ok(statuses.get(r.n) !== '未开始', `已完成组件契约（#${r.n}）状态不可回退为「未开始」`)
       }
     }
@@ -1827,7 +1840,7 @@ function renderPlan(audited, meta, options = {}) {
   const statusFromDisk = extractStatuses(existingText)
   const statusByN = new Map()
   for (const row of audited) {
-    const status = statusFromDisk.get(row.n) || (row.n === 4 || row.n === 16 || row.n === 18 ? '已完成' : '未开始')
+    const status = statusFromDisk.get(row.n) || ([4, 16, 18, 67, 84].includes(row.n) ? '已完成' : '未开始')
     statusByN.set(row.n, status)
   }
 
@@ -1887,7 +1900,7 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV 已完成，下一阶段为 P-IT**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT 已完成，下一阶段为 G4**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
     `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
     `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
@@ -2034,10 +2047,11 @@ function renderPlan(audited, meta, options = {}) {
     '  2. **运行时 i18n、样式与升级收口**：`Action.runtime.failed` 与倒计时默认模板 `Action.runtime.countDown`（组件词包）、`Toast.fallback`/`Action.requestFailed`（core 词包）均已双语接入并经 SDK `updateProps` 验证；样式 `className`/`iconClassName` 2 区域、hover/active `:not(:disabled):not(.is-disabled)` 权重守卫与 CSS 编辑器 `wrapperCustomStyle` 真实改写/undo/redo 通过 Vitest 与真实 Chromium `getComputedStyle` 自检（`/tmp/vamis-pact-final-verify/report.json` 9/9）。完整 Action A/B（B 仅契约/词包新增字段与样式区域）与真 `Action.vue` B→A→B 深等保真通过；`P-ACT` 八项 Checklist 与 `unit:action` 已全部勾选，标准根 `pnpm test` **3208/3208** 通过。',
     '  - **验收**：Button 单元八项 DoD（§5.1）全部通过，#16/#18 已同步标记 `已完成`，`unit:action` 已勾。',
     '- **P-DIV（#4 `divider`，1 实施单元，已完成）**：Divider 独立 canonical 契约已落地：7 种子属性全入契约（6 auto + `title` `schema/custom`+customField 字符串/数字编辑与对象/数组只读源码，全部无 `defaultValue` 由 core 动态回退）；样式 `titleWrapperControlClassName`/`titleControlClassName` 2 个仅 `default` 区域（运行时 weights 仅 default `important`，不伪造 hover），均不声明 `selectors`（`wrapperClass` 未挂 DOM）；`click`/`mouseenter`/`mouseleave` 3 宿主事件契约接管，`resolveEditorEvents` 泛化到 canonical 自身并保留 `submit`/`reset` 回退；运行时内置文案审计为无、纯入口零词包注册；A/B 与 B→A→B 深等保真、真实 Chromium **14/14** 与标准根 `pnpm test` **3264/3264** 通过。八项 Checklist 与 `unit:divider` 全部勾选，#4 已完成，下一阶段为 P-IT。',
-    '- **P-IT（#84 `input-text` + #67 `input-password`，同一 canonical `input-text` 单元，2 行 1 单元）**：',
+    '- **P-IT（#84 `input-text` + #67 `input-password`，同一 canonical `input-text` 单元，2 行 1 单元，已完成）**：',
     '  - `input-password` 在 `RENDERER_DEFS` 是 `input-text` 的静态 alias，两行共享 `contract.type = \'input-text\'` 规范契约；`input-password` 专有 `revealPassword` 等属性与 `review`/`encrypt` 事件用场景 overlay/请求 type 策略限定，不污染普通 `input-text`。',
     '  - 完成 **CC-06 第 1 步 `input-text` 事件契约**：核 `change/focus/blur` 与 `INPUT_TEXT_EVENTS` 中 `review/encrypt` 的真实派发与 payload，补齐真实支持的事件，删除 `TYPE_EVENTS[\'input-text\']` 与 `BUILTIN_PLUGIN_EVENTS[\'input-text\']`，泛化 `event-actions.ts` 写死 `button`/`action` 的 canonical 继承并保留 `submit`/`reset` 回退。',
     '  - 沉淀 FormItem 共享需求（label/description/remark/required/validations/labelWidth/horizontal/size/disabled 等）作为 G4 输入；广泛表单项推广一律等 G4。',
+    '  - **验收**：30 属性（26 auto + 4 custom）、3 样式区域、8 场景事件与 8 个运行时文案键已落地，旧清单已删除；A/B 与 B→A→B、标准根 `pnpm test` **3311/3311**、Chromium **20/20**、`pnpm build` 与 preview:size 均通过。P-IT 八项 Checklist 与 `unit:input-text` 全部勾选，CCP-084/CCP-067 同步完成，下一阶段为 G4。',
     '- **组件推广放行闸门**：P-IT 验证完成后才执行 **G4 共享 FormItem/Options/Control 契约**；G4 全绿并回归 InputText 后，才允许启动 `B-*` 批量推广。',
     '',
     '### 3.7 G4：共享 FormItem / Options / Control 契约（#29 formitem、#31 options、#30 control）',
@@ -2081,7 +2095,7 @@ function renderPlan(audited, meta, options = {}) {
     '',
     '**相对家族默认顺序的显式调整及理由（均可由 `--check` 验证）：**',
     '',
-    '0. **用户确定的优先级调序：平台 G0–G3 与设计器一致性 G3D 先于一切组件批继续推进，Button 剩余复杂属性移出平台必需项**：先完成 G0（审计/协议/locale/冲突校验）、G1（number 通用属性适配）、G2（通用样式构建，Action 仅最小 styles pilot）、G3（通用运行时 i18n 与漂移守卫）四个 0 组件行平台批，并在 G3 与 P-ACT 之间插入 G3D（Designer consistency / i18n，0 组件行平台批，分 a/b/c 三阶段验收）；G3D 验收后已完成 P-ACT（action/button 同一单元）与 P-DIV（divider，根 3264/3264 与八项 Checklist 全过），随后 P-IT；`P-IT` 之后才进入共享 FormItem/Options/Control（G4，名称保持共享 FormItem/Options，避免与平台 G3 重号）。`--check` 断言批次总数 36、平台批为前五批（G0/G1/G2/G3/G3D）且 `rows` 为空、P-ACT 与所有后续非平台批均在 G3D 之后、推广批均在 G4 之后。',
+    '0. **用户确定的优先级调序：平台 G0–G3 与设计器一致性 G3D 先于一切组件批继续推进，Button 剩余复杂属性移出平台必需项**：先完成 G0（审计/协议/locale/冲突校验）、G1（number 通用属性适配）、G2（通用样式构建，Action 仅最小 styles pilot）、G3（通用运行时 i18n 与漂移守卫）四个 0 组件行平台批，并在 G3 与 P-ACT 之间插入 G3D（Designer consistency / i18n，0 组件行平台批，分 a/b/c 三阶段验收）；G3D 验收后已完成 P-ACT、P-DIV 与 P-IT（根 3311/3311、Chromium 20/20 与八项 Checklist 全过）；下一阶段进入共享 FormItem/Options/Control（G4，名称保持共享 FormItem/Options，避免与平台 G3 重号）。`--check` 断言批次总数 36、平台批为前五批（G0/G1/G2/G3/G3D）且 `rows` 为空、P-ACT 与所有后续非平台批均在 G3D 之后、推广批均在 G4 之后。',
     '1. **`input-password`（#67）并入 `P-IT` InputText XL 试点批**：按 TODO 分类它原可排后面，但 `RENDERER_DEFS` 将 `input-password` 定义为 `input-text` 的静态 alias，共享规范契约键 `input-text`。若拆到后续批次，一旦 `input-text` 契约入索引，`input-password` 会立刻经 alias 命中部分契约而出现属性/事件半迁移。故将两行作为同一实施单元在 `P-IT` 一次闭环（CC-06 第 1 步 `input-text` 也在此完成）。',
     '2. **`page`（#1）不放在早期「布局/功能」批，而与 `service`/`app` 组成 `B-PageSvc` 重型枢纽批放在 `form` 之后、`crud` 之前**：CC-06 硬约束要求事件契约顺序 `input-text → form → page → crud`，同时要求每组件按垂直切片干净收口、避免长期双真源。把页面/服务/应用三个数据域/容器枢纽作为 heavy 批（3 单元）排在 `B-FormCore`（CC-06 `form`）之后，既严格满足 `form < page`，也让 `page` 与 XL/L 枢纽同组，不拆开 `page` 的属性与事件两半。`page` 批次前置声明 `B-FormCore`，执行表顺序也严格位于 `form` 之后。',
     '3. **表格族 `B-TABLE` 排在 `page` 之后、`B-CRUD` 之前**：`crud` 强依赖表格列模型与分页/选择契约，`table/table2/table-view` 先行共享列契约可减少 CRUD 返工；CC-06 只约束到 `crud`（此时 `input-text < form < page < crud` 依然严格递增）。`Dialog/Drawer`（`B-Overlay`）作为反馈分类的重型弹层容器标 `heavy`（2 单元）放在「反馈/其他」阶段尾部，不受常规批 4–12 下限限制。',
@@ -2153,7 +2167,7 @@ function renderPlan(audited, meta, options = {}) {
     '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态与预勾**：`action`（#16）、`button`（#18）与 `divider`（#4）已完成，其余 152 行默认 `未开始`；`unit:action`、`unit:divider` 已勾。G0–G3D 平台批、P-ACT 与 P-DIV 八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
+    '- **初始状态与预勾**：`action`（#16）、`button`（#18）、`divider`（#4）、`input-text`（#84）与 `input-password`（#67）已完成，其余 150 行默认 `未开始`；`unit:action`、`unit:divider`、`unit:input-text` 已勾。G0–G3D 平台批、P-ACT、P-DIV 与 P-IT 八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
     '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
     '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
     '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
@@ -2172,7 +2186,7 @@ function renderPlan(audited, meta, options = {}) {
     '  1. **契约与语言包**：所有 found canonical 的 `getComponentContract(canonical)` 为 `found`（含 `protocol: 1` 与属性/事件/样式结构查询有效）、`canonicalType` 与 `contract.type` 一致、`getComponentContractLocales` 为 `found`、`validateComponentContractLocales` 直接对原始 `zh-CN`/`en-US` 词包校验零诊断；规范 `type` 与 `RENDERER_DEFS` 静态 alias 索引全部命中同一 `canonicalType` 且无 `unsupported` 冲突；契约 `properties.name`、`styles.className`（含 selector 与生成 `wrapperCustomStyle` key）、`events.eventName`、`actions.actionType` 内部唯一（`actions` 唯一性由本守卫补齐，`validateContract` 本身不查 actions 唯一）。',
     '  2. **真实面板与 Manager 双路径**：对 found canonical 的 `indexTypes` 中有内建专用面板（`hasDedicatedPanel`）的类型，采集真实 `buildPanelBody`（默认组合结果与 `composeContractProperties:false/composeContractStyles:false` 原始布局）与真实 `EditorManager`（注册最小运行时渲染器桩后加载 `builtins`，读取 `config` 面板与 `getPluginProperties`/`getPluginStyles`/`getPluginEvents`）。断言 `composePropertyContractPanel`/`composeStyleContractPanel`（`strict:false`）诊断与 Manager 记录的属性/样式/事件契约诊断全为空；每个 `contract-style` 引用可解析且无重复、无未解析残留 ref；每个 `styles.className` 均被 consume，基础组/`theme-base-fields` 成对且无重复、CSS 组数量与 selector 字段（`wrapperCustomStyle[...]` 名称与 `selector` 值）恰好各一份；`edit:"auto"` 属性在组合后与 Manager 面板中无同名字段重复，手写原始面板字段（不经 `collectTopLevelFields` 的 `seen` 去重掩盖）对契约属性也不重复。',
     '  3. **运行时样式挂载核对**：契约 `styles[].className` 对照 canonical 直接映射 `.vue` 文件 AST 扫描出的 `useCustomStyle` `classNames`/`*CUSTOM_STYLE_CLASSES` key。可直接映射且扫描确定（`canDetermine`）时未找到 key 报 `[style.runtime.mount]` 明确错误并列出实际挂载键与文件；未直接注册映射（host/共享壳）或含无法静态解析的外部 `classNames` 表达式时列入 `待核`（`pending` 输出），不报失败、不误报。',
-    '  4. **事件来源与 legacy 去重**：对 canonical `contract.type` 本体与 `indexTypes` 中 `hasDedicatedPanel(type)` 为真的已迁专用面板类型，`resolveEditorEvents({ includeGeneric: true })` 来源必须为 `contract`（不得回退 `legacy`/`generic` 提供新增能力），解析事件名无重复且集合与契约 `events` 完全一致；`eventsForType` 菜单项无重复且无 legacy/generic 额外混入；`Manager.getPluginEvents` 事件集合与契约一致。`legacyFieldsForPanel`、`typeProps`、`fieldsForType` 键无重复。',
+    '  4. **事件来源与 legacy 去重**：对 canonical `contract.type` 本体与 `contract.scenarioTypes`（未声明 `scenarioTypes` 时取 `indexTypes` 中 `hasDedicatedPanel(type)` 为真的类型）指定的事件场景类型，`resolveEditorEvents({ includeGeneric: true })` 来源必须为 `contract`，且各场景事件集合等于按 `selectContractEvents(contract, type)` 计算的 `expectedEventsByType[type]`（声明 `scenarioTypes` 的共享契约允许未列出的其它 alias 保持原事件回退，不按 canonical 一刀切）（不得回退 `legacy`/`generic` 提供新增能力），解析事件名无重复且集合与契约 `events` 完全一致；`eventsForType` 菜单项无重复且无 legacy/generic 额外混入；`Manager.getPluginEvents` 事件集合与契约一致。`legacyFieldsForPanel`、`typeProps`、`fieldsForType` 键无重复。',
     '- **不能覆盖范围（仍需每批 DoD 与运行时/浏览器测试）**：',
     '  1. **不证明运行时逐字段消费或完整能力全集**：静态面板/source 检查不能证明所有运行时 `schema.*` 字段都被真实消费、默认值/动态回退语义正确或没有运行时额外支持但未声明的字段/事件；`TYPE_CATALOGS` 种子计数不参与契约完整判定。运行时逐字段写回、清空/undo/redo、复杂对象不字符串化仍是每批 DoD。',
     '  2. **不证明事件真实派发与 payload**：来源为 `contract` 只说明编辑器事件清单来源已接管，不证明 `eventName` 在运行时用户操作中恰好派发一次、`payload` 字段与类型和 `dataSchema` 一致或专有 `actions` 支持 `doAction`；这些必须靠真实组件交互测试核对。',
@@ -2375,7 +2389,7 @@ async function main() {
   for (const tr of parseExecutionTableRows(freshText)) {
     const idMatch = tr.cells[0].match(/`CCP-(\d{3})`/)
     const n = idMatch ? Number(idMatch[1]) : -1
-    const expectedStatus = n === 4 || n === 16 || n === 18 ? '已完成' : '未开始'
+    const expectedStatus = [4, 16, 18, 67, 84].includes(n) ? '已完成' : '未开始'
     if (tr.cells[tr.cells.length - 1] !== expectedStatus) {
       errors.push(`全新生成的 ${tr.cells[0]} 默认状态应为 ${expectedStatus}，实际 ${tr.cells[tr.cells.length - 1]}`)
     }

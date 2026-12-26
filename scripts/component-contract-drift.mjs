@@ -174,24 +174,27 @@ export function evaluateContractDrift(input) {
     const contractEventNames = events.map((e) => e.eventName)
     for (const evItem of Array.isArray(entry.events) ? entry.events : []) {
       const type = String(evItem?.type || '')
+      const expectedNames = Array.isArray(entry.expectedEventsByType?.[type])
+        ? entry.expectedEventsByType[type].map(String)
+        : contractEventNames
       if (evItem.source !== 'contract') {
         errors.push(`[event.source] type="${type}" 已迁事件 resolveEditorEvents 来源必须为 contract，当前为 "${String(evItem.source)}"（不得回退 legacy/generic 提供新增能力）`)
       }
       const resolvedNames = Array.isArray(evItem.eventNames) ? evItem.eventNames : []
       const resolvedDup = duplicatesOf(resolvedNames)
       if (resolvedDup.length) errors.push(`[event.duplicate] type="${type}" resolveEditorEvents 事件名重复：${resolvedDup.join(', ')}`)
-      if (!sameStringSet(resolvedNames, contractEventNames)) {
-        errors.push(`[event.contract.mismatch] type="${type}" resolveEditorEvents 事件 [${resolvedNames.join(', ')}] 与契约事件 [${contractEventNames.join(', ')}] 不一致`)
+      if (!sameStringSet(resolvedNames, expectedNames)) {
+        errors.push(`[event.contract.mismatch] type="${type}" resolveEditorEvents 事件 [${resolvedNames.join(', ')}] 与场景契约事件 [${expectedNames.join(', ')}] 不一致`)
       }
       const optionNames = Array.isArray(evItem.eventOptionNames) ? evItem.eventOptionNames : []
       const optionDup = duplicatesOf(optionNames)
       if (optionDup.length) errors.push(`[event.duplicate] type="${type}" eventsForType 事件菜单项名称重复：${optionDup.join(', ')}`)
-      if (!sameStringSet(optionNames, contractEventNames)) {
-        errors.push(`[event.options] type="${type}" eventsForType 菜单项 [${optionNames.join(', ')}] 与契约事件 [${contractEventNames.join(', ')}] 不一致（legacy/generic 新增能力混入或漏项）`)
+      if (!sameStringSet(optionNames, expectedNames)) {
+        errors.push(`[event.options] type="${type}" eventsForType 菜单项 [${optionNames.join(', ')}] 与场景契约事件 [${expectedNames.join(', ')}] 不一致（legacy/generic 新增能力混入或漏项）`)
       }
       if (Array.isArray(evItem.managerEvents)) {
-        if (!sameStringSet(evItem.managerEvents, contractEventNames)) {
-          errors.push(`[event.manager] type="${type}" Manager.getPluginEvents 事件 [${evItem.managerEvents.join(', ')}] 与契约事件 [${contractEventNames.join(', ')}] 不一致`)
+        if (!sameStringSet(evItem.managerEvents, expectedNames)) {
+          errors.push(`[event.manager] type="${type}" Manager.getPluginEvents 事件 [${evItem.managerEvents.join(', ')}] 与场景契约事件 [${expectedNames.join(', ')}] 不一致`)
         }
       }
     }

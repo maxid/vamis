@@ -1,5 +1,5 @@
 import type { ComponentContractDiagnostic, ComponentPropertyContract } from '@maxid-open/vamis/contracts'
-import { getComponentContract } from '@maxid-open/vamis/contracts'
+import { getComponentContract, selectContractProperties } from '@maxid-open/vamis/contracts'
 import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { registerComponentContractLocales } from './event-locale'
 import { CONTRACT_PROPERTY_READONLY_TYPE } from './contract-readonly'
@@ -48,6 +48,7 @@ export function clonePropertyContract(prop: ComponentPropertyContract): Componen
   if (prop.defaultValue !== undefined) copy.defaultValue = prop.defaultValue
   if (prop.accepts !== undefined) copy.accepts = [...prop.accepts]
   if (prop.options !== undefined) copy.options = prop.options.map((option) => ({ ...option }))
+  if (prop.types !== undefined) copy.types = [...prop.types]
   return copy
 }
 
@@ -93,7 +94,7 @@ export function resolveEditorProperties(options: ResolveEditorPropertiesOptions)
 
   if (lookup.status === 'found') {
     registerComponentContractLocales(lookup.canonicalType)
-    const list = Array.isArray(lookup.contract.properties) ? lookup.contract.properties : []
+    const list = selectContractProperties(lookup.contract, options.type, options.schema)
     return {
       source: 'contract',
       canonicalType: lookup.canonicalType,

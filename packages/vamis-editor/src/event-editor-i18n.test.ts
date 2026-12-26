@@ -288,14 +288,13 @@ describe('event editor contract i18n', () => {
     expect(el.querySelector('[data-event-name="mouseenter"] .vamis-event-item-title')?.textContent?.trim()).toBe('Mouse enter')
   })
 
-  it('keeps unmigrated input-text, form, crud and page event labels in baseline Chinese under en-US translate', () => {
+  it('keeps unmigrated form, crud and page event labels in baseline Chinese under en-US translate while input-text uses contract en-US', () => {
     const translate = makeTranslator('en-US')
     expect(eventsForType('input-text', translate).map((item) => item.label)).toEqual([
-      '值变化',
-      '获取焦点',
-      '失去焦点',
-      '查看密码',
-      '隐藏密码',
+      'Value change',
+      'Focus',
+      'Blur',
+      'Clear',
     ])
     expect(eventsForType('form', translate).slice(0, 3).map((item) => item.label)).toEqual([
       '表单初始化完成',

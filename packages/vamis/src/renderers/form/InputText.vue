@@ -29,6 +29,8 @@ import { cn, VamisClear, VamisClose, VamisPasswordToggle } from '@maxid-open/vam
 import { controlInputValue, useFieldValue, useForm } from '../../formContext'
 import { optionValuesEqual, type OptionItem } from '../../options'
 import FormItem from '../FormItem.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { INPUT_TEXT_EVENT_LOCALES } from '../InputText.locale'
 import IconMark from '../IconMark.vue'
 import Spinner from '../Spinner.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
@@ -54,6 +56,8 @@ const props = defineProps<{
   data?: Record<string, any>
   disabled?: boolean
 }>()
+
+registerComponentRuntimeLocales(INPUT_TEXT_EVENT_LOCALES)
 
 const form = useForm()
 
@@ -134,6 +138,17 @@ const suffixText = computed(() =>
     : '',
 )
 const addOn = computed(() => normalizeAddOn(props.schema.addOn))
+const removeChipAriaLabel = computed(() =>
+  translateComponentRuntime(env, 'InputText.runtime.removeChip', { fallback: '移除' }),
+)
+const clearAriaLabel = computed(() =>
+  translateComponentRuntime(env, 'InputText.runtime.clear', { fallback: '清除' }),
+)
+const revealPasswordAriaLabel = computed(() =>
+  translateComponentRuntime(env, revealed.value ? 'InputText.runtime.hidePassword' : 'InputText.runtime.showPassword', {
+    fallback: revealed.value ? '隐藏密码' : '显示密码',
+  }),
+)
 const suggest = computed(() => isTextSuggestMode(props.schema))
 const options = computed(() => {
   const local = props.schema.options ? readTextOptions(props.schema.options, labelField.value, valueField.value) : []
@@ -166,6 +181,15 @@ const visibleSelected = computed(() =>
     ? selected.value
     : [],
 )
+const loadingText = computed(() =>
+  translateComponentRuntime(env, 'InputText.runtime.loading', { fallback: '加载中…' }),
+)
+function createOptionText(label: string): string {
+  return translateComponentRuntime(env, 'InputText.runtime.createOption', {
+    data: { label },
+    fallback: '新增：{{label}}',
+  })
+}
 const nativePlaceholder = computed(() => {
   if (focused.value || visibleSelected.value.length || inputModel.value) return ''
   return placeholder.value
@@ -534,7 +558,12 @@ async function loadSource() {
     if (result.skipped || !result.ok) return
     remote.value = readTextOptions(result.data?.options || result.data?.items || result.data, labelField.value, valueField.value)
   } catch (error) {
-    env.notify('error', error instanceof Error ? error.message : '选项加载失败')
+    env.notify(
+      'error',
+      error instanceof Error
+        ? error.message
+        : translateComponentRuntime(env, 'InputText.runtime.sourceLoadFailed', { fallback: '选项加载失败' }),
+    )
   } finally {
     loading.value = false
   }
@@ -558,7 +587,12 @@ async function loadAutoComplete(term: string) {
     if (result.skipped || !result.ok) return
     remote.value = readTextOptions(result.data?.options || result.data?.items || result.data, labelField.value, valueField.value)
   } catch (error) {
-    env.notify('error', error instanceof Error ? error.message : '自动补全失败')
+    env.notify(
+      'error',
+      error instanceof Error
+        ? error.message
+        : translateComponentRuntime(env, 'InputText.runtime.autocompleteFailed', { fallback: '自动补全失败' }),
+    )
   } finally {
     loading.value = false
   }
@@ -656,7 +690,7 @@ watch(
             v-if="multiple && !disabled"
             type="button"
             class="vamis-text-control__chip-remove"
-            aria-label="移除"
+            :aria-label="removeChipAriaLabel"
             @mousedown.prevent
             @click.stop="removeSelected(index)"
           >
@@ -688,7 +722,7 @@ watch(
           v-if="showClear"
           type="button"
           class="vamis-select__clear"
-          aria-label="清除"
+          :aria-label="clearAriaLabel"
           @mousedown.prevent
           @click.stop="clearValue"
         >
@@ -698,7 +732,7 @@ watch(
           v-if="canRevealPassword"
           type="button"
           class="vamis-text-control__reveal"
-          :aria-label="revealed ? '隐藏密码' : '显示密码'"
+          :aria-label="revealPasswordAriaLabel"
           @mousedown.prevent
           @click.stop="toggleRevealPassword"
         >
@@ -730,7 +764,7 @@ watch(
             @mousedown.prevent
             @click.stop="pickOption(option)"
           >
-            <span v-if="option.isNew">新增：{{ option.label }}</span>
+            <span v-if="option.isNew">{{ createOptionText(option.label) }}</span>
             <span v-else>
               <span
                 v-for="(part, partIndex) in highlightTextMatches(option.label, inputModel)"
@@ -739,7 +773,7 @@ watch(
               >{{ part.text }}</span>
             </span>
           </button>
-          <div v-if="loading && !filteredOptions.length" class="vamis-text-control__sug is-muted">加载中…</div>
+          <div v-if="loading && !filteredOptions.length" class="vamis-text-control__sug is-muted">{{ loadingText }}</div>
         </div>
       </VamisOverlay>
       <div

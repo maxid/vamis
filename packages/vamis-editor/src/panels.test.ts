@@ -216,7 +216,7 @@ describe('panel value defaults and pipes', () => {
         const emptyDisplay = displayValue(node, {})
         if (emptyDisplay === true) {
           defaultOnChecked += 1
-          expect(typeof node.pipeIn).toBe('function')
+          expect(typeof node.pipeIn === 'function' || node.value === true).toBe(true)
         }
         if (typeof node.pipeOut === 'function') {
           if (node.name === 'persistData') {

@@ -26,7 +26,9 @@ describe('component contract public queries', () => {
     expect(button.canonicalType).toBe('action')
     expect(button.contract).toBe(action.contract)
 
-    expect(getComponentContract('input-text').status).toBe('absent')
+    expect(getComponentContract('input-text').status).toBe('found')
+    expect(getComponentContract('input-password').status).toBe('found')
+    expect(getComponentContract('form').status).toBe('absent')
     expect(getComponentContract('tpl').status).toBe('absent')
 
     const locales = getComponentContractLocales('button')
@@ -35,7 +37,8 @@ describe('component contract public queries', () => {
     expect(locales.canonicalType).toBe('action')
     expect(locales.locales['zh-CN']?.['Action.event.click']).toBe('点击')
     expect(locales.locales['en-US']?.['Action.event.click']).toBe('Click')
-    expect(getComponentContractLocales('input-text').status).toBe('absent')
+    expect(getComponentContractLocales('input-text').status).toBe('found')
+    expect(getComponentContractLocales('form').status).toBe('absent')
 
     expect(ACTION_EVENTS.map((item) => item.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
     expect(ACTION_EVENT_LOCALES['zh-CN']?.['Action.event.mouseenter']).toBe('鼠标移入')
