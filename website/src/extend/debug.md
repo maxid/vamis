@@ -55,7 +55,7 @@ const scoped = vamis.embed('#root', schema, {}, {
 | `detail` | 请求阶段、表达式、actionType 等结构化上下文（默认是脱敏副本） |
 | `error` | 异常信息（默认是 `sanitizeDebugValue` 后的 `{ name, message }` 摘要；开启 `rawDiagnosticDetail` 时为原始 `Error` 对象），可能为空 |
 
-**默认脱敏与原文开关**：`env.onDiagnostic` 与调试开启时的诊断 `console.debug` **默认输出脱敏副本**（`message` 走 `sanitizeDebugText`，`detail`/`error` 走 `sanitizeDebugValue`，不修改运行时原始数据对象），可以直接安全地接入监控或日志平台。只有在受控内网审计等确需原文的场景，才显式传入 `rawDiagnosticDetail: true` 恢复原始 `message`、`detail`/`error` 引用（注意此时回调拿到的是未脱敏原文，须由宿主自行保密）。
+**默认脱敏与原文开关**：`env.onDiagnostic` 与调试开启时的诊断 `console.debug` **默认输出脱敏副本**（`message` 走 `sanitizeDebugText`，`detail`/`error` 走 `sanitizeDebugValue`，不修改运行时原始数据对象），可以直接安全地接入监控或日志平台。只有在受控内网审计等确需原文的场景，才显式传入 `rawDiagnosticDetail: true` 恢复原始 `message`、`detail`/`error` 引用（注意此时回调拿到的是未脱敏原文，须由宿主自行保密）。 调试开启时动作执行器直接输出的 `[type] action args, data` 与 `[type] action end event` 控制台日志也默认走 `sanitizeDebugValue` 脱敏（敏感键显示 `[已脱敏]`、不含循环引用可直接序列化），同一 `rawDiagnosticDetail` 开关控制。
 
 ```javascript
 vamis.embed('#root', schema, {}, {

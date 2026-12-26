@@ -10,12 +10,13 @@
 
 1. **开关**：env `enableVamisDebug` / `window.enableVamisDebug` / URL `?vamisDebug=1` 任一为真即开启，无覆盖优先级；`env.debug: true` 为兼容简写；生产默认关闭。
 2. **可视化面板**：固定右侧 `420px` 深色面板（可拖宽 ≥200px、可切到左侧、可关闭）；`Log(n)` / `Inspect` 两页；最多 200 条日志；整个 `document` 共享一个面板，多个调试 `VamisRoot` 用引用计数挂载，最后一个根卸载才移除。关闭调试的根不挂载、不注册节点。
-3. **日志分组**：API 请求 / 响应 / 失败、动作开始（参数 / 公开数据）与结束事件、表达式 parse / runtime 错误、未知 type / 错误 `$ref` / 渲染器异常；沿用 `reportDiagnostic` + `runAction` 既有入口；`reportDiagnostic` 的诊断控制台分组/`console.debug` 默认打印脱敏副本，`runAction` 自身分组日志保持原入口。
+3. **日志分组**：API 请求 / 响应 / 失败、动作开始（参数 / 公开数据）与结束事件、表达式 parse / runtime 错误、未知 type / 错误 `$ref` / 渲染器异常；沿用 `reportDiagnostic` + `runAction` 既有入口；`reportDiagnostic` 与 `runAction` 自身的调试 `console.debug` 默认都打印脱敏副本（`env.rawDiagnosticDetail === true` 恢复原文）。
 4. **数据链检查器**：点击组件选中离它最近的 `SchemaRenderer` 节点，显示 `Component: <name/type>` 与 `Data Level-0…N`。每层由节点自身公开子域 / `extraData` 与父级、根域逐层组成；不读取或模拟 MobX / MST 内部 store。
 5. **表达式输入**：选中后出现底部输入框；`${...}` 走 `tryFilterTpl`（raw），裸表达式走 `tryEvalFormula`；只看脱敏后的有效数据，不执行 `new Function` / `with`，不传原始数据；结果或错误记入 Log。
 6. **脱敏（含诊断出口默认脱敏与动态键注册，已落地）**：日志入缓冲前、检查器渲染前、表达式求值前统一走 `debug-sanitize.ts`：`__*` 内部字段移除；密码 / token / secret / Authorization / cookie / session / apiKey 等键（含驼峰与 header 边界）、内置通用 PII 键（`mobile`/`phone`/`phoneNumber`/`idCard`/`idNumber`/`bankCard` 及下划线/连字符变体，以及「手机号 / 身份证 / 证件号 / 银行卡」中文词）、动态注册键、URL query 敏感参数、userinfo、`Bearer` 与文本 `password=` 统一 `[已脱敏]`（URL query 值替换为 `***`）；函数 / DOM / 宿主对象 / 循环引用 / 非普通对象只留摘要（`Error` 摘要为 `{ name, message }`）；深度、条目、字符串长度有上限。
    - **动态键注册**：`registerSensitiveDebugKeys(keys: readonly string[]): () => void`（已从 core 根入口导出）把业务自定义敏感字段名规范化（驼峰转下划线、连字符/点转下划线、小写）加入引用计数表，`isSensitiveDebugKey` 先查动态精确集合再查内置 PII 集合与既有正则；返回幂等注销函数，同名键重复注册按引用计数互不误删，URL query 参数名匹配同一判断自动受益。
    - **`env.onDiagnostic` 与诊断 `console.debug` 默认脱敏**：`reportDiagnostic` 默认传给 `env.onDiagnostic` 的对象保持 `type`/`message`/`path`/`detail`/`error` 字段形状，但 `message`/`path` 经 `sanitizeDebugText`、`detail`/`error` 经 `sanitizeDebugValue` 处理（`detail`/`error` 原本为 `undefined` 时不新增非 `undefined` 键；不修改传入的 `diagnostic` 原对象），debug 模式 `console.debug('detail'|'error', ...)` 与分组标题同样输出脱敏内容。宿主显式设置 **`env.rawDiagnosticDetail === true`** 时，`env.onDiagnostic` 与诊断 `console.debug` 恢复未脱敏原文（原始 `detail`/`error` 引用原样传递，仅供受控内网审计）。
+   - **动作执行器内联调试日志同口径**：`run.ts` 在 `debug` 开启时直接打印的 `[type] action args, data` 与 `[type] action end event` 也默认经 `sanitizeDebugValue` 处理（敏感键值为 `[已脱敏]`，去除 `__*` 字段与函数引用、压缩非普通对象并消除循环引用，输出可安全序列化的副本），同样以 `env.rawDiagnosticDetail === true` 为恢复原文的唯一开关（`pushDebugLog` 面板缓冲原本已内置脱敏，行为不变）。
 7. **品牌**：`enableVamisDebug` / `window.enableVamisDebug` / `vamisDebug=1`；面板类名 `.vamis-debug*`；不出现 Amis 产品名作为宿主入口。
 8. **schema.debug**：只显示表单数据域，不等于全局调试；仍走轻量 JSON 树与 `debugConfig`，不开启动作日志、不挂面板。
 

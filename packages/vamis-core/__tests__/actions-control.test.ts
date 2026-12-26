@@ -247,8 +247,20 @@ describe('control flow and browser actions', () => {
         { msg: 'logged' },
         expect.not.objectContaining({ event: expect.anything(), __super: expect.anything() }),
       )
-      expect(debug).toHaveBeenCalledWith('[toast] action end event', event)
+      expect(debug).toHaveBeenCalledWith(
+        '[toast] action end event',
+        expect.objectContaining({
+          type: 'click',
+          data: expect.objectContaining({ name: 'Vamis' }),
+          prevented: false,
+          stopped: false,
+        }),
+      )
       expect(end).toHaveBeenCalledOnce()
+      // 默认脱敏副本不含原始函数引用；显式 rawDiagnosticDetail:true 恢复原始 event 引用
+      await runAction({ actionType: 'toast', args: { msg: 'raw-logged' } }, ctx({ event, env: { ...ctx().env, debug: true, rawDiagnosticDetail: true } }))
+      expect(debug).toHaveBeenCalledWith('[toast] action end event', event)
+      expect(end).toHaveBeenCalledTimes(2)
       group.mockClear()
       await runAction({ type: 'button', actionType: 'button' }, ctx({ env: { ...ctx().env, debug: true } }))
       expect(group).not.toHaveBeenCalled()

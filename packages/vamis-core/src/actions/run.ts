@@ -10,6 +10,7 @@ import { printElements } from './print'
 import { createEventDebounce, type EventDebounceConfig } from '../event-debounce'
 import { isVamisDebugEnabled, reportDiagnostic } from '../diagnostic'
 import { pushDebugLog } from '../debug'
+import { sanitizeDebugValue } from '../debug-sanitize'
 import { publicScopeData, setByPathCopy } from '../scope'
 import { resolveTargets, type ScopedComponent, type ScopedContext } from '../scoped'
 import type { OverlayApi } from '../overlay'
@@ -486,7 +487,12 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
     pushDebugLog('action', `run action ${type}`, { args, data: logData })
     if (typeof console !== 'undefined') {
       console.group?.(`[vamis] run action ${type}`)
-      console.debug(`[${type}] action args, data`, args, logData)
+      const rawDebug = ctx.env.rawDiagnosticDetail === true
+      console.debug(
+        `[${type}] action args, data`,
+        rawDebug ? args : sanitizeDebugValue(args),
+        rawDebug ? logData : sanitizeDebugValue(logData),
+      )
     }
   }
   let actionResult: unknown = true
@@ -532,7 +538,7 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
   } finally {
     if (debug) {
       if (typeof console !== 'undefined') {
-        console.debug(`[${type}] action end event`, ctx.event)
+        console.debug(`[${type}] action end event`, ctx.env.rawDiagnosticDetail === true ? ctx.event : sanitizeDebugValue(ctx.event))
         console.groupEnd?.()
       }
       pushDebugLog(
