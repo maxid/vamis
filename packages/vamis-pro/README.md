@@ -60,6 +60,59 @@ const loginPage = createLoginShellTemplate({ variant: 'split', panel })
 // 可直接作为通用 App 无壳页 Schema：{ label: '登录', url: '/login', bare: true, visible: false, schema: loginPage }
 ```
 
-`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。多步骤骨架（2FA/首登改密）、社交/SSO、Profile/异常页模板与双协议集成验收仍在后续推进（见 Pro 规范 §5.3 状态清单）。
+`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。社交/SSO、Profile/异常页模板与双协议集成验收仍在后续推进（见 Pro 规范 §5.3 状态清单）。
+
+### 多步骤状态骨架与「改密成功登出重登」片段
+
+同目录另导出三个纯函数（均从本包根入口导出）：
+
+```ts
+import {
+  createMultiStepPanelTemplate,
+  createPasswordChangeLogoutSequence,
+  createStepTransitionAction,
+} from '@maxid-open/vamis-pro'
+
+// 1. 多步骤骨架：状态键名、外层宿主组件 name、初始步骤与初始内存上下文全部可配
+const flow = createMultiStepPanelTemplate({
+  stateField: 'stageKey',       // 默认 'flowStep'
+  hostName: 'secFlowHost',      // 外层 page 组件 name（默认 'multiStepHost'），决定跨表单 target
+  initialStep: 'factor',
+  initialData: { allowExtra: true },
+  steps: [
+    {
+      value: 'factor',
+      panel: {
+        type: 'form',
+        wrapWithPanel: false,
+        api: { method: 'post', url: '/api/flow/factor', data: { otp: '${code}' } },
+        body: [
+          { type: 'input-text', name: 'code', label: '动态码', required: true },
+          { type: 'submit', label: '下一步', primary: true, level: 'primary' },
+        ],
+        // 跨子表单写外层 Scope 必须经 target 指向外层 page 的 hostName（不指定 target 的 setValue 在表单内只写当前表单）
+        onEvent: { submitSucc: { actions: [createStepTransitionAction({ stateField: 'stageKey', step: 'rotate', target: 'secFlowHost' })] } },
+      },
+    },
+    {
+      value: 'rotate',
+      visibleOn: 'allowExtra === true', // 可选附加显隐条件，与状态相等以 && 组合
+      panel: {
+        type: 'form',
+        wrapWithPanel: false,
+        api: { method: 'post', url: '/api/flow/rotate', data: { secret: '${newPwd}' } },
+        body: [
+          { type: 'input-password', name: 'newPwd', label: '新口令', required: true },
+          { type: 'submit', label: '确认改密', primary: true, level: 'primary' },
+        ],
+        // 2. 改密成功后串行：登出 → 跳转登录 URL；继续容错由 continueOnLogoutError 控制（默认 true）
+        onEvent: { submitSucc: { actions: [createPasswordChangeLogoutSequence({ logoutUrl: '/api/flow/logout', loginUrl: '/index.html#/login' })] } },
+      },
+    },
+  ],
+})
+```
+
+步骤子面板在条件不满足时直接卸载，隐藏分支表单的 `required` 不会阻塞当前步骤提交；步骤状态仅存外层 `page` Scope 内存数据域，不写入 URL query 或 `localStorage`。`createPasswordChangeLogoutSequence` 也可单独用于任何 `onEvent` 的 `actions` 列表。
 
 详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。

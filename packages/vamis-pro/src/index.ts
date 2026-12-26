@@ -20,3 +20,12 @@ export {
   type LoginShellOptions,
   type LoginShellVariant,
 } from './presets/auth-login'
+export {
+  createMultiStepPanelTemplate,
+  createPasswordChangeLogoutSequence,
+  createStepTransitionAction,
+  type MultiStepPanelItem,
+  type MultiStepPanelOptions,
+  type PasswordChangeLogoutOptions,
+  type StepTransitionOptions,
+} from './presets/auth-multistep'
