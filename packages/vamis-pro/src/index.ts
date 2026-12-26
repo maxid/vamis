@@ -48,3 +48,4 @@ export {
   type SocialSsoButtonItem,
   type SocialSsoButtonListOptions,
 } from './presets/profile-status'
+export { PRO_CAPABILITY_MANIFEST, type ProCapabilityItem, type ProCapabilityStatus } from './capabilities'

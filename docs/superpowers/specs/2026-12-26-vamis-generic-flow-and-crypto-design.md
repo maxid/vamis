@@ -419,7 +419,7 @@ type ActionHandlerFn = (
 7. **§11.7 滑块首期范围**：Vamis 包内交付自研通用 **`slider-verify`** 值表单项（`isFormItem: true`、`challengeApi`/`verifyApi`/`valueField` 点路径可配、键盘可达、scoped `reload`、全 token 皮肤）；TAC/极验等第三方厂商 SDK 只由宿主封装自定义 `type` 组件接入，Vamis 包不内置厂商脚本。
 8. **§11.8 预置认证模板首期清单**：首批交付①多套统一外观登录骨架（居中卡片/左右分栏/背景式，共享认证面板插槽参数）、②参数化账号密码+短信双面板、③通用多步骤状态面板骨架（状态键名参数化，可承载 2FA/首登改密/补充确认）、④社交/SSO 跳转按钮片段；⑤ Profile/修改密码页模板紧随一批交付。
 
-> 实施状态注记（不改变上方定稿条文）：§11.1 外移、§9.5 通用原语与 `App` `bare` 均已落地；§11.8 预置函数与 plan §9.6.2 已全部完成；plan §9.6.3 第 1 项（双异构协议多步骤模板集成）与第 2 项（RSA Web Crypto 与 SM2 密码保护模板级集成、含防双重加密归属与默认脱敏无明文泄露）均已通过 `VamisRoot`/`vamis.embed` 双入口验收（§9.6 达 **11/12**，仅剩第 315 行清单衔接收尾与 §9.4 页面兑现）。
+> 实施状态注记（不改变上方定稿条文）：§11.1 外移、§9.5 通用原语与 `App` `bare` 均已落地；§11.8 预置函数与 plan §9.6 **全部完成（12/12）**——含 §9.6.2 全模板纯函数/脱离 Pro 双入口总契约、§9.6.3 双异构协议多步骤集成与 RSA/SM2 密码保护集成验收，以及 `PRO_CAPABILITY_MANIFEST`「已支持/规划中」能力清单单一真源定稿（Pro 规范 §5.3.1 同步表与 `capability-manifest.test.ts` 双向同步锁）。第 3 组 §9.4 文档站 `/pro` 宣传页与 `/pro/demo` 全站示例已满足硬前置放行（尚未实施完成），宣传标签须直接消费该常量并在测试与 Chromium 验收核对一致。
 > §11.4 补齐注记（不改变定稿条文）：§9.6.3 第 2 项密码保护集成验收中发现 `run.ts` 动作执行器直接打印的两处内联调试 `console.debug`（`[type] action args, data` 与 `[type] action end event`）此前绕过了 `sanitizeDebugValue`，已补齐为先经 `sanitizeDebugValue` 输出默认脱敏副本（消除明文泄露与循环引用序列化异常），同样受 `env.rawDiagnosticDetail === true` 显式开关控制；`pushDebugLog` 面板缓冲原本已内置脱敏保持不变。证据：core `action-debug-sanitize.test.ts` 与 `actions-control.test.ts`。
 
 **补充定稿（登录页无壳与授权推进顺序）**：

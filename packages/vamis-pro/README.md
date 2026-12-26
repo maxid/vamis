@@ -60,7 +60,7 @@ const loginPage = createLoginShellTemplate({ variant: 'split', panel })
 // 可直接作为通用 App 无壳页 Schema：{ label: '登录', url: '/login', bare: true, visible: false, schema: loginPage }
 ```
 
-`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。社交/SSO、Profile/改密与异常/结果模板见下方两节；全模板纯函数总契约与脱离本包双入口重挂已验收完成（§9.6.2 达 5/5：包根全部 9 个预置函数均经引用零共享深拷贝与 `VamisRoot`/`embed` 纯 JSON 重挂测试）；双异构协议多步骤模板级集成也已通过双入口验收（协议 A 参考多 API 换 token/建会话链与协议 B 异构枚举单步建会话链共用同一批未改模板，Mock 与参数配置见 `packages/vamis-sdk/__tests__/fixtures/auth-protocol-backends.ts` 与 `auth-flow-configs.ts`，`vamis-pro/src` 零改动）；RSA 与 SM2 密码保护模板级集成也已通过双入口验收（B 请求拦截器与 A `invoke` 动态公钥/nonce 两种接入、防双重加密归属及诊断/控制台默认脱敏均验证通过，且顺带补齐了 `run.ts` 动作调试 `console.debug` 的默认脱敏）；§9.6 现达 11/12，仅剩最后一项「已支持/规划中」清单衔接收尾即放行 §9.4（详见 Pro 规范 §5.3）。组合外层 Scope 票据进新表单时建议用 `{ type: 'hidden', name }` 默认继承，避免在 `form.data` 里写同名 `${同名键}` 自遮蔽（详见 Pro 规范 §5.3）。
+`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。社交/SSO、Profile/改密与异常/结果模板见下方两节；全模板纯函数总契约与脱离本包双入口重挂已验收完成（§9.6.2 达 5/5：包根全部 9 个预置函数均经引用零共享深拷贝与 `VamisRoot`/`embed` 纯 JSON 重挂测试）；双异构协议多步骤模板级集成也已通过双入口验收（协议 A 参考多 API 换 token/建会话链与协议 B 异构枚举单步建会话链共用同一批未改模板，Mock 与参数配置见 `packages/vamis-sdk/__tests__/fixtures/auth-protocol-backends.ts` 与 `auth-flow-configs.ts`，`vamis-pro/src` 零改动）；RSA 与 SM2 密码保护模板级集成也已通过双入口验收（B 请求拦截器与 A `invoke` 动态公钥/nonce 两种接入、防双重加密归属及诊断/控制台默认脱敏均验证通过，且顺带补齐了 `run.ts` 动作调试 `console.debug` 的默认脱敏）；§9.6 模板层收敛与预置模板计划已全部完成（12/12），第 3 组 §9.4 文档站 `/pro` 宣传页与 `/pro/demo` 全站示例已满足前置放行；宣传与文档的「已支持/规划中」状态统一以本包根导出的 `PRO_CAPABILITY_MANIFEST` 常量为准（详见 Pro 规范 §5.3.1）。组合外层 Scope 票据进新表单时建议用 `{ type: 'hidden', name }` 默认继承，避免在 `form.data` 里写同名 `${同名键}` 自遮蔽（详见 Pro 规范 §5.3）。
 
 ### 多步骤状态骨架与「改密成功登出重登」片段
 
@@ -159,5 +159,22 @@ const donePage = createResultTemplate({ kind: 'success', title: '提交完成', 
 ```
 
 资料 `initApi` 回填的字段对应表单内部 `name`，保存请求只发送 `fields` 中声明且经 `fieldMapping` 映射后的 `api.data` 白名单键。
+
+## 宣传口径能力清单常量（`PRO_CAPABILITY_MANIFEST`）
+
+`PRO_CAPABILITY_MANIFEST` 是从本包根入口导出的深冻结纯 JSON 只读数组（每项含 `id`/`group`/`label`/`status`（`'supported' | 'planned'`）/`note`），作为文档站与对外材料「已支持 / 规划中」标注的单一真源：
+
+```ts
+import { PRO_CAPABILITY_MANIFEST } from '@maxid-open/vamis-pro'
+
+// 渲染标签时直接用 status 映射：'supported' -> 已支持，'planned' -> 规划中
+const rows = PRO_CAPABILITY_MANIFEST.map((item) => ({
+  name: item.label,
+  statusText: item.status === 'supported' ? '已支持' : '规划中',
+  note: item.note,
+}))
+```
+
+清单项状态由契约测试与包导出、包 `private` 状态及执行计划勾选进度双向锁定；交付进度变化时必须同步更新常量状态，不要在宣传页另写冲突的手写标签。
 
 详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。

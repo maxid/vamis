@@ -161,7 +161,7 @@ detail: { presentation: drawer, source: currentRow }
 
 只生成目标版本已经验证的能力。列拖拽、自动筛选、自适应表单栅格等增强未验证时，允许经用户确认改用显式筛选和基础布局；权限、校验、必填字段及操作语义不得降级。模板不得依赖尚未完成的 CRUD / Table 重构。
 
-### 5.3 多步骤认证与企业登录模板（已定稿，§9.6.2 预置模板与纯函数总契约已完成 5/5，待 §9.6.3 集成验收，消费通用原语）
+### 5.3 多步骤认证与企业登录模板（已定稿并完成实施与模板级验收，消费通用原语）
 
 多步骤登录、短信二次校验、两阶段认证（2FA）、首次登录强制改初始密码、多端登录冲突确认等场景，本质是**「多次 API 调用 + 用户交互分支 + 步骤间数据传递」的通用流程组合**，不应做成绑定特定后端字段名或换票次数的私有登录状态机。本规范约定模板层的消费契约如下（通用动作与请求机制本身见[通用扩展设计规范](2026-12-26-vamis-generic-flow-and-crypto-design.md)，此处只规定模板如何组合它们）：
 
@@ -183,7 +183,41 @@ detail: { presentation: drawer, source: currentRow }
 - **双异构多 API 模拟后端驱动参数化模板多步骤集成（已验收，§9.6.3 第 1 项已勾）**：两套协议字段、成功码类型与取值、接口步骤数均不同的模拟后端——A 参考 `frontend-passport` 多 API 风格（信封 `{ code: 'OK', msg, data }` 字符串成功码，请求字段 `userAcct`/`userSecret`/`flowKey`/`formKey`/`token`，预检后按布尔 `needSms` 分支或直接进「`token/issue` 换 token 并滚动新 `formKey` → `session/form` 建会话」两次连续 API，含首次改密、登出与互踢接口），B 异构风格（信封 `{ errNo: 1000, msgInfo, body }` 数字成功码，请求字段 `mobileAccount`/`secretCode`/`challengeId`/`otpDigits`，字符串枚举 `flowMode` 分支，单步 `session-mint` 直接签发会话而省去换 token 步骤，含过期改密、登出与撤销端接口），宿主统一通过 `createProtocolFetcher` 声明各自成功码与字段路径。两套后端只更换测试侧参数对象与事件动作配置，驱动**同一批未改动的预置模板函数**（`createLoginShellTemplate`、`createCredentialSmsPanelTemplate`、`createMultiStepPanelTemplate`、`createStepTransitionAction`、`createPasswordChangeLogoutSequence`）在 `VamisRoot` 与 `vamis.embed` 双入口实测通过：A 侧跑通「预检 → 分支短信（预检票据跨交互写外层 Scope 内存键 → 短信步骤表单 `hidden` 字段默认 `canAccessSuperData` 继承入表单数据域，发码按钮按响应 `countDown` 秒数键进入倒计时）→ 换 token（`outputVar` 把滚动新 `formKey`/`token` 串入建会话）→ 建会话 → `firstFlag` 首次改密 → 改密后登出重登」、`「直接进入 → 完成态」`、预检业务失败码中断后续 0 调用、以及多端确认子集开启时的确认放行/取消终止与关闭子集时 0 确认且不生成对应步骤面板；B 侧跑通 2FA 面板切换（发码响应滚动新 `challengeId` 合并进表单后供校验提交使用）、DIRECT 分支跳过 2FA 直达一步建会话并在返回过期标识时进入改密后登出重登、数字业务失败码短路。消费方 `features` 子集开关（`secondStep`/`passwordChange`/`deviceConfirm`）直接决定 `steps` 数组挂载项与分支节点是否生成，`direct` 默认分支 `expression` 同步只取未开启分支之外的互补条件，保证逻辑闭合。Mock 与协议配置全部位于测试侧，模板源码零协议词。
 - **组合用法经验（已实测）**：跨步骤把外层 Scope 内存值带入后续新挂载的 `scope: 'self'` 表单时，不要把 `form.data` 写成同键名 `${同名键}`（`SchemaRenderer` 会把未求值字符串预置进表单 `childScope` 遮蔽外层 Scope 形成自遮蔽）；应通过表单 `hidden` 字段（`{ type: 'hidden', name }`）依赖 `canAccessSuperData` 默认把父 Scope 同名值拷入表单 `store.data`，再由 `api.data` 显式映射目标键提交。
 - **密码敏感保护模板级集成验收（已验收，§9.6.3 第 2 项已勾）**：模板本身不含任何算法或加密函数（Schema JSON 无 `sm2`/`rsa`/`encrypt` 字样），分别通过两种方式接入 RSA（Web Crypto `RSA-OAEP`，私钥设为 `extractable:false` 不可导出）与 SM2（`@maxid-open/vamis-crypto` `sm2Encrypt`/`sm2Decrypt`，`C1C3C2` + base64）：① 方式 B 实例请求拦截器在请求拷贝上加密 `api.data` 目标 `password` 字段——后端私钥解密精确还原原口令，业务失败后不改值重试与修改输入后重试均产生不同新密文且只解出最新原文（不二次加密、不沿用旧口令），输入框与表单 `store.data` 原值不被密文污染；② 方式 A 实例级 `actionHandlers` 注册纯算法 `invoke` handler——由 `initApi` 预检把 SM2 公钥与 `flowNonce` 动态写入外层 Scope 内存数据域，动作链 `invoke`（`input` 映射当前输入与 nonce）`outputVar` 输出信封取 `.value` 密文再交 `ajax` 发出，`nonce::口令` 参与加密并由后端校验防重放参数与解密原文；③ 防冲突归属——同实例同时配置 A 链与 B 拦截器时，B 拦截器按宿主 `skipUrls` 跳过 A 已处理接口，两条链后端解一次均精确还原各自口令；④ 诊断与调试日志无明文——按 §9.5 默认脱敏口径，`env.onDiagnostic` 中 `password` 字段值为 `[已脱敏]`，`onDiagnostic` 与 `console.debug`/`console.log`/`console.warn`/`console.error` 全部输出均不含原始口令明文（本项验收同时发现并修复了 `run.ts` 两处动作调试 `console.debug` 原先未走脱敏的缺口，现已默认走 `sanitizeDebugValue` 并由 `rawDiagnosticDetail === true` 控制原文开关）。证据：`password-protection-integration.test.ts`（9 项双入口）、core `action-debug-sanitize.test.ts`（2 项）。
-- **仅剩最后 1 项 checklist（第 315 行）与 §9.4 解死锁衔接顺序**：第 315 行涉及与 §9.4 `/pro` 宣传页、`/pro/demo` 宣传口径衔接，而 §9.4 硬前置要求 §9.6 全勾才能启动。自动推进采用不自相阻塞的两步闭环：**(a) 先由第 9 刀在 Pro 规范 §5.3 定稿「已支持/规划中」能力清单映射表（严格按已交付证据标注，未发布 npm 公开包、§9.1～§9.3 均列规划中/未开放），跑通全量门禁并在同一提交内回写 plan 315、`CONTEXT.md` 与 §5.3，使 §9.6 达 12/12（解锁 §9.4，未全三组完成前仍不自停）；(b) 随后第 3 组 §9.4 实施 `/pro` 宣传页与 `/pro/demo` 时，页面宣传文案必须严格按该清单标注「已支持/规划中」，并在 §9.4 的自动化测试与 Chromium 验收中逐条断言页面宣传文案与能力清单一致、Mock 双通道分发通过，闭环兑现第 315 行的衔接要求。
+- **执行清单全部勾选完成（§9.6 达 12/12）**：第 1 组 §9.5（19/19）与本组 §9.6（12/12）现已全部完成并勾选，满足第 3 组 §9.4 的硬前置。下方「已支持/规划中」清单与可执行常量 `packages/vamis-pro/src/capabilities.ts` 的 `PRO_CAPABILITY_MANIFEST` 同步维护，并由契约测试 `capability-manifest.test.ts` 锁定包导出真实性、包私有状态与 plan 勾选进度的一致性。对应勾写、门禁与 `CONTEXT.md` 回写见[执行计划 §9.6.3 与 §10](../plans/2026-12-26-vamis-pro-execution-plan.md)。
+
+#### 5.3.1 宣传口径「已支持/规划中」清单（单一真源与 §9.4 衔接规则）
+
+- **页面必须直接消费同一清单**：§9.4 的 `/pro` 宣传页核心能力矩阵与「已支持/规划中」标签须直接导入并渲染 `PRO_CAPABILITY_MANIFEST`（或按项 `id` 严格查表映射标签文案），不得在页面中另写一套与清单冲突的手写状态。状态显示文案固定映射：`supported` →「已支持」， `planned` →「规划中」。
+- **第 315 行衔接闭环说明（解死锁两步法）**：因第 315 行「衔接时宣传文案严格按清单标注」与 §9.4 硬前置「§9.6 全勾才启动」存在先后约束，推进顺序定稿为两步：① 先在本节定稿上述可执行清单、同步契约测试、全量门禁与本 plan / `CONTEXT.md` 回写，勾选第 315 行使 §9.6 达 12/12 放行 §9.4；② 随后第 3 组 §9.4 实施 `/pro` 与 `/pro/demo` 时直接消费该常量，在 §9.4 自动化测试与 Chromium 验收中逐条断言页面实际渲染的状态标签与 `PRO_CAPABILITY_MANIFEST` 一致，并在 §9.4 全部交付时把 `docs-pro-landing-demo` 项的 `status` 更新为 `'supported'`（契约测试已内置与 §9.4 是否全勾的双向断言，漏改即测试失败），最终在 §9.4 收尾提交内闭环兑现衔接承诺。
+- **安全与诚实边界（不属于二态状态项）**：前端字段加密不替代 HTTPS（HSTS）或网关国密 TLCP 传输通道；防重放 nonce/一次性票据必须由服务端强制校验；解密私钥只允许存在于服务端，严禁放入前端 Schema、页面包或本地存储。下方标注「规划中」的能力在页面不得暗示已可开箱使用；全页不得上调任何组件 Amis 对齐百分比或暗示 Amis 双站像素已核。
+
+<!-- PRO_CAPABILITY_TABLE_START -->
+| 能力 ID | 能力名称 | 状态 | 边界与范围说明 |
+|---|---|---|---|
+| `pro-source-boundary` | vamis-pro 通用模板层收敛 | 已支持 | 保留通用布局与资源模式编译器；订单配方与 Mock 已移至文档站示例和测试夹具，包根不导出 Mock |
+| `schema-api-app-routing` | App 多页路由与按需 schemaApi 加载 | 已支持 | 支持参数与查询分域、远程 Schema 分键缓存与迟到丢弃及 bare 无壳页，路由与离开守卫由 App 单一持有 |
+| `runtime-only-mount` | 运行端仅 VamisRoot / vamis.embed 零 Pro 依赖 | 已支持 | 全部预置模板经 JSON 序列化后脱离 Pro 包在两种入口直接挂载运行，双入口测试已验收 |
+| `login-shell-variants` | 三外观统一登录骨架 | 已支持 | 居中卡片、左右分栏、全屏背景仅外层容器与 token 样式类不同，共享认证面板插槽子树 |
+| `credential-sms-panel` | 参数化账号密码与短信登录面板 | 已支持 | 接口 URL、字段映射、内部字段名、词包、协议勾选开关、发码 URL 与动态倒计时变量全部来自参数 |
+| `multistep-state-panel` | 多步骤内存状态面板骨架与跨层切步 | 已支持 | 状态键名、宿主名、初始步骤参数化，visibleOn 组合子面板插槽，可承载二次验证、首登改密与补充确认 |
+| `pwd-change-relogin-seq` | 改密成功登出重登动作序列片段 | 已支持 | 串行调用登出接口后跳转登录 URL，登出失败容错开关可配，URL 经安全校验 |
+| `social-sso-buttons` | 社交与 SSO 跳转按钮片段 | 已支持 | 按 label、icon、url 参数生成标准按钮跳转动作节点，不硬编码厂商域名、不内嵌外部授权页 |
+| `profile-password-template` | 个人中心资料与修改密码模板 | 已支持 | 资料回显与保存字段白名单映射、词包参数化，改密可挂接登出重登序列 |
+| `exception-result-templates` | 403/404/500 异常页与结果页模板 | 已支持 | 三种异常状态码与四种结果状态齐全，文案可覆写，全 token 语义色类配明确文字标题 |
+| `action-flow-primitives` | 动作流编排原语 sequence / invoke / outputVar | 已支持 | 串行与条件分支组合、三态结局与单次失败收口、实例级命名 handler 调用且不做字符串代码编译 |
+| `api-interceptors` | 实例与全局请求响应拦截器 | 已支持 | 在请求拷贝与声明阶段执行，支持 URL 规范化与注销函数，供宿主实现字段保护或协议适配 |
+| `protocol-fetcher-api-01` | 企业协议请求适配 API-01 | 已支持 | createProtocolFetcher 支持自定义成功码类型与字段路径、请求头、单飞续期与 HTTP 和内容类型错误分类 |
+| `identity-cache-isolation-acl-01` | 身份缓存分区与失效隔离 ACL-01 | 已支持 | 按应用实例与身份维度分区缓存，切角色或租户时清理缓存与页面数据，迟到响应不覆盖新身份 |
+| `permission-projection-approve` | 权限投影与订单审核写 Order.approve | 已支持 | 菜单与按钮显隐投影配合后端鉴权、版本乐观锁与失败保留输入；通用增删改写未开放 |
+| `slider-verify-item` | 通用滑块行为验证值表单项 | 已支持 | 自研 slider-verify 挑战与验证走标准请求管线、键盘可达与值字段提取；不含第三方厂商滑块脚本 |
+| `gm-crypto-primitives` | SM2 / SM3 / SM4 与随机数算法积木 | 已支持 | 独立纯函数包提供国密算法积木与标准向量对拍，不进入核心包运行时依赖 |
+| `password-protection-integration` | 密码保护宿主接入与防二次加密 | 已支持 | 通过请求拦截器或 invoke 命名 handler 组合非对称与国密加密，重试加密最新原文且不二次加密 |
+| `diagnostic-default-sanitize` | 诊断与调试日志默认脱敏 | 已支持 | 诊断回调、报告通道与动作调试控制台输出默认脱敏密码、密钥与常见 PII，支持动态注册敏感键 |
+| `oauth2-vendor-sdk-builtins` | 包内内置 OAuth2/OIDC 协议客户端与第三方厂商 SDK | 规划中 | 当前提供跳转按钮片段、多 API 动作链与自研滑块；未内置授权码换证专用客户端或第三方厂商脚本 |
+| `docs-pro-landing-demo` | 文档站 PRO 宣传页与全站示例 | 规划中 | 包含 /pro 宣传页、/pro/demo 全站示例与文档站双通道 Mock 分发，由文档站宿主工程提供 |
+| `npm-public-publish` | 公开 npm 发布与仓库外独立安装 | 规划中 | 相关包当前为私有工作区包，公开发布与外部工程离线安装验收属 Pro-04 范围 |
+| `pro-02-03-04-roadmap` | Pro-02 模式扩展、Pro-03 多页签协同与 Pro-04 AI 发布评估 | 规划中 | 包含通用资源增删改写、多业务资源契约、多页签保活与协同编辑、AI 生成交接，均未立项未启动 |
+<!-- PRO_CAPABILITY_TABLE_END -->
 
 ## 6. Editor 与 AI 交接（待实施）
 
