@@ -2,12 +2,13 @@
 
 内部工作区模块，尚未发布。把布局、业务模式和模板编译为普通的 Vamis Schema。只在生成时使用；运行端继续使用 `VamisRoot` 或 `vamis.embed`。
 
-## 订单模板
+## 订单示例配方（已移出本包 `src` 与根导出）
 
-在声明了 `"@maxid-open/vamis-pro": "workspace:*"` 的工作区中：
+`createOrderApp` 与 `createOrderCenterApp` 已按收敛契约移至文档站示例目录 `playground/src/examples/pro/orders.ts`、`order-center.ts`，**不再从本包根入口导出**（测试与本地示例可经 `test-fixtures/order-templates.ts` 或指向 `playground/src/examples/pro/` 的相对路径引用；Mock 在 `playground/src/mock/pro/`）。本包根入口只保留通用 `createAdminApp`、`compileResourcePage`、`ProCompileError` 与下方通用预置登录模板组装函数：
 
 ```ts
-import { createOrderApp } from '@maxid-open/vamis-pro'
+// 路径按消费方文件位置相对调整（示意：从 packages/vamis-pro 下脚本指向仓库 playground 示例）
+import { createOrderApp } from '../../playground/src/examples/pro/orders'
 
 const schema = createOrderApp({ listUrl: '/api/orders', locale: 'zh-CN' })
 const json = JSON.stringify(schema, null, 2)
@@ -38,5 +39,27 @@ const json = JSON.stringify(schema, null, 2)
 - **订单中心参考模板与唯一已支持写操作 `Order.approve`（S3 只读 + S4 审核）**：订单示例配方 `createOrderCenterApp`（已移出本包 `src`，位于 `playground/src/examples/pro/order-center.ts`，测试经 `test-fixtures/order-templates.ts` 引用）生成「工作台 / 订单查询 / 管理报表 / 404」的 `app.pages` 普通 Schema（管理报表 `visible` 按 `role` 投影，页面内 `visibleOn` 用 `data.canViewAdminReport` 控制 403 提示与受限 CRUD 挂载；`isDefaultPage` 仅作 404）。默认 `enableApprove: false` 为只读输出；设 `enableApprove: true` 后订单列表带 `status` 枚举 `select` 筛选（`options` 标签走词包、`value` 为 `pending`/`approved` 原值，未知原值回显原值不自动选首项）和仅对 `status === 'pending' && canApproveOrder` 显示的「审核」按钮（点击打开带「审核原因」输入和后端复核说明的确认弹层），所有普通列均不带 `quickEdit`。宿主侧需同时提供运行时 `data.canApproveOrder`（由宿主根据 `order.approve` 权限计算，仅作显隐投影），并配置 `env.fetcher = createProtocolFetcher(...)`（注意 `isList` 回调要精确匹配 `/api/orders` 路径，不要把 `/api/orders/{id}/approve` 当列表校验）。`createOrderCenterMock({ locale, enableApprove })`（**已移出本包 `src` 与导出**：实现位于文档站 `playground/src/mock/pro/order-center.ts`，测试经 `test-fixtures/order-center-mock.ts` 夹具引用）是纯内存、确定性的模拟数据网关（无网络、无定时器、无 Vue）：`handle({ method, url, role, body })` 返回 `{ httpStatus, contentType, bodyText, delayMs }`；唯一开放的写端点是 `POST /api/orders/{id}/approve`（其它写一律 405/404，非 `admin` 403，非 `pending` 或 `version` 版本不符返回业务冲突码），支持 `setScenario`（含 `writeFail500`/`writeBusinessError`/`writeConflict`/`writeNetworkError`，后者模拟服务端已提交但响应丢失返回 `httpStatus: 0`）、`delayFor`（纯读延时建议，便于宿主在 `handle` 前做可中止延时以避免超时请求落库）、`setDelay`/`clearDelays`、`mutateOrderExternally`（模拟并发改版本）和 `snapshotRequests`（只记白名单 query、角色与脱敏标量 body，不记凭据）。交付时先 `JSON.stringify` → `JSON.parse` 重挂，运行端只用 `VamisRoot` 或 `vamis.embed`，不依赖本包。
 - 错误通过 `ProCompileError.code` 与 `.path` 定位。**当前唯一已支持的写操作是显式绑定且开启的 `Order.approve`**：在通用 `compileResourcePage` v1 中须由宿主 `binding.operations.approve` 提供 `method`（`post`/`put`/`patch`）、`{param}` 站内路径模板与 `pathParams`、`permission`（`order.approve`，须在 `allowedPermissions` 内）、`permissionFlag`、`when`、`confirm` 等，模式输入 `actions` 只允许 `operation`/`placement` 键；未绑定、缺权限、非法方法/路径（含主机名、query、`${}`、未绑定参数）抛 `UNBOUND_OPERATION`，输入自带 `api`/`onClick` 等覆盖抛 `UNSUPPORTED_PATTERN`。除 `Order.approve` 审核写之外的通用创建/更新/删除、动态路由生成、任意外部 JSON 或直接接入模型仍不支持。
 - 仓库根目录运行 `pnpm --filter @maxid-open/vamis-pro test`；用 `pnpm --filter @maxid-open/vamis-sdk exec vitest run __tests__/pro-order-ui.test.ts` 验证真实渲染和查询。两者均已接入 `pnpm test`。
+
+## 通用登录骨架与账号短信面板（纯 JSON 预置模板）
+
+以下两个函数从本包根入口导出，只生成普通 Schema JSON（纯函数、深拷贝不共享引用、无函数/随机 ID），序列化往返后运行端完全不依赖本包：
+
+```ts
+import { createCredentialSmsPanelTemplate, createLoginShellTemplate } from '@maxid-open/vamis-pro'
+
+const panel = createCredentialSmsPanelTemplate({
+  urls: { password: '/api/auth/pair', sms: '/api/auth/otp', sendCode: '/api/auth/otp/send' },
+  fieldMapping: { username: 'account', password: 'pwd' }, // 提交 api.data 目标键名，内部 name 仍为 username/password
+  labels: { username: '工号', password: '口令' },
+  agreement: { show: true, required: true, targetField: 'acceptedTerms' },
+  countDownVar: 'cooldownSeconds', // 发码响应 data.cooldownSeconds 写回表单数据后按钮自动倒计时
+  modeStateField: 'loginChannel', // 外层 page Scope 内存状态键，不写 URL query / localStorage
+  initialMode: 'password',
+})
+const loginPage = createLoginShellTemplate({ variant: 'split', panel })
+// 可直接作为通用 App 无壳页 Schema：{ label: '登录', url: '/login', bare: true, visible: false, schema: loginPage }
+```
+
+`variant` 支持 `'center'`/`'split'`/`'background'`，也可不传 `panel` 而改传 `panelOptions` 直接组合内置面板；骨架固定把认证子树放在 `name: 'authPanelSlot'` 的 `body[0]`，三种外观共享同一面板子树。URL 参数会拒绝 `javascript:`/`data:`/协议相对 `//`/内嵌凭据与控制字符（抛 `ProCompileError('INVALID_FIELDS', path)`）。密码加密不在模板内实现，由宿主请求拦截器或 `invoke` handler 组合 `@maxid-open/vamis-crypto` 积木完成。多步骤骨架（2FA/首登改密）、社交/SSO、Profile/异常页模板与双协议集成验收仍在后续推进（见 Pro 规范 §5.3 状态清单）。
 
 详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。

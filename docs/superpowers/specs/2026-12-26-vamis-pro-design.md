@@ -161,7 +161,7 @@ detail: { presentation: drawer, source: currentRow }
 
 只生成目标版本已经验证的能力。列拖拽、自动筛选、自适应表单栅格等增强未验证时，允许经用户确认改用显式筛选和基础布局；权限、校验、必填字段及操作语义不得降级。模板不得依赖尚未完成的 CRUD / Table 重构。
 
-### 5.3 多步骤认证与企业登录模板（已定稿待实施，消费通用原语）
+### 5.3 多步骤认证与企业登录模板（已定稿，首批骨架与账号短信面板已落地，其余模板续项推进中，消费通用原语）
 
 多步骤登录、短信二次校验、两阶段认证（2FA）、首次登录强制改初始密码、多端登录冲突确认等场景，本质是**「多次 API 调用 + 用户交互分支 + 步骤间数据传递」的通用流程组合**，不应做成绑定特定后端字段名或换票次数的私有登录状态机。本规范约定模板层的消费契约如下（通用动作与请求机制本身见[通用扩展设计规范](2026-12-26-vamis-generic-flow-and-crypto-design.md)，此处只规定模板如何组合它们）：
 
@@ -169,6 +169,12 @@ detail: { presentation: drawer, source: currentRow }
 2. **参数化填充，不写死接口与字段**：预置模板的参数只接收普通 JSON 值（外观变体 key、各步骤接口 URL 模板、请求字段名映射、词包文案、可选跳转白名单映射、可选子面板 Schema 片段）。参数填充器深拷贝纯模板对象并做 URL/路径安全校验后返回普通 Schema JSON，不输出函数、不含随机 ID/时间戳。
 3. **跨交互断点的状态放内存数据域**：跨「用户点击 → 弹窗确认/输入 → 再次提交」的状态（如上一步票据、脱敏提示信息、当前步骤阶段值）写入外层容器 Scope 内存数据域，不拼 URL query、不落 `localStorage`；子步骤通过 `visibleOn`/`hiddenOn` 或弹层显隐组合。同一动作链内部连续无交互 API 的传值用通用 `outputVar`。
 4. **密码与国密保护的接入点是通用扩展点而非模板逻辑**：模板本身不写死 SM2/RSA 或信封格式，只保留标准 `api` 字段映射；由宿主在通用请求拦截器（每次请求在拷贝上现加密，不污染输入框原值）或 `invoke` 动作注册的命名处理函数中组合纯算法积木完成加密。具体外部项目（如某统一身份门户协议）只作为消费示例和双协议测试夹具（见新规范 §10 资料性示例），其字段名与接口路径不进入模板常量。
+
+**已落地能力现状（§9.6.2 首批骨架与账号短信面板）**：`packages/vamis-pro/src/presets/auth-login.ts` 已落地并由根入口导出两个纯函数组装器（逐项 checklist 与后续进度仍以[执行计划 §9.6](../plans/2026-12-26-vamis-pro-execution-plan.md) 为准）：
+- `createLoginShellTemplate(options)`：`variant` 支持 `'center'`（居中卡片）/`'split'`（左右分栏）/`'background'`（全屏背景），三种外观只在根容器 class 与外层布局 `bodyClassName` 等上不同（统一用 `bg-background`/`bg-card`/`bg-muted`/`text-foreground`/`text-card-foreground` 等 token 语义类，深浅色可读、无硬编码色值）；内部「认证方式面板区」固定为 `name: 'authPanelSlot'` 容器的 `body[0]`，支持 `panel`（任意调用方纯 JSON 单面板 Schema）与 `panelOptions`（模板内置账号短信双面板参数）二选一，外观变化不改认证逻辑。可选 `title`/`description`/`brandTitle`/`brandDescription` 文案。
+- `createCredentialSmsPanelTemplate(options)`：参数只收普通 JSON 值——`urls`（`password`/`sms`/`sendCode`，允许 `/` 单斜杠站内路径（含 `{param}` 或 `${expr}` 占位）与 `http(s)://` 绝对地址，拒绝空串/首尾空白/`javascript:`/`data:`/协议相对 `//`/URL 内嵌账号密码/控制字符，非法参数统一抛 `ProCompileError('INVALID_FIELDS', path)`）、`fieldMapping`（提交 `api.data` 目标字段名白名单映射）、`formFieldNames`（表单内部 `name`）、`labels`（模式切换、字段、发码、提交与协议词包）、`agreement`（`show`/`required`/`label`/`targetField`；开启时用 `required` + `validations.equals: true` 同时拦截未勾与勾后取消，声明 `targetField` 才进 `api.data`）、`modeStateField`/`initialMode`（外层 `page` Scope 内存 `data` 状态键与初始模式，切换按钮 `actionType: 'setValue'` 改写该 Scope，两个独立 `form` 用 `visibleOn` 分支显隐卸载，隐藏分支的 `required` 不干扰当前分支，不写 URL query 或 `localStorage`）、`countDownVar`（支持点路径；发码按钮 `actionType: 'ajax'` 的 `countDown` 生成对应 `'${...}'` 插值，`ajax` 成功把响应 `data` 秒数键回写后按钮按该变量启动倒计时，发码失败不进入倒计时）与可选 `countDownTpl`、`passwordMethod`/`smsMethod`/`sendCodeMethod`。
+- 两个函数均为纯计算、相同参数输出一致 JSON、深拷贝不共享可变引用、不含函数/随机 ID/时间戳；`JSON.stringify` → `JSON.parse` 后可直接作为 `App` 的 `pages: [{ url: '/login', bare: true, visible: false, schema }]` 无壳页，或脱离本包在 `VamisRoot` 与 `vamis.embed` 直接挂载运行（均已由 SDK 双入口测试验收）。密码加密仍按第 4 条由宿主请求拦截器或 `invoke` handler 组合算法积木完成。
+- **尚未交付项（不得当作已支持宣传）**：多步骤状态面板骨架（2FA/首登改密/补充确认）与可选「改密成功登出重登」片段、社交/SSO 跳转按钮片段、Profile/改密与 403/404/500/结果模板、§9.6.3 双协议多步骤端到端与 RSA/SM2 密码保护模板级集成验收。
 
 ## 6. Editor 与 AI 交接（待实施）
 
