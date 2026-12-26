@@ -1,5 +1,6 @@
 import type { VNode } from 'vue'
 import type { RendererConfig, SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
+import type { ComponentPropertyContract } from '@maxid-open/vamis/contracts'
 import type { EditorManager, EditorNode } from './manager'
 import type { ActionGroup, EditorActionField } from './event-actions'
 
@@ -341,6 +342,8 @@ export interface PluginInterface extends PluginEventListener, Partial<BasicRende
   popOverBodyCreator?: (context: BaseEventContext) => SchemaObject[]
   events?: RendererPluginEvent[] | ((schema: SchemaObject) => RendererPluginEvent[])
   actions?: RendererPluginAction[]
+  properties?: readonly ComponentPropertyContract[] | ((schema: SchemaObject) => readonly ComponentPropertyContract[])
+  contractPanelLayout?: boolean
   getRendererInfo?: (context: RendererInfoResolveEventContext) => BasicRendererInfo | void
   buildEditorToolbar?: (context: BaseEventContext, toolbars: ToolbarItem[]) => void
   buildEditorContextMenu?: (context: ContextMenuEventContext, menus: ContextMenuEntry[]) => void
@@ -406,6 +409,8 @@ export abstract class BasePlugin implements PluginInterface {
   popOverBodyCreator?: (context: BaseEventContext) => SchemaObject[]
   events?: RendererPluginEvent[] | ((schema: SchemaObject) => RendererPluginEvent[])
   actions?: RendererPluginAction[]
+  properties?: readonly ComponentPropertyContract[] | ((schema: SchemaObject) => readonly ComponentPropertyContract[])
+  contractPanelLayout?: boolean
 
   constructor(readonly manager: EditorManager) {}
 

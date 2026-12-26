@@ -11,6 +11,8 @@ export const ACTION_EVENT_LOCALES: Record<string, LocaleConfig> = {
     'Action.event.mouseleave.description': '鼠标移出时触发',
     'Action.event.data.context': '上下文',
     'Action.event.data.nativeEvent': '鼠标事件对象',
+    'Action.property.block': '块状显示',
+    'Action.property.label': '按钮文案',
   },
   'en-US': {
     'Action.event.click': 'Click',
@@ -21,6 +23,8 @@ export const ACTION_EVENT_LOCALES: Record<string, LocaleConfig> = {
     'Action.event.mouseleave.description': 'Triggered when the mouse leaves',
     'Action.event.data.context': 'Context',
     'Action.event.data.nativeEvent': 'Mouse event object',
+    'Action.property.block': 'Block',
+    'Action.property.label': 'Button text',
   },
 }
 

@@ -10,7 +10,7 @@ import type {
   ComponentContractLookup,
 } from './component-contract'
 
-export { ACTION_EVENT, ACTION_EVENTS, ACTION_CONTRACT } from './renderers/Action.meta'
+export { ACTION_EVENT, ACTION_EVENTS, ACTION_PROPERTIES, ACTION_CONTRACT } from './renderers/Action.meta'
 export type { ActionEventContext, ActionEventMeta, ActionEventName } from './renderers/Action.meta'
 export { ACTION_EVENT_LOCALES, localizeActionEvents } from './renderers/Action.locale'
 export type {
@@ -69,38 +69,91 @@ export function createComponentContractQuery(
         },
       ]
     }
-    const events = contract.events
-    if (events === undefined) return []
-    if (!Array.isArray(events)) {
-      return [{ type: requestedType, path: 'contract.events', reason: 'contract.events must be an array' }]
-    }
     const diagnostics: ComponentContractDiagnostic[] = []
-    const seen = new Set<string>()
-    events.forEach((item, index) => {
-      if (!item || typeof item !== 'object' || typeof item.eventName !== 'string' || !item.eventName) {
-        diagnostics.push({
-          type: requestedType,
-          path: `contract.events[${index}].eventName`,
-          reason: 'Event contract requires a non-empty string eventName',
+    const events = contract.events
+    if (events !== undefined) {
+      if (!Array.isArray(events)) {
+        diagnostics.push({ type: requestedType, path: 'contract.events', reason: 'contract.events must be an array' })
+      } else {
+        const seen = new Set<string>()
+        events.forEach((item, index) => {
+          if (!item || typeof item !== 'object' || typeof item.eventName !== 'string' || !item.eventName) {
+            diagnostics.push({
+              type: requestedType,
+              path: `contract.events[${index}].eventName`,
+              reason: 'Event contract requires a non-empty string eventName',
+            })
+            return
+          }
+          if (seen.has(item.eventName)) {
+            diagnostics.push({
+              type: requestedType,
+              path: `contract.events[${index}].eventName`,
+              reason: `Duplicate eventName "${item.eventName}" in contract.events`,
+            })
+          }
+          seen.add(item.eventName)
+          if (typeof item.eventLabel !== 'string' || !item.eventLabel) {
+            diagnostics.push({
+              type: requestedType,
+              path: `contract.events[${index}].eventLabel`,
+              reason: 'Event contract requires a non-empty string eventLabel',
+            })
+          }
         })
-        return
       }
-      if (seen.has(item.eventName)) {
-        diagnostics.push({
-          type: requestedType,
-          path: `contract.events[${index}].eventName`,
-          reason: `Duplicate eventName "${item.eventName}" in contract.events`,
+    }
+
+    const properties = contract.properties
+    if (properties !== undefined) {
+      if (!Array.isArray(properties)) {
+        diagnostics.push({ type: requestedType, path: 'contract.properties', reason: 'contract.properties must be an array' })
+      } else {
+        const valueTypes = new Set(['string', 'number', 'boolean', 'object', 'array', 'schema'])
+        const editModes = new Set(['auto', 'custom', 'readonly'])
+        const seenNames = new Set<string>()
+        properties.forEach((item, index) => {
+          const base = `contract.properties[${index}]`
+          if (!item || typeof item !== 'object' || typeof item.name !== 'string' || !item.name) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.name`,
+              reason: 'Property contract requires a non-empty string name',
+            })
+            return
+          }
+          if (seenNames.has(item.name)) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.name`,
+              reason: `Duplicate property name "${item.name}" in contract.properties`,
+            })
+          }
+          seenNames.add(item.name)
+          if (typeof item.labelKey !== 'string' || !item.labelKey) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.labelKey`,
+              reason: 'Property contract requires a non-empty string labelKey',
+            })
+          }
+          if (!valueTypes.has(item.valueType)) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.valueType`,
+              reason: `Unsupported property valueType "${String(item.valueType)}"`,
+            })
+          }
+          if (!editModes.has(item.edit)) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.edit`,
+              reason: `Unsupported property edit mode "${String(item.edit)}"`,
+            })
+          }
         })
       }
-      seen.add(item.eventName)
-      if (typeof item.eventLabel !== 'string' || !item.eventLabel) {
-        diagnostics.push({
-          type: requestedType,
-          path: `contract.events[${index}].eventLabel`,
-          reason: 'Event contract requires a non-empty string eventLabel',
-        })
-      }
-    })
+    }
     return diagnostics
   }
 

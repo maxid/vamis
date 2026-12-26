@@ -115,7 +115,9 @@ export function convertPanelWriteValue(
     }
   }
   if (node && typeof node.pipeOut === 'function') value = node.pipeOut(value, data)
-  if (value === '' || (typeof value === 'number' && Number.isNaN(value))) value = undefined
+  if ((value === '' && node?.__editorKeepEmptyString !== true) || (typeof value === 'number' && Number.isNaN(value))) {
+    value = undefined
+  }
   return { ok: true, value }
 }
 

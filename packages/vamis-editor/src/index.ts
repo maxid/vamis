@@ -42,6 +42,23 @@ export type {
   ResolvedEditorEvents,
 } from './event-actions'
 export {
+  CONTRACT_PROPERTY_REF_TYPE,
+  OTHER_PROPERTIES_GROUP_ID,
+  OTHER_PROPERTIES_GROUP_TITLE,
+  composePropertyContractPanel,
+  hasContractPropertyReferences,
+  localizePropertyContractPanel,
+  propertyControlForContract,
+  resolveEditorProperties,
+} from './property-contract'
+export type {
+  ComposePropertyContractPanelOptions,
+  ComposedPropertyPanel,
+  HostPropertySource,
+  ResolveEditorPropertiesOptions,
+  ResolvedEditorProperties,
+} from './property-contract'
+export {
   applyActivePageRegionPlaceholders,
   injectRegionPlaceholders,
   placeholderParentPath,

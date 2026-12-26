@@ -45,6 +45,7 @@ import SchemaTreeNav from './SchemaTreeNav.vue'
 import GlobalVariablesPanel from './GlobalVariablesPanel.vue'
 import SchemaControls from './SchemaControls.vue'
 import { panelTabDescriptorsForBody } from './panels'
+import { localizePropertyContractPanel } from './property-contract'
 import { unwrapEventPanelNodes } from './event-actions'
 import EditorSourcePanel from './EditorSourcePanel.vue'
 import EditorFrame from './EditorFrame.vue'
@@ -288,6 +289,11 @@ provide(
   EditorEventTranslateKey,
   computed<TranslateFn>(() => makeTranslator(props.vamisEnv?.locale ?? props.amisEnv?.locale)),
 )
+const panelFieldTranslate = computed<TranslateFn>(() => {
+  const hostTranslate = props.vamisEnv?.translate ?? props.amisEnv?.translate
+  if (hostTranslate) return hostTranslate
+  return makeTranslator(props.vamisEnv?.locale ?? props.amisEnv?.locale)
+})
 
 const panels = computed(() => manager.state.panels.filter((panel) => panel.position !== 'left'))
 const currentPanel = computed<PanelItem | undefined>(
@@ -486,13 +492,18 @@ const currentPanelBody = computed(() => {
     const match = panelTabDescriptorsForBody([node]).find((tab) => tab.id === rightTab.value)
     const tab = match?.tab
     if (tab && typeof tab === 'object') {
-      const body = unwrapEventPanelNodes((Array.isArray(tab.body) ? tab.body : []) as SchemaObject[])
+      const body = localizePropertyContractPanel(
+        unwrapEventPanelNodes((Array.isArray(tab.body) ? tab.body : []) as SchemaObject[]) as SchemaObject[],
+        panelFieldTranslate.value,
+      )
       return props.readonly
         ? body.map((node) => (node.type === 'event-editor' ? { ...node, disabled: true } : node))
         : body
     }
   }
-  return rightTab.value === (panelTabs.value[0]?.id ?? 'properties') ? nodes : []
+  return rightTab.value === (panelTabs.value[0]?.id ?? 'properties')
+    ? localizePropertyContractPanel(nodes as SchemaObject[], panelFieldTranslate.value)
+    : []
 })
 const panelComponent = computed(() => {
   const panel = currentPanel.value

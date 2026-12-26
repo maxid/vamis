@@ -1,8 +1,9 @@
-import type { SchemaObject } from '@maxid-open/vamis-core'
+import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { listItemsField, registerListItemsControl } from './list-items-control'
 import { apiConfigField, remarkField } from './panel-special-controls'
 import type { PropField } from './panels'
 import { panelGroupEditorId } from './panel-ids'
+import { CONTRACT_PROPERTY_REF_TYPE, composePropertyContractPanel, resolveEditorProperties } from './property-contract'
 import {
   THEME_SIZE_OPTIONS,
   appearanceGroup,
@@ -1238,7 +1239,7 @@ function buildButtonPanel(): SchemaObject[] {
   ]
   return panelBody([
     group('基本', [
-      text('label', '按钮文案'),
+      { type: CONTRACT_PROPERTY_REF_TYPE, name: 'label' },
       text('icon', '左侧图标', { placeholder: '如 fa-check' }),
       text('rightIcon', '右侧图标'),
       text('tooltip', '悬浮提示'),
@@ -1265,7 +1266,6 @@ function buildButtonPanel(): SchemaObject[] {
     appearanceGroup('基本', [
       sel('level', '样式', levelOptions),
       sel('activeLevel', '高亮样式', levelOptions, { visibleOn: 'this.active' }),
-      sw('block', '块状显示'),
       {
         type: 'button-group-select',
         name: 'size',
@@ -1858,10 +1858,22 @@ export function hasDedicatedPanel(type?: string): boolean {
   return Object.prototype.hasOwnProperty.call(PANEL_BUILDERS, key)
 }
 
-export function buildPanelBody(type: string): SchemaObject[] | undefined {
+export function buildPanelBody(
+  type: string,
+  options: { composeContractProperties?: boolean; translate?: TranslateFn; exclude?: readonly string[] } = {},
+): SchemaObject[] | undefined {
   const key = PANEL_ALIASES[type] || type
   const builder = Object.prototype.hasOwnProperty.call(PANEL_BUILDERS, key) ? PANEL_BUILDERS[key] : undefined
-  return builder ? withCommonPropertyGroups(key, builder()) : undefined
+  if (!builder) return undefined
+  const common = withCommonPropertyGroups(key, builder())
+  if (options.composeContractProperties === false) return common
+  const resolved = resolveEditorProperties({ type: key })
+  return composePropertyContractPanel(common, resolved.properties, {
+    type: key,
+    translate: options.translate ?? makeTranslator(),
+    exclude: options.exclude,
+    enabled: resolved.source === 'contract' || resolved.source === 'host',
+  }).body
 }
 
 function controlFor(node: SchemaObject): PropField['control'] | undefined {

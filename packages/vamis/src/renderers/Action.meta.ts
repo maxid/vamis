@@ -1,4 +1,4 @@
-import type { ComponentContract } from '../component-contract'
+import type { ComponentContract, ComponentPropertyContract } from '../component-contract'
 
 export const ACTION_EVENT = {
   click: 'click',
@@ -65,8 +65,26 @@ export const ACTION_EVENTS: readonly ActionEventMeta[] = [
   },
 ]
 
+export const ACTION_PROPERTIES: readonly ComponentPropertyContract[] = [
+  {
+    name: 'block',
+    labelKey: 'Action.property.block',
+    valueType: 'boolean',
+    defaultValue: false,
+    edit: 'auto',
+  },
+  {
+    name: 'label',
+    labelKey: 'Action.property.label',
+    valueType: 'string',
+    accepts: [false],
+    edit: 'auto',
+  },
+]
+
 export const ACTION_CONTRACT: ComponentContract = {
   protocol: 1,
   type: 'action',
+  properties: ACTION_PROPERTIES,
   events: ACTION_EVENTS,
 }

@@ -63,6 +63,15 @@ describe('actionLabel', () => {
     expect(actionLabel({ label: 'hi ${name}' }, { name: 'Ada' })).toBe('hi Ada')
   })
 
+  it('treats label:false as explicit hide without falling back to title', () => {
+    expect(actionLabel({ label: false, title: '回退标题' })).toBe('')
+    expect(actionShowLabel({ label: false, title: '回退标题' })).toBe(false)
+    expect(actionLabel({ label: '', title: '回退标题' })).toBe('')
+    expect(actionShowLabel({ label: '', title: '回退标题' })).toBe(false)
+    expect(actionLabel({ title: '回退标题' })).toBe('回退标题')
+    expect(actionShowLabel({ title: '回退标题' })).toBe(true)
+  })
+
   it('does not invent 按钮 when label is omitted', () => {
     expect(actionLabel({})).toBe('')
     expect(actionShowLabel({})).toBe(false)
