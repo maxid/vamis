@@ -1,8 +1,13 @@
+<script lang="ts">
+/** ProDemo 演示实例共享的缓存分区载体：`demoEnv.cacheScope` 与 `App` 订阅的失效目标指向同一 state。 */
+export const proDemoCacheScope: Record<string, unknown> = { userId: 'admin' }
+</script>
+
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { VamisRoot } from '@maxid-open/vamis'
-import { invalidateEnvCache, type ApiObject, type RendererEnv } from '@maxid-open/vamis-core'
+import { invalidateEnvCache, setEnvCacheIdentity, type ApiObject, type PlainObject, type RendererEnv } from '@maxid-open/vamis-core'
 import { buildProDemoShellSchema } from '../pro-demo/demo-shell-schema'
 import { demoRouteTargetFromInternalTo, internalLocationForDemoRoute } from '../pro-demo/host-location'
 
@@ -143,6 +148,7 @@ const captureLoginInterceptor = (payload: unknown, _response: unknown, api: ApiO
 
 const demoEnv: Partial<RendererEnv> = {
   location: locationSnapshot as RendererEnv['location'],
+  cacheScope: proDemoCacheScope as PlainObject,
   apiRequestInterceptors: [attachRoleToApi],
   apiResponseInterceptors: [captureLoginInterceptor],
   actionHandlers: {
@@ -222,6 +228,59 @@ const stopSessionWatch = watch(
 // 初次挂载即执行未登录守卫（与同步锁住的 /login 快照配合，后台壳不会闪现）
 enforceLoginGuard()
 
+const delayInput = ref(0)
+const scenarioInput = ref('normal')
+let roleRevision = 0
+
+function roleBtnClass(target: 'admin' | 'viewer'): string {
+  return target === currentRole.value
+    ? 'rounded bg-primary px-2 py-0.5 text-primary-foreground'
+    : 'rounded bg-muted px-2 py-0.5 text-foreground hover:bg-accent'
+}
+
+async function postControl(path: string, body: Record<string, unknown>) {
+  await window.fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+async function switchRole(nextRole: 'admin' | 'viewer') {
+  if (nextRole !== 'admin' && nextRole !== 'viewer') return
+  roleRevision += 1
+  // 走 S2 完整身份缓存失效：递增 epoch、中止在途请求、清 Schema 缓存并通知 App 卸载旧页面实例
+  setEnvCacheIdentity(proDemoCacheScope, { userId: nextRole, permissionRevision: `role-rev-${roleRevision}` })
+  applySession({
+    token: session.token,
+    role: nextRole,
+    name: nextRole === 'admin' ? '系统管理员' : '访客用户',
+  })
+  const nextQuery = { ...route.query, role: nextRole }
+  const leavingAdminOnlyPage = nextRole === 'viewer' && route.path.replace(/\/+$/, '') === '/pro/demo/reports'
+  const targetPath = leavingAdminOnlyPage ? '/pro/demo/dashboard' : route.path
+  await router.replace({ path: targetPath, query: nextQuery }).catch(() => {})
+}
+
+async function applyDelay() {
+  const ms = Math.max(0, Math.min(10000, Number(delayInput.value) || 0))
+  delayInput.value = ms
+  await postControl('/api/pro-mock/control/delay', { delayMs: ms })
+}
+
+async function applyScenario() {
+  await postControl('/api/pro-mock/control/scenario', { scenario: scenarioInput.value })
+}
+
+async function resetDemoData() {
+  delayInput.value = 0
+  scenarioInput.value = 'normal'
+  await postControl('/api/pro-mock/control/reset', {})
+  roleRevision += 1
+  // 重置后触发当前页重挂拉取最新 Mock 数据，清掉旧失败态
+  setEnvCacheIdentity(proDemoCacheScope, { permissionRevision: `reset-rev-${roleRevision}` })
+}
+
 onBeforeUnmount(() => {
   stopRouteWatch()
   stopSessionWatch()
@@ -231,6 +290,38 @@ onBeforeUnmount(() => {
 
 <template>
   <section data-pro-demo :data-pro-demo-path="subPath" class="w-full min-w-0">
+    <div
+      v-if="session.token"
+      class="mb-3 rounded-lg border bg-card px-3 py-2 text-card-foreground"
+      data-pro-demo-control-bar
+    >
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+        <span class="font-semibold">演示控制（Mock 数据）</span>
+        <div class="flex items-center gap-1" role="group" aria-label="切换角色">
+          <span>角色</span>
+          <button type="button" data-demo-role-btn="admin" :class="roleBtnClass('admin')" :aria-pressed="currentRole === 'admin'" @click="switchRole('admin')">admin</button>
+          <button type="button" data-demo-role-btn="viewer" :class="roleBtnClass('viewer')" :aria-pressed="currentRole === 'viewer'" @click="switchRole('viewer')">viewer</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <label for="pro-demo-delay">延时(ms)</label>
+          <input id="pro-demo-delay" v-model="delayInput" type="number" min="0" max="10000" data-demo-delay-input class="w-20 rounded border bg-background px-1 py-0.5" />
+          <button type="button" data-demo-delay-apply class="rounded border px-2 py-0.5 hover:bg-accent" @click="applyDelay">应用延时</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <label for="pro-demo-scenario">故障注入</label>
+          <select id="pro-demo-scenario" v-model="scenarioInput" data-demo-scenario-select class="rounded border bg-background px-1 py-0.5">
+            <option value="normal">正常</option>
+            <option value="businessError">业务失败</option>
+            <option value="fail500">500 HTML</option>
+            <option value="unauthorized401">401 未登录</option>
+            <option value="forbidden403">403 无权限</option>
+            <option value="writeConflict">版本冲突</option>
+          </select>
+          <button type="button" data-demo-scenario-apply class="rounded border px-2 py-0.5 hover:bg-accent" @click="applyScenario">注入故障</button>
+        </div>
+        <button type="button" data-demo-reset class="rounded border px-2 py-0.5 hover:bg-accent" @click="resetDemoData">重置演示数据</button>
+      </div>
+    </div>
     <VamisRoot :schema="schema" :data="rootData" :env="demoEnv" />
   </section>
 </template>
