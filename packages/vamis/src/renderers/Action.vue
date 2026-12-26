@@ -187,7 +187,7 @@ function tickCountDown() {
 }
 
 function startCountDown() {
-  const seconds = actionCountDown(props.schema)
+  const seconds = actionCountDown(props.schema, data.value)
   if (!seconds) return
   const end = Date.now() + seconds * 1000
   countDownEnd.value = end
@@ -199,7 +199,7 @@ function startCountDown() {
 }
 
 function restoreCountDown() {
-  const seconds = actionCountDown(props.schema)
+  const seconds = actionCountDown(props.schema, data.value)
   if (!seconds) return
   const end = readCountdownEnd(countdownStorageKey(props.schema, instanceKey))
   if (!end || Date.now() >= end) return

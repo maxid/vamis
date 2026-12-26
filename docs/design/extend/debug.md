@@ -10,10 +10,12 @@
 
 1. **开关**：env `enableVamisDebug` / `window.enableVamisDebug` / URL `?vamisDebug=1` 任一为真即开启，无覆盖优先级；`env.debug: true` 为兼容简写；生产默认关闭。
 2. **可视化面板**：固定右侧 `420px` 深色面板（可拖宽 ≥200px、可切到左侧、可关闭）；`Log(n)` / `Inspect` 两页；最多 200 条日志；整个 `document` 共享一个面板，多个调试 `VamisRoot` 用引用计数挂载，最后一个根卸载才移除。关闭调试的根不挂载、不注册节点。
-3. **日志分组**：API 请求 / 响应 / 失败、动作开始（参数 / 公开数据）与结束事件、表达式 parse / runtime 错误、未知 type / 错误 `$ref` / 渲染器异常；沿用 `reportDiagnostic` + `runAction` 既有入口，控制台日志行为不变。
+3. **日志分组**：API 请求 / 响应 / 失败、动作开始（参数 / 公开数据）与结束事件、表达式 parse / runtime 错误、未知 type / 错误 `$ref` / 渲染器异常；沿用 `reportDiagnostic` + `runAction` 既有入口；`reportDiagnostic` 的诊断控制台分组/`console.debug` 默认打印脱敏副本，`runAction` 自身分组日志保持原入口。
 4. **数据链检查器**：点击组件选中离它最近的 `SchemaRenderer` 节点，显示 `Component: <name/type>` 与 `Data Level-0…N`。每层由节点自身公开子域 / `extraData` 与父级、根域逐层组成；不读取或模拟 MobX / MST 内部 store。
 5. **表达式输入**：选中后出现底部输入框；`${...}` 走 `tryFilterTpl`（raw），裸表达式走 `tryEvalFormula`；只看脱敏后的有效数据，不执行 `new Function` / `with`，不传原始数据；结果或错误记入 Log。
-6. **脱敏**：日志入缓冲前、检查器渲染前、表达式求值前统一走 `debug-sanitize.ts`：`__*` 内部字段移除；密码 / token / secret / Authorization / cookie / session / apiKey 等键（含驼峰与 header 边界）、URL query 敏感参数、userinfo、`Bearer` 与文本 `password=` 统一 `[已脱敏]`；函数 / DOM / 宿主对象 / 循环引用 / 非普通对象只留摘要；深度、条目、字符串长度有上限。`env.onDiagnostic` 仍交宿主原始结构化对象。
+6. **脱敏（含诊断出口默认脱敏与动态键注册，已落地）**：日志入缓冲前、检查器渲染前、表达式求值前统一走 `debug-sanitize.ts`：`__*` 内部字段移除；密码 / token / secret / Authorization / cookie / session / apiKey 等键（含驼峰与 header 边界）、内置通用 PII 键（`mobile`/`phone`/`phoneNumber`/`idCard`/`idNumber`/`bankCard` 及下划线/连字符变体，以及「手机号 / 身份证 / 证件号 / 银行卡」中文词）、动态注册键、URL query 敏感参数、userinfo、`Bearer` 与文本 `password=` 统一 `[已脱敏]`（URL query 值替换为 `***`）；函数 / DOM / 宿主对象 / 循环引用 / 非普通对象只留摘要（`Error` 摘要为 `{ name, message }`）；深度、条目、字符串长度有上限。
+   - **动态键注册**：`registerSensitiveDebugKeys(keys: readonly string[]): () => void`（已从 core 根入口导出）把业务自定义敏感字段名规范化（驼峰转下划线、连字符/点转下划线、小写）加入引用计数表，`isSensitiveDebugKey` 先查动态精确集合再查内置 PII 集合与既有正则；返回幂等注销函数，同名键重复注册按引用计数互不误删，URL query 参数名匹配同一判断自动受益。
+   - **`env.onDiagnostic` 与诊断 `console.debug` 默认脱敏**：`reportDiagnostic` 默认传给 `env.onDiagnostic` 的对象保持 `type`/`message`/`path`/`detail`/`error` 字段形状，但 `message`/`path` 经 `sanitizeDebugText`、`detail`/`error` 经 `sanitizeDebugValue` 处理（`detail`/`error` 原本为 `undefined` 时不新增非 `undefined` 键；不修改传入的 `diagnostic` 原对象），debug 模式 `console.debug('detail'|'error', ...)` 与分组标题同样输出脱敏内容。宿主显式设置 **`env.rawDiagnosticDetail === true`** 时，`env.onDiagnostic` 与诊断 `console.debug` 恢复未脱敏原文（原始 `detail`/`error` 引用原样传递，仅供受控内网审计）。
 7. **品牌**：`enableVamisDebug` / `window.enableVamisDebug` / `vamisDebug=1`；面板类名 `.vamis-debug*`；不出现 Amis 产品名作为宿主入口。
 8. **schema.debug**：只显示表单数据域，不等于全局调试；仍走轻量 JSON 树与 `debugConfig`，不开启动作日志、不挂面板。
 
@@ -26,17 +28,17 @@
 ## 3. 实现
 
 - core：
-  - `debug-sanitize.ts`：脱敏与安全序列化。
+  - `debug-sanitize.ts`：脱敏与安全序列化、`registerSensitiveDebugKeys` 动态敏感键注册（引用计数 + 注销函数）、内置 PII 键识别。
   - `debug.ts`：`debugState`（reactive）、日志缓冲（200 条上限）、节点注册表、检查器数据层类型、`pushDebugLog` / `clearDebugLogs` / `resetDebugState`。
   - `debug-host.ts`：document 单例面板挂载 / 引用计数 / 测试清理。
   - `DebugPanel.vue`：面板、Tabs、resize / 左右移动、拾取 hover / active 框、数据链、表达式输入；不写 `<style>`。
   - `DebugJson.vue`：面板内轻量 monokai JSON 树（根折叠 / 展开、截断字符串、空对象摘要）。
-  - `diagnostic.ts`：debug 开启时把 `VamisDiagnostic` 写入面板日志；`isVamisDebugEnabled` 保持原入口。
+  - `diagnostic.ts`：向 `env.onDiagnostic` 投递诊断（默认脱敏副本，`env.rawDiagnosticDetail === true` 原文），debug 开启时写入面板日志并输出默认脱敏的控制台分组/`console.debug`；`isVamisDebugEnabled` 保持原入口。
   - `actions/run.ts`：动作开始 / 结束事件写入面板日志；控制台分组保持原样。
   - `VamisRoot.vue`：按 `isVamisDebugEnabled(env)` 计算 debugActive，引用计数挂载面板，提供根数据链。
   - `SchemaRenderer.vue`：debug 开启时给节点写 `data-debug-id`、注册名称与数据链；关闭时只调用空操作注销，不写属性。
 - ui：`packages/vamis-ui/src/styles.css` 新增 `.vamis-debug*` token 与样式（固定深色调试面板；开关镜像取 `--card` / `--text-color` / `--primary` / `--radius`；375px 下字体 16px/24px 对齐 Amis 移动主题）。
-- 回归：core `__tests__/debug.test.ts`（8 条：脱敏、URL / 文本、循环 / 非普通对象、未激活不收集、诊断日志脱敏、200 条上限 / 清空、节点注销）；SDK `__tests__/debug-panel-ui.test.ts`（7 条：默认关闭、单面板 / 开关 / Tab、window 与 URL 开关、数据链与脱敏、API / 动作日志、表达式安全、左右移动 / resize）。
+- 回归：core `__tests__/debug.test.ts`（8 条：脱敏、URL / 文本、循环 / 非普通对象、未激活不收集、诊断日志脱敏、200 条上限 / 清空、节点注销）、`__tests__/countdown-and-sanitize-ext.test.ts`（8 条：`countDown` 插值与纯数字兼容、PII 默认键、动态键引用计数/注销/query 脱敏、`onDiagnostic`/`console.debug` 默认脱敏与 `rawDiagnosticDetail` 开关、原对象不可变）；SDK `__tests__/debug-panel-ui.test.ts`（7 条：默认关闭、单面板 / 开关 / Tab、window 与 URL 开关、数据链与脱敏、API / 动作日志、表达式安全、左右移动 / resize）、`__tests__/countdown-diagnostic-default-ui.test.ts`（2 条：按钮 `countDown` 模板读数据域端到端、根导出 `registerSensitiveDebugKeys` 与 `embed` 诊断默认脱敏/原文开关端到端）。
 
 ## 4. 双站验证摘要
 

@@ -40,7 +40,7 @@
 | Pro-01 出口 | Pro-01 参考应用阶段总收口 | **已完成** | S4 已完成 | `test(pro): 收口 Pro-01 脱离生成包纯运行端重挂验收` | `pro-order-center-runtime-only.test.ts`（5 项：仅 `VamisRoot` / 仅 `vamis.embed` 零 Pro 包依赖）；Chromium 10/10（构建图 0 模块来自 Pro 包） |
 | Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
 | Pro-Docs | 文档站 PRO 宣传页与 PRO 全站示例（Mock 由文档站提供、不进 `vamis-pro`） | **已批准（自动顺序第 3 组）** | 顺序前置 §9.5、§9.6 完成 | 待实施提交 | §9.4 清单（`/pro` 宣传页、`/pro/demo` 全站示例、`playground/src/mock/pro` 双通道 Mock） |
-| Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **进行中（已勾 6/19 项）** | 用户已评审批准（§11 八项按推荐定稿） | `feat(core): 新增 invoke 宿主处理函数动作与表单失败上下文` | `action-invoke.test.ts`（8 项）、`invoke-and-submit-fail-ui.test.ts`（4 项）；§9.5.1 全部 6 项已勾（`invoke`/`env.actionHandlers`/`Form.submitFail`） |
+| Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **进行中（已勾 8/19 项）** | 用户已评审批准（§11 八项按推荐定稿） | `feat(core): 落地 countDown 插值与诊断默认脱敏和动态敏感键` | `countdown-and-sanitize-ext.test.ts`（8 项）、`countdown-diagnostic-default-ui.test.ts`（2 项）；§9.5.2 的 `countDown` 与 `debug-sanitize` 两项已勾，`debug.md`/`action.md` 已同步 |
 | Auth-Templates | `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语） | **已批准（自动顺序第 2 组）** | 前置 §9.5 通用原语与算法积木全部完成 | 待实施提交 | Pro 规范 §5.3；§9.6 checklist（订单与 Mock 外移、URL 全参数化模板） |
 
 ---
@@ -278,8 +278,8 @@
 - [ ] 实例级 `env` 请求/响应拦截器（含返回注销函数的添加方法）与 Amis 同名全局 `addApiRequestAdaptor`/`removeApiRequestAdaptor`/`addApiResponseAdaptor`/`removeApiResponseAdaptor` 落地；执行顺序文档与测试锁定（实例级优先，实施前核对 Amis 6.13 同名回调签名）（设计 §6.1～§6.2）。
 - [ ] 请求拦截器在现有 `requestAdaptor` 之后、`reportDiagnostic` 之前按序执行并作用于**请求数据拷贝**：拦截器改写后统一重建规范化 URL/query（GET 场景下同名参数不重复拼接、密文值正确覆盖到最终 `api.url`）；绝不回写 `ctx.data` / Form `store.data`（重试自动用最新原文重新执行）（设计 §6.3）。
 - [ ] 响应拦截器按设计 §11 拍板的 stage 位置（原始报文 vs 解析后数据）接入 `fetchAndFinalize` 且失败/迟到 `skipped` 时不误改写；拦截器抛错走统一请求失败处理且不重复弹提示。
-- [ ] 按钮 `countDown` 支持字符串模板插值（`filterTpl` 后转有限正数，非正回 0，`Action.vue` 传入当前 `data`），纯数字行为不变（设计 §7.1）。
-- [ ] `debug-sanitize.ts` 新增 `registerSensitiveDebugKeys(keys): () => void`（返回注销函数）并纳入默认通用 PII 键（手机号/证件号/银行卡等）；`env.onDiagnostic` 与 `console.debug` 默认是否切为脱敏副本按定稿默认脱敏 + `env.rawDiagnosticDetail === true` 开关实现（若拍板默认脱敏，提供 `env.rawDiagnosticDetail === true` 显式开关并同步更新 `debug.md` 原契约说明）（设计 §7.2）。
+- [x] 按钮 `countDown` 支持字符串模板插值（`filterTpl` 后转有限正数，非正回 0，`Action.vue` 传入当前 `data`），纯数字行为不变（设计 §7.1）。
+- [x] `debug-sanitize.ts` 新增 `registerSensitiveDebugKeys(keys): () => void`（返回注销函数）并纳入默认通用 PII 键（手机号/证件号/银行卡等）；`env.onDiagnostic` 与 `console.debug` 默认是否切为脱敏副本按定稿默认脱敏 + `env.rawDiagnosticDetail === true` 开关实现（若拍板默认脱敏，提供 `env.rawDiagnosticDetail === true` 显式开关并同步更新 `debug.md` 原契约说明）（设计 §7.2）。
 
 - [ ] 通用 `App` 支持 `pages[].bare`（或等价参数命名，默认 `false`）无壳路由属性：默认 `false` 时 App DOM/布局保持原样；命中 `bare: true` 路由时 App 只渲染该页 Schema、不渲染后台侧栏/顶栏/面包屑壳，路由位置与守卫仍由 App 单一持有（支持登录页、回调页等无壳场景）；补渲染与路由测试，同步 `app` 目录描述与 `app.md`（设计 §11 补充定稿）。
 
@@ -329,3 +329,4 @@
 | 2026-12-26 | §9.5 第 1 刀：统一 `outputVar` 收口与内部三态结局 | 部分完成（§9.5 勾 2/19） | core 1423 + pro 22 + sdk 1103 = 2548/2548，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `runAction` 兼容不变；新增 `runActionWithOutcome` 区分 `ok`/`skipped`/`failed` 与 `cancelled`；所有动作支持 `outputVar` 且既有默认结构不变；`spec-layout.test.ts` 补登记新规范白名单 |
 | 2026-12-26 | §9.5 第 2 刀：`sequence` 串行容器、`errorInfo` 与失败单次收口 | 部分完成（§9.5 勾 4/19） | core 1440 + pro 22 + sdk 1103 = 2565/2565，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `action-sequence.test.ts`（17 项）；`sequence`/`stopOnError`/`notifyOnError`/`onError`/`errorInfo` 落地，`ajax` silent 在序列内短路且非序列行为不变，`switch`+`sequence` 与 `parallel` 组合无回归，`switch` 源码 0 修改；同步事件动作设计与站点文档 |
 | 2026-12-26 | §9.5 第 3 刀：`invoke` 动作/命名 handler 注册与 `Form.submitFail` 增量失败上下文 | 部分完成（§9.5 勾 6/19，§9.5.1 全勾） | core 1448 + pro 22 + sdk 1107 = 2577/2577，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `action-invoke.test.ts`（8 项）+ `invoke-and-submit-fail-ui.test.ts`（4 项）；§11.6 输出信封与失败 errorInfo、`env.actionHandlers` 优先且严禁字符串编译；`submitFail` 补 `result`/`responseData`/`responseStatus`/`responseMsg`/`errorInfo` 且保留 `error`/返回值/`redirect`/关窗不变；同步事件动作与 Form 设计/站点文档 |
+| 2026-12-26 | §9.5 第 4 刀：`countDown` 模板插值与 `debug-sanitize` 动态键/默认脱敏 | 部分完成（§9.5 勾 8/19） | core 1456 + pro 22 + sdk 1109 = 2587/2587，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `actionCountDown(schema, data)` 模板插值且纯数字不变、`Action.vue` 传 `data.value`；`registerSensitiveDebugKeys`（引用计数+注销）与内置 PII 键；`env.onDiagnostic` 与诊断 `console.debug` 默认脱敏、`env.rawDiagnosticDetail === true` 开原文（4 处旧原文测试断言按新契约同步）；`debug.md`/`action.md`/目录说明已同步 |

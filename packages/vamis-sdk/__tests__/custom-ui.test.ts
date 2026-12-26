@@ -326,7 +326,7 @@ describe('Custom lifecycle JS', () => {
       expect.objectContaining({
         type: 'renderer',
         message: 'custom onMount 执行失败',
-        error: expect.any(Error),
+        error: expect.objectContaining({ name: 'Error', message: 'boom' }),
       }),
     )
   })

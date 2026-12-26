@@ -8,7 +8,9 @@
  * - 函数、DOM、Vue 实例、循环引用与非普通对象只显示占位摘要，避免泄露宿主对象图；
  * - 深度 / 条目 / 字符串长度设上限，防止大对象拖垮面板。
  *
- * 这里处理的是「展示给人看」的副本，绝不修改原始数据，也不改变 `env.onDiagnostic` 的宿主契约。
+ * 这里处理的是「展示给人看 / 对外投递」的脱敏副本，绝不修改原始数据。
+ * 默认 `env.onDiagnostic` 与诊断 `console.debug` 也输出这里的脱敏副本；仅当宿主显式设置
+ * `env.rawDiagnosticDetail === true` 时才在诊断出口恢复未脱敏原文（受控内网审计场景）。
  */
 import type { PlainObject } from './types'
 
@@ -25,10 +27,76 @@ const MAX_DEBUG_STRING = 600
 const SENSITIVE_KEY =
   /(?:^|[_\-.])(?:password|passwd|pwd|pass|passphrase|passcode|secret|token|authorization|auth|cookie|session|credential|signature|api[_-]?key|apikey|access[_-]?key|secret[_-]?key|private[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token)(?:s)?(?:$|[_\-.]|\d)/i
 const SENSITIVE_CJK = /(?:密码|口令|令牌|密钥|签名|凭证)/
+const SENSITIVE_PII_CJK = /(?:手机号|身份证|证件号|银行卡)/
+
+/** 内置通用个人敏感信息精确键（规范化后为下划线小写形式；另兼容无分隔全小写写法）。 */
+const BUILTIN_PII_KEYS = new Set([
+  'mobile',
+  'phone',
+  'phone_number',
+  'phone_no',
+  'mobile_number',
+  'mobile_no',
+  'id_card',
+  'id_number',
+  'idcard',
+  'idnumber',
+  'bank_card',
+  'bankcard',
+])
+
+/** 动态注册的敏感键引用计数表：多次注册同名键需全部注销后才恢复非敏感。 */
+const customSensitiveKeys = new Map<string, number>()
+
+function normalizeSensitiveDebugKey(key: string): string {
+  return key
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/[-.\s]/g, '_')
+    .toLowerCase()
+}
+
+/**
+ * 动态注册业务自定义敏感字段名（如手机号字段名、证件号字段名），返回注销函数。
+ * 注销函数幂等；同名键被多次注册时按引用计数保护，直到全部注销才移除。
+ */
+export function registerSensitiveDebugKeys(keys: readonly string[]): () => void {
+  const list = Array.isArray(keys) ? (keys as readonly string[]) : []
+  const normalized = Array.from(
+    new Set(
+      list
+        .filter((k): k is string => typeof k === 'string')
+        .map(normalizeSensitiveDebugKey)
+        .filter(Boolean),
+    ),
+  )
+  for (const key of normalized) {
+    customSensitiveKeys.set(key, (customSensitiveKeys.get(key) || 0) + 1)
+  }
+  let active = true
+  return () => {
+    if (!active) return
+    active = false
+    for (const key of normalized) {
+      const next = (customSensitiveKeys.get(key) || 0) - 1
+      if (next > 0) customSensitiveKeys.set(key, next)
+      else customSensitiveKeys.delete(key)
+    }
+  }
+}
 
 export function isSensitiveDebugKey(key: string): boolean {
-  const normalized = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-  return SENSITIVE_CJK.test(normalized) || SENSITIVE_KEY.test(normalized)
+  if (typeof key !== 'string' || !key) return false
+  const lower = key.trim().toLowerCase()
+  const normalized = normalizeSensitiveDebugKey(key)
+  if (customSensitiveKeys.has(normalized) || customSensitiveKeys.has(lower)) return true
+  if (BUILTIN_PII_KEYS.has(normalized) || BUILTIN_PII_KEYS.has(lower)) return true
+  const camelBoundary = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+  return (
+    SENSITIVE_CJK.test(camelBoundary) ||
+    SENSITIVE_PII_CJK.test(key) ||
+    SENSITIVE_KEY.test(camelBoundary)
+  )
 }
 
 function redactQueryParams(text: string): string {

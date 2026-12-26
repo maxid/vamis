@@ -284,8 +284,10 @@ export interface RendererEnv {
   debug?: boolean
   /** Vamis 调试开关；也支持 window.enableVamisDebug 与 URL vamisDebug=1。 */
   enableVamisDebug?: boolean
-  /** 结构化诊断回调；无论是否开启控制台调试都会调用。 */
+  /** 结构化诊断回调；无论是否开启控制台调试都会调用。默认收到脱敏副本，设 `rawDiagnosticDetail: true` 才拿原文。 */
   onDiagnostic?: (diagnostic: VamisDiagnostic) => void
+  /** 显式设为 true 时，`env.onDiagnostic` 与诊断 `console.debug` 输出未脱敏原文（仅供受控内网审计）；默认 false 输出脱敏副本。 */
+  rawDiagnosticDetail?: boolean
   /**
    * 对齐 Amis `env.tracker`。`onEvent.track` 发 `{ trackId, trackName }`；
    * Link 点击发 `{ eventType: 'url', eventData: { url, blank, label } }`，第二参是组件 props。

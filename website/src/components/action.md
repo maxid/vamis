@@ -273,7 +273,7 @@ api: /api/download
 
 ## 倒计时
 
-`countDown` 单位秒。点过之后禁用，并用 `countDownTpl` 显示剩余时间（`${timeLeft}`）。多个倒计时请写全局唯一的 `name` 或 `id`，结束时间会记到 `localStorage`。
+`countDown` 单位秒，可写数字、数字字符串或 `${...}` 模板插值（例如 `countDown: ${cooldownSec}` 读取当前数据域里的秒数，如后端返回的冷却/重试等待时间）。模板会先经 `filterTpl` 求值再转为有限正整数（小数向下取整），非正数或无法解析时不启动倒计时；纯数字行为不变。点过之后禁用，并用 `countDownTpl` 显示剩余时间（`${timeLeft}`）。多个倒计时请写全局唯一的 `name` 或 `id`，结束时间会记到 `localStorage`。
 
 ```schema: scope="body"
 type: form
@@ -755,7 +755,7 @@ tooltip:
 | active | `boolean` | | 是否高亮 |
 | activeLevel | `string` | | 高亮时的样式，配置同 `level` |
 | activeClassName | `string` | `is-active` | 高亮 class |
-| countDown | `number` | | 点击后禁用秒数 |
+| countDown | `number` 或模板字符串 | | 点击后禁用秒数，支持 `${...}` 从当前数据域取秒数（有限正数生效，非正回 0） |
 | countDownTpl | `string` | `${timeLeft} 秒` | 倒计时文案 |
 | hotKey | `string` | | 全局快捷键 |
 | loading / loadingOn | `boolean` / 表达式 | | 显示 loading |

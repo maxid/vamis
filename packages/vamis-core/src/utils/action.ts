@@ -1,7 +1,7 @@
 /** Action 按钮外观与行为辅助。对齐 Amis：未写 label 不补「按钮」；空 label 只留图标；primary 当 level；icon 走 resolveIcon。 */
 
 import { evalExpression, filterTpl } from '../formula'
-import type { SchemaNode } from '../types'
+import type { PlainObject, SchemaNode } from '../types'
 import { resolveIcon } from './icon'
 import {
   tooltipContent,
@@ -201,8 +201,10 @@ export function actionMailto(schema: unknown, data: Record<string, unknown> = {}
   return query ? `mailto:${to}?${query}` : `mailto:${to}`
 }
 
-export function actionCountDown(schema: unknown): number {
-  const n = Number(asRecord(schema).countDown)
+export function actionCountDown(schema: unknown, data: PlainObject = {}): number {
+  const raw = asRecord(schema).countDown
+  const resolved = typeof raw === 'string' ? filterTpl(raw, data) : raw
+  const n = Number(resolved)
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 

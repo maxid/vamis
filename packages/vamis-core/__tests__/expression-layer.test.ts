@@ -90,7 +90,8 @@ describe('D2 unified expression layer', () => {
       message: '表达式求值失败',
       path: 'formula.unknown',
       detail: expect.objectContaining({ expression: 'NO_SUCH_FN(1)', phase: 'runtime' }),
-      error: expect.any(Error),
+      // 诊断出口默认走 sanitizeDebugValue 脱敏副本：Error 以 { name, message } 摘要呈现
+      error: expect.objectContaining({ name: 'FormulaEvalError', message: expect.stringContaining('NO_SUCH_FN') }),
     }))
     expect(evalExpression('${NO_SUCH_FN(1)}', { __env: context })).toBe(false)
     expect(tryFilterTpl('${NO_SUCH_FN(1)}', {}, 'raw', { env: context }).ok).toBe(false)

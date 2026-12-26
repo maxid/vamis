@@ -63,7 +63,7 @@ Action 不是普通按钮，是 Vamis 的**行为枢纽**：按钮/链接/菜单
 | `active` / `activeLevel` | 激活态 | 只影响外观，不触发 action |
 | `disabled` / `disabledTip` | 禁用与提示 | disabled 时仍可显示 tooltip |
 | `tooltip` / `tooltipPlacement` | 提示 | `VamisOverlay`，`--z-tooltip` 1600 |
-| `countDown` | 倒计时 | storage 恢复、timer 清理；倒计时中禁用 |
+| `countDown` | 倒计时（支持数字或 `${...}` 模板插值） | `actionCountDown(schema, data)` 对字符串先 `filterTpl` 再转有限正数（`Math.floor` 向下取整，非有限正数回 0），纯数字/数字字符串行为不变；`Action.vue` 在 `startCountDown`/`restoreCountDown` 传入 `data.value`；storage 恢复、timer 清理，倒计时中禁用 |
 | `hotKey` | 全局快捷键 | window keydown；卸载移除 |
 | `body` / `children` | 容器模式 | 子节点递归，容器不执行自身 action |
 | `className` / `style` | 作者覆盖 | 只落 `div.vamis-node`，不替代默认皮肤 |

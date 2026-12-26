@@ -264,7 +264,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       active: doc('active', 'Action', '是否高亮。'),
       activeLevel: doc('activeLevel', 'Action', '高亮时的 level，配置同 level。'),
       activeClassName: doc('activeClassName', 'Action', '高亮 class，默认 is-active。'),
-      countDown: doc('countDown', 'Action', '点击后禁用倒计时，单位秒。'),
+      countDown: doc('countDown', 'Action', '点击后禁用倒计时，单位秒；支持数字或 ${...} 模板插值（有限正整数生效，非正回 0）。'),
       countDownTpl: doc('countDownTpl', 'Action', '倒计时文案，可用 ${timeLeft}。'),
       hotKey: doc('hotKey', 'Action', '全局快捷键，如 command+o,ctrl+o。'),
       loading: doc('loading', 'Action', '显示 loading。'),

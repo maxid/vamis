@@ -194,7 +194,7 @@ describe('Editor schema editorDidMount', () => {
       expect.objectContaining({
         type: 'renderer',
         message: 'editorDidMount 执行失败',
-        error: boom,
+        error: expect.objectContaining({ name: 'Error', message: 'hook boom' }),
         detail: expect.objectContaining({ component: 'editor', id: 'code-editor', name: 'code' }),
       }),
     )

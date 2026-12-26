@@ -135,7 +135,7 @@ describe('Formula unified expression layer', () => {
       message: '表达式求值失败',
       path: 'sum',
       detail: expect.objectContaining({ expression: 'NO_SUCH_FN(1)', phase: 'runtime' }),
-      error: expect.any(Error),
+      error: expect.objectContaining({ name: 'FormulaEvalError', message: expect.stringContaining('NO_SUCH_FN') }),
     }))
     const sum = host.querySelector('input[name="sum"]') as HTMLInputElement
     expect(sum.value).toBe('8')
