@@ -111,6 +111,8 @@ const store = hub.add({
   name: props.schema.name,
   perPage: Number(props.schema.perPage || 10),
 })
+/** 列表请求失败态：失败时不渲染“暂无数据”空态（API-01）。 */
+const listError = ref('')
 const crudTarget = String(props.schema.name || props.schema.id || store.id)
 
 const rawColumns = computed(() => (props.schema.columns || []) as SchemaObject[])
@@ -1420,6 +1422,7 @@ function paginateLocal() {
 
 async function reload(extra: Record<string, any> = {}) {
   if (!props.schema.api) {
+    listError.value = ''
     const queryPatch = sanitizeQuery(extra)
     store.query = { ...store.query, ...queryPatch }
     syncBridgeLocation()
@@ -1429,6 +1432,7 @@ async function reload(extra: Record<string, any> = {}) {
   }
   if (props.schema.loadDataOnce === true) {
     store.fetching = true
+    listError.value = ''
     await nextTick()
     const queryPatch = sanitizeQuery(extra)
     store.query = { ...store.query, ...queryPatch }
@@ -1441,19 +1445,26 @@ async function reload(extra: Record<string, any> = {}) {
           reason: 'reload',
         }, { autoAppend: true })
         if (result.skipped) return
-        if (!result.ok) throw new Error(result.payload.msg || '加载失败')
+        if (!result.ok) {
+          listError.value = result.payload.msg || '加载失败'
+          env.notify('error', listError.value)
+          return
+        }
         allItems.value = parseListPayload(result.data).items
       }
+      listError.value = ''
       paginateLocal()
       if (!props.schema.keepItemSelectionOnPageChange) store.selectedItems = []
     } catch (error) {
-      env.notify('error', error instanceof Error ? error.message : '加载失败')
+      listError.value = error instanceof Error ? error.message : '加载失败'
+      env.notify('error', listError.value)
     } finally {
       store.fetching = false
     }
     return
   }
   store.fetching = true
+  listError.value = ''
   await nextTick()
   const queryPatch = sanitizeQuery(extra)
   store.query = { ...store.query, ...queryPatch }
@@ -1469,14 +1480,20 @@ async function reload(extra: Record<string, any> = {}) {
     }
     const result = await requestApi(props.schema.api, { env, data: query, reason: 'reload' }, { autoAppend: true })
     if (result.skipped) return
-    if (!result.ok) throw new Error(result.payload.msg || '加载失败')
+    if (!result.ok) {
+      listError.value = result.payload.msg || '加载失败'
+      env.notify('error', listError.value)
+      return
+    }
     const { items, total } = parseListPayload(result.data)
+    listError.value = ''
     store.items = items
     store.total = total
     seedSelectionFromValue()
     if (!props.schema.keepItemSelectionOnPageChange) store.selectedItems = []
   } catch (error) {
-    env.notify('error', error instanceof Error ? error.message : '加载失败')
+    listError.value = error instanceof Error ? error.message : '加载失败'
+    env.notify('error', listError.value)
   } finally {
     store.fetching = false
   }
@@ -2190,6 +2207,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="vamis-crud-body">
     <div class="vamis-crud-content">
+    <p v-if="listError && !store.fetching" class="vamis-crud__load-error vamis-crud__empty" data-crud-load-error role="alert">{{ listError }}</p>
     <Cards v-if="isCardsMode" :schema="cardsChild" :data="cardsData" :items="store.items">
       <template v-if="cardsHeaderToolbarOpen" #headerToolbar>
         <div class="vamis-crud-toolbar">
@@ -2251,7 +2269,7 @@ onBeforeUnmount(() => {
             {{ listDisplayColumn?.name != null ? row[listDisplayColumn.name] ?? '' : '' }}
           </span>
         </div>
-        <div v-if="!store.items.length" class="vamis-crud-list-empty">暂无数据</div>
+        <div v-if="!store.items.length && !listError" class="vamis-crud-list-empty">暂无数据</div>
       </div>
     </template>
     <Table v-else :class="resolveClassName(schema.tableClassName, toolbarData)">
@@ -2287,7 +2305,7 @@ onBeforeUnmount(() => {
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-if="!crudRowTree.length">
+        <TableRow v-if="!crudRowTree.length && !listError">
           <TableCell :colspan="Math.max(columns.length, 1) + (selectable ? 1 : 0)" class="vamis-crud__empty py-10 text-center">
             暂无数据
           </TableCell>
