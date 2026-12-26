@@ -6,8 +6,8 @@ import { appNav } from '../../vamis-core/src/utils/app'
 import {
   createOrderCenterApp,
   buildOrderCenterPages,
-  createOrderCenterMock,
 } from '../src'
+import { createOrderCenterMock } from '../test-fixtures/order-center-mock'
 
 describe('Pro S3 order center template (pure generation)', () => {
   it('produces deterministic serializable multi-page app JSON without pro renderers or shared mutable config', () => {

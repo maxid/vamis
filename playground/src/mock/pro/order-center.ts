@@ -1,4 +1,4 @@
-import { buildOrderCenterPages, type OrderCenterLocale, type OrderCenterRole } from '../templates/order-center'
+import { buildOrderCenterPages, type OrderCenterLocale, type OrderCenterRole } from '../../../../packages/vamis-pro/src/templates/order-center'
 
 export type OrderCenterScenario =
   | 'normal'

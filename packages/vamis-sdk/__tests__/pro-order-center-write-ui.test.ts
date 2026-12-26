@@ -5,11 +5,13 @@ import { VamisRoot, createProtocolFetcher, type PlainObject } from '@maxid-open/
 import { embed } from '../src/embed'
 import {
   createOrderCenterApp,
-  createOrderCenterMock,
   type OrderCenterLocale,
   type OrderCenterRole,
-  type OrderCenterScenario,
 } from '@maxid-open/vamis-pro'
+import {
+  createOrderCenterMock,
+  type OrderCenterScenario,
+} from '../../vamis-pro/test-fixtures/order-center-mock'
 import { OverlayHost, ToastHost } from '@maxid-open/vamis'
 import '@maxid-open/vamis'
 

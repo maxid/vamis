@@ -1,7 +1,7 @@
 # Vamis Pro 执行计划与验收清单
 
 - 日期：2026-12-26
-- 状态：**Pro-01 已完成；第 1 组 §9.5 通用动作流与密码算法积木已完成（19/19 已勾）；持久自动任务当前推进指针：第 2 组 §9.6（模板层收敛与认证预置模板，共 12 项），随后第 3 组 §9.4（§9.1～§9.3 与公网 npm 发布不在自动范围）**
+- 状态：**Pro-01 已完成；第 1 组 §9.5 已完成（19/19）；持久自动任务当前推进指针：第 2 组 §9.6（模板层收敛与认证预置模板，已勾 2/12 项），随后第 3 组 §9.4（§9.1～§9.3 与公网 npm 发布不在自动范围）**
 - 定位：**执行进度与逐项 checklist 真源**。长期规范与架构契约看[企业后台应用规范](../specs/2026-12-26-vamis-pro-design.md)与 `docs/design/` 下组件/类型文档；「执行到哪一刀、哪些验收项已勾、测试与证据是什么」以本文为准。设计文档中的勾选只表示对应契约能力点已落地，不在设计文档里堆叠执行流水账。
 - 范围：当前覆盖 **Pro-01a ～ Pro-01c（Pro-01 全阶段）**；§9 的 Pro-02～Pro-04 仅列路线与前置门槛，**不在当前自动推进范围内，须用户另行确认后才可启动**。
 - 关联真源：[Pro 规范](../specs/2026-12-26-vamis-pro-design.md)、[AI 前端生成规范](../specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](../specs/2026-12-25-vamis-component-contract-single-source.md)、[App 设计](../../design/component/functional/app.md)、[API 类型设计](../../design/types/api.md)、[CRUD 设计](../../design/component/display/crud.md)。
@@ -41,7 +41,7 @@
 | Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
 | Pro-Docs | 文档站 PRO 宣传页与 PRO 全站示例（Mock 由文档站提供、不进 `vamis-pro`） | **已批准（自动顺序第 3 组）** | 顺序前置 §9.5、§9.6 完成 | 待实施提交 | §9.4 清单（`/pro` 宣传页、`/pro/demo` 全站示例、`playground/src/mock/pro` 双通道 Mock） |
 | Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **已完成** | 用户已评审批准（§11 八项按推荐定稿） | `docs(core): 收口第 1 组通用原语与算法积木计划与文档状态`（19/19 项全勾） | §9.5 全部 19 项实测通过；末轮四包测试合计 2649/2649，`package-boundary`/`style-system`/`mock-brand` 全过，`gen-renderer-defs --check`/`version:check` 通过 |
-| Auth-Templates | `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语） | **进行中（第 2 组已放行，已勾 0/12 项）** | 前置 §9.5 通用原语与算法积木全部完成 | 待实施提交 | Pro 规范 §5.3；§9.6 checklist（订单与 Mock 外移、URL 全参数化模板） |
+| Auth-Templates | `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语） | **进行中（已勾 2/12 项）** | 前置 §9.5 已完成（19/19） | `refactor(pro): 将订单 Mock 移出 vamis-pro src 与根导出` | `mock-externalization.test.ts`（2 项）；Mock 迁至 `playground/src/mock/pro` 与 `test-fixtures/order-center-mock.ts`、边界与纯运行端测试全绿（第 1、4 项已勾）；Pro 规范 §5.3 待预置模板续项 |
 
 ---
 
@@ -297,10 +297,10 @@
 > 状态：**已获用户批准纳入持久自动推进**（自动顺序**第 2 组**，硬前置 §9.5 已全部完成 19/19，现已放行推进）。全部勾选完成后再进入第 3 组（§9.4 文档站宣传页与全站示例）。
 
 #### 9.6.1 `vamis-pro` 源码收敛（具体订单业务与 Mock 外移）
-- [ ] `packages/vamis-pro/src/mock/order-center.ts` 移出 `src`：Mock 职责迁到文档站 `playground/src/mock/pro/`（与 §9.4 双通道分发协同）与测试专用夹具模块；`src/index.ts` **不再导出任何 Mock**。
+- [x] `packages/vamis-pro/src/mock/order-center.ts` 移出 `src`：Mock 职责迁到文档站 `playground/src/mock/pro/`（与 §9.4 双通道分发协同）与测试专用夹具模块；`src/index.ts` **不再导出任何 Mock**。
 - [ ] 具体订单业务预设 `src/templates/order-center.ts` 与简易 `templates/orders.ts` 移出 `src`（示例配方 JSON 归文档站示例/夹具；确定性导出测试改用示例侧参数生成，符合 §11.1 定稿），`index.ts` 只保留通用布局、模式与预置模板组装导出。
 - [ ] 更新 `vamis-pro` 与 `vamis-sdk` 中引用上述旧导出的测试（`pro.test.ts`、`order-center.test.ts`、`order-write.test.ts`、`pro-order-ui.test.ts`、`pro-order-center-ui.test.ts`、`pro-order-center-write-ui.test.ts`、`acl-01-cache-ui.test.ts` 等）的 import 来源到新的示例/夹具位置，测试覆盖范围与断言强度不削弱。
-- [ ] `package-boundary.test.ts` 全过（`vamis-pro/src` 仍纯类型依赖 core、无 Vue/CSS/网络副作用），已入库 JSON 夹具与「脱离 Pro 包纯运行端重挂只读+审核」测试（`pro-order-center-runtime-only.test.ts`）保持全绿。
+- [x] `package-boundary.test.ts` 全过（`vamis-pro/src` 仍纯类型依赖 core、无 Vue/CSS/网络副作用），已入库 JSON 夹具与「脱离 Pro 包纯运行端重挂只读+审核」测试（`pro-order-center-runtime-only.test.ts`）保持全绿。
 
 #### 9.6.2 通用预置 Schema 模板与纯函数参数填充器
 - [ ] 多套统一外观登录骨架模板（居中卡片 / 左右分栏 / 全屏背景）：外观差异只在外层布局容器与样式 class，内部共用同一「认证方式面板区」子树参数（支持传入单面板 Schema 或模板内置面板组合参数），深浅色与 token 主题一致可读。
@@ -337,3 +337,4 @@
 | 2026-12-26 | §9.5 第 9 刀：通用 `slider-verify` 值表单项 | 部分完成（§9.5 勾 16/19） | crypto 17 + core 1473 + pro 22 + sdk 1125 = 2637/2637（sdk 含并行未跟踪新增测试同跑全过），`typecheck` 本刀文件 0 错（全仓余 1 个为开场已在 `DIRTY_BEFORE` 的并行未跟踪 `collapse-runtime-locale.test.ts` 的 TS2554，不在本刀集合），`gen-renderer-defs --check`/`version:check` 通过 | `slider-verify` 注册（`isFormItem: true`）与中文目录/文档条目、`registry:gen` 同步；`requestApi` 挑战与验证、`valueField` 点路径/字符串回退/非字符串不瞎猜报配置诊断、`challengeParamMapping`、默认 `resetOnFail`、scoped `reload` 与代次丢弃迟到响应、键盘可达与非纯颜色状态文本、全 token 皮肤无 `<style>`；同步 `formitem.md` 与 `website` `form/index.md` |
 | 2026-12-26 | §9.5 第 10 刀：双异构业务黑盒与源码/依赖守护测试 | 部分完成（§9.5 勾 18/19） | crypto 17 + core 1484 + pro 22 + sdk 1125 = 2648/2648，`typecheck` 基线 1→收工 1（均为同一外部并行未跟踪 `collapse-runtime-locale.test.ts` TS2554，本刀文件 0 错），`gen-renderer-defs --check`/`version:check` 通过 | `generic-flow-blackbox.test.ts`（8 项）与 `generic-flow-guard.test.ts`（3 项）新增通过；本笔提交对 `packages/vamis-core/src/` **0 修改**（测试内亦断言动作/管线全部源文件 SHA-256 前后一致）；同步 `event-action.md` 第 14 条验收证据说明 |
 | 2026-12-26 | §9.5 第 11 刀（第 1 组收口）：全量门禁复核与文档现状盘点 | 已完成（§9.5 勾 19/19） | crypto 17 + core 1484 + pro 22 + sdk 1126 = 2649/2649（100% 通过，sdk 含并行未跟踪新增测试同跑全过）；`package-boundary`(13)/`style-system`(32)/`mock-brand`(9) 通过；`gen-renderer-defs --check`/`version:check` 通过；`typecheck` 本刀文件 0 错误（基线 1 → 收工 2，两处均为开场 `DIRTY_BEFORE` 第 31/32 行并行未跟踪文件 `tabs-contract.test.ts`/`collapse-runtime-locale.test.ts` 的 TS2554，非本刀引入且不在提交集合） | §9.5 19/19 全勾、§2 标已完成；清理 `docs/design/types/README.md` 与 `website/src/types/api.md` 的 `addApiRequestAdaptor` 未接及缓存未分区陈旧表述（保留真实剩余默认 fetcher 边界）；规范头部更新 §9.5 已落地现状；plan 顶部指针推进至第 2 组 §9.6（12 项） |
+| 2026-12-26 | §9.6 第 1 刀：订单 Mock 移出 `vamis-pro/src` 与导出（§9.6.1 第 1、4 项） | 部分完成（§9.6 勾 2/12） | crypto 17 + core 1485 + pro 24 + sdk 1126 = 2652/2652（100% 通过；`package-boundary` 13 项与 `pro-order-center-runtime-only` 5 项全绿），`typecheck` 本刀文件 0 错误（基线 2 → 收工 6 全在并行未跟踪 WIP 测试 `tabs-contract`/`collapse-runtime-locale`/`tabs-runtime-locale`，非本刀引入），`gen-renderer-defs --check`/`version:check` 通过 | `src/mock/order-center.ts` 移至 `playground/src/mock/pro/order-center.ts`（仅改首行模板相对 import，逻辑与断言不变）并加桶入口 `index.ts`；新增 `test-fixtures/order-center-mock.ts` 夹具入口；`src/index.ts` 移除全部 Mock 导出；4 个测试 import 更新且断言强度不变；同步 `README`/`app.md` |

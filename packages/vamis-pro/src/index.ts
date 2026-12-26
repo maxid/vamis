@@ -15,10 +15,3 @@ export {
   type OrderCenterLocale,
   type OrderCenterRole,
 } from './templates/order-center'
-export {
-  createOrderCenterMock,
-  type OrderCenterMockHandleInput,
-  type OrderCenterMockReply,
-  type OrderCenterMockRequestRecord,
-  type OrderCenterScenario,
-} from './mock/order-center'

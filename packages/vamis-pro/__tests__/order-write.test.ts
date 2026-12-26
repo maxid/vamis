@@ -5,11 +5,11 @@ import {
   ProCompileError,
   compileResourcePage,
   createOrderCenterApp,
-  createOrderCenterMock,
   type ResourceApproveBinding,
   type ResourceBinding,
   type ResourcePattern,
 } from '../src'
+import { createOrderCenterMock } from '../test-fixtures/order-center-mock'
 
 function makeApproveBinding(patch: Partial<ResourceApproveBinding> = {}): ResourceApproveBinding {
   return {
