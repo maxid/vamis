@@ -133,7 +133,7 @@ export const TYPE_CATALOGS: Record<string, TypeCatalog> = {
       initApiFinished: doc('initApiFinished', 'Form 事件', 'initApi（含 initAsyncApi）结束。event.data 是当前表单域；__trigger: init | reload（不进 |json）。'),
       asyncApiFinished: doc('asyncApiFinished', 'Form 事件', '提交后 asyncApi 轮询结束。'),
       submitSucc: doc('submitSucc', 'Form 事件', '提交成功。'),
-      submitFail: doc('submitFail', 'Form 事件', '提交失败。'),
+      submitFail: doc('submitFail', 'Form 事件', '远程提交失败时触发；含原 error，并增量提供 result/responseData/responseStatus/responseMsg/errorInfo 供表达式按业务码分支。'),
       validateSucc: doc('validateSucc', 'Form 事件', '校验通过。'),
       validateFail: doc('validateFail', 'Form 事件', '校验失败。'),
     },

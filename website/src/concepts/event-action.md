@@ -3287,6 +3287,80 @@ scoped.doAction({ actionType: 'toast', msg: '外部触发' })
 | notifyOnError | boolean | true | 无 `onError` 时是否统一弹出一次错误提示；设 false 完全静默 |
 | onError | Array | - | 失败时执行的自定义动作数组，可通过 `errorInfo` 读取失败详情 |
 
+## 调用宿主命名处理函数（invoke）
+
+需要在动作链中间做一步宿主提供的计算（如加密、格式转换、生成业务参数）时，用 `actionType: 'invoke'` 调用**预先在代码中注册的命名函数**，Schema 里只写函数名字符串，不会把字符串编译成代码执行（不需要 `env.trusted`）。
+
+先在宿主代码中注册函数（二选一，可同时用；`env.actionHandlers` 实例级优先）：
+
+```ts
+import { registerActionHandler, unregisterActionHandler } from '@maxid-open/vamis-core'
+
+// 方式一：全局注册表（跨实例共享）
+registerActionHandler('formatLabel', (input) => {
+  return `${input.prefix ?? ''}-${input.text}`
+})
+// 不需要时注销：unregisterActionHandler('formatLabel')
+
+// 方式二：实例级注册（推荐多实例隔离场景，支持普通对象或 Map）
+const env = {
+  actionHandlers: {
+    formatLabel: (input, ctx) => `${input.prefix ?? ''}-${input.text}`,
+  },
+}
+```
+
+然后在 Schema 中调用并声明 `outputVar` 接收结果：
+
+```schema
+{
+  "type": "page",
+  "body": {
+    "type": "button",
+    "label": "调用宿主函数",
+    "data": {
+      "text": "demo"
+    },
+    "onEvent": {
+      "click": {
+        "actions": [
+          {
+            "actionType": "invoke",
+            "handler": "formatLabel",
+            "input": {
+              "prefix": "P",
+              "text": "${text}"
+            },
+            "outputVar": "computed"
+          },
+          {
+            "actionType": "toast",
+            "msg": "计算结果：${computed.value}"
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+**规则说明**
+
+- `handler` 支持模板插值（如 `"ns.${fnName}"`），解析后必须是普通字符串且仅作为查表键。查找顺序：先查当前实例 `env.actionHandlers`（支持 `Record` 或 `Map`），再查全局 `registerActionHandler` 注册表。
+- `input` 默认 `{}`，经数据映射后传给处理函数；处理函数第二参 `{ env, data, signal? }` 中 `data` 为剔除 `__` 开头内部字段的公开数据域副本。
+- `outputVar` 中写入的结构固定为：
+  - 处理函数返回普通值（非带布尔 `ok` 字段的对象）：`{ ok: true, value: 返回值, msg: '' }`；
+  - 处理函数返回 `{ ok: true, data: 结果, msg?: '...' }` 信封：`value` 取 `value`（若有）否则取 `data`；
+  - 处理函数返回 `{ ok: false, msg: '原因', errorInfo?: {...} }`、抛出异常、或 `handler` 未注册/无效：写 `{ ok: false, value: undefined, msg, errorInfo }`（其中 `errorInfo.message` 必有值），该 `invoke` 动作内部结局记为 `failed`；未注册 `handler` 的提示只包含 `handler` 名称，不包含 `input` 内容。
+- 未声明 `outputVar` 时不会向 `event.data` 额外写入变量。
+- 放在 `sequence` 内时，失败自动接入 `sequence` 的 `stopOnError` / `onError` / `notifyOnError` 统一收口（不会在 `invoke` 层单独弹 toast）；不在 `sequence` 内时失败会停止后续同批动作（声明 `ignoreError: true` 除外）。
+
+| 属性名 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| handler | string | - | 已注册的处理函数名（支持模板字符串，仅作查表键） |
+| input | Object | {} | 传给处理函数的参数对象（经 `dataMapping` 解析） |
+| outputVar | string | - | 结果写入的事件数据变量名，值为上述 `{ ok, value, msg[, errorInfo] }` 信封 |
+
 # 动作间数据传递
 
 从事件触发开始，整个数据流包含事件本身产生的事件数据和动作产生的动作数据，事件源头产生的数据在 AMIS 事件动作机制底层已经自动加入渲染器数据域，可以通过`xxx`直接获取（`< 2.3.2 及以下版本 为 event.data.xxx`），而部分动作产生的数据如何流动需要交互设计者进行介入，对于数据流动可以通过数据映射，将上一个动作产生的数据作为动作参数写入下一个动作。

@@ -93,7 +93,7 @@ Form 是 Vamis 表单项的根数据域与提交/校验壳。它自身不画具�
 | `formItemValidateSucc` / `formItemValidateError` | 单项校验 | `__formName` / `__formValue` / `__errors` |
 | `validateSucc` / `validateError` | 整表本地校验 | 当前数据域 |
 | `submit` | 提交触发 | **Vamis 先校验/保存再发**；与 Amis 自定义提交语义不同 |
-| `submitSucc` / `submitFail` | 远程提交结果 | result / error |
+| `submitSucc` / `submitFail` | 远程提交结果 | `submitSucc`：`result`（响应 `data`）；`submitFail`：原 `error` 不变，另含 `result`/`responseData`（响应 `data` 副本，无 `data` 时 `{}`）、`responseStatus`（信封 `status`，无响应信封的网络异常为 `-1`）、`responseMsg`（响应 `msg` 或错误消息）、`errorInfo`（标准 `ActionErrorInfo`） |
 | `asyncApiFinished` | 提交后 `asyncApi` 轮询结束 | payload 是 `until()` 结束后的 store；合并后已 finished 则跳过 |
 
 ### 3.4 动作
@@ -143,7 +143,7 @@ props.data + schema.data + initFormStoreData
 
 - `validate()`：先清 `store.errors`，遍历可见且有 `name` 的表单项，`validateValue` → `store.errors[name]`；`rules` 表达式失败按 `name` / `__form` 回填；同步 pending（Combo unique / 行校验）一并跑，thenable 跳过；派发 `formItemValidate*` 和 `validateSucc/Error`。返回同步 boolean（Combo 单测 / `action.required` / Wizard）。
 - `validateAsync()`：同一套内置规则后 **await 全部 pending**（FormItem `validate`、Form `onValidate`、InputFile、Combo unique）。`true` / `false` / `undefined` 不是错误，只有字符串 / 非空数组才写 `store.errors`。
-- `submit()`：`trimValues` → `validateAsync()` → 逐项 `validateApi` → `target` / `api`；远程成功 `mergeApiData` + Scope merge，派发 `submit` / `submitSucc`；失败回填字段错误并派发 `submitFail`。`validate` 动作同样走 `validateAsync`，不要再另跑一遍 pending。
+- `submit()`：`trimValues` → `validateAsync()` → 逐项 `validateApi` → `target` / `api`；远程成功 `mergeApiData` + Scope merge，派发 `submit` / `submitSucc`；远程失败/异常回填字段错误并派发 `submitFail`（返回 `false`）。`submitFail` 在原 `error` 基础上增量携带 `result`/`responseData`/`responseStatus`/`responseMsg`/`errorInfo`（纯传输异常无响应信封时 `responseStatus` 为 `-1`），可在 `submitFail.actions` 中直接用 `expression: 'errorInfo.businessCode === ...'` 或 `sequence`/`invoke` 按业务失败码分流；本地校验失败仍不发 `submitFail`，`submit()` 的 `Promise<boolean>`、`redirect` 与关窗规则不变。`validate` 动作同样走 `validateAsync`，不要再另跑一遍 pending。
 - 成功提示遵循 Amis `FormStore.saveRemote`：优先非空接口 `msg`，其次显式 `messages.saveSuccess`，最后 `defaultMsg`；三者都为空时不生成“保存成功”。feedback 的 `visibleOn` 只控制二级反馈弹框，不能替代 Form 的消息判定。
 - `debug` 对齐 Amis `renderBody`：在 Form body 顶部渲染 `type: json`，传入当前公开数据、`ellipsisThreshold: 120` 和 `debugConfig`。使用轻量递归 `JsonNode`，不加载 Monaco；语法 token、键引号、类型徽标和折叠由普通 Json 渲染器负责。debug 内文字使用 14px / 21px 等宽排版，根对象展开显示 `{ N items` 与闭合括号，收起显示 `{ ... } N items`，折叠钮对齐 `rjv-default` 的方形 `+/-`，内层 JSON 不再叠加边框或 12px scroll padding。
 

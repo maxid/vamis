@@ -291,6 +291,10 @@ export interface RendererEnv {
    * Link 点击发 `{ eventType: 'url', eventData: { url, blank, label } }`，第二参是组件 props。
    */
   tracker?: (eventTrack: EventTrack, props?: PlainObject) => void
+  /** 实例级命名动作处理函数（invoke 动作优先于全局 registerActionHandler 查表，支持 Record 或 Map，不编译字符串）。 */
+  actionHandlers?:
+    | Record<string, import('./actions/invoke').ActionHandlerFn>
+    | Map<string, import('./actions/invoke').ActionHandlerFn>
   /** 当前 VamisRoot 的广播总线；多实例之间不共享。 */
   bus?: VamisEventBus
   /** 允许 schema 里的 requestAdaptor / adaptor 字符串函数体。Playground 文档预览默认开。 */

@@ -1148,7 +1148,7 @@ body:
 | validateError | `event.data` 当前表单数据 | 表单校验失败时触发 |
 | submit | `event.data` 当前表单数据 | 点击提交或触发表单提交动作时触发。**差异**：Vamis 先校验并保存，再发事件（Amis 配了 submit 事件会改成自定义提交，不再走默认 api） |
 | submitSucc | `event.data.result` api 远程请求成功后返回的结果 | 提交成功时触发 |
-| submitFail | `event.data.error` api 远程请求失败后返回的错误 | 提交失败时触发 |
+| submitFail | `event.data.error` 原始错误对象<br />`event.data.result` / `event.data.responseData` 失败响应 `data` 副本（无 `data` 时为 `{}`）<br />`event.data.responseStatus` 响应状态码（无响应信封的网络异常为 `-1`）<br />`event.data.responseMsg` 响应错误消息<br />`event.data.errorInfo` 标准错误上下文（`message`/`status`/`httpStatus`/`businessCode`/`errorCategory`/`data`） | 远程提交失败时触发 |
 | initApiFinished | `[name]` 当前数据域字段<br />`event.data.__trigger`：`init` \| `reload`（数据链上，json 过滤器看不到） | initApi 请求完成后触发（初始化与后续刷新都会） |
 | asyncApiFinished | `[name]` 当前数据域字段 | 提交后 `asyncApi` 轮询结束 |
 
@@ -1386,6 +1386,13 @@ body:
 ```
 
 ### submitFail
+
+远程提交接口返回业务失败或发生网络异常时触发（本地表单校验不通过不会触发 `submitFail`）。`event.data` 在保留原有 `error` 对象的基础上，额外提供可直接用于 `expression` 或动作参数映射的字段：
+
+- `result` / `responseData`：失败响应中 `data` 的副本（响应没有 `data` 时都是 `{}`）；
+- `responseStatus`：响应信封中的状态码（纯网络异常无响应信封时为 `-1`）；
+- `responseMsg`：响应错误消息字符串（响应无 `msg` 时为错误消息）；
+- `errorInfo`：结构化错误对象，可用 `errorInfo.businessCode`（有显式业务码时取业务码，否则回退数值 `status`）、`errorInfo.status`、`errorInfo.errorCategory`、`errorInfo.data` 做精确失败分支。
 
 ```schema: scope="body"
 - type: form

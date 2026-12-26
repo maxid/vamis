@@ -1,5 +1,7 @@
 import type { ActionSchema, PlainObject, RendererEnv, SchemaObject } from '../types'
 import { notifyActionMessage, requestApi, resolveActionMessage, type ApiResult } from '../utils/api'
+import { apiResultErrorInfo, exceptionErrorInfo, type ActionErrorInfo } from './error-info'
+import { resolveActionHandler, type InvokeActionOutput } from './invoke'
 import { evalExpression, filterTpl, isVisible, resolveValue } from '../formula'
 import { makeTranslator } from '../locale'
 import { tableConditionMatch } from '../utils/table'
@@ -45,16 +47,6 @@ export interface ActionRowNav {
 }
 
 export type ActionOutcome = 'ok' | 'skipped' | 'failed'
-
-/** 标准失败上下文（不含请求原文与凭据），供 sequence / 分支表达式读取。 */
-export interface ActionErrorInfo {
-  message: string
-  status?: number
-  httpStatus?: number
-  businessCode?: string | number
-  errorCategory?: string
-  data?: unknown
-}
 
 export interface ActionOutcomeResult {
   /** 三态结局是否为 ok（等价于 outcome === 'ok'）。 */
@@ -578,71 +570,6 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
   return frame.outcome === 'failed' && type !== 'sequence' ? false : true
 }
 
-function pickFiniteNumber(obj: PlainObject, key: string): number | undefined {
-  const value = obj[key]
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
-}
-
-function pickNonEmptyString(obj: PlainObject, key: string): string | undefined {
-  const value = obj[key]
-  return typeof value === 'string' && value ? value : undefined
-}
-
-function pickCode(obj: PlainObject, key: string): string | number | undefined {
-  const value = obj[key]
-  if (typeof value === 'string') return value
-  return pickFiniteNumber(obj, key)
-}
-
-function copyErrorData(value: unknown): unknown {
-  if (value === undefined) return undefined
-  if (Array.isArray(value)) return value.slice()
-  if (value && typeof value === 'object') return { ...(value as PlainObject) }
-  return value
-}
-
-/** 从 requestApi 失败结果提取标准 errorInfo：只读响应信封，不附带任何请求原文。 */
-function apiResultErrorInfo(result: ApiResult, message: string): ActionErrorInfo {
-  const payloadObj = asRecord(result.payload)
-  const dataObj = asRecord(result.data)
-  const info: ActionErrorInfo = { message }
-  const status = pickFiniteNumber(payloadObj, 'status')
-  const httpStatus = pickFiniteNumber(dataObj, 'httpStatus') ?? pickFiniteNumber(payloadObj, 'httpStatus')
-  const businessCode =
-    pickCode(dataObj, 'businessCode') ?? pickCode(payloadObj, 'businessCode') ?? status
-  const errorCategory = pickNonEmptyString(dataObj, 'errorCategory') ?? pickNonEmptyString(payloadObj, 'errorCategory')
-  if (status !== undefined) info.status = status
-  if (httpStatus !== undefined) info.httpStatus = httpStatus
-  if (businessCode !== undefined) info.businessCode = businessCode
-  if (errorCategory !== undefined) info.errorCategory = errorCategory
-  const copied = copyErrorData(result.data)
-  if (copied !== undefined) info.data = copied
-  return info
-}
-
-function exceptionErrorInfo(error: unknown, fallbackMessage: string): ActionErrorInfo {
-  const errObj = error && typeof error === 'object' ? (error as PlainObject) : {}
-  const rawMessage =
-    error instanceof Error && error.message
-      ? error.message
-      : typeof error === 'string' && error
-        ? error
-        : ''
-  const info: ActionErrorInfo = { message: rawMessage || fallbackMessage }
-  const status = pickFiniteNumber(errObj, 'status')
-  const httpStatus = pickFiniteNumber(errObj, 'httpStatus')
-  const businessCode = pickCode(errObj, 'businessCode')
-  const errorCategory = pickNonEmptyString(errObj, 'errorCategory')
-  if (status !== undefined) info.status = status
-  if (httpStatus !== undefined) info.httpStatus = httpStatus
-  if (businessCode !== undefined) info.businessCode = businessCode
-  if (errorCategory !== undefined) info.errorCategory = errorCategory
-  if (Object.prototype.hasOwnProperty.call(errObj, 'data')) {
-    const copied = copyErrorData(errObj.data)
-    if (copied !== undefined) info.data = copied
-  }
-  return info
-}
 
 /** Amis CmptAction：`componentId` 跨域按 id 找（form 外也能点到 form 内）；name/target 只沿父链。 */
 function findTargetComponent(ctx: ActionContext, action: ActionSchema, name: string) {
@@ -1660,6 +1587,88 @@ function registerBuiltinActions() {
     const summary: PlainObject = { ok: outcome === 'ok', outcome }
     if (lastErrorInfo) summary.errorInfo = lastErrorInfo
     return summary
+  })
+  registerAction('invoke', async (action, ctx) => {
+    const baseData = actionBaseData(action, ctx)
+    const rawHandler = action.handler
+    const handlerName = typeof rawHandler === 'string' ? filterTpl(rawHandler, baseData).trim() : ''
+
+    const writeOut = (output: InvokeActionOutput) => {
+      if (typeof action.outputVar === 'string' && action.outputVar.trim()) {
+        writeActionOutput(ctx, action, output, action.outputVar)
+      }
+      return output
+    }
+    const fail = (msg: string, errorInfo?: ActionErrorInfo) => {
+      const info = errorInfo || { message: msg }
+      if (ctx._execFrame) {
+        ctx._execFrame.outcome = 'failed'
+        ctx._execFrame.errorInfo = info
+      }
+      if (!ctx._sequence && !action.ignoreError) {
+        ctx.event?.preventDefault()
+        ctx.event?.stopPropagation()
+      }
+      return writeOut({ ok: false, value: undefined, msg, errorInfo: info })
+    }
+
+    if (!handlerName) {
+      const tpl = translateCoreRuntimeKey(ctx.env, 'Action.invokeNotFound')
+      const msg = (tpl && tpl !== 'Action.invokeNotFound' ? tpl : 'Action handler not registered: {name}').replace(
+        '{name}',
+        String(rawHandler ?? ''),
+      )
+      return fail(msg)
+    }
+    const fn = resolveActionHandler(ctx.env, handlerName)
+    if (!fn) {
+      const tpl = translateCoreRuntimeKey(ctx.env, 'Action.invokeNotFound')
+      const msg = (tpl && tpl !== 'Action.invokeNotFound' ? tpl : 'Action handler not registered: {name}').replace(
+        '{name}',
+        handlerName,
+      )
+      return fail(msg)
+    }
+
+    const mappedInput = dataMapping(action.input == null ? {} : action.input, baseData)
+    const inputObj = asRecord(mappedInput)
+    const signal = (ctx as ActionContext & { signal?: AbortSignal }).signal
+
+    try {
+      const raw = await fn(inputObj, {
+        env: ctx.env,
+        data: publicScopeData(ctx.data),
+        ...(signal ? { signal } : {}),
+      })
+      // 带布尔 ok 字段的对象按标准信封解释成败；其余普通返回值原样作为成功 value。
+      if (raw && typeof raw === 'object' && !Array.isArray(raw) && typeof (raw as PlainObject).ok === 'boolean') {
+        const envelope = raw as PlainObject
+        if (envelope.ok === true) {
+          const value = envelope.value !== undefined ? envelope.value : envelope.data
+          const msg = typeof envelope.msg === 'string' ? envelope.msg : ''
+          return writeOut({ ok: true, value, msg })
+        }
+        const msg =
+          typeof envelope.msg === 'string' && envelope.msg
+            ? envelope.msg
+            : translateCoreRuntimeKey(ctx.env, 'Action.requestFailed')
+        const rawInfo =
+          envelope.errorInfo && typeof envelope.errorInfo === 'object' && !Array.isArray(envelope.errorInfo)
+            ? (envelope.errorInfo as ActionErrorInfo)
+            : undefined
+        const info: ActionErrorInfo = rawInfo
+          ? { ...rawInfo, message: rawInfo.message || msg }
+          : {
+              message: msg,
+              ...(typeof envelope.status === 'number' ? { status: envelope.status } : {}),
+            }
+        return fail(msg, info)
+      }
+      return writeOut({ ok: true, value: raw, msg: '' })
+    } catch (error) {
+      const info = exceptionErrorInfo(error, translateCoreRuntimeKey(ctx.env, 'Action.requestFailed'))
+      return fail(info.message, info)
+    }
   })
   registerAction('parallel', async (action, ctx) => {
     // parallel 保持既有并发语义：直接子项不继承外层 sequence 的失败通知抑制，

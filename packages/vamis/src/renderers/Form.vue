@@ -4,6 +4,7 @@ import {
   SchemaRenderer,
   LazyComponent,
   apiMessage,
+  apiResultErrorInfo,
   applyServerErrors,
   asArray,
   autoFillMapping,
@@ -13,6 +14,7 @@ import {
   createStoreId,
   createVamisEvent,
   eventEvalData,
+  exceptionErrorInfo,
   evalExpression,
   filterTpl,
   formAsyncFinished,
@@ -59,6 +61,7 @@ import {
   validateValue,
   compileFormOnValidate,
   runFormOnValidate,
+  type ApiResult,
   type ChangeReason,
   type CustomStyleClassName,
   type SchemaCollection,
@@ -831,6 +834,44 @@ async function submit(closeDialog = true): Promise<boolean> {
   }
 }
 
+function copyFailResultData(value: unknown): unknown {
+  if (value == null) return {}
+  if (Array.isArray(value)) return value.slice()
+  if (typeof value === 'object') return { ...(value as Record<string, unknown>) }
+  return value
+}
+
+/** submitFail 增量失败上下文：保留原 error，补齐 result/responseData/responseStatus/responseMsg/errorInfo。 */
+function buildSubmitFailExtra(
+  error: unknown,
+  message: string,
+  failedResult?: ApiResult,
+): Record<string, unknown> {
+  if (failedResult && !failedResult.skipped) {
+    const data = failedResult.data ?? failedResult.payload?.data
+    const responseMsg =
+      typeof failedResult.payload?.msg === 'string' && failedResult.payload.msg
+        ? failedResult.payload.msg
+        : message
+    return {
+      error,
+      result: copyFailResultData(data),
+      responseData: copyFailResultData(data),
+      responseStatus: typeof failedResult.payload?.status === 'number' ? failedResult.payload.status : -1,
+      responseMsg,
+      errorInfo: apiResultErrorInfo(failedResult, responseMsg),
+    }
+  }
+  return {
+    error,
+    result: {},
+    responseData: {},
+    responseStatus: -1,
+    responseMsg: message,
+    errorInfo: exceptionErrorInfo(error, message),
+  }
+}
+
 async function runSubmit(closeDialog = true): Promise<boolean> {
   flushPendingFields()
   setDialogStatus({ loading: true, error: '' })
@@ -872,6 +913,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
     return true
   }
   store.saving = true
+  let failedResult: ApiResult | undefined
   try {
     if (isEffectiveApi(props.schema.asyncApi, { ...props.data, ...store.data })) {
       store.data[formFinishedField(props.schema, 'submit')] = false
@@ -885,6 +927,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
       return false
     }
     if (!result.ok) {
+      failedResult = result
       applyServerErrors(result.payload.errors, store.errors)
       throw new Error(apiMessage(api, result.payload, 'failed'))
     }
@@ -917,7 +960,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
   } catch (error) {
     const message = error instanceof Error ? error.message : env.translate('Form.saveFailed')
     setDialogStatus({ loading: false, error: messageOf('saveFailed', message) })
-    void emitFormEvent('submitFail', { error })
+    void emitFormEvent('submitFail', buildSubmitFailExtra(error, message, failedResult))
     env.notify('error', messageOf('saveFailed', message))
     return false
   } finally {
