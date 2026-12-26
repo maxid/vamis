@@ -1,7 +1,7 @@
 # Vamis Pro 执行计划与验收清单
 
 - 日期：2026-12-26
-- 状态：**进行中（S1、S2、S3、S4 已完成；下一刀 §8 Pro-01 收口）**
+- 状态：**Pro-01 已完成（Pro-01a、S1/S2/S3/S4 与 §8 出口收口全部完成；自动推进到此停止，Pro-02～04 须用户另行确认）**
 - 定位：**执行进度与逐项 checklist 真源**。长期规范与架构契约看[企业后台应用规范](../specs/2026-12-26-vamis-pro-design.md)与 `docs/design/` 下组件/类型文档；「执行到哪一刀、哪些验收项已勾、测试与证据是什么」以本文为准。设计文档中的勾选只表示对应契约能力点已落地，不在设计文档里堆叠执行流水账。
 - 范围：当前覆盖 **Pro-01a ～ Pro-01c（Pro-01 全阶段）**；§9 的 Pro-02～Pro-04 仅列路线与前置门槛，**不在当前自动推进范围内，须用户另行确认后才可启动**。
 - 关联真源：[Pro 规范](../specs/2026-12-26-vamis-pro-design.md)、[AI 前端生成规范](../specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](../specs/2026-12-25-vamis-component-contract-single-source.md)、[App 设计](../../design/component/functional/app.md)、[API 类型设计](../../design/types/api.md)、[CRUD 设计](../../design/component/display/crud.md)。
@@ -37,7 +37,7 @@
 | S2 | `ACL-01` 缓存身份分区与失效（`cache-scope` + `requestApi` + App 重置） | **已完成** | S1 同阶段顺序（非技术强依赖，按串行完成） | `feat(pro): 落地 ACL-01 缓存身份分区与失效隔离`（`e024bde7`） | `cache-isolation.test.ts`（7 项）、`acl-01-cache-ui.test.ts`（4 项）；`app.md` `ACL-01`、`api.md` 缓存项已勾 |
 | S3 | 隔离数据与只读订单中心参考应用（`01b` 外壳体验与证据收口） | **已完成** | Pro-01a（已满足） | `feat(pro): 落地 Pro-01b 隔离数据订单中心参考应用与外壳` | `packages/vamis-pro/test-fixtures/order-center-export.zh-CN.json`、`order-center-requests.snapshot.json`、`pro-order-center-ui.test.ts`、`order-center.test.ts`；Chromium 19/19 通过（截图在 `/tmp`，未入库） |
 | S4 | 编辑与审核写操作（`01c`，`Order.approve` 与 `WRITE-01`） | **已完成** | S1、S2、S3 全部完成 | `feat(pro): 落地 Pro-01c Order.approve 写审核与 WRITE-01` | `order-write.test.ts`（8 项）、`pro-order-center-write-ui.test.ts`（18 项双入口）；Chromium 20/20；`crud.md` WRITE-01 与 `api.md` 第 4 条已勾 |
-| Pro-01 出口 | Pro-01 参考应用阶段总收口 | **未完成（下一刀）** | S4 已完成 | 待提交 | §8 Pro-01 收口 Checklist |
+| Pro-01 出口 | Pro-01 参考应用阶段总收口 | **已完成** | S4 已完成 | `test(pro): 收口 Pro-01 脱离生成包纯运行端重挂验收` | `pro-order-center-runtime-only.test.ts`（5 项：仅 `VamisRoot` / 仅 `vamis.embed` 零 Pro 包依赖）；Chromium 10/10（构建图 0 模块来自 Pro 包） |
 | Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
 
 ---
@@ -188,9 +188,14 @@
 
 ## 8. Pro-01 阶段收口 Checklist（全部满足后停止自动推进）
 
-- [ ] §2 总览中 Pro-01a、S1、S2、S3、S4 状态均为「已完成」且 §3～§7 对应切片必勾项全勾。
-- [ ] 移除模型服务配置与生成期包 `@maxid-open/vamis-pro` 后，将序列化订单中心 JSON 在仅 `VamisRoot` 与仅 `vamis.embed` 环境重跑核心只读+审核流程通过（Pro §7 Pro-04 中「脱离生成端运行」前置子集；公开 npm 安装验收仍归 Pro-04）。
-- [ ] 最终门禁全过并线性提交到本地 `dev`；进度日志 `/tmp/vamis-pro-auto-progress.md` 最后一行写 `STOPPED: Pro-01 全部完成`；常驻开发任务通过 `CronList` 精确匹配 `[AUTO-VAMIS-PRO-DEV]` 删除（不误删监听与一次性标记），监听任务随后汇报并最终关闭自身。
+- [x] §2 总览中 Pro-01a、S1、S2、S3、S4 状态均为「已完成」且 §3～§7 对应切片必勾项全勾。
+- [x] 移除模型服务配置与生成期包 `@maxid-open/vamis-pro` 后，将序列化订单中心 JSON 在仅 `VamisRoot` 与仅 `vamis.embed` 环境重跑核心只读+审核流程通过（Pro §7 Pro-04 中「脱离生成端运行」前置子集；公开 npm 安装验收仍归 Pro-04）。
+- [x] 最终门禁全过并线性提交到本地 `dev`；进度日志 `/tmp/vamis-pro-auto-progress.md` 最后一行写 `STOPPED: Pro-01 全部完成`；常驻开发任务通过 `CronList` 精确匹配 `[AUTO-VAMIS-PRO-DEV]` 删除（不误删监听与一次性标记），监听任务随后汇报并最终关闭自身。
+
+> **Pro-01 出口实测证据（2026-12-26，提交主题 `test(pro): 收口 Pro-01 脱离生成包纯运行端重挂验收`）**：
+> - 纯运行端自动化：新增 [`pro-order-center-runtime-only.test.ts`](../../../packages/vamis-sdk/__tests__/pro-order-center-runtime-only.test.ts)（5 项全过）——仅静态导入落盘 JSON 夹具 `order-center-export.zh-CN.json` 与 `order-center-write-export.zh-CN.json`（经 `JSON.stringify`/`JSON.parse` 纯序列化往返）与宿主自建纯内存订单 fetcher（`createProtocolFetcher`），测试源码自检不含生成包依赖或生成函数标识；在仅 `VamisRoot` 与仅 `vamis.embed` 下分别跑通只读流程（工作台→筛选分页→第 2 行详情抽屉→关闭恢复筛选与页码、两入口请求序列完全一致、0 写按钮 0 POST）与审核写流程（有权限行主键审核成功+白名单 body、viewer 无权限投影 0 按钮、伪造投影被宿主后端 403 拒绝且不改数据）。
+> - 真实 Chromium 零生成包构建验证（`/tmp/pro-s8-runtime-only-verify.mjs` 生产构建）：Vite `resolveId` 插件显式禁止任何含 `vamis-pro` 的模块解析，静态 JSON 文本在 Node 侧读入嵌入；构建图 **5488** 个模块中来自 Pro 包的模块 **0** 个、产物 `entry.js` 不含生成器/Mock 代码；浏览器 **10/10 通过**（外部网络 **0**、`pageerror`/`console.error` **0**，SDK 与 Vue 只读请求序列相等、双入口审核写成功、viewer 403 保留输入、375px 无横向溢出），报告 `/tmp/pro-s8-runtime-only-report.json`，5 张截图在 `/tmp`（如 `pro-s8-sdk-readonly-drawer-v004-p2.png`、`pro-s8-sdk-write-approved.png` 等）。
+> - 最终门禁：core **1414/1414** + pro **22/22** + sdk 本刀口径 **1100/1100** = **2536/2536**（工作区含并行 agent 未跟踪 WIP 测试实测 sdk **1102/1102**、合计 **2538/2538** 全过）；`typecheck` 开场基线 **0**、收工 **0**；`gen-renderer-defs --check` 与 `version:check` 通过。Amis 双站像素对照沿用 §6 未核说明，不冒充通过。
 
 ---
 
@@ -226,3 +231,4 @@
 | 2026-12-26 | S2 `ACL-01` | 已完成（`e024bde7`） | core 1414 + pro 6 + sdk 1067 = 2487/2487；本刀文件 TS 0（外部并行 WIP `component-contract.ts` 2 个 TS7006 未计入） | 见 `cache-isolation.test.ts`、`acl-01-cache-ui.test.ts`；`app.md`/`api.md` 对应项已勾 |
 | 2026-12-26 | S3 订单中心参考应用与外壳 | 已完成 | core 1414 + pro 14 + sdk 1077 = 2505/2505，`typecheck` 0（基线 2 外部 WIP 错归零），Chromium 19/19 | 见 §6 与 `order-center.test.ts`、`pro-order-center-ui.test.ts`、两个入库 JSON 夹具 |
 | 2026-12-26 | S4 `Order.approve` 写审核与 `WRITE-01` | 已完成 | core 1414 + pro 22 + sdk 1095 = 2531/2531（工作区含并行未跟踪 WIP 测试实测 2533/2533 全过）；本刀文件 TS 0（外部并行未跟踪 editor WIP 测试 TS 错不在本刀集合），Chromium 20/20 | 见 §7 与 `order-write.test.ts`、`pro-order-center-write-ui.test.ts`；`crud.md` `WRITE-01` 与 `api.md` 第 4 条已勾 |
+| 2026-12-26 | Pro-01 阶段出口收口（§8） | 已完成 | core 1414 + pro 22 + sdk 1100 = 2536/2536（工作区含并行未跟踪测试实测 sdk 1102、合计 2538 全过），`typecheck` 0→0，纯运行端 Chromium 10/10（构建图 Pro 模块 0） | 见 §8 与 `pro-order-center-runtime-only.test.ts`（零生成包/模型依赖双入口重跑只读+审核） |

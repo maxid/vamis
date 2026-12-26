@@ -1,7 +1,7 @@
 # Vamis Pro 企业后台应用设计规范
 
 - 日期：2026-12-26
-- 状态：**Pro-00 骨架、Pro-01a 导航底座、Pro-01b（`API-01`、`ACL-01`、隔离数据订单中心参考应用）与 01c 审核写操作（`Order.approve` / `WRITE-01`）已实现；Pro-01 最后一步脱离生成包的独立重挂收口见执行计划 §8**。Pro 生成模块只提供生成期纯函数与普通 Schema 模板（含订单中心参考模板与纯内存 Mock 网关）；未发布 npm 包。
+- 状态：**Pro-01 已完成（Pro-00 骨架、Pro-01a 导航底座、Pro-01b `API-01`/`ACL-01`/订单中心参考应用、01c `Order.approve`/`WRITE-01` 审核写与脱离生成包的独立重挂验收均已通过）**。Pro 生成模块只提供生成期纯函数与普通 Schema 模板（运行端仅依赖 `VamisRoot` 或 `vamis.embed`，不依赖生成包与模型服务）；未发布 npm 包，Pro-02～04 需另行确认立项。
 - 适用范围：后台应用的布局、业务模式、模板、生成与交接。面向宿主开发者、可视化编辑器和 AI 三种使用方式。
 - 依据：[AI 驱动的应用前端生成与协同编辑 §4–5](2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[App](../../design/component/functional/app.md)、[样式规范](2026-11-15-vamis-style-standard.md)。
 - 实现：[私有工作区模块](../../../packages/vamis-pro/README.md)。
@@ -170,7 +170,7 @@ detail: { presentation: drawer, source: currentRow }
 > 执行进度与逐项验收 checklist 真源：[Vamis Pro 执行计划与验收清单](../plans/2026-12-26-vamis-pro-execution-plan.md)。本节定义各阶段目标与口径；具体执行到哪一刀、checklist 勾选与证据在计划文档中维护。
 
 1. **Pro-00 骨架（已实现）**：私有模块通过类型和包边界检查；订单模板可序列化，SDK 还原后能按订单号查询、打开第二行详情且不额外请求。设备列表复用同一模式。没有新增 renderer、站点入口或正式发布物。证据：[编译测试](../../../packages/vamis-pro/__tests__/pro.test.ts)、[SDK 订单测试](../../../packages/vamis-sdk/__tests__/pro-order-ui.test.ts)。
-2. **Pro-01 参考应用**：先验证导航和请求边界，再交付可启动的订单中心、隔离数据与审核写操作。按 §7.1 分步验收（`01a`、`01b`、`01c` 审核写均已实现）；阶段出口最后一步（脱离生成包独立重挂只读+审核）以[执行计划](../plans/2026-12-26-vamis-pro-execution-plan.md) §8 为准。
+2. **Pro-01 参考应用（已完成）**：先验证导航和请求边界，再交付可启动的订单中心、隔离数据与审核写操作。§7.1 `01a`、`01b`、`01c` 审核写与阶段出口（脱离 `@maxid-open/vamis-pro` 与模型服务配置，仅 `VamisRoot` 与仅 `vamis.embed` 重挂序列化 JSON 跑通只读+审核）均已实现并通过验收，证据与清单见[执行计划](../plans/2026-12-26-vamis-pro-execution-plan.md) §8 与[纯运行端验收测试](../../../packages/vamis-sdk/__tests__/pro-order-center-runtime-only.test.ts)；公开 npm 安装验收仍归 Pro-04。
 3. **Pro-02 模式复用**：第二个业务接入，验证新增资源不改模式内部；补资源契约、业务词包、版本和写操作测试，对齐 AI-02。
 4. **Pro-03 多页与编辑**：应用清单、跨页校验、权限投影、Editor 保真、升级冲突和撤销，对齐 AI-03/04。用 A/B 组件版本夹具验证新增能力可发现、旧页面仍可运行。
 5. **Pro-04 AI 与发布评估**：同一业务需求分别从模板、Editor 与 AI 进入，输出可检查、可交接；移除模型服务和 Pro 后仍可独立运行。只有复用边界稳定、消费者构建和版本兼容验证通过，才评估公开发布。
