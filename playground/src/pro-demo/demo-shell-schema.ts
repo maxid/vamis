@@ -184,7 +184,7 @@ function buildDemoLoginPageSchema(): SchemaObject {
     brandNode.body.unshift(
       { type: 'image', src: PRO_DEMO_LOGO_URI, width: 48, height: 48, className: 'mb-4 block rounded-lg' },
       { type: 'image', src: HERO_ILLUSTRATION_URI, className: 'my-6 block w-full rounded-xl' },
-      { type: 'tpl', tpl: '<ul class="space-y-2 text-sm text-foreground"><li>• 多页 App 外壳与宿主路由深链同步</li><li>• 角色菜单与权限投影、订单审核写闭环</li><li>• 运行端纯 JSON 挂载，无生成包依赖</li></ul>' },
+      { type: 'tpl', tpl: '<ul class="list-disc space-y-2 pl-5 text-sm text-foreground"><li>多页 App 外壳与宿主路由深链同步</li><li>角色菜单与权限投影、订单审核写闭环</li><li>运行端纯 JSON 挂载，无生成包依赖</li></ul>' },
     )
   }
   return shell

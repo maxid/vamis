@@ -211,6 +211,7 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     const { host } = await mountLandingAt('/pro')
     const landing = host.querySelector('[data-pro-landing]')!
     expect(landing.className).toMatch(/grid-cols-1|w-full|flex/)
+    expect(landing.className).toContain('overflow-y-auto')
     expect(landing.innerHTML).not.toMatch(/bg-white|bg-black|text-black|text-white|bg-gray-|text-gray-/)
     // 有响应式网格类
     expect(landing.querySelector('[class*="grid-cols-1"]')).toBeTruthy()

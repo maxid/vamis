@@ -167,7 +167,8 @@ describe('@maxid-open/vamis-crypto SM4 对称加密（CBC/ECB、PKCS7、key/IV �
     expect(() => sm4Decrypt('zzzz', gmKeyHex, { iv: ivHex })).toThrow()
 
     const ct = sm4Encrypt('需要正确密钥才能解开的数据', gmKeyHex, { iv: ivHex })
-    expect(() => sm4Decrypt(ct, generateSm4Key(), { iv: ivHex })).toThrow()
+    // 使用固定错误密钥（末分组解出确定非法填充）：避免随机错密钥约 1/256 概率末字节恰为合法 PKCS7 导致偶发假阴性
+    expect(() => sm4Decrypt(ct, '00000000000000000000000000000000', { iv: ivHex })).toThrow()
   })
 })
 

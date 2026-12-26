@@ -64,6 +64,8 @@ const appSchema = createAdminApp('订单示例', [
 
 ## 3. 源码与示例目录边界（已落地）
 
+当前文档站 Pro 交付状态：`/pro` 宣传页与 `/pro/demo` 全站示例（含独立外观无壳登录页、角色与故障注入控制条、业务页与双通道 Mock）均已落地，并通过开发环境中间件与生产静态 `installMockFetch` 两种模式下的真实 Chromium 全旅程验收（外部网络请求 0、console.error 0）。
+
 - `packages/vamis-pro/src/` 只保留通用编译器与预置模板：`layouts/admin.ts`、`patterns/resource-management.ts`、`presets/*.ts`、`capabilities.ts`、`error.ts`，包根不导出 Mock 或具体订单业务模板。
 - 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据移到 `playground/src/mock/pro/`。目前[全站示例](/pro/demo)已挂载 `App` 外壳并通过 `env.location`/`watchRouteChange`/`updateLocation` 接入 `/pro/demo/...` 子路径深链（如 `/pro/demo/dashboard`、`/pro/demo/orders`、`/pro/demo/reports`、`/pro/demo/profile`、`/pro/demo/states`、`/pro/demo/403` 等，非 hash 模式、不污染全局 `#/`），刷新可直接恢复当前子页。内部已接入上述 `/api/pro-mock/` 接口的完整业务页：工作台（指标卡与趋势占位均标注演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、`Order.approve` 弹窗审核写）、管理报表（角色菜单显隐与权限投影访问控制，支持 URL 带 `?role=viewer` 或 `?role=admin` 预览不同角色视角）、个人中心（资料回填编辑与修改密码）、403/404/500 异常页与 `/states` 加载/合法空/请求失败三态演示；URL `?role=` 参数会经请求拦截器自动附加到全部 `/api/pro-mock/` 请求上。外壳已包含品牌 LOGO 与名称、折叠侧栏按钮、面包屑、分组图标菜单与右上角工具栏（公告弹窗 + 用户下拉菜单，含用户中心、系统配置、清理演示缓存、退出登录）。
 

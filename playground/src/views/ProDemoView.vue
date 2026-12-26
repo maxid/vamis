@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section data-pro-demo :data-pro-demo-path="subPath" class="w-full min-w-0">
+  <section data-pro-demo :data-pro-demo-path="subPath" class="w-full min-w-0 overflow-y-auto">
     <div
       v-if="session.token"
       class="mb-3 rounded-lg border bg-card px-3 py-2 text-card-foreground"

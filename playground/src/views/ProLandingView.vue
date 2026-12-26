@@ -75,7 +75,7 @@ const matrixCards = computed(() =>
 </script>
 
 <template>
-  <section data-pro-landing class="w-full min-w-0 space-y-8 text-foreground">
+  <section data-pro-landing class="w-full min-w-0 space-y-8 overflow-y-auto text-foreground">
     <!-- Hero -->
     <div class="rounded-xl border bg-card p-6 text-card-foreground sm:p-8" data-pro-hero>
       <div class="flex flex-wrap items-center justify-between gap-3">

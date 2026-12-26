@@ -188,8 +188,8 @@ export const PRO_CAPABILITY_MANIFEST: readonly ProCapabilityItem[] = Object.free
     "id": "docs-pro-landing-demo",
     "group": "delivery",
     "label": "文档站 PRO 宣传页与全站示例",
-    "status": "planned",
-    "note": "包含 /pro 宣传页、/pro/demo 全站示例与文档站双通道 Mock 分发，由文档站宿主工程提供"
+    "status": "supported",
+    "note": "文档站已交付 /pro 宣传页、/pro/demo 全站示例与 /api/pro-mock/ 双通道 Mock 分发，并通过 dev 与生产纯静态双模式 Chromium 全旅程验收"
   },
   {
     "id": "npm-public-publish",
