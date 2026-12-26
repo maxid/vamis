@@ -44,6 +44,14 @@ export interface ActionRowNav {
   baseData?: PlainObject
 }
 
+export type ActionOutcome = 'ok' | 'skipped' | 'failed'
+
+export interface ActionOutcomeResult {
+  ok: boolean
+  outcome: ActionOutcome
+  cancelled?: boolean
+}
+
 export interface ActionContext {
   env: RendererEnv
   data: PlainObject
@@ -60,6 +68,12 @@ export interface ActionContext {
   scope?: Scope
   event?: VamisEvent
   loopFlow?: LoopFlow
+  /** @internal 单次动作调用的局部执行帧（每次 runAction 新建并随 execCtx 浅拷贝传递，并发调用互不共享）。 */
+  _execFrame?: {
+    outcome: ActionOutcome
+    cancelled: boolean
+    outputWritten: boolean
+  }
 }
 
 async function withActionLoading<T>(
@@ -395,30 +409,53 @@ function resolveActionTargets(action: ActionSchema, data: PlainObject): ActionSc
 }
 
 export async function runAction(action: ActionSchema, ctx: ActionContext): Promise<boolean> {
-  const data = actionData(action, ctx)
+  return executeAction(action, ctx, { outcome: 'ok', cancelled: false, outputWritten: false })
+}
+
+/** 与 runAction 同一执行语义，额外返回单次调用的内部结局（区分条件跳过、用户取消与执行失败），并发调用帧互相隔离。 */
+export async function runActionWithOutcome(action: ActionSchema, ctx: ActionContext): Promise<ActionOutcomeResult> {
+  const frame = { outcome: 'ok' as ActionOutcome, cancelled: false, outputWritten: false }
+  const ok = await executeAction(action, ctx, frame)
+  return frame.cancelled ? { ok, outcome: frame.outcome, cancelled: true } : { ok, outcome: frame.outcome }
+}
+
+async function executeAction(action: ActionSchema, ctx: ActionContext, frame: NonNullable<ActionContext['_execFrame']>): Promise<boolean> {
+  const execCtx: ActionContext = { ...ctx, _execFrame: frame }
+  const data = actionData(action, execCtx)
   action = resolveActionTargets(action, data)
   // 状态动作的 `args.value` 直接决定开关，必须先按当前数据求值（对齐 Amis Action.ts dataMapping(args)）。
   if (action.actionType === 'visibility' || action.actionType === 'usability') {
-    action = resolveActionArgs(action, ctx)
+    action = resolveActionArgs(action, execCtx)
   }
   // itemAction / clickAction / doAction 等旁路可能绕过 SchemaRenderer，动作入口统一再校验一次。
-  if (!isVisible(action, data)) return false
+  if (!isVisible(action, data)) {
+    frame.outcome = 'skipped'
+    return false
+  }
   if (action.expression != null) {
     const pass =
       typeof action.expression === 'boolean'
         ? action.expression
         : tableConditionMatch(action.expression, data)
-    if (!pass) return false
+    if (!pass) {
+      frame.outcome = 'skipped'
+      return false
+    }
   }
   if (action.confirmText && !action.ignoreConfirm) {
     const title = typeof action.confirmTitle === 'string' ? filterTpl(action.confirmTitle, data) : undefined
-    if (!(await ctx.env.confirm(filterTpl(action.confirmText, data), title))) return false
+    if (!(await ctx.env.confirm(filterTpl(action.confirmText, data), title))) {
+      frame.outcome = 'skipped'
+      frame.cancelled = true
+      return false
+    }
   }
 
   const type =
     action.actionType || (action.type === 'submit' ? 'submit' : action.type === 'reset' ? 'reset' : '')
   const required = actionRequiredNames(action)
   if (required.length && ctx.form?.validate && !ctx.form.validate(required)) {
+    frame.outcome = 'failed'
     ctx.env.notify('error', ctx.env.translate?.('Form.validateFailed') || '依赖的部分字段没有通过验证')
     return false
   }
@@ -439,13 +476,13 @@ export async function runAction(action: ActionSchema, ctx: ActionContext): Promi
   try {
     // 对齐 Amis runActions：找不到内置动作时走组件专有 doAction（preview / zoom / … + componentId）。
     if (handler) {
-      actionResult = await handler(action, ctx)
+      actionResult = await handler(action, execCtx)
       // Amis Dialog/Drawer.handleAction 的兜底分支：通用动作跑完再按 close 关当前层 / 指定名字。
       // 自己管 close 的动作（ajax / submit / close / dialog / next …）不在这里重复关。
-      if (action.close && !CLOSE_MANAGED_ACTIONS.has(type)) closeAfterAction(action, ctx)
+      if (action.close && !CLOSE_MANAGED_ACTIONS.has(type)) closeAfterAction(action, execCtx)
     } else {
-      actionResult = await runComponentAction(action, ctx)
-      if (action.close) closeAfterAction(action, ctx)
+      actionResult = await runComponentAction(action, execCtx)
+      if (action.close) closeAfterAction(action, execCtx)
       if (type && actionResult === false && !action.close) {
         reportDiagnostic(ctx.env, {
           type: 'action',
@@ -460,6 +497,7 @@ export async function runAction(action: ActionSchema, ctx: ActionContext): Promi
       }
     }
   } catch (error) {
+    frame.outcome = 'failed'
     if (action.ignoreError) return false
     // 对齐 Amis runActions：默认停后续、不把异常抛出页面。
     ctx.event?.preventDefault()
@@ -494,9 +532,15 @@ export async function runAction(action: ActionSchema, ctx: ActionContext): Promi
 
   // 对齐 Amis Action.ts：confirmDialog 取消则 preventDefault + 停后续。
   if (type === 'confirmDialog' && !actionResult) {
+    frame.outcome = 'skipped'
+    frame.cancelled = true
     ctx.event?.preventDefault()
     ctx.event?.stopPropagation()
     return false
+  }
+
+  if (!frame.outputWritten && typeof action.outputVar === 'string' && action.outputVar.trim()) {
+    writeActionOutput(execCtx, action, actionResult === undefined ? true : actionResult, action.outputVar)
   }
 
   if (truthyFlag(action.preventDefault, data)) ctx.event?.preventDefault()
@@ -541,6 +585,19 @@ function actionComponents(action: ActionSchema, ctx: ActionContext): Array<Actio
   )
 }
 
+/** 统一动作输出写入入口：显式 outputVar 优先，缺省回退 defaultKey；标记当前局部帧已写入以防通用兜底覆盖。 */
+function writeActionOutput(
+  ctx: ActionContext,
+  action: ActionSchema,
+  value: unknown,
+  defaultKey: string,
+  extra?: PlainObject,
+): void {
+  const key = String(action.outputVar || defaultKey)
+  if (ctx._execFrame) ctx._execFrame.outputWritten = true
+  ctx.event?.setData({ ...(extra || {}), [key]: value })
+}
+
 function writeFormActionResult(
   action: ActionSchema,
   ctx: ActionContext,
@@ -548,18 +605,21 @@ function writeFormActionResult(
   payload: PlainObject,
   errors?: Record<string, unknown>,
 ) {
-  const key = String(action.outputVar || `${action.actionType || 'validate'}Result`)
+  const defaultKey = `${action.actionType || 'validate'}Result`
   if (ok) {
-    ctx.event?.setData({ [key]: { error: '', payload } })
+    writeActionOutput(ctx, action, { error: '', payload }, defaultKey)
     return
   }
-  ctx.event?.setData({
-    [key]: {
+  writeActionOutput(
+    ctx,
+    action,
+    {
       error: failedValidateMessage(ctx),
       errors: formErrorMap(errors),
       payload,
     },
-  })
+    defaultKey,
+  )
 }
 
 function closeAfterAction(action: ActionSchema, ctx: ActionContext) {
@@ -879,16 +939,18 @@ function registerBuiltinActions() {
         responseData && typeof responseData === 'object' && !Array.isArray(responseData)
           ? (responseData as PlainObject)
           : {}
-      ctx.event?.setData({
-        ...responseObject,
-        responseData,
-        [action.outputVar || 'responseResult']: {
+      writeActionOutput(
+        ctx,
+        action,
+        {
           ...responseObject,
           responseData,
           responseStatus: result.payload.status,
           responseMsg: result.payload.msg,
         },
-      })
+        'responseResult',
+        { ...responseObject, responseData },
+      )
       const messageOptions = {
         api,
         action,
@@ -1068,12 +1130,12 @@ function registerBuiltinActions() {
     if (!action.waitForAction || !pending) return
     const value = await pending
     const confirmed = value !== false
-    ctx.event?.setData({
-      [action.outputVar || 'dialogResponse']: {
-        confirmed,
-        value: confirmed ? value : undefined,
-      },
-    })
+    writeActionOutput(
+      ctx,
+      action,
+      { confirmed, value: confirmed ? value : undefined },
+      'dialogResponse',
+    )
   })
 
   registerAction('drawer', async (action, ctx) => {
@@ -1088,12 +1150,12 @@ function registerBuiltinActions() {
     if (!action.waitForAction || !pending) return
     const value = await pending
     const confirmed = value !== false
-    ctx.event?.setData({
-      [action.outputVar || 'drawerResponse']: {
-        confirmed,
-        value: confirmed ? value : undefined,
-      },
-    })
+    writeActionOutput(
+      ctx,
+      action,
+      { confirmed, value: confirmed ? value : undefined },
+      'drawerResponse',
+    )
   })
 
   registerAction('closeDialog', async (action, ctx) => {
@@ -1179,7 +1241,6 @@ function registerBuiltinActions() {
     }
   })
   registerAction('validateFormItem', async (action, ctx) => {
-    const key = String(action.outputVar || 'validateFormItemResult')
     for (const component of actionComponents(action, ctx)) {
       if (!component) continue
       const type = String(component.schema?.type || component.type || '')
@@ -1190,12 +1251,15 @@ function registerBuiltinActions() {
         : name && ctx.form?.validateItem
           ? ctx.form.validateItem(name)
           : { error: '', value: component.getData?.()?.value }
-      ctx.event?.setData({
-        [key]: {
+      writeActionOutput(
+        ctx,
+        action,
+        {
           error: result?.error || '',
           value: result?.value,
         },
-      })
+        'validateFormItemResult',
+      )
     }
   })
   registerAction('clearError', async (action, ctx) => {

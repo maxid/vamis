@@ -477,6 +477,14 @@ Vamis 也保留 `env.debug: true` 作为简写。日志按动作分组，只包�
 }
 ```
 
+
+### outputVar 通用说明（所有动作可用）
+
+不仅 `ajax` 和弹窗动作，任意动作节点都可以写 `outputVar` 把本步结果存到事件数据上下文供后续动作读取（`event.data.{outputVar}`）：
+
+- 若动作自身未写入 `outputVar`，则写入该动作的返回结果；动作无显式返回值时写入 `true` 表示已执行。不写 `outputVar` 时不会额外添加任何变量。
+- 已有专用输出的动作保持原默认值与格式不变：`ajax`（默认 `responseResult`）、`validate`（`validateResult`）、`submit`（`submitResult`）、`validateFormItem`（`validateFormItemResult`）、`dialog`（`dialogResponse`）、`drawer`（`drawerResponse`）。例如 `dialog` 开启 `waitForAction` 后写 `outputVar: "myDlg"`，得到的就是 `{ confirmed, value }`，不会被其它默认值覆盖。
+
 ## 弹窗
 
 ### 打开弹窗（模态）

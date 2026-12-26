@@ -40,7 +40,7 @@
 | Pro-01 出口 | Pro-01 参考应用阶段总收口 | **已完成** | S4 已完成 | `test(pro): 收口 Pro-01 脱离生成包纯运行端重挂验收` | `pro-order-center-runtime-only.test.ts`（5 项：仅 `VamisRoot` / 仅 `vamis.embed` 零 Pro 包依赖）；Chromium 10/10（构建图 0 模块来自 Pro 包） |
 | Pro-02 / 03 / 04 | 模式复用、多页与编辑、AI 与发布评估 | **未立项（自动范围外）** | 见 §9 | — | §9 前置门槛（保持未勾） |
 | Pro-Docs | 文档站 PRO 宣传页与 PRO 全站示例（Mock 由文档站提供、不进 `vamis-pro`） | **已批准（自动顺序第 3 组）** | 顺序前置 §9.5、§9.6 完成 | 待实施提交 | §9.4 清单（`/pro` 宣传页、`/pro/demo` 全站示例、`playground/src/mock/pro` 双通道 Mock） |
-| Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **已批准（自动顺序第 1 组）** | 用户已评审批准（§11 八项按推荐定稿） | 待实施提交 | [通用扩展设计规范 §1～§11](../specs/2026-12-26-vamis-generic-flow-and-crypto-design.md)；§9.5 checklist（含通用 `App` `bare`） |
+| Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **进行中（已勾 2/19 项）** | 用户已评审批准（§11 八项按推荐定稿） | `feat(core): 统一动作 outputVar 收口与单次执行结局机制` | `action-output-outcome.test.ts`（9 项）、`spec-layout` 白名单登记；§9.5.1 前 2 项已勾 |
 | Auth-Templates | `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语） | **已批准（自动顺序第 2 组）** | 前置 §9.5 通用原语与算法积木全部完成 | 待实施提交 | Pro 规范 §5.3；§9.6 checklist（订单与 Mock 外移、URL 全参数化模板） |
 
 ---
@@ -262,13 +262,13 @@
 - [ ] 真实 Chromium（Playwright）分别在 **① Vite dev（mock 中间件）** 与 **② 生产构建 + 静态/Preview 服务（`installMockFetch`，无后端）** 两种模式下各跑一遍核心旅程：宣传页 CTA → 登录演示 → 工作台 → 订单筛选/翻页/详情/审核写 → 管理报表（admin 可见数据 / viewer 403）→ 角色切换权限即时收敛 → Profile → 登出回登录页；全程外部网络请求为 **0**、`pageerror`/`console.error` 为 **0**，1440px 与 375px、浅/深色截图证据存 `/tmp` 或文档站验收附件（截图不入 git 源码目录）。
 - [ ] 同步 Pro 规范、站点文档（若宣传页另有 `website/src` 正文）与 `CONTEXT.md` 进度回写；未通过的子项保持 `[ ]`。
 
-### 9.5 通用动作流与数据变换能力建设（含纯密码算法积木）——待设计评审任务
+### 9.5 通用动作流与数据变换能力建设（含纯密码算法积木）——自动推进中
 
 > 状态：**用户已于 2026-12-26 评审通过并授权持久自动任务推进**（设计 §11 八项已按推荐拍板）。本组为自动推进**第 1 组**；全部完成并勾选后才进入第 2 组（§9.6）。部分推进时可逐小项勾选已实测通过的 `- [ ]`，未实测项保持 `[ ]`。
 
 #### 9.5.1 通用动作原语（`vamis-core` 动作层）
-- [ ] 统一 `outputVar` 写入收口 helper 并支持所有动作节点声明 `outputVar`（含新动作默认输出）；既有 5 类动作（`validate`/`ajax`/`dialog`/`drawer`/`validateFormItem`）的默认变量名与值结构**完全兼容不变**（对照设计 §2 及现有全部 `outputVar` 测试）。
-- [ ] 建立单次调用内部执行结局 `'ok' | 'skipped' | 'failed'` 机制（不改动 `runAction` 对外 `Promise<boolean>` 返回签名），正确区分「`expression` 条件不满足跳过」与「执行失败」，解决误用布尔值把跳过当中断的问题（设计 §3.2）。
+- [x] 统一 `outputVar` 写入收口 helper 并支持所有动作节点声明 `outputVar`（含新动作默认输出）；既有 5 类动作（`validate`/`ajax`/`dialog`/`drawer`/`validateFormItem`）的默认变量名与值结构**完全兼容不变**（对照设计 §2 及现有全部 `outputVar` 测试）。
+- [x] 建立单次调用内部执行结局 `'ok' | 'skipped' | 'failed'` 机制（不改动 `runAction` 对外 `Promise<boolean>` 返回签名），正确区分「`expression` 条件不满足跳过」与「执行失败」，解决误用布尔值把跳过当中断的问题（设计 §3.2）。
 - [ ] 新增通用 `actionType: 'sequence'`（`children` 数组、`stopOnError` 默认 true、`expression`/`outputVar` 支持）：`skipped` 继续、`ok` 继续、`failed` 默认立即终止后续节点且静默失败（如 `ajax` `silent`）也能被识别为失败短路；序列失败统一只通知一次（或按 `onError` 子链处理），不打印多余 `console.error`、不叠多个 toast；向上下文写入标准 `errorInfo`（`message`/`status`/`httpStatus`/`businessCode`/`errorCategory`/`data`）（设计 §3.2～§3.5）。
 - [ ] `switch` 与 `sequence` 组合无回归：「`switch` 分支项写 `{ actionType: 'sequence', expression, children }`」只执行首个匹配分支的多步链，未被选中的 `sequence` 因 `expression` 跳过不误触发 `switch` 提前 `break`；`sequence` 内嵌 `parallel` 并发组测试通过（设计 §3.4）。
 - [ ] 新增通用 `actionType: 'invoke'` 与 `registerActionHandler`/`unregisterActionHandler` + 实例级 `env.actionHandlers`（实例级优先）：`input` 经 `dataMapping` 解析后调用命名函数、结果统一按定稿结构 `{ ok, value, msg, errorInfo }`写入 `outputVar`；未注册 handler 记为 `'failed'` 且不泄露 input 原文；源码无 `eval`/`new Function`（设计 §5）。
@@ -326,3 +326,4 @@
 | 2026-12-26 | S4 `Order.approve` 写审核与 `WRITE-01` | 已完成 | core 1414 + pro 22 + sdk 1095 = 2531/2531（工作区含并行未跟踪 WIP 测试实测 2533/2533 全过）；本刀文件 TS 0（外部并行未跟踪 editor WIP 测试 TS 错不在本刀集合），Chromium 20/20 | 见 §7 与 `order-write.test.ts`、`pro-order-center-write-ui.test.ts`；`crud.md` `WRITE-01` 与 `api.md` 第 4 条已勾 |
 | 2026-12-26 | Pro-01 阶段出口收口（§8） | 已完成 | core 1414 + pro 22 + sdk 1100 = 2536/2536（工作区含并行未跟踪测试实测 sdk 1102、合计 2538 全过），`typecheck` 0→0，纯运行端 Chromium 10/10（构建图 Pro 模块 0） | 见 §8 与 `pro-order-center-runtime-only.test.ts`（零生成包/模型依赖双入口重跑只读+审核） |
 | 2026-12-26 | 组件改动合理性复核与还原 | 已完成 | core 1414 + pro 22 + sdk 1103 = 2539/2539，`typecheck` 0→0，Chromium 21/21 | 还原 `CRUD.sanitizeQuery` 白名单过滤与 `Form` reload 参数裁剪（审核改用 `submitSucc` 标准 reload 动作，空页回退收敛单次）；`App` 折叠/抽屉收进 `collapsibleSidebar`（默认关闭）并去假图标/全 token；`createProtocolFetcher` 补 `messages` |
+| 2026-12-26 | §9.5 第 1 刀：统一 `outputVar` 收口与内部三态结局 | 部分完成（§9.5 勾 2/19） | core 1423 + pro 22 + sdk 1103 = 2548/2548，`typecheck` 0→0，`gen-renderer-defs --check`/`version:check` 通过 | `runAction` 兼容不变；新增 `runActionWithOutcome` 区分 `ok`/`skipped`/`failed` 与 `cancelled`；所有动作支持 `outputVar` 且既有默认结构不变；`spec-layout.test.ts` 补登记新规范白名单 |
