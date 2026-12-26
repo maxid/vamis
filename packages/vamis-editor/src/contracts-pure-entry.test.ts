@@ -89,6 +89,14 @@ describe('contracts pure entry and contract hygiene', () => {
         expect(en[event.description]?.trim()).toBeTruthy()
       }
     }
+    const properties = ACTION_CONTRACT.properties || []
+    expect(properties.map((item) => item.name)).toContain('block')
+    expect(new Set(properties.map((item) => item.name)).size).toBe(properties.length)
+    for (const prop of properties) {
+      expect(prop.name).not.toBe(prop.labelKey)
+      expect(zh[prop.labelKey]?.trim()).toBeTruthy()
+      expect(en[prop.labelKey]?.trim()).toBeTruthy()
+    }
     expect(Object.keys(ACTION_EVENT_LOCALES['zh-CN'])).toEqual(Object.keys(ACTION_EVENT_LOCALES['en-US']))
   })
 })

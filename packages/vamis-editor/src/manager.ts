@@ -49,7 +49,13 @@ import {
   type SubRendererInfo,
   type ToolbarItem,
 } from './plugin'
-import type { ComponentContractDiagnostic } from '@maxid-open/vamis/contracts'
+import type { ComponentContractDiagnostic, ComponentPropertyContract } from '@maxid-open/vamis/contracts'
+import {
+  composePropertyContractPanel,
+  hasContractPropertyReferences,
+  resolveEditorProperties,
+  type HostPropertySource,
+} from './property-contract'
 import { JSONPipeIn, JSONPipeOut, camelize, guid, reGenerateID, schemaLabel } from './util'
 import { isBuiltinPluginEventDefaults, resolveEditorEvents } from './event-actions'
 
@@ -227,8 +233,10 @@ export class EditorManager {
   readonly plugins: PluginInterface[] = []
   readonly pluginEvents: PluginEvents = {}
   readonly pluginActions: PluginActions = {}
+  readonly pluginProperties: Record<string, HostPropertySource> = {}
   private readonly builtinPluginEventSources: Record<string, RendererPluginEvent[]> = {}
   private readonly eventContractDiagnostics: ComponentContractDiagnostic[] = []
+  private readonly propertyContractDiagnostics: ComponentContractDiagnostic[] = []
   readonly state: ManagerState
   readonly config: EditorManagerConfig
   private nodes = new Map<string, EditorNode>()
@@ -266,6 +274,7 @@ export class EditorManager {
           }
         }
         if (plugin.actions !== undefined) this.pluginActions[plugin.rendererName] = plugin.actions
+        if (plugin.properties !== undefined) this.pluginProperties[plugin.rendererName] = plugin.properties
       }
     }
     this.plugins.sort((a, b) => (a.order || 0) - (b.order || 0))
@@ -316,6 +325,37 @@ export class EditorManager {
 
   getEventContractDiagnostics(): ComponentContractDiagnostic[] {
     return this.eventContractDiagnostics.map((item) => ({ ...item }))
+  }
+
+  getPluginProperties(rendererName: string, schema: SchemaObject = { type: rendererName }): ComponentPropertyContract[] | undefined {
+    const resolved = this.resolvePropertiesForType(rendererName, schema)
+    return resolved.source === 'none' ? undefined : resolved.properties
+  }
+
+  getPropertyContractDiagnostics(): ComponentContractDiagnostic[] {
+    return this.propertyContractDiagnostics.map((item) => ({ ...item }))
+  }
+
+  private resolvePropertiesForType(type: string, schema?: SchemaObject) {
+    const resolved = resolveEditorProperties({
+      type,
+      schema,
+      getHostProperties: (key) => this.pluginProperties[key] ?? this.pluginProperties[key.toLowerCase()],
+    })
+    this.recordPropertyContractDiagnostics(resolved.diagnostics)
+    return resolved
+  }
+
+  private recordPropertyContractDiagnostics(diagnostics: readonly ComponentContractDiagnostic[]) {
+    for (const diagnostic of diagnostics) {
+      if (
+        !this.propertyContractDiagnostics.some(
+          (item) => item.type === diagnostic.type && item.path === diagnostic.path && item.reason === diagnostic.reason,
+        )
+      ) {
+        this.propertyContractDiagnostics.push({ ...diagnostic })
+      }
+    }
   }
 
   getPluginActions(rendererName: string): RendererPluginAction[] | undefined {
@@ -660,9 +700,30 @@ export class EditorManager {
         data: panels,
         selections: this.state.selections.map((item) => this.buildEventContext(item)),
       }
-      for (const plugin of this.plugins) plugin.buildEditorPanel?.(context, panels)
+      const owners = new Map<PanelItem, PluginInterface>()
+      for (const plugin of this.plugins) {
+        const before = panels.length
+        plugin.buildEditorPanel?.(context, panels)
+        for (let index = before; index < panels.length; index += 1) owners.set(panels[index], plugin)
+      }
       this.trigger('build-panels', context)
       panels = context.data || panels
+      panels = panels.map((panel) => {
+        const owner = owners.get(panel)
+        const rawBody = (panel.body == null ? [] : Array.isArray(panel.body) ? panel.body : [panel.body]) as SchemaObject[]
+        const isContractLayout = owner?.contractPanelLayout === true
+        if (!isContractLayout && !hasContractPropertyReferences(rawBody)) return panel
+        const type = String(node.schema.type || owner?.rendererName || '')
+        const resolved = this.resolvePropertiesForType(type, node.schema)
+        const composed = composePropertyContractPanel(rawBody, resolved.properties, {
+          type,
+          autoCollect: isContractLayout,
+          enabled: resolved.source === 'contract' || resolved.source === 'host',
+          strict: false,
+        })
+        this.recordPropertyContractDiagnostics(composed.diagnostics)
+        return { ...panel, body: composed.body }
+      })
     }
     this.state.panels = panels.sort((a, b) => (a.order || 0) - (b.order || 0))
     return this.state.panels

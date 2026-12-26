@@ -243,6 +243,20 @@ describe('SchemaControls pure helpers', () => {
     expect(convertPanelWriteValue({ name: 'n', type: 'input-number' }, NaN)).toEqual({ ok: true, value: undefined })
     expect(convertPanelWriteValue({ name: 's', type: 'switch' }, false)).toEqual({ ok: true, value: false })
   })
+
+  it('keeps empty string only for explicitly marked contract fields and runs pipeOut once before keeping', () => {
+    const plain = convertPanelWriteValue({ type: 'input-text', name: 'title' }, '')
+    expect(plain).toEqual({ ok: true, value: undefined })
+
+    const pipeOut = vi.fn(() => '')
+    const marked = convertPanelWriteValue(
+      { type: 'input-text', name: 'label', __editorKeepEmptyString: true, pipeOut },
+      '',
+      { label: '旧值' },
+    )
+    expect(pipeOut).toHaveBeenCalledTimes(1)
+    expect(marked).toEqual({ ok: true, value: '' })
+  })
 })
 
 describe('SchemaControls mounted', () => {

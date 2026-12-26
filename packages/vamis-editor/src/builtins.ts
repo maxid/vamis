@@ -96,8 +96,8 @@ function editorTabs(properties: SchemaObject[], appearance?: SchemaObject[]): Sc
   ]
 }
 
-export function panelFor(type: string): SchemaObject[] {
-  const dedicated = panelBodyForType(type)
+export function panelFor(type: string, options?: { composeContractProperties?: boolean }): SchemaObject[] {
+  const dedicated = panelBodyForType(type, options)
   if (dedicated) return dedicated
   const fields = fieldsForType(type).map((field) => ({
     type:
@@ -316,7 +316,8 @@ function registerPalettePlugins() {
           this.isBaseComponent = true
           this.regions = regionsFor(item.snippet)
           this.panelTitle = item.label
-          this.panelBody = panelFor(item.type)
+          this.panelBody = panelFor(item.type, { composeContractProperties: false })
+          this.contractPanelLayout = true
           if (BUILTIN_PLUGIN_EVENTS[item.type]) {
             this.events = markBuiltinPluginEvents(BUILTIN_PLUGIN_EVENTS[item.type].map((event) => ({ ...event })))
           }
@@ -344,7 +345,7 @@ function registerPanelOnlyPlugins() {
   const paletteTypes = new Set(paletteGroups.flatMap((group) => group.items.map((item) => item.type)))
   for (const type of dedicatedPanelTypes()) {
     if (paletteTypes.has(type) || type === 'page') continue
-    const body = panelBodyForType(type)
+    const body = panelBodyForType(type, { composeContractProperties: false })
     if (!body) continue
     const name = NON_PALETTE_NAMES[type] || type
     class PanelOnlyPlugin extends BasePlugin {
@@ -363,6 +364,7 @@ function registerPanelOnlyPlugins() {
         this.isBaseComponent = true
         this.panelTitle = name
         this.panelBody = body
+        this.contractPanelLayout = true
         if (BUILTIN_PLUGIN_EVENTS[type]) {
           this.events = markBuiltinPluginEvents(BUILTIN_PLUGIN_EVENTS[type].map((event) => ({ ...event })))
         }

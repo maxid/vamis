@@ -1,0 +1,379 @@
+import type { ComponentContractDiagnostic, ComponentPropertyContract } from '@maxid-open/vamis/contracts'
+import { getComponentContract } from '@maxid-open/vamis/contracts'
+import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { registerComponentContractLocales } from './event-locale'
+
+export const CONTRACT_PROPERTY_REF_TYPE = 'contract-property'
+export const OTHER_PROPERTIES_GROUP_ID = 'other-properties'
+export const OTHER_PROPERTIES_GROUP_TITLE = '其他属性'
+
+const NON_FIELD_TYPES = new Set([
+  'collapse',
+  'collapse-group',
+  'tabs',
+  'tab',
+  'event-editor',
+  CONTRACT_PROPERTY_REF_TYPE,
+])
+
+export type HostPropertySource =
+  | readonly ComponentPropertyContract[]
+  | ((schema: SchemaObject) => readonly ComponentPropertyContract[])
+
+export interface ResolveEditorPropertiesOptions {
+  type: string
+  schema?: SchemaObject
+  getHostProperties?: (type: string) => HostPropertySource | undefined
+}
+
+export interface ResolvedEditorProperties {
+  source: 'host' | 'contract' | 'unsupported' | 'none'
+  canonicalType?: string
+  properties: ComponentPropertyContract[]
+  diagnostics: ComponentContractDiagnostic[]
+}
+
+export function clonePropertyContract(prop: ComponentPropertyContract): ComponentPropertyContract {
+  const copy: ComponentPropertyContract = {
+    name: prop.name,
+    labelKey: prop.labelKey,
+    valueType: prop.valueType,
+    edit: prop.edit,
+  }
+  if (prop.descriptionKey !== undefined) copy.descriptionKey = prop.descriptionKey
+  if (prop.defaultValue !== undefined) copy.defaultValue = prop.defaultValue
+  if (prop.accepts !== undefined) copy.accepts = [...prop.accepts]
+  if (prop.options !== undefined) copy.options = prop.options.map((option) => ({ ...option }))
+  return copy
+}
+
+export function resolveEditorProperties(options: ResolveEditorPropertiesOptions): ResolvedEditorProperties {
+  const key = String(options.type || '').toLowerCase()
+  const takeHost = (source: HostPropertySource | undefined): ComponentPropertyContract[] | undefined => {
+    if (source === undefined) return undefined
+    const list = typeof source === 'function' ? source(options.schema || { type: options.type }) : source
+    if (!Array.isArray(list)) return []
+    const seen = new Set<string>()
+    const out: ComponentPropertyContract[] = []
+    for (const item of list) {
+      if (!item || typeof item !== 'object' || typeof item.name !== 'string' || !item.name || seen.has(item.name)) continue
+      seen.add(item.name)
+      out.push(clonePropertyContract(item))
+    }
+    return out
+  }
+
+  const requestedHost = takeHost(options.getHostProperties?.(options.type))
+  if (requestedHost !== undefined) {
+    return { source: 'host', properties: requestedHost, diagnostics: [] }
+  }
+
+  const lookup = getComponentContract(key)
+  const canonicalType =
+    lookup.status === 'absent' ? (key === 'button' || key === 'action' ? 'action' : undefined) : lookup.canonicalType
+  if (canonicalType && canonicalType.toLowerCase() !== key) {
+    const canonicalHost = takeHost(options.getHostProperties?.(canonicalType))
+    if (canonicalHost !== undefined) {
+      return { source: 'host', canonicalType, properties: canonicalHost, diagnostics: [] }
+    }
+  }
+
+  if (lookup.status === 'unsupported') {
+    return {
+      source: 'unsupported',
+      canonicalType: lookup.canonicalType,
+      properties: [],
+      diagnostics: lookup.diagnostics.map((item) => ({ ...item })),
+    }
+  }
+
+  if (lookup.status === 'found') {
+    registerComponentContractLocales(lookup.canonicalType)
+    const list = Array.isArray(lookup.contract.properties) ? lookup.contract.properties : []
+    return {
+      source: 'contract',
+      canonicalType: lookup.canonicalType,
+      properties: list.map(clonePropertyContract),
+      diagnostics: [],
+    }
+  }
+  return { source: 'none', properties: [], diagnostics: [] }
+}
+
+export interface ComposePropertyContractPanelOptions {
+  type: string
+  translate?: TranslateFn
+  exclude?: readonly string[]
+  autoCollect?: boolean
+  enabled?: boolean
+  strict?: boolean
+}
+
+export interface ComposedPropertyPanel {
+  body: SchemaObject[]
+  consumed: string[]
+  diagnostics: ComponentContractDiagnostic[]
+}
+
+export function isTopLevelPropertyName(name: string): boolean {
+  return !!name && !name.includes('.') && !name.includes('[') && !name.startsWith('__editor')
+}
+
+export function propertyControlForContract(
+  prop: ComponentPropertyContract,
+  translate: TranslateFn,
+): SchemaObject | null {
+  if (prop.edit !== 'auto' || !isTopLevelPropertyName(prop.name)) return null
+  if (prop.valueType === 'boolean') {
+    const node: SchemaObject = {
+      type: 'switch',
+      name: prop.name,
+      label: translate(prop.labelKey),
+      __editorLabelKey: prop.labelKey,
+      __editorContractField: prop.name,
+    }
+    if (prop.defaultValue !== undefined) node.value = prop.defaultValue === true
+    return node
+  }
+  if (prop.valueType === 'string') {
+    const node: SchemaObject = {
+      type: 'input-text',
+      name: prop.name,
+      label: translate(prop.labelKey),
+      __editorLabelKey: prop.labelKey,
+      __editorContractField: prop.name,
+      __editorKeepEmptyString: true,
+    }
+    if (prop.accepts?.includes(false)) {
+      node.pipeIn = (value: unknown) => (value === false ? '' : value)
+    }
+    return node
+  }
+  return null
+}
+
+function cloneLayoutNodes(nodes: unknown): SchemaObject[] {
+  if (!Array.isArray(nodes)) return []
+  const out: SchemaObject[] = []
+  for (const item of nodes) {
+    if (!item || typeof item !== 'object') continue
+    const next: SchemaObject = { ...(item as SchemaObject) }
+    if (Array.isArray(next.body)) next.body = cloneLayoutNodes(next.body)
+    if (Array.isArray(next.tabs)) {
+      next.tabs = (next.tabs as unknown[]).map((tab) => {
+        if (!tab || typeof tab !== 'object') return tab as SchemaObject
+        const tabCopy: SchemaObject = { ...(tab as SchemaObject) }
+        if (Array.isArray(tabCopy.body)) tabCopy.body = cloneLayoutNodes(tabCopy.body)
+        return tabCopy
+      })
+    }
+    out.push(next)
+  }
+  return out
+}
+
+function isHandWrittenField(node: SchemaObject): boolean {
+  if (node.__editorContractAuto === true || node.__editorContractField) return false
+  const type = String(node.type || '').toLowerCase()
+  return !NON_FIELD_TYPES.has(type) && typeof node.name === 'string' && node.name.length > 0
+}
+
+function isPropertiesTab(node: SchemaObject): boolean {
+  return node.__editorId ? node.__editorId === 'properties' : node.title === '属性'
+}
+
+function collectHandWrittenNames(nodes: SchemaObject[], into: Set<string>): void {
+  for (const node of nodes) {
+    if (isHandWrittenField(node)) into.add(String(node.name))
+    if (Array.isArray(node.body)) collectHandWrittenNames(node.body as SchemaObject[], into)
+    if (Array.isArray(node.tabs)) collectHandWrittenNames(node.tabs as SchemaObject[], into)
+  }
+}
+
+function stripAutoGenerated(nodes: SchemaObject[]): SchemaObject[] {
+  return nodes
+    .filter((node) => node.__editorContractAuto !== true)
+    .map((node) => {
+      const next: SchemaObject = { ...node }
+      if (Array.isArray(next.body)) next.body = stripAutoGenerated(next.body as SchemaObject[])
+      if (Array.isArray(next.tabs)) {
+        next.tabs = (next.tabs as SchemaObject[]).map((tab) => ({
+          ...tab,
+          ...(Array.isArray(tab.body) ? { body: stripAutoGenerated(tab.body as SchemaObject[]) } : {}),
+        }))
+      }
+      return next
+    })
+    .filter((node) => node.__editorId !== OTHER_PROPERTIES_GROUP_ID || !Array.isArray(node.body) || node.body.length > 0)
+}
+
+export function hasContractPropertyReferences(nodes: unknown): boolean {
+  if (!Array.isArray(nodes)) return false
+  for (const item of nodes) {
+    if (!item || typeof item !== 'object') continue
+    const node = item as SchemaObject
+    if (node.type === CONTRACT_PROPERTY_REF_TYPE) return true
+    if (hasContractPropertyReferences(node.body) || hasContractPropertyReferences(node.tabs)) return true
+  }
+  return false
+}
+
+export function composePropertyContractPanel(
+  nodes: SchemaObject[],
+  properties: readonly ComponentPropertyContract[],
+  options: ComposePropertyContractPanelOptions,
+): ComposedPropertyPanel {
+  const translate = options.translate ?? makeTranslator()
+  const strict = options.strict ?? process.env.NODE_ENV !== 'production'
+  const propByName = new Map<string, ComponentPropertyContract>()
+  for (const prop of properties) {
+    if (prop && typeof prop.name === 'string' && prop.name && !propByName.has(prop.name)) propByName.set(prop.name, prop)
+  }
+
+  const cleaned = stripAutoGenerated(cloneLayoutNodes(nodes))
+  const handWritten = new Set<string>()
+  collectHandWrittenNames(cleaned, handWritten)
+  const refCounts = new Map<string, number>()
+  const countRefs = (list: SchemaObject[]) => {
+    for (const node of list) {
+      if (node.type === CONTRACT_PROPERTY_REF_TYPE) {
+        const name = typeof node.name === 'string' ? node.name : ''
+        refCounts.set(name, (refCounts.get(name) ?? 0) + 1)
+      }
+      if (Array.isArray(node.body)) countRefs(node.body as SchemaObject[])
+      if (Array.isArray(node.tabs)) countRefs(node.tabs as SchemaObject[])
+    }
+  }
+  countRefs(cleaned)
+
+  const layoutErrors: string[] = []
+  const diagnostics: ComponentContractDiagnostic[] = []
+  const consumed: string[] = []
+  const seenRefNames = new Set<string>()
+  const noteIssue = (path: string, message: string) => {
+    layoutErrors.push(message)
+    diagnostics.push({ type: options.type, path, reason: message })
+  }
+
+  const resolveRefs = (list: SchemaObject[]): SchemaObject[] => {
+    const out: SchemaObject[] = []
+    for (const node of list) {
+      if (node.type === CONTRACT_PROPERTY_REF_TYPE) {
+        if (options.enabled === false) continue
+        const name = typeof node.name === 'string' ? node.name : ''
+        const prop = name ? propByName.get(name) : undefined
+        const control = prop ? propertyControlForContract(prop, translate) : null
+        const path = `panel.${CONTRACT_PROPERTY_REF_TYPE}.${name || 'unknown'}`
+        if (!name || !control) {
+          noteIssue(path, `Missing or unsupported contract property reference "${name}"`)
+          continue
+        }
+        if (seenRefNames.has(name) || (refCounts.get(name) ?? 0) > 1) {
+          noteIssue(path, `Duplicate contract property reference "${name}"`)
+          if (seenRefNames.has(name)) continue
+        }
+        if (handWritten.has(name)) {
+          noteIssue(path, `Contract property reference "${name}" conflicts with hand-written field of the same name`)
+          continue
+        }
+        seenRefNames.add(name)
+        consumed.push(name)
+        out.push(control)
+        continue
+      }
+      const next: SchemaObject = { ...node }
+      if (Array.isArray(next.body)) next.body = resolveRefs(next.body as SchemaObject[])
+      if (Array.isArray(next.tabs)) {
+        next.tabs = (next.tabs as SchemaObject[]).map((tab) => ({
+          ...tab,
+          ...(Array.isArray(tab.body) ? { body: resolveRefs(tab.body as SchemaObject[]) } : {}),
+        }))
+      }
+      out.push(next)
+    }
+    return out
+  }
+
+  const resolvedBody = resolveRefs(cleaned)
+  if (strict && layoutErrors.length) {
+    throw new Error(`Invalid contract property layout: ${layoutErrors.join('; ')}`)
+  }
+
+  const excluded = new Set(options.exclude ?? [])
+  for (const root of resolvedBody) {
+    if (Array.isArray(root.excludeProperties)) {
+      for (const name of root.excludeProperties) if (typeof name === 'string') excluded.add(name)
+    }
+  }
+  const consumedSet = new Set(consumed)
+  const collectExistingContractFields = (list: SchemaObject[]) => {
+    for (const node of list) {
+      if (typeof node.__editorContractField === 'string' && node.__editorContractField) {
+        consumedSet.add(node.__editorContractField)
+      }
+      if (Array.isArray(node.body)) collectExistingContractFields(node.body as SchemaObject[])
+      if (Array.isArray(node.tabs)) collectExistingContractFields(node.tabs as SchemaObject[])
+    }
+  }
+  collectExistingContractFields(resolvedBody)
+
+  if (options.enabled !== false && options.autoCollect !== false) {
+    for (const root of resolvedBody) {
+      if (root.type !== 'tabs' || !Array.isArray(root.tabs)) continue
+      for (const tab of root.tabs as SchemaObject[]) {
+        if (!isPropertiesTab(tab) || !Array.isArray(tab.body)) continue
+        const tabExcluded = new Set(excluded)
+        if (Array.isArray(tab.excludeProperties)) {
+          for (const name of tab.excludeProperties) if (typeof name === 'string') tabExcluded.add(name)
+        }
+        const remaining: SchemaObject[] = []
+        const placed = new Set<string>()
+        for (const prop of properties) {
+          if (placed.has(prop.name) || consumedSet.has(prop.name) || handWritten.has(prop.name) || tabExcluded.has(prop.name)) {
+            continue
+          }
+          const control = propertyControlForContract(prop, translate)
+          if (!control) continue
+          placed.add(prop.name)
+          remaining.push({ ...control, __editorContractAuto: true })
+        }
+        if (remaining.length) {
+          const body = tab.body as SchemaObject[]
+          const group: SchemaObject = {
+            type: 'collapse',
+            __editorId: OTHER_PROPERTIES_GROUP_ID,
+            title: OTHER_PROPERTIES_GROUP_TITLE,
+            collapsed: false,
+            expandIconPosition: 'right',
+            body: remaining,
+          }
+          const stateIndex = body.findIndex((item) =>
+            item.__editorId ? item.__editorId === 'state' : item.title === '状态',
+          )
+          tab.body = stateIndex >= 0
+            ? [...body.slice(0, stateIndex), group, ...body.slice(stateIndex)]
+            : [...body, group]
+        }
+      }
+    }
+  }
+
+  return { body: resolvedBody, consumed, diagnostics }
+}
+
+export function localizePropertyContractPanel(nodes: SchemaObject[], translate: TranslateFn): SchemaObject[] {
+  return nodes.map((node) => {
+    const next: SchemaObject = { ...node }
+    if (typeof next.__editorLabelKey === 'string' && next.__editorLabelKey) {
+      next.label = translate(next.__editorLabelKey)
+    }
+    if (Array.isArray(next.body)) next.body = localizePropertyContractPanel(next.body as SchemaObject[], translate)
+    if (Array.isArray(next.tabs)) {
+      next.tabs = (next.tabs as SchemaObject[]).map((tab) => ({
+        ...tab,
+        ...(Array.isArray(tab.body) ? { body: localizePropertyContractPanel(tab.body as SchemaObject[], translate) } : {}),
+      }))
+    }
+    return next
+  })
+}
