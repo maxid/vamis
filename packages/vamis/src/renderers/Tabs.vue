@@ -42,6 +42,7 @@ import {
   tabsUseAutoOverflow,
   tabsVisitedKeys,
   tabsVisible,
+  useAppRouteOwner,
   useData,
   useEnv,
   useFormApi,
@@ -65,6 +66,7 @@ const scoped = useScoped()
 const overlay = useOverlay()
 const formApi = useFormApi()
 const scope = useScope()
+const appRouteOwner = useAppRouteOwner()
 const field = useFieldValue()
 
 const mode = computed(() => tabsMode(props.schema, data.value))
@@ -120,7 +122,7 @@ watch(
   () => tabsResolveActiveKey(props.schema, tabs.value, data.value),
   (resolved) => {
     if (!inited.value) {
-      const initial = tabsInitialActive(props.schema, tabs.value, data.value)
+      const initial = tabsInitialActive(props.schema, tabs.value, data.value, appRouteOwner ? '' : undefined)
       active.value = initial
       seedVisited(initial, true)
       inited.value = true
@@ -175,7 +177,7 @@ function writeValue(tab: (typeof tabs.value)[number] | undefined, index: number,
 }
 
 function syncHash(tab: (typeof tabs.value)[number] | undefined, key: string) {
-  if (!env.updateLocation) return
+  if (appRouteOwner || !env.updateLocation) return
   if (tab && tabHasHash(tab, scopeOf(tab))) {
     env.updateLocation(`#${key}`)
     return
@@ -588,6 +590,8 @@ const api = {
 if (api.name || api.id) scoped?.register(api as never)
 
 function onHashChange() {
+  if (appRouteOwner || typeof window === 'undefined') return
+  if (!tabs.value.some((tab, i) => tabHasHash(tab, scopeOf(tab)))) return
   const hash = String(window.location.hash || '').replace(/^#/, '')
   if (!hash) return
   const found = tabs.value.findIndex((tab, i) => keyOf(tab, i) === hash)
@@ -603,8 +607,10 @@ function onHashChange() {
 onMounted(() => {
   const index = tabs.value.findIndex((tab, i) => keyOf(tab, i) === active.value)
   if (index >= 0) writeValue(tabs.value[index], index, active.value)
-  window.addEventListener('hashchange', onHashChange)
-  window.addEventListener('popstate', onHashChange)
+  if (!appRouteOwner) {
+    window.addEventListener('hashchange', onHashChange)
+    window.addEventListener('popstate', onHashChange)
+  }
   void nextTick(() => {
     placeInk(false)
     scheduleMeasure()

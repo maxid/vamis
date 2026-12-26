@@ -252,7 +252,12 @@ export function tabsNamedValue(schema: unknown, data: Record<string, unknown> = 
   return getByPath(data, rec.name)
 }
 
-export function tabsInitialActive(schema: unknown, tabs: TabItem[], data: Record<string, unknown> = {}): string {
+export function tabsInitialActive(
+  schema: unknown,
+  tabs: TabItem[],
+  data: Record<string, unknown> = {},
+  locationHash?: string,
+): string {
   const rec = asRecord(schema)
   const named = tabsNamedValue(rec, data)
   if (named != null && named !== '') {
@@ -261,7 +266,7 @@ export function tabsInitialActive(schema: unknown, tabs: TabItem[], data: Record
   }
   const fromActive = tabsResolveActiveKey(schema, tabs, data)
   if (fromActive != null) return fromActive
-  const hash = tabsLocationHash()
+  const hash = locationHash === undefined ? tabsLocationHash() : locationHash
   if (hash) {
     const keys = tabs.map((tab, index) => tabKey(tab, index, tabScope(tab, data)))
     if (keys.includes(hash)) return hash

@@ -179,7 +179,10 @@ function formDirty(): boolean {
 }
 
 function blockRouting(): void | string {
-  if (!props.schema.promptPageLeave || !formDirty()) return
+  if (!props.schema.promptPageLeave) return
+  // 输入 trailing 懒写（默认 250ms）尚未落 store 时立即离开，也要先把待写值 flush 再判脏。
+  flushPendingFields()
+  if (!formDirty()) return
   return formPromptPageLeaveMessage(props.schema, (key) => env.translate(key))
 }
 
@@ -1081,6 +1084,11 @@ function focusFirstField() {
 
 onMounted(async () => {
   mounted = true
+  // 必须在首个 await 之前同步注册：否则 inited / nextTick 完成前用户离开会绕过未保存保护。
+  if (props.schema.promptPageLeave) {
+    window.addEventListener('beforeunload', beforePageUnload)
+    unBlockRouting = env.blockRouting?.(blockRouting)
+  }
   if (overlay?.state.dialog) {
     dialogFormKey =
       overlay.registerDialogForm(
@@ -1108,10 +1116,6 @@ onMounted(async () => {
   await nextTick()
   if (props.schema.autoFocus === true) focusFirstField()
   if (props.schema.submitOnInit === true) void submit()
-  if (props.schema.promptPageLeave) {
-    window.addEventListener('beforeunload', beforePageUnload)
-    unBlockRouting = env.blockRouting?.(blockRouting)
-  }
 })
 watch(
   () => store.data,

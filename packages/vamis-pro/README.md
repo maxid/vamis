@@ -25,7 +25,9 @@ const json = JSON.stringify(schema, null, 2)
 }
 ```
 
-模板只读，详情使用当前行。`locale` 支持 `zh-CN` / `en-US`，只选择生成时的业务文案；请同步配置运行时语言。已有导航的宿主可以直接使用 `schema.pages[0].schema`。
+模板只读，详情使用当前行。`locale` 支持 `zh-CN` / `en-US`，只选择生成时的业务文案；请同步配置运行时语言。已有导航的宿主可以直接使用 `schema.pages[0].schema`（或调用 `compileResourcePage` 生成单页）。
+
+**导航与地址栏边界（Pro-01a）**：生成的 CRUD 显式带 `syncLocation: false`。把 `createOrderApp` 的 `app.pages` 交给 `App` 渲染时，`App` 作为导航所有者接管 `#/path?query` 内的查询分域与白名单同步：外层 `?lang=en` 保留且不进入列表请求，页内 CRUD 和 Tabs 不会改写外层 URL。嵌入已有 vue-router 工程的优先方式是只消费单页 Schema；若确需在宿主路由下嵌 `app` 壳，宿主必须通过 `env` 提供 `location`、`watchRouteChange` 和 `updateLocation`（仅 `env.parseLocation: false` 不能阻止非宿主模式的 `App` 读写全局 hash）。写操作（如 `approve`）、局部 `definitions` 静态检查与多页签保活仍未开放。
 
 ## 扩展与验证
 

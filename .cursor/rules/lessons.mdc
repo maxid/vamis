@@ -2149,3 +2149,9 @@ alwaysApply: true
 - 稳定做法：超时用 finally `clearTimeout` 的 helper 并在超时分支主动 `context.close()` 清理孤儿 context。输入用 `Locator.pressSequentially`（ElementHandle 用 `.type`）后先等防抖（Amis 面板约 600–700ms）再 `Tab`。展开折叠先读 `aria-expanded`，只在非 `'true'` 时点击一次；面板控件用 Playwright `Locator`/`ElementHandle.click()`（自带滚入视野与命中检查重试），不用裸 `page.mouse.click` 点折叠裁剪区。链式定位用 `parent.locator('> div')` 不用字符串 `:scope`。怀疑被遮挡时先打印 `document.elementFromPoint(中心)` 与目标盒高确认再改产品代码。
 - 触及：`vamis-editor` `amis-editor` 审计脚本
 - 规则：本文；`scripts/audit-editor-components.mjs`
+
+### 路由守卫状态不要依赖单次 createDefaultEnv 闭包；判脏前先 flush 懒写、首个 await 前注册 blocker
+- 踩过：① `embed` 先 `createDefaultEnv` 一次，`VamisRoot` 又把展开后的 env 传进 `createDefaultEnv` 重建一次，第二次因 `overrides.blockRouting` 已是函数而跳过包装；`shallowReactive` 代理与 raw 对象引用也不同。结果 Form 把 `blockRouting` 注册进第一个 env 的闭包，`App` 却在第二个 `env` 上用 `WeakMap` 查 `blockers`（得到 0 个 blocker 直接放行），而 `env.updateLocation` 包装器又查到 1 个 blocker 弹确认并取消 URL——出现「URL 没变但本地 `loc` 已切走」的分裂状态；bypass 计数也因两套 state 各管各的而失效。② Form 把 `blockRouting`/`beforeunload` 放在 `async onMounted` 的 `await emitFormEvent` + `nextTick` 之后注册，挂载初期有一段无保护窗口；输入 trailing 懒写（默认 250ms）未落 `store.data` 时立即判脏会误判「不脏」。③ 浏览器 Back 取消若用 `replaceState` 把当前历史项改回原 URL，会覆盖掉被回退的那条历史，用户之后无法再继续后退/前进。
+- 稳定做法：跨多层 env 共享的路由守卫状态挂在共享函数引用上（如 `blockRouting` 函数对象的 `Symbol.for` 非枚举属性），不依赖单次闭包变量或仅按 `env` 对象引用建 `WeakMap`；同步写入已获授权的目标时走统一的 bypass 计数（含随后一个微任务窗口以覆盖异步派发的 `popstate`/`hashchange`），App 统一只在一个地方提交已确认的 `loc`。Form 在 `onMounted` 首个 `await` 之前同步注册 `blockRouting`/`beforeunload`，`blockRouting()` 判脏前先 `flushPendingFields()`。外部已改变地址的 `popstate`/`hashchange` 先守卫后改 `loc`（微任务合并去重），取消时用带栈位序号（写入 `history.state` 的 idx）`history.go(delta)` 回退到已提交条目并屏蔽该次回退事件，只有同栈位/缺 idx 才兜底 `replaceState`。
+- 触及：`app` `form` `crud` `tabs` `env` `blockRouting` `vamis-pro`
+- 规则：本文；`packages/vamis-core/src/route-guard.ts`；`packages/vamis-core/src/env.ts`；`packages/vamis/src/renderers/layout/App.vue`；`packages/vamis/src/renderers/Form.vue`

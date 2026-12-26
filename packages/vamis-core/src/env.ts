@@ -5,6 +5,14 @@ import { pushToast } from './toast-store'
 import { createEventBus } from './event-bus'
 import { getDefaultLocale, makeTranslator } from './locale'
 import { DEFAULT_REPLACE_TEXT_IGNORE_KEYS } from './utils/schema-locale'
+import {
+  confirmEnvRouteGuard,
+  hasRouteConfirmPending,
+  isRouteGuardBypassed,
+  registerEnvRouteBlocker,
+  routeBlockMessage,
+  runWithRouteGuardBypass,
+} from './route-guard'
 
 export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): RendererEnv {
   const env: RendererEnv = {
@@ -117,34 +125,36 @@ export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): Renderer
     ...overrides,
   }
   if (typeof overrides.blockRouting !== 'function') {
-    const blockers = new Set<(targetLocation?: unknown) => void | string>()
-    env.blockRouting = (fn) => {
-      blockers.add(fn)
-      return () => {
-        blockers.delete(fn)
-      }
-    }
+    env.blockRouting = (fn) => registerEnvRouteBlocker(env, fn)
     const jumpToImpl = env.jumpTo
     env.jumpTo = (to, opts) => {
-      if (opts?.blank) {
+      if (opts?.blank || isRouteGuardBypassed(env)) {
         jumpToImpl(to, opts)
         return
       }
-      let msg: string | undefined
-      for (const fn of blockers) {
-        const next = fn(to)
-        if (typeof next === 'string' && next) {
-          msg = next
-          break
-        }
-      }
-      if (!msg) {
+      if (!routeBlockMessage(env, to) && !hasRouteConfirmPending(env)) {
         jumpToImpl(to, opts)
         return
       }
-      void Promise.resolve(env.confirm(msg)).then((ok) => {
-        if (ok) jumpToImpl(to, opts)
+      void confirmEnvRouteGuard(env, to).then((ok) => {
+        if (ok) runWithRouteGuardBypass(env, () => jumpToImpl(to, opts))
       })
+    }
+    const updateLocationImpl = env.updateLocation
+    if (typeof updateLocationImpl === 'function') {
+      env.updateLocation = (to, replace) => {
+        if (isRouteGuardBypassed(env)) {
+          updateLocationImpl(to, replace)
+          return
+        }
+        if (!routeBlockMessage(env, to) && !hasRouteConfirmPending(env)) {
+          updateLocationImpl(to, replace)
+          return
+        }
+        void confirmEnvRouteGuard(env, to).then((ok) => {
+          if (ok) runWithRouteGuardBypass(env, () => updateLocationImpl(to, replace))
+        })
+      }
     }
   }
   return env

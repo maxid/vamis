@@ -82,6 +82,7 @@ export function compileResourcePage(input: ResourcePattern, binding: ResourceBin
     type: 'page', title: binding.title,
     body: {
       type: 'crud',
+      syncLocation: false,
       api: { method: api.method, url: api.url },
       ...(filters.length ? { filter } : {}),
       columns,

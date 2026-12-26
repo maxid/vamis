@@ -9,6 +9,7 @@ import {
   createVamisEvent,
   crudApplyColumnFilters,
   crudApplyFilters,
+  crudFilterFieldNames,
   crudQuickSaveData,
   crudQuickSaveItemData,
   crudRowDiff,
@@ -37,6 +38,7 @@ import {
   tableBuildRows,
   tableFlattenRows,
   textAlignForDirection,
+  useAppRouteOwner,
   useEnv,
   useFormApi,
   useOverlay,
@@ -101,6 +103,7 @@ const scoped = useScoped()
 const overlay = useOverlay()
 const form = useFormApi()
 const scope = useScope()
+const appRouteOwner = useAppRouteOwner()
 const actionLoading = useActionLoading()
 const store = hub.add({
   id: createStoreId('crud'),
@@ -128,6 +131,7 @@ const columnToggle = useColumnToggle(rawColumns, (visible) => {
 provideColumnToggle(columnToggle)
 const columns = computed(() => columnToggle.visibleColumns.value)
 const filterSchema = computed(() => props.schema.filter as SchemaObject | undefined)
+const filterFieldNames = computed(() => crudFilterFieldNames(filterSchema.value))
 const pristine = shallowRef<Map<string, Record<string, any>>>(new Map())
 /** 放弃 / 成功后让内联编辑器重挂，避免保留旧 draft（QuickEditPane 以 props.data 初始化一次）。 */
 const quickEditResetVersion = ref(0)
@@ -600,8 +604,51 @@ const spinnerSchema = computed(
     }) as SchemaObject,
 )
 
+/** App 路由页内由导航所有者统一读写白名单 query；独立 CRUD 保持原 `syncLocation` 行为。 */
+const initialListQuery = appRouteOwner
+  ? appRouteOwner.readListQuery(filterFieldNames.value, {
+      perPage: Number(props.schema.perPage || 10),
+      perPageOptions: perPageAvailable.value,
+    })
+  : undefined
+const initialFilterData = initialListQuery && Object.keys(initialListQuery.filters).length
+  ? { ...initialListQuery.filters }
+  : undefined
+const filterFormSchema = computed<SchemaObject | undefined>(() => {
+  const base = filterSchema.value
+  if (!base) return undefined
+  return {
+    ...base,
+    type: base.type || 'form',
+    mode: base.mode || 'inline',
+    title: base.title ?? env.translate('CRUD.filter'),
+    wrapWithPanel: base.wrapWithPanel !== false,
+    ...(initialFilterData
+      ? { data: { ...((base.data as PlainObject | undefined) || {}), ...initialFilterData } }
+      : {}),
+    api: undefined,
+    reload: crudTarget,
+    submitText: base.submitText ?? '搜索',
+    resetAfterSubmit: false,
+  }
+})
+
+function syncBridgeLocation() {
+  if (!appRouteOwner) return
+  const filters: Record<string, string> = {}
+  for (const key of filterFieldNames.value) {
+    const val = store.query[key]
+    if (val != null && val !== '') filters[key] = String(val)
+  }
+  appRouteOwner.writeListQuery(
+    { page: store.page, perPage: store.perPage, filters },
+    filterFieldNames.value,
+    { perPage: Number(props.schema.perPage || 10) },
+  )
+}
+
 function syncFromLocation() {
-  if (props.schema.syncLocation !== true || typeof window === 'undefined') return
+  if (appRouteOwner || props.schema.syncLocation !== true || typeof window === 'undefined') return
   try {
     const params = new URLSearchParams(window.location.search)
     const page = Number(params.get('page'))
@@ -614,7 +661,7 @@ function syncFromLocation() {
 }
 
 function syncToLocation() {
-  if (props.schema.syncLocation !== true || typeof window === 'undefined') return
+  if (appRouteOwner || props.schema.syncLocation !== true || typeof window === 'undefined') return
   try {
     const url = new URL(window.location.href)
     url.searchParams.set('page', String(store.page))
@@ -1375,6 +1422,7 @@ async function reload(extra: Record<string, any> = {}) {
   if (!props.schema.api) {
     const queryPatch = sanitizeQuery(extra)
     store.query = { ...store.query, ...queryPatch }
+    syncBridgeLocation()
     paginateLocal()
     if (!props.schema.keepItemSelectionOnPageChange) store.selectedItems = []
     return
@@ -1384,6 +1432,7 @@ async function reload(extra: Record<string, any> = {}) {
     await nextTick()
     const queryPatch = sanitizeQuery(extra)
     store.query = { ...store.query, ...queryPatch }
+    syncBridgeLocation()
     try {
       if (!allItems.value.length) {
         const result = await requestApi(props.schema.api, {
@@ -1409,6 +1458,7 @@ async function reload(extra: Record<string, any> = {}) {
   const queryPatch = sanitizeQuery(extra)
   store.query = { ...store.query, ...queryPatch }
   if (Object.keys(queryPatch).length) store.page = 1
+  syncBridgeLocation()
   try {
     const query = {
       ...store.query,
@@ -1905,7 +1955,16 @@ const crudApi = {
 }
 scoped?.register(crudApi)
 onMounted(() => {
-  syncFromLocation()
+  if (appRouteOwner && initialListQuery) {
+    store.page = initialListQuery.page
+    store.perPage = initialListQuery.perPage
+    if (Object.keys(initialListQuery.filters).length) {
+      store.query = { ...store.query, ...initialListQuery.filters }
+    }
+    syncBridgeLocation()
+  } else {
+    syncFromLocation()
+  }
   if (!props.schema.api) {
     seedLocalItems()
   } else {
@@ -1955,20 +2014,8 @@ onBeforeUnmount(() => {
     :class="{ 'is-loading': store.fetching, 'is-unsaved': showQuickSaveHeading }"
   >
     <h2 v-if="schema.title" class="vamis-crud__title">{{ schema.title }}</h2>
-    <div v-if="filterSchema && showFilter" class="vamis-crud-filter">
-      <SchemaRenderer
-        :schema="{
-          ...filterSchema,
-          type: filterSchema.type || 'form',
-          mode: filterSchema.mode || 'inline',
-          title: filterSchema.title ?? env.translate('CRUD.filter'),
-          wrapWithPanel: filterSchema.wrapWithPanel !== false,
-          api: undefined,
-          reload: crudTarget,
-          submitText: filterSchema.submitText ?? '搜索',
-          resetAfterSubmit: false,
-        }"
-      />
+    <div v-if="filterFormSchema && showFilter" class="vamis-crud-filter">
+      <SchemaRenderer :schema="filterFormSchema" />
     </div>
     <div
       v-if="showSelectionBar"

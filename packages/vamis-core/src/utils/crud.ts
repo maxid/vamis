@@ -376,3 +376,30 @@ export function crudRowsToCsv(items: readonly PlainObject[]): string {
   }
   return lines.join('\r\n')
 }
+
+/** 提取 CRUD `filter` 表单声明的字段名（白名单），排除分页保留键 `page` / `perPage`。 */
+export function crudFilterFieldNames(filter: unknown): string[] {
+  const out: string[] = []
+  const seen = new Set<string>(['page', 'perPage'])
+  const visit = (node: unknown) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item)
+      return
+    }
+    const rec = node as Record<string, unknown>
+    const name = typeof rec.name === 'string' ? rec.name : ''
+    if (name && !name.startsWith('$') && !seen.has(name)) {
+      seen.add(name)
+      out.push(name)
+    }
+    for (const key of ['body', 'controls', 'items', 'columns', 'children', 'tabs']) {
+      if (rec[key] != null) visit(rec[key])
+    }
+  }
+  if (filter && typeof filter === 'object') {
+    const schema = filter as Record<string, unknown>
+    visit(schema.body ?? schema.controls ?? schema.items)
+  }
+  return out
+}
