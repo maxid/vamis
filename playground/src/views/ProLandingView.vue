@@ -39,18 +39,20 @@ const goldProBadgeStyle = {
   boxShadow: '0 0 0 2px var(--background), 0 2px 6px rgb(180 83 9 / 28%)',
 }
 
-/** 顶栏香槟金细肌理：斜纹织理 data URI + 两端柔和金晕，全部半透明叠在 bg-background/85 + backdrop-blur 上，深浅色通用 */
-const subnavGoldBgStyle = {
+/** 顶栏底纹与 Hero 同一语言：--primary 微点阵 + 柔光只分布在左右两翼，向中间文字区消隐，跟随主题包与深浅色 */
+const subnavTextureStyle = {
   backgroundImage: [
-    'radial-gradient(ellipse 30% 140% at 6% 50%, rgb(251 191 36 / 0.20), transparent 75%)',
-    'radial-gradient(ellipse 26% 130% at 96% 50%, rgb(217 119 6 / 0.13), transparent 75%)',
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M-4 4L4 -4M0 16L16 0M12 20L20 12' stroke='%23d97706' stroke-opacity='0.10' stroke-width='1'/%3E%3C/svg%3E\")",
-    'linear-gradient(180deg, rgb(251 191 36 / 0.07) 0%, rgb(251 191 36 / 0.01) 60%, rgb(217 119 6 / 0.06) 100%)',
+    'radial-gradient(circle, color-mix(in srgb, var(--primary) 22%, transparent) 1px, transparent 1.3px)',
+    'radial-gradient(ellipse 34% 150% at 4% 50%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 75%)',
+    'radial-gradient(ellipse 28% 140% at 98% 50%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 75%)',
   ].join(', '),
+  backgroundSize: '18px 18px, 100% 100%, 100% 100%',
+  WebkitMaskImage: 'linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.35) 22%, transparent 40%, transparent 60%, rgb(0 0 0 / 0.35) 78%, #000 100%)',
+  maskImage: 'linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.35) 22%, transparent 40%, transparent 60%, rgb(0 0 0 / 0.35) 78%, #000 100%)',
 }
 
-const goldHairlineStyle = {
-  background: 'linear-gradient(90deg, transparent 0%, rgb(245 158 11 / 0.65) 22%, #fbbf24 50%, rgb(217 119 6 / 0.65) 78%, transparent 100%)',
+const subnavHairlineStyle = {
+  background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--primary) 28%, transparent) 25%, color-mix(in srgb, var(--primary) 28%, transparent) 75%, transparent 100%)',
 }
 
 const heroGlowStyle = {
@@ -337,9 +339,10 @@ const scenarios = computed(() => {
 
 <template>
   <section data-pro-landing class="w-full min-w-0 overflow-y-visible bg-background text-foreground">
-    <!-- 页内吸顶营销导航（香槟金细肌理底纹 + 金属金底线） -->
-    <div class="sticky top-0 z-30 bg-background/85 backdrop-blur-md" :style="subnavGoldBgStyle">
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]" :style="goldHairlineStyle" aria-hidden="true"></div>
+    <!-- 页内吸顶营销导航（--primary 微点阵两翼底纹 + 主题色细底线，金角标做点缀） -->
+    <div class="sticky top-0 z-30 bg-background/85 backdrop-blur-md">
+      <div class="pointer-events-none absolute inset-0" :style="subnavTextureStyle" aria-hidden="true"></div>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-px" :style="subnavHairlineStyle" aria-hidden="true"></div>
       <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="relative mr-2 inline-flex shrink-0">
@@ -357,16 +360,16 @@ const scenarios = computed(() => {
             >PRO</span>
           </span>
           <span class="text-base font-bold tracking-tight">Vamis Pro</span>
-          <span class="hidden rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 sm:inline-block dark:text-amber-300">
+          <span class="hidden rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary sm:inline-block">
             {{ t.navBadge }}
           </span>
         </div>
 
         <nav class="hidden items-center gap-1 text-sm text-muted-foreground lg:flex" aria-label="Product sections">
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-accent hover:text-foreground" @click="scrollToSection('pro-showcase')">{{ t.navTour }}</button>
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-accent hover:text-foreground" @click="scrollToSection('pro-features')">{{ t.navFeatures }}</button>
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-accent hover:text-foreground" @click="scrollToSection('pro-scenarios')">{{ t.navScenarios }}</button>
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-accent hover:text-foreground" @click="scrollToSection('pro-developers')">{{ t.navDevtools }}</button>
+          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-showcase')">{{ t.navTour }}</button>
+          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-features')">{{ t.navFeatures }}</button>
+          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-scenarios')">{{ t.navScenarios }}</button>
+          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-developers')">{{ t.navDevtools }}</button>
         </nav>
 
         <div class="flex items-center gap-2">

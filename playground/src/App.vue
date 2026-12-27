@@ -191,15 +191,12 @@ const goldProBadgeStyle = {
   boxShadow: '0 0 0 2px var(--card), 0 2px 6px rgb(180 83 9 / 28%)',
 }
 
-const proHeaderGoldBgStyle = {
-  backgroundImage: [
-    'radial-gradient(ellipse 26% 150% at 4% 50%, rgb(251 191 36 / 0.16), transparent 75%)',
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M-4 4L4 -4M0 16L16 0M12 20L20 12' stroke='%23d97706' stroke-opacity='0.07' stroke-width='1'/%3E%3C/svg%3E\")",
-  ].join(', '),
+const proHeaderSubtleBgStyle = {
+  backgroundImage: 'radial-gradient(ellipse 28% 150% at 4% 50%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 75%)',
 }
 
-const proGoldHairlineStyle = {
-  background: 'linear-gradient(90deg, transparent 0%, rgb(245 158 11 / 0.6) 25%, #fbbf24 50%, rgb(217 119 6 / 0.6) 75%, transparent 100%)',
+const proHeaderHairlineStyle = {
+  background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--primary) 25%, transparent) 25%, color-mix(in srgb, var(--primary) 25%, transparent) 75%, transparent 100%)',
 }
 
 function syncFavicon() {
@@ -250,7 +247,7 @@ watch(
     <header
       ref="proHeaderRef"
       :data-pro-auto-hide="isProLanding ? (proNavVisible ? 'open' : 'closed') : undefined"
-      :style="isProLanding ? { top: proNavVisible ? '0px' : `${proNavHiddenTop}px`, ...proHeaderGoldBgStyle } : undefined"
+      :style="isProLanding ? { top: proNavVisible ? '0px' : `${proNavHiddenTop}px`, ...proHeaderSubtleBgStyle } : undefined"
       :class="isProLanding
         ? [
             'fixed inset-x-0 z-50 bg-card transition-[top] duration-200 ease-out',
@@ -404,8 +401,8 @@ watch(
       <div
         v-if="isProLanding"
         data-pro-header-gold-line
-        class="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
-        :style="proGoldHairlineStyle"
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-px"
+        :style="proHeaderHairlineStyle"
         aria-hidden="true"
       ></div>
     </header>
