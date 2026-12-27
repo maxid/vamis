@@ -929,7 +929,7 @@ async function emitTableEvent(
   return event
 }
 
-function apiObject(api: SchemaApi | undefined): ApiObject | undefined {
+function apiObject(api: SchemaApi | undefined): Exclude<SchemaApi, string> | undefined {
   return api && typeof api === 'object' ? api : undefined
 }
 

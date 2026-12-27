@@ -19,11 +19,14 @@ import {
 } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { INPUT_SUB_FORM_RUNTIME_LOCALES } from './InputSubForm.locale'
 import { consumeSortableDrag, useSortableDrag } from '../useSortable'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const data = useData()
 const env = useEnv()
+registerComponentRuntimeLocales(INPUT_SUB_FORM_RUNTIME_LOCALES)
 const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const scoped = useScoped()
@@ -262,7 +265,7 @@ useSortableDrag({
 })
 
 const staticText = computed(() =>
-  items.value.map((item) => itemLabel(item)).filter(Boolean).join('、'),
+  items.value.map((item) => itemLabel(item)).filter(Boolean).join(translateComponentRuntime(env, 'SubForm.staticSeparator')),
 )
 
 async function doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {

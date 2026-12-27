@@ -153,7 +153,7 @@ export const RENDERER_DEFS: readonly RendererDef[] = [
   { type: 'transfer-picker', file: 'form/TransferPicker.vue', isFormItem: true },
   { type: 'tabs-transfer', file: 'form/TabsTransfer.vue', isFormItem: true },
   { type: 'tabs-transfer-picker', file: 'form/TabsTransferPicker.vue', isFormItem: true },
-  { type: 'formula', file: 'form/Formula.vue', isFormItem: true },
+  { type: 'formula', file: 'form/Formula.vue', isFormItem: true, wrap: false },
   { type: 'input-formula', file: 'form/InputFormula.vue', isFormItem: true },
   { type: 'input-repeat', file: 'form/InputRepeat.vue', isFormItem: true },
   { type: 'matrix-checkboxes', file: 'form/MatrixCheckboxes.vue', isFormItem: true },

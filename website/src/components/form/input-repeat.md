@@ -44,5 +44,5 @@ outline: deep
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 当前实现（80%）：options 频率串（默认 hourly,daily,weekly,monthly）/ placeholder、频率到范围映射（secondly/minutely 1..60 step5、hourly 1..24、daily 1..30、weekly/monthly 1..12、yearly 1..20）、写值 `freq:count`、change、clear/reset/setValue；select 占位样式与 caret。
 - 与 Amis 6.13.0 的差异：下拉用原生 select + 样式化 caret，选项菜单为浏览器原生（Amis 是 Amis UI Select ListMenu / 搜索）；宽度/高度/字体实测对齐 Amis。
-- 与 Amis 6.13.0 的差异：移动端未切 Amis PopUp；LANG 中文标签与 Amis 源码一致硬编码。
+- 与 Amis 6.13.0 的差异：移动端未切 Amis PopUp；周期单位、「不支持」与默认占位已接 `Repeat.unit.*`/`Repeat.unsupported`/`Repeat.placeholder` 运行时双语词包（Amis 源码 LANG 为硬编码中文），业务 `placeholder` 原文不翻译。
 - 双站实测：组件盒模型相对 FormItem 在桌面/375px、浅/深色下主要项与 Amis 6.13.0 一致（文档宿主宽度差 2px、FormItem 标签容器全局 gap 差、Amis Debug JSON 空白排版差异不属于组件皮肤），截图与计算样式证据见 `.gstack/combo-input-verify-2026-12-23/` 与验证规格。

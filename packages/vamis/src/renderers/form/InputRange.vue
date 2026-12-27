@@ -246,6 +246,7 @@ async function emitFocusBlur(type: 'focus' | 'blur') {
   })
 }
 
+const clearAriaLabel = computed(() => env.translate('clear'))
 const isCleared = computed(() => {
   if (multiple.value) {
     const pair = value.value as { min: number; max: number }
@@ -369,7 +370,7 @@ const inputMaxValue = computed(() =>
         :class="{ 'is-active': isCleared }"
         role="button"
         tabindex="0"
-        aria-label="清空"
+        :aria-label="clearAriaLabel"
         @click="clearValue"
         @keydown.enter.prevent="clearValue"
       >

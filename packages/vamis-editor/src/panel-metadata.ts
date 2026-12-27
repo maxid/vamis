@@ -1902,18 +1902,120 @@ function buildPropertyPanelBody(): SchemaObject[] {
 }
 
 function buildInputRatingPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: false }),
-    group('评分设置', [
-      num('count', '最大值', { min: 1, precision: 0 }),
-      num('value', '默认值', { min: 0 }),
-      sw('half', '允许半星'),
-      sw('allowClear', '允许清空'),
-      text('char', '自定义字符', { placeholder: '★' }),
-      json('texts', '描述文案', '["极差","失望","一般","满意","惊喜"]'),
-      sw('readOnly', '只读'),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(null), 'input-rating-basic', 'InputRating.group.basic'),
+      managedContractGroup('Score & interaction', [
+        contractPropRef('value', { customField: { type: 'input-number', clearValueOnEmpty: true } }),
+        contractPropRef('count'),
+        contractPropRef('half'),
+        contractPropRef('allowClear'),
+        contractPropRef('readOnly'),
+        contractPropRef('resetValue'),
+      ], 'input-rating-score', 'InputRating.group.score'),
+      managedContractGroup('Character, text & colors', [
+        contractPropRef('char'),
+        contractPropRef('texts'),
+        contractPropRef('colors', { customField: { type: 'input-text', __editorKeepEmptyString: true } }),
+        contractPropRef('inactiveColor'),
+        contractPropRef('textPosition'),
+        contractPropRef('charClassName'),
+      ], 'input-rating-appearance', 'InputRating.group.appearance'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildFormulaPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', [
+        ...formItemBasicContractRefs(null).filter((n) => n.name === 'name'),
+        contractPropRef('id'),
+      ], 'formula-basic', 'Formula.group.basic'),
+      managedContractGroup('Formula compute', [
+        contractPropRef('formula', { customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true } }),
+        contractPropRef('value'),
+        contractPropRef('initSet'),
+        contractPropRef('autoSet'),
+      ], 'formula-compute', 'Formula.group.compute'),
+      managedContractGroup('State', [
+        contractPropRef('visible'),
+        contractPropRef('visibleOn'),
+        contractPropRef('disabled'),
+        contractPropRef('disabledOn'),
+      ], 'formula-state', 'Formula.group.state'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputArrayPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(contractPropRef('placeholder')), 'input-array-basic', 'InputArray.group.basic'),
+      managedContractGroup('Items & scaffold', [
+        contractPropRef('value'),
+        contractPropRef('items'),
+        contractPropRef('item'),
+        contractPropRef('scaffold'),
+      ], 'input-array-items', 'InputArray.group.items'),
+      managedContractGroup('Add / remove / sort', [
+        contractPropRef('addable'),
+        contractPropRef('addButtonText'),
+        contractPropRef('removable'),
+        contractPropRef('deleteApi', { customField: { type: 'api-config-control', panelCustomControl: true } }),
+        contractPropRef('deleteConfirmText'),
+        contractPropRef('draggable'),
+        contractPropRef('minLength'),
+        contractPropRef('maxLength'),
+      ], 'input-array-behavior', 'InputArray.group.behavior'),
+      managedContractGroup('Value format & classes', [
+        contractPropRef('joinValues'),
+        contractPropRef('delimiter'),
+        contractPropRef('addButtonClassName'),
+        contractPropRef('itemClassName'),
+        contractPropRef('itemsWrapperClassName'),
+      ], 'input-array-format', 'InputArray.group.format'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputGroupPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(null), 'input-group-basic', 'InputGroup.group.basic'),
+      managedContractGroup('Children & validation errors', [
+        contractPropRef('validationConfig'),
+      ], 'input-group-children', 'InputGroup.group.children'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputRepeatPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(contractPropRef('placeholder')), 'input-repeat-basic', 'InputRepeat.group.basic'),
+      managedContractGroup('Repeat frequency', [
+        contractPropRef('value'),
+        contractPropRef('options', {
+          customField: { type: 'input-text', __editorKeepEmptyString: true },
+          placeholder: 'hourly,daily,weekly,monthly',
+        }),
+      ], 'input-repeat-frequency', 'InputRepeat.group.frequency'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildButtonGroupSelectPanel(): SchemaObject[] {
@@ -2450,6 +2552,145 @@ function buildGroupPanel(): SchemaObject[] {
   )
 }
 
+function buildInputRangePanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(null), 'input-range-basic', 'InputRange.group.basic'),
+      managedContractGroup('Range & step', [
+        grid2dUnionRef('min'),
+        grid2dUnionRef('max'),
+        grid2dUnionRef('step'),
+      ], 'input-range-range', 'InputRange.group.range'),
+      managedContractGroup('Dual & format', [
+        contractPropRef('value', { customField: { type: 'input-number', clearValueOnEmpty: true } }),
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('delimiter'),
+        contractPropRef('extraName'),
+      ], 'input-range-format', 'InputRange.group.format'),
+      managedContractGroup('Input, marks & tooltip', [
+        contractPropRef('showInput'),
+        contractPropRef('clearable'),
+        contractPropRef('unit'),
+        contractPropRef('readOnly'),
+        contractPropRef('resetValue'),
+        contractPropRef('tooltipVisible'),
+        contractPropRef('tooltipPlacement'),
+        contractPropRef('showSteps'),
+        contractPropRef('parts', { customField: { type: 'input-number', clearValueOnEmpty: true } }),
+        contractPropRef('marks'),
+      ], 'input-range-display', 'InputRange.group.display'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputVerificationCodePanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(null), 'input-verification-code-basic', 'InputVerificationCode.group.basic'),
+      managedContractGroup('Code settings', [
+        contractPropRef('value'),
+        contractPropRef('length'),
+        contractPropRef('masked'),
+        contractPropRef('readOnly'),
+        contractPropRef('separator', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+      ], 'input-verification-code-settings', 'InputVerificationCode.group.code'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputSignaturePanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(null), 'input-signature-basic', 'InputSignature.group.basic'),
+      managedContractGroup('Canvas', [
+        contractPropRef('value'),
+        contractPropRef('width'),
+        contractPropRef('height'),
+        contractPropRef('color'),
+        contractPropRef('bgColor'),
+        contractPropRef('embed'),
+        contractPropRef('readOnly'),
+      ], 'input-signature-canvas', 'InputSignature.group.canvas'),
+      managedContractGroup('Buttons', [
+        contractPropRef('clearBtnLabel'),
+        contractPropRef('undoBtnLabel'),
+        contractPropRef('confirmBtnLabel', { visibleOn: 'this.embed !== true' }),
+        contractPropRef('embedConfirmLabel', { visibleOn: 'this.embed === true' }),
+        contractPropRef('ebmedCancelLabel', { visibleOn: 'this.embed === true' }),
+      ], 'input-signature-buttons', 'InputSignature.group.buttons'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputSubFormPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(contractPropRef('placeholder')), 'input-sub-form-basic', 'InputSubForm.group.basic'),
+      managedContractGroup('Form schema & summary', [
+        contractPropRef('form'),
+        contractPropRef('value'),
+        contractPropRef('multiple'),
+        contractPropRef('labelField'),
+        contractPropRef('btnLabel'),
+      ], 'input-sub-form-form', 'InputSubForm.group.form'),
+      managedContractGroup('Add/remove, count & drag', [
+        contractPropRef('addable'),
+        contractPropRef('addButtonText'),
+        contractPropRef('removable'),
+        contractPropRef('minLength', { visibleOn: 'this.multiple' }),
+        contractPropRef('maxLength', { visibleOn: 'this.multiple' }),
+        contractPropRef('draggable'),
+      ], 'input-sub-form-behavior', 'InputSubForm.group.behavior'),
+      managedContractGroup('Custom classes', [
+        contractPropRef('addButtonClassName'),
+        contractPropRef('itemClassName'),
+        contractPropRef('itemsClassName'),
+      ], 'input-sub-form-classes', 'InputSubForm.group.classes'),
+      managedContractGroup(GROUP_TITLE_STATE, [...formItemStateContractRefs(), contractPropRef('readOnly'), contractPropRef('resetValue')], 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputFormulaPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup('Basic', formItemBasicContractRefs(contractPropRef('placeholder')), 'input-formula-basic', 'InputFormula.group.basic'),
+      managedContractGroup('Formula & variables/functions', [
+        contractPropRef('value', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('variables'),
+        contractPropRef('functions'),
+        contractPropRef('evalMode'),
+        contractPropRef('mixedMode'),
+      ], 'input-formula-formula', 'InputFormula.group.formula'),
+      managedContractGroup('Input mode & button style', [
+        contractPropRef('inputMode'),
+        contractPropRef('allowInput'),
+        contractPropRef('level'),
+        contractPropRef('btnLabel'),
+      ], 'input-formula-mode', 'InputFormula.group.mode'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
 const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   group: buildGroupPanel,
   fieldset: buildFieldSetPanel,
@@ -2519,6 +2760,15 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   remark: buildRemarkPanel,
   property: buildPropertyPanelBody,
   'input-rating': buildInputRatingPanel,
+  formula: buildFormulaPanel,
+  'input-array': buildInputArrayPanel,
+  'input-group': buildInputGroupPanel,
+  'input-repeat': buildInputRepeatPanel,
+  'input-range': buildInputRangePanel,
+  'input-verification-code': buildInputVerificationCodePanel,
+  'input-signature': buildInputSignaturePanel,
+  'input-sub-form': buildInputSubFormPanel,
+  'input-formula': buildInputFormulaPanel,
   'button-group-select': buildButtonGroupSelectPanel,
   'input-city': buildInputCityPanel,
   uuid: buildUuidPanel,

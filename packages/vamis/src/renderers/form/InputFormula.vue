@@ -28,6 +28,8 @@ import {
 } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
+import { INPUT_FORMULA_RUNTIME_LOCALES } from './InputFormula.locale'
 
 interface FormulaVariable { label: string; value: string; children?: FormulaVariable[] }
 interface FormulaFunction { label: string; value?: string; name?: string; children?: FormulaFunction[] }
@@ -37,6 +39,7 @@ const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const data = useData()
 const env = useEnv()
+registerComponentRuntimeLocales(INPUT_FORMULA_RUNTIME_LOCALES)
 const scoped = useScoped()
 const scope = useScope()
 const overlay = useOverlay()

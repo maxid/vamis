@@ -15,11 +15,14 @@ import {
 } from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { INPUT_REPEAT_RUNTIME_LOCALES } from './InputRepeat.locale'
 import RangeSlider from './RangeSlider.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const data = useData()
 const env = useEnv()
+registerComponentRuntimeLocales(INPUT_REPEAT_RUNTIME_LOCALES)
 const fieldApi = useFieldValue(() => props.schema)
 const scoped = useScoped()
 const scope = useScope()
@@ -28,15 +31,15 @@ const formApi = useFormApi()
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const pristine = ref<unknown>(name.value ? fieldApi.getValue(name.value) : props.schema.value)
 
-const LANG: Record<string, string> = {
-  secondly: '秒',
-  minutely: '分',
-  hourly: '时',
-  daily: '天',
-  weekdays: '周中',
-  weekly: '周',
-  monthly: '月',
-  yearly: '年',
+const UNIT_LABEL_KEYS: Record<string, string> = {
+  secondly: 'Repeat.unit.secondly',
+  minutely: 'Repeat.unit.minutely',
+  hourly: 'Repeat.unit.hourly',
+  daily: 'Repeat.unit.daily',
+  weekdays: 'Repeat.unit.weekdays',
+  weekly: 'Repeat.unit.weekly',
+  monthly: 'Repeat.unit.monthly',
+  yearly: 'Repeat.unit.yearly',
 }
 
 const RANGES: Record<string, { min: number; max: number; step: number }> = {
@@ -50,7 +53,7 @@ const RANGES: Record<string, { min: number; max: number; step: number }> = {
 }
 
 const placeholder = computed(() =>
-  props.schema.placeholder != null ? String(props.schema.placeholder) : '不重复',
+  props.schema.placeholder != null ? String(props.schema.placeholder) : translateComponentRuntime(env, 'Repeat.placeholder'),
 )
 const optionKeys = computed(() => {
   const raw = props.schema.options
@@ -61,9 +64,10 @@ const optionKeys = computed(() => {
     .map((item) => item.trim())
     .filter(Boolean)
 })
+const preLabel = computed(() => translateComponentRuntime(env, 'Repeat.pre'))
 const selectOptions = computed(() => [
   { label: placeholder.value, value: '' },
-  ...optionKeys.value.map((key) => ({ label: LANG[key] || '不支持', value: key })),
+  ...optionKeys.value.map((key) => ({ label: UNIT_LABEL_KEYS[key] ? translateComponentRuntime(env, UNIT_LABEL_KEYS[key]) : translateComponentRuntime(env, 'Repeat.unsupported'), value: key })),
 ])
 
 const value = computed(() => {
@@ -149,7 +153,7 @@ onBeforeUnmount(() => scoped?.unregister(scopedApi))
   <FormItem :schema="schema">
     <div class="vamis-repeat" :class="{ 'is-disabled': disabled }">
       <template v-if="range">
-        <div class="vamis-repeat__pre">{{ env.translate('Repeat.pre') }}</div>
+        <div class="vamis-repeat__pre">{{ preLabel }}</div>
         <div class="vamis-repeat__range">
           <RangeSlider
             :value="count"

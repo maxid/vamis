@@ -80,6 +80,26 @@ import { TEXTAREA_CONTRACT } from './renderers/form/Textarea.meta'
 import { TEXTAREA_LOCALES } from './renderers/form/Textarea.locale'
 import { INPUT_NUMBER_CONTRACT } from './renderers/form/InputNumber.meta'
 import { INPUT_NUMBER_LOCALES } from './renderers/form/InputNumber.locale'
+import { FORMULA_CONTRACT } from './renderers/form/Formula.meta'
+import { FORMULA_LOCALES } from './renderers/form/Formula.locale'
+import { INPUT_FORMULA_CONTRACT } from './renderers/form/InputFormula.meta'
+import { INPUT_FORMULA_LOCALES } from './renderers/form/InputFormula.locale'
+import { INPUT_SUB_FORM_CONTRACT } from './renderers/form/InputSubForm.meta'
+import { INPUT_SUB_FORM_LOCALES } from './renderers/form/InputSubForm.locale'
+import { INPUT_SIGNATURE_CONTRACT } from './renderers/form/InputSignature.meta'
+import { INPUT_SIGNATURE_LOCALES } from './renderers/form/InputSignature.locale'
+import { INPUT_VERIFICATION_CODE_CONTRACT } from './renderers/form/InputVerificationCode.meta'
+import { INPUT_VERIFICATION_CODE_LOCALES } from './renderers/form/InputVerificationCode.locale'
+import { INPUT_RANGE_CONTRACT } from './renderers/form/InputRange.meta'
+import { INPUT_RANGE_LOCALES } from './renderers/form/InputRange.locale'
+import { INPUT_RATING_CONTRACT } from './renderers/form/InputRating.meta'
+import { INPUT_RATING_LOCALES } from './renderers/form/InputRating.locale'
+import { INPUT_REPEAT_CONTRACT } from './renderers/form/InputRepeat.meta'
+import { INPUT_REPEAT_LOCALES } from './renderers/form/InputRepeat.locale'
+import { INPUT_GROUP_CONTRACT } from './renderers/form/InputGroup.meta'
+import { INPUT_GROUP_LOCALES } from './renderers/form/InputGroup.locale'
+import { INPUT_ARRAY_CONTRACT } from './renderers/form/InputArray.meta'
+import { INPUT_ARRAY_LOCALES } from './renderers/form/InputArray.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -404,6 +424,96 @@ export {
 } from './renderers/form/InputNumber.meta'
 export type { InputNumberEventName, InputNumberNonPropertyFieldMeta } from './renderers/form/InputNumber.meta'
 export { INPUT_NUMBER_LOCALES } from './renderers/form/InputNumber.locale'
+export {
+  FORMULA_CONTRACT,
+  FORMULA_PROPERTIES,
+  FORMULA_STYLES,
+  FORMULA_EVENTS,
+  FORMULA_NON_PROPERTY_FIELDS,
+} from './renderers/form/Formula.meta'
+export type { FormulaNonPropertyFieldMeta } from './renderers/form/Formula.meta'
+export { FORMULA_LOCALES } from './renderers/form/Formula.locale'
+export {
+  INPUT_FORMULA_CONTRACT,
+  INPUT_FORMULA_PROPERTIES,
+  INPUT_FORMULA_STYLES,
+  INPUT_FORMULA_EVENTS,
+  INPUT_FORMULA_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputFormula.meta'
+export type { InputFormulaNonPropertyFieldMeta } from './renderers/form/InputFormula.meta'
+export { INPUT_FORMULA_LOCALES, INPUT_FORMULA_RUNTIME_LOCALES } from './renderers/form/InputFormula.locale'
+export {
+  INPUT_SUB_FORM_CONTRACT,
+  INPUT_SUB_FORM_PROPERTIES,
+  INPUT_SUB_FORM_STYLES,
+  INPUT_SUB_FORM_EVENTS,
+  INPUT_SUB_FORM_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputSubForm.meta'
+export type { InputSubFormNonPropertyFieldMeta } from './renderers/form/InputSubForm.meta'
+export { INPUT_SUB_FORM_LOCALES, INPUT_SUB_FORM_RUNTIME_LOCALES } from './renderers/form/InputSubForm.locale'
+export {
+  INPUT_SIGNATURE_CONTRACT,
+  INPUT_SIGNATURE_PROPERTIES,
+  INPUT_SIGNATURE_STYLES,
+  INPUT_SIGNATURE_EVENTS,
+  INPUT_SIGNATURE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputSignature.meta'
+export type { InputSignatureNonPropertyFieldMeta } from './renderers/form/InputSignature.meta'
+export { INPUT_SIGNATURE_LOCALES, INPUT_SIGNATURE_RUNTIME_LOCALES } from './renderers/form/InputSignature.locale'
+export {
+  INPUT_VERIFICATION_CODE_CONTRACT,
+  INPUT_VERIFICATION_CODE_PROPERTIES,
+  INPUT_VERIFICATION_CODE_STYLES,
+  INPUT_VERIFICATION_CODE_EVENTS,
+  INPUT_VERIFICATION_CODE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputVerificationCode.meta'
+export type { InputVerificationCodeNonPropertyFieldMeta } from './renderers/form/InputVerificationCode.meta'
+export { INPUT_VERIFICATION_CODE_LOCALES } from './renderers/form/InputVerificationCode.locale'
+export {
+  INPUT_RANGE_CONTRACT,
+  INPUT_RANGE_PROPERTIES,
+  INPUT_RANGE_STYLES,
+  INPUT_RANGE_EVENTS,
+  INPUT_RANGE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputRange.meta'
+export type { InputRangeNonPropertyFieldMeta } from './renderers/form/InputRange.meta'
+export { INPUT_RANGE_LOCALES } from './renderers/form/InputRange.locale'
+export {
+  INPUT_RATING_CONTRACT,
+  INPUT_RATING_PROPERTIES,
+  INPUT_RATING_STYLES,
+  INPUT_RATING_EVENTS,
+  INPUT_RATING_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputRating.meta'
+export type { InputRatingNonPropertyFieldMeta } from './renderers/form/InputRating.meta'
+export { INPUT_RATING_LOCALES } from './renderers/form/InputRating.locale'
+export {
+  INPUT_REPEAT_CONTRACT,
+  INPUT_REPEAT_PROPERTIES,
+  INPUT_REPEAT_STYLES,
+  INPUT_REPEAT_EVENTS,
+  INPUT_REPEAT_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputRepeat.meta'
+export type { InputRepeatNonPropertyFieldMeta } from './renderers/form/InputRepeat.meta'
+export { INPUT_REPEAT_LOCALES, INPUT_REPEAT_RUNTIME_LOCALES } from './renderers/form/InputRepeat.locale'
+export {
+  INPUT_GROUP_CONTRACT,
+  INPUT_GROUP_PROPERTIES,
+  INPUT_GROUP_STYLES,
+  INPUT_GROUP_EVENTS,
+  INPUT_GROUP_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputGroup.meta'
+export type { InputGroupNonPropertyFieldMeta } from './renderers/form/InputGroup.meta'
+export { INPUT_GROUP_LOCALES } from './renderers/form/InputGroup.locale'
+export {
+  INPUT_ARRAY_CONTRACT,
+  INPUT_ARRAY_PROPERTIES,
+  INPUT_ARRAY_STYLES,
+  INPUT_ARRAY_EVENTS,
+  INPUT_ARRAY_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputArray.meta'
+export type { InputArrayNonPropertyFieldMeta } from './renderers/form/InputArray.meta'
+export { INPUT_ARRAY_LOCALES } from './renderers/form/InputArray.locale'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -465,6 +575,16 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: SWITCH_CONTRACT, locales: SWITCH_LOCALES },
   { contract: TEXTAREA_CONTRACT, locales: TEXTAREA_LOCALES },
   { contract: INPUT_NUMBER_CONTRACT, locales: INPUT_NUMBER_LOCALES },
+  { contract: FORMULA_CONTRACT, locales: FORMULA_LOCALES },
+  { contract: INPUT_FORMULA_CONTRACT, locales: INPUT_FORMULA_LOCALES },
+  { contract: INPUT_SUB_FORM_CONTRACT, locales: INPUT_SUB_FORM_LOCALES },
+  { contract: INPUT_SIGNATURE_CONTRACT, locales: INPUT_SIGNATURE_LOCALES },
+  { contract: INPUT_VERIFICATION_CODE_CONTRACT, locales: INPUT_VERIFICATION_CODE_LOCALES },
+  { contract: INPUT_RANGE_CONTRACT, locales: INPUT_RANGE_LOCALES },
+  { contract: INPUT_RATING_CONTRACT, locales: INPUT_RATING_LOCALES },
+  { contract: INPUT_REPEAT_CONTRACT, locales: INPUT_REPEAT_LOCALES },
+  { contract: INPUT_GROUP_CONTRACT, locales: INPUT_GROUP_LOCALES },
+  { contract: INPUT_ARRAY_CONTRACT, locales: INPUT_ARRAY_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

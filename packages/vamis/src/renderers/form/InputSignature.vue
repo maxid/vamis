@@ -12,12 +12,15 @@ import {
 import { createVamisEvent, eventEvalData, runOnEvent, useData, useEnv, useFormApi, useOverlay, useScope, useScoped, type SchemaObject } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
+import { INPUT_SIGNATURE_RUNTIME_LOCALES } from './InputSignature.locale'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const data = useData()
 const env = useEnv()
+registerComponentRuntimeLocales(INPUT_SIGNATURE_RUNTIME_LOCALES)
 const scoped = useScoped()
 const scope = useScope()
 const overlay = useOverlay()
@@ -266,7 +269,7 @@ function onDialogToggle(next: boolean) {
             v-if="!locked && !readOnly"
             type="button"
             class="vamis-signature__embed-clear"
-            aria-label="close"
+            :aria-label="env.translate('Dialog.close')"
             @click="clear"
           >
             <VamisIcon name="close" />
