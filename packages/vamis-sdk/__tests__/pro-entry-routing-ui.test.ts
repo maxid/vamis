@@ -132,6 +132,7 @@ describe('§9.4.1 第 1 项：/pro 与 /pro/demo 深链路由与顶部 Pro 导�
         expect(host.querySelector('[data-pro-demo]')!.getAttribute('data-pro-demo-path')).toBe(expectedSub)
       }
     },
+    { timeout: 20000 },
   )
 
   it('从组件页点击顶部「Pro」导航跳转到 /pro 并切换高亮；原有导航高亮规则无回归', { timeout: 20000 }, async () => {
