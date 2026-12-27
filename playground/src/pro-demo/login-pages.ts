@@ -27,7 +27,10 @@ export function buildDemoLoginPages(
         mode: 'password',
         api: '/api/pro-mock/auth/login',
         labels: { username: 'ProDemo.login.username' },
-        description: 'ProDemo.login.password.desc',
+        quickAccounts: [
+          { username: 'admin', password: 'demo-admin-pwd' },
+          { username: 'viewer', password: 'demo-viewer-pwd' },
+        ],
         fields: {
           username: { placeholder: 'ProDemo.login.username.placeholder', hideLabel: true },
           password: { placeholder: 'ProDemo.login.password.placeholder', hideLabel: true },

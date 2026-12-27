@@ -32,6 +32,7 @@ export {
   type LoginFieldsChrome,
   type CredentialRememberOptions,
   type CredentialForgotOptions,
+  type LoginQuickAccountItem,
 } from './presets/auth-login'
 export {
   createMultiStepPanelTemplate,

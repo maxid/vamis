@@ -3,6 +3,7 @@ import {
   createCredentialForm,
   createLoginShellTemplate,
   type CredentialSmsPanelOptions,
+  type LoginQuickAccountItem,
   type LoginShellOptions,
 } from '../presets/auth-login'
 import { createMultiStepPanelTemplate, createStepTransitionAction } from '../presets/auth-multistep'
@@ -32,7 +33,7 @@ type VerifyOptions = LoginSubmit & {
 }
 
 export type LoginPageConfig = LoginShell & (
-  | (CredentialOptions & LoginSubmit & { mode: 'password' })
+  | (CredentialOptions & LoginSubmit & { mode: 'password'; quickAccounts?: readonly LoginQuickAccountItem[] })
   | (CredentialOptions & LoginSubmit & { mode: 'sms'; sendCode: LoginRequest & { countDownVar?: string } })
   | { mode: 'sso'; links: readonly SocialSsoButtonItem[]; api?: never; operation?: never; slider?: never }
   | VerifyOptions
@@ -129,6 +130,9 @@ function verifyPanel(config: VerifyOptions): SchemaObject {
 }
 
 function loginPanel(config: LoginPageConfig): SchemaObject {
+  if (config.mode !== 'password' && (config as { quickAccounts?: unknown }).quickAccounts !== undefined) {
+    fail('quickAccounts')
+  }
   switch (config.mode) {
     case 'password':
       return withSlider(createCredentialForm(config, { mode: 'password', submit: endpoint(config) }), config.slider)

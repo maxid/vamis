@@ -103,8 +103,20 @@ export interface CredentialSmsLabels {
   agreement: ProDisplayText
 }
 
+/** 密码登录快捷填入账号：点击卡片将账号与密码合并写入当前表单（不自动提交，不清空其它字段）。 */
+export interface LoginQuickAccountItem {
+  username: string
+  password: string
+  /** 卡片按钮文案，缺省为 `${username} / ${password}`；可传词包 key。 */
+  label?: ProDisplayText
+  /** 悬停提示文案，缺省走词包 Pro.login.quickAccountFill。 */
+  hint?: ProDisplayText
+}
+
 export interface CredentialSmsPanelOptions {
   urls: CredentialSmsUrls
+  /** 仅密码表单渲染的快捷填入账号卡；短信表单忽略以便双面板共享参数。 */
+  quickAccounts?: readonly LoginQuickAccountItem[]
   fieldMapping?: CredentialSmsFieldMapping
   formFieldNames?: CredentialSmsFormFieldNames
   labels?: Partial<CredentialSmsLabels>
@@ -188,8 +200,46 @@ function labeled(base: SchemaObject, field: string, raw: unknown, fallbackKey: s
 
 type CredentialFormOptions = Pick<CredentialSmsPanelOptions,
   'fieldMapping' | 'formFieldNames' | 'labels' | 'agreement' | 'fields' | 'remember' | 'forgot'
-  | 'passwordMethod' | 'smsMethod' | 'sendCodeMethod'
+  | 'passwordMethod' | 'smsMethod' | 'sendCodeMethod' | 'quickAccounts'
 >
+
+/** 编译快捷填入账号卡：放在凭据输入框上方，按钮用表单内 setValue 写入映射后的字段名。 */
+function quickAccountsBlock(raw: unknown, principalName: string, secretName: string): SchemaObject {
+  if (!Array.isArray(raw) || raw.length === 0) fail('quickAccounts')
+  const buttons = raw.map((item, index) => {
+    const entry = requireObject(item, `quickAccounts.${index}`)
+    if (typeof entry.username !== 'string' || !entry.username) fail(`quickAccounts.${index}.username`)
+    if (typeof entry.password !== 'string' || !entry.password) fail(`quickAccounts.${index}.password`)
+    const label = entry.label === undefined
+      ? `${entry.username} / ${entry.password}`
+      : optionalDisplay(entry.label, `quickAccounts.${index}.label`)!
+    const button = putDisplay({
+      type: 'button',
+      actionType: 'setValue',
+      size: 'sm',
+      className: 'vamis-auth-quick-account',
+      args: { value: { [principalName]: entry.username, [secretName]: entry.password } },
+    }, 'label', label)
+    if (entry.hint !== undefined) {
+      putDisplay(button, 'title', optionalDisplay(entry.hint, `quickAccounts.${index}.hint`))
+    } else {
+      putDisplay(button, 'title', undefined, 'login.quickAccountFill')
+    }
+    return button
+  })
+  return {
+    type: 'container',
+    className: 'vamis-auth-quick-accounts',
+    body: [
+      putDisplay({ type: 'tpl', className: 'vamis-auth-quick-accounts__hint' }, 'tpl', undefined, 'login.quickAccountsHint'),
+      {
+        type: 'container',
+        className: 'vamis-auth-quick-accounts__grid',
+        body: buttons,
+      },
+    ],
+  }
+}
 
 function logoSrc(logo: string): string {
   return /^data:image\/svg\+xml;charset=utf-8,[\w%!.~*'()-]+$/i.test(logo) ? logo : assertSafeUrl(logo, 'logo')
@@ -343,6 +393,9 @@ export function createCredentialForm(options: CredentialFormOptions, request: Cr
     })
   }
   if (showAgreement) body.push(agreementItem())
+  if (request.mode === 'password' && options.quickAccounts !== undefined) {
+    body.unshift(quickAccountsBlock(options.quickAccounts, principalName, secretName))
+  }
   body.push(labeled({
     type: 'submit',
     level: 'primary',

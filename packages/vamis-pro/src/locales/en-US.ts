@@ -11,6 +11,8 @@ export const proLocaleEnUS: Record<string, string> = {
   'Pro.login.remember': 'Remember account',
   'Pro.login.forgot': 'Forgot password',
   'Pro.login.slider': 'Security slider',
+  'Pro.login.quickAccountsHint': 'Demo accounts (click to autofill)',
+  'Pro.login.quickAccountFill': 'Click to autofill this demo account',
   'Pro.login.verify.account': 'Account',
   'Pro.login.verify.next': 'Next',
   'Pro.login.verify.otp': 'One-time code',

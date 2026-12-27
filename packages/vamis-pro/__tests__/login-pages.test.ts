@@ -253,4 +253,46 @@ describe('§9.7 分路登录', () => {
       expect(app.pages.find(page => page.url === url)).toMatchObject({ bare: true, visible: false })
     }
   })
+
+  it('密码登录 quickAccounts 生成 setValue 快捷卡并遵循字段映射；非密码模式与非法项拒绝', () => {
+    const page = compileLoginPage({
+      mode: 'password',
+      api: '/api/login',
+      formFieldNames: { username: 'account', password: 'pwd' },
+      quickAccounts: [
+        { username: 'admin', password: 'demo-admin-pwd' },
+        { username: 'viewer', password: 'demo-viewer-pwd', label: '访客演示', hint: '填入访客' },
+      ],
+    })
+    const form = nodes(page, 'form')[0]!
+    const first = (form.body as SchemaObject[])[0]!
+    expect(first.className).toBe('vamis-auth-quick-accounts')
+    expect(nodes(first, 'tpl').map(item => item.tpl)).toContain('Pro.login.quickAccountsHint')
+    const buttons = nodes(first, 'button')
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0]).toMatchObject({
+      type: 'button',
+      actionType: 'setValue',
+      label: 'admin / demo-admin-pwd',
+      title: 'Pro.login.quickAccountFill',
+      args: { value: { account: 'admin', pwd: 'demo-admin-pwd' } },
+    })
+    expect(buttons[1]).toMatchObject({
+      label: '访客演示',
+      title: '填入访客',
+      args: { value: { account: 'viewer', pwd: 'demo-viewer-pwd' } },
+    })
+    expect(JSON.parse(JSON.stringify(page))).toStrictEqual(page)
+
+    for (const bad of [
+      { mode: 'password', api: '/api/login', quickAccounts: [] },
+      { mode: 'password', api: '/api/login', quickAccounts: [{ username: '', password: 'x' }] },
+      { mode: 'password', api: '/api/login', quickAccounts: [{ username: 'a', password: '' }] },
+      { mode: 'sms', api: '/api/sms', sendCode: { api: '/api/send' }, quickAccounts: [{ username: 'a', password: 'b' }] },
+      { mode: 'sso', links: [{ label: '企业 SSO', url: 'https://example.org/sso' }], quickAccounts: [{ username: 'a', password: 'b' }] },
+    ]) expect(() => compileLoginPage(bad as never)).toThrow(/INVALID_FIELDS/)
+
+    const demoPassword = buildDemoLoginPages('https://example.org/logo.svg', 'Vamis Pro').find(p => p.url === '/login')!.schema
+    expect(demoPassword.mode === 'password' && demoPassword.quickAccounts?.map(q => q.username)).toEqual(['admin', 'viewer'])
+  })
 })

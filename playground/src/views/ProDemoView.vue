@@ -263,7 +263,7 @@ const demoEnv: Partial<RendererEnv> = {
       return { ok: true }
     },
     proDemoGuide: async () => {
-      void router.push('/pro').catch(() => {})
+      goProductPage()
       return { ok: true }
     },
     proDemoToggleLocale: async () => {
@@ -369,6 +369,10 @@ function closeDesigner() {
 
 function pinChrome() {
   chromePinned.value = true
+}
+
+function goProductPage() {
+  void router.push('/pro').catch(() => {})
 }
 
 function onChromePointerDown(event: PointerEvent) {
@@ -496,6 +500,12 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <button type="button" data-pro-style-open class="pro-demo-cta-btn" @click="openDesigner">样式设计</button>
           <button type="button" data-demo-reset class="pro-demo-action-btn" @click="resetDemoData">重置演示数据</button>
+          <button type="button" data-pro-demo-back class="pro-demo-action-btn pro-demo-back-btn" @click="goProductPage">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0" aria-hidden="true">
+              <path d="M10 6H2M5 3L2 6l3 3" />
+            </svg>
+            <span>返回产品页</span>
+          </button>
           <button type="button" data-pro-demo-chrome-close class="pro-demo-icon-btn" aria-label="收起演示控制" title="收起演示控制" @click="chromePinned = false">
             <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3" aria-hidden="true">
               <path d="M2.5 7.5L6 4l3.5 3.5" />
@@ -526,6 +536,12 @@ onBeforeUnmount(() => {
         <span class="pro-demo-sep" aria-hidden="true"></span>
         <div class="flex items-center gap-2">
           <button type="button" data-pro-style-open class="pro-demo-cta-btn" @click="openDesigner">样式设计</button>
+          <button type="button" data-pro-demo-back class="pro-demo-action-btn pro-demo-back-btn" @click="goProductPage">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0" aria-hidden="true">
+              <path d="M10 6H2M5 3L2 6l3 3" />
+            </svg>
+            <span>返回产品页</span>
+          </button>
           <button type="button" data-pro-demo-chrome-close class="pro-demo-icon-btn" aria-label="收起演示控制" title="收起演示控制" @click="chromePinned = false">
             <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3" aria-hidden="true">
               <path d="M2.5 7.5L6 4l3.5 3.5" />
