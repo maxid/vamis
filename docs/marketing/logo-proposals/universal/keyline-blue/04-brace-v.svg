@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>

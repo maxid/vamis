@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>

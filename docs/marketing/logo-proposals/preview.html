@@ -115,6 +115,40 @@
   .b-board .ic { display: inline-block; vertical-align: middle; flex-shrink: 0; line-height: 0; }
   .b-board .ic svg { width: 100%; height: 100%; display: block; }
   .b-board .s16 { width: 16px; height: 16px; }
+
+  .u-board { width: 1560px; margin: 32px auto 0; padding: 44px 48px 48px; background: #f7f5f2; overflow: hidden; }
+  .u-overline { font-family: "SF Mono", Menlo, monospace; font-size: 12px; letter-spacing: .18em; color: #c25e10; font-weight: 700; margin-bottom: 10px; }
+  .u-h2 { margin: 0; font-size: 30px; font-weight: 700; color: #1d2129; }
+  .u-sub { margin: 10px 0 20px; font-size: 14px; color: #5c6470; }
+  .u-rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .u-rule { background: #fff; border: 1px solid #e6e2dc; border-radius: 14px; padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #4b535e; }
+  .u-rule b { display: block; font-size: 14px; color: #1d2129; margin-bottom: 6px; }
+  .u-rule p { margin: 0; }
+  .u-rule code { background: #f6f3ee; padding: 1px 4px; border-radius: 4px; font-size: 11.5px; }
+  .u-matrix { background: #fff; border: 1px solid #e6e2dc; border-radius: 18px; overflow: hidden; }
+  .u-head, .u-row { display: grid; grid-template-columns: 236px repeat(6, 1fr); }
+  .u-head { background: #faf8f5; border-bottom: 1px solid #ece8e2; padding: 12px 16px; align-items: center; }
+  .u-col-head { text-align: center; }
+  .u-col-head b { display: block; font-size: 12.5px; color: #1d2129; }
+  .u-col-head span { display: block; font-size: 11px; color: #8a9099; margin-top: 3px; }
+  .u-row { border-bottom: 1px solid #f0ede8; padding: 12px 16px; align-items: center; }
+  .u-row:last-child { border-bottom: none; }
+  .u-row-label b { display: block; font-size: 14px; color: #1d2129; }
+  .u-row-label span { display: block; font-size: 11px; color: #7b828c; margin-top: 5px; line-height: 1.4; }
+  .u-cell { margin: 0 5px; border-radius: 12px; padding: 12px 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 108px; }
+  .u-icons { display: flex; align-items: center; justify-content: center; }
+  .u-icons > div { display: flex; align-items: center; gap: 14px; }
+  .u-status { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+  .u-fam-title { margin: 24px 0 12px; font-size: 15px; font-weight: 700; color: #1d2129; }
+  .u-fam { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
+  .u-fam-half { border-radius: 14px; padding: 14px 18px; border: 1px solid #e6e2dc; }
+  .u-fam-half.dark { background: #202b3a; color: #f7f8fa; }
+  .u-fam-half.light { background: #ffffff; color: #182230; }
+  .u-fam-tag { font-size: 12px; font-weight: 600; margin-bottom: 10px; opacity: .8; font-family: Menlo, monospace; }
+  .u-fam-items { display: flex; justify-content: space-between; align-items: center; }
+  .mono { font-family: Menlo, monospace; }
+  .s44 { width: 44px; height: 44px; }
+
 </style>
 </head>
 <body>
@@ -1497,6 +1531,922 @@
 </span><span class="tab-title">Vamis Pro · 企业控制台</span><span class="tab-x">×</span></div></div>
       </div>
     </div>
+  </div>
+</section>
+
+
+<section class="board u-board" id="board-universal">
+  <div class="u-top">
+    <div>
+      <div class="u-overline">UNIVERSAL / ADAPTIVE ICON VARIANTS</div>
+      <h2 class="u-h2">万能适配版本 · 深色 / 同色 / 近似色 / 主题色压力测试</h2>
+      <p class="u-sub">以 01 号实测 6 种极端背景。结论：没有一个固定颜色能同时应付「白底」和「白字同色底」，真正万能的是按交付方式选对变体——</p>
+    </div>
+  </div>
+
+  <div class="u-rules">
+    <div class="u-rule"><b>① 白边万能徽章 Keyline</b><p><code>universal/keyline-orange/</code>、<code>keyline-blue/</code>。浅底白边隐形，深底 / 同色 / 近似色底白边自动托出轮廓。<strong>唯一能直接放进 &lt;img&gt; 和 favicon、不依赖 CSS 变量就通吃全底色的单文件版本。</strong></p></div>
+    <div class="u-rule"><b>② currentColor 跟随字形</b><p>已有 <code>glyphs/</code> 与 <code>blue/glyphs/</code>。内联 <code>&lt;svg&gt;</code> 设 <code>color: var(--primary)</code> 跟主题色，<code>var(--foreground)</code> 跟前景色，主色面上用 <code>var(--primary-foreground)</code>。<strong>仅内联 DOM 用；作 &lt;img src&gt; 时 currentColor 会落成黑色。</strong></p></div>
+    <div class="u-rule"><b>③ 纯白字形 glyph-white</b><p><code>universal/glyph-white/</code>（6 款，#FFFFFF、真镂空）。放在已知深色或中饱和彩色实底上最干净，没有方块盒子；不要放在白底或浅亮黄底上。</p></div>
+    <div class="u-rule"><b>④ 深墨字形 glyph-ink</b><p><code>universal/glyph-ink/</code>（6 款，#182230 对齐 --colors-neutral-text-11）。放在浅色面、亮黄 / 浅金等高明度品牌色面上；不要放在深底上。</p></div>
+  </div>
+
+  <div class="u-matrix">
+    <div class="u-head">
+      <div class="u-row-label"><b>01 号变体 ＼ 背景</b><span>每格左 44px、右 16px 原尺寸</span></div>
+      <div class="u-col-head"><b>浅色卡片</b><span class="mono">#ffffff</span></div><div class="u-col-head"><b>深色卡片</b><span class="mono">#202b3a</span></div><div class="u-col-head"><b>同色橙底</b><span class="mono">#c25e10</span></div><div class="u-col-head"><b>近似琥珀底</b><span class="mono">#d97706</span></div><div class="u-col-head"><b>主题蓝 accent 面</b><span class="mono">#2468f2</span></div><div class="u-col-head"><b>亮黄品牌色</b><span class="mono">#f5b800</span></div>
+    </div>
+    <div class="u-row"><div class="u-row-label"><b>原色橙徽章</b><span>无保护对照（固定 #c25e10）</span></div>
+      <div class="u-cell" style="background:#ffffff;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">亮度对比 4.28:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#202b3a;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">亮度对比 3.34:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#c25e10;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#dc2626;background:#fef2f2;">亮度对比仅 1.00:1</div>
+      </div>
+      <div class="u-cell" style="background:#d97706;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#dc2626;background:#fef2f2;">亮度对比仅 1.34:1</div>
+      </div>
+      <div class="u-cell" style="background:#2468f2;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#dc2626;background:#fef2f2;">亮度对比仅 1.13:1</div>
+      </div>
+      <div class="u-cell" style="background:#f5b800;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#c25e10"/>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#dc2626;background:#fef2f2;">亮度对比仅 2.39:1</div>
+      </div></div><div class="u-row"><div class="u-row-label"><b>白边万能徽章</b><span>Keyline · &lt;img&gt; / favicon 通用</span></div>
+      <div class="u-cell" style="background:#ffffff;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">双层分离清晰 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#202b3a;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">双层分离清晰 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#c25e10;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">双层分离清晰 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#d97706;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">双层分离清晰 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#2468f2;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">双层分离清晰 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#f5b800;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">双层分离清晰 ✓</div>
+      </div></div><div class="u-row"><div class="u-row-label"><b>纯白反白字形</b><span>glyph-white · 固定 #fff 透明底</span></div>
+      <div class="u-cell" style="background:#ffffff;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#dc2626;background:#fef2f2;">白字融入（1.00:1）</div>
+      </div>
+      <div class="u-cell" style="background:#202b3a;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 14.30:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#c25e10;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 4.28:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#d97706;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 3.19:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#2468f2;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 4.84:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#f5b800;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 纯白反白字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#dc2626;background:#fef2f2;">白字融入（1.79:1）</div>
+      </div></div><div class="u-row"><div class="u-row-label"><b>深墨单色字形</b><span>glyph-ink · 固定 #182230 透明底</span></div>
+      <div class="u-cell" style="background:#ffffff;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 16.03:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#202b3a;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#dc2626;background:#fef2f2;">深字融入（1.12:1）</div>
+      </div>
+      <div class="u-cell" style="background:#c25e10;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 3.74:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#d97706;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 5.03:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#2468f2;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 3.31:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#f5b800;">
+        <div class="u-icons"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V · 深墨单色字形</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#182230"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#182230"/>
+</svg>
+</span></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">字形 8.96:1 ✓</div>
+      </div></div><div class="u-row"><div class="u-row-label"><b>currentColor 跟随字形</b><span>内联 SVG · 随 CSS 语义色切换</span></div>
+      <div class="u-cell" style="background:#ffffff;">
+        <div class="u-icons"><div style="color:#2468f2;display:flex;align-items:center;gap:14px;"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span></div></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">--primary 主题蓝 · 4.84:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#202b3a;">
+        <div class="u-icons"><div style="color:#7dadff;display:flex;align-items:center;gap:14px;"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span></div></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">--colors-brand-6 亮阶 · 6.33:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#c25e10;">
+        <div class="u-icons"><div style="color:#ffffff;display:flex;align-items:center;gap:14px;"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span></div></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">--primary-foreground · 4.28:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#d97706;">
+        <div class="u-icons"><div style="color:#ffffff;display:flex;align-items:center;gap:14px;"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span></div></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">--primary-foreground · 3.19:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#2468f2;">
+        <div class="u-icons"><div style="color:#ffffff;display:flex;align-items:center;gap:14px;"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span></div></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">--primary-foreground · 4.84:1 ✓</div>
+      </div>
+      <div class="u-cell" style="background:#f5b800;">
+        <div class="u-icons"><div style="color:#182230;display:flex;align-items:center;gap:14px;"><div style="display:flex;align-items:center;gap:14px;"><span class="ic s44"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span><span class="ic s16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <title>Vamis · 棱切拼块 V（独立字形）</title>
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>
+  <path d="M39 23L45 12H57L49 30Z"/>
+</svg>
+</span></div></div></div>
+        <div class="u-status" style="color:#15803d;background:#f0fdf4;">深色前景 · 8.96:1 ✓</div>
+      </div></div>
+  </div>
+
+  <div class="u-fam-title">全套 6 款的 Keyline 徽章在深色侧栏 / 浅色页面上的表现（左深右浅）</div>
+  <div class="u-fam">
+    <div class="u-fam-half dark"><div class="u-fam-tag">keyline-orange · 深底 #202b3a</div><div class="u-fam-items"><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">01 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">02 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">03 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">04 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">05 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">06 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div></div></div>
+    <div class="u-fam-half light"><div class="u-fam-tag">keyline-orange · 浅底 #ffffff</div><div class="u-fam-items"><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">01 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">02 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">03 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">04 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">05 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">06 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div></div></div>
+  </div>
+  <div class="u-fam">
+    <div class="u-fam-half dark"><div class="u-fam-tag">keyline-blue · 深底 #202b3a</div><div class="u-fam-items"><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">01 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">02 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">03 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">04 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">05 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">06 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div></div></div>
+    <div class="u-fam-half light"><div class="u-fam-tag">keyline-blue · 浅底 #ffffff</div><div class="u-fam-items"><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">01 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 棱切拼块 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#FFFFFF"/>
+  <path d="M39 23L45 12H57L49 30Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">02 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 圆融几何 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M14 16L32 47L50 16" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">03 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">04 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 花括号折 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M13 15C13 24 22 26 32 45C42 26 51 24 51 15" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">05 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div><div style="text-align:center;"><span class="ic" style="width:56px;height:56px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span><div class="mono" style="font-size:10px;margin-top:4px;opacity:.7;">06 · 16px <span class="ic" style="width:16px;height:16px;vertical-align:middle;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 落槽榫卯 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path d="M12 12H20L32 30L44 12H52L36 40H28Z" fill="#FFFFFF"/>
+  <path d="M12 48H28V52H36V48H52V56H12Z" fill="#FFFFFF"/>
+  </g>
+</svg>
+</span></div></div></div></div>
   </div>
 </section>
 

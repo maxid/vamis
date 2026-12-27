@@ -120,9 +120,20 @@ watch(
     <header class="shrink-0 border-b bg-card">
       <div class="mx-auto flex w-full max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div class="flex min-w-0 items-center gap-4">
-          <div>
-            <p class="font-mono text-[11px] tracking-[0.22em] text-primary">VAMIS / lcdp.ir/v1</p>
-            <h1 class="text-lg font-semibold tracking-tight">Schema 即页面</h1>
+          <div class="flex items-center gap-2.5">
+            <!-- 品牌主标：01 棱切拼块 V 白边万能徽章（浅底白边隐形，深底/同色底白边托出轮廓） -->
+            <svg class="size-10 shrink-0" viewBox="0 0 64 64" aria-hidden="true" data-site-brand-logo="01-facet-v">
+              <rect width="64" height="64" rx="12" fill="#ffffff" />
+              <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10" />
+              <g transform="translate(4 4) scale(0.875)" fill="#ffffff">
+                <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" />
+                <path d="M39 23L45 12H57L49 30Z" />
+              </g>
+            </svg>
+            <div>
+              <p class="font-mono text-[11px] tracking-[0.22em] text-primary">VAMIS / lcdp.ir/v1</p>
+              <h1 class="text-lg font-semibold tracking-tight">Schema 即页面</h1>
+            </div>
           </div>
           <SiteSearch />
         </div>

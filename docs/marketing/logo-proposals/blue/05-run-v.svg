@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 运行箭头 V</title>
+  <rect width="64" height="64" rx="12" fill="#2563eb"/>
+  <path fill-rule="evenodd" d="M18 12H38L54 32L38 52H18Q12 52 12 46V18Q12 12 18 12Z M17 24H25L29 34L33 24H41L33 44H25Z" fill="#FFFFFF"/>
+</svg>

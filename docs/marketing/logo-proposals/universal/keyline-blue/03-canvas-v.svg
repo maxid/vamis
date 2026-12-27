@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Vamis · 画板负形 V</title>
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#2563eb"/>
+  <g transform="translate(4 4) scale(0.875)">
+  <path fill-rule="evenodd" d="M20 12H44Q52 12 52 20V44Q52 52 44 52H20Q12 52 12 44V20Q12 12 20 12Z M22 16H42Q44 16 44 18Q44 20 42 20H22Q20 20 20 18Q20 16 22 16Z M18 24H26L32 35L38 24H46L36 44H28Z" fill="#FFFFFF"/>
+  </g>
+</svg>
