@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { resolveValue, type SchemaObject } from '@maxid-open/vamis-core'
+import { normalizeCodeLanguage, resolveValue, type SchemaObject } from '@maxid-open/vamis-core'
 import {
   applyEditorTheme,
   editorChrome,
@@ -54,7 +54,7 @@ const language = computed(() => {
   if (customLang.value?.name) return customLang.value.name
   const raw = props.schema.language ?? 'plaintext'
   const resolved = typeof raw === 'string' ? resolveValue(raw, props.data) : raw
-  return String(resolved || 'plaintext')
+  return normalizeCodeLanguage(resolved || 'plaintext')
 })
 
 const source = computed(() => readText(props.schema, props.data))

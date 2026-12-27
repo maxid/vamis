@@ -36,6 +36,12 @@ alwaysApply: true
 
 ## 稳定经验
 
+### Monaco `language` 只认语言 ID，不认 Markdown 围栏简写
+- 踩过：文档围栏写 `ts` / `js` / `bash` 时原样传给 `type: 'code'` 的 Monaco `language`，但 Monaco 注册 ID 是 `typescript` / `javascript` / `shell`（`shell` 的 alias 只有 `sh`，`create({ language })` 不解析 alias/extension），静默退成纯文本 `mtk1`（`rgb(0,0,0)`）看似没开高亮。
+- 稳定做法：渲染前统一经 core `normalizeCodeLanguage` / `resolveMonacoLanguageId` 归一（静态简写表 + 注册语言 id/alias/extension 匹配），初始挂载、`setModelLanguage` 与 `data-lang` 共用同一归一值；`customLang.name` 优先不改写。
+- 触及：`code`
+- 规则：本文；`packages/vamis-core/src/utils/code-language.ts`
+
 ### 对标与验收
 
 ### schema 帮手用 PlainObject，接口回调写成方法

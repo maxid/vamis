@@ -1,5 +1,5 @@
 import type * as Monaco from 'monaco-editor'
-import type { EditorDidMountFn } from '@maxid-open/vamis-core'
+import { resolveMonacoLanguageId, type EditorDidMountFn } from '@maxid-open/vamis-core'
 import './monaco-host.css'
 
 export type CodeToken = {
@@ -155,7 +155,7 @@ export async function mountCodeEditor(el: HTMLElement, opts: MountCodeEditorOpts
   const monaco = await loadMonaco()
   registerCustomLang(monaco, opts.customLang)
   const theme = applyEditorTheme(monaco, opts.theme)
-  const language = opts.customLang?.name || opts.language || 'plaintext'
+  const language = opts.customLang?.name ? opts.customLang.name : resolveMonacoLanguageId(monaco, opts.language)
   const overflowHost = monacoOverflowHost(opts.theme)
   const editor = monaco.editor.create(el, {
     value: opts.source ?? '',

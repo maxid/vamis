@@ -25,6 +25,8 @@ value: "<div>html</div>"
 
 `bat`、`c`、`coffeescript`、`cpp`、`csharp`、`css`、`dockerfile`、`fsharp`、`go`、`handlebars`、`html`、`ini`、`java`、`javascript`、`json`、`less`、`lua`、`markdown`、`objective-c`、`php`、`plaintext`、`powershell`、`python`、`ruby`、`scss`、`shell`、`sql`、`swift`、`typescript`、`vb`、`xml`、`yaml`
 
+同时兼容常见 Markdown 围栏简写与扩展名（如 `ts` / `tsx` → `typescript`，`js` / `jsx` → `javascript`，`bash` / `sh` → `shell`，`py` → `python`，`yml` → `yaml`，`md` → `markdown`，`vue` → `html` 等），内部统一归一为已注册的 Monaco 语言 ID；未识别的语言按纯文本显示。
+
 多行 `value` 用 YAML `|` 块标量（JSON 里仍写 `\n`，同等有效）：
 
 ```schema: scope="body"
