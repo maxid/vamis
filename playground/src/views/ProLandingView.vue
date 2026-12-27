@@ -36,23 +36,7 @@ const plannedCount = computed(() => PRO_CAPABILITY_MANIFEST.filter((item) => ite
 const goldProBadgeStyle = {
   background: 'linear-gradient(135deg, #fef3c7 0%, #fbbf24 45%, #d97706 100%)',
   color: '#451a03',
-  boxShadow: '0 0 0 2px var(--background), 0 2px 6px rgb(180 83 9 / 28%)',
-}
-
-/** 顶栏底纹与 Hero 同一语言：--primary 微点阵 + 柔光只分布在左右两翼，向中间文字区消隐，跟随主题包与深浅色 */
-const subnavTextureStyle = {
-  backgroundImage: [
-    'radial-gradient(circle, color-mix(in srgb, var(--primary) 22%, transparent) 1px, transparent 1.3px)',
-    'radial-gradient(ellipse 34% 150% at 4% 50%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 75%)',
-    'radial-gradient(ellipse 28% 140% at 98% 50%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 75%)',
-  ].join(', '),
-  backgroundSize: '18px 18px, 100% 100%, 100% 100%',
-  WebkitMaskImage: 'linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.35) 22%, transparent 40%, transparent 60%, rgb(0 0 0 / 0.35) 78%, #000 100%)',
-  maskImage: 'linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.35) 22%, transparent 40%, transparent 60%, rgb(0 0 0 / 0.35) 78%, #000 100%)',
-}
-
-const subnavHairlineStyle = {
-  background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--primary) 28%, transparent) 25%, color-mix(in srgb, var(--primary) 28%, transparent) 75%, transparent 100%)',
+  boxShadow: '0 0 0 2px var(--primary), 0 2px 6px rgb(0 0 0 / 24%)',
 }
 
 const heroGlowStyle = {
@@ -339,15 +323,14 @@ const scenarios = computed(() => {
 
 <template>
   <section data-pro-landing class="w-full min-w-0 overflow-y-visible bg-background text-foreground">
-    <!-- 页内吸顶营销导航（--primary 微点阵两翼底纹 + 主题色细底线，金角标做点缀） -->
-    <div class="sticky top-0 z-30 bg-background/85 backdrop-blur-md">
-      <div class="pointer-events-none absolute inset-0" :style="subnavTextureStyle" aria-hidden="true"></div>
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-px" :style="subnavHairlineStyle" aria-hidden="true"></div>
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+    <!-- 页内吸顶营销导航：与登录左侧 accent 品牌区同一套主题自适应品牌底与几何叠层 -->
+    <div class="pro-brand-topbar">
+      <div class="pro-brand-topbar__inner mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="relative mr-2 inline-flex shrink-0">
-            <svg class="size-7" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="14" style="fill: var(--primary)" />
+            <svg class="size-8" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#ffffff" />
+              <rect x="4" y="4" width="56" height="56" rx="8" style="fill: var(--primary)" />
               <g transform="translate(4 4) scale(0.875)" fill="#ffffff">
                 <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" />
                 <path d="M39 23L45 12H57L49 30Z" />
@@ -359,17 +342,17 @@ const scenarios = computed(() => {
               class="pointer-events-none absolute -right-2 -top-2 rounded-[4px] px-1 text-[8px] font-extrabold leading-[1.35] tracking-wide"
             >PRO</span>
           </span>
-          <span class="text-base font-bold tracking-tight">Vamis Pro</span>
-          <span class="hidden rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary sm:inline-block">
+          <span class="pro-brand-topbar__title text-base font-bold tracking-tight">Vamis Pro</span>
+          <span class="pro-brand-topbar__pill hidden rounded-full border px-2 py-0.5 text-[11px] font-medium sm:inline-block">
             {{ t.navBadge }}
           </span>
         </div>
 
-        <nav class="hidden items-center gap-1 text-sm text-muted-foreground lg:flex" aria-label="Product sections">
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-showcase')">{{ t.navTour }}</button>
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-features')">{{ t.navFeatures }}</button>
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-scenarios')">{{ t.navScenarios }}</button>
-          <button type="button" class="rounded-md px-3 py-1.5 transition hover:bg-primary/10 hover:text-primary" @click="scrollToSection('pro-developers')">{{ t.navDevtools }}</button>
+        <nav class="hidden items-center gap-1 text-sm lg:flex" aria-label="Product sections">
+          <button type="button" class="pro-brand-topbar__nav-btn rounded-md px-3 py-1.5" @click="scrollToSection('pro-showcase')">{{ t.navTour }}</button>
+          <button type="button" class="pro-brand-topbar__nav-btn rounded-md px-3 py-1.5" @click="scrollToSection('pro-features')">{{ t.navFeatures }}</button>
+          <button type="button" class="pro-brand-topbar__nav-btn rounded-md px-3 py-1.5" @click="scrollToSection('pro-scenarios')">{{ t.navScenarios }}</button>
+          <button type="button" class="pro-brand-topbar__nav-btn rounded-md px-3 py-1.5" @click="scrollToSection('pro-developers')">{{ t.navDevtools }}</button>
         </nav>
 
         <div class="flex items-center gap-2">
@@ -378,7 +361,7 @@ const scenarios = computed(() => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub 开源仓库"
-            class="hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-accent sm:inline-flex"
+            class="pro-brand-topbar__ghost-btn hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium sm:inline-flex"
           >
             <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
@@ -388,12 +371,12 @@ const scenarios = computed(() => {
           <button
             type="button"
             data-pro-lang-toggle
-            class="rounded-md border px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            class="pro-brand-topbar__ghost-btn rounded-md border px-2.5 py-1.5 text-xs font-medium"
             @click="toggleLang"
           >{{ t.langBtn }}</button>
           <RouterLink
             to="/pro/demo"
-            class="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
+            class="pro-brand-topbar__cta rounded-md px-3 py-1.5 text-xs font-semibold"
           >{{ t.navDemo }}</RouterLink>
         </div>
       </div>

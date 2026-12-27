@@ -32,6 +32,93 @@ html.pro-landing-page::-webkit-scrollbar {
   height: 0;
 }
 
+/* /pro 品牌色吸顶顶栏：沿用登录 accent 品牌区 .vamis-login-shell--brand-accent 的 --primary / --primary-foreground 自适应语言，
+   叠层横向重排以适配横栏高度（工程细网格在右缘淡出、同心刻度细弧在左缘、建筑斜切光面与柔光贯通），文字全部用前景 token 保证对比。 */
+.pro-brand-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  color: var(--primary-foreground);
+  background-color: var(--primary);
+  background-image:
+    radial-gradient(95% 150% at 12% 0%, color-mix(in srgb, var(--primary-foreground) 14%, transparent) 0%, transparent 64%),
+    linear-gradient(118deg, transparent 0% 44%, color-mix(in srgb, var(--primary-foreground) 4%, transparent) 44% 60%, transparent 60% 65%, color-mix(in srgb, var(--primary-foreground) 7%, transparent) 65% 82%, transparent 82%);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.pro-brand-topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--primary-foreground) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--primary-foreground) 10%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(45% 170% at 90% 50%, black 0%, transparent 74%);
+  mask-image: radial-gradient(45% 170% at 90% 50%, black 0%, transparent 74%);
+}
+.pro-brand-topbar::after {
+  content: "";
+  position: absolute;
+  width: 26rem;
+  height: 26rem;
+  left: -8rem;
+  top: -11rem;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  background-image: repeating-radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--primary-foreground) 16%, transparent) 0,
+    color-mix(in srgb, var(--primary-foreground) 16%, transparent) 1px,
+    transparent 1px,
+    transparent 20px
+  );
+  -webkit-mask-image: radial-gradient(circle at center, transparent 0 26%, black 38%, black 60%, transparent 76%);
+  mask-image: radial-gradient(circle at center, transparent 0 26%, black 38%, black 60%, transparent 76%);
+}
+.pro-brand-topbar__inner {
+  position: relative;
+  z-index: 1;
+}
+.pro-brand-topbar__title {
+  color: var(--primary-foreground);
+}
+.pro-brand-topbar__nav-btn {
+  color: var(--primary-foreground);
+  transition: background-color 0.15s, color 0.15s;
+}
+.pro-brand-topbar__nav-btn:hover {
+  background: color-mix(in srgb, var(--primary-foreground) 14%, transparent);
+  color: var(--primary-foreground);
+}
+.pro-brand-topbar__pill {
+  border-color: color-mix(in srgb, var(--primary-foreground) 32%, transparent);
+  background: color-mix(in srgb, var(--primary-foreground) 13%, transparent);
+  color: var(--primary-foreground);
+}
+.pro-brand-topbar__ghost-btn {
+  border-color: color-mix(in srgb, var(--primary-foreground) 30%, transparent);
+  background: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
+  color: var(--primary-foreground);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.pro-brand-topbar__ghost-btn:hover {
+  background: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary-foreground) 42%, transparent);
+}
+.pro-brand-topbar__cta {
+  background: var(--primary-foreground);
+  color: var(--primary);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  transition: opacity 0.15s;
+}
+.pro-brand-topbar__cta:hover {
+  opacity: 0.9;
+}
+
 /* 演示壳铺满宿主。演示控制是宿主顶部浮层，不占后台高度。
    收起时顶部常驻提示，点此或移到顶部再展开。样式设计走右侧抽屉。 */
 [data-pro-demo] .pro-demo-chrome-wrap {

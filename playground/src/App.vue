@@ -191,14 +191,6 @@ const goldProBadgeStyle = {
   boxShadow: '0 0 0 2px var(--card), 0 2px 6px rgb(180 83 9 / 28%)',
 }
 
-const proHeaderSubtleBgStyle = {
-  backgroundImage: 'radial-gradient(ellipse 28% 150% at 4% 50%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 75%)',
-}
-
-const proHeaderHairlineStyle = {
-  background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--primary) 25%, transparent) 25%, color-mix(in srgb, var(--primary) 25%, transparent) 75%, transparent 100%)',
-}
-
 function syncFavicon() {
   if (typeof document === 'undefined') return
   const color = packs.find((item) => item.id === pack.value)?.color ?? packs[0]!.color
@@ -247,11 +239,11 @@ watch(
     <header
       ref="proHeaderRef"
       :data-pro-auto-hide="isProLanding ? (proNavVisible ? 'open' : 'closed') : undefined"
-      :style="isProLanding ? { top: proNavVisible ? '0px' : `${proNavHiddenTop}px`, ...proHeaderSubtleBgStyle } : undefined"
+      :style="isProLanding ? { top: proNavVisible ? '0px' : `${proNavHiddenTop}px` } : undefined"
       :class="isProLanding
         ? [
             'fixed inset-x-0 z-50 bg-card transition-[top] duration-200 ease-out',
-            proNavVisible ? 'shadow-lg' : 'shadow-none',
+            proNavVisible ? 'border-b shadow-lg' : 'border-b-0 shadow-none',
           ]
         : 'shrink-0 border-b bg-card'"
       @mouseenter="showProNav"
@@ -398,13 +390,6 @@ watch(
           </Button>
         </div>
       </div>
-      <div
-        v-if="isProLanding"
-        data-pro-header-gold-line
-        class="pointer-events-none absolute inset-x-0 bottom-0 h-px"
-        :style="proHeaderHairlineStyle"
-        aria-hidden="true"
-      ></div>
     </header>
     <main :class="isProLanding ? 'w-full' : 'mx-auto flex min-h-0 w-full max-w-[1800px] flex-1 flex-col px-4 py-3'">
       <RouterView v-slot="{ Component }">
