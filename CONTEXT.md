@@ -86,6 +86,8 @@ flowchart LR
 
 **最近交付**
 
+- **Vamis Pro 宣传页营销化、全宽窗口滚动与站点顶栏自动收起（2026-12-27）**：`/pro` 重构为产品营销页——吸顶子导航（免费开源胶囊、GitHub 仓库链接、中英切换、在线演示）+ 左文右图 Hero（免费开源企业级解决方案定位、真实工作台实拍浏览器框、样式设计器色板悬浮卡、2×2 信任点）+ 指标条 + 三场景切换「产品实景」（本地 WebP 实拍各 25–33KB）+ 6 张价值能力卡 + 业务场景 + 主题色转化横幅；架构四步流水线与真实代码卡下沉「开发者专区」，31 项 `PRO_CAPABILITY_MANIFEST` 默认折叠（徽标固定「已支持 / 规划中」，明确区分源码免费开源与 `@maxid-open/vamis-pro` 仍为 `private` 未发 npm 包）。页面 100% 宽走窗口自然滚动（`html.pro-landing-page` 解锁 `html/body/#app`，横向用 `overflow-x: clip` 保住子导航 `sticky`），去掉内嵌滚动条；站点顶栏仅在 `/pro` 默认 `-translate-y-full` 收起（`0.3s` 过渡、`fixed` 不挤动正文），顶部 12px 热区及 `window` 的 `pointermove`/`pointerdown` 按坐标展开与 180ms 收回，离开 `/pro` 恢复常规壳。顺手修复演示侧栏内联 SVG 被全局 fill 填实及 `tpl` 外层 `.vamis-html` 包裹导致的柱状图与排行榜布局失效。SDK 相关 28+ 项、`vamis-pro` 149 项、core `style`/`doc-progress`/品牌与样式守卫均通过；桌面 / 移动 × 浅 / 深浏览器实测 0 报错、0 外部请求、375 零横向溢出（本刀文件 `vue-tsc` 0；全仓有并行 lane 未跟踪测试文件 3 个临时报错，未代改）。
+- **站点顶栏 LOGO 与 favicon 跟随主题包切换（2026-12-27）**：`App.vue` 顶栏 01 Keyline 徽章内层色块改取 `var(--primary)`，浅色白边融进 `#ffffff` 卡片、深色白边托住色块（避开深色下绿/琥珀色块对暗底 2.2～2.5:1 的弱对比）；`site-chrome.ts` 新增纯函数 `buildSiteLogoFaviconHref` 并 `watch(pack)` 同步 `<link rel="icon">`，`index.html` 初始 favicon 对齐默认 `cxd` `#2468f2`。实测点 6 色点浅/深切换及刷新持久化顶栏计算填充色与 favicon 一致、0 报错；`typecheck` **0**，相关测试 **24/24** 通过（SDK 站点壳/路由 11 + core 主题/守卫 13）。原橙色 01 资产在 `docs/marketing/logo-proposals/` 保留。
 - **主题 chrome 收口到 Vamis API 并支持命名空间（2026-12-27）**：主题包 / 浅深色 / 密度改走 `createThemeChrome`（默认键仍是 `vamis-theme` / `vamis-density` / `vamis-theme-pack`）；传入 `namespace` 后键为 `vamis:<namespace>:…`，多套低码应用互不覆盖。文档站与 Pro 演示共用默认命名空间。
 - **登录 `brandStyle: 'accent'` 品牌区背景花纹企业化（2026-12-27）**：`packages/vamis-pro/styles.css` 去掉原先两个半透明圆饼，改为主色柔光 + 建筑斜切光面 + 右上渐隐细网格 + 右下同心细刻度弧 + 等距「组件落位三层架构」线框插画（内联 data URI 无外部请求）；全部叠层用 `--primary` / `--primary-foreground` 经 `color-mix` 取色随主题换色，装饰层 `z-index: 0` + `pointer-events: none`、内容层 `z-index: 1`，蓝 / 绿 / 紫 / 琥珀 / 深色 / 自定义色实拍文字无遮挡；`vamis-pro` 149 + core 样式与守卫 56 + SDK 登录 14 = **219/219** 通过。
 - **登录 Logo 去边框与 Schema 词包翻译收口（2026-12-27）**：登录页 Logo 去掉 Image 默认描边；后台壳与三种登录版式共用 `brand-logo.ts` 的白边 Keyline 徽章。Schema 展示翻译只匹配带 `.` 的词包 key，Combo 业务 `reset` / `delete` 不再被翻成中文；挂载 Pro 缺省文案的 UI 测试先注册 `proLocalePack`。
@@ -976,8 +978,9 @@ flowchart LR
 
 ## 后续计划
 
+- **Vamis Pro 宣传页后续（按需）**：当前 Hero 与「产品实景」使用本地 WebP 实拍（内联加载无外链，演示界面改版后重截替换即可）；若后续要更强现场说服力，可在实景区嵌入免登录可交互的迷你演示窗（直接挂 `VamisRoot` 跑真实 schema），或为 Pro 独立官网形态（脱离文档站顶栏）另开视觉评审。
 - **主题命名空间接到多应用宿主**：存储 API 已按 `namespace` 隔离；后续若同一页同时挂多套低码应用，再把各应用宿主根节点交给 `applyThemeChrome`，不要再让各壳自己拼 `localStorage`。
-- **品牌图标扩展资产（按需）**：01 号及白边万能版已落到 favicon / 站点顶栏 / pro-demo 全登录与外壳位；若后续要覆盖 VitePress 可选静态站 logo、README 横幅、多尺寸 PNG / ICO，或把高明度自定义品牌色下的 `--primary-foreground` 白字可读性纳入全局色阶机制，再另开收口。
+- **品牌图标扩展资产（按需）**：01 号已落到 favicon / 站点顶栏 / pro-demo 全登录与外壳位，主站顶栏与 favicon 跟随主题包、pro-demo 跟随主题/品牌色；若后续要覆盖 VitePress 可选静态站 logo、README 横幅、多尺寸 PNG / ICO，或把高明度自定义品牌色下的 `--primary-foreground` 白字可读性纳入全局色阶机制，再另开收口。
 - **Vamis Pro 后续仍未授权**：§9.1～§9.3（Pro-02/03/04，含模型驱动字段、通用增删改、多页签与公开发布）未启动。演示顶栏的搜索和通知只是布局分区，真实通知后端仍归 Pro-03。演示控制仍是文档站宿主顶部浮层；样式设计由文档站宿主做成右侧抽屉，后续若收进 Pro 运行时再另开。默认词包 key 生成已落地，完整资源契约业务词包仍归 Pro-02。§9.7 只剩过程项「先写失败测试再实现」未勾，不回头补造红绿记录。
 - **文档维护**：Editor 对齐清单仍有后续事项，待收口并有现行设计接替后再按[归档约定](docs/expired/README.md#归档约定)迁移。
 - **组件契约执行（B-FormB2 已完成，进入 B-Opt1）**：B-FormB2 十个独立 canonical、十行 CCP 与十个最终单元已验收，累计 **50/148 个实施单元、52/155 个 CCP 行**。标准根 `pnpm test` **4051/4051**、`pnpm typecheck` **0**、`contract:plan:check`、`git diff --check`、构建与 preview:size 均通过，Chromium **44/44**、0 pageerror。下一步按执行计划以 TDD 推进 **B-Opt1**（Select/Options 族），复用 G4 Options/FormItem 契约并逐组件核对真实属性、事件、样式、i18n 与 A/B 保真。

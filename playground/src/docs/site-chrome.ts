@@ -53,3 +53,17 @@ export function hydrateSiteChrome(): SiteChrome {
 export function writeSiteChrome(partial: Partial<SiteChrome>) {
   return writeThemeChrome(partial)
 }
+
+/** 站点 favicon 用 01 Keyline 徽章（白外框在深色标签栏上托出轮廓），色值跟随当前主题包 brand-5。 */
+export function buildSiteLogoFaviconHref(brandColor: string): string {
+  const plate = /^#[\da-f]{6}$/i.test(brandColor) ? brandColor.toLowerCase() : '#2468f2'
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+    '<rect width="64" height="64" rx="12" fill="#ffffff"/>' +
+    `<rect x="4" y="4" width="56" height="56" rx="8" fill="${plate}"/>` +
+    '<g transform="translate(4 4) scale(0.875)" fill="#ffffff">' +
+    '<path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>' +
+    '<path d="M39 23L45 12H57L49 30Z"/>' +
+    '</g></svg>'
+  return 'data:image/svg+xml,' + encodeURIComponent(svg)
+}

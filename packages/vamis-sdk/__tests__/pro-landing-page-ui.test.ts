@@ -211,7 +211,7 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     const { host } = await mountLandingAt('/pro')
     const landing = host.querySelector('[data-pro-landing]')!
     expect(landing.className).toMatch(/grid-cols-1|w-full|flex/)
-    expect(landing.className).toContain('overflow-y-auto')
+    expect(landing.className).toContain('overflow-y-visible')
     expect(landing.innerHTML).not.toMatch(/bg-white|bg-black|text-black|text-white|bg-gray-|text-gray-/)
     // 有响应式网格类
     expect(landing.querySelector('[class*="grid-cols-1"]')).toBeTruthy()
@@ -221,5 +221,52 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     toggle!.click()
     await flushUi(3)
     expect(host.querySelector('[data-pro-hero]')?.textContent || '').toMatch(/Schema|Enterprise|runtime/i)
+  })
+
+  it('全宽窗口滚动与免费开源定位，站点顶栏在 /pro 默认收起、顶部热区滑入展开、移出收回且离开 /pro 恢复常规壳', { timeout: 20000 }, async () => {
+    const { host, router } = await mountLandingAt('/pro')
+    const landing = host.querySelector('[data-pro-landing]')!
+    expect(landing.textContent).toContain('免费开源企业级解决方案')
+    expect(landing.textContent).toContain('免费开源')
+
+    // 100% 宽度窗口滚动：main 无 1800 限宽与内边距，根节点解锁窗口滚动
+    const main = host.querySelector('main')!
+    expect(main.className).toBe('w-full')
+    expect(landing.className).toContain('w-full')
+    expect(landing.className).toContain('overflow-y-visible')
+    expect(document.documentElement.classList.contains('pro-landing-page')).toBe(true)
+
+    // 顶栏默认收起但仍保留 DOM、Pro 高亮与链接契约
+    const header = host.querySelector('header')!
+    expect(header.getAttribute('data-pro-auto-hide')).toBe('closed')
+    expect(header.className).toContain('-translate-y-full')
+    expect(header.className).toContain('transition-transform')
+    expect(header.className).toContain('fixed')
+    const proNavLink = header.querySelector('nav a[href="/pro"]') as HTMLAnchorElement
+    expect(proNavLink).toBeTruthy()
+    expect(proNavLink.className).toContain('bg-primary')
+
+    // 鼠标滑到顶部热区 -> 展开
+    const hotzone = host.querySelector<HTMLElement>('[data-pro-nav-hotzone]')!
+    expect(hotzone).toBeTruthy()
+    hotzone.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+    expect(header.getAttribute('data-pro-auto-hide')).toBe('open')
+    expect(header.className).toContain('translate-y-0')
+    expect(host.querySelector('[data-pro-nav-hotzone]')).toBeNull()
+
+    // 移出顶栏 -> 收回并重新出现热区
+    header.dispatchEvent(new MouseEvent('mouseleave'))
+    await vi.waitFor(() => expect(header.getAttribute('data-pro-auto-hide')).toBe('closed'), { timeout: 2000 })
+    await nextTick()
+    expect(host.querySelector('[data-pro-nav-hotzone]')).toBeTruthy()
+
+    // 离开 /pro 恢复常规顶栏与全局栏内滚动
+    await router.push('/docs/pro/getting-started')
+    await flushUi(6)
+    expect(document.documentElement.classList.contains('pro-landing-page')).toBe(false)
+    const headerAfter = host.querySelector('header')!
+    expect(headerAfter.getAttribute('data-pro-auto-hide')).toBeNull()
+    expect(headerAfter.className).toBe('shrink-0 border-b bg-card')
   })
 })

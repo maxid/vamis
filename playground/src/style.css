@@ -9,6 +9,20 @@ body,
   overflow: hidden;
 }
 
+/* Pro 宣传页例外：整页 100% 宽度走窗口自然滚动，不再出现内嵌栏滚动条。
+   横向用 clip 而非 hidden，避免 html/body 成为滚动容器导致子导航 position: sticky 失效。 */
+html.pro-landing-page,
+html.pro-landing-page body,
+html.pro-landing-page #app {
+  height: auto;
+  overflow-y: visible;
+}
+html.pro-landing-page body,
+html.pro-landing-page #app {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
 /* 演示壳铺满宿主。演示控制是宿主顶部浮层，不占后台高度。
    收起时顶部常驻提示，点此或移到顶部再展开。样式设计走右侧抽屉。 */
 [data-pro-demo] .pro-demo-chrome-wrap {

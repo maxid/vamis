@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeMount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { Button } from '@maxid-open/vamis-ui'
 import ChromeSwitch from './components/ChromeSwitch.vue'
@@ -9,7 +9,7 @@ import { hydrateDocProgress, setShowDocProgress, showDocProgress } from './docs/
 import { docViewport, hydrateDocViewport, setDocViewport } from './docs/doc-viewport'
 import { publishPreviewChrome, withoutThemeTransition } from './docs/preview-frame'
 import { applyThemeChrome } from '@maxid-open/vamis-core'
-import { hydrateSiteChrome, writeSiteChrome, type ThemePack } from './docs/site-chrome'
+import { buildSiteLogoFaviconHref, hydrateSiteChrome, writeSiteChrome, type ThemePack } from './docs/site-chrome'
 
 const GITHUB_REPO = 'https://github.com/maxid/vamis'
 const compareHref = withBase('/sdk/compare.html')
@@ -47,6 +47,81 @@ function isProDemoRoute() {
   return route.name === 'pro-demo' || route.name === 'pro-demo-sub'
 }
 
+const isProLanding = computed(() => route.name === 'pro')
+
+/** /pro 宣传页：站点顶栏默认收起，鼠标滑到顶部热区或顶栏本身时展开，移出后延迟收回。 */
+const proNavVisible = ref(false)
+const proHeaderRef = ref<HTMLElement | null>(null)
+let proNavHideTimer: ReturnType<typeof setTimeout> | undefined
+
+function clearProNavHideTimer() {
+  if (proNavHideTimer !== undefined) {
+    clearTimeout(proNavHideTimer)
+    proNavHideTimer = undefined
+  }
+}
+
+function showProNav() {
+  if (!isProLanding.value) return
+  clearProNavHideTimer()
+  proNavVisible.value = true
+}
+
+function scheduleHideProNav() {
+  if (!isProLanding.value || proNavHideTimer !== undefined) return
+  proNavHideTimer = setTimeout(() => {
+    proNavVisible.value = false
+    proNavHideTimer = undefined
+  }, 180)
+}
+
+/** 按指针真实坐标判定，避免顶栏从热区下方滑出时浏览器未派发 header mouseenter/mouseleave 而卡住不收。 */
+function onProNavPointer(event: Event) {
+  if (!isProLanding.value) return
+  const y = (event as MouseEvent).clientY
+  if (typeof y !== 'number' || Number.isNaN(y)) return
+  if (y <= 12) {
+    showProNav()
+    return
+  }
+  if (!proNavVisible.value) return
+  const headerBottom = proHeaderRef.value?.getBoundingClientRect().bottom ?? 0
+  if (y > headerBottom + 2) scheduleHideProNav()
+  else clearProNavHideTimer()
+}
+
+function bindProNavListeners(bind: boolean) {
+  if (typeof window === 'undefined') return
+  if (bind) {
+    window.addEventListener('pointermove', onProNavPointer, { passive: true })
+    window.addEventListener('pointerdown', onProNavPointer, { passive: true })
+  } else {
+    window.removeEventListener('pointermove', onProNavPointer)
+    window.removeEventListener('pointerdown', onProNavPointer)
+  }
+}
+
+watch(
+  isProLanding,
+  (active) => {
+    clearProNavHideTimer()
+    proNavVisible.value = false
+    bindProNavListeners(active)
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('pro-landing-page', active)
+    }
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  clearProNavHideTimer()
+  bindProNavListeners(false)
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.remove('pro-landing-page')
+  }
+})
+
 function applySiteChromeRefs() {
   const chrome = hydrateSiteChrome()
   dark.value = chrome.dark
@@ -80,6 +155,15 @@ watch(density, () => {
   publishPreviewChrome()
 })
 
+function syncFavicon() {
+  if (typeof document === 'undefined') return
+  const color = packs.find((item) => item.id === pack.value)?.color ?? packs[0]!.color
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (link) link.href = buildSiteLogoFaviconHref(color)
+}
+
+watch(pack, syncFavicon, { immediate: true })
+
 watch(() => route.name, (name, prev) => {
   const demo = name === 'pro-demo' || name === 'pro-demo-sub'
   const wasDemo = prev === 'pro-demo' || prev === 'pro-demo-sub'
@@ -103,15 +187,38 @@ watch(
 
 <template>
   <RouterView v-if="route.name === 'pro-demo' || route.name === 'pro-demo-sub'" />
-  <div v-else class="flex h-full flex-col overflow-hidden bg-background text-foreground">
-    <header class="shrink-0 border-b bg-card">
+  <div
+    v-else
+    :class="isProLanding ? 'min-h-full w-full bg-background text-foreground' : 'flex h-full flex-col overflow-hidden bg-background text-foreground'"
+  >
+    <!-- /pro 顶部悬停热区：站点导航收起时常驻顶部 12px 隐形触发条 -->
+    <div
+      v-if="isProLanding && !proNavVisible"
+      data-pro-nav-hotzone
+      class="fixed inset-x-0 top-0 z-[60] h-3"
+      aria-hidden="true"
+      @mouseenter="showProNav"
+      @click="showProNav"
+    />
+    <header
+      ref="proHeaderRef"
+      :data-pro-auto-hide="isProLanding ? (proNavVisible ? 'open' : 'closed') : undefined"
+      :class="isProLanding
+        ? [
+            'fixed inset-x-0 top-0 z-50 bg-card transition-transform duration-300 ease-in-out will-change-transform',
+            proNavVisible ? 'translate-y-0 border-b shadow-lg' : '-translate-y-full border-b-0 shadow-none',
+          ]
+        : 'shrink-0 border-b bg-card'"
+      @mouseenter="showProNav"
+      @mouseleave="scheduleHideProNav"
+    >
       <div class="mx-auto flex w-full max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div class="flex min-w-0 items-center gap-4">
           <div class="flex items-center gap-2.5">
-            <!-- 品牌主标：01 棱切拼块 V 白边万能徽章（浅底白边隐形，深底/同色底白边托出轮廓） -->
+            <!-- 品牌主标：01 棱切拼块 V 白边徽章，内层色块跟随 --primary 主题包换色，白边保证深色卡片轮廓 -->
             <svg class="size-10 shrink-0" viewBox="0 0 64 64" aria-hidden="true" data-site-brand-logo="01-facet-v">
               <rect width="64" height="64" rx="12" fill="#ffffff" />
-              <rect x="4" y="4" width="56" height="56" rx="8" fill="#c25e10" />
+              <rect x="4" y="4" width="56" height="56" rx="8" style="fill: var(--primary)" />
               <g transform="translate(4 4) scale(0.875)" fill="#ffffff">
                 <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" />
                 <path d="M39 23L45 12H57L49 30Z" />
@@ -227,9 +334,9 @@ watch(
         </div>
       </div>
     </header>
-    <main class="mx-auto flex min-h-0 w-full max-w-[1800px] flex-1 flex-col px-4 py-3">
+    <main :class="isProLanding ? 'w-full' : 'mx-auto flex min-h-0 w-full max-w-[1800px] flex-1 flex-col px-4 py-3'">
       <RouterView v-slot="{ Component }">
-        <component :is="Component" class="min-h-0 flex-1" />
+        <component :is="Component" :class="isProLanding ? 'w-full' : 'min-h-0 flex-1'" />
       </RouterView>
     </main>
   </div>
