@@ -41,6 +41,7 @@ const ICON_SVG = {
   user: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
   states: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>',
   warn: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>',
 }
 
 function key(node: SchemaObject, field: string, value: string): SchemaObject {
@@ -404,6 +405,16 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
             ],
           },
         }, 'label', 'ProDemo.header.notifications'),
+        key({
+          type: 'button',
+          className: 'pro-header-locale-btn',
+          size: 'sm',
+          iconOnly: true,
+          icon: ICON_SVG.globe,
+          actionType: 'invoke',
+          handler: 'proDemoToggleLocale',
+          tooltipPlacement: 'bottom',
+        }, 'title', 'ProDemo.header.localeSwitch'),
         key({ type: 'button', level: 'link', actionType: 'invoke', handler: 'proDemoStyle' }, 'label', 'ProDemo.header.style'),
         accountMenu,
       ],

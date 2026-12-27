@@ -422,6 +422,62 @@ html.pro-landing-page::-webkit-scrollbar {
   outline: 2px solid var(--primary-foreground);
   outline-offset: 1px;
 }
+
+/* 常驻语言切换图标：后台顶栏工具组内用透明幽灵图标钮，登录页右上角用磨砂圆钮（两种位置均点击即中英切换） */
+.pro-header-actions .pro-header-locale-btn button {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+  border-radius: 6px;
+}
+.pro-header-actions .pro-header-locale-btn button:hover {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--text-color) 7%, transparent);
+  color: var(--primary);
+}
+.pro-header-actions .pro-header-locale-btn button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+[data-pro-demo] .pro-login-locale-btn {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--text-color) 12%, transparent);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-color);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 10%);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+[data-pro-demo] .pro-login-locale-btn svg {
+  width: 18px;
+  height: 18px;
+}
+[data-pro-demo] .pro-login-locale-btn:hover {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 32%, transparent);
+  background: var(--card);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+}
+[data-pro-demo] .pro-login-locale-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 [data-pro-demo] .pro-demo-stage {
   display: flex;
   flex-direction: column;

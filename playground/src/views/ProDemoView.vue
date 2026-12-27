@@ -106,6 +106,7 @@ const currentRole = computed<'admin' | 'viewer'>(() => {
 const demoLocale = computed<'zh-CN' | 'en-US'>(() => (route.query.locale === 'en-US' ? 'en-US' : 'zh-CN'))
 const chromeOpen = computed(() => chromePinned.value)
 const chromeHintLabel = computed(() => makeTranslator(demoLocale.value)('ProDemo.chrome.hint'))
+const localeSwitchLabel = computed(() => makeTranslator(demoLocale.value)('ProDemo.header.localeSwitch'))
 const loginLayout = computed(() => parseLoginLayout(route.query.loginLayout))
 
 const DEFAULT_IDENTITY_NAMES = new Set([
@@ -128,6 +129,10 @@ function switchLocale(next: 'zh-CN' | 'en-US') {
   if (next === 'zh-CN') delete query.locale
   else query.locale = 'en-US'
   void router.replace({ path: route.path, query }).catch(() => {})
+}
+
+function toggleDemoLocale() {
+  switchLocale(demoLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
 }
 
 function switchLoginLayout(next: LoginShellVariant) {
@@ -259,6 +264,10 @@ const demoEnv: Partial<RendererEnv> = {
     },
     proDemoGuide: async () => {
       void router.push('/pro').catch(() => {})
+      return { ok: true }
+    },
+    proDemoToggleLocale: async () => {
+      toggleDemoLocale()
       return { ok: true }
     },
   },
@@ -466,13 +475,6 @@ onBeforeUnmount(() => {
             <button type="button" class="pro-demo-seg-btn" data-demo-role-btn="viewer" :aria-pressed="currentRole === 'viewer'" @click="switchRole('viewer')">viewer</button>
           </div>
         </div>
-        <div class="flex items-center gap-1.5" role="group" aria-label="切换语言">
-          <span class="pro-demo-label">语言</span>
-          <div class="pro-demo-seg-group">
-            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="zh-CN" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
-            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="en-US" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
-          </div>
-        </div>
         <div class="flex items-center gap-1.5">
           <label for="pro-demo-delay" class="pro-demo-label">延时(ms)</label>
           <input id="pro-demo-delay" v-model="delayInput" type="number" min="0" max="10000" data-demo-delay-input class="pro-demo-input" />
@@ -521,13 +523,6 @@ onBeforeUnmount(() => {
             <button type="button" class="pro-demo-seg-btn" data-demo-login-layout="background" :aria-pressed="loginLayout === 'background'" @click="switchLoginLayout('background')">背景</button>
           </div>
         </div>
-        <div class="flex items-center gap-1.5" role="group" aria-label="切换语言">
-          <span class="pro-demo-label">语言</span>
-          <div class="pro-demo-seg-group">
-            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="zh-CN" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
-            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="en-US" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
-          </div>
-        </div>
         <span class="pro-demo-sep" aria-hidden="true"></span>
         <div class="flex items-center gap-2">
           <button type="button" data-pro-style-open class="pro-demo-cta-btn" @click="openDesigner">样式设计</button>
@@ -544,6 +539,21 @@ onBeforeUnmount(() => {
     <div class="pro-demo-stage absolute inset-0 overflow-hidden" style="--app-viewport-height: 100%">
       <VamisRoot :schema="schema" :data="rootData" :env="demoEnv" :locale="demoLocale" />
     </div>
+    <button
+      v-if="!session.identity.value"
+      type="button"
+      class="pro-login-locale-btn"
+      data-demo-locale-toggle
+      :aria-label="localeSwitchLabel"
+      :title="localeSwitchLabel"
+      @click="toggleDemoLocale"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" />
+        <path d="M3 12h18" />
+      </svg>
+    </button>
     <div v-if="designerOpen" class="pro-style-drawer" data-pro-style-drawer>
       <button type="button" class="pro-style-drawer__mask" aria-label="关闭样式设计" @click="closeDesigner" />
       <aside

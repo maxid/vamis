@@ -59,6 +59,7 @@ export const proDemoLocaleZhCN: Record<string, string> = {
   'ProDemo.header.search.hint': '<p>演示站只展示搜索入口，不会真正检索业务数据。</p>',
   'ProDemo.header.style': '样式设计',
   'ProDemo.header.notifications': '通知',
+  'ProDemo.header.localeSwitch': '切换为英文',
   'ProDemo.header.announcements': '公告',
   'ProDemo.header.announcements.body': '<p>• 全站示例已接入文档站双通道 Mock。</p><p>• 顶栏通知仅作布局演示。</p><p>• 点击右上角用户菜单可退出登录或进入用户中心。</p>',
   'ProDemo.workspace.current': '总部工作区',

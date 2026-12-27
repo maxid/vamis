@@ -59,6 +59,7 @@ export const proDemoLocaleEnUS: Record<string, string> = {
   'ProDemo.header.search.hint': '<p>This demo only shows the search entry and does not query business data.</p>',
   'ProDemo.header.style': 'Style designer',
   'ProDemo.header.notifications': 'Notifications',
+  'ProDemo.header.localeSwitch': 'Switch to Chinese',
   'ProDemo.header.announcements': 'Announcements',
   'ProDemo.header.announcements.body': '<p>• The demo uses the docs-site mock gateway.</p><p>• Header notifications are a layout demo.</p><p>• Open the user menu to sign out or visit the profile page.</p>',
   'ProDemo.workspace.current': 'HQ workspace',

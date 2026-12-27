@@ -93,6 +93,13 @@ const isContainer = computed(() => actionIsContainer(props.schema))
 const body = computed(() => actionBody(props.schema))
 const label = computed(() => actionLabel(props.schema, data.value))
 const showLabel = computed(() => actionShowLabel(props.schema) || inCountDown.value)
+/** 纯图标按钮可访问名：优先 schema ariaLabel / aria-label，否则回落到隐藏的标签文本。 */
+const buttonAriaLabel = computed(() => {
+  const explicit = props.schema.ariaLabel ?? props.schema['aria-label']
+  if (typeof explicit === 'string' && explicit) return explicit
+  if (!showLabel.value && displayLabel.value) return displayLabel.value
+  return undefined
+})
 const isActive = computed(() => actionActive(props.schema))
 const activeLevel = computed(() => actionActiveLevel(props.schema))
 const variant = computed(() => {
@@ -436,6 +443,7 @@ onBeforeUnmount(() => {
         :size="size"
         :disabled="isDisabled"
         type="button"
+        :aria-label="buttonAriaLabel"
         :class="buttonClass"
         @click="onClick($event)"
       >
