@@ -44,7 +44,7 @@ const formApi = useFormApi()
 const fieldName = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const delimiter = computed(() => (props.schema.delimiter != null ? String(props.schema.delimiter) : ','))
 const joinValues = computed(() => props.schema.joinValues !== false)
-const placeholder = computed(() => (props.schema.placeholder != null ? String(props.schema.placeholder) : '请选择'))
+const placeholder = computed(() => (props.schema.placeholder != null ? String(props.schema.placeholder) : env.translate('Select.placeholder')))
 
 interface Level {
   options: OptionItem[]
@@ -95,7 +95,7 @@ const canSearch = computed(
   () => props.schema.searchable === true || isEffectiveApi(props.schema.autoComplete as never, data.value),
 )
 const searchPlaceholder = computed(() =>
-  props.schema.searchPlaceholder != null ? String(props.schema.searchPlaceholder) : '搜索',
+  props.schema.searchPlaceholder != null ? String(props.schema.searchPlaceholder) : env.translate('Select.searchPromptText'),
 )
 
 const stored = computed(() => (fieldName.value ? fieldApi.getValue(fieldName.value) : props.schema.value))

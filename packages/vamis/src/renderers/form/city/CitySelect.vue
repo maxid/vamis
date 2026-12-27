@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { VamisCaret, VamisIcon } from '@maxid-open/vamis-ui'
-import { filterTpl, resolveClassName, useData, type OptionItem, type SchemaObject } from '@maxid-open/vamis-core'
+import { filterTpl, resolveClassName, useData, useEnv, type OptionItem } from '@maxid-open/vamis-core'
+import { registerComponentRuntimeLocales } from '../../../component-runtime-locale'
+import { INPUT_CITY_RUNTIME_LOCALES } from '../InputCity.locale'
 import VamisOverlay from '../../../overlay/VamisOverlay.vue'
 
 const props = defineProps<{
@@ -14,6 +16,8 @@ const props = defineProps<{
   searchPlaceholder?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: number | string] }>()
+const env = useEnv()
+registerComponentRuntimeLocales(INPUT_CITY_RUNTIME_LOCALES)
 const data = useData()
 const triggerEl = ref<HTMLElement | null>(null)
 const searchEl = ref<HTMLInputElement | null>(null)
@@ -97,7 +101,7 @@ watch(
               ref="searchEl"
               v-model="keyword"
               class="vamis-select__search-input"
-              :placeholder="searchPlaceholder || '搜索'"
+              :placeholder="searchPlaceholder || env.translate('Select.searchPromptText')"
             >
           </div>
         </div>
@@ -112,7 +116,7 @@ watch(
           >
             {{ option.label }}
           </div>
-          <div v-if="!filtered.length" class="vamis-select__empty">未找到任何结果</div>
+          <div v-if="!filtered.length" class="vamis-select__empty">{{ env.translate('InputCity.runtime.noResults') }}</div>
         </div>
       </div>
     </VamisOverlay>

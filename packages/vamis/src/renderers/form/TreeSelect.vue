@@ -88,7 +88,7 @@ const overflowTooltip = computed(() => {
   }
 })
 const placeholder = computed(() =>
-  props.schema.placeholder != null ? String(props.schema.placeholder) : '请选择',
+  props.schema.placeholder != null ? String(props.schema.placeholder) : env.translate('Select.placeholder'),
 )
 const allowTriggerInput = computed(
   () =>
@@ -360,7 +360,7 @@ function scheduleMeasure() {
                 v-if="!locked"
                 type="button"
                 class="vamis-select__chip-close"
-                aria-label="移除"
+                :aria-label="env.translate('remove')"
                 @mousedown.prevent
                 @click="removeTag(item, $event)"
               ><VamisClose /></button>
@@ -392,7 +392,7 @@ function scheduleMeasure() {
             v-if="schema.clearable && (selectedItems.length || tree.query.value) && !locked"
             type="button"
             class="vamis-select__clear"
-            aria-label="清除"
+            :aria-label="env.translate('clear')"
             @mousedown.prevent
             @click.stop="clearAll"
           >
@@ -422,7 +422,7 @@ function scheduleMeasure() {
                 v-if="!locked"
                 type="button"
                 class="vamis-select__chip-close"
-                aria-label="移除"
+                :aria-label="env.translate('remove')"
                 @mousedown.prevent
                 @click="removeTag(item, $event)"
               ><VamisClose /></button>

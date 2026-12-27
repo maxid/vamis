@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Input } from '@maxid-open/vamis-ui'
+import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
+import { INPUT_CITY_RUNTIME_LOCALES } from './InputCity.locale'
 import {
   createVamisEvent,
   eventEvalData,
@@ -20,6 +22,7 @@ import CitySelect from './city/CitySelect.vue'
 import cityDb, { city as cityIndex, district as districtIndex, province as provinceCodes } from '../../data/cityData'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
+registerComponentRuntimeLocales(INPUT_CITY_RUNTIME_LOCALES)
 const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const data = useData()
@@ -270,7 +273,7 @@ onBeforeUnmount(() => {
         class="vamis-city-picker__item"
         :model-value="state.provinceCode || undefined"
         :options="provinceOptions"
-        placeholder="请选择"
+        :placeholder="env.translate('Select.placeholder')"
         :disabled="locked"
         :searchable="searchable"
         :item-class-name="schema.itemClassName"
@@ -281,7 +284,7 @@ onBeforeUnmount(() => {
         class="vamis-city-picker__item"
         :model-value="state.cityCode || undefined"
         :options="cityOptions"
-        placeholder="请选择"
+        :placeholder="env.translate('Select.placeholder')"
         :disabled="locked"
         :searchable="searchable"
         :item-class-name="schema.itemClassName"
@@ -292,7 +295,7 @@ onBeforeUnmount(() => {
         class="vamis-city-picker__item"
         :model-value="state.districtCode || undefined"
         :options="districtOptions"
-        placeholder="请选择"
+        :placeholder="env.translate('Select.placeholder')"
         :disabled="locked"
         :searchable="searchable"
         :item-class-name="schema.itemClassName"

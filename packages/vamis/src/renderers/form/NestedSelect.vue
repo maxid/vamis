@@ -14,11 +14,14 @@ import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import { useOptionsControl } from '../../optionsControl'
+import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
+import { NESTED_SELECT_RUNTIME_LOCALES } from './NestedSelect.locale'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
 const data = useData()
 const env = useEnv()
+registerComponentRuntimeLocales(NESTED_SELECT_RUNTIME_LOCALES)
 const scoped = useScoped()
 const fieldApi = useFieldValue(() => props.schema)
 const schemaRef = toRef(props, 'schema')
@@ -67,7 +70,7 @@ const placeholderText = computed(() =>
 )
 const noResultsText = computed(() => {
   const raw = props.schema.noResultsText
-  return raw != null ? String(raw) : env.translate('noResult')
+  return raw != null ? String(raw) : env.translate('NestedSelect.runtime.noResultsText')
 })
 
 // ---------- tree helpers ----------

@@ -8,6 +8,7 @@ import {
   highlightTextMatches,
   optionValuesEqual,
   resolveIcon,
+  useEnv,
   type ResolvedIcon,
   type OptionItem,
   type SchemaNode,
@@ -86,6 +87,7 @@ const emit = defineEmits<{
   'update:draftLabel': [value: string]
 }>()
 
+const env = useEnv()
 const inputEl = ref<HTMLInputElement | HTMLInputElement[] | null>(null)
 const treeEl = ref<HTMLElement | null>(null)
 const rows = computed(() => flattenVisibleOptions(props.nodes, props.expanded))
@@ -400,7 +402,7 @@ watch(
               ref="inputEl"
               class="vamis-tree__native"
               :value="draftLabel"
-              placeholder="请输入"
+              :placeholder="env.translate('placeholder.enter')"
               @input="onDraft"
               @keydown.enter.prevent="emit('confirm')"
               @keydown.esc.prevent="emit('cancel')"
@@ -481,7 +483,7 @@ watch(
                 ref="inputEl"
                 class="vamis-tree__native"
                 :value="draftLabel"
-                placeholder="请输入"
+                :placeholder="env.translate('placeholder.enter')"
                 @input="onDraft"
                 @keydown.enter.prevent="emit('confirm')"
                 @keydown.esc.prevent="emit('cancel')"
@@ -627,7 +629,7 @@ watch(
                 ref="inputEl"
                 class="vamis-tree__native"
                 :value="draftLabel"
-                placeholder="请输入"
+                :placeholder="env.translate('placeholder.enter')"
                 @input="onDraft"
                 @keydown.enter.prevent="emit('confirm')"
                 @keydown.esc.prevent="emit('cancel')"

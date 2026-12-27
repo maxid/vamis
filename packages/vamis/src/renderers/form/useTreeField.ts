@@ -46,11 +46,17 @@ import {
 import { normalizeOptions, optionValuesEqual, parseOptionsValue } from '../../options'
 import { useFieldValue } from '../../formContext'
 import { useTreeState } from './useTreeState'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { OPTIONS_LOCALES } from '../Options.locale'
+import { TREE_FIELD_RUNTIME_LOCALES } from './tree-field-properties'
 
 export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean | undefined>) {
   const fieldApi = useFieldValue(schema)
   const data = useData()
   const env = useEnv()
+  registerComponentRuntimeLocales(OPTIONS_LOCALES)
+  registerComponentRuntimeLocales(TREE_FIELD_RUNTIME_LOCALES)
+  const t = (key: string, data?: PlainObject) => translateComponentRuntime(env, key, { data })
   const scoped = useScoped()
   const overlay = useOverlay()
   const formApi = useFormApi()
@@ -108,7 +114,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
   })
   const hideRoot = computed(() => schema.value.hideRoot !== false)
   const rootLabel = computed(() =>
-    schema.value.rootLabel != null ? String(schema.value.rootLabel) : '顶级',
+    schema.value.rootLabel != null ? String(schema.value.rootLabel) : t('TreeField.runtime.rootLabel'),
   )
   const rootValue = computed(() =>
     schema.value.rootValue === undefined ? '' : schema.value.rootValue,
@@ -137,7 +143,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
     return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as PlainObject) : {}
   })
   const searchPlaceholder = computed(() =>
-    searchConfig.value.placeholder != null ? String(searchConfig.value.placeholder) : '请输入',
+    searchConfig.value.placeholder != null ? String(searchConfig.value.placeholder) : t('TreeField.runtime.searchPlaceholder'),
   )
   const searchSticky = computed(() => !!searchConfig.value.sticky)
   const searchImmediately = computed(() => searchConfig.value.searchImediately !== false)
@@ -146,16 +152,16 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
   const removable = computed(() => !!schema.value.removable)
   const rootCreatable = computed(() => schema.value.rootCreatable !== false)
   const createTip = computed(() =>
-    schema.value.createTip != null ? String(schema.value.createTip) : '添加子节点',
+    schema.value.createTip != null ? String(schema.value.createTip) : t('TreeField.runtime.createTip'),
   )
   const editTip = computed(() =>
-    schema.value.editTip != null ? String(schema.value.editTip) : '编辑该节点',
+    schema.value.editTip != null ? String(schema.value.editTip) : t('TreeField.runtime.editTip'),
   )
   const removeTip = computed(() =>
-    schema.value.removeTip != null ? String(schema.value.removeTip) : '移除该节点',
+    schema.value.removeTip != null ? String(schema.value.removeTip) : t('TreeField.runtime.removeTip'),
   )
   const rootCreateTip = computed(() =>
-    schema.value.rootCreateTip != null ? String(schema.value.rootCreateTip) : '添加一级节点',
+    schema.value.rootCreateTip != null ? String(schema.value.rootCreateTip) : t('TreeField.runtime.rootCreateTip'),
   )
   const filteredOptions = computed(() => {
     if (remoteFiltered.value) return remoteFiltered.value
@@ -345,7 +351,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       if (result.skipped || !result.ok) return
       applyRemoteOptions(optionsFromPayload(result.data).list)
     } catch (error) {
-      env.notify('error', error instanceof Error ? error.message : '选项加载失败')
+      env.notify('error', error instanceof Error ? error.message : t('Options.runtime.sourceLoadFailed'))
     }
   }
 
@@ -375,7 +381,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       applyRemoteOptions(optionsFromPayload(result.data).list)
     } catch (error) {
       if (seq !== autoCompleteSeq) return
-      env.notify('error', error instanceof Error ? error.message : '自动补全失败')
+      env.notify('error', error instanceof Error ? error.message : t('Options.runtime.autocompleteFailed'))
     }
   }
 
@@ -430,7 +436,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       const result = await requestApi(api, { env, data: ctx, reason: 'action' })
       if (result.skipped) return
       if (!result.ok) {
-        env.notify('error', result.payload.msg || '选项加载失败')
+        env.notify('error', result.payload.msg || t('Options.runtime.sourceLoadFailed'))
         return
       }
       remoteFiltered.value = normalizeOptions(
@@ -439,7 +445,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
         valueField.value,
       )
     } catch (error) {
-      env.notify('error', error instanceof Error ? error.message : '选项加载失败')
+      env.notify('error', error instanceof Error ? error.message : t('Options.runtime.sourceLoadFailed'))
     }
   }
 
@@ -540,7 +546,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
 
   async function openAddDialog(parent: OptionItem | null) {
     if (!overlay) return
-    const result = await overlay.openDialog(optionsAddDialogSchema(schema.value), {
+    const result = await overlay.openDialog(optionsAddDialogSchema(schema.value, t), {
       ...data.value,
       ...(parent ? { parent } : {}),
     })
@@ -553,7 +559,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       env,
       data: item,
       payload: { ...data.value, ...result },
-      failureMessage: '新增选项失败',
+      failureMessage: t('Options.runtime.addFailed'),
     })
     if (!saved.ok) return
     if (parent) {
@@ -564,7 +570,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
 
   async function openEditDialog(item: OptionItem) {
     if (!overlay) return
-    const result = await overlay.openDialog(optionsEditDialogSchema(schema.value), {
+    const result = await overlay.openDialog(optionsEditDialogSchema(schema.value, t), {
       ...data.value,
       ...item,
     })
@@ -581,7 +587,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       env,
       data: patch,
       payload: { ...data.value, ...result },
-      failureMessage: '编辑选项失败',
+      failureMessage: t('Options.runtime.editFailed'),
     })
     if (!saved.ok) return
     commitOptions(updateOptionInTree(options.value, item, { ...patch, ...saved.data }, valueField.value))
@@ -596,7 +602,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       env,
       data: item,
       payload: { ...data.value, ...item },
-      failureMessage: '新增选项失败',
+      failureMessage: t('Options.runtime.addFailed'),
     })
     if (!saved.ok) return false
     const parent =
@@ -626,7 +632,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       env,
       data: item,
       payload: { ...data.value, ...item },
-      failureMessage: '编辑选项失败',
+      failureMessage: t('Options.runtime.editFailed'),
     })
     if (!saved.ok) return false
     commitOptions(
@@ -669,7 +675,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
 
   async function removeItem(item: OptionItem): Promise<boolean> {
     if (disabled?.value || item.disabled) return false
-    const confirmText = optionsDeleteConfirmText(schema.value, env.translate)
+    const confirmText = optionsDeleteConfirmText(schema.value, (key) => t(key))
     if (confirmText) {
       const ok = await env.confirm(filterTpl(confirmText, { ...data.value, ...item }))
       if (!ok) return false
@@ -681,7 +687,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       env,
       data: item,
       payload: { ...data.value, ...item },
-      failureMessage: '删除选项失败',
+      failureMessage: t('Options.runtime.deleteFailed'),
     })
     if (!saved.ok) return false
     const nextSelected = selected.value.filter((value) => !optionValuesEqual(value, item.value))
@@ -719,7 +725,7 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
       env,
       data: item,
       payload: { ...data.value, ...item },
-      failureMessage: editingItem.value ? '编辑选项失败' : '新增选项失败',
+      failureMessage: editingItem.value ? t('Options.runtime.editFailed') : t('Options.runtime.addFailed'),
     })
     if (!saved.ok) return
     const nextItem = { ...item, ...saved.data } as OptionItem

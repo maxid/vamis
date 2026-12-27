@@ -116,6 +116,20 @@ import { INPUT_TAG_CONTRACT } from './renderers/form/InputTag.meta'
 import { INPUT_TAG_LOCALES } from './renderers/form/InputTag.locale'
 import { MATRIX_CHECKBOXES_CONTRACT } from './renderers/form/MatrixCheckboxes.meta'
 import { MATRIX_CHECKBOXES_LOCALES } from './renderers/form/MatrixCheckboxes.locale'
+import { PICKER_CONTRACT } from './renderers/form/Picker.meta'
+import { PICKER_LOCALES } from './renderers/form/Picker.locale'
+import { INPUT_CITY_CONTRACT } from './renderers/form/InputCity.meta'
+import { INPUT_CITY_LOCALES } from './renderers/form/InputCity.locale'
+import { INPUT_TREE_CONTRACT } from './renderers/form/InputTree.meta'
+import { INPUT_TREE_LOCALES } from './renderers/form/InputTree.locale'
+import { TREE_SELECT_CONTRACT } from './renderers/form/TreeSelect.meta'
+import { TREE_SELECT_LOCALES } from './renderers/form/TreeSelect.locale'
+import { NESTED_SELECT_CONTRACT } from './renderers/form/NestedSelect.meta'
+import { NESTED_SELECT_LOCALES } from './renderers/form/NestedSelect.locale'
+import { CHAINED_SELECT_CONTRACT } from './renderers/form/ChainedSelect.meta'
+import { CHAINED_SELECT_LOCALES } from './renderers/form/ChainedSelect.locale'
+import { LOCATION_PICKER_CONTRACT } from './renderers/form/LocationPicker.meta'
+import { LOCATION_PICKER_LOCALES } from './renderers/form/LocationPicker.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -551,6 +565,77 @@ export {
 export type { MatrixCheckboxesNonPropertyFieldMeta } from './renderers/form/MatrixCheckboxes.meta'
 export { MATRIX_CHECKBOXES_LOCALES, MATRIX_CHECKBOXES_RUNTIME_LOCALES } from './renderers/form/MatrixCheckboxes.locale'
 export {
+  PICKER_CONTRACT,
+  PICKER_PROPERTIES,
+  PICKER_STYLES,
+  PICKER_EVENTS,
+  PICKER_EVENT,
+  PICKER_NON_PROPERTY_FIELDS,
+} from './renderers/form/Picker.meta'
+export type { PickerNonPropertyFieldMeta } from './renderers/form/Picker.meta'
+export { PICKER_LOCALES } from './renderers/form/Picker.locale'
+export {
+  INPUT_CITY_CONTRACT,
+  INPUT_CITY_PROPERTIES,
+  INPUT_CITY_STYLES,
+  INPUT_CITY_EVENTS,
+  INPUT_CITY_EVENT,
+  INPUT_CITY_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputCity.meta'
+export type { InputCityNonPropertyFieldMeta } from './renderers/form/InputCity.meta'
+export { INPUT_CITY_LOCALES, INPUT_CITY_RUNTIME_LOCALES } from './renderers/form/InputCity.locale'
+export {
+  INPUT_TREE_CONTRACT,
+  INPUT_TREE_PROPERTIES,
+  INPUT_TREE_STYLES,
+  INPUT_TREE_EVENTS,
+  INPUT_TREE_EVENT,
+  INPUT_TREE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputTree.meta'
+export type { InputTreeNonPropertyFieldMeta } from './renderers/form/InputTree.meta'
+export { INPUT_TREE_LOCALES } from './renderers/form/InputTree.locale'
+export { createTreeFieldOwnProperties, createTreeFieldOwnLocaleEntries, TREE_FIELD_RUNTIME_LOCALES } from './renderers/form/tree-field-properties'
+export {
+  TREE_SELECT_CONTRACT,
+  TREE_SELECT_PROPERTIES,
+  TREE_SELECT_STYLES,
+  TREE_SELECT_EVENTS,
+  TREE_SELECT_EVENT,
+  TREE_SELECT_NON_PROPERTY_FIELDS,
+} from './renderers/form/TreeSelect.meta'
+export type { TreeSelectNonPropertyFieldMeta } from './renderers/form/TreeSelect.meta'
+export { TREE_SELECT_LOCALES } from './renderers/form/TreeSelect.locale'
+export {
+  NESTED_SELECT_CONTRACT,
+  NESTED_SELECT_PROPERTIES,
+  NESTED_SELECT_STYLES,
+  NESTED_SELECT_EVENTS,
+  NESTED_SELECT_EVENT,
+  NESTED_SELECT_NON_PROPERTY_FIELDS,
+} from './renderers/form/NestedSelect.meta'
+export type { NestedSelectNonPropertyFieldMeta } from './renderers/form/NestedSelect.meta'
+export { NESTED_SELECT_LOCALES, NESTED_SELECT_RUNTIME_LOCALES } from './renderers/form/NestedSelect.locale'
+export {
+  CHAINED_SELECT_CONTRACT,
+  CHAINED_SELECT_PROPERTIES,
+  CHAINED_SELECT_STYLES,
+  CHAINED_SELECT_EVENTS,
+  CHAINED_SELECT_EVENT,
+  CHAINED_SELECT_NON_PROPERTY_FIELDS,
+} from './renderers/form/ChainedSelect.meta'
+export type { ChainedSelectNonPropertyFieldMeta } from './renderers/form/ChainedSelect.meta'
+export { CHAINED_SELECT_LOCALES } from './renderers/form/ChainedSelect.locale'
+export {
+  LOCATION_PICKER_CONTRACT,
+  LOCATION_PICKER_PROPERTIES,
+  LOCATION_PICKER_STYLES,
+  LOCATION_PICKER_EVENTS,
+  LOCATION_PICKER_EVENT,
+  LOCATION_PICKER_NON_PROPERTY_FIELDS,
+} from './renderers/form/LocationPicker.meta'
+export type { LocationPickerNonPropertyFieldMeta } from './renderers/form/LocationPicker.meta'
+export { LOCATION_PICKER_LOCALES } from './renderers/form/LocationPicker.locale'
+export {
   INPUT_TAG_CONTRACT,
   INPUT_TAG_PROPERTIES,
   INPUT_TAG_STYLES,
@@ -695,6 +780,13 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: CHART_RADIOS_CONTRACT, locales: CHART_RADIOS_LOCALES },
   { contract: INPUT_TAG_CONTRACT, locales: INPUT_TAG_LOCALES },
   { contract: MATRIX_CHECKBOXES_CONTRACT, locales: MATRIX_CHECKBOXES_LOCALES },
+  { contract: PICKER_CONTRACT, locales: PICKER_LOCALES },
+  { contract: INPUT_CITY_CONTRACT, locales: INPUT_CITY_LOCALES },
+  { contract: INPUT_TREE_CONTRACT, locales: INPUT_TREE_LOCALES },
+  { contract: TREE_SELECT_CONTRACT, locales: TREE_SELECT_LOCALES },
+  { contract: NESTED_SELECT_CONTRACT, locales: NESTED_SELECT_LOCALES },
+  { contract: CHAINED_SELECT_CONTRACT, locales: CHAINED_SELECT_LOCALES },
+  { contract: LOCATION_PICKER_CONTRACT, locales: LOCATION_PICKER_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

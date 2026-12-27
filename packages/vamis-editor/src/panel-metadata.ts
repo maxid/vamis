@@ -1520,67 +1520,302 @@ function treeValueGroup(includeClearable: boolean): SchemaObject {
   ])
 }
 
+function buildPickerPanel(): SchemaObject[] {
+  const optField = { ...optionsListField(), __editorLabelKey: 'Options.property.options' }
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'Picker.group.basic'),
+      managedContractGroup('', [
+        optField,
+        contractPropRef('source'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+      ], 'picker-options', 'Picker.group.optionData'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+        contractPropRef('clearable'),
+      ], 'picker-selection', 'Picker.group.selection'),
+      managedContractGroup('', [
+        contractPropRef('modalTitle'),
+        contractPropRef('modalMode', { clearable: true }),
+        contractPropRef('modalSize', { clearable: true }),
+        contractPropRef('perPage'),
+      ], 'picker-modal', 'Picker.group.modal'),
+      managedContractGroup('', [
+        contractPropRef('maxTagCount'),
+        contractPropRef('labelTpl'),
+        contractPropRef('itemClearable'),
+        contractPropRef('popOverContainerSelector'),
+      ], 'picker-display', 'Picker.group.display'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'Picker.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'Picker.group.validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildLocationPickerPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'LocationPicker.group.basic'),
+      managedContractGroup('', [
+        contractPropRef('clearable'),
+        contractPropRef('getLocationPlaceholder'),
+      ], 'location-picker-location', 'LocationPicker.group.location'),
+      managedContractGroup('', [
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'location-picker-value', 'LocationPicker.group.value'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'LocationPicker.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'LocationPicker.group.validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildChainedSelectPanel(): SchemaObject[] {
+  const optField = { ...optionsListField(), __editorLabelKey: 'Options.property.options' }
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'ChainedSelect.group.basic'),
+      managedContractGroup('', [
+        optField,
+        contractPropRef('source'),
+        contractPropRef('autoComplete'),
+      ], 'chained-select-options', 'ChainedSelect.group.optionData'),
+      managedContractGroup('', [
+        contractPropRef('joinValues'),
+        contractPropRef('delimiter'),
+        sentinelContractPropRef('value'),
+      ], 'chained-select-value', 'ChainedSelect.group.value'),
+      managedContractGroup('', [
+        contractPropRef('searchable'),
+        contractPropRef('searchPlaceholder'),
+      ], 'chained-select-search', 'ChainedSelect.group.search'),
+      managedContractGroup('', [
+        contractPropRef('popOverContainerSelector'),
+      ], 'chained-select-overlay', 'ChainedSelect.group.overlay'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'ChainedSelect.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'ChainedSelect.group.validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
 function buildTreeSelectPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请选择' }),
-    group('树数据与交互', [
-      optionsListField(),
-      text('source', '动态数据源'),
-      text('searchApi', '搜索接口'),
-      sw('multiple', '可多选'),
-      sw('searchable', '可检索'),
-      sw('onlyLeaf', '仅叶子可选'),
-      sw('cascade', '父子联动'),
-      sw('showIcon', '显示图标'),
-      sw('showOutline', '显示连接线'),
-    ]),
-    treeValueGroup(true),
-  ])
+  const optField = { ...optionsListField(), __editorLabelKey: 'Options.property.options' }
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'TreeSelect.group.basic'),
+      managedContractGroup('', [
+        optField,
+        contractPropRef('source'),
+        contractPropRef('autoComplete'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+        contractPropRef('initFetch'),
+        contractPropRef('initFetchOn'),
+      ], 'tree-select-options', 'TreeSelect.group.optionData'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        contractPropRef('enableNodePath'),
+        contractPropRef('pathSeparator'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+        sentinelContractPropRef('rootValue'),
+      ], 'tree-select-value', 'TreeSelect.group.value'),
+      managedContractGroup('', [
+        contractPropRef('cascade'),
+        contractPropRef('onlyLeaf'),
+        contractPropRef('onlyChildren'),
+        contractPropRef('withChildren'),
+        contractPropRef('autoCheckChildren'),
+        contractPropRef('autoCancelParent'),
+        contractPropRef('minLength'),
+        contractPropRef('maxLength'),
+        contractPropRef('hideNodePathLabel'),
+        contractPropRef('hideRoot'),
+        contractPropRef('rootLabel'),
+        contractPropRef('clearable'),
+      ], 'tree-select-selection', 'TreeSelect.group.selection'),
+      managedContractGroup('', [
+        contractPropRef('searchable'),
+        contractPropRef('searchApi'),
+        contractPropRef('optionsPlaceholder'),
+      ], 'tree-select-search', 'TreeSelect.group.search'),
+      managedContractGroup('', [
+        contractPropRef('deferField'),
+        contractPropRef('initiallyOpen'),
+        contractPropRef('unfoldedLevel'),
+        contractPropRef('virtualThreshold'),
+      ], 'tree-select-expand', 'TreeSelect.group.expand'),
+      managedContractGroup('', [
+        contractPropRef('creatable'),
+        contractPropRef('editable'),
+        contractPropRef('removable'),
+        contractPropRef('rootCreatable'),
+        contractPropRef('createTip'),
+        contractPropRef('editTip'),
+        contractPropRef('removeTip'),
+        contractPropRef('rootCreateTip'),
+        contractPropRef('deleteConfirmText'),
+        contractPropRef('optionLabel'),
+        contractPropRef('createBtnLabel'),
+        apiConfigContractPropRef('addApi'),
+        apiConfigContractPropRef('editApi'),
+        apiConfigContractPropRef('deleteApi'),
+        apiConfigContractPropRef('editInitApi'),
+        apiConfigContractPropRef('deferApi'),
+      ], 'tree-select-cud', 'TreeSelect.group.cud'),
+      managedContractGroup('', [
+        contractPropRef('maxTagCount'),
+        contractPropRef('showRadio'),
+        contractPropRef('showIcon'),
+        contractPropRef('enableDefaultIcon'),
+        contractPropRef('iconField'),
+        contractPropRef('popOverContainerSelector'),
+        contractPropRef('mobileUI'),
+      ], 'tree-select-display', 'TreeSelect.group.display'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'TreeSelect.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'TreeSelect.group.validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildNestedSelectPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请选择' }),
-    group('选项数据', [
-      optionsListField(),
-      text('source', '动态数据源'),
-    ]),
-    group('选择行为', [
-      sw('multiple', '可多选'),
-      sw('searchable', '可检索'),
-      sw('clearable', '可清除'),
-      sw('onlyLeaf', '仅叶子可选'),
-      sw('onlyChildren', '仅子节点可选'),
-      sw('cascade', '父子联动'),
-      sw('withChildren', '值包含子节点'),
-      sw('hideNodePathLabel', '隐藏路径标签'),
-      sw('checkAll', '支持全选'),
-    ]),
-    treeValueGroup(false),
-  ])
+  const optField = { ...optionsListField(), __editorLabelKey: 'Options.property.options' }
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'NestedSelect.group.basic'),
+      managedContractGroup('', [
+        optField,
+        contractPropRef('source'),
+        contractPropRef('autoComplete'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+      ], 'nested-select-options', 'NestedSelect.group.option'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('cascade'),
+        contractPropRef('onlyLeaf'),
+        contractPropRef('onlyChildren'),
+        contractPropRef('withChildren'),
+      ], 'nested-select-selection', 'NestedSelect.group.selection'),
+      managedContractGroup('', [
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'nested-select-value', 'NestedSelect.group.value'),
+      managedContractGroup('', [
+        contractPropRef('searchable'),
+        contractPropRef('searchApi'),
+        contractPropRef('checkAll'),
+        contractPropRef('checkAllLabel'),
+      ], 'nested-select-search', 'NestedSelect.group.search'),
+      managedContractGroup('', [
+        contractPropRef('clearable'),
+        contractPropRef('noResultsText'),
+        contractPropRef('menuClassName'),
+      ], 'nested-select-display', 'NestedSelect.group.display'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'NestedSelect.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'NestedSelect.group.validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildInputTreePanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '搜索关键词' }),
-    group('树数据', [
-      optionsListField(),
-      text('source', '动态数据源'),
-    ]),
-    group('节点操作与行为', [
-      sw('multiple', '可多选'),
-      sw('searchable', '可检索'),
-      sw('onlyLeaf', '仅叶子可选'),
-      sw('creatable', '可新增节点'),
-      sw('editable', '可编辑节点'),
-      sw('removable', '可删除节点'),
-      sw('cascade', '父子联动'),
-      sw('onlyChildren', '仅子节点可选'),
-      text('highlightTxt', '高亮字符'),
-      sw('heightAuto', '高度自适应'),
-    ]),
-    treeValueGroup(false),
-  ])
+  const optField = { ...optionsListField(), __editorLabelKey: 'Options.property.options' }
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'InputTree.group.basic'),
+      managedContractGroup('', [
+        optField,
+        contractPropRef('source'),
+        contractPropRef('autoComplete'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+        contractPropRef('initFetch'),
+        contractPropRef('initFetchOn'),
+      ], 'input-tree-options', 'InputTree.group.optionData'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        contractPropRef('enableNodePath'),
+        contractPropRef('pathSeparator'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+        sentinelContractPropRef('rootValue'),
+      ], 'input-tree-value', 'InputTree.group.value'),
+      managedContractGroup('', [
+        contractPropRef('cascade'),
+        contractPropRef('onlyLeaf'),
+        contractPropRef('onlyChildren'),
+        contractPropRef('withChildren'),
+        contractPropRef('autoCheckChildren'),
+        contractPropRef('autoCancelParent'),
+        contractPropRef('minLength'),
+        contractPropRef('maxLength'),
+        contractPropRef('hideNodePathLabel'),
+        contractPropRef('hideRoot'),
+        contractPropRef('rootLabel'),
+      ], 'input-tree-selection', 'InputTree.group.selection'),
+      managedContractGroup('', [
+        contractPropRef('searchable'),
+        contractPropRef('searchApi'),
+      ], 'input-tree-search', 'InputTree.group.search'),
+      managedContractGroup('', [
+        contractPropRef('deferField'),
+        contractPropRef('initiallyOpen'),
+        contractPropRef('unfoldedLevel'),
+        contractPropRef('virtualThreshold'),
+      ], 'input-tree-expand', 'InputTree.group.expand'),
+      managedContractGroup('', [
+        contractPropRef('creatable'),
+        contractPropRef('editable'),
+        contractPropRef('removable'),
+        contractPropRef('rootCreatable'),
+        contractPropRef('createTip'),
+        contractPropRef('editTip'),
+        contractPropRef('removeTip'),
+        contractPropRef('rootCreateTip'),
+        contractPropRef('deleteConfirmText'),
+        contractPropRef('optionLabel'),
+        contractPropRef('createBtnLabel'),
+        apiConfigContractPropRef('addApi'),
+        apiConfigContractPropRef('editApi'),
+        apiConfigContractPropRef('deleteApi'),
+        apiConfigContractPropRef('editInitApi'),
+        apiConfigContractPropRef('deferApi'),
+      ], 'input-tree-cud', 'InputTree.group.cud'),
+      managedContractGroup('', [
+        contractPropRef('showRadio'),
+        contractPropRef('showIcon'),
+        contractPropRef('enableDefaultIcon'),
+        contractPropRef('iconField'),
+        contractPropRef('treeContainerClassName'),
+        contractPropRef('treeClassName'),
+        contractPropRef('heightAuto'),
+        contractPropRef('highlightTxt'),
+      ], 'input-tree-display', 'InputTree.group.display'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'InputTree.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'InputTree.group.validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildInputFilePanel(image: boolean): SchemaObject[] {
@@ -2430,17 +2665,27 @@ function selectBtnLevel(name: string, label: string): SchemaObject {
 }
 
 function buildInputCityPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请选择城市' }),
-    group('城市设置', [
-      sw('allowCity', '允许只选到城市'),
-      sw('allowDistrict', '允许选到区/县'),
-      sw('allowStreet', '允许选到街道'),
-      sw('searchable', '可搜索'),
-      sw('joinValues', '拼接值'),
-      text('delimiter', '分隔符', { placeholder: ',' }),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(null), 'basic', 'InputCity.group.basic'),
+      managedContractGroup('', [
+        contractPropRef('allowCity'),
+        contractPropRef('allowDistrict'),
+        contractPropRef('searchable'),
+        contractPropRef('itemClassName'),
+      ], 'input-city-levels', 'InputCity.group.city'),
+      managedContractGroup('', [
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'input-city-value', 'InputCity.group.value'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'InputCity.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'InputCity.group.validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildHiddenPanel(): SchemaObject[] {
@@ -3161,6 +3406,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   combo: buildComboPanel,
   'input-table': buildInputTablePanel,
   transfer: buildTransferPanel,
+  picker: buildPickerPanel,
+  'chained-select': buildChainedSelectPanel,
+  'location-picker': buildLocationPickerPanel,
   'tree-select': buildTreeSelectPanel,
   'nested-select': buildNestedSelectPanel,
   'input-tree': buildInputTreePanel,
