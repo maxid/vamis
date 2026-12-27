@@ -306,7 +306,20 @@ export function createCredentialForm(options: CredentialFormOptions, request: Cr
       countDown: '${' + request.countDownVar + '}',
       ...(request.countDownTpl !== undefined ? { countDownTpl: request.countDownTpl } : {}),
     }, 'label', labels.sendCode, PANEL_LABEL_KEYS.sendCode)
-    body.push({ type: 'container', bodyClassName: 'flex items-center gap-2', body: [secretInput, sendButton] })
+    sendButton.className = [sendButton.className, 'vamis-auth-panel__sms-send'].filter(Boolean).join(' ')
+    sendButton.level = 'default'
+    body.push({
+      type: 'container',
+      className: 'vamis-auth-panel__sms-row',
+      bodyClassName: 'vamis-auth-panel__sms-row-body',
+      body: [
+        {
+          ...secretInput,
+          className: [secretInput.className, 'vamis-auth-panel__sms-code'].filter(Boolean).join(' '),
+        },
+        sendButton,
+      ],
+    })
   } else {
     body.push(secretInput)
   }

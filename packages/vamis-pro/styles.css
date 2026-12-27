@@ -203,6 +203,67 @@
 .vamis-auth-panel__meta .vamis-form-item {
   margin-bottom: 0;
 }
+/* 短信验证码 + 获取验证码组合行：输入框占满剩余宽度，按钮定宽防倒计时抖动；
+   顶部对齐让 form-item 自带下 margin 正常充当行间距，避免按钮比输入框下沉或挤压下一行 */
+.vamis-auth-panel__sms-row {
+  display: block;
+}
+.vamis-auth-panel__sms-row-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.vamis-auth-panel__sms-row .vamis-node.vamis-auth-panel__sms-code {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
+}
+.vamis-auth-panel__sms-row .vamis-node.vamis-auth-panel__sms-send {
+  flex: 0 0 auto;
+  width: auto;
+}
+.vamis-auth-panel__sms-row .vamis-node.vamis-auth-panel__sms-send button {
+  min-width: 108px;
+  padding: 0 12px;
+  border-color: color-mix(in srgb, var(--border) 100%, var(--text-secondary) 12%);
+  background-color: var(--card);
+  white-space: nowrap;
+}
+.vamis-auth-panel__sms-row .vamis-node.vamis-auth-panel__sms-send button:not(:disabled):hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+/* 窄屏（≤767px）对齐 Amis 横向列表行皮肤：外层行统一承担行高内边距与横贯 hairline，
+   内层表单项去掉自身分割线与内边距，按钮与行内输入文字垂直居中 */
+@media (max-width: 767px) {
+  .vamis-auth-panel__sms-row .vamis-auth-panel__sms-row-body {
+    position: relative;
+    align-items: center;
+    margin-bottom: 0;
+    padding-block: var(--form-item-mobile-gap);
+  }
+  .vamis-auth-panel__sms-row .vamis-auth-panel__sms-row-body::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    pointer-events: none;
+    border-bottom: 1px solid var(--border);
+    transform: scaleY(0.5);
+  }
+  .vamis-auth-panel__sms-row .vamis-auth-panel__sms-code .vamis-form-item {
+    margin-bottom: 0;
+    padding-block: 0;
+  }
+  .vamis-auth-panel__sms-row .vamis-auth-panel__sms-code .vamis-form-item::after {
+    content: none;
+    display: none;
+  }
+  .vamis-auth-panel__sms-row .vamis-auth-panel__sms-code .vamis-form-item__value {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
 .pro-header-actions {
   display: flex;
   align-items: center;
