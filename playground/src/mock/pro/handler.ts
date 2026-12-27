@@ -9,7 +9,7 @@ import {
   type OrderCenterMockRequestRecord,
   type OrderCenterScenario,
 } from './order-center'
-import { handleProAuth, proAuthLogSnapshot, resetProAuthLog } from './auth'
+import { handleProAuth, proAuthLogSnapshot, resetProAuthLog, resetProFirstLogin } from './auth'
 
 export interface ProMockHandleInput {
   method: string
@@ -194,6 +194,7 @@ export function resetProMock(): void {
   currentScenario = 'normal'
   customControlLog = []
   resetProAuthLog()
+  resetProFirstLogin()
 }
 
 /** 脱敏请求日志汇总（白名单 query 与去敏 body 字段，绝不包含 password/token 值）。 */

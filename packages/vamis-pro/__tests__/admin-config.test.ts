@@ -28,13 +28,44 @@ describe('企业应用配置入口', () => {
 
   it('默认侧栏，embed 直接返回单页，旧签名不启用整屏', () => {
     expect(createAdminApp(base).layout).toBe('side')
+    expect(createAdminApp({ ...base, brandPlacement: 'header' }).brandPlacement).toBe('header')
     expect(createAdminApp({ ...base, mode: 'embed' })).toEqual({ type: 'page', body: '开始' })
     const old = [{ ...page, schema: { type: 'page' } }]
     expect(createAdminApp('旧版', old)).toEqual({ type: 'app', brandName: '旧版', pages: old })
+    const aside = createAdminApp({
+      ...base,
+      brandPlacement: 'aside',
+      asideHeader: [{ type: 'tpl', tpl: '工作区' }],
+      asideFooter: [{ type: 'tpl', tpl: '用户' }],
+      footer: '版权',
+    })
+    expect(aside).toMatchObject({
+      brandPlacement: 'aside',
+      asideHeader: [{ type: 'tpl', tpl: '工作区' }],
+    })
+    expect(aside.asideFooter).toBeUndefined()
+    expect(aside.showAsideFooter).toBeUndefined()
+    expect(aside.footer).toBeUndefined()
+    expect(aside.showFooter).toBeUndefined()
+    expect(createAdminApp({ ...base, footer: '版权', showFooter: true }).footer).toBe('版权')
+    expect(createAdminApp({
+      ...base,
+      asideFooter: [{ type: 'tpl', tpl: '用户' }],
+      showAsideFooter: true,
+    }).asideFooter).toEqual([{ type: 'tpl', tpl: '用户' }])
+    expect(createAdminApp({ ...base, breadcrumbPlacement: 'header', asideDark: true })).toMatchObject({
+      breadcrumbPlacement: 'header',
+      asideDark: true,
+    })
   })
 
   it.each([
     [{ layout: 'other' }, 'layout'],
+    [{ brandPlacement: 'side' }, 'brandPlacement'],
+    [{ showFooter: 'yes' }, 'showFooter'],
+    [{ showAsideFooter: 'yes' }, 'showAsideFooter'],
+    [{ breadcrumbPlacement: 'side' }, 'breadcrumbPlacement'],
+    [{ asideDark: 'yes' }, 'asideDark'],
     [{ appearance: { brandColor: 'red;' } }, 'appearance.brandColor'],
     [{ sidebarWidth: -1 }, 'sidebarWidth'],
     [{ pages: [{ ...page, schema: { mode: 'other' } }] }, 'pages[0].schema.mode'],

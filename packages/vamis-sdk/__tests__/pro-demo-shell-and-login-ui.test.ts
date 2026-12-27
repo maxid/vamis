@@ -12,9 +12,18 @@ type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }
 
 const SESSION_KEY = 'vamis-pro-demo-session'
+const FIRST_LOGIN_DONE_KEY = 'vamis-pro-demo-first-login'
 const apps: MountedApp[] = []
 const origWindowFetch = window.fetch
 const requestUrls: string[] = []
+
+function seedFirstLoginDone() {
+  localStorage.setItem(FIRST_LOGIN_DONE_KEY, JSON.stringify({ admin: true, viewer: true }))
+}
+
+function accountDropdown(root: ParentNode): HTMLElement | null {
+  return root.querySelector('.pro-header-account') || root.querySelector('.vamis-app__tools [data-vamis-dropdown-button]')
+}
 
 beforeEach(() => {
   resetProMock()
@@ -96,6 +105,12 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
 
     // 菜单存在分组（带 children 的节点）与菜单项 icon
     expect(s.pages.some((p) => Array.isArray(p.children) && p.children.length > 0)).toBe(true)
+    const nested = (nodes: Array<Record<string, unknown>>): boolean =>
+      nodes.some((n) => Array.isArray(n.children) && (
+        (n.children as Array<Record<string, unknown>>).some((c) => Array.isArray(c.children) && c.children.length > 0) ||
+        nested(n.children as Array<Record<string, unknown>>)
+      ))
+    expect(nested(s.pages as Array<Record<string, unknown>>)).toBe(true)
     const allLeafNodes: Array<{ icon?: string }> = []
     const walk = (nodes: Array<Record<string, unknown>>) => {
       for (const n of nodes) {
@@ -108,6 +123,16 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
 
     expect(Array.isArray(s.header)).toBe(true)
     expect(s.header.length).toBeGreaterThan(0)
+    expect(s.brandPlacement).toBe('header')
+    expect(buildProDemoShellSchema({ role: 'admin', style: { brandPlacement: 'aside' } }).brandPlacement).toBe('aside')
+    expect(Array.isArray(s.asideHeader)).toBe(true)
+    expect(s.asideFooter).toBeUndefined()
+    expect(Array.isArray(buildProDemoShellSchema({ role: 'admin', style: { showAsideFooter: true } }).asideFooter)).toBe(true)
+    expect(s.footer).toBeUndefined()
+    expect(buildProDemoShellSchema({ role: 'admin', style: { showFooter: true } }).footer).toBeTruthy()
+
+    const firstPassword = s.pages.find((p) => p.url === '/first-password') as { bare?: boolean; visible?: boolean } | undefined
+    expect(firstPassword).toMatchObject({ bare: true, visible: false })
 
     for (const url of ['/login', '/login/sms', '/login/sso', '/login/verify']) {
       const loginEntry = s.pages.find((p) => p.url === url) as { bare?: boolean; visible?: boolean } | undefined
@@ -122,27 +147,39 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     const { host } = await mountShellAt('/pro/demo/dashboard')
     await vi.waitFor(() => expect(host.querySelector('[data-vamis-app]')).toBeTruthy(), { timeout: 10000 })
 
-    // LOGO + 品牌名
-    const brandImg = host.querySelector<HTMLImageElement>('.vamis-app__brand')?.previousElementSibling as HTMLImageElement | null
-    expect(host.querySelector('.vamis-app__brand')?.textContent).toContain('Vamis Pro')
+    // LOGO + 品牌名在顶栏，工作区在侧栏独立功能区
+    expect(host.querySelector('.vamis-app__header .vamis-app__brand')?.textContent).toContain('Vamis Pro')
+    expect(host.querySelector('.vamis-app__aside .vamis-app__brand')).toBeFalsy()
+    expect(host.querySelector('.vamis-app__aside-header')?.textContent).toContain('总部工作区')
+    expect(host.querySelector('.vamis-app__aside-brand')).toBeFalsy()
     const imgs = [...host.querySelectorAll<HTMLImageElement>('img')].filter((i) => (i.getAttribute('src') || '').startsWith('data:image/svg+xml'))
     expect(imgs.length, 'brand logo data-uri svg image must render').toBeGreaterThan(0)
 
     // 分组标题与菜单图标
     expect(host.querySelectorAll('.vamis-app__group').length).toBeGreaterThanOrEqual(2)
+    expect(host.querySelector('.vamis-app__aside [data-app-submenu]')).toBeTruthy()
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/orders"]')).toBeTruthy()
     const navIcons = host.querySelectorAll('.vamis-app__nav-icon, .vamis-app__nav svg, .vamis-app__nav .vamis-icon-svg')
     expect(navIcons.length).toBeGreaterThanOrEqual(5)
 
     // 侧栏折叠按钮与面包屑
     expect(host.querySelector('.vamis-app__desktop-fold')).toBeTruthy()
     expect(host.querySelector('.vamis-app__breadcrumb')).toBeTruthy()
+    expect(host.querySelector('.vamis-app__aside-header')).toBeTruthy()
+    expect(host.querySelector('.vamis-app__aside-footer')).toBeNull()
+    expect(host.querySelector('.vamis-app__footer')).toBeNull()
+    expect(host.querySelector('[data-vamis-app]')?.classList.contains('is-aside-brand')).toBe(false)
+    expect(host.querySelector('[data-pro-demo-chrome]')).toBeTruthy()
+    expect(host.querySelector('[data-pro-demo-chrome-hint]')?.textContent).toContain('点此或移到顶部打开演示控制')
+    expect(host.querySelector('[data-pro-demo-chrome]')?.classList.contains('is-open')).toBe(false)
+    expect(host.querySelector('.pro-demo-stage')?.parentElement).toBe(host.querySelector('[data-pro-demo]'))
+    expect(host.textContent || '').toContain('全局搜索')
+    expect(host.textContent || '').toContain('通知')
 
-    // 右上角 header 工具栏与用户下拉
-    const dropdowns = host.querySelectorAll('[data-vamis-dropdown-button]')
-    expect(dropdowns.length, 'header toolbar must contain user dropdown').toBeGreaterThanOrEqual(1)
-    // 点用户下拉触发按钮（最后一个下拉为用户菜单）
-    const userDrop = dropdowns[dropdowns.length - 1]!
-    const triggerBtn = userDrop.querySelector<HTMLButtonElement>(':scope > button') || userDrop.querySelector<HTMLButtonElement>('button')
+    // 右上角 header 账号下拉（侧栏还有工作区下拉，不能取最后一个）
+    const userDrop = accountDropdown(host)
+    expect(userDrop, 'header toolbar must contain user dropdown').toBeTruthy()
+    const triggerBtn = userDrop!.querySelector<HTMLButtonElement>(':scope > button') || userDrop!.querySelector<HTMLButtonElement>('button')
     triggerBtn!.click()
     await flushUi(4)
     const menuText = document.body.textContent || ''
@@ -158,8 +195,17 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login'), { timeout: 10000 })
     await flushUi(5)
 
-    expect(host.querySelector('.vamis-login-shell--center')).toBeTruthy()
+    expect(host.querySelector('.vamis-login-shell--split')).toBeTruthy()
     expect(host.querySelector('.pro-demo-page-orders')).toBeNull()
+    expect(host.querySelector('[data-pro-demo-chrome] [data-demo-login-layout="split"]')).toBeTruthy()
+    expect(host.querySelector('[data-pro-demo-chrome] [data-pro-style-open]')).toBeTruthy()
+    host.querySelector<HTMLButtonElement>('[data-pro-style-open]')!.click()
+    await vi.waitFor(() => expect(host.querySelector('[data-pro-style-drawer] [data-pro-designer]')).toBeTruthy())
+    expect(host.querySelector('[data-pro-demo-chrome] [data-pro-designer]')).toBeNull()
+    host.querySelector<HTMLButtonElement>('[data-pro-designer] .pro-style-drawer__close')!.click()
+    await vi.waitFor(() => expect(host.querySelector('[data-pro-designer]')).toBeNull())
+    expect([...host.querySelectorAll('[data-pro-demo-chrome] div')].some((el) => el.classList.contains('justify-center'))).toBe(true)
+    expect(host.querySelector('[data-pro-demo-chrome-hint]')?.textContent).toContain('点此或移到顶部打开演示控制')
     // bare 无壳：App 内部不渲染侧栏导航按钮与顶栏品牌栏
     expect(host.querySelector('[data-vamis-app] .vamis-app__nav')).toBeNull()
     expect(host.querySelector('.vamis-login-shell__heading img')).toBeTruthy()
@@ -174,6 +220,7 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
   })
 
   it('账号密码登录闭环：错误密码报错不进后台；正确 admin 登录写入会话并进入后台壳；右上角用户下拉退出清会话回登录页', { timeout: 30000 }, async () => {
+    seedFirstLoginDone()
     const { host, router } = await mountShellAt('/pro/demo/login')
     await vi.waitFor(() => expect(host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
 
@@ -202,9 +249,9 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     expect(router.currentRoute.value.path).toBe('/pro/demo/orders')
 
     // 右上角下拉退出登录
-    const dropdowns = host.querySelectorAll('[data-vamis-dropdown-button]')
-    const userDrop = dropdowns[dropdowns.length - 1]!
-    ;(userDrop.querySelector<HTMLButtonElement>(':scope > button') || userDrop.querySelector<HTMLButtonElement>('button'))!.click()
+    const userDrop = accountDropdown(host)
+    expect(userDrop, 'header account dropdown must exist').toBeTruthy()
+    ;(userDrop!.querySelector<HTMLButtonElement>(':scope > button') || userDrop!.querySelector<HTMLButtonElement>('button'))!.click()
     await flushUi(4)
     const logoutItem = [...document.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent?.trim() === '退出登录')
     expect(logoutItem, 'logout menu item must exist after opening user dropdown').toBeTruthy()
@@ -213,11 +260,52 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login'), { timeout: 10000 })
     await flushUi(5)
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull()
-    expect(host.querySelector('.vamis-login-shell--center')).toBeTruthy()
+    expect(host.querySelector('.vamis-login-shell--split')).toBeTruthy()
     expect(host.querySelector('.vamis-app__nav')).toBeNull()
   })
 
+  it('首次登录进入改密演示页，提交后写入 localStorage，再次登录直接进工作台', { timeout: 30000 }, async () => {
+    const first = await mountShellAt('/pro/demo/login')
+    await vi.waitFor(() => expect(first.host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
+    await typeInput(first.host.querySelector('input[name="username"]')!, 'admin')
+    await typeInput(first.host.querySelector('input[name="password"]')!, 'demo-admin-pwd')
+    clickPasswordSubmit(first.host)
+    await vi.waitFor(() => expect(first.router.currentRoute.value.path).toBe('/pro/demo/first-password'), { timeout: 10000 })
+    await flushUi(5)
+    expect(first.host.textContent || '').toContain('不会真正修改')
+    expect(first.host.querySelector('.vamis-app__nav')).toBeNull()
+    await typeInput(first.host.querySelector('input[name="newPassword"]')!, 'demo-new-pwd')
+    await typeInput(first.host.querySelector('input[name="confirmPassword"]')!, 'demo-new-pwd')
+    const submit = [...first.host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent || '').includes('完成演示改密'))
+    expect(submit).toBeTruthy()
+    submit!.click()
+    await vi.waitFor(() => expect(first.router.currentRoute.value.path).toBe('/pro/demo/dashboard'), { timeout: 10000 })
+    expect(JSON.parse(localStorage.getItem(FIRST_LOGIN_DONE_KEY) || '{}')).toMatchObject({ admin: true })
+
+    first.app.unmount()
+    first.host.remove()
+    apps.splice(apps.findIndex((a) => a.app === first.app), 1)
+    sessionStorage.clear()
+
+    const again = await mountShellAt('/pro/demo/login')
+    await vi.waitFor(() => expect(again.host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
+    await typeInput(again.host.querySelector('input[name="username"]')!, 'admin')
+    await typeInput(again.host.querySelector('input[name="password"]')!, 'demo-admin-pwd')
+    clickPasswordSubmit(again.host)
+    await vi.waitFor(() => expect(again.router.currentRoute.value.path).toBe('/pro/demo/dashboard'), { timeout: 10000 })
+    expect(again.host.querySelector('.vamis-app__nav')).toBeTruthy()
+  })
+
+  it('未登录页可切换居中登录布局，品牌说明仍展示', { timeout: 20000 }, async () => {
+    const { host, router } = await mountShellAt('/pro/demo/login?loginLayout=center')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login'), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.vamis-login-shell--center')).toBeTruthy(), { timeout: 10000 })
+    expect(host.querySelector('.vamis-login-shell--split')).toBeNull()
+    expect(host.querySelector('[data-demo-login-layout="center"]')?.getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('短信登录与 viewer 角色：viewer 密码登录后菜单无管理报表；短信页发码倒计时后 246810 可登录', { timeout: 30000 }, async () => {
+    seedFirstLoginDone()
     // viewer 账号密码登录
     const m1 = await mountShellAt('/pro/demo/login')
     await vi.waitFor(() => expect(m1.host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
@@ -266,6 +354,7 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
   })
 
   it('二次验证独立页：空账号拦截，未过滑块不发 2FA 请求，错误口令不写会话，viewer + 888888 登录且无管理报表', { timeout: 25000 }, async () => {
+    seedFirstLoginDone()
     const loginCalls = () => requestUrls.filter((url) => url.includes('/api/pro-mock/auth/2fa/login'))
     const { host, router } = await mountShellAt('/pro/demo/login/verify')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login/verify'), { timeout: 10000 })

@@ -44,9 +44,19 @@ export interface AdminAppearance {
 
 export interface AdminStyleConfig {
   layout?: 'side' | 'top' | 'mix'
+  /** 默认顶栏品牌；`aside` 时把 Logo / 系统名放到侧栏品牌区。 */
+  brandPlacement?: 'header' | 'aside'
+  /** 默认 `main`：面包屑在内容区。`header` 时放到顶栏，桌面折叠钮一并移到顶栏。 */
+  breadcrumbPlacement?: 'main' | 'header'
+  /** 侧栏单独深色，不切换整页深色。默认 false。 */
+  asideDark?: boolean
   sidebarWidth?: number
   headerHeight?: number
   sidebarFolded?: boolean
+  /** 默认隐藏页脚。`true` 时才把 `footer` 槽写进 App Schema。 */
+  showFooter?: boolean
+  /** 默认隐藏侧栏下部功能区。`true` 时才把 `asideFooter` 槽写进 App Schema。 */
+  showAsideFooter?: boolean
   appearance?: AdminAppearance
 }
 
@@ -66,14 +76,25 @@ export interface AdminAppConfig extends AdminStyleConfig {
   collapsibleSidebar?: boolean
   showBreadcrumb?: boolean
   header?: SchemaCollection
+  asideHeader?: SchemaCollection
   asideBefore?: SchemaCollection
   asideAfter?: SchemaCollection
+  asideFooter?: SchemaCollection
   footer?: SchemaCollection
   pages: readonly AdminRoute[]
 }
 
 function validateStyle(config: AdminStyleConfig) {
   if (config.layout !== undefined && !['side', 'top', 'mix'].includes(config.layout)) fail('layout')
+  if (config.brandPlacement !== undefined && config.brandPlacement !== 'header' && config.brandPlacement !== 'aside') {
+    fail('brandPlacement')
+  }
+  if (config.breadcrumbPlacement !== undefined && config.breadcrumbPlacement !== 'main' && config.breadcrumbPlacement !== 'header') {
+    fail('breadcrumbPlacement')
+  }
+  if (config.asideDark !== undefined && typeof config.asideDark !== 'boolean') fail('asideDark')
+  if (config.showFooter !== undefined && typeof config.showFooter !== 'boolean') fail('showFooter')
+  if (config.showAsideFooter !== undefined && typeof config.showAsideFooter !== 'boolean') fail('showAsideFooter')
   for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96]] as const) {
     const n = config[key]
     if (n !== undefined && (!Number.isInteger(n) || n < min || n > max)) fail(key)
@@ -170,11 +191,17 @@ export function createAdminApp(input: ProDisplayText | AdminAppConfig, pages?: r
   try { putDisplay({}, 'brandName', input.brandName) } catch { fail('brandName') }
   if (input.mode !== undefined && input.mode !== 'admin' && input.mode !== 'embed') fail('mode')
   if (input.logo !== undefined && !nonEmptyText(input.logo)) fail('logo')
-  for (const key of ['sidebarFolded', 'collapsibleSidebar', 'showBreadcrumb'] as const) {
+  for (const key of ['sidebarFolded', 'collapsibleSidebar', 'showBreadcrumb', 'showFooter', 'showAsideFooter', 'asideDark'] as const) {
     if (input[key] !== undefined && typeof input[key] !== 'boolean') fail(key)
   }
+  if (input.brandPlacement !== undefined && input.brandPlacement !== 'header' && input.brandPlacement !== 'aside') {
+    fail('brandPlacement')
+  }
+  if (input.breadcrumbPlacement !== undefined && input.breadcrumbPlacement !== 'main' && input.breadcrumbPlacement !== 'header') {
+    fail('breadcrumbPlacement')
+  }
   validateStyle(input)
-  const { mode, pages: entries, ...shell } = input
+  const { mode, pages: entries, showFooter, showAsideFooter, footer, asideFooter, ...shell } = input
   if (mode === 'embed' && (!Array.isArray(entries) || entries.length !== 1 || !entries[0] || !('schema' in entries[0]))) fail('pages')
   const routes = compileRoutes(clonePlainJson(entries, 'pages'))
   if (mode === 'embed') return routes[0].schema
@@ -182,5 +209,7 @@ export function createAdminApp(input: ProDisplayText | AdminAppConfig, pages?: r
     layout: 'side', collapsibleSidebar: true, showBreadcrumb: true,
     ...clonePlainJson(shell, 'config'), type: 'app', viewport: true, pages: routes,
   }
+  if (showFooter === true && footer !== undefined) app.footer = clonePlainJson(footer, 'footer')
+  if (showAsideFooter === true && asideFooter !== undefined) app.asideFooter = clonePlainJson(asideFooter, 'asideFooter')
   return putDisplay(app, 'brandName', input.brandName)
 }

@@ -12,14 +12,14 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 
 ## 1. 边界与优先级（先读）
 
-1. **路由**：`appRoutes`/`appMatchRoute` 匹配 hash `#/path` 与 pathname（静态段与必填 `:param`）；无 hash 回退首个普通页；显式未知 hash → isDefaultPage 或「页面不存在」。隐藏菜单只影响导航展示，不等于禁止访问。
+1. **路由**：`appRoutes`/`appMatchRoute` 匹配 hash `#/path` 与 pathname（静态段与必填 `:param`）；无 hash 且未接宿主路由时回退首个普通页；显式未知 hash，或宿主 history 未知 path → isDefaultPage 或「页面不存在」。隐藏菜单只影响导航展示，不等于禁止访问。
 2. **页面**：schema 内嵌 / schemaApi（post `_replace=1`，请求态 / 错态）/ rewrite（地址不变）/ redirect（更新 hash，外链 jumpTo，链式防环）；link 外链 blank。
    - **无壳路由属性 `pages[].bare`（已落地，Vamis 通用扩展，设计 §11 补充定稿）**：默认 `false`（省略或显式 `false` 时 App 根节点下 DOM 与原布局逐字节一致，`appRoutes` 只在 `page.bare === true` 时附加 `bare: true` 键）。命中解析后的 `activeRoute`（内嵌 `schema`、`schemaApi` 远程页、`rewrite` 后的目标页均按当前页项读取 `bare`）且非 404 时，App 只渲染该页 Schema（保留原加载中/错误/`partitionResetting`/空态分支与 `AppPageDefinitionsScope`、`pageExtraData` 的 `params`/`query` 注入），**不渲染**侧栏导航/`asideBefore`/`asideAfter`、顶栏 brand/logo/`header`、面包屑、`.vamis-app__main` 壳容器与页脚；根节点 `data-vamis-app` 仍挂载，`ref`、Scope、`scoped` 注册与页面实例 `:key` 生命周期不变。
    - **路由位置与守卫仍由 App 单一持有**：`bare` 只切换模板壳分支，所有 hash/`env.location`/`updateLocation` 同步、`params`/`query` 分域计算、`setRouteHash`/`flushWindowLocation` 与 `confirmEnvRouteGuard`（含 `promptPageLeave` 脏表单离开确认、取消后 `revertToCommitted` 回退）仍在 App 内原路径执行，不新建路由器、不在无壳分支绕过守卫。本属性不隐式修改 `visible`（是否显示在菜单仍由 `visible` 与参数路由规则决定，登录/回调等无壳页通常同时写 `visible: false`）。路由级权限守卫与 `App.initApi` 仍按本节后续任务单独评估，不在 `bare` 内扩张。证据：core `app-bare.test.ts`（2 项）与 SDK `app-bare-ui.test.ts`（4 项：初始无壳+query/params、默认与 `bare:false` innerHTML 完全一致、壳↔无壳双向切换、无壳脏表单守卫取消回退与确认放行），`app-routing-ui.test.ts`/`app-pro-navigation-ui.test.ts` 无回归。
    - **消费 Pro 预置登录模板（已落地首批）**：`@maxid-open/vamis-pro` 的 `createLoginShellTemplate` / `createCredentialSmsPanelTemplate` / `createMultiStepPanelTemplate` 产出的普通 Schema JSON 可直接作为 `bare` 页（或其内嵌面板）的 `schema`（如 `{ url: '/login', bare: true, visible: false, schema }`），SDK 双入口（`VamisRoot`/`vamis.embed`）已验证无壳下三种外观与认证交互运行正常；此外 `createProfilePageTemplate`（资料/改密）、`createExceptionPageTemplate`（403/404/500）与 `createResultTemplate`（结果页）均为普通 `page` Schema，可同时用于普通后台页或 `bare` 页；契约见[Pro 规范 §5.3](../../../superpowers/specs/2026-12-26-vamis-pro-design.md)。
 3. **远程 pages**：`api` 拉 `data.pages`，成功替换页面树；加载中保留本地；支持 replaceText/envOverwrite。`reload`（`reloadApp`）当前只重拉顶层菜单 `api`（可合并 `extra` 到 `data`），**不等于刷新当前页 Schema 或业务列表**。
-4. **导航**：appNav/appFlat 展平 pages，group 只作标题；visible false / 参数路由隐藏；icon IconMark；当前 active 按 matchedPath。
-5. **面包屑 / 槽位**：AppBcn 默认显示；brand/logo/header/asideBefore/asideAfter/footer。
+4. **导航**：侧栏按树渲染；无 icon 且不可点的 children 父级是分组标题；带 icon 或可点的父级是可展开子菜单，默认展开；桌面折叠后子菜单改为 `VamisOverlay` 右侧浮动层。展开侧栏只高亮当前叶子；子菜单父级仅在自身路径命中，或侧栏折叠、子项不可见时高亮。visible false / 参数路由隐藏；icon IconMark；当前 active 按 matchedPath。`appFlat` / `appLayoutNav` 仍给 top / mix 做展平投影。
+5. **面包屑 / 槽位**：AppBcn 默认显示；brand/logo/header/asideHeader/asideBefore/asideAfter/asideFooter/footer。`brandPlacement` 默认 `header`，品牌在顶栏。`aside` 时品牌进独立的侧栏品牌区，桌面侧栏铺满壳高度，顶栏只占右侧列。`asideHeader` 是菜单上方功能区，与品牌区分开。`breadcrumbPlacement` 默认 `main`，面包屑在内容区；`header` 时进顶栏，桌面折叠钮改挂顶栏并用传统折叠图标分隔品牌区和面包屑。`asideDark` 默认 `false`，打开后只让侧栏走深色。Pro 默认不输出 `asideFooter` 和 `footer`。`footer` 显示后默认左右居中。
 6. **事件 / 动作**：init、reload、setValue；scope 注册 + defineExpose。
 7. **包边界**：无 `<style>`、无组件内 fetch（统一 requestApi）；app token。
 8. **单一导航所有者与两种交付方式（Pro §2.2 目标，嵌入路由隔离未闭环）**：
@@ -59,7 +59,7 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 | api 拉 pages | 远程页面树 | 已接（data.pages；加载 / 错误） |
 | hash 路由 / :param | 路由 | 已接 #/path、hashchange/popstate、params 注入；文档预览多 App 隔离 |
 | redirect / rewrite | 路由 | 已接；链防环；rewrite 地址不变 |
-| isDefaultPage/404 | 默认 | 已接；无 hash 回退首页（差异表） |
+| isDefaultPage/404 | 默认 | 已接；无 hash 且未接宿主路由回退首页；显式未知 hash / 宿主未知 path → 404（差异表） |
 | breadcrumb | 导航 | 已接 showBreadcrumb / showFullBreadcrumbPath / showBreadcrumbHomePath |
 | icon / logo / slots | 外观 | icon IconMark；logo URL；slots 已接；SVG logo 未接 |
 | init / reload / setValue | 事件动作 | 已接；`reload` 重拉顶层菜单 `api`（不刷新当前页 Schema / 列表）；scope 注册 + defineExpose |
@@ -80,7 +80,7 @@ App 是 Amis 多页外壳的通用渲染器：已接 `pages`/分组、schema/sch
 ## 4. 架构
 
 - [`layout/App.vue`](../../../../packages/vamis/src/renderers/layout/App.vue)：nav/flat/current/schemaStore/slots 与 hash 读写。
-- [`app.ts`](../../../../packages/vamis-core/src/utils/app.ts)：`appNav`/`appFlat`/`appMatchRoute`（静态段与必填 `:param`）/`appDefaultPage`（首个无参非 404 页）/`appNotFoundPage`（`isDefault` 页）/`appSlot`。
+- [`app.ts`](../../../../packages/vamis-core/src/utils/app.ts)：`appNav`/`appNavKind`/`appFlat`/`appMatchRoute`（静态段与必填 `:param`）/`appDefaultPage`（首个无参非 404 页）/`appNotFoundPage`（`isDefault` 页）/`appSlot`。
 - [`SchemaRenderer`](../../../../packages/vamis-core/src/SchemaRenderer.vue)：页面 schema。
 - 企业生成入口 [`vamis-pro`](../../../../packages/vamis-pro/src/layouts/admin.ts)（私有生成期包）：`createAdminApp` 只产出普通 `{ type: 'app', brandName, pages: [{ label, url, schema }] }`，首个普通页为首页，`isDefaultPage` 仅作 404；当前骨架只生成非空、唯一、静态路径（正则 `^(?:\/[\w-]+)+$`），参数页/菜单分组/外链直接用现有 App 能力。运行时渲染器**不得** import `@maxid-open/vamis-pro`；AI 多页清单候选 `UiApplication` 尚未加入 `lcdp.ir/v1`，须先对齐 LCDP 再编译到现有 App 页面与 widget 树，不能把未实现 kind 送运行时后以占位页冒充成功（[AI 规范 §5.2](../../../superpowers/specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[Pro 规范 §6](../../../superpowers/specs/2026-12-26-vamis-pro-design.md)）。
 

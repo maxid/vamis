@@ -80,10 +80,19 @@ describe('§9.4.3 第 3 项：角色与故障注入交互控制条', () => {
   it('样式设计器可导入配置、即时预览、拒绝业务字段并在离开时恢复宿主主题', { timeout: 20000 }, async () => {
     const { host, router } = await mountShellAt('/pro/demo/dashboard')
     await vi.waitFor(() => expect(host.querySelector('[data-vamis-app]')).toBeTruthy())
+    expect(host.querySelector('[data-pro-demo-chrome-hint]')).toBeTruthy()
+    expect(host.querySelector('[data-pro-demo-chrome]')?.classList.contains('is-open')).toBe(false)
+    host.querySelector<HTMLButtonElement>('[data-pro-demo-chrome-hint]')!.click()
+    await flushUi(2)
+    expect(host.querySelector('[data-pro-demo-chrome]')?.classList.contains('is-open')).toBe(true)
+    expect(host.querySelector('[data-pro-demo-control-bar] > div')?.classList.contains('justify-center')).toBe(true)
     const trigger = [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === '样式设计')
     expect(trigger).toBeTruthy()
     trigger!.click()
     await vi.waitFor(() => expect(host.querySelector('[data-pro-designer]')).toBeTruthy())
+    expect(host.querySelector('[data-pro-demo-chrome] [data-pro-designer]')).toBeNull()
+    expect(host.querySelector('[data-pro-style-drawer] [data-pro-designer]')).toBeTruthy()
+    expect(host.querySelector('[data-pro-designer]')?.getAttribute('role')).toBe('dialog')
     const input = host.querySelector<HTMLTextAreaElement>('[data-style-config]')!
     const apply = async (value: unknown) => {
       input.value = JSON.stringify(value)
@@ -91,7 +100,13 @@ describe('§9.4.3 第 3 项：角色与故障注入交互控制条', () => {
       host.querySelector<HTMLButtonElement>('[data-style-import]')!.click()
       await flushUi(3)
     }
-    await apply({ layout: 'mix', appearance: { dark: true, theme: 'green', brandColor: '#168252', density: 'comfortable' } })
+    window.innerWidth = 1440
+    await apply({ layout: 'mix', brandPlacement: 'aside', appearance: { dark: true, theme: 'green', brandColor: '#168252', density: 'comfortable' } })
+    expect(host.querySelector('[data-vamis-app]')?.classList.contains('is-aside-brand')).toBe(true)
+    expect(host.querySelector('.vamis-app__aside-brand .vamis-app__brand')?.textContent).toContain('Vamis Pro')
+    expect(host.querySelector('.vamis-app__header .vamis-app__brand')).toBeNull()
+    expect(host.querySelector('.vamis-app__aside-header')?.textContent).toContain('总部工作区')
+    expect(host.querySelector('.vamis-app__footer')).toBeNull()
     const html = document.documentElement
     expect(html.classList.contains('dark')).toBe(true)
     expect(html.dataset.theme).toBe('green')
@@ -99,14 +114,90 @@ describe('§9.4.3 第 3 项：角色与故障注入交互控制条', () => {
     expect(html.style.getPropertyValue('--colors-brand-5')).toBe('#168252')
     const saved = localStorage.getItem('vamis-pro-appearance')
     expect(JSON.parse(saved!).layout).toBe('mix')
+    expect(JSON.parse(saved!).brandPlacement).toBe('aside')
     await apply({ pages: [], appearance: { dark: false } })
     expect(localStorage.getItem('vamis-pro-appearance')).toBe(saved)
     expect(html.classList.contains('dark')).toBe(true)
+    await apply({ layout: 'side', showFooter: true })
+    expect(host.querySelector('.vamis-app__footer')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('vamis-pro-appearance')!).showFooter).toBe(true)
+    expect(host.querySelector('.vamis-app__aside-footer')).toBeNull()
+    await apply({ layout: 'side', showFooter: true, showAsideFooter: true })
+    expect(host.querySelector('.vamis-app__aside-footer')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('vamis-pro-appearance')!).showAsideFooter).toBe(true)
+    const folded = host.querySelector<HTMLInputElement>('[data-style-folded]')!
+    expect(folded.checked).toBe(false)
+    folded.click()
+    await flushUi(3)
+    expect(folded.checked).toBe(true)
+    expect(host.querySelector('.vamis-app__layout')?.classList.contains('is-folded')).toBe(true)
+    expect(JSON.parse(localStorage.getItem('vamis-pro-appearance')!).sidebarFolded).toBe(true)
+    folded.click()
+    await flushUi(3)
+    expect(host.querySelector('.vamis-app__layout')?.classList.contains('is-folded')).toBe(false)
+    expect(JSON.parse(localStorage.getItem('vamis-pro-appearance')!).sidebarFolded).toBe(false)
     await router.push('/pro')
     await flushUi(3)
     expect(html.classList.contains('dark')).toBe(false)
     expect(html.style.getPropertyValue('--colors-brand-5')).toBe('')
     expect(html.dataset.theme).toBe('cxd')
+  })
+
+  it('样式设计可取消自定义品牌色并恢复当前主题包默认色', { timeout: 20000 }, async () => {
+    const { host } = await mountShellAt('/pro/demo/dashboard')
+    await vi.waitFor(() => expect(host.querySelector('[data-vamis-app]')).toBeTruthy())
+    host.querySelector<HTMLButtonElement>('[data-pro-demo-chrome-hint]')!.click()
+    await flushUi(2)
+    ;[...host.querySelectorAll('button')].find(b => b.textContent?.trim() === '样式设计')!.click()
+    await vi.waitFor(() => expect(host.querySelector('[data-pro-designer]')).toBeTruthy())
+    const theme = host.querySelector<HTMLSelectElement>('[data-style-theme]')!
+    theme.value = 'green'
+    theme.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushUi(3)
+    const brand = host.querySelector<HTMLInputElement>('[data-style-brand]')!
+    brand.value = '#c00c99'
+    brand.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushUi(3)
+    const html = document.documentElement
+    expect(html.dataset.theme).toBe('green')
+    expect(html.style.getPropertyValue('--colors-brand-5')).toBe('#c00c99')
+    expect(JSON.parse(localStorage.getItem('vamis-pro-appearance')!).appearance.brandColor).toBe('#c00c99')
+    const clear = host.querySelector<HTMLButtonElement>('[data-style-brand-clear]')
+    expect(clear).toBeTruthy()
+    clear!.click()
+    await flushUi(3)
+    expect(JSON.parse(localStorage.getItem('vamis-pro-appearance')!).appearance.brandColor).toBeUndefined()
+    expect(html.style.getPropertyValue('--colors-brand-5')).toBe('')
+    expect(brand.value.toLowerCase()).toBe('#007617')
+    expect(host.querySelector('[data-style-brand-clear]')).toBeNull()
+  })
+
+  it('样式设计可把面包屑放到顶栏并单独打开侧栏深色', { timeout: 20000 }, async () => {
+    const { host } = await mountShellAt('/pro/demo/dashboard')
+    await vi.waitFor(() => expect(host.querySelector('[data-vamis-app]')).toBeTruthy())
+    expect(host.querySelector('.vamis-app__main .vamis-app__breadcrumb')).toBeTruthy()
+    expect(host.querySelector('.vamis-app__layout > .vamis-app__desktop-fold')).toBeTruthy()
+    host.querySelector<HTMLButtonElement>('[data-pro-demo-chrome-hint]')!.click()
+    await flushUi(2)
+    ;[...host.querySelectorAll('button')].find(b => b.textContent?.trim() === '样式设计')!.click()
+    await vi.waitFor(() => expect(host.querySelector('[data-pro-designer]')).toBeTruthy())
+    const crumb = host.querySelector<HTMLSelectElement>('[data-style-breadcrumb]')!
+    crumb.value = 'header'
+    crumb.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushUi(3)
+    const darkAside = host.querySelector<HTMLInputElement>('[data-style-aside-dark]')!
+    darkAside.click()
+    await flushUi(3)
+    const root = host.querySelector('[data-vamis-app]')!
+    expect(root.querySelector('.vamis-app__header .vamis-app__breadcrumb')).toBeTruthy()
+    expect(root.querySelector('.vamis-app__main .vamis-app__breadcrumb')).toBeNull()
+    expect(root.querySelector('.vamis-app__header .vamis-app__header-fold')).toBeTruthy()
+    expect(root.querySelector('.vamis-app__layout > .vamis-app__desktop-fold')).toBeNull()
+    expect(root.querySelector('.vamis-app__aside')?.classList.contains('is-dark')).toBe(true)
+    const saved = JSON.parse(localStorage.getItem('vamis-pro-appearance')!)
+    expect(saved.breadcrumbPlacement).toBe('header')
+    expect(saved.asideDark).toBe(true)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
   it('角色切换调 setEnvCacheIdentity/invalidateEnvCache 清理身份缓存与菜单投影，不残留前一角色菜单和页面', { timeout: 30000 }, async () => {

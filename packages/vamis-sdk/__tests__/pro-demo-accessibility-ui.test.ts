@@ -83,7 +83,9 @@ describe('§9.4.3 第 4 项：演示壳可访问性、折叠、移动抽屉焦�
     window.innerWidth = 1440
     const { host } = await mountShellAt('/pro/demo/dashboard')
     await vi.waitFor(() => expect(host.querySelector('[data-vamis-app]')).toBeTruthy(), { timeout: 10000 })
-    expect(host.querySelector('[data-pro-demo]')!.className).toContain('overflow-y-auto')
+    expect(host.querySelector('[data-pro-demo]')!.className).toContain('overflow-hidden')
+    expect(host.querySelector('[data-pro-demo-chrome]')).toBeTruthy()
+    expect(host.querySelector('[data-pro-demo-chrome-hint]')?.tagName).toBe('BUTTON')
 
     const layout = host.querySelector('.vamis-app__layout')!
     expect(layout.classList.contains('is-folded')).toBe(false)

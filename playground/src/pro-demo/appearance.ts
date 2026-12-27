@@ -2,8 +2,22 @@ import type { AdminStyleConfig } from '@maxid-open/vamis-pro'
 
 export const PRO_APPEARANCE_KEY = 'vamis-pro-appearance'
 
-const STYLE_KEYS = ['layout', 'sidebarWidth', 'headerHeight', 'sidebarFolded', 'appearance'] as const
+const STYLE_KEYS = ['layout', 'brandPlacement', 'breadcrumbPlacement', 'asideDark', 'sidebarWidth', 'headerHeight', 'sidebarFolded', 'showFooter', 'showAsideFooter', 'appearance'] as const
 const APPEARANCE_KEYS = ['theme', 'dark', 'density', 'chromeRadius', 'brandColor'] as const
+
+/** 各主题包 `--colors-brand-5`，取消自定义品牌色后取色器回显当前包默认色。 */
+export const THEME_BRAND_COLOR = {
+  cxd: '#2468f2',
+  antd: '#1677ff',
+  ang: '#7266ba',
+  green: '#007617',
+  amber: '#9b4500',
+  gold: '#8f6a00',
+} as const
+
+export function themeBrandColor(theme?: string) {
+  return THEME_BRAND_COLOR[theme as keyof typeof THEME_BRAND_COLOR] ?? THEME_BRAND_COLOR.cxd
+}
 
 function plain(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -20,6 +34,18 @@ export function parseAppearanceConfig(input: unknown): AdminStyleConfig {
     if (input.layout !== 'side' && input.layout !== 'top' && input.layout !== 'mix') throw new Error('INVALID_STYLE: layout')
     style.layout = input.layout
   }
+  if (input.brandPlacement !== undefined) {
+    if (input.brandPlacement !== 'header' && input.brandPlacement !== 'aside') throw new Error('INVALID_STYLE: brandPlacement')
+    style.brandPlacement = input.brandPlacement
+  }
+  if (input.breadcrumbPlacement !== undefined) {
+    if (input.breadcrumbPlacement !== 'main' && input.breadcrumbPlacement !== 'header') throw new Error('INVALID_STYLE: breadcrumbPlacement')
+    style.breadcrumbPlacement = input.breadcrumbPlacement
+  }
+  if (input.asideDark !== undefined) {
+    if (typeof input.asideDark !== 'boolean') throw new Error('INVALID_STYLE: asideDark')
+    style.asideDark = input.asideDark
+  }
   for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96]] as const) {
     if (input[key] === undefined) continue
     const n = input[key]
@@ -29,6 +55,14 @@ export function parseAppearanceConfig(input: unknown): AdminStyleConfig {
   if (input.sidebarFolded !== undefined) {
     if (typeof input.sidebarFolded !== 'boolean') throw new Error('INVALID_STYLE: sidebarFolded')
     style.sidebarFolded = input.sidebarFolded
+  }
+  if (input.showFooter !== undefined) {
+    if (typeof input.showFooter !== 'boolean') throw new Error('INVALID_STYLE: showFooter')
+    style.showFooter = input.showFooter
+  }
+  if (input.showAsideFooter !== undefined) {
+    if (typeof input.showAsideFooter !== 'boolean') throw new Error('INVALID_STYLE: showAsideFooter')
+    style.showAsideFooter = input.showAsideFooter
   }
   if (input.appearance !== undefined) {
     if (!plain(input.appearance)) throw new Error('INVALID_STYLE: appearance')

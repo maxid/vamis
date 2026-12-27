@@ -4,30 +4,46 @@ export const proDemoCacheScope: Record<string, unknown> = { userId: 'admin' }
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { VamisRoot } from '@maxid-open/vamis'
 import {
   createAppSession,
   invalidateEnvCache,
+  makeTranslator,
   setEnvCacheIdentity,
   type ApiObject,
+  type InterceptorApi,
   type PlainObject,
   type RendererEnv,
 } from '@maxid-open/vamis-core'
 import '../register-pro-locales'
 import { buildProDemoShellSchema } from '../pro-demo/demo-shell-schema'
 import { demoRouteTargetFromInternalTo, internalLocationForDemoRoute } from '../pro-demo/host-location'
-import { parseAppearanceConfig, readAppearanceConfig, writeAppearanceConfig } from '../pro-demo/appearance'
-import type { AdminStyleConfig } from '@maxid-open/vamis-pro'
+import { parseAppearanceConfig, readAppearanceConfig, themeBrandColor, writeAppearanceConfig } from '../pro-demo/appearance'
+import { parseLoginLayout } from '../pro-demo/login-pages'
+import {
+  clearFirstLoginState,
+  demoAccountOf,
+  firstLoginRequestFlags,
+  isFirstPasswordPending,
+  markFirstLoginCompleted,
+  setFirstPasswordPending,
+} from '../pro-demo/first-login'
+import type { AdminStyleConfig, LoginShellVariant } from '@maxid-open/vamis-pro'
 
 const SESSION_KEY = 'vamis-pro-demo-session'
 const LOGIN_ROUTES = ['/pro/demo/login', '/pro/demo/login/sms', '/pro/demo/login/sso', '/pro/demo/login/verify'] as const
+const LOGIN_ENDPOINTS = ['/api/pro-mock/auth/login', '/api/pro-mock/auth/sms-login', '/api/pro-mock/auth/2fa/login'] as const
+const FIRST_PASSWORD_ENDPOINT = '/api/pro-mock/auth/first-password'
+const FIRST_PASSWORD_PATH = '/pro/demo/first-password'
 
 const route = useRoute()
 const router = useRouter()
 const style = ref<AdminStyleConfig>(readAppearanceConfig())
 const designerOpen = ref(false)
+const chromePinned = ref(false)
+const chromeWrapEl = ref<HTMLElement | null>(null)
 const styleDraft = ref(JSON.stringify(style.value, null, 2))
 const styleError = ref('')
 
@@ -39,7 +55,7 @@ function hostLocation() {
 
 function withHostQuery(target: string): string {
   const url = new URL(target, 'http://vamis.local')
-  for (const key of ['locale', 'role'] as const) {
+  for (const key of ['locale', 'role', 'loginLayout'] as const) {
     const value = route.query[key]
     if (typeof value === 'string' && value && !url.searchParams.has(key)) {
       url.searchParams.set(key, value)
@@ -87,6 +103,9 @@ const currentRole = computed<'admin' | 'viewer'>(() => {
 })
 
 const demoLocale = computed<'zh-CN' | 'en-US'>(() => (route.query.locale === 'en-US' ? 'en-US' : 'zh-CN'))
+const chromeOpen = computed(() => chromePinned.value)
+const chromeHintLabel = computed(() => makeTranslator(demoLocale.value)('ProDemo.chrome.hint'))
+const loginLayout = computed(() => parseLoginLayout(route.query.loginLayout))
 
 const DEFAULT_IDENTITY_NAMES = new Set([
   '系统管理员',
@@ -116,11 +135,25 @@ function switchLocale(next: 'zh-CN' | 'en-US') {
   void router.replace({ path: route.path, query }).catch(() => {})
 }
 
+function loginLayoutBtnClass(target: LoginShellVariant): string {
+  return target === loginLayout.value
+    ? 'rounded bg-primary px-2 py-0.5 text-primary-foreground'
+    : 'rounded bg-muted px-2 py-0.5 text-foreground hover:bg-accent'
+}
+
+function switchLoginLayout(next: LoginShellVariant) {
+  const query = { ...route.query }
+  if (next === 'split') delete query.loginLayout
+  else query.loginLayout = next
+  void router.replace({ path: route.path, query }).catch(() => {})
+}
+
 const schema = computed(() =>
   buildProDemoShellSchema({
     style: style.value,
     role: currentRole.value,
     userName: demoDisplayUserName(session.identity.value?.name),
+    loginLayout: loginLayout.value,
   }),
 )
 const rootData = computed(() => ({
@@ -150,6 +183,22 @@ function syncSnapshot() {
 }
 syncSnapshot()
 
+function endpointOf(api: InterceptorApi): string {
+  return String(api.operation || api.url || '').split('?')[0]
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value) as unknown
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return { ...(parsed as Record<string, unknown>) }
+    } catch {
+      /* 非 JSON 字符串不并入请求体 */
+    }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? { ...(value as Record<string, unknown>) } : {}
+}
+
 function attachRoleToApi(api: ApiObject): ApiObject {
   const rawUrl = String(api.url || '')
   if (!rawUrl.startsWith('/api/pro-mock/')) return api
@@ -157,7 +206,36 @@ function attachRoleToApi(api: ApiObject): ApiObject {
   const params = new URLSearchParams(queryPart)
   params.set('role', currentRole.value)
   const qs = params.toString()
-  return { ...api, url: qs ? `${base}?${qs}` : base }
+  const next: ApiObject = { ...api, url: qs ? `${base}?${qs}` : base }
+  const endpoint = base
+  if ((LOGIN_ENDPOINTS as readonly string[]).includes(endpoint) || endpoint === FIRST_PASSWORD_ENDPOINT) {
+    next.data = {
+      ...asRecord(next.data),
+      ...firstLoginRequestFlags(),
+      ...(endpoint === FIRST_PASSWORD_ENDPOINT ? { account: currentRole.value } : {}),
+    }
+  }
+  return next
+}
+
+function captureAndFirstLogin(payload: unknown, response: unknown, api: InterceptorApi, context: PlainObject) {
+  const next = session.capture(payload, response, api, context)
+  const endpoint = endpointOf(api)
+  const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload as Record<string, unknown> : null
+  if ((LOGIN_ENDPOINTS as readonly string[]).includes(endpoint) && data && typeof data.token === 'string' && data.token) {
+    if (data.firstLogin === true) {
+      setFirstPasswordPending(true)
+      void router.replace(withHostQuery(FIRST_PASSWORD_PATH)).catch(() => {})
+    } else {
+      setFirstPasswordPending(false)
+    }
+  }
+  if (endpoint === FIRST_PASSWORD_ENDPOINT && data && data.ok === true) {
+    markFirstLoginCompleted(demoAccountOf(data.account || currentRole.value))
+    setFirstPasswordPending(false)
+    void router.replace(withHostQuery('/pro/demo/dashboard')).catch(() => {})
+  }
+  return next
 }
 
 const demoEnv: Partial<RendererEnv> = {
@@ -166,9 +244,10 @@ const demoEnv: Partial<RendererEnv> = {
   cacheScope: proDemoCacheScope as PlainObject,
   fetcher: session.fetcher,
   apiRequestInterceptors: [attachRoleToApi],
-  apiResponseInterceptors: [session.capture],
+  apiResponseInterceptors: [captureAndFirstLogin],
   actionHandlers: {
     proDemoLogout: async () => {
+      setFirstPasswordPending(false)
       await session.logout()
       return { ok: true }
     },
@@ -181,7 +260,10 @@ const demoEnv: Partial<RendererEnv> = {
       openDesigner()
       return { ok: true }
     },
-    proDemoControl: async () => ({ ok: true }),
+    proDemoControl: async () => {
+      chromePinned.value = true
+      return { ok: true }
+    },
     proDemoGuide: async () => {
       void router.push('/pro').catch(() => {})
       return { ok: true }
@@ -207,6 +289,12 @@ const demoEnv: Partial<RendererEnv> = {
 
 function guardRoute() {
   session.guard()
+  const path = route.path.replace(/\/+$/, '') || '/'
+  if (session.identity.value && isFirstPasswordPending() && path !== FIRST_PASSWORD_PATH) {
+    void router.replace(withHostQuery(FIRST_PASSWORD_PATH)).catch(() => {})
+  } else if (session.identity.value && path === FIRST_PASSWORD_PATH && !isFirstPasswordPending()) {
+    void router.replace(withHostQuery('/pro/demo/dashboard')).catch(() => {})
+  }
   syncSnapshot()
 }
 
@@ -267,6 +355,7 @@ async function applyScenario() {
 async function resetDemoData() {
   delayInput.value = 0
   scenarioInput.value = 'normal'
+  clearFirstLoginState()
   await postControl('/api/pro-mock/control/reset', {})
   roleRevision += 1
   setEnvCacheIdentity(proDemoCacheScope, { permissionRevision: `reset-rev-${roleRevision}` })
@@ -276,6 +365,25 @@ function openDesigner() {
   styleDraft.value = JSON.stringify(style.value, null, 2)
   styleError.value = ''
   designerOpen.value = true
+}
+
+function closeDesigner() {
+  designerOpen.value = false
+}
+
+function pinChrome() {
+  chromePinned.value = true
+}
+
+function onChromePointerDown(event: PointerEvent) {
+  if (!chromePinned.value) return
+  const root = chromeWrapEl.value
+  if (root && event.target instanceof Node && root.contains(event.target)) return
+  chromePinned.value = false
+}
+
+function onDesignerKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && designerOpen.value) closeDesigner()
 }
 
 function applyStyleDraft() {
@@ -290,34 +398,66 @@ function applyStyleDraft() {
   }
 }
 
-function patchStyle(partial: AdminStyleConfig) {
-  const next = parseAppearanceConfig({
-    ...style.value,
-    ...partial,
-    appearance: { ...style.value.appearance, ...partial.appearance },
-  })
+function persistStyle(next: AdminStyleConfig) {
   style.value = next
   writeAppearanceConfig(next)
   styleDraft.value = JSON.stringify(next, null, 2)
   styleError.value = ''
 }
 
+function patchStyle(partial: AdminStyleConfig) {
+  persistStyle(parseAppearanceConfig({
+    ...style.value,
+    ...partial,
+    appearance: { ...style.value.appearance, ...partial.appearance },
+  }))
+}
+
+function clearBrandColor() {
+  const appearanceNext = { ...(style.value.appearance ?? {}) }
+  delete appearanceNext.brandColor
+  persistStyle(parseAppearanceConfig({ ...style.value, appearance: appearanceNext }))
+}
+
 const appearance = computed(() => style.value.appearance ?? {})
+const brandPickerValue = computed(() => appearance.value.brandColor || themeBrandColor(appearance.value.theme))
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onChromePointerDown)
+  document.addEventListener('keydown', onDesignerKeydown)
+})
 
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onChromePointerDown)
+  document.removeEventListener('keydown', onDesignerKeydown)
   stopRouteWatch()
   routeListeners.clear()
 })
 </script>
 
 <template>
-  <section data-pro-demo :data-pro-demo-path="subPath" class="flex h-full w-full min-h-0 min-w-0 flex-col overflow-y-auto">
+  <section data-pro-demo :data-pro-demo-path="subPath" class="relative h-full w-full min-h-0 min-w-0 overflow-hidden">
+    <div ref="chromeWrapEl" class="pro-demo-chrome-wrap">
+    <button
+      type="button"
+      class="pro-demo-chrome-hint"
+      data-pro-demo-chrome-hint
+      :aria-expanded="chromeOpen"
+      aria-controls="pro-demo-chrome"
+      @click="pinChrome"
+    >{{ chromeHintLabel }}</button>
+    <div
+      id="pro-demo-chrome"
+      class="pro-demo-chrome"
+      :class="{ 'is-open': chromeOpen }"
+      data-pro-demo-chrome
+    >
     <div
       v-if="session.identity.value"
-      class="mb-3 shrink-0 rounded-lg border bg-card px-3 py-2 text-card-foreground"
+      class="rounded-lg border bg-card px-3 py-2 text-card-foreground"
       data-pro-demo-control-bar
     >
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs">
         <span class="font-semibold">演示控制（Mock 数据）</span>
         <div class="flex items-center gap-1" role="group" aria-label="切换角色">
           <span>角色</span>
@@ -349,72 +489,126 @@ onBeforeUnmount(() => {
         <button type="button" data-demo-reset class="rounded border px-2 py-0.5 hover:bg-accent" @click="resetDemoData">重置演示数据</button>
       </div>
     </div>
-    <div v-if="designerOpen" data-pro-designer class="mb-3 shrink-0 rounded-lg border bg-card p-3 text-xs text-card-foreground">
-      <div class="mb-2 grid grid-cols-2 gap-2 md:grid-cols-4">
-        <label class="flex flex-col gap-1">布局
-          <select data-style-layout class="rounded border bg-background px-1 py-0.5" :value="style.layout || 'side'" @change="patchStyle({ layout: ($event.target as HTMLSelectElement).value as AdminStyleConfig['layout'] })">
-            <option value="side">side</option>
-            <option value="top">top</option>
-            <option value="mix">mix</option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1">主题包
-          <select data-style-theme class="rounded border bg-background px-1 py-0.5" :value="appearance.theme || 'cxd'" @change="patchStyle({ appearance: { theme: ($event.target as HTMLSelectElement).value as NonNullable<AdminStyleConfig['appearance']>['theme'] } })">
-            <option value="cxd">云舍</option>
-            <option value="antd">仿 AntD</option>
-            <option value="ang">ang</option>
-            <option value="green">翠绿</option>
-            <option value="amber">琥珀</option>
-            <option value="gold">金色</option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1">品牌色
-          <input data-style-brand type="color" class="h-7 w-full rounded border bg-background" :value="appearance.brandColor || '#2468f2'" @input="patchStyle({ appearance: { brandColor: ($event.target as HTMLInputElement).value } })" />
-        </label>
-        <label class="flex items-center gap-2">
-          <input data-style-dark type="checkbox" :checked="appearance.dark === true" @change="patchStyle({ appearance: { dark: ($event.target as HTMLInputElement).checked } })" />
-          深色
-        </label>
-        <label class="flex flex-col gap-1">密度
-          <select data-style-density class="rounded border bg-background px-1 py-0.5" :value="appearance.density || 'compact'" @change="patchStyle({ appearance: { density: ($event.target as HTMLSelectElement).value as 'compact' | 'comfortable' } })">
-            <option value="compact">紧凑</option>
-            <option value="comfortable">舒适</option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1">壳圆角
-          <select data-style-radius class="rounded border bg-background px-1 py-0.5" :value="appearance.chromeRadius || 'default'" @change="patchStyle({ appearance: { chromeRadius: ($event.target as HTMLSelectElement).value as 'default' | 'round' } })">
-            <option value="default">默认</option>
-            <option value="round">圆角</option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1">侧栏宽
-          <input data-style-sidebar type="number" min="160" max="480" class="rounded border bg-background px-1 py-0.5" :value="style.sidebarWidth ?? 220" @change="patchStyle({ sidebarWidth: Number(($event.target as HTMLInputElement).value) })" />
-        </label>
-        <label class="flex flex-col gap-1">顶栏高
-          <input data-style-header type="number" min="48" max="96" class="rounded border bg-background px-1 py-0.5" :value="style.headerHeight ?? 56" @change="patchStyle({ headerHeight: Number(($event.target as HTMLInputElement).value) })" />
-        </label>
-        <label class="flex items-center gap-2">
-          <input data-style-folded type="checkbox" :checked="style.sidebarFolded === true" @change="patchStyle({ sidebarFolded: ($event.target as HTMLInputElement).checked })" />
-          折叠侧栏
-        </label>
+    <div v-if="!session.identity.value" class="flex flex-wrap items-center justify-center gap-2 rounded-lg border bg-card px-3 py-2">
+      <div class="flex items-center gap-1 text-xs" role="group" aria-label="切换登录布局">
+        <button type="button" data-demo-login-layout="split" :class="loginLayoutBtnClass('split')" :aria-pressed="loginLayout === 'split'" @click="switchLoginLayout('split')">左右</button>
+        <button type="button" data-demo-login-layout="center" :class="loginLayoutBtnClass('center')" :aria-pressed="loginLayout === 'center'" @click="switchLoginLayout('center')">居中</button>
+        <button type="button" data-demo-login-layout="background" :class="loginLayoutBtnClass('background')" :aria-pressed="loginLayout === 'background'" @click="switchLoginLayout('background')">背景</button>
       </div>
-      <label class="mb-1 block font-semibold" for="pro-demo-style">应用样式配置</label>
-      <textarea id="pro-demo-style" v-model="styleDraft" data-style-config class="mb-2 h-28 w-full rounded border bg-background p-2 font-mono" />
-      <div class="flex items-center gap-2">
-        <button type="button" data-style-import class="rounded border px-2 py-0.5 hover:bg-accent" @click="applyStyleDraft">导入配置</button>
-        <button type="button" class="rounded border px-2 py-0.5 hover:bg-accent" @click="designerOpen = false">关闭</button>
-        <span v-if="styleError" data-style-error>{{ styleError }}</span>
-      </div>
-    </div>
-    <div v-if="!session.identity.value" class="mb-3 flex shrink-0 items-center justify-end gap-2">
       <div class="flex items-center gap-1 text-xs" role="group" aria-label="切换语言">
         <button type="button" data-demo-locale-btn="zh-CN" :class="localeBtnClass('zh-CN')" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
         <button type="button" data-demo-locale-btn="en-US" :class="localeBtnClass('en-US')" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
       </div>
       <button type="button" data-pro-style-open class="rounded border px-2 py-0.5 text-xs hover:bg-accent" @click="openDesigner">样式设计</button>
     </div>
-    <div class="pro-demo-stage min-h-0 flex-1 overflow-hidden" style="--app-viewport-height: 100%">
+    </div>
+    </div>
+    <div class="pro-demo-stage absolute inset-0 overflow-hidden" style="--app-viewport-height: 100%">
       <VamisRoot :schema="schema" :data="rootData" :env="demoEnv" :locale="demoLocale" />
+    </div>
+    <div v-if="designerOpen" class="pro-style-drawer" data-pro-style-drawer>
+      <button type="button" class="pro-style-drawer__mask" aria-label="关闭样式设计" @click="closeDesigner" />
+      <aside
+        data-pro-designer
+        class="pro-style-drawer__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pro-style-drawer-title"
+      >
+        <div class="pro-style-drawer__head">
+          <h2 id="pro-style-drawer-title">样式设计</h2>
+          <button type="button" class="pro-style-drawer__close" @click="closeDesigner">关闭</button>
+        </div>
+        <div class="pro-style-drawer__body">
+          <div class="mb-2 grid grid-cols-1 gap-2">
+            <label class="flex flex-col gap-1">布局
+              <select data-style-layout class="rounded border bg-background px-1 py-0.5" :value="style.layout || 'side'" @change="patchStyle({ layout: ($event.target as HTMLSelectElement).value as AdminStyleConfig['layout'] })">
+                <option value="side">side</option>
+                <option value="top">top</option>
+                <option value="mix">mix</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">品牌落点
+              <select data-style-brand-placement class="rounded border bg-background px-1 py-0.5" :value="style.brandPlacement || 'header'" @change="patchStyle({ brandPlacement: ($event.target as HTMLSelectElement).value as AdminStyleConfig['brandPlacement'] })">
+                <option value="header">顶栏</option>
+                <option value="aside">侧栏</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">面包屑落点
+              <select data-style-breadcrumb class="rounded border bg-background px-1 py-0.5" :value="style.breadcrumbPlacement || 'main'" @change="patchStyle({ breadcrumbPlacement: ($event.target as HTMLSelectElement).value as AdminStyleConfig['breadcrumbPlacement'] })">
+                <option value="main">内容区</option>
+                <option value="header">顶栏</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">主题包
+              <select data-style-theme class="rounded border bg-background px-1 py-0.5" :value="appearance.theme || 'cxd'" @change="patchStyle({ appearance: { theme: ($event.target as HTMLSelectElement).value as NonNullable<AdminStyleConfig['appearance']>['theme'] } })">
+                <option value="cxd">云舍</option>
+                <option value="antd">仿 AntD</option>
+                <option value="ang">ang</option>
+                <option value="green">翠绿</option>
+                <option value="amber">琥珀</option>
+                <option value="gold">金色</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">品牌色
+              <span class="flex items-center gap-2">
+                <input data-style-brand type="color" class="h-7 min-w-0 flex-1 rounded border bg-background" :value="brandPickerValue" @input="patchStyle({ appearance: { brandColor: ($event.target as HTMLInputElement).value } })" />
+                <button
+                  v-if="appearance.brandColor"
+                  type="button"
+                  data-style-brand-clear
+                  class="shrink-0 rounded border px-2 py-0.5 hover:bg-accent"
+                  @click="clearBrandColor"
+                >取消</button>
+              </span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input data-style-dark type="checkbox" :checked="appearance.dark === true" @change="patchStyle({ appearance: { dark: ($event.target as HTMLInputElement).checked } })" />
+              深色
+            </label>
+            <label class="flex flex-col gap-1">密度
+              <select data-style-density class="rounded border bg-background px-1 py-0.5" :value="appearance.density || 'compact'" @change="patchStyle({ appearance: { density: ($event.target as HTMLSelectElement).value as 'compact' | 'comfortable' } })">
+                <option value="compact">紧凑</option>
+                <option value="comfortable">舒适</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">壳圆角
+              <select data-style-radius class="rounded border bg-background px-1 py-0.5" :value="appearance.chromeRadius || 'default'" @change="patchStyle({ appearance: { chromeRadius: ($event.target as HTMLSelectElement).value as 'default' | 'round' } })">
+                <option value="default">默认</option>
+                <option value="round">圆角</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">侧栏宽
+              <input data-style-sidebar type="number" min="160" max="480" class="rounded border bg-background px-1 py-0.5" :value="style.sidebarWidth ?? 220" @change="patchStyle({ sidebarWidth: Number(($event.target as HTMLInputElement).value) })" />
+            </label>
+            <label class="flex flex-col gap-1">顶栏高
+              <input data-style-header type="number" min="48" max="96" class="rounded border bg-background px-1 py-0.5" :value="style.headerHeight ?? 56" @change="patchStyle({ headerHeight: Number(($event.target as HTMLInputElement).value) })" />
+            </label>
+            <label class="flex items-center gap-2">
+              <input data-style-folded type="checkbox" :checked="style.sidebarFolded === true" @change="patchStyle({ sidebarFolded: ($event.target as HTMLInputElement).checked })" />
+              折叠侧栏
+            </label>
+            <label class="flex items-center gap-2">
+              <input data-style-footer type="checkbox" :checked="style.showFooter === true" @change="patchStyle({ showFooter: ($event.target as HTMLInputElement).checked })" />
+              显示页脚
+            </label>
+            <label class="flex items-center gap-2">
+              <input data-style-aside-footer type="checkbox" :checked="style.showAsideFooter === true" @change="patchStyle({ showAsideFooter: ($event.target as HTMLInputElement).checked })" />
+              显示侧栏下部区
+            </label>
+            <label class="flex items-center gap-2">
+              <input data-style-aside-dark type="checkbox" :checked="style.asideDark === true" @change="patchStyle({ asideDark: ($event.target as HTMLInputElement).checked })" />
+              侧栏深色
+            </label>
+          </div>
+          <label class="mb-1 block font-semibold" for="pro-demo-style">应用样式配置</label>
+          <textarea id="pro-demo-style" v-model="styleDraft" data-style-config class="mb-2 h-28 w-full rounded border bg-background p-2 font-mono" />
+          <div class="flex items-center gap-2">
+            <button type="button" data-style-import class="rounded border px-2 py-0.5 hover:bg-accent" @click="applyStyleDraft">导入配置</button>
+            <span v-if="styleError" data-style-error>{{ styleError }}</span>
+          </div>
+        </div>
+      </aside>
     </div>
   </section>
 </template>

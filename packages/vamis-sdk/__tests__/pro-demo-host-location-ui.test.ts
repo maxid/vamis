@@ -154,4 +154,12 @@ describe('§9.4.1 第 3 项：ProDemoView 挂载 App 并通过宿主位置接口
     expect(host.querySelector('.pro-demo-page-profile')).toBeNull()
     expect(window.location.hash).toBe('')
   })
+
+  it('未知宿主子路径显示 404，地址保持原样', { timeout: 20000 }, async () => {
+    const { host, router } = await mountShellAt('/pro/demo/this-route-does-not-exist')
+    await vi.waitFor(() => expect(host.textContent).toContain('页面不存在'), { timeout: 10000 })
+    expect(host.querySelector('.pro-demo-page-dashboard')).toBeNull()
+    expect(router.currentRoute.value.path).toBe('/pro/demo/this-route-does-not-exist')
+    expect(window.location.hash).toBe('')
+  })
 })

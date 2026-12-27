@@ -7,14 +7,15 @@
 import '../register-pro-locales'
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { buildOrderCenterPages } from '../examples/pro/order-center'
-import { createAdminApp, putDisplay, type AdminRoute, type AdminStyleConfig, type PageLayoutConfig } from '@maxid-open/vamis-pro'
-import { buildDemoLoginPages } from './login-pages'
+import { createAdminApp, putDisplay, type AdminRoute, type AdminStyleConfig, type LoginShellVariant, type PageLayoutConfig } from '@maxid-open/vamis-pro'
+import { buildDemoLoginPages, parseLoginLayout } from './login-pages'
 
 export interface ProDemoShellOptions {
   style?: AdminStyleConfig
   brandName?: string
   role?: 'admin' | 'viewer'
   userName?: string
+  loginLayout?: LoginShellVariant
 }
 
 /** 内联 SVG 品牌 LOGO（data URI 含 '/' 通过 App logoSrc 检查，零外部网络请求）。 */
@@ -133,17 +134,23 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
       label: 'ProDemo.nav.business',
       children: [
         {
-          label: 'ProDemo.nav.orders',
-          url: '/orders',
+          label: 'ProDemo.nav.ordersCenter',
           icon: ICON_SVG.orders,
-          schema: key({
-            type: 'page',
-            className: 'pro-demo-page pro-demo-page-orders',
-            body: [
-              key({ type: 'tpl' }, 'tpl', 'ProDemo.orders.hint'),
-              orderCrud,
-            ],
-          }, 'title', 'ProDemo.nav.orders'),
+          children: [
+            {
+              label: 'ProDemo.nav.orders',
+              url: '/orders',
+              icon: ICON_SVG.orders,
+              schema: key({
+                type: 'page',
+                className: 'pro-demo-page pro-demo-page-orders',
+                body: [
+                  key({ type: 'tpl' }, 'tpl', 'ProDemo.orders.hint'),
+                  orderCrud,
+                ],
+              }, 'title', 'ProDemo.nav.orders'),
+            },
+          ],
         },
         {
           label: 'ProDemo.nav.reports',
@@ -258,54 +265,120 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
           }, 'title', 'ProDemo.states.title'),
         },
         {
-          label: 'ProDemo.nav.403',
-          url: '/403',
+          label: 'ProDemo.nav.exceptions',
           icon: ICON_SVG.warn,
-          schema: {
-            layout: 'exception',
-            kind: '403',
-            homeUrl: '/pro/demo/dashboard',
-            homeLabel: 'ProDemo.exception.home',
-            showBack: false,
-          },
-        },
-        {
-          label: 'ProDemo.nav.404',
-          url: '/404',
-          icon: ICON_SVG.warn,
-          isDefaultPage: true,
-          schema: {
-            layout: 'exception',
-            kind: '404',
-            homeUrl: '/pro/demo/dashboard',
-            homeLabel: 'ProDemo.exception.home',
-            showBack: false,
-          },
-        },
-        {
-          label: 'ProDemo.nav.500',
-          url: '/500',
-          icon: ICON_SVG.warn,
-          schema: {
-            layout: 'exception',
-            kind: '500',
-            homeUrl: '/pro/demo/dashboard',
-            homeLabel: 'ProDemo.exception.home',
-            showBack: false,
-          },
+          children: [
+            {
+              label: 'ProDemo.nav.403',
+              url: '/403',
+              icon: ICON_SVG.warn,
+              schema: {
+                layout: 'exception',
+                kind: '403',
+                homeUrl: '/pro/demo/dashboard',
+                homeLabel: 'ProDemo.exception.home',
+                showBack: false,
+              },
+            },
+            {
+              label: 'ProDemo.nav.404',
+              url: '/404',
+              icon: ICON_SVG.warn,
+              isDefaultPage: true,
+              schema: {
+                layout: 'exception',
+                kind: '404',
+                homeUrl: '/pro/demo/dashboard',
+                homeLabel: 'ProDemo.exception.home',
+                showBack: false,
+              },
+            },
+            {
+              label: 'ProDemo.nav.500',
+              url: '/500',
+              icon: ICON_SVG.warn,
+              schema: {
+                layout: 'exception',
+                kind: '500',
+                homeUrl: '/pro/demo/dashboard',
+                homeLabel: 'ProDemo.exception.home',
+                showBack: false,
+              },
+            },
+          ],
         },
       ],
     },
-    ...buildDemoLoginPages(PRO_DEMO_LOGO_URI, brandName),
+    {
+      label: 'ProDemo.firstPassword.nav',
+      url: '/first-password',
+      visible: false,
+      bare: true,
+      schema: key({
+        type: 'page',
+        className: 'pro-demo-first-password',
+        body: [
+          key({ type: 'alert', level: 'warning' }, 'body', 'ProDemo.firstPassword.demo'),
+          key({ type: 'tpl', className: 'pro-first-password-hint' }, 'tpl', 'ProDemo.firstPassword.hint'),
+          {
+            type: 'form',
+            wrapWithPanel: false,
+            api: {
+              method: 'post',
+              url: '/api/pro-mock/auth/first-password',
+              dataType: 'json',
+              data: { newPassword: '${newPassword}', confirmPassword: '${confirmPassword}' },
+            },
+            body: [
+              key({ type: 'input-password', name: 'newPassword', required: true }, 'label', 'ProDemo.firstPassword.newPassword'),
+              key({
+                type: 'input-password',
+                name: 'confirmPassword',
+                required: true,
+                validations: { equalsField: 'newPassword' },
+              }, 'label', 'ProDemo.firstPassword.confirmPassword'),
+              key({ type: 'submit', level: 'primary', block: true }, 'label', 'ProDemo.firstPassword.submit'),
+            ],
+          },
+        ],
+      }, 'title', 'ProDemo.firstPassword.title'),
+    },
+    ...buildDemoLoginPages(PRO_DEMO_LOGO_URI, brandName, parseLoginLayout(options.loginLayout)),
   ]
 
   const identity = options.userName || (role === 'admin' ? 'ProDemo.identity.admin' : 'ProDemo.identity.guest')
+  const layout = options.style?.layout || 'side'
+  const accountMenu = key({
+    type: 'dropdown-button',
+    className: 'pro-header-account',
+    label: identity,
+    align: 'right',
+    level: 'link',
+    buttons: [
+      key({ type: 'button', actionType: 'url', url: '/pro/demo/profile' }, 'label', 'ProDemo.header.profile'),
+      key({ type: 'button', actionType: 'url', url: '/pro/demo/settings' }, 'label', 'ProDemo.header.settings'),
+      key({ type: 'button', actionType: 'invoke', handler: 'proDemoControl' }, 'label', 'ProDemo.header.controls'),
+      key({ type: 'button', actionType: 'invoke', handler: 'proDemoGuide' }, 'label', 'ProDemo.header.guide'),
+      key({ type: 'button', actionType: 'invoke', handler: 'proDemoClearCache' }, 'label', 'ProDemo.header.clearCache'),
+      key({ type: 'button', actionType: 'invoke', handler: 'proDemoLogout', level: 'danger' }, 'label', 'ProDemo.header.logout'),
+    ],
+  }, 'label', identity)
   const header: SchemaObject[] = [
     {
       type: 'container',
       bodyClassName: 'pro-header-actions',
       body: [
-        key({ type: 'button', level: 'link', actionType: 'invoke', handler: 'proDemoStyle' }, 'label', 'ProDemo.header.style'),
+        key({
+          type: 'button',
+          level: 'link',
+          actionType: 'dialog',
+          dialog: {
+            body: [
+              key({ type: 'input-text', name: 'globalSearch', clearable: true }, 'placeholder', 'ProDemo.header.search.placeholder'),
+              key({ type: 'tpl' }, 'tpl', 'ProDemo.header.search.hint'),
+            ],
+          },
+        }, 'label', 'ProDemo.header.search'),
         key({
           type: 'button',
           className: 'pro-announcement',
@@ -316,26 +389,53 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
               key({ type: 'tpl' }, 'tpl', 'ProDemo.header.announcements.body'),
             ],
           },
-        }, 'label', 'ProDemo.header.announcements'),
+        }, 'label', 'ProDemo.header.notifications'),
+        key({ type: 'button', level: 'link', actionType: 'invoke', handler: 'proDemoStyle' }, 'label', 'ProDemo.header.style'),
+        accountMenu,
+      ],
+    },
+  ]
+  const asideHeader: SchemaObject[] = layout === 'top' ? [] : [
+    key({
+      type: 'dropdown-button',
+      className: 'pro-aside-workspace',
+      level: 'link',
+      buttons: [
         key({
-          type: 'dropdown-button',
-          label: identity,
-          align: 'right',
-          level: 'link',
-          buttons: [
-            key({ type: 'button', actionType: 'url', url: '/pro/demo/profile' }, 'label', 'ProDemo.header.profile'),
-            key({ type: 'button', actionType: 'url', url: '/pro/demo/settings' }, 'label', 'ProDemo.header.settings'),
-            key({ type: 'button', actionType: 'invoke', handler: 'proDemoControl' }, 'label', 'ProDemo.header.controls'),
-            key({ type: 'button', actionType: 'invoke', handler: 'proDemoGuide' }, 'label', 'ProDemo.header.guide'),
-            key({ type: 'button', actionType: 'invoke', handler: 'proDemoClearCache' }, 'label', 'ProDemo.header.clearCache'),
-            key({ type: 'button', actionType: 'invoke', handler: 'proDemoLogout', level: 'danger' }, 'label', 'ProDemo.header.logout'),
-          ],
-        }, 'label', identity),
+          type: 'button',
+          actionType: 'dialog',
+          dialog: { body: [key({ type: 'tpl' }, 'tpl', 'ProDemo.workspace.hqHint')] },
+        }, 'label', 'ProDemo.workspace.hq'),
+        key({
+          type: 'button',
+          actionType: 'dialog',
+          dialog: { body: [key({ type: 'tpl' }, 'tpl', 'ProDemo.workspace.branchHint')] },
+        }, 'label', 'ProDemo.workspace.branch'),
+      ],
+    }, 'label', 'ProDemo.workspace.current'),
+  ]
+  const asideFooter: SchemaObject[] = layout === 'top' ? [] : [
+    {
+      type: 'container',
+      className: 'pro-aside-user',
+      body: [
+        key({ type: 'tpl', className: 'pro-aside-user__name' }, 'tpl', identity),
+        key({ type: 'button', level: 'link', actionType: 'url', url: '/pro/demo/settings' }, 'label', 'ProDemo.aside.settings'),
+        key({ type: 'button', level: 'link', actionType: 'invoke', handler: 'proDemoGuide' }, 'label', 'ProDemo.aside.help'),
+        key({ type: 'button', level: 'link', actionType: 'invoke', handler: 'proDemoLogout' }, 'label', 'ProDemo.header.logout'),
       ],
     },
   ]
 
   return createAdminApp({
-    ...options.style, logo: PRO_DEMO_LOGO_URI, brandName: brandCopy, header, pages,
+    ...options.style,
+    logo: PRO_DEMO_LOGO_URI,
+    brandName: brandCopy,
+    brandPlacement: options.style?.brandPlacement === 'aside' ? 'aside' : 'header',
+    header,
+    asideHeader,
+    asideFooter,
+    footer: key({ type: 'tpl', className: 'pro-footer' }, 'tpl', 'ProDemo.footer.copyright'),
+    pages,
   })
 }

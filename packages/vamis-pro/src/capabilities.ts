@@ -252,7 +252,7 @@ export const PRO_CAPABILITY_MANIFEST: readonly ProCapabilityItem[] = Object.free
     "group": "delivery",
     "label": "企业样式设计器",
     "status": "supported",
-    "note": "演示站设计器编辑主题包、品牌色、深浅色、密度、圆角和壳布局，写回白名单配置并持久化。组件级 themeCss 仍走编辑器"
+    "note": "演示站从顶栏打开右侧抽屉，编辑主题包、品牌色、深浅色、密度、圆角、壳布局、品牌落点、页脚显隐和侧栏下部区显隐，写回白名单配置并持久化。组件级 themeCss 仍走编辑器"
   },
   {
     "id": "common-layout-presets",

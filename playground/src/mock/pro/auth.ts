@@ -18,9 +18,33 @@ export interface ProAuthLogRecord {
 }
 
 const authLog: ProAuthLogRecord[] = []
+const firstLoginDone: Record<'admin' | 'viewer', boolean> = { admin: false, viewer: false }
 
 export function resetProAuthLog(): void {
   authLog.length = 0
+}
+
+export function resetProFirstLogin(): void {
+  firstLoginDone.admin = false
+  firstLoginDone.viewer = false
+}
+
+function truthyFlag(value: unknown): boolean {
+  return value === true || value === 'true' || value === 1 || value === '1'
+}
+
+function clientCompleted(body: Record<string, unknown>, account: 'admin' | 'viewer'): boolean {
+  return account === 'viewer'
+    ? truthyFlag(body.firstLoginCompletedViewer)
+    : truthyFlag(body.firstLoginCompletedAdmin)
+}
+
+function firstLoginOf(body: Record<string, unknown>, account: 'admin' | 'viewer'): boolean {
+  return !firstLoginDone[account] && !clientCompleted(body, account)
+}
+
+function accountOf(username: string, fallback: 'admin' | 'viewer'): 'admin' | 'viewer' {
+  return username === 'viewer' ? 'viewer' : fallback
 }
 
 export function proAuthLogSnapshot(): ProAuthLogRecord[] {
@@ -70,6 +94,7 @@ export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null
       token: `pro-demo-token-${loginRole}`,
       role: loginRole,
       name: loginRole === 'admin' ? '系统管理员' : '访客用户',
+      firstLogin: firstLoginOf(input.body, loginRole),
     })
   }
 
@@ -119,7 +144,12 @@ export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null
     if (!phone || smsCode !== '246810') {
       return { status: 4003, msg: '手机号或验证码错误（演示验证码为 246810）' }
     }
-    return okJson({ token: 'pro-demo-sms-token', role: 'admin', name: '系统管理员' })
+    return okJson({
+      token: 'pro-demo-sms-token',
+      role: 'admin',
+      name: '系统管理员',
+      firstLogin: firstLoginOf(input.body, 'admin'),
+    })
   }
 
   if (sub === '/auth/slider/challenge') {
@@ -144,12 +174,29 @@ export function handleProAuth(input: ProAuthInput): MockPayload | MockRaw | null
     if (!username || otpCode !== '888888') {
       return { status: 4006, msg: '动态口令错误（演示动态口令为 888888）' }
     }
-    const loginRole: 'admin' | 'viewer' = username === 'viewer' ? 'viewer' : 'admin'
+    const loginRole = accountOf(username, 'admin')
     return okJson({
       token: `pro-demo-2fa-token-${loginRole}`,
       role: loginRole,
       name: loginRole === 'admin' ? '系统管理员' : '访客用户',
+      firstLogin: firstLoginOf(input.body, loginRole),
     })
+  }
+
+  if (sub === '/auth/first-password') {
+    if (method !== 'POST') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    pushAuthLog(input, role)
+    const account = accountOf(String(input.body.account || input.query.account || role), role)
+    if (!firstLoginOf(input.body, account)) {
+      return { status: 4007, msg: '当前不是首次登录，无需修改初始密码' }
+    }
+    const newPassword = String(input.body.newPassword || '')
+    const confirmPassword = String(input.body.confirmPassword || '')
+    if (!newPassword || newPassword !== confirmPassword) {
+      return { status: 4008, msg: '请填写并确认新密码（演示不会真正改密）' }
+    }
+    firstLoginDone[account] = true
+    return okJson({ ok: true, account }, '演示环境不会真正修改密码')
   }
 
   return null

@@ -234,6 +234,12 @@
   --app-folded-width: 4rem;
   --app-header-height: calc(var(--control-h) + var(--gap-xl));
   --app-fold-size: var(--gap-xl);
+  --app-aside-dark-bg: var(--colors-neutral-fill-2);
+  --app-aside-dark-color: var(--colors-neutral-text-10);
+  --app-aside-dark-secondary: var(--colors-neutral-text-6);
+  --app-aside-dark-muted: var(--colors-neutral-text-6);
+  --app-aside-dark-border: var(--colors-neutral-fill-3);
+  --app-aside-dark-hover: var(--colors-neutral-fill-3);
 
   --gap-xs: 4px;
   --gap-sm: 8px;
@@ -1138,6 +1144,12 @@
   --cal-picker-title: var(--colors-neutral-text-2);
   --cal-bar: var(--colors-neutral-text-7);
   --select-option-hover-bg: var(--colors-neutral-fill-9);
+  --app-aside-dark-bg: var(--colors-neutral-fill-canvas);
+  --app-aside-dark-color: var(--colors-neutral-text-2);
+  --app-aside-dark-secondary: var(--colors-neutral-text-6);
+  --app-aside-dark-muted: var(--colors-neutral-text-6);
+  --app-aside-dark-border: var(--colors-neutral-line-8);
+  --app-aside-dark-hover: var(--colors-neutral-fill-10);
   --select-option-active-color: var(--link-color);
   --dropdown-item-disabled: var(--colors-neutral-text-6);
   --dropdown-group-color: var(--colors-neutral-text-7);
@@ -15380,6 +15392,7 @@ svg.icon-fail {
 }
 .vamis-app__nav:focus-visible,
 .vamis-app__desktop-fold:focus-visible,
+.vamis-app__header-fold:focus-visible,
 .vamis-app__mobile-close:focus-visible,
 .vamis-app__mobile-trigger:focus-visible,
 .vamis-app__breadcrumb-link:focus-visible {
@@ -15411,7 +15424,8 @@ svg.icon-fail {
     transform: translateX(0);
     box-shadow: var(--popup-shadow);
   }
-  .vamis-app__desktop-fold {
+  .vamis-app__desktop-fold,
+  .vamis-app__header-fold {
     display: none;
   }
   .vamis-app__mobile-close {
@@ -15536,20 +15550,69 @@ svg.icon-fail {
   grid-template-rows: minmax(0, 1fr);
 }
 .vamis-app--shell > .vamis-app__layout > .vamis-app__aside {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow-y: auto;
   padding: var(--gap-base) var(--gap-sm);
   background: var(--card);
   overscroll-behavior: contain;
 }
-.vamis-app--shell .vamis-app__aside > .vamis-app__group {
+.vamis-app__aside.is-dark {
+  --card: var(--app-aside-dark-bg);
+  --text-color: var(--app-aside-dark-color);
+  --text-secondary: var(--app-aside-dark-secondary);
+  --text-muted: var(--app-aside-dark-muted);
+  --border: var(--app-aside-dark-border);
+  --select-option-hover-bg: var(--app-aside-dark-hover);
+  background: var(--card);
+  color: var(--text-color);
+}
+.vamis-app--shell .vamis-app__aside-brand,
+.vamis-app--shell .vamis-app__aside-header,
+.vamis-app--shell .vamis-app__aside-footer {
+  flex: none;
+  min-width: 0;
+}
+.vamis-app--shell .vamis-app__aside-brand,
+.vamis-app--shell .vamis-app__aside-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+/* 品牌在侧栏时，品牌区不画底边，和工作区连成一块；工作区底边仍分开菜单。 */
+.vamis-app--shell .vamis-app__aside-brand {
+  padding-block-end: var(--gap-sm);
+}
+.vamis-app--shell .vamis-app__aside-header {
+  padding-block-end: var(--gap-sm);
+  margin-block-end: var(--gap-xs);
+  border-bottom: 1px solid var(--border);
+}
+.vamis-app--shell .vamis-app__aside-brand .vamis-app__brand {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightBold);
+  color: var(--text-color);
+}
+.vamis-app--shell .vamis-app__aside-footer {
+  margin-block-start: auto;
+  padding-block-start: var(--gap-sm);
+  border-top: 1px solid var(--border);
+}
+.vamis-app--shell .vamis-app__aside .vamis-app__group {
   margin: 0;
   padding-block: var(--gap-base) var(--gap-xs);
   padding-inline-start: calc(var(--gap-base) + var(--app-nav-depth) * var(--gap-md));
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
-.vamis-app--shell .vamis-app__aside > .vamis-app__nav {
+.vamis-app--shell .vamis-app__aside .vamis-app__nav {
   width: 100%;
   min-height: calc(var(--control-h) + var(--gap-sm));
   margin-block: var(--gap-xs);
@@ -15558,6 +15621,44 @@ svg.icon-fail {
   text-align: start;
   border-radius: var(--borderRadiusMd);
   cursor: pointer;
+}
+.vamis-app__submenu-children {
+  display: flex;
+  flex-direction: column;
+}
+.vamis-app__submenu-caret {
+  margin-inline-start: auto;
+}
+.vamis-app__layout.is-folded .vamis-app__submenu-caret {
+  display: none;
+}
+.vamis-app__submenu-flyout {
+  min-width: 10rem;
+  padding: var(--gap-xs);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--borderRadiusMd);
+  box-shadow: var(--popup-shadow);
+}
+.vamis-app__submenu-flyout-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+}
+.vamis-app__submenu-flyout .vamis-app__nav {
+  width: 100%;
+  min-height: var(--control-h);
+  padding-inline: var(--gap-base);
+  gap: var(--gap-sm);
+  text-align: start;
+  border-radius: var(--borderRadiusMd);
+  cursor: pointer;
+}
+.vamis-app__submenu-flyout .vamis-app__group {
+  margin: 0;
+  padding-block: var(--gap-xs);
+  padding-inline: var(--gap-base);
+  color: var(--text-secondary);
 }
 .vamis-app--shell .vamis-app__nav-label {
   overflow-wrap: anywhere;
@@ -15576,6 +15677,49 @@ svg.icon-fail {
   overscroll-behavior: contain;
   background: var(--background);
   padding: var(--gap-lg);
+}
+.vamis-app__header > .vamis-app__header-fold {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--button-radius);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.vamis-app__header > .vamis-app__header-fold:hover {
+  background: var(--select-option-hover-bg);
+  color: var(--text-color);
+}
+.vamis-app__header > .vamis-app__header-fold svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+.vamis-app__header > .vamis-app__header-fold.is-folded svg {
+  transform: scaleX(-1);
+}
+.vamis-app__header > .vamis-app__breadcrumb {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  line-height: var(--lineHeightBase);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-secondary);
+  font-size: var(--fontSizeBase);
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .vamis-app__header > .vamis-app__header-fold {
+    display: none;
+  }
 }
 .vamis-app--shell .vamis-app__main > .vamis-app__breadcrumb {
   height: auto;
@@ -15596,6 +15740,7 @@ svg.icon-fail {
   padding: var(--gap-base) var(--gap-lg);
   border-top: 1px solid var(--border);
   overflow-wrap: anywhere;
+  text-align: center;
 }
 @media (max-width: 1023px) {
   .vamis-app__header {
@@ -15628,6 +15773,50 @@ svg.icon-fail {
     padding: var(--gap-base);
   }
 }
+/* 品牌在侧栏：桌面侧栏铺满壳高度，顶栏、主区和页脚只占右侧列。窄屏仍走抽屉，不挂这个类。 */
+@media (min-width: 1024px) {
+  .vamis-app--shell.is-aside-brand {
+    display: grid;
+    position: relative;
+    min-height: 0;
+    --app-aside-size: var(--app-sidebar-width);
+    grid-template-columns: var(--app-aside-size) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .vamis-app--shell.is-aside-brand:has(> .vamis-app__layout.is-folded) {
+    --app-aside-size: var(--app-folded-width);
+    grid-template-columns: var(--app-aside-size) minmax(0, 1fr);
+  }
+  .vamis-app--shell.is-aside-brand > .vamis-app__layout {
+    display: contents;
+  }
+  .vamis-app--shell.is-aside-brand > .vamis-app__header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .vamis-app--shell.is-aside-brand > .vamis-app__layout > .vamis-app__aside {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    border-inline-end: 1px solid var(--border);
+  }
+  .vamis-app--shell.is-aside-brand > .vamis-app__layout > .vamis-app__main {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+  }
+  .vamis-app--shell.is-aside-brand > .vamis-app__footer {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .vamis-app--shell.is-aside-brand .vamis-app__aside-brand {
+    min-height: var(--app-header-height);
+    box-sizing: border-box;
+    align-content: center;
+  }
+  .vamis-app--shell.is-aside-brand .vamis-app__layout > .vamis-app__desktop-fold {
+    top: calc(var(--app-header-height) + var(--gap-base));
+  }
+}
 @media (min-width: 1024px) {
   .vamis-app--shell > .vamis-app__layout {
     --app-aside-size: var(--app-sidebar-width);
@@ -15639,9 +15828,14 @@ svg.icon-fail {
   .vamis-app--shell > .vamis-app__layout.is-single {
     grid-template-columns: minmax(0, 1fr);
   }
-  .vamis-app--shell > .vamis-app__layout.is-folded > .vamis-app__aside > .vamis-app__nav {
+  .vamis-app--shell > .vamis-app__layout.is-folded > .vamis-app__aside .vamis-app__nav {
     padding-inline: var(--gap-xs);
     justify-content: center;
+  }
+  .vamis-app--shell > .vamis-app__layout.is-folded .vamis-app__aside-brand .vamis-app__brand,
+  .vamis-app--shell > .vamis-app__layout.is-folded .vamis-app__aside-header,
+  .vamis-app--shell > .vamis-app__layout.is-folded .vamis-app__aside-footer {
+    display: none;
   }
   /* 按钮是滚动侧栏的兄弟，圆形外缘不会被 overflow 裁掉。 */
   .vamis-app__layout > .vamis-app__desktop-fold {

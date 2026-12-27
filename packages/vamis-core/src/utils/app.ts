@@ -150,8 +150,35 @@ export function appNotFoundPage(items: AppNavItem[]): AppNavItem | undefined {
   return walkNav(items, (item) => item.isDefault && !!(item.schema || item.schemaApi))
 }
 
-export function appSlot(schema: unknown, key: 'header' | 'asideBefore' | 'asideAfter' | 'footer'): SchemaNode[] {
+export function appSlot(
+  schema: unknown,
+  key: 'header' | 'asideHeader' | 'asideBefore' | 'asideAfter' | 'asideFooter' | 'footer',
+): SchemaNode[] {
   return toNodes(asRecord(schema)[key])
+}
+
+/** 布局菜单中只有 url、没有页面内容的父级只提供相对路径前缀，不生成空白页入口。 */
+export function appNavSelectable(item: AppNavItem, groupPathPrefixes = false): boolean {
+  return !!(item.schema || item.schemaApi || item.link ||
+    (item.path && (!groupPathPrefixes || item.redirect || item.rewrite)))
+}
+
+export type AppNavKind = 'group' | 'submenu' | 'leaf'
+
+/**
+ * 侧栏菜单节点分类：
+ * - 无图标且不可点的 children 父级是分组标题；
+ * - 带 icon，或可点且带 children 的父级是可展开子菜单；
+ * - 其余可点叶子是菜单项。
+ */
+export function appNavKind(item: AppNavItem, groupPathPrefixes = false): AppNavKind | undefined {
+  const selectable = appNavSelectable(item, groupPathPrefixes)
+  if (item.children.length) {
+    if (item.icon || selectable) return 'submenu'
+    return 'group'
+  }
+  if (selectable) return 'leaf'
+  return undefined
 }
 
 export function appFlat(
@@ -161,9 +188,7 @@ export function appFlat(
 ): { item: AppNavItem; depth: number; group: boolean }[] {
   const out: { item: AppNavItem; depth: number; group: boolean }[] = []
   for (const item of items) {
-    // 布局菜单中只有 url、没有页面内容的父级只提供相对路径前缀，不生成空白页入口。
-    const selectable = !!(item.schema || item.schemaApi || item.link ||
-      (item.path && (!groupPathPrefixes || item.redirect || item.rewrite)))
+    const selectable = appNavSelectable(item, groupPathPrefixes)
     if (item.children.length && !selectable) out.push({ item, depth, group: true })
     else if (selectable) out.push({ item, depth, group: false })
     if (item.children.length) out.push(...appFlat(item.children, depth + 1, groupPathPrefixes))

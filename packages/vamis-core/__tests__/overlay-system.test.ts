@@ -38,6 +38,7 @@ describe('overlay system contract', () => {
     expect(source('vamis/src/renderers/data/Table2.vue')).toContain('VamisOverlay')
     expect(source('vamis/src/renderers/Breadcrumb.vue')).toContain('VamisOverlay')
     expect(source('vamis/src/renderers/QuickEditHost.vue')).toContain('VamisOverlay')
+    expect(source('vamis/src/renderers/layout/App.vue')).toContain('VamisOverlay')
 
     const renderers = [
       source('vamis/src/renderers/form/NestedSelect.vue'),

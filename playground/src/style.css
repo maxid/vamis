@@ -9,7 +9,60 @@ body,
   overflow: hidden;
 }
 
-/* 演示壳嵌在宿主剩余高度里。百分比高度必须传过 vamis-root / vamis-node，否则 viewport 壳按内容收矮。 */
+/* 演示壳铺满宿主。演示控制是宿主顶部浮层，不占后台高度。
+   收起时顶部常驻提示，点此或移到顶部再展开。样式设计走右侧抽屉。 */
+[data-pro-demo] .pro-demo-chrome-wrap {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: var(--z-fixed);
+  pointer-events: none;
+}
+[data-pro-demo] .pro-demo-chrome-hint {
+  pointer-events: auto;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--gap-md) * 2);
+  padding: var(--gap-xs) var(--gap-sm);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+  line-height: 1.5;
+  box-shadow: var(--popup-shadow);
+  cursor: pointer;
+}
+[data-pro-demo] .pro-demo-chrome-hint:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+[data-pro-demo] .pro-demo-chrome-wrap:hover .pro-demo-chrome-hint,
+[data-pro-demo] .pro-demo-chrome-wrap:has(.pro-demo-chrome:focus-within) .pro-demo-chrome-hint,
+[data-pro-demo] .pro-demo-chrome-wrap:has(.pro-demo-chrome.is-open) .pro-demo-chrome-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-pro-demo] .pro-demo-chrome {
+  pointer-events: auto;
+  position: relative;
+  margin-inline: var(--gap-sm);
+  max-height: 8px;
+  overflow: hidden;
+  padding-block-start: 8px;
+  transition: max-height 0.16s ease-out;
+}
+[data-pro-demo] .pro-demo-chrome-wrap:hover .pro-demo-chrome,
+[data-pro-demo] .pro-demo-chrome:focus-within,
+[data-pro-demo] .pro-demo-chrome.is-open {
+  max-height: min(80vh, 36rem);
+  overflow: auto;
+  padding-block: 8px;
+}
 [data-pro-demo] .pro-demo-stage {
   display: flex;
   flex-direction: column;
@@ -25,6 +78,62 @@ body,
 [data-pro-demo] .pro-demo-stage .vamis-app--viewport {
   flex: 1 1 auto;
   min-height: 0;
+}
+[data-pro-demo] .pro-style-drawer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+}
+[data-pro-demo] .pro-style-drawer__mask {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: var(--drawer-overlay-bg);
+  cursor: pointer;
+}
+[data-pro-demo] .pro-style-drawer__panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(22rem, 100%);
+  background: var(--drawer-bg);
+  color: var(--text-color);
+  border-inline-start: 1px solid var(--border);
+  box-shadow: var(--popup-shadow);
+  font-size: var(--fontSizeSm);
+}
+[data-pro-demo] .pro-style-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-sm);
+  flex: none;
+  min-height: var(--control-h);
+  padding: var(--gap-sm) var(--gap-base);
+  border-bottom: 1px solid var(--border);
+}
+[data-pro-demo] .pro-style-drawer__head h2 {
+  margin: 0;
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightBold);
+  line-height: 1.5;
+}
+[data-pro-demo] .pro-style-drawer__close {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--text-color);
+  padding: var(--gap-xs) var(--gap-sm);
+  cursor: pointer;
+}
+[data-pro-demo] .pro-style-drawer__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--gap-base);
 }
 
 @source "../../packages/**/*.{vue,ts}";

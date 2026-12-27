@@ -1,6 +1,10 @@
-import type { LoginPageConfig } from '@maxid-open/vamis-pro'
+import type { LoginPageConfig, LoginShellVariant } from '@maxid-open/vamis-pro'
 
 type DemoLoginPage = { label: string; url: string; schema: LoginPageConfig }
+
+export function parseLoginLayout(value: unknown): LoginShellVariant {
+  return value === 'center' || value === 'background' || value === 'split' ? value : 'split'
+}
 
 const PAGE_KEYS = {
   '/login': 'ProDemo.login.password',
@@ -9,8 +13,12 @@ const PAGE_KEYS = {
   '/login/verify': 'ProDemo.login.verify',
 } as const
 
-/** 路由相对应用根；按钮交给宿主导航，保留演示站的挂载前缀。 */
-export function buildDemoLoginPages(logo: string, _brandName: string): DemoLoginPage[] {
+/** 路由相对应用根；按钮交给宿主导航，保留演示站的挂载前缀。默认左右分栏，可用 variant 切居中 / 背景。 */
+export function buildDemoLoginPages(
+  logo: string,
+  _brandName: string,
+  variant: LoginShellVariant = 'split',
+): DemoLoginPage[] {
   const pages: Array<{ label: string; url: keyof typeof PAGE_KEYS; schema: LoginPageConfig }> = [
     {
       label: PAGE_KEYS['/login'],
@@ -66,9 +74,11 @@ export function buildDemoLoginPages(logo: string, _brandName: string): DemoLogin
     schema: {
       ...schema,
       layout: 'login',
-      variant: 'center',
+      variant,
       logo,
       title: `${PAGE_KEYS[url]}.title`,
+      brandTitle: 'ProDemo.login.brandTitle',
+      brandDescription: 'ProDemo.login.brandDescription',
       navigation: pages
         .filter(page => page.url !== url)
         .map(page => ({

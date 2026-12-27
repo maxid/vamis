@@ -158,4 +158,37 @@ describe('PopOver portal contract', () => {
     })
     expect(popup.closest('.overlay-preview-clip')).toBeNull()
   })
+
+  it('teleports App folded submenu flyout outside clipped ancestors', async () => {
+    const previousWidth = window.innerWidth
+    window.innerWidth = 1440
+    window.dispatchEvent(new Event('resize'))
+    const host = mountInClip({
+      type: 'app',
+      layout: 'side',
+      collapsibleSidebar: true,
+      sidebarFolded: true,
+      pages: [
+        { label: '工作台', icon: 'fa fa-home', url: '/dashboard', schema: 'DASHBOARD' },
+        { label: '订单中心', icon: 'fa fa-list', children: [
+          { label: '订单查询', url: '/orders', schema: 'ORDERS' },
+        ] },
+      ],
+    })
+    try {
+      await vi.waitFor(() => expect(host.textContent).toContain('DASHBOARD'))
+      const parent = host.querySelector<HTMLButtonElement>('[data-app-submenu="订单中心"]')
+      expect(parent).toBeTruthy()
+      parent!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+      const flyout = await vi.waitFor(() => {
+        const next = document.body.querySelector<HTMLElement>('.vamis-app__submenu-flyout')
+        expect(next).toBeTruthy()
+        return next!
+      })
+      expect(flyout.closest('.overlay-preview-clip')).toBeNull()
+    } finally {
+      window.innerWidth = previousWidth
+      window.dispatchEvent(new Event('resize'))
+    }
+  })
 })

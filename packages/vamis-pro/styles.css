@@ -28,9 +28,53 @@
 .vamis-login-shell__card {
   width: min(100%, 28rem);
 }
+.vamis-login-shell--split .vamis-login-shell__brand,
+.vamis-login-shell--split .vamis-login-shell__main {
+  height: 100%;
+  min-height: 100%;
+}
+.vamis-login-shell--split .vamis-login-shell__brand .vamis-container-body,
+.vamis-login-shell--split .vamis-login-shell__main .vamis-container-body {
+  height: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+}
 .vamis-login-shell--split .vamis-login-shell__brand {
   background: var(--card);
   color: var(--text-secondary);
+}
+.pro-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+.pro-aside-workspace,
+.pro-aside-user {
+  width: 100%;
+}
+.pro-aside-user {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+}
+.pro-aside-user__name {
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightBold);
+}
+.pro-footer {
+  color: var(--text-secondary);
+  font-size: var(--fontSizeSm);
+}
+.pro-demo-first-password {
+  max-width: 28rem;
+  margin: var(--gap-xl) auto;
+  padding: var(--gap-lg);
+}
+.pro-first-password-hint {
+  color: var(--text-secondary);
+  font-size: var(--fontSizeSm);
+  margin-block: var(--gap-base);
 }
 .pro-metrics {
   display: grid;

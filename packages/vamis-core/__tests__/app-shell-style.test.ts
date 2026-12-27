@@ -31,4 +31,40 @@ describe('App collapsibleSidebar 样式契约（全 token、桌面折叠与 1023
     expect(block).toMatch(/\.vamis-app--shell > \.vamis-app__layout > \.vamis-app__main\s*\{[^}]*overflow:\s*auto/)
     expect(block).toMatch(/\.vamis-app__layout > \.vamis-app__desktop-fold\s*\{[^}]*position:\s*absolute/)
   })
+
+  it('品牌在侧栏时桌面侧栏铺满壳高度，布局容器不生成盒子', () => {
+    const block = stylesCss.slice(appStart, appEnd)
+    expect(block).toMatch(/\.vamis-app--shell\.is-aside-brand\s*\{[^}]*display:\s*grid/)
+    expect(block).toMatch(/\.vamis-app--shell\.is-aside-brand > \.vamis-app__layout\s*\{[^}]*display:\s*contents/)
+    expect(block).toMatch(/\.vamis-app--shell\.is-aside-brand > \.vamis-app__layout > \.vamis-app__aside\s*\{[^}]*grid-row:\s*1\s*\/\s*-1/)
+    expect(block).toMatch(/\.vamis-app--shell\.is-aside-brand \.vamis-app__aside-brand\s*\{[^}]*min-height:\s*var\(--app-header-height\)/)
+    expect(block).toMatch(/\.vamis-app__aside-brand[\s\S]*\.vamis-app__aside-header/)
+  })
+
+  it('页脚默认左右居中', () => {
+    expect(stylesCss).toMatch(/\.vamis-app__footer\s*\{[^}]*text-align:\s*center/)
+  })
+
+  it('侧栏品牌区不画底边，工作区底边仍分开菜单', () => {
+    const block = stylesCss.slice(appStart, appEnd)
+    expect(block).toMatch(/\.vamis-app--shell \.vamis-app__aside-brand\s*\{[^}]*padding-block-end:\s*var\(--gap-sm\)/)
+    expect(block).not.toMatch(/\.vamis-app--shell \.vamis-app__aside-brand\s*\{[^}]*border-bottom/)
+    expect(block).toMatch(/\.vamis-app--shell \.vamis-app__aside-header\s*\{[^}]*border-bottom:\s*1px solid var\(--border\)/)
+  })
+
+  it('子菜单折叠浮层走 overlay token，嵌套菜单不依赖侧栏直接子选择器', () => {
+    const block = stylesCss.slice(appStart, appEnd)
+    expect(stylesCss).toMatch(/\.vamis-app__submenu-flyout\s*\{[^}]*background:\s*var\(--card\)/)
+    expect(stylesCss).toMatch(/\.vamis-app__submenu-flyout\s*\{[^}]*box-shadow:\s*var\(--popup-shadow\)/)
+    expect(block).toMatch(/\.vamis-app--shell \.vamis-app__aside \.vamis-app__nav\s*\{/)
+    expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+  })
+
+  it('顶栏折叠钮与侧栏深色走 token，不写死 hex', () => {
+    const block = stylesCss.slice(appStart, appEnd)
+    expect(stylesCss).toMatch(/--app-aside-dark-bg:\s*var\(--colors-neutral-fill-2\)/)
+    expect(block).toMatch(/\.vamis-app__header > \.vamis-app__header-fold\s*\{[^}]*display:\s*inline-flex/)
+    expect(block).toMatch(/\.vamis-app__aside\.is-dark\s*\{[^}]*--card:\s*var\(--app-aside-dark-bg\)/)
+    expect(block).not.toMatch(/\.vamis-app__aside\.is-dark\s*\{[^}]*#[0-9a-fA-F]{3,8}/)
+  })
 })

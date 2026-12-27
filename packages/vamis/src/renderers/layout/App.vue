@@ -31,7 +31,9 @@ import {
   appBrandName,
   appBreadcrumb,
   appDefaultPage,
+  appFlat,
   appLayoutNav,
+  appRouteTrail,
   appLocationKey,
   appMatchRoute,
   appNav,
@@ -70,6 +72,8 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { VamisIcon } from '@maxid-open/vamis-ui'
+import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import AppAsideNav from './AppAsideNav.vue'
 import IconMark from '../IconMark.vue'
 
 const props = defineProps<{ schema: SchemaObject }>()
@@ -84,9 +88,16 @@ let disposed = false
 
 const brand = computed(() => appBrandName(props.schema, data.value))
 const header = computed(() => appSlot(props.schema, 'header'))
+const asideHeader = computed(() => appSlot(props.schema, 'asideHeader'))
 const asideBefore = computed(() => appSlot(props.schema, 'asideBefore'))
 const asideAfter = computed(() => appSlot(props.schema, 'asideAfter'))
+const asideFooter = computed(() => appSlot(props.schema, 'asideFooter'))
 const footer = computed(() => appSlot(props.schema, 'footer'))
+const brandInAside = computed(() =>
+  !!layout.value && layout.value !== 'top' && props.schema.brandPlacement === 'aside',
+)
+const breadcrumbInHeader = computed(() => !!layout.value && props.schema.breadcrumbPlacement === 'header')
+const asideDark = computed(() => props.schema.asideDark === true)
 // 显式布局可单独用于嵌入区域；只有 viewport 才占用整个视口。旧 Schema 保持原样。
 const viewport = computed(() => props.schema.viewport === true)
 const layout = computed(() => {
@@ -374,14 +385,15 @@ function resolveLocation(): Resolved {
   let redirect: string | undefined
   let matchedPath: string | undefined
   let notFound = false
-  // 文档 / Preview 宿主里常一页多个 App 示例：全局 hash 不属于某个示例时退回该示例首页，不把其它示例打成 404。
-  const hasHashRoute = current.hash && !inDocPreview.value
+  // 文档 / Preview 宿主里常一页多个 App 示例：全局位置不属于某个示例时退回该示例首页，不把其它示例打成 404。
+  // 显式 hash，或宿主 history 路由给出的内部 path，未命中时走 isDefaultPage / 「页面不存在」。
+  const explicitRoute = !inDocPreview.value && (Boolean(current.hash) || hostRouter)
 
   if (matched && !matched.route.link) {
     route = matched.route
     params = matched.params
     matchedPath = route.path
-  } else if (hasHashRoute) {
+  } else if (explicitRoute) {
     const fallback = appNotFoundPage(list)
     if (fallback) {
       route = fallback
@@ -390,7 +402,7 @@ function resolveLocation(): Resolved {
       notFound = true
     }
   } else {
-    // 无 hash：优先默认首页；无首页时再退 404。兼容文档 / 嵌入场景（文档示例没有应用路由根路径）。
+    // 无 hash 且非宿主路由：优先默认首页；无首页时再退 404。兼容文档 / 嵌入场景（文档示例没有应用路由根路径）。
     const home = appDefaultPage(list)
     if (home) {
       route = home
@@ -535,11 +547,34 @@ const narrow = ref(typeof window !== 'undefined' && window.innerWidth < 1024)
 const drawer = computed(() => !!layout.value && narrow.value)
 const menu = computed(() => appLayoutNav(drawer.value ? 'side' : layout.value, nav.value, routes.value, activeNavPath.value))
 const showAside = computed(() => !layout.value || (drawer.value || layout.value !== 'top') &&
-  (menu.value.aside.length > 0 || asideBefore.value.length > 0 || asideAfter.value.length > 0))
+  (menu.value.aside.length > 0 || asideBefore.value.length > 0 || asideAfter.value.length > 0
+    || asideHeader.value.length > 0 || asideFooter.value.length > 0 || brandInAside.value))
 const collapsibleSidebar = computed(() => props.schema.collapsibleSidebar === true)
-const sidebarFolded = ref(!!layout.value && props.schema.sidebarFolded === true)
+const sidebarFolded = ref(false)
+watch(
+  () => !!layout.value && props.schema.sidebarFolded === true,
+  (next) => { sidebarFolded.value = next },
+  { immediate: true },
+)
 const canFold = computed(() => !drawer.value && showAside.value && collapsibleSidebar.value)
 const folded = computed(() => canFold.value && sidebarFolded.value)
+const navPrefixes = computed(() => !!layout.value)
+const closedSubmenus = reactive<Record<string, boolean>>({})
+const flyoutKey = ref('')
+const flyoutItem = ref<AppNavItem | null>(null)
+const flyoutTarget = ref<HTMLElement | null>(null)
+let flyoutLeaveTimer: ReturnType<typeof setTimeout> | undefined
+const asideNavTree = computed(() => {
+  if (drawer.value || !layout.value || layout.value === 'side') return nav.value
+  if (layout.value === 'top') return [] as AppNavItem[]
+  const matched = activeNavPath.value ? appMatchRoute(routes.value, activeNavPath.value) : undefined
+  const trailPath = matched?.route.path || activeNavPath.value
+  const activeKey = trailPath ? appRouteTrail(routes.value, trailPath)?.[0]?.key : undefined
+  return nav.value.find((item) => item.key === activeKey)?.children || []
+})
+const flyoutRows = computed(() =>
+  flyoutItem.value ? appFlat(flyoutItem.value.children, 0, navPrefixes.value) : [],
+)
 const mobileNavOpen = ref(false)
 const drawerOpen = computed(() => drawer.value && mobileNavOpen.value)
 const mobileTriggerRef = ref<HTMLButtonElement | null>(null)
@@ -563,11 +598,13 @@ const appLayoutClass = computed(() =>
 )
 const appAsideClass = computed(() =>
   layout.value
-    ? ['vamis-app__aside', { 'is-open': mobileNavOpen.value }]
+    ? ['vamis-app__aside', { 'is-open': mobileNavOpen.value, 'is-dark': asideDark.value }]
     : collapsibleSidebar.value
     ? ['vamis-app__aside', 'space-y-1', 'border-b', 'p-2', { 'is-open': mobileNavOpen.value }]
     : ['space-y-1', 'border-b', 'p-2', 'lg:border-r', 'lg:border-b-0'],
 )
+const showHeaderFold = computed(() => breadcrumbInHeader.value && canFold.value)
+const showAsideFold = computed(() => !!layout.value && canFold.value && !breadcrumbInHeader.value)
 
 function shellIcon(name: string) {
   return resolveIcon(`fa fa-${name}`, {})
@@ -578,7 +615,7 @@ function toggleSidebarFold() {
   sidebarFolded.value = !sidebarFolded.value
 }
 
-function navItemStyle(item: AppNavItem, depth: number) {
+function navItemStyle(item: AppNavItem, depth: number): Record<string, string | number> | undefined {
   if (layout.value) return { '--app-nav-depth': depth }
   if (folded.value && item.icon) return undefined
   return { paddingInlineStart: `${0.5 + depth}rem` }
@@ -617,15 +654,62 @@ function loopDrawerFocus(event: KeyboardEvent) {
   ;(event.shiftKey ? last : first).focus()
 }
 
+function closeFlyout() {
+  if (flyoutLeaveTimer) {
+    clearTimeout(flyoutLeaveTimer)
+    flyoutLeaveTimer = undefined
+  }
+  flyoutKey.value = ''
+  flyoutItem.value = null
+  flyoutTarget.value = null
+}
+
+function cancelFlyoutClose() {
+  if (!flyoutLeaveTimer) return
+  clearTimeout(flyoutLeaveTimer)
+  flyoutLeaveTimer = undefined
+}
+
+function scheduleCloseFlyout() {
+  cancelFlyoutClose()
+  flyoutLeaveTimer = setTimeout(closeFlyout, 180)
+}
+
+function openFlyout(item: AppNavItem, el: HTMLElement) {
+  if (!folded.value) return
+  cancelFlyoutClose()
+  flyoutKey.value = item.key
+  flyoutItem.value = item
+  flyoutTarget.value = el
+}
+
+function onAsideToggle(item: AppNavItem) {
+  closedSubmenus[item.key] = closedSubmenus[item.key] !== true
+}
+
+function onAsideFlyout(item: AppNavItem, el: HTMLElement) {
+  if (flyoutKey.value === item.key) closeFlyout()
+  else openFlyout(item, el)
+}
+
+function onAsideEnter(item: AppNavItem, el: HTMLElement) {
+  if (!folded.value) return
+  openFlyout(item, el)
+}
+
 function onNavSelect(item: AppNavItem) {
+  closeFlyout()
   const wasMobileOpen = mobileNavOpen.value
   if (wasMobileOpen) closeMobileNav(true)
   select(item)
 }
 
+watch(folded, () => closeFlyout())
+
 watch(
   () => loc.value.raw,
   () => {
+    closeFlyout()
     if (mobileNavOpen.value) closeMobileNav(false)
   },
 )
@@ -865,6 +949,8 @@ const breadcrumb = computed(() =>
   }),
 )
 const showBreadcrumb = computed(() => props.schema.showBreadcrumb !== false && !notFound.value && breadcrumb.value.length > 0)
+const showHeaderBreadcrumb = computed(() => showBreadcrumb.value && breadcrumbInHeader.value)
+const showMainBreadcrumb = computed(() => showBreadcrumb.value && !breadcrumbInHeader.value)
 
 function iconOf(item: AppNavItem) {
   return resolveIcon(item.icon, {})
@@ -980,6 +1066,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  closeFlyout()
   disposed = true
   extNavToken++
   clearReverting()
@@ -1019,7 +1106,7 @@ defineExpose({
     ref="rootEl"
     data-vamis-app
     :data-app-layout="isBarePage ? undefined : layout"
-    :class="layout ? { 'vamis-app--shell': !isBarePage, 'vamis-app--viewport': viewport } : 'w-full min-w-0 overflow-hidden rounded-lg border'"
+    :class="layout ? { 'vamis-app--shell': !isBarePage, 'vamis-app--viewport': viewport, 'is-aside-brand': !isBarePage && brandInAside && !drawer, 'is-breadcrumb-header': !isBarePage && breadcrumbInHeader } : 'w-full min-w-0 overflow-hidden rounded-lg border'"
     :style="layout && !isBarePage ? shellStyle : undefined"
   >
     <template v-if="isBarePage">
@@ -1052,8 +1139,33 @@ defineExpose({
       >
         <VamisIcon name="menu" />
       </button>
-      <img v-if="logoSrc" :src="logoSrc" alt="" class="vamis-app__logo" />
-      <h1 v-if="brand" class="vamis-app__brand">{{ brand }}</h1>
+      <img v-if="logoSrc && !brandInAside" :src="logoSrc" alt="" class="vamis-app__logo" />
+      <h1 v-if="brand && !brandInAside" class="vamis-app__brand">{{ brand }}</h1>
+      <button
+        v-if="showHeaderFold"
+        type="button"
+        class="vamis-app__header-fold"
+        :class="{ 'is-folded': folded }"
+        data-fold-icon="menu"
+        :aria-label="env.translate(folded ? 'App.expandSidebar' : 'App.collapseSidebar')"
+        :aria-expanded="!folded"
+        @click="toggleSidebarFold"
+      >
+        <VamisIcon name="menu" />
+      </button>
+      <ul v-if="showHeaderBreadcrumb" class="vamis-app__breadcrumb" aria-label="breadcrumb">
+        <li v-for="(crumb, i) in breadcrumb" :key="i" class="vamis-app__breadcrumb-item">
+          <button
+            v-if="crumb.path"
+            type="button"
+            class="vamis-app__breadcrumb-link"
+            @click="navigateBreadcrumb(crumb)"
+          >
+            {{ crumb.label }}
+          </button>
+          <span v-else>{{ crumb.label }}</span>
+        </li>
+      </ul>
       <div v-if="menu.top.length" class="vamis-app__top-nav" role="navigation">
         <button
           v-for="{ item, target, active } in menu.top"
@@ -1083,7 +1195,7 @@ defineExpose({
     </div>
     <div :class="appLayoutClass">
       <button
-        v-if="layout && canFold"
+        v-if="showAsideFold"
         type="button"
         class="vamis-app__desktop-fold"
         :aria-label="env.translate(folded ? 'App.expandSidebar' : 'App.collapseSidebar')"
@@ -1124,34 +1236,66 @@ defineExpose({
             <IconMark v-else :icon="shellIcon('times')" img-class="vamis-app__toggle-icon" />
           </button>
         </div>
+        <div v-if="brandInAside" class="vamis-app__aside-brand">
+          <img v-if="logoSrc" :src="logoSrc" alt="" class="vamis-app__logo" />
+          <span v-if="brand" class="vamis-app__brand">{{ brand }}</span>
+        </div>
+        <div v-if="asideHeader.length" class="vamis-app__aside-header">
+          <SchemaRenderer v-for="(node, i) in asideHeader" :key="`aside-header-${i}`" :schema="node" />
+        </div>
         <SchemaRenderer v-for="(node, i) in asideBefore" :key="`before-${i}`" :schema="node" />
-        <template v-for="row in menu.aside" :key="row.item.key">
-          <p
-            v-if="row.group"
-            class="vamis-app__group"
-            :class="layout ? undefined : 'px-2 pt-2 pb-1 font-mono tracking-[0.16em] uppercase'"
-            :style="layout ? { '--app-nav-depth': row.depth } : { paddingInlineStart: `${0.5 + row.depth}rem` }"
-          >
-            {{ row.item.label }}
-          </p>
-          <button
-            v-else
-            type="button"
-            class="vamis-app__nav"
-            :class="[layout ? undefined : 'w-full rounded-md px-2 py-1.5 text-start', { 'is-active': activeNavPath === row.item.path, 'has-icon': collapsibleSidebar && row.item.icon }]"
-            :style="navItemStyle(row.item, row.depth)"
-            :data-app-path="row.item.path"
-            :title="folded ? row.item.label : undefined"
-            :aria-label="layout && folded ? row.item.label : undefined"
-            :aria-current="activeNavPath === row.item.path ? 'page' : undefined"
-            @click="onNavSelect(row.item)"
-          >
-            <IconMark v-if="row.item.icon" :icon="iconOf(row.item)" img-class="vamis-app__nav-icon" />
-            <span class="vamis-app__nav-label">{{ row.item.label }}</span>
-          </button>
-        </template>
+        <AppAsideNav
+          :items="asideNavTree"
+          :depth="0"
+          :prefixes="navPrefixes"
+          :folded="folded"
+          :collapsible="collapsibleSidebar"
+          :layout="!!layout"
+          :active-path="activeNavPath"
+          :closed="closedSubmenus"
+          :flyout-key="flyoutKey"
+          :icon-of="iconOf"
+          :nav-item-style="navItemStyle"
+          @toggle="onAsideToggle"
+          @flyout="onAsideFlyout"
+          @select="onNavSelect"
+          @enter="onAsideEnter"
+          @leave="scheduleCloseFlyout"
+        />
         <SchemaRenderer v-for="(node, i) in asideAfter" :key="`after-${i}`" :schema="node" />
+        <div v-if="asideFooter.length" class="vamis-app__aside-footer">
+          <SchemaRenderer v-for="(node, i) in asideFooter" :key="`aside-footer-${i}`" :schema="node" />
+        </div>
       </div>
+      <VamisOverlay
+        :show="folded && !!flyoutItem"
+        :target="flyoutTarget"
+        placement="right"
+        layer-class="vamis-app__submenu-flyout"
+        @outside="closeFlyout"
+      >
+        <div
+          class="vamis-app__submenu-flyout-list"
+          @mouseenter="cancelFlyoutClose"
+          @mouseleave="scheduleCloseFlyout"
+        >
+          <template v-for="row in flyoutRows" :key="row.item.key">
+            <p v-if="row.group" class="vamis-app__group">{{ row.item.label }}</p>
+            <button
+              v-else
+              type="button"
+              class="vamis-app__nav"
+              :class="{ 'is-active': activeNavPath === row.item.path }"
+              :data-app-path="row.item.path"
+              :aria-current="activeNavPath === row.item.path ? 'page' : undefined"
+              @click="onNavSelect(row.item)"
+            >
+              <IconMark v-if="row.item.icon" :icon="iconOf(row.item)" img-class="vamis-app__nav-icon" />
+              <span class="vamis-app__nav-label">{{ row.item.label }}</span>
+            </button>
+          </template>
+        </div>
+      </VamisOverlay>
       <div v-if="mobileNavOpen" class="vamis-app__backdrop" aria-hidden="true" @click="closeMobileNav(true)" />
       <div class="vamis-app__main" :class="layout ? undefined : 'min-w-0 space-y-3 p-4'" :inert="drawerOpen">
         <div v-if="!layout && collapsibleSidebar" class="vamis-app__mobile-bar">
@@ -1167,7 +1311,7 @@ defineExpose({
             <span>{{ env.translate('App.openMenu') }}</span>
           </button>
         </div>
-        <ul v-if="showBreadcrumb" class="vamis-app__breadcrumb" aria-label="breadcrumb">
+        <ul v-if="showMainBreadcrumb" class="vamis-app__breadcrumb" aria-label="breadcrumb">
           <li v-for="(crumb, i) in breadcrumb" :key="i" class="vamis-app__breadcrumb-item">
             <button
               v-if="crumb.path"
@@ -1196,7 +1340,7 @@ defineExpose({
         <p v-else class="vamis-app__empty">页面不存在</p>
       </div>
     </div>
-    <div v-if="footer.length" :class="layout ? 'vamis-app__footer' : 'border-t px-4 py-3'" :inert="drawerOpen">
+    <div v-if="footer.length" :class="layout ? 'vamis-app__footer' : 'border-t px-4 py-3 text-center'" :inert="drawerOpen">
       <SchemaRenderer v-for="(node, i) in footer" :key="i" :schema="node" />
     </div>
     </template>

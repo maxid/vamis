@@ -6,7 +6,7 @@
 
 ## 1. 已落地的预置模板（纯 JSON 生成）
 
-- `createLoginShellTemplate`：三套统一外观登录骨架（`center` 居中卡片 / `split` 左右分栏 / `background` 全屏背景），内部共享 `name: 'authPanelSlot'` 的认证面板插槽，支持传入 `panel`（任意单面板 Schema）或 `panelOptions`（内置面板参数，二选一）。
+- `createLoginShellTemplate`：三套统一外观登录骨架（`center` 居中卡片 / `split` 左右分栏 / `background` 全屏背景），内部共享 `name: 'authPanelSlot'` 的认证面板插槽，支持传入 `panel`（任意单面板 Schema）或 `panelOptions`（内置面板参数，二选一）。可选 `logo`、`title`、`description`，以及分栏左侧的 `brandTitle` / `brandDescription`。
 - `createCredentialSmsPanelTemplate`：账号密码 + 短信双模式参数化面板。`urls`、`fieldMapping`（提交 `api.data` 目标键名白名单）、`formFieldNames`、`labels`、`agreement`（协议勾选开关与 `required`）、`countDownVar`（发码成功响应秒数写回后启动倒计时）全部来自参数。模式切换存外层 `page` Scope 内存数据，不写 URL query 或 `localStorage`。
 - `createMultiStepPanelTemplate` 与 `createStepTransitionAction`：通用多步骤状态面板骨架与跨表单切步动作（可组合出 2FA 二次验证、首次登录改初始密码、补充确认等步骤）。
 - `createPasswordChangeLogoutSequence`：改密后「登出 → 跳登录」串行序列片段，默认登出失败仍继续跳转（适配旧会话已失效场景）。

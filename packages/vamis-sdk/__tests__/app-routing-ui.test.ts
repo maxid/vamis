@@ -193,6 +193,45 @@ describe('App routing / remote pages / schemaApi', () => {
     expect(fetcher.mock.calls[0][0].url).toContain('/api/pages')
   })
 
+  it('renders isDefaultPage when host history path is unknown', async () => {
+    const hostLoc = { pathname: '/no-such-page', search: '', hash: '' }
+    const { host } = mount(
+      {
+        type: 'app',
+        pages: [
+          { label: 'A', url: '/a', schema: { type: 'page', body: 'AAA' } },
+          { label: '404', isDefaultPage: true, url: '/404', schema: { type: 'page', body: 'Custom 404' } },
+        ],
+      },
+      undefined,
+      {
+        location: hostLoc,
+        watchRouteChange: () => () => {},
+        updateLocation: () => {},
+      },
+    )
+    await vi.waitFor(() => expect(host.textContent).toContain('Custom 404'))
+    expect(host.textContent).not.toContain('AAA')
+  })
+
+  it('renders 页面不存在 when host history path is unknown and no isDefaultPage', async () => {
+    const hostLoc = { pathname: '/no-such-page', search: '', hash: '' }
+    const { host } = mount(
+      {
+        type: 'app',
+        pages: [{ label: 'A', url: '/a', schema: { type: 'page', body: 'AAA' } }],
+      },
+      undefined,
+      {
+        location: hostLoc,
+        watchRouteChange: () => () => {},
+        updateLocation: () => {},
+      },
+    )
+    await vi.waitFor(() => expect(host.textContent).toContain('页面不存在'))
+    expect(host.textContent).not.toContain('AAA')
+  })
+
   it('renders 页面不存在 when no route/default matches an explicit unknown hash and breadcrumb can be disabled', async () => {
     const { host } = mount({
       type: 'app',

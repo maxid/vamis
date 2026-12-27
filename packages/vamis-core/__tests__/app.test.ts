@@ -6,6 +6,7 @@ import {
   appMatchPath,
   appMatchRoute,
   appNav,
+  appNavKind,
   appRouteByPath,
   appRoutes,
   appNotFoundPage,
@@ -45,6 +46,28 @@ const pages = [
   },
 ]
 
+describe('appNavKind', () => {
+  it('keeps unlabeled-icon children as groups and icon parents as expandable submenus', () => {
+    const nav = appNav({
+      pages: [
+        { label: '业务', children: [
+          { label: '订单中心', icon: 'fa fa-list', children: [
+            { label: '订单查询', url: '/orders', schema: { type: 'page', body: 'ORDERS' } },
+          ] },
+          { label: '报表', url: '/reports', schema: { type: 'page', body: 'REPORTS' } },
+        ] },
+        { label: '系统', url: '/system', children: [
+          { label: '设置', url: 'settings', schema: { type: 'page', body: 'SETTINGS' } },
+        ] },
+      ],
+    })
+    expect(appNavKind(nav[0], true)).toBe('group')
+    expect(appNavKind(nav[0].children[0], true)).toBe('submenu')
+    expect(appNavKind(nav[0].children[1], true)).toBe('leaf')
+    expect(appNavKind(nav[1], true)).toBe('group')
+  })
+})
+
 describe('appNav', () => {
   it('joins relative urls and drops visible:false from the menu', () => {
     const nav = appNav({ pages })
@@ -77,6 +100,8 @@ describe('appSlot', () => {
     expect(appSlot({ header: { type: 'tpl', tpl: '顶' } }, 'header')).toEqual([{ type: 'tpl', tpl: '顶' }])
     expect(appSlot({ footer: '页脚' }, 'footer')).toEqual(['页脚'])
     expect(appSlot({}, 'asideBefore')).toEqual([])
+    expect(appSlot({ asideHeader: { type: 'tpl', tpl: '品牌' } }, 'asideHeader')).toEqual([{ type: 'tpl', tpl: '品牌' }])
+    expect(appSlot({ asideFooter: '用户' }, 'asideFooter')).toEqual(['用户'])
   })
 })
 

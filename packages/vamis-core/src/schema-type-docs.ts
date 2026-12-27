@@ -37,7 +37,7 @@ export const SCHEMA_TYPE_DOCS: Record<string, SchemaDoc> = {
     'App 多页应用',
     '功能',
     '多页面容器。pages 分组、相对 url 拼父级、isDefaultPage 当 404。',
-    '常用：pages、brandName、logo、header、asideBefore、asideAfter、footer。',
+    '常用：pages、brandName、logo、header、asideHeader、asideBefore、asideAfter、asideFooter、brandPlacement、breadcrumbPlacement、asideDark、footer。',
   ),
   'button-group': doc(
     'ButtonGroup 按钮组',

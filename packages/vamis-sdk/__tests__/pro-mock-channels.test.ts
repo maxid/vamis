@@ -319,6 +319,36 @@ describe('§9.4.4 文档站配套双通道 Mock（/api/pro-mock/ 前缀）', () 
     expect(loginOk.status).toBe(0)
     expect(loginOk.data.role).toBe('admin')
     expect(loginOk.data.token).toBeTruthy()
+    expect(loginOk.data.firstLogin).toBe(true)
+
+    const firstPasswordOk = JSON.parse((await viaInstallFetch('/api/pro-mock/auth/first-password', {
+      method: 'POST',
+      body: JSON.stringify({ account: 'admin', newPassword: 'demo-new-pwd', confirmPassword: 'demo-new-pwd' }),
+    })).reply.bodyText)
+    expect(firstPasswordOk.status).toBe(0)
+    expect(firstPasswordOk.data.ok).toBe(true)
+
+    const loginAfter = JSON.parse((await viaInstallFetch('/api/pro-mock/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: 'admin', password: 'demo-admin-pwd' }),
+    })).reply.bodyText)
+    expect(loginAfter.data.firstLogin).toBe(false)
+
+    const firstPasswordAgain = JSON.parse((await viaInstallFetch('/api/pro-mock/auth/first-password', {
+      method: 'POST',
+      body: JSON.stringify({ account: 'admin', newPassword: 'x', confirmPassword: 'x' }),
+    })).reply.bodyText)
+    expect(firstPasswordAgain.status).toBe(4007)
+
+    const loginClientDone = JSON.parse((await viaInstallFetch('/api/pro-mock/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: 'viewer',
+        password: 'demo-viewer-pwd',
+        firstLoginCompletedViewer: true,
+      }),
+    })).reply.bodyText)
+    expect(loginClientDone.data.firstLogin).toBe(false)
 
     const loginBad = JSON.parse((await viaInstallFetch('/api/pro-mock/auth/login', {
       method: 'POST',
