@@ -1,11 +1,16 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import {
+  hasDisplay,
+  optionalDisplay,
+  putDisplay,
+  type ProDisplayText,
+} from '../locale'
+import {
   IDENT_RE,
   assertSafeUrl,
   clonePanelSchema,
   fail,
   isPlainObject,
-  nonEmptyText,
   optionalString,
   requireObject,
 } from './shared'
@@ -36,7 +41,7 @@ export interface CredentialSmsAgreementOptions {
   /** 展示时是否必须勾选（默认 true，同时要求值为 true）。 */
   required?: boolean
   /** 勾选框旁文案；缺省回退 labels.agreement。 */
-  label?: string
+  label?: ProDisplayText
   /** 若声明，则把勾选值映射到该请求体字段名；未声明只参与本地校验不进请求体。 */
   targetField?: string
 }
@@ -48,16 +53,16 @@ export interface CredentialSmsUrls {
 }
 
 export interface CredentialSmsLabels {
-  modePassword: string
-  modeSms: string
-  username: string
-  password: string
-  phone: string
-  smsCode: string
-  sendCode: string
-  submitPassword: string
-  submitSms: string
-  agreement: string
+  modePassword: ProDisplayText
+  modeSms: ProDisplayText
+  username: ProDisplayText
+  password: ProDisplayText
+  phone: ProDisplayText
+  smsCode: ProDisplayText
+  sendCode: ProDisplayText
+  submitPassword: ProDisplayText
+  submitSms: ProDisplayText
+  agreement: ProDisplayText
 }
 
 export interface CredentialSmsPanelOptions {
@@ -84,28 +89,28 @@ export interface LoginShellOptions {
   panel?: SchemaObject
   /** 模板内置账号密码+短信双面板组合参数（与 panel 二选一）。 */
   panelOptions?: CredentialSmsPanelOptions
-  title?: string
-  description?: string
-  brandTitle?: string
-  brandDescription?: string
+  title?: ProDisplayText
+  description?: ProDisplayText
+  brandTitle?: ProDisplayText
+  brandDescription?: ProDisplayText
   className?: string
 }
 
 const DOT_PATH_RE = /^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)*$/
 const BODY_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_.-]*$/
 
-const DEFAULT_PANEL_LABELS: CredentialSmsLabels = {
-  modePassword: '账号密码',
-  modeSms: '短信验证',
-  username: '账号',
-  password: '密码',
-  phone: '手机号',
-  smsCode: '验证码',
-  sendCode: '获取验证码',
-  submitPassword: '登录',
-  submitSms: '登录',
-  agreement: '我已阅读并同意协议',
-}
+const PANEL_LABEL_KEYS = {
+  modePassword: 'login.modePassword',
+  modeSms: 'login.modeSms',
+  username: 'login.username',
+  password: 'login.password',
+  phone: 'login.phone',
+  smsCode: 'login.smsCode',
+  sendCode: 'login.sendCode',
+  submitPassword: 'login.submit',
+  submitSms: 'login.submit',
+  agreement: 'login.agreement',
+} as const
 
 function matchMethod(value: unknown, allowed: readonly string[], fallback: string, path: string): string {
   if (value === undefined) return fallback
@@ -113,14 +118,18 @@ function matchMethod(value: unknown, allowed: readonly string[], fallback: strin
   return value
 }
 
-function credentialLabels(raw: unknown): CredentialSmsLabels {
+function credentialOverrides(raw: unknown): Partial<Record<keyof CredentialSmsLabels, ProDisplayText>> {
   const overrides = raw === undefined ? {} : requireObject(raw, 'labels')
-  const labels = { ...DEFAULT_PANEL_LABELS }
-  for (const key of Object.keys(labels) as Array<keyof CredentialSmsLabels>) {
-    const v = optionalString(overrides[key], `labels.${key}`)
-    if (v !== undefined) labels[key] = v
+  const labels: Partial<Record<keyof CredentialSmsLabels, ProDisplayText>> = {}
+  for (const key of Object.keys(PANEL_LABEL_KEYS) as Array<keyof CredentialSmsLabels>) {
+    const value = optionalDisplay(overrides[key], `labels.${key}`)
+    if (value !== undefined) labels[key] = value
   }
   return labels
+}
+
+function labeled(base: SchemaObject, field: string, raw: unknown, fallbackKey: string): SchemaObject {
+  return putDisplay(base, field, raw, fallbackKey)
 }
 
 type CredentialFormOptions = Pick<CredentialSmsPanelOptions,
@@ -141,7 +150,7 @@ type CredentialRequest =
 
 /** 独立登录页和兼容双面板共用；调用方只传当前方式已经校验的接口。 */
 export function createCredentialForm(options: CredentialFormOptions, request: CredentialRequest): SchemaObject {
-  const labels = credentialLabels(options.labels)
+  const labels = credentialOverrides(options.labels)
   const fmRaw = options.fieldMapping === undefined ? {} : requireObject(options.fieldMapping, 'fieldMapping')
   const fnRaw = options.formFieldNames === undefined ? {} : requireObject(options.formFieldNames, 'formFieldNames')
 
@@ -168,38 +177,36 @@ export function createCredentialForm(options: CredentialFormOptions, request: Cr
   const showAgreement = ag?.show === true
   if (ag && ag.required !== undefined && typeof ag.required !== 'boolean') fail('agreement.required')
   const agreementRequired = ag?.required !== false
-  const agreementLabel =
-    optionalString(ag?.label, 'agreement.label') ?? labels.agreement
+  const agreementLabel = ag?.label !== undefined
+    ? optionalDisplay(ag.label, 'agreement.label')
+    : labels.agreement
   const agreementTarget = showAgreement
     ? ag?.targetField === undefined
       ? undefined
       : targetKey(ag.targetField, '', 'agreement.targetField')
     : undefined
 
-  const agreementItem = (): SchemaObject => ({
+  const agreementItem = (): SchemaObject => labeled({
     type: 'checkbox',
     name: fnAgree,
     label: false,
-    option: agreementLabel,
     required: agreementRequired,
     ...(agreementRequired ? { validations: { equals: true } } : {}),
-  })
+  }, 'option', agreementLabel, PANEL_LABEL_KEYS.agreement)
   const principalValue = '${' + principalName + '}'
-  const secretInput: SchemaObject = {
+  const secretInput: SchemaObject = labeled({
     type: request.mode === 'password' ? 'input-password' : 'input-text',
     name: secretName,
-    label: labels[secret],
     required: true,
-  }
+  }, 'label', labels[secret], PANEL_LABEL_KEYS[secret])
   const body: SchemaObject[] = [
-    { type: 'input-text', name: principalName, label: labels[principal], required: true },
+    labeled({ type: 'input-text', name: principalName, required: true }, 'label', labels[principal], PANEL_LABEL_KEYS[principal]),
   ]
   if (request.mode === 'sms') {
     if (typeof request.countDownVar !== 'string' || !DOT_PATH_RE.test(request.countDownVar)) fail('countDownVar')
-    const sendButton: SchemaObject = {
+    const sendButton: SchemaObject = labeled({
       type: 'button',
       actionType: 'ajax',
-      label: labels.sendCode,
       ...(request.requirePhone ? { disabledOn: `!${principalName}` } : {}),
       api: {
         method: matchMethod(options.sendCodeMethod, ['post', 'get'], 'post', 'sendCodeMethod'),
@@ -209,19 +216,18 @@ export function createCredentialForm(options: CredentialFormOptions, request: Cr
       },
       countDown: '${' + request.countDownVar + '}',
       ...(request.countDownTpl !== undefined ? { countDownTpl: request.countDownTpl } : {}),
-    }
+    }, 'label', labels.sendCode, PANEL_LABEL_KEYS.sendCode)
     body.push({ type: 'container', bodyClassName: 'flex items-center gap-2', body: [secretInput, sendButton] })
   } else {
     body.push(secretInput)
   }
   if (showAgreement) body.push(agreementItem())
-  body.push({
+  body.push(labeled({
     type: 'submit',
-    label: request.mode === 'password' ? labels.submitPassword : labels.submitSms,
     level: 'primary',
     primary: true,
     block: true,
-  })
+  }, 'label', request.mode === 'password' ? labels.submitPassword : labels.submitSms, PANEL_LABEL_KEYS.submitPassword))
   const methodKey = request.mode === 'password' ? 'passwordMethod' : 'smsMethod'
   return {
     type: 'form',
@@ -252,7 +258,7 @@ export function createCredentialSmsPanelTemplate(options: CredentialSmsPanelOpti
     sendCode: assertSafeUrl(raw.urls.sendCode, 'urls.sendCode'),
   }
 
-  const labels = credentialLabels(raw.labels)
+  const labels = credentialOverrides(raw.labels)
 
   const modeField = raw.modeStateField === undefined ? 'authMode' : raw.modeStateField
   if (typeof modeField !== 'string' || !IDENT_RE.test(modeField)) fail('modeStateField')
@@ -280,20 +286,18 @@ export function createCredentialSmsPanelTemplate(options: CredentialSmsPanelOpti
         className: 'vamis-auth-panel__switcher',
         bodyClassName: 'mb-4 flex items-center gap-2',
         body: [
-          {
+          labeled({
             type: 'button',
-            label: labels.modePassword,
             actionType: 'setValue',
             args: { value: { [modeField]: 'password' } },
             className: 'flex-1',
-          },
-          {
+          }, 'label', labels.modePassword, PANEL_LABEL_KEYS.modePassword),
+          labeled({
             type: 'button',
-            label: labels.modeSms,
             actionType: 'setValue',
             args: { value: { [modeField]: 'sms' } },
             className: 'flex-1',
-          },
+          }, 'label', labels.modeSms, PANEL_LABEL_KEYS.modeSms),
         ],
       },
       {
@@ -310,11 +314,11 @@ export function createCredentialSmsPanelTemplate(options: CredentialSmsPanelOpti
   }
 }
 
-function textBlock(text: string, bodyClassName: string): SchemaObject {
+function textBlock(text: unknown, bodyClassName: string): SchemaObject {
   return {
     type: 'container',
     bodyClassName,
-    body: [{ type: 'tpl', tpl: text }],
+    body: [putDisplay({ type: 'tpl' }, 'tpl', text)],
   }
 }
 
@@ -330,11 +334,11 @@ function panelCard(slot: SchemaObject, options: LoginShellOptions): SchemaObject
       bodyClassName: 'mb-3 flex items-center gap-3',
       body: [
         { type: 'image', src, width: 36, height: 36, thumbMode: 'contain', alt: '' },
-        ...(nonEmptyText(title) ? [textBlock(title, 'text-lg font-semibold')] : []),
+        ...(hasDisplay(title) ? [textBlock(title, 'text-lg font-semibold')] : []),
       ],
     })
-  } else if (nonEmptyText(title)) header.push(textBlock(title, 'mb-2 text-base font-semibold'))
-  if (nonEmptyText(description)) header.push(textBlock(description, 'mb-4 text-sm text-muted-foreground'))
+  } else if (hasDisplay(title)) header.push(textBlock(title, 'mb-2 text-base font-semibold'))
+  if (hasDisplay(description)) header.push(textBlock(description, 'mb-4 text-sm text-muted-foreground'))
   const extraClass = options.variant === 'background' ? 'shadow-lg' : ''
   return {
     type: 'container',
@@ -358,10 +362,10 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
     ? clonePanelSchema(raw.panel, 'panel')
     : createCredentialSmsPanelTemplate(raw.panelOptions as CredentialSmsPanelOptions)
 
-  const title = optionalString(raw.title, 'title')
-  const description = optionalString(raw.description, 'description')
-  const brandTitle = optionalString(raw.brandTitle, 'brandTitle')
-  const brandDescription = optionalString(raw.brandDescription, 'brandDescription')
+  const title = optionalDisplay(raw.title, 'title')
+  const description = optionalDisplay(raw.description, 'description')
+  const brandTitle = optionalDisplay(raw.brandTitle, 'brandTitle')
+  const brandDescription = optionalDisplay(raw.brandDescription, 'brandDescription')
   const extraClassName = optionalString(raw.className, 'className') ?? ''
   const logo = optionalString(raw.logo, 'logo')
 
@@ -383,14 +387,14 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
   } else if (variant === 'split') {
     bodyClassName = 'vamis-login-shell__body bg-background text-foreground grid w-full grid-cols-1 lg:grid-cols-2'
     const heroBody: SchemaObject[] = []
-    const leftTitle = nonEmptyText(brandTitle) ? brandTitle : title
-    const leftDesc = nonEmptyText(brandDescription) ? brandDescription : description
+    const leftTitle = hasDisplay(brandTitle) ? brandTitle : title
+    const leftDesc = hasDisplay(brandDescription) ? brandDescription : description
     if (logo !== undefined) {
       const src = /^data:image\/svg\+xml;charset=utf-8,[\w%!.~*'()-]+$/i.test(logo) ? logo : assertSafeUrl(logo, 'logo')
       heroBody.push({ type: 'image', src, width: 48, height: 48, thumbMode: 'contain', alt: '' })
     }
-    if (nonEmptyText(leftTitle)) heroBody.push(textBlock(leftTitle, 'mb-4 text-lg font-semibold text-foreground'))
-    if (nonEmptyText(leftDesc)) heroBody.push(textBlock(leftDesc, 'text-sm text-muted-foreground'))
+    if (hasDisplay(leftTitle)) heroBody.push(textBlock(leftTitle, 'mb-4 text-lg font-semibold text-foreground'))
+    if (hasDisplay(leftDesc)) heroBody.push(textBlock(leftDesc, 'text-sm text-muted-foreground'))
     children = [
       {
         type: 'container',

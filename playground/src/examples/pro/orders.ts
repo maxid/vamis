@@ -1,4 +1,4 @@
-import { createAdminApp } from '@maxid-open/vamis-pro'
+import { createAdminApp, putDisplay } from '@maxid-open/vamis-pro'
 import { compileResourcePage, type ResourcePattern } from '@maxid-open/vamis-pro'
 
 const orders: ResourcePattern = {
@@ -9,29 +9,31 @@ const orders: ResourcePattern = {
   detail: { presentation: 'drawer', source: 'currentRow' },
 }
 
-const messages = {
-  'zh-CN': {
-    brand: '订单中心', title: '订单管理',
-    fields: { orderNo: '订单号', amount: '金额', status: '状态' },
-    labels: { operation: '操作', detail: '详情', close: '关闭', search: '查询' },
-  },
-  'en-US': {
-    brand: 'Order Center', title: 'Orders',
-    fields: { orderNo: 'Order number', amount: 'Amount', status: 'Status' },
-    labels: { operation: 'Actions', detail: 'Details', close: 'Close', search: 'Search' },
-  },
-}
-
 export interface OrderAppOptions {
   listUrl: string
-  locale?: keyof typeof messages
+  /** 兼容旧调用；生成结果写入词包 key，不随 locale 重生成。 */
+  locale?: 'zh-CN' | 'en-US'
 }
 
-export function createOrderApp({ listUrl, locale = 'zh-CN' }: OrderAppOptions) {
-  const { brand, title, fields, labels } = messages[locale]
+export function createOrderApp({ listUrl }: OrderAppOptions) {
   const schema = compileResourcePage(orders, {
-    resource: 'Order', title, fields, labels,
+    resource: 'Order',
+    title: 'Order.title',
+    fields: {
+      orderNo: 'Order.fields.orderNo',
+      amount: 'Order.fields.amount',
+      status: 'Order.fields.status',
+    },
+    labels: {
+      operation: 'Order.labels.operation',
+      detail: 'Order.labels.detail',
+      close: 'Order.labels.close',
+      search: 'Order.labels.search',
+    },
     operations: { list: { method: 'get', url: listUrl } },
   })
-  return createAdminApp(brand, [{ label: title, url: '/orders', schema }])
+  const app = createAdminApp('Order.brand', [{ label: 'Order.pages.orders', url: '/orders', schema }])
+  putDisplay(app, 'brandName', 'Order.brand')
+  putDisplay(app.pages[0] as { [key: string]: unknown }, 'label', 'Order.pages.orders')
+  return app
 }

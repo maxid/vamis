@@ -28,7 +28,7 @@ const schema = createAdminApp({
 // 路径按消费方文件位置相对调整（示意：从 packages/vamis-pro 下脚本指向仓库 playground 示例）
 import { createOrderApp } from '../../playground/src/examples/pro/orders'
 
-const schema = createOrderApp({ listUrl: '/api/orders', locale: 'zh-CN' })
+const schema = createOrderApp({ listUrl: '/api/orders' })
 const json = JSON.stringify(schema, null, 2)
 ```
 
@@ -44,7 +44,7 @@ const json = JSON.stringify(schema, null, 2)
 }
 ```
 
-`createOrderApp` 模板只读，详情使用当前行。`locale` 支持 `zh-CN` / `en-US`，只选择生成时的业务文案；请同步配置运行时语言。已有导航的宿主可以直接使用 `schema.pages[0].schema`（或调用 `compileResourcePage` 生成单页）。
+`createOrderApp` 模板只读，详情使用当前行。生成结果默认把词包 key 写进展示字段；宿主加载 `proLocalePack`（以及业务自己的词包）并 `registerLocalePack` 后，运行时按当前 `locale` 做 key 匹配。宿主也可以直接写字面量，未命中词包的字符串保持原样。`locale` 入参仍可传入，但不改变生成结果。已有导航的宿主可以直接使用 `schema.pages[0].schema`（或调用 `compileResourcePage` 生成单页）。
 
 **导航与地址栏边界（Pro-01a）**：生成的 CRUD 显式带 `syncLocation: false`。把 `createOrderApp` 的 `app.pages` 交给 `App` 渲染时，`App` 作为导航所有者接管 `#/path?query` 内的查询分域与白名单同步：外层 `?lang=en` 保留且不进入列表请求，页内 CRUD 和 Tabs 不会改写外层 URL。嵌入已有 vue-router 工程的优先方式是只消费单页 Schema；若确需在宿主路由下嵌 `app` 壳，宿主必须通过 `env` 提供 `location`、`watchRouteChange` 和 `updateLocation`（仅 `env.parseLocation: false` 不能阻止非宿主模式的 `App` 读写全局 hash）。审核写操作见下方 `Order.approve` 说明；局部 `definitions` 静态检查、通用创建/编辑表单与多页签保活仍未开放。
 

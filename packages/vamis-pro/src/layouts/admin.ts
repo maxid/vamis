@@ -1,30 +1,37 @@
 import type { SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
 import { createExceptionPageTemplate } from '../presets/profile-status'
+import { isDisplayText, putDisplay, type ProDisplayText } from '../locale'
 import { assertSafeUrl, clonePlainJson, fail, nonEmptyText, requireObject } from '../presets/shared'
 import { compileLoginPage, type LoginPageConfig } from './login'
 import { compilePageLayout, type PageLayoutConfig } from './page'
 
 export interface AdminPage {
-  label: string
+  label: ProDisplayText
   url: string
   schema: SchemaObject
 }
 
+function writeLabel(node: SchemaObject, raw: unknown, path: string): SchemaObject {
+  if (!isDisplayText(raw)) fail(path)
+  return putDisplay(node, 'label', raw)
+}
+
 /** 复用 App 的路由语义：首个可见页是首页，isDefaultPage 是 404。 */
-function legacyApp(brandName: string, pages: readonly AdminPage[]) {
+function legacyApp(brandName: ProDisplayText, pages: readonly AdminPage[]) {
   if (!pages.length) throw new ProCompileError('EMPTY_APP', 'pages')
   const routes = new Set<string>()
   const entries = pages.map(({ label, url, schema }, index) => {
-    const path = `pages[${index}].url`
+    const path = `pages[${index}]`
     if (typeof url !== 'string' || !/^(?:\/[\w-]+)+$/.test(url)) {
-      throw new ProCompileError('INVALID_ROUTE', path)
+      throw new ProCompileError('INVALID_ROUTE', `${path}.url`)
     }
-    if (routes.has(url)) throw new ProCompileError('DUPLICATE_ROUTE', path)
+    if (routes.has(url)) throw new ProCompileError('DUPLICATE_ROUTE', `${path}.url`)
     routes.add(url)
-    return { label, url, schema }
+    return writeLabel({ url, schema }, label, `${path}.label`)
   })
-  return { type: 'app', brandName, pages: entries } satisfies SchemaObject
+  const app: SchemaObject = { type: 'app', pages: entries }
+  return putDisplay(app, 'brandName', brandName) satisfies SchemaObject
 }
 
 export interface AdminAppearance {
@@ -43,8 +50,8 @@ export interface AdminStyleConfig {
   appearance?: AdminAppearance
 }
 
-type AdminPageSchema = (SchemaObject & { type: string }) | PageLayoutConfig | LoginPageConfig
-export type AdminRoute = { label: string; icon?: string; visible?: boolean } & (
+type AdminPageSchema = SchemaObject | PageLayoutConfig | LoginPageConfig
+export type AdminRoute = { label: ProDisplayText; icon?: string; visible?: boolean } & (
   | { children: readonly AdminRoute[] }
   | ({ url: string; bare?: boolean; isDefaultPage?: boolean } & (
     | { schema: AdminPageSchema; schemaApi?: never }
@@ -53,7 +60,7 @@ export type AdminRoute = { label: string; icon?: string; visible?: boolean } & (
 )
 
 export interface AdminAppConfig extends AdminStyleConfig {
-  brandName: string
+  brandName: ProDisplayText
   mode?: 'admin' | 'embed'
   logo?: string
   collapsibleSidebar?: boolean
@@ -109,12 +116,14 @@ function compileRoutes(pages: readonly AdminRoute[]) {
     return items.map((item: AdminRoute, index) => {
       const path = `${prefix}[${index}]`
       requireObject(item, path)
-      if (!nonEmptyText(item.label)) fail(`${path}.label`)
+      if (!isDisplayText(item.label)) fail(`${path}.label`)
+      try { putDisplay({}, 'label', item.label) } catch { fail(`${path}.label`) }
       if (item.icon !== undefined && typeof item.icon !== 'string') fail(`${path}.icon`)
       if (item.visible !== undefined && typeof item.visible !== 'boolean') fail(`${path}.visible`)
       if ('children' in item) {
         if ('url' in item || 'schema' in item || 'schemaApi' in item) fail(`${path}.children`)
-        return { ...item, children: visit(item.children, `${path}.children`) }
+        const { label, children, ...rest } = item
+        return writeLabel({ ...rest, children: visit(children, `${path}.children`) }, label, `${path}.label`)
       }
       const { url } = item
       if (typeof url !== 'string' || !/^(?:\/(?:[\w-]+|:[a-zA-Z]\w*))+$/u.test(url)) {
@@ -133,9 +142,11 @@ function compileRoutes(pages: readonly AdminRoute[]) {
       if (('schemaApi' in item) === ('schema' in item)) fail(`${path}.schema`)
       if (item.schemaApi !== undefined) {
         assertSafeUrl(item.schemaApi, `${path}.schemaApi`)
-        return { ...item }
+        const { label, ...rest } = item
+        return writeLabel({ ...rest }, label, `${path}.label`)
       }
-      return { ...item, ...compileInline(item.schema, `${path}.schema`) }
+      const { label, schema, ...rest } = item
+      return writeLabel({ ...rest, ...compileInline(schema, `${path}.schema`) }, label, `${path}.label`)
     })
   }
   const result = visit(pages, 'pages')
@@ -149,13 +160,14 @@ function compileRoutes(pages: readonly AdminRoute[]) {
 }
 
 /** 仅在生成期调用。原生 Schema 的 mode/layout 归各自渲染器解释。 */
-export function createAdminApp(brandName: string, pages: readonly AdminPage[]): ReturnType<typeof legacyApp>
+export function createAdminApp(brandName: ProDisplayText, pages: readonly AdminPage[]): ReturnType<typeof legacyApp>
 export function createAdminApp(config: AdminAppConfig & { mode?: 'admin' }): SchemaObject & { pages: SchemaObject[] }
 export function createAdminApp(config: AdminAppConfig): SchemaObject
-export function createAdminApp(input: string | AdminAppConfig, pages?: readonly AdminPage[]): SchemaObject {
+export function createAdminApp(input: ProDisplayText | AdminAppConfig, pages?: readonly AdminPage[]): SchemaObject {
   if (typeof input === 'string') return legacyApp(input, pages ?? [])
   requireObject(input, 'config')
-  if (!nonEmptyText(input.brandName)) fail('brandName')
+  if (!isDisplayText(input.brandName)) fail('brandName')
+  try { putDisplay({}, 'brandName', input.brandName) } catch { fail('brandName') }
   if (input.mode !== undefined && input.mode !== 'admin' && input.mode !== 'embed') fail('mode')
   if (input.logo !== undefined && !nonEmptyText(input.logo)) fail('logo')
   for (const key of ['sidebarFolded', 'collapsibleSidebar', 'showBreadcrumb'] as const) {
@@ -166,8 +178,9 @@ export function createAdminApp(input: string | AdminAppConfig, pages?: readonly 
   if (mode === 'embed' && (!Array.isArray(entries) || entries.length !== 1 || !entries[0] || !('schema' in entries[0]))) fail('pages')
   const routes = compileRoutes(clonePlainJson(entries, 'pages'))
   if (mode === 'embed') return routes[0].schema
-  return {
+  const app: SchemaObject = {
     layout: 'side', collapsibleSidebar: true, showBreadcrumb: true,
     ...clonePlainJson(shell, 'config'), type: 'app', viewport: true, pages: routes,
   }
+  return putDisplay(app, 'brandName', input.brandName)
 }

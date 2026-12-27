@@ -1,34 +1,31 @@
 {
   "type": "app",
-  "brandName": "Vamis 订单中心",
   "showBreadcrumb": true,
   "pages": [
     {
-      "label": "工作台",
       "url": "/dashboard",
       "schema": {
         "type": "page",
-        "title": "工作台",
         "body": [
           {
             "type": "panel",
-            "title": "工作台",
             "body": [
               {
                 "type": "tpl",
-                "tpl": "欢迎使用 Vamis 订单中心演示工作台。本环境使用隔离模拟数据，左侧菜单进入「订单查询」查看两页以上订单并打开详情。"
+                "tpl": "OrderCenter.dashboard.welcome"
               }
-            ]
+            ],
+            "title": "OrderCenter.dashboard.title"
           }
-        ]
-      }
+        ],
+        "title": "OrderCenter.dashboard.title"
+      },
+      "label": "OrderCenter.pages.dashboard"
     },
     {
-      "label": "订单查询",
       "url": "/orders",
       "schema": {
         "type": "page",
-        "title": "订单查询",
         "body": {
           "type": "crud",
           "name": "OrderCrudList",
@@ -42,57 +39,55 @@
               {
                 "type": "input-text",
                 "name": "orderNo",
-                "label": "订单号"
+                "label": "OrderCenter.fields.orderNo"
               },
               {
                 "type": "select",
                 "name": "status",
-                "label": "状态",
                 "options": [
                   {
-                    "label": "待审核",
-                    "value": "pending"
+                    "value": "pending",
+                    "label": "OrderCenter.enum.status.pending"
                   },
                   {
-                    "label": "已通过",
-                    "value": "approved"
+                    "value": "approved",
+                    "label": "OrderCenter.enum.status.approved"
                   }
                 ],
-                "showInvalidMatch": true
+                "showInvalidMatch": true,
+                "label": "OrderCenter.fields.status"
               }
             ],
             "actions": [
               {
                 "type": "submit",
-                "label": "查询"
+                "label": "OrderCenter.labels.search"
               }
             ]
           },
           "columns": [
             {
               "name": "orderNo",
-              "label": "订单号"
+              "label": "OrderCenter.fields.orderNo"
             },
             {
               "name": "amount",
-              "label": "金额"
+              "label": "OrderCenter.fields.amount"
             },
             {
               "name": "status",
-              "label": "状态"
+              "label": "OrderCenter.fields.status"
             },
             {
               "name": "customer",
-              "label": "客户"
+              "label": "OrderCenter.fields.customer"
             },
             {
               "type": "operation",
-              "label": "操作",
               "buttons": [
                 {
                   "type": "button",
                   "actionType": "dialog",
-                  "label": "审核",
                   "level": "primary",
                   "size": "sm",
                   "visibleOn": "status === 'pending' && canApproveOrder",
@@ -101,7 +96,6 @@
                     "version": "${version}"
                   },
                   "dialog": {
-                    "title": "订单审核",
                     "body": {
                       "type": "form",
                       "mode": "normal",
@@ -132,13 +126,13 @@
                       "body": [
                         {
                           "type": "tpl",
-                          "tpl": "前端按钮仅按权限与状态投影展示，后端会重新校验 order.approve 权限与订单状态。"
+                          "tpl": "OrderCenter.approve.notice"
                         },
                         {
                           "type": "input-text",
                           "name": "reason",
-                          "label": "审核原因",
-                          "required": false
+                          "required": false,
+                          "label": "OrderCenter.approve.reason"
                         }
                       ]
                     },
@@ -146,76 +140,79 @@
                       {
                         "type": "button",
                         "actionType": "cancel",
-                        "label": "取消"
+                        "label": "OrderCenter.approve.cancel"
                       },
                       {
                         "type": "button",
                         "actionType": "confirm",
-                        "label": "确认审核",
                         "primary": true,
-                        "level": "primary"
+                        "level": "primary",
+                        "label": "OrderCenter.approve.confirm"
                       }
-                    ]
-                  }
+                    ],
+                    "title": "OrderCenter.approve.title"
+                  },
+                  "label": "OrderCenter.labels.approve"
                 },
                 {
                   "type": "button",
-                  "label": "详情",
                   "actionType": "drawer",
                   "drawer": {
-                    "title": "详情",
                     "body": {
                       "type": "property",
                       "items": [
                         {
-                          "label": "订单号",
-                          "content": "${orderNo}"
+                          "content": "${orderNo}",
+                          "label": "OrderCenter.fields.orderNo"
                         },
                         {
-                          "label": "金额",
-                          "content": "${amount}"
+                          "content": "${amount}",
+                          "label": "OrderCenter.fields.amount"
                         },
                         {
-                          "label": "状态",
-                          "content": "${status}"
+                          "content": "${status}",
+                          "label": "OrderCenter.fields.status"
                         },
                         {
-                          "label": "客户",
-                          "content": "${customer}"
+                          "content": "${customer}",
+                          "label": "OrderCenter.fields.customer"
                         }
                       ]
                     },
                     "actions": [
                       {
                         "type": "button",
-                        "label": "关闭",
-                        "actionType": "close"
+                        "actionType": "close",
+                        "label": "OrderCenter.labels.close"
                       }
-                    ]
-                  }
+                    ],
+                    "title": "OrderCenter.labels.detail"
+                  },
+                  "label": "OrderCenter.labels.detail"
                 }
-              ]
+              ],
+              "label": "OrderCenter.labels.operation"
             }
           ],
           "perPage": 2,
           "alwaysShowPagination": true
-        }
-      }
+        },
+        "title": "OrderCenter.orders.title"
+      },
+      "label": "OrderCenter.pages.orders"
     },
     {
-      "label": "管理报表",
       "url": "/admin-report",
       "visible": true,
       "schema": {
         "type": "page",
-        "title": "管理报表",
         "body": [
           {
             "type": "alert",
             "level": "warning",
-            "body": "403 无权访问管理报表",
             "visibleOn": "!canViewAdminReport",
-            "className": "vamis-order-center-forbidden"
+            "className": "vamis-order-center-forbidden",
+            "body": "OrderCenter.report.forbidden"
           },
           {
             "type": "crud",
@@ -227,16 +224,18 @@
             "columns": [
               {
                 "name": "metric",
-                "label": "机密指标"
+                "label": "OrderCenter.report.metric"
               },
               {
                 "name": "value",
-                "label": "数值"
+                "label": "OrderCenter.report.value"
               }
             ]
           }
-        ]
-      }
+        ],
+        "title": "OrderCenter.report.title"
+      },
+      "label": "OrderCenter.pages.adminReport"
     },
     {
       "label": "404",
@@ -249,10 +248,11 @@
           {
             "type": "alert",
             "level": "info",
-            "body": "404 页面不存在"
+            "body": "OrderCenter.notFound"
           }
         ]
       }
     }
-  ]
+  ],
+  "brandName": "OrderCenter.brand"
 }

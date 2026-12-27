@@ -5,6 +5,7 @@ import { vAutoHideScroll } from './directives/autoHideScroll'
 import { router } from './router'
 import { installMockFetch } from './mock/install'
 import { installDemoElements } from './docs/demo-elements'
+import './register-pro-locales'
 import './style.css'
 
 if (import.meta.env.PROD) installMockFetch()

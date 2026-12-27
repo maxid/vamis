@@ -9,7 +9,8 @@ import {
   type ProfilePageOptions,
   type ResultPageOptions,
 } from '../presets/profile-status'
-import { clonePlainJson, fail, isPlainObject, optionalString, requireObject } from '../presets/shared'
+import { isDisplayText, optionalDisplay, putDisplay, type ProDisplayText } from '../locale'
+import { clonePlainJson, fail, isPlainObject, requireObject } from '../presets/shared'
 
 type Slot = SchemaNode | readonly SchemaNode[]
 type Section = { title?: string; body: Slot; [key: string]: unknown }
@@ -19,14 +20,14 @@ type FormSlots =
   | { body: Slot; groups?: never }
 
 interface PageFrame {
-  title?: string
-  description?: string
+  title?: ProDisplayText
+  description?: ProDisplayText
   data?: Readonly<Record<string, unknown>>
   toolbar?: Slot
 }
 
 interface DetailSlots {
-  items: readonly { label: string; content: Slot; span?: number }[]
+  items: readonly { label: ProDisplayText; content: Slot; span?: number }[]
   related?: Slot
   back?: SchemaObject
 }
@@ -98,16 +99,15 @@ function pair(left: Slot, right: Slot, leftSpan: number, rightSpan: number): Sch
 }
 
 function frame(config: PageFrame, body: Slot, toolbar = config.toolbar): SchemaObject {
-  const title = optionalString(config.title, 'title')
-  const subTitle = optionalString(config.description, 'description')
-  return clonePlainJson({
+  const page: SchemaObject = {
     type: 'page',
-    ...(title !== undefined && { title }),
-    ...(subTitle !== undefined && { subTitle }),
     ...(config.data !== undefined && { data: requireObject(config.data, 'data') }),
     ...(toolbar !== undefined && { toolbar }),
     body,
-  }, 'schema')
+  }
+  if (config.title !== undefined) putDisplay(page, 'title', optionalDisplay(config.title, 'title'))
+  if (config.description !== undefined) putDisplay(page, 'subTitle', optionalDisplay(config.description, 'description'))
+  return clonePlainJson(page, 'schema')
 }
 
 /** 仅编译无 type 的页面配置，普通 Schema 和登录页由应用入口分流。 */
@@ -160,8 +160,8 @@ export function compilePageLayout(config: PageLayoutConfig): SchemaObject {
       return frame(config, {
         title: false, ...form,
         actions: config.actions ?? form.actions ?? [
-          { type: 'button', actionType: 'goBack', label: '取消' },
-          { type: 'submit', label: '提交', level: 'primary' },
+          putDisplay({ type: 'button', actionType: 'goBack' }, 'label', undefined, 'form.cancel'),
+          putDisplay({ type: 'submit', level: 'primary' }, 'label', undefined, 'form.submit'),
         ],
       })
     }
@@ -192,14 +192,17 @@ export function compilePageLayout(config: PageLayoutConfig): SchemaObject {
       requireSlot(config.body, 'body')
       return frame(config, pair(config.aside, config.body, 3, 9))
     case 'detail': {
-      const { items, related, back = { type: 'button', actionType: 'goBack', label: '返回' } } = config
+      const { items, related, back = putDisplay({ type: 'button', actionType: 'goBack' }, 'label', undefined, 'detail.back') } = config
       if (!Array.isArray(items) || !items.length) fail('items')
-      items.forEach((item, index) => {
-        if (!isPlainObject(item) || typeof item.label !== 'string' || item.content == null) fail(`items[${index}]`)
+      const compiledItems = items.map((item, index) => {
+        if (!isPlainObject(item) || !isDisplayText(item.label) || item.content == null) fail(`items[${index}]`)
+        const next = { ...item }
+        putDisplay(next as SchemaObject, 'label', item.label)
+        return next
       })
       return frame(
         { ...config, toolbar: config.toolbar ?? [back] },
-        [{ type: 'property', items }, ...nodes(related)],
+        [{ type: 'property', items: compiledItems }, ...nodes(related)],
       )
     }
     case 'profile': {

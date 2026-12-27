@@ -2,48 +2,55 @@ import type { LoginPageConfig } from '@maxid-open/vamis-pro'
 
 type DemoLoginPage = { label: string; url: string; schema: LoginPageConfig }
 
+const PAGE_KEYS = {
+  '/login': 'ProDemo.login.password',
+  '/login/sms': 'ProDemo.login.sms',
+  '/login/sso': 'ProDemo.login.sso',
+  '/login/verify': 'ProDemo.login.verify',
+} as const
+
 /** 路由相对应用根；按钮交给宿主导航，保留演示站的挂载前缀。 */
-export function buildDemoLoginPages(logo: string, brandName: string): DemoLoginPage[] {
-  const pages: DemoLoginPage[] = [
+export function buildDemoLoginPages(logo: string, _brandName: string): DemoLoginPage[] {
+  const pages: Array<{ label: string; url: keyof typeof PAGE_KEYS; schema: LoginPageConfig }> = [
     {
-      label: '密码登录',
+      label: PAGE_KEYS['/login'],
       url: '/login',
       schema: {
         mode: 'password',
         api: '/api/pro-mock/auth/login',
-        labels: { username: '用户名' },
-        description: '演示账号：admin / demo-admin-pwd 或 viewer / demo-viewer-pwd',
+        labels: { username: 'ProDemo.login.username' },
+        description: 'ProDemo.login.password.desc',
       },
     },
     {
-      label: '短信登录',
+      label: PAGE_KEYS['/login/sms'],
       url: '/login/sms',
       schema: {
         mode: 'sms',
         api: '/api/pro-mock/auth/sms-login',
         sendCode: { api: '/api/pro-mock/auth/sms/send', countDownVar: 'cooldown' },
-        description: '输入任意手机号，演示验证码为 246810。',
+        description: 'ProDemo.login.sms.desc',
       },
     },
     {
-      label: '单点登录',
+      label: PAGE_KEYS['/login/sso'],
       url: '/login/sso',
       schema: {
         mode: 'sso',
         links: [
-          { label: '企业 SSO 登录', url: '/pro/demo/login/sso?sso=enterprise' },
-          { label: '统一身份入口', url: '/pro/demo/login/sso?sso=passport' },
+          { label: 'ProDemo.login.sso.enterprise', url: '/pro/demo/login/sso?sso=enterprise' },
+          { label: 'ProDemo.login.sso.portal', url: '/pro/demo/login/sso?sso=passport' },
         ],
-        description: '仅演示站内跳转，不连接外部身份服务。',
+        description: 'ProDemo.login.sso.desc',
       },
     },
     {
-      label: '二次验证',
+      label: PAGE_KEYS['/login/verify'],
       url: '/login/verify',
       schema: {
         mode: 'verify',
         api: '/api/pro-mock/auth/2fa/login',
-        description: '演示账号：admin 或 viewer，动态口令为 888888。',
+        description: 'ProDemo.login.verify.desc',
         slider: {
           challengeApi: '/api/pro-mock/auth/slider/challenge',
           verifyApi: '/api/pro-mock/auth/slider/verify',
@@ -61,10 +68,13 @@ export function buildDemoLoginPages(logo: string, brandName: string): DemoLoginP
       layout: 'login',
       variant: 'center',
       logo,
-      title: `${brandName} · ${label}`,
+      title: `${PAGE_KEYS[url]}.title`,
       navigation: pages
         .filter(page => page.url !== url)
-        .map(page => ({ label: page.label, url: `/pro/demo${page.url}` })),
+        .map(page => ({
+          label: PAGE_KEYS[page.url],
+          url: `/pro/demo${page.url}`,
+        })),
     },
   }))
 }

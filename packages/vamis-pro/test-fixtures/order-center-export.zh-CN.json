@@ -1,34 +1,31 @@
 {
   "type": "app",
-  "brandName": "Vamis 订单中心",
   "showBreadcrumb": true,
   "pages": [
     {
-      "label": "工作台",
       "url": "/dashboard",
       "schema": {
         "type": "page",
-        "title": "工作台",
         "body": [
           {
             "type": "panel",
-            "title": "工作台",
             "body": [
               {
                 "type": "tpl",
-                "tpl": "欢迎使用 Vamis 订单中心演示工作台。本环境使用隔离模拟数据，左侧菜单进入「订单查询」查看两页以上订单并打开详情。"
+                "tpl": "OrderCenter.dashboard.welcome"
               }
-            ]
+            ],
+            "title": "OrderCenter.dashboard.title"
           }
-        ]
-      }
+        ],
+        "title": "OrderCenter.dashboard.title"
+      },
+      "label": "OrderCenter.pages.dashboard"
     },
     {
-      "label": "订单查询",
       "url": "/orders",
       "schema": {
         "type": "page",
-        "title": "订单查询",
         "body": {
           "type": "crud",
           "syncLocation": false,
@@ -41,95 +38,95 @@
               {
                 "type": "input-text",
                 "name": "orderNo",
-                "label": "订单号"
+                "label": "OrderCenter.fields.orderNo"
               }
             ],
             "actions": [
               {
                 "type": "submit",
-                "label": "查询"
+                "label": "OrderCenter.labels.search"
               }
             ]
           },
           "columns": [
             {
               "name": "orderNo",
-              "label": "订单号"
+              "label": "OrderCenter.fields.orderNo"
             },
             {
               "name": "amount",
-              "label": "金额"
+              "label": "OrderCenter.fields.amount"
             },
             {
               "name": "status",
-              "label": "状态"
+              "label": "OrderCenter.fields.status"
             },
             {
               "name": "customer",
-              "label": "客户"
+              "label": "OrderCenter.fields.customer"
             },
             {
               "type": "operation",
-              "label": "操作",
               "buttons": [
                 {
                   "type": "button",
-                  "label": "详情",
                   "actionType": "drawer",
                   "drawer": {
-                    "title": "详情",
                     "body": {
                       "type": "property",
                       "items": [
                         {
-                          "label": "订单号",
-                          "content": "${orderNo}"
+                          "content": "${orderNo}",
+                          "label": "OrderCenter.fields.orderNo"
                         },
                         {
-                          "label": "金额",
-                          "content": "${amount}"
+                          "content": "${amount}",
+                          "label": "OrderCenter.fields.amount"
                         },
                         {
-                          "label": "状态",
-                          "content": "${status}"
+                          "content": "${status}",
+                          "label": "OrderCenter.fields.status"
                         },
                         {
-                          "label": "客户",
-                          "content": "${customer}"
+                          "content": "${customer}",
+                          "label": "OrderCenter.fields.customer"
                         }
                       ]
                     },
                     "actions": [
                       {
                         "type": "button",
-                        "label": "关闭",
-                        "actionType": "close"
+                        "actionType": "close",
+                        "label": "OrderCenter.labels.close"
                       }
-                    ]
-                  }
+                    ],
+                    "title": "OrderCenter.labels.detail"
+                  },
+                  "label": "OrderCenter.labels.detail"
                 }
-              ]
+              ],
+              "label": "OrderCenter.labels.operation"
             }
           ],
           "perPage": 2,
           "alwaysShowPagination": true
-        }
-      }
+        },
+        "title": "OrderCenter.orders.title"
+      },
+      "label": "OrderCenter.pages.orders"
     },
     {
-      "label": "管理报表",
       "url": "/admin-report",
       "visible": true,
       "schema": {
         "type": "page",
-        "title": "管理报表",
         "body": [
           {
             "type": "alert",
             "level": "warning",
-            "body": "403 无权访问管理报表",
             "visibleOn": "!canViewAdminReport",
-            "className": "vamis-order-center-forbidden"
+            "className": "vamis-order-center-forbidden",
+            "body": "OrderCenter.report.forbidden"
           },
           {
             "type": "crud",
@@ -141,16 +138,18 @@
             "columns": [
               {
                 "name": "metric",
-                "label": "机密指标"
+                "label": "OrderCenter.report.metric"
               },
               {
                 "name": "value",
-                "label": "数值"
+                "label": "OrderCenter.report.value"
               }
             ]
           }
-        ]
-      }
+        ],
+        "title": "OrderCenter.report.title"
+      },
+      "label": "OrderCenter.pages.adminReport"
     },
     {
       "label": "404",
@@ -163,10 +162,11 @@
           {
             "type": "alert",
             "level": "info",
-            "body": "404 页面不存在"
+            "body": "OrderCenter.notFound"
           }
         ]
       }
     }
-  ]
+  ],
+  "brandName": "OrderCenter.brand"
 }

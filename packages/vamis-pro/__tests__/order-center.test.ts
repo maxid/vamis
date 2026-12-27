@@ -44,9 +44,12 @@ describe('Pro S3 order center template (pure generation)', () => {
     const enList: any = en.pages.find((p: any) => p.url === '/orders').schema.body
     expect(enList.columns.slice(0, 4).map((c: any) => c.name)).toEqual(zhList.columns.slice(0, 4).map((c: any) => c.name))
     expect(enList.filter.body[0].name).toBe('orderNo')
-    expect(enList.filter.actions[0].label).toBe('Search')
-    expect(zhList.filter.actions[0].label).toBe('查询')
-    expect(en.brandName).not.toBe(zh.brandName)
+    expect(en).toEqual(zh)
+    expect(zhList.filter.actions[0].label).toBe('OrderCenter.labels.search')
+    expect(zhList.filter.actions[0]['en-US']).toBeUndefined()
+    expect(enList.filter.actions[0].label).toBe('OrderCenter.labels.search')
+    expect(zh.brandName).toBe('OrderCenter.brand')
+    expect(zh['en-US']).toBeUndefined()
   })
 
   it('rejects non-whitelisted or external list URLs and numeric cache misuse via underlying compiler', () => {

@@ -56,6 +56,7 @@ import {
   runOnEvent,
   runWithRouteGuardBypass,
   schemaEnvIsMobile,
+  translateSchemaText,
   useData,
   useEnv,
   useFormApi,
@@ -124,10 +125,21 @@ function extractPages(value: unknown): unknown {
   return undefined
 }
 
-const appSchema = computed<SchemaObject>(() => ({
-  ...props.schema,
-  pages: remotePages.value != null ? (remotePages.value as SchemaObject['pages']) : props.schema.pages,
-}))
+function localizeSchema<T>(schema: T): T {
+  return replaceSchemaText(
+    translateSchemaText(schema, env.translate),
+    env.replaceText,
+    env.replaceTextIgnoreKeys,
+  )
+}
+
+const appSchema = computed<SchemaObject>(() => {
+  void env.locale
+  return localizeSchema({
+    ...props.schema,
+    pages: remotePages.value != null ? (remotePages.value as SchemaObject['pages']) : props.schema.pages,
+  })
+})
 const nav = computed(() => appNav(appSchema.value, data.value))
 const routes = computed(() => appRoutes(appSchema.value, data.value))
 
@@ -147,11 +159,7 @@ async function reloadApp(extra?: PlainObject) {
       env.notify('error', msg)
       return
     }
-    const normalized = replaceSchemaText(
-      applySchemaEnv(result.data, env.locale, schemaEnvIsMobile()),
-      env.replaceText,
-      env.replaceTextIgnoreKeys,
-    )
+    const normalized = applySchemaEnv(result.data, env.locale, schemaEnvIsMobile())
     const pages = extractPages(normalized)
     if (pages != null) remotePages.value = pages
   } catch (error) {
@@ -748,7 +756,10 @@ const activeSchema = computed<SchemaObject | undefined>(() => {
   const route = activeRoute.value
   if (!route) return undefined
   if (route.schema) return route.schema
-  return activeSchemaEntry.value?.schema
+  const raw = activeSchemaEntry.value?.schema
+  if (!raw) return undefined
+  void env.locale
+  return localizeSchema(raw)
 })
 const activeSchemaLoading = computed(() => {
   const route = activeRoute.value
@@ -801,11 +812,7 @@ async function loadRouteSchema(
       env.notify('error', msg)
       return
     }
-    const processed = replaceSchemaText(
-      applySchemaEnv(result.data, env.locale, schemaEnvIsMobile()),
-      env.replaceText,
-      env.replaceTextIgnoreKeys,
-    ) as unknown
+    const processed = applySchemaEnv(result.data, env.locale, schemaEnvIsMobile()) as unknown
     let schema: SchemaObject
     if (Array.isArray(processed)) schema = { type: 'wrapper', wrap: false, body: processed as never }
     else if (processed && typeof processed === 'object') {

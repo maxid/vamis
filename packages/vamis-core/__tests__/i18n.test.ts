@@ -32,7 +32,7 @@ import { imageToolbarActions } from '../src/utils/image'
 import { filterTpl } from '../src/formula'
 import '../src/filters-extra'
 import { validateValue } from '../src/validate'
-import { applySchemaLocale, replaceSchemaText } from '../src/utils/schema-locale'
+import { applySchemaLocale, replaceSchemaText, translateSchemaText } from '../src/utils/schema-locale'
 
 describe('locale registry', () => {
   it('normalizes Amis locale aliases and formats translation variables', () => {
@@ -122,6 +122,29 @@ describe('schema locale and text replacement', () => {
     })
     expect(source.title).toBe('表单')
     expect(source['en-US']).toEqual({ type: 'panel', title: 'Account' })
+  })
+
+  it('translates display keys and leaves unmatched literals and data containers unchanged', () => {
+    registerLocalePack({
+      'zh-CN': { 'Order.fields.amount': '金额' },
+      'en-US': { 'Order.fields.amount': 'Amount' },
+    })
+    const source = {
+      type: 'crud',
+      name: 'Order.fields.amount',
+      columns: [{ name: 'amount', label: 'Order.fields.amount' }],
+      filter: { body: [{ type: 'input-text', name: 'orderNo', label: '订单号' }] },
+      data: { title: 'Order.fields.amount', label: 'Order.fields.amount' },
+    }
+    expect(translateSchemaText(source, makeTranslator('zh-CN'))).toEqual({
+      type: 'crud',
+      name: 'Order.fields.amount',
+      columns: [{ name: 'amount', label: '金额' }],
+      filter: { body: [{ type: 'input-text', name: 'orderNo', label: '订单号' }] },
+      data: { title: 'Order.fields.amount', label: 'Order.fields.amount' },
+    })
+    expect(translateSchemaText(source, makeTranslator('en-US')).columns[0].label).toBe('Amount')
+    expect(source.columns[0].label).toBe('Order.fields.amount')
   })
 
   it('replaces text recursively while protecting functional schema keys', () => {

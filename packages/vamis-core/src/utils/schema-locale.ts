@@ -1,3 +1,4 @@
+import type { TranslateFn } from '../locale'
 import type { PlainObject } from '../types'
 
 export const DEFAULT_REPLACE_TEXT_IGNORE_KEYS = [
@@ -68,6 +69,79 @@ export function applySchemaEnv<T>(schema: T, locale?: string, mobile = false): T
 export type ReplaceTextIgnoreKeys =
   | string[]
   | ((key: string, value: unknown, object: PlainObject) => boolean)
+
+/** 只翻译展示字段；`data` 等业务容器不递归，未命中词包的字符串保持原样。 */
+export const SCHEMA_TEXT_KEYS = [
+  'label',
+  'title',
+  'subTitle',
+  'description',
+  'placeholder',
+  'tpl',
+  'html',
+  'body',
+  'brandName',
+  'option',
+  'confirmText',
+  'confirmTitle',
+  'cancelText',
+  'tooltip',
+  'remark',
+  'empty',
+  'noResultsText',
+  'searchPlaceholder',
+  'notice',
+  'content',
+  'text',
+  'msg',
+  'message',
+] as const
+
+const SCHEMA_TEXT_KEY_SET = new Set<string>(SCHEMA_TEXT_KEYS)
+
+export const SCHEMA_TEXT_SKIP_KEYS = [
+  'data',
+  'defaultData',
+  'payload',
+  'arguments',
+  'extraData',
+  'responseData',
+] as const
+
+const SCHEMA_TEXT_SKIP_SET = new Set<string>(SCHEMA_TEXT_SKIP_KEYS)
+
+export function translateSchemaText<T>(schema: T, translate?: TranslateFn): T {
+  if (!translate || schema == null || typeof schema !== 'object') return schema
+  const tr = translate
+
+  function map(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
+    if (Array.isArray(value)) {
+      if (seen.has(value)) return seen.get(value)
+      const output: unknown[] = []
+      seen.set(value, output)
+      for (const item of value) output.push(map(item, seen))
+      return output
+    }
+    if (!isPlainObject(value)) return value
+    if (seen.has(value)) return seen.get(value)
+    const output: PlainObject = {}
+    seen.set(value, output)
+    for (const [key, child] of Object.entries(value)) {
+      if (SCHEMA_TEXT_SKIP_SET.has(key)) {
+        output[key] = child
+        continue
+      }
+      if (typeof child === 'string' && SCHEMA_TEXT_KEY_SET.has(key)) {
+        output[key] = tr(child)
+      } else {
+        output[key] = map(child, seen)
+      }
+    }
+    return output
+  }
+
+  return map(schema) as T
+}
 
 export function replaceSchemaText<T>(
   schema: T,

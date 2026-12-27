@@ -11,7 +11,7 @@ import {
   type Direction,
   type DirectionInput,
 } from './direction'
-import { applySchemaEnv, replaceSchemaText, schemaEnvIsMobile } from './utils/schema-locale'
+import { applySchemaEnv, replaceSchemaText, schemaEnvIsMobile, translateSchemaText } from './utils/schema-locale'
 import { syncDayjsLocale } from './utils/dayjs'
 import { themeTokens } from './theme'
 import {
@@ -178,7 +178,8 @@ onBeforeUnmount(() => {
 
 const localizedSchema = computed(() => {
   const localized = applySchemaEnv(props.schema, currentLocale.value, mobileViewport.value)
-  return replaceSchemaText(localized, env.replaceText, env.replaceTextIgnoreKeys)
+  const translated = translateSchemaText(localized, env.translate)
+  return replaceSchemaText(translated, env.replaceText, env.replaceTextIgnoreKeys)
 })
 const ir = computed(() => jsonToIr(localizedSchema.value))
 const widget = computed<SchemaNode>(() => compileIrToWidget(ir.value))

@@ -1,11 +1,12 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
-import { compileResourcePage, type ResourceApproveBinding } from '@maxid-open/vamis-pro'
+import { compileResourcePage, putDisplay, type ResourceApproveBinding } from '@maxid-open/vamis-pro'
 
 export type OrderCenterLocale = 'zh-CN' | 'en-US'
 export type OrderCenterRole = 'admin' | 'viewer'
 
 export interface OrderCenterAppOptions {
   listUrl?: string
+  /** 兼容旧调用；生成结果写入词包 key，不随 locale 重生成。 */
   locale?: OrderCenterLocale
   role?: OrderCenterRole
   perPage?: number
@@ -22,67 +23,6 @@ export interface OrderCenterPageBuildOptions {
   approveUrl?: string
 }
 
-interface OrderCenterMessages {
-  brand: string
-  dashboard: string
-  dashboardBody: string
-  ordersTitle: string
-  fields: Record<string, string>
-  labels: { operation: string; detail: string; close: string; search: string; approve?: string }
-  statusEnums: { pending: string; approved: string }
-  approveTitle: string
-  approveConfirm: string
-  approveCancel: string
-  approveReason: string
-  approveNotice: string
-  adminReport: string
-  adminMetric: string
-  adminValue: string
-  forbidden: string
-  notFound: string
-}
-
-const MESSAGES: Record<OrderCenterLocale, OrderCenterMessages> = {
-  'zh-CN': {
-    brand: 'Vamis 订单中心',
-    dashboard: '工作台',
-    dashboardBody: '欢迎使用 Vamis 订单中心演示工作台。本环境使用隔离模拟数据，左侧菜单进入「订单查询」查看两页以上订单并打开详情。',
-    ordersTitle: '订单查询',
-    fields: { orderNo: '订单号', amount: '金额', status: '状态', customer: '客户' },
-    labels: { operation: '操作', detail: '详情', close: '关闭', search: '查询', approve: '审核' },
-    statusEnums: { pending: '待审核', approved: '已通过' },
-    approveTitle: '订单审核',
-    approveConfirm: '确认审核',
-    approveCancel: '取消',
-    approveReason: '审核原因',
-    approveNotice: '前端按钮仅按权限与状态投影展示，后端会重新校验 order.approve 权限与订单状态。',
-    adminReport: '管理报表',
-    adminMetric: '机密指标',
-    adminValue: '数值',
-    forbidden: '403 无权访问管理报表',
-    notFound: '404 页面不存在',
-  },
-  'en-US': {
-    brand: 'Vamis Order Center',
-    dashboard: 'Dashboard',
-    dashboardBody: 'Welcome to the Vamis Order Center workspace. Isolated mock data is used; open Orders from the sidebar to browse multiple pages and view order details.',
-    ordersTitle: 'Orders',
-    fields: { orderNo: 'Order number', amount: 'Amount', status: 'Status', customer: 'Customer' },
-    labels: { operation: 'Actions', detail: 'Details', close: 'Close', search: 'Search', approve: 'Approve' },
-    statusEnums: { pending: 'Pending review', approved: 'Approved' },
-    approveTitle: 'Approve order',
-    approveConfirm: 'Confirm approval',
-    approveCancel: 'Cancel',
-    approveReason: 'Approval reason',
-    approveNotice: 'Frontend buttons only project permission and status visibility; the backend will re-verify order.approve permission and order status.',
-    adminReport: 'Admin report',
-    adminMetric: 'Secret metric',
-    adminValue: 'Value',
-    forbidden: '403 无权访问管理报表 (Access denied)',
-    notFound: '404 页面不存在 (Page not found)',
-  },
-}
-
 export interface OrderCenterPageEntry {
   label: string
   url: string
@@ -91,9 +31,12 @@ export interface OrderCenterPageEntry {
   isDefaultPage?: boolean
 }
 
+function display(node: SchemaObject, field: string, key: string): SchemaObject {
+  return putDisplay(node, field, key)
+}
+
 /** 宿主可复用的 Order.approve 绑定构造（纯对象，每次新建）。 */
-export function orderCenterApproveBinding(locale: OrderCenterLocale = 'zh-CN', approveUrl = '/api/orders/{id}/approve'): ResourceApproveBinding {
-  const msg = MESSAGES[locale] || MESSAGES['zh-CN']
+export function orderCenterApproveBinding(_locale: OrderCenterLocale = 'zh-CN', approveUrl = '/api/orders/{id}/approve'): ResourceApproveBinding {
   return {
     method: 'post',
     url: approveUrl,
@@ -102,12 +45,12 @@ export function orderCenterApproveBinding(locale: OrderCenterLocale = 'zh-CN', a
     permissionFlag: 'canApproveOrder',
     when: { field: 'status', from: ['pending'] },
     versionField: 'version',
-    reasonField: { name: 'reason', label: msg.approveReason },
+    reasonField: { name: 'reason', label: 'OrderCenter.approve.reason' },
     confirm: {
-      title: msg.approveTitle,
-      confirmText: msg.approveConfirm,
-      cancelText: msg.approveCancel,
-      notice: msg.approveNotice,
+      title: 'OrderCenter.approve.title',
+      confirmText: 'OrderCenter.approve.confirm',
+      cancelText: 'OrderCenter.approve.cancel',
+      notice: 'OrderCenter.approve.notice',
     },
   }
 }
@@ -115,15 +58,15 @@ export function orderCenterApproveBinding(locale: OrderCenterLocale = 'zh-CN', a
 /**
  * 构造订单中心多页 Schema 页面列表（纯函数、可 JSON 序列化、每次返回全新对象）。
  * 复用现有 `app` / `page` / `crud` / `alert` 类型，不生成 `pro-*` 类型，不内嵌脚本或凭据。
+ * 展示字段写入词包 key；菜单在语言间保持同一份 Schema。
  */
 export function buildOrderCenterPages(
-  locale: OrderCenterLocale = 'zh-CN',
+  _locale: OrderCenterLocale = 'zh-CN',
   role: OrderCenterRole = 'viewer',
   listUrl = '/api/orders',
   perPage = 2,
   options?: OrderCenterPageBuildOptions,
 ): OrderCenterPageEntry[] {
-  const msg = MESSAGES[locale] || MESSAGES['zh-CN']
   const enableApprove = options?.enableApprove === true
 
   const orderPage = compileResourcePage(
@@ -145,72 +88,93 @@ export function buildOrderCenterPages(
         },
     {
       resource: 'Order',
-      title: msg.ordersTitle,
+      title: 'OrderCenter.orders.title',
       ...(enableApprove ? { primaryKey: 'id', enums: { status: ['pending', 'approved'] } } : {}),
       ...(enableApprove
-        ? { enumLabels: { status: { pending: msg.statusEnums.pending, approved: msg.statusEnums.approved } }, allowedPermissions: ['order.approve'] }
+        ? {
+            enumLabels: {
+              status: {
+                pending: 'OrderCenter.enum.status.pending',
+                approved: 'OrderCenter.enum.status.approved',
+              },
+            },
+            allowedPermissions: ['order.approve'],
+          }
         : {}),
-      fields: msg.fields,
+      fields: {
+        orderNo: 'OrderCenter.fields.orderNo',
+        amount: 'OrderCenter.fields.amount',
+        status: 'OrderCenter.fields.status',
+        customer: 'OrderCenter.fields.customer',
+      },
       operations: enableApprove
         ? {
             list: { method: 'get', url: listUrl },
-            approve: orderCenterApproveBinding(locale, options?.approveUrl || '/api/orders/{id}/approve'),
+            approve: orderCenterApproveBinding('zh-CN', options?.approveUrl || '/api/orders/{id}/approve'),
           }
         : { list: { method: 'get', url: listUrl } },
-      labels: enableApprove ? msg.labels : { operation: msg.labels.operation, detail: msg.labels.detail, close: msg.labels.close, search: msg.labels.search },
+      labels: enableApprove
+        ? {
+            operation: 'OrderCenter.labels.operation',
+            detail: 'OrderCenter.labels.detail',
+            close: 'OrderCenter.labels.close',
+            search: 'OrderCenter.labels.search',
+            approve: 'OrderCenter.labels.approve',
+          }
+        : {
+            operation: 'OrderCenter.labels.operation',
+            detail: 'OrderCenter.labels.detail',
+            close: 'OrderCenter.labels.close',
+            search: 'OrderCenter.labels.search',
+          },
     },
   ) as SchemaObject
   const body = orderPage.body as SchemaObject
   orderPage.body = { ...body, perPage, alwaysShowPagination: true }
 
+  const dashboard = display({
+    type: 'page',
+    body: [
+      display({
+        type: 'panel',
+        body: [display({
+          type: 'tpl',
+        }, 'tpl', 'OrderCenter.dashboard.welcome')],
+      }, 'title', 'OrderCenter.dashboard.title'),
+    ],
+  }, 'title', 'OrderCenter.dashboard.title')
+
+  const adminReport = display({
+    type: 'page',
+    body: [
+      display({
+        type: 'alert',
+        level: 'warning',
+        visibleOn: '!canViewAdminReport',
+        className: 'vamis-order-center-forbidden',
+      }, 'body', 'OrderCenter.report.forbidden'),
+      {
+        type: 'crud',
+        api: { method: 'get', url: '/api/admin-report' },
+        visibleOn: 'canViewAdminReport',
+        columns: [
+          display({ name: 'metric' }, 'label', 'OrderCenter.report.metric'),
+          display({ name: 'value' }, 'label', 'OrderCenter.report.value'),
+        ],
+      },
+    ],
+  }, 'title', 'OrderCenter.report.title')
+
   return [
     {
-      label: msg.dashboard,
-      url: '/dashboard',
-      schema: {
-        type: 'page',
-        title: msg.dashboard,
-        body: [
-          {
-            type: 'panel',
-            title: msg.dashboard,
-            body: [{ type: 'tpl', tpl: msg.dashboardBody }],
-          },
-        ],
-      },
-    },
+      ...display({ url: '/dashboard', schema: dashboard }, 'label', 'OrderCenter.pages.dashboard'),
+    } as OrderCenterPageEntry,
     {
-      label: msg.ordersTitle,
-      url: '/orders',
-      schema: orderPage,
-    },
+      ...display({ url: '/orders', schema: orderPage }, 'label', 'OrderCenter.pages.orders'),
+    } as OrderCenterPageEntry,
     {
-      label: msg.adminReport,
-      url: '/admin-report',
-      visible: role === 'admin',
-      schema: {
-        type: 'page',
-        title: msg.adminReport,
-        body: [
-          {
-            type: 'alert',
-            level: 'warning',
-            body: msg.forbidden,
-            visibleOn: '!canViewAdminReport',
-            className: 'vamis-order-center-forbidden',
-          },
-          {
-            type: 'crud',
-            api: { method: 'get', url: '/api/admin-report' },
-            visibleOn: 'canViewAdminReport',
-            columns: [
-              { name: 'metric', label: msg.adminMetric },
-              { name: 'value', label: msg.adminValue },
-            ],
-          },
-        ],
-      },
-    },
+      ...display({ url: '/admin-report', visible: role === 'admin', schema: adminReport }, 'label', 'OrderCenter.pages.adminReport'),
+    } as OrderCenterPageEntry,
     {
       label: '404',
       url: '/404',
@@ -218,7 +182,7 @@ export function buildOrderCenterPages(
       visible: false,
       schema: {
         type: 'page',
-        body: [{ type: 'alert', level: 'info', body: msg.notFound }],
+        body: [display({ type: 'alert', level: 'info' }, 'body', 'OrderCenter.notFound')],
       },
     },
   ]
@@ -226,18 +190,15 @@ export function buildOrderCenterPages(
 
 /** 生成完整 `app` Schema：复用现有 App 多页壳与 CRUD，不注册新渲染器。 */
 export function createOrderCenterApp(options: OrderCenterAppOptions = {}): SchemaObject {
-  const locale: OrderCenterLocale = options.locale === 'en-US' ? 'en-US' : 'zh-CN'
   const role: OrderCenterRole = options.role === 'admin' ? 'admin' : 'viewer'
-  const msg = MESSAGES[locale]
-  const pages = buildOrderCenterPages(locale, role, options.listUrl || '/api/orders', options.perPage ?? 2, {
+  const pages = buildOrderCenterPages('zh-CN', role, options.listUrl || '/api/orders', options.perPage ?? 2, {
     enableApprove: options.enableApprove === true,
     ...(options.approveUrl ? { approveUrl: options.approveUrl } : {}),
   })
-  return {
+  return display({
     type: 'app',
-    brandName: msg.brand,
     showBreadcrumb: true,
     ...(options.menuUrl ? { api: options.menuUrl } : {}),
     pages,
-  } satisfies SchemaObject
+  }, 'brandName', 'OrderCenter.brand')
 }

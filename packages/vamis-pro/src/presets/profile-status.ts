@@ -1,4 +1,5 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
+import { optionalDisplay, putDisplay, type ProDisplayText } from '../locale'
 import { createPasswordChangeLogoutSequence, type PasswordChangeLogoutOptions } from './auth-multistep'
 import {
   IDENT_RE,
@@ -12,7 +13,7 @@ import {
 const BODY_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_.-]*$/
 
 export interface SocialSsoButtonItem {
-  label: string
+  label: ProDisplayText
   icon?: string
   url: string
 }
@@ -27,7 +28,7 @@ export type ProfileFieldInputType = 'input-text' | 'input-email' | 'input-passwo
 export interface ProfileFieldSpec {
   /** 表单内部字段名（initApi 回填与该 name 对应）。 */
   name: string
-  label: string
+  label: ProDisplayText
   inputType?: ProfileFieldInputType
   required?: boolean
   disabled?: boolean
@@ -43,7 +44,7 @@ export interface ProfileSectionOptions {
   /** 内部字段名 -> 保存请求体目标字段名（未列出的内部字段不进提交白名单）。 */
   fieldMapping?: Readonly<Record<string, string>>
   fields?: readonly ProfileFieldSpec[]
-  labels?: { title?: string; submit?: string }
+  labels?: { title?: ProDisplayText; submit?: ProDisplayText }
 }
 
 export interface PasswordChangeFieldNames {
@@ -58,11 +59,11 @@ export interface PasswordChangeSectionOptions {
   fieldNames?: PasswordChangeFieldNames
   fieldMapping?: PasswordChangeFieldNames
   labels?: {
-    title?: string
-    oldPassword?: string
-    newPassword?: string
-    confirmPassword?: string
-    submit?: string
+    title?: ProDisplayText
+    oldPassword?: ProDisplayText
+    newPassword?: ProDisplayText
+    confirmPassword?: ProDisplayText
+    submit?: ProDisplayText
   }
   /** 可选：改密成功后执行的登出重登序列参数（复用 createPasswordChangeLogoutSequence）。 */
   onSuccessRelogin?: PasswordChangeLogoutOptions
@@ -78,26 +79,26 @@ export type ExceptionKind = '403' | '404' | '500'
 
 export interface ExceptionPageOptions {
   kind: ExceptionKind
-  title?: string
-  description?: string
+  title?: ProDisplayText
+  description?: ProDisplayText
   homeUrl?: string
-  homeLabel?: string
-  backLabel?: string
+  homeLabel?: ProDisplayText
+  backLabel?: ProDisplayText
   showBack?: boolean
 }
 
 export type ResultPageKind = 'success' | 'error' | 'warning' | 'info'
 
 export interface ResultActionItem {
-  label: string
+  label: ProDisplayText
   url: string
   primary?: boolean
 }
 
 export interface ResultPageOptions {
   kind?: ResultPageKind
-  title?: string
-  description?: string
+  title?: ProDisplayText
+  description?: ProDisplayText
   actions?: readonly ResultActionItem[]
 }
 
@@ -126,38 +127,39 @@ export function createSocialSsoButtonFragment(
 
   return items.map((rawItem, index) => {
     const item = requireObject(rawItem, `items[${index}]`)
-    if (typeof item.label !== 'string' || !nonEmptyText(item.label)) fail(`items[${index}].label`)
+    const label = optionalDisplay(item.label, `items[${index}].label`)
+    if (label === undefined) fail(`items[${index}].label`)
+    if (typeof label === 'string' && !nonEmptyText(label)) fail(`items[${index}].label`)
     const url = assertSafeUrl(item.url, `items[${index}].url`)
     const icon = optionalString(item.icon, `items[${index}].icon`)
     if (icon !== undefined && !nonEmptyText(icon)) fail(`items[${index}].icon`)
-    return {
+    return putDisplay({
       type: 'button',
       actionType: 'url',
-      label: item.label,
       url,
       ...(icon !== undefined ? { icon } : {}),
       ...(level !== undefined ? { level } : {}),
       ...(block === true ? { block: true } : {}),
-    } as SchemaObject
+    }, 'label', label) as SchemaObject
   })
 }
 
 const PROFILE_INPUT_TYPES: readonly string[] = ['input-text', 'input-email', 'input-password', 'textarea']
 
-function textHeading(text: string, bodyClassName: string): SchemaObject {
+function textHeading(text: unknown, fallbackKey: string | undefined, bodyClassName: string): SchemaObject {
   return {
     type: 'container',
     bodyClassName,
-    body: [{ type: 'tpl', tpl: text }],
+    body: [putDisplay({ type: 'tpl' }, 'tpl', text, fallbackKey)],
   }
 }
 
-function sectionBox(extraClass: string, title: string, form: SchemaObject): SchemaObject {
+function sectionBox(extraClass: string, title: unknown, fallbackKey: string, form: SchemaObject): SchemaObject {
   return {
     type: 'container',
     className: extraClass,
     bodyClassName: 'bg-card text-card-foreground w-full rounded-lg border p-6',
-    body: [textHeading(title, 'mb-4 text-base font-semibold'), form],
+    body: [textHeading(title, title === undefined ? fallbackKey : undefined, 'mb-4 text-base font-semibold'), form],
   }
 }
 
@@ -171,13 +173,13 @@ export function createProfilePageTemplate(options: ProfilePageOptions): SchemaOb
   if (pMethod !== 'post' && pMethod !== 'put') fail('profile.method')
 
   const pLabelsRaw = pRaw.labels === undefined ? {} : requireObject(pRaw.labels, 'profile.labels')
-  const pTitle = optionalString(pLabelsRaw.title, 'profile.labels.title') ?? '个人资料'
-  const pSubmit = optionalString(pLabelsRaw.submit, 'profile.labels.submit') ?? '保存'
+  const pTitle = optionalDisplay(pLabelsRaw.title, 'profile.labels.title')
+  const pSubmit = optionalDisplay(pLabelsRaw.submit, 'profile.labels.submit')
 
   const rawFields = pRaw.fields === undefined
     ? [
-        { name: 'displayName', label: '昵称' },
-        { name: 'email', label: '邮箱', inputType: 'input-email' },
+        { name: 'displayName' },
+        { name: 'email', inputType: 'input-email' },
       ]
     : pRaw.fields
   if (!Array.isArray(rawFields) || rawFields.length === 0) fail('profile.fields')
@@ -192,7 +194,12 @@ export function createProfilePageTemplate(options: ProfilePageOptions): SchemaOb
     if (typeof f.name !== 'string' || !IDENT_RE.test(f.name)) fail(`profile.fields[${i}].name`)
     if (seenFieldNames.has(f.name)) fail(`profile.fields[${i}].name`)
     seenFieldNames.add(f.name)
-    if (typeof f.label !== 'string' || !nonEmptyText(f.label)) fail(`profile.fields[${i}].label`)
+    const fieldLabel = f.label === undefined && pRaw.fields === undefined
+      ? undefined
+      : optionalDisplay(f.label, `profile.fields[${i}].label`)
+    if (pRaw.fields !== undefined && fieldLabel === undefined) fail(`profile.fields[${i}].label`)
+    if (typeof fieldLabel === 'string' && !nonEmptyText(fieldLabel)) fail(`profile.fields[${i}].label`)
+    const fieldFallback = f.name === 'displayName' ? 'profile.displayName' : f.name === 'email' ? 'profile.email' : undefined
 
     const inputType = f.inputType === undefined ? 'input-text' : f.inputType
     if (typeof inputType !== 'string' || !PROFILE_INPUT_TYPES.includes(inputType)) {
@@ -205,16 +212,15 @@ export function createProfilePageTemplate(options: ProfilePageOptions): SchemaOb
     const targetKey = bodyKey(pMappingRaw[f.name], f.name, `profile.fieldMapping.${f.name}`)
     pBodyData[targetKey] = '${' + f.name + '}'
 
-    profileItems.push({
+    profileItems.push(putDisplay({
       type: inputType,
       name: f.name,
-      label: f.label,
       ...(req === true ? { required: true } : {}),
       ...(disabled === true ? { disabled: true } : {}),
       ...(placeholder !== undefined ? { placeholder } : {}),
-    })
+    }, 'label', fieldLabel, fieldLabel === undefined ? fieldFallback : undefined))
   }
-  profileItems.push({ type: 'submit', label: pSubmit, level: 'primary', primary: true, block: true })
+  profileItems.push(putDisplay({ type: 'submit', level: 'primary', primary: true, block: true }, 'label', pSubmit, pSubmit === undefined ? 'profile.submit' : undefined))
 
   const profileForm: SchemaObject = {
     type: 'form',
@@ -248,11 +254,11 @@ export function createProfilePageTemplate(options: ProfilePageOptions): SchemaOb
   const wtConfirm = bodyKey(wmRaw.confirmPassword, fnConfirm, 'password.fieldMapping.confirmPassword')
 
   const wLabelsRaw = wRaw.labels === undefined ? {} : requireObject(wRaw.labels, 'password.labels')
-  const wTitle = optionalString(wLabelsRaw.title, 'password.labels.title') ?? '修改密码'
-  const wOldLabel = optionalString(wLabelsRaw.oldPassword, 'password.labels.oldPassword') ?? '当前密码'
-  const wNewLabel = optionalString(wLabelsRaw.newPassword, 'password.labels.newPassword') ?? '新密码'
-  const wConfirmLabel = optionalString(wLabelsRaw.confirmPassword, 'password.labels.confirmPassword') ?? '确认新密码'
-  const wSubmit = optionalString(wLabelsRaw.submit, 'password.labels.submit') ?? '确认修改'
+  const wTitle = optionalDisplay(wLabelsRaw.title, 'password.labels.title')
+  const wOldLabel = optionalDisplay(wLabelsRaw.oldPassword, 'password.labels.oldPassword')
+  const wNewLabel = optionalDisplay(wLabelsRaw.newPassword, 'password.labels.newPassword')
+  const wConfirmLabel = optionalDisplay(wLabelsRaw.confirmPassword, 'password.labels.confirmPassword')
+  const wSubmit = optionalDisplay(wLabelsRaw.submit, 'password.labels.submit')
 
   const passwordForm: SchemaObject = {
     type: 'form',
@@ -270,10 +276,10 @@ export function createProfilePageTemplate(options: ProfilePageOptions): SchemaOb
       },
     },
     body: [
-      { type: 'input-password', name: fnOld, label: wOldLabel, required: true },
-      { type: 'input-password', name: fnNew, label: wNewLabel, required: true },
-      { type: 'input-password', name: fnConfirm, label: wConfirmLabel, required: true },
-      { type: 'submit', label: wSubmit, level: 'primary', primary: true, block: true },
+      putDisplay({ type: 'input-password', name: fnOld, required: true }, 'label', wOldLabel, wOldLabel === undefined ? 'profile.oldPassword' : undefined),
+      putDisplay({ type: 'input-password', name: fnNew, required: true }, 'label', wNewLabel, wNewLabel === undefined ? 'profile.newPassword' : undefined),
+      putDisplay({ type: 'input-password', name: fnConfirm, required: true }, 'label', wConfirmLabel, wConfirmLabel === undefined ? 'profile.confirmPassword' : undefined),
+      putDisplay({ type: 'submit', level: 'primary', primary: true, block: true }, 'label', wSubmit, wSubmit === undefined ? 'profile.passwordSubmit' : undefined),
     ],
   }
 
@@ -288,16 +294,10 @@ export function createProfilePageTemplate(options: ProfilePageOptions): SchemaOb
     className: `vamis-profile-page${extraClass ? ` ${extraClass}` : ''}`,
     bodyClassName: 'mx-auto flex w-full max-w-2xl flex-col gap-6 p-6',
     body: [
-      sectionBox('vamis-profile-page__profile', pTitle, profileForm),
-      sectionBox('vamis-profile-page__password', wTitle, passwordForm),
+      sectionBox('vamis-profile-page__profile', pTitle, 'profile.title', profileForm),
+      sectionBox('vamis-profile-page__password', wTitle, 'profile.passwordTitle', passwordForm),
     ],
   }
-}
-
-const DEFAULT_EXCEPTION_COPY: Record<ExceptionKind, { title: string; description: string }> = {
-  '403': { title: '无访问权限', description: '当前账号没有访问该页面的权限' },
-  '404': { title: '页面不存在', description: '您访问的页面不存在或已被移动' },
-  '500': { title: '服务器内部错误', description: '服务暂时出现异常，请稍后重试' },
 }
 
 /** 403/404/500 异常页模板：文案可覆写，支持回上一页与回首页按钮。 */
@@ -305,21 +305,22 @@ export function createExceptionPageTemplate(options: ExceptionPageOptions): Sche
   const raw = requireObject(options, 'options')
   const kind = raw.kind
   if (kind !== '403' && kind !== '404' && kind !== '500') fail('kind')
-  const defaults = DEFAULT_EXCEPTION_COPY[kind]
 
-  const title = optionalString(raw.title, 'title') ?? defaults.title
-  const description = optionalString(raw.description, 'description') ?? defaults.description
+  const title = optionalDisplay(raw.title, 'title')
+  const description = optionalDisplay(raw.description, 'description')
   const homeUrl = raw.homeUrl === undefined ? undefined : assertSafeUrl(raw.homeUrl, 'homeUrl')
-  const homeLabel = optionalString(raw.homeLabel, 'homeLabel') ?? '返回首页'
-  const backLabel = optionalString(raw.backLabel, 'backLabel') ?? '返回上一页'
+  const homeLabel = optionalDisplay(raw.homeLabel, 'homeLabel')
+  const backLabel = optionalDisplay(raw.backLabel, 'backLabel')
   const showBack = raw.showBack === undefined ? true : optionalBoolean(raw.showBack, 'showBack')
 
-  if (homeLabel.trim() === '' || backLabel.trim() === '') fail('label')
+  if ((typeof homeLabel === 'string' && homeLabel.trim() === '') || (typeof backLabel === 'string' && backLabel.trim() === '')) fail('label')
 
   const buttons: SchemaObject[] = []
-  if (showBack !== false) buttons.push({ type: 'button', actionType: 'goBack', label: backLabel })
+  if (showBack !== false) {
+    buttons.push(putDisplay({ type: 'button', actionType: 'goBack' }, 'label', backLabel, backLabel === undefined ? 'exception.back' : undefined))
+  }
   if (homeUrl !== undefined) {
-    buttons.push({ type: 'button', actionType: 'url', label: homeLabel, url: homeUrl, level: 'primary' })
+    buttons.push(putDisplay({ type: 'button', actionType: 'url', url: homeUrl, level: 'primary' }, 'label', homeLabel, homeLabel === undefined ? 'exception.home' : undefined))
   }
 
   return {
@@ -328,18 +329,18 @@ export function createExceptionPageTemplate(options: ExceptionPageOptions): Sche
     bodyClassName: 'flex flex-col items-center justify-center py-16 text-center',
     body: [
       { type: 'tpl', tpl: kind, className: 'mb-4 text-3xl font-semibold text-primary' },
-      { type: 'tpl', tpl: title, className: 'mb-2 text-lg font-semibold text-foreground' },
-      { type: 'tpl', tpl: description, className: 'mb-4 text-sm text-muted-foreground' },
+      putDisplay({ type: 'tpl', className: 'mb-2 text-lg font-semibold text-foreground' }, 'tpl', title, title === undefined ? `exception.${kind}.title` : undefined),
+      putDisplay({ type: 'tpl', className: 'mb-4 text-sm text-muted-foreground' }, 'tpl', description, description === undefined ? `exception.${kind}.description` : undefined),
       ...(buttons.length ? [{ type: 'container', bodyClassName: 'flex items-center justify-center gap-3', body: buttons }] : []),
     ],
   }
 }
 
-const DEFAULT_RESULT_COPY: Record<ResultPageKind, { title: string; colorClass: string }> = {
-  success: { title: '操作成功', colorClass: 'text-success' },
-  error: { title: '操作失败', colorClass: 'text-destructive' },
-  warning: { title: '请注意', colorClass: 'text-warning' },
-  info: { title: '提示信息', colorClass: 'text-primary' },
+const DEFAULT_RESULT_COPY: Record<ResultPageKind, { colorClass: string }> = {
+  success: { colorClass: 'text-success' },
+  error: { colorClass: 'text-destructive' },
+  warning: { colorClass: 'text-warning' },
+  info: { colorClass: 'text-primary' },
 }
 
 /** 通用结果页模板（success/error/warning/info），动作按钮只走参数化 URL 跳转。 */
@@ -348,24 +349,25 @@ export function createResultTemplate(options: ResultPageOptions): SchemaObject {
   const kind = raw.kind === undefined ? 'success' : raw.kind
   if (kind !== 'success' && kind !== 'error' && kind !== 'warning' && kind !== 'info') fail('kind')
   const defaults = DEFAULT_RESULT_COPY[kind]
-  const title = optionalString(raw.title, 'title') ?? defaults.title
-  const description = optionalString(raw.description, 'description')
+  const title = optionalDisplay(raw.title, 'title')
+  const description = optionalDisplay(raw.description, 'description')
 
   let actions: SchemaObject[] = []
   if (raw.actions !== undefined) {
     if (!Array.isArray(raw.actions)) fail('actions')
     actions = raw.actions.map((item, index) => {
       const rec = requireObject(item, `actions[${index}]`)
-      if (typeof rec.label !== 'string' || !nonEmptyText(rec.label)) fail(`actions[${index}].label`)
+      const label = optionalDisplay(rec.label, `actions[${index}].label`)
+      if (label === undefined) fail(`actions[${index}].label`)
+      if (typeof label === 'string' && !nonEmptyText(label)) fail(`actions[${index}].label`)
       const url = assertSafeUrl(rec.url, `actions[${index}].url`)
       const primary = optionalBoolean(rec.primary, `actions[${index}].primary`)
-      return {
+      return putDisplay({
         type: 'button',
         actionType: 'url',
-        label: rec.label,
         url,
         ...(primary === true ? { level: 'primary' } : {}),
-      } as SchemaObject
+      }, 'label', label) as SchemaObject
     })
   }
 
@@ -374,9 +376,9 @@ export function createResultTemplate(options: ResultPageOptions): SchemaObject {
     className: `vamis-result-page vamis-result-page--${kind}`,
     bodyClassName: 'flex flex-col items-center justify-center py-16 text-center',
     body: [
-      { type: 'tpl', tpl: title, className: `mb-2 text-lg font-semibold ${defaults.colorClass}` },
+      putDisplay({ type: 'tpl', className: `mb-2 text-lg font-semibold ${defaults.colorClass}` }, 'tpl', title, title === undefined ? `result.${kind}` : undefined),
       ...(description !== undefined
-        ? [{ type: 'tpl', tpl: description, className: 'mb-4 text-sm text-muted-foreground' } as SchemaObject]
+        ? [putDisplay({ type: 'tpl', className: 'mb-4 text-sm text-muted-foreground' }, 'tpl', description)]
         : []),
       ...(actions.length
         ? [{ type: 'container', bodyClassName: 'mt-4 flex items-center justify-center gap-3', body: actions } as SchemaObject]

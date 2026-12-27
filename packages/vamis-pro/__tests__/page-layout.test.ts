@@ -168,8 +168,9 @@ describe('§8.2 资源页配置', () => {
 
   it('原编译器只接受一种 GET 绑定，SDK 输出不得残留 url 键', () => {
     const result = compileResourcePage(pattern, binding)
-    expect(result.body.api).toStrictEqual({ method: 'get', operation: 'devices.list' })
-    expect(result.body.api).not.toHaveProperty('url')
+    const body = result.body as { api?: unknown }
+    expect(body.api).toStrictEqual({ method: 'get', operation: 'devices.list' })
+    expect(body.api).not.toHaveProperty('url')
     for (const list of [
       { method: 'get', operation: 'devices.list', url: '/api/devices' },
       { method: 'post', operation: 'devices.list' },
@@ -187,6 +188,7 @@ describe('§8.2 资源页配置', () => {
     const config = {
       ...page, fields: binding.fields, list: { ...pattern.list, operation: 'devices.list' },
       detail: { presentation: 'drawer' },
+      labels: binding.labels,
     } as const satisfies PageLayoutConfig
     expect(compilePageLayout(config)).toStrictEqual(compileResourcePage(pattern, binding))
     const http = compilePageLayout({

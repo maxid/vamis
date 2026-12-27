@@ -109,7 +109,7 @@ export function embed(
   const state = reactive({
     schema: normalizeEmbedSchema(schema),
     data: { ...(props?.data || {}) } as PlainObject,
-    locale: props?.locale || getDefaultLocale(),
+    locale: props?.locale || env?.locale || getDefaultLocale(),
     direction: props?.direction,
     env: makeEnv(env),
   })

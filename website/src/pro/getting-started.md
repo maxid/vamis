@@ -68,6 +68,17 @@ session.guard()
 
 旧的两参数调用 `createAdminApp(brandName, pages)` 仍可用，但不输出整屏后台壳。页面已经写了 `type` 时，`mode` 仍按该渲染器解释，例如 `form.mode: 'horizontal'`。
 
+展示文案写成字符串：可以是字面量，也可以是词包 key（例如 `Pro.login.username`）。未写时，生成器写入默认 key。宿主加载语言资源文件并 `registerLocalePack` 后，运行时按当前 `locale` 匹配 key。字段名、路由和提交原值保持不变。
+
+```ts
+import { registerLocalePack } from '@maxid-open/vamis-core'
+import { proLocalePack } from '@maxid-open/vamis-pro'
+
+registerLocalePack(proLocalePack)
+```
+
+业务词包按同样方式放进自己的语言资源文件再注册。宿主字面量不经过词包，未命中的字符串保持原样。
+
 ### HTTP 代理
 
 页面只写相对路径。开发时由宿主转发同一前缀，运行时不引入 Vite：

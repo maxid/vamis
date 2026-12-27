@@ -1,5 +1,6 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
+import { isDisplayText, putDisplay, type ProDisplayText } from '../locale'
 import { fail, nonEmptyText, requireObject } from '../presets/shared'
 
 export interface ResourceActionPattern {
@@ -33,13 +34,13 @@ export interface ResourceApproveBinding {
   /** 乐观锁并发版本字段（如 `version`），存在时随写 body 提交。 */
   versionField?: string
   /** 可选审核原因输入：只能绑定普通可写白名单字段，禁止覆盖主键/orderNo/status/版本字段。 */
-  reasonField?: { name: string; label: string; required?: boolean }
+  reasonField?: { name: string; label: ProDisplayText; required?: boolean }
   confirm: {
-    title: string
-    confirmText: string
-    cancelText: string
+    title: ProDisplayText
+    confirmText: ProDisplayText
+    cancelText: ProDisplayText
     /** 确认弹层内明确说明后端须重新鉴权与复核状态的文案。 */
-    notice: string
+    notice: ProDisplayText
   }
 }
 
@@ -48,19 +49,19 @@ type ListTarget = { url: string; operation?: never } | { operation: string; url?
 /** 由宿主提供，不能从模式请求中推断 URL 或可读字段。 */
 export interface ResourceBinding {
   resource: string
-  title: string
-  fields: Readonly<Record<string, string>>
+  title: ProDisplayText
+  fields: Readonly<Record<string, ProDisplayText>>
   operations: {
     list: { method: 'get' } & ListTarget
     approve?: ResourceApproveBinding
   }
-  labels: { operation: string; detail: string; close: string; search: string; approve?: string }
+  labels: { operation?: ProDisplayText; detail?: ProDisplayText; close?: ProDisplayText; search?: ProDisplayText; approve?: ProDisplayText }
   /** 行主键字段名，默认 `id`；审核请求主键只从当前行取值。 */
   primaryKey?: string
   /** 枚举字段原值声明（如 `{ status: ['pending', 'approved'] }`），用于 select 筛选。 */
   enums?: Readonly<Record<string, readonly string[]>>
   /** 枚举业务词包标签（按语言传入），提交仍为枚举原值。 */
-  enumLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>
+  enumLabels?: Readonly<Record<string, Readonly<Record<string, ProDisplayText>>>>
   /** 宿主允许的操作权限标识白名单（若声明则 approve.permission 必须在其中）。 */
   allowedPermissions?: readonly string[]
 }
@@ -98,8 +99,35 @@ function resolveFields(names: readonly string[], fields: ResourceBinding['fields
     if (typeof name !== 'string' || !IDENT_RE.test(name) || !Object.hasOwn(fields, name)) {
       throw new ProCompileError('UNKNOWN_FIELD', `${path}[${index}]`)
     }
-    return { name, label: fields[name] }
+    const label = fields[name]
+    if (!isDisplayText(label)) throw new ProCompileError('INVALID_FIELDS', `fields.${name}`)
+    return { name, label }
   })
+}
+
+function writeDisplay(
+  node: SchemaObject,
+  field: string,
+  raw: unknown,
+  path: string,
+  fallbackKey?: string,
+  unbound = false,
+): SchemaObject {
+  const reject = (): never => {
+    if (unbound) throw new ProCompileError('UNBOUND_OPERATION', path)
+    fail(path)
+  }
+  if (raw === undefined) {
+    if (!fallbackKey) reject()
+    return putDisplay(node, field, undefined, fallbackKey)
+  }
+  if (!isDisplayText(raw)) reject()
+  if (typeof raw === 'string' && raw.trim().length === 0) reject()
+  try {
+    return putDisplay(node, field, raw)
+  } catch {
+    return reject()
+  }
 }
 
 function failApprove(path: string): never {
@@ -139,27 +167,26 @@ function singleQuoted(value: string): string {
   return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 }
 
-function filterControlFor(field: { name: string; label: string }, binding: ResourceBinding): SchemaObject {
+function filterControlFor(field: { name: string; label: ProDisplayText }, binding: ResourceBinding): SchemaObject {
   const enumValues = binding.enums?.[field.name]
   if (Array.isArray(enumValues) && enumValues.length > 0) {
     for (const v of enumValues) {
       if (!nonEmptyText(v)) throw new ProCompileError('INVALID_FIELDS', `enums.${field.name}`)
     }
-    return {
+    const control = writeDisplay({
       type: 'select',
       name: field.name,
-      label: field.label,
       options: enumValues.map((value) => {
         const labels = binding.enumLabels?.[field.name]
         const label = labels && Object.hasOwn(labels, value) ? labels[value] : value
-        if (typeof label !== 'string') fail(`enumLabels.${field.name}.${value}`)
-        return { label, value }
+        return writeDisplay({ value }, 'label', label, `enumLabels.${field.name}.${value}`)
       }),
       // 不设置 selectFirst/value：未知原值由 Select 回显原始字符串（showInvalidMatch 标记未匹配），绝不自动选首项
       showInvalidMatch: true,
-    }
+    }, 'label', field.label, `fields.${field.name}`)
+    return control
   }
-  return { type: 'input-text', name: field.name, label: field.label }
+  return writeDisplay({ type: 'input-text', name: field.name }, 'label', field.label, `fields.${field.name}`)
 }
 
 function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, crudName: string): { button: SchemaObject; crudName: string } {
@@ -240,7 +267,7 @@ function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, 
       || r.name === 'orderNo'
       || r.name === b.when.field
       || r.name === b.versionField
-      || !nonEmptyText(r.label)
+      || !isDisplayText(r.label)
       || (r.required !== undefined && typeof r.required !== 'boolean')
     ) {
       failApprove('operations.approve.reasonField')
@@ -248,10 +275,10 @@ function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, 
   }
 
   if (!b.confirm || typeof b.confirm !== 'object') failApprove('operations.approve.confirm')
-  if (!nonEmptyText(b.confirm.title) || !nonEmptyText(b.confirm.confirmText) || !nonEmptyText(b.confirm.cancelText) || !nonEmptyText(b.confirm.notice)) {
+  if (!isDisplayText(b.confirm.title) || !isDisplayText(b.confirm.confirmText) || !isDisplayText(b.confirm.cancelText) || !isDisplayText(b.confirm.notice)) {
     failApprove('operations.approve.confirm')
   }
-  if (!nonEmptyText(binding.labels?.approve)) failApprove('labels.approve')
+  if (!isDisplayText(binding.labels?.approve)) failApprove('labels.approve')
 
   // body 白名单只含并发版本与审核原因等显式声明字段；主键只经路径参数传递，status 仅由后端审核动作改变
   const bodyDataMap: Record<string, string> = {}
@@ -268,29 +295,26 @@ function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, 
   const visibleOn = `${statusExpr} && ${b.permissionFlag}`
 
   const formItems: SchemaObject[] = [
-    { type: 'tpl', tpl: b.confirm.notice },
+    writeDisplay({ type: 'tpl' }, 'tpl', b.confirm.notice, 'operations.approve.confirm.notice', undefined, true),
   ]
   if (b.reasonField) {
-    formItems.push({
+    formItems.push(writeDisplay({
       type: 'input-text',
       name: b.reasonField.name,
-      label: b.reasonField.label,
       required: b.reasonField.required === true,
-    })
+    }, 'label', b.reasonField.label, 'operations.approve.reasonField.label', undefined, true))
   }
 
   return {
     crudName,
-    button: {
+    button: writeDisplay({
       type: 'button',
       actionType: 'dialog',
-      label: binding.labels.approve,
       level: 'primary',
       size: 'sm',
       visibleOn,
       data: { ...formDataMap },
-      dialog: {
-        title: b.confirm.title,
+      dialog: writeDisplay({
         body: {
           type: 'form',
           mode: 'normal',
@@ -310,11 +334,11 @@ function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, 
           body: formItems,
         },
         actions: [
-          { type: 'button', actionType: 'cancel', label: b.confirm.cancelText },
-          { type: 'button', actionType: 'confirm', label: b.confirm.confirmText, primary: true, level: 'primary' },
+          writeDisplay({ type: 'button', actionType: 'cancel' }, 'label', b.confirm.cancelText, 'operations.approve.confirm.cancelText', undefined, true),
+          writeDisplay({ type: 'button', actionType: 'confirm', primary: true, level: 'primary' }, 'label', b.confirm.confirmText, 'operations.approve.confirm.confirmText', undefined, true),
         ],
-      },
-    } as SchemaObject,
+      }, 'title', b.confirm.title, 'operations.approve.confirm.title', undefined, true),
+    }, 'label', binding.labels.approve, 'labels.approve', undefined, true) as SchemaObject,
   }
 }
 
@@ -361,7 +385,7 @@ function compileResourceList(input: ResourcePattern, binding: ResourceBinding, l
   const crudName = `${safeResource}CrudList`
   const approveCompiled = hasApprove ? compileApproveButton(input, binding, crudName) : undefined
 
-  const columns: SchemaObject[] = [...fields]
+  const columns: SchemaObject[] = fields.map(({ name, label }) => writeDisplay({ name }, 'label', label, `fields.${name}`))
   const operationButtons: SchemaObject[] = []
   if (approveCompiled) operationButtons.push(approveCompiled.button)
   if (input.detail !== undefined) {
@@ -369,34 +393,33 @@ function compileResourceList(input: ResourcePattern, binding: ResourceBinding, l
       throw new ProCompileError('UNSUPPORTED_PATTERN', 'detail')
     }
     checkKeys(input.detail, ['presentation', 'source'], 'detail.')
-    const { close } = binding.labels
-    const detailLabel = binding.labels.detail
-    operationButtons.push({
-      type: 'button', label: detailLabel, actionType: 'drawer',
+    const detailBtn = writeDisplay({
+      type: 'button', actionType: 'drawer',
       drawer: {
-        title: detailLabel,
         body: {
           type: 'property',
-          items: fields.map(({ name, label }) => ({ label, content: `\${${name}}` })),
+          items: fields.map(({ name, label }) => writeDisplay({ content: `\${${name}}` }, 'label', label, `fields.${name}`)),
         },
-        actions: [{ type: 'button', label: close, actionType: 'close' }],
+        actions: [writeDisplay({ type: 'button', actionType: 'close' }, 'label', binding.labels.close, 'labels.close', 'resource.close')],
       },
-    })
+    }, 'label', binding.labels.detail, 'labels.detail', 'resource.detail')
+    const drawer = detailBtn.drawer as SchemaObject
+    writeDisplay(drawer, 'title', binding.labels.detail, 'labels.detail', 'resource.detail')
+    operationButtons.push(detailBtn)
   }
   if (operationButtons.length) {
-    columns.push({
+    columns.push(writeDisplay({
       type: 'operation',
-      label: binding.labels.operation,
       buttons: operationButtons,
-    })
+    }, 'label', binding.labels.operation, 'labels.operation', 'resource.operation'))
   }
 
   const filter = {
     body: filters.map((field) => filterControlFor(field, binding)),
-    actions: [{ type: 'submit', label: binding.labels.search }],
+    actions: [writeDisplay({ type: 'submit' }, 'label', binding.labels.search, 'labels.search', 'resource.search')],
   }
-  return {
-    type: 'page', title: binding.title,
+  return writeDisplay({
+    type: 'page',
     body: {
       type: 'crud',
       ...(approveCompiled ? { name: crudName } : {}),
@@ -405,7 +428,7 @@ function compileResourceList(input: ResourcePattern, binding: ResourceBinding, l
       ...(filters.length ? { filter } : {}),
       columns,
     },
-  } satisfies SchemaObject
+  }, 'title', binding.title, 'title') satisfies SchemaObject
 }
 
 /** 入口仅拆分模式与绑定；字段解析、抽屉与写操作仍由同一个 v1 编译器负责。 */
@@ -416,7 +439,8 @@ export function compileResourceConfig(config: ResourcePageConfig): SchemaObject 
     'primaryKey', 'enums', 'enumLabels', 'allowedPermissions', 'labels',
   ])
   if (!nonEmptyText(config.resource)) throw new ProCompileError('UNBOUND_RESOURCE', 'resource')
-  if (!nonEmptyText(config.title)) fail('title')
+  if (!isDisplayText(config.title)) fail('title')
+  try { putDisplay({}, 'title', config.title) } catch { fail('title') }
   requireObject(config.list, 'list')
   checkKeys(config.list, ['columns', 'filters', 'method', 'url', 'operation'], 'list.')
   const { columns, filters = [], method = 'get', ...target } = config.list
@@ -427,12 +451,14 @@ export function compileResourceConfig(config: ResourcePageConfig): SchemaObject 
     const labels = requireObject(config.labels, 'labels')
     checkKeys(labels, ['operation', 'detail', 'close', 'search', 'approve'], 'labels.')
     for (const [name, label] of Object.entries(labels)) {
-      if (typeof label !== 'string') fail(`labels.${name}`)
+      if (!isDisplayText(label)) fail(`labels.${name}`)
+      try { putDisplay({}, 'label', label) } catch { fail(`labels.${name}`) }
     }
   }
   if (config.fields !== undefined) {
     for (const [name, label] of Object.entries(requireObject(config.fields, 'fields'))) {
-      if (!isIdentifier(name) || !nonEmptyText(label)) fail(`fields.${name}`)
+      if (!isIdentifier(name) || !isDisplayText(label)) fail(`fields.${name}`)
+      try { putDisplay({}, 'label', label) } catch { fail(`fields.${name}`) }
     }
   }
   const fields = config.fields ?? Object.fromEntries(
@@ -452,6 +478,6 @@ export function compileResourceConfig(config: ResourcePageConfig): SchemaObject 
     enumLabels: config.enumLabels,
     allowedPermissions: config.allowedPermissions,
     operations: { list: { method, ...target }, approve: config.operations?.approve },
-    labels: { operation: '操作', detail: '详情', close: '关闭', search: '查询', ...config.labels },
+    labels: { ...config.labels },
   }, 'list')
 }

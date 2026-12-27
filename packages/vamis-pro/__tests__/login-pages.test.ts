@@ -169,14 +169,15 @@ describe('§9.7 分路登录', () => {
     for (const { url, label, schema } of pages) {
       expect(schema).not.toHaveProperty('type')
       expect(schema.navigation).toEqual(pages.filter(page => page.url !== url).map(page => ({
-        label: page.label, url: `/pro/demo${page.url}`,
+        label: page.label,
+        url: `/pro/demo${page.url}`,
       })))
       const compiled = compileLoginPage(schema)
       expect(compiled.className).toContain('vamis-login-shell--center')
       expect(String(compiled.bodyClassName || '')).toContain('vamis-login-shell__body')
       expect(String(compiled.bodyClassName || '')).not.toContain('min-h-screen')
       expect(nodes(compiled, 'image')).toMatchObject([{ src: logo }])
-      expect(nodes(compiled, 'tpl')[0]?.tpl).toContain(`Vamis Pro · ${label}`)
+      expect(nodes(compiled, 'tpl')[0]?.tpl).toBe(`${label}.title`)
       expect(nodes(compiled, 'form')).toHaveLength({ password: 1, sms: 1, sso: 0, verify: 2 }[schema.mode])
       expect(nodes(compiled, 'slider-verify')).toHaveLength(schema.mode === 'verify' ? 1 : 0)
       expect(nodes(compiled, 'button').filter(button => button.actionType === 'url' && button.level === 'link').map(button => button.url))

@@ -7,6 +7,7 @@ import {
 } from '../presets/auth-login'
 import { createMultiStepPanelTemplate, createStepTransitionAction } from '../presets/auth-multistep'
 import { createSocialSsoButtonFragment, type SocialSsoButtonItem } from '../presets/profile-status'
+import { optionalDisplay, putDisplay, type ProDisplayText } from '../locale'
 import { IDENT_RE, assertPlainJson, assertSafeUrl, fail, optionalString, requireObject } from '../presets/shared'
 
 type LoginShell = Omit<LoginShellOptions, 'panel' | 'panelOptions'> & {
@@ -22,12 +23,12 @@ type LoginSlider = {
   verifyApi: string | LoginRequest
   valueField?: string
   challengeParamMapping?: Record<string, unknown>
-  label?: string
+  label?: ProDisplayText
 }
 type LoginSubmit = LoginRequest & { slider?: LoginSlider }
 type VerifyOptions = LoginSubmit & {
   mode: 'verify'
-  labels?: { account?: string; otpCode?: string; next?: string; back?: string; submit?: string }
+  labels?: { account?: ProDisplayText; otpCode?: ProDisplayText; next?: ProDisplayText; back?: ProDisplayText; submit?: ProDisplayText }
 }
 
 export type LoginPageConfig = LoginShell & (
@@ -61,15 +62,14 @@ function withSlider(form: SchemaObject, slider?: LoginSlider): SchemaObject {
     const input = slider[key]
     return endpoint(typeof input === 'string' ? { api: input } : input, `slider.${key}`)
   }
-  const field: SchemaObject = {
+  const field: SchemaObject = putDisplay({
     type: 'slider-verify',
     name: 'sliderTicket',
-    label: optionalString(slider.label, 'slider.label') ?? '安全滑块',
     required: true,
     challengeApi: { method: 'get', ...binding('challengeApi') },
     verifyApi: { method: 'post', ...binding('verifyApi') },
     resetOnFail: true,
-  }
+  }, 'label', optionalDisplay(slider.label, 'slider.label'), 'login.slider')
   if (slider.valueField !== undefined) field.valueField = optionalString(slider.valueField, 'slider.valueField')
   if (slider.challengeParamMapping !== undefined) {
     field.challengeParamMapping = requireObject(slider.challengeParamMapping, 'slider.challengeParamMapping')
@@ -85,7 +85,7 @@ function verifyPanel(config: VerifyOptions): SchemaObject {
   const stateField = 'verifyStep'
   const transition = (step: string) => createStepTransitionAction({ stateField, step, target: hostName })
   const labels = config.labels === undefined ? {} : requireObject(config.labels, 'labels')
-  const label = (name: string, fallback: string) => optionalString(labels[name], `labels.${name}`) ?? fallback
+  const label = (name: string) => optionalDisplay(labels[name], `labels.${name}`)
   return createMultiStepPanelTemplate({
     hostName,
     stateField,
@@ -100,8 +100,8 @@ function verifyPanel(config: VerifyOptions): SchemaObject {
           target: hostName,
           onEvent: { submit: { actions: [transition('otp')] } },
           body: [
-            { type: 'input-text', name: 'account', label: label('account', '企业账号'), required: true, trimContents: true },
-            { type: 'submit', label: label('next', '下一步'), level: 'primary', block: true },
+            putDisplay({ type: 'input-text', name: 'account', required: true, trimContents: true }, 'label', label('account'), 'login.verify.account'),
+            putDisplay({ type: 'submit', level: 'primary', block: true }, 'label', label('next'), 'login.verify.next'),
           ],
         },
       },
@@ -118,9 +118,9 @@ function verifyPanel(config: VerifyOptions): SchemaObject {
           },
           body: [
             { type: 'hidden', name: 'account', required: true },
-            { type: 'input-text', name: 'otpInput', label: label('otpCode', '动态口令'), required: true },
-            { type: 'submit', label: label('submit', '验证并登录'), level: 'primary', block: true },
-            { type: 'button', label: label('back', '上一步'), level: 'link', ...transition('account') },
+            putDisplay({ type: 'input-text', name: 'otpInput', required: true }, 'label', label('otpCode'), 'login.verify.otp'),
+            putDisplay({ type: 'submit', level: 'primary', block: true }, 'label', label('submit'), 'login.verify.submit'),
+            putDisplay({ type: 'button', level: 'link', ...transition('account') }, 'label', label('back'), 'login.verify.back'),
           ],
         }, config.slider),
       },

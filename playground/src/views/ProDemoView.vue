@@ -15,6 +15,7 @@ import {
   type PlainObject,
   type RendererEnv,
 } from '@maxid-open/vamis-core'
+import '../register-pro-locales'
 import { buildProDemoShellSchema } from '../pro-demo/demo-shell-schema'
 import { demoRouteTargetFromInternalTo, internalLocationForDemoRoute } from '../pro-demo/host-location'
 import { parseAppearanceConfig, readAppearanceConfig, writeAppearanceConfig } from '../pro-demo/appearance'
@@ -36,6 +37,18 @@ function hostLocation() {
   return hash >= 0 ? full.slice(0, hash) : full
 }
 
+function withHostQuery(target: string): string {
+  const url = new URL(target, 'http://vamis.local')
+  for (const key of ['locale', 'role'] as const) {
+    const value = route.query[key]
+    if (typeof value === 'string' && value && !url.searchParams.has(key)) {
+      url.searchParams.set(key, value)
+    }
+  }
+  const qs = url.searchParams.toString()
+  return qs ? `${url.pathname}?${qs}` : url.pathname
+}
+
 const session = createAppSession({
   basePath: '/pro/demo',
   home: '/pro/demo/dashboard',
@@ -45,7 +58,7 @@ const session = createAppSession({
   storageKey: SESSION_KEY,
   cacheScope: proDemoCacheScope,
   location: hostLocation,
-  replace: (to) => { void router.replace(to).catch(() => {}) },
+  replace: (to) => { void router.replace(withHostQuery(to)).catch(() => {}) },
   logout: () => window.fetch('/api/pro-mock/auth/logout', { method: 'POST' }),
   protocol: {
     defaultService: {
@@ -73,11 +86,41 @@ const currentRole = computed<'admin' | 'viewer'>(() => {
   return session.identity.value?.role === 'viewer' ? 'viewer' : 'admin'
 })
 
+const demoLocale = computed<'zh-CN' | 'en-US'>(() => (route.query.locale === 'en-US' ? 'en-US' : 'zh-CN'))
+
+const DEFAULT_IDENTITY_NAMES = new Set([
+  '系统管理员',
+  '访客用户',
+  'Administrator',
+  'Guest',
+  'ProDemo.identity.admin',
+  'ProDemo.identity.guest',
+])
+
+/** 默认身份走词包 key，切语言才会跟着变；宿主自定义姓名仍按字面量显示。 */
+function demoDisplayUserName(name: string | undefined): string | undefined {
+  if (!name || DEFAULT_IDENTITY_NAMES.has(name)) return undefined
+  return name
+}
+
+function localeBtnClass(target: 'zh-CN' | 'en-US'): string {
+  return target === demoLocale.value
+    ? 'rounded bg-primary px-2 py-0.5 text-primary-foreground'
+    : 'rounded bg-muted px-2 py-0.5 text-foreground hover:bg-accent'
+}
+
+function switchLocale(next: 'zh-CN' | 'en-US') {
+  const query = { ...route.query }
+  if (next === 'zh-CN') delete query.locale
+  else query.locale = 'en-US'
+  void router.replace({ path: route.path, query }).catch(() => {})
+}
+
 const schema = computed(() =>
   buildProDemoShellSchema({
     style: style.value,
     role: currentRole.value,
-    userName: session.identity.value?.name || (currentRole.value === 'admin' ? '系统管理员' : '访客用户'),
+    userName: demoDisplayUserName(session.identity.value?.name),
   }),
 )
 const rootData = computed(() => ({
@@ -119,6 +162,7 @@ function attachRoleToApi(api: ApiObject): ApiObject {
 
 const demoEnv: Partial<RendererEnv> = {
   location: locationSnapshot as RendererEnv['location'],
+  parseLocation: false,
   cacheScope: proDemoCacheScope as PlainObject,
   fetcher: session.fetcher,
   apiRequestInterceptors: [attachRoleToApi],
@@ -144,14 +188,14 @@ const demoEnv: Partial<RendererEnv> = {
     },
   },
   jumpTo(to: string) {
-    if (String(to || '').startsWith('/pro/demo')) void router.push(to).catch(() => {})
+    if (String(to || '').startsWith('/pro/demo')) void router.push(withHostQuery(to)).catch(() => {})
   },
   watchRouteChange(fn: () => void) {
     routeListeners.add(fn)
     return () => { routeListeners.delete(fn) }
   },
   updateLocation(to: string, replace?: boolean) {
-    const target = demoRouteTargetFromInternalTo(to)
+    const target = withHostQuery(demoRouteTargetFromInternalTo(to))
     if (target === route.fullPath) {
       syncSnapshot()
       return
@@ -280,6 +324,11 @@ onBeforeUnmount(() => {
           <button type="button" data-demo-role-btn="admin" :class="roleBtnClass('admin')" :aria-pressed="currentRole === 'admin'" @click="switchRole('admin')">admin</button>
           <button type="button" data-demo-role-btn="viewer" :class="roleBtnClass('viewer')" :aria-pressed="currentRole === 'viewer'" @click="switchRole('viewer')">viewer</button>
         </div>
+        <div class="flex items-center gap-1" role="group" aria-label="切换语言">
+          <span>语言</span>
+          <button type="button" data-demo-locale-btn="zh-CN" :class="localeBtnClass('zh-CN')" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
+          <button type="button" data-demo-locale-btn="en-US" :class="localeBtnClass('en-US')" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
+        </div>
         <div class="flex items-center gap-1">
           <label for="pro-demo-delay">延时(ms)</label>
           <input id="pro-demo-delay" v-model="delayInput" type="number" min="0" max="10000" data-demo-delay-input class="w-20 rounded border bg-background px-1 py-0.5" />
@@ -357,11 +406,15 @@ onBeforeUnmount(() => {
         <span v-if="styleError" data-style-error>{{ styleError }}</span>
       </div>
     </div>
-    <div v-if="!session.identity.value" class="mb-3 flex shrink-0 justify-end">
+    <div v-if="!session.identity.value" class="mb-3 flex shrink-0 items-center justify-end gap-2">
+      <div class="flex items-center gap-1 text-xs" role="group" aria-label="切换语言">
+        <button type="button" data-demo-locale-btn="zh-CN" :class="localeBtnClass('zh-CN')" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
+        <button type="button" data-demo-locale-btn="en-US" :class="localeBtnClass('en-US')" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
+      </div>
       <button type="button" data-pro-style-open class="rounded border px-2 py-0.5 text-xs hover:bg-accent" @click="openDesigner">样式设计</button>
     </div>
     <div class="pro-demo-stage min-h-0 flex-1 overflow-hidden" style="--app-viewport-height: 100%">
-      <VamisRoot :schema="schema" :data="rootData" :env="demoEnv" />
+      <VamisRoot :schema="schema" :data="rootData" :env="demoEnv" :locale="demoLocale" />
     </div>
   </section>
 </template>

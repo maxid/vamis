@@ -4,10 +4,13 @@ import writeExportJson from '../../vamis-pro/test-fixtures/order-center-write-ex
 import selfSourceText from './pro-order-center-runtime-only.test.ts?raw'
 import { createApp, defineComponent, h, nextTick, reactive, type App } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot, createProtocolFetcher, type PlainObject } from '@maxid-open/vamis-core'
+import { VamisRoot, createProtocolFetcher, registerLocalePack, type PlainObject } from '@maxid-open/vamis-core'
+import runtimeLocales from '../../vamis-pro/test-fixtures/order-runtime-locales.json'
 import { embed } from '../src/embed'
 import { OverlayHost, ToastHost } from '@maxid-open/vamis'
 import '@maxid-open/vamis'
+
+registerLocalePack(runtimeLocales)
 
 /**
  * Pro-01 阶段出口（plan §8）纯运行端验收：

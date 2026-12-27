@@ -16,6 +16,7 @@ import {
   replaceSchemaText,
   schemaEnvIsMobile,
   serviceRemoteSchema,
+  translateSchemaText,
   useEnv,
   useFormApi,
   useRendererHub,
@@ -49,11 +50,14 @@ const store = hub.add({
   },
 })
 const remoteSchemaRaw = ref<SchemaNode[]>([])
-const remoteSchema = computed(() => replaceSchemaText(
-  remoteSchemaRaw.value,
-  env.replaceText,
-  env.replaceTextIgnoreKeys,
-))
+const remoteSchema = computed(() => {
+  void env.locale
+  return replaceSchemaText(
+    translateSchemaText(remoteSchemaRaw.value, env.translate),
+    env.replaceText,
+    env.replaceTextIgnoreKeys,
+  )
+})
 const errorKey = ref(0)
 let pollTimer: ReturnType<typeof setInterval> | undefined
 const firedInit = ref(false)

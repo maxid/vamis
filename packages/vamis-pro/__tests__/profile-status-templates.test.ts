@@ -256,7 +256,8 @@ describe('§9.6.2 社交/SSO 按钮片段、Profile/改密与异常/结果模板
     // 默认词包与按钮裁剪
     const def403 = createExceptionPageTemplate({ kind: '403', showBack: false })
     expect(def403).toBeTruthy()
-    expect(JSON.stringify(def403)).toContain('权限')
+    expect(JSON.stringify(def403)).toContain('Pro.exception.403.title')
+    expect(JSON.stringify(def403)).toContain('Pro.exception.403.description')
     expect(findNode(def403, (n) => n.actionType === 'goBack')).toBeUndefined()
     expect(findNode(def403, (n) => n.actionType === 'url')).toBeUndefined()
 
