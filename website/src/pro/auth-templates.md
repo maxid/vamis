@@ -1,5 +1,7 @@
 # 认证模板与密码保护说明
 
+新工程的登录页写在 `createAdminApp` 的页面配置里：`mode` 为 `password`、`sms`、`sso` 或 `verify`，`layout: 'login'`。`variant` 只选外观，和登录方式分开。滑块只写在当前入口上。下面的预置函数仍从包根导出，供旧调用和内部组装使用，不再作为接入主示例。
+
 `@maxid-open/vamis-pro` 已提供 9 个纯函数预置模板组装器与一份深冻结能力清单 `PRO_CAPABILITY_MANIFEST`（从包根导出）。所有函数只输出纯 JSON，深拷贝不共享可变引用，不内置任何特定后端的接口路径或加密算法。
 
 ## 1. 已落地的预置模板（纯 JSON 生成）

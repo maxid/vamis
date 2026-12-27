@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { PRO_CAPABILITY_MANIFEST } from '../../../packages/vamis-pro/src/capabilities'
+import { PRO_CAPABILITY_MANIFEST } from '@maxid-open/vamis-pro'
 import { APP_SCHEMA_API_SNIPPET, PROTOCOL_FETCHER_SNIPPET } from '../pro-demo/quickstart-snippets'
 
 const lang = ref<'zh' | 'en'>(

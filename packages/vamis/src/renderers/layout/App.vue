@@ -31,7 +31,7 @@ import {
   appBrandName,
   appBreadcrumb,
   appDefaultPage,
-  appFlat,
+  appLayoutNav,
   appLocationKey,
   appMatchRoute,
   appNav,
@@ -68,6 +68,7 @@ import {
   type PlainObject,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import { VamisIcon } from '@maxid-open/vamis-ui'
 import IconMark from '../IconMark.vue'
 
 const props = defineProps<{ schema: SchemaObject }>()
@@ -85,9 +86,25 @@ const header = computed(() => appSlot(props.schema, 'header'))
 const asideBefore = computed(() => appSlot(props.schema, 'asideBefore'))
 const asideAfter = computed(() => appSlot(props.schema, 'asideAfter'))
 const footer = computed(() => appSlot(props.schema, 'footer'))
+// 显式布局可单独用于嵌入区域；只有 viewport 才占用整个视口。旧 Schema 保持原样。
+const viewport = computed(() => props.schema.viewport === true)
+const layout = computed(() => {
+  const value = props.schema.layout
+  if (value === 'side' || value === 'top' || value === 'mix') return value
+  return viewport.value ? 'side' : undefined
+})
+function pixelSize(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? `${value}px` : undefined
+}
+const shellStyle = computed(() => ({
+  '--app-sidebar-width': pixelSize(props.schema.sidebarWidth),
+  '--app-header-height': pixelSize(props.schema.headerHeight),
+}))
 const logoSrc = computed(() => {
   const logo = props.schema.logo
-  return typeof logo === 'string' && (logo.startsWith('http') || logo.includes('/')) ? logo : ''
+  if (typeof logo !== 'string') return ''
+  if (!layout.value) return logo.startsWith('http') || logo.includes('/') ? logo : ''
+  return logo.startsWith('<svg') ? `data:image/svg+xml,${encodeURIComponent(logo)}` : logo
 })
 
 /* ---------- api 拉 pages（json>data>pages） ---------- */
@@ -113,7 +130,6 @@ const appSchema = computed<SchemaObject>(() => ({
 }))
 const nav = computed(() => appNav(appSchema.value, data.value))
 const routes = computed(() => appRoutes(appSchema.value, data.value))
-const flat = computed(() => appFlat(nav.value))
 
 async function reloadApp(extra?: PlainObject) {
   if (extra && typeof extra === 'object' && !Array.isArray(extra)) setAppData(extra)
@@ -506,20 +522,41 @@ function select(item: AppNavItem) {
   navigateRoute(item.path)
 }
 
-/* ---------- 可选外壳：侧栏折叠与移动端抽屉（collapsibleSidebar 显式开启，默认 false 保持原 App DOM/布局） ---------- */
+/* ---------- 可选外壳：侧栏折叠与移动端抽屉 ---------- */
+const narrow = ref(typeof window !== 'undefined' && window.innerWidth < 1024)
+const drawer = computed(() => !!layout.value && narrow.value)
+const menu = computed(() => appLayoutNav(drawer.value ? 'side' : layout.value, nav.value, routes.value, activeNavPath.value))
+const showAside = computed(() => !layout.value || (drawer.value || layout.value !== 'top') &&
+  (menu.value.aside.length > 0 || asideBefore.value.length > 0 || asideAfter.value.length > 0))
 const collapsibleSidebar = computed(() => props.schema.collapsibleSidebar === true)
-const sidebarFolded = ref(false)
+const sidebarFolded = ref(!!layout.value && props.schema.sidebarFolded === true)
+const canFold = computed(() => !drawer.value && showAside.value && collapsibleSidebar.value)
+const folded = computed(() => canFold.value && sidebarFolded.value)
 const mobileNavOpen = ref(false)
+const drawerOpen = computed(() => drawer.value && mobileNavOpen.value)
 const mobileTriggerRef = ref<HTMLButtonElement | null>(null)
 const mobileCloseRef = ref<HTMLButtonElement | null>(null)
 
+// 与 CSS 的 1023px 断点一致；设计器 iframe 使用自己的窗口，不按外部宿主宽度选菜单。
+watch([rootEl, layout], ([root, mode], _, onCleanup) => {
+  const view = root?.ownerDocument.defaultView
+  if (!mode || !view) return
+  const sync = () => { narrow.value = view.innerWidth < 1024 }
+  sync()
+  view.addEventListener('resize', sync)
+  onCleanup(() => view.removeEventListener('resize', sync))
+})
+watch([drawer, showAside], () => closeMobileNav(false))
+
 const appLayoutClass = computed(() =>
-  collapsibleSidebar.value
-    ? ['vamis-app__layout', 'grid', 'gap-0', { 'is-folded': sidebarFolded.value }]
+  layout.value || collapsibleSidebar.value
+    ? ['vamis-app__layout', 'grid', 'gap-0', { 'is-folded': folded.value, 'is-single': !showAside.value }]
     : ['grid', 'gap-0', 'lg:grid-cols-[13rem_minmax(0,1fr)]'],
 )
 const appAsideClass = computed(() =>
-  collapsibleSidebar.value
+  layout.value
+    ? ['vamis-app__aside', { 'is-open': mobileNavOpen.value }]
+    : collapsibleSidebar.value
     ? ['vamis-app__aside', 'space-y-1', 'border-b', 'p-2', { 'is-open': mobileNavOpen.value }]
     : ['space-y-1', 'border-b', 'p-2', 'lg:border-r', 'lg:border-b-0'],
 )
@@ -529,12 +566,13 @@ function shellIcon(name: string) {
 }
 
 function toggleSidebarFold() {
-  if (!collapsibleSidebar.value) return
+  if (!canFold.value) return
   sidebarFolded.value = !sidebarFolded.value
 }
 
 function navItemStyle(item: AppNavItem, depth: number) {
-  if (collapsibleSidebar.value && sidebarFolded.value && item.icon) return undefined
+  if (layout.value) return { '--app-nav-depth': depth }
+  if (folded.value && item.icon) return undefined
   return { paddingInlineStart: `${0.5 + depth}rem` }
 }
 
@@ -557,6 +595,18 @@ function closeMobileNav(returnFocus = true) {
   if (returnFocus) {
     void nextTick(() => mobileTriggerRef.value?.focus())
   }
+}
+
+function loopDrawerFocus(event: KeyboardEvent) {
+  if (!drawerOpen.value || event.defaultPrevented) return
+  const aside = event.currentTarget as HTMLElement
+  const focusable = [...aside.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, [tabindex]')]
+    .filter(el => el.tabIndex >= 0 && !el.matches(':disabled, [type="hidden"]') && !el.closest('[hidden], [inert]'))
+  const first = focusable[0]
+  const last = focusable.at(-1)
+  if (!first || !last || event.target !== (event.shiftKey ? first : last)) return
+  event.preventDefault()
+  ;(event.shiftKey ? last : first).focus()
 }
 
 function onNavSelect(item: AppNavItem) {
@@ -958,7 +1008,13 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="rootEl" data-vamis-app class="w-full min-w-0 overflow-hidden rounded-lg border">
+  <div
+    ref="rootEl"
+    data-vamis-app
+    :data-app-layout="isBarePage ? undefined : layout"
+    :class="layout ? { 'vamis-app--shell': !isBarePage, 'vamis-app--viewport': viewport } : 'w-full min-w-0 overflow-hidden rounded-lg border'"
+    :style="layout && !isBarePage ? shellStyle : undefined"
+  >
     <template v-if="isBarePage">
       <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">加载中...</div>
       <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
@@ -976,8 +1032,42 @@ defineExpose({
       <p v-else class="vamis-app__empty">页面不存在</p>
     </template>
     <template v-else>
+    <div v-if="layout" class="vamis-app__header" :inert="drawerOpen">
+      <button
+        v-if="drawer && showAside"
+        ref="mobileTriggerRef"
+        type="button"
+        class="vamis-app__mobile-trigger"
+        :aria-label="env.translate('App.openMenu')"
+        :aria-expanded="mobileNavOpen"
+        aria-haspopup="dialog"
+        @click="openMobileNav"
+      >
+        <VamisIcon name="menu" />
+      </button>
+      <img v-if="logoSrc" :src="logoSrc" alt="" class="vamis-app__logo" />
+      <h1 v-if="brand" class="vamis-app__brand">{{ brand }}</h1>
+      <div v-if="menu.top.length" class="vamis-app__top-nav" role="navigation">
+        <button
+          v-for="{ item, target, active } in menu.top"
+          :key="item.key"
+          type="button"
+          class="vamis-app__nav"
+          :class="{ 'is-active': active }"
+          :data-app-path="item.path || undefined"
+          :aria-current="active ? (activeNavPath === item.path ? 'page' : 'true') : undefined"
+          @click="onNavSelect(target)"
+        >
+          <IconMark v-if="item.icon" :icon="iconOf(item)" img-class="vamis-app__nav-icon" />
+          <span class="vamis-app__nav-label">{{ item.label }}</span>
+        </button>
+      </div>
+      <div v-if="header.length" class="vamis-app__tools">
+        <SchemaRenderer v-for="(node, i) in header" :key="i" :schema="node" />
+      </div>
+    </div>
     <div
-      v-if="brand || logoSrc || header.length"
+      v-else-if="brand || logoSrc || header.length"
       class="flex items-center gap-2 border-b px-4 py-3"
     >
       <img v-if="logoSrc" :src="logoSrc" alt="" class="h-6 w-6 rounded object-cover" />
@@ -985,12 +1075,29 @@ defineExpose({
       <SchemaRenderer v-for="(node, i) in header" :key="i" :schema="node" />
     </div>
     <div :class="appLayoutClass">
+      <button
+        v-if="layout && canFold"
+        type="button"
+        class="vamis-app__desktop-fold"
+        :aria-label="env.translate(folded ? 'App.expandSidebar' : 'App.collapseSidebar')"
+        :aria-expanded="!folded"
+        @click="toggleSidebarFold"
+      >
+        <VamisIcon :name="folded ? 'right-arrow' : 'left-arrow'" />
+      </button>
       <div
+        v-if="showAside"
         :class="appAsideClass"
+        :inert="drawer && !mobileNavOpen"
+        :role="drawer ? 'dialog' : layout ? 'navigation' : undefined"
+        :aria-modal="drawerOpen || undefined"
+        :aria-label="drawer ? env.translate('App.openMenu') : undefined"
+        @keydown.tab="loopDrawerFocus"
         @keydown.esc="closeMobileNav(true)"
       >
-        <div v-if="collapsibleSidebar" class="vamis-app__aside-head">
+        <div v-if="drawer || (!layout && collapsibleSidebar)" class="vamis-app__aside-head">
           <button
+            v-if="!layout"
             type="button"
             class="vamis-app__desktop-fold"
             :aria-label="env.translate(sidebarFolded ? 'App.expandSidebar' : 'App.collapseSidebar')"
@@ -1006,26 +1113,29 @@ defineExpose({
             :aria-label="env.translate('App.closeMenu')"
             @click="closeMobileNav(true)"
           >
-            <IconMark :icon="shellIcon('times')" img-class="vamis-app__toggle-icon" />
+            <VamisIcon v-if="drawer" name="close" />
+            <IconMark v-else :icon="shellIcon('times')" img-class="vamis-app__toggle-icon" />
           </button>
         </div>
         <SchemaRenderer v-for="(node, i) in asideBefore" :key="`before-${i}`" :schema="node" />
-        <template v-for="row in flat" :key="row.item.key">
+        <template v-for="row in menu.aside" :key="row.item.key">
           <p
             v-if="row.group"
-            class="vamis-app__group px-2 pt-2 pb-1 font-mono tracking-[0.16em] uppercase"
-            :style="{ paddingInlineStart: `${0.5 + row.depth}rem` }"
+            class="vamis-app__group"
+            :class="layout ? undefined : 'px-2 pt-2 pb-1 font-mono tracking-[0.16em] uppercase'"
+            :style="layout ? { '--app-nav-depth': row.depth } : { paddingInlineStart: `${0.5 + row.depth}rem` }"
           >
             {{ row.item.label }}
           </p>
           <button
             v-else
             type="button"
-            class="vamis-app__nav w-full rounded-md px-2 py-1.5 text-start"
-            :class="[activeNavPath === row.item.path ? 'is-active' : '', collapsibleSidebar && row.item.icon ? 'has-icon' : '']"
+            class="vamis-app__nav"
+            :class="[layout ? undefined : 'w-full rounded-md px-2 py-1.5 text-start', { 'is-active': activeNavPath === row.item.path, 'has-icon': collapsibleSidebar && row.item.icon }]"
             :style="navItemStyle(row.item, row.depth)"
             :data-app-path="row.item.path"
-            :title="collapsibleSidebar && sidebarFolded ? row.item.label : undefined"
+            :title="folded ? row.item.label : undefined"
+            :aria-label="layout && folded ? row.item.label : undefined"
             :aria-current="activeNavPath === row.item.path ? 'page' : undefined"
             @click="onNavSelect(row.item)"
           >
@@ -1035,9 +1145,9 @@ defineExpose({
         </template>
         <SchemaRenderer v-for="(node, i) in asideAfter" :key="`after-${i}`" :schema="node" />
       </div>
-      <div v-if="collapsibleSidebar && mobileNavOpen" class="vamis-app__backdrop" aria-hidden="true" @click="closeMobileNav(true)" />
-      <div class="vamis-app__main min-w-0 space-y-3 p-4">
-        <div v-if="collapsibleSidebar" class="vamis-app__mobile-bar">
+      <div v-if="mobileNavOpen" class="vamis-app__backdrop" aria-hidden="true" @click="closeMobileNav(true)" />
+      <div class="vamis-app__main" :class="layout ? undefined : 'min-w-0 space-y-3 p-4'" :inert="drawerOpen">
+        <div v-if="!layout && collapsibleSidebar" class="vamis-app__mobile-bar">
           <button
             ref="mobileTriggerRef"
             type="button"
@@ -1079,7 +1189,7 @@ defineExpose({
         <p v-else class="vamis-app__empty">页面不存在</p>
       </div>
     </div>
-    <div v-if="footer.length" class="border-t px-4 py-3">
+    <div v-if="footer.length" :class="layout ? 'vamis-app__footer' : 'border-t px-4 py-3'" :inert="drawerOpen">
       <SchemaRenderer v-for="(node, i) in footer" :key="i" :schema="node" />
     </div>
     </template>

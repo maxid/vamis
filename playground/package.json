@@ -12,6 +12,7 @@
   "dependencies": {
     "@maxid-open/vamis-core": "workspace:*",
     "@maxid-open/vamis-editor": "workspace:*",
+    "@maxid-open/vamis-pro": "workspace:*",
     "@maxid-open/vamis-ui": "workspace:*",
     "pinia": "^3.0.0",
     "@maxid-open/vamis": "workspace:*",

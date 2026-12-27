@@ -1,11 +1,11 @@
 # Vamis Pro 企业后台应用设计规范
 
-- 日期：2026-12-26
-- 状态：**Pro-01 已完成（Pro-00 骨架、Pro-01a 导航底座、Pro-01b `API-01`/`ACL-01`/订单中心参考应用、01c `Order.approve`/`WRITE-01` 审核写与脱离生成包的独立重挂验收均已通过）**。Pro 生成模块只提供生成期纯函数与普通 Schema 模板（运行端仅依赖 `VamisRoot` 或 `vamis.embed`，不依赖生成包与模型服务）；未发布 npm 包，Pro-02～04 需另行确认立项。
+- 日期：2026-12-26（2026-12-27 补企业应用契约）
+- 状态：**Pro-01 已完成，企业应用契约 §8 / 执行计划 §9.7 已按实测验收**。生成与运行分离，公开发布、通用增删改、多页签仍需另行立项。逐项证据见[执行计划 §9.7](../plans/2026-12-26-vamis-pro-execution-plan.md)。
 - 适用范围：后台应用的布局、业务模式、模板、生成与交接。面向宿主开发者、可视化编辑器和 AI 三种使用方式。
 - 依据：[AI 驱动的应用前端生成与协同编辑 §4–5](2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[App](../../design/component/functional/app.md)、[样式规范](2026-11-15-vamis-style-standard.md)。
 - 实现：[私有工作区模块](../../../packages/vamis-pro/README.md)。
-- 阅读约定：第 3 节描述 Pro-00 只读生成骨架与 v1 输入基线；§7.1 `01a`（NAV-01～03 等）、`01b`（`API-01`、`ACL-01`、隔离只读订单中心）与 `01c` 的审核写操作 `Order.approve`（`WRITE-01`）已交付并有测试证据；通用创建/编辑表单、多业务资源契约与词包热切换、AI 交接、多页签和公开 npm 分发仍是后续阶段设计要求。执行进度与逐项 checklist 真源为[执行计划](../plans/2026-12-26-vamis-pro-execution-plan.md)。
+- 阅读约定：§3 是 Pro-00 的 v1 基线，§7.1 记录 Pro-01 验收，§8 是新工程的接入契约。旧签名保留用于迁移；阶段验收不等于全部企业能力已交付。
 - 关联专项设计（已定稿并批准实施）：[通用动作流编排与数据变换扩展设计规范](2026-12-26-vamis-generic-flow-and-crypto-design.md)（包含通用原语规范与标注为「资料性示例」的企业认证消费方式；实施完成前以组件现状文档记载为准）。
 
 ## 1. 目标与取舍
@@ -36,8 +36,9 @@
 对照 2026-12-26《基于 App 组件实现类 Ant Design Pro 后台 UI 库的可行性评估》与主线 `dc97f20c`。评估稿用于识别风险，以下决策以仓库实现为依据，不依赖临时文件。App 的 Amis 兼容进度不能当作企业后台的完成度。
 
 - **采纳**：独立部署和已有宿主嵌入分开设计；表格、表单走模式编译；先补路由、离开保护和请求协议，再引入多页签；外部分发单独验收 CSS 和依赖。
-- **调整**：后台外壳、认证与缓存是宿主能力，不是 `vamis-pro` 的运行时依赖。通用的 App 缺口在原模块修，业务特有的标题栏、偏好设置、会话策略留在参考应用。先用两个应用验证复用，再评估可选宿主适配包。
+- **调整（Pro-01 当时口径）**：后台外壳、认证与缓存是宿主能力，不是 `vamis-pro` 的运行时依赖。通用的 App 缺口在原模块修，业务特有的标题栏、偏好设置、会话策略留在参考应用。先用两个应用验证复用，再评估可选宿主适配包。
 - **不采纳**：不覆盖 `app`，不注册 `pro-layout` / `pro-app`，不要求生成物依赖专用 Vue 组件。不得用完整 URL 直接作页签键，也不能将所有 `{code: 200}` 响应自动判为成功。理由和替代规则见 §4.5、§5.1。
+- **2026-12-27 修订**：企业应用的作者入口、铺满视口的默认外壳、分路登录、HTTP 代理约定和 SDK 操作绑定由 vamis-pro 收成一份配置契约，见 §8。App 渲染器仍负责壳的实现；序列化后的普通 Schema 仍可脱离 Pro 包运行。Pro-01 把壳和会话留在参考宿主，只说明当时切片已验收，不代表企业应用已经齐备。
 
 ### 2.2 两种交付方式，只有一个导航所有者
 
@@ -75,7 +76,7 @@ detail: { presentation: drawer, source: currentRow }
 
 ### 4.1 布局与导航
 
-- 默认后台布局包括品牌、分组侧栏、顶栏、面包屑、标题与内容区。工作台、数据看板、登录页按需选择不同外框，嵌入时不能重复渲染宿主导航。
+- 默认后台布局包括品牌、分组侧栏、顶栏、面包屑、标题与内容区，并铺满视口：顶栏左侧品牌，右侧工具与用户区；侧栏在顶栏下方，折叠控件落在侧栏与内容区交界；内容区占满剩余视口。工作台、数据看板、登录页按需选择不同外框，嵌入时不能重复渲染宿主导航。对象入口的 `createAdminApp` 已按这份默认壳输出 `viewport`；旧两参数调用仍不启用整屏。演示站 1440px 铺满、375px 改抽屉，已按执行计划 §9.7 实测。常用外壳与页面外框的清单见 §8.6。
 - 菜单选中、面包屑、深链接和浏览器前进后退共享一份路由事实。详情页可不进菜单，但直接访问仍要检查权限。403、404、加载失败与空数据必须可区分。
 - 侧栏折叠、多页签、页面缓存、全局搜索、通知与用户中心为可选能力。缓存键至少区分应用、用户、路由和业务主键；退出登录或切换租户清除缓存。未保存编辑离开前需确认。
 
@@ -217,6 +218,14 @@ detail: { presentation: drawer, source: currentRow }
 | `docs-pro-landing-demo` | 文档站 PRO 宣传页与全站示例 | 已支持 | 文档站已交付 /pro 宣传页、/pro/demo 全站示例与 /api/pro-mock/ 双通道 Mock 分发，并通过 dev 与生产纯静态双模式 Chromium 全旅程验收 |
 | `npm-public-publish` | 公开 npm 发布与仓库外独立安装 | 规划中 | 相关包当前为私有工作区包，公开发布与外部工程离线安装验收属 Pro-04 范围 |
 | `pro-02-03-04-roadmap` | Pro-02 模式扩展、Pro-03 多页签协同与 Pro-04 AI 发布评估 | 规划中 | 包含通用资源增删改写、多业务资源契约、多页签保活与协同编辑、AI 生成交接，均未立项未启动 |
+| `admin-app-config-entry` | createAdminApp 单一配置入口 | 已支持 | createAdminApp 接收一份配置对象；页面用 mode 选择登录方式或资源页。旧两参数调用仍可用，但不启用整屏壳 |
+| `admin-viewport-shell` | 铺满视口的默认后台壳 | 已支持 | 对象入口输出 logo、顶栏、分组菜单、可折叠侧栏、无壳登录页与 404，并铺满视口。旧两参数调用不启用这套壳 |
+| `login-route-modes` | 分路登录入口 | 已支持 | 密码、短信、SSO、二次验证各走独立路由。variant 只决定外观，滑块只挡当前入口 |
+| `sdk-operation-models` | SDK 操作名与模型绑定 | 已支持 | 页面写 operation，由 env.operations 分发。同一次请求不能同时带 url。列名仍由页面声明，模型驱动字段属后续资源契约 |
+| `http-vite-proxy` | HTTP 相对路径与开发代理 | 已支持 | 手写接口继续用相对路径。接入文档给出与 schema 同前缀的 Vite server.proxy。运行时不引入 Vite |
+| `admin-session-bootstrap` | 会话闭环与可复制起步工程 | 已支持 | createAppSession 负责登录写会话、未登录回跳、401 只回登录一次和退出清缓存。起步说明含 Pinia、样式与 mount |
+| `enterprise-style-designer` | 企业样式设计器 | 已支持 | 演示站设计器编辑主题包、品牌色、深浅色、密度、圆角和壳布局，写回白名单配置并持久化。组件级 themeCss 仍走编辑器 |
+| `common-layout-presets` | 常用布局封装 | 已支持 | 应用 layout 支持 side、top、mix；页面 layout 支持列表、表单、详情、工作台、登录等外框。编译结果仍是普通 Schema |
 <!-- PRO_CAPABILITY_TABLE_END -->
 
 ## 6. Editor 与 AI 交接（待实施）
@@ -260,3 +269,103 @@ detail: { presentation: drawer, source: currentRow }
 - **页签（Pro-03）**：同一模板不同主键共用相同组件 ID，验证只刷新目标实例。循环打开和关闭 50 次，包含切换、批量取消关闭、超限淘汰、撤权及卸载。记录同一起始页面下的 Scope、注册表、Pinia 节点、监听器和轮询数量；关闭后回到基线，迟到请求不回写。不能只凭页面消失或一次内存读数判定通过。
 - **构建（Pro-04）**：当前 [Pro](../../../packages/vamis-pro/package.json) 为私有源码入口，[Vamis](../../../packages/vamis/package.json) 和 [UI](../../../packages/vamis-ui/package.json) 也导出源码；[UI 样式](../../../packages/vamis-ui/src/styles.css) 引入 Tailwind，[SDK 入口](../../../packages/vamis-sdk/src/style.css) 另有显式 `@source`。仓库中可见的工具类不能证明安装到 `node_modules` 后仍会生成。这是分发风险，不是已复现的外部故障。
 - **独立消费验收**：在仓库外空目录安装实际打包产物，禁用工作区别名和源码扫描。生成模块提供 ESM 和声明文件，纯生成不加载 Vue、CSS 或渲染器。Vue 运行端提供编译后的入口、类型和完整预编译 CSS，不要求消费者配置 Tailwind 扫描；另用空 HTML 只加载 SDK 与 `sdk.css` 挂载同一 JSON。检查桌面双栏、窄屏、图标字体、主题、Vue 单实例、资源 404 和非预期的 Monaco/ECharts 首屏依赖。任一入口未通过，继续私有使用，不承诺公开安装。
+
+## 8. 企业应用契约（2026-12-27）
+
+以可直接启动的后台为验收对象：从无会话访问订单深链，经任一已配置的登录入口回到订单，能切换导航、查询、退出。演示工程与新工程共用编译入口，演示数据、角色切换与故障注入不进生成包。能力状态看[执行计划 §9.7](../plans/2026-12-26-vamis-pro-execution-plan.md)。§9.7 已按新入口实测；旧模板测试不能代替这项验收。
+
+### 8.1 单一入口
+
+作者入口只保留 `createAdminApp`。Vue 的 `createApp` 继续给宿主挂载用，Pro 不另导出同名函数，也不注册 `pro-app` / `pro-layout`。
+
+`createAdminApp` 接收一份 schema 形态配置：`brandName`、`mode`（`admin` 或 `embed`）、`layout`（`side` / `top` / `mix`）、`logo`、`collapsibleSidebar`、`pages`，以及企业样式设计器写回的应用级样式配置。页面用 `schema.mode` 选择业务参数，用 `schema.layout` 选择页面外框；未选中的 mode 或 layout 不要求它的字段。TypeScript 类型描述这些字段，不再把工厂函数签名当作产品 API。
+
+`mode: admin`（默认）输出普通 `app`，显式 `viewport: true` 开启整屏布局；普通 App 未设置该字段时，保留文档与嵌入场景的原始盒模型。`mode: embed` 只接受一个内嵌叶页，直接返回该页 Schema，拒绝多页、分组或远程页，避免静默丢页、接管 URL 或污染宿主主题。两种输出均可 JSON 往返后由 `VamisRoot` 或 `vamis.embed` 挂载。Pinia、宿主 SDK 客户端、会话和 `mount` 留在起步工程，不能出现在 Schema 中。
+
+路由分组用 `label + children`，叶页用 `label + url + (schema | schemaApi)`；地址为应用内绝对路径，参数段 `:id` 只参与匹配，不进菜单。跨组检查重复路径（参数名不同、形状相同也冲突），全树只允许一个 `isDefaultPage`（未命中时的 404）。`visible: false` 只隐藏菜单，不能替代授权检查。旧两参数调用继续按 v1 校验静态路径，不隐式升级成全屏应用。
+
+Pro 应用的作者入口样式是 `@maxid-open/vamis-pro/styles.css`。这份样式引入 `@maxid-open/vamis-ui/styles.css`，再补后台壳自己的规则；渲染器默认皮肤仍只在 `vamis-ui` 维护，Pro 不复制第二份。直接挂普通 Schema、不经过 Pro 起步工程时，仍引入 `@maxid-open/vamis-ui/styles.css` 或 SDK 的 `sdk.css`。`@maxid-open/vamis-pro` 已导出 `./styles.css`，内容是引入 UI 皮肤并补登录壳规则，不复制渲染器皮肤。起步文档引用该入口。§9.7 验收后，对应能力已改为「已支持」。
+
+显式 `type` 的页面是原生 Schema，保留原本的 `form.mode`、`crud.mode` 等语义；仅在无 `type` 时解释 Pro 的 `mode` 与 `layout`。配置是纯 JSON，错误通过 `ProCompileError.code/path` 指向输入节点，生成结果不共享可变引用。既有模板导出只作兼容，避免打断 v1 订单配方和已有调用方。
+
+### 8.2 页面 mode
+
+- 应用：`mode: admin` 输出铺满视口的后台壳；`mode: embed` 只输出页面，不重复宿主导航。外壳形态由 `layout` 选择，见 §8.6。
+- 登录页各自独立：`/login` 用 `mode: password`，`/login/sms` 用 `mode: sms`，`/login/sso` 用 `mode: sso`，`/login/verify` 用 `mode: verify`。`layout: login`，`variant` 只选外观（`center` / `split` / `background`），与登录方式分开。滑块只挡住当前入口的提交。登录页 `bare: true`、`visible: false`。
+- 资源页：`mode: resource`。列表、详情和已开启的写操作写在同一份 schema 里。页面外框默认 `layout: list`，详情可用抽屉或 `layout: detail`。通用创建、编辑、删除仍归 Pro-02；在那之前只开放已绑定的操作。
+
+### 8.3 请求：HTTP 与 SDK 只走一条
+
+一次请求只选一种绑定。
+
+**HTTP**：页面写相对路径，例如 `api: '/api/orders'`。`defaultFetcher` 按当前源解析相对 URL，开发时由宿主 `vite.config.ts` 的 `server.proxy` 用同一前缀转发；生产网关沿用该前缀。绝对 URL 不走代理。运行时不引入 Vite。`createProtocolFetcher` 的 `transport` 只替换传输，不改变页面上的路径声明。
+
+**SDK**：SDK 已经封装调用并带有模型实体时，页面写 `operation`，例如 `orders.list`、`auth.login`，列名和表单字段取自该模型。宿主在启动时把 SDK 客户端交给应用；`@maxid-open/vamis-core` 按操作名调用对应方法，把返回的实体收成 `{ status, msg, data }`，并转发 `AbortSignal`。第三方 SDK 不进入 core。写了 `operation` 的请求不再读取 `url`。`SchemaApi` 已把 URL 与操作名做成互斥联合，core 按 `env.operations` 的完整操作名分发，并转发 `AbortSignal`。未登记或混用 `url` 时失败，不退回 HTTP。
+
+模型留在宿主边界。Schema 只选择要展示和提交的字段名，不把 SDK 的类写进页面。`env.operations` 以完整操作名显式登记适配函数，不按点路径反射遍历客户端。未注册操作或混用 `url` 一律失败，不退回网络请求；HTTP 和 operation 共用参数映射、响应归一化与失效取消。
+
+### 8.4 会话与起步工程
+
+起步说明要能直接复制运行，对齐现有 Vamis 快速开始的完整度：依赖、Pinia、`import '@maxid-open/vamis-pro/styles.css'`、`createAdminApp`、`mount`。HTTP 模式附带代理配置；SDK 模式附带操作绑定。
+
+起步工程显式声明允许匿名访问的路由、登录成功接口、默认首页与退出方式。首次挂载前即执行守卫；跳转目标只接受应用内非登录路径，切换登录方式保留原深链。只消费匹配的成功响应并投影必要会话字段，不存表单、密码或动态口令。复用 `createProtocolFetcher` 处理并发 401；退出即使服务端失败也清本地身份、在途请求与缓存。生产身份和权限以后端为准；演示站的角色参数、Mock 控制和文档导航不属于起步工程。
+
+### 8.5 企业样式设计器
+
+Pro 提供企业样式设计器，用来改整套后台的样子，不替代编辑器里按组件改 `themeCss` 的外观面板。
+
+设计器编辑一份应用级样式配置，字段与现有主题机制对齐：
+
+- 主题包：云舍、仿 AntD、ang、翠绿、琥珀、金色，对应现有 `html[data-theme]`
+- 浅色 / 深色
+- 密度：紧凑 / 舒适，对应 `data-density`
+- 品牌色：覆盖 `--primary` 及其色阶别名，组件选择器继续只 `var()`
+- 壳圆角：沿用全局 chrome 圆角开关，不给单个页面再加 `rounded`
+- 壳布局：`side` / `top` / `mix`，以及顶栏、侧栏宽度、折叠。预览对象是后台壳、登录页和 §8.6 的页面外框
+
+设计器的产出写回 `createAdminApp` 配置，由编译结果带到 `app` Schema。运行时按这份配置换 token，不另做一套选择器，也不在 Pro 包里复制 `vamis-ui` 的渲染器皮肤。`@maxid-open/vamis-pro/styles.css` 负责引入运行时皮肤并承接壳的默认规则；设计器改的是 token 和壳配置。
+
+`appearance` 只接收 `theme`、`dark`、`density`、`chromeRadius`、`brandColor`，导航布局和尺寸仍用顶层字段。设计器可以用表单控件改这些字段，并允许导入、导出同一份 JSON 子集；不写入路由、操作或身份信息。预览用当前实际页面：已登录时是后台壳和业务页，未登录时是登录页。1440px、375px 下分别验收；切换主题不能重新提交表单。退出全屏应用时恢复宿主主题，序列化后的 Schema 不依赖设计器。宿主若把应用嵌在非全屏区域，必须把可用高度传到渲染根，`--app-viewport-height: 100%` 才能铺满。
+
+### 8.6 常用布局
+
+Pro 封装常用布局，作者只写 `layout` 和配套参数。不注册 `pro-layout`，不另做一套 Vue 布局组件。`createAdminApp` 把布局编译成现有 `app`、`page`、`flex`、`grid`、`panel`、`container` Schema。序列化后仍由 `VamisRoot` 或 `vamis.embed` 挂载。
+
+应用外壳 `layout`：
+
+- `side`：默认。顶栏品牌与用户区，左侧分组菜单，内容区占满剩余视口。
+- `top`：菜单放在顶栏，内容区铺满下方。
+- `mix`：顶栏放一级菜单，侧栏放当前一级下的子菜单。
+- 登录、回调、独立结果页不走上述外壳，页面 `bare: true`。`mode: embed` 不输出应用外壳。
+
+页面外框 `schema.layout`：
+
+- `page`：标题、说明、主操作和内容区。
+- `list`：查询区、工具栏、表格或卡片列表、分页。
+- `form`：分组表单、底栏提交与取消。短表单仍可放进抽屉或弹框。
+- `detail`：只读字段、关联列表和返回。
+- `dashboard`：指标卡与图表分区。
+- `split`：左右分栏，左侧主列表或树，右侧详情。
+- `tree-table`：左树右表。
+- `wizard`：分步表单。
+- `settings`：左侧设置导航，右侧当前设置页。
+- `profile`：资料与改密。
+- `login`：登录外框，外观由 `variant` 选择。
+- `result`：成功、失败、警告、信息。
+- `exception`：403、404、500。
+
+`layout` 只决定外框和槽位。列表列、表单字段、接口或 `operation` 仍由页面 `mode` 提供。未写 `layout` 时，后台页默认 `page`，资源页默认 `list`，登录页默认 `login`。
+
+`App` 在显式 `layout` 或 `viewport` 时渲染 `side`、`top`、`mix`；未声明时保持旧壳。Pro 只按配置生成对应 Schema。登录三外观、个人中心、异常页和结果页仍保留函数导出，供旧调用使用；新配置通过页面 `mode` 与 `layout` 进入同一套编译。演示页可以继续提交已有原生 Schema，原生 `type` 优先于 Pro 的 `mode` / `layout`。
+
+### 8.7 对照竞品仍缺、且不在 §9.7 首批的项
+
+下列能力继续按原阶段推进，不塞进企业入口的第一批：
+
+- 通用创建、编辑、删除与批量操作：Pro-02。
+- 一个模型同时服务列表、表单、详情的字段契约：Pro-02 在第二个资源验证复用之后再抽。`split`、`tree-table`、`wizard`、`dashboard` 的外框先由 §8.6 提供；模型驱动的列和表单仍随 Pro-02。
+- 多页签、页面保活、全局搜索、通知中心：Pro-03。
+- 顶栏语言切换：样式设计器先覆盖主题、密度和壳布局；运行中的语言切换仍随现有 i18n 入口，不单开一套 Pro 语言面板。
+- OpenAPI 或业务 SDK 生成列和表单：公开分发前的生成能力，归 Pro-04 评估。
+- 独立的权限配置面（菜单、路由、按钮共用一份权限结果）：§9.7 先接上会话和受保护页；完整 `access` 配置随 Pro-02 的资源契约一起做。
+- OAuth2 / OIDC 换证客户端：保持规划中。§9.7 的 SSO 入口只负责跳转与回调页，不内置厂商 SDK。

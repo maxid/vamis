@@ -1,5 +1,6 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
+import { fail, nonEmptyText, requireObject } from '../presets/shared'
 
 export interface ResourceActionPattern {
   operation: string
@@ -42,13 +43,15 @@ export interface ResourceApproveBinding {
   }
 }
 
+type ListTarget = { url: string; operation?: never } | { operation: string; url?: never }
+
 /** 由宿主提供，不能从模式请求中推断 URL 或可读字段。 */
 export interface ResourceBinding {
   resource: string
   title: string
   fields: Readonly<Record<string, string>>
   operations: {
-    list: { method: 'get'; url: string }
+    list: { method: 'get' } & ListTarget
     approve?: ResourceApproveBinding
   }
   labels: { operation: string; detail: string; close: string; search: string; approve?: string }
@@ -62,8 +65,22 @@ export interface ResourceBinding {
   allowedPermissions?: readonly string[]
 }
 
+export interface ResourcePageConfig extends Pick<ResourceBinding,
+  'resource' | 'title' | 'primaryKey' | 'enums' | 'enumLabels' | 'allowedPermissions'> {
+  mode: 'resource'
+  layout?: 'list'
+  /** 省略时以列名与筛选键作为字段名和标签；一旦给出则作为完整可读白名单。 */
+  fields?: ResourceBinding['fields']
+  list: ResourcePattern['list'] & ListTarget & { method?: 'get' }
+  detail?: { presentation: 'drawer'; source?: 'currentRow' }
+  labels?: Partial<ResourceBinding['labels']>
+  actions?: readonly { operation: 'approve'; placement?: 'row' }[]
+  operations?: Pick<ResourceBinding['operations'], 'approve'>
+}
+
 const IDENT_RE = /^[a-zA-Z_]\w*$/
 const PERMISSION_RE = /^[a-zA-Z][\w.-]*$/
+const OPERATION_RE = /^[a-zA-Z_][\w-]*(?:\.[a-zA-Z_][\w-]*)*$/
 const URL_SEGMENT_RE = /^[\w-]+$/
 const PARAM_TOKEN_RE = /^\{([a-zA-Z_]\w*)\}$/
 
@@ -89,12 +106,20 @@ function failApprove(path: string): never {
   throw new ProCompileError('UNBOUND_OPERATION', path)
 }
 
-function nonEmptyText(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0
-}
-
 function isIdentifier(value: unknown): value is string {
   return typeof value === 'string' && IDENT_RE.test(value)
+}
+
+function listApi(api: ResourceBinding['operations']['list'], path: string) {
+  if (api?.method === 'get') {
+    if (!Object.hasOwn(api, 'operation') && typeof api.url === 'string' && /^(?:\/[\w-]+)+$/.test(api.url)) {
+      return { method: api.method, url: api.url }
+    }
+    if (!Object.hasOwn(api, 'url') && typeof api.operation === 'string' && OPERATION_RE.test(api.operation)) {
+      return { method: api.method, operation: api.operation }
+    }
+  }
+  throw new ProCompileError('UNBOUND_OPERATION', path)
 }
 
 /** 校验并拆解 `{param}` 站内路径模板，拒绝一切主机名、协议相对地址、query/hash、空白和 `${}` 模板串。 */
@@ -124,10 +149,12 @@ function filterControlFor(field: { name: string; label: string }, binding: Resou
       type: 'select',
       name: field.name,
       label: field.label,
-      options: enumValues.map((value) => ({
-        label: binding.enumLabels?.[field.name]?.[value] ?? value,
-        value,
-      })),
+      options: enumValues.map((value) => {
+        const labels = binding.enumLabels?.[field.name]
+        const label = labels && Object.hasOwn(labels, value) ? labels[value] : value
+        if (typeof label !== 'string') fail(`enumLabels.${field.name}.${value}`)
+        return { label, value }
+      }),
       // 不设置 selectFirst/value：未知原值由 Select 回显原始字符串（showInvalidMatch 标记未匹配），绝不自动选首项
       showInvalidMatch: true,
     }
@@ -138,6 +165,7 @@ function filterControlFor(field: { name: string; label: string }, binding: Resou
 function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, crudName: string): { button: SchemaObject; crudName: string } {
   const b = binding.operations?.approve
   if (!b || typeof b !== 'object') failApprove('operations.approve')
+  if ('operation' in b) failApprove('operations.approve.operation')
   if (b.method !== 'post' && b.method !== 'put' && b.method !== 'patch') failApprove('operations.approve.method')
 
   if (!nonEmptyText(b.permission) || !PERMISSION_RE.test(b.permission)) failApprove('operations.approve.permission')
@@ -291,16 +319,17 @@ function compileApproveButton(input: ResourcePattern, binding: ResourceBinding, 
 }
 
 export function compileResourcePage(input: ResourcePattern, binding: ResourceBinding) {
+  return compileResourceList(input, binding, 'operations.list')
+}
+
+function compileResourceList(input: ResourcePattern, binding: ResourceBinding, listPath: string) {
   if (input?.pattern !== 'resource-management') throw new ProCompileError('UNSUPPORTED_PATTERN', 'pattern')
   if (input.version !== 1) throw new ProCompileError('UNSUPPORTED_PATTERN', 'version')
   checkKeys(input, ['pattern', 'version', 'resource', 'list', 'detail', 'actions'])
   if (!input.resource || input.resource !== binding.resource) {
     throw new ProCompileError('UNBOUND_RESOURCE', 'resource')
   }
-  const api = binding.operations?.list
-  if (api?.method !== 'get' || typeof api.url !== 'string' || !/^(?:\/[\w-]+)+$/.test(api.url)) {
-    throw new ProCompileError('UNBOUND_OPERATION', 'operations.list')
-  }
+  const api = listApi(binding.operations?.list, listPath)
 
   const rawActions = input.actions === undefined ? [] : input.actions
   if (!Array.isArray(rawActions)) throw new ProCompileError('UNSUPPORTED_PATTERN', 'actions')
@@ -372,9 +401,57 @@ export function compileResourcePage(input: ResourcePattern, binding: ResourceBin
       type: 'crud',
       ...(approveCompiled ? { name: crudName } : {}),
       syncLocation: false,
-      api: { method: api.method, url: api.url },
+      api,
       ...(filters.length ? { filter } : {}),
       columns,
     },
   } satisfies SchemaObject
+}
+
+/** 入口仅拆分模式与绑定；字段解析、抽屉与写操作仍由同一个 v1 编译器负责。 */
+export function compileResourceConfig(config: ResourcePageConfig): SchemaObject {
+  if (config.layout !== undefined && config.layout !== 'list') throw new ProCompileError('UNSUPPORTED_PATTERN', 'layout')
+  checkKeys(config, [
+    'mode', 'layout', 'resource', 'title', 'fields', 'list', 'detail', 'actions', 'operations',
+    'primaryKey', 'enums', 'enumLabels', 'allowedPermissions', 'labels',
+  ])
+  if (!nonEmptyText(config.resource)) throw new ProCompileError('UNBOUND_RESOURCE', 'resource')
+  if (!nonEmptyText(config.title)) fail('title')
+  requireObject(config.list, 'list')
+  checkKeys(config.list, ['columns', 'filters', 'method', 'url', 'operation'], 'list.')
+  const { columns, filters = [], method = 'get', ...target } = config.list
+  if (!Array.isArray(columns)) fail('list.columns')
+  if (!Array.isArray(filters)) fail('list.filters')
+  if (config.operations !== undefined) checkKeys(requireObject(config.operations, 'operations'), ['approve'], 'operations.')
+  if (config.labels !== undefined) {
+    const labels = requireObject(config.labels, 'labels')
+    checkKeys(labels, ['operation', 'detail', 'close', 'search', 'approve'], 'labels.')
+    for (const [name, label] of Object.entries(labels)) {
+      if (typeof label !== 'string') fail(`labels.${name}`)
+    }
+  }
+  if (config.fields !== undefined) {
+    for (const [name, label] of Object.entries(requireObject(config.fields, 'fields'))) {
+      if (!isIdentifier(name) || !nonEmptyText(label)) fail(`fields.${name}`)
+    }
+  }
+  const fields = config.fields ?? Object.fromEntries(
+    [...columns, ...filters].filter(isIdentifier).map((name) => [name, name]),
+  )
+  return compileResourceList({
+    pattern: 'resource-management', version: 1, resource: config.resource,
+    list: { columns, filters },
+    actions: config.actions,
+    ...(config.detail !== undefined && { detail: { source: 'currentRow', ...config.detail } }),
+  }, {
+    resource: config.resource,
+    title: config.title,
+    fields,
+    primaryKey: config.primaryKey,
+    enums: config.enums,
+    enumLabels: config.enumLabels,
+    allowedPermissions: config.allowedPermissions,
+    operations: { list: { method, ...target }, approve: config.operations?.approve },
+    labels: { operation: '操作', detail: '详情', close: '关闭', search: '查询', ...config.labels },
+  }, 'list')
 }

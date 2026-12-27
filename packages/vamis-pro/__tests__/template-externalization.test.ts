@@ -45,9 +45,15 @@ describe('§9.6.1 具体订单模板移出 vamis-pro/src 与根导出边界验�
     expect(JSON.parse(JSON.stringify(app))).toEqual(app)
     expect(createOrderApp({ listUrl: '/api/orders' })).toBeTruthy()
 
-    const mock = createOrderCenterMock({ locale: 'zh-CN', enableApprove: true })
-    const menuReply = mock.handle({ method: 'GET', url: '/api/order-center/menu', role: 'admin' })
-    const menuPages = JSON.parse(menuReply.bodyText).data.pages
-    expect(menuPages).toEqual(buildOrderCenterPages('zh-CN', 'admin', '/api/orders', 2, { enableApprove: true }))
+    for (const locale of ['zh-CN', 'en-US'] as const) {
+      for (const role of ['admin', 'viewer'] as const) {
+        for (const enableApprove of [false, true]) {
+          const mock = createOrderCenterMock({ locale, enableApprove })
+          const menuReply = mock.handle({ method: 'GET', url: '/api/order-center/menu', role })
+          const menuPages = JSON.parse(menuReply.bodyText).data.pages
+          expect(menuPages).toEqual(buildOrderCenterPages(locale, role, '/api/orders', 2, { enableApprove }))
+        }
+      }
+    }
   })
 })

@@ -1,66 +1,86 @@
 # Pro 配置说明与目录边界
 
-本篇说明当前已落地的两个通用编译函数（`createAdminApp` 与 `compileResourcePage`）的参数规则，以及 `vamis-pro` 的源码与示例边界。
+本篇说明 `createAdminApp` 的配置规则，以及 `vamis-pro` 的源码与示例边界。资源页写在页面 `mode: 'resource'` 里，由入口内部编译。
 
 ## 1. 后台骨架 createAdminApp
 
-签名：`createAdminApp(brandName: string, pages: readonly AdminPage[])`，返回 `{ type: 'app', brandName, pages }` Schema。
-
-- `brandName`：后台品牌名。
-- `pages`：不能为空数组（否则抛 `ProCompileError('EMPTY_APP', 'pages')`）。每项含 `label`（菜单文案）、`url`（仅允许形如 `/orders`、`/system/users` 的站内路径段，重复或非法会抛 `INVALID_ROUTE` / `DUPLICATE_ROUTE`）和 `schema`（页面 Schema）。
-- `createAdminApp` 复用通用 `App` 的路由规则：首个可见页为默认首页，`isDefaultPage` 表示 404。更多 `schemaApi`、`params` 参数路由等通用字段见 [App 多页应用](/components/app)。
-
-## 2. 资源管理页 compileResourcePage
-
-签名：`compileResourcePage(pattern, binding)`。模式本身只声明意图（哪些列、哪些筛选、是否有详情抽屉与行审核动作），**接口 URL、字段标签、权限标识全部由宿主 `binding` 提供**：
+对外主入口是一份配置对象：
 
 ```ts
-import { compileResourcePage, createAdminApp } from '@maxid-open/vamis-pro'
+createAdminApp({
+  brandName: '订单中心',
+  mode: 'admin',
+  layout: 'side',
+  logo: '/logo.svg',
+  collapsibleSidebar: true,
+  pages: [
+    { label: '登录', url: '/login', schema: { mode: 'sms', api: '/api/auth/sms-login', sendCode: { api: '/api/auth/sms/send' } } },
+    { label: '工作台', url: '/dashboard', schema: { layout: 'dashboard', metrics: [{ type: 'tpl', tpl: '待审核 3' }] } },
+  ],
+})
+```
 
-const resourceSchema = compileResourcePage(
-  {
-    pattern: 'resource-management',
-    version: 1,
-    resource: 'orders',
-    list: { columns: ['orderNo', 'status', 'amount'], filters: ['orderNo', 'status'] },
-    detail: { presentation: 'drawer', source: 'currentRow' },
-    actions: [{ operation: 'approve', placement: 'row' }],
-  },
-  {
-    resource: 'orders',
-    title: '订单中心',
-    fields: { orderNo: '订单号', status: '状态', amount: '金额' },
-    operations: {
-      list: { method: 'get', url: '/api/pro-mock/orders' },
-      approve: {
-        method: 'post',
-        url: '/api/pro-mock/orders/{id}/approve',
-        permission: 'order.approve',
-        permissionFlag: 'canApproveOrder',
-        when: { field: 'status', from: ['pending'] },
-        versionField: 'version',
-        confirm: {
-          title: '审核确认',
-          confirmText: '确认通过',
-          cancelText: '取消',
-          notice: '后端将重新校验权限与单据状态',
+- `mode: 'admin'`（默认）输出 `type: 'app'`、`viewport: true`，默认 `layout: 'side'`。`layout` 还可选 `top`、`mix`。
+- `mode: 'embed'` 只接受一个内嵌页，直接返回该页 Schema，不输出应用外壳。
+- 页面没有 `type` 时，登录 `mode` 为 `password` / `sms` / `sso` / `verify`，其余按 `layout` 编译。页面外框包括 `page`、`list`、`form`、`detail`、`dashboard`、`split`、`tree-table`、`wizard`、`settings`、`profile`、`login`、`result`、`exception`。
+- 登录页由编译器标成 `bare: true`、`visible: false`。未写 `isDefaultPage` 时补一页隐藏 404。
+- `pages` 不能为空。站内路径可含 `:id`。重复或非法路径抛 `INVALID_ROUTE` / `DUPLICATE_ROUTE`。
+- 应用级样式写在 `appearance`：`theme`、`dark`、`density`、`chromeRadius`、`brandColor`。侧栏宽度、顶栏高度和折叠仍用顶层字段。
+- 旧签名 `createAdminApp(brandName, pages)` 继续按 v1 校验静态路径，不启用整屏壳。
+
+更多 `schemaApi`、参数路由见 [App 多页应用](/components/app)。起步代码见[接入指南](/pro/getting-started)。
+
+## 2. 资源管理页
+
+页面没有 `type` 且 `mode` 为 `resource` 时，默认外框是 `list`。列、筛选、接口或 `operation` 写在同一份页面配置里：
+
+```ts
+import { createAdminApp } from '@maxid-open/vamis-pro'
+
+const appSchema = createAdminApp({
+  brandName: '订单示例',
+  pages: [
+    {
+      label: '订单中心',
+      url: '/orders',
+      schema: {
+        mode: 'resource',
+        resource: 'orders',
+        title: '订单中心',
+        fields: { orderNo: '订单号', status: '状态', amount: '金额' },
+        list: { columns: ['orderNo', 'status', 'amount'], filters: ['orderNo', 'status'], url: '/api/pro-mock/orders' },
+        detail: { presentation: 'drawer' },
+        actions: [{ operation: 'approve', placement: 'row' }],
+        operations: {
+          approve: {
+            method: 'post',
+            url: '/api/pro-mock/orders/{id}/approve',
+            permission: 'order.approve',
+            permissionFlag: 'canApproveOrder',
+            when: { field: 'status', from: ['pending'] },
+            versionField: 'version',
+            confirm: {
+              title: '审核确认',
+              confirmText: '确认通过',
+              cancelText: '取消',
+              notice: '后端将重新校验权限与单据状态',
+            },
+          },
         },
+        labels: { operation: '操作', detail: '详情', close: '关闭', search: '查询', approve: '审核' },
       },
     },
-    labels: { operation: '操作', detail: '详情', close: '关闭', search: '查询', approve: '审核' },
-  },
-)
-
-const appSchema = createAdminApp('订单示例', [
-  { label: '订单中心', url: '/orders', schema: resourceSchema },
-])
+  ],
+})
 ```
 
 配置要点：
 
-- `pattern` 里出现的 `columns` / `filters` 字段必须存在于 `binding.fields`，否则抛 `UNKNOWN_FIELD`。
-- 审核操作（v1 仅放行 `approve`）的 URL 支持 `{param}` 路径参数，默认把 `id` 映射到行主键（可用 `primaryKey` 改），其它占位按 `pathParams` 或同名字段映射。`permission` 若声明了 `allowedPermissions` 白名单则必须在白名单内；`permissionFlag` 只是前端展示投影，后端仍需独立鉴权。
+- `list.columns` / `list.filters` 里的字段必须存在于 `fields`，否则抛 `UNKNOWN_FIELD`。省略 `fields` 时只按列与筛选键补标签。
+- 列表接口写 `list.url`，或只写 `list.operation`。同一处不能同时带 URL 和操作名。
+- 审核操作（v1 仅放行 `approve`）的 URL 支持 `{param}` 路径参数，默认把 `id` 映射到行主键（可用 `primaryKey` 改）。`permission` 若声明了 `allowedPermissions` 白名单则必须在白名单内；`permissionFlag` 只是前端展示投影，后端仍需独立鉴权。
 - 详情抽屉与审核写均输出标准 `page` + `crud` Schema，运行端只用 `VamisRoot` 或 `embed` 即可渲染。
+- `compileResourcePage` 仍从包根导出，供旧调用使用；新工程不要把它当作接入主入口。
 
 ## 3. 源码与示例目录边界（已落地）
 
@@ -71,11 +91,11 @@ const appSchema = createAdminApp('订单示例', [
 
 ### 3.1 登录页与登录/登出闭环（已落地主体）
 
-- **方式**：选用通用 `App` 的 `pages[].bare` 无壳页承载登录页（`url: /login`、`bare: true`、`visible: false`），宿主对应深链 `/pro/demo/login`——登录时 `App` 只渲染登录 Schema（左右分栏 `split` 外观：左侧品牌 LOGO/名称与数据看板视觉插画，右侧账户登录卡片），不渲染后台侧栏与顶栏。
-- **演示账号**：账号密码 `admin` / `demo-admin-pwd`（管理员，可看管理报表和审核订单）或 `viewer` / `demo-viewer-pwd`（访客，管理报表菜单隐藏且直达显示 403）；切到「短信登录」用手机号加验证码 `246810`（点「获取验证码」有 30 秒倒计时演示）。登录卡片下方另有：① **2FA 两步验证登录演示区**（第一步输入账号 `admin` 或 `viewer`，第二步输入演示动态口令 **`888888`** 完成两步登录，同样支持角色菜单投影）；② 滑块行为验证体验区（接 `/auth/slider/challenge` 与 `/auth/slider/verify`）；③ 社交/SSO URL 跳转按钮片段。
+- **方式**：登录页由 `createAdminApp` 按 `mode` 编译，并标成 `bare: true`、`visible: false`。宿主深链是 `/pro/demo/login`、`/pro/demo/login/sms`、`/pro/demo/login/sso`、`/pro/demo/login/verify`。登录时不渲染后台侧栏与顶栏。当前演示外观是居中卡片 `center`。
+- **演示账号**：密码页用 `admin` / `demo-admin-pwd` 或 `viewer` / `demo-viewer-pwd`。短信页 `/login/sms` 用任意手机号和验证码 `246810`。二次验证页 `/login/verify` 先输入账号，再输入动态口令 `888888`；滑块只挡这一页的提交。SSO 页只做站内跳转，不连接外部身份服务。
 - **闭环规则**：未登录访问 `/pro/demo/...` 后台页会自动跳转到 `/pro/demo/login` 并带上 `redirect` 参数；登录成功进入后台并跳回原 `redirect` 目标（默认 `/pro/demo/dashboard`）；演示会话仅存于浏览器 `sessionStorage`（只存 token、角色和昵称，绝不存密码），刷新不丢；点击右上角用户名 →「退出登录」清除会话并返回登录页。
 
-2FA 面板切换演示区已接入登录页。登录后页面上方提供**演示控制条**：可一键切换 `admin`/`viewer` 角色（调用 `setEnvCacheIdentity` 清理缓存分区与在途请求、同步权限菜单与访问投影，viewer 视角自动离开管理报表页）、设置接口延时毫秒数、注入业务失败/500 HTML/401/403/版本冲突故障，以及一键「重置演示数据」恢复初始订单与零延时并刷新当前列表。折叠与可访问性也已验证：显式开启 `collapsibleSidebar: true`，桌面侧栏可折叠为图标栏；窄屏（375px）下侧栏为抽屉式，打开自动聚焦首个菜单项、按 Esc 或点遮罩关闭后焦点回到菜单触发按钮，菜单项点击跳转后抽屉自动收起；交互按钮均为原生 `button` 可键盘 Tab 访问，颜色全部走主题 token（深浅色可读），长英文接口地址采用自动断行防横向溢出。
+登录后页面上方提供**演示控制条**：可一键切换 `admin`/`viewer` 角色（调用 `setEnvCacheIdentity` 清理缓存分区与在途请求、同步权限菜单与访问投影，viewer 视角自动离开管理报表页）、设置接口延时毫秒数、注入业务失败/500 HTML/401/403/版本冲突故障，以及一键「重置演示数据」恢复初始订单与零延时并刷新当前列表。折叠与可访问性也已验证：显式开启 `collapsibleSidebar: true`，桌面侧栏可折叠为图标栏；窄屏（375px）下侧栏为抽屉式，打开自动聚焦首个菜单项、按 Esc 或点遮罩关闭后焦点回到菜单触发按钮，菜单项点击跳转后抽屉自动收起；交互按钮均为原生 `button` 可键盘 Tab 访问，颜色全部走主题 token（深浅色可读），长英文接口地址采用自动断行防横向溢出。
 
 ### 4. 文档站双通道 Mock（已落地 `/api/pro-mock/`）
 

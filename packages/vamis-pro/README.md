@@ -2,6 +2,24 @@
 
 内部工作区模块，尚未发布。把布局、业务模式和模板编译为普通的 Vamis Schema。只在生成时使用；运行端继续使用 `VamisRoot` 或 `vamis.embed`。
 
+新工程使用一份配置和样式入口：
+
+```ts
+import { createAdminApp } from '@maxid-open/vamis-pro'
+import '@maxid-open/vamis-pro/styles.css'
+
+const schema = createAdminApp({
+  brandName: '订单中心',
+  layout: 'side',
+  pages: [
+    { label: '登录', url: '/login', schema: { mode: 'password', api: '/api/auth/login' } },
+    { label: '工作台', url: '/dashboard', schema: { layout: 'page', title: '工作台', body: '开始' } },
+  ],
+})
+```
+
+`styles.css` 引入 `@maxid-open/vamis-ui/styles.css`。旧签名 `createAdminApp(brandName, pages)` 仍保留，但不输出整屏壳。会话由宿主调用 `@maxid-open/vamis-core` 的 `createAppSession`，不写进 Schema。HTTP 页面写相对路径；SDK 页面写 `operation`，由 `env.operations` 分发。页面 `mode: 'resource'` 编译资源列表，登录页用 `mode` 选择 `password` / `sms` / `sso` / `verify`。`compileResourcePage` 与预置登录函数仍导出，供旧调用和内部组装，不再作为接入主示例。能力状态以 `PRO_CAPABILITY_MANIFEST` 为准。
+
 ## 订单示例配方（已移出本包 `src` 与根导出）
 
 `createOrderApp` 与 `createOrderCenterApp` 已按收敛契约移至文档站示例目录 `playground/src/examples/pro/orders.ts`、`order-center.ts`，**不再从本包根入口导出**（测试与本地示例可经 `test-fixtures/order-templates.ts` 或指向 `playground/src/examples/pro/` 的相对路径引用；Mock 在 `playground/src/mock/pro/`）。本包根入口只保留通用 `createAdminApp`、`compileResourcePage`、`ProCompileError` 与下方通用预置登录模板组装函数：

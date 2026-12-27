@@ -230,6 +230,10 @@
   /* Amis `_pagination.scss` 禁用页码写的是字面量 #ccc，不在色阶上。 */
   --pagination-disabled-color: #cccccc;
   --app-breadcrumb-separator: #ccc;
+  --app-sidebar-width: 15rem;
+  --app-folded-width: 4rem;
+  --app-header-height: calc(var(--control-h) + var(--gap-xl));
+  --app-fold-size: var(--gap-xl);
 
   --gap-xs: 4px;
   --gap-sm: 8px;
@@ -15447,6 +15451,221 @@ svg.icon-fail {
   .vamis-app__mobile-close,
   .vamis-app__backdrop {
     display: none;
+  }
+}
+
+/* App 显式布局：顶栏与页脚留在滚动区外，宿主可以限制演示区的可用视口高度。 */
+.vamis-app--viewport {
+  height: var(--app-viewport-height, 100vh);
+  height: var(--app-viewport-height, 100dvh);
+  overflow: auto;
+}
+.vamis-app--shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.vamis-app__header,
+.vamis-app__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  min-width: 0;
+}
+.vamis-app__header {
+  flex: none;
+  height: var(--app-header-height);
+  padding-inline: var(--gap-lg);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.vamis-app__logo {
+  flex: none;
+  width: var(--control-h);
+  height: var(--control-h);
+  object-fit: contain;
+}
+.vamis-app__header > .vamis-app__brand {
+  margin: 0;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fontSizeXl);
+  font-weight: var(--fontWeightBold);
+}
+.vamis-app__top-nav {
+  display: flex;
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline: var(--gap-md);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.vamis-app__top-nav > .vamis-app__nav {
+  flex: none;
+  gap: var(--gap-sm);
+  padding-inline: var(--gap-md);
+  border-block: 2px solid transparent;
+  cursor: pointer;
+}
+.vamis-app__top-nav > .vamis-app__nav.is-active {
+  color: var(--link-color);
+  background: transparent;
+  border-bottom-color: currentColor;
+}
+.vamis-app__tools {
+  margin-inline-start: auto;
+  max-width: 55%;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.vamis-app__tools > .vamis-node {
+  flex: none;
+  width: auto;
+}
+.vamis-app--shell > .vamis-app__layout {
+  display: grid;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.vamis-app--shell > .vamis-app__layout > .vamis-app__aside {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--gap-base) var(--gap-sm);
+  background: var(--card);
+  overscroll-behavior: contain;
+}
+.vamis-app--shell .vamis-app__aside > .vamis-app__group {
+  margin: 0;
+  padding-block: var(--gap-base) var(--gap-xs);
+  padding-inline-start: calc(var(--gap-base) + var(--app-nav-depth) * var(--gap-md));
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.vamis-app--shell .vamis-app__aside > .vamis-app__nav {
+  width: 100%;
+  min-height: calc(var(--control-h) + var(--gap-sm));
+  margin-block: var(--gap-xs);
+  padding-inline: calc(var(--gap-base) + var(--app-nav-depth) * var(--gap-md)) var(--gap-base);
+  gap: var(--gap-sm);
+  text-align: start;
+  border-radius: var(--borderRadiusMd);
+  cursor: pointer;
+}
+.vamis-app--shell .vamis-app__nav-label {
+  overflow-wrap: anywhere;
+}
+.vamis-app--shell .vamis-app__nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fontSizeLg);
+  height: var(--fontSizeLg);
+  font-size: var(--fontSizeLg);
+}
+.vamis-app--shell > .vamis-app__layout > .vamis-app__main {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--background);
+  padding: var(--gap-lg);
+}
+.vamis-app--shell .vamis-app__main > .vamis-app__breadcrumb {
+  height: auto;
+  line-height: var(--lineHeightBase);
+  padding: 0;
+  margin-bottom: var(--gap-md);
+  gap: var(--gap-xs);
+  border: none;
+  color: var(--text-secondary);
+  font-size: var(--fontSizeBase);
+  overflow-wrap: anywhere;
+}
+.vamis-app--shell .vamis-app__breadcrumb-item:last-child {
+  color: var(--text-color);
+}
+.vamis-app__footer {
+  flex: none;
+  padding: var(--gap-base) var(--gap-lg);
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1023px) {
+  .vamis-app__header {
+    padding-inline: var(--gap-sm);
+  }
+  .vamis-app__header > .vamis-app__brand {
+    font-size: var(--fontSizeBase);
+  }
+  .vamis-app__header > .vamis-app__mobile-trigger,
+  .vamis-app--shell .vamis-app__mobile-close {
+    flex: none;
+    width: var(--control-h);
+    height: var(--control-h);
+    padding: 0;
+  }
+  .vamis-app__header > .vamis-app__mobile-trigger svg,
+  .vamis-app--shell .vamis-app__mobile-close svg {
+    width: var(--fontSizeLg);
+    height: var(--fontSizeLg);
+  }
+  .vamis-app--shell > .vamis-app__layout > .vamis-app__aside {
+    width: var(--app-sidebar-width);
+    z-index: var(--z-fixed);
+    transition: transform var(--animation-duration) ease-out;
+  }
+  .vamis-app--shell > .vamis-app__layout > .vamis-app__backdrop {
+    z-index: calc(var(--z-fixed) - 1);
+  }
+  .vamis-app--shell > .vamis-app__layout > .vamis-app__main {
+    padding: var(--gap-base);
+  }
+}
+@media (min-width: 1024px) {
+  .vamis-app--shell > .vamis-app__layout {
+    --app-aside-size: var(--app-sidebar-width);
+    grid-template-columns: var(--app-aside-size) minmax(0, 1fr);
+  }
+  .vamis-app--shell > .vamis-app__layout.is-folded {
+    --app-aside-size: var(--app-folded-width);
+  }
+  .vamis-app--shell > .vamis-app__layout.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vamis-app--shell > .vamis-app__layout.is-folded > .vamis-app__aside > .vamis-app__nav {
+    padding-inline: var(--gap-xs);
+    justify-content: center;
+  }
+  /* 按钮是滚动侧栏的兄弟，圆形外缘不会被 overflow 裁掉。 */
+  .vamis-app__layout > .vamis-app__desktop-fold {
+    position: absolute;
+    z-index: var(--z-sticky);
+    inset-inline-start: calc(var(--app-aside-size) - var(--app-fold-size) / 2);
+    top: var(--gap-xl);
+    width: var(--app-fold-size);
+    height: var(--app-fold-size);
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--borderRadiusFull);
+    background: var(--card);
+    color: var(--text-secondary);
+    box-shadow: var(--popup-shadow);
+  }
+  .vamis-app__layout > .vamis-app__desktop-fold:hover {
+    color: var(--link-color);
+    border-color: var(--link-color);
+  }
+  .vamis-app__layout > .vamis-app__desktop-fold svg {
+    width: var(--icon-size);
+    height: var(--icon-size);
   }
 }
 

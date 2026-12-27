@@ -1,9 +1,9 @@
 # Vamis Pro 执行计划与验收清单
 
 - 日期：2026-12-26
-- 状态：**Pro-01 与已批准后续扩展计划（§9.5、§9.6、§9.4）全部完成（§9.1～§9.3 未授权未启动）**
+- 状态：**Pro-01、§9.4～§9.6 已完成；§9.7 已按实测验收，仅「先写失败测试再实现」过程项未勾。** §9.1～§9.3 未授权未启动。
 - 定位：**执行进度与逐项 checklist 真源**。长期规范与架构契约看[企业后台应用规范](../specs/2026-12-26-vamis-pro-design.md)与 `docs/design/` 下组件/类型文档；「执行到哪一刀、哪些验收项已勾、测试与证据是什么」以本文为准。设计文档中的勾选只表示对应契约能力点已落地，不在设计文档里堆叠执行流水账。
-- 范围：当前覆盖 **Pro-01a ～ Pro-01c（Pro-01 全阶段）**；§9 的 Pro-02～Pro-04 仅列路线与前置门槛，**不在当前自动推进范围内，须用户另行确认后才可启动**。
+- 范围：Pro-01 与已明确批准的 §9.4～§9.7。Pro-02～Pro-04 仅列路线与前置门槛，**须另行确认后才可启动**。
 - 关联真源：[Pro 规范](../specs/2026-12-26-vamis-pro-design.md)、[AI 前端生成规范](../specs/2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](../specs/2026-12-25-vamis-component-contract-single-source.md)、[App 设计](../../design/component/functional/app.md)、[API 类型设计](../../design/types/api.md)、[CRUD 设计](../../design/component/display/crud.md)。
 - 进度口径：本计划不上调任何组件的 Amis 对齐百分比（组件百分比仍以[组件 P0 TODO](../specs/2026-10-20-vamis-component-todo.md)为准）。commit hash 可通过 `git log` 按下方「提交主题」列查询；本刀提交内不自引用自身 hash。
 
@@ -42,6 +42,7 @@
 | Pro-Docs | 文档站 PRO 宣传页与 PRO 全站示例（Mock 由文档站提供、不进 vamis-pro） | **已完成** | 顺序前置 §9.5、§9.6 完成（均已满足） | `feat(playground): 收口双模式 Chromium 验收与宣传页自适应` | §9.4 全 19/19 完成（§9.4.1～§9.4.5 全 5/5）；真实 Chromium（Playwright）双模式（① Vite dev 中间件 ② 生产构建到 `/tmp` + 纯静态 http 服务由 `installMockFetch` 处理）各跑通 12 组全旅程步骤，外部网络请求 0、console.error 0、pageerror 0；宣传页 1440/375 浅/深色中英文 6 组截图，对比度 17.26/15.08、375 `scrollWidth=375` 无溢出、Tab 到达 CTA、内部滚动容器到底可见；报告 `/tmp/vamis-pro-chromium-report.json`（ok:true），截图在 `/tmp/vamis-pro-shots-1798312808376/` |
 | Flow-Crypto-Core | 通用动作流编排、通用请求拦截与纯密码算法积木（与登录/密码业务无关） | **已完成** | 用户已评审批准（§11 八项按推荐定稿） | `docs(core): 收口第 1 组通用原语与算法积木计划与文档状态`（19/19 项全勾） | §9.5 全部 19 项实测通过；末轮四包测试合计 2649/2649，`package-boundary`/`style-system`/`mock-brand` 全过，`gen-renderer-defs --check`/`version:check` 通过 |
 | Auth-Templates | `vamis-pro` 模板层收敛与多步骤认证/登录预置模板（消费通用原语） | **已完成** | 前置 §9.5 已完成（19/19） | `feat(pro): 定稿能力清单并完成 §9.6 收口` | §9.6 全部 **12/12** 完成：§9.6.1 源码收敛 4/4（Mock 在 `playground/src/mock/pro`、订单示例在 `playground/src/examples/pro`、测试走 `test-fixtures`）；§9.6.2 5/5（9 个根导出预置纯函数：`auth-login`/`auth-multistep`/`profile-status` 纯函数测试与双入口 UI 测试，加 `preset-purity-contract.test.ts` 53 项与 `preset-runtime-only-ui.test.ts` 11 项总契约）；§9.6.3 3/3（`auth-protocol-integration.test.ts` 13 项双异构多 API 集成、`password-protection-integration.test.ts` 9 项 RSA/SM2 保护与脱敏含 core `action-debug-sanitize` 2 项、`capability-manifest.test.ts` 4 项清单单一真源与规范表同步锁）；末轮四包合计 2799/2799 全过、`typecheck` 0→0 |
+| Admin-App | 企业应用收口：单一入口、铺满外壳、常用布局、分路登录、HTTP 代理、SDK 操作与企业样式设计器 | **实施中** | §9.4～§9.6、规范 §8 | §10 | 新工程走对象签名；兼容入口和普通 App 的原有默认行为不变 |
 
 ---
 
@@ -314,6 +315,72 @@
 - [x] 密码敏感保护集成验收：分别接入 RSA 与国密 SM2 纯算法 handler（或请求拦截器方式），验证请求发出为后端可解密的密文、重试与修改输入后总是加密最新原文不重复二次加密、调试日志/诊断回调无明文泄露（按 §9.5 拍板的脱敏口径）。
 - [x] 新预置模板与文档站 §9.4 `/pro` 宣传页、`/pro/demo` 全站示例衔接时，宣传文案严格按已落地清单标注「已支持/规划中」；最终门禁全过并在同一提交内回写本 plan 对应 checklist、`CONTEXT.md` 与 Pro 规范 §5.3 状态。
 
+### 9.7 企业应用收口（规范 §8，2026-12-27）
+
+> 实施顺序及验收边界（不含通用增删改、多页签、OpenAPI 生成）：
+>
+> 1. `vamis-pro/src/layouts`：先用冻结输入与非法配置锁定两种签名、跨组路由去重、内嵌单页、默认 404、原生 `type` 优先。只引入 core 类型，不新增运行时注册。
+> 2. `App.vue` + `vamis-ui`：`viewport` 显式开启；侧栏显示全树、顶部横向导航、混合仅显示当前分支。验证无壳页、窄屏焦点、长菜单独立滚动及原 App 回归。
+> 3. `core` 请求管线：复用现有拦截器与取消机制，真实 CRUD GET 分页/筛选和表单 POST 分别验证；未绑定、双绑定均不得发 HTTP。只允许显式绑定的审核写。
+> 4. 宿主启动：生成配置与会话适配分离。直达深链先判身份，登录方式切换保留站内目标；验证刷新、错误凭据、并发 401、403 不登出、退出失败清理、身份切换撤销旧请求。
+> 5. `/pro/demo` 与起步指南共用入口。设计器编辑白名单配置（表单控件与 JSON 导入），错误不覆盖旧值；预览当前演示路由，登录页与后台壳都能打开。验证重开、刷新持久和离开时宿主主题恢复。宿主必须把可用高度传到 `vamis-root` / `vamis-node`，百分比 `--app-viewport-height` 才能铺满。桌面和手机检查实际壳尺寸、登录与业务页；生产构建验证样式入口与静态 Mock。
+>
+> 演示业务页可以继续提交已有原生 Schema（有 `type` 时 `mode` / `layout` 不改写）。无 `type` 的页面才走布局编译。布局外框的挂载验收以编译结果序列化后脱离 Pro 包为准，不要求把订单中心等现成页全部改写成 `layout`。
+>
+> 6. 生产构建加载 `playground/vite.config.ts` 时走 Node ESM。Mock 菜单不得静态导入会拉取 Pro 源码的示例模块；订单菜单用与 `buildOrderCenterPages` 对齐的 JSON 夹具，由测试锁定。
+> 7. 「模型字段」在本批只要求页面声明要展示的列名，并由 `operation` 取数。字段定义复用到列表、表单、详情，属于 Pro-02，不在本批把列名改成模型推导。
+> 8. 会话由宿主调用 `createAppSession`，不写进 Schema。演示站可以持有这份调用，但不能再自己实现一套守卫、回跳和 401 处理。
+
+#### 9.7.1 单一入口与页面 mode
+- [x] `createAdminApp` 改为接收一份配置对象（`brandName`、`mode`、`layout`、`logo`、`collapsibleSidebar`、`pages`），不再以工厂函数签名作为对外主 API。
+- [x] 页面用 `schema.mode` 选择配套参数：应用 `admin` / `embed`，登录 `password` / `sms` / `sso` / `verify`，资源页 `resource`。未选中的 mode 不要求其字段。页面外框用 `schema.layout`，见 §9.7.3。
+- [x] 编译结果仍是普通 `app` Schema；序列化后脱离 Pro 包，可由 `VamisRoot` 与 `vamis.embed` 挂载。
+- [x] `createCredentialSmsPanelTemplate`、`createLoginShellTemplate`、`compileResourcePage` 改为内部组装，不再作为接入文档的主示例。
+
+#### 9.7.2 铺满视口的默认外壳
+- [x] `mode: admin` 输出 logo、顶栏品牌与用户区、分组侧栏、折叠、面包屑、内容区占满剩余视口。
+- [x] 登录页、回调页走 `bare`，不渲染后台壳。
+- [x] 演示页改为消费 `createAdminApp` 的输出，不再由文档站宿主手写另一套壳。文档站外框不进入起步工程。
+
+#### 9.7.3 常用布局
+- [x] 应用 `layout` 支持 `side`、`top`、`mix`。默认 `side`。`mode: embed` 不输出应用外壳。
+- [x] `top` 与 `mix` 由 `App` 渲染器实现；Pro 只按配置生成普通 `app` Schema，不注册 `pro-layout`。
+- [x] 页面 `schema.layout` 支持 `page`、`list`、`form`、`detail`、`dashboard`、`split`、`tree-table`、`wizard`、`settings`、`profile`、`login`、`result`、`exception`。
+- [x] `layout` 只决定外框和槽位；列、字段、接口或 `operation` 仍由页面 `mode` 提供。未写时后台页默认 `page`，资源页默认 `list`，登录页默认 `login`。
+- [x] 现有登录三外观、个人中心、异常页和结果页改为对应 `layout` 的内部组装，不再作为接入文档主示例。
+- [x] 编译结果仍是现有 `app` / `page` / `flex` / `grid` / `panel` / `container`，序列化后脱离 Pro 包可挂载。
+
+#### 9.7.4 分路登录与会话
+- [x] `/login`、`/login/sms`、`/login/sso`、`/login/verify` 各自独立；`variant` 只决定外观。
+- [x] 滑块只挡住当前入口的提交，不与其他登录方式堆在同一张卡片上。
+- [x] 登录写会话、未登录不挂受保护页、401 续期失败只回登录一次、退出清会话与身份缓存。这些由应用配置接好，不留在演示宿主里单独实现。
+
+#### 9.7.5 HTTP 代理与 SDK 操作
+- [x] HTTP 页面只声明相对路径；接入文档给出与 schema 同前缀的 Vite `server.proxy`，生产网关沿用该前缀。运行时不引入 Vite。
+- [x] SDK 页面声明 `operation` 与模型字段，不写 `api` URL。宿主启动时注入 SDK 客户端。
+- [x] core 增加按 `operation` 调用宿主方法的分发，返回 `{ status, msg, data }` 并转发 `AbortSignal`。第三方 SDK 不进入 `@maxid-open/vamis-core`。
+- [x] 同一次请求不得同时带 `operation` 与 `url`。
+
+#### 9.7.6 企业样式设计器
+- [x] 提供企业样式设计器，编辑应用级配置：主题包、品牌色、浅色/深色、密度、壳圆角、`side` / `top` / `mix` 与顶栏侧栏尺寸。表单控件与 JSON 导入写回同一份白名单。
+- [x] 设计器预览当前演示路由：已登录看后台壳和业务页，未登录看登录页。§8.6 外框另以编译结果挂载验收。浅色、深色、紧凑、舒适、1440px、375px 都能看到结果。
+- [x] 产出写回 `createAdminApp` 配置并进入 `app` Schema。运行时只换 token 与壳配置，不新增第二套组件选择器，不复制 `vamis-ui` 渲染器皮肤。
+- [x] 导出的配置可以再次打开设计器修改。序列化 Schema 脱离设计器后仍可运行。
+- [x] 组件级 `themeCss` 仍走现有编辑器外观面板，设计器不替代它。
+
+#### 9.7.7 起步工程与文档
+- [x] Pro 接入指南给出可复制的起步步骤：依赖、Pinia、`import '@maxid-open/vamis-pro/styles.css'`、`createAdminApp`、`mount`。该样式引入 `@maxid-open/vamis-ui/styles.css`，不在 Pro 包内复制渲染器皮肤。
+- [x] HTTP 起步附代理配置；SDK 起步附操作绑定。未实施完成前，文档不得把 §9.7 写成已支持。
+- [x] 能力清单中 `admin-app-config-entry`、`admin-viewport-shell`、`common-layout-presets`、`login-route-modes`、`sdk-operation-models`、`http-vite-proxy`、`admin-session-bootstrap`、`enterprise-style-designer` 在对应项验收通过后才改为 `supported`，并同步规范 §5.3.1 表。
+
+#### 9.7.8 验收
+- [ ] 先写失败测试再实现。core / pro / sdk 相关测试与 `pnpm typecheck` 为 0。本批收口时相关测试与 typecheck 已复跑为 0，但没有逐刀保留先红后绿的记录，本项不勾。
+- [x] 起步工程在仓库内可挂载：HTTP 模式经相对路径打到代理或 Mock；SDK 模式不出现页面级 URL。
+- [x] 1440px 下后台壳铺满视口；375px 下侧栏为抽屉。浅色与深色各核一次。
+- [x] 登录分路可分别提交；退出后回到对应登录入口。
+- [x] 样式设计器改品牌色、深色和密度后，后台壳与登录页立即按新 token 显示，刷新后配置仍在。
+- [x] `side` / `top` / `mix` 在 1440px 与 375px 下都能打开；列表、表单、详情、工作台、登录、结果、异常页外框可分别挂载，且不依赖 Pro 包运行。
+
 ---
 ## 10. 执行记录区（每刀收口时追加一行摘要，checklist 本体仍在对应小节勾选）
 
@@ -356,4 +423,5 @@
 | 2026-12-27 | §9.4 第 8 刀：角色与故障注入交互控制条（§9.4.3 第 3 项） | 部分完成（§9.4 勾 10/19，§9.4.3 已勾 3/4） | crypto 17 + core 1487 + pro 102 + sdk 1241 = 2847/2847（100% 全过，真实退出码 0；新增 `pro-demo-control-bar-ui.test.ts` 2 项），`typecheck` **0→0**（EXIT=0），`gen-renderer-defs --check`/`version:check` 与 `package-boundary`(13)/`style-system`(32)/`mock-brand`(9) 共 54 项退出码全 0；plan 表格校验通过 | `ProDemoView.vue` 增加普通 `<script>` 导出模块级 `proDemoCacheScope` 载体并挂到 `demoEnv.cacheScope`（使 `App` 内 `onEnvCacheInvalidate(env)` 读取同一 `cacheScope` state）；控制条仅在登录态显示（登录页保持纯净外观），含角色 admin/viewer 按钮（调 `setEnvCacheIdentity` 递增 permissionRevision 触发 S2 缓存失效与 App 两阶段卸载/清理、同步 `session.role` 与 `sessionStorage`、URL `role` query 及 viewer 下离开 `/reports` 回 `/dashboard`）、延时 ms 输入与应用按钮（POST `/api/pro-mock/control/delay`）、故障场景选择与注入按钮（POST `/control/scenario` 支持 normal/businessError/fail500/unauthorized401/forbidden403/writeConflict）、重置演示数据按钮（POST `/control/reset` 后 `setEnvCacheIdentity` 触发列表重挂自动恢复）。新增 2 项集成测试实测缓存 epoch 递增、菜单/页面零残留、延时真实生效、注入业务失败驱动列表失败条、重置恢复初始 `pending` 与清除错误条（连续两轮跑测稳定通过） |
 | 2026-12-27 | §9.4 第 9 刀：外壳折叠、375px 移动抽屉焦点与可访问性（§9.4.3 第 4 项，§9.4.3 全完成 4/4） | 部分完成（§9.4 勾 11/19；§9.4.1/§9.4.3/§9.4.4 均已完成） | crypto 17 + core 1489 + pro 102 + sdk 1245 = 2853/2853（100% 全过，真实退出码 0；新增 core 2 项 + SDK 4 项），`typecheck` **0→0**（EXIT=0），`gen-renderer-defs --check`/`version:check` 与 `package-boundary`(13)/`style-system`(32)/`mock-brand`(9) 共 54 项退出码全 0；plan 表格校验通过 | 利用 App 已内置的 `collapsibleSidebar` 桌面折叠与窄屏抽屉机制（样式在 `vamis-ui/src/styles.css` 全 token），在 `/settings` 页补充「长英文与接口路径自适应预览」容器（`.pro-demo-long-en` `break-all max-w-full min-w-0` 展示长 URL 与无空格英文标识）；新增 `pro-demo-accessibility-ui.test.ts`（4 项 DOM 交互：桌面折叠按钮切换 `is-folded`/`aria-expanded`、模拟 `window.innerWidth=375` 下移动抽屉打开聚焦侧栏首项/Esc 关闭与遮罩点击焦点回归触发按钮/菜单选择关闭跳转、全部交互元素原生 button 无 `tabindex=-1` 且 ProDemo DOM 无 `bg-white`/`text-gray-*` 等硬编码色类并在 dark 根类下稳定、长英文 `break-all` 容器存在）；因 `vamis-sdk` vitest 配置 `css: false` 会把 `.css` 模块置空，CSS 源码契约单独放 Node 环境 `packages/vamis-core/__tests__/app-shell-style.test.ts`（2 项：校验 4rem `is-folded` 列宽、1023px 抽屉 `translateX(0)`、`:focus-visible` `var(--primary)` 与样式块零 hex、全 `var(--drawer-bg)` 等 token） |
 | 2026-12-27 | §9.4 第 10 刀：PRO 宣传页完整内容（§9.4.2 第 1～4 项） | 部分完成（§9.4 勾 15/19；§9.4.2 已勾 4/5） | crypto 17 + core 1489 + pro 102 + sdk 1250 = 2858/2858（100% 全过，真实退出码 0；新增 `pro-landing-page-ui.test.ts` 5 项），`typecheck` **0→0**（EXIT=0），`gen-renderer-defs --check`/`version:check` 与 `package-boundary`(13)/`style-system`(32)/`mock-brand`(9) 共 54 项退出码全 0；plan 表格校验通过 | 重写 `ProLandingView.vue` 为专属营销布局（全 token 色类、响应式 `grid-cols-1` 网格、无 `aside` 文档侧栏遮挡）：Hero 价值定位 + 「打开全站示例（`/pro/demo`）」「接入指南（`/docs/pro/getting-started`）」「查看源码/设计规范（GitHub 规范文件）」三 CTA（原生 `<a>` 键盘可达），保留旧 `data-pro-demo-cta`/`data-pro-guide-cta` 兼容旧测试；6 张核心能力矩阵卡与 HTML 静态架构边界块（组装侧 `vamis-pro` → 纯 JSON Schema → 运行侧 `VamisRoot`/`vamis.embed` 零 Pro 依赖）；快速接入区展示 `playground/src/pro-demo/quickstart-snippets.ts` 中真实 `createProtocolFetcher`（`headers`/`refreshSession`/`messages`）与 `app`/`schemaApi` 片段（与导出可执行工厂 `createQuickstartFetcher`/`buildQuickstartAppSchema` 同源，测试实调 401 续期重放通过）；能力清单区直接消费 `PRO_CAPABILITY_MANIFEST`（相对路径引纯常量）渲染 23 项 `已支持`/`规划中` 徽章（测试逐项比对 status 一致），明确 `private` 未发 npm 与 OAuth2 客户端规划中，无公网 `npm install` 误导命令、未上调 Amis 百分比；提供中英切换按钮。第 5 项（1440/375、深浅色、中英文与键盘）已具备响应式/token/双语基础，留待 §9.4.5 Chromium 实证后勾选 |
+| 2026-12-27 | §9.7 企业应用收口 | 实测验收；§9.7.8 过程项未勾 | pro 布局/登录/清单、sdk 布局挂载与演示登录、core 会话与 operation 通过；`pnpm typecheck` 0；`pnpm build` 与 preview:size 通过；Chromium 1440 壳高 848/底 900，375 抽屉可开，设计器主题/圆角/密度刷新仍在 | SDK 起步页 `operation` 序列化后由 embed 挂载且不发页面 URL。Mock 菜单改读 JSON 夹具，避免生产构建在 Node ESM 下解析 Pro 源码。模型驱动列名仍归 Pro-02 |
 | 2026-12-27 | §9.4 第 11 刀（收口验收）：自动化门禁核对、真实 Chromium 双模式全旅程与宣传页第 5 项、滚动裁切修复与文档回写（§9.4.5 全 3/3，§9.4 达 19/19） | 完成第 3 组（§9.4 全 19/19，§9.4.1～§9.4.5 全部完成） | crypto 17 + core 1489 + pro 102 + sdk 1250 = 2858/2858（100% 全过，真实退出码 0），`typecheck` **0→0**（EXIT=0），`gen-renderer-defs --check`/`version:check` 与 `package-boundary`(13)/`style-system`(32)/`mock-brand`(9) 共 54 项退出码全 0；本任务 §9.4 全部 10 笔提交精确核对未改动 `2026-12-26-vamis-component-contract-execution-plan.md`、`scripts/component-contract-plan.mjs` 或 `contracts.ts` 契约生成文件（工作区相关脏改动均属并行 agent，不入本任务提交）；真实 Chromium 双模式报告 `/tmp/vamis-pro-chromium-report.json`（ok:true）：Vite dev（`mock/plugin.ts`）与生产 `build` 到 `/tmp`（纯静态服务 `installMockFetch`）均跑通宣传页 CTA→无壳登录→工作台→订单筛选/翻页/详情抽屉/审核写→管理报表 admin 数据与 viewer 403/控制条切角色收敛→Profile 改密→退出回登录 12 步，外部网络请求 0、console.error 0、pageerror 0；plan 表格校验通过；顺带将 `sm3-sm4-standard-vectors.test.ts` 中「随机错密钥解密必抛错」概率断言（PKCS7 约 1/256 概率末字节恰合法导致偶发假阴性，本轮实测撞上 1 次）改为固定全零错密钥并连跑 5 次 17/17 确定性通过（只改测试不改算法源码） | 发现并修复真实体验缺陷：文档站 `App.vue` 外层为 `h-full overflow-hidden` 且给路由组件 `min-h-0 flex-1`（DocView 靠内部 article 滚动），导致 `ProLandingView`/`ProDemoView` 长内容被外层裁切不可滚动——两视图根 `<section>` 补 `overflow-y-auto` 内部滚动容器并加测试防回退；顺手修复登录页特性列表双圆点；按双向同步锁要求把 `PRO_CAPABILITY_MANIFEST` 中 `docs-pro-landing-demo` 从 `planned` 翻为 `supported`（同步 §5.3.1 表，能力清单契约测试验证其与 §9.4 全勾一致），宣传页标签自动同步变为「已支持」；同一 commit 内同步 Pro 规范、`website/src/pro/configuration.md` 与 `CONTEXT.md`（cacheinfo）完成第 19 项文档回写，§9.4 勾选 19/19，§9.1～§9.3 保持 0 勾选未动 |

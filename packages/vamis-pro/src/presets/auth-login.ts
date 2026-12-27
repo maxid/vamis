@@ -79,6 +79,7 @@ export interface CredentialSmsPanelOptions {
 
 export interface LoginShellOptions {
   variant?: LoginShellVariant
+  logo?: string
   /** 单面板 Schema 片段（纯 JSON，深拷贝嵌入认证方式面板区）。 */
   panel?: SchemaObject
   /** 模板内置账号密码+短信双面板组合参数（与 panel 二选一）。 */
@@ -112,13 +113,35 @@ function matchMethod(value: unknown, allowed: readonly string[], fallback: strin
   return value
 }
 
-function buildMapping(
-  options: CredentialSmsPanelOptions,
-  labels: CredentialSmsLabels,
-): {
-  passwordForm: SchemaObject
-  smsForm: SchemaObject
-} {
+function credentialLabels(raw: unknown): CredentialSmsLabels {
+  const overrides = raw === undefined ? {} : requireObject(raw, 'labels')
+  const labels = { ...DEFAULT_PANEL_LABELS }
+  for (const key of Object.keys(labels) as Array<keyof CredentialSmsLabels>) {
+    const v = optionalString(overrides[key], `labels.${key}`)
+    if (v !== undefined) labels[key] = v
+  }
+  return labels
+}
+
+type CredentialFormOptions = Pick<CredentialSmsPanelOptions,
+  'fieldMapping' | 'formFieldNames' | 'labels' | 'agreement' | 'passwordMethod' | 'smsMethod' | 'sendCodeMethod'
+>
+
+type CredentialEndpoint = { url: string } | { operation: string }
+type CredentialRequest =
+  | { mode: 'password'; submit: CredentialEndpoint }
+  | {
+      mode: 'sms'
+      submit: CredentialEndpoint
+      sendCode: CredentialEndpoint
+      requirePhone?: boolean
+      countDownVar: string
+      countDownTpl?: string
+    }
+
+/** 独立登录页和兼容双面板共用；调用方只传当前方式已经校验的接口。 */
+export function createCredentialForm(options: CredentialFormOptions, request: CredentialRequest): SchemaObject {
+  const labels = credentialLabels(options.labels)
   const fmRaw = options.fieldMapping === undefined ? {} : requireObject(options.fieldMapping, 'fieldMapping')
   const fnRaw = options.formFieldNames === undefined ? {} : requireObject(options.formFieldNames, 'formFieldNames')
 
@@ -133,15 +156,12 @@ function buildMapping(
     return raw
   }
 
-  const fmUser = targetKey(fmRaw.username, 'username', 'fieldMapping.username')
-  const fmPass = targetKey(fmRaw.password, 'password', 'fieldMapping.password')
-  const fmPhone = targetKey(fmRaw.phone, 'phone', 'fieldMapping.phone')
-  const fmSms = targetKey(fmRaw.smsCode, 'smsCode', 'fieldMapping.smsCode')
-
-  const fnUser = formName(fnRaw.username, 'username', 'formFieldNames.username')
-  const fnPass = formName(fnRaw.password, 'password', 'formFieldNames.password')
-  const fnPhone = formName(fnRaw.phone, 'phone', 'formFieldNames.phone')
-  const fnSms = formName(fnRaw.smsCode, 'smsCode', 'formFieldNames.smsCode')
+  const principal = request.mode === 'password' ? 'username' : 'phone'
+  const secret = request.mode === 'password' ? 'password' : 'smsCode'
+  const principalKey = targetKey(fmRaw[principal], principal, `fieldMapping.${principal}`)
+  const secretKey = targetKey(fmRaw[secret], secret, `fieldMapping.${secret}`)
+  const principalName = formName(fnRaw[principal], principal, `formFieldNames.${principal}`)
+  const secretName = formName(fnRaw[secret], secret, `formFieldNames.${secret}`)
   const fnAgree = formName(fnRaw.agreement, 'agreement', 'formFieldNames.agreement')
 
   const ag = options.agreement === undefined ? undefined : requireObject(options.agreement, 'agreement')
@@ -164,118 +184,62 @@ function buildMapping(
     required: agreementRequired,
     ...(agreementRequired ? { validations: { equals: true } } : {}),
   })
-  const appendAgreementData = (data: Record<string, unknown>) => {
-    if (showAgreement && agreementTarget) data[agreementTarget] = '${' + fnAgree + '}'
+  const principalValue = '${' + principalName + '}'
+  const secretInput: SchemaObject = {
+    type: request.mode === 'password' ? 'input-password' : 'input-text',
+    name: secretName,
+    label: labels[secret],
+    required: true,
   }
-
-  const pwdBodyData: Record<string, unknown> = {
-    [fmUser]: '${' + fnUser + '}',
-    [fmPass]: '${' + fnPass + '}',
+  const body: SchemaObject[] = [
+    { type: 'input-text', name: principalName, label: labels[principal], required: true },
+  ]
+  if (request.mode === 'sms') {
+    if (typeof request.countDownVar !== 'string' || !DOT_PATH_RE.test(request.countDownVar)) fail('countDownVar')
+    const sendButton: SchemaObject = {
+      type: 'button',
+      actionType: 'ajax',
+      label: labels.sendCode,
+      ...(request.requirePhone ? { disabledOn: `!${principalName}` } : {}),
+      api: {
+        method: matchMethod(options.sendCodeMethod, ['post', 'get'], 'post', 'sendCodeMethod'),
+        ...request.sendCode,
+        dataType: 'json',
+        data: { [principalKey]: principalValue },
+      },
+      countDown: '${' + request.countDownVar + '}',
+      ...(request.countDownTpl !== undefined ? { countDownTpl: request.countDownTpl } : {}),
+    }
+    body.push({ type: 'container', bodyClassName: 'flex items-center gap-2', body: [secretInput, sendButton] })
+  } else {
+    body.push(secretInput)
   }
-  appendAgreementData(pwdBodyData)
-
-  const smsBodyData: Record<string, unknown> = {
-    [fmPhone]: '${' + fnPhone + '}',
-    [fmSms]: '${' + fnSms + '}',
-  }
-  appendAgreementData(smsBodyData)
-
-  const sendBodyData: Record<string, unknown> = {
-    [fmPhone]: '${' + fnPhone + '}',
-  }
-
-  const passwordForm: SchemaObject = {
+  if (showAgreement) body.push(agreementItem())
+  body.push({
+    type: 'submit',
+    label: request.mode === 'password' ? labels.submitPassword : labels.submitSms,
+    level: 'primary',
+    primary: true,
+    block: true,
+  })
+  const methodKey = request.mode === 'password' ? 'passwordMethod' : 'smsMethod'
+  return {
     type: 'form',
     mode: 'normal',
     wrapWithPanel: false,
-    className: 'vamis-auth-panel__form vamis-auth-panel__form--password',
+    className: `vamis-auth-panel__form vamis-auth-panel__form--${request.mode}`,
     api: {
-      method: matchMethod(options.passwordMethod, ['post', 'put'], 'post', 'passwordMethod'),
-      url: options.urls.password,
+      method: matchMethod(options[methodKey], ['post', 'put'], 'post', methodKey),
+      ...request.submit,
       dataType: 'json',
-      data: pwdBodyData,
+      data: {
+        [principalKey]: principalValue,
+        [secretKey]: '${' + secretName + '}',
+        ...(agreementTarget ? { [agreementTarget]: '${' + fnAgree + '}' } : {}),
+      },
     },
-    body: [
-      {
-        type: 'input-text',
-        name: fnUser,
-        label: labels.username,
-        required: true,
-      },
-      {
-        type: 'input-password',
-        name: fnPass,
-        label: labels.password,
-        required: true,
-      },
-      ...(showAgreement ? [agreementItem()] : []),
-      {
-        type: 'submit',
-        label: labels.submitPassword,
-        level: 'primary',
-        primary: true,
-        block: true,
-      },
-    ],
+    body,
   }
-
-  const sendButton: SchemaObject = {
-    type: 'button',
-    actionType: 'ajax',
-    label: labels.sendCode,
-    api: {
-      method: matchMethod(options.sendCodeMethod, ['post', 'get'], 'post', 'sendCodeMethod'),
-      url: options.urls.sendCode,
-      dataType: 'json',
-      data: sendBodyData,
-    },
-    countDown: '${' + options.countDownVar + '}',
-    ...(options.countDownTpl !== undefined ? { countDownTpl: options.countDownTpl } : {}),
-  }
-
-  const smsForm: SchemaObject = {
-    type: 'form',
-    mode: 'normal',
-    wrapWithPanel: false,
-    className: 'vamis-auth-panel__form vamis-auth-panel__form--sms',
-    api: {
-      method: matchMethod(options.smsMethod, ['post', 'put'], 'post', 'smsMethod'),
-      url: options.urls.sms,
-      dataType: 'json',
-      data: smsBodyData,
-    },
-    body: [
-      {
-        type: 'input-text',
-        name: fnPhone,
-        label: labels.phone,
-        required: true,
-      },
-      {
-        type: 'container',
-        bodyClassName: 'flex items-center gap-2',
-        body: [
-          {
-            type: 'input-text',
-            name: fnSms,
-            label: labels.smsCode,
-            required: true,
-          },
-          sendButton,
-        ],
-      },
-      ...(showAgreement ? [agreementItem()] : []),
-      {
-        type: 'submit',
-        label: labels.submitSms,
-        level: 'primary',
-        primary: true,
-        block: true,
-      },
-    ],
-  }
-
-  return { passwordForm, smsForm }
 }
 
 /** 通用账号密码 + 短信登录双面板：接口、字段映射、词包、协议开关与倒计时变量全部来自参数。 */
@@ -288,15 +252,7 @@ export function createCredentialSmsPanelTemplate(options: CredentialSmsPanelOpti
     sendCode: assertSafeUrl(raw.urls.sendCode, 'urls.sendCode'),
   }
 
-  const labelsRaw = raw.labels === undefined ? {} : requireObject(raw.labels, 'labels')
-  const labels = { ...DEFAULT_PANEL_LABELS }
-  for (const key of Object.keys(DEFAULT_PANEL_LABELS) as Array<keyof CredentialSmsLabels>) {
-    const v = optionalString(labelsRaw[key], `labels.${key}`)
-    if (v !== undefined) labels[key] = v
-  }
-
-  const countDownVar = raw.countDownVar
-  if (typeof countDownVar !== 'string' || !DOT_PATH_RE.test(countDownVar)) fail('countDownVar')
+  const labels = credentialLabels(raw.labels)
 
   const modeField = raw.modeStateField === undefined ? 'authMode' : raw.modeStateField
   if (typeof modeField !== 'string' || !IDENT_RE.test(modeField)) fail('modeStateField')
@@ -304,12 +260,14 @@ export function createCredentialSmsPanelTemplate(options: CredentialSmsPanelOpti
   const initialMode = raw.initialMode === undefined ? 'password' : raw.initialMode
   if (initialMode !== 'password' && initialMode !== 'sms') fail('initialMode')
 
-  const normalizedOptions: CredentialSmsPanelOptions = {
-    ...options,
-    urls,
-    countDownVar,
-  }
-  const { passwordForm, smsForm } = buildMapping(normalizedOptions, labels)
+  const passwordForm = createCredentialForm(options, { mode: 'password', submit: { url: urls.password } })
+  const smsForm = createCredentialForm(options, {
+    mode: 'sms',
+    submit: { url: urls.sms },
+    sendCode: { url: urls.sendCode },
+    countDownVar: options.countDownVar,
+    countDownTpl: options.countDownTpl,
+  })
 
   return {
     type: 'page',
@@ -360,10 +318,24 @@ function textBlock(text: string, bodyClassName: string): SchemaObject {
   }
 }
 
-function panelCard(slot: SchemaObject, title: string | undefined, description: string | undefined, extraClass: string): SchemaObject {
+function panelCard(slot: SchemaObject, options: LoginShellOptions): SchemaObject {
+  const { title, description, logo } = options
   const header: SchemaObject[] = []
-  if (nonEmptyText(title)) header.push(textBlock(title, 'mb-2 text-base font-semibold'))
+  if (logo !== undefined) {
+    // 演示工程使用内联 SVG；只作为图片 src 交给 Image，不拼进 HTML。
+    const src = /^data:image\/svg\+xml;charset=utf-8,[\w%!.~*'()-]+$/i.test(logo) ? logo : assertSafeUrl(logo, 'logo')
+    header.push({
+      type: 'container',
+      className: 'vamis-login-shell__heading',
+      bodyClassName: 'mb-3 flex items-center gap-3',
+      body: [
+        { type: 'image', src, width: 36, height: 36, thumbMode: 'contain', alt: '' },
+        ...(nonEmptyText(title) ? [textBlock(title, 'text-lg font-semibold')] : []),
+      ],
+    })
+  } else if (nonEmptyText(title)) header.push(textBlock(title, 'mb-2 text-base font-semibold'))
   if (nonEmptyText(description)) header.push(textBlock(description, 'mb-4 text-sm text-muted-foreground'))
+  const extraClass = options.variant === 'background' ? 'shadow-lg' : ''
   return {
     type: 'container',
     className: 'vamis-login-shell__card',
@@ -391,6 +363,7 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
   const brandTitle = optionalString(raw.brandTitle, 'brandTitle')
   const brandDescription = optionalString(raw.brandDescription, 'brandDescription')
   const extraClassName = optionalString(raw.className, 'className') ?? ''
+  const logo = optionalString(raw.logo, 'logo')
 
   // 固定 name 的插槽容器在不同外观下结构完全一致，body[0] 即认证方式面板子树。
   const slot: SchemaObject = {
@@ -399,18 +372,23 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
     className: 'vamis-login-shell__panel-slot',
     body: [panelSchema],
   }
+  const card = panelCard(slot, { title, description, variant, logo })
 
   let bodyClassName = ''
   let children: SchemaObject[] = []
 
   if (variant === 'center') {
-    bodyClassName = 'bg-background text-foreground flex min-h-screen w-full items-center justify-center p-6'
-    children = [panelCard(slot, title, description, '')]
+    bodyClassName = 'vamis-login-shell__body bg-background text-foreground flex w-full items-center justify-center p-6'
+    children = [card]
   } else if (variant === 'split') {
-    bodyClassName = 'bg-background text-foreground grid min-h-screen w-full grid-cols-1 lg:grid-cols-2'
+    bodyClassName = 'vamis-login-shell__body bg-background text-foreground grid w-full grid-cols-1 lg:grid-cols-2'
     const heroBody: SchemaObject[] = []
     const leftTitle = nonEmptyText(brandTitle) ? brandTitle : title
     const leftDesc = nonEmptyText(brandDescription) ? brandDescription : description
+    if (logo !== undefined) {
+      const src = /^data:image\/svg\+xml;charset=utf-8,[\w%!.~*'()-]+$/i.test(logo) ? logo : assertSafeUrl(logo, 'logo')
+      heroBody.push({ type: 'image', src, width: 48, height: 48, thumbMode: 'contain', alt: '' })
+    }
     if (nonEmptyText(leftTitle)) heroBody.push(textBlock(leftTitle, 'mb-4 text-lg font-semibold text-foreground'))
     if (nonEmptyText(leftDesc)) heroBody.push(textBlock(leftDesc, 'text-sm text-muted-foreground'))
     children = [
@@ -424,12 +402,12 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
         type: 'container',
         className: 'vamis-login-shell__main',
         bodyClassName: 'flex w-full items-center justify-center p-6',
-        body: [panelCard(slot, title, description, '')],
+        body: [card],
       },
     ]
   } else {
-    bodyClassName = 'bg-muted text-foreground flex min-h-screen w-full items-center justify-center bg-cover bg-center p-6'
-    children = [panelCard(slot, title, description, 'shadow-lg')]
+    bodyClassName = 'vamis-login-shell__body bg-muted text-foreground flex w-full items-center justify-center bg-cover bg-center p-6'
+    children = [card]
   }
 
   return {

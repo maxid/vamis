@@ -1,5 +1,5 @@
-import { createAdminApp } from '../../../../packages/vamis-pro/src/layouts/admin'
-import { compileResourcePage, type ResourcePattern } from '../../../../packages/vamis-pro/src/patterns/resource-management'
+import { createAdminApp } from '@maxid-open/vamis-pro'
+import { compileResourcePage, type ResourcePattern } from '@maxid-open/vamis-pro'
 
 const orders: ResourcePattern = {
   pattern: 'resource-management',

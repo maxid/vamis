@@ -14,16 +14,19 @@ type MountedApp = { app: App; host: HTMLElement; router: Router }
 const SESSION_KEY = 'vamis-pro-demo-session'
 const apps: MountedApp[] = []
 const origWindowFetch = window.fetch
+const requestUrls: string[] = []
 
 beforeEach(() => {
   resetProMock()
   sessionStorage.clear()
+  requestUrls.length = 0
   window.fetch = origWindowFetch
   installMockFetch()
   globalThis.fetch = window.fetch
   const mockedApiFetch = window.fetch
   window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    requestUrls.push(String(url))
     if (String(url).includes('/preview-frame.html')) {
       return new Response('<!doctype html>', { status: 200 })
     }
@@ -92,7 +95,7 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     expect(s.showBreadcrumb).toBe(true)
 
     // 菜单存在分组（带 children 的节点）与菜单项 icon
-    expect(s.pages.some((p: { children?: unknown[] }) => Array.isArray(p.children) && p.children.length > 0)).toBe(true)
+    expect(s.pages.some((p) => Array.isArray(p.children) && p.children.length > 0)).toBe(true)
     const allLeafNodes: Array<{ icon?: string }> = []
     const walk = (nodes: Array<Record<string, unknown>>) => {
       for (const n of nodes) {
@@ -106,10 +109,12 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     expect(Array.isArray(s.header)).toBe(true)
     expect(s.header.length).toBeGreaterThan(0)
 
-    const loginEntry = s.pages.find((p) => p.url === '/login') as { bare?: boolean; visible?: boolean } | undefined
-    expect(loginEntry).toBeTruthy()
-    expect(loginEntry!.bare).toBe(true)
-    expect(loginEntry!.visible).toBe(false)
+    for (const url of ['/login', '/login/sms', '/login/sso', '/login/verify']) {
+      const loginEntry = s.pages.find((p) => p.url === url) as { bare?: boolean; visible?: boolean } | undefined
+      expect(loginEntry, `${url} must be a bare hidden login page`).toBeTruthy()
+      expect(loginEntry!.bare).toBe(true)
+      expect(loginEntry!.visible).toBe(false)
+    }
   })
 
   it('企业后台外壳：左上角 logo 与品牌名、带 SVG 图标的菜单与分组标题、侧栏折叠按钮、面包屑、右上角用户下拉含退出登录', { timeout: 25000 }, async () => {
@@ -148,18 +153,23 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     await flushUi(2)
   })
 
-  it('未登录访问后台深链自动守卫到 /pro/demo/login，登录页 bare 无壳（无后台侧栏与顶栏，带品牌 LOGO、视觉插画与登录卡片）', { timeout: 20000 }, async () => {
+  it('未登录访问后台深链自动守卫到 /pro/demo/login，密码页只显示账号密码，其它方式走独立路由', { timeout: 20000 }, async () => {
     const { host, router } = await mountShellAt('/pro/demo/orders')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login'), { timeout: 10000 })
     await flushUi(5)
 
-    expect(host.querySelector('.vamis-login-shell--split')).toBeTruthy()
+    expect(host.querySelector('.vamis-login-shell--center')).toBeTruthy()
     expect(host.querySelector('.pro-demo-page-orders')).toBeNull()
     // bare 无壳：App 内部不渲染侧栏导航按钮与顶栏品牌栏
     expect(host.querySelector('[data-vamis-app] .vamis-app__nav')).toBeNull()
-    expect(host.querySelector('.vamis-login-shell__brand img')).toBeTruthy()
+    expect(host.querySelector('.vamis-login-shell__heading img')).toBeTruthy()
     expect(host.querySelector('.vamis-login-shell__panel-slot input[name="username"]')).toBeTruthy()
     expect(host.querySelector('.vamis-login-shell__panel-slot input[name="password"]')).toBeTruthy()
+    expect(host.querySelector('input[name="phone"]')).toBeNull()
+    expect(host.querySelector('[data-vamis-slider-verify]')).toBeNull()
+    expect(btnByText(host, '短信登录')).toBeTruthy()
+    expect(btnByText(host, '单点登录')).toBeTruthy()
+    expect(btnByText(host, '二次验证')).toBeTruthy()
     expect(window.location.hash).toBe('')
   })
 
@@ -203,11 +213,11 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login'), { timeout: 10000 })
     await flushUi(5)
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull()
-    expect(host.querySelector('.vamis-login-shell--split')).toBeTruthy()
+    expect(host.querySelector('.vamis-login-shell--center')).toBeTruthy()
     expect(host.querySelector('.vamis-app__nav')).toBeNull()
   })
 
-  it('短信登录与 viewer 角色：viewer 密码登录后菜单无管理报表；短信验证码 246810 可登录', { timeout: 30000 }, async () => {
+  it('短信登录与 viewer 角色：viewer 密码登录后菜单无管理报表；短信页发码倒计时后 246810 可登录', { timeout: 30000 }, async () => {
     // viewer 账号密码登录
     const m1 = await mountShellAt('/pro/demo/login')
     await vi.waitFor(() => expect(m1.host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
@@ -221,57 +231,76 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     m1.host.remove()
     apps.splice(apps.findIndex((a) => a.app === m1.app), 1)
 
-    // 清理会话，测短信登录
+    // 清理会话，走独立短信路由
     sessionStorage.clear()
-    const m2 = await mountShellAt('/pro/demo/login')
-    await vi.waitFor(() => expect(btnByText(m2.host, '短信登录') || btnByText(m2.host, '短信验证')), { timeout: 10000 })
-    btnByText(m2.host, '短信登录') || btnByText(m2.host, '短信验证')
-    const smsSwitch = btnByText(m2.host, '短信登录') || btnByText(m2.host, '短信验证')
-    smsSwitch!.click()
-    await vi.waitFor(() => expect(m2.host.querySelector('input[name="phone"]')).toBeTruthy(), { timeout: 5000 })
+    const m2 = await mountShellAt('/pro/demo/login/sms')
+    await vi.waitFor(() => expect(m2.router.currentRoute.value.path).toBe('/pro/demo/login/sms'), { timeout: 10000 })
+    await vi.waitFor(() => expect(m2.host.querySelector('input[name="phone"]')).toBeTruthy(), { timeout: 10000 })
+    expect(m2.host.querySelector('input[name="username"]')).toBeNull()
+    expect(m2.host.querySelector('input[name="password"]')).toBeNull()
+    const sendBtn = () => btnByText(m2.host, '获取验证码')
+    expect(sendBtn()?.disabled).toBe(true)
     await typeInput(m2.host.querySelector('input[name="phone"]')!, '13800138000')
+    await vi.waitFor(() => expect(sendBtn()?.disabled).toBe(false), { timeout: 5000 })
+    sendBtn()!.click()
+    await vi.waitFor(() => {
+      const live = [...m2.host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent || '').includes('秒'))
+      expect(live).toBeTruthy()
+      expect(live!.disabled).toBe(true)
+    }, { timeout: 5000 })
     await typeInput(m2.host.querySelector('input[name="smsCode"]')!, '246810')
     clickSmsSubmit(m2.host)
     await vi.waitFor(() => expect(m2.router.currentRoute.value.path).toBe('/pro/demo/dashboard'), { timeout: 10000 })
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) || '{}').token).toBeTruthy()
   })
 
-  it('登录页扩展演示区：滑块验证码挑战+验证真实通过，社交/SSO 按钮跳演示参数留在登录页', { timeout: 20000 }, async () => {
-    const { host, router } = await mountShellAt('/pro/demo/login')
-    const sliderBox = () => host.querySelector('.pro-demo-login-slider')!
+  it('SSO 独立页只提供站内跳转，不出现登录表单', { timeout: 20000 }, async () => {
+    const { host, router } = await mountShellAt('/pro/demo/login/sso')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login/sso'), { timeout: 10000 })
+    await vi.waitFor(() => expect(btnByText(host, '企业 SSO 登录')).toBeTruthy(), { timeout: 10000 })
+    expect(host.querySelector('form')).toBeNull()
+    expect(host.querySelector('input[name="username"]')).toBeNull()
+    btnByText(host, '企业 SSO 登录')!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toContain('sso=enterprise'), { timeout: 5000 })
+    expect(router.currentRoute.value.path).toBe('/pro/demo/login/sso')
+  })
+
+  it('二次验证独立页：空账号拦截，未过滑块不发 2FA 请求，错误口令不写会话，viewer + 888888 登录且无管理报表', { timeout: 25000 }, async () => {
+    const loginCalls = () => requestUrls.filter((url) => url.includes('/api/pro-mock/auth/2fa/login'))
+    const { host, router } = await mountShellAt('/pro/demo/login/verify')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login/verify'), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('input[name="account"]')).toBeTruthy(), { timeout: 10000 })
+
+    btnByText(host, '下一步')!.click()
+    await flushUi(6)
+    expect(host.querySelector('input[name="otpInput"]')).toBeNull()
+    expect(loginCalls()).toHaveLength(0)
+
+    await typeInput(host.querySelector('input[name="account"]')!, 'viewer')
+    btnByText(host, '下一步')!.click()
+    await vi.waitFor(() => expect(host.querySelector('input[name="otpInput"]')).toBeTruthy(), { timeout: 5000 })
+
+    await typeInput(host.querySelector('input[name="otpInput"]')!, '888888')
+    btnByText(host, '验证并登录')!.click()
+    await flushUi(8)
+    expect(loginCalls()).toHaveLength(0)
+    expect(sessionStorage.getItem(SESSION_KEY)).toBeNull()
+
+    const sliderBox = () => host.querySelector('[data-vamis-slider-verify]') as HTMLElement
     await vi.waitFor(() => expect(sliderBox()?.textContent || '').toContain('待验证'), { timeout: 10000 })
     const handle = sliderBox().querySelector<HTMLElement>('[role="slider"]')!
-    expect(handle).toBeTruthy()
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     await vi.waitFor(() => expect(sliderBox().textContent || '').toContain('验证通过'), { timeout: 10000 })
 
-    const ssoBtn = btnByText(host, '企业 SSO 登录')
-    expect(ssoBtn).toBeTruthy()
-    ssoBtn!.click()
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toContain('sso=enterprise'), { timeout: 5000 })
-    expect(router.currentRoute.value.path).toBe('/pro/demo/login')
-  })
-
-  it('2FA 两步验证登录演示区：第一步填账号切步，错误动态口令拦截，viewer + 888888 登录进后台且无管理报表菜单', { timeout: 25000 }, async () => {
-    const { host, router } = await mountShellAt('/pro/demo/login')
-    const box = () => host.querySelector('.pro-demo-login-2fa') as HTMLElement
-    await vi.waitFor(() => expect(box()?.querySelector('input[name="account"]')).toBeTruthy(), { timeout: 10000 })
-
-    await typeInput(box().querySelector('input[name="account"]')!, 'viewer')
-    btnByText(box(), '下一步：输入动态口令')!.click()
-    await vi.waitFor(() => expect(box().querySelector('input[name="otpInput"]')).toBeTruthy(), { timeout: 5000 })
-
-    // 错误口令先拦截
-    await typeInput(box().querySelector('input[name="otpInput"]')!, '111111')
-    btnByText(box(), '验证并登录')!.click()
-    await flushUi(8)
+    await typeInput(host.querySelector('input[name="otpInput"]')!, '111111')
+    btnByText(host, '验证并登录')!.click()
+    await vi.waitFor(() => expect(loginCalls().length).toBeGreaterThan(0), { timeout: 5000 })
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull()
-    expect(router.currentRoute.value.path).toBe('/pro/demo/login')
+    expect(router.currentRoute.value.path).toBe('/pro/demo/login/verify')
 
-    // 正确口令 888888 登录
-    await typeInput(box().querySelector('input[name="otpInput"]')!, '888888')
-    btnByText(box(), '验证并登录')!.click()
+    await typeInput(host.querySelector('input[name="otpInput"]')!, '888888')
+    btnByText(host, '验证并登录')!.click()
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/dashboard'), { timeout: 10000 })
     await vi.waitFor(() => expect(host.querySelector('.vamis-app__nav[data-app-path="/orders"]')).toBeTruthy(), { timeout: 10000 })
     const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '{}')

@@ -31,6 +31,7 @@ import { useRendererHub, createStoreId } from './store/hub'
 import { isVamisDebugEnabled } from './diagnostic'
 import { acquireDebugPanel } from './debug-host'
 import { syncDocumentChromeRadius } from './chrome-radius'
+import { appAppearance, syncAppAppearance } from './utils/app-appearance'
 import type { DebugDataLevel } from './debug'
 import SchemaRenderer from './SchemaRenderer.vue'
 import type { PlainObject, RendererEnv, SchemaNode, SchemaObject } from './types'
@@ -117,13 +118,7 @@ provideOverlay()
 
 const debugActive = computed(() => isVamisDebugEnabled(env))
 provide(DebugActiveKey, debugActive)
-const chromeRadius = computed(() => (env.chromeRadius === 'round' ? 'round' : undefined))
 const chromeOwner = Symbol('vamis-chrome-radius')
-watch(
-  chromeRadius,
-  (value) => syncDocumentChromeRadius(chromeOwner, value === 'round'),
-  { immediate: true },
-)
 const rootDebugChain = computed<DebugDataLevel[]>(() => {
   if (!debugActive.value) return []
   const own = publicScopeData(rootScope.data)
@@ -149,6 +144,7 @@ onBeforeUnmount(() => {
   releaseDebugPanel?.()
   releaseDebugPanel = null
   syncDocumentChromeRadius(chromeOwner, false)
+  syncAppAppearance(chromeOwner)
 })
 
 defineExpose({ scoped })
@@ -193,7 +189,11 @@ const definitions = computed<Record<string, SchemaObject>>(() => {
   return source && typeof source === 'object' && !Array.isArray(source) ? source : {}
 })
 provideDefinitions(definitions)
-const density = computed(() => ir.value.metadata.style?.density)
+const appearance = computed(() => appAppearance(widget.value))
+const chromeRadius = computed(() => appearance.value?.chromeRadius ?? (env.chromeRadius === 'round' ? 'round' : undefined))
+watch(chromeRadius, value => syncDocumentChromeRadius(chromeOwner, value === 'round'), { immediate: true })
+watch(appearance, value => syncAppAppearance(chromeOwner, value), { immediate: true })
+const density = computed(() => appearance.value?.density ?? ir.value.metadata.style?.density)
 const rootVars = computed(() => resolveCssVars({
   ...themeTokens(env.theme),
   ...(ir.value.metadata.style?.cssVars || {}),

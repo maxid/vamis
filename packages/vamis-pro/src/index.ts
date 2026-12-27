@@ -1,5 +1,10 @@
 export { ProCompileError } from './error'
-export { createAdminApp, type AdminPage } from './layouts/admin'
+export {
+  createAdminApp, type AdminPage, type AdminAppConfig, type AdminRoute,
+  type AdminAppearance, type AdminStyleConfig,
+} from './layouts/admin'
+export type { LoginPageConfig } from './layouts/login'
+export type { PageLayoutConfig } from './layouts/page'
 export {
   compileResourcePage,
   type ResourceActionPattern,

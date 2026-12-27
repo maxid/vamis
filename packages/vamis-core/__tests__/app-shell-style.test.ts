@@ -24,4 +24,11 @@ describe('App collapsibleSidebar 样式契约（全 token、桌面折叠与 1023
     expect(block).toContain('var(--drawer-overlay-bg)')
     expect(block).toContain('minmax(0, 1fr)')
   })
+
+  it('显式布局侧栏与内容区各自滚动，折叠按钮不挂在侧栏 overflow 内', () => {
+    const block = stylesCss.slice(appStart, appEnd)
+    expect(block).toMatch(/\.vamis-app--shell > \.vamis-app__layout > \.vamis-app__aside\s*\{[^}]*overflow-y:\s*auto/)
+    expect(block).toMatch(/\.vamis-app--shell > \.vamis-app__layout > \.vamis-app__main\s*\{[^}]*overflow:\s*auto/)
+    expect(block).toMatch(/\.vamis-app__layout > \.vamis-app__desktop-fold\s*\{[^}]*position:\s*absolute/)
+  })
 })

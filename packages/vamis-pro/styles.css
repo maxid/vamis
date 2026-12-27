@@ -1,0 +1,96 @@
+@import "@maxid-open/vamis-ui/styles.css";
+
+/* 工作区源码消费：收集预置 Schema 及渲染器实际使用的工具类。 */
+@source "./src/**/*.ts";
+@source "../vamis/src/**/*.{vue,ts}";
+@source "../vamis-ui/src/**/*.{vue,ts}";
+@source "../vamis-core/src/**/*.{vue,ts}";
+
+/* 登录壳与演示工作台：只消费 token，不复制渲染器皮肤。 */
+.vamis-login-shell {
+  min-height: var(--app-viewport-height, 100dvh);
+  background: var(--background);
+  color: var(--text-color);
+}
+/* 宿主限制可用高度时，登录壳吃满 App 视口，不要再按整屏 100vh 撑出滚动。 */
+.vamis-app--viewport .vamis-login-shell {
+  min-height: 100%;
+  height: 100%;
+}
+.vamis-login-shell__body {
+  min-height: var(--app-viewport-height, 100dvh);
+  box-sizing: border-box;
+}
+.vamis-app--viewport .vamis-login-shell__body {
+  min-height: 100%;
+  height: 100%;
+}
+.vamis-login-shell__card {
+  width: min(100%, 28rem);
+}
+.vamis-login-shell--split .vamis-login-shell__brand {
+  background: var(--card);
+  color: var(--text-secondary);
+}
+.pro-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-base);
+  margin-bottom: var(--gap-base);
+}
+.pro-stat,
+.pro-block {
+  padding: var(--gap-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+}
+.pro-stat strong {
+  display: block;
+  font-size: var(--fontSizeXl);
+  font-weight: var(--fontWeightBold);
+}
+.pro-stat span,
+.pro-stat small,
+.pro-block p {
+  color: var(--text-secondary);
+  font-size: var(--fontSizeSm);
+}
+.pro-analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--gap-base);
+}
+.pro-bars {
+  display: flex;
+  align-items: end;
+  gap: var(--gap-sm);
+  min-height: 8rem;
+}
+.pro-bar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  gap: var(--gap-xs);
+}
+.pro-bar i {
+  display: block;
+  width: 100%;
+  height: var(--bar-height, 0%);
+  min-height: 2px;
+  background: var(--primary);
+  border-radius: var(--radius);
+}
+.pro-rank {
+  display: flex;
+  gap: var(--gap-sm);
+  padding-block: var(--gap-xs);
+}
+.pro-rank strong { margin-left: auto; }
+@media (max-width: 768px) {
+  .pro-metrics,
+  .pro-analysis { grid-template-columns: 1fr; }
+}

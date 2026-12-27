@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeMount, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { Button } from '@maxid-open/vamis-ui'
 import ChromeSwitch from './components/ChromeSwitch.vue'
@@ -61,7 +61,13 @@ function parsePack(value: string | null): ThemePack {
   return packs.some((item) => item.id === value) ? (value as ThemePack) : 'cxd'
 }
 
+function isProDemoRoute() {
+  return route.name === 'pro-demo' || route.name === 'pro-demo-sub'
+}
+
 function applyChrome() {
+  // 全屏演示由 App.appearance 接管文档主题；宿主顶栏此时不在场，不能再写回 cxd。
+  if (isProDemoRoute()) return
   withoutThemeTransition(() => {
     document.documentElement.classList.toggle('dark', dark.value)
     document.documentElement.dataset.density = density.value
@@ -71,7 +77,7 @@ function applyChrome() {
   publishPreviewChrome()
 }
 
-onMounted(() => {
+onBeforeMount(() => {
   dark.value = localStorage.getItem(THEME_KEY) === 'dark'
   density.value = localStorage.getItem(DENSITY_KEY) === 'comfortable' ? 'comfortable' : 'compact'
   pack.value = parsePack(localStorage.getItem(PACK_KEY))
@@ -87,8 +93,15 @@ watch([dark, density, pack], () => {
 })
 
 watch(density, () => {
+  if (isProDemoRoute()) return
   document.documentElement.dataset.density = density.value
   publishPreviewChrome()
+})
+
+watch(() => route.name, (name, prev) => {
+  const demo = name === 'pro-demo' || name === 'pro-demo-sub'
+  const wasDemo = prev === 'pro-demo' || prev === 'pro-demo-sub'
+  if (wasDemo && !demo) void nextTick(() => applyChrome())
 })
 
 /** 等 switch 先画出滑块过渡，再关色/边动画。否则 theme-changing 会把密度/外观开关掐成瞬切。 */
@@ -102,7 +115,8 @@ watch(
 </script>
 
 <template>
-  <div class="flex h-full flex-col overflow-hidden bg-background text-foreground">
+  <RouterView v-if="route.name === 'pro-demo' || route.name === 'pro-demo-sub'" />
+  <div v-else class="flex h-full flex-col overflow-hidden bg-background text-foreground">
     <header class="shrink-0 border-b bg-card">
       <div class="mx-auto flex w-full max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div class="flex min-w-0 items-center gap-4">

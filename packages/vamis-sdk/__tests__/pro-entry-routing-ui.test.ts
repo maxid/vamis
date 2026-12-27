@@ -111,21 +111,21 @@ describe('§9.4.1 第 1 项：/pro 与 /pro/demo 深链路由与顶部 Pro 导�
   })
 
   it.each(['/pro', '/pro/demo', '/pro/demo/dashboard', '/pro/demo/orders'])(
-    '深链 %s 初始挂载：只高亮顶部 Pro，不误亮文档/组件/示例，并渲染对应专属视图骨架',
+    '深链 %s 初始挂载：宣传页高亮 Pro，全屏后台不带文档导航',
     async (path) => {
       const { host } = await mountShellAt(path)
-      const proLink = linkByText(host, 'Pro')
-      expect(proLink.getAttribute('href')).toBe('/pro')
-      expect(isActiveNav(proLink), 'Pro nav must be highlighted on ' + path).toBe(true)
-
-      for (const other of ['文档', '组件', '样式', '示例', '编辑器']) {
-        expect(isActiveNav(linkByText(host, other)), `${other} must NOT be highlighted on ${path}`).toBe(false)
-      }
-
       if (path === '/pro') {
+        const proLink = linkByText(host, 'Pro')
+        expect(proLink.getAttribute('href')).toBe('/pro')
+        expect(isActiveNav(proLink)).toBe(true)
+        for (const other of ['文档', '组件', '样式', '示例', '编辑器']) {
+          expect(isActiveNav(linkByText(host, other))).toBe(false)
+        }
         expect(host.querySelector('[data-pro-landing]')).toBeTruthy()
         expect(host.querySelector('[data-pro-demo]')).toBeNull()
       } else {
+        expect(host.querySelector('[data-site-nav="pro"]')).toBeNull()
+        expect(host.querySelector('[data-pro-demo]')!.closest('main')).toBeNull()
         expect(host.querySelector('[data-pro-demo]')).toBeTruthy()
         expect(host.querySelector('[data-pro-landing]')).toBeNull()
         const expectedSub = path === '/pro/demo' ? '' : path.slice('/pro/demo/'.length)

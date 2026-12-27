@@ -82,17 +82,40 @@ export interface ActionSchema extends SchemaObject {
   required?: string[]
 }
 
-export type SchemaApi = string | ApiObject
+/** URL 与宿主操作互斥；HTTP fetcher 仍只接收 url 必填的 ApiObject。 */
+export type SchemaApi = string | (ApiObject & { operation?: never }) | OperationApi
+
+/** 操作名是宿主显式注册的完整键，不是模板或 SDK 对象路径。 */
+export interface OperationApi extends Pick<ApiObject,
+  'sendOn' | 'cache' | 'requestAdaptor' | 'adaptor' | 'responseData' | 'replaceData' |
+  'convertKeyToPath' | 'autoRefresh' | 'silent' | 'trackExpression' | 'messages'
+> {
+  operation: string
+  url?: never
+  method?: Exclude<ApiObject['method'], 'js' | 'jsonp'>
+  data?: PlainObject
+}
+
+/** 宿主在闭包中调用 SDK 并把模型投影成业务信封；core 不持有客户端。 */
+export type OperationHandler = (
+  data: PlainObject,
+  options: { signal?: AbortSignal },
+) => Promise<{ status: number; msg?: string; data: unknown }>
+
+/** 兼容已有拦截器的字符串 url 接口：SDK 请求的拦截器视图中 url 为空串，参数始终在 data。 */
+export interface InterceptorApi extends ApiObject {
+  operation?: string
+}
 
 export type RequestAdaptor = (
-  api: ApiObject,
+  api: InterceptorApi,
   context: PlainObject,
-) => ApiObject | Promise<ApiObject>
+) => InterceptorApi | Promise<InterceptorApi>
 
 export type ResponseAdaptor = (
   payload: any,
   response: any,
-  api: ApiObject,
+  api: InterceptorApi,
   context: PlainObject,
 ) => any
 
@@ -106,7 +129,7 @@ export type ApiResponseInterceptorStage = 'raw' | 'normalized'
 export type ApiResponseInterceptor = (
   payload: any,
   response: any,
-  api: ApiObject,
+  api: InterceptorApi,
   context: PlainObject,
 ) => any | Promise<any>
 
@@ -248,6 +271,8 @@ export interface EventTrack {
 export interface RendererEnv {
   /** 返回原始响应体；`requestApi` 再 `normalizePayload`。可选第三参 `signal`（仅对声明支持第三参的 fetcher 传递）。 */
   fetcher: (api: ApiObject, data?: PlainObject, options?: { signal?: AbortSignal }) => Promise<unknown>
+  /** 实例级 SDK 操作表，按自有键精确匹配；未注册时拒绝请求，不回退到 fetcher。 */
+  operations?: Record<string, OperationHandler>
   /** 实例级请求拦截器：单接口 `requestAdaptor` 之后、全局 `addApiRequestAdaptor` 之前按数组顺序执行（作用于请求拷贝）。 */
   apiRequestInterceptors?: ApiRequestInterceptor[]
   /** 实例级响应拦截器：函数默认 `normalized` stage，对象 `{ fn, stage }` 可指定 `raw` 或 `normalized`；同一 stage 内全局先于实例级执行。 */

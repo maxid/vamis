@@ -4,6 +4,9 @@ import type {
   ApiResponseInterceptor,
   ApiResponseInterceptorInput,
   ApiResponseInterceptorStage,
+  InterceptorApi,
+  OperationApi,
+  OperationHandler,
   Payload,
   PlainObject,
   RendererEnv,
@@ -82,10 +85,10 @@ function compileFn(body: string, args: string[]): Function | null {
 
 async function runRequestAdaptor(
   adaptor: ApiObject['requestAdaptor'],
-  api: ApiObject,
+  api: InterceptorApi,
   data: PlainObject,
   trusted?: boolean,
-): Promise<ApiObject> {
+): Promise<InterceptorApi> {
   if (!adaptor) return api
   if (typeof adaptor === 'function') return (await adaptor(api, data)) || api
   if (typeof adaptor === 'string' && trusted) {
@@ -98,7 +101,7 @@ async function runRequestAdaptor(
 async function runResponseAdaptor(
   adaptor: ApiObject['adaptor'],
   payload: any,
-  api: ApiObject,
+  api: InterceptorApi,
   data: PlainObject,
   trusted?: boolean,
 ): Promise<any> {
@@ -173,8 +176,8 @@ function clonePlainData(value: unknown, seen = new WeakMap<object, unknown>()): 
   return value
 }
 
-function cloneApiForInterceptor(api: ApiObject): ApiObject {
-  const copy: ApiObject = { ...api }
+function cloneApiForInterceptor(api: InterceptorApi): InterceptorApi {
+  const copy: InterceptorApi = { ...api }
   if (isPlainObject(api.data)) copy.data = clonePlainData(api.data) as PlainObject
   else if (Array.isArray(api.data)) copy.data = clonePlainData(api.data) as unknown as PlainObject
   if (isPlainObject(api.query)) copy.query = clonePlainData(api.query) as PlainObject
@@ -292,10 +295,10 @@ function rebuildGetUrlAndQuery(
 }
 
 async function runRequestInterceptors(
-  built: ApiObject,
+  built: InterceptorApi,
   ctx: ApiContext,
   instList: ApiRequestInterceptor[],
-): Promise<ApiObject> {
+): Promise<InterceptorApi> {
   const globalList = globalApiRequestInterceptors
   if (!instList.length && !globalList.length) return built
 
@@ -314,19 +317,19 @@ async function runRequestInterceptors(
   // 实例级（数组顺序）优先，再全局 addApiRequestAdaptor（注册顺序）
   const chain: ApiRequestInterceptor[] = [...instList, ...globalList]
   const publicCtx = publicScopeData(ctx.data)
-  let current: ApiObject = cloneApiForInterceptor(built)
+  let current = cloneApiForInterceptor(built)
 
   for (const fn of chain) {
     if (typeof fn !== 'function' || applied.has(fn)) continue
     const input = cloneApiForInterceptor(current)
     const ret = await fn(input, publicCtx)
-    current = ret && typeof ret === 'object' && !Array.isArray(ret) ? (ret as ApiObject) : input
+    current = ret && typeof ret === 'object' && !Array.isArray(ret) ? ret : input
     applied.add(fn)
   }
 
   if (current.method == null) current.method = built.method
   if (typeof current.url !== 'string') current.url = String(current.url ?? '')
-  if (String(current.method || built.method || 'get').toLowerCase() === 'get') {
+  if (!built.operation && String(current.method || built.method || 'get').toLowerCase() === 'get') {
     rebuildGetUrlAndQuery(current, preQuerySnapshot, preDataSnapshot, preUrlSnapshot)
   }
   Object.defineProperty(current, APPLIED_REQ_INTERCEPTORS, {
@@ -354,7 +357,7 @@ function normalizeResponseEntries(list: ApiResponseInterceptorInput[] | undefine
 async function runResponseStageInterceptors(
   stage: ApiResponseInterceptorStage,
   payload: unknown,
-  api: ApiObject,
+  api: InterceptorApi,
   ctx: ApiContext,
   isStale: () => boolean,
 ): Promise<unknown> {
@@ -575,7 +578,32 @@ export function normalizeApiResponseData(data: any): PlainObject {
   return { [Array.isArray(data) ? 'items' : 'result']: data }
 }
 
-/** Amis `isEffectiveApi`：有 url、未被 initFetch/initFetchOn/sendOn 关掉才发请求。 */
+/** 按字段是否存在分流，空 operation 或混合 URL 也绝不能落入 HTTP 分支。 */
+function hasOperation(api?: SchemaApi | false | null): api is OperationApi {
+  return !!api && typeof api === 'object' && 'operation' in api
+}
+
+function isOperationMethod(method: ApiObject['method']): method is OperationApi['method'] {
+  return method === undefined || method === 'get' || method === 'post' || method === 'put' ||
+    method === 'patch' || method === 'delete'
+}
+
+function validOperation(api: OperationApi): boolean {
+  return !('url' in api) && Object.hasOwn(api, 'operation') &&
+    typeof api.operation === 'string' && !!api.operation.trim() &&
+    isOperationMethod(api.method) && (api.data === undefined || isPlainObject(api.data))
+}
+
+const INVALID_OPERATION = 'Invalid SDK operation: expected a name, object data and no url or script transport'
+
+function operationHandler(env: RendererEnv, name: string): OperationHandler {
+  const handlers = env.operations
+  const handler = handlers && Object.hasOwn(handlers, name) ? handlers[name] : undefined
+  if (typeof handler !== 'function') throw new Error(`Unregistered SDK operation: ${name}`)
+  return handler
+}
+
+/** HTTP URL 或 SDK 操作均受 initFetch/initFetchOn/sendOn 控制。 */
 export function isEffectiveApi(
   api?: SchemaApi | false | null,
   data: PlainObject = {},
@@ -586,18 +614,21 @@ export function isEffectiveApi(
   if (initFetch === false) return false
   if (initFetchOn && !evalExpression(initFetchOn, data)) return false
   if (typeof api === 'string') return api.length > 0
-  if (typeof api === 'object' && api.url) {
+  if (typeof api === 'object' && (hasOperation(api) ? validOperation(api) : api.url)) {
     if (typeof api.sendOn === 'string' && !evalExpression(api.sendOn, data)) return false
     return true
   }
   return false
 }
 
+export function normalizeApi(api: string | ApiObject, data?: PlainObject, defaultMethod?: ApiObject['method']): ApiObject
+export function normalizeApi(api: OperationApi, data?: PlainObject, defaultMethod?: ApiObject['method']): OperationApi
+export function normalizeApi(api: SchemaApi, data?: PlainObject, defaultMethod?: ApiObject['method']): Exclude<SchemaApi, string>
 export function normalizeApi(
   api: SchemaApi,
   data: PlainObject = {},
   defaultMethod: ApiObject['method'] = 'get',
-): ApiObject {
+): Exclude<SchemaApi, string> {
   if (typeof api === 'string') {
     const match = /^(get|post|put|patch|delete|jsonp|js):/i.exec(api)
     if (match) {
@@ -607,6 +638,11 @@ export function normalizeApi(
       }
     }
     return { method: defaultMethod, url: filterTpl(api, data) }
+  }
+  if (hasOperation(api)) {
+    const method = api.method ?? defaultMethod
+    if (!validOperation(api) || !isOperationMethod(method)) throw new Error(INVALID_OPERATION)
+    return { ...api, method }
   }
   return {
     ...api,
@@ -653,23 +689,25 @@ export function normalizePayload(raw: unknown): Payload {
   return { status: 0, ok: true, data: body }
 }
 
-function cacheKey(api: ApiObject, partitionKey: string): string {
+function cacheKey(api: InterceptorApi, partitionKey: string): string {
+  if (api.operation) return `${partitionKey}|sdk:${JSON.stringify([api.method, api.operation, api.data])}`
   return `${partitionKey}|${api.method || 'get'}:${api.url}:${JSON.stringify(api.data ?? null)}`
 }
 
 /** 拉取类接口自动刷新的跟踪值。对象形式配了 `data` 则默认不跟踪 url（Amis 同款）。 */
 export function apiTrackKey(api: SchemaApi | undefined, data: PlainObject = {}): string {
   if (!api) return ''
-  const obj: ApiObject = typeof api === 'string' ? { url: api } : api
+  const obj = typeof api === 'string' ? { url: api } : api
   if (obj.autoRefresh === false) return ''
   if (obj.trackExpression) return String(filterTpl(obj.trackExpression, data) ?? '')
+  if (hasOperation(obj)) return validOperation(obj) ? `operation:${obj.operation}` : ''
   if (typeof api !== 'string' && obj.data && typeof obj.data === 'object') return ''
   return filterTpl(obj.url, data)
 }
 
 /** 对齐 Amis `normalizeApi`：只拆 method 前缀，不插值。 */
 function rawApi(api: SchemaApi | false | null | undefined): ApiObject | undefined {
-  if (!api) return undefined
+  if (!api || hasOperation(api)) return undefined
   if (typeof api === 'string') {
     const trimmed = api.trim()
     if (!trimmed) return undefined
@@ -682,10 +720,8 @@ function rawApi(api: SchemaApi | false | null | undefined): ApiObject | undefine
     }
     return { method: 'get', url: trimmed }
   }
-  return {
-    ...api,
-    url: typeof api.url === 'string' ? api.url.trim() : api.url,
-  }
+  const url = api.url
+  return { ...api, url: typeof url === 'string' ? url.trim() : url }
 }
 
 export function isValidApi(url?: string): boolean {
@@ -706,6 +742,12 @@ export function isApiOutdated(
   nextData: PlainObject = {},
 ): boolean {
   if (!nextApi) return false
+  if (hasOperation(nextApi)) {
+    if (nextApi.autoRefresh === false || !isEffectiveApi(nextApi, nextData)) return false
+    if (!hasOperation(prevApi) || prevApi.operation !== nextApi.operation) return true
+    return !!nextApi.trackExpression?.includes('$') &&
+      apiTrackKey(prevApi, prevData) !== apiTrackKey(nextApi, nextData)
+  }
   if (prevApi === undefined || prevApi === null) return true
   const next = rawApi(nextApi)
   const prev = rawApi(prevApi)
@@ -745,15 +787,19 @@ export async function requestApi(
     data: undefined,
     replaceData: false,
   }
+  if (hasOperation(api) && !validOperation(api)) throw new Error(INVALID_OPERATION)
   if (!isEffectiveApi(api, ctx.data)) return empty
 
-  let built = normalizeApi(api, ctx.data, options.defaultMethod)
+  const normalized = normalizeApi(api, ctx.data, options.defaultMethod)
+  const operation = normalized.operation
+  // 仅给旧拦截器留空字符串 URL；操作不插值、不拼查询串，传输目标由 Schema 固定。
+  let built: InterceptorApi = hasOperation(normalized) ? { ...normalized, url: '' } : normalized
   const convertKeyToPath = built.convertKeyToPath
   const customData = hasCustomData(api)
   const method = (built.method || 'get').toLowerCase()
   const payload = publicScopeData(ctx.data)
 
-  if (built.query && typeof built.query === 'object' && !Array.isArray(built.query)) {
+  if (!operation && built.query && typeof built.query === 'object' && !Array.isArray(built.query)) {
     const mappedQuery = dataMapping(built.query, ctx.data, convertKeyToPath)
     if (isPlainObject(mappedQuery)) built.query = mappedQuery
   }
@@ -762,6 +808,8 @@ export async function requestApi(
     built.data = dataMapping(built.data, ctx.data, convertKeyToPath)
   } else if (options.emptyDataIfUnset) {
     built.data = {}
+  } else if (operation) {
+    built.data = payload
   } else if (
     (method === 'post' || method === 'put' || method === 'patch' || method === 'delete') &&
     options.autoAppend &&
@@ -770,14 +818,14 @@ export async function requestApi(
     built.data = payload
   }
 
-  if (built.graphql) {
+  if (!operation && built.graphql) {
     built.data = {
       query: built.graphql,
       variables: isPlainObject(built.data) ? built.data : {},
     }
   }
 
-  if (method === 'get' || method === 'jsonp' || method === 'js') {
+  if (!operation && (method === 'get' || method === 'jsonp' || method === 'js')) {
     const raw = rawUrlOf(api)
     const special = method === 'jsonp' || method === 'js'
     if (
@@ -801,12 +849,24 @@ export async function requestApi(
     }
   }
 
+  // 在途控制器要到实际分发时才创建；异步适配期间发生身份切换也不能继续调用 SDK。
+  const operationEpoch = operation ? getCacheScopeEpoch(ctx.env) : undefined
   built = await runRequestAdaptor(built.requestAdaptor, built, ctx.data, ctx.env.trusted)
   built = await runRequestInterceptors(built, ctx, Array.isArray(ctx.env.apiRequestInterceptors) ? ctx.env.apiRequestInterceptors : [])
+  if (operation && operationEpoch !== getCacheScopeEpoch(ctx.env)) return staleSkippedResult()
+  if (built.operation !== operation || (operation && (built.url !== '' || !isOperationMethod(built.method)))) {
+    throw new Error('An interceptor cannot change SDK operation or combine it with a url')
+  }
+  if (operation) {
+    if (!isPlainObject(built.data)) throw new Error('SDK operation data must be an object')
+    built.data = publicScopeData(built.data)
+  }
+  // 先验证当前实例的绑定，再读缓存；移除操作后即使缓存仍在也不能返回旧结果。
+  const handler = operation ? operationHandler(ctx.env, operation) : undefined
   built.context = ctx.data
   reportDiagnostic(ctx.env, {
     type: 'api',
-    message: `request ${String(built.method || 'get').toUpperCase()} ${built.url}`,
+    message: `request ${String(built.method || 'get').toUpperCase()} ${operation || built.url}`,
     detail: { api: built },
   })
 
@@ -819,7 +879,7 @@ export async function requestApi(
     return { ...empty, payload: { ...empty.payload } }
   }
 
-  if (built.mockResponse) {
+  if (!operation && built.mockResponse) {
     const mock = built.mockResponse
     if (mock && typeof mock === 'object' && !Array.isArray(mock) && ('status' in mock || 'data' in mock)) {
       const inner = (mock as PlainObject).data
@@ -849,7 +909,7 @@ export async function requestApi(
     const hit = apiCache.get(key)
     if (hit && hit.expires > Date.now() && hit.epoch === epochAtStart) return hit.result
     if (hit) apiCache.delete(key)
-    const result = await fetchAndFinalize(built, ctx)
+    const result = await fetchAndFinalize(built, ctx, handler)
     // 失败、skipped 或期间发生过身份失效的结果一律不写入数字缓存（Pro §4.5 / ACL-01）。
     if (result.ok && !result.skipped && getCacheScopeEpoch(ctx.env) === epochAtStart) {
       apiCache.set(key, { expires: Date.now() + built.cache, result, epoch: epochAtStart })
@@ -857,7 +917,7 @@ export async function requestApi(
     return result
   }
 
-  return fetchAndFinalize(built, ctx)
+  return fetchAndFinalize(built, ctx, handler)
 }
 
 function fetcherPayload(api: ApiObject, ctx: ApiContext): PlainObject {
@@ -872,7 +932,7 @@ const staleSkippedResult = (): ApiResult => ({
   replaceData: false,
 })
 
-async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiResult> {
+async function fetchAndFinalize(api: InterceptorApi, ctx: ApiContext, handler?: OperationHandler): Promise<ApiResult> {
   const epochAtStart = getCacheScopeEpoch(ctx.env)
   const method = String(api.method || 'get').toLowerCase()
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : undefined
@@ -881,7 +941,17 @@ async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiRes
     getCacheScopeEpoch(ctx.env) !== epochAtStart || (ctrl?.signal.aborted === true)
   try {
     let raw: unknown
-    if (method === 'jsonp') {
+    if (handler) {
+      const envelope = await handler(fetcherPayload(api, ctx), { signal: ctrl?.signal })
+      if (
+        !isPlainObject(envelope) || !Number.isFinite(envelope.status) ||
+        !Object.hasOwn(envelope, 'data') || (envelope.msg !== undefined && typeof envelope.msg !== 'string')
+      ) {
+        throw new Error(`Invalid response for SDK operation: ${api.operation}`)
+      }
+      // 只交付约定信封，避免 HTTP 兼容字段 errno/errorCode 覆盖显式 status。
+      raw = { status: envelope.status, msg: envelope.msg, data: envelope.data }
+    } else if (method === 'jsonp') {
       raw = await jsonpRequest(api)
     } else if (method === 'js') {
       raw = await jsRequest(api, ctx)
@@ -909,7 +979,7 @@ async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiRes
     }
     reportDiagnostic(ctx.env, {
       type: 'api',
-      message: `response ${api.url}`,
+      message: `response ${api.operation || api.url}`,
       detail: { status: result.payload.status, data: result.data },
       error: result.ok ? undefined : result.payload,
     })
@@ -918,7 +988,7 @@ async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiRes
     if (isStale()) return staleSkippedResult()
     reportDiagnostic(ctx.env, {
       type: 'api',
-      message: `request failed ${api.url}`,
+      message: `request failed ${api.operation || api.url}`,
       error,
     })
     throw error
@@ -927,7 +997,7 @@ async function fetchAndFinalize(api: ApiObject, ctx: ApiContext): Promise<ApiRes
   }
 }
 
-async function finalize(raw: unknown, api: ApiObject, ctx: ApiContext): Promise<ApiResult> {
+async function finalize(raw: unknown, api: InterceptorApi, ctx: ApiContext): Promise<ApiResult> {
   const adapted = await runResponseAdaptor(api.adaptor, raw, api, ctx.data, ctx.env.trusted)
   const payload = normalizePayload(adapted)
   if (api.responseData && (payload.ok || payload.data != null)) {

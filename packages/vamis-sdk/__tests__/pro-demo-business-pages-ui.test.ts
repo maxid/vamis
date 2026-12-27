@@ -92,7 +92,7 @@ describe('§9.4.3 第 1 项：全站示例完整业务页面覆盖（接 /api/pr
   it('Schema 纯函数契约：pages 全部内嵌 schema、包含全部必需路由、角色菜单有差异', () => {
     const adminSchema = buildProDemoShellSchema({ role: 'admin' })
     expect(adminSchema.type).toBe('app')
-    expect(adminSchema.pages.every((p: { schema?: unknown; children?: unknown }) => Boolean(p.schema) || Array.isArray(p.children))).toBe(true)
+    expect(adminSchema.pages.every((p) => Boolean(p.schema) || Array.isArray(p.children))).toBe(true)
     const urls: string[] = []; const collectUrls = (arr: Array<Record<string, unknown>>) => { for (const p of arr) { if (typeof p.url === 'string') urls.push(p.url); if (Array.isArray(p.children)) collectUrls(p.children as Array<Record<string, unknown>>) } }; collectUrls(adminSchema.pages)
     for (const u of ['/dashboard', '/orders', '/reports', '/profile', '/403', '/404', '/500']) {
       expect(urls).toContain(u)

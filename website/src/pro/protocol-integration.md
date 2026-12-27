@@ -47,4 +47,16 @@ export const protocolFetcher = createProtocolFetcher({
 - **响应拦截器**：支持 `raw` 阶段（拿到 `fetcher` 原始结果时，先全局后实例）与 `normalized` 阶段（标准化后），用于剥离外层网关包装或补充业务字段。
 - **与文档站路由共存**：把 Pro 页面嵌入已有 `vue-router` 应用时，向 `App` 的 `env` 传入 `location`、`watchRouteChange(fn)`（返回注销函数）与 `updateLocation(to, replace)`，内部多页路由就跟随宿主地址栏同步，不需要另开 window hash 路由器。
 
+## 3. HTTP 代理与 SDK 操作
+
+页面继续写相对路径，例如 `api: '/api/orders'`。开发代理与生产网关使用同一前缀，示例见[接入指南](/pro/getting-started)。`createProtocolFetcher` 只替换传输和信封，不改页面上的路径。
+
+已经封装好的 SDK 用 `operation` 调用，不要同时写 `url`：
+
+```ts
+api: { operation: 'orders.list', data: { page: '${page}' } }
+```
+
+`env.operations['orders.list']` 在宿主闭包里调用 SDK，并返回 `{ status, msg, data }`。core 会转发 `AbortSignal`。未登记、操作名为空、或与 `url` 同时出现时请求失败，不会退回网络。
+
 相关说明：[打开全站示例](/pro/demo) · [认证模板与密码保护](/pro/auth-templates) · [配置说明](/pro/configuration) · [返回接入指南](/pro/getting-started) · [返回 Pro 宣传页](/pro)

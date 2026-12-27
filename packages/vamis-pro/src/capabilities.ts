@@ -204,6 +204,62 @@ export const PRO_CAPABILITY_MANIFEST: readonly ProCapabilityItem[] = Object.free
     "label": "Pro-02 模式扩展、Pro-03 多页签协同与 Pro-04 AI 发布评估",
     "status": "planned",
     "note": "包含通用资源增删改写、多业务资源契约、多页签保活与协同编辑、AI 生成交接，均未立项未启动"
+  },
+  {
+    "id": "admin-app-config-entry",
+    "group": "architecture",
+    "label": "createAdminApp 单一配置入口",
+    "status": "supported",
+    "note": "createAdminApp 接收一份配置对象；页面用 mode 选择登录方式或资源页。旧两参数调用仍可用，但不启用整屏壳"
+  },
+  {
+    "id": "admin-viewport-shell",
+    "group": "architecture",
+    "label": "铺满视口的默认后台壳",
+    "status": "supported",
+    "note": "对象入口输出 logo、顶栏、分组菜单、可折叠侧栏、无壳登录页与 404，并铺满视口。旧两参数调用不启用这套壳"
+  },
+  {
+    "id": "login-route-modes",
+    "group": "preset",
+    "label": "分路登录入口",
+    "status": "supported",
+    "note": "密码、短信、SSO、二次验证各走独立路由。variant 只决定外观，滑块只挡当前入口"
+  },
+  {
+    "id": "sdk-operation-models",
+    "group": "flow",
+    "label": "SDK 操作名与模型绑定",
+    "status": "supported",
+    "note": "页面写 operation，由 env.operations 分发。同一次请求不能同时带 url。列名仍由页面声明，模型驱动字段属后续资源契约"
+  },
+  {
+    "id": "http-vite-proxy",
+    "group": "flow",
+    "label": "HTTP 相对路径与开发代理",
+    "status": "supported",
+    "note": "手写接口继续用相对路径。接入文档给出与 schema 同前缀的 Vite server.proxy。运行时不引入 Vite"
+  },
+  {
+    "id": "admin-session-bootstrap",
+    "group": "delivery",
+    "label": "会话闭环与可复制起步工程",
+    "status": "supported",
+    "note": "createAppSession 负责登录写会话、未登录回跳、401 只回登录一次和退出清缓存。起步说明含 Pinia、样式与 mount"
+  },
+  {
+    "id": "enterprise-style-designer",
+    "group": "delivery",
+    "label": "企业样式设计器",
+    "status": "supported",
+    "note": "演示站设计器编辑主题包、品牌色、深浅色、密度、圆角和壳布局，写回白名单配置并持久化。组件级 themeCss 仍走编辑器"
+  },
+  {
+    "id": "common-layout-presets",
+    "group": "architecture",
+    "label": "常用布局封装",
+    "status": "supported",
+    "note": "应用 layout 支持 side、top、mix；页面 layout 支持列表、表单、详情、工作台、登录等外框。编译结果仍是普通 Schema"
   }
 ] as ProCapabilityItem[]).map((item) =>
     Object.freeze({

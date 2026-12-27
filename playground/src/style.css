@@ -1,4 +1,4 @@
-@import "@maxid-open/vamis-ui/styles.css";
+@import "@maxid-open/vamis-pro/styles.css";
 
 /* 站点只有栏内滚动。禁止 html/body 出现滚动条，否则内容区一滚
    窗口跟着闪（scrollIntoView / 溢出层撑高文档）。 */
@@ -7,6 +7,24 @@ body,
 #app {
   height: 100%;
   overflow: hidden;
+}
+
+/* 演示壳嵌在宿主剩余高度里。百分比高度必须传过 vamis-root / vamis-node，否则 viewport 壳按内容收矮。 */
+[data-pro-demo] .pro-demo-stage {
+  display: flex;
+  flex-direction: column;
+}
+[data-pro-demo] .pro-demo-stage > .vamis-root,
+[data-pro-demo] .pro-demo-stage .vamis-root > .vamis-node {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+[data-pro-demo] .pro-demo-stage .vamis-app--viewport {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 @source "../../packages/**/*.{vue,ts}";

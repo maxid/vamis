@@ -5,18 +5,11 @@
 
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { buildOrderCenterPages } from '../examples/pro/order-center'
-import { createSocialSsoButtonFragment } from '../../../packages/vamis-pro/src/presets/profile-status'
-import { createMultiStepPanelTemplate } from '../../../packages/vamis-pro/src/presets/auth-multistep'
-import {
-  createExceptionPageTemplate,
-  createProfilePageTemplate,
-} from '../../../packages/vamis-pro/src/presets/profile-status'
-import {
-  createCredentialSmsPanelTemplate,
-  createLoginShellTemplate,
-} from '../../../packages/vamis-pro/src/presets/auth-login'
+import { createAdminApp, type AdminRoute, type AdminStyleConfig, type PageLayoutConfig } from '@maxid-open/vamis-pro'
+import { buildDemoLoginPages } from './login-pages'
 
 export interface ProDemoShellOptions {
+  style?: AdminStyleConfig
   brandName?: string
   role?: 'admin' | 'viewer'
   userName?: string
@@ -29,13 +22,6 @@ export const PRO_DEMO_LOGO_URI =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="10" fill="#2563eb"/><path d="M12 14l10 20 4-8 4 8 10-20h-6l-4.5 10L25 14h-4l-4.5 10L12 14z" fill="#ffffff"/></svg>',
   )
 
-/** 左侧品牌区矢量数据看板插画（纯内联 SVG，无外部图片依赖）。 */
-const HERO_ILLUSTRATION_URI =
-  'data:image/svg+xml;charset=utf-8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 240"><rect width="420" height="240" rx="16" fill="#ffffff" fill-opacity="0.75"/><rect x="24" y="24" width="150" height="90" rx="10" fill="#dbeafe"/><polyline points="36,96 62,80 88,88 114,58 144,66 162,44" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/><rect x="190" y="24" width="206" height="44" rx="8" fill="#eff6ff"/><text x="204" y="52" font-family="sans-serif" font-size="15" fill="#1d4ed8">Vamis Pro Analytics</text><circle cx="240" cy="148" r="42" fill="none" stroke="#93c5fd" stroke-width="16"/><circle cx="240" cy="148" r="42" fill="none" stroke="#2563eb" stroke-width="16" stroke-dasharray="170 264"/><rect x="300" y="118" width="96" height="16" rx="4" fill="#bfdbfe"/><rect x="300" y="144" width="76" height="12" rx="4" fill="#dbeafe"/><rect x="300" y="164" width="88" height="12" rx="4" fill="#dbeafe"/><rect x="24" y="132" width="150" height="84" rx="10" fill="#eff6ff"/><rect x="40" y="176" width="16" height="28" rx="3" fill="#60a5fa"/><rect x="68" y="162" width="16" height="42" rx="3" fill="#3b82f6"/><rect x="96" y="150" width="16" height="54" rx="3" fill="#2563eb"/><rect x="124" y="170" width="16" height="34" rx="3" fill="#60a5fa"/><rect x="150" y="156" width="12" height="48" rx="3" fill="#1d4ed8"/></svg>',
-  )
-
 const ICON_SVG = {
   dashboard: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
   orders: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>',
@@ -46,158 +32,7 @@ const ICON_SVG = {
   warn: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>',
 }
 
-function buildDemoLoginPageSchema(): SchemaObject {
-  const panel = createCredentialSmsPanelTemplate({
-    urls: {
-      password: '/api/pro-mock/auth/login',
-      sms: '/api/pro-mock/auth/sms-login',
-      sendCode: '/api/pro-mock/auth/sms/send',
-    },
-    countDownVar: 'cooldown',
-    labels: {
-      modePassword: '账号密码',
-      modeSms: '短信登录',
-      username: '用户名',
-      password: '密码',
-      phone: '手机号',
-      smsCode: '验证码',
-      sendCode: '获取验证码',
-      submitPassword: '登录',
-      submitSms: '登录',
-      agreement: '已阅读并同意演示协议',
-    },
-  })
-  if (Array.isArray(panel.body)) {
-    panel.body.push(
-      {
-        type: 'alert',
-        level: 'info',
-        body: '演示账号：admin / demo-admin-pwd（管理员）或 viewer / demo-viewer-pwd（访客）；短信登录验证码：246810',
-        className: 'mt-3 text-xs',
-      },
-      {
-        type: 'container',
-        className: 'pro-demo-login-slider mt-4 border-t pt-3',
-        body: [
-          { type: 'tpl', tpl: '<p class="mb-2 text-xs font-medium text-muted-foreground">滑块行为验证演示（独立体验区，键盘 End 到底后 Enter 可直接验证）</p>' },
-          {
-            type: 'form',
-            wrapWithPanel: false,
-            body: [
-              {
-                type: 'slider-verify',
-                name: 'sliderTicket',
-                label: '安全滑块',
-                valueField: 'ticket',
-                challengeApi: { method: 'get', url: '/api/pro-mock/auth/slider/challenge' },
-                verifyApi: { method: 'post', url: '/api/pro-mock/auth/slider/verify' },
-                challengeParamMapping: { challengeId: '${challengeId}', offsetX: '${offsetX}' },
-                resetOnFail: true,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        type: 'container',
-        className: 'pro-demo-login-sso mt-3 border-t pt-3',
-        body: [
-          { type: 'tpl', tpl: '<p class="mb-2 text-xs text-muted-foreground">更多登录方式（社交 / SSO URL 跳转片段，点击跳转演示参数）：</p>' },
-          ...createSocialSsoButtonFragment([
-            { label: '企业 SSO 登录', url: '/pro/demo/login?sso=enterprise' },
-            { label: '统一身份入口', url: '/pro/demo/login?sso=passport' },
-          ], { level: 'default' }),
-        ],
-      },
-      {
-        type: 'container',
-        className: 'pro-demo-login-2fa mt-3 border-t pt-3',
-        body: [
-          { type: 'tpl', tpl: '<p class="mb-2 text-xs font-medium text-muted-foreground">2FA 两步验证登录演示（账号填 admin 或 viewer，演示动态口令 888888）</p>' },
-          createMultiStepPanelTemplate({
-            stateField: 'tfaStep',
-            hostName: 'proDemoTfaHost',
-            initialStep: 'step1',
-            initialData: { tfaAccount: 'viewer' },
-            steps: [
-              {
-                value: 'step1',
-                panel: {
-                  type: 'form',
-                  wrapWithPanel: false,
-                  data: { account: 'viewer' },
-                  body: [
-                    { type: 'input-text', name: 'account', label: '企业账号', required: true },
-                    {
-                      type: 'button',
-                      label: '下一步：输入动态口令',
-                      actionType: 'setValue',
-                      target: 'proDemoTfaHost',
-                      args: { value: { tfaStep: 'step2', tfaAccount: '${account}' } },
-                    },
-                  ],
-                },
-              },
-              {
-                value: 'step2',
-                panel: {
-                  type: 'form',
-                  wrapWithPanel: false,
-                  api: {
-                    method: 'post',
-                    url: '/api/pro-mock/auth/2fa/login',
-                    dataType: 'json',
-                    data: { username: '${tfaAccount}', otpCode: '${otpInput}' },
-                  },
-                  body: [
-                    { type: 'hidden', name: 'tfaAccount' },
-                    { type: 'input-text', name: 'otpInput', label: '动态口令', required: true },
-                    {
-                      type: 'button',
-                      label: '上一步',
-                      actionType: 'setValue',
-                      target: 'proDemoTfaHost',
-                      args: { value: { tfaStep: 'step1' } },
-                    },
-                    { type: 'submit', label: '验证并登录', level: 'primary', primary: true },
-                  ],
-                },
-              },
-            ],
-          }),
-        ],
-      },
-    )
-  }
-
-  const shell = createLoginShellTemplate({
-    variant: 'split',
-    title: '账户登录',
-    description: '欢迎回来，请登录您的企业账号',
-    brandTitle: 'Vamis Pro 企业控制台',
-    brandDescription: '预置企业后台 Schema 模板 · 多页路由加载 · 标准 Vamis 运行时',
-    panel,
-  })
-
-  const brandNode = Array.isArray(shell.body) ? (shell.body[0] as SchemaObject | undefined) : undefined
-  if (brandNode && Array.isArray(brandNode.body)) {
-    brandNode.body.unshift(
-      { type: 'image', src: PRO_DEMO_LOGO_URI, width: 48, height: 48, className: 'mb-4 block rounded-lg' },
-      { type: 'image', src: HERO_ILLUSTRATION_URI, className: 'my-6 block w-full rounded-xl' },
-      { type: 'tpl', tpl: '<ul class="list-disc space-y-2 pl-5 text-sm text-foreground"><li>多页 App 外壳与宿主路由深链同步</li><li>角色菜单与权限投影、订单审核写闭环</li><li>运行端纯 JSON 挂载，无生成包依赖</li></ul>' },
-    )
-  }
-  return shell
-}
-
-export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): SchemaObject & {
-  logo: string
-  brandName: string
-  collapsibleSidebar: boolean
-  showBreadcrumb: boolean
-  header: SchemaObject[]
-  pages: Array<Record<string, unknown>>
-} {
+export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
   const role: 'admin' | 'viewer' = options.role === 'viewer' ? 'viewer' : 'admin'
   const brandName = options.brandName ?? 'Vamis Pro 企业控制台'
 
@@ -207,7 +42,8 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): Sche
   })
   const orderCrud = { ...((orderPages[1]!.schema as SchemaObject).body as Record<string, unknown>) }
 
-  const profilePage = createProfilePageTemplate({
+  const profilePage = {
+    layout: 'profile' as const,
     profile: {
       url: '/api/pro-mock/auth/profile',
       initUrl: '/api/pro-mock/auth/profile',
@@ -222,42 +58,63 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): Sche
       url: '/api/pro-mock/auth/password',
       labels: { title: '修改密码', submit: '确认修改' },
     },
-  })
+  } satisfies PageLayoutConfig
 
   const statusColumns = [
     { name: 'orderNo', label: '订单号' },
     { name: 'status', label: '状态' },
   ]
 
-  const pages: Array<Record<string, unknown>> = [
+  const pages: AdminRoute[] = [
     {
       label: '工作台',
       url: '/dashboard',
       icon: ICON_SVG.dashboard,
       schema: {
         type: 'page',
-        title: '工作台',
+        title: '经营概览',
+        subTitle: '近 7 日 · 演示数据',
+        toolbar: { type: 'button', label: '查看订单', level: 'primary', actionType: 'url', url: '/pro/demo/orders' },
         className: 'pro-demo-page pro-demo-page-dashboard',
         body: [
-          { type: 'alert', level: 'info', body: '本工作台所有数值均为文档站 Mock 演示数据，仅用于交互演示，不代表真实经营指标。' },
           {
-            type: 'grid',
-            columns: [
-              { type: 'panel', title: '订单总量（演示数据）', body: [{ type: 'tpl', tpl: '<strong>6</strong> 笔（Mock 演示数据）' }] },
-              { type: 'panel', title: '待审核订单（演示数据）', body: [{ type: 'tpl', tpl: '<strong>4</strong> 笔（Mock 演示数据）' }] },
-              { type: 'panel', title: '演示成交额（演示数据）', body: [{ type: 'tpl', tpl: '<strong>14,990</strong>（Mock 演示数据）' }] },
-            ],
-          },
-          {
-            type: 'panel',
-            title: '趋势占位（演示数据）',
-            body: [{ type: 'tpl', tpl: '趋势图占位区：近 7 日模拟走势 ▁▃▂▅▆▃▇（全部为演示数据）' }],
-          },
-          {
-            type: 'panel',
-            title: '公告',
+            type: 'container', bodyClassName: 'pro-metrics',
             body: [
-              { type: 'tpl', tpl: '<p>• 欢迎来到 Vamis Pro 全站示例，右上角下拉可进入个人中心或退出登录。</p><p>• 订单中心支持分页、筛选、详情抽屉与审核写闭环（均为演示数据）。</p>' },
+              ['订单金额', '¥14,920', '全部渠道', [7, 14, 9, 21, 16, 23, 28]],
+              ['订单总量', '6', '笔', [1, 2, 2, 4, 4, 5, 6]],
+              ['待审核', '4', '笔', [1, 1, 2, 2, 4, 3, 4]],
+              ['已审核', '2', '笔', [0, 1, 1, 1, 1, 2, 2]],
+            ].map(([label, value, unit, trend]) => ({
+              type: 'container', bodyClassName: 'pro-stat',
+              body: [
+                { type: 'tpl', tpl: `<span>${label}</span><strong>${value}</strong><small>${unit}</small>` },
+                { type: 'sparkline', width: 84, height: 34, value: trend },
+              ],
+            })),
+          },
+          {
+            type: 'container', bodyClassName: 'pro-analysis',
+            body: [
+              {
+                type: 'container', bodyClassName: 'pro-block',
+                body: [
+                  { type: 'tpl', tpl: '<h3>订单金额趋势</h3><p>每日新增金额（元）</p>' },
+                  { type: 'container', bodyClassName: 'pro-bars', body: [1200, 2350, 890, 0, 5600, 1780, 3100].map((amount, i) => ({
+                    type: 'tpl', tpl: `<b>${amount}</b><i></i><span>周${'一二三四五六日'[i]}</span>`,
+                    className: 'pro-bar', style: { '--bar-height': `${amount / 56}%` },
+                  })) },
+                ],
+              },
+              {
+                type: 'container', bodyClassName: 'pro-block',
+                body: [
+                  { type: 'tpl', tpl: '<h3>客户订单排行</h3><p>按订单金额排序（元）</p>' },
+                  ...['星河商贸', '青禾科技', '长风物流', '云杉贸易', '远山制造'].map((name, i) => ({
+                    type: 'tpl', className: 'pro-rank',
+                    tpl: `<b>${i + 1}</b><span>${name}</span><strong>${['5,600', '4,130', '3,100', '1,200', '890'][i]}</strong>`,
+                  })),
+                ],
+              },
             ],
           },
         ],
@@ -358,7 +215,7 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): Sche
           icon: ICON_SVG.user,
           schema: {
             ...profilePage,
-            className: `pro-demo-page pro-demo-page-profile ${String(profilePage.className || '')}`.trim(),
+            className: 'pro-demo-page pro-demo-page-profile',
           },
         },
         {
@@ -402,54 +259,55 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): Sche
           label: '403 异常页',
           url: '/403',
           icon: ICON_SVG.warn,
-          schema: createExceptionPageTemplate({
+          schema: {
+            layout: 'exception',
             kind: '403',
             homeUrl: '/pro/demo/dashboard',
             homeLabel: '返回工作台',
             showBack: false,
-          }),
+          },
         },
         {
           label: '404 异常页',
           url: '/404',
           icon: ICON_SVG.warn,
-          schema: createExceptionPageTemplate({
+          isDefaultPage: true,
+          schema: {
+            layout: 'exception',
             kind: '404',
             homeUrl: '/pro/demo/dashboard',
             homeLabel: '返回工作台',
             showBack: false,
-          }),
+          },
         },
         {
           label: '500 异常页',
           url: '/500',
           icon: ICON_SVG.warn,
-          schema: createExceptionPageTemplate({
+          schema: {
+            layout: 'exception',
             kind: '500',
             homeUrl: '/pro/demo/dashboard',
             homeLabel: '返回工作台',
             showBack: false,
-          }),
+          },
         },
       ],
     },
-    {
-      label: '登录',
-      url: '/login',
-      bare: true,
-      visible: false,
-      schema: buildDemoLoginPageSchema(),
-    },
+    ...buildDemoLoginPages(PRO_DEMO_LOGO_URI, brandName),
   ]
 
   const userLabel = options.userName || (role === 'admin' ? '系统管理员' : '访客用户')
   const header: SchemaObject[] = [
     {
       type: 'container',
-      className: 'ml-auto flex items-center gap-2',
+      bodyClassName: 'pro-header-actions',
       body: [
+        { type: 'button', label: '样式设计', level: 'link', actionType: 'invoke', handler: 'proDemoStyle' },
         {
           type: 'button',
+          className: 'pro-announcement',
+          level: 'link',
           label: '公告',
           actionType: 'dialog',
           dialog: {
@@ -467,6 +325,8 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): Sche
           buttons: [
             { type: 'button', label: '用户中心', actionType: 'url', url: '/pro/demo/profile' },
             { type: 'button', label: '系统配置', actionType: 'url', url: '/pro/demo/settings' },
+            { type: 'button', label: '演示控制', actionType: 'invoke', handler: 'proDemoControl' },
+            { type: 'button', label: '返回 Pro 指南', actionType: 'invoke', handler: 'proDemoGuide' },
             { type: 'button', label: '清理演示缓存', actionType: 'invoke', handler: 'proDemoClearCache' },
             { type: 'button', label: '退出登录', actionType: 'invoke', handler: 'proDemoLogout', level: 'danger' },
           ],
@@ -475,21 +335,7 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): Sche
     },
   ]
 
-  const result: SchemaObject & {
-    logo: string
-    brandName: string
-    collapsibleSidebar: boolean
-    showBreadcrumb: boolean
-    header: SchemaObject[]
-    pages: Array<Record<string, unknown>>
-  } = {
-    type: 'app',
-    logo: PRO_DEMO_LOGO_URI,
-    brandName,
-    collapsibleSidebar: true,
-    showBreadcrumb: true,
-    header,
-    pages,
-  }
-  return JSON.parse(JSON.stringify(result))
+  return createAdminApp({
+    ...options.style, logo: PRO_DEMO_LOGO_URI, brandName, header, pages,
+  })
 }

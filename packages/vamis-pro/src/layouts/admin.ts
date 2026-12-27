@@ -1,5 +1,9 @@
-import type { SchemaObject } from '@maxid-open/vamis-core'
+import type { SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
+import { createExceptionPageTemplate } from '../presets/profile-status'
+import { assertSafeUrl, clonePlainJson, fail, nonEmptyText, requireObject } from '../presets/shared'
+import { compileLoginPage, type LoginPageConfig } from './login'
+import { compilePageLayout, type PageLayoutConfig } from './page'
 
 export interface AdminPage {
   label: string
@@ -8,7 +12,7 @@ export interface AdminPage {
 }
 
 /** 复用 App 的路由语义：首个可见页是首页，isDefaultPage 是 404。 */
-export function createAdminApp(brandName: string, pages: readonly AdminPage[]) {
+function legacyApp(brandName: string, pages: readonly AdminPage[]) {
   if (!pages.length) throw new ProCompileError('EMPTY_APP', 'pages')
   const routes = new Set<string>()
   const entries = pages.map(({ label, url, schema }, index) => {
@@ -21,4 +25,149 @@ export function createAdminApp(brandName: string, pages: readonly AdminPage[]) {
     return { label, url, schema }
   })
   return { type: 'app', brandName, pages: entries } satisfies SchemaObject
+}
+
+export interface AdminAppearance {
+  theme?: 'cxd' | 'antd' | 'ang' | 'green' | 'amber' | 'gold'
+  dark?: boolean
+  density?: 'compact' | 'comfortable'
+  chromeRadius?: 'default' | 'round'
+  brandColor?: string
+}
+
+export interface AdminStyleConfig {
+  layout?: 'side' | 'top' | 'mix'
+  sidebarWidth?: number
+  headerHeight?: number
+  sidebarFolded?: boolean
+  appearance?: AdminAppearance
+}
+
+type AdminPageSchema = (SchemaObject & { type: string }) | PageLayoutConfig | LoginPageConfig
+export type AdminRoute = { label: string; icon?: string; visible?: boolean } & (
+  | { children: readonly AdminRoute[] }
+  | ({ url: string; bare?: boolean; isDefaultPage?: boolean } & (
+    | { schema: AdminPageSchema; schemaApi?: never }
+    | { schemaApi: string; schema?: never }
+  ))
+)
+
+export interface AdminAppConfig extends AdminStyleConfig {
+  brandName: string
+  mode?: 'admin' | 'embed'
+  logo?: string
+  collapsibleSidebar?: boolean
+  showBreadcrumb?: boolean
+  header?: SchemaCollection
+  asideBefore?: SchemaCollection
+  asideAfter?: SchemaCollection
+  footer?: SchemaCollection
+  pages: readonly AdminRoute[]
+}
+
+function validateStyle(config: AdminStyleConfig) {
+  if (config.layout !== undefined && !['side', 'top', 'mix'].includes(config.layout)) fail('layout')
+  for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96]] as const) {
+    const n = config[key]
+    if (n !== undefined && (!Number.isInteger(n) || n < min || n > max)) fail(key)
+  }
+  if (config.appearance === undefined) return
+  const style = requireObject(config.appearance, 'appearance')
+  const choices: Record<string, readonly unknown[]> = {
+    theme: ['cxd', 'antd', 'ang', 'green', 'amber', 'gold'],
+    dark: [true, false], density: ['compact', 'comfortable'], chromeRadius: ['default', 'round'],
+  }
+  for (const [key, value] of Object.entries(style)) {
+    if (key === 'brandColor') {
+      if (typeof value !== 'string' || !/^#[\da-f]{6}$/i.test(value)) fail('appearance.brandColor')
+    } else if (!Object.hasOwn(choices, key) || !choices[key].includes(value)) fail(`appearance.${key}`)
+  }
+}
+
+function compileInline(schema: AdminPageSchema, path: string): SchemaObject {
+  const raw = requireObject(schema, path)
+  if ('type' in raw) {
+    if (!nonEmptyText(raw.type)) fail(`${path}.type`)
+    return { schema }
+  }
+  try {
+    if (['password', 'sms', 'verify', 'sso'].includes(String(raw.mode))) {
+      return { schema: compileLoginPage(schema as LoginPageConfig), bare: true, visible: false }
+    }
+    return { schema: compilePageLayout(schema as PageLayoutConfig) }
+  } catch (e) {
+    if (e instanceof ProCompileError) throw new ProCompileError(e.code, `${path}.${e.path}`)
+    throw e
+  }
+}
+
+function compileRoutes(pages: readonly AdminRoute[]) {
+  const routes = new Set<string>()
+  let fallback = false
+  function visit(items: readonly AdminRoute[], prefix: string): SchemaObject[] {
+    if (!Array.isArray(items) || !items.length) throw new ProCompileError('EMPTY_APP', prefix)
+    return items.map((item: AdminRoute, index) => {
+      const path = `${prefix}[${index}]`
+      requireObject(item, path)
+      if (!nonEmptyText(item.label)) fail(`${path}.label`)
+      if (item.icon !== undefined && typeof item.icon !== 'string') fail(`${path}.icon`)
+      if (item.visible !== undefined && typeof item.visible !== 'boolean') fail(`${path}.visible`)
+      if ('children' in item) {
+        if ('url' in item || 'schema' in item || 'schemaApi' in item) fail(`${path}.children`)
+        return { ...item, children: visit(item.children, `${path}.children`) }
+      }
+      const { url } = item
+      if (typeof url !== 'string' || !/^(?:\/(?:[\w-]+|:[a-zA-Z]\w*))+$/u.test(url)) {
+        throw new ProCompileError('INVALID_ROUTE', `${path}.url`)
+      }
+      const pattern = url.replace(/:\w+/g, ':')
+      if (routes.has(pattern)) throw new ProCompileError('DUPLICATE_ROUTE', `${path}.url`)
+      routes.add(pattern)
+      for (const key of ['bare', 'isDefaultPage'] as const) {
+        if (item[key] !== undefined && typeof item[key] !== 'boolean') fail(`${path}.${key}`)
+      }
+      if (item.isDefaultPage) {
+        if (fallback) fail(`${path}.isDefaultPage`)
+        fallback = true
+      }
+      if (('schemaApi' in item) === ('schema' in item)) fail(`${path}.schema`)
+      if (item.schemaApi !== undefined) {
+        assertSafeUrl(item.schemaApi, `${path}.schemaApi`)
+        return { ...item }
+      }
+      return { ...item, ...compileInline(item.schema, `${path}.schema`) }
+    })
+  }
+  const result = visit(pages, 'pages')
+  if (!fallback) {
+    const existing = routes.has('/404')
+    if (existing) fail('pages.404.isDefaultPage')
+    result.push({ url: '/404', label: '404', visible: false, isDefaultPage: true,
+      schema: createExceptionPageTemplate({ kind: '404', showBack: false }) })
+  }
+  return result
+}
+
+/** 仅在生成期调用。原生 Schema 的 mode/layout 归各自渲染器解释。 */
+export function createAdminApp(brandName: string, pages: readonly AdminPage[]): ReturnType<typeof legacyApp>
+export function createAdminApp(config: AdminAppConfig & { mode?: 'admin' }): SchemaObject & { pages: SchemaObject[] }
+export function createAdminApp(config: AdminAppConfig): SchemaObject
+export function createAdminApp(input: string | AdminAppConfig, pages?: readonly AdminPage[]): SchemaObject {
+  if (typeof input === 'string') return legacyApp(input, pages ?? [])
+  requireObject(input, 'config')
+  if (!nonEmptyText(input.brandName)) fail('brandName')
+  if (input.mode !== undefined && input.mode !== 'admin' && input.mode !== 'embed') fail('mode')
+  if (input.logo !== undefined && !nonEmptyText(input.logo)) fail('logo')
+  for (const key of ['sidebarFolded', 'collapsibleSidebar', 'showBreadcrumb'] as const) {
+    if (input[key] !== undefined && typeof input[key] !== 'boolean') fail(key)
+  }
+  validateStyle(input)
+  const { mode, pages: entries, ...shell } = input
+  if (mode === 'embed' && (!Array.isArray(entries) || entries.length !== 1 || !entries[0] || !('schema' in entries[0]))) fail('pages')
+  const routes = compileRoutes(clonePlainJson(entries, 'pages'))
+  if (mode === 'embed') return routes[0].schema
+  return {
+    layout: 'side', collapsibleSidebar: true, showBreadcrumb: true,
+    ...clonePlainJson(shell, 'config'), type: 'app', viewport: true, pages: routes,
+  }
 }

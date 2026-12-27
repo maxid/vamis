@@ -110,7 +110,7 @@ describe('§9.4.1 第 3 项：ProDemoView 挂载 App 并通过宿主位置接口
     }
     expect(urls).toContain('/dashboard')
     expect(urls).toContain('/orders')
-    expect(schema.pages.every((p: { schema?: unknown; children?: unknown }) => Boolean(p.schema) || Array.isArray(p.children))).toBe(true)
+    expect(schema.pages.every((p) => Boolean(p.schema) || Array.isArray(p.children))).toBe(true)
   })
 
   it('/pro/demo 默认渲染内部 dashboard 首页，不渲染骨架占位文案，绝不写全局 #/', { timeout: 20000 }, async () => {

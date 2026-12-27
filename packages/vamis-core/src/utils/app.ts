@@ -134,9 +134,15 @@ function walkNav(items: AppNavItem[], visit: (item: AppNavItem) => boolean): App
   return undefined
 }
 
-/** 首页：第一个带 schema / schemaApi 且不是 404 的叶子。 */
+/** 首页只从可见菜单中选；隐藏页和隐藏分组仍可由显式路由命中。 */
 export function appDefaultPage(items: AppNavItem[]): AppNavItem | undefined {
-  return walkNav(items, (item) => !!(item.schema || item.schemaApi) && !item.isDefault && !item.path.includes(':'))
+  for (const item of items) {
+    if (!item.visible || item.path.includes(':')) continue
+    if ((item.schema || item.schemaApi) && !item.isDefault && !item.link) return item
+    const child = appDefaultPage(item.children)
+    if (child) return child
+  }
+  return undefined
 }
 
 /** `isDefaultPage` 只当 404，不是首页。 */
@@ -151,15 +157,48 @@ export function appSlot(schema: unknown, key: 'header' | 'asideBefore' | 'asideA
 export function appFlat(
   items: AppNavItem[],
   depth = 0,
+  groupPathPrefixes = false,
 ): { item: AppNavItem; depth: number; group: boolean }[] {
   const out: { item: AppNavItem; depth: number; group: boolean }[] = []
   for (const item of items) {
-    const selectable = !!(item.schema || item.schemaApi || item.link || item.path)
+    // 布局菜单中只有 url、没有页面内容的父级只提供相对路径前缀，不生成空白页入口。
+    const selectable = !!(item.schema || item.schemaApi || item.link ||
+      (item.path && (!groupPathPrefixes || item.redirect || item.rewrite)))
     if (item.children.length && !selectable) out.push({ item, depth, group: true })
     else if (selectable) out.push({ item, depth, group: false })
-    if (item.children.length) out.push(...appFlat(item.children, depth + 1))
+    if (item.children.length) out.push(...appFlat(item.children, depth + 1, groupPathPrefixes))
   }
   return out
+}
+
+/** 仅投影菜单，不改路由。mix 的分组由完整路由树决定，参数页虽不进菜单仍能定位到所属组。 */
+export function appLayoutNav(
+  layout: 'side' | 'top' | 'mix' | undefined,
+  nav: AppNavItem[],
+  routes: AppNavItem[],
+  activePath: string,
+) {
+  const top: { item: AppNavItem; target: AppNavItem; active: boolean }[] = []
+  if (!layout || layout === 'side') return { top, aside: appFlat(nav, 0, !!layout) }
+  let aside: ReturnType<typeof appFlat> = []
+  if (layout === 'top') {
+    for (const { item, group } of appFlat(nav, 0, true)) {
+      if (!group) top.push({ item, target: item, active: item.path === activePath })
+    }
+  } else {
+    const matched = activePath ? appMatchRoute(routes, activePath) : undefined
+    const trailPath = matched?.route.path || activePath
+    const activeKey = trailPath && appRouteTrail(routes, trailPath)?.[0]?.key
+    for (const item of nav) {
+      // 一级本身是页面则直接进入；纯分组跳到可见的首个子页面，仍经 App 原有守卫。
+      const target = appFlat([item], 0, true).find(row => !row.group)?.item
+      if (!target) continue
+      const active = item.key === activeKey
+      top.push({ item, target, active })
+      if (active) aside = appFlat(item.children, 0, true)
+    }
+  }
+  return { top, aside }
 }
 
 /** Amis `/crud/view/:id` 模式匹配当前 location path；返回 params（decodeURIComponent）。 */

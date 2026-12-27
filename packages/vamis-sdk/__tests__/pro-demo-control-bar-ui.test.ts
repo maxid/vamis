@@ -77,6 +77,38 @@ async function flushUi(rounds = 5) {
 }
 
 describe('§9.4.3 第 3 项：角色与故障注入交互控制条', () => {
+  it('样式设计器可导入配置、即时预览、拒绝业务字段并在离开时恢复宿主主题', { timeout: 20000 }, async () => {
+    const { host, router } = await mountShellAt('/pro/demo/dashboard')
+    await vi.waitFor(() => expect(host.querySelector('[data-vamis-app]')).toBeTruthy())
+    const trigger = [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === '样式设计')
+    expect(trigger).toBeTruthy()
+    trigger!.click()
+    await vi.waitFor(() => expect(host.querySelector('[data-pro-designer]')).toBeTruthy())
+    const input = host.querySelector<HTMLTextAreaElement>('[data-style-config]')!
+    const apply = async (value: unknown) => {
+      input.value = JSON.stringify(value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      host.querySelector<HTMLButtonElement>('[data-style-import]')!.click()
+      await flushUi(3)
+    }
+    await apply({ layout: 'mix', appearance: { dark: true, theme: 'green', brandColor: '#168252', density: 'comfortable' } })
+    const html = document.documentElement
+    expect(html.classList.contains('dark')).toBe(true)
+    expect(html.dataset.theme).toBe('green')
+    expect(html.dataset.density).toBe('comfortable')
+    expect(html.style.getPropertyValue('--colors-brand-5')).toBe('#168252')
+    const saved = localStorage.getItem('vamis-pro-appearance')
+    expect(JSON.parse(saved!).layout).toBe('mix')
+    await apply({ pages: [], appearance: { dark: false } })
+    expect(localStorage.getItem('vamis-pro-appearance')).toBe(saved)
+    expect(html.classList.contains('dark')).toBe(true)
+    await router.push('/pro')
+    await flushUi(3)
+    expect(html.classList.contains('dark')).toBe(false)
+    expect(html.style.getPropertyValue('--colors-brand-5')).toBe('')
+    expect(html.dataset.theme).toBe('cxd')
+  })
+
   it('角色切换调 setEnvCacheIdentity/invalidateEnvCache 清理身份缓存与菜单投影，不残留前一角色菜单和页面', { timeout: 30000 }, async () => {
     const { host, router } = await mountShellAt('/pro/demo/reports')
     await vi.waitFor(() => expect(host.textContent).toContain('GROSS_REVENUE'), { timeout: 10000 })

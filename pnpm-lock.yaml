@@ -144,6 +144,10 @@ importers:
         version: 3.2.7(@types/node@26.6.5)(happy-dom@20.14.6)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.1)
 
   packages/vamis-pro:
+    dependencies:
+      '@maxid-open/vamis-ui':
+        specifier: workspace:*
+        version: link:../vamis-ui
     devDependencies:
       '@maxid-open/vamis-core':
         specifier: workspace:*
@@ -248,6 +252,9 @@ importers:
       '@maxid-open/vamis-editor':
         specifier: workspace:*
         version: link:../packages/vamis-editor
+      '@maxid-open/vamis-pro':
+        specifier: workspace:*
+        version: link:../packages/vamis-pro
       '@maxid-open/vamis-ui':
         specifier: workspace:*
         version: link:../packages/vamis-ui

@@ -1,4 +1,17 @@
-import { buildOrderCenterPages, type OrderCenterLocale, type OrderCenterRole } from '../../examples/pro/order-center'
+import orderCenterMenus from './order-center-menus.json'
+
+export type OrderCenterLocale = 'zh-CN' | 'en-US'
+export type OrderCenterRole = 'admin' | 'viewer'
+
+type MenuBucket = {
+  plain: unknown[]
+  approve: unknown[]
+}
+
+function orderCenterMenuPages(locale: OrderCenterLocale, role: OrderCenterRole, enableApprove: boolean): unknown[] {
+  const bucket = (orderCenterMenus as Record<OrderCenterLocale, Record<OrderCenterRole, MenuBucket>>)[locale][role]
+  return enableApprove ? bucket.approve : bucket.plain
+}
 
 export type OrderCenterScenario =
   | 'normal'
@@ -223,7 +236,7 @@ export function createOrderCenterMock(options: { locale?: OrderCenterLocale; ena
       return jsonReply(200, {
         status: 0,
         msg: '',
-        data: { pages: buildOrderCenterPages(locale, role, '/api/orders', 2, { enableApprove }) },
+        data: { pages: orderCenterMenuPages(locale, role, enableApprove) },
       }, path)
     }
 
