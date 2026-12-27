@@ -86,9 +86,9 @@ flowchart LR
 
 **最近交付**
 
-- **登录 Logo 反色、去边框与 Schema 词包翻译收口（2026-12-27）**：分栏登录主色品牌区改用白底蓝 V 的 01 号 Logo，登录页 Logo 去掉 Image 默认描边，后台壳仍用蓝底白 V。Schema 展示翻译只匹配带 `.` 的词包 key，Combo 业务 `reset` / `delete` 不再被翻成中文；挂载 Pro 缺省文案的 UI 测试先注册 `proLocalePack`。
+- **登录 Logo 去边框与 Schema 词包翻译收口（2026-12-27）**：登录页 Logo 去掉 Image 默认描边；后台壳与三种登录版式共用 `brand-logo.ts` 的白边 Keyline 徽章。Schema 展示翻译只匹配带 `.` 的词包 key，Combo 业务 `reset` / `delete` 不再被翻成中文；挂载 Pro 缺省文案的 UI 测试先注册 `proLocalePack`。
 - **Vamis Pro 登录页分栏可配置（2026-12-27）**：左右分栏默认 Logo 和系统名在左上，`splitRatio` 控制左右占比，品牌区可用样式类和主色装饰，右侧登录区可无边框；输入框占位/前缀、记住账号和协议确认走配置，记住账号不进提交体，演示宿主负责持久化。演示 `/pro/demo/login` 已核 52% 分栏、左上品牌、无边框表单、协议必勾和记住账号回填，切居中后卡片 Logo 仍在。
-- **品牌主标 01 落地与 Pro 企业蓝图标套（2026-12-27）**：01 棱切拼块 V 替换主站 favicon 与文档站顶栏品牌图标（沿用 `#c25e10`），pro-demo 后台壳与登录页 LOGO 换成企业蓝 `#2563eb` 的 01 号（替换原 W 形蓝标）；6 款候选的企业蓝整套 SVG 原样收在 `docs/marketing/logo-proposals/blue/`，原橙色 6 款保留不动。
+- **品牌主标 01 落地、企业蓝整套与万能变体（2026-12-27）**：01 棱切拼块 V 落到主站 favicon、文档站顶栏与 pro-demo；pro-demo 后台壳与三种登录版式 LOGO 改由 `pro-demo/brand-logo.ts` 按当前主题包 / 自定义 `brandColor` 纯函数实时生成白边 Keyline 徽章（浅底白边隐形，深色 / 深色侧栏 / 同色及 `brandStyle: 'accent'` 主色底自动分离，亮黄等亮色自定义色字标自动切深墨 `#182230`），主站 favicon 与顶栏 01 同步加白边保护；6 款企业蓝整套在 `logo-proposals/blue/`，Keyline 橙/蓝、纯白 `glyph-white`、深墨 `glyph-ink` 在 `logo-proposals/universal/`（另有内联用 `currentColor` `glyphs/`），原橙色 6 款与固定色常量保留不动；实测切主题包 / 品牌色 / 深色侧栏 / 同色 accent 登录页 0 报错，`typecheck` **0**、相关测试 **194/194** 通过。
 - **Vamis Pro 侧栏子菜单与折叠浮动层（2026-12-27）**：带 icon 或可进入的父级渲染为可展开子菜单，桌面折叠后悬停打开右侧浮动层；展开侧栏只高亮当前叶子，父级不再和子页同时选中。
 - **Vamis Pro 样式设计折叠侧栏即时生效（2026-12-27）**：`App` 跟随热更新的 `schema.sidebarFolded` 同步桌面折叠态；样式设计勾选或取消后侧栏立即收成图标栏或恢复展开，圆形折叠钮仍可本地切换。
 - **Vamis Pro 宿主未知路由显示 404（2026-12-27）**：`App` 在宿主 history 路由下，未匹配的 path 与显式未知 hash 一样走 `isDefaultPage` 或「页面不存在」；`/pro/demo/<未知>` 显示 404 异常页且地址保持原样。无 hash、文档预览仍回退首页。
@@ -974,7 +974,7 @@ flowchart LR
 
 ## 后续计划
 
-- **品牌图标扩展资产（按需）**：01 号已落到 favicon / 站点顶栏 / pro-demo；若后续要覆盖 VitePress 可选静态站 logo、README 横幅或多尺寸 PNG / ICO，再按场景补资产。
+- **品牌图标扩展资产（按需）**：01 号及白边万能版已落到 favicon / 站点顶栏 / pro-demo 全登录与外壳位；若后续要覆盖 VitePress 可选静态站 logo、README 横幅、多尺寸 PNG / ICO，或把高明度自定义品牌色下的 `--primary-foreground` 白字可读性纳入全局色阶机制，再另开收口。
 - **Vamis Pro 后续仍未授权**：§9.1～§9.3（Pro-02/03/04，含模型驱动字段、通用增删改、多页签与公开发布）未启动。演示顶栏的搜索和通知只是布局分区，真实通知后端仍归 Pro-03。演示控制仍是文档站宿主顶部浮层；样式设计由文档站宿主做成右侧抽屉，后续若收进 Pro 运行时再另开。默认词包 key 生成已落地，完整资源契约业务词包仍归 Pro-02。§9.7 只剩过程项「先写失败测试再实现」未勾，不回头补造红绿记录。
 - **文档维护**：Editor 对齐清单仍有后续事项，待收口并有现行设计接替后再按[归档约定](docs/expired/README.md#归档约定)迁移。
 - **组件契约执行（主代理收口 B-FormB2 后进入 B-Opt1）**：B-FormB2 十单元 lane 实现与证据已完成（前六项 Checklist 已勾，十行保持 `进行中`）。下一步由主代理在最终工作区跑标准根 `pnpm test`（含 `version:check`/`registry:check`）与 `pnpm build`（`contracts.ts` 入口变更需含 `preview:size`），全过后同一笔勾 `B-FormB2:gates`/`writeback`、将 CCP-032/050/056/060/074/075/076/079/098/099 改为 `已完成` 并勾对应十个 `unit:*`，跑 `contract:plan`+`plan:check`；随后再按执行计划启动 **B-Opt1**（Select/Options 族，本批未启动）。
