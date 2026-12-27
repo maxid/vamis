@@ -33,12 +33,6 @@ const totalCapCount = PRO_CAPABILITY_MANIFEST.length
 const supportedCount = computed(() => PRO_CAPABILITY_MANIFEST.filter((item) => item.status === 'supported').length)
 const plannedCount = computed(() => PRO_CAPABILITY_MANIFEST.filter((item) => item.status === 'planned').length)
 
-const goldProBadgeStyle = {
-  background: 'linear-gradient(135deg, #fef3c7 0%, #fbbf24 45%, #d97706 100%)',
-  color: '#451a03',
-  boxShadow: '0 0 0 2px var(--primary), 0 2px 6px rgb(0 0 0 / 24%)',
-}
-
 const heroGlowStyle = {
   background:
     'radial-gradient(ellipse 60% 55% at 82% 18%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%), radial-gradient(ellipse 45% 40% at 8% 8%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%)',
@@ -338,9 +332,8 @@ const scenarios = computed(() => {
             </svg>
             <span
               data-pro-logo-badge
-              :style="goldProBadgeStyle"
-              class="pointer-events-none absolute -right-2 -top-2 rounded-[4px] px-1 text-[8px] font-extrabold leading-[1.35] tracking-wide"
-            >PRO</span>
+              class="pro-gold-badge pointer-events-none absolute -right-2 -top-2 rounded-full px-1 text-[8.5px] font-extrabold leading-[1.35] tracking-wide"
+            ><span class="relative z-[1]">PRO</span></span>
           </span>
           <span class="pro-brand-topbar__title text-base font-bold tracking-tight">Vamis Pro</span>
           <span class="pro-brand-topbar__pill hidden rounded-full border px-2 py-0.5 text-[11px] font-medium sm:inline-block">

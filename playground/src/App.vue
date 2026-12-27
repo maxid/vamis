@@ -185,12 +185,6 @@ watch(density, () => {
   publishPreviewChrome()
 })
 
-const goldProBadgeStyle = {
-  background: 'linear-gradient(135deg, #fef3c7 0%, #fbbf24 45%, #d97706 100%)',
-  color: '#451a03',
-  boxShadow: '0 0 0 2px var(--card), 0 2px 6px rgb(180 83 9 / 28%)',
-}
-
 function syncFavicon() {
   if (typeof document === 'undefined') return
   const color = packs.find((item) => item.id === pack.value)?.color ?? packs[0]!.color
@@ -273,9 +267,8 @@ watch(
               <span
                 v-if="isProLanding"
                 data-pro-logo-badge
-                :style="goldProBadgeStyle"
-                class="pointer-events-none absolute -right-2 -top-2 rounded-[5px] px-1 text-[9px] font-extrabold leading-[1.35] tracking-wide"
-              >PRO</span>
+                class="pro-gold-badge pointer-events-none absolute -right-2 -top-2 rounded-full px-1 text-[9px] font-extrabold leading-[1.35] tracking-wide"
+              ><span class="relative z-[1]">PRO</span></span>
             </span>
             <div>
               <p class="font-mono text-[11px] tracking-[0.22em] text-primary">VAMIS / lcdp.ir/v1</p>
