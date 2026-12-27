@@ -62,6 +62,9 @@ describe('editor event action catalog', () => {
       'submitFail',
       'initApiFinished',
       'asyncApiFinished',
+      'click',
+      'mouseenter',
+      'mouseleave',
     ])
     expect(eventOptionFor('asyncApiFinished', 'form').label).toBe('远程请求轮询结束')
 

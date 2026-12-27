@@ -153,8 +153,8 @@ function hasContractField(el: HTMLElement, name: string): boolean {
   return fieldItems(el, name).length > 0 || el.querySelector(`[data-contract-readonly][data-field-name="${name}"]`) !== null
 }
 
-async function switchTab(el: HTMLElement, which: 'properties' | 'events') {
-  const labels = which === 'properties' ? ['属性', 'Properties'] : ['事件', 'Events']
+async function switchTab(el: HTMLElement, which: 'properties' | 'events' | 'appearance') {
+  const labels = which === 'properties' ? ['属性', 'Properties'] : which === 'appearance' ? ['外观', 'Appearance'] : ['事件', 'Events']
   const btn = Array.from(el.querySelectorAll<HTMLButtonElement>('.vamis-editor-right-panel button')).find(
     (b) => b.classList.contains('border-b-2') && labels.includes(b.textContent?.trim() || ''),
   )
@@ -242,6 +242,8 @@ export async function runBf01Roundtrip(opts: BfRoundtripOptions) {
   }
 
   const b1PropsCount = mB1.getPluginProperties(opts.canonical)?.length || 0
+  const b1StyleNamesSnapshot = mB1.getPluginStyles(opts.canonical)?.map((s) => s.className) || []
+  expect(mB1.getStyleContractDiagnostics()).toEqual([])
   await unmountBf01All()
 
   // A generation with contract-only filter
@@ -271,6 +273,14 @@ export async function runBf01Roundtrip(opts: BfRoundtripOptions) {
     }
   }
 
+  let aAppearanceText = ''
+  if ((opts.filter.excludeStyles || []).length) {
+    await switchTab(a.el, 'appearance')
+    aAppearanceText = a.el.textContent || ''
+    await switchTab(a.el, 'properties')
+    expect(mA.getStyleContractDiagnostics()).toEqual([])
+  }
+
   await applyWrite(a.el, opts.aWrite)
   expect(mA.schema[opts.aWrite.name]).toEqual(opts.aWrite.expectValue)
   assertOnlyTargetChanged(initial, cleanNodeSourceValue(mA.schema) as SchemaObject, opts.aWrite.name)
@@ -282,6 +292,7 @@ export async function runBf01Roundtrip(opts: BfRoundtripOptions) {
   await bfFlush()
   expect(cleanNodeSourceValue(mA.schema)).toEqual(afterAEdit)
   const schemaFromA = JSON.parse(JSON.stringify(mA.schema)) as SchemaObject
+  const aStyleNamesSnapshot = mA.getPluginStyles(opts.canonical)?.map((s) => s.className) || []
   await unmountBf01All()
 
   // B2 reopened from A result
@@ -311,5 +322,16 @@ export async function runBf01Roundtrip(opts: BfRoundtripOptions) {
     expect(cleanNodeSourceValue(mB2.schema)).toEqual(beforeEvtSchema)
   }
 
-  return { b1Events, aEvents, aPropNames, fullPropNames, b2: b2.el, managerB2: mB2 }
+  return {
+    b1Events,
+    aEvents,
+    aPropNames,
+    fullPropNames,
+    b2: b2.el,
+    managerB2: mB2,
+    b1StyleNames: b1StyleNamesSnapshot,
+    aStyleNames: aStyleNamesSnapshot,
+    aAppearanceText,
+    b2StyleNames: mB2.getPluginStyles(opts.canonical)?.map((s) => s.className) || [],
+  }
 }

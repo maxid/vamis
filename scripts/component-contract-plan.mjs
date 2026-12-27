@@ -146,7 +146,7 @@ const BATCH_DEFS = [
     id: 'B-FormCore', kind: 'heavy', stage: '基础表单',
     title: '基础表单枢纽：Form / FieldSet / Group（CC-06 第 2 步）',
     rows: [28, 53, 57], pre: ['G4'], lanes: '1–2（Form 契约与布局子件分组串行）',
-    focus: 'form 为表单枢纽，同步完成 CC-06 第 2 步 form 事件契约（11 个 legacy 事件逐一核对真实派发与 payload 后删 TYPE_EVENTS.form）；fieldset/group 复用 FormItem 组布局片段。',
+    focus: "已完成 form 62P/14E/8S、fieldset 15P/3E、group 14P/3E，共 91P/20E/8S；CC-06 第 2 步 Form legacy 清单已删，11 个专有事件 payload/prevented 与 8 样式区域均实测，运行时固定文案双语。标准根 pnpm test 3818/3818、Chromium 32/32、构建与 preview:size、八项 Checklist 和三个最终单元全过，下一阶段为 B-FormB1。",
   },
   {
     id: 'B-FormB1', kind: 'normal', stage: '基础表单',
@@ -1288,7 +1288,14 @@ const BATCH_CHECKLIST_OVERRIDES = {
     writeback: `**状态与证据回写（已验收）**：30 属性、8 事件、3 样式区域、场景继承与 G4 owner 需求已回写主规格、执行计划和 CONTEXT；§7.3 已记录实际 AI 分钟与 \`/tmp/vamis-pit-verify/\` 证据，P-IT 八项 Checklist 全勾，CCP-084/CCP-067 同步为已完成，\`unit:input-text\` 已勾，下一阶段为 G4。`,
   },
   'B-FormCore': {
-    cleanup: '**旧清单删除（含 CC-06 第 2 步）**：`form` 11 个 legacy 事件逐一核真实派发与 payload 后删除 `TYPE_EVENTS.form` 与 `BUILTIN_PLUGIN_EVENTS.form`；fieldset/group 及 form 手写属性面板重复字段清理为契约引用，不误删宿主显式覆盖。',
+    props: "**属性真实写回 / undo（lane 已验证，勾选）**：3 个独立 canonical 共 **91** 个契约属性（**69 auto + 22 custom**，`edit` 无 readonly 项，复杂 custom 字段经 ref 无 customField 或当前值不可表示时渲染只读卡不字符串化）：`form` 62（48 auto + 14 custom）、`fieldset` 15（11 auto + 4 custom）、`group` 14（10 auto + 4 custom，其中 label/description/mode/labelAlign/labelWidth/labelOverflow/labelClassName/inputClassName 复用 G4 FormItem 片段过滤子集、labelRemark/remark 复用 remark customField，不写第二份清单）。仅无条件 `!== false` 布尔（`inheritData`/`canAccessSuperData`/`closeDialogOnSubmit`/`wrapWithPanel`/`clearPersistDataAfterSubmit`/`initFetch` 与 FieldSet `showArrow`）设 `defaultValue: true` 面板提示且实测不落 Schema/undo；动态默认（`title`/`submitText`/`mode`/`checkInterval`/`initCheckInterval`/`persistData`/`direction`/`gap`/`titlePosition`）不写死。4 个 Form API 字段保留 `api-config-control` customField，仅 `rules`/`persistDataKeys` 各保留 1 个 JSON 编辑器（平台新增 `json` customField 支持，经 `convertPanelWriteValue` 解析回数组/对象，非法 JSON 不写 Schema）；`persistData` 保留 `persistDataPipeIn`/`persistDataPipeOut`（平台新增 ref pipeIn/pipeOut 透传，组合期不预执行，实测各执行 1 次，`false` 删除键、`undo` 精确恢复原 key 字符串）；`labelOverflow` 保留 `pipeIn` 与 `button-group-select`/`size:xs`；`labelWidth`/`title`/`collapseTitle` 用 `input-text` customField（`accepts:[false]` 或数字保型 pipeOut）。显式 `false`/`0`/`\"\"`/`null`（如 `submitText: ''`、`title: false`、`label: false`、`labelWidth: 120`）与未知枚举（`direction: 'brand-legacy-dir'`）实测保真。真实 `VamisEditor` 与 Chromium 写回驱动画布类/DOM/列宽比并精确 undo/redo；宿主显式 `properties`/`events`/`styles`（含 `[]`）接管优先（`formcore-host-override.test.ts`）。留作自动收集的 `trackExpression`（form）、`headingClassName`（fieldset）、`labelClassName`（group）均恰生成 1 份且双路径诊断 0。",
+    events: "**事件真实 payload（lane 已验证，勾选；CC-06 第 2 步完成）**：契约事件来源全部为 `contract`，Manager 与无 Manager 菜单及 `eventsForType` 均恰好 1 份且无重复：`form` **14**（11 专有 `inited/change/formItemValidateSucc/formItemValidateError/validateSucc/validateError/submit/submitSucc/submitFail/initApiFinished/asyncApiFinished` + 3 真实宿主鼠标 `click/mouseenter/mouseleave`，`form` 不在 `SELF_CLICK_TYPES`/`SELF_POINTER_TYPES` 且 SFC 不自派鼠标事件；catalog 旧名 `validateFail` 未迁移且菜单 0 出现）、`fieldset` **3** 与 `group` **3**（仅真实宿主鼠标事件；FieldSet 折叠只改本地 ref 不派 change/expand/collapse，`fieldSet` 小写后命中 canonical 亦解析为 `contract` 3 事件）。每个专有事件与宿主事件均在真实 SDK `embed`（happy-dom 与 Chromium）至少真实触发一次并核对次数、`event.data`、`context`、`prevented` 与双语 `dataSchema` 一致：form 专有 `event.data` 为 `{...store.data, ...extra}`（公式上下文走 `eventEvalData` 合入 `props.data`，`__rendererData` 取 `form.getData()` 不含 `result` extra），不伪造统一空 `data`/`nativeEvent`；`formItemValidate*` 带 `__formName/__formValue/__errors`（`__formValue` 混型不钉 `type`），`submitSucc` 带 `result`，`submitFail` 带 `buildSubmitFailExtra` 的 `error/result/responseData/responseStatus/responseMsg/errorInfo`（HTTP 失败 status=500、网络异常回退 -1 与 `{}`），`initApiFinished` 的 `__trigger` 为不可枚举 `init/reload`（`Object.keys` 不含但属性/`${event.data.__trigger}` 公式路径可读）；初始 `initApi` 完成先派 `initApiFinished` 再派 `inited`，无 initApi 时 `inited` extra 为 `{error:false}`，reload 不重复 `inited`。`prevented` 按运行时事实锁定：`submitSucc` prevented 仅抑制成功 toast 不回滚已合并数据/后续轮询清理，`submit` prevented 被运行时忽略（不阻止 submitSucc 与成功 toast），`submitFail`/`validate*`/`initApiFinished`/`asyncApiFinished` 运行时均不读 prevented；`asyncApiFinished` 仅提交 `asyncApi` 实际轮询结束时派（`initAsyncApi` 不派），提交成功顺序实测 `validateSucc → submit → submitSucc → asyncApiFinished → 成功 toast`；无 api/target 分支只派 `submit` 不派 `submitSucc`，参数校验或 `validateApi` 失败不派 `submit`/`submitFail`（`validateApi` 失败前已过 `validateSucc`）。已删除 `FORM_EVENTS`、`TYPE_EVENTS.form`、`BUILTIN_PLUGIN_EVENTS.form` 与 `KNOWN_EVENT_EXTRAS` 的 form 展开，内建 form 插件 `.events` 为 undefined；`EVENT_LOOKUP` 不复活已删 form 中文标签（未迁 page 自有 `inited` 标签仍归 page 原 legacy），`crud`/`page`/`submit` legacy 回退未动；宿主 `pluginEvents` 含 `[]` 优先（`form-events-contract-runtime.test.ts`、`form-legacy-cleanup.test.ts`、`fieldset-editor.test.ts`、`group-editor.test.ts`）。",
+    styles: "**样式真实计算值（lane 已验证，勾选）**：`form` **8** 个 `FORM_CUSTOM_STYLE_CLASSES` 区域全部入 `FORM_STYLES`（`panelClassName`/`formControlClassName`/`headerControlClassName`/`headerTitleControlClassName`/`bodyControlClassName`/`actionsControlClassName`/`itemClassName`/`itemLabelClassName`），`fieldset`/`group` SFC 无 `useCustomStyle` 显式 `styles: []`（外观面板 `theme-base-fields` 实测 0 个）。weights 与源码逐项核对：`panelClassName` 与 header/title/body/actions 为 `defaultImportant:true`，`formControlClassName` 与 `itemClassName`/`itemLabelClassName` 为 `defaultImportant:false`；`itemClassName`/`itemLabelClassName` 的 themeClass 挂在 form 根、靠 `weights.inner` `.vamis-form-item` / `.vamis-form-item__label` 命中内部 DOM（已在 DOM 类落点断言验证，不把它当成 `.vamis-form-item` 上的类）。Chromium 真实外观面板对 8 区域逐一打开 `ThemeColorControl` 自定义 hex 写入 `themeCss.<cn>.background:default`（8 个不同 hex）并 `getComputedStyle` 命中对应真实 DOM（`rgb(26,43,1..8)`），逐一 undo 背景复原且类 token/规则移除、redo 恢复，全部撤销后原未知 `themeCss.keepFormTheme` 保留。`wrapperCustomStyle` 只生成 7 个真实唯一 selector 字段（`root` isRoot 仅 1 次在 `panelClassName`，其余 6 个为真实后代选择器，避免 `wrapperCustomStyle[root]` 重复字段）：`wrapperCustomStyle[root]` 用真实 CSS 编辑器输入 `letter-spacing: 5px;` 计算生效并撤销清理（保留未知 `.keep-form-wrap`），全部 7 个 selector 在运行时实测 5px–11px 命中目标 DOM；`wrapWithPanel:false` 时 wrapper class 移到 form 根并实测 13px 生效。8 区域 `hover`（`#20c864` → `rgb(32,200,100)`）与 `active (:hover:active)`（`#c81e8c` → `rgb(200,30,140)`）均用真实 `page.mouse.move`/`down` 全部计算生效；`focused (:focus-within)`（`#3050e0` → `rgb(48,80,224)`）实测 6 个有真实可聚焦场景的区域生效（聚焦 body 输入框命中 panel/formControl/body/item/itemLabel，聚焦 actions 提交按钮命中 `actionsControlClassName`），而 `headerControlClassName`/`headerTitleControlClassName` 因标题区无可聚焦子节点不匹配 `:focus-within`，契约 `states` 已据此只声明 `default/hover/active`（不含虚报 `focused`；全部 8 区域运行时也不挂 `.is-disabled` 故不含 `disabled`）。卸载后 `amis-bfcStyleForm` 与 `amis-wrapperCustomStyle-bfcStyleForm` `<style>` 标签及类全部清理（`/tmp/vamis-bformcore-verify/report.json` 32/32）。",
+    i18n: "**zh-CN / en-US 与宿主覆盖（lane 已验证，勾选）**：`FORM_LOCALES`（139 键/语言，含 `FORM_RUNTIME_LOCALES` 合并）、`FIELD_SET_LOCALES`（86 键，含复用 G4 FormItem 词包与 hostPair）、`GROUP_LOCALES`（79 键）zh/en 键集合与键序完全一致、插值参数一致并全过 `validateComponentContractLocales`；三包自身前缀键（`Form.`/`FieldSet.`/`Group.`）两两零交集，`NON_PROPERTY` 与 `properties` 零交集；纯导入 `contracts` 零 locale 注册副作用（`b-formcore-pure-locales.test.ts`）。Form 运行时两处硬编码中文（`runValidateApi` 兜底 `表单项「${name}」校验失败` 与 `rules` 缺省 `message` 时 `'表单校验失败'`）收敛到 `FORM_RUNTIME_LOCALES`（`Form.runtime.validateApiFailed` 带 `{{name}}` 插值、`Form.runtime.ruleFailed`），另将 Form 内 `apiMessage` 硬编码 `'请求失败'` 回退的 3 处调用改为 `resolveActionMessage` 保留 `api.messages.failed`/服务端 `msg` 并回退 core 单源 `fetchFailed`/`Form.saveFailed`；core `Form.submit`/`submitting`/`title`/`validateFailed`/`saveFailed`/`fetchFailed`/`submitWithoutApi`/`promptPageLeave` 保持 core 词包单源不重复打包。同实例 zh→en 切换后 `validateApi`/`rules` 兜底双语更新，宿主 `translate` prop 优先，宿主 `extendLocale` 覆盖优先且新实例重复注册 `FORM_RUNTIME_LOCALES` 不复活覆盖（WeakMap 去重）；业务 `messages`/`submitText`/`title`/`label`/字段 label、服务端 `msg`/`errors` 与 `Error.message`、D8 诊断不盲译（均已断言）。FieldSet/Group SFC 无固定内置文案（标题/描述均为业务 Schema），未伪造运行时提示键；面板字段/选项/事件/样式标签同实例切语言在 happy-dom 与 Chromium 通过且 Schema/事件名/选择器/撤销栈不变。editor i18n 中文上限只降不升：`panel-metadata.ts` 725→680、`event-actions.ts` 224→202。",
+    upgrade: "**A/B 或等效升级 + B→A→B 保真（lane 已验证，勾选）**：3 个单元均用同一套生产 `VamisEditor`/真实 SFC 与布局/宿主配置经共享三代夹具（仅按 A/B 过滤目标 canonical 契约槽位）验证：Form B-only 自动收集属性 `trackExpression`（自动属性位，不进手写 ref 以避免 A 缺 ref 诊断）、`mode.row` 枚举差量、`mouseenter` 事件与自动收集样式区域 `itemLabelClassName` 在 B1/B2 出现且驱动真实效果、A 均不出现；A 只经真实输入框改 `title` 一个字段（含 undo/redo 精确）后 `body/actions/api(对象与 mock initApi)/rules(数组对象)/messages/onValidate(函数字符串)/data`、未知字段与 `themeCss`/`wrapperCustomStyle`/含未知键的 `onEvent` 深度保真（经 `cleanNodeSourceValue` 去内部 `$$id`），重开 B2 后 62 属性/8 样式/14 事件恢复且画布触发一次 `mouseenter` toast（`BF01-MENTER|mouseenter`）匹配 payload。FieldSet（B-only `headingClassName`、`titlePosition.bottom`、`mouseenter`，A 改 `title`，保真 `body/expandIcon/collapseTitle`）与 Group（B-only `labelClassName`、`gap.normal`、`mouseenter`，A 改 `label`，保真 `body[i].columnRatio`）同路径通过，且另加真实编辑器属性写回、Manager `pluginEvents`/`[]` 与宿主插件 `properties/events/styles`（含 `[]`）覆盖路径（`form-roundtrip.test.ts`、`fieldset-roundtrip.test.ts`、`group-roundtrip.test.ts`、`formcore-host-override.test.ts`）。",
+    cleanup: "**旧清单删除（含 CC-06 第 2 步，lane 已验证勾选）**：已删除 `event-actions.ts` 的 `FORM_EVENTS` 常量、`TYPE_EVENTS.form`、`BUILTIN_PLUGIN_EVENTS.form` 与 `KNOWN_EVENT_EXTRAS` 中 form 展开，内建 form 插件不再挂手写 `.events`；`fieldSet` alias 与 `submit`/`reset`/`crud`/`page` 回退未误删。`panel-metadata.ts` 重写 `formPanelBodyBase`：4 个 API 手写调用改为 4 个 `contract-property` ref + `api-config-control` customField（每字段仍恰 1 个），删除其余手写 `text`/`sw`/`swDefaultOn`/`json`/`num`/`sel` 属性与 `mode`/`labelAlign`/`labelOverflow` options、手写 `themeBaseGroup` 组与内嵌 extra font/padding 字段、表单项样式手写 `labelAlign/labelWidth` select/options 与手写 `themeFontField`/`themePaddingField`、独立 `customCssGroup(cssCodeField('wrapperCustomStyle'))` 以及 `CSS 类名` 中 6 个手写 `text`；替换为 61 个属性 ref（`trackExpression` 自动收集）与 7 个 `contract-style` ref（`itemLabelClassName` 样式自动收集）+ 通用 `className` 槽位，外观按 STRUCTURED_APPEARANCE_TYPES 不挂外层 `style.*` 组。`fieldset`（先实测预迁移 Manager 裸 `className`+状态回退）与 `group`（先实测 `FallbackMetadataPlugin` 动态标量键回退并留 `pre-non-dedicated-fallback.json`）新建专用契约 builder（`PANEL_BUILDERS.fieldset`/`group`，`PANEL_ALIASES.fieldSet='fieldset'`），不写伪 `themeCss`/`wrapperCustomStyle` 字段；`fieldset` 加入 `DISABLED_PANEL_TYPES` 提供真实消费的 `disabled` 开关。`buildPanelBody` 与真实 `EditorManager.buildPanels()` 双路径诊断全 0，`pnpm contract:plan` + `plan:check`（含漂移守卫 found canonical 32、运行时挂载待核 0）通过；既有 6 个测试文件的 8 处旧断言（form absent、11 旧事件列表与中文标签、3 个 mode 选项缺 row、外观组含其他属性、外层 style.background 旧期望、form 插件挂手写 events、旧 Form 内容区无状态控件）均先留 RED 日志（`/tmp/vamis-bformcore-verify/rounds/form-old-baseline-red.log`）再按需求变化最小更新，其余旧断言全保留。",
+    gates: '**根 test / typecheck / 计划校验（已验收）**：标准根 `pnpm test` **3818/3818** 通过（formula 185、core 1489、pro 102、editor 792、SDK 1250），`pnpm typecheck` **0**、`pnpm contract:plan:check`（含漂移守卫）、i18n guard、`git diff --check` 通过；`pnpm build`（含 SDK、playground 与 preview:size 预算）通过。真实 Chromium **32/32**、0 pageerror，Form 8 区域计算值与双站截图均已核对，反向变异 RED/GREEN 证据完整。',
+    writeback: '**状态与证据回写（已验收）**：Form/FieldSet/Group 的 91 属性、20 事件、8 样式区域、CC-06 第 2 步、运行时 i18n 和 A/B 证据已回写主规格、计划、CONTEXT 与 lessons；§7.3 已记录实际 AI 分钟和 `/tmp/vamis-bformcore-verify/`。B-FormCore 八项 Checklist、三行 CCP 与三个最终单元全部完成，下一阶段为 B-FormB1。',
   },
   'B-PageSvc': {
     cleanup: '**旧清单删除（含 CC-06 第 3 步）**：完成 `page` 事件契约（init/inited/pullRefresh 对齐）后删除 `TYPE_EVENTS.page` 与 `BUILTIN_PLUGIN_EVENTS.page`；PagePlugin `pagePanel` 与契约引用合并不重复。',
@@ -1317,7 +1324,8 @@ function batchChecklistItems(batch) {
       batch.id === 'G4' ||
       batch.id === 'B-L01' ||
       batch.id === 'B-L02' ||
-      batch.id === 'B-F01'
+      batch.id === 'B-F01' ||
+      batch.id === 'B-FormCore'
     return { id, text, defaultChecked }
   })
 }
@@ -1393,6 +1401,7 @@ function renderChecklists(audited, existingText) {
         'unit:collapse+collapse-group', 'unit:pagination', 'unit:pagination-wrapper', 'unit:tabs', 'unit:portlet',
         'unit:button-group', 'unit:breadcrumb', 'unit:custom', 'unit:dropdown-button', 'unit:nav', 'unit:anchor-nav',
         'unit:tooltip-wrapper', 'unit:contract:popover', 'unit:button-toolbar',
+        'unit:form', 'unit:fieldset', 'unit:group',
       ].includes(g.itemId),
     ))
   }
@@ -1846,7 +1855,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
       statuses = new Map()
     }
     for (const r of audited) {
-      if (statuses.has(r.n) && ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 33, 67, 84].includes(r.n))) {
+      if (statuses.has(r.n) && ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 33, 53, 57, 67, 84].includes(r.n))) {
         ok(statuses.get(r.n) !== '未开始', `已完成组件契约（#${r.n}）状态不可回退为「未开始」`)
       }
     }
@@ -1911,7 +1920,7 @@ function renderPlan(audited, meta, options = {}) {
   const statusFromDisk = extractStatuses(existingText)
   const statusByN = new Map()
   for (const row of audited) {
-    const status = statusFromDisk.get(row.n) || ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 33, 67, 84].includes(row.n) ? '已完成' : '未开始')
+    const status = statusFromDisk.get(row.n) || ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 33, 53, 57, 67, 84].includes(row.n) ? '已完成' : '未开始')
     statusByN.set(row.n, status)
   }
 
@@ -1971,7 +1980,7 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02 与 B-F01 已完成，下一阶段为 B-FormCore**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01 与 B-FormCore 已完成，下一阶段为 B-FormB1）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
     `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
     `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
@@ -2239,7 +2248,7 @@ function renderPlan(audited, meta, options = {}) {
     '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02 与 B-F01 对应的 30 个 CCP 行已完成，其余 125 行默认 `未开始`；这 7 个组件/共享批的 28 个最终单元已勾。G0–G3D 平台批及上述 7 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
+    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01 与 B-FormCore 对应的 33 个 CCP 行已完成，其余 122 行默认 `未开始`；这 8 个组件/共享批的 31 个最终单元已勾。G0–G3D 平台批及上述 8 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
     '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
     '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
     '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
@@ -2461,7 +2470,7 @@ async function main() {
   for (const tr of parseExecutionTableRows(freshText)) {
     const idMatch = tr.cells[0].match(/`CCP-(\d{3})`/)
     const n = idMatch ? Number(idMatch[1]) : -1
-    const expectedStatus = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 33, 67, 84].includes(n) ? '已完成' : '未开始'
+    const expectedStatus = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 33, 53, 57, 67, 84].includes(n) ? '已完成' : '未开始'
     if (tr.cells[tr.cells.length - 1] !== expectedStatus) {
       errors.push(`全新生成的 ${tr.cells[0]} 默认状态应为 ${expectedStatus}，实际 ${tr.cells[tr.cells.length - 1]}`)
     }

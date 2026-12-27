@@ -56,6 +56,12 @@ import { CUSTOM_LOCALES } from './renderers/rest/Custom.locale'
 import { DROPDOWN_BUTTON_CONTRACT } from './renderers/rest/DropdownButton.meta'
 import { DROPDOWN_BUTTON_LOCALES } from './renderers/rest/DropdownButton.locale'
 import { NAV_CONTRACT } from './renderers/Nav.meta'
+import { GROUP_CONTRACT } from './renderers/Group.meta'
+import { GROUP_LOCALES } from './renderers/Group.locale'
+import { FIELD_SET_CONTRACT } from './renderers/FieldSet.meta'
+import { FIELD_SET_LOCALES } from './renderers/FieldSet.locale'
+import { FORM_CONTRACT } from './renderers/Form.meta'
+import { FORM_LOCALES } from './renderers/Form.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -266,6 +272,34 @@ export {
 } from './renderers/Nav.meta'
 export type { NavEventName, NavNonPropertyFieldMeta } from './renderers/Nav.meta'
 export { NAV_LOCALES, NAV_RUNTIME_LOCALES } from './renderers/Nav.locale'
+export {
+  GROUP_CONTRACT,
+  GROUP_PROPERTIES,
+  GROUP_STYLES,
+  GROUP_EVENTS,
+  GROUP_NON_PROPERTY_FIELDS,
+} from './renderers/Group.meta'
+export type { GroupNonPropertyFieldMeta } from './renderers/Group.meta'
+export { GROUP_LOCALES } from './renderers/Group.locale'
+export {
+  FIELD_SET_CONTRACT,
+  FIELD_SET_PROPERTIES,
+  FIELD_SET_STYLES,
+  FIELD_SET_EVENTS,
+  FIELD_SET_NON_PROPERTY_FIELDS,
+} from './renderers/FieldSet.meta'
+export type { FieldSetNonPropertyFieldMeta } from './renderers/FieldSet.meta'
+export { FIELD_SET_LOCALES } from './renderers/FieldSet.locale'
+export {
+  FORM_CONTRACT,
+  FORM_PROPERTIES,
+  FORM_STYLES,
+  FORM_EVENTS,
+  FORM_EVENT,
+  FORM_NON_PROPERTY_FIELDS,
+} from './renderers/Form.meta'
+export type { FormEventName, FormNonPropertyFieldMeta } from './renderers/Form.meta'
+export { FORM_LOCALES, FORM_RUNTIME_LOCALES } from './renderers/Form.locale'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -315,6 +349,9 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: CUSTOM_CONTRACT, locales: CUSTOM_LOCALES },
   { contract: DROPDOWN_BUTTON_CONTRACT, locales: DROPDOWN_BUTTON_LOCALES },
   { contract: NAV_CONTRACT, locales: NAV_LOCALES },
+  { contract: GROUP_CONTRACT, locales: GROUP_LOCALES },
+  { contract: FIELD_SET_CONTRACT, locales: FIELD_SET_LOCALES },
+  { contract: FORM_CONTRACT, locales: FORM_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

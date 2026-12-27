@@ -3,7 +3,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   SchemaRenderer,
   LazyComponent,
-  apiMessage,
   apiResultErrorInfo,
   applyServerErrors,
   asArray,
@@ -39,6 +38,7 @@ import {
   publicScopeData,
   provideFormApi,
   requestApi,
+  resolveActionMessage,
   resolveClassName,
   resolveSchemaRef,
   runOnEvent,
@@ -69,6 +69,8 @@ import {
 } from '@maxid-open/vamis-core'
 import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, cn } from '@maxid-open/vamis-ui'
 import { provideForm, useForm } from '../formContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { FORM_RUNTIME_LOCALES } from './Form.locale'
 import { runAutoFillRequest } from '../formAutoFill'
 import { provideActionLoading } from '../actionLoadingContext'
 import { registerWizardForm, registerWizardValidate, useWizardGate } from '../wizardGate'
@@ -83,6 +85,7 @@ const props = defineProps<{
 }>()
 
 const env = useEnv()
+registerComponentRuntimeLocales(FORM_RUNTIME_LOCALES)
 const hub = useRendererHub()
 const parentScoped = useScoped()
 const scoped = provideScoped(parentScoped)
@@ -234,7 +237,7 @@ async function checkRemote(api: SchemaObject['initApi']): Promise<Record<string,
     const result = await requestApi(api, { env, data: { ...props.data, ...store.data }, reason: 'reload' })
     if (result.skipped) return undefined
     if (!result.ok) {
-      throw new Error(apiMessage(api, result.payload, 'failed') || env.translate('fetchFailed'))
+      throw new Error(resolveActionMessage('failed', result.payload, { api, fallback: env.translate('fetchFailed') }))
     }
     mergeApiData(store.data, result)
     if (result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
@@ -502,7 +505,10 @@ async function runValidateApi(item: SchemaObject): Promise<boolean> {
   const result = await requestApi(item.validateApi, { env, data: ctx, reason: 'action' })
   if (result.skipped) return true
   if (!result.ok) {
-    store.errors[name] = validateApiMessage(result.payload, `表单项「${name}」校验失败`)
+    store.errors[name] = validateApiMessage(
+      result.payload,
+      translateComponentRuntime(env, 'Form.runtime.validateApiFailed', { data: { name } }),
+    )
     return false
   }
   delete store.errors[name]
@@ -730,7 +736,10 @@ function collectValidate(extraRequired: string[] = []): boolean {
     }
     if (passed) continue
     ok = false
-    const message = typeof rule.message === 'string' && rule.message ? rule.message : '表单校验失败'
+    const message =
+      typeof rule.message === 'string' && rule.message
+        ? rule.message
+        : translateComponentRuntime(env, 'Form.runtime.ruleFailed')
     const rawNames = Array.isArray(rule.name) ? rule.name : rule.name == null ? [] : [rule.name]
     const names = rawNames.map(String).filter(Boolean)
     if (names.length) {
@@ -929,7 +938,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
     if (!result.ok) {
       failedResult = result
       applyServerErrors(result.payload.errors, store.errors)
-      throw new Error(apiMessage(api, result.payload, 'failed'))
+      throw new Error(resolveActionMessage('failed', result.payload, { api, fallback: env.translate('Form.saveFailed') }))
     }
     mergeApiData(store.data, result)
     if (result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
@@ -1008,7 +1017,16 @@ async function runInitApi(
         ok = true
         if (trigger === 'init') snapshotPristine()
       } else {
-        env.notify('error', messageOf('fetchFailed', apiMessage(props.schema.initApi, result.payload, 'failed')))
+        env.notify(
+          'error',
+          messageOf(
+            'fetchFailed',
+            resolveActionMessage('failed', result.payload, {
+              api: props.schema.initApi,
+              fallback: env.translate('fetchFailed'),
+            }),
+          ),
+        )
       }
     }
   } finally {

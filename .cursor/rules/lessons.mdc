@@ -2155,3 +2155,9 @@ alwaysApply: true
 - 稳定做法：跨多层 env 共享的路由守卫状态挂在共享函数引用上（如 `blockRouting` 函数对象的 `Symbol.for` 非枚举属性），不依赖单次闭包变量或仅按 `env` 对象引用建 `WeakMap`；同步写入已获授权的目标时走统一的 bypass 计数（含随后一个微任务窗口以覆盖异步派发的 `popstate`/`hashchange`），App 统一只在一个地方提交已确认的 `loc`。Form 在 `onMounted` 首个 `await` 之前同步注册 `blockRouting`/`beforeunload`，`blockRouting()` 判脏前先 `flushPendingFields()`。外部已改变地址的 `popstate`/`hashchange` 先守卫后改 `loc`（微任务合并去重），取消时用带栈位序号（写入 `history.state` 的 idx）`history.go(delta)` 回退到已提交条目并屏蔽该次回退事件，只有同栈位/缺 idx 才兜底 `replaceState`。
 - 触及：`app` `form` `crud` `tabs` `env` `blockRouting` `vamis-pro`
 - 规则：本文；`packages/vamis-core/src/route-guard.ts`；`packages/vamis-core/src/env.ts`；`packages/vamis/src/renderers/layout/App.vue`；`packages/vamis/src/renderers/Form.vue`
+
+### 契约显式 ref 面板做 A/B 要留自动收集位；样式 selectors 是 wrapperCustomStyle 且 root 唯一
+- 踩过：专用面板把全部契约属性/样式都放 `contract-property`/`contract-style` ref 后，A/B 夹具在 A 侧过滤掉被显式 ref 的属性/样式，`resolveRefs` 报 `Missing or unsupported contract ... reference` 诊断，A 无法干净回退；多个样式区域的 `selectors` 都写 `root` isRoot 会重复生成多个 `wrapperCustomStyle[root]` 字段触发漂移守卫失败，且样式 `selectors` 编辑的是 `wrapperCustomStyle`（类在 `wrapperClass` 挂载元素上），不是 `themeCss` 区域本身。另外布尔开关对应的运行时 schema 值是字符串 key（如 Form `persistData`）时，若组合器为了 representable 预调 ref `pipeIn` 会造成每次面板构建管道执行 2 次。
+- 稳定做法：需要用契约差量过滤做 A/B 的组件，留至少 1 个真实 `auto` 属性（以及需验证的 B-only 样式区域）不写显式 ref，交给 `composePropertyContractPanel`/`composeStyleContractPanel` 自动收集进 `other-properties` / 外观页，A 侧过滤后 0 诊断、B 侧自动出现一次。`styles[].selectors` 的 key（`isRoot` 用 `'root'`，否则用 `selector` 字符串）在整组件内唯一，`isRoot: true` 全组件至多一次。ref 的 `pipeIn`/`pipeOut` 只透传到生成控件节点，只在 `buildPanelData` 与 `convertPanelWriteValue` 各执行一次，组合期仅按 `hasPipeIn` 放行值类型检查而不调用管道。
+- 触及：`form` `fieldset` `group` `editor` `contracts`（后续 B-* 批次通用）
+- 规则：本文；`packages/vamis-editor/src/property-contract.ts`；`packages/vamis-editor/src/style-contract.ts`；`scripts/component-contract-drift.mjs`

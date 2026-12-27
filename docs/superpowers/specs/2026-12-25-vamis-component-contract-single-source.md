@@ -430,7 +430,9 @@ Action.event.data.nativeEvent
 - **P-ACT 样式收口进展（2026-12-26 工作区）**：`className` 与 `iconClassName`（`default`/`hover`/`active`、`font` 能力、`i` selector、`iconSize` extra）两个运行时挂载的样式区域均已入契约，hover/active 权重补 `:not(:disabled):not(.is-disabled)` 守卫并经真实 Chromium `getComputedStyle` 验证；`themeCss`/`wrapperCustomStyle` 数据形状不变。Amis 有而 Vamis 未挂载的 `rightIconClassName`/`loadingClassName` 不伪造样式区域。`#16/#18` 已同步标记已完成，`unit:action` 已勾选。
 - **计算样式验收**：独立 fixture 契约+词包 A/B 证明仅 B 新增未引用样式区域即自动出现并生效；真实 Chromium（Playwright）实测真实 `ThemeColorControl` 修改后 Action 按钮 `getComputedStyle` 背景 `rgb(255, 255, 255)` → `rgb(26, 43, 60)`、undo/redo 精确恢复目标 class 与 `<style>` 规则、切英文保持业务 Schema 与计算样式不变，fixture `useCustomStyle` 目标背景 `rgba(0, 0, 0, 0)` → `rgb(26, 43, 60)` 同验通过。
 
-### CC-06：其余首批事件契约（input-text 已由 P-IT 完成；form/page/crud 待实施）
+### CC-06：其余首批事件契约（input-text 已由 P-IT 完成；form 已由 B-FormCore 完成；page/crud 待实施）
+
+**第 2 步 `form`（B-FormCore，2026-12-27 已完成并通过根门禁）**：11 个专有 legacy 事件逐一核对真实派发路径、时机、次数、payload 与 `prevented` 差异后全部入 `FORM_CONTRACT.events`，另加 Form 真实支持且不在 `SELF_CLICK_TYPES`/`SELF_POINTER_TYPES` 豁免集的 3 个宿主鼠标事件（`click/mouseenter/mouseleave`），共 **14** 项契约事件；catalog 旧名 `validateFail` 未迁移。已删除 `FORM_EVENTS`、`TYPE_EVENTS.form`、`BUILTIN_PLUGIN_EVENTS.form` 与 `KNOWN_EVENT_EXTRAS` 的 form 展开，内建 form 插件不再挂手写 `.events`，`crud`/`page`/`submit` 原回退保留。逐事件 payload/`prevented` 表见 §13 B-FormCore。`page`（第 3 步）与 `crud`（第 4 步）仍待实施，`form < page < crud` 顺序约束不变。
 
 按 `input-text` → `form` → `page` → `crud` 串行迁移，每个组件独立完成：
 
@@ -929,7 +931,7 @@ CC-04b 的保真与未知控件只读切片已在 `dev` 工作区验证：
 | `Control.vue` | 源码 **0** 个固定界面文案 | 无新增 runtime key、未改 `Control.vue` | 外壳文案复用 FormItem 同一机制 |
 | `core/utils/options.ts` 纯助手（`optionsKindLabel`/`optionsCreateBtnLabel`/`optionsEditDialogTitle`/`optionsNameControl`/`optionsFormControls`/`optionsAddDialogSchema`/`optionsEditDialogSchema`） | `'选项'`、`'新增…'`、`'编辑…'`、`'请输入名称'` | 尾部加可选 `translate?: TranslateFn`（`import type { TranslateFn } from '../locale'`，纯类型导入零 core→vamis 反向依赖）：有 translate 时走 `Options.runtime.option`/`createLabel`（`新增{{label}}`）/`editLabel`（`编辑{{label}}`）/`namePlaceholder`，无 translate 时逐字返回原中文；`optionLabel`/`createBtnLabel` 作者自定义值永远优先且不翻译 | 旧调用方不传 `translate` 的结果逐字不变（core 全量 1414 全绿，含 `options.test.ts` 37 项）；业务 `optionLabel`（如 `'城市'`）作 `{{label}}` 参数传入保留原文 |
 | `optionsControl.ts` | 内联 `defaultEditControls` `'请输入名称'`、4 处 CUD `failureMessage`（删除/编辑/编辑/新增失败）、3 处 catch 非 `Error` 兜底（`'选项加载失败'`、`'自动补全失败'`、`'搜索失败'`） | `useOptionsControl` 内建 `t = (key, data) => translateComponentRuntime(env, key, { data })` 并模块级 `registerComponentRuntimeLocales(OPTIONS_LOCALES)`，统一替换为 10 个 `Options.runtime.*` 键（zh/en 双语各 31 键含元数据键）；`createLabel` 计算属性改传 `t` | 3 处网络 catch 与 `persistOptionMutation` 的 `Error.message` 优先逻辑未动，SDK 实测 `Error('EXACT-OPTIONS-UPSTREAM')` 原样通知、非 Error 拒绝随实例语言显示 `选项加载失败`/`Failed to load options`，双实例互不串语言 |
-| 其它保留项（不顺手改） | core `deleteConfirm` 默认文案（`optionsDeleteConfirmText` 走 `env.translate('deleteConfirm')`）、`Form.vue:502` `runValidateApi` 兜底 ``表单项「${name}」校验失败``、Select 的 `Select.placeholder` | 未改：`deleteConfirm` 与 `Select.placeholder` 已是 core 词包键（`locale.ts` zh/en 已存在，en 既有拼写原样保留）；`Form.vue:502` 归 `form`（CCP-028）运行时批，遵守「不顺手改 Form 运行时功能」边界留 `B-FormCore` 审计 | 业务 `label`/`placeholder`/`option.label`/`option.value`/`name`/`onEvent` 事件名与 option `value` 一律不翻译（测试断言保护） |
+| 其它保留项（不顺手改） | core `deleteConfirm` 默认文案（`optionsDeleteConfirmText` 走 `env.translate('deleteConfirm')`）、`Form.vue:502` `runValidateApi` 兜底 ``表单项「${name}」校验失败``、Select 的 `Select.placeholder` | 未改：`deleteConfirm` 与 `Select.placeholder` 已是 core 词包键（`locale.ts` zh/en 已存在，en 既有拼写原样保留）；`Form.vue:502` 归 `form`（CCP-028）运行时批，遵守「不顺手改 Form 运行时功能」边界留 `B-FormCore` 审计（**B-FormCore 已收口**：该项已迁入 `FORM_RUNTIME_LOCALES` 的 `Form.runtime.validateApiFailed` 并实测双语与宿主覆盖，见 §13 B-FormCore） | 业务 `label`/`placeholder`/`option.label`/`option.value`/`name`/`onEvent` 事件名与 option `value` 一律不翻译（测试断言保护） |
 
 #### H. 面板清理、fallback 基线与 `Manager`/`buildPanelBody` 双路径诊断
 
@@ -1569,6 +1571,241 @@ CC-04b 的保真与未知控件只读切片已在 `dev` 工作区验证：
 
 **最终门禁与单元验收**：标准根 `pnpm test` **3740/3740** 通过（formula 185、core 1487、pro 102、editor 767、SDK 1199），`pnpm typecheck` **0**，`pnpm contract:plan:check`（含漂移守卫）与 `git diff --check` 通过；`pnpm build`（含 SDK、playground 与 preview:size 预算）通过。§6 九行、B-F01 八项 Checklist 与九个最终单元均已同步完成，§7.3 收口日期为 2026-12-27。下一阶段为 B-FormCore。
 
+#### B-FormCore Form / FieldSet / Group 契约审计与验收记录（2026-12-27，已完成）
+
+**范围与交付规模**：固定 3 个独立 canonical（CCP-028 `form`、CCP-053 `fieldset`、CCP-057 `group`），同目录（`packages/vamis/src/renderers/`）新建 `Form.meta.ts`/`Form.locale.ts`、`FieldSet.meta.ts`/`FieldSet.locale.ts`、`Group.meta.ts`/`Group.locale.ts`，全部入 `contracts.ts` `DEFAULT_ENTRIES` 并从 `@maxid-open/vamis/contracts` 纯导出；复用 G4 FormItem 纯片段工厂与 `host-mouse-events.ts` 工厂。合计 **91 属性（69 auto + 22 custom，`edit` 无 readonly 声明项，custom 复合值由通用只读卡呈现）、20 事件（14 + 3 + 3）、8 个 Form 样式区域（FieldSet/Group 为 `0`）**。`contracts-pure-entry` 同源纯入口守卫与 `b-formcore-pure-locales.test.ts` 验证纯导入零 locale 注册副作用、三包 zh/en 键集合与键序完全一致（`FORM_LOCALES` 139 键、`FIELD_SET_LOCALES` 86 键、`GROUP_LOCALES` 79 键）、自身前缀键两两零交集、`NON_PROPERTY` 与属性零交集。
+
+**与基线计划的偏差如实记录**：计划中的 Form SFC 行数 V761 已过时，实际审计开工为 **1350 行**；`form` 未声明 alias，`fieldSet` 在 `RENDERER_DEFS`/`extras/form.ts` 为 `fieldset` 的 alias（其 `type` 在查询与事件解析中归一化为小写 `fieldset`，`getComponentContract('fieldSet')` 命中 canonical `fieldset`，`resolveEditorEvents('fieldSet')` source 为 `contract`）。`FieldSet.vue` 自身不包 `FormItem`（尽管 `renderer-defs` 标 `isFormItem: true`），故只声明 SFC 与公共状态组真实消费字段，不盲目塞入 G4 FormItem 全集；`FieldSet.vue` 的 `subFormHorizontal` 与 `Group.vue` 的 `subFormHorizontal` 源码均未读取，记 `NON_PROPERTY` 不虚报属性。
+
+**非专用回退先测记录**：建专用 builder 前先跑真实 `EditorManager` 表征（`pre-non-dedicated-fallback.json`）：`group` 非调色板项且无插件面板，由 `FallbackMetadataPlugin` 提供按当前 schema 标量键生成的 `direction`/`gap` 基本组 + 公共状态组；`fieldset` 为调色板项，由 `PalettePlugin` 走非专用 `panelFor` 回退得到仅 `className` 的基本组 + 公共状态组 + 外观基本样式。两者 `buildPanelBody` 均 `undefined`、`hasDedicatedPanel` 均 `false`。随后按 TDD 建 `buildGroupPanel` 与 `buildFieldSetPanel` 入 `PANEL_BUILDERS`（并将 `fieldSet` 加入 `PANEL_ALIASES` 复用同一 builder，alias 的 `hasDedicatedPanel` 与 Manager 路径同样实测通过）。
+
+**通用适配器最小平台扩展**（`property-contract.ts`）：① `customFieldControlForContract` 支持 `customField: { type: 'json' }`（custom 属性、任意 JSON 当前值），复用 `SchemaControls` 既有 `__editorJson` 管道（面板显示 JSON 文本、写回 `JSON.parse` 成对象/数组、非法 JSON 不写入，非字符串化业务 Schema），Form 仅 `rules` 与 `persistDataKeys` 各 1 个 JSON 控件。② `contract-property` ref 透传函数型 `pipeIn`/`pipeOut`，组合期仅以 `hasPipeIn` 放行 `valueType` 可表示性检查而不执行 `pipeIn`（防止字符串 key 类型的 `persistData` 被误判只读，也避免组合期预执行导致管道跑 2 次）；实测 `buildPanelData`/`convertPanelWriteValue` 各调用 1 次。
+
+以下属性表逐字段列出（运行时读取点按函数/模板区域给出，行号因本批 locale 接线有偏移）；`labelKey` 的中文/英文文案取自组件原始词包。
+
+**`form` 属性逐字段核对表（62 项）**
+
+| Schema 字段 | 运行时读取点 | 运行时默认值/动态回退 | valueType / accepts / edit | 面板槽位与控件策略 | labelKey | zh-CN / en-US |
+|---|---|---|---|---|---|---|
+| `initApi` | Form.vue runInitApi / onMounted isEffectiveApi | undefined / not fetched | `object` / custom | properties 数据源：custom: api-config-control ref (url string or API object union kept)（custom 面板策略与 Schema 保真已核） | `Form.property.initApi` | 初始化接口 / Init API |
+| `api` | Form.vue runSubmit requestApi(schema.api) | undefined (no api path emits submit only) | `object` / custom | properties 数据源：custom: api-config-control ref（custom 面板策略与 Schema 保真已核） | `Form.property.api` | 保存接口 / Submit API |
+| `initAsyncApi` | Form.vue runInitApi / pollFinished(init) | undefined | `object` / custom | properties 数据源：custom: api-config-control ref（custom 面板策略与 Schema 保真已核） | `Form.property.initAsyncApi` | 初始化异步检测接口 / Init async polling API |
+| `asyncApi` | Form.vue runSubmit pollFinished(submit) | undefined | `object` / custom | properties 数据源：custom: api-config-control ref（custom 面板策略与 Schema 保真已核） | `Form.property.asyncApi` | 提交异步检测接口 / Submit async polling API |
+| `title` | Form.vue panelTitle computed + CardHeader v-if | false/'' -> ''; undefined -> wrapWithPanel ? env.translate('Form.title') : '' | `string` / auto accepts=[false] | properties 基本：auto string accepts [false] (pipeIn false->"")（undo/redo 实测） | `Form.property.title` | 标题 / Title |
+| `name` | Form.vue hub.add name + formApi.name/id | undefined (formApi falls back id/name) | `string` / auto | properties 基本：auto string（undo/redo 实测） | `Form.property.name` | 表单名称 / Form name |
+| `data` | Form.vue initFormStoreData schema.data | undefined | `object` / custom | properties 基本：custom readonly card (object not stringified)（custom 面板策略与 Schema 保真已核） | `Form.property.data` | 初始数据 / Initial data |
+| `inheritData` | Form.vue initFormStoreData + watch inheritData !== false | true (unless === false) | `boolean` / auto | properties 基本：auto boolean defaultValue true panel hint only（undo/redo 实测） | `Form.property.inheritData` | 继承父级数据域 / Inherit parent data scope |
+| `canAccessSuperData` | Form.vue initFormStoreData / syncInheritedParentData !== false | true (unless === false) | `boolean` / auto | properties 基本：auto boolean defaultValue true hint（undo/redo 实测） | `Form.property.canAccessSuperData` | 自动填充数据域同名变量 / Auto-fill same-name variables from data scope |
+| `autoFocus` | Form.vue onMounted focusFirstField (=== true) | false | `boolean` / auto | properties 基本：auto boolean（undo/redo 实测） | `Form.property.autoFocus` | 自动聚焦 / Auto focus |
+| `static` | Form.vue formApi.isStatic via formItemStatic(schema.static) | undefined (inherit formStatic) | `boolean` / auto | properties 基本：auto boolean（undo/redo 实测） | `Form.property.static` | 静态展示 / Static display |
+| `staticOn` | Form.vue formApi.isStatic via formItemStatic(schema.staticOn) | undefined | `string` / auto | properties 基本：auto string expression（undo/redo 实测） | `Form.property.staticOn` | 条件静态表达式 / Static expression |
+| `lazyLoad` | Form.vue lazyLoad -> LazyComponent defaultVisible | false | `boolean` / auto | properties 基本：auto boolean（undo/redo 实测） | `Form.property.lazyLoad` | 懒加载 / Lazy load |
+| `debug` | Form.vue template v-if="schema.debug" | false | `boolean` / auto | properties 高级：auto boolean（undo/redo 实测） | `Form.property.debug` | 开启调试 / Enable debug |
+| `debugConfig` | Form.vue debugSchema spread overrides | {} overrides | `object` / custom | properties 高级：custom readonly card（custom 面板策略与 Schema 保真已核） | `Form.property.debugConfig` | 调试面板配置 / Debug panel config |
+| `submitText` | Form.vue hideDefaultSubmit / defaultSubmitLabel | undefined/false -> env.translate('Form.submit'); '' hides submit button | `string` / auto | properties 提交设置：auto string __editorKeepEmptyString (writes "")（undo/redo 实测） | `Form.property.submitText` | 提交按钮名称 / Submit button text |
+| `submitOnChange` | Form.vue setValue -> formItemSubmitOnChange(form.submitOnChange) | false | `boolean` / auto | properties 提交设置：auto boolean（undo/redo 实测） | `Form.property.submitOnChange` | 修改即提交 / Submit on change |
+| `submitOnInit` | Form.vue onMounted (=== true) | false | `boolean` / auto | properties 提交设置：auto boolean（undo/redo 实测） | `Form.property.submitOnInit` | 初始化后提交 / Submit on init |
+| `reset` | Form.vue showReset (=== true) | false | `boolean` / auto | properties 提交设置：auto boolean（undo/redo 实测） | `Form.property.reset` | 显示重置按钮 / Show reset button |
+| `resetAfterSubmit` | Form.vue runSubmit success (=== true) | false | `boolean` / auto | properties 提交设置：auto boolean（undo/redo 实测） | `Form.property.resetAfterSubmit` | 提交后重置表单 / Reset after submit |
+| `preventEnterSubmit` | Form.vue onNestedEnter (=== true) | false | `boolean` / auto | properties 提交设置：auto boolean（undo/redo 实测） | `Form.property.preventEnterSubmit` | 阻止回车提交 / Prevent Enter submit |
+| `closeDialogOnSubmit` | core formClosesDialogOnSubmit (closeDialogOnSubmit !== false) | true (unless false) | `boolean` / auto | properties 提交设置：auto boolean defaultValue true hint（undo/redo 实测） | `Form.property.closeDialogOnSubmit` | 提交后关闭对话框 / Close dialog after submit |
+| `trimValues` | Form.vue runSubmit (trimValues === true) | false | `boolean` / auto | properties 提交设置：auto boolean（undo/redo 实测） | `Form.property.trimValues` | 提交前去除首尾空格 / Trim values before submit |
+| `redirect` | Form.vue runSubmit redirect filterTpl + env.jumpTo | undefined | `string` / auto | properties 提交设置：auto string（undo/redo 实测） | `Form.property.redirect` | 提交后跳转地址 / Redirect after submit |
+| `reload` | Form.vue runSubmit / no-api branch scoped.reload | undefined | `string` / auto | properties 提交设置：auto string（undo/redo 实测） | `Form.property.reload` | 提交后刷新目标 / Reload target after submit |
+| `target` | Form.vue runSubmit target string trim scoped.reload | '' | `string` / auto | properties 提交设置：auto string（undo/redo 实测） | `Form.property.target` | 目标组件标识 / Target component ID |
+| `promptPageLeave` | Form.vue blockRouting (if !schema.promptPageLeave) | false | `boolean` / auto | properties 提交设置：auto boolean（undo/redo 实测） | `Form.property.promptPageLeave` | 离开时提示未保存修改 / Prompt on unsaved leave |
+| `promptPageLeaveMessage` | core formPromptPageLeaveMessage custom text | undefined -> core Form.promptPageLeave key | `string` / auto | properties 提交设置：auto string (business message not translated)（undo/redo 实测） | `Form.property.promptPageLeaveMessage` | 离开提示自定义文案 / Custom leave prompt message |
+| `messages` | Form.vue messageOf / successMessage / runInitApi notify | undefined | `object` / custom | properties 提交设置：custom readonly card (object not stringified; values not translated)（custom 面板策略与 Schema 保真已核） | `Form.property.messages` | 表单提示文案覆盖 / Form message overrides |
+| `rules` | Form.vue collectValidate asArray(schema.rules) | undefined | `array` / custom | properties 组合校验：custom json editor via customField (one control, parses to array)（custom 面板策略与 Schema 保真已核） | `Form.property.rules` | 校验规则 / Validation rules |
+| `onValidate` | Form.vue runFormOnValidateHook compileFormOnValidate | undefined | `string` / custom | properties 组合校验：custom readonly card (hook string/function body not stringified by text input)（custom 面板策略与 Schema 保真已核） | `Form.property.onValidate` | 自定义校验钩子 / Custom onValidate hook |
+| `validateOnChange` | core formItemValidateOnChange(form.validateOnChange === true) | false | `boolean` / auto | properties 组合校验：auto boolean（undo/redo 实测） | `Form.property.validateOnChange` | 值变化时校验 / Validate on change |
+| `trackExpression` | core syncFormItemsOnTrack(formItems, trackExpression) watch | undefined | `string` / auto | properties 其他属性 (autoCollect)：auto string via autoCollect (other-properties)（undo/redo 实测） | `Form.property.trackExpression` | 父级数据跟踪表达式 / Parent track expression |
+| `persistData` | Form.vue persistKey (string key) readPersisted/persistNow | '' (only string used); panel switch via pipeIn/pipeOut | `boolean` / auto | properties 基本：auto boolean ref with real persistDataPipeIn/pipeOut（undo/redo 实测） | `Form.property.persistData` | 本地缓存 / Local persistence |
+| `persistDataKeys` | Form.vue readPersisted/persistNow asArray(persistDataKeys) | [] (all keys when empty) | `array` / custom | properties 基本：custom json editor customField hiddenOn !persistData（custom 面板策略与 Schema 保真已核） | `Form.property.persistDataKeys` | 保留字段集合 / Persisted field keys |
+| `clearPersistDataAfterSubmit` | Form.vue runSubmit !== false clearPersisted() | true (unless false) | `boolean` / auto | properties 基本：auto boolean defaultValue true hint（undo/redo 实测） | `Form.property.clearPersistDataAfterSubmit` | 提交后清除本地缓存 / Clear persisted data after submit |
+| `initFetch` | core isEffectiveApi(initFetch !== false) | true (unless false) | `boolean` / auto | properties 高级：auto boolean defaultValue true hint（undo/redo 实测） | `Form.property.initFetch` | 挂载时请求初始化接口 / Fetch init API on mount |
+| `initFetchOn` | core isEffectiveApi evalExpression(initFetchOn) | undefined | `string` / auto | properties 高级：auto string expression（undo/redo 实测） | `Form.property.initFetchOn` | 初始化请求条件 / Init fetch expression |
+| `interval` | Form.vue scheduleInitInterval Number(interval) >= 1000 timer | undefined (<=0 or NaN disables) | `number` / auto | properties 高级：auto number（undo/redo 实测） | `Form.property.interval` | 自动刷新间隔 (ms) / Auto refresh interval (ms) |
+| `silentPolling` | Form.vue scheduleInitInterval runInitApi silent flag | false | `boolean` / auto | properties 高级：auto boolean（undo/redo 实测） | `Form.property.silentPolling` | 轮询时静默加载 / Silent polling |
+| `stopAutoRefreshWhen` | Form.vue scheduleInitInterval evalExpression(stop) | undefined | `string` / auto | properties 高级：auto string expression（undo/redo 实测） | `Form.property.stopAutoRefreshWhen` | 停止自动刷新条件 / Stop auto refresh expression |
+| `checkInterval` | core formCheckInterval(schema, submit) | 5000 (core default) | `number` / auto | properties 高级：auto number (no static defaultValue)（undo/redo 实测） | `Form.property.checkInterval` | 提交异步轮询间隔 (ms) / Submit polling interval (ms) |
+| `initCheckInterval` | core formCheckInterval(schema, init) | 5000 (core default) | `number` / auto | properties 高级：auto number (no static defaultValue)（undo/redo 实测） | `Form.property.initCheckInterval` | 初始化异步轮询间隔 (ms) / Init polling interval (ms) |
+| `finishedField` | core formFinishedField(schema, submit) | 'finished' | `string` / auto | properties 高级：auto string (no hardcoded defaultValue)（undo/redo 实测） | `Form.property.finishedField` | 提交完成标记字段 / Submit finished field |
+| `initFinishedField` | core formFinishedField(schema, init) | 'finished' | `string` / auto | properties 高级：auto string (no hardcoded defaultValue)（undo/redo 实测） | `Form.property.initFinishedField` | 初始化完成标记字段 / Init finished field |
+| `body` | Form.vue body asArray(schema.body \|\| schema.controls) | [] | `array` / custom | properties 基本：custom readonly card (sub-schema not stringified)（custom 面板策略与 Schema 保真已核） | `Form.property.body` | 表单子项 / Form items |
+| `actions` | Form.vue actions asArray / actionsDefined | undefined (default action bar) | `array` / custom | properties 基本：custom readonly card (actions not stringified)（custom 面板策略与 Schema 保真已核） | `Form.property.actions` | 自定义操作按钮 / Custom actions |
+| `wrapperComponent` | Form.vue wrapTag whitelist form\|div else parentForm?div:form | dynamic: parentForm ? div : form | `string` / auto options=[form, div] | appearance 布局：auto string enum form/div no defaultValue（undo/redo 实测） | `Form.property.wrapperComponent` | 根标签类型 / Wrapper tag |
+| `mode` | Form.vue isInline/isRow + provideForm mode | 'normal' dynamic | `string` / auto options=[normal, horizontal, inline, row] | appearance 布局：auto string enum normal/horizontal/inline/row (clearable ref)（undo/redo 实测） | `Form.property.mode` | 布局 / Layout mode |
+| `columnCount` | Form.vue columnCount 1..10 integer + columnPad | 0 (disabled) | `number` / auto | appearance 布局：auto number（undo/redo 实测） | `Form.property.columnCount` | 列数 / Column count |
+| `wrapWithPanel` | Form.vue wrapWithPanel (schema.wrapWithPanel !== false) | true (unless false) | `boolean` / auto | appearance 布局：auto boolean defaultValue true hint（undo/redo 实测） | `Form.property.wrapWithPanel` | Panel 包裹 / Wrap with Panel |
+| `affixFooter` | core panelAffixFooter Boolean(schema.affixFooter); accepts always hint | false | `boolean` / auto accepts=['always'] | appearance 布局：auto boolean accepts [always] (always -> readonly card preserving value) visibleOn wrapWithPanel（undo/redo 实测） | `Form.property.affixFooter` | 吸附操作栏 / Affix footer |
+| `labelAlign` | Form.vue provideForm labelAlign + formLabelAlignOf | 'right' unless left (inherit fallback) | `string` / auto options=[left, right] | appearance 布局：auto string options left/right（undo/redo 实测） | `Form.property.labelAlign` | 标题对齐 / Label align |
+| `labelWidth` | Form.vue labelWidthStyle --form-label-width + provideForm labelWidth | undefined (w == false or '' -> none) | `string` / custom accepts=[false] | appearance 布局 (hiddenOn normal/top)：custom input-text customField accepts [false] numeric pipeOut（custom 面板策略与 Schema 保真已核） | `Form.property.labelWidth` | 标题宽度 / Label width |
+| `labelOverflow` | Form.vue provideForm labelOverflow -> FormItem labelEllipsis | undefined (pipeIn maps empty to display default) | `string` / auto options=[default, ellipsis] | appearance 布局：auto string options default/ellipsis ref pipeIn + button-group-select xs（undo/redo 实测） | `Form.property.labelOverflow` | 文本超出处理 / Label overflow |
+| `horizontal` | core formHorizontalFromSchema(schema.horizontal) | undefined -> { leftFixed: true } | `object` / custom | appearance 布局：custom readonly card（custom 面板策略与 Schema 保真已核） | `Form.property.horizontal` | 水平排版占比配置 / Horizontal ratio config |
+| `panelClassName` | Form.vue panelClass resolveClassName(schema.panelClassName) on Card | '' | `string` / auto | appearance CSS 类名 (visibleOn wrapWithPanel)：auto string author class (separate from themeCss.panelClassName)（undo/redo 实测） | `Form.property.panelClassName` | Panel 类名 / Panel class name |
+| `headerClassName` | Form.vue headerClass resolveClassName(schema.headerClassName) | '' | `string` / auto | appearance CSS 类名 (visibleOn wrapWithPanel)：auto string author class（undo/redo 实测） | `Form.property.headerClassName` | 标题区类名 / Header class name |
+| `titleClassName` | Form.vue titleClass resolveClassName(schema.titleClassName) | '' | `string` / auto | appearance CSS 类名：auto string author class（undo/redo 实测） | `Form.property.titleClassName` | 标题文字类名 / Title class name |
+| `bodyClassName` | Form.vue bodyClass resolveClassName(schema.bodyClassName) | '' | `string` / auto | appearance CSS 类名 (visibleOn wrapWithPanel)：auto string author class（undo/redo 实测） | `Form.property.bodyClassName` | 内容区类名 / Body class name |
+| `footerWrapClassName` | Form.vue footerWrapClass resolveClassName | '' | `string` / auto | appearance CSS 类名：auto string author class（undo/redo 实测） | `Form.property.footerWrapClassName` | 底部容器类名 / Footer wrapper class name |
+| `actionsClassName` | Form.vue actionsClass resolveClassName | '' | `string` / auto | appearance CSS 类名 (visibleOn wrapWithPanel)：auto string author class（undo/redo 实测） | `Form.property.actionsClassName` | 操作区类名 / Actions class name |
+
+**`form` NON_PROPERTY owner 表**（与 `62` 个属性零交集，通用漂移守卫校验）：
+
+| 非属性/归属键 | owner | 理由 |
+|---|---|---|
+| `type` | SchemaRenderer / RENDERER_DEFS | 节点类型标识归 SchemaRenderer。 |
+| `id` | SchemaRenderer nodeId、Form formApi id 与 useCustomStyle 样式类后缀 | 节点 id 决定 8 个 themeCss 区域类名与 wrapperCustomStyle 类名后缀，并作为 formApi 注册标识。 |
+| `className` | SchemaRenderer 外层 .vamis-node nodeClass | 顶层通用 className 落在外层宿主 div.vamis-node，由外观基本样式槽位编辑。 |
+| `style` | SchemaRenderer 外层 .vamis-node nodeStyle（resolveInlineStyle） | Form SFC 根只绑 labelWidthStyle，schema.style 由外层通用槽位编辑。 |
+| `cssVars` | SchemaRenderer nodeStyle（resolveCssVars） | CSS 变量由 SchemaRenderer 外层 style 通道合并，不单列字符串输入。 |
+| `controls` | Form.vue body \|\| props.schema.controls 回退别名 | controls 是 body 的兼容别名（body 优先），编辑收敛到 body 避免双写。 |
+| `themeCss` | FORM_STYLES 8 个真实挂载区域 + contract-style 区域控件 | themeCss 嵌套区域对象由 8 个样式区域编辑，不伪造顶层字符串属性。 |
+| `wrapperCustomStyle` | Form useCustomStyle wrapperClass 挂 Card panelClass（或 wrapWithPanel false 时 form 根）+ contract-style selectors | wrapperCustomStyle 由契约样式 selectors 生成 wrapperCustomStyle[...] 字段编辑；root 与真实后代选择器在浏览器实测生效。 |
+| `onEvent` | 事件页 EventEditor + FORM_CONTRACT.events | 事件监听与动作链归事件页与事件契约；onEvent 对象不字符串化。 |
+| `visible` | 属性页公共状态组 stateGroup + SchemaRenderer visible | 公共状态组提供 visible 开关并控制节点显隐。 |
+| `visibleOn` | 属性页公共状态组 stateGroup + SchemaRenderer isVisible | 公共状态组提供 visibleOn 条件表达式。 |
+| `disabled` | 属性页公共状态组 stateGroup（DISABLED_PANEL_TYPES 含 form）+ SchemaRenderer disabled 计算 | SchemaRenderer 计算 disabled 传给 Form 声明的 prop；Form.vue 不透传给内部子项但保留公共状态组开关兼容（panel-coverage 既有契约）。 |
+| `formControlClassName` | FORM_STYLES formControlClassName（themeCss 区域键，customThemeClass 挂 .vamis-form 根） | Form.vue 不读取顶层 schema.formControlClassName 作者类，该键只属于 themeCss 区域。 |
+| `headerControlClassName` | FORM_STYLES headerControlClassName（themeCss 区域键，customThemeClass 挂 header） | 顶层作者类为 headerClassName（已在属性中），headerControlClassName 只属 themeCss 区域。 |
+| `headerTitleControlClassName` | FORM_STYLES headerTitleControlClassName（themeCss 区域键，customThemeClass 挂 title） | 顶层作者类为 titleClassName（已在属性中），headerTitleControlClassName 只属 themeCss 区域。 |
+| `bodyControlClassName` | FORM_STYLES bodyControlClassName（themeCss 区域键，customThemeClass 挂 body） | 顶层作者类为 bodyClassName（已在属性中），bodyControlClassName 只属 themeCss 区域。 |
+| `actionsControlClassName` | FORM_STYLES actionsControlClassName（themeCss 区域键，customThemeClass 挂 actions） | 顶层作者类为 actionsClassName（已在属性中），actionsControlClassName 只属 themeCss 区域。 |
+| `itemClassName` | FORM_STYLES itemClassName（themeCss 区域键，类挂 .vamis-form 根、inner 选择器 .vamis-form-item） | itemClassName 是 themeCss 键，不是顶层作者类字符串。 |
+| `itemLabelClassName` | FORM_STYLES itemLabelClassName（themeCss 区域键，类挂 .vamis-form 根、inner 选择器 .vamis-form-item__label） | itemLabelClassName 是 themeCss 键，不是顶层作者类字符串。 |
+
+**`fieldset` 属性逐字段核对表（15 项）**
+
+| Schema 字段 | 运行时读取点 | 运行时默认值/动态回退 | valueType / accepts / edit | 面板槽位与控件策略 | labelKey | zh-CN / en-US |
+|---|---|---|---|---|---|---|
+| `title` | FieldSet.vue headingSource (title ?? label when collapsed, else after collapseTitle/collapseHeader) | undefined | `string` / custom accepts=[false] | properties 基本：custom input-text customField keepEmpty + accepts [false]; object SchemaNode -> readonly card（custom 面板策略与 Schema 保真已核） | `FieldSet.property.title` | 标题 / Title |
+| `collapsable` | FieldSet.vue collapsable (schema.collapsable === true) | false | `boolean` / auto | properties 基本：auto boolean（undo/redo 实测） | `FieldSet.property.collapsable` | 可折叠 / Collapsible |
+| `collapsed` | FieldSet.vue local collapsed ref initial props.schema.collapsed === true (not watched later) | false initial (local toggle afterwards) | `boolean` / auto | properties 基本：auto boolean visibleOn collapsable（undo/redo 实测） | `FieldSet.property.collapsed` | 默认收起 / Collapsed by default |
+| `titlePosition` | FieldSet.vue titlePosition ('bottom' else 'top') + legend/div tag + is-bottom class | 'top' dynamic | `string` / auto options=[top, bottom] | properties 基本：auto string enum top/bottom clearable（undo/redo 实测） | `FieldSet.property.titlePosition` | 标题位置 / Title position |
+| `collapseTitle` | FieldSet.vue headingSource expanded preference collapseTitle | undefined | `string` / custom | properties 折叠与内容：custom input-text customField keepEmpty; object SchemaNode readonly card（custom 面板策略与 Schema 保真已核） | `FieldSet.property.collapseTitle` | 展开时标题 / Expanded title |
+| `mountOnEnter` | FieldSet.vue mountOnEnter (=== true) -> collapseBodyMounted | false | `boolean` / auto | properties 折叠与内容：auto boolean（undo/redo 实测） | `FieldSet.property.mountOnEnter` | 展开时才加载内容 / Mount content on enter |
+| `unmountOnExit` | FieldSet.vue unmountOnExit (=== true) -> collapseBodyMounted | false | `boolean` / auto | properties 折叠与内容：auto boolean（undo/redo 实测） | `FieldSet.property.unmountOnExit` | 收起后销毁内容 / Unmount content on exit |
+| `showArrow` | FieldSet.vue showArrow (schema.showArrow !== false) | true (unless false) | `boolean` / auto | properties 折叠与内容：auto boolean defaultValue true hint（undo/redo 实测） | `FieldSet.property.showArrow` | 显示折叠箭头 / Show collapse arrow |
+| `expandIcon` | FieldSet.vue expandIcon only when raw is non-null object (SchemaNode) | undefined -> VamisCaret default | `schema` / custom | properties 折叠与内容：custom readonly card (schema icon node; string ignored by runtime)（custom 面板策略与 Schema 保真已核） | `FieldSet.property.expandIcon` | 自定义展开图标 / Custom expand icon |
+| `subFormMode` | FieldSet.vue mode = subFormMode \|\| mode -> provideFormLayout / provideForm | undefined (falls to mode/parent mode) | `string` / auto options=[normal, inline, horizontal] | properties 子表单布局：auto string enum normal/inline/horizontal clearable（undo/redo 实测） | `FieldSet.property.subFormMode` | 子表单项模式 / Child form mode |
+| `headingClassName` | FieldSet.vue legend :class resolveClassName(schema.headingClassName) | '' | `string` / auto | properties 其他属性 (autoCollect)：auto string via autoCollect (other-properties)（undo/redo 实测） | `FieldSet.property.headingClassName` | 标题区 CSS 类名 / Heading CSS class name |
+| `bodyClassName` | FieldSet.vue body div :class resolveClassName(schema.bodyClassName) | '' | `string` / auto | appearance 对应样式组：auto string（undo/redo 实测） | `FieldSet.property.bodyClassName` | 内容区 CSS 类名 / Body CSS class name |
+| `body` | FieldSet.vue body asArray(schema.body \|\| schema.controls) | [] | `array` / custom | properties 折叠与内容：custom readonly card（custom 面板策略与 Schema 保真已核） | `FieldSet.property.body` | 子表单项集合 / Child form items |
+| `label` | FieldSet.vue headingSource fallback label (via G4 FormItem basic fragment) | undefined | `string` / auto accepts=[false] | properties 基本：auto string accepts [false] (reused fragment)（undo/redo 实测） | `FormItem.property.label` | 标题 / Label |
+| `mode` | FieldSet.vue mode fallback subFormMode \|\| mode (via G4 layout fragment) | undefined (falls parent form/layout mode) | `string` / auto options=[normal, horizontal, inline, row] | properties 子表单布局：auto string enum from G4 mode fragment clearable（undo/redo 实测） | `FormItem.property.mode` | 表单项布局模式 / Form item mode |
+
+**`fieldset` NON_PROPERTY owner 表**（与 `15` 个属性零交集，通用漂移守卫校验）：
+
+| 非属性/归属键 | owner | 理由 |
+|---|---|---|
+| `type` | SchemaRenderer / RENDERER_DEFS | 节点类型标识归 SchemaRenderer。 |
+| `id` | SchemaRenderer nodeId | 节点 id 归通用节点管道。 |
+| `controls` | FieldSet.vue body \|\| controls 回退别名 | controls 为 body 兼容别名，编辑收敛到 body 避免双写。 |
+| `collapseHeader` | FieldSet.vue headingSource 中 collapseTitle 之后的回退别名 | 编辑统一收敛到 collapseTitle，避免两个输入框写不同优先级字段。 |
+| `subFormHorizontal` | Amis 预留字段，当前 Vamis FieldSet.vue 未读取 | FieldSet.vue provideFormLayout 仅覆盖 mode 并沿用父 horizontal，未读取 subFormHorizontal，不虚报属性。 |
+| `className` | SchemaRenderer 外层 .vamis-node nodeClass | FieldSet SFC 根 fieldset 不直接绑 schema.className，外层类由通用外观槽位负责。 |
+| `style` | SchemaRenderer 外层 .vamis-node nodeStyle | 内联样式由通用外观槽位编辑。 |
+| `themeCss` | 无（FieldSet.vue 未调用 useCustomStyle） | FieldSet 无 themeCss 区域挂载，styles 显式为空。 |
+| `wrapperCustomStyle` | 无（FieldSet.vue 未调用 useCustomStyle） | FieldSet 不注入 wrapperCustomStyle 类与 CSS，不伪造样式槽位。 |
+| `onEvent` | 事件页 EventEditor + FIELD_SET_CONTRACT.events | FieldSet 折叠只改本地 collapsed ref，不派发专有 change/expand/collapse 事件；事件页只列真实宿主鼠标事件。 |
+| `visible` | 属性页公共状态组 stateGroup + SchemaRenderer visible | 公共状态组提供 visible 开关。 |
+| `visibleOn` | 属性页公共状态组 stateGroup + SchemaRenderer isVisible | 公共状态组提供 visibleOn 条件表达式。 |
+| `disabled` | 属性页公共状态组 stateGroup（DISABLED_PANEL_TYPES 含 fieldset）+ FieldSet.vue props.disabled | FieldSet.vue 消费 SchemaRenderer 传入的 disabled（fieldset[disabled]、折叠按钮禁用与子项 disabled 透传），由公共状态组单点编辑。 |
+
+**`group` 属性逐字段核对表（14 项）**
+
+| Schema 字段 | 运行时读取点 | 运行时默认值/动态回退 | valueType / accepts / edit | 面板槽位与控件策略 | labelKey | zh-CN / en-US |
+|---|---|---|---|---|---|---|
+| `body` | Group.vue body asArray(schema.body \|\| schema.controls) | [] | `array` / custom | properties 属性页：custom readonly card (child Schema edited on canvas/source)（custom 面板策略与 Schema 保真已核） | `Group.property.body` | 子表单项集合 / Child form items |
+| `direction` | Group.vue vertical = schema.direction === 'vertical' -> groupClass | 'horizontal' dynamic (not vertical) | `string` / auto options=[horizontal, vertical] | properties 属性页：auto string enum horizontal/vertical clearable（undo/redo 实测） | `Group.property.direction` | 排列方向 / Direction |
+| `gap` | Group.vue groupGapTier(schema.gap) core whitelist xs/sm/normal (horizontal only class) | '' (default gutter) | `string` / auto options=[xs, sm, normal] | properties 属性页：auto string enum xs/sm/normal clearable（undo/redo 实测） | `Group.property.gap` | 间隔大小 / Gap size |
+| `subFormMode` | core groupFormMode subFormMode \|\| mode \|\| formMode (via groupChildSchema) | undefined (falls mode/form mode normal) | `string` / auto options=[normal, inline, horizontal] | properties 属性页：auto string enum normal/inline/horizontal clearable（undo/redo 实测） | `Group.property.subFormMode` | 子表单项模式 / Child form mode |
+| `label` | Group.vue hasLabel = groupHasLabelWrapper(label !== undefined) -> FormItem container + FormItem label | undefined (no FormItem wrapper) | `string` / auto accepts=[false] | properties 属性页：auto string accepts [false] (G4 fragment; label:false still wraps container without text)（undo/redo 实测） | `FormItem.property.label` | 标题 / Label |
+| `description` | FormItem.vue (container) descriptionHtml/descriptionNode | undefined | `string` / auto | properties 属性页：auto string (G4 fragment)（undo/redo 实测） | `FormItem.property.description` | 描述说明 / Description |
+| `labelRemark` | FormItem.vue (container) labelRemark computed | undefined | `object` / custom | properties 属性页：custom remark-switch-control customField (G4 fragment)（custom 面板策略与 Schema 保真已核） | `FormItem.property.labelRemark` | 标题提示 / Label remark |
+| `remark` | FormItem.vue (container) controlRemark computed | undefined | `object` / custom | properties 属性页：custom remark-switch-control customField (G4 fragment)（custom 面板策略与 Schema 保真已核） | `FormItem.property.remark` | 控件提示 / Control remark |
+| `mode` | FormItem.vue layout = schema.mode \|\| formLayout.mode \|\| form.mode (via G4 fragment) | dynamic form/layout mode normal | `string` / auto options=[normal, horizontal, inline, row] | properties 属性页：auto string G4 mode options (normal/horizontal/inline/row)（undo/redo 实测） | `FormItem.property.mode` | 表单项布局模式 / Form item mode |
+| `labelAlign` | FormItem.vue labelAlign via formLabelAlignOf (G4 fragment) | inherit from form | `string` / auto options=[inherit, left, right] | properties 属性页：auto string G4 options inherit/left/right（undo/redo 实测） | `FormItem.property.labelAlign` | 标签对齐 / Label align |
+| `labelWidth` | FormItem.vue labelWidthStyle via formLabelWidthCss(schema.labelWidth) (G4 fragment) | undefined | `string` / custom | properties 属性页：custom input-text customField (G4 valueType string edit custom)（custom 面板策略与 Schema 保真已核） | `FormItem.property.labelWidth` | 标签宽度 / Label width |
+| `labelOverflow` | FormItem.vue labelEllipsis (schema.labelOverflow \|\| form.labelOverflow) (G4 fragment) | undefined | `string` / auto | properties 属性页：auto string（undo/redo 实测） | `FormItem.property.labelOverflow` | 标签溢出方式 / Label overflow |
+| `labelClassName` | FormItem.vue labelClass resolveClassName(schema.labelClassName) (G4 fragment) | '' | `string` / auto | properties 属性页：auto string (G4 fragment) via autoCollect (other-properties)（undo/redo 实测） | `FormItem.property.labelClassName` | 标签 CSS 类名 / Label CSS class |
+| `inputClassName` | FormItem.vue inputClass resolveClassName(schema.inputClassName) on value slot wrapper (G4 fragment) | '' | `string` / auto | properties 属性页：auto string (G4 fragment)（undo/redo 实测） | `FormItem.property.inputClassName` | 控件容器 CSS 类名 / Control wrapper CSS class |
+
+**`group` NON_PROPERTY owner 表**（与 `14` 个属性零交集，通用漂移守卫校验）：
+
+| 非属性/归属键 | owner | 理由 |
+|---|---|---|
+| `type` | SchemaRenderer / RENDERER_DEFS | 节点类型标识归 SchemaRenderer。 |
+| `id` | SchemaRenderer nodeId | 节点 id 归通用节点管道。 |
+| `name` | FormItem(container) data-name 与错误查找兼容；Group 本身非具名取值字段 | 子列字段名归 body[i].name，避免把子列属性伪造成 Group 取值属性。 |
+| `controls` | Group.vue body \|\| controls 回退别名 | controls 是 body 的兼容别名，编辑统一收敛到 body 避免双写。 |
+| `className` | SchemaRenderer 外层 .vamis-node nodeClass | 通用外层类名由外观基本样式槽位编辑。 |
+| `style` | SchemaRenderer 外层 .vamis-node nodeStyle | 内联样式由通用外观槽位编辑，非 themeCss 键。 |
+| `themeCss` | 无（Group.vue 未调用 useCustomStyle） | Group 运行时无 themeCss 挂载，styles 显式为空，不伪造样式区域。 |
+| `wrapperCustomStyle` | 无（Group.vue 未调用 useCustomStyle） | Group 不注入 wrapperCustomStyle CSS 类；不得伪造可注入假槽位。 |
+| `onEvent` | 事件页 EventEditor + GROUP_CONTRACT.events | 事件监听与动作链归事件页与事件契约。 |
+| `visible` | 属性页公共状态组 stateGroup + SchemaRenderer visible | 公共状态组提供 visible 开关。 |
+| `visibleOn` | 属性页公共状态组 stateGroup + SchemaRenderer isVisible | 公共状态组提供 visibleOn 条件表达式。 |
+| `disabled` | FormItem(container) .is-disabled 类与 SchemaRenderer disabled 计算 | Group.vue 不声明 disabled prop 且不向子项透传 disabled；不伪造顶层禁用能力。 |
+| `subFormHorizontal` | Amis 预留字段，当前 Vamis Group.vue 未读取 | 源码核实 Group.vue 与 group helpers 均未读取 subFormHorizontal，不虚报属性。 |
+| `columnRatio` | 子列 body[i].columnRatio（Group.vue ratioStyle） | columnRatio 是 body 子项字段而非 Group 顶层属性。 |
+| `columnClassName` | 子列字段：FormRow.vue colClass（Form mode=row）读取，Group.vue 未读取 | 列 class 属子列 schema/外层通用 className，不伪造成 Group 顶层列宽配置。 |
+
+### B-FormCore 事件与 payload / prevented 核对表
+
+**事件与专有动作核对**：`form` 声明 **14** 事件（11 专有 + 3 宿主鼠标，无专有 `doAction` 之外的新契约 action 声明——Form 的 `submit/validate/reset/clear/clearErrors` 等仍由通用动作/公开 formApi 提供，不伪造新 actionType）。FieldSet 与 Group 各声明 **3** 个真实宿主鼠标事件（二者均不在 `SELF_CLICK_TYPES`/`SELF_POINTER_TYPES`，SFC 根不自监听鼠标 `onHostEvent` 豁免项，外层 `SchemaRenderer` `.vamis-node` 经 `rendererApi.dispatch` 真实派发并带 `context.nativeEvent`）。FieldSet 折叠按钮只翻转本地 `collapsed` ref，**不派发** `change`/`expand`/`collapse`；菜单中这三项伪事件与 `validateFail` 均为 0。
+
+Form 专有事件 `event.data` 统一来自 `formEventCtx` 的 `{ ...store.data, ...extra }`（非 `{ data: ... }` 嵌套），`dataSchema` 根 `properties.data` 对应 `event.data` 对象；事件级公式上下文 `ctx.data` 为 `eventEvalData({ ...props.data, ...store.data }, event)` 并在 `runOnEvent` 内将 `__rendererData` 重算为 `publicScopeData(form.getData())`（即公开 `store.data` 快照，不含事件 extra 的 `result`）。下表每行事件均已通过 SDK `embed` 自定义捕获 action（直接读取 `ctx.event.data` / `Object.keys` / `ctx.data.__rendererData` / `ctx.event.context`）在 happy-dom 与 Chromium 至少真实触发一次：
+
+| 事件标识 | labelKey zh / en | 触发位置与实测时机/次数 | event.data 增量与类型 | prevented 实测行为 | dataSchema data.properties |
+|---|---|---|---|---|---|
+| `inited` | `Form.event.inited` 表单初始化完成 / Form initialized | onMounted 首个 initApi 完成后一次（在初始 initApiFinished 之后）；无 initApi 也一次 | store.data + extra `{error:false}`（无 initApi/跳过）或 `{responseData, responseStatus, responseMsg, error}`（initApi 有返回且未 skipped 时，含失败 error:true） | not read (runOnEvent 后不重判) | data: error(boolean), responseData(object), responseStatus(number), responseMsg(string) |
+| `change` | `Form.event.change` 数值变化 / Value change | setValue 每次写值后一次（void 异步链）；applyFormBulkValues 仅 changed 时一次 | store.data（含当前字段新值；无固定 value 键保证） | not read | data: 动态表单字段（properties 不伪造固定 value） |
+| `formItemValidateSucc` | `Form.event.formItemValidateSucc` 表单项校验成功 / Form item validation succeeded | validateItem 通过或 collectValidate 每可见具名字段通过各一次 | store.data + `{__formName:string, __formValue:任意类型}` | not read | data: __formName(string), __formValue(无 type 混型) |
+| `formItemValidateError` | `Form.event.formItemValidateError` 表单项校验失败 / Form item validation failed | validateItem 失败或 collectValidate 每失败字段各一次 | store.data + `{__formName:string, __formValue:任意类型, __errors:string}` | not read | data: __formName, __formValue, __errors(string) |
+| `validateSucc` | `Form.event.validateSucc` 表单校验成功 / Form validation succeeded | form.validate / validateAsync（含 submit 内 validateAsync）每次整体通过一次 | store.data（validate / validateAsync 通过时） | not read | data: 动态表单字段 |
+| `validateError` | `Form.event.validateError` 表单校验失败 / Form validation failed | form.validate / validateAsync 每次失败一次（静态校验失败 submit 时 1 次） | store.data（validate / validateAsync 失败时；submit 前失败也派此而不派 submit/submitFail） | not read | data: 动态表单字段 |
+| `submit` | `Form.event.submit` 表单提交 / Form submit | 通过校验与远端 validateApi 后到达对应分支时一次；静态/远端校验失败或 skipped 时 0 次 | store.data（target 分支 reload 后；无 api 分支 reload/提示后关窗前；api 分支成功合并与 reload 后、submitSucc 前） | ignored by runtime（preventDefault 不阻止后续 submitSucc/toast，已实测） | data: 动态表单字段 |
+| `submitSucc` | `Form.event.submitSucc` 提交成功 / Submit succeeded | api 请求成功 merge 且 emit submit 后一次；无 api 或 target 分支实测 0 次（不伪造 Amis 理想语义） | store.data + `{result: result.data}`；`__rendererData` 不含 result（已断言） | 仅抑制成功 toast（!succ.prevented）；不回滚已合并数据，不阻止后续轮询/缓存清理/redirect/关窗 | data: result（混型无强制 type，实测对象 {savedId:77}） |
+| `submitFail` | `Form.event.submitFail` 提交失败 / Submit failed | 仅 catch 分支一次：HTTP 非 ok（responseStatus=payload.status，实测 500）或网络抛错（-1、result/responseData={}）实测各一次 | store.data + buildSubmitFailExtra：`error(Error实例)`、`result`、`responseData`、`responseStatus(number)`、`responseMsg(string)`、`errorInfo(object含 message)` | not read（void emitFormEvent 异步派发，submit 仍返回 false） | data: error, result, responseData, responseStatus(number), responseMsg(string), errorInfo(object) |
+| `initApiFinished` | `Form.event.initApiFinished` 初始化数据接口请求完成 / Init API finished | runInitApi 后 trigger===init（含失败）或 ok reload 时一次；实测顺序 initApiFinished(init) -> inited，reload 只再派 __trigger=reload | store.data（含 initApi 合并数据）；hidden `__trigger` 不可枚举值 init\|reload（Object.keys 不含、属性/公式 event.data.__trigger 可读） | not read（emit 后 scheduleInitInterval 照常） | data: __trigger(string enum init/reload) |
+| `asyncApiFinished` | `Form.event.asyncApiFinished` 远程请求轮询结束 / Async polling finished | 仅 pollFinished(submit asyncApi) 返回 true（实际跑了轮询）时一次，在 submitSucc 之后、success toast 之前；initAsyncApi 轮询 0 次、finished 已真时 0 次 | store.data（轮询 checkRemote 合并后，含 finished 与轮询字段） | not read（emit 后按 submitSucc prevented 决定是否 success toast） | data: 动态表单字段（finished 等由接口字段决定） |
+| `click` | `Form.event.click` 点击 / Click | `SchemaRenderer` 外层 `.vamis-node` 真实鼠标事件一次/次（Form 不在 SELF_CLICK/SELF_POINTER，SFC 根不自派鼠标 onEvent） | 继承 `rendererApi.dispatch` payloadData（scope 数据）+ `context.nativeEvent（含 type 与 target）`（context 在 event.context，不混入 event.data） | 按宿主事实：`event.prevented` 回写 `native.preventDefault()`、`stopped` 回写 `stopPropagation()` | root `context.nativeEvent`（zh/en 标题已核） |
+| `mouseenter` | `Form.event.mouseenter` 鼠标移入 / Mouse enter | `SchemaRenderer` 外层 `.vamis-node` 真实鼠标事件一次/次（Form 不在 SELF_CLICK/SELF_POINTER，SFC 根不自派鼠标 onEvent） | 继承 `rendererApi.dispatch` payloadData（scope 数据）+ `context.nativeEvent（含 type 与 target）`（context 在 event.context，不混入 event.data） | 按宿主事实：`event.prevented` 回写 `native.preventDefault()`、`stopped` 回写 `stopPropagation()` | root `context.nativeEvent`（zh/en 标题已核） |
+| `mouseleave` | `Form.event.mouseleave` 鼠标移出 / Mouse leave | `SchemaRenderer` 外层 `.vamis-node` 真实鼠标事件一次/次（Form 不在 SELF_CLICK/SELF_POINTER，SFC 根不自派鼠标 onEvent） | 继承 `rendererApi.dispatch` payloadData（scope 数据）+ `context.nativeEvent（含 type 与 target）`（context 在 event.context，不混入 event.data） | 按宿主事实：`event.prevented` 回写 `native.preventDefault()`、`stopped` 回写 `stopPropagation()` | root `context.nativeEvent`（zh/en 标题已核） |
+
+FieldSet / Group 的 3 个事件均为 `createHostMouseEvents`（`FieldSet.event.*` / `Group.event.*` 词包 key，`dataSchema` 为 `context.nativeEvent`），已分别真实触发 `click`（含真实按钮冒泡区分计数）与 Group 的宿主 click，并由漂移守卫校验 `resolveEditorEvents`/`eventsForType`/`Manager.getPluginEvents` 均为 `contract` 且 3 项无重复；`fieldSet` alias 亦解析为 `contract` 3 项。
+
+**样式区域核对**：`FORM_STYLES` 与 `Form.vue:317` `FORM_CUSTOM_STYLE_CLASSES` 8 键一一对应；契约 `styles[].selectors` 是 **wrapperCustomStyle** 的编辑器槽位（生成 `wrapperCustomStyle[<key>]` 的 `css-code-editor` 字段），`themeCss` 区域本身由 `theme-base-fields`（states/capabilities）编辑。全组件 `root` isRoot 只声明 1 次（挂在 `panelClassName` 区域下），避免重复 `wrapperCustomStyle[root]` 字段。`fieldset`/`group` 无 `useCustomStyle`，`styles: []`，外观页 `theme-base-fields` 数实测为 0，通用 `className`/`style` 与公共 `状态` 组归 `NON_PROPERTY` owner。
+
+| className（themeCss 键） | label zh / en | 运行时 weights / inner | 真实挂载 DOM 与类落点 | wrapperCustomStyle selector 槽位 | states | capabilities | Chromium getComputedStyle 证据 |
+|---|---|---|---|---|---|---|---|
+| `panelClassName` | Panel样式 / Panel style | themeStateWeights({defaultImportant:true})；suf `:focus-within`（focused）/ `.is-disabled`（disabled），inner 无 | .vamis-form-panel（Card 根） | `root` | `['default', 'hover', 'active', 'focused']` | `['font', 'background', 'border', 'radius', 'padding', 'margin']` | default #1a2b01 → rgb(26,43,1)；hover #20c864 → rgb(32,200,100)；active #c81e8c → rgb(200,30,140)；focused 聚焦 body 输入框 → rgb(48,80,224) |
+| `formControlClassName` | 表单样式 / Form style | themeStateWeights({defaultImportant:false})；inner 无 | form.vamis-form（根，customThemeClass 在 rootCustomClasses） | 无（仅 theme-base-fields） | `['default', 'hover', 'active', 'focused']` | `['font', 'background', 'border', 'radius', 'padding', 'margin']` | default #1a2b02 → rgb(26,43,2)；hover/active/focused 均实测 rgb(32,200,100)/rgb(200,30,140)/rgb(48,80,224) |
+| `headerControlClassName` | 标题区样式 / Header style | themeStateWeights({defaultImportant:true}) | .vamis-form-panel__header（CardHeader） | `.vamis-form-panel__header` | `['default', 'hover', 'active']` | `['font', 'background', 'border', 'padding', 'margin']` | default #1a2b03 → rgb(26,43,3)；hover/active 均生效；focused 标题区无可聚焦子节点故不匹配 :focus-within（states 不含 focused） |
+| `headerTitleControlClassName` | 标题文字样式 / Header title style | themeStateWeights({defaultImportant:true}) | .vamis-form-panel [data-slot="card-title"]（CardTitle h3） | `[data-slot="card-title"]` | `['default', 'hover', 'active']` | `['font', 'background']` | default #1a2b04 → rgb(26,43,4)；hover/active 均生效；focused 因无焦点子节点不匹配（states 不含 focused） |
+| `bodyControlClassName` | 内容区样式 / Body style | themeStateWeights({defaultImportant:true}) | .vamis-form-panel [data-slot="card-content"]（CardContent） | `[data-slot="card-content"]` | `['default', 'hover', 'active', 'focused']` | `['background', 'padding', 'margin']` | default #1a2b05 → rgb(26,43,5)；hover/active 生效；focused 聚焦 body 输入框 → rgb(48,80,224) |
+| `actionsControlClassName` | 操作区样式 / Actions style | themeStateWeights({defaultImportant:true}) | .vamis-form-actions（CardFooter / actions） | `.vamis-form-actions` | `['default', 'hover', 'active', 'focused']` | `['background', 'padding', 'margin']` | default #1a2b06 → rgb(26,43,6)；hover/active 生效；focused 聚焦提交按钮 → rgb(48,80,224) |
+| `itemClassName` | 表单项样式 / Form item style | themeStateWeights({defaultImportant:false, inner:'.vamis-form-item'})；类挂 form 根 | .vamis-form-item（inner 选择器命中 form 内表单项；themeClass 本身在 form 根） | `.vamis-form-item` | `['default', 'hover', 'active', 'focused']` | `['font', 'background', 'border', 'radius', 'padding', 'margin']` | default #1a2b07 → rgb(26,43,7)；hover/active 生效；focused 聚焦 body 输入框 → rgb(48,80,224) |
+| `itemLabelClassName` | 表单项标签样式 / Form item label style | themeStateWeights({defaultImportant:false, inner:'.vamis-form-item__label'})；类挂 form 根 | .vamis-form-item__label（inner 选择器；themeClass 在 form 根） | `.vamis-form-item__label` | `['default', 'hover', 'active', 'focused']` | `['font', 'background', 'padding', 'margin']` | default #1a2b08 → rgb(26,43,8)；hover/active 生效；focused 聚焦 body 输入框 → rgb(48,80,224) |
+
+全部 8 个区域 `states` 均不含 `disabled`：实测 Form 根及上述区域元素均无 `.is-disabled` 类（运行时 `themeStateWeights` disabled 后缀虽生成规则但无匹配目标，故不虚报可编辑 disabled 状态）。`headerControlClassName`/`headerTitleControlClassName` 的 `focused` 已从契约 `states` 排除（浏览器实测 `:focus-within` 不命中），并先经 `form-styles-contract.test.ts` 自然 RED → 最小实现 GREEN。
+
+**运行时 i18n 与安全边界**：Form SFC 新增 `registerComponentRuntimeLocales(FORM_RUNTIME_LOCALES)` 与 `translateComponentRuntime` 接线：① `runValidateApi` 失败兜底原 ``表单项「${name}」校验失败`` → `Form.runtime.validateApiFailed`（zh `表单项「{{name}}」校验失败` / en `Form item "{{name}}" validation failed`，`data:{name}` 中 `name` 为字段名），服务端 `msg`/`errors`/`api.messages` 非空仍优先；② `collectValidate` 组合 `rules` 未写 `message` 的原硬编码 `'表单校验失败'` → `Form.runtime.ruleFailed`（zh `表单校验失败` / en `Form validation failed`）；③ 3 处经 `apiMessage` 会把空 `msg` 变成硬编码 `'请求失败'` 的路径（`checkRemote`、提交请求失败 Error、`runInitApi` 失败 notify）改用 core 纯函数 `resolveActionMessage('failed', payload, { api, fallback })` 保留 `api.messages.failed`/服务端 `msg` 并以 `env.translate('fetchFailed')` 或 `env.translate('Form.saveFailed')` 回退。`Form.submit`/`Form.submitting`/`Form.title`/`Form.validateFailed`/`Form.saveFailed`/`fetchFailed`/`Form.submitWithoutApi`/`Form.promptPageLeave` 全部保持 core 词包单源（`FORM_LOCALES` 未打包这些键，已在测试断言）。宿主 `translate` prop 与 `extendLocale` 后续覆盖优先，新实例重复注册不覆盖宿主（WeakMap 去重 + `extendLocale(..., false)`）；业务 `messages`、`submitText`、`title`、`label`、字段 label、option `value`、事件名、`Error.message` 与 D8 诊断不翻译。FieldSet/Group SFC 本身无固定运行时提示文案（title/label/description 均为业务 Schema），故不伪造运行时词包键。
+
+**A/B 与 B→A→B（完整真实编辑器）**：三单元均用同一套生产 `VamisEditor` 与真实 SFC，经共享三代夹具（仅 mock `@maxid-open/vamis/contracts` 对目标 canonical 的契约查询过滤，不改 editor 源码/布局/宿主配置）完成 B1 → A → B2：Form B-only 包含未显式 ref 的自动收集属性 `trackExpression`、枚举差量 `mode.row`、事件 `mouseenter` 与自动收集样式区域 `itemLabelClassName`，A 均不出现且无 `Missing ref` 诊断；A 仅真实输入修改 `title` 一个字段并 undo/redo 精确，`body/actions/api/initApi(含 mockResponse 对象)/rules/messages/onValidate/data` 以及未知字段、`themeCss`、`wrapperCustomStyle`、`onEvent` 未知键经 `cleanNodeSourceValue` 深度相等；重开 B2 后恢复全部 62P/8S/14E，并在画布外层 `.vamis-node` 触发一次 `mouseenter` toast（`BF01-MENTER|mouseenter`）。FieldSet（B-only `headingClassName` 自动属性、`titlePosition.bottom`、`mouseenter`；A 改 `title`）与 Group（B-only `labelClassName` 自动属性、`gap.normal`、`mouseenter`；A 改 `label`）同路径通过，并在重开 B2 上用真实输入继续编辑验证新属性驱动画布 legend 类。另有宿主显式 `properties`/`events`/`styles`（含 `[]`）经自定义 HostPlugin 在真实 `VamisEditor` 中接管并写回 undo/redo 的测试（`formcore-host-override.test.ts`）。
+
+**验证结果（lane 收口状态，与主代理分工边界）**：
+
+- editor 标准无排除全量：**243 文件 / 792 测试全过**（基线 767 全部保留，新增 18 个测试文件 / 25 个测试；覆盖 InputText、G4、B-F01 与漂移守卫测试全过）。core 全量：**159 文件 / 1487 测试全过**。SDK 受影响宽口径：**29 文件 / 87 测试全过**（另 Form 运行时事件 4/4、Form i18n 2/2 定向单独全过）。
+- `pnpm typecheck` **0 错误**；`pnpm version:check`、`node scripts/gen-renderer-defs.mjs --check` 通过；`pnpm contract:plan` 与 `pnpm contract:plan:check` 通过（漂移守卫 found canonical **32**、内建专用面板类型 **36**、属性/样式/事件统计 **592/29/115**、运行时样式挂载待核 **0**）。editor i18n 中文上限只降不升：`panel-metadata.ts` **725→680**、`event-actions.ts` **224→202**（`editor-i18n-baseline.json` 同步下调，未抬任何文件上限）。
+- 逐行为 TDD 证据：每个新能力均先写 1 个公共 API/真实行为测试并跑出断言级 RED 再最小实现至 GREEN；对前轮最小实现已覆盖的行为验证测试首跑即 GREEN 的轮次，均按规程用 sha256 校验的临时反向变异取得明确断言 RED 后恢复（sha256 全部核验 OK），另有测试侧选择器/夹具时序修正均如实记录。逐轮日志在 `/tmp/vamis-bformcore-verify/rounds/` 与 `/tmp/vamis-bformcore-verify/tdd-log.md`。既有基线仅 6 个测试文件中的 **8 处**断言因契约迁移需求变化更新（form absent → found、11 旧事件列表 → 含 3 宿主的 14、form 事件在 en-US 下用契约英文而 crud/page 保持原中文、`mode` 增真实消费 `row` 选项、属性页多 `其他属性` 自动收集组、Form 外观不再挂外层 `style.*` 而保留通用 `className` 与契约 `theme-base-fields`、内建 form 插件不再拥有手写 `.events`、Form 内容区样式组改契约生成的 `background`+`边距`），改动前 RED 日志存 `rounds/form-old-baseline-red.log`，未排除任何测试。
+- **Chromium 实测**：`/tmp/vamis-bformcore-verify/report.json` **32/32** 通过、`pageErrors: []`（harness 端口 5242 用 `finally` 关闭并确认无监听）：Form 8 区域逐一通过外观面板真实 `ThemeColorControl` 写 `themeCss.<cn>.background:default` 并 `getComputedStyle` 断言（含 8 个不同 `rgb(26,43,1..8)` 值）、undo 去类/规则且背景复原、redo 恢复、原有未知 `keepFormTheme` 保留；`wrapperCustomStyle[root]` 经真实 CSS 编辑器写 `letter-spacing:5px` 并撤销清理（保留未知 selector），7 个 selector 运行时实测 `5px–11px`；hover/active 8 区域真实鼠标全过，focused 实测纠偏契约 states；卸载后两个 `<style>` 标签及类清理。另有 Form 真实键盘 change、异步校验同步 boolean/异步 await、init/async 轮询、同实例 validateApi i18n，FieldSet 真实点击折叠 + `mountOnEnter`/`unmountOnExit` + 0 伪事件，Group 3:1 `columnRatio` 宽度比与 `label` 包装/无 label 不包装。截图在 `/tmp/vamis-bformcore-verify/screenshots/`。
+- **双站视觉核对**：先 Amis `localhost:8888`（Form 正确路径 `/zh-CN/components/form/index`、FieldSet `/zh-CN/components/form/fieldset`、Group `/zh-CN/components/form/group`，均 HTTP 200）后 Vamis `127.0.0.1:5173`（`/components/form`、`/components/form/fieldset`、`/components/form/group`，均 HTTP 200），共查看 `docs/` 下 14 张双站图与 `screenshots/` 下 4 张 harness 图（全部用 ReadMediaFile 逐张查看）。Form 基本/水平模式与 FieldSet 折叠展开/默认收起/底部标题、Group 基本多列与 `columnRatio` 宽度占比的布局、标签、控件与提交钮位置一致；已知的站点壳差异为 Vamis 顶部品牌/侧栏 P0 标签/进度 banner/「编辑 Schema」按钮（Amis 为「编辑代码」），以及未改动的既有代码块懒加载占位条与 FieldSet `titlePosition:bottom` 展开箭头方向细节，本批契约迁移未改动渲染器 DOM 结构或 TODO 百分比。本轮启动的临时 Vamis 5173 服务已停止（5173 确认关闭），开工前已在运行的 Amis 8888 保留未动。
+
+**最终门禁与单元验收**：标准根 `pnpm test` **3818/3818** 通过（formula 185、core 1489、pro 102、editor 792、SDK 1250），`pnpm typecheck` **0**，`pnpm contract:plan:check`（含漂移守卫）与 `git diff --check` 通过；`pnpm build`（含 SDK、playground 与 preview:size 预算）通过。§6 `CCP-028`/`CCP-053`/`CCP-057`、B-FormCore 八项 Checklist 与 `unit:form`/`unit:fieldset`/`unit:group` 均已同步完成，§7.3 收口日期为 2026-12-27。组件 TODO/Amis 对齐百分比未上调，下一阶段为 B-FormB1；`page`/`crud` 事件（CC-06 第 3/4 步）仍待实施。
+
+---
 ## 14. 给编码执行者的任务模板
 
 后续每个任务交给编码执行者时，任务单必须包含：

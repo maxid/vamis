@@ -156,9 +156,10 @@ export function propertyControlForContract(
   prop: ComponentPropertyContract,
   translate: TranslateFn,
   currentValue?: unknown,
+  hasPipeIn = false,
 ): SchemaObject | null {
   if (prop.edit !== 'auto' || !isTopLevelPropertyName(prop.name)) return null
-  if (!isContractValueRepresentable(prop, currentValue)) return null
+  if (!hasPipeIn && !isContractValueRepresentable(prop, currentValue)) return null
   if (prop.valueType === 'boolean') {
     const node: SchemaObject = {
       type: 'switch',
@@ -237,6 +238,7 @@ function customFieldControlForContract(
   customField: unknown,
   translate: TranslateFn,
   currentValue: unknown,
+  hasPipeIn = false,
 ): SchemaObject | null {
   if (!customField || typeof customField !== 'object' || Array.isArray(customField)) return null
   const template = customField as SchemaObject
@@ -268,15 +270,25 @@ function customFieldControlForContract(
     if (type === 'api-config-control' && node.placeholder === undefined) node.placeholder = 'http://'
     return node
   }
-  if (type !== 'input-text' && type !== 'textarea' && type !== 'input-number') return null
+  if (type !== 'input-text' && type !== 'textarea' && type !== 'input-number' && type !== 'json') return null
   const numberValue = typeof currentValue === 'number' && Number.isFinite(currentValue)
-  const valueOk =
+  const isJsonValue =
     currentValue === undefined ||
+    currentValue === null ||
     typeof currentValue === 'string' ||
-    numberValue ||
-    (currentValue === false && prop.accepts?.includes(false) === true)
+    typeof currentValue === 'number' ||
+    typeof currentValue === 'boolean' ||
+    (typeof currentValue === 'object')
+  const valueOk =
+    hasPipeIn ||
+    (type === 'json'
+      ? isJsonValue
+      : currentValue === undefined ||
+        typeof currentValue === 'string' ||
+        numberValue ||
+        (currentValue === false && prop.accepts?.includes(false) === true))
   if (!valueOk) return null
-  if (type === 'input-number' && currentValue !== undefined && !numberValue) return null
+  if (!hasPipeIn && type === 'input-number' && currentValue !== undefined && !numberValue) return null
 
   const {
     name: _name,
@@ -314,6 +326,8 @@ function applyContractRefDisplayPrefs(
   translate: TranslateFn,
 ): SchemaObject {
   const next: SchemaObject = { ...control }
+  if (typeof refNode.pipeIn === 'function') next.pipeIn = refNode.pipeIn
+  if (typeof refNode.pipeOut === 'function') next.pipeOut = refNode.pipeOut
   if (typeof refNode.hiddenOn === 'string') next.hiddenOn = refNode.hiddenOn
   if (typeof refNode.visibleOn === 'string') next.visibleOn = refNode.visibleOn
   if (typeof refNode.placeholder === 'string') next.placeholder = refNode.placeholder
@@ -447,11 +461,12 @@ export function composePropertyContractPanel(
         const name = typeof node.name === 'string' ? node.name : ''
         const prop = name ? propByName.get(name) : undefined
         const currentValue = options.schema ? options.schema[name] : undefined
+        const hasPipeIn = typeof node.pipeIn === 'function'
         const control =
           prop?.edit === 'auto'
-            ? propertyControlForContract(prop, translate, currentValue)
+            ? propertyControlForContract(prop, translate, currentValue, hasPipeIn)
             : prop?.edit === 'custom'
-              ? customFieldControlForContract(prop, node.customField, translate, currentValue)
+              ? customFieldControlForContract(prop, node.customField, translate, currentValue, hasPipeIn)
               : null
         const path = `panel.${CONTRACT_PROPERTY_REF_TYPE}.${name || 'unknown'}`
         if (!name || !prop) {
@@ -469,7 +484,7 @@ export function composePropertyContractPanel(
         seenRefNames.add(name)
         consumed.push(name)
         if (!control) {
-          const reason = isContractValueRepresentable(prop, currentValue)
+          const reason = hasPipeIn || isContractValueRepresentable(prop, currentValue)
             ? String(prop.edit || 'custom')
             : 'current-value'
           out.push(readonlyPropertyControlForContract(prop, translate, reason))

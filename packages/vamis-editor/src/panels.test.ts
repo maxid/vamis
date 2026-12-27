@@ -130,7 +130,7 @@ describe('palette panel coverage', () => {
 
     const formFields = fieldMap(formPanelBody())
     const mode = formFields.get('mode')
-    expect(mode?.options?.map((opt: { label: string }) => opt.label)).toEqual(['上下布局', '水平布局', '行内布局'])
+    expect(mode?.options?.map((opt: { label: string }) => opt.label)).toEqual(['上下布局', '水平布局', '行内布局', '行内行列'])
     expect(formFields.get('labelAlign')?.options?.map((opt: { label: string }) => opt.label)).toEqual(['水平居左', '水平居右'])
   })
 
@@ -157,12 +157,12 @@ describe('Form and CRUD dedicated panels', () => {
     const tabs = body[0].tabs as SchemaObject[]
     expect(tabs.map((tab) => tab.title)).toEqual(['属性', '外观', '事件'])
     const property = tabs[0].body as SchemaObject[]
-    expect(property.map((node) => node.title)).toEqual(['数据源', '基本', '提交设置', '组合校验', '高级', '状态'])
+    expect(property.map((node) => node.title)).toEqual(['数据源', '基本', '提交设置', '组合校验', '高级', '其他属性', '状态'])
     const names = fieldMap(body)
     for (const name of ['title', 'submitText', 'submitOnChange', 'initApi', 'api', 'mode', 'labelAlign', 'labelWidth', 'wrapWithPanel', 'rules', 'onEvent']) {
       expect(names.has(name), name).toBe(true)
     }
-    expect(panelBodyForType('form')).toEqual(body)
+    expect(JSON.stringify(panelBodyForType('form'))).toBe(JSON.stringify(body))
   })
 
   it('builds CRUD panel with top-level regular, API, appearance, event and other tabs', () => {

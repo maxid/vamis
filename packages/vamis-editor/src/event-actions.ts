@@ -55,20 +55,6 @@ export interface EditorActionOption {
 
 export const ACTION_GROUPS: ActionGroup[] = ['页面', '弹窗消息', '服务', '组件', '其他']
 
-const FORM_EVENTS: EditorEventOption[] = [
-  { name: 'inited', label: '表单初始化完成', description: '表单初始化完成时触发' },
-  { name: 'change', label: '数值变化', description: '表单值变化时触发' },
-  { name: 'formItemValidateSucc', label: '表单项校验成功', description: '表单项校验成功后触发' },
-  { name: 'formItemValidateError', label: '表单项校验失败', description: '表单项校验失败后触发' },
-  { name: 'validateSucc', label: '表单校验成功', description: '表单校验成功后触发' },
-  { name: 'validateError', label: '表单校验失败', description: '表单校验失败后触发' },
-  { name: 'submit', label: '表单提交', description: '表单提交时触发' },
-  { name: 'submitSucc', label: '提交成功', description: '表单提交成功后触发' },
-  { name: 'submitFail', label: '提交失败', description: '表单提交失败后触发' },
-  { name: 'initApiFinished', label: '初始化数据接口请求完成', description: '远程初始化数据接口请求完成时触发' },
-  { name: 'asyncApiFinished', label: '远程请求轮询结束', description: 'asyncApi 远程请求轮询结束后触发' },
-]
-
 const CRUD_EVENTS: EditorEventOption[] = [
   { name: 'selectedChange', label: '选择表格项', description: '选择表格项变化时触发' },
   { name: 'orderChange', label: '行排序', description: '行顺序调整后触发' },
@@ -108,14 +94,12 @@ function translateEventOption(item: EditorEventOption, translate: TranslateFn): 
 
 const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
   submit: LEGACY_SUBMIT_EVENTS,
-  form: FORM_EVENTS,
   crud: CRUD_EVENTS,
   crud2: CRUD_EVENTS,
   page: PAGE_EVENTS,
 }
 
 const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
-  ...FORM_EVENTS,
   ...CRUD_EVENTS,
   ...PAGE_EVENTS,
   { name: 'enter', label: '回车', description: '输入框按下回车时触发' },
@@ -142,7 +126,6 @@ function toRendererPluginEvents(options: EditorEventOption[]): RendererPluginEve
 }
 
 export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {
-  form: toRendererPluginEvents(FORM_EVENTS),
   crud: toRendererPluginEvents(CRUD_EVENTS),
   page: toRendererPluginEvents(PAGE_EVENTS),
 }

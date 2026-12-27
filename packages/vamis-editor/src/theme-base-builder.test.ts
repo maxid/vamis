@@ -81,8 +81,9 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
       'disabled',
     ])
     expect(fieldConfigsOf(panelContent).map((c) => c.label)).toEqual(['文字', '背景', '边框', '圆角', '边距'])
-    expect(fieldConfigsOf(formContent).map((c) => c.label)).toEqual(['边距'])
-    expect((formContent.body as SchemaObject[])[0].fieldConfigs[0].hideMargin).toBe(true)
+    expect(fieldConfigsOf(formContent).map((c) => c.label)).toEqual(['背景', '边距'])
+    expect(fieldConfigsOf(formContent).map((c) => c.kind)).toEqual(['background', 'padding-and-margin'])
+    expect((formContent.body as SchemaObject[])[0].classname).toBe('bodyControlClassName')
 
     const pageTitles = pageGroups.map((g) => g.title)
     expect(pageTitles).toEqual(['基本样式', '内容区样式', '标题栏样式', '工具栏样式', '边栏样式', '自定义样式'])

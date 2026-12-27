@@ -203,6 +203,7 @@ const DISABLED_PANEL_TYPES = new Set([
   'dropdown-button',
   'collapse',
   'search-box',
+  'fieldset',
 ])
 
 const STATE_FIELD_NAMES = new Set(['visible', 'visibleOn', 'disabled'])
@@ -389,122 +390,130 @@ function labelOverflowPipeIn(value: unknown): unknown {
 }
 
 function formPanelBodyBase(): SchemaObject[] {
+  const apiRef = (name: string) =>
+    contractPropRef(name, { customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' } })
+  const panelVisibleOn = 'this.wrapWithPanel !== false'
   return panelBody(
     [
-      group('数据源', [
-        apiConfigField('initApi', '初始化接口', { placeholder: 'http://' }),
-        apiConfigField('api', '保存接口', { placeholder: 'http://' }),
-        apiConfigField('initAsyncApi', '初始化异步检测接口', { placeholder: 'http://' }),
-        apiConfigField('asyncApi', '提交异步检测接口', { placeholder: 'http://' }),
-      ]),
-      group('基本', [
-        text('title', '标题'),
-        text('name', '表单名称'),
-        sw('autoFocus', '自动聚焦'),
-        sw('persistData', '本地缓存', { pipeIn: persistDataPipeIn, pipeOut: persistDataPipeOut }),
-        json('persistDataKeys', '保留字段集合', '["field1","field2"]', { hiddenOn: '!persistData' }),
-        swDefaultOn('canAccessSuperData', '自动填充数据域同名变量'),
-      ]),
-      group('提交设置', [
-        text('submitText', '提交按钮名称', { placeholder: '提交' }),
-        sw('submitOnChange', '修改即提交'),
-        sw('submitOnInit', '初始化后提交'),
-        sw('resetAfterSubmit', '提交后重置表单'),
-        sw('preventEnterSubmit', '阻止回车提交'),
-        swDefaultOn('closeDialogOnSubmit', '提交后关闭对话框'),
-        text('redirect', '提交后跳转地址'),
-        text('reload', '提交后刷新目标'),
-      ]),
-      group('组合校验', [
-        json('rules', '校验规则', '[{"rule":"valids.required","message":"必填"}]'),
-      ]),
-      group('高级', [sw('debug', '开启调试')]),
+      {
+        ...group('数据源', [
+          apiRef('initApi'),
+          apiRef('api'),
+          apiRef('initAsyncApi'),
+          apiRef('asyncApi'),
+        ], 'data-source'),
+        __editorTitleKey: 'Form.group.dataSource',
+      },
+      {
+        ...group('基本', [
+          contractPropRef('title'),
+          contractPropRef('name'),
+          contractPropRef('body'),
+          contractPropRef('actions'),
+          contractPropRef('data'),
+          contractPropRef('inheritData'),
+          contractPropRef('canAccessSuperData'),
+          contractPropRef('autoFocus'),
+          contractPropRef('static'),
+          contractPropRef('staticOn'),
+          contractPropRef('lazyLoad'),
+          contractPropRef('persistData', { pipeIn: persistDataPipeIn, pipeOut: persistDataPipeOut }),
+          contractPropRef('persistDataKeys', {
+            customField: { type: 'json', placeholder: '["field1","field2"]' },
+            hiddenOn: '!persistData',
+          }),
+          contractPropRef('clearPersistDataAfterSubmit'),
+        ], 'form-basic'),
+        __editorTitleKey: 'Form.group.basic',
+      },
+      {
+        ...group('提交设置', [
+          contractPropRef('submitText', { placeholder: '提交' }),
+          contractPropRef('submitOnChange'),
+          contractPropRef('submitOnInit'),
+          contractPropRef('reset'),
+          contractPropRef('resetAfterSubmit'),
+          contractPropRef('preventEnterSubmit'),
+          contractPropRef('closeDialogOnSubmit'),
+          contractPropRef('trimValues'),
+          contractPropRef('redirect'),
+          contractPropRef('reload'),
+          contractPropRef('target'),
+          contractPropRef('promptPageLeave'),
+          contractPropRef('promptPageLeaveMessage'),
+          contractPropRef('messages'),
+        ], 'form-submit'),
+        __editorTitleKey: 'Form.group.submit',
+      },
+      {
+        ...group('组合校验', [
+          contractPropRef('rules', {
+            customField: { type: 'json', placeholder: '[{"rule":"valids.required","message":"..."}]' },
+          }),
+          contractPropRef('onValidate'),
+          contractPropRef('validateOnChange'),
+        ], 'form-rules'),
+        __editorTitleKey: 'Form.group.validation',
+      },
+      {
+        ...group('高级', [
+          contractPropRef('debug'),
+          contractPropRef('debugConfig'),
+          contractPropRef('initFetch'),
+          contractPropRef('initFetchOn'),
+          contractPropRef('interval'),
+          contractPropRef('silentPolling'),
+          contractPropRef('stopAutoRefreshWhen'),
+          contractPropRef('checkInterval'),
+          contractPropRef('initCheckInterval'),
+          contractPropRef('finishedField'),
+          contractPropRef('initFinishedField'),
+        ], 'form-advanced'),
+        __editorTitleKey: 'Form.group.advanced',
+      },
     ],
     [
-      appearanceGroup('布局', [
-        sel('mode', '布局', [
-          { label: '上下布局', value: 'normal' },
-          { label: '水平布局', value: 'horizontal' },
-          { label: '行内布局', value: 'inline' },
+      {
+        ...appearanceGroup('布局', [
+          contractPropRef('mode', { clearable: true }),
+          contractPropRef('columnCount'),
+          contractPropRef('wrapWithPanel'),
+          contractPropRef('affixFooter', { visibleOn: panelVisibleOn }),
+          contractPropRef('labelAlign'),
+          contractPropRef('labelWidth', {
+            customField: { type: 'input-text' },
+            hiddenOn: 'this.mode === "normal" || this.labelAlign === "top"',
+          }),
+          contractPropRef('labelOverflow', {
+            pipeIn: labelOverflowPipeIn,
+            control: 'button-group-select',
+            size: 'xs',
+          }),
+          contractPropRef('horizontal'),
+          contractPropRef('wrapperComponent'),
         ]),
-        num('columnCount', '列数', { min: 1, precision: 0 }),
-        swDefaultOn('wrapWithPanel', 'Panel包裹'),
-        sw('affixFooter', '吸附操作栏', { visibleOn: 'this.wrapWithPanel !== false' }),
-      ]),
-      themeBaseGroup({
-        classname: 'formControlClassName',
-        title: '表单样式',
-        needState: false,
-        hiddenOn: 'this.wrapWithPanel !== false',
-      }),
-      themeBaseGroup({
-        classname: 'panelClassName',
-        title: 'Panel样式',
-        needState: false,
-        hidePadding: true,
-        visibleOn: 'this.wrapWithPanel !== false',
-      }),
-      themeBaseGroup({
-        classname: 'headerControlClassName',
-        title: '标题区样式',
-        needState: false,
-        hideRadius: true,
-        hideShadow: true,
-        hideMargin: true,
-        visibleOn: 'this.wrapWithPanel !== false',
-        extra: [themeFontField('文字', 'themeCss.headerTitleControlClassName.font')],
-      }),
-      themeBaseGroup({
-        classname: 'bodyControlClassName',
-        title: '内容区样式',
-        needState: false,
-        hideRadius: true,
-        hideShadow: true,
-        hideBorder: true,
-        hideMargin: true,
-        hideBackground: true,
-        visibleOn: 'this.wrapWithPanel !== false',
-      }),
-      appearanceGroup('表单项样式', [
-        sel('labelAlign', '标题位置', ALIGN_OPTIONS, { placeholder: '水平居左' }),
-        sel('labelWidth', '标题宽度', THEME_SIZE_OPTIONS, {
-          hiddenOn: 'this.mode === "normal" || this.labelAlign === "top"',
-          placeholder: '标题宽度',
-        }),
-        {
-          type: 'button-group-select',
-          name: 'labelOverflow',
-          label: '文本超出处理',
-          size: 'xs',
-          options: [
-            { label: '默认', value: 'default' },
-            { label: '溢出隐藏', value: 'ellipsis' },
-          ],
-          pipeIn: labelOverflowPipeIn,
-        },
-        themeFontField('标题文字', 'themeCss.itemLabelClassName.font'),
-        themePaddingField('themeCss.itemLabelClassName.padding-and-margin', '标题边距', { hidePadding: true }),
-        themePaddingField('themeCss.itemClassName.padding-and-margin', '表单项边距', { hidePadding: true }),
-      ]),
-      themeBaseGroup({
-        classname: 'actionsControlClassName',
-        title: '操作区样式',
-        needState: false,
-        hideRadius: true,
-        hideShadow: true,
-        hideMargin: true,
-        visibleOn: 'this.wrapWithPanel !== false',
-      }),
-      customCssGroup(cssCodeField('wrapperCustomStyle', '自定义样式', { selector: 'root', height: 180 })),
-      appearanceGroup('CSS 类名', [
-        text('className', '外层'),
-        text('panelClassName', 'Panel 类名', { visibleOn: 'this.wrapWithPanel !== false' }),
-        text('headerClassName', '标题区', { visibleOn: 'this.wrapWithPanel !== false' }),
-        text('titleClassName', '标题文字'),
-        text('bodyClassName', '内容区', { visibleOn: 'this.wrapWithPanel !== false' }),
-        text('footerWrapClassName', '底部容器'),
-        text('actionsClassName', '操作区', { visibleOn: 'this.wrapWithPanel !== false' }),
-      ], { collapsed: true }),
+        __editorTitleKey: 'Form.group.layout',
+      },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'panelClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'formControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'headerControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'headerTitleControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'bodyControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'actionsControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'itemClassName' },
+      {
+        ...group('CSS 类名', [
+          text('className', '外层 CSS 类名'),
+          contractPropRef('panelClassName', { visibleOn: panelVisibleOn }),
+          contractPropRef('headerClassName', { visibleOn: panelVisibleOn }),
+          contractPropRef('titleClassName'),
+          contractPropRef('bodyClassName', { visibleOn: panelVisibleOn }),
+          contractPropRef('footerWrapClassName'),
+          contractPropRef('actionsClassName', { visibleOn: panelVisibleOn }),
+        ], 'form-css-classes'),
+        __editorTitleKey: 'Form.group.cssClasses',
+        collapsed: true,
+      },
     ],
   )
 }
@@ -531,7 +540,7 @@ function perPageAvailableOut(value: unknown): unknown {
 }
 
 export function formPanelBody(): SchemaObject[] {
-  return withCommonPropertyGroups('form', formPanelBodyBase())
+  return buildPanelBody('form')!
 }
 
 /** CRUD 专用面板：对齐 Amis 顶层 常规 / 接口 / 外观 / 事件 / 其他 五个页签。 */
@@ -2220,7 +2229,91 @@ function buildPortletPanel(): SchemaObject[] {
   ])
 }
 
+
+
+function buildFieldSetPanel(): SchemaObject[] {
+  const titleRef = (name: string) =>
+    contractPropRef(name, { customField: { type: 'input-text', __editorKeepEmptyString: true } })
+  return panelBody(
+    [
+      {
+        ...group('基本', [
+          titleRef('title'),
+          contractPropRef('label'),
+          contractPropRef('collapsable'),
+          contractPropRef('collapsed', { visibleOn: 'this.collapsable' }),
+          contractPropRef('titlePosition', { clearable: true }),
+        ], 'fieldset-basic'),
+        __editorTitleKey: 'FieldSet.group.basic',
+      },
+      {
+        ...group('折叠与内容', [
+          titleRef('collapseTitle'),
+          contractPropRef('mountOnEnter'),
+          contractPropRef('unmountOnExit'),
+          contractPropRef('showArrow'),
+          contractPropRef('expandIcon'),
+          contractPropRef('body'),
+        ], 'fieldset-collapse'),
+        __editorTitleKey: 'FieldSet.group.collapse',
+      },
+      {
+        ...group('子表单布局', [
+          contractPropRef('subFormMode', { clearable: true }),
+          contractPropRef('mode', { clearable: true }),
+        ], 'fieldset-subform'),
+        __editorTitleKey: 'FieldSet.group.subForm',
+      },
+    ],
+    [
+      {
+        ...group('内容区样式', [contractPropRef('bodyClassName')], 'fieldset-body-style'),
+        __editorTitleKey: 'FieldSet.group.bodyStyle',
+      },
+      ...appearanceBody(),
+    ],
+  )
+}
+
+function buildGroupPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      {
+        ...group('基本', [
+          contractPropRef('label'),
+          contractPropRef('description'),
+          contractPropRef('labelRemark', { customField: { type: 'remark-switch-control', panelCustomControl: true } }),
+          contractPropRef('remark', { customField: { type: 'remark-switch-control', panelCustomControl: true } }),
+        ], 'group-basic'),
+        __editorTitleKey: 'Group.group.basic',
+      },
+      {
+        ...group('布局与列', [
+          contractPropRef('body'),
+          contractPropRef('direction', { clearable: true }),
+          contractPropRef('gap', { clearable: true }),
+          contractPropRef('subFormMode', { clearable: true }),
+          contractPropRef('mode'),
+        ], 'group-layout'),
+        __editorTitleKey: 'Group.group.layout',
+      },
+      {
+        ...group('标签样式', [
+          contractPropRef('labelAlign'),
+          contractPropRef('labelWidth', { customField: { type: 'input-text' } }),
+          contractPropRef('labelOverflow'),
+          contractPropRef('inputClassName'),
+        ], 'group-label-style'),
+        __editorTitleKey: 'Group.group.labelStyle',
+      },
+    ],
+    appearanceBody(),
+  )
+}
+
 const PANEL_BUILDERS: Record<string, PanelBuilder> = {
+  group: buildGroupPanel,
+  fieldset: buildFieldSetPanel,
   form: formPanelBodyBase,
   crud: crudPanelBodyBase,
   tpl: buildTplPanel,
@@ -2345,6 +2438,7 @@ function buildSwitchContainerPanel(): SchemaObject[] {
 }
 
 const PANEL_ALIASES: Record<string, string> = {
+  fieldSet: 'fieldset',
   'static-table': 'table',
   'multi-select': 'select',
 }
