@@ -22,6 +22,15 @@ html.pro-landing-page #app {
   min-height: 100vh;
   overflow-x: clip;
 }
+/* 隐藏窗口滚动条：既无可见滚动条，又与文档站（overflow:hidden 无窗口滚动条）保持完全相同的可用视口宽度，往返切换顶栏不横跳 */
+html.pro-landing-page {
+  scrollbar-width: none;
+}
+html.pro-landing-page::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
 
 /* 演示壳铺满宿主。演示控制是宿主顶部浮层，不占后台高度。
    收起时顶部常驻提示，点此或移到顶部再展开。样式设计走右侧抽屉。 */

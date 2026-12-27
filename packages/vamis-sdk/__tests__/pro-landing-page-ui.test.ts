@@ -239,9 +239,11 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     // 顶栏默认收起但仍保留 DOM、Pro 高亮与链接契约
     const header = host.querySelector('header')!
     expect(header.getAttribute('data-pro-auto-hide')).toBe('closed')
-    expect(header.className).toContain('-translate-y-full')
-    expect(header.className).toContain('transition-transform')
+    expect(header.className).toContain('transition-[top]')
+    expect(header.className).not.toContain('will-change')
+    expect(header.className).not.toContain('translate-y')
     expect(header.className).toContain('fixed')
+    expect(header.style.top).not.toBe('0px')
     expect(header.firstElementChild?.className).toContain('xl:flex-nowrap')
     const proNavLink = header.querySelector('nav a[href="/pro"]') as HTMLAnchorElement
     expect(proNavLink).toBeTruthy()
@@ -253,7 +255,7 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     hotzone.dispatchEvent(new MouseEvent('mouseenter'))
     await nextTick()
     expect(header.getAttribute('data-pro-auto-hide')).toBe('open')
-    expect(header.className).toContain('translate-y-0')
+    expect(header.style.top).toBe('0px')
     expect(host.querySelector('[data-pro-nav-hotzone]')).toBeNull()
 
     // 移出顶栏 -> 收回并重新出现热区

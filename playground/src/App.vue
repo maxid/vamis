@@ -52,7 +52,28 @@ const isProLanding = computed(() => route.name === 'pro')
 /** /pro 宣传页：站点顶栏默认收起，鼠标滑到顶部热区或顶栏本身时展开，移出后延迟收回。 */
 const proNavVisible = ref(false)
 const proHeaderRef = ref<HTMLElement | null>(null)
+/** 收起时整数像素 top（底边停在视口上方 4px），避免 transform 合成层文字模糊与半像素抖动 */
+const proNavHiddenTop = ref(-120)
+let proNavResizeObs: ResizeObserver | undefined
 let proNavHideTimer: ReturnType<typeof setTimeout> | undefined
+
+function syncProNavHiddenTop() {
+  const h = proHeaderRef.value?.offsetHeight
+  if (h) proNavHiddenTop.value = -(Math.ceil(h) + 4)
+}
+
+function bindProNavResizeObserver(active: boolean) {
+  if (typeof ResizeObserver === 'undefined') return
+  proNavResizeObs?.disconnect()
+  proNavResizeObs = undefined
+  if (!active) return
+  void nextTick(() => {
+    syncProNavHiddenTop()
+    if (!isProLanding.value || !proHeaderRef.value) return
+    proNavResizeObs = new ResizeObserver(() => syncProNavHiddenTop())
+    proNavResizeObs.observe(proHeaderRef.value)
+  })
+}
 
 function clearProNavHideTimer() {
   if (proNavHideTimer !== undefined) {
@@ -106,7 +127,9 @@ watch(
   (active) => {
     clearProNavHideTimer()
     proNavVisible.value = false
+    proNavHiddenTop.value = -120
     bindProNavListeners(active)
+    bindProNavResizeObserver(active)
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('pro-landing-page', active)
     }
@@ -117,6 +140,7 @@ watch(
 onBeforeUnmount(() => {
   clearProNavHideTimer()
   bindProNavListeners(false)
+  bindProNavResizeObserver(false)
   if (typeof document !== 'undefined') {
     document.documentElement.classList.remove('pro-landing-page')
   }
@@ -203,10 +227,11 @@ watch(
     <header
       ref="proHeaderRef"
       :data-pro-auto-hide="isProLanding ? (proNavVisible ? 'open' : 'closed') : undefined"
+      :style="isProLanding ? { top: proNavVisible ? '0px' : `${proNavHiddenTop}px` } : undefined"
       :class="isProLanding
         ? [
-            'fixed inset-x-0 top-0 z-50 bg-card transition-transform duration-300 ease-in-out will-change-transform',
-            proNavVisible ? 'translate-y-0 border-b shadow-lg' : '-translate-y-full border-b-0 shadow-none',
+            'fixed inset-x-0 z-50 bg-card transition-[top] duration-300 ease-out',
+            proNavVisible ? 'border-b shadow-lg' : 'border-b-0 shadow-none',
           ]
         : 'shrink-0 border-b bg-card'"
       @mouseenter="showProNav"
