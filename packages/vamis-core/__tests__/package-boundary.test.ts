@@ -100,13 +100,31 @@ describe('package boundaries', () => {
     expectOnly('vamis', '@maxid-open/vamis', ['@maxid-open/vamis-core', '@maxid-open/vamis-ui', '@maxid-open/vamis-formula'])
   })
 
-  it('keeps Pro generation out of the runtime and SDK', () => {
+  it('keeps Pro generation pure and isolates core runtime glue to ./runtime subpath', () => {
     expectOnly('vamis-pro', '@maxid-open/vamis-pro', ['@maxid-open/vamis-core'])
     expect(workspaceImports('vamis-sdk').has('@maxid-open/vamis-pro')).toBe(false)
     for (const file of sourceFiles(join(packagesDir, 'vamis-pro/src'))) {
+      const rel = relative(join(packagesDir, 'vamis-pro/src'), file).split('\\').join('/')
+      if (rel === 'runtime.ts') continue
       const source = readFileSync(file, 'utf8').replace(/import type\s*\{[^}]*\}\s*from\s*['"]@maxid-open\/vamis-core['"]/g, '')
       expect(source, file).not.toContain('@maxid-open/vamis-core')
     }
+    const proPkg = JSON.parse(readFileSync(join(packagesDir, 'vamis-pro/package.json'), 'utf8'))
+    expect(proPkg.exports['./runtime']).toBe('./src/runtime.ts')
+    expect(proPkg.peerDependencies['@maxid-open/vamis-core']).toBeTruthy()
+    const proIndex = readFileSync(join(packagesDir, 'vamis-pro/src/index.ts'), 'utf8')
+    expect(proIndex).not.toContain('./runtime')
+    const runtimeSource = readFileSync(join(packagesDir, 'vamis-pro/src/runtime.ts'), 'utf8')
+    expect(runtimeSource).not.toMatch(/from\s+['"]vue['"]/)
+    expect(runtimeSource).not.toContain('@maxid-open/vamis-sdk')
+    expect(runtimeSource).toContain(`from '@maxid-open/vamis-core/runtime'`)
+
+    // core ./runtime 桶必须保持纯 TS（零 .vue / 零包根 index 传递引用），避免非 Vue 宿主被迫编译 SFC
+    const coreRuntime = readFileSync(join(packagesDir, 'vamis-core/src/runtime.ts'), 'utf8')
+    expect(coreRuntime).not.toMatch(/(?:from|import)\s*['"][^'"]*\.vue['"]/)
+    expect(coreRuntime).not.toContain(`from './index'`)
+    const corePkg = JSON.parse(readFileSync(join(packagesDir, 'vamis-core/package.json'), 'utf8'))
+    expect(corePkg.exports['./runtime']).toBe('./src/runtime.ts')
   })
 
   it('@maxid-open/vamis-ui does not ship shadcn recipes that Amis types replace', () => {

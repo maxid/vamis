@@ -1,0 +1,6 @@
+/* Pro 后台专用 SDK 样式入口（产物 dist/pro.css）：
+   直接编译 vamis-pro/styles.css（内含 vamis-ui 基底 + Pro 登录壳/认证面板皮肤 + Pro 模板类扫描），
+   再补扫 SDK 自身 src，作为 sdk.css 的超集。Pro 皮肤源码留在 vamis-pro，不迁入 vamis-ui。 */
+@import "@maxid-open/vamis-pro/styles.css";
+
+@source "./**/*.{vue,ts}";

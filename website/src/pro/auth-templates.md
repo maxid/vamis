@@ -1,12 +1,13 @@
 # 认证模板与密码保护说明
 
-新工程的登录页写在 `createAdminApp` 的页面配置里：`mode` 为 `password`、`sms`、`sso` 或 `verify`，`layout: 'login'`。`variant` 只选外观，和登录方式分开。滑块只写在当前入口上。下面的预置函数仍从包根导出，供旧调用和内部组装使用，不再作为接入主示例。
+登录页属于布局契约：**表单有哪些字段、提交到哪个接口、交互怎么走，由业务方自己的 Schema 决定**。新工程的登录页写在 `createAdminApp` 的页面配置里：`layout: 'login'`（或直接写 `panel` / `body`，`createAdminApp` 识别到登录页会自动编译布局并标 `bare: true`、`visible: false`）。布局本身只管外观骨架（`variant`：`split` 左右分栏 / `center` 居中卡片 / `background` 全屏背景、`logo`、标题、品牌区与页脚），面板内容通过 `panel`（单个面板 Schema）或 `body`（面板 Schema 数组，二选一，不能与 `mode` 同写）由用户自组。预置 `mode`（`password` / `sms` / `sso` / `verify`）只是不传插槽时的兼容快捷生成入口。滑块只写在当前入口上。`compileLoginPage` 与各预置组装函数均从包根导出，供自行组装面板或直接编译登录布局使用。
 
-`@maxid-open/vamis-pro` 已提供 9 个纯函数预置模板组装器与一份深冻结能力清单 `PRO_CAPABILITY_MANIFEST`（从包根导出）。所有函数只输出纯 JSON，深拷贝不共享可变引用，不内置任何特定后端的接口路径或加密算法。
+`@maxid-open/vamis-pro` 已提供 10 个纯函数预置模板组装器与一份深冻结能力清单 `PRO_CAPABILITY_MANIFEST`（从包根导出）。所有函数只输出纯 JSON，深拷贝不共享可变引用，不内置任何特定后端的接口路径或加密算法，也不内置「演示账号快捷填入」之类的演示业务逻辑（这类需求由宿主像演示站 `playground/src/pro-demo/login-pages.ts` 一样往面板 `body` 里插入普通 `setValue` 按钮即可）。
 
 ## 1. 已落地的预置模板（纯 JSON 生成）
 
 - `createLoginShellTemplate`：三套统一外观登录骨架（`center` 居中卡片 / `split` 左右分栏 / `background` 全屏背景），内部共享 `name: 'authPanelSlot'` 的认证面板插槽，支持传入 `panel`（任意单面板 Schema）或 `panelOptions`（内置面板参数，二选一）。可选 `logo`、`title`、`description`。左右分栏默认把 Logo 和系统名放在左上，可用 `systemName`、`brandPosition`（`top-start` / `center`）、`splitRatio`（左侧 20–80）、`brandStyle`（`plain` / `accent`）、`brandClassName`、`brandFeatures`、`brandFooter` 和 `cardChrome`（`card` / `plain`）配置。分栏时 Logo 只出现在品牌区。
+- `createCredentialForm`：单一认证模式（`mode: 'password'` 或 `mode: 'sms'`）的凭据表单 Schema 生成器，适合作为登录布局 `panel` 插槽的基础表单再叠加业务字段；`submit`（`url` 或 `operation`）必填，短信模式另传 `sendCode`。
 - `createCredentialSmsPanelTemplate`：账号密码 + 短信双模式参数化面板。`urls`、`fieldMapping`（提交 `api.data` 目标键名白名单）、`formFieldNames`、`labels`、`fields`（占位、前缀、隐藏标签、class）、`remember`（记住账号勾选，不进提交体）、`forgot`（忘记密码跳转）、`agreement`（协议勾选开关与 `required`）、`countDownVar`（发码成功响应秒数写回后启动倒计时）全部来自参数。模式切换存外层 `page` Scope 内存数据，不写 URL query 或 `localStorage`。记住账号的持久化由宿主完成。
 - `createMultiStepPanelTemplate` 与 `createStepTransitionAction`：通用多步骤状态面板骨架与跨表单切步动作（可组合出 2FA 二次验证、首次登录改初始密码、补充确认等步骤）。
 - `createPasswordChangeLogoutSequence`：改密后「登出 → 跳登录」串行序列片段，默认登出失败仍继续跳转（适配旧会话已失效场景）。

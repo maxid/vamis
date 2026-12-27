@@ -18,7 +18,7 @@ const schema = createAdminApp({
 })
 ```
 
-`styles.css` 引入 `@maxid-open/vamis-ui/styles.css`。旧签名 `createAdminApp(brandName, pages)` 仍保留，但不输出整屏壳。会话由宿主调用 `@maxid-open/vamis-core` 的 `createAppSession`，不写进 Schema。HTTP 页面写相对路径；SDK 页面写 `operation`，由 `env.operations` 分发。页面 `mode: 'resource'` 编译资源列表。登录布局 `layout: 'login'` 是纯外观骨架，表单字段、接口与交互由用户通过 `panel`（单个 Schema）或 `body`（Schema 数组）插槽自行决定（无需 `mode`，`createAdminApp` 识别 `layout: 'login'` 并生成 `bare` 无后台壳登录页）；可直接写自己的 `form` Schema，或调用 `createCredentialForm` / `createCredentialSmsPanelTemplate` 等预置生成器拿到普通 `form` Schema 后自行增改再传入 `panel`。旧的 `mode: 'password' / 'sms' / 'sso' / 'verify'` 写法保留为兼容入口（内部走预置面板 + 布局插槽），不再限制必须使用预置字段。能力状态以 `PRO_CAPABILITY_MANIFEST` 为准。
+`styles.css` 引入 `@maxid-open/vamis-ui/styles.css` 并包含 Pro 登录壳与认证面板默认皮肤（归本包维护，不迁入公共 `vamis-ui`）与 Pro 模板类扫描；纯 HTML 外链 SDK 跑 Pro 页面时引 SDK 预编译的 `pro.css`（编译自本文件，`sdk.css` 保持核心纯净），打包器工程直接引本 `styles.css`。旧签名 `createAdminApp(brandName, pages)` 仍保留，但不输出整屏壳。会话由宿主调用 `@maxid-open/vamis-core` 的 `createAppSession`，不写进 Schema。HTTP 页面写相对路径；SDK 页面写 `operation`，由 `env.operations` 分发。页面 `mode: 'resource'` 编译资源列表。登录布局 `layout: 'login'` 是纯外观骨架，表单字段、接口与交互由用户通过 `panel`（单个 Schema）或 `body`（Schema 数组）插槽自行决定（无需 `mode`，`createAdminApp` 识别 `layout: 'login'` 并生成 `bare` 无后台壳登录页）；可直接写自己的 `form` Schema，或调用 `createCredentialForm` / `createCredentialSmsPanelTemplate` 等预置生成器拿到普通 `form` Schema 后自行增改再传入 `panel`。旧的 `mode: 'password' / 'sms' / 'sso' / 'verify'` 写法保留为兼容入口（内部走预置面板 + 布局插槽），不再限制必须使用预置字段。能力状态以 `PRO_CAPABILITY_MANIFEST` 为准。
 
 ## 订单示例配方（已移出本包 `src` 与根导出）
 

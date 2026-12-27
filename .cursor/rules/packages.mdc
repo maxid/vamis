@@ -18,7 +18,8 @@ alwaysApply: true
 - `@maxid-open/vamis-formula`、`@maxid-open/vamis-ui`：不依赖任何 workspace 包
 - `@maxid-open/vamis-core`：只依赖 `@maxid-open/vamis-formula`
 - `@maxid-open/vamis`：只依赖 core / ui / formula
-- `@maxid-open/vamis-pro`：私有生成模块，`src` 仅从 core 导入类型。布局、业务模式和模板输出普通 Schema，不注册渲染器；SDK 仅在测试中使用 Pro。
+- `@maxid-open/vamis-pro`：私有生成模块。包根 `src/index.ts` 与 `layouts/`、`patterns/`、`presets/` 等纯生成源码仅从 core 导入类型；布局、业务模式和模板输出普通 Schema，不注册渲染器；SDK 仅在测试中使用 Pro。唯一例外：`./runtime` 子路径（`src/runtime.ts`，不进包根导出）提供 `createAdminRuntime` 会话/History 路由/`env` 组装，从纯 TS 桶 `@maxid-open/vamis-core/runtime` 导入运行时值（避免 core 根入口传递拉入 `.vue` 组件；core 列 peerDependencies），不 import `vue` / `vamis-sdk` / `vamis`。
+- Pro 皮肤归 `vamis-pro/styles.css`（不放进 `vamis-ui`，也不混进基础 `sdk.css`）；SDK 跑 Pro 时用独立预编译 `dist/pro.css`（`packages/vamis-sdk/build-pro-css.mjs` 编译 `src/pro-style.css` → `@import "@maxid-open/vamis-pro/styles.css"`，复用 `sdk.css` 字体与回退块），纯 CSS 构建组合，不产生 SDK→Pro 运行时代码依赖。
 - 运行时代码禁止跨包相对路径 import（`../../vamis-ui/src/...`），走包名。Tailwind `@source`、文档 glob、单测读源码不算
 
 ## 东西放哪

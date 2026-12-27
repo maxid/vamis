@@ -28,7 +28,8 @@ prerelease 版本请带 tag 或明确版本，例如 `@maxid-open/vamis-sdk@alph
 |-------------|------|
 | `dist/sdk.js`（`main`、`exports["."]`） | **经典 `<script>` 引导器（IIFE，非 ESM）**。自动按 `sdk.js` 所在 URL 加载同目录 `sdk.esm.js`；就绪前调用 `vamis.*` 会排队，加载完成后依次执行。 |
 | `dist/sdk.esm.js` | 真正的 ESM 运行时入口（当前未在 `package.json` `exports` 单独映射，由引导器自动加载）。 |
-| `dist/sdk.css`（`exports["./sdk.css"]`） | 完整样式（含主题 token、helper 与 Font Awesome）。 |
+| `dist/sdk.css`（`exports["./sdk.css"]`） | 基础完整样式（含主题 token、helper 与 Font Awesome，不含 Pro 专属皮肤）。 |
+| `dist/pro.css`（`exports["./pro.css"]`） | Pro 后台页完整样式：`build-pro-css.mjs` 直接编译 `vamis-pro/styles.css` 的超集（含 `sdk.css` 基底/字体/回退 + Pro 登录皮肤与 Pro 模板工具类），供纯 `<link>` 跑 Pro Schema 使用。 |
 | `dist/assets/*` | `sdk.esm.js` 的动态 import 异步 chunk 与字体 / 静态资源。 |
 
 > **必须把 `dist/` 作为一个完整静态目录一起部署 / 托管。** `sdk.js` 用相对自身 URL 的 `./sdk.esm.js` 定位运行时，`sdk.esm.js` 再按相对路径加载 `assets/` 下的 chunk。只拷 `sdk.js` 或单文件内联会导致资源 404。

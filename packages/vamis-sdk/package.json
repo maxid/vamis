@@ -10,10 +10,11 @@
   "main": "./dist/sdk.js",
   "exports": {
     ".": "./dist/sdk.js",
-    "./sdk.css": "./dist/sdk.css"
+    "./sdk.css": "./dist/sdk.css",
+    "./pro.css": "./dist/pro.css"
   },
   "scripts": {
-    "build": "node compare/build-cases.mjs && vite build",
+    "build": "node compare/build-cases.mjs && vite build && node build-pro-css.mjs",
     "test": "vitest run",
     "compare": "node compare/run.mjs"
   },

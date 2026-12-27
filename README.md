@@ -104,7 +104,7 @@ app.mount('#app')
 </script>
 ```
 
-构建 SDK：`pnpm sdk:build` → `packages/vamis-sdk/dist/`（`sdk.js` + `sdk.esm.js` + chunks + `sdk.css`）。
+构建 SDK：`pnpm sdk:build` → `packages/vamis-sdk/dist/`（`sdk.js` + `sdk.esm.js` + chunks + 基础样式 `sdk.css` + Pro 后台样式 `pro.css`）。
 
 ### YAML / JSON / IR
 

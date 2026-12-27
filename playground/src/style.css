@@ -1030,3 +1030,125 @@ html.theme-changing .doc-chrome-switch .vamis-switch__slider::before {
     background-color: color-mix(in oklch, var(--foreground) 28%, transparent);
   }
 }
+
+/* Pro 演示站宿主业务皮肤（由 demo-shell-schema.ts 输出，原误置于 vamis-pro/styles.css） */
+.pro-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+.pro-aside-workspace,
+.pro-aside-user {
+  width: 100%;
+}
+.pro-aside-user {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+}
+.pro-aside-user__name {
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightBold);
+}
+.pro-footer {
+  color: var(--text-secondary);
+  font-size: var(--fontSizeSm);
+}
+.pro-demo-first-password {
+  max-width: 28rem;
+  margin: var(--gap-xl) auto;
+  padding: var(--gap-lg);
+}
+.pro-first-password-hint {
+  color: var(--text-secondary);
+  font-size: var(--fontSizeSm);
+  margin-block: var(--gap-base);
+}
+.pro-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-base);
+  margin-bottom: var(--gap-base);
+}
+.pro-stat,
+.pro-block {
+  padding: var(--gap-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+}
+.pro-stat strong {
+  display: block;
+  font-size: var(--fontSizeXl);
+  font-weight: var(--fontWeightBold);
+}
+.pro-stat span,
+.pro-stat small,
+.pro-block p {
+  color: var(--text-secondary);
+  font-size: var(--fontSizeSm);
+}
+.pro-analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--gap-base);
+}
+.pro-bars {
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap-sm);
+  height: 10rem;
+}
+.pro-bar {
+  flex: 1;
+  min-width: 0;
+}
+.pro-bar .vamis-html {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: end;
+  justify-items: center;
+  gap: var(--gap-xs);
+}
+.pro-bar b {
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightBold);
+}
+.pro-bar i {
+  display: block;
+  align-self: end;
+  width: 100%;
+  max-width: 2.5rem;
+  height: var(--bar-height, 0%);
+  min-height: 2px;
+  background: var(--primary);
+  border-radius: var(--radius);
+}
+.pro-rank {
+  padding-block: var(--gap-xs);
+}
+.pro-rank .vamis-html {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--gap-sm);
+}
+.pro-rank b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  font-size: var(--fontSizeSm);
+}
+.pro-rank strong { margin-left: auto; }
+@media (max-width: 768px) {
+  .pro-metrics,
+  .pro-analysis { grid-template-columns: 1fr; }
+}

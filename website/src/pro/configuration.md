@@ -22,8 +22,8 @@ createAdminApp({
 
 - `mode: 'admin'`（默认）输出 `type: 'app'`、`viewport: true`，默认 `layout: 'side'`。`layout` 还可选 `top`、`mix`。
 - `mode: 'embed'` 只接受一个内嵌页，直接返回该页 Schema，不输出应用外壳。
-- 页面没有 `type` 时，登录 `mode` 为 `password` / `sms` / `sso` / `verify`，其余按 `layout` 编译。页面外框包括 `page`、`list`、`form`、`detail`、`dashboard`、`split`、`tree-table`、`wizard`、`settings`、`profile`、`login`、`result`、`exception`。
-- 登录页由编译器标成 `bare: true`、`visible: false`。未写 `isDefaultPage` 时补一页隐藏 404。
+- 页面没有 `type` 时，登录页按 `layout: 'login'`（或带 `panel` / `body` / `mode: 'password' | 'sms' | 'sso' | 'verify'`）编译，其余按 `layout` 编译。页面外框包括 `page`、`list`、`form`、`detail`、`dashboard`、`split`、`tree-table`、`wizard`、`settings`、`profile`、`login`、`result`、`exception`。
+- 登录布局只管外观壳：`panel` / `body` 插槽传入用户自己的表单 Schema 即可决定字段、接口与交互（推荐，`mode` 与插槽不能同写）；未传插槽时的 `mode` 只是预置认证面板兼容入口。登录页由编译器标成 `bare: true`、`visible: false`。未写 `isDefaultPage` 时补一页隐藏 404。
 - `pages` 不能为空。站内路径可含 `:id`。重复或非法路径抛 `INVALID_ROUTE` / `DUPLICATE_ROUTE`。
 - 应用级样式写在 `appearance`：`theme`、`dark`、`density`、`chromeRadius`、`brandColor`。省略 `brandColor` 时沿用当前主题包默认品牌色。布局、品牌落点、面包屑落点、侧栏深色、页脚显隐、侧栏下部区显隐、侧栏宽度、顶栏高度和折叠仍用顶层字段。文档站顶栏与 `/pro/demo` 共用 `vamis-theme` / `vamis-density` / `vamis-theme-pack`：改一边的主题包、浅深色或密度，另一边立刻跟上。布局、壳圆角和自定义品牌色仍只存在演示配置里。`brandPlacement` 默认 `header`。`breadcrumbPlacement` 默认 `main`。`asideDark` 默认 `false`。`showFooter` 默认隐藏页脚。`showAsideFooter` 默认隐藏侧栏下部功能区。
 - 槽位 `header`、`asideHeader`、`asideBefore`、`asideAfter` 原样进入 App Schema。`asideFooter` 和 `footer` 由对应显隐开关决定是否写入。`brandPlacement` 默认 `header`，Logo 与系统名在顶栏。写成 `aside` 时，侧栏和混合布局把 Logo 与系统名放到独立的侧栏品牌区，桌面侧栏铺满壳高度，顶栏、主区和页脚只占右侧。`asideHeader` 是菜单上方的功能区，和工作区切换放在一起，不进品牌区。`showFooter` 只有 `true` 时才输出 `footer`。`showAsideFooter` 只有 `true` 时才输出 `asideFooter`。`breadcrumbPlacement: header` 时面包屑进顶栏，桌面折叠钮改挂顶栏，用传统菜单折叠图标分隔品牌区和面包屑。`asideDark: true` 时只让侧栏走深色，整页深色开关保持独立。默认仍用侧栏边缘圆形折叠按钮。
@@ -92,12 +92,12 @@ const appSchema = createAdminApp({
 
 ### 3.1 登录页与登录/登出闭环（已落地主体）
 
-- **方式**：登录页由 `createAdminApp` 按 `mode` 编译，并标成 `bare: true`、`visible: false`。宿主深链是 `/pro/demo/login`、`/pro/demo/login/sms`、`/pro/demo/login/sso`、`/pro/demo/login/verify`。登录时不渲染后台侧栏与顶栏。演示默认外观是左右分栏 `split`：左侧约占 52%，Logo 和系统名在左上，品牌区用主色样式；右侧登录区无边框，输入框可配占位，并带记住账号和协议确认。记住账号由演示宿主写入 `localStorage`，模板本身不存账号。未登录时可用演示条切换 `center` / `split` / `background`，也会保留 `loginLayout` 查询参数。`center` 与 `background` 在卡片上显示 Logo 和页面标题。
+- **方式**：登录布局由 `createAdminApp` 编译并标成 `bare: true`、`visible: false`，具体表单面板由演示站自己组装（`playground/src/pro-demo/login-pages.ts`）：密码页用 `panel` 插槽传入 `createCredentialForm` 生成的表单并在 `body` 前插入「演示账号：admin | viewer」`setValue` 分段按钮（只显示账号、点击自动在后台填入对应密码），其余页用 `mode` 预置面板；演示业务参数不进 `vamis-pro` 布局包。宿主深链是 `/pro/demo/login`、`/pro/demo/login/sms`、`/pro/demo/login/sso`、`/pro/demo/login/verify`。登录时不渲染后台侧栏与顶栏。演示默认外观是左右分栏 `split`：左侧约占 52%，Logo 和系统名在左上，品牌区用主色样式；右侧登录区无边框，输入框可配占位，并带记住账号和协议确认。记住账号由演示宿主写入 `localStorage`，模板本身不存账号。未登录时可用演示条切换 `center` / `split` / `background`，也会保留 `loginLayout` 查询参数。`center` 与 `background` 在卡片上显示 Logo 和页面标题。
 - **首次登录改密**：账号在演示库里尚未完成首次改密时，登录成功只进入 `/pro/demo/first-password`。该页说明这是演示流程，不会真正修改后端密码；提交后把完成标记写入 `localStorage`（`vamis-pro-demo-first-login`）。同一账号再次登录直接进入后台。Mock 在账号已完成后拒绝改密请求。控制条「重置演示数据」会清掉该标记，下一次登录重新进入改密页。
 - **演示账号**：密码页用 `admin` / `demo-admin-pwd` 或 `viewer` / `demo-viewer-pwd`。短信页 `/login/sms` 用任意手机号和验证码 `246810`。二次验证页 `/login/verify` 先输入账号，再输入动态口令 `888888`；滑块只挡这一页的提交。SSO 页只做站内跳转，不连接外部身份服务。
 - **闭环规则**：未登录访问 `/pro/demo/...` 后台页会自动跳转到 `/pro/demo/login` 并带上 `redirect` 参数；登录成功进入后台并跳回原 `redirect` 目标（默认 `/pro/demo/dashboard`）；演示会话仅存于浏览器 `sessionStorage`（只存 token、角色和昵称，绝不存密码），刷新不丢；点击右上角用户名 →「退出登录」清除会话并返回登录页。
 
-登录后页面上方是宿主浮层，默认收起，不占后台高度。页顶常驻提示「点此或移到顶部打开演示控制」；点提示、把鼠标移到顶部，或从账号菜单点「演示控制」，都会展开左右居中的**演示控制条**：可一键切换 `admin`/`viewer` 角色（调用 `setEnvCacheIdentity` 清理缓存分区与在途请求、同步权限菜单与访问投影，viewer 视角自动离开管理报表页）、切换中文 / English（只改 `locale`，不重新生成 Schema、不重置表单）、设置接口延时毫秒数、注入业务失败/500 HTML/401/403/版本冲突故障，以及一键「重置演示数据」恢复初始订单与零延时并刷新当前列表。顶栏「样式设计」打开右侧抽屉，改主题、布局、页脚和侧栏下部区，自定义品牌色可取消并回到当前主题包默认色，不跟演示控制挤在顶部。主题包、浅深色和密度走 Vamis 默认命名空间的主题 API（`createThemeChrome`），与文档站顶栏同一套存储，进出演示不会把站点主题打回默认。登录页同样靠这条提示展开登录布局和语言；登录页的「样式设计」也打开同一只右侧抽屉。登录页右上角同样可以切换语言。折叠与可访问性也已验证：显式开启 `collapsibleSidebar: true`，桌面侧栏可折叠为图标栏；窄屏（375px）下侧栏为抽屉式，打开自动聚焦首个菜单项、按 Esc 或点遮罩关闭后焦点回到菜单触发按钮，菜单项点击跳转后抽屉自动收起；交互按钮均为原生 `button` 可键盘 Tab 访问，颜色全部走主题 token（深浅色可读），长英文接口地址采用自动断行防横向溢出。
+登录后页面上方是宿主浮层，默认收起，不占后台高度。页顶常驻提示「点此或移到顶部打开演示控制」；点提示、把鼠标移到顶部，或从账号菜单点「演示控制」，都会展开左右居中的**演示控制条**：可一键切换 `admin`/`viewer` 角色（调用 `setEnvCacheIdentity` 清理缓存分区与在途请求、同步权限菜单与访问投影，viewer 视角自动离开管理报表页）、设置接口延时毫秒数、注入业务失败/500 HTML/401/403/版本冲突故障，以及「样式设计」主按钮、一键「重置演示数据」（恢复初始订单与零延时、清首登标记）、「返回产品页」和收起按钮。顶栏「样式设计」打开右侧抽屉，改主题、布局、页脚和侧栏下部区，自定义品牌色可取消并回到当前主题包默认色，不跟演示控制挤在顶部。主题包、浅深色和密度走 Vamis 默认命名空间的主题 API（`createThemeChrome`），与文档站顶栏同一套存储，进出演示不会把站点主题打回默认。语言切换统一做成常驻地球图标按钮：未登录时在页内右上角（`.pro-login-locale-btn`），登录后在后台顶栏「通知」与「样式设计」之间（`.pro-header-locale-btn`），点击只改 `locale`、不重新生成 Schema、不重置表单。登录页同样靠页顶提示展开演示控制切换登录布局；登录页与登录后打开的「样式设计」共用同一只右侧抽屉。折叠与可访问性也已验证：显式开启 `collapsibleSidebar: true`，桌面侧栏可折叠为图标栏；窄屏（375px）下侧栏为抽屉式，打开自动聚焦首个菜单项、按 Esc 或点遮罩关闭后焦点回到菜单触发按钮，菜单项点击跳转后抽屉自动收起；交互按钮均为原生 `button` 可键盘 Tab 访问，颜色全部走主题 token（深浅色可读），长英文接口地址采用自动断行防横向溢出。
 
 ### 4. 文档站双通道 Mock（已落地 `/api/pro-mock/`）
 
