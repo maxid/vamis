@@ -3,7 +3,7 @@ export {
   createAdminApp, type AdminPage, type AdminAppConfig, type AdminRoute,
   type AdminAppearance, type AdminStyleConfig,
 } from './layouts/admin'
-export type { LoginPageConfig } from './layouts/login'
+export { compileLoginPage, type LoginPageConfig, type PresetLoginPanelConfig } from './layouts/login'
 export type { PageLayoutConfig } from './layouts/page'
 export {
   compileResourcePage,
@@ -13,6 +13,7 @@ export {
   type ResourcePattern,
 } from './patterns/resource-management'
 export {
+  createCredentialForm,
   createCredentialSmsPanelTemplate,
   createLoginShellTemplate,
   type CredentialSmsAgreementOptions,
@@ -32,7 +33,6 @@ export {
   type LoginFieldsChrome,
   type CredentialRememberOptions,
   type CredentialForgotOptions,
-  type LoginQuickAccountItem,
 } from './presets/auth-login'
 export {
   createMultiStepPanelTemplate,

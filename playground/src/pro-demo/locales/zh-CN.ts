@@ -114,6 +114,8 @@ export const proDemoLocaleZhCN: Record<string, string> = {
   'ProDemo.login.verify.title': 'Vamis Pro · 二次验证',
   'ProDemo.login.username': '用户名',
   'ProDemo.login.password.desc': '演示账号：admin / demo-admin-pwd 或 viewer / demo-viewer-pwd',
+  'ProDemo.login.quickAccountsLabel': '演示账号：',
+  'ProDemo.login.quickAccountFill': '点击自动填入该演示账号',
   'ProDemo.login.sms.desc': '输入任意手机号，演示验证码为 246810。',
   'ProDemo.login.sso.enterprise': '企业 SSO 登录',
   'ProDemo.login.sso.portal': '统一身份入口',

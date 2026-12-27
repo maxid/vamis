@@ -114,6 +114,8 @@ export const proDemoLocaleEnUS: Record<string, string> = {
   'ProDemo.login.verify.title': 'Vamis Pro Console · Two-factor sign-in',
   'ProDemo.login.username': 'Username',
   'ProDemo.login.password.desc': 'Demo accounts: admin / demo-admin-pwd or viewer / demo-viewer-pwd',
+  'ProDemo.login.quickAccountsLabel': 'Demo account:',
+  'ProDemo.login.quickAccountFill': 'Click to autofill this demo account',
   'ProDemo.login.sms.desc': 'Enter any phone number. The demo code is 246810.',
   'ProDemo.login.sso.enterprise': 'Enterprise SSO',
   'ProDemo.login.sso.portal': 'Identity portal',

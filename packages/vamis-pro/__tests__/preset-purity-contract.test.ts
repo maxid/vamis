@@ -93,6 +93,9 @@ for (const variant of ['center', 'split', 'background'] as const) {
   CASES.push({ label: `shell-${variant}-panelOptions`, exportName: 'createLoginShellTemplate', args: [{ variant, panelOptions: sampleCredentialOptions }] })
 }
 CASES.push(
+  { label: 'credential-form-password-minimal', exportName: 'createCredentialForm', args: [{}, { mode: 'password', submit: { url: '/p' } }] },
+  { label: 'credential-form-password-rich', exportName: 'createCredentialForm', args: [sampleCredentialOptions, { mode: 'password', submit: { operation: 'auth.login' } }] },
+  { label: 'credential-form-sms-default', exportName: 'createCredentialForm', args: [{ agreement: { show: true, required: false } }, { mode: 'sms', submit: { url: '/s' }, sendCode: { url: '/c' }, requirePhone: true, countDownVar: 'cooldown' }] },
   { label: 'credential-sms-default', exportName: 'createCredentialSmsPanelTemplate', args: [{ urls: { password: '/p', sms: '/s', sendCode: '/c' }, countDownVar: 'sec' }] },
   { label: 'credential-sms-rich', exportName: 'createCredentialSmsPanelTemplate', args: [sampleCredentialOptions] },
   { label: 'multistep-rich', exportName: 'createMultiStepPanelTemplate', args: [sampleMultiStepOptions] },
@@ -123,7 +126,7 @@ CASES.push(
 )
 
 describe('§9.6.2 第 5 项：所有预置模板纯函数总契约（跨全部导出汇总核对）', () => {
-  it('覆盖完备性：src/presets 全部 export function 与本契约表、包根导出三者严格一一对应（当前 9 个）', () => {
+  it('覆盖完备性：src/presets 全部 export function 与本契约表、包根导出三者严格一一对应（当前 10 个）', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const presetsDir = resolve(here, '../src/presets')
     expect(presetsDir.endsWith('presets')).toBe(true)
@@ -139,6 +142,7 @@ describe('§9.6.2 第 5 项：所有预置模板纯函数总契约（跨全部�
       }
     }
     const expected = [
+      'createCredentialForm',
       'createCredentialSmsPanelTemplate',
       'createExceptionPageTemplate',
       'createLoginShellTemplate',

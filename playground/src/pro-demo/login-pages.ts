@@ -1,6 +1,60 @@
-import type { LoginPageConfig, LoginShellVariant } from '@maxid-open/vamis-pro'
+import type { SchemaObject } from '@maxid-open/vamis-core'
+import { createCredentialForm, type LoginPageConfig, type LoginShellVariant } from '@maxid-open/vamis-pro'
 
 type DemoLoginPage = { label: string; url: string; schema: LoginPageConfig }
+
+/** 演示站自己的演示口令（业务数据，不下沉到通用布局契约）。 */
+const DEMO_PASSWORD_ACCOUNTS = [
+  { username: 'admin', password: 'demo-admin-pwd' },
+  { username: 'viewer', password: 'demo-viewer-pwd' },
+] as const
+
+/**
+ * 密码登录面板完全由演示站 schema 组装：预置函数只负责生成基础凭据表单，
+ * 演示账号分段填入由演示站自己往表单 body 插入普通 setValue 按钮节点实现。
+ */
+function buildDemoPasswordPanel(): SchemaObject {
+  const form = createCredentialForm(
+    {
+      labels: { username: 'ProDemo.login.username' },
+      fields: {
+        username: { placeholder: 'ProDemo.login.username.placeholder', hideLabel: true },
+        password: { placeholder: 'ProDemo.login.password.placeholder', hideLabel: true },
+      },
+      remember: { show: true, label: 'ProDemo.login.remember' },
+      agreement: { show: true, required: true, label: 'ProDemo.login.agreement' },
+    },
+    { mode: 'password', submit: { url: '/api/pro-mock/auth/login' } },
+  )
+  const quickRow: SchemaObject = {
+    type: 'container',
+    className: 'pro-login-quick-accounts',
+    bodyClassName: 'pro-login-quick-accounts__row',
+    body: [
+      { type: 'tpl', className: 'pro-login-quick-accounts__hint', tpl: 'ProDemo.login.quickAccountsLabel' },
+      {
+        type: 'container',
+        className: 'pro-login-quick-accounts__seg',
+        bodyClassName: 'pro-login-quick-accounts__seg-body',
+        body: DEMO_PASSWORD_ACCOUNTS.map(account => ({
+          type: 'button',
+          actionType: 'setValue',
+          size: 'xs',
+          label: account.username,
+          title: 'ProDemo.login.quickAccountFill',
+          className: {
+            'pro-login-quick-account': true,
+            'is-active': `username === ${JSON.stringify(account.username)}`,
+          },
+          args: { value: { username: account.username, password: account.password } },
+        })),
+      },
+    ],
+  }
+  const fields = form.body
+  if (Array.isArray(fields)) form.body = [quickRow, ...fields]
+  return form
+}
 
 export function parseLoginLayout(value: unknown): LoginShellVariant {
   return value === 'center' || value === 'background' || value === 'split' ? value : 'split'
@@ -24,19 +78,7 @@ export function buildDemoLoginPages(
       label: PAGE_KEYS['/login'],
       url: '/login',
       schema: {
-        mode: 'password',
-        api: '/api/pro-mock/auth/login',
-        labels: { username: 'ProDemo.login.username' },
-        quickAccounts: [
-          { username: 'admin', password: 'demo-admin-pwd' },
-          { username: 'viewer', password: 'demo-viewer-pwd' },
-        ],
-        fields: {
-          username: { placeholder: 'ProDemo.login.username.placeholder', hideLabel: true },
-          password: { placeholder: 'ProDemo.login.password.placeholder', hideLabel: true },
-        },
-        remember: { show: true, label: 'ProDemo.login.remember' },
-        agreement: { show: true, required: true, label: 'ProDemo.login.agreement' },
+        panel: buildDemoPasswordPanel(),
       },
     },
     {

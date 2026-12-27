@@ -3,13 +3,12 @@ import {
   createCredentialForm,
   createLoginShellTemplate,
   type CredentialSmsPanelOptions,
-  type LoginQuickAccountItem,
   type LoginShellOptions,
 } from '../presets/auth-login'
 import { createMultiStepPanelTemplate, createStepTransitionAction } from '../presets/auth-multistep'
 import { createSocialSsoButtonFragment, type SocialSsoButtonItem } from '../presets/profile-status'
 import { optionalDisplay, putDisplay, type ProDisplayText } from '../locale'
-import { IDENT_RE, assertPlainJson, assertSafeUrl, fail, optionalString, requireObject } from '../presets/shared'
+import { IDENT_RE, assertPlainJson, assertSafeUrl, clonePanelSchema, fail, optionalString, requireObject } from '../presets/shared'
 
 type LoginShell = Omit<LoginShellOptions, 'panel' | 'panelOptions'> & {
   type?: never
@@ -32,11 +31,23 @@ type VerifyOptions = LoginSubmit & {
   labels?: { account?: ProDisplayText; otpCode?: ProDisplayText; next?: ProDisplayText; back?: ProDisplayText; submit?: ProDisplayText }
 }
 
-export type LoginPageConfig = LoginShell & (
-  | (CredentialOptions & LoginSubmit & { mode: 'password'; quickAccounts?: readonly LoginQuickAccountItem[] })
-  | (CredentialOptions & LoginSubmit & { mode: 'sms'; sendCode: LoginRequest & { countDownVar?: string } })
-  | { mode: 'sso'; links: readonly SocialSsoButtonItem[]; api?: never; operation?: never; slider?: never }
-  | VerifyOptions
+type PresetSlotGuard = { panel?: never; body?: never }
+
+/** 预置认证表单模式（兼容入口）：内部等价于用 preset 生成默认面板后走布局插槽。 */
+export type PresetLoginPanelConfig =
+  | (LoginShell & CredentialOptions & LoginSubmit & PresetSlotGuard & { mode: 'password' })
+  | (LoginShell & CredentialOptions & LoginSubmit & PresetSlotGuard & { mode: 'sms'; sendCode: LoginRequest & { countDownVar?: string } })
+  | (LoginShell & PresetSlotGuard & { mode: 'sso'; links: readonly SocialSsoButtonItem[]; api?: never; operation?: never; slider?: never })
+  | (LoginShell & PresetSlotGuard & VerifyOptions)
+
+/**
+ * 登录布局配置：纯外观骨架 + 用户自决内容插槽。
+ * - 传 `panel`（单个 Schema）或 `body`（Schema 数组）时由用户完全决定表单字段、接口与交互，无需 `mode`；
+ * - 未传插槽但传 `mode` 时沿用预置认证表单生成器（向后兼容）。
+ */
+export type LoginPageConfig = PresetLoginPanelConfig | (
+  | (LoginShell & { panel: SchemaObject; body?: never; mode?: never })
+  | (LoginShell & { body: readonly SchemaObject[]; panel?: never; mode?: never })
 )
 
 function endpoint(input: LoginRequest, path = 'login') {
@@ -129,10 +140,7 @@ function verifyPanel(config: VerifyOptions): SchemaObject {
   })
 }
 
-function loginPanel(config: LoginPageConfig): SchemaObject {
-  if (config.mode !== 'password' && (config as { quickAccounts?: unknown }).quickAccounts !== undefined) {
-    fail('quickAccounts')
-  }
+function loginPanel(config: PresetLoginPanelConfig): SchemaObject {
   switch (config.mode) {
     case 'password':
       return withSlider(createCredentialForm(config, { mode: 'password', submit: endpoint(config) }), config.slider)
@@ -160,14 +168,28 @@ function loginPanel(config: LoginPageConfig): SchemaObject {
   }
 }
 
-/** 只编译当前路由的登录方式，切换外观不改变认证逻辑。 */
+/**
+ * 编译登录布局：只摆放外观骨架与外壳导航；表单字段、接口与交互由 panel/body 插槽（用户 schema）决定，
+ * 未传插槽时兼容旧 mode 预置生成器。用户传入的面板节点会被校验并深拷贝，不被就地改写。
+ */
 export function compileLoginPage(config: LoginPageConfig): SchemaObject {
   const raw = requireObject(config, 'login')
   assertPlainJson(raw, 'login')
   if (raw.type !== undefined) fail('type')
   if (raw.layout !== undefined && raw.layout !== 'login') fail('layout')
+  const hasPanel = raw.panel !== undefined
+  const hasBody = raw.body !== undefined
+  if (hasPanel && hasBody) fail('panel')
+  if ((hasPanel || hasBody) && raw.mode !== undefined) fail('mode')
   if (raw.mode === 'sso' && (raw.api !== undefined || raw.operation !== undefined || raw.url !== undefined)) fail('links')
-  const body = [loginPanel(config)]
+  const body: SchemaObject[] = hasPanel
+    ? [clonePanelSchema(raw.panel, 'panel')]
+    : hasBody
+      ? (() => {
+          if (!Array.isArray(raw.body)) fail('body')
+          return raw.body.map((item, index) => clonePanelSchema(item, `body.${index}`))
+        })()
+      : [loginPanel(config as PresetLoginPanelConfig)]
   if (config.navigation !== undefined) {
     const buttons = createSocialSsoButtonFragment(config.navigation, { level: 'link' })
     if (buttons.length) body.push({
@@ -177,5 +199,9 @@ export function compileLoginPage(config: LoginPageConfig): SchemaObject {
       body: buttons,
     })
   }
-  return createLoginShellTemplate({ ...config, panel: { type: 'container', className: 'vamis-auth-panel', body } })
+  const { panel: _panel, body: _body, ...shellRest } = raw
+  return createLoginShellTemplate({
+    ...(shellRest as Omit<LoginShellOptions, 'panel' | 'panelOptions'>),
+    panel: { type: 'container', className: 'vamis-auth-panel', body },
+  })
 }

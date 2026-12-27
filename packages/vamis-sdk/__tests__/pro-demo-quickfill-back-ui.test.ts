@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, type App } from 'vue'
 import { createPinia } from 'pinia'
 import AppShell from '../../../playground/src/App.vue'
+import { VamisRoot } from '@maxid-open/vamis-core'
+import { compileLoginPage } from '@maxid-open/vamis-pro'
 import { router as singletonRouter } from '../../../playground/src/router'
 import { installMockFetch } from '../../../playground/src/mock/install'
 import { resetProMock } from '../../../playground/src/mock/pro/handler'
@@ -80,9 +82,9 @@ describe('ProDemo 登录快捷填入与返回产品页', () => {
     const { host, router } = await mountShellAt('/pro/demo/login')
     await vi.waitFor(() => expect(host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
 
-    const cards = [...host.querySelectorAll<HTMLButtonElement>('.vamis-auth-quick-account button')]
+    const cards = [...host.querySelectorAll<HTMLButtonElement>('.pro-login-quick-account button')]
     expect(cards.map(b => b.textContent?.trim())).toEqual(['admin', 'viewer'])
-    const segWrappers = [...host.querySelectorAll('.vamis-auth-quick-account')].filter(el => el.classList.contains('vamis-node'))
+    const segWrappers = [...host.querySelectorAll('.pro-login-quick-account')].filter(el => el.classList.contains('vamis-node'))
     expect(segWrappers).toHaveLength(2)
     expect(segWrappers.some(el => el.classList.contains('is-active'))).toBe(false)
 
@@ -136,5 +138,40 @@ describe('ProDemo 登录快捷填入与返回产品页', () => {
     expect(backAfter?.textContent).toContain('返回产品页')
     backAfter!.click()
     await vi.waitFor(() => expect(dashDemo.router.currentRoute.value.path).toBe('/pro'), { timeout: 10000 })
+  })
+
+  it('用户直接给 layout: login 传 panel 自定义表单 schema 时，按用户字段与接口原样渲染（不受预置字段约束）', { timeout: 20000 }, async () => {
+    const schema = compileLoginPage({
+      layout: 'login',
+      variant: 'center',
+      panel: {
+        type: 'form',
+        api: '/api/tenant-login',
+        body: [
+          { type: 'input-text', name: 'tenantCode', label: '租户编码', required: true },
+          { type: 'input-password', name: 'passcode', label: '口令', required: true },
+          { type: 'submit', label: '进入系统' },
+        ],
+      },
+    })
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({
+      render() {
+        return h(VamisRoot, { schema })
+      },
+    })
+    app.use(createPinia())
+    app.mount(host)
+    apps.push({ app, host, router: singletonRouter })
+    await flushUi(5)
+
+    expect(host.querySelector('input[name="tenantCode"]')).toBeTruthy()
+    expect(host.querySelector('input[name="passcode"]')).toBeTruthy()
+    expect(host.querySelector('input[name="username"]')).toBeNull()
+    expect(host.querySelector('input[name="password"]')).toBeNull()
+    expect(host.textContent).toContain('租户编码')
+    expect(host.textContent).toContain('进入系统')
+    expect(host.querySelector('.vamis-login-shell--center')).toBeTruthy()
   })
 })

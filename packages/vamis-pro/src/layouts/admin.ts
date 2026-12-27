@@ -119,7 +119,7 @@ function compileInline(schema: AdminPageSchema, path: string): SchemaObject {
     return { schema }
   }
   try {
-    if (['password', 'sms', 'verify', 'sso'].includes(String(raw.mode))) {
+    if (raw.layout === 'login' || ['password', 'sms', 'verify', 'sso'].includes(String(raw.mode))) {
       return { schema: compileLoginPage(schema as LoginPageConfig), bare: true, visible: false }
     }
     return { schema: compilePageLayout(schema as PageLayoutConfig) }

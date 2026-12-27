@@ -216,10 +216,10 @@ describe('§9.7 分路登录', () => {
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"/>',
     )
     const pages = buildDemoLoginPages(logo, 'Vamis Pro')
-    expect(pages.map(page => [page.url, page.schema.mode])).toEqual([
-      ['/login', 'password'], ['/login/sms', 'sms'], ['/login/sso', 'sso'], ['/login/verify', 'verify'],
-    ])
-    const sso = pages.find(page => page.schema.mode === 'sso')!.schema
+    expect(pages.map(page => page.url)).toEqual(['/login', '/login/sms', '/login/sso', '/login/verify'])
+    expect('panel' in pages[0]!.schema && pages[0]!.schema.panel).toBeTruthy()
+    expect(pages.slice(1).map(page => ('mode' in page.schema ? page.schema.mode : undefined))).toEqual(['sms', 'sso', 'verify'])
+    const sso = pages.find(page => 'mode' in page.schema && page.schema.mode === 'sso')!.schema
     expect(sso.mode === 'sso' && sso.links.map(link => link.url)).toEqual([
       '/pro/demo/login/sso?sso=enterprise',
       '/pro/demo/login/sso?sso=passport',
@@ -239,8 +239,9 @@ describe('§9.7 分路登录', () => {
       expect(String(compiled.className || '')).toContain('vamis-login-shell--brand-top')
       expect((compiled.style as Record<string, string>)['--login-split-left']).toBe('52%')
       expect(nodes(compiled, 'tpl').some((item) => item.tpl === `${label}.title`)).toBe(true)
-      expect(nodes(compiled, 'form')).toHaveLength({ password: 1, sms: 1, sso: 0, verify: 2 }[schema.mode])
-      expect(nodes(compiled, 'slider-verify')).toHaveLength(schema.mode === 'verify' ? 1 : 0)
+      const kind: string = 'mode' in schema && typeof schema.mode === 'string' ? schema.mode : 'password'
+      expect(nodes(compiled, 'form')).toHaveLength(({ password: 1, sms: 1, sso: 0, verify: 2 } as Record<string, number>)[kind])
+      expect(nodes(compiled, 'slider-verify')).toHaveLength(kind === 'verify' ? 1 : 0)
       expect(nodes(compiled, 'button').filter(button => button.actionType === 'url' && button.level === 'link').map(button => button.url))
         .toEqual(schema.navigation?.map(item => item.url))
       expect(JSON.parse(JSON.stringify(compiled))).toStrictEqual(compiled)
@@ -254,45 +255,54 @@ describe('§9.7 分路登录', () => {
     }
   })
 
-  it('密码登录 quickAccounts 生成 setValue 快捷卡并遵循字段映射；非密码模式与非法项拒绝', () => {
-    const page = compileLoginPage({
-      mode: 'password',
-      api: '/api/login',
-      formFieldNames: { username: 'account', password: 'pwd' },
-      quickAccounts: [
-        { username: 'admin', password: 'demo-admin-pwd' },
-        { username: 'viewer', password: 'demo-viewer-pwd', label: '访客演示', hint: '填入访客' },
+  it('登录布局开放 panel/body 自定义插槽：字段与接口完全由用户 schema 决定、不改写原对象，admin 按 layout 识别 bare 壳', () => {
+    const customForm = {
+      type: 'form',
+      api: { method: 'post', url: '/api/custom-tenant-login', data: { tenant: '${tenantCode}' } },
+      body: [
+        { type: 'input-text', name: 'tenantCode', label: '租户编码', required: true },
+        { type: 'input-text', name: 'email', label: '企业邮箱' },
+        { type: 'submit', label: '进入工作台' },
       ],
+    }
+    const snapshot = JSON.parse(JSON.stringify(customForm))
+    const page = compileLoginPage({ layout: 'login', variant: 'center', panel: customForm })
+    expect(customForm).toEqual(snapshot)
+    expect(page.className).toContain('vamis-login-shell--center')
+    expect(nodes(page, 'input-text').map(field => field.name)).toEqual(['tenantCode', 'email'])
+    expect(nodes(page, 'input-password')).toHaveLength(0)
+    expect(nodes(page, 'form')[0]!.api).toEqual(customForm.api)
+
+    const multi = compileLoginPage({
+      layout: 'login',
+      body: [customForm, { type: 'tpl', tpl: '自定义底部说明' }],
     })
-    const form = nodes(page, 'form')[0]!
-    const first = (form.body as SchemaObject[])[0]!
-    expect(first.className).toBe('vamis-auth-quick-accounts')
-    expect(nodes(first, 'tpl').map(item => item.tpl)).toContain('Pro.login.quickAccountsHint')
-    const buttons = nodes(first, 'button')
-    expect(buttons).toHaveLength(2)
-    expect(buttons[0]).toMatchObject({
-      type: 'button',
-      actionType: 'setValue',
-      label: 'admin',
-      title: 'Pro.login.quickAccountFill',
-      args: { value: { account: 'admin', pwd: 'demo-admin-pwd' } },
+    expect(nodes(multi, 'input-text').map(field => field.name)).toEqual(['tenantCode', 'email'])
+    expect(nodes(multi, 'tpl').some(item => item.tpl === '自定义底部说明')).toBe(true)
+
+    const app = createAdminApp({
+      brandName: 'Vamis Pro',
+      pages: [{ label: '自定义登录', url: '/login', schema: { layout: 'login', variant: 'split', panel: customForm } }],
     })
-    expect(buttons[1]).toMatchObject({
-      label: '访客演示',
-      title: '填入访客',
-      args: { value: { account: 'viewer', pwd: 'demo-viewer-pwd' } },
-    })
-    expect(JSON.parse(JSON.stringify(page))).toStrictEqual(page)
+    expect(app.pages.find(item => item.url === '/login')).toMatchObject({ bare: true, visible: false })
+    const adminPageSchema = app.pages.find(item => item.url === '/login')!.schema as SchemaObject
+    expect(String(adminPageSchema.className || '')).toContain('vamis-login-shell--split')
+    expect(nodes(adminPageSchema, 'input-text').map(field => field.name)).toEqual(['tenantCode', 'email'])
 
     for (const bad of [
-      { mode: 'password', api: '/api/login', quickAccounts: [] },
-      { mode: 'password', api: '/api/login', quickAccounts: [{ username: '', password: 'x' }] },
-      { mode: 'password', api: '/api/login', quickAccounts: [{ username: 'a', password: '' }] },
-      { mode: 'sms', api: '/api/sms', sendCode: { api: '/api/send' }, quickAccounts: [{ username: 'a', password: 'b' }] },
-      { mode: 'sso', links: [{ label: '企业 SSO', url: 'https://example.org/sso' }], quickAccounts: [{ username: 'a', password: 'b' }] },
+      { layout: 'login' },
+      { layout: 'login', panel: customForm, body: [customForm] },
+      { layout: 'login', panel: customForm, mode: 'password', api: '/api/login' },
+      { layout: 'login', panel: {} },
+      { layout: 'login', body: [{}] },
+      { layout: 'login', body: {} },
     ]) expect(() => compileLoginPage(bad as never)).toThrow(/INVALID_FIELDS/)
 
     const demoPassword = buildDemoLoginPages('https://example.org/logo.svg', 'Vamis Pro').find(p => p.url === '/login')!.schema
-    expect(demoPassword.mode === 'password' && demoPassword.quickAccounts?.map(q => q.username)).toEqual(['admin', 'viewer'])
+    expect(demoPassword).toHaveProperty('panel')
+    expect(demoPassword).not.toHaveProperty('mode')
+    const compiledDemo = compileLoginPage(demoPassword)
+    const demoButtons = nodes(compiledDemo, 'button').filter(button => button.actionType === 'setValue')
+    expect(demoButtons.map(button => button.label)).toEqual(['admin', 'viewer'])
   })
 })
