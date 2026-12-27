@@ -208,7 +208,8 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     expect(host.querySelector('[data-pro-demo-chrome-hint]')?.textContent).toContain('点此或移到顶部打开演示控制')
     // bare 无壳：App 内部不渲染侧栏导航按钮与顶栏品牌栏
     expect(host.querySelector('[data-vamis-app] .vamis-app__nav')).toBeNull()
-    expect(host.querySelector('.vamis-login-shell__heading img')).toBeTruthy()
+    expect(host.querySelector('.vamis-login-shell__brand img')).toBeTruthy()
+    expect(host.querySelector('.vamis-login-shell--brand-top')).toBeTruthy()
     expect(host.querySelector('.vamis-login-shell__panel-slot input[name="username"]')).toBeTruthy()
     expect(host.querySelector('.vamis-login-shell__panel-slot input[name="password"]')).toBeTruthy()
     expect(host.querySelector('input[name="phone"]')).toBeNull()
@@ -408,7 +409,17 @@ async function typeInput(input: HTMLInputElement, value: string) {
   await nextTick()
 }
 
+function acceptAgreement(host: HTMLElement) {
+  const item = [...host.querySelectorAll('.vamis-form-item')].find((el) => {
+    const text = el.textContent || ''
+    return text.includes('演示协议') || text.includes('demo terms')
+  })
+  const box = item?.querySelector<HTMLInputElement>('input[type="checkbox"]')
+  if (box && !box.checked) box.click()
+}
+
 function clickPasswordSubmit(host: HTMLElement) {
+  acceptAgreement(host)
   const form = host.querySelector('form.vamis-auth-panel__form--password') || host.querySelector('.vamis-auth-panel__form--password')
   const btn = form ? [...form.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.getAttribute('type') === 'submit' || b.textContent?.includes('登录')) : undefined
   const fallback = btn || host.querySelector<HTMLButtonElement>('button[type="submit"]')
@@ -417,6 +428,7 @@ function clickPasswordSubmit(host: HTMLElement) {
 }
 
 function clickSmsSubmit(host: HTMLElement) {
+  acceptAgreement(host)
   const form = host.querySelector('.vamis-auth-panel__form--sms')
   const btn = form ? [...form.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === '登录' || b.getAttribute('type') === 'submit') : undefined
   expect(btn, 'sms submit button must exist').toBeTruthy()

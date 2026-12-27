@@ -24,6 +24,14 @@ export {
   type CredentialSmsUrls,
   type LoginShellOptions,
   type LoginShellVariant,
+  type LoginBrandFeature,
+  type LoginBrandPosition,
+  type LoginBrandStyle,
+  type LoginCardChrome,
+  type LoginFieldChrome,
+  type LoginFieldsChrome,
+  type CredentialRememberOptions,
+  type CredentialForgotOptions,
 } from './presets/auth-login'
 export {
   createMultiStepPanelTemplate,

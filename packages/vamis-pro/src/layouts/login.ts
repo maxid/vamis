@@ -16,7 +16,7 @@ type LoginShell = Omit<LoginShellOptions, 'panel' | 'panelOptions'> & {
   /** 指向其他登录路由，使用宿主可识别的地址。 */
   navigation?: readonly SocialSsoButtonItem[]
 }
-type CredentialOptions = Pick<CredentialSmsPanelOptions, 'fieldMapping' | 'formFieldNames' | 'labels' | 'agreement'>
+type CredentialOptions = Pick<CredentialSmsPanelOptions, 'fieldMapping' | 'formFieldNames' | 'labels' | 'agreement' | 'fields' | 'remember' | 'forgot'>
 type LoginRequest = { api: string; operation?: never } | { operation: string; api?: never }
 type LoginSlider = {
   challengeApi: string | LoginRequest

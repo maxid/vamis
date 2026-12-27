@@ -70,7 +70,7 @@ export type ReplaceTextIgnoreKeys =
   | string[]
   | ((key: string, value: unknown, object: PlainObject) => boolean)
 
-/** 只翻译展示字段；`data` 等业务容器不递归，未命中词包的字符串保持原样。 */
+/** 只翻译展示字段；`data` 等业务容器不递归。只有带 `.` 的词包 key 才查翻译，业务字面量保持原样。 */
 export const SCHEMA_TEXT_KEYS = [
   'label',
   'title',
@@ -106,9 +106,16 @@ export const SCHEMA_TEXT_SKIP_KEYS = [
   'arguments',
   'extraData',
   'responseData',
+  'resetValue',
+  'scaffold',
 ] as const
 
 const SCHEMA_TEXT_SKIP_SET = new Set<string>(SCHEMA_TEXT_SKIP_KEYS)
+
+/** 词包 key 带命名空间点号；无点号的业务字面量即使撞上短词包 key 也不翻译。 */
+export function isLocaleLookupKey(text: string): boolean {
+  return text.includes('.')
+}
 
 export function translateSchemaText<T>(schema: T, translate?: TranslateFn): T {
   if (!translate || schema == null || typeof schema !== 'object') return schema
@@ -132,7 +139,7 @@ export function translateSchemaText<T>(schema: T, translate?: TranslateFn): T {
         continue
       }
       if (typeof child === 'string' && SCHEMA_TEXT_KEY_SET.has(key)) {
-        output[key] = tr(child)
+        output[key] = isLocaleLookupKey(child) ? tr(child) : child
       } else {
         output[key] = map(child, seen)
       }

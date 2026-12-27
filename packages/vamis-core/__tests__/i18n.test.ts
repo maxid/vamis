@@ -147,6 +147,25 @@ describe('schema locale and text replacement', () => {
     expect(source.columns[0].label).toBe('Order.fields.amount')
   })
 
+  it('does not translate business display literals that collide with short locale keys', () => {
+    const source = {
+      type: 'combo',
+      label: 'delete',
+      resetValue: [{ text: 'reset' }],
+      scaffold: { text: 'reset' },
+      deleteBtn: { type: 'button', label: 'delete' },
+      addBtn: { type: 'button', label: 'Combo.add' },
+    }
+    expect(translateSchemaText(source, makeTranslator('zh-CN'))).toEqual({
+      type: 'combo',
+      label: 'delete',
+      resetValue: [{ text: 'reset' }],
+      scaffold: { text: 'reset' },
+      deleteBtn: { type: 'button', label: 'delete' },
+      addBtn: { type: 'button', label: '新增' },
+    })
+  })
+
   it('replaces text recursively while protecting functional schema keys', () => {
     const source = {
       type: 'VAMIS_HOST',

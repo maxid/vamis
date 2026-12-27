@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, defineComponent, h, nextTick, type App } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot, type SchemaObject } from '@maxid-open/vamis-core'
+import { VamisRoot, registerLocalePack, type SchemaObject } from '@maxid-open/vamis-core'
 import '@maxid-open/vamis'
 import { embed } from '../src/embed'
 import { createAdminApp } from '../../vamis-pro/src/layouts/admin'
 import { compileLoginPage } from '../../vamis-pro/src/layouts/login'
 import { compilePageLayout, type PageLayoutConfig } from '../../vamis-pro/src/layouts/page'
+import { proLocalePack } from '../../vamis-pro/src/locale'
+
+registerLocalePack(proLocalePack)
 
 const mounted: Array<() => void> = []
 

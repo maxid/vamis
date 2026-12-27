@@ -9,6 +9,7 @@ import type { SchemaObject } from '@maxid-open/vamis-core'
 import { buildOrderCenterPages } from '../examples/pro/order-center'
 import { createAdminApp, putDisplay, type AdminRoute, type AdminStyleConfig, type LoginShellVariant, type PageLayoutConfig } from '@maxid-open/vamis-pro'
 import { buildDemoLoginPages, parseLoginLayout } from './login-pages'
+import { buildKeylineLogoUri, proDemoBrandColor } from './brand-logo'
 
 export interface ProDemoShellOptions {
   style?: AdminStyleConfig
@@ -18,11 +19,18 @@ export interface ProDemoShellOptions {
   loginLayout?: LoginShellVariant
 }
 
-/** 内联 SVG 品牌 LOGO（data URI 含 '/' 通过 App logoSrc 检查，零外部网络请求）。 */
+/** 固定企业蓝 01 常量（供外部固定色引用；buildProDemoShellSchema 运行时统一走 brand-logo.ts 的白边跟随色 adaptiveLogoUri）。 */
 export const PRO_DEMO_LOGO_URI =
   'data:image/svg+xml;charset=utf-8,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="10" fill="#2563eb"/><path d="M12 14l10 20 4-8 4 8 10-20h-6l-4.5 10L25 14h-4l-4.5 10L12 14z" fill="#ffffff"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#2563eb"/><path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#ffffff"/><path d="M39 23L45 12H57L49 30Z" fill="#ffffff"/></svg>',
+  )
+
+/** 固定白底蓝 V 01 常量（保留导出兼容；运行时 accent 主色面已由白边万能徽章兼顾，不再写死蓝色字标）。 */
+export const PRO_DEMO_LOGIN_LOGO_URI =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ffffff"/><path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#2563eb"/><path d="M39 23L45 12H57L49 30Z" fill="#2563eb"/></svg>',
   )
 
 const ICON_SVG = {
@@ -43,6 +51,8 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
   const role: 'admin' | 'viewer' = options.role === 'viewer' ? 'viewer' : 'admin'
   const brandName = options.brandName ?? 'Vamis Pro 企业控制台'
   const brandCopy = options.brandName ? options.brandName : 'ProDemo.brand'
+  // 跟随主题包 / 自定义品牌色；白边外沿在深色、同色及 accent 主色面上自动分离，浅底上隐形。
+  const adaptiveLogoUri = buildKeylineLogoUri(proDemoBrandColor(options.style))
 
   const orderPages = buildOrderCenterPages('zh-CN', role, '/api/pro-mock/orders', 2, {
     enableApprove: true,
@@ -343,7 +353,11 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
         ],
       }, 'title', 'ProDemo.firstPassword.title'),
     },
-    ...buildDemoLoginPages(PRO_DEMO_LOGO_URI, brandName, parseLoginLayout(options.loginLayout)),
+    ...buildDemoLoginPages(
+      adaptiveLogoUri,
+      brandName,
+      parseLoginLayout(options.loginLayout),
+    ),
   ]
 
   const identity = options.userName || (role === 'admin' ? 'ProDemo.identity.admin' : 'ProDemo.identity.guest')
@@ -429,7 +443,7 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
 
   return createAdminApp({
     ...options.style,
-    logo: PRO_DEMO_LOGO_URI,
+    logo: adaptiveLogoUri,
     brandName: brandCopy,
     brandPlacement: options.style?.brandPlacement === 'aside' ? 'aside' : 'header',
     header,

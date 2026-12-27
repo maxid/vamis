@@ -92,7 +92,7 @@ const appSchema = createAdminApp({
 
 ### 3.1 登录页与登录/登出闭环（已落地主体）
 
-- **方式**：登录页由 `createAdminApp` 按 `mode` 编译，并标成 `bare: true`、`visible: false`。宿主深链是 `/pro/demo/login`、`/pro/demo/login/sms`、`/pro/demo/login/sso`、`/pro/demo/login/verify`。登录时不渲染后台侧栏与顶栏。演示默认外观是左右分栏 `split`，左侧显示品牌名与说明；未登录时可用演示条切换 `center` / `split` / `background`，也会保留 `loginLayout` 查询参数。`center` 与 `background` 在卡片上显示 Logo 和页面标题。
+- **方式**：登录页由 `createAdminApp` 按 `mode` 编译，并标成 `bare: true`、`visible: false`。宿主深链是 `/pro/demo/login`、`/pro/demo/login/sms`、`/pro/demo/login/sso`、`/pro/demo/login/verify`。登录时不渲染后台侧栏与顶栏。演示默认外观是左右分栏 `split`：左侧约占 52%，Logo 和系统名在左上，品牌区用主色样式；右侧登录区无边框，输入框可配占位，并带记住账号和协议确认。记住账号由演示宿主写入 `localStorage`，模板本身不存账号。未登录时可用演示条切换 `center` / `split` / `background`，也会保留 `loginLayout` 查询参数。`center` 与 `background` 在卡片上显示 Logo 和页面标题。
 - **首次登录改密**：账号在演示库里尚未完成首次改密时，登录成功只进入 `/pro/demo/first-password`。该页说明这是演示流程，不会真正修改后端密码；提交后把完成标记写入 `localStorage`（`vamis-pro-demo-first-login`）。同一账号再次登录直接进入后台。Mock 在账号已完成后拒绝改密请求。控制条「重置演示数据」会清掉该标记，下一次登录重新进入改密页。
 - **演示账号**：密码页用 `admin` / `demo-admin-pwd` 或 `viewer` / `demo-viewer-pwd`。短信页 `/login/sms` 用任意手机号和验证码 `246810`。二次验证页 `/login/verify` 先输入账号，再输入动态口令 `888888`；滑块只挡这一页的提交。SSO 页只做站内跳转，不连接外部身份服务。
 - **闭环规则**：未登录访问 `/pro/demo/...` 后台页会自动跳转到 `/pro/demo/login` 并带上 `redirect` 参数；登录成功进入后台并跳回原 `redirect` 目标（默认 `/pro/demo/dashboard`）；演示会话仅存于浏览器 `sessionStorage`（只存 token、角色和昵称，绝不存密码），刷新不丢；点击右上角用户名 →「退出登录」清除会话并返回登录页。

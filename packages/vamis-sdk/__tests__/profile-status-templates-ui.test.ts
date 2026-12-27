@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, type App } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot, type ApiObject, type SchemaObject } from '@maxid-open/vamis-core'
+import { VamisRoot, registerLocalePack, type ApiObject, type SchemaObject } from '@maxid-open/vamis-core'
 import { OverlayHost, ToastHost } from '@maxid-open/vamis'
 import '@maxid-open/vamis'
 import selfSourceText from './profile-status-templates-ui.test.ts?raw'
@@ -12,6 +12,9 @@ import {
   createResultTemplate,
   createSocialSsoButtonFragment,
 } from '../../vamis-pro/src/presets/profile-status'
+import { proLocalePack } from '../../vamis-pro/src/locale'
+
+registerLocalePack(proLocalePack)
 
 type Fetcher = NonNullable<EmbedEnv['fetcher']>
 

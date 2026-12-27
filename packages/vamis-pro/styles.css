@@ -28,6 +28,21 @@
 .vamis-login-shell__card {
   width: min(100%, 28rem);
 }
+.vamis-login-shell__card.is-plain {
+  width: min(100%, 22rem);
+}
+.vamis-login-shell__card.is-plain > .vamis-container-body,
+.vamis-login-shell__card-body.is-plain {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+@media (min-width: 1024px) {
+  .vamis-login-shell--split .vamis-login-shell__body {
+    grid-template-columns: minmax(0, var(--login-split-left, 50%)) minmax(0, 1fr);
+  }
+}
 .vamis-login-shell--split .vamis-login-shell__brand,
 .vamis-login-shell--split .vamis-login-shell__main {
   height: 100%;
@@ -42,6 +57,121 @@
 .vamis-login-shell--split .vamis-login-shell__brand {
   background: var(--card);
   color: var(--text-secondary);
+}
+.vamis-login-shell__brand-body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--gap-xl);
+}
+.vamis-login-shell__brand-body.is-top {
+  justify-content: space-between;
+  align-items: stretch;
+}
+.vamis-login-shell__brand-body.is-center {
+  justify-content: center;
+}
+.vamis-login-shell__brand-top-body,
+.vamis-login-shell__brand-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+.vamis-login-shell__brand-hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-base);
+  margin-block: auto;
+}
+.vamis-login-shell__system-name {
+  color: var(--text-color);
+  font-size: var(--fontSizeLg);
+  font-weight: var(--fontWeightBold);
+}
+.vamis-login-shell__brand-title {
+  color: var(--text-color);
+  font-size: var(--fontSizeXl);
+  font-weight: var(--fontWeightBold);
+}
+.vamis-login-shell__brand-desc,
+.vamis-login-shell__feature-desc,
+.vamis-login-shell__brand-foot {
+  color: var(--text-secondary);
+  font-size: var(--fontSizeSm);
+}
+.vamis-login-shell__feature-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-sm);
+}
+.vamis-login-shell__feature-body > .vamis-node {
+  width: auto;
+  max-width: 100%;
+}
+.vamis-login-shell__feature-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vamis-login-shell__feature-copy-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+}
+.vamis-auth-panel__form .vamis-node.vamis-auth-panel__submit {
+  display: block;
+  width: 100%;
+}
+.vamis-auth-panel__form .vamis-node.vamis-auth-panel__submit [data-vamis-action],
+.vamis-auth-panel__form .vamis-node.vamis-auth-panel__submit button {
+  display: flex;
+  width: 100%;
+}
+.vamis-login-shell__feature-mark {
+  color: var(--primary);
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightBold);
+}
+.vamis-login-shell--brand-accent .vamis-login-shell__brand {
+  position: relative;
+  overflow: hidden;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.vamis-login-shell--brand-accent .vamis-login-shell__brand::before,
+.vamis-login-shell--brand-accent .vamis-login-shell__brand::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  background: var(--primary-foreground);
+  opacity: 0.12;
+}
+.vamis-login-shell--brand-accent .vamis-login-shell__brand::before {
+  width: 16rem;
+  height: 16rem;
+  top: -4rem;
+  right: -3rem;
+}
+.vamis-login-shell--brand-accent .vamis-login-shell__brand::after {
+  width: 12rem;
+  height: 12rem;
+  bottom: -3rem;
+  left: -2rem;
+  opacity: 0.08;
+}
+.vamis-login-shell--brand-accent .vamis-login-shell__system-name,
+.vamis-login-shell--brand-accent .vamis-login-shell__brand-title,
+.vamis-login-shell--brand-accent .vamis-login-shell__feature-title,
+.vamis-login-shell--brand-accent .vamis-login-shell__feature-mark {
+  color: var(--primary-foreground);
+}
+.vamis-login-shell--brand-accent .vamis-login-shell__brand-desc,
+.vamis-login-shell--brand-accent .vamis-login-shell__feature-desc,
+.vamis-login-shell--brand-accent .vamis-login-shell__brand-foot {
+  color: var(--primary-foreground);
+  opacity: 0.82;
+}
+.vamis-auth-panel__meta .vamis-form-item {
+  margin-bottom: 0;
 }
 .pro-header-actions {
   display: flex;

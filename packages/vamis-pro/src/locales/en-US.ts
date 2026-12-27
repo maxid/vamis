@@ -8,6 +8,8 @@ export const proLocaleEnUS: Record<string, string> = {
   'Pro.login.sendCode': 'Send code',
   'Pro.login.submit': 'Sign in',
   'Pro.login.agreement': 'I have read and agree to the terms',
+  'Pro.login.remember': 'Remember account',
+  'Pro.login.forgot': 'Forgot password',
   'Pro.login.slider': 'Security slider',
   'Pro.login.verify.account': 'Account',
   'Pro.login.verify.next': 'Next',

@@ -22,6 +22,7 @@ import { buildProDemoShellSchema } from '../pro-demo/demo-shell-schema'
 import { demoRouteTargetFromInternalTo, internalLocationForDemoRoute } from '../pro-demo/host-location'
 import { parseAppearanceConfig, readAppearanceConfig, themeBrandColor, writeAppearanceConfig } from '../pro-demo/appearance'
 import { parseLoginLayout } from '../pro-demo/login-pages'
+import { persistRememberedAccount, readRememberedAccount } from '../pro-demo/remember-account'
 import {
   clearFirstLoginState,
   demoAccountOf,
@@ -156,9 +157,11 @@ const schema = computed(() =>
     loginLayout: loginLayout.value,
   }),
 )
+const rememberedAccount = ref(readRememberedAccount())
 const rootData = computed(() => ({
   canApproveOrder: currentRole.value === 'admin',
   canViewAdminReport: currentRole.value === 'admin',
+  ...rememberedAccount.value,
 }))
 
 function currentSearch(): string {
@@ -223,6 +226,8 @@ function captureAndFirstLogin(payload: unknown, response: unknown, api: Intercep
   const endpoint = endpointOf(api)
   const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload as Record<string, unknown> : null
   if ((LOGIN_ENDPOINTS as readonly string[]).includes(endpoint) && data && typeof data.token === 'string' && data.token) {
+    persistRememberedAccount(endpoint)
+    rememberedAccount.value = readRememberedAccount()
     if (data.firstLogin === true) {
       setFirstPasswordPending(true)
       void router.replace(withHostQuery(FIRST_PASSWORD_PATH)).catch(() => {})

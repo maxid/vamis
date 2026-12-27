@@ -8,6 +8,8 @@ export const proLocaleZhCN: Record<string, string> = {
   'Pro.login.sendCode': '获取验证码',
   'Pro.login.submit': '登录',
   'Pro.login.agreement': '我已阅读并同意协议',
+  'Pro.login.remember': '记住账号',
+  'Pro.login.forgot': '忘记密码',
   'Pro.login.slider': '安全滑块',
   'Pro.login.verify.account': '企业账号',
   'Pro.login.verify.next': '下一步',

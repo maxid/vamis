@@ -530,7 +530,11 @@ function readAsBase64(file: File): Promise<string> {
 function asPostApi(api: SchemaApi, data: Record<string, unknown>, dataType?: 'json' | 'form-data'): SchemaApi {
   if (typeof api === 'string') return { url: api, method: 'post', data, dataType }
   const extra = api.data && typeof api.data === 'object' && !Array.isArray(api.data) ? (api.data as Record<string, unknown>) : {}
-  return { method: 'post', dataType, ...api, data: { ...extra, ...data } }
+  const payload = { ...extra, ...data }
+  if ('operation' in api && typeof api.operation === 'string') {
+    return { operation: api.operation, method: 'post', data: payload }
+  }
+  return { ...api, method: 'post', dataType, data: payload }
 }
 
 async function uploadFile(file: File): Promise<Record<string, unknown>> {

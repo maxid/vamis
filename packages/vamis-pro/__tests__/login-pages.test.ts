@@ -141,11 +141,69 @@ describe('§9.7 分路登录', () => {
     ]) expect(() => compileLoginPage(invalid as never)).toThrow(/INVALID_FIELDS/)
   })
 
+  it('左右分栏默认把品牌图和系统名放左上，左右占比与右侧无边框可配置', () => {
+    const page = compileLoginPage({
+      mode: 'password',
+      api: '/login',
+      variant: 'split',
+      logo: '/logo.svg',
+      title: '账号登录',
+      systemName: '企业控制台',
+      brandTitle: '统一入口',
+      brandDescription: '品牌说明',
+    })
+    const brand = (page.body as SchemaObject[]).find((item) => String(item.className || '').includes('vamis-login-shell__brand'))
+    expect(brand).toBeTruthy()
+    expect(String(brand!.bodyClassName || '')).toContain('vamis-login-shell__brand-body')
+    expect(JSON.stringify(brand)).toContain('vamis-login-shell__brand-top')
+    expect(JSON.stringify(brand)).toContain('企业控制台')
+    expect(nodes(brand, 'image')).toMatchObject([{ src: '/logo.svg', innerClassName: 'no-border' }])
+    expect(nodes(page, 'image')).toMatchObject([{ src: '/logo.svg', innerClassName: 'no-border' }])
+    expect(String(page.className || '')).toContain('vamis-login-shell--brand-top')
+    expect((page.style as Record<string, string>)['--login-split-left']).toBe('50%')
+
+    const ratio = compileLoginPage({
+      mode: 'password', api: '/login', variant: 'split', splitRatio: 58, cardChrome: 'plain',
+    })
+    expect((ratio.style as Record<string, string>)['--login-split-left']).toBe('58%')
+    const card = (JSON.stringify(ratio).match(/vamis-login-shell__card[^"]*/g) || []).join(' ')
+    expect(card).toContain('is-plain')
+    expect(() => compileLoginPage({ mode: 'password', api: '/login', variant: 'split', splitRatio: 10 })).toThrow(/INVALID_FIELDS/)
+    expect(() => compileLoginPage({ mode: 'password', api: '/login', variant: 'split', splitRatio: 90 })).toThrow(/INVALID_FIELDS/)
+    expect(() => compileLoginPage({ mode: 'password', api: '/login', variant: 'split', brandPosition: 'middle' } as never)).toThrow(/INVALID_FIELDS/)
+  })
+
+  it('登录输入框、记住账号、忘记密码和协议确认都走配置，记住账号不进提交体', () => {
+    const page = compileLoginPage({
+      mode: 'password',
+      api: '/login',
+      fields: {
+        username: { placeholder: '手机号 / 工号', prefix: '账', hideLabel: true, className: 'login-field' },
+        password: { placeholder: '请输入登录密码', prefix: '密' },
+      },
+      remember: { show: true, label: '记住账号', name: 'keepAccount' },
+      forgot: { show: true, label: '忘记密码', url: '/recover' },
+      agreement: { show: true, required: true, label: '我已阅读并同意协议' },
+    })
+    const username = nodes(page, 'input-text').find((field) => field.name === 'username')!
+    const password = nodes(page, 'input-password').find((field) => field.name === 'password')!
+    expect(username).toMatchObject({ placeholder: '手机号 / 工号', prefix: '账', label: false, className: 'login-field' })
+    expect(password).toMatchObject({ placeholder: '请输入登录密码', prefix: '密' })
+    const remember = nodes(page, 'checkbox').find((field) => field.name === 'keepAccount')
+    expect(remember).toMatchObject({ option: '记住账号' })
+    expect(JSON.stringify(nodes(page, 'form')[0]!.api)).not.toContain('keepAccount')
+    expect(nodes(page, 'button').some((button) => button.actionType === 'url' && button.url === '/recover')).toBe(true)
+    expect(nodes(page, 'checkbox').some((field) => field.name === 'agreement')).toBe(true)
+    expect(() => compileLoginPage({
+      mode: 'password', api: '/login', forgot: { show: true, label: '忘记密码', url: 'javascript:void(0)' },
+    })).toThrow(/INVALID_FIELDS/)
+  })
+
   it('各外观复用登录卡片品牌图，图址不能使用脚本或协议相对地址', () => {
     const login = { mode: 'password', api: '/login', title: '企业登录' } as const
     for (const logo of ['/logo.svg', 'data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E']) {
       const page = compileLoginPage(Object.freeze({ ...login, logo }))
-      expect(nodes(page, 'image')).toMatchObject([{ src: logo }])
+      expect(nodes(page, 'image')).toMatchObject([{ src: logo, innerClassName: 'no-border' }])
       expect(nodes(page, 'tpl')).toMatchObject([{ tpl: '企业登录' }])
     }
     for (const logo of ['//example.org/logo.png', 'javascript:void(0)', 'data:text/html,abc']) {
@@ -176,8 +234,10 @@ describe('§9.7 分路登录', () => {
       expect(compiled.className).toContain('vamis-login-shell--split')
       expect(String(compiled.bodyClassName || '')).toContain('vamis-login-shell__body')
       expect(String(compiled.bodyClassName || '')).not.toContain('min-h-screen')
-      expect(nodes(compiled, 'image')).toMatchObject([{ src: logo }, { src: logo }])
+      expect(nodes(compiled, 'image')).toMatchObject([{ src: logo, innerClassName: 'no-border' }])
       expect(nodes(compiled, 'tpl').some((item) => item.tpl === 'ProDemo.login.brandTitle')).toBe(true)
+      expect(String(compiled.className || '')).toContain('vamis-login-shell--brand-top')
+      expect((compiled.style as Record<string, string>)['--login-split-left']).toBe('52%')
       expect(nodes(compiled, 'tpl').some((item) => item.tpl === `${label}.title`)).toBe(true)
       expect(nodes(compiled, 'form')).toHaveLength({ password: 1, sms: 1, sso: 0, verify: 2 }[schema.mode])
       expect(nodes(compiled, 'slider-verify')).toHaveLength(schema.mode === 'verify' ? 1 : 0)

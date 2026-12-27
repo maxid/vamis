@@ -16,7 +16,44 @@ import {
 } from './shared'
 
 export type LoginShellVariant = 'center' | 'split' | 'background'
+export type LoginBrandPosition = 'top-start' | 'center'
+export type LoginBrandStyle = 'plain' | 'accent'
+export type LoginCardChrome = 'card' | 'plain'
 export type CredentialSmsMode = 'password' | 'sms'
+
+export interface LoginFieldChrome {
+  placeholder?: ProDisplayText
+  prefix?: ProDisplayText
+  className?: string
+  /** 为 true 时不画字段标签，占位文案承担提示。 */
+  hideLabel?: boolean
+}
+
+export interface LoginFieldsChrome {
+  username?: LoginFieldChrome
+  password?: LoginFieldChrome
+  phone?: LoginFieldChrome
+  smsCode?: LoginFieldChrome
+}
+
+export interface CredentialRememberOptions {
+  show?: boolean
+  label?: ProDisplayText
+  name?: string
+  defaultChecked?: boolean
+}
+
+export interface CredentialForgotOptions {
+  show?: boolean
+  label?: ProDisplayText
+  url: string
+}
+
+export interface LoginBrandFeature {
+  title: ProDisplayText
+  description?: ProDisplayText
+  mark?: ProDisplayText
+}
 
 /** 请求体目标字段名映射：键为逻辑输入槽位，值为后端 body 字段名。 */
 export interface CredentialSmsFieldMapping {
@@ -33,6 +70,7 @@ export interface CredentialSmsFormFieldNames {
   phone?: string
   smsCode?: string
   agreement?: string
+  remember?: string
 }
 
 export interface CredentialSmsAgreementOptions {
@@ -71,6 +109,9 @@ export interface CredentialSmsPanelOptions {
   formFieldNames?: CredentialSmsFormFieldNames
   labels?: Partial<CredentialSmsLabels>
   agreement?: CredentialSmsAgreementOptions
+  fields?: LoginFieldsChrome
+  remember?: CredentialRememberOptions
+  forgot?: CredentialForgotOptions
   /** 外层容器内存 Scope 中保存当前登录方式的字段名（默认 'authMode'）。 */
   modeStateField?: string
   initialMode?: CredentialSmsMode
@@ -93,6 +134,19 @@ export interface LoginShellOptions {
   description?: ProDisplayText
   brandTitle?: ProDisplayText
   brandDescription?: ProDisplayText
+  /** 分栏左上角系统名；缺省回退 brandTitle 再回退 title。 */
+  systemName?: ProDisplayText
+  /** 左右分栏时左侧占比，整数 20–80，默认 50。 */
+  splitRatio?: number
+  /** 分栏品牌位置，默认 top-start。 */
+  brandPosition?: LoginBrandPosition
+  /** 分栏左侧视觉，accent 用主色底和装饰层，具体皮肤由样式覆盖。 */
+  brandStyle?: LoginBrandStyle
+  brandClassName?: string
+  brandFeatures?: readonly LoginBrandFeature[]
+  brandFooter?: ProDisplayText
+  /** 登录卡片外观。split 默认 plain 无边框，其它外观默认 card。 */
+  cardChrome?: LoginCardChrome
   className?: string
 }
 
@@ -133,8 +187,33 @@ function labeled(base: SchemaObject, field: string, raw: unknown, fallbackKey: s
 }
 
 type CredentialFormOptions = Pick<CredentialSmsPanelOptions,
-  'fieldMapping' | 'formFieldNames' | 'labels' | 'agreement' | 'passwordMethod' | 'smsMethod' | 'sendCodeMethod'
+  'fieldMapping' | 'formFieldNames' | 'labels' | 'agreement' | 'fields' | 'remember' | 'forgot'
+  | 'passwordMethod' | 'smsMethod' | 'sendCodeMethod'
 >
+
+function logoSrc(logo: string): string {
+  return /^data:image\/svg\+xml;charset=utf-8,[\w%!.~*'()-]+$/i.test(logo) ? logo : assertSafeUrl(logo, 'logo')
+}
+
+function applyFieldChrome(node: SchemaObject, raw: unknown, path: string): SchemaObject {
+  if (raw === undefined) return node
+  const chrome = requireObject(raw, path)
+  const placeholder = optionalDisplay(chrome.placeholder, `${path}.placeholder`)
+  if (placeholder !== undefined) putDisplay(node, 'placeholder', placeholder)
+  const prefix = optionalDisplay(chrome.prefix, `${path}.prefix`)
+  if (prefix !== undefined) putDisplay(node, 'prefix', prefix)
+  const className = optionalString(chrome.className, `${path}.className`)
+  if (className) node.className = className
+  if (chrome.hideLabel !== undefined && typeof chrome.hideLabel !== 'boolean') fail(`${path}.hideLabel`)
+  if (chrome.hideLabel === true) node.label = false
+  return node
+}
+
+function splitLeftPercent(value: unknown): number {
+  if (value === undefined) return 50
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 20 || value > 80) fail('splitRatio')
+  return value
+}
 
 type CredentialEndpoint = { url: string } | { operation: string }
 type CredentialRequest =
@@ -172,6 +251,11 @@ export function createCredentialForm(options: CredentialFormOptions, request: Cr
   const principalName = formName(fnRaw[principal], principal, `formFieldNames.${principal}`)
   const secretName = formName(fnRaw[secret], secret, `formFieldNames.${secret}`)
   const fnAgree = formName(fnRaw.agreement, 'agreement', 'formFieldNames.agreement')
+  const fnRemember = formName(
+    (fnRaw as Record<string, unknown>).remember,
+    'rememberMe',
+    'formFieldNames.remember',
+  )
 
   const ag = options.agreement === undefined ? undefined : requireObject(options.agreement, 'agreement')
   const showAgreement = ag?.show === true
@@ -193,14 +277,19 @@ export function createCredentialForm(options: CredentialFormOptions, request: Cr
     required: agreementRequired,
     ...(agreementRequired ? { validations: { equals: true } } : {}),
   }, 'option', agreementLabel, PANEL_LABEL_KEYS.agreement)
+  const fieldsRaw = options.fields === undefined ? {} : requireObject(options.fields, 'fields')
   const principalValue = '${' + principalName + '}'
-  const secretInput: SchemaObject = labeled({
+  const secretInput: SchemaObject = applyFieldChrome(labeled({
     type: request.mode === 'password' ? 'input-password' : 'input-text',
     name: secretName,
     required: true,
-  }, 'label', labels[secret], PANEL_LABEL_KEYS[secret])
+  }, 'label', labels[secret], PANEL_LABEL_KEYS[secret]), fieldsRaw[secret], `fields.${secret}`)
   const body: SchemaObject[] = [
-    labeled({ type: 'input-text', name: principalName, required: true }, 'label', labels[principal], PANEL_LABEL_KEYS[principal]),
+    applyFieldChrome(
+      labeled({ type: 'input-text', name: principalName, required: true }, 'label', labels[principal], PANEL_LABEL_KEYS[principal]),
+      fieldsRaw[principal],
+      `fields.${principal}`,
+    ),
   ]
   if (request.mode === 'sms') {
     if (typeof request.countDownVar !== 'string' || !DOT_PATH_RE.test(request.countDownVar)) fail('countDownVar')
@@ -221,12 +310,45 @@ export function createCredentialForm(options: CredentialFormOptions, request: Cr
   } else {
     body.push(secretInput)
   }
+  const rememberRaw = options.remember === undefined ? undefined : requireObject(options.remember, 'remember')
+  const forgotRaw = options.forgot === undefined ? undefined : requireObject(options.forgot, 'forgot')
+  const showRemember = rememberRaw?.show === true
+  const showForgot = forgotRaw?.show === true
+  if (rememberRaw && rememberRaw.defaultChecked !== undefined && typeof rememberRaw.defaultChecked !== 'boolean') {
+    fail('remember.defaultChecked')
+  }
+  const rememberName = rememberRaw?.name === undefined ? fnRemember : formName(rememberRaw.name, fnRemember, 'remember.name')
+  const rememberItem = showRemember
+    ? labeled({
+      type: 'checkbox',
+      name: rememberName,
+      label: false,
+      ...(rememberRaw?.defaultChecked === true ? { value: true } : {}),
+    }, 'option', rememberRaw?.label !== undefined ? optionalDisplay(rememberRaw.label, 'remember.label') : undefined, 'login.remember')
+    : undefined
+  const forgotItem = showForgot
+    ? labeled({
+      type: 'button',
+      level: 'link',
+      actionType: 'url',
+      url: assertSafeUrl(forgotRaw?.url, 'forgot.url'),
+    }, 'label', forgotRaw?.label !== undefined ? optionalDisplay(forgotRaw.label, 'forgot.label') : undefined, 'login.forgot')
+    : undefined
+  if (rememberItem || forgotItem) {
+    body.push({
+      type: 'container',
+      className: 'vamis-auth-panel__meta',
+      bodyClassName: 'mb-3 flex items-center justify-between gap-2',
+      body: [...(rememberItem ? [rememberItem] : []), ...(forgotItem ? [forgotItem] : [])],
+    })
+  }
   if (showAgreement) body.push(agreementItem())
   body.push(labeled({
     type: 'submit',
     level: 'primary',
     primary: true,
     block: true,
+    className: 'vamis-auth-panel__submit',
   }, 'label', request.mode === 'password' ? labels.submitPassword : labels.submitSms, PANEL_LABEL_KEYS.submitPassword))
   const methodKey = request.mode === 'password' ? 'passwordMethod' : 'smsMethod'
   return {
@@ -322,29 +444,134 @@ function textBlock(text: unknown, bodyClassName: string): SchemaObject {
   }
 }
 
-function panelCard(slot: SchemaObject, options: LoginShellOptions): SchemaObject {
+function panelCard(slot: SchemaObject, options: LoginShellOptions & { showLogo?: boolean; cardChrome?: LoginCardChrome }): SchemaObject {
   const { title, description, logo } = options
   const header: SchemaObject[] = []
-  if (logo !== undefined) {
+  const showLogo = options.showLogo !== false && logo !== undefined
+  if (showLogo) {
     // 演示工程使用内联 SVG；只作为图片 src 交给 Image，不拼进 HTML。
-    const src = /^data:image\/svg\+xml;charset=utf-8,[\w%!.~*'()-]+$/i.test(logo) ? logo : assertSafeUrl(logo, 'logo')
+    const src = logoSrc(logo!)
     header.push({
       type: 'container',
       className: 'vamis-login-shell__heading',
       bodyClassName: 'mb-3 flex items-center gap-3',
       body: [
-        { type: 'image', src, width: 36, height: 36, thumbMode: 'contain', alt: '' },
+        { type: 'image', src, width: 36, height: 36, thumbMode: 'contain', innerClassName: 'no-border', alt: '' },
         ...(hasDisplay(title) ? [textBlock(title, 'text-lg font-semibold')] : []),
       ],
     })
   } else if (hasDisplay(title)) header.push(textBlock(title, 'mb-2 text-base font-semibold'))
   if (hasDisplay(description)) header.push(textBlock(description, 'mb-4 text-sm text-muted-foreground'))
-  const extraClass = options.variant === 'background' ? 'shadow-lg' : ''
+  const plain = options.cardChrome === 'plain'
+  const extraClass = !plain && options.variant === 'background' ? ' shadow-lg' : ''
   return {
     type: 'container',
-    className: 'vamis-login-shell__card',
-    bodyClassName: `bg-card text-card-foreground w-full max-w-md rounded-lg border p-6 shadow-xs ${extraClass}`.trim(),
+    className: `vamis-login-shell__card${plain ? ' is-plain' : ''}`,
+    bodyClassName: plain
+      ? 'vamis-login-shell__card-body is-plain w-full'
+      : `bg-card text-card-foreground w-full max-w-md rounded-lg border p-6 shadow-xs${extraClass}`,
     body: [...header, slot],
+  }
+}
+
+function readBrandFeatures(raw: unknown): LoginBrandFeature[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) fail('brandFeatures')
+  return raw.map((item, index) => {
+    const feature = requireObject(item, `brandFeatures.${index}`)
+    const title = optionalDisplay(feature.title, `brandFeatures.${index}.title`)
+    if (!hasDisplay(title)) fail(`brandFeatures.${index}.title`)
+    return {
+      title: title!,
+      ...(feature.description !== undefined
+        ? { description: optionalDisplay(feature.description, `brandFeatures.${index}.description`) }
+        : {}),
+      ...(feature.mark !== undefined ? { mark: optionalDisplay(feature.mark, `brandFeatures.${index}.mark`) } : {}),
+    }
+  })
+}
+
+function brandPane(options: {
+  logo?: string
+  systemName?: ProDisplayText
+  brandTitle?: ProDisplayText
+  brandDescription?: ProDisplayText
+  title?: ProDisplayText
+  description?: ProDisplayText
+  brandPosition: LoginBrandPosition
+  brandClassName?: string
+  brandFeatures: LoginBrandFeature[]
+  brandFooter?: ProDisplayText
+}): SchemaObject {
+  const top = options.brandPosition !== 'center'
+  const name = hasDisplay(options.systemName)
+    ? options.systemName
+    : hasDisplay(options.brandTitle)
+      ? options.brandTitle
+      : options.title
+  const identity: SchemaObject[] = []
+  if (options.logo) {
+    identity.push({
+      type: 'image',
+      src: logoSrc(options.logo),
+      width: top ? 40 : 48,
+      height: top ? 40 : 48,
+      thumbMode: 'contain',
+      innerClassName: 'no-border',
+      alt: '',
+    })
+  }
+  if (hasDisplay(name)) identity.push(textBlock(name, 'vamis-login-shell__system-name'))
+  const hero: SchemaObject[] = []
+  if (hasDisplay(options.brandTitle) && options.brandTitle !== name) {
+    hero.push(textBlock(options.brandTitle, 'vamis-login-shell__brand-title'))
+  }
+  const leftDesc = hasDisplay(options.brandDescription) ? options.brandDescription : options.description
+  if (hasDisplay(leftDesc)) hero.push(textBlock(leftDesc, 'vamis-login-shell__brand-desc'))
+  for (const feature of options.brandFeatures) {
+    hero.push({
+      type: 'container',
+      className: 'vamis-login-shell__feature',
+      bodyClassName: 'vamis-login-shell__feature-body',
+      body: [
+        ...(hasDisplay(feature.mark) ? [textBlock(feature.mark, 'vamis-login-shell__feature-mark')] : []),
+        {
+          type: 'container',
+          className: 'vamis-login-shell__feature-copy',
+          bodyClassName: 'vamis-login-shell__feature-copy-body',
+          body: [
+            textBlock(feature.title, 'vamis-login-shell__feature-title'),
+            ...(hasDisplay(feature.description) ? [textBlock(feature.description, 'vamis-login-shell__feature-desc')] : []),
+          ],
+        },
+      ],
+    })
+  }
+  const body: SchemaObject[] = []
+  if (identity.length) {
+    body.push({
+      type: 'container',
+      className: top ? 'vamis-login-shell__brand-top' : 'vamis-login-shell__brand-hero',
+      bodyClassName: top ? 'vamis-login-shell__brand-top-body' : 'vamis-login-shell__brand-identity',
+      body: identity,
+    })
+  }
+  if (hero.length) {
+    body.push({
+      type: 'container',
+      className: 'vamis-login-shell__brand-hero',
+      bodyClassName: 'vamis-login-shell__brand-hero-body',
+      body: hero,
+    })
+  }
+  if (hasDisplay(options.brandFooter)) {
+    body.push(textBlock(options.brandFooter, 'vamis-login-shell__brand-foot'))
+  }
+  return {
+    type: 'container',
+    className: `vamis-login-shell__brand${options.brandClassName ? ` ${options.brandClassName}` : ''}`,
+    bodyClassName: `vamis-login-shell__brand-body ${top ? 'is-top' : 'is-center'} hidden lg:flex`,
+    body,
   }
 }
 
@@ -366,8 +593,23 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
   const description = optionalDisplay(raw.description, 'description')
   const brandTitle = optionalDisplay(raw.brandTitle, 'brandTitle')
   const brandDescription = optionalDisplay(raw.brandDescription, 'brandDescription')
+  const systemName = optionalDisplay(raw.systemName, 'systemName')
+  const brandFooter = optionalDisplay(raw.brandFooter, 'brandFooter')
   const extraClassName = optionalString(raw.className, 'className') ?? ''
   const logo = optionalString(raw.logo, 'logo')
+  const brandClassName = optionalString(raw.brandClassName, 'brandClassName')
+  const brandFeatures = readBrandFeatures(raw.brandFeatures)
+  const brandPosition = raw.brandPosition === undefined
+    ? (variant === 'split' ? 'top-start' : 'center')
+    : raw.brandPosition
+  if (brandPosition !== 'top-start' && brandPosition !== 'center') fail('brandPosition')
+  const brandStyle = raw.brandStyle === undefined ? 'plain' : raw.brandStyle
+  if (brandStyle !== 'plain' && brandStyle !== 'accent') fail('brandStyle')
+  const cardChrome = raw.cardChrome === undefined
+    ? (variant === 'split' ? 'plain' : 'card')
+    : raw.cardChrome
+  if (cardChrome !== 'card' && cardChrome !== 'plain') fail('cardChrome')
+  const splitRatio = variant === 'split' ? splitLeftPercent(raw.splitRatio) : undefined
 
   // 固定 name 的插槽容器在不同外观下结构完全一致，body[0] 即认证方式面板子树。
   const slot: SchemaObject = {
@@ -376,7 +618,14 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
     className: 'vamis-login-shell__panel-slot',
     body: [panelSchema],
   }
-  const card = panelCard(slot, { title, description, variant, logo })
+  const card = panelCard(slot, {
+    title,
+    description,
+    variant,
+    logo,
+    cardChrome,
+    showLogo: variant !== 'split',
+  })
 
   let bodyClassName = ''
   let children: SchemaObject[] = []
@@ -385,27 +634,24 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
     bodyClassName = 'vamis-login-shell__body bg-background text-foreground flex w-full items-center justify-center p-6'
     children = [card]
   } else if (variant === 'split') {
-    bodyClassName = 'vamis-login-shell__body bg-background text-foreground grid w-full grid-cols-1 lg:grid-cols-2'
-    const heroBody: SchemaObject[] = []
-    const leftTitle = hasDisplay(brandTitle) ? brandTitle : title
-    const leftDesc = hasDisplay(brandDescription) ? brandDescription : description
-    if (logo !== undefined) {
-      const src = /^data:image\/svg\+xml;charset=utf-8,[\w%!.~*'()-]+$/i.test(logo) ? logo : assertSafeUrl(logo, 'logo')
-      heroBody.push({ type: 'image', src, width: 48, height: 48, thumbMode: 'contain', alt: '' })
-    }
-    if (hasDisplay(leftTitle)) heroBody.push(textBlock(leftTitle, 'mb-4 text-lg font-semibold text-foreground'))
-    if (hasDisplay(leftDesc)) heroBody.push(textBlock(leftDesc, 'text-sm text-muted-foreground'))
+    bodyClassName = 'vamis-login-shell__body bg-background text-foreground grid w-full grid-cols-1'
     children = [
-      {
-        type: 'container',
-        className: 'vamis-login-shell__brand',
-        bodyClassName: 'bg-muted text-muted-foreground hidden flex-col justify-center p-12 lg:flex',
-        body: heroBody,
-      },
+      brandPane({
+        logo,
+        systemName,
+        brandTitle,
+        brandDescription,
+        title,
+        description,
+        brandPosition,
+        brandClassName,
+        brandFeatures,
+        brandFooter,
+      }),
       {
         type: 'container',
         className: 'vamis-login-shell__main',
-        bodyClassName: 'flex w-full items-center justify-center p-6',
+        bodyClassName: 'vamis-login-shell__main-body flex w-full items-center justify-center p-6',
         body: [card],
       },
     ]
@@ -414,10 +660,19 @@ export function createLoginShellTemplate(options: LoginShellOptions): SchemaObje
     children = [card]
   }
 
+  const className = [
+    'vamis-login-shell',
+    `vamis-login-shell--${variant}`,
+    variant === 'split' && brandPosition === 'top-start' ? 'vamis-login-shell--brand-top' : '',
+    variant === 'split' && brandStyle === 'accent' ? 'vamis-login-shell--brand-accent' : '',
+    extraClassName,
+  ].filter(Boolean).join(' ')
+
   return {
     type: 'container',
-    className: `vamis-login-shell vamis-login-shell--${variant}${extraClassName ? ` ${extraClassName}` : ''}`,
+    className,
     bodyClassName,
+    ...(splitRatio !== undefined ? { style: { '--login-split-left': `${splitRatio}%` } } : {}),
     body: children,
   }
 }

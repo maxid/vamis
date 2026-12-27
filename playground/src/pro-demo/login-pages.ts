@@ -28,6 +28,12 @@ export function buildDemoLoginPages(
         api: '/api/pro-mock/auth/login',
         labels: { username: 'ProDemo.login.username' },
         description: 'ProDemo.login.password.desc',
+        fields: {
+          username: { placeholder: 'ProDemo.login.username.placeholder', hideLabel: true },
+          password: { placeholder: 'ProDemo.login.password.placeholder', hideLabel: true },
+        },
+        remember: { show: true, label: 'ProDemo.login.remember' },
+        agreement: { show: true, required: true, label: 'ProDemo.login.agreement' },
       },
     },
     {
@@ -38,6 +44,12 @@ export function buildDemoLoginPages(
         api: '/api/pro-mock/auth/sms-login',
         sendCode: { api: '/api/pro-mock/auth/sms/send', countDownVar: 'cooldown' },
         description: 'ProDemo.login.sms.desc',
+        fields: {
+          phone: { placeholder: 'ProDemo.login.phone.placeholder', hideLabel: true },
+          smsCode: { placeholder: 'ProDemo.login.smsCode.placeholder', hideLabel: true },
+        },
+        remember: { show: true, label: 'ProDemo.login.remember' },
+        agreement: { show: true, required: true, label: 'ProDemo.login.agreement' },
       },
     },
     {
@@ -77,8 +89,19 @@ export function buildDemoLoginPages(
       variant,
       logo,
       title: `${PAGE_KEYS[url]}.title`,
-      brandTitle: 'ProDemo.login.brandTitle',
+      systemName: 'ProDemo.login.brandTitle',
+      brandTitle: 'ProDemo.login.brandHeadline',
       brandDescription: 'ProDemo.login.brandDescription',
+      brandStyle: 'accent',
+      brandPosition: 'top-start',
+      splitRatio: 52,
+      cardChrome: 'plain',
+      brandFeatures: [
+        { title: 'ProDemo.login.feature.entry', description: 'ProDemo.login.feature.entry.desc', mark: 'ProDemo.login.feature.entry.mark' },
+        { title: 'ProDemo.login.feature.role', description: 'ProDemo.login.feature.role.desc', mark: 'ProDemo.login.feature.role.mark' },
+        { title: 'ProDemo.login.feature.guard', description: 'ProDemo.login.feature.guard.desc', mark: 'ProDemo.login.feature.guard.mark' },
+      ],
+      brandFooter: 'ProDemo.footer.copyright',
       navigation: pages
         .filter(page => page.url !== url)
         .map(page => ({

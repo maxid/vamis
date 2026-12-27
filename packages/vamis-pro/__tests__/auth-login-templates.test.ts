@@ -274,6 +274,57 @@ describe('§9.6.2 通用预置登录骨架与账号密码/短信面板模板', (
     expect(sendBtn!.label).toBe('发短码')
   })
 
+  it('账号密码面板可配置输入框占位、前缀、记住账号和忘记密码，记住项不进请求体', () => {
+    const panel = createCredentialSmsPanelTemplate({
+      ...basePanelOptions(),
+      fields: {
+        username: { placeholder: '手机号 / 工号', prefix: '账' },
+        password: { placeholder: '请输入登录密码' },
+      },
+      remember: { show: true, label: '记住账号' },
+      forgot: { show: true, label: '忘记密码', url: '/recover' },
+    })
+    const pwdForm = findNode(panel, (n) => n.type === 'form' && obj(n.api).url === '/api/acct/verify-pair')
+    expect(findNode(pwdForm, (n) => n.name === 'username')).toMatchObject({
+      placeholder: '手机号 / 工号',
+      prefix: '账',
+    })
+    expect(findNode(pwdForm, (n) => n.name === 'password')?.placeholder).toBe('请输入登录密码')
+    expect(findNode(pwdForm, (n) => n.type === 'checkbox' && n.name === 'rememberMe')?.option).toBe('记住账号')
+    expect(obj(obj(pwdForm!.api).data)).not.toHaveProperty('rememberMe')
+    expect(JSON.stringify(panel)).not.toContain('localStorage')
+    expect(findNode(pwdForm, (n) => n.actionType === 'url' && n.url === '/recover')?.label).toBe('忘记密码')
+  })
+
+  it('左右分栏骨架可改品牌位置、左侧样式类和右侧卡片外观', () => {
+    const shell = createLoginShellTemplate({
+      variant: 'split',
+      panel: { type: 'tpl', tpl: '槽位' },
+      logo: '/logo.svg',
+      systemName: '企业控制台',
+      brandTitle: '统一入口',
+      brandStyle: 'accent',
+      brandClassName: 'demo-brand',
+      brandFeatures: [{ title: '采集', description: '自动分片', mark: '采' }],
+      brandFooter: '企业控制台',
+      splitRatio: 55,
+      cardChrome: 'plain',
+    })
+    expect(String(shell.className)).toContain('vamis-login-shell--brand-accent')
+    expect((shell.style as Rec)['--login-split-left']).toBe('55%')
+    const brand = findNode(shell, (n) => String(n.className || '').includes('vamis-login-shell__brand'))
+    expect(String(brand?.className || '')).toContain('demo-brand')
+    expect(JSON.stringify(brand)).toContain('企业控制台')
+    expect(JSON.stringify(brand)).toContain('采集')
+    expect(JSON.stringify(brand)).toContain('自动分片')
+    const card = findNode(shell, (n) => String(n.className || '').includes('vamis-login-shell__card'))
+    expect(String(card?.className || '')).toContain('is-plain')
+    expect(findNode(card, (n) => n.type === 'image')).toBeUndefined()
+    expect(() => createLoginShellTemplate({
+      variant: 'split', panel: { type: 'tpl', tpl: '槽位' }, brandStyle: 'photo' as never,
+    })).toThrow(ProCompileError)
+  })
+
   it('协议勾选开关关闭（默认与显式 show:false）时不生成复选框也不往提交体写协议字段', () => {
     for (const panel of [
       createCredentialSmsPanelTemplate(basePanelOptions()),

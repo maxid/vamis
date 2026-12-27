@@ -525,6 +525,12 @@ alwaysApply: true
 - 触及：`form` `select` `input-date` `pagination` `service` i18n SDK
 - 规则：`packages/vamis-core/src/VamisRoot.vue`；`packages/vamis-core/src/utils/schema-locale.ts`；`packages/vamis-sdk/src/embed.ts`
 
+### Schema 展示翻译只认带命名空间的词包 key
+- 踩过：`translateSchemaText` 对 `label` / `text` 一律 `tr()`。Combo 业务值 `resetValue: [{ text: 'reset' }]` 和作者按钮 `label: 'delete'` 撞上核心词包 `reset` / `delete`，被翻成「重置」「删除」。渲染器若再 `env.translate(作者字符串)` 会再踩一次。
+- 稳定做法：只有含 `.` 的展示字符串才查词包（`Pro.profile.title`、`Combo.add`、`Order.fields.amount`）。无点号的业务字面量原样保留。`resetValue` / `scaffold` 当业务容器跳过，和 `data` 一样不递归。Combo 作者 `addButtonText` 同样只翻译带点号的 key。挂载带 `Pro.*` 缺省文案的 Schema 时，宿主（含 UI 测试）必须先 `registerLocalePack(proLocalePack)`，否则页面会露出原始 key。
+- 触及：`combo` i18n Pro 词包
+- 规则：`packages/vamis-core/src/utils/schema-locale.ts`；AGENTS.md「业务 Schema 值、业务 label/title 不翻译」
+
 ### 表单 mode:row 是 Combo 横排，不要用 horizontal 28% 冒充
 - 踩过：`clearValueOnEmpty` 示例里 group 两项竖排、combo 姓名/性别/年龄各占一行。根因是缺 Amis 的 `mode: row`（Form-row + Form-col flex:1，项内标签贴控件左），又用 `.vamis-node { width:100% }` 把 Group 子项撑成整表宽。Combo 还把 `multiple` 默认成 true，画出卡片 +「新增一项」。
 - 稳定做法：五种 mode 分开——`normal` 标签在上竖排；`horizontal` 才是 28% 左标签；`inline` 项并排；`row` 是列均分 + 项内左右；`flex` 另刀。Group ≥768 子项包 `Form-groupColumn`（flex 1），`width:100%` 相对列。Combo 默认 `multiple: false`、内嵌 `mode: row`；横排行距 4、items 底距 8，删除是 `14×30` status-close 图标，新增是 `72×32` 默认按钮（4×12 padding、14px plus、“新增”）。`multiLine: true` 的虚线不是外围大框，而是每个 `Combo-item`：`1px dashed var(--border)`、`padding:10px`、直角、card 底；多选 items 负 8px、item 8px margin，`noBorder` 整套跳过。`minLength` / `maxLength` 先解析纯变量再比当前行数：下限达到不渲染删除，上限达到不渲染新增；处理函数仍要 guard。Form 校验必须用 Combo 专属 `comboMinLength` / `comboMaxLength`，不能落到普通字符串 `minLength` 规则；文案用 `Combo.minLength` / `Combo.maxLength`。`flat` 只在 multiple + 单字段时生效：编辑行内部统一用 `{flat: value}`，持久化取 `row.flat` 成数组；`joinValues` 再按 delimiter join，输入字符串先 split。拖拽复用 `useSortableDrag` + `consumeSortableDrag`，Handle 放在 item 内，按当前页偏移映射回完整数组后一次写值；分页只切展示行，Pagination 复用共享组件；条件分支按 `evalExpression(test, row)` 选 items，切换条件以 scaffold 重置行；tabsMode 复用共享 Tabs 原语但必须对齐 Amis：默认标题是纯索引，trigger 内容宽不 `flex-1`，新增入口在同一个 links 列表内，card links 48 高 / 单 tab 41 高 / padding 10 / 右距 10 / 上圆角 4，content 不再画额外边框和 padding；不要把新增按钮挪到列表外。`unique` 由 Combo pending validator 查整列值，错误写外层 FormItem 的 `Form.unique`；Select 的 unique 在渲染节点时把其他行已选 value 标记 disabled，不要为每行建独立 OptionStore。`canAccessSuperData` 只在开启时通过 NestedFormScope 的父域快照回退，不能直接 live-read 父值，否则 strict mode 下会偷偷同步；只有 `strictMode:false + syncFields` 才由 Combo watch 主动写回指定字段。不要改示例 schema 去凑外观。

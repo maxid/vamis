@@ -76,9 +76,11 @@ const noBorder = computed(() => props.schema.noBorder === true)
 const addable = computed(() => props.schema.addable !== false)
 const addLabel = computed(() => {
   const raw = props.schema.addButtonText ?? props.schema.addBtnText
-  if (raw == null || raw === '' || raw === 'add') return '新增'
-  const text = env.translate(String(raw))
-  return text && text !== String(raw) ? text : String(raw)
+  if (raw == null || raw === '' || raw === 'add') return env.translate('Combo.add')
+  const text = String(raw)
+  if (!text.includes('.')) return text
+  const translated = env.translate(text)
+  return translated && translated !== text ? translated : text
 })
 const removable = computed(() => props.schema.removable !== false)
 const canAccessSuperData = computed(() => props.schema.canAccessSuperData === true)
