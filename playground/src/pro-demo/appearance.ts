@@ -1,6 +1,7 @@
 import type { AdminStyleConfig } from '@maxid-open/vamis-pro'
+import { hydrateSiteChrome, parseThemePack, PRO_APPEARANCE_KEY, writeSiteChrome } from '../docs/site-chrome'
 
-export const PRO_APPEARANCE_KEY = 'vamis-pro-appearance'
+export { PRO_APPEARANCE_KEY }
 
 const STYLE_KEYS = ['layout', 'brandPlacement', 'breadcrumbPlacement', 'asideDark', 'sidebarWidth', 'headerHeight', 'sidebarFolded', 'showFooter', 'showAsideFooter', 'appearance'] as const
 const APPEARANCE_KEYS = ['theme', 'dark', 'density', 'chromeRadius', 'brandColor'] as const
@@ -81,15 +82,47 @@ export function parseAppearanceConfig(input: unknown): AdminStyleConfig {
   return style
 }
 
+function overlaySiteChrome(style: AdminStyleConfig): AdminStyleConfig {
+  const chrome = hydrateSiteChrome()
+  return {
+    ...style,
+    appearance: {
+      ...style.appearance,
+      theme: chrome.pack,
+      dark: chrome.dark,
+      density: chrome.density,
+    },
+  }
+}
+
+function persistProLayout(style: AdminStyleConfig) {
+  const appearance = { ...(style.appearance ?? {}) }
+  delete appearance.theme
+  delete appearance.dark
+  delete appearance.density
+  const stored: AdminStyleConfig = { ...style }
+  if (Object.keys(appearance).length) stored.appearance = appearance
+  else delete stored.appearance
+  localStorage.setItem(PRO_APPEARANCE_KEY, JSON.stringify(stored))
+}
+
 export function readAppearanceConfig(): AdminStyleConfig {
   try {
     const raw = localStorage.getItem(PRO_APPEARANCE_KEY)
-    return raw ? parseAppearanceConfig(JSON.parse(raw)) : {}
+    return overlaySiteChrome(raw ? parseAppearanceConfig(JSON.parse(raw)) : {})
   } catch {
-    return {}
+    return overlaySiteChrome({})
   }
 }
 
 export function writeAppearanceConfig(style: AdminStyleConfig) {
-  localStorage.setItem(PRO_APPEARANCE_KEY, JSON.stringify(style))
+  const appearance = style.appearance
+  if (appearance && (appearance.theme !== undefined || appearance.dark !== undefined || appearance.density !== undefined)) {
+    writeSiteChrome({
+      pack: appearance.theme !== undefined ? parseThemePack(appearance.theme) : undefined,
+      dark: appearance.dark,
+      density: appearance.density,
+    })
+  }
+  persistProLayout(style)
 }

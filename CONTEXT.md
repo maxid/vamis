@@ -86,6 +86,7 @@ flowchart LR
 
 **最近交付**
 
+- **主题 chrome 收口到 Vamis API 并支持命名空间（2026-12-27）**：主题包 / 浅深色 / 密度改走 `createThemeChrome`（默认键仍是 `vamis-theme` / `vamis-density` / `vamis-theme-pack`）；传入 `namespace` 后键为 `vamis:<namespace>:…`，多套低码应用互不覆盖。文档站与 Pro 演示共用默认命名空间。
 - **登录 `brandStyle: 'accent'` 品牌区背景花纹企业化（2026-12-27）**：`packages/vamis-pro/styles.css` 去掉原先两个半透明圆饼，改为主色柔光 + 建筑斜切光面 + 右上渐隐细网格 + 右下同心细刻度弧 + 等距「组件落位三层架构」线框插画（内联 data URI 无外部请求）；全部叠层用 `--primary` / `--primary-foreground` 经 `color-mix` 取色随主题换色，装饰层 `z-index: 0` + `pointer-events: none`、内容层 `z-index: 1`，蓝 / 绿 / 紫 / 琥珀 / 深色 / 自定义色实拍文字无遮挡；`vamis-pro` 149 + core 样式与守卫 56 + SDK 登录 14 = **219/219** 通过。
 - **登录 Logo 去边框与 Schema 词包翻译收口（2026-12-27）**：登录页 Logo 去掉 Image 默认描边；后台壳与三种登录版式共用 `brand-logo.ts` 的白边 Keyline 徽章。Schema 展示翻译只匹配带 `.` 的词包 key，Combo 业务 `reset` / `delete` 不再被翻成中文；挂载 Pro 缺省文案的 UI 测试先注册 `proLocalePack`。
 - **Vamis Pro 登录页分栏可配置（2026-12-27）**：左右分栏默认 Logo 和系统名在左上，`splitRatio` 控制左右占比，品牌区可用样式类和主色装饰，右侧登录区可无边框；输入框占位/前缀、记住账号和协议确认走配置，记住账号不进提交体，演示宿主负责持久化。演示 `/pro/demo/login` 已核 52% 分栏、左上品牌、无边框表单、协议必勾和记住账号回填，切居中后卡片 Logo 仍在。
@@ -975,6 +976,7 @@ flowchart LR
 
 ## 后续计划
 
+- **主题命名空间接到多应用宿主**：存储 API 已按 `namespace` 隔离；后续若同一页同时挂多套低码应用，再把各应用宿主根节点交给 `applyThemeChrome`，不要再让各壳自己拼 `localStorage`。
 - **品牌图标扩展资产（按需）**：01 号及白边万能版已落到 favicon / 站点顶栏 / pro-demo 全登录与外壳位；若后续要覆盖 VitePress 可选静态站 logo、README 横幅、多尺寸 PNG / ICO，或把高明度自定义品牌色下的 `--primary-foreground` 白字可读性纳入全局色阶机制，再另开收口。
 - **Vamis Pro 后续仍未授权**：§9.1～§9.3（Pro-02/03/04，含模型驱动字段、通用增删改、多页签与公开发布）未启动。演示顶栏的搜索和通知只是布局分区，真实通知后端仍归 Pro-03。演示控制仍是文档站宿主顶部浮层；样式设计由文档站宿主做成右侧抽屉，后续若收进 Pro 运行时再另开。默认词包 key 生成已落地，完整资源契约业务词包仍归 Pro-02。§9.7 只剩过程项「先写失败测试再实现」未勾，不回头补造红绿记录。
 - **文档维护**：Editor 对齐清单仍有后续事项，待收口并有现行设计接替后再按[归档约定](docs/expired/README.md#归档约定)迁移。

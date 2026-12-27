@@ -56,7 +56,7 @@ vamis.embed(container, schema, props?, env?) → VamisScoped
 | `getComponents()` | 返回当前根实例已注册组件数组 |
 | `doAction(actions, ctx?)` | 跑动作列表（`toast` / `reload` / `setValue` 等） |
 
-全局辅助：`vamis.registerRenderer`、`vamis.registerTheme`、`vamis.registerLocale`、`vamis.parseSchemaText`、`vamis.yamlFromUnknown`。主题注册用法见[样式](/concepts/style#注册运行时主题)，多语言见[国际化](/extend/i18n)。
+全局辅助：`vamis.registerRenderer`、`vamis.registerTheme`、`vamis.createThemeChrome`、`vamis.registerLocale`、`vamis.parseSchemaText`、`vamis.yamlFromUnknown`。主题注册与持久化命名空间见[样式](/concepts/style#注册运行时主题)，多语言见[国际化](/extend/i18n)。
 
 不传 `env.fetcher` 时，SDK 用 `window.fetch`，按 `{ status, msg, data }` 解析。`notify` / `alert` / `confirm` / `jumpTo` 有默认实现，宿主可覆盖。
 

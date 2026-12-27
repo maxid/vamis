@@ -199,6 +199,20 @@ registerTheme('brand-purple', {
 vamis.embed('#root', schema, {}, { theme: 'brand-purple' })
 ```
 
+## 持久化主题与命名空间
+
+宿主顶栏的主题包、浅深色和密度走统一 API 读写持久化。默认命名空间沿用 `vamis-theme` / `vamis-density` / `vamis-theme-pack`。同一源上要挂多套低码应用时，传入 `namespace`，键会变成 `vamis:<namespace>:theme|density|theme-pack`，互不覆盖。命名空间只允许字母、数字、`.`、`_`、`-`，最长 64。
+
+```js
+import { createThemeChrome } from '@maxid-open/vamis'
+
+const chrome = createThemeChrome({ namespace: 'order-admin' })
+chrome.write({ pack: 'gold', dark: true, density: 'comfortable' })
+chrome.apply()
+```
+
+`applyThemeChrome` 默认写 `html` 的 `data-theme` / `data-accent` / `data-density` 和 `.dark`，因为浮层会传送到 `body`。嵌套宿主可以把主题写到自己的根节点。文档站与 Pro 演示共用默认命名空间，所以进出演示不会各存一套主题。
+
 ## 还缺什么
 
 Layout / Flex / Grid / 间距 / 宽高 / 排版 / 边框半径宽度样式 / 阴影 / 透明度 / 状态前缀已按盒模型对齐，进度写在各 `/style` 页上。`registerTheme` 已接。三类颜色色盘表（`text-color` / `background-color` / `border-color`）与其余组件 `xxxClassName` 消费点已补齐（差异见 [验证规格](../../docs/superpowers/specs/2026-12-23-style-palette-classname-verify.md)）。仍缺：

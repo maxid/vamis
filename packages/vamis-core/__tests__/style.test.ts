@@ -488,7 +488,7 @@ describe('Amis width helpers', () => {
     expect(app).toContain('仿 AntD')
     expect(app).toContain('翠绿')
     expect(app).toContain('琥珀')
-    expect(app).toContain("dataset.theme = pack.value")
+    expect(app).toContain('applyThemeChrome')
     expect(app).toContain('aria-label="主题"')
     expect(app).toContain('doc-theme-dot')
     expect(app).not.toContain('<select')

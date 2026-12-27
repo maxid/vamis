@@ -108,6 +108,7 @@ interface VamisScoped {
 ```ts
 vamis.registerRenderer(def)
 vamis.registerTheme(name, tokens)
+vamis.createThemeChrome({ namespace })
 vamis.registerLocale(name, messages)
 vamis.registerAction?.(type, handler)   // D11，SDK 尚未暴露
 vamis.parseSchemaText(text)

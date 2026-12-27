@@ -2156,6 +2156,12 @@ alwaysApply: true
 - 触及：`vamis-editor` `amis-editor` 审计脚本
 - 规则：本文；`scripts/audit-editor-components.mjs`
 
+### 同一站点的主题存储不要按壳拆两套 localStorage
+- 踩过：文档站顶栏写 `vamis-theme` / `vamis-density` / `vamis-theme-pack`，Pro 演示把 theme/dark/density 另写进 `vamis-pro-appearance`。进演示时站点壳不再写 html，离开时又用进入前的内存值盖回去，演示里改成翠绿深色，回到文档站变回云舍浅色。宿主再各自拼键，多套低码应用会互相覆盖。
+- 稳定做法：主题包、浅深色、密度走 `createThemeChrome` / `readThemeChrome` / `writeThemeChrome` / `applyThemeChrome`。默认命名空间沿用站点三把钥匙；多套应用传入 `namespace`，键为 `vamis:<namespace>:…`。演示布局、壳圆角、自定义品牌色可以另存。读演示配置时用主题 API 覆盖 theme/dark/density；演示写入时同步回同一命名空间。离开全屏演示后从 API 重读，不要用进入前的 ref。旧演示 blob 里的主题字段只在站点键缺失时回填一次。
+- 触及：`app` `vamis-pro` playground
+- 规则：本文；`packages/vamis-core/src/theme-chrome.ts`；`playground/src/docs/site-chrome.ts`；`playground/src/pro-demo/appearance.ts`
+
 ### 壳层本地态只在 setup 读一次 schema，热更新 schema 会失效
 - 踩过：样式设计勾选「折叠侧栏」后配置写入 `sidebarFolded: true`，侧栏仍是展开。`App` 用 `ref(!!layout && schema.sidebarFolded)` 只初始化一次；宿主 `VamisRoot` 热更新 schema 不会重挂 App。布局、宽度、页脚都是 computed，所以只有折叠看起来没生效。
 - 稳定做法：要跟随 schema 的壳层本地态用 `watch(..., { immediate: true })` 同步；圆形折叠钮仍改本地 ref。不要为刷新折叠而 remount 整棵 App（会丢当前路由）。无显式 layout 的旧壳继续不吃初始 `sidebarFolded`。

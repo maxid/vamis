@@ -8,6 +8,8 @@ import { withBase } from './docs/base'
 import { hydrateDocProgress, setShowDocProgress, showDocProgress } from './docs/doc-progress-pref'
 import { docViewport, hydrateDocViewport, setDocViewport } from './docs/doc-viewport'
 import { publishPreviewChrome, withoutThemeTransition } from './docs/preview-frame'
+import { applyThemeChrome } from '@maxid-open/vamis-core'
+import { hydrateSiteChrome, writeSiteChrome, type ThemePack } from './docs/site-chrome'
 
 const GITHUB_REPO = 'https://github.com/maxid/vamis'
 const compareHref = withBase('/sdk/compare.html')
@@ -28,12 +30,6 @@ function docsNavClass() {
   return active ? 'bg-primary text-primary-foreground hover:bg-primary' : ''
 }
 
-const THEME_KEY = 'vamis-theme'
-const DENSITY_KEY = 'vamis-density'
-const PACK_KEY = 'vamis-theme-pack'
-
-type ThemePack = 'cxd' | 'antd' | 'ang' | 'green' | 'amber' | 'gold'
-
 const packs: { id: ThemePack; label: string; color: string }[] = [
   { id: 'cxd', label: '云舍', color: '#2468f2' },
   { id: 'antd', label: '仿 AntD', color: '#1677ff' },
@@ -43,53 +39,39 @@ const packs: { id: ThemePack; label: string; color: string }[] = [
   { id: 'gold', label: '金色', color: '#8f6a00' },
 ]
 
-const ACCENT_BY_PACK: Record<ThemePack, string> = {
-  cxd: 'blue',
-  antd: 'blue',
-  ang: 'blue',
-  green: 'green',
-  amber: 'amber',
-  gold: 'gold',
-}
-
 const dark = ref(false)
 const density = ref<'compact' | 'comfortable'>('compact')
 const pack = ref<ThemePack>('cxd')
 
-function parsePack(value: string | null): ThemePack {
-  if (value === 'blue') return 'cxd'
-  return packs.some((item) => item.id === value) ? (value as ThemePack) : 'cxd'
-}
-
 function isProDemoRoute() {
   return route.name === 'pro-demo' || route.name === 'pro-demo-sub'
+}
+
+function applySiteChromeRefs() {
+  const chrome = hydrateSiteChrome()
+  dark.value = chrome.dark
+  density.value = chrome.density
+  pack.value = chrome.pack
 }
 
 function applyChrome() {
   // 全屏演示由 App.appearance 接管文档主题；宿主顶栏此时不在场，不能再写回 cxd。
   if (isProDemoRoute()) return
   withoutThemeTransition(() => {
-    document.documentElement.classList.toggle('dark', dark.value)
-    document.documentElement.dataset.density = density.value
-    document.documentElement.dataset.accent = ACCENT_BY_PACK[pack.value]
-    document.documentElement.dataset.theme = pack.value
+    applyThemeChrome({ dark: dark.value, density: density.value, pack: pack.value })
   })
   publishPreviewChrome()
 }
 
 onBeforeMount(() => {
-  dark.value = localStorage.getItem(THEME_KEY) === 'dark'
-  density.value = localStorage.getItem(DENSITY_KEY) === 'comfortable' ? 'comfortable' : 'compact'
-  pack.value = parsePack(localStorage.getItem(PACK_KEY))
+  applySiteChromeRefs()
   hydrateDocViewport()
   hydrateDocProgress()
   applyChrome()
 })
 
 watch([dark, density, pack], () => {
-  localStorage.setItem(THEME_KEY, dark.value ? 'dark' : 'light')
-  localStorage.setItem(DENSITY_KEY, density.value)
-  localStorage.setItem(PACK_KEY, pack.value)
+  writeSiteChrome({ dark: dark.value, density: density.value, pack: pack.value })
 })
 
 watch(density, () => {
@@ -101,7 +83,12 @@ watch(density, () => {
 watch(() => route.name, (name, prev) => {
   const demo = name === 'pro-demo' || name === 'pro-demo-sub'
   const wasDemo = prev === 'pro-demo' || prev === 'pro-demo-sub'
-  if (wasDemo && !demo) void nextTick(() => applyChrome())
+  if (wasDemo && !demo) {
+    void nextTick(() => {
+      applySiteChromeRefs()
+      applyChrome()
+    })
+  }
 })
 
 /** 等 switch 先画出滑块过渡，再关色/边动画。否则 theme-changing 会把密度/外观开关掐成瞬切。 */

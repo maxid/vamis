@@ -393,20 +393,16 @@ function onDesignerKeydown(event: KeyboardEvent) {
 
 function applyStyleDraft() {
   try {
-    const next = parseAppearanceConfig(JSON.parse(styleDraft.value))
-    style.value = next
-    writeAppearanceConfig(next)
-    styleDraft.value = JSON.stringify(next, null, 2)
-    styleError.value = ''
+    persistStyle(parseAppearanceConfig(JSON.parse(styleDraft.value)))
   } catch (error) {
     styleError.value = error instanceof Error ? error.message : 'INVALID_STYLE'
   }
 }
 
 function persistStyle(next: AdminStyleConfig) {
-  style.value = next
   writeAppearanceConfig(next)
-  styleDraft.value = JSON.stringify(next, null, 2)
+  style.value = readAppearanceConfig()
+  styleDraft.value = JSON.stringify(style.value, null, 2)
   styleError.value = ''
 }
 
