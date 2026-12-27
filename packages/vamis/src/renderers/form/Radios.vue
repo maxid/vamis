@@ -118,6 +118,10 @@ function picked(option: OptionItem): boolean {
   )
 }
 
+function onLabelClick(event: MouseEvent) {
+  if ((event.target as HTMLElement | null)?.tagName !== 'INPUT') event.stopPropagation()
+}
+
 function onPick(option: OptionItem) {
   if (locked.value || option.disabled) return
   void ctl.toggle(option)
@@ -278,7 +282,7 @@ const groupName = computed(() => `vamis-radios-${fieldName.value || Math.random(
               <div class="vamis-radios__group-label" :class="resolveClassName(node.option.labelClassName, data)">
                 {{ labelText(node.option) }}
               </div>
-              <label
+              <label @click="onLabelClick"
                 v-for="child in node.children"
                 :key="String(child.option.value) + child.index"
                 class="vamis-radio-option"
@@ -316,7 +320,7 @@ const groupName = computed(() => `vamis-radios-${fieldName.value || Math.random(
                 </span>
               </label>
             </div>
-            <label
+            <label @click="onLabelClick"
               v-else
               class="vamis-radio-option"
               :class="[
@@ -366,7 +370,7 @@ const groupName = computed(() => `vamis-radios-${fieldName.value || Math.random(
             <div class="vamis-radios__group-label" :class="resolveClassName(node.option.labelClassName, data)">
               {{ labelText(node.option) }}
             </div>
-            <label
+            <label @click="onLabelClick"
               v-for="child in node.children"
               :key="String(child.option.value) + child.index"
               class="vamis-radio-option"
@@ -404,7 +408,7 @@ const groupName = computed(() => `vamis-radios-${fieldName.value || Math.random(
               </span>
             </label>
           </div>
-          <label
+          <label @click="onLabelClick"
             v-else
             class="vamis-radio-option"
             :class="[

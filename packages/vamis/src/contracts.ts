@@ -100,6 +100,22 @@ import { INPUT_GROUP_CONTRACT } from './renderers/form/InputGroup.meta'
 import { INPUT_GROUP_LOCALES } from './renderers/form/InputGroup.locale'
 import { INPUT_ARRAY_CONTRACT } from './renderers/form/InputArray.meta'
 import { INPUT_ARRAY_LOCALES } from './renderers/form/InputArray.locale'
+import { SELECT_CONTRACT } from './renderers/form/Select.meta'
+import { SELECT_LOCALES } from './renderers/form/Select.locale'
+import { CHECKBOXES_CONTRACT } from './renderers/form/Checkboxes.meta'
+import { CHECKBOXES_LOCALES } from './renderers/form/Checkboxes.locale'
+import { RADIOS_CONTRACT } from './renderers/form/Radios.meta'
+import { RADIOS_LOCALES } from './renderers/form/Radios.locale'
+import { BUTTON_GROUP_SELECT_CONTRACT } from './renderers/form/ButtonGroupSelect.meta'
+import { BUTTON_GROUP_SELECT_LOCALES } from './renderers/form/ButtonGroupSelect.locale'
+import { LIST_SELECT_CONTRACT } from './renderers/form/ListSelect.meta'
+import { LIST_SELECT_LOCALES } from './renderers/form/ListSelect.locale'
+import { CHART_RADIOS_CONTRACT } from './renderers/form/ChartRadios.meta'
+import { CHART_RADIOS_LOCALES } from './renderers/form/ChartRadios.locale'
+import { INPUT_TAG_CONTRACT } from './renderers/form/InputTag.meta'
+import { INPUT_TAG_LOCALES } from './renderers/form/InputTag.locale'
+import { MATRIX_CHECKBOXES_CONTRACT } from './renderers/form/MatrixCheckboxes.meta'
+import { MATRIX_CHECKBOXES_LOCALES } from './renderers/form/MatrixCheckboxes.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -514,6 +530,92 @@ export {
 } from './renderers/form/InputArray.meta'
 export type { InputArrayNonPropertyFieldMeta } from './renderers/form/InputArray.meta'
 export { INPUT_ARRAY_LOCALES } from './renderers/form/InputArray.locale'
+export {
+  SELECT_CONTRACT,
+  SELECT_PROPERTIES,
+  SELECT_STYLES,
+  SELECT_EVENTS,
+  SELECT_EVENT,
+  SELECT_NON_PROPERTY_FIELDS,
+} from './renderers/form/Select.meta'
+export type { SelectNonPropertyFieldMeta } from './renderers/form/Select.meta'
+export { SELECT_LOCALES, SELECT_RUNTIME_LOCALES } from './renderers/form/Select.locale'
+export {
+  MATRIX_CHECKBOXES_CONTRACT,
+  MATRIX_CHECKBOXES_PROPERTIES,
+  MATRIX_CHECKBOXES_STYLES,
+  MATRIX_CHECKBOXES_EVENTS,
+  MATRIX_CHECKBOXES_EVENT,
+  MATRIX_CHECKBOXES_NON_PROPERTY_FIELDS,
+} from './renderers/form/MatrixCheckboxes.meta'
+export type { MatrixCheckboxesNonPropertyFieldMeta } from './renderers/form/MatrixCheckboxes.meta'
+export { MATRIX_CHECKBOXES_LOCALES, MATRIX_CHECKBOXES_RUNTIME_LOCALES } from './renderers/form/MatrixCheckboxes.locale'
+export {
+  INPUT_TAG_CONTRACT,
+  INPUT_TAG_PROPERTIES,
+  INPUT_TAG_STYLES,
+  INPUT_TAG_EVENTS,
+  INPUT_TAG_EVENT,
+  INPUT_TAG_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputTag.meta'
+export type { InputTagNonPropertyFieldMeta } from './renderers/form/InputTag.meta'
+export { INPUT_TAG_LOCALES } from './renderers/form/InputTag.locale'
+export {
+  CHART_RADIOS_CONTRACT,
+  CHART_RADIOS_PROPERTIES,
+  CHART_RADIOS_STYLES,
+  CHART_RADIOS_EVENTS,
+  CHART_RADIOS_EVENT,
+  CHART_RADIOS_NON_PROPERTY_FIELDS,
+} from './renderers/form/ChartRadios.meta'
+export type { ChartRadiosNonPropertyFieldMeta } from './renderers/form/ChartRadios.meta'
+export { CHART_RADIOS_LOCALES } from './renderers/form/ChartRadios.locale'
+export {
+  LIST_SELECT_CONTRACT,
+  LIST_SELECT_PROPERTIES,
+  LIST_SELECT_STYLES,
+  LIST_SELECT_EVENTS,
+  LIST_SELECT_EVENT,
+  LIST_SELECT_NON_PROPERTY_FIELDS,
+} from './renderers/form/ListSelect.meta'
+export type { ListSelectNonPropertyFieldMeta } from './renderers/form/ListSelect.meta'
+export { LIST_SELECT_LOCALES, LIST_SELECT_RUNTIME_LOCALES } from './renderers/form/ListSelect.locale'
+export {
+  BUTTON_GROUP_SELECT_CONTRACT,
+  BUTTON_GROUP_SELECT_PROPERTIES,
+  BUTTON_GROUP_SELECT_STYLES,
+  BUTTON_GROUP_SELECT_EVENTS,
+  BUTTON_GROUP_SELECT_EVENT,
+  BUTTON_GROUP_SELECT_NON_PROPERTY_FIELDS,
+} from './renderers/form/ButtonGroupSelect.meta'
+export type { ButtonGroupSelectNonPropertyFieldMeta } from './renderers/form/ButtonGroupSelect.meta'
+export { BUTTON_GROUP_SELECT_LOCALES } from './renderers/form/ButtonGroupSelect.locale'
+export {
+  RADIOS_CONTRACT,
+  RADIOS_PROPERTIES,
+  RADIOS_STYLES,
+  RADIOS_EVENTS,
+  RADIOS_EVENT,
+  RADIOS_NON_PROPERTY_FIELDS,
+} from './renderers/form/Radios.meta'
+export type { RadiosNonPropertyFieldMeta } from './renderers/form/Radios.meta'
+export { RADIOS_LOCALES } from './renderers/form/Radios.locale'
+export {
+  CHECKBOXES_CONTRACT,
+  CHECKBOXES_PROPERTIES,
+  CHECKBOXES_STYLES,
+  CHECKBOXES_EVENTS,
+  CHECKBOXES_EVENT,
+  CHECKBOXES_NON_PROPERTY_FIELDS,
+} from './renderers/form/Checkboxes.meta'
+export type { CheckboxesNonPropertyFieldMeta } from './renderers/form/Checkboxes.meta'
+export { CHECKBOXES_LOCALES } from './renderers/form/Checkboxes.locale'
+export {
+  createOptionValueProperties,
+  createOptionReadOnlyProperties,
+  optionsValueDataSchema,
+  optionConfirmDataSchema,
+} from './renderers/options-contract-shared'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -585,6 +687,14 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: INPUT_REPEAT_CONTRACT, locales: INPUT_REPEAT_LOCALES },
   { contract: INPUT_GROUP_CONTRACT, locales: INPUT_GROUP_LOCALES },
   { contract: INPUT_ARRAY_CONTRACT, locales: INPUT_ARRAY_LOCALES },
+  { contract: SELECT_CONTRACT, locales: SELECT_LOCALES },
+  { contract: CHECKBOXES_CONTRACT, locales: CHECKBOXES_LOCALES },
+  { contract: RADIOS_CONTRACT, locales: RADIOS_LOCALES },
+  { contract: BUTTON_GROUP_SELECT_CONTRACT, locales: BUTTON_GROUP_SELECT_LOCALES },
+  { contract: LIST_SELECT_CONTRACT, locales: LIST_SELECT_LOCALES },
+  { contract: CHART_RADIOS_CONTRACT, locales: CHART_RADIOS_LOCALES },
+  { contract: INPUT_TAG_CONTRACT, locales: INPUT_TAG_LOCALES },
+  { contract: MATRIX_CHECKBOXES_CONTRACT, locales: MATRIX_CHECKBOXES_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

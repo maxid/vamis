@@ -1,0 +1,73 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { OPTIONS_LOCALES } from '../Options.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+import { optionDataSchemaLocalePair } from '../options-contract-shared'
+
+const hostPair = hostMouseEventLocalePair('Radios')
+const dataPair = optionDataSchemaLocalePair('Radios', '新选中的选项值（默认原始 value，joinValues/extractValue 均 false 时为整项对象）', 'Selected value (option value by default, or full option object when joinValues and extractValue are both false)')
+
+export const RADIOS_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...OPTIONS_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    ...dataPair.zh,
+    'Radios.event.change': '值变化',
+    'Radios.event.change.description': '单选 radio input change 触发 ctl.toggle 后、写表单域前派发一次（value/options/items/selectedItems 与同名字段，无 nativeEvent）；preventDefault 阻止写入表单域与 autoFill；doAction clear/reset 也派 change，doAction setValue 直接写不派',
+    'Radios.group.basic': '基本',
+    'Radios.group.options': '选项数据',
+    'Radios.group.behavior': '单选与取值',
+    'Radios.group.layout': '排列与类名',
+    'Radios.group.state': '状态',
+    'Radios.group.validation': '校验',
+    'Radios.group.appearance': '基本样式',
+    'Radios.style.radiosControlClassName': '未选中项容器样式',
+    'Radios.style.radiosClassName': '未选中圆点外框样式',
+    'Radios.style.radiosCheckedInnerClassName': '圆点内部图标样式',
+    'Radios.style.radiosShowClassName': '圆点整体显示样式',
+    'Radios.style.selector.root': '单选组根容器',
+    'Radios.style.selector.option': '单选项标签区域',
+    'Radios.property.columnsCount': '每行列数',
+    'Radios.property.optionType': '选项样式模式',
+    'Radios.property.optionType.option.default': '默认单选框',
+    'Radios.property.optionType.option.button': '按钮样式',
+    'Radios.property.optionClassName': '选项文案类名',
+    'Radios.property.itemClassName': '选项标签类名',
+    'Radios.property.readOnly': '只读',
+    'Radios.property.readOnlyOn': '条件只读',
+    'Radios.property.value': '初始值',
+    'Radios.property.resetValue': '清空回退值',
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...OPTIONS_LOCALES['en-US'],
+    ...hostPair.en,
+    ...dataPair.en,
+    'Radios.event.change': 'Value change',
+    'Radios.event.change.description': 'Dispatched once via ctl.toggle on radio input change before store write (value/options/items/selectedItems and same-name key, no nativeEvent); preventDefault blocks store write and autoFill; doAction clear/reset also emit change while doAction setValue writes directly without it',
+    'Radios.group.basic': 'Basic',
+    'Radios.group.options': 'Options data',
+    'Radios.group.behavior': 'Single choice & value',
+    'Radios.group.layout': 'Layout & classes',
+    'Radios.group.state': 'State',
+    'Radios.group.validation': 'Validation',
+    'Radios.group.appearance': 'Basic styles',
+    'Radios.style.radiosControlClassName': 'Unselected item box style',
+    'Radios.style.radiosClassName': 'Unselected mark ring style',
+    'Radios.style.radiosCheckedInnerClassName': 'Inner dot icon style',
+    'Radios.style.radiosShowClassName': 'Mark overall style',
+    'Radios.style.selector.root': 'Radio group root',
+    'Radios.style.selector.option': 'Radio option label',
+    'Radios.property.columnsCount': 'Columns per row (non-inline)',
+    'Radios.property.optionType': 'Option style mode',
+    'Radios.property.optionType.option.default': 'Default radio',
+    'Radios.property.optionType.option.button': 'Button style',
+    'Radios.property.optionClassName': 'Option label class (overrides labelClassName)',
+    'Radios.property.itemClassName': 'Option item label class',
+    'Radios.property.readOnly': 'Read-only',
+    'Radios.property.readOnlyOn': 'Conditional read-only',
+    'Radios.property.value': 'Initial value',
+    'Radios.property.resetValue': 'Reset value on clear',
+  },
+}

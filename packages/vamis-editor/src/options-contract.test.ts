@@ -87,8 +87,8 @@ describe('G4 Options canonical contract registration', () => {
     expect(contract.events).toEqual([])
 
     expect(C.getComponentContract('options').status).toBe('found')
-    expect(C.getComponentContract('select').status).toBe('absent')
-    expect(C.getComponentContract('checkboxes').status).toBe('absent')
+    expect(C.getComponentContract('select')).toMatchObject({ status: 'found', canonicalType: 'select' })
+    expect(C.getComponentContract('checkboxes')).toMatchObject({ status: 'found', canonicalType: 'checkboxes' })
     const localeLookup = C.getComponentContractLocales('options')
     expect(localeLookup.status).toBe('found')
     if (localeLookup.status === 'found') {

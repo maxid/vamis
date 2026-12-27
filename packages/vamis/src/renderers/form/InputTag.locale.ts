@@ -1,0 +1,71 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { OPTIONS_LOCALES } from '../Options.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+import { optionDataSchemaLocalePair } from '../options-contract-shared'
+
+const hostPair = hostMouseEventLocalePair('InputTag')
+const dataPair = optionDataSchemaLocalePair('InputTag', '标签值（change 为 dump 后值，blur 含草稿合并预览值）', 'Tag value (dumped value on change; draft-merged preview on blur)')
+
+export const INPUT_TAG_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...OPTIONS_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    ...dataPair.zh,
+    'InputTag.event.change': '值变化',
+    'InputTag.event.change.description': 'UI 增删标签/回车或分隔键录入/失焦合并草稿/清空按钮，以及 setData、doAction clear/reset/setValue 均经 runOnEvent 派发（UI emitChange 有 onEvent.change 监听时才走异步动作，无监听直接写值）；payload 含 value/options/items/selectedItems 与同名字段，无 nativeEvent；preventDefault 阻止写表单域。doAction clear 写空串（非 resetValue），doAction setValue 按 dumpOptionsValue 规范化',
+    'InputTag.event.focus': '输入框聚焦',
+    'InputTag.event.focus.description': '内层文本输入框 focus 事件（非锁定态）经 emitNamed 派发，payload 为当前标签 value/options/items/selectedItems（无 nativeEvent；preventDefault 不取消已聚焦状态）',
+    'InputTag.event.blur': '输入框失焦',
+    'InputTag.event.blur.description': '内层输入框 blur（或草稿非空触发合并路径）时先派 blur 再派后续 change：若草稿 trim 非空且通过 max/maxTagLength 校验，blur 的 value/selectedItems 已含草稿合并预览（store 尚未写入），随后 change 才写库；无 nativeEvent，preventDefault 不回滚',
+    'InputTag.group.basic': '基本',
+    'InputTag.group.options': '建议与数据源',
+    'InputTag.group.value': '值序列化与初始值',
+    'InputTag.group.rules': '标签规则与提示',
+    'InputTag.group.layout': '表单布局与静态',
+    'InputTag.group.state': '状态',
+    'InputTag.group.validation': '校验',
+    'InputTag.group.appearance': '基本样式',
+    'InputTag.property.max': '最大标签数',
+    'InputTag.property.maxTagLength': '单标签最大字符数',
+    'InputTag.property.maxTagCount': '折叠展示上限',
+    'InputTag.property.dropdown': '下拉建议模式',
+    'InputTag.property.enableBatchAdd': '开启批量添加',
+    'InputTag.property.separator': '批量添加分隔符',
+    'InputTag.property.optionsTip': '静态建议提示文案（false 关闭）',
+    'InputTag.property.readOnly': '只读',
+    'InputTag.property.value': '初始值',
+    'InputTag.property.resetValue': '重置回退值',
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...OPTIONS_LOCALES['en-US'],
+    ...hostPair.en,
+    ...dataPair.en,
+    'InputTag.event.change': 'Value change',
+    'InputTag.event.change.description': 'Dispatched via runOnEvent on UI tag add/remove/Enter-or-delimiter commit/blur merge/clear button and on setData, doAction clear/reset/setValue (UI emitChange runs async actions when onEvent.change exists, otherwise writes directly); payload has value/options/items/selectedItems and same-name key, no nativeEvent; preventDefault blocks store write. doAction clear writes empty string (not resetValue); doAction setValue normalizes via dumpOptionsValue',
+    'InputTag.event.focus': 'Focus',
+    'InputTag.event.focus.description': 'Dispatched via emitNamed on inner text input focus (unlocked), with current value/options/items/selectedItems (no nativeEvent; preventDefault does not unfocus)',
+    'InputTag.event.blur': 'Blur',
+    'InputTag.event.blur.description': 'On input blur (or non-empty draft merge path), blur fires before change: when draft trim is non-empty and passes max/maxTagLength, blur value/selectedItems already include merged preview before store write, then change persists; no nativeEvent, preventDefault does not roll back',
+    'InputTag.group.basic': 'Basic',
+    'InputTag.group.options': 'Suggestions & source',
+    'InputTag.group.value': 'Value serialization & initial',
+    'InputTag.group.rules': 'Tag rules & tips',
+    'InputTag.group.layout': 'Form layout & static',
+    'InputTag.group.state': 'State',
+    'InputTag.group.validation': 'Validation',
+    'InputTag.group.appearance': 'Basic styles',
+    'InputTag.property.max': 'Max tags',
+    'InputTag.property.maxTagLength': 'Max tag length',
+    'InputTag.property.maxTagCount': 'Folded tag cap',
+    'InputTag.property.dropdown': 'Dropdown suggestions',
+    'InputTag.property.enableBatchAdd': 'Enable batch add',
+    'InputTag.property.separator': 'Batch separator',
+    'InputTag.property.optionsTip': 'Static suggestion tip (false hides)',
+    'InputTag.property.readOnly': 'Read-only',
+    'InputTag.property.value': 'Initial value',
+    'InputTag.property.resetValue': 'Reset fallback value',
+  },
+}

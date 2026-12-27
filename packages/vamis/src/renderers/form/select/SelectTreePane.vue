@@ -6,6 +6,7 @@ import {
   optionValuesEqual,
   toggleTreeSelection,
   treeItemPartial,
+  useEnv,
   walkOptions,
   type OptionItem,
   type SchemaObject,
@@ -13,6 +14,8 @@ import {
 import { VamisIcon } from '@maxid-open/vamis-ui'
 import TreeBranch from '../TreeBranch.vue'
 import { useTreeState } from '../useTreeState'
+
+const env = useEnv()
 
 const props = withDefaults(defineProps<{
   schema: SchemaObject
@@ -61,7 +64,7 @@ const onlyChildren = computed(() =>
   props.schema.onlyChildren == null ? !hasDeferredTreeNodes.value : !!props.schema.onlyChildren,
 )
 const checkAllLabel = computed(() =>
-  props.schema.checkAllLabel != null ? String(props.schema.checkAllLabel) : '全选',
+  props.schema.checkAllLabel != null ? String(props.schema.checkAllLabel) : env.translate('Select.checkAll'),
 )
 const availableOptions = computed(() => {
   const list = walkOptions(props.nodes)

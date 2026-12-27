@@ -876,32 +876,381 @@ function buildInputNumberPanel(): SchemaObject[] {
   )
 }
 
+function apiConfigContractPropRef(name: string): SchemaObject {
+  return contractPropRef(name, {
+    customField: { type: 'api-config-control', panelCustomControl: true },
+  })
+}
+
+function matrixItemsField(name: string, labelKey: string): SchemaObject {
+  return {
+    ...listItemsField(name, '', {
+      itemDefaults: { label: '' },
+      fields: [{ key: 'label', label: '' }],
+      showHeader: false,
+    }),
+    __editorLabelKey: labelKey,
+  }
+}
+
+function buildMatrixCheckboxesPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(null), 'basic', 'MatrixCheckboxes.group.basic'),
+      managedContractGroup('', [
+        matrixItemsField('columns', 'MatrixCheckboxes.property.columns'),
+        matrixItemsField('rows', 'MatrixCheckboxes.property.rows'),
+        apiConfigContractPropRef('source'),
+        contractPropRef('rowLabel'),
+      ], 'matrix-data', 'MatrixCheckboxes.group.matrix'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('singleSelectMode', { clearable: true }),
+        contractPropRef('xCheckAll'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'matrix-selection', 'MatrixCheckboxes.group.selection'),
+      managedContractGroup('', [
+        contractPropRef('textAlign', { clearable: true }),
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'matrix-layout', 'MatrixCheckboxes.group.layout'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'MatrixCheckboxes.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'MatrixCheckboxes.group.validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputTagPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'InputTag.group.basic'),
+      managedContractGroup('', [
+        { ...optionsListField(), __editorLabelKey: 'Options.property.options' },
+        contractPropRef('source'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+      ], 'input-tag-options', 'InputTag.group.options'),
+      managedContractGroup('', [
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        contractPropRef('clearable'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'input-tag-value', 'InputTag.group.value'),
+      managedContractGroup('', [
+        contractPropRef('max'),
+        contractPropRef('maxTagLength'),
+        contractPropRef('maxTagCount'),
+        contractPropRef('dropdown'),
+        contractPropRef('separator'),
+        sentinelContractPropRef('optionsTip'),
+      ], 'input-tag-rules', 'InputTag.group.rules'),
+      managedContractGroup('', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'input-tag-layout', 'InputTag.group.layout'),
+      managedContractGroup(GROUP_TITLE_STATE, [...formItemStateContractRefs(), contractPropRef('readOnly')], 'state', 'InputTag.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'InputTag.group.validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildChartRadiosPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(null), 'basic', 'ChartRadios.group.basic'),
+      managedContractGroup('', [
+        { ...optionsListField(), __editorLabelKey: 'Options.property.options' },
+        contractPropRef('source'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+      ], 'chart-radios-options', 'ChartRadios.group.options'),
+      managedContractGroup('', [
+        contractPropRef('clearable'),
+        contractPropRef('selectFirst'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'chart-radios-behavior', 'ChartRadios.group.behavior'),
+      managedContractGroup('', [
+        contractPropRef('chartValueField'),
+        contractPropRef('config'),
+      ], 'chart-radios-chart', 'ChartRadios.group.chart'),
+      managedContractGroup('', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'chart-radios-layout', 'ChartRadios.group.layout'),
+      managedContractGroup(GROUP_TITLE_STATE, [...formItemStateContractRefs(), contractPropRef('readOnly')], 'state', 'ChartRadios.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'ChartRadios.group.validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildRadiosPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(null), 'basic', 'Radios.group.basic'),
+      managedContractGroup('', [
+        { ...optionsListField(), __editorLabelKey: 'Options.property.options' },
+        contractPropRef('source'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+      ], 'radios-options', 'Radios.group.options'),
+      managedContractGroup('', [
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('selectFirst'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'radios-behavior', 'Radios.group.behavior'),
+      managedContractGroup('', [
+        contractPropRef('columnsCount'),
+        contractPropRef('optionType', { clearable: true }),
+        contractPropRef('itemClassName'),
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'radios-layout', 'Radios.group.layout'),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        ...formItemStateContractRefs(),
+        contractPropRef('readOnly'),
+        contractPropRef('readOnlyOn'),
+      ], 'state', 'Radios.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'Radios.group.validation'),
+    ],
+    [
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'radiosControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'radiosClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'radiosCheckedInnerClassName' },
+      ...appearanceBody(),
+    ],
+  )
+}
+
+function buildCheckboxesPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(null), 'basic', 'Checkboxes.group.basic'),
+      managedContractGroup('', [
+        { ...optionsListField(), __editorLabelKey: 'Options.property.options' },
+        contractPropRef('source'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+        apiConfigContractPropRef('addApi'),
+        contractPropRef('addControls'),
+      ], 'checkboxes-options', 'Checkboxes.group.options'),
+      managedContractGroup('', [
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        contractPropRef('selectFirst'),
+        contractPropRef('creatable'),
+        contractPropRef('checkAll'),
+        contractPropRef('checkAllText'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'checkboxes-behavior', 'Checkboxes.group.behavior'),
+      managedContractGroup('', [
+        contractPropRef('columnsCount'),
+        contractPropRef('optionType', { clearable: true }),
+        contractPropRef('itemClassName'),
+        contractPropRef('menuTpl'),
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'checkboxes-layout', 'Checkboxes.group.layout'),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        ...formItemStateContractRefs(),
+        contractPropRef('readOnly'),
+        contractPropRef('readOnlyOn'),
+      ], 'state', 'Checkboxes.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'Checkboxes.group.validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
 function buildSelectPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请选择' }),
-    group('选项数据', [
-      optionsListField(),
-      text('source', '动态数据源', { placeholder: '接口地址或 ${options}' }),
-    ]),
-    group('选择行为', [
-      sw('multiple', '可多选'),
-      sw('searchable', '可检索'),
-      sw('clearable', '可清除'),
-      sw('selectFirst', '默认选中首项'),
-      sw('checkAll', '支持全选'),
-      swDefaultOn('joinValues', '拼接值'),
-      sw('extractValue', '提取值'),
-      text('delimiter', '分隔符', { placeholder: ',' }),
-      text('valueField', '值字段', { placeholder: 'value' }),
-      text('labelField', '标签字段', { placeholder: 'label' }),
-    ]),
-    group('搜索与展示', [
-      text('searchApi', '搜索接口'),
-      text('searchPlaceholder', '搜索框占位'),
-      text('noResultsText', '无结果提示'),
-      num('maxTagCount', '最大标签数', { min: 1, precision: 0 }),
-    ]),
-  ])
+  const optLabel = { ...optionsListField(), __editorLabelKey: 'Options.property.options' }
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'Select.group.basic'),
+      managedContractGroup('', [
+        optLabel,
+        contractPropRef('source'),
+        contractPropRef('autoComplete'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+        contractPropRef('initFetch'),
+        contractPropRef('initFetchOn'),
+        contractPropRef('clearValueOnSourceChange'),
+      ], 'select-options', 'Select.group.optionData'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        contractPropRef('clearable'),
+        contractPropRef('creatable'),
+        contractPropRef('selectFirst'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+        contractPropRef('unique'),
+        contractPropRef('defaultCheckAll'),
+      ], 'select-selection', 'Select.group.selection'),
+      managedContractGroup('', [
+        contractPropRef('searchable'),
+        contractPropRef('searchApi'),
+        contractPropRef('filterOption'),
+        contractPropRef('checkAll'),
+        contractPropRef('checkAllBySearch'),
+        contractPropRef('checkAllLabel'),
+        contractPropRef('hideSelected'),
+        contractPropRef('noResultsText'),
+        contractPropRef('searchPlaceholder'),
+      ], 'select-search', 'Select.group.search'),
+      managedContractGroup('', [
+        contractPropRef('maxTagCount'),
+        contractPropRef('valuesNoWrap'),
+        contractPropRef('menuTpl'),
+        contractPropRef('overflowTagPopover'),
+        contractPropRef('optionClassName'),
+        contractPropRef('mobileClassName'),
+        contractPropRef('virtualThreshold'),
+        contractPropRef('itemHeight'),
+      ], 'select-display', 'Select.group.display'),
+      managedContractGroup('', [
+        contractPropRef('selectMode', { clearable: true }),
+        contractPropRef('searchResultMode', { clearable: true }),
+        contractPropRef('searchResultColumns'),
+        contractPropRef('columns'),
+      ], 'select-modes', 'Select.group.modes'),
+      managedContractGroup('', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'select-layout', 'Select.group.layout'),
+      managedContractGroup('', [
+        contractPropRef('overlay'),
+        contractPropRef('popOverContainerSelector'),
+        contractPropRef('mobileUI'),
+        contractPropRef('loading'),
+        contractPropRef('loadingConfig'),
+      ], 'select-overlay', 'Select.group.overlay'),
+      managedContractGroup('', [
+        contractPropRef('editable'),
+        contractPropRef('removable'),
+        contractPropRef('createBtnLabel'),
+        contractPropRef('optionLabel'),
+        apiConfigContractPropRef('addApi'),
+        contractPropRef('addControls'),
+        contractPropRef('addDialog'),
+        apiConfigContractPropRef('editApi'),
+        contractPropRef('editControls'),
+        contractPropRef('editDialog'),
+        apiConfigContractPropRef('editInitApi'),
+        apiConfigContractPropRef('deleteApi'),
+        contractPropRef('deleteConfirmText'),
+      ], 'select-cud', 'Select.group.cud'),
+      managedContractGroup('', [
+        apiConfigContractPropRef('deferApi'),
+        contractPropRef('deferField'),
+        contractPropRef('onlyChildren'),
+        contractPropRef('autoCheckChildren'),
+        contractPropRef('initiallyOpen'),
+        contractPropRef('unfoldedLevel'),
+        contractPropRef('itemActions'),
+      ], 'select-tree', 'Select.group.tree'),
+      managedContractGroup('', [
+        contractPropRef('leftOptions'),
+        sentinelContractPropRef('leftDefaultValue'),
+        contractPropRef('leftMode', { clearable: true }),
+        contractPropRef('rightMode', { clearable: true }),
+      ], 'select-associated', 'Select.group.associated'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state', 'Select.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'Select.group.validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildStaticPanel(): SchemaObject[] {
@@ -2019,24 +2368,61 @@ function buildInputRepeatPanel(): SchemaObject[] {
 }
 
 function buildButtonGroupSelectPanel(): SchemaObject[] {
-  return panelBody([
-    group('基本', [
-      text('name', '字段名'),
-      text('label', '标题'),
-      text('description', '描述说明'),
-      sw('required', '必填'),
-    ]),
-    group('选项与样式', [
-      optionsListField(),
-      text('source', '动态数据源'),
-      selectBtnLevel('btnLevel', '按钮样式'),
-      selectBtnLevel('btnActiveLevel', '按钮选中样式'),
-      sw('vertical', '纵向排列'),
-      sw('tiled', '平铺模式'),
-      sw('block', '块级显示'),
-      sw('readOnly', '只读'),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'ButtonGroupSelect.group.basic'),
+      managedContractGroup('', [
+        { ...optionsListField(), __editorLabelKey: 'Options.property.options' },
+        contractPropRef('source'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+      ], 'bgs-options', 'ButtonGroupSelect.group.options'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        contractPropRef('clearable'),
+        contractPropRef('selectFirst'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'bgs-behavior', 'ButtonGroupSelect.group.behavior'),
+      managedContractGroup('', [
+        contractPropRef('btnLevel', { clearable: true }),
+        contractPropRef('btnActiveLevel', { clearable: true }),
+        contractPropRef('btnClassName'),
+        contractPropRef('btnActiveClassName'),
+        contractPropRef('vertical'),
+        contractPropRef('tiled'),
+        contractPropRef('badge'),
+        contractPropRef('buttons'),
+      ], 'bgs-buttons', 'ButtonGroupSelect.group.buttons'),
+      managedContractGroup('', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'bgs-layout', 'ButtonGroupSelect.group.layout'),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        ...formItemStateContractRefs(),
+        contractPropRef('readOnly'),
+        contractPropRef('readOnlyOn'),
+      ], 'state', 'ButtonGroupSelect.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'ButtonGroupSelect.group.validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function selectBtnLevel(name: string, label: string): SchemaObject {
@@ -2089,15 +2475,58 @@ function buildUuidPanel(): SchemaObject[] {
 }
 
 function buildListSelectPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请选择' }),
-    group('数据与模板', [
-      optionsListField(),
-      text('source', '动态数据源'),
-      json('itemSchema', '自定义显示模板', '{"type":"tpl","tpl":"${label}"}'),
-      sw('readOnly', '只读'),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'basic', 'ListSelect.group.basic'),
+      managedContractGroup('', [
+        { ...optionsListField(), __editorLabelKey: 'Options.property.options' },
+        contractPropRef('source'),
+        contractPropRef('labelField'),
+        contractPropRef('valueField'),
+      ], 'ls-options', 'ListSelect.group.options'),
+      managedContractGroup('', [
+        contractPropRef('multiple'),
+        contractPropRef('joinValues'),
+        contractPropRef('extractValue'),
+        contractPropRef('delimiter'),
+        contractPropRef('clearable'),
+        contractPropRef('selectFirst'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'ls-behavior', 'ListSelect.group.behavior'),
+      managedContractGroup('', [
+        contractPropRef('itemSchema'),
+        contractPropRef('activeItemSchema'),
+        contractPropRef('imageClassName'),
+        contractPropRef('itemClassName'),
+        contractPropRef('listClassName'),
+      ], 'ls-display', 'ListSelect.group.display'),
+      managedContractGroup('', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('inline'),
+        contractPropRef('labelAlign', { clearable: true }),
+        contractPropRef('labelWidth'),
+        contractPropRef('horizontal'),
+        contractPropRef('labelOverflow'),
+        contractPropRef('labelClassName'),
+        contractPropRef('inputClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('staticSchema'),
+        contractPropRef('staticPlaceholder'),
+        contractPropRef('staticClassName'),
+        contractPropRef('staticLabelClassName'),
+        contractPropRef('staticInputClassName'),
+      ], 'ls-layout', 'ListSelect.group.layout'),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        ...formItemStateContractRefs(),
+        contractPropRef('readOnly'),
+        contractPropRef('readOnlyOn'),
+      ], 'state', 'ListSelect.group.state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation', 'ListSelect.group.validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildTablePanel(): SchemaObject[] {
@@ -2769,6 +3198,11 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'input-signature': buildInputSignaturePanel,
   'input-sub-form': buildInputSubFormPanel,
   'input-formula': buildInputFormulaPanel,
+  'checkboxes': buildCheckboxesPanel,
+  'radios': buildRadiosPanel,
+  'chart-radios': buildChartRadiosPanel,
+  'input-tag': buildInputTagPanel,
+  'matrix-checkboxes': buildMatrixCheckboxesPanel,
   'button-group-select': buildButtonGroupSelectPanel,
   'input-city': buildInputCityPanel,
   uuid: buildUuidPanel,

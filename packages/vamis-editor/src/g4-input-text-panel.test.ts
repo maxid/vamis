@@ -113,7 +113,9 @@ describe('G4 InputText panel uses shared FormItem/Options contract refs', () => 
       }
     }
 
-    expect(getComponentContract('select').status).toBe('absent')
+    const selectLookup = getComponentContract('select')
+    expect(selectLookup.status).toBe('found')
+    if (selectLookup.status === 'found') expect(selectLookup.canonicalType).toBe('select')
     const selectBody = buildPanelBody('select')!
     const selectNodes: SchemaObject[] = []
     walk(selectBody, (n) => selectNodes.push(n))

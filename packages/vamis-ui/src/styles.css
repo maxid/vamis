@@ -21935,13 +21935,13 @@ svg.icon-fail {
 .vamis-matrix__th .vamis-checkbox {
   margin: 0;
 }
-.vamis-matrix__text--center {
+.vamis-matrix .vamis-matrix__text--center {
   text-align: center;
 }
-.vamis-matrix__text--right {
+.vamis-matrix .vamis-matrix__text--right {
   text-align: right;
 }
-:dir(rtl) .vamis-matrix__text--right {
+:dir(rtl) .vamis-matrix .vamis-matrix__text--right {
   text-align: left;
 }
 .vamis-matrix__check--radio {

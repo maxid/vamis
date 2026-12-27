@@ -1,0 +1,88 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { OPTIONS_LOCALES } from '../Options.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+
+const hostPair = hostMouseEventLocalePair('MatrixCheckboxes')
+
+export const MATRIX_CHECKBOXES_RUNTIME_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    'MatrixCheckboxes.runtime.loadFailed': '加载失败',
+  },
+  'en-US': {
+    'MatrixCheckboxes.runtime.loadFailed': 'Load failed',
+  },
+}
+
+export const MATRIX_CHECKBOXES_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...OPTIONS_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    'MatrixCheckboxes.event.data.data': '事件数据',
+    'MatrixCheckboxes.event.data.value': '二维勾选矩阵值（外层列 x、内层行 y，单元格含 checked 布尔与行列合并字段）',
+    'MatrixCheckboxes.event.change': '矩阵值变化',
+    'MatrixCheckboxes.event.change.description': '点击单元格勾选框、行全选（xCheckAll）或列全选（yCheckAll）时，在写表单域前派发一次 change；payload 含 value（列优先二维 MatrixCell 数组）与同名字段，无 options/items/selectedItems 键，context 无 nativeEvent；preventDefault 阻止 commit 写值。doAction clear/reset/setValue 直接 setValue 写值不派发 change',
+    'MatrixCheckboxes.group.basic': '基本',
+    'MatrixCheckboxes.group.matrix': '行列与矩阵数据',
+    'MatrixCheckboxes.group.selection': '多选与互斥模式',
+    'MatrixCheckboxes.group.layout': '对齐、布局与静态',
+    'MatrixCheckboxes.group.state': '状态',
+    'MatrixCheckboxes.group.validation': '校验',
+    'MatrixCheckboxes.group.appearance': '基本样式',
+    'MatrixCheckboxes.property.columns': '列配置',
+    'MatrixCheckboxes.property.rows': '行配置',
+    'MatrixCheckboxes.property.source': '数据源接口',
+    'MatrixCheckboxes.property.rowLabel': '左上角标',
+    'MatrixCheckboxes.property.textAlign': '对齐方式',
+    'MatrixCheckboxes.property.textAlign.description': '写入 vamis-matrix__text--* 类名；未配置时多选默认 left、单选默认 center，不写死默认值。',
+    'MatrixCheckboxes.property.textAlign.option.left': '居左',
+    'MatrixCheckboxes.property.textAlign.option.center': '居中',
+    'MatrixCheckboxes.property.textAlign.option.right': '居右',
+    'MatrixCheckboxes.property.xCheckAll': '行全选',
+    'MatrixCheckboxes.property.yCheckAll': '列全选',
+    'MatrixCheckboxes.property.singleSelectMode': '单选互斥粒度',
+    'MatrixCheckboxes.property.singleSelectMode.description': '仅 multiple 为 false 时生效：cell 全表唯一选中、row 每行最多一个、column（默认）每列最多一个；未知旧枚举保留原值显示。',
+    'MatrixCheckboxes.property.singleSelectMode.option.cell': '单个单元格',
+    'MatrixCheckboxes.property.singleSelectMode.option.row': '行级',
+    'MatrixCheckboxes.property.singleSelectMode.option.column': '列级',
+    'MatrixCheckboxes.property.value': '初始矩阵值',
+    'MatrixCheckboxes.property.resetValue': '重置值',
+    ...MATRIX_CHECKBOXES_RUNTIME_LOCALES['zh-CN'],
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...OPTIONS_LOCALES['en-US'],
+    ...hostPair.en,
+    'MatrixCheckboxes.event.data.data': 'Event data',
+    'MatrixCheckboxes.event.data.value': '2D matrix value (outer column x, inner row y; cells carry checked boolean plus merged row/column fields)',
+    'MatrixCheckboxes.event.change': 'Matrix value change',
+    'MatrixCheckboxes.event.change.description': 'Dispatched once before store write on cell checkbox, row check-all (xCheckAll) or column check-all (yCheckAll); payload carries value (column-major 2D MatrixCell array) and same-name key, without options/items/selectedItems keys and with no nativeEvent; preventDefault blocks commit write. doAction clear/reset/setValue write via setValue directly without change',
+    'MatrixCheckboxes.group.basic': 'Basic',
+    'MatrixCheckboxes.group.matrix': 'Rows, columns & source',
+    'MatrixCheckboxes.group.selection': 'Multiple & exclusivity',
+    'MatrixCheckboxes.group.layout': 'Alignment, layout & static',
+    'MatrixCheckboxes.group.state': 'State',
+    'MatrixCheckboxes.group.validation': 'Validation',
+    'MatrixCheckboxes.group.appearance': 'Basic styles',
+    'MatrixCheckboxes.property.columns': 'Columns config',
+    'MatrixCheckboxes.property.rows': 'Rows config',
+    'MatrixCheckboxes.property.source': 'Matrix source API',
+    'MatrixCheckboxes.property.rowLabel': 'Corner row label',
+    'MatrixCheckboxes.property.textAlign': 'Text alignment',
+    'MatrixCheckboxes.property.textAlign.description': 'Applies vamis-matrix__text--* class; dynamic default is left for multiple and center for single-select, never hard-written.',
+    'MatrixCheckboxes.property.textAlign.option.left': 'Left',
+    'MatrixCheckboxes.property.textAlign.option.center': 'Center',
+    'MatrixCheckboxes.property.textAlign.option.right': 'Right',
+    'MatrixCheckboxes.property.xCheckAll': 'Row check-all',
+    'MatrixCheckboxes.property.yCheckAll': 'Column check-all',
+    'MatrixCheckboxes.property.singleSelectMode': 'Single-select scope',
+    'MatrixCheckboxes.property.singleSelectMode.description': 'Active only when multiple is false: cell (single cell), row (one per row) or column (default, one per column); unknown legacy enum values preserved.',
+    'MatrixCheckboxes.property.singleSelectMode.option.cell': 'Cell',
+    'MatrixCheckboxes.property.singleSelectMode.option.row': 'Row level',
+    'MatrixCheckboxes.property.singleSelectMode.option.column': 'Column level',
+    'MatrixCheckboxes.property.value': 'Initial matrix value',
+    'MatrixCheckboxes.property.resetValue': 'Reset value (doAction reset)',
+    ...MATRIX_CHECKBOXES_RUNTIME_LOCALES['en-US'],
+  },
+}

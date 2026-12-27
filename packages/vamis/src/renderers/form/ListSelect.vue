@@ -8,16 +8,22 @@ import {
   resolveClassName,
   statusStaticOf,
   useData,
+  useEnv,
   type OptionItem,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { useOptionsControl } from '../../optionsControl'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { LIST_SELECT_RUNTIME_LOCALES } from './ListSelect.locale'
 import { useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 
+registerComponentRuntimeLocales(LIST_SELECT_RUNTIME_LOCALES)
+
 const data = useData()
+const env = useEnv()
 const form = useForm()
 const schemaRef = toRef(props, 'schema')
 const locked = computed(() => {
@@ -87,7 +93,7 @@ function cardExtraData(option: OptionItem): Record<string, any> | undefined {
 function cardLabel(option: OptionItem, index: number) {
   const label = labelOf(option)
   if (label) return label
-  return isStatic.value ? `选项${index + 1}` : ''
+  return isStatic.value ? translateComponentRuntime(env, 'ListSelect.runtime.optionIndex', { data: { index: index + 1 } }) : ''
 }
 
 function onClick(event: MouseEvent, option: OptionItem) {

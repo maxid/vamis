@@ -17,9 +17,13 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { MATRIX_CHECKBOXES_RUNTIME_LOCALES } from './MatrixCheckboxes.locale'
 import FormItem from '../FormItem.vue'
 
 type MatrixCell = Record<string, unknown> & { checked: boolean }
+
+registerComponentRuntimeLocales(MATRIX_CHECKBOXES_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
@@ -190,7 +194,7 @@ async function reload() {
       if (name.value) fieldApi.setValue(name.value, payload.value)
     }
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : '加载失败'
+    loadError.value = error instanceof Error ? error.message : translateComponentRuntime(env, 'MatrixCheckboxes.runtime.loadFailed')
   } finally {
     loading.value = false
   }

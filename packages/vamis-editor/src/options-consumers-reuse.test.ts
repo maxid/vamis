@@ -119,10 +119,10 @@ describe('G4 Options fine-grained fragments and cross-consumer reuse isolation',
     expect(dumpTextValue(textItems, true, true, false, ',')).toBe('A,B')
     expect(dumpTextValue(textItems, false, false, true, ',')).toEqual('A')
 
-    // Un-migrated consumers keep their legacy panels and absent canonical status (no premature CCP completion).
-    expect(getComponentContract('select').status).toBe('absent')
-    expect(getComponentContract('checkboxes').status).toBe('absent')
-    expect(hasDedicatedPanel('checkboxes')).toBe(false)
+    // B-Opt1 migrated Select/Checkboxes now resolve found canonical contracts while keeping a single options list editor.
+    expect(getComponentContract('select').status).toBe('found')
+    expect(getComponentContract('checkboxes').status).toBe('found')
+    expect(hasDedicatedPanel('checkboxes')).toBe(true)
     const selectPanel = buildPanelBody('select')!
     expect(countNodes(selectPanel, (n) => n.type === 'list-items-editor' && n.name === 'options')).toBe(1)
     expect(countNodes(selectPanel, (n) => n.type === 'contract-property' && n.name === 'options')).toBe(0)

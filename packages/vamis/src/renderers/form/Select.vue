@@ -37,6 +37,8 @@ import CalendarWheel from '../display/CalendarWheel.vue'
 import PickerFade from '../calendar/PickerFade.vue'
 import Spinner from '../Spinner.vue'
 import { useOptionsControl } from '../../optionsControl'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { SELECT_RUNTIME_LOCALES } from './Select.locale'
 import SelectAssociatedPane from './select/SelectAssociatedPane.vue'
 import SelectChainedPane from './select/SelectChainedPane.vue'
 import SelectTablePane from './select/SelectTablePane.vue'
@@ -47,6 +49,8 @@ const props = defineProps<{
   disabled?: boolean
   value?: unknown
 }>()
+
+registerComponentRuntimeLocales(SELECT_RUNTIME_LOCALES)
 const emit = defineEmits<{
   valueChange: [value: unknown]
 }>()
@@ -116,7 +120,7 @@ const popupHeight = computed(() =>
 const mobileDraft = ref<OptionItem[]>([])
 const mobileWheelIndex = ref(0)
 const checkAllLabel = computed(() =>
-  props.schema.checkAllLabel != null ? String(props.schema.checkAllLabel) : '全选',
+  props.schema.checkAllLabel != null ? String(props.schema.checkAllLabel) : env.translate('Select.checkAll'),
 )
 function leafOptions(list: OptionItem[]): OptionItem[] {
   const out: OptionItem[] = []
@@ -184,7 +188,7 @@ const checkAllPartial = computed(() => {
 })
 const menuTpl = computed(() => props.schema.menuTpl as SchemaNode | undefined)
 const noResultsText = computed(() =>
-  props.schema.noResultsText != null ? String(props.schema.noResultsText) : '未找到任何结果',
+  props.schema.noResultsText != null ? String(props.schema.noResultsText) : translateComponentRuntime(env, 'Select.runtime.noResultsText'),
 )
 const associatedSourceMeta = computed(() => {
   const first = ctl.options.value[0]
@@ -410,7 +414,7 @@ const valuesNoWrapText = computed(() =>
   ctl.selected.value.map((item) => optionLabelText(item)).join(' + '),
 )
 const valuesNoWrapSummary = computed(
-  () => `已选择(${ctl.selected.value.length})`,
+  () => translateComponentRuntime(env, 'Select.runtime.valuesNoWrapSummary', { data: { count: ctl.selected.value.length } }),
 )
 const overlayPlacement = computed(() => selectOverlayPlacement(props.schema.overlay))
 const triggerSpinnerSchema = computed<SchemaObject>(() => ({

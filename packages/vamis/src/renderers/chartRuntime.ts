@@ -2,13 +2,18 @@ export type ChartRuntime = typeof import('echarts')
 
 let loader: () => Promise<ChartRuntime> = () => import('echarts')
 
-export function loadChartRuntime(): Promise<ChartRuntime> {
-  return loader()
+export async function loadChartRuntime(): Promise<ChartRuntime> {
+  const mod = await loader() as unknown as Record<string, unknown>
+  return (typeof mod?.init === 'function' ? mod : (mod?.default || mod)) as ChartRuntime
 }
 
 /** 测试或宿主替换 ECharts 加载器；默认仍走动态 import('echarts')。 */
 export function setChartRuntimeLoader(next: () => Promise<ChartRuntime>): void {
   loader = next
+}
+
+export function resetChartRuntimeLoader(): void {
+  loader = () => import('echarts')
 }
 
 /** Amis cxd 主题 chartTheme 调色板（`amis-ui/src/themes/cxd.ts`）。 */

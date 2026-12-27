@@ -1,0 +1,73 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { OPTIONS_LOCALES } from '../Options.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+import { optionDataSchemaLocalePair } from '../options-contract-shared'
+
+const hostPair = hostMouseEventLocalePair('Checkboxes')
+const dataPair = optionDataSchemaLocalePair('Checkboxes', '勾选变化后的值（默认逗号拼接串或数组）', 'Value after toggle (delimiter-joined string or array by default)')
+
+export const CHECKBOXES_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...OPTIONS_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    ...dataPair.zh,
+    'Checkboxes.event.change': '值变化',
+    'Checkboxes.event.change.description': '勾选/取消选项、切换全选或 doAction clear/reset 写值前派发一次（value/options/items/selectedItems 与同名字段，无 nativeEvent）；preventDefault 阻止写入表单域；选项 label 的 click.prevent 不阻止事件冒泡故宿主 click 同时触发一次',
+    'Checkboxes.event.addConfirm': '确认新增',
+    'Checkboxes.event.addConfirm.description': '点击新增按钮打开弹窗并确认后、addApi 与本地插入新选项前经 runOptionConfirm 派发；payload.item 为 label/value 字段，payload.value 为当前字段值；preventDefault 阻止接口请求、插入与选中写值',
+    'Checkboxes.group.basic': '基本',
+    'Checkboxes.group.options': '选项数据',
+    'Checkboxes.group.behavior': '勾选与全选',
+    'Checkboxes.group.layout': '排列与样式类',
+    'Checkboxes.group.state': '状态',
+    'Checkboxes.group.validation': '校验',
+    'Checkboxes.group.appearance': '基本样式',
+    'Checkboxes.property.checkAllText': '全选文案',
+    'Checkboxes.property.defaultCheckAll': '默认全选',
+    'Checkboxes.property.columnsCount': '每行列数',
+    'Checkboxes.property.optionType': '选项样式模式',
+    'Checkboxes.property.optionType.option.default': '默认勾选框',
+    'Checkboxes.property.optionType.option.button': '按钮样式',
+    'Checkboxes.property.menuTpl': '自定义选项模板',
+    'Checkboxes.property.itemClassName': '选项外层类名',
+    'Checkboxes.property.readOnly': '只读',
+    'Checkboxes.property.readOnlyOn': '条件只读',
+    'Checkboxes.property.value': '初始值',
+    'Checkboxes.property.resetValue': '清空回退值',
+    'Checkboxes.property.addApi': '新增选项接口',
+    'Checkboxes.property.addControls': '新增表单项配置',
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...OPTIONS_LOCALES['en-US'],
+    ...hostPair.en,
+    ...dataPair.en,
+    'Checkboxes.event.change': 'Value change',
+    'Checkboxes.event.change.description': 'Dispatched once before store write on option toggle, check-all or doAction clear/reset (value/options/items/selectedItems and same-name key, no nativeEvent); preventDefault blocks store write; option label click.prevent does not stop bubbling so host click also fires once',
+    'Checkboxes.event.addConfirm': 'Add confirm',
+    'Checkboxes.event.addConfirm.description': 'Dispatched via runOptionConfirm after confirming the add dialog and before addApi or local insertion; payload.item has label/value fields and payload.value is current field value; preventDefault blocks API call, insertion and selection write',
+    'Checkboxes.group.basic': 'Basic',
+    'Checkboxes.group.options': 'Options data',
+    'Checkboxes.group.behavior': 'Selection & check all',
+    'Checkboxes.group.layout': 'Layout & classes',
+    'Checkboxes.group.state': 'State',
+    'Checkboxes.group.validation': 'Validation',
+    'Checkboxes.group.appearance': 'Basic styles',
+    'Checkboxes.property.checkAllText': 'Check-all label',
+    'Checkboxes.property.defaultCheckAll': 'Default check all',
+    'Checkboxes.property.columnsCount': 'Columns per row (or array)',
+    'Checkboxes.property.optionType': 'Option style mode',
+    'Checkboxes.property.optionType.option.default': 'Default checkbox',
+    'Checkboxes.property.optionType.option.button': 'Button style',
+    'Checkboxes.property.menuTpl': 'Custom option template',
+    'Checkboxes.property.itemClassName': 'Item class name',
+    'Checkboxes.property.readOnly': 'Read-only',
+    'Checkboxes.property.readOnlyOn': 'Conditional read-only',
+    'Checkboxes.property.value': 'Initial value',
+    'Checkboxes.property.resetValue': 'Reset value on clear',
+    'Checkboxes.property.addApi': 'Add option API',
+    'Checkboxes.property.addControls': 'Add form controls',
+  },
+}

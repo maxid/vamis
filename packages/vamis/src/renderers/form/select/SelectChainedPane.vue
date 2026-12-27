@@ -5,9 +5,11 @@ import {
   optionNeedsDefer,
   optionValuesEqual,
   resolveClassName,
+  useEnv,
   type OptionItem,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../../component-runtime-locale'
 import { Checkbox } from '@maxid-open/vamis-ui'
 import Spinner from '../../Spinner.vue'
 import { useTreeState } from '../useTreeState'
@@ -30,6 +32,7 @@ const emit = defineEmits<{
 const VIRTUAL_BUFFER = 4
 const VIRTUAL_VIEWPORT = 266
 
+const env = useEnv()
 const valueField = computed(() => String(props.schema.valueField || 'value'))
 const multiple = computed(() => props.schema.multiple === true)
 const schemaRef = toRef(props, 'schema')
@@ -209,7 +212,7 @@ const partialChecked = computed(
   () => selectedCount.value > 0 && !allChecked.value,
 )
 const emptyText = computed(() =>
-  String(props.schema.noResultsText || '暂无选项'),
+  String(props.schema.noResultsText || env.translate('placeholder.noOption')),
 )
 
 function isSelected(item: OptionItem) {
@@ -291,7 +294,7 @@ watch(
         :disabled="disabled"
         @click.stop
       />
-      <span>{{ schema.checkAllLabel || '全选' }}</span>
+      <span>{{ schema.checkAllLabel || env.translate('Select.checkAll') }}</span>
     </button>
     <div v-if="!nodes.length" class="vamis-select__chained-empty">
       {{ emptyText }}

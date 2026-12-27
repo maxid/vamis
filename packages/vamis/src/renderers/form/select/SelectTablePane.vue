@@ -4,9 +4,11 @@ import {
   SchemaRenderer,
   getByPath,
   optionValuesEqual,
+  useEnv,
   type OptionItem,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../../component-runtime-locale'
 import {
   Checkbox,
   Table,
@@ -35,6 +37,7 @@ const emit = defineEmits<{
 const VIRTUAL_BUFFER = 4
 const VIRTUAL_VIEWPORT = 266
 
+const env = useEnv()
 const valueField = computed(() => String(props.schema.valueField || 'value'))
 const multiple = computed(() => props.schema.multiple === true)
 const virtualThreshold = computed(() => {
@@ -119,7 +122,7 @@ const partialChecked = computed(
 )
 const emptyText = computed(() =>
   props.query?.trim()
-    ? String(props.schema.noResultsText || '未找到任何结果')
+    ? String(props.schema.noResultsText || translateComponentRuntime(env, 'Select.runtime.noResultsText'))
     : '暂无选项',
 )
 
