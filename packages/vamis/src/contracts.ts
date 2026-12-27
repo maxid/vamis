@@ -130,6 +130,14 @@ import { CHAINED_SELECT_CONTRACT } from './renderers/form/ChainedSelect.meta'
 import { CHAINED_SELECT_LOCALES } from './renderers/form/ChainedSelect.locale'
 import { LOCATION_PICKER_CONTRACT } from './renderers/form/LocationPicker.meta'
 import { LOCATION_PICKER_LOCALES } from './renderers/form/LocationPicker.locale'
+import { TRANSFER_CONTRACT } from './renderers/form/Transfer.meta'
+import { TRANSFER_LOCALES } from './renderers/form/Transfer.locale'
+import { TRANSFER_PICKER_CONTRACT } from './renderers/form/TransferPicker.meta'
+import { TRANSFER_PICKER_LOCALES } from './renderers/form/TransferPicker.locale'
+import { TABS_TRANSFER_CONTRACT } from './renderers/form/TabsTransfer.meta'
+import { TABS_TRANSFER_LOCALES } from './renderers/form/TabsTransfer.locale'
+import { TABS_TRANSFER_PICKER_CONTRACT } from './renderers/form/TabsTransferPicker.meta'
+import { TABS_TRANSFER_PICKER_LOCALES } from './renderers/form/TabsTransferPicker.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -636,6 +644,53 @@ export {
 export type { LocationPickerNonPropertyFieldMeta } from './renderers/form/LocationPicker.meta'
 export { LOCATION_PICKER_LOCALES } from './renderers/form/LocationPicker.locale'
 export {
+  TRANSFER_CONTRACT,
+  TRANSFER_PROPERTIES,
+  TRANSFER_STYLES,
+  TRANSFER_EVENTS,
+  TRANSFER_EVENT,
+  TRANSFER_NON_PROPERTY_FIELDS,
+} from './renderers/form/Transfer.meta'
+export type { TransferNonPropertyFieldMeta } from './renderers/form/Transfer.meta'
+export { TRANSFER_LOCALES } from './renderers/form/Transfer.locale'
+export {
+  TRANSFER_PICKER_CONTRACT,
+  TRANSFER_PICKER_PROPERTIES,
+  TRANSFER_PICKER_STYLES,
+  TRANSFER_PICKER_EVENTS,
+  TRANSFER_PICKER_EVENT,
+  TRANSFER_PICKER_NON_PROPERTY_FIELDS,
+} from './renderers/form/TransferPicker.meta'
+export type { TransferPickerNonPropertyFieldMeta } from './renderers/form/TransferPicker.meta'
+export { TRANSFER_PICKER_LOCALES } from './renderers/form/TransferPicker.locale'
+export {
+  TABS_TRANSFER_CONTRACT,
+  TABS_TRANSFER_PROPERTIES,
+  TABS_TRANSFER_STYLES,
+  TABS_TRANSFER_EVENTS,
+  TABS_TRANSFER_EVENT,
+  TABS_TRANSFER_NON_PROPERTY_FIELDS,
+} from './renderers/form/TabsTransfer.meta'
+export type { TabsTransferNonPropertyFieldMeta } from './renderers/form/TabsTransfer.meta'
+export { TABS_TRANSFER_LOCALES } from './renderers/form/TabsTransfer.locale'
+export {
+  TABS_TRANSFER_PICKER_CONTRACT,
+  TABS_TRANSFER_PICKER_PROPERTIES,
+  TABS_TRANSFER_PICKER_STYLES,
+  TABS_TRANSFER_PICKER_EVENTS,
+  TABS_TRANSFER_PICKER_EVENT,
+  TABS_TRANSFER_PICKER_NON_PROPERTY_FIELDS,
+} from './renderers/form/TabsTransferPicker.meta'
+export type { TabsTransferPickerNonPropertyFieldMeta } from './renderers/form/TabsTransferPicker.meta'
+export { TABS_TRANSFER_PICKER_LOCALES } from './renderers/form/TabsTransferPicker.locale'
+export {
+  createTransferCoreProperties,
+  createTransferCoreLocaleEntries,
+  createTransferPickerTriggerProperties,
+  createTransferPickerTriggerLocaleEntries,
+  TRANSFER_RUNTIME_LOCALES,
+} from './renderers/form/transfer-properties'
+export {
   INPUT_TAG_CONTRACT,
   INPUT_TAG_PROPERTIES,
   INPUT_TAG_STYLES,
@@ -787,6 +842,10 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: NESTED_SELECT_CONTRACT, locales: NESTED_SELECT_LOCALES },
   { contract: CHAINED_SELECT_CONTRACT, locales: CHAINED_SELECT_LOCALES },
   { contract: LOCATION_PICKER_CONTRACT, locales: LOCATION_PICKER_LOCALES },
+  { contract: TRANSFER_CONTRACT, locales: TRANSFER_LOCALES },
+  { contract: TRANSFER_PICKER_CONTRACT, locales: TRANSFER_PICKER_LOCALES },
+  { contract: TABS_TRANSFER_CONTRACT, locales: TABS_TRANSFER_LOCALES },
+  { contract: TABS_TRANSFER_PICKER_CONTRACT, locales: TABS_TRANSFER_PICKER_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

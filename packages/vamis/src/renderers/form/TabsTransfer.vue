@@ -21,10 +21,13 @@ import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import Transfer from './Transfer.vue'
 import { normalizeOptions, optionValuesEqual, parseJoined } from '../../options'
+import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
+import { TRANSFER_RUNTIME_LOCALES } from './transfer-properties'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean; embedded?: boolean }>()
 const data = useData()
 const env = useEnv()
+registerComponentRuntimeLocales(TRANSFER_RUNTIME_LOCALES)
 const form = useForm()
 const scoped = useScoped()
 const scope = useScope()
@@ -48,8 +51,8 @@ const tabs = computed(() => {
     return [
       {
         key: 'all',
-        title: '全部',
-        option: { label: '全部', children: Array.isArray(props.schema.options) ? props.schema.options : [] } as SchemaObject,
+        title: env.translate('Transfer.runtime.all'),
+        option: { label: env.translate('Transfer.runtime.all'), children: Array.isArray(props.schema.options) ? props.schema.options : [] } as SchemaObject,
       },
     ]
   }

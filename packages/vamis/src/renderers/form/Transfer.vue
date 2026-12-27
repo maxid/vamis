@@ -28,6 +28,8 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { useFieldValue } from '../../formContext'
+import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
+import { TRANSFER_RUNTIME_LOCALES } from './transfer-properties'
 import FormItem from '../FormItem.vue'
 import Pagination from '../Pagination.vue'
 import SelectAssociatedPane from './select/SelectAssociatedPane.vue'
@@ -48,6 +50,7 @@ import {
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean; embedded?: boolean; allOptions?: unknown }>()
 const fieldApi = useFieldValue(() => props.schema)
 const env = useEnv()
+registerComponentRuntimeLocales(TRANSFER_RUNTIME_LOCALES)
 const data = useData()
 const scoped = useScoped()
 const scope = useScope()
@@ -377,8 +380,8 @@ const resultColumns = computed<SchemaObject[]>(() => {
   return columns.length
     ? columns
     : [
-        { name: 'label', label: '名称' },
-        { name: 'value', label: '值' },
+        { name: 'label', label: env.translate('Transfer.runtime.columnLabel') },
+        { name: 'value', label: env.translate('Transfer.runtime.columnValue') },
       ]
 })
 const resultTableSchema = computed<SchemaObject>(() => ({
@@ -890,7 +893,7 @@ async function loadRemoteSearch(
     if (seq !== remoteSearchSeq) return
     remoteSearchResults.value = []
     if (!(api as { silent?: boolean }).silent) {
-      env.notify('error', error instanceof Error ? error.message : '搜索失败')
+      env.notify('error', error instanceof Error ? error.message : env.translate('Transfer.runtime.searchFailed'))
     }
   } finally {
     if (seq === remoteSearchSeq) remoteSearchLoading.value = false
@@ -1364,7 +1367,7 @@ watch(
             type="button"
             data-vamis-transfer-result-search-clear
             class="vamis-transfer__search-clear"
-            aria-label="清空搜索结果"
+            :aria-label="env.translate('Transfer.runtime.clearSearch')"
             @click="rightQuery = ''"
           >
             <VamisClose />
@@ -1458,7 +1461,7 @@ watch(
               <button
                 type="button"
                 class="vamis-transfer__remove"
-                :aria-label="`移除 ${item.label}`"
+                :aria-label="`${env.translate('remove')} ${item.label}`"
                 :disabled="disabled"
                 @click="remove(item.value)"
               >

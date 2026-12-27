@@ -1,0 +1,71 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { OPTIONS_LOCALES } from '../Options.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+import { createTransferCoreLocaleEntries } from './transfer-properties'
+
+const hostPair = hostMouseEventLocalePair('Transfer')
+const corePair = createTransferCoreLocaleEntries('Transfer')
+
+export const TRANSFER_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...OPTIONS_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    ...corePair.zh,
+    "Transfer.event.data.data": "事件数据",
+    "Transfer.event.data.value": "字段值（change 为待写新值，deferLoadFinished 为当前值）",
+    "Transfer.event.data.item": "首个选中选项对象（无选中时为 null）",
+    "Transfer.event.data.options": "当前候选选项扁平数组（传入 allOptions 时为全部可选叶子项）",
+    "Transfer.event.data.items": "候选选项扁平数组（同 options）",
+    "Transfer.event.data.selectedItems": "当前选中项对象数组",
+    "Transfer.event.data.result": "懒加载接口返回的原始响应数据",
+    "Transfer.group.basic": "基本",
+    "Transfer.group.optionData": "选项与数据源",
+    "Transfer.group.value": "值序列化",
+    "Transfer.group.selection": "选择与面板行为",
+    "Transfer.group.search": "搜索与远程检索",
+    "Transfer.group.panes": "左右面板与关联/树配置",
+    "Transfer.group.display": "展示与虚拟列表",
+    "Transfer.group.state": "状态",
+    "Transfer.group.validation": "校验",
+    "Transfer.event.change": "值变化",
+    "Transfer.event.change.description": "由 Transfer.vue commitRaw 在勾选/移除结果、清空、doAction clear/reset/setValue（及 selectAll 后的写值）前派发；payload 含 value/item/options/items/selectedItems 与 [name]（value 为序列化值），无 nativeEvent，preventDefault 阻止写入表单域（selectAll 已先发且不回滚）。doAction setData 直写不派 change。",
+    "Transfer.event.selectAll": "全选",
+    "Transfer.event.selectAll.description": "列表全选勾选从非全选切到全选（或表格面板 toggle-all）时在 change 之前先派发（value 为本次全选序列化值）；payload 同 change。实测 selectAll 的 preventDefault 被 addAll 忽略：仍会接着发 change 并写值（只有后续 change 的 preventDefault 才阻写）。doAction selectAll 传 addAll(false) 不派 selectAll 仅派 change。",
+    "Transfer.event.deferLoadFinished": "懒加载完成",
+    "Transfer.event.deferLoadFinished.description": "树/链式/关联子面板内 useTreeState 懒加载节点成功并把子节点合并进候选后派发；payload 含 result（接口原始响应）、items（合并后的树选项）与当前 value，无 nativeEvent，preventDefault 不回滚已合并子节点。",
+    "Transfer.property.value": "初始值",
+    "Transfer.property.resetValue": "重置回退值",
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...OPTIONS_LOCALES['en-US'],
+    ...hostPair.en,
+    ...corePair.en,
+    "Transfer.event.data.data": "Event data",
+    "Transfer.event.data.value": "Field value (next value on change; current value on deferLoadFinished)",
+    "Transfer.event.data.item": "First selected option object (null when none selected)",
+    "Transfer.event.data.options": "Current flat candidate options array (all selectable leaf options when allOptions is passed)",
+    "Transfer.event.data.items": "Flat candidate options array (same as options)",
+    "Transfer.event.data.selectedItems": "Currently selected option objects array",
+    "Transfer.event.data.result": "Raw response payload from lazy-load API",
+    "Transfer.group.basic": "Basic",
+    "Transfer.group.optionData": "Options & source",
+    "Transfer.group.value": "Value serialization",
+    "Transfer.group.selection": "Selection & pane behavior",
+    "Transfer.group.search": "Search & remote query",
+    "Transfer.group.panes": "Panes, association & tree",
+    "Transfer.group.display": "Display & virtual list",
+    "Transfer.group.state": "State",
+    "Transfer.group.validation": "Validation",
+    "Transfer.event.change": "Change",
+    "Transfer.event.change.description": "Dispatched by Transfer.vue commitRaw before writing on item toggle, result remove, clear, or doAction clear/reset/setValue (and after selectAll). Payload has value/item/options/items/selectedItems and [name] with no nativeEvent; preventDefault blocks writing to the form store. doAction setData writes directly without change.",
+    "Transfer.event.selectAll": "Select all",
+    "Transfer.event.selectAll.description": "Emitted before change when list select-all switches to all-selected (or table pane toggle-all); payload same as change. Note: preventDefault on selectAll is ignored by addAll (change still fires and writes unless change is prevented). doAction selectAll calls addAll(false) and only emits change.",
+    "Transfer.event.deferLoadFinished": "Lazy load finished",
+    "Transfer.event.deferLoadFinished.description": "Dispatched by useTreeState inside tree/chained/associated sub-panes after lazy children are fetched and merged; payload has result (raw API response), items (merged options) and current value, no nativeEvent; preventDefault does not roll back merged nodes.",
+    "Transfer.property.value": "Initial value",
+    "Transfer.property.resetValue": "Reset fallback value",
+  },
+}

@@ -71,9 +71,9 @@ describe('B-Opt1 host properties/events/styles override priority and legacy fall
     expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).events?.length).toBeGreaterThan(0)
     expect(resolveEditorEvents({ type: 'page', includeGeneric: false }).source).toBe('legacy')
     expect(eventsForType('submit').length).toBeGreaterThan(0)
-    // B-Opt2 migrated types are now found with dedicated panels (covered in b-opt2-host-override.test.ts);
+    // B-Opt2/B-Opt3 migrated types are now found with dedicated panels (covered in their host-override tests);
     // only genuinely non-migrated types stay in this absent check.
-    const nonMigratedDedicated: Record<string, boolean> = { transfer: true, 'cascader-select': false }
+    const nonMigratedDedicated: Record<string, boolean> = { crud: true, 'cascader-select': false }
     for (const [t, ded] of Object.entries(nonMigratedDedicated)) {
       expect(hasDedicatedPanel(t), t).toBe(ded)
       expect(getComponentContract(t).status, t).toBe('absent')

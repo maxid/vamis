@@ -67,6 +67,6 @@ describe('B-Opt2 host properties/events/styles override priority and untouched b
     expect(resolveEditorEvents({ type: 'cascader-select', includeGeneric: true }).source).toBe('generic')
     expect(resolveEditorEvents({ type: 'cascader-select', includeGeneric: false }).source).toBe('none')
     expect(buildPanelBody('cascader-select')).toBeUndefined()
-    expect(getComponentContract('transfer').status).toBe('absent')
+    expect(getComponentContract('crud').status).toBe('absent')
   })
 })

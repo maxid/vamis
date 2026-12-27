@@ -1,0 +1,76 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { OPTIONS_LOCALES } from '../Options.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+import { createTransferCoreLocaleEntries, createTransferPickerTriggerLocaleEntries } from './transfer-properties'
+
+const hostPair = hostMouseEventLocalePair('TabsTransferPicker')
+const corePair = createTransferCoreLocaleEntries('TabsTransferPicker')
+const triggerPair = createTransferPickerTriggerLocaleEntries('TabsTransferPicker')
+
+export const TABS_TRANSFER_PICKER_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...OPTIONS_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    ...corePair.zh,
+    ...triggerPair.zh,
+    "TabsTransferPicker.event.data.data": "事件数据",
+    "TabsTransferPicker.event.data.value": "字段值（change 为确认写入新值，focus/blur 为当前值）",
+    "TabsTransferPicker.event.data.item": "首个选中结果选项对象（无选中时为 null）",
+    "TabsTransferPicker.event.data.options": "跨页签扁平候选叶子选项数组（flatOptions）",
+    "TabsTransferPicker.event.data.items": "跨页签扁平候选叶子选项数组（同 options）",
+    "TabsTransferPicker.event.data.selectedItems": "当前结果对应的选中选项对象数组",
+    "TabsTransferPicker.event.change": "值变化",
+    "TabsTransferPicker.event.change.description": "弹窗确认或 doAction clear/reset/setValue 时由外层 TransferPicker commitValue 先派发；payload 含 value/item/selectedItems 与跨页签扁平候选叶子 options/items（无 nativeEvent）。preventDefault 阻写 store 并使确认弹窗保持打开、不随后发 blur。弹层内页签/勾选草稿阶段不发外层 change；setData 直写不派。",
+    "TabsTransferPicker.event.focus": "获取焦点",
+    "TabsTransferPicker.event.focus.description": "外层触发器 openPicker 打开弹窗时先 void emitNamed(\"focus\")（payload 仅 value 与 [name]，无 nativeEvent）再冒泡一次宿主 click；preventDefault 不阻打开。",
+    "TabsTransferPicker.event.blur": "失去焦点",
+    "TabsTransferPicker.event.blur.description": "取消弹窗或确认写值成功后关闭弹窗时外层 emitNamed(\"blur\")（payload 仅 value 与 [name]，value 为当前字段值，无 nativeEvent）；change prevented 不关闭时不下发 blur。",
+    "TabsTransferPicker.property.options.description": "页签项数组：[{ label, children: [...], selectMode?, searchable?, columns?, ... }]；外层 flatOptions 会拍平所有页签 children 的叶子项用于结果标签解析，visible:false 页签跳过。",
+    "TabsTransferPicker.property.value": "初始值（拼接串或数组）",
+    "TabsTransferPicker.property.resetValue": "重置回退值（pristine 未定义时）",
+    "TabsTransferPicker.property.readOnly": "只读锁定",
+    "TabsTransferPicker.group.basic": "基本",
+    "TabsTransferPicker.group.optionData": "页签选项数据",
+    "TabsTransferPicker.group.value": "值序列化",
+    "TabsTransferPicker.group.selection": "选择与面板行为",
+    "TabsTransferPicker.group.search": "搜索与远程检索",
+    "TabsTransferPicker.group.panes": "左右面板与树/关联配置",
+    "TabsTransferPicker.group.display": "弹层、边框与结果展示",
+    "TabsTransferPicker.group.state": "状态",
+    "TabsTransferPicker.group.validation": "校验",
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...OPTIONS_LOCALES['en-US'],
+    ...hostPair.en,
+    ...corePair.en,
+    ...triggerPair.en,
+    "TabsTransferPicker.event.data.data": "Event data",
+    "TabsTransferPicker.event.data.value": "Field value (next value on change; current value on focus/blur)",
+    "TabsTransferPicker.event.data.item": "First selected result option object (null when none selected)",
+    "TabsTransferPicker.event.data.options": "Flat candidate leaf options across tabs (flatOptions)",
+    "TabsTransferPicker.event.data.items": "Flat candidate leaf options across tabs (same as options)",
+    "TabsTransferPicker.event.data.selectedItems": "Selected result option objects array",
+    "TabsTransferPicker.event.change": "Change",
+    "TabsTransferPicker.event.change.description": "Emitted by outer TransferPicker commitValue before dialog confirm or doAction clear/reset/setValue writes. Payload has value/item/selectedItems and cross-tab flat leaf options/items (no nativeEvent). preventDefault blocks store write and keeps confirm dialog open without subsequent blur. Inner tab/check draft edits do not emit outer change; setData writes directly.",
+    "TabsTransferPicker.event.focus": "Focus",
+    "TabsTransferPicker.event.focus.description": "Emitted first via void emitNamed(\"focus\") on outer openPicker (payload only value and [name], no nativeEvent) before one host click bubbles; preventDefault does not block opening.",
+    "TabsTransferPicker.event.blur": "Blur",
+    "TabsTransferPicker.event.blur.description": "Emitted by outer emitNamed(\"blur\") on dialog cancel or after successful confirm close (payload only value and [name], no nativeEvent); not emitted when prevented change keeps confirm dialog open.",
+    "TabsTransferPicker.property.options.description": "Tab item array: [{ label, children: [...], selectMode?, searchable?, columns?, ... }]; outer flatOptions flattens leaves of all tab children for result label lookup and skips visible:false tabs.",
+    "TabsTransferPicker.property.value": "Initial value (string or array)",
+    "TabsTransferPicker.property.resetValue": "Reset fallback value (when pristine is undefined)",
+    "TabsTransferPicker.property.readOnly": "Read-only lock",
+    "TabsTransferPicker.group.basic": "Basic",
+    "TabsTransferPicker.group.optionData": "Tab options data",
+    "TabsTransferPicker.group.value": "Value serialization",
+    "TabsTransferPicker.group.selection": "Selection & pane behavior",
+    "TabsTransferPicker.group.search": "Search & remote query",
+    "TabsTransferPicker.group.panes": "Panes & tree/association config",
+    "TabsTransferPicker.group.display": "Dialog, border & result display",
+    "TabsTransferPicker.group.state": "State",
+    "TabsTransferPicker.group.validation": "Validation",
+  },
+}
