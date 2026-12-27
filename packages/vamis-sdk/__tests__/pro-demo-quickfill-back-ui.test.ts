@@ -81,7 +81,10 @@ describe('ProDemo 登录快捷填入与返回产品页', () => {
     await vi.waitFor(() => expect(host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
 
     const cards = [...host.querySelectorAll<HTMLButtonElement>('.vamis-auth-quick-account button')]
-    expect(cards.map(b => b.textContent?.trim())).toEqual(['admin / demo-admin-pwd', 'viewer / demo-viewer-pwd'])
+    expect(cards.map(b => b.textContent?.trim())).toEqual(['admin', 'viewer'])
+    const segWrappers = [...host.querySelectorAll('.vamis-auth-quick-account')].filter(el => el.classList.contains('vamis-node'))
+    expect(segWrappers).toHaveLength(2)
+    expect(segWrappers.some(el => el.classList.contains('is-active'))).toBe(false)
 
     // 先勾选协议（及记住账号），验证填入只覆盖账号密码、不动其它表单项
     const item = [...host.querySelectorAll('.vamis-form-item')].find(el => (el.textContent || '').includes('演示协议'))
@@ -99,11 +102,13 @@ describe('ProDemo 登录快捷填入与返回产品页', () => {
     expect(host.querySelector<HTMLInputElement>('input[name="password"]')!.value).toBe('demo-admin-pwd')
     expect(agreementBox!.checked).toBe(true)
     expect(rememberBox!.checked).toBe(true)
+    expect(segWrappers.map(el => el.classList.contains('is-active'))).toEqual([true, false])
 
     cards[1]!.click()
     await flushUi(3)
     expect(host.querySelector<HTMLInputElement>('input[name="username"]')!.value).toBe('viewer')
     expect(host.querySelector<HTMLInputElement>('input[name="password"]')!.value).toBe('demo-viewer-pwd')
+    expect(segWrappers.map(el => el.classList.contains('is-active'))).toEqual([false, true])
 
     // 切回 admin 直接提交，验证填入值真实进入登录请求并进入后台
     cards[0]!.click()

@@ -11,7 +11,7 @@ export const proLocaleZhCN: Record<string, string> = {
   'Pro.login.remember': '记住账号',
   'Pro.login.forgot': '忘记密码',
   'Pro.login.slider': '安全滑块',
-  'Pro.login.quickAccountsHint': '演示账号（点击自动填入账号密码）',
+  'Pro.login.quickAccountsHint': '演示账号：',
   'Pro.login.quickAccountFill': '点击自动填入该演示账号',
   'Pro.login.verify.account': '企业账号',
   'Pro.login.verify.next': '下一步',

@@ -273,7 +273,7 @@ describe('§9.7 分路登录', () => {
     expect(buttons[0]).toMatchObject({
       type: 'button',
       actionType: 'setValue',
-      label: 'admin / demo-admin-pwd',
+      label: 'admin',
       title: 'Pro.login.quickAccountFill',
       args: { value: { account: 'admin', pwd: 'demo-admin-pwd' } },
     })

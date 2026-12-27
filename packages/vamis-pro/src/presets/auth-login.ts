@@ -103,11 +103,11 @@ export interface CredentialSmsLabels {
   agreement: ProDisplayText
 }
 
-/** 密码登录快捷填入账号：点击卡片将账号与密码合并写入当前表单（不自动提交，不清空其它字段）。 */
+/** 密码登录快捷填入账号：在描述行位置渲染「前缀 + 账号分段切换」，点击将账号与密码合并写入当前表单（不自动提交、不清空其它勾选）。 */
 export interface LoginQuickAccountItem {
   username: string
   password: string
-  /** 卡片按钮文案，缺省为 `${username} / ${password}`；可传词包 key。 */
+  /** 选项文案，缺省只显示账号 username（不展示密码）；可传词包 key。 */
   label?: ProDisplayText
   /** 悬停提示文案，缺省走词包 Pro.login.quickAccountFill。 */
   hint?: ProDisplayText
@@ -203,7 +203,7 @@ type CredentialFormOptions = Pick<CredentialSmsPanelOptions,
   | 'passwordMethod' | 'smsMethod' | 'sendCodeMethod' | 'quickAccounts'
 >
 
-/** 编译快捷填入账号卡：放在凭据输入框上方，按钮用表单内 setValue 写入映射后的字段名。 */
+/** 编译快捷填入分段行：与原 description 同位置的单行「前缀 + 分段槽」，选中态随表单账号字段实时联动。 */
 function quickAccountsBlock(raw: unknown, principalName: string, secretName: string): SchemaObject {
   if (!Array.isArray(raw) || raw.length === 0) fail('quickAccounts')
   const buttons = raw.map((item, index) => {
@@ -211,13 +211,16 @@ function quickAccountsBlock(raw: unknown, principalName: string, secretName: str
     if (typeof entry.username !== 'string' || !entry.username) fail(`quickAccounts.${index}.username`)
     if (typeof entry.password !== 'string' || !entry.password) fail(`quickAccounts.${index}.password`)
     const label = entry.label === undefined
-      ? `${entry.username} / ${entry.password}`
+      ? entry.username
       : optionalDisplay(entry.label, `quickAccounts.${index}.label`)!
     const button = putDisplay({
       type: 'button',
       actionType: 'setValue',
-      size: 'sm',
-      className: 'vamis-auth-quick-account',
+      size: 'xs',
+      className: {
+        'vamis-auth-quick-account': true,
+        'is-active': `${principalName} === ${JSON.stringify(entry.username)}`,
+      },
       args: { value: { [principalName]: entry.username, [secretName]: entry.password } },
     }, 'label', label)
     if (entry.hint !== undefined) {
@@ -230,11 +233,13 @@ function quickAccountsBlock(raw: unknown, principalName: string, secretName: str
   return {
     type: 'container',
     className: 'vamis-auth-quick-accounts',
+    bodyClassName: 'vamis-auth-quick-accounts__row',
     body: [
       putDisplay({ type: 'tpl', className: 'vamis-auth-quick-accounts__hint' }, 'tpl', undefined, 'login.quickAccountsHint'),
       {
         type: 'container',
-        className: 'vamis-auth-quick-accounts__grid',
+        className: 'vamis-auth-quick-accounts__seg',
+        bodyClassName: 'vamis-auth-quick-accounts__seg-body',
         body: buttons,
       },
     ],
