@@ -34,18 +34,23 @@ html.pro-landing-page::-webkit-scrollbar {
 
 /* /pro 品牌色吸顶顶栏：沿用登录 accent 品牌区 .vamis-login-shell--brand-accent 的 --primary / --primary-foreground 自适应语言，
    叠层横向重排以适配横栏高度（工程细网格在右缘淡出、同心刻度细弧在左缘、建筑斜切光面与柔光贯通），文字全部用前景 token 保证对比。 */
-.pro-brand-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+.pro-brand-topbar,
+.pro-demo-panel-surface,
+.pro-demo-chrome-hint {
   color: var(--primary-foreground);
   background-color: var(--primary);
   background-image:
     radial-gradient(95% 150% at 12% 0%, color-mix(in srgb, var(--primary-foreground) 14%, transparent) 0%, transparent 64%),
     linear-gradient(118deg, transparent 0% 44%, color-mix(in srgb, var(--primary-foreground) 4%, transparent) 44% 60%, transparent 60% 65%, color-mix(in srgb, var(--primary-foreground) 7%, transparent) 65% 82%, transparent 82%);
+}
+.pro-brand-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   box-shadow: 0 4px 18px color-mix(in srgb, var(--primary) 22%, transparent);
 }
-.pro-brand-topbar::before {
+.pro-brand-topbar::before,
+.pro-demo-panel-surface::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -119,7 +124,7 @@ html.pro-landing-page::-webkit-scrollbar {
   opacity: 0.9;
 }
 
-/* 金属金牌 LOGO 角标：多段金渐变 + 白描边 + 内外高光阴影 + 字体贴底高光，胶囊内圈细线 + 定时流光扫过 */
+/* 金属金牌 LOGO 角标：无外白边多段金渐变 + 暖金细切边 + 内外高光阴影 + 字体贴底高光，胶囊内圈细线 + 定时流光扫过 */
 .pro-gold-badge {
   display: inline-flex;
   align-items: center;
@@ -170,7 +175,8 @@ html.pro-landing-page::-webkit-scrollbar {
 }
 
 /* 演示壳铺满宿主。演示控制是宿主顶部浮层，不占后台高度。
-   收起时顶部常驻提示，点此或移到顶部再展开。样式设计走右侧抽屉。 */
+   收起时顶部垂下品牌色挂签（提示文案保留），点此、移到顶部或键盘聚焦再展开；
+   展开面板复用宣传页 .pro-brand-topbar 同源品牌材质与前景色控件体系，样式设计走右侧抽屉。 */
 [data-pro-demo] .pro-demo-chrome-wrap {
   position: absolute;
   inset-inline: 0;
@@ -182,24 +188,36 @@ html.pro-landing-page::-webkit-scrollbar {
   pointer-events: auto;
   position: absolute;
   top: 0;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
   z-index: 1;
-  transform: translateX(-50%);
-  max-width: calc(100% - var(--gap-md) * 2);
-  padding: var(--gap-xs) var(--gap-sm);
-  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 5px 12px 6px;
+  border: 1px solid color-mix(in srgb, var(--primary-foreground) 24%, transparent);
   border-top: 0;
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--card);
-  color: var(--text-color);
-  font-size: var(--fontSizeSm);
-  line-height: 1.5;
-  box-shadow: var(--popup-shadow);
+  border-radius: 0 0 10px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 32%, transparent);
   cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+[data-pro-demo] .pro-demo-chrome-hint:hover {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--primary-foreground) 8%, transparent), color-mix(in srgb, var(--primary-foreground) 8%, transparent)),
+    radial-gradient(95% 150% at 12% 0%, color-mix(in srgb, var(--primary-foreground) 14%, transparent) 0%, transparent 64%),
+    linear-gradient(118deg, transparent 0% 44%, color-mix(in srgb, var(--primary-foreground) 4%, transparent) 44% 60%, transparent 60% 65%, color-mix(in srgb, var(--primary-foreground) 7%, transparent) 65% 82%, transparent 82%);
 }
 [data-pro-demo] .pro-demo-chrome-hint:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline: 2px solid var(--primary-foreground);
+  outline-offset: -3px;
 }
 [data-pro-demo] .pro-demo-chrome-wrap:hover .pro-demo-chrome-hint,
 [data-pro-demo] .pro-demo-chrome-wrap:has(.pro-demo-chrome:focus-within) .pro-demo-chrome-hint,
@@ -210,18 +228,199 @@ html.pro-landing-page::-webkit-scrollbar {
 [data-pro-demo] .pro-demo-chrome {
   pointer-events: auto;
   position: relative;
-  margin-inline: var(--gap-sm);
-  max-height: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-height: 6px;
   overflow: hidden;
-  padding-block-start: 8px;
-  transition: max-height 0.16s ease-out;
+  padding-block: 0;
+  transition: max-height 0.2s ease, padding 0.2s ease;
 }
 [data-pro-demo] .pro-demo-chrome-wrap:hover .pro-demo-chrome,
 [data-pro-demo] .pro-demo-chrome:focus-within,
 [data-pro-demo] .pro-demo-chrome.is-open {
   max-height: min(80vh, 36rem);
   overflow: auto;
-  padding-block: 8px;
+  padding-block: 6px 10px;
+}
+/* 品牌色控制台浮层卡片：宽度随内容居中，不再通栏贴边、不遮登录页左上 Logo */
+[data-pro-demo] .pro-demo-panel {
+  position: relative;
+  overflow: hidden;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  border: 1px solid color-mix(in srgb, var(--primary-foreground) 22%, transparent);
+  color: var(--primary-foreground);
+  opacity: 0;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--primary-foreground) 16%, transparent),
+    0 12px 32px -8px rgb(0 0 0 / 26%),
+    0 4px 12px rgb(0 0 0 / 14%);
+  transition: opacity 0.16s ease;
+}
+[data-pro-demo] .pro-demo-chrome-wrap:hover .pro-demo-panel,
+[data-pro-demo] .pro-demo-chrome:focus-within .pro-demo-panel,
+[data-pro-demo] .pro-demo-chrome.is-open .pro-demo-panel {
+  opacity: 1;
+}
+[data-pro-demo] .pro-demo-panel-row {
+  position: relative;
+  z-index: 1;
+}
+[data-pro-demo] .pro-demo-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary-foreground);
+  white-space: nowrap;
+}
+[data-pro-demo] .pro-demo-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--primary-foreground) 28%, transparent);
+  background: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
+  color: var(--primary-foreground);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+[data-pro-demo] .pro-demo-label {
+  color: var(--primary-foreground);
+  opacity: 0.86;
+  white-space: nowrap;
+}
+[data-pro-demo] .pro-demo-sep {
+  width: 1px;
+  height: 16px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--primary-foreground) 22%, transparent);
+}
+/* 分段选择组：半透明胶囊槽 + 反白选中胶囊（与 .pro-brand-topbar__cta 一致），
+   避免 bg-primary 选中块落在 --primary 品牌底上融为一体 */
+[data-pro-demo] .pro-demo-seg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+}
+[data-pro-demo] .pro-demo-seg-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary-foreground);
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+[data-pro-demo] .pro-demo-seg-btn:hover {
+  background: color-mix(in srgb, var(--primary-foreground) 14%, transparent);
+}
+[data-pro-demo] .pro-demo-seg-btn[aria-pressed="true"] {
+  background: var(--primary-foreground);
+  color: var(--primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+}
+/* 输入框 / 下拉框：前景色玻璃质感；option 显式配对卡片底与卡片字，保证原生下拉弹层可读 */
+[data-pro-demo] .pro-demo-input,
+[data-pro-demo] .pro-demo-select {
+  box-sizing: border-box;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--primary-foreground) 26%, transparent);
+  background-color: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
+  color: var(--primary-foreground);
+  padding: 0 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+[data-pro-demo] .pro-demo-input {
+  width: 4.5rem;
+}
+[data-pro-demo] .pro-demo-input:hover,
+[data-pro-demo] .pro-demo-select:hover {
+  border-color: color-mix(in srgb, var(--primary-foreground) 42%, transparent);
+  background-color: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+}
+[data-pro-demo] .pro-demo-select option {
+  background-color: var(--card);
+  color: var(--text-color);
+}
+/* 动作按钮：与 .pro-brand-topbar__ghost-btn / __cta 同源 */
+[data-pro-demo] .pro-demo-action-btn,
+[data-pro-demo] .pro-demo-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 26px;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+[data-pro-demo] .pro-demo-action-btn {
+  border: 1px solid color-mix(in srgb, var(--primary-foreground) 28%, transparent);
+  background: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
+  color: var(--primary-foreground);
+}
+[data-pro-demo] .pro-demo-action-btn:hover {
+  background: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
+}
+[data-pro-demo] .pro-demo-cta-btn {
+  border: 1px solid transparent;
+  background: var(--primary-foreground);
+  color: var(--primary);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+[data-pro-demo] .pro-demo-cta-btn:hover {
+  opacity: 0.9;
+}
+[data-pro-demo] .pro-demo-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary-foreground);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+[data-pro-demo] .pro-demo-icon-btn:hover {
+  background: color-mix(in srgb, var(--primary-foreground) 14%, transparent);
+}
+[data-pro-demo] .pro-demo-seg-btn:focus-visible,
+[data-pro-demo] .pro-demo-action-btn:focus-visible,
+[data-pro-demo] .pro-demo-cta-btn:focus-visible,
+[data-pro-demo] .pro-demo-icon-btn:focus-visible,
+[data-pro-demo] .pro-demo-input:focus-visible,
+[data-pro-demo] .pro-demo-select:focus-visible {
+  outline: 2px solid var(--primary-foreground);
+  outline-offset: 1px;
 }
 [data-pro-demo] .pro-demo-stage {
   display: flex;

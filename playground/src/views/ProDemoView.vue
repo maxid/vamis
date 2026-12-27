@@ -123,23 +123,11 @@ function demoDisplayUserName(name: string | undefined): string | undefined {
   return name
 }
 
-function localeBtnClass(target: 'zh-CN' | 'en-US'): string {
-  return target === demoLocale.value
-    ? 'rounded bg-primary px-2 py-0.5 text-primary-foreground'
-    : 'rounded bg-muted px-2 py-0.5 text-foreground hover:bg-accent'
-}
-
 function switchLocale(next: 'zh-CN' | 'en-US') {
   const query = { ...route.query }
   if (next === 'zh-CN') delete query.locale
   else query.locale = 'en-US'
   void router.replace({ path: route.path, query }).catch(() => {})
-}
-
-function loginLayoutBtnClass(target: LoginShellVariant): string {
-  return target === loginLayout.value
-    ? 'rounded bg-primary px-2 py-0.5 text-primary-foreground'
-    : 'rounded bg-muted px-2 py-0.5 text-foreground hover:bg-accent'
 }
 
 function switchLoginLayout(next: LoginShellVariant) {
@@ -317,12 +305,6 @@ const delayInput = ref(0)
 const scenarioInput = ref('normal')
 let roleRevision = 0
 
-function roleBtnClass(target: 'admin' | 'viewer'): string {
-  return target === currentRole.value
-    ? 'rounded bg-primary px-2 py-0.5 text-primary-foreground'
-    : 'rounded bg-muted px-2 py-0.5 text-foreground hover:bg-accent'
-}
-
 async function postControl(path: string, body: Record<string, unknown>) {
   await window.fetch(path, {
     method: 'POST',
@@ -446,7 +428,16 @@ onBeforeUnmount(() => {
       :aria-expanded="chromeOpen"
       aria-controls="pro-demo-chrome"
       @click="pinChrome"
-    >{{ chromeHintLabel }}</button>
+    >
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="size-3.5 shrink-0 opacity-85" aria-hidden="true">
+        <path d="M2.5 5h11M2.5 11h11" opacity=".5" />
+        <path d="M5.5 3.2v3.6M10.5 9.2v3.6" stroke-width="1.8" />
+      </svg>
+      <span>{{ chromeHintLabel }}</span>
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 shrink-0 opacity-75" aria-hidden="true">
+        <path d="M2.5 4.5L6 8l3.5-3.5" />
+      </svg>
+    </button>
     <div
       id="pro-demo-chrome"
       class="pro-demo-chrome"
@@ -455,29 +446,41 @@ onBeforeUnmount(() => {
     >
     <div
       v-if="session.identity.value"
-      class="rounded-lg border bg-card px-3 py-2 text-card-foreground"
+      class="pro-demo-panel pro-demo-panel-surface rounded-xl"
       data-pro-demo-control-bar
     >
-      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs">
-        <span class="font-semibold">演示控制（Mock 数据）</span>
-        <div class="flex items-center gap-1" role="group" aria-label="切换角色">
-          <span>角色</span>
-          <button type="button" data-demo-role-btn="admin" :class="roleBtnClass('admin')" :aria-pressed="currentRole === 'admin'" @click="switchRole('admin')">admin</button>
-          <button type="button" data-demo-role-btn="viewer" :class="roleBtnClass('viewer')" :aria-pressed="currentRole === 'viewer'" @click="switchRole('viewer')">viewer</button>
+      <div class="pro-demo-panel-row flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 px-3.5 py-2 text-xs">
+        <span class="pro-demo-title">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="size-3.5 shrink-0 opacity-85" aria-hidden="true">
+            <path d="M2.5 5h11M2.5 11h11" opacity=".5" />
+            <path d="M5.5 3.2v3.6M10.5 9.2v3.6" stroke-width="1.8" />
+          </svg>
+          <span class="font-semibold">演示控制</span>
+          <span class="pro-demo-tag">Mock 数据</span>
+        </span>
+        <span class="pro-demo-sep" aria-hidden="true"></span>
+        <div class="flex items-center gap-1.5" role="group" aria-label="切换角色">
+          <span class="pro-demo-label">角色</span>
+          <div class="pro-demo-seg-group">
+            <button type="button" class="pro-demo-seg-btn" data-demo-role-btn="admin" :aria-pressed="currentRole === 'admin'" @click="switchRole('admin')">admin</button>
+            <button type="button" class="pro-demo-seg-btn" data-demo-role-btn="viewer" :aria-pressed="currentRole === 'viewer'" @click="switchRole('viewer')">viewer</button>
+          </div>
         </div>
-        <div class="flex items-center gap-1" role="group" aria-label="切换语言">
-          <span>语言</span>
-          <button type="button" data-demo-locale-btn="zh-CN" :class="localeBtnClass('zh-CN')" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
-          <button type="button" data-demo-locale-btn="en-US" :class="localeBtnClass('en-US')" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
+        <div class="flex items-center gap-1.5" role="group" aria-label="切换语言">
+          <span class="pro-demo-label">语言</span>
+          <div class="pro-demo-seg-group">
+            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="zh-CN" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
+            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="en-US" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
+          </div>
         </div>
-        <div class="flex items-center gap-1">
-          <label for="pro-demo-delay">延时(ms)</label>
-          <input id="pro-demo-delay" v-model="delayInput" type="number" min="0" max="10000" data-demo-delay-input class="w-20 rounded border bg-background px-1 py-0.5" />
-          <button type="button" data-demo-delay-apply class="rounded border px-2 py-0.5 hover:bg-accent" @click="applyDelay">应用延时</button>
+        <div class="flex items-center gap-1.5">
+          <label for="pro-demo-delay" class="pro-demo-label">延时(ms)</label>
+          <input id="pro-demo-delay" v-model="delayInput" type="number" min="0" max="10000" data-demo-delay-input class="pro-demo-input" />
+          <button type="button" data-demo-delay-apply class="pro-demo-action-btn" @click="applyDelay">应用延时</button>
         </div>
-        <div class="flex items-center gap-1">
-          <label for="pro-demo-scenario">故障注入</label>
-          <select id="pro-demo-scenario" v-model="scenarioInput" data-demo-scenario-select class="rounded border bg-background px-1 py-0.5">
+        <div class="flex items-center gap-1.5">
+          <label for="pro-demo-scenario" class="pro-demo-label">故障注入</label>
+          <select id="pro-demo-scenario" v-model="scenarioInput" data-demo-scenario-select class="pro-demo-select">
             <option value="normal">正常</option>
             <option value="businessError">业务失败</option>
             <option value="fail500">500 HTML</option>
@@ -485,22 +488,56 @@ onBeforeUnmount(() => {
             <option value="forbidden403">403 无权限</option>
             <option value="writeConflict">版本冲突</option>
           </select>
-          <button type="button" data-demo-scenario-apply class="rounded border px-2 py-0.5 hover:bg-accent" @click="applyScenario">注入故障</button>
+          <button type="button" data-demo-scenario-apply class="pro-demo-action-btn" @click="applyScenario">注入故障</button>
         </div>
-        <button type="button" data-demo-reset class="rounded border px-2 py-0.5 hover:bg-accent" @click="resetDemoData">重置演示数据</button>
+        <span class="pro-demo-sep" aria-hidden="true"></span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-pro-style-open class="pro-demo-cta-btn" @click="openDesigner">样式设计</button>
+          <button type="button" data-demo-reset class="pro-demo-action-btn" @click="resetDemoData">重置演示数据</button>
+          <button type="button" data-pro-demo-chrome-close class="pro-demo-icon-btn" aria-label="收起演示控制" title="收起演示控制" @click="chromePinned = false">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3" aria-hidden="true">
+              <path d="M2.5 7.5L6 4l3.5 3.5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
-    <div v-if="!session.identity.value" class="flex flex-wrap items-center justify-center gap-2 rounded-lg border bg-card px-3 py-2">
-      <div class="flex items-center gap-1 text-xs" role="group" aria-label="切换登录布局">
-        <button type="button" data-demo-login-layout="split" :class="loginLayoutBtnClass('split')" :aria-pressed="loginLayout === 'split'" @click="switchLoginLayout('split')">左右</button>
-        <button type="button" data-demo-login-layout="center" :class="loginLayoutBtnClass('center')" :aria-pressed="loginLayout === 'center'" @click="switchLoginLayout('center')">居中</button>
-        <button type="button" data-demo-login-layout="background" :class="loginLayoutBtnClass('background')" :aria-pressed="loginLayout === 'background'" @click="switchLoginLayout('background')">背景</button>
+    <div v-if="!session.identity.value" class="pro-demo-panel pro-demo-panel-surface rounded-xl">
+      <div class="pro-demo-panel-row flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-3.5 py-2 text-xs">
+        <span class="pro-demo-title">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="size-3.5 shrink-0 opacity-85" aria-hidden="true">
+            <path d="M2.5 5h11M2.5 11h11" opacity=".5" />
+            <path d="M5.5 3.2v3.6M10.5 9.2v3.6" stroke-width="1.8" />
+          </svg>
+          <span class="font-semibold">演示控制</span>
+          <span class="pro-demo-tag">登录页</span>
+        </span>
+        <span class="pro-demo-sep" aria-hidden="true"></span>
+        <div class="flex items-center gap-1.5" role="group" aria-label="切换登录布局">
+          <span class="pro-demo-label">布局</span>
+          <div class="pro-demo-seg-group">
+            <button type="button" class="pro-demo-seg-btn" data-demo-login-layout="split" :aria-pressed="loginLayout === 'split'" @click="switchLoginLayout('split')">左右</button>
+            <button type="button" class="pro-demo-seg-btn" data-demo-login-layout="center" :aria-pressed="loginLayout === 'center'" @click="switchLoginLayout('center')">居中</button>
+            <button type="button" class="pro-demo-seg-btn" data-demo-login-layout="background" :aria-pressed="loginLayout === 'background'" @click="switchLoginLayout('background')">背景</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5" role="group" aria-label="切换语言">
+          <span class="pro-demo-label">语言</span>
+          <div class="pro-demo-seg-group">
+            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="zh-CN" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
+            <button type="button" class="pro-demo-seg-btn" data-demo-locale-btn="en-US" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
+          </div>
+        </div>
+        <span class="pro-demo-sep" aria-hidden="true"></span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-pro-style-open class="pro-demo-cta-btn" @click="openDesigner">样式设计</button>
+          <button type="button" data-pro-demo-chrome-close class="pro-demo-icon-btn" aria-label="收起演示控制" title="收起演示控制" @click="chromePinned = false">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3" aria-hidden="true">
+              <path d="M2.5 7.5L6 4l3.5 3.5" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-1 text-xs" role="group" aria-label="切换语言">
-        <button type="button" data-demo-locale-btn="zh-CN" :class="localeBtnClass('zh-CN')" :aria-pressed="demoLocale === 'zh-CN'" @click="switchLocale('zh-CN')">中文</button>
-        <button type="button" data-demo-locale-btn="en-US" :class="localeBtnClass('en-US')" :aria-pressed="demoLocale === 'en-US'" @click="switchLocale('en-US')">English</button>
-      </div>
-      <button type="button" data-pro-style-open class="rounded border px-2 py-0.5 text-xs hover:bg-accent" @click="openDesigner">样式设计</button>
     </div>
     </div>
     </div>
