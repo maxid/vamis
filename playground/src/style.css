@@ -126,11 +126,10 @@ html.pro-landing-page::-webkit-scrollbar {
   justify-content: center;
   white-space: nowrap;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.78);
   background: linear-gradient(135deg, #ffe9a8 0%, #f5cf5c 18%, #e8b836 36%, #c68a12 52%, #f6d675 68%, #ffe9a8 80%, #cf9518 100%);
   color: #5b3b00;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
-  box-shadow: 0 2px 6px rgb(120 80 0 / 32%), inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -1px 2px rgb(120 70 0 / 35%);
+  box-shadow: 0 0 0 0.5px rgb(150 100 10 / 25%), 0 2px 5px rgb(90 55 0 / 35%), inset 0 1px 1px rgb(255 255 255 / 0.85), inset 0 -1px 2px rgb(120 70 0 / 40%);
 }
 /* 流光光束：GPU transform 位移扫过，0–58% 停驻、58–100% 扫过（与参考节奏一致） */
 .pro-gold-badge::before {
@@ -149,7 +148,7 @@ html.pro-landing-page::-webkit-scrollbar {
 .pro-gold-badge::after {
   content: "";
   position: absolute;
-  inset: 1.5px;
+  inset: 1px;
   z-index: 2;
   border-radius: inherit;
   border: 1px solid rgb(255 255 255 / 0.35);
