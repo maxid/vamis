@@ -56,6 +56,7 @@ const proHeaderRef = ref<HTMLElement | null>(null)
 const proNavHiddenTop = ref(-120)
 let proNavResizeObs: ResizeObserver | undefined
 let proNavHideTimer: ReturnType<typeof setTimeout> | undefined
+let lastProPointerY = 9999
 
 function syncProNavHiddenTop() {
   const h = proHeaderRef.value?.offsetHeight
@@ -91,23 +92,28 @@ function showProNav() {
 function scheduleHideProNav() {
   if (!isProLanding.value || proNavHideTimer !== undefined) return
   proNavHideTimer = setTimeout(() => {
-    proNavVisible.value = false
     proNavHideTimer = undefined
+    if (!isProLanding.value) return
+    // 复查指针仍在顶栏完整 footprint 内则不收，避免滑出动画中误收吞掉用户点击
+    const openH = proHeaderRef.value?.offsetHeight || 72
+    if (lastProPointerY <= openH + 4) return
+    proNavVisible.value = false
   }, 180)
 }
 
-/** 按指针真实坐标判定，避免顶栏从热区下方滑出时浏览器未派发 header mouseenter/mouseleave 而卡住不收。 */
+/** 按指针真实坐标与顶栏最终完整高度判定，避免滑出动画中途位置造成误判。 */
 function onProNavPointer(event: Event) {
   if (!isProLanding.value) return
   const y = (event as MouseEvent).clientY
   if (typeof y !== 'number' || Number.isNaN(y)) return
+  lastProPointerY = y
   if (y <= 12) {
     showProNav()
     return
   }
   if (!proNavVisible.value) return
-  const headerBottom = proHeaderRef.value?.getBoundingClientRect().bottom ?? 0
-  if (y > headerBottom + 2) scheduleHideProNav()
+  const openH = proHeaderRef.value?.offsetHeight || 72
+  if (y > openH + 4) scheduleHideProNav()
   else clearProNavHideTimer()
 }
 
@@ -179,14 +185,20 @@ watch(density, () => {
   publishPreviewChrome()
 })
 
+const goldProBadgeStyle = {
+  background: 'linear-gradient(135deg, #fef3c7 0%, #fbbf24 45%, #d97706 100%)',
+  color: '#451a03',
+  boxShadow: '0 0 0 2px var(--card), 0 2px 6px rgb(180 83 9 / 28%)',
+}
+
 function syncFavicon() {
   if (typeof document === 'undefined') return
   const color = packs.find((item) => item.id === pack.value)?.color ?? packs[0]!.color
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-  if (link) link.href = buildSiteLogoFaviconHref(color)
+  if (link) link.href = buildSiteLogoFaviconHref(color, isProLanding.value)
 }
 
-watch(pack, syncFavicon, { immediate: true })
+watch([pack, isProLanding], syncFavicon, { immediate: true })
 
 watch(() => route.name, (name, prev) => {
   const demo = name === 'pro-demo' || name === 'pro-demo-sub'
@@ -230,7 +242,7 @@ watch(
       :style="isProLanding ? { top: proNavVisible ? '0px' : `${proNavHiddenTop}px` } : undefined"
       :class="isProLanding
         ? [
-            'fixed inset-x-0 z-50 bg-card transition-[top] duration-300 ease-out',
+            'fixed inset-x-0 z-50 bg-card transition-[top] duration-200 ease-out',
             proNavVisible ? 'border-b shadow-lg' : 'border-b-0 shadow-none',
           ]
         : 'shrink-0 border-b bg-card'"
@@ -248,15 +260,23 @@ watch(
             : 'flex min-w-0 items-center gap-4'"
         >
           <div :class="isProLanding ? 'flex shrink-0 items-center gap-2.5 whitespace-nowrap' : 'flex items-center gap-2.5'">
-            <!-- 品牌主标：01 棱切拼块 V 白边徽章，内层色块跟随 --primary 主题包换色，白边保证深色卡片轮廓 -->
-            <svg class="size-10 shrink-0" viewBox="0 0 64 64" aria-hidden="true" data-site-brand-logo="01-facet-v">
-              <rect width="64" height="64" rx="12" fill="#ffffff" />
-              <rect x="4" y="4" width="56" height="56" rx="8" style="fill: var(--primary)" />
-              <g transform="translate(4 4) scale(0.875)" fill="#ffffff">
-                <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" />
-                <path d="M39 23L45 12H57L49 30Z" />
-              </g>
-            </svg>
+            <!-- 品牌主标：01 棱切拼块 V 白边徽章，内层色块跟随 --primary 主题包换色，白边保证深色卡片轮廓；/pro 挂金角标 -->
+            <span :class="isProLanding ? 'relative mr-2 inline-flex shrink-0' : 'relative inline-flex shrink-0'">
+              <svg class="size-10" viewBox="0 0 64 64" aria-hidden="true" data-site-brand-logo="01-facet-v">
+                <rect width="64" height="64" rx="12" fill="#ffffff" />
+                <rect x="4" y="4" width="56" height="56" rx="8" style="fill: var(--primary)" />
+                <g transform="translate(4 4) scale(0.875)" fill="#ffffff">
+                  <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" />
+                  <path d="M39 23L45 12H57L49 30Z" />
+                </g>
+              </svg>
+              <span
+                v-if="isProLanding"
+                data-pro-logo-badge
+                :style="goldProBadgeStyle"
+                class="pointer-events-none absolute -right-2 -top-2 rounded-[5px] px-1 text-[9px] font-extrabold leading-[1.35] tracking-wide"
+              >PRO</span>
+            </span>
             <div>
               <p class="font-mono text-[11px] tracking-[0.22em] text-primary">VAMIS / lcdp.ir/v1</p>
               <h1 class="text-lg font-semibold tracking-tight">Schema 即页面</h1>

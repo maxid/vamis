@@ -13,6 +13,7 @@ import {
 } from '../../../playground/src/pro-demo/quickstart-snippets'
 import { PRO_CAPABILITY_MANIFEST } from '../../../packages/vamis-pro/src/capabilities'
 import { resetProMock, handleProMock } from '../../../playground/src/mock/pro/handler'
+import { buildSiteLogoFaviconHref } from '../../../playground/src/docs/site-chrome'
 
 type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }
@@ -224,10 +225,22 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
   })
 
   it('全宽窗口滚动与免费开源定位，站点顶栏在 /pro 默认收起、顶部热区滑入展开、移出收回且离开 /pro 恢复常规壳', { timeout: 20000 }, async () => {
+    const faviconLink = document.createElement('link')
+    faviconLink.rel = 'icon'
+    faviconLink.href = '/favicon.svg'
+    document.head.appendChild(faviconLink)
     const { host, router } = await mountLandingAt('/pro')
     const landing = host.querySelector('[data-pro-landing]')!
     expect(landing.textContent).toContain('免费开源企业级解决方案')
     expect(landing.textContent).toContain('免费开源')
+
+    // /pro 金角标与 favicon 联动（纯函数默认不附带 PRO，传 proBadge 才附带）
+    expect(buildSiteLogoFaviconHref('#2468f2')).not.toContain('PRO')
+    expect(buildSiteLogoFaviconHref('#2468f2', true)).toContain('PRO')
+    expect(landing.querySelector('[data-pro-logo-badge]')?.textContent?.trim()).toBe('PRO')
+    const headerLogoHost = host.querySelector('header [data-site-brand-logo="01-facet-v"]')?.parentElement
+    expect(headerLogoHost?.querySelector('[data-pro-logo-badge]')?.textContent?.trim()).toBe('PRO')
+    expect(faviconLink.getAttribute('href')).toContain('PRO')
 
     // 100% 宽度窗口滚动：main 无 1800 限宽与内边距，根节点解锁窗口滚动
     const main = host.querySelector('main')!
@@ -272,5 +285,8 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     expect(headerAfter.getAttribute('data-pro-auto-hide')).toBeNull()
     expect(headerAfter.className).toBe('shrink-0 border-b bg-card')
     expect(headerAfter.firstElementChild?.className).not.toContain('xl:flex-nowrap')
+    expect(headerAfter.querySelector('[data-pro-logo-badge]')).toBeNull()
+    expect(faviconLink.getAttribute('href')).not.toContain('PRO')
+    faviconLink.remove()
   })
 })

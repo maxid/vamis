@@ -33,6 +33,12 @@ const totalCapCount = PRO_CAPABILITY_MANIFEST.length
 const supportedCount = computed(() => PRO_CAPABILITY_MANIFEST.filter((item) => item.status === 'supported').length)
 const plannedCount = computed(() => PRO_CAPABILITY_MANIFEST.filter((item) => item.status === 'planned').length)
 
+const goldProBadgeStyle = {
+  background: 'linear-gradient(135deg, #fef3c7 0%, #fbbf24 45%, #d97706 100%)',
+  color: '#451a03',
+  boxShadow: '0 0 0 2px var(--background), 0 2px 6px rgb(180 83 9 / 28%)',
+}
+
 const heroGlowStyle = {
   background:
     'radial-gradient(ellipse 60% 55% at 82% 18%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%), radial-gradient(ellipse 45% 40% at 8% 8%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%)',
@@ -321,13 +327,20 @@ const scenarios = computed(() => {
     <div class="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div class="flex min-w-0 items-center gap-2.5">
-          <svg class="size-7 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="14" style="fill: var(--primary)" />
-            <g transform="translate(4 4) scale(0.875)" fill="#ffffff">
-              <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" />
-              <path d="M39 23L45 12H57L49 30Z" />
-            </g>
-          </svg>
+          <span class="relative mr-2 inline-flex shrink-0">
+            <svg class="size-7" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" style="fill: var(--primary)" />
+              <g transform="translate(4 4) scale(0.875)" fill="#ffffff">
+                <path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" />
+                <path d="M39 23L45 12H57L49 30Z" />
+              </g>
+            </svg>
+            <span
+              data-pro-logo-badge
+              :style="goldProBadgeStyle"
+              class="pointer-events-none absolute -right-2 -top-2 rounded-[4px] px-1 text-[8px] font-extrabold leading-[1.35] tracking-wide"
+            >PRO</span>
+          </span>
           <span class="text-base font-bold tracking-tight">Vamis Pro</span>
           <span class="hidden rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary sm:inline-block">
             {{ t.navBadge }}

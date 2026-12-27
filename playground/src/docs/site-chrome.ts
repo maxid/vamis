@@ -54,16 +54,26 @@ export function writeSiteChrome(partial: Partial<SiteChrome>) {
   return writeThemeChrome(partial)
 }
 
-/** 站点 favicon 用 01 Keyline 徽章（白外框在深色标签栏上托出轮廓），色值跟随当前主题包 brand-5。 */
-export function buildSiteLogoFaviconHref(brandColor: string): string {
+/** 站点 favicon 用 01 Keyline 徽章（白外框在深色标签栏上托出轮廓），色值跟随当前主题包 brand-5；proBadge=true 时叠加金渐变 PRO 角标。 */
+export function buildSiteLogoFaviconHref(brandColor: string, proBadge = false): string {
   const plate = /^#[\da-f]{6}$/i.test(brandColor) ? brandColor.toLowerCase() : '#2468f2'
+  const defs = proBadge
+    ? '<defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>'
+    : ''
+  const badge = proBadge
+    ? '<rect x="32" y="3" width="29" height="18" rx="5" fill="url(#pg)" stroke="#ffffff" stroke-width="2.5"/>' +
+      '<text x="46.5" y="15.8" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10.5" font-weight="800" fill="#451a03">PRO</text>'
+    : ''
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+    defs +
     '<rect width="64" height="64" rx="12" fill="#ffffff"/>' +
     `<rect x="4" y="4" width="56" height="56" rx="8" fill="${plate}"/>` +
     '<g transform="translate(4 4) scale(0.875)" fill="#ffffff">' +
     '<path d="M6 16H18L30 38L36 27L46 34L38 52H22Z"/>' +
     '<path d="M39 23L45 12H57L49 30Z"/>' +
-    '</g></svg>'
+    '</g>' +
+    badge +
+    '</svg>'
   return 'data:image/svg+xml,' + encodeURIComponent(svg)
 }
