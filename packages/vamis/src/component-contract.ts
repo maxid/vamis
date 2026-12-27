@@ -10,6 +10,8 @@ export interface ComponentPropertyContract {
   accepts?: readonly ComponentContractScalar[]
   edit: 'auto' | 'custom' | 'readonly'
   defaultValue?: ComponentContractScalar
+  /** 编辑器 auto number 控件的小数位提示（默认 10；整数字段设 0 避免面板补零显示）。 */
+  editorPrecision?: number
   options?: readonly { labelKey: string; value: ComponentContractScalar }[]
   types?: readonly string[]
 }

@@ -148,7 +148,7 @@ export const RENDERER_DEFS: readonly RendererDef[] = [
   { type: 'radio', file: 'form/Radio.vue', isFormItem: true },
   { type: 'button-group-select', file: 'form/ButtonGroupSelect.vue', isFormItem: true },
   { type: 'input-rating', file: 'form/InputRating.vue', isFormItem: true },
-  { type: 'uuid', file: 'form/Uuid.vue', isFormItem: true },
+  { type: 'uuid', file: 'form/Uuid.vue', isFormItem: true, wrap: false },
   { type: 'input-kvs', file: 'form/InputKvs.vue', isFormItem: true },
   { type: 'transfer-picker', file: 'form/TransferPicker.vue', isFormItem: true },
   { type: 'tabs-transfer', file: 'form/TabsTransfer.vue', isFormItem: true },

@@ -1,0 +1,56 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+
+const hostPair = hostMouseEventLocalePair('Checkbox')
+
+export const CHECKBOX_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    'Checkbox.event.data.data': '事件数据',
+    'Checkbox.event.data.value': '切换后的值',
+    'Checkbox.event.change': '值变化',
+    'Checkbox.event.change.description': '勾选状态变化时先派发后写值；preventDefault 阻止写入表单域（event.data 含 value 与同名字段，context 无 nativeEvent；doAction 写值不派发 change）',
+    'Checkbox.group.basic': '基本',
+    'Checkbox.group.value': '取值设置',
+    'Checkbox.group.readonly': '只读与角标',
+    'Checkbox.property.option': '勾选框文案',
+    'Checkbox.property.trueValue': '勾选时的值',
+    'Checkbox.property.falseValue': '未勾选时的值',
+    'Checkbox.property.value': '初始值',
+    'Checkbox.property.resetValue': '重置值',
+    'Checkbox.property.optionType': '选项类型',
+    'Checkbox.property.optionType.option.default': '默认样式',
+    'Checkbox.property.optionType.option.button': '按钮样式',
+    'Checkbox.property.partial': '半选状态',
+    'Checkbox.property.checked': '强制选中',
+    'Checkbox.property.readOnly': '只读',
+    'Checkbox.property.readOnlyOn': '条件只读',
+    'Checkbox.property.badge': '角标配置',
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...hostPair.en,
+    'Checkbox.event.data.data': 'Event data',
+    'Checkbox.event.data.value': 'Next value',
+    'Checkbox.event.change': 'Value change',
+    'Checkbox.event.change.description': 'Dispatched before writing the toggled value; preventDefault blocks store write (event.data has value and field name; context has no nativeEvent; doAction writes without emitting change)',
+    'Checkbox.group.basic': 'Basic',
+    'Checkbox.group.value': 'Value settings',
+    'Checkbox.group.readonly': 'Read-only & badge',
+    'Checkbox.property.option': 'Checkbox text',
+    'Checkbox.property.trueValue': 'Value when checked',
+    'Checkbox.property.falseValue': 'Value when unchecked',
+    'Checkbox.property.value': 'Initial value',
+    'Checkbox.property.resetValue': 'Reset value',
+    'Checkbox.property.optionType': 'Option type',
+    'Checkbox.property.optionType.option.default': 'Default',
+    'Checkbox.property.optionType.option.button': 'Button',
+    'Checkbox.property.partial': 'Partial state',
+    'Checkbox.property.checked': 'Force checked',
+    'Checkbox.property.readOnly': 'Read-only',
+    'Checkbox.property.readOnlyOn': 'Read-only condition',
+    'Checkbox.property.badge': 'Badge config',
+  },
+}

@@ -46,6 +46,7 @@ export function clonePropertyContract(prop: ComponentPropertyContract): Componen
   }
   if (prop.descriptionKey !== undefined) copy.descriptionKey = prop.descriptionKey
   if (prop.defaultValue !== undefined) copy.defaultValue = prop.defaultValue
+  if (prop.editorPrecision !== undefined) copy.editorPrecision = prop.editorPrecision
   if (prop.accepts !== undefined) copy.accepts = [...prop.accepts]
   if (prop.options !== undefined) copy.options = prop.options.map((option) => ({ ...option }))
   if (prop.types !== undefined) copy.types = [...prop.types]
@@ -206,7 +207,7 @@ export function propertyControlForContract(
       name: prop.name,
       label: translate(prop.labelKey),
       clearValueOnEmpty: true,
-      precision: 10,
+      precision: prop.editorPrecision ?? 10,
       __editorLabelKey: prop.labelKey,
       __editorContractField: prop.name,
     }
@@ -620,4 +621,28 @@ export function localizePropertyContractPanel(nodes: SchemaObject[], translate: 
     }
     return next
   })
+}
+
+export function sentinelPipeIn(value: unknown): string {
+  if (value === undefined) return ''
+  if (typeof value === 'string') return value
+  const encoded = JSON.stringify(value)
+  return encoded === undefined ? '' : encoded
+}
+
+export function sentinelPipeOut(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  if (value === '') return undefined
+  if (value === 'true') return true
+  if (value === 'false') return false
+  if (value === 'null') return null
+  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value)) return Number(value)
+  if (value.startsWith('"') || value.startsWith('{') || value.startsWith('[')) {
+    try {
+      return JSON.parse(value)
+    } catch {
+      return value
+    }
+  }
+  return value
 }

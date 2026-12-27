@@ -56,3 +56,30 @@ export function createHostMouseEvents(prefix: string): ComponentEventContract[] 
     ],
   }))
 }
+
+export function valueEventDataSchema(prefix: string, withNativeEvent = false): Array<Record<string, unknown>> {
+  const properties: Record<string, unknown> = {
+    data: {
+      type: 'object',
+      title: `${prefix}.event.data.data`,
+      properties: {
+        value: {
+          title: `${prefix}.event.data.value`,
+        },
+      },
+    },
+  }
+  if (withNativeEvent) {
+    properties.context = {
+      type: 'object',
+      title: `${prefix}.event.data.context`,
+      properties: {
+        nativeEvent: {
+          type: 'object',
+          title: `${prefix}.event.data.nativeEvent`,
+        },
+      },
+    }
+  }
+  return [{ type: 'object', properties }]
+}

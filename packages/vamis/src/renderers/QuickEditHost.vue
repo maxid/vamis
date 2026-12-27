@@ -16,6 +16,7 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { Button, VamisIcon } from '@maxid-open/vamis-ui'
+import { translateComponentRuntime } from '../component-runtime-locale'
 import IconMark from './IconMark.vue'
 import QuickEditPane from './QuickEditPane.vue'
 import VamisOverlay from '../overlay/VamisOverlay.vue'
@@ -52,6 +53,7 @@ const customIcon = computed(() => {
 })
 const cancelLabel = computed(() => env.translate?.('cancel') || '取消')
 const confirmLabel = computed(() => env.translate?.('confirm') || '确认')
+const editAriaLabel = computed(() => translateComponentRuntime(env, 'Select.edit', { fallback: '编辑' }))
 
 const hostEl = ref<HTMLElement | null>(null)
 /** 表格单元格里的 QuickEdit 以 td 为锚点（Amis Field--quickEditable 就是 td 本身），
@@ -154,7 +156,7 @@ onBeforeUnmount(() => {
         type="button"
         class="vamis-field-quick-edit-btn"
         tabindex="-1"
-        aria-label="编辑"
+        :aria-label="editAriaLabel"
         @click.stop="open"
       >
         <VamisIcon v-if="!customIcon" name="edit" />

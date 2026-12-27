@@ -8,6 +8,8 @@ import {
   composePropertyContractPanel,
   localizePropertyContractPanel,
   resolveEditorProperties,
+  sentinelPipeIn,
+  sentinelPipeOut,
 } from './property-contract'
 import {
   CONTRACT_STYLE_REF_TYPE,
@@ -132,6 +134,20 @@ function formItemAppearance(): SchemaObject[] {
       themeColorField('style.color', '文字颜色'),
     ]),
   ]
+}
+
+function sentinelContractPropRef(name: string, extra: Partial<SchemaObject> = {}): SchemaObject {
+  return contractPropRef(name, {
+    pipeIn: sentinelPipeIn,
+    pipeOut: sentinelPipeOut,
+    customField: {
+      type: 'input-text',
+      pipeIn: sentinelPipeIn,
+      pipeOut: sentinelPipeOut,
+      __editorKeepEmptyString: true,
+    },
+    ...extra,
+  })
 }
 
 function contractPropRef(name: string, extra: Partial<SchemaObject> = {}): SchemaObject {
@@ -805,45 +821,59 @@ function buildInputTextPanel(): SchemaObject[] {
 }
 
 function buildTextareaPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请输入', extra: [sw('readOnly', '只读')] }),
-    group('输入设置', [
-      text('value', '默认值'),
-      num('minRows', '最小行数', { min: 1, precision: 0 }),
-      num('maxRows', '最大行数', { min: 1, precision: 0 }),
-      num('maxLength', '最大长度', { min: 1, precision: 0 }),
-      sw('showCounter', '显示字数统计'),
-      sw('clearable', '可清除'),
-      swDefaultOn('trimContents', '自动去除空格'),
-      sel('borderMode', '边框模式', BORDER_OPTIONS),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'textarea-basic', 'Textarea.group.basic'),
+      managedContractGroup('输入设置', [
+        contractPropRef('value'),
+        contractPropRef('readOnly'),
+        contractPropRef('trimContents'),
+        contractPropRef('clearable'),
+        contractPropRef('resetValue'),
+        contractPropRef('showCounter'),
+        contractPropRef('maxLength'),
+        contractPropRef('minLength'),
+        contractPropRef('borderMode', { clearable: true }),
+      ], 'textarea-input', 'Textarea.group.input'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildInputNumberPanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请输入数字', extra: [sw('readOnly', '只读')] }),
-    group('数值范围', [
-      num('min', '最小值'),
-      num('max', '最大值'),
-      num('step', '步长'),
-      num('precision', '小数位数', { min: 0, precision: 0 }),
-    ]),
-    group('显示与格式', [
-      num('value', '默认值'),
-      text('prefix', '前缀'),
-      text('suffix', '后缀'),
-      sw('showSteps', '显示加减按钮'),
-      sw('kilobitSeparator', '千分位分隔'),
-      sw('showAsPercent', '百分比显示'),
-      swDefaultOn('keyboard', '支持键盘输入'),
-      sel('displayMode', '编辑模式', [
-        { label: '默认', value: 'base' },
-        { label: '增强', value: 'enhance' },
-      ]),
-      sel('borderMode', '边框模式', BORDER_OPTIONS),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'number-basic', 'InputNumber.group.basic'),
+      managedContractGroup('数值与精度', [
+        grid2dUnionRef('min'),
+        grid2dUnionRef('max'),
+        grid2dUnionRef('step'),
+        grid2dUnionRef('precision'),
+        grid2dUnionRef('value'),
+        grid2dUnionRef('resetValue'),
+      ], 'number-range', 'InputNumber.group.range'),
+      managedContractGroup('格式与单位', [
+        contractPropRef('prefix'),
+        contractPropRef('suffix'),
+        contractPropRef('big'),
+        contractPropRef('showAsPercent'),
+        contractPropRef('unitOptions'),
+        contractPropRef('displayMode', { clearable: true }),
+        contractPropRef('borderMode', { clearable: true }),
+      ], 'number-format', 'InputNumber.group.format'),
+      managedContractGroup('步进与输入行为', [
+        contractPropRef('showSteps'),
+        contractPropRef('keyboard'),
+        contractPropRef('clearValueOnEmpty'),
+        contractPropRef('readOnly'),
+      ], 'number-behavior', 'InputNumber.group.behavior'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildSelectPanel(): SchemaObject[] {
@@ -874,42 +904,129 @@ function buildSelectPanel(): SchemaObject[] {
   ])
 }
 
+function buildStaticPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'static-basic', 'Static.group.basic'),
+      managedContractGroup('展示内容', [
+        sentinelContractPropRef('value'),
+        contractPropRef('tpl'),
+        contractPropRef('borderMode', { clearable: true }),
+      ], 'static-display', 'Static.group.display'),
+      managedContractGroup('快速编辑与详情', [
+        contractPropRef('quickEdit'),
+        contractPropRef('quickSaveItemApi', {
+          customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+        }),
+        contractPropRef('popOver'),
+        contractPropRef('copyable'),
+      ], 'static-interactive', 'Static.group.interactive'),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        contractPropRef('visible'),
+        contractPropRef('visibleOn'),
+        contractPropRef('disabled'),
+        contractPropRef('disabledOn'),
+      ], 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildRadioPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('option')), 'radio-basic'),
+      managedContractGroup('取值设置', [
+        sentinelContractPropRef('trueValue'),
+        sentinelContractPropRef('falseValue'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+        contractPropRef('checked'),
+        contractPropRef('optionType', { clearable: true }),
+      ], 'radio-value', 'Radio.group.value'),
+      managedContractGroup('只读与角标', [
+        contractPropRef('readOnly'),
+        contractPropRef('readOnlyOn'),
+        contractPropRef('badge'),
+      ], 'radio-readonly', 'Radio.group.readonly'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputColorPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('placeholder')), 'input-color-basic'),
+      managedContractGroup('颜色设置', [
+        contractPropRef('format', { clearable: true }),
+        contractPropRef('value'),
+        contractPropRef('allowCustomColor'),
+        contractPropRef('clearable'),
+        contractPropRef('resetValue'),
+        contractPropRef('presetColors'),
+      ], 'input-color-format', 'InputColor.group.format'),
+      managedContractGroup('弹层设置', [
+        contractPropRef('mobileUI'),
+      ], 'input-color-popup', 'InputColor.group.popup'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
 function buildCheckboxPanel(): SchemaObject[] {
-  return panelBody([
-    group('基本', [
-      text('name', '字段名'),
-      text('label', '标题'),
-      text('option', '勾选框文案'),
-      text('description', '描述说明'),
-      sw('required', '必填'),
-    ]),
-    group('取值设置', [
-      sw('value', '默认勾选'),
-      text('trueValue', '勾选时的值', { placeholder: 'true' }),
-      text('falseValue', '未勾选时的值', { placeholder: 'false' }),
-      sw('readOnly', '只读'),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('option')), 'checkbox-basic', 'Checkbox.group.basic'),
+      managedContractGroup('取值设置', [
+        sentinelContractPropRef('trueValue'),
+        sentinelContractPropRef('falseValue'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+        contractPropRef('checked'),
+        contractPropRef('optionType', { clearable: true }),
+      ], 'checkbox-value', 'Checkbox.group.value'),
+      managedContractGroup('只读与角标', [
+        contractPropRef('readOnly'),
+        contractPropRef('readOnlyOn'),
+        contractPropRef('badge'),
+      ], 'checkbox-readonly', 'Checkbox.group.readonly'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildSwitchPanel(): SchemaObject[] {
-  return panelBody([
-    group('基本', [
-      text('name', '字段名'),
-      text('label', '标题'),
-      text('option', '开关旁文案'),
-      text('description', '描述说明'),
-      sw('optionAtLeft', '文案在开关左侧'),
-      sw('value', '默认开启'),
-      sw('readOnly', '只读'),
-    ]),
-    group('文案与取值', [
-      text('onText', '开启文案'),
-      text('offText', '关闭文案'),
-      text('trueValue', '开启时的值', { placeholder: 'true' }),
-      text('falseValue', '关闭时的值', { placeholder: 'false' }),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, formItemBasicContractRefs(contractPropRef('option')), 'switch-basic', 'Switch.group.basic'),
+      managedContractGroup('文案与取值', [
+        contractPropRef('onText'),
+        contractPropRef('offText'),
+        sentinelContractPropRef('trueValue'),
+        sentinelContractPropRef('falseValue'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('resetValue'),
+      ], 'switch-text-value', 'Switch.group.textValue'),
+      managedContractGroup('状态与尺寸', [
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('readOnly'),
+        contractPropRef('readOnlyOn'),
+        contractPropRef('loading'),
+        contractPropRef('loadingOn'),
+      ], 'switch-state-size', 'Switch.group.stateSize'),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildInputDatePanel(): SchemaObject[] {
@@ -1838,13 +1955,35 @@ function buildInputCityPanel(): SchemaObject[] {
   ])
 }
 
+function buildHiddenPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, [
+        contractPropRef('name'),
+        contractPropRef('value', { customField: { type: 'json' } }),
+      ], 'hidden-basic', 'Hidden.group.basic'),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        contractPropRef('visible'),
+        contractPropRef('visibleOn'),
+      ], 'hidden-state', 'Hidden.group.state'),
+    ],
+    appearanceBody(),
+  )
+}
+
 function buildUuidPanel(): SchemaObject[] {
-  return panelBody([
-    group('基本', [
-      text('name', '字段名', { placeholder: 'UUID 写入的数据字段名' }),
-      num('length', '截取长度', { min: 1, precision: 0 }),
-    ]),
-  ])
+  return panelBody(
+    [
+      managedContractGroup(GROUP_TITLE_BASIC, [
+        contractPropRef('name'),
+      ], 'uuid-basic', 'Uuid.group.basic'),
+      managedContractGroup(GROUP_TITLE_STATE, [
+        contractPropRef('visible'),
+        contractPropRef('visibleOn'),
+      ], 'uuid-state', 'Uuid.group.state'),
+    ],
+    appearanceBody(),
+  )
 }
 
 function buildListSelectPanel(): SchemaObject[] {
@@ -2343,6 +2482,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   options: buildOptionsPanel,
   control: buildControlPanel,
   checkbox: buildCheckboxPanel,
+  'input-color': buildInputColorPanel,
+  radio: buildRadioPanel,
+  static: buildStaticPanel,
   switch: buildSwitchPanel,
   'input-date': buildInputDatePanel,
   'input-date-range': buildInputDateRangePanel,
@@ -2380,6 +2522,7 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'button-group-select': buildButtonGroupSelectPanel,
   'input-city': buildInputCityPanel,
   uuid: buildUuidPanel,
+  hidden: buildHiddenPanel,
   'list-select': buildListSelectPanel,
   table: buildTablePanel,
 }

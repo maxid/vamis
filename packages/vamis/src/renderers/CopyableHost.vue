@@ -18,6 +18,7 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { VamisTableIcon } from '@maxid-open/vamis-ui'
+import { translateComponentRuntime } from '../component-runtime-locale'
 import IconMark from './IconMark.vue'
 
 const props = defineProps<{
@@ -58,7 +59,7 @@ const content = computed(() => {
 const tip = computed(() => {
   const own = conf.value
   if (own?.tooltip != null) return filterTpl(String(own.tooltip), mergedData.value)
-  return env.translate?.('Copyable.tip') || '点击复制'
+  return translateComponentRuntime(env, 'Copyable.tip', { fallback: '点击复制' })
 })
 
 /** 没写 `copyable.icon` 时画 Amis 的 `copy` 线图（VamisTableIcon 的 copy 已与 Amis 同路径）。 */

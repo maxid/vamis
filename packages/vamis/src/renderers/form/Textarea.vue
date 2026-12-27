@@ -17,7 +17,9 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { VamisClear } from '@maxid-open/vamis-ui'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
 import { useFieldValue, useForm } from '../../formContext'
+import { TEXTAREA_RUNTIME_LOCALES } from './Textarea.locale'
 import FormItem from '../FormItem.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
@@ -26,6 +28,7 @@ const form = useForm()
 
 const fieldApi = useFieldValue(() => props.schema)
 const env = useEnv()
+registerComponentRuntimeLocales(TEXTAREA_RUNTIME_LOCALES)
 const scoped = useScoped()
 const scope = useScope()
 const overlay = useOverlay()
@@ -46,6 +49,7 @@ const placeholder = computed(() =>
 )
 const readOnly = computed(() => props.schema.readOnly === true)
 const clearable = computed(() => props.schema.clearable === true)
+const clearAriaLabel = computed(() => translateComponentRuntime(env, 'InputText.runtime.clear', { fallback: '清除' }))
 const showCounter = computed(() => props.schema.showCounter === true)
 const trimContents = computed(() => props.schema.trimContents !== false)
 const maxLength = computed(() => {
@@ -311,7 +315,7 @@ onBeforeUnmount(() => {
         v-if="showClear"
         type="button"
         class="vamis-select__clear vamis-textarea-control__clear"
-        aria-label="清除"
+        :aria-label="clearAriaLabel"
         @mousedown.prevent
         @click.stop="clearValue"
       >

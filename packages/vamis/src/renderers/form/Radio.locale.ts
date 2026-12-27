@@ -1,0 +1,56 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+
+const hostPair = hostMouseEventLocalePair('Radio')
+
+export const RADIO_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    'Radio.event.data.data': '事件数据',
+    'Radio.event.data.value': '切换后的值',
+    'Radio.event.change': '值变化',
+    'Radio.event.change.description': '选中状态变化且未被 preventDefault 阻断时触发（先派发后写值；event.data 含 value 与同名字段，context 无 nativeEvent；Combo onRadioChange 返回 false 时不派发）',
+    'Radio.group.basic': '基本',
+    'Radio.group.value': '取值设置',
+    'Radio.group.readonly': '只读与角标',
+    'Radio.property.option': '选项说明',
+    'Radio.property.trueValue': '选中时的值',
+    'Radio.property.falseValue': '未选中时的值',
+    'Radio.property.value': '初始值',
+    'Radio.property.resetValue': '重置值',
+    'Radio.property.optionType': '选项类型',
+    'Radio.property.optionType.option.default': '默认样式',
+    'Radio.property.optionType.option.button': '按钮样式',
+    'Radio.property.partial': '半选状态',
+    'Radio.property.checked': '强制选中',
+    'Radio.property.readOnly': '只读',
+    'Radio.property.readOnlyOn': '条件只读',
+    'Radio.property.badge': '角标配置',
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...hostPair.en,
+    'Radio.event.data.data': 'Event data',
+    'Radio.event.data.value': 'Next value',
+    'Radio.event.change': 'Value change',
+    'Radio.event.change.description': 'Dispatched before writing the new value; prevented skips write (event.data carries value and field name; context has no nativeEvent; skipped when Combo onRadioChange returns false)',
+    'Radio.group.basic': 'Basic',
+    'Radio.group.value': 'Value settings',
+    'Radio.group.readonly': 'Read-only & badge',
+    'Radio.property.option': 'Option text',
+    'Radio.property.trueValue': 'Value when selected',
+    'Radio.property.falseValue': 'Value when unselected',
+    'Radio.property.value': 'Initial value',
+    'Radio.property.resetValue': 'Reset value',
+    'Radio.property.optionType': 'Option type',
+    'Radio.property.optionType.option.default': 'Default',
+    'Radio.property.optionType.option.button': 'Button',
+    'Radio.property.partial': 'Partial state',
+    'Radio.property.checked': 'Force checked',
+    'Radio.property.readOnly': 'Read-only',
+    'Radio.property.readOnlyOn': 'Read-only condition',
+    'Radio.property.badge': 'Badge config',
+  },
+}

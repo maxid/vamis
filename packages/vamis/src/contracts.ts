@@ -62,6 +62,24 @@ import { FIELD_SET_CONTRACT } from './renderers/FieldSet.meta'
 import { FIELD_SET_LOCALES } from './renderers/FieldSet.locale'
 import { FORM_CONTRACT } from './renderers/Form.meta'
 import { FORM_LOCALES } from './renderers/Form.locale'
+import { HIDDEN_CONTRACT } from './renderers/form/Hidden.meta'
+import { HIDDEN_LOCALES } from './renderers/form/Hidden.locale'
+import { UUID_CONTRACT } from './renderers/form/Uuid.meta'
+import { UUID_LOCALES } from './renderers/form/Uuid.locale'
+import { INPUT_COLOR_CONTRACT } from './renderers/form/InputColor.meta'
+import { INPUT_COLOR_LOCALES } from './renderers/form/InputColor.locale'
+import { RADIO_CONTRACT } from './renderers/form/Radio.meta'
+import { RADIO_LOCALES } from './renderers/form/Radio.locale'
+import { STATIC_CONTRACT } from './renderers/form/Static.meta'
+import { STATIC_LOCALES } from './renderers/form/Static.locale'
+import { CHECKBOX_CONTRACT } from './renderers/form/Checkbox.meta'
+import { CHECKBOX_LOCALES } from './renderers/form/Checkbox.locale'
+import { SWITCH_CONTRACT } from './renderers/form/Switch.meta'
+import { SWITCH_LOCALES } from './renderers/form/Switch.locale'
+import { TEXTAREA_CONTRACT } from './renderers/form/Textarea.meta'
+import { TEXTAREA_LOCALES } from './renderers/form/Textarea.locale'
+import { INPUT_NUMBER_CONTRACT } from './renderers/form/InputNumber.meta'
+import { INPUT_NUMBER_LOCALES } from './renderers/form/InputNumber.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -300,6 +318,92 @@ export {
 } from './renderers/Form.meta'
 export type { FormEventName, FormNonPropertyFieldMeta } from './renderers/Form.meta'
 export { FORM_LOCALES, FORM_RUNTIME_LOCALES } from './renderers/Form.locale'
+export {
+  HIDDEN_CONTRACT,
+  HIDDEN_PROPERTIES,
+  HIDDEN_STYLES,
+  HIDDEN_EVENTS,
+  HIDDEN_NON_PROPERTY_FIELDS,
+} from './renderers/form/Hidden.meta'
+export type { HiddenNonPropertyFieldMeta } from './renderers/form/Hidden.meta'
+export { HIDDEN_LOCALES } from './renderers/form/Hidden.locale'
+export {
+  UUID_CONTRACT,
+  UUID_PROPERTIES,
+  UUID_STYLES,
+  UUID_EVENTS,
+  UUID_NON_PROPERTY_FIELDS,
+} from './renderers/form/Uuid.meta'
+export type { UuidNonPropertyFieldMeta } from './renderers/form/Uuid.meta'
+export { UUID_LOCALES } from './renderers/form/Uuid.locale'
+export {
+  INPUT_COLOR_CONTRACT,
+  INPUT_COLOR_PROPERTIES,
+  INPUT_COLOR_STYLES,
+  INPUT_COLOR_EVENTS,
+  INPUT_COLOR_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputColor.meta'
+export type { InputColorNonPropertyFieldMeta } from './renderers/form/InputColor.meta'
+export { INPUT_COLOR_LOCALES, INPUT_COLOR_RUNTIME_LOCALES } from './renderers/form/InputColor.locale'
+export {
+  RADIO_CONTRACT,
+  RADIO_PROPERTIES,
+  RADIO_STYLES,
+  RADIO_EVENTS,
+  RADIO_EVENT,
+  RADIO_NON_PROPERTY_FIELDS,
+} from './renderers/form/Radio.meta'
+export type { RadioEventName, RadioNonPropertyFieldMeta } from './renderers/form/Radio.meta'
+export { RADIO_LOCALES } from './renderers/form/Radio.locale'
+export {
+  STATIC_CONTRACT,
+  STATIC_PROPERTIES,
+  STATIC_STYLES,
+  STATIC_EVENTS,
+  STATIC_NON_PROPERTY_FIELDS,
+} from './renderers/form/Static.meta'
+export type { StaticNonPropertyFieldMeta } from './renderers/form/Static.meta'
+export { STATIC_LOCALES } from './renderers/form/Static.locale'
+export {
+  CHECKBOX_CONTRACT,
+  CHECKBOX_PROPERTIES,
+  CHECKBOX_STYLES,
+  CHECKBOX_EVENTS,
+  CHECKBOX_EVENT,
+  CHECKBOX_NON_PROPERTY_FIELDS,
+} from './renderers/form/Checkbox.meta'
+export type { CheckboxEventName, CheckboxNonPropertyFieldMeta } from './renderers/form/Checkbox.meta'
+export { CHECKBOX_LOCALES } from './renderers/form/Checkbox.locale'
+export {
+  SWITCH_CONTRACT,
+  SWITCH_PROPERTIES,
+  SWITCH_STYLES,
+  SWITCH_EVENTS,
+  SWITCH_EVENT,
+  SWITCH_NON_PROPERTY_FIELDS,
+} from './renderers/form/Switch.meta'
+export type { SwitchEventName, SwitchNonPropertyFieldMeta } from './renderers/form/Switch.meta'
+export { SWITCH_LOCALES } from './renderers/form/Switch.locale'
+export {
+  TEXTAREA_CONTRACT,
+  TEXTAREA_PROPERTIES,
+  TEXTAREA_STYLES,
+  TEXTAREA_EVENTS,
+  TEXTAREA_EVENT,
+  TEXTAREA_NON_PROPERTY_FIELDS,
+} from './renderers/form/Textarea.meta'
+export type { TextareaEventName, TextareaNonPropertyFieldMeta } from './renderers/form/Textarea.meta'
+export { TEXTAREA_LOCALES, TEXTAREA_RUNTIME_LOCALES } from './renderers/form/Textarea.locale'
+export {
+  INPUT_NUMBER_CONTRACT,
+  INPUT_NUMBER_PROPERTIES,
+  INPUT_NUMBER_STYLES,
+  INPUT_NUMBER_EVENTS,
+  INPUT_NUMBER_EVENT,
+  INPUT_NUMBER_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputNumber.meta'
+export type { InputNumberEventName, InputNumberNonPropertyFieldMeta } from './renderers/form/InputNumber.meta'
+export { INPUT_NUMBER_LOCALES } from './renderers/form/InputNumber.locale'
 export { selectContractProperties, selectContractEvents } from './component-contract'
 export type {
   ComponentActionContract,
@@ -352,6 +456,15 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: GROUP_CONTRACT, locales: GROUP_LOCALES },
   { contract: FIELD_SET_CONTRACT, locales: FIELD_SET_LOCALES },
   { contract: FORM_CONTRACT, locales: FORM_LOCALES },
+  { contract: HIDDEN_CONTRACT, locales: HIDDEN_LOCALES },
+  { contract: UUID_CONTRACT, locales: UUID_LOCALES },
+  { contract: INPUT_COLOR_CONTRACT, locales: INPUT_COLOR_LOCALES },
+  { contract: RADIO_CONTRACT, locales: RADIO_LOCALES },
+  { contract: STATIC_CONTRACT, locales: STATIC_LOCALES },
+  { contract: CHECKBOX_CONTRACT, locales: CHECKBOX_LOCALES },
+  { contract: SWITCH_CONTRACT, locales: SWITCH_LOCALES },
+  { contract: TEXTAREA_CONTRACT, locales: TEXTAREA_LOCALES },
+  { contract: INPUT_NUMBER_CONTRACT, locales: INPUT_NUMBER_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -619,6 +732,13 @@ export function createComponentContractQuery(
               type: requestedType,
               path: `${base}.edit`,
               reason: `Unsupported property edit mode "${String(item.edit)}"`,
+            })
+          }
+          if (item.editorPrecision !== undefined && (typeof item.editorPrecision !== 'number' || !Number.isInteger(item.editorPrecision) || item.editorPrecision < 0)) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.editorPrecision`,
+              reason: 'Property editorPrecision must be a non-negative integer when present',
             })
           }
           if (item.defaultValue !== undefined && !isContractScalarValue(item.defaultValue)) {

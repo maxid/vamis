@@ -13,7 +13,9 @@ import {
   type RgbaColor,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
 import { useFieldValue } from '../../formContext'
+import { INPUT_COLOR_RUNTIME_LOCALES } from './InputColor.locale'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import VamisPopUp from '../../overlay/VamisPopUp.vue'
@@ -21,6 +23,7 @@ import ColorSketch from './ColorSketch.vue'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const env = useEnv()
+registerComponentRuntimeLocales(INPUT_COLOR_RUNTIME_LOCALES)
 const fieldApi = useFieldValue(() => props.schema)
 
 /** 与 core `rgbToHsv` 相同，但不取整 hue：避免色值往返产生 ±1 的 RGB 偏差（react-color 保留浮点 hsv）。 */
@@ -45,6 +48,8 @@ function rgbToHsvExact(color: RgbaColor) {
 const format = computed(() => colorFormatOf(props.schema))
 const allowCustom = computed(() => props.schema.allowCustomColor !== false)
 const clearable = computed(() => props.schema.clearable !== false)
+const defaultPlaceholder = computed(() => translateComponentRuntime(env, 'InputColor.runtime.placeholder', { fallback: '请选择颜色' }))
+const clearAriaLabel = computed(() => translateComponentRuntime(env, 'InputText.runtime.clear', { fallback: '清除' }))
 /** Amis SketchPicker `disableAlpha={!!~['rgb','hex'].indexOf(format)}`。 */
 const showAlpha = computed(() => format.value !== 'rgb' && format.value !== 'hex')
 const isMobile = computed(() => overlayIsMobile(props.schema, env))
@@ -224,7 +229,7 @@ function clamp01(n: number) {
         size="10"
         autocomplete="off"
         :value="draft"
-        :placeholder="schema.placeholder != null ? String(schema.placeholder) : '请选择颜色'"
+        :placeholder="schema.placeholder != null ? String(schema.placeholder) : defaultPlaceholder"
         :disabled="disabled"
         :readonly="!allowCustom || isMobile"
         @input="onDraft"
@@ -236,7 +241,7 @@ function clamp01(n: number) {
         v-if="clearable && stored && !disabled"
         type="button"
         class="vamis-select__clear"
-        aria-label="清除"
+        :aria-label="clearAriaLabel"
         @click.stop="clearValue"
       >
         <VamisClear />
