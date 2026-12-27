@@ -212,9 +212,17 @@ watch(
       @mouseenter="showProNav"
       @mouseleave="scheduleHideProNav"
     >
-      <div class="mx-auto flex w-full max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div class="flex min-w-0 items-center gap-4">
-          <div class="flex items-center gap-2.5">
+      <div
+        :class="isProLanding
+          ? 'mx-auto flex w-full max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3 xl:flex-nowrap'
+          : 'mx-auto flex w-full max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3'"
+      >
+        <div
+          :class="isProLanding
+            ? 'flex min-w-0 items-center gap-4 xl:[&_button]:min-w-0 xl:[&_button]:overflow-hidden xl:[&_button>span:first-child]:min-w-0 xl:[&_button>span:first-child]:overflow-hidden xl:[&_button>span:first-child>span:last-child]:truncate'
+            : 'flex min-w-0 items-center gap-4'"
+        >
+          <div :class="isProLanding ? 'flex shrink-0 items-center gap-2.5 whitespace-nowrap' : 'flex items-center gap-2.5'">
             <!-- 品牌主标：01 棱切拼块 V 白边徽章，内层色块跟随 --primary 主题包换色，白边保证深色卡片轮廓 -->
             <svg class="size-10 shrink-0" viewBox="0 0 64 64" aria-hidden="true" data-site-brand-logo="01-facet-v">
               <rect width="64" height="64" rx="12" fill="#ffffff" />
@@ -231,7 +239,11 @@ watch(
           </div>
           <SiteSearch />
         </div>
-        <div class="flex flex-wrap items-center gap-3">
+        <div
+          :class="isProLanding
+            ? 'flex flex-wrap items-center gap-3 [&_nav]:flex-wrap [&_nav_a]:whitespace-nowrap xl:flex-nowrap xl:[&>*]:shrink-0 xl:[&_nav]:flex-nowrap xl:[&_nav_a]:shrink-0'
+            : 'flex flex-wrap items-center gap-3'"
+        >
           <div class="flex items-center gap-0.5" role="radiogroup" aria-label="主题">
             <button
               v-for="item in packs"

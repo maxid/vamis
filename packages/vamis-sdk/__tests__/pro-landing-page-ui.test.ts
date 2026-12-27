@@ -242,6 +242,7 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     expect(header.className).toContain('-translate-y-full')
     expect(header.className).toContain('transition-transform')
     expect(header.className).toContain('fixed')
+    expect(header.firstElementChild?.className).toContain('xl:flex-nowrap')
     const proNavLink = header.querySelector('nav a[href="/pro"]') as HTMLAnchorElement
     expect(proNavLink).toBeTruthy()
     expect(proNavLink.className).toContain('bg-primary')
@@ -268,5 +269,6 @@ describe('§9.4.2 宣传页内容（第 1～4 项）', () => {
     const headerAfter = host.querySelector('header')!
     expect(headerAfter.getAttribute('data-pro-auto-hide')).toBeNull()
     expect(headerAfter.className).toBe('shrink-0 border-b bg-card')
+    expect(headerAfter.firstElementChild?.className).not.toContain('xl:flex-nowrap')
   })
 })
