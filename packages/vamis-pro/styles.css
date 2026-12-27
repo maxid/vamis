@@ -133,30 +133,59 @@
 .vamis-login-shell--brand-accent .vamis-login-shell__brand {
   position: relative;
   overflow: hidden;
-  background: var(--primary);
+  background-color: var(--primary);
   color: var(--primary-foreground);
+  /* 顶角柔光 + 两组建筑斜切光面：纯色色阶叠层，随主题主色自动换色，不压文字。 */
+  /* 右上叠一层等距「组件落位分层架构」线框插画（无外部请求，随路由按需加载）。 */
+  background-image:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20420%27%20fill%3D%27none%27%3E%3Cpath%20d%3D%27M200%2088L344%20170L200%20252L56%20170Z%27%20fill%3D%27white%27%20fill-opacity%3D%270.04%27%2F%3E%3Cg%20stroke%3D%27white%27%20stroke-opacity%3D%270.17%27%20stroke-width%3D%271.25%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M200%2088L344%20170L200%20252L56%20170Z%27%2F%3E%3Cpath%20d%3D%27M200%20114L300%20170L200%20226L100%20170Z%27%20stroke-opacity%3D%270.11%27%2F%3E%3Cpath%20d%3D%27M200%20154L344%20236L200%20318L56%20236Z%27%2F%3E%3Cpath%20d%3D%27M200%20220L344%20302L200%20384L56%20302Z%27%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%27white%27%20stroke-opacity%3D%270.12%27%20stroke-width%3D%271%27%20stroke-dasharray%3D%273%205%27%3E%3Cpath%20d%3D%27M344%20170V302%27%2F%3E%3Cpath%20d%3D%27M56%20170V302%27%2F%3E%3Cpath%20d%3D%27M200%20252V384%27%2F%3E%3C%2Fg%3E%3Cg%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M200%2062L252%2092L200%20122L148%2092Z%27%20fill%3D%27white%27%20fill-opacity%3D%270.10%27%20stroke%3D%27white%27%20stroke-opacity%3D%270.34%27%20stroke-width%3D%271.6%27%2F%3E%3Cpath%20d%3D%27M148%2092L200%20122L200%20180L148%20150Z%27%20fill%3D%27white%27%20fill-opacity%3D%270.06%27%20stroke%3D%27white%27%20stroke-opacity%3D%270.28%27%20stroke-width%3D%271.5%27%2F%3E%3Cpath%20d%3D%27M252%2092L200%20122L200%20180L252%20150Z%27%20fill%3D%27white%27%20fill-opacity%3D%270.03%27%20stroke%3D%27white%27%20stroke-opacity%3D%270.24%27%20stroke-width%3D%271.5%27%2F%3E%3Cpath%20d%3D%27M200%20180L252%20150M200%20180L148%20150%27%20stroke%3D%27white%27%20stroke-opacity%3D%270.2%27%20stroke-width%3D%271.4%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M200%20180V216%27%20stroke%3D%27white%27%20stroke-opacity%3D%270.35%27%20stroke-width%3D%271.4%27%20stroke-dasharray%3D%273%204%27%2F%3E%3Cg%20stroke%3D%27white%27%20stroke-opacity%3D%270.34%27%20stroke-width%3D%271.2%27%3E%3Cpath%20d%3D%27M310%20157V173M302%20165H318%27%2F%3E%3Cpath%20d%3D%27M88%20288V304M80%20296H96%27%2F%3E%3Cpath%20d%3D%27M262%2050V62M256%2056H268%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
+    radial-gradient(95% 72% at 88% 6%, color-mix(in srgb, var(--primary-foreground) 14%, transparent) 0%, transparent 64%),
+    linear-gradient(146deg, transparent 0% 52%, color-mix(in srgb, var(--primary-foreground) 4%, transparent) 52% 67%, transparent 67% 71%, color-mix(in srgb, var(--primary-foreground) 7%, transparent) 71% 87%, transparent 87%);
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-size: 390px 410px, auto, auto;
+  background-position: right -60px top 52px, 0 0, 0 0;
 }
-.vamis-login-shell--brand-accent .vamis-login-shell__brand::before,
+.vamis-login-shell--brand-accent .vamis-login-shell__brand-body {
+  position: relative;
+  z-index: 1;
+}
+/* 右上精密工程细网格：靠近主标题与特性列表前径向淡出，只留秩序感不留阅读噪点。 */
+.vamis-login-shell--brand-accent .vamis-login-shell__brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--primary-foreground) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--primary-foreground) 9%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(92% 82% at 96% 4%, black 0%, color-mix(in srgb, black 32%, transparent) 46%, transparent 74%);
+  mask-image: radial-gradient(92% 82% at 96% 4%, black 0%, color-mix(in srgb, black 32%, transparent) 46%, transparent 74%);
+}
+/* 右下同心刻度细弧：空心环带 + 外圈渐隐，取代原先两个实心圆饼，偏金融 / 企业级质感。 */
 .vamis-login-shell--brand-accent .vamis-login-shell__brand::after {
   content: "";
   position: absolute;
-  border-radius: 999px;
+  width: 38rem;
+  height: 38rem;
+  right: -12rem;
+  bottom: -14rem;
+  border-radius: 50%;
   pointer-events: none;
-  background: var(--primary-foreground);
-  opacity: 0.12;
-}
-.vamis-login-shell--brand-accent .vamis-login-shell__brand::before {
-  width: 16rem;
-  height: 16rem;
-  top: -4rem;
-  right: -3rem;
-}
-.vamis-login-shell--brand-accent .vamis-login-shell__brand::after {
-  width: 12rem;
-  height: 12rem;
-  bottom: -3rem;
-  left: -2rem;
-  opacity: 0.08;
+  z-index: 0;
+  background-color: transparent;
+  background-image: repeating-radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--primary-foreground) 15%, transparent) 0,
+    color-mix(in srgb, var(--primary-foreground) 15%, transparent) 1px,
+    transparent 1px,
+    transparent 26px
+  );
+  -webkit-mask-image: radial-gradient(circle at center, transparent 0 28%, black 38%, black 64%, transparent 78%);
+  mask-image: radial-gradient(circle at center, transparent 0 28%, black 38%, black 64%, transparent 78%);
 }
 .vamis-login-shell--brand-accent .vamis-login-shell__system-name,
 .vamis-login-shell--brand-accent .vamis-login-shell__brand-title,

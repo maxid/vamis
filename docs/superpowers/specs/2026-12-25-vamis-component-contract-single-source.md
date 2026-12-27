@@ -1898,14 +1898,14 @@ FieldSet / Group 的 3 个事件均为 `createHostMouseEvents`（`FieldSet.event
 
 **最终门禁与单元验收**：标准根 `pnpm test` **3885/3885** 通过（formula 185、core 1489、pro 102、editor 837、SDK 1272），`pnpm typecheck` **0**，`pnpm contract:plan:check`（含漂移守卫）与 `git diff --check` 通过；`pnpm build`（含 SDK、playground 与 preview:size 预算）通过。§6 九行、B-FormB1 八项 Checklist 与九个最终单元均已同步完成，§7.3 收口日期为 2026-12-27。组件 TODO 百分比未动，下一阶段为 B-FormB2。
 
-#### B-FormB2 复合输入与辅助表单项契约审计与 lane 验收记录（2026-12-27，lane 已交付，待主代理根门禁收口）
+#### B-FormB2 复合输入与辅助表单项契约审计与验收记录（2026-12-27，已完成）
 
 ##### 1. 范围、canonical 与状态边界
 
 - 固定 10 个独立 canonical / 10 CCP 行（10 CCP 行各属独立 `unitKey`，无 alias 合并）：`input-array`（CCP-032）、`input-formula`（CCP-050）、`formula`（CCP-056）、`input-group`（CCP-060）、`input-rating`（CCP-074）、`input-range`（CCP-075）、`input-repeat`（CCP-076）、`input-sub-form`（CCP-079）、`input-signature`（CCP-098）、`input-verification-code`（CCP-099）。**不包含 `slider-verify`**（未改 `slider-verify` 面板或契约），**未启动 `B-Opt1`**。
 - `formula` 与 `input-formula` 严格分开：`Formula.vue` 是自动求值写值的隐藏计算控件（仅 `schema.type === 'input-formula'` 时模板才挂 FormItem），`InputFormula.vue` 是独立的公式编辑器输入框（编辑 `value` 字符串、变量/函数面板、运行预览与语法校验），两者不共享 `formula`/`condition`/`initSet`/`autoSet` 属性，契约对象与 type 索引互不合并。
 - 10 份契约/词包（`<Name>.meta.ts` / `<Name>.locale.ts`）同置并全部入 `contracts.ts` `DEFAULT_ENTRIES` 与纯命名导出（含各 `*_NON_PROPERTY_FIELDS` 及 4 组 `*_RUNTIME_LOCALES` 导出）；纯入口测试（`b-formb2-pure-locales.test.ts`）验证未调用任何编辑器 resolver 前 `makeTranslator` 对 10 个自有样本键返回裸 key（零导入期词包注册）。
-- 状态纪律：开工 10 行已改为 `进行中`；完成 lane 证据后仅勾 `B-FormB2` 前六项 Checklist（`props`/`events`/`styles`/`i18n`/`upgrade`/`cleanup`，并在 `BATCH_CHECKLIST_OVERRIDES['B-FormB2']` 只写前 6 项文本），`B-FormB2:gates`/`writeback`、§6 十行改 `已完成` 与 §7.4.2 十个 `unit:*` 勾选全部保持未做，留主代理在标准根 `pnpm test` 与 `build`/`preview:size` 通过后同一笔收口。组件 TODO 与 Amis 对齐百分比未上调，`website/src/components/form/*.md` 进度 banner 未改（仅修正 `input-repeat.md` 差异节一句已过时的「LANG 硬编码」事实描述）。
+- 最终状态：十个独立 canonical 均已通过八项 Checklist，§6 十行已同步改为 `已完成`，§7.4.2 十个 `unit:*` 已勾选；累计完成 **50/148 个实施单元、52/155 个 CCP 行**。组件 TODO 与 Amis 对齐百分比未上调，`website/src/components/form/*.md` 进度 banner 未改（仅修正 `input-repeat.md` 差异节一句已过时的「LANG 硬编码」事实描述）。
 
 ##### 2. 十单元属性、事件、样式与面板实测统计（真源：`contract-stats.json`）
 
@@ -1980,7 +1980,7 @@ FieldSet / Group 的 3 个事件均为 `createHostMouseEvents`（`FieldSet.event
   - 计划校验：`pnpm contract:plan` 与 `pnpm contract:plan:check` 通过（含漂移守卫：found canonical **51**、内建专用面板类型 **55**、属性/样式/事件 **1354/29/181**、运行时挂载待核 **0**）；重生成后完整保留 B-FormB2 前 6 项勾选、`gates`/`writeback` 未勾、10 行 `进行中`、10 个 `unit:*` 未勾、10 条 `rowNotes` 与本 §7.3 行。
 - **§7.3 实际 AI 分钟**：约 **113**（墙钟约 113，1 lane，含开工审计约 14 分钟，不含主代理根 `pnpm test`/`build` 复核；墙钟跨度另受并行 Pro lane 同时跑测试的 CPU 争用影响，editor 末次全量墙钟 414s）。
 
-- **留给主代理的事项**：① 在干净最终工作区运行标准根 `pnpm test`（含 formula/pro 与版本/注册检查）及 `pnpm build`（`contracts.ts` 入口已新增 10 组导出，需按约定加跑 `build` 与 `preview:size`）；② 根门禁全绿后同一笔勾 `B-FormB2:gates`/`writeback`、§6 十行状态改 `已完成` 并勾 §7.4.2 十个 `unit:*`（然后跑 `contract:plan` + `plan:check`）；③ 若工作区仍存在其他并行 lane 未提交文件（本 lane 收尾时见 `InputFile.vue`、`InputTable.vue`、`2026-10-24-sdk-compare-report.md` 等外部改动，本 lane 未修改未提交），由主代理按归属保留或单独处理；本批已提交的并行 Pro commit `a31337c3` 与本 lane 无冲突，`git status` 核对以主代理最终提交为准。
+- **最终根门禁与验收（2026-12-27）**：标准根 `pnpm test` **4051/4051** 通过（formula 185、core 1514、pro 149、editor 882、SDK 1321，含 `version:check` 与 `registry:check`）；`pnpm build`（SDK、playground 及 preview:size）通过，首屏 raw/gzip/brotli/JS 均在预算内。Chromium **44/44**、0 pageerror；`typecheck` **0**、`contract:plan:check` 与 `git diff --check` 通过。`B-FormB2:gates`/`writeback`、十行 CCP 和十个最终单元已同步完成，下一阶段为 **B-Opt1**。并行的 `2026-10-24-sdk-compare-report.md` 与 `packages/vamis-pro/styles.css` 未纳入本批验收提交。
 
 
 ---
