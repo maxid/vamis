@@ -296,7 +296,7 @@ describe('B-Feed1 canonical contracts, panels and Manager paths', () => {
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'subtle-submit-marker', includeGeneric: true }).source).toBe('generic')
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
-    expect(ns.getComponentContract('input-kv').status).toBe('absent')
+    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
     expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
 })

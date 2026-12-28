@@ -110,8 +110,8 @@ describe('B-Date2 host properties/events/styles override priority and legacy fal
       'mouseenter',
       'mouseleave',
     ])
-    expect(ns.getComponentContract('input-kv').status).toBe('absent')
-    expect(ns.getComponentContract('input-kvs').status).toBe('absent')
+    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
+    expect(ns.getComponentContract('json-schema').status).toBe('absent')
     expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
 })

@@ -274,6 +274,10 @@ import { COMBO_CONTRACT } from './renderers/form/Combo.meta'
 import { COMBO_LOCALES } from './renderers/form/Combo.locale'
 import { INPUT_TABLE_CONTRACT } from './renderers/form/InputTable.meta'
 import { INPUT_TABLE_LOCALES } from './renderers/form/InputTable.locale'
+import { INPUT_KV_CONTRACT } from './renderers/form/InputKv.meta'
+import { INPUT_KV_LOCALES } from './renderers/form/InputKv.locale'
+import { INPUT_KVS_CONTRACT } from './renderers/form/InputKvs.meta'
+import { INPUT_KVS_LOCALES } from './renderers/form/InputKvs.locale'
 import { WIZARD_CONTRACT } from './renderers/Wizard.meta'
 import { WIZARD_LOCALES } from './renderers/Wizard.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
@@ -1560,6 +1564,43 @@ export {
 export type { ComboEventName, ComboNonPropertyFieldMeta } from './renderers/form/Combo.meta'
 export { COMBO_LOCALES } from './renderers/form/Combo.locale'
 export {
+  INPUT_KV_CONTRACT,
+  INPUT_KV_PROPERTIES,
+  INPUT_KV_STYLES,
+  INPUT_KV_EVENTS,
+  INPUT_KV_ACTIONS,
+  INPUT_KV_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputKv.meta'
+export type { InputKvNonPropertyFieldMeta } from './renderers/form/InputKv.meta'
+export { INPUT_KV_LOCALES } from './renderers/form/InputKv.locale'
+export {
+  INPUT_KVS_CONTRACT,
+  INPUT_KVS_PROPERTIES,
+  INPUT_KVS_STYLES,
+  INPUT_KVS_EVENTS,
+  INPUT_KVS_ACTIONS,
+  INPUT_KVS_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputKvs.meta'
+export type { InputKvsNonPropertyFieldMeta } from './renderers/form/InputKvs.meta'
+export { INPUT_KVS_LOCALES } from './renderers/form/InputKvs.locale'
+export {
+  KEY_VALUE_SHARED_SPECS,
+  INPUT_KV_SPECIFIC_SPECS,
+  INPUT_KVS_SPECIFIC_SPECS,
+  INPUT_KV_TOTAL_SPECS,
+  INPUT_KVS_TOTAL_SPECS,
+  KEY_VALUE_EVENT,
+  createKeyValueProperties,
+  createKeyValueEvents,
+  createKeyValueActions,
+  createKeyValueLocaleEntries,
+} from './renderers/form/key-value-properties'
+export type {
+  KeyValuePropertySpec,
+  KeyValueEventName,
+  KeyValueLocaleEntries,
+} from './renderers/form/key-value-properties'
+export {
   INPUT_TABLE_CONTRACT,
   INPUT_TABLE_EVENT,
   INPUT_TABLE_PROPERTIES,
@@ -1934,6 +1975,8 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: INPUT_IMAGE_CONTRACT, locales: INPUT_IMAGE_LOCALES },
   { contract: INPUT_EXCEL_CONTRACT, locales: INPUT_EXCEL_LOCALES },
   { contract: COMBO_CONTRACT, locales: COMBO_LOCALES },
+  { contract: INPUT_KV_CONTRACT, locales: INPUT_KV_LOCALES },
+  { contract: INPUT_KVS_CONTRACT, locales: INPUT_KVS_LOCALES },
   { contract: INPUT_TABLE_CONTRACT, locales: INPUT_TABLE_LOCALES },
   { contract: WIZARD_CONTRACT, locales: WIZARD_LOCALES },
 ]

@@ -179,6 +179,6 @@ describe('B-Date2 pure contracts entry and 5 locale pack invariants', () => {
       status: 'found',
       canonicalType: 'input-date-range',
     })
-    expect(ns.getComponentContract('input-kv').status).toBe('absent')
+    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
   })
 })

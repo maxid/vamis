@@ -79,8 +79,8 @@ describe('B-Feed1 host properties/events/styles override priority and legacy fal
   it('keeps submit/reset legacy fallback and other unmigrated components absent', () => {
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
-    expect(ns.getComponentContract('input-kv').status).toBe('absent')
+    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
     expect(ns.getComponentContract('crud2').status).toBe('absent')
-    expect(ns.getComponentContract('input-kv').status).toBe('absent')
+    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
   })
 })

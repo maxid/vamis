@@ -117,6 +117,7 @@ export function inputKvComboSchema(schema: SchemaObject): SchemaObject {
   return {
     ...schema,
     type: 'combo',
+    __comboFormValueTransform: true,
     multiple: true,
     draggable: schema.draggable !== false,
     items: [keySchema, valueSchema],
@@ -199,6 +200,7 @@ export function inputKvsComboSchema(schema: SchemaObject): SchemaObject {
   return {
     ...schema,
     type: 'combo',
+    __comboFormValueTransform: true,
     multiple: true,
     multiLine: schema.multiLine !== false,
     draggable: schema.draggable !== false,

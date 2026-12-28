@@ -4427,6 +4427,109 @@ function buildInputArrayPanel(): SchemaObject[] {
   )
 }
 
+function buildInputKvPanel(): SchemaObject[] {
+  return panelBody([
+    managedContractGroup(
+      'Basic',
+      formItemBasicContractRefs(contractPropRef('placeholder')),
+      'input-kv-basic',
+      'InputKV.group.basic',
+    ),
+    managedContractGroup(
+      'Key-value settings',
+      [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('valueType'),
+        contractPropRef('keyPlaceholder'),
+        contractPropRef('valuePlaceholder'),
+        contractPropRef('keySchema', { customField: { type: 'json' } }),
+        contractPropRef('valueSchema', { customField: { type: 'json' } }),
+        contractPropRef('defaultValue', { customField: { type: 'input-text' } }),
+        contractPropRef('autoParseJSON'),
+      ],
+      'input-kv-value',
+      'InputKV.group.value',
+    ),
+    managedContractGroup(
+      'Add, remove and sort',
+      [
+        contractPropRef('scaffold', { customField: { type: 'json' } }),
+        contractPropRef('addable'),
+        contractPropRef('addButtonText'),
+        contractPropRef('addButtonClassName'),
+        contractPropRef('removable'),
+        apiConfigContractPropRef('deleteApi'),
+        contractPropRef('deleteConfirmText'),
+        contractPropRef('draggable'),
+        contractPropRef('draggableTip'),
+        contractPropRef('minLength', { customField: { type: 'input-text' } }),
+        contractPropRef('maxLength', { customField: { type: 'input-text' } }),
+        contractPropRef('itemClassName'),
+        contractPropRef('itemsWrapperClassName'),
+      ],
+      'input-kv-row',
+      'InputKV.group.row',
+    ),
+    managedContractGroup('State', formItemStateContractRefs(), 'input-kv-state', 'InputKV.group.state'),
+    managedContractGroup(
+      'Validation',
+      formItemValidationContractRefs(),
+      'input-kv-validation',
+      'InputKV.group.validation',
+    ),
+  ])
+}
+
+function buildInputKvsPanel(): SchemaObject[] {
+  return panelBody([
+    managedContractGroup(
+      'Basic',
+      formItemBasicContractRefs(contractPropRef('placeholder')),
+      'input-kvs-basic',
+      'InputKVS.group.basic',
+    ),
+    managedContractGroup(
+      'Key and value items',
+      [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('keyItem', { customField: { type: 'json' } }),
+        contractPropRef('valueItems', { customField: { type: 'json' } }),
+        contractPropRef('valueIsArray'),
+        contractPropRef('multiLine'),
+      ],
+      'input-kvs-value',
+      'InputKVS.group.value',
+    ),
+    managedContractGroup(
+      'Add, remove and sort',
+      [
+        contractPropRef('scaffold', { customField: { type: 'json' } }),
+        contractPropRef('addable'),
+        contractPropRef('addButtonText'),
+        contractPropRef('addButtonClassName'),
+        contractPropRef('removable'),
+        apiConfigContractPropRef('deleteApi'),
+        contractPropRef('deleteConfirmText'),
+        contractPropRef('draggable'),
+        contractPropRef('draggableTip'),
+        contractPropRef('minLength', { customField: { type: 'input-text' } }),
+        contractPropRef('maxLength', { customField: { type: 'input-text' } }),
+        contractPropRef('itemClassName'),
+        contractPropRef('itemsWrapperClassName'),
+      ],
+      'input-kvs-row',
+      'InputKVS.group.row',
+    ),
+    managedContractGroup('State', formItemStateContractRefs(), 'input-kvs-state', 'InputKVS.group.state'),
+    managedContractGroup(
+      'Validation',
+      formItemValidationContractRefs(),
+      'input-kvs-validation',
+      'InputKVS.group.validation',
+    ),
+  ])
+}
+
 function buildInputGroupPanel(): SchemaObject[] {
   return panelBody(
     [
@@ -6364,6 +6467,8 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'input-rating': buildInputRatingPanel,
   formula: buildFormulaPanel,
   'input-array': buildInputArrayPanel,
+  'input-kv': buildInputKvPanel,
+  'input-kvs': buildInputKvsPanel,
   'input-group': buildInputGroupPanel,
   'input-repeat': buildInputRepeatPanel,
   'input-range': buildInputRangePanel,

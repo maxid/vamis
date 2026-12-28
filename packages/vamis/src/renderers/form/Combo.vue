@@ -72,6 +72,10 @@ const scope = useScope()
 const fieldApi = useFieldValue(() => props.schema)
 const multiple = computed(() => props.schema.multiple === true)
 const multiLine = computed(() => props.schema.multiLine === true)
+/** input-kv / input-kvs 的 combo 转换：动作值属于表单值域（对象），不是行数组。 */
+const formValueTransform = computed(
+  () => (props.schema as Record<string, any>).__comboFormValueTransform === true,
+)
 const noBorder = computed(() => props.schema.noBorder === true)
 const addable = computed(() => props.schema.addable !== false)
 const addLabel = computed(() => {
@@ -562,6 +566,33 @@ function persist(next: Record<string, any>[]) {
   syncUniqueErrors()
 }
 
+function persistFormValue(raw: unknown) {
+  if (!props.schema.name) return
+  const value = unwrapSetValue(raw)
+  if (Array.isArray(value)) {
+    persist(value.filter(
+      (item): item is Record<string, any> => (
+        !!item && typeof item === 'object' && !Array.isArray(item)
+      ),
+    ))
+    return
+  }
+  if (typeof props.schema.pipeIn !== 'function') {
+    persist([])
+    return
+  }
+  const rows = (props.schema.pipeIn as (input: unknown) => unknown)(value)
+  persist(
+    Array.isArray(rows)
+      ? rows.filter(
+          (item): item is Record<string, any> => (
+            !!item && typeof item === 'object' && !Array.isArray(item)
+          ),
+        )
+      : [],
+  )
+}
+
 onMounted(() => {
   // Amis Combo.handleSingleFormInit：单值模式在 syncDefaultValue !== false 且非 nullable 时
   // 把内嵌表单初始化出的默认值（含 item 默认值）回写为当前值；空值时即 `{}`。
@@ -701,6 +732,17 @@ function resetCombo() {
     ? getByPath(form.store.pristine, String(props.schema.name))
     : undefined
   const next = pristine !== undefined ? pristine : props.schema.resetValue
+  if (formValueTransform.value) {
+    page.value = 1
+    activeTab.value = 0
+    if (next == null) {
+      clearMemberErrors()
+      fieldApi.setValue(props.schema.name, '')
+      return
+    }
+    persistFormValue(next)
+    return
+  }
   if (next == null || next === '') {
     clearCombo()
     return
@@ -928,12 +970,16 @@ const comboApi = {
     } else if (type === 'reset') {
       resetCombo()
     } else if (type === 'setValue') {
-      setComboValue(
-        data?.value ?? rec.args?.value ?? rec.value,
-        rec.dataMergeMode === 'override',
-        data?.index,
-        rec.args?.condition,
-      )
+      const next = data?.value ?? rec.args?.value ?? rec.value
+      if (formValueTransform.value) persistFormValue(next)
+      else {
+        setComboValue(
+          next,
+          rec.dataMergeMode === 'override',
+          data?.index,
+          rec.args?.condition,
+        )
+      }
     }
   },
 }
