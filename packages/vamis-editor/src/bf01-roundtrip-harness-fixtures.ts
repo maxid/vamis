@@ -155,9 +155,12 @@ function hasContractField(el: HTMLElement, name: string): boolean {
 
 async function switchTab(el: HTMLElement, which: 'properties' | 'events' | 'appearance') {
   const labels = which === 'properties' ? ['属性', 'Properties'] : which === 'appearance' ? ['外观', 'Appearance'] : ['事件', 'Events']
-  const btn = Array.from(el.querySelectorAll<HTMLButtonElement>('.vamis-editor-right-panel button')).find(
-    (b) => b.classList.contains('border-b-2') && labels.includes(b.textContent?.trim() || ''),
+  const tabs = Array.from(el.querySelectorAll<HTMLButtonElement>('.vamis-editor-right-panel button')).filter((b) =>
+    b.classList.contains('border-b-2'),
   )
+  const btn =
+    tabs.find((b) => labels.includes(b.textContent?.trim() || '')) ||
+    (which === 'properties' ? tabs[0] : undefined)
   if (!btn) throw new Error(`Right tab button not found for ${which}`)
   btn.click()
   await bfFlush()

@@ -68,9 +68,9 @@ describe('B-TABLE host properties/events/styles override priority', () => {
 
     // Non-target fallbacks remain intact.
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
-    expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('legacy')
+    expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('contract')
     expect(eventsForType('submit').length).toBeGreaterThan(0)
-    expect(getComponentContract('crud').status).toBe('absent')
+    expect(getComponentContract('crud2').status).toBe('absent')
     expect(getComponentContract('wizard').status).toBe('absent')
     expect(buildPanelBody('cascader-select')).toBeUndefined()
   })

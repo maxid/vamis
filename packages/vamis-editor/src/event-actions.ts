@@ -55,17 +55,6 @@ export interface EditorActionOption {
 
 export const ACTION_GROUPS: ActionGroup[] = ['页面', '弹窗消息', '服务', '组件', '其他']
 
-const CRUD_EVENTS: EditorEventOption[] = [
-  { name: 'selectedChange', label: '选择表格项', description: '选择表格项变化时触发' },
-  { name: 'orderChange', label: '行排序', description: '行顺序调整后触发' },
-  { name: 'columnToggled', label: '列显示变化', description: '列显示配置变化时触发' },
-  { name: 'rowClick', label: '行单击', description: '单击表格行时触发' },
-  { name: 'quickSaveSucc', label: '快速保存成功', description: '批量快速保存成功后触发' },
-  { name: 'quickSaveFail', label: '快速保存失败', description: '批量快速保存失败后触发' },
-  { name: 'quickSaveItemSucc', label: '行快速保存成功', description: '单行快速保存成功后触发' },
-  { name: 'quickSaveItemFail', label: '行快速保存失败', description: '单行快速保存失败后触发' },
-]
-
 const GENERIC_EVENTS: EditorEventOption[] = [
   { name: 'click', label: '点击', description: '点击时触发' },
   { name: 'mouseenter', label: '鼠标移入', description: '鼠标移入时触发' },
@@ -88,12 +77,9 @@ function translateEventOption(item: EditorEventOption, translate: TranslateFn): 
 
 const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
   submit: LEGACY_SUBMIT_EVENTS,
-  crud: CRUD_EVENTS,
-  crud2: CRUD_EVENTS,
 }
 
 const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
-  ...CRUD_EVENTS,
   { name: 'enter', label: '回车', description: '输入框按下回车时触发' },
   { name: 'clear', label: '清空', description: '清空输入内容时触发' },
   { name: 'itemClick', label: '行点击', description: '点击表格行时触发' },
@@ -117,9 +103,7 @@ function toRendererPluginEvents(options: EditorEventOption[]): RendererPluginEve
   })
 }
 
-export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {
-  crud: toRendererPluginEvents(CRUD_EVENTS),
-}
+export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {}
 
 const EVENT_LOOKUP = new Map<string, EditorEventOption>()
 for (const item of [...GENERIC_EVENTS, ...KNOWN_EVENT_EXTRAS]) {

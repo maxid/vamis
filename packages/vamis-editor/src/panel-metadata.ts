@@ -546,15 +546,6 @@ function formPanelBodyBase(): SchemaObject[] {
   )
 }
 
-function defaultFilterBody(): SchemaObject {
-  return {
-    title: '查询条件',
-    body: [{ type: 'input-text', name: 'keywords', label: '关键字' }],
-  }
-}
-
-const truthyPipeIn = (value: unknown) => !!value
-const filterPipeOut = (value: unknown) => (value ? defaultFilterBody() : undefined)
 const perPageAvailableIn = (value: unknown) => (Array.isArray(value) ? value.join(',') : value ?? '')
 
 function perPageAvailableOut(value: unknown): unknown {
@@ -573,6 +564,20 @@ export function formPanelBody(): SchemaObject[] {
 
 /** CRUD 专用面板：对齐 Amis 顶层 常规 / 接口 / 外观 / 事件 / 其他 五个页签。 */
 function crudPanelBodyBase(): SchemaObject[] {
+  const jsonRef = (name: string) => contractPropRef(name, { customField: { type: 'json' } })
+  const apiRef = (name: string, placeholder = 'http://') =>
+    contractPropRef(name, {
+      customField: { type: 'api-config-control', panelCustomControl: true, placeholder },
+    })
+  const crudGroup = (
+    title: string,
+    id: string,
+    titleKey: string,
+    body: SchemaObject[],
+  ): SchemaObject => ({
+    ...group(title, body, id),
+    __editorTitleKey: titleKey,
+  })
   return [
     {
       type: 'tabs',
@@ -582,25 +587,32 @@ function crudPanelBodyBase(): SchemaObject[] {
           __editorId: 'general',
           title: '常规',
           body: [
-            group('常用设置', [
-              text('title', '标题'),
-              columnsListField(),
-              sw('filter', '启用查询条件', {
-                pipeIn: truthyPipeIn,
-                pipeOut: filterPipeOut,
-              }),
-              sw('filterTogglable', '查询条件可收起'),
-              swDefaultOn('filterDefaultVisible', '默认展示查询条件'),
-              sw('selectable', '开启选择'),
-              swDefaultOn('multiple', '开启多选', { hiddenOn: '!selectable' }),
-              sw('checkOnItemClick', '点击行勾选', { hiddenOn: '!selectable' }),
-              sw('syncLocation', '同步地址栏'),
-              text('primaryField', '指定主键', { placeholder: 'id' }),
-              sw('keepItemSelectionOnPageChange', '翻页保留选择', { hiddenOn: '!selectable' }),
+            crudGroup('Common settings', 'crud-general-basic', 'CRUD.group.basic', [
+              contractPropRef('title'),
+              columnsListField(false, 'CRUD'),
+              jsonRef('filter'),
+              sentinelContractPropRef('filterTogglable'),
+              contractPropRef('filterDefaultVisible'),
+              contractPropRef('selectable'),
+              contractPropRef('multiple', { hiddenOn: '!selectable' }),
+              contractPropRef('checkOnItemClick'),
+              contractPropRef('checkAll'),
+              contractPropRef('hideCheckToggler'),
+              contractPropRef('itemClassName'),
+              contractPropRef('syncLocation'),
+              contractPropRef('primaryField'),
+              contractPropRef('keepItemSelectionOnPageChange'),
+              contractPropRef('strictMode'),
+              contractPropRef('maxTagCount'),
+              jsonRef('overflowTagPopover'),
+              contractPropRef('popOverContainerSelector'),
+              contractPropRef('childrenColumnName'),
+              jsonRef('expandConfig'),
+              contractPropRef('name'),
             ]),
-            group('批量操作', [
-              json('bulkActions', '批量操作', '[{"type":"button","label":"删除"}]'),
-              json('itemAction', '行点击动作', '{"actionType":"dialog","dialog":{...}}'),
+            crudGroup('Batch actions', 'crud-general-batch', 'CRUD.group.batch', [
+              jsonRef('bulkActions'),
+              jsonRef('itemAction'),
             ]),
           ],
         },
@@ -608,21 +620,30 @@ function crudPanelBodyBase(): SchemaObject[] {
           __editorId: 'api',
           title: '接口',
           body: [
-            group('接口配置', [
-              apiConfigField('api', '数据拉取接口', { placeholder: 'http://' }),
-              text('source', '静态数据源', { placeholder: '${items} 或变量名' }),
-              apiConfigField('quickSaveApi', '快速保存接口', { placeholder: 'http://' }),
-              apiConfigField('quickSaveItemApi', '快速保存单条接口', { placeholder: 'http://' }),
+            crudGroup('API configuration', 'crud-api-config', 'CRUD.group.api.config', [
+              apiRef('api', '数据拉取接口'),
+              contractPropRef('source', { placeholder: '${items} 或变量名' }),
+              apiRef('quickSaveApi'),
+              apiRef('quickSaveItemApi'),
+              contractPropRef('saveImmediately'),
+              contractPropRef('hideQuickSaveBtn'),
+              contractPropRef('reload'),
+              jsonRef('messages'),
+              jsonRef('loadingConfig'),
             ]),
-            group('拉取与分页', [
-              sw('loadDataOnce', '一次性拉取数据'),
-              sw('loadDataOnceFetchOnFilter', '前端过滤时重新拉取'),
-              num('perPage', '每页条数', { min: 1, precision: 0, value: 10 }),
-              text('perPageAvailable', '可选每页条数', {
+            crudGroup('Fetch & pagination', 'crud-api-fetch', 'CRUD.group.api.fetch', [
+              contractPropRef('loadDataOnce'),
+              contractPropRef('loadDataOnceFetchOnFilter'),
+              contractPropRef('matchFunc'),
+              contractPropRef('perPage'),
+              contractPropRef('perPageAvailable', {
                 placeholder: '10,20,50',
                 pipeIn: perPageAvailableIn,
                 pipeOut: perPageAvailableOut,
+                customField: { type: 'input-text', __editorKeepEmptyString: true },
               }),
+              jsonRef('loadMoreProps'),
+              contractPropRef('dataAppendTo'),
             ]),
           ],
         },
@@ -630,21 +651,25 @@ function crudPanelBodyBase(): SchemaObject[] {
           __editorId: 'appearance',
           title: '外观',
           body: [
-            group('列表', [
-              sel('mode', '展示模式', [
-                { label: '表格', value: 'table' },
-                { label: '卡片', value: 'cards' },
-                { label: '列表', value: 'list' },
-              ]),
-              sw('alwaysShowPagination', '总是展示分页'),
-              sw('hideQuickSaveBtn', '隐藏快速保存提示'),
-              sw('columnsTogglable', '列显隐配置'),
+            crudGroup('List', 'crud-appearance-list', 'CRUD.group.list', [
+              contractPropRef('mode'),
+              jsonRef('card'),
+              jsonRef('listItem'),
+              contractPropRef('alwaysShowPagination'),
+              sentinelContractPropRef('columnsTogglable'),
             ]),
-            group('工具栏', [
-              json('headerToolbar', '顶部工具栏', '[{"type":"button","label":"新增"}]'),
-              json('footerToolbar', '底部工具栏', '工具栏按钮 schema 数组'),
-              text('headerToolbarClassName', '顶部工具栏类名'),
-              text('footerToolbarClassName', '底部工具栏类名'),
+            crudGroup('Toolbar', 'crud-appearance-toolbar', 'CRUD.group.toolbar', [
+              jsonRef('headerToolbar'),
+              jsonRef('footerToolbar'),
+              contractPropRef('headerToolbarClassName'),
+              contractPropRef('footerToolbarClassName'),
+            ]),
+            crudGroup('Region styles', 'crud-appearance-classes', 'CRUD.group.classes', [
+              contractPropRef('headingClassName'),
+              contractPropRef('tableClassName'),
+              contractPropRef('headerClassName'),
+              contractPropRef('footerClassName'),
+              contractPropRef('toolbarClassName'),
             ]),
             ...appearanceBody(),
           ],
@@ -655,9 +680,9 @@ function crudPanelBodyBase(): SchemaObject[] {
           title: '其他',
           body: [
             stateGroup('crud'),
-            group('数据映射', [
-              text('valueField', '值字段'),
-              text('labelField', '标签字段'),
+            crudGroup('Data mapping', 'crud-other-data', 'CRUD.group.data', [
+              contractPropRef('labelField'),
+              contractPropRef('valueField'),
             ]),
           ],
         },
@@ -825,7 +850,7 @@ function buildControlPanel(): SchemaObject[] {
 }
 
 export function crudPanelBody(): SchemaObject[] {
-  return withCommonPropertyGroups('crud', crudPanelBodyBase())
+  return buildPanelBody('crud')!
 }
 
 function buildInputTextPanel(): SchemaObject[] {

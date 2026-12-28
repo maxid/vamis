@@ -288,7 +288,7 @@ describe('event editor contract i18n', () => {
     expect(el.querySelector('[data-event-name="mouseenter"] .vamis-event-item-title')?.textContent?.trim()).toBe('Mouse enter')
   })
 
-  it('keeps unmigrated crud event labels in baseline Chinese under en-US translate while form, page and input-text use contract en-US', () => {
+  it('uses contract en-US labels for migrated crud events while form, page and input-text keep contract en-US', () => {
     const translate = makeTranslator('en-US')
     expect(eventsForType('input-text', translate).map((item) => item.label)).toEqual([
       'Value change',
@@ -302,7 +302,10 @@ describe('event editor contract i18n', () => {
       'Form item validation succeeded',
     ])
     expect(eventsForType('form', translate).at(-1)?.label).toBe('Mouse leave')
-    expect(eventsForType('crud', translate).slice(0, 2).map((item) => item.label)).toEqual(['选择表格项', '行排序'])
+    expect(eventsForType('crud', translate).slice(0, 2).map((item) => item.label)).toEqual([
+      'Selection changed',
+      'Column toggled',
+    ])
     expect(eventsForType('page', translate).map((item) => item.label)).toEqual([
       'Init',
       'Init API finished',

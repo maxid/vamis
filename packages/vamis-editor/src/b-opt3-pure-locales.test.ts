@@ -105,7 +105,7 @@ describe('B-Opt3 pure contracts entry and 4 locale pack invariants', () => {
     // B-Opt1 / B-Opt2 unaffected; non-target CRUD stays absent
     expect(ns.getComponentContract('select')).toMatchObject({ status: 'found', canonicalType: 'select' })
     expect(ns.getComponentContract('picker')).toMatchObject({ status: 'found', canonicalType: 'picker' })
-    expect(ns.getComponentContract('crud').status).toBe('absent')
+    expect(ns.getComponentContract('crud2').status).toBe('absent')
     expect(ns.getComponentContract('wizard').status).toBe('absent')
   })
 })

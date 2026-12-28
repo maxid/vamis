@@ -71,13 +71,15 @@ describe('editor event action catalog', () => {
     const crud = eventsForType('crud').map((item) => item.name)
     expect(crud).toEqual([
       'selectedChange',
-      'orderChange',
       'columnToggled',
       'rowClick',
       'quickSaveSucc',
       'quickSaveFail',
       'quickSaveItemSucc',
       'quickSaveItemFail',
+      'click',
+      'mouseenter',
+      'mouseleave',
     ])
     expect(crud).not.toContain('itemClick')
 

@@ -105,8 +105,22 @@ export async function chooseSelectOption(el: HTMLElement, name: string, optionLa
   await flush()
 }
 
-export async function switchRightTab(el: HTMLElement, which: 'properties' | 'appearance' | 'events') {
-  const labels = which === 'properties' ? ['属性', 'Properties'] : which === 'appearance' ? ['外观', 'Appearance'] : ['事件', 'Events']
+export async function switchRightTab(
+  el: HTMLElement,
+  which: 'properties' | 'appearance' | 'events' | 'general' | 'api' | 'other',
+) {
+  const labels =
+    which === 'properties'
+      ? ['属性', 'Properties']
+      : which === 'appearance'
+        ? ['外观', 'Appearance']
+        : which === 'events'
+          ? ['事件', 'Events']
+          : which === 'general'
+            ? ['常规', 'General']
+            : which === 'api'
+              ? ['接口', 'API']
+              : ['其他', 'Other']
   const btn = Array.from(el.querySelectorAll<HTMLButtonElement>('.vamis-editor-right-panel button')).find(
     (b) => b.classList.contains('border-b-2') && labels.includes(b.textContent?.trim() || ''),
   )

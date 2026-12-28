@@ -363,6 +363,6 @@ describe('B-DispText canonical contracts, panels and Manager paths', () => {
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
     expect(resolveEditorEvents({ type: 'input-kv', includeGeneric: true }).source).toBe('generic')
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
-    expect(ns.getComponentContract('crud').status).toBe('absent')
+    expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
 })

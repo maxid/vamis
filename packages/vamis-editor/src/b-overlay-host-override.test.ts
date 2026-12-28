@@ -91,6 +91,6 @@ describe('B-Overlay host properties/events/styles override priority and legacy f
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
     expect(ns.getComponentContract('wizard').status).toBe('absent')
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
-    expect(ns.getComponentContract('crud').status).toBe('absent')
+    expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
 })

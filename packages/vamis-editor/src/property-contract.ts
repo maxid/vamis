@@ -378,7 +378,10 @@ function isHandWrittenField(node: SchemaObject): boolean {
 }
 
 function isPropertiesTab(node: SchemaObject): boolean {
-  return node.__editorId ? node.__editorId === 'properties' : node.title === '属性'
+  // CRUD 五页签无独立 properties 页：常规 general 是主属性页（api/other 为附属页签）。
+  return node.__editorId
+    ? node.__editorId === 'properties' || node.__editorId === 'general'
+    : node.title === '属性'
 }
 
 function collectHandWrittenNames(nodes: SchemaObject[], into: Set<string>): void {

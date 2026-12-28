@@ -311,6 +311,6 @@ describe('component contract public queries', () => {
 
     const stillFound = query.getComponentContract('button')
     expect(stillFound.status).toBe('found')
-    expect(query.getComponentContract('crud').status).toBe('absent')
+    expect(query.getComponentContract('crud2').status).toBe('absent')
   })
 })

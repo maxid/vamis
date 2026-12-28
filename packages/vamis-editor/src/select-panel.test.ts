@@ -47,7 +47,7 @@ describe('B-Opt1 U1 select dedicated panel and event resolution', () => {
 
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
-    expect(resolveEditorEvents({ type: 'crud', includeGeneric: true }).source).toBe('legacy')
+    expect(resolveEditorEvents({ type: 'crud', includeGeneric: true }).source).toBe('contract')
     expect(resolveEditorEvents({ type: 'tree-select', includeGeneric: true }).source).toBe('contract')
     expect(resolveEditorEvents({ type: 'cascader-select', includeGeneric: true }).source).toBe('generic')
   })

@@ -256,6 +256,8 @@ import { TABLE2_CONTRACT } from './renderers/data/Table2.meta'
 import { TABLE2_LOCALES } from './renderers/data/Table2.locale'
 import { TABLE_VIEW_CONTRACT } from './renderers/rest/TableView.meta'
 import { TABLE_VIEW_LOCALES } from './renderers/rest/TableView.locale'
+import { CRUD_CONTRACT } from './renderers/CRUD.meta'
+import { CRUD_LOCALES } from './renderers/CRUD.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
 import { SPINNER_LOCALES } from './renderers/Spinner.locale'
 import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
@@ -1458,6 +1460,17 @@ export {
 export type { TableViewEventName, TableViewNonPropertyFieldMeta } from './renderers/rest/TableView.meta'
 export { TABLE_VIEW_LOCALES } from './renderers/rest/TableView.locale'
 export {
+  CRUD_CONTRACT,
+  CRUD_EVENT,
+  CRUD_PROPERTIES,
+  CRUD_STYLES,
+  CRUD_EVENTS,
+  CRUD_ACTIONS,
+  CRUD_NON_PROPERTY_FIELDS,
+} from './renderers/CRUD.meta'
+export type { CrudEventName, CrudNonPropertyFieldMeta } from './renderers/CRUD.meta'
+export { CRUD_LOCALES, CRUD_RUNTIME_LOCALES } from './renderers/CRUD.locale'
+export {
   TABLE_COLUMN_FIELD_SPECS,
   TABLE_COLUMNS_EDITOR_FIELD_KEYS,
   TABLE_VIEW_COLUMN_CAPACITIES,
@@ -1791,6 +1804,7 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: TABLE_CONTRACT, locales: TABLE_LOCALES },
   { contract: TABLE2_CONTRACT, locales: TABLE2_LOCALES },
   { contract: TABLE_VIEW_CONTRACT, locales: TABLE_VIEW_LOCALES },
+  { contract: CRUD_CONTRACT, locales: CRUD_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

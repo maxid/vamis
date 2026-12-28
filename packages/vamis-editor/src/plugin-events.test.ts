@@ -150,7 +150,7 @@ describe('plugin event/action metadata', () => {
     expect(options).toEqual(ACTION_EVENTS.map((item) => item.eventName))
   })
 
-  it('moves form/page to contract events without plugin events while crud stays on the pre-migration list', () => {
+  it('moves form/page/crud to contract events without plugin events', () => {
     const manager = new EditorManager({ autoFocus: false }, { type: 'page', body: [] })
 
     const inputOwner = manager.plugins.find((plugin) => plugin.rendererName === 'input-text' && plugin.events !== undefined)
@@ -180,16 +180,12 @@ describe('plugin event/action metadata', () => {
     ])
 
     for (const type of ['crud']) {
-      const expected = eventsForType(type).map(({ name, label, description, defaultShow, strongDesc }) => ({
-        eventName: name,
-        eventLabel: label,
-        ...(description !== undefined ? { description } : {}),
-        ...(defaultShow !== undefined ? { defaultShow } : {}),
-        ...(strongDesc !== undefined ? { strongDesc } : {}),
-      }))
+      const expected = eventsForType(type)
       const owner = manager.plugins.find((plugin) => plugin.rendererName === type && plugin.events !== undefined)
-      expect(owner, `${type} plugin owns events`).toBeTruthy()
-      expect(manager.getPluginEvents(type, { type })).toEqual(expected)
+      expect(owner, `${type} plugin owns events`).toBeUndefined()
+      const managed = manager.getPluginEvents(type, { type }) || []
+      expect(managed.map((event) => event.eventName)).toEqual(expected.map((event) => event.name))
+      expect(managed.find((event) => event.eventName === 'selectedChange')?.dataSchema).toBeTruthy()
     }
   })
 

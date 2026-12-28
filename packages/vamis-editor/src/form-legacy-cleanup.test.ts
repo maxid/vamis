@@ -46,7 +46,7 @@ describe('B-FormCore CC-06 step 2 form legacy event cleanup', () => {
     manager.pluginEvents.form = []
     expect(manager.getPluginEvents('form')).toEqual([])
 
-    expect(resolveEditorEvents({ type: 'crud' }).source).toBe('legacy')
+    expect(resolveEditorEvents({ type: 'crud' }).source).toBe('contract')
     expect(resolveEditorEvents({ type: 'page' }).source).toBe('contract')
     expect(resolveEditorEvents({ type: 'page' }).events?.map((event) => event.eventName)).toEqual([
       'init',

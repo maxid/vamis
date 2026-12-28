@@ -169,9 +169,18 @@ describe('Form and CRUD dedicated panels', () => {
     const body = crudPanelBody()
     const tabs = body[0].tabs as SchemaObject[]
     expect(tabs.map((tab) => tab.title)).toEqual(['常规', '接口', '外观', '事件', '其他'])
-    expect((tabs[0].body as SchemaObject[]).map((node) => node.title)).toEqual(['常用设置', '批量操作'])
+    expect((tabs[0].body as SchemaObject[]).map((node) => node.title)).toEqual([
+      '常用设置',
+      '批量操作',
+      '其他属性',
+    ])
     expect((tabs[1].body as SchemaObject[]).map((node) => node.title)).toEqual(['接口配置', '拉取与分页'])
-    expect((tabs[2].body as SchemaObject[]).map((node) => node.title)).toEqual(['列表', '工具栏', '基本样式'])
+    expect((tabs[2].body as SchemaObject[]).map((node) => node.title)).toEqual([
+      '列表',
+      '工具栏',
+      '区域样式',
+      '基本样式',
+    ])
     expect((tabs[3].body as SchemaObject[]).map((node) => node.title)).toEqual(['事件动作'])
     expect((tabs[4].body as SchemaObject[]).map((node) => node.title)).toEqual(['状态', '数据映射'])
     const nodes = fieldMap(body)
@@ -183,17 +192,11 @@ describe('Form and CRUD dedicated panels', () => {
     expect(panelBodyForType('crud')).toEqual(body)
   })
 
-  it('keeps CRUD filter pipeIn/pipeOut round-trip and off-clears contract', () => {
+  it('edits CRUD filter as a JSON schema through its contract custom field', () => {
     const filter = fieldMap(crudPanelBody()).get('filter')
-    expect(filter?.pipeIn?.({}, {})).toBe(true)
-    expect(filter?.pipeIn?.(undefined, {})).toBe(false)
-    const enabled = filter?.pipeOut?.(true, {})
-    expect(enabled).toEqual({
-      title: '查询条件',
-      body: [{ type: 'input-text', name: 'keywords', label: '关键字' }],
-    })
-    expect(filter?.pipeOut?.(false, {})).toBeUndefined()
-    expect(filter?.pipeIn?.(filter?.pipeOut?.(false, {}), {})).toBe(false)
+    expect(filter?.type).toBe('json')
+    expect(filter?.__editorContractField).toBe('filter')
+    expect(filter?.label).toBe('查询条件表单')
   })
 })
 

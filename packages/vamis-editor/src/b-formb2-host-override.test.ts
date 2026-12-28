@@ -22,7 +22,7 @@ const TEN = [
 ]
 
 describe('B-FormB2 host properties/events/styles override priority and legacy cleanup', () => {
-  it('honors host explicit arrays and [] on both resolvers and EditorManager, and leaves legacy submit/crud events and aliases untouched', () => {
+  it('honors host explicit arrays and [] on both resolvers and EditorManager, and leaves legacy submit events untouched while crud is contract-backed', () => {
     const hostProps: ComponentPropertyContract[] = [
       { name: 'hostOnlyPropB2', labelKey: 'Host.propB2', valueType: 'string', edit: 'auto' },
     ]
@@ -60,6 +60,7 @@ describe('B-FormB2 host properties/events/styles override priority and legacy cl
     }
 
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
+    expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('contract')
     expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).events?.length).toBeGreaterThan(0)
     expect(hasDedicatedPanel('slider-verify')).toBe(false)
   })

@@ -90,7 +90,7 @@ describe('B-DispMedia host properties/events/styles override priority and legacy
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).events?.map((event) => event.eventName)).toEqual(HOST)
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
-    expect(ns.getComponentContract('crud').status).toBe('absent')
+    expect(ns.getComponentContract('crud2').status).toBe('absent')
     expect(ns.getComponentContract('office-viewer-excel').status).toBe('absent')
     expect(ns.getComponentContract('iframe2').status).toBe('absent')
   })

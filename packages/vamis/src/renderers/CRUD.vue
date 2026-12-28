@@ -80,6 +80,8 @@ import { exportTableExcel } from './table/exportExcel'
 import { columnWidthBoxStyle } from './table/column-style'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import { useActionLoading } from '../actionLoadingContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { CRUD_RUNTIME_LOCALES } from './CRUD.locale'
 import {
   asToolbarSchema,
   CrudHostKey,
@@ -92,12 +94,16 @@ import {
   useColumnToggle,
 } from './data/crudHost'
 
+registerComponentRuntimeLocales(CRUD_RUNTIME_LOCALES)
+
 const props = defineProps<{
   schema: SchemaObject
   data: Record<string, any>
 }>()
 
 const env = useEnv()
+const t = (key: string, options: Parameters<typeof translateComponentRuntime>[2] = {}) =>
+  translateComponentRuntime(env, key, options)
 const hub = useRendererHub()
 const scoped = useScoped()
 const overlay = useOverlay()
@@ -113,6 +119,7 @@ const store = hub.add({
 })
 /** 列表请求失败态：失败时不渲染“暂无数据”空态（API-01）。 */
 const listError = ref('')
+const LOAD_FAILED_KEY = 'CRUD.runtime.loadFailed'
 const crudTarget = String(props.schema.name || props.schema.id || store.id)
 
 const rawColumns = computed(() => (props.schema.columns || []) as SchemaObject[])
@@ -489,7 +496,7 @@ const resolvedHeaderToolbar = computed(() =>
 const cardsHeaderToolbarOpen = computed(() =>
   resolvedHeaderToolbar.value.some((node) => (isBulkToolbar(node) ? bulkActions.value.length > 0 : true)),
 )
-const CARDS_CRUD_EVENTS = ['selected', 'selectedChange', 'rowClick', 'orderChange'] as const
+const CARDS_CRUD_EVENTS = ['selected', 'rowClick', 'orderChange'] as const
 const cardsOnEvent = computed(() => {
   const raw = props.schema.onEvent
   if (!raw || typeof raw !== 'object') return undefined
@@ -517,11 +524,14 @@ const cardsChild = computed(
 const cardsData = computed(() => ({ items: store.items }))
 const lastPage = computed(() => Math.max(1, Math.ceil((store.total || 0) / (store.perPage || 10)) || 1))
 const statisticsText = computed(() =>
-  env.translate('CRUD.stat', {
-    page: store.page,
-    lastPage: lastPage.value,
-    total: store.total,
-  }) || `${store.page}/${lastPage.value} 共：${store.total} 项`,
+  t('CRUD.stat', {
+    data: {
+      page: store.page,
+      lastPage: lastPage.value,
+      total: store.total,
+    },
+    fallback: `${store.page}/${lastPage.value} 共：${store.total} 项`,
+  }),
 )
 const pagerSchema = computed(
   () =>
@@ -623,14 +633,14 @@ const filterFormSchema = computed<SchemaObject | undefined>(() => {
     ...base,
     type: base.type || 'form',
     mode: base.mode || 'inline',
-    title: base.title ?? env.translate('CRUD.filter'),
+    title: base.title ?? t('CRUD.filter', { fallback: '筛选' }),
     wrapWithPanel: base.wrapWithPanel !== false,
     ...(initialFilterData
       ? { data: { ...((base.data as PlainObject | undefined) || {}), ...initialFilterData } }
       : {}),
     api: undefined,
     reload: crudTarget,
-    submitText: base.submitText ?? '搜索',
+    submitText: base.submitText ?? t('search', { fallback: '搜索' }),
     resetAfterSubmit: false,
   }
 })
@@ -847,7 +857,7 @@ function quickSaveFailedMessage(api: SchemaApi, payload?: Payload, fallback?: st
       fallback ||
       crudMessage('quickSaveFailed') ||
       crudMessage('saveFailed') ||
-      env.translate('saveFailed'),
+      t('saveFailed', { fallback: '保存失败' }),
   })
 }
 
@@ -887,7 +897,9 @@ async function saveQuickItem(
 ) {
   const api = getQuickEditApi(saveImmediately, props.schema.quickSaveItemApi as SchemaApi | undefined)
   if (!isEffectiveApi(api, {})) {
-    env.alert('CRUD quickSaveItemApi is required!')
+    env.alert(
+      t('CRUD.runtime.quickSaveItemApiRequired', { fallback: 'CRUD quickSaveItemApi is required!' }),
+    )
     return false
   }
   const payload = crudQuickSaveItemData(quickSaveBaseData(), item, modified, origin)
@@ -927,7 +939,7 @@ async function saveQuickItem(
       error instanceof Error ? error.message : quickSaveFailedMessage(api, undefined, String(error || ''))
     notifyActionMessage(env, 'failed', undefined, {
       silent,
-      fallback: message || crudMessage('quickSaveFailed') || crudMessage('saveFailed') || env.translate('saveFailed'),
+      fallback: message || crudMessage('quickSaveFailed') || crudMessage('saveFailed') || t('saveFailed', { fallback: '保存失败' }),
     })
     const eventData = { ...(props.data || {}), ...store.query, error }
     const event = createVamisEvent('quickSaveItemFail', eventData)
@@ -951,7 +963,7 @@ async function submitQuickEdit(): Promise<boolean> {
   if (!nodes.length) return false
   const api = props.schema.quickSaveApi as SchemaApi | undefined
   if (!isEffectiveApi(api, {})) {
-    env.alert('CRUD quickSaveApi is required')
+    env.alert(t('CRUD.runtime.quickSaveApiRequired', { fallback: 'CRUD quickSaveApi is required' }))
     return false
   }
   const rows = nodes.map((node) => node.data)
@@ -1010,7 +1022,7 @@ async function submitQuickEdit(): Promise<boolean> {
       error instanceof Error ? error.message : quickSaveFailedMessage(api, undefined, String(error || ''))
     notifyActionMessage(env, 'failed', undefined, {
       silent,
-      fallback: message || crudMessage('quickSaveFailed') || crudMessage('saveFailed') || env.translate('saveFailed'),
+      fallback: message || crudMessage('quickSaveFailed') || crudMessage('saveFailed') || t('saveFailed', { fallback: '保存失败' }),
     })
     const eventData = { ...(props.data || {}), ...store.query, error }
     const event = createVamisEvent('quickSaveFail', eventData)
@@ -1100,7 +1112,9 @@ async function runCrudExport(toolbar: SchemaObject) {
 
 function exportExcelSchema(toolbar: SchemaObject, template: boolean): SchemaObject {
   const { type: _type, ...rest } = toolbar
-  const fallback = template ? '导出 Excel 模板' : '导出 Excel'
+  const fallback = t(template ? 'CRUD.exportExcelTemplate' : 'CRUD.exportExcel', {
+    fallback: template ? '导出 Excel 模板' : '导出 Excel',
+  })
   return {
     ...rest,
     type: 'button',
@@ -1154,7 +1168,7 @@ async function runCrudExportCsv(toolbar: SchemaObject) {
             resolveActionMessage('failed', result.payload, {
               api: toolbar.api as SchemaApi,
               data: query,
-              fallback: env.translate('saveFailed'),
+              fallback: t('saveFailed', { fallback: '保存失败' }),
             }),
           )
         }
@@ -1170,7 +1184,12 @@ async function runCrudExportCsv(toolbar: SchemaObject) {
     })
     triggerBlobDownload(blob, `${filename}.csv`)
   } catch (error) {
-    env.notify('error', error instanceof Error ? error.message : '导出 CSV 失败')
+    env.notify(
+      'error',
+      error instanceof Error
+        ? error.message
+        : t('CRUD.runtime.exportCsvFailed', { fallback: '导出 CSV 失败' }),
+    )
   }
 }
 
@@ -1182,7 +1201,7 @@ function exportCsvSchema(toolbar: SchemaObject): SchemaObject {
     label:
       rest.label != null && rest.label !== ''
         ? rest.label
-        : env.translate('CRUD.exportCSV') || '导出 CSV',
+        : t('CRUD.exportCSV', { fallback: '导出 CSV' }),
     loading: rest.loading !== undefined ? rest.loading : exportCsvLoading.value,
     onClick: (native?: Event) => {
       native?.preventDefault?.()
@@ -1202,7 +1221,7 @@ function reloadToolbarSchema(node: unknown): SchemaObject {
   return {
     label: '',
     icon: 'fa fa-sync',
-    tooltip: env.translate('reload') || '刷新',
+    tooltip: t('reload', { fallback: '刷新' }),
     tooltipPlacement: 'top',
     type: 'button',
     ...rest,
@@ -1298,8 +1317,8 @@ function filterTogglerSchema(): SchemaObject {
       : {}
   const visible = filterVisible.value
   const label = visible
-    ? (conf.activeLabel ?? conf.label ?? env.translate('CRUD.filter') ?? '筛选')
-    : (conf.label ?? env.translate('CRUD.filter') ?? '筛选')
+    ? (conf.activeLabel ?? conf.label ?? t('CRUD.filter', { fallback: '筛选' }))
+    : (conf.label ?? t('CRUD.filter', { fallback: '筛选' }))
   const icon = visible
     ? (conf.activeIcon ?? conf.icon ?? 'fa fa-filter')
     : (conf.icon ?? 'fa fa-filter')
@@ -1323,9 +1342,9 @@ const loadMoreContentText = computed<PlainObject>(() => {
   const raw = loadMoreProps.value.contentText
   const text = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as PlainObject) : {}
   return {
-    contentdown: text.contentdown ?? '点击加载更多',
-    contentrefresh: text.contentrefresh ?? '加载中...',
-    contentnomore: text.contentnomore ?? '没有更多数据了',
+    contentdown: text.contentdown ?? t('CRUD.runtime.loadMore', { fallback: '点击加载更多' }),
+    contentrefresh: text.contentrefresh ?? t('CRUD.runtime.loading', { fallback: '加载中...' }),
+    contentnomore: text.contentnomore ?? t('CRUD.runtime.noMore', { fallback: '没有更多数据了' }),
   }
 })
 const loadMoreShowIcon = computed(() => loadMoreProps.value.showIcon !== false)
@@ -1357,14 +1376,23 @@ async function loadMore() {
       { autoAppend: true },
     )
     if (result.skipped) return
-    if (!result.ok) throw new Error(result.payload.msg || '加载失败')
+    if (!result.ok) {
+      throw new Error(
+        result.payload.msg || t('CRUD.runtime.loadFailed', { fallback: '加载失败' }),
+      )
+    }
     const { items, total } = parseListPayload(result.data)
     const appendTo = loadMoreProps.value.dataAppendTo || props.schema.dataAppendTo
     store.items = appendTo === 'top' ? [...items, ...store.items] : [...store.items, ...items]
     store.total = Math.max(store.total, total || 0)
     store.page = nextPage
   } catch (error) {
-    env.notify('error', error instanceof Error ? error.message : '加载失败')
+    env.notify(
+      'error',
+      error instanceof Error
+        ? error.message
+        : t('CRUD.runtime.loadFailed', { fallback: '加载失败' }),
+    )
   } finally {
     store.fetching = false
   }
@@ -1446,8 +1474,8 @@ async function reload(extra: Record<string, any> = {}) {
         }, { autoAppend: true })
         if (result.skipped) return
         if (!result.ok) {
-          listError.value = result.payload.msg || '加载失败'
-          env.notify('error', listError.value)
+          listError.value = result.payload.msg || LOAD_FAILED_KEY
+          env.notify('error', t(listError.value))
           return
         }
         allItems.value = parseListPayload(result.data).items
@@ -1456,8 +1484,8 @@ async function reload(extra: Record<string, any> = {}) {
       paginateLocal()
       if (!props.schema.keepItemSelectionOnPageChange) store.selectedItems = []
     } catch (error) {
-      listError.value = error instanceof Error ? error.message : '加载失败'
-      env.notify('error', listError.value)
+      listError.value = error instanceof Error ? error.message : LOAD_FAILED_KEY
+      env.notify('error', t(listError.value))
     } finally {
       store.fetching = false
     }
@@ -1481,8 +1509,8 @@ async function reload(extra: Record<string, any> = {}) {
     const result = await requestApi(props.schema.api, { env, data: query, reason: 'reload' }, { autoAppend: true })
     if (result.skipped) return
     if (!result.ok) {
-      listError.value = result.payload.msg || '加载失败'
-      env.notify('error', listError.value)
+      listError.value = result.payload.msg || LOAD_FAILED_KEY
+      env.notify('error', t(listError.value))
       return
     }
     let { items, total } = parseListPayload(result.data)
@@ -1499,8 +1527,8 @@ async function reload(extra: Record<string, any> = {}) {
       const retry = await requestApi(props.schema.api, { env, data: lastQuery, reason: 'reload' }, { autoAppend: true })
       if (retry.skipped) return
       if (!retry.ok) {
-        listError.value = retry.payload.msg || '加载失败'
-        env.notify('error', listError.value)
+        listError.value = retry.payload.msg || LOAD_FAILED_KEY
+        env.notify('error', t(listError.value))
         return
       }
       const parsed = parseListPayload(retry.data)
@@ -1515,8 +1543,8 @@ async function reload(extra: Record<string, any> = {}) {
     seedSelectionFromValue()
     if (!props.schema.keepItemSelectionOnPageChange) store.selectedItems = []
   } catch (error) {
-    listError.value = error instanceof Error ? error.message : '加载失败'
-    env.notify('error', listError.value)
+    listError.value = error instanceof Error ? error.message : LOAD_FAILED_KEY
+    env.notify('error', t(listError.value))
   } finally {
     store.fetching = false
   }
@@ -1691,7 +1719,7 @@ function toggleRow(row: Record<string, any>, checked: boolean) {
     return
   }
   if (checked) {
-    if (!isSelected(row)) store.selectedItems.push(row)
+    if (!isSelected(row)) store.selectedItems = [...store.selectedItems, row]
     notifyPickerSelection()
     return
   }
@@ -1845,11 +1873,44 @@ function toggleAll(checked: boolean) {
   notifyPickerSelection()
 }
 
+let previousSelection: Record<string, any>[] = []
+watch(
+  () => store.selectedItems,
+  (_next, prev) => {
+    previousSelection = Array.isArray(prev) ? prev : []
+  },
+  { flush: 'sync' },
+)
+
+function emitSelectedChange() {
+  const nodes = allCrudRows.value
+  const payload = {
+    selectedItems: [...store.selectedItems],
+    selectedIndexes: nodes.filter((node) => isSelected(node.data)).map((node) => node.path),
+    unSelectedItems: nodes.filter((node) => !isSelected(node.data)).map((node) => node.data),
+  }
+  const event = createVamisEvent('selectedChange', payload)
+  void runOnEvent(props.schema, 'selectedChange', {
+    env,
+    data: eventEvalData(payload, event),
+    scoped,
+    overlay,
+    form,
+    scope: scope.value,
+    loading: actionLoading,
+    event,
+  })
+}
+
 function notifyPickerSelection() {
   const handler = props.schema.__pickerOnSelect
   if (typeof handler === 'function') {
     handler([...store.selectedItems])
   }
+  const changed =
+    previousSelection.length !== store.selectedItems.length ||
+    store.selectedItems.some((item, index) => !sameRowIdentity(previousSelection[index], item))
+  if (changed) emitSelectedChange()
 }
 
 function selectedItemLabel(item: Record<string, any>) {
@@ -2064,7 +2125,7 @@ onBeforeUnmount(() => {
       :class="{ 'is-overflow': foldSelection }"
     >
       <div ref="selectionLabelEl" class="vamis-crud-selection-label">
-        已选{{ store.selectedItems.length }}条：
+        {{ t('CRUD.selected', { data: { total: store.selectedItems.length }, fallback: `已选${store.selectedItems.length}条：` }) }}
       </div>
       <div
         v-for="(item, index) in visibleSelectedItems"
@@ -2074,7 +2135,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="vamis-crud-selection-value-icon"
-          :aria-label="`移除 ${selectedItemLabel(item)}`"
+          :aria-label="t('CRUD.runtime.removeSelected', { data: { label: selectedItemLabel(item) }, fallback: `移除 ${selectedItemLabel(item)}` })"
           @click="removeSelectedItem(item)"
         >
           <VamisClose />
@@ -2122,7 +2183,7 @@ onBeforeUnmount(() => {
         class="vamis-crud-selection-clear"
         @click.prevent="clearSelection"
       >
-        清空
+        {{ t('clear', { fallback: '清空' }) }}
       </a>
     </div>
     <VamisTooltipLayer
@@ -2144,7 +2205,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="vamis-crud-selection-value-icon"
-              :aria-label="`移除 ${selectedItemLabel(item)}`"
+              :aria-label="t('CRUD.runtime.removeSelected', { data: { label: selectedItemLabel(item) }, fallback: `移除 ${selectedItemLabel(item)}` })"
               @click="removeSelectedItem(item)"
             >
               <VamisClose />
@@ -2221,16 +2282,16 @@ onBeforeUnmount(() => {
       :class="headingClass"
     >
       <span>
-        {{ env.translate('Table.modified', { modified: modifiedRows.length }) }}<Button type="button" size="xs" variant="success" class="m-l-sm" @click="submitQuickEdit">
-          <VamisTableIcon name="check" />{{ env.translate('Form.submit') || '提交' }}
+        {{ t('Table.modified', { data: { modified: modifiedRows.length } }) }}<Button type="button" size="xs" variant="success" class="m-l-sm" @click="submitQuickEdit">
+          <VamisTableIcon name="check" />{{ t('Form.submit', { fallback: '提交' }) }}
         </Button><Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="discardQuickEdit">
-          <VamisTableIcon name="close" />{{ env.translate('Table.discard') || '放弃' }}
+          <VamisTableIcon name="close" />{{ t('Table.discard', { fallback: '放弃' }) }}
         </Button>
       </span>
     </div>
     <div class="vamis-crud-body">
     <div class="vamis-crud-content">
-    <p v-if="listError && !store.fetching" class="vamis-crud__load-error vamis-crud__empty" data-crud-load-error role="alert">{{ listError }}</p>
+    <p v-if="listError && !store.fetching" class="vamis-crud__load-error vamis-crud__empty" data-crud-load-error role="alert">{{ t(listError) }}</p>
     <Cards v-if="isCardsMode" :schema="cardsChild" :data="cardsData" :items="store.items">
       <template v-if="cardsHeaderToolbarOpen" #headerToolbar>
         <div class="vamis-crud-toolbar">
@@ -2292,7 +2353,7 @@ onBeforeUnmount(() => {
             {{ listDisplayColumn?.name != null ? row[listDisplayColumn.name] ?? '' : '' }}
           </span>
         </div>
-        <div v-if="!store.items.length && !listError" class="vamis-crud-list-empty">暂无数据</div>
+        <div v-if="!store.items.length && !listError" class="vamis-crud-list-empty">{{ t('placeholder.noData', { fallback: '暂无数据' }) }}</div>
       </div>
     </template>
     <Table v-else :class="resolveClassName(schema.tableClassName, toolbarData)">
@@ -2318,7 +2379,7 @@ onBeforeUnmount(() => {
               class="vamis-table__expand-btn"
               :class="{ 'is-active': allCrudExpanded }"
               role="button"
-              aria-label="展开全部"
+              :aria-label="t('CRUD.runtime.expandAll', { fallback: '展开全部' })"
               @click.stop="toggleCrudExpandAll"
             >
               <VamisCaret variant="tree" />
@@ -2330,7 +2391,7 @@ onBeforeUnmount(() => {
       <TableBody>
         <TableRow v-if="!crudRowTree.length && !listError">
           <TableCell :colspan="Math.max(columns.length, 1) + (selectable ? 1 : 0)" class="vamis-crud__empty py-10 text-center">
-            暂无数据
+            {{ t('placeholder.noData', { fallback: '暂无数据' }) }}
           </TableCell>
         </TableRow>
         <TableRow

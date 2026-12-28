@@ -106,6 +106,6 @@ describe('B-DispText host properties/events/styles override priority and legacy 
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).events?.map((event) => event.eventName)).toEqual(HOST)
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
     expect(ns.getComponentContract('input-kvs').status).toBe('absent')
-    expect(ns.getComponentContract('crud').status).toBe('absent')
+    expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
 })

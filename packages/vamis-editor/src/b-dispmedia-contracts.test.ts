@@ -354,7 +354,7 @@ describe('B-DispMedia canonical contracts, panels and Manager paths', () => {
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).events?.map((event) => event.eventName)).toEqual(HOST)
     expect(resolveEditorEvents({ type: 'input-kv', includeGeneric: true }).source).toBe('generic')
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
-    expect(ns.getComponentContract('crud').status).toBe('absent')
+    expect(ns.getComponentContract('crud2').status).toBe('absent')
     expect(ns.getComponentContract('office-viewer-excel').status).toBe('absent')
     for (const unit of UNITS) {
       expect(eventsForType(unit.type).map((event) => event.name), unit.type).toEqual(unit.events)

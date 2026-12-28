@@ -63,17 +63,17 @@ describe('B-Opt1 host properties/events/styles override priority and legacy fall
     expect(inhM.getPluginProperties('multi-select')?.map((p) => p.name)).toEqual(['hostOnlyOpt1'])
     expect(inhM.getPluginEvents('multi-select')?.map((e) => e.eventName)).toEqual(['hostEvtOpt1'])
 
-    // legacy submit/reset/crud/page and B-Opt2/B-Opt3 non-migration boundaries untouched
+    // legacy submit/reset, migrated crud/page contract and B-Opt2/B-Opt3 non-migration boundaries untouched
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
-    expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('legacy')
+    expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('contract')
     expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).events?.length).toBeGreaterThan(0)
     expect(resolveEditorEvents({ type: 'page', includeGeneric: false }).source).toBe('contract')
     expect(eventsForType('submit').length).toBeGreaterThan(0)
     // B-Opt2/B-Opt3 migrated types are now found with dedicated panels (covered in their host-override tests);
     // only genuinely non-migrated types stay in this absent check.
-    const nonMigratedDedicated: Record<string, boolean> = { crud: true, 'cascader-select': false }
+    const nonMigratedDedicated: Record<string, boolean> = { crud2: false, 'cascader-select': false }
     for (const [t, ded] of Object.entries(nonMigratedDedicated)) {
       expect(hasDedicatedPanel(t), t).toBe(ded)
       expect(getComponentContract(t).status, t).toBe('absent')

@@ -277,6 +277,6 @@ describe('B-Feed2 canonical contracts, panels and Manager paths', () => {
     expect(resolveEditorEvents({ type: 'wizard', includeGeneric: true }).source).toBe('generic')
     expect(ns.getComponentContract('wizard').status).toBe('absent')
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
-    expect(ns.getComponentContract('crud').status).toBe('absent')
+    expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
 })
