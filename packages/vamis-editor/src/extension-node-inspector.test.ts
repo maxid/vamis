@@ -318,3 +318,41 @@ describe('[vamis-extension] M6 第 1 档 VamisNodeInspector 与 project/lossless
     expect(empty!.textContent).toContain('CUSTOM(')
   })
 })
+
+describe('[vamis-extension] VamisNodeInspector propsNamespace（Block schema.props 参数微调）', () => {
+  it('propsNamespace="props" 时面板读取与回写 schema.props 子对象，operations 指向嵌套 JSON Pointer 且不污染顶层', async () => {
+    registerLocalePack({
+      'zh-CN': { 'DemoProps.title': '区块标题', 'DemoProps.maxRows': '最大行数' },
+    })
+    const doc: SchemaObject = {
+      type: 'page',
+      body: [{ type: 'demo-block', props: { title: '原参数标题', maxRows: 3 } }],
+    }
+    const state = reactive({ doc: structuredClone(doc) })
+    const patches: NodeInspectorPatch[] = []
+    const el = mountComp(VamisNodeInspector, () => ({
+      modelValue: state.doc,
+      'onUpdate:modelValue': (v: SchemaObject | string) => {
+        state.doc = v as SchemaObject
+      },
+      targetPath: '/body/0',
+      propsNamespace: 'props',
+      properties: [
+        { name: 'title', labelKey: 'DemoProps.title', valueType: 'string', edit: 'auto' },
+        { name: 'maxRows', labelKey: 'DemoProps.maxRows', valueType: 'number', edit: 'auto', editorPrecision: 0 },
+      ],
+      onPatch: (d: NodeInspectorPatch) => patches.push(d),
+    }))
+    await flush()
+
+    const input = fieldInput(el, 'title')
+    expect(input.value).toBe('原参数标题')
+    await setNativeInput(input, '微调后的参数标题')
+
+    const node = (state.doc.body as SchemaObject[])[0]
+    expect((node.props as PlainObject).title).toBe('微调后的参数标题')
+    expect((node.props as PlainObject).maxRows).toBe(3)
+    expect(node.title).toBeUndefined()
+    expect(patches.at(-1)?.operations[0]?.path).toBe('/body/0/props/title')
+  })
+})

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue'
-import type { RendererEnv, SchemaObject, TranslateFn } from '@maxid-open/vamis-core'
+import type { RendererEnv, SchemaObject, SchemaPatchOperation, TranslateFn } from '@maxid-open/vamis-core'
 import {
   applyEnvelopeSchema,
+  applySchemaPatch,
   cloneSchema,
   formatSchemaAs,
   parseSchemaText,
@@ -22,7 +23,7 @@ import { localizePropertyContractPanel } from '../property-contract'
 import { localizeStyleContractPanel } from '../style-contract'
 import ProjectedEnvelopePanel from './ProjectedEnvelopePanel.vue'
 import { buildInspectorPanelModel, nodesForInspectorTab } from './panel-body'
-import { getNodeAtTargetPath, replaceNodeFieldAtPath } from './inspector-path'
+import { getNodeAtTargetPath, parseTargetPath, replaceNodeFieldAtPath } from './inspector-path'
 import type { NodeInspectorPatch, ProjectedApplyPayload } from './types'
 
 export type { NodeInspectorPatch, ProjectedApplyPayload } from './types'
@@ -34,6 +35,7 @@ const props = withDefaults(
     modelValue?: SchemaObject | string
     envelope?: unknown
     targetPath?: string
+    propsNamespace?: string
     properties?: readonly ComponentPropertyContract[]
     exclude?: string[]
     vamisEnv?: Partial<RendererEnv>
@@ -110,13 +112,23 @@ const rootSchema = computed<SchemaObject>(() => {
 
 const targetNode = computed(() => getNodeAtTargetPath(rootSchema.value, props.targetPath))
 
+const panelValue = computed<SchemaObject>(() => {
+  const node = targetNode.value
+  if (!node) return {}
+  if (props.propsNamespace) {
+    const sub = node[props.propsNamespace]
+    return sub && typeof sub === 'object' && !Array.isArray(sub) ? (sub as SchemaObject) : {}
+  }
+  return node
+})
+
 const panelModel = computed(() => {
   const node = targetNode.value
   if (!node) return { body: [], tabs: [] }
   const type = String(node.type || '')
   return buildInspectorPanelModel({
     type,
-    schema: node,
+    schema: props.propsNamespace ? panelValue.value : node,
     translate: translate.value,
     properties: props.properties,
     exclude: props.exclude,
@@ -139,12 +151,52 @@ const currentNodes = computed<SchemaObject[]>(() => {
   return localizeEditorCommonGroups(localizeStyleContractPanel(localizePropertyContractPanel(list, t), t), t)
 })
 
+function escapeToken(token: string): string {
+  return token.replace(/~/g, '~0').replace(/\//g, '~1')
+}
+
+function computePatch(
+  doc: SchemaObject,
+  field: string,
+  value: unknown,
+): { schema: SchemaObject; operations: SchemaPatchOperation[] } | null {
+  if (!props.propsNamespace) return replaceNodeFieldAtPath(doc, props.targetPath, field, value)
+  const tokens = parseTargetPath(props.targetPath)
+  const forbidden = (t: string) => t === '__proto__' || t === 'constructor' || t === 'prototype'
+  if (tokens === null || !field || forbidden(field) || forbidden(props.propsNamespace)) return null
+  const fullPointer = `${tokens.length ? `/${tokens.map(escapeToken).join('/')}` : ''}/${escapeToken(props.propsNamespace)}/${escapeToken(field)}`
+  const parts = fullPointer
+    .slice(1)
+    .split('/')
+    .map((p) => p.replace(/~1/g, '/').replace(/~0/g, '~'))
+  let parent: unknown = doc
+  for (let i = 0; i < parts.length - 1; i++) {
+    const k = parts[i]
+    if (Array.isArray(parent)) parent = parent[Number(k)]
+    else if (parent && typeof parent === 'object') parent = (parent as Record<string, unknown>)[k]
+    else return null
+  }
+  if (!parent || typeof parent !== 'object' || Array.isArray(parent)) return null
+  const existed = Object.prototype.hasOwnProperty.call(parent, parts[parts.length - 1])
+  if (value === undefined && !existed) return { schema: doc, operations: [] }
+  const cleanValue = value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+  const operation: SchemaPatchOperation =
+    value === undefined
+      ? { op: 'remove', path: fullPointer }
+      : existed
+        ? { op: 'replace', path: fullPointer, value: cleanValue }
+        : { op: 'add', path: fullPointer, value: cleanValue }
+  const applied = applySchemaPatch(cloneSchema(doc), { operations: [operation] })
+  if (!applied.ok) return null
+  return { schema: applied.schema, operations: applied.operations }
+}
+
 function onPatch(field: string, value: unknown) {
   if (props.readonly || !field) return
   const ctx = envelopeContext.value
   if (ctx) {
     if (ctx.codec.roundTrip === 'projected') return
-    const replaced = replaceNodeFieldAtPath(rootSchema.value, props.targetPath, field, value)
+    const replaced = computePatch(rootSchema.value, field, value)
     if (!replaced) return
     const applied = applyEnvelopeSchema(ctx.codec, replaced.schema, ctx.doc)
     if (!applied.ok) return
@@ -165,7 +217,7 @@ function onPatch(field: string, value: unknown) {
     return
   }
 
-  const replaced = replaceNodeFieldAtPath(plainDoc.value, props.targetPath, field, value)
+  const replaced = computePatch(plainDoc.value, field, value)
   if (!replaced) return
   emit('patch', {
     field,
@@ -217,7 +269,7 @@ function onProjectedEnvelope(nextEnvelope: unknown) {
       <div v-if="currentNodes.length" class="vamis-inspector-panel-content">
         <SchemaControls
           :nodes="currentNodes"
-          :value="targetNode"
+          :value="panelValue"
           :readonly="readonly"
           :identity="targetPath"
           @patch="onPatch"

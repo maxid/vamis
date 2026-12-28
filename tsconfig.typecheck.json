@@ -20,6 +20,7 @@
       "@maxid-open/vamis-crypto/*": ["./packages/vamis-crypto/src/*"],
       "@maxid-open/vamis-editor": ["./packages/vamis-editor/src/index.ts"],
       "@maxid-open/vamis-editor/*": ["./packages/vamis-editor/src/*"],
+      "@maxid-open/vamis-sdk": ["./packages/vamis-sdk/src/embed.ts"],
       "@maxid-open/vamis/lazy": ["./packages/vamis/src/lazy.ts"],
       "@maxid-open/vamis/contracts": ["./packages/vamis/src/contracts.ts"],
       "@maxid-open/vamis/blocks": ["./packages/vamis/src/blocks/index.ts"],
@@ -28,7 +29,9 @@
       "@maxid-open/vamis-pro": ["./packages/vamis-pro/src/index.ts"],
       "@maxid-open/vamis-pro/runtime": ["./packages/vamis-pro/src/runtime.ts"],
       "@maxid-open/vamis-pro/renderers": ["./packages/vamis-pro/src/renderers/index.ts"],
-      "@maxid-open/vamis-pro/*": ["./packages/vamis-pro/src/*"]
+      "@maxid-open/vamis-pro/*": ["./packages/vamis-pro/src/*"],
+      "vue": ["./packages/vamis-editor/node_modules/vue"],
+      "pinia": ["./packages/vamis-sdk/node_modules/pinia"]
     }
   },
   "include": [
@@ -36,6 +39,7 @@
     "playground/vite.config.ts",
     "playground/static-pages.ts",
     "packages",
+    "examples/extension-consumer-sandbox",
     "website/.vitepress/config.ts",
     "website/.vitepress/theme/index.ts",
     "website/.vitepress/theme/components/*.vue",
