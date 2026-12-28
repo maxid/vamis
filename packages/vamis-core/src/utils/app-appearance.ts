@@ -1,22 +1,50 @@
-import type { SchemaNode } from '../types'
+import type { PlainObject, SchemaNode } from '../types'
 
 const packs = ['cxd', 'antd', 'ang', 'green', 'amber', 'gold']
-
-/** 只有显式接管视口的根 App 可以更改文档主题（浮层会被传送至 body）。 */
-export function appAppearance(schema: SchemaNode) {
-  if (!schema || typeof schema !== 'object' || schema.type !== 'app' || schema.viewport !== true) return
-  const style = schema.appearance
-  if (!style || typeof style !== 'object' || Array.isArray(style)) return
-  return {
-    theme: packs.includes(style.theme) ? String(style.theme) : undefined,
-    dark: typeof style.dark === 'boolean' ? style.dark as boolean : undefined,
-    density: style.density === 'compact' || style.density === 'comfortable' ? String(style.density) : undefined,
-    chromeRadius: style.chromeRadius === 'round' || style.chromeRadius === 'default' ? String(style.chromeRadius) : undefined,
-    brandColor: typeof style.brandColor === 'string' && /^#[\da-f]{6}$/i.test(style.brandColor) ? String(style.brandColor) : undefined,
-  }
+export type Appearance = {
+  theme?: string
+  dark?: boolean
+  density?: string
+  chromeRadius?: string
+  brandColor?: string
 }
 
-type Appearance = NonNullable<ReturnType<typeof appAppearance>>
+/** 校验并归一 appearance 白名单字段；非对象输入返回 undefined，空结果返回 {}。 */
+export function normalizeAppearanceFields(input: unknown): Appearance | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined
+  const style = input as PlainObject
+  const out: Appearance = {}
+  if (typeof style.theme === 'string' && packs.includes(style.theme)) out.theme = style.theme
+  if (typeof style.dark === 'boolean') out.dark = style.dark
+  if (style.density === 'compact' || style.density === 'comfortable') out.density = style.density
+  if (style.chromeRadius === 'round' || style.chromeRadius === 'default') out.chromeRadius = style.chromeRadius
+  if (typeof style.brandColor === 'string' && /^#[\da-f]{6}$/i.test(style.brandColor)) out.brandColor = style.brandColor.toLowerCase()
+  return out
+}
+
+/** 只有显式接管视口的根 App 可以更改文档主题（浮层会被传送至 body）。 */
+export function appAppearance(schema: SchemaNode): Appearance | undefined {
+  if (!schema || typeof schema !== 'object' || schema.type !== 'app' || schema.viewport !== true) return undefined
+  const a = normalizeAppearanceFields(schema.appearance)
+  if (!a) return undefined
+  return { theme: a.theme, dark: a.dark, density: a.density, chromeRadius: a.chromeRadius, brandColor: a.brandColor }
+}
+
+/** 由品牌色计算 1–10 色阶 CSS 变量：品牌 5 为原色，向两端插值；暗色反转高低阶。 */
+export function brandScaleVars(color: string, dark: boolean): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!/^#[\da-f]{6}$/i.test(color)) return out
+  const channels = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
+  for (let i = 1; i <= 10; i++) {
+    const key = `--colors-brand-${i}`
+    const end = (i > 5) !== dark ? 255 : 0
+    const weight = Math.abs(i - 5) * (end ? 0.19 : 0.15)
+    const shade = channels.map(c => Math.round(c + (end - c) * weight).toString(16).padStart(2, '0')).join('')
+    out[key] = i === 5 ? color.toLowerCase() : `#${shade}`
+  }
+  return out
+}
+
 const owners = new Map<symbol, Appearance>()
 let restore: (() => void) | undefined
 
@@ -47,19 +75,12 @@ export function syncAppAppearance(owner: symbol, appearance?: Appearance) {
     root.classList.toggle('dark', current.dark)
   }
   if (current.brandColor) {
-    const color = current.brandColor
-    const dark = root.classList.contains('dark')
-    // 品牌 5 为原色，向两端插值；暗色包反转高低阶。所有组件仍通过原有语义 alias 消费。
-    const channels = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
-    for (let i = 1; i <= 10; i++) {
-      const key = `--colors-brand-${i}`
+    const dark = current.dark ?? root.classList.contains('dark')
+    for (const [key, value] of Object.entries(brandScaleVars(current.brandColor, dark))) {
       const previous = root.style.getPropertyValue(key)
       const priority = root.style.getPropertyPriority(key)
       undo.push(() => root.style.setProperty(key, previous, priority))
-      const end = (i > 5) !== dark ? 255 : 0
-      const weight = Math.abs(i - 5) * (end ? 0.19 : 0.15)
-      const shade = channels.map(c => Math.round(c + (end - c) * weight).toString(16).padStart(2, '0')).join('')
-      root.style.setProperty(key, i === 5 ? color : `#${shade}`)
+      root.style.setProperty(key, value)
     }
   }
   restore = () => undo.forEach(fn => fn())

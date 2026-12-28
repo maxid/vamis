@@ -1,9 +1,9 @@
 # Vamis 通用扩展点与架构完善设计规范
 
-- 版本：1.0
+- 版本：1.1
 - 日期：2026-12-28
 - 模块：vamis-core / vamis / vamis-pro / vamis-editor（通用扩展机制、Schema 模板、信封映射与辅助设计工具）
-- 状态：**待实现**（设计定稿，含 Amis 水标双轨验收与偏离豁免规则；本文中的接口、字段与函数签名在对应实现验收前均不是已发布 API）
+- 状态：**实现中**（E1 实例级扩展上下文 M1.1–M1.4 已实现并验收；M2–M7 待实现。含 Amis 水标双轨验收与偏离豁免规则；尚未实现的接口在对应实现验收前均不是已发布 API）
 - 依据：[运行时与 IR](2026-10-20-vamis-vue3-runtime-design.md)、[运行时语义](2026-10-20-vamis-runtime-semantics-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[AI 生成与协同编辑](2026-12-26-vamis-ai-frontend-authoring-design.md)、[Vamis Pro 规范](2026-12-26-vamis-pro-design.md)、[编辑器设计](../../design/extend/editor.md)、[样式规范](2026-11-15-vamis-style-standard.md)、[国际化](../../design/extend/i18n.md)。
 
 ## 0. 上位原则与定稿决策
@@ -120,22 +120,24 @@
 
 ### M1. 实例级扩展上下文（含对 Amis `env.rendererResolver` 的补齐）
 
-#### M1.1 实例级渲染器解析（对齐 Amis `env.rendererResolver`）
+#### M1.1 实例级渲染器解析（对齐 Amis `env.rendererResolver`，E1 已实现）
 
-- **Amis 契约依据**：Amis 6.13 `RendererEnv` 已定义 `rendererResolver?: (path: string, schema: Schema, props?: unknown) => RendererConfig | null`（`amis-core/src/env.tsx:71`），运行时按 `props.env.rendererResolver || resolveRenderer` 解析（`SchemaRenderer.tsx:264`）。Vamis `RendererEnv` 目前未接此字段。
-- **设计**：
-  - `RendererEnv` 增加可选 `rendererResolver?: (path: string, schema: SchemaObject) => RendererConfig | null | undefined`。`SchemaRenderer` 解析顺序：
-    1. 当前 Vue `inject` 的局部渲染器覆盖链（由 `VamisRoot` `:renderers` 或 `provideRendererScope` 提供）；
-    2. `env.rendererResolver?.(path, schema)`（返回非空 `RendererConfig` 则采用）；
-    3. 全局 `resolveRenderer(type, schema)`（现有 `factory.ts` 逻辑不变）。
-  - `VamisRoot` 新增可选 prop `renderers?: Record<string, Component | RendererConfig>`（及 `provideRendererScope(overrides)` 供子树使用）：作为局部覆盖链的声明式糖，与 `env.rendererResolver` 按上面顺序组合。
-  - 未配置局部覆盖和 `env.rendererResolver` 时走第 3 步全局解析，默认行为与现状完全一致。卸载局部实例不影响全局注册表（`unregisterRenderer` 语义不变）。
+- **Amis 契约依据**：Amis 6.13 `RendererEnv` 已定义 `rendererResolver?: (path: string, schema: Schema, props?: unknown) => RendererConfig | null`（`amis-core/src/env.tsx:71`），运行时按 `props.env.rendererResolver || resolveRenderer` 选择解析函数，**提供 `env.rendererResolver` 时其返回值即权威结果，不暗地回退全局解析**（`SchemaRenderer.tsx:264`）。E1 已在 Vamis 补齐该 `env` 契约，保持完全一致的替换语义。
+- **实现口径（`SchemaRenderer.vue` 与 `renderer-scope.ts`）**：
+  - 解析优先级严格为：
+    1. 当前 Vue `inject` 的局部渲染器覆盖链命中（由 `VamisRoot` `:renderers` 或 `provideRendererScope(overrides)` 提供，就近作用域优先、未命中向外层局部作用域回退）；
+    2. 若 `env.rendererResolver` 已提供，调用 `env.rendererResolver(path, schema)` 并采用其返回值（Amis 替换语义：返回 `null`/`undefined` 即未解析到渲染器，显示未知类型占位，不暗地回退全局；宿主需要回退全局时可在回调内写 `local[schema.type] ?? resolveRenderer(schema.type, schema)`，`:renderers` 局部映射糖则自带回退）；
+    3. 未配置局部命中也未提供 `env.rendererResolver` 时走全局 `resolveRenderer(type, schema)`（`factory.ts` 逻辑不变）。
+  - `path` 参数取值：节点有 `__editorPath` 时传 `__editorPath`，否则传节点 `type`；未配置上述任何项时默认走第 3 步，与改动前行为完全一致，局部覆盖与 `env.rendererResolver` 均不写全局注册表。
+  - `VamisRoot`（core `VamisRoot.vue` 与 `vamis` 包装壳 `VamisApp.vue`）及 `EmbedProps` 均支持 `renderers?: Record<string, LocalRendererEntry>`（`LocalRendererEntry = Component | RendererConfig`）；`vamis.embed` 的 `updateProps` / `updateSchema` 同步支持更新。`provideRendererScope` 与 `RendererScopeKey` 从 `core` 与 `vamis` 包导出。
 
-#### M1.2 实例级公式函数与过滤器
+#### M1.2 实例级公式函数与过滤器（E1 已实现）
 
-- `RendererEnv` 增加可选 `formulaFunctions?: Record<string, (...args: any[]) => any>` 与 `formulaFilters?: Record<string, (...args: any[]) => any>`。
-- 公式/过滤器求值时先查当前 `env`（沿 `env` 继承链向上找最近定义）的对应函数表，未命中再回退 `vamis-formula` 全局表。
-- 提供实例级函数名查询接口供 M5 表达式校验使用（`syntax` 模式下不强制变量存在性，但函数名不在「全局函数表 ∪ 实例函数表」内时给 `warning` 提示未知函数，不报阻断 error 以免误伤宿主动态扩展；若宿主希望严格拦截可加 `strictFunctions: true`）。
+- `RendererEnv` 增加可选 `formulaFunctions?: Record<string, (...args: any[]) => any>` 与 `formulaFilters?: Record<string, (input: any, ...args: any[]) => any>`。
+- 求值时合入当前 `env` 对应表（按次调用 `options.functions` / `options.filters` 优先于 `env` 表，`env` 表优先于全局表），实例级表经 `EvaluatorOptions` 按次传入 `Evaluator`，不修改全局 `Evaluator` 默认表；求值上下文取 `options.env` 或 `data.__env`（`SchemaRenderer` 公开数据域自带 `__env`）。
+- 函数键支持裸公式名（如 `LOCAL_DOUBLE`，自动映射求值器所需的 `fnLOCAL_DOUBLE`）与显式 `fn` 前缀键。
+- **管道过滤器词法细节（重要）**：实例过滤器名必须在词法阶段交给 lexer 的 `isFilter`，否则 lexer 会把 `|` 当按位或运算符而非过滤器分隔符。`expr.ts` 在存在 `env.formulaFilters` 或按次 `options.filters` 时自动向 `parse` 注入合并了全局 `getFilters()` 与实例/按次过滤器名的 `isFilter` 回调；无实例过滤器时不传 `isFilter`，原全局识别路径不变。管道写法沿用全局过滤器惯例 **`expr|name`（`|` 两侧无空格）**，带空格的 `a | b` 是公式按位或语法。
+- M5 校验器后续可使用实例函数名表辅助未知函数提示（E1 尚未实现 M5，本项仍为规划）。
 
 #### M1.3 自定义 `actionType` 经 `env.actionHandlers` 非内置兜底（D2）
 
@@ -146,14 +148,17 @@
   - 命名 handler 抛错或返回失败结局纳入 `run.ts` 现有异常收口（默认 `ignoreError` 可跳过、序列中默认短路、诊断上报脱敏）。
   - 与组件专有 `doAction` 同名冲突：因本地 handler 在组件 `doAction` 之前，建议自定义 `actionType` 使用命名空间前缀；M5 校验器对「自定义 `actionType` 同时是内置组件常见专有动作名且无 target」给 `warning` 提示。
 
-#### M1.4 外观局部作用域 `appearanceScope`（D5）
+#### M1.4 外观局部作用域 `appearanceScope`（D5，E1 已实现）
 
-- `VamisRoot` 新增可选 prop `appearanceScope?: 'local' | 'document'`（`env.appearanceScope` 同名字段作默认值来源），**默认 `'document'`**。
-- `'document'`：保持现状（`syncAppAppearance` / `syncDocumentChromeRadius` 写 `document.documentElement` 并引用计数恢复）。
+- `VamisRoot`（core 与 `VamisApp.vue` 包装壳）新增可选 prop `appearanceScope?: 'local' | 'document'`（`env.appearanceScope` 同名字段作默认值来源），**默认 `'document'`**。`appearanceScope` 切换时同步回写 `env.appearanceScope`。
+- `'document'`：保持现状（`appAppearance` 仅在 `type: 'app' && viewport === true` 且带合法 `appearance` 时生效；`syncAppAppearance` / `syncDocumentChromeRadius` 写 `document.documentElement` 并引用计数恢复）。
 - `'local'`：
-  - 主题 CSS 变量、`dark` class、`data-vamis-radius` 等外观状态写到当前 `VamisRoot` 的 `rootEl`（不调用全局 `document.documentElement` 写入函数，避免多实例 `.at(-1)` 互抢全局属性）；
-  - 局部浮层容器：若宿主未显式提供 `env.getModalContainer`，自动提供一个挂在 `rootEl` 下（或携带同一局部变量 class 的浮层挂载容器）并默认传给子树 env，使 Teleport 出去的 Dialog/Drawer/Select 弹层继承同一组局部 CSS 变量；宿主显式传了 `env.getModalContainer` 时尊重宿主，并在文档注明浮层需与变量作用域同容器或变量上提。
-  - 卸载清理仅移除本实例创建的元素与监听，不动外层 DOM。
+  - `appearance` 来源直接读根 `props.schema.appearance`（用共享纯函数 `normalizeAppearanceFields` 校验 `theme`/`dark`/`density`/`chromeRadius`/`brandColor` 白名单，不要求根为 `type: 'app'`）；
+  - `theme`（`data-theme`、`data-accent`）、`dark` class 与品牌色阶 `--colors-brand-1..10`（共享纯函数 `brandScaleVars`）写入当前 `VamisRoot` 的 `rootEl`；`data-density` 与 `data-vamis-radius` 沿用 `rootEl` 既有模板属性绑定；不调用全局 `document.documentElement` 写入函数（已正在持有的全局 owner 会主动释放），多实例 `local` 各自独立互不覆盖；
+  - 局部浮层容器：若宿主未显式提供 `env.getModalContainer`（且 `schema.popOverContainerSelector` 未指定），子树 `env.getModalContainer()` 默认返回 `rootEl` 内一个 `display: contents` 的挂载锚点，因此所有经 `overlayContainerFrom` 解析容器的弹层（Select/Date/Action 下拉/Picker 等 14 处消费点）挂到 `rootEl` 内并继承局部 token 与 `.dark`；宿主显式传了 `env.getModalContainer` 时尊重宿主。
+  - **边界（诚实口径）**：走全局模态栈 Teleport 的 Dialog / Drawer（不读 `getModalContainer`）在 E1 不改为局部容器挂载，若 `local` 外观要求这些模态也跟随局部 token，需后续在宿主侧将局部变量上提或另立项评估模态容器映射；E1 不改变全局模态栈行为以保护轨道 A。
+  - 卸载或切回 `'document'` 时由 Vue watcher `onCleanup` 精确恢复 `rootEl` 原有属性/class/内联变量并释放可能持有的全局 owner。
+- **Vue 实现教训（已验证）**：用 `watch(..., { immediate: true, flush: 'post' })` 写模板 ref DOM 时，首次回调在 setup 同步执行、`rootEl.value` 仍为 `null`；若静态 `appearanceScope` 不再变化，watcher 不会自动再触发。必须把 `rootEl` ref 放进 watch 源数组（`watch([rootEl, ...])`）才能在挂载后触发。验收测试必须同时断言「局部元素属性已生效」和「全局 `documentElement` 未变化」，不能只测后者造成假阳性通过。
 
 ### M2. 宿主业务区块标准桥（Block Contract，参数统一在 `schema.props`）
 
@@ -497,7 +502,7 @@ export interface EnvelopeCodec<TEnvelope = unknown> {
 
 > 本节仅为后续执行顺序建议，当前状态均为待实现；每阶段启动前需用户明确授权，且不与正在进行的组件契约迁移工作争抢同一批文件。
 
-- **阶段 E1（运行时隔离与基础纯函数地基）**：M1（`env.rendererResolver` 补齐 + 局部 `renderers` 链 + 实例级公式表 + `actionHandlers` 非内置兜底 + `appearanceScope: 'local'`）→ 轨道 A 零回归 + 轨道 B 隔离/卸载基线测试。
+- **阶段 E1（运行时隔离与基础纯函数地基）——已完成（2026-12-28 实现验收）**：M1.1–M1.4（`env.rendererResolver` 按 Amis 替换语义补齐 + 局部 `:renderers`/`provideRendererScope` 链 + `env.formulaFunctions`/`formulaFilters` 实例级公式表 + 非内置 `actionType` 经 `env.actionHandlers` 兜底分发 + `appearanceScope: 'local'` 局部外观与局部浮层容器）。先写失败测试再实现（core 初跑 9 失败、SDK 初跑 11 失败后转绿）：新增 `packages/vamis-core/__tests__/extension-instance-context.test.ts`（11 项）与 `packages/vamis-sdk/__tests__/extension-instance-context-ui.test.ts`（13 项，覆盖 `VamisRoot` core/包装壳与 `vamis.embed` 双入口、50 次 local 挂载/卸载全局基线、多实例隔离、sequence 短路、内置动作防劫持）。门禁：五包测试合计 **4473/4473**（formula 185 + core 1531 + pro 182 + editor 1099 + SDK 1476）、`pnpm typecheck` **0**、`version:check` 与 `gen-renderer-defs --check` 通过、`git diff --check` 通过。未改组件 Amis 百分比，未跑 `compare`（默认 `document` 路径与无 `env.rendererResolver` 路径零行为变化，符合轨道 B 豁免）。未触碰并行契约迁移文件；`CONTEXT.md` 已在并行提交完成后回写本刀记录，`lessons.mdc` 因存在并行未提交改动未写入（两条可复用根因已完整记录在本文 M1.2 lexer `isFilter` 与 M1.4 ref watcher 节内，可在后续合入窗口补入 `lessons.mdc`）。
 - **阶段 E2（Block 桥与静态校验）**：M2 `@maxid-open/vamis/blocks` 公开 API 与 `BlockContract` + M5 `validateSchema` / `applySchemaPatch`（core 纯函数子出口）→ 用中性虚构 Block 与虚构后端协议 A/B 完成双入口契约测试与 Node 纯函数无 `.vue` 断言。
 - **阶段 E3（信封映射与模板引擎）**：M7 `EnvelopeCodec` 注册表与两个内置通用 codec、编辑器可选 `envelopeRegistry` 接入 → M4 `vamis.template/v1` 校验、实例化、防覆盖与 `paramsToFormSchema` → 三级 `roundTrip` 保真测试与防静默丢字段测试。
 - **阶段 E4（辅助工具拆分与端到端样板）**：`paramsToFormSchema` 参数面板与 `VamisNodeInspector` 独立子出口、完整编辑器懒加载接入 → 在独立消费方沙箱工程（非 xdmp 现网仓、非 Vamis 核心包内，只调公开 API）用消费方真实业务样例验证 A/B/C 三类承载、信封个性化注册、模板生成复用与低频微调；产出消费方适配代码原型与 Vamis 通用扩展点缺口清单。

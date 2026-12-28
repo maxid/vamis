@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onErrorCaptured, provide, ref, shallowRef, unref, watch } from 'vue'
 import { rendererScopeMode, resolveRenderer } from './factory'
+import { RendererScopeKey } from './renderer-scope'
 import { isDisabled, isVisible } from './formula'
 import { fillsLayoutSlot, resolveClassName, resolveCssVars, resolveInlineStyle, schemaNodeDisplayClass } from './style'
 import {
@@ -105,6 +106,7 @@ const valueOverride = computed<FieldValueOverride | undefined>(() => {
 provide(FieldValueOverrideKey, valueOverride)
 const definitions = useDefinitions()
 const env = useEnv()
+const rendererScopeLookup = inject(RendererScopeKey, undefined)
 const scoped = useScoped()
 const overlay = useOverlay()
 const form = useFormApi()
@@ -129,7 +131,17 @@ const normalized = computed<SchemaObject | null>(() => {
   })
   return null
 })
-const renderer = computed(() => resolveRenderer(normalized.value?.type, normalized.value || undefined))
+const renderer = computed(() => {
+  const current = normalized.value
+  if (!current) return null
+  const local = rendererScopeLookup?.(current.type, current)
+  if (local) return local
+  if (env.rendererResolver) {
+    const path = typeof current.__editorPath === 'string' && current.__editorPath ? current.__editorPath : String(current.type || '')
+    return env.rendererResolver(path, current) || null
+  }
+  return resolveRenderer(current.type, current)
+})
 const schemaData = computed(() => {
   const schema = normalized.value
   if (schema?.data && typeof schema.data === 'object') {
@@ -240,14 +252,14 @@ provideRendererApi(rendererApi)
 
 const visible = computed(() => {
   if (!normalized.value) return false
-  return statusVisibleOf(normalized.value, data.value) ?? isVisible(normalized.value, data.value)
+  return statusVisibleOf(normalized.value, data.value) ?? isVisible(normalized.value, data.value, { env })
 })
 /** Amis `wrap: false`：功能性组件（hidden）没有 DOM 包装，也不能拖拽选中。 */
 const rendererWrap = computed(() => renderer.value?.wrap !== false)
 const disabled = computed(() =>
   props.disabled === true ||
   (normalized.value
-    ? (statusDisabledOf(normalized.value, data.value) ?? isDisabled(normalized.value, data.value))
+    ? (statusDisabledOf(normalized.value, data.value) ?? isDisabled(normalized.value, data.value, { env }))
     : false),
 )
 function shouldHandleHostEvent(eventName: string): boolean {

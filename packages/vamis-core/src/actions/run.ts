@@ -1,7 +1,7 @@
 import type { ActionSchema, PlainObject, RendererEnv, SchemaObject } from '../types'
 import { notifyActionMessage, requestApi, resolveActionMessage, type ApiResult } from '../utils/api'
 import { apiResultErrorInfo, exceptionErrorInfo, type ActionErrorInfo } from './error-info'
-import { resolveActionHandler, type InvokeActionOutput } from './invoke'
+import { resolveActionHandler, resolveLocalActionHandler, type ActionHandlerFn, type InvokeActionOutput } from './invoke'
 import { evalExpression, filterTpl, isVisible, resolveValue } from '../formula'
 import { makeTranslator } from '../locale'
 import { tableConditionMatch } from '../utils/table'
@@ -478,8 +478,9 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
     return false
   }
   const handler = getAction(type)
+  const localActionTypeHandler = handler ? undefined : resolveLocalActionHandler(ctx.env, type)
   const hasTarget = !!(action.componentId || action.componentName || action.target)
-  const debug = isVamisDebugEnabled(ctx.env) && (!!handler || hasTarget)
+  const debug = isVamisDebugEnabled(ctx.env) && (!!handler || !!localActionTypeHandler || hasTarget)
   if (debug) {
     const args = action.args && typeof action.args === 'object' ? dataMapping(action.args, data) : {}
     const logData = publicScopeData(data)
@@ -503,6 +504,11 @@ async function executeAction(action: ActionSchema, ctx: ActionContext, frame: No
       // Amis Dialog/Drawer.handleAction 的兜底分支：通用动作跑完再按 close 关当前层 / 指定名字。
       // 自己管 close 的动作（ajax / submit / close / dialog / next …）不在这里重复关。
       if (action.close && !CLOSE_MANAGED_ACTIONS.has(type)) closeAfterAction(action, execCtx)
+    } else if (localActionTypeHandler) {
+      const baseData = actionBaseData(action, execCtx)
+      const mappedArgs = action.args && typeof action.args === 'object' ? dataMapping(action.args, baseData) : {}
+      actionResult = await runNamedActionEnvelope(action, execCtx, localActionTypeHandler, asRecord(mappedArgs))
+      if (action.close && frame.outcome !== 'failed') closeAfterAction(action, execCtx)
     } else {
       actionResult = await runComponentAction(action, execCtx)
       if (action.close) closeAfterAction(action, execCtx)
@@ -625,6 +631,69 @@ function writeActionOutput(
   const key = String(action.outputVar || defaultKey)
   if (ctx._execFrame) ctx._execFrame.outputWritten = true
   ctx.event?.setData({ ...(extra || {}), [key]: value })
+}
+
+/** 命名 handler 统一执行管道：`invoke` 与实例级自定义 `actionType` 共用同一套 outputVar / errorInfo / sequence 结局语义。 */
+async function runNamedActionEnvelope(
+  action: ActionSchema,
+  ctx: ActionContext,
+  fn: ActionHandlerFn,
+  inputObj: PlainObject,
+): Promise<InvokeActionOutput> {
+  const writeOut = (output: InvokeActionOutput) => {
+    if (typeof action.outputVar === 'string' && action.outputVar.trim()) {
+      writeActionOutput(ctx, action, output, action.outputVar)
+    }
+    return output
+  }
+  const fail = (msg: string, errorInfo?: ActionErrorInfo): InvokeActionOutput => {
+    const info = errorInfo || { message: msg }
+    if (ctx._execFrame) {
+      ctx._execFrame.outcome = 'failed'
+      ctx._execFrame.errorInfo = info
+    }
+    if (!ctx._sequence && !action.ignoreError) {
+      ctx.event?.preventDefault()
+      ctx.event?.stopPropagation()
+    }
+    return writeOut({ ok: false, value: undefined, msg, errorInfo: info })
+  }
+
+  const signal = (ctx as ActionContext & { signal?: AbortSignal }).signal
+  try {
+    const raw = await fn(inputObj, {
+      env: ctx.env,
+      data: publicScopeData(ctx.data),
+      ...(signal ? { signal } : {}),
+    })
+    if (raw && typeof raw === 'object' && !Array.isArray(raw) && typeof (raw as PlainObject).ok === 'boolean') {
+      const envelope = raw as PlainObject
+      if (envelope.ok === true) {
+        const value = envelope.value !== undefined ? envelope.value : envelope.data
+        const msg = typeof envelope.msg === 'string' ? envelope.msg : ''
+        return writeOut({ ok: true, value, msg })
+      }
+      const msg =
+        typeof envelope.msg === 'string' && envelope.msg
+          ? envelope.msg
+          : translateCoreRuntimeKey(ctx.env, 'Action.requestFailed')
+      const rawInfo =
+        envelope.errorInfo && typeof envelope.errorInfo === 'object' && !Array.isArray(envelope.errorInfo)
+          ? (envelope.errorInfo as ActionErrorInfo)
+          : undefined
+      const info: ActionErrorInfo = rawInfo
+        ? { ...rawInfo, message: rawInfo.message || msg }
+        : {
+            message: msg,
+            ...(typeof envelope.status === 'number' ? { status: envelope.status } : {}),
+          }
+      return fail(msg, info)
+    }
+    return writeOut({ ok: true, value: raw, msg: '' })
+  } catch (error) {
+    const info = exceptionErrorInfo(error, translateCoreRuntimeKey(ctx.env, 'Action.requestFailed'))
+    return fail(info.message, info)
+  }
 }
 
 function writeFormActionResult(
@@ -1598,83 +1667,27 @@ function registerBuiltinActions() {
     const baseData = actionBaseData(action, ctx)
     const rawHandler = action.handler
     const handlerName = typeof rawHandler === 'string' ? filterTpl(rawHandler, baseData).trim() : ''
-
-    const writeOut = (output: InvokeActionOutput) => {
-      if (typeof action.outputVar === 'string' && action.outputVar.trim()) {
-        writeActionOutput(ctx, action, output, action.outputVar)
-      }
-      return output
-    }
-    const fail = (msg: string, errorInfo?: ActionErrorInfo) => {
-      const info = errorInfo || { message: msg }
-      if (ctx._execFrame) {
-        ctx._execFrame.outcome = 'failed'
-        ctx._execFrame.errorInfo = info
-      }
-      if (!ctx._sequence && !action.ignoreError) {
-        ctx.event?.preventDefault()
-        ctx.event?.stopPropagation()
-      }
-      return writeOut({ ok: false, value: undefined, msg, errorInfo: info })
-    }
-
-    if (!handlerName) {
-      const tpl = translateCoreRuntimeKey(ctx.env, 'Action.invokeNotFound')
-      const msg = (tpl && tpl !== 'Action.invokeNotFound' ? tpl : 'Action handler not registered: {name}').replace(
-        '{name}',
-        String(rawHandler ?? ''),
+    const notFound = (name: unknown) =>
+      runNamedActionEnvelope(
+        action,
+        ctx,
+        async () => {
+          const tpl = translateCoreRuntimeKey(ctx.env, 'Action.invokeNotFound')
+          const msg = (tpl && tpl !== 'Action.invokeNotFound' ? tpl : 'Action handler not registered: {name}').replace(
+            '{name}',
+            String(name ?? ''),
+          )
+          return { ok: false, msg }
+        },
+        {},
       )
-      return fail(msg)
-    }
+
+    if (!handlerName) return notFound(rawHandler)
     const fn = resolveActionHandler(ctx.env, handlerName)
-    if (!fn) {
-      const tpl = translateCoreRuntimeKey(ctx.env, 'Action.invokeNotFound')
-      const msg = (tpl && tpl !== 'Action.invokeNotFound' ? tpl : 'Action handler not registered: {name}').replace(
-        '{name}',
-        handlerName,
-      )
-      return fail(msg)
-    }
+    if (!fn) return notFound(handlerName)
 
     const mappedInput = dataMapping(action.input == null ? {} : action.input, baseData)
-    const inputObj = asRecord(mappedInput)
-    const signal = (ctx as ActionContext & { signal?: AbortSignal }).signal
-
-    try {
-      const raw = await fn(inputObj, {
-        env: ctx.env,
-        data: publicScopeData(ctx.data),
-        ...(signal ? { signal } : {}),
-      })
-      // 带布尔 ok 字段的对象按标准信封解释成败；其余普通返回值原样作为成功 value。
-      if (raw && typeof raw === 'object' && !Array.isArray(raw) && typeof (raw as PlainObject).ok === 'boolean') {
-        const envelope = raw as PlainObject
-        if (envelope.ok === true) {
-          const value = envelope.value !== undefined ? envelope.value : envelope.data
-          const msg = typeof envelope.msg === 'string' ? envelope.msg : ''
-          return writeOut({ ok: true, value, msg })
-        }
-        const msg =
-          typeof envelope.msg === 'string' && envelope.msg
-            ? envelope.msg
-            : translateCoreRuntimeKey(ctx.env, 'Action.requestFailed')
-        const rawInfo =
-          envelope.errorInfo && typeof envelope.errorInfo === 'object' && !Array.isArray(envelope.errorInfo)
-            ? (envelope.errorInfo as ActionErrorInfo)
-            : undefined
-        const info: ActionErrorInfo = rawInfo
-          ? { ...rawInfo, message: rawInfo.message || msg }
-          : {
-              message: msg,
-              ...(typeof envelope.status === 'number' ? { status: envelope.status } : {}),
-            }
-        return fail(msg, info)
-      }
-      return writeOut({ ok: true, value: raw, msg: '' })
-    } catch (error) {
-      const info = exceptionErrorInfo(error, translateCoreRuntimeKey(ctx.env, 'Action.requestFailed'))
-      return fail(info.message, info)
-    }
+    return runNamedActionEnvelope(action, ctx, fn, asRecord(mappedInput))
   })
   registerAction('parallel', async (action, ctx) => {
     // parallel 保持既有并发语义：直接子项不继承外层 sequence 的失败通知抑制，

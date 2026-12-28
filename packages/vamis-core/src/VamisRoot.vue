@@ -31,10 +31,11 @@ import { useRendererHub, createStoreId } from './store/hub'
 import { isVamisDebugEnabled } from './diagnostic'
 import { acquireDebugPanel } from './debug-host'
 import { syncDocumentChromeRadius } from './chrome-radius'
-import { appAppearance, syncAppAppearance } from './utils/app-appearance'
+import { appAppearance, brandScaleVars, normalizeAppearanceFields, syncAppAppearance } from './utils/app-appearance'
+import { provideRendererScope } from './renderer-scope'
 import type { DebugDataLevel } from './debug'
 import SchemaRenderer from './SchemaRenderer.vue'
-import type { PlainObject, RendererEnv, SchemaNode, SchemaObject } from './types'
+import type { LocalRendererEntry, PlainObject, RendererEnv, SchemaNode, SchemaObject } from './types'
 
 const props = defineProps<{
   schema: unknown
@@ -43,8 +44,15 @@ const props = defineProps<{
   translate?: TranslateFn
   direction?: DirectionInput
   env?: Partial<RendererEnv>
+  renderers?: Record<string, LocalRendererEntry>
+  appearanceScope?: 'local' | 'document'
 }>()
 
+provideRendererScope(() => props.renderers)
+
+const appearanceScopeMode = computed<'local' | 'document'>(
+  () => props.appearanceScope || props.env?.appearanceScope || 'document',
+)
 const currentLocale = computed(() => normalizeLocale(props.locale || props.env?.locale || getDefaultLocale()))
 const explicitDirection = computed<Direction | undefined>(() => normalizeDirection(props.direction))
 const schemaDirection = computed<Direction | undefined>(() => {
@@ -56,8 +64,18 @@ const rootDir = computed<Direction | undefined>(
   () => explicitDirection.value ?? schemaDirection.value ?? (isRtlLocale(currentLocale.value) ? 'rtl' : undefined),
 )
 const rootEl = ref<HTMLElement | null>(null)
+const localOverlayEl = ref<HTMLElement | null>(null)
 const env = shallowReactive(createDefaultEnv({
   ...(props.env || {}),
+  ...(!props.env?.getModalContainer
+    ? {
+        getModalContainer: () => {
+          if (appearanceScopeMode.value === 'local') return localOverlayEl.value || rootEl.value || document.body
+          return document.body
+        },
+      }
+    : {}),
+  appearanceScope: appearanceScopeMode.value,
   locale: currentLocale.value,
   direction: rootDir.value ?? 'ltr',
   translate: (str, data) => {
@@ -190,10 +208,57 @@ const definitions = computed<Record<string, SchemaObject>>(() => {
   return source && typeof source === 'object' && !Array.isArray(source) ? source : {}
 })
 provideDefinitions(definitions)
-const appearance = computed(() => appAppearance(widget.value))
+const documentAppearance = computed(() => appAppearance(widget.value))
+const localAppearance = computed(() => {
+  const raw = props.schema
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  return normalizeAppearanceFields((raw as PlainObject).appearance)
+})
+const appearance = computed(() => (appearanceScopeMode.value === 'local' ? localAppearance.value : documentAppearance.value))
 const chromeRadius = computed(() => appearance.value?.chromeRadius ?? (env.chromeRadius === 'round' ? 'round' : undefined))
-watch(chromeRadius, value => syncDocumentChromeRadius(chromeOwner, value === 'round'), { immediate: true })
-watch(appearance, value => syncAppAppearance(chromeOwner, value), { immediate: true })
+watch(appearanceScopeMode, scope => { env.appearanceScope = scope }, { immediate: true })
+watch([chromeRadius, appearanceScopeMode], ([value, scope]) => {
+  if (scope === 'local') {
+    syncDocumentChromeRadius(chromeOwner, false)
+    return
+  }
+  syncDocumentChromeRadius(chromeOwner, value === 'round')
+}, { immediate: true })
+watch([documentAppearance, appearanceScopeMode], ([value, scope]) => {
+  if (scope === 'local') {
+    syncAppAppearance(chromeOwner)
+    return
+  }
+  syncAppAppearance(chromeOwner, value)
+}, { immediate: true })
+watch([rootEl, localAppearance, appearanceScopeMode], ([el, value, scope], _old, onCleanup) => {
+  if (scope !== 'local' || !el) return
+  const undo: Array<() => void> = []
+  const setAttr = (key: string, attrValue: string) => {
+    const prev = el.getAttribute(key)
+    undo.push(() => (prev === null ? el.removeAttribute(key) : el.setAttribute(key, prev)))
+    el.setAttribute(key, attrValue)
+  }
+  if (value?.theme) {
+    setAttr('data-theme', value.theme)
+    setAttr('data-accent', ['green', 'amber', 'gold'].includes(value.theme) ? value.theme : 'blue')
+  }
+  if (value?.dark !== undefined) {
+    const prevDark = el.classList.contains('dark')
+    undo.push(() => el.classList.toggle('dark', prevDark))
+    el.classList.toggle('dark', value.dark)
+  }
+  if (value?.brandColor) {
+    const dark = value.dark ?? el.classList.contains('dark')
+    for (const [key, color] of Object.entries(brandScaleVars(value.brandColor, dark))) {
+      const prev = el.style.getPropertyValue(key)
+      const priority = el.style.getPropertyPriority(key)
+      undo.push(() => el.style.setProperty(key, prev, priority))
+      el.style.setProperty(key, color)
+    }
+  }
+  onCleanup(() => undo.forEach(fn => fn()))
+}, { immediate: true, flush: 'post' })
 const density = computed(() => appearance.value?.density ?? ir.value.metadata.style?.density)
 const rootVars = computed(() => resolveCssVars({
   ...themeTokens(env.theme),
@@ -213,5 +278,6 @@ const rootVars = computed(() => resolveCssVars({
   >
     <SchemaRenderer :schema="widget" />
     <slot />
+    <div ref="localOverlayEl" style="display: contents" />
   </div>
 </template>

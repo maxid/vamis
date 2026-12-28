@@ -23,6 +23,10 @@ export type EmbedProps = {
   locale?: string
   /** 书写方向：`ltr` / `rtl`；缺省 `auto` 按 locale 与宿主 DOM 决定。 */
   direction?: DirectionInput
+  /** 实例级局部渲染器覆盖/自定义组件表，不写入全局注册表。 */
+  renderers?: Record<string, import('@maxid-open/vamis-core').LocalRendererEntry>
+  /** 外观作用域：默认 'document'；嵌入宿主时传 'local' 避免改 documentElement 全局主题。 */
+  appearanceScope?: 'local' | 'document'
 }
 
 const THEME_PACKS = new Set(['cxd', 'antd', 'ang', 'dark', 'green', 'amber', 'gold'])
@@ -111,6 +115,8 @@ export function embed(
     data: { ...(props?.data || {}) } as PlainObject,
     locale: props?.locale || env?.locale || getDefaultLocale(),
     direction: props?.direction,
+    renderers: props?.renderers,
+    appearanceScope: props?.appearanceScope,
     env: makeEnv(env),
   })
   const rootRef = ref<{ scoped?: ScopedContext } | null>(null)
@@ -126,6 +132,8 @@ export function embed(
             data: state.data,
             locale: state.locale,
             direction: state.direction,
+            renderers: state.renderers,
+            appearanceScope: state.appearanceScope,
             env: state.env,
           }),
         ])
@@ -159,6 +167,8 @@ export function embed(
       if (next.data) Object.assign(state.data, next.data)
       if (next.locale !== undefined) state.locale = next.locale
       if (next.direction !== undefined) state.direction = next.direction
+      if (next.renderers !== undefined) state.renderers = next.renderers
+      if (next.appearanceScope !== undefined) state.appearanceScope = next.appearanceScope
       if (callback) void nextTick(callback)
     },
     updateSchema(nextSchema, nextProps) {
@@ -167,6 +177,8 @@ export function embed(
       if (nextProps?.data) Object.assign(state.data, nextProps.data)
       if (nextProps?.locale !== undefined) state.locale = nextProps.locale
       if (nextProps?.direction !== undefined) state.direction = nextProps.direction
+      if (nextProps?.renderers !== undefined) state.renderers = nextProps.renderers
+      if (nextProps?.appearanceScope !== undefined) state.appearanceScope = nextProps.appearanceScope
     },
     unmount() {
       if (!alive) return

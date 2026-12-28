@@ -1,6 +1,7 @@
 export * from './types'
 export * from './ir'
 export * from './factory'
+export * from './renderer-scope'
 export * from './formula'
 export * from './env'
 export * from './route-guard'

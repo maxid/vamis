@@ -39,21 +39,26 @@ export function unregisterActionHandler(name: string): void {
   globalActionHandlers.delete(name)
 }
 
+/** 只查实例级 env.actionHandlers（支持 Record 或 Map），不回落全局注册表。 */
+export function resolveLocalActionHandler(env: RendererEnv | undefined, name: string): ActionHandlerFn | undefined {
+  if (!name || typeof name !== 'string') return undefined
+  const local = env?.actionHandlers
+  if (!local) return undefined
+  if (local instanceof Map) {
+    const hit = local.get(name)
+    return typeof hit === 'function' ? hit : undefined
+  }
+  if (typeof local === 'object' && Object.prototype.hasOwnProperty.call(local, name)) {
+    const hit = (local as Record<string, ActionHandlerFn>)[name]
+    if (typeof hit === 'function') return hit
+  }
+  return undefined
+}
+
 /**
  * 按名字解析动作处理函数：实例级 env.actionHandlers（支持 Record 或 Map）优先，其次全局注册表。
  * 找不到返回 undefined，调用方按失败结局处理。
  */
 export function resolveActionHandler(env: RendererEnv | undefined, name: string): ActionHandlerFn | undefined {
-  if (!name || typeof name !== 'string') return undefined
-  const local = env?.actionHandlers
-  if (local) {
-    if (local instanceof Map) {
-      const hit = local.get(name)
-      if (typeof hit === 'function') return hit
-    } else if (typeof local === 'object' && Object.prototype.hasOwnProperty.call(local, name)) {
-      const hit = (local as Record<string, ActionHandlerFn>)[name]
-      if (typeof hit === 'function') return hit
-    }
-  }
-  return globalActionHandlers.get(name)
+  return resolveLocalActionHandler(env, name) ?? globalActionHandlers.get(name)
 }

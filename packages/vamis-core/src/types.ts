@@ -243,6 +243,9 @@ export interface RendererConfig {
   schema?: RendererSchema
 }
 
+/** 实例级 `:renderers` 局部覆盖项：Vue 组件简写或完整 RendererConfig。 */
+export type LocalRendererEntry = Component | RendererConfig
+
 export type NotifyType = 'info' | 'success' | 'warning' | 'error'
 
 export type NotifyConf = {
@@ -360,6 +363,14 @@ export interface RendererEnv {
   trusted?: boolean
   /** 浮层挂载点。对齐 Amis `env.getModalContainer`，默认 `document.body`。 */
   getModalContainer?: () => HTMLElement | undefined
+  /** 对齐 Amis `env.rendererResolver`：显式提供时作为权威渲染器解析回调（返回 null/undefined 即未解析到渲染器）；实例级 `:renderers` 局部命中优先于它。 */
+  rendererResolver?(path: string, schema: SchemaObject, props?: unknown): RendererConfig | null | undefined
+  /** 实例级公式函数表（键为公式名如 `MYFN`，兼容 `fnMYFN` 键），优先于全局函数表且不污染全局。 */
+  formulaFunctions?: Record<string, (...args: any[]) => any>
+  /** 实例级过滤器表（键为 `|name` 的过滤器名），优先于全局过滤器表且不污染全局。 */
+  formulaFilters?: Record<string, (input: any, ...args: any[]) => any>
+  /** 外观作用域：默认 `'document'` 保持原行为；`'local'` 时主题/深色/圆角/品牌色只写当前 VamisRoot 根元素。 */
+  appearanceScope?: 'local' | 'document'
   /** 对齐 Amis `env.customStyleClassPrefix`：themeCss / wrapperCustomStyle 规则加前缀（如 `.dark`）。 */
   customStyleClassPrefix?: string
   /** 对齐 Amis `env.mobileUI`。Remark 等只认这个开关，不要用 768 视口误判。 */

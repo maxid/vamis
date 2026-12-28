@@ -64,6 +64,8 @@ export {
   publishRendererIntellisense,
 } from '@maxid-open/vamis-core'
 
+export { provideRendererScope, RendererScopeKey } from '@maxid-open/vamis-core'
+
 export type {
   ApiObject,
   Payload,
@@ -72,4 +74,5 @@ export type {
   RendererEnv,
   Direction,
   DirectionInput,
+  LocalRendererEntry,
 } from '@maxid-open/vamis-core'

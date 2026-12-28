@@ -8,7 +8,7 @@
  * - 错误统一分类为 parse（语法错误）与 runtime（求值异常），结构化写入
  *   `env.onDiagnostic`（type: 'expression'），debug 开关打开时再由 reportDiagnostic 输出到控制台。
  */
-import { evaluate, parse, type ASTNode, type EvaluatorOptions, type ParserOptions } from '@maxid-open/vamis-formula'
+import { evaluate, getFilters, parse, type ASTNode, type EvaluatorOptions, type ParserOptions } from '@maxid-open/vamis-formula'
 import type { PlainObject, RendererEnv } from './types'
 import { reportDiagnostic } from './diagnostic'
 import './filters'
@@ -67,19 +67,62 @@ function resolveEnv(data: unknown, options?: ExprEvalOptions): RendererEnv | und
   return undefined
 }
 
-function parserOptions(options: ExprEvalOptions): ParserOptions {
-  return {
+function parserOptions(options: ExprEvalOptions, env?: RendererEnv): ParserOptions {
+  const base: ParserOptions & { isFilter?: (name: string) => boolean } = {
     evalMode: options.evalMode,
     allowFilter: options.allowFilter,
     variableNamespaces: options.variableNamespaces,
   }
+  const extraFilterKeys = new Set([
+    ...Object.keys(env?.formulaFilters || {}),
+    ...Object.keys(options.filters || {}),
+  ])
+  // 无实例/按次过滤器时不传 isFilter，保持 lexer 原有全局过滤器识别路径完全一致。
+  if (extraFilterKeys.size) {
+    const globalFilters = getFilters()
+    base.isFilter = (name: string) =>
+      extraFilterKeys.has(name) || Object.prototype.hasOwnProperty.call(globalFilters, name)
+  }
+  return base
 }
 
-function evaluatorOptions(options: ExprEvalOptions): EvaluatorOptions {
+type FormulaFunctionTable = NonNullable<EvaluatorOptions['functions']>
+
+function mergeFormulaFunctions(
+  envTable?: Record<string, (...args: any[]) => any>,
+  optionTable?: EvaluatorOptions['functions'],
+): EvaluatorOptions['functions'] {
+  const out: FormulaFunctionTable = {}
+  const add = (table?: Record<string, unknown>) => {
+    if (!table) return
+    for (const [key, fn] of Object.entries(table)) {
+      if (typeof fn !== 'function') continue
+      const typed = fn as (...args: any[]) => any
+      out[key] = typed
+      if (!key.startsWith('fn')) out[`fn${key}`] = typed
+    }
+  }
+  add(envTable)
+  add(optionTable as Record<string, unknown> | undefined)
+  return Object.keys(out).length ? out : undefined
+}
+
+function mergeFormulaFilters(
+  envTable?: Record<string, (input: any, ...args: any[]) => any>,
+  optionTable?: EvaluatorOptions['filters'],
+): EvaluatorOptions['filters'] {
+  const out: Record<string, (input: any, ...args: any[]) => any> = {
+    ...(envTable || {}),
+    ...(optionTable || {}),
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function evaluatorOptions(options: ExprEvalOptions, env?: RendererEnv): EvaluatorOptions {
   return {
     defaultFilter: options.defaultFilter,
-    filters: options.filters,
-    functions: options.functions,
+    filters: mergeFormulaFilters(env?.formulaFilters, options.filters),
+    functions: mergeFormulaFunctions(env?.formulaFunctions, options.functions),
   }
 }
 
@@ -140,12 +183,12 @@ function evaluateSource(
 ): ExprOutcome {
   let ast: ASTNode
   try {
-    ast = parse(expression, parserOptions(options))
+    ast = parse(expression, parserOptions(options, resolveEnv(data, options)))
   } catch (error) {
     return failure(expression, 'parse', error)
   }
   try {
-    return { ok: true, value: evaluate(ast, formulaData(data), evaluatorOptions(options)) }
+    return { ok: true, value: evaluate(ast, formulaData(data), evaluatorOptions(options, resolveEnv(data, options))) }
   } catch (error) {
     return failure(expression, 'runtime', error)
   }
