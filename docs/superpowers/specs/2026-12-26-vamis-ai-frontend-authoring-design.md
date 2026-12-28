@@ -4,6 +4,7 @@
 - 状态：**设计提案，待实施**。本文中的工具、输入输出协议、应用清单、生成策略和评测目标均不是已发布 API。
 - 范围：企业应用前端的需求解析、生成、增量修改、预览、验证与交接。首个验收场景为订单列表、详情与审核。
 - 基线：[运行时与 IR](2026-10-20-vamis-vue3-runtime-design.md)、[运行时语义](2026-10-20-vamis-runtime-semantics-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[编辑器](../../design/extend/editor.md)、[国际化](../../design/extend/i18n.md)。
+- 扩展底座衔接（2026-12-28）：LLM 调用、Prompt/RAG、Agent Loop 与审批编排归宿主控制面；本文 §3/§5/§6/§7 涉及的组件契约消费、Schema 模板（`vamis.template/v1`）、`validateSchema` 静态校验、通用 Patch 与产品个性化信封映射（`EnvelopeCodec`）等通用机制，以及「高码为主、模板复用、设计器为辅」的工具定位，统一以 [Vamis 通用扩展点与架构完善设计规范](2026-12-28-vamis-extension-architecture-design.md) 为准；与 Amis 水标偏离的自有扩展按该文 §8 双轨验收与豁免规则执行，不在此另立 Amis 对照门。
 
 ## 1. 产品目标与边界
 

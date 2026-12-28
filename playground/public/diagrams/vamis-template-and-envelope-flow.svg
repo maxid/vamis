@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="1440" height="960" role="img" aria-labelledby="title desc">
+  <title id="title">Vamis Schema 模板与高码、低码、微调闭环流转</title>
+  <desc id="desc">展示 AI 高码生成、校验与沙箱验证、沉淀模板、低码参数化实例化、防覆盖微调与双入口运行的闭环，以及 EnvelopeCodec 三级往返保真规则。</desc>
+  <defs>
+    <marker id="arrow-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2468f2"/>
+    </marker>
+  </defs>
+  <style>
+    .t-title { font: 700 26px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-sub { font: 400 14px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-sec { font: 700 16px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-card { font: 700 16px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-body { font: 400 13px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #303540; }
+    .t-muted { font: 400 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-mono { font: 400 12px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #144bcc; }
+    .t-step { font: 700 14px 'PingFang SC', sans-serif; fill: #ffffff; }
+    .t-pill { font: 600 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #144bcc; }
+  </style>
+
+  <rect x="0" y="0" width="1440" height="960" fill="#f7f8fa"/>
+  <rect x="8" y="8" width="1424" height="944" rx="14" fill="#f7f8fa" stroke="#e8e9eb"/>
+
+  <text x="40" y="54" class="t-title">Schema 模板与高码 · 低码 · 微调闭环流转</text>
+  <text x="40" y="84" class="t-sub">普通 Schema 始终是页面真源 · 模板只负责实例化 · EnvelopeCodec 负责产品个性化落库</text>
+
+  <!-- Row 1: 1 -> 2 -> 3 (grid x = 40, 508, 976; w = 424; gap = 44) -->
+  <g data-card="s1" data-x="40" data-y="112" data-w="424" data-h="204">
+    <rect x="40" y="112" width="424" height="204" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+    <circle cx="68" cy="140" r="14" fill="#2468f2"/>
+    <text x="68" y="145" text-anchor="middle" class="t-step">1</text>
+    <text x="92" y="146" class="t-card">AI 高码生成普通 Schema</text>
+    <text x="64" y="182" class="t-body">LLM 经宿主工具查询组件契约与 BlockContract</text>
+    <text x="64" y="208" class="t-body">只能绑定宿主目录中已登记的 operation</text>
+    <text x="64" y="234" class="t-body">产出普通 Schema 候选（或模板实例参数）</text>
+    <text x="64" y="268" class="t-muted">Vamis 不含模型 SDK，LLM 由宿主控制面调用</text>
+  </g>
+
+  <line x1="468" y1="214" x2="500" y2="214" stroke="#2468f2" stroke-width="2.2" marker-end="url(#arrow-b)"/>
+
+  <g data-card="s2" data-x="508" data-y="112" data-w="424" data-h="204">
+    <rect x="508" y="112" width="424" height="204" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+    <circle cx="536" cy="140" r="14" fill="#2468f2"/>
+    <text x="536" y="145" text-anchor="middle" class="t-step">2</text>
+    <text x="560" y="146" class="t-card">静态校验 + 宿主沙箱回放</text>
+    <text x="532" y="182" class="t-mono">validateSchema</text>
+    <text x="640" y="182" class="t-body">拦截幻觉组件与未登记接口</text>
+    <text x="532" y="208" class="t-body">宿主沙箱 Mock env 挂载真实运行时回放</text>
+    <text x="532" y="234" class="t-body">收集脱敏诊断与场景断言，输出可读 Diff</text>
+    <text x="532" y="268" class="t-muted">缺业务接口或权限信息时如实报待绑定项</text>
+  </g>
+
+  <line x1="936" y1="214" x2="968" y2="214" stroke="#2468f2" stroke-width="2.2" marker-end="url(#arrow-b)"/>
+
+  <g data-card="s3" data-x="976" data-y="112" data-w="424" data-h="204">
+    <rect x="976" y="112" width="424" height="204" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+    <circle cx="1004" cy="140" r="14" fill="#2468f2"/>
+    <text x="1004" y="145" text-anchor="middle" class="t-step">3</text>
+    <text x="1028" y="146" class="t-card">审批保存 + 可选沉淀模板</text>
+    <text x="1000" y="182" class="t-body">人审 Diff 后保存页面 Schema（页面真源）</text>
+    <text x="1000" y="208" class="t-mono">createTemplateDraft</text>
+    <text x="1148" y="208" class="t-body">圈选参数槽位</text>
+    <text x="1000" y="234" class="t-mono">validateTemplate</text>
+    <text x="1138" y="234" class="t-body">校验后存为版本化模板</text>
+    <text x="1000" y="268" class="t-muted">模板资产：vamis.template/v1 · 纯数据 YAML/JSON</text>
+  </g>
+
+  <!-- Connector from 3 to 4 -->
+  <path d="M 1188 316 L 1188 354 L 252 354 L 252 386" fill="none" stroke="#2468f2" stroke-width="2.2" marker-end="url(#arrow-b)"/>
+  <g data-card="conn-label" data-x="430" data-y="340" data-w="580" data-h="28">
+    <rect x="430" y="340" width="580" height="28" rx="14" fill="#e6f0ff" stroke="#a8caff"/>
+    <text x="720" y="359" text-anchor="middle" class="t-pill">低码既可挑模板实例化，也可直接打开已有普通 Schema 从第 5 步进入微调</text>
+  </g>
+
+  <!-- Row 2: 4 -> 5 -> 6 -->
+  <g data-card="s4" data-x="40" data-y="392" data-w="424" data-h="204">
+    <rect x="40" y="392" width="424" height="204" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+    <circle cx="68" cy="420" r="14" fill="#2468f2"/>
+    <text x="68" y="425" text-anchor="middle" class="t-step">4</text>
+    <text x="92" y="426" class="t-card">低码消费：选模板填参数</text>
+    <text x="64" y="462" class="t-mono">paramsToFormSchema</text>
+    <text x="214" y="462" class="t-body">生成原生表单</text>
+    <text x="64" y="488" class="t-body">SchemaRenderer 直接渲染参数表单</text>
+    <text x="64" y="514" class="t-mono">instantiateSchemaTemplate</text>
+    <text x="262" y="514" class="t-body">实例化</text>
+    <text x="64" y="548" class="t-muted">默认不加载编辑器、无 $$id 注入</text>
+  </g>
+
+  <line x1="468" y1="494" x2="500" y2="494" stroke="#2468f2" stroke-width="2.2" marker-end="url(#arrow-b)"/>
+
+  <g data-card="s5" data-x="508" data-y="392" data-w="424" data-h="204">
+    <rect x="508" y="392" width="424" height="204" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+    <circle cx="536" cy="420" r="14" fill="#2468f2"/>
+    <text x="536" y="425" text-anchor="middle" class="t-step">5</text>
+    <text x="560" y="426" class="t-card">防覆盖判定与按需微调</text>
+    <text x="532" y="462" class="t-body">比对 baseSchemaHash 判断是否已手改</text>
+    <text x="532" y="488" class="t-body">未手改：改参数可直接重新实例化</text>
+    <text x="532" y="514" class="t-body">已手改：默认不覆盖，仅给显式 Diff</text>
+    <text x="532" y="540" class="t-body">三档微调：参数表单 / Inspector / 编辑器</text>
+    <text x="532" y="572" class="t-muted">微调始终作用于同一普通 Schema 真源</text>
+  </g>
+
+  <line x1="936" y1="494" x2="968" y2="494" stroke="#2468f2" stroke-width="2.2" marker-end="url(#arrow-b)"/>
+
+  <g data-card="s6" data-x="976" data-y="392" data-w="424" data-h="204">
+    <rect x="976" y="392" width="424" height="204" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+    <circle cx="1004" cy="420" r="14" fill="#2468f2"/>
+    <text x="1004" y="425" text-anchor="middle" class="t-step">6</text>
+    <text x="1028" y="426" class="t-card">保存发布与双入口运行</text>
+    <text x="1000" y="462" class="t-body">保存前经 validateSchema 门禁复核</text>
+    <text x="1000" y="488" class="t-body">实例元数据存宿主侧（不进 Schema）</text>
+    <text x="1000" y="514" class="t-body">Vue VamisRoot 挂载运行</text>
+    <text x="1000" y="540" class="t-body">JS vamis.embed 挂载同一产物</text>
+    <text x="1000" y="572" class="t-muted">停掉 LLM 与作者工具仍完整运行</text>
+  </g>
+
+  <!-- Bottom section: EnvelopeCodec -->
+  <text x="40" y="652" class="t-sec">产品个性化落库：EnvelopeCodec 三级往返保真（宿主注册 codec，Vamis 内核零产品 IR）</text>
+
+  <g data-card="c1" data-x="40" data-y="672" data-w="424" data-h="218">
+    <rect x="40" y="672" width="424" height="218" rx="10" fill="#ffffff" stroke="#d4d6d9"/>
+    <g data-pill="1">
+      <rect x="64" y="690" width="104" height="28" rx="14" fill="#e6f0ff"/>
+      <text x="116" y="709" text-anchor="middle" class="t-pill">lossless</text>
+    </g>
+    <text x="180" y="710" class="t-card">无损信封包装</text>
+    <text x="64" y="746" class="t-mono">vamis.native · vamis.ui-page</text>
+    <text x="64" y="776" class="t-body">fromSchema 只替换 schemaPointer</text>
+    <text x="64" y="802" class="t-body">metadata 与未知扩展字段全保留</text>
+    <text x="64" y="828" class="t-body">开放 Inspector 与完整编辑器</text>
+    <text x="64" y="864" class="t-muted">验收：未改 Schema 往返深度恒等</text>
+  </g>
+
+  <g data-card="c2" data-x="508" data-y="672" data-w="424" data-h="218">
+    <rect x="508" y="672" width="424" height="218" rx="10" fill="#ffffff" stroke="#d4d6d9"/>
+    <g data-pill="2">
+      <rect x="532" y="690" width="104" height="28" rx="14" fill="#e6f0ff"/>
+      <text x="584" y="709" text-anchor="middle" class="t-pill">subtree</text>
+    </g>
+    <text x="648" y="710" class="t-card">局部子树可编辑</text>
+    <text x="532" y="746" class="t-body">信封内仅 schemaPointer 子树是 Schema</text>
+    <text x="532" y="776" class="t-body">只允许修改该子树内部结构</text>
+    <text x="532" y="802" class="t-body">指针外字段只读，保存时深度不变</text>
+    <text x="532" y="828" class="t-body">外围菜单 / 权限配置原样保留</text>
+    <text x="532" y="864" class="t-muted">验收：指针外字段与原文档深度相等</text>
+  </g>
+
+  <g data-card="c3" data-x="976" data-y="672" data-w="424" data-h="218">
+    <rect x="976" y="672" width="424" height="218" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+    <g data-pill="3">
+      <rect x="1000" y="690" width="108" height="28" rx="14" fill="#e6f0ff"/>
+      <text x="1054" y="709" text-anchor="middle" class="t-pill">projected</text>
+    </g>
+    <text x="1120" y="710" class="t-card">有损投影（如结构化 IR）</text>
+    <text x="1000" y="746" class="t-body">禁止 fromSchema 整体覆盖回写</text>
+    <text x="1000" y="774" class="t-body">方式 A：mapPatch 映射补丁，unsupported 全列出</text>
+    <text x="1000" y="800" class="t-body">方式 B：editableBindings 参数直改信封</text>
+    <text x="1000" y="826" class="t-body">两者都无则编辑器只读预览</text>
+    <text x="1000" y="862" class="t-pill">验收红线：静默丢失字段数 = 0</text>
+  </g>
+
+  <text x="40" y="924" class="t-muted">YAML 注释保留由宿主 CST 局部替换负责（不在 core JSON 接口承诺内） · 产品信封经 codec.toSchema 转普通 Schema 后交 VamisRoot</text>
+</svg>

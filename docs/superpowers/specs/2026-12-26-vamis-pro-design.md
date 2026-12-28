@@ -7,6 +7,7 @@
 - 实现：[私有工作区模块](../../../packages/vamis-pro/README.md)。
 - 阅读约定：§3 是 Pro-00 的 v1 基线，§7.1 记录 Pro-01 验收，§8 是新工程的接入契约。旧签名保留用于迁移；阶段验收不等于全部企业能力已交付。
 - 关联专项设计（已定稿并批准实施）：[通用动作流编排与数据变换扩展设计规范](2026-12-26-vamis-generic-flow-and-crypto-design.md)（包含通用原语规范与标注为「资料性示例」的企业认证消费方式；实施完成前以组件现状文档记载为准）。
+- 通用性边界衔接（2026-12-28）：Vamis Pro 保持后端无关，只通过扩展点（`env`、`hooks`、`wrapFetcher`、`override`/`wrap`/`types`、`provideProExtensions`、`provideProAdminHost` 等）与业务系统打通，不加特定后端信封、字段或接口路径定制。产品个性化作者态信封经消费方注册的 `EnvelopeCodec` 支持；与 Schema 模板、低频辅助设计器的衔接及与 Amis 水标双轨验收见 [Vamis 通用扩展点与架构完善设计规范](2026-12-28-vamis-extension-architecture-design.md)。本文 §8.1「作者入口 `createAdminApp` 与 `pro-admin` 运行时入口」分工保留为 Pro 既有契约，扩展工具链按上述新规范边界组合调用。
 
 ## 1. 目标与取舍
 

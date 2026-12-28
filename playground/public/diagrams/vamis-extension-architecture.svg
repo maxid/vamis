@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1130" width="1440" height="1130" role="img" aria-labelledby="title desc">
+  <title id="title">Vamis 通用扩展与高码、低码协同总体架构</title>
+  <desc id="desc">展示宿主控制面与消费方适配层、Vamis 纯函数作者层 API、Vamis 通用运行时扩展上下文与三档辅助工具，以及交付资产和双轨验收边界。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2468f2"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#5c5f66"/>
+    </marker>
+  </defs>
+  <style>
+    .t-title { font: 700 26px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-sub { font: 400 14px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-band { font: 700 15px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-card { font: 700 16px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-body { font: 400 13px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #303540; }
+    .t-muted { font: 400 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-pill { font: 600 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #144bcc; }
+    .t-mono { font: 400 12px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #144bcc; }
+    .t-mono-dark { font: 600 12.5px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #151b26; }
+  </style>
+
+  <rect x="0" y="0" width="1440" height="1130" fill="#f7f8fa"/>
+  <rect x="8" y="8" width="1424" height="1114" rx="14" fill="#f7f8fa" stroke="#e8e9eb"/>
+
+  <!-- Header -->
+  <text x="40" y="56" class="t-title">Vamis 通用扩展与高码 · 低码协同总体架构</text>
+  <text x="40" y="86" class="t-sub">后端无关 · 业务定制全走扩展点 · 普通 Schema 贯通 AI 高码、Schema 模板与低频辅助设计器</text>
+  <g data-card="badge" data-x="1180" data-y="36" data-w="220" data-h="34">
+    <rect x="1180" y="36" width="220" height="34" rx="17" fill="#e6f0ff" stroke="#a8caff"/>
+    <text x="1290" y="58" text-anchor="middle" class="t-pill">设计定稿 v1.0 · 待实现</text>
+  </g>
+
+  <!-- Layer 1: Host -->
+  <rect x="40" y="108" width="1360" height="236" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="40" y="108" width="6" height="236" rx="3" fill="#84878c"/>
+  <text x="64" y="138" class="t-band">宿主控制面与消费方应用（全部归宿主 · Vamis 不感知其具体实现）</text>
+  <g data-card="host-pill" data-x="1236" data-y="121" data-w="146" data-h="26">
+    <rect x="1236" y="121" width="146" height="26" rx="13" fill="#f2f3f5"/>
+    <text x="1309" y="139" text-anchor="middle" class="t-muted">非 Vamis 代码边界</text>
+  </g>
+
+  <g data-card="1" data-x="64" data-y="154" data-w="426" data-h="172">
+    <rect x="64" y="154" width="426" height="172" rx="8" fill="#f7f8fa" stroke="#e8e9eb"/>
+    <text x="84" y="184" class="t-card">AI 高码编排（工具调用方）</text>
+    <text x="84" y="212" class="t-body">模型调用 / Prompt · RAG / Agent Loop</text>
+    <text x="84" y="236" class="t-body">工具权限、审批流、版本快照与评测预算</text>
+    <text x="84" y="266" class="t-mono">Spring AI / Harness 由宿主自选</text>
+    <text x="84" y="290" class="t-body">把 Vamis 纯函数包装为宿主工具</text>
+  </g>
+
+  <g data-card="2" data-x="507" data-y="154" data-w="426" data-h="172">
+    <rect x="507" y="154" width="426" height="172" rx="8" fill="#f7f8fa" stroke="#e8e9eb"/>
+    <text x="527" y="184" class="t-card">低码模板中心（消费方 UI）</text>
+    <text x="527" y="212" class="t-body">模板库浏览 / 参数表单填写 / 实时预览</text>
+    <text x="527" y="236" class="t-body">Diff 审阅、保存发布与模板版本管理</text>
+    <text x="527" y="266" class="t-mono">SchemaRenderer 渲染参数表单</text>
+    <text x="527" y="290" class="t-body">默认不进拖拽设计器</text>
+  </g>
+
+  <g data-card="3" data-x="950" data-y="154" data-w="426" data-h="172">
+    <rect x="950" y="154" width="426" height="172" rx="8" fill="#f7f8fa" stroke="#e8e9eb"/>
+    <text x="970" y="184" class="t-card">消费方适配层（业务定制在这里）</text>
+    <text x="970" y="210" class="t-body">env 桥：fetcher 信封分页 Token / operations</text>
+    <text x="970" y="234" class="t-body">路由与 notify 桥 · 权限码经 :data 注入</text>
+    <text x="970" y="258" class="t-body">业务模型 → Schema 转换 / 封装 Block</text>
+    <text x="970" y="282" class="t-body">注册产品 EnvelopeCodec · token CSS 桥</text>
+  </g>
+
+  <!-- Connectors L1 -> L2 -->
+  <line x1="277" y1="346" x2="277" y2="370" stroke="#5c5f66" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <line x1="1163" y1="346" x2="1163" y2="370" stroke="#5c5f66" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <g data-card="conn1" data-x="430" data-y="346" data-w="580" data-h="26">
+    <rect x="430" y="346" width="580" height="26" rx="13" fill="#e6f0ff" stroke="#a8caff"/>
+    <text x="720" y="364" text-anchor="middle" class="t-pill">只调用 Vamis 公开导出 API（纯函数子出口 · Vue props · env 扩展点）</text>
+  </g>
+
+  <!-- Layer 2: Author pure functions -->
+  <rect x="40" y="376" width="1360" height="238" rx="10" fill="#f5f9ff" stroke="#2468f2" stroke-width="1.6"/>
+  <rect x="40" y="376" width="6" height="238" rx="3" fill="#2468f2"/>
+  <text x="64" y="406" class="t-band">Vamis 公开作者层纯函数 API（纯 TS · 零 Vue SFC 依赖 · 无网络 · 无模型）</text>
+  <g data-card="author-pill" data-x="1126" data-y="388" data-w="256" data-h="26">
+    <rect x="1126" y="388" width="256" height="26" rx="13" fill="#e6f0ff" stroke="#a8caff"/>
+    <text x="1254" y="406" text-anchor="middle" class="t-pill">Node 服务端 / CLI 可直接调用</text>
+  </g>
+
+  <g data-card="4" data-x="56" data-y="420" data-w="250" data-h="148">
+    <rect x="56" y="420" width="250" height="148" rx="8" fill="#ffffff" stroke="#d4e5ff"/>
+    <text x="72" y="448" class="t-card">契约与 Schema 投影</text>
+    <text x="72" y="474" class="t-mono">propsSchema / Contract</text>
+    <text x="72" y="500" class="t-body">内置契约 + 宿主区块契约</text>
+    <text x="72" y="524" class="t-body">输出精简契约与 JSON Schema</text>
+    <text x="72" y="550" class="t-muted">工具描述与校验同源</text>
+  </g>
+
+  <g data-card="5" data-x="326" data-y="420" data-w="250" data-h="148">
+    <rect x="326" y="420" width="250" height="148" rx="8" fill="#ffffff" stroke="#d4e5ff"/>
+    <text x="342" y="448" class="t-card">Schema 模板引擎</text>
+    <text x="342" y="474" class="t-mono">instantiateSchemaTemplate</text>
+    <text x="342" y="500" class="t-mono">paramsToFormSchema</text>
+    <text x="342" y="526" class="t-body">纯函数实例化 · 零脚本</text>
+    <text x="342" y="550" class="t-muted">禁 ${} 作模板参数占位</text>
+  </g>
+
+  <g data-card="6" data-x="596" data-y="420" data-w="250" data-h="148">
+    <rect x="596" y="420" width="250" height="148" rx="8" fill="#ffffff" stroke="#d4e5ff"/>
+    <text x="612" y="448" class="t-card">静态校验门禁</text>
+    <text x="612" y="474" class="t-mono">validateSchema</text>
+    <text x="612" y="500" class="t-body">类型白名单 / propsSchema</text>
+    <text x="612" y="524" class="t-body">operation 与事件契约核对</text>
+    <text x="612" y="550" class="t-body">AST 语法检查 · 稳定错误码</text>
+  </g>
+
+  <g data-card="7" data-x="866" data-y="420" data-w="250" data-h="148">
+    <rect x="866" y="420" width="250" height="148" rx="8" fill="#ffffff" stroke="#d4e5ff"/>
+    <text x="882" y="448" class="t-card">原子 Patch 与哈希</text>
+    <text x="882" y="474" class="t-mono">applySchemaPatch</text>
+    <text x="882" y="498" class="t-mono">computeSchemaHash</text>
+    <text x="882" y="524" class="t-body">基线比对拒绝过期补丁</text>
+    <text x="882" y="550" class="t-body">深拷贝 · 零函数随机 ID</text>
+  </g>
+
+  <g data-card="8" data-x="1136" data-y="420" data-w="250" data-h="148">
+    <rect x="1136" y="420" width="250" height="148" rx="8" fill="#ffffff" stroke="#d4e5ff"/>
+    <text x="1152" y="448" class="t-card">信封映射注册表</text>
+    <text x="1152" y="474" class="t-mono">createEnvelopeRegistry</text>
+    <text x="1152" y="500" class="t-mono">EnvelopeCodec</text>
+    <text x="1152" y="526" class="t-body">内置 native / UiPage 映射</text>
+    <text x="1152" y="550" class="t-body">个性化 codec 宿主注册</text>
+  </g>
+
+  <text x="64" y="596" class="t-muted">纯函数子出口：@maxid-open/vamis-core/template · /schema-ops · /envelope（纯 .ts，不经 .vue 桶文件，运行端零依赖）</text>
+
+  <!-- Connectors L2 -> L3 -->
+  <line x1="300" y1="616" x2="300" y2="644" stroke="#2468f2" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1140" y1="616" x2="1140" y2="644" stroke="#2468f2" stroke-width="2" marker-end="url(#arrow)"/>
+  <g data-card="conn2" data-x="390" data-y="616" data-w="660" data-h="28">
+    <rect x="390" y="616" width="660" height="28" rx="14" fill="#2468f2"/>
+    <text x="720" y="635" text-anchor="middle" style="font: 600 13px 'PingFang SC', sans-serif; fill: #ffffff;">产出纯净普通 Vamis Schema（纯 JSON · 无函数 · 无 $$id · 无模板标记）</text>
+  </g>
+
+  <!-- Layer 3: Runtime -->
+  <rect x="40" y="650" width="1360" height="312" rx="10" fill="#ffffff" stroke="#a8caff" stroke-width="1.4"/>
+  <rect x="40" y="650" width="6" height="312" rx="3" fill="#2468f2"/>
+  <text x="64" y="682" class="t-band">Vamis 通用运行时层（后端无关）</text>
+  <g data-card="rt-pill" data-x="1060" data-y="664" data-w="322" data-h="26">
+    <rect x="1060" y="664" width="322" height="26" rx="13" fill="#e6f0ff"/>
+    <text x="1221" y="682" text-anchor="middle" class="t-pill">Vue VamisRoot / JS vamis.embed（同一内核）</text>
+  </g>
+
+  <g data-card="9" data-x="56" data-y="698" data-w="322" data-h="234">
+    <rect x="56" y="698" width="322" height="234" rx="8" fill="#f7f8fa" stroke="#e8e9eb"/>
+    <text x="74" y="728" class="t-card">实例级扩展上下文（M1）</text>
+    <text x="74" y="756" class="t-body">env.rendererResolver（补 Amis 口）</text>
+    <text x="74" y="782" class="t-body">:renderers 局部覆盖链 / 局部公式表</text>
+    <text x="74" y="808" class="t-body">非内置 actionType 走 actionHandlers</text>
+    <text x="74" y="834" class="t-body">内置动作优先，宿主不可劫持</text>
+    <text x="74" y="860" class="t-body">appearanceScope: local 局部换肤</text>
+    <text x="74" y="890" class="t-muted">不写 documentElement 全局主题</text>
+  </g>
+
+  <g data-card="10" data-x="391" data-y="698" data-w="322" data-h="234">
+    <rect x="391" y="698" width="322" height="234" rx="8" fill="#f7f8fa" stroke="#e8e9eb"/>
+    <text x="409" y="728" class="t-card">Block 业务区块桥（M2）</text>
+    <text x="409" y="756" class="t-body">私有参数统一放 schema.props</text>
+    <text x="409" y="782" class="t-mono">resolveBlockProps(schema, data)</text>
+    <text x="409" y="808" class="t-body">useBlockValue / useBlockEvents</text>
+    <text x="409" y="834" class="t-body">useBlockActions（doAction 接线）</text>
+    <text x="409" y="860" class="t-body">propsSchema 一份契约三处用</text>
+    <text x="409" y="890" class="t-muted">出口 vamis/blocks（含表单值桥）</text>
+  </g>
+
+  <g data-card="11" data-x="726" data-y="698" data-w="322" data-h="234">
+    <rect x="726" y="698" width="322" height="234" rx="8" fill="#f7f8fa" stroke="#e8e9eb"/>
+    <text x="744" y="728" class="t-card">Pro 企业壳（可选 vamis-pro）</text>
+    <text x="744" y="756" class="t-body">pro-admin · pro-login 等四类型</text>
+    <text x="744" y="782" class="t-body">后端无关，hooks / env 扩展</text>
+    <text x="744" y="808" class="t-body">provideProAdminHost 复用会话</text>
+    <text x="744" y="834" class="t-body">独立新应用可自举整屏壳</text>
+    <text x="744" y="860" class="t-body">嵌入宿主只挂页面不抢壳</text>
+    <text x="744" y="890" class="t-muted">样式设计器改应用级外观配置</text>
+  </g>
+
+  <g data-card="12" data-x="1061" data-y="698" data-w="322" data-h="234">
+    <rect x="1061" y="698" width="322" height="234" rx="8" fill="#f7f8fa" stroke="#e8e9eb"/>
+    <text x="1079" y="728" class="t-card">辅助设计工具三档（M6）</text>
+    <text x="1079" y="756" class="t-body">第 0 档：参数表单 + 实时预览</text>
+    <text x="1079" y="780" class="t-muted">不加载 vamis-editor 包</text>
+    <text x="1079" y="808" class="t-body">第 1 档：VamisNodeInspector</text>
+    <text x="1079" y="832" class="t-muted">局部属性修改，子出口按需加载</text>
+    <text x="1079" y="860" class="t-body">第 2 档：完整 VamisEditor 懒加载</text>
+    <text x="1079" y="890" class="t-muted">重型 Amis 子系统不作验收前置</text>
+  </g>
+
+  <text x="64" y="952" class="t-muted">构建期白名单：自定义组件只以字符串 type + schema.props 出现在 Schema，宿主实例级注册，Schema 不含模块路径或脚本</text>
+
+  <!-- Bottom cards -->
+  <g data-card="13" data-x="40" data-y="984" data-w="668" data-h="116">
+    <rect x="40" y="984" width="668" height="116" rx="10" fill="#ffffff" stroke="#e8e9eb"/>
+    <text x="62" y="1016" class="t-card">交付与运行资产（脱离模型可运行）</text>
+    <text x="62" y="1046" class="t-body">普通页面 Schema · UiTemplate 模板 · 产品信封（经 EnvelopeCodec 写回）</text>
+    <text x="62" y="1074" class="t-body">停掉模型服务与作者工具后，仍由 VamisRoot 与 vamis.embed 完整运行</text>
+  </g>
+
+  <g data-card="14" data-x="732" data-y="984" data-w="668" data-h="116">
+    <rect x="732" y="984" width="668" height="116" rx="10" fill="#ffffff" stroke="#d4e5ff"/>
+    <text x="754" y="1016" class="t-card">双轨验收护栏（防 Amis 水标反复打回）</text>
+    <text x="754" y="1046" class="t-body">轨道 A：Amis 默认行为零回归 · rendererResolver 契约 · typecheck 0</text>
+    <text x="754" y="1074" class="t-body">轨道 B：确定性 / 实例隔离 / 零静默丢失 / 源码无消费方标识（豁免对照）</text>
+  </g>
+</svg>

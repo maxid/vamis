@@ -8,6 +8,8 @@
 
 整体进度定为 **80% 进行中**：画布设计态模型、API / `remark` / 事件 / 外观主路径构建器、四类快速构建向导与核心工作区交互已可用且经运行时消费验证，但完整 `animations` 动画引擎、DSBuilder 拖拽建表、规则构建器等高级子系统仍未接入，**不宣称完整复刻 amis-editor**。契约迁移只改变能力元数据来源，不上调组件或编辑器 Amis 对齐百分比；AI 协同编辑（AI-01～04）目前仍是提案，不是已交付功能。
 
+> **路线补充（2026-12-28，设计定稿待实现）**：在「AI 高码生成普通 Schema 为主、稳定产物沉淀 Schema 模板供低码参数化复用」的路线下，设计器定位为低频辅助工具，按需分三档使用：① 模板参数表单 + 预览（`paramsToFormSchema` + `SchemaRenderer`，不加载编辑器包）；② 独立属性检查器 `VamisNodeInspector`（`@maxid-open/vamis-editor/inspector` 子出口）；③ 完整 `VamisEditor` 懒加载（接入选配的 `EnvelopeCodec` 信封映射处理个性化作者态信封）。上述 80% 进度与既有 Amis 对标记录保留为兼容事实；完整 `animations`、DSBuilder、规则构建器等重型子系统**不再作为该路线的验收前置**（不写成已完成、不虚抬百分比）。内置 Amis 组件默认编辑行为仍按轨道 A 水标验收；自定义区块（参数放 `schema.props`）、参数表单/Inspector、信封映射等扩展按 [Vamis 通用扩展点与架构完善设计规范](../../superpowers/specs/2026-12-28-vamis-extension-architecture-design.md) §8 轨道 B 验收，文档示例遵循该节与 `compare` 收割隔离规则。
+
 ## 1. 边界与优先级
 
 1. **Schema 是页面状态真源**：选中、拖拽、面板、事件与外观修改都落到当前 Schema 的 Amis 字段名。`$$id`、`__editorPath` 与面板内部键（`__editor*`、`__*` 草稿键）只存在于编辑态内部或会话内节点状态，导出、复制配置与源码文本经 `JSONPipeOut` / `pipeOut` 剥离；区域占位节点、预览确定性 id（`u:ve-*`）只注入画布克隆体 `previewWidget`。`$$id` 在保存重开后不保证稳定，**跨保存/跨会话的 AI 目标定位不得使用 `$$id`**（见第 10 条）。
