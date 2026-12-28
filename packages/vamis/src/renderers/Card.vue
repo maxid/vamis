@@ -53,6 +53,10 @@ import {
 import { Checkbox, VamisIcon } from '@maxid-open/vamis-ui'
 import { useCardsSelect } from './cardsSelect'
 import { useActionLoading } from '../actionLoadingContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { CARD_RUNTIME_LOCALES } from './Card.locale'
+
+registerComponentRuntimeLocales(CARD_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const env = useEnv()
@@ -152,6 +156,9 @@ const hasHeading = computed(
 )
 const hasFooter = computed(() => !!(secondary.value || actionGroups.value.length))
 const hasBody = computed(() => plainBody.value != null || bodyNodes.value.length > 0)
+const dragSortTitle = computed(() =>
+  translateComponentRuntime(env, 'Card.runtime.dragSort', { fallback: '拖动排序' }),
+)
 
 function asSchema(node: unknown): SchemaObject {
   if (typeof node === 'string' || typeof node === 'number') return { type: 'tpl', tpl: String(node) }
@@ -287,7 +294,7 @@ async function onCardClick(event: MouseEvent) {
             @click.stop
           />
           <SchemaRenderer v-for="(node, i) in toolbar" :key="i" :schema="node" :extra-data="data" />
-          <span v-if="dragging" class="vamis-card-drag" title="拖动排序" @click.stop>
+          <span v-if="dragging" class="vamis-card-drag" :title="dragSortTitle" @click.stop>
             <VamisIcon name="drag-bar" class="icon" />
           </span>
         </div>

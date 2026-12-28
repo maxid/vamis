@@ -1,0 +1,126 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { CARDS_LOCALE_BASE } from './display-card-properties'
+
+export const CARDS_RUNTIME_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    'Cards.runtime.modifiedTip': '当前有 {{count}} 条记录修改了内容, 但并没有提交。请选择:',
+    'Cards.runtime.orderTip': '当前有 {{count}} 条记录修改了顺序, 但并没有提交。请选择:',
+    'Cards.runtime.submit': '提交',
+    'Cards.runtime.discard': '放弃',
+    'Cards.runtime.selectAll': '全选',
+    'Cards.runtime.toggleSelectAll': '切换全选',
+    'Cards.runtime.dragTip': '请拖动顶部的按钮进行排序',
+  },
+  'en-US': {
+    'Cards.runtime.modifiedTip': '{{count}} record(s) have unsaved changes. Choose:',
+    'Cards.runtime.orderTip': '{{count}} record(s) have unsaved order changes. Choose:',
+    'Cards.runtime.submit': 'Submit',
+    'Cards.runtime.discard': 'Discard',
+    'Cards.runtime.selectAll': 'Select all',
+    'Cards.runtime.toggleSelectAll': 'Toggle select all',
+    'Cards.runtime.dragTip': 'Drag the top buttons to reorder',
+  },
+}
+
+export const CARDS_EXTRA_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    'Cards.event.selected': '选中变化',
+    'Cards.event.selected.description': '选中项集合变化后派发；data.selectItems / data.unSelectItems 为选中与未选中行',
+    'Cards.event.selectedChange': '单项选中变化',
+    'Cards.event.selectedChange.description': '切换单项选中状态后派发；data.item 为当前行',
+    'Cards.event.rowClick': '卡片点击',
+    'Cards.event.rowClick.description': '点击卡片项时派发；data.item 为行数据、data.index 为索引并带原生鼠标事件',
+    'Cards.event.orderChange': '顺序变化提交',
+    'Cards.event.orderChange.description': '拖拽排序后点击提交时派发；data.movedItems 为移动后的行集合',
+    'Cards.event.quickEditSubmit': '快速编辑提交',
+    'Cards.event.quickEditSubmit.description': '提交卡片内快速编辑时派发；data 含 rows/rowsDiff/rowsOrigin/indexes/unModifiedItems',
+    'Cards.event.data.data': '事件数据',
+    'Cards.event.data.selectItems': '选中项集合',
+    'Cards.event.data.unSelectItems': '未选中项集合',
+    'Cards.event.data.item': '当前行数据',
+    'Cards.event.data.index': '当前行索引',
+    'Cards.event.data.movedItems': '移动后的行集合',
+    'Cards.event.data.rows': '修改后的行集合',
+    'Cards.event.data.rowsDiff': '修改字段差异',
+    'Cards.event.data.rowsOrigin': '修改前的原始行',
+    'Cards.event.data.indexes': '修改行索引集合',
+    'Cards.event.data.unModifiedItems': '未修改的行集合',
+    'Cards.action.select': '设置选中项',
+    'Cards.action.select.description': '按 args.index（逗号分隔索引）或 args.condition（行条件）选中卡片项',
+    'Cards.action.selectAll': '全选',
+    'Cards.action.selectAll.description': '选中当前全部卡片项并派发 selected',
+    'Cards.action.clearAll': '清空选中',
+    'Cards.action.clearAll.description': '清空选中项并派发 selected',
+    'Cards.action.initDrag': '开启拖拽排序',
+    'Cards.action.initDrag.description': '进入拖拽排序模式并清空选中',
+    'Cards.action.cancelDrag': '放弃拖拽排序',
+    'Cards.action.cancelDrag.description': '退出拖拽排序模式（不恢复顺序）',
+    'Cards.action.setValue': '更新数据',
+    'Cards.action.setValue.description': '按 args.value/replace/index/condition 更新行或整体替换行集合',
+    'Cards.action.submitQuickEdit': '提交快速编辑',
+    'Cards.action.submitQuickEdit.description': '按当前修改行提交快速编辑并派发 quickEditSubmit',
+    'Cards.style.baseControlClassName': '卡片组容器样式',
+    'Cards.style.selector.root': '根容器',
+    'Cards.style.selector.child': '内部节点',
+  },
+  'en-US': {
+    'Cards.event.selected': 'Selection change',
+    'Cards.event.selected.description':
+      'Fired after the selected set changes; data.selectItems / data.unSelectItems hold selected and unselected rows',
+    'Cards.event.selectedChange': 'Item selection change',
+    'Cards.event.selectedChange.description': 'Fired after toggling one item; data.item is the current row',
+    'Cards.event.rowClick': 'Card click',
+    'Cards.event.rowClick.description':
+      'Fired when a card item is clicked; data.item is the row, data.index its index, with the native mouse event',
+    'Cards.event.orderChange': 'Submit order change',
+    'Cards.event.orderChange.description':
+      'Fired when the reordered list is submitted; data.movedItems holds the reordered rows',
+    'Cards.event.quickEditSubmit': 'Quick edit submit',
+    'Cards.event.quickEditSubmit.description':
+      'Fired when in-card quick edits are submitted; data carries rows/rowsDiff/rowsOrigin/indexes/unModifiedItems',
+    'Cards.event.data.data': 'Event data',
+    'Cards.event.data.selectItems': 'Selected items',
+    'Cards.event.data.unSelectItems': 'Unselected items',
+    'Cards.event.data.item': 'Current row',
+    'Cards.event.data.index': 'Row index',
+    'Cards.event.data.movedItems': 'Moved rows',
+    'Cards.event.data.rows': 'Modified rows',
+    'Cards.event.data.rowsDiff': 'Changed fields',
+    'Cards.event.data.rowsOrigin': 'Original rows',
+    'Cards.event.data.indexes': 'Modified indexes',
+    'Cards.event.data.unModifiedItems': 'Unmodified rows',
+    'Cards.action.select': 'Select items',
+    'Cards.action.select.description':
+      'Select cards by args.index (comma separated) or args.condition (row condition)',
+    'Cards.action.selectAll': 'Select all',
+    'Cards.action.selectAll.description': 'Select every card item and fire selected',
+    'Cards.action.clearAll': 'Clear selection',
+    'Cards.action.clearAll.description': 'Clear selected items and fire selected',
+    'Cards.action.initDrag': 'Start drag sorting',
+    'Cards.action.initDrag.description': 'Enter drag sorting mode and clear the selection',
+    'Cards.action.cancelDrag': 'Cancel drag sorting',
+    'Cards.action.cancelDrag.description': 'Leave drag sorting mode without restoring the order',
+    'Cards.action.setValue': 'Update data',
+    'Cards.action.setValue.description':
+      'Update rows by args.value/replace/index/condition or replace the whole row set',
+    'Cards.action.submitQuickEdit': 'Submit quick edit',
+    'Cards.action.submitQuickEdit.description':
+      'Submit the modified rows for quick edit and fire quickEditSubmit',
+    'Cards.style.baseControlClassName': 'Cards container style',
+    'Cards.style.selector.root': 'Root container',
+    'Cards.style.selector.child': 'Inner node',
+  },
+}
+
+export const CARDS_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...CARDS_LOCALE_BASE['zh-CN'],
+    ...CARDS_EXTRA_LOCALES['zh-CN'],
+    ...CARDS_RUNTIME_LOCALES['zh-CN'],
+  },
+  'en-US': {
+    ...CARDS_LOCALE_BASE['en-US'],
+    ...CARDS_EXTRA_LOCALES['en-US'],
+    ...CARDS_RUNTIME_LOCALES['en-US'],
+  },
+}

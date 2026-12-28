@@ -108,10 +108,11 @@ describe('FallbackMetadataPlugin', () => {
     registerRenderer({ type: 'fallback-only-demo', component: { render: () => null } })
     const manager = new EditorManager(
       {},
-      { type: 'page', body: [{ type: 'list', source: [{ a: 1 }] }, { type: 'fallback-only-demo' }] },
+      { type: 'page', body: [{ type: 'fallback-only-demo' }, { type: 'fallback-only-demo' }] },
     )
 
-    const listRenderer = resolveRenderer('list')!
+    // list 已迁入 B-DispCard 契约专用面板，fallback 集成夹具改用无内建插件的自定义渲染器。
+    const listRenderer = resolveRenderer('fallback-only-demo')!
     const listSchema = manager.getNodeByPath('body.0')!.schema
     const info = manager.getEditorInfo(listRenderer, 'body.0', listSchema)
     expect(info).toBeTruthy()

@@ -31,6 +31,10 @@ import {
 } from './list-utils'
 import RowValueHost from './data/RowValueHost.vue'
 import { useActionLoading } from '../actionLoadingContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { LIST_RUNTIME_LOCALES } from './List.locale'
+
+registerComponentRuntimeLocales(LIST_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any>; items?: Record<string, any>[] }>()
 const emit = defineEmits<{
@@ -150,6 +154,34 @@ function rowData(row: Record<string, any>, i: number) {
 /** 快速编辑：每行第一次改动前留 pristine，提交动作按 Amis List.handleSave 组装 rows/rowsDiff。 */
 const quickPristine = shallowRef<Map<number, Record<string, any>>>(new Map())
 const quickModifiedCount = computed(() => quickPristine.value.size)
+const tModifiedTip = computed(() =>
+  translateComponentRuntime(env, 'List.runtime.modifiedTip', {
+    data: { count: quickModifiedCount.value },
+    fallback: '当前有 {{count}} 条记录修改了内容, 但并没有提交。请选择:',
+  }),
+)
+const tOrderTip = computed(() =>
+  translateComponentRuntime(env, 'List.runtime.orderTip', {
+    fallback: '当前有记录修改了顺序, 但并没有提交。请选择:',
+  }),
+)
+const tSubmit = computed(() =>
+  translateComponentRuntime(env, 'List.runtime.submit', { fallback: '提交' }),
+)
+const tDiscard = computed(() =>
+  translateComponentRuntime(env, 'List.runtime.discard', { fallback: '放弃' }),
+)
+const tDragTip = computed(() =>
+  translateComponentRuntime(env, 'List.runtime.dragTip', { fallback: '请拖动左边的按钮进行排序' }),
+)
+const tDragSort = computed(() =>
+  translateComponentRuntime(env, 'List.runtime.dragSort', { fallback: '拖动排序' }),
+)
+const tPlaceholder = computed(() => {
+  const raw = props.schema.placeholder
+  if (typeof raw === 'string' && raw) return env.translate(raw)
+  return env.translate('placeholder.noData')
+})
 
 function sameRowValues(a: Record<string, any>, b: Record<string, any>): boolean {
   const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})])
@@ -538,25 +570,25 @@ watch(
           :class="{ 'is-unsaved': moved || quickModifiedCount > 0 }"
         >
           <template v-if="quickModifiedCount">
-            当前有 {{ quickModifiedCount }} 条记录修改了内容, 但并没有提交。请选择:
+            {{ tModifiedTip }}
             <button type="button" class="vamis-list__save" @click="submitListQuickEdit">
-              <VamisIcon name="check" class="icon m-r-xs" />提交
+              <VamisIcon name="check" class="icon m-r-xs" />{{ tSubmit }}
             </button>
             <button type="button" class="vamis-list__reset" @click="resetListQuickEdit">
-              <VamisIcon name="close" class="icon m-r-xs" />放弃
+              <VamisIcon name="close" class="icon m-r-xs" />{{ tDiscard }}
             </button>
           </template>
           <template v-else-if="moved">
-            当前有记录修改了顺序, 但并没有提交。请选择:
-            <button type="button" class="vamis-list__save" @click="saveOrder">提交</button>
-            <button type="button" class="vamis-list__reset" @click="resetOrder">放弃</button>
+            {{ tOrderTip }}
+            <button type="button" class="vamis-list__save" @click="saveOrder">{{ tSubmit }}</button>
+            <button type="button" class="vamis-list__reset" @click="resetOrder">{{ tDiscard }}</button>
           </template>
           <template v-else>{{ heading }}</template>
         </div>
         <div v-if="headerNodes.length" class="vamis-list__header" :class="schema.headerClassName">
           <SchemaRenderer v-for="(node, i) in headerNodes" :key="'h' + i" :schema="node" />
         </div>
-        <div v-if="dragging" class="vamis-list__drag-tip">请拖动左边的按钮进行排序</div>
+        <div v-if="dragging" class="vamis-list__drag-tip">{{ tDragTip }}</div>
         <div v-if="rows.length" data-vamis-list-items class="vamis-list__items">
           <div
             v-for="(row, i) in rows"
@@ -581,7 +613,7 @@ watch(
             <span
               v-if="dragging"
               class="vamis-list__drag"
-              title="拖动排序"
+              :title="tDragSort"
               @click.stop
             >
               <VamisIcon name="drag-bar" class="icon" />
@@ -611,7 +643,7 @@ watch(
           </div>
         </div>
         <div v-else class="vamis-list__empty">
-          {{ schema.placeholder || '暂无数据' }}
+          {{ tPlaceholder }}
         </div>
         <div v-if="footerNodes.length" class="vamis-list__footer" :class="schema.footerClassName">
           <SchemaRenderer v-for="(node, i) in footerNodes" :key="'f' + i" :schema="node" />

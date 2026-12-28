@@ -4,9 +4,9 @@ import {
   SchemaRenderer,
   eachItemNodes,
   eachList,
-  eachPlaceholder,
   eachRowData,
   useCustomStyle,
+  useEnv,
   type CustomStyleClassName,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
@@ -15,9 +15,16 @@ const props = defineProps<{
   schema: SchemaObject
   data: Record<string, any>
 }>()
+const env = useEnv()
 
 const list = computed(() => eachList(props.schema, props.data))
-const placeholder = computed(() => eachPlaceholder(props.schema))
+const placeholder = computed(() => {
+  const raw = props.schema.placeholder
+  if (raw == null || raw === '' || raw === 'placeholder.noData' || typeof raw === 'object') {
+    return env.translate('placeholder.noData')
+  }
+  return env.translate(String(raw))
+})
 const EACH_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
   { key: 'baseControlClassName' },
 ]

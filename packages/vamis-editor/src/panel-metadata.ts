@@ -3118,17 +3118,277 @@ function buildButtonToolbarPanel(): SchemaObject[] {
 
 function buildEachPanel(): SchemaObject[] {
   return panelBody([
-    group('数据与模板', [
-      text('source', '数据源表达式', { placeholder: '${items}' }),
-      json('items', '循环模板', '{"type":"tpl","tpl":"${name}"}'),
-      text('placeholder', '空数据提示', { placeholder: '暂无数据' }),
-      num('maxLength', '最大显示个数', { min: 1, precision: 0 }),
-    ]),
-    group('变量名', [
-      text('name', '绑定字段名'),
-      text('itemKeyName', '数据项变量名', { placeholder: 'item' }),
-      text('indexKeyName', '索引变量名', { placeholder: 'index' }),
-    ]),
+    {
+      ...group('each-data', [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('source', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+      ], 'each-data'),
+      __editorTitleKey: 'Each.group.data',
+    },
+    {
+      ...group('each-template', [
+        contractPropRef('items', { customField: { type: 'json' } }),
+        contractPropRef('body', { customField: { type: 'json' } }),
+        contractPropRef('placeholder'),
+      ], 'each-template'),
+      __editorTitleKey: 'Each.group.template',
+    },
+    {
+      ...group('each-variables', [
+        contractPropRef('itemKeyName'),
+        sentinelContractPropRef('maxLength'),
+      ], 'each-variables'),
+      __editorTitleKey: 'Each.group.variables',
+    },
+  ])
+}
+
+function buildCardPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('card-basic', [
+        contractPropRef('header', { customField: { type: 'json' } }),
+        contractPropRef('title', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('subTitle', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('description', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('desc', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('avatar'),
+        contractPropRef('avatarText'),
+        sentinelContractPropRef('highlight'),
+      ], 'card-basic'),
+      __editorTitleKey: 'Card.group.basic',
+    },
+    {
+      ...group('card-content', [
+        contractPropRef('body', { customField: { type: 'json' } }),
+        contractPropRef('media', { customField: { type: 'json' } }),
+        contractPropRef('mediaPosition'),
+        contractPropRef('href'),
+        contractPropRef('blank'),
+      ], 'card-content'),
+      __editorTitleKey: 'Card.group.content',
+    },
+    {
+      ...group('card-actions', [
+        contractPropRef('actions', { customField: { type: 'json' } }),
+        contractPropRef('actionsCount'),
+        contractPropRef('toolbar', { customField: { type: 'json' } }),
+        contractPropRef('itemAction'),
+        contractPropRef('secondary', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+      ], 'card-actions'),
+      __editorTitleKey: 'Card.group.actions',
+    },
+    {
+      ...group('card-classes', [
+        contractPropRef('bodyClassName'),
+        contractPropRef('footerClassName'),
+        contractPropRef('secondaryClassName'),
+        contractPropRef('headerClassName'),
+        contractPropRef('titleClassName'),
+        contractPropRef('subTitleClassName'),
+        contractPropRef('descriptionClassName'),
+        contractPropRef('imageClassName'),
+      ], 'card-classes'),
+      __editorTitleKey: 'Card.group.classes',
+    },
+    {
+      ...group('card-behavior', [
+        contractPropRef('dragging'),
+        contractPropRef('selectable'),
+        contractPropRef('checkable'),
+        contractPropRef('selected'),
+        contractPropRef('hideCheckToggler'),
+        contractPropRef('useCardLabel'),
+      ], 'card-behavior'),
+      __editorTitleKey: 'Card.group.behavior',
+    },
+  ])
+}
+
+function buildCardsPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('cards-basic', [
+        contractPropRef('card', { customField: { type: 'json' } }),
+        contractPropRef('source', { customField: { type: 'json' } }),
+        sentinelContractPropRef('placeholder'),
+        contractPropRef('title', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+      ], 'cards-basic'),
+      __editorTitleKey: 'Cards.group.basic',
+    },
+    {
+      ...group('cards-sections', [
+        contractPropRef('header', { customField: { type: 'json' } }),
+        contractPropRef('footer', { customField: { type: 'json' } }),
+        contractPropRef('headerClassName'),
+        contractPropRef('footerClassName'),
+      ], 'cards-sections'),
+      __editorTitleKey: 'Cards.group.sections',
+    },
+    {
+      ...group('cards-layout', [
+        sentinelContractPropRef('itemClassName'),
+        contractPropRef('columnsCount'),
+        contractPropRef('masonryLayout'),
+      ], 'cards-layout'),
+      __editorTitleKey: 'Cards.group.layout',
+    },
+    {
+      ...group('cards-selection', [
+        contractPropRef('selectable'),
+        contractPropRef('multiple'),
+        contractPropRef('checkOnItemClick'),
+        contractPropRef('hideCheckToggler'),
+        contractPropRef('hideQuickSaveBtn'),
+      ], 'cards-selection'),
+      __editorTitleKey: 'Cards.group.selection',
+    },
+  ])
+}
+
+function buildCarouselPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('carousel-data', [
+        contractPropRef('options', { customField: { type: 'json' } }),
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        contractPropRef('itemSchema'),
+        contractPropRef('placeholder'),
+      ], 'carousel-data'),
+      __editorTitleKey: 'Carousel.group.data',
+    },
+    {
+      ...group('carousel-playback', [
+        contractPropRef('auto'),
+        sentinelContractPropRef('interval'),
+        sentinelContractPropRef('duration'),
+        contractPropRef('controlsTheme'),
+        contractPropRef('animation'),
+        contractPropRef('loop'),
+        contractPropRef('mouseEvent'),
+      ], 'carousel-playback'),
+      __editorTitleKey: 'Carousel.group.playback',
+    },
+    {
+      ...group('carousel-layout', [
+        sentinelContractPropRef('width'),
+        sentinelContractPropRef('height'),
+        contractPropRef('direction'),
+        contractPropRef('thumbMode'),
+        contractPropRef('multiple', { customField: { type: 'json' } }),
+      ], 'carousel-layout'),
+      __editorTitleKey: 'Carousel.group.layout',
+    },
+    {
+      ...group('carousel-controls', [
+        contractPropRef('controls', { customField: { type: 'json' } }),
+        contractPropRef('icons', { customField: { type: 'json' } }),
+      ], 'carousel-controls'),
+      __editorTitleKey: 'Carousel.group.controls',
+    },
+  ])
+}
+
+function buildGridNavPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('grid-nav-data', [
+        contractPropRef('options', { customField: { type: 'json' } }),
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        contractPropRef('source'),
+      ], 'grid-nav-data'),
+      __editorTitleKey: 'GridNav.group.data',
+    },
+    {
+      ...group('grid-nav-layout', [
+        contractPropRef('columnNum'),
+        sentinelContractPropRef('gutter'),
+        contractPropRef('direction'),
+        contractPropRef('square'),
+        contractPropRef('center'),
+        contractPropRef('border'),
+        contractPropRef('iconRatio'),
+      ], 'grid-nav-layout'),
+      __editorTitleKey: 'GridNav.group.layout',
+    },
+    {
+      ...group('grid-nav-items', [
+        sentinelContractPropRef('itemClassName'),
+        sentinelContractPropRef('contentClassName'),
+      ], 'grid-nav-items'),
+      __editorTitleKey: 'GridNav.group.items',
+    },
+  ])
+}
+
+function buildListPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('list-data', [
+        contractPropRef('source', { customField: { type: 'json' } }),
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        sentinelContractPropRef('maxLength'),
+      ], 'list-data'),
+      __editorTitleKey: 'List.group.data',
+    },
+    {
+      ...group('list-template', [
+        contractPropRef('title', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('listItem', { customField: { type: 'json' } }),
+        contractPropRef('placeholder'),
+      ], 'list-template'),
+      __editorTitleKey: 'List.group.template',
+    },
+    {
+      ...group('list-sections', [
+        contractPropRef('header', { customField: { type: 'json' } }),
+        contractPropRef('footer', { customField: { type: 'json' } }),
+        contractPropRef('headerClassName'),
+        contractPropRef('footerClassName'),
+      ], 'list-sections'),
+      __editorTitleKey: 'List.group.sections',
+    },
+    {
+      ...group('list-index', [
+        contractPropRef('showIndexBar'),
+        contractPropRef('indexField'),
+      ], 'list-index'),
+      __editorTitleKey: 'List.group.index',
+    },
+    {
+      ...group('list-selection', [
+        contractPropRef('selectable'),
+        contractPropRef('multiple'),
+        contractPropRef('checkOnItemClick'),
+        contractPropRef('itemAction'),
+      ], 'list-selection'),
+      __editorTitleKey: 'List.group.selection',
+    },
+    {
+      ...group('list-classes', [
+        contractPropRef('itemClassName'),
+        contractPropRef('innerClassName'),
+      ], 'list-classes'),
+      __editorTitleKey: 'List.group.classes',
+    },
   ])
 }
 
@@ -4453,6 +4713,11 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'button-group': buildButtonGroupPanel,
   'button-toolbar': buildButtonToolbarPanel,
   each: buildEachPanel,
+  card: buildCardPanel,
+  cards: buildCardsPanel,
+  carousel: buildCarouselPanel,
+  'grid-nav': buildGridNavPanel,
+  list: buildListPanel,
   'search-box': buildSearchBoxPanel,
   'dropdown-button': buildDropdownButtonPanel,
   remark: buildRemarkPanel,

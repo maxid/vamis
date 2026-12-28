@@ -13,7 +13,6 @@ import {
   cardsMasonry,
   cardsMasonryClassName,
   cardsMultiple,
-  cardsPlaceholder,
   cardsPlaceholderNode,
   cardsSelectable,
   cardsSource,
@@ -40,6 +39,10 @@ import RowValueHost from './data/RowValueHost.vue'
 import { provideCardsSelect } from './cardsSelect'
 import { consumeSortableDrag, useSortableDrag } from './useSortable'
 import { useActionLoading } from '../actionLoadingContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { CARDS_RUNTIME_LOCALES } from './Cards.locale'
+
+registerComponentRuntimeLocales(CARDS_RUNTIME_LOCALES)
 
 const props = defineProps<{
   schema: SchemaObject
@@ -77,7 +80,13 @@ const card = computed(() => cardsCardSchema(props.schema))
 const title = computed(() => cardsTitle(props.schema, props.data || {}))
 const masonry = computed(() => cardsMasonry(props.schema))
 const columnsCount = computed(() => cardsColumnsCount(props.schema))
-const placeholder = computed(() => cardsPlaceholder(props.schema))
+const placeholder = computed(() => {
+  const raw = props.schema.placeholder
+  if (raw == null || raw === '' || raw === 'placeholder.noData' || typeof raw === 'object') {
+    return env.translate('placeholder.noData')
+  }
+  return env.translate(String(raw))
+})
 const placeholderNode = computed(() => cardsPlaceholderNode(props.schema))
 const header = computed(() => cardsHeader(props.schema))
 const footer = computed(() => cardsFooter(props.schema))
@@ -358,6 +367,33 @@ const modifiedRows = computed(() => {
 const modifiedCount = computed(() => modifiedRows.value.length)
 const showQuickSave = computed(() => modifiedCount.value > 0 && props.schema.hideQuickSaveBtn !== true)
 const unsaved = computed(() => showQuickSave.value || moved.value > 0)
+const tModifiedTip = computed(() =>
+  translateComponentRuntime(env, 'Cards.runtime.modifiedTip', {
+    data: { count: modifiedCount.value },
+    fallback: '当前有 {{count}} 条记录修改了内容, 但并没有提交。请选择:',
+  }),
+)
+const tOrderTip = computed(() =>
+  translateComponentRuntime(env, 'Cards.runtime.orderTip', {
+    data: { count: moved.value },
+    fallback: '当前有 {{count}} 条记录修改了顺序, 但并没有提交。请选择:',
+  }),
+)
+const tSubmit = computed(() =>
+  translateComponentRuntime(env, 'Cards.runtime.submit', { fallback: '提交' }),
+)
+const tDiscard = computed(() =>
+  translateComponentRuntime(env, 'Cards.runtime.discard', { fallback: '放弃' }),
+)
+const tSelectAll = computed(() =>
+  translateComponentRuntime(env, 'Cards.runtime.selectAll', { fallback: '全选' }),
+)
+const tToggleSelectAll = computed(() =>
+  translateComponentRuntime(env, 'Cards.runtime.toggleSelectAll', { fallback: '切换全选' }),
+)
+const tDragTip = computed(() =>
+  translateComponentRuntime(env, 'Cards.runtime.dragTip', { fallback: '请拖动顶部的按钮进行排序' }),
+)
 
 async function toggleCheckAll() {
   if (allChecked.value) setSelected([])
@@ -484,25 +520,25 @@ onBeforeUnmount(() => {
     ]"
   >
     <div v-if="showQuickSave" class="vamis-cards-title">
-      当前有 {{ modifiedCount }} 条记录修改了内容, 但并没有提交。请选择:
+      {{ tModifiedTip }}
       <Button type="button" size="xs" variant="success" class="m-l-sm" @click="submitQuickEdit">
         <VamisIcon name="check" class="icon m-r-xs" />
-        提交
+        {{ tSubmit }}
       </Button>
       <Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="resetModified">
         <VamisIcon name="close" class="icon m-r-xs" />
-        放弃
+        {{ tDiscard }}
       </Button>
     </div>
     <div v-else-if="moved" class="vamis-cards-title">
-      当前有 {{ moved }} 条记录修改了顺序, 但并没有提交。请选择:
+      {{ tOrderTip }}
       <Button type="button" size="xs" variant="success" class="m-l-sm" @click="saveOrder">
         <VamisIcon name="check" class="icon m-r-xs" />
-        提交
+        {{ tSubmit }}
       </Button>
       <Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="resetOrder">
         <VamisIcon name="close" class="icon m-r-xs" />
-        放弃
+        {{ tDiscard }}
       </Button>
     </div>
     <div v-else-if="title" class="vamis-cards-title">{{ title }}</div>
@@ -516,14 +552,14 @@ onBeforeUnmount(() => {
           type="button"
           size="sm"
           :variant="allChecked ? 'default' : 'outline'"
-          title="切换全选"
+          :title="tToggleSelectAll"
           @click="toggleCheckAll"
         >
-          全选
+          {{ tSelectAll }}
         </Button>
       </div>
       <slot name="headerToolbar" />
-      <div v-if="dragging" class="vamis-cards-dragTip">请拖动顶部的按钮进行排序</div>
+      <div v-if="dragging" class="vamis-cards-dragTip">{{ tDragTip }}</div>
     </div>
     <div
       v-if="rows.length"
@@ -547,10 +583,10 @@ onBeforeUnmount(() => {
           type="button"
           size="sm"
           :variant="allChecked ? 'default' : 'outline'"
-          title="切换全选"
+          :title="tToggleSelectAll"
           @click="toggleCheckAll"
         >
-          全选
+          {{ tSelectAll }}
         </Button>
       </div>
       <slot name="footerToolbar" />

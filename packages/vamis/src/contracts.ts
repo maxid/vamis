@@ -212,6 +212,18 @@ import { SHAPE_CONTRACT } from './renderers/rest/Shape.meta'
 import { SHAPE_LOCALES } from './renderers/rest/Shape.locale'
 import { SLIDER_CONTRACT } from './renderers/display/Slider.meta'
 import { SLIDER_LOCALES } from './renderers/display/Slider.locale'
+import { CARD_CONTRACT } from './renderers/Card.meta'
+import { CARD_LOCALES } from './renderers/Card.locale'
+import { CARDS_CONTRACT } from './renderers/Cards.meta'
+import { CARDS_LOCALES } from './renderers/Cards.locale'
+import { CAROUSEL_CONTRACT } from './renderers/display/Carousel.meta'
+import { CAROUSEL_LOCALES } from './renderers/display/Carousel.locale'
+import { EACH_CONTRACT } from './renderers/Each.meta'
+import { EACH_LOCALES } from './renderers/Each.locale'
+import { GRID_NAV_CONTRACT } from './renderers/layout/GridNav.meta'
+import { GRID_NAV_LOCALES } from './renderers/layout/GridNav.locale'
+import { LIST_CONTRACT } from './renderers/List.meta'
+import { LIST_LOCALES } from './renderers/List.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -1156,6 +1168,69 @@ export {
 export type { SliderEventName, SliderNonPropertyFieldMeta } from './renderers/display/Slider.meta'
 export { SLIDER_EXTRA_LOCALES, SLIDER_LOCALES } from './renderers/display/Slider.locale'
 export {
+  CARD_CONTRACT,
+  CARD_EVENT,
+  CARD_EVENTS,
+  CARD_PROPERTIES,
+  CARD_STYLES,
+  CARD_NON_PROPERTY_FIELDS,
+} from './renderers/Card.meta'
+export type { CardEventName, CardNonPropertyFieldMeta } from './renderers/Card.meta'
+export { CARD_EXTRA_LOCALES, CARD_LOCALES, CARD_RUNTIME_LOCALES } from './renderers/Card.locale'
+export {
+  CARDS_ACTIONS,
+  CARDS_CONTRACT,
+  CARDS_EVENT,
+  CARDS_EVENTS,
+  CARDS_PROPERTIES,
+  CARDS_STYLES,
+  CARDS_NON_PROPERTY_FIELDS,
+} from './renderers/Cards.meta'
+export type { CardsEventName, CardsNonPropertyFieldMeta } from './renderers/Cards.meta'
+export { CARDS_EXTRA_LOCALES, CARDS_LOCALES, CARDS_RUNTIME_LOCALES } from './renderers/Cards.locale'
+export {
+  CAROUSEL_ACTIONS,
+  CAROUSEL_CONTRACT,
+  CAROUSEL_EVENT,
+  CAROUSEL_EVENTS,
+  CAROUSEL_PROPERTIES,
+  CAROUSEL_STYLES,
+  CAROUSEL_NON_PROPERTY_FIELDS,
+} from './renderers/display/Carousel.meta'
+export type { CarouselEventName, CarouselNonPropertyFieldMeta } from './renderers/display/Carousel.meta'
+export { CAROUSEL_EXTRA_LOCALES, CAROUSEL_LOCALES, CAROUSEL_RUNTIME_LOCALES } from './renderers/display/Carousel.locale'
+export {
+  EACH_CONTRACT,
+  EACH_EVENT,
+  EACH_EVENTS,
+  EACH_PROPERTIES,
+  EACH_STYLES,
+  EACH_NON_PROPERTY_FIELDS,
+} from './renderers/Each.meta'
+export type { EachEventName, EachNonPropertyFieldMeta } from './renderers/Each.meta'
+export { EACH_EXTRA_LOCALES, EACH_LOCALES, EACH_RUNTIME_LOCALES } from './renderers/Each.locale'
+export {
+  GRID_NAV_CONTRACT,
+  GRID_NAV_EVENT,
+  GRID_NAV_EVENTS,
+  GRID_NAV_PROPERTIES,
+  GRID_NAV_STYLES,
+  GRID_NAV_NON_PROPERTY_FIELDS,
+} from './renderers/layout/GridNav.meta'
+export type { GridNavEventName, GridNavNonPropertyFieldMeta } from './renderers/layout/GridNav.meta'
+export { GRID_NAV_EXTRA_LOCALES, GRID_NAV_LOCALES, GRID_NAV_RUNTIME_LOCALES } from './renderers/layout/GridNav.locale'
+export {
+  LIST_ACTIONS,
+  LIST_CONTRACT,
+  LIST_EVENT,
+  LIST_EVENTS,
+  LIST_PROPERTIES,
+  LIST_STYLES,
+  LIST_NON_PROPERTY_FIELDS,
+} from './renderers/List.meta'
+export type { ListEventName, ListNonPropertyFieldMeta } from './renderers/List.meta'
+export { LIST_EXTRA_LOCALES, LIST_LOCALES, LIST_RUNTIME_LOCALES } from './renderers/List.locale'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -1355,6 +1430,12 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: TIMELINE_CONTRACT, locales: TIMELINE_LOCALES },
   { contract: SHAPE_CONTRACT, locales: SHAPE_LOCALES },
   { contract: SLIDER_CONTRACT, locales: SLIDER_LOCALES },
+  { contract: CARD_CONTRACT, locales: CARD_LOCALES },
+  { contract: CARDS_CONTRACT, locales: CARDS_LOCALES },
+  { contract: CAROUSEL_CONTRACT, locales: CAROUSEL_LOCALES },
+  { contract: EACH_CONTRACT, locales: EACH_LOCALES },
+  { contract: GRID_NAV_CONTRACT, locales: GRID_NAV_LOCALES },
+  { contract: LIST_CONTRACT, locales: LIST_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

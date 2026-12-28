@@ -63,14 +63,6 @@ const PAGE_PROP_FIELDS: PropField[] = [
 
 const EXTRA_PROP_FIELDS: Record<string, PropField[]> = {
   page: PAGE_PROP_FIELDS,
-  cards: [
-    { key: 'source', label: '数据源', control: 'text' },
-    { key: 'title', label: '标题', control: 'text' },
-  ],
-  list: [
-    { key: 'source', label: '数据源', control: 'text' },
-    { key: 'placeholder', label: '空数据提示', control: 'text' },
-  ],
 }
 
 function buildTypeProps(): Record<string, PropField[]> {

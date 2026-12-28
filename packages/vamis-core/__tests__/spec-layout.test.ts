@@ -38,6 +38,7 @@ const GLOBAL_SPECS = [
   '2026-12-26-vamis-ai-frontend-authoring-design.md',
   '2026-12-26-vamis-generic-flow-and-crypto-design.md',
   '2026-12-26-vamis-pro-design.md',
+  '2026-12-28-vamis-extension-architecture-design.md',
 ]
 
 const COMPONENT_CATEGORIES = new Set([
