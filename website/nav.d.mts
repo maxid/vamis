@@ -24,3 +24,12 @@ export function isCompGroup(entry: CompNavEntry): entry is CompGroup
 
 export const styleNav: CompNavEntry[]
 export const componentNav: CompNavEntry[]
+
+export type SidebarItem = {
+  text: string
+  link?: string
+  collapsed?: boolean
+  items?: SidebarItem[]
+}
+
+export function sidebar(): SidebarItem[]

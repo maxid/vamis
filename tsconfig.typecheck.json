@@ -21,7 +21,11 @@
       "@maxid-open/vamis-editor": ["./packages/vamis-editor/src/index.ts"],
       "@maxid-open/vamis/lazy": ["./packages/vamis/src/lazy.ts"],
       "@maxid-open/vamis/contracts": ["./packages/vamis/src/contracts.ts"],
-      "@maxid-open/vamis": ["./packages/vamis/src/index.ts"]
+      "@maxid-open/vamis": ["./packages/vamis/src/index.ts"],
+      "@maxid-open/vamis-pro": ["./packages/vamis-pro/src/index.ts"],
+      "@maxid-open/vamis-pro/runtime": ["./packages/vamis-pro/src/runtime.ts"],
+      "@maxid-open/vamis-pro/renderers": ["./packages/vamis-pro/src/renderers/index.ts"],
+      "@maxid-open/vamis-pro/*": ["./packages/vamis-pro/src/*"]
     }
   },
   "include": [
@@ -29,7 +33,9 @@
     "playground/vite.config.ts",
     "playground/static-pages.ts",
     "packages",
-    "website/.vitepress",
+    "website/.vitepress/config.ts",
+    "website/.vitepress/theme/index.ts",
+    "website/.vitepress/theme/components/*.vue",
     "website/nav.d.mts",
     "typecheck-env.d.ts"
   ],

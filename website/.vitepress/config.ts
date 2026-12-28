@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vitepress'
+import { defineConfig, type UserConfig } from 'vitepress'
 import { mockApiPlugin } from '../../playground/src/mock/plugin'
 import {
   componentNav,
@@ -16,6 +16,9 @@ import {
 const website = fileURLToPath(new URL('..', import.meta.url))
 const repo = path.resolve(website, '..')
 const pkg = (name: string) => path.join(repo, 'packages', name, 'src')
+
+/** VitePress 1 解析到 Vite 5，工作区插件按 Vite 7 编译，两边的 Plugin 类型不能直接互赋。 */
+const vitePlugins = [tailwindcss(), mockApiPlugin()] as NonNullable<UserConfig['vite']>['plugins']
 
 export default defineConfig({
   srcDir: 'src',
@@ -77,7 +80,7 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss(), mockApiPlugin()],
+    plugins: vitePlugins,
     resolve: {
       alias: [
         { find: '@maxid-open/vamis-ui', replacement: pkg('vamis-ui') },
