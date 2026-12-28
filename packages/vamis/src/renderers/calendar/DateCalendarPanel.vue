@@ -65,7 +65,7 @@ const emit = defineEmits<{
   'pick-year': [year: number]
   'pick-month': [month: number]
   'pick-quarter': [quarter: number]
-  'pick-day': [cell: CalendarCell]
+  'pick-day': [cell: CalendarCell, event?: MouseEvent]
   'open-year': []
   'open-month': []
   'cancel-picker': []
@@ -73,7 +73,7 @@ const emit = defineEmits<{
   'update:tempYear': [value: number]
   'update:tempMonth': [value: number]
   'open-schedule': [cell: CalendarCell, event: Event]
-  'hover-day': [cell: CalendarCell, type: 'mouseenter' | 'mouseleave']
+  'hover-day': [cell: CalendarCell, type: 'mouseenter' | 'mouseleave', event?: MouseEvent]
 }>()
 
 const pickerHeight = CALENDAR_PICKER_ITEM_HEIGHT * CALENDAR_PICKER_VISIBLE
@@ -126,9 +126,9 @@ function yearDisabled(year: number | undefined) {
 
 const cursorQuarter = computed(() => dayjsQuarter(dayjs(props.cursor)))
 
-function onDayClick(cell: CalendarCell) {
+function onDayClick(cell: CalendarCell, event?: MouseEvent) {
   if (cellDisabled(cell)) return
-  emit('pick-day', cell)
+  emit('pick-day', cell, event)
 }
 
 function onPickMonth(month: number) {
@@ -299,9 +299,9 @@ function applyTodayStyle(el: Element | null) {
             v-for="(cell, di) in week"
             :key="cell.iso"
             :class="cellDayClass(cell)"
-            @click="onDayClick(cell)"
-            @mouseenter="emit('hover-day', cell, 'mouseenter')"
-            @mouseleave="emit('hover-day', cell, 'mouseleave')"
+            @click="onDayClick(cell, $event)"
+            @mouseenter="emit('hover-day', cell, 'mouseenter', $event)"
+            @mouseleave="emit('hover-day', cell, 'mouseleave', $event)"
           >
             <div v-if="large" class="vamis-cal-wrap">
               <div class="vamis-cal-head">

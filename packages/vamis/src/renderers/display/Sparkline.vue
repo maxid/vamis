@@ -52,20 +52,18 @@ const placeholder = computed(() => {
 
 async function onClick(event: MouseEvent) {
   if (props.disabled === true) return
-  const clickAction = props.schema.clickAction
-  if (!clickAction) return
   const payload = { ...props.data }
   const vEvent = createVamisEvent('click', payload, event)
-  if (props.schema.onEvent) {
-    await runOnEvent(props.schema, 'click', {
-      env,
-      data: eventEvalData(payload, vEvent),
-      scoped,
-      overlay,
-      event: vEvent,
-    })
-    if (vEvent.prevented) return
-  }
+  await runOnEvent(props.schema, 'click', {
+    env,
+    data: eventEvalData(payload, vEvent),
+    scoped,
+    overlay,
+    event: vEvent,
+  })
+  if (vEvent.prevented) return
+  const clickAction = props.schema.clickAction
+  if (!clickAction) return
   await runAction(clickAction as any, {
     env,
     data: payload,

@@ -59,10 +59,14 @@ const SELF_CLICK_TYPES = new Set([
   'static-image',
   'tag',
   'custom',
+  'calendar',
+  'chart',
+  'sparkline',
+  'shape',
 ])
 
 /** Action/Custom 自己在按钮/容器上派 mouseenter/leave（Custom wrap:false 根始终自监听，编辑器选中包装外层不得再派）。 */
-const SELF_POINTER_TYPES = new Set(['action', 'button', 'submit', 'reset', 'tag', 'custom'])
+const SELF_POINTER_TYPES = new Set(['action', 'button', 'submit', 'reset', 'tag', 'custom', 'calendar'])
 
 const props = defineProps<{
   schema?: SchemaNode | null

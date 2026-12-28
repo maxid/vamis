@@ -196,6 +196,22 @@ import { STATUS_CONTRACT } from './renderers/Status.meta'
 import { STATUS_LOCALES } from './renderers/Status.locale'
 import { TAG_CONTRACT } from './renderers/rest/Tag.meta'
 import { TAG_LOCALES } from './renderers/rest/Tag.locale'
+import { CALENDAR_CONTRACT } from './renderers/display/Calendar.meta'
+import { CALENDAR_LOCALES } from './renderers/display/Calendar.locale'
+import { CHART_CONTRACT } from './renderers/Chart.meta'
+import { CHART_LOCALES } from './renderers/Chart.locale'
+import { STEPS_CONTRACT } from './renderers/Steps.meta'
+import { STEPS_LOCALES } from './renderers/Steps.locale'
+import { PROPERTY_CONTRACT } from './renderers/rest/Property.meta'
+import { PROPERTY_LOCALES } from './renderers/rest/Property.locale'
+import { SPARKLINE_CONTRACT } from './renderers/display/Sparkline.meta'
+import { SPARKLINE_LOCALES } from './renderers/display/Sparkline.locale'
+import { TIMELINE_CONTRACT } from './renderers/layout/Timeline.meta'
+import { TIMELINE_LOCALES } from './renderers/layout/Timeline.locale'
+import { SHAPE_CONTRACT } from './renderers/rest/Shape.meta'
+import { SHAPE_LOCALES } from './renderers/rest/Shape.locale'
+import { SLIDER_CONTRACT } from './renderers/display/Slider.meta'
+import { SLIDER_LOCALES } from './renderers/display/Slider.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -1058,6 +1074,88 @@ export {
 export type { TagEventName, TagNonPropertyFieldMeta } from './renderers/rest/Tag.meta'
 export { TAG_EVENT_LOCALES, TAG_LOCALES } from './renderers/rest/Tag.locale'
 export {
+  CALENDAR_ACTIONS,
+  CALENDAR_CONTRACT,
+  CALENDAR_EVENT,
+  CALENDAR_EVENTS,
+  CALENDAR_PROPERTIES,
+  CALENDAR_STYLES,
+  CALENDAR_NON_PROPERTY_FIELDS,
+} from './renderers/display/Calendar.meta'
+export type { CalendarEventName, CalendarNonPropertyFieldMeta } from './renderers/display/Calendar.meta'
+export { CALENDAR_EXTRA_LOCALES, CALENDAR_LOCALES } from './renderers/display/Calendar.locale'
+export {
+  CHART_ACTIONS,
+  CHART_CONTRACT,
+  CHART_EVENT,
+  CHART_EVENTS,
+  CHART_PROPERTIES,
+  CHART_STYLES,
+  CHART_NON_PROPERTY_FIELDS,
+} from './renderers/Chart.meta'
+export type { ChartEventName, ChartNonPropertyFieldMeta } from './renderers/Chart.meta'
+export { CHART_EXTRA_LOCALES, CHART_LOCALES, CHART_RUNTIME_LOCALES } from './renderers/Chart.locale'
+export {
+  STEPS_CONTRACT,
+  STEPS_EVENT,
+  STEPS_EVENTS,
+  STEPS_PROPERTIES,
+  STEPS_STYLES,
+  STEPS_NON_PROPERTY_FIELDS,
+} from './renderers/Steps.meta'
+export type { StepsEventName, StepsNonPropertyFieldMeta } from './renderers/Steps.meta'
+export { STEPS_LOCALES } from './renderers/Steps.locale'
+export {
+  PROPERTY_CONTRACT,
+  PROPERTY_EVENT,
+  PROPERTY_EVENTS,
+  PROPERTY_PROPERTIES,
+  PROPERTY_STYLES,
+  PROPERTY_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Property.meta'
+export type { PropertyEventName, PropertyNonPropertyFieldMeta } from './renderers/rest/Property.meta'
+export { PROPERTY_LOCALES } from './renderers/rest/Property.locale'
+export {
+  SPARKLINE_CONTRACT,
+  SPARKLINE_EVENT,
+  SPARKLINE_EVENTS,
+  SPARKLINE_PROPERTIES,
+  SPARKLINE_STYLES,
+  SPARKLINE_NON_PROPERTY_FIELDS,
+} from './renderers/display/Sparkline.meta'
+export type { SparklineEventName, SparklineNonPropertyFieldMeta } from './renderers/display/Sparkline.meta'
+export { SPARKLINE_LOCALES } from './renderers/display/Sparkline.locale'
+export {
+  TIMELINE_CONTRACT,
+  TIMELINE_EVENT,
+  TIMELINE_EVENTS,
+  TIMELINE_PROPERTIES,
+  TIMELINE_STYLES,
+  TIMELINE_NON_PROPERTY_FIELDS,
+} from './renderers/layout/Timeline.meta'
+export type { TimelineEventName, TimelineNonPropertyFieldMeta } from './renderers/layout/Timeline.meta'
+export { TIMELINE_LOCALES } from './renderers/layout/Timeline.locale'
+export {
+  SHAPE_CONTRACT,
+  SHAPE_EVENT,
+  SHAPE_EVENTS,
+  SHAPE_PROPERTIES,
+  SHAPE_STYLES,
+  SHAPE_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Shape.meta'
+export type { ShapeEventName, ShapeNonPropertyFieldMeta } from './renderers/rest/Shape.meta'
+export { SHAPE_EXTRA_LOCALES, SHAPE_LOCALES } from './renderers/rest/Shape.locale'
+export {
+  SLIDER_CONTRACT,
+  SLIDER_EVENT,
+  SLIDER_EVENTS,
+  SLIDER_PROPERTIES,
+  SLIDER_STYLES,
+  SLIDER_NON_PROPERTY_FIELDS,
+} from './renderers/display/Slider.meta'
+export type { SliderEventName, SliderNonPropertyFieldMeta } from './renderers/display/Slider.meta'
+export { SLIDER_EXTRA_LOCALES, SLIDER_LOCALES } from './renderers/display/Slider.locale'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -1249,6 +1347,14 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: BARCODE_CONTRACT, locales: BARCODE_LOCALES },
   { contract: STATUS_CONTRACT, locales: STATUS_LOCALES },
   { contract: TAG_CONTRACT, locales: TAG_LOCALES },
+  { contract: CALENDAR_CONTRACT, locales: CALENDAR_LOCALES },
+  { contract: CHART_CONTRACT, locales: CHART_LOCALES },
+  { contract: STEPS_CONTRACT, locales: STEPS_LOCALES },
+  { contract: PROPERTY_CONTRACT, locales: PROPERTY_LOCALES },
+  { contract: SPARKLINE_CONTRACT, locales: SPARKLINE_LOCALES },
+  { contract: TIMELINE_CONTRACT, locales: TIMELINE_LOCALES },
+  { contract: SHAPE_CONTRACT, locales: SHAPE_LOCALES },
+  { contract: SLIDER_CONTRACT, locales: SLIDER_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

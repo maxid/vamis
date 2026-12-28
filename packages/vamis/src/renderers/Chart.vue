@@ -26,11 +26,14 @@ import {
 } from '@maxid-open/vamis-core'
 import { isVamisDarkTheme, loadChartRuntime, type ChartRuntime } from './chartRuntime'
 import { VAMIS_CHART_THEME } from './chartTheme'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { CHART_RUNTIME_LOCALES } from './Chart.locale'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const env = useEnv()
 const scoped = useScoped()
 const overlay = useOverlay()
+registerComponentRuntimeLocales(CHART_RUNTIME_LOCALES)
 
 interface ChartInstance {
   setOption: (option: unknown, replace?: boolean) => void
@@ -57,7 +60,13 @@ const DEFAULT_EVENT_PARAMS = [
 ]
 
 const el = ref<HTMLDivElement>()
-const missing = ref('')
+const missingKey = ref('')
+const missingDetail = ref('')
+const missing = computed(() => {
+  if (missingDetail.value) return missingDetail.value
+  if (!missingKey.value) return ''
+  return translateComponentRuntime(env, missingKey.value, { fallback: missingKey.value })
+})
 let runtime: ChartRuntime | null = null
 let chart: ChartInstance | null = null
 let initPromise: Promise<void> | null = null
@@ -202,7 +211,8 @@ async function ensureChart(): Promise<void> {
   })()
     .catch(() => {
       chart = null
-      missing.value = '未安装 echarts，无法绘制图表。已保留 chart 类型占位。'
+      missingKey.value = 'Chart.runtime.echartsMissing'
+      missingDetail.value = ''
     })
     .finally(() => {
       initPromise = null
@@ -328,15 +338,23 @@ async function renderChart(config?: unknown, data?: PlainObject): Promise<void> 
     return
   }
   if (!option || typeof option !== 'object') {
-    missing.value = 'chart 需要 spec.config 或 spec.api 返回 ECharts option，当前未配置。'
+    missingKey.value = 'Chart.runtime.configMissing'
+    missingDetail.value = ''
     return
   }
-  missing.value = ''
+  missingKey.value = ''
+  missingDetail.value = ''
   lastOption = option
   try {
     chart.setOption(option, props.schema.replaceChartOption === true)
   } catch (error) {
-    missing.value = error instanceof Error ? error.message : 'chart 渲染失败'
+    if (error instanceof Error) {
+      missingDetail.value = error.message
+      missingKey.value = ''
+    } else {
+      missingDetail.value = ''
+      missingKey.value = 'Chart.runtime.renderFailed'
+    }
   }
 }
 
@@ -385,7 +403,13 @@ async function reload(extra?: PlainObject, replace = false): Promise<void> {
   } catch (error) {
     if (seq !== fetchSeq) return
     chart?.hideLoading?.()
-    missing.value = error instanceof Error ? error.message : 'chart api 加载失败'
+    if (error instanceof Error) {
+      missingDetail.value = error.message
+      missingKey.value = ''
+    } else {
+      missingDetail.value = ''
+      missingKey.value = 'Chart.runtime.apiFailed'
+    }
   }
 }
 
@@ -580,7 +604,8 @@ onMounted(async () => {
   } else if (props.schema.api && props.schema.initFetch !== false) {
     await reload()
   } else if (!pendingConfig && props.schema.api == null && props.schema.source == null) {
-    missing.value = 'chart 需要 spec.config 或 spec.api 返回 ECharts option，当前未配置。'
+    missingKey.value = 'Chart.runtime.configMissing'
+    missingDetail.value = ''
   } else if (el.value) {
     void renderChart()
   }

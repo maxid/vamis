@@ -2754,6 +2754,144 @@ function buildTagPanel(): SchemaObject[] {
   ])
 }
 
+function buildCalendarPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('值与格式', [
+        sentinelContractPropRef('value'),
+        contractPropRef('name'),
+        contractPropRef('format'),
+        contractPropRef('valueFormat'),
+      ], 'calendar-basic'),
+      __editorTitleKey: 'Calendar.group.basic',
+    },
+    {
+      ...group('日程与动作', [
+        contractPropRef('schedules', { customField: { type: 'json' } }),
+        contractPropRef('scheduleClassNames', { customField: { type: 'json' } }),
+        contractPropRef('scheduleAction'),
+      ], 'calendar-schedules'),
+      __editorTitleKey: 'Calendar.group.schedules',
+    },
+    {
+      ...group('视图与样式', [
+        contractPropRef('todayActiveStyle', { customField: { type: 'json' } }),
+      ], 'calendar-view'),
+      __editorTitleKey: 'Calendar.group.view',
+    },
+  ])
+}
+
+function buildSparklinePanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('数据与字段', [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        contractPropRef('source'),
+      ], 'sparkline-basic'),
+      __editorTitleKey: 'Sparkline.group.basic',
+    },
+    {
+      ...group('尺寸与占位', [
+        contractPropRef('width'),
+        contractPropRef('height'),
+      ], 'sparkline-display'),
+      __editorTitleKey: 'Sparkline.group.display',
+    },
+    {
+      ...group('点击行为', [
+        contractPropRef('clickAction'),
+      ], 'sparkline-action'),
+      __editorTitleKey: 'Sparkline.group.action',
+    },
+  ])
+}
+
+function buildTimelinePanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('数据与方向', [
+        contractPropRef('items', { customField: { type: 'json' } }),
+        contractPropRef('source', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        contractPropRef('direction', { clearable: true }),
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('reverse'),
+      ], 'timeline-basic'),
+      __editorTitleKey: 'Timeline.group.basic',
+    },
+    {
+      ...group('字段名', [
+        contractPropRef('indexKeyName'),
+      ], 'timeline-fields'),
+      __editorTitleKey: 'Timeline.group.fields',
+    },
+    {
+      ...group('模板与样式', [
+        contractPropRef('itemTitleSchema'),
+        contractPropRef('cardSchema'),
+        contractPropRef('itemClassName'),
+        contractPropRef('timeClassName'),
+        contractPropRef('titleClassName'),
+        contractPropRef('detailClassName'),
+        contractPropRef('iconClassName'),
+      ], 'timeline-templates'),
+      __editorTitleKey: 'Timeline.group.templates',
+    },
+  ])
+}
+
+function buildShapePanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('形状与尺寸', [
+        contractPropRef('shapeType'),
+        contractPropRef('width'),
+        contractPropRef('height'),
+      ], 'shape-basic'),
+      __editorTitleKey: 'Shape.group.basic',
+    },
+    {
+      ...group('填充与描边', [
+        contractPropRef('color'),
+        contractPropRef('stroke'),
+        contractPropRef('strokeType', { clearable: true }),
+      ], 'shape-appearance'),
+      __editorTitleKey: 'Shape.group.appearance',
+    },
+    {
+      ...group('自定义几何', [
+        contractPropRef('radius', {
+          customField: { type: 'input-text', pipeOut: numericStringOut },
+        }),
+        contractPropRef('paths', { customField: { type: 'json' } }),
+      ], 'shape-custom'),
+      __editorTitleKey: 'Shape.group.custom',
+    },
+  ])
+}
+
+function buildSliderPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('内容与宽度', [
+        contractPropRef('body'),
+        contractPropRef('left'),
+        contractPropRef('right'),
+        contractPropRef('bodyWidth'),
+      ], 'slider-basic'),
+      __editorTitleKey: 'Slider.group.basic',
+    },
+    {
+      ...group('交互行为', [
+        contractPropRef('mobileUI'),
+      ], 'slider-behavior'),
+      __editorTitleKey: 'Slider.group.behavior',
+    },
+  ])
+}
+
 function buildMappingPanel(): SchemaObject[] {
   return panelBody([
     {
@@ -2782,40 +2920,73 @@ function buildMappingPanel(): SchemaObject[] {
 
 function buildStepsPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      num('value', '当前步骤', { min: 0, precision: 0 }),
-      sel('mode', '模式', [
-        { label: '水平', value: 'horizontal' },
-        { label: '垂直', value: 'vertical' },
-        { label: '简洁', value: 'simple' },
-      ]),
-      sel('labelPlacement', '标题位置', [
-        { label: '水平', value: 'horizontal' },
-        { label: '垂直', value: 'vertical' },
-      ]),
-      sw('progressDot', '点状进度条'),
-      json('steps', '步骤列表', '[{"title":"填写信息"}]'),
-      text('source', '动态数据源'),
-      text('name', '字段名'),
-    ]),
+    {
+      ...group('步骤与数据', [
+        contractPropRef('steps', { customField: { type: 'json' } }),
+        contractPropRef('options', { customField: { type: 'json' } }),
+        contractPropRef('source', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        sentinelContractPropRef('value'),
+        sentinelContractPropRef('status'),
+      ], 'steps-basic'),
+      __editorTitleKey: 'Steps.group.basic',
+    },
+    {
+      ...group('显示与布局', [
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('labelPlacement', { clearable: true }),
+        contractPropRef('progressDot'),
+        contractPropRef('mobileUI'),
+      ], 'steps-display'),
+      __editorTitleKey: 'Steps.group.display',
+    },
+    {
+      ...group('文案样式', [
+        contractPropRef('iconClassName'),
+        contractPropRef('titleClassName'),
+        contractPropRef('subTitleClassName'),
+        contractPropRef('descriptionClassName'),
+      ], 'steps-style'),
+      __editorTitleKey: 'Steps.group.style',
+    },
   ])
 }
 
 function buildChartPanel(): SchemaObject[] {
   return panelBody([
-    group('数据源与配置', [
-      json('config', '图表配置', '{"title":{"text":"示例"},"series":[]}'),
-      area('api', '数据接口', { placeholder: 'http:// 或 API 配置' }),
-      text('source', '数据源变量'),
-      area('dataFilter', '数据过滤表达式'),
-    ]),
-    group('尺寸与加载', [
-      text('height', '高度', { placeholder: '300px' }),
-      text('width', '宽度', { placeholder: '100%' }),
-      swDefaultOn('initFetch', '初始化时拉取'),
-      sw('replaceChartOption', '替换整个图表配置'),
-      text('name', '字段名'),
-    ]),
+    {
+      ...group('数据源与配置', [
+        contractPropRef('api', { customField: { type: 'api-config-control', panelCustomControl: true } }),
+        contractPropRef('source', { customField: { type: 'json' } }),
+        contractPropRef('config', { customField: { type: 'json' } }),
+        contractPropRef('chart', { customField: { type: 'json' } }),
+        contractPropRef('dataFilter'),
+        contractPropRef('data', { customField: { type: 'json' } }),
+        contractPropRef('clickAction'),
+      ], 'chart-data'),
+      __editorTitleKey: 'Chart.group.data',
+    },
+    {
+      ...group('尺寸与加载', [
+        contractPropRef('height'),
+        contractPropRef('width'),
+        contractPropRef('replaceChartOption'),
+        contractPropRef('trackExpression'),
+        contractPropRef('interval'),
+        contractPropRef('unMountOnHidden'),
+        contractPropRef('name'),
+      ], 'chart-display'),
+      __editorTitleKey: 'Chart.group.display',
+    },
+    {
+      ...group('主题与数据', [
+        contractPropRef('chartTheme', { customField: { type: 'json' } }),
+        contractPropRef('mapURL', { customField: { type: 'json' } }),
+        contractPropRef('mapName'),
+        contractPropRef('disableDataMapping'),
+      ], 'chart-theme'),
+      __editorTitleKey: 'Chart.group.theme',
+    },
   ])
 }
 
@@ -3087,17 +3258,29 @@ function buildRemarkPanel(): SchemaObject[] {
 
 function buildPropertyPanelBody(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      text('title', '标题'),
-      sel('mode', '显示模式', [
-        { label: '表格', value: 'table' },
-        { label: '简洁', value: 'simple' },
-      ]),
-      num('column', '每行显示几列', { min: 1, precision: 0 }),
-      text('separator', '分隔符'),
-      text('source', '数据变量名'),
-      json('items', '属性列表', '[{"label":"名称","content":"示例"}]'),
-    ]),
+    {
+      ...group('基本', [
+        contractPropRef('title', { customField: { type: 'input-text', __editorKeepEmptyString: true } }),
+        contractPropRef('column'),
+        contractPropRef('mode', { clearable: true }),
+      ], 'property-basic'),
+      __editorTitleKey: 'Property.group.basic',
+    },
+    {
+      ...group('数据与内容', [
+        contractPropRef('items', { customField: { type: 'json' } }),
+        contractPropRef('source', { customField: { type: 'json' } }),
+      ], 'property-data'),
+      __editorTitleKey: 'Property.group.data',
+    },
+    {
+      ...group('样式配置', [
+        contractPropRef('labelStyle', { customField: { type: 'json' } }),
+        contractPropRef('contentStyle', { customField: { type: 'json' } }),
+        contractPropRef('titleStyle', { customField: { type: 'json' } }),
+      ], 'property-styles'),
+      __editorTitleKey: 'Property.group.styles',
+    },
   ])
 }
 
@@ -4257,6 +4440,11 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   qrcode: buildQRCodePanel,
   barcode: buildBarCodePanel,
   tag: buildTagPanel,
+  calendar: buildCalendarPanel,
+  sparkline: buildSparklinePanel,
+  timeline: buildTimelinePanel,
+  shape: buildShapePanel,
+  slider: buildSliderPanel,
   mapping: buildMappingPanel,
   steps: buildStepsPanel,
   chart: buildChartPanel,

@@ -164,9 +164,13 @@ function eventPayload(value: string): Record<string, unknown> {
   return payload
 }
 
-async function dispatchDateEvent(type: 'change' | 'click' | 'mouseenter' | 'mouseleave', value: string) {
+async function dispatchDateEvent(
+  type: 'change' | 'click' | 'mouseenter' | 'mouseleave',
+  value: string,
+  nativeEvent?: Event,
+) {
   const payload = eventPayload(value)
-  const event = createVamisEvent(type, payload)
+  const event = createVamisEvent(type, payload, nativeEvent as never)
   await runOnEvent(props.schema, type, {
     env,
     data: eventEvalData(payload, event),
@@ -176,18 +180,18 @@ async function dispatchDateEvent(type: 'change' | 'click' | 'mouseenter' | 'mous
   })
 }
 
-async function onPickDay(cell: CalendarCell) {
+async function onPickDay(cell: CalendarCell, nativeEvent?: MouseEvent) {
   const date = new Date(cell.date)
   const value = calendarFormatValue(date, props.schema, env.locale)
   override.value = value
   cursor.value = date
   await dispatchDateEvent('change', value)
-  await dispatchDateEvent('click', value)
+  await dispatchDateEvent('click', value, nativeEvent)
 }
 
-async function onHoverDay(cell: CalendarCell, type: 'mouseenter' | 'mouseleave') {
+async function onHoverDay(cell: CalendarCell, type: 'mouseenter' | 'mouseleave', nativeEvent?: MouseEvent) {
   const value = calendarFormatValue(new Date(cell.date), props.schema, env.locale)
-  await dispatchDateEvent(type, value)
+  await dispatchDateEvent(type, value, nativeEvent)
 }
 
 async function openSchedule(cell: CalendarCell, event?: Event) {
