@@ -66,12 +66,6 @@ const CRUD_EVENTS: EditorEventOption[] = [
   { name: 'quickSaveItemFail', label: '行快速保存失败', description: '单行快速保存失败后触发' },
 ]
 
-const PAGE_EVENTS: EditorEventOption[] = [
-  { name: 'init', label: '初始化', description: '组件实例被创建并插入 DOM 中时触发' },
-  { name: 'inited', label: '初始化数据接口请求完成', description: '远程初始化数据接口请求完成时触发' },
-  { name: 'pullRefresh', label: '下拉刷新', description: '开启下拉刷新后，下拉释放后触发（仅用于移动端）' },
-]
-
 const GENERIC_EVENTS: EditorEventOption[] = [
   { name: 'click', label: '点击', description: '点击时触发' },
   { name: 'mouseenter', label: '鼠标移入', description: '鼠标移入时触发' },
@@ -96,12 +90,10 @@ const TYPE_EVENTS: Record<string, EditorEventOption[]> = {
   submit: LEGACY_SUBMIT_EVENTS,
   crud: CRUD_EVENTS,
   crud2: CRUD_EVENTS,
-  page: PAGE_EVENTS,
 }
 
 const KNOWN_EVENT_EXTRAS: EditorEventOption[] = [
   ...CRUD_EVENTS,
-  ...PAGE_EVENTS,
   { name: 'enter', label: '回车', description: '输入框按下回车时触发' },
   { name: 'clear', label: '清空', description: '清空输入内容时触发' },
   { name: 'itemClick', label: '行点击', description: '点击表格行时触发' },
@@ -127,7 +119,6 @@ function toRendererPluginEvents(options: EditorEventOption[]): RendererPluginEve
 
 export const BUILTIN_PLUGIN_EVENTS: Record<string, RendererPluginEvent[]> = {
   crud: toRendererPluginEvents(CRUD_EVENTS),
-  page: toRendererPluginEvents(PAGE_EVENTS),
 }
 
 const EVENT_LOOKUP = new Map<string, EditorEventOption>()

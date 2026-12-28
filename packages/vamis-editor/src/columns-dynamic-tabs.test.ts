@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { EditorManager } from './manager'
-import { PagePlugin, TableColumnPlugin, panelFor } from './builtins'
+import { TableColumnPlugin, panelFor } from './builtins'
+import { buildPanelBody } from './panel-metadata'
 import { panelBodyForType } from './panels'
 import { paletteGroups } from './palette'
 
@@ -91,10 +92,9 @@ describe('table column editor info and dynamic panel tabs metadata', () => {
   })
 
   it('adds common 状态 group to Page 属性 tab and keeps default 外观 free of hidden switch', () => {
-    const manager = new EditorManager({}, { type: 'page', body: [] })
-    const pagePlugin = new PagePlugin(manager)
-    const propBody = tabBodyOf(pagePlugin.panelBody, '属性')
-    const appearanceBody = tabBodyOf(pagePlugin.panelBody, '外观')
+    const pageBody = buildPanelBody('page', { schema: { type: 'page', body: [] } })!
+    const propBody = tabBodyOf(pageBody, '属性')
+    const appearanceBody = tabBodyOf(pageBody, '外观')
     const stateGroup = propBody.find((node) => node.title === '状态') as SchemaObject | undefined
     expect(stateGroup).toBeTruthy()
     const stateNames = collectFields(stateGroup!.body).map((field) => field.name)

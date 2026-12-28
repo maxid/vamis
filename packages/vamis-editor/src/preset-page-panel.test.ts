@@ -1,17 +1,27 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { evalExpression, registerRenderer, type SchemaCollection, type SchemaObject } from '@maxid-open/vamis-core'
-import { PagePlugin } from './builtins'
+import { buildPanelBody } from './panel-metadata'
 import { EditorManager } from './manager'
 import type { ContextMenuEntry, ContextMenuItem } from './plugin'
 import { matchesPaletteScope } from './palette'
 import { PRESET_SCAFFOLD_ITEMS } from './presets'
 import { resolveRendererIconSvg } from './renderer-icons'
+import './builtins'
 
-function pageGroups(manager: EditorManager): Record<string, SchemaObject[]> {
-  const pagePlugin = new PagePlugin(manager)
-  const tabsRoot = pagePlugin.panelBody![0] as SchemaObject
-  const tabs = tabsRoot.tabs as SchemaObject[]
-  const propertyTab = tabs.find((tab) => tab.title === '属性')!
+function allNodes(nodes: unknown, out: SchemaObject[] = []): SchemaObject[] {
+  if (!Array.isArray(nodes)) return out
+  for (const item of nodes as SchemaObject[]) {
+    if (!item || typeof item !== 'object') continue
+    out.push(item)
+    allNodes(item.body, out)
+  }
+  return out
+}
+
+function pageGroups(schema: SchemaObject): Record<string, SchemaObject[]> {
+  const body = buildPanelBody('page', { schema })!
+  const tabs = (body.find((node) => node.type === 'tabs')!.tabs as SchemaObject[])
+  const propertyTab = tabs.find((tab) => tab.__editorId === 'properties')!
   const groups = propertyTab.body as SchemaObject[]
   return Object.fromEntries(groups.map((item) => [String(item.title), item.body as SchemaObject[]]))
 }
@@ -76,23 +86,35 @@ describe('preset scaffold and palette scope', () => {
 })
 
 describe('pagePanel Amis-aligned controls', () => {
-  const manager = new EditorManager({}, { type: 'page', title: 't', body: [] })
-  const groups = pageGroups(manager)
+  const groups = pageGroups({ type: 'page', title: 't', body: [] })
   const basic = groups['基本']
+  const sidebar = groups['边栏']
   const mobile = groups['移动端']
 
-  it('configures remark and aside width labels, pipes and visibility expressions', () => {
-    expect(byName(basic, 'remark').label).toBe('控件提示')
-    const minWidth = byName(basic, 'asideMinWidth')
-    const maxWidth = byName(basic, 'asideMaxWidth')
-    expect(minWidth.label).toBe('最小宽度')
-    expect(maxWidth.label).toBe('最大宽度')
+  it('composes Page basic and sidebar controls from the contract with labels, defaults and visibility expressions', () => {
+    const remark = byName(basic, 'remark')
+    expect(remark.label).toBe('控件提示')
+    expect(remark.type).toBe('remark-switch-control')
+    expect(String(remark.hiddenOn)).toContain("!ARRAYINCLUDES(regions, 'header')")
+
+    const regions = byName(basic, 'regions')
+    expect(regions.type).toBe('checkboxes')
+    expect(regions.label).toBe('区域展示')
+    expect(regions.pipeIn!(undefined)).toEqual(['body', 'toolbar', 'aside', 'header'])
+    expect(regions.pipeOut!(['body'])).toEqual(['body'])
+    expect(regions.pipeOut!([])).toEqual(['body', 'toolbar', 'aside', 'header'])
+    expect((regions.options as SchemaObject[]).map((option) => option.label)).toEqual(['内容区', '标题栏', '工具栏', '边栏'])
+
+    const minWidth = byName(sidebar, 'asideMinWidth')
+    const maxWidth = byName(sidebar, 'asideMaxWidth')
+    expect(minWidth.label).toBe('边栏最小宽度')
+    expect(maxWidth.label).toBe('边栏最大宽度')
+    expect(minWidth.type).toBe('input-number')
+    expect(maxWidth.type).toBe('input-number')
+    expect(minWidth.value).toBe(160)
+    expect(maxWidth.value).toBe(350)
     expect(String(minWidth.hiddenOn)).toContain('!asideResizor')
     expect(String(maxWidth.hiddenOn)).toContain('!asideResizor')
-    expect(minWidth.pipeIn!(undefined)).toBe(160)
-    expect(maxWidth.pipeIn!(undefined)).toBe(350)
-    expect(minWidth.pipeOut!('0')).toBe(0)
-    expect(minWidth.pipeOut!('220')).toBe(220)
 
     expect(
       evalExpression(minWidth.hiddenOn as string, { regions: ['aside'], asideResizor: false }),
@@ -102,49 +124,19 @@ describe('pagePanel Amis-aligned controls', () => {
     ).toBe(false)
     expect(evalExpression(minWidth.hiddenOn as string, { regions: ['body'] })).toBe(true)
 
-    const asidePosition = byName(basic, 'asidePosition')
+    const asidePosition = byName(sidebar, 'asidePosition')
+    expect(asidePosition.type).toBe('button-group-select')
     expect(asidePosition.size).toBe('sm')
-    expect(asidePosition.pipeIn!(undefined)).toBe('left')
+    expect((asidePosition.options as SchemaObject[]).map((option) => option.label)).toEqual(['左侧', '右侧'])
   })
 
-  it('maps pullRefresh switch state and visibility for pull texts via trueValue/falseValue without pipeIn', async () => {
-    const { checkboxIsChecked, checkboxWriteValue } = await import('@maxid-open/vamis-core')
-    const { buildPanelData, collectPanelFields, convertPanelWriteValue } = await import('./SchemaControls.vue')
-    const pullSwitch = byName(mobile, 'pullRefresh.disabled')
-    expect(pullSwitch.label).toBe('下拉刷新')
-    expect(pullSwitch.value).toBeUndefined()
-    expect(pullSwitch.trueValue).toBe(false)
-    expect(pullSwitch.falseValue).toBe(true)
-    expect(pullSwitch.pipeIn).toBeUndefined()
-    expect(pullSwitch.pipeOut).toBeUndefined()
-
-    const fields = collectPanelFields(mobile)
-    const pullingText = byName(mobile, 'pullRefresh.pullingText')
-    const loosingText = byName(mobile, 'pullRefresh.loosingText')
-    expect(pullingText.label).toBe('下拉文案')
-    expect(loosingText.label).toBe('释放文案')
-
-    const initialData = buildPanelData(fields, {})
-    expect(checkboxIsChecked(initialData.pullRefresh?.disabled, pullSwitch)).toBe(false)
-    for (const control of [pullingText, loosingText]) {
-      expect(evalExpression(control.hiddenOn as string, initialData)).toBe(true)
-    }
-
-    const onWrite = convertPanelWriteValue(pullSwitch, checkboxWriteValue(true, pullSwitch), {})
-    expect(onWrite).toEqual({ ok: true, value: false })
-    const onData = buildPanelData(fields, { pullRefresh: { disabled: onWrite.value } })
-    expect(checkboxIsChecked(onData.pullRefresh?.disabled, pullSwitch)).toBe(true)
-    for (const control of [pullingText, loosingText]) {
-      expect(evalExpression(control.hiddenOn as string, onData)).toBe(false)
-    }
-
-    const offWrite = convertPanelWriteValue(pullSwitch, checkboxWriteValue(false, pullSwitch), {})
-    expect(offWrite).toEqual({ ok: true, value: true })
-    const offData = buildPanelData(fields, { pullRefresh: { disabled: offWrite.value } })
-    expect(checkboxIsChecked(offData.pullRefresh?.disabled, pullSwitch)).toBe(false)
-    for (const control of [pullingText, loosingText]) {
-      expect(evalExpression(control.hiddenOn as string, offData)).toBe(true)
-    }
+  it('edits pullRefresh as one contract JSON object without resurrecting handwritten nested fields', () => {
+    const pullRefresh = byName(mobile, 'pullRefresh')
+    expect(pullRefresh.label).toBe('下拉刷新配置')
+    expect(pullRefresh.type).toBe('json')
+    expect(allNodes(Object.values(groups)).some((node) => node.name === 'pullRefresh.disabled')).toBe(false)
+    expect(allNodes(Object.values(groups)).some((node) => node.name === 'pullRefresh.pullingText')).toBe(false)
+    expect(allNodes(Object.values(groups)).some((node) => node.name === 'pullRefresh.loosingText')).toBe(false)
   })
 })
 

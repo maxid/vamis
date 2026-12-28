@@ -34,6 +34,10 @@ import Spinner from './Spinner.vue'
 import PullRefresh from './PullRefresh.vue'
 import { SearchQueryKey } from './data/queryHost'
 import { provideActionLoading } from '../actionLoadingContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { PAGE_RUNTIME_LOCALES } from './Page.locale'
+
+registerComponentRuntimeLocales(PAGE_RUNTIME_LOCALES)
 
 const DEFAULT_ASIDE_MIN = 160
 const DEFAULT_ASIDE_MAX = 350
@@ -232,8 +236,8 @@ function isNodeObject(value: unknown): value is SchemaObject {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
-function eventCtx(data: PlainObject, nativeType?: string) {
-  const event = createVamisEvent(nativeType || '', data, nativeType ? { type: nativeType } : undefined)
+function eventCtx(data: PlainObject, type = '') {
+  const event = createVamisEvent(type, data)
   return {
     env,
     data: eventEvalData(data, event),
@@ -320,6 +324,7 @@ async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) 
       responseData: payload.data ?? {},
       responseStatus: payload.status ?? (ok ? 0 : 1),
       responseMsg: payload.msg || '',
+      error: !ok,
     }
     await runOnEvent(props.schema, 'inited', eventCtx(eventData, 'inited'))
     if (ok) {
@@ -338,11 +343,12 @@ async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) 
           data: initMessageData(payload),
         }) ||
         payload.msg ||
-        '初始化失败'
+        translateComponentRuntime(env, 'Page.runtime.initFailed')
       if (failedMsg) env.notify('error', failedMsg)
     }
   } catch (error) {
-    const msg = error instanceof Error ? error.message : '初始化失败'
+    const msg =
+      error instanceof Error ? error.message : translateComponentRuntime(env, 'Page.runtime.initFailed')
     await runOnEvent(
       props.schema,
       'inited',
@@ -352,6 +358,7 @@ async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) 
           responseData: {},
           responseStatus: 1,
           responseMsg: msg,
+          error: true,
         },
         'inited',
       ),
@@ -362,7 +369,9 @@ async function fetchInit(options: { silent?: boolean; initial?: boolean } = {}) 
           'failed',
           { status: 1, msg, data: {} },
           { api: initApi, data: { ...viewData.value, responseMsg: msg } },
-        ) || msg
+        ) ||
+        msg ||
+        translateComponentRuntime(env, 'Page.runtime.initFailed')
       if (failedMsg) env.notify('error', failedMsg)
     }
   } finally {
@@ -428,7 +437,9 @@ onMounted(async () => {
   const min = asideMinWidth.value
   const max = Math.max(min, asideMaxWidth.value)
   asideWidth.value = Math.min(Math.max(DEFAULT_ASIDE_WIDTH, min), max)
-  await runOnEvent(props.schema, 'init', eventCtx(viewData.value, 'init'))
+  const initCtx = eventCtx(viewData.value, 'init')
+  await runOnEvent(props.schema, 'init', initCtx)
+  if (initCtx.event.prevented) return
   await fetchInit({ initial: true })
 })
 watch(

@@ -5217,6 +5217,262 @@ function buildDrawerPanel(): SchemaObject[] {
   ])
 }
 
+const PAGE_REGION_DEFAULT = ['body', 'toolbar', 'aside', 'header']
+const pageRegionsIn = (value: unknown) =>
+  Array.isArray(value)
+    ? value
+    : typeof value === 'string' && value.trim()
+      ? value.split(',').map((item) => item.trim()).filter(Boolean)
+      : [...PAGE_REGION_DEFAULT]
+const pageRegionsOut = (value: unknown) =>
+  Array.isArray(value) && value.length ? value : [...PAGE_REGION_DEFAULT]
+
+function pageRegionsControl(): SchemaObject {
+  return {
+    type: 'checkboxes',
+    name: 'regions',
+    label: 'Regions',
+    __editorLabelKey: 'Page.property.regions',
+    pipeIn: pageRegionsIn,
+    pipeOut: pageRegionsOut,
+    joinValues: false,
+    extractValue: true,
+    inline: false,
+    options: [
+      { label: 'Body', value: 'body', __editorLabelKey: 'Page.region.body' },
+      { label: 'Header', value: 'header', __editorLabelKey: 'Page.region.header' },
+      { label: 'Toolbar', value: 'toolbar', __editorLabelKey: 'Page.region.toolbar' },
+      { label: 'Aside', value: 'aside', __editorLabelKey: 'Page.region.aside' },
+    ],
+  }
+}
+
+function hostStateGroup(type: string): SchemaObject {
+  return { ...commonStateGroup(type), __editorContractGroup: true }
+}
+
+export function buildPagePanel(): SchemaObject[] {
+  const apiRef = () =>
+    contractPropRef('initApi', {
+      customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+    })
+  const jsonRef = (name: string) => contractPropRef(name, { customField: { type: 'json' } })
+  const titleText = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+    })
+  const noAside = "regions && !ARRAYINCLUDES(regions, 'aside')"
+  return panelBody(
+    [
+      managedContractGroup(
+        'Basic',
+        [
+          pageRegionsControl(),
+          titleText('title'),
+          titleText('subTitle'),
+          contractPropRef('remark', {
+            customField: { type: 'remark-switch-control', panelCustomControl: true },
+            hiddenOn: "!title || (regions && !ARRAYINCLUDES(regions, 'header'))",
+          }),
+          contractPropRef('name'),
+        ],
+        'page-basic',
+        'Page.group.basic',
+      ),
+      managedContractGroup(
+        'Layout and regions',
+        [
+          jsonRef('toolbar'),
+          jsonRef('aside'),
+          jsonRef('body'),
+          contractPropRef('remarkPlacement'),
+        ],
+        'page-layout',
+        'Page.group.layout',
+      ),
+      managedContractGroup(
+        'Sidebar',
+        [
+          contractPropRef('asideResizor', { hiddenOn: noAside }),
+          contractPropRef('asideSticky', { hiddenOn: noAside }),
+          contractPropRef('asidePosition', {
+            hiddenOn: noAside,
+            control: 'button-group-select',
+            size: 'sm',
+          }),
+          contractPropRef('asideMinWidth', { hiddenOn: `${noAside} || !asideResizor` }),
+          contractPropRef('asideMaxWidth', { hiddenOn: `${noAside} || !asideResizor` }),
+        ],
+        'page-sidebar',
+        'Page.group.sidebar',
+      ),
+      managedContractGroup(
+        'Data',
+        [jsonRef('data'), apiRef()],
+        'page-data',
+        'Page.group.data',
+      ),
+      managedContractGroup(
+        'Loading and refresh',
+        [
+          contractPropRef('initFetch'),
+          contractPropRef('interval'),
+          contractPropRef('silentPolling'),
+          contractPropRef('stopAutoRefreshWhen'),
+          jsonRef('loadingConfig'),
+        ],
+        'page-lifecycle',
+        'Page.group.lifecycle',
+      ),
+      managedContractGroup(
+        'Mobile',
+        [
+          contractPropRef('mobileUI'),
+          contractPropRef('useMobileUI'),
+          jsonRef('pullRefresh'),
+        ],
+        'page-mobile',
+        'Page.group.mobile',
+      ),
+      managedContractGroup(
+        'Region classes',
+        [
+          contractPropRef('headerClassName'),
+          contractPropRef('toolbarClassName'),
+          contractPropRef('bodyClassName'),
+          contractPropRef('asideClassName'),
+          jsonRef('css'),
+          jsonRef('cssVars'),
+        ],
+        'page-classes',
+        'Page.group.classes',
+      ),
+      hostStateGroup('page'),
+    ],
+    [
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'baseControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'bodyControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'headerControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'titleControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'toolbarControlClassName' },
+      { type: CONTRACT_STYLE_REF_TYPE, className: 'asideControlClassName' },
+    ],
+  )
+}
+
+function buildAppPanel(): SchemaObject[] {
+  const jsonRef = (name: string) => contractPropRef(name, { customField: { type: 'json' } })
+  return panelBody([
+    managedContractGroup(
+      'Basic',
+      [
+        contractPropRef('brandName'),
+        contractPropRef('logo'),
+        contractPropRef('name'),
+      ],
+      'app-basic',
+      'App.group.basic',
+    ),
+    managedContractGroup(
+      'Layout',
+      [
+        contractPropRef('layout'),
+        contractPropRef('viewport'),
+        contractPropRef('sidebarWidth'),
+        contractPropRef('headerHeight'),
+        contractPropRef('collapsibleSidebar'),
+        contractPropRef('sidebarFolded'),
+        contractPropRef('brandPlacement'),
+        contractPropRef('breadcrumbPlacement'),
+        contractPropRef('asideDark'),
+        contractPropRef('showBreadcrumb'),
+        contractPropRef('showBreadcrumbHomePath'),
+      ],
+      'app-layout',
+      'App.group.layout',
+    ),
+    managedContractGroup(
+      'Region content',
+      [
+        jsonRef('header'),
+        jsonRef('asideHeader'),
+        jsonRef('asideBefore'),
+        jsonRef('asideAfter'),
+        jsonRef('asideFooter'),
+        jsonRef('footer'),
+      ],
+      'app-regions',
+      'App.group.regions',
+    ),
+    managedContractGroup(
+      'Data and menu',
+      [
+        jsonRef('pages'),
+        contractPropRef('api', {
+          customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+        }),
+        jsonRef('data'),
+      ],
+      'app-data',
+      'App.group.data',
+    ),
+    managedContractGroup(
+      'Appearance',
+      [jsonRef('appearance')],
+      'app-appearance',
+      'App.group.appearance',
+    ),
+    hostStateGroup('app'),
+  ])
+}
+
+function buildServicePanel(): SchemaObject[] {
+  const apiRef = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+    })
+  const jsonRef = (name: string) => contractPropRef(name, { customField: { type: 'json' } })
+  return panelBody([
+    managedContractGroup(
+      'Request config',
+      [apiRef('api'), apiRef('schemaApi'), jsonRef('ws')],
+      'service-request',
+      'Service.group.request',
+    ),
+    managedContractGroup(
+      'Loading and polling',
+      [
+        contractPropRef('initFetch'),
+        contractPropRef('initFetchSchema'),
+        contractPropRef('interval'),
+        contractPropRef('stopAutoRefreshWhen'),
+      ],
+      'service-policy',
+      'Service.group.policy',
+    ),
+    managedContractGroup(
+      'Data and content',
+      [jsonRef('data'), jsonRef('body'), contractPropRef('name')],
+      'service-data',
+      'Service.group.data',
+    ),
+    managedContractGroup(
+      'Messages and loading',
+      [
+        contractPropRef('dataProvider', {
+          customField: { type: 'textarea', minRows: 3 },
+        }),
+        jsonRef('messages'),
+        contractPropRef('showErrorMsg'),
+        jsonRef('loadingConfig'),
+      ],
+      'service-messages',
+      'Service.group.messages',
+    ),
+    hostStateGroup('service'),
+  ])
+}
+
 const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   group: buildGroupPanel,
   fieldset: buildFieldSetPanel,
@@ -5229,6 +5485,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   markdown: buildMarkdownPanel,
   dialog: buildDialogPanel,
   drawer: buildDrawerPanel,
+  page: buildPagePanel,
+  app: buildAppPanel,
+  service: buildServicePanel,
   date: buildDateDisplayPanel,
   datetime: buildDatetimeDisplayPanel,
   time: buildTimeDisplayPanel,

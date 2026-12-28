@@ -81,8 +81,15 @@ describe('editor event action catalog', () => {
     ])
     expect(crud).not.toContain('itemClick')
 
-    expect(eventsForType('page').map((item) => item.name)).toEqual(['init', 'inited', 'pullRefresh'])
-    expect(new Set(eventsForType('page').map((item) => item.name)).size).toBe(3)
+    expect(eventsForType('page').map((item) => item.name)).toEqual([
+      'init',
+      'inited',
+      'pullRefresh',
+      'click',
+      'mouseenter',
+      'mouseleave',
+    ])
+    expect(new Set(eventsForType('page').map((item) => item.name)).size).toBe(6)
     expect(eventOptionFor('itemClick', 'crud').label).toBe('行点击')
   })
 

@@ -75,6 +75,10 @@ import { VamisIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import AppAsideNav from './AppAsideNav.vue'
 import IconMark from '../IconMark.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { APP_RUNTIME_LOCALES } from './App.locale'
+
+registerComponentRuntimeLocales(APP_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
@@ -83,6 +87,7 @@ const scoped = useScoped()
 const scope = useScope()
 const overlay = useOverlay()
 const formApi = useFormApi()
+const rt = (key: string) => translateComponentRuntime(env, key)
 let mounted = false
 let disposed = false
 
@@ -166,7 +171,7 @@ async function reloadApp(extra?: PlainObject) {
     if (serial !== apiSerial) return
     if (result.skipped) return
     if (!result.ok) {
-      const msg = result.payload.msg || '加载失败'
+      const msg = result.payload.msg || rt('App.runtime.loadFailed')
       env.notify('error', msg)
       return
     }
@@ -175,7 +180,7 @@ async function reloadApp(extra?: PlainObject) {
     if (pages != null) remotePages.value = pages
   } catch (error) {
     if (serial === apiSerial) {
-      env.notify('error', error instanceof Error ? error.message : '加载失败')
+      env.notify('error', error instanceof Error ? error.message : rt('App.runtime.loadFailed'))
     }
   } finally {
     if (serial === apiSerial) {
@@ -890,7 +895,7 @@ async function loadRouteSchema(
       return
     }
     if (!result.ok) {
-      const msg = result.payload.msg || '加载失败'
+      const msg = result.payload.msg || rt('App.runtime.loadFailed')
       current.loading = false
       current.error = msg
       env.notify('error', msg)
@@ -913,7 +918,7 @@ async function loadRouteSchema(
     if (disposed) return
     const current = schemaStore[key]
     if (!current || current.serial !== serial) return
-    const msg = error instanceof Error ? error.message : '加载失败'
+    const msg = error instanceof Error ? error.message : rt('App.runtime.loadFailed')
     current.loading = false
     current.error = msg
     env.notify('error', msg)
@@ -978,7 +983,7 @@ function setAppData(values: PlainObject, replace = false) {
 }
 
 async function runInitEvent() {
-  const event = createVamisEvent('init', data.value, { type: 'init' })
+  const event = createVamisEvent('init', data.value)
   await runOnEvent(props.schema, 'init', {
     env,
     data: eventEvalData(data.value, event),
@@ -1110,7 +1115,7 @@ defineExpose({
     :style="layout && !isBarePage ? shellStyle : undefined"
   >
     <template v-if="isBarePage">
-      <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">加载中...</div>
+      <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
       <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
       <AppPageDefinitionsScope
         v-else-if="!partitionResetting && !notFound && activeSchema && activeRoute"
@@ -1122,8 +1127,8 @@ defineExpose({
           :extra-data="pageExtraData"
         />
       </AppPageDefinitionsScope>
-      <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">加载中...</div>
-      <p v-else class="vamis-app__empty">页面不存在</p>
+      <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
+      <p v-else class="vamis-app__empty">{{ rt('App.runtime.notFound') }}</p>
     </template>
     <template v-else>
     <div v-if="layout" class="vamis-app__header" :inert="drawerOpen">
@@ -1153,7 +1158,7 @@ defineExpose({
       >
         <VamisIcon name="menu" />
       </button>
-      <ul v-if="showHeaderBreadcrumb" class="vamis-app__breadcrumb" aria-label="breadcrumb">
+      <ul v-if="showHeaderBreadcrumb" class="vamis-app__breadcrumb" :aria-label="rt('App.runtime.breadcrumb')">
         <li v-for="(crumb, i) in breadcrumb" :key="i" class="vamis-app__breadcrumb-item">
           <button
             v-if="crumb.path"
@@ -1311,7 +1316,7 @@ defineExpose({
             <span>{{ env.translate('App.openMenu') }}</span>
           </button>
         </div>
-        <ul v-if="showMainBreadcrumb" class="vamis-app__breadcrumb" aria-label="breadcrumb">
+        <ul v-if="showMainBreadcrumb" class="vamis-app__breadcrumb" :aria-label="rt('App.runtime.breadcrumb')">
           <li v-for="(crumb, i) in breadcrumb" :key="i" class="vamis-app__breadcrumb-item">
             <button
               v-if="crumb.path"
@@ -1324,7 +1329,7 @@ defineExpose({
             <span v-else>{{ crumb.label }}</span>
           </li>
         </ul>
-        <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">加载中...</div>
+        <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
         <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
         <AppPageDefinitionsScope
           v-else-if="!partitionResetting && !notFound && activeSchema && activeRoute"
@@ -1336,8 +1341,8 @@ defineExpose({
             :extra-data="pageExtraData"
           />
         </AppPageDefinitionsScope>
-        <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">加载中...</div>
-        <p v-else class="vamis-app__empty">页面不存在</p>
+        <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
+        <p v-else class="vamis-app__empty">{{ rt('App.runtime.notFound') }}</p>
       </div>
     </div>
     <div v-if="footer.length" :class="layout ? 'vamis-app__footer' : 'border-t px-4 py-3 text-center'" :inert="drawerOpen">

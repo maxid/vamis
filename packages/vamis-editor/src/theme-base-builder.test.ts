@@ -8,8 +8,7 @@ import {
 } from './theme-base-builder'
 import { buildPanelBody, formPanelBody } from './panel-metadata'
 import { panelBodyForType } from './panels'
-import { PagePlugin } from './builtins'
-import { EditorManager } from './manager'
+import './builtins'
 
 function appearanceGroups(body: SchemaObject[]): SchemaObject[] {
   const tabsNode = body[0]
@@ -62,8 +61,8 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
   })
 
   it('Page / Panel / Form content region groups share identical builder field sequence and runtime ctrl keys', () => {
-    const manager = new EditorManager({}, { type: 'page', body: [] })
-    const pageGroups = appearanceGroups(new PagePlugin(manager).panelBody!)
+    const pagePanelBody = buildPanelBody('page')!
+    const pageGroups = appearanceGroups(pagePanelBody)
     const panelGroups = appearanceGroups(buildPanelBody('panel')!)
     const formGroups = appearanceGroups(formPanelBody())
 
@@ -86,7 +85,15 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
     expect((formContent.body as SchemaObject[])[0].classname).toBe('bodyControlClassName')
 
     const pageTitles = pageGroups.map((g) => g.title)
-    expect(pageTitles).toEqual(['基本样式', '内容区样式', '标题栏样式', '工具栏样式', '边栏样式', '自定义样式'])
+    expect(pageTitles).toEqual([
+      '基本样式',
+      '自定义样式',
+      '内容区样式',
+      '标题栏样式',
+      '标题文字样式',
+      '工具栏样式',
+      '边栏样式',
+    ])
     for (const title of ['基本样式', '内容区样式', '标题栏样式', '工具栏样式', '边栏样式']) {
       const g = pageGroups.find((item) => item.title === title)!
       const namesInGroup = JSON.stringify(g.body)
@@ -118,8 +125,7 @@ describe('theme-base-builder and cross-panel integration (ED-NP1-18)', () => {
   })
 
   it('removes unwired animation/colSize controls and exposes real consumed size width', () => {
-    const manager = new EditorManager({}, { type: 'page', body: [] })
-    const pageBody = new PagePlugin(manager).panelBody!
+    const pageBody = buildPanelBody('page')!
     const panelBody = buildPanelBody('panel')!
     const formBody = formPanelBody()
     const buttonBody = panelBodyForType('button')!

@@ -244,6 +244,12 @@ import { DIALOG_CONTRACT } from './renderers/Dialog.meta'
 import { DIALOG_LOCALES } from './renderers/Dialog.locale'
 import { DRAWER_CONTRACT } from './renderers/Drawer.meta'
 import { DRAWER_LOCALES } from './renderers/Drawer.locale'
+import { PAGE_CONTRACT } from './renderers/Page.meta'
+import { PAGE_LOCALES } from './renderers/Page.locale'
+import { SERVICE_CONTRACT } from './renderers/Service.meta'
+import { SERVICE_LOCALES } from './renderers/Service.locale'
+import { APP_CONTRACT } from './renderers/layout/App.meta'
+import { APP_LOCALES } from './renderers/layout/App.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
 import { SPINNER_LOCALES } from './renderers/Spinner.locale'
 import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
@@ -1381,6 +1387,39 @@ export {
 export type { DrawerEventName, DrawerNonPropertyFieldMeta } from './renderers/Drawer.meta'
 export { DRAWER_LOCALES } from './renderers/Drawer.locale'
 export {
+  PAGE_CONTRACT,
+  PAGE_EVENT,
+  PAGE_PROPERTIES,
+  PAGE_STYLES,
+  PAGE_EVENTS,
+  PAGE_ACTIONS,
+  PAGE_NON_PROPERTY_FIELDS,
+} from './renderers/Page.meta'
+export type { PageEventName, PageNonPropertyFieldMeta } from './renderers/Page.meta'
+export { PAGE_LOCALES, PAGE_RUNTIME_LOCALES } from './renderers/Page.locale'
+export {
+  SERVICE_CONTRACT,
+  SERVICE_EVENT,
+  SERVICE_PROPERTIES,
+  SERVICE_STYLES,
+  SERVICE_EVENTS,
+  SERVICE_ACTIONS,
+  SERVICE_NON_PROPERTY_FIELDS,
+} from './renderers/Service.meta'
+export type { ServiceEventName, ServiceNonPropertyFieldMeta } from './renderers/Service.meta'
+export { SERVICE_LOCALES, SERVICE_RUNTIME_LOCALES } from './renderers/Service.locale'
+export {
+  APP_CONTRACT,
+  APP_EVENT,
+  APP_PROPERTIES,
+  APP_STYLES,
+  APP_EVENTS,
+  APP_ACTIONS,
+  APP_NON_PROPERTY_FIELDS,
+} from './renderers/layout/App.meta'
+export type { AppEventName, AppNonPropertyFieldMeta } from './renderers/layout/App.meta'
+export { APP_LOCALES, APP_RUNTIME_LOCALES } from './renderers/layout/App.locale'
+export {
   SPINNER_CONTRACT,
   SPINNER_EVENT,
   SPINNER_PROPERTIES,
@@ -1690,6 +1729,9 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: VAMIS_EMBED_CONTRACT, locales: VAMIS_EMBED_LOCALES },
   { contract: DIALOG_CONTRACT, locales: DIALOG_LOCALES },
   { contract: DRAWER_CONTRACT, locales: DRAWER_LOCALES },
+  { contract: PAGE_CONTRACT, locales: PAGE_LOCALES },
+  { contract: SERVICE_CONTRACT, locales: SERVICE_LOCALES },
+  { contract: APP_CONTRACT, locales: APP_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

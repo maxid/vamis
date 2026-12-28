@@ -18,7 +18,6 @@ import {
 } from './remark-control'
 import { buildPanelBody, formPanelBody } from './panel-metadata'
 import { crudPanelBody } from './panels'
-import { PagePlugin } from './builtins'
 import { EditorManager } from './manager'
 
 const DEFAULT_REMARK = {
@@ -434,9 +433,7 @@ describe('Page / FormItem panel integration with EditorManager', () => {
       regions: ['header', 'body'],
       body: [],
     }
-    const managerProbe = new EditorManager({}, initial)
-    const pagePlugin = new PagePlugin(managerProbe)
-    const propertyGroups = tabBody(pagePlugin.panelBody!, '属性')
+    const propertyGroups = tabBody(buildPanelBody('page', { schema: initial })!, '属性')
     const basicGroup = propertyGroups.find((node) => node.title === '基本')!
     const basicNodes = (basicGroup.body as SchemaObject[]).filter((node) => node.name === 'remark')
 
@@ -521,9 +518,7 @@ describe('Page / FormItem panel integration with EditorManager', () => {
 
   it('Page switch never dirties regions when regions is omitted initially', async () => {
     const initial: SchemaObject = { type: 'page', title: '无 regions 页面', body: [] }
-    const managerProbe = new EditorManager({}, initial)
-    const pagePlugin = new PagePlugin(managerProbe)
-    const propertyGroups = tabBody(pagePlugin.panelBody!, '属性')
+    const propertyGroups = tabBody(buildPanelBody('page', { schema: initial })!, '属性')
     const basicNodes = (propertyGroups.find((node) => node.title === '基本')!.body as SchemaObject[]).filter(
       (node) => node.name === 'remark',
     )

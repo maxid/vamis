@@ -5,6 +5,8 @@ import {
   SchemaRenderer,
   applySchemaEnv,
   asArray,
+  createVamisEvent,
+  eventEvalData,
   evalExpression,
   runOnEvent,
   createStoreId,
@@ -30,6 +32,10 @@ import {
   type ServiceProviderEvent,
 } from '@maxid-open/vamis-core'
 import Spinner from './Spinner.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { SERVICE_RUNTIME_LOCALES } from './Service.locale'
+
+registerComponentRuntimeLocales(SERVICE_RUNTIME_LOCALES)
 
 const props = defineProps<{
   schema: SchemaObject
@@ -59,6 +65,7 @@ const remoteSchema = computed(() => {
   )
 })
 const errorKey = ref(0)
+const errorMessageKey = ref('')
 let pollTimer: ReturnType<typeof setInterval> | undefined
 const firedInit = ref(false)
 const dataProviders = ref<ServiceDataProviderCollection>(
@@ -74,11 +81,17 @@ function layerData(extra: Record<string, unknown> = {}): PlainObject {
 }
 
 async function emitServiceEvent(eventName: string, extra: Record<string, unknown> = {}) {
+  const eventData = layerData(extra)
+  const event = createVamisEvent(eventName, eventData)
   await runOnEvent(props.schema, eventName, {
     env,
-    data: layerData(extra),
+    data: eventEvalData(eventData, event),
     scoped,
+    event,
+    scope: scope.value,
+    form: formApi,
   })
+  return event
 }
 
 const body = computed(() => {
@@ -93,7 +106,10 @@ const spinnerSchema = computed<SchemaObject>(() => ({
   loadingConfig: props.schema.loadingConfig,
 }))
 const errorAlert = computed<SchemaObject | null>(() => {
-  const msg = store.error
+  void env.locale
+  const msg = errorMessageKey.value
+    ? translateComponentRuntime(env, errorMessageKey.value)
+    : store.error
   if (!msg || props.schema.showErrorMsg === false) return null
   return {
     type: 'alert',
@@ -103,21 +119,27 @@ const errorAlert = computed<SchemaObject | null>(() => {
   }
 })
 
-function failMessage(fallback?: string) {
+function customFailMessage(): string {
   const messages = props.schema.messages
   const failed =
     messages && typeof messages === 'object' ? (messages as Record<string, unknown>).fetchFailed : undefined
   if (typeof failed === 'string' && failed) return failed
-  return fallback || '初始化失败'
+  return ''
 }
 
-function setError(msg: string) {
+function failMessage(fallbackKey = 'Service.runtime.initFailed') {
+  return customFailMessage() || translateComponentRuntime(env, fallbackKey)
+}
+
+function setError(msg: string, key = '') {
   store.error = msg
+  errorMessageKey.value = key
   errorKey.value += 1
 }
 
 function clearError() {
   store.error = ''
+  errorMessageKey.value = ''
 }
 
 function applyFetchedData(data: unknown, replace = false) {
@@ -162,8 +184,10 @@ async function fetchOne(
       { autoAppend: true },
     )
     if (!result.skipped && !result.ok) {
-      const msg = result.payload.msg || failMessage('加载失败')
-      setError(msg)
+      const key = 'Service.runtime.loadFailed'
+      const custom = customFailMessage()
+      const msg = result.payload.msg || custom || translateComponentRuntime(env, key)
+      setError(msg, result.payload.msg || custom ? '' : key)
       env.notify('error', msg)
     } else if (!result.skipped && result.ok) {
       clearError()
@@ -174,8 +198,11 @@ async function fetchOne(
     }
     return result
   } catch (error) {
-    const msg = failMessage(error instanceof Error ? error.message : '加载失败')
-    setError(msg)
+    const key = 'Service.runtime.loadFailed'
+    const custom = customFailMessage()
+    const hasMessage = error instanceof Error
+    const msg = custom || (hasMessage ? error.message : translateComponentRuntime(env, key))
+    setError(msg, custom || hasMessage ? '' : key)
     env.notify('error', msg)
     return null
   } finally {
@@ -219,18 +246,21 @@ function runWs(ws: unknown, data: PlainObject) {
   const generation = wsGeneration
   const fetcher = env.wsFetcher
   if (typeof fetcher !== 'function') {
-    setError('WebSocket 不可用')
+    const key = 'Service.runtime.wsUnavailable'
+    setError(translateComponentRuntime(env, key), key)
     return
   }
   const reportWsError = (error: unknown) => {
     if (generation !== wsGeneration) return
-    const msg =
-      error instanceof Error
+    const key = 'Service.runtime.wsFailed'
+    const hasMessage =
+      error instanceof Error || (typeof error === 'string' && error.length > 0)
+    const msg = hasMessage
+      ? error instanceof Error
         ? error.message
-        : typeof error === 'string' && error
-          ? error
-          : 'WebSocket 请求失败'
-    setError(msg)
+        : String(error)
+      : translateComponentRuntime(env, key)
+    setError(msg, hasMessage ? '' : key)
     env.notify('error', msg)
   }
   try {
@@ -245,8 +275,12 @@ function runWs(ws: unknown, data: PlainObject) {
           returndata = payload.data
           if (payload.status !== 0) {
             const failed = wsApi.messages?.failed
-            const msg = String(failed ?? payload.msg ?? 'WebSocket 请求失败')
-            setError(msg)
+            const key = 'Service.runtime.wsFailed'
+            const hasMessage = failed != null || payload.msg != null
+            const msg = String(
+              failed ?? payload.msg ?? translateComponentRuntime(env, key),
+            )
+            setError(msg, hasMessage ? '' : key)
             env.notify('error', msg)
             return
           }
@@ -415,7 +449,8 @@ scoped?.register(api)
 onMounted(async () => {
   if (!firedInit.value) {
     firedInit.value = true
-    await emitServiceEvent('init')
+    const initEvent = await emitServiceEvent('init')
+    if (initEvent?.prevented) return
   }
   const loadApi = props.schema.initFetch !== false
   const loadSchema = props.schema.initFetchSchema !== false

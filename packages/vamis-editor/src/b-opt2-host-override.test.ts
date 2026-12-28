@@ -62,7 +62,7 @@ describe('B-Opt2 host properties/events/styles override priority and untouched b
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
     expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('legacy')
-    expect(resolveEditorEvents({ type: 'page', includeGeneric: false }).source).toBe('legacy')
+    expect(resolveEditorEvents({ type: 'page', includeGeneric: false }).source).toBe('contract')
     expect(eventsForType('submit').length).toBeGreaterThan(0)
     expect(resolveEditorEvents({ type: 'cascader-select', includeGeneric: true }).source).toBe('generic')
     expect(resolveEditorEvents({ type: 'cascader-select', includeGeneric: false }).source).toBe('none')

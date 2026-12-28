@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { formatStyle, registerRenderer, setByPathCopy, type SchemaObject } from '@maxid-open/vamis-core'
 import { buildPanelBody } from './panel-metadata'
-import { PagePlugin } from './builtins'
 import { EditorManager } from './manager'
 import { paletteGroups } from './palette'
 import { orderLikePaletteGroups } from './drawer-order'
+import './builtins'
 
 function walkNamed(root: unknown, visit: (node: SchemaObject) => void) {
   if (Array.isArray(root)) {
@@ -109,10 +109,8 @@ describe('themeCss panel fields and runtime compilation (ED-P2-01 / ED-NP1-18)',
     }
   })
 
-  it('builds Page appearance region groups in Amis order with regions hiddenOn and standard CSS editor', () => {
-    const manager = new EditorManager({}, { type: 'page', title: 't', body: [] })
-    const pagePlugin = new PagePlugin(manager)
-    const body = pagePlugin.panelBody!
+  it('builds Page appearance region groups from the six contract style regions and selectors', () => {
+    const body = buildPanelBody('page', { schema: { type: 'page', title: 't', body: [] } })!
     const propertyTab = tabByTitle(body, '属性')
     const appearanceTab = tabByTitle(body, '外观')
 
@@ -122,17 +120,31 @@ describe('themeCss panel fields and runtime compilation (ED-P2-01 / ED-NP1-18)',
 
     const groups = appearanceTab.body as SchemaObject[]
     const titles = groups.map((group) => String(group.title))
-    expect(titles).toEqual(['基本样式', '内容区样式', '标题栏样式', '工具栏样式', '边栏样式', '自定义样式'])
+    expect(titles).toEqual([
+      '基本样式',
+      '自定义样式',
+      '内容区样式',
+      '标题栏样式',
+      '标题文字样式',
+      '工具栏样式',
+      '边栏样式',
+    ])
 
-    for (const group of groups.slice(0, 5)) {
+    const styleGroups = [groups[0], ...groups.slice(2)]
+    expect(styleGroups).toHaveLength(6)
+    for (const group of styleGroups) {
       expect(group.type).toBe('collapse')
       expect(group.collapsed).toBe(false)
       expect(namesOf(group)).toEqual([])
     }
-    expect(groups[1].hiddenOn).toContain('body')
-    expect(groups[2].hiddenOn).toContain('header')
-    expect(groups[3].hiddenOn).toContain('toolbar')
-    expect(groups[4].hiddenOn).toContain('aside')
+    expect(styleGroups.map((group) => group.__editorStyleRegion)).toEqual([
+      'baseControlClassName',
+      'bodyControlClassName',
+      'headerControlClassName',
+      'titleControlClassName',
+      'toolbarControlClassName',
+      'asideControlClassName',
+    ])
 
     const appearanceNames = namesOf(appearanceTab)
     expect(appearanceNames).not.toContain('titleClassName')
@@ -142,13 +154,22 @@ describe('themeCss panel fields and runtime compilation (ED-P2-01 / ED-NP1-18)',
     expect(appearanceNames).not.toContain('css')
     expect(appearanceNames).toContain('wrapperCustomStyle[root]')
     expect(appearanceNames).toContain('wrapperCustomStyle[.vamis-page__body]')
+    expect(appearanceNames).toContain('wrapperCustomStyle[.vamis-page__title]')
     expect(appearanceNames).not.toContain('animations.enter')
-    expect(groups[5].title).toBe('自定义样式')
-    expect(groups[5].collapsed).toBe(false)
-    const cssFields = groups[5].body as SchemaObject[]
-    expect(cssFields).toHaveLength(5)
+    expect(groups[1].title).toBe('自定义样式')
+    expect(groups[1].collapsed).toBe(false)
+    const cssFields = groups[1].body as SchemaObject[]
+    expect(cssFields).toHaveLength(6)
     expect(cssFields[0].type).toBe('css-code-editor')
     expect(cssFields[0].label).toBe('页面基本样式')
+    expect(cssFields.map((field) => field.label)).toEqual([
+      '页面基本样式',
+      '页面内容区样式',
+      '页面标题栏样式',
+      '页面标题文字样式',
+      '页面工具栏样式',
+      '页面边栏样式',
+    ])
   })
 })
 

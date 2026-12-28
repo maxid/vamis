@@ -10,9 +10,8 @@ import { createApp, defineComponent, h, nextTick, type App } from 'vue'
 import { formatStyle, type SchemaObject } from '@maxid-open/vamis-core'
 import SchemaControls from './SchemaControls.vue'
 import { EditorManager } from './manager'
-import { isVisible } from '@maxid-open/vamis-core'
-import { PagePlugin } from './builtins'
 import { resolveRenderer } from '@maxid-open/vamis-core'
+import { buildPanelBody } from './panel-metadata'
 import {
   cssCodeField,
   themeBaseGroup,
@@ -386,17 +385,17 @@ describe('Theme custom renderer registration metadata', () => {
 })
 
 describe('Page appearance groups via SchemaControls (regions visibility and state select)', () => {
-  it('evaluates regions hiddenOn with isVisible and switches ThemeBaseFields state without __editorState', async () => {
-    const managerProbe = new EditorManager({ disableBultinPlugin: true }, { type: 'page', body: [] })
-    const pageGroups = (new PagePlugin(managerProbe).panelBody!.find((n: SchemaObject) => n.type === 'tabs') as SchemaObject)
+  it('composes contract style regions and switches ThemeBaseFields state without __editorState', async () => {
+    const pageBody = buildPanelBody('page', {
+      schema: { type: 'page', title: 'T', regions: ['body'], body: [] },
+    })!
+    const pageGroups = pageBody.find((n: SchemaObject) => n.type === 'tabs') as SchemaObject
     const tabs = pageGroups.tabs as SchemaObject[]
-    const appearanceBody = tabs.find((t) => t.title === '外观')!.body as SchemaObject[]
-    const asideGroup = appearanceBody.find((g) => g.title === '边栏样式')!
-    expect(isVisible(asideGroup, { regions: ['body'] })).toBe(false)
-    expect(isVisible(asideGroup, { regions: ['body', 'aside'] })).toBe(true)
-    expect(isVisible(appearanceBody[0], { regions: ['body'] })).toBe(true)
+    const appearanceBody = tabs.find((t) => t.__editorId === 'appearance')!.body as SchemaObject[]
+    expect(appearanceBody.find((g) => g.title === '边栏样式')).toBeTruthy()
 
-    const baseFields = (appearanceBody[0].body as SchemaObject[])[0]
+    const baseGroup = appearanceBody.find((g) => g.title === '基本样式')!
+    const baseFields = (baseGroup.body as SchemaObject[])[0]
     const { el, rootSchema } = mountPanel({ type: 'page', title: 'T', regions: ['body'], body: [] }, [baseFields])
     await flush()
 

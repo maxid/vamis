@@ -150,7 +150,7 @@ describe('plugin event/action metadata', () => {
     expect(options).toEqual(ACTION_EVENTS.map((item) => item.eventName))
   })
 
-  it('moves form to contract events without plugin events while crud/page stay on pre-migration lists and input-text on contract', () => {
+  it('moves form/page to contract events without plugin events while crud stays on the pre-migration list', () => {
     const manager = new EditorManager({ autoFocus: false }, { type: 'page', body: [] })
 
     const inputOwner = manager.plugins.find((plugin) => plugin.rendererName === 'input-text' && plugin.events !== undefined)
@@ -168,7 +168,18 @@ describe('plugin event/action metadata', () => {
     expect(formManagerEvents.map((e) => e.eventName)).toEqual(eventsForType('form').map((e) => e.name))
     expect(formManagerEvents.find((e) => e.eventName === 'formItemValidateError')?.dataSchema).toBeTruthy()
 
-    for (const type of ['crud', 'page']) {
+    const pageOwner = manager.plugins.find((plugin) => plugin.rendererName === 'page' && plugin.events !== undefined)
+    expect(pageOwner).toBeUndefined()
+    expect(manager.getPluginEvents('page', { type: 'page' })?.map((event) => event.eventName)).toEqual([
+      'init',
+      'inited',
+      'pullRefresh',
+      'click',
+      'mouseenter',
+      'mouseleave',
+    ])
+
+    for (const type of ['crud']) {
       const expected = eventsForType(type).map(({ name, label, description, defaultShow, strongDesc }) => ({
         eventName: name,
         eventLabel: label,

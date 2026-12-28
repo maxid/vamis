@@ -242,7 +242,7 @@ const BATCH_DEFS = [
     id: 'B-PageSvc', kind: 'heavy', stage: '重型表格/CRUD/编辑器/枢纽',
     title: '页面/服务/应用枢纽：Page / Service / App（CC-06 第 3 步）',
     rows: [1, 23, 17], pre: ['B-FormCore'], lanes: '2（page 单 lane；service/app 第二 lane，共享页面区域片段串行）',
-    focus: 'CC-06 第 3 步 page 事件契约（必须在 form 之后、crud 之前，完成 init/inited/pullRefresh 对齐后删 TYPE_EVENTS.page）；page 区域（aside/toolbar/header/body）与 PagePlugin 插件面板核对；service/app 数据域与生命周期属性。',
+    focus: 'B-PageSvc 已完成（3 行、3 个最终单元与八项 Checklist 全部验收）：page / app / service 3 个独立 canonical，共 71P（Page 31=18 auto+13 custom，App 25=15 auto+10 custom，Service 15=7 auto+8 custom）/16E（Page init/inited/pullRefresh + 3 宿主鼠标；App init + 3 宿主鼠标；Service init/fetchInited/fetchSchemaInited + 3 宿主鼠标）/9 actions（Page reload/setValue、App reload/refreshSchema/reloadSchema/setValue、Service reload/rebuild/setValue）/6S（仅 Page 6 个真实 useCustomStyle 区域 base/body/header/title/toolbar/aside，5 态，base 含 root 与 5 页面区域 selectors；App/Service 显式 styles:[]）。新增 Page/App/Service meta+locale 入纯索引；PagePlugin 改用 buildPagePanel + contractPanelLayout，PanelPlugin 自动注册 app/service 专用面板；删除 TYPE_EVENTS.page、BUILTIN_PLUGIN_EVENTS.page、PAGE_EVENTS、KNOWN_EVENT_EXTRAS 中 page 项与 builtins pagePanel 手写面板，Page 事件由契约接管并补齐 inited.error、去掉伪 nativeEvent；Service 事件改为真实 createVamisEvent/eventEvalData 并尊重 init prevented；三组件 init prevented 对齐，App 加载/404/面包屑 aria 与 Page/Service 失败文案接入 PAGE/APP/SERVICE runtime locale。真实 VamisEditor 31/25/15 字段逐项写回 undo/redo、A/B 与 B→A→B 均通过（Page 自动收集 initFetchOn、App showFullBreadcrumbPath、Service silentPolling），运行时事件/样式/i18n 证据见 §7.3 与主规格 §13；TODO 百分比不动。',
   },
   {
     id: 'B-TABLE', kind: 'heavy', stage: '重型表格/CRUD/编辑器/枢纽',
@@ -1448,7 +1448,14 @@ const BATCH_CHECKLIST_OVERRIDES = {
     writeback: '**状态与证据回写（已验收）**：9 个基础表单项的 330 属性、30 事件、空样式边界、哨兵/精度、运行时 i18n 与 A/B 证据已回写主规格、计划、CONTEXT 与 lessons；§7.3 已记录实际 AI 分钟和 `/tmp/vamis-bformb1-verify/`。B-FormB1 八项 Checklist、九行 CCP 与九个最终单元全部完成，下一阶段为 B-FormB2。',
   },
   'B-PageSvc': {
-    cleanup: '**旧清单删除（含 CC-06 第 3 步）**：完成 `page` 事件契约（init/inited/pullRefresh 对齐）后删除 `TYPE_EVENTS.page` 与 `BUILTIN_PLUGIN_EVENTS.page`；PagePlugin `pagePanel` 与契约引用合并不重复。',
+    props: '**属性真实写回 / undo（已验收）**：3 个独立 canonical 共 **71P**（40 auto + 31 custom；无 readonly 声明）：page 31（18 auto + 13 custom：title/subTitle/remark/remarkPlacement/toolbar/aside/body/data/regions/asideResizor/asideMinWidth/asideMaxWidth/asideSticky/asidePosition/mobileUI/useMobileUI/initApi/initFetch/initFetchOn/interval/silentPolling/stopAutoRefreshWhen/pullRefresh/loadingConfig/css/cssVars/headerClassName/toolbarClassName/bodyClassName/asideClassName/name；regions 保留专用 checkbox 与 pipeIn/pipeOut，initFetchOn 由 autoCollect 收集）、app 25（15 auto + 10 custom：brandName/logo/pages/api/data/layout/viewport/sidebarWidth/headerHeight/collapsibleSidebar/sidebarFolded/brandPlacement/breadcrumbPlacement/asideDark/showBreadcrumb/showFullBreadcrumbPath/showBreadcrumbHomePath/appearance/header/asideHeader/asideBefore/asideAfter/asideFooter/footer/name；showFullBreadcrumbPath 自动收集）、service 15（7 auto + 8 custom：api/schemaApi/ws/initFetch/initFetchSchema/interval/silentPolling/stopAutoRefreshWhen/dataProvider/messages/showErrorMsg/loadingConfig/data/body/name；silentPolling 自动收集）。真实 VamisEditor 对 page 31 / app 25 / service 15 字段逐项真实控件写回并精确 undo/redo、仅目标路径变化、裸节点不补写 defaultValue，未知字段对象（含 0/空串/false/null/数组）、未知枚举、themeCss/wrapperCustomStyle/onEvent 自定义键深等保真；Page 对象 title 写入只读卡、body 等 JSON 对象不字符串化，App pages 对象/数组、brandName false 保真，Service dataProvider 对象只读卡、api 对象保真（b-pagesvc-editor-writeback.test.ts）。',
+    events: '**事件真实 payload（已验收）**：3 canonical 共 **16E** = 7 专有 + 9 宿主鼠标：page 6（init/inited/pullRefresh + click/mouseenter/mouseleave；inited 补 error 布尔，responseData/responseStatus/responseMsg 与当前域一致，init/inited/pullRefresh 均不带伪 nativeEvent，init 与 pullRefresh 的 preventDefault 分别阻断初始化请求与 reload）、app 4（init + 3 宿主；init 不带 nativeEvent，prevented 阻断远程菜单加载）、service 6（init/fetchInited/fetchSchemaInited + 3 宿主；emitServiceEvent 改用 createVamisEvent+eventEvalData，init 可 preventDefault 阻断初始化请求，fetch 事件 payload 含 responseData/Status/Msg/error）。真实 SDK happy-dom 实测触发一次且仅一次、dataSchema 字段/类型对齐、context 空对象或宿主 context.nativeEvent 正好匹配；删除 event-actions.ts 的 TYPE_EVENTS.page、BUILTIN_PLUGIN_EVENTS.page、PAGE_EVENTS、KNOWN_EVENT_EXTRAS page 展开与 builtins PagePlugin 手写 events；resolveEditorEvents/eventsForType/Manager 均只返回契约事件且来源 contract，切语言 eventName 不变，宿主显式 events/pluginEvents 含 [] 优先。',
+    styles: '**样式真实计算值（已验收）**：page 6 个真实 themeCss 区域（base/body/header/title/toolbar/aside ControlClassName，5 态，base 含 root + `.vamis-page__body/__header/__title/__toolbar/__aside` selectors）与运行时 PAGE_CUSTOM_STYLE_CLASSES/useCustomStyle 一一对应；真实 Chromium getComputedStyle 六个区域背景/标题文字色字号/标题 padding/边栏与 wrapper root/子选择器全部命中，卸载后 style 与 wrapper 标签清理。app/service 源码未调 useCustomStyle，styles 显式 []；真实 Chromium 注入 themeCss/wrapperCustomStyle 后无 style 标签、无类名、无 themeCss 控件；编辑器外观页 0 个 theme-base-fields/contract-style/wrapperCustomStyle 字段（b-pagesvc-runtime-i18n.test.ts 与 Chromium 31/31）。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（已验收）**：Page/App/Service 同置 meta+locale 入 DEFAULT_ENTRIES，zh/en 键集合与键序一致、全非空、插值参数一致并全过 validateComponentContractLocales（含 PAGE/APP/SERVICE_RUNTIME_LOCALES），纯 contracts 入口零注册副作用（b-pagesvc-pure-locales.test.ts）。运行时内置文案收敛：Page 初始化失败、App 加载失败/加载中/页面不存在/面包屑、Service 初始化失败/加载失败/WebSocket 不可用/请求失败接入 runtime 词包（App/Service 错误提示保存 key 随 locale 重译，messages.fetchFailed 自定义文案优先且不翻译）。真实 SDK updateProps 同实例 zh→en→zh 实测 Page 失败兜底、Service 错误 alert、App notFound，VamisRoot translate 覆盖 App.runtime.notFound 生效；真实 VamisEditor 同实例切换 page/app/service 字段标签、分组与事件菜单标签（init/pullRefresh/fetchInited 等）且 Schema/onEvent 键/undoStack/activeId 不变；宿主 extendLocale 预置与后续覆盖优先、registerComponentContractLocales 不覆盖宿主（b-pagesvc-i18n-editor.test.ts）。',
+    upgrade: '**A/B 与 B→A→B 保真（已验收）**：3 canonical 各 1 组经 runBf01Roundtrip 三代真实 VamisEditor（同一生产代码/布局/宿主，仅 vi.doMock 契约查询过滤 A）：A 分别过滤 page initFetchOn + pullRefresh、app showFullBreadcrumbPath + mouseleave、service silentPolling + fetchSchemaInited（B-only 属性均由 autoCollect 呈现，A 0 诊断/0 悬空 ref/0 DOM 泄漏）；B 真实控件写回 B-only 字段并 undo/redo，A 代真实写保留字段（headerClassName/brandName/name）并 undo/redo，B2 从 A 结果重开恢复完整 31/25/15 属性与 6/4/6 事件并真实 mouseenter 一次；未知字段对象（0/空串/false/null/数组）、未知枚举、themeCss/wrapperCustomStyle/onEvent 自定义键全程深等保真（b-pagesvc-roundtrip.test.ts）。',
+    cleanup: '**旧清单删除（含 CC-06 第 3 步，已验收）**：删除 event-actions.ts 的 PAGE_EVENTS、TYPE_EVENTS.page、BUILTIN_PLUGIN_EVENTS.page 与 KNOWN_EVENT_EXTRAS 的 page 展开；PagePlugin 删除手写 pagePanel/events 改用 buildPagePanel + contractPanelLayout，属性页全部 contract refs（regions 保留专用 checkbox，initFetchOn 自动收集）；新增 buildPagePanel/buildAppPanel/buildServicePanel 三个静态 PANEL_BUILDERS 键，app/service 走 PanelOnlyPlugin 契约面板；raw 属性页仅公共状态组 visible/visibleOn，组合后 71 属性各恰一次，Manager 三诊断 []，legacyFieldsForPanel/typeProps/fieldsForType 无重复；submit legacy 与 crud legacy 仍保留，page/app/service 不再是 legacy/generic。i18n baseline builtins 142→108、event-actions 202→196（panel-metadata 保持 410）。旧测试对 page legacy/generic 与旧手写面板的断言均最小正向更新，不误删 crud/submit/reset 回退。',
+    gates: '**根 test / typecheck / 计划校验（已验收）**：5 个 editor 新测试文件 14 测与 2 个 SDK 新测试文件 8 测先自然 RED（editor 5 文件 13 失败/1 通过；SDK 2 文件 6 失败/2 通过；/tmp/vamis-pagesvc-verify/rounds/{editor,sdk}-red.log），恢复后 GREEN（editor 14/14、SDK 8/8）。标准根 pnpm test 4719/4719（formula 185、core 1580、pro 182、editor 1217、SDK 1555），pnpm typecheck 0，pnpm contract:plan:check（found canonical 134、专用面板 143、属性/样式/事件 3942/54/536、运行时挂载待核 0），i18n guard，git diff --check，pnpm build（SDK+playground+249 静态页）与 preview:size（raw 2139916/gzip 502160/brotli 391178 预算内）全过；Chromium 31/31、0 pageerror/0 console error，12 张编辑器/runtime/双站截图逐张查看。',
+    writeback: '**状态与证据回写（已验收）**：§6 三行（CCP-001/017/023）同笔改为已完成、§7.4.2 unit:page/unit:app/unit:service 同笔勾选、B-PageSvc 八项 Checklist 全勾；§7.3 填实际 AI 分钟与 /tmp/vamis-pagesvc-verify/ 全部证据；主规格 §13 追加 B-PageSvc 审计记录，CONTEXT 更新最近交付与后续计划。累计 130/148 实施单元、137/155 CCP 行，下一阶段 B-TABLE；TODO 百分比不动。',
   },
   'B-CRUD': {
     cleanup: '**旧清单删除（含 CC-06 第 4 步）**：CRUD_EVENTS 与动作面板核对后删除 `TYPE_EVENTS.crud`、别名键 `TYPE_EVENTS.crud2` 与 `BUILTIN_PLUGIN_EVENTS.crud`，收敛手写常规/接口/外观/事件/其他五页签重复清单，回归 `crud2` 渲染与编辑器面板。',
@@ -1490,7 +1497,8 @@ function batchChecklistItems(batch) {
       batch.id === 'B-DispMedia' ||
       batch.id === 'B-Feed1' ||
       batch.id === 'B-Feed2' ||
-      batch.id === 'B-Overlay'
+      batch.id === 'B-Overlay' ||
+      batch.id === 'B-PageSvc'
     return { id, text, defaultChecked }
   })
 }
@@ -1575,6 +1583,7 @@ function renderChecklists(audited, existingText) {
         'unit:picker', 'unit:input-city', 'unit:input-tree', 'unit:tree-select',
         'unit:nested-select', 'unit:chained-select', 'unit:location-picker',
         'unit:transfer', 'unit:transfer-picker', 'unit:tabs-transfer', 'unit:tabs-transfer-picker',
+        'unit:page', 'unit:app', 'unit:service',
       ].includes(g.itemId),
     ))
   }
@@ -1890,7 +1899,9 @@ function buildFamilyAndNotes(audited) {
     10: 'B-L02 canonical pagination-wrapper 9 属性（8 auto + body 只读）/3 宿主鼠标事件（无专有 change，内嵌 Pagination 仅 Vue page-change 更新本地切片实测 0 wrapper change）/空样式；固定空态 请配置内容 接运行时词包 PaginationWrapper.placeholder 支持双语/宿主覆盖/双实例；新建专用面板替代实测残缺 fallback，标准根 pnpm test 3552/3552 与批次八项 Checklist 全过，单元已完成',
     12: 'B-L02 canonical tabs 重型契约：24 属性（19 auto+4 custom+onSelect readonly，tabs 保留单个 list-items-editor 专用编辑器）/5 事件（change value=key、delete value=key + 3 宿主鼠标）/顶层 3 真实样式区域（title 4 态无 active、toolbar/content default，4 selector 项）与嵌套 tabs[i].themeCss.panelControlClassName owner 分离并经 Chromium 计算值验证；默认 Tab N 与 more 文案接运行时 i18n（more 复用 core 键，Tabs.close 复用 core），标准根 pnpm test 3552/3552、Chromium 42/42 与批次八项 Checklist 全过，单元已完成',
     14: 'B-L02 canonical portlet 12 属性（9 auto+3 custom，补齐非种子 linksClassName/tabsMode/activeKey）/4 事件（change value=key + 3 宿主鼠标）/空样式；styleToComponent:true 内联 style 落根 div[data-vamis-portlet] owner 核清，无 title 默认 Tab N 接 Portlet.defaultTabTitle 运行时词包双语与宿主覆盖，新建专用面板替代 fallback，标准根 pnpm test 3552/3552 与批次八项 Checklist 全过，单元已完成',
-    1: 'PagePlugin 插件面板（pagePanel）需与契约引用合并核对，页面区域 body/aside/toolbar/header 走子 Schema 边界',
+    1: 'B-PageSvc 已完成：page canonical 31P（18 auto+13 custom；regions 保留专用 checkbox、initFetchOn 由 autoCollect 收集），6E（init/inited/pullRefresh + 3 宿主鼠标；inited 补 error 字段并去掉伪 nativeEvent，pullRefresh prevented 阻止 reload，init prevented 阻止初始化请求），2 actions，6 个真实 themeCss 区域（5 态 + root/5 页面区域 selectors）；PagePlugin 改用 buildPagePanel + contractPanelLayout；旧 TYPE_EVENTS.page/BUILTIN_PLUGIN_EVENTS.page 与 pagePanel 删除；真实 VamisEditor 31 字段写回 undo/redo、A/B 与运行时事件/样式/i18n 全过',
+    17: 'B-PageSvc 已完成：app canonical 25P（15 auto+10 custom；showFullBreadcrumbPath 由 autoCollect 收集），4E（init + 3 宿主鼠标），4 actions（reload/refreshSchema/reloadSchema/setValue），显式 styles:[]（App.vue 未调用 useCustomStyle）；新增 buildAppPanel；运行时 init 去伪 nativeEvent、prevented 阻止菜单加载，加载中/页面不存在/面包屑 aria 接入 App.runtime.* 双语；真实 VamisEditor 25 字段写回 undo/redo、A/B 与运行时测试全过',
+    23: 'B-PageSvc 已完成：service canonical 15P（7 auto+8 custom；silentPolling 由 autoCollect 收集），6E（init/fetchInited/fetchSchemaInited + 3 宿主鼠标；emitServiceEvent 改用真实 createVamisEvent/eventEvalData 并支持 init prevented），3 actions（reload/rebuild/setValue），显式 styles:[]（Service.vue 未调用 useCustomStyle）；新增 buildServicePanel；运行时错误文案接入 Service.runtime.* 双语并保留 messages.fetchFailed 覆盖；真实 VamisEditor 15 字段写回 undo/redo、A/B 与运行时测试全过',
     3: 'B-L02 拆为两份独立 canonical：collapse 16 属性（10 auto+6 custom，disabled 归公共状态组）/6 事件（change+expand+collapse+3 宿主鼠标）/空样式 + 复用 core Panel.collapse 折叠回退；collapse-group 7 属性（含非种子 accordions）/4 事件（仅 change+3 宿主鼠标，不虚构 expand/collapse）/空样式。实测子 change/collapse 先于 group change、group change 不双派、prevented 路径差异；两份独立契约均入 DEFAULT_ENTRIES，标准根 pnpm test 3552/3552、Chromium 42/42 与批次八项 Checklist 全过，单元已完成',
     4: '独立 canonical divider 契约已落地：7 种子属性（6 auto + title schema/custom，title customField 支持字符串/数字输入、对象/数组只读源码不字符串化，均无 defaultValue 由 core 动态回退）+ titleWrapperControlClassName/titleControlClassName 2 个 default 样式区域（无 selectors）+ click/mouseenter/mouseleave 3 宿主事件契约；非契约字段归 DIVIDER_NON_PROPERTY_FIELDS 与公共组，运行时内置文案无；A/B 与 B→A→B 深等保真、Chromium 14/14 与标准根 pnpm test 3264/3264 通过，八项 Checklist、#4 与 unit:divider 已完成',
     16: '已入契约 48 个属性（31 auto + 17 custom 只读+源码；含 39/40 种子属性，link 由 url 槽位与 actionJumpUrl 回退覆盖）与 9 个非种子运行时字段，target/copy/content/onEvent/状态组/样式通道等经 ACTION_NON_PROPERTY_FIELDS 显式 owner 覆盖；3 个事件契约化，className 与 iconClassName 2 个样式区域及 hover/active 伪类计算值、CSS 编辑器改写经 Chromium 实证；Action.runtime.failed/countDown 与 Toast.fallback/Action.requestFailed 三处运行时回退已双语并经 SDK updateProps 验证，完整 Action A/B 与真 Action.vue B→A→B 深等保真通过；八项 P-ACT Checklist 全部已勾，标准根 pnpm test 3208/3208 通过，Action/Button 单元已完成',
@@ -2125,7 +2136,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
       statuses = new Map()
     }
     for (const r of audited) {
-      if (statuses.has(r.n) && ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99].includes(r.n))) {
+      if (statuses.has(r.n) && ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99].includes(r.n))) {
         ok(statuses.get(r.n) !== '未开始', `已完成组件契约（#${r.n}）状态不可回退为「未开始」`)
       }
     }
@@ -2190,7 +2201,7 @@ function renderPlan(audited, meta, options = {}) {
   const statusFromDisk = extractStatuses(existingText)
   const statusByN = new Map()
   for (const row of audited) {
-    const status = statusFromDisk.get(row.n) || ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99].includes(row.n) ? '已完成' : '未开始')
+    const status = statusFromDisk.get(row.n) || ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99].includes(row.n) ? '已完成' : '未开始')
     statusByN.set(row.n, status)
   }
 
@@ -2250,7 +2261,7 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2 与 B-Overlay 已完成，下一阶段为 B-PageSvc）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay 与 B-PageSvc 已完成，下一阶段为 B-TABLE）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
     `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
     `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
@@ -2518,7 +2529,7 @@ function renderPlan(audited, meta, options = {}) {
     '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2 与 B-Overlay 对应的 134 个 CCP 行已完成，其余 21 行默认 `未开始`；这 23 个组件/共享批的 127 个最终单元已勾。G0–G3D 平台批及上述 23 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
+    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay 与 B-PageSvc 对应的 137 个 CCP 行已完成，其余 18 行默认 `未开始`；这 24 个组件/共享批的 130 个最终单元已勾。G0–G3D 平台批及上述 24 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
     '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
     '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
     '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
@@ -2740,7 +2751,7 @@ async function main() {
   for (const tr of parseExecutionTableRows(freshText)) {
     const idMatch = tr.cells[0].match(/`CCP-(\d{3})`/)
     const n = idMatch ? Number(idMatch[1]) : -1
-    const expectedStatus = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99].includes(n) ? '已完成' : '未开始'
+    const expectedStatus = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99].includes(n) ? '已完成' : '未开始'
     if (tr.cells[tr.cells.length - 1] !== expectedStatus) {
       errors.push(`全新生成的 ${tr.cells[0]} 默认状态应为 ${expectedStatus}，实际 ${tr.cells[tr.cells.length - 1]}`)
     }

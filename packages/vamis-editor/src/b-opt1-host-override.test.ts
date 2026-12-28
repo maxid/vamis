@@ -69,7 +69,7 @@ describe('B-Opt1 host properties/events/styles override priority and legacy fall
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
     expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).events?.length).toBeGreaterThan(0)
-    expect(resolveEditorEvents({ type: 'page', includeGeneric: false }).source).toBe('legacy')
+    expect(resolveEditorEvents({ type: 'page', includeGeneric: false }).source).toBe('contract')
     expect(eventsForType('submit').length).toBeGreaterThan(0)
     // B-Opt2/B-Opt3 migrated types are now found with dedicated panels (covered in their host-override tests);
     // only genuinely non-migrated types stay in this absent check.

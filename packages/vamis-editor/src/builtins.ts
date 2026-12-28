@@ -1,6 +1,6 @@
 import { canInsertChild, insertKeyFor, registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
 import EventEditorRenderer from './EventEditorRenderer.vue'
-import { kvDataField, apiConfigField, remarkField, registerPanelSpecialControls } from './panel-special-controls'
+import { registerPanelSpecialControls } from './panel-special-controls'
 import {
   BasePlugin,
   type BaseEventContext,
@@ -20,17 +20,11 @@ import { collectPointerChain, editorNodeLabel, getMoveAvailability } from './int
 import { fieldsForType, panelBodyForType } from './panels'
 import { panelGroupEditorId } from './panel-ids'
 import { BUILTIN_PLUGIN_EVENTS, markBuiltinPluginEvents } from './event-actions'
-import { commonStateGroup, dedicatedPanelTypes } from './panel-metadata'
+import { buildPagePanel, commonStateGroup, dedicatedPanelTypes } from './panel-metadata'
 import { PRESET_SCAFFOLD_ITEMS } from './presets'
 import { scaffoldFormForType } from './scaffold-forms'
 import { FallbackMetadataPlugin } from './fallback-plugin'
-import {
-  regionAppearanceGroup,
-  singleCssGroup,
-  themeBaseGroup,
-  themeColorField,
-  themeFontField,
-} from './theme-base-builder'
+import { themeColorField } from './theme-base-builder'
 
 function regionsFor(scaffold: SchemaObject): RegionConfig[] | undefined {
   if (!canInsertChild(scaffold)) return undefined
@@ -135,125 +129,6 @@ export function panelFor(type: string, options?: Parameters<typeof panelBodyForT
   ])
 }
 
-const PAGE_REGIONS_DEFAULT = ['body', 'toolbar', 'aside', 'header']
-const pageRegionsPipeIn = (value: unknown) =>
-  Array.isArray(value)
-    ? value
-    : typeof value === 'string' && value.trim()
-      ? value.split(',').map((item) => item.trim()).filter(Boolean)
-      : [...PAGE_REGIONS_DEFAULT]
-const pageRegionsPipeOut = (value: unknown) =>
-  Array.isArray(value) && value.length ? value : [...PAGE_REGIONS_DEFAULT]
-
-function pagePanel(): SchemaObject[] {
-  return editorTabs([
-    group('基本', [
-      {
-        type: 'checkboxes',
-        name: 'regions',
-        label: '区域展示',
-        pipeIn: pageRegionsPipeIn,
-        pipeOut: pageRegionsPipeOut,
-        joinValues: false,
-        extractValue: true,
-        inline: false,
-        options: [
-          { label: '内容区', value: 'body' },
-          { label: '标题栏', value: 'header' },
-          { label: '工具栏', value: 'toolbar' },
-          { label: '边栏', value: 'aside' },
-        ],
-      },
-      { type: 'input-text', name: 'title', label: '页面标题' },
-      { type: 'textarea', name: 'subTitle', label: '副标题' },
-      remarkField('remark', '控件提示', {
-        hiddenOn: `!title || (regions && !ARRAYINCLUDES(regions, 'header'))`,
-      }),
-      {
-        type: 'switch',
-        name: 'asideResizor',
-        label: '边栏宽度可调节',
-        value: false,
-        pipeIn: (v: unknown) => v === true,
-        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')`,
-      },
-      {
-        type: 'input-number',
-        name: 'asideMinWidth',
-        label: '最小宽度',
-        min: 0,
-        pipeIn: (v: unknown) => (v === undefined || v === null || v === '' ? 160 : v),
-        pipeOut: (v: unknown) => Number(v) || 0,
-        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside') || !asideResizor`,
-      },
-      {
-        type: 'input-number',
-        name: 'asideMaxWidth',
-        label: '最大宽度',
-        min: 0,
-        pipeIn: (v: unknown) => (v === undefined || v === null || v === '' ? 350 : v),
-        pipeOut: (v: unknown) => Number(v) || 0,
-        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside') || !asideResizor`,
-      },
-      { type: 'switch', name: 'asideSticky', label: '边栏固定', value: true, hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')` },
-      {
-        type: 'button-group-select',
-        name: 'asidePosition',
-        label: '边栏位置',
-        size: 'sm',
-        value: 'left',
-        pipeIn: (v: unknown) => v || 'left',
-        options: [{ label: '左', value: 'left' }, { label: '右', value: 'right' }],
-        hiddenOn: `regions && !ARRAYINCLUDES(regions, 'aside')`,
-      },
-    ]),
-    group('数据', [
-      kvDataField('data', '组件静态数据'),
-      apiConfigField('initApi', '初始化接口', { placeholder: 'http://' }),
-    ]),
-    group('移动端', [
-      {
-        type: 'switch',
-        name: 'pullRefresh.disabled',
-        label: '下拉刷新',
-        trueValue: false,
-        falseValue: true,
-      },
-      {
-        type: 'input-text',
-        name: 'pullRefresh.pullingText',
-        label: '下拉文案',
-        hiddenOn: '!(pullRefresh && pullRefresh.disabled === false)',
-      },
-      {
-        type: 'input-text',
-        name: 'pullRefresh.loosingText',
-        label: '释放文案',
-        hiddenOn: '!(pullRefresh && pullRefresh.disabled === false)',
-      },
-    ]),
-    commonStateGroup('page'),
-  ], [
-    themeBaseGroup({ classname: 'baseControlClassName', title: '基本样式' }),
-    regionAppearanceGroup({ classname: 'bodyControlClassName', title: '内容区样式', region: 'body' }),
-    regionAppearanceGroup({
-      classname: 'headerControlClassName',
-      title: '标题栏样式',
-      region: 'header',
-      extra: [themeFontField('文字', 'themeCss.titleControlClassName.font')],
-    }),
-    regionAppearanceGroup({ classname: 'toolbarControlClassName', title: '工具栏样式', region: 'toolbar' }),
-    regionAppearanceGroup({ classname: 'asideControlClassName', title: '边栏样式', region: 'aside' }),
-    singleCssGroup([
-      { label: '页面基本样式', selector: '.vamis-page', isRoot: true },
-      { label: '页面内容区样式', selector: '.vamis-page__body' },
-      { label: '页面标题栏样式', selector: '.vamis-page__header' },
-      { label: '页面工具栏样式', selector: '.vamis-page__toolbar' },
-      { label: '页面边栏样式', selector: '.vamis-page__aside' },
-    ]),
-  ])
-}
-
 export class PagePlugin extends BasePlugin {
   static id = 'VamisPagePlugin'
   static scene = ['global', 'layout']
@@ -261,11 +136,11 @@ export class PagePlugin extends BasePlugin {
   description = '页面容器'
   rendererName = 'page'
   scaffold = { type: 'page', body: [] }
-  events = markBuiltinPluginEvents(BUILTIN_PLUGIN_EVENTS.page.map((event) => ({ ...event })))
   isBaseComponent = true
   disabledRendererPlugin = true
   panelTitle = '页面'
-  panelBody = pagePanel()
+  panelBody = buildPagePanel()
+  contractPanelLayout = true
   regions: RegionConfig[] = [
     {
       key: 'body',
