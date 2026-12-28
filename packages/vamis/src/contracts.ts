@@ -238,6 +238,16 @@ import { PDF_VIEWER_CONTRACT } from './renderers/display/PdfViewer.meta'
 import { PDF_VIEWER_LOCALES } from './renderers/display/PdfViewer.locale'
 import { VIDEO_CONTRACT } from './renderers/display/Video.meta'
 import { VIDEO_LOCALES } from './renderers/display/Video.locale'
+import { ALERT_CONTRACT } from './renderers/Alert.meta'
+import { ALERT_LOCALES } from './renderers/Alert.locale'
+import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
+import { SPINNER_LOCALES } from './renderers/Spinner.locale'
+import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
+import { AVATAR_LOCALES } from './renderers/Avatar.locale'
+import { TOAST_CONTRACT } from './renderers/Toast.meta'
+import { TOAST_LOCALES } from './renderers/Toast.locale'
+import { BADGE_CONTRACT } from './renderers/Badge.meta'
+import { BADGE_LOCALES } from './renderers/Badge.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -1327,6 +1337,56 @@ export {
 export type { VideoEventName, VideoNonPropertyFieldMeta } from './renderers/display/Video.meta'
 export { VIDEO_EXTRA_LOCALES, VIDEO_LOCALES, VIDEO_RUNTIME_LOCALES } from './renderers/display/Video.locale'
 export {
+  ALERT_CONTRACT,
+  ALERT_EVENT,
+  ALERT_PROPERTIES,
+  ALERT_STYLES,
+  ALERT_EVENTS,
+  ALERT_NON_PROPERTY_FIELDS,
+} from './renderers/Alert.meta'
+export type { AlertEventName, AlertNonPropertyFieldMeta } from './renderers/Alert.meta'
+export { ALERT_LOCALES } from './renderers/Alert.locale'
+export {
+  SPINNER_CONTRACT,
+  SPINNER_EVENT,
+  SPINNER_PROPERTIES,
+  SPINNER_STYLES,
+  SPINNER_EVENTS,
+  SPINNER_NON_PROPERTY_FIELDS,
+} from './renderers/Spinner.meta'
+export type { SpinnerEventName, SpinnerNonPropertyFieldMeta } from './renderers/Spinner.meta'
+export { SPINNER_LOCALES } from './renderers/Spinner.locale'
+export {
+  AVATAR_CONTRACT,
+  AVATAR_EVENT,
+  AVATAR_PROPERTIES,
+  AVATAR_STYLES,
+  AVATAR_EVENTS,
+  AVATAR_NON_PROPERTY_FIELDS,
+} from './renderers/Avatar.meta'
+export type { AvatarEventName, AvatarNonPropertyFieldMeta } from './renderers/Avatar.meta'
+export { AVATAR_LOCALES } from './renderers/Avatar.locale'
+export {
+  TOAST_CONTRACT,
+  TOAST_EVENT,
+  TOAST_PROPERTIES,
+  TOAST_STYLES,
+  TOAST_EVENTS,
+  TOAST_NON_PROPERTY_FIELDS,
+} from './renderers/Toast.meta'
+export type { ToastNonPropertyFieldMeta } from './renderers/Toast.meta'
+export { TOAST_LOCALES } from './renderers/Toast.locale'
+export {
+  BADGE_CONTRACT,
+  BADGE_EVENT,
+  BADGE_PROPERTIES,
+  BADGE_STYLES,
+  BADGE_EVENTS,
+  BADGE_NON_PROPERTY_FIELDS,
+} from './renderers/Badge.meta'
+export type { BadgeNonPropertyFieldMeta } from './renderers/Badge.meta'
+export { BADGE_LOCALES } from './renderers/Badge.locale'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -1539,6 +1599,11 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: OFFICE_VIEWER_CONTRACT, locales: OFFICE_VIEWER_LOCALES },
   { contract: PDF_VIEWER_CONTRACT, locales: PDF_VIEWER_LOCALES },
   { contract: VIDEO_CONTRACT, locales: VIDEO_LOCALES },
+  { contract: ALERT_CONTRACT, locales: ALERT_LOCALES },
+  { contract: SPINNER_CONTRACT, locales: SPINNER_LOCALES },
+  { contract: AVATAR_CONTRACT, locales: AVATAR_LOCALES },
+  { contract: TOAST_CONTRACT, locales: TOAST_LOCALES },
+  { contract: BADGE_CONTRACT, locales: BADGE_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

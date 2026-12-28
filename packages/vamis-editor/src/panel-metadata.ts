@@ -2707,6 +2707,78 @@ export function popOverHostPropertyPanelLayout(): SchemaObject[] {
   ], appearanceBody())
 }
 
+/** toast 配置对象宿主路径槽位（toast.* 写回宿主 schema.toast）；非独立 renderer，不入 PANEL_BUILDERS。 */
+export function toastHostPropertyPanelLayout(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('toast-host-basic', [
+        contractPropRef('items', { bindPath: 'toast.items', customField: { type: 'json' } }),
+        contractPropRef('title', {
+          bindPath: 'toast.title',
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+      ], 'toast-host-basic'),
+      __editorTitleKey: 'Toast.group.basic',
+    },
+    {
+      ...group('toast-host-display', [
+        contractPropRef('position', { bindPath: 'toast.position' }),
+        contractPropRef('timeout', { bindPath: 'toast.timeout' }),
+        contractPropRef('closeButton', { bindPath: 'toast.closeButton' }),
+        contractPropRef('showIcon', { bindPath: 'toast.showIcon' }),
+        contractPropRef('allowHtml', { bindPath: 'toast.allowHtml' }),
+        contractPropRef('level', { bindPath: 'toast.level' }),
+      ], 'toast-host-display'),
+      __editorTitleKey: 'Toast.group.display',
+    },
+    {
+      ...group('toast-host-aliases', [
+        contractPropRef('msg', { bindPath: 'toast.msg' }),
+      ], 'toast-host-aliases'),
+      __editorTitleKey: 'Toast.group.aliases',
+    },
+  ], appearanceBody())
+}
+
+/** badge 角标对象宿主路径槽位（badge.* 写回宿主 schema.badge）；非独立 renderer，不入 PANEL_BUILDERS。 */
+export function badgeHostPropertyPanelLayout(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('badge-host-basic', [
+        contractPropRef('mode', { bindPath: 'badge.mode' }),
+        contractPropRef('text', {
+          bindPath: 'badge.text',
+          customField: { type: 'input-text', pipeOut: numericStringOut, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('value', {
+          bindPath: 'badge.value',
+          customField: { type: 'input-text', pipeOut: numericStringOut, __editorKeepEmptyString: true },
+        }),
+      ], 'badge-host-basic'),
+      __editorTitleKey: 'Badge.group.basic',
+    },
+    {
+      ...group('badge-host-appearance', [
+        contractPropRef('size', { bindPath: 'badge.size' }),
+        contractPropRef('level', { bindPath: 'badge.level' }),
+        contractPropRef('overflowCount', { bindPath: 'badge.overflowCount' }),
+        contractPropRef('position', { bindPath: 'badge.position' }),
+        contractPropRef('offset', { bindPath: 'badge.offset', customField: { type: 'json' } }),
+        contractPropRef('animation', { bindPath: 'badge.animation' }),
+        contractPropRef('visibleOn', { bindPath: 'badge.visibleOn' }),
+      ], 'badge-host-appearance'),
+      __editorTitleKey: 'Badge.group.appearance',
+    },
+    {
+      ...group('badge-host-custom', [
+        contractPropRef('className', { bindPath: 'badge.className' }),
+        contractPropRef('style', { bindPath: 'badge.style', customField: { type: 'json' } }),
+      ], 'badge-host-custom'),
+      __editorTitleKey: 'Badge.group.custom',
+    },
+  ], [])
+}
+
 function buildCollapseGroupPanel(): SchemaObject[] {
   return panelBody(
     [
@@ -4498,18 +4570,105 @@ function buildDividerPanel(): SchemaObject[] {
 
 function buildAlertPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      sel('level', '类型', [
-        { label: '信息', value: 'info' },
-        { label: '成功', value: 'success' },
-        { label: '警告', value: 'warning' },
-        { label: '危险', value: 'danger' },
-      ]),
-      text('title', '标题'),
-      area('body', '内容'),
-      sw('showIcon', '图标'),
-      sw('showCloseButton', '可关闭'),
-    ]),
+    {
+      ...group('alert-basic', [
+        contractPropRef('level'),
+        contractPropRef('title', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('body', { customField: { type: 'textarea', minRows: 2, maxRows: 4 } }),
+        contractPropRef('tpl'),
+        contractPropRef('actions', { customField: { type: 'json' } }),
+      ], 'alert-basic'),
+      __editorTitleKey: 'Alert.group.basic',
+    },
+    {
+      ...group('alert-icon', [
+        contractPropRef('showIcon'),
+        contractPropRef('icon'),
+        contractPropRef('iconClassName'),
+      ], 'alert-icon'),
+      __editorTitleKey: 'Alert.group.icon',
+    },
+    {
+      ...group('alert-close', [
+        contractPropRef('showCloseButton'),
+        contractPropRef('closeButtonClassName'),
+      ], 'alert-close'),
+      __editorTitleKey: 'Alert.group.close',
+    },
+    {
+      ...group('alert-data', [
+        contractPropRef('data', { customField: { type: 'json' } }),
+      ], 'alert-data'),
+      __editorTitleKey: 'Alert.group.data',
+    },
+  ])
+}
+
+function buildSpinnerPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('spinner-basic', [
+        contractPropRef('show'),
+        contractPropRef('showOn'),
+        contractPropRef('overlay'),
+        contractPropRef('delay'),
+      ], 'spinner-basic'),
+      __editorTitleKey: 'Spinner.group.basic',
+    },
+    {
+      ...group('spinner-appearance', [
+        contractPropRef('size', { clearable: true }),
+        contractPropRef('icon'),
+        contractPropRef('tip'),
+        contractPropRef('spinnerClassName'),
+        contractPropRef('spinnerWrapClassName'),
+      ], 'spinner-appearance'),
+      __editorTitleKey: 'Spinner.group.appearance',
+    },
+    {
+      ...group('spinner-content', [
+        contractPropRef('body', { customField: { type: 'json' } }),
+        contractPropRef('loadingConfig', { customField: { type: 'json' } }),
+      ], 'spinner-content'),
+      __editorTitleKey: 'Spinner.group.content',
+    },
+  ])
+}
+
+function buildAvatarPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('avatar-content', [
+        contractPropRef('src'),
+        contractPropRef('defaultAvatar'),
+        contractPropRef('text'),
+        contractPropRef('icon'),
+      ], 'avatar-content'),
+      __editorTitleKey: 'Avatar.group.content',
+    },
+    {
+      ...group('avatar-appearance', [
+        contractPropRef('size', {
+          customField: { type: 'input-text', pipeOut: numericStringOut },
+        }),
+        contractPropRef('shape'),
+        contractPropRef('fit'),
+        contractPropRef('gap'),
+      ], 'avatar-appearance'),
+      __editorTitleKey: 'Avatar.group.appearance',
+    },
+    {
+      ...group('avatar-image', [
+        contractPropRef('alt'),
+        contractPropRef('onError', { customField: { type: 'input-text' } }),
+        contractPropRef('crossOrigin', { clearable: true }),
+        contractPropRef('badge', { customField: { type: 'json' } }),
+        contractPropRef('data', { customField: { type: 'json' } }),
+      ], 'avatar-image'),
+      __editorTitleKey: 'Avatar.group.image',
+    },
   ])
 }
 
@@ -4883,6 +5042,8 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   tabs: buildTabsPanel,
   divider: buildDividerPanel,
   alert: buildAlertPanel,
+  spinner: buildSpinnerPanel,
+  avatar: buildAvatarPanel,
   wizard: buildWizardPanel,
   'input-text': buildInputTextPanel,
   'input-email': buildInputTextPanel,

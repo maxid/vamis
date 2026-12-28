@@ -1,6 +1,6 @@
 import type { ComponentContractDiagnostic, ComponentPropertyContract } from '@maxid-open/vamis/contracts'
 import { getComponentContract, selectContractProperties } from '@maxid-open/vamis/contracts'
-import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { getByPath, makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
 import { registerComponentContractLocales } from './event-locale'
 import { CONTRACT_PROPERTY_READONLY_TYPE } from './contract-readonly'
 
@@ -460,8 +460,10 @@ export function composePropertyContractPanel(
       if (node.type === CONTRACT_PROPERTY_REF_TYPE) {
         if (options.enabled === false) continue
         const name = typeof node.name === 'string' ? node.name : ''
+        const bindPath =
+          typeof node.bindPath === 'string' && node.bindPath ? node.bindPath : name
         const prop = name ? propByName.get(name) : undefined
-        const currentValue = options.schema ? options.schema[name] : undefined
+        const currentValue = options.schema ? getByPath(options.schema, bindPath) : undefined
         const hasPipeIn = typeof node.pipeIn === 'function'
         const control =
           prop?.edit === 'auto'
@@ -490,7 +492,8 @@ export function composePropertyContractPanel(
             : 'current-value'
           out.push(readonlyPropertyControlForContract(prop, translate, reason))
         } else {
-          out.push(applyContractRefDisplayPrefs(node, control, translate))
+          const controlNode = bindPath === prop.name ? control : { ...control, name: bindPath }
+          out.push(applyContractRefDisplayPrefs(node, controlNode, translate))
         }
         continue
       }
