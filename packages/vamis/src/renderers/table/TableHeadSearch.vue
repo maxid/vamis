@@ -4,9 +4,10 @@
  * 里面是一张小表单（重置 / 取消 / 搜索）。弹层贴整格 th，走 `VamisOverlay`。
  */
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
-import { SchemaRenderer, useScoped, type SchemaObject } from '@maxid-open/vamis-core'
+import { SchemaRenderer, useEnv, useScoped, type SchemaObject } from '@maxid-open/vamis-core'
 import { Button, VamisTableIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import { translateComponentRuntime } from '../../component-runtime-locale'
 
 const props = defineProps<{
   column: SchemaObject
@@ -16,9 +17,16 @@ const props = defineProps<{
   /** 返回 `false` 表示 `columnSearch` 被拦下，弹层不关。 */
   search: (values: Record<string, unknown>) => Promise<boolean> | boolean
   reset: (names: string[]) => void
+  /** 使用哪个组件的运行时词包前缀（Table / Table2）。 */
+  runtimePrefix?: string
 }>()
 
 const scoped = useScoped()
+const env = useEnv()
+const rt = (name: string, options: Parameters<typeof translateComponentRuntime>[2] = {}) =>
+  translateComponentRuntime(env, `${props.runtimePrefix || 'Table'}.runtime.${name}`, options)
+const core = (key: string, options: Parameters<typeof translateComponentRuntime>[2] = {}) =>
+  translateComponentRuntime(env, key, options)
 const formId = `table-search-${useId().replace(/:/g, '')}`
 const btnEl = ref<HTMLElement | null>(null)
 const opened = ref(false)
@@ -137,7 +145,7 @@ function onEnter(event: KeyboardEvent) {
     :class="{ 'is-active': active, 'is-opened': opened }"
     @click.stop
   >
-    <span role="button" :aria-label="`搜索${label}`" @click="open">
+    <span role="button" :aria-label="rt('searchColumn', { data: { label }, fallback: `搜索${label}` })" @click="open">
       <VamisTableIcon name="search" />
     </span>
     <VamisOverlay
@@ -152,9 +160,9 @@ function onEnter(event: KeyboardEvent) {
           <SchemaRenderer :schema="formSchema" :extra-data="formData" />
         </div>
         <div class="vamis-table-search__footer">
-          <Button type="button" variant="outline" @click="reset">重置</Button>
-          <Button type="button" variant="outline" @click="close">取消</Button>
-          <Button type="button" @click="submit">搜索</Button>
+          <Button type="button" variant="outline" @click="reset">{{ core('reset', { fallback: '重置' }) }}</Button>
+          <Button type="button" variant="outline" @click="close">{{ core('cancel', { fallback: '取消' }) }}</Button>
+          <Button type="button" @click="submit">{{ core('search', { fallback: '搜索' }) }}</Button>
         </div>
       </div>
     </VamisOverlay>

@@ -106,6 +106,10 @@ import {
   type ColumnToggleApi,
 } from './crudHost'
 import { useActionLoading } from '../../actionLoadingContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { TABLE2_RUNTIME_LOCALES } from './Table2.locale'
+
+registerComponentRuntimeLocales(TABLE2_RUNTIME_LOCALES)
 
 type Row = Record<string, any>
 type FixedSide = '' | 'left' | 'right'
@@ -118,6 +122,8 @@ const props = defineProps<{
 }>()
 
 const env = useEnv()
+const t = (key: string, options: Parameters<typeof translateComponentRuntime>[2] = {}) =>
+  translateComponentRuntime(env, key, options)
 const scoped = useScoped()
 const overlay = useOverlay()
 const form = useFormApi()
@@ -218,7 +224,7 @@ const size = computed(() => table2Size(props.schema))
 const showHeader = computed(() => table2ShowHeader(props.schema))
 const placeholderText = computed(() => {
   const raw = props.schema.placeholder
-  if (raw == null || raw === '') return '暂无数据'
+  if (raw == null || raw === '') return t('placeholder.noData', { fallback: '暂无数据' })
   if (typeof raw === 'object') return ''
   return filterTpl(String(raw), ctx.value)
 })
@@ -1257,6 +1263,18 @@ const headingMode = computed<'' | 'modified' | 'moved'>(() => {
   return ''
 })
 const showHeading = computed(() => headingMode.value !== '')
+const modifiedTip = computed(() =>
+  t('Table.modified', {
+    data: { modified: modifiedRows.value.length },
+    fallback: '当前有 {{modified}} 条记录修改但没有提交，你可以：',
+  }),
+)
+const movedTip = computed(() =>
+  t('Table.moved', {
+    data: { moved: movedRows.value.length },
+    fallback: '当前有 {{moved}} 条记录修改了顺序但没有提交，你可以：',
+  }),
+)
 const headingClass = computed(() => resolveClassName(props.schema.headingClassName, ctx.value))
 
 function messageText(key: string, fallback = ''): string {
@@ -1348,7 +1366,9 @@ async function saveImmediate(
 ): Promise<boolean> {
   const api = getQuickEditApi(saveImmediately, props.schema.quickSaveItemApi as SchemaApi | undefined)
   if (!isEffectiveApi(api, {})) {
-    env.alert('Table2 quickSaveItemApi is required!')
+    env.alert(
+      t('Table2.runtime.quickSaveItemApiRequired', { fallback: 'Table2 quickSaveItemApi is required!' }),
+    )
     return false
   }
   const item = node.data
@@ -1388,7 +1408,12 @@ async function saveImmediate(
     const message = error instanceof Error ? error.message : String(error || '')
     notifyActionMessage(env, 'failed', undefined, {
       silent,
-      fallback: message || messageText('quickSaveFailed') || messageText('saveFailed') || env.translate?.('saveFailed') || '保存失败',
+      fallback:
+        message ||
+        messageText('quickSaveFailed') ||
+        messageText('saveFailed') ||
+        env.translate?.('saveFailed') ||
+        t('Table2.runtime.saveFailed', { fallback: '保存失败' }),
     })
     if (typeof saveImmediately === 'object' && saveImmediately && (saveImmediately as Row).resetOnFailed === true) {
       discardQuickEdit()
@@ -1493,7 +1518,11 @@ async function submitQuickEdit(): Promise<boolean> {
     const message = error instanceof Error ? error.message : String(error || '')
     notifyActionMessage(env, 'failed', undefined, {
       silent,
-      fallback: message || messageText('quickSaveFailed') || messageText('saveFailed') || '保存失败',
+      fallback:
+        message ||
+        messageText('quickSaveFailed') ||
+        messageText('saveFailed') ||
+        t('Table2.runtime.saveFailed', { fallback: '保存失败' }),
     })
     return false
   }
@@ -2152,26 +2181,26 @@ onBeforeUnmount(() => {
         :key="'action-' + ai"
         :schema="{ type: 'button', ...action }"
       />
-      <ColumnToggler v-if="showToggler" :schema="togglerSchema" />
+      <ColumnToggler v-if="showToggler" :schema="togglerSchema" runtime-prefix="Table2" />
     </div>
 
     <div v-if="showHeading" class="vamis-table2-heading vamis-table__heading" :class="headingClass">
       <span v-if="headingMode === 'modified'">
-        当前有 {{ modifiedRows.length }} 条记录修改但没有提交，你可以：
+        {{ modifiedTip }}
         <Button type="button" size="xs" variant="success" class="m-l-sm" @click="submitQuickEdit">
-          <VamisTableIcon name="check" />提交
+          <VamisTableIcon name="check" />{{ t('Form.submit', { fallback: '提交' }) }}
         </Button>
         <Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="discardQuickEdit">
-          <VamisTableIcon name="close" />放弃
+          <VamisTableIcon name="close" />{{ t('Table.discard', { fallback: '放弃' }) }}
         </Button>
       </span>
       <span v-else>
-        当前有 {{ movedRows.length }} 条记录修改了顺序但没有提交，你可以：
+        {{ movedTip }}
         <Button type="button" size="xs" variant="success" class="m-l-sm" @click="saveOrder">
-          <VamisTableIcon name="check" />提交
+          <VamisTableIcon name="check" />{{ t('Form.submit', { fallback: '提交' }) }}
         </Button>
         <Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="discardQuickEdit">
-          <VamisTableIcon name="close" />放弃
+          <VamisTableIcon name="close" />{{ t('Table.discard', { fallback: '放弃' }) }}
         </Button>
       </span>
     </div>
@@ -2238,7 +2267,7 @@ onBeforeUnmount(() => {
                       type="button"
                       class="vamis-table2-selection-btn"
                       :aria-expanded="selectionMenuOpen"
-                      aria-label="选择菜单"
+                      :aria-label="t('Table2.runtime.selectionMenu', { fallback: '选择菜单' })"
                       @click.stop="toggleSelectionMenu"
                       @mousedown.stop
                     >
@@ -2309,12 +2338,18 @@ onBeforeUnmount(() => {
                       :container="popContainer"
                       :search="(values) => searchBy(item.data!.column, values)"
                       :reset="resetSearch"
+                      runtime-prefix="Table2"
                     />
                     <span
                       v-if="canSort(item.data.column)"
                       class="vamis-table__sort-btn"
                       role="button"
-                      :aria-label="`排序${colTitle(item.data.column)}`"
+                      :aria-label="
+                        t('Table2.runtime.sortColumn', {
+                          data: { col: colTitle(item.data.column) },
+                          fallback: `排序${colTitle(item.data.column)}`,
+                        })
+                      "
                       @click.stop="sortBy(item.data.column)"
                     >
                       <i
@@ -2342,6 +2377,7 @@ onBeforeUnmount(() => {
                       :options="filterOptionsOf(item.data.column)"
                       :value="filterValues[String(item.data.column.name || '')]"
                       :container="popContainer"
+                      runtime-prefix="Table2"
                       @change="(value) => filterBy(item.data!.column, value)"
                     />
                     <div
@@ -2576,7 +2612,11 @@ onBeforeUnmount(() => {
               <div v-if="loadingNode" class="vamis-table2-loading">
                 <SchemaRenderer :schema="loadingNode" />
               </div>
-              <div v-else class="vamis-table2-loading" aria-label="加载中">
+              <div
+                v-else
+                class="vamis-table2-loading"
+                :aria-label="t('Table2.runtime.loading', { fallbackKey: 'loading', fallback: '加载中' })"
+              >
                 <VamisSpinnerMark />
               </div>
             </td>
@@ -2612,7 +2652,9 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="showPager" class="vamis-table2-pager">
-      <Button type="button" size="sm" variant="outline" :disabled="page <= 1" @click="page -= 1">上一页</Button>
+      <Button type="button" size="sm" variant="outline" :disabled="page <= 1" @click="page -= 1">
+        {{ t('Pagination.prev', { fallback: '上一页' }) }}
+      </Button>
       <span class="vamis-table2-pager-info">{{ page }} / {{ pageCount }}</span>
       <Button
         type="button"
@@ -2621,7 +2663,7 @@ onBeforeUnmount(() => {
         :disabled="page >= pageCount"
         @click="page += 1"
       >
-        下一页
+        {{ t('Pagination.next', { fallback: '下一页' }) }}
       </Button>
     </div>
   </div>

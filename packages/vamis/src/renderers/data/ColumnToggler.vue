@@ -6,10 +6,13 @@ import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import IconMark from '../IconMark.vue'
 import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import { useInjectedColumnToggle, useColumnToggle, colKey } from './crudHost'
+import { translateComponentRuntime } from '../../component-runtime-locale'
 
 const props = defineProps<{
   schema: SchemaObject
   data?: Record<string, any>
+  /** 使用哪个组件的运行时词包前缀（Table / Table2）。 */
+  runtimePrefix?: string
 }>()
 
 const env = useEnv()
@@ -20,6 +23,8 @@ const toggle = injected || localToggle
 const open = ref(false)
 const btnEl = ref<HTMLElement | null>(null)
 const container = computed(() => overlayContainerFrom({ popOverContainerSelector: props.schema.popOverContainerSelector }, env))
+const rt = (name: string, options: Parameters<typeof translateComponentRuntime>[2] = {}) =>
+  translateComponentRuntime(env, `${props.runtimePrefix || 'Table'}.runtime.${name}`, options)
 
 const columns = computed(() => toggle.togglableColumns.value)
 const iconOnly = computed(() => props.schema.label === false || props.schema.iconOnly === true)
@@ -32,14 +37,18 @@ const sizeSm = computed(() => props.schema.size === 'sm')
 const label = computed(() => {
   if (iconOnly.value) return ''
   if (props.schema.label != null && props.schema.label !== '') return String(props.schema.label)
-  return typeof props.schema.tooltip === 'string' && props.schema.tooltip ? props.schema.tooltip : '列显示'
+  return typeof props.schema.tooltip === 'string' && props.schema.tooltip
+    ? props.schema.tooltip
+    : rt('columnDisplay', { fallback: '列显示' })
 })
 /** Amis `renderColumnsToggler`：`tooltip: { content: config.tooltip || '点击选择显示列', placement: 'bottom' }`。 */
 const tipConfig = computed(() => {
   const raw = props.schema.tooltip
   if (raw === false || raw === '') return null
   const tooltip =
-    raw && typeof raw === 'object' ? { placement: 'bottom', ...(raw as object) } : { content: raw || '点击选择显示列', placement: 'bottom' }
+    raw && typeof raw === 'object'
+      ? { placement: 'bottom', ...(raw as object) }
+      : { content: raw || rt('columnDisplayTip', { fallback: '点击选择显示列' }), placement: 'bottom' }
   return actionTooltipConfig({ tooltip }, props.data || {})
 })
 const tipOpen = ref(false)
@@ -70,7 +79,7 @@ function toggleCol(col: SchemaObject, index: number) {
       type="button"
       class="vamis-column-toggler__btn"
       :class="{ 'is-icon': iconOnly, 'is-sm': sizeSm, 'is-opened': open, 'is-actived': shown < columns.length }"
-      :aria-label="iconOnly ? '列显示' : label"
+      :aria-label="iconOnly ? rt('columnDisplay', { fallback: '列显示' }) : label"
       :aria-expanded="open"
       @click.stop="open = !open"
       @mouseenter="tipOpen = true"
@@ -97,7 +106,7 @@ function toggleCol(col: SchemaObject, index: number) {
         <li class="vamis-column-toggler__item">
           <label @click.prevent="toggleAll">
             <Checkbox :model-value="allState" />
-            <span>全选</span>
+            <span>{{ translateComponentRuntime(env, 'Select.checkAll', { fallback: '全选' }) }}</span>
           </label>
         </li>
         <li v-for="(col, i) in columns" :key="colKey(col, i)" class="vamis-column-toggler__item">

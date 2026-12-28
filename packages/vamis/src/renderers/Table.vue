@@ -80,6 +80,10 @@ import { exportTableExcel } from './table/exportExcel'
 import { normalizeColWidth } from './table/column-style'
 import VamisTooltipLayer from '../overlay/VamisTooltipLayer.vue'
 import { useActionLoading } from '../actionLoadingContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { TABLE_RUNTIME_LOCALES } from './Table.locale'
+
+registerComponentRuntimeLocales(TABLE_RUNTIME_LOCALES)
 
 type Row = Record<string, any>
 
@@ -92,6 +96,8 @@ const props = defineProps<{
 }>()
 
 const env = useEnv()
+const t = (key: string, options: Parameters<typeof translateComponentRuntime>[2] = {}) =>
+  translateComponentRuntime(env, key, options)
 const scoped = useScoped()
 const overlay = useOverlay()
 const form = useFormApi()
@@ -676,7 +682,9 @@ async function loadDeferredRow(row: TableRowNode) {
     if (!api) throw new Error('deferApi is required')
     const result = await requestApi(api, { env, data: rowScope(row), reason: 'action' })
     if (result.skipped) throw new Error('deferApi is required')
-    if (!result.ok) throw new Error(String(result.payload?.msg || '加载失败'))
+    if (!result.ok) {
+      throw new Error(String(result.payload?.msg || t('Table.runtime.loadFailed', { fallback: '加载失败' })))
+    }
     const detail = result.data && typeof result.data === 'object' && !Array.isArray(result.data) ? (result.data as Row) : {}
     patchRows([row], (data) => ({ ...data, ...detail }))
     deferLoaded.value = new Set(deferLoaded.value).add(id)
@@ -685,7 +693,8 @@ async function loadDeferredRow(row: TableRowNode) {
       deferErrors.value = rest
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : '加载失败'
+    const message =
+      error instanceof Error ? error.message : t('Table.runtime.loadFailed', { fallback: '加载失败' })
     deferErrors.value = { ...deferErrors.value, [id]: message }
     env.notify('error', message)
   } finally {
@@ -826,6 +835,18 @@ const unsavedMode = computed<'' | 'modified' | 'moved'>(() =>
       : '',
 )
 const showHeading = computed(() => !!headingText.value || !!unsavedMode.value)
+const modifiedTip = computed(() =>
+  t('Table.modified', {
+    data: { modified: modifiedRows.value.length },
+    fallback: '当前有 {{modified}} 条记录修改但没有提交，你可以：',
+  }),
+)
+const movedTip = computed(() =>
+  t('Table.moved', {
+    data: { moved: movedIds.value.size },
+    fallback: '当前有 {{moved}} 条记录修改了顺序但没有提交，你可以：',
+  }),
+)
 
 /* ------------------------------------------------------------------ 合并 / 分组 / 总结 */
 
@@ -1382,7 +1403,9 @@ async function runExportExcel(toolbar: SchemaObject) {
 
 function exportExcelSchema(toolbar: SchemaObject, template: boolean): SchemaObject {
   const { type: _type, ...rest } = toolbar
-  const fallback = template ? '导出 Excel 模板' : '导出 Excel'
+  const fallback = t(template ? 'CRUD.exportExcelTemplate' : 'CRUD.exportExcel', {
+    fallback: template ? '导出 Excel 模板' : '导出 Excel',
+  })
   return {
     ...rest,
     type: 'button',
@@ -1816,7 +1839,10 @@ const footerToolbarClass = computed(() => resolveClassName(props.schema.footerTo
 const headingClass = computed(() => resolveClassName(props.schema.headingClassName, ctx.value))
 
 /** Amis `renderDragToggler`：`tooltip: { content: '点击开始排序', placement: 'bottom' }`，走浮层 Tooltip。 */
-const DRAG_TIP = { content: '点击开始排序', placement: 'bottom' }
+const dragTip = computed(() => ({
+  content: t('Table.startSort', { fallback: '点击开始排序' }),
+  placement: 'bottom',
+}))
 const dragBtnEl = ref<HTMLElement | null>(null)
 const dragTipOpen = ref(false)
 function setDragBtnEl(el: unknown) {
@@ -1837,14 +1863,14 @@ function setDragBtnEl(el: unknown) {
       >
         <div v-if="actionBarItems.length" class="vamis-table__actions">
           <template v-for="(item, i) in actionBarItems" :key="'a' + i">
-            <ColumnToggler v-if="item.kind === 'toggler'" :schema="item.schema" />
+            <ColumnToggler v-if="item.kind === 'toggler'" :schema="item.schema" runtime-prefix="Table" />
             <button
               v-else-if="item.kind === 'drag'"
               type="button"
               class="vamis-table__toolbar-btn vamis-table__drag-toggler"
               :ref="setDragBtnEl"
               :class="{ 'is-active': dragging }"
-              aria-label="点击开始排序"
+              :aria-label="t('Table.startSort', { fallback: '点击开始排序' })"
               :aria-pressed="dragging"
               :disabled="modifiedRows.length > 0"
               @click.stop="setDragging(!dragging)"
@@ -1862,29 +1888,31 @@ function setDragBtnEl(el: unknown) {
           :show="dragTipOpen && !!dragBtnEl"
           :target="dragBtnEl"
           :container="popContainer"
-          :tooltip="DRAG_TIP"
+          :tooltip="dragTip"
           @outside="dragTipOpen = false"
         />
         <slot name="headerToolbar" />
-        <div v-if="dragging" class="vamis-table__drag-tip">请拖动左边的按钮进行排序</div>
+        <div v-if="dragging" class="vamis-table__drag-tip">
+          {{ t('Table.dragTip', { fallback: '请拖动左边的按钮进行排序' }) }}
+        </div>
       </div>
       <div v-if="showHeading" class="vamis-table__heading" :class="headingClass">
         <span v-if="unsavedMode === 'modified'">
-          当前有 {{ modifiedRows.length }} 条记录修改但没有提交，你可以：
+          {{ modifiedTip }}
           <Button type="button" size="xs" variant="success" class="m-l-sm" @click="submitQuickEdit">
-            <VamisTableIcon name="check" />提交
+            <VamisTableIcon name="check" />{{ t('Form.submit', { fallback: '提交' }) }}
           </Button>
           <Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="discardChanges">
-            <VamisTableIcon name="close" />放弃
+            <VamisTableIcon name="close" />{{ t('Table.discard', { fallback: '放弃' }) }}
           </Button>
         </span>
         <span v-else-if="unsavedMode === 'moved'">
-          当前有 {{ movedIds.size }} 条记录修改了顺序但没有提交，你可以：
+          {{ movedTip }}
           <Button type="button" size="xs" variant="success" class="m-l-sm" @click="saveOrder">
-            <VamisTableIcon name="check" />提交
+            <VamisTableIcon name="check" />{{ t('Form.submit', { fallback: '提交' }) }}
           </Button>
           <Button type="button" size="xs" variant="destructive" class="m-l-sm" @click="discardChanges">
-            <VamisTableIcon name="close" />放弃
+            <VamisTableIcon name="close" />{{ t('Table.discard', { fallback: '放弃' }) }}
           </Button>
         </span>
         <template v-else>{{ headingText }}</template>
@@ -1911,7 +1939,7 @@ function setDragBtnEl(el: unknown) {
                   type="checkbox"
                   :checked="allChecked"
                   :indeterminate.prop="someChecked && !allChecked"
-                  aria-label="全选"
+                  :aria-label="t('Select.checkAll', { fallback: '全选' })"
                   @change="toggleAll"
                 >
               </label>
@@ -1927,7 +1955,7 @@ function setDragBtnEl(el: unknown) {
                 class="vamis-table__expand-btn"
                 :class="{ 'is-active': allExpanded }"
                 role="button"
-                aria-label="展开全部"
+                :aria-label="t('Table.runtime.expandAll', { fallback: '展开全部' })"
                 @click.stop="toggleExpandAll"
               >
                 <VamisCaret variant="tree" />
@@ -1938,7 +1966,7 @@ function setDragBtnEl(el: unknown) {
               :rowspan="cell.rowSpan > 1 ? cell.rowSpan : undefined"
               class="vamis-table__index-cell"
             >
-              序号
+              {{ t('Table.runtime.indexColumn', { fallback: '序号' }) }}
               <div
                 v-if="resizable"
                 class="vamis-table__col-resizer"
@@ -1967,7 +1995,7 @@ function setDragBtnEl(el: unknown) {
                 class="vamis-table__expand-btn"
                 :class="{ 'is-active': allExpanded }"
                 role="button"
-                aria-label="展开全部"
+                :aria-label="t('Table.runtime.expandAll', { fallback: '展开全部' })"
                 @click.stop="toggleExpandAll"
               >
                 <VamisCaret variant="tree" />
@@ -1982,12 +2010,18 @@ function setDragBtnEl(el: unknown) {
                 :container="popContainer"
                 :search="(values) => searchBy(cell.col, values)"
                 :reset="resetSearch"
+                runtime-prefix="Table"
               />
               <span
                 v-if="cell.col.sortable && cell.col.name"
                 class="vamis-table__sort-btn"
                 role="button"
-                :aria-label="`排序${colLabel(cell.col)}`"
+                :aria-label="
+                  t('Table.runtime.sortColumn', {
+                    data: { col: colLabel(cell.col) },
+                    fallback: `排序${colLabel(cell.col)}`,
+                  })
+                "
                 @click.stop="sortBy(cell.col)"
               >
                 <i class="vamis-table__sort-icon is-down" :class="{ 'is-active': sortDir(cell.col) === 'desc' }">
@@ -2006,6 +2040,7 @@ function setDragBtnEl(el: unknown) {
                 :options="filterOptionsOf(cell.col)"
                 :value="filterValues[String(cell.col.name)]"
                 :container="popContainer"
+                runtime-prefix="Table"
                 @change="filterBy(cell.col, $event)"
               />
               <div
@@ -2068,7 +2103,7 @@ function setDragBtnEl(el: unknown) {
           <TableRow v-if="!tree.length" class="vamis-table__placeholder">
             <TableCell :colspan="colSpan" class="vamis-table__empty">
               <VamisTableEmptyIcon />
-              {{ schema.placeholder || '暂无数据' }}
+              {{ schema.placeholder || t('placeholder.noData', { fallback: '暂无数据' }) }}
         </TableCell>
       </TableRow>
           <tr v-if="virtualPad.lead > 0" class="vamis-table__virtual-pad is-lead" aria-hidden="true">
@@ -2159,8 +2194,13 @@ function setDragBtnEl(el: unknown) {
                       v-else-if="deferErrors[row.id]"
                       class="vamis-table__retry-btn"
                       role="button"
-                      :data-tooltip="`加载失败，点击重试（${deferErrors[row.id]}）`"
-                      aria-label="重试"
+                      :data-tooltip="
+                        t('Table.runtime.deferLoadFailedRetry', {
+                          data: { error: deferErrors[row.id] },
+                          fallback: `加载失败，点击重试（${deferErrors[row.id]}）`,
+                        })
+                      "
+                      :aria-label="t('Table.runtime.retry', { fallback: '重试' })"
                       @click.stop="retryDeferred(row)"
                     >
                       <VamisTableIcon name="retry" />
@@ -2257,7 +2297,7 @@ function setDragBtnEl(el: unknown) {
     >
       <div v-if="footerActionItems.length" class="vamis-table__actions">
         <template v-for="(item, i) in footerActionItems" :key="'f' + i">
-          <ColumnToggler v-if="item.kind === 'toggler'" :schema="item.schema" />
+          <ColumnToggler v-if="item.kind === 'toggler'" :schema="item.schema" runtime-prefix="Table" />
           <SchemaRenderer v-else-if="item.kind === 'schema'" :schema="item.schema" />
         </template>
       </div>

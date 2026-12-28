@@ -4,9 +4,10 @@
  * 单选点一下即生效；`filterable.multiple` 是勾选框；有选中时末尾多一项「重置」。
  */
 import { computed, ref } from 'vue'
-import type { SchemaObject, TableFilterOption } from '@maxid-open/vamis-core'
+import { useEnv, type SchemaObject, type TableFilterOption } from '@maxid-open/vamis-core'
 import { Checkbox, VamisTableIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import { translateComponentRuntime } from '../../component-runtime-locale'
 
 const props = defineProps<{
   column: SchemaObject
@@ -14,10 +15,15 @@ const props = defineProps<{
   /** 当前值；多选是逗号拼接。 */
   value?: unknown
   container?: string | HTMLElement
+  /** 使用哪个组件的运行时词包前缀（Table / Table2）。 */
+  runtimePrefix?: string
 }>()
 
 const emit = defineEmits<{ change: [value: string | undefined] }>()
 
+const env = useEnv()
+const rt = (name: string, options: Parameters<typeof translateComponentRuntime>[2] = {}) =>
+  translateComponentRuntime(env, `${props.runtimePrefix || 'Table'}.runtime.${name}`, options)
 const btnEl = ref<HTMLElement | null>(null)
 const opened = ref(false)
 const anchor = computed(() => (btnEl.value?.closest('th') as HTMLElement | null) || btnEl.value)
@@ -63,7 +69,11 @@ function reset() {
     :class="{ 'is-active': active, 'is-opened': opened }"
     @click.stop
   >
-    <span role="button" :aria-label="`筛选${column.label ?? ''}`" @click="opened = !opened">
+    <span
+      role="button"
+      :aria-label="rt('filterColumn', { data: { label: column.label ?? '' }, fallback: `筛选${column.label ?? ''}` })"
+      @click="opened = !opened"
+    >
       <VamisTableIcon name="column-filter" />
     </span>
     <VamisOverlay
@@ -93,7 +103,9 @@ function reset() {
             </label>
           </li>
         </template>
-        <li v-if="active" class="vamis-dropdown-item" @click="reset">重置</li>
+        <li v-if="active" class="vamis-dropdown-item" @click="reset">
+          {{ translateComponentRuntime(env, 'reset', { fallback: '重置' }) }}
+        </li>
       </ul>
     </VamisOverlay>
   </span>

@@ -250,6 +250,12 @@ import { SERVICE_CONTRACT } from './renderers/Service.meta'
 import { SERVICE_LOCALES } from './renderers/Service.locale'
 import { APP_CONTRACT } from './renderers/layout/App.meta'
 import { APP_LOCALES } from './renderers/layout/App.locale'
+import { TABLE_CONTRACT } from './renderers/Table.meta'
+import { TABLE_LOCALES } from './renderers/Table.locale'
+import { TABLE2_CONTRACT } from './renderers/data/Table2.meta'
+import { TABLE2_LOCALES } from './renderers/data/Table2.locale'
+import { TABLE_VIEW_CONTRACT } from './renderers/rest/TableView.meta'
+import { TABLE_VIEW_LOCALES } from './renderers/rest/TableView.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
 import { SPINNER_LOCALES } from './renderers/Spinner.locale'
 import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
@@ -1420,6 +1426,56 @@ export {
 export type { AppEventName, AppNonPropertyFieldMeta } from './renderers/layout/App.meta'
 export { APP_LOCALES, APP_RUNTIME_LOCALES } from './renderers/layout/App.locale'
 export {
+  TABLE_CONTRACT,
+  TABLE_EVENT,
+  TABLE_PROPERTIES,
+  TABLE_STYLES,
+  TABLE_EVENTS,
+  TABLE_ACTIONS,
+  TABLE_NON_PROPERTY_FIELDS,
+} from './renderers/Table.meta'
+export type { TableEventName, TableNonPropertyFieldMeta } from './renderers/Table.meta'
+export { TABLE_LOCALES, TABLE_RUNTIME_LOCALES } from './renderers/Table.locale'
+export {
+  TABLE2_CONTRACT,
+  TABLE2_EVENT,
+  TABLE2_PROPERTIES,
+  TABLE2_STYLES,
+  TABLE2_EVENTS,
+  TABLE2_ACTIONS,
+  TABLE2_NON_PROPERTY_FIELDS,
+} from './renderers/data/Table2.meta'
+export type { Table2EventName, Table2NonPropertyFieldMeta } from './renderers/data/Table2.meta'
+export { TABLE2_LOCALES, TABLE2_RUNTIME_LOCALES } from './renderers/data/Table2.locale'
+export {
+  TABLE_VIEW_CONTRACT,
+  TABLE_VIEW_EVENT,
+  TABLE_VIEW_PROPERTIES,
+  TABLE_VIEW_STYLES,
+  TABLE_VIEW_EVENTS,
+  TABLE_VIEW_NON_PROPERTY_FIELDS,
+} from './renderers/rest/TableView.meta'
+export type { TableViewEventName, TableViewNonPropertyFieldMeta } from './renderers/rest/TableView.meta'
+export { TABLE_VIEW_LOCALES } from './renderers/rest/TableView.locale'
+export {
+  TABLE_COLUMN_FIELD_SPECS,
+  TABLE_COLUMNS_EDITOR_FIELD_KEYS,
+  TABLE_VIEW_COLUMN_CAPACITIES,
+  TABLE_VIEW_ROW_CAPACITIES,
+  TABLE_VIEW_CELL_CAPACITIES,
+  TABLE_VIEW_CAPACITY_SPECS,
+  tableColumnFieldSpec,
+  tableColumnsEditorFields,
+  createTableColumnsProperty,
+  createTableColumnLocalePair,
+  createTableViewColumnLocalePair,
+} from './renderers/table-column-properties'
+export type {
+  TableColumnFieldSpec,
+  TableColumnFieldOptionSpec,
+  TableViewFieldCapacitySpec,
+} from './renderers/table-column-properties'
+export {
   SPINNER_CONTRACT,
   SPINNER_EVENT,
   SPINNER_PROPERTIES,
@@ -1732,6 +1788,9 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: PAGE_CONTRACT, locales: PAGE_LOCALES },
   { contract: SERVICE_CONTRACT, locales: SERVICE_LOCALES },
   { contract: APP_CONTRACT, locales: APP_LOCALES },
+  { contract: TABLE_CONTRACT, locales: TABLE_LOCALES },
+  { contract: TABLE2_CONTRACT, locales: TABLE2_LOCALES },
+  { contract: TABLE_VIEW_CONTRACT, locales: TABLE_VIEW_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

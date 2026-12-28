@@ -9,6 +9,8 @@ export interface ListItemFieldOption {
 export interface ListItemFieldConfig {
   key: string
   label: string
+  /** 可选翻译键；ListItemsEditor 在存在时按当前编辑器语言翻译显示。 */
+  labelKey?: string
   placeholder?: string
   ariaLabel?: string
   type?: 'text' | 'number' | 'select'

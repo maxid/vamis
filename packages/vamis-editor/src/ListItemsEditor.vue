@@ -51,6 +51,13 @@ const horizontalLabel = computed(() => props.schema.horizontalLabel === true)
 const fields = computed<ListItemFieldConfig[]>(() =>
   Array.isArray(props.schema.fields) ? (props.schema.fields as ListItemFieldConfig[]) : [],
 )
+function fieldLabel(field: ListItemFieldConfig): string {
+  if (typeof field.labelKey === 'string' && field.labelKey) {
+    const translated = t(field.labelKey)
+    if (translated && translated !== field.labelKey) return translated
+  }
+  return field.label
+}
 const items = computed<unknown[]>(() => {
   const raw = fieldName.value ? getByPath(data.value, fieldName.value) : undefined
   return Array.isArray(raw) ? raw : []
@@ -160,7 +167,7 @@ function moveItem(index: number, offset: number) {
           :key="field.key"
           class="vamis-list-items-editor__header-cell"
           :data-key="field.key"
-        >{{ field.label }}</span>
+        >{{ fieldLabel(field) }}</span>
         <span v-if="rowActions !== 'none'" class="vamis-list-items-editor__header-cell">{{ t('Editor.list.actionsHeader') }}</span>
       </div>
       <div class="vamis-list-items-editor__list">
@@ -179,7 +186,7 @@ function moveItem(index: number, offset: number) {
               <span
                 v-if="!showHeader && layout === 'stacked'"
                 class="vamis-list-items-editor__field-label"
-              >{{ field.label }}</span>
+              >{{ fieldLabel(field) }}</span>
               <Input
                 v-if="field.type !== 'select'"
                 :model-value="inputValue(row, field.key)"
@@ -187,8 +194,8 @@ function moveItem(index: number, offset: number) {
                 :class="`vamis-list-items-editor__input--${field.key}`"
                 :data-key="field.key"
                 :type="field.type === 'number' ? 'number' : 'text'"
-                :placeholder="field.placeholder || field.label"
-                :aria-label="field.ariaLabel || field.label"
+                :placeholder="field.placeholder || fieldLabel(field)"
+                :aria-label="field.ariaLabel || fieldLabel(field)"
                 :disabled="locked"
                 @update:model-value="onInput(index, field, $event)"
               />
@@ -202,9 +209,9 @@ function moveItem(index: number, offset: number) {
                   class="vamis-list-items-editor__select"
                   :class="`vamis-list-items-editor__select--${field.key}`"
                   :data-key="field.key"
-                  :aria-label="field.ariaLabel || field.label"
+                  :aria-label="field.ariaLabel || fieldLabel(field)"
                 >
-                  <SelectValue :placeholder="field.placeholder || field.label" />
+                  <SelectValue :placeholder="field.placeholder || fieldLabel(field)" />
                 </SelectTrigger>
                 <SelectContent class="z-[2600]">
                   <SelectItem

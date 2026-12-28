@@ -1,4 +1,5 @@
 import { makeTranslator, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import { tableColumnsEditorFields } from '@maxid-open/vamis/contracts'
 import { listItemsField, registerListItemsControl } from './list-items-control'
 import { apiConfigField, remarkField } from './panel-special-controls'
 import type { PropField } from './panels'
@@ -333,18 +334,27 @@ function optionsListField(): SchemaObject {
   })
 }
 
-function columnsListField(forInputTable = false): SchemaObject {
+function columnsListField(forInputTable = false, prefix?: string): SchemaObject {
   return listItemsField('columns', '列配置', {
     addText: '添加列',
     itemDefaults: forInputTable
       ? { type: 'input-text', name: 'field', label: '列名' }
       : { name: 'field', label: '列名' },
-    fields: [
-      { key: 'label', label: '列名' },
-      { key: 'name', label: '字段' },
-    ],
+    fields: prefix
+      ? tableColumnsEditorFields(prefix)
+      : [
+          { key: 'label', label: '列名' },
+          { key: 'name', label: '字段' },
+        ],
     showMove: true,
   })
+}
+
+function tableColumnsField(prefix: string): SchemaObject {
+  return {
+    ...columnsListField(false, prefix),
+    __editorLabelKey: `${prefix}.property.columns`,
+  }
 }
 
 function buttonsListField(): SchemaObject {
@@ -4143,40 +4153,266 @@ function buildListSelectPanel(): SchemaObject[] {
   )
 }
 
-function buildTablePanel(): SchemaObject[] {
-  return panelBody(
-    [
-      group('基本', [
-        text('title', '标题'),
-        columnsListField(),
-        text('source', '数据源', { placeholder: '${items} 或静态数据表达式' }),
-        sw('showHeader', '显示表头'),
-        sw('showFooter', '显示表尾'),
-        sw('showIndex', '显示序号'),
-        text('placeholder', '空数据提示'),
-      ]),
-      group('表格行为', [
-        sw('selectable', '开启选择'),
-        sw('multiple', '开启多选', { hiddenOn: '!selectable' }),
-        sw('draggable', '可拖拽排序'),
-        sw('resizable', '列宽可调整'),
-        sw('columnsTogglable', '列显隐配置'),
-        sel('tableLayout', '表格布局', [
-          { label: '固定', value: 'fixed' },
-          { label: '自动', value: 'auto' },
-        ]),
-      ]),
-    ],
-    appearanceBody([
-      group('标题区样式', [text('headingClassName', '表格标题 CSS 类名')]),
-      group('工具栏样式', [
-        text('headerToolbarClassName', '顶部工具栏 CSS 类名'),
-        text('footerToolbarClassName', '底部工具栏 CSS 类名'),
-      ]),
-      group('内容区样式', [text('tableClassName', '表格 CSS 类名')]),
-      group('底部区样式', [text('footerClassName', '表尾 CSS 类名')]),
-    ]),
-  )
+function unionScalarPipeIn(value: unknown): string {
+  if (value === true) return 'true'
+  if (value === false) return 'false'
+  if (value == null) return ''
+  return typeof value === 'string' ? value : String(value)
+}
+
+function unionScalarPipeOut(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  const text = value.trim()
+  if (!text) return undefined
+  if (text === 'true') return true
+  if (text === 'false') return false
+  return text
+}
+
+function tableExprOut(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  const text = value.trim()
+  if (!text) return undefined
+  if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text)
+  return text
+}
+
+function tableExprRef(name: string, placeholder?: string): SchemaObject {
+  return contractPropRef(name, {
+    pipeIn: unionScalarPipeIn,
+    pipeOut: tableExprOut,
+    customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+    ...(placeholder !== undefined ? { placeholder } : {}),
+  })
+}
+
+export function buildTablePanel(): SchemaObject[] {
+  const jsonRef = (name: string) => contractPropRef(name, { customField: { type: 'json' } })
+  const apiRef = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+    })
+  return panelBody([
+    {
+      ...group('table-basic', [
+        tableColumnsField('Table'),
+        contractPropRef('title'),
+        contractPropRef('source', { placeholder: '${items} 或静态数据表达式' }),
+        contractPropRef('name'),
+      ], 'table-basic'),
+      __editorTitleKey: 'Table.group.basic',
+    },
+    {
+      ...group('table-display', [
+        contractPropRef('showHeader'),
+        contractPropRef('showFooter'),
+        contractPropRef('showIndex'),
+        contractPropRef('placeholder'),
+        contractPropRef('tableLayout'),
+        contractPropRef('bordered'),
+        jsonRef('footable'),
+        contractPropRef('affixHeader'),
+        contractPropRef('affixFooter'),
+      ], 'table-display'),
+      __editorTitleKey: 'Table.group.display',
+    },
+    {
+      ...group('table-selection', [
+        contractPropRef('selectable'),
+        contractPropRef('multiple', { hiddenOn: '!selectable' }),
+        contractPropRef('hideCheckToggler'),
+        contractPropRef('checkOnItemClick'),
+        contractPropRef('itemCheckableOn'),
+      ], 'table-selection'),
+      __editorTitleKey: 'Table.group.selection',
+    },
+    {
+      ...group('table-behavior', [
+        contractPropRef('draggable'),
+        contractPropRef('itemDraggableOn'),
+        contractPropRef('resizable'),
+        sentinelContractPropRef('columnsTogglable'),
+        contractPropRef('persistKey'),
+        sentinelContractPropRef('reUseRow'),
+        jsonRef('autoFillHeight'),
+      ], 'table-behavior'),
+      __editorTitleKey: 'Table.group.behavior',
+    },
+    {
+      ...group('table-tree', [
+        contractPropRef('childrenColumnName'),
+        jsonRef('expandConfig'),
+        apiRef('deferApi'),
+      ], 'table-tree'),
+      __editorTitleKey: 'Table.group.tree',
+    },
+    {
+      ...group('table-combine', [
+        tableExprRef('combineNum', '2 或 ${num}'),
+        jsonRef('prefixRow'),
+        contractPropRef('prefixRowClassName'),
+        contractPropRef('prefixRowClassNameExpr'),
+        jsonRef('affixRow'),
+        contractPropRef('affixRowClassName'),
+        contractPropRef('affixRowClassNameExpr'),
+      ], 'table-combine'),
+      __editorTitleKey: 'Table.group.combine',
+    },
+    {
+      ...group('table-rows', [
+        contractPropRef('rowClassName'),
+        contractPropRef('rowClassNameExpr'),
+        jsonRef('itemBadge'),
+        jsonRef('itemActions'),
+        jsonRef('itemAction'),
+        contractPropRef('hideQuickSaveBtn'),
+      ], 'table-rows'),
+      __editorTitleKey: 'Table.group.rows',
+    },
+    {
+      ...group('table-regions', [
+        jsonRef('header'),
+        jsonRef('footer'),
+        jsonRef('headerToolbar'),
+        jsonRef('footerToolbar'),
+        jsonRef('actions'),
+      ], 'table-regions'),
+      __editorTitleKey: 'Table.group.regions',
+    },
+  ], appearanceBody([
+    group('标题区样式', [
+      contractPropRef('headingClassName'),
+      contractPropRef('headerClassName'),
+    ], 'table-heading-style'),
+    group('工具栏样式', [
+      contractPropRef('headerToolbarClassName'),
+      contractPropRef('footerToolbarClassName'),
+      contractPropRef('toolbarClassName'),
+    ], 'table-toolbar-style'),
+    group('内容区样式', [contractPropRef('tableClassName')], 'table-content-style'),
+    group('底部区样式', [contractPropRef('footerClassName')], 'table-footer-style'),
+  ]))
+}
+
+function buildTable2Panel(): SchemaObject[] {
+  const jsonRef = (name: string) => contractPropRef(name, { customField: { type: 'json' } })
+  const apiRef = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+    })
+  const schemaTextRef = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+    })
+  return panelBody([
+    {
+      ...group('table2-basic', [
+        tableColumnsField('Table2'),
+        schemaTextRef('title'),
+        schemaTextRef('footer'),
+        contractPropRef('source', { placeholder: '${items} 或静态数据表达式' }),
+        schemaTextRef('placeholder'),
+        contractPropRef('name'),
+      ], 'table2-basic'),
+      __editorTitleKey: 'Table2.group.basic',
+    },
+    {
+      ...group('table2-layout', [
+        contractPropRef('size'),
+        contractPropRef('bordered'),
+        contractPropRef('showHeader'),
+        contractPropRef('sticky'),
+        jsonRef('scroll'),
+        contractPropRef('tableLayout'),
+        contractPropRef('resizable'),
+        sentinelContractPropRef('columnsTogglable'),
+        jsonRef('loading'),
+      ], 'table2-layout'),
+      __editorTitleKey: 'Table2.group.layout',
+    },
+    {
+      ...group('table2-selection', [
+        contractPropRef('selectable'),
+        contractPropRef('multiple'),
+        jsonRef('rowSelection'),
+        contractPropRef('maxKeepItemSelectionLength'),
+      ], 'table2-selection'),
+      __editorTitleKey: 'Table2.group.selection',
+    },
+    {
+      ...group('table2-expand', [
+        jsonRef('expandable'),
+        contractPropRef('childrenColumnName'),
+        contractPropRef('primaryField'),
+        contractPropRef('keyField'),
+      ], 'table2-expand'),
+      __editorTitleKey: 'Table2.group.expand',
+    },
+    {
+      ...group('table2-rows', [
+        contractPropRef('draggable'),
+        contractPropRef('rowClassName'),
+        contractPropRef('rowClassNameExpr'),
+        jsonRef('itemBadge'),
+        jsonRef('itemActions'),
+        jsonRef('actions'),
+        contractPropRef('lineHeight'),
+      ], 'table2-rows'),
+      __editorTitleKey: 'Table2.group.rows',
+    },
+    {
+      ...group('table2-summary', [
+        jsonRef('headSummary'),
+        jsonRef('footSummary'),
+      ], 'table2-summary'),
+      __editorTitleKey: 'Table2.group.summary',
+    },
+    {
+      ...group('table2-quick-edit', [
+        apiRef('quickSaveApi'),
+        apiRef('quickSaveItemApi'),
+        contractPropRef('saveImmediately'),
+        contractPropRef('hideQuickSaveBtn'),
+        contractPropRef('reload'),
+        jsonRef('messages'),
+      ], 'table2-quick-edit'),
+      __editorTitleKey: 'Table2.group.quickEdit',
+    },
+    {
+      ...group('table2-classes', [
+        contractPropRef('headingClassName'),
+      ], 'table2-classes'),
+      __editorTitleKey: 'Table2.group.classes',
+    },
+  ])
+}
+
+function buildTableViewPanel(): SchemaObject[] {
+  const jsonRef = (name: string) => contractPropRef(name, { customField: { type: 'json' } })
+  return panelBody([
+    {
+      ...group('table-view-basic', [
+        overlayUnionRef('width', '100%'),
+        overlayUnionRef('padding'),
+        contractPropRef('border'),
+      ], 'table-view-basic'),
+      __editorTitleKey: 'TableView.group.basic',
+    },
+    {
+      ...group('table-view-caption', [
+        contractPropRef('caption'),
+        contractPropRef('captionSide'),
+      ], 'table-view-caption'),
+      __editorTitleKey: 'TableView.group.caption',
+    },
+    {
+      ...group('table-view-structure', [
+        jsonRef('cols'),
+        jsonRef('trs'),
+      ], 'table-view-structure'),
+      __editorTitleKey: 'TableView.group.structure',
+    },
+  ])
 }
 
 function buildTplPanel(): SchemaObject[] {
@@ -5616,6 +5852,8 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   hidden: buildHiddenPanel,
   'list-select': buildListSelectPanel,
   table: buildTablePanel,
+  table2: buildTable2Panel,
+  'table-view': buildTableViewPanel,
 }
 
 function grid2dUnionRef(name: string, placeholder?: string): SchemaObject {

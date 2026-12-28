@@ -19,6 +19,7 @@ import {
   type RendererEnv,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../component-runtime-locale'
 
 export interface TableExcelRow {
   data: PlainObject
@@ -331,7 +332,7 @@ export async function buildTableExcel(
       return null
     }
     if (!result.data) {
-      env.notify('warning', '暂无数据')
+      env.notify('warning', translateComponentRuntime(env, 'placeholder.noData', { fallback: '暂无数据' }))
       return null
     }
     rows = flattenApiRows(rowsFromApiResult(result.data), childrenField).map((row) => ({ data: row }))
@@ -342,7 +343,7 @@ export async function buildTableExcel(
   }
 
   if (rows.length === 0) {
-    env.notify('warning', '暂无数据')
+    env.notify('warning', translateComponentRuntime(env, 'placeholder.noData', { fallback: '暂无数据' }))
     return null
   }
 
