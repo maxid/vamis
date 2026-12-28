@@ -258,6 +258,12 @@ import { TABLE_VIEW_CONTRACT } from './renderers/rest/TableView.meta'
 import { TABLE_VIEW_LOCALES } from './renderers/rest/TableView.locale'
 import { CRUD_CONTRACT } from './renderers/CRUD.meta'
 import { CRUD_LOCALES } from './renderers/CRUD.locale'
+import { EDITOR_CONTRACT } from './renderers/form/Editor.meta'
+import { EDITOR_LOCALES } from './renderers/form/Editor.locale'
+import { DIFF_EDITOR_CONTRACT } from './renderers/form/DiffEditor.meta'
+import { DIFF_EDITOR_LOCALES } from './renderers/form/DiffEditor.locale'
+import { INPUT_RICH_TEXT_CONTRACT } from './renderers/form/InputRichText.meta'
+import { INPUT_RICH_TEXT_LOCALES } from './renderers/form/InputRichText.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
 import { SPINNER_LOCALES } from './renderers/Spinner.locale'
 import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
@@ -1471,6 +1477,35 @@ export {
 export type { CrudEventName, CrudNonPropertyFieldMeta } from './renderers/CRUD.meta'
 export { CRUD_LOCALES, CRUD_RUNTIME_LOCALES } from './renderers/CRUD.locale'
 export {
+  EDITOR_CONTRACT,
+  EDITOR_EVENT,
+  EDITOR_PROPERTIES,
+  EDITOR_STYLES,
+  EDITOR_EVENTS,
+  EDITOR_NON_PROPERTY_FIELDS,
+} from './renderers/form/Editor.meta'
+export type { EditorEventName, EditorNonPropertyFieldMeta } from './renderers/form/Editor.meta'
+export { EDITOR_LOCALES, EDITOR_RUNTIME_LOCALES } from './renderers/form/Editor.locale'
+export {
+  DIFF_EDITOR_CONTRACT,
+  DIFF_EDITOR_EVENT,
+  DIFF_EDITOR_PROPERTIES,
+  DIFF_EDITOR_STYLES,
+  DIFF_EDITOR_EVENTS,
+  DIFF_EDITOR_NON_PROPERTY_FIELDS,
+} from './renderers/form/DiffEditor.meta'
+export type { DiffEditorEventName, DiffEditorNonPropertyFieldMeta } from './renderers/form/DiffEditor.meta'
+export { DIFF_EDITOR_LOCALES } from './renderers/form/DiffEditor.locale'
+export {
+  INPUT_RICH_TEXT_CONTRACT,
+  INPUT_RICH_TEXT_PROPERTIES,
+  INPUT_RICH_TEXT_STYLES,
+  INPUT_RICH_TEXT_EVENTS,
+  INPUT_RICH_TEXT_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputRichText.meta'
+export type { InputRichTextNonPropertyFieldMeta } from './renderers/form/InputRichText.meta'
+export { INPUT_RICH_TEXT_LOCALES, INPUT_RICH_TEXT_RUNTIME_LOCALES } from './renderers/form/InputRichText.locale'
+export {
   TABLE_COLUMN_FIELD_SPECS,
   TABLE_COLUMNS_EDITOR_FIELD_KEYS,
   TABLE_VIEW_COLUMN_CAPACITIES,
@@ -1805,6 +1840,9 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: TABLE2_CONTRACT, locales: TABLE2_LOCALES },
   { contract: TABLE_VIEW_CONTRACT, locales: TABLE_VIEW_LOCALES },
   { contract: CRUD_CONTRACT, locales: CRUD_LOCALES },
+  { contract: EDITOR_CONTRACT, locales: EDITOR_LOCALES },
+  { contract: DIFF_EDITOR_CONTRACT, locales: DIFF_EDITOR_LOCALES },
+  { contract: INPUT_RICH_TEXT_CONTRACT, locales: INPUT_RICH_TEXT_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

@@ -879,6 +879,152 @@ function buildTextareaPanel(): SchemaObject[] {
   )
 }
 
+function buildEditorPanel(): SchemaObject[] {
+  const intellisenseIn = (value: unknown) =>
+    value === true ? 'true' : value === false ? 'false' : value ?? ''
+  const intellisenseOut = (value: unknown) => {
+    const text = typeof value === 'string' ? value.trim() : ''
+    if (!text) return undefined
+    if (text === 'true') return true
+    if (text === 'false') return false
+    return text
+  }
+  const intellisenseRef = contractPropRef('intellisense', {
+    pipeIn: intellisenseIn,
+    pipeOut: intellisenseOut,
+    customField: {
+      type: 'input-text',
+      placeholder: 'true / false / schema',
+      pipeIn: intellisenseIn,
+      pipeOut: intellisenseOut,
+    },
+  })
+  return panelBody(
+    [
+      managedContractGroup(
+        GROUP_TITLE_BASIC,
+        formItemBasicContractRefs(contractPropRef('placeholder')),
+        'editor-basic',
+        'Editor.group.basic',
+      ),
+      managedContractGroup(
+        'Language and content',
+        [
+          contractPropRef('language'),
+          contractPropRef('value'),
+          contractPropRef('editorTheme', { clearable: true }),
+          contractPropRef('size', { clearable: true }),
+        ],
+        'editor-content',
+        'Editor.group.content',
+      ),
+      managedContractGroup(
+        'Editing behavior',
+        [
+          contractPropRef('allowFullscreen'),
+          contractPropRef('hideButtons'),
+          intellisenseRef,
+          contractPropRef('editorDidMount'),
+          contractPropRef('resetValue'),
+        ],
+        'editor-behavior',
+        'Editor.group.behavior',
+      ),
+      managedContractGroup(
+        'Monaco options',
+        [contractPropRef('options', { customField: { type: 'json' } })],
+        'editor-options',
+        'Editor.group.options',
+      ),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'editor-state', 'Editor.group.state'),
+      managedContractGroup(
+        GROUP_TITLE_VALIDATION,
+        formItemValidationContractRefs(),
+        'editor-validation',
+        'Editor.group.validation',
+      ),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildDiffEditorPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(
+        GROUP_TITLE_BASIC,
+        formItemBasicContractRefs(null),
+        'diff-editor-basic',
+        'DiffEditor.group.basic',
+      ),
+      managedContractGroup(
+        'Content and display',
+        [
+          contractPropRef('diffValue'),
+          contractPropRef('language'),
+          contractPropRef('value'),
+          contractPropRef('editorTheme', { clearable: true }),
+          contractPropRef('size', { clearable: true }),
+          contractPropRef('resetValue'),
+        ],
+        'diff-editor-content',
+        'DiffEditor.group.content',
+      ),
+      managedContractGroup(
+        'Monaco options',
+        [contractPropRef('options', { customField: { type: 'json' } })],
+        'diff-editor-options',
+        'DiffEditor.group.options',
+      ),
+      managedContractGroup(
+        GROUP_TITLE_STATE,
+        formItemStateContractRefs(),
+        'diff-editor-state',
+        'DiffEditor.group.state',
+      ),
+      managedContractGroup(
+        GROUP_TITLE_VALIDATION,
+        formItemValidationContractRefs(),
+        'diff-editor-validation',
+        'DiffEditor.group.validation',
+      ),
+    ],
+    appearanceBody(),
+  )
+}
+
+function buildInputRichTextPanel(): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(
+        GROUP_TITLE_BASIC,
+        formItemBasicContractRefs(contractPropRef('placeholder')),
+        'input-rich-text-basic',
+        'InputRichText.group.basic',
+      ),
+      managedContractGroup(
+        'Content',
+        [contractPropRef('value')],
+        'input-rich-text-content',
+        'InputRichText.group.content',
+      ),
+      managedContractGroup(
+        GROUP_TITLE_STATE,
+        formItemStateContractRefs(),
+        'input-rich-text-state',
+        'InputRichText.group.state',
+      ),
+      managedContractGroup(
+        GROUP_TITLE_VALIDATION,
+        formItemValidationContractRefs(),
+        'input-rich-text-validation',
+        'InputRichText.group.validation',
+      ),
+    ],
+    appearanceBody(),
+  )
+}
+
 function buildInputNumberPanel(): SchemaObject[] {
   return panelBody(
     [
@@ -5779,6 +5925,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'input-password': () => inputTextPanel([contractPropRef('revealPassword')]),
   'input-url': buildInputTextPanel,
   textarea: buildTextareaPanel,
+  'input-rich-text': buildInputRichTextPanel,
+  'diff-editor': buildDiffEditorPanel,
+  editor: buildEditorPanel,
   'input-number': buildInputNumberPanel,
   select: buildSelectPanel,
   formitem: buildFormItemPanel,

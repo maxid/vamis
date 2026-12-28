@@ -13,6 +13,8 @@ import {
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import { useFormItemComponentApi } from './formItemActions'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { EDITOR_RUNTIME_LOCALES } from './Editor.locale'
 import {
   applyEditorTheme,
   editorHeight,
@@ -38,6 +40,7 @@ const emit = defineEmits<{
 
 const form = useForm()
 const env = useEnv()
+registerComponentRuntimeLocales(EDITOR_RUNTIME_LOCALES)
 
 const fieldApi = useFieldValue(() => props.schema)
 const rendererApi = useRendererApi()
@@ -136,6 +139,11 @@ const heightStyle = computed(() => {
   const next = height.value
   return { height: typeof next === 'number' ? `${next}px` : next }
 })
+const fullscreenLabel = computed(() =>
+  fullscreen.value
+    ? translateComponentRuntime(env, 'Editor.runtime.exitFullscreen', { fallback: '退出全屏' })
+    : translateComponentRuntime(env, 'Editor.runtime.fullscreen', { fallback: '全屏' }),
+)
 
 /** D7：统一走注入的 RendererApi.dispatch（SchemaRenderer 负责合并数据域并跑 onEvent）。 */
 async function emitEvent(name: string, next: string): Promise<boolean> {
@@ -336,7 +344,7 @@ watch(fullscreen, async () => {
           class="vamis-monaco__full"
           @click="fullscreen = !fullscreen"
         >
-          {{ fullscreen ? '退出全屏' : '全屏' }}
+          {{ fullscreenLabel }}
         </button>
         <span
           v-if="placeholder && empty"
