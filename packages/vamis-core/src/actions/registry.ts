@@ -17,3 +17,7 @@ export function getAction(type?: string): ActionHandler | undefined {
 export function unregisterAction(type: string): void {
   handlers.delete(type.toLowerCase())
 }
+
+export function listActionTypes(): string[] {
+  return [...handlers.keys()]
+}

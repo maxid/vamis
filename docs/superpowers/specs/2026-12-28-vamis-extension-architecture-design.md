@@ -1,9 +1,9 @@
 # Vamis 通用扩展点与架构完善设计规范
 
-- 版本：1.1
+- 版本：1.2
 - 日期：2026-12-28
 - 模块：vamis-core / vamis / vamis-pro / vamis-editor（通用扩展机制、Schema 模板、信封映射与辅助设计工具）
-- 状态：**实现中**（E1 实例级扩展上下文 M1.1–M1.4 已实现并验收；M2–M7 待实现。含 Amis 水标双轨验收与偏离豁免规则；尚未实现的接口在对应实现验收前均不是已发布 API）
+- 状态：**实现中**（E1 实例级扩展上下文 M1 与 E2 Block 桥 M2 + 静态校验/Patch M5 已实现并验收；M3 数据源收口核查、M4 模板引擎、M6 辅助工具拆分、M7 信封映射待实现。含 Amis 水标双轨验收与偏离豁免规则；尚未实现的接口在对应实现验收前均不是已发布 API）
 - 依据：[运行时与 IR](2026-10-20-vamis-vue3-runtime-design.md)、[运行时语义](2026-10-20-vamis-runtime-semantics-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[AI 生成与协同编辑](2026-12-26-vamis-ai-frontend-authoring-design.md)、[Vamis Pro 规范](2026-12-26-vamis-pro-design.md)、[编辑器设计](../../design/extend/editor.md)、[样式规范](2026-11-15-vamis-style-standard.md)、[国际化](../../design/extend/i18n.md)。
 
 ## 0. 上位原则与定稿决策
@@ -167,31 +167,25 @@
 - 自定义 Block 的私有配置统一写在 `schema.props`（纯 JSON 对象）。`type`/`id`/`name`/`label`/`visible`/`visibleOn`/`hidden`/`disabled`/`className`/`style`/`onEvent` 等 Amis 标准通用字段仍写 `schema` 顶层，语义与内置组件一致。
 - 公开纯函数 `resolveBlockProps(schema, data)`：返回对 `schema.props` 中字符串值与嵌套值做当前数据域表达式解析后的纯对象（复用 core 现有 `dataMapping`/`filterTpl` 规则，剔除结果为 `undefined` 的键，不改原 `schema`）。Block 内部透传给业务组件时用 `v-bind="resolveBlockProps(schema, data)"`，不直接 `v-bind="schema"`（防止框架字段泄漏进内层 DOM）。
 
-#### M2.2 公开 Block 开发 API（放 `@maxid-open/vamis` 的 `blocks` 子出口）
+#### M2.2 公开 Block 开发 API（`@maxid-open/vamis/blocks`，E2 已实现）
 
-在 `@maxid-open/vamis` 提供并导出（组合 core 的 `useValueHost`/`useEnv` 与 `vamis` 的 `useFieldValue`、scoped 与事件管道；纳入公开 API 契约测试，宿主禁止 import 未公开内部路径）：
+经 `packages/vamis/package.json` `exports["./blocks"]`（`src/blocks/index.ts`）公开导出；整个 `src/blocks` 闭包纯 `.ts`（零 `.vue`、不引 `vamis` 根入口、不引 `register.ts`/`lazy.ts` 全量渲染器，由 `vamis-sdk/__tests__/extension-blocks-entry.test.ts` 静态闭包测试锁定）：
 
-- `useBlockValue(options?)`：面向 `isFormItem` Block，封装 `name`/表单值双向读写、`setValue`、FormItem 校验触发、disabled/readOnly/static 状态读取；非表单项 Block 调用返回只读 `undefined` 安全的空接口。
-- `useBlockEvents()`：返回 `emitEvent(eventName: string, payload?: PlainObject)`，将业务组件事件接入 Vamis `onEvent` 分发与动作执行管道（走与内置组件相同的 `runOnEvent`/事件参数合并/调试与 `debounce`/`track` 逻辑）；组件声明的事件名集合与 `BlockContract.events` 对齐。
-- `useBlockActions(handlers: Record<string, (args?: any) => any | Promise<any>>)`：注册本区块支持的专有方法（如 `reload`/`reset`），自动挂入当前 scoped 组件注册表使 Schema 动作能通过 `target`/`componentId`/`componentName` 调用，卸载自动注销。
-- `defineVamisBlock(options)`：可选便捷封装，统一声明 `type`/`isFormItem`/`contract` 并帮助组装上述 hooks（实现形态可与上述 composables 组合，评审实现时保持能力等价、类型单一）。
+- `useBlockValue(schema: MaybeRefOrGetter<SchemaObject>, options?: { disabled?: MaybeRefOrGetter<boolean | undefined> }): BlockValueApi`：
+  - 底层直接复用 `vamis` 的 `useFieldValue(schema)`（继承 Form store / ValueHost / 数据域、`pipeIn`/`pipeOut` 与 flush 语义）；
+  - 值绑定约定与内置 `Switch` 一致：有 `schema.name` 时读写表单/数据域同名变量（初值由 Form `data` 或宿主 `:data` 提供），无 `name` 时读写组件本地值（初值取 `schema.value`）；
+  - 返回 `{ name, value, setValue(value, reason?), commit(value, reason?) => Promise<boolean>, flush, disabled, readonly, static, error, validate() }`：`setValue` 立即写值；`commit` 先经 `useBlockEvents` 派 `'change'`（payload 含 `value` 与 `[name]`），`event.prevented` 时不写值（与 `Switch.onToggle` 一致），`disabled`/`readonly`/`static` 时 `commit` 拒绝写入；`disabled` 支持 `schema.disabled/disabledOn` 或 `options.disabled` 覆盖，`readonly` 含 `readOnly/readOnlyOn` 与 `static`（复用 `formItemStatic`）。
+  - 标签/FormItem 外壳约定：Block 作者可在自己的组件模板中按需要套 `FormItem` 外壳展示 label/错误样式，或在自定义 UI 内直接消费 `error`/`validate()`（`validate()` 走 `formApi.validateItem(name)`）。`vamis/blocks` 保持纯 `.ts` 不 import `FormItem.vue`。
+- `useBlockEvents(): { emitEvent(event: string, payload?: unknown, native?): Promise<VamisEvent | undefined> }`：直接转发给当前 `SchemaRenderer` 注入的 `useRendererApi().dispatch`（完整走 `onEvent` 动作链、事件数据合并、`debounce`/`track` 与 `preventDefault`）；不在 `SchemaRenderer` 内时返回 `undefined` 安全兜底。
+- `useBlockActions(schema: MaybeRefOrGetter<SchemaObject>, handlers: Record<string, BlockActionHandler>, options?: { valueApi?: BlockValueApi }): { doAction(action, data?) => Promise<boolean> }`：
+  - 在 setup 中向当前 `useScoped()` 注册一个 `ScopedComponent`（`name`/`id` getter 指向当前 schema），`onBeforeUnmount` 自动 `unregister`（50 次挂载/卸载循环 `scoped.registry.length` 回零实测通过）；
+  - `doAction` 命中 `handlers[type]` 时以 `dataMapping(action.args ?? {}, data)` 后的对象调用 handler 并返回 `true`；未命中自定义 handler 且为 `'setValue'` 且传了 `options.valueApi` 时写入 `valueApi`；否则返回 `false`；
+  - 同时挂载 scoped `setData(values)`（支持 `{ value }` 或 `{ [name]: value }`）与 `getData()`，因此内置 `setValue` 动作（`applySetValue` 调 `component.setData`）不经自定义 actionType 兜底也能直接写 Block 值。
+- `defineVamisBlock({ type, component, contract, renderer? }): { renderer: RendererConfig; contract: BlockContract }`：把 `Omit<BlockContract, 'type'>` 契约补全 `type` 与 `protocol: 1`，生成可直接传给 `:renderers` / `EmbedProps.renderers` 的 `RendererConfig`（`type` 固定以参数为准，`formItem` 默认取 `contract.formItem`）。
 
-#### M2.3 `BlockContract`（纯数据契约，单一真源）
+#### M2.3 `BlockContract`（纯数据契约，单一真源，E2 已实现）
 
-```ts
-export interface BlockContract {
-  protocol: 1
-  type: string
-  name: string                    // 字面量或词包 key
-  description?: string
-  formItem?: boolean
-  propsSchema: Record<string, unknown>  // JSON Schema 2020-12 常用子集，描述 schema.props
-  slots?: Record<string, { label?: string; acceptTypes?: string[]; multiple?: boolean }>
-  events?: Record<string, { label?: string; description?: string; dataSchema?: Record<string, unknown> }>
-  actions?: Record<string, { label?: string; argsSchema?: Record<string, unknown> }>
-  requiredEnvCapabilities?: Array<'fetcher' | 'operations' | 'confirm' | 'notify' | 'wsFetcher' | string>
-}
-```
+`BlockContract` 定义在 `packages/vamis-core/src/block-types.ts`（纯 `.ts`），由 core 根出口、`@maxid-open/vamis-core/schema-ops` 与 `@maxid-open/vamis/blocks` 三处导出同一类型；`slots` / `events` / `actions` 子结构分别为 `BlockSlotContract`（含 `acceptTypes`/`minItems`/`maxItems`/`multiple`）、`BlockEventContract`（`label`/`description`/`dataSchema`）、`BlockActionContract`（`label`/`description`/`argsSchema`）。另导出纯函数 `blockContracts(...items)` 把多个契约或 BlockDefinition 汇总成 `{ [type]: BlockContract }` 映射供 `validateSchema` 使用。
 
 - **一份契约三处消费**：`propsSchema` 同时用于 M5 `validateSchema` 校验 `schema.props`、AI 工具的 JSON Schema 约束输出、属性面板表单字段生成（每个参数 `field.name` 写成 `'props.' + key`）。
 - 文案 i18n：`name`/`description`/`label` 支持词包 key，经 `env.translate` 渲染；Block 自带运行时内置提示词包由 Block 作者通过 `registerLocalePack` 注册，不写进 Vamis 默认语言包。
@@ -303,37 +297,53 @@ paramsToFormSchema(paramsJsonSchema, options?): SchemaObject // 纯 JSON → Vam
 
 - `validateSchema` 是生成期/保存前校验工具，**严格拦截未声明类型与未绑定接口**；Vamis 运行时（`VamisRoot`/`vamis.embed`）保持 Amis 式宽容渲染（未知类型显示占位并 `onDiagnostic` 上报，不在运行时抛错阻断整页）。两者互不替代，互不改变对方验收规则。
 
-#### M5.2 接口与诊断
+#### M5.2 接口与诊断（E2 已实现，落点 `core/src/schema-validate.ts`）
+
+通过纯函数子出口 **`@maxid-open/vamis-core/schema-ops`**（`src/schema-ops.ts`，`package.json` `exports["./schema-ops"]`）导出（同时 core 根 `index.ts` 也转出）；`src/schema-ops.ts` 闭包零 `.vue`、不引 core 根桶（静态闭包测试 + core `node` 环境 vitest 直接 import 双重锁定）。
+
+`SchemaValidationContext` 实际字段：
 
 ```ts
 export interface SchemaValidationContext {
-  availableTypes: Iterable<string>            // 内置 + 宿主局部 renderers 注册的 type
-  contracts?: Record<string, BlockContract | Record<string, unknown>> // 组件契约或 BlockContract
-  availableOperations?: Iterable<string>      // 宿主 env.operations 键（不传则跳过 operation 存在性检查）
-  customActionTypes?: Iterable<string>        // 允许的宿主自定义 actionType（通常取 Object.keys(env.actionHandlers)）
-  availableEnvCapabilities?: string[]         // 宿主当前 env 提供的能力（供 Block requiredEnvCapabilities 检查）
-  checkExpressions?: 'syntax' | 'strict'      // 默认 'syntax'
-  strictFunctions?: boolean                   // 默认 false
-  extraRules?: Array<(schema: SchemaObject, ctx: SchemaValidationContext) => ValidationDiagnostic[]>
-}
-
-export interface ValidationDiagnostic {
-  code: string                                // 稳定英文常量，供程序/LLM 分支
-  severity: 'error' | 'warning'
-  jsonPointer: string                         // 指向候选文档字段
-  message: string                             // 经 i18n 翻译的可读说明
-  suggestions?: string[]
+  availableTypes: Iterable<string>            // 必填：内置 + 宿主局部 renderers 允许的 type（大小写不敏感比对）
+  contracts?: Record<string, BlockContract | Record<string, unknown>> // BlockContract（或含 events 的对象）
+  availableOperations?: Iterable<string>      // 不传时若传了 env.operations 则从 env.operations 键派生；两者都无则不检查存在性
+  customActionTypes?: Iterable<string>        // 允许的额外 actionType（另自动并入 env.actionHandlers 键）
+  availableEnvCapabilities?: string[]         // 不传且传了 env 时自动按 env 上存在的 fetcher/operations/confirm/notify/wsFetcher 派生
+  availableEvents?: Record<string, Iterable<string>> // 可选：按组件 type 提供可用事件名列表
+  checkExpressions?: 'syntax' | 'strict'      // 默认 syntax：只 parse AST 语法
+  strictFunctions?: boolean                   // true 时对 AST 中 func_call 未注册函数名给 warning（不阻断 valid）
+  trusted?: boolean                           // 默认 false：非 true 时字符串 adaptor/script 报 UNSAFE_SCRIPT
+  locale?: string                             // 诊断 message 语言（'zh-CN' / 'en-US' 等，走 registerLocalePack 非覆盖词包）
+  env?: RendererEnv                           // 可选：自动派生 operations / actionHandlers / formulaFilters（lexer isFilter）/ env 能力
+  extraRules?: SchemaValidationRule[]         // type 别名函数 `(schema, ctx) => ValidationDiagnostic[]`，每次 validate 每条规则只调用一次
 }
 ```
 
-- **报错（`error`）项**：未注册 `type`（`UNKNOWN_RENDERER_TYPE`，给编辑距离相近建议）；Block `schema.props` 违反 `propsSchema`（`BLOCK_PROPS_INVALID`）；`api` 同时含 `url` 与 `operation`（`MIXED_API_BINDING`）；`operation` 不在 `availableOperations`（传入时）（`UNKNOWN_OPERATION`）；已迁移契约组件的 `onEvent` 事件名不在契约内（`UNKNOWN_COMPONENT_EVENT`，未迁移契约组件不报 error 只记 info/warning 或不报）；非法 `actionType`（非内置且不在 `customActionTypes` 内）报 `UNKNOWN_ACTION_TYPE`；动作 `target`/`componentId` 在文档内找不到对应组件；向叶节点类型写子组件集合、插槽基数超限、`requiredEnvCapabilities` 缺失（`ENV_CAPABILITY_MISSING`）；`javascript:`/`data:` URL 或非 `trusted` 下字符串脚本配置。
-- **表达式检查边界**：默认 `checkExpressions: 'syntax'`，用 `vamis-formula` 解析器（AST）检查表达式语法合法性，**不将运行期由 `:data`/接口注入的变量（如权限数组）误报为不存在**。`strictFunctions: true` 时才对未注册函数名报 warning/error。
-- 内置 `actionType` 列表与组件事件契约从 core/运行时实际注册表或契约单一真源读取（与运行时同源），不另维护手写漂移清单。
+- **已实现的 `error` 级诊断码**：
+  - `UNKNOWN_RENDERER_TYPE`（未在 `availableTypes` 内；指针 `/.../type`；建议 `suggestions` 先按编辑距离相近排序，距离过大无近似时回退给前几个合法候选）；
+  - `BLOCK_PROPS_INVALID`（Block `schema.props` 违反 `propsSchema`；支持 `type`/`required`/`properties`/`additionalProperties: false`/`items`/`enum`/`const`/`minimum`/`maximum`/`minLength`/`maxLength`/`minItems`/`maxItems`；`required`/`minItems` 报在容器指针，字段类型/未声明键报在字段指针；**`props` 内部业务对象的 `type` 字段不当渲染器遍历**）；
+  - `SLOT_TYPE_NOT_ALLOWED`（Block 声明的 slot `acceptTypes` 外的子组件 `type`）与 `SLOT_CARDINALITY_INVALID`（slot `minItems`/`maxItems` 超限）；
+  - `MIXED_API_BINDING`（同一 api 对象同时有非空 `url` 与 `operation`）与 `UNKNOWN_OPERATION`（在检查目录且未登记时，附相近建议）；
+  - `UNKNOWN_COMPONENT_EVENT`（Block `events` 或非 Block 的 `contract.events` / `availableEvents` 提供事件名表时检查 `onEvent` 键；未提供事件表不检查，绝不误报）；
+  - `UNKNOWN_ACTION_TYPE`（非 `getAction` 运行时注册内置动作、不在 `customActionTypes` 且不在 `env.actionHandlers` 内；内置动作名直接读 `actions/registry.ts` 实时注册表，经 `schema-validate.ts` `import './actions/run'` 保证内置动作已注册，纯 `.ts` 零 `.vue`，零手写漂移清单）；
+  - `MISSING_COMPONENT_ID`（`componentId` 在文档所有节点的 `id`/`name` 中均找不到；支持前向引用，先走完后统一判定）；
+  - `ENV_CAPABILITY_MISSING`（Block `requiredEnvCapabilities` 缺失）；
+  - `UNSAFE_URL`（`javascript:`/`data:` 协议字符串）与 `UNSAFE_SCRIPT`（非 `trusted: true` 下字符串 `adaptor`/`requestAdaptor`/`responseAdaptor`/`onClick` 或 `custom` 动作 `args.script`）；
+  - `EXPR_SYNTAX_ERROR`（`*On` 表达式字段（跳过 `addOn`）或任意字符串内 `${...}` 插值的 AST `parse` 失败；平衡引号/括号扫描器支持 `${IF(flag, "}", 1)}` 内嵌 `}`，未闭合 `${` 报同码；lexer `isFilter` 合并全局与 `env.formulaFilters` 过滤器名）；
+  - `EXTRA_RULE_ERROR`（宿主 `extraRules` 规则抛异常时隔离上报为诊断而不击垮校验器）。
+- **`warning` 级诊断码（不阻断 `valid`）**：`MISSING_ACTION_TARGET`（`target` 为纯标识符 `^[\w-]+$`、非 `'window'` 且在文档 `id`/`name` 中找不到；CSS 选择器/逗号多目标/动态 `${}` 一律不检查）、`UNKNOWN_FORMULA_FUNCTION`（仅 `strictFunctions: true` 时对 AST `func_call` 的 `identifier` 不在内置函数名集合（`Evaluator.defaultFunctions` + `Evaluator.prototype` 方法名）∪ `env.formulaFunctions` 内时给出）。
+- **`extraRules` 原始 message 保留**：宿主规则返回的诊断直接使用其原始 `message` 并入排序，不被翻译模板覆盖。
+- **通用性边界（E2 明确不做）**：不维护通用内置「叶节点黑名单」去猜非 Block 组件能否写 `body`（避免误伤布局包装器）；非 Block 组件的子结构约束后续由组件契约 `slots` 契约投影提供后再开。`checkExpressions` 的 `'strict'` 目前与 `'syntax'` 同样只做 AST 语法 + `strictFunctions` 提示，不做动态变量存在性强校验。
+- 诊断结果按 `jsonPointer` 再 `code` 的码元顺序确定性排序（不用受环境语言影响的 `localeCompare`），同一 `(code|jsonPointer|severity)` 去重；`valid = diagnostics.every(d => d.severity !== 'error')`。
 
-#### M5.3 通用 Schema Patch `applySchemaPatch`
+#### M5.3 通用 Schema Patch `applySchemaPatch`（E2 已实现，落点 `core/src/schema-patch.ts`）
 
-- 纯函数 `applySchemaPatch(schema, { baseRevision?, operations })`：支持 RFC 6902 JSON Patch 核心操作（`add`/`replace`/`remove`/`move`/`copy`）或等价结构化 `{ op: 'insert'|'update'|'move'|'remove', path, value? }`，整批在克隆副本上应用，任一操作非法或路径不存在整批失败返回原引用不动；输出新文档 + 规范化 Diff。
-- 不往业务 Schema 注入 `$$id`；锚点定位优先显式 `id`，或由调用方在作者层传 `path`（路径定位与数组下标敏感的局限在文档写明：跨外部并发修改时须配合 `baseRevision`/`baseSchemaHash` 拒绝过期补丁，不盲目按旧下标猜写）。
+- 签名 `applySchemaPatch(schema, { operations, baseRevision?, currentRevision? }): ApplySchemaPatchResult`（经 `./schema-ops` 与 core 根导出）：严格支持 **RFC 6902** 五种操作 `add` / `replace` / `remove` / `move` / `copy`（不另造 `insert`/`update` 同义键），完整 JSON Pointer 转义（`~1`→`/`、`~0`→`~`，校验非法 `~` 转义），数组 `add` 支持数字下标插入与 `'-'` 追加、`replace` 只替换已有下标、`move` 先删后插（`path` 在 `from` 移除后求值）、`copy` 深拷贝源值后插入。
+- **整批原子性**：在深拷贝副本上顺序应用，任一操作失败整批放弃并返回 `{ ok: false, schema: 原输入引用, code, jsonPointer, message }`（原输入深度冻结亦可通过）；插入/替换值逐项深拷贝，产物与 `operations[i].value` 零引用共享。
+- **防原型污染**：路径任意段出现 `__proto__` / `constructor` / `prototype` 一律拒绝（报 `PATCH_FORBIDDEN_KEY`）。
+- 稳定错误码：`REVISION_CONFLICT`（`baseRevision` 与 `currentRevision` 同传且不同，带 `conflict: true` 且零操作执行）、`PATCH_INVALID_POINTER`、`PATCH_PATH_NOT_FOUND`、`PATCH_FORBIDDEN_KEY`、`PATCH_MOVE_INTO_SELF`（把值 move 进自身子路径）、`PATCH_INVALID_ROOT`（根 remove/非纯对象根替换）、`PATCH_INVALID_OP`（未知 op 名）、兜底 `PATCH_FAILED`。
+- 不向业务 Schema 注入 `$$id`；数组下标定位对并发插入敏感，跨会话/并发修改场景必须传 `baseRevision` / `currentRevision` 做前置拦截，不能盲按旧下标写。
 
 ### M6. 辅助设计工具三档（设计器为辅）
 
@@ -435,9 +445,9 @@ export interface EnvelopeCodec<TEnvelope = unknown> {
 |---|---|---|
 | `@maxid-open/vamis-core`（主入口） | `RendererEnv` 增补（`rendererResolver`/`formulaFunctions`/`formulaFilters`/`appearanceScope`）、`VamisRoot` `renderers`/`appearanceScope` props、局部渲染器 `provide`/`inject` 链、M1 动作查表与外观局部作用域 | 不依赖 `vamis` / `vamis-editor`；默认配置行为不变 |
 | `@maxid-open/vamis-core/template` | `UiTemplate` 纯类型、`validateTemplate`、`instantiateSchemaTemplate`、`createTemplateDraft`、`paramsToFormSchema`、`computeSchemaHash` | **纯 `.ts` 模块，不 import 任何 `.vue` 文件**（也不经会引 `.vue` 的桶文件转口），Node 可直接运行 |
-| `@maxid-open/vamis-core/schema-ops` | `validateSchema`（通用规则与类型；不静态 import 全部 `.vue` 渲染器，组件契约表由参数传入）、`applySchemaPatch`、诊断类型 | 纯 `.ts`、零 Vue SFC 依赖；内置 actionType 名称表抽成纯数据模块供校验器与 `run.ts` 共用或比对一致 |
+| `@maxid-open/vamis-core/schema-ops`（E2 已落地） | `validateSchema`、`applySchemaPatch`、`resolveBlockProps`、`blockContracts` 与相关纯类型（`BlockContract` 等） | 纯 `.ts`、闭包零 `.vue` 且不引 core 根桶（测试锁定）；内置 `actionType` 直接经 `./actions/run` 注册后查 `actions/registry` 实时表（纯 `.ts` 副作用，与运行时同源） |
 | `@maxid-open/vamis-core/envelope` | `EnvelopeCodec` 类型、`createEnvelopeRegistry`、内置 `vamis.native` 与 `vamis.ui-page` 两个通用 codec | 纯 `.ts`；不含任何产品专属 IR 映射 |
-| `@maxid-open/vamis/blocks` | `useBlockValue`（组合 `useFieldValue`）、`useBlockEvents`、`useBlockActions`、`resolveBlockProps`（可纯函数放 core 再由此转出）、`defineVamisBlock` 与 `BlockContract` 类型再导出 | 放 `@maxid-open/vamis` 因表单值桥 `useFieldValue` 在 `vamis/src/formContext.ts`；子出口独立文件，避免仅引 Block 就拉起全部重型渲染器 |
+| `@maxid-open/vamis/blocks`（E2 已落地） | `useBlockValue`、`useBlockEvents`、`useBlockActions`、`resolveBlockProps`（core 转出）、`blockContracts`、`defineVamisBlock` 与 `BlockContract` 类型再导出 | 放 `@maxid-open/vamis`（`src/blocks/index.ts`）因表单值桥 `useFieldValue` 在 `vamis/src/formContext.ts`；闭包零 `.vue`、不引 `vamis` 根桶与 `register.ts`（测试锁定）；`vamis-sdk/vite.config.ts` 别名与根 `tsconfig.typecheck.json` paths 已同步加显式映射 |
 | `@maxid-open/vamis`（`./contracts` 等） | 内置组件契约投影给 `validateSchema` 的适配（纯数据） | 保持既有 `./contracts` 纯入口约束（现有 `contracts-pure-entry.test.ts` 守护） |
 | `@maxid-open/vamis-pro` | 保持后端无关四类型与现有扩展 API；如需实例级 `override` 对接 M1 局部渲染器链；可选把通用布局骨架导出为纯 JSON `UiTemplate` 资产（不绑协议） | 不加特定后端接口路径、字段语义或业务词包硬编码 |
 | `@maxid-open/vamis-editor` / `./inspector` | 主包支持可选 `envelopeRegistry`/`envelopeCodec`；新增独立 `./inspector` 子出口 `VamisNodeInspector` | 编辑器文案走 `Editor.*` 词包与 `useEditorTranslate`；Inspector 若成为编辑器公共 UI 同样走 editor 词包与统一 i18n |
@@ -503,7 +513,7 @@ export interface EnvelopeCodec<TEnvelope = unknown> {
 > 本节仅为后续执行顺序建议，当前状态均为待实现；每阶段启动前需用户明确授权，且不与正在进行的组件契约迁移工作争抢同一批文件。
 
 - **阶段 E1（运行时隔离与基础纯函数地基）——已完成（2026-12-28 实现验收）**：M1.1–M1.4（`env.rendererResolver` 按 Amis 替换语义补齐 + 局部 `:renderers`/`provideRendererScope` 链 + `env.formulaFunctions`/`formulaFilters` 实例级公式表 + 非内置 `actionType` 经 `env.actionHandlers` 兜底分发 + `appearanceScope: 'local'` 局部外观与局部浮层容器）。先写失败测试再实现（core 初跑 9 失败、SDK 初跑 11 失败后转绿）：新增 `packages/vamis-core/__tests__/extension-instance-context.test.ts`（11 项）与 `packages/vamis-sdk/__tests__/extension-instance-context-ui.test.ts`（13 项，覆盖 `VamisRoot` core/包装壳与 `vamis.embed` 双入口、50 次 local 挂载/卸载全局基线、多实例隔离、sequence 短路、内置动作防劫持）。门禁：五包测试合计 **4473/4473**（formula 185 + core 1531 + pro 182 + editor 1099 + SDK 1476）、`pnpm typecheck` **0**、`version:check` 与 `gen-renderer-defs --check` 通过、`git diff --check` 通过。未改组件 Amis 百分比，未跑 `compare`（默认 `document` 路径与无 `env.rendererResolver` 路径零行为变化，符合轨道 B 豁免）。未触碰并行契约迁移文件；`CONTEXT.md` 已在并行提交完成后回写本刀记录，`lessons.mdc` 因存在并行未提交改动未写入（两条可复用根因已完整记录在本文 M1.2 lexer `isFilter` 与 M1.4 ref watcher 节内，可在后续合入窗口补入 `lessons.mdc`）。
-- **阶段 E2（Block 桥与静态校验）**：M2 `@maxid-open/vamis/blocks` 公开 API 与 `BlockContract` + M5 `validateSchema` / `applySchemaPatch`（core 纯函数子出口）→ 用中性虚构 Block 与虚构后端协议 A/B 完成双入口契约测试与 Node 纯函数无 `.vue` 断言。
+- **阶段 E2（Block 桥与静态校验）——已完成（2026-12-28 实现验收；E1 已先提交 `56b94923`，E2 待提交）**：M2 `@maxid-open/vamis/blocks` 公开 API 与 `BlockContract` + M5 `validateSchema` / `applySchemaPatch`（落点纯函数子出口 `@maxid-open/vamis-core/schema-ops`，并同步 core 根导出）+ 辅助纯函数 `blockContracts`。先写失败测试（桩模块下 core 跑出 20 失败 2 过、UI 跑出 5 失败 1 过自然 RED；入口闭包结构守卫 3 项建桩后即过并在真实现后持续通过）再实现：新增 `core/__tests__/extension-schema-ops.test.ts`（22 项）、`vamis-sdk/__tests__/extension-blocks-entry.test.ts`（3 项纯出口闭包守卫）与 `extension-blocks-ui.test.ts`（7 项，覆盖真实 Form 值绑定/`commit` change 与 `preventDefault`/`target` 与 `componentId` 专有动作/`setValue` 经 `setData` 落值/无 `name` 本地值/disabled/readOnly/static/根 `data` 响应式 `resolveBlockProps`/`embed` 双入口/50 次挂载卸载 `scoped.registry.length` 回零）。门禁：四包全量测试 **3417/3417**（formula 185 + core 1553 + pro 182 + SDK 1497；`vamis-editor` 源码本刀零改动，E1 全量 1099/1099 保持通过基线）、`version:check`、`gen-renderer-defs --check`、`git diff --check` 通过；`typecheck` 本刀文件 **0 错误**（全仓 `pnpm typecheck` 当时仅剩并行未提交文件 `packages/vamis-sdk/__tests__/b-dispmedia-runtime-i18n.test.ts` 的 2 个 TS 错误，临时 tsconfig 仅排除该单文件跑 `vue-tsc` 全仓 **exit 0**；未改动并行文件）。纯子出口源码当前为 `./src/*.ts` 导出（预编译 ESM `.js` 产物化为 §7 独立发布前置项，不把源码子路径当作已完成产物构建）。
 - **阶段 E3（信封映射与模板引擎）**：M7 `EnvelopeCodec` 注册表与两个内置通用 codec、编辑器可选 `envelopeRegistry` 接入 → M4 `vamis.template/v1` 校验、实例化、防覆盖与 `paramsToFormSchema` → 三级 `roundTrip` 保真测试与防静默丢字段测试。
 - **阶段 E4（辅助工具拆分与端到端样板）**：`paramsToFormSchema` 参数面板与 `VamisNodeInspector` 独立子出口、完整编辑器懒加载接入 → 在独立消费方沙箱工程（非 xdmp 现网仓、非 Vamis 核心包内，只调公开 API）用消费方真实业务样例验证 A/B/C 三类承载、信封个性化注册、模板生成复用与低频微调；产出消费方适配代码原型与 Vamis 通用扩展点缺口清单。
 
