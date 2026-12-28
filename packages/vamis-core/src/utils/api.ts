@@ -50,7 +50,15 @@ export interface RequestApiOptions {
   emptyDataIfUnset?: boolean
 }
 
-type CacheEntry = { expires: number; result: ApiResult; epoch: number }
+type CacheEntry = {
+  expires: number
+  result: ApiResult
+  epoch: number
+  partition: string
+  kind: 'operation' | 'url'
+  operation?: string
+  url?: string
+}
 
 const apiCache = new Map<string, CacheEntry>()
 const purgeRegisteredScopes = new WeakSet<CacheScopeState>()
@@ -652,6 +660,85 @@ export function normalizeApi(
   }
 }
 
+function pathPartOfUrl(value: string): string {
+  const s = value.trim()
+  if (!s) return '/'
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      return new URL(s).pathname || '/'
+    } catch {
+      const afterHost = s.replace(/^https?:\/\/[^/]+/i, '')
+      const cut = afterHost.search(/[?#]/)
+      return (cut >= 0 ? afterHost.slice(0, cut) : afterHost) || '/'
+    }
+  }
+  const cut = s.search(/[?#]/)
+  return (cut >= 0 ? s.slice(0, cut) : s) || '/'
+}
+
+/** 规范化 URL 匹配前缀：剥离 origin/query/hash，补前导 `/`，去尾部多余 `/`（根 `/` 保留）；空白输入返回 `''`。 */
+export function normalizeCacheUrlPrefix(rawPrefix: string): string {
+  if (typeof rawPrefix !== 'string' || !rawPrefix.trim()) return ''
+  let p = pathPartOfUrl(rawPrefix.trim())
+  if (!p.startsWith('/')) p = `/${p}`
+  while (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1)
+  return p
+}
+
+/** 规范化 URL 前缀段边界匹配：`/api/a` 匹配 `/api/a`、`/api/a?x=1`、`/api/a/b`，不匹配 `/api/a-b`；空前缀永不匹配。 */
+export function matchCacheUrlPrefix(cachedUrl: string, normalizedPrefix: string): boolean {
+  if (!normalizedPrefix || typeof cachedUrl !== 'string' || !cachedUrl) return false
+  const path = pathPartOfUrl(cachedUrl)
+  if (normalizedPrefix === '/') return path.startsWith('/')
+  return path === normalizedPrefix || path.startsWith(`${normalizedPrefix}/`)
+}
+
+/**
+ * 实例级精确失效 `requestApi` 数字缓存（`api.cache > 0`）：
+ * - 只清理传入 `env` 所在缓存分区（`getCachePartitionKey`）中的条目，绝不触碰同页其它实例分区；
+ * - `operation` 与 `urlPrefix` 同时给出时为 OR 关系；数组支持多个值；
+ * - 显式给出空数组/空白串条件（如 `{ operation: [] }`、`{ urlPrefix: '' }`）视为不匹配任何项（防误全清）；
+ * - 不传 `matcher` 或两个字段都未给时，仅清空当前分区全部数字缓存；返回删除条数。
+ */
+export function invalidateApiCache(
+  env: RendererEnv,
+  matcher?: import('../types').ApiCacheInvalidateMatcher,
+): number {
+  if (!env) return 0
+  const partition = getCachePartitionKey(env)
+  const hasOp = matcher?.operation !== undefined
+  const hasUrl = matcher?.urlPrefix !== undefined
+  const hasAnyCondition = hasOp || hasUrl
+
+  const opNames: string[] | null = hasOp
+    ? (Array.isArray(matcher!.operation) ? matcher!.operation : [matcher!.operation])
+        .map((s) => String(s).trim())
+        .filter(Boolean)
+    : null
+  const urlPrefixes: string[] | null = hasUrl
+    ? (Array.isArray(matcher!.urlPrefix) ? matcher!.urlPrefix : [matcher!.urlPrefix])
+        .map((s) => normalizeCacheUrlPrefix(String(s)))
+        .filter(Boolean)
+    : null
+
+  let removed = 0
+  for (const [key, entry] of apiCache) {
+    if (entry.partition !== partition) continue
+    let matched = !hasAnyCondition
+    if (!matched && opNames && entry.kind === 'operation' && entry.operation && opNames.includes(entry.operation)) {
+      matched = true
+    }
+    if (!matched && urlPrefixes && entry.kind === 'url' && entry.url) {
+      matched = urlPrefixes.some((p) => matchCacheUrlPrefix(entry.url!, p))
+    }
+    if (matched) {
+      apiCache.delete(key)
+      removed += 1
+    }
+  }
+  return removed
+}
+
 export function normalizePayload(raw: unknown): Payload {
   if (!raw || typeof raw !== 'object') {
     return { status: 0, ok: true, data: raw }
@@ -912,7 +999,14 @@ export async function requestApi(
     const result = await fetchAndFinalize(built, ctx, handler)
     // 失败、skipped 或期间发生过身份失效的结果一律不写入数字缓存（Pro §4.5 / ACL-01）。
     if (result.ok && !result.skipped && getCacheScopeEpoch(ctx.env) === epochAtStart) {
-      apiCache.set(key, { expires: Date.now() + built.cache, result, epoch: epochAtStart })
+      apiCache.set(key, {
+        expires: Date.now() + built.cache,
+        result,
+        epoch: epochAtStart,
+        partition: partitionKey,
+        kind: operation ? 'operation' : 'url',
+        ...(operation ? { operation } : { url: built.url || '' }),
+      })
     }
     return result
   }

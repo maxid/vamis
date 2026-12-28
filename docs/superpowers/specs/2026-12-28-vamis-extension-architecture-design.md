@@ -1,9 +1,9 @@
 # Vamis 通用扩展点与架构完善设计规范
 
-- 版本：1.4
+- 版本：1.5
 - 日期：2026-12-28
 - 模块：vamis-core / vamis / vamis-pro / vamis-editor（通用扩展机制、Schema 模板、信封映射与辅助设计工具）
-- 状态：**实现中**（E1 M1、E2 M2+M5、E3 M7+M4、E4a M6 三档辅助工具与 `projected` 受控编辑面板已实现并验收；M3 数据源收口核查与 E4c 独立消费方沙箱样板推进中。含 Amis 水标双轨验收与偏离豁免规则；尚未实现的接口在对应实现验收前均不是已发布 API）
+- 状态：**实现中**（E1 M1、E2 M2+M5、E3 M7+M4、E4a M6 三档辅助工具与 `projected` 受控编辑面板、E4b M3 数据源收口核查与精确缓存失效已实现并验收；仅剩 E4c 独立消费方沙箱样板与发布前置项说明收尾。含 Amis 水标双轨验收与偏离豁免规则；尚未实现的接口在对应实现验收前均不是已发布 API）
 - 依据：[运行时与 IR](2026-10-20-vamis-vue3-runtime-design.md)、[运行时语义](2026-10-20-vamis-runtime-semantics-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[AI 生成与协同编辑](2026-12-26-vamis-ai-frontend-authoring-design.md)、[Vamis Pro 规范](2026-12-26-vamis-pro-design.md)、[编辑器设计](../../design/extend/editor.md)、[样式规范](2026-11-15-vamis-style-standard.md)、[国际化](../../design/extend/i18n.md)。
 
 ## 0. 上位原则与定稿决策
@@ -191,11 +191,82 @@
 - 文案 i18n：`name`/`description`/`label` 支持词包 key，经 `env.translate` 渲染；Block 自带运行时内置提示词包由 Block 作者通过 `registerLocalePack` 注册，不写进 Vamis 默认语言包。
 - 构建期白名单：Block 组件由宿主代码静态 import 后通过实例级 `renderers` 注册；Schema 只含字符串 `type`，不含模块路径、动态 `import()` URL 或函数。`requiredEnvCapabilities` 在 `validateSchema` 时与宿主传入的可用 env 能力清单比对，缺失报 `ENV_CAPABILITY_MISSING`（不渲染运行期空白冒充成功）。
 
-### M3. 远程数据源与取数收口（不加特定后端概念）
+### M3. 远程数据源与取数收口（不加特定后端概念）（E4b 已核查与补齐）
 
-1. **`requestApi` 统一收口核查**：核对 Select / TreeSelect / Cascader / Picker / 懒加载 `deferApi` 等所有远程选项入口，确保统一经 `requestApi` 发起（使 `source: { operation: 'demo.list' }` 与 `source: { url: ... }` 在所有选项组件一致支持；未注册 `operation` 拒绝请求且不回落网络）。`InputCity` 等纯本地静态数据组件维持现状并在契约说明中如实声明。
-2. **`env.fetcher` 返回契约文档化**：明确 `normalizePayload` 默认识别范围（数字 `status`、`errorCode`、`errno`、`error`、裸 `items/rows/list` 数组）及分页读取约定，指导宿主在 `fetcher` 出口把自定义信封/分页键归一为标准结构，避免 Schema 里写 `adaptor` 字符串脚本。
-3. **精确缓存失效**：在现有缓存失效能力上确认并公开「按 `operation` 名或规范化 URL 前缀失效」的实例级接口（供宿主在基础数据变更后仅失效对应选项缓存，不清空整页缓存）。
+#### M3.1 `requestApi` 统一收口核查结论（已落地守卫与运行测试）
+
+- **源码级核查证据**：`vamis-sdk/__tests__/extension-m3-source-guard.test.ts`（2 项）扫描 `packages/vamis/src` 全部生产 `.ts`/`.vue`，`env.fetcher(` 与 `useEnv().fetcher(` 直接调用均为 **0**；并断言远程选项核心文件（`optionsControl.ts`、`useTreeField.ts`、`useTreeState.ts`、`Picker.vue`、`ChainedSelect.vue`）均调用 `requestApi(`。`InputCity.vue` 只导入 `../../data/cityData` 本地静态库、无 `requestApi` 与远程 `source`。
+- **逐入口映射表（核查属实）**：
+
+| 场景 / Amis type | 实现链 | 远程入口字段 | `requestApi` 调用位置 | `source:{operation}` 与 `source:{url}` 一致性 |
+|---|---|---|---|---|
+| `select` | `Select.vue` → `useOptionsControl`（`optionsControl.ts`） | `source` / `autoComplete` / `searchApi` | `optionsControl.ts`（`loadSource`/`loadAutoComplete`/`loadSearch`，553/572/598 行） | 原样透传 `requestApi`，一致支持 |
+| 级联选择 `cascader-select`（Amis 6.13 type，渲染器为 `NestedSelect.vue`） | `NestedSelect.vue` → `useOptionsControl` | `source` | 同 `optionsControl.ts` | 一致支持 |
+| `tree-select` | `TreeSelect.vue` → `useTreeField`（`useTreeField.ts`） | `source` / `initApi` / `deferApi` | `useTreeField.ts`（346/379/436 行） | 一致支持 |
+| `picker` | `Picker.vue`（非 `embed` 模式；`embed` 内嵌 CRUD 由 CRUD 自身经 `requestApi` 拉取，Picker 不重复拉） | `source` | `Picker.vue`（540 行） | 一致支持（响应读数组或 `options`/`items`/`records`） |
+| 懒加载 `deferApi` | `useTreeState.ts`（树/级联懒加载展开；Nav 懒加载亦走 `requestApi`） | `deferApi` / 节点 `deferApi` | `useTreeState.ts`（180 行） | 一致支持 |
+| `input-city` | `InputCity.vue` → `cityData` | 无远程 `source`（纯本地静态行政区划数据） | 不发网络请求（维持现状） | 不适用，如实声明为纯本地静态组件 |
+
+- **运行级测试证据**：`vamis-sdk/__tests__/extension-data-source-ui.test.ts`（3 项）真实挂载 `select`、`tree-select`、`cascader-select`、`picker` 四个组件：`source: { operation }` 已注册时全部经 `env.operations` handler 取数（`fetcher` 0 次调用）且下拉渲染出远程选项 label；`vamis.embed` 下 `source: { operation }` 未注册时**零 `fetcher` 调用、零网络回落、不渲染任何远端选项、向 `env.notify` 上报 `Unregistered SDK operation` 错误且组件不崩溃**；HTTP `url` source 返回裸 `items` 数组信封时选项组件经 `normalizePayload` 后正常解析渲染。
+- **`requestApi` 的 operation 严格边界（既有实现，E4b 以测试加固锁定）**：
+  - 只要对象含 `'operation' in api` 即按 SDK 分流，**永不落入 HTTP `fetcher` 分支**；`validOperation` 要求无 `url` 键、`operation` 为非空白字符串、`method` 仅允许 `get`/`post`/`put`/`patch`/`delete`（可省略）、`data` 若给须为 plain object；违反抛 `Invalid SDK operation: ...` 且不调用 `fetcher`。
+  - 拦截器（接口级 `requestAdaptor` 与全局/实例 `apiRequestInterceptors`）不得改写 `operation` 名或混入 `url`（URL 也必须为空串），否则抛 `An interceptor cannot change SDK operation or combine it with a url`。
+  - **绑定校验先于缓存读取**：未注册 `operation` 抛 `Unregistered SDK operation: <name>`，即使此前已有该 operation 的数字缓存条目也**不返回旧缓存**、**不调用 `fetcher`**（「先缓存后删除 `env.operations[name]`」测试已锁定）。
+  - **`operation` handler 返回契约（与 HTTP `fetcher` 不同，务必区分）**：handler 必须返回 plain object 信封 `{ status: number, data: unknown, msg?: string }`（`status` 为有限数字、必须显式含 `data` 键、`msg` 若给须为字符串），否则抛 `Invalid response for SDK operation: <name>`；内核只取 `{ status, msg, data }` 继续后续处理（刻意不让 `errno`/`errorCode` 覆盖显式 `status`，**不经 `normalizePayload` 的错误码映射**）。handler 签名为 `(data, { signal? }) => Promise<{ status, data, msg? }>`。
+
+#### M3.2 `env.fetcher` 与 `normalizePayload` 返回契约及分页约定（已文档化到 `RendererEnv.fetcher` JSDoc）
+
+调用链：`requestApi` → `fetchAndFinalize` 调 `ctx.env.fetcher(api, payload, { signal? })`（仅当 `env.fetcher.length >= 3` 时传第三参 `{ signal }`，兼容两参签名）→ `raw` 阶段实例/全局响应拦截器（在 `finalize`/`normalizePayload` 之前，适合整体解密还原信封）→ `api.adaptor`（字符串脚本受 `env.trusted` 管控，宿主优先在 `fetcher` 出口归一以避免脚本）→ `normalizePayload` → `api.responseData` 映射（若有）→ `normalized` 阶段响应拦截器。
+
+`normalizePayload(raw)` 默认识别范围（以代码实测锁定）：
+
+| 输入形态 | 归一结果 `Payload` | 说明 |
+|---|---|---|
+| 非对象（`null`/`undefined`/string/number/boolean） | `{ status: 0, ok: true, data: raw }` | 原始值直接作 `data` |
+| 自有键 `errorCode`（最高优先） | `status = body.errorCode`、`msg = errorMessage \|\| errorMsg \|\| msg` | 后述 `status` 为数字时 `payload.ok = (status === 0)` |
+| 自有键 `errno`（其次） | `status = body.errno`、`msg = errmsg \|\| errstr \|\| msg` | 同上 |
+| `error` 为含 `code` 键的 plain object | `status = error.code`、`msg = error.message` | 同上 |
+| 自有键 `error` 且非 object（数字标量） | `status = body.error`、`msg = errmsg \|\| msg` | 同上 |
+| 以上均未产生数字 `status` 但 `body.status` 本身是数字 | `{ status, msg: body.msg \|\| body.message, defaultMsg, data: body.data, ok: status === 0, msgTimeout, errors }` | `requestApi` 最终返回的 **`ApiResult.ok`** 判定为 `status === 200 \|\| (payload.ok !== false && status === 0)`，因此 **`status: 200` 在 `requestApi` 结果里 `ok === true`**（注意 `payload.ok` 字段对 200 是 `false`，判断成功请读 `ApiResult.ok`） |
+| 无数字 `status` 但顶层有 `items`/`rows`/`list` 数组 | `{ status: 0, ok: true, data: body }` | `data` 保留**整个响应对象**（含 `count`/`total` 等同级字段），不是只抽数组 |
+| 其它普通对象 | `{ status: 0, ok: true, data: body }` | 整个对象作 `data` |
+| 裸 JS 数组（直接作为 `fetcher` 返回值） | 现状展开成数字键对象 `{0:..., 1:...}`（如实记录并测试锁定，不改轨道 A 行为） | **宿主必须在 `fetcher` 出口包成 `{ status: 0, data: list }` 或 `{ items: list }`** |
+
+分页与列表读取约定：
+
+- 请求侧（CRUD）：分页参数键为 `page`、`perPage`、`orderBy`、`orderDir`（GET 按规则拼入 URL query，POST/PUT/PATCH/DELETE 作 body `data`）。
+- CRUD 分页响应（`parseListPayload`，`crudHost.ts`）：`data` 为数组时 `{ items: data, total: data.length }`；`data` 为对象时数组取 `data.items || data.rows || data.list || []`（`[]` 在 JS 为真值，所以空的 `items` 会优先于非空 `rows`），总数取 `Number(data.total ?? data.count ?? items.length)`（`total` 优先于 `count`，再回退当前页条数）。
+- 选项组件响应（`optionsFromPayload`）：`data` 为数组直接用；对象时依次看 `options` 数组 → `items` 数组 → 空数组（`picker` 额外兼容 `records` 与整个对象数组兜底）。
+
+宿主在 `fetcher` 出口归一示例（替代 Schema 内 `responseAdaptor` 字符串脚本）：
+
+```ts
+const env = createDefaultEnv({
+  async fetcher(api, data, opts) {
+    const raw = await fetch(api.url!, { method: String(api.method || 'get').toUpperCase(), signal: opts?.signal }).then((r) => r.json())
+    if (raw.code !== 0) return { status: raw.code || -1, msg: raw.message || '请求失败', data: null }
+    const payload = raw.result
+    if (payload && Array.isArray(payload.records)) return { status: 0, data: { items: payload.records, total: payload.totalCount } }
+    if (Array.isArray(payload)) return { status: 0, data: payload }
+    return { status: 0, data: payload ?? {} }
+  },
+})
+```
+
+#### M3.3 实例级精确缓存失效（E4b 新增并落地）
+
+- **适用缓存层**：`requestApi` 的数字缓存（仅当 schema/api 的 `cache` 字段为 `> 0` 数字时启用；未开数字 `cache` 的请求本来就不写这层缓存，另有身份分区的 `invalidateEnvCache` 负责登出/切租户/撤权时的全分区失效与在途请求中止）。
+- **公开出口**（`packages/vamis-core/src/utils/api.ts` 实现，经 `@maxid-open/vamis-core` 主出口导出）：
+  - `invalidateApiCache(env: RendererEnv, matcher?: ApiCacheInvalidateMatcher): number`（返回实际删除的缓存条数）；
+  - `normalizeCacheUrlPrefix(prefix: string): string`、`matchCacheUrlPrefix(cachedUrl: string, normalizedPrefix: string): boolean`（纯函数匹配工具）；
+  - 类型 `ApiCacheInvalidateMatcher`（在 `types.ts`）：`{ operation?: string | readonly string[]; urlPrefix?: string | readonly string[] }`；
+  - `createDefaultEnv` 在返回的 `env` 上默认绑定 `env.invalidateApiCache(matcher)`（若宿主通过 `overrides` 自带 `invalidateApiCache` 则尊重宿主实现不覆盖）。
+- **匹配与安全规则（测试逐项锁定）**：
+  1. **实例分区隔离**：只清理 `getCachePartitionKey(env)` 对应分区的条目（缓存条目显式记录写入时的 `partition` 元数据），同页其它 `VamisRoot`/`vamis.embed` 实例分区缓存不受影响；
+  2. **`operation` 匹配**：按 operation 名精确匹配（支持字符串或数组），清掉该 operation 在该分区下所有参数 `data` 变体的缓存；
+  3. **`urlPrefix` 规范化段边界匹配**：剥离 `http(s)://origin`、查询串与 hash、补前导 `/`、去掉尾部多余 `/`（根 `'/'` 保留）后，要求缓存 URL 路径与规范化前缀相等或以 `前缀 + '/'` 开头——因此 `/api/item` 匹配 `/api/item?a=1` 和 `/api/item/1`，**不匹配** `/api/item-log`；`'/'` 匹配所有 `/` 开头的 URL 且**只作用于 `url` 类缓存，不误清 `operation` 类缓存**；
+  4. **组合与默认语义**：`operation` 与 `urlPrefix` 同时给出为 **OR** 关系；显式给出空条件（`{ operation: [] }` 或 `{ urlPrefix: '' }`）匹配 0 条返回 `0`（防误全清）；不传 `matcher` 或两者都未给出时，仅清空**当前分区**全部数字缓存；
+  5. **边界说明**：只失效网络层 `cache` 缓存，不清组件已加载到内存的 `options` 数组；宿主在基础数据变更后应先调 `invalidateApiCache` / `env.invalidateApiCache`，再触发对应组件 `reload` 或 `source` 刷新（或改变查询参数）以拉取新数据。
 
 ### M4. 通用 Schema 模板（`vamis.template/v1`）
 
@@ -653,6 +724,7 @@ applyEnvelopeBinding(codec, pointer, value, prevEnvelope, ctx?): EnvelopeMutatio
 - **阶段 E2（Block 桥与静态校验）——已完成（2026-12-28 实现验收，已提交 `7ec89063`；E1 已先提交 `56b94923`）**：M2 `@maxid-open/vamis/blocks` 公开 API 与 `BlockContract` + M5 `validateSchema` / `applySchemaPatch`（落点纯函数子出口 `@maxid-open/vamis-core/schema-ops`，并同步 core 根导出）+ 辅助纯函数 `blockContracts`。先写失败测试（桩模块下 core 跑出 20 失败 2 过、UI 跑出 5 失败 1 过自然 RED；入口闭包结构守卫 3 项建桩后即过并在真实现后持续通过）再实现：新增 `core/__tests__/extension-schema-ops.test.ts`（22 项）、`vamis-sdk/__tests__/extension-blocks-entry.test.ts`（3 项纯出口闭包守卫）与 `extension-blocks-ui.test.ts`（7 项，覆盖真实 Form 值绑定/`commit` change 与 `preventDefault`/`target` 与 `componentId` 专有动作/`setValue` 经 `setData` 落值/无 `name` 本地值/disabled/readOnly/static/根 `data` 响应式 `resolveBlockProps`/`embed` 双入口/50 次挂载卸载 `scoped.registry.length` 回零）。门禁：四包全量测试 **3417/3417**（formula 185 + core 1553 + pro 182 + SDK 1497；`vamis-editor` 源码本刀零改动，E1 全量 1099/1099 保持通过基线）、`version:check`、`gen-renderer-defs --check`、`git diff --check` 通过；`typecheck` 本刀文件 **0 错误**（全仓 `pnpm typecheck` 当时仅剩并行未提交文件 `packages/vamis-sdk/__tests__/b-dispmedia-runtime-i18n.test.ts` 的 2 个 TS 错误，临时 tsconfig 仅排除该单文件跑 `vue-tsc` 全仓 **exit 0**；未改动并行文件）。纯子出口源码当前为 `./src/*.ts` 导出（预编译 ESM `.js` 产物化为 §7 独立发布前置项，不把源码子路径当作已完成产物构建）。
 - **阶段 E3（信封映射与模板引擎）——已完成（2026-12-28 实现验收，已提交 `18f55797`）**：M7 `EnvelopeCodec` 注册表（`core/src/envelope.ts` + `@maxid-open/vamis-core/envelope`）与两个内置通用 codec、三级保真纯函数执行器（`applyEnvelopeSchema`/`applyEnvelopeCodecPatch`/`applyEnvelopeBinding`）与 `provideEnvelopeRegistry`/`useEnvelopeRegistry`、`VamisEditor` 可选 `envelopeRegistry`/`envelopeCodec` 接入 → M4 `vamis.template/v1` 模板引擎（`core/src/template.ts` + `@maxid-open/vamis-core/template`：`validateTemplate`/`instantiateSchemaTemplate`/`createTemplateDraft`/`paramsToFormSchema`/`computeSchemaHash`/`evaluateTemplateUpdate`），并把 E2 的 JSON Schema 子集校验抽为 `core/src/utils/json-schema-subset.ts` 共享纯模块（`schema-validate.ts` 复用且 E2 22 项测试原样通过）。全程未引入任何后端专属词或消费方字段（含扫描 `packages/*/src` 全部生产 `.ts`/`.vue` 的通用性源码守卫测试），测试只用中性虚构协议（`acme.ir/v1` / `demo.ir/v1` 等）。TDD 自然 RED 记录：core 桩下 14 失败 1 过（闭包守卫建桩即过并在实现后持续通过）、SDK UI 3 失败（纯子出口导出与消费方词守卫建桩即过）、editor 3 失败 2 过（默认路径基线即过），实现后全绿（实现过程中修掉的均为测试自身类型收窄/未命中 match 输入/handler 首参结构问题与编辑器 Vue Proxy 快照传递边界，非契约妥协）。本刀新增测试：`core/__tests__/extension-envelope-template.test.ts`（15 项）、`vamis-sdk/__tests__/extension-envelope-template-entry.test.ts`（2 项）、`extension-envelope-template-ui.test.ts`（4 项，覆盖双入口一致渲染与动作/槽位输入框、信封 `resolveToSchema` 与 `projected` `mapPatch` 预览、第 0 档 `paramsToFormSchema` 真实输入+提交 fetcher 捕获载荷直接驱动 `instantiateSchemaTemplate`、provide/inject 注入）、`vamis-editor/src/extension-envelope-editor.test.ts`（6 项，覆盖 lossless 字符串/对象 `v-model` 保留外围键、`vamis.ui-page` 字符串往返、`projected` 禁覆盖 spy 验证、单 `envelopeCodec` prop、无注册表默认与 `vamis.native` 原生路径一致）。门禁：五包全量测试合计 **4567/4567**——core **1568/1568**（169 文件）、formula **185/185**、pro **182/182**、editor **1129/1129**（418 文件，exit 0；含 E3 新增 6 项与工作区并行新增用例）、SDK **1503/1503**（235 文件，含并行 B-DispMedia 运行时测试亦全过）；`editor-i18n-guard`（9/9）、`contracts-pure-entry`（3/3）、`package-boundary`（13/13）、`spec-layout`（2/2）均通过；`version:check`、`gen-renderer-defs --check`、`git diff --check` 通过；本刀文件 `typecheck` **0 错误**（全仓 `pnpm typecheck` 仅剩并行未跟踪 WIP `packages/vamis-sdk/__tests__/b-dispmedia-runtime-i18n.test.ts` 123/132 行 2 个 TS 错误，临时 tsconfig 仅排除该单文件复跑 `vue-tsc` 全仓 **exit 0**；未改动并行文件）。纯子出口源码继续为 `./src/*.ts` 导出（预编译 ESM `.js` + `.d.ts` 产物化为 §7 独立发布前置项）；`lessons.mdc` 因并行未提交改动持续占用未写入。
 - **阶段 E4a（M6 三档辅助工具拆分与 projected 受控编辑面板）——已完成（2026-12-28 实现验收，本刀本地提交）**：第 0 档 `@maxid-open/vamis/template-panel`（`TemplateParamsPanel`，位于 `vamis` 包内，`package-boundary` + AST 闭包守卫双锁零 `vamis-editor` 文件/bare import、不拉 `register.ts`/`lazy.ts` 全量注册表；草稿实时预览与确认 `apply` 分离、参数校验失败拦截并上报 `TEMPLATE_PARAMS_INVALID`、`baseSchemaHash` 手改防覆盖默认保留人工 Schema 且普通应用被拦、仅「从模板重置」forceReset 生效；样式过 `style-system` 标尺 32/32）→ 第 1 档 `@maxid-open/vamis-editor/inspector`（`VamisNodeInspector` + `ProjectedEnvelopePanel` + 纯路径工具；复用 `SchemaControls` 与契约组装/本地化，把 `EditorManagerKey` 抽到 `manager-key.ts` 共享同一 Symbol 并保留 `manager.ts` 原导出兼容，AST 闭包守卫锁定零 `manager.ts`/拖拽/画布外壳；支持 JSON Pointer 与点路径 `targetPath`、自定义 Block `properties` autoCollect、`page` 等多级兜底、`readonly` 拦截、`vamisEnv.translate` 统一翻译通道；`lossless`/`subtree` 信封先 `cloneSchema` 快照再写回完整信封保留外围键；`projected` 的 `mapPatch` 草稿预演 + `unsupported` 逐条展示 + 确认应用/放弃/候选提案导出与 `editableBindings` 白名单参数直改整组原子写回均有真实交互测试）→ 第 2 档 `@maxid-open/vamis-editor/lazy`（`VamisLazyEditor` 显式动态 import 真实 `VamisEditor`，AST 守卫锁定只进动态边、静态闭包不含 `VamisEditor.vue` 与 `manager.ts`；透传 props/事件、支持 `provideEnvelopeRegistry` 注入、暴露 `manager` computed）。TDD 先写桩跑出自然 RED（SDK 第 0 档 4 失败 4 结构守卫过、editor 9/9 失败）后实现转绿。本刀新增测试：`vamis-sdk/__tests__/extension-m6-entries.test.ts`（4 项 AST 闭包/exports/paths 守卫）、`extension-params-panel.test.ts`（4 项）、`vamis-editor/src/extension-node-inspector.test.ts`（7 项）、`extension-lazy-editor.test.ts`（2 项，`vi.waitFor` 墙钟等待消除冷转换误超时），合计 **17 项全过**。门禁：五包全量测试合计 **4584/4584**（formula **185/185**、core **1568/1568**、pro **182/182**、editor **1138/1138**（420 文件，exit 0）、SDK **1511/1511**（237 文件），另本刀最后仅类型写法的测试文件与 `editor-i18n-guard`/`extension-m6` 定向复跑 18+10 项全过）；`pnpm typecheck` **全仓 exit 0**（本刀 0 错误，且并行方已自行修掉先前 `b-dispmedia-runtime-i18n.test.ts` 的 2 个 TS 错误）；`editor-i18n-guard`（9/9）、`contracts-pure-entry`（3/3）、`package-boundary`（13/13）、`style-system`（32/32）、`spec-layout`（2/2）、`version:check`、`gen-renderer-defs --check`、`git diff --check` 全过；未跑 `compare`（轨道 B 豁免），未改 Amis 百分比/TODO，未写入 `lessons.mdc`（仍被并行改动占用），预编译 ESM + `.d.ts` 产物化仍为 §7 独立发布前置项。
-- **阶段 E4b / E4c（数据源收口核查与独立消费方沙箱样板，进行中）**：E4b 按 M3 核查 `requestApi` 远程选项统一收口与未登记 `operation` 拒网不回落、文档化 `env.fetcher` 的 `normalizePayload` 默认识别与分页约定、补齐并公开「按 `operation` 名或规范化 URL 前缀失效」的实例级精确缓存失效接口；E4c 在独立消费方沙箱工程（非 `packages/*/src`、非 xdmp 现网仓、只用公开包出口 API）用中性业务样例验证 A/B/C 三类承载、信封个性化注册、模板生成复用与三档微调闭环，产出宿主适配代码原型与 Vamis 通用扩展点缺口清单。
+- **阶段 E4b（M3 数据源收口核查与精确缓存失效）——已完成（2026-12-28 实现验收，本刀本地提交）**：M3.1 源码守卫（`packages/vamis/src` 零 `env.fetcher(` 直调、5 个远程选项核心文件均经 `requestApi`）+ 逐入口核查表（Select/`cascader-select`/TreeSelect/Picker/`deferApi` 全走 `requestApi`；`InputCity` 如实确认纯本地 `cityData` 静态库）+ 运行测试（4 组件 `source:{operation}` 已注册零 fetcher、embed 未注册零 fetcher 零渲染并上报错误、裸 `items` 数组信封经 `normalizePayload` 正常出选项）+ operation 严格边界加固测试（空值/混 url/非法 method 拒绝、先缓存后删绑定也不读旧缓存）；M3.2 `normalizePayload` 识别优先级与 `status=200` 下 `ApiResult.ok` 判定、裸 `items`/`rows`/`list` 保留整个 body、裸 JS 数组展开现状如实记录并指导宿主在 `fetcher` 出口包 `{status:0,data}`、CRUD 分页（`page`/`perPage`/`orderBy`/`orderDir` 与 `items`/`rows`/`list`/`total`/`count`）与选项解析约定全部写入 `RendererEnv.fetcher` JSDoc 与 M3.2 表格及归一代码示例，`operation` handler 独立 `{status,data,msg?}` 严格信封（不经 `normalizePayload` 错误码映射）明确区分；M3.3 补齐并公开 `invalidateApiCache(env, matcher)` 与 `normalizeCacheUrlPrefix`/`matchCacheUrlPrefix`（`@maxid-open/vamis-core` 导出）及 `createDefaultEnv` 的 `env.invalidateApiCache` 方法（尊重宿主 override）：按 `operation`（跨参数变体、支持数组）与规范化 URL 段边界前缀（忽略 query/hash、去尾斜杠、不误伤相邻段）OR 匹配，严格限制在当前实例缓存分区（多实例隔离实测），空数组/空串条件安全返回 0。TDD 桩下缓存失效 5 项自然 RED 后转绿。新增测试 `core/__tests__/extension-data-source-m3.test.ts`（12 项）、`vamis-sdk/__tests__/extension-m3-source-guard.test.ts`（2 项）、`extension-data-source-ui.test.ts`（3 项），共 **17 项全过**。门禁：core 全量 **1580/1580**（170 文件）、SDK 全量 **1516/1516**（239 文件）、pro **182/182**、formula **185/185**（editor 源码本刀零改动，沿用 E4a 全量 **1138/1138** 通过基线）、`pnpm typecheck` **全仓 exit 0**、`spec-layout`/`version:check`/`gen-renderer-defs --check`/`git diff --check` 全过；未改 `packages/vamis/src` 生产代码、未跑 `compare`（轨道 B 豁免）、未改 Amis 百分比，未写入 `lessons.mdc`。
+- **阶段 E4c（独立消费方沙箱样板与规格收尾，进行中）**：在独立消费方沙箱工程（非 `packages/*/src`、非 xdmp 现网仓、只用公开包出口 API）用中性业务样例验证 A/B/C 三类承载、信封个性化注册、模板生成复用与三档微调闭环，产出宿主适配代码原型与 Vamis 通用扩展点缺口清单。
 
 **与外部宿主仓联动的门禁提醒**：若落地宿主为 xdmp，正式迁入 xdmp 现网仓前仍需满足 xdmp 自身的流程约束（其 P0 基线升级验收放行、Vamis 消费方式按其 ADR-0013 / 集成规格拍板并刷新基线、前端 `packages → apps → 现网` 顺序与人工 `xdmp-boot-server` 验证后提交纪律）；这些约束在 xdmp 侧文档维护，不要求 Vamis 代码做任何适配妥协。

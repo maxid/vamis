@@ -271,9 +271,24 @@ export interface EventTrack {
   eventData: PlainObject
 }
 
+export interface ApiCacheInvalidateMatcher {
+  /** 按注册的 `operation` 名精确匹配（支持单个或数组，匹配该 operation 在该实例分区下的所有参数变体缓存）。 */
+  operation?: string | readonly string[]
+  /** 按规范化 URL 路径前缀匹配（忽略查询串/hash、去尾斜杠、按路径段边界匹配，避免 /api/a 误伤 /api/a-b）。 */
+  urlPrefix?: string | readonly string[]
+}
+
 export interface RendererEnv {
-  /** 返回原始响应体；`requestApi` 再 `normalizePayload`。可选第三参 `signal`（仅对声明支持第三参的 fetcher 传递）。 */
+  /**
+   * 返回原始响应体，`requestApi` 经 `normalizePayload` 归一（自定义后端信封请在 fetcher 出口归一为标准结构，避免 Schema 写 adaptor 脚本）：
+   * - `errorCode`（msg 取 `errorMessage`/`errorMsg`/`msg`）→ `errno`（msg 取 `errmsg`/`errstr`/`msg`）→ `error`（`{code,message}` 或数字标量）→ 数字 `status`（0 成功；200 在 `requestApi` 结果 `ok` 中也判成功）；
+   * - 无数字 `status` 时顶层带 `items`/`rows`/`list` 数组或其它普通对象整体作为 `data`（`ok: true`）；裸 JS 数组请包成 `{ status: 0, data: list }` 或 `{ items: list }`；
+   * - 分页请求字段 `page`/`perPage`/`orderBy`/`orderDir`；CRUD 分页响应读 `items`/`rows`/`list` 与 `total`（或 `count`），选项组件读 `data` 数组或 `options`/`items`；
+   * - 可选第三参 `options.signal`（仅对声明 `length >= 3` 的 fetcher 传递）。
+   */
   fetcher: (api: ApiObject, data?: PlainObject, options?: { signal?: AbortSignal }) => Promise<unknown>
+  /** 实例级精确失效当前缓存分区中 `cache > 0` 的数字接口缓存；返回清除条数（不影响其它实例分区或已加载的组件内存选项）。 */
+  invalidateApiCache?: (matcher?: ApiCacheInvalidateMatcher) => number
   /** 实例级 SDK 操作表，按自有键精确匹配；未注册时拒绝请求，不回退到 fetcher。 */
   operations?: Record<string, OperationHandler>
   /** 实例级请求拦截器：单接口 `requestAdaptor` 之后、全局 `addApiRequestAdaptor` 之前按数组顺序执行（作用于请求拷贝）。 */

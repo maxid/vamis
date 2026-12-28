@@ -6,7 +6,7 @@ import type {
   NotifyConf,
   RendererEnv,
 } from './types'
-import { defaultFetcher } from './utils/api'
+import { defaultFetcher, invalidateApiCache } from './utils/api'
 import { hasConfirmHost, openConfirm, type ConfirmOptions } from './confirm-store'
 import { pushToast } from './toast-store'
 import { createEventBus } from './event-bus'
@@ -195,6 +195,9 @@ export function createDefaultEnv(overrides: Partial<RendererEnv> = {}): Renderer
         })
       }
     }
+  }
+  if (!env.invalidateApiCache) {
+    env.invalidateApiCache = (matcher) => invalidateApiCache(env, matcher)
   }
   return env
 }
