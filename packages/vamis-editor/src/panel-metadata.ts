@@ -1477,28 +1477,93 @@ function buildInputYearPanel(): SchemaObject[] {
   return buildDatePanel('InputYear')
 }
 
+function buildDateRangePanel(
+  prefix: 'InputDateRange' | 'InputMonthRange' | 'InputQuarterRange' | 'InputTimeRange' | 'InputYearRange',
+): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(
+        GROUP_TITLE_BASIC,
+        formItemBasicContractRefs(null),
+        'date-range-basic',
+        `${prefix}.group.basic`,
+      ),
+      managedContractGroup(
+        '格式与显示',
+        [
+          sentinelContractPropRef('value'),
+          contractPropRef('format'),
+          contractPropRef('valueFormat'),
+          contractPropRef('inputFormat'),
+          contractPropRef('displayFormat'),
+          contractPropRef('timeFormat'),
+          contractPropRef('viewMode', { clearable: true }),
+          contractPropRef('startPlaceholder'),
+          contractPropRef('endPlaceholder'),
+        ],
+        'date-range-format',
+        `${prefix}.group.format`,
+      ),
+      managedContractGroup(
+        '范围与快捷',
+        [
+          contractPropRef('minDate'),
+          contractPropRef('maxDate'),
+          contractPropRef('minDuration'),
+          contractPropRef('maxDuration'),
+          contractPropRef('shortcuts'),
+          contractPropRef('ranges'),
+          contractPropRef('timeConstraints'),
+          contractPropRef('disabledDate'),
+          contractPropRef('transform'),
+          sentinelContractPropRef('resetValue'),
+        ],
+        'date-range-range',
+        `${prefix}.group.range`,
+      ),
+      managedContractGroup(
+        '交互与输出',
+        [
+          contractPropRef('joinValues'),
+          contractPropRef('delimiter'),
+          contractPropRef('extraName'),
+          contractPropRef('clearable'),
+          contractPropRef('closeOnSelect'),
+          contractPropRef('utc'),
+          contractPropRef('embed'),
+          contractPropRef('animation'),
+          contractPropRef('readOnly'),
+          contractPropRef('inputForbid'),
+          contractPropRef('popOverContainerSelector'),
+        ],
+        'date-range-behavior',
+        `${prefix}.group.behavior`,
+      ),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
 function buildInputDateRangePanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: false }),
-    group('占位与格式', [
-      text('startPlaceholder', '开始占位提示'),
-      text('endPlaceholder', '结束占位提示'),
-      text('format', '格式', { placeholder: 'YYYY-MM-DD' }),
-      text('inputFormat', '输入格式'),
-      text('displayFormat', '显示格式'),
-      text('delimiter', '分隔符', { placeholder: ' 至 ' }),
-    ]),
-    group('范围与联动', [
-      text('extraName', '结束字段名'),
-      swDefaultOn('joinValues', '拼接值'),
-      sw('clearable', '可清除'),
-      sw('closeOnSelect', '选择后关闭'),
-      num('minDuration', '最短时长'),
-      num('maxDuration', '最长时长'),
-      sw('utc', 'UTC 时间'),
-      sw('embed', '内嵌面板'),
-    ]),
-  ])
+  return buildDateRangePanel('InputDateRange')
+}
+
+function buildInputMonthRangePanel(): SchemaObject[] {
+  return buildDateRangePanel('InputMonthRange')
+}
+
+function buildInputQuarterRangePanel(): SchemaObject[] {
+  return buildDateRangePanel('InputQuarterRange')
+}
+
+function buildInputTimeRangePanel(): SchemaObject[] {
+  return buildDateRangePanel('InputTimeRange')
+}
+
+function buildInputYearRangePanel(): SchemaObject[] {
+  return buildDateRangePanel('InputYearRange')
 }
 
 function buildComboPanel(): SchemaObject[] {
@@ -3736,6 +3801,10 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'input-quarter': buildInputQuarterPanel,
   'input-year': buildInputYearPanel,
   'input-date-range': buildInputDateRangePanel,
+  'input-month-range': buildInputMonthRangePanel,
+  'input-quarter-range': buildInputQuarterRangePanel,
+  'input-time-range': buildInputTimeRangePanel,
+  'input-year-range': buildInputYearRangePanel,
   combo: buildComboPanel,
   'input-table': buildInputTablePanel,
   transfer: buildTransferPanel,
@@ -3854,6 +3923,7 @@ const PANEL_ALIASES: Record<string, string> = {
   'multi-select': 'select',
   'input-datetime': 'input-date',
   'input-time': 'input-date',
+  'input-datetime-range': 'input-date-range',
 }
 
 export function dedicatedPanelTypes(): string[] {

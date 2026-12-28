@@ -146,6 +146,16 @@ import { INPUT_QUARTER_CONTRACT } from './renderers/form/InputQuarter.meta'
 import { INPUT_QUARTER_LOCALES } from './renderers/form/InputQuarter.locale'
 import { INPUT_YEAR_CONTRACT } from './renderers/form/InputYear.meta'
 import { INPUT_YEAR_LOCALES } from './renderers/form/InputYear.locale'
+import { INPUT_DATE_RANGE_CONTRACT } from './renderers/form/InputDateRange.meta'
+import { INPUT_DATE_RANGE_LOCALES } from './renderers/form/InputDateRange.locale'
+import { INPUT_MONTH_RANGE_CONTRACT } from './renderers/form/InputMonthRange.meta'
+import { INPUT_MONTH_RANGE_LOCALES } from './renderers/form/InputMonthRange.locale'
+import { INPUT_QUARTER_RANGE_CONTRACT } from './renderers/form/InputQuarterRange.meta'
+import { INPUT_QUARTER_RANGE_LOCALES } from './renderers/form/InputQuarterRange.locale'
+import { INPUT_TIME_RANGE_CONTRACT } from './renderers/form/InputTimeRange.meta'
+import { INPUT_TIME_RANGE_LOCALES } from './renderers/form/InputTimeRange.locale'
+import { INPUT_YEAR_RANGE_CONTRACT } from './renderers/form/InputYearRange.meta'
+import { INPUT_YEAR_RANGE_LOCALES } from './renderers/form/InputYearRange.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -732,6 +742,56 @@ export {
 export type { InputYearNonPropertyFieldMeta } from './renderers/form/InputYear.meta'
 export { INPUT_YEAR_LOCALES } from './renderers/form/InputYear.locale'
 export {
+  INPUT_DATE_RANGE_CONTRACT,
+  INPUT_DATE_RANGE_PROPERTIES,
+  INPUT_DATE_RANGE_STYLES,
+  INPUT_DATE_RANGE_EVENTS,
+  INPUT_DATE_RANGE_EVENT,
+  INPUT_DATE_RANGE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputDateRange.meta'
+export type { InputDateRangeNonPropertyFieldMeta } from './renderers/form/InputDateRange.meta'
+export { INPUT_DATE_RANGE_LOCALES } from './renderers/form/InputDateRange.locale'
+export {
+  INPUT_MONTH_RANGE_CONTRACT,
+  INPUT_MONTH_RANGE_PROPERTIES,
+  INPUT_MONTH_RANGE_STYLES,
+  INPUT_MONTH_RANGE_EVENTS,
+  INPUT_MONTH_RANGE_EVENT,
+  INPUT_MONTH_RANGE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputMonthRange.meta'
+export type { InputMonthRangeNonPropertyFieldMeta } from './renderers/form/InputMonthRange.meta'
+export { INPUT_MONTH_RANGE_LOCALES } from './renderers/form/InputMonthRange.locale'
+export {
+  INPUT_QUARTER_RANGE_CONTRACT,
+  INPUT_QUARTER_RANGE_PROPERTIES,
+  INPUT_QUARTER_RANGE_STYLES,
+  INPUT_QUARTER_RANGE_EVENTS,
+  INPUT_QUARTER_RANGE_EVENT,
+  INPUT_QUARTER_RANGE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputQuarterRange.meta'
+export type { InputQuarterRangeNonPropertyFieldMeta } from './renderers/form/InputQuarterRange.meta'
+export { INPUT_QUARTER_RANGE_LOCALES } from './renderers/form/InputQuarterRange.locale'
+export {
+  INPUT_TIME_RANGE_CONTRACT,
+  INPUT_TIME_RANGE_PROPERTIES,
+  INPUT_TIME_RANGE_STYLES,
+  INPUT_TIME_RANGE_EVENTS,
+  INPUT_TIME_RANGE_EVENT,
+  INPUT_TIME_RANGE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputTimeRange.meta'
+export type { InputTimeRangeNonPropertyFieldMeta } from './renderers/form/InputTimeRange.meta'
+export { INPUT_TIME_RANGE_LOCALES } from './renderers/form/InputTimeRange.locale'
+export {
+  INPUT_YEAR_RANGE_CONTRACT,
+  INPUT_YEAR_RANGE_PROPERTIES,
+  INPUT_YEAR_RANGE_STYLES,
+  INPUT_YEAR_RANGE_EVENTS,
+  INPUT_YEAR_RANGE_EVENT,
+  INPUT_YEAR_RANGE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputYearRange.meta'
+export type { InputYearRangeNonPropertyFieldMeta } from './renderers/form/InputYearRange.meta'
+export { INPUT_YEAR_RANGE_LOCALES } from './renderers/form/InputYearRange.locale'
+export {
   DATE_OWN_PROPERTY_NAMES,
   createDateOwnProperties,
   createDateProperties,
@@ -739,6 +799,14 @@ export {
   createDateOwnLocaleEntries,
   createDateLocalePair,
 } from './renderers/form/date-properties'
+export {
+  DATE_RANGE_OWN_PROPERTY_NAMES,
+  createDateRangeOwnProperties,
+  createDateRangeProperties,
+  createDateRangeEvents,
+  createDateRangeOwnLocaleEntries,
+  createDateRangeLocalePair,
+} from './renderers/form/date-range-properties'
 export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
@@ -906,6 +974,11 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: INPUT_MONTH_CONTRACT, locales: INPUT_MONTH_LOCALES },
   { contract: INPUT_QUARTER_CONTRACT, locales: INPUT_QUARTER_LOCALES },
   { contract: INPUT_YEAR_CONTRACT, locales: INPUT_YEAR_LOCALES },
+  { contract: INPUT_DATE_RANGE_CONTRACT, locales: INPUT_DATE_RANGE_LOCALES },
+  { contract: INPUT_MONTH_RANGE_CONTRACT, locales: INPUT_MONTH_RANGE_LOCALES },
+  { contract: INPUT_QUARTER_RANGE_CONTRACT, locales: INPUT_QUARTER_RANGE_LOCALES },
+  { contract: INPUT_TIME_RANGE_CONTRACT, locales: INPUT_TIME_RANGE_LOCALES },
+  { contract: INPUT_YEAR_RANGE_CONTRACT, locales: INPUT_YEAR_RANGE_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

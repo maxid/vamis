@@ -65,8 +65,15 @@ describe('B-Date1 host properties/events/styles override priority and legacy fal
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).events?.map((e) => e.eventName)).toEqual(['click', 'mouseenter', 'mouseleave'])
-    expect(ns.getComponentContract('input-date-range').status).toBe('absent')
-    expect(ns.getComponentContract('input-datetime-range').status).toBe('absent')
-    expect(ns.getComponentContract('input-month-range').status).toBe('absent')
+    expect(ns.getComponentContract('input-date-range')).toMatchObject({ status: 'found', canonicalType: 'input-date-range' })
+    expect(ns.getComponentContract('input-datetime-range')).toMatchObject({
+      status: 'found',
+      canonicalType: 'input-date-range',
+    })
+    expect(ns.getComponentContract('input-month-range')).toMatchObject({
+      status: 'found',
+      canonicalType: 'input-month-range',
+    })
+    expect(ns.getComponentContract('input-kv').status).toBe('absent')
   })
 })

@@ -104,7 +104,8 @@ describe('B-Date1 pure contracts entry and 4 locale pack invariants', () => {
     for (const alias of ['input-datetime', 'input-time']) {
       expect(ns.getComponentContract(alias)).toMatchObject({ status: 'found', canonicalType: 'input-date' })
     }
-    expect(ns.getComponentContract('input-date-range').status).toBe('absent')
-    expect(ns.getComponentContract('input-month-range').status).toBe('absent')
+    expect(ns.getComponentContract('input-date-range').status).toBe('found')
+    expect(ns.getComponentContract('input-month-range').status).toBe('found')
+    expect(ns.getComponentContract('input-kv').status).toBe('absent')
   })
 })
