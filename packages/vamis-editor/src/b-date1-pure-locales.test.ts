@@ -106,6 +106,6 @@ describe('B-Date1 pure contracts entry and 4 locale pack invariants', () => {
     }
     expect(ns.getComponentContract('input-date-range').status).toBe('found')
     expect(ns.getComponentContract('input-month-range').status).toBe('found')
-    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
+    expect(ns.getComponentContract('cascader-select').status).toBe('absent')
   })
 })

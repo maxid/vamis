@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { VamisIcon } from '@maxid-open/vamis-ui'
+import { useEnv } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../../component-runtime-locale'
 import Field from './Field.vue'
 
 interface ArrayMember {
@@ -15,6 +17,11 @@ const props = defineProps<{
   collapsable?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
+const env = useEnv()
+
+function runtimeText(suffix: string): string {
+  return translateComponentRuntime(env, `JsonSchema.runtime.${suffix}`)
+}
 
 let nextId = 1
 const collapsed = ref(props.collapsable === true)
@@ -100,7 +107,7 @@ const title = computed(() => String(props.schema?.title || props.schema?.descrip
       :class="{ 'is-collapsed': collapsed }"
       role="button"
       tabindex="0"
-      :aria-label="title || 'array'"
+      :aria-label="title || runtimeText('array')"
       @click="toggleCollapsed"
       @keydown.enter.prevent="toggleCollapsed"
     ><VamisIcon name="right-arrow-bold" /></a>
@@ -121,7 +128,7 @@ const title = computed(() => String(props.schema?.title || props.schema?.descrip
             type="button"
             class="vamis-json-schema-member__remove"
             :disabled="disabled"
-            aria-label="删除"
+            :aria-label="translateComponentRuntime(env, 'delete')"
             @click="removeMember(index)"
           >
             <VamisIcon name="remove" />
@@ -133,7 +140,7 @@ const title = computed(() => String(props.schema?.title || props.schema?.descrip
           class="vamis-json-schema-object__add"
           :disabled="disabled"
           @click="addMember"
-        >添加项</button>
+        >{{ runtimeText('addItem') }}</button>
       </template>
     </div>
   </div>

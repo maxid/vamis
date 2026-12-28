@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Checkbox, Input, VamisIcon } from '@maxid-open/vamis-ui'
+import { useEnv } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../../component-runtime-locale'
 import ObjectEditor from './ObjectEditor.vue'
 
 interface TypeOption {
@@ -43,6 +45,11 @@ const emit = defineEmits<{
   'update:required': [required: boolean]
   remove: []
 }>()
+const env = useEnv()
+
+function runtimeText(suffix: string): string {
+  return translateComponentRuntime(env, `JsonSchemaEditor.runtime.${suffix}`)
+}
 
 const currentType = computed(() => String(props.value?.$ref || props.value?.type || 'string'))
 const headerVisible = computed(() => props.showHeader)
@@ -100,14 +107,14 @@ const objectValue = computed(() => props.value || {})
           :class="{ 'is-error': keyError }"
           :model-value="keyName || ''"
           :disabled="disabled"
-          placeholder="字段名"
+          :placeholder="runtimeText('keyPlaceholder')"
           @update:model-value="(value: string | number) => emit('update:key', String(value))"
         />
         <Input
           class="vamis-schema-editor__title"
           :model-value="String(value?.title || '')"
           :disabled="disabled"
-          placeholder="名称"
+          :placeholder="runtimeText('titlePlaceholder')"
           @update:model-value="setTitle"
         />
       </template>
@@ -126,14 +133,14 @@ const objectValue = computed(() => props.value || {})
             :disabled="disabled"
             @update:model-value="(checked: boolean | 'indeterminate') => emit('update:required', checked === true)"
           />
-          <span>必填</span>
+          <span>{{ runtimeText('required') }}</span>
         </label>
         <button
           v-if="removable"
           type="button"
           class="vamis-schema-editor__remove"
           :disabled="disabled"
-          aria-label="删除"
+          :aria-label="translateComponentRuntime(env, 'delete')"
           @click="emit('remove')"
         >
           <VamisIcon name="remove" />
@@ -152,7 +159,7 @@ const objectValue = computed(() => props.value || {})
       />
     </div>
     <div v-else-if="value?.type === 'array'" class="vamis-schema-editor__props vamis-schema-editor__array-props" :class="{ 'vamis-schema-editor__props--depth': showHeader }">
-      <div class="vamis-schema-editor__items-label">成员类型</div>
+      <div class="vamis-schema-editor__items-label">{{ runtimeText('itemsLabel') }}</div>
       <Field
         :value="value.items || { type: 'string' }"
         :types="types"

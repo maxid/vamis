@@ -35,7 +35,7 @@ const singleOptions = computed(() => {
   const list = options.value
   const text = props.value == null ? '' : String(props.value)
   if (list.some((item: any) => String(item.value) === text)) return list
-  if (text === '') return [{ label: '请选择', value: '' }, ...list]
+  if (text === '') return [{ label: env.translate('Select.placeholder'), value: '' }, ...list]
   return [{ label: text, value: props.value }, ...list]
 })
 const singleIndex = computed(() => {

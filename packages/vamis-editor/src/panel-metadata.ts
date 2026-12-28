@@ -4530,6 +4530,121 @@ function buildInputKvsPanel(): SchemaObject[] {
   ])
 }
 
+function buildConditionBuilderPanel(): SchemaObject[] {
+  return panelBody([
+    managedContractGroup(
+      GROUP_TITLE_BASIC,
+      formItemBasicContractRefs(null),
+      'condition-builder-basic',
+      'ConditionBuilder.group.basic',
+    ),
+    managedContractGroup(
+      'Condition fields',
+      [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('fields', { customField: { type: 'json' } }),
+        contractPropRef('formula', { customField: { type: 'json' } }),
+        contractPropRef('resetValue', { customField: { type: 'json' } }),
+      ],
+      'condition-builder-fields',
+      'ConditionBuilder.group.fields',
+    ),
+    managedContractGroup(
+      'Behavior & expressions',
+      [
+        contractPropRef('showNot'),
+        contractPropRef('addBtnVisibleOn'),
+        contractPropRef('addGroupBtnVisibleOn'),
+      ],
+      'condition-builder-behavior',
+      'ConditionBuilder.group.behavior',
+    ),
+    managedContractGroup(
+      GROUP_TITLE_STATE,
+      formItemStateContractRefs(),
+      'condition-builder-state',
+      'ConditionBuilder.group.state',
+    ),
+    managedContractGroup(
+      GROUP_TITLE_VALIDATION,
+      formItemValidationContractRefs(),
+      'condition-builder-validation',
+      'ConditionBuilder.group.validation',
+    ),
+  ])
+}
+
+function buildJsonSchemaPanel(): SchemaObject[] {
+  return panelBody([
+    managedContractGroup(
+      GROUP_TITLE_BASIC,
+      formItemBasicContractRefs(null),
+      'json-schema-basic',
+      'JsonSchema.group.basic',
+    ),
+    managedContractGroup(
+      'Schema & value',
+      [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('schema', { customField: { type: 'json' } }),
+      ],
+      'json-schema-schema',
+      'JsonSchema.group.schema',
+    ),
+    managedContractGroup(
+      GROUP_TITLE_STATE,
+      formItemStateContractRefs(),
+      'json-schema-state',
+      'JsonSchema.group.state',
+    ),
+    managedContractGroup(
+      GROUP_TITLE_VALIDATION,
+      formItemValidationContractRefs(),
+      'json-schema-validation',
+      'JsonSchema.group.validation',
+    ),
+  ])
+}
+
+function buildJsonSchemaEditorPanel(): SchemaObject[] {
+  return panelBody([
+    managedContractGroup(
+      GROUP_TITLE_BASIC,
+      formItemBasicContractRefs(null),
+      'json-schema-editor-basic',
+      'JsonSchemaEditor.group.basic',
+    ),
+    managedContractGroup(
+      'Schema & value',
+      [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('definitions', { customField: { type: 'json' } }),
+        contractPropRef('disabledTypes', { customField: { type: 'json' } }),
+      ],
+      'json-schema-editor-schema',
+      'JsonSchemaEditor.group.schema',
+    ),
+    managedContractGroup(
+      'Type options',
+      [contractPropRef('rootTypeMutable'), contractPropRef('showRootInfo')],
+      'json-schema-editor-type',
+      'JsonSchemaEditor.group.type',
+    ),
+    managedContractGroup(
+      GROUP_TITLE_STATE,
+      formItemStateContractRefs(),
+      'json-schema-editor-state',
+      'JsonSchemaEditor.group.state',
+    ),
+    managedContractGroup(
+      GROUP_TITLE_VALIDATION,
+      formItemValidationContractRefs(),
+      'json-schema-editor-validation',
+      'JsonSchemaEditor.group.validation',
+    ),
+  ])
+}
+
 function buildInputGroupPanel(): SchemaObject[] {
   return panelBody(
     [
@@ -6469,6 +6584,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'input-array': buildInputArrayPanel,
   'input-kv': buildInputKvPanel,
   'input-kvs': buildInputKvsPanel,
+  'condition-builder': buildConditionBuilderPanel,
+  'json-schema': buildJsonSchemaPanel,
+  'json-schema-editor': buildJsonSchemaEditorPanel,
   'input-group': buildInputGroupPanel,
   'input-repeat': buildInputRepeatPanel,
   'input-range': buildInputRangePanel,

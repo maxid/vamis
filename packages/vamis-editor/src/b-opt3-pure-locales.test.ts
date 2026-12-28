@@ -106,6 +106,6 @@ describe('B-Opt3 pure contracts entry and 4 locale pack invariants', () => {
     expect(ns.getComponentContract('select')).toMatchObject({ status: 'found', canonicalType: 'select' })
     expect(ns.getComponentContract('picker')).toMatchObject({ status: 'found', canonicalType: 'picker' })
     expect(ns.getComponentContract('crud2').status).toBe('absent')
-    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
+    expect(ns.getComponentContract('cascader-select').status).toBe('absent')
   })
 })

@@ -361,8 +361,8 @@ describe('B-DispText canonical contracts, panels and Manager paths', () => {
   it('preserves submit/reset legacy fallbacks and other unmigrated types', () => {
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
-    expect(resolveEditorEvents({ type: 'condition-builder', includeGeneric: true }).source).toBe('generic')
-    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
+    expect(resolveEditorEvents({ type: 'cascader-select', includeGeneric: true }).source).toBe('generic')
+    expect(ns.getComponentContract('cascader-select').status).toBe('absent')
     expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
 })

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Input, VamisSwitch } from '@maxid-open/vamis-ui'
+import { useEnv } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../../component-runtime-locale'
 import ObjectField from './ObjectField.vue'
 import ArrayField from './ArrayField.vue'
 
@@ -11,6 +13,11 @@ const props = defineProps<{
   collapsable?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
+const env = useEnv()
+
+function runtimeText(suffix: string): string {
+  return translateComponentRuntime(env, `JsonSchema.runtime.${suffix}`)
+}
 
 const kind = computed(() => {
   const type = props.schema?.type
@@ -97,7 +104,7 @@ function onEnum(event: Event) {
     class="vamis-json-schema-field__switch"
     :model-value="modelValue === true"
     :disabled="disabled"
-    :aria-label="String(schema.title || schema.description || 'boolean')"
+    :aria-label="String(schema.title || schema.description || runtimeText('boolean'))"
     @update:model-value="update"
   />
   <select
@@ -107,7 +114,7 @@ function onEnum(event: Event) {
     :disabled="disabled"
     @change="onEnum"
   >
-    <option v-if="enumIndex < 0" value="-1">{{ schema.title || '请选择' }}</option>
+    <option v-if="enumIndex < 0" value="-1">{{ schema.title || translateComponentRuntime(env, 'Select.placeholder') }}</option>
     <option v-for="(item, index) in enumOptions" :key="item.key" :value="index">{{ item.label }}</option>
   </select>
   <Input

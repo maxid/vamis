@@ -278,6 +278,12 @@ import { INPUT_KV_CONTRACT } from './renderers/form/InputKv.meta'
 import { INPUT_KV_LOCALES } from './renderers/form/InputKv.locale'
 import { INPUT_KVS_CONTRACT } from './renderers/form/InputKvs.meta'
 import { INPUT_KVS_LOCALES } from './renderers/form/InputKvs.locale'
+import { CONDITION_BUILDER_CONTRACT } from './renderers/form/ConditionBuilder.meta'
+import { CONDITION_BUILDER_LOCALES } from './renderers/form/ConditionBuilder.locale'
+import { JSON_SCHEMA_CONTRACT } from './renderers/form/JsonSchema.meta'
+import { JSON_SCHEMA_LOCALES } from './renderers/form/JsonSchema.locale'
+import { JSON_SCHEMA_EDITOR_CONTRACT } from './renderers/form/JsonSchemaEditor.meta'
+import { JSON_SCHEMA_EDITOR_LOCALES } from './renderers/form/JsonSchemaEditor.locale'
 import { WIZARD_CONTRACT } from './renderers/Wizard.meta'
 import { WIZARD_LOCALES } from './renderers/Wizard.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
@@ -1601,6 +1607,48 @@ export type {
   KeyValueLocaleEntries,
 } from './renderers/form/key-value-properties'
 export {
+  CONDITION_BUILDER_CONTRACT,
+  CONDITION_BUILDER_EVENT,
+  CONDITION_BUILDER_PROPERTIES,
+  CONDITION_BUILDER_STYLES,
+  CONDITION_BUILDER_EVENTS,
+  CONDITION_BUILDER_ACTIONS,
+  CONDITION_BUILDER_NON_PROPERTY_FIELDS,
+} from './renderers/form/ConditionBuilder.meta'
+export type { ConditionBuilderNonPropertyFieldMeta } from './renderers/form/ConditionBuilder.meta'
+export { CONDITION_BUILDER_LOCALES } from './renderers/form/ConditionBuilder.locale'
+export {
+  JSON_SCHEMA_CONTRACT,
+  JSON_SCHEMA_EVENT,
+  JSON_SCHEMA_OWN_SPECS,
+  JSON_SCHEMA_PROPERTIES,
+  JSON_SCHEMA_STYLES,
+  JSON_SCHEMA_EVENTS,
+  JSON_SCHEMA_NON_PROPERTY_FIELDS,
+} from './renderers/form/JsonSchema.meta'
+export type { JsonSchemaNonPropertyFieldMeta } from './renderers/form/JsonSchema.meta'
+export { JSON_SCHEMA_LOCALES, JSON_SCHEMA_RUNTIME_LOCALES } from './renderers/form/JsonSchema.locale'
+export {
+  JSON_SCHEMA_EDITOR_CONTRACT,
+  JSON_SCHEMA_EDITOR_EVENT,
+  JSON_SCHEMA_EDITOR_OWN_SPECS,
+  JSON_SCHEMA_EDITOR_PROPERTIES,
+  JSON_SCHEMA_EDITOR_STYLES,
+  JSON_SCHEMA_EDITOR_EVENTS,
+  JSON_SCHEMA_EDITOR_NON_PROPERTY_FIELDS,
+} from './renderers/form/JsonSchemaEditor.meta'
+export type { JsonSchemaEditorNonPropertyFieldMeta } from './renderers/form/JsonSchemaEditor.meta'
+export {
+  JSON_SCHEMA_EDITOR_LOCALES,
+  JSON_SCHEMA_EDITOR_RUNTIME_LOCALES,
+} from './renderers/form/JsonSchemaEditor.locale'
+export {
+  JSON_SCHEMA_SHARED_SPECS,
+  createJsonSchemaProperties,
+  createJsonSchemaLocaleEntries,
+} from './renderers/form/json-schema-properties'
+export type { JsonSchemaPropertySpec, JsonSchemaLocaleEntries } from './renderers/form/json-schema-properties'
+export {
   INPUT_TABLE_CONTRACT,
   INPUT_TABLE_EVENT,
   INPUT_TABLE_PROPERTIES,
@@ -1977,6 +2025,9 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: COMBO_CONTRACT, locales: COMBO_LOCALES },
   { contract: INPUT_KV_CONTRACT, locales: INPUT_KV_LOCALES },
   { contract: INPUT_KVS_CONTRACT, locales: INPUT_KVS_LOCALES },
+  { contract: CONDITION_BUILDER_CONTRACT, locales: CONDITION_BUILDER_LOCALES },
+  { contract: JSON_SCHEMA_CONTRACT, locales: JSON_SCHEMA_LOCALES },
+  { contract: JSON_SCHEMA_EDITOR_CONTRACT, locales: JSON_SCHEMA_EDITOR_LOCALES },
   { contract: INPUT_TABLE_CONTRACT, locales: INPUT_TABLE_LOCALES },
   { contract: WIZARD_CONTRACT, locales: WIZARD_LOCALES },
 ]

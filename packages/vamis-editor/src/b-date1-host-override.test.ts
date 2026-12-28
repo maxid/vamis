@@ -74,6 +74,6 @@ describe('B-Date1 host properties/events/styles override priority and legacy fal
       status: 'found',
       canonicalType: 'input-month-range',
     })
-    expect(ns.getComponentContract('condition-builder').status).toBe('absent')
+    expect(ns.getComponentContract('cascader-select').status).toBe('absent')
   })
 })

@@ -2,8 +2,12 @@
 import { computed } from 'vue'
 import { useData, resolveValue, type SchemaObject } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
+import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
 import FormItem from '../FormItem.vue'
 import Field from './jsonschema/Field.vue'
+import { JSON_SCHEMA_RUNTIME_LOCALES } from './JsonSchema.locale'
+
+registerComponentRuntimeLocales(JSON_SCHEMA_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()

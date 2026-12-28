@@ -284,7 +284,7 @@ const BATCH_DEFS = [
     id: 'B-Builder', kind: 'heavy', stage: '重型表格/CRUD/编辑器/枢纽',
     title: '条件与 JSON Schema 构建器：ConditionBuilder / JsonSchema / JsonSchemaEditor',
     rows: [41, 96, 97], pre: ['G4', 'B-FormCore'], lanes: '2（condition-builder 单 lane，json-schema 两行共享片段另 lane）',
-    focus: '消费 G1 的 object/array/schema 适配边界（复杂规则/schema 值 custom 专用编辑器）；condition-builder 字段/运算符/嵌套条件；json-schema 与 json-schema-editor 各自 canonical 区分字段。',
+    focus: 'B-Builder 已完成（3 行、3 个最终单元与八项 Checklist 全部验收）：condition-builder / json-schema / json-schema-editor 3 个独立 canonical 共 119P（83 auto + 36 custom；condition-builder 42=29+13、json-schema 37=26+11、json-schema-editor 40=28+12）/9E（各 3 宿主鼠标，源码核实运行时无专有事件）/3 actions（condition-builder clear/reset/setValue）/0S（三个 SFC 族均未调用 useCustomStyle，styles 显式 []）。共享 JSON Schema 片段 json-schema-properties.ts（value 对象属性 + 双语词条/属性工厂）先抽；新增三个同置 meta/locale 入 DEFAULT_ENTRIES 纯导出（每语言 89/78/91 键，含 JsonSchema 6 runtime 与 JsonSchemaEditor 12 runtime 键）；新增 buildConditionBuilderPanel/buildJsonSchemaPanel/buildJsonSchemaEditorPanel 为 contract refs + autoCollect，value/fields/formula/resetValue/schema/definitions/disabledTypes 等复杂值走 JSON customField；core en-US 补齐 Condition.* 词条，JsonSchema/JsonSchemaEditor 居中固定文案接 runtime 词包，condition-builder 请选择复用 core Select.placeholder；真实 VamisEditor 119 字段写回/undo、3 组 A/B 与 B→A→B、9 宿主事件、SDK 编辑/动作/schema 结构/i18n、Chromium 68/68 与 15 张截图全过；TODO 百分比不动。',
   },
 ]
 
@@ -1517,6 +1517,16 @@ const BATCH_CHECKLIST_OVERRIDES = {
     gates: '**根 test / typecheck / 计划校验（已验收）**：新增 editor 5 文件 13 测（contracts 5、writeback 3、i18n 2、pure-locales 1、roundtrip 2）+ SDK 2 文件 9 测（runtime-contract 7、runtime-i18n 2）先自然/反向变异 RED 再 GREEN；标准根 pnpm test **4861/4861** 全绿（formula 185、core 1580、pro 182、editor 479 文件 1309 测、SDK 259 文件 1605 测，含 version:check/registry:check）、pnpm typecheck **0**、pnpm contract:plan:check（漂移守卫 found canonical 149、专用面板 159、属性/样式/事件 4718/54/662、待核 0）与 git diff --check 通过；i18n guard（总基线不变、panel-metadata 中文计数保持）、pnpm build 与 preview:size（raw 2139979 / gzip 502212 / brotli 391500，预算内）通过；Chromium **43/43**、0 pageerror、0 console error，10 张编辑器/runtime/双站截图逐张查看（/tmp/vamis-bkv-verify/）。',
     writeback: '**状态与证据回写（已验收）**：§6 CCP-048/049 两行同笔改为已完成、§7.4.2 unit:input-kv/unit:input-kvs 同笔勾选、B-KV 八项 Checklist 全勾；§7.3 填实际 AI 分钟与 /tmp/vamis-bkv-verify/ 证据；主规格 §13 追加 B-KV 审计记录（含 §7.1 任务单与 §7.2 真实字段核对表），CONTEXT 更新最近交付与后续计划；累计 145/148 实施单元、152/155 CCP 行，下一阶段 B-Builder；TODO 百分比不动。',
   },
+  'B-Builder': {
+    props: '**属性真实写回 / undo（已验收）**：3 个独立 canonical 共 **119P（83 auto + 36 custom，无 readonly 声明）**：condition-builder 42（FormItem G4 去 placeholder 35 + 自有 value/fields/formula/showNot/addBtnVisibleOn/addGroupBtnVisibleOn/resetValue；29 auto + 13 custom）、json-schema 37（FormItem G4 去 placeholder 35 + 共享 value + schema；26 auto + 11 custom）、json-schema-editor 40（FormItem G4 去 placeholder 35 + 共享 value + definitions/rootTypeMutable/showRootInfo/disabledTypes；28 auto + 12 custom）。先抽 JSON Schema 共享片段 json-schema-properties.ts（JSON_SCHEMA_SHARED_SPECS value + createJsonSchemaProperties/createJsonSchemaLocaleEntries 工厂）供 json-schema / json-schema-editor 复用；复杂规则/schema/definitions/disabledTypes 走 JSON customField 保对象/数组不字符串化，字符串字段 auto、布尔 auto、showNot/rootTypeMutable/showRootInfo defaultValue:false 仅提示不落库；真实 VamisEditor 逐字段写回并 undo/redo 精确恢复，打开面板不写默认值，显式 false/0/空串/未知枚举/未知字段/themeCss/wrapperCustomStyle/onEvent 保真，validations 只读源码可展开（b-builder-editor-writeback.test.ts、b-builder-contracts.test.ts）。',
+    events: '**事件真实 payload（已验收）**：共 **9E**（condition-builder / json-schema / json-schema-editor 各 3 宿主鼠标 click/mouseenter/mouseleave，源码核实运行时无专有事件，均为契约宿主事件）。事件全部来自契约（resolveEditorEvents/eventsForType/Manager 各恰一次无重复、label 非裸 key、切语言 eventName 不变）；宿主 click/mouseenter/mouseleave 由外层 .vamis-node 派发并带 context.nativeEvent，SDK 与真实 Chromium 对三节点各触发一次且 nativeType 对齐；宿主显式 events/pluginEvents（含 []）优先，submit legacy 与 reset/crud2/cascader-select generic 回退保留；原 22 个旧测试的未迁移示例由 condition-builder/json-schema 改为 cascader-select 并全过（b-builder-contracts.test.ts、b-builder-runtime-contract.test.ts、browser-report.json）。',
+    styles: '**样式真实计算值（已验收）**：ConditionBuilder.vue/ConditionGroup.vue、JsonSchema.vue/jsonschema/*、JsonSchemaEditor.vue/schemaeditor/* 均未调用 useCustomStyle/CustomStyle，三契约显式 styles: []（不伪造 themeCss/wrapperCustomStyle 区域）；真实 VamisEditor 三节点外观页 theme-base-fields/themeCss.*/wrapperCustomStyle 字段均 0，Manager styles=[] 且属性/样式/事件诊断均 []。真实 Chromium 对三节点 className/style 验证外层 .vamis-node 计算 color 为 rgb(18, 52, 86)，未知 themeCss（baseControlClassName）与 wrapperCustomStyle（.keep-builder-style）不注入任何 style 文本或类，卸载后节点 0 且无样式残留（b-builder-contracts.test.ts、b-builder-runtime-i18n.test.ts、browser-report.json）。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（已验收）**：CONDITION_BUILDER_LOCALES 89、JSON_SCHEMA_LOCALES 78（含 6 runtime）、JSON_SCHEMA_EDITOR_LOCALES 91（含 12 runtime）键/语言（含 FormItem G4 56 键、hostMouseEventLocalePair 8 键、属性/事件/动作/数据标题/分组键），zh/en 键集合与顺序一致、全非空、插值参数一致并过 validateComponentContractLocales；纯 @maxid-open/vamis/contracts 入口零注册副作用（b-builder-pure-locales.test.ts）。core en-US 补齐 Condition.* 操作符/按钮/占位/校验词条（对齐 Amis en-US），ConditionValue 选择占位复用 core Select.placeholder；JsonSchema runtime 接 addProperty/addItem/keyPlaceholder/boolean/object/array 6 键，JsonSchemaEditor runtime 接 7 类标签/keyPlaceholder/titlePlaceholder/required/itemsLabel/addProperty 12 键，均经 registerComponentRuntimeLocales + translateComponentRuntime 支持宿主覆盖与缺键回退。SDK updateProps 同实例 zh→en→zh 实测 condition-builder 非/且或/操作符/占位/按钮/aria 切换，json-schema 添加属性/添加项/键占位/枚举占位/删除 aria 与 empty，json-schema-editor 类型标签/占位/必填/成员类型/添加属性/空态切换，业务 label/字段值保持且 Schema 不变；VamisRoot translate 与 extendLocale 预置覆盖优先；同一挂载 VamisEditor zh→en→zh 切换属性 label/分组/事件菜单/dataSchema 标题而 Schema/onEvent 键/undoStack/activeId 不变（b-builder-i18n.test.ts、b-builder-runtime-i18n.test.ts）。',
+    upgrade: '**A/B 与 B→A→B 保真（已验收）**：3 canonical 各 1 组经 runBf01Roundtrip 三代真实 VamisEditor（同一生产代码/布局/宿主，仅 vi.doMock(@maxid-open/vamis/contracts) 过滤 A）：A 过滤由 autoCollect 呈现的 inline 属性与 click 事件；B-only inline 出现并经真实 switch 写回 undo/redo，A 代真实 input 写保留字段（label）并 undo/redo，B2 从 A 结果重开恢复完整 42/37/40 属性与 3 事件并真实 mouseenter 一次性触发 BF01-MENTER|mouseenter 且 Schema 不变；未知对象（0/空串/false/null/数组）、未知枚举、未知 themeCss/wrapperCustomStyle/onEvent 全程深等保真（b-builder-roundtrip.test.ts）。',
+    cleanup: '**旧清单删除与面板接管（已验收）**：三类型原无专用面板/手写字段（非 contract 时仅通用回退，无旧手写面板可删），panel-metadata.ts 新增 buildConditionBuilderPanel/buildJsonSchemaPanel/buildJsonSchemaEditorPanel 三个静态 PANEL_BUILDERS 键（PANEL_ALIASES 零改动），全部为 managedContractGroup + contract-property refs + 共享 formItemBasic/State/ValidationContractRefs（显式 ref：condition-builder 27、json-schema 22、json-schema-editor 25；余 15 个 FormItem 布局/静态字段由 autoCollect 进入“其他属性”）：value/fields/formula/resetValue/schema/definitions/disabledTypes 用 JSON customField；raw 属性页手写契约字段 0、themeCss/wrapperCustomStyle 字段 0、onEvent event-editor 保留；组合后 119 属性与 __editorContractField 逐项恰 1、Manager 三诊断 []、legacyFieldsForPanel/typeProps/fieldsForType 键无重复；event-actions.ts/builtins.ts/panels.ts/register.ts/extras/renderer-defs.ts 零改动（三类型原本无 TYPE_EVENTS/BUILTIN_PLUGIN_EVENTS/KNOWN_EVENT_EXTRAS 条目，submit legacy、reset/crud2/cascader-select generic 回退保持）；旧测试中未迁移示例由 condition-builder/json-schema 改为 cascader-select；新 builder 使用 ASCII 占位 + __editorTitleKey，panel-metadata 中文计数不变、i18n guard 通过。',
+    gates: '**根 test / typecheck / 计划校验（已验收）**：新增 editor 5 文件 18 测（contracts 8、writeback 4、i18n 2、pure-locales 1、roundtrip 3）+ SDK 2 文件 10 测（runtime-contract 7、runtime-i18n 3）先反向变异 RED 再 GREEN（5 组：契约缺失、面板映射缺失、clear 动作失效、runtime 词包未注册、roundtrip inline 缺失；/tmp/vamis-bbuilder-verify/rounds/red-*.log 与 green-*.log）；标准根 pnpm test **4889/4889** 全绿（formula 185、core 1580、pro 182、editor 484 文件 1327 测、SDK 261 文件 1615 测，含 version:check/registry:check）、pnpm typecheck **0**、pnpm contract:plan:check（漂移守卫 found canonical 152、内建专用面板类型 162、属性/样式/事件 4837/54/671、运行时挂载待核 0）与 git diff --check 通过；i18n guard 通过；pnpm build 与 preview:size（raw 2141241 / gzip 502494 / brotli 391494，预算内）通过；Chromium **68/68**、0 pageerror、0 console error，15 张编辑器/runtime/双站截图逐张查看（/tmp/vamis-bbuilder-verify/）。',
+    writeback: '**状态与证据回写（已验收）**：§6 CCP-041/096/097 三行同笔改为已完成、§7.4.2 unit:condition-builder/unit:json-schema/unit:json-schema-editor 同笔勾选、B-Builder 八项 Checklist 全勾；§7.3 填实际 AI 分钟与 /tmp/vamis-bbuilder-verify/ 证据；主规格 §13 追加 B-Builder 审计记录（含 §7.1 任务单与 §7.2 真实字段核对表），CONTEXT 更新最近交付与后续计划；累计 **148/148** 实施单元、**155/155** CCP 行，36/36 批次全部完成进入用户验收；TODO 百分比不动。',
+  },
 }
 
 function batchChecklistItems(batch) {
@@ -1561,7 +1571,8 @@ function batchChecklistItems(batch) {
       batch.id === 'B-Editor' ||
       batch.id === 'B-Upload' ||
       batch.id === 'B-Combo' ||
-      batch.id === 'B-KV'
+      batch.id === 'B-KV' ||
+      batch.id === 'B-Builder'
     return { id, text, defaultChecked }
   })
 }
@@ -1652,6 +1663,7 @@ function renderChecklists(audited, existingText) {
         'unit:input-excel', 'unit:input-file', 'unit:input-image',
         'unit:combo', 'unit:input-table', 'unit:wizard',
         'unit:input-kv', 'unit:input-kvs',
+        'unit:condition-builder', 'unit:json-schema', 'unit:json-schema-editor',
       ].includes(g.itemId),
     ))
   }
@@ -1879,6 +1891,9 @@ function buildFamilyAndNotes(audited) {
     153: "B-Combo 已完成：wizard canonical 21P（17 auto + 4 custom；自有 steps/mode/startStep/initApi/initFetch/initFetchOn/api/target/redirect/reload/name/wrapWithPanel/actionPrevLabel/actionNextLabel/actionNextSaveLabel/actionFinishLabel/actionClassName/stepsClassName/stepClassName/bodyClassName/footerClassName）/11E（inited/stepChange/change/stepSubmitSucc/stepSubmitFail/finished/submitSucc/submitFail + 3 宿主鼠标）/8 actions（next/prev/goto-step/step-submit/submit/reset/reload/setValue）/0S；词包 88 键/语言含 9 个 runtime 键；重写 buildWizardPanel 为 contract refs（initFetch 经 autoCollect），默认按钮/步骤标题/失败提示双语。",
     48: "B-KV 已完成：input-kv canonical 57P（40 auto + 17 custom；FormItem G4 36 + 共享键值 14 + 专属 7：valueType/keyPlaceholder/valuePlaceholder/keySchema/valueSchema/defaultValue/autoParseJSON）/6E（add/delete/dragEnd + 3 宿主鼠标）/3 actions（clear/reset/setValue）/0S（styles 显式 []）；词包 126 键/语言；新增 buildInputKvPanel 为 contract refs + autoCollect；运行时动作 setValue/reset 按 KV 表单对象经 pipeIn 转行值；add/delete 事件 payload、defaultValue/autoParseJSON/valueType/keySchema/valueSchema、唯一必填校验与动作实测。",
     49: "B-KV 已完成：input-kvs canonical 54P（38 auto + 16 custom；FormItem G4 36 + 共享键值 14 + 专属 4：keyItem/valueItems/valueIsArray/multiLine）/6E（add/delete/dragEnd + 3 宿主鼠标）/3 actions（clear/reset/setValue）/0S（styles 显式 []）；词包 120 键/语言；新增 buildInputKvsPanel 为 contract refs + autoCollect；结构化/扁平 _value/valueIsArray 数组序列化、keyItem/valueItems、重复键校验与动作实测。",
+    41: "B-Builder 已完成：condition-builder canonical 42P（29 auto + 13 custom；FormItem G4 去 placeholder 35 + 自有 7：value/fields/formula/showNot/addBtnVisibleOn/addGroupBtnVisibleOn/resetValue）/3E 宿主鼠标/3 actions（clear/reset/setValue）/0S（styles 显式 []）；词包 89 键/语言；新增 buildConditionBuilderPanel 为 contract refs + autoCollect，value/fields/formula/resetValue 用 JSON customField，showNot/addBtnVisibleOn/addGroupBtnVisibleOn 自动控件；补齐 core en-US Condition.* 词条；嵌套规则/字段切换/公式/显隐表达式/动作实测。",
+    96: "B-Builder 已完成：json-schema canonical 37P（26 auto + 11 custom；FormItem G4 去 placeholder 35 + 共享 value + schema）/3E 宿主鼠标/0S（styles 显式 []）；词包 78 键/语言（含 6 runtime）；共享 json-schema-properties.ts 的 value 规格；新增 buildJsonSchemaPanel（value/schema JSON customField）；对象/数组/枚举/布尔/数字渲染与写回、别名 jsonSchema 与 schema.value 播种、runtime 文案双语实测。",
+    97: "B-Builder 已完成：json-schema-editor canonical 40P（28 auto + 12 custom；FormItem G4 去 placeholder 35 + 共享 value + definitions/rootTypeMutable/showRootInfo/disabledTypes）/3E 宿主鼠标/0S（styles 显式 []）；词包 91 键/语言（含 12 runtime）；新增 buildJsonSchemaEditorPanel（value/definitions/disabledTypes JSON customField）；结构与 items 类型编辑、definitions 预设、disabledTypes、rootTypeMutable/showRootInfo 默认隐藏/锁定与 runtime 文案双语实测。",
     51: "B-Editor 已完成：diff-editor canonical 41P（31 auto + 10 custom；FormItem G4 去掉 size/placeholder 34 + 自有 7：diffValue/language/options/editorTheme/size/value/resetValue）/6E（change/focus/blur + 3 宿主鼠标）/0S（styles 显式 []）；词包每语言 93 键；新增 DiffEditor.meta.ts/DiffEditor.locale.ts 与 buildDiffEditorPanel（options JSON、editorDidMount 在 NON_PROPERTY 明确不适用）；运行时不虚构专属文案。",
     52: "B-Editor 已完成：editor canonical 45P（33 auto + 12 custom；FormItem G4 去 size 35 + 自有 10：language/size/options/editorTheme/allowFullscreen/hideButtons/intellisense/editorDidMount/value/resetValue）/6E（change/focus/blur + 3 宿主鼠标）/0S；词包每语言 101 键；新增 Editor.meta.ts/Editor.locale.ts 与 buildEditorPanel（options JSON、intellisense pipe、editorDidMount 只读源码），全屏按钮双语 runtime 词包；语言别名保持注册表别名与 generic 事件回退。",
     77: "B-Editor 已完成：input-rich-text canonical 37P（28 auto + 9 custom；FormItem G4 36 + value）/3E（仅 3 宿主鼠标，运行时无专有事件）/0S；词包每语言 71 键；新增 InputRichText.meta.ts/InputRichText.locale.ts 与 buildInputRichTextPanel；vendor/options/receiver 等未接入富文本字段明确归 NON_PROPERTY；默认占位与精简提示接入双语 runtime 词包，显式 placeholder 不翻译。",
@@ -2219,7 +2234,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
       statuses = new Map()
     }
     for (const r of audited) {
-      if (statuses.has(r.n) && ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59, 40, 82, 153, 48, 49].includes(r.n))) {
+      if (statuses.has(r.n) && ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59, 40, 82, 153, 48, 49, 41, 96, 97].includes(r.n))) {
         ok(statuses.get(r.n) !== '未开始', `已完成组件契约（#${r.n}）状态不可回退为「未开始」`)
       }
     }
@@ -2284,7 +2299,7 @@ function renderPlan(audited, meta, options = {}) {
   const statusFromDisk = extractStatuses(existingText)
   const statusByN = new Map()
   for (const row of audited) {
-    const status = statusFromDisk.get(row.n) || ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59, 40, 82, 153, 48, 49].includes(row.n) ? '已完成' : '未开始')
+    const status = statusFromDisk.get(row.n) || ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59, 40, 82, 153, 48, 49, 41, 96, 97].includes(row.n) ? '已完成' : '未开始')
     statusByN.set(row.n, status)
   }
 
@@ -2344,7 +2359,7 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD、B-Editor、B-Upload、B-Combo 与 B-KV 已完成，下一阶段为 B-Builder）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD、B-Editor、B-Upload、B-Combo、B-KV 与 B-Builder 均已完成，全部 36 批契约迁移收口，等待用户最终验收）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
     `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
     `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
@@ -2612,7 +2627,7 @@ function renderPlan(audited, meta, options = {}) {
     '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD、B-Editor、B-Upload、B-Combo 与 B-KV 对应的 152 个 CCP 行已完成，其余 3 行默认 `未开始`；这 30 个组件/共享批的 145 个最终单元已勾。G0–G3D 平台批及上述 30 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
+    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD、B-Editor、B-Upload、B-Combo、B-KV 与 B-Builder 对应的 155 个 CCP 行已完成，无剩余未开始行；这 31 个组件/共享批的 148 个最终单元已勾。G0–G3D 平台批及上述 31 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
     '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
     '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
     '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
@@ -2834,7 +2849,7 @@ async function main() {
   for (const tr of parseExecutionTableRows(freshText)) {
     const idMatch = tr.cells[0].match(/`CCP-(\d{3})`/)
     const n = idMatch ? Number(idMatch[1]) : -1
-    const expectedStatus = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59, 40, 82, 153, 48, 49].includes(n) ? '已完成' : '未开始'
+    const expectedStatus = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59, 40, 82, 153, 48, 49, 41, 96, 97].includes(n) ? '已完成' : '未开始'
     if (tr.cells[tr.cells.length - 1] !== expectedStatus) {
       errors.push(`全新生成的 ${tr.cells[0]} 默认状态应为 ${expectedStatus}，实际 ${tr.cells[tr.cells.length - 1]}`)
     }

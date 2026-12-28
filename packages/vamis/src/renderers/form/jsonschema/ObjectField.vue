@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { Input, VamisIcon } from '@maxid-open/vamis-ui'
+import { useEnv } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../../component-runtime-locale'
 import Field from './Field.vue'
 
 interface Member {
@@ -20,6 +22,11 @@ const props = defineProps<{
   collapsable?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
+const env = useEnv()
+
+function runtimeText(suffix: string): string {
+  return translateComponentRuntime(env, `JsonSchema.runtime.${suffix}`)
+}
 
 let nextId = 1
 const collapsed = ref(props.collapsable === true)
@@ -185,7 +192,7 @@ const allowAdd = computed(() => props.schema?.additionalProperties !== false)
       :class="{ 'is-collapsed': collapsed }"
       role="button"
       tabindex="0"
-      :aria-label="title || 'object'"
+      :aria-label="title || runtimeText('object')"
       @click="toggleCollapsed"
       @keydown.enter.prevent="toggleCollapsed"
     ><VamisIcon name="right-arrow-bold" /></a>
@@ -219,7 +226,7 @@ const allowAdd = computed(() => props.schema?.additionalProperties !== false)
               :model-value="member.name"
               :disabled="disabled"
               :class="{ 'is-error': member.invalid === 'key' }"
-              placeholder="字段名"
+              :placeholder="runtimeText('keyPlaceholder')"
               @update:model-value="(value: string | number) => renameMember(member, String(value))"
             />
           </div>
@@ -236,7 +243,7 @@ const allowAdd = computed(() => props.schema?.additionalProperties !== false)
               type="button"
               class="vamis-json-schema-member__remove"
               :disabled="disabled"
-              aria-label="删除"
+              :aria-label="translateComponentRuntime(env, 'delete')"
               @click="removeMember(member)"
             >
               <VamisIcon name="remove" />
@@ -249,7 +256,7 @@ const allowAdd = computed(() => props.schema?.additionalProperties !== false)
           class="vamis-json-schema-object__add"
           :disabled="disabled"
           @click="addMember"
-        >添加属性</button>
+        >{{ runtimeText('addProperty') }}</button>
       </template>
     </div>
   </div>

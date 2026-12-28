@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
+import { useEnv } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../../component-runtime-locale'
 import Field from './Field.vue'
 
 interface TypeOption { label: string; value: string }
@@ -18,6 +20,11 @@ const props = defineProps<{
   typeMutable?: boolean
 }>()
 const emit = defineEmits<{ 'update:value': [value: Record<string, any>] }>()
+const env = useEnv()
+
+function runtimeText(suffix: string): string {
+  return translateComponentRuntime(env, `JsonSchemaEditor.runtime.${suffix}`)
+}
 
 let nextId = 1
 const members = reactive<Member[]>([])
@@ -110,7 +117,7 @@ function addMember() {
 
 <template>
   <div class="vamis-schema-editor-object">
-    <div v-if="!members.length" class="vamis-schema-editor__placeholder">&lt;空&gt;</div>
+    <div v-if="!members.length" class="vamis-schema-editor__placeholder">{{ translateComponentRuntime(env, 'placeholder.empty') }}</div>
     <div v-for="member in members" :key="member.id" class="vamis-schema-editor__member">
       <Field
         :value="member.schema"
@@ -135,6 +142,6 @@ function addMember() {
       class="vamis-schema-editor__add"
       :disabled="disabled"
       @click="addMember"
-    >添加属性</button>
+    >{{ runtimeText('addProperty') }}</button>
   </div>
 </template>

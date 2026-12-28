@@ -71,7 +71,7 @@ describe('B-TABLE host properties/events/styles override priority', () => {
     expect(resolveEditorEvents({ type: 'crud', includeGeneric: false }).source).toBe('contract')
     expect(eventsForType('submit').length).toBeGreaterThan(0)
     expect(getComponentContract('crud2').status).toBe('absent')
-    expect(getComponentContract('condition-builder').status).toBe('absent')
+    expect(getComponentContract('cascader-select').status).toBe('absent')
     expect(buildPanelBody('cascader-select')).toBeUndefined()
   })
 })
