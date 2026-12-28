@@ -81,6 +81,6 @@ describe('B-Feed1 host properties/events/styles override priority and legacy fal
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
     expect(ns.getComponentContract('crud').status).toBe('absent')
-    expect(ns.getComponentContract('audio').status).toBe('absent')
+    expect(ns.getComponentContract('dialog').status).toBe('absent')
   })
 })

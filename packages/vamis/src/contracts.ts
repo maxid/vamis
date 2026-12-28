@@ -248,6 +248,14 @@ import { TOAST_CONTRACT } from './renderers/Toast.meta'
 import { TOAST_LOCALES } from './renderers/Toast.locale'
 import { BADGE_CONTRACT } from './renderers/Badge.meta'
 import { BADGE_LOCALES } from './renderers/Badge.locale'
+import { AUDIO_CONTRACT } from './renderers/display/Audio.meta'
+import { AUDIO_LOCALES } from './renderers/display/Audio.locale'
+import { TASKS_CONTRACT } from './renderers/rest/Tasks.meta'
+import { TASKS_LOCALES } from './renderers/rest/Tasks.locale'
+import { WEB_COMPONENT_CONTRACT } from './renderers/rest/WebComponent.meta'
+import { WEB_COMPONENT_LOCALES } from './renderers/rest/WebComponent.locale'
+import { VAMIS_EMBED_CONTRACT } from './renderers/rest/VamisEmbed.meta'
+import { VAMIS_EMBED_LOCALES } from './renderers/rest/VamisEmbed.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -1387,6 +1395,52 @@ export {
 export type { BadgeNonPropertyFieldMeta } from './renderers/Badge.meta'
 export { BADGE_LOCALES } from './renderers/Badge.locale'
 export {
+  AUDIO_CONTRACT,
+  AUDIO_EVENT,
+  AUDIO_PROPERTIES,
+  AUDIO_STYLES,
+  AUDIO_EVENTS,
+  AUDIO_NON_PROPERTY_FIELDS,
+} from './renderers/display/Audio.meta'
+export type { AudioEventName, AudioNonPropertyFieldMeta } from './renderers/display/Audio.meta'
+export { AUDIO_LOCALES } from './renderers/display/Audio.locale'
+export {
+  TASKS_CONTRACT,
+  TASKS_EVENT,
+  TASKS_PROPERTIES,
+  TASKS_STYLES,
+  TASKS_EVENTS,
+  TASKS_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Tasks.meta'
+export type { TasksEventName, TasksNonPropertyFieldMeta } from './renderers/rest/Tasks.meta'
+export { TASKS_LOCALES, TASKS_RUNTIME_LOCALES } from './renderers/rest/Tasks.locale'
+export {
+  WEB_COMPONENT_CONTRACT,
+  WEB_COMPONENT_EVENT,
+  WEB_COMPONENT_PROPERTIES,
+  WEB_COMPONENT_STYLES,
+  WEB_COMPONENT_EVENTS,
+  WEB_COMPONENT_NON_PROPERTY_FIELDS,
+} from './renderers/rest/WebComponent.meta'
+export type {
+  WebComponentEventName,
+  WebComponentNonPropertyFieldMeta,
+} from './renderers/rest/WebComponent.meta'
+export { WEB_COMPONENT_LOCALES } from './renderers/rest/WebComponent.locale'
+export {
+  VAMIS_EMBED_CONTRACT,
+  VAMIS_EMBED_EVENT,
+  VAMIS_EMBED_PROPERTIES,
+  VAMIS_EMBED_STYLES,
+  VAMIS_EMBED_EVENTS,
+  VAMIS_EMBED_NON_PROPERTY_FIELDS,
+} from './renderers/rest/VamisEmbed.meta'
+export type {
+  VamisEmbedEventName,
+  VamisEmbedNonPropertyFieldMeta,
+} from './renderers/rest/VamisEmbed.meta'
+export { VAMIS_EMBED_LOCALES } from './renderers/rest/VamisEmbed.locale'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -1604,6 +1658,10 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: AVATAR_CONTRACT, locales: AVATAR_LOCALES },
   { contract: TOAST_CONTRACT, locales: TOAST_LOCALES },
   { contract: BADGE_CONTRACT, locales: BADGE_LOCALES },
+  { contract: AUDIO_CONTRACT, locales: AUDIO_LOCALES },
+  { contract: TASKS_CONTRACT, locales: TASKS_LOCALES },
+  { contract: WEB_COMPONENT_CONTRACT, locales: WEB_COMPONENT_LOCALES },
+  { contract: VAMIS_EMBED_CONTRACT, locales: VAMIS_EMBED_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

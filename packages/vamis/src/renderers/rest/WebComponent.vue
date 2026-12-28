@@ -64,6 +64,8 @@ const vWcAttrs: Directive<Element, Record<string, string>> = {
  */
 const listeners = new Map<string, (native: Event) => void>()
 let boundEl: Element | null = null
+/** 宿主三鼠标事件统一由外层 .vamis-node 的 SchemaRenderer 派发，组件内不再重复监听。 */
+const HOST_MOUSE_EVENTS = new Set(['click', 'mouseenter', 'mouseleave'])
 
 function detailValue(native: Event): unknown {
   return 'detail' in native ? (native as CustomEvent).detail : undefined
@@ -102,6 +104,7 @@ function syncListeners() {
   const wanted = new Set(onEvent)
   if (boundName.value) wanted.add('change')
   for (const name of wanted) {
+    if (HOST_MOUSE_EVENTS.has(name)) continue
     const handler = (native: Event) => {
       if (name === 'change') writeBack(native)
       void rendererApi?.dispatch(name, payloadOf(detailValue(native)), {

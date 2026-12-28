@@ -4672,6 +4672,114 @@ function buildAvatarPanel(): SchemaObject[] {
   ])
 }
 
+function buildAudioPanel(): SchemaObject[] {
+  const audioText = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+    })
+  return panelBody([
+    {
+      ...group('audio-source', [audioText('src')], 'audio-source'),
+      __editorTitleKey: 'Audio.group.source',
+    },
+    {
+      ...group('audio-playback', [
+        contractPropRef('autoPlay'),
+        contractPropRef('inline'),
+      ], 'audio-playback'),
+      __editorTitleKey: 'Audio.group.playback',
+    },
+    {
+      ...group('audio-controls', [
+        contractPropRef('rates', { customField: { type: 'json' } }),
+        contractPropRef('controls', { customField: { type: 'json' } }),
+        contractPropRef('progressInterval'),
+      ], 'audio-controls'),
+      __editorTitleKey: 'Audio.group.controls',
+    },
+  ])
+}
+
+function buildTasksPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('tasks-data', [
+        contractPropRef('items', { customField: { type: 'json' } }),
+        apiConfigContractPropRef('checkApi'),
+        contractPropRef('interval'),
+        apiConfigContractPropRef('submitApi'),
+        apiConfigContractPropRef('reSubmitApi'),
+      ], 'tasks-data'),
+      __editorTitleKey: 'Tasks.group.data',
+    },
+    {
+      ...group('tasks-labels', [
+        contractPropRef('taskNameLabel'),
+        contractPropRef('operationLabel'),
+        contractPropRef('statusLabel'),
+        contractPropRef('remarkLabel'),
+        contractPropRef('btnText'),
+        contractPropRef('retryBtnText'),
+      ], 'tasks-labels'),
+      __editorTitleKey: 'Tasks.group.labels',
+    },
+    {
+      ...group('tasks-status', [
+        contractPropRef('statusTextMap', { customField: { type: 'json' } }),
+        contractPropRef('statusLabelMap', { customField: { type: 'json' } }),
+        contractPropRef('initialStatusCode'),
+        contractPropRef('readyStatusCode'),
+        contractPropRef('loadingStatusCode'),
+        contractPropRef('errorStatusCode'),
+        contractPropRef('finishStatusCode'),
+        contractPropRef('canRetryStatusCode'),
+      ], 'tasks-status'),
+      __editorTitleKey: 'Tasks.group.status',
+    },
+    {
+      ...group('tasks-classes', [
+        contractPropRef('tableClassName'),
+        contractPropRef('btnClassName'),
+        contractPropRef('retryBtnClassName'),
+      ], 'tasks-classes'),
+      __editorTitleKey: 'Tasks.group.classes',
+    },
+  ])
+}
+
+function buildWebComponentPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('web-component-basic', [
+        contractPropRef('tag'),
+        contractPropRef('props', { customField: { type: 'json' } }),
+        contractPropRef('body', { customField: { type: 'json' } }),
+      ], 'web-component-basic'),
+      __editorTitleKey: 'WebComponent.group.basic',
+    },
+  ])
+}
+
+function buildVamisEmbedPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('vamis-content', [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('schema', { customField: { type: 'json' } }),
+        contractPropRef('body', { customField: { type: 'json' } }),
+      ], 'vamis-content'),
+      __editorTitleKey: 'VamisEmbed.group.content',
+    },
+    {
+      ...group('vamis-data', [
+        contractPropRef('defaultValue', { customField: { type: 'json' } }),
+        contractPropRef('props', { customField: { type: 'json' } }),
+      ], 'vamis-data'),
+      __editorTitleKey: 'VamisEmbed.group.data',
+    },
+  ])
+}
+
 function buildWizardPanel(): SchemaObject[] {
   return panelBody([
     group('接口与拉取', [
@@ -5044,6 +5152,10 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   alert: buildAlertPanel,
   spinner: buildSpinnerPanel,
   avatar: buildAvatarPanel,
+  audio: buildAudioPanel,
+  tasks: buildTasksPanel,
+  'web-component': buildWebComponentPanel,
+  vamis: buildVamisEmbedPanel,
   wizard: buildWizardPanel,
   'input-text': buildInputTextPanel,
   'input-email': buildInputTextPanel,
@@ -5212,6 +5324,7 @@ const PANEL_ALIASES: Record<string, string> = {
   'input-datetime-range': 'input-date-range',
   html: 'tpl',
   'qr-code': 'qrcode',
+  amis: 'vamis',
 }
 
 export function dedicatedPanelTypes(): string[] {

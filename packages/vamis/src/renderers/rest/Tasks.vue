@@ -6,19 +6,12 @@ import {
   isEffectiveApi,
   requestApi,
   resolveClassName,
-  taskBtnText,
   taskInterval,
   taskItems,
   taskLabel,
-  taskNameLabel,
-  taskOperationLabel,
-  taskRemarkLabel,
-  taskRetryBtnText,
   taskStatus,
   taskStatusClass,
   taskStatusCodes,
-  taskStatusLabel,
-  taskStatusText,
   useData,
   useEnv,
   useScoped,
@@ -27,17 +20,22 @@ import {
   type TaskItem,
 } from '@maxid-open/vamis-core'
 import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, VamisSpinnerMark } from '@maxid-open/vamis-ui'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { TASKS_RUNTIME_LOCALES } from './Tasks.locale'
 
 const props = defineProps<{
   schema: SchemaObject
   data?: Record<string, unknown>
   disabled?: boolean
 }>()
+registerComponentRuntimeLocales(TASKS_RUNTIME_LOCALES)
 const env = useEnv()
 const parentData = useData()
 const scoped = useScoped()
 const items = ref<TaskItem[]>([])
 const error = ref('')
+const errorKey = ref('')
+const errorDisplay = computed(() => error.value || (errorKey.value ? translateComponentRuntime(env, errorKey.value) : ''))
 const codes = computed(() => taskStatusCodes(props.schema))
 const interval = computed(() => taskInterval(props.schema))
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -53,7 +51,14 @@ items.value = sourceItems()
 // Amis componentDidUpdate：items 引用变化时重置本地任务列表。
 watch(
   () => props.schema.items,
-  () => {
+  (next, prev) => {
+    if (next === prev) return
+    // VamisRoot 切语言会重算 localizedSchema 生成新节点对象：items 内容未变时不重置本地任务状态。
+    try {
+      if (JSON.stringify(next) === JSON.stringify(prev)) return
+    } catch {
+      /* 非 JSON 值继续按引用变化重置 */
+    }
     items.value = sourceItems()
   },
 )
@@ -64,7 +69,7 @@ function currentData(): PlainObject {
 
 function handleLoaded(data: unknown) {
   if (!Array.isArray(data)) {
-    env.alert('返回格式不正确, 期望 response.data 为数组, 包含每个 task 的状态信息')
+    env.alert(translateComponentRuntime(env, 'Tasks.runtime.invalidResponse'))
     return
   }
   items.value = data as TaskItem[]
@@ -78,14 +83,18 @@ async function loadCheck(api: unknown, data: PlainObject) {
     const result = await requestApi(api as never, { env, data, reason: 'reload' })
     if (disposed || seq !== fetchSeq || result.skipped) return
     if (!result.ok) {
-      error.value = String(result.payload?.msg || '获取任务状态失败')
+      const message = result.payload?.msg
+      error.value = message == null ? '' : String(message)
+      errorKey.value = message == null || message === '' ? 'Tasks.runtime.loadFailed' : ''
       return
     }
     error.value = ''
+    errorKey.value = ''
     handleLoaded(result.data)
   } catch (e) {
     if (disposed || seq !== fetchSeq) return
     error.value = e instanceof Error ? e.message : String(e)
+    errorKey.value = ''
   }
 }
 
@@ -96,7 +105,7 @@ function tick(force = false) {
   if (!force && !items.value.some((item) => taskStatus(item) === codes.value.loading)) return
   const checkApi = props.schema.checkApi
   if (interval.value && !isEffectiveApi(checkApi as never, data)) {
-    env.alert('checkApi 没有设置, 不能及时获取任务状态')
+    env.alert(translateComponentRuntime(env, 'Tasks.runtime.checkApiMissing'))
     return
   }
   if (!isEffectiveApi(checkApi as never, data)) return
@@ -108,17 +117,19 @@ async function submitTask(item: TaskItem, index: number, retry = false) {
   const data = currentData()
   const api = retry ? props.schema.reSubmitApi : props.schema.submitApi
   if (!retry && !isEffectiveApi(api as never, data)) {
-    env.alert('submitApi 没有配置')
+    env.alert(translateComponentRuntime(env, 'Tasks.runtime.submitApiMissing'))
     return
   }
   if (retry && !isEffectiveApi(api as never, data)) {
-    env.alert('reSubmitApi 没有配置')
+    env.alert(translateComponentRuntime(env, 'Tasks.runtime.reSubmitApiMissing'))
     return
   }
   items.value = items.value.map((row, i) =>
     i === index ? { ...row, status: codes.value.loading } : row,
   )
   error.value = ''
+  errorKey.value = ''
+  let failureKey = ''
   try {
     const result = await requestApi(api as never, {
       env,
@@ -126,7 +137,11 @@ async function submitTask(item: TaskItem, index: number, retry = false) {
       reason: 'action',
     })
     if (disposed || result.skipped) return
-    if (!result.ok) throw new Error(String(result.payload?.msg || '提交失败'))
+    if (!result.ok) {
+      const message = result.payload?.msg
+      if (message == null || message === '') failureKey = 'Tasks.runtime.submitFailed'
+      throw new Error(message == null || message === '' ? translateComponentRuntime(env, failureKey) : String(message))
+    }
     const retData = result.data
     if (retData) {
       if (Array.isArray(retData)) {
@@ -148,7 +163,9 @@ async function submitTask(item: TaskItem, index: number, retry = false) {
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
     items.value = items.value.map((row, i) =>
-      i === index ? { ...item, status: codes.value.error, remark: message } : row,
+      i === index
+        ? { ...item, status: codes.value.error, remark: message, ...(failureKey ? { __errorKey: failureKey } : {}) }
+        : row,
     )
   }
 }
@@ -190,12 +207,37 @@ const tasksApi = {
 if (tasksApi.name || tasksApi.id) scoped?.register(tasksApi as never)
 onBeforeUnmount(() => scoped?.unregister(tasksApi as never))
 
-const nameCol = computed(() => taskNameLabel(props.schema))
-const statusCol = computed(() => taskStatusLabel(props.schema))
-const remarkCol = computed(() => taskRemarkLabel(props.schema))
-const opCol = computed(() => taskOperationLabel(props.schema))
-const goText = computed(() => taskBtnText(props.schema))
-const retryText = computed(() => taskRetryBtnText(props.schema))
+function labelOr(field: string, key: string): string {
+  const raw = props.schema[field]
+  return typeof raw === 'string' && raw ? raw : translateComponentRuntime(env, key)
+}
+
+const nameCol = computed(() => labelOr('taskNameLabel', 'Tasks.runtime.taskNameLabel'))
+const statusCol = computed(() => labelOr('statusLabel', 'Tasks.runtime.statusLabel'))
+const remarkCol = computed(() => labelOr('remarkLabel', 'Tasks.runtime.remarkLabel'))
+const opCol = computed(() => labelOr('operationLabel', 'Tasks.runtime.operationLabel'))
+const goText = computed(() => labelOr('btnText', 'Tasks.runtime.btnText'))
+const retryText = computed(() => labelOr('retryBtnText', 'Tasks.runtime.retryBtnText'))
+
+const DEFAULT_STATUS_KEYS = [
+  'Tasks.runtime.statusInitial',
+  'Tasks.runtime.statusReady',
+  'Tasks.runtime.statusLoading',
+  'Tasks.runtime.statusError',
+  'Tasks.runtime.statusFinish',
+  'Tasks.runtime.statusRetryable',
+] as const
+const defaultStatusTexts = computed(() =>
+  DEFAULT_STATUS_KEYS.map((key) => translateComponentRuntime(env, key)),
+)
+
+function statusText(item: TaskItem): string {
+  const index = taskStatus(item)
+  const rawMap = props.schema.statusTextMap
+  const custom = Array.isArray(rawMap) ? rawMap[index] : undefined
+  if (custom != null && String(custom)) return String(custom)
+  return defaultStatusTexts.value[index] || ''
+}
 
 function canRetry(item: TaskItem): boolean {
   return taskStatus(item) === codes.value.canRetry
@@ -208,6 +250,10 @@ function isBusy(item: TaskItem): boolean {
 }
 
 function remarkSchema(item: TaskItem): SchemaObject {
+  const key = (item as { __errorKey?: unknown }).__errorKey
+  if (typeof key === 'string' && key) {
+    return { type: 'tpl', tpl: translateComponentRuntime(env, key) }
+  }
   const raw = item.remark
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw as SchemaObject
   return { type: 'tpl', tpl: String(raw ?? '') }
@@ -231,8 +277,8 @@ function remarkSchema(item: TaskItem): SchemaObject {
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-if="error">
-          <TableCell colspan="4"><span class="text-danger">{{ error }}</span></TableCell>
+        <TableRow v-if="errorDisplay">
+          <TableCell colspan="4"><span class="text-danger">{{ errorDisplay }}</span></TableCell>
         </TableRow>
         <TableRow v-for="(item, i) in items" :key="(item.key as string) ?? i">
           <TableCell>{{ taskLabel(item, parentData) }}</TableCell>
@@ -260,7 +306,7 @@ function remarkSchema(item: TaskItem): SchemaObject {
             >{{ goText }}</Button>
           </TableCell>
           <TableCell>
-            <span class="label" :class="taskStatusClass(schema, item)">{{ taskStatusText(schema, item) }}</span>
+            <span class="label" :class="taskStatusClass(schema, item)">{{ statusText(item) }}</span>
           </TableCell>
           <TableCell class="vamis-tasks__remark">
             <SchemaRenderer
