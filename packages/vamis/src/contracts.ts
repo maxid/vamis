@@ -264,6 +264,12 @@ import { DIFF_EDITOR_CONTRACT } from './renderers/form/DiffEditor.meta'
 import { DIFF_EDITOR_LOCALES } from './renderers/form/DiffEditor.locale'
 import { INPUT_RICH_TEXT_CONTRACT } from './renderers/form/InputRichText.meta'
 import { INPUT_RICH_TEXT_LOCALES } from './renderers/form/InputRichText.locale'
+import { INPUT_FILE_CONTRACT } from './renderers/form/InputFile.meta'
+import { INPUT_FILE_LOCALES } from './renderers/form/InputFile.locale'
+import { INPUT_IMAGE_CONTRACT } from './renderers/form/InputImage.meta'
+import { INPUT_IMAGE_LOCALES } from './renderers/form/InputImage.locale'
+import { INPUT_EXCEL_CONTRACT } from './renderers/form/InputExcel.meta'
+import { INPUT_EXCEL_LOCALES } from './renderers/form/InputExcel.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
 import { SPINNER_LOCALES } from './renderers/Spinner.locale'
 import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
@@ -1506,6 +1512,48 @@ export {
 export type { InputRichTextNonPropertyFieldMeta } from './renderers/form/InputRichText.meta'
 export { INPUT_RICH_TEXT_LOCALES, INPUT_RICH_TEXT_RUNTIME_LOCALES } from './renderers/form/InputRichText.locale'
 export {
+  INPUT_FILE_CONTRACT,
+  INPUT_FILE_EVENT,
+  INPUT_FILE_PROPERTIES,
+  INPUT_FILE_STYLES,
+  INPUT_FILE_EVENTS,
+  INPUT_FILE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputFile.meta'
+export type { InputFileEventName, InputFileNonPropertyFieldMeta } from './renderers/form/InputFile.meta'
+export { INPUT_FILE_LOCALES, INPUT_FILE_RUNTIME_LOCALES } from './renderers/form/InputFile.locale'
+export {
+  INPUT_IMAGE_CONTRACT,
+  INPUT_IMAGE_EVENT,
+  INPUT_IMAGE_PROPERTIES,
+  INPUT_IMAGE_STYLES,
+  INPUT_IMAGE_EVENTS,
+  INPUT_IMAGE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputImage.meta'
+export type { InputImageEventName, InputImageNonPropertyFieldMeta } from './renderers/form/InputImage.meta'
+export { INPUT_IMAGE_LOCALES, INPUT_IMAGE_RUNTIME_LOCALES } from './renderers/form/InputImage.locale'
+export {
+  INPUT_EXCEL_CONTRACT,
+  INPUT_EXCEL_EVENT,
+  INPUT_EXCEL_PROPERTIES,
+  INPUT_EXCEL_STYLES,
+  INPUT_EXCEL_EVENTS,
+  INPUT_EXCEL_ACTIONS,
+  INPUT_EXCEL_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputExcel.meta'
+export type { InputExcelEventName, InputExcelNonPropertyFieldMeta } from './renderers/form/InputExcel.meta'
+export { INPUT_EXCEL_LOCALES, INPUT_EXCEL_RUNTIME_LOCALES } from './renderers/form/InputExcel.locale'
+export {
+  UPLOAD_SHARED_RUNTIME_LOCALES,
+  UPLOAD_FILE_EVENT,
+  UPLOAD_FILE_ACTIONS,
+  UPLOAD_IMAGE_ACTIONS,
+  createUploadOwnProperties,
+  createUploadProperties,
+  createUploadEvents,
+  createUploadLocales,
+} from './renderers/form/upload-properties'
+export type { UploadKind, UploadFileEventName } from './renderers/form/upload-properties'
+export {
   TABLE_COLUMN_FIELD_SPECS,
   TABLE_COLUMNS_EDITOR_FIELD_KEYS,
   TABLE_VIEW_COLUMN_CAPACITIES,
@@ -1843,6 +1891,9 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: EDITOR_CONTRACT, locales: EDITOR_LOCALES },
   { contract: DIFF_EDITOR_CONTRACT, locales: DIFF_EDITOR_LOCALES },
   { contract: INPUT_RICH_TEXT_CONTRACT, locales: INPUT_RICH_TEXT_LOCALES },
+  { contract: INPUT_FILE_CONTRACT, locales: INPUT_FILE_LOCALES },
+  { contract: INPUT_IMAGE_CONTRACT, locales: INPUT_IMAGE_LOCALES },
+  { contract: INPUT_EXCEL_CONTRACT, locales: INPUT_EXCEL_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

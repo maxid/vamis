@@ -1,0 +1,93 @@
+import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { FORM_ITEM_LOCALES } from '../FormItem.locale'
+import { hostMouseEventLocalePair } from '../host-mouse-events'
+
+const hostPair = hostMouseEventLocalePair('InputExcel')
+
+export const INPUT_EXCEL_RUNTIME_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    'InputExcel.runtime.placeholder': '拖拽 Excel 到这，或点击上传',
+    'InputExcel.runtime.parsed': '已解析 {{filename}}',
+    'InputExcel.runtime.parsing': '解析中',
+    'InputExcel.runtime.parseError': 'Excel 解析失败',
+    'InputExcel.runtime.unsupportedType': '仅支持 .xlsx / .xls 文件',
+    'InputExcel.runtime.xlsUnsupported': '.xls 暂不支持（需要 xlsx 转换库）',
+    'InputExcel.runtime.dragDrop': '拖拽文件到此',
+  },
+  'en-US': {
+    'InputExcel.runtime.placeholder': 'Drag an Excel file here, or click to upload',
+    'InputExcel.runtime.parsed': 'Parsed {{filename}}',
+    'InputExcel.runtime.parsing': 'Parsing',
+    'InputExcel.runtime.parseError': 'Failed to parse Excel',
+    'InputExcel.runtime.unsupportedType': 'Only .xlsx / .xls files are supported',
+    'InputExcel.runtime.xlsUnsupported': '.xls is not supported yet (requires an xlsx converter)',
+    'InputExcel.runtime.dragDrop': 'Drag files here',
+  },
+}
+
+export const INPUT_EXCEL_LOCALES: Record<string, LocaleConfig> = {
+  'zh-CN': {
+    ...FORM_ITEM_LOCALES['zh-CN'],
+    ...hostPair.zh,
+    ...INPUT_EXCEL_RUNTIME_LOCALES['zh-CN'],
+    'InputExcel.group.basic': '基本',
+    'InputExcel.group.parse': '解析设置',
+    'InputExcel.group.state': '状态',
+    'InputExcel.group.validation': '校验',
+    'InputExcel.property.value': '当前值',
+    'InputExcel.property.resetValue': '重置回退值',
+    'InputExcel.property.allSheets': '解析所有工作表',
+    'InputExcel.property.parseMode': '解析模式',
+    'InputExcel.property.parseMode.option.object': '对象数组',
+    'InputExcel.property.parseMode.option.array': '二维数组',
+    'InputExcel.property.includeEmpty': '包含空单元格',
+    'InputExcel.property.plainText': '纯文本解析',
+    'InputExcel.property.parseImage': '解析图片',
+    'InputExcel.property.imageDataURI': '图片使用 Data URI',
+    'InputExcel.property.maxLength': '最大数量',
+    'InputExcel.property.multiple': '多选解析',
+    'InputExcel.event.change': '值变化',
+    'InputExcel.event.change.description':
+      'Excel 解析完成或文件变更后派发；data.value 与同名字段为解析结果；preventDefault 阻止写回已解析结果',
+    'InputExcel.event.data.data': '事件数据',
+    'InputExcel.event.data.value': '当前表单值',
+    'InputExcel.action.clear': '清空',
+    'InputExcel.action.clear.description': '清空文件列表并把表单字段写为空字符串（不派发 change）',
+    'InputExcel.action.reset': '重置',
+    'InputExcel.action.reset.description': '清空文件列表并将字段重置为 resetValue 或初始值',
+    'InputExcel.action.setValue': '更新数据',
+    'InputExcel.action.setValue.description': '把字段写为指定的解析结果',
+  },
+  'en-US': {
+    ...FORM_ITEM_LOCALES['en-US'],
+    ...hostPair.en,
+    ...INPUT_EXCEL_RUNTIME_LOCALES['en-US'],
+    'InputExcel.group.basic': 'Basic',
+    'InputExcel.group.parse': 'Parse settings',
+    'InputExcel.group.state': 'State',
+    'InputExcel.group.validation': 'Validation',
+    'InputExcel.property.value': 'Current value',
+    'InputExcel.property.resetValue': 'Reset fallback value',
+    'InputExcel.property.allSheets': 'Parse all sheets',
+    'InputExcel.property.parseMode': 'Parse mode',
+    'InputExcel.property.parseMode.option.object': 'Object rows',
+    'InputExcel.property.parseMode.option.array': '2D array',
+    'InputExcel.property.includeEmpty': 'Include empty cells',
+    'InputExcel.property.plainText': 'Parse as plain text',
+    'InputExcel.property.parseImage': 'Parse images',
+    'InputExcel.property.imageDataURI': 'Images as Data URI',
+    'InputExcel.property.maxLength': 'Max count',
+    'InputExcel.property.multiple': 'Multiple files',
+    'InputExcel.event.change': 'Value change',
+    'InputExcel.event.change.description':
+      'Dispatched after Excel parsing finishes or files change; data.value and the same-name field hold the parsed result; preventDefault blocks writing the parsed result',
+    'InputExcel.event.data.data': 'Event data',
+    'InputExcel.event.data.value': 'Current form value',
+    'InputExcel.action.clear': 'Clear',
+    'InputExcel.action.clear.description': 'Clear the file list and write an empty string to the form field (change is not dispatched)',
+    'InputExcel.action.reset': 'Reset',
+    'InputExcel.action.reset.description': 'Clear the file list and reset the field to resetValue or its initial value',
+    'InputExcel.action.setValue': 'Update value',
+    'InputExcel.action.setValue.description': 'Write the given parsed result to the field',
+  },
+}

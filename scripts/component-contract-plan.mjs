@@ -266,7 +266,7 @@ const BATCH_DEFS = [
     id: 'B-Upload', kind: 'heavy', stage: '重型表格/CRUD/编辑器/枢纽',
     title: '重型上传：文件 / 图片 / Excel 解析',
     rows: [55, 59, 54], pre: ['G4'], lanes: '2（input-file/input-image 共享上传片段串行，excel 另 lane）',
-    focus: 'input-file 与 input-image 各自独立 canonical type 但共用 InputFile.vue，契约引用共享上传片段并按 type 隔离专有字段；receiver/api/accept/maxSize/拖拽/裁剪属性核真实消费；upload 进度/成功/失败事件 payload。',
+    focus: 'B-Upload 已完成（3 行、3 个最终单元与八项 Checklist 全部验收）：input-file / input-image / input-excel 3 个独立 canonical 共 194P（153 auto + 41 custom；input-file 71=56+15、input-image 77=60+17、input-excel 46=37+9）/18E（file/image 各 change/remove/success/fail + 3 宿主鼠标；excel change + 3 宿主鼠标）/5 actions（file/image 各 clear；excel clear/reset/setValue）/0S（三 SFC 均未调用 useCustomStyle，styles 显式 []）。新增共享上传片段 upload-properties.ts（属性/事件/双语词包工厂），input-file/image 按 type 隔离专有字段，input-excel 新增专用面板；运行时收口 InputFile 默认文案与 InputExcel 占位/解析/错误提示为组件 runtime 双语词包，成功事件 payload 的 value/[name] 与输入框内文件快照对齐、InputExcel 补 setData 使 setValue 动作走通；真实 VamisEditor 写回/undo、A/B 与 B→A→B 保真、Chromium 与 0 pageerror 全过；TODO 百分比不动。',
   },
   {
     id: 'B-Combo', kind: 'heavy', stage: '重型表格/CRUD/编辑器/枢纽',
@@ -1487,6 +1487,16 @@ const BATCH_CHECKLIST_OVERRIDES = {
     gates: '**根 test / typecheck / 计划校验（已验收）**：新增 8 个测试文件 20 测；3 组反向变异（Editor 全屏按钮硬编码、InputRichText 事件清空、Editor options 面板失 JSON customField）取得断言级 RED→恢复 GREEN（rounds/red-editor-runtime-i18n.log、red-input-rich-events.log、red-editor-options-panel.log）。标准根 pnpm test **4789/4789** 全绿（formula 185、core 1580、pro 182、editor 464 文件 1262 测、SDK 253 文件 1580 测），pnpm typecheck **0**，pnpm contract:plan:check（漂移守卫：found canonical **141**、内建专用面板类型 **151**、属性/样式/事件 **4228/54/594**、运行时挂载待核 0）与 git diff --check 通过；i18n guard（总 1636、panel-metadata 347）通过；pnpm build（SDK+playground+249 静态页）与 preview:size（raw **2139916** / gzip **502188** / brotli **391460**，预算内）通过；Chromium **36/36**、0 pageerror、0 console error，13 张编辑器/runtime/双站截图逐张查看（/tmp/vamis-beditor-verify/）。',
     writeback: '**状态与证据回写（已验收）**：§6 CCP-051/052/077 三行同笔改为已完成、§7.4.2 unit:diff-editor/unit:editor/unit:input-rich-text 同笔勾选、B-Editor 八项 Checklist 全勾；§7.3 填实际 AI 分钟与 /tmp/vamis-beditor-verify/ 证据；主规格 §13 追加 B-Editor 审计记录（含 §7.1 任务单与 §7.2 真实字段核对表），CONTEXT 更新最近交付与后续计划；累计 137/148 实施单元、144/155 CCP 行，下一阶段 B-Upload；TODO 百分比不动。',
   },
+  'B-Upload': {
+    props: '**属性真实写回 / undo（已验收）**：3 个独立 canonical 共 **194P（153 auto + 41 custom，无 readonly 声明）**：input-file 71（FormItem G4 去 placeholder 35 + 共享上传 28 + 文件专属 8；56 auto + 15 custom）、input-image 77（FormItem G4 去 placeholder 35 + 共享上传 28 + 图片专属 14；60 auto + 17 custom）、input-excel 46（FormItem G4 36 + 自有 10；37 auto + 9 custom）。共享上传片段 upload-properties.ts 统一属性/事件/词包工厂；autoUpload/initAutoFill/joinValues/dropCrop/reCropable/includeEmpty/plainText/imageDataURI 设 defaultValue:true 提示且打开面板不落库；receiver/startChunkApi/chunkApi/finishChunkApi/templateUrl 走 api-config-control，useChunk 经 input-text 双向转换 true/false/auto，crop/limit/uploadBtnText 走 json 对象不字符串化；真实 VamisEditor 逐项写回并 undo/redo 精确恢复，显式 false/0/空串/未知枚举/未知字段/themeCss/wrapperCustomStyle/onEvent 保真，validations 只读源码可展开（b-upload-editor-writeback.test.ts、b-upload-contracts.test.ts）。',
+    events: '**事件真实 payload（已验收）**：共 **18E** = input-file 7（change/remove/success/fail + 3 宿主鼠标）、input-image 7（同）、input-excel 4（change + 3 宿主鼠标）。四个上传事件由 InputFile.vue emitEvent 真实派发，change 携带 value/同名字段与 file 快照；remove 携带 item/path 且 preventDefault 阻止移除；fail 携带 item/error 且失败状态照常落盘；success 的 data.value 与 data[name] 为上传完成后的表单值（修复此前成功事件写出旧值问题）、data.file 为新上传项快照、item/result/path 对齐契约 dataSchema；input-excel 解析 xlsx 后 change 携带解析结果数组，.xls 拒绝路径按 Amis 同口径派发 change(undefined)，支持 clear/reset/setValue 动作（setValue 补 setData 走通内置动作管线）。来源全部 contract（resolveEditorEvents/eventsForType/Manager 各恰一次），宿主显式 events/pluginEvents（含 []）优先（b-upload-runtime-contract.test.ts、b-upload-contracts.test.ts）。',
+    styles: '**样式真实计算值（已验收）**：InputFile.vue / InputExcel.vue 及 ImageCropper/ImageGallery 均未调用 useCustomStyle/CustomStyle，三契约显式 `styles: []`（不伪造 themeCss/wrapperCustomStyle 区域）；真实 VamisEditor 三节点外观页 theme-base-fields/themeCss.*/wrapperCustomStyle 字段均 0，Manager styles=[] 且属性/样式/事件诊断均 []。真实 Chromium 对三节点通用 className/style 验证外层 `.vamis-node` 计算 color 为 rgb(18, 52, 86)，未知 themeCss 与 wrapperCustomStyle 不注入任何 style 文本、无假主题类；FormItem 外壳既有 wrapperCustomStyle-{id} 类不携带作者样式键，卸载后无样式残留（b-upload-runtime-i18n.test.ts、b-upload-contracts.test.ts、browser-report.json）。',
+    i18n: '**zh-CN / en-US 与宿主覆盖（已验收）**：三份同置 locale 包（INPUT_FILE_LOCALES / INPUT_IMAGE_LOCALES / INPUT_EXCEL_LOCALES）zh/en 键集合与顺序一致、全非空、插值参数一致并过 validateComponentContractLocales；纯 @maxid-open/vamis/contracts 入口零注册副作用（b-upload-pure-locales.test.ts）。运行时固定文案收口：InputFile.vue 全部硬编码中文改为 Upload.runtime.* 共享词包 + InputFile/InputImage 专属（文件上传/图片上传/拖拽排序），InputExcel.vue 占位/已解析/解析中/解析失败/类型限制/拖拽到此处改为 InputExcel.runtime.*（补英文）；显式 btnLabel/uploadBtnText/placeholder/invalid* 等业务文本不翻译。同实例 SDK updateProps zh→en→zh 实测文件大小提示/按钮/下载模板/移除 tooltip/图片上传块/拖拽提示/开始上传/Excel 占位/已解析/错误提示实时切换，业务 label 不变；宿主 extendLocale 预置覆盖、VamisRoot translate 覆盖与 fr-FR 缺词条回退正常；同一挂载 VamisEditor zh→en→zh 切换字段/选项/分组/事件菜单 label 而 Schema/onEvent 键/undoStack/activeId 不变（b-upload-i18n.test.ts、b-upload-runtime-i18n.test.ts）。',
+    upgrade: '**A/B 与 B→A→B 保真（已验收）**：3 canonical 各 1 组经 runBf01Roundtrip 三代真实 VamisEditor（同一生产代码/布局/宿主，仅 vi.doMock(@maxid-open/vamis/contracts) 过滤 A）：A 过滤 autoCollect 的 inline 属性、一个事件（input-file success / input-image fail / input-excel change）与 input-excel parseMode array 选项；B-only inline 出现并经真实 switch 写回 undo/redo，A 代真实 input 写回保留字段（btnLabel/frameImage/placeholder）并 undo/redo，B2 从 A 结果重开恢复完整 71/77/46 属性与 7/7/4 事件及 parseMode object/array 选项并真实 mouseenter 一次性触发 BF01-MENTER|mouseenter 且 Schema 不变；未知字段/未知枚举（含 parseMode legacy-parse）/未知 themeCss/wrapperCustomStyle/未知 onEvent 全程深等保真（b-upload-roundtrip.test.ts）。',
+    cleanup: '**旧清单删除（已验收）**：input-file / input-image 的旧手写 buildInputFilePanel（字段/开关/中文 label）重写为 buildInputFilePanel/buildInputImagePanel 纯 contract-property 引用 + 共享 formItemBasic/State/Validation refs，新增 buildInputExcelPanel 与静态 PANEL_BUILDERS 键 input-excel；旧手写字段清零、无 PANEL_ALIASES 改动；raw 属性页手写契约字段 0，input-file 显式 ref 56、input-image 62、input-excel 31，其余 15 个 FormItem 布局/静态字段经 autoCollect 进入其他属性；event-actions.ts/builtins.ts/panels.ts/register.ts/extras/renderer-defs.ts 零改动（三类型原本无 TYPE_EVENTS/BUILTIN_PLUGIN_EVENTS/KNOWN_EVENT_EXTRAS 条目，submit/reset/crud2 generic 回退保留）；组合后 194 属性各恰 1、三诊断 []、legacyFieldsForPanel/typeProps/fieldsForType 键无重复；新 builder 使用 ASCII 占位 + __editorTitleKey，panel-metadata 中文计数下降，i18n guard 通过。',
+    gates: '**根 test / typecheck / 计划校验（已验收）**：新增 editor 5 文件 17 测 + SDK 2 文件 9 测；4 组反向变异（成功事件旧 payload、crop 失 JSON customField、InputExcel 失 setData、按钮文案硬编码）取得断言级 RED→恢复 GREEN（/tmp/vamis-bupload-verify/rounds/red-*.log）；标准根 pnpm test **4815/4815** 全绿（formula 185、core 1580、pro 182、editor 469 文件 1279 测、SDK 255 文件 1589 测，含 version:check/registry:check）、pnpm typecheck **0**、pnpm contract:plan:check（漂移守卫 found canonical 144、专用面板 154、属性/样式/事件 4422/54/612、待核 0）与 git diff --check 通过；i18n guard（总 1617、panel-metadata 328）、pnpm build 与 preview:size（raw 2139969/gzip 502201/brotli 391369，预算内）通过；Chromium **44/44**、双站 6 路由 12 张截图逐张查看全过、0 pageerror、0 console error（/tmp/vamis-bupload-verify/）。',
+    writeback: '**状态与证据回写（已验收）**：§6 CCP-054/055/059 三行同笔改为已完成、§7.4.2 unit:input-excel/unit:input-file/unit:input-image 同笔勾选、B-Upload 八项 Checklist 全勾；§7.3 填实际 AI 分钟与 /tmp/vamis-bupload-verify/ 证据；主规格 §13 追加 B-Upload 审计记录（含 §7.1 任务单与 §7.2 真实字段核对表），CONTEXT 更新最近交付与后续计划；累计 140/148 实施单元、147/155 CCP 行，下一阶段 B-Combo；TODO 百分比不动。',
+  },
 }
 
 function batchChecklistItems(batch) {
@@ -1528,7 +1538,8 @@ function batchChecklistItems(batch) {
       batch.id === 'B-PageSvc' ||
       batch.id === 'B-TABLE' ||
       batch.id === 'B-CRUD' ||
-      batch.id === 'B-Editor'
+      batch.id === 'B-Editor' ||
+      batch.id === 'B-Upload'
     return { id, text, defaultChecked }
   })
 }
@@ -1616,6 +1627,7 @@ function renderChecklists(audited, existingText) {
         'unit:page', 'unit:app', 'unit:service',
         'unit:crud',
         'unit:diff-editor', 'unit:editor', 'unit:input-rich-text',
+        'unit:input-excel', 'unit:input-file', 'unit:input-image',
       ].includes(g.itemId),
     ))
   }
@@ -1841,6 +1853,9 @@ function buildFamilyAndNotes(audited) {
     51: "B-Editor 已完成：diff-editor canonical 41P（31 auto + 10 custom；FormItem G4 去掉 size/placeholder 34 + 自有 7：diffValue/language/options/editorTheme/size/value/resetValue）/6E（change/focus/blur + 3 宿主鼠标）/0S（styles 显式 []）；词包每语言 93 键；新增 DiffEditor.meta.ts/DiffEditor.locale.ts 与 buildDiffEditorPanel（options JSON、editorDidMount 在 NON_PROPERTY 明确不适用）；运行时不虚构专属文案。",
     52: "B-Editor 已完成：editor canonical 45P（33 auto + 12 custom；FormItem G4 去 size 35 + 自有 10：language/size/options/editorTheme/allowFullscreen/hideButtons/intellisense/editorDidMount/value/resetValue）/6E（change/focus/blur + 3 宿主鼠标）/0S；词包每语言 101 键；新增 Editor.meta.ts/Editor.locale.ts 与 buildEditorPanel（options JSON、intellisense pipe、editorDidMount 只读源码），全屏按钮双语 runtime 词包；语言别名保持注册表别名与 generic 事件回退。",
     77: "B-Editor 已完成：input-rich-text canonical 37P（28 auto + 9 custom；FormItem G4 36 + value）/3E（仅 3 宿主鼠标，运行时无专有事件）/0S；词包每语言 71 键；新增 InputRichText.meta.ts/InputRichText.locale.ts 与 buildInputRichTextPanel；vendor/options/receiver 等未接入富文本字段明确归 NON_PROPERTY；默认占位与精简提示接入双语 runtime 词包，显式 placeholder 不翻译。",
+    54: "B-Upload 已完成：input-excel canonical 46P（37 auto + 9 custom；FormItem G4 36 + 自有 10：value/resetValue/allSheets/parseMode/includeEmpty/plainText/parseImage/imageDataURI/maxLength/multiple）/4E（change + 3 宿主鼠标）/3 actions（clear/reset/setValue）/0S（styles 显式 []）；词包 zh/en 97 键；新增 InputExcel.meta.ts/InputExcel.locale.ts 与 buildInputExcelPanel（placeholder 保留 FormItem 键），运行时占位/解析/错误/拖拽提示收口为 InputExcel.runtime 双语并补 setData 走通 setValue。",
+    55: "B-Upload 已完成：input-file canonical 71P（56 auto + 15 custom；FormItem G4 去 placeholder 35 + 共享上传片段 28 + 文件专属 8：btnLabel/drag/btnClassName/btnUploadClassName/downloadUrl/templateUrl/documentation/documentLink）/7E（change/remove/success/fail + 3 宿主鼠标）/1 action（clear）/0S；共享上传属性/事件/词包工厂 upload-properties.ts，词包含 Upload.runtime 共享与 InputFile.runtime 键；重写 buildInputFilePanel 为 contract refs + autoCollect；运行时硬编码文案全部双语化，success payload 对齐新上传值。",
+    59: "B-Upload 已完成：input-image canonical 77P（60 auto + 17 custom；FormItem G4 去 placeholder 35 + 共享上传片段 28 + 图片专属 14：uploadBtnText/limit/frameImage/fixedSize/fixedSizeClassName/draggable/draggableTip/imageClassName/crop/dropCrop/initCrop/cropFormat/cropQuality/reCropable）/7E（change/remove/success/fail + 3 宿主鼠标）/1 action（clear）/0S；新增 buildInputImagePanel 为 contract refs（crop/limit/uploadBtnText JSON），file-only 字段不入契约并记 NON_PROPERTY；运行时图片上传/拖拽提示接入双语词包。",
     105: "B-DispCard 已完成：card canonical 33P（21 auto+12 custom：header/title/subTitle/description/desc/avatar/avatarText/highlight/href/blank/body/media/mediaPosition/actions/actionsCount/toolbar/itemAction/secondary/8 个 classNames/dragging/selectable/checkable/selected/hideCheckToggler/useCardLabel/checkOnItemClick）/3E 宿主鼠标/0S；媒体/头部/动作复杂配置走 JSON/只读卡，词包 51 键，新增 buildCardPanel。",
     106: "B-DispCard 已完成：cards canonical 17P（10 auto+7 custom：card/source/placeholder/title/header/footer/headerClassName/footerClassName/itemClassName/columnsCount/masonryLayout/selectable/multiple/checkOnItemClick/hideCheckToggler/checkAll/hideQuickSaveBtn）/8E（selected/selectedChange/rowClick/orderChange/quickEditSubmit + 3 宿主）/7 actions（select/selectAll/clearAll/initDrag/cancelDrag/setValue/submitQuickEdit）/1S（baseControlClassName + wrapperCustomStyle root/.vamis-node）；词包 74 键，新增 buildCardsPanel，旧 panels EXTRA_PROP_FIELDS 删除。",
     107: "B-DispCard 已完成：carousel canonical 20P（10 auto+10 custom：options/value/name/itemSchema/auto/interval/duration/width/height/controls/controlsTheme/animation/thumbMode/alwaysShowArrow/mouseEvent/loop/direction/icons/multiple/placeholder）/4E（change + 3 宿主）/3 actions（next/prev/goto-image）/0S；词包 52 键，新增 buildCarouselPanel。",
@@ -2175,7 +2190,7 @@ function validatePlanIntegrity(audited, meta, existingPlanText, options = {}) {
       statuses = new Map()
     }
     for (const r of audited) {
-      if (statuses.has(r.n) && ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77].includes(r.n))) {
+      if (statuses.has(r.n) && ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59].includes(r.n))) {
         ok(statuses.get(r.n) !== '未开始', `已完成组件契约（#${r.n}）状态不可回退为「未开始」`)
       }
     }
@@ -2240,7 +2255,7 @@ function renderPlan(audited, meta, options = {}) {
   const statusFromDisk = extractStatuses(existingText)
   const statusByN = new Map()
   for (const row of audited) {
-    const status = statusFromDisk.get(row.n) || ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77].includes(row.n) ? '已完成' : '未开始')
+    const status = statusFromDisk.get(row.n) || ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59].includes(row.n) ? '已完成' : '未开始')
     statusByN.set(row.n, status)
   }
 
@@ -2300,7 +2315,7 @@ function renderPlan(audited, meta, options = {}) {
     '# 组件契约全量执行计划（155 项摸底与批次清单）',
     '',
     `- 日期：2026-12-26`,
-    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD 与 B-Editor 已完成，下一阶段为 B-Upload）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
+    `- 状态：**执行真源（G0–G3 平台前置已验收；G3D 设计器一致性/i18n 验收后继续推进组件批，当前 P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD、B-Editor 与 B-Upload 已完成，下一阶段为 B-Combo）**；契约迁移范围覆盖组件 TODO 侧栏 **155** 项，不上调任何组件完成度`,
     `- **${PRIORITY_RULE}**。平台阶段 G0 → G1 → G2 → G3 与设计器一致性平台批 G3D 全部验收通过后，才允许启动或继续推进 P-ACT / P-DIV / P-IT 等组件批；试点与 G4 共享契约验收后再进入批量推广。`,
     `- 摸底基线：\`${BASELINE_COMMIT}\`（\`dev\` 分支基线提交；每次运行脚本均以当前工作区源码实时重算审计数据）`,
     `- 生成方式：由 [\`scripts/component-contract-plan.mjs\`](../../../scripts/component-contract-plan.mjs) 自动生成。**不要手改计数、ID、type、批次列或 checklist 的 item ID/说明结构**；修改批次配置或 checklist 模板后运行 \`pnpm contract:plan\`，校验运行 \`pnpm contract:plan:check\`（也可用 \`node scripts/component-contract-plan.mjs [--check] [--out <路径>]\`）。重生成会自动保留执行表「状态」列、§7.4 Checklist 所有手动勾选状态与 §7.3 批次验收记录块。`,
@@ -2568,7 +2583,7 @@ function renderPlan(audited, meta, options = {}) {
     '### 5.2 状态流转与 Checklist / 状态列回写规则',
     '',
     '- 状态词只允许：**`未开始`**、**`进行中`**、**`已完成`**、**`阻塞`**。',
-    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD 与 B-Editor 对应的 144 个 CCP 行已完成，其余 11 行默认 `未开始`；这 27 个组件/共享批的 137 个最终单元已勾。G0–G3D 平台批及上述 27 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
+    '- **初始状态与预勾**：P-ACT、P-DIV、P-IT、G4、B-L01、B-L02、B-F01、B-FormCore、B-FormB1、B-FormB2、B-Opt1、B-Opt2、B-Opt3、B-Date1、B-Date2、B-DispText、B-DispBadge、B-DispChart、B-DispCard、B-DispMedia、B-Feed1、B-Feed2、B-Overlay、B-PageSvc、B-TABLE、B-CRUD、B-Editor 与 B-Upload 对应的 147 个 CCP 行已完成，其余 8 行默认 `未开始`；这 28 个组件/共享批的 140 个最终单元已勾。G0–G3D 平台批及上述 28 批的八项 Checklist 均按完整证据默认勾选 `[x]`，其余批次和单元最终验收默认 `[ ]`，按实际执行状态持久化。',
     '- **勾选格式与持久化**：每行 checkbox 固定为 ``- [ ] `itemId` 说明`` 或 ``- [x] `itemId` 说明``（小写 `x`、单反引号 ID、ID 与说明之间一个空格）。手动勾选只改方括号内的空格/`x`，**不要改 item ID 或增删/挪动行**；item ID 用「批次 ID + DoD 维度 ID」（如 `P-ACT:events`）或「`unit:` + canonical unitKey」（如 `unit:action`、`unit:input-text`），重生成按这些稳定 ID 对齐磁盘勾选（显式取消 `[x]`→`[ ]` 也会保留），不依赖行号或标题文字。任何改文案/增删维度都须改 `scripts/component-contract-plan.mjs` 后重生成。',
     '- **认领与推进**：某实施单元开始编码时将单元内所有行改为 `进行中`；同一 `unitKey` 的多行（如 `action`/`button`、`input-text`/`input-password`、`input-date`/`input-datetime`/`input-time`、`html`/`tpl`、`office-viewer` 双行）状态必须一致推进、同时完成，不得单独标完成。**部分维度勾选允许 `进行中` 状态**：§7.4.1 批次 Checklist 勾了几项而执行表仍为 `进行中` 是正常中间态，`--check` 不报错。',
     '- **最终验收与状态列的回写顺序（强一致，缺一不可）**：',
@@ -2790,7 +2805,7 @@ async function main() {
   for (const tr of parseExecutionTableRows(freshText)) {
     const idMatch = tr.cells[0].match(/`CCP-(\d{3})`/)
     const n = idMatch ? Number(idMatch[1]) : -1
-    const expectedStatus = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77].includes(n) ? '已完成' : '未开始'
+    const expectedStatus = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 53, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 88, 89, 90, 91, 92, 93, 98, 99, 100, 51, 52, 77, 54, 55, 59].includes(n) ? '已完成' : '未开始'
     if (tr.cells[tr.cells.length - 1] !== expectedStatus) {
       errors.push(`全新生成的 ${tr.cells[0]} 默认状态应为 ${expectedStatus}，实际 ${tr.cells[tr.cells.length - 1]}`)
     }

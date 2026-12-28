@@ -2396,27 +2396,181 @@ function buildInputTreePanel(): SchemaObject[] {
   )
 }
 
-function buildInputFilePanel(image: boolean): SchemaObject[] {
+function uploadApiRef(name: string, extra: SchemaObject = {}): SchemaObject {
+  return contractPropRef(name, {
+    customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+    ...extra,
+  })
+}
+
+function useChunkContractRef(): SchemaObject {
+  const toText = (value: unknown) =>
+    value === true ? 'true' : value === false ? 'false' : value == null ? '' : String(value)
+  const fromText = (value: unknown) => {
+    const text = typeof value === 'string' ? value.trim() : ''
+    if (!text || text === 'auto') return undefined
+    if (text === 'true') return true
+    if (text === 'false') return false
+    return text
+  }
+  return contractPropRef('useChunk', {
+    pipeIn: toText,
+    pipeOut: fromText,
+    customField: {
+      type: 'input-text',
+      placeholder: 'auto / true / false',
+      pipeIn: toText,
+      pipeOut: fromText,
+    },
+  })
+}
+
+function uploadSharedContractRefs(): SchemaObject[] {
+  return [
+    contractPropRef('accept'),
+    contractPropRef('capture'),
+    contractPropRef('multiple'),
+    contractPropRef('maxLength'),
+    contractPropRef('maxSize'),
+    uploadApiRef('receiver'),
+    contractPropRef('autoUpload'),
+    contractPropRef('hideUploadButton'),
+    contractPropRef('asBase64'),
+    contractPropRef('asBlob'),
+    contractPropRef('extractValue'),
+    contractPropRef('joinValues'),
+    contractPropRef('delimiter', { placeholder: ',' }),
+    contractPropRef('fileField'),
+    contractPropRef('nameField'),
+    contractPropRef('valueField'),
+    contractPropRef('urlField'),
+    contractPropRef('initAutoFill'),
+    contractPropRef('invalidTypeMessage'),
+    contractPropRef('invalidSizeMessage'),
+    useChunkContractRef(),
+    contractPropRef('chunkSize'),
+    contractPropRef('concurrency'),
+    uploadApiRef('startChunkApi'),
+    uploadApiRef('chunkApi'),
+    uploadApiRef('finishChunkApi'),
+    contractPropRef('value'),
+    contractPropRef('resetValue'),
+  ]
+}
+
+function buildInputFilePanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      text('name', '字段名'),
-      text('label', '标题'),
-      text('description', '描述说明'),
-      sw('required', '必填'),
-    ]),
-    group('上传设置', [
-      text('btnLabel', '按钮文案'),
-      text('accept', '文件类型', { placeholder: image ? 'image/*' : '.pdf,.zip 或 image/*' }),
-      text('receiver', '上传接口'),
-      num('maxLength', '最大数量', { min: 1, precision: 0 }),
-      text('maxSize', '最大文件大小', { placeholder: '单位字节，如 5242880' }),
-      sw('multiple', '多选上传'),
-      sw('autoUpload', '自动上传'),
-      sw('drag', '拖拽上传'),
-      ...(image
-        ? [sw('crop', '启用裁剪'), sw('asBase64', '转 Base64 存储')]
-        : [sw('asBase64', '转 Base64 存储')]),
-    ]),
+    managedContractGroup('Basic', formItemBasicContractRefs(null), 'input-file-basic', 'InputFile.group.basic'),
+    managedContractGroup(
+      'Upload settings',
+      uploadSharedContractRefs(),
+      'input-file-upload',
+      'InputFile.group.upload',
+    ),
+    managedContractGroup(
+      'File display',
+      [
+        contractPropRef('btnLabel'),
+        contractPropRef('drag'),
+        contractPropRef('btnClassName'),
+        contractPropRef('btnUploadClassName'),
+        contractPropRef('downloadUrl'),
+        uploadApiRef('templateUrl'),
+        contractPropRef('documentation'),
+        contractPropRef('documentLink'),
+      ],
+      'input-file-display',
+      'InputFile.group.display',
+    ),
+    managedContractGroup('State', formItemStateContractRefs(), 'input-file-state', 'InputFile.group.state'),
+    managedContractGroup(
+      'Validation',
+      formItemValidationContractRefs(),
+      'input-file-validation',
+      'InputFile.group.validation',
+    ),
+  ])
+}
+
+function buildInputImagePanel(): SchemaObject[] {
+  return panelBody([
+    managedContractGroup('Basic', formItemBasicContractRefs(null), 'input-image-basic', 'InputImage.group.basic'),
+    managedContractGroup(
+      'Upload settings',
+      uploadSharedContractRefs(),
+      'input-image-upload',
+      'InputImage.group.upload',
+    ),
+    managedContractGroup(
+      'Image settings',
+      [
+        contractPropRef('uploadBtnText', { customField: { type: 'json' } }),
+        contractPropRef('frameImage'),
+        contractPropRef('imageClassName'),
+        contractPropRef('fixedSize'),
+        contractPropRef('fixedSizeClassName'),
+        contractPropRef('draggable'),
+        contractPropRef('draggableTip'),
+        contractPropRef('limit', { customField: { type: 'json' } }),
+      ],
+      'input-image-display',
+      'InputImage.group.image',
+    ),
+    managedContractGroup(
+      'Crop',
+      [
+        contractPropRef('crop', { customField: { type: 'json' } }),
+        contractPropRef('dropCrop'),
+        contractPropRef('initCrop'),
+        contractPropRef('cropFormat'),
+        contractPropRef('cropQuality'),
+        contractPropRef('reCropable'),
+      ],
+      'input-image-crop',
+      'InputImage.group.crop',
+    ),
+    managedContractGroup('State', formItemStateContractRefs(), 'input-image-state', 'InputImage.group.state'),
+    managedContractGroup(
+      'Validation',
+      formItemValidationContractRefs(),
+      'input-image-validation',
+      'InputImage.group.validation',
+    ),
+  ])
+}
+
+function buildInputExcelPanel(): SchemaObject[] {
+  return panelBody([
+    managedContractGroup(
+      'Basic',
+      formItemBasicContractRefs(contractPropRef('placeholder')),
+      'input-excel-basic',
+      'InputExcel.group.basic',
+    ),
+    managedContractGroup(
+      'Parse settings',
+      [
+        contractPropRef('allSheets'),
+        contractPropRef('parseMode'),
+        contractPropRef('includeEmpty'),
+        contractPropRef('plainText'),
+        contractPropRef('parseImage'),
+        contractPropRef('imageDataURI'),
+        contractPropRef('maxLength'),
+        contractPropRef('multiple'),
+        contractPropRef('value'),
+        contractPropRef('resetValue'),
+      ],
+      'input-excel-parse',
+      'InputExcel.group.parse',
+    ),
+    managedContractGroup('State', formItemStateContractRefs(), 'input-excel-state', 'InputExcel.group.state'),
+    managedContractGroup(
+      'Validation',
+      formItemValidationContractRefs(),
+      'input-excel-validation',
+      'InputExcel.group.validation',
+    ),
   ])
 }
 
@@ -5959,8 +6113,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'tree-select': buildTreeSelectPanel,
   'nested-select': buildNestedSelectPanel,
   'input-tree': buildInputTreePanel,
-  'input-file': () => buildInputFilePanel(false),
-  'input-image': () => buildInputFilePanel(true),
+  'input-file': buildInputFilePanel,
+  'input-image': buildInputImagePanel,
+  'input-excel': buildInputExcelPanel,
   image: buildImagePanel,
   iframe: buildIframePanel,
   images: buildImagesPanel,

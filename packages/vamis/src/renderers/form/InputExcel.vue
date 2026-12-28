@@ -15,6 +15,8 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { INPUT_EXCEL_RUNTIME_LOCALES } from './InputExcel.locale'
 import FormItem from '../FormItem.vue'
 
 type ExcelState = 'pending' | 'parsed' | 'error'
@@ -36,6 +38,11 @@ const scoped = useScoped()
 const scope = useScope()
 const overlay = useOverlay()
 const formApi = useFormApi()
+registerComponentRuntimeLocales(INPUT_EXCEL_RUNTIME_LOCALES)
+
+function excelText(suffix: string, data?: Record<string, unknown>): string {
+  return translateComponentRuntime(env, `InputExcel.runtime.${suffix}`, { data })
+}
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const pristine = name.value ? fieldApi.getValue(name.value) : props.schema.value
@@ -49,7 +56,7 @@ const rawValue = computed(() => (name.value ? fieldApi.getValue(name.value) : pr
 const placeholder = computed(() =>
   props.schema.placeholder != null && props.schema.placeholder !== ''
     ? String(props.schema.placeholder)
-    : env.translate('Excel.placeholder'),
+    : excelText('placeholder'),
 )
 const files = ref<ExcelFileItem[]>([])
 const dragActive = ref(false)
@@ -222,11 +229,11 @@ function parseWorkbook(workbook: any, ExcelJS: any): unknown {
 
 async function processExcelFile(file: File, id: string) {
   if (!file.name.toLowerCase().endsWith('.xlsx') && !file.name.toLowerCase().endsWith('.xls')) {
-    updateFile(id, { state: 'error', error: '仅支持 .xlsx / .xls 文件' })
+    updateFile(id, { state: 'error', error: excelText('unsupportedType') })
     return
   }
   if (file.name.toLowerCase().endsWith('.xls')) {
-    updateFile(id, { state: 'error', error: '.xls 暂不支持（需要 xlsx 转换库）' })
+    updateFile(id, { state: 'error', error: excelText('xlsUnsupported') })
     return
   }
   try {
@@ -240,7 +247,7 @@ async function processExcelFile(file: File, id: string) {
   } catch (error) {
     updateFile(id, {
       state: 'error',
-      error: error instanceof Error ? error.message : env.translate('Excel.parseError'),
+      error: error instanceof Error ? error.message : excelText('parseError'),
     })
   }
 }
@@ -357,6 +364,13 @@ async function doAction(action: { actionType?: string; value?: unknown; args?: {
 function makeApi(id: string) {
   return {
     name: id,
+    setData(values: Record<string, unknown>) {
+      if (!values || typeof values !== 'object') return
+      const next =
+        name.value && Object.prototype.hasOwnProperty.call(values, name.value) ? values[name.value] : values.value
+      if (next === undefined) return
+      if (name.value) fieldApi.setValue(name.value, next)
+    },
     doAction,
     getValue: () => rawValue.value,
     getData: () => ({ value: rawValue.value, ...(name.value ? { [name.value]: rawValue.value } : {}) }),
@@ -398,7 +412,7 @@ onBeforeUnmount(() => {
             @drop="onDrop"
           >
             <p v-if="files.length && files[0].state === 'parsed'">
-              {{ env.translate('Excel.parsed', { filename: files[0].name }) }}
+              {{ excelText('parsed', { filename: files[0].name }) }}
             </p>
             <p v-else-if="files.length && files[0].state === 'error'">{{ files[0].error }}</p>
             <p v-else>{{ placeholder }}</p>
@@ -420,7 +434,7 @@ onBeforeUnmount(() => {
             @drop="onDrop"
           >
             <div class="vamis-excel-control__accept-tip">
-              <p>{{ dragActive ? env.translate('File.dragDrop') : placeholder }}</p>
+              <p>{{ dragActive ? excelText('dragDrop') : placeholder }}</p>
             </div>
           </div>
           <ul v-if="files.length" class="vamis-excel-control__list">
@@ -444,7 +458,7 @@ onBeforeUnmount(() => {
                 </button>
               </div>
               <div v-if="file.state === 'pending'" class="vamis-excel-control__progress">
-                <p>{{ env.translate('Excel.parsing') }}</p>
+                <p>{{ excelText('parsing') }}</p>
               </div>
               <div v-else-if="file.state === 'error'" class="vamis-excel-control__progress">
                 <p>{{ file.error }}</p>

@@ -44,6 +44,9 @@ import {
 } from '@maxid-open/vamis-core'
 import { Button, VamisClose, VamisIcon } from '@maxid-open/vamis-ui'
 import { useFieldValue, useForm } from '../../formContext'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { INPUT_FILE_RUNTIME_LOCALES } from './InputFile.locale'
+import { INPUT_IMAGE_RUNTIME_LOCALES } from './InputImage.locale'
 import FormItem from '../FormItem.vue'
 import ImageCropper from './ImageCropper.vue'
 import ImageGallery, { type ImageGalleryItem } from '../../overlay/ImageGallery.vue'
@@ -74,9 +77,21 @@ const pendingSubmitResolvers = new Set<(result: boolean | string) => void>()
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const imageMode = computed(() => String(props.schema.type || '') === 'input-image')
+registerComponentRuntimeLocales(INPUT_FILE_RUNTIME_LOCALES)
+registerComponentRuntimeLocales(INPUT_IMAGE_RUNTIME_LOCALES)
+
+function uploadText(suffix: string, data?: Record<string, unknown>): string {
+  return translateComponentRuntime(env, `Upload.runtime.${suffix}`, { data })
+}
+
+function modeText(suffix: string, data?: Record<string, unknown>): string {
+  const prefix = imageMode.value ? 'InputImage' : 'InputFile'
+  return translateComponentRuntime(env, `${prefix}.runtime.${suffix}`, { data })
+}
+
 const imageDraggable = computed(() => imageMode.value && props.schema.draggable === true)
 const imageDraggableTip = computed(() =>
-  props.schema.draggableTip != null ? String(props.schema.draggableTip) : '拖拽排序',
+  props.schema.draggableTip != null ? String(props.schema.draggableTip) : uploadText('draggableTip'),
 )
 const multiple = computed(() => props.schema.multiple === true)
 const autoUpload = computed(() => props.schema.autoUpload !== false)
@@ -111,9 +126,9 @@ const finishChunkApi = computed(() => (props.schema.finishChunkApi == null ? '/a
 const btnLabel = computed(() => {
   const raw = props.schema.btnLabel
   if (raw != null && raw !== '') return filterTpl(String(raw), viewData.value)
-  if (!multiple.value && files.value.length) return '重新选择'
-  if (multiple.value && files.value.length) return '继续添加'
-  return '文件上传'
+  if (!multiple.value && files.value.length) return uploadText('selectAgain')
+  if (multiple.value && files.value.length) return uploadText('addMore')
+  return modeText('upload')
 })
 const selectDisabled = computed(
   () =>
@@ -126,7 +141,7 @@ const uploadedCount = computed(() => files.value.filter((item) => item.state ===
 const downloadUrl = computed(() => props.schema.downloadUrl)
 const templateUrl = computed(() => props.schema.templateUrl)
 const documentation = computed(() =>
-  props.schema.documentation != null ? String(props.schema.documentation) : '帮助文档',
+  props.schema.documentation != null ? String(props.schema.documentation) : uploadText('documentation'),
 )
 // Amis 源码 InputImage / InputFile 的 initAutoFill 默认都是 true（属性表写 false 是文档笔误）。
 const initAutoFill = computed(() => props.schema.initAutoFill !== false)
@@ -136,7 +151,7 @@ const fileField = computed(() => fileFieldName(props.schema, 'file'))
 const uploadLabel = computed(() => {
   const raw = props.schema.uploadBtnText
   if (raw != null && raw !== '' && typeof raw !== 'object') return filterTpl(String(raw), viewData.value)
-  return '图片上传'
+  return modeText('upload')
 })
 const uploadTextSchemas = computed<SchemaObject[]>(() => {
   const raw = props.schema.uploadBtnText
@@ -208,15 +223,20 @@ function formValueOf(list = files.value): unknown {
   return filesToFormValue(list, props.schema)
 }
 
-async function emitEvent(eventName: string, extra: Record<string, unknown> = {}): Promise<boolean> {
-  const value = formValueOf()
+async function emitEvent(
+  eventName: string,
+  extra: Record<string, unknown> = {},
+  options: { value?: unknown; files?: FileItem[] } = {},
+): Promise<boolean> {
+  const list = options.files ?? files.value
+  const value = Object.prototype.hasOwnProperty.call(options, 'value') ? options.value : formValueOf(list)
   const fileKey = name.value || 'file'
   const payload = {
     ...viewData.value,
     ...extra,
     value,
     [fileKey]: value,
-    file: extra.file ?? (multiple.value ? files.value.map(fileEventSnapshot) : fileEventSnapshot(files.value[0] || {})),
+    file: extra.file ?? (multiple.value ? list.map(fileEventSnapshot) : fileEventSnapshot(list[0] || {})),
   }
   const event = createVamisEvent(eventName, payload)
   await runOnEvent(props.schema, eventName, {
@@ -248,30 +268,35 @@ function syncAutoFill() {
 
 async function commitChange() {
   const next = formValueOf()
-  if (!(await emitEvent('change'))) return
+  if (!(await emitEvent('change', {}, { value: next }))) return
   emitValue.value = next
   if (name.value) fieldApi.setValue(name.value, next)
   syncAutoFill()
 }
 
 function sizeLimitTip(file?: FileItem | File) {
-  const tpl = String(props.schema.invalidSizeMessage || '文件大小不超过 {{maxSize}}')
   const size = file && 'size' in file ? Number(file.size) || 0 : 0
-  return interpolateFileMsg(tpl, {
+  const vars = {
     filename: file && 'name' in file ? String((file as FileItem).name || (file as File).name || '') : '',
     actualSize: prettyBytes(size),
     maxSize: prettyBytes(maxSize.value),
-  })
+  }
+  if (props.schema.invalidSizeMessage != null && props.schema.invalidSizeMessage !== '') {
+    return interpolateFileMsg(String(props.schema.invalidSizeMessage), vars)
+  }
+  return uploadText('invalidSizeMessage', vars)
 }
 
 function rejectTypeAlert(rejected: File[]) {
-  const tpl = String(props.schema.invalidTypeMessage || '{{files}} 不符合类型的 {{accept}} 的设定，请仔细检查')
-  env.alert(
-    interpolateFileMsg(tpl, {
-      files: rejected.map((item) => `「${item.name}」`).join(' '),
-      accept: accept.value,
-    }),
-  )
+  const vars = {
+    files: rejected.map((item) => `「${item.name}」`).join(' '),
+    accept: accept.value,
+  }
+  if (props.schema.invalidTypeMessage != null && props.schema.invalidTypeMessage !== '') {
+    env.alert(interpolateFileMsg(String(props.schema.invalidTypeMessage), vars))
+    return
+  }
+  env.alert(uploadText('invalidTypeMessage', vars))
 }
 
 function rememberPreview(file: File): string | undefined {
@@ -313,7 +338,7 @@ function imageSizeOf(file: File): Promise<{ width: number; height: number }> {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('图片读取失败'))
+      reject(new Error(uploadText('imageReadFailed')))
     }
     img.src = url
   })
@@ -337,15 +362,29 @@ async function validateImageLimit(file: File): Promise<string | undefined> {
   const ratio = Number(conf.aspectRatio)
   if (!expectedWidth && !expectedHeight && !minWidth && !minHeight && !maxWidth && !maxHeight && !ratio) return
   const size = await imageSizeOf(file)
-  if (expectedWidth && size.width !== expectedWidth) return `请上传宽度 ${expectedWidth}px 的图片`
-  if (expectedHeight && size.height !== expectedHeight) return `请上传高度 ${expectedHeight}px 的图片`
-  if (minWidth && size.width < minWidth) return `请上传不要小于 ${minWidth}px 宽的图片`
-  if (minHeight && size.height < minHeight) return `请上传不要小于 ${minHeight}px 高的图片`
-  if (maxWidth && size.width > maxWidth) return `请上传不要大于 ${maxWidth}px 宽的图片`
-  if (maxHeight && size.height > maxHeight) return `请上传不要大于 ${maxHeight}px 高的图片`
+  if (expectedWidth && size.width !== expectedWidth) {
+    return uploadText('imageLimitWidth', { width: expectedWidth })
+  }
+  if (expectedHeight && size.height !== expectedHeight) {
+    return uploadText('imageLimitHeight', { height: expectedHeight })
+  }
+  if (minWidth && size.width < minWidth) {
+    return uploadText('imageLimitMinWidth', { minWidth })
+  }
+  if (minHeight && size.height < minHeight) {
+    return uploadText('imageLimitMinHeight', { minHeight })
+  }
+  if (maxWidth && size.width > maxWidth) {
+    return uploadText('imageLimitMaxWidth', { maxWidth })
+  }
+  if (maxHeight && size.height > maxHeight) {
+    return uploadText('imageLimitMaxHeight', { maxHeight })
+  }
   if (Number.isFinite(ratio) && ratio > 0) {
     const actual = size.width / size.height
-    if (Math.abs(actual - ratio) > 0.01) return `请上传尺寸比率为 ${Number(ratio.toFixed(4))} 的图片`
+    if (Math.abs(actual - ratio) > 0.01) {
+      return uploadText('imageLimitRatio', { ratio: Number(ratio.toFixed(4)) })
+    }
   }
   return
 }
@@ -463,7 +502,7 @@ async function addFiles(picked: File[], opts?: { skipCrop?: boolean }) {
         }
       } catch {
         item.state = 'invalid'
-        item.error = '图片读取失败'
+        item.error = uploadText('imageReadFailed')
       }
     }
   }
@@ -522,7 +561,7 @@ function readAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result || ''))
-    reader.onerror = () => reject(new Error(reader.error?.message || '文件读取失败'))
+    reader.onerror = () => reject(new Error(reader.error?.message || uploadText('readFailed')))
     reader.readAsDataURL(file)
   })
 }
@@ -544,7 +583,7 @@ async function uploadFile(file: File): Promise<Record<string, unknown>> {
     { defaultMethod: 'post' },
   )
   if (!result.ok || result.data == null) {
-    throw new Error(result.payload.msg || '文件上传失败，请重试')
+    throw new Error(result.payload.msg || uploadText('uploadFailed'))
   }
   return (result.data && typeof result.data === 'object' ? result.data : { value: result.data }) as Record<string, unknown>
 }
@@ -561,7 +600,7 @@ async function uploadBigFile(file: File, onProgress: (n: number) => void): Promi
     },
     { defaultMethod: 'post', autoAppend: true },
   )
-  if (!start.ok || !start.data) throw new Error(start.payload.msg || '接口返回错误，请仔细检查')
+  if (!start.ok || !start.data) throw new Error(start.payload.msg || uploadText('apiError'))
   const uploadId = String((start.data as { uploadId?: unknown }).uploadId || '')
   const key = String((start.data as { key?: unknown }).key || '')
   onProgress(0.2)
@@ -601,7 +640,7 @@ async function uploadBigFile(file: File, onProgress: (n: number) => void): Promi
       { env, data: viewData.value, reason: 'action' },
       { defaultMethod: 'post' },
     )
-    if (!result.ok) throw new Error(result.payload.msg || '文件上传失败，请重试')
+    if (!result.ok) throw new Error(result.payload.msg || uploadText('uploadFailed'))
     progressArr[task.partNumber - 1] = 1
     bump()
     partList.push({
@@ -636,13 +675,13 @@ async function uploadBigFile(file: File, onProgress: (n: number) => void): Promi
     },
     { defaultMethod: 'post', autoAppend: true },
   )
-  if (!finish.ok || finish.data == null) throw new Error(finish.payload.msg || '文件上传失败，请重试')
+  if (!finish.ok || finish.data == null) throw new Error(finish.payload.msg || uploadText('uploadFailed'))
   return (finish.data && typeof finish.data === 'object' ? finish.data : { value: finish.data }) as Record<string, unknown>
 }
 
 async function sendFile(item: FileItem): Promise<FileItem> {
   const raw = item.file
-  if (!raw) throw new Error('文件上传失败，请重试')
+  if (!raw) throw new Error(uploadText('uploadFailed'))
   if (asBase64.value) {
     const encoded = await readAsBase64(raw)
     return {
@@ -685,14 +724,17 @@ async function sendFile(item: FileItem): Promise<FileItem> {
     name: String(ret[nameField.value] ?? item.name ?? raw.name),
     progress: 1,
   }
+  const nextFiles = files.value.map((row) => (row.id === item.id ? next : row))
+  const nextValue = formValueOf(nextFiles)
   if (
     !(await emitEvent('success', {
       ...next,
       item: next,
       result: ret,
-      value,
+      value: nextValue,
       path: next.name,
-    }))
+      file: multiple.value ? nextFiles.map(fileEventSnapshot) : fileEventSnapshot(next),
+    }, { value: nextValue, files: nextFiles }))
   ) {
     throw new Error('prevented')
   }
@@ -722,7 +764,7 @@ async function tick() {
     await commitChange()
     const failed = files.value.find((item) => item.state === 'error')
     settlePendingSubmit(
-      failed ? failed.error || '文件上传失败，请重试' : true,
+      failed ? failed.error || uploadText('uploadFailed') : true,
     )
     return
   }
@@ -748,9 +790,20 @@ async function tick() {
       queueTick()
       return
     }
-    const message = err instanceof Error ? err.message : '文件上传失败，请重试'
+    const message = err instanceof Error ? err.message : uploadText('uploadFailed')
     const failItem = { ...pending, state: 'error' as const, error: message }
-    await emitEvent('fail', { item: failItem, error: err, path: failItem.name })
+    const failFiles = files.value.map((row) => (row.id === pending.id ? failItem : row))
+    const failValue = formValueOf(failFiles)
+    await emitEvent(
+      'fail',
+      {
+        item: failItem,
+        error: err,
+        path: failItem.name,
+        file: multiple.value ? failFiles.map(fileEventSnapshot) : fileEventSnapshot(failItem),
+      },
+      { value: failValue, files: failFiles },
+    )
     const at = files.value.findIndex((item) => item.id === pending.id)
     if (at >= 0) {
       const next = files.value.slice()
@@ -784,7 +837,7 @@ function validatePendingSubmit(): boolean | string | Promise<boolean | string> {
   }
   if (!hasPending.value && !uploading.value) {
     const failed = files.value.find((item) => item.state === 'error')
-    return failed ? failed.error || '文件上传失败，请重试' : true
+    return failed ? failed.error || uploadText('uploadFailed') : true
   }
   return new Promise<boolean | string>((resolve) => {
     pendingSubmitResolvers.add(resolve)
@@ -848,7 +901,7 @@ async function doAction(raw: unknown) {
 function validateField(): boolean | string | Promise<boolean | string> {
   const normalize = (result: boolean | string) => {
     if (result === true || result == null) return true
-    if (result === false) return '文件上传失败，请重试'
+    if (result === false) return uploadText('uploadFailed')
     return result
   }
   const result = validatePendingSubmit()
@@ -877,7 +930,7 @@ const apis = [
 for (const api of apis) scoped?.register(api)
 onBeforeUnmount(() => {
   form?.unregisterPendingValidator?.(pendingValidationKey)
-  settlePendingSubmit('文件上传未完成')
+  settlePendingSubmit(uploadText('uploadPending'))
   for (const api of apis) scoped?.unregister(api)
   for (const url of previewUrls) URL.revokeObjectURL(url)
   previewUrls.clear()
@@ -929,7 +982,7 @@ onMounted(() => {
         href="#"
         @click="downloadTpl"
       >
-        下载模板
+        {{ uploadText('downloadTemplate') }}
       </a>
       <div
         class="vamis-file__dropzone"
@@ -948,7 +1001,7 @@ onMounted(() => {
           @click="openPicker"
         >
           <VamisIcon name="cloud-upload" class="vamis-file__cloud" />
-          <span>将文件拖到此处，或<span class="vamis-file__tip-click">点击上传</span></span>
+          <span>{{ uploadText('dragHere') }}<span class="vamis-file__tip-click">{{ uploadText('clickUpload') }}</span></span>
           <div v-if="schema.documentLink" class="vamis-file__help">
             <a :href="String(schema.documentLink)" @click.stop>{{ documentation }}</a>
           </div>
@@ -993,7 +1046,7 @@ onMounted(() => {
               v-if="!disabled"
               class="vamis-file__clear"
               href="#"
-              data-tooltip="移除"
+              :data-tooltip="uploadText('remove')"
               data-position="left"
               @click.prevent="removeFile(index)"
             >
@@ -1007,9 +1060,9 @@ onMounted(() => {
         </li>
       </ul>
       <div v-if="failedCount" class="vamis-file__sum">
-        已成功上传 {{ uploadedCount }} 个文件，{{ failedCount }} 个文件上传失败，
-        <a href="#" @click.prevent="startUpload(true)">重试上传</a>
-        失败文件
+        <span>{{ uploadText('summaryFilePrefix', { uploaded: uploadedCount, failed: failedCount }) }}</span>
+        <a href="#" @click.prevent="startUpload(true)">{{ uploadText('retryUpload') }}</a>
+        <span>{{ uploadText('summaryFileSuffix') }}</span>
       </div>
       <Button
         v-if="!autoUpload && !hideUploadButton && files.length"
@@ -1020,7 +1073,7 @@ onMounted(() => {
         :disabled="!hasPending && !uploading"
         @click="toggleUpload"
       >
-        {{ uploading ? '暂停上传' : '开始上传' }}
+        {{ uploading ? uploadText('pauseUpload') : uploadText('startUpload') }}
       </Button>
       </template>
       <template v-else>
@@ -1074,7 +1127,7 @@ onMounted(() => {
                 @click="openImage(item)"
               >
               <div v-else class="vamis-image-control__fallback">
-                <span class="vamis-image-control__fallback-name">{{ item.name || '图片' }}</span>
+                <span class="vamis-image-control__fallback-name">{{ item.name || uploadText('imagePlaceholderName') }}</span>
                 <small v-if="item.error" class="vamis-image-control__fallback-error">{{ item.error }}</small>
               </div>
               <div v-if="item.state === 'uploading'" class="vamis-image-control__progress">
@@ -1098,7 +1151,7 @@ onMounted(() => {
                 v-if="!disabled"
                 href="#"
                 class="vamis-image-control__remove"
-                data-tooltip="移除"
+                :data-tooltip="uploadText('remove')"
                 data-position="left"
                 @click.prevent="removeFile(index)"
               >
@@ -1135,9 +1188,9 @@ onMounted(() => {
           </label>
           <div v-if="maxSize" class="vamis-file__size">{{ sizeLimitTip() }}</div>
           <div v-if="failedCount" class="vamis-file__sum">
-            已成功上传 {{ uploadedCount }} 个图片，{{ failedCount }} 个图片上传失败，
-            <a href="#" @click.prevent="startUpload(true)">重试上传</a>
-            失败图片
+            <span>{{ uploadText('summaryImagePrefix', { uploaded: uploadedCount, failed: failedCount }) }}</span>
+            <a href="#" @click.prevent="startUpload(true)">{{ uploadText('retryUpload') }}</a>
+            <span>{{ uploadText('summaryImageSuffix') }}</span>
           </div>
           <Button
             v-if="!autoUpload && !hideUploadButton && files.length"
@@ -1148,7 +1201,7 @@ onMounted(() => {
             :disabled="!hasPending && !uploading"
             @click="toggleUpload"
           >
-            {{ uploading ? '暂停上传' : '开始上传' }}
+            {{ uploading ? uploadText('pauseUpload') : uploadText('startUpload') }}
           </Button>
         </div>
       </template>
