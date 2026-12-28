@@ -1,4 +1,4 @@
-import { reactive, type InjectionKey } from 'vue'
+import { reactive } from 'vue'
 import {
   canInsertChild,
   childCollections,
@@ -234,7 +234,7 @@ export function tabsIndexFromChildPath(
   return match ? Number(match[1]) : undefined
 }
 
-export const EditorManagerKey: InjectionKey<EditorManager> = Symbol('vamis-editor-manager')
+export { EditorManagerKey } from './manager-key'
 
 export class EditorManager {
   readonly id = guid()

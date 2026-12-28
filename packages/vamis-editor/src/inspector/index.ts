@@ -1,0 +1,5 @@
+export { default as VamisNodeInspector } from './VamisNodeInspector.vue'
+export { default as ProjectedEnvelopePanel } from './ProjectedEnvelopePanel.vue'
+export type { NodeInspectorPatch, ProjectedApplyPayload } from './types'
+export { parseTargetPath, getNodeAtTargetPath, replaceNodeFieldAtPath } from './inspector-path'
+export type { HostPropertySource } from '../property-contract'

@@ -3,7 +3,7 @@ import { computed, inject } from 'vue'
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { Button } from '@maxid-open/vamis-ui'
 import { useEditorTranslate } from './editor-i18n'
-import { EditorManagerKey } from './manager'
+import { EditorManagerKey } from './manager-key'
 import {
   EDITOR_CONTRACT_READONLY_HINT_KEY,
   EDITOR_CONTRACT_READONLY_OPEN_SOURCE_KEY,

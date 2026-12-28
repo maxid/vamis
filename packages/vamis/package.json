@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./lazy": "./src/lazy.ts",
     "./contracts": "./src/contracts.ts",
-    "./blocks": "./src/blocks/index.ts"
+    "./blocks": "./src/blocks/index.ts",
+    "./template-panel": "./src/template-panel/index.ts"
   },
   "license": "Apache-2.0",
   "dependencies": {
