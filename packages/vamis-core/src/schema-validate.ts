@@ -3,6 +3,11 @@ import type { PlainObject, RendererEnv, SchemaObject } from './types'
 import type { BlockContract } from './block-types'
 import { registerLocalePack, makeTranslator, type TranslateFn } from './locale'
 import { getAction, listActionTypes } from './actions/registry'
+import {
+  isPlainJsonObject,
+  joinJsonPointer,
+  validateJsonValue as validateJsonSchemaSubsetValue,
+} from './utils/json-schema-subset'
 import { resolveLocalActionHandler } from './actions/invoke'
 import './actions/run'
 
@@ -84,29 +89,12 @@ function ensureLocalePack(): void {
   localePackReady = true
 }
 
-/** 通用 JSON Pointer 转义（RFC 6901）。 */
-function escapePointerToken(token: string | number): string {
-  return String(token).replace(/~/g, '~0').replace(/\//g, '~1')
-}
-
 function joinPointer(base: string, token: string | number): string {
-  return `${base}/${escapePointerToken(token)}`
+  return joinJsonPointer(base, token)
 }
 
 function isPlainRecord(value: unknown): value is PlainObject {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
-}
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((item, i) => deepEqual(item, b[i]))
-  }
-  if (isPlainRecord(a) && isPlainRecord(b)) {
-    const ka = Object.keys(a), kb = Object.keys(b)
-    return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && deepEqual(a[k], b[k]))
-  }
-  return false
+  return isPlainJsonObject(value)
 }
 
 function levenshtein(a: string, b: string): number {
@@ -148,77 +136,8 @@ function isBlockContract(value: unknown): value is BlockContract {
   return isPlainRecord(value) && value.protocol === 1 && typeof value.type === 'string' && isPlainRecord(value.propsSchema)
 }
 
-function matchesJsonType(value: unknown, type: string): boolean {
-  switch (type) {
-    case 'object': return isPlainRecord(value)
-    case 'array': return Array.isArray(value)
-    case 'string': return typeof value === 'string'
-    case 'number': return typeof value === 'number' && Number.isFinite(value)
-    case 'integer': return typeof value === 'number' && Number.isInteger(value)
-    case 'boolean': return typeof value === 'boolean'
-    case 'null': return value === null
-    default: return true
-  }
-}
-
 /** JSON Schema 2020-12 常用子集校验（与 instancePath 语义一致：required/minItems 报在容器，字段值错误报在字段）。 */
-function validateJsonValue(
-  value: unknown,
-  schemaDef: Record<string, unknown>,
-  pointer: string,
-  onError: (pointer: string) => void,
-): void {
-  if (Array.isArray(schemaDef.enum) && !schemaDef.enum.some((item) => deepEqual(item, value))) {
-    onError(pointer)
-    return
-  }
-  if ('const' in schemaDef && !deepEqual(schemaDef.const, value)) {
-    onError(pointer)
-    return
-  }
-  const rawType = schemaDef.type
-  if (rawType !== undefined) {
-    const types = Array.isArray(rawType) ? rawType.map(String) : [String(rawType)]
-    if (!types.some((t) => matchesJsonType(value, t))) {
-      onError(pointer)
-      return
-    }
-  }
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    if (typeof schemaDef.minimum === 'number' && value < schemaDef.minimum) onError(pointer)
-    if (typeof schemaDef.maximum === 'number' && value > schemaDef.maximum) onError(pointer)
-  }
-  if (typeof value === 'string') {
-    if (typeof schemaDef.minLength === 'number' && value.length < schemaDef.minLength) onError(pointer)
-    if (typeof schemaDef.maxLength === 'number' && value.length > schemaDef.maxLength) onError(pointer)
-  }
-  if (Array.isArray(value)) {
-    if (typeof schemaDef.minItems === 'number' && value.length < schemaDef.minItems) onError(pointer)
-    if (typeof schemaDef.maxItems === 'number' && value.length > schemaDef.maxItems) onError(pointer)
-    if (isPlainRecord(schemaDef.items)) {
-      value.forEach((item, i) => validateJsonValue(item, schemaDef.items as Record<string, unknown>, joinPointer(pointer, i), onError))
-    }
-  }
-  if (isPlainRecord(value)) {
-    if (Array.isArray(schemaDef.required)) {
-      for (const req of schemaDef.required) {
-        const key = String(req)
-        if (!Object.prototype.hasOwnProperty.call(value, key) || value[key] === undefined) onError(pointer)
-      }
-    }
-    const props = isPlainRecord(schemaDef.properties) ? schemaDef.properties : {}
-    for (const [key, subSchema] of Object.entries(props)) {
-      if (isPlainRecord(subSchema) && Object.prototype.hasOwnProperty.call(value, key) && value[key] !== undefined) {
-        validateJsonValue(value[key], subSchema, joinPointer(pointer, key), onError)
-      }
-    }
-    if (schemaDef.additionalProperties === false) {
-      for (const key of Object.keys(value)) {
-        if (!Object.prototype.hasOwnProperty.call(props, key)) onError(joinPointer(pointer, key))
-      }
-    }
-  }
-}
+const validateJsonValue = validateJsonSchemaSubsetValue
 
 const COMMON_SLOT_KEYS = new Set([
   'body', 'columns', 'items', 'tabs', 'steps', 'actions', 'controls', 'buttons', 'links', 'filter',

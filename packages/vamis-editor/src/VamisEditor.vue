@@ -5,6 +5,7 @@ import { ToastHost, VamisRoot } from '@maxid-open/vamis'
 import {
   IR_API_VERSION,
   annotateEditorPaths,
+  applyEnvelopeSchema,
   canInsertChild,
   cloneSchema,
   compileIrToWidget,
@@ -15,10 +16,12 @@ import {
   jsonToIr,
   makeTranslator,
   normalizeLocale,
+  parseSchemaText,
   parseToIr,
   provideEditorSelection,
   provideEnv,
   setByPathCopy,
+  type EnvelopeCodec,
   type IrDocument,
   type RendererEnv,
   type SchemaObject,
@@ -116,13 +119,47 @@ const emit = defineEmits<{
   save: []
 }>()
 
+interface ExternalEnvelopeState {
+  codec: EnvelopeCodec
+  doc: unknown
+}
+
 interface ParsedInput {
   root: SchemaObject
   ir: IrDocument
   text?: string
+  external?: ExternalEnvelopeState
+}
+
+function resolveEditorEnvelopeCodec(input: unknown): { codec: EnvelopeCodec; raw: unknown } | null {
+  if (!props.envelopeRegistry && !props.envelopeCodec) return null
+  let raw: unknown = input
+  if (typeof raw === 'string') {
+    try {
+      raw = parseSchemaText(raw)
+    } catch {
+      return null
+    }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const codec = props.envelopeCodec || props.envelopeRegistry?.resolve(raw)
+  if (!codec || codec.id === 'vamis.native') return null
+  return { codec, raw }
 }
 
 function parseInput(input: SchemaObject | string | undefined): ParsedInput {
+  const externalMatch = resolveEditorEnvelopeCodec(input)
+  if (externalMatch) {
+    const plainEnvelope = cloneSchema(externalMatch.raw)
+    const root = externalMatch.codec.toSchema(plainEnvelope) as SchemaObject
+    const ir = jsonToIr(root)
+    return {
+      root,
+      ir,
+      text: typeof input === 'string' ? input : undefined,
+      external: { codec: externalMatch.codec, doc: plainEnvelope },
+    }
+  }
   const ir = typeof input === 'string' ? parseToIr(input) : jsonToIr(input || { type: 'page', body: [] })
   return { root: compileIrToWidget(ir), ir, text: typeof input === 'string' ? input : undefined }
 }
@@ -130,10 +167,12 @@ function parseInput(input: SchemaObject | string | undefined): ParsedInput {
 const initialInput = props.value ?? props.modelValue
 const initial = parseInput(initialInput)
 const envelope = ref(initial.ir)
+let activeExternalEnvelope: ExternalEnvelopeState | null = initial.external || null
+let lastExternalEnvelopeObject: unknown = null
 const sourceFormat = ref<'yaml' | 'json'>(
   typeof initialInput === 'string' && initialInput.trim().startsWith('{') ? 'json' : 'yaml',
 )
-const sourceText = ref(initial.text || formatSchemaAs(initial.root, sourceFormat.value))
+const sourceText = ref(initial.text || formatSchemaAs(initial.external ? initial.external.doc : initial.root, sourceFormat.value))
 const sourceError = ref('')
 const dropPath = ref<string | null>(null)
 const hoverPath = ref<string | null>(null)
@@ -666,12 +705,13 @@ watch(
   () => [props.value, props.modelValue] as const,
   ([value, modelValue]) => {
     const input = value ?? modelValue
-    if (input == null || input === lastObject || input === lastText) return
+    if (input == null || input === lastObject || input === lastText || input === lastExternalEnvelopeObject) return
     try {
       const parsed = parseInput(input)
       envelope.value = parsed.ir
+      activeExternalEnvelope = parsed.external || null
       manager.setSchema(parsed.root)
-      sourceText.value = parsed.text || formatSchemaAs(manager.value, sourceFormat.value)
+      sourceText.value = parsed.text || formatSchemaAs(parsed.external ? parsed.external.doc : manager.value, sourceFormat.value)
       sourceError.value = ''
       if (parsed.text) lastText = parsed.text
     } catch (error) {
@@ -732,6 +772,15 @@ onBeforeUnmount(() => {
 defineExpose({ manager })
 
 function serialize(value: SchemaObject): string {
+  const ext = activeExternalEnvelope
+  if (ext) {
+    if (ext.codec.roundTrip !== 'projected') {
+      const applied = applyEnvelopeSchema(ext.codec, value, ext.doc)
+      if (applied.ok) ext.doc = applied.envelope
+    }
+    envelope.value = jsonToIr(value)
+    return formatSchemaAs(ext.doc, sourceFormat.value)
+  }
   if (typeof (props.value ?? props.modelValue) === 'object') return formatSchemaAs(value, sourceFormat.value)
   const doc: IrDocument = {
     ...envelope.value,
@@ -751,7 +800,13 @@ function handleManagerChange(value: SchemaObject) {
   lastText = text
   emit('change', value)
   if (props.value == null || props.modelValue != null) {
-    emit('update:modelValue', typeof props.modelValue === 'string' ? text : value)
+    if (activeExternalEnvelope && typeof props.modelValue !== 'string') {
+      const envelopeObj = cloneSchema(activeExternalEnvelope.doc) as SchemaObject
+      lastExternalEnvelopeObject = envelopeObj
+      emit('update:modelValue', envelopeObj)
+    } else {
+      emit('update:modelValue', typeof props.modelValue === 'string' ? text : value)
+    }
   }
 }
 

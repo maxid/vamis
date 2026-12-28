@@ -1,4 +1,4 @@
-import type { RendererEnv, SchemaObject } from '@maxid-open/vamis-core'
+import type { EnvelopeCodec, EnvelopeRegistry, RendererEnv, SchemaObject } from '@maxid-open/vamis-core'
 import type { EditorManagerConfig } from './manager'
 
 export type { RendererEnv, SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
@@ -18,4 +18,6 @@ export interface EditorProps extends Omit<EditorManagerConfig, 'onChange'> {
   amisEnv?: Partial<RendererEnv>
   mini?: boolean
   readonly?: boolean
+  envelopeRegistry?: EnvelopeRegistry
+  envelopeCodec?: EnvelopeCodec
 }

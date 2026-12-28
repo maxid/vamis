@@ -1,9 +1,9 @@
 # Vamis 通用扩展点与架构完善设计规范
 
-- 版本：1.2
+- 版本：1.3
 - 日期：2026-12-28
 - 模块：vamis-core / vamis / vamis-pro / vamis-editor（通用扩展机制、Schema 模板、信封映射与辅助设计工具）
-- 状态：**实现中**（E1 实例级扩展上下文 M1 与 E2 Block 桥 M2 + 静态校验/Patch M5 已实现并验收；M3 数据源收口核查、M4 模板引擎、M6 辅助工具拆分、M7 信封映射待实现。含 Amis 水标双轨验收与偏离豁免规则；尚未实现的接口在对应实现验收前均不是已发布 API）
+- 状态：**实现中**（E1 实例级扩展上下文 M1、E2 Block 桥 M2 + 静态校验/Patch M5、E3 信封映射 M7 + 模板引擎 M4 + 编辑器可选 `envelopeRegistry` 已实现并验收；M3 数据源收口核查、M6 辅助工具拆分待实现。含 Amis 水标双轨验收与偏离豁免规则；尚未实现的接口在对应实现验收前均不是已发布 API）
 - 依据：[运行时与 IR](2026-10-20-vamis-vue3-runtime-design.md)、[运行时语义](2026-10-20-vamis-runtime-semantics-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[AI 生成与协同编辑](2026-12-26-vamis-ai-frontend-authoring-design.md)、[Vamis Pro 规范](2026-12-26-vamis-pro-design.md)、[编辑器设计](../../design/extend/editor.md)、[样式规范](2026-11-15-vamis-style-standard.md)、[国际化](../../design/extend/i18n.md)。
 
 ## 0. 上位原则与定稿决策
@@ -270,26 +270,81 @@ spec:
 - **`{{ $param.<name> }}` 显式标记为辅**：仅允许出现在骨架字符串值中作参数文本插值（取值做字面量转义替换为字符串），实例化完成后产物中**不得残留任何 `{{ $param.` 子串**（若某参数未提供且无默认值且非必填，残留标记视为实例化错误而不是替换为空串冒充成功）。
 - **`slots` 白名单**：槽值来自 `params` 中与 `slot.name` 同名参数（或 `options.slotValues` 显式传入）；校验目标路径存在、`mode` 合法、追加/替换的子节点 `type` 在 `acceptTypes` 内（未声明 `acceptTypes` 时按 `params` 对应项约束）、数量不超过 `maxItems`。
 
-#### M4.3 纯函数契约与防覆盖（D4）
+#### M4.3 纯函数契约与防覆盖（D4）（E3 已落地，落点 `core/src/template.ts`）
+
+通过纯函数子出口 **`@maxid-open/vamis-core/template`**（`src/template.ts`，`package.json` `exports["./template"]`）导出，同时 core 根 `index.ts` 也转出；`src/template.ts` 运行时只引 `./schema-patch`、`./locale`、`./utils/json-schema-subset` 三个纯 `.ts` 模块（不引 `./schema-validate`、不引 `./actions/run`、不引 `vue` 运行时、不引 core 根桶），闭包零 `.vue`（静态闭包测试 + core `node` 环境 vitest 无 Vue 插件直接 import 双重锁定）。
+
+实际类型与签名：
 
 ```ts
-instantiateSchemaTemplate(template, params, options?): {
-  schema: SchemaObject            // 纯净普通 Schema，无模板键、无函数、无随机 ID
-  sourceMap?: Record<string, string> // 模板骨架 JSON Pointer → 产物 JSON Pointer
-  requirements: {
-    renderers: string[]
-    missingOperations: string[]   // 模板声明必需但未在参数中绑定的 operation 参数名
-  }
-  pendingBindings: string[]       // 非阻断的待补绑定说明标识
+validateTemplate(template: unknown, options?: { locale?: string }): {
+  valid: boolean
+  diagnostics: TemplateDiagnostic[] // { code, severity: 'error' | 'warning', jsonPointer, message }，按 (jsonPointer, code) 排序
 }
-validateTemplate(template): { valid: boolean; diagnostics: TemplateDiagnostic[] }
-createTemplateDraft(schema, selections): UiTemplate // 从普通 Schema 圈选字段提取模板草稿
-paramsToFormSchema(paramsJsonSchema, options?): SchemaObject // 纯 JSON → Vamis form Schema
+
+instantiateSchemaTemplate(template: unknown, params?, options?: { slotValues?: Record<string, unknown>; locale?: string }):
+  | {
+      ok: true
+      schema: SchemaObject            // 纯净普通 Schema，无模板键、无函数、无 undefined 键、无随机 ID
+      sourceMap: Record<string, string> // 模板骨架 JSON Pointer → 产物 JSON Pointer（原位映射，见下）
+      requirements: {
+        renderers: string[]           // 声明的 requirements.renderers（原序拷贝）或从产物收集的去重排序 type 列表
+        missingOperations: string[]   // operationsFromParams 中解析值非非空字符串的参数名（声明序去重）
+      }
+      pendingBindings: string[]       // 值为 undefined 而未写入的 binding.from 列表（排序去重，骨架默认值保留）
+    }
+  | { ok: false; code: string; jsonPointer: string; message: string; diagnostics: TemplateDiagnostic[] }
+
+createTemplateDraft(
+  schema: SchemaObject,
+  optionsOrSelections: CreateTemplateDraftOptions | TemplateDraftSelection[],
+):
+  | { ok: true; template: UiTemplate }
+  | { ok: false; code: string; jsonPointer: string; message: string; diagnostics: TemplateDiagnostic[] }
+
+// CreateTemplateDraftOptions：{ name, selections, slots?, version?, title?, category?, tags? }（也支持直接传 TemplateDraftSelection[] 简写，name 从 schema.name/title 确定性 slug 推导）
+// TemplateDraftSelection：{ path, name, title?, transform?, type?, required? }
+// selections 项 path 必须在原 Schema 中存在；name 须匹配 /^[A-Za-z_][A-Za-z0-9_]*$/；transform 默认 literal；type 缺省按默认参数值推断。
+
+paramsToFormSchema(
+  paramsSchemaOrTemplate: Record<string, unknown> | UiTemplate, // 支持直接传 spec.params 或整个 UiTemplate
+  options?: { title?: string; labelWidth?: string | number; showSubmit?: boolean; submitLabel?: string; locale?: string },
+): SchemaObject
+
+computeSchemaHash(schema: unknown): string // 16 位小写 hex
+
+evaluateTemplateUpdate(
+  currentSchema: SchemaObject,
+  baseSchemaHash: string,
+  nextSchema: SchemaObject,
+  options?: { forceReset?: boolean },
+): {
+  modifiedByHuman: boolean
+  canApply: boolean
+  baseSchemaHash: string
+  currentSchemaHash: string
+  nextSchemaHash: string
+  changedPaths: string[]
+}
 ```
 
-- 实例化前先用 `spec.params` 校验并补默认值（缺必填报 `TEMPLATE_PARAMS_INVALID`，`jsonPointer` 指向具体参数路径）；全程深拷贝、无随机数/时间戳，冻结输入下同参输出序列化逐字节一致。
-- 参数表单 `paramsToFormSchema` 输出的是普通 Vamis `form` Schema（`type: 'form'` + 对应 `input-text`/`select`/`switch`/`input-number`/`input-array`/`fieldset` 等原生表单项），由 `SchemaRenderer` 直接渲染，不依赖编辑器包。
-- **真源与防覆盖**：实例化产物为普通 Schema 真源；宿主侧元数据记录 `baseSchemaHash`（上次实例化输出规范化 JSON 的稳定哈希，由 Vamis 纯函数 `computeSchemaHash(schema)` 提供，规范化规则固定键排序）。后续改参数重实例化前比对：一致则直接产出新 Schema；不一致（已被手工改过）则返回 `modifiedByHuman: true` 与三方/两方 Diff 数据，默认由调用方保留人工当前 Schema，只有用户显式确认「从模板重置」才采用新产物。
+实例化与校验细则（与实现一致）：
+
+1. **前置模板门禁**：`instantiateSchemaTemplate` 内部先跑 `validateTemplate`，模板本身非法直接返回 `ok: false`（`code`/`jsonPointer`/`diagnostics` 取首条诊断），不抛异常、不改入参。`validateTemplate` 校验：`apiVersion === 'vamis.template/v1'`、`kind === 'UiTemplate'`、`metadata.name/version` 非空、`spec.params` 为 `type: 'object'`（或省略 `type`）的 JSON Schema 对象且每个 `default` 自校验通过、骨架 `spec.schema` 为 plain object、`bindings` 的 `from` 顶层参数已声明/`to` 为合法 JSON Pointer（RFC 6901 `~0`/`~1` 转义校验 + 拒绝 `__proto__`/`constructor`/`prototype` 段）且不重复/`transform` 在白名单、`slots` 的 `name` 非空且不重复/`path` 非根合法 JSON Pointer/`mode` 在白名单/`acceptTypes` 为字符串数组/`minItems`/`maxItems` 为合法非负整数且 `min <= max`、`requirements` 结构及 `operationsFromParams` 参数已声明；骨架字符串中禁止 `${...$param...}` 或 `${param.*}`（`TEMPLATE_PARAM_IN_EXPR_FORBIDDEN`）、禁止非 `$param.<path>` 形式的 moustache（`TEMPLATE_PLACEHOLDER_SYNTAX_INVALID`）及引用未声明顶层参数的 `{{ $param.x }}`（`TEMPLATE_PLACEHOLDER_UNKNOWN_PARAM`）。
+2. **参数解析与校验**：克隆传入 `params`（非 plain object 报 `TEMPLATE_PARAMS_INVALID`，`jsonPointer: '/params'`），缺失键填入 `properties[k].default` 的深拷贝，再按共享 JSON Schema 子集校验（`requiredAtChild: true`，`required` 缺失报在具体子键）：错误指针映射为 `/params` 或 `/params/<子路径>`（如 `/params/listOperation`、`/params/columns`、`/params/pageSize`），错误码 `TEMPLATE_PARAMS_INVALID`，`diagnostics` 列出全部参数错误。共享子集抽取在 `core/src/utils/json-schema-subset.ts`（支持 `type`/`enum`/`const`/`minimum`/`maximum`/`exclusiveMinimum`/`exclusiveMaximum`/`minLength`/`maxLength`/`pattern`/`minItems`/`maxItems`/`items`/`required`/`properties`/`additionalProperties: false`），E2 `schema-validate.ts` 已改为复用同一实现（默认 `requiredAtChild: false` 保持 E2 原指针语义与测试零回归）。
+3. **执行顺序固定为 slots → bindings → `{{ $param.* }}` 文本占位 → 残留检查**：
+   - **slots**：目标 `slot.path` 必须已存在于当前工作骨架（否则 `TEMPLATE_SLOT_INVALID`）。槽值优先取 `options.slotValues[slot.name]`（自有属性），否则取 `resolvedParams[slot.name]`；仍 `undefined` 则跳过该槽保留骨架默认。`slot.name` **不要求**在 `params.properties` 声明（纯槽参数）。`appendItems`/`replaceItems` 要求数组槽值，`minItems`/`maxItems` 约束插入数组本身的长度；声明 `acceptTypes` 时每个子项须为带合法 `type` 的对象且 `type` 命中 `acceptTypes`（大小写不敏感）；未声明 `acceptTypes` 且 `slot.name` 在参数表中时按参数 JSON Schema 复核。`set` 原位替换目标节点（有 `acceptTypes` 时校验单对象或数组子项 `type`）；`merge` 要求槽值与目标均为 plain object 并做**浅合并**（值深拷贝）。
+   - **bindings**：`from` 支持点路径读取嵌套参数子字段（支持数组数字下标），值 `undefined` 时跳过写入并加入 `pendingBindings`（骨架对应位置默认值保留）。`transform` 执行：`literal` 深拷贝原值；`text` 字符串原样、对象/数组 `JSON.stringify`、其余 `String(v)`；`operationApi` 要求去空白后非空且不含空白/`{}` 字符并包为 `{ operation }`；`urlApi` 要求非空字符串且拒绝 `javascript:`/`data:` 协议并包为 `{ url }`；`columns` 要求数组（对象项深拷贝、字符串项映射为 `{ name: s, label: s }`）。transform 输入不满足约束报 `TEMPLATE_BINDING_INVALID`，`jsonPointer: '/params/<顶层参数>'`；写入目标指针父路径必须存在，已存在键/节点用 `replace`、不存在键用 `add`（经 `applySchemaPatch` 原子执行）。
+   - **`{{ $param.<path> }}` 文本插值**：只处理字符串中的 `$param.<合法路径>`；值为 `undefined`/`null` 时保留原标记不替换，最后任何字符串仍含 `{{` 或 `}}` 即报 `TEMPLATE_PLACEHOLDER_UNRESOLVED`（`jsonPointer` 指向残留位置，绝不用空串冒充成功）；字符串参数按字面值原样插入（不额外加引号转义，避免破坏既有文案），数字/布尔转字符串，其余对象 `JSON.stringify`。运行时 `${...}` 公式不含 `$param` 时原样保留，实例化产物里正常由运行时数据域求值。
+   - **`sourceMap`**：因实例化仅做原位节点写入与字符串替换、不搬移骨架节点，`sourceMap` 记录 `'' → ''` 加所有已应用 `slot.path → slot.path` 与所有声明的 `binding.to → binding.to`（键排序）。产物经纯 JSON 深拷贝规范化（对象键按码元排序、剔除 `undefined`/函数键、非有限数字抛错转失败），冻结入参下同参输出 `JSON.stringify` 逐字节一致、与输入零共享引用。
+4. **参数表单 `paramsToFormSchema` 映射表**（输出普通 `type: 'form'` Schema，`data` 填参数 `default`，字段 `name` 为参数名、`label` 取 `title || key`、`required` 按 `params.required` 写入；`options.showSubmit` 为 `true` 时输出单个 `primary: true` 的 `submit` 按钮（默认文案取 `Template.submitLabel` 词包，可用 `submitLabel`/`locale` 覆盖），否则输出 `actions: []` 不自带底部按钮；所有映射目标均为已注册的 `isFormItem` 渲染器，不依赖 `vamis-editor`）：
+   - `enum`（非空数组）→ `select`（`options` 由枚举值生成 `{ label, value }`）；
+   - `type: 'boolean'` → `switch`；
+   - `type: 'number' | 'integer'` → `input-number`（透传 `minimum`→`min`、`maximum`→`max`，`integer` 设 `precision: 0`）；
+   - `type: 'string'` → `input-text`（`format: 'textarea'` → `textarea`）；
+   - `type: 'array'`：`items.enum` → 多选 `select`（`multiple: true`）；`items.type === 'string'` → `input-tag`；其余 → `input-array`（`items` 为子字段 schema 数组；自由数组项给单 `items` 字段模板）；
+   - `type: 'object'` 且声明 `properties` → `fieldset`（`title` 为字段标题，子字段 `name` 用 `父name.子key` 路径名、`required` 保留）；无 `properties` 的自由 `object` → `textarea`（`rows: 3`）。
+5. **真源与防覆盖**：实例化产物为普通 Schema 真源；宿主侧元数据记录 `baseSchemaHash = computeSchemaHash(schema)`。`computeSchemaHash` 对规范化 JSON（对象键按 UTF-16 码元排序、剔除 `undefined`/函数/原型污染键、非有限数字报错）计算纯 JS 双 FNV-1a-32（种子 `0x811c9dc5` 与 `0x9e3779b9`）拼接的 **16 位小写 hex**，同步、无 `node:crypto` 依赖，浏览器与 Node 输出一致。改参数重实例化前用 `evaluateTemplateUpdate(currentSchema, baseSchemaHash, nextSchema)` 判定：哈希一致（未手改）时 `modifiedByHuman: false, canApply: true`；不一致时 `modifiedByHuman: true, canApply: false` 并给出 `changedPaths`（当前 Schema 与待写入 Schema 的差异 JSON Pointer 排序列表，供宿主展示确认）；仅当调用方传 `forceReset: true`（用户显式确认「从模板重置」）时 `canApply` 才为 `true`（`modifiedByHuman` 仍如实保持 `true`）。
 
 ### M5. 通用静态 `validateSchema` 与通用 Patch
 
@@ -362,10 +417,10 @@ export interface SchemaValidationContext {
 #### M7.1 定位与实例级注册
 
 - 让各产品支持个性化作者态信封而不污染 Vamis 内核：Vamis 运行时与模板只处理普通 Schema，产品信封经注册的 codec 转换与受控写回。
-- 实例级注册表：`createEnvelopeRegistry()` 创建独立注册表实例（支持 `register(codec)` / `unregister(id)` / `resolve(input)` / `resolveToSchema(input, ctx)`），通过参数传给工具函数或 Vue `provide`（`provideEnvelopeRegistry`）给 `VamisNodeInspector` / `VamisEditor`。
-- 内置仅预置两个**通用、无产品属性**的 codec：
-  - `vamis.native`：输入本身是带 `type` 的普通 Vamis Schema，`roundTrip: 'lossless'`，`schemaPointer: ''`（根）；
-  - `vamis.ui-page`：通用 `lcdp.ir/v1` + `kind: 'UiPage'` 信封，`roundTrip: 'lossless'`，`schemaPointer: '/spec'`（保留 `metadata` 等其余字段）。
+- 实例级注册表（E3 已落地于 `core/src/envelope.ts`，子出口 `@maxid-open/vamis-core/envelope`，同步从 core 根 `index.ts` 转出）：`createEnvelopeRegistry(options?: { includeBuiltins?: boolean; locale?: string })` 创建独立注册表实例（`includeBuiltins` 默认 `true` 预置两个内置 codec，传 `false` 得空表）；方法含 `register(codec, { override? }): () => void`（返回仅移除本次注册 token 的 disposer）、`unregister(id): boolean`、`getById(id)`、`list()`、`resolve(input)`、`resolveToSchema(input, ctx?)`、`validate(input): EnvelopeDiagnostic[]`。通过参数传给工具函数或 Vue `provideEnvelopeRegistry(registry)` / `useEnvelopeRegistry()`（`EnvelopeRegistryKey`）给 `VamisEditor` / 后续 `VamisNodeInspector`。
+- 内置仅预置两个**通用、无产品属性**的 codec（导出常量 `builtinNativeEnvelopeCodec` / `builtinUiPageEnvelopeCodec` 与数组 `builtinEnvelopeCodecs`）：
+  - `vamis.native`：谓词匹配带字符串 `type` 的 plain object（普通 Vamis Schema），`roundTrip: 'lossless'`，`schemaPointer: ''`（根），`toSchema`/`fromSchema` 均深拷贝；
+  - `vamis.ui-page`：精确匹配 `apiVersion: 'lcdp.ir/v1'` + `kind: 'UiPage'`，`roundTrip: 'lossless'`，`schemaPointer: '/spec'`（保留 `metadata` 等其余字段）。
 
 #### M7.2 `EnvelopeCodec` 契约
 
@@ -399,7 +454,8 @@ export interface EnvelopeCodec<TEnvelope = unknown> {
 }
 ```
 
-- 注册冲突：同一 `{ apiVersion, kind }` 精确键重复注册默认抛错（显式 `override: true` 选项才允许替换）；自定义谓词 `match` 在精确键未命中后按注册顺序首个命中生效，无匹配返回明确未匹配结果而非盲目强转。
+- 类型补充：`JsonPatchOperation` 在实现中即 E2 `SchemaPatchOperation` 的类型别名（RFC 6902 `add`/`replace`/`remove`/`move`/`copy`，直接复用 `applySchemaPatch`）；`EnvelopeCodecContext` 为 `{ [key: string]: unknown }` 可扩展上下文。
+- 注册冲突与匹配顺序（E3 实测锁定）：`id` 重复或完整 `{ apiVersion, kind }` 精确键重复默认抛 `EnvelopeCodecError`（`.code === 'ENVELOPE_CODEC_CONFLICT'`），显式 `{ override: true }` 才原位替换（保持槽位顺序、不增加列表长度）。`resolve` 查找顺序：先按 `{ apiVersion, kind }` 精确键命中（优先于任何谓词），再按注册顺序匹配谓词 `match`（抛异常视为不匹配）或部分键 `match` 对象；谓词永不覆盖精确键结果。`resolveToSchema` 无匹配抛 `EnvelopeCodecError`（`.code === 'ENVELOPE_CODEC_NOT_FOUND'`），`toSchema` 抛错包装为 `ENVELOPE_TO_SCHEMA_FAILED`、`toSchema` 返回非 plain object 抛 `ENVELOPE_INVALID_SCHEMA`；所有成功路径返回值经 `cloneJsonValue` 深拷贝，与输入零共享引用。
 
 #### M7.3 三级往返保真与编辑器行为
 
@@ -412,6 +468,36 @@ export interface EnvelopeCodec<TEnvelope = unknown> {
 `projected` 只允许两种受控编辑方式（由 codec 提供哪个就开放哪个，都没有则该信封在编辑器内只读预览）：
 1. **补丁映射 `mapPatch`**：编辑器产生的修改先转为 Schema 补丁 → `codec.mapPatch` 转成原信封补丁并应用到克隆信封；返回的 `unsupported` 路径列表必须**逐条返回给调用方**展示（供用户选择保留原值或导出候选提案），**静默丢弃数必须为 0**。
 2. **参数直改 `editableBindings`**：按声明的 `{ pointer, field }` 用 Vamis 表单渲染参数项，直接修改克隆信封的对应 JSON Pointer 字段，再重新 `toSchema` 预览（与模板参数面板同一交互范式）。
+
+#### M7.3.1 不依赖编辑器的纯函数保真执行器（E3 已落地）
+
+上述规则由 `core/src/envelope.ts` 的三个纯函数统一执行（编辑器与 `VamisNodeInspector` 共用同一内核，不各写一套逻辑），三者均返回统一的 discriminated union：
+
+```ts
+type EnvelopeMutationResult<TEnvelope = unknown> =
+  | { ok: true; envelope: TEnvelope; unsupported: string[] }
+  | { ok: false; code: string; jsonPointer: string; message: string; envelope: TEnvelope; unsupported: string[] }
+
+applyEnvelopeSchema(codec, schema, prevEnvelope, ctx?): EnvelopeMutationResult
+applyEnvelopeCodecPatch(codec, schemaOps, prevEnvelope, ctx?): EnvelopeMutationResult
+applyEnvelopeBinding(codec, pointer, value, prevEnvelope, ctx?): EnvelopeMutationResult
+```
+
+执行保证（测试逐项锁定）：
+
+- **`applyEnvelopeSchema`**：`projected` 立即返回 `ok: false`、`code: 'ENVELOPE_PROJECTED_WRITE_FORBIDDEN'`、原 `prevEnvelope` 引用，**即使误给 codec 传了 `fromSchema` 也绝不调用**（spy 断言 0 次调用）。`lossless`/`subtree` 未提供 `fromSchema` 时直接在 `prevEnvelope` 克隆体上对 `schemaPointer` 做原位替换/新增（根 `''` 整体替换为 Schema 克隆体）；提供 `fromSchema` 时调用其生成候选信封（输入参数与返回值均克隆隔离），随后**从候选信封读取 `schemaPointer` 子树并强制写回原 `prevEnvelope` 克隆体**——从内核机制上保证指针外字段与 `prevEnvelope` 深度恒等（`subtree` 指针外不可改、`lossless` 不丢 `metadata`/未知扩展键，自定义 `fromSchema` 即便篡改外围字段也会被还原），`pointer === ''` 时整棵替换。
+- **`applyEnvelopeCodecPatch`**：`lossless`/`subtree` 自动给每个 `op.path`（及 `move`/`copy` 的 `op.from`）拼上 `schemaPointer` 前缀后直接调 `applySchemaPatch` 作用于 `prevEnvelope` 克隆体（外围字段天然保留，`unsupported: []`）。`projected` 走 `codec.mapPatch`：返回的全部 `unsupported` 去重后**原样透传**（codec 契约要求把无法映射的 Schema 路径显式列入 `unsupported`，Vamis 不吞掉不篡改）；未提供 `mapPatch` 返回 `ENVELOPE_MAP_PATCH_MISSING` 且 `unsupported` 包含**全部输入 Schema 路径**；`mapPatch` 抛异常或返回非对象报 `ENVELOPE_MAP_PATCH_FAILED` 且同样把全部输入路径放进 `unsupported`；映射后的 `ops` 经 `applySchemaPatch` 原子执行，任一失败整批回滚返回 `ok: false`（`code`/`jsonPointer`/`message` 来自补丁错误，附已算出的 `unsupported`）且 `envelope` 为原 `prevEnvelope` 引用。空 `schemaOps` 直接返回成功克隆体不做任何函数调用。
+- **`applyEnvelopeBinding`**：仅允许写 `codec.editableBindings` 中声明过的 `pointer`（否则 `ENVELOPE_BINDING_NOT_DECLARED`），值须通过该声明 `field` JSON Schema 子集校验（`requiredAtChild: true`，否则 `ENVELOPE_BINDING_INVALID`），通过后深拷贝写入克隆信封对应 JSON Pointer，再可由宿主重新 `toSchema` 预览。
+- 上述纯函数内部克隆统一用 `cloneJsonValue`（递归 JSON 纯克隆，可处理 Vue 响应式 Proxy 普通属性遍历、不依赖 `structuredClone`），而 `VamisEditor.vue` 侧与 codec 交互前先用 `cloneSchema`（`JSON.parse(JSON.stringify(...))`）把 props 里的响应式 Proxy 输入快照成普通非响应式 JSON，避免宿主 codec 内使用 `structuredClone` 时抛 `DataCloneError`。
+
+#### M7.3.2 `VamisEditor` 可选 `envelopeRegistry` / `envelopeCodec` 接入（E3 已落地）
+
+`EditorProps` 新增可选 `envelopeRegistry?: EnvelopeRegistry` 与 `envelopeCodec?: EnvelopeCodec`（`envelopeCodec` 显式传入时优先使用，否则 `envelopeRegistry.resolve(raw)`）：
+
+- 未传这两个 prop、输入未命中任何 codec、或命中 `vamis.native`（普通 `type` Schema）时，走原有 `parseToIr`/`jsonToIr`/`compileIrToWidget` 与 `serialize` 路径**一行逻辑不变**（既有 editor 测试套件守住）。
+- 命中非 `vamis.native` codec 时：`parseInput` 以 `codec.toSchema` 结果作为画布根 Schema；`serialize` 对 `lossless`/`subtree` 调 `applyEnvelopeSchema` 把编辑后画布写回信封克隆体，对 `projected` **原样输出原信封文本（编辑器画布阶段只读预览保护，绝不有损覆盖，也不输出空壳）**。
+- 事件契约：`change` 事件仍发画布普通 Schema 供宿主观察；`update:modelValue` 在 `modelValue` 为字符串时发格式化后的完整信封字符串（保持原 YAML/JSON 格式选择），`modelValue` 为对象时发**完整信封对象**（不丢外层字段、附回声引用守卫避免父组件 v-model 回写触发 `manager.setSchema` 清空撤销栈）；仅 `:value` 未绑 `modelValue` 时沿用原不主动 emit `update:modelValue` 的条件。
+- E3 边界如实声明：编辑器画布内的 `projected` 可视编辑限制（自动禁止拖拽/属性面板修改原信封）未改 `props.readonly` 各判断点，而是靠 `serialize` 层硬保护保证输出信封不被覆盖；`projected` 的 `mapPatch` 差异展示面板与 `editableBindings` 表单直改 UI 归 **E4 与 `VamisNodeInspector` 一同接入**（纯函数引擎 E3 已就绪）。
 
 #### M7.4 边界说明
 
@@ -444,13 +530,13 @@ export interface EnvelopeCodec<TEnvelope = unknown> {
 | 包 / 子出口 | 放置内容 | 依赖与边界要求 |
 |---|---|---|
 | `@maxid-open/vamis-core`（主入口） | `RendererEnv` 增补（`rendererResolver`/`formulaFunctions`/`formulaFilters`/`appearanceScope`）、`VamisRoot` `renderers`/`appearanceScope` props、局部渲染器 `provide`/`inject` 链、M1 动作查表与外观局部作用域 | 不依赖 `vamis` / `vamis-editor`；默认配置行为不变 |
-| `@maxid-open/vamis-core/template` | `UiTemplate` 纯类型、`validateTemplate`、`instantiateSchemaTemplate`、`createTemplateDraft`、`paramsToFormSchema`、`computeSchemaHash` | **纯 `.ts` 模块，不 import 任何 `.vue` 文件**（也不经会引 `.vue` 的桶文件转口），Node 可直接运行 |
+| `@maxid-open/vamis-core/template`（E3 已落地） | `UiTemplate` 等纯类型、`TEMPLATE_API_VERSION`/`TEMPLATE_KIND`/`TEMPLATE_TRANSFORMS`/`TEMPLATE_SLOT_MODES` 常量、`validateTemplate`、`instantiateSchemaTemplate`、`createTemplateDraft`、`paramsToFormSchema`、`computeSchemaHash`、`evaluateTemplateUpdate` | **纯 `.ts` 模块，不 import 任何 `.vue` 文件、不引 `vue` 运行时与 core 根桶**（仅引 `./schema-patch`、`./locale`、`./utils/json-schema-subset`），Node 无 Vue 插件环境可直接运行（测试锁定） |
 | `@maxid-open/vamis-core/schema-ops`（E2 已落地） | `validateSchema`、`applySchemaPatch`、`resolveBlockProps`、`blockContracts` 与相关纯类型（`BlockContract` 等） | 纯 `.ts`、闭包零 `.vue` 且不引 core 根桶（测试锁定）；内置 `actionType` 直接经 `./actions/run` 注册后查 `actions/registry` 实时表（纯 `.ts` 副作用，与运行时同源） |
-| `@maxid-open/vamis-core/envelope` | `EnvelopeCodec` 类型、`createEnvelopeRegistry`、内置 `vamis.native` 与 `vamis.ui-page` 两个通用 codec | 纯 `.ts`；不含任何产品专属 IR 映射 |
+| `@maxid-open/vamis-core/envelope`（E3 已落地） | `EnvelopeCodec`/`EnvelopeRegistry`/`EnvelopeDiagnostic`/`EnvelopeCodecContext` 等类型、`JsonPatchOperation` 别名、`EnvelopeCodecError`、`EnvelopeRegistryKey`、`createEnvelopeRegistry`、`builtinNativeEnvelopeCodec`/`builtinUiPageEnvelopeCodec`/`builtinEnvelopeCodecs`、`applyEnvelopeSchema`/`applyEnvelopeCodecPatch`/`applyEnvelopeBinding`、`provideEnvelopeRegistry`/`useEnvelopeRegistry` | 纯 `.ts`（运行时 `import` 仅 `vue` 的 `inject`/`provide` 与纯 `.ts` 本地模块），闭包零 `.vue`、不引 core 根桶；不含任何产品专属 IR 映射（含通用性源码守卫） |
 | `@maxid-open/vamis/blocks`（E2 已落地） | `useBlockValue`、`useBlockEvents`、`useBlockActions`、`resolveBlockProps`（core 转出）、`blockContracts`、`defineVamisBlock` 与 `BlockContract` 类型再导出 | 放 `@maxid-open/vamis`（`src/blocks/index.ts`）因表单值桥 `useFieldValue` 在 `vamis/src/formContext.ts`；闭包零 `.vue`、不引 `vamis` 根桶与 `register.ts`（测试锁定）；`vamis-sdk/vite.config.ts` 别名与根 `tsconfig.typecheck.json` paths 已同步加显式映射 |
 | `@maxid-open/vamis`（`./contracts` 等） | 内置组件契约投影给 `validateSchema` 的适配（纯数据） | 保持既有 `./contracts` 纯入口约束（现有 `contracts-pure-entry.test.ts` 守护） |
 | `@maxid-open/vamis-pro` | 保持后端无关四类型与现有扩展 API；如需实例级 `override` 对接 M1 局部渲染器链；可选把通用布局骨架导出为纯 JSON `UiTemplate` 资产（不绑协议） | 不加特定后端接口路径、字段语义或业务词包硬编码 |
-| `@maxid-open/vamis-editor` / `./inspector` | 主包支持可选 `envelopeRegistry`/`envelopeCodec`；新增独立 `./inspector` 子出口 `VamisNodeInspector` | 编辑器文案走 `Editor.*` 词包与 `useEditorTranslate`；Inspector 若成为编辑器公共 UI 同样走 editor 词包与统一 i18n |
+| `@maxid-open/vamis-editor` / `./inspector` | 主包已支持可选 `envelopeRegistry`/`envelopeCodec`（E3 已落地）；新增独立 `./inspector` 子出口 `VamisNodeInspector`（待 E4） | 编辑器文案走 `Editor.*` 词包与 `useEditorTranslate`；本刀 `VamisEditor.vue` 未新增 `makeTranslator` 或硬编码中文（`editor-i18n-guard` 原白名单不超限）；Inspector 若成为编辑器公共 UI 同样走 editor 词包与统一 i18n |
 
 **产物构建要求**：为上述纯函数子出口与运行时提供预编译 ESM + `.d.ts` 与 CSS 产物，避免外部 Node 服务端工具或 Vite 5 宿主直接消费 `./src/*.ts` 源码时出现 TS 路径解析与双 Vue 实例问题；纯函数子出口不得因桶文件副作用引入 Vue 组件或样式副作用（用契约测试断言）。
 
@@ -513,8 +599,8 @@ export interface EnvelopeCodec<TEnvelope = unknown> {
 > 本节仅为后续执行顺序建议，当前状态均为待实现；每阶段启动前需用户明确授权，且不与正在进行的组件契约迁移工作争抢同一批文件。
 
 - **阶段 E1（运行时隔离与基础纯函数地基）——已完成（2026-12-28 实现验收）**：M1.1–M1.4（`env.rendererResolver` 按 Amis 替换语义补齐 + 局部 `:renderers`/`provideRendererScope` 链 + `env.formulaFunctions`/`formulaFilters` 实例级公式表 + 非内置 `actionType` 经 `env.actionHandlers` 兜底分发 + `appearanceScope: 'local'` 局部外观与局部浮层容器）。先写失败测试再实现（core 初跑 9 失败、SDK 初跑 11 失败后转绿）：新增 `packages/vamis-core/__tests__/extension-instance-context.test.ts`（11 项）与 `packages/vamis-sdk/__tests__/extension-instance-context-ui.test.ts`（13 项，覆盖 `VamisRoot` core/包装壳与 `vamis.embed` 双入口、50 次 local 挂载/卸载全局基线、多实例隔离、sequence 短路、内置动作防劫持）。门禁：五包测试合计 **4473/4473**（formula 185 + core 1531 + pro 182 + editor 1099 + SDK 1476）、`pnpm typecheck` **0**、`version:check` 与 `gen-renderer-defs --check` 通过、`git diff --check` 通过。未改组件 Amis 百分比，未跑 `compare`（默认 `document` 路径与无 `env.rendererResolver` 路径零行为变化，符合轨道 B 豁免）。未触碰并行契约迁移文件；`CONTEXT.md` 已在并行提交完成后回写本刀记录，`lessons.mdc` 因存在并行未提交改动未写入（两条可复用根因已完整记录在本文 M1.2 lexer `isFilter` 与 M1.4 ref watcher 节内，可在后续合入窗口补入 `lessons.mdc`）。
-- **阶段 E2（Block 桥与静态校验）——已完成（2026-12-28 实现验收；E1 已先提交 `56b94923`，E2 待提交）**：M2 `@maxid-open/vamis/blocks` 公开 API 与 `BlockContract` + M5 `validateSchema` / `applySchemaPatch`（落点纯函数子出口 `@maxid-open/vamis-core/schema-ops`，并同步 core 根导出）+ 辅助纯函数 `blockContracts`。先写失败测试（桩模块下 core 跑出 20 失败 2 过、UI 跑出 5 失败 1 过自然 RED；入口闭包结构守卫 3 项建桩后即过并在真实现后持续通过）再实现：新增 `core/__tests__/extension-schema-ops.test.ts`（22 项）、`vamis-sdk/__tests__/extension-blocks-entry.test.ts`（3 项纯出口闭包守卫）与 `extension-blocks-ui.test.ts`（7 项，覆盖真实 Form 值绑定/`commit` change 与 `preventDefault`/`target` 与 `componentId` 专有动作/`setValue` 经 `setData` 落值/无 `name` 本地值/disabled/readOnly/static/根 `data` 响应式 `resolveBlockProps`/`embed` 双入口/50 次挂载卸载 `scoped.registry.length` 回零）。门禁：四包全量测试 **3417/3417**（formula 185 + core 1553 + pro 182 + SDK 1497；`vamis-editor` 源码本刀零改动，E1 全量 1099/1099 保持通过基线）、`version:check`、`gen-renderer-defs --check`、`git diff --check` 通过；`typecheck` 本刀文件 **0 错误**（全仓 `pnpm typecheck` 当时仅剩并行未提交文件 `packages/vamis-sdk/__tests__/b-dispmedia-runtime-i18n.test.ts` 的 2 个 TS 错误，临时 tsconfig 仅排除该单文件跑 `vue-tsc` 全仓 **exit 0**；未改动并行文件）。纯子出口源码当前为 `./src/*.ts` 导出（预编译 ESM `.js` 产物化为 §7 独立发布前置项，不把源码子路径当作已完成产物构建）。
-- **阶段 E3（信封映射与模板引擎）**：M7 `EnvelopeCodec` 注册表与两个内置通用 codec、编辑器可选 `envelopeRegistry` 接入 → M4 `vamis.template/v1` 校验、实例化、防覆盖与 `paramsToFormSchema` → 三级 `roundTrip` 保真测试与防静默丢字段测试。
+- **阶段 E2（Block 桥与静态校验）——已完成（2026-12-28 实现验收，已提交 `7ec89063`；E1 已先提交 `56b94923`）**：M2 `@maxid-open/vamis/blocks` 公开 API 与 `BlockContract` + M5 `validateSchema` / `applySchemaPatch`（落点纯函数子出口 `@maxid-open/vamis-core/schema-ops`，并同步 core 根导出）+ 辅助纯函数 `blockContracts`。先写失败测试（桩模块下 core 跑出 20 失败 2 过、UI 跑出 5 失败 1 过自然 RED；入口闭包结构守卫 3 项建桩后即过并在真实现后持续通过）再实现：新增 `core/__tests__/extension-schema-ops.test.ts`（22 项）、`vamis-sdk/__tests__/extension-blocks-entry.test.ts`（3 项纯出口闭包守卫）与 `extension-blocks-ui.test.ts`（7 项，覆盖真实 Form 值绑定/`commit` change 与 `preventDefault`/`target` 与 `componentId` 专有动作/`setValue` 经 `setData` 落值/无 `name` 本地值/disabled/readOnly/static/根 `data` 响应式 `resolveBlockProps`/`embed` 双入口/50 次挂载卸载 `scoped.registry.length` 回零）。门禁：四包全量测试 **3417/3417**（formula 185 + core 1553 + pro 182 + SDK 1497；`vamis-editor` 源码本刀零改动，E1 全量 1099/1099 保持通过基线）、`version:check`、`gen-renderer-defs --check`、`git diff --check` 通过；`typecheck` 本刀文件 **0 错误**（全仓 `pnpm typecheck` 当时仅剩并行未提交文件 `packages/vamis-sdk/__tests__/b-dispmedia-runtime-i18n.test.ts` 的 2 个 TS 错误，临时 tsconfig 仅排除该单文件跑 `vue-tsc` 全仓 **exit 0**；未改动并行文件）。纯子出口源码当前为 `./src/*.ts` 导出（预编译 ESM `.js` 产物化为 §7 独立发布前置项，不把源码子路径当作已完成产物构建）。
+- **阶段 E3（信封映射与模板引擎）——已完成（2026-12-28 实现验收，E3 改动待提交）**：M7 `EnvelopeCodec` 注册表（`core/src/envelope.ts` + `@maxid-open/vamis-core/envelope`）与两个内置通用 codec、三级保真纯函数执行器（`applyEnvelopeSchema`/`applyEnvelopeCodecPatch`/`applyEnvelopeBinding`）与 `provideEnvelopeRegistry`/`useEnvelopeRegistry`、`VamisEditor` 可选 `envelopeRegistry`/`envelopeCodec` 接入 → M4 `vamis.template/v1` 模板引擎（`core/src/template.ts` + `@maxid-open/vamis-core/template`：`validateTemplate`/`instantiateSchemaTemplate`/`createTemplateDraft`/`paramsToFormSchema`/`computeSchemaHash`/`evaluateTemplateUpdate`），并把 E2 的 JSON Schema 子集校验抽为 `core/src/utils/json-schema-subset.ts` 共享纯模块（`schema-validate.ts` 复用且 E2 22 项测试原样通过）。全程未引入任何后端专属词或消费方字段（含扫描 `packages/*/src` 全部生产 `.ts`/`.vue` 的通用性源码守卫测试），测试只用中性虚构协议（`acme.ir/v1` / `demo.ir/v1` 等）。TDD 自然 RED 记录：core 桩下 14 失败 1 过（闭包守卫建桩即过并在实现后持续通过）、SDK UI 3 失败（纯子出口导出与消费方词守卫建桩即过）、editor 3 失败 2 过（默认路径基线即过），实现后全绿（实现过程中修掉的均为测试自身类型收窄/未命中 match 输入/handler 首参结构问题与编辑器 Vue Proxy 快照传递边界，非契约妥协）。本刀新增测试：`core/__tests__/extension-envelope-template.test.ts`（15 项）、`vamis-sdk/__tests__/extension-envelope-template-entry.test.ts`（2 项）、`extension-envelope-template-ui.test.ts`（4 项，覆盖双入口一致渲染与动作/槽位输入框、信封 `resolveToSchema` 与 `projected` `mapPatch` 预览、第 0 档 `paramsToFormSchema` 真实输入+提交 fetcher 捕获载荷直接驱动 `instantiateSchemaTemplate`、provide/inject 注入）、`vamis-editor/src/extension-envelope-editor.test.ts`（6 项，覆盖 lossless 字符串/对象 `v-model` 保留外围键、`vamis.ui-page` 字符串往返、`projected` 禁覆盖 spy 验证、单 `envelopeCodec` prop、无注册表默认与 `vamis.native` 原生路径一致）。门禁：五包全量测试合计 **4567/4567**——core **1568/1568**（169 文件）、formula **185/185**、pro **182/182**、editor **1129/1129**（418 文件，exit 0；含 E3 新增 6 项与工作区并行新增用例）、SDK **1503/1503**（235 文件，含并行 B-DispMedia 运行时测试亦全过）；`editor-i18n-guard`（9/9）、`contracts-pure-entry`（3/3）、`package-boundary`（13/13）、`spec-layout`（2/2）均通过；`version:check`、`gen-renderer-defs --check`、`git diff --check` 通过；本刀文件 `typecheck` **0 错误**（全仓 `pnpm typecheck` 仅剩并行未跟踪 WIP `packages/vamis-sdk/__tests__/b-dispmedia-runtime-i18n.test.ts` 123/132 行 2 个 TS 错误，临时 tsconfig 仅排除该单文件复跑 `vue-tsc` 全仓 **exit 0**；未改动并行文件）。纯子出口源码继续为 `./src/*.ts` 导出（预编译 ESM `.js` + `.d.ts` 产物化为 §7 独立发布前置项）；`lessons.mdc` 因并行未提交改动持续占用未写入。
 - **阶段 E4（辅助工具拆分与端到端样板）**：`paramsToFormSchema` 参数面板与 `VamisNodeInspector` 独立子出口、完整编辑器懒加载接入 → 在独立消费方沙箱工程（非 xdmp 现网仓、非 Vamis 核心包内，只调公开 API）用消费方真实业务样例验证 A/B/C 三类承载、信封个性化注册、模板生成复用与低频微调；产出消费方适配代码原型与 Vamis 通用扩展点缺口清单。
 
 **与外部宿主仓联动的门禁提醒**：若落地宿主为 xdmp，正式迁入 xdmp 现网仓前仍需满足 xdmp 自身的流程约束（其 P0 基线升级验收放行、Vamis 消费方式按其 ADR-0013 / 集成规格拍板并刷新基线、前端 `packages → apps → 现网` 顺序与人工 `xdmp-boot-server` 验证后提交纪律）；这些约束在 xdmp 侧文档维护，不要求 Vamis 代码做任何适配妥协。
