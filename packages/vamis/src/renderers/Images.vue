@@ -11,11 +11,16 @@ import {
   imagesSortTypeLimit,
   resolveClassName,
   useData,
+  useEnv,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import Image from './Image.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { IMAGES_RUNTIME_LOCALES } from './Images.locale'
 
 const props = defineProps<{ schema: SchemaObject; data?: Record<string, any> }>()
+registerComponentRuntimeLocales(IMAGES_RUNTIME_LOCALES)
+const env = useEnv()
 const viewData = useData()
 const data = computed(() => props.data || viewData.value || {})
 const allList = computed(() => imagesList(props.schema, data.value))
@@ -29,7 +34,7 @@ const galleryItems = computed(() => imagesGalleryItems(props.schema, allList.val
 const listClass = computed(() => resolveClassName(props.schema.listClassName, data.value))
 const placeholder = computed(() => {
   const raw = props.schema.placeholder
-  return raw == null || raw === '' ? '暂无图片' : String(raw)
+  return raw == null || raw === '' ? translateComponentRuntime(env, 'Images.runtime.empty') : String(raw)
 })
 const displayMode = computed(() => (props.schema.displayMode === 'full' ? 'full' : 'thumb'))
 const fullThumbMode = computed(() => (props.schema.fullThumbMode === 'contain' ? 'contain' : 'cover'))

@@ -15,8 +15,11 @@ import {
 } from '@maxid-open/vamis-core'
 import { VamisIcon } from '@maxid-open/vamis-ui'
 import { readRaw } from './prop'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { VIDEO_RUNTIME_LOCALES } from './Video.locale'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
+registerComponentRuntimeLocales(VIDEO_RUNTIME_LOCALES)
 const env = useEnv()
 const scoped = useScoped()
 const overlay = useOverlay()
@@ -79,7 +82,8 @@ const frames = computed<Record<string, string> | null>(() => {
   if (typeof raw === 'string' && raw.startsWith('$')) raw = resolveValue(raw, props.data)
   else if (typeof raw === 'string' && raw.includes('${')) raw = resolveValue(raw, props.data)
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const entries = Object.entries(raw as Record<string, unknown>)
+  // 编辑器会给普通对象写入 $$id 等内部元数据，帧表只接受真实时间键。
+  const entries = Object.entries(raw as Record<string, unknown>).filter(([key]) => !key.startsWith('$$'))
   if (!entries.length) return null
   return Object.fromEntries(entries.map(([key, value]) => [key, value == null ? '' : String(value)]))
 })
@@ -294,7 +298,7 @@ async function initLiveSource() {
         else return
       }
     } catch {
-      setError('视频加载失败')
+      setError('Video.runtime.loadFailed')
     }
   } else if (isHls.value && !v.canPlayType('application/vnd.apple.mpegurl')) {
     try {
@@ -311,7 +315,7 @@ async function initLiveSource() {
         }
       }
     } catch {
-      setError('视频加载失败')
+      setError('Video.runtime.loadFailed')
     }
   }
 }
@@ -387,12 +391,12 @@ onBeforeUnmount(() => {
             <div class="vamis-wrapper vamis-wrapper-xs">
               <img class="w-full" alt="poster" :src="poster" @load="onPosterLoad" />
               <p class="m-t-xs">
-                封面
+                {{ translateComponentRuntime(env, 'Video.runtime.poster') }}
                 <span :class="posterTooSmall ? 'text-danger' : ''">
                   {{ posterInfo ? posterInfo.width : '-' }} x {{ posterInfo ? posterInfo.height : '-' }}
                 </span>
                 <span v-if="posterTooSmall">
-                  封面尺寸小于
+                  {{ translateComponentRuntime(env, 'Video.runtime.posterTooSmall') }}
                   <span class="text-danger">
                     {{ (schema.minPosterDimension as any).width || '-' }} x {{ (schema.minPosterDimension as any).height || '-' }}
                   </span>
@@ -467,7 +471,7 @@ onBeforeUnmount(() => {
                     <VamisIcon name="fullscreen" />
                   </button>
                 </div>
-                <div v-if="error" class="vamis-video__error">{{ error }}</div>
+                <div v-if="error" class="vamis-video__error">{{ translateComponentRuntime(env, error) }}</div>
               </div>
             </div>
           </div>
@@ -540,9 +544,11 @@ onBeforeUnmount(() => {
             <VamisIcon name="fullscreen" />
           </button>
         </div>
-        <div v-if="error" class="vamis-video__error">{{ error }}</div>
+        <div v-if="error" class="vamis-video__error">{{ translateComponentRuntime(env, error) }}</div>
       </div>
     </template>
-    <p v-if="durationTooShort" class="m-t-xs text-danger">视频时长小于 {{ minVideoDuration }} 秒</p>
+    <p v-if="durationTooShort" class="m-t-xs text-danger">
+      {{ translateComponentRuntime(env, 'Video.runtime.durationTooShort', { data: { seconds: minVideoDuration } }) }}
+    </p>
   </div>
 </template>

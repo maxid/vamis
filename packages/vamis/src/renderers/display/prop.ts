@@ -62,7 +62,7 @@ export function cssSize(value: unknown, fallback: string): string {
   return text
 }
 
-export function fileNameOf(src: string, fallback = '未命名文件'): string {
+export function fileNameOf(src: string, fallback: string): string {
   if (!src) return fallback
   const path = src.split('?')[0].split('#')[0]
   const name = path.split('/').filter(Boolean).pop()

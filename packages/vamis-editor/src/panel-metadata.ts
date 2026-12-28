@@ -2241,31 +2241,269 @@ function buildInputFilePanel(image: boolean): SchemaObject[] {
 
 function buildImagePanel(): SchemaObject[] {
   return panelBody([
-    group('图片地址与文字', [
-      text('src', '图片地址', { placeholder: 'https:// 或 ${image}' }),
-      text('originalSrc', '原图地址'),
-      text('title', '图片标题'),
-      text('caption', '图片描述'),
-      text('alt', '替代文本'),
-      text('defaultImage', '默认占位图'),
-    ]),
-    group('展示与链接', [
-      text('width', '宽度', { placeholder: '160px / 100%' }),
-      text('height', '高度', { placeholder: '120px / auto' }),
-      sel('imageMode', '展示模式', [
-        { label: '缩略图', value: 'thumb' },
-        { label: '原图', value: 'original' },
-      ]),
-      sel('thumbMode', '缩略图填充方式', [
-        { label: '包含', value: 'contain' },
-        { label: '覆盖', value: 'cover' },
-        { label: '撑满宽度', value: 'w-full' },
-        { label: '撑满高度', value: 'h-full' },
-        { label: '高度拉伸', value: 'h-stretch' },
-      ]),
-      text('href', '跳转链接'),
-      sw('enlargeAble', '点击放大预览'),
-    ]),
+    {
+      ...group('image-basic', [
+        contractPropRef('src'),
+        contractPropRef('url'),
+        contractPropRef('value'),
+        contractPropRef('name'),
+        contractPropRef('title', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('imageCaption', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('caption', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('defaultImage'),
+        contractPropRef('placeholder', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+      ], 'image-basic'),
+      __editorTitleKey: 'Image.group.basic',
+    },
+    {
+      ...group('image-display', [
+        sentinelContractPropRef('width'),
+        sentinelContractPropRef('height'),
+        contractPropRef('imageMode'),
+        contractPropRef('thumbMode'),
+        contractPropRef('thumbRatio'),
+        contractPropRef('hoverMode', { clearable: true }),
+        contractPropRef('maskColor'),
+        contractPropRef('fontStyle', { customField: { type: 'json' } }),
+      ], 'image-display'),
+      __editorTitleKey: 'Image.group.display',
+    },
+    {
+      ...group('image-preview', [
+        contractPropRef('enlargeAble'),
+        contractPropRef('enlargeWithGallary'),
+        contractPropRef('enlargeTitle', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('enlargeCaption', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('originalSrc'),
+        contractPropRef('showToolbar'),
+        contractPropRef('toolbarActions', { customField: { type: 'json' } }),
+        contractPropRef('imageGallaryClassName'),
+      ], 'image-preview'),
+      __editorTitleKey: 'Image.group.preview',
+    },
+    {
+      ...group('image-link', [
+        contractPropRef('href'),
+        contractPropRef('htmlTarget'),
+        contractPropRef('blank'),
+        contractPropRef('clickAction'),
+      ], 'image-link'),
+      __editorTitleKey: 'Image.group.link',
+    },
+    {
+      ...group('image-scale', [
+        sentinelContractPropRef('maxScale'),
+        sentinelContractPropRef('minScale'),
+      ], 'image-scale'),
+      __editorTitleKey: 'Image.group.scale',
+    },
+    {
+      ...group('image-classes', [
+        contractPropRef('innerClassName'),
+        contractPropRef('imageClassName'),
+        contractPropRef('thumbClassName'),
+      ], 'image-classes'),
+      __editorTitleKey: 'Image.group.classes',
+    },
+  ])
+}
+
+function buildIframePanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('iframe-basic', [
+        contractPropRef('src', {
+          customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+        }),
+        sentinelContractPropRef('width'),
+        sentinelContractPropRef('height'),
+      ], 'iframe-basic'),
+      __editorTitleKey: 'Iframe.group.basic',
+    },
+    {
+      ...group('iframe-embed', [
+        contractPropRef('allow'),
+        contractPropRef('sandbox'),
+        contractPropRef('referrerpolicy', { clearable: true }),
+        contractPropRef('frameBorder'),
+      ], 'iframe-embed'),
+      __editorTitleKey: 'Iframe.group.embed',
+    },
+  ])
+}
+
+function buildImagesPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('images-data', [
+        contractPropRef('source'),
+        contractPropRef('options', { customField: { type: 'json' } }),
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        contractPropRef('src'),
+        contractPropRef('originalSrc'),
+        contractPropRef('defaultImage'),
+        contractPropRef('placeholder'),
+      ], 'images-data'),
+      __editorTitleKey: 'Images.group.data',
+    },
+    {
+      ...group('images-display', [
+        contractPropRef('displayMode'),
+        contractPropRef('fullThumbMode'),
+        contractPropRef('thumbMode'),
+        contractPropRef('thumbRatio'),
+        contractPropRef('sortType', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        sentinelContractPropRef('width'),
+        sentinelContractPropRef('height'),
+        contractPropRef('hoverMode', { clearable: true }),
+        contractPropRef('maskColor'),
+        contractPropRef('fontStyle', { customField: { type: 'json' } }),
+        contractPropRef('listClassName'),
+      ], 'images-display'),
+      __editorTitleKey: 'Images.group.display',
+    },
+    {
+      ...group('images-preview', [
+        contractPropRef('enlargeAble'),
+        contractPropRef('enlargeWithGallary'),
+        contractPropRef('showToolbar'),
+        contractPropRef('toolbarActions', { customField: { type: 'json' } }),
+        contractPropRef('imageGallaryClassName'),
+      ], 'images-preview'),
+      __editorTitleKey: 'Images.group.preview',
+    },
+  ])
+}
+
+function buildLogPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('log-data', [
+        contractPropRef('source', {
+          customField: { type: 'api-config-control', panelCustomControl: true, placeholder: 'http://' },
+        }),
+        contractPropRef('placeholder'),
+        contractPropRef('credentials'),
+      ], 'log-data'),
+      __editorTitleKey: 'Log.group.data',
+    },
+    {
+      ...group('log-display', [
+        contractPropRef('height'),
+        contractPropRef('rowHeight'),
+        contractPropRef('autoScroll'),
+        contractPropRef('maxLength'),
+        contractPropRef('disableColor'),
+      ], 'log-display'),
+      __editorTitleKey: 'Log.group.display',
+    },
+    {
+      ...group('log-controls', [
+        contractPropRef('operation', { customField: { type: 'json' } }),
+      ], 'log-controls'),
+      __editorTitleKey: 'Log.group.controls',
+    },
+  ])
+}
+
+function buildOfficeViewerPanel(): SchemaObject[] {
+  const docText = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+    })
+  return panelBody([
+    {
+      ...group('office-viewer-basic', [
+        docText('src'),
+        docText('url'),
+      ], 'office-viewer-basic'),
+      __editorTitleKey: 'OfficeViewer.group.basic',
+    },
+    {
+      ...group('office-viewer-scenario', [
+        contractPropRef('wordOptions', { customField: { type: 'json' } }),
+        contractPropRef('excelOptions', { customField: { type: 'json' } }),
+      ], 'office-viewer-scenario'),
+      __editorTitleKey: 'OfficeViewer.group.scenario',
+    },
+  ])
+}
+
+function buildPdfViewerPanel(): SchemaObject[] {
+  const docText = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+    })
+  return panelBody([
+    {
+      ...group('pdf-viewer-basic', [
+        docText('src'),
+        docText('url'),
+      ], 'pdf-viewer-basic'),
+      __editorTitleKey: 'PdfViewer.group.basic',
+    },
+  ])
+}
+
+function buildVideoPanel(): SchemaObject[] {
+  const videoText = (name: string) =>
+    contractPropRef(name, {
+      customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+    })
+  return panelBody([
+    {
+      ...group('video-source', [
+        videoText('src'),
+        videoText('poster'),
+        contractPropRef('videoType', { clearable: true }),
+        contractPropRef('isLive'),
+      ], 'video-source'),
+      __editorTitleKey: 'Video.group.source',
+    },
+    {
+      ...group('video-playback', [
+        contractPropRef('autoPlay'),
+        contractPropRef('muted'),
+        contractPropRef('loop'),
+        contractPropRef('aspectRatio'),
+      ], 'video-playback'),
+      __editorTitleKey: 'Video.group.playback',
+    },
+    {
+      ...group('video-frames', [
+        contractPropRef('frames', { customField: { type: 'json' } }),
+        contractPropRef('jumpFrame'),
+        contractPropRef('jumpBufferDuration'),
+        contractPropRef('stopOnNextFrame'),
+        contractPropRef('columnsCount'),
+        contractPropRef('minPosterDimension', { customField: { type: 'json' } }),
+        contractPropRef('splitPoster'),
+      ], 'video-frames'),
+      __editorTitleKey: 'Video.group.frames',
+    },
+    {
+      ...group('video-extras', [
+        contractPropRef('minVideoDuration'),
+        contractPropRef('rates', { customField: { type: 'json' } }),
+        contractPropRef('playerClassName'),
+      ], 'video-extras'),
+      __editorTitleKey: 'Video.group.extras',
+    },
   ])
 }
 
@@ -4685,6 +4923,12 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   'input-file': () => buildInputFilePanel(false),
   'input-image': () => buildInputFilePanel(true),
   image: buildImagePanel,
+  iframe: buildIframePanel,
+  images: buildImagesPanel,
+  log: buildLogPanel,
+  'office-viewer': buildOfficeViewerPanel,
+  'pdf-viewer': buildPdfViewerPanel,
+  video: buildVideoPanel,
   nav: buildNavPanel,
   breadcrumb: buildBreadcrumbPanel,
   'anchor-nav': buildAnchorNavPanel,

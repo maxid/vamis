@@ -224,6 +224,20 @@ import { GRID_NAV_CONTRACT } from './renderers/layout/GridNav.meta'
 import { GRID_NAV_LOCALES } from './renderers/layout/GridNav.locale'
 import { LIST_CONTRACT } from './renderers/List.meta'
 import { LIST_LOCALES } from './renderers/List.locale'
+import { IFRAME_CONTRACT } from './renderers/display/IFrame.meta'
+import { IFRAME_LOCALES } from './renderers/display/IFrame.locale'
+import { IMAGE_CONTRACT } from './renderers/Image.meta'
+import { IMAGE_LOCALES } from './renderers/Image.locale'
+import { IMAGES_CONTRACT } from './renderers/Images.meta'
+import { IMAGES_LOCALES } from './renderers/Images.locale'
+import { LOG_CONTRACT } from './renderers/rest/Log.meta'
+import { LOG_LOCALES } from './renderers/rest/Log.locale'
+import { OFFICE_VIEWER_CONTRACT } from './renderers/display/OfficeViewer.meta'
+import { OFFICE_VIEWER_LOCALES } from './renderers/display/OfficeViewer.locale'
+import { PDF_VIEWER_CONTRACT } from './renderers/display/PdfViewer.meta'
+import { PDF_VIEWER_LOCALES } from './renderers/display/PdfViewer.locale'
+import { VIDEO_CONTRACT } from './renderers/display/Video.meta'
+import { VIDEO_LOCALES } from './renderers/display/Video.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -1231,6 +1245,88 @@ export {
 export type { ListEventName, ListNonPropertyFieldMeta } from './renderers/List.meta'
 export { LIST_EXTRA_LOCALES, LIST_LOCALES, LIST_RUNTIME_LOCALES } from './renderers/List.locale'
 export {
+  IFRAME_CONTRACT,
+  IFRAME_EVENT,
+  IFRAME_EVENTS,
+  IFRAME_PROPERTIES,
+  IFRAME_STYLES,
+  IFRAME_NON_PROPERTY_FIELDS,
+} from './renderers/display/IFrame.meta'
+export type { IframeEventName, IframeNonPropertyFieldMeta } from './renderers/display/IFrame.meta'
+export { IFRAME_EXTRA_LOCALES, IFRAME_LOCALES, IFRAME_RUNTIME_LOCALES } from './renderers/display/IFrame.locale'
+export {
+  IMAGE_ACTIONS,
+  IMAGE_CONTRACT,
+  IMAGE_EVENT,
+  IMAGE_EVENTS,
+  IMAGE_PROPERTIES,
+  IMAGE_STYLES,
+  IMAGE_NON_PROPERTY_FIELDS,
+} from './renderers/Image.meta'
+export type { ImageEventName, ImageNonPropertyFieldMeta } from './renderers/Image.meta'
+export { IMAGE_EXTRA_LOCALES, IMAGE_LOCALES, IMAGE_RUNTIME_LOCALES } from './renderers/Image.locale'
+export {
+  IMAGES_CONTRACT,
+  IMAGES_EVENT,
+  IMAGES_EVENTS,
+  IMAGES_PROPERTIES,
+  IMAGES_STYLES,
+  IMAGES_NON_PROPERTY_FIELDS,
+} from './renderers/Images.meta'
+export type { ImagesEventName, ImagesNonPropertyFieldMeta } from './renderers/Images.meta'
+export { IMAGES_EXTRA_LOCALES, IMAGES_LOCALES, IMAGES_RUNTIME_LOCALES } from './renderers/Images.locale'
+export {
+  LOG_CONTRACT,
+  LOG_EVENT,
+  LOG_EVENTS,
+  LOG_PROPERTIES,
+  LOG_STYLES,
+  LOG_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Log.meta'
+export type { LogEventName, LogNonPropertyFieldMeta } from './renderers/rest/Log.meta'
+export { LOG_EXTRA_LOCALES, LOG_LOCALES, LOG_RUNTIME_LOCALES } from './renderers/rest/Log.locale'
+export {
+  OFFICE_VIEWER_CONTRACT,
+  OFFICE_VIEWER_EVENT,
+  OFFICE_VIEWER_EVENTS,
+  OFFICE_VIEWER_PROPERTIES,
+  OFFICE_VIEWER_STYLES,
+  OFFICE_VIEWER_NON_PROPERTY_FIELDS,
+} from './renderers/display/OfficeViewer.meta'
+export type {
+  OfficeViewerEventName,
+  OfficeViewerNonPropertyFieldMeta,
+} from './renderers/display/OfficeViewer.meta'
+export {
+  OFFICE_VIEWER_EXTRA_LOCALES,
+  OFFICE_VIEWER_LOCALES,
+  OFFICE_VIEWER_RUNTIME_LOCALES,
+} from './renderers/display/OfficeViewer.locale'
+export {
+  PDF_VIEWER_CONTRACT,
+  PDF_VIEWER_EVENT,
+  PDF_VIEWER_EVENTS,
+  PDF_VIEWER_PROPERTIES,
+  PDF_VIEWER_STYLES,
+  PDF_VIEWER_NON_PROPERTY_FIELDS,
+} from './renderers/display/PdfViewer.meta'
+export type { PdfViewerEventName, PdfViewerNonPropertyFieldMeta } from './renderers/display/PdfViewer.meta'
+export {
+  PDF_VIEWER_EXTRA_LOCALES,
+  PDF_VIEWER_LOCALES,
+  PDF_VIEWER_RUNTIME_LOCALES,
+} from './renderers/display/PdfViewer.locale'
+export {
+  VIDEO_CONTRACT,
+  VIDEO_EVENT,
+  VIDEO_EVENTS,
+  VIDEO_PROPERTIES,
+  VIDEO_STYLES,
+  VIDEO_NON_PROPERTY_FIELDS,
+} from './renderers/display/Video.meta'
+export type { VideoEventName, VideoNonPropertyFieldMeta } from './renderers/display/Video.meta'
+export { VIDEO_EXTRA_LOCALES, VIDEO_LOCALES, VIDEO_RUNTIME_LOCALES } from './renderers/display/Video.locale'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -1436,6 +1532,13 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: EACH_CONTRACT, locales: EACH_LOCALES },
   { contract: GRID_NAV_CONTRACT, locales: GRID_NAV_LOCALES },
   { contract: LIST_CONTRACT, locales: LIST_LOCALES },
+  { contract: IFRAME_CONTRACT, locales: IFRAME_LOCALES },
+  { contract: IMAGE_CONTRACT, locales: IMAGE_LOCALES },
+  { contract: IMAGES_CONTRACT, locales: IMAGES_LOCALES },
+  { contract: LOG_CONTRACT, locales: LOG_LOCALES },
+  { contract: OFFICE_VIEWER_CONTRACT, locales: OFFICE_VIEWER_LOCALES },
+  { contract: PDF_VIEWER_CONTRACT, locales: PDF_VIEWER_LOCALES },
+  { contract: VIDEO_CONTRACT, locales: VIDEO_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

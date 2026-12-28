@@ -10,8 +10,11 @@ import {
 } from '@maxid-open/vamis-core'
 import { VamisIcon } from '@maxid-open/vamis-ui'
 import { readText } from '../display/prop'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { LOG_RUNTIME_LOCALES } from './Log.locale'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
+registerComponentRuntimeLocales(LOG_RUNTIME_LOCALES)
 const env = useEnv()
 const logRef = ref<HTMLElement | null>(null)
 const filterInput = ref('')
@@ -159,7 +162,7 @@ async function loadLogs() {
           } catch {
             /* ignore */
           }
-          env.notify('success', '日志已经停止刷新')
+          env.notify('success', translateComponentRuntime(env, 'Log.runtime.stopped'))
           return
         }
         const { done, value } = await reader.read()
@@ -341,7 +344,7 @@ const rootStyle = computed(() => props.schema.style as Record<string, string> | 
           v-if="operations.includes('filter')"
           v-model="filterInput"
           class="vamis-log__filter"
-          placeholder="过滤词"
+          :placeholder="translateComponentRuntime(env, 'Log.runtime.filterPlaceholder')"
           @input="onFilterInput"
         />
       </template>

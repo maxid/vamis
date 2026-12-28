@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ kind: string; filename: string; src?: string }>()
+defineProps<{ kind: string; filename: string; src?: string; hint: string }>()
 </script>
 
 <template>
@@ -10,6 +10,6 @@ defineProps<{ kind: string; filename: string; src?: string }>()
     <p class="vamis-viewer-stub__kind">{{ kind }}</p>
     <p class="vamis-viewer-stub__file">{{ filename }}</p>
     <p v-if="src" class="vamis-viewer-stub__src">{{ src }}</p>
-    <p class="vamis-viewer-stub__hint">未接入预览</p>
+    <p class="vamis-viewer-stub__hint">{{ hint }}</p>
   </div>
 </template>
