@@ -5122,6 +5122,101 @@ function buildInputFormulaPanel(): SchemaObject[] {
   )
 }
 
+function overlayUnionRef(name: string, placeholder?: string): SchemaObject {
+  return contractPropRef(name, {
+    customField: { type: 'input-text', pipeOut: numericStringOut },
+    ...(placeholder !== undefined ? { placeholder } : {}),
+  })
+}
+
+function buildDialogPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('dialog-basic', [
+        contractPropRef('title', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('body', { customField: { type: 'textarea', minRows: 2, maxRows: 4 } }),
+        contractPropRef('size'),
+        overlayUnionRef('width', '500px'),
+        overlayUnionRef('height'),
+      ], 'dialog-basic'),
+      __editorTitleKey: 'Dialog.group.basic',
+    },
+    {
+      ...group('dialog-behavior', [
+        contractPropRef('confirm'),
+        contractPropRef('showCloseButton'),
+        contractPropRef('closeOnEsc'),
+        contractPropRef('closeOnOutside'),
+        contractPropRef('showErrorMsg'),
+        contractPropRef('showLoading'),
+        contractPropRef('disabled'),
+      ], 'dialog-behavior'),
+      __editorTitleKey: 'Dialog.group.behavior',
+    },
+    {
+      ...group('dialog-regions', [
+        contractPropRef('headerClassName'),
+        contractPropRef('bodyClassName'),
+        contractPropRef('footerClassName'),
+      ], 'dialog-regions'),
+      __editorTitleKey: 'Dialog.group.regions',
+    },
+    {
+      ...group('dialog-data', [
+        contractPropRef('actions', { customField: { type: 'json' } }),
+        contractPropRef('data', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+      ], 'dialog-data'),
+      __editorTitleKey: 'Dialog.group.data',
+    },
+  ])
+}
+
+function buildDrawerPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('drawer-basic', [
+        contractPropRef('title', {
+          customField: { type: 'input-text', trimContents: false, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('body', { customField: { type: 'textarea', minRows: 2, maxRows: 4 } }),
+        contractPropRef('position'),
+        contractPropRef('size'),
+        overlayUnionRef('width', '500px'),
+        overlayUnionRef('height', '500px'),
+      ], 'drawer-basic'),
+      __editorTitleKey: 'Drawer.group.basic',
+    },
+    {
+      ...group('drawer-behavior', [
+        contractPropRef('confirm'),
+        contractPropRef('showCloseButton'),
+        contractPropRef('closeOnEsc'),
+        contractPropRef('closeOnOutside'),
+      ], 'drawer-behavior'),
+      __editorTitleKey: 'Drawer.group.behavior',
+    },
+    {
+      ...group('drawer-regions', [
+        contractPropRef('headerClassName'),
+        contractPropRef('bodyClassName'),
+        contractPropRef('footerClassName'),
+      ], 'drawer-regions'),
+      __editorTitleKey: 'Drawer.group.regions',
+    },
+    {
+      ...group('drawer-data', [
+        contractPropRef('actions', { customField: { type: 'json' } }),
+        contractPropRef('data', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+      ], 'drawer-data'),
+      __editorTitleKey: 'Drawer.group.data',
+    },
+  ])
+}
+
 const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   group: buildGroupPanel,
   fieldset: buildFieldSetPanel,
@@ -5132,6 +5227,8 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   json: buildJsonPanel,
   link: buildLinkPanel,
   markdown: buildMarkdownPanel,
+  dialog: buildDialogPanel,
+  drawer: buildDrawerPanel,
   date: buildDateDisplayPanel,
   datetime: buildDatetimeDisplayPanel,
   time: buildTimeDisplayPanel,

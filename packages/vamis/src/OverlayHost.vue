@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, watch } from 'vue'
 import {
+  CustomStyle,
   SchemaRenderer,
   createVamisEvent,
   dialogActions,
@@ -29,11 +30,14 @@ import {
   eventEvalData,
   overlayFrameStyle,
   resolveClassName,
+  resolveInlineStyle,
   runOnEvent,
+  setThemeClassName,
   useEnv,
   useOverlay,
   useOverlayOwner,
   useScoped,
+  type CustomStyleClassName,
   type OverlayLayerState,
   type ScopedComponent,
   type ScopedContext,
@@ -63,6 +67,47 @@ const env = useEnv()
 const scoped = useScoped()
 const overlayOwner = useOverlayOwner()
 const extra = computed(() => overlay?.state.data || {})
+
+const DIALOG_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'dialogClassName', weights: { default: { important: true } } },
+  { key: 'dialogMaskClassName', weights: { default: { important: true } } },
+  { key: 'dialogHeaderClassName', weights: { default: { important: true } } },
+  { key: 'dialogTitleClassName', weights: { default: { important: true } } },
+  { key: 'dialogBodyClassName', weights: { default: { important: true } } },
+  { key: 'dialogFooterClassName', weights: { default: { important: true } } },
+]
+const DRAWER_CUSTOM_STYLE_CLASSES: CustomStyleClassName[] = [
+  { key: 'drawerClassName', weights: { default: { important: true } } },
+  { key: 'drawerMaskClassName', weights: { default: { important: true } } },
+  { key: 'drawerHeaderClassName', weights: { default: { important: true } } },
+  { key: 'drawerTitleClassName', weights: { default: { important: true } } },
+  { key: 'drawerBodyClassName', weights: { default: { important: true } } },
+  { key: 'drawerFooterClassName', weights: { default: { important: true } } },
+]
+
+function layerStyleId(layer: OverlayLayerState): string | undefined {
+  const id = layer.schema.id
+  return id == null || id === '' ? undefined : String(id)
+}
+
+function layerThemeClass(layer: OverlayLayerState, name: string): string {
+  return setThemeClassName({
+    name,
+    id: layerStyleId(layer),
+    themeCss: layer.schema.themeCss,
+    data: layer.data,
+  })
+}
+
+function layerWrapperClass(layer: OverlayLayerState): string {
+  return setThemeClassName({
+    name: 'wrapperCustomStyle',
+    id: layerStyleId(layer),
+    themeCss: layer.schema.wrapperCustomStyle,
+    data: layer.data,
+  })
+}
+
 const drawerLayers = computed<OverlayLayerState[]>(() => {
   if (overlay?.state.drawers?.length) return overlay.state.drawers
   const schema = overlay?.state.drawer
@@ -235,6 +280,8 @@ function dialogClass(layer: OverlayLayerState): Array<string | Record<string, un
   return [
     dialogSizeClass(layer.schema),
     resolveClassName(layer.schema.className, layer.data),
+    layerThemeClass(layer, 'dialogClassName'),
+    layerWrapperClass(layer),
   ]
 }
 
@@ -242,8 +289,10 @@ function dialogStyle(layer: OverlayLayerState, index: number) {
   const full = String(layer.schema.size || '') === 'full'
   const position = dragPositions[layer.key]
   const baseTop = full ? 30 : 60 + index * 30
+  const inlineStyle = resolveInlineStyle(layer.schema.style, layer.data)
   if (position) {
     return {
+      ...inlineStyle,
       ...overlayFrameStyle(layer.schema, 'dialog'),
       left: `${position.left}px`,
       top: `${position.top}px`,
@@ -252,6 +301,7 @@ function dialogStyle(layer: OverlayLayerState, index: number) {
     }
   }
   return {
+    ...inlineStyle,
     ...overlayFrameStyle(layer.schema, 'dialog'),
     left: '50%',
     top: `${baseTop}px`,
@@ -260,6 +310,22 @@ function dialogStyle(layer: OverlayLayerState, index: number) {
 
 function dialogBodyClass(layer: OverlayLayerState): string {
   return resolveClassName(layer.schema.bodyClassName, layer.data)
+}
+
+function drawerClass(layer: OverlayLayerState): Array<string | Record<string, unknown>> {
+  return [
+    'vamis-drawer-panel',
+    resolveClassName(layer.schema.className, layer.data),
+    layerThemeClass(layer, 'drawerClassName'),
+    layerWrapperClass(layer),
+  ]
+}
+
+function drawerStyle(layer: OverlayLayerState) {
+  return {
+    ...resolveInlineStyle(layer.schema.style, layer.data),
+    ...overlayFrameStyle(layer.schema, 'drawer'),
+  }
 }
 
 function overlayDialogTitle(layer: OverlayLayerState): string {
@@ -443,6 +509,14 @@ onBeforeUnmount(() => {
     :key="layer.key"
     :scoped="layer.scoped"
   >
+    <CustomStyle
+      v-if="layerStyleId(layer)"
+      :id="layerStyleId(layer)"
+      :theme-css="layer.schema.themeCss"
+      :wrapper-custom-style="layer.schema.wrapperCustomStyle"
+      :class-names="DIALOG_CUSTOM_STYLE_CLASSES"
+      :data="layer.data"
+    />
     <Dialog
       :open="true"
       @update:open="setDialogOpen(layer, $event)"
@@ -455,6 +529,7 @@ onBeforeUnmount(() => {
         :class="dialogClass(layer)"
         :style="dialogStyle(layer, index)"
         :show-close-button="false"
+        :overlay-class="layerThemeClass(layer, 'dialogMaskClassName')"
         @pointer-down-outside="onDialogOutside(layer, $event)"
         @escape-key-down="onDialogEscape(layer, $event)"
       >
@@ -467,10 +542,14 @@ onBeforeUnmount(() => {
           :class="[
             dialogDraggable(layer.schema) && 'cursor-move select-none',
             resolveClassName(layer.schema.headerClassName, layer.data),
+            layerThemeClass(layer, 'dialogHeaderClassName'),
           ]"
           @pointerdown="startDialogDrag(layer, $event)"
         >
-          <DialogTitle v-if="dialogTitleNode(layer.schema) || overlayDialogTitle(layer)">
+          <DialogTitle
+            v-if="dialogTitleNode(layer.schema) || overlayDialogTitle(layer)"
+            :class="layerThemeClass(layer, 'dialogTitleClassName')"
+          >
             <SchemaRenderer
               v-if="dialogTitleNode(layer.schema)"
               :schema="dialogTitleNode(layer.schema)"
@@ -478,7 +557,9 @@ onBeforeUnmount(() => {
             />
             <template v-else>{{ overlayDialogTitle(layer) }}</template>
           </DialogTitle>
-          <DialogTitle v-else class="sr-only">{{ env.translate('Dialog.title') }}</DialogTitle>
+          <DialogTitle v-else class="sr-only" :class="layerThemeClass(layer, 'dialogTitleClassName')">
+            {{ env.translate('Dialog.title') }}
+          </DialogTitle>
           <DialogCloseButton
             v-if="dialogShowClose(layer.schema) && !dialogBusy(layer)"
             :label="env.translate('Dialog.close')"
@@ -487,7 +568,7 @@ onBeforeUnmount(() => {
         <div
           data-vamis-overlay-body="dialog"
           class="min-h-0 flex-1 overflow-auto"
-          :class="dialogBodyClass(layer)"
+          :class="[dialogBodyClass(layer), layerThemeClass(layer, 'dialogBodyClassName')]"
         >
           <RowValueHost @change="onOverlayFieldChange(layer.key, $event)">
             <SchemaRenderer
@@ -498,7 +579,13 @@ onBeforeUnmount(() => {
             />
           </RowValueHost>
         </div>
-        <DialogFooter v-if="dialogActions(layer.schema, false, env.translate).length || dialogInfo(layer)">
+        <DialogFooter
+          v-if="dialogActions(layer.schema, false, env.translate).length || dialogInfo(layer)"
+          :class="[
+            resolveClassName(layer.schema.footerClassName, layer.data),
+            layerThemeClass(layer, 'dialogFooterClassName'),
+          ]"
+        >
           <div v-if="dialogInfo(layer)" class="vamis-dialog-info">
             <Spinner
               v-if="dialogShowLoading(layer.schema) && dialogBusy(layer)"
@@ -523,20 +610,28 @@ onBeforeUnmount(() => {
     :key="layer.key"
     :scoped="layer.scoped"
   >
+    <CustomStyle
+      v-if="layerStyleId(layer)"
+      :id="layerStyleId(layer)"
+      :theme-css="layer.schema.themeCss"
+      :wrapper-custom-style="layer.schema.wrapperCustomStyle"
+      :class-names="DRAWER_CUSTOM_STYLE_CLASSES"
+      :data="layer.data"
+    />
     <Sheet :open="true" @update:open="setDrawerOpen(layer, $event)">
       <SheetContent
         :dir="env.direction"
-        class="vamis-drawer-panel"
+        :class="drawerClass(layer)"
         data-vamis-overlay="drawer"
         :data-vamis-overlay-owner="overlayOwner || undefined"
         :data-vamis-drawer-side="drawerPosition(layer.schema)"
         :data-vamis-drawer-size="drawerSize(layer.schema)"
         :data-vamis-drawer-level="layer.level ?? index + 1"
         :side="drawerPosition(layer.schema)"
-        :style="overlayFrameStyle(layer.schema, 'drawer')"
+        :style="drawerStyle(layer)"
         :show-close-button="false"
         :overlay="drawerShowOverlay(layer.schema)"
-        overlay-class="vamis-drawer-overlay"
+        :overlay-class="['vamis-drawer-overlay', layerThemeClass(layer, 'drawerMaskClassName')]"
         @pointer-down-outside="onDrawerOutside(layer, $event)"
         @escape-key-down="onDrawerEscape(layer, $event)"
       >
@@ -551,9 +646,9 @@ onBeforeUnmount(() => {
         <SheetHeader
           v-if="drawerHasHeader(layer.schema, layer.data)"
           class="vamis-drawer-header"
-          :class="resolveClassName(layer.schema.headerClassName, layer.data)"
+          :class="[resolveClassName(layer.schema.headerClassName, layer.data), layerThemeClass(layer, 'drawerHeaderClassName')]"
         >
-          <SheetTitle class="vamis-drawer-title">
+          <SheetTitle class="vamis-drawer-title" :class="layerThemeClass(layer, 'drawerTitleClassName')">
             <SchemaRenderer
               v-if="drawerTitleNode(layer.schema)"
               :schema="drawerTitleNode(layer.schema)"
@@ -564,7 +659,7 @@ onBeforeUnmount(() => {
         </SheetHeader>
         <div
           class="vamis-drawer-body min-h-0 flex-1 overflow-auto"
-          :class="resolveClassName(layer.schema.bodyClassName, layer.data)"
+          :class="[resolveClassName(layer.schema.bodyClassName, layer.data), layerThemeClass(layer, 'drawerBodyClassName')]"
           role="dialog-body"
         >
           <RowValueHost @change="onOverlayFieldChange(layer.key, $event)">
@@ -579,7 +674,7 @@ onBeforeUnmount(() => {
         <SheetFooter
           v-if="drawerActions(layer.schema, env.translate).length"
           class="vamis-drawer-footer"
-          :class="resolveClassName(layer.schema.footerClassName, layer.data)"
+          :class="[resolveClassName(layer.schema.footerClassName, layer.data), layerThemeClass(layer, 'drawerFooterClassName')]"
         >
           <SchemaRenderer
             v-for="(node, i) in drawerActions(layer.schema, env.translate)"

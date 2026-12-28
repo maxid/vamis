@@ -240,6 +240,10 @@ import { VIDEO_CONTRACT } from './renderers/display/Video.meta'
 import { VIDEO_LOCALES } from './renderers/display/Video.locale'
 import { ALERT_CONTRACT } from './renderers/Alert.meta'
 import { ALERT_LOCALES } from './renderers/Alert.locale'
+import { DIALOG_CONTRACT } from './renderers/Dialog.meta'
+import { DIALOG_LOCALES } from './renderers/Dialog.locale'
+import { DRAWER_CONTRACT } from './renderers/Drawer.meta'
+import { DRAWER_LOCALES } from './renderers/Drawer.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
 import { SPINNER_LOCALES } from './renderers/Spinner.locale'
 import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
@@ -1355,6 +1359,28 @@ export {
 export type { AlertEventName, AlertNonPropertyFieldMeta } from './renderers/Alert.meta'
 export { ALERT_LOCALES } from './renderers/Alert.locale'
 export {
+  DIALOG_CONTRACT,
+  DIALOG_EVENT,
+  DIALOG_PROPERTIES,
+  DIALOG_STYLES,
+  DIALOG_EVENTS,
+  DIALOG_ACTIONS,
+  DIALOG_NON_PROPERTY_FIELDS,
+} from './renderers/Dialog.meta'
+export type { DialogEventName, DialogNonPropertyFieldMeta } from './renderers/Dialog.meta'
+export { DIALOG_LOCALES } from './renderers/Dialog.locale'
+export {
+  DRAWER_CONTRACT,
+  DRAWER_EVENT,
+  DRAWER_PROPERTIES,
+  DRAWER_STYLES,
+  DRAWER_EVENTS,
+  DRAWER_ACTIONS,
+  DRAWER_NON_PROPERTY_FIELDS,
+} from './renderers/Drawer.meta'
+export type { DrawerEventName, DrawerNonPropertyFieldMeta } from './renderers/Drawer.meta'
+export { DRAWER_LOCALES } from './renderers/Drawer.locale'
+export {
   SPINNER_CONTRACT,
   SPINNER_EVENT,
   SPINNER_PROPERTIES,
@@ -1662,6 +1688,8 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: TASKS_CONTRACT, locales: TASKS_LOCALES },
   { contract: WEB_COMPONENT_CONTRACT, locales: WEB_COMPONENT_LOCALES },
   { contract: VAMIS_EMBED_CONTRACT, locales: VAMIS_EMBED_LOCALES },
+  { contract: DIALOG_CONTRACT, locales: DIALOG_LOCALES },
+  { contract: DRAWER_CONTRACT, locales: DRAWER_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
