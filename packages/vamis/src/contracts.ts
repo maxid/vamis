@@ -270,6 +270,12 @@ import { INPUT_IMAGE_CONTRACT } from './renderers/form/InputImage.meta'
 import { INPUT_IMAGE_LOCALES } from './renderers/form/InputImage.locale'
 import { INPUT_EXCEL_CONTRACT } from './renderers/form/InputExcel.meta'
 import { INPUT_EXCEL_LOCALES } from './renderers/form/InputExcel.locale'
+import { COMBO_CONTRACT } from './renderers/form/Combo.meta'
+import { COMBO_LOCALES } from './renderers/form/Combo.locale'
+import { INPUT_TABLE_CONTRACT } from './renderers/form/InputTable.meta'
+import { INPUT_TABLE_LOCALES } from './renderers/form/InputTable.locale'
+import { WIZARD_CONTRACT } from './renderers/Wizard.meta'
+import { WIZARD_LOCALES } from './renderers/Wizard.locale'
 import { SPINNER_CONTRACT } from './renderers/Spinner.meta'
 import { SPINNER_LOCALES } from './renderers/Spinner.locale'
 import { AVATAR_CONTRACT } from './renderers/Avatar.meta'
@@ -1543,6 +1549,39 @@ export {
 export type { InputExcelEventName, InputExcelNonPropertyFieldMeta } from './renderers/form/InputExcel.meta'
 export { INPUT_EXCEL_LOCALES, INPUT_EXCEL_RUNTIME_LOCALES } from './renderers/form/InputExcel.locale'
 export {
+  COMBO_CONTRACT,
+  COMBO_EVENT,
+  COMBO_PROPERTIES,
+  COMBO_STYLES,
+  COMBO_EVENTS,
+  COMBO_ACTIONS,
+  COMBO_NON_PROPERTY_FIELDS,
+} from './renderers/form/Combo.meta'
+export type { ComboEventName, ComboNonPropertyFieldMeta } from './renderers/form/Combo.meta'
+export { COMBO_LOCALES } from './renderers/form/Combo.locale'
+export {
+  INPUT_TABLE_CONTRACT,
+  INPUT_TABLE_EVENT,
+  INPUT_TABLE_PROPERTIES,
+  INPUT_TABLE_STYLES,
+  INPUT_TABLE_EVENTS,
+  INPUT_TABLE_ACTIONS,
+  INPUT_TABLE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputTable.meta'
+export type { InputTableEventName, InputTableNonPropertyFieldMeta } from './renderers/form/InputTable.meta'
+export { INPUT_TABLE_LOCALES, INPUT_TABLE_RUNTIME_LOCALES } from './renderers/form/InputTable.locale'
+export {
+  WIZARD_CONTRACT,
+  WIZARD_EVENT,
+  WIZARD_PROPERTIES,
+  WIZARD_STYLES,
+  WIZARD_EVENTS,
+  WIZARD_ACTIONS,
+  WIZARD_NON_PROPERTY_FIELDS,
+} from './renderers/Wizard.meta'
+export type { WizardEventName, WizardNonPropertyFieldMeta } from './renderers/Wizard.meta'
+export { WIZARD_LOCALES, WIZARD_RUNTIME_LOCALES } from './renderers/Wizard.locale'
+export {
   UPLOAD_SHARED_RUNTIME_LOCALES,
   UPLOAD_FILE_EVENT,
   UPLOAD_FILE_ACTIONS,
@@ -1894,6 +1933,9 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: INPUT_FILE_CONTRACT, locales: INPUT_FILE_LOCALES },
   { contract: INPUT_IMAGE_CONTRACT, locales: INPUT_IMAGE_LOCALES },
   { contract: INPUT_EXCEL_CONTRACT, locales: INPUT_EXCEL_LOCALES },
+  { contract: COMBO_CONTRACT, locales: COMBO_LOCALES },
+  { contract: INPUT_TABLE_CONTRACT, locales: INPUT_TABLE_LOCALES },
+  { contract: WIZARD_CONTRACT, locales: WIZARD_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

@@ -98,6 +98,10 @@ import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import TableHeadFilter from '../table/TableHeadFilter.vue'
 import TableHeadSearch from '../table/TableHeadSearch.vue'
 import InputTableRowActions from './InputTableRowActions.vue'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
+import { INPUT_TABLE_RUNTIME_LOCALES } from './InputTable.locale'
+
+registerComponentRuntimeLocales(INPUT_TABLE_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 const form = useForm()
@@ -108,6 +112,10 @@ const formApi = useFormApi()
 const scope = useScope()
 const data = useData()
 const fieldApi = useFieldValue(() => props.schema)
+
+function runtimeText(suffix: string, values?: Record<string, unknown>): string {
+  return translateComponentRuntime(env, `InputTable.runtime.${suffix}`, values ? { data: values } : {})
+}
 const parentData = computed<Record<string, any>>(() => form?.store.data || {})
 const canAccessSuperData = computed(() => props.schema.canAccessSuperData === true)
 const superDataStrict = computed(() => props.schema.strictMode !== false)
@@ -1505,7 +1513,7 @@ async function loadDeferredRow(row: TableRowNode) {
       reason: 'action',
     })
     if (result.skipped) throw new Error('deferApi is required')
-    if (!result.ok) throw new Error(String(result.payload?.msg || '加载失败'))
+    if (!result.ok) throw new Error(String(result.payload?.msg || runtimeText('loadFailed')))
     const detail = result.data && typeof result.data === 'object' && !Array.isArray(result.data)
       ? (result.data as Record<string, any>)
       : {}
@@ -1520,7 +1528,7 @@ async function loadDeferredRow(row: TableRowNode) {
       deferErrors.value = rest
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : '加载失败'
+    const message = error instanceof Error ? error.message : runtimeText('loadFailed')
     deferErrors.value = { ...deferErrors.value, [id]: message }
     env.notify('error', message)
   } finally {
@@ -1652,7 +1660,7 @@ function rowClass(row: TableRowNode) {
           <TableRow>
             <TableHead v-if="showDragColumn" class="vamis-table__drag-cell" />
             <TableHead v-if="showIndex" class="vamis-table__index-cell">
-              序号
+              {{ runtimeText('index') }}
               <div
                 v-if="resizable"
                 class="vamis-table__col-resizer"
@@ -1689,7 +1697,7 @@ function rowClass(row: TableRowNode) {
                 v-if="col.sortable && col.name"
                 class="vamis-table__sort-btn"
                 role="button"
-                :aria-label="`排序${colLabel(col)}`"
+                :aria-label="runtimeText('sort', { label: colLabel(col) })"
                 @click.stop="sortBy(col)"
               >
                 <i class="vamis-table__sort-icon is-down" :class="{ 'is-active': sortDir(col) === 'desc' }">
@@ -1775,8 +1783,8 @@ function rowClass(row: TableRowNode) {
                   v-else-if="deferErrors[row.id]"
                   class="vamis-table__retry-btn"
                   role="button"
-                  :data-tooltip="`加载失败，点击重试（${deferErrors[row.id]}）`"
-                  aria-label="重试"
+                  :data-tooltip="runtimeText('retryTip', { error: deferErrors[row.id] })"
+                  :aria-label="runtimeText('retry')"
                   @click.stop="retryDeferred(row)"
                 >
                   <VamisTableIcon name="retry" />

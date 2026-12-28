@@ -16,8 +16,6 @@ import {
   wizardHasCustomActions,
   wizardJumpable,
   wizardMode,
-  wizardNextButtonLabel,
-  wizardPrevLabel,
   wizardShowPrev,
   wizardStartIndex,
   wizardStepTitle,
@@ -30,6 +28,10 @@ import {
 } from '@maxid-open/vamis-core'
 import { Button, VamisIcon } from '@maxid-open/vamis-ui'
 import { provideWizardGate } from '../wizardGate'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
+import { WIZARD_RUNTIME_LOCALES } from './Wizard.locale'
+
+registerComponentRuntimeLocales(WIZARD_RUNTIME_LOCALES)
 
 const props = defineProps<{
   schema: SchemaObject
@@ -83,8 +85,37 @@ const formSchema = computed<SchemaObject>(() => {
 const customActions = computed(() =>
   wizardHasCustomActions(current.value) ? asArray(current.value.actions as SchemaObject[]) : [],
 )
-const prevText = computed(() => wizardPrevLabel(props.schema))
-const nextText = computed(() => wizardNextButtonLabel(props.schema, index.value, steps.value))
+function runtimeText(suffix: string, values?: Record<string, unknown>, fallbackKey?: string, fallback?: string): string {
+  return translateComponentRuntime(env, `Wizard.runtime.${suffix}`, {
+    ...(values ? { data: values } : {}),
+    ...(fallbackKey ? { fallbackKey } : {}),
+    ...(fallback !== undefined ? { fallback } : {}),
+  })
+}
+const prevText = computed(() => {
+  const raw = props.schema.actionPrevLabel
+  return typeof raw === 'string' && raw ? raw : runtimeText('prev')
+})
+const nextText = computed(() => {
+  const currentStepSchema = steps.value[index.value] as Record<string, unknown> | undefined
+  const nextStep = steps.value[index.value + 1]
+  if (!nextStep) {
+    const raw = props.schema.actionFinishLabel
+    return typeof raw === 'string' && raw ? raw : runtimeText('finish')
+  }
+  const hasStepApi = !!currentStepSchema?.api
+  const raw = hasStepApi ? props.schema.actionNextSaveLabel : props.schema.actionNextLabel
+  if (typeof raw === 'string' && raw) return raw
+  return runtimeText(hasStepApi ? 'nextSave' : 'next')
+})
+function stepTitle(step: unknown, i: number): string {
+  const rec = step && typeof step === 'object' && !Array.isArray(step)
+    ? step as Record<string, unknown>
+    : {}
+  const title = rec.title ?? rec.label
+  if (title == null || title === false) return runtimeText('step', { index: i + 1 })
+  return wizardStepTitle(step, i)
+}
 const prevCanJump = computed(
   () =>
     index.value > 0 &&
@@ -172,7 +203,7 @@ async function validateCurrentStep(): Promise<boolean> {
   } catch {
     /* 校验异常按未通过处理 */
   }
-  env.notify('error', env.translate?.('Form.validateFailed') || '请先完成当前步骤的校验')
+  env.notify('error', runtimeText('validateFailed', undefined, 'Form.validateFailed', '请先完成当前步骤的校验'))
   return false
 }
 
@@ -239,7 +270,7 @@ function apiFailMessage(api: unknown, payload: PlainObject): string {
   const data = (payload as PlainObject).data
   const text =
     raw == null || raw === ''
-      ? env.translate?.('Form.saveFailed') || '保存失败'
+      ? runtimeText('saveFailed', undefined, 'Form.saveFailed', '保存失败')
       : filterTpl(String(raw), data && typeof data === 'object' ? (data as PlainObject) : {})
   return text
 }
@@ -286,7 +317,7 @@ async function submitStep(action: Record<string, unknown> = {}) {
         )
       } catch (error) {
         await dispatchWizardEvent('stepSubmitFail', { error })
-        env.notify('error', error instanceof Error ? error.message : '提交失败')
+        env.notify('error', error instanceof Error ? error.message : runtimeText('submitFailed'))
       } finally {
         saving.value = false
       }
@@ -372,7 +403,7 @@ async function finalSubmit(
       await afterFinish(redirect, reload, parentData.value)
     } catch (error) {
       await dispatchWizardEvent('submitFail', { error })
-      env.notify('error', error instanceof Error ? error.message : '提交失败')
+      env.notify('error', error instanceof Error ? error.message : runtimeText('submitFailed'))
     } finally {
       saving.value = false
     }
@@ -461,7 +492,7 @@ async function runInit(trigger: 'init' | 'reload') {
       responseMsg: error instanceof Error ? error.message : String(error),
     })
     if (!props.schema.initApi || !(props.schema.initApi as PlainObject).silent) {
-      env.notify('error', error instanceof Error ? error.message : '初始化失败')
+      env.notify('error', error instanceof Error ? error.message : runtimeText('initFailed'))
     }
   } finally {
     if (trigger === 'init' && seq === initSeq) initializing.value = false
@@ -647,7 +678,7 @@ onBeforeUnmount(() => {
             <div class="vamis-steps__wrapper">
               <div class="vamis-steps__body">
                 <div class="vamis-steps__title" :class="i < index ? 'is-success' : ''">
-                  <span class="vamis-steps__ell" :title="wizardStepTitle(step, i)">{{ wizardStepTitle(step, i) }}</span>
+                  <span class="vamis-steps__ell" :title="stepTitle(step, i)">{{ stepTitle(step, i) }}</span>
                 </div>
               </div>
             </div>
@@ -688,7 +719,7 @@ onBeforeUnmount(() => {
           :disabled="saving"
           :class="resolveClassName(schema.actionClassName, parentData)"
           @click="onNext"
-        >{{ nextText || wizardFinishLabel(schema) }}</Button>
+        >{{ nextText }}</Button>
         </template>
       </div>
   </div>

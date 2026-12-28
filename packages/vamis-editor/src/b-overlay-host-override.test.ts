@@ -89,7 +89,7 @@ describe('B-Overlay host properties/events/styles override priority and legacy f
   it('keeps submit/reset legacy fallback and other unmigrated components absent', () => {
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
-    expect(ns.getComponentContract('wizard').status).toBe('absent')
+    expect(ns.getComponentContract('input-kv').status).toBe('absent')
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
     expect(ns.getComponentContract('crud2').status).toBe('absent')
   })

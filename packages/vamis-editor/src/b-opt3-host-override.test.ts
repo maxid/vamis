@@ -53,7 +53,7 @@ describe('B-Opt3 host properties/events/styles override priority and non-target 
     expect(resolveEditorEvents({ type: 'page', includeGeneric: false }).source).toBe('contract')
     expect(eventsForType('submit').length).toBeGreaterThan(0)
     expect(getComponentContract('crud2').status).toBe('absent')
-    expect(getComponentContract('wizard').status).toBe('absent')
+    expect(getComponentContract('input-kv').status).toBe('absent')
     expect(getComponentContract('cascader-select').status).toBe('absent')
     expect(buildPanelBody('cascader-select')).toBeUndefined()
   })

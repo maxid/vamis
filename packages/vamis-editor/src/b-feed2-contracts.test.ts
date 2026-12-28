@@ -274,8 +274,8 @@ describe('B-Feed2 canonical contracts, panels and Manager paths', () => {
   it('preserves submit/reset legacy fallbacks and other unmigrated types', () => {
     expect(resolveEditorEvents({ type: 'submit', includeGeneric: false }).source).toBe('legacy')
     expect(resolveEditorEvents({ type: 'reset', includeGeneric: true }).source).toBe('generic')
-    expect(resolveEditorEvents({ type: 'wizard', includeGeneric: true }).source).toBe('generic')
-    expect(ns.getComponentContract('wizard').status).toBe('absent')
+    expect(resolveEditorEvents({ type: 'input-kv', includeGeneric: true }).source).toBe('generic')
+    expect(ns.getComponentContract('input-kv').status).toBe('absent')
     expect(ns.getComponentContract('input-kv').status).toBe('absent')
     expect(ns.getComponentContract('crud2').status).toBe('absent')
   })
