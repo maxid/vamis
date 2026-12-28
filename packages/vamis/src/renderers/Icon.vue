@@ -1,13 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { filterTpl, iconVendor, type SchemaObject } from '@maxid-open/vamis-core'
-import { useData } from '@maxid-open/vamis-core'
+import { filterTpl, iconVendor, type SchemaObject, useData, useEnv } from '@maxid-open/vamis-core'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
 import { resolveVamisIcon, type VamisResolvedIcon } from '../icon-registry'
+import { ICON_RUNTIME_LOCALES } from './Icon.locale'
 
 const props = defineProps<{ schema: SchemaObject }>()
 const data = useData()
+const env = useEnv()
+registerComponentRuntimeLocales(ICON_RUNTIME_LOCALES)
+const missingIconText = computed(() =>
+  translateComponentRuntime(env, 'Icon.runtime.missing', {
+    data: { icon: props.schema.icon == null ? '' : String(props.schema.icon) },
+    fallback: `没有 icon ${props.schema.icon == null ? '' : String(props.schema.icon)}`,
+  }),
+)
 const resolved = computed<VamisResolvedIcon>(() => {
   const raw = props.schema.icon
   const icon = typeof raw === 'string' ? filterTpl(raw, data.value) : raw
@@ -48,7 +57,7 @@ watch(iconContent, syncIconContent)
   <BadgeHost :schema="schema">
     <div v-if="iconContent" ref="contentEl" :class="iconContent" class="vamis-icon-content" />
     <template v-else>
-      <span v-if="resolved.kind === 'missing'" class="text-danger">没有 icon {{ schema.icon }}</span>
+      <span v-if="resolved.kind === 'missing'" class="text-danger">{{ missingIconText }}</span>
       <span
         v-else-if="resolved.kind === 'svg' && resolved.registered"
         class="vamis-icon-host is-builtin is-registered"

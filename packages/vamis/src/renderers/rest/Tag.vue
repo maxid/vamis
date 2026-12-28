@@ -114,7 +114,8 @@ async function onClick(event: MouseEvent) {
 async function onClose(event: MouseEvent) {
   event.stopPropagation()
   if (props.schema.disabled === true) return
-  await emitTagEvent('close', event)
+  // 对齐 Amis TagField.handleClose：close 事件原生上下文以合成 type='close' 派发。
+  await emitTagEvent('close', { type: 'close', target: event.target } as unknown as Event)
 }
 
 const className = computed(() => {

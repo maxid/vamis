@@ -71,6 +71,7 @@ const numberValue = computed(() =>
     placeholder: props.schema.placeholder,
   }),
 )
+const numberInvalidText = computed(() => env.translate('Number.invalid'))
 
 const dateText = computed(() =>
   dateValue.value.invalid ? env.translate('Date.invalid') : dateValue.value.text,
@@ -114,7 +115,7 @@ const rootStyle = computed(() => resolveInlineStyle(props.schema.style, props.da
   </span>
   <span v-else-if="type === 'number'" class="vamis-static-value vamis-number-field" :class="rootClass" :style="rootStyle">
     <span v-if="numberValue.kind === 'placeholder'" class="vamis-text-muted">{{ numberValue.text }}</span>
-    <span v-else-if="numberValue.kind === 'invalid'" class="text-danger">{{ numberValue.text }}</span>
+    <span v-else-if="numberValue.kind === 'invalid'" class="text-danger">{{ numberInvalidText }}</span>
     <template v-else>{{ numberValue.prefix }}<span>{{ numberValue.text }}</span>{{ numberValue.suffix }}</template>
   </span>
   <span v-else-if="type === 'color'" class="vamis-static-value vamis-color-field" :class="rootClass" :style="rootStyle">

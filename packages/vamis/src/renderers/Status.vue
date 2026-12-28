@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { filterTpl, type SchemaObject } from '@maxid-open/vamis-core'
+import { filterTpl, type SchemaObject, useEnv } from '@maxid-open/vamis-core'
+import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
 import IconMark from './IconMark.vue'
 import { resolveVamisIcon } from '../icon-registry'
+import { STATUS_RUNTIME_LOCALES } from './Status.locale'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const data = computed(() => props.data || {})
+const env = useEnv()
+registerComponentRuntimeLocales(STATUS_RUNTIME_LOCALES)
 
 /**
  * 对齐 Amis 6.13.0 `StatusField.defaultProps`：map 有 0/1 与 5 个状态图标，
@@ -26,6 +30,13 @@ const DEFAULT_LABEL_MAP: Record<string, string> = {
   fail: '失败',
   queue: '排队中',
   schedule: '调度中',
+}
+const DEFAULT_LABEL_KEYS: Record<string, string> = {
+  success: 'Status.runtime.success',
+  pending: 'Status.runtime.pending',
+  fail: 'Status.runtime.fail',
+  queue: 'Status.runtime.queue',
+  schedule: 'Status.runtime.schedule',
 }
 
 const raw = computed(() => {
@@ -64,7 +75,11 @@ const label = computed(() => {
   if (labelMap && typeof labelMap === 'object' && key.value in (labelMap as Record<string, unknown>)) {
     return filterTpl(String((labelMap as Record<string, unknown>)[key.value]), data.value)
   }
-  if (key.value in DEFAULT_LABEL_MAP) return DEFAULT_LABEL_MAP[key.value]
+  if (key.value in DEFAULT_LABEL_MAP) {
+    return translateComponentRuntime(env, DEFAULT_LABEL_KEYS[key.value], {
+      fallback: DEFAULT_LABEL_MAP[key.value],
+    })
+  }
   // Amis Status：未命中 icon 也没有 label 时画 placeholder，不把原始值当 label。
   return ''
 })

@@ -2536,45 +2536,221 @@ function buildCollapsePanel(): SchemaObject[] {
   )
 }
 
+function buildColorPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('颜色', [
+        contractPropRef('value', {
+          customField: { type: 'input-text', __editorKeepEmptyString: true },
+        }),
+        contractPropRef('name'),
+        contractPropRef('showValue'),
+      ], 'color-basic'),
+      __editorTitleKey: 'Color.group.basic',
+    },
+  ])
+}
+
+function buildNumberPanel(): SchemaObject[] {
+  const percentRef = contractPropRef('percent', {
+    customField: {
+      type: 'input-text',
+      placeholder: 'true / false / 2',
+      pipeIn: (value: unknown) => (value === true ? 'true' : value === false ? 'false' : value),
+      pipeOut: (value: unknown) => {
+        if (typeof value !== 'string') return value
+        const trimmed = value.trim()
+        if (trimmed === '') return undefined
+        if (trimmed === 'true') return true
+        if (trimmed === 'false') return false
+        const numeric = Number(trimmed)
+        return Number.isFinite(numeric) ? numeric : value
+      },
+    },
+  })
+  return panelBody([
+    {
+      ...group('数值', [
+        sentinelContractPropRef('value'),
+        contractPropRef('name'),
+        contractPropRef('precision'),
+        percentRef,
+      ], 'number-basic'),
+      __editorTitleKey: 'Number.group.basic',
+    },
+    {
+      ...group('格式与单位', [
+        contractPropRef('prefix'),
+        contractPropRef('suffix'),
+        contractPropRef('kilobitSeparator'),
+        contractPropRef('unitOptions', { customField: { type: 'json' } }),
+      ], 'number-format'),
+      __editorTitleKey: 'Number.group.format',
+    },
+  ])
+}
+
+function buildIconPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('图标与内容', [
+        contractPropRef('icon'),
+        contractPropRef('vendor'),
+      ], 'icon-content'),
+      __editorTitleKey: 'Icon.group.content',
+    },
+    {
+      ...group('角标', [
+        contractPropRef('badge', { customField: { type: 'json' } }),
+      ], 'icon-overlay'),
+      __editorTitleKey: 'Icon.group.overlay',
+    },
+  ])
+}
+
 function buildProgressPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      num('value', '进度值', { min: 0, max: 100 }),
-      sel('mode', '类型', [
-        { label: '线性', value: 'line' },
-        { label: '环形', value: 'circle' },
-        { label: '仪表盘', value: 'dashboard' },
-      ]),
-      swDefaultOn('showLabel', '显示进度值'),
-      num('strokeWidth', '线条宽度', { min: 1 }),
-      text('valueTpl', '进度值模板', { placeholder: '${value}%' }),
-    ]),
-    group('样式细节', [
-      sw('stripe', '条纹效果'),
-      swDefaultOn('animate', '显示动画'),
-      num('gapDegree', '缺口角度', { min: 0 }),
-      sel('gapPosition', '缺口位置', [
-        { label: '顶部', value: 'top' },
-        { label: '底部', value: 'bottom' },
-        { label: '左侧', value: 'left' },
-        { label: '右侧', value: 'right' },
-      ]),
-    ]),
+    {
+      ...group('进度与类型', [
+        sentinelContractPropRef('value'),
+        contractPropRef('name'),
+        contractPropRef('source'),
+        contractPropRef('mode', { clearable: true }),
+      ], 'progress-basic'),
+      __editorTitleKey: 'Progress.group.basic',
+    },
+    {
+      ...group('显示与模板', [
+        contractPropRef('showLabel'),
+        contractPropRef('valueTpl'),
+      ], 'progress-display'),
+      __editorTitleKey: 'Progress.group.display',
+    },
+    {
+      ...group('样式细节', [
+        contractPropRef('stripe'),
+        contractPropRef('animate'),
+        contractPropRef('strokeWidth'),
+        contractPropRef('gapDegree'),
+        contractPropRef('gapPosition', { clearable: true }),
+        contractPropRef('map', { customField: { type: 'json' } }),
+        contractPropRef('threshold', { customField: { type: 'json' } }),
+        contractPropRef('showThresholdText'),
+      ], 'progress-style'),
+      __editorTitleKey: 'Progress.group.style',
+    },
+  ])
+}
+
+function buildQRCodePanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('内容与占位', [
+        contractPropRef('value', {
+          customField: { type: 'textarea', minRows: 2, maxRows: 6 },
+        }),
+        contractPropRef('name'),
+        contractPropRef('source'),
+        contractPropRef('placeholder'),
+      ], 'qrcode-content'),
+      __editorTitleKey: 'QRCode.group.content',
+    },
+    {
+      ...group('尺寸与颜色', [
+        contractPropRef('qrcodeClassName'),
+        contractPropRef('codeSize'),
+        contractPropRef('backgroundColor'),
+        contractPropRef('foregroundColor'),
+        contractPropRef('mode', { clearable: true }),
+        contractPropRef('level', { clearable: true }),
+      ], 'qrcode-render'),
+      __editorTitleKey: 'QRCode.group.render',
+    },
+    {
+      ...group('码眼与码点', [
+        contractPropRef('imageSettings', { customField: { type: 'json' } }),
+        contractPropRef('eyeType', { clearable: true }),
+        contractPropRef('eyeBorderColor'),
+        contractPropRef('eyeBorderSize', { clearable: true }),
+        contractPropRef('eyeInnerColor'),
+        contractPropRef('pointType', { clearable: true }),
+        contractPropRef('pointSize', { clearable: true }),
+      ], 'qrcode-styling'),
+      __editorTitleKey: 'QRCode.group.styling',
+    },
+  ])
+}
+
+function buildBarCodePanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('内容', [
+        contractPropRef('value', {
+          customField: { type: 'input-text', __editorKeepEmptyString: true },
+        }),
+        contractPropRef('name'),
+      ], 'barcode-content'),
+      __editorTitleKey: 'BarCode.group.content',
+    },
+    {
+      ...group('条码选项', [
+        contractPropRef('options', { customField: { type: 'json' } }),
+      ], 'barcode-options'),
+      __editorTitleKey: 'BarCode.group.options',
+    },
   ])
 }
 
 function buildStatusPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      text('name', '字段名'),
-      text('value', '状态值', { placeholder: '支持变量或常量' }),
-      text('source', '数据源'),
-      text('placeholder', '空值占位', { placeholder: '-' }),
-    ]),
-    group('映射配置', [
-      json('map', '状态图标映射', '{"online":{"icon":"fa-check","color":"#52c41a"}}'),
-      json('labelMap', '状态标签映射', '{"online":"在线","offline":"离线"}'),
-    ]),
+    {
+      ...group('状态与取值', [
+        sentinelContractPropRef('value'),
+        contractPropRef('name'),
+        contractPropRef('data', { customField: { type: 'json' } }),
+      ], 'status-basic'),
+      __editorTitleKey: 'Status.group.basic',
+    },
+    {
+      ...group('映射配置', [
+        contractPropRef('source', { customField: { type: 'json' } }),
+        contractPropRef('map', { customField: { type: 'json' } }),
+        contractPropRef('labelMap', { customField: { type: 'json' } }),
+      ], 'status-mapping'),
+      __editorTitleKey: 'Status.group.mapping',
+    },
+  ])
+}
+
+function buildTagPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('内容', [
+        contractPropRef('label', {
+          customField: { type: 'input-text', __editorKeepEmptyString: true },
+        }),
+        sentinelContractPropRef('value'),
+        contractPropRef('name'),
+      ], 'tag-content'),
+      __editorTitleKey: 'Tag.group.content',
+    },
+    {
+      ...group('外观', [
+        contractPropRef('displayMode', { clearable: true }),
+        contractPropRef('color'),
+        contractPropRef('icon'),
+        contractPropRef('closeIcon'),
+      ], 'tag-appearance'),
+      __editorTitleKey: 'Tag.group.appearance',
+    },
+    {
+      ...group('行为', [
+        contractPropRef('closable'),
+        contractPropRef('checkable'),
+        contractPropRef('disabled'),
+      ], 'tag-behavior'),
+      __editorTitleKey: 'Tag.group.behavior',
+    },
   ])
 }
 
@@ -4075,6 +4251,12 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   collapse: buildCollapsePanel,
   progress: buildProgressPanel,
   status: buildStatusPanel,
+  color: buildColorPanel,
+  number: buildNumberPanel,
+  icon: buildIconPanel,
+  qrcode: buildQRCodePanel,
+  barcode: buildBarCodePanel,
+  tag: buildTagPanel,
   mapping: buildMappingPanel,
   steps: buildStepsPanel,
   chart: buildChartPanel,
@@ -4171,6 +4353,7 @@ const PANEL_ALIASES: Record<string, string> = {
   'input-time': 'input-date',
   'input-datetime-range': 'input-date-range',
   html: 'tpl',
+  'qr-code': 'qrcode',
 }
 
 export function dedicatedPanelTypes(): string[] {

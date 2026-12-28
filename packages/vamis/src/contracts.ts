@@ -180,6 +180,22 @@ import { TIME_DISPLAY_CONTRACT } from './renderers/rest/TimeDisplay.meta'
 import { TIME_DISPLAY_LOCALES } from './renderers/rest/TimeDisplay.locale'
 import { MONTH_DISPLAY_CONTRACT } from './renderers/rest/MonthDisplay.meta'
 import { MONTH_DISPLAY_LOCALES } from './renderers/rest/MonthDisplay.locale'
+import { COLOR_CONTRACT } from './renderers/rest/Color.meta'
+import { COLOR_LOCALES } from './renderers/rest/Color.locale'
+import { NUMBER_CONTRACT } from './renderers/rest/Number.meta'
+import { NUMBER_LOCALES } from './renderers/rest/Number.locale'
+import { ICON_CONTRACT } from './renderers/Icon.meta'
+import { ICON_LOCALES } from './renderers/Icon.locale'
+import { PROGRESS_CONTRACT } from './renderers/Progress.meta'
+import { PROGRESS_LOCALES } from './renderers/Progress.locale'
+import { QRCODE_CONTRACT } from './renderers/display/QRCode.meta'
+import { QRCODE_LOCALES } from './renderers/display/QRCode.locale'
+import { BARCODE_CONTRACT } from './renderers/display/BarCode.meta'
+import { BARCODE_LOCALES } from './renderers/display/BarCode.locale'
+import { STATUS_CONTRACT } from './renderers/Status.meta'
+import { STATUS_LOCALES } from './renderers/Status.locale'
+import { TAG_CONTRACT } from './renderers/rest/Tag.meta'
+import { TAG_LOCALES } from './renderers/rest/Tag.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -962,6 +978,86 @@ export {
 export type { MonthDisplayEventName } from './renderers/rest/MonthDisplay.meta'
 export { MONTH_DISPLAY_LOCALES } from './renderers/rest/MonthDisplay.locale'
 export {
+  COLOR_CONTRACT,
+  COLOR_EVENT,
+  COLOR_EVENTS,
+  COLOR_PROPERTIES,
+  COLOR_STYLES,
+  COLOR_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Color.meta'
+export type { ColorEventName, ColorNonPropertyFieldMeta } from './renderers/rest/Color.meta'
+export { COLOR_LOCALES } from './renderers/rest/Color.locale'
+export {
+  NUMBER_CONTRACT,
+  NUMBER_EVENT,
+  NUMBER_EVENTS,
+  NUMBER_PROPERTIES,
+  NUMBER_STYLES,
+  NUMBER_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Number.meta'
+export type { NumberEventName, NumberNonPropertyFieldMeta } from './renderers/rest/Number.meta'
+export { NUMBER_LOCALES } from './renderers/rest/Number.locale'
+export {
+  ICON_CONTRACT,
+  ICON_EVENT,
+  ICON_EVENTS,
+  ICON_PROPERTIES,
+  ICON_STYLES,
+  ICON_NON_PROPERTY_FIELDS,
+} from './renderers/Icon.meta'
+export type { IconEventName, IconNonPropertyFieldMeta } from './renderers/Icon.meta'
+export { ICON_LOCALES, ICON_RUNTIME_LOCALES } from './renderers/Icon.locale'
+export {
+  PROGRESS_CONTRACT,
+  PROGRESS_EVENT,
+  PROGRESS_EVENTS,
+  PROGRESS_PROPERTIES,
+  PROGRESS_STYLES,
+  PROGRESS_NON_PROPERTY_FIELDS,
+} from './renderers/Progress.meta'
+export type { ProgressEventName, ProgressNonPropertyFieldMeta } from './renderers/Progress.meta'
+export { PROGRESS_LOCALES } from './renderers/Progress.locale'
+export {
+  QRCODE_CONTRACT,
+  QRCODE_EVENT,
+  QRCODE_EVENTS,
+  QRCODE_PROPERTIES,
+  QRCODE_STYLES,
+  QRCODE_NON_PROPERTY_FIELDS,
+} from './renderers/display/QRCode.meta'
+export type { QRCodeEventName, QRCodeNonPropertyFieldMeta } from './renderers/display/QRCode.meta'
+export { QRCODE_LOCALES } from './renderers/display/QRCode.locale'
+export {
+  BARCODE_CONTRACT,
+  BARCODE_EVENT,
+  BARCODE_EVENTS,
+  BARCODE_PROPERTIES,
+  BARCODE_STYLES,
+  BARCODE_NON_PROPERTY_FIELDS,
+} from './renderers/display/BarCode.meta'
+export type { BarCodeEventName, BarCodeNonPropertyFieldMeta } from './renderers/display/BarCode.meta'
+export { BARCODE_LOCALES } from './renderers/display/BarCode.locale'
+export {
+  STATUS_CONTRACT,
+  STATUS_EVENT,
+  STATUS_EVENTS,
+  STATUS_PROPERTIES,
+  STATUS_STYLES,
+  STATUS_NON_PROPERTY_FIELDS,
+} from './renderers/Status.meta'
+export type { StatusEventName, StatusNonPropertyFieldMeta } from './renderers/Status.meta'
+export { STATUS_LOCALES, STATUS_RUNTIME_LOCALES } from './renderers/Status.locale'
+export {
+  TAG_CONTRACT,
+  TAG_EVENT,
+  TAG_EVENTS,
+  TAG_PROPERTIES,
+  TAG_STYLES,
+  TAG_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Tag.meta'
+export type { TagEventName, TagNonPropertyFieldMeta } from './renderers/rest/Tag.meta'
+export { TAG_EVENT_LOCALES, TAG_LOCALES } from './renderers/rest/Tag.locale'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -1145,6 +1241,14 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: DATETIME_DISPLAY_CONTRACT, locales: DATETIME_DISPLAY_LOCALES },
   { contract: TIME_DISPLAY_CONTRACT, locales: TIME_DISPLAY_LOCALES },
   { contract: MONTH_DISPLAY_CONTRACT, locales: MONTH_DISPLAY_LOCALES },
+  { contract: COLOR_CONTRACT, locales: COLOR_LOCALES },
+  { contract: NUMBER_CONTRACT, locales: NUMBER_LOCALES },
+  { contract: ICON_CONTRACT, locales: ICON_LOCALES },
+  { contract: PROGRESS_CONTRACT, locales: PROGRESS_LOCALES },
+  { contract: QRCODE_CONTRACT, locales: QRCODE_LOCALES },
+  { contract: BARCODE_CONTRACT, locales: BARCODE_LOCALES },
+  { contract: STATUS_CONTRACT, locales: STATUS_LOCALES },
+  { contract: TAG_CONTRACT, locales: TAG_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

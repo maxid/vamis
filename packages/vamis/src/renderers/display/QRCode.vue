@@ -4,13 +4,16 @@ import {
   filterTpl,
   resolveClassName,
   resolveInlineStyle,
+  useEnv,
   useScoped,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import { translateComponentRuntime } from '../../component-runtime-locale'
 import { computeQrRender, type QrLogoConfig } from './qr-render'
 import { readRaw } from './prop'
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
+const env = useEnv()
 const scoped = useScoped()
 const rootRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -82,6 +85,12 @@ const qr = computed(() => {
 })
 
 const tooLong = computed(() => value.value.length > 2953 && !qr.value)
+const tooLongText = computed(() =>
+  translateComponentRuntime(env, 'QRCode.tooLong', {
+    data: { max: 2953 },
+    fallback: '二维码值过长，请设置2953个字符以下的文本',
+  }),
+)
 const qrClassName = computed(() => resolveClassName(props.schema.qrcodeClassName, props.data))
 const rootClass = computed(() => ['vamis-qrcode', resolveClassName(props.schema.className, props.data)])
 const rootStyle = computed(() => resolveInlineStyle(props.schema.style, props.data))
@@ -206,7 +215,7 @@ onBeforeUnmount(() => {
       <span class="vamis-qrcode__placeholder">{{ placeholder }}</span>
     </template>
     <template v-else-if="tooLong">
-      <span class="text-danger">二维码值过长，请设置2953个字符以下的文本</span>
+      <span class="text-danger">{{ tooLongText }}</span>
     </template>
     <template v-else-if="qr">
       <canvas
