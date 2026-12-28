@@ -1,7 +1,9 @@
-/** `/api/pro-mock/` 专用前缀路由分发器：文档站提供，未命中直接 404/405，绝不 fallthrough。 */
+/** `/api/pro-mock/` 专用前缀路由分发器：文档站 Pro 后端模拟提供，未命中直接 404/405，绝不 fallthrough。 */
 
-import { jsonRaw, type MockRaw } from '../raw-response'
-import type { MockPayload } from '../handler'
+import { jsonRaw, type MockRaw } from '../../mock/raw-response'
+import type { MockPayload } from '../../mock/handler'
+import { buildProDemoBootstrapConfig } from './bootstrap-schema'
+import { parseLoginLayout } from './login-schema'
 import {
   createOrderCenterMock,
   type OrderCenterMockHandleInput,
@@ -141,6 +143,22 @@ export function handleProMock(rawInput: ProMockHandleInput): ProMockPayload {
       return { status: 0, msg: 'ok', data: { items: proMockRequestLog() } }
     }
     return jsonRaw(404, { status: 404, msg: '未注册的 Pro Mock 控制端点' })
+  }
+
+  // 后台壳与菜单 Schema 下发（模拟 LCDP 服务端按角色/外观配置下发纯 JSON Schema，前端只需 schemaUrl 拉取）
+  if (sub === '/bootstrap') {
+    if (method !== 'GET') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    const bootstrapRole = query.role === 'viewer' ? 'viewer' : 'admin'
+    return {
+      status: 0,
+      msg: 'ok',
+      data: {
+        schema: buildProDemoBootstrapConfig({
+          role: bootstrapRole,
+          loginLayout: parseLoginLayout(query.loginLayout),
+        }),
+      },
+    }
   }
 
   // 认证端点

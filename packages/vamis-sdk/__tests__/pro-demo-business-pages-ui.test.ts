@@ -5,8 +5,8 @@ import { createPinia } from 'pinia'
 import AppShell from '../../../playground/src/App.vue'
 import { router as singletonRouter } from '../../../playground/src/router'
 import { installMockFetch } from '../../../playground/src/mock/install'
-import { resetProMock } from '../../../playground/src/mock/pro/handler'
-import { buildProDemoShellSchema } from '../../../playground/src/pro-demo/demo-shell-schema'
+import { resetProMock } from '../../../playground/src/pro/server/handler'
+import { buildProDemoShellSchema } from '../../../playground/src/pro/server/bootstrap-schema'
 
 type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }
@@ -91,7 +91,7 @@ function btnByText(root: ParentNode, text: string): HTMLButtonElement | undefine
 describe('§9.4.3 第 1 项：全站示例完整业务页面覆盖（接 /api/pro-mock/ 真实双通道 Mock）', () => {
   it('Schema 纯函数契约：pages 全部内嵌 schema、包含全部必需路由、角色菜单有差异', () => {
     const adminSchema = buildProDemoShellSchema({ role: 'admin' })
-    expect(adminSchema.type).toBe('app')
+    expect(adminSchema.type).toBe('pro-admin')
     expect(adminSchema.pages.every((p) => Boolean(p.schema) || Array.isArray(p.children))).toBe(true)
     const urls: string[] = []; const collectUrls = (arr: Array<Record<string, unknown>>) => { for (const p of arr) { if (typeof p.url === 'string') urls.push(p.url); if (Array.isArray(p.children)) collectUrls(p.children as Array<Record<string, unknown>>) } }; collectUrls(adminSchema.pages)
     for (const u of ['/dashboard', '/orders', '/reports', '/profile', '/403', '/404', '/500']) {

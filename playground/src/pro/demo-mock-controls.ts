@@ -1,5 +1,4 @@
 import { ref } from 'vue'
-import { clearFirstLoginState } from './first-login'
 
 async function postControl(path: string, body: Record<string, unknown>) {
   await window.fetch(path, {
@@ -27,7 +26,6 @@ export function createProDemoMockControls(options: { onResetRevision: () => void
   async function resetDemoData() {
     delayInput.value = 0
     scenarioInput.value = 'normal'
-    clearFirstLoginState()
     await postControl('/api/pro-mock/control/reset', {})
     options.onResetRevision()
   }

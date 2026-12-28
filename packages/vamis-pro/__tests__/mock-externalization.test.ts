@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -18,9 +18,10 @@ describe('§9.6.1 订单 Mock 移出 vamis-pro/src 边界验收', () => {
     expect('createOrderCenterMock' in proExports).toBe(false)
   })
 
-  it('Mock 实现归文档站 playground/src/mock/pro/，测试夹具模块与 playground 桶入口提供同源导出且功能完整', () => {
-    const proMockPath = resolve(repoDir, 'playground/src/mock/pro/order-center.ts')
-    const proBarrelPath = resolve(repoDir, 'playground/src/mock/pro/index.ts')
+  it('Mock 实现集中在文档站 src/pro/server/（src/mock/pro 不再存放 Pro 业务文件），桶入口提供同源导出且功能完整', () => {
+    const proMockPath = resolve(repoDir, 'playground/src/pro/server/order-center.ts')
+    const proBarrelPath = resolve(repoDir, 'playground/src/pro/server/index.ts')
+    expect(existsSync(resolve(repoDir, 'playground/src/mock/pro'))).toBe(false)
     expect(existsSync(proMockPath)).toBe(true)
     expect(existsSync(proBarrelPath)).toBe(true)
 
@@ -47,5 +48,29 @@ describe('§9.6.1 订单 Mock 移出 vamis-pro/src 边界验收', () => {
     const records = mock.snapshotRequests()
     expect(records.at(-1)?.body).toEqual({ version: 1, reason: 'ok' })
     expect(JSON.stringify(records)).not.toContain('secret-should-drop')
+  })
+
+  it('前后端目录严格分层：src/pro 前端代码不 import server/，src/pro/server 后端代码不 import Vue 或前端模块', () => {
+    const frontDir = resolve(repoDir, 'playground/src/pro')
+    const serverDir = resolve(frontDir, 'server')
+    const listFiles = (dir: string): string[] => {
+      const out: string[] = []
+      for (const name of readdirSync(dir)) {
+        const full = resolve(dir, name)
+        if (statSync(full).isDirectory()) out.push(...listFiles(full))
+        else if (/\.(ts|vue)$/.test(name)) out.push(full)
+      }
+      return out
+    }
+    for (const file of listFiles(frontDir).filter((f) => !f.startsWith(serverDir + '/'))) {
+      const src = readFileSync(file, 'utf8')
+      expect(src, `${file} 不得引用后端 server/ 目录`).not.toMatch(/from\s+['"][^'"]*\/server(\/|['"])/)
+      expect(src, `${file} 不得引用通用 mock 目录`).not.toMatch(/from\s+['"][^'"]*src\/mock|\/\.\.\/mock\//)
+    }
+    for (const file of listFiles(serverDir)) {
+      const src = readFileSync(file, 'utf8')
+      expect(src, `${file} 后端模拟不得 import Vue`).not.toMatch(/from\s+['"]vue['"]/)
+      expect(src, `${file} 后端模拟不得直接依赖上级前端目录文件`).not.toMatch(/from\s+['"]\.\.\/(?!\.\.\/)/)
+    }
   })
 })

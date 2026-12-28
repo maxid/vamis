@@ -1,15 +1,14 @@
 /**
- * Pro 全站示例外壳 Schema（企业后台完整形态 + bare 无壳登录页）。
- * 页面全部为内嵌 Schema，接口走文档站双通道 Mock `/api/pro-mock/`；纯函数组装、每次返回全新对象。
- * 展示文案写入词包 key，由宿主注册 `proDemoLocalePack` 后按当前 locale 匹配。
+ * 【后端模拟】Pro 全站示例业务 Schema 生成器（纯函数、零副作用、零 Vue / 前端模块依赖）。
+ * 由 `src/pro/server/handler.ts` 的 `GET /api/pro-mock/bootstrap` 接口下发纯 JSON：
+ * 菜单结构、业务页面、登录配置、首登改密页、顶栏与侧栏插槽都在服务端按角色/外观配置组装；
+ * 前端只通过 `pro-admin` 的 `schemaUrl` 拉取并用 `hooks.transformSchema` 叠加本地样式与品牌 Logo。
  */
 
-import '../register-pro-locales'
 import type { SchemaObject } from '@maxid-open/vamis-core'
-import { buildOrderCenterPages } from '../examples/pro/order-center'
-import { createAdminApp, putDisplay, type AdminRoute, type AdminStyleConfig, type LoginShellVariant, type PageLayoutConfig } from '@maxid-open/vamis-pro'
-import { buildDemoLoginPages, parseLoginLayout } from './login-pages'
-import { buildKeylineLogoUri, proDemoBrandColor } from './brand-logo'
+import { buildOrderCenterPages } from '../../examples/pro/order-center'
+import { putDisplay, type AdminRoute, type AdminStyleConfig, type LoginShellVariant, type PageLayoutConfig } from '@maxid-open/vamis-pro'
+import { buildDemoLoginPages, parseLoginLayout } from './login-schema'
 
 export interface ProDemoShellOptions {
   style?: AdminStyleConfig
@@ -17,9 +16,10 @@ export interface ProDemoShellOptions {
   role?: 'admin' | 'viewer'
   userName?: string
   loginLayout?: LoginShellVariant
+  logo?: string
 }
 
-/** 固定企业蓝 01 常量（供外部固定色引用；buildProDemoShellSchema 运行时统一走 brand-logo.ts 的白边跟随色 adaptiveLogoUri）。 */
+/** 服务端默认下发的品牌 Logo（固定蓝 01；前端 transformSchema 会用本地样式实时计算自适应 Logo 覆盖）。 */
 export const PRO_DEMO_LOGO_URI =
   'data:image/svg+xml;charset=utf-8,' +
   encodeURIComponent(
@@ -48,12 +48,11 @@ function key(node: SchemaObject, field: string, value: string): SchemaObject {
   return putDisplay(node, field, value)
 }
 
-export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
+export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): Record<string, unknown> {
   const role: 'admin' | 'viewer' = options.role === 'viewer' ? 'viewer' : 'admin'
   const brandName = options.brandName ?? 'Vamis Pro 企业控制台'
   const brandCopy = options.brandName ? options.brandName : 'ProDemo.brand'
-  // 跟随主题包 / 自定义品牌色；白边外沿在深色、同色及 accent 主色面上自动分离，浅底上隐形。
-  const adaptiveLogoUri = buildKeylineLogoUri(proDemoBrandColor(options.style))
+  const adaptiveLogoUri = options.logo ?? PRO_DEMO_LOGO_URI
 
   const orderPages = buildOrderCenterPages('zh-CN', role, '/api/pro-mock/orders', 2, {
     enableApprove: true,
@@ -362,7 +361,6 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
   ]
 
   const identity = options.userName || (role === 'admin' ? 'ProDemo.identity.admin' : 'ProDemo.identity.guest')
-  const layout = options.style?.layout || 'side'
   const accountMenu = key({
     type: 'dropdown-button',
     className: 'pro-header-account',
@@ -420,7 +418,7 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
       ],
     },
   ]
-  const asideHeader: SchemaObject[] = layout === 'top' ? [] : [
+  const asideHeader: SchemaObject[] = [
     key({
       type: 'dropdown-button',
       className: 'pro-aside-workspace',
@@ -439,7 +437,7 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
       ],
     }, 'label', 'ProDemo.workspace.current'),
   ]
-  const asideFooter: SchemaObject[] = layout === 'top' ? [] : [
+  const asideFooter: SchemaObject[] = [
     {
       type: 'container',
       className: 'pro-aside-user',
@@ -452,15 +450,36 @@ export function buildProDemoShellSchema(options: ProDemoShellOptions = {}) {
     },
   ]
 
-  return createAdminApp({
-    ...options.style,
+  // 纯 JSON Schema：不调用 createAdminApp 预编译；无 type 的登录/页面配置由 pro-admin 运行时统一规范化与编译。
+  return {
+    type: 'pro-admin',
+    viewport: true,
     logo: adaptiveLogoUri,
     brandName: brandCopy,
-    brandPlacement: options.style?.brandPlacement === 'aside' ? 'aside' : 'header',
+    collapsibleSidebar: true,
+    showBreadcrumb: true,
     header,
     asideHeader,
     asideFooter,
     footer: key({ type: 'tpl', className: 'pro-footer' }, 'tpl', 'ProDemo.footer.copyright'),
-    pages,
-  })
+    pages: pages as unknown as SchemaObject[],
+  }
+}
+
+/** 本地完整壳配置组装（测试与本地直写对照用；与 `/bootstrap` 下发结果同源，可纯 JSON 序列化）。 */
+export function buildProDemoShellSchema(options: ProDemoShellOptions = {}): SchemaObject & { pages: SchemaObject[] } {
+  const base = buildProDemoBootstrapConfig(options)
+  const layout = options.style?.layout || 'side'
+  const { asideFooter, footer, ...rest } = base
+  const merged: Record<string, unknown> = {
+    ...rest,
+    ...options.style,
+    type: 'pro-admin',
+    layout,
+    brandPlacement: options.style?.brandPlacement === 'aside' ? 'aside' : 'header',
+    asideHeader: layout === 'top' ? [] : base.asideHeader,
+  }
+  if (options.style?.showAsideFooter === true) merged.asideFooter = asideFooter
+  if (options.style?.showFooter === true) merged.footer = footer
+  return merged as SchemaObject & { pages: SchemaObject[] }
 }

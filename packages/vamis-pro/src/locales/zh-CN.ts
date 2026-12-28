@@ -44,4 +44,5 @@ export const proLocaleZhCN: Record<string, string> = {
   'Pro.result.error': '操作失败',
   'Pro.result.warning': '请注意',
   'Pro.result.info': '提示信息',
+  'Pro.runtime.loading': '加载中…',
 }

@@ -1,5 +1,14 @@
-import { handleMockApi, isMockFile, isMockRaw, waitMockDelay } from './handler'
-import { waitProMockDelay } from './pro/handler'
+import { handleMockApi, isMockFile, isMockRaw, waitMockDelay, type MockPayload } from './handler'
+import { handleProMock, waitProMockDelay } from '../pro/server/handler'
+import type { MockRaw } from './raw-response'
+
+function isProMockPath(pathname: string): boolean {
+  return pathname === '/api/pro-mock' || pathname.startsWith('/api/pro-mock/')
+}
+
+function dispatchMock(input: { method: string; pathname: string; query: Record<string, string>; body: Record<string, unknown> }): MockPayload | MockRaw {
+  return isProMockPath(input.pathname) ? handleProMock(input) : handleMockApi(input)
+}
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input
@@ -29,7 +38,7 @@ function installMockScripts() {
         void (async () => {
           await waitMockDelay(query)
           await waitProMockDelay({ pathname: target.pathname, query })
-          const payload = handleMockApi({
+          const payload = dispatchMock({
             method: 'GET',
             pathname: target.pathname,
             query,
@@ -77,7 +86,7 @@ export function installMockFetch() {
     const query = Object.fromEntries(url.searchParams)
     await waitMockDelay(query)
     await waitProMockDelay({ pathname: url.pathname, query })
-    const payload = handleMockApi({
+    const payload = dispatchMock({
       method,
       pathname: url.pathname,
       query,

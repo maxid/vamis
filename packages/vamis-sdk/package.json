@@ -11,10 +11,11 @@
   "exports": {
     ".": "./dist/sdk.js",
     "./sdk.css": "./dist/sdk.css",
-    "./pro.css": "./dist/pro.css"
+    "./pro.css": "./dist/pro.css",
+    "./pro-renderers.js": "./dist/pro-renderers.js"
   },
   "scripts": {
-    "build": "node compare/build-cases.mjs && vite build && node build-pro-css.mjs",
+    "build": "node compare/build-cases.mjs && vite build && node build-pro-css.mjs && node build-pro-renderers.mjs",
     "test": "vitest run",
     "compare": "node compare/run.mjs"
   },

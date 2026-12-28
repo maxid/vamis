@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./runtime": "./src/runtime.ts",
+    "./renderers": "./src/renderers/index.ts",
     "./styles.css": "./styles.css"
   },
   "scripts": {
@@ -17,11 +18,13 @@
   },
   "peerDependencies": {
     "@maxid-open/vamis-core": "workspace:*",
-    "@maxid-open/vamis-ui": "workspace:*"
+    "@maxid-open/vamis-ui": "workspace:*",
+    "vue": "^3.5.22"
   },
   "devDependencies": {
     "@maxid-open/vamis-core": "workspace:*",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "vue": "^3.5.22"
   }
 }

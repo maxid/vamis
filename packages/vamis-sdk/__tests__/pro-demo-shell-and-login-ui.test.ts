@@ -5,27 +5,34 @@ import { createPinia } from 'pinia'
 import AppShell from '../../../playground/src/App.vue'
 import { router as singletonRouter } from '../../../playground/src/router'
 import { installMockFetch } from '../../../playground/src/mock/install'
-import { resetProMock } from '../../../playground/src/mock/pro/handler'
-import { buildProDemoShellSchema } from '../../../playground/src/pro-demo/demo-shell-schema'
+import { resetProMock } from '../../../playground/src/pro/server/handler'
+import { buildProDemoShellSchema } from '../../../playground/src/pro/server/bootstrap-schema'
 
 type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }
 
 const SESSION_KEY = 'vamis-pro-demo-session'
-const FIRST_LOGIN_DONE_KEY = 'vamis-pro-demo-first-login'
+const MUST_CHANGE_PASSWORD_KEY = 'vamis-pro-demo-session:must-change-password'
 const apps: MountedApp[] = []
 const origWindowFetch = window.fetch
 const requestUrls: string[] = []
 
-function seedFirstLoginDone() {
-  localStorage.setItem(FIRST_LOGIN_DONE_KEY, JSON.stringify({ admin: true, viewer: true }))
+/** 直接经服务端接口完成两个演示账号的初始密码设置（纯服务端状态驱动，不依赖前端 localStorage 补丁）。 */
+async function completeFirstPasswordForDemo() {
+  for (const account of ['admin', 'viewer']) {
+    await window.fetch('/api/pro-mock/auth/first-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account, newPassword: 'demo-new-pwd', confirmPassword: 'demo-new-pwd' }),
+    })
+  }
 }
 
 function accountDropdown(root: ParentNode): HTMLElement | null {
   return root.querySelector('.pro-header-account') || root.querySelector('.vamis-app__tools [data-vamis-dropdown-button]')
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   resetProMock()
   sessionStorage.clear()
   requestUrls.length = 0
@@ -42,6 +49,7 @@ beforeEach(() => {
     return mockedApiFetch(input, init)
   }) as typeof window.fetch
   globalThis.fetch = window.fetch
+  await completeFirstPasswordForDemo()
 })
 
 afterEach(async () => {
@@ -102,6 +110,8 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     expect(s.brandName).toBeTruthy()
     expect(s.collapsibleSidebar).toBe(true)
     expect(s.showBreadcrumb).toBe(true)
+    // 纯 Schema JSON：可无损序列化往返，宿主侧不做预编译
+    expect(JSON.parse(JSON.stringify(s))).toEqual(s)
 
     // 菜单存在分组（带 children 的节点）与菜单项 icon
     expect(s.pages.some((p) => Array.isArray(p.children) && p.children.length > 0)).toBe(true)
@@ -221,7 +231,6 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
   })
 
   it('账号密码登录闭环：错误密码报错不进后台；正确 admin 登录写入会话并进入后台壳；右上角用户下拉退出清会话回登录页', { timeout: 30000 }, async () => {
-    seedFirstLoginDone()
     const { host, router } = await mountShellAt('/pro/demo/login')
     await vi.waitFor(() => expect(host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
 
@@ -265,13 +274,15 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     expect(host.querySelector('.vamis-app__nav')).toBeNull()
   })
 
-  it('首次登录进入改密演示页，提交后写入 localStorage，再次登录直接进工作台', { timeout: 30000 }, async () => {
+  it('首次登录进入强制改密页，提交后清除会话待改密标记进入工作台，再次登录直接进工作台', { timeout: 30000 }, async () => {
+    resetProMock()
     const first = await mountShellAt('/pro/demo/login')
     await vi.waitFor(() => expect(first.host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
     await typeInput(first.host.querySelector('input[name="username"]')!, 'admin')
     await typeInput(first.host.querySelector('input[name="password"]')!, 'demo-admin-pwd')
     clickPasswordSubmit(first.host)
     await vi.waitFor(() => expect(first.router.currentRoute.value.path).toBe('/pro/demo/first-password'), { timeout: 10000 })
+    expect(sessionStorage.getItem(MUST_CHANGE_PASSWORD_KEY)).toBe('1')
     await flushUi(5)
     expect(first.host.textContent || '').toContain('不会真正修改')
     expect(first.host.querySelector('.vamis-app__nav')).toBeNull()
@@ -281,7 +292,7 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     expect(submit).toBeTruthy()
     submit!.click()
     await vi.waitFor(() => expect(first.router.currentRoute.value.path).toBe('/pro/demo/dashboard'), { timeout: 10000 })
-    expect(JSON.parse(localStorage.getItem(FIRST_LOGIN_DONE_KEY) || '{}')).toMatchObject({ admin: true })
+    expect(sessionStorage.getItem(MUST_CHANGE_PASSWORD_KEY)).toBeNull()
 
     first.app.unmount()
     first.host.remove()
@@ -306,7 +317,6 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
   })
 
   it('短信登录与 viewer 角色：viewer 密码登录后菜单无管理报表；短信页发码倒计时后 246810 可登录', { timeout: 30000 }, async () => {
-    seedFirstLoginDone()
     // viewer 账号密码登录
     const m1 = await mountShellAt('/pro/demo/login')
     await vi.waitFor(() => expect(m1.host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
@@ -315,7 +325,7 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     clickPasswordSubmit(m1.host)
     await vi.waitFor(() => expect(m1.router.currentRoute.value.path).toBe('/pro/demo/dashboard'), { timeout: 10000 })
     await vi.waitFor(() => expect(m1.host.querySelector('.vamis-app__nav[data-app-path="/orders"]')).toBeTruthy(), { timeout: 10000 })
-    expect(m1.host.querySelector('.vamis-app__nav[data-app-path="/reports"]')).toBeNull()
+    await vi.waitFor(() => expect(m1.host.querySelector('.vamis-app__nav[data-app-path="/reports"]')).toBeNull(), { timeout: 10000 })
     m1.app.unmount()
     m1.host.remove()
     apps.splice(apps.findIndex((a) => a.app === m1.app), 1)
@@ -355,7 +365,6 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
   })
 
   it('二次验证独立页：空账号拦截，未过滑块不发 2FA 请求，错误口令不写会话，viewer + 888888 登录且无管理报表', { timeout: 25000 }, async () => {
-    seedFirstLoginDone()
     const loginCalls = () => requestUrls.filter((url) => url.includes('/api/pro-mock/auth/2fa/login'))
     const { host, router } = await mountShellAt('/pro/demo/login/verify')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login/verify'), { timeout: 10000 })
@@ -396,7 +405,7 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
     const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '{}')
     expect(saved.token).toBeTruthy()
     expect(saved.role).toBe('viewer')
-    expect(host.querySelector('.vamis-app__nav[data-app-path="/reports"]')).toBeNull()
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__nav[data-app-path="/reports"]')).toBeNull(), { timeout: 10000 })
   })
 })
 

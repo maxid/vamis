@@ -2,7 +2,7 @@
 
 登录页属于布局契约：**表单有哪些字段、提交到哪个接口、交互怎么走，由业务方自己的 Schema 决定**。新工程的登录页写在 `createAdminApp` 的页面配置里：`layout: 'login'`（或直接写 `panel` / `body`，`createAdminApp` 识别到登录页会自动编译布局并标 `bare: true`、`visible: false`）。布局本身只管外观骨架（`variant`：`split` 左右分栏 / `center` 居中卡片 / `background` 全屏背景、`logo`、标题、品牌区与页脚），面板内容通过 `panel`（单个面板 Schema）或 `body`（面板 Schema 数组，二选一，不能与 `mode` 同写）由用户自组。预置 `mode`（`password` / `sms` / `sso` / `verify`）只是不传插槽时的兼容快捷生成入口。滑块只写在当前入口上。`compileLoginPage` 与各预置组装函数均从包根导出，供自行组装面板或直接编译登录布局使用。
 
-`@maxid-open/vamis-pro` 已提供 10 个纯函数预置模板组装器与一份深冻结能力清单 `PRO_CAPABILITY_MANIFEST`（从包根导出）。所有函数只输出纯 JSON，深拷贝不共享可变引用，不内置任何特定后端的接口路径或加密算法，也不内置「演示账号快捷填入」之类的演示业务逻辑（这类需求由宿主像演示站 `playground/src/pro-demo/login-pages.ts` 一样往面板 `body` 里插入普通 `setValue` 按钮即可）。
+`@maxid-open/vamis-pro` 已提供 10 个纯函数预置模板组装器与一份深冻结能力清单 `PRO_CAPABILITY_MANIFEST`（从包根导出）。所有函数只输出纯 JSON，深拷贝不共享可变引用，不内置任何特定后端的接口路径或加密算法，也不内置「演示账号快捷填入」之类的演示业务逻辑（这类需求由宿主像演示站 `playground/src/pro/server/login-schema.ts`（后端 Schema 组装目录） 一样往面板 `body` 里插入普通 `setValue` 按钮即可）。
 
 ## 1. 已落地的预置模板（纯 JSON 生成）
 

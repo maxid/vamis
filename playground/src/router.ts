@@ -4,7 +4,7 @@ const DocView = () => import('./views/DocView.vue')
 const PlaygroundView = () => import('./views/PlaygroundView.vue')
 const EditorView = () => import('./views/EditorView.vue')
 const ProLandingView = () => import('./views/ProLandingView.vue')
-const ProDemoView = () => import('./views/ProDemoView.vue')
+const ProDemoView = () => import('./pro/ProDemoView.vue')
 
 export const playgroundRoutes: RouteRecordRaw[] = [
   {

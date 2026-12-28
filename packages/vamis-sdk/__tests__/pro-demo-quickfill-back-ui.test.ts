@@ -7,7 +7,7 @@ import { VamisRoot } from '@maxid-open/vamis-core'
 import { compileLoginPage } from '@maxid-open/vamis-pro'
 import { router as singletonRouter } from '../../../playground/src/router'
 import { installMockFetch } from '../../../playground/src/mock/install'
-import { resetProMock } from '../../../playground/src/mock/pro/handler'
+import { resetProMock } from '../../../playground/src/pro/server/handler'
 
 type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }
@@ -16,11 +16,10 @@ const SESSION_KEY = 'vamis-pro-demo-session'
 const apps: MountedApp[] = []
 const origWindowFetch = window.fetch
 
-beforeEach(() => {
+beforeEach(async () => {
   resetProMock()
   sessionStorage.clear()
   localStorage.clear()
-  localStorage.setItem('vamis-pro-demo-first-login', JSON.stringify({ admin: true, viewer: true }))
   window.fetch = origWindowFetch
   installMockFetch()
   globalThis.fetch = window.fetch
@@ -33,6 +32,16 @@ beforeEach(() => {
     return mockedApiFetch(input, init)
   }) as typeof window.fetch
   globalThis.fetch = window.fetch
+  await window.fetch('/api/pro-mock/auth/first-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account: 'admin', newPassword: 'demo-new-pwd', confirmPassword: 'demo-new-pwd' }),
+  })
+  await window.fetch('/api/pro-mock/auth/first-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account: 'viewer', newPassword: 'demo-new-pwd', confirmPassword: 'demo-new-pwd' }),
+  })
 })
 
 afterEach(async () => {

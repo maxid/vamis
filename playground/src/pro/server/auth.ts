@@ -1,7 +1,7 @@
 /** Pro 全站示例演示认证 Mock（纯内存，不校验真实生产口令强度；日志只记白名单元信息）。 */
 
-import { jsonRaw, type MockRaw } from '../raw-response'
-import type { MockPayload } from '../handler'
+import { jsonRaw, type MockRaw } from '../../mock/raw-response'
+import type { MockPayload } from '../../mock/handler'
 
 export interface ProAuthInput {
   method: string

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { InterceptorApi } from '@maxid-open/vamis-core/runtime'
 import { createAdminRuntime } from '../src/runtime'
 
 const originalFetch = globalThis.fetch
@@ -80,5 +81,61 @@ describe('createAdminRuntime.loadSchema 契约与解包', () => {
 
     stubFetch({ msg: 'boom' }, 500)
     await expect(createAdminRuntime({ schemaUrl: '/api/s' }).loadSchema()).rejects.toThrow('SCHEMA_FETCH_FAILED: HTTP 500')
+  })
+})
+
+describe('createAdminRuntime 扩展点：wrapFetcher、拦截器与外部路由桥', () => {
+  it('wrapFetcher 包裹 session.fetcher 且不破坏自动 Bearer 与协议解析', async () => {
+    const order: string[] = []
+    const mock = vi.fn(async (_input?: unknown, _init?: RequestInit) => new Response(JSON.stringify({ status: 0, msg: '', data: { ok: 1 } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    globalThis.fetch = mock as unknown as typeof fetch
+
+    const rt = createAdminRuntime({
+      wrapFetcher: (next) => {
+        return (api, data) => {
+          order.push('wrap')
+          return next(api, data)
+        }
+      },
+    })
+    rt.session.update({ token: 'tok-pro-1', role: 'admin', name: 'Admin' })
+    const res = await rt.env.fetcher!({ method: 'get', url: '/api/ping' }, undefined)
+    expect(order).toEqual(['wrap'])
+    expect(mock).toHaveBeenCalledTimes(1)
+    const headers = (mock.mock.calls[0]?.[1] as RequestInit | undefined)?.headers as Record<string, string>
+    expect(headers.Authorization).toBe('Bearer tok-pro-1')
+    expect(res && typeof res === 'object' && 'data' in res).toBe(true)
+  })
+
+  it('合并用户请求/响应拦截器（session.capture 在首位），并支持外部 routeBridge 接管跳转', () => {
+    const req = vi.fn((api: InterceptorApi) => api)
+    const res = vi.fn((payload: unknown) => payload)
+    const replaced: string[] = []
+    const fakeLocation = { pathname: '/custom/orders', search: '', hash: '' }
+    const fakeWatch = vi.fn(() => () => {})
+    const fakeUpdate = vi.fn()
+    const rt = createAdminRuntime({
+      loginRoutes: ['/custom/login'],
+      routeBridge: {
+        location: fakeLocation as never,
+        watchRouteChange: fakeWatch,
+        updateLocation: fakeUpdate,
+        replace: (to) => { replaced.push(to) },
+      },
+      env: { apiRequestInterceptors: [req], apiResponseInterceptors: [res] },
+    })
+    expect(rt.env.location).toBe(fakeLocation)
+    expect(rt.env.watchRouteChange).toBe(fakeWatch)
+    expect(rt.env.apiRequestInterceptors).toContain(req)
+    expect(rt.env.apiResponseInterceptors?.[0]).toBe(rt.session.capture)
+    expect(rt.env.apiResponseInterceptors).toContain(res)
+
+    // 未登录时 guard 走外部 routeBridge.replace 跳到 /custom/login
+    expect(rt.guard()).toBe(false)
+    expect(replaced[0]?.startsWith('/custom/login')).toBe(true)
+    expect(fakeUpdate).not.toHaveBeenCalled()
   })
 })

@@ -4,33 +4,36 @@ import { createApp, h, nextTick, type App } from 'vue'
 import { createPinia } from 'pinia'
 import AppShell from '../../../playground/src/App.vue'
 import { router as singletonRouter } from '../../../playground/src/router'
-import {
-  demoRouteTargetFromInternalTo,
-  internalLocationForDemoRoute,
-} from '../../../playground/src/pro-demo/host-location'
-import { buildProDemoShellSchema } from '../../../playground/src/pro-demo/demo-shell-schema'
+import { joinBasePath, stripBasePath, stripBasePathLocation } from '@maxid-open/vamis-pro/renderers'
+import { installMockFetch } from '../../../playground/src/mock/install'
+import { resetProMock } from '../../../playground/src/pro/server/handler'
+import { buildProDemoShellSchema } from '../../../playground/src/pro/server/bootstrap-schema'
 
 type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }
 
 const apps: MountedApp[] = []
+const origWindowFetch = window.fetch
+const bootstrapUrls: string[] = []
 
-beforeEach(() => {
+beforeEach(async () => {
+  resetProMock()
   sessionStorage.clear()
+  bootstrapUrls.length = 0
   sessionStorage.setItem('vamis-pro-demo-session', JSON.stringify({ token: 'test-seed-token', role: 'admin', name: '系统管理员' }))
-  const realFetch = globalThis.fetch
-  vi.stubGlobal('fetch', (input: unknown, init?: RequestInit) => {
-    const url =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.href
-          : ((input as { url?: string } | undefined)?.url || '')
+  window.fetch = origWindowFetch
+  installMockFetch()
+  globalThis.fetch = window.fetch
+  const mockedFetch = window.fetch
+  window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     if (String(url).includes('/preview-frame.html')) {
-      return Promise.resolve(new Response('<!doctype html>', { status: 200 }))
+      return new Response('<!doctype html>', { status: 200 })
     }
-    return realFetch(input as never, init)
-  })
+    if (String(url).includes('/api/pro-mock/bootstrap')) bootstrapUrls.push(String(url))
+    return mockedFetch(input, init)
+  }) as typeof window.fetch
+  globalThis.fetch = window.fetch
 })
 
 afterEach(async () => {
@@ -42,7 +45,9 @@ afterEach(async () => {
   window.history.replaceState({}, '', '/')
   localStorage.clear()
   sessionStorage.clear()
-  vi.unstubAllGlobals()
+  window.fetch = origWindowFetch
+  globalThis.fetch = origWindowFetch
+  resetProMock()
   vi.restoreAllMocks()
 })
 
@@ -73,36 +78,38 @@ async function flushUi(rounds = 5) {
 }
 
 describe('§9.4.1 第 3 项：ProDemoView 挂载 App 并通过宿主位置接口接 vue-router 子路径', () => {
-  it('纯函数：/pro/demo 子路径 ↔ App 内部 location 映射正确（非 hash 模式，query 规范为 search）', () => {
-    expect(internalLocationForDemoRoute('/pro/demo', '')).toEqual({
+  it('纯函数（pro-admin 内置 basePath 前缀换算）：/pro/demo 子路径 ↔ App 内部 location 映射正确', () => {
+    expect(stripBasePathLocation('/pro/demo', { pathname: '/pro/demo', search: '' }, '/dashboard')).toEqual({
       pathname: '/dashboard',
       search: '',
       hash: '',
     })
-    expect(internalLocationForDemoRoute('/pro/demo/', '')).toEqual({
+    expect(stripBasePathLocation('/pro/demo', { pathname: '/pro/demo/', search: '' }, '/dashboard')).toEqual({
       pathname: '/dashboard',
       search: '',
       hash: '',
     })
-    expect(internalLocationForDemoRoute('/pro/demo/orders', 'status=pending&page=2')).toEqual({
+    expect(stripBasePathLocation('/pro/demo', { pathname: '/pro/demo/orders', search: '?status=pending&page=2' }, '/dashboard')).toEqual({
       pathname: '/orders',
       search: '?status=pending&page=2',
       hash: '',
     })
-    expect(internalLocationForDemoRoute('/pro/demo/orders', '?page=3')).toEqual({
+    expect(stripBasePathLocation('/pro/demo', { pathname: '/pro/demo/orders', search: 'page=3' }, '/dashboard')).toEqual({
       pathname: '/orders',
       search: '?page=3',
       hash: '',
     })
+    expect(stripBasePath('/pro/demo', '/pro/demo/orders')).toBe('/orders')
 
-    expect(demoRouteTargetFromInternalTo('/orders?page=2')).toBe('/pro/demo/orders?page=2')
-    expect(demoRouteTargetFromInternalTo('dashboard')).toBe('/pro/demo/dashboard')
-    expect(demoRouteTargetFromInternalTo('#/orders')).toBe('/pro/demo/orders')
+    expect(joinBasePath('/pro/demo', '/orders?page=2')).toBe('/pro/demo/orders?page=2')
+    expect(joinBasePath('/pro/demo', 'dashboard')).toBe('/pro/demo/dashboard')
+    expect(joinBasePath('/pro/demo', '#/orders')).toBe('/pro/demo/orders')
+    expect(joinBasePath('/pro/demo', '/pro/demo/login')).toBe('/pro/demo/login')
   })
 
   it('内嵌壳 Schema：type=app、pages 均为内嵌 schema 且路径在 /pro/demo 内部域内', () => {
     const schema = buildProDemoShellSchema()
-    expect(schema.type).toBe('app')
+    expect(schema.type).toBe('pro-admin')
     expect(Array.isArray(schema.pages)).toBe(true)
     const urls: string[] = []; const collectUrls = (nodes: Array<Record<string, unknown>>) => { for (const n of nodes) { if (typeof n.url === 'string') urls.push(n.url); if (Array.isArray(n.children)) collectUrls(n.children as Array<Record<string, unknown>>) } }; collectUrls(schema.pages)
     for (const u of urls) {
@@ -119,6 +126,7 @@ describe('§9.4.1 第 3 项：ProDemoView 挂载 App 并通过宿主位置接口
     expect(router.currentRoute.value.path).toBe('/pro/demo')
     expect(window.location.hash).toBe('')
     expect(host.querySelector('[data-vamis-app]')).toBeTruthy()
+    expect(bootstrapUrls.some((u) => u.includes('/api/pro-mock/bootstrap') && u.includes('role=admin'))).toBe(true)
     expect(host.textContent).not.toContain('内部应用外壳、宿主路由接口与演示 Mock 将按后续切片接入')
   })
 

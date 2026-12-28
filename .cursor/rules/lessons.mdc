@@ -2196,3 +2196,33 @@ alwaysApply: true
 - 稳定做法：字符串/布尔/数字/`null` 标量哨兵用保型 `sentinelPipeIn`/`sentinelPipeOut`（裸字符串原样、布尔/数字/`null` 字面量转型、`"..."` 显式字符串、清空返回 `undefined` 删键并配 `__editorKeepEmptyString: true` 使 `""` 可写空串哨兵），把 `pipeIn`/`pipeOut` 同时放 ref 根与 `customField`（ref 根 `pipeIn` 让 `hasPipeIn` 为真且组合期不预执行）；`json` customField 留给对象/数组。整数型 `auto` number 契约属性设 `editorPrecision: 0`（保留 `edit: 'auto'` 供自动收集，面板显示纯整数，G1 默认 `precision: 10` 不受影响）。
 - 触及：`checkbox` `radio` `switch` `hidden` `textarea` `uuid` `input-number` `editor` `property-contract`
 - 规则：本文；`packages/vamis-editor/src/property-contract.ts`（`sentinelPipeIn`/`sentinelPipeOut`）；`packages/vamis-editor/src/panel-metadata.ts`（`sentinelContractPropRef`）
+
+### 自定义容器型 schema type 内包一层壳会绕过 VamisRoot 根级本地化/主题同步并打破 `>` 直接子代样式
+- 踩过：把 `type: 'app'` 包进新自定义类型 `pro-admin`、登录页包成 `pro-login` 后，出现三类看似无关的回归：① 编译器写入的 `'Pro.*'` 回退词包键原样显示在按钮上（`VamisRoot` 的 `applySchemaEnv`/`translateSchemaText`/`replaceSchemaText` 只在根 Schema 跑一次，`App` 对内联 `route.schema` 直接返回不再翻译，内层编译结果绕过了根级本地化）；② 样式设计器切主题/深色/品牌色失效（`appAppearance`/`syncAppAppearance` 要求根节点 `type === 'app'`，根变成 `pro-admin` 后不再触发）；③ 登录壳只剩半高 405px（`pro-admin` 多套了一层 `div` 当根，即使 `display: contents` 也让 `.vamis-root > .vamis-node` 直接子选择器失配，`--app-viewport-height: 100%` 随之失效）。同轮还有同一 `setup()` 内连调两次 `provideProExtensions`，第二次 `inject` 读不到本组件刚 `provide` 的值（Vue `inject` 只查父链）导致前一次 hooks 被静默覆盖。
+- 稳定做法：自定义壳/布局 type 用 `wrap: false` 注册且 `return () => h(SchemaRenderer, { schema })` 直出内层 `SchemaRenderer`（或片段根，不包任何中间 `div`），DOM 与直接编译产物逐层一致。凡在组件内部二次编译/组装壳 Schema 的自定义 type，必须自行对编译结果应用 `applySchemaEnv` → `translateSchemaText` → `replaceSchemaText`（computed 内读 `env.locale` 保持切语言响应式）并由壳 type 调 `appAppearance`/`syncAppAppearance`/`syncDocumentChromeRadius` 同步主题；可见兜底文案（如 loading）走 `proLocale` 稳定键 + `registerLocalePack` + `env.translate`，不硬编码中文。同实例多次 `provideXxx` 做合并注入时，除 `inject` 父值外还要用 `getCurrentInstance()` 检查 `provides` 的 own 属性合并，避免同组件前一次注入被覆盖。
+- 触及：`vamis-pro` `pro-admin` `pro-login` `SchemaRenderer` `VamisRoot` `App` `i18n`
+- 规则：本文；`packages/vamis-pro/src/renderers/`（`pro-admin.ts`、`localize.ts`、`context.ts`）；`packages/vamis-core/src/VamisRoot.vue`
+
+### 派生 env 调 addResponseInterceptor 会继承外层闭包写进外层数组，内层请求根本读不到
+- 踩过：在 `pro-admin` 里先 `createDefaultEnv({ ...parentEnv, ...routeEnvFields, apiResponseInterceptors })` 再调 `childEnv.addResponseInterceptor(fn)` 追加改密拦截器，结果内层登录接口响应完全没触发该函数。原因是 `createDefaultEnv` 用 `...overrides` 展开时把外层 `parentEnv.addResponseInterceptor` 函数引用原样保留，而该闭包内部引用的 `env` 变量指向**外层**环境对象——push 进了外层 `apiResponseInterceptors` 数组，`childEnv` 的数组纹丝不动（`?.` 调用还不报错，极难察觉）。同轮还发现跨多层 `SchemaRenderer`（中间节点 `needsChildScope` 建自有 Scope）传 `extraData` 回填表单初值会被中间作用域覆盖，导致 `input` 初值为空。
+- 稳定做法：组装派生 `env` 的拦截器时，一律在 `createDefaultEnv` 的 `apiRequestInterceptors` / `apiResponseInterceptors` **初始数组参数**里拼好（含顺序：会话 capture 在前、策略拦截器在后），不要调继承来的 `add*Interceptor`；给派生 env 挂独立拦截器方法时显式覆盖闭包绑定到本 env。向深层表单注入初始字段值（如记住账号回填）优先写进目标 `form` 节点的 `schema.data`（`initFormStoreData` 中 `form.data` 优先级最高且天然按表单字段隔离），不要依赖跨多层 Scope 的根 `extraData`。
+- 触及：`createDefaultEnv` `addResponseInterceptor` `env` `Form` `initFormStoreData` `pro-admin` `pro-login`
+- 规则：本文；`packages/vamis-core/src/env.ts`；`packages/vamis-core/src/utils/form-item.ts`；`packages/vamis-pro/src/remember-account.ts`
+
+### pro-admin 挂子路径 basePath 时，会话安全跳转桥与内层 App 位置桥必须分层
+- 踩过：`createAppSession` 的 `safeTarget` 强制要求 `location()` 以 `basePath + '/'` 开头，`isLogin`/`loginTarget` 也按同一坐标系比较；若把 `basePath` 剥前缀后直接喂给会话 `location()`，`redirect` 参数与登录回跳会全部失效；反之把带前缀的完整路径直接喂给内层 `App` 的 `env.location`，`App` 又匹配不上不带前缀的 `pages[].url`（如 `/dashboard`）。同时直接子代样式（`.vamis-root > .vamis-node`）要求内层编译结果本地化与主题同步不能漏。
+- 稳定做法：`pro-admin` 内部分两路桥：会话桥（`sessionRoute.current/replace` 与传给 `createAppSession` 的 `loginRoutes`/`home`）始终用**带 basePath 的完整外层路径**（`joinBasePath` 幂等防重）；内层 `childEnv.location/updateLocation/watchRouteChange/jumpTo` 用**剥掉 basePath 的内部路径**（根路径可映射到内部 `home` 供 `App` 默认首页命中，地址栏保持 `/base` 不强制改地址，`hash` 置空防 `#/` 劫持 pathname）。宿主已有外层 `location`+`watchRouteChange` 桥时自动复用外层位置与跳转，只在外层出入口做剥/补前缀。
+- 触及：`basePath` `createAppSession` `pro-admin` `App` `env.location`
+- 规则：本文；`packages/vamis-pro/src/path-prefix.ts`；`packages/vamis-pro/src/renderers/pro-admin.ts`；`packages/vamis-pro/src/runtime.ts`
+
+### Vite config / 中间件插件不要静态 import 裸 workspace 包 TS 源码（Node 原生 ESM 解析不了无扩展名相对导入）
+- 踩过：Playground 的 `mock/plugin.ts`（被 `vite.config.ts` 静态 import）为了服务 `/api/pro-mock/` 直接 `import { handleProMock } from '../mock/pro'`（或 `../pro/server/handler`），链路里一旦有文件 import 了裸包 `@maxid-open/vamis-pro`，Vite 配置打包器会把 workspace 裸包 externalize 交给 Node 原生 ESM 加载，而 `vamis-pro` 的 `exports` 指向 `src/*.ts` 源码、内部使用无扩展名相对导入（如 `./error`），dev 一启动就报 `Cannot find module '.../vamis-pro/src/error'`（ERR_MODULE_NOT_FOUND）。前端浏览器里由 Vite 编译的模块走另一套解析器所以没事，问题只出在 Node 侧 config 静态图。
+- 稳定做法：Node 侧 Vite 插件只用 `import type` 引用业务后端 TS 模块（类型导入编译后完全擦除）；dev 中间件在请求到来时通过 `server.ssrLoadModule('/src/pro/server/handler.ts')` 动态加载，由 Vite SSR 模块图负责 TS 编译与裸包解析并支持 HMR；`configurePreviewServer` 对需要前端兜底的 Mock 路径调 `next()` 放行，交给前端 `installMockFetch` 在浏览器 ESM 模块内直接 import 同一 handler 处理（生产纯静态部署无后端也能跑）。`src/mock` 只做通用接口与薄传输分发，Pro 业务 Mock 集中放 `src/pro/server` 并由前后端隔离守卫断言前端文件不 import `server/`。
+- 触及：`vite.config` `mock` `ssrLoadModule` `installMockFetch` `vamis-pro`
+- 规则：本文；`playground/src/mock/plugin.ts`；`playground/src/mock/install.ts`；`playground/src/pro/server/handler.ts`
+
+### 多个响应拦截器串行时，会话拦截器先消费 redirect 会让后置策略拦截器丢掉原目标
+- 踩过：`pro-admin` 把首登强制改密拦截器排在会话捕获拦截器之后，登录响应回来时先执行的 `createAppSession` 捕获拦截器立即用 `redirect` 参数跳回目标页（如 `/admin/orders`）并把地址栏 query 换掉；后置改密拦截器再用 `queueMicrotask` 延迟跳改密页时去读 `location.search` 已经拿不到 `redirect`，于是改密页 URL 上没有 `?redirect=`，改密成功后只能回 `home` 而不是用户最初要进的页面。若会话拦截器同步 `history.replaceState` 先执行，改密拦截器同步读 `location` 看到的甚至已经是目标页路径而非 `/login`。
+- 稳定做法：拦截器必须同时兼容两种执行时序——在自身拦截器**同步阶段**就捕获原始回跳目标存入闭包状态（`pendingReturnTo`）：优先取当前 URL 的 `redirect` 参数（经 `safeMustChangePasswordTarget` 白名单与开放跳转校验）；若 URL 已无 `redirect` 且当前内部路径既不是登录页也不是改密页本身（说明会话拦截器已先跳目标页），把当前 `pathname + search` 作为原目标记下。跳改密页时把该目标显式拼进改密页 `?redirect=` 并保留内存备份；改密接口协议成功后先按「URL redirect → 内存备份 → home」取目标再清状态跳转。
+- 触及：`ApiResponseInterceptor` `createAppSession` `mustChangePassword` `redirect` `pro-admin`
+- 规则：本文；`packages/vamis-pro/src/must-change-password.ts`；`packages/vamis-pro/__tests__/pro-account-policies.test.ts`

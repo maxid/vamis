@@ -90,7 +90,7 @@ export const proDemoLocaleZhCN: Record<string, string> = {
   'ProDemo.login.feature.guard.mark': '守',
   'ProDemo.firstPassword.nav': '首次登录改密',
   'ProDemo.firstPassword.title': '首次登录，请修改初始密码',
-  'ProDemo.firstPassword.demo': '这是演示流程：提交后只会把「已完成首次登录」写入浏览器 localStorage，不会真正修改演示账号密码。',
+  'ProDemo.firstPassword.demo': '这是首登强制改密演示：由 pro-admin 内置会话守卫与 Mock 接口状态驱动，不会真正修改演示口令。',
   'ProDemo.firstPassword.hint': '<p>管理员首次登录才会进入本页。已完成改密后再次登录会直接进入工作台。演示口令仍是 admin / demo-admin-pwd。</p>',
   'ProDemo.firstPassword.newPassword': '新密码',
   'ProDemo.firstPassword.confirmPassword': '确认新密码',

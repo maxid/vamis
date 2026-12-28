@@ -10,9 +10,9 @@ import {
   PROTOCOL_FETCHER_SNIPPET,
   createQuickstartFetcher,
   buildQuickstartAppSchema,
-} from '../../../playground/src/pro-demo/quickstart-snippets'
+} from '../../../playground/src/pro/quickstart-snippets'
 import { PRO_CAPABILITY_MANIFEST } from '../../../packages/vamis-pro/src/capabilities'
-import { resetProMock, handleProMock } from '../../../playground/src/mock/pro/handler'
+import { resetProMock, handleProMock } from '../../../playground/src/pro/server/handler'
 import { buildSiteLogoFaviconHref } from '../../../playground/src/docs/site-chrome'
 
 type Router = typeof singletonRouter

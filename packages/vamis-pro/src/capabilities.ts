@@ -38,9 +38,30 @@ export const PRO_CAPABILITY_MANIFEST: readonly ProCapabilityItem[] = Object.free
   {
     "id": "runtime-only-mount",
     "group": "architecture",
-    "label": "运行端仅 VamisRoot / vamis.embed 零 Pro 依赖",
+    "label": "VamisRoot / vamis.embed 统一 Schema 挂载",
     "status": "supported",
-    "note": "全部预置模板经 JSON 序列化后脱离 Pro 包在两种入口直接挂载运行，双入口测试已验收"
+    "note": "全部预置模板经 JSON 序列化后均为纯 Schema，可在两种入口直接挂载运行；业务 Schema 统一经 Vamis 渲染链解析"
+  },
+  {
+    "id": "pro-schema-types",
+    "group": "architecture",
+    "label": "Pro Schema Type 渲染器与扩展 API",
+    "status": "supported",
+    "note": "registerProRenderers 注册 pro-admin / pro-login / pro-page / pro-resource 四个 type，schemaUrl 直接下发纯 JSON，会话与路由守卫内聚在 pro-admin；支持 override / wrap / types、hooks、wrapFetcher、provideProExtensions、useProSession 与 provideProAdminHost"
+  },
+  {
+    "id": "pro-account-policies",
+    "group": "security",
+    "label": "登录与路由内置策略（改密/记住账号/子路径）",
+    "status": "supported",
+    "note": "pro-admin / pro-login 内聚 basePath 内外路径换算、mustChangePassword 首登强制改密守卫与 rememberAccount 记住账号（只存账号字段不存密码、不查 DOM），并提供 hooks.mustChangePassword、rememberAccount 存储适配器与 onSessionContext 等 JS 扩展点"
+  },
+  {
+    "id": "sdk-pro-renderers-bundle",
+    "group": "delivery",
+    "label": "SDK pro.css 与 pro-renderers.js 纯 HTML 接入",
+    "status": "supported",
+    "note": "纯 HTML 引入 pro.css + sdk.js + pro-renderers.js 即可挂载 pro-admin 拉取接口 Schema，共享 sdk.js 同源 Vue 与运行时注册表，无需打包器或 import map"
   },
   {
     "id": "login-shell-variants",

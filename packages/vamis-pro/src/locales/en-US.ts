@@ -44,4 +44,5 @@ export const proLocaleEnUS: Record<string, string> = {
   'Pro.result.error': 'Failed',
   'Pro.result.warning': 'Warning',
   'Pro.result.info': 'Information',
+  'Pro.runtime.loading': 'Loading…',
 }

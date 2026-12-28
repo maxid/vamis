@@ -90,7 +90,7 @@ export const proDemoLocaleEnUS: Record<string, string> = {
   'ProDemo.login.feature.guard.mark': 'Gd',
   'ProDemo.firstPassword.nav': 'First-login password',
   'ProDemo.firstPassword.title': 'First sign-in: change the initial password',
-  'ProDemo.firstPassword.demo': 'This is a demo flow. Submitting only writes the first-login completion flag to localStorage and does not change the demo account password.',
+  'ProDemo.firstPassword.demo': 'Built-in pro-admin guard + Mock server flag demo. It never changes the demo password.',
   'ProDemo.firstPassword.hint': '<p>Only the first admin sign-in opens this page. Later sign-ins go straight to the dashboard. The demo password remains admin / demo-admin-pwd.</p>',
   'ProDemo.firstPassword.newPassword': 'New password',
   'ProDemo.firstPassword.confirmPassword': 'Confirm new password',

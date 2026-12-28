@@ -6,8 +6,8 @@ import { getCacheScopeEpoch } from '@maxid-open/vamis-core'
 import AppShell from '../../../playground/src/App.vue'
 import { router as singletonRouter } from '../../../playground/src/router'
 import { installMockFetch } from '../../../playground/src/mock/install'
-import { handleProMock, proMockDelayMsFor, resetProMock } from '../../../playground/src/mock/pro/handler'
-import { proDemoCacheScope } from '../../../playground/src/views/ProDemoView.vue'
+import { handleProMock, proMockDelayMsFor, resetProMock } from '../../../playground/src/pro/server/handler'
+import { proDemoCacheScope } from '../../../playground/src/pro/schema'
 
 type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }

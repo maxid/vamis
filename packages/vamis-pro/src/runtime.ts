@@ -46,6 +46,24 @@ export interface AdminRuntimeOptions {
   localePacks?: Parameters<typeof registerLocalePack>[0][]
   /** 追加的自定义 `env` 字段（如 `actionHandlers` / `operations` / 业务响应拦截器），路由与会话字段由 runtime 统一管理。 */
   env?: Partial<RendererEnv>
+  /** 在 session.fetcher 外层包裹自定义 fetcher 中间件（加解密、链路日志等），不破坏协议解析与自动 Bearer。 */
+  wrapFetcher?: (next: NonNullable<RendererEnv['fetcher']>) => NonNullable<RendererEnv['fetcher']>
+  /** 外部路由桥（如宿主已有 vue-router 同步桥）：传入后 env.location / watchRouteChange / updateLocation 与 session 跳转均使用该桥。 */
+  routeBridge?: {
+    location: NonNullable<RendererEnv['location']>
+    watchRouteChange: NonNullable<RendererEnv['watchRouteChange']>
+    updateLocation: NonNullable<RendererEnv['updateLocation']>
+    current?: () => string
+    replace?: (to: string) => void
+  }
+  /**
+   * 会话专用位置/跳转覆盖（可选）：当内层 `App` 在 `basePath` 子路径下使用剥离前缀的内部路径、
+   * 而 `createAppSession` 需要完整外层路径做安全跳转白名单判定时，用该桥把会话读写路由到完整外层地址。
+   */
+  sessionRoute?: {
+    current?: () => string
+    replace?: (to: string) => void
+  }
 }
 
 export interface AdminRuntime {
@@ -59,6 +77,8 @@ export interface AdminRuntime {
   guard: () => boolean
   /** 退出登录：清本地会话并跳回登录入口。 */
   logout: () => Promise<void>
+  /** 登录页路由列表（与 session 配置一致）。 */
+  loginRoutes: readonly string[]
   /** 从 `schema` 或 `schemaUrl` 获取纯 JSON Schema 对象，并对返回结构做基本契约校验。 */
   loadSchema: () => Promise<SchemaObject>
 }
@@ -83,21 +103,28 @@ function defaultPickSchema(body: unknown): unknown {
   return body
 }
 
+/** 按 `pickSchema` 或默认规则从接口响应体中提取 Schema / 配置对象。 */
+export function pickAdminSchemaPayload(body: unknown, pickSchema?: (body: unknown) => unknown): unknown {
+  return (pickSchema || defaultPickSchema)(body)
+}
+
 /**
  * 创建 Pro 后台运行时上下文：一次装好同源 History 桥、`createAppSession`（token 会话、登录捕获、401 过期跳登录）、
  * Pro 词包与认证 `fetcher`，宿主只需 `const schema = await rt.loadSchema(); rt.guard()` 后把 `rt.env` 交给挂载入口。
  */
 export function createAdminRuntime(options: AdminRuntimeOptions = {}): AdminRuntime {
   const bridge = createAppHistoryBridge()
+  const routeBridge = options.routeBridge
   const loginRoutes = options.loginRoutes ?? (['/login'] as [string, ...string[]])
   const loginEndpoints = options.loginEndpoints ?? ['/api/auth/login']
   const storage = options.storage ?? (typeof sessionStorage !== 'undefined' ? sessionStorage : undefined)
+  const basePath = (options.basePath ?? '').replace(/\/+$/, '')
 
   if (options.registerLocales !== false) registerLocalePack(proLocalePack)
   for (const pack of options.localePacks || []) registerLocalePack(pack)
 
   const session = createAppSession({
-    basePath: options.basePath,
+    basePath,
     home: options.home ?? '/dashboard',
     loginRoutes,
     loginEndpoints,
@@ -110,8 +137,14 @@ export function createAdminRuntime(options: AdminRuntimeOptions = {}): AdminRunt
         ...(session.identity.value?.token ? { Authorization: `Bearer ${session.identity.value.token}` } : {}),
       }),
     },
-    location: bridge.current,
-    replace: bridge.replace,
+    location: options.sessionRoute?.current
+      ?? (routeBridge
+        ? (routeBridge.current ?? (() => `${routeBridge.location.pathname}${routeBridge.location.search || ''}`))
+        : bridge.current),
+    replace: options.sessionRoute?.replace
+      ?? (routeBridge
+        ? (routeBridge.replace ?? ((to: string) => routeBridge.updateLocation(to, true)))
+        : bridge.replace),
     logout: options.logout
       ? options.logout
       : options.logoutUrl
@@ -124,12 +157,15 @@ export function createAdminRuntime(options: AdminRuntimeOptions = {}): AdminRunt
     return token ? { Authorization: `Bearer ${token}` } : {}
   }
 
+  const fetcher = options.wrapFetcher ? options.wrapFetcher(session.fetcher) : session.fetcher
+
   const env: Partial<RendererEnv> = {
     ...(options.env || {}),
-    location: bridge.location,
-    watchRouteChange: bridge.watchRouteChange,
-    updateLocation: bridge.updateLocation,
-    fetcher: session.fetcher,
+    location: routeBridge ? routeBridge.location : bridge.location,
+    watchRouteChange: routeBridge ? routeBridge.watchRouteChange : bridge.watchRouteChange,
+    updateLocation: routeBridge ? routeBridge.updateLocation : bridge.updateLocation,
+    fetcher,
+    apiRequestInterceptors: [...(options.env?.apiRequestInterceptors || [])],
     apiResponseInterceptors: [session.capture, ...(options.env?.apiResponseInterceptors || [])],
   }
 
@@ -156,6 +192,7 @@ export function createAdminRuntime(options: AdminRuntimeOptions = {}): AdminRunt
     env,
     session,
     bridge,
+    loginRoutes,
     guard: () => session.guard(),
     logout: () => session.logout(),
     loadSchema,

@@ -1,7 +1,7 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { createCredentialForm, type LoginPageConfig, type LoginShellVariant } from '@maxid-open/vamis-pro'
 
-type DemoLoginPage = { label: string; url: string; schema: LoginPageConfig }
+type DemoLoginPage = { label: string; url: string; bare?: boolean; visible?: boolean; schema: LoginPageConfig }
 
 /** 演示站自己的演示口令（业务数据，不下沉到通用布局契约）。 */
 const DEMO_PASSWORD_ACCOUNTS = [
@@ -128,6 +128,8 @@ export function buildDemoLoginPages(
   return pages.map(({ label, url, schema }) => ({
     label,
     url,
+    bare: true,
+    visible: false,
     schema: {
       ...schema,
       layout: 'login',

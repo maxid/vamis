@@ -100,20 +100,29 @@ describe('package boundaries', () => {
     expectOnly('vamis', '@maxid-open/vamis', ['@maxid-open/vamis-core', '@maxid-open/vamis-ui', '@maxid-open/vamis-formula'])
   })
 
-  it('keeps Pro generation pure and isolates core runtime glue to ./runtime subpath', () => {
+  it('keeps Pro generation pure and isolates core runtime glue to ./runtime and ./renderers subpaths', () => {
     expectOnly('vamis-pro', '@maxid-open/vamis-pro', ['@maxid-open/vamis-core'])
     expect(workspaceImports('vamis-sdk').has('@maxid-open/vamis-pro')).toBe(false)
     for (const file of sourceFiles(join(packagesDir, 'vamis-pro/src'))) {
       const rel = relative(join(packagesDir, 'vamis-pro/src'), file).split('\\').join('/')
-      if (rel === 'runtime.ts') continue
+      if (rel === 'runtime.ts' || rel.startsWith('renderers/')) {
+        const text = readFileSync(file, 'utf8')
+        expect(text, file).not.toContain('@maxid-open/vamis-sdk')
+        expect(text, file).not.toMatch(/from\s+['"]@maxid-open\/vamis['"]/)
+        continue
+      }
       const source = readFileSync(file, 'utf8').replace(/import type\s*\{[^}]*\}\s*from\s*['"]@maxid-open\/vamis-core['"]/g, '')
       expect(source, file).not.toContain('@maxid-open/vamis-core')
+      expect(source, file).not.toMatch(/from\s+['"]vue['"]/)
     }
     const proPkg = JSON.parse(readFileSync(join(packagesDir, 'vamis-pro/package.json'), 'utf8'))
     expect(proPkg.exports['./runtime']).toBe('./src/runtime.ts')
+    expect(proPkg.exports['./renderers']).toBe('./src/renderers/index.ts')
     expect(proPkg.peerDependencies['@maxid-open/vamis-core']).toBeTruthy()
+    expect(proPkg.peerDependencies.vue).toBeTruthy()
     const proIndex = readFileSync(join(packagesDir, 'vamis-pro/src/index.ts'), 'utf8')
     expect(proIndex).not.toContain('./runtime')
+    expect(proIndex).not.toContain('./renderers')
     const runtimeSource = readFileSync(join(packagesDir, 'vamis-pro/src/runtime.ts'), 'utf8')
     expect(runtimeSource).not.toMatch(/from\s+['"]vue['"]/)
     expect(runtimeSource).not.toContain('@maxid-open/vamis-sdk')

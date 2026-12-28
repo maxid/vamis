@@ -1,5 +1,25 @@
 import '@maxid-open/vamis'
 import './style.css'
+import * as Vue from 'vue'
+import {
+  EnvKey,
+  SchemaRenderer,
+  appAppearance,
+  applySchemaEnv,
+  createAppHistoryBridge,
+  createAppSession,
+  createDefaultEnv,
+  createProtocolFetcher,
+  provideEnv,
+  registerLocalePack,
+  replaceSchemaText,
+  schemaEnvIsMobile,
+  setEnvCacheIdentity,
+  syncAppAppearance,
+  syncDocumentChromeRadius,
+  translateSchemaText,
+  useEnv,
+} from '@maxid-open/vamis-core'
 import {
   embed,
   normalizeEmbedSchema,
@@ -70,7 +90,35 @@ export {
   mountFormEditor,
 }
 
+/**
+ * 供外置扩展包（如独立的 Pro 渲染器 bundle）复用当前 SDK 内部的同一 Vue 实例与 core 运行时单例：
+ * 避免外置脚本二次打包 Vue / 上下文 Symbol / registerRenderer 注册表导致渲染器或 provide-inject 失效。
+ * 这里只暴露基础运行时句柄，不包含也不依赖任何企业模板包代码。
+ */
+export const proCore = {
+  EnvKey,
+  SchemaRenderer,
+  appAppearance,
+  applySchemaEnv,
+  createAppHistoryBridge,
+  createAppSession,
+  createDefaultEnv,
+  createProtocolFetcher,
+  provideEnv,
+  registerLocalePack,
+  registerRenderer,
+  replaceSchemaText,
+  schemaEnvIsMobile,
+  setEnvCacheIdentity,
+  syncAppAppearance,
+  syncDocumentChromeRadius,
+  translateSchemaText,
+  useEnv,
+}
+
 const api = {
+  Vue,
+  proCore,
   embed,
   normalizeEmbedSchema,
   registerRenderer,

@@ -8,6 +8,7 @@ import { SCHEMA_TYPE_DOCS } from '../src/schema-type-docs'
 // Mock 响应与 schema 围栏用 Vamis 品牌。口径见 .cursor/rules/site.mdc。
 const here = dirname(fileURLToPath(import.meta.url))
 const mockDir = resolve(here, '../../../playground/src/mock')
+const proServerDir = resolve(here, '../../../playground/src/pro/server')
 const playgroundDir = resolve(here, '../../../playground/src')
 const formulaSrcDir = resolve(here, '../../vamis-formula/src')
 const websiteDir = resolve(here, '../../../website/src')
@@ -148,8 +149,8 @@ function docProseBrandValue(value: string): string {
 describe('mock API brand', () => {
   it('payload strings do not keep Amis product copy', () => {
     const hits: string[] = []
-    for (const file of mockFiles(mockDir)) {
-      const rel = relative(mockDir, file).split('\\').join('/')
+    for (const file of [...mockFiles(mockDir), ...mockFiles(proServerDir)]) {
+      const rel = relative(resolve(here, '../../..'), file).split('\\').join('/')
       for (const value of quotedStrings(readFileSync(file, 'utf8'))) {
         if (isAllowed(value)) continue
         if (/(?<![a-z])(?:amis|fex|aisuda)(?![a-z])/i.test(value)) {

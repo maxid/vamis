@@ -193,11 +193,15 @@ detail: { presentation: drawer, source: currentRow }
 - **安全与诚实边界（不属于二态状态项）**：前端字段加密不替代 HTTPS（HSTS）或网关国密 TLCP 传输通道；防重放 nonce/一次性票据必须由服务端强制校验；解密私钥只允许存在于服务端，严禁放入前端 Schema、页面包或本地存储。下方标注「规划中」的能力在页面不得暗示已可开箱使用；全页不得上调任何组件 Amis 对齐百分比或暗示 Amis 双站像素已核。
 
 <!-- PRO_CAPABILITY_TABLE_START -->
-| 能力 ID | 能力名称 | 状态 | 边界与范围说明 |
-|---|---|---|---|
+
+| ID | 能力 | 状态 | 说明 |
+| --- | --- | --- | --- |
 | `pro-source-boundary` | vamis-pro 通用模板层收敛 | 已支持 | 保留通用布局与资源模式编译器；订单配方与 Mock 已移至文档站示例和测试夹具，包根不导出 Mock |
 | `schema-api-app-routing` | App 多页路由与按需 schemaApi 加载 | 已支持 | 支持参数与查询分域、远程 Schema 分键缓存与迟到丢弃及 bare 无壳页，路由与离开守卫由 App 单一持有 |
-| `runtime-only-mount` | 运行端仅 VamisRoot / vamis.embed 零 Pro 依赖 | 已支持 | 全部预置模板经 JSON 序列化后脱离 Pro 包在两种入口直接挂载运行，双入口测试已验收 |
+| `runtime-only-mount` | VamisRoot / vamis.embed 统一 Schema 挂载 | 已支持 | 全部预置模板经 JSON 序列化后均为纯 Schema，可在两种入口直接挂载运行；业务 Schema 统一经 Vamis 渲染链解析 |
+| `pro-schema-types` | Pro Schema Type 渲染器与扩展 API | 已支持 | registerProRenderers 注册 pro-admin / pro-login / pro-page / pro-resource 四个 type，schemaUrl 直接下发纯 JSON，会话与路由守卫内聚在 pro-admin；支持 override / wrap / types、hooks、wrapFetcher、provideProExtensions、useProSession 与 provideProAdminHost |
+| `pro-account-policies` | 登录与路由内置策略（改密/记住账号/子路径） | 已支持 | pro-admin / pro-login 内聚 basePath 内外路径换算、mustChangePassword 首登强制改密守卫与 rememberAccount 记住账号（只存账号字段不存密码、不查 DOM），并提供 hooks.mustChangePassword、rememberAccount 存储适配器与 onSessionContext 等 JS 扩展点 |
+| `sdk-pro-renderers-bundle` | SDK pro.css 与 pro-renderers.js 纯 HTML 接入 | 已支持 | 纯 HTML 引入 pro.css + sdk.js + pro-renderers.js 即可挂载 pro-admin 拉取接口 Schema，共享 sdk.js 同源 Vue 与运行时注册表，无需打包器或 import map |
 | `login-shell-variants` | 三外观统一登录骨架 | 已支持 | 居中卡片、左右分栏、全屏背景仅外层容器与 token 样式类不同，共享认证面板插槽子树 |
 | `credential-sms-panel` | 参数化账号密码与短信登录面板 | 已支持 | 接口 URL、字段映射、内部字段名、词包、协议勾选开关、发码 URL 与动态倒计时变量全部来自参数 |
 | `multistep-state-panel` | 多步骤内存状态面板骨架与跨层切步 | 已支持 | 状态键名、宿主名、初始步骤参数化，visibleOn 组合子面板插槽，可承载二次验证、首登改密与补充确认 |
@@ -226,6 +230,7 @@ detail: { presentation: drawer, source: currentRow }
 | `admin-session-bootstrap` | 会话闭环与可复制起步工程 | 已支持 | createAppSession 负责登录写会话、未登录回跳、401 只回登录一次和退出清缓存。起步说明含 Pinia、样式与 mount |
 | `enterprise-style-designer` | 企业样式设计器 | 已支持 | 演示站从顶栏打开右侧抽屉，编辑主题包、品牌色、深浅色、密度、圆角、壳布局、品牌落点、页脚显隐和侧栏下部区显隐，写回白名单配置并持久化。组件级 themeCss 仍走编辑器 |
 | `common-layout-presets` | 常用布局封装 | 已支持 | 应用 layout 支持 side、top、mix；页面 layout 支持列表、表单、详情、工作台、登录等外框。编译结果仍是普通 Schema |
+
 <!-- PRO_CAPABILITY_TABLE_END -->
 
 ## 6. Editor 与 AI 交接（待实施）

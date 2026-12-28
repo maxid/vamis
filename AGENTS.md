@@ -23,7 +23,7 @@ packages/vamis-core     工厂、IR、公式封装、Pinia hub、SchemaRenderer�
 packages/vamis-formula  表达式 / 过滤器 / 内置函数（从 amis-formula 6.13.0 搬运）
 packages/vamis-ui       shadcn-vue 原语、chrome 图标、主题 token / helper、所有渲染器的默认皮肤（不依赖其它包）
 packages/vamis          Amis type 渲染器（register.ts + extras/*.ts）、带 env 的共享浮层件、全局 Host
-packages/vamis-pro      私有企业后台生成模块（布局 / 业务模式 / 模板），输出普通 Schema
+packages/vamis-pro      私有企业后台模块：./renderers 提供 pro-* Schema Type 与扩展 API，包根输出纯 Schema
 packages/vamis-editor   可视化编辑器（树 / 预览 / 属性 / Schema）
 packages/vamis-sdk      JS SDK（sdk.js + vamis.embed）
 playground              文档（`/`）+ 组件 + 样式 + 示例 + 编辑器 + 对照（同一 Vite，5173）
@@ -50,7 +50,7 @@ pnpm compare      # 对照 + 文档 schema 收割；用例按 Amis 侧栏 文档
                   # 全局修完必须全量重跑；组件修完只跑自身：`--page button`
                   # `--bucket 组件 --section 功能` 切一组；`--id` 单条
                   # `--mobile` / `pnpm compare:mobile` 按 375px 跑 Amis 窄屏表单
-pnpm sdk:build    # 打 JS SDK：packages/vamis-sdk/dist/sdk.js
+pnpm sdk:build    # 打 JS SDK：packages/vamis-sdk/dist/sdk.js（并产 pro.css / pro-renderers.js）
 pnpm build        # SDK + playground 生产构建（GitHub Pages：VITE_BASE=/<repo>/）
 pnpm typecheck    # 根 tsconfig.json 全仓 vue-tsc --noEmit（包、测试、playground、website）；必须 0 错误，CI 门禁
 pnpm status -- --amis ../amis   # 复算 type 覆盖（默认对照仓是同级 ../amis）

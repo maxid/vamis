@@ -1,28 +1,32 @@
 # Vamis Pro 接入指南
 
-Vamis Pro 的定位是**预置企业后台 Schema 模板与纯函数组装层**：用普通 JSON Schema 组合多页后台骨架、登录与认证面板、资源管理页，业务页面交给标准 Vamis 运行时渲染。它不是一个独立的黑盒运行时。
+Vamis Pro 以 **Pro Schema Type（自定义渲染器 `type`）** 提供企业后台能力。只要宿主在运行前调用一次 `registerProRenderers()`（纯 HTML 场景引入 `pro-renderers.js` 会自动注册），后台应用壳、登录页、页面模板和资源管理页就都是普通的 Schema JSON 节点，可以直接通过接口 `schemaUrl` 下发、用 `VamisRoot` 或 `vamis.embed` 挂载。
 
-## 1. 包边界与当前交付形态（重要）
+会话 token 存储与恢复、Bearer 请求头注入、History 路由桥、登录守卫、登录接口白名单、Pro 词包注册和外观主题同步全部内聚在 `pro-admin` 内部：**浏览器端不需要手写 `env`、拦截器或路由桥胶水**，Schema 完全由接口下发的纯 JSON 决定。
 
-- `@maxid-open/vamis-pro` 当前是仓库内的 **`private: true` 内部工作区包，尚未公开发布到 npm**。公开 npm 安装属于后续 Pro-04 路线规划，不能在对外项目中直接 `npm install @maxid-open/vamis-pro`。
-- **包根纯生成、运行端只消费 JSON**：包根 `createAdminApp` 等函数只负责在 Mock API、后端接口或构建脚本里生成普通 Schema JSON（纯数据、无函数、无随机 ID）。浏览器运行页面拿到的是接口下发的 JSON，**不需要导入 `@maxid-open/vamis-pro` 包根生成器**，用 `VamisRoot` 或 SDK `vamis.embed` 都能直接渲染。
-- **运行时组装胶水已沉淀到 `vamis-pro/runtime`**：`@maxid-open/vamis-pro/runtime` 子路径提供 `createAdminRuntime`，把会话 token 存储与恢复、同源 History 路由桥、认证 `fetcher`（自动把当前会话 token 以 `Authorization: Bearer` 发到业务请求、登录成功捕获跳转、401 过期回登录）、Pro 词包注册和挂载前守卫一次装好，宿主不必手写路由桥与拦截器胶水。它不依赖 Vue 组件写法，产出的 `env` 同时兼容 `VamisRoot` 和 `vamis.embed`。
-- **通用运行时底座**：UI 渲染器来自 `@maxid-open/vamis`，样式与主题 token 来自 `@maxid-open/vamis-ui`，核心协议与动作引擎来自 `@maxid-open/vamis-core`。
+## 1. 内置 Schema Type 与包边界
+
+| Schema `type` | 用途 | 主要字段 |
+| --- | --- | --- |
+| `pro-admin` | 企业后台应用壳（内部渲染原生 `App`，接管会话与路由） | `brandName`、`logo`、`layout`（`side`/`top`/`mix`）、`header` / `asideHeader` / `asideBefore` / `asideAfter` / `asideFooter` / `footer` 插槽、`pages` 或 `schemaUrl`、`home`、`loginRoutes`、`loginEndpoints`、`logoutUrl`、`basePath`、`mustChangePassword`、`rememberAccount` |
+| `pro-login` | 登录外观壳与认证面板 | `variant`（`center`/`split`/`background`）、`panel`（单个 Schema）或 `body`（Schema 数组）自决表单；或 `mode`（`password`/`sms`/`sso`/`verify`）预置表单；`logo`、`title`、`brandTitle`、`navigation` 等 |
+| `pro-page` | 常用页面布局模板 | `layout`（`page`/`list`/`form`/`detail`/`dashboard`/`split`/`tree-table`/`wizard`/`settings`/`profile`/`result`/`exception`）及对应插槽字段、`title`、`description` |
+| `pro-resource` | 资源管理页模板 | `mode: 'resource'` 直连配置（`resource`、`title`、`list`、`fields` 等），或 `pattern: 'resource-management'` + `binding` 权限绑定声明 |
+
+- `@maxid-open/vamis-pro` 当前是仓库内的 **`private: true` 内部工作区包，尚未公开发布到 npm**（公开发布属 Pro-04 路线规划）。
+- **包根保持纯 JSON 生成器**：`createAdminApp` 等包根函数只用于构建期或服务端生成配置，浏览器运行端**不依赖包根生成器**，而是从 `@maxid-open/vamis-pro/renderers` 子路径导入渲染器注册与扩展 API。
+- **路由配置兼容两种写法**：`pages` 里节点的 `schema` 显式写 `type: 'pro-login'` / `'pro-page'` / `'pro-resource'` 时按对应类型渲染；不写 `type` 时，`pro-admin` 也会按规则自动补齐（登录外观 / `password` 等 `mode` / 匹配 `loginRoutes` 的路由补 `pro-login` 并标 `bare: true`、`visible: false`；`mode: 'resource'` 或 `pattern: 'resource-management'` 补 `pro-resource`；其余补 `pro-page`）。显式写了普通 `type`（如 `page`、`form`、`crud`）的 Schema 原样保留。
+- **样式引入**：Vue 工程引 `@maxid-open/vamis-pro/styles.css`（内含 `vamis-ui` 基底与 Pro 登录皮肤）。纯 HTML 用 JS SDK 时引 SDK 预编译的 **`pro.css`**（由 `vamis-pro/styles.css` 编译生成完整超集，Pro 皮肤源码只维护在 `vamis-pro/styles.css` 一处，不放进公共 `vamis-ui`）。只跑普通组件页时仍引基础 `sdk.css`。
+- **纯生成器与运行时解耦**：服务端或 Mock API 直接返回普通 JSON 配置对象即可（也可以先用 `createAdminApp` 生成壳字段与 `pages`，再把顶层 `type` 改为 `'pro-admin'` 下发）。字段名、路由和提交原值保持业务语义不变；展示文案写字符串字面量或词包 key（如 `Pro.login.username`），由 `pro-admin` 注册的 `proLocalePack` 按当前 `locale` 自动匹配翻译。
 
 ## 2. 起步工程（Schema 走 Mock API 下发）
 
-接入分两侧：**Mock API / 服务端**用 `createAdminApp` 生成 Schema 并作为接口 JSON 下发；**浏览器端**用 `createAdminRuntime` 拉取这份 JSON 并挂载。这样跑通就证明下发的是可独立渲染的真 JSON Schema，而不是前端本地共享的内存对象。
-
-样式只引入一份：Vue 工程引 `@maxid-open/vamis-pro/styles.css`（内含 `vamis-ui` 基底与 Pro 登录皮肤）。纯 HTML 用 JS SDK 时，跑 Pro 后台页引 SDK 预编译的 **`pro.css`**（构建脚本直接编译 `vamis-pro/styles.css` 得到的完整超集，Pro 皮肤源码只维护在 `vamis-pro/styles.css` 一处，不放进公共 `vamis-ui`）；只跑普通组件页时仍引基础 `sdk.css`。
-
 ### 2.1 Mock API（服务端 / 开发期模拟接口）
 
-下面这份 `handleBootstrapApi` 提供三个接口：`GET /api/bootstrap/schema` 下发 `createAdminApp` 生成的整包纯 JSON Schema，`POST /api/auth/login` 校验演示账号发 token，`GET /api/orders` 校验 `Authorization` 头后返回订单列表。它可以挂在任何 Vite `configureServer` 中间件、MSW 或后端 Mock 路由里。
+下面这份 `handleBootstrapApi` 提供三个接口：`GET /api/bootstrap/schema` 下发 `pro-admin` 配置纯 JSON，`POST /api/auth/login` 校验演示账号发 token，`GET /api/orders` 校验 `Authorization` 头后返回订单列表。它**不 import 任何 Vamis 代码**，可以直接挂在 Vite `configureServer` 中间件、MSW 或任意后端路由里。
 
 ```js
-// mock/bootstrap-api.mjs：只在 Mock 服务端运行，不进浏览器运行包
-import { createAdminApp } from '@maxid-open/vamis-pro'
-
+// mock/bootstrap-api.mjs：只在 Mock 服务端运行，纯 JSON 配置下发，不进浏览器运行包
 const accounts = {
   admin: { password: '123456', role: 'admin', name: '系统管理员' },
   viewer: { password: '123456', role: 'viewer', name: '访客用户' },
@@ -37,33 +41,49 @@ export function handleBootstrapApi(input) {
   const ok = (data) => ({ status: 200, body: { status: 0, msg: '', data } })
 
   if (method === 'GET' && url.pathname === '/api/bootstrap/schema') {
-    const schema = createAdminApp({
+    const schema = {
       brandName: '订单中心',
       layout: 'side',
       collapsibleSidebar: true,
+      showBreadcrumb: true,
       pages: [
         {
           label: '登录',
           url: '/login',
           schema: {
+            type: 'pro-login',
+            variant: 'center',
             mode: 'password',
             api: '/api/auth/login',
             labels: { username: '账号', password: '密码', submitPassword: '登录' },
           },
         },
-        { label: '工作台', url: '/dashboard', schema: { layout: 'page', title: '工作台', body: '从这里进入业务页' } },
+        {
+          label: '工作台',
+          url: '/dashboard',
+          schema: {
+            type: 'pro-page',
+            layout: 'page',
+            title: '工作台',
+            body: [
+              '从这里进入业务页',
+              { type: 'pro-user-badge', className: 'guide-user-badge' },
+            ],
+          },
+        },
+        { label: '报表', url: '/reports', schema: { type: 'page', title: '管理报表', body: '管理报表内容' } },
         {
           label: '订单',
           url: '/orders',
           schema: {
+            type: 'pro-page',
             layout: 'list',
             title: '订单',
             body: { type: 'crud', api: '/api/orders', columns: [{ name: 'orderNo', label: '订单号' }] },
           },
         },
       ],
-    })
-    // 严格 JSON 序列化往返，保证经接口下发的是纯 JSON Schema
+    }
     return ok({ schema: JSON.parse(JSON.stringify(schema)) })
   }
 
@@ -84,6 +104,8 @@ export function handleBootstrapApi(input) {
   return null
 }
 ```
+
+> 说明：上面工作台里出现的 `{ type: 'pro-user-badge' }` 是**第 3 节扩展点示例注册的自定义类型**——如果你只想先跑最小起步工程，把 `pro-user-badge` 那一项删掉即可（未注册自定义类型时 Vamis 会显示默认占位提示，不影响登录与 CRUD）。
 
 接进 Vite 开发服务器只需一段中间件（把请求体收集后转交给 `handleBootstrapApi`，非本 Mock 路径 `next()` 放行）：
 
@@ -118,70 +140,68 @@ export function bootstrapMockPlugin(handle: (input: unknown) => { status: number
 
 ### 2.2 Vue `VamisRoot` 入口
 
-业务端只需要创建 runtime、拉 Schema、守卫、挂载四步（`createAdminRuntime` 默认已注册 Pro 词包 `proLocalePack`）：
+业务端只需要 `registerProRenderers()` + 挂载 `VamisRoot`，`schema` 里写 `{ type: 'pro-admin', schemaUrl }` 即可（不需要 `env`）：
 
 ```ts
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { VamisRoot } from '@maxid-open/vamis'
-import { createAdminRuntime } from '@maxid-open/vamis-pro/runtime'
+import { registerProRenderers } from '@maxid-open/vamis-pro/renderers'
 import '@maxid-open/vamis-pro/styles.css'
 
-const runtime = createAdminRuntime({
-  schemaUrl: '/api/bootstrap/schema',
-  home: '/dashboard',
-  loginRoutes: ['/login'],
-  loginEndpoints: ['/api/auth/login'],
-})
+registerProRenderers()
 
-const schema = await runtime.loadSchema()
-runtime.guard() // 挂载前先守卫，未登录首屏直接以登录页地址启动，不会先闪后台页
-
-const app = createApp(VamisRoot, { schema, env: runtime.env }).use(createPinia())
+const app = createApp(VamisRoot, {
+  schema: {
+    type: 'pro-admin',
+    schemaUrl: '/api/bootstrap/schema',
+    home: '/dashboard',
+  },
+}).use(createPinia())
 app.mount('#app')
 ```
 
-退出登录调 `await runtime.logout()`；读取当前身份用 `runtime.session.identity.value`。`createAdminRuntime` 的其它选项：`basePath`（子路径前缀）、`loginRoutes`（多登录页路由）、`loginEndpoints`（多登录接口）、`logoutUrl`（登出接口地址）、`protocol`（后端协议信封，见[企业协议接入](/pro/protocol-integration)）、`env`（追加 `actionHandlers` / `operations` 等自定义字段）、`storage` / `storageKey`（会话持久化位置）。
+挂载后行为开箱即用：未登录访问 `/orders` 会自动跳到 `/login?redirect=%2Forders`；登录接口路径自动从接口下发的登录页 `api` 推导（也可显式传 `loginRoutes` / `loginEndpoints` 固定）；登录成功自动写入会话并跳回 `redirect` 地址；之后业务请求自动携带 `Authorization: Bearer <token>`；401 响应自动清理会话并回到登录页；浏览器刷新后从 `sessionStorage` 恢复会话并重新拉取 `schemaUrl`。
 
-若应用已有 `vue-router` 或运行在既有站点的子路径前缀下（例如 `/pro/demo/...` 映射到内部 App 的 `/...`），可以不用默认 History 桥，自行传入宿主路由实现的 `env.location` / `watchRouteChange` / `updateLocation`（演示站 `ProDemoView` 就是这种场景）。旧的两参数调用 `createAdminApp(brandName, pages)` 仍可用，但不输出整屏后台壳。页面已经写了 `type` 时，`mode` 仍按该渲染器解释，例如 `form.mode: 'horizontal'`。
-
-展示文案写成字符串：可以是字面量，也可以是词包 key（例如 `Pro.login.username`）。未写时，生成器写入默认 key；`createAdminRuntime` 默认注册的 `proLocalePack` 会按当前 `locale` 匹配 `Pro.*` key。字段名、路由和提交原值保持不变，业务词包通过 `localePacks` 选项传入即可。
+常用壳级可选字段（直接写在 `pro-admin` 节点上）：`home`（默认落地页）、`loginRoutes` / `loginEndpoints`（多登录入口或固定白名单）、`logoutUrl`（登出 POST 接口）、`basePath`（应用前缀命名空间）、`storageKey`（会话存储键名，默认 `vamis-session:` 前缀）。路由若由宿主 `vue-router` 等接管（外层 `VamisRoot` 的 `env` 已提供 `location` 与 `watchRouteChange`），`pro-admin` 会自动复用外层路由位置与桥接函数。
 
 ### 2.3 用 JS SDK（`vamis.embed`）挂载
 
-同一个 `createAdminRuntime` 产出的 `runtime.env` 也能直接传给 SDK 的 `vamis.embed`。浏览器端同样只从 Mock API 拉纯 JSON Schema，不 import `vamis-pro` 包根。
-
-SDK 外链产物：`pro.css` 和 `sdk.js`（`pnpm --filter @maxid-open/vamis-sdk build` 产出在 `packages/vamis-sdk/dist/`；`pro.css` 由 SDK 构建脚本编译 `@maxid-open/vamis-pro/styles.css` 生成，是纯 `<link>` 场景下包含完整 Pro 登录皮肤与工具类的样式文件）。页面骨架：
+纯 HTML 页面不需要打包工具、不需要 `app.js`，也不需要 import map。执行 `pnpm --filter @maxid-open/vamis-sdk build` 后，`packages/vamis-sdk/dist/` 里会产出 `sdk.js`、`pro.css` 与 `pro-renderers.js` 三个文件，按顺序用普通标签引入即可：
 
 ```html
 <link rel="stylesheet" href="./pro.css" />
 <div id="app"></div>
 <script src="./sdk.js"></script>
-<script type="module" src="./app.js"></script>
+<script src="./pro-renderers.js"></script>
+<script>
+  // pro-renderers.js 会自动注册全部 pro-* 类型，并把 registerProRenderers 挂到 window.vamis 上
+  vamis.embed('#app', {
+    type: 'pro-admin',
+    schemaUrl: '/api/bootstrap/schema',
+    home: '/dashboard',
+  })
+</script>
 ```
 
-`./app.js` 完整内容（`import` 由 Vite 或 import map 解析到 `@maxid-open/vamis-pro/runtime`，全局 `vamis` 来自 `sdk.js`）：
+时序说明：`sdk.js` 是异步加载真实运行时的 classic loader，`pro-renderers.js` 会包装它的 `__VAMIS_SDK_READY` 回调，**在 loader 刷新排队的 `vamis.embed` 任务之前先完成 `pro-*` 类型注册**，且与 `sdk.js` 共享**同一个 Vue 实例与同一份 `registerRenderer` 注册表**（不二次打包 Vue/core）。因此紧跟后面的内联 `<script>` 直接写 `vamis.embed` 即可，无需手动监听 `vamis-sdk-ready`。
+
+如果你通过 ESM 或模块打包器在 JS 里调用 `vamis.embed`，写法同样直接：
 
 ```js
-import { createAdminRuntime } from '@maxid-open/vamis-pro/runtime'
+import { registerProRenderers } from '@maxid-open/vamis-pro/renderers'
 
-const runtime = createAdminRuntime({
+registerProRenderers()
+
+const scoped = vamis.embed('#app', {
+  type: 'pro-admin',
   schemaUrl: '/api/bootstrap/schema',
   home: '/dashboard',
-  loginRoutes: ['/login'],
-  loginEndpoints: ['/api/auth/login'],
 })
-
-const schema = await runtime.loadSchema()
-runtime.guard()
-
-const scoped = vamis.embed('#app', schema, {}, runtime.env)
-// 退出登录：await runtime.logout()（scoped.unmount() 只卸载视图，不清会话）
+// scoped.unmount() 只卸载视图，不清除会话；业务组件内退出登录见第 3 节 useProSession()
 ```
 
-注意：`sdk.js` 是异步加载真实运行时的 classic loader，直接调 `vamis.embed` 有同步代理会排队执行（上面写法可直接用）；若要在内联 `<script>` 里同步调用 `vamis.createThemeChrome()` 等有返回值的全局方法，放进 `window.addEventListener('vamis-sdk-ready', ...)` 回调里再调。如果连 `app.js` 的 `import` 都不想经过模块解析，也可以不用 `/runtime` 子路径，直接在 `vamis.embed` 第 4 参传 `{ fetcher }` 走默认 hash 路由（`#/login`、`#/dashboard`），但需要自行维护 token 与登录跳转。
-
-本文档的 **Mock API 代码块、Vue `VamisRoot` 代码块、SDK `app.js` 代码块** 三段由 `packages/vamis-sdk/__tests__/pro-getting-started-doc-ui.test.ts` 直接从 Markdown 提取原样串联执行（前端代码发出的 schema / 登录 / 订单请求由文档里的 Mock API 函数真实处理并返回 HTTP Response），验收未登录守卫、接口 Schema 加载、登录跳回 `redirect`、刷新会话保持与退出闭环。
+本文档的 **Mock API 代码块、Vue `VamisRoot` 代码块、SDK `vamis.embed` 代码块与下方扩展点代码块** 由 `packages/vamis-sdk/__tests__/pro-getting-started-doc-ui.test.ts` 直接从 Markdown 提取原样串联执行（前端发出的 schema / 登录 / 订单请求由文档里的 `handleBootstrapApi` 真实处理并返回 HTTP Response），验收未登录守卫、`schemaUrl` 拉取、登录跳回 `redirect`、Bearer 鉴权、刷新会话保持、退出闭环以及全部扩展点。
 
 ### HTTP 代理
 
@@ -200,40 +220,279 @@ export default {
 
 文档站示例走同源 Mock `/api/pro-mock/`，不经过这套代理。
 
-### SDK 操作
+## 3. 扩展点 API
 
-SDK 已经封装调用时，页面写 `operation`，不要再写 `url`。宿主在启动时登记完整操作名：
+扩展点分两层，职责清晰分开：**JSON 里只放纯 Schema 插槽；函数型扩展一律通过 JS/Vue API 注入**，绝不把函数写进接口下发的 Schema。
+
+### 3.1 Schema 纯数据插槽（JSON 可写）
+
+- **壳插槽（`pro-admin`）**：`header`、`asideHeader`、`asideBefore`、`asideAfter`、`asideFooter`、`footer` 都是标准 Vamis Schema（支持 `visibleOn`、数据链表达式与事件动作）。`footer` 需同时设 `showFooter: true`（或直接给 `footer` 字段时默认开启），`asideFooter` 同理（`showAsideFooter`）。
+- **登录面板插槽（`pro-login`）**：用 `panel`（单个 Schema）或 `body`（Schema 数组）完全自决表单字段、校验、协议勾选、滑块与提交接口，无需写 `mode`（`panel`/`body` 与 `mode` 互斥）。外层仍然使用 Pro 统一登录外观骨架（`.vamis-login-shell`），换 `variant` 只改外观不改表单。
+- **页面插槽（`pro-page` / `pro-resource`）**：`body`、`query`、`toolbar`、`metrics`、`steps` 等字段都是普通 Schema，内部全部交给 Vamis `SchemaRenderer` 渲染，完整继承外层数据链、`visibleOn` 和动作机制。
+
+### 3.2 JS 注册扩展 `registerProRenderers(options)` 与 `hooks` / `wrapFetcher`
+
+`registerProRenderers(options)` 幂等可重复调用：
+
+- **`override: { 'pro-login': MyComp }`**：完全替换某个内置 `pro-*` 类型的根组件（重新调用时从基线组件重算，不污染历史包装）。
+- **`wrap: { 'pro-page': (base) => HocComp }`**：用高阶组件包装内置类型（如统一加权限外壳、埋点或边框容器），组件收到原样透传的 `schema` props。
+- **`types: { 'pro-user-badge': MyComp }`**：注册全新的自定义 `pro-*` 类型，随后接口下发的 Schema JSON 里就能直接写 `{ type: 'pro-user-badge' }`。自定义组件约定接收 `schema` props，内部可自由组合 Vamis `SchemaRenderer`。
+- **`hooks`**（生命周期与加工钩子）：
+  - `transformSchema(raw, ctx)`：`schemaUrl` 拉到 JSON 后、渲染前加工（支持 async，例如按角色裁剪菜单 `pages`）；
+  - `beforeRouteChange(to, from, ctx)`：路由切换确认前调用，返回 `false` 撤销本次跳转并退回原页，返回字符串路径（如 `'/dashboard'`）重定向，返回 `void`/`true` 放行；
+  - `onSessionChange(identity, ctx)` / `onLoginSuccess(identity, ctx)` / `onLogout(ctx)`：会话身份变化通知。每个钩子的 `ctx` 都带 `{ session, env, schema }`。
+- **`wrapFetcher(next)`**：包裹 runtime 内部的会话 `fetcher`（已自带 Bearer 与协议解析），适合做请求签名、字段加解密或全链路追踪头注入，不会绕过会话协议。
+- **`env`**：追加全局默认环境字段，`actionHandlers`（Schema 写 `{ type: 'button', actionType: 'invoke', handler: 'myAction' }` 即可触发）与 `operations` 做对象合并，`apiRequestInterceptors` / `apiResponseInterceptors` 与 runtime 拦截器拼接而非覆盖。
+
+下面这份扩展示例完整演示了 `types` + `wrap` + `hooks`（`transformSchema` 按角色裁菜单、`beforeRouteChange` 拦截越权直达）+ `wrapFetcher` 的组合用法。把它传给 `registerProRenderers(createProExtensionOptions('viewer'))` 即可生效：
 
 ```ts
-const schema = createAdminApp({
-  brandName: '订单中心',
-  pages: [
-    {
-      label: '订单',
-      url: '/orders',
-      schema: {
-        layout: 'list',
-        body: { type: 'crud', api: { operation: 'orders.list' }, columns: [{ name: 'orderNo', label: '订单号' }] },
-      },
-    },
-  ],
+import { defineComponent, h } from 'vue'
+import { useProSession, type RegisterProRenderersOptions } from '@maxid-open/vamis-pro/renderers'
+
+// 自定义 Schema type：读取外层 pro-admin 会话身份，纯数据 props 之外还能拿到运行时能力
+const ProUserBadge = defineComponent({
+  name: 'ProUserBadge',
+  inheritAttrs: false,
+  props: { schema: { type: Object, required: true } },
+  setup() {
+    const ctx = useProSession()
+    return () => h('div', { class: 'pro-user-badge' }, ctx?.session.identity.value?.name || '未登录')
+  },
 })
 
-env.operations = {
-  'orders.list': async (data, { signal }) => {
-    const page = await sdk.orders.list(data, { signal })
-    return { status: 0, data: page }
-  },
+export function createProExtensionOptions(role: 'admin' | 'viewer'): RegisterProRenderersOptions {
+  return {
+    types: { 'pro-user-badge': ProUserBadge },
+    wrap: {
+      'pro-page': (base) =>
+        defineComponent({
+          inheritAttrs: false,
+          props: { schema: { type: Object, required: true } },
+          setup(props) {
+            return () => h('div', { 'data-pro-page-wrap': 'yes' }, [h(base, { schema: props.schema })])
+          },
+        }),
+    },
+    hooks: {
+      transformSchema(raw) {
+        if (role === 'viewer' && Array.isArray(raw.pages)) {
+          return { ...raw, pages: raw.pages.filter((p: { url?: string }) => p.url !== '/reports') }
+        }
+        return raw
+      },
+      beforeRouteChange(to) {
+        if (role === 'viewer' && (to === '/reports' || to.startsWith('/reports?'))) return '/dashboard'
+        return undefined
+      },
+    },
+    wrapFetcher(next) {
+      return (api, data) => {
+        const req = typeof api === 'string' ? { method: 'get', url: api } : { ...api }
+        return next({ ...req, headers: { ...(req.headers || {}), 'X-Trace-Source': 'pro-guide-extension' } } as typeof api, data)
+      }
+    },
+  }
 }
 ```
 
-未登记的操作、空操作名、或同时带 `url` 都会失败，不会改走 HTTP。
+### 3.3 局部覆盖 `override` / `provideProExtensions` 与 `useProSession()`
+
+当同页存在多个 Pro 子树、或只想在局部覆盖某个行为时，用 Vue 子树级的 `provideProExtensions`（局部 `hooks` 只覆盖同名函数，外层其它钩子保留；同一 `setup` 内多次调用也会自动合并；`wrapFetcher` 多层叠加时请求阶段按「局部层 → 全局层 → 会话 fetcher」顺序执行、响应阶段反向返回），或用 `override` 替换内置组件。业务组件内部用 `useProSession()` 获取当前会话与 `logout()`：
+
+```ts
+import { defineComponent, h } from 'vue'
+import { ProLoginRenderer, provideProExtensions, registerProRenderers, useProSession } from '@maxid-open/vamis-pro/renderers'
+
+const CustomLoginCard = defineComponent({
+  name: 'CustomLoginCard',
+  inheritAttrs: false,
+  props: { schema: { type: Object, required: true } },
+  setup(props) {
+    return () => h('div', { class: 'custom-login-card', 'data-custom-login': '' }, [h(ProLoginRenderer, { schema: props.schema })])
+  },
+})
+
+// override 整体替换内置类型；这里给 pro-login 外面套一层自定义容器
+registerProRenderers({ override: { 'pro-login': CustomLoginCard } })
+
+// 作为任意父组件的 setup 使用：为其子树内所有 pro-* 渲染器提供局部 hooks
+export function setupLocalProExtensions() {
+  provideProExtensions({
+    hooks: {
+      beforeRouteChange(to) {
+        return to === '/forbidden-zone' ? false : undefined
+      },
+    },
+  })
+  const ctx = useProSession()
+  return () => h('div', { class: 'local-pro-scope' }, ctx ? 'in-session' : 'no-session')
+}
+```
+
+- `useProSession()` 返回 `{ session, logout, runtime }` 或 `null`：在 `pro-admin` 内返回非空，`await logout()` 会先调用后端登出回调（若配置了 `logoutUrl`）再清理本地会话并跳回默认登录入口。
+- **宿主已有会话/路由体系时的适配 `provideProAdminHost(adapter)`**：如果你的应用外层已经用 `vue-router` 维护子路径与自定义会话（例如文档站 `/pro/demo` 需要保留首登改密拦截、角色请求参数注入等宿主逻辑），在 `pro-admin` 外层组件调用 `provideProAdminHost({ session, guard, location, watchRouteChange, updateLocation, logout })`（或在路由环境写在 `VamisRoot` 的 `env` 中由 `pro-admin` 自动继承），`pro-admin` 就会复用这套宿主会话与路由桥，不再另建 History 桥。纯独立后台无需使用此 API。
+- **纯 HTML（无 ESM）扩展**：通过 `pro-renderers.js` 挂载到全局的 `vamis.registerProRenderers({ hooks, env, wrapFetcher, types })` 同样可以注入钩子与 `actionHandlers`，并且**同步调用即可**——它在 `sdk.js` 就绪前会自动排队，按调用顺序在类型注册后、`vamis.embed` 渲染前依次执行，无需包在 `vamis-sdk-ready` 事件里。
+
+### SDK 操作（`operations`）
+
+SDK 已经封装调用时，页面写 `operation`，不要再写 `url`。通过 `registerProRenderers({ env: { operations } })` 在启动时登记完整操作名：
+
+```ts
+import { registerProRenderers } from '@maxid-open/vamis-pro/renderers'
+
+registerProRenderers({
+  env: {
+    operations: {
+      'orders.list': async (data, { signal }) => {
+        const page = await sdk.orders.list(data, { signal })
+        return { status: 0, data: page }
+      },
+    },
+  },
+})
+// 页面 CRUD 写 api: { operation: 'orders.list' } 即可
+```
+
+未登记的操作、空操作名、或同时带 `url` 都会失败，不会改走 HTTP。`pro-admin` 内部组装子树 `env` 时会把 `operations` 合并后传给 `SchemaRenderer`，所有页面共享同一份操作注册表。
 
 登录、会话和布局的字段见[配置说明](/pro/configuration)。能力是否已支持，以包根 `PRO_CAPABILITY_MANIFEST` 为准。
 
-## 3. 下一步
+## 4. 内置会话与登录策略（纯 JSON 配置 + JS 扩展点）
 
-- 想先看页面长什么样，可直接[打开全站示例](/pro/demo)。演示壳由 `createAdminApp` 生成，业务页走文档站 Mock `/api/pro-mock/`。
+子路径挂载、首登强制改密、「记住账号」这三项企业后台通用能力已经内聚在 `pro-admin` / `pro-login` 里。业务端优先用纯 JSON 配置开启，无需写拦截器、路由守卫或 DOM 查询脚本；特殊后端模型再通过 JS `hooks` / 存储适配器覆盖。
+
+### 4.1 `basePath`：挂载在已有应用的子路径下
+
+当后台挂在站点子路径（如 `/admin/*`）时，在 `pro-admin` 上声明 `basePath: '/admin'` 即可，`pages[].url`、`home`、`loginRoutes` 仍写**内部路径**（`/dashboard`、`/login`），不需要在 Schema 里拼 `/admin`：
+
+```json
+{
+  "type": "pro-admin",
+  "basePath": "/admin",
+  "home": "/dashboard",
+  "loginRoutes": ["/login"],
+  "schemaUrl": "/api/bootstrap/schema"
+}
+```
+
+- **内层坐标**：`pro-admin` 给内部 `App` 的 `env.location` 自动剥掉 `/admin` 前缀（如浏览器在 `/admin/orders` 时内层看到的是 `/orders`，与 `pages[].url` 一致）；内部跳转 `/orders` 会自动补成外层 `/admin/orders` 再写入 History。已带 `/admin` 前缀的地址不会重复叠加，外部 `http(s)://` 链接原样放行。
+- **会话坐标**：`createAppSession` 内部拿到的始终是**带 `/admin` 的完整路径**，因此它的 `safeTarget` 安全白名单、`?redirect=` 原目标回跳与登录页白名单照常工作；地址栏不会留下 `#/`。
+- **宿主已有路由桥**：若外层 `VamisRoot` 的 `env`（或 `provideProAdminHost`）已经提供 `location` 与 `watchRouteChange`（如宿主自己的 `vue-router`），`pro-admin` 自动复用这层桥并在出入口换算前缀；未提供时自动用内置 History API 桥，独立 HTML / SDK 页面同样开箱可用。
+
+### 4.2 `mustChangePassword`：首登强制改密
+
+后端在**登录成功响应的 `data` 内**返回布尔标记（如 `{ token: '...', role: 'admin', name: '张三', mustChangePassword: true }`），`pro-admin` 据此自动进入强制改密流程：
+
+```json
+{
+  "type": "pro-admin",
+  "schemaUrl": "/api/bootstrap/schema",
+  "mustChangePassword": {
+    "field": "mustChangePassword",
+    "url": "/change-password"
+  }
+}
+```
+
+| 配置项 | 说明 |
+| --- | --- |
+| `field` | 登录响应中表示需要改密的字段路径（支持点路径如 `user.mustChange`），默认 `'mustChangePassword'`；后端叫 `firstLogin` 就配 `'firstLogin'` |
+| `url` | 强制改密页的内部路由地址（**须存在于接口下发的 `pages` 中**，建议该路由设 `bare: true, visible: false`），默认 `'/change-password'` |
+| `endpoints` | 改密提交接口白名单（`url` 或 `operation`，不带 query）；缺省自动扫描 `url` 对应页面里的表单 `api`/`operation` |
+| `storageKey` | `sessionStorage` 待改密标记键名，默认 `${会话 storageKey}:must-change-password`；标记随会话隔离 |
+| `persist` | 是否持久化到 `sessionStorage`（默认 `true`），开启后**硬刷新仍会被守卫拦在改密页** |
+| `strict` | 非待改密用户访问 `url` 时是否强制跳回 `home`（默认 `false`，允许用户主动进改密页自助改密） |
+
+行为闭环：登录响应标记为 `true` → 写入待改密标记并 `replace` 到 `url`（自动带上安全的 `?redirect=` 原目标参数，外站 `https://...`、`//...` 等开放跳转目标会被拒绝并回退 `home`）；改密接口返回协议成功 → 自动清除标记并跳回 `redirect` 原目标或 `home`。标记为 `false` 的登录响应会自动清掉陈旧待改密标记。若改密流程是「改密后强制登出重登」，可在 Schema 表单成功动作或 `hooks.mustChangePassword` 的 `kind: 'password'` 分支里自行处理跳转。
+
+### 4.3 `rememberAccount`：记住账号（绝不存密码）
+
+在 `pro-admin` 上配一次作为**壳级默认**，或在单个 `pro-login` 上配 `rememberAccount` 覆盖该页：
+
+```json
+{
+  "type": "pro-admin",
+  "schemaUrl": "/api/bootstrap/schema",
+  "rememberAccount": {
+    "fields": ["username"],
+    "storageKey": "acme-remember-account",
+    "autoCheckbox": true,
+    "storage": "localStorage"
+  }
+}
+```
+
+| 配置项 | 说明 |
+| --- | --- |
+| `fields` | 允许记忆的账号字段白名单；缺省自动识别表单内出现的 `username` / `phone` / `email` / `account` / `mobile`。**只有列出的账号字段会被持久化，密码字段永不进入映射或存储** |
+| `checkbox` | 勾选框内部字段名；缺省依次取 `remember.name`、`formFieldNames.remember`、`'rememberMe'` |
+| `storageKey` | 存储键名，默认 `vamis-pro-remember-account`（有 `basePath` 时自动带前缀隔离） |
+| `autoCheckbox` | 表单里没有对应勾选框时是否自动在提交按钮前补一个标准勾选框（默认 `true`，文案走词包键 `Pro.login.remember`；设 `false` 则不自动补） |
+| `storage` | `'localStorage'`（默认）或 `'sessionStorage'` |
+
+与外观字段 `remember: { show: true }` 的关系：`remember` 只控制预置表单里勾选框**长什么样**（名称、默认勾选、文案），`rememberAccount` 才负责**持久化与回填**逻辑。实现完全走数据与动作契约：回填值直接写进对应登录表单的 `form.data` 初值（多步切步表单、不同登录方式的字段互不串值）；保存挂在表单 `onEvent.submit`（校验与接口成功后才触发）通过实例级 `invoke` `actionHandlers` 完成，并保留用户已有的 `onEvent` 动作链——**全程没有 `document.querySelector`，不会把密码写进存储**。只给打到 `loginEndpoints` 白名单接口的表单挂载保存逻辑，多步验证第一步的本地切步表单不会误存。
+
+### 4.4 上述策略的 JS 扩展点
+
+所有函数型扩展都通过 `registerProRenderers(options)` 或组件树内 `provideProExtensions(options)` 注入（子树 `provide` 会与外层及全局配置合并），绝不写进接口下发的 JSON：
+
+| 扩展点 | 作用 |
+| --- | --- |
+| `hooks.mustChangePassword(payload, ctx)` | 接管改密判定。`ctx.kind` 为 `'login'` 时返回 `true`/`false` 决定是否需要改密，为 `'password'` 时返回 `true`/`false` 决定本次响应是否算改密完成；返回 `undefined` 回退内置字段/白名单规则 |
+| `hooks.onMustChangePasswordChange(pending, ctx)` | 待改密状态每次变化时通知（埋点、外层徽标提示等） |
+| `rememberAccount: { load?, save? }` | 记住账号存储适配器（可只覆盖其中一个方法，另一个仍走默认浏览器 storage）：`load(storageKey)` 同步返回已存键值对象或 `null`；`save(storageKey, valuesOrNull)` 写入或清除（`values` 只含账号字段，`null` 表示未勾选需清除） |
+| `hooks.onRememberAccountChange(values, ctx)` | 记住账号写入后回调；`values` 为实际保存的账号字段或 `null`（已清除） |
+| `useProSession().mustChangePassword` | 在自定义子组件中读取 `{ pending(), clear() }`（未开启 `mustChangePassword` 时为 `undefined`） |
+| `provideProAdminHost({ onSessionContext })` | 外层宿主只读复用 `pro-admin` 建好的 `{ session, logout, runtime, mustChangePassword }` 上下文（同步回调一次），方便外层工具栏调登出、读身份，**不需要外层再 `createAppSession`** |
+
+下面这份工厂返回的选项可以直接传给 `registerProRenderers()`（或拆成 `ProExtensionOptions` 传给 `provideProExtensions()`），全部来自纯 JS 对象：
+
+```ts
+import type { RegisterProRenderersOptions } from '@maxid-open/vamis-pro/renderers'
+
+export function createProPolicyExtensions(storageLike: {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}): RegisterProRenderersOptions {
+  const auditLog: string[] = []
+  return {
+    rememberAccount: {
+      load: (key) => {
+        try {
+          const raw = storageLike.getItem(key)
+          return raw ? (JSON.parse(raw) as Record<string, unknown>) : null
+        } catch {
+          return null
+        }
+      },
+      save: (key, values) => {
+        if (values && Object.keys(values).length) storageLike.setItem(key, JSON.stringify(values))
+        else storageLike.removeItem(key)
+      },
+    },
+    hooks: {
+      // 后端用 userState 枚举代替默认布尔字段时这样覆盖；返回 undefined 则回退 JSON 里 mustChangePassword.field
+      mustChangePassword: (payload, ctx) => {
+        if (ctx.kind !== 'login' || !payload || typeof payload !== 'object') return undefined
+        const state = (payload as Record<string, unknown>).userState
+        return state === 'INITIAL_PASSWORD' ? true : state === 'ACTIVE' ? false : undefined
+      },
+      onMustChangePasswordChange: (pending) => {
+        auditLog.push(`must-change:${pending ? 'pending' : 'clear'}`)
+      },
+      onRememberAccountChange: (values) => {
+        auditLog.push(`remember:${values ? Object.keys(values).join(',') : 'cleared'}`)
+      },
+    },
+  }
+}
+```
+
+## 5. 下一步
+
+- 想先看页面长什么样，可直接[打开全站示例](/pro/demo)。演示站前端目录 `playground/src/pro/` 只写 `type: 'pro-admin'` + `schemaUrl` 与演示测试台 UI；菜单、业务页与登录页 JSON 全部由后端目录 `playground/src/pro/server/` 的 `GET /api/pro-mock/bootstrap` 下发（本地改样式通过 `hooks.transformSchema` 叠加），演示站本身就用到了上文全部内置策略。
 - 需要配置后台布局与资源页，请阅读[配置说明](/pro/configuration)。
 - 后端返回结构不是默认 `{ status: 0, data }` 时，请看[企业协议接入](/pro/protocol-integration)。
 - 登录方式、多步骤认证与密码加密见[认证模板与密码保护](/pro/auth-templates)。

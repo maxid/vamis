@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SchemaObject } from '@maxid-open/vamis-core'
-import { buildDemoLoginPages } from '../../../playground/src/pro-demo/login-pages'
+import { buildDemoLoginPages } from '../../../playground/src/pro/server/login-schema'
 import { createAdminApp } from '../src'
 import { compileLoginPage } from '../src/layouts/login'
 

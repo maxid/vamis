@@ -7,7 +7,7 @@ import {
   proMockDelayMsFor,
   proMockRequestLog,
   resetProMock,
-} from '../../../playground/src/mock/pro/handler'
+} from '../../../playground/src/pro/server/handler'
 
 const proSources = import.meta.glob('../../vamis-pro/src/**/*.{ts,vue}', {
   query: '?raw',
@@ -30,6 +30,10 @@ async function viaDevMiddleware(pathWithQuery: string, method = 'GET', bodyObj?:
       use(fn: (req: unknown, res: unknown, next: () => void) => Promise<void>) {
         mw = fn
       },
+    },
+    ssrLoadModule(id: string) {
+      expect(id).toBe('/src/pro/server/handler.ts')
+      return import('../../../playground/src/pro/server/handler')
     },
   })
   expect(mw).toBeTruthy()
@@ -95,7 +99,7 @@ describe('§9.4.4 文档站配套双通道 Mock（/api/pro-mock/ 前缀）', () 
     resetProMock()
   })
 
-  it('Mock 全部位于 playground/src/mock/pro，vamis-pro/src 无 Mock、不导出 Mock 且不反向 import playground', () => {
+  it('Mock 业务实现集中于 playground/src/pro/server（不在 src/mock 与 vamis-pro），vamis-pro/src 无 Mock、不导出 Mock 且不反向 import playground', () => {
     const keys = Object.keys(proSources)
     expect(keys.length).toBeGreaterThan(5)
     for (const [file, src] of Object.entries(proSources)) {
@@ -105,14 +109,14 @@ describe('§9.4.4 文档站配套双通道 Mock（/api/pro-mock/ 前缀）', () 
     }
   })
 
-  it('handleProMock 直接调用：未命中返回 404、已注册路径错误方法返回 405，绝不 fallthrough 到 extras', () => {
+  it('handleProMock 直接调用：未命中返回 404、已注册路径错误方法返回 405，绝不 fallthrough 到 extras', async () => {
     const miss = handleProMock({ method: 'GET', pathname: '/api/pro-mock/no-such-endpoint', query: {}, body: {} })
     expect(isMockRaw(miss) ? miss.httpStatus : (miss as { status: number }).status).toBe(404)
 
     // extras 中存在 /api/mock2/options/matrix，拼到 pro-mock 下绝不命中 extras
-    const underPrefix = handleMockApi({ method: 'GET', pathname: '/api/pro-mock/options/matrix', query: {}, body: {} })
-    expect(isMockRaw(underPrefix)).toBe(true)
-    if (isMockRaw(underPrefix)) expect(underPrefix.httpStatus).toBe(404)
+    const underPrefix = await viaDevMiddleware('/api/pro-mock/options/matrix')
+    expect(underPrefix.nextCalled).toBe(false)
+    expect(underPrefix.httpStatus).toBe(404)
 
     const wrongMethod = handleProMock({ method: 'DELETE', pathname: '/api/pro-mock/orders', query: {}, body: {} })
     expect(isMockRaw(wrongMethod) && wrongMethod.httpStatus).toBe(405)
@@ -359,5 +363,37 @@ describe('§9.4.4 文档站配套双通道 Mock（/api/pro-mock/ 前缀）', () 
     const profileViewer = JSON.parse((await viaInstallFetch('/api/pro-mock/auth/profile?role=viewer')).reply.bodyText)
     expect(profileViewer.data.canApproveOrder).toBe(false)
     expect(profileViewer.data.canViewAdminReport).toBe(false)
+  })
+
+  it('Schema 下发接口 GET /api/pro-mock/bootstrap 返回纯 JSON 并按角色裁剪菜单；非 GET 返回 405', async () => {
+    const adminRes = handleProMock({ method: 'GET', pathname: '/api/pro-mock/bootstrap', query: { role: 'admin', loginLayout: 'split' }, body: {} }) as { status: number; data: { schema: Record<string, unknown> } }
+    expect(adminRes.status).toBe(0)
+    const adminSchema = adminRes.data.schema as { type: string; pages: Array<Record<string, unknown>> }
+    expect(adminSchema.type).toBe('pro-admin')
+    expect(JSON.parse(JSON.stringify(adminSchema))).toEqual(adminSchema)
+    const findReports = (items: Array<Record<string, unknown>>): Record<string, unknown> | undefined => {
+      for (const it of items) {
+        if (it.url === '/reports') return it
+        if (Array.isArray(it.children)) {
+          const hit = findReports(it.children as Array<Record<string, unknown>>)
+          if (hit) return hit
+        }
+      }
+      return undefined
+    }
+    expect(findReports(adminSchema.pages)?.visible).toBe(true)
+
+    const viewerRes = handleProMock({ method: 'GET', pathname: '/api/pro-mock/bootstrap', query: { role: 'viewer' }, body: {} }) as { data: { schema: { pages: Array<Record<string, unknown>> } } }
+    expect(findReports(viewerRes.data.schema.pages)?.visible).toBe(false)
+
+    // 三通道之 dev 中间件通道真实 HTTP 取到同一份 bootstrap
+    const viaDev = await viaDevMiddleware('/api/pro-mock/bootstrap?role=viewer')
+    expect(viaDev.nextCalled).toBe(false)
+    const body = JSON.parse(viaDev.bodyText) as { status: number; data: { schema: { pages: Array<Record<string, unknown>> } } }
+    expect(body.status).toBe(0)
+    expect(findReports(body.data.schema.pages)?.visible).toBe(false)
+
+    const wrongMethod = handleProMock({ method: 'POST', pathname: '/api/pro-mock/bootstrap', query: {}, body: {} })
+    expect(isMockRaw(wrongMethod) && wrongMethod.httpStatus).toBe(405)
   })
 })

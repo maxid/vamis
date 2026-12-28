@@ -5,7 +5,7 @@ import { createPinia } from 'pinia'
 import AppShell from '../../../playground/src/App.vue'
 import { router as singletonRouter } from '../../../playground/src/router'
 import { installMockFetch } from '../../../playground/src/mock/install'
-import { resetProMock } from '../../../playground/src/mock/pro/handler'
+import { resetProMock } from '../../../playground/src/pro/server/handler'
 
 type Router = typeof singletonRouter
 type MountedApp = { app: App; host: HTMLElement; router: Router }

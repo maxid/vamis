@@ -1,5 +1,4 @@
 import { handleMockExtras } from './extras'
-import { handleProMock } from './pro/handler'
 import { isMockRaw, type MockRaw } from './raw-response'
 
 export { isMockRaw, type MockRaw }
@@ -247,9 +246,6 @@ export function handleMockApi(input: {
     pathname = `/api/mock2/${pathname.slice('/api/amis-mock/mock2/'.length)}`
   } else if (pathname === '/api/amis-mock/sample' || pathname === '/api/sample') {
     pathname = '/api/mock2/sample'
-  }
-  if (pathname === '/api/pro-mock' || pathname.startsWith('/api/pro-mock/')) {
-    return handleProMock({ method, pathname, query, body })
   }
   const extra = handleMockExtras({ method, pathname, query, body })
   if (extra) return extra
