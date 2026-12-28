@@ -8,16 +8,25 @@ import {
   jsonSearchPaths,
   jsonSetAt,
   useData,
+  useEnv,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import {
+  registerComponentRuntimeLocales,
+  translateComponentRuntime,
+} from '../../component-runtime-locale'
 import { useFieldValue } from '../../formContext'
+import { JSON_RUNTIME_LOCALES } from './Json.locale'
 import JsonNode from './JsonNode.vue'
 import { readRaw } from './prop'
 import { JsonTreeKey, type JsonTreeHost } from './json-context'
 
+registerComponentRuntimeLocales(JSON_RUNTIME_LOCALES)
+
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const field = useFieldValue(() => props.schema)
 const viewData = useData()
+const env = useEnv()
 const data = computed(() => ({ ...viewData.value, ...(props.data || {}) }))
 
 /** 解析规则保持原样：字符串尝试 JSON.parse，失败当字符串；原始值包一层 `{type: value}`。 */
@@ -102,6 +111,11 @@ const virtualThreshold = computed(() => {
   const n = Number(raw)
   return Number.isFinite(n) && n > 0 ? n : 200
 })
+const searchPlaceholder = computed(
+  () =>
+    props.schema.searchPlaceholder ||
+    translateComponentRuntime(env, 'Json.runtime.searchPlaceholder'),
+)
 
 const host: JsonTreeHost = {
   mutable: editable,
@@ -143,8 +157,8 @@ provide(JsonTreeKey, host)
         v-model="search"
         class="vamis-json__search"
         type="search"
-        :placeholder="schema.searchPlaceholder || '搜索 key / 值'"
-        :aria-label="schema.searchPlaceholder || '搜索 key / 值'"
+        :placeholder="searchPlaceholder"
+        :aria-label="searchPlaceholder"
       />
       <span v-if="search.trim()" class="vamis-json__search-count">
         {{ searchResult.matches.length }}
@@ -153,7 +167,7 @@ provide(JsonTreeKey, host)
         v-if="search"
         type="button"
         class="vamis-json__search-clear"
-        aria-label="清空"
+        :aria-label="env.translate('clear')"
         @click="search = ''"
       >
         <VamisIcon name="close" />

@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref } from 'vue'
 import { VamisIcon } from '@maxid-open/vamis-ui'
-import { jsonPathString, jsonVirtualWindow, type JsonPath } from '@maxid-open/vamis-core'
+import {
+  jsonPathString,
+  jsonVirtualWindow,
+  useEnv,
+  type JsonPath,
+  type PlainObject,
+} from '@maxid-open/vamis-core'
+import {
+  registerComponentRuntimeLocales,
+  translateComponentRuntime,
+} from '../../component-runtime-locale'
+import { JSON_RUNTIME_LOCALES } from './Json.locale'
 import { JsonTreeKey } from './json-context'
 
 defineOptions({ name: 'JsonNode' })
+registerComponentRuntimeLocales(JSON_RUNTIME_LOCALES)
 
 const props = defineProps<{
   name?: string | number
@@ -19,6 +31,9 @@ const props = defineProps<{
 }>()
 
 const host = inject(JsonTreeKey)!
+const env = useEnv()
+const tr = (key: string, data?: PlainObject) =>
+  translateComponentRuntime(env, key, data ? { data } : {})
 const hovered = ref(false)
 const openOverride = ref<boolean | null>(null)
 const pathKey = computed(() => jsonPathString(props.path))
@@ -75,7 +90,7 @@ const stringPreview = computed(() => {
 const preview = computed(() => {
   if (isObject.value) {
     const count = entries.value.length
-    return `${count} ${count === 1 ? 'item' : 'items'}`
+    return tr(count === 1 ? 'Json.runtime.item' : 'Json.runtime.items', { count })
   }
   if (typeof props.value === 'string') return JSON.stringify(stringPreview.value)
   return String(props.value)
@@ -256,8 +271,8 @@ function onScroll(event: Event) {
             v-if="mutable"
             type="button"
             class="vamis-json-node__action vamis-json-node__add"
-            title="Add Item"
-            aria-label="Add Item"
+            :title="tr('Json.runtime.addItem')"
+            :aria-label="tr('Json.runtime.addItem')"
             @click.stop="startAdd"
           >
             <VamisIcon name="plus" />
@@ -266,8 +281,8 @@ function onScroll(event: Event) {
             v-if="clipboard"
             type="button"
             class="vamis-json-node__action vamis-json-node__copy"
-            :title="valueCopied ? 'Copied' : 'Copy to clipboard'"
-            aria-label="Copy to clipboard"
+            :title="valueCopied ? tr('Json.runtime.copied') : tr('Json.runtime.copyValue')"
+            :aria-label="tr('Json.runtime.copyValue')"
             @click.stop="copyValue"
           >
             <VamisIcon :name="valueCopied ? 'check' : 'copy'" />
@@ -276,8 +291,8 @@ function onScroll(event: Event) {
             v-if="pathCopy"
             type="button"
             class="vamis-json-node__action vamis-json-node__copy-path"
-            :title="pathCopied ? 'Copied' : 'Copy path'"
-            aria-label="Copy path"
+            :title="pathCopied ? tr('Json.runtime.copied') : tr('Json.runtime.copyPath')"
+            :aria-label="tr('Json.runtime.copyPath')"
             @click.stop="copyPath"
           >
             <VamisIcon :name="pathCopied ? 'check' : 'new-edit'" />
@@ -286,8 +301,8 @@ function onScroll(event: Event) {
             v-if="mutable && path.length > 0"
             type="button"
             class="vamis-json-node__action vamis-json-node__remove"
-            title="Remove Item"
-            aria-label="Remove Item"
+            :title="tr('Json.runtime.removeItem')"
+            :aria-label="tr('Json.runtime.removeItem')"
             @click.stop="removeNode"
           >
             <VamisIcon name="remove" />
@@ -295,7 +310,7 @@ function onScroll(event: Event) {
         </span>
       </div>
       <div v-if="addingKey" class="vamis-json-node__key-modal">
-        <div class="vamis-json-node__key-modal-label">Key Name:</div>
+        <div class="vamis-json-node__key-modal-label">{{ tr('Json.runtime.keyName') }}</div>
         <div class="vamis-json-node__key-modal-input-wrap">
           <input
             ref="keyInput"
@@ -310,7 +325,7 @@ function onScroll(event: Event) {
             v-if="newKey"
             type="button"
             class="vamis-json-node__key-modal-submit"
-            aria-label="Add key"
+            :aria-label="tr('Json.runtime.addKey')"
             @click="submitAdd"
           >
             <VamisIcon name="check" />
@@ -319,7 +334,7 @@ function onScroll(event: Event) {
         <button
           type="button"
           class="vamis-json-node__key-modal-cancel"
-          aria-label="Cancel"
+          :aria-label="tr('cancel')"
           @click="cancelAdd"
         >
           <VamisIcon name="close" />
@@ -332,14 +347,14 @@ function onScroll(event: Event) {
         v-model="editText"
         class="vamis-json-node__edit-input"
         rows="2"
-        placeholder="update this value"
+        :placeholder="tr('Json.runtime.updateValue')"
         @keydown="onEditKeydown"
       />
       <span class="vamis-json-node__edit-actions">
         <button
           type="button"
           class="vamis-json-node__edit-cancel"
-          aria-label="Cancel"
+          :aria-label="tr('cancel')"
           @click="cancelEdit"
         >
           <VamisIcon name="close" />
@@ -347,7 +362,7 @@ function onScroll(event: Event) {
         <button
           type="button"
           class="vamis-json-node__edit-check"
-          aria-label="Check"
+          :aria-label="tr('Json.runtime.check')"
           @click="submitEdit()"
         >
           <VamisIcon name="check" />
@@ -373,8 +388,8 @@ function onScroll(event: Event) {
           v-if="mutable"
           type="button"
           class="vamis-json-node__action vamis-json-node__edit-btn"
-          title="Edit"
-          aria-label="Edit"
+          :title="tr('Json.runtime.edit')"
+          :aria-label="tr('Json.runtime.edit')"
           @click.stop="startEdit"
         >
           <VamisIcon name="pencil" />
@@ -383,8 +398,8 @@ function onScroll(event: Event) {
           v-if="clipboard"
           type="button"
           class="vamis-json-node__action vamis-json-node__copy"
-          :title="valueCopied ? 'Copied' : 'Copy to clipboard'"
-          aria-label="Copy to clipboard"
+          :title="valueCopied ? tr('Json.runtime.copied') : tr('Json.runtime.copyValue')"
+          :aria-label="tr('Json.runtime.copyValue')"
           @click.stop="copyValue"
         >
           <VamisIcon :name="valueCopied ? 'check' : 'copy'" />
@@ -393,8 +408,8 @@ function onScroll(event: Event) {
           v-if="pathCopy"
           type="button"
           class="vamis-json-node__action vamis-json-node__copy-path"
-          :title="pathCopied ? 'Copied' : 'Copy path'"
-          aria-label="Copy path"
+          :title="pathCopied ? tr('Json.runtime.copied') : tr('Json.runtime.copyPath')"
+          :aria-label="tr('Json.runtime.copyPath')"
           @click.stop="copyPath"
         >
           <VamisIcon :name="pathCopied ? 'check' : 'new-edit'" />
@@ -403,8 +418,8 @@ function onScroll(event: Event) {
           v-if="mutable && path.length > 0"
           type="button"
           class="vamis-json-node__action vamis-json-node__remove"
-          title="Remove Item"
-          aria-label="Remove Item"
+          :title="tr('Json.runtime.removeItem')"
+          :aria-label="tr('Json.runtime.removeItem')"
           @click.stop="removeNode"
         >
           <VamisIcon name="remove" />

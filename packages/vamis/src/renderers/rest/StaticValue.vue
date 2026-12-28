@@ -72,6 +72,10 @@ const numberValue = computed(() =>
   }),
 )
 
+const dateText = computed(() =>
+  dateValue.value.invalid ? env.translate('Date.invalid') : dateValue.value.text,
+)
+
 const text = computed(() => {
   if (type.value === 'password') {
     const str = value.value == null ? '' : String(value.value)
@@ -100,13 +104,13 @@ const rootStyle = computed(() => resolveInlineStyle(props.schema.style, props.da
       v-if="dateValue.placeholder"
       class="vamis-text-muted"
       :title="dateValue.title"
-    >{{ dateValue.text }}</span>
+    >{{ dateText }}</span>
     <span
       v-else-if="dateValue.invalid"
       class="text-danger"
       :title="dateValue.title"
-    >{{ dateValue.text }}</span>
-    <span v-else :title="dateValue.title">{{ dateValue.text }}</span>
+    >{{ dateText }}</span>
+    <span v-else :title="dateValue.title">{{ dateText }}</span>
   </span>
   <span v-else-if="type === 'number'" class="vamis-static-value vamis-number-field" :class="rootClass" :style="rootStyle">
     <span v-if="numberValue.kind === 'placeholder'" class="vamis-text-muted">{{ numberValue.text }}</span>

@@ -319,7 +319,7 @@ describe('Json mutable / search / path copy / virtualization', () => {
     const second = host.querySelectorAll('.vamis-json')[1] as HTMLElement
     expect(second.querySelector('.vamis-json-node__virtual')).toBeTruthy()
     expect(second.querySelectorAll('.vamis-json-node__virtual-row').length).toBeLessThan(210)
-    expect(second.textContent).toContain('210 items')
+    expect(second.textContent).toContain('210 项')
   })
 })
 

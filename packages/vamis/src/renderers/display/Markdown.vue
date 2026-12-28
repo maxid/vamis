@@ -9,12 +9,20 @@ import {
   useEnv,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import {
+  registerComponentRuntimeLocales,
+  translateComponentRuntime,
+} from '../../component-runtime-locale'
+import { MARKDOWN_RUNTIME_LOCALES } from './Markdown.locale'
 import { renderMarkdown } from './markdown'
 import { readRaw, readText } from './prop'
+
+registerComponentRuntimeLocales(MARKDOWN_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 const env = useEnv()
 const remote = ref('')
+const loadError = ref<unknown>(null)
 const bodyRef = ref<HTMLElement | null>(null)
 let loadToken = 0
 
@@ -44,7 +52,14 @@ const local = computed(() => {
 })
 
 const content = computed<string>(() => {
-  if (props.schema.src) return remote.value
+  if (props.schema.src) {
+    if (loadError.value != null) {
+      return loadError.value instanceof Error
+        ? loadError.value.message
+        : translateComponentRuntime(env, 'Markdown.runtime.loadFailed')
+    }
+    return remote.value
+  }
   const val = local.value
   if (val == null) return ''
   return typeof val === 'string' ? val : pickContent(val)
@@ -58,17 +73,20 @@ async function load() {
   const src = props.schema.src
   if (!src) {
     remote.value = ''
+    loadError.value = null
     return
   }
   const token = ++loadToken
   try {
     const result = await requestApi(src as any, { env, data: props.data, reason: 'init' })
     if (token !== loadToken) return
+    loadError.value = null
     const body = result?.data
     remote.value = typeof body === 'string' ? body : pickContent(body)
   } catch (error) {
     if (token !== loadToken) return
-    remote.value = error instanceof Error ? error.message : 'markdown 加载失败'
+    remote.value = ''
+    loadError.value = error
   }
 }
 
@@ -105,6 +123,7 @@ watch(
   (curr, prev) => {
     if (!curr[0]) {
       remote.value = ''
+      loadError.value = null
       return
     }
     if (!prev || isApiOutdated(prev[0] as any, curr[0] as any, prev[1], curr[1])) void load()

@@ -386,6 +386,8 @@ const numericStringOut = (value: unknown) =>
     ? value
     : Number(value)
 
+const numericOrFalseOut = (value: unknown) => (value === 'false' ? false : numericStringOut(value))
+
 const persistDataPipeIn = (value: unknown) => !!value
 const persistDataPipeOut = (value: unknown, oldValue: unknown, data?: SchemaObject) => {
   if (!value) return undefined
@@ -2578,15 +2580,27 @@ function buildStatusPanel(): SchemaObject[] {
 
 function buildMappingPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      text('name', '字段名'),
-      json('map', '映射关系', '{"online":"在线","offline":"离线"}'),
-      text('source', '数据源'),
-      text('placeholder', '占位提示'),
-      text('defaultValue', '默认展示'),
-      text('valueField', '值字段'),
-      text('labelField', '标签字段'),
-    ]),
+    {
+      ...group('值与占位', [
+        contractPropRef('name'),
+        sentinelContractPropRef('value'),
+        contractPropRef('defaultValue'),
+      ], 'mapping-basic'),
+      __editorTitleKey: 'Mapping.group.basic',
+    },
+    {
+      ...group('映射配置', [
+        contractPropRef('map', { customField: { type: 'json' } }),
+        contractPropRef('source', {
+          customField: { type: 'api-config-control', panelCustomControl: true },
+        }),
+        contractPropRef('valueField'),
+        contractPropRef('labelField'),
+        contractPropRef('itemSchema'),
+        contractPropRef('data', { customField: { type: 'json' } }),
+      ], 'mapping-map'),
+      __editorTitleKey: 'Mapping.group.mapping',
+    },
   ])
 }
 
@@ -2773,19 +2787,33 @@ function buildEachPanel(): SchemaObject[] {
 
 function buildSearchBoxPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      text('name', '字段名'),
-      text('placeholder', '占位提示'),
-      text('target', '目标组件 ID'),
-      text('value', '默认值'),
-    ]),
-    group('交互设置', [
-      sw('mini', 'mini 版本'),
-      sw('enhance', '加强样式'),
-      sw('searchImediately', '输入即搜索'),
-      sw('clearable', '可清除'),
-      sw('clearAndSubmit', '清除后立即搜索'),
-    ]),
+    {
+      ...group('字段与搜索目标', [
+        contractPropRef('name'),
+        contractPropRef('placeholder'),
+        contractPropRef('target'),
+        sentinelContractPropRef('value'),
+      ], 'search-box-basic'),
+      __editorTitleKey: 'SearchBox.group.basic',
+    },
+    {
+      ...group('交互与加载', [
+        contractPropRef('mini'),
+        contractPropRef('enhance'),
+        contractPropRef('clearable'),
+        contractPropRef('searchImediately'),
+        contractPropRef('clearAndSubmit'),
+        contractPropRef('loading'),
+        contractPropRef('loadingOn'),
+      ], 'search-box-behavior'),
+      __editorTitleKey: 'SearchBox.group.behavior',
+    },
+    {
+      ...group('搜索历史', [
+        contractPropRef('history', { customField: { type: 'json' } }),
+      ], 'search-box-history'),
+      __editorTitleKey: 'SearchBox.group.history',
+    },
   ])
 }
 
@@ -2841,26 +2869,43 @@ function buildDropdownButtonPanel(): SchemaObject[] {
 
 function buildRemarkPanel(): SchemaObject[] {
   return panelBody([
-    group('提示内容', [
-      area('content', '提示内容', { minRows: 2, maxRows: 6 }),
-      text('label', '图标旁文字'),
-      text('icon', '图标'),
-      sel('placement', '提示位置', [
-        { label: '上方', value: 'top' },
-        { label: '下方', value: 'bottom' },
-        { label: '左侧', value: 'left' },
-        { label: '右侧', value: 'right' },
-      ]),
-      sel('trigger', '触发方式', [
-        { label: '鼠标悬浮', value: 'hover' },
-        { label: '点击', value: 'click' },
-        { label: '聚焦', value: 'focus' },
-      ]),
-      sel('shape', '图标形状', [
-        { label: '圆形', value: 'circle' },
-        { label: '方形', value: 'square' },
-      ]),
-    ]),
+    {
+      ...group('提示内容与图标', [
+        contractPropRef('content', { customField: { type: 'textarea', minRows: 2, maxRows: 6 } }),
+        contractPropRef('title'),
+        contractPropRef('body', { customField: { type: 'textarea', minRows: 2, maxRows: 4 } }),
+        contractPropRef('tooltip', { customField: { type: 'json' } }),
+        contractPropRef('label'),
+        contractPropRef('icon'),
+        contractPropRef('shape', { clearable: true }),
+      ], 'remark-content'),
+      __editorTitleKey: 'Remark.group.content',
+    },
+    {
+      ...group('触发与浮层行为', [
+        contractPropRef('placement', { clearable: true }),
+        contractPropRef('trigger', { customField: { type: 'json' } }),
+        contractPropRef('rootClose'),
+        contractPropRef('delay', { customField: { type: 'json' } }),
+        contractPropRef('mouseEnterDelay'),
+        contractPropRef('mouseLeaveDelay'),
+        contractPropRef('mobileUI'),
+        contractPropRef('popOverContainerSelector'),
+      ], 'remark-trigger'),
+      __editorTitleKey: 'Remark.group.trigger',
+    },
+    {
+      ...group('浮层外观', [
+        contractPropRef('tooltipClassName'),
+        contractPropRef('tooltipStyle', { customField: { type: 'json' } }),
+        contractPropRef('tooltipTheme', { clearable: true }),
+        contractPropRef('offset', { customField: { type: 'json' } }),
+        contractPropRef('showArrow'),
+        contractPropRef('enterable'),
+        contractPropRef('tooltipBodyClassName'),
+      ], 'remark-overlay'),
+      __editorTitleKey: 'Remark.group.overlay',
+    },
   ])
 }
 
@@ -3207,12 +3252,205 @@ function buildTablePanel(): SchemaObject[] {
 
 function buildTplPanel(): SchemaObject[] {
   return panelBody([
-    group('基本', [
-      area('tpl', '文字内容', { minRows: 2, maxRows: 6 }),
-      num('maxLine', '最大显示行数', { min: 1, precision: 0 }),
-      sw('showNativeTitle', '悬浮显示完整内容'),
-    ]),
+    {
+      ...group('模板内容', [
+        contractPropRef('tpl', {
+          customField: { type: 'textarea', minRows: 2, maxRows: 8, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('html', {
+          customField: { type: 'textarea', minRows: 2, maxRows: 8, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('text', {
+          customField: { type: 'textarea', minRows: 2, maxRows: 6, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('raw', {
+          customField: { type: 'textarea', minRows: 2, maxRows: 6, __editorKeepEmptyString: true },
+        }),
+        sentinelContractPropRef('value'),
+        contractPropRef('name'),
+      ], 'tpl-content'),
+      __editorTitleKey: 'Tpl.group.content',
+    },
+    {
+      ...group('排版与标题', [
+        contractPropRef('inline'),
+        contractPropRef('wrapperComponent'),
+        contractPropRef('showNativeTitle'),
+        contractPropRef('maxLine'),
+      ], 'tpl-layout'),
+      __editorTitleKey: 'Tpl.group.layout',
+    },
+    {
+      ...group('角标与弹层', [
+        contractPropRef('badge', { customField: { type: 'json' } }),
+        contractPropRef('popOver'),
+        contractPropRef('popOverEnable'),
+        contractPropRef('popOverEnabled'),
+        contractPropRef('popOverEnableOn'),
+        contractPropRef('textOverflow', { clearable: true }),
+      ], 'tpl-overlay'),
+      __editorTitleKey: 'Tpl.group.overlay',
+    },
   ])
+}
+
+function buildCodePanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('内容与语言', [
+        contractPropRef('value', {
+          customField: { type: 'textarea', minRows: 4, maxRows: 14, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('name'),
+        contractPropRef('language'),
+        contractPropRef('customLang', { customField: { type: 'json' } }),
+      ], 'code-basic'),
+      __editorTitleKey: 'Code.group.basic',
+    },
+    {
+      ...group('显示行为', [
+        contractPropRef('editorTheme', { clearable: true }),
+        contractPropRef('tabSize'),
+        contractPropRef('wordWrap'),
+        contractPropRef('lineNumbers', { clearable: true }),
+        contractPropRef('folding'),
+        contractPropRef('maxHeight', {
+          customField: { type: 'input-text', placeholder: '200 / 20rem', pipeOut: numericStringOut },
+        }),
+      ], 'code-display'),
+      __editorTitleKey: 'Code.group.display',
+    },
+  ])
+}
+
+function buildJsonPanel(): SchemaObject[] {
+  const thresholdRef = (name: string) =>
+    contractPropRef(name, {
+      customField: {
+        type: 'input-text',
+        placeholder: 'false / 40',
+        pipeOut: numericOrFalseOut,
+      },
+    })
+  return panelBody([
+    {
+      ...group('数据与字段', [
+        contractPropRef('value', { customField: { type: 'json' } }),
+        contractPropRef('name'),
+        contractPropRef('source'),
+        contractPropRef('placeholder'),
+      ], 'json-basic'),
+      __editorTitleKey: 'Json.group.basic',
+    },
+    {
+      ...group('展示与格式', [
+        contractPropRef('levelExpand'),
+        contractPropRef('displayDataTypes'),
+        contractPropRef('quotesOnKeys'),
+        thresholdRef('ellipsisThreshold'),
+      ], 'json-display'),
+      __editorTitleKey: 'Json.group.display',
+    },
+    {
+      ...group('搜索、复制与编辑', [
+        contractPropRef('mutable'),
+        contractPropRef('enableClipboard'),
+        contractPropRef('enablePathCopy'),
+        contractPropRef('searchable'),
+        contractPropRef('searchPlaceholder'),
+        thresholdRef('virtualThreshold'),
+      ], 'json-interaction'),
+      __editorTitleKey: 'Json.group.interaction',
+    },
+  ])
+}
+
+function buildLinkPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('链接与内容', [
+        contractPropRef('href'),
+        contractPropRef('body', {
+          customField: { type: 'textarea', minRows: 2, maxRows: 6, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('title'),
+      ], 'link-content'),
+      __editorTitleKey: 'Link.group.content',
+    },
+    {
+      ...group('行为设置', [
+        contractPropRef('blank'),
+        contractPropRef('htmlTarget'),
+        contractPropRef('disabled'),
+      ], 'link-behavior'),
+      __editorTitleKey: 'Link.group.behavior',
+    },
+    {
+      ...group('图标与角标', [
+        contractPropRef('icon'),
+        contractPropRef('rightIcon'),
+        contractPropRef('badge', { customField: { type: 'json' } }),
+      ], 'link-appearance'),
+      __editorTitleKey: 'Link.group.appearance',
+    },
+  ])
+}
+
+function buildMarkdownPanel(): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('内容来源与选项', [
+        contractPropRef('value', {
+          customField: { type: 'textarea', minRows: 4, maxRows: 14, __editorKeepEmptyString: true },
+        }),
+        contractPropRef('name'),
+        contractPropRef('src', {
+          customField: { type: 'api-config-control', panelCustomControl: true },
+        }),
+        contractPropRef('options', { customField: { type: 'json' } }),
+      ], 'markdown-content'),
+      __editorTitleKey: 'Markdown.group.content',
+    },
+  ])
+}
+
+function buildDisplayDatePanel(prefix: 'Date' | 'Datetime' | 'Time' | 'Month'): SchemaObject[] {
+  return panelBody([
+    {
+      ...group('基本', [
+        sentinelContractPropRef('value'),
+        contractPropRef('name'),
+        contractPropRef('placeholder'),
+      ], `${prefix.toLowerCase()}-display-basic`),
+      __editorTitleKey: `${prefix}.group.basic`,
+    },
+    {
+      ...group('格式与显示', [
+        contractPropRef('format'),
+        contractPropRef('displayFormat'),
+        contractPropRef('valueFormat'),
+        contractPropRef('fromNow'),
+        contractPropRef('updateFrequency'),
+      ], `${prefix.toLowerCase()}-display-format`),
+      __editorTitleKey: `${prefix}.group.format`,
+    },
+  ])
+}
+
+function buildDateDisplayPanel(): SchemaObject[] {
+  return buildDisplayDatePanel('Date')
+}
+
+function buildDatetimeDisplayPanel(): SchemaObject[] {
+  return buildDisplayDatePanel('Datetime')
+}
+
+function buildTimeDisplayPanel(): SchemaObject[] {
+  return buildDisplayDatePanel('Time')
+}
+
+function buildMonthDisplayPanel(): SchemaObject[] {
+  return buildDisplayDatePanel('Month')
 }
 
 function buildContainerPanel(): SchemaObject[] {
@@ -3766,6 +4004,14 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   form: formPanelBodyBase,
   crud: crudPanelBodyBase,
   tpl: buildTplPanel,
+  code: buildCodePanel,
+  json: buildJsonPanel,
+  link: buildLinkPanel,
+  markdown: buildMarkdownPanel,
+  date: buildDateDisplayPanel,
+  datetime: buildDatetimeDisplayPanel,
+  time: buildTimeDisplayPanel,
+  month: buildMonthDisplayPanel,
   container: buildContainerPanel,
   panel: buildPanelPanel,
   wrapper: buildWrapperPanel,
@@ -3924,6 +4170,7 @@ const PANEL_ALIASES: Record<string, string> = {
   'input-datetime': 'input-date',
   'input-time': 'input-date',
   'input-datetime-range': 'input-date-range',
+  html: 'tpl',
 }
 
 export function dedicatedPanelTypes(): string[] {

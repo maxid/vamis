@@ -10,8 +10,15 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { cn } from '@maxid-open/vamis-ui'
+import {
+  registerComponentRuntimeLocales,
+  translateComponentRuntime,
+} from '../component-runtime-locale'
 import BadgeHost from './BadgeHost.vue'
 import IconMark from './IconMark.vue'
+import { LINK_RUNTIME_LOCALES } from './Link.locale'
+
+registerComponentRuntimeLocales(LINK_RUNTIME_LOCALES)
 
 const props = defineProps<{ schema: SchemaObject; data: Record<string, any> }>()
 
@@ -29,7 +36,7 @@ const hrefRaw = computed(() => {
 const href = computed(() => (props.schema.disabled === true ? undefined : hrefRaw.value))
 const label = computed(() => {
   if (props.schema.body != null) return props.schema.body
-  return hrefRaw.value || 'link'
+  return hrefRaw.value || translateComponentRuntime(env, 'Link.runtime.label')
 })
 const text = computed(() =>
   typeof label.value === 'string' ? filterTpl(label.value, data.value) : '',

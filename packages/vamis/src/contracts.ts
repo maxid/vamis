@@ -156,6 +156,30 @@ import { INPUT_TIME_RANGE_CONTRACT } from './renderers/form/InputTimeRange.meta'
 import { INPUT_TIME_RANGE_LOCALES } from './renderers/form/InputTimeRange.locale'
 import { INPUT_YEAR_RANGE_CONTRACT } from './renderers/form/InputYearRange.meta'
 import { INPUT_YEAR_RANGE_LOCALES } from './renderers/form/InputYearRange.locale'
+import { TPL_CONTRACT } from './renderers/Tpl.meta'
+import { TPL_LOCALES } from './renderers/Tpl.locale'
+import { CODE_CONTRACT } from './renderers/display/Code.meta'
+import { CODE_LOCALES } from './renderers/display/Code.locale'
+import { JSON_CONTRACT } from './renderers/display/Json.meta'
+import { JSON_LOCALES } from './renderers/display/Json.locale'
+import { MARKDOWN_CONTRACT } from './renderers/display/Markdown.meta'
+import { MARKDOWN_LOCALES } from './renderers/display/Markdown.locale'
+import { LINK_CONTRACT } from './renderers/Link.meta'
+import { LINK_LOCALES } from './renderers/Link.locale'
+import { MAPPING_CONTRACT } from './renderers/Mapping.meta'
+import { MAPPING_LOCALES } from './renderers/Mapping.locale'
+import { REMARK_CONTRACT } from './renderers/rest/Remark.meta'
+import { REMARK_LOCALES } from './renderers/rest/Remark.locale'
+import { SEARCH_BOX_CONTRACT } from './renderers/SearchBox.meta'
+import { SEARCH_BOX_LOCALES } from './renderers/SearchBox.locale'
+import { DATE_DISPLAY_CONTRACT } from './renderers/rest/DateDisplay.meta'
+import { DATE_DISPLAY_LOCALES } from './renderers/rest/DateDisplay.locale'
+import { DATETIME_DISPLAY_CONTRACT } from './renderers/rest/DatetimeDisplay.meta'
+import { DATETIME_DISPLAY_LOCALES } from './renderers/rest/DatetimeDisplay.locale'
+import { TIME_DISPLAY_CONTRACT } from './renderers/rest/TimeDisplay.meta'
+import { TIME_DISPLAY_LOCALES } from './renderers/rest/TimeDisplay.locale'
+import { MONTH_DISPLAY_CONTRACT } from './renderers/rest/MonthDisplay.meta'
+import { MONTH_DISPLAY_LOCALES } from './renderers/rest/MonthDisplay.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -808,6 +832,136 @@ export {
   createDateRangeLocalePair,
 } from './renderers/form/date-range-properties'
 export {
+  createDisplayProperties,
+  createDisplayLocalePair,
+} from './renderers/text-display-properties'
+export type {
+  DisplayGroupSpec,
+  DisplayOptionSpec,
+  DisplayPropertySpec,
+} from './renderers/text-display-properties'
+export {
+  TPL_CONTRACT,
+  TPL_EVENT,
+  TPL_EVENTS,
+  TPL_PROPERTIES,
+  TPL_STYLES,
+  TPL_NON_PROPERTY_FIELDS,
+} from './renderers/Tpl.meta'
+export type { TplEventName, TplNonPropertyFieldMeta } from './renderers/Tpl.meta'
+export { TPL_LOCALES } from './renderers/Tpl.locale'
+export {
+  CODE_CONTRACT,
+  CODE_EVENT,
+  CODE_EVENTS,
+  CODE_PROPERTIES,
+  CODE_STYLES,
+  CODE_NON_PROPERTY_FIELDS,
+} from './renderers/display/Code.meta'
+export type { CodeEventName, CodeNonPropertyFieldMeta } from './renderers/display/Code.meta'
+export { CODE_LOCALES } from './renderers/display/Code.locale'
+export {
+  JSON_CONTRACT,
+  JSON_EVENT,
+  JSON_EVENTS,
+  JSON_PROPERTIES,
+  JSON_STYLES,
+  JSON_NON_PROPERTY_FIELDS,
+} from './renderers/display/Json.meta'
+export type { JsonEventName, JsonNonPropertyFieldMeta } from './renderers/display/Json.meta'
+export { JSON_LOCALES, JSON_RUNTIME_LOCALES } from './renderers/display/Json.locale'
+export {
+  MARKDOWN_CONTRACT,
+  MARKDOWN_EVENT,
+  MARKDOWN_EVENTS,
+  MARKDOWN_PROPERTIES,
+  MARKDOWN_STYLES,
+  MARKDOWN_NON_PROPERTY_FIELDS,
+} from './renderers/display/Markdown.meta'
+export type { MarkdownEventName, MarkdownNonPropertyFieldMeta } from './renderers/display/Markdown.meta'
+export { MARKDOWN_LOCALES, MARKDOWN_RUNTIME_LOCALES } from './renderers/display/Markdown.locale'
+export {
+  LINK_CONTRACT,
+  LINK_EVENT,
+  LINK_EVENTS,
+  LINK_PROPERTIES,
+  LINK_STYLES,
+  LINK_NON_PROPERTY_FIELDS,
+} from './renderers/Link.meta'
+export type { LinkEventName, LinkNonPropertyFieldMeta } from './renderers/Link.meta'
+export { LINK_LOCALES, LINK_RUNTIME_LOCALES } from './renderers/Link.locale'
+export {
+  MAPPING_CONTRACT,
+  MAPPING_EVENT,
+  MAPPING_EVENTS,
+  MAPPING_PROPERTIES,
+  MAPPING_STYLES,
+  MAPPING_NON_PROPERTY_FIELDS,
+} from './renderers/Mapping.meta'
+export type { MappingEventName, MappingNonPropertyFieldMeta } from './renderers/Mapping.meta'
+export { MAPPING_LOCALES } from './renderers/Mapping.locale'
+export {
+  REMARK_CONTRACT,
+  REMARK_EVENT,
+  REMARK_EVENTS,
+  REMARK_PROPERTIES,
+  REMARK_STYLES,
+  REMARK_NON_PROPERTY_FIELDS,
+} from './renderers/rest/Remark.meta'
+export type { RemarkEventName, RemarkNonPropertyFieldMeta } from './renderers/rest/Remark.meta'
+export { REMARK_LOCALES } from './renderers/rest/Remark.locale'
+export {
+  SEARCH_BOX_CONTRACT,
+  SEARCH_BOX_EVENT,
+  SEARCH_BOX_EVENTS,
+  SEARCH_BOX_PROPERTIES,
+  SEARCH_BOX_STYLES,
+  SEARCH_BOX_NON_PROPERTY_FIELDS,
+} from './renderers/SearchBox.meta'
+export type { SearchBoxEventName, SearchBoxNonPropertyFieldMeta } from './renderers/SearchBox.meta'
+export { SEARCH_BOX_EVENT_LOCALES, SEARCH_BOX_LOCALES } from './renderers/SearchBox.locale'
+export {
+  DATE_DISPLAY_CONTRACT,
+  DATE_DISPLAY_EVENT,
+  DATE_DISPLAY_EVENTS,
+  DATE_DISPLAY_PROPERTIES,
+  DATE_DISPLAY_STYLES,
+  DATE_DISPLAY_NON_PROPERTY_FIELDS,
+} from './renderers/rest/DateDisplay.meta'
+export type { DateDisplayEventName } from './renderers/rest/DateDisplay.meta'
+export type { DateDisplayNonPropertyFieldMeta } from './renderers/rest/date-display-properties'
+export { DATE_DISPLAY_LOCALES } from './renderers/rest/DateDisplay.locale'
+export {
+  DATETIME_DISPLAY_CONTRACT,
+  DATETIME_DISPLAY_EVENT,
+  DATETIME_DISPLAY_EVENTS,
+  DATETIME_DISPLAY_PROPERTIES,
+  DATETIME_DISPLAY_STYLES,
+  DATETIME_DISPLAY_NON_PROPERTY_FIELDS,
+} from './renderers/rest/DatetimeDisplay.meta'
+export type { DatetimeDisplayEventName } from './renderers/rest/DatetimeDisplay.meta'
+export { DATETIME_DISPLAY_LOCALES } from './renderers/rest/DatetimeDisplay.locale'
+export {
+  TIME_DISPLAY_CONTRACT,
+  TIME_DISPLAY_EVENT,
+  TIME_DISPLAY_EVENTS,
+  TIME_DISPLAY_PROPERTIES,
+  TIME_DISPLAY_STYLES,
+  TIME_DISPLAY_NON_PROPERTY_FIELDS,
+} from './renderers/rest/TimeDisplay.meta'
+export type { TimeDisplayEventName } from './renderers/rest/TimeDisplay.meta'
+export { TIME_DISPLAY_LOCALES } from './renderers/rest/TimeDisplay.locale'
+export {
+  MONTH_DISPLAY_CONTRACT,
+  MONTH_DISPLAY_EVENT,
+  MONTH_DISPLAY_EVENTS,
+  MONTH_DISPLAY_PROPERTIES,
+  MONTH_DISPLAY_STYLES,
+  MONTH_DISPLAY_NON_PROPERTY_FIELDS,
+} from './renderers/rest/MonthDisplay.meta'
+export type { MonthDisplayEventName } from './renderers/rest/MonthDisplay.meta'
+export { MONTH_DISPLAY_LOCALES } from './renderers/rest/MonthDisplay.locale'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -979,6 +1133,18 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: INPUT_QUARTER_RANGE_CONTRACT, locales: INPUT_QUARTER_RANGE_LOCALES },
   { contract: INPUT_TIME_RANGE_CONTRACT, locales: INPUT_TIME_RANGE_LOCALES },
   { contract: INPUT_YEAR_RANGE_CONTRACT, locales: INPUT_YEAR_RANGE_LOCALES },
+  { contract: TPL_CONTRACT, locales: TPL_LOCALES },
+  { contract: CODE_CONTRACT, locales: CODE_LOCALES },
+  { contract: JSON_CONTRACT, locales: JSON_LOCALES },
+  { contract: MARKDOWN_CONTRACT, locales: MARKDOWN_LOCALES },
+  { contract: LINK_CONTRACT, locales: LINK_LOCALES },
+  { contract: MAPPING_CONTRACT, locales: MAPPING_LOCALES },
+  { contract: REMARK_CONTRACT, locales: REMARK_LOCALES },
+  { contract: SEARCH_BOX_CONTRACT, locales: SEARCH_BOX_LOCALES },
+  { contract: DATE_DISPLAY_CONTRACT, locales: DATE_DISPLAY_LOCALES },
+  { contract: DATETIME_DISPLAY_CONTRACT, locales: DATETIME_DISPLAY_LOCALES },
+  { contract: TIME_DISPLAY_CONTRACT, locales: TIME_DISPLAY_LOCALES },
+  { contract: MONTH_DISPLAY_CONTRACT, locales: MONTH_DISPLAY_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

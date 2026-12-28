@@ -29,7 +29,8 @@ describe('component contract public queries', () => {
     expect(getComponentContract('input-text').status).toBe('found')
     expect(getComponentContract('input-password').status).toBe('found')
     expect(getComponentContract('form').status).toBe('found')
-    expect(getComponentContract('tpl').status).toBe('absent')
+    expect(getComponentContract('tpl').status).toBe('found')
+    expect(getComponentContract('html').status).toBe('found')
 
     const locales = getComponentContractLocales('button')
     expect(locales.status).toBe('found')
