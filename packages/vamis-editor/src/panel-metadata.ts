@@ -1378,23 +1378,103 @@ function buildSwitchPanel(): SchemaObject[] {
   )
 }
 
+function dateValueRef(name: 'value' | 'resetValue'): SchemaObject {
+  return contractPropRef(name, {
+    customField: {
+      type: 'input-text',
+      pipeOut: numericStringOut,
+      __editorKeepEmptyString: true,
+    },
+  })
+}
+
+function buildDatePanel(prefix: 'InputDate' | 'InputMonth' | 'InputQuarter' | 'InputYear'): SchemaObject[] {
+  return panelBody(
+    [
+      managedContractGroup(
+        GROUP_TITLE_BASIC,
+        formItemBasicContractRefs(contractPropRef('placeholder')),
+        'date-basic',
+        `${prefix}.group.basic`,
+      ),
+      managedContractGroup(
+        '格式与显示',
+        [
+          dateValueRef('value'),
+          contractPropRef('format'),
+          contractPropRef('valueFormat'),
+          contractPropRef('inputFormat'),
+          contractPropRef('displayFormat'),
+          contractPropRef('timeFormat'),
+          contractPropRef('viewMode', { clearable: true }),
+          contractPropRef('isEndDate'),
+        ],
+        'date-format',
+        `${prefix}.group.format`,
+      ),
+      managedContractGroup(
+        '范围与快捷键',
+        [
+          contractPropRef('minDate'),
+          contractPropRef('maxDate'),
+          contractPropRef('shortcuts'),
+          contractPropRef('disabledDate'),
+          contractPropRef('timeConstraints'),
+          dateValueRef('resetValue'),
+        ],
+        'date-range',
+        `${prefix}.group.range`,
+      ),
+      managedContractGroup(
+        '交互与弹层',
+        [
+          contractPropRef('clearable'),
+          contractPropRef('closeOnSelect'),
+          contractPropRef('embed'),
+          contractPropRef('inputForbid'),
+          contractPropRef('borderMode', { clearable: true }),
+          contractPropRef('utc'),
+          contractPropRef('readOnly'),
+          contractPropRef('mobileUI'),
+          contractPropRef('mobileCalendarMode'),
+          contractPropRef('popOverContainerSelector'),
+          contractPropRef('inputControlClassName'),
+          contractPropRef('nativeInputClassName'),
+        ],
+        'date-behavior',
+        `${prefix}.group.behavior`,
+      ),
+      managedContractGroup(
+        '日历与日程',
+        [
+          contractPropRef('schedules'),
+          contractPropRef('scheduleAction'),
+          contractPropRef('scheduleClassNames'),
+        ],
+        'date-calendar',
+        `${prefix}.group.calendar`,
+      ),
+      managedContractGroup(GROUP_TITLE_STATE, formItemStateContractRefs(), 'state'),
+      managedContractGroup(GROUP_TITLE_VALIDATION, formItemValidationContractRefs(), 'validation'),
+    ],
+    appearanceBody(),
+  )
+}
+
 function buildInputDatePanel(): SchemaObject[] {
-  return panelBody([
-    formItemGroup({ placeholder: '请选择日期' }),
-    group('格式设置', [
-      text('format', '存储格式', { placeholder: 'YYYY-MM-DD' }),
-      text('valueFormat', '提交格式', { placeholder: '默认跟随 format' }),
-      text('inputFormat', '输入格式', { placeholder: '手动输入解析格式' }),
-      text('displayFormat', '显示格式', { placeholder: '输入框展示格式' }),
-    ]),
-    group('交互设置', [
-      sw('clearable', '可清除'),
-      sw('closeOnSelect', '选择后关闭'),
-      sw('utc', 'UTC 时间'),
-      sw('embed', '内嵌面板'),
-      sw('readOnly', '只读'),
-    ]),
-  ])
+  return buildDatePanel('InputDate')
+}
+
+function buildInputMonthPanel(): SchemaObject[] {
+  return buildDatePanel('InputMonth')
+}
+
+function buildInputQuarterPanel(): SchemaObject[] {
+  return buildDatePanel('InputQuarter')
+}
+
+function buildInputYearPanel(): SchemaObject[] {
+  return buildDatePanel('InputYear')
 }
 
 function buildInputDateRangePanel(): SchemaObject[] {
@@ -3652,6 +3732,9 @@ const PANEL_BUILDERS: Record<string, PanelBuilder> = {
   static: buildStaticPanel,
   switch: buildSwitchPanel,
   'input-date': buildInputDatePanel,
+  'input-month': buildInputMonthPanel,
+  'input-quarter': buildInputQuarterPanel,
+  'input-year': buildInputYearPanel,
   'input-date-range': buildInputDateRangePanel,
   combo: buildComboPanel,
   'input-table': buildInputTablePanel,
@@ -3769,6 +3852,8 @@ const PANEL_ALIASES: Record<string, string> = {
   fieldSet: 'fieldset',
   'static-table': 'table',
   'multi-select': 'select',
+  'input-datetime': 'input-date',
+  'input-time': 'input-date',
 }
 
 export function dedicatedPanelTypes(): string[] {

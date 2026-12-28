@@ -138,6 +138,14 @@ import { TABS_TRANSFER_CONTRACT } from './renderers/form/TabsTransfer.meta'
 import { TABS_TRANSFER_LOCALES } from './renderers/form/TabsTransfer.locale'
 import { TABS_TRANSFER_PICKER_CONTRACT } from './renderers/form/TabsTransferPicker.meta'
 import { TABS_TRANSFER_PICKER_LOCALES } from './renderers/form/TabsTransferPicker.locale'
+import { INPUT_DATE_CONTRACT } from './renderers/form/InputDate.meta'
+import { INPUT_DATE_LOCALES } from './renderers/form/InputDate.locale'
+import { INPUT_MONTH_CONTRACT } from './renderers/form/InputMonth.meta'
+import { INPUT_MONTH_LOCALES } from './renderers/form/InputMonth.locale'
+import { INPUT_QUARTER_CONTRACT } from './renderers/form/InputQuarter.meta'
+import { INPUT_QUARTER_LOCALES } from './renderers/form/InputQuarter.locale'
+import { INPUT_YEAR_CONTRACT } from './renderers/form/InputYear.meta'
+import { INPUT_YEAR_LOCALES } from './renderers/form/InputYear.locale'
 import { NAV_LOCALES } from './renderers/Nav.locale'
 import { RENDERER_DEFS } from './renderer-defs'
 import type {
@@ -684,6 +692,54 @@ export {
 export type { TabsTransferPickerNonPropertyFieldMeta } from './renderers/form/TabsTransferPicker.meta'
 export { TABS_TRANSFER_PICKER_LOCALES } from './renderers/form/TabsTransferPicker.locale'
 export {
+  INPUT_DATE_CONTRACT,
+  INPUT_DATE_PROPERTIES,
+  INPUT_DATE_STYLES,
+  INPUT_DATE_EVENTS,
+  INPUT_DATE_EVENT,
+  INPUT_DATE_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputDate.meta'
+export type { InputDateNonPropertyFieldMeta } from './renderers/form/InputDate.meta'
+export { INPUT_DATE_LOCALES } from './renderers/form/InputDate.locale'
+export {
+  INPUT_MONTH_CONTRACT,
+  INPUT_MONTH_PROPERTIES,
+  INPUT_MONTH_STYLES,
+  INPUT_MONTH_EVENTS,
+  INPUT_MONTH_EVENT,
+  INPUT_MONTH_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputMonth.meta'
+export type { InputMonthNonPropertyFieldMeta } from './renderers/form/InputMonth.meta'
+export { INPUT_MONTH_LOCALES } from './renderers/form/InputMonth.locale'
+export {
+  INPUT_QUARTER_CONTRACT,
+  INPUT_QUARTER_PROPERTIES,
+  INPUT_QUARTER_STYLES,
+  INPUT_QUARTER_EVENTS,
+  INPUT_QUARTER_EVENT,
+  INPUT_QUARTER_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputQuarter.meta'
+export type { InputQuarterNonPropertyFieldMeta } from './renderers/form/InputQuarter.meta'
+export { INPUT_QUARTER_LOCALES } from './renderers/form/InputQuarter.locale'
+export {
+  INPUT_YEAR_CONTRACT,
+  INPUT_YEAR_PROPERTIES,
+  INPUT_YEAR_STYLES,
+  INPUT_YEAR_EVENTS,
+  INPUT_YEAR_EVENT,
+  INPUT_YEAR_NON_PROPERTY_FIELDS,
+} from './renderers/form/InputYear.meta'
+export type { InputYearNonPropertyFieldMeta } from './renderers/form/InputYear.meta'
+export { INPUT_YEAR_LOCALES } from './renderers/form/InputYear.locale'
+export {
+  DATE_OWN_PROPERTY_NAMES,
+  createDateOwnProperties,
+  createDateProperties,
+  createDateEvents,
+  createDateOwnLocaleEntries,
+  createDateLocalePair,
+} from './renderers/form/date-properties'
+export {
   createTransferCoreProperties,
   createTransferCoreLocaleEntries,
   createTransferPickerTriggerProperties,
@@ -846,6 +902,10 @@ const DEFAULT_ENTRIES: ComponentContractEntry[] = [
   { contract: TRANSFER_PICKER_CONTRACT, locales: TRANSFER_PICKER_LOCALES },
   { contract: TABS_TRANSFER_CONTRACT, locales: TABS_TRANSFER_LOCALES },
   { contract: TABS_TRANSFER_PICKER_CONTRACT, locales: TABS_TRANSFER_PICKER_LOCALES },
+  { contract: INPUT_DATE_CONTRACT, locales: INPUT_DATE_LOCALES },
+  { contract: INPUT_MONTH_CONTRACT, locales: INPUT_MONTH_LOCALES },
+  { contract: INPUT_QUARTER_CONTRACT, locales: INPUT_QUARTER_LOCALES },
+  { contract: INPUT_YEAR_CONTRACT, locales: INPUT_YEAR_LOCALES },
 ]
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
