@@ -32,10 +32,17 @@ const OWN_SIG_R1 = [
   'confirmBtnLabel',
   'embedConfirmLabel',
   'ebmedCancelLabel',
+  'clearBtnIcon',
+  'undoBtnIcon',
+  'confirmBtnIcon',
+  'embedConfirmIcon',
+  'ebmedCancelIcon',
+  'embedBtnIcon',
+  'uploadApi',
 ]
 
 describe('B-FormB2 input-signature pure contract', () => {
-  it('exposes pure canonical contract/locales with G4 subset + 12 own props, confirm-only change + host events, runtime pack and empty styles', () => {
+  it('exposes pure canonical contract/locales with G4 subset + 20 own props, confirm-only change + host events, runtime pack and empty styles', () => {
     const lookup = ns.getComponentContract('input-signature')
     expect(lookup.status).toBe('found')
     if (lookup.status !== 'found') return
@@ -54,10 +61,11 @@ describe('B-FormB2 input-signature pure contract', () => {
     const props = lookup.contract.properties || []
     const names = props.map((p) => p.name)
     expect(new Set(names).size).toBe(names.length)
-    expect(names).toHaveLength(48)
+    expect(names).toHaveLength(55)
     for (const own of OWN_SIG_R1) expect(names).toContain(own)
     expect(names).toContain('embedBtnLabel')
-    for (const absent of ['placeholder', 'backgroundColor', 'fullScreen', 'uploadApi']) expect(names).not.toContain(absent)
+    for (const absent of ['placeholder', 'backgroundColor', 'fullScreen']) expect(names).not.toContain(absent)
+    for (const own of ['clearBtnIcon', 'undoBtnIcon', 'confirmBtnIcon', 'embedConfirmIcon', 'ebmedCancelIcon', 'embedBtnIcon', 'uploadApi']) expect(names).toContain(own)
     const byName = Object.fromEntries(props.map((p) => [p.name, p]))
     expect(byName.bgColor.valueType).toBe('string')
     expect(byName.embed.valueType).toBe('boolean')
@@ -74,7 +82,7 @@ describe('B-FormB2 input-signature pure contract', () => {
 
     const nonProp = bag.INPUT_SIGNATURE_NON_PROPERTY_FIELDS || {}
     for (const key of Object.keys(nonProp)) expect(names).not.toContain(key)
-    for (const key of ['type', 'backgroundColor', 'fullScreen', 'uploadApi', 'themeCss', 'wrapperCustomStyle', 'onEvent']) expect(nonProp).toHaveProperty(key)
+    for (const key of ['type', 'backgroundColor', 'fullScreen', 'themeCss', 'wrapperCustomStyle', 'onEvent']) expect(nonProp).toHaveProperty(key)
   })
 })
 
@@ -105,7 +113,7 @@ describe('B-FormB2 input-signature dedicated contract panel', () => {
     const mBody = (manager.state.panels.find((p) => p.key === 'config')?.body as SchemaObject[]) || []
     const mNodes = collectNodes(mBody)
     for (const name of propNames) expect(mNodes.filter((n) => n.__editorContractField === name), `m ${name}`).toHaveLength(1)
-    expect(manager.getPluginProperties('input-signature')).toHaveLength(48)
+    expect(manager.getPluginProperties('input-signature')).toHaveLength(55)
     expect(manager.getPluginEvents('input-signature')?.map((e) => e.eventName)).toEqual(['change', 'click', 'mouseenter', 'mouseleave'])
     expect(manager.getPropertyContractDiagnostics()).toEqual([])
     expect(manager.getStyleContractDiagnostics()).toEqual([])

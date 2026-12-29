@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
   Button,
   Dialog,
@@ -8,10 +8,27 @@ import {
   DialogHeader,
   DialogTitle,
   VamisIcon,
+  VamisSpinnerMark,
 } from '@maxid-open/vamis-ui'
-import { createVamisEvent, eventEvalData, runOnEvent, useData, useEnv, useFormApi, useOverlay, useScope, useScoped, type SchemaObject } from '@maxid-open/vamis-core'
+import {
+  createVamisEvent,
+  eventEvalData,
+  normalizeApi,
+  requestApi,
+  runOnEvent,
+  useData,
+  useEnv,
+  useFormApi,
+  useOverlay,
+  useScope,
+  useScoped,
+  type SchemaApi,
+  type SchemaObject,
+} from '@maxid-open/vamis-core'
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import IconMark from '../IconMark.vue'
+import { resolveVamisIcon } from '../../icon-registry'
 import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
 import { INPUT_SIGNATURE_RUNTIME_LOCALES } from './InputSignature.locale'
 
@@ -28,31 +45,86 @@ const formApi = useFormApi()
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const value = computed(() => (name.value ? fieldApi.getValue(name.value) : props.schema.value))
-const isDataUrl = computed(() => typeof value.value === 'string' && value.value.startsWith('data:'))
+const hasPreview = computed(() => typeof value.value === 'string' && value.value.length > 0)
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
 const readOnly = computed(() => props.schema.readOnly === true)
 const embed = computed(() => props.schema.embed === true)
 const open = ref(false)
 const fullScreen = ref(false)
+const uploading = ref(false)
 const container = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const size = reactive({ width: 320, height: 160 })
 let drawing = false
 let currentStroke: { x: number; y: number }[] | null = null
 let strokes: { x: number; y: number }[][] = []
-let resizeObserver: ResizeObserver | undefined
+
+function isMobileDevice() {
+  const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|Windows Phone|Opera Mini|IEMobile|Mobile/i.test(userAgent)
+}
+
+/** 对齐 Amis Signature：移动设备且视口 < 768 的内嵌弹窗直接进入全屏布局。 */
+const embedMobile = computed(() => {
+  if (!embed.value) return false
+  const width = typeof window !== 'undefined' ? window.innerWidth : 1024
+  return isMobileDevice() && width < 768
+})
 
 function cssNumber(raw: unknown): number {
   const n = Number(raw)
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
-function resolveSize() {
+function contentWidth(el: HTMLElement | null) {
+  if (!el) return 0
+  let width = el.clientWidth
+  if (typeof getComputedStyle === 'function') {
+    const cs = getComputedStyle(el)
+    width -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+  }
+  return Math.max(width, 0)
+}
+
+function measureSize() {
+  const explicitW = cssNumber(props.schema.width)
+  const explicitH = cssNumber(props.schema.height)
+  if (embed.value) {
+    const body = container.value
+    const bodyWidth = contentWidth(body)
+    const bodyHeight = body?.clientHeight || 0
+    if (fullScreen.value) {
+      // Amis initCanvas：fullScreen 下宽减 40、高取父容器 clientHeight（显式 width 仍优先）。
+      const width = explicitW || Math.max(bodyWidth - 40, 0)
+      return {
+        width: Math.max(Math.round(width || 200), 200),
+        height: Math.max(Math.round(bodyHeight || 160), 160),
+      }
+    }
+    const naturalWidth = explicitW || bodyWidth || 320
+    const naturalHeight = explicitH || (bodyWidth > 0 ? bodyWidth / 2 - 40 : 160)
+    const maxHeight = bodyHeight > 0 ? bodyHeight - 40 : naturalHeight
+    return {
+      width: Math.max(Math.round(naturalWidth), 200),
+      height: Math.max(Math.round(Math.min(naturalHeight, maxHeight)), 160),
+    }
+  }
+  if (fullScreen.value) {
+    const width = typeof window !== 'undefined' ? Math.max(window.innerWidth - 48, 300) : 320
+    const height = typeof window !== 'undefined' ? Math.max(window.innerHeight - 140, 220) : 160
+    return { width: Math.round(width), height: Math.round(height) }
+  }
   const hostWidth = container.value?.clientWidth || 0
-  const width = Math.max(cssNumber(props.schema.width) || hostWidth, 200)
-  const height = Math.max(cssNumber(props.schema.height) || 160, 160)
-  size.width = Math.round(width)
-  size.height = Math.round(height)
+  return {
+    width: Math.max(Math.round(explicitW || hostWidth || 320), 200),
+    height: Math.max(Math.round(explicitH || 160), 160),
+  }
+}
+
+function resolveSize() {
+  const next = measureSize()
+  if (next.width !== size.width) size.width = next.width
+  if (next.height !== size.height) size.height = next.height
 }
 
 function drawStroke(ctx: CanvasRenderingContext2D, points: { x: number; y: number }[]) {
@@ -78,14 +150,14 @@ function paintCanvas() {
   const el = canvas.value
   if (!el) return
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
-  const width = fullScreen.value ? Math.max(window.innerWidth - 40, 300) : size.width
-  const height = fullScreen.value ? Math.max(window.innerHeight - 140, 220) : size.height
+  const width = size.width
+  const height = size.height
   if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
     el.width = Math.round(width * dpr)
     el.height = Math.round(height * dpr)
-    el.style.width = `${width}px`
-    el.style.height = `${height}px`
   }
+  el.style.width = `${width}px`
+  el.style.height = `${height}px`
   const ctx = el.getContext('2d')
   if (!ctx) return
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -103,10 +175,8 @@ function pointOf(event: PointerEvent) {
   const el = canvas.value
   if (!el) return { x: 0, y: 0 }
   const rect = el.getBoundingClientRect()
-  const logicalWidth = fullScreen.value ? Math.max(window.innerWidth - 40, 300) : size.width
-  const logicalHeight = fullScreen.value ? Math.max(window.innerHeight - 140, 220) : size.height
-  const scaleX = rect.width ? logicalWidth / rect.width : 1
-  const scaleY = rect.height ? logicalHeight / rect.height : 1
+  const scaleX = rect.width ? size.width / rect.width : 1
+  const scaleY = rect.height ? size.height / rect.height : 1
   return { x: (event.clientX - rect.left) * scaleX, y: (event.clientY - rect.top) * scaleY }
 }
 
@@ -176,40 +246,136 @@ async function emitChange(next: unknown) {
   return !event.prevented
 }
 
+function snapshotDataUrl() {
+  const el = canvas.value
+  if (!el) return ''
+  if (!fullScreen.value) return el.toDataURL('image/png')
+  try {
+    const out = document.createElement('canvas')
+    const w = el.width
+    const h = el.height
+    out.width = h
+    out.height = w
+    const ctx = out.getContext('2d')
+    if (!ctx) return el.toDataURL('image/png')
+    ctx.rotate(-Math.PI / 2)
+    ctx.drawImage(el, -w, 0, w, h)
+    return out.toDataURL('image/png')
+  } catch {
+    return el.toDataURL('image/png')
+  }
+}
+
+function dataUrlToFile(dataUrl: string) {
+  const comma = dataUrl.indexOf(',')
+  const header = comma >= 0 ? dataUrl.slice(0, comma) : ''
+  const body = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl
+  const mime = /^data:([^;,]+)/i.exec(header)?.[1] || 'image/png'
+  const binary = typeof atob === 'function' ? atob(body) : ''
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  if (typeof File !== 'undefined') {
+    return new File([bytes], 'signature.png', { type: mime })
+  }
+  return new Blob([bytes], { type: mime })
+}
+
+/** 对齐 Amis InputSignature.handleChange：内嵌 + uploadApi 时把签名 PNG 以 form-data 的 file 字段上传，
+ * 成功后按 data.value || data.url || data 回写；失败写 '' 并 env.alert。 */
+async function uploadSignature(base64: string): Promise<unknown> {
+  const file = dataUrlToFile(base64)
+  const ctxData = { ...data.value, file } as Record<string, unknown>
+  const normalized = normalizeApi(props.schema.uploadApi as SchemaApi, ctxData, 'post')
+  const hasCustomData =
+    normalized &&
+    typeof normalized === 'object' &&
+    !Array.isArray(normalized) &&
+    'data' in normalized &&
+    (normalized as { data?: unknown }).data != null
+  const api = hasCustomData
+    ? normalized
+    : { ...normalized, data: { file }, dataType: 'form-data' }
+  const result = await requestApi(
+    api as SchemaApi,
+    { env, data: ctxData, reason: 'action' },
+    { defaultMethod: 'post' },
+  )
+  if (!result.ok || result.data == null) {
+    throw new Error(String(result.payload?.msg || env.translate('File.errorRetry')))
+  }
+  const payload = result.data
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+    const rec = payload as Record<string, unknown>
+    return rec.value || rec.url || payload
+  }
+  return payload
+}
+
 function confirm() {
   const el = canvas.value
   if (!el) return
-  const base64 = el.toDataURL('image/png')
+  const base64 = snapshotDataUrl()
   if (!name.value) {
-    if (embed.value) open.value = false
+    if (embed.value) closeModal()
     return
   }
-  void emitChange(base64).then(async (allowed) => {
-    if (!allowed) return
-    fieldApi.setValue(name.value, base64)
-    if (embed.value) {
-      await nextTick()
-      open.value = false
-    }
-  })
+  const useUpload = embed.value && !!props.schema.uploadApi
+  if (!useUpload) {
+    void emitChange(base64).then(async (allowed) => {
+      if (!allowed) return
+      fieldApi.setValue(name.value, base64)
+      if (embed.value) {
+        await nextTick()
+        closeModal()
+      }
+    })
+    return
+  }
+  // Amis 内嵌上传：确认即关闭弹窗，预览位显示 loading，完成后回写上传结果或失败清空并提示。
+  closeModal()
+  uploading.value = true
+  void uploadSignature(base64).then(
+    async (uploaded) => {
+      const allowed = await emitChange(uploaded)
+      if (allowed) fieldApi.setValue(name.value, uploaded)
+      uploading.value = false
+    },
+    (error: unknown) => {
+      fieldApi.setValue(name.value, '')
+      uploading.value = false
+      env.alert(error instanceof Error && error.message ? error.message : env.translate('File.errorRetry'))
+    },
+  )
+}
+
+function resetStrokes() {
+  strokes = []
+  currentStroke = null
+  drawing = false
+}
+
+function closeModal() {
+  open.value = false
+  fullScreen.value = embedMobile.value
+  resetStrokes()
 }
 
 function openEmbed() {
   if (locked.value || readOnly.value) return
+  resetStrokes()
+  fullScreen.value = embedMobile.value
   open.value = true
-  void nextTick(() => {
-    syncCanvas()
-  })
+  void nextTick(() => syncCanvas())
 }
 
 function syncCanvas() {
   resolveSize()
-  nextTick(() => paintCanvas())
+  void nextTick(() => paintCanvas())
 }
 
 function toggleFullScreen() {
   fullScreen.value = !fullScreen.value
-  nextTick(() => paintCanvas())
+  void nextTick(() => syncCanvas())
 }
 
 watch(
@@ -225,17 +391,20 @@ watch(
     }
   },
 )
-
-onMounted(() => {
-  syncCanvas()
-  if (typeof ResizeObserver !== 'undefined' && container.value) {
-    resizeObserver = new ResizeObserver(() => {
-      if (!fullScreen.value) syncCanvas()
-    })
-    resizeObserver.observe(container.value)
-  }
-})
-onBeforeUnmount(() => resizeObserver?.disconnect())
+watch(
+  container,
+  (el, _prev, onCleanup) => {
+    if (typeof ResizeObserver !== 'undefined' && el) {
+      const observer = new ResizeObserver(() => {
+        syncCanvas()
+      })
+      observer.observe(el)
+      onCleanup(() => observer.disconnect())
+    }
+    if (el) syncCanvas()
+  },
+  { flush: 'post' },
+)
 
 const clearLabel = computed(() => (props.schema.clearBtnLabel ? String(props.schema.clearBtnLabel) : ''))
 const undoLabel = computed(() => (props.schema.undoBtnLabel ? String(props.schema.undoBtnLabel) : ''))
@@ -244,14 +413,25 @@ const cancelLabel = computed(() => String(props.schema.ebmedCancelLabel || env.t
 const embedConfirmLabel = computed(() => String(props.schema.embedConfirmLabel || env.translate('Signature.confirm')))
 const embedBtnLabel = computed(() => {
   if (props.schema.embedBtnLabel) return String(props.schema.embedBtnLabel)
-  return isDataUrl.value ? env.translate('Signature.embedUpdateLabel') : env.translate('Signature.embedLabel')
+  return hasPreview.value ? env.translate('Signature.embedUpdateLabel') : env.translate('Signature.embedLabel')
 })
+const clearAriaLabel = computed(() => clearLabel.value || env.translate('Signature.clear'))
+const undoAriaLabel = computed(() => undoLabel.value || env.translate('Signature.undo'))
+const clearIcon = computed(() => resolveVamisIcon(props.schema.clearBtnIcon || 'close'))
+const undoIcon = computed(() => resolveVamisIcon(props.schema.undoBtnIcon || 'undo-normal'))
+const confirmIcon = computed(() => (props.schema.confirmBtnIcon ? resolveVamisIcon(props.schema.confirmBtnIcon) : null))
+const embedConfirmIcon = computed(() =>
+  props.schema.embedConfirmIcon ? resolveVamisIcon(props.schema.embedConfirmIcon) : null,
+)
+const cancelIcon = computed(() =>
+  props.schema.ebmedCancelIcon ? resolveVamisIcon(props.schema.ebmedCancelIcon) : null,
+)
+const embedBtnIcon = computed(() => resolveVamisIcon(props.schema.embedBtnIcon || 'fas fa-pen'))
+const fullscreenIcon = computed(() => resolveVamisIcon(fullScreen.value ? 'un-fullscreen' : 'full-screen'))
 
 function onDialogToggle(next: boolean) {
-  if (!next) {
-    open.value = false
-    fullScreen.value = false
-  }
+  if (!next) closeModal()
+  else open.value = true
 }
 </script>
 
@@ -260,28 +440,35 @@ function onDialogToggle(next: boolean) {
     <div v-if="embed" class="vamis-signature vamis-signature--embed">
       <div class="vamis-signature__embed">
         <Button type="button" variant="outline" :disabled="disabled || schema.disabled === true" @click="openEmbed">
-          <VamisIcon name="pencil" class="vamis-signature__icon" />
+          <IconMark :icon="embedBtnIcon" img-class="vamis-signature__icon" />
           <span>{{ embedBtnLabel }}</span>
         </Button>
-        <div v-if="isDataUrl" class="vamis-signature__embed-preview">
-          <img :src="String(value)" alt="" />
-          <button
-            v-if="!locked && !readOnly"
-            type="button"
-            class="vamis-signature__embed-clear"
-            :aria-label="env.translate('Dialog.close')"
-            @click="clear"
-          >
-            <VamisIcon name="close" />
-          </button>
+        <div v-if="uploading || hasPreview" class="vamis-signature__embed-preview">
+          <span v-if="uploading" class="vamis-signature__spinner"><VamisSpinnerMark /></span>
+          <template v-else>
+            <img :src="String(value)" alt="" />
+            <button
+              v-if="!locked && !readOnly"
+              type="button"
+              class="vamis-signature__embed-clear"
+              :aria-label="env.translate('Dialog.close')"
+              @click="clear"
+            >
+              <VamisIcon name="close" />
+            </button>
+          </template>
         </div>
       </div>
       <Dialog :open="open" @update:open="onDialogToggle">
-        <DialogContent class="vamis-signature__dialog">
-          <DialogHeader>
+        <DialogContent
+          class="vamis-signature__dialog"
+          overlay-class="vamis-signature__overlay"
+          :show-close-button="false"
+        >
+          <DialogHeader class="sr-only">
             <DialogTitle>{{ schema.label || env.translate('Signature.confirm') }}</DialogTitle>
           </DialogHeader>
-          <div class="vamis-signature__dialog-body">
+          <div ref="container" class="vamis-signature__dialog-body" :class="{ 'is-fullscreen': fullScreen }">
             <canvas
               ref="canvas"
               class="vamis-signature__canvas"
@@ -292,29 +479,80 @@ function onDialogToggle(next: boolean) {
               @pointerleave="onPointerUp"
             />
             <div class="vamis-signature__toolbar">
-              <Button type="button" variant="outline" size="sm" :aria-label="env.translate('Signature.clear')" @click="clear">
-                <span v-if="clearLabel">{{ clearLabel }}</span>
-                <VamisIcon name="close" :class="{ 'ms-1': !!clearLabel }" />
-              </Button>
-              <Button type="button" variant="outline" size="sm" :aria-label="env.translate('Signature.undo')" @click="undo">
-                <span v-if="undoLabel">{{ undoLabel }}</span>
-                <VamisIcon name="undo" :class="{ 'ms-1': !!undoLabel }" />
-              </Button>
+              <div class="vamis-signature__toolbar-actions">
+                <div class="vamis-signature__actions-left">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    :aria-label="clearAriaLabel"
+                    @click="clear"
+                  >
+                    <span v-if="clearLabel">{{ clearLabel }}</span>
+                    <IconMark
+                      :icon="clearIcon"
+                      :img-class="clearLabel ? 'vamis-signature__btn-icon ms-1' : 'vamis-signature__btn-icon'"
+                    />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    :aria-label="undoAriaLabel"
+                    @click="undo"
+                  >
+                    <span v-if="undoLabel">{{ undoLabel }}</span>
+                    <IconMark
+                      :icon="undoIcon"
+                      :img-class="undoLabel ? 'vamis-signature__btn-icon ms-1' : 'vamis-signature__btn-icon'"
+                    />
+                  </Button>
+                  <Button
+                    v-if="!embedMobile"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    :aria-label="fullScreen ? env.translate('Dialog.reset') : env.translate('Dialog.screen')"
+                    @click="toggleFullScreen"
+                  >
+                    <IconMark :icon="fullscreenIcon" img-class="vamis-signature__btn-icon" />
+                  </Button>
+                </div>
+                <div v-if="fullScreen" class="vamis-signature__actions-right">
+                  <Button type="button" variant="outline" size="sm" @click="closeModal">
+                    {{ cancelLabel }}
+                    <IconMark v-if="cancelIcon" :icon="cancelIcon" img-class="vamis-signature__btn-icon ms-1" />
+                  </Button>
+                  <Button type="button" size="sm" @click="confirm">
+                    {{ embedConfirmLabel }}
+                    <IconMark
+                      v-if="embedConfirmIcon"
+                      :icon="embedConfirmIcon"
+                      img-class="vamis-signature__btn-icon ms-1"
+                    />
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" @click="open = false">{{ cancelLabel }}</Button>
-            <Button type="button" @click="confirm">{{ embedConfirmLabel }}</Button>
+          <DialogFooter v-if="!fullScreen" class="vamis-signature__dialog-footer">
+            <Button type="button" variant="outline" @click="closeModal">
+              {{ cancelLabel }}
+              <IconMark v-if="cancelIcon" :icon="cancelIcon" img-class="vamis-signature__btn-icon ms-1" />
+            </Button>
+            <Button type="button" @click="confirm">
+              {{ embedConfirmLabel }}
+              <IconMark
+                v-if="embedConfirmIcon"
+                :icon="embedConfirmIcon"
+                img-class="vamis-signature__btn-icon ms-1"
+              />
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
-    <div
-      v-else
-      ref="container"
-      class="vamis-signature"
-      :class="{ 'is-fullscreen': fullScreen }"
-    >
+    <div v-else ref="container" class="vamis-signature" :class="{ 'is-fullscreen': fullScreen }">
       <canvas
         ref="canvas"
         class="vamis-signature__canvas"
@@ -325,23 +563,52 @@ function onDialogToggle(next: boolean) {
         @pointerleave="onPointerUp"
       />
       <div class="vamis-signature__toolbar">
-        <div class="vamis-signature__actions-left">
-          <Button type="button" variant="outline" size="sm" :disabled="disabled || schema.disabled === true" :aria-label="env.translate('Signature.clear')" @click="clear">
-            <span v-if="clearLabel">{{ clearLabel }}</span>
-            <VamisIcon name="close" :class="{ 'ms-1': !!clearLabel }" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" :disabled="disabled || schema.disabled === true" :aria-label="env.translate('Signature.undo')" @click="undo">
-            <span v-if="undoLabel">{{ undoLabel }}</span>
-            <VamisIcon name="undo" :class="{ 'ms-1': !!undoLabel }" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" :aria-label="fullScreen ? env.translate('Dialog.reset') : env.translate('Dialog.screen')" @click="toggleFullScreen">
-            <VamisIcon :name="fullScreen ? 'unfullscreen' : 'fullscreen'" />
-          </Button>
-        </div>
-        <div class="vamis-signature__actions-right">
-          <Button type="button" :disabled="disabled || schema.disabled === true" @click="confirm">
-            {{ confirmLabel }}
-          </Button>
+        <div class="vamis-signature__toolbar-actions">
+          <div class="vamis-signature__actions-left">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="disabled || schema.disabled === true"
+              :aria-label="clearAriaLabel"
+              @click="clear"
+            >
+              <span v-if="clearLabel">{{ clearLabel }}</span>
+              <IconMark
+                :icon="clearIcon"
+                :img-class="clearLabel ? 'vamis-signature__btn-icon ms-1' : 'vamis-signature__btn-icon'"
+              />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="disabled || schema.disabled === true"
+              :aria-label="undoAriaLabel"
+              @click="undo"
+            >
+              <span v-if="undoLabel">{{ undoLabel }}</span>
+              <IconMark
+                :icon="undoIcon"
+                :img-class="undoLabel ? 'vamis-signature__btn-icon ms-1' : 'vamis-signature__btn-icon'"
+              />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :aria-label="fullScreen ? env.translate('Dialog.reset') : env.translate('Dialog.screen')"
+              @click="toggleFullScreen"
+            >
+              <IconMark :icon="fullscreenIcon" img-class="vamis-signature__btn-icon" />
+            </Button>
+          </div>
+          <div class="vamis-signature__actions-right">
+            <Button type="button" :disabled="disabled || schema.disabled === true" @click="confirm">
+              {{ confirmLabel }}
+              <IconMark v-if="confirmIcon" :icon="confirmIcon" img-class="vamis-signature__btn-icon ms-1" />
+            </Button>
+          </div>
         </div>
       </div>
     </div>

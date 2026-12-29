@@ -44,8 +44,8 @@ describe('B-FormB2 input-signature A/B and B->A->B fidelity', () => {
       aWrite: { kind: 'input', name: 'label', value: 'A改签名标签', expectValue: 'A改签名标签' },
       eventTarget: (el) => el.querySelector('[data-editor-canvas] .vamis-signature')?.closest('.vamis-node') as Element,
     })
-    expect(res.fullPropNames).toHaveLength(48)
-    expect(res.aPropNames).toHaveLength(47)
+    expect(res.fullPropNames).toHaveLength(55)
+    expect(res.aPropNames).toHaveLength(54)
     expect(res.b1StyleNames).toEqual([])
     const b2 = cleanNodeSourceValue(res.managerB2.schema) as Record<string, unknown>
     expect(b2.embedBtnLabel).toBe('原触发文案')
