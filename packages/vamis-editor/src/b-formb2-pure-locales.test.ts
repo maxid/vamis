@@ -12,9 +12,9 @@ const TEN = [
   { type: 'input-rating', pascal: 'InputRating', props: 48, events: 4, sample: 'InputRating.property.count' },
   { type: 'input-range', pascal: 'InputRange', props: 54, events: 6, sample: 'InputRange.property.parts' },
   { type: 'input-verification-code', pascal: 'InputVerificationCode', props: 41, events: 5, sample: 'InputVerificationCode.property.length' },
-  { type: 'input-signature', pascal: 'InputSignature', props: 48, events: 4, sample: 'InputSignature.property.bgColor' },
+  { type: 'input-signature', pascal: 'InputSignature', props: 55, events: 4, sample: 'InputSignature.property.bgColor' },
   { type: 'input-sub-form', pascal: 'InputSubForm', props: 53, events: 3, sample: 'InputSubForm.property.form' },
-  { type: 'input-formula', pascal: 'InputFormula', props: 46, events: 4, sample: 'InputFormula.property.mixedMode' },
+  { type: 'input-formula', pascal: 'InputFormula', props: 53, events: 4, sample: 'InputFormula.property.mixedMode' },
 ] as const
 
 describe('B-FormB2 pure contracts entry and 10 locale pack invariants', () => {
@@ -64,7 +64,7 @@ describe('B-FormB2 pure contracts entry and 10 locale pack invariants', () => {
       totalEvents += lookup.contract.events?.length || 0
     }
 
-    expect(totalProps).toBe(432)
+    expect(totalProps).toBe(446)
     expect(totalEvents).toBe(36)
     expect(ns.getComponentContract('formula')).not.toEqual(ns.getComponentContract('input-formula'))
   })

@@ -4,7 +4,7 @@ import * as ns from '@maxid-open/vamis/contracts'
 
 const bag = ns as unknown as Record<string, any>
 const EVENTS = ['change', 'focus', 'blur', 'click', 'mouseenter', 'mouseleave']
-const SEEDS = ['options', 'source', 'labelField', 'valueField', 'joinValues', 'extractValue', 'delimiter', 'selectMode', 'searchable', 'leftMode', 'leftOptions', 'sortable', 'menuTpl', 'valueTpl', 'placeholder', 'pickerSize', 'borderMode', 'maxTagCount', 'columns', 'searchApi']
+const SEEDS = ['options', 'source', 'labelField', 'valueField', 'joinValues', 'extractValue', 'delimiter', 'selectMode', 'searchable', 'leftMode', 'leftOptions', 'sortable', 'menuTpl', 'valueTpl', 'placeholder', 'pickerSize', 'borderMode', 'maxTagCount', 'overflowTagPopover', 'columns', 'searchApi']
 
 describe('B-Opt3 U2 transfer-picker canonical contract (pure entry)', () => {
   it('pure entry exposes exact TransferPicker contract and reuses core factories cleanly', () => {
@@ -28,10 +28,10 @@ describe('B-Opt3 U2 transfer-picker canonical contract (pure entry)', () => {
 
     const props = lookup.contract.properties || []
     const names = props.map((p) => p.name)
-    expect(props).toHaveLength(88)
-    expect(new Set(names).size).toBe(88)
+    expect(props).toHaveLength(89)
+    expect(new Set(names).size).toBe(89)
     expect(props.filter((p) => p.edit === 'auto')).toHaveLength(66)
-    expect(props.filter((p) => p.edit === 'custom')).toHaveLength(22)
+    expect(props.filter((p) => p.edit === 'custom')).toHaveLength(23)
 
     const fiMap = new Map<string, any>(ns.createFormItemProperties().map((p: { name: string }) => [p.name, p]))
     const optMap = new Map<string, any>(ns.createOptionsProperties().map((p: { name: string }) => [p.name, p]))

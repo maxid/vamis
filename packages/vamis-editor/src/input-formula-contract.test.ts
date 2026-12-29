@@ -32,7 +32,7 @@ const OWN_IF_R1 = [
 ]
 
 describe('B-FormB2 input-formula pure contract', () => {
-  it('exposes pure canonical input-formula contract/locales distinct from formula, with 36 G4 + 9 own props, change + host events and FormulaEditor runtime pack', () => {
+  it('exposes pure canonical input-formula contract/locales distinct from formula, with 36 G4 + 17 own props, change + host events and FormulaEditor runtime pack', () => {
     const lookup = ns.getComponentContract('input-formula')
     expect(lookup.status).toBe('found')
     if (lookup.status !== 'found') return
@@ -57,10 +57,11 @@ describe('B-FormB2 input-formula pure contract', () => {
     const props = lookup.contract.properties || []
     const names = props.map((p) => p.name)
     expect(new Set(names).size).toBe(names.length)
-    expect(names).toHaveLength(46)
+    expect(names).toHaveLength(53)
     for (const own of OWN_IF_R1) expect(names).toContain(own)
     expect(names).toContain('title')
-    for (const absent of ['variableMode', 'header', 'btnSize', 'borderMode', 'inputSettings', 'formula', 'condition', 'initSet', 'autoSet']) {
+    for (const added of ['header', 'variableMode', 'icon', 'btnSize', 'borderMode', 'variableClassName', 'functionClassName']) expect(names).toContain(added)
+    for (const absent of ['inputSettings', 'formula', 'condition', 'initSet', 'autoSet']) {
       expect(names).not.toContain(absent)
     }
     const byName = Object.fromEntries(props.map((p) => [p.name, p]))
@@ -79,7 +80,7 @@ describe('B-FormB2 input-formula pure contract', () => {
 
     const nonProp = bag.INPUT_FORMULA_NON_PROPERTY_FIELDS || {}
     for (const key of Object.keys(nonProp)) expect(names).not.toContain(key)
-    for (const key of ['type', 'variableMode', 'header', 'btnSize', 'borderMode', 'inputSettings', 'themeCss', 'wrapperCustomStyle', 'onEvent']) expect(nonProp).toHaveProperty(key)
+    for (const key of ['type', 'inputSettings', 'themeCss', 'wrapperCustomStyle', 'onEvent']) expect(nonProp).toHaveProperty(key)
   })
 })
 
@@ -118,7 +119,7 @@ describe('B-FormB2 input-formula dedicated contract panel', () => {
     const mBody = (manager.state.panels.find((p) => p.key === 'config')?.body as SchemaObject[]) || []
     const mNodes = collectNodes(mBody)
     for (const name of propNames) expect(mNodes.filter((n) => n.__editorContractField === name), `m ${name}`).toHaveLength(1)
-    expect(manager.getPluginProperties('input-formula')).toHaveLength(46)
+    expect(manager.getPluginProperties('input-formula')).toHaveLength(53)
     expect(manager.getPluginEvents('input-formula')?.map((e) => e.eventName)).toEqual(['change', 'click', 'mouseenter', 'mouseleave'])
     expect(manager.getPropertyContractDiagnostics()).toEqual([])
     expect(manager.getStyleContractDiagnostics()).toEqual([])

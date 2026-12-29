@@ -9,7 +9,7 @@ const UNITS = [
   { type: 'input-city', pascal: 'InputCity', props: 45, auto: 34, events: 4, sample: 'InputCity.property.allowStreet', runtimeSample: 'InputCity.runtime.noResults' },
   { type: 'input-tree', pascal: 'InputTree', props: 103, auto: 76, events: 9, sample: 'InputTree.property.enableNodePath', runtimeSample: 'TreeField.runtime.rootLabel' },
   { type: 'tree-select', pascal: 'TreeSelect', props: 105, auto: 77, events: 11, sample: 'TreeSelect.property.maxTagCount', runtimeSample: 'TreeField.runtime.rootLabel' },
-  { type: 'nested-select', pascal: 'NestedSelect', props: 59, auto: 47, events: 6, sample: 'NestedSelect.property.checkAllLabel', runtimeSample: 'NestedSelect.runtime.noResultsText' },
+  { type: 'nested-select', pascal: 'NestedSelect', props: 61, auto: 48, events: 6, sample: 'NestedSelect.property.checkAllLabel', runtimeSample: 'NestedSelect.runtime.noResultsText' },
   { type: 'chained-select', pascal: 'ChainedSelect', props: 47, auto: 35, events: 4, sample: 'ChainedSelect.property.searchPlaceholder', runtimeSample: '' },
   { type: 'location-picker', pascal: 'LocationPicker', props: 41, auto: 30, events: 4, sample: 'LocationPicker.property.getLocationPlaceholder', runtimeSample: '' },
 ] as const
@@ -117,9 +117,9 @@ describe('B-Opt2 pure contracts entry and 7 locale pack invariants', () => {
       expect(lookup.contract.actions || []).toEqual([])
     }
 
-    expect(totalP).toBe(458)
-    expect(totalAuto).toBe(343)
-    expect(totalCustom).toBe(115)
+    expect(totalP).toBe(460)
+    expect(totalAuto).toBe(344)
+    expect(totalCustom).toBe(116)
     expect(totalE).toBe(43)
 
     expect(ns.getComponentContract('cascader-select').status).toBe('absent')

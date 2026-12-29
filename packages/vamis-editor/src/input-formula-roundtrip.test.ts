@@ -51,8 +51,8 @@ describe('B-FormB2 input-formula A/B and B->A->B fidelity', () => {
       aWrite: { kind: 'input', name: 'btnLabel', value: 'A公式按钮文案', expectValue: 'A公式按钮文案' },
       eventTarget: (el) => el.querySelector('[data-editor-canvas] .vamis-formula-picker')?.closest('.vamis-node') as Element,
     })
-    expect(res.fullPropNames).toHaveLength(46)
-    expect(res.aPropNames).toHaveLength(45)
+    expect(res.fullPropNames).toHaveLength(53)
+    expect(res.aPropNames).toHaveLength(52)
     expect(res.b1StyleNames).toEqual([])
     const b2 = cleanNodeSourceValue(res.managerB2.schema) as Record<string, unknown>
     expect(b2.title).toBe('原标题文案')

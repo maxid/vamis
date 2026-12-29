@@ -6,9 +6,9 @@ const bag = ns as unknown as Record<string, any>
 
 const UNITS = [
   { type: 'transfer', pascal: 'Transfer', props: 84, auto: 62, events: 6, keys: 171, sample: 'Transfer.property.resultListModeFollowSelect' },
-  { type: 'transfer-picker', pascal: 'TransferPicker', props: 88, auto: 66, events: 6, keys: 183, sample: 'TransferPicker.property.pickerSize' },
+  { type: 'transfer-picker', pascal: 'TransferPicker', props: 89, auto: 66, events: 6, keys: 184, sample: 'TransferPicker.property.pickerSize' },
   { type: 'tabs-transfer', pascal: 'TabsTransfer', props: 80, auto: 59, events: 7, keys: 175, sample: 'TabsTransfer.property.checkAllLabel' },
-  { type: 'tabs-transfer-picker', pascal: 'TabsTransferPicker', props: 84, auto: 63, events: 6, keys: 184, sample: 'TabsTransferPicker.property.borderMode' },
+  { type: 'tabs-transfer-picker', pascal: 'TabsTransferPicker', props: 86, auto: 64, events: 6, keys: 185, sample: 'TabsTransferPicker.property.borderMode' },
 ] as const
 
 const interpParams = (s: string) => [...s.matchAll(/(?<!\\)\{\{([^{}]+?)\}\}/g)].map((m) => m[1].trim()).sort()
@@ -101,7 +101,7 @@ describe('B-Opt3 pure contracts entry and 4 locale pack invariants', () => {
       expect(lookup.contract.actions || []).toEqual([])
     }
 
-    expect([sumP, sumAuto, sumCustom, sumE]).toEqual([336, 250, 86, 25])
+    expect([sumP, sumAuto, sumCustom, sumE]).toEqual([339, 251, 88, 25])
     // B-Opt1 / B-Opt2 unaffected; non-target CRUD stays absent
     expect(ns.getComponentContract('select')).toMatchObject({ status: 'found', canonicalType: 'select' })
     expect(ns.getComponentContract('picker')).toMatchObject({ status: 'found', canonicalType: 'picker' })

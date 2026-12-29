@@ -29,10 +29,10 @@ describe('B-Opt2 U5 nested-select canonical contract (pure entry)', () => {
 
     const props = lookup.contract.properties || []
     const names = props.map((p) => p.name)
-    expect(props).toHaveLength(59)
-    expect(new Set(names).size).toBe(59)
-    expect(props.filter((p) => p.edit === 'auto')).toHaveLength(47)
-    expect(props.filter((p) => p.edit === 'custom')).toHaveLength(12)
+    expect(props).toHaveLength(61)
+    expect(new Set(names).size).toBe(61)
+    expect(props.filter((p) => p.edit === 'auto')).toHaveLength(48)
+    expect(props.filter((p) => p.edit === 'custom')).toHaveLength(13)
 
     const fiMap = new Map<string, any>(ns.createFormItemProperties().map((p: { name: string }) => [p.name, p]))
     const optMap = new Map<string, any>(ns.createOptionsProperties().map((p: { name: string }) => [p.name, p]))
@@ -53,12 +53,13 @@ describe('B-Opt2 U5 nested-select canonical contract (pure entry)', () => {
     expect(byName.onlyLeaf).toBeTruthy()
     expect(byName.creatable).toBeUndefined()
     expect(byName.popOverContainerSelector).toBeUndefined()
-    expect(byName.maxTagCount).toBeUndefined()
+    expect(byName.maxTagCount).toBeTruthy()
+    expect(byName.overflowTagPopover).toBeTruthy()
 
     const nonProp = bag.NESTED_SELECT_NON_PROPERTY_FIELDS || {}
     for (const key of Object.keys(nonProp)) expect(names).not.toContain(key)
     for (const seed of ['options', 'source', 'multiple', 'joinValues', 'extractValue', 'labelField', 'valueField', 'searchable', 'clearable', 'placeholder', 'onlyChildren']) expect(names).toContain(seed)
-    for (const key of ['type', 'id', 'className', 'style', 'onEvent', 'creatable', 'filterOption', 'popOverContainerSelector', 'themeCss', 'wrapperCustomStyle']) expect(nonProp).toHaveProperty(key)
+    for (const key of ['type', 'id', 'className', 'style', 'onEvent', 'creatable', 'filterOption', 'themeCss', 'wrapperCustomStyle']) expect(nonProp).toHaveProperty(key)
 
     expect(lookup.contract.styles).toEqual([])
     expect(lookup.contract.events?.map((e) => e.eventName)).toEqual(EVENTS)
