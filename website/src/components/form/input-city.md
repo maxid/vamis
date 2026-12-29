@@ -5,8 +5,8 @@ outline: deep
 
 # InputCity 城市选择器
 
-::: warning 实现进度 70% · 进行中
-移植 Amis 6.13.0 Amis UI 的 `CityDB.ts` 全国省市区数据（3950 行，省/市/区/街道编码）；省/市/区三级 Select、`searchable`、`allowCity` / `allowDistrict` / `allowStreet`、`extractValue` / `joinValues` / `delimiter` 字符串编码或完整对象值、change 事件、clear/reset/setValue、静态展示。
+::: warning 实现进度 80% · 进行中
+移植 Amis 6.13.0 Amis UI 的 `CityDB.ts` 全国省市区数据（3950 行，省/市/区/街道编码）；桌面省/市/区三级 Select（`searchable` 过滤 + 清空、`itemClassName` 落根节点且弹层对齐触发器宽度 min 120px）、移动端 `CityArea`（结果框 + 280px 底部 PopUp + 三列 40×5 滚轮、默认 110101、省级联默认市/区、取消丢弃/确认写值）、`allowCity` / `allowDistrict` / `allowStreet`、`extractValue` / `joinValues` / `delimiter` 字符串编码或完整对象值、change 事件、clear/reset/setValue（内置 setValue 经 setData）、静态展示省市区街道名称。文档 8 个示例桌面逐章双站核过、375 移动同流程与 SDK compare 桌面/移动 **8/8**；余移动表单宿主宽度、滚轮无惯性、弹层 300 vs 302、搜索不高亮拆字、移动街道可编辑、深色 token 等可数差异。
 :::
 
 `input-city` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -261,9 +261,11 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：**精简**：内置 3 省示例，非全国数据。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现覆盖文档全部章节：基本用法（searchable 过滤/清空）、配置选择级别（allowCity / allowDistrict）、`extractValue:false` 完整对象、`itemClassName`（如 `min-w-xs` 拉开触发器与弹层）、`allowStreet` 街道、change 事件、clear/reset/setValue 动作与静态展示。
 
 ## 与 Amis 的差异
 
-- 双站实测选择广东省→深圳市输出 `440300`；初始 `110105` 显示 `北京市 / 北京市市辖区 / 朝阳区`；`extractValue:false` 返回 Amis 同结构对象；搜索下拉带过滤框。
-- 差异/未接：Amis 移动端切 `CityArea` 滚轮 CityPicker，本实现 375px 仍复用桌面三级 Select；可搜索选择器宽度与 Amis 相差约 20px（Amis 内容自适应加搜索态宽）；未提供 `provinceField`/`cityField`（核对 Amis 6.13.0 `InputCity.tsx` schema 无此字段，Vamis 旧设计文档的该目标不成立，不再实现）。
+- 双站实测：广东省→广州市→广州市市辖区输出 `440101`；初始 `110105` 显示 `北京市 / 北京市市辖区 / 朝阳区`；`extractValue:false` 返回 Amis 同结构对象（code/provinceCode/province/cityCode/city/districtCode/district/street）；`itemClassName: "min-w-xs"` 两站触发器与弹层均 320px、搜索框 280px；clear/reset/setValue 两站表单值一致；change toast 值一致。
+- 移动端：`env.mobileUI` / 窄屏走 `CityArea`，底部 PopUp 375×280、三列滚轮 124.3×200、居中框 341×40 与 Amis 一致；空值打开默认定位 110101、确认写 `110101`，选省自动带出默认市/区，取消不改值；`extractValue:false`、allowCity/allowDistrict 列数与 allowStreet 均有回归。
+- 可数差异：① 移动端 CityArea 触发器宽度跟随 Vamis 移动表单值区（223.9 vs Amis 180.7，宿主布局差）；② 滚轮支持触摸拖动吸附、无 Amis 惯性动量；③ 桌面弹层高度 300 vs Amis 302；④ 搜索过滤不高亮拆分关键词；⑤ 移动端街道输入保持可编辑（Amis CityArea 传 readOnly）；⑥ 深色弹层背景 token 随 Vamis 主题。`provinceField`/`cityField` 在 Amis 6.13.0 `InputCity.tsx` 无此字段，不实现。
+- 验证规格：[2026-12-29 InputCity 完成验证](../../../docs/superpowers/specs/component/form/2026-12-29-input-city-completion-verify.md)。

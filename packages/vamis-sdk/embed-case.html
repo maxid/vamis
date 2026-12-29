@@ -386,6 +386,15 @@
             const named = document.querySelector('[name="' + cssEscapeName(node.name) + '"]')
             if (named) return named
             // Amis 表单项不把 name 传到 input，但两端外壳都带 data-amis-name / data-name。
+            // InputCity 是三级 Select/CityArea 组合，没有单一原生输入可挂 name；用 FormItem 外壳定位，
+            // 否则 schema 带 id 时只剩 Vamis `.vamis-node` 的 id 命中，误报 Amis 未渲染。
+            if (node.type === 'input-city') {
+              const esc = cssEscapeName(node.name)
+              const item = document.querySelector(
+                '[data-amis-name="' + esc + '"], [data-name="' + esc + '"]'
+              )
+              if (item) return item
+            }
             // 开关 / 勾选 / 单选按外壳里的原生控件定位，避免 schema 带 id 时只命中 Vamis 包装层。
             if (node.type === 'switch' || node.type === 'checkbox' || node.type === 'radio') {
               const esc = cssEscapeName(node.name)
@@ -520,6 +529,11 @@
           }
           // 日期范围两端都没有 name input；标签兜底会把 label/日历文本读成值，统一取表单域。
           if (node.type === 'input-date-range' || node.type === 'input-datetime-range') {
+            if (node.name && formData && node.name in formData) return formData[node.name]
+            return node.schemaValue
+          }
+          // InputCity 是三级 Select / 移动 CityArea 组合，外壳文本不是值；取表单域或 schema 初值。
+          if (node.type === 'input-city') {
             if (node.name && formData && node.name in formData) return formData[node.name]
             return node.schemaValue
           }

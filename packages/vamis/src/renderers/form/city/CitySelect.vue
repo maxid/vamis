@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
-import { VamisCaret, VamisIcon } from '@maxid-open/vamis-ui'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { VamisCaret, VamisClose, VamisIcon } from '@maxid-open/vamis-ui'
 import { filterTpl, resolveClassName, useData, useEnv, type OptionItem } from '@maxid-open/vamis-core'
 import { registerComponentRuntimeLocales } from '../../../component-runtime-locale'
 import { INPUT_CITY_RUNTIME_LOCALES } from '../InputCity.locale'
@@ -19,10 +19,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: number | string] }>()
 const env = useEnv()
 registerComponentRuntimeLocales(INPUT_CITY_RUNTIME_LOCALES)
 const data = useData()
+const rootEl = ref<HTMLElement | null>(null)
 const triggerEl = ref<HTMLElement | null>(null)
 const searchEl = ref<HTMLInputElement | null>(null)
 const open = ref(false)
 const keyword = ref('')
+const triggerWidth = ref(0)
 
 const selected = computed(() =>
   props.options.find((item) => String(item.value) === String(props.modelValue)),
@@ -34,13 +36,27 @@ const filtered = computed(() => {
 })
 const itemClass = computed(() => resolveClassName(props.itemClassName, data.value))
 const placeholderText = computed(() => filterTpl(String(props.placeholder || ''), data.value))
+const popoverStyle = computed(() =>
+  triggerWidth.value ? { width: `${Math.max(triggerWidth.value, 120)}px` } : undefined,
+)
+
+function measureWidth() {
+  triggerWidth.value = rootEl.value?.offsetWidth || triggerEl.value?.offsetWidth || 0
+}
+
+function onResize() {
+  if (open.value) measureWidth()
+}
 
 function toggle() {
   if (props.disabled) return
   open.value = !open.value
   if (open.value) {
     keyword.value = ''
-    void nextTick(() => searchEl.value?.focus())
+    void nextTick(() => {
+      measureWidth()
+      searchEl.value?.focus()
+    })
   }
 }
 
@@ -60,13 +76,23 @@ watch(
   () => {
     if (!open.value) keyword.value = ''
   },
+  { flush: 'post' },
 )
+
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+})
 </script>
 
 <template>
   <div
+    ref="rootEl"
     class="vamis-select vamis-city-select"
-    :class="{ 'is-opened': open, 'is-disabled': disabled, 'is-focused': open }"
+    :class="[itemClass, { 'is-opened': open, 'is-disabled': disabled, 'is-focused': open }]"
   >
     <div
       ref="triggerEl"
@@ -89,7 +115,7 @@ watch(
       layer-class="vamis-city-select__overlay"
       @outside="close"
     >
-      <div class="vamis-select__popover vamis-city-select__popover">
+      <div class="vamis-select__popover vamis-city-select__popover" :style="popoverStyle">
         <div
           v-if="searchable"
           class="vamis-select__search vamis-select__search--line"
@@ -103,6 +129,14 @@ watch(
               class="vamis-select__search-input"
               :placeholder="searchPlaceholder || env.translate('Select.searchPromptText')"
             >
+            <button
+              v-if="keyword"
+              type="button"
+              class="vamis-select__search-clear"
+              :aria-label="env.translate('Select.clearSearch')"
+              @mousedown.prevent
+              @click="keyword = ''"
+            ><VamisClose /></button>
           </div>
         </div>
         <div class="vamis-select__list">
@@ -111,7 +145,7 @@ watch(
             :key="String(option.value)"
             role="option"
             class="vamis-select__item"
-            :class="[itemClass, { 'is-active': String(option.value) === String(modelValue), 'is-disabled': option.disabled }]"
+            :class="{ 'is-active': String(option.value) === String(modelValue), 'is-disabled': option.disabled }"
             @click="pick(option)"
           >
             {{ option.label }}

@@ -50,7 +50,7 @@ export interface InputCityNonPropertyFieldMeta {
 
 export const INPUT_CITY_NON_PROPERTY_FIELDS: Record<string, InputCityNonPropertyFieldMeta> = {
   ...optionCommonNonPropertyFields('InputCity', 'change 由 InputCity.vue emitChange 经 runOnEvent 派发（context 无 nativeEvent）；宿主 click/mouseenter/mouseleave 由外层 .vamis-node 派发（CitySelect 触发器点击冒泡一次）。'),
-  placeholder: { owner: 'InputCity.vue CitySelect 固定占位 env.translate(Select.placeholder)', reason: 'InputCity.vue 三个 CitySelect 的 placeholder 写死为「请选择」（本次收口为 Select.placeholder 多语言），未读取 schema.placeholder；FormItem 片段显式 exclude placeholder 避免假占位编辑。' },
+  placeholder: { owner: 'InputCity.vue CitySelect 固定占位 env.translate(Select.placeholder)', reason: 'InputCity.vue 桌面三个 CitySelect 与移动 CityArea 的 placeholder 固定取 env.translate(Select.placeholder)（未读取 schema.placeholder）；FormItem 片段显式 exclude placeholder 避免假占位编辑。' },
   options: { owner: 'InputCity.vue 内置 ../../data/cityData 全国省市区库', reason: '城市选择数据固定来自内置 cityData 省市区编码映射，不消费 schema.options 自定义候选。' },
   source: { owner: 'InputCity.vue 内置 ../../data/cityData', reason: 'InputCity.vue 不发起 source 远程选项请求（无 requestApi/optionsControl 调用），不虚报远程数据源接口。' },
   multiple: { owner: 'InputCity.vue 省/市/区/街道单选联动状态', reason: 'InputCity.vue 各 CitySelect 单选并逐级覆盖 state，不支持多选值模型。' },

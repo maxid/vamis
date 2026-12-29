@@ -44,6 +44,8 @@ const props = defineProps<{
   schema: SchemaObject
   /** 容器型包装（如 Group label）：只复用 FormItem 布局，不把表单 static 套成纯文本。 */
   container?: boolean
+  /** 控件自带静态展示文本（如 input-city 把编码译成省市区街道）。 */
+  staticDisplay?: string
 }>()
 
 const form = useForm()
@@ -317,6 +319,7 @@ const selectorStatic = computed(() => {
   return formItemStaticSelectorNode(props.schema, raw)
 })
 const staticText = computed(() => {
+  if (props.staticDisplay !== undefined) return props.staticDisplay
   const name = props.schema.name
   const raw = name ? field.getValue(String(name)) : undefined
   if (raw == null || raw === '') return ''

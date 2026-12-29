@@ -22041,12 +22041,11 @@ svg.icon-fail {
 }
 .vamis-city-picker .vamis-city-select {
   width: auto;
-  min-width: 84px;
   max-width: 100%;
   margin-bottom: var(--gap-xs);
 }
 .vamis-city-picker .vamis-city-select .vamis-select__input {
-  width: auto;
+  width: 100%;
   min-width: 84px;
 }
 .vamis-city-picker__street {
@@ -22056,7 +22055,100 @@ svg.icon-fail {
   margin-bottom: var(--gap-xs);
 }
 .vamis-city-select__popover {
-  min-width: 160px;
+  min-width: 120px;
+  box-sizing: border-box;
+}
+/* ---- InputCity 移动端 CityArea（Amis amis-ui CityArea + PickerColumns） ---- */
+.vamis-city-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  text-align: right;
+}
+.vamis-city-area__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: calc(var(--lineHeightBase) * var(--fontSizeLg));
+  margin-top: var(--gap-xs);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--select-option-color);
+  font: inherit;
+  font-size: var(--fontSizeLg);
+  font-weight: var(--fontWeightNormal);
+  line-height: var(--lineHeightBase);
+  text-align: left;
+  cursor: pointer;
+}
+.vamis-city-area__trigger:disabled {
+  cursor: not-allowed;
+  color: var(--control-disabled-color);
+}
+.vamis-city-area__value {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.vamis-city-area__placeholder {
+  color: var(--control-placeholder);
+  user-select: none;
+}
+.vamis-city-area__single {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-all;
+  white-space: nowrap;
+}
+.vamis-city-area__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--gap-md);
+  margin-inline-start: 4px;
+  color: var(--select-caret-color);
+  line-height: 1;
+}
+.vamis-city-area__arrow svg {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+}
+.vamis-city-area__street {
+  display: block;
+  width: 100%;
+  min-height: var(--control-h);
+  margin-top: var(--gap-xs);
+  padding-block: 6px;
+  padding-inline: 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+}
+.vamis-city-area__street:focus {
+  outline: none;
+  border-color: var(--control-focus-border);
+  box-shadow: var(--control-focus-glow);
+}
+.vamis-city-area__columns {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  overflow: hidden;
+  touch-action: none;
 }
 
 /* ---- InputExcel（ExcelControl，对齐 Amis dropzone 布局） ---- */

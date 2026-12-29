@@ -2156,6 +2156,12 @@ alwaysApply: true
 - 触及：`dialog` `drawer` `sheet` `nav` `breadcrumb` `page`
 - 规则：本文；`packages/vamis-editor/src/iframe-body-lock.ts`；`packages/vamis-editor/src/VamisEditor.vue`
 
+### 模态内打开 Teleport 浮层：body 的 pointer-events:none 会遗传，z-index 1000 也低于模态 1400
+- 踩过：Reka `Dialog` 打开时把同文档 `body` 设 `pointer-events: none`、`DialogContent` 设 `auto`，而 `VamisOverlay` Teleport 到 `body` 后仍继承 `none`，点浮层选项全被 dialog 遮罩拦下；即使补 `pointer-events: auto`，默认 `.vamis-overlay` z-index 1000 也低于 `--z-modal: 1400`。另外 Reka 的 `pointer-down-outside` 会把点击 Teleport 到 body 的选项当成「点弹窗外」直接关掉模态。
+- 稳定做法：`.vamis-overlay` 自身显式 `pointer-events: auto`（不要依赖从 body 继承）；模态内打开的浮层加 `vamis-overlay--popover`（z-popover 1400，Teleport 在模态 DOM 之后）+ 在模态 `DialogContent` 上监听 `pointer-down-outside` / `interact-outside`，事件 `detail.originalEvent.target` 落在 `[data-vamis-overlay-layer]` 时 `preventDefault()` 不关模态；浮层自身的外部点击关闭仍由 `VamisOverlay` 的 document capture 处理。
+- 触及：`condition-builder` `dialog` `overlay` `picker` `input-date` `select`
+- 规则：本文；`packages/vamis-ui/src/styles.css`；`packages/vamis/src/renderers/form/ConditionBuilder.vue`
+
 ### 面板控件读内部 state.schema 会吃到 $$id，schema.data 变更要增量合并进 scope
 - 踩过：编辑器 `state.schema` 经 `JSONPipeIn` 后嵌套 plain object（含 `schema.data`）带 `$$id`；`m.value` 经 `JSONPipeOut` 看着干净，但面板 KV 控件直接 `Object.entries` 把 `$$id` 渲染成第一行，点删除第一行删的是内部键而用户键还在；空行新增未改外部值也 emit 多压一条历史。改 `schema.data` 后画布 `${a}` 不变，是因为 `SchemaRenderer` 只在建 `childScope` 时读一次 `schema.data`（`overlayInit`），后续 `schema.data` 变更从不合并进 scope。
 - 稳定做法：面板自定义控件读内部 schema 子对象必须过滤 `$` 开头键；发射值与外部清洗值相等时不 emit（未输入键的本地空行不压历史），`watch` 回显去重标记命中后复位。`SchemaRenderer` 合并后续 `schema.data` 时只往已存在的 `childScope` 增量 merge 新增/变化键、删除键置 `undefined`（不摊给所有 `inherit` 域，守住 Form 清值契约），且只覆盖 `schema.data` 里动过的键，不整体覆盖用户在表单里手输的其他字段。
@@ -2232,3 +2238,15 @@ alwaysApply: true
 - 稳定做法：拦截器必须同时兼容两种执行时序——在自身拦截器**同步阶段**就捕获原始回跳目标存入闭包状态（`pendingReturnTo`）：优先取当前 URL 的 `redirect` 参数（经 `safeMustChangePasswordTarget` 白名单与开放跳转校验）；若 URL 已无 `redirect` 且当前内部路径既不是登录页也不是改密页本身（说明会话拦截器已先跳目标页），把当前 `pathname + search` 作为原目标记下。跳改密页时把该目标显式拼进改密页 `?redirect=` 并保留内存备份；改密接口协议成功后先按「URL redirect → 内存备份 → home」取目标再清状态跳转。
 - 触及：`ApiResponseInterceptor` `createAppSession` `mustChangePassword` `redirect` `pro-admin`
 - 规则：本文；`packages/vamis-pro/src/must-change-password.ts`；`packages/vamis-pro/__tests__/pro-account-policies.test.ts`
+
+### 文档事件示例常无 name，表单控件要退回内部状态
+- 踩过：`input-verification-code` 的文档 `finish` / `change` 示例 schema 没有 `name`；组件只把值读写到 `fieldApi(name)`、无 name 时只回退只读 `props.schema.value`，结果逐格输入不保留、焦点卡在第 2 格、填满也不派 `finish`（Amis 用组件内部 state 兜底）。同一批还发现 `.vamis-root [data-slot='input']:disabled` 在 `@layer components` 里被 Tailwind `bg-card` utility 压过，禁用输入实际显示白底。
+- 稳定做法：表单控件存在本地受控状态（输入缓存/草稿）时，`name` 为空必须写/读组件内部 ref（同时让 `clear`/`reset`/`setValue` 等组件 doAction 更新该 ref），不能假设 FormItem 一定给了 `name`；外部 `schema.value` 变化时同步回内部 ref。需要强于 Tailwind utility 的组件状态样式（如 disabled 底色）放在 `styles.css` 无层规则里，并引用 `--control-disabled-*` token，不要改全局 `layer` 顺序。
+- 触及：`input-verification-code` `input` `form`
+- 规则：本文；`packages/vamis/src/renderers/form/InputVerificationCode.vue`；`packages/vamis-ui/src/styles.css`
+
+### Amis `renderEtrValue` / 自定义值 SchemaNode：用 `provideQuickEditDraft` + `SchemaRenderer` 隔离写域
+- 踩过：ConditionBuilder `type: 'custom'` 字段（`field.value: {type:'input-color'}` 或操作符 `values` 多组件）需要渲染任意 SchemaNode 并把其值/onChange 绑定到当前规则 `right`（不能污染外层 Form / 页面 Scope）。直接嵌 `SchemaRenderer` 会让控件读写外层 Form 字段，或缺少 `name` 时无值可读；`field.value` 还可能无 `name`/`label`。
+- 稳定做法：新建小组件内 `reactive({ [FIXED_KEY]: modelValue })` 调 `provideQuickEditDraft(draft, (_, v) => emit('update:modelValue', v))`（完整 FormContext、立即写草稿、不受外层 Form 影响），再用 `SchemaRenderer` 渲染复制后的 Schema（`name: FIXED_KEY / label:false / inputOnly:true / changeImmediately:true`）并 `watch` 外部值回填草稿；多组件 `values` 用 `{[schema.name]: value}` 对象合并保留兄弟键。这等价于 Amis `renderEtrValue` 注入 `value/onChange/disabled`，也比自造全局 `ValueHost` 干净。
+- 触及：`condition-builder` `custom` `form`
+- 规则：本文；`packages/vamis/src/renderers/form/condition/ConditionCustomValue.vue`；`packages/vamis/src/formContext.ts`（`provideQuickEditDraft`）

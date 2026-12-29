@@ -6,6 +6,7 @@ import { INPUT_CITY_RUNTIME_LOCALES } from './InputCity.locale'
 import {
   createVamisEvent,
   eventEvalData,
+  overlayIsMobile,
   runOnEvent,
   useData,
   useEnv,
@@ -19,7 +20,16 @@ import {
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import CitySelect from './city/CitySelect.vue'
-import cityDb, { city as cityIndex, district as districtIndex, province as provinceCodes } from '../../data/cityData'
+import CityAreaMobile from './city/CityAreaMobile.vue'
+import {
+  cityChildren,
+  cityNameOf,
+  cityProvinceOptions,
+  districtChildren,
+  emptyCityState,
+  formatCityDisplay,
+  getCityFromCode,
+} from './city/city'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
 registerComponentRuntimeLocales(INPUT_CITY_RUNTIME_LOCALES)
@@ -41,88 +51,31 @@ const allowStreet = computed(() => props.schema.allowStreet === true)
 const searchable = computed(() => props.schema.searchable === true)
 const delimiter = computed(() => (props.schema.delimiter != null ? String(props.schema.delimiter) : ','))
 const rawValue = computed(() => (name.value ? fieldApi.getValue(name.value) : props.schema.value))
+const isMobile = computed(() => overlayIsMobile(props.schema as never, env as never))
+const staticDisplay = computed(() => formatCityDisplay(rawValue.value, delimiter.value))
 
-const state = reactive({
-  code: 0,
-  province: '',
-  provinceCode: 0,
-  city: '',
-  cityCode: 0,
-  district: '',
-  districtCode: 0,
-  street: '',
-})
+const state = reactive(emptyCityState())
 const streetDraft = ref('')
 
-function nameOf(code: number): string {
-  return (cityDb as Record<string, string>)[String(code)] || ''
-}
-
 function syncIn(raw: unknown) {
-  const next = {
-    code: 0,
-    province: '',
-    provinceCode: 0,
-    city: '',
-    cityCode: 0,
-    district: '',
-    districtCode: 0,
-    street: '',
-  }
-  let code: number | string | undefined
-  if (raw && typeof raw === 'object') {
-    const obj = raw as Record<string, unknown>
-    code = obj.code as number | string | undefined
-    if (obj.street != null) next.street = String(obj.street)
-  } else if (typeof raw === 'number') code = raw
-  else if (typeof raw === 'string') {
-    const match = raw.match(/(\d{6})/)
-    if (match) code = match[1]
-  }
-  const numeric = Number(code)
-  if (code && Number.isFinite(numeric) && nameOf(numeric)) {
-    const value = Math.trunc(numeric)
-    next.code = value
-    const provinceCode = value - (value % 10000)
-    if (nameOf(provinceCode)) {
-      next.provinceCode = provinceCode
-      next.province = nameOf(provinceCode)
-    }
-    const cityCode = value - (value % 100)
-    if (cityCode !== provinceCode && nameOf(cityCode)) {
-      next.cityCode = cityCode
-      next.city = nameOf(cityCode)
-    } else if ((cityIndex[provinceCode] || []).includes(value)) {
-      next.cityCode = value
-      next.city = nameOf(value)
-    }
-    if (value % 100) {
-      next.district = nameOf(value)
-      next.districtCode = value
-    }
-  }
-  if (!next.street && typeof raw === 'string' && raw.includes(delimiter.value)) {
-    next.street = raw.slice(raw.indexOf(delimiter.value) + delimiter.value.length)
-  }
+  const next = getCityFromCode(raw, delimiter.value)
   Object.assign(state, next)
   streetDraft.value = next.street
 }
 
 watch(rawValue, (raw) => syncIn(raw), { immediate: true })
 
-const provinceOptions = computed<OptionItem[]>(() =>
-  provinceCodes.map((code) => ({ label: nameOf(code), value: code })),
-)
+const provinceOptions = computed<OptionItem[]>(() => cityProvinceOptions())
 const cityOptions = computed<OptionItem[]>(() => {
   if (!state.provinceCode) return []
-  return (cityIndex[state.provinceCode] || []).map((code) => ({ label: nameOf(code), value: code }))
+  return cityChildren(state.provinceCode).map((code) => ({ label: cityNameOf(code), value: code }))
 })
 const districtOptions = computed<OptionItem[]>(() => {
   if (!state.cityCode || !allowDistrict.value) return []
-  const byProvince = districtIndex[state.provinceCode] as Record<number, number[]> | number[] | undefined
-  if (!byProvince || Array.isArray(byProvince)) return []
-  const list = byProvince[state.cityCode]
-  return (list || []).map((code) => ({ label: nameOf(code), value: code }))
+  return districtChildren(state.provinceCode, state.cityCode).map((code) => ({
+    label: cityNameOf(code),
+    value: code,
+  }))
 })
 
 function currentOutValue(): unknown {
@@ -166,11 +119,18 @@ async function syncOut() {
   if (name.value) fieldApi.setValue(name.value, next)
 }
 
+/** 移动端 CityArea 确认时已计算完整值，这里统一走 change 事件与表单写入。 */
+async function onMobileCommit(next: unknown) {
+  if (locked.value) return
+  if (!(await emitChange(next))) return
+  if (name.value) fieldApi.setValue(name.value, next)
+}
+
 function onProvince(code: number | string) {
   if (locked.value) return
   const numeric = Number(code)
   Object.assign(state, {
-    province: nameOf(numeric),
+    province: cityNameOf(numeric),
     provinceCode: numeric,
     city: '',
     cityCode: 0,
@@ -189,14 +149,14 @@ function onCity(code: number | string) {
   if (numeric % 100) {
     Object.assign(state, {
       cityCode: numeric,
-      district: nameOf(numeric),
+      district: cityNameOf(numeric),
       districtCode: numeric,
       street: '',
       code: numeric,
     })
   } else {
     Object.assign(state, {
-      city: nameOf(numeric),
+      city: cityNameOf(numeric),
       cityCode: numeric,
       district: '',
       districtCode: 0,
@@ -212,7 +172,7 @@ function onDistrict(code: number | string) {
   if (locked.value) return
   const numeric = Number(code)
   Object.assign(state, {
-    district: nameOf(numeric),
+    district: cityNameOf(numeric),
     districtCode: numeric,
     street: '',
     code: numeric,
@@ -247,10 +207,17 @@ async function doAction(action: { actionType?: string; value?: unknown; args?: {
   }
 }
 
+/** 内置 setValue 动作会调用目标组件 setData（{ value }）；与 doAction setValue 同语义。 */
+function setData(values: Record<string, unknown>) {
+  if (!values || typeof values !== 'object' || !('value' in values)) return
+  if (name.value) fieldApi.setValue(name.value, values.value)
+}
+
 function makeApi(id: string) {
   return {
     name: id,
     doAction,
+    setData,
     getValue: () => rawValue.value,
     getData: () => ({ value: rawValue.value, ...(name.value ? { [name.value]: rawValue.value } : {}) }),
   }
@@ -267,8 +234,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <FormItem :schema="schema">
-    <div class="vamis-city-picker">
+  <FormItem :schema="schema" :static-display="staticDisplay">
+    <CityAreaMobile
+      v-if="isMobile"
+      :model-value="rawValue"
+      :allow-city="allowCity"
+      :allow-district="allowDistrict"
+      :allow-street="allowStreet"
+      :extract-value="schema.extractValue"
+      :join-values="schema.joinValues"
+      :delimiter="delimiter"
+      :placeholder="env.translate('Select.placeholder')"
+      :disabled="locked"
+      :street="streetDraft"
+      @commit="onMobileCommit"
+      @street-input="onStreetInput"
+      @street-end="onStreetEnd"
+    />
+    <div v-else class="vamis-city-picker">
       <CitySelect
         class="vamis-city-picker__item"
         :model-value="state.provinceCode || undefined"
