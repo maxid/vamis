@@ -31,18 +31,18 @@ export const PDF_VIEWER_NON_PROPERTY_FIELDS: Record<string, PdfViewerNonProperty
   },
   className: {
     owner: 'SchemaRenderer 外层 .vamis-node nodeClass',
-    reason: 'PdfViewer.vue 根占位不消费 schema.className；通用节点 class 由外观槽位编辑。',
+    reason: 'className 由 SchemaRenderer 外层 .vamis-node nodeClass 消费，PdfViewer.vue 不再重复挂载。',
   },
   style: {
     owner: 'SchemaRenderer 外层 nodeStyle',
-    reason: 'PdfViewer.vue 不消费 schema.style；通用内联样式由外观槽位编辑。',
+    reason: 'style 由 SchemaRenderer 外层 .vamis-node nodeStyle 消费，PdfViewer.vue 不再重复挂载。',
   },
   themeCss: {
-    owner: '无运行时挂载：PdfViewer.vue / ViewerStub.vue 未调用 useCustomStyle',
+    owner: '无运行时挂载：PdfViewer.vue 未调用 useCustomStyle',
     reason: 'PDF_VIEWER_STYLES 显式 []，不伪造样式区域。',
   },
   wrapperCustomStyle: {
-    owner: '无运行时挂载：PdfViewer.vue / ViewerStub.vue 未调用 useCustomStyle',
+    owner: '无运行时挂载：PdfViewer.vue 未调用 useCustomStyle',
     reason: '不声明 selectors，原值透传保真。',
   },
   onEvent: {
@@ -56,18 +56,6 @@ export const PDF_VIEWER_NON_PROPERTY_FIELDS: Record<string, PdfViewerNonProperty
   visibleOn: {
     owner: '属性页公共状态组 stateGroup + SchemaRenderer isVisible',
     reason: '公共状态组提供条件显示表达式。',
-  },
-  width: {
-    owner: 'Amis 文档属性，PdfViewer.vue 占位预览未读取',
-    reason: '真实 PDF 渲染未接入（占位预览），不虚报宽度接线。',
-  },
-  height: {
-    owner: 'Amis 文档属性，PdfViewer.vue 占位预览未读取',
-    reason: '真实 PDF 渲染未接入（占位预览），不虚报高度接线。',
-  },
-  background: {
-    owner: 'Amis 文档属性，PdfViewer.vue 占位预览未读取',
-    reason: '真实 PDF 渲染未接入（占位预览），不虚报背景色接线。',
   },
   value: {
     owner: '运行时 readSrc 仅读 src / url / name 数据域，不读 schema.value',

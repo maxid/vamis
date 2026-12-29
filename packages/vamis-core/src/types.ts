@@ -146,7 +146,7 @@ export interface ApiObject {
   data?: PlainObject | string
   headers?: Record<string, string>
   dataType?: 'json' | 'form' | 'form-data'
-  responseType?: 'json' | 'blob' | 'text'
+  responseType?: 'json' | 'blob' | 'arraybuffer' | 'text'
   sendOn?: string
   cache?: number
   requestAdaptor?: string | RequestAdaptor

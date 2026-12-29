@@ -1213,6 +1213,16 @@ export async function defaultFetcher(api: ApiObject, data?: PlainObject, options
     return { status: 0, ok: true, data: blob, fileName }
   }
 
+  if (api.responseType === 'arraybuffer') {
+    const response = await fetch(url.toString(), { method, headers, body, ...signalInit })
+    const data = await response.arrayBuffer()
+    const fileName =
+      parseContentDisposition(response.headers.get('Content-Disposition') || response.headers.get('content-disposition')) ||
+      api.downloadFileName
+    const ok = response.ok !== false
+    return { status: ok ? 0 : response.status, ok, data, fileName }
+  }
+
   const response = await fetch(url.toString(), { method, headers, body, ...signalInit })
   const contentType = String(response.headers?.get?.('content-type') || '')
   if (api.responseType === 'text' || /(?:javascript|ecmascript)/i.test(contentType)) {

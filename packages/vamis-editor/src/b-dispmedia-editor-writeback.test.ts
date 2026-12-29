@@ -296,18 +296,24 @@ const CASES: readonly UnitCase[] = [
   {
     type: 'pdf-viewer',
     label: 'pdf_a',
-    properties: 3,
+    properties: 6,
     events: HOST,
     initial: {
       type: 'pdf-viewer',
       src: '/pdf/old.pdf',
       url: '/pdf/alias-old.pdf',
       name: 'pdfField',
+      width: 400,
+      height: 300,
+      background: '#fff',
     },
     writes: [
       inputWrite('src', '/pdf/new.pdf'),
       inputWrite('url', '/pdf/alias-new.pdf'),
       inputWrite('name', 'pdfField2'),
+      numberWrite('width', '500', 500),
+      numberWrite('height', '400', 400),
+      inputWrite('background', '#f5f5f5'),
     ],
   },
   {

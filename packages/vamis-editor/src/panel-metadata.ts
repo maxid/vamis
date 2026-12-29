@@ -2949,6 +2949,9 @@ function buildPdfViewerPanel(): SchemaObject[] {
       ...group('pdf-viewer-basic', [
         docText('src'),
         docText('url'),
+        contractPropRef('width'),
+        contractPropRef('height'),
+        contractPropRef('background'),
       ], 'pdf-viewer-basic'),
       __editorTitleKey: 'PdfViewer.group.basic',
     },

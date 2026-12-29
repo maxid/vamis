@@ -16,7 +16,6 @@ const SKIP_TYPES = new Set([
   'chart',
   'office-viewer',
   'office-viewer-excel',
-  'pdf-viewer',
   'map',
   'iframe',
   'log',

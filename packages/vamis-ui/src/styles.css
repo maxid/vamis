@@ -17682,6 +17682,94 @@ svg.icon-fail {
   margin-inline: 0;
 }
 
+/* ---- PDFViewer（对齐 Amis PdfViewer + react-pdf 单页画布/工具条） ---- */
+.vamis-pdf-viewer-wrapper {
+  width: 100%;
+}
+.vamis-pdf-viewer {
+  position: relative;
+  width: 100%;
+  min-width: 300px;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 50px 0;
+}
+.vamis-pdf-viewer__content {
+  width: max-content;
+  max-width: 100%;
+}
+.vamis-pdf-viewer__content.is-loaded {
+  box-shadow: rgba(0, 0, 0, 0.2) 0 2px 4px 0;
+}
+.vamis-pdf-viewer__page {
+  position: relative;
+  min-width: min-content;
+  min-height: min-content;
+}
+.vamis-pdf-viewer__canvas {
+  display: block;
+}
+.vamis-pdf-viewer__loading {
+  width: 100%;
+  text-align: center;
+}
+.vamis-pdf-viewer__spinner {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+.vamis-pdf-viewer__tool {
+  position: absolute;
+  z-index: 10;
+  padding: 5px 15px;
+  bottom: 60px;
+  background-color: #444444;
+  border-radius: 10px;
+  color: #fff;
+  text-align: center;
+  user-select: none;
+}
+.vamis-pdf-viewer__tool .gap {
+  margin: 0 4px;
+}
+.vamis-pdf-viewer__icon {
+  display: inline-block;
+  cursor: pointer;
+  width: 20px;
+  height: 1em;
+  margin: 0 10px;
+  vertical-align: middle;
+  color: inherit;
+  line-height: 1;
+}
+.vamis-pdf-viewer__icon svg {
+  display: block;
+  width: 20px;
+  height: 1em;
+}
+.vamis-pdf-viewer__icon:hover {
+  color: var(--colors-brand-5);
+}
+.vamis-pdf-viewer__tool .page-input {
+  width: 40px;
+  padding: 1px 2px;
+  border: 2px inset #767676;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: var(--fontSizeBase);
+  line-height: normal;
+  box-sizing: border-box;
+}
+.vamis-pdf-viewer__error {
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+}
+
 /* ---- 皮肤迁出模板（2026-11 第七刀） ---- */
 .vamis-fieldset {
   min-width: 0;

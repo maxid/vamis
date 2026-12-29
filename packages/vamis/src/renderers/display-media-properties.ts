@@ -338,6 +338,9 @@ export const PDF_VIEWER_PROPERTY_SPECS: readonly DisplayPropertySpec[] = [
   { name: 'src', zh: 'PDF 地址', en: 'PDF URL', valueType: 'string', edit: 'custom' },
   { name: 'url', zh: 'PDF 地址别名（url）', en: 'PDF URL alias (url)', valueType: 'string', edit: 'custom' },
   { name: 'name', zh: '文件字段名', en: 'File field name', valueType: 'string', edit: 'auto' },
+  { name: 'width', zh: 'PDF 宽度', en: 'PDF width', valueType: 'number', edit: 'auto', editorPrecision: 0 },
+  { name: 'height', zh: 'PDF 高度', en: 'PDF height', valueType: 'number', edit: 'auto', editorPrecision: 0 },
+  { name: 'background', zh: 'PDF 背景色', en: 'PDF background', valueType: 'string', edit: 'auto' },
 ]
 
 export const PDF_VIEWER_GROUPS: Readonly<Record<string, DisplayGroupSpec>> = {

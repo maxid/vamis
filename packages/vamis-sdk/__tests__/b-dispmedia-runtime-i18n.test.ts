@@ -153,7 +153,7 @@ describe('B-DispMedia runtime i18n, host overrides and locale switching', () => 
     await stopStream('en-US')
   })
 
-  it('localizes OfficeViewer/PdfViewer default name and placeholder hint, switches live and honors host overrides', async () => {
+  it('localizes OfficeViewer default name and placeholder hint, switches live and honors host overrides', async () => {
     const office = mount({ type: 'office-viewer' }, { locale: 'zh-CN' })
     await flush()
     const officeFile = () => office.host.querySelector('.vamis-viewer-stub__file')?.textContent?.trim()
@@ -170,35 +170,27 @@ describe('B-DispMedia runtime i18n, host overrides and locale switching', () => 
 
     const pdf = mount({ type: 'pdf-viewer' }, { locale: 'zh-CN' })
     await flush()
-    const pdfFile = () => pdf.host.querySelector('.vamis-viewer-stub__file')?.textContent?.trim()
-    const pdfHint = () => pdf.host.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()
-    expect(pdfFile()).toBe('pdf 文档')
-    expect(pdfHint()).toBe('未接入预览')
+    expect(pdf.host.querySelector('[data-slot="pdf-viewer"] svg')).toBeTruthy()
+    expect(pdf.host.textContent).toContain('PDF viewer')
     pdf.scoped.updateProps({ locale: 'en-US' })
     await flush()
-    expect(pdfFile()).toBe('PDF document')
-    expect(pdfHint()).toBe('Preview not connected')
+    expect(pdf.host.querySelector('[data-slot="pdf-viewer"] svg')).toBeTruthy()
 
     try {
       registerLocale('en-US', { 'OfficeViewer.runtime.notConnected': 'HOST_OFFICE_HINT' })
-      registerLocale('en-US', { 'PdfViewer.runtime.notConnected': 'HOST_PDF_HINT' })
       const presetOffice = mount({ type: 'office-viewer', src: '/doc/a.docx' }, { locale: 'en-US' })
-      const presetPdf = mount({ type: 'pdf-viewer', src: '/pdf/a.pdf' }, { locale: 'en-US' })
       await flush()
       expect(presetOffice.host.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()).toBe('HOST_OFFICE_HINT')
-      expect(presetPdf.host.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()).toBe('HOST_PDF_HINT')
       extendLocale('en-US', { 'OfficeViewer.runtime.notConnected': 'LATE_OFFICE_HINT' })
       const late = mount({ type: 'office-viewer', src: '/doc/b.docx' }, { locale: 'en-US' })
       await flush()
       expect(late.host.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()).toBe('LATE_OFFICE_HINT')
       registerLocale('en-US', {
         'OfficeViewer.runtime.notConnected': 'Preview not connected',
-        'PdfViewer.runtime.notConnected': 'Preview not connected',
       })
     } finally {
       registerLocale('en-US', {
         'OfficeViewer.runtime.notConnected': 'Preview not connected',
-        'PdfViewer.runtime.notConnected': 'Preview not connected',
       })
     }
   })

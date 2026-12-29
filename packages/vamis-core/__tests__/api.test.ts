@@ -401,6 +401,39 @@ describe('qsOptions', () => {
     }
   })
 
+  it('reads binary arraybuffer responses for pdf-viewer and keeps ok/status', async () => {
+    const bytes = new Uint8Array([37, 80, 68, 70, 45]).buffer
+    const fetch = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => bytes,
+      headers: { get: () => '' },
+    }))
+    vi.stubGlobal('fetch', fetch)
+    try {
+      const result = await defaultFetcher({ url: '/demo.pdf', responseType: 'arraybuffer' })
+      expect(result).toMatchObject({ ok: true, status: 0 })
+      expect((result as { data: ArrayBuffer }).data).toBe(bytes)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    const failed = vi.fn(async () => ({
+      ok: false,
+      status: 404,
+      arrayBuffer: async () => new ArrayBuffer(0),
+      headers: { get: () => '' },
+    }))
+    vi.stubGlobal('fetch', failed)
+    try {
+      await expect(defaultFetcher({ url: '/missing.pdf', responseType: 'arraybuffer' })).resolves.toMatchObject({
+        ok: false,
+        status: 404,
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('JSON body strips __scoped so circular scoped graphs do not throw', async () => {
     const scoped: Record<string, unknown> = {}
     scoped.parent = scoped

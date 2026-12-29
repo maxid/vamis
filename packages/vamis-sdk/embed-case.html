@@ -420,6 +420,9 @@
               if (control) return control
             }
           }
+          if (node.type === 'pdf-viewer') {
+            return document.querySelector('.cxd-PdfViewer, .vamis-pdf-viewer')
+          }
           if (node.id) {
             const byId = document.getElementById(node.id)
             if (byId) return byId
@@ -557,6 +560,9 @@
             // Amis CodeMirror 懒加载块在对照页可能尚未挂载（容器为空）；schema 中 \${...} 转义值按 Amis 运行时解转义结果比较。
             const raw = node.schemaValue
             return typeof raw === 'string' ? raw.replace(/\\\$\{/g, '${') : raw
+          }
+          if (node.type === 'pdf-viewer') {
+            return node.schemaValue
           }
           // 文件/图片输入的原生 input 才是真实控件值；别把表单域里 Amis 不暴露的初始值读成差异。
           if (node.type === 'input-file' || node.type === 'input-image') {

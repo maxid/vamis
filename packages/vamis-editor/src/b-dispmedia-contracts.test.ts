@@ -129,14 +129,14 @@ const UNITS: readonly UnitSpec[] = [
     type: 'pdf-viewer',
     prefix: 'PdfViewer',
     canonical: 'pdf-viewer',
-    properties: 3,
-    auto: 1,
+    properties: 6,
+    auto: 4,
     custom: 2,
     events: HOST,
     styles: [],
     actions: [],
     nonProperty: ns.PDF_VIEWER_NON_PROPERTY_FIELDS,
-    propertyNames: ['src', 'url', 'name'],
+    propertyNames: ['src', 'url', 'name', 'width', 'height', 'background'],
   },
   {
     type: 'video',
@@ -158,7 +158,7 @@ const UNITS: readonly UnitSpec[] = [
 ]
 
 describe('B-DispMedia canonical contracts, panels and Manager paths', () => {
-  it('registers all 7 canonicals with exact 105 properties, 24 events, 2 actions and truthful empty styles', () => {
+  it('registers all 7 canonicals with exact 108 properties, 24 events, 2 actions and truthful empty styles', () => {
     let totalProperties = 0
     let totalAuto = 0
     let totalCustom = 0
@@ -212,7 +212,7 @@ describe('B-DispMedia canonical contracts, panels and Manager paths', () => {
       totalStyles += lookup.contract.styles?.length || 0
     }
     expect([totalProperties, totalAuto, totalCustom, totalEvents, totalActions, totalStyles]).toEqual([
-      105, 69, 36, 24, 2, 0,
+      108, 72, 36, 24, 2, 0,
     ])
   })
 
@@ -230,7 +230,7 @@ describe('B-DispMedia canonical contracts, panels and Manager paths', () => {
     expect(pdf.status).toBe('found')
     if (pdf.status === 'found') {
       expect(pdf.contract.type).toBe('pdf-viewer')
-      expect(pdf.contract.properties?.map((prop) => prop.name)).toEqual(['src', 'url', 'name'])
+      expect(pdf.contract.properties?.map((prop) => prop.name)).toEqual(['src', 'url', 'name', 'width', 'height', 'background'])
     }
     expect(ns.OFFICE_VIEWER_CONTRACT).not.toBe(ns.PDF_VIEWER_CONTRACT)
     expect((ns as unknown as Record<string, unknown>).OFFICE_VIEWER_CONTRACT).toBe(ns.OFFICE_VIEWER_CONTRACT)

@@ -444,13 +444,12 @@ describe('B-DispMedia runtime contract: log / office / pdf / video', () => {
           {
             type: 'pdf-viewer',
             id: 'pdf-node',
-            src: '/pdf/manual.pdf',
             onEvent: EVENT_ACTIONS(HOST),
           },
           {
             type: 'pdf-viewer',
             id: 'pdf-by-name',
-            name: 'pdfField',
+            name: 'pdfEmpty',
           },
         ],
       },
@@ -467,12 +466,14 @@ describe('B-DispMedia runtime contract: log / office / pdf / video', () => {
     expect(officeByName.querySelector('.vamis-viewer-stub__src')?.textContent).toBe('/doc/from-data.docx')
     expect(officeByName.querySelector('.vamis-viewer-stub__file')?.textContent).toBe('from-data.docx')
 
-    const pdf = host.querySelector('.vamis-viewer-stub[data-slot="pdf-viewer"]')!
-    expect(pdf.querySelector('.vamis-viewer-stub__file')?.textContent).toBe('manual.pdf')
-    expect(pdf.querySelector('.vamis-viewer-stub__src')?.textContent).toBe('/pdf/manual.pdf')
-    expect(pdf.querySelector('.vamis-viewer-stub__hint')?.textContent).toBe('未接入预览')
-    const pdfByName = host.querySelectorAll('.vamis-viewer-stub[data-slot="pdf-viewer"]')[1]
-    expect(pdfByName.querySelector('.vamis-viewer-stub__src')?.textContent).toBe('/pdf/from-data.pdf')
+    const pdfNodes = host.querySelectorAll('[data-slot="pdf-viewer"]')
+    expect(pdfNodes).toHaveLength(2)
+    const pdf = pdfNodes[0]
+    expect(pdf.querySelector('svg')).toBeTruthy()
+    expect(pdf.textContent).toContain('PDF viewer')
+    const pdfByName = pdfNodes[1]
+    expect(pdfByName.querySelector('svg')).toBeNull()
+    expect(pdfByName.textContent?.trim()).toBe('')
 
     const officeNode = office.closest('.vamis-node')!
     officeNode.dispatchEvent(new MouseEvent('mouseenter'))

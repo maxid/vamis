@@ -120,9 +120,10 @@ const CASES: readonly RoundtripCase[] = [
   {
     canonical: 'pdf-viewer',
     initial: initialBase('pdf-viewer', {
-      src: '/pdf/A.pdf',
       name: 'pdfA',
-      url: '/pdf/url-A.pdf',
+      width: 400,
+      height: 300,
+      background: '#fff',
     }),
     excludeProps: ['name'],
     excludeEvents: ['mouseenter'],
@@ -130,8 +131,8 @@ const CASES: readonly RoundtripCase[] = [
     bOnlyPropName: 'name',
     bOnlyEventName: 'mouseenter',
     bWrite: { kind: 'input', name: 'name', value: 'pdfB', expectValue: 'pdfB' },
-    aWrite: { kind: 'input', name: 'url', value: '/pdf/url-B.pdf', expectValue: '/pdf/url-B.pdf' },
-    targetSelector: '.vamis-viewer-stub[data-slot="pdf-viewer"]',
+    aWrite: { kind: 'input', name: 'background', value: '#f5f5f5', expectValue: '#f5f5f5' },
+    targetSelector: '[data-slot="pdf-viewer"]',
   },
   {
     canonical: 'video',
