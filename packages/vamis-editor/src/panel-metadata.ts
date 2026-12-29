@@ -2926,11 +2926,15 @@ function buildOfficeViewerPanel(): SchemaObject[] {
       ...group('office-viewer-basic', [
         docText('src'),
         docText('url'),
+        contractPropRef('display'),
+        contractPropRef('loading'),
       ], 'office-viewer-basic'),
       __editorTitleKey: 'OfficeViewer.group.basic',
     },
     {
       ...group('office-viewer-scenario', [
+        contractPropRef('enableVar'),
+        contractPropRef('trackExpression'),
         contractPropRef('wordOptions', { customField: { type: 'json' } }),
         contractPropRef('excelOptions', { customField: { type: 'json' } }),
       ], 'office-viewer-scenario'),

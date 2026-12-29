@@ -14,8 +14,6 @@ const SKIP_TYPES = new Set([
   'js-editor',
   'ts-editor',
   'chart',
-  'office-viewer',
-  'office-viewer-excel',
   'map',
   'iframe',
   'log',

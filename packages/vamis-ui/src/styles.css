@@ -17682,6 +17682,46 @@ svg.icon-fail {
   margin-inline: 0;
 }
 
+/* ---- OfficeViewer（office-viewer Word/Excel 容器；Word 内部样式由库注入，Excel 用 office-viewer-host.css） ---- */
+.vamis-office-viewer-wrapper {
+  position: relative;
+  width: 100%;
+}
+.vamis-office-viewer__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100px;
+  background-color: rgb(247, 247, 249);
+  color: rgb(85, 85, 85);
+  font-family: var(--fontFamilyMonospace);
+  font-size: var(--fontSizeXl);
+  line-height: 1;
+}
+.vamis-office-viewer-wrapper.is-loading {
+  min-height: 80px;
+}
+.vamis-office-viewer__error {
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+}
+.vamis-office-viewer__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  pointer-events: none;
+}
+.vamis-office-viewer__spinner {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  color: var(--text-muted);
+}
+
 /* ---- PDFViewer（对齐 Amis PdfViewer + react-pdf 单页画布/工具条） ---- */
 .vamis-pdf-viewer-wrapper {
   width: 100%;

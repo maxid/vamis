@@ -38,6 +38,7 @@ function mount(
     data?: Record<string, unknown>
     locale?: string
     notify?: (level: string, msg: string) => boolean | void
+    fetcher?: (api: any, data?: any, opts?: any) => Promise<unknown>
   } = {},
 ) {
   const host = document.createElement('div')
@@ -49,7 +50,7 @@ function mount(
       ...(options.data ? { data: options.data } : {}),
       ...(options.locale ? { locale: options.locale } : {}),
     },
-    { notify: options.notify || (() => {}) },
+    { notify: options.notify || (() => {}), ...(options.fetcher ? { fetcher: options.fetcher } : {}) },
   )
   const item = { scoped, host }
   mounts.push(item)
@@ -153,20 +154,26 @@ describe('B-DispMedia runtime i18n, host overrides and locale switching', () => 
     await stopStream('en-US')
   })
 
-  it('localizes OfficeViewer default name and placeholder hint, switches live and honors host overrides', async () => {
+  it('localizes OfficeViewer empty placeholder and fetch error live, switches locale and honors host overrides', async () => {
     const office = mount({ type: 'office-viewer' }, { locale: 'zh-CN' })
     await flush()
-    const officeFile = () => office.host.querySelector('.vamis-viewer-stub__file')?.textContent?.trim()
-    const officeHint = () => office.host.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()
-    expect(officeFile()).toBe('office 文档')
-    expect(officeHint()).toBe('未接入预览')
+    expect(office.host.querySelector('[data-slot="office-viewer"] .vamis-office-viewer__empty')).toBeTruthy()
+    expect(office.host.textContent).toContain('office viewer')
     office.scoped.updateProps({ locale: 'en-US' })
     await flush()
-    expect(officeFile()).toBe('Office document')
-    expect(officeHint()).toBe('Preview not connected')
-    office.scoped.updateProps({ locale: 'zh-CN' })
+    expect(office.host.querySelector('[data-slot="office-viewer"] .vamis-office-viewer__empty')).toBeTruthy()
+
+    const failing = () =>
+      mount(
+        { type: 'office-viewer', src: '/doc/a.docx' },
+        { locale: 'zh-CN', fetcher: vi.fn(async () => ({ ok: false, status: 404 })) },
+      )
+    const failed = failing()
+    await flush(10)
+    expect(failed.host.querySelector('.vamis-office-viewer__error')?.textContent).toBe('加载失败 url:/doc/a.docx')
+    failed.scoped.updateProps({ locale: 'en-US' })
     await flush()
-    expect(officeHint()).toBe('未接入预览')
+    expect(failed.host.querySelector('.vamis-office-viewer__error')?.textContent).toBe('Loading failed url:/doc/a.docx')
 
     const pdf = mount({ type: 'pdf-viewer' }, { locale: 'zh-CN' })
     await flush()
@@ -177,21 +184,26 @@ describe('B-DispMedia runtime i18n, host overrides and locale switching', () => 
     expect(pdf.host.querySelector('[data-slot="pdf-viewer"] .vamis-pdf-viewer__empty')).toBeTruthy()
 
     try {
-      registerLocale('en-US', { 'OfficeViewer.runtime.notConnected': 'HOST_OFFICE_HINT' })
-      const presetOffice = mount({ type: 'office-viewer', src: '/doc/a.docx' }, { locale: 'en-US' })
-      await flush()
-      expect(presetOffice.host.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()).toBe('HOST_OFFICE_HINT')
-      extendLocale('en-US', { 'OfficeViewer.runtime.notConnected': 'LATE_OFFICE_HINT' })
-      const late = mount({ type: 'office-viewer', src: '/doc/b.docx' }, { locale: 'en-US' })
-      await flush()
-      expect(late.host.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()).toBe('LATE_OFFICE_HINT')
-      registerLocale('en-US', {
-        'OfficeViewer.runtime.notConnected': 'Preview not connected',
-      })
+      registerLocale('en-US', { loadingFailed: 'HOST_LOAD_FAILED' })
+      const presetOffice = mount(
+        { type: 'office-viewer', src: '/doc/a.docx' },
+        { locale: 'en-US', fetcher: vi.fn(async () => ({ ok: false, status: 500 })) },
+      )
+      await flush(10)
+      expect(presetOffice.host.querySelector('.vamis-office-viewer__error')?.textContent).toBe(
+        'HOST_LOAD_FAILED url:/doc/a.docx',
+      )
+      extendLocale('en-US', { loadingFailed: 'LATE_LOAD_FAILED' })
+      const late = mount(
+        { type: 'office-viewer', src: '/doc/b.docx' },
+        { locale: 'en-US', fetcher: vi.fn(async () => ({ ok: false, status: 500 })) },
+      )
+      await flush(10)
+      expect(late.host.querySelector('.vamis-office-viewer__error')?.textContent).toBe(
+        'LATE_LOAD_FAILED url:/doc/b.docx',
+      )
     } finally {
-      registerLocale('en-US', {
-        'OfficeViewer.runtime.notConnected': 'Preview not connected',
-      })
+      registerLocale('en-US', { loadingFailed: 'Loading failed' })
     }
   })
 
@@ -250,10 +262,10 @@ describe('B-DispMedia runtime i18n, host overrides and locale switching', () => 
         setup() {
           return () =>
             h(VamisRoot as never, {
-              schema: { type: 'office-viewer', src: '/doc/a.docx' },
+              schema: { type: 'images', value: [] },
               locale: 'zh-CN',
               translate: (key: string) =>
-                key === 'OfficeViewer.runtime.notConnected' ? 'ROOT_OFFICE_HINT' : key,
+                key === 'Images.runtime.empty' ? 'ROOT_IMAGES_EMPTY' : key,
             })
         },
       }),
@@ -261,7 +273,7 @@ describe('B-DispMedia runtime i18n, host overrides and locale switching', () => 
     app.mount(rootHost)
     rootMounts.push({ unmount: () => app.unmount(), remove: () => rootHost.remove() })
     await flush()
-    expect(rootHost.querySelector('.vamis-viewer-stub__hint')?.textContent?.trim()).toBe('ROOT_OFFICE_HINT')
+    expect(rootHost.querySelector('.vamis-images__empty')?.textContent?.trim()).toBe('ROOT_IMAGES_EMPTY')
 
     const enHost = document.createElement('div')
     document.body.appendChild(enHost)

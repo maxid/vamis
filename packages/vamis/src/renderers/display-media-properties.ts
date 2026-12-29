@@ -325,6 +325,10 @@ export const OFFICE_VIEWER_PROPERTY_SPECS: readonly DisplayPropertySpec[] = [
   { name: 'src', zh: '文档地址', en: 'Document URL', valueType: 'string', edit: 'custom' },
   { name: 'url', zh: '文档地址别名（url）', en: 'Document URL alias (url)', valueType: 'string', edit: 'custom' },
   { name: 'name', zh: '文件字段名', en: 'File field name', valueType: 'string', edit: 'auto' },
+  { name: 'display', zh: '是否渲染文档', en: 'Render document', valueType: 'boolean', edit: 'auto', defaultValue: true },
+  { name: 'loading', zh: '显示加载中', en: 'Show loading indicator', valueType: 'boolean', edit: 'auto' },
+  { name: 'enableVar', zh: '开启变量替换', en: 'Enable variables', valueType: 'boolean', edit: 'auto' },
+  { name: 'trackExpression', zh: '变量跟踪表达式', en: 'Track expression', valueType: 'string', edit: 'auto' },
   { name: 'wordOptions', zh: 'Word 渲染配置（场景字段）', en: 'Word rendering options', valueType: 'object', edit: 'custom' },
   { name: 'excelOptions', zh: 'Excel 渲染配置（场景字段）', en: 'Excel rendering options', valueType: 'object', edit: 'custom' },
 ]

@@ -104,9 +104,13 @@ const CASES: readonly RoundtripCase[] = [
   {
     canonical: 'office-viewer',
     initial: initialBase('office-viewer', {
-      src: '/doc/A.docx',
-      name: 'docA',
+      name: 'docField',
+      display: true,
+      loading: false,
+      enableVar: false,
+      trackExpression: '${users}',
       wordOptions: { padding: '8px' },
+      excelOptions: { height: 500 },
     }),
     excludeProps: ['name'],
     excludeEvents: ['mouseenter'],
@@ -114,8 +118,8 @@ const CASES: readonly RoundtripCase[] = [
     bOnlyPropName: 'name',
     bOnlyEventName: 'mouseenter',
     bWrite: { kind: 'input', name: 'name', value: 'docB', expectValue: 'docB' },
-    aWrite: { kind: 'input', name: 'src', value: '/doc/A2.docx', expectValue: '/doc/A2.docx' },
-    targetSelector: '.vamis-viewer-stub[data-slot="office-viewer"]',
+    aWrite: { kind: 'input', name: 'trackExpression', value: '${orders}', expectValue: '${orders}' },
+    targetSelector: '[data-slot="office-viewer"]',
   },
   {
     canonical: 'pdf-viewer',

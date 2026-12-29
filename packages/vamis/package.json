@@ -21,6 +21,7 @@
     "exceljs": "^4.4.0",
     "markdown-it": "^14.1.0",
     "monaco-editor": "^0.57.0",
+    "office-viewer": "0.3.14",
     "pdfjs-dist": "4.3.136",
     "sortablejs": "1.15.0",
     "vue": "^3.5.22"

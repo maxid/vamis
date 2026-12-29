@@ -31,18 +31,18 @@ export const OFFICE_VIEWER_NON_PROPERTY_FIELDS: Record<string, OfficeViewerNonPr
   },
   className: {
     owner: 'SchemaRenderer 外层 .vamis-node nodeClass',
-    reason: 'OfficeViewer.vue 根占位不消费 schema.className；通用节点 class 由外观槽位编辑。',
+    reason: 'className 由 SchemaRenderer 外层 .vamis-node nodeClass 消费。',
   },
   style: {
     owner: 'SchemaRenderer 外层 nodeStyle',
-    reason: 'OfficeViewer.vue 不消费 schema.style；通用内联样式由外观槽位编辑。',
+    reason: 'style 由 SchemaRenderer 外层 .vamis-node nodeStyle 消费。',
   },
   themeCss: {
-    owner: '无运行时挂载：OfficeViewer.vue / ViewerStub.vue 未调用 useCustomStyle',
+    owner: '无运行时挂载：OfficeViewer.vue 未调用 useCustomStyle',
     reason: 'OFFICE_VIEWER_STYLES 显式 []，不伪造样式区域。',
   },
   wrapperCustomStyle: {
-    owner: '无运行时挂载：OfficeViewer.vue / ViewerStub.vue 未调用 useCustomStyle',
+    owner: '无运行时挂载：OfficeViewer.vue 未调用 useCustomStyle',
     reason: '不声明 selectors，原值透传保真。',
   },
   onEvent: {
@@ -56,10 +56,6 @@ export const OFFICE_VIEWER_NON_PROPERTY_FIELDS: Record<string, OfficeViewerNonPr
   visibleOn: {
     owner: '属性页公共状态组 stateGroup + SchemaRenderer isVisible',
     reason: '公共状态组提供条件显示表达式。',
-  },
-  display: {
-    owner: 'Amis 类型声明 display，Vamis OfficeViewer.vue 占位预览未读取',
-    reason: '不虚报展示模式；真实文档预览尚未接入。',
   },
   scenarioType: {
     owner: 'Word (#126) 与 Excel (#127) 均落 type office-viewer；场景差异由 src 后缀与 wordOptions/excelOptions 字段表达',
@@ -78,12 +74,12 @@ export const OFFICE_VIEWER_NON_PROPERTY_FIELDS: Record<string, OfficeViewerNonPr
     reason: '不虚报默认值属性。',
   },
   'wordOptions.*': {
-    owner: 'OfficeViewer.vue 占位预览当前不解析文档，wordOptions 仅作为场景配置整体保留（object custom JSON）',
-    reason: '不拆文档渲染器内部选项为顶层属性；真实 Word 渲染接入时仍由 wordOptions 整体承载。',
+    owner: 'OfficeViewer.vue 解析/渲染 Word 文档时整体传给 office-viewer（object custom JSON）',
+    reason: '不拆文档渲染器内部选项为顶层属性；仍由 wordOptions 整体承载。',
   },
   'excelOptions.*': {
-    owner: 'OfficeViewer.vue 占位预览当前不解析文档，excelOptions 仅作为场景配置整体保留（object custom JSON）',
-    reason: '不拆 Excel 渲染选项为顶层属性；真实 Excel 渲染接入时仍由 excelOptions 整体承载。',
+    owner: 'OfficeViewer.vue 解析/渲染 Excel 文档时整体传给 office-viewer（object custom JSON）',
+    reason: '不拆 Excel 渲染选项为顶层属性；仍由 excelOptions 整体承载。',
   },
 }
 

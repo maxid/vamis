@@ -7,7 +7,7 @@ const UNITS = [
   { type: 'image', prefix: 'Image', keys: 74, locales: 'IMAGE_LOCALES' },
   { type: 'images', prefix: 'Images', keys: 60, locales: 'IMAGES_LOCALES' },
   { type: 'log', prefix: 'Log', keys: 26, locales: 'LOG_LOCALES' },
-  { type: 'office-viewer', prefix: 'OfficeViewer', keys: 17, locales: 'OFFICE_VIEWER_LOCALES' },
+  { type: 'office-viewer', prefix: 'OfficeViewer', keys: 21, locales: 'OFFICE_VIEWER_LOCALES' },
   { type: 'pdf-viewer', prefix: 'PdfViewer', keys: 17, locales: 'PDF_VIEWER_LOCALES' },
   { type: 'video', prefix: 'Video', keys: 50, locales: 'VIDEO_LOCALES' },
 ] as const

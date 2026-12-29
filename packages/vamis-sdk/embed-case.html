@@ -423,6 +423,9 @@
           if (node.type === 'pdf-viewer') {
             return document.querySelector('.cxd-PdfViewer, .vamis-pdf-viewer')
           }
+          if (node.type === 'office-viewer') {
+            return document.querySelector('.cxd-OfficeViewer, .office-viewer')
+          }
           if (node.id) {
             const byId = document.getElementById(node.id)
             if (byId) return byId
@@ -561,7 +564,7 @@
             const raw = node.schemaValue
             return typeof raw === 'string' ? raw.replace(/\\\$\{/g, '${') : raw
           }
-          if (node.type === 'pdf-viewer') {
+          if (node.type === 'pdf-viewer' || node.type === 'office-viewer') {
             return node.schemaValue
           }
           // 文件/图片输入的原生 input 才是真实控件值；别把表单域里 Amis 不暴露的初始值读成差异。

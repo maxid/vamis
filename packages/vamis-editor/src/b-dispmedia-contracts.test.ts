@@ -116,14 +116,14 @@ const UNITS: readonly UnitSpec[] = [
     type: 'office-viewer',
     prefix: 'OfficeViewer',
     canonical: 'office-viewer',
-    properties: 5,
-    auto: 1,
+    properties: 9,
+    auto: 5,
     custom: 4,
     events: HOST,
     styles: [],
     actions: [],
     nonProperty: ns.OFFICE_VIEWER_NON_PROPERTY_FIELDS,
-    propertyNames: ['src', 'url', 'name', 'wordOptions', 'excelOptions'],
+    propertyNames: ['src', 'url', 'name', 'display', 'loading', 'enableVar', 'trackExpression', 'wordOptions', 'excelOptions'],
   },
   {
     type: 'pdf-viewer',
@@ -158,7 +158,7 @@ const UNITS: readonly UnitSpec[] = [
 ]
 
 describe('B-DispMedia canonical contracts, panels and Manager paths', () => {
-  it('registers all 7 canonicals with exact 108 properties, 24 events, 2 actions and truthful empty styles', () => {
+  it('registers all 7 canonicals with exact 112 properties, 24 events, 2 actions and truthful empty styles', () => {
     let totalProperties = 0
     let totalAuto = 0
     let totalCustom = 0
@@ -212,7 +212,7 @@ describe('B-DispMedia canonical contracts, panels and Manager paths', () => {
       totalStyles += lookup.contract.styles?.length || 0
     }
     expect([totalProperties, totalAuto, totalCustom, totalEvents, totalActions, totalStyles]).toEqual([
-      108, 72, 36, 24, 2, 0,
+      112, 76, 36, 24, 2, 0,
     ])
   })
 
@@ -222,7 +222,7 @@ describe('B-DispMedia canonical contracts, panels and Manager paths', () => {
     if (office.status === 'found') {
       expect(office.canonicalType).toBe('office-viewer')
       expect(office.contract.type).toBe('office-viewer')
-      expect(office.contract.properties?.map((prop) => prop.name)).toEqual(['src', 'url', 'name', 'wordOptions', 'excelOptions'])
+      expect(office.contract.properties?.map((prop) => prop.name)).toEqual(['src', 'url', 'name', 'display', 'loading', 'enableVar', 'trackExpression', 'wordOptions', 'excelOptions'])
       expect(ns.OFFICE_VIEWER_CONTRACT.type).toBe('office-viewer')
     }
     expect(ns.getComponentContract('office-viewer-excel').status).toBe('absent')

@@ -65,7 +65,12 @@ async function flush(rounds = 8) {
 
 function mount(
   schema: Record<string, unknown>,
-  options: { data?: Record<string, unknown>; locale?: string; notify?: (level: string, msg: string) => void } = {},
+  options: {
+    data?: Record<string, unknown>
+    locale?: string
+    notify?: (level: string, msg: string) => void
+    fetcher?: (api: any, data?: any, opts?: any) => Promise<unknown>
+  } = {},
 ) {
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -76,7 +81,10 @@ function mount(
       ...(options.data ? { data: options.data } : {}),
       ...(options.locale ? { locale: options.locale } : {}),
     },
-    { notify: options.notify || (() => {}) },
+    {
+      notify: options.notify || (() => {}),
+      ...(options.fetcher ? { fetcher: options.fetcher } : {}),
+    },
   )
   const item = { scoped, host }
   mounts.push(item)
@@ -424,7 +432,7 @@ describe('B-DispMedia runtime contract: log / office / pdf / video', () => {
     ])
   })
 
-  it('office-viewer and pdf-viewer resolve src/name, render their own canonical stub and host events once', async () => {
+  it('office-viewer and pdf-viewer resolve src/name, render real wrappers and host events once', async () => {
     const { host } = mount(
       {
         type: 'page',
@@ -453,18 +461,20 @@ describe('B-DispMedia runtime contract: log / office / pdf / video', () => {
           },
         ],
       },
-      { locale: 'zh-CN' },
+      {
+        locale: 'zh-CN',
+        fetcher: vi.fn(async () => ({ ok: false, status: 404 })),
+      },
     )
     await flush()
-    const office = host.querySelector('.vamis-viewer-stub[data-slot="office-viewer"]')!
-    expect(office.querySelector('.vamis-viewer-stub__kind')?.textContent).toBe('office-viewer')
-    expect(office.querySelector('.vamis-viewer-stub__file')?.textContent).toBe('report.docx')
-    expect(office.querySelector('.vamis-viewer-stub__src')?.textContent).toBe('/doc/report.docx')
-    expect(office.querySelector('.vamis-viewer-stub__hint')?.textContent).toBe('未接入预览')
-    expect(host.querySelectorAll('.vamis-viewer-stub[data-slot="office-viewer"]').length).toBe(2)
-    const officeByName = host.querySelectorAll('.vamis-viewer-stub[data-slot="office-viewer"]')[1]
-    expect(officeByName.querySelector('.vamis-viewer-stub__src')?.textContent).toBe('/doc/from-data.docx')
-    expect(officeByName.querySelector('.vamis-viewer-stub__file')?.textContent).toBe('from-data.docx')
+    const officeNodes = host.querySelectorAll('[data-slot="office-viewer"]')
+    expect(officeNodes).toHaveLength(2)
+    const office = officeNodes[0] as HTMLElement
+    expect(office.classList.contains('vamis-office-viewer-wrapper')).toBe(true)
+    expect(office.querySelector('.office-viewer')).toBeTruthy()
+    expect(office.querySelector('.vamis-office-viewer__empty')).toBeNull()
+    const officeByName = officeNodes[1] as HTMLElement
+    expect(officeByName.querySelector('.office-viewer')).toBeTruthy()
 
     const pdfNodes = host.querySelectorAll('[data-slot="pdf-viewer"]')
     expect(pdfNodes).toHaveLength(2)
@@ -491,10 +501,18 @@ describe('B-DispMedia runtime contract: log / office / pdf / video', () => {
 
     const fallback = mount(
       { type: 'office-viewer', name: 'docField' },
-      { data: { docField: '/doc/from-data.docx' }, locale: 'zh-CN' },
+      {
+        data: { docField: '/doc/from-data.docx' },
+        locale: 'zh-CN',
+        fetcher: vi.fn(async () => ({ ok: false, status: 404 })),
+      },
     )
     await flush()
-    expect(fallback.host.querySelector('.vamis-viewer-stub__src')?.textContent).toBe('/doc/from-data.docx')
+    expect(fallback.host.querySelector('[data-slot="office-viewer"] .office-viewer')).toBeTruthy()
+
+    const emptyPlaceholder = mount({ type: 'office-viewer' }, { locale: 'zh-CN' })
+    await flush()
+    expect(emptyPlaceholder.host.querySelector('.vamis-office-viewer__empty')?.textContent).toBe('office viewer')
   })
 
   it('video renders source/poster/frames/rates, emits play/pause/ended with payload and host events once', async () => {
