@@ -21923,7 +21923,7 @@ svg.icon-fail {
 }
 .vamis-matrix {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
   border-spacing: 0;
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
@@ -21932,7 +21932,7 @@ svg.icon-fail {
 .vamis-matrix th,
 .vamis-matrix td {
   padding-block: 11px;
-  padding-inline: 16px 10px;
+  padding-inline: 10px;
   text-align: left;
   vertical-align: middle;
   border-bottom: 1px solid var(--border);
@@ -21946,28 +21946,50 @@ svg.icon-fail {
   font-weight: var(--fontWeightNormal);
   background: var(--colors-neutral-fill-10);
   padding-block: 11px;
-  padding-inline: 12px 10px;
+  padding-inline: 10px;
   border-bottom-color: var(--card);
+  white-space: nowrap;
+}
+.vamis-matrix thead th:first-child {
+  padding-inline-start: 12px;
+}
+.vamis-matrix thead th:last-child {
+  padding-inline-end: 12px;
+}
+.vamis-matrix thead th:not(:last-child) {
+  border-right: 1px solid var(--card);
+}
+.vamis-matrix thead th:first-child {
+  border-top-left-radius: var(--radius);
+}
+.vamis-matrix thead th:last-child {
+  border-top-right-radius: var(--radius);
 }
 .vamis-matrix tbody td {
   font-size: var(--fontSizeSm);
   line-height: 18px;
-  padding-block: 15px;
-  padding-inline: 16px 10px;
+  padding-block: 11px;
+  padding-inline: 10px;
+}
+.vamis-matrix tbody td:first-child {
+  padding-inline-start: 16px;
+}
+.vamis-matrix tbody td:last-child {
+  padding-inline-end: 16px;
 }
 .vamis-matrix .vamis-checkbox {
   width: 24px;
   height: 21px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin: 5.5px 8px 0 0;
+  vertical-align: middle;
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
 }
 .vamis-matrix__th,
 .vamis-matrix__row-label {
-  vertical-align: middle;
-}
-.vamis-matrix__th > .vamis-checkbox,
-.vamis-matrix__row-label > .vamis-checkbox {
-  margin-inline-end: 8px;
   vertical-align: middle;
 }
 .vamis-matrix__corner {
@@ -21977,10 +21999,6 @@ svg.icon-fail {
   margin-inline-start: 8px;
   font-size: var(--fontSizeSm);
   color: var(--text-muted);
-}
-.vamis-matrix__td .vamis-checkbox,
-.vamis-matrix__th .vamis-checkbox {
-  margin: 0;
 }
 .vamis-matrix .vamis-matrix__text--center {
   text-align: center;

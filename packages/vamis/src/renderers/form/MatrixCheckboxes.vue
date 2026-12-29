@@ -4,6 +4,7 @@ import { Checkbox } from '@maxid-open/vamis-ui'
 import {
   createVamisEvent,
   eventEvalData,
+  filterTpl,
   normalizeOptions,
   requestApi,
   runOnEvent,
@@ -128,6 +129,7 @@ async function commit(next: MatrixCell[][]) {
 
 async function toggleCell(x: number, y: number, checked: boolean) {
   if (locked.value) return
+  if (!multiple.value && !checked) return
   const next = cloneMatrix()
   if (!next[x]) next[x] = []
   if (!next[x][y]) next[x][y] = mergeCell(x, y, { checked: false })
@@ -180,23 +182,44 @@ async function toggleRow(y: number, checked: boolean) {
   await commit(next)
 }
 
+function mergeSourceValue(value: unknown, nextColumns: OptionItem[], nextRows: OptionItem[]): unknown {
+  if (!Array.isArray(value)) return value
+  return value.map((column, x) =>
+    (Array.isArray(column) ? column : []).map((item, y) => ({
+      ...(nextColumns[x] || {}),
+      ...(nextRows[y] || {}),
+      ...(item && typeof item === 'object' ? item : {}),
+    })),
+  )
+}
+
+let sourceSeq = 0
 async function reload() {
   if (!props.schema.source) return
+  const seq = ++sourceSeq
   loading.value = true
   loadError.value = ''
   try {
     const result = await requestApi(props.schema.source as never, { env, data: data.value, reason: 'init' })
+    if (seq !== sourceSeq) return
     if (result.skipped || !result.ok) return
     const payload = (result.data || {}) as Record<string, unknown>
     if (Array.isArray(payload.columns)) remoteColumns.value = normalizeOptions(payload.columns)
     if (Array.isArray(payload.rows)) remoteRows.value = normalizeOptions(payload.rows)
     if (payload.value) {
-      if (name.value) fieldApi.setValue(name.value, payload.value)
+      if (name.value) {
+        fieldApi.setValue(
+          name.value,
+          mergeSourceValue(payload.value, remoteColumns.value ?? [], remoteRows.value ?? []),
+        )
+      }
     }
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : translateComponentRuntime(env, 'MatrixCheckboxes.runtime.loadFailed')
+    if (seq === sourceSeq) {
+      loadError.value = error instanceof Error ? error.message : translateComponentRuntime(env, 'MatrixCheckboxes.runtime.loadFailed')
+    }
   } finally {
-    loading.value = false
+    if (seq === sourceSeq) loading.value = false
   }
 }
 
@@ -218,11 +241,17 @@ async function doAction(action: { actionType?: string; value?: unknown; args?: {
   if (type === 'reload') await reload()
 }
 
+function setData(values: Record<string, unknown>) {
+  if (!values || typeof values !== 'object' || !('value' in values)) return
+  if (name.value) fieldApi.setValue(name.value, values.value)
+}
+
 function makeApi(id: string) {
   return {
     name: id,
     doAction,
     reload,
+    setData,
     getData: () => ({ value: matrix.value, ...(name.value ? { [name.value]: matrix.value } : {}) }),
   }
 }
@@ -236,13 +265,28 @@ onBeforeUnmount(() => {
   for (const api of apis) scoped?.unregister(api as never)
 })
 
+const sourceKey = computed(() => {
+  const source = props.schema.source
+  if (!source) return ''
+  if (typeof source === 'string') return filterTpl(source, data.value)
+  if (typeof source === 'object') {
+    const api = source as Record<string, unknown>
+    if (api.autoRefresh === false) return JSON.stringify(source)
+    return filterTpl(String(api.url ?? ''), data.value)
+  }
+  return ''
+})
+
+let lastSourceKey = ''
 onMounted(() => {
+  lastSourceKey = sourceKey.value
   void reload()
 })
-watch(
-  () => props.schema.source,
-  () => void reload(),
-)
+watch(sourceKey, (key) => {
+  if (!key || key === lastSourceKey) return
+  lastSourceKey = key
+  void reload()
+})
 </script>
 
 <template>

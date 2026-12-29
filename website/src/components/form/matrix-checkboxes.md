@@ -5,8 +5,8 @@ outline: deep
 
 # MatrixCheckboxes 矩阵勾选
 
-::: warning 实现进度 70% · 进行中
-对齐 Amis 6.13.0 二维值 `matrix[列][行] = {...column,...row,checked}`（不再是 `row-col` 字符串）；`multiple`、`singleSelectMode: cell/row/column`、`xCheckAll`/`yCheckAll` 及列/行半选、`rowLabel`/行描述、`source` 远程 rows/columns、change 事件、clear/reset/setValue/reload 动作。
+::: warning 实现进度 80% · 进行中
+对齐 Amis 6.13.0 `MatrixCheckboxes` 与 Table 盒模型：二维值 `matrix[列][行] = {...column,...row,checked}`；`multiple`、`singleSelectMode: cell/row/column`（radio 不可反选）、`xCheckAll`/`yCheckAll` 及列/行半选、`rowLabel`/行描述、`textAlign`、`source` 远程 rows/columns（URL 插值变化重拉、value 合并 rows/columns）、change 事件、clear/reset/setValue/reload 动作；表格 th 44 / 全选 49.5 / td 49.5、checkbox 24×21 + margin 5.5×8、首末列边距 12/16 对齐 Amis Table。文档全部章节桌面浅/深与 375 移动双站核过；余全局深色 token、移动宿主 padding/字阶、json 紧凑排版与 Spinner 遮罩等可数差异。
 :::
 
 `matrix-checkboxes` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -647,9 +647,11 @@ row 模式，每行只能单选某个单元格
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：已注册，行列数据精简。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现覆盖 Amis 文档全部章节：基本用法、全选、单选模式、动态选项（`source` 与 column/cell/row 模式）、属性表（columns / rows / rowLabel / source / multiple / singleSelectMode / textAlign / xCheckAll / yCheckAll）、change 事件、动作 clear / reset / reload / setValue。
 
 ## 与 Amis 的差异
 
-- 双站点击单元格、点击列头半选全选后矩阵 checked 布尔布局逐项一致；单选取 cell 模式保持仅一个 checked。source 走共享 `requestApi`。
-- 差异/未接：Amis `Table` 自动列宽（本实现首列约宽 15px，内部 checkbox 盒 16×16 vs Amis 24×21 容器含行高）；移动端未做专用顶栏/滚动布局；`source` 对 data 变化自动 reload 未完整对齐（仅挂载与 source 变化时请求）。
+- 表格盒模型对齐 Amis `Table`：th 高 44（含全选复选框 49.5）、td 高 49.5、th 首末列 padding 12/10、td 首末列 16/10、checkbox 容器 24×21 + `margin: 5.5px 8px 0 0`、表头 nowrap + 白色右分隔 + 上圆角；点列头/行头全选半选、单选 cell/column/row 与 Amis 一致（单选 radio 点击已选不反选）。桌面仅余 2px 宿主宽度差。
+- `source` 按插值 URL 变化重拉、请求序号防竞态、`value` 按新 rows/columns 合并附加属性；`reset` 按文档说明无 `resetValue` 时回到初始值（Amis 6.13 文档示例实测保持修改后状态，Vamis 为文档一致行为）。
+- 差异/未接：深色 th/td 背景、边框与 checkbox 皮肤走 Vamis 全局深色 token；`source` 加载中无 Amis `Spinner overlay` 遮罩；change 事件 toast 的 `|json` 文本为 Vamis 紧凑排版（Amis 2 空格缩进，值相同）；375 移动预览受 Vamis `Page` 16px 内边距影响控制区宽 223.9 vs Amis 262.8（全局移动壳差；宽表横向滚动、窄列行标签可能换行）；`themeCss` / `wrapperCustomStyle` 走全局 CustomStyle 管道。
+- 验证规格：[2026-12-29 MatrixCheckboxes 文档逐章双站验证](../../../docs/superpowers/specs/component/form/2026-12-29-matrix-checkboxes-dual-site-verify.md)。
