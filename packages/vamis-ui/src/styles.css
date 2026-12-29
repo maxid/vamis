@@ -23230,31 +23230,94 @@ svg.icon-fail {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
+  width: 32px;
   height: 32px;
   padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
   cursor: pointer;
 }
 .vamis-json-schema-member__remove svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 .vamis-json-schema-member__remove:hover {
   color: var(--primary);
+  border-color: var(--primary);
+}
+.vamis-json-schema-member__key input.is-error,
+.vamis-json-schema-member__key select.is-error {
+  border-color: var(--destructive);
+}
+.vamis-json-schema-member__suggest {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+.vamis-json-schema-member__suggestions {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  z-index: 20;
+  margin-top: 2px;
+  padding-block: 4px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+.vamis-json-schema-member__suggestion {
+  display: block;
+  width: 100%;
+  padding-block: 4px;
+  padding-inline: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  line-height: 20px;
+  text-align: start;
+  cursor: pointer;
+}
+.vamis-json-schema-member__suggestion:hover {
+  background: var(--muted);
 }
 .vamis-json-schema-object__add {
-  display: inline-block;
-  margin-top: var(--gap-xs, 4px);
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  height: 22px;
   padding-block: 2px;
-  padding-inline: 0;
+  padding-inline: 4px;
   border: 0;
   background: transparent;
   color: var(--link-color, var(--primary));
-  font-size: var(--fontSizeBase);
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightNormal);
+  line-height: 18px;
   cursor: pointer;
+}
+.vamis-json-schema-formula-field {
+  width: 100%;
+  min-width: 0;
+}
+.vamis-json-schema-formula-field > .vamis-form-item {
+  margin: 0;
+  padding-block: 0;
+  width: 100%;
+}
+.vamis-json-schema-formula-field > .vamis-form-item > .vamis-form-item__value {
+  width: 100%;
+  min-width: 0;
+}
+.vamis-json-schema-formula-field .vamis-form-item__value {
+  margin-bottom: 0;
 }
 .vamis-json-schema-array__member {
   display: flex;
@@ -27887,3 +27950,230 @@ iframe.vamis-iframe {
   opacity: 0.6;
 }
 /* slider-verify end */
+
+/* C9 App shell motion & loading progress (opt-in only) */
+.vamis-app--progress-viewport {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  .vamis-app--motion.vamis-app--motion-sidebar .vamis-app__layout {
+    transition: grid-template-columns var(--pro-motion-duration, 280ms) cubic-bezier(0.2, 0, 0, 1);
+  }
+  .vamis-app--motion.vamis-app--motion-sidebar.is-aside-brand {
+    transition: grid-template-columns var(--pro-motion-duration, 280ms) cubic-bezier(0.2, 0, 0, 1);
+  }
+  .vamis-app--motion.vamis-app--motion-sidebar:not(.vamis-app--shell) .vamis-app__layout.is-folded {
+    grid-template-columns: var(--app-folded-width, 4rem) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1023px) {
+  .vamis-app--motion .vamis-app__aside {
+    transition: transform var(--pro-motion-duration, 280ms) ease-out;
+  }
+  .vamis-app--motion .vamis-app__backdrop {
+    animation: vamis-app-backdrop-in var(--pro-motion-duration, 280ms) ease-out;
+  }
+}
+
+@keyframes vamis-app-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.vamis-app--motion.vamis-app--motion-sidebar .vamis-app__aside {
+  overflow-x: hidden;
+}
+.vamis-app--motion.vamis-app--motion-sidebar .vamis-app__nav {
+  overflow-x: hidden;
+}
+.vamis-app--motion .vamis-app__nav-label {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  transition: opacity 120ms ease;
+}
+.vamis-app--motion.is-expanding .vamis-app__nav-label {
+  opacity: 0;
+}
+
+.vamis-app--motion.is-without-motion,
+.vamis-app--motion.is-without-motion *,
+.vamis-app--motion.is-without-motion *::before,
+.vamis-app--motion.is-without-motion *::after {
+  transition: none !important;
+}
+
+.vamis-app__submenu-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--pro-motion-duration, 280ms) cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s linear 0s;
+}
+.vamis-app__submenu-wrap > .vamis-app__submenu-children {
+  overflow: hidden;
+  min-height: 0;
+}
+.vamis-app__submenu-wrap.is-closed {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--pro-motion-duration, 280ms) cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s linear var(--pro-motion-duration, 280ms);
+}
+.vamis-app__submenu-wrap.is-closed > .vamis-app__submenu-children {
+  padding-top: 0;
+  padding-bottom: 0;
+  margin: 0;
+}
+
+.vamis-app--motion .vamis-caret svg {
+  transition: transform 160ms ease;
+}
+
+[data-menu-style="indicator"] .vamis-app__nav {
+  position: relative;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+[data-menu-style="indicator"] .vamis-app__nav.is-active,
+[data-menu-style="indicator"] .vamis-app__nav.is-active:hover {
+  position: relative;
+  background: var(--accent);
+  color: var(--primary);
+}
+[data-menu-style="indicator"] .vamis-app__nav.is-active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.vamis-app__submenu-flyout--motion {
+  transition: opacity 150ms ease-out, box-shadow 150ms ease-out;
+}
+.vamis-app__submenu-flyout--motion .vamis-app__submenu-flyout-list {
+  animation: vamis-app-flyout-list-in 150ms ease-out;
+}
+[dir="rtl"] .vamis-app__submenu-flyout--motion .vamis-app__submenu-flyout-list {
+  animation-name: vamis-app-flyout-list-in-rtl;
+}
+@keyframes vamis-app-flyout-list-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes vamis-app-flyout-list-in-rtl {
+  from { opacity: 0; transform: translateX(4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.vamis-page-fade-enter-active,
+.vamis-page-fade-leave-active {
+  transition: opacity 160ms ease;
+}
+.vamis-page-fade-enter-from,
+.vamis-page-fade-leave-to {
+  opacity: 0;
+}
+.vamis-page-fade-slide-enter-active,
+.vamis-page-fade-slide-leave-active {
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+.vamis-page-fade-slide-enter-from,
+.vamis-page-fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.vamis-pro-progress {
+  position: fixed;
+  top: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  pointer-events: none;
+  z-index: var(--vamis-pro-progress-z, 1030);
+  opacity: 1;
+  transition: opacity 160ms ease;
+  background: transparent;
+  overflow: visible;
+}
+.vamis-pro-progress[data-progress-state="idle"] {
+  opacity: 0;
+}
+.vamis-pro-progress[data-progress-state="finishing"] {
+  opacity: 0;
+  transition: opacity 160ms ease 80ms;
+}
+.vamis-pro-progress.vamis-pro-progress--viewport {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.vamis-pro-progress__bar {
+  height: 100%;
+  width: 100%;
+  background: var(--primary);
+  transform-origin: left center;
+  transform: scaleX(0.15);
+  will-change: transform;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+[dir="rtl"] .vamis-pro-progress__bar {
+  transform-origin: right center;
+}
+.vamis-pro-progress[data-progress-state="active"] .vamis-pro-progress__bar {
+  animation: vamis-pro-progress-indeterminate 2.2s ease-in-out infinite;
+}
+.vamis-pro-progress[data-progress-state="finishing"] .vamis-pro-progress__bar {
+  animation: none;
+  transform: scaleX(1);
+  transition: transform 180ms ease-out;
+}
+.vamis-pro-progress__spinner {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 12px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  border-top-color: var(--primary);
+  border-radius: 9999px;
+  animation: vamis-pro-progress-spin 0.8s linear infinite;
+  pointer-events: none;
+}
+.vamis-pro-progress[data-progress-state="idle"] .vamis-pro-progress__spinner {
+  visibility: hidden;
+}
+@keyframes vamis-pro-progress-indeterminate {
+  0% { transform: scaleX(0.12); opacity: 0.75; }
+  45% { transform: scaleX(0.58); opacity: 1; }
+  100% { transform: scaleX(0.82); opacity: 0.85; }
+}
+@keyframes vamis-pro-progress-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vamis-app--motion,
+  .vamis-app--motion *,
+  .vamis-app--motion *::before,
+  .vamis-app--motion *::after,
+  .vamis-app__submenu-wrap {
+    transition-duration: 0s !important;
+  }
+  .vamis-app--motion .vamis-app__backdrop,
+  .vamis-app__submenu-flyout--motion .vamis-app__submenu-flyout-list,
+  .vamis-pro-progress__spinner {
+    animation: none !important;
+  }
+  .vamis-pro-progress[data-progress-state="active"] .vamis-pro-progress__bar {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}
+/* C9 App shell motion & loading progress end */

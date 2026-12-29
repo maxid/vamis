@@ -24,11 +24,20 @@ export const JSON_SCHEMA_OWN_SPECS: readonly JsonSchemaPropertySpec[] = [
     name: 'schema',
     zh: 'JSON Schema',
     en: 'JSON Schema',
-    descriptionZh: '按 JSON Schema 递归渲染表单；可为对象或含表达式的 JSON 字符串',
-    descriptionEn: 'Render the form recursively from a JSON Schema; object or JSON string with expressions',
+    descriptionZh: '按 JSON Schema 递归渲染表单；可为对象、JSON 字符串、表达式或远程 schema URL',
+    descriptionEn: 'Render the form recursively from a JSON Schema; object, JSON string, expression or remote schema URL',
     valueType: 'object',
     edit: 'custom',
     accepts: ['string'],
+  },
+  {
+    name: 'formula',
+    zh: '字段公式编辑器配置',
+    en: 'Field formula picker config',
+    descriptionZh: '非对象/数组字段使用 InputFormula 公式输入组（mode/mixedMode/variables/functions/inputSettings 等）',
+    descriptionEn: 'Use the InputFormula picker input-group for scalar fields (mode/mixedMode/variables/functions/inputSettings)',
+    valueType: 'object',
+    edit: 'custom',
   },
 ]
 
@@ -87,10 +96,6 @@ export const JSON_SCHEMA_NON_PROPERTY_FIELDS: Record<string, JsonSchemaNonProper
   jsonSchema: {
     owner: 'JsonSchema.vue rawJson 的 schema 回退别名',
     reason: 'schema 优先，jsonSchema 仅作兼容读取；编辑入口统一收敛到 schema 避免双写。',
-  },
-  formula: {
-    owner: 'Amis 6.4 JsonSchema formula（Vamis 未实现）',
-    reason: 'Vamis 运行时只按 schema/jsonSchema 渲染，不读取 formula。',
   },
 }
 

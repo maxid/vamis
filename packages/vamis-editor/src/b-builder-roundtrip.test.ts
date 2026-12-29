@@ -115,8 +115,8 @@ describe('B-Builder A/B and B->A->B fidelity', () => {
       eventTarget: (el) =>
         el.querySelector('[data-editor-canvas] .vamis-json-schema')?.closest('.vamis-node') as Element,
     })
-    expect(res.fullPropNames).toHaveLength(37)
-    expect(res.aPropNames).toHaveLength(36)
+    expect(res.fullPropNames).toHaveLength(38)
+    expect(res.aPropNames).toHaveLength(37)
     expect(res.b1StyleNames).toEqual([])
     expect(res.b2StyleNames).toEqual([])
     const b2 = cleanNodeSourceValue(res.managerB2.schema) as Record<string, unknown>

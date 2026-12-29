@@ -98,7 +98,7 @@ const CONDITION_BUILDER_OWN = [
   'addGroupBtnVisibleOn',
   'resetValue',
 ]
-const JSON_SCHEMA_OWN = ['value', 'schema']
+const JSON_SCHEMA_OWN = ['value', 'schema', 'formula']
 const JSON_SCHEMA_EDITOR_OWN = [
   'value',
   'definitions',
@@ -161,13 +161,13 @@ const UNITS: readonly UnitSpec[] = [
     properties: [...FORM_ITEM_BASE, ...JSON_SCHEMA_OWN],
     own: JSON_SCHEMA_OWN,
     auto: 26,
-    custom: 11,
+    custom: 12,
     falseDefaults: [],
     actions: [],
     groups: ['basic', 'schema', 'state', 'validation'],
-    localeKeys: 78,
+    localeKeys: 81,
     nonProperty: ns.JSON_SCHEMA_NON_PROPERTY_FIELDS,
-    requiredNonProperty: ['type', 'id', 'className', 'style', 'themeCss', 'wrapperCustomStyle', 'onEvent', 'placeholder', 'jsonSchema', 'formula'],
+    requiredNonProperty: ['type', 'id', 'className', 'style', 'themeCss', 'wrapperCustomStyle', 'onEvent', 'placeholder', 'jsonSchema'],
   },
   {
     canonical: 'json-schema-editor',
@@ -364,7 +364,7 @@ describe('B-Builder canonical contracts, panels and cleanup', () => {
       }
       const jsonFields: Array<[string, string[]]> = [
         ['condition-builder', ['value', 'fields', 'formula', 'resetValue']],
-        ['json-schema', ['value', 'schema']],
+        ['json-schema', ['value', 'schema', 'formula']],
         ['json-schema-editor', ['value', 'definitions', 'disabledTypes']],
       ]
       const expectedJson = jsonFields.find(([type]) => type === unit.canonical)![1]
@@ -402,7 +402,7 @@ describe('B-Builder canonical contracts, panels and cleanup', () => {
 
   it('shares the JSON Schema value spec between json-schema and json-schema-editor without mutations', () => {
     expect(ns.JSON_SCHEMA_SHARED_SPECS.map((spec) => spec.name)).toEqual(['value'])
-    expect(ns.JSON_SCHEMA_OWN_SPECS.map((spec) => spec.name)).toEqual(['value', 'schema'])
+    expect(ns.JSON_SCHEMA_OWN_SPECS.map((spec) => spec.name)).toEqual(['value', 'schema', 'formula'])
     expect(ns.JSON_SCHEMA_EDITOR_OWN_SPECS.map((spec) => spec.name)).toEqual([
       'value',
       'definitions',

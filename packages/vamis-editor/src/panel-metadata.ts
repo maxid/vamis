@@ -4587,6 +4587,7 @@ function buildJsonSchemaPanel(): SchemaObject[] {
       [
         contractPropRef('value', { customField: { type: 'json' } }),
         contractPropRef('schema', { customField: { type: 'json' } }),
+        contractPropRef('formula', { customField: { type: 'json' } }),
       ],
       'json-schema-schema',
       'JsonSchema.group.schema',

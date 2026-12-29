@@ -281,7 +281,7 @@ describe('B-Builder runtime i18n, host overrides and style boundaries', () => {
     ).toBe('Field name')
     expect(host.querySelector('.vamis-json-schema-member__remove')?.getAttribute('aria-label')).toBe('Delete')
     expect(host.textContent).toContain('业务标签不翻译')
-    expect(host.textContent).toContain('类型')
+    expect(Array.from(host.querySelectorAll<HTMLInputElement>('.vamis-json-schema-member__suggest input')).map((i) => i.value)).toContain('类型')
     expect(host.textContent).not.toContain('baseControlClassName')
     expect(JSON.stringify(formData(scoped, 'js-i18n-form'))).toBe(JSON.stringify(dataAfterAdd))
 

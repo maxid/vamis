@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, reactive, ref, watch, watchEffect } from 'vue'
 import { Input, VamisIcon } from '@maxid-open/vamis-ui'
 import { useEnv } from '@maxid-open/vamis-core'
 import { translateComponentRuntime } from '../../../component-runtime-locale'
 import Field from './Field.vue'
+import { JsonSchemaValidationKey } from './context'
 
 interface Member {
   id: number
@@ -20,6 +21,7 @@ const props = defineProps<{
   modelValue: unknown
   disabled?: boolean
   collapsable?: boolean
+  formula?: Record<string, any>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 const env = useEnv()
@@ -30,7 +32,14 @@ function runtimeText(suffix: string): string {
 
 let nextId = 1
 const collapsed = ref(props.collapsable === true)
+const focusedKeyId = ref<number | null>(null)
 const members = reactive<Member[]>([])
+const validationContext = inject(JsonSchemaValidationKey, null)
+const validationHandle = validationContext?.register()
+watchEffect(() => {
+  validationHandle?.update(members.filter((member) => member.invalid === 'key').length)
+})
+onBeforeUnmount(() => validationHandle?.dispose())
 
 function asObject(value: unknown): Record<string, any> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, any>) : {}
@@ -180,8 +189,34 @@ const knownKeyOptions = computed(() => {
     label: String(properties[key]?.title || key),
   }))
 })
+const allowKeyInput = computed(() => props.schema?.additionalProperties !== false)
 const expanded = computed(() => props.collapsable !== true || !collapsed.value)
 const allowAdd = computed(() => props.schema?.additionalProperties !== false)
+
+function memberKeyOptions(member: Member) {
+  return knownKeyOptions.value.filter(
+    (item) => !members.some((other) => other !== member && other.name === item.key),
+  )
+}
+function memberSuggestions(member: Member) {
+  return memberKeyOptions(member).filter((item) => item.key !== member.name)
+}
+function keyInputValue(member: Member) {
+  if (focusedKeyId.value === member.id) return member.name
+  const matched = knownKeyOptions.value.find((item) => item.key === member.name)
+  return matched ? matched.label : member.name
+}
+function onKeyFocus(member: Member) {
+  if (props.disabled) return
+  focusedKeyId.value = member.id
+}
+function onKeyBlur(member: Member) {
+  if (focusedKeyId.value === member.id) focusedKeyId.value = null
+}
+function chooseSuggestion(member: Member, key: string) {
+  focusedKeyId.value = null
+  renameMember(member, key)
+}
 </script>
 
 <template>
@@ -207,8 +242,36 @@ const allowAdd = computed(() => props.schema?.additionalProperties !== false)
               <span v-if="member.required" class="vamis-form-item__star">*</span>
               {{ member.schema?.title || member.name }}
             </span>
+            <div
+              v-else-if="knownKeyOptions.length && allowKeyInput"
+              class="vamis-json-schema-member__suggest"
+            >
+              <Input
+                :model-value="keyInputValue(member)"
+                :disabled="disabled"
+                :class="{ 'is-error': member.invalid === 'key' }"
+                :placeholder="runtimeText('keyPlaceholder')"
+                @focus="onKeyFocus(member)"
+                @blur="onKeyBlur(member)"
+                @update:model-value="(value: string | number) => renameMember(member, String(value))"
+              />
+              <div
+                v-if="focusedKeyId === member.id && memberSuggestions(member).length"
+                class="vamis-json-schema-member__suggestions"
+                role="listbox"
+              >
+                <button
+                  v-for="item in memberSuggestions(member)"
+                  :key="item.key"
+                  type="button"
+                  class="vamis-json-schema-member__suggestion"
+                  role="option"
+                  @mousedown.prevent="chooseSuggestion(member, item.key)"
+                >{{ item.label }}</button>
+              </div>
+            </div>
             <select
-              v-else-if="knownKeyOptions.length && knownKeyOptions.some((item) => item.key === member.name)"
+              v-else-if="knownKeyOptions.length && memberKeyOptions(member).length"
               class="vamis-native-select"
               :class="{ 'is-error': member.invalid === 'key' }"
               :value="member.name"
@@ -216,7 +279,7 @@ const allowAdd = computed(() => props.schema?.additionalProperties !== false)
               @change="renameMember(member, ($event.target as HTMLSelectElement).value)"
             >
               <option
-                v-for="item in knownKeyOptions"
+                v-for="item in memberKeyOptions(member)"
                 :key="item.key"
                 :value="item.key"
               >{{ item.label }}</option>
@@ -235,6 +298,7 @@ const allowAdd = computed(() => props.schema?.additionalProperties !== false)
               :schema="member.schema"
               :model-value="member.value"
               :disabled="disabled"
+              :formula="formula"
               collapsable
               @update:model-value="(value: unknown) => updateMemberValue(member, value)"
             />

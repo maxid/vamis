@@ -349,11 +349,22 @@ const headerText = computed(() =>
       ? String(props.schema.label)
       : env.translate('FormulaEditor.title'),
 )
-const placeholder = computed(() =>
-  props.schema.placeholder !== undefined && props.schema.placeholder !== null && props.schema.placeholder !== ''
-    ? String(props.schema.placeholder)
-    : env.translate('placeholder.enter'),
-)
+const inputSettings = computed<Record<string, unknown>>(() => {
+  const raw = props.schema.inputSettings
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+})
+const inputType = computed(() => {
+  const type = inputSettings.value.type
+  return type === 'number' || type === 'integer' ? 'number' : undefined
+})
+const placeholder = computed(() => {
+  if (props.schema.placeholder !== undefined && props.schema.placeholder !== null && props.schema.placeholder !== '') {
+    return String(props.schema.placeholder)
+  }
+  const fallback = inputSettings.value.placeholder
+  if (fallback !== undefined && fallback !== null && fallback !== '') return String(fallback)
+  return env.translate('placeholder.enter')
+})
 const btnVariant = computed(() => levelToVariant(props.schema.level))
 const btnSize = computed(() => (props.schema.btnSize ? sizeToButtonSize(props.schema.btnSize) : 'default'))
 const iconClass = computed(() => {
@@ -405,6 +416,7 @@ watch(
         <Input
           class="vamis-formula-picker__input"
           :class="`vamis-formula-picker__input--border-${borderMode}`"
+          :type="inputType"
           :model-value="String(rawValue)"
           :disabled="locked"
           :readonly="!allowInput"

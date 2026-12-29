@@ -15,6 +15,7 @@ const props = defineProps<{
   modelValue: unknown
   disabled?: boolean
   collapsable?: boolean
+  formula?: Record<string, any>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 const env = useEnv()
@@ -121,6 +122,7 @@ const title = computed(() => String(props.schema?.title || props.schema?.descrip
             :schema="itemsSchema"
             :model-value="member.value"
             :disabled="disabled"
+            :formula="formula"
             @update:model-value="(value: unknown) => updateMember(member, value)"
           />
           <button

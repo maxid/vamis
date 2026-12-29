@@ -5,12 +5,14 @@ import { useEnv } from '@maxid-open/vamis-core'
 import { translateComponentRuntime } from '../../../component-runtime-locale'
 import ObjectField from './ObjectField.vue'
 import ArrayField from './ArrayField.vue'
+import JsonSchemaFormulaField from './JsonSchemaFormulaField.vue'
 
 const props = defineProps<{
   schema: Record<string, any>
   modelValue: unknown
   disabled?: boolean
   collapsable?: boolean
+  formula?: Record<string, any>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 const env = useEnv()
@@ -89,6 +91,7 @@ function onEnum(event: Event) {
     :model-value="modelValue"
     :disabled="disabled"
     :collapsable="collapsable"
+    :formula="formula"
     @update:model-value="update"
   />
   <ArrayField
@@ -97,6 +100,15 @@ function onEnum(event: Event) {
     :model-value="modelValue"
     :disabled="disabled"
     :collapsable="collapsable"
+    :formula="formula"
+    @update:model-value="update"
+  />
+  <JsonSchemaFormulaField
+    v-else-if="formula"
+    :schema="schema"
+    :formula="formula"
+    :model-value="modelValue"
+    :disabled="disabled"
     @update:model-value="update"
   />
   <VamisSwitch

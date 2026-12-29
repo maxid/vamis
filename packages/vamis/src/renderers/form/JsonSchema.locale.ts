@@ -15,6 +15,8 @@ export const JSON_SCHEMA_RUNTIME_LOCALES: Record<string, LocaleConfig> = {
     'JsonSchema.runtime.boolean': '布尔值',
     'JsonSchema.runtime.object': '对象',
     'JsonSchema.runtime.array': '数组',
+    'JsonSchema.runtime.numberPlaceholder': '请输入数字',
+    'JSONSchema.key_invalid': '字段名格式错误',
   },
   'en-US': {
     'JsonSchema.runtime.addProperty': 'Add property',
@@ -23,6 +25,8 @@ export const JSON_SCHEMA_RUNTIME_LOCALES: Record<string, LocaleConfig> = {
     'JsonSchema.runtime.boolean': 'Boolean',
     'JsonSchema.runtime.object': 'Object',
     'JsonSchema.runtime.array': 'Array',
+    'JsonSchema.runtime.numberPlaceholder': 'Please enter a number',
+    'JSONSchema.key_invalid': 'Invalid field name',
   },
 }
 
