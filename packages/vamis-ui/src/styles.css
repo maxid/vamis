@@ -23450,7 +23450,8 @@ svg.icon-fail {
   gap: 4px;
 }
 .vamis-schema-editor__add {
-  margin-top: 7px;
+  margin-top: 4px;
+  height: 22px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -23465,8 +23466,177 @@ svg.icon-fail {
 .vamis-schema-editor__placeholder {
   color: var(--text-muted);
   font-size: var(--fontSizeSm);
-  padding-block: 4px;
+  line-height: 21px;
+  padding-block: 0;
   padding-inline: 0;
+}
+.vamis-schema-editor__advanced {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  cursor: pointer;
+}
+.vamis-schema-editor__advanced:hover {
+  background: var(--colors-neutral-fill-10);
+}
+.vamis-schema-editor__advanced svg {
+  width: 14px;
+  height: 14px;
+}
+.vamis-schema-editor__advanced:disabled,
+.vamis-schema-editor__remove:disabled,
+.vamis-schema-editor__add:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.vamis-schema-editor__advanced.is-mini,
+.vamis-schema-editor__remove.is-mini {
+  width: 24px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+}
+.vamis-schema-editor__advanced.is-mini svg,
+.vamis-schema-editor__remove.is-mini svg {
+  width: 14px;
+  height: 14px;
+}
+.vamis-schema-editor-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fontSizeSm);
+  line-height: 21px;
+}
+.vamis-schema-editor__mini-label {
+  color: var(--text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vamis-schema-editor__mini-type {
+  color: var(--text-muted);
+  font-size: var(--fontSizeSm);
+  flex: none;
+}
+.vamis-schema-editor__add--mini {
+  display: flex;
+  width: 100%;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  color: var(--primary);
+  font-size: var(--fontSizeBase);
+  line-height: 30px;
+  text-decoration: none;
+}
+.vamis-schema-editor__add--mini:hover {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  text-decoration: none;
+}
+.vamis-schema-editor-dialog {
+  width: 500px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 24px 0;
+  border-radius: 6px;
+}
+.vamis-schema-editor-dialog__header {
+  padding-block: 0;
+  padding-inline: 24px;
+  margin-bottom: 16px;
+  gap: 0;
+  align-items: flex-start;
+}
+.vamis-schema-editor-dialog__header h2 {
+  margin: 0;
+  font-size: var(--fontSizeBase);
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+}
+.vamis-schema-editor-dialog__body {
+  padding-block: 0;
+  padding-inline: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.vamis-schema-editor-dialog__field {
+  margin-bottom: 24px;
+}
+.vamis-schema-editor-dialog__field > label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--fontSizeBase);
+  line-height: 21px;
+  color: var(--text-color);
+}
+.vamis-schema-editor-dialog__field .vamis-form-item__star {
+  margin-inline-end: 2px;
+}
+.vamis-schema-editor-dialog__field textarea {
+  min-height: 73px;
+}
+.vamis-schema-editor-dialog__field select.vamis-schema-editor__type {
+  width: 100%;
+  height: var(--control-h, 32px);
+  padding-inline: 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+}
+.vamis-schema-editor-dialog__checkbox {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-bottom: 0 !important;
+  cursor: pointer;
+}
+.vamis-schema-editor-dialog__checkbox .vamis-checkbox {
+  width: 16px;
+  height: 16px;
+}
+.vamis-schema-editor-dialog__advanced .vamis-form-item {
+  margin-bottom: 24px;
+  padding-block: 0;
+  display: block;
+}
+.vamis-schema-editor-dialog__advanced .vamis-form-item__value {
+  margin-bottom: 0;
+}
+.vamis-schema-editor-dialog__error {
+  color: var(--destructive);
+  font-size: var(--fontSizeSm);
+  line-height: 20px;
+  margin-bottom: 8px;
+}
+.vamis-schema-editor-dialog__footer {
+  padding-block: 0;
+  padding-inline: 24px;
+  margin-top: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.vamis-schema-editor-dialog__footer > button {
+  min-width: 72px;
 }
 
 /* ---- ConditionBuilder（对齐 Amis CBGroup / CBGroupOrItem） ---- */

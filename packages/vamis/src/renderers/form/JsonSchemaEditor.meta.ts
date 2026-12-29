@@ -58,6 +58,46 @@ export const JSON_SCHEMA_EDITOR_OWN_SPECS: readonly JsonSchemaPropertySpec[] = [
     valueType: 'array',
     edit: 'custom',
   },
+  {
+    name: 'mini',
+    zh: '迷你模式',
+    en: 'Mini mode',
+    descriptionZh: '窄宽度面板的迷你模式：仅展示字段标题/类型，点击编辑打开详情弹窗',
+    descriptionEn: 'Compact mode for narrow panels: show title/type and open details in a dialog',
+    valueType: 'boolean',
+    edit: 'auto',
+    defaultValue: false,
+  },
+  {
+    name: 'enableAdvancedSetting',
+    zh: '开启高级配置',
+    en: 'Enable advanced settings',
+    descriptionZh: '为每个字段显示高级配置按钮，弹窗包含名称/描述/默认值及 advancedSettings 自定义字段',
+    descriptionEn: 'Show an advanced settings button per field with title/description/default and custom advancedSettings fields',
+    valueType: 'boolean',
+    edit: 'auto',
+    defaultValue: false,
+  },
+  {
+    name: 'advancedSettings',
+    zh: '自定义高级配置',
+    en: 'Custom advanced settings',
+    descriptionZh: '按字段类型配置高级设置弹窗中的附加表单字段（type → Schema 数组）',
+    descriptionEn: 'Per-type schema fields rendered inside the advanced settings dialog (type → schema list)',
+    valueType: 'object',
+    edit: 'custom',
+    accepts: ['object'],
+  },
+  {
+    name: 'placeholder',
+    zh: '占位提示配置',
+    en: 'Placeholder config',
+    descriptionZh: '覆盖 key/title/description/default/empty 占位提示文本',
+    descriptionEn: 'Override key/title/description/default/empty placeholder texts',
+    valueType: 'object',
+    edit: 'custom',
+    accepts: ['object'],
+  },
 ]
 
 export const JSON_SCHEMA_EDITOR_PROPERTIES: readonly ComponentPropertyContract[] = composeContractProperties([
@@ -108,22 +148,6 @@ export const JSON_SCHEMA_EDITOR_NON_PROPERTY_FIELDS: Record<string, JsonSchemaEd
   desc: {
     owner: 'FormItem.vue description ?? desc 回退别名',
     reason: 'FormItem 兼容别名，编辑入口统一收敛到 description 避免双写。',
-  },
-  placeholder: {
-    owner: 'FormItem.vue 顶层占位 + Amis json-schema-editor placeholder 对象（Vamis 未消费）',
-    reason: 'Vamis 编辑器占位使用固定运行时文案键，不读取顶层 schema.placeholder 或 placeholder{key,title,...} 对象。',
-  },
-  mini: {
-    owner: 'Amis json-schema-editor mini（Vamis 未实现迷你模式）',
-    reason: 'Vamis 编辑器未区分迷你模式布局，不读取 mini。',
-  },
-  enableAdvancedSetting: {
-    owner: 'Amis json-schema-editor enableAdvancedSetting（Vamis 未实现高级设置弹窗）',
-    reason: 'Vamis 编辑器无高级设置面板，不读取 enableAdvancedSetting。',
-  },
-  advancedSettings: {
-    owner: 'Amis json-schema-editor advancedSettings（Vamis 未实现高级设置弹窗）',
-    reason: 'Vamis 编辑器无高级设置面板渲染，不读取 advancedSettings。',
   },
 }
 

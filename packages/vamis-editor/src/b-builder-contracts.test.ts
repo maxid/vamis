@@ -105,6 +105,10 @@ const JSON_SCHEMA_EDITOR_OWN = [
   'rootTypeMutable',
   'showRootInfo',
   'disabledTypes',
+  'mini',
+  'enableAdvancedSetting',
+  'advancedSettings',
+  'placeholder',
 ]
 
 interface UnitSpec {
@@ -165,7 +169,7 @@ const UNITS: readonly UnitSpec[] = [
     falseDefaults: [],
     actions: [],
     groups: ['basic', 'schema', 'state', 'validation'],
-    localeKeys: 81,
+    localeKeys: 82,
     nonProperty: ns.JSON_SCHEMA_NON_PROPERTY_FIELDS,
     requiredNonProperty: ['type', 'id', 'className', 'style', 'themeCss', 'wrapperCustomStyle', 'onEvent', 'placeholder', 'jsonSchema'],
   },
@@ -174,14 +178,14 @@ const UNITS: readonly UnitSpec[] = [
     prefix: 'JsonSchemaEditor',
     properties: [...FORM_ITEM_BASE, ...JSON_SCHEMA_EDITOR_OWN],
     own: JSON_SCHEMA_EDITOR_OWN,
-    auto: 28,
-    custom: 12,
-    falseDefaults: ['rootTypeMutable', 'showRootInfo'],
+    auto: 30,
+    custom: 14,
+    falseDefaults: ['rootTypeMutable', 'showRootInfo', 'mini', 'enableAdvancedSetting'],
     actions: [],
     groups: ['basic', 'schema', 'type', 'state', 'validation'],
-    localeKeys: 91,
+    localeKeys: 110,
     nonProperty: ns.JSON_SCHEMA_EDITOR_NON_PROPERTY_FIELDS,
-    requiredNonProperty: ['type', 'id', 'className', 'style', 'themeCss', 'wrapperCustomStyle', 'onEvent', 'placeholder', 'mini', 'enableAdvancedSetting', 'advancedSettings'],
+    requiredNonProperty: ['type', 'id', 'className', 'style', 'themeCss', 'wrapperCustomStyle', 'onEvent'],
   },
 ] as const
 
@@ -365,7 +369,7 @@ describe('B-Builder canonical contracts, panels and cleanup', () => {
       const jsonFields: Array<[string, string[]]> = [
         ['condition-builder', ['value', 'fields', 'formula', 'resetValue']],
         ['json-schema', ['value', 'schema', 'formula']],
-        ['json-schema-editor', ['value', 'definitions', 'disabledTypes']],
+        ['json-schema-editor', ['value', 'definitions', 'disabledTypes', 'advancedSettings', 'placeholder']],
       ]
       const expectedJson = jsonFields.find(([type]) => type === unit.canonical)![1]
       for (const name of expectedJson) {
@@ -409,6 +413,10 @@ describe('B-Builder canonical contracts, panels and cleanup', () => {
       'rootTypeMutable',
       'showRootInfo',
       'disabledTypes',
+      'mini',
+      'enableAdvancedSetting',
+      'advancedSettings',
+      'placeholder',
     ])
     expect(ns.JSON_SCHEMA_SHARED_SPECS[0]).toMatchObject({ valueType: 'object', edit: 'custom' })
     expect(new Set(ns.JSON_SCHEMA_OWN_SPECS.map((spec) => spec.name)).size).toBe(ns.JSON_SCHEMA_OWN_SPECS.length)

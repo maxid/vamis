@@ -6,8 +6,8 @@ describe('B-Builder contract and locale pure entry', () => {
   it('keeps contract import side-effect free and exposes raw bilingual packs for all three canonicals', () => {
     for (const [type, prefix, localeKeys] of [
       ['condition-builder', 'ConditionBuilder', 89],
-      ['json-schema', 'JsonSchema', 81],
-      ['json-schema-editor', 'JsonSchemaEditor', 91],
+      ['json-schema', 'JsonSchema', 82],
+      ['json-schema-editor', 'JsonSchemaEditor', 110],
     ] as const) {
       const lookup = ns.getComponentContract(type)
       expect(lookup.status, type).toBe('found')

@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useEnv } from '@maxid-open/vamis-core'
 import { translateComponentRuntime } from '../../../component-runtime-locale'
 import Field from './Field.vue'
+import SchemaEditorAdvancedDialog from './SchemaEditorAdvancedDialog.vue'
 
 interface TypeOption { label: string; value: string }
+interface Placeholders {
+  key: string
+  title: string
+  description: string
+  default: string
+  empty: string
+}
 interface Member {
   id: number
   key: string
@@ -18,6 +26,10 @@ const props = defineProps<{
   definitions?: Record<string, any>
   disabled?: boolean
   typeMutable?: boolean
+  mini?: boolean
+  enableAdvancedSetting?: boolean
+  advancedSettings?: Record<string, unknown>
+  placeholder?: Placeholders
 }>()
 const emit = defineEmits<{ 'update:value': [value: Record<string, any>] }>()
 const env = useEnv()
@@ -26,9 +38,28 @@ function runtimeText(suffix: string): string {
   return translateComponentRuntime(env, `JsonSchemaEditor.runtime.${suffix}`)
 }
 
+function resolvePlaceholders(next?: Placeholders): Placeholders {
+  return {
+    key: next?.key ?? runtimeText('keyPlaceholder'),
+    title: next?.title ?? runtimeText('titlePlaceholder'),
+    description: next?.description ?? runtimeText('descriptionPlaceholder'),
+    default: next?.default ?? runtimeText('defaultPlaceholder'),
+    empty: next?.empty ?? env.translate('placeholder.empty'),
+  }
+}
+const resolvedPlaceholders = ref<Placeholders>(resolvePlaceholders(props.placeholder))
+watch(
+  () => props.placeholder,
+  (next) => {
+    resolvedPlaceholders.value = resolvePlaceholders(next)
+  },
+  { deep: true },
+)
+
 let nextId = 1
 const members = reactive<Member[]>([])
 let lastEmitted = ''
+const addOpen = ref(false)
 
 function propertiesOf(value: Record<string, any>): Record<string, any> {
   return value && value.properties && typeof value.properties === 'object' && !Array.isArray(value.properties)
@@ -86,10 +117,6 @@ function updateKey(member: Member, key: string) {
   member.key = String(key ?? '').trim()
   pipeOut()
 }
-function updateTitle(member: Member, title: string) {
-  member.schema = { ...member.schema, title }
-  pipeOut()
-}
 function updateRequired(member: Member, required: boolean) {
   member.required = required
   pipeOut()
@@ -113,11 +140,25 @@ function addMember() {
   })
   pipeOut()
 }
+function onAddClick() {
+  if (props.mini) addOpen.value = true
+  else addMember()
+}
+function onAddConfirm(payload: { keyName: string; required: boolean; schema: Record<string, any> }) {
+  members.push({
+    id: nextId++,
+    key: payload.keyName,
+    required: payload.required,
+    schema: payload.schema,
+  })
+  addOpen.value = false
+  pipeOut()
+}
 </script>
 
 <template>
   <div class="vamis-schema-editor-object">
-    <div v-if="!members.length" class="vamis-schema-editor__placeholder">{{ translateComponentRuntime(env, 'placeholder.empty') }}</div>
+    <div v-if="!members.length" class="vamis-schema-editor__placeholder">{{ resolvedPlaceholders.empty }}</div>
     <div v-for="member in members" :key="member.id" class="vamis-schema-editor__member">
       <Field
         :value="member.schema"
@@ -126,11 +167,15 @@ function addMember() {
         :types="types"
         :definitions="definitions"
         :disabled="disabled"
-        :type-mutable="typeMutable"
+        :mini="mini"
+        :enable-advanced-setting="enableAdvancedSetting"
+        :advanced-settings="advancedSettings"
+        :placeholder="resolvedPlaceholders"
         :show-key-title="true"
         :show-required="true"
         :required="member.required"
         :removable="true"
+        :sibling-keys="members.filter((item) => item !== member).map((item) => item.key)"
         @update:key="(key: string) => updateKey(member, key)"
         @update:required="(required: boolean) => updateRequired(member, required)"
         @update:value="(schema: Record<string, any>) => updateSchema(member, schema)"
@@ -140,8 +185,23 @@ function addMember() {
     <button
       type="button"
       class="vamis-schema-editor__add"
+      :class="{ 'vamis-schema-editor__add--mini': mini }"
       :disabled="disabled"
-      @click="addMember"
+      @click="onAddClick"
     >{{ runtimeText('addProperty') }}</button>
+    <SchemaEditorAdvancedDialog
+      v-model:open="addOpen"
+      mode="add"
+      :value="{ type: 'string' }"
+      :show-key-and-required="true"
+      :show-type-select="true"
+      :types="types"
+      :definitions="definitions"
+      :advanced-settings="advancedSettings"
+      :placeholder="resolvedPlaceholders"
+      :existing-keys="members.map((item) => item.key)"
+      :disabled="disabled"
+      @confirm="onAddConfirm"
+    />
   </div>
 </template>

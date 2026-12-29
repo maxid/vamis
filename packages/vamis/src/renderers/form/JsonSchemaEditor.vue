@@ -65,6 +65,31 @@ const rootShowHeader = computed(() =>
     ? !!showRootInfo.value
     : true,
 )
+const mini = computed(() => props.schema.mini === true)
+const enableAdvancedSetting = computed(() => props.schema.enableAdvancedSetting === true)
+const advancedSettings = computed<Record<string, unknown>>(() => {
+  const raw = props.schema.advancedSettings
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+})
+const placeholders = computed(() => {
+  const raw = props.schema.placeholder
+  const custom =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {}
+  const pick = (key: string, fallback: string) => {
+    if (!Object.prototype.hasOwnProperty.call(custom, key)) return fallback
+    const value = custom[key]
+    return value !== undefined && value !== null ? String(value) : fallback
+  }
+  return {
+    key: pick('key', runtimeText('keyPlaceholder')),
+    title: pick('title', runtimeText('titlePlaceholder')),
+    description: pick('description', runtimeText('descriptionPlaceholder')),
+    default: pick('default', runtimeText('defaultPlaceholder')),
+    empty: pick('empty', env.translate('placeholder.empty')),
+  }
+})
 
 function update(next: Record<string, any>) {
   if (name.value) fieldApi.setValue(name.value, next)
@@ -81,6 +106,11 @@ function update(next: Record<string, any>) {
         :disabled="locked"
         :type-mutable="rootTypeMutable"
         :show-header="rootShowHeader"
+        :mini="mini"
+        :enable-advanced-setting="enableAdvancedSetting"
+        :advanced-settings="advancedSettings"
+        :placeholder="placeholders"
+        :expand-members="true"
         @update:value="update"
       />
     </div>
