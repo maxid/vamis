@@ -1,6 +1,7 @@
 /** 文档活示例里 Amis 有、handler 主路径还没接的 mock。对齐 `../amis/mock/cfc/mock/`。 */
 import type { MockPayload } from './handler'
 import loadDataOnceRows from './crud-load-data-once.json'
+import hkMap from './HK.json'
 
 type Input = {
   method: string
@@ -420,17 +421,45 @@ export function handleMockExtras(input: Input): MockPayload | null {
   }
 
   if (pathname === '/api/mock2/chart/chart2') {
+    // 对齐 Amis `mock/cfc/mock/chart/chart2.js`：20 个时刻、visualMap 分段着色、早晚高峰 markArea。
     return ok({
       title: { text: '一天用电量分布', subtext: '纯属虚构' },
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+      toolbox: { show: true, feature: { saveAsImage: {} } },
       xAxis: {
         type: 'category',
         boundaryGap: false,
-        data: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+        data: ['00:00', '01:15', '02:30', '03:45', '05:00', '06:15', '07:30', '08:45', '10:00', '11:15', '12:30', '13:45', '15:00', '16:15', '17:30', '18:45', '20:00', '21:15', '22:30', '23:45'],
       },
-      yAxis: { type: 'value', axisLabel: { formatter: '{value} W' } },
+      yAxis: {
+        type: 'value',
+        axisLabel: { formatter: '{value} W' },
+        axisPointer: { snap: true },
+      },
+      visualMap: {
+        show: false,
+        dimension: 0,
+        pieces: [
+          { lte: 6, color: 'green' },
+          { gt: 6, lte: 8, color: 'red' },
+          { gt: 8, lte: 14, color: 'green' },
+          { gt: 14, lte: 17, color: 'red' },
+          { gt: 17, color: 'green' },
+        ],
+      },
       series: [
-        { name: '用电量', type: 'line', smooth: true, data: [rand(), rand(), rand(50, 200), rand(), rand(), rand(), rand()] },
+        {
+          name: '用电量',
+          type: 'line',
+          smooth: true,
+          data: Array.from({ length: 24 }, () => rand(1, 200)),
+          markArea: {
+            data: [
+              [{ name: '早高峰', xAxis: '07:30' }, { xAxis: '10:00' }],
+              [{ name: '晚高峰', xAxis: '17:30' }, { xAxis: '21:15' }],
+            ],
+          },
+        },
       ],
     })
   }
@@ -597,19 +626,8 @@ export function handleMockExtras(input: Input): MockPayload | null {
   }
 
   if (pathname === '/api/map/HK') {
-    return {
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          properties: { name: 'Hong Kong', ISO: 'HKG' },
-          geometry: {
-            type: 'Polygon',
-            coordinates: [[[113.8, 22.15], [114.45, 22.15], [114.45, 22.57], [113.8, 22.57], [113.8, 22.15]]],
-          },
-        },
-      ],
-    } as unknown as MockPayload
+    // 对齐 Amis `mock/cfc/mock/map/HK.json`：18 区 GeoJSON，配合示例 nameMap 显示中文区名。
+    return hkMap as unknown as MockPayload
   }
 
   if (pathname === '/api/pages') {

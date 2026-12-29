@@ -43,6 +43,20 @@ describe('chart config helpers (Amis Chart parity)', () => {
     expect(parseChartConfig("{ series: [{ type: 'bar', data: [1, 2] }] }")).toEqual({
       series: [{ type: 'bar', data: [1, 2] }],
     })
+    class Gradient {
+      stops: unknown
+      constructor(stops: unknown) {
+        this.stops = stops
+      }
+    }
+    const echarts = { graphic: { RadialGradient: Gradient } }
+    const parsed = prepareChartOption(
+      "{ backgroundColor: new echarts.graphic.RadialGradient(['#fff']), series: [{ type: 'scatter', symbolSize: function (data) { return data[2]; } }] }",
+      {},
+      { echarts },
+    ) as any
+    expect(parsed.backgroundColor).toBeInstanceOf(Gradient)
+    expect(parsed.series[0].symbolSize([0, 0, 9])).toBe(9)
     const option = prepareChartOption(
       { series: [{ data: '${line}' }] },
       { line: [3, 4] },

@@ -23,7 +23,9 @@ export const CHART_FUNCTION_KEYS = [
 ] as const
 
 function isPlainObject(value: unknown): value is PlainObject {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
 }
 
 /** Chart 配置是 schema 的一部分，dataFilter / 函数恢复都不能回写作者 schema。 */
@@ -107,10 +109,10 @@ export function chartDataMapping(value: unknown, data: PlainObject = {}): unknow
   return out
 }
 
-/** Amis `config` 支持对象或字符串（字符串按 JS 字面量求值）。 */
-export function parseChartConfig(config: unknown): unknown {
+/** Amis `config` 支持对象或字符串（字符串按 JS 字面量求值）。字符串里会引用 `echarts`。 */
+export function parseChartConfig(config: unknown, echarts?: unknown): unknown {
   if (typeof config !== 'string') return config
-  return new Function(`return ${config}`)()
+  return new Function('echarts', `return ${config}`)(echarts)
 }
 
 /**
@@ -154,7 +156,7 @@ export function prepareChartOption(
   data: PlainObject = {},
   options: PrepareChartOptionOptions = {},
 ): unknown {
-  let config = cloneChartConfig(parseChartConfig(rawConfig))
+  let config = cloneChartConfig(parseChartConfig(rawConfig, options.echarts))
   if (options.dataFilter != null) {
     config = chartApplyDataFilter(config, options.echarts, data, options.dataFilter)
   }
