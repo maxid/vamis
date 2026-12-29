@@ -5,7 +5,7 @@
 
 ## 0. 一页结论
 
-Style 是作者改观感的**四条通道**：`cssVars`、`className` helper、主题包、局部 `style`。文档共 63 篇：开始 4 篇（快速开始、CSS 变量、响应式、状态）+ Layout 9 / Flex 6 / Grid 8 / Box Alignment 9 / Spacing 3 / Sizing 2 / Typography 15 / Background 1 / Border 4 / Effect 2。主路径整体 90%，低分集中在快速开始 50%、响应式 45%、CSS 变量 70%；三类颜色（文字 / 背景 / 边框）色盘表已逐档核对到 90%。
+Style 是作者改观感的**四条通道**：`cssVars`、`className` helper、主题包、局部 `style`。文档共 63 篇：开始 4 篇（快速开始、CSS 变量、响应式、状态）+ Layout 9 / Flex 6 / Grid 8 / Box Alignment 9 / Spacing 3 / Sizing 2 / Typography 15 / Background 1 / Border 4 / Effect 2。主路径整体 90%，低分集中在快速开始 50%、CSS 变量 70%；三类颜色（文字 / 背景 / 边框）色盘表已逐档核对到 90%。
 
 ## 1. 边界与优先级（先读）
 
@@ -23,7 +23,7 @@ Style 是作者改观感的**四条通道**：`cssVars`、`className` helper、�
 
 | 组 | 篇数 | 页面 | 状态 |
 |---|---:|---|---|
-| 开始 | 4 | 快速开始、CSS 变量、响应式、状态 | 50 / 70 / 45 / 90 |
+| 开始 | 4 | 快速开始、CSS 变量、响应式、状态 | 50 / 70 / 90 / 90 |
 | Layout | 9 | box-sizing、display、float、clear、overflow、position、inset、visibility、z-index | 90 |
 | Flexbox | 6 | direction、wrap、flex、grow、shrink、order | 90 |
 | Grid | 8 | columns、column-start-end、rows、row-start-end、auto-flow、auto-columns、auto-rows、gap | 90 |
@@ -160,19 +160,19 @@ Style 是作者改观感的**四条通道**：`cssVars`、`className` helper、�
 ## 4. 当前缺口
 
 - 快速开始只 50%：四条通道的边界和完整 demo 未收口。
-- 响应式 45%：`m:`/`pc:` 全色盘矩阵未生成，文档不能承诺“所有类都支持”。
+- 响应式 90%：Amis helper 全矩阵 `m:`/`pc:` 已生成（含色盘 / 状态组合），Vamis 语义色扩展已补两档，见 [验证规格](../../superpowers/specs/2026-12-29-style-responsive-design-verify.md)。
 - 背景/边框/文字三类颜色 90%：色盘表已逐档对齐 Amis 6.13.0（语义色走 token 的差异已记录）；余下差异均为设计选择。
 - CSS 变量 70%：完整 Amis 变量表未一一对照；`registerTheme` 只接了入口。
 - 深色/375px 下 helper/边框/阴影的视觉验收未成体系。
 
-## 5. 验收清单（文档核对：3 / 12）
+## 5. 验收清单（文档核对：4 / 12）
 
 - [x] website/src/style 63 篇与 styleNav 已定位
 - [x] styles.css / themes.css / 样式规范已定位
 - [x] 四条通道与分组缺口已盘点
 - [ ] 每页类名/变量表与实现逐项核对
 - [ ] CSS 变量页 Amis 名 → token 映射补全
-- [ ] 响应式页 `m:`/`pc:` 覆盖矩阵核对
+- [x] 响应式页 `m:`/`pc:` 覆盖矩阵核对
 - [x] 三类颜色页色盘表对齐
 - [ ] 每页活示例运行、无 console error
 - [ ] 浅色/深色截图或可切换示例
@@ -182,6 +182,6 @@ Style 是作者改观感的**四条通道**：`cssVars`、`className` helper、�
 
 ## 6. 后续
 
-1. 先补快速开始四条通道与响应式矩阵。
+1. 先补快速开始四条通道。
 2. 颜色三页色盘表已对齐（2026-12-23）；CSS 变量页补 Amis 别名全表。
 3. 统一每页「相关组件 / 相关 token」尾部链接。

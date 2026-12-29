@@ -7,7 +7,7 @@
  * - 菜单接口只下发菜单元数据（不含任何页面 `schema`），页面 Schema 由 `/page-schema` 按需异步下发；
  * - 菜单权限分配树与左侧菜单同源（同一后端菜单目录），角色授权保存后实时驱动该角色的菜单下发。
  */
-
+import { resolveSceneMenuIcon } from '../../examples/pro/scene-menu-icons'
 import { jsonRaw, type MockRaw } from '../../mock/raw-response'
 import type { MockPayload } from '../../mock/handler'
 
@@ -229,11 +229,19 @@ function isAssignablePermissionNode(n: MenuRec): boolean {
   return n.extend.type === '3' || n.extend.visibleFlag !== false
 }
 
-function permissionTreeNodes(nodes: MenuRec[]): Array<{ label: string; value: string; key: string; type: string; children: unknown[] }> {
-  const out: Array<{ label: string; value: string; key: string; type: string; children: unknown[] }> = []
+function permissionTreeNodes(nodes: MenuRec[]): Array<{ label: string; value: string; key: string; icon: string; type: string; children: unknown[] }> {
+  const out: Array<{ label: string; value: string; key: string; icon: string; type: string; children: unknown[] }> = []
   for (const n of nodes) {
     if (!isAssignablePermissionNode(n)) continue
-    out.push({ label: n.title, value: n.key, key: n.key, type: n.extend.type, children: permissionTreeNodes(n.children) })
+    const isDir = n.extend.type === '0' || n.extend.type === '3'
+    out.push({
+      label: n.title,
+      value: n.key,
+      key: n.key,
+      icon: resolveSceneMenuIcon(n.extend.icon, isDir),
+      type: n.extend.type,
+      children: permissionTreeNodes(n.children),
+    })
   }
   return out
 }
@@ -451,6 +459,8 @@ function permissionPage(sessionRole: SceneRole): Record<string, unknown> {
             resetValue: [],
             labelField: 'label',
             valueField: 'value',
+            iconField: 'icon',
+            showIcon: true,
             source: '/api/pro-mock/scene/permission/menu-tree',
           },
           { type: 'submit', label: '保存菜单权限', level: 'primary', className: 'scene-save-grant-btn' },

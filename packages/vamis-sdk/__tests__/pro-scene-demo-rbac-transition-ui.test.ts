@@ -173,6 +173,16 @@ describe('/pro/scene-demo 三段式异步低码菜单 + 转场 + 菜单权限同
     const treeLabels = [...host.querySelectorAll('.scene-permission-tree .vamis-tree__text')].map((el) => (el.textContent || '').trim())
     expect(treeLabels).toContain('物模型管理')
     expect(treeLabels).toContain('设备管理')
+    // 授权菜单树体现菜单图标：类名透传 fa-microchip、iconMap 映射 icon-project→fa-layer-group、转场容器图标 fa-project-diagram
+    const findPermLabels = (text: string) =>
+      [...host.querySelectorAll<HTMLElement>('.scene-permission-tree .vamis-tree__label')]
+        .filter((el) => el.querySelector('.vamis-tree__text')?.textContent?.trim() === text)
+    expect(findPermLabels('设备管理').some((el) => el.querySelector('.vamis-tree__node-icon i.fa-microchip'))).toBe(true)
+    const pmPermIcons = findPermLabels('项目管理')
+      .map((el) => el.querySelector('.vamis-tree__node-icon i')?.className || '')
+      .join(' ')
+    expect(pmPermIcons).toContain('fa-layer-group')
+    expect(pmPermIcons).toContain('fa-project-diagram')
 
     // 取消勾选「物模型管理」并保存 → 当前 admin 左侧主菜单实时不再出现「物模型管理」
     expect(host.querySelector('.vamis-app__aside [data-app-path="/iot/thing"]')).toBeTruthy()

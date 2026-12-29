@@ -159,6 +159,15 @@
   .m\:m-l-md { margin-left: 20px; }
   .m\:m-l-lg { margin-left: 30px; }
   .m\:m-l-xl { margin-left: 40px; }
+  .m\:m-l-xxl { margin-left: 50px; }
+  .m\:m-l-n-xxs { margin-left: -1px; }
+  .m\:m-l-n-xs { margin-left: -5px; }
+  .m\:m-l-n-sm { margin-left: -10px; }
+  .m\:m-l-n { margin-left: -15px; }
+  .m\:m-l-n-md { margin-left: -20px; }
+  .m\:m-l-n-lg { margin-left: -30px; }
+  .m\:m-l-n-xl { margin-left: -40px; }
+  .m\:m-l-n-xxl { margin-left: -50px; }
   .m\:m-r-none { margin-right: 0; }
   .m\:m-r-xs { margin-right: var(--gap-xs); }
   .m\:m-r-sm { margin-right: var(--gap-sm); }
@@ -271,6 +280,15 @@
   .pc\:m-l-md { margin-left: 20px; }
   .pc\:m-l-lg { margin-left: 30px; }
   .pc\:m-l-xl { margin-left: 40px; }
+  .pc\:m-l-xxl { margin-left: 50px; }
+  .pc\:m-l-n-xxs { margin-left: -1px; }
+  .pc\:m-l-n-xs { margin-left: -5px; }
+  .pc\:m-l-n-sm { margin-left: -10px; }
+  .pc\:m-l-n { margin-left: -15px; }
+  .pc\:m-l-n-md { margin-left: -20px; }
+  .pc\:m-l-n-lg { margin-left: -30px; }
+  .pc\:m-l-n-xl { margin-left: -40px; }
+  .pc\:m-l-n-xxl { margin-left: -50px; }
   .pc\:m-r-none { margin-right: 0; }
   .pc\:m-r-xs { margin-right: var(--gap-xs); }
   .pc\:m-r-sm { margin-right: var(--gap-sm); }

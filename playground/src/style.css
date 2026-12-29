@@ -1254,3 +1254,11 @@ html.theme-changing .doc-chrome-switch .vamis-switch__slider::before {
   flex-direction: column;
   gap: 4px;
 }
+
+.role-menu-input-tree .vamis-tree__node-icon > i,
+.scene-permission-tree .vamis-tree__node-icon > i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}

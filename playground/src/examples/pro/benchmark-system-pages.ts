@@ -269,6 +269,8 @@ export function buildSystemRoleMenuPage(currentRole: string = 'admin'): SchemaRe
             resetValue: [],
             labelField: 'label',
             valueField: 'value',
+            iconField: 'icon',
+            showIcon: true,
             source: '/api/pro-mock/benchmark/menu-tree',
           },
           { type: 'submit', label: '保存角色菜单权限', level: 'primary', className: 'role-menu-submit' },

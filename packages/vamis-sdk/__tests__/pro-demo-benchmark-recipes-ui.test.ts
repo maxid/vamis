@@ -714,6 +714,9 @@ describe('D-B1 演示对标：Mock 网关、页面纯 Schema 配方、菜单与�
     expect(findTreeLabel('通用增删改查')).toBeTruthy()
     // 旧假树的「系统管理」分组不再是写死节点，真实分组为「权限与系统」
     expect(findTreeLabel('权限与系统')).toBeTruthy()
+    // 权限树节点体现与左侧导航同源的菜单图标（类名渲染 <i>，非 SVG 源码）
+    expect(findTreeLabel('管理报表')?.querySelector('.vamis-tree__node-icon i.fa-chart-bar')).toBeTruthy()
+    expect(findTreeLabel('通用增删改查')?.querySelector('.vamis-tree__node-icon i')).toBeTruthy()
 
     // 取消勾选「管理报表」并保存（默认编辑当前登录角色 admin）→ 左侧导航立即隐藏 /reports
     const reportLabel = findTreeLabel('管理报表')!

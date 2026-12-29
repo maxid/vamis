@@ -310,12 +310,29 @@
   .m\:order-12 { order: 12; }
   .m\:order-first { order: -9999; }
   .m\:order-last { order: 9999; }
+  .m\:grow { flex-grow: 1; }
+  .m\:grow-0 { flex-grow: 0; }
+  .m\:shrink { flex-shrink: 1; }
+  .m\:shrink-0 { flex-shrink: 0; }
   .m\:order-none { order: 0; }
   .m\:text-left { text-align: left; }
   .m\:text-center { text-align: center; }
   .m\:text-right { text-align: right; }
+  .m\:text-foreground { color: var(--foreground); }
+  .m\:text-muted-foreground { color: var(--muted-foreground); }
+  .m\:text-primary-foreground { color: var(--primary-foreground); }
   .m\:text-destructive { color: var(--destructive); }
+  .m\:text-success-foreground { color: var(--success-foreground); }
+  .m\:text-warning-foreground { color: var(--warning-foreground); }
+  .m\:text-info-foreground { color: var(--info-foreground); }
+  .m\:bg-background { background-color: var(--background); }
+  .m\:bg-card { background-color: var(--card); }
   .m\:bg-muted { background-color: var(--muted); }
+  .m\:bg-primary-foreground { background-color: var(--primary-foreground); }
+  .m\:bg-destructive { background-color: var(--destructive); }
+  .m\:border-border { border-color: var(--border); }
+  .m\:border-input { border-color: var(--input); }
+  .m\:border-destructive { border-color: var(--destructive); }
   .m\:float-left { float: left; }
   .m\:float-right { float: right; }
   .m\:float-none { float: none; }
@@ -455,6 +472,7 @@
   .m\:row-end-auto { grid-row-end: auto; }
   .m\:grid-flow-row { grid-auto-flow: row; }
   .m\:grid-flow-col { grid-auto-flow: column; }
+  .m\:grid-flow-dense { grid-auto-flow: dense; }
   .m\:grid-flow-row-dense { grid-auto-flow: row dense; }
   .m\:grid-flow-col-dense { grid-auto-flow: column dense; }
   .m\:auto-cols-auto { grid-auto-columns: auto; }
@@ -465,6 +483,10 @@
   .m\:auto-rows-min { grid-auto-rows: min-content; }
   .m\:auto-rows-max { grid-auto-rows: max-content; }
   .m\:auto-rows-fr { grid-auto-rows: minmax(0, 1fr); }
+  .m\:gap-xs { gap: var(--gap-xs); }
+  .m\:gap-sm { gap: var(--gap-sm); }
+  .m\:gap-md { gap: var(--gap-md); }
+  .m\:gap-lg { gap: var(--gap-lg); }
   .m\:justify-start { justify-content: flex-start; }
   .m\:justify-end { justify-content: flex-end; }
   .m\:justify-center { justify-content: center; }
@@ -565,12 +587,29 @@
   .pc\:order-12 { order: 12; }
   .pc\:order-first { order: -9999; }
   .pc\:order-last { order: 9999; }
+  .pc\:grow { flex-grow: 1; }
+  .pc\:grow-0 { flex-grow: 0; }
+  .pc\:shrink { flex-shrink: 1; }
+  .pc\:shrink-0 { flex-shrink: 0; }
   .pc\:order-none { order: 0; }
   .pc\:text-left { text-align: left; }
   .pc\:text-center { text-align: center; }
   .pc\:text-right { text-align: right; }
+  .pc\:text-foreground { color: var(--foreground); }
+  .pc\:text-muted-foreground { color: var(--muted-foreground); }
+  .pc\:text-primary-foreground { color: var(--primary-foreground); }
   .pc\:text-destructive { color: var(--destructive); }
+  .pc\:text-success-foreground { color: var(--success-foreground); }
+  .pc\:text-warning-foreground { color: var(--warning-foreground); }
+  .pc\:text-info-foreground { color: var(--info-foreground); }
+  .pc\:bg-background { background-color: var(--background); }
+  .pc\:bg-card { background-color: var(--card); }
   .pc\:bg-muted { background-color: var(--muted); }
+  .pc\:bg-primary-foreground { background-color: var(--primary-foreground); }
+  .pc\:bg-destructive { background-color: var(--destructive); }
+  .pc\:border-border { border-color: var(--border); }
+  .pc\:border-input { border-color: var(--input); }
+  .pc\:border-destructive { border-color: var(--destructive); }
   .pc\:float-left { float: left; }
   .pc\:float-right { float: right; }
   .pc\:float-none { float: none; }
@@ -710,6 +749,7 @@
   .pc\:row-end-auto { grid-row-end: auto; }
   .pc\:grid-flow-row { grid-auto-flow: row; }
   .pc\:grid-flow-col { grid-auto-flow: column; }
+  .pc\:grid-flow-dense { grid-auto-flow: dense; }
   .pc\:grid-flow-row-dense { grid-auto-flow: row dense; }
   .pc\:grid-flow-col-dense { grid-auto-flow: column dense; }
   .pc\:auto-cols-auto { grid-auto-columns: auto; }
@@ -720,6 +760,10 @@
   .pc\:auto-rows-min { grid-auto-rows: min-content; }
   .pc\:auto-rows-max { grid-auto-rows: max-content; }
   .pc\:auto-rows-fr { grid-auto-rows: minmax(0, 1fr); }
+  .pc\:gap-xs { gap: var(--gap-xs); }
+  .pc\:gap-sm { gap: var(--gap-sm); }
+  .pc\:gap-md { gap: var(--gap-md); }
+  .pc\:gap-lg { gap: var(--gap-lg); }
   .pc\:justify-start { justify-content: flex-start; }
   .pc\:justify-end { justify-content: flex-end; }
   .pc\:justify-center { justify-content: center; }

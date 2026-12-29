@@ -16,6 +16,7 @@ import {
   type ProSessionContext,
 } from '@maxid-open/vamis-pro/renderers'
 import '../register-pro-locales'
+import { SCENE_MENU_ICON_MAP } from '../examples/pro/scene-menu-icons'
 
 registerProRenderers()
 
@@ -125,7 +126,7 @@ const sceneAdminSchema: SchemaObject = {
   menuOptions: {
     format: 'tree',
     iconField: 'icon',
-    iconMap: { 'icon-project': 'fa fa-layer-group' },
+    iconMap: { ...SCENE_MENU_ICON_MAP },
     pageSchemaApi: '/api/pro-mock/scene/page-schema?code=${key}',
   },
   menuTransition: {

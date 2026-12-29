@@ -80,6 +80,7 @@ export interface MenuCatalogNode {
   code: string
   label: string
   value: string
+  icon: string
   children: MenuCatalogNode[]
 }
 
@@ -110,12 +111,16 @@ function buildMenuCatalog(pages: unknown, dict: Record<string, string> = {}): Ca
       const label = chineseLabel(raw.label, dict)
       const visible = raw.visible !== false
       const isSystem = insideSystemGroup || code === 'menu:group:systemScenes'
+      const rawIcon = typeof raw.icon === 'string' && raw.icon
+        ? raw.icon
+        : (isRec(raw.extend) && typeof raw.extend.icon === 'string' ? raw.extend.icon : '')
+      const icon = rawIcon || (isDir ? 'fa fa-folder' : 'fa fa-file')
 
       if (visible) {
         parentDirCode[code] = parentDir
         if (!allCodes.includes(code)) allCodes.push(code)
         const kids = Array.isArray(raw.children) ? visit(raw.children, isDir ? code : parentDir, isSystem, `${pathPrefix}${idx}-`) : []
-        out.push({ code, label, value: code, children: kids })
+        out.push({ code, label, value: code, icon, children: kids })
         if (isSystem) systemGroupCodes.add(code)
       } else if (Array.isArray(raw.children)) {
         out.push(...visit(raw.children, parentDir, isSystem, `${pathPrefix}${idx}-`))

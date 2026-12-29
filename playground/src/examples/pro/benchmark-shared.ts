@@ -33,27 +33,24 @@ export const SELF_CHECK_MODES = {
   recipe: '宿主配方组装（待 C 项内聚）',
 } as const
 
-const svg = (paths: string) =>
-  `<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
-
 export const BENCHMARK_ICONS = {
-  form: svg('<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/>'),
-  step: svg('<circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M8 12h8"/>'),
-  table: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'),
-  list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
-  cards: svg('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'),
-  tree: svg('<rect x="9" y="3" width="6" height="5"/><rect x="3" y="16" width="6" height="5"/><rect x="15" y="16" width="6" height="5"/><path d="M12 8v4M6 16v-4h12v4"/>'),
-  detail: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h6M9 15h6"/>'),
-  result: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'),
-  access: svg('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 018 0v4"/>'),
-  dict: svg('<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/>'),
-  role: svg('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 3l5 3-5 3"/>'),
-  block: svg('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M15 3h6v6M3 15v6h6"/>'),
-  calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>'),
-  chart: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
-  workbench: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>'),
-  register: svg('<path d="M12 5v14M5 12h14"/>'),
-  shield: svg('<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>'),
+  form: 'fa fa-edit',
+  step: 'fa fa-tasks',
+  table: 'fa fa-table',
+  list: 'fa fa-list',
+  cards: 'fa fa-th-large',
+  tree: 'fa fa-sitemap',
+  detail: 'fa fa-file-alt',
+  result: 'fa fa-check-circle',
+  access: 'fa fa-lock',
+  dict: 'fa fa-book',
+  role: 'fa fa-user-shield',
+  block: 'fa fa-cubes',
+  calendar: 'fa fa-calendar',
+  chart: 'fa fa-chart-bar',
+  workbench: 'fa fa-columns',
+  register: 'fa fa-plus-circle',
+  shield: 'fa fa-shield-alt',
 } as const
 
 export interface SelfCheckCardOptions {
