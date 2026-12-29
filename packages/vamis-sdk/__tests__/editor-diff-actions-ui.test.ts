@@ -73,7 +73,7 @@ vi.mock('../../vamis/src/renderers/display/code-highlight', async (importOrigina
       return session
     }),
     mountDiffEditor: vi.fn(
-      async (_el: HTMLElement, opts: { original?: unknown; modified?: unknown }) => {
+      async (_el: HTMLElement, opts: any) => {
         let originalValue = String(opts.original ?? '')
         let modifiedValue = String(opts.modified ?? '')
         const originalEvents = makeEvents()
@@ -118,6 +118,7 @@ vi.mock('../../vamis/src/renderers/display/code-highlight', async (importOrigina
           dispose: vi.fn(),
         }
         const session: any = {
+          opts,
           monaco: { editor: { setModelLanguage: vi.fn(), defineTheme: vi.fn(), setTheme: vi.fn() } },
           editor,
           original,
@@ -385,6 +386,53 @@ describe('DiffEditor component actions', () => {
     await vi.waitFor(() => expect(form.getData?.().diff).toBe('typed'))
     expect(toasts(notify, 'diff-change:')).toEqual(['diff-change:typed'])
     expect(session.original.getValue()).toBe('original')
+  })
+
+  it('reacts to disabledOn readOnly, ${} language variable and diffValue template updates', async () => {
+    const { scoped } = mount({
+      type: 'form',
+      id: 'diff-reactive-form',
+      actions: [],
+      data: { isDisabled: true, lang: 'json', source: 'old-origin' },
+      body: [
+        {
+          type: 'diff-editor',
+          id: 'diff-r',
+          name: 'diff',
+          diffValue: '${source}',
+          language: '${lang}',
+          value: '{"a":1}',
+          disabledOn: 'this.isDisabled',
+        },
+        { type: 'switch', name: 'isDisabled', label: '禁用' },
+      ],
+    })
+    await nextTick()
+    await nextTick()
+    const form = scoped.getComponentByName('diff-reactive-form') as {
+      setValue?: (name: string, value: unknown) => void
+      getData?: () => Record<string, unknown>
+    }
+    const session = fake.diffSessions.at(-1)!
+    expect(session.opts.readOnly).toBe(true)
+    expect(session.opts.language).toBe('json')
+    expect(session.opts.original).toBe('old-origin')
+
+    form.setValue?.('isDisabled', false)
+    await vi.waitFor(() =>
+      expect(session.editor.updateOptions).toHaveBeenCalledWith(
+        expect.objectContaining({ readOnly: false, originalEditable: false }),
+      ),
+    )
+    form.setValue?.('lang', 'xml')
+    await vi.waitFor(() =>
+      expect(session.monaco.editor.setModelLanguage).toHaveBeenCalledWith(session.modified, 'xml'),
+    )
+    expect(session.monaco.editor.setModelLanguage).toHaveBeenCalledWith(session.original, 'xml')
+    form.setValue?.('source', 'new-origin')
+    await vi.waitFor(() => expect(session.original.getValue()).toBe('new-origin'))
+    // modified 侧仍绑定字段值
+    expect(form.getData?.().diff).toBe('{"a":1}')
   })
 
   it('blocks the modified write when change prevents default', async () => {

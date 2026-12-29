@@ -1,8 +1,8 @@
 # DiffEditor 对比编辑器 · `diff-editor` 设计
 
-> 状态：**进行中 65%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/diff-editor) · Amis：`/zh-CN/components/form/diff-editor`
-> 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 盘点日期：2026-11-18（2026-12-29 收口更新）。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
@@ -103,9 +103,10 @@ dispose → 销毁左右 model/session
 
 ## 6. 当前状态与缺口
 
-- 已接：diffValue/name、language、theme、height/options、Monaco Diff 挂载/销毁、低层 `mountDiffEditor` 的 `editorDidMount` 回调与清理。D7 动作与 change/focus/blur 双站桌面 / 375 × 浅 / 深实测见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md) 与 [editorDidMount 验证规格](../../../superpowers/specs/component/form/2026-12-24-editor-did-mount-verify.md)。
-- 未接/未核：schema 层 `editorDidMount` 非 Amis 契约不接；disabled/readOnly 细节与 `themeCss` / `wrapperCustomStyle`（全局管道）。
-- 对照：TODO 65%；本轮未重跑 compare。
+- 已接：diffValue/name、language（`${}` 变量）、editorTheme、size/options、disabled/disabledOn 右侧只读实时切换、Monaco Diff 挂载/销毁、低层 `mountDiffEditor` 的 `editorDidMount` 回调与清理、change/focus/blur 与 clear/reset/focus/setValue 动作。D7 动作与 editorDidMount 历史证据见 [D7 验证规格](../../../superpowers/specs/2026-12-23-renderer-api-d7-verify.md) 与 [editorDidMount 验证规格](../../../superpowers/specs/component/form/2026-12-24-editor-did-mount-verify.md)。
+- 2026-12-29 复核：桌面 8 个 Vamis 文档示例（含 YAML 额外示例）与 Amis 7 示例逐章一致（左右文本、disabledOn 切换输入拦截、YAML/JSON 变量、clear/reset/focus/setValue 值与 focus 状态）；深色 0 pageerror；375 移动左右并排；SDK compare 桌面/移动 **5/5**（探针补 diff-editor FormItem 外壳定位与 formData/schemaValue 读取），新增 `editor-diff-actions-ui.test.ts` disabledOn/language/diffValue 变量响应式 1 条；SDK 全量（含并行工作区测试）275 文件 1682 测试通过。
+- 可数差异：① 默认高度 Vamis `size:md` 250 外高 vs Amis 无 size 基础 202（显式 size 档位对应）；② 外壳圆角 6px/背景 token vs Amis 方角透明底；③ 深色未显式 `editorTheme` 时 Vamis 自动 `vs-dark`（`rgb(30,30,30)`）vs Amis 6.13 `defaultProps.editorTheme:'vs'` 固定浅底（`rgb(255,255,254)`），有 Amis 源码依据；④ 宿主宽度 736 vs 738（移动 223.9 vs 180.7）；⑤ schema 层 `editorDidMount` 按 Amis 不接；`themeCss`/`wrapperCustomStyle` 全局管道未接；`readOnly` 小写/`theme`/`intellisense`/`allowFullscreen`/`hideButtons` 非文档字段不消费（meta 说明）。
+- 对照：TODO **80%**；见 [完成验证规格](../../../superpowers/specs/component/form/2026-12-29-diff-editor-completion-verify.md)。
 
 ## 7. 验收计划与完成度
 
