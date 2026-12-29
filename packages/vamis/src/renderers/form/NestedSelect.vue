@@ -2,7 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { Checkbox, VamisCaret, VamisClear, VamisIcon } from '@maxid-open/vamis-ui'
 import {
+  countVisibleTagsByWidth,
   filterTpl,
+  overlayContainerFrom,
+  overlayIsMobile,
   resolveClassName,
   useData,
   useEnv,
@@ -13,6 +16,9 @@ import {
 import { useFieldValue, useForm } from '../../formContext'
 import FormItem from '../FormItem.vue'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
+import VamisPopUp from '../../overlay/VamisPopUp.vue'
+import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
+import NestedSelectCascader from './nested-select/NestedSelectCascader.vue'
 import { useOptionsControl } from '../../optionsControl'
 import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
 import { NESTED_SELECT_RUNTIME_LOCALES } from './NestedSelect.locale'
@@ -30,9 +36,17 @@ const ctl = useOptionsControl(schemaRef, disabledRef)
 
 const rootEl = ref<HTMLElement | null>(null)
 const triggerEl = ref<HTMLElement | null>(null)
+const valueWrapEl = ref<HTMLElement | null>(null)
+const measureEl = ref<HTMLElement | null>(null)
+const overflowEl = ref<HTMLElement | null>(null)
 const searchEl = ref<HTMLInputElement | null>(null)
 const path = ref<OptionItem[]>([])
+const visibleByWidth = ref(Number.POSITIVE_INFINITY)
+const overflowTip = ref(false)
+const cascadeOpenKey = ref(0)
 let focusTimer: ReturnType<typeof setTimeout> | undefined
+let overflowHideTimer: ReturnType<typeof setTimeout> | undefined
+let resizeObserver: ResizeObserver | undefined
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
@@ -45,6 +59,15 @@ const searchable = computed(() => props.schema.searchable === true)
 const checkAllEnabled = computed(() => props.schema.checkAll !== false)
 const hideNodePathLabel = computed(() => props.schema.hideNodePathLabel === true)
 const clearable = computed(() => props.schema.clearable === true)
+const isMobile = computed(() => overlayIsMobile(props.schema, env))
+const overlayContainer = computed(() =>
+  overlayContainerFrom({ popOverContainerSelector: props.schema.popOverContainerSelector }, env),
+)
+const maxTagCount = computed(() => {
+  const raw = Number(props.schema.maxTagCount)
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0
+})
+const foldTags = computed(() => multiple.value && maxTagCount.value > 0)
 const valueField = computed(() => ctl.config.value.valueField || 'value')
 const labelField = computed(() => ctl.config.value.labelField || 'label')
 const tree = computed<OptionItem[]>(() => ctl.options.value)
@@ -54,6 +77,33 @@ const hasValue = computed(() => selected.value.length > 0)
 const isOpen = computed(() => ctl.open.value)
 const keyword = computed(() => ctl.keyword.value)
 const menuClass = computed(() => resolveClassName(props.schema.menuClassName, data.value))
+const visibleSelected = computed(() => {
+  const items = selected.value
+  if (!foldTags.value) return items
+  const cap = Math.min(maxTagCount.value, items.length)
+  if (!Number.isFinite(visibleByWidth.value)) return items.slice(0, cap)
+  return items.slice(0, Math.max(0, Math.min(cap, visibleByWidth.value)))
+})
+const restSelected = computed(() => selected.value.slice(visibleSelected.value.length))
+const overflowTooltip = computed(() => {
+  const pop = props.schema.overflowTagPopover
+  const extra =
+    pop && typeof pop === 'object' && !Array.isArray(pop) ? { ...(pop as Record<string, unknown>) } : {}
+  delete extra.children
+  delete extra.content
+  const extraClass = extra.tooltipClassName != null ? String(extra.tooltipClassName) : ''
+  delete extra.tooltipClassName
+  return {
+    placement: 'top',
+    showArrow: false,
+    enterable: true,
+    offset: [0, -10],
+    ...extra,
+    tooltipClassName: ['vamis-select-overflow', 'vamis-nested-select-overflow', extraClass]
+      .filter(Boolean)
+      .join(' '),
+  }
+})
 const treeDepth = computed(() => {
   const depth = (items: OptionItem[]): number => {
     if (!items.length) return 0
@@ -191,7 +241,7 @@ function onKeywordInput(event: Event) {
 }
 
 function focusSearch() {
-  if (!searchable.value) return
+  if (!searchable.value || isMobile.value) return
   if (focusTimer) clearTimeout(focusTimer)
   focusTimer = setTimeout(() => {
     searchEl.value?.focus()
@@ -297,6 +347,7 @@ async function toggleOption(option: OptionItem, depth: number, fromSearch = fals
     void pickSingle(option)
     return
   }
+  if (onlyLeaf.value && isParent(option)) return
   let items = selected.value.slice()
   let value: OptionItem[]
   if (isParent(option)) {
@@ -387,9 +438,11 @@ watch(
   (opened) => {
     if (opened) {
       path.value = []
+      cascadeOpenKey.value += 1
       focusSearch()
     } else {
       ctl.keyword.value = ''
+      overflowTip.value = false
     }
   },
 )
@@ -400,13 +453,79 @@ watch(
   },
 )
 
-onMounted(() => {
-  if (!searchable.value) {
-    // keep overlay from stealing focus on open when not searchable
+function measureTags() {
+  const wrap = valueWrapEl.value
+  const measure = measureEl.value
+  // 移动 ResultBox 的 value-wrap 会换行铺开标签；只按 maxTagCount 截断（对齐 Amis AutoFoldedList 在 is-mobile 下的结果）。
+  if (!foldTags.value || isMobile.value || !wrap || !measure) {
+    visibleByWidth.value = Number.POSITIVE_INFINITY
+    return
   }
+  const width = wrap.clientWidth || 0
+  if (!(width > 0)) return
+  const chips = Array.from(measure.querySelectorAll<HTMLElement>('[data-fold-chip]'))
+  const more = measure.querySelector<HTMLElement>('[data-fold-more]')
+  const itemWidths = chips.map((el) => el.offsetWidth || 0)
+  const moreWidth = Math.max(more?.offsetWidth || 30, 30)
+  visibleByWidth.value = countVisibleTagsByWidth({
+    containerWidth: width,
+    itemWidths,
+    moreWidth,
+    gap: 4,
+    chipGap: 4,
+    maxVisibleCount: maxTagCount.value,
+  })
+}
+
+function scheduleMeasure() {
+  void nextTick(measureTags)
+  setTimeout(measureTags, 0)
+}
+
+function showOverflow() {
+  if (overflowHideTimer) clearTimeout(overflowHideTimer)
+  overflowTip.value = true
+}
+
+function hideOverflow() {
+  if (overflowHideTimer) clearTimeout(overflowHideTimer)
+  overflowHideTimer = setTimeout(() => {
+    overflowTip.value = false
+  }, 80)
+}
+
+async function removeSelected(option: OptionItem, event: MouseEvent) {
+  event.stopPropagation()
+  if (locked.value) return
+  const next = selected.value.filter((item) => !sameOption(item, option))
+  await commitSelected(next)
+}
+
+async function onMobileConfirm(next: OptionItem[]) {
+  await commitSelected(next)
+  closeMenu()
+}
+
+watch(
+  () => [selected.value, maxTagCount.value, isMobile.value] as const,
+  scheduleMeasure,
+  { deep: true },
+)
+
+onMounted(() => {
+  if (typeof window !== 'undefined') window.addEventListener('resize', scheduleMeasure)
+  if (typeof ResizeObserver !== 'undefined' && rootEl.value) {
+    resizeObserver = new ResizeObserver(scheduleMeasure)
+    resizeObserver.observe(rootEl.value)
+  }
+  scheduleMeasure()
 })
 onBeforeUnmount(() => {
   if (focusTimer) clearTimeout(focusTimer)
+  if (overflowHideTimer) clearTimeout(overflowHideTimer)
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
+  if (typeof window !== 'undefined') window.removeEventListener('resize', scheduleMeasure)
 })
 
 function doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {
@@ -439,30 +558,36 @@ onBeforeUnmount(() => scoped?.unregister(api as never))
   <FormItem :schema="schema">
     <div ref="rootEl" class="vamis-nested-select-control">
       <component
-        :is="searchable ? 'div' : 'button'"
+        :is="searchable || isMobile ? 'div' : 'button'"
         ref="triggerEl"
         class="vamis-nested-select"
-        :type="searchable ? undefined : 'button'"
+        :type="searchable || isMobile ? undefined : 'button'"
+        role="combobox"
+        :aria-expanded="isOpen"
+        :aria-disabled="locked || undefined"
         :class="{
           'is-opened': isOpen,
           'is-disabled': locked,
           'is-multiple': multiple,
           'is-searchable': searchable,
           'is-focused': isOpen,
+          'is-mobile': isMobile,
+          'is-folded-tags': foldTags,
         }"
         tabindex="0"
         @click="onTriggerClick"
         @keydown.space.prevent="toggleOpen"
       >
         <span v-if="!searchable" class="vamis-nested-select__hint" hidden>级联</span>
-        <div class="vamis-nested-select__value-wrap">
+        <div ref="valueWrapEl" class="vamis-nested-select__value-wrap">
           <template v-if="multiple && selected.length">
             <span
-              v-for="(item, idx) in selected"
+              v-for="(item, idx) in visibleSelected"
               :key="`${String(item.value)}-${idx}`"
               class="vamis-nested-select__tag"
+              @click.stop
             >
-              <span class="vamis-nested-select__tag-label">{{ optionLabel(item) }}</span>
+              <span class="vamis-nested-select__tag-label" :title="optionLabel(item)">{{ optionLabel(item) }}</span>
               <button
                 v-if="!locked"
                 type="button"
@@ -471,6 +596,13 @@ onBeforeUnmount(() => scoped?.unregister(api as never))
                 @click="onTagRemove(idx, $event)"
               ><VamisIcon name="close" /></button>
             </span>
+            <span
+              v-if="restSelected.length"
+              ref="overflowEl"
+              class="vamis-nested-select__tag vamis-nested-select__overflow"
+              @mouseenter="showOverflow"
+              @mouseleave="hideOverflow"
+            >+ {{ restSelected.length }} ...</span>
           </template>
           <span
             v-else-if="selected.length"
@@ -478,11 +610,11 @@ onBeforeUnmount(() => scoped?.unregister(api as never))
             :title="optionLabel(selected[0])"
           >{{ optionLabel(selected[0]) }}</span>
           <span
-            v-else-if="!searchable"
+            v-else-if="!searchable || isMobile"
             class="vamis-nested-select__placeholder"
           >{{ placeholderText }}</span>
           <input
-            v-if="searchable && !locked"
+            v-if="searchable && !locked && !isMobile"
             ref="searchEl"
             class="vamis-nested-select__search-input"
             :value="keyword"
@@ -491,6 +623,23 @@ onBeforeUnmount(() => scoped?.unregister(api as never))
             @input="onKeywordInput"
             @focus="ctl.open.value = true"
           >
+        </div>
+        <div
+          v-if="multiple && foldTags"
+          ref="measureEl"
+          class="vamis-nested-select__value-measure"
+          aria-hidden="true"
+        >
+          <span
+            v-for="(item, idx) in selected"
+            :key="`m-${String(item.value)}-${idx}`"
+            class="vamis-nested-select__tag"
+            data-fold-chip
+          >
+            <span class="vamis-nested-select__tag-label">{{ optionLabel(item) }}</span>
+            <button v-if="!locked" type="button" class="vamis-nested-select__tag-close"><VamisIcon name="close" /></button>
+          </span>
+          <span class="vamis-nested-select__tag vamis-nested-select__overflow" data-fold-more>+ 00 ...</span>
         </div>
         <div class="vamis-nested-select__suffix">
           <button
@@ -503,12 +652,48 @@ onBeforeUnmount(() => scoped?.unregister(api as never))
           >
             <VamisClear />
           </button>
-          <VamisCaret class="vamis-nested-select__caret" :open="isOpen" />
+          <VamisIcon
+            v-if="isMobile"
+            name="right-arrow-bold"
+            class="vamis-nested-select__arrow-icon"
+          />
+          <VamisCaret v-else class="vamis-nested-select__caret" :open="isOpen" />
         </div>
       </component>
+      <VamisTooltipLayer
+        :show="overflowTip && restSelected.length > 0"
+        :target="overflowEl"
+        :container="overlayContainer"
+        :tooltip="overflowTooltip"
+        :data="data"
+        @enter="showOverflow"
+        @leave="hideOverflow"
+      >
+        <template #body>
+          <div class="vamis-select-overflow__grid vamis-nested-select-overflow__grid">
+            <span
+              v-for="(item, idx) in restSelected"
+              :key="`rest-${String(item.value)}-${idx}`"
+              class="vamis-nested-select__tag"
+            >
+              <span class="vamis-nested-select__tag-label">{{ optionLabel(item) }}</span>
+              <button
+                v-if="!locked"
+                type="button"
+                class="vamis-nested-select__tag-close"
+                :aria-label="env.translate('Select.clear')"
+                @mousedown.prevent
+                @click="removeSelected(item, $event)"
+              ><VamisIcon name="close" /></button>
+            </span>
+          </div>
+        </template>
+      </VamisTooltipLayer>
       <VamisOverlay
+        v-if="!isMobile"
         :show="isOpen"
         :target="triggerEl"
+        :container="overlayContainer"
         :gap="4"
         layer-class="vamis-overlay--popover vamis-nested-select__overlay"
         @outside="closeMenu"
@@ -600,6 +785,28 @@ onBeforeUnmount(() => scoped?.unregister(api as never))
           </template>
         </div>
       </VamisOverlay>
+      <VamisPopUp
+        v-if="isMobile"
+        :show="isOpen"
+        :height="340"
+        :container="overlayContainer"
+        :show-confirm="false"
+        panel-class-name="vamis-nested-select-popup"
+        @cancel="closeMenu"
+      >
+        <NestedSelectCascader
+          :key="cascadeOpenKey"
+          :options="tree"
+          :selected="selected"
+          :multiple="multiple"
+          :cascade="cascade"
+          :with-children="withChildren"
+          :only-children="onlyChildren"
+          :only-leaf="onlyLeaf"
+          @confirm="onMobileConfirm"
+          @cancel="closeMenu"
+        />
+      </VamisPopUp>
     </div>
   </FormItem>
 </template>

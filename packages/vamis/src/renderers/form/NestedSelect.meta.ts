@@ -31,6 +31,8 @@ const NESTED_SELECT_OWN_PROPERTIES: readonly ComponentPropertyContract[] = [
   { name: 'checkAllLabel', labelKey: 'NestedSelect.property.checkAllLabel', valueType: 'string', edit: 'auto' },
   { name: 'noResultsText', labelKey: 'NestedSelect.property.noResultsText', valueType: 'string', edit: 'auto' },
   { name: 'menuClassName', labelKey: 'NestedSelect.property.menuClassName', valueType: 'string', edit: 'auto' },
+  { name: 'maxTagCount', labelKey: 'NestedSelect.property.maxTagCount', valueType: 'number', edit: 'auto', editorPrecision: 0 },
+  { name: 'overflowTagPopover', labelKey: 'NestedSelect.property.overflowTagPopover', valueType: 'object', edit: 'custom' },
 ]
 
 export const NESTED_SELECT_PROPERTIES: readonly ComponentPropertyContract[] = composeContractProperties([
@@ -88,8 +90,6 @@ export const NESTED_SELECT_NON_PROPERTY_FIELDS: Record<string, NestedSelectNonPr
   hideSelected: sharedCtlUnused('NestedSelect 列表直接使用 ctl.options 多列与本地 searchResults，不读取 ctl.filtered（hideSelected 仅作用于 ctl.filtered）。'),
   selectFirst: { owner: 'useOptionsControl.applyDefaultSelection 挂载共享钩子', reason: 'useOptionsControl onMounted 在无 source 且字段值为空时会按 selectFirst 直写首项初始值（不派 change），作为共享状态机挂载副作用记录而不作为级联专有面板开关。' },
   defaultCheckAll: { owner: 'useOptionsControl.applyDefaultSelection 挂载共享钩子', reason: '同 selectFirst，为共享状态机挂载默认全选副作用字段，不在级联面板重复暴露。' },
-  popOverContainerSelector: { owner: 'NestedSelect.vue VamisOverlay 未绑定 :container', reason: 'useOptionsControl 虽计算 overlayContainer，但 NestedSelect 模板 VamisOverlay（506 行）未传 :container，弹层固定使用默认 Teleport 容器。' },
-  maxTagCount: { owner: 'NestedSelect.vue 标签循环未切片', reason: 'NestedSelect 多选标签直接遍历全部 selected（v-for item in selected），不读取 maxTagCount，不伪造折叠开关。' },
   readOnly: { owner: 'NestedSelect.vue locked = props.disabled || schema.disabled', reason: '锁定态只读 disabled，不读取 readOnly。' },
   readOnlyOn: { owner: 'SchemaRenderer disabled 计算', reason: '未读取 readOnlyOn。' },
   themeCss: { owner: 'FormItem G4 descriptionClassName 样式区域契约与节点原值透传', reason: 'NestedSelect.vue 自身未调用 useCustomStyle，NESTED_SELECT_STYLES 显式 []，不伪造专有 themeCss 区域。' },

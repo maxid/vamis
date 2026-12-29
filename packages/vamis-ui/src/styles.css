@@ -23631,6 +23631,223 @@ svg.icon-fail {
   background: transparent;
 }
 
+.vamis-nested-select__value-measure {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+.vamis-nested-select.is-folded-tags .vamis-nested-select__value-wrap {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.vamis-nested-select.is-mobile.is-folded-tags .vamis-nested-select__value-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.vamis-nested-select__overflow {
+  flex: 0 0 auto;
+}
+.vamis-nested-select-overflow .vamis-tooltip__body {
+  max-width: 260px;
+}
+.vamis-select-overflow__grid .vamis-nested-select__tag {
+  margin-block: 0 4px;
+  margin-inline: 0 4px;
+}
+.vamis-nested-select.is-mobile {
+  min-height: calc(var(--lineHeightBase) * var(--fontSizeLg));
+  justify-content: flex-end;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--select-option-color);
+  font-size: var(--fontSizeLg);
+  text-align: right;
+}
+.vamis-nested-select.is-mobile:hover,
+.vamis-nested-select.is-mobile.is-focused,
+.vamis-nested-select.is-mobile.is-opened {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.vamis-nested-select.is-mobile .vamis-nested-select__value-wrap {
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+.vamis-nested-select.is-mobile .vamis-nested-select__single,
+.vamis-nested-select.is-mobile .vamis-nested-select__placeholder {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.vamis-nested-select.is-mobile .vamis-nested-select__placeholder {
+  color: var(--control-placeholder);
+}
+.vamis-nested-select.is-mobile .vamis-nested-select__suffix {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+.vamis-nested-select__arrow-icon {
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin-inline-start: 4px;
+  color: var(--select-caret-color);
+}
+.vamis-nested-select-popup {
+  height: 340px;
+}
+.vamis-nested-select-cascader {
+  width: 100%;
+  height: 100%;
+  padding-block: 0;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  color: var(--select-option-color);
+  font-size: var(--fontSizeBase);
+}
+.vamis-nested-select-cascader__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+.vamis-nested-select-cascader__cancel,
+.vamis-nested-select-cascader__confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightNormal);
+  line-height: 21px;
+  cursor: pointer;
+}
+.vamis-nested-select-cascader__cancel {
+  color: var(--cal-picker-cancel);
+}
+.vamis-nested-select-cascader__confirm {
+  color: var(--primary);
+}
+.vamis-nested-select-cascader__cancel:hover,
+.vamis-nested-select-cascader__confirm:hover {
+  color: var(--link-hover-color);
+}
+.vamis-nested-select-cascader__confirm:disabled {
+  color: var(--control-disabled-color);
+  cursor: not-allowed;
+}
+.vamis-nested-select-cascader__tabs {
+  display: flex;
+  height: 260px;
+}
+.vamis-nested-select-cascader__tabs.is-scrollable {
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.vamis-nested-select-cascader__tabs.is-scrollable::-webkit-scrollbar {
+  display: none;
+}
+.vamis-nested-select-cascader__tab {
+  display: inline-block;
+  flex: 1;
+  min-width: 0;
+  width: calc((100vw - 20px) / 3);
+  height: 260px;
+  padding: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--popup-border);
+  background: transparent;
+}
+.vamis-nested-select-cascader__tab::-webkit-scrollbar {
+  display: none;
+}
+.vamis-nested-select-cascader__options {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.vamis-nested-select-cascader__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 6px;
+  padding-inline: 10px 0;
+  font-size: var(--fontSizeBase);
+  line-height: 21px;
+  cursor: pointer;
+}
+.vamis-nested-select-cascader__option.is-active {
+  background: var(--select-option-hover-bg);
+}
+.vamis-nested-select-cascader__option.is-selected .vamis-nested-select-cascader__option-text {
+  color: var(--primary);
+}
+.vamis-nested-select-cascader__option.is-disabled {
+  cursor: not-allowed;
+}
+.vamis-nested-select-cascader__option-text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  user-select: none;
+}
+.vamis-nested-select-cascader__option-text.is-disabled {
+  color: var(--control-disabled-color);
+}
+.vamis-nested-select-cascader__check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-inline-end: 6px;
+}
+.vamis-nested-select-cascader__check .vamis-checkbox {
+  margin: 0;
+}
+.vamis-nested-select-cascader__arrow {
+  flex: 0 0 auto;
+  width: 20px;
+  padding-inline-end: 6px;
+  box-sizing: border-box;
+  text-align: right;
+  color: var(--select-caret-color);
+}
+.vamis-nested-select-cascader__arrow svg {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  transform: scale(0.8);
+}
+
 /* ---- LocationPicker（Amis LocationPicker 输入框壳；真实地图 SDK 未接） ---- */
 .vamis-location-picker {
   position: relative;

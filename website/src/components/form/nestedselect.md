@@ -5,8 +5,8 @@ outline: deep
 
 # NestedSelect 级联选择器
 
-::: warning 实现进度 75% · 进行中
-多列级联单选/多选、`source` 数据域与远程、`searchable`、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade`、`checkAll`、`clearable`、change 事件与 clear/reset/setValue；`cascader-select` 同渲染器。桌面多列宽度按 Amis `width/treeDepth`；移动端仍用桌面 Overlay 多列（未复刻 PopUp Cascader 滚轮），`maxTagCount` / `overflowTagPopover` 未接。
+::: warning 实现进度 80% · 进行中
+多列级联单选/多选、`source` 数据域与远程（含 reload）、`searchable`、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade`、`checkAll`、`hideNodePathLabel`、`clearable`、change/focus/blur 与 clear/reset/reload/setValue；桌面 `maxTagCount` + `overflowTagPopover`（宽度+上限折叠、溢出浮层标题/剩余标签/删除）；移动端 `VamisPopUp` 340 + Cascader（取消/确认、260px 多列/占位列、单选/多选/onlyLeaf/父子聚合、确认提交/取消丢弃）；`cascader-select` 同渲染器。文档 16 示例桌面逐章双站核过、375 移动基础流程与几何一致、SDK compare 桌面/移动 **16/16**；余移动宿主宽度、溢出浮层高度、移动多选换行行数、深色 token 等可数差异。
 :::
 
 `nested-select` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1123,10 +1123,11 @@ outline: deep
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能级联；菜单走 `VamisOverlay` Teleport 与外部点击关闭。桌面 / 移动 **12/16**（P0 0）；`cascader-select` 变体已复用本渲染器注册。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现覆盖文档全部章节：基本用法、动态选项（变量/API）、onlyLeaf 单选/多选、cascade、withChildren、onlyChildren、hideNodePathLabel、searchable、maxTagCount + overflowTagPopover、change 事件与 clear/reset/reload/setValue 动作；`cascader-select` 复用同一渲染器注册。
 
 ## 与 Amis 的差异
 
-- 已复制 Amis 6.13.0 `NestedSelect.tsx` 的 `handleCheck` 值语义：默认 `joinValues` 拼字符串、`extractValue` 数组、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade` / 自动勾选父级 / `checkAll` 整列；`cascader-select` 复用独立注册渲染器。
-- 菜单列宽按 Amis `getMenuSelectMenuStyle`（`width/treeDepth`，桌面实测 382px）；菜单走共享 `VamisOverlay` Teleport，样式走 token，无 `<style>`。
-- 差异/未接：移动端 Amis 用 `PopUp` + `Cascader` 滚轮，本实现 375px 仍用桌面多列 Overlay；`maxTagCount` / `overflowTagPopover`、菜单键盘导航与函数型 `left.type:func`（NestedSelect 无此）未做。Amis 6.13 源码无 `autoClose`，不新增。
+- 桌面：16 个文档示例/事件/动作双站逐章核对一致（基本路径/父选、source 变量与 API、onlyLeaf 单/多选父不可选、cascade/withChildren/onlyChildren 父子聚合、隐藏路径标签、搜索过滤、maxTagCount 3 + `+ 10 ...` + 浮层 `已选项` 标题与剩余 10 项、change toast、clear/reset/reload/setValue 值一致）。
+- 移动：`env.mobileUI` / 窄屏切 `VamisPopUp` 340 + Cascader：无 PopUp 顶栏，内置 60px 取消/确认栏 + 260px 多列（depth≤3 补空占位列、>3 横向滚动）；选项 33px 高；打开按已选最长祖先路径展开；确认提交一次 change、取消/遮罩丢弃。基本流程两站实测：PopUp 375×340（y=472）、Cascader 373×338、tabs 353×260、tab 176.5×260、按钮 52×32、点 B → B-2 → 确认 `b-2` 与文本 `B / B-2`、重开改选取消保持原值。
+- 差异/未接：① 移动触发器宽度跟随 Vamis 移动表单值区（223.9 vs Amis 180.7）；② 溢出浮层高 177 vs Amis 157（Vamis Tooltip 全局内边距）；③ 移动多选 maxTagCount 换行行数随宿主宽度；④ 移动 Cascader 无横向自动 scrollTo/惯性动效；⑤ 深色弹层/浮层走 Vamis 深色 token；⑥ `borderMode` / `themeCss` / `wrapperCustomStyle` 非文档属性表项，归全局 CustomStyle 管道未接；菜单键盘导航未做。Amis 6.13 源码无 `autoClose`，不新增。
+- 验证规格：[2026-12-29 NestedSelect 完成验证](../../../docs/superpowers/specs/component/form/2026-12-29-nested-select-completion-verify.md)。

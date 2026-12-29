@@ -1,73 +1,72 @@
 # NestedSelect 级联选择 · `nested-select` 设计
 
-> 状态：**进行中 75%** · 复杂度：**L 重**
+> 状态：**进行中 80%** · 复杂度：**L 重**
 > 文档：[在线 API 手册](/components/form/nested-select) · Amis：`/zh-CN/components/form/nested-select`
-> 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
+> 盘点日期：2026-11-18（2026-12-29 收口更新）。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-NestedSelect 当前是**多列级联菜单**（81 行）：tree options → 逐列推进，叶子写值、父节点展开。菜单已复用 `VamisOverlay`，支持外部点击关闭；仍没有搜索/远程 source/多选/路径值/键盘。
+NestedSelect 按 Amis 6.13.0 `NestedSelect.tsx` 对齐：桌面多列级联单选/多选、`source` 数据域与远程（含 `reload`）、`searchable`、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade`、`checkAll`、`hideNodePathLabel`、`clearable`、change/focus/blur 与 clear/reset/reload/setValue；`maxTagCount` + `overflowTagPopover`（桌面按可用宽度与上限折叠、溢出 chip 浮层含标题与剩余标签并可删除；移动按上限换行铺开）；移动端 `env.mobileUI` / 窄屏切 `VamisPopUp` 340 + Cascader（取消/确认 + 260px 多列/占位 tab、单选/多选/onlyLeaf/父子聚合、确认提交与取消/遮罩丢弃）。文档 16 个示例桌面逐章双站核过、375 移动基础流程与几何一致、SDK compare 桌面/移动 **16/16**，TODO **80%**；剩余为可数差异（见 §6）。`cascader-select` 复用同一渲染器。
 
 ## 1. 边界与优先级（先读）
 
 ### 1.1 P0 不可破坏边界
 
-1. **值形态**：当前只写叶子 value（string，joinValues true）；父路径不写入；多选/onlyChildren 未接。
-2. **列状态**：`stack` 与 `path` 必须同步；选父节点只推列、不写值；选叶子关闭并写值。
-3. **标签**：有 path 显示 path 拼接，否则显示 value/placeholder；不要用 label 反查值（options 可能异步）。
-4. **弹层**：必须走 `VamisOverlay` Teleport，不能在控件内写 absolute menu；点击外部由 Overlay 关闭。
-5. **选项**：`normalizeOptions`；children 递归；空 children/重复 value 要兜底。
-6. **包边界**：无 `<style>`、无 fetch；菜单/按钮走 token。
+1. **值格式**：默认 `joinValues:true` 多选按 delimiter（默认 `,`）拼 value；`extractValue` 输出 value 数组；否则完整 option 对象数组；单选取 value 或 option；序列化走 `useOptionsControl.commit` / `dumpOptionsValue`。字段名不改写。
+2. **列状态**：多列栈由已展开父路径推导；点击/悬停父项推进列，点击叶子写值；外部点击/取消关闭；`menuClassName` 透传列菜单。
+3. **父子勾选**：默认不自动带子值（选中父只留父）；`withChildren` 选中父包含全子树；`onlyChildren` 只收叶子；`cascade` 父子独立；`onlyLeaf` 父节点不可选中（单选只展开，多选父勾选无动作）；自动勾选父级与 `checkAll` 整列按 Amis `handleCheck` 语义。
+4. **移动 Cascader**：草案在 Cascader 内累计，确认才 `commit` 并派发一次 change；取消/遮罩不写值；打开时按已选最长祖先路径恢复列；`onlyLeaf` 父项 checkbox 禁用且确认禁用条件对齐；`withChildren` / `onlyChildren` / `cascade` 与桌面值一致。
+5. **maxTagCount**：仅多选生效；超限标签收进 `+ N ...` chip，浮层读 `overflowTagPopover.title` 等 Tooltip 属性并展示剩余标签（可移除）；桌面按宽度测量与上限取小，移动按上限换行。
+6. **包边界**：无组件内 `<style>`、无 fetch（source 走 `useOptionsControl` / `requestApi`）；样式在 `packages/vamis-ui/src/styles.css`。
 
 ### 1.2 边界用例
 
-- 单层 options / 多层 children / 空 children
-- 空值 / 父节点值 / 叶子值 / 重复 value
-- 点击父节点推进/回退；选叶子关闭
-- 点击外部关闭
-- 多选/路径/onlyChildren（未接）
-- 远程/变量 options、失败
-- 弹层层级/窄屏/深色
+- 空值 / 单层 / 多层（含三层及占位列）/ 禁用节点 / 空 children
+- 单选父/叶子；onlyLeaf；多选默认/withChildren/onlyChildren/cascade；checkAll
+- 隐藏路径标签；searchable 过滤无结果；source 变量/API/reload
+- maxTagCount 无值/单值/多值/超限 + overflowTagPopover（标题、浮层删除、触发器删除）
+- 移动 PopUp 打开/展开/确认/取消/遮罩；change 事件；深色/375 窄屏
 
 ### 1.3 优先级
 
-1. 值/列状态/标签
-2. 弹层打开关闭
-3. 远程/多选/路径
-4. 键盘/可访问性
-5. 样式/窄屏/深色
+1. 值/列/多选/路径语义（完成）
+2. source/搜索/事件/动作（完成）
+3. maxTagCount + overflowTagPopover（完成）
+4. 移动 Cascader PopUp（完成）
+5. 键盘导航与深色/窄屏细化（后置）
 
 ## 2. 复杂度
 
-- 等级：**L 重**（Amis `Form/NestedSelect.tsx` 1120 行；Vamis 81 行）
-- 依赖：`FormItem`、`Options`、`popover`/`button`
-- 风险：当前是精简级联；Amis 能力多未接
+- 等级：**L 重**（Amis `Form/NestedSelect.tsx` 1120 行 + `Cascader.tsx`；Vamis `NestedSelect.vue` + `nested-select/NestedSelectCascader.vue`）
+- 依赖：`FormItem`、`useOptionsControl`（options/source/search/change）、`VamisOverlay`（桌面）、`VamisPopUp` / `VamisTooltipLayer`（移动与溢出浮层）、`Checkbox`
+- 风险：多选父子聚合与提交值过滤；移动草稿与确认提交；标签折叠宽度测量与移动换行差异
 
 ## 3. Amis 契约
 
 ### 3.1 入口
 
-- 入口：`type: 'nested-select'`
-- Amis 渲染器：`packages/amis/src/renderers/Form/NestedSelect.tsx`
-- 在线文档：[Vamis `/components/form/nested-select`](/components/form/nested-select)
+- 入口：`type: 'nested-select'`，别名 `cascader-select`
+- Amis 渲染器：`packages/amis/src/renderers/Form/NestedSelect.tsx`（`OptionsControl`；移动 `PopUp` + `Cascader`）
+- 在线文档：[Vamis `/components/form/nestedselect`](/components/form/nestedselect)
 
 ### 3.2 核心属性（目标/现状）
 
 | 属性 | 语义 | 现状 |
 |---|---|---|
-| `options` / `source` | 选项 | options 已接；source 未接 |
-| `name` / `value` | 值 | 已接叶子值 |
-| `multiple` / `joinValues` / `delimiter` | 多选 | 未接（当前单选） |
-| `onlyChildren` / `withChildren` | 父值 | 未接 |
-| `labelField` / `valueField` | 映射 | normalizeOptions 默认 |
-| `searchable` / `searchApi` | 搜索 | 未接 |
-| `autoClose` / 外部点击 | 关闭 | Overlay outside 已接；autoClose 选项未细核 |
-| `cascaderSelect` 别名 | 注册 | 未注册 |
-| 事件/动作 | 目标 | 未接 |
+| `options` / `source` | 静态树 / 变量/API | 已接（变量/远程/reload） |
+| `multiple` / `joinValues` / `extractValue` / `delimiter` | 值序列化 | 已接 |
+| `onlyLeaf` / `withChildren` / `onlyChildren` / `cascade` | 父子选择语义 | 已接（桌面 + 移动） |
+| `searchable` / `noResultsText` | 搜索 | 已接桌面（移动 Popup 不提供搜索输入，对齐 Amis） |
+| `checkAll` / `checkAllLabel` | 全选 | 已接 |
+| `hideNodePathLabel` | 隐藏路径标签 | 已接 |
+| `maxTagCount` / `overflowTagPopover` | 标签折叠与浮层 | 已接（桌面宽度+上限，移动上限换行） |
+| `menuClassName` / `clearable` / `placeholder` | 外观 | 已接 |
+| `borderMode` / `themeCss` / `wrapperCustomStyle` | 扩展样式 | 未接（非文档属性表；全局 CustomStyle 管道） |
 
 ### 3.3 事件/动作
 
-当前无独立事件/动作；不要按 Select 的事件表套用。
+- 事件：`change`（ctl.commit 派发；payload 含 value/options/items/selectedItems 与 `[name]`；prevented 不写表单域）、`focus` / `blur`（open 状态切换异步派发）、宿主 click/mouseenter/mouseleave。
+- 动作：`clear`、`reset`、`reload`（重新加载 source）、`setValue`（直接写值不派 change）；内置 `componentId` 查找经 scoped 注册（`useOptionsControl` API + 本组件 API）。
 
 ## 4. Vamis 架构
 
@@ -75,63 +74,73 @@ NestedSelect 当前是**多列级联菜单**（81 行）：tree options → 逐�
 
 | 文件 | 职责 |
 |---|---|
-| [`NestedSelect.vue`](../../../../packages/vamis/src/renderers/form/NestedSelect.vue) | 级联列/选择/标签/打开关闭 |
-| [`options.ts`](../../../../packages/vamis-core/src/utils/options.ts) | normalizeOptions/parse/dump |
-| [`FormItem.vue`](../../../../packages/vamis/src/renderers/FormItem.vue) | label/校验/静态/错误 |
-| [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | nested-select menu/column/option token |
+| [`NestedSelect.vue`](../../../../packages/vamis/src/renderers/form/NestedSelect.vue) | 桌面多列菜单、搜索、多选、标签折叠/浮层、移动 PopUp 入口、事件/动作 |
+| [`nested-select/NestedSelectCascader.vue`](../../../../packages/vamis/src/renderers/form/nested-select/NestedSelectCascader.vue) | 移动 Cascader：取消/确认、tabs/占位列、单选/多选草案、父子聚合、仅叶子/确认禁用 |
+| [`optionsControl.ts`](../../../../packages/vamis/src/optionsControl.ts) | source/搜索/选中解析/commit/change/focus/blur/reload |
+| [`VamisPopUp.vue`](../../../../packages/vamis/src/overlay/VamisPopUp.vue) / [`VamisTooltipLayer.vue`](../../../../packages/vamis/src/overlay/VamisTooltipLayer.vue) | 移动底部弹层 / 溢出标签 Tooltip |
+| [`styles.css`](../../../../packages/vamis-ui/src/styles.css) | `.vamis-nested-select*` / `.vamis-nested-select-cascader*` / 移动 is-mobile / overflow 浮层 |
 
 ### 4.2 状态
 
 ```text
-options tree ──> columns = [tree, ...stack]
-path：当前已展开的父节点
-selected：叶子值数组（当前单选）
-pick(parent) → push children
-pick(leaf) → selected=[value] + close
+桌面：tree/columns(path[hover]) + ctl.selected + keyword/searchResults
+  选择/勾选 → toggleOption/checkOptionList → ctl.commit（change → 写 form）
+  maxTagCount → visibleByWidth(宽度+上限) → visibleSelected/restSelected + 溢出浮层
+
+移动：打开 PopUp → NestedSelectCascader(selected 初始化草案 + 最长祖先 tabs)
+  点父行展开列 / 点行单选草案 / 勾选多选草案（cascade|withChildren|onlyChildren|default）
+  确认 → getSubmitOptions → ctl.commit（一次 change）并关闭；取消/遮罩 → 丢弃
 ```
 
-- `isActive` 用 path[depth] 或 selected[0] 比较 value。
-- 外部点击由 `VamisOverlay @outside` 关闭；键盘/滚动策略仍未接。
-- 无数据域缓存/远程；options 重算即重渲染。
+- 桌面列宽 `hostWidth / treeDepth`；移动 Cascader 列宽按 Amis `(100vw - 20px)/3` 弹性铺满，depth≤3 补空列占位，>3 横向滚动。
+- `hideNodePathLabel` 影响标签和搜索结果标签路径显示。
+- 移动触发复用同一 ResultBox 样式与标签（`maxTagCount` 移动换行、无搜索框）。
 
 ## 5. 样式与边界
 
-- 默认类：`.vamis-nested-select__menu`、`__col`、`__option`、`__hint`。
-- 列宽/菜单层级/激活态走 token；无 `<style>`。
-- 窄屏多列横向溢出；深色菜单/激活态单独核。
+- 移动触发器 `.is-mobile`：无边框透明底、右箭头 10px、字号 `--fontSizeLg`、值区左对齐；多选标签换行（对齐 Amis `.ResultBox.is-mobile`）。
+- Cascader：PopUp 高 340、无 PopUp 顶栏；Cascader 内顶栏 60（取消/确认 32 高 link 按钮）、tabs 高 260、tab 宽 `(100vw-20px)/3` 且 flex:1、选项 6px 上下 padding + 21 行高 = 33；边框/激活/选中色走 token。
+- maxTagCount 溢出浮层复用 `.vamis-select-overflow__grid` 布局与 `.vamis-nested-select-overflow` 主题 token；隐藏测量层 `visibility:hidden` 不占布局。
 
 ## 6. 当前状态与缺口
 
-- 已接：options 树、逐列推进、叶子写值、label/path、打开关闭按钮、共享 Overlay Teleport / 外部点击。
-- 已接：cascader-select 变体已于 2026-12-20 注册（复用本渲染器）。
-- 未接：source/搜索、多选/onlyChildren/withChildren、事件/动作、键盘/无障碍。
-- 对照：TODO 48%；共享遮罩/裁切回归已接，组件桌面 / 移动待重跑。
+- 已接：见 §1/§3 全部文档属性、事件与动作；桌面 16 个文档场景双站一致；移动基础/Cascader 流程与单测覆盖。
+- 已核：桌面 16 个文档示例/事件/动作双站逐章（`report.json` 两站 0 pageerror，值/标签/浮层标题/动作结果一致）；深色 0 error（下拉 369/368、菜单 3 项、深色 token 背景随主题）；375 移动两站基础流程与几何一致；`pnpm sdk:build` 后 SDK compare 桌面 **16/16**、移动 **16/16**；新增 SDK 回归 6 条 + 既有 nested-select/heavy/classname/combo/alias 回归全过；`pnpm typecheck` 0。
+- 可数差异：① 移动触发器宽度随 Vamis 移动表单值区（223.9 vs Amis 180.7）；② 溢出浮层高 177 vs Amis 157（Vamis Tooltip 全局内边距/行高）；③ 移动多选 maxTagCount 换行行数随宿主宽度；④ 移动 Cascader 列滚动无 Amis `requestAnimationFrame` 自动 scrollTo 与滚轮惯性；⑤ 深色弹层/浮层背景走 Vamis 深色 token；⑥ `borderMode` / `themeCss` / `wrapperCustomStyle` 属非文档属性或全局 CustomStyle 管道未接。
+- 对照：TODO **80%**；见 [完成验证规格](../../../superpowers/specs/component/form/2026-12-29-nested-select-completion-verify.md)。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
-- [x] Amis 入口 / 文档章节已定位
-- [x] Vamis NestedSelect / options 工具已定位
+- [x] Amis 入口 / 文档章节已定位（16 个文档示例）
+- [x] Vamis NestedSelect / optionsControl / Cascader 已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（当前无）
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（NestedSelect 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page nested-select` 桌面
-- [ ] `pnpm compare --page nested-select --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] schema 属性 / 默认值逐项核对（含 maxTagCount / overflowTagPopover）
+- [x] 事件 / 动作逐项核对（change/focus/blur + clear/reset/reload/setValue）
+- [x] 边界用例逐项核对（onlyLeaf/withChildren/onlyChildren/cascade/搜索/折叠/移动）
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（nested-select 相关：新增 6 + 既有 contract 4 + heavy 22 + classname/combo/alias）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page nestedselect` 桌面 16/16
+- [x] `pnpm compare --page nestedselect --mobile` 移动 16/16
+- [x] 深色 / 375px 窄屏
+
+### 验收重点
+
+- 多选父子聚合与值序列化（桌面/移动一致）
+- maxTagCount 折叠 + 溢出浮层标题/剩余标签/删除
+- 移动 Cascader 确认/取消/遮罩与几何
+- onlyLeaf 多选父节点不可选
 
 ## 8. 后续
 
-1. 先补键盘导航（外部点击已走共享 Overlay，不改值模型）。
-2. 再补多选/onlyChildren/withChildren（需定值格式）。
-3. source/搜索最后评估。
+1. 保持 80%；如后续补移动列自动滚动、溢出浮层全局 tooltip 内边距统一，可回补差异。
+2. 键盘导航（方向键/回车/Esc）与 `themeCss` 归全局交互/样式管道按需推进。
 
 ---
 
 返回 [组件设计索引](../README.md)
 
-> 2026-12-23 重型输入控件批：状态 48%→75%。多列级联单选/多选、`source` 数据域与远程、`searchable`、`onlyLeaf` / `withChildren` / `onlyChildren` / `cascade`、`checkAll`、`clearable`、change 事件与 clear/reset/setValue；`cascader-select` 同渲染器。桌面多列宽度按 Amis `width/treeDepth`；移动端仍用桌面 Overlay 多列（未复刻 PopUp Cascader 滚轮），`maxTagCount` / `overflowTagPopover` 未接。 验证与差异表见 [验证规格](../../../superpowers/specs/component/form/2026-12-23-heavy-input-todo-verify.md)。
+> 2026-12-23 重型输入控件批：48%→75%（多列单选/多选、source/搜索、onlyLeaf/withChildren/onlyChildren/cascade、checkAll、clearable、事件/动作）。
+> 2026-12-29 收口批：75%→80%（maxTagCount/overflowTagPopover、移动 PopUp Cascader、onlyLeaf 多选父修复、compare 探针修正），见 [完成验证规格](../../../superpowers/specs/component/form/2026-12-29-nested-select-completion-verify.md)。
