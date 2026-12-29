@@ -22777,8 +22777,15 @@ svg.icon-fail {
   cursor: grab;
   box-shadow: 0 2px 14px 0 rgb(0 0 0 / 16%);
   border-radius: 8px;
+  padding: 10px;
+  margin-top: -10px;
+  margin-bottom: -10px;
   background: var(--card);
   z-index: var(--z-dropdown);
+}
+.vamis-cb-item + .vamis-cb-group-row:hover,
+.vamis-cb-group-row + .vamis-cb-group-row:hover {
+  margin-top: 0;
 }
 .vamis-cb-item {
   background-color: var(--cb-body-bg);
