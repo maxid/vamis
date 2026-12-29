@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
 import {
+  conditionIdsMissing,
+  ensureConditionIds,
   normalizeConditionValue,
   useEnv,
   useScoped,
@@ -21,7 +23,19 @@ const name = computed(() => (props.schema.name ? String(props.schema.name) : '')
 const pristine = name.value ? fieldApi.getValue(name.value) : props.schema.value
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
 const value = computed<ConditionGroupValue>(() =>
-  normalizeConditionValue(name.value ? fieldApi.getValue(name.value) : props.schema.value),
+  ensureConditionIds(normalizeConditionValue(name.value ? fieldApi.getValue(name.value) : props.schema.value)),
+)
+
+watch(
+  value,
+  (next) => {
+    if (!name.value || locked.value) return
+    const current = normalizeConditionValue(fieldApi.getValue(name.value))
+    if (!conditionIdsMissing(current)) return
+    if (!next.children.length && !current.children.length) return
+    fieldApi.setValue(name.value, next)
+  },
+  { immediate: true },
 )
 const fields = computed(() => (Array.isArray(props.schema.fields) ? props.schema.fields : []))
 

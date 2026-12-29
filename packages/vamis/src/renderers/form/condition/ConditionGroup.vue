@@ -41,7 +41,7 @@ const collapsed = computed(() => props.collapsed === true || collapsedLocal.valu
 watch(
   () => props.collapsed,
   (next) => {
-    if (next) collapsedLocal.value = true
+    collapsedLocal.value = next === true
   },
 )
 
@@ -254,7 +254,7 @@ function onDrop(index: number) {
 
 <template>
   <div class="vamis-cb-group" :class="{ 'is-mobile': mobile }" :data-depth="depth">
-    <div class="vamis-cb-group__toolbar">
+    <div class="vamis-cb-group__toolbar" :class="{ 'has-collapse': group.children.length > 1 }">
       <button
         v-if="group.children.length > 1"
         type="button"
@@ -369,7 +369,7 @@ function onDrop(index: number) {
           </div>
         </template>
         <div v-if="collapsed && group.children.length > 1" class="vamis-cb-group__expand" @click="toggleCollapse">
-          <span>{{ env.translate('Condition.collapse') }}</span>
+          <span>{{ env.translate('Condition.collapse') }} <VamisIcon name="down-arrow-bold" /></span>
         </div>
       </div>
       <div v-if="!collapsed" class="vamis-cb-group__actions">

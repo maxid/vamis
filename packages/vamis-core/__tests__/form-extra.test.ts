@@ -14,6 +14,7 @@ import {
   inputKvsPipeIn,
   inputKvsPipeOut,
   kvRowsFromValue,
+  ensureConditionIds,
   normalizeConditionValue,
   parseQuarter,
   readRangeValue,
@@ -120,6 +121,13 @@ describe('form extra helpers', () => {
     })
     expect(normalizeConditionValue(undefined)).toEqual({ conjunction: 'and', children: [] })
     expect(normalizeConditionValue({ conjunction: 'and', children: [] }).children).toEqual([])
+    const withIds = ensureConditionIds(normalizeConditionValue({
+      conjunction: 'and',
+      children: [{ left: { type: 'field', field: 'text' }, op: 'equal', right: '' }],
+    }))
+    expect(withIds.id).toMatch(/^[0-9a-f]{12}$/)
+    expect(String((withIds.children[0] as { id?: string }).id)).toMatch(/^[0-9a-f]{12}$/)
+    expect(ensureConditionIds(withIds)).toBe(withIds)
   })
 
   it('flattens input-array rows to scalars', () => {

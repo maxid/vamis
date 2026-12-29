@@ -90,6 +90,14 @@ function setInputValue(input: HTMLInputElement | HTMLTextAreaElement | HTMLSelec
   input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }))
 }
 
+function stripConditionIds(value: any): any {
+  if (!value || typeof value !== 'object') return value
+  const next = { ...value }
+  delete next.id
+  if (Array.isArray(next.children)) next.children = next.children.map(stripConditionIds)
+  return next
+}
+
 function formData(scoped: ReturnType<typeof embed>, name: string): Record<string, any> {
   return (
     (scoped.getComponentByName(name) as { getData?: () => Record<string, any> } | undefined)?.getData?.() || {}
@@ -216,6 +224,9 @@ describe('B-Builder SDK runtime contract behavior', () => {
     expect(value.children).toHaveLength(4)
     expect(value.children[3].conjunction).toBe('and')
     expect(value.children[3].children).toHaveLength(1)
+    expect(String(value.id || '')).toMatch(/^[0-9a-f]{12}$/)
+    expect(String(value.children[3].id || '')).toMatch(/^[0-9a-f]{12}$/)
+    expect(String(value.children[3].children[0].id || '')).toMatch(/^[0-9a-f]{12}$/)
 
     // 删除首条规则（不可变更新 + 保留其余节点）
     ;(host.querySelector<HTMLButtonElement>('.vamis-cb-item__remove') as HTMLButtonElement).click()
@@ -291,12 +302,12 @@ describe('B-Builder SDK runtime contract behavior', () => {
     }
     await doAction({ actionType: 'setValue', args: { value: next } })
     await flush(6)
-    expect(formData(scoped, 'cb-formula-form').cb).toEqual(next)
+    expect(stripConditionIds(formData(scoped, 'cb-formula-form').cb)).toEqual(next)
     expect(host.querySelector<HTMLInputElement>('.vamis-condition-value input')?.value).toBe('5')
 
     await doAction({ actionType: 'reset' })
     await flush(6)
-    expect(formData(scoped, 'cb-formula-form').cb).toEqual(initial)
+    expect(stripConditionIds(formData(scoped, 'cb-formula-form').cb)).toEqual(initial)
 
     await doAction({ actionType: 'clear' })
     await flush(6)

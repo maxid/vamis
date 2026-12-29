@@ -318,12 +318,34 @@ export function isConditionGroup(value: unknown): value is ConditionGroup {
   return !rec.op && (Array.isArray(rec.children) || rec.conjunction === 'and' || rec.conjunction === 'or')
 }
 
+/** 对齐 Amis `guid()`：12 位十六进制。 */
+export function conditionGuid(): string {
+  const s4 = () => Math.floor((1 + Math.random()) * 0x10000).toString(16).substring(1)
+  return s4() + s4() + s4()
+}
+
 export function emptyConditionRule(): ConditionRule {
-  return { left: { type: 'field', field: '' }, op: '', right: '' }
+  return { id: conditionGuid(), left: { type: 'field', field: '' }, op: '', right: '' }
 }
 
 export function emptyConditionGroup(): ConditionGroup {
-  return { conjunction: 'and', children: [emptyConditionRule()] }
+  return { id: conditionGuid(), conjunction: 'and', children: [emptyConditionRule()] }
+}
+
+/** 给缺少 id 的条件组/条件补上 Amis 同款随机 id；已有 id 保持不变。 */
+export function ensureConditionIds(group: ConditionGroup): ConditionGroup {
+  const children = group.children.map((child) => {
+    if (isConditionGroup(child)) return ensureConditionIds(child)
+    return child.id ? child : { ...child, id: conditionGuid() }
+  })
+  const sameChildren = children.every((child, index) => child === group.children[index])
+  if (group.id && sameChildren) return group
+  return { ...group, id: group.id || conditionGuid(), children }
+}
+
+export function conditionIdsMissing(group: ConditionGroup): boolean {
+  if (!group.id) return true
+  return group.children.some((child) => (isConditionGroup(child) ? conditionIdsMissing(child) : !child.id))
 }
 
 /** 归一化 Amis condition-builder 值：group `{conjunction, children}` / rule `{left, op, right}`，兼容旧 field/value。 */

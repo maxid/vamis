@@ -22642,6 +22642,9 @@ svg.icon-fail {
   position: relative;
   padding-inline-end: 10px;
 }
+.vamis-cb-group__toolbar.has-collapse {
+  padding-top: 22px;
+}
 .vamis-cb-group__toolbar::before {
   content: ' ';
   position: absolute;
@@ -22722,7 +22725,14 @@ svg.icon-fail {
   cursor: pointer;
 }
 .vamis-cb-group__expand span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding-inline: 10px;
+}
+.vamis-cb-group__expand svg {
+  width: 10px;
+  height: 10px;
 }
 .vamis-cb-group__expand::before,
 .vamis-cb-group__expand::after {
@@ -22767,8 +22777,6 @@ svg.icon-fail {
   cursor: grab;
   box-shadow: 0 2px 14px 0 rgb(0 0 0 / 16%);
   border-radius: 8px;
-  padding: 10px;
-  margin-block: -10px;
   background: var(--card);
   z-index: var(--z-dropdown);
 }
