@@ -68,7 +68,7 @@ export const TRANSFER_PICKER_NON_PROPERTY_FIELDS: Record<string, TransferPickerN
   clearable: { owner: 'TransferPicker.vue 触发器无清空按钮', reason: 'TransferPicker 模板只有标签/溢出计数与铅笔图标按钮，未渲染 clearable 清除按钮；清空通过 doAction clear。' },
   readOnlyOn: { owner: 'TransferPicker.vue locked 仅含 props.disabled / schema.disabled / schema.readOnly === true', reason: 'locked 计算不读取 readOnlyOn，只读布尔已由 readOnly 属性表达。' },
   modalTitle: { owner: 'TransferPicker.vue DialogTitle 固定 env.translate("Select.placeholder")', reason: 'TransferPicker.vue 344 行弹窗标题写死 Select.placeholder，未读取 schema.modalTitle（与 Picker.vue 不同），不声明无效标题属性。' },
-  modalMode: { owner: 'TransferPicker.vue 固定使用 Dialog（非 Sheet/Drawer）', reason: 'TransferPicker.vue 只渲染 Dialog/DialogContent，不读取 modalMode，不支持 drawer 分支。' },
+  modalMode: { owner: 'TransferPicker.vue 桌面 Dialog / 移动 PopUp', reason: '桌面渲染 Dialog/DialogContent，移动 env.mobileUI 切底部 PopUp；不读取 modalMode，不支持 drawer 分支。' },
   modalSize: { owner: 'TransferPicker.vue 弹层尺寸字段为 pickerSize', reason: '弹层宽度尺寸由 pickerSize 经 dialogSizeClass 消费（已在契约属性 pickerSize），不读取 Picker 的 modalSize。' },
   embed: { owner: 'TransferPicker.vue 无内嵌 embed 分支', reason: 'TransferPicker 固定触发器+Dialog 弹层模式，不读取 embed 布尔（区别于 Picker.vue embed）。' },
   pickerSchema: { owner: 'TransferPicker.vue 内嵌固定 Transfer/TabsTransfer 组件而非 CRUD pickerSchema', reason: '弹层内容固定由内嵌 Transfer（或 tabs 时 TabsTransfer）承载并通过 draftSchema 透传 Transfer 字段，不读取 CRUD 子 Schema 配置 pickerSchema。' },

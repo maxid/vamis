@@ -109,7 +109,7 @@ describe('B-Opt3 U4 tabs-transfer-picker contract runtime', () => {
     // outer trigger tags folded by outer maxTagCount=1 -> 1 visible tag + more badge
     const tagsWrap = host.querySelector('.vamis-picker__value-wrap') as HTMLElement
     expect(tagsWrap.querySelectorAll('.vamis-picker__tag:not(.vamis-transfer-picker__more)')).toHaveLength(1)
-    expect(tagsWrap.querySelector('.vamis-transfer-picker__more')?.textContent).toContain('+1')
+    expect(tagsWrap.querySelector('.vamis-transfer-picker__more')?.textContent?.trim()).toBe('+ 1 ...')
     expect(tagsWrap.textContent).toContain('A')
   })
 

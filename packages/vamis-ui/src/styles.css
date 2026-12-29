@@ -14358,7 +14358,7 @@ svg.icon-fail {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(var(--control-h) * 4);
+  min-height: var(--control-h);
   font-size: var(--fontSizeSm);
   line-height: var(--lineHeightBase);
   color: var(--text-muted);
@@ -24829,41 +24829,113 @@ svg.icon-fail {
 }
 .vamis-transfer-picker__more {
   position: relative;
-  cursor: default;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
 }
-.vamis-transfer-picker__overflow {
-  position: absolute;
-  top: calc(100% + 6px);
-  inset-inline-start: 0;
-  z-index: 30;
-  display: flex;
+.vamis-transfer-picker__control.is-mobile {
+  min-height: calc(var(--lineHeightBase) * var(--fontSizeLg));
+  justify-content: flex-end;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--select-option-color);
+  font-size: var(--fontSizeLg);
+  text-align: right;
+}
+.vamis-transfer-picker__control.is-mobile:hover,
+.vamis-transfer-picker__control.is-mobile.is-active {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.vamis-transfer-picker__control.is-mobile .vamis-picker__value-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
   flex-wrap: wrap;
-  gap: 4px;
-  width: max-content;
-  max-width: 320px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--card);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding-block: 0;
+  padding-inline: 0;
+}
+.vamis-transfer-picker__control.is-mobile.is-fold .vamis-picker__value-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.vamis-transfer-picker__control.is-mobile .vamis-picker__placeholder {
+  padding: 0;
+  font-size: var(--fontSizeLg);
+  line-height: var(--lineHeightBase);
+}
+.vamis-transfer-picker__arrow {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--gap-md);
+  margin-inline-start: 4px;
+  color: var(--select-caret-color);
+  line-height: 1;
+}
+.vamis-transfer-picker__arrow svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+.vamis-transfer-picker__popup-body {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.vamis-transfer-picker__dialog .vamis-transfer__tree-selection .vamis-tree__item,
+.vamis-transfer-picker__popup .vamis-transfer__tree-selection .vamis-tree__item {
+  margin-bottom: 6px;
+}
+.vamis-transfer-picker__dialog .vamis-transfer__title,
+.vamis-transfer-picker__popup .vamis-transfer__title {
+  height: 40px;
+  padding-block: 0;
+  padding-inline: 14px;
+  box-sizing: border-box;
+}
+.vamis-transfer-picker__dialog .vamis-transfer__select > .vamis-transfer__search-wrap,
+.vamis-transfer-picker__popup .vamis-transfer__select > .vamis-transfer__search-wrap {
+  margin-block: 10px;
+  margin-inline: 10px;
+}
+.vamis-transfer-picker__dialog .vamis-transfer__tree-selection .vamis-tree,
+.vamis-transfer-picker__popup .vamis-transfer__tree-selection .vamis-tree {
+  padding-block: 4px;
+  padding-inline: 12px;
+  box-sizing: border-box;
 }
 .vamis-transfer-picker__dialog {
-  max-width: 500px;
+  padding-block: 24px;
+  padding-inline: 0;
 }
 .vamis-transfer-picker__dialog-header {
+  min-height: 22px;
   padding-block: 0;
-  padding-inline: 20px;
+  padding-inline: 24px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.vamis-transfer-picker__dialog-header h2 {
+  line-height: 22px;
 }
 .vamis-transfer-picker__dialog-body {
   min-height: 0;
-  padding-block: 12px 20px;
-  padding-inline: 20px;
+  padding-block: 0;
+  padding-inline: 24px;
   overflow: auto;
 }
 .vamis-transfer-picker__dialog-footer {
   padding-block: 0;
-  padding-inline: 20px;
-  gap: 12px;
+  padding-inline: 24px;
+  margin-top: 24px;
+  gap: 8px;
 }
 .vamis-transfer-picker__dialog-footer > button {
   min-width: 72px;

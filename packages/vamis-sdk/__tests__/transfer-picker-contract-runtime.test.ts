@@ -69,13 +69,14 @@ describe('B-Opt3 U2 transfer-picker contract runtime', () => {
     await flush()
     const ctrl = host.querySelector('.vamis-transfer-picker__control') as HTMLElement
     expect(ctrl.classList.contains('vamis-transfer-picker__control--border-half')).toBe(true)
-    expect(ctrl.querySelectorAll('.vamis-picker__tag').length).toBe(2) // 1 visible + 1 more
+    expect(ctrl.querySelectorAll('.vamis-picker__value-wrap .vamis-picker__tag').length).toBe(2) // 1 visible + 1 more
     const more = host.querySelector('.vamis-transfer-picker__more') as HTMLElement
-    expect(more.textContent?.trim()).toContain('+2')
+    expect(more.textContent?.trim()).toBe('+ 2 ...')
     more.dispatchEvent(new MouseEvent('mouseenter'))
     await flush(2)
-    expect(more.querySelector('.vamis-transfer-picker__overflow')?.textContent).toContain('B')
-    expect(more.querySelector('.vamis-transfer-picker__overflow')?.textContent).toContain('C')
+    const overflowTip = document.querySelector('.vamis-transfer-picker-overflow') as HTMLElement
+    expect(overflowTip?.textContent).toContain('B')
+    expect(overflowTip?.textContent).toContain('C')
 
     ctrl.click()
     await flush(4)

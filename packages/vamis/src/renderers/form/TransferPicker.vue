@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Button,
   Dialog,
@@ -8,13 +8,20 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  VamisClose,
   VamisIcon,
 } from '@maxid-open/vamis-ui'
 import {
+  countVisibleTagsByWidth,
   createVamisEvent,
   dialogSizeClass,
   eventEvalData,
   getByPath,
+  isApiOutdated,
+  isEffectiveApi,
+  overlayContainerFrom,
+  overlayIsMobile,
+  requestApi,
   resolveClassName,
   runOnEvent,
   setByPathCopy,
@@ -31,12 +38,17 @@ import {
 import { useFieldValue } from '../../formContext'
 import NestedFormScope from '../../NestedFormScope.vue'
 import FormItem from '../FormItem.vue'
+import VamisPopUp from '../../overlay/VamisPopUp.vue'
+import VamisTooltipLayer from '../../overlay/VamisTooltipLayer.vue'
 import Transfer from './Transfer.vue'
 import TabsTransfer from './TabsTransfer.vue'
 import {
+  isOptionsVariableSource,
   normalizeOptions,
   optionValuesEqual,
+  optionsFromPayload,
   parseJoined,
+  resolveOptionsSource,
 } from '../../options'
 
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean; tabs?: boolean }>()
@@ -48,7 +60,21 @@ const scope = useScope()
 const overlay = useOverlay()
 const formApi = useFormApi()
 const overlayOwner = useOverlayOwner()
+const controlEl = ref<HTMLElement | null>(null)
+const valueWrapEl = ref<HTMLElement | null>(null)
+const measureEl = ref<HTMLElement | null>(null)
+const overflowEl = ref<HTMLElement | null>(null)
+const visibleByWidth = ref(Number.POSITIVE_INFINITY)
+const overflowTip = ref(false)
+const remoteOptions = ref<unknown[] | null>(null)
+let overflowHideTimer: ReturnType<typeof setTimeout> | undefined
+let foldObserver: ResizeObserver | undefined
+let sourceSeq = 0
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
+const isMobile = computed(() => overlayIsMobile(props.schema, env))
+const overlayContainer = computed(() =>
+  overlayContainerFrom({ popOverContainerSelector: props.schema.popOverContainerSelector }, env),
+)
 const rawValue = computed(() => (name.value ? fieldApi.getValue(name.value) : props.schema.value))
 const pristine = ref<unknown>(rawValue.value)
 const joinValues = computed(() => props.schema.joinValues !== false)
@@ -59,8 +85,12 @@ const locked = computed(
   () => props.disabled || props.schema.disabled === true || props.schema.readOnly === true,
 )
 
+const resolvedRawOptions = computed<unknown[]>(() => {
+  if (remoteOptions.value !== null) return remoteOptions.value
+  return Array.isArray(props.schema.options) ? props.schema.options : []
+})
 const allRawOptions = computed<unknown[]>(() => {
-  const raw = props.schema.options
+  const raw = resolvedRawOptions.value
   if (!Array.isArray(raw)) return []
   if (!props.tabs) return raw
   const hasTabs = raw.some(
@@ -113,14 +143,32 @@ const maxTagCount = computed(() => {
   const raw = Number(props.schema.maxTagCount)
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0
 })
-const folded = computed(() => {
+const foldTags = computed(() => maxTagCount.value > 0)
+const visibleSelected = computed(() => {
   const items = selectedItems.value
-  if (!maxTagCount.value || items.length <= maxTagCount.value) {
-    return { visible: items, rest: [] as OptionItem[] }
-  }
+  if (!foldTags.value) return items
+  const cap = Math.min(maxTagCount.value, items.length)
+  if (!Number.isFinite(visibleByWidth.value)) return items.slice(0, cap)
+  return items.slice(0, Math.max(0, Math.min(cap, visibleByWidth.value)))
+})
+const restSelected = computed(() => selectedItems.value.slice(visibleSelected.value.length))
+const overflowTooltip = computed(() => {
+  const pop = props.schema.overflowTagPopover
+  const extra =
+    pop && typeof pop === 'object' && !Array.isArray(pop) ? { ...(pop as Record<string, unknown>) } : {}
+  delete extra.children
+  delete extra.content
+  const extraClass = extra.tooltipClassName != null ? String(extra.tooltipClassName) : ''
+  delete extra.tooltipClassName
   return {
-    visible: items.slice(0, maxTagCount.value),
-    rest: items.slice(maxTagCount.value),
+    placement: 'top',
+    showArrow: false,
+    enterable: true,
+    offset: [0, -10],
+    ...extra,
+    tooltipClassName: ['vamis-picker-overflow', 'vamis-transfer-picker-overflow', extraClass]
+      .filter(Boolean)
+      .join(' '),
   }
 })
 const placeholderText = computed(() =>
@@ -144,8 +192,101 @@ const draftSchema = computed<SchemaObject>(() => ({
   label: undefined,
   inline: false,
   disabled: false,
+  options: resolvedRawOptions.value,
+  source: undefined,
 }))
 const pickerDialogSize = computed(() => dialogSizeClass({ size: props.schema.pickerSize || '' }))
+
+async function loadSource() {
+  const source = props.schema.source
+  if (!source) {
+    remoteOptions.value = null
+    return
+  }
+  if (isOptionsVariableSource(source)) {
+    const resolved = resolveOptionsSource(source, data.value)
+    remoteOptions.value = Array.isArray(resolved) ? resolved : []
+    return
+  }
+  if (
+    !isEffectiveApi(
+      source as never,
+      data.value,
+      props.schema.initFetch as boolean | undefined,
+      props.schema.initFetchOn as string | undefined,
+    )
+  ) {
+    return
+  }
+  const seq = ++sourceSeq
+  try {
+    const result = await requestApi(source as never, { env, data: data.value, reason: 'init' })
+    if (seq !== sourceSeq || result.skipped || !result.ok) return
+    const payload = optionsFromPayload(result.data)
+    if (Array.isArray(payload.list)) remoteOptions.value = payload.list
+  } catch (error) {
+    if (seq !== sourceSeq) return
+    env.notify('error', error instanceof Error ? error.message : env.translate('Transfer.runtime.searchFailed'))
+  }
+}
+
+function measureTags() {
+  const wrap = valueWrapEl.value
+  const measure = measureEl.value
+  if (!foldTags.value || isMobile.value || !wrap || !measure) {
+    visibleByWidth.value = Number.POSITIVE_INFINITY
+    return
+  }
+  const width = wrap.clientWidth || 0
+  if (!(width > 0)) return
+  const chips = Array.from(measure.querySelectorAll<HTMLElement>('[data-fold-chip]'))
+  const more = measure.querySelector<HTMLElement>('[data-fold-more]')
+  visibleByWidth.value = countVisibleTagsByWidth({
+    containerWidth: width,
+    itemWidths: chips.map((el) => el.offsetWidth || 0),
+    moreWidth: Math.max(more?.offsetWidth || 30, 30),
+    gap: 4,
+    chipGap: 4,
+    maxVisibleCount: maxTagCount.value,
+  })
+}
+
+function scheduleMeasure() {
+  void nextTick(measureTags)
+  setTimeout(measureTags, 0)
+}
+
+function showOverflow() {
+  if (overflowHideTimer) clearTimeout(overflowHideTimer)
+  overflowTip.value = true
+}
+
+function hideOverflow() {
+  if (overflowHideTimer) clearTimeout(overflowHideTimer)
+  overflowHideTimer = setTimeout(() => {
+    overflowTip.value = false
+  }, 80)
+}
+
+async function removeSelectedTag(index: number, event?: MouseEvent) {
+  event?.stopPropagation()
+  event?.preventDefault()
+  if (locked.value) return
+  const items = selectedItems.value.filter((_, idx) => idx !== index)
+  const next = joinValues.value
+    ? items.map((item) => String(item[valueField.value] ?? item.value ?? '')).join(delimiter.value)
+    : props.schema.extractValue === true
+      ? items.map((item) => item[valueField.value] ?? item.value)
+      : items
+  await commitValue(next)
+}
+
+async function removeRestTag(target: OptionItem, event: MouseEvent) {
+  const index = selectedItems.value.findIndex((item) =>
+    optionValuesEqual(item.value, target.value, valueField.value),
+  )
+  if (index >= 0) await removeSelectedTag(index, event)
+}
 
 async function emitNamed(eventName: 'focus' | 'blur') {
   const payload = {
@@ -254,6 +395,56 @@ async function doAction(action: { actionType?: string; value?: unknown; args?: {
   }
 }
 
+watch(
+  () => [props.schema.source, data.value] as const,
+  (curr, prev) => {
+    if (!prev || curr[0] !== prev[0]) {
+      void loadSource()
+      return
+    }
+    const source = curr[0]
+    if (isOptionsVariableSource(source) || isOptionsVariableSource(prev[0])) {
+      let before = ''
+      let after = ''
+      try {
+        before = JSON.stringify(resolveOptionsSource(prev[0], prev[1] || {}))
+        after = JSON.stringify(resolveOptionsSource(source, curr[1] || {}))
+      } catch {
+        before = after = ''
+      }
+      if (before !== after) void loadSource()
+      return
+    }
+    if (isApiOutdated(prev[0] as never, curr[0] as never, prev[1] || {}, curr[1] || {})) {
+      void loadSource()
+    }
+  },
+  { deep: true },
+)
+
+watch(
+  () => [selectedItems.value, maxTagCount.value, isMobile.value] as const,
+  scheduleMeasure,
+  { deep: true },
+)
+
+onMounted(() => {
+  void loadSource()
+  if (typeof window !== 'undefined') window.addEventListener('resize', scheduleMeasure)
+  if (typeof ResizeObserver !== 'undefined' && controlEl.value) {
+    foldObserver = new ResizeObserver(scheduleMeasure)
+    foldObserver.observe(controlEl.value)
+  }
+  scheduleMeasure()
+})
+
+onBeforeUnmount(() => {
+  if (overflowHideTimer) clearTimeout(overflowHideTimer)
+  foldObserver?.disconnect()
+  foldObserver = undefined
+  if (typeof window !== 'undefined') window.removeEventListener('resize', scheduleMeasure)
+})
+
 const scopedApi = {
   get name() {
     return String(props.schema.id || props.schema.name || '')
@@ -279,11 +470,14 @@ onBeforeUnmount(() => scoped?.unregister(scopedApi))
   <FormItem :schema="schema">
     <div class="vamis-transfer-picker">
       <div
+        ref="controlEl"
         class="vamis-picker__control vamis-transfer-picker__control"
         :class="[
           {
             'is-disabled': locked,
             'is-active': open,
+            'is-mobile': isMobile,
+            'is-fold': foldTags,
             [`vamis-transfer-picker__control--border-${schema.borderMode || 'full'}`]: true,
           },
         ]"
@@ -295,35 +489,52 @@ onBeforeUnmount(() => scoped?.unregister(scopedApi))
         @keydown.enter.prevent="openPicker"
         @keydown.space.prevent="openPicker"
       >
-        <div class="vamis-picker__value-wrap">
+        <div ref="valueWrapEl" class="vamis-picker__value-wrap">
           <span v-if="!selectedItems.length" class="vamis-picker__placeholder">
             {{ placeholderText }}
           </span>
           <span
-            v-for="(item, i) in folded.visible"
+            v-for="(item, i) in visibleSelected"
             :key="`${String(item.value)}-${i}`"
             class="vamis-picker__tag"
             :title="String(item.label)"
           >
             <span class="vamis-picker__tag-label">{{ item.label }}</span>
+            <button
+              v-if="!locked"
+              type="button"
+              class="vamis-picker__tag-remove"
+              :aria-label="env.translate('Select.clear')"
+              @click="removeSelectedTag(i, $event)"
+            ><VamisClose /></button>
           </span>
           <span
-            v-if="folded.rest.length"
+            v-if="restSelected.length"
+            ref="overflowEl"
             class="vamis-picker__tag vamis-transfer-picker__more"
-            @mouseenter="overflowOpen = true"
-            @mouseleave="overflowOpen = false"
+            @mouseenter="showOverflow"
+            @mouseleave="hideOverflow"
+          >+ {{ restSelected.length }} ...</span>
+        </div>
+        <div
+          v-if="foldTags"
+          ref="measureEl"
+          class="vamis-picker__value-measure vamis-transfer-picker__value-measure"
+          aria-hidden="true"
+        >
+          <span
+            v-for="(item, i) in selectedItems"
+            :key="`measure-${String(item.value)}-${i}`"
+            class="vamis-picker__tag"
+            data-fold-chip
           >
-            +{{ folded.rest.length }}
-            <div v-if="overflowOpen" class="vamis-transfer-picker__overflow" role="tooltip">
-              <span
-                v-for="item in folded.rest"
-                :key="String(item.value)"
-                class="vamis-picker__tag"
-              >{{ item.label }}</span>
-            </div>
+            <span class="vamis-picker__tag-label">{{ item.label }}</span>
+            <button v-if="!locked" type="button" class="vamis-picker__tag-remove"><VamisClose /></button>
           </span>
+          <span class="vamis-picker__tag vamis-transfer-picker__more" data-fold-more>+ 00 ...</span>
         </div>
         <button
+          v-if="!isMobile"
           type="button"
           class="vamis-transfer-picker__icon"
           :aria-label="schema.label ? String(schema.label) : env.translate('Select.placeholder')"
@@ -332,9 +543,46 @@ onBeforeUnmount(() => scoped?.unregister(scopedApi))
         >
           <VamisIcon name="pencil" />
         </button>
+        <span
+          v-else
+          class="vamis-transfer-picker__arrow"
+          aria-hidden="true"
+        >
+          <VamisIcon name="right-arrow-bold" />
+        </span>
       </div>
 
-      <Dialog :open="open" @update:open="onDialogToggle">
+      <VamisTooltipLayer
+        :show="overflowTip && restSelected.length > 0"
+        :target="overflowEl"
+        :container="overlayContainer"
+        :tooltip="overflowTooltip"
+        :data="data"
+        @enter="showOverflow"
+        @leave="hideOverflow"
+      >
+        <template #body>
+          <div class="vamis-picker-overflow__grid vamis-transfer-picker-overflow__grid">
+            <span
+              v-for="(item, idx) in restSelected"
+              :key="`rest-${String(item.value)}-${idx}`"
+              class="vamis-picker__tag"
+            >
+              <span class="vamis-picker__tag-label">{{ item.label }}</span>
+              <button
+                v-if="!locked"
+                type="button"
+                class="vamis-picker__tag-remove"
+                :aria-label="env.translate('Select.clear')"
+                @mousedown.prevent
+                @click="removeRestTag(item, $event)"
+              ><VamisClose /></button>
+            </span>
+          </div>
+        </template>
+      </VamisTooltipLayer>
+
+      <Dialog v-if="!isMobile" :open="open" @update:open="onDialogToggle">
         <DialogContent
           class="vamis-transfer-picker__dialog"
           :class="pickerDialogSize"
@@ -370,6 +618,33 @@ onBeforeUnmount(() => scoped?.unregister(scopedApi))
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <VamisPopUp
+        v-if="isMobile"
+        :show="open"
+        :height="400"
+        :container="overlayContainer"
+        panel-class-name="vamis-transfer-picker__popup"
+        @cancel="cancelPicker"
+        @confirm="confirmPicker"
+      >
+        <div class="vamis-transfer-picker__popup-body">
+          <NestedFormScope :key="draftKey" :row="draftRow" :persist="noopPersist">
+            <TabsTransfer
+              v-if="tabs"
+              :schema="draftSchema"
+              :disabled="disabled"
+              embedded
+            />
+            <Transfer
+              v-else
+              :schema="draftSchema"
+              :disabled="disabled"
+              embedded
+            />
+          </NestedFormScope>
+        </div>
+      </VamisPopUp>
     </div>
   </FormItem>
 </template>

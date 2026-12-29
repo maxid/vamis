@@ -103,6 +103,7 @@ export function createTransferPickerTriggerProperties(prefix: string): Component
       { labelKey: `${prefix}.property.borderMode.option.none`, value: 'none' },
     ] },
     { name: 'maxTagCount', labelKey: `${prefix}.property.maxTagCount`, valueType: 'number', edit: 'auto', editorPrecision: 0 },
+    { name: 'overflowTagPopover', labelKey: `${prefix}.property.overflowTagPopover`, valueType: 'object', edit: 'custom' },
   ]
 }
 
@@ -121,6 +122,7 @@ export function createTransferPickerTriggerLocaleEntries(prefix: string): { zh: 
       [`${prefix}.property.borderMode.option.half`]: '半边框',
       [`${prefix}.property.borderMode.option.none`]: '无边框',
       [`${prefix}.property.maxTagCount`]: '结果标签折叠数量',
+      [`${prefix}.property.overflowTagPopover`]: '溢出标签浮层配置',
     },
     en: {
       [`${prefix}.property.pickerSize`]: 'Dialog size',
@@ -135,6 +137,7 @@ export function createTransferPickerTriggerLocaleEntries(prefix: string): { zh: 
       [`${prefix}.property.borderMode.option.half`]: 'Half border',
       [`${prefix}.property.borderMode.option.none`]: 'No border',
       [`${prefix}.property.maxTagCount`]: 'Max visible tags',
+      [`${prefix}.property.overflowTagPopover`]: 'Overflow tag popover config',
     },
   }
 }
