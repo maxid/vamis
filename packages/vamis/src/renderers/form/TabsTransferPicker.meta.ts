@@ -16,7 +16,7 @@ export const TABS_TRANSFER_PICKER_EVENT = {
 } as const
 
 const TABS_TRANSFER_PICKER_OPTIONS_PROPS = [
-  ...createOptionsBaseProperties({ exclude: ['source', 'autoComplete', 'multiple', 'creatable', 'clearable'] }),
+  ...createOptionsBaseProperties({ exclude: ['autoComplete', 'multiple', 'creatable', 'clearable'] }),
   ...createOptionsSearchProperties({ exclude: ['filterOption', 'selectFirst', 'checkAllBySearch', 'hideSelected'] }),
 ]
 
@@ -66,14 +66,13 @@ export interface TabsTransferPickerNonPropertyFieldMeta {
 
 export const TABS_TRANSFER_PICKER_NON_PROPERTY_FIELDS: Record<string, TabsTransferPickerNonPropertyFieldMeta> = {
   ...optionCommonNonPropertyFields('TabsTransferPicker', 'change/focus/blur 由外层 TransferPicker.vue（tabs=true）commitValue/emitNamed 派发（无 nativeEvent）；弹层 draftSchema 将 onEvent 置 undefined，故弹层内层 TabsTransfer/Transfer 的 tab-change/change/selectAll 均不会直接冒泡为外层专有事件；宿主三鼠标由外层 .vamis-node 派发（弹层 Teleport 内点击不冒泡到宿主）。'),
-  source: { owner: '内层链 TabsTransfer 强制 transferSchema.source: undefined，外层 TransferPicker 也不拉 source', reason: 'TransferPicker(tabs) 外层仅读 schema.options 计算 flatOptions 标签，内层 TabsTransfer 又把 source 置 undefined，顶层 source 不会被请求，不作为有效数据源接口声明（候选经 options 页签 children 提供）。' },
   statistics: { owner: '内层 TabsTransfer 强制 statistics:false 并以页签替代左标题', reason: '弹层内层 TabsTransfer 强制 statistics false，左统计区不渲染，不声明无效统计开关。' },
   leftTitle: { owner: '内层 TabsTransfer #left-header 页签插槽替代左标题块', reason: '弹层内左默认标题块被页签插槽替代，leftTitle 不显示。' },
   selectTitle: { owner: '内层 TabsTransfer #left-header 页签插槽替代左标题块', reason: 'selectTitle 与 leftTitle 同在默认左标题槽位，页签模式下不渲染。' },
   pagination: { owner: '内层 TabsTransfer 强制 source: undefined', reason: '内层 source 被清空导致常规分页总数无法加载，不作为标准分页开关声明。' },
   defaultSelectedIndex: { owner: 'TabsTransfer 透传但内层 Transfer.vue 未读取', reason: '页签项 defaultSelectedIndex 透传后内层 Transfer 未读取，不作为有效配置属性声明。' },
   modalTitle: { owner: '外层 TransferPicker.vue DialogTitle 固定 Select.placeholder', reason: '弹窗标题固定 env.translate("Select.placeholder")，未读取 schema.modalTitle。' },
-  modalMode: { owner: '外层 TransferPicker.vue 固定 Dialog', reason: '恒用对话框弹层，不读取 modalMode，不支持 drawer。' },
+  modalMode: { owner: '外层 TransferPicker.vue 桌面 Dialog / 移动 PopUp', reason: '桌面固定 Dialog，移动 env.mobileUI 切底部 PopUp；不读取 modalMode，不支持 drawer。' },
   modalSize: { owner: '外层弹层尺寸字段为 pickerSize', reason: '弹窗尺寸由 pickerSize（已入契约）控制，不读取 modalSize。' },
   embed: { owner: 'TransferPicker.vue 无 embed 内嵌分支', reason: '固定触发器+Dialog 弹层，不读取 schema.embed。' },
   pickerSchema: { owner: '弹层内嵌固定 TabsTransfer 而非 CRUD pickerSchema', reason: '内嵌子组件固定为 TabsTransfer（tabs=true）并靠 Transfer 链字段透传配置，不读取 CRUD pickerSchema。' },
