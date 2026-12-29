@@ -83,7 +83,7 @@
 
 ## 4. 自动化门禁
 
-- `pnpm --filter @maxid-open/vamis-core test`：**175 文件 / 1,602 测全过**（含新增 `style-responsive.test.ts` 7 条）。
+- `pnpm --filter @maxid-open/vamis-core test`：**175 文件 / 1,602 测全过**（含新增 `style-responsive.test.ts` 6 条）。
 - `pnpm --filter @maxid-open/vamis-core test -- style-palette`、`style.test.ts` 既有色盘 / 样式守卫全过。
 - `pnpm typecheck`：**0**（收工复核见本轮回复）。
 - `git diff --check`：通过。
