@@ -242,7 +242,7 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
         title: { title: '资源页标题', description: '资源管理页标题（字面量或词包 key）' },
         fields: { title: '字段标签白名单', description: '可读字段名到显示标签的映射；省略时按列名与筛选键' },
         list: { title: '列表配置', description: '列表列 columns、筛选 filters、url / operation 与 method' },
-        detail: { title: '详情展示配置', description: "抽屉详情配置 { presentation: 'drawer', source }" },
+        detail: { title: '详情展示配置', description: "详情弹层配置 { presentation?: 'dialog' | 'drawer', source?: 'currentRow' }（默认抽屉，支持弹框或抽屉交互）" },
         actions: { title: '行操作声明', description: "声明启用的操作（如 [{ operation: 'approve', placement: 'row' }]）" },
         operations: { title: '写操作绑定', description: '资源写操作接口绑定（如 approve 地址与权限配置）' },
         labels: { title: '操作文案标签', description: 'operation / detail / close / search / approve 等文案覆盖' },
@@ -253,7 +253,7 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
         className: { title: '自定义根类名', description: '追加到编译后页面根节点的 className' },
         crudSpec: {
           title: '元数据 CRUD 声明',
-          description: 'ProCrudSpec（resource、fields、actions.list 必填；可选 dicts、create/update/remove/batchRemove、search、view、refresh、presentation、detail、persistColumnsKey 等）；与旧 pattern/binding/list/fields/mode 等列表定义键互斥（同传抛 ProCompileError），crudSpec.resource 缺省可回退顶层 resource',
+          description: "ProCrudSpec（resource、fields、actions.list 必填；可选 dicts、create/update/remove/batchRemove、search、view、refresh、presentation（详情/新建/编辑默认 'dialog' 弹框或 'drawer' 抽屉，detail.presentation 与 actions.*.presentation 可单独覆盖）、detail、persistColumnsKey 等）；与旧 pattern/binding/list/fields/mode 等列表定义键互斥（同传抛 ProCompileError），crudSpec.resource 缺省可回退顶层 resource",
         },
       },
     },

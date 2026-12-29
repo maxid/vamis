@@ -23,7 +23,7 @@ const configOrAppSchema = createAdminApp({
 })
 ```
 
-旧签名 `createAdminApp(brandName, pages)` 仍保留，但不输出整屏壳。使用 `pro-admin` 时登录守卫与会话由 `pro-admin` 内聚管理（也可经 `provideProAdminHost` 复用宿主已有 `createAppSession`）；纯 JSON 编译结果不走 `pro-admin` 时，会话由宿主调用 `createAppSession` 并通过 `env` 注入。页面 `mode: 'resource'` 编译资源列表。登录布局 `layout: 'login'` 是纯外观骨架，表单字段、接口与交互由用户通过 `panel`（单个 Schema）或 `body`（Schema 数组）插槽自行决定（无需 `mode`，`createAdminApp` 识别 `layout: 'login'` 并生成 `bare` 无后台壳登录页）；可直接写自己的 `form` Schema，或调用 `createCredentialForm` / `createCredentialSmsPanelTemplate` 等预置生成器拿到普通 `form` Schema 后自行增改再传入 `panel`。旧的 `mode: 'password' / 'sms' / 'sso' / 'verify'` 写法保留为兼容入口（内部走预置面板 + 布局插槽），不再限制必须使用预置字段。能力状态以 `PRO_CAPABILITY_MANIFEST` 为准。
+旧签名 `createAdminApp(brandName, pages)` 仍保留，但不输出整屏壳。使用 `pro-admin` 时登录守卫与会话由 `pro-admin` 内聚管理（也可经 `provideProAdminHost` 复用宿主已有 `createAppSession`）；纯 JSON 编译结果不走 `pro-admin` 时，会话由宿主调用 `createAppSession` 并通过 `env` 注入。页面 `mode: 'resource'` 编译资源列表（`detail.presentation` 支持 `'drawer'` 抽屉（默认）或 `'dialog'` 弹框）；更完整的增删改查用包根 `compileResourceCrud(spec)`（`ProCrudSpec.presentation` 统一设定详情与新建/编辑默认 `'dialog'` 或 `'drawer'`，`detail.presentation`、`actions.detail.presentation`、`actions.read.presentation`、`actions.create/update.presentation` 可分别覆盖，非法值抛 `ProCompileError` 不静默回退）。登录布局 `layout: 'login'` 是纯外观骨架，表单字段、接口与交互由用户通过 `panel`（单个 Schema）或 `body`（Schema 数组）插槽自行决定（无需 `mode`，`createAdminApp` 识别 `layout: 'login'` 并生成 `bare` 无后台壳登录页）；可直接写自己的 `form` Schema，或调用 `createCredentialForm` / `createCredentialSmsPanelTemplate` 等预置生成器拿到普通 `form` Schema 后自行增改再传入 `panel`。旧的 `mode: 'password' / 'sms' / 'sso' / 'verify'` 写法保留为兼容入口（内部走预置面板 + 布局插槽），不再限制必须使用预置字段。能力状态以 `PRO_CAPABILITY_MANIFEST` 为准。
 
 ## 订单示例配方（已移出本包 `src` 与根导出）
 

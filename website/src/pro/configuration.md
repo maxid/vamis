@@ -80,7 +80,7 @@ const appSchema = createAdminApp({
 - `list.columns` / `list.filters` 里的字段必须存在于 `fields`，否则抛 `UNKNOWN_FIELD`。省略 `fields` 时只按列与筛选键补标签。
 - 列表接口写 `list.url`，或只写 `list.operation`。同一处不能同时带 URL 和操作名。
 - 审核操作（v1 仅放行 `approve`）的 URL 支持 `{param}` 路径参数，默认把 `id` 映射到行主键（可用 `primaryKey` 改）。`permission` 若声明了 `allowedPermissions` 白名单则必须在白名单内；`permissionFlag` 只是前端展示投影，后端仍需独立鉴权。
-- 详情抽屉与审核写均输出标准 `page` + `crud` Schema，运行端只用 `VamisRoot` 或 `embed` 即可渲染。
+- `detail.presentation` 支持 `'drawer'`（抽屉，默认）或 `'dialog'`（弹框），`source` 固定为 `'currentRow'`（可省略）；详情弹层与审核写均输出标准 `page` + `crud` Schema，运行端只用 `VamisRoot` 或 `embed` 即可渲染。
 - `compileResourcePage` 仍从包根导出，供旧调用使用；新工程不要把它当作接入主入口。
 - 若需要更完整的**增删改查 + 字典 + 字段权限 + 批量操作**元数据编译，推荐用包根新导出的 `compileResourceCrud(spec)`（`ProCrudSpec`），见下文 §7「元数据 CRUD、字典与 E-1 预编译模板」。
 
@@ -242,7 +242,7 @@ const appSchema = createAdminApp({
 | `fields` | `ProResourceField[]`（必填）：每项 `{ name, label?, type?, options?, dict?, filterable?, sensitive?, required?, validations?, validationErrors?, requiredOn?, disabledOn?, visibleOn?, hiddenOn?, static?, placeholder?, editable?, formProps?, columnProps?, display?, views?, colSpan?, access?, accessOnDeny? }`；`sensitive: true` 字段强制不进 URL query 同步白名单 |
 | `actions` | `ProCrudActions`：`list`（`ProApiBinding` 必填）、`read` / `detail`、`create` / `update` / `remove` / `batchRemove`（别名 `bulkRemove`）/ `batchUpdate`（类型均已声明；当前 `batchUpdate` 仅做形状与接口绑定预检，尚未生成批量编辑按钮 UI）、`extra`（额外自定义按钮 Schema 数组） |
 | `dicts` | `Record<string, ProDictSpec>` 命名字典表，字段通过 `dict: 'statusDict'` 引用 |
-| `presentation` / `detail` | 写表单承载方式 `'dialog'`（默认）或 `'drawer'`；`detail` 详情开关与 `label`/`presentation`（或 `false` 关闭） |
+| `presentation` / `detail` | 详情与新建/编辑表单的默认承载方式 `'dialog'`（默认，弹框）或 `'drawer'`（抽屉）；`detail` 详情开关（`true`/`false`）与 `{ label?, presentation? }`，其中 `presentation` 缺省继承顶层 `presentation`，也可单独指定 `'dialog'` 或 `'drawer'` |
 | `versionField` / `concurrency` | 乐观锁版本字段（写动作自动带版本参数） |
 | `columnsTogglable` / `filterTogglable` / `filterDefaultVisible` / `persistColumnsKey` | 列显隐开关（映射原生列配置）、筛选区开关/默认展开、列显隐本地持久化键（映射原生 `persistKey`） |
 | `syncLocation` / `view` / `search` | URL query 同步（`view.syncLocation` 优先，顶层 `syncLocation` 兜底，默认 `true`；在 `app` 壳内由 `AppRouteOwner` 按字段白名单同步）、视图模式 `{ mode?: 'table' \| 'list' \| 'cards', pageSize? }`、搜索配置 |
@@ -250,6 +250,8 @@ const appSchema = createAdminApp({
 | `toolbar` / `headerToolbar` / `unsavedGuard` | 工具栏槽位自定义项（字符串预置位或 Schema 节点）与表单未保存离开提醒 |
 
 `ProResourceActionBinding` 在 `ProApiBinding`（`url` 与 `operation` 二选一，平铺或 `{ api: { ... } }` 嵌套均可，不能同给或同缺）基础上支持：`enabled`（`false` 关闭该动作）、`label` / `confirmText` / `confirmTitle`、`presentation`（`create`/`update` 支持 `'dialog'`/`'drawer'`；`'page'`/`'inline'` 当前抛 `UNSUPPORTED_PATTERN`）、`afterSuccess`（`'stay'` / `'back'` / `'detail'`）与 `afterSuccessUrl`、`versionField`、`dataFields`（提交字段白名单）、`access` / `accessOnDeny`（`'hide'` 或 `'disable'`）以及 `visibleOn` / `disabledOn`。`batchRemove` 默认请求体为 `{ ids: '$ids' }`（原生批量主键），也可通过 `data` 自定义映射。
+
+详情弹层方式的取值优先级（高到低）：`actions.read.presentation`（启用时）> `actions.detail.presentation` > `detail.presentation` > 顶层 `presentation` > `'dialog'`。详情与写表单的 `presentation` 只接受 `'dialog'` 或 `'drawer'`，传入其它值、`enabled` 非布尔或 `label` 为空串都会抛 `INVALID_RESOURCE_SPEC` 并精确指向对应的 `presentation` / `enabled` / `label` 路径，不会静默回退；抽屉表单在 `submitSucc` 时自动追加 `closeDrawer` 并定点 `reload` 列表，弹框表单沿用原生提交成功后自动关闭。
 
 配套包根导出：
 
@@ -284,14 +286,16 @@ export function buildOrderCrudPage() {
   return compileResourceCrud({
     resource: 'orders',
     label: '订单中心',
+    presentation: 'drawer', // 详情与新建/编辑默认都用抽屉交互
+    detail: { enabled: true, presentation: 'dialog' }, // 详情单独指定为弹框；编辑未单独指定则继承抽屉
     fields: [
       { name: 'orderNo', label: '订单号', filterable: true },
       { name: 'status', label: '状态', filterable: true, options: [{ label: '待处理', value: 'pending' }, { label: '已完成', value: 'done' }] },
     ],
     actions: {
       list: { url: '/api/orders', method: 'get' },
-      create: { url: '/api/orders', method: 'post', presentation: 'dialog' },
-      update: { url: '/api/orders/${id}', method: 'put', presentation: 'drawer' },
+      create: { url: '/api/orders', method: 'post', presentation: 'dialog' }, // 新建单独指定为弹框
+      update: { url: '/api/orders/${id}', method: 'put' }, // 编辑继承顶层 presentation='drawer'
     },
   })
 }

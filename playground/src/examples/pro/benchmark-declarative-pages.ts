@@ -7,8 +7,18 @@ import {
   SELF_CHECK_MODES as MODES,
   buildBenchmarkPage,
   buildBenchmarkSelfCheckCard,
+  buildOverlayModePair,
+  buildOverlayPresentationSwitch,
+  type OverlayPresentation,
   type SchemaRec,
 } from './benchmark-shared'
+
+/** crudSpec 弹层方式配置：presentation 同时设定详情与编辑默认承载，detailPresentation / editPresentation 可单独覆盖。 */
+export interface ProCrudPresentationOptions {
+  presentation?: OverlayPresentation
+  detailPresentation?: OverlayPresentation
+  editPresentation?: OverlayPresentation
+}
 
 function buildAssetStatusDicts(): Record<string, ProDictSpec> {
   return {
@@ -33,14 +43,14 @@ function buildDeclarativeCompareBanner(baselineUrl: string, linkLabelKey: string
   }
 }
 
-export function buildCrudSpecDeclarativeConfig(): ProCrudSpec {
+export function buildCrudSpecDeclarativeConfig(options: ProCrudPresentationOptions = {}): ProCrudSpec {
   return {
     resource: 'Device',
     name: 'DeviceCrudSpec',
     primaryField: 'id',
     versionField: 'version',
-    presentation: 'dialog',
-    detail: true,
+    presentation: options.presentation ?? 'dialog',
+    detail: options.detailPresentation ? { enabled: true, presentation: options.detailPresentation } : true,
     columnsTogglable: true,
     persistColumnsKey: 'pro-demo-crud-declarative-cols',
     search: { togglable: true, defaultVisible: true },
@@ -60,40 +70,51 @@ export function buildCrudSpecDeclarativeConfig(): ProCrudSpec {
     actions: {
       list: { url: '/api/pro-mock/benchmark/items', method: 'get' },
       create: { url: '/api/pro-mock/benchmark/items', method: 'post' },
-      update: { url: '/api/pro-mock/benchmark/items/${id}', method: 'post' },
+      update: {
+        url: '/api/pro-mock/benchmark/items/${id}',
+        method: 'post',
+        ...(options.editPresentation ? { presentation: options.editPresentation } : {}),
+      },
       remove: { url: '/api/pro-mock/benchmark/items/${id}/delete', method: 'post' },
       batchRemove: { url: '/api/pro-mock/benchmark/items/batch-delete', method: 'post' },
     },
   }
 }
 
-export function buildCrudDeclarativePage(): SchemaRec {
+function crudSpecResourceNode(crudSpec: ProCrudSpec, titleKey: string): SchemaRec {
+  return { type: 'pro-resource', resource: crudSpec.resource, title: titleKey, crudSpec: crudSpec as unknown as Record<string, unknown> }
+}
+
+export function buildCrudDeclarativePage(options: ProCrudPresentationOptions = {}): SchemaRec {
   return buildBenchmarkPage(
     'ProDemo.decl.crud.title',
     [
       buildDeclarativeCompareBanner('/crud-general', 'ProDemo.decl.gotoCrudBaseline'),
-      { type: 'pro-resource', resource: 'Device', title: 'ProDemo.decl.crud.title', crudSpec: buildCrudSpecDeclarativeConfig() },
+      buildOverlayPresentationSwitch({ combinedVar: 'crudOverlay' }),
+      ...buildOverlayModePair('crudOverlay', (presentation) =>
+        crudSpecResourceNode(buildCrudSpecDeclarativeConfig({ ...options, presentation }), 'ProDemo.decl.crud.title'),
+      ),
       buildBenchmarkSelfCheckCard({
         competitorName: 'RuoYi 通用增删改查（http://vue.ruoyi.vip）',
         competitorUrl: URLS.ruoyiLive,
         mode: MODES.pro,
-        verified: 'pro-resource crudSpec 内聚：fields/dicts/actions 声明一次同源生成列表 mapping、筛选 Form（自动带查询按钮）、新建/编辑/详情弹窗与批量删除；自动 pin id/version 回填、白名单 api.data、submitSucc reload 目标 CRUD、原生 persistKey 列持久化、sensitive 字段剔除筛选与 URL、内置单飞与失败保留输入；原生手写 175 行胶水降至本配置。',
+        verified: 'pro-resource crudSpec 内聚：fields/dicts/actions 声明一次同源生成列表 mapping、筛选 Form（自动带查询按钮）、新建/编辑/详情与批量删除（presentation 统一指定弹框或抽屉，detail.presentation / actions.update.presentation 可单独覆盖，本页支持一键切换验证）；自动 pin id/version 回填、白名单 api.data、submitSucc reload 目标 CRUD、原生 persistKey 列持久化、sensitive 字段剔除筛选与 URL、内置单飞与失败保留输入；原生手写胶水大幅收敛。',
         gaps: '专有概念由手写 filter 内嵌 Form / onEvent.submitSucc / target / formData / apiData 模板变量收敛为 resource/fields/dicts/actions.url 等约 6–8 个声明键；底层仍输出纯原生 CRUD + Form Schema。',
       }),
     ],
-    { className: 'pro-page-crud-declarative' },
+    { className: 'pro-page-crud-declarative', data: { crudOverlay: options.presentation ?? 'dialog' } },
   )
 }
 
-export function buildDictCrudSpecConfig(): ProCrudSpec {
+export function buildDictCrudSpecConfig(options: ProCrudPresentationOptions = {}): ProCrudSpec {
   return {
-    ...buildCrudSpecDeclarativeConfig(),
+    ...buildCrudSpecDeclarativeConfig(options),
     name: 'DictDemoCrudSpec',
     persistColumnsKey: 'pro-demo-dict-declarative-cols',
   }
 }
 
-export function buildDictDeclarativePage(): SchemaRec {
+export function buildDictDeclarativePage(options: ProCrudPresentationOptions = {}): SchemaRec {
   return buildBenchmarkPage(
     'ProDemo.decl.dict.title',
     [
@@ -105,16 +126,19 @@ export function buildDictDeclarativePage(): SchemaRec {
         body: 'ProDemo.decl.dict.cacheBody',
         className: 'decl-dict-cache-note',
       },
-      { type: 'pro-resource', resource: 'Device', title: 'ProDemo.decl.dict.title', crudSpec: buildDictCrudSpecConfig() },
+      buildOverlayPresentationSwitch({ combinedVar: 'crudOverlay' }),
+      ...buildOverlayModePair('crudOverlay', (presentation) =>
+        crudSpecResourceNode(buildDictCrudSpecConfig({ ...options, presentation }), 'ProDemo.decl.dict.title'),
+      ),
       buildBenchmarkSelfCheckCard({
         competitorName: 'Ant Design Pro 字典与查询表格（preview.pro.ant.design）',
         competitorUrl: URLS.antProTable,
         mode: MODES.pro,
-        verified: '字段级 dict 元数据一处声明同源驱动筛选下拉、新建/编辑下拉、列表 mapping、详情 property mapping 四视图；静态 options 的 label 使用 ProDemo.* 词包键，切语言 label 热切而业务 value 与未提交筛选草稿不变。',
+        verified: '字段级 dict 元数据一处声明同源驱动筛选下拉、新建/编辑下拉、列表 mapping、详情 property mapping 四视图（详情与编辑均支持弹框/抽屉切换且字典 label 同源）；静态 options 的 label 使用 ProDemo.* 词包键，切语言 label 热切而业务 value 与未提交筛选草稿不变。',
         gaps: '字典项后台 CRUD 维护界面本身仍是原生页面 /system/dict（宿主预演），本页内聚的是字段级 dict 元数据四视图同源契约（C4 字典部分）；远程字典缓存失效（invalidateDictCache / cache: 0）只清接口缓存，组件数据刷新仍走标准 reload。',
       }),
     ],
-    { className: 'pro-page-dict-declarative' },
+    { className: 'pro-page-dict-declarative', data: { crudOverlay: options.presentation ?? 'dialog' } },
   )
 }
 
@@ -157,46 +181,60 @@ export function buildDetailDeclarativePage(): SchemaRec {
   )
 }
 
-export function buildTreeTableDeclarativePage(): SchemaRec {
+function treeTableDeclarativeNode(presentation: OverlayPresentation, options: ProCrudPresentationOptions = {}): SchemaRec {
+  return {
+    type: 'pro-page',
+    layout: 'tree-table',
+    title: 'ProDemo.decl.treeTable.title',
+    tree: {
+      source: { url: '/api/pro-mock/benchmark/depts' },
+      field: 'deptId',
+      labelField: 'label',
+      valueField: 'value',
+      target: 'TreeTableDeclCrud',
+    },
+    crudSpec: {
+      resource: 'DeptAsset',
+      name: 'TreeTableDeclCrud',
+      primaryField: 'id',
+      presentation,
+      detail: options.detailPresentation ? { enabled: true, presentation: options.detailPresentation } : true,
+      syncLocation: false,
+      refresh: { mode: 'manual' },
+      view: { pageSize: 5, syncLocation: false },
+      fields: [
+        { name: 'code', label: 'ProDemo.decl.field.code', filterable: false },
+        { name: 'title', label: 'ProDemo.decl.field.title', filterable: false },
+        { name: 'deptId', label: 'ProDemo.decl.field.deptId', filterable: false },
+      ],
+      actions: {
+        list: { url: '/api/pro-mock/benchmark/items', method: 'get' },
+        update: {
+          url: '/api/pro-mock/benchmark/items/${id}',
+          method: 'post',
+          ...(options.editPresentation ? { presentation: options.editPresentation } : {}),
+        },
+      },
+    },
+  }
+}
+
+export function buildTreeTableDeclarativePage(options: ProCrudPresentationOptions = {}): SchemaRec {
   return buildBenchmarkPage(
     'ProDemo.decl.treeTable.title',
     [
       buildDeclarativeCompareBanner('/tree-master', 'ProDemo.decl.gotoTreeBaseline'),
-      {
-        type: 'pro-page',
-        layout: 'tree-table',
-        title: 'ProDemo.decl.treeTable.title',
-        tree: {
-          source: { url: '/api/pro-mock/benchmark/depts' },
-          field: 'deptId',
-          labelField: 'label',
-          valueField: 'value',
-          target: 'TreeTableDeclCrud',
-        },
-        crudSpec: {
-          resource: 'DeptAsset',
-          name: 'TreeTableDeclCrud',
-          primaryField: 'id',
-          syncLocation: false,
-          refresh: { mode: 'manual' },
-          view: { pageSize: 5, syncLocation: false },
-          fields: [
-            { name: 'code', label: 'ProDemo.decl.field.code', filterable: false },
-            { name: 'title', label: 'ProDemo.decl.field.title', filterable: false },
-            { name: 'deptId', label: 'ProDemo.decl.field.deptId', filterable: false },
-          ],
-          actions: { list: { url: '/api/pro-mock/benchmark/items', method: 'get' } },
-        },
-      },
+      buildOverlayPresentationSwitch({ combinedVar: 'crudOverlay' }),
+      ...buildOverlayModePair('crudOverlay', (presentation) => treeTableDeclarativeNode(presentation, options)),
       buildBenchmarkSelfCheckCard({
         competitorName: 'Ant Design Pro 树表联动查询表格（preview.pro.ant.design/list/table-list）',
         competitorUrl: URLS.antProTable,
         mode: MODES.pro,
-        verified: 'pro-page tree 声明自动编译左树 input-tree（labelField/valueField/source）并生成 itemClick → reload target 事件链（携带 deptId=${event.data.item.value} 且 page 归 1）；右侧 crudSpec 编译原生 CRUD。',
+        verified: 'pro-page tree 声明自动编译左树 input-tree（labelField/valueField/source）并生成 itemClick → reload target 事件链（携带 deptId=${event.data.item.value} 且 page 归 1）；右侧 crudSpec 编译原生 CRUD，行详情与编辑支持弹框/抽屉切换。',
         gaps: '右树形栅格布局（md 3:9）与 CRUD 表格列/分页为底座原生能力；右侧列表目前可直接传 table 原生 Slot 或 crudSpec 声明，本页采用 crudSpec。',
       }),
     ],
-    { className: 'pro-page-tree-table-declarative' },
+    { className: 'pro-page-tree-table-declarative', data: { crudOverlay: options.presentation ?? 'dialog' } },
   )
 }
 

@@ -949,7 +949,7 @@ describe('B 组：演示站声明内聚对照页壳内交互、字典四视图�
     console.info('D_B2_LOC_JSON=' + JSON.stringify(report))
     expect(report.pairs).toHaveLength(3)
     const pagePair = report.pairs[0]!
-    expect(pagePair.native.effectiveLines).toBe(175)
+    expect(pagePair.native.effectiveLines).toBe(156)
     expect(pagePair.declarative.effectiveLines).toBeLessThanOrEqual(70)
     expect(pagePair.reductionPercent).toBeGreaterThanOrEqual(60)
 

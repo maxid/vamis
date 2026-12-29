@@ -6,12 +6,18 @@ import {
   SELF_CHECK_MODES as MODES,
   buildBenchmarkPage,
   buildBenchmarkSelfCheckCard,
+  buildDetailPropertyItems,
   buildFieldSelect,
+  buildOverlayPresentationSwitch,
+  buildSwitchableDetailButtons,
+  buildSwitchableWriteButtons,
   buildWriteDialogButton,
+  overlayPresentationData,
+  type OverlayPresentationOptions,
   type SchemaRec,
 } from './benchmark-shared'
 
-export function buildSystemDictPage(): SchemaRec {
+export function buildSystemDictPage(options: OverlayPresentationOptions = {}): SchemaRec {
   const reloadBoth = ['DictItemsCrud', 'DictSameSourceService']
   return buildBenchmarkPage(
     'ProDemo.systemDict.title',
@@ -20,9 +26,10 @@ export function buildSystemDictPage(): SchemaRec {
         competitorName: '若依字典管理（doc.ruoyi.vip 系统管理字典章节）',
         competitorUrl: URLS.ruoyiDoc,
         mode: MODES.recipe,
-        verified: '字典项 CRUD 编辑 label 保存后写接口使字典 version+1；onEvent.submitSucc 同时 reload 字典项 CRUD 与外层同源 service（强制重拉 /dict-options，绕开 URL 缓存）；同源 service 数据域 options 驱动 select 下拉、map 对象经 mapping source=$map 驱动状态映射标签同步更新，无需刷新浏览器。',
+        verified: '字典项 CRUD 编辑 label 保存后写接口使字典 version+1；onEvent.submitSucc 同时 reload 字典项 CRUD 与外层同源 service（强制重拉 /dict-options，绕开 URL 缓存）；同源 service 数据域 options 驱动 select 下拉、map 对象经 mapping source=$map 驱动状态映射标签同步更新，无需刷新浏览器；详情与编辑字典项支持弹框或抽屉切换。',
         gaps: '跨页缓存主动失效由 G-B 缓存域能力负责；本页演示同源数据重拉保证不陈旧，另可在 /list-advanced 与 /crud-general 的远程字典 mapping 列跨页复核新标签。',
       }),
+      buildOverlayPresentationSwitch(),
       buildFieldSelect('currentDictType', '当前维护字典类型', [
         { label: '资产状态字典（asset_status）', value: 'asset_status' },
         { label: '演示优先级字典（demo_priority）', value: 'demo_priority' },
@@ -65,10 +72,19 @@ export function buildSystemDictPage(): SchemaRec {
                 type: 'operation',
                 label: '操作',
                 buttons: [
-                  buildWriteDialogButton({
+                  ...buildSwitchableDetailButtons({
+                    items: buildDetailPropertyItems([
+                      { name: 'label', label: '字典项标签' },
+                      { name: 'value', label: '字典值编码' },
+                      { name: 'sort', label: '排序' },
+                    ]),
+                    buttonExtra: { className: 'dict-detail-btn' },
+                  }),
+                  ...buildSwitchableWriteButtons({
                     label: '编辑字典项',
                     dialogTitle: '编辑字典项标签',
                     url: '/api/pro-mock/benchmark/dict-items/${id}',
+                    formName: 'DictItemEditOverlayForm',
                     formData: { id: '${id}', label: '${label}', sort: '${sort}', enabled: '${enabled}', type: '${type}' },
                     apiData: { label: '${label}', sort: '${sort}', enabled: '${enabled}' },
                     fields: [
@@ -142,7 +158,7 @@ export function buildSystemDictPage(): SchemaRec {
         ],
       },
     ],
-    { className: 'pro-page-system-dict', data: { currentDictType: 'asset_status' } },
+    { className: 'pro-page-system-dict', data: { currentDictType: 'asset_status', ...overlayPresentationData(options) } },
   )
 }
 

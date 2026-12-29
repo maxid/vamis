@@ -101,6 +101,7 @@ export {
   type ProCrudActions,
   type ProResourceActionBinding,
   type ProCompileCrudOptions,
+  type ProOverlayPresentation,
 } from './resource/compile-crud'
 export {
   validateProBindings,

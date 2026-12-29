@@ -16,11 +16,15 @@ export interface OrderCenterAppOptions {
   enableApprove?: boolean
   /** 宿主批准的审核接口路径模板（`{id}` 占位，默认 `/api/orders/{id}/approve`）；开启 enableApprove 时经编译期白名单校验。 */
   approveUrl?: string
+  /** 订单详情交互承载方式：'drawer' 抽屉（默认）或 'dialog' 弹框。 */
+  detailPresentation?: 'dialog' | 'drawer'
 }
 
 export interface OrderCenterPageBuildOptions {
   enableApprove?: boolean
   approveUrl?: string
+  /** 订单详情交互承载方式：'drawer' 抽屉（默认）或 'dialog' 弹框。 */
+  detailPresentation?: 'dialog' | 'drawer'
 }
 
 export interface OrderCenterPageEntry {
@@ -68,6 +72,7 @@ export function buildOrderCenterPages(
   options?: OrderCenterPageBuildOptions,
 ): OrderCenterPageEntry[] {
   const enableApprove = options?.enableApprove === true
+  const detailPresentation = options?.detailPresentation ?? 'drawer'
 
   const orderPage = compileResourcePage(
     enableApprove
@@ -76,7 +81,7 @@ export function buildOrderCenterPages(
           version: 1,
           resource: 'Order',
           list: { columns: ['orderNo', 'amount', 'status', 'customer'], filters: ['orderNo', 'status'] },
-          detail: { presentation: 'drawer', source: 'currentRow' },
+          detail: { presentation: detailPresentation, source: 'currentRow' },
           actions: [{ operation: 'approve', placement: 'row' }],
         }
       : {
@@ -84,7 +89,7 @@ export function buildOrderCenterPages(
           version: 1,
           resource: 'Order',
           list: { columns: ['orderNo', 'amount', 'status', 'customer'], filters: ['orderNo'] },
-          detail: { presentation: 'drawer', source: 'currentRow' },
+          detail: { presentation: detailPresentation, source: 'currentRow' },
         },
     {
       resource: 'Order',
@@ -194,6 +199,7 @@ export function createOrderCenterApp(options: OrderCenterAppOptions = {}): Schem
   const pages = buildOrderCenterPages('zh-CN', role, options.listUrl || '/api/orders', options.perPage ?? 2, {
     enableApprove: options.enableApprove === true,
     ...(options.approveUrl ? { approveUrl: options.approveUrl } : {}),
+    ...(options.detailPresentation ? { detailPresentation: options.detailPresentation } : {}),
   })
   return display({
     type: 'app',

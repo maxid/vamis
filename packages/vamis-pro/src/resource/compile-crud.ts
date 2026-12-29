@@ -23,10 +23,12 @@ import {
 
 type Rec = Record<string, unknown>
 
+export type ProOverlayPresentation = 'dialog' | 'drawer'
+
 export interface ProResourceActionBinding extends ProApiBinding {
   enabled?: boolean
   /** 写动作承载方式：create/update 支持 dialog（默认）与 drawer；page/inline 本批抛 UNSUPPORTED_PATTERN。 */
-  presentation?: 'dialog' | 'drawer' | 'page' | 'inline'
+  presentation?: ProOverlayPresentation | 'page' | 'inline'
   label?: ProDisplayText
   confirmText?: ProDisplayText
   confirmTitle?: ProDisplayText
@@ -42,8 +44,8 @@ export interface ProResourceActionBinding extends ProApiBinding {
 
 export type ProCrudActions = {
   list: ProApiBinding
-  read?: ProApiBinding & { enabled?: boolean; label?: ProDisplayText; presentation?: 'dialog' | 'drawer' }
-  detail?: (ProApiBinding & { enabled?: boolean; label?: ProDisplayText; presentation?: 'dialog' | 'drawer' }) | boolean
+  read?: ProApiBinding & { enabled?: boolean; label?: ProDisplayText; presentation?: ProOverlayPresentation }
+  detail?: (ProApiBinding & { enabled?: boolean; label?: ProDisplayText; presentation?: ProOverlayPresentation }) | boolean
   create?: ProResourceActionBinding
   update?: ProResourceActionBinding
   remove?: ProResourceActionBinding
@@ -67,8 +69,9 @@ export interface ProCrudSpec {
   primaryField?: string
   versionField?: string
   concurrency?: { versionField?: string }
-  presentation?: 'dialog' | 'drawer'
-  detail?: boolean | { enabled?: boolean; label?: ProDisplayText; presentation?: 'dialog' | 'drawer' }
+  /** 详情与新建/编辑表单默认承载方式（默认 `'dialog'`）；各动作的 `presentation`（含 `detail` / `actions.detail` / `actions.read`）可单独覆盖。 */
+  presentation?: ProOverlayPresentation
+  detail?: boolean | { enabled?: boolean; label?: ProDisplayText; presentation?: ProOverlayPresentation }
   columnsTogglable?: boolean
   filterTogglable?: boolean
   filterDefaultVisible?: boolean
@@ -122,6 +125,18 @@ export function deriveProCrudName(spec: Pick<ProCrudSpec, 'resource' | 'name'>, 
 
 function nonEmptyOptString(value: unknown, path: string): void {
   if (value !== undefined && (typeof value !== 'string' || value.trim() === '')) fail(path)
+}
+
+function overlayPresentationOpt(value: unknown, path: string): ProOverlayPresentation | undefined {
+  if (value === undefined) return undefined
+  if (value === 'dialog' || value === 'drawer') return value
+  return fail(path)
+}
+
+function detailConfigShape(config: Rec, path: string): void {
+  if (config.enabled !== undefined && typeof config.enabled !== 'boolean') fail(`${path}.enabled`)
+  nonEmptyOptString(config.label, `${path}.label`)
+  overlayPresentationOpt(config.presentation, `${path}.presentation`)
 }
 
 function validateActionShape(binding: unknown, path: string): binding is ProResourceActionBinding {
@@ -396,20 +411,22 @@ export function compileResourceCrud(spec: ProCrudSpec, options: ProCompileCrudOp
     return btn as SchemaObject
   }
 
-  // 详情配置解析：actions.detail / spec.detail / actions.read 任一启用则显示详情按钮
+  // 详情配置解析：actions.detail / spec.detail / actions.read 任一启用则显示详情按钮；presentation 缺省继承顶层 spec.presentation
   const detailRaw = actions.detail
   const specDetail = spec.detail
   let detailEnabled = false
   let detailLabel: string | undefined
-  let detailPresentation: 'dialog' | 'drawer' = 'dialog'
+  let detailPresentation: ProOverlayPresentation = defaultOverlay
   let detailApiBinding: ProApiBinding | undefined
+  let detailApiPath = 'actions.detail'
   if (detailRaw !== undefined) {
     if (detailRaw === true) detailEnabled = true
     else if (detailRaw === false) detailEnabled = false
     else if (isPlainRecord(detailRaw)) {
+      detailConfigShape(detailRaw, 'actions.detail')
       if (detailRaw.enabled !== false) detailEnabled = true
       detailLabel = detailRaw.label as ProDisplayText | undefined
-      if (detailRaw.presentation === 'drawer' || detailRaw.presentation === 'dialog') detailPresentation = detailRaw.presentation
+      detailPresentation = overlayPresentationOpt(detailRaw.presentation, 'actions.detail.presentation') ?? detailPresentation
       const b = detailRaw as ProApiBinding
       if (b.url !== undefined || b.operation !== undefined || b.api !== undefined) detailApiBinding = b
     } else fail('actions.detail')
@@ -417,16 +434,22 @@ export function compileResourceCrud(spec: ProCrudSpec, options: ProCompileCrudOp
     if (specDetail === true) detailEnabled = true
     else if (specDetail === false) detailEnabled = false
     else if (isPlainRecord(specDetail)) {
+      detailConfigShape(specDetail, 'detail')
       if (specDetail.enabled !== false) detailEnabled = true
       detailLabel = specDetail.label as ProDisplayText | undefined
-      if (specDetail.presentation === 'drawer' || specDetail.presentation === 'dialog') detailPresentation = specDetail.presentation
+      detailPresentation = overlayPresentationOpt(specDetail.presentation, 'detail.presentation') ?? detailPresentation
     } else fail('detail')
   }
-  if (actions.read !== undefined && actions.read.enabled !== false) {
-    detailEnabled = true
-    detailApiBinding = detailApiBinding ?? actions.read
-    detailLabel = detailLabel ?? actions.read.label
-    if (actions.read.presentation === 'drawer' || actions.read.presentation === 'dialog') detailPresentation = actions.read.presentation
+  if (actions.read !== undefined) {
+    if (!isPlainRecord(actions.read)) fail('actions.read')
+    detailConfigShape(actions.read, 'actions.read')
+    if (actions.read.enabled !== false) {
+      detailEnabled = true
+      if (!detailApiBinding) detailApiPath = 'actions.read'
+      detailApiBinding = detailApiBinding ?? actions.read
+      detailLabel = detailLabel ?? (actions.read.label as ProDisplayText | undefined)
+      detailPresentation = overlayPresentationOpt(actions.read.presentation, 'actions.read.presentation') ?? detailPresentation
+    }
   }
   nonEmptyOptString(detailLabel, 'detail.label')
 
@@ -434,10 +457,10 @@ export function compileResourceCrud(spec: ProCrudSpec, options: ProCompileCrudOp
   if (detailEnabled) {
     const detailFields = spec.fields.filter((f) => !f.views || f.views.includes('detail'))
     const items = compileProFields(detailFields, 'detail', { dicts: spec.dicts, primaryField, path: 'fields' })
-    const propertyNode: SchemaObject = { type: 'property', column: 3, items }
+    const propertyNode: SchemaObject = { type: 'property', column: detailPresentation === 'drawer' ? 2 : 3, items }
     let detailBody = propertyNode
     if (detailApiBinding) {
-      const readApi = compileProApiBinding(detailApiBinding, 'actions.detail', 'get')
+      const readApi = compileProApiBinding(detailApiBinding, detailApiPath, 'get')
       detailBody = { type: 'service', api: readApi, body: propertyNode }
     }
     const rowData: Rec = {}

@@ -98,6 +98,12 @@ alwaysApply: true
 - 触及：`action` `button` D8 调试
 - 规则：`packages/vamis-core/src/actions/run.ts`
 
+### createProtocolFetcher 的 `isList` 必须按精确 pathname 匹配，不能用子串/裸前缀
+- 踩过：`isList` 写成 `url.includes('/items')` 时把同前缀的编辑/删除接口（如 `POST /api/.../items/item-1`）也判成列表；保存明明 HTTP 200 且业务码成功，响应因 `data.items` 非数组被判 `invalid_list`（列表数据格式不正确），Form 按提交失败处理不派发 `submitSucc`，抽屉/弹框不关、列表不重拉。
+- 稳定做法：`isList` 先把 `api.url` 按 `?` 截成 pathname 再与显式列表端点做精确相等（或严格白名单正则）比较，切勿用子串或裸前缀；排查「弹层提交成功不关层」先看 `notify('error', ...)` 是否报了列表格式错误而非业务错误。
+- 触及：`pro-resource` `crudSpec` `form` `dialog` `drawer` `createProtocolFetcher`
+- 规则：`packages/vamis-core/src/utils/api-protocol.ts` `evalFlag(cfg.isList, api, false)`；`packages/vamis-core/src/actions/run.ts` `submitDialogAction`
+
 ### 成功 toast 必须有文案来源，Form / AJAX 都不能补默认“保存成功”
 - 踩过：`apiMessage(..., 'success')` 的默认文案让 `feedback.visibleOn` 为 false、甚至 feedback 未打开时仍弹 toast；外层 Form 提交 `/api/mock2/form/initData` 的 `msg: ''` 时，截图里 Vamis 比 Amis 多一条“保存成功”。
 - 稳定做法：Action AJAX 按 `action.messages.success → args.messages.success → payload.msg → payload.defaultMsg → 空` 取；Form 提交按 `payload.msg → schema.messages.saveSuccess → payload.defaultMsg → 空` 取，空串不 `notify`。`feedback.visibleOn` 只决定二级 feedback 弹框，不能耦合成功提示；mock 契约要保持 `initData.msg = ''`。

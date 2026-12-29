@@ -5,8 +5,14 @@ import {
   SELF_CHECK_MODES as MODES,
   buildBenchmarkPage,
   buildBenchmarkSelfCheckCard,
+  buildDetailPropertyItems,
   buildFieldSelect,
+  buildOverlayPresentationSwitch,
+  buildSwitchableDetailButtons,
+  buildSwitchableWriteButtons,
   buildWriteDialogButton,
+  overlayPresentationData,
+  type OverlayPresentationOptions,
   type SchemaRec,
 } from './benchmark-shared'
 
@@ -44,7 +50,65 @@ function itemWriteFields(prefixLabel: string): SchemaRec[] {
   ]
 }
 
-export function buildListAdvancedPage(): SchemaRec {
+function assetDetailButtons(className: string, buttonLabel = '详情'): SchemaRec[] {
+  return buildSwitchableDetailButtons({
+    label: buttonLabel,
+    items: buildDetailPropertyItems([
+      { name: 'code', label: '资产编码' },
+      { name: 'title', label: '资产名称' },
+      { name: 'status', label: '状态' },
+      { name: 'category', label: '分类' },
+      { name: 'amount', label: '金额' },
+      { name: 'version', label: '版本' },
+    ]),
+    buttonExtra: { className },
+  })
+}
+
+function itemEditButtons(options: {
+  reloadTarget: string
+  formName: string
+  className?: string
+  label?: string
+  dialogTitle?: string
+  url?: string
+  confirmLabel?: string
+}): SchemaRec[] {
+  const url = options.url || '/api/pro-mock/benchmark/items/${id}'
+  const byCode = url.includes('${code}')
+  return buildSwitchableWriteButtons({
+    label: options.label || '编辑',
+    dialogTitle: options.dialogTitle || '编辑资产条目（乐观锁 version）',
+    url,
+    initApi: url,
+    formName: options.formName,
+    buttonExtra: {
+      ...(options.className ? { className: options.className } : {}),
+      data: byCode ? { code: '${code}', version: '${version}' } : { id: '${id}', version: '${version}' },
+    },
+    formData: byCode
+      ? { code: '${code}', version: '${version}', title: '${title}' }
+      : { id: '${id}', version: '${version}', title: '${title}', status: '${status}', category: '${category}', amount: '${amount}' },
+    apiData: { title: '${title}', status: '${status}', category: '${category}', amount: '${amount}', version: '${version}' },
+    fields: itemWriteFields('编辑'),
+    reloadTarget: options.reloadTarget,
+    confirmLabel: options.confirmLabel || '保存修改',
+  })
+}
+
+function itemOperationColumn(label: string, reloadTarget: string, prefix: string, formPrefix: string): SchemaRec {
+  return {
+    type: 'operation',
+    label,
+    width: 240,
+    buttons: [
+      ...assetDetailButtons(`${prefix}-detail-btn`),
+      ...itemEditButtons({ reloadTarget, formName: `${formPrefix}EditOverlayForm`, className: `${prefix}-edit-btn` }),
+    ],
+  }
+}
+
+export function buildListAdvancedPage(options: OverlayPresentationOptions = {}): SchemaRec {
   return buildBenchmarkPage(
     'ProDemo.listAdvanced.title',
     [
@@ -52,9 +116,10 @@ export function buildListAdvancedPage(): SchemaRec {
         competitorName: 'Ant Design Pro 查询表格（preview.pro.ant.design/list/table-list）',
         competitorUrl: URLS.antProTable,
         mode: MODES.native,
-        verified: '原生 CRUD filter 筛选 + filterTogglable/filter-toggler 展开收起、columnsTogglable 列显隐、headerToolbar 内建字符串 export-csv/reload/bulkActions、超宽列与 fixed 声明、状态列远程字典 mapping source、App 白名单 URL query 同步（仅 filter 字段与 page/perPage）。',
+        verified: '原生 CRUD filter 筛选 + filterTogglable/filter-toggler 展开收起、columnsTogglable 列显隐、headerToolbar 内建字符串 export-csv/reload/bulkActions、超宽列与 fixed 声明、状态列远程字典 mapping source、App 白名单 URL query 同步（仅 filter 字段与 page/perPage）；行详情/编辑支持弹框或抽屉切换。',
         gaps: 'URL query 由宿主 App 壳统一接管而非 CRUD 直接写 window.location；列 fixed sticky 视觉属于底座列渲染能力。',
       }),
+      buildOverlayPresentationSwitch(),
       {
         type: 'crud',
         name: 'BenchmarkAdvancedCrud',
@@ -101,14 +166,15 @@ export function buildListAdvancedPage(): SchemaRec {
           { name: 'priority', label: '优先级', width: 120 },
           { name: 'version', label: '版本号', width: 100 },
           { name: 'updatedAt', label: '更新时间', width: 190, fixed: 'right' },
+          itemOperationColumn('操作', 'BenchmarkAdvancedCrud', 'advanced', 'Advanced'),
         ],
       },
     ],
-    { className: 'pro-page-list-advanced' },
+    { className: 'pro-page-list-advanced', data: overlayPresentationData(options) },
   )
 }
 
-export function buildCrudGeneralPage(): SchemaRec {
+export function buildCrudGeneralPage(options: OverlayPresentationOptions = {}): SchemaRec {
   const generalCrud = {
     type: 'crud',
     name: 'BenchmarkGeneralCrud',
@@ -169,35 +235,13 @@ export function buildCrudGeneralPage(): SchemaRec {
         type: 'operation',
         name: '__op',
         label: '操作',
-        width: 210,
+        width: 250,
         buttons: [
-          buildWriteDialogButton({
-            label: '编辑',
-            dialogTitle: '编辑资产条目（乐观锁 version）',
-            url: '/api/pro-mock/benchmark/items/${id}',
-            initApi: '/api/pro-mock/benchmark/items/${id}',
-            buttonExtra: {
-              className: 'crud-edit-btn',
-              data: { id: '${id}', version: '${version}' },
-            },
-            formData: {
-              id: '${id}',
-              version: '${version}',
-              title: '${title}',
-              status: '${status}',
-              category: '${category}',
-              amount: '${amount}',
-            },
-            apiData: {
-              title: '${title}',
-              status: '${status}',
-              category: '${category}',
-              amount: '${amount}',
-              version: '${version}',
-            },
-            fields: itemWriteFields('编辑'),
+          ...assetDetailButtons('crud-detail-btn'),
+          ...itemEditButtons({
             reloadTarget: 'BenchmarkGeneralCrud',
-            confirmLabel: '保存修改',
+            formName: 'GeneralEditOverlayForm',
+            className: 'crud-edit-btn',
           }),
           buildWriteDialogButton({
             label: '删除',
@@ -234,12 +278,14 @@ export function buildCrudGeneralPage(): SchemaRec {
         type: 'operation',
         name: '__codeOp',
         label: '按 code 操作',
-        width: 230,
+        width: 270,
         buttons: [
-          buildWriteDialogButton({
+          ...assetDetailButtons('code-detail-btn', '详情'),
+          ...buildSwitchableWriteButtons({
             label: '按code改名',
             dialogTitle: '按业务编码编辑（非 id 主键）',
             url: '/api/pro-mock/benchmark/items/by-code/${code}',
+            formName: 'CodeEditOverlayForm',
             buttonExtra: { className: 'code-edit-btn' },
             formData: { code: '${code}', version: '${version}', title: '${title}' },
             apiData: { title: '${title}', version: '${version}' },
@@ -270,9 +316,10 @@ export function buildCrudGeneralPage(): SchemaRec {
         competitorName: 'RuoYi 通用增删改查标尺（http://vue.ruoyi.vip 通用 CRUD）',
         competitorUrl: URLS.ruoyiLive,
         mode: MODES.recipe,
-        verified: '原生 CRUD + 弹窗 Form WRITE-01：新建/编辑行值回填/乐观锁 version 409 冲突保留输入/删除二次确认取消 0 请求/批量勾选删除/内置单飞防连点；非 id 主键 primaryField=code 按 code 精确更新与删除；Form.reload 缺省改由 submitSucc reload 目标刷新（不污染筛选与 URL）。',
+        verified: '原生 CRUD + 弹窗 Form WRITE-01：新建/编辑行值回填/乐观锁 version 409 冲突保留输入/删除二次确认取消 0 请求/批量勾选删除/内置单飞防连点；非 id 主键 primaryField=code 按 code 精确更新与删除；Form.reload 缺省改由 submitSucc reload 目标刷新（不污染筛选与 URL）；详情与编辑均可切换弹框或抽屉交互。',
         gaps: '整套 CRUD 表单回填/白名单提交/乐观锁错误交互尚未封装为单一 pro-crud 模板组件，属于宿主配方组装，待 C-CRUD 项内聚。',
       }),
+      buildOverlayPresentationSwitch(),
       generalCrud,
       {
         type: 'fieldset',
@@ -282,7 +329,7 @@ export function buildCrudGeneralPage(): SchemaRec {
         body: [codeCrud],
       },
     ],
-    { className: 'pro-page-crud-general' },
+    { className: 'pro-page-crud-general', data: overlayPresentationData(options) },
   )
 }
 
@@ -389,7 +436,7 @@ export function buildListCardsPage(): SchemaRec {
   )
 }
 
-export function buildTreeMasterPage(): SchemaRec {
+export function buildTreeMasterPage(options: OverlayPresentationOptions = {}): SchemaRec {
   return buildBenchmarkPage(
     'ProDemo.treeMaster.title',
     [
@@ -397,10 +444,11 @@ export function buildTreeMasterPage(): SchemaRec {
         competitorName: '若依部门树联动列表（http://vue.ruoyi.vip 树表）',
         competitorUrl: URLS.ruoyiLive,
         mode: MODES.native,
-        verified: '左侧 input-tree（source 远程部门树，子字段 children）itemClick 事件携带 event.data.item.value → reload 右侧 CRUD 并合并 deptId 且重置 page=1；「全部部门」清空 deptId 恢复全量；右侧宽表多列。',
+        verified: '左侧 input-tree（source 远程部门树，子字段 children）itemClick 事件携带 event.data.item.value → reload 右侧 CRUD 并合并 deptId 且重置 page=1；「全部部门」清空 deptId 恢复全量；右侧宽表多列，行详情/编辑支持弹框或抽屉切换。',
         gaps: '树表左栏折叠拖拽宽度未内聚为专用 tree-crud 模板（C-TREECRUD 候选）。',
       }),
       { type: 'tpl', className: 'tree-master-selected-hint', tpl: '部门联动说明：点击左侧部门节点后右侧自动按子树部门过滤并重置第 1 页（当前部门筛选由列表请求携带）。' },
+      buildOverlayPresentationSwitch(),
       {
         type: 'grid',
         columns: [
@@ -451,6 +499,7 @@ export function buildTreeMasterPage(): SchemaRec {
                   { name: 'amount', label: '金额', width: 140 },
                   { name: 'stock', label: '库存', width: 120 },
                   { name: 'updatedAt', label: '更新时间', width: 180, fixed: 'right' },
+                  itemOperationColumn('操作', 'TreeMasterCrud', 'tree', 'Tree'),
                 ],
               },
             ],
@@ -458,6 +507,6 @@ export function buildTreeMasterPage(): SchemaRec {
         ],
       },
     ],
-    { className: 'pro-page-tree-master' },
+    { className: 'pro-page-tree-master', data: overlayPresentationData(options) },
   )
 }

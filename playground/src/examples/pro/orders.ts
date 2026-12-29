@@ -6,17 +6,21 @@ const orders: ResourcePattern = {
   version: 1,
   resource: 'Order',
   list: { columns: ['orderNo', 'amount', 'status'], filters: ['orderNo'] },
-  detail: { presentation: 'drawer', source: 'currentRow' },
 }
 
 export interface OrderAppOptions {
   listUrl: string
   /** 兼容旧调用；生成结果写入词包 key，不随 locale 重生成。 */
   locale?: 'zh-CN' | 'en-US'
+  /** 详情交互承载方式：'drawer' 抽屉（默认）或 'dialog' 弹框。 */
+  detailPresentation?: 'dialog' | 'drawer'
 }
 
-export function createOrderApp({ listUrl }: OrderAppOptions) {
-  const schema = compileResourcePage(orders, {
+export function createOrderApp({ listUrl, detailPresentation }: OrderAppOptions) {
+  const schema = compileResourcePage({
+    ...orders,
+    detail: { presentation: detailPresentation ?? 'drawer', source: 'currentRow' },
+  }, {
     resource: 'Order',
     title: 'Order.title',
     fields: {

@@ -13,7 +13,7 @@ export interface ResourcePattern {
   version: 1
   resource: string
   list: { columns: readonly string[]; filters?: readonly string[] }
-  detail?: { presentation: 'drawer'; source: 'currentRow' }
+  detail?: { presentation?: 'dialog' | 'drawer'; source?: 'currentRow' }
   /** 模式意图只声明操作标识与位置；URL、方法、权限等只能来自宿主 ResourceBinding。 */
   actions?: readonly ResourceActionPattern[]
 }
@@ -73,7 +73,7 @@ export interface ResourcePageConfig extends Pick<ResourceBinding,
   /** 省略时以列名与筛选键作为字段名和标签；一旦给出则作为完整可读白名单。 */
   fields?: ResourceBinding['fields']
   list: ResourcePattern['list'] & ListTarget & { method?: 'get' }
-  detail?: { presentation: 'drawer'; source?: 'currentRow' }
+  detail?: { presentation?: 'dialog' | 'drawer'; source?: 'currentRow' }
   labels?: Partial<ResourceBinding['labels']>
   actions?: readonly { operation: 'approve'; placement?: 'row' }[]
   operations?: Pick<ResourceBinding['operations'], 'approve'>
@@ -389,22 +389,30 @@ function compileResourceList(input: ResourcePattern, binding: ResourceBinding, l
   const operationButtons: SchemaObject[] = []
   if (approveCompiled) operationButtons.push(approveCompiled.button)
   if (input.detail !== undefined) {
-    if (input.detail?.presentation !== 'drawer' || input.detail.source !== 'currentRow') {
+    if (!input.detail || typeof input.detail !== 'object' || Array.isArray(input.detail)) {
       throw new ProCompileError('UNSUPPORTED_PATTERN', 'detail')
     }
     checkKeys(input.detail, ['presentation', 'source'], 'detail.')
-    const detailBtn = writeDisplay({
-      type: 'button', actionType: 'drawer',
-      drawer: {
-        body: {
-          type: 'property',
-          items: fields.map(({ name, label }) => writeDisplay({ content: `\${${name}}` }, 'label', label, `fields.${name}`)),
-        },
-        actions: [writeDisplay({ type: 'button', actionType: 'close' }, 'label', binding.labels.close, 'labels.close', 'resource.close')],
+    const pres = input.detail.presentation ?? 'drawer'
+    if (pres !== 'drawer' && pres !== 'dialog') {
+      throw new ProCompileError('UNSUPPORTED_PATTERN', 'detail.presentation')
+    }
+    if (input.detail.source !== undefined && input.detail.source !== 'currentRow') {
+      throw new ProCompileError('UNSUPPORTED_PATTERN', 'detail')
+    }
+    const overlay: SchemaObject = {
+      body: {
+        type: 'property',
+        items: fields.map(({ name, label }) => writeDisplay({ content: `\${${name}}` }, 'label', label, `fields.${name}`)),
       },
+      actions: [writeDisplay({ type: 'button', actionType: 'close' }, 'label', binding.labels.close, 'labels.close', 'resource.close')],
+    }
+    writeDisplay(overlay, 'title', binding.labels.detail, 'labels.detail', 'resource.detail')
+    const detailBtn = writeDisplay({
+      type: 'button',
+      actionType: pres,
+      ...(pres === 'dialog' ? { dialog: overlay } : { drawer: overlay }),
     }, 'label', binding.labels.detail, 'labels.detail', 'resource.detail')
-    const drawer = detailBtn.drawer as SchemaObject
-    writeDisplay(drawer, 'title', binding.labels.detail, 'labels.detail', 'resource.detail')
     operationButtons.push(detailBtn)
   }
   if (operationButtons.length) {
