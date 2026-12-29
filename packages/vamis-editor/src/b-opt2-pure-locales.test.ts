@@ -11,7 +11,7 @@ const UNITS = [
   { type: 'tree-select', pascal: 'TreeSelect', props: 105, auto: 77, events: 11, sample: 'TreeSelect.property.maxTagCount', runtimeSample: 'TreeField.runtime.rootLabel' },
   { type: 'nested-select', pascal: 'NestedSelect', props: 61, auto: 48, events: 6, sample: 'NestedSelect.property.checkAllLabel', runtimeSample: 'NestedSelect.runtime.noResultsText' },
   { type: 'chained-select', pascal: 'ChainedSelect', props: 47, auto: 35, events: 4, sample: 'ChainedSelect.property.searchPlaceholder', runtimeSample: '' },
-  { type: 'location-picker', pascal: 'LocationPicker', props: 41, auto: 30, events: 4, sample: 'LocationPicker.property.getLocationPlaceholder', runtimeSample: '' },
+  { type: 'location-picker', pascal: 'LocationPicker', props: 46, auto: 35, events: 4, sample: 'LocationPicker.property.getLocationPlaceholder', runtimeSample: 'LocationPicker.runtime.unsupportedVendor' },
 ] as const
 
 describe('B-Opt2 pure contracts entry and 7 locale pack invariants', () => {
@@ -117,8 +117,8 @@ describe('B-Opt2 pure contracts entry and 7 locale pack invariants', () => {
       expect(lookup.contract.actions || []).toEqual([])
     }
 
-    expect(totalP).toBe(460)
-    expect(totalAuto).toBe(344)
+    expect(totalP).toBe(465)
+    expect(totalAuto).toBe(349)
     expect(totalCustom).toBe(116)
     expect(totalE).toBe(43)
 

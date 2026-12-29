@@ -6,7 +6,7 @@ const bag = ns as unknown as Record<string, any>
 const EVENTS = ['change', 'click', 'mouseenter', 'mouseleave']
 
 describe('B-Opt2 U7 location-picker canonical contract (pure entry)', () => {
-  it('pure entry exposes exact LocationPicker contract and honest NON_PROPERTY for map SDK fields', () => {
+  it('pure entry exposes exact LocationPicker contract including map fields and NON_PROPERTY boundaries', () => {
     expect(makeTranslator('zh-CN')('LocationPicker.property.onlySelectCurrentLoc')).toBe('LocationPicker.property.onlySelectCurrentLoc')
     expect(makeTranslator('en-US')('LocationPicker.property.getLocationPlaceholder')).toBe('LocationPicker.property.getLocationPlaceholder')
 
@@ -26,9 +26,9 @@ describe('B-Opt2 U7 location-picker canonical contract (pure entry)', () => {
 
     const props = lookup.contract.properties || []
     const names = props.map((p) => p.name)
-    expect(props).toHaveLength(41)
-    expect(new Set(names).size).toBe(41)
-    expect(props.filter((p) => p.edit === 'auto')).toHaveLength(30)
+    expect(props).toHaveLength(46)
+    expect(new Set(names).size).toBe(46)
+    expect(props.filter((p) => p.edit === 'auto')).toHaveLength(35)
     expect(props.filter((p) => p.edit === 'custom')).toHaveLength(11)
 
     const fiMap = new Map<string, any>(ns.createFormItemProperties().map((p: { name: string }) => [p.name, p]))
@@ -48,13 +48,16 @@ describe('B-Opt2 U7 location-picker canonical contract (pure entry)', () => {
     expect(byName.placeholder).toBeTruthy()
     expect(byName.onlySelectCurrentLoc.valueType).toBe('boolean')
     expect(byName.getLocationPlaceholder.valueType).toBe('string')
-    expect(byName.ak).toBeUndefined()
-    expect(byName.coordinatesType).toBeUndefined()
-    expect(byName.autoSelectCurrentLoc).toBeUndefined()
+    expect(byName.vendor.valueType).toBe('string')
+    expect(byName.vendor.defaultValue).toBe('baidu')
+    expect(byName.ak.valueType).toBe('string')
+    expect(byName.coordinatesType.defaultValue).toBe('bd09')
+    expect(byName.autoSelectCurrentLoc.valueType).toBe('boolean')
+    expect(byName.hideViewControl.valueType).toBe('boolean')
 
     const nonProp = bag.LOCATION_PICKER_NON_PROPERTY_FIELDS || {}
     for (const key of Object.keys(nonProp)) expect(names).not.toContain(key)
-    for (const seed of ['ak', 'coordinatesType', 'autoSelectCurrentLoc']) expect(nonProp).toHaveProperty(seed)
+    for (const seed of ['ak', 'coordinatesType', 'autoSelectCurrentLoc', 'vendor', 'hideViewControl']) expect(nonProp).not.toHaveProperty(seed)
     for (const seed of ['placeholder']) expect(names).toContain(seed)
     for (const key of ['type', 'id', 'className', 'style', 'onEvent', 'themeCss', 'wrapperCustomStyle']) expect(nonProp).toHaveProperty(key)
 

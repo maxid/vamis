@@ -2299,6 +2299,13 @@ function buildLocationPickerPanel(): SchemaObject[] {
         contractPropRef('getLocationPlaceholder'),
       ], 'location-picker-location', 'LocationPicker.group.location'),
       managedContractGroup('', [
+        contractPropRef('vendor'),
+        contractPropRef('ak'),
+        contractPropRef('coordinatesType'),
+        contractPropRef('autoSelectCurrentLoc'),
+        contractPropRef('hideViewControl'),
+      ], 'location-picker-map', 'LocationPicker.group.map'),
+      managedContractGroup('', [
         sentinelContractPropRef('value'),
         sentinelContractPropRef('resetValue'),
       ], 'location-picker-value', 'LocationPicker.group.value'),

@@ -12,8 +12,33 @@ export const LOCATION_PICKER_EVENT = {
 } as const
 
 const LOCATION_PICKER_OWN_PROPERTIES: readonly ComponentPropertyContract[] = [
+  {
+    name: 'vendor',
+    labelKey: 'LocationPicker.property.vendor',
+    valueType: 'string',
+    edit: 'auto',
+    defaultValue: 'baidu',
+    options: [
+      { labelKey: 'LocationPicker.option.baidu', value: 'baidu' },
+      { labelKey: 'LocationPicker.option.gaode', value: 'gaode' },
+    ],
+  },
+  { name: 'ak', labelKey: 'LocationPicker.property.ak', valueType: 'string', edit: 'auto' },
+  {
+    name: 'coordinatesType',
+    labelKey: 'LocationPicker.property.coordinatesType',
+    valueType: 'string',
+    edit: 'auto',
+    defaultValue: 'bd09',
+    options: [
+      { labelKey: 'LocationPicker.option.bd09', value: 'bd09' },
+      { labelKey: 'LocationPicker.option.gcj02', value: 'gcj02' },
+    ],
+  },
+  { name: 'autoSelectCurrentLoc', labelKey: 'LocationPicker.property.autoSelectCurrentLoc', valueType: 'boolean', edit: 'auto' },
   { name: 'onlySelectCurrentLoc', labelKey: 'LocationPicker.property.onlySelectCurrentLoc', valueType: 'boolean', edit: 'auto' },
   { name: 'getLocationPlaceholder', labelKey: 'LocationPicker.property.getLocationPlaceholder', valueType: 'string', edit: 'auto' },
+  { name: 'hideViewControl', labelKey: 'LocationPicker.property.hideViewControl', valueType: 'boolean', edit: 'auto' },
 ]
 
 export const LOCATION_PICKER_PROPERTIES: readonly ComponentPropertyContract[] = composeContractProperties([
@@ -44,10 +69,7 @@ export interface LocationPickerNonPropertyFieldMeta {
 }
 
 export const LOCATION_PICKER_NON_PROPERTY_FIELDS: Record<string, LocationPickerNonPropertyFieldMeta> = {
-  ...optionCommonNonPropertyFields('LocationPicker', 'change 由 LocationPicker.vue UI 清除按钮 onClear → commit emitChange 派发（context 无 nativeEvent，payload 含 value/[name]）；根壳点击 onClick 不弹地图不写值但冒泡宿主 click 一次，doAction clear/reset/setValue 直写不派 change。'),
-  ak: { owner: 'LocationPicker.vue 不加载在线地图 SDK（onClick 空实现注释）', reason: '种子表按 Amis 列出 ak，但 Vamis LocationPicker 明确不在线加载百度/高德脚本，全文未读取 schema.ak，不声明无效密钥属性。' },
-  coordinatesType: { owner: 'LocationPicker.vue value 坐标字段原样透传', reason: 'LocationPicker.vue 未读取 coordinatesType；对象值中的 lng/lat 原样保留，不做坐标系转换。' },
-  autoSelectCurrentLoc: { owner: 'Amis/种子字段在 Vamis 中对应 onlySelectCurrentLoc', reason: 'Vamis LocationPicker.vue 未读取 autoSelectCurrentLoc；控制获取当前定位占位分支的真实字段是 onlySelectCurrentLoc（已入契约属性），不重复声明未接字段。' },
+  ...optionCommonNonPropertyFields('LocationPicker', 'change 由 LocationPicker.vue 地图选点/搜索选择/UI 清除/移动确认经 commit → emitChange 派发（context 无 nativeEvent，payload 含 value/[name]，对象附带 vendor）；根壳点击打开/关闭地图弹层且冒泡宿主 click 一次，doAction clear/reset/setValue 与 setData 直写不派 change。'),
   readOnly: { owner: 'LocationPicker.vue locked = props.disabled || schema.disabled', reason: '锁定只由 disabled 决定，未读取 schema.readOnly。' },
   readOnlyOn: { owner: 'SchemaRenderer disabled 计算', reason: 'LocationPicker.vue 未读取 readOnlyOn。' },
   themeCss: { owner: 'FormItem G4 descriptionClassName 样式区域契约与节点原值透传', reason: 'LocationPicker.vue 自身未调用 useCustomStyle，LOCATION_PICKER_STYLES 显式 []，不伪造专有 themeCss 区域。' },

@@ -24763,7 +24763,11 @@ svg.icon-fail {
   transform: scale(0.8);
 }
 
-/* ---- LocationPicker（Amis LocationPicker 输入框壳；真实地图 SDK 未接） ---- */
+/* ---- LocationPicker（Amis LocationPicker / BaiduMapPicker，真实百度地图 SDK 按需加载） ---- */
+.vamis-location-picker-wrap {
+  position: relative;
+  width: 100%;
+}
 .vamis-location-picker {
   position: relative;
   display: flex;
@@ -24785,7 +24789,8 @@ svg.icon-fail {
 .vamis-location-picker:hover {
   border-color: var(--control-hover-border, var(--border));
 }
-.vamis-location-picker.is-focused {
+.vamis-location-picker.is-focused,
+.vamis-location-picker.is-active {
   border-color: var(--control-focus-border, var(--primary));
   box-shadow: var(--control-focus-glow, 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent));
 }
@@ -24793,6 +24798,9 @@ svg.icon-fail {
   cursor: not-allowed;
   background: var(--control-disabled-bg, var(--muted));
   color: var(--control-disabled-color, var(--text-muted));
+}
+.vamis-location-picker.is-mobile {
+  border: 0;
 }
 .vamis-location-picker__value,
 .vamis-location-picker__placeholder {
@@ -24834,6 +24842,171 @@ svg.icon-fail {
 .vamis-location-picker__toggler svg {
   width: 14px;
   height: 14px;
+}
+.vamis-location-picker__popover {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+.vamis-location-picker__unsupported {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  margin-bottom: 16px;
+  padding: 4px 16px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--colors-brand-10);
+  color: var(--image-hover-ink);
+  font-size: var(--fontSizeSm);
+  line-height: 24px;
+}
+.vamis-location-control {
+  position: relative;
+  width: 100%;
+}
+.vamis-location-control__address {
+  margin-bottom: 8px;
+}
+.vamis-location-map-picker {
+  width: 100%;
+  background: var(--card);
+}
+.vamis-location-map-picker__search {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 5px 10px;
+  box-sizing: border-box;
+}
+.vamis-location-map-picker__search-box {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.vamis-location-map-picker__search-box:focus-within {
+  border-color: var(--control-focus-border, var(--primary));
+}
+.vamis-location-map-picker__search-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 23px;
+  padding: 1px 2px;
+  box-sizing: border-box;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fontSizeBase);
+  line-height: 21px;
+}
+.vamis-location-map-picker__search-input::placeholder {
+  color: var(--text-muted);
+}
+.vamis-location-map-picker__stage {
+  position: relative;
+}
+.vamis-location-map-picker__map {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+}
+.vamis-location-map-picker__status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  color: var(--text-muted);
+  font-size: var(--fontSizeSm);
+  pointer-events: none;
+}
+.vamis-location-map-picker__status.is-error {
+  color: var(--destructive);
+}
+.vamis-location-map-picker__sugs {
+  width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--select-menu-bg);
+  color: var(--select-menu-color);
+}
+.vamis-location-map-picker__sug {
+  padding: 1.5px 10px;
+  min-height: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fontSizeBase);
+  line-height: 21px;
+  cursor: pointer;
+}
+.vamis-location-map-picker__sug:hover {
+  color: var(--select-option-hover-color);
+  background: var(--select-option-hover-bg);
+}
+.vamis-location-map-picker__result {
+  background: var(--card);
+}
+.vamis-location-map-picker__item {
+  position: relative;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.vamis-location-map-picker__item-title {
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+}
+.vamis-location-map-picker__item-desc {
+  font-size: var(--fontSizeSm);
+  line-height: var(--lineHeightBase);
+}
+.vamis-location-map-picker__item-check {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--success);
+}
+.vamis-location-picker__popup .vamis-location-picker__popup-inner {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 16px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.vamis-location-picker__popup .vamis-location-map-picker__search {
+  height: 37px;
+  padding-top: 0;
+  margin-bottom: 16px;
+}
+.vamis-location-picker__popup .vamis-location-map-picker__search-box {
+  border-top: 0;
+  border-inline: 0;
+  border-radius: 0;
+}
+.vamis-location-picker__popup .vamis-location-picker__unsupported {
+  margin-top: 0;
 }
 
 /* ---- 组合与穿梭输入：Radios / ChartRadios ---- */
