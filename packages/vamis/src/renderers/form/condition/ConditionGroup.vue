@@ -32,11 +32,12 @@ const emit = defineEmits<{
 }>()
 const env = useEnv()
 const data = useData()
-const collapsedLocal = ref(false)
+const collapsedLocal = ref(props.collapsed === true)
+const hoveredRowIndex = ref<number | null>(null)
 const dragFrom = ref<number | null>(null)
 const mobile = computed(() => overlayIsMobile(props.schema, env as never))
 const draggable = computed(() => props.schema.draggable !== false && !props.disabled)
-const collapsed = computed(() => props.collapsed === true || collapsedLocal.value)
+const collapsed = computed(() => collapsedLocal.value)
 
 watch(
   () => props.collapsed,
@@ -235,6 +236,13 @@ function onOpChange(index: number, rule: ConditionRule, op: string) {
 function toggleCollapse() {
   collapsedLocal.value = !collapsedLocal.value
 }
+function onRowMouseOver(index: number) {
+  if (mobile.value) return
+  hoveredRowIndex.value = index
+}
+function onRowMouseOut() {
+  hoveredRowIndex.value = null
+}
 function onDragStart(index: number, event: DragEvent) {
   if (!draggable.value || props.group.children.length < 2) return
   dragFrom.value = index
@@ -291,6 +299,9 @@ function onDrop(index: number) {
           <div
             v-if="isConditionGroup(child)"
             class="vamis-cb-group-row"
+            :class="{ 'is-hover': hoveredRowIndex === index }"
+            @mouseover.stop="onRowMouseOver(index)"
+            @mouseout="onRowMouseOut"
             @dragover.prevent
             @drop.prevent="onDrop(index)"
           >
@@ -368,8 +379,8 @@ function onDrop(index: number) {
             </button>
           </div>
         </template>
-        <div v-if="collapsed && group.children.length > 1" class="vamis-cb-group__expand" @click="toggleCollapse">
-          <span>{{ env.translate('Condition.collapse') }} <VamisIcon name="down-arrow-bold" /></span>
+        <div v-if="collapsed" class="vamis-cb-group__expand">
+          <span @click="toggleCollapse">{{ env.translate('Condition.collapse') }} <VamisIcon name="down-arrow-bold" /></span>
         </div>
       </div>
       <div v-if="!collapsed" class="vamis-cb-group__actions">

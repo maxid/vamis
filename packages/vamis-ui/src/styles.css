@@ -22722,13 +22722,13 @@ svg.icon-fail {
   align-items: center;
   justify-content: center;
   color: var(--colors-neutral-text-5);
-  cursor: pointer;
 }
 .vamis-cb-group__expand span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding-inline: 10px;
+  cursor: pointer;
 }
 .vamis-cb-group__expand svg {
   width: 10px;
@@ -22773,7 +22773,7 @@ svg.icon-fail {
 .vamis-cb-group-row {
   padding-inline-start: 10px;
 }
-.vamis-cb-group-row:hover {
+.vamis-cb-group-row.is-hover {
   cursor: grab;
   box-shadow: 0 2px 14px 0 rgb(0 0 0 / 16%);
   border-radius: 8px;
@@ -22783,8 +22783,8 @@ svg.icon-fail {
   background: var(--card);
   z-index: var(--z-dropdown);
 }
-.vamis-cb-item + .vamis-cb-group-row:hover,
-.vamis-cb-group-row + .vamis-cb-group-row:hover {
+.vamis-cb-item + .vamis-cb-group-row.is-hover,
+.vamis-cb-group-row + .vamis-cb-group-row.is-hover {
   margin-top: 0;
 }
 .vamis-cb-item {
