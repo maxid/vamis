@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Button, Input, VamisIcon } from '@maxid-open/vamis-ui'
+import { computed, ref, watch } from 'vue'
+import { Button, VamisIcon } from '@maxid-open/vamis-ui'
 import {
-  CONDITION_OPERATORS,
   emptyConditionGroup,
   emptyConditionRule,
   evalExpression,
   isConditionGroup,
+  overlayIsMobile,
   useData,
   useEnv,
   type ConditionGroup as ConditionGroupValue,
@@ -14,6 +14,7 @@ import {
   type ConditionRule,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
+import ConditionPicker, { type ConditionPickerOption } from './ConditionPicker.vue'
 import ConditionValue from './ConditionValue.vue'
 
 const props = defineProps<{
@@ -23,6 +24,7 @@ const props = defineProps<{
   depth: number
   disabled?: boolean
   removeable?: boolean
+  collapsed?: boolean
 }>()
 const emit = defineEmits<{
   'update:group': [value: ConditionGroupValue]
@@ -30,6 +32,18 @@ const emit = defineEmits<{
 }>()
 const env = useEnv()
 const data = useData()
+const collapsedLocal = ref(false)
+const dragFrom = ref<number | null>(null)
+const mobile = computed(() => overlayIsMobile(props.schema, env as never))
+const draggable = computed(() => props.schema.draggable !== false && !props.disabled)
+const collapsed = computed(() => props.collapsed === true || collapsedLocal.value)
+
+watch(
+  () => props.collapsed,
+  (next) => {
+    if (next) collapsedLocal.value = true
+  },
+)
 
 const TYPE_OPERATORS: Record<string, string[]> = {
   text: ['equal', 'not_equal', 'is_empty', 'is_not_empty', 'like', 'not_like', 'starts_with', 'ends_with'],
@@ -87,7 +101,7 @@ const flatFields = computed(() => {
       } else if (rec.name) {
         out.push({
           name: String(rec.name),
-          label: String(rec.label || rec.name),
+          label: prefix ? `${prefix} / ${String(rec.label || rec.name)}` : String(rec.label || rec.name),
           raw: rec,
         })
       }
@@ -97,11 +111,43 @@ const flatFields = computed(() => {
   return out
 })
 
+const fieldOptions = computed<ConditionPickerOption[]>(() => {
+  const out: ConditionPickerOption[] = []
+  const walk = (list: unknown[]) => {
+    if (!Array.isArray(list)) return
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue
+      const rec = item as Record<string, any>
+      if (Array.isArray(rec.children)) {
+        out.push({ label: String(rec.label || ''), value: `group:${String(rec.label || '')}`, header: true })
+        walk(rec.children)
+      } else if (rec.name) {
+        out.push({
+          label: String(rec.label || rec.name),
+          value: String(rec.name),
+          disabled: rec.disabled === true,
+        })
+      }
+    }
+  }
+  walk(props.fields)
+  return out
+})
+
+const conjunctionOptions = computed<ConditionPickerOption[]>(() => [
+  { label: env.translate('Condition.and'), value: 'and' },
+  { label: env.translate('Condition.or'), value: 'or' },
+])
+
+const visibleChildren = computed(() =>
+  collapsed.value ? props.group.children.slice(0, 1) : props.group.children,
+)
+
 function fieldOf(rule: ConditionRule): Record<string, any> | undefined {
   return flatFields.value.find((item) => item.name === String(rule.left?.field || ''))?.raw
 }
 
-function operatorsOf(field?: Record<string, any>): Array<{ value: string; label: string }> {
+function operatorsOf(field?: Record<string, any>): ConditionPickerOption[] {
   if (!field) return []
   const raw = Array.isArray(field.operators) && field.operators.length
     ? field.operators
@@ -114,7 +160,7 @@ function operatorsOf(field?: Record<string, any>): Array<{ value: string; label:
 }
 
 function needsValue(op: string): boolean {
-  return !['is_empty', 'is_not_empty'].includes(op)
+  return !!op && !['is_empty', 'is_not_empty'].includes(op)
 }
 
 function addBtnVisible(): boolean {
@@ -144,8 +190,7 @@ function setChild(index: number, next: ConditionNode) {
 }
 function removeChild(index: number) {
   if (props.disabled) return
-  const children = props.group.children.filter((_, idx) => idx !== index)
-  emit('update:group', { ...props.group, children: children.length ? children : [emptyConditionRule()] })
+  emit('update:group', { ...props.group, children: props.group.children.filter((_, idx) => idx !== index) })
 }
 function addRule() {
   if (props.disabled) return
@@ -183,14 +228,42 @@ function onOpChange(index: number, rule: ConditionRule, op: string) {
   let right = rule.right
   if (formula) right = field?.defaultValue ?? ''
   else if (range && !Array.isArray(right)) right = [right ?? '', '']
-  else if (needsValue(op) && right === undefined) right = field?.defaultValue ?? ''
+  else if (needsValue(op) && (right === undefined || right === '')) right = field?.defaultValue ?? ''
   patchRule(index, rule, { op, right })
+}
+
+function toggleCollapse() {
+  collapsedLocal.value = !collapsedLocal.value
+}
+function onDragStart(index: number, event: DragEvent) {
+  if (!draggable.value || props.group.children.length < 2) return
+  dragFrom.value = index
+  event.dataTransfer?.setData('text/plain', String(index))
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+}
+function onDrop(index: number) {
+  const from = dragFrom.value
+  dragFrom.value = null
+  if (from == null || from === index || props.disabled) return
+  const children = props.group.children.slice()
+  const [moved] = children.splice(from, 1)
+  children.splice(index, 0, moved)
+  emit('update:group', { ...props.group, children })
 }
 </script>
 
 <template>
-  <div class="vamis-cb-group" :class="{ 'is-nested': depth > 0 }" :data-depth="depth">
+  <div class="vamis-cb-group" :class="{ 'is-mobile': mobile }" :data-depth="depth">
     <div class="vamis-cb-group__toolbar">
+      <button
+        v-if="group.children.length > 1"
+        type="button"
+        class="vamis-cb-group__collapse"
+        :class="{ 'is-collapse': collapsed }"
+        @click="toggleCollapse"
+      >
+        <VamisIcon name="down-arrow-bold" />
+      </button>
       <Button
         v-if="schema.showNot"
         type="button"
@@ -199,59 +272,81 @@ function onOpChange(index: number, rule: ConditionRule, op: string) {
         :disabled="disabled"
         @click="emitGroup({ not: !group.not })"
       >{{ env.translate('Condition.not') }}</Button>
-      <select
-        class="vamis-native-select vamis-cb-group__conjunction"
-        :value="group.conjunction || 'and'"
+      <ConditionPicker
+        chip
+        picker-class="vamis-cb-group__conjunction"
+        :model-value="group.conjunction || 'and'"
+        :options="conjunctionOptions"
+        :placeholder="env.translate('Condition.and')"
         :disabled="disabled"
-        @change="emitGroup({ conjunction: ($event.target as HTMLSelectElement).value as 'and' | 'or' })"
-      >
-        <option value="and">{{ env.translate('Condition.and') }}</option>
-        <option value="or">{{ env.translate('Condition.or') }}</option>
-      </select>
+        @update:model-value="(value) => emitGroup({ conjunction: value === 'or' ? 'or' : 'and' })"
+      />
     </div>
     <div class="vamis-cb-group__body-wrapper">
       <div class="vamis-cb-group__body">
-        <template v-for="(child, index) in group.children" :key="index">
-          <ConditionGroup
+        <div v-if="!group.children.length" class="vamis-cb-group__placeholder">
+          {{ env.translate('Condition.blank') }}
+        </div>
+        <template v-for="(child, index) in visibleChildren" :key="index">
+          <div
             v-if="isConditionGroup(child)"
-            :group="child"
-            :fields="fields"
-            :schema="schema"
-            :depth="depth + 1"
-            :disabled="disabled || !!(child as any).disabled"
-            removeable
-            @update:group="(next) => setChild(index, next)"
-            @remove="removeChild(index)"
-          />
-          <div v-else class="vamis-cb-item">
+            class="vamis-cb-group-row"
+            @dragover.prevent
+            @drop.prevent="onDrop(index)"
+          >
+            <span
+              v-if="draggable && group.children.length > 1"
+              class="vamis-cb-dragbar"
+              draggable="true"
+              @dragstart="onDragStart(index, $event)"
+            >
+              <VamisIcon name="drag-bar" />
+            </span>
+            <ConditionGroup
+              :group="child"
+              :fields="fields"
+              :schema="schema"
+              :depth="depth + 1"
+              :disabled="disabled || !!(child as any).disabled"
+              :collapsed="collapsed"
+              removeable
+              @update:group="(next) => setChild(index, next)"
+              @remove="removeChild(index)"
+            />
+          </div>
+          <div
+            v-else
+            class="vamis-cb-item"
+            @dragover.prevent
+            @drop.prevent="onDrop(index)"
+          >
+            <span
+              v-if="draggable && group.children.length > 1"
+              class="vamis-cb-dragbar"
+              draggable="true"
+              @dragstart="onDragStart(index, $event)"
+            >
+              <VamisIcon name="drag-bar" />
+            </span>
             <div class="vamis-cb-item__main">
-              <select
-                class="vamis-native-select vamis-cb-item__field"
-                :value="String(child.left?.field || '')"
+              <ConditionPicker
+                picker-class="vamis-cb-item__field"
+                :model-value="String(child.left?.field || '')"
+                :options="fieldOptions"
+                :placeholder="env.translate('Condition.field_placeholder')"
                 :disabled="disabled"
-                @change="onFieldChange(index, child, ($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">{{ env.translate('Condition.field_placeholder') }}</option>
-                <option
-                  v-for="item in flatFields"
-                  :key="item.name"
-                  :value="item.name"
-                  :disabled="item.raw.disabled === true"
-                >{{ item.label }}</option>
-              </select>
-              <select
-                class="vamis-native-select vamis-cb-item__op"
-                :value="child.op || ''"
-                :disabled="disabled || !fieldOf(child)"
-                @change="onOpChange(index, child, ($event.target as HTMLSelectElement).value)"
-              >
-                <option v-if="!child.op" value="">{{ env.translate('Condition.cond_placeholder') }}</option>
-                <option
-                  v-for="op in operatorsOf(fieldOf(child))"
-                  :key="op.value"
-                  :value="op.value"
-                >{{ op.label }}</option>
-              </select>
+                :searchable="schema.searchable === true"
+                @update:model-value="(value) => onFieldChange(index, child, value)"
+              />
+              <ConditionPicker
+                v-if="fieldOf(child)"
+                picker-class="vamis-cb-item__op"
+                :model-value="String(child.op || '')"
+                :options="operatorsOf(fieldOf(child))"
+                :placeholder="env.translate('Condition.cond_placeholder')"
+                :disabled="disabled || fieldOf(child)?.disabled === true"
+                @update:model-value="(value) => onOpChange(index, child, value)"
+              />
               <ConditionValue
                 v-if="fieldOf(child) && needsValue(String(child.op || ''))"
                 :field="fieldOf(child)!"
@@ -273,8 +368,11 @@ function onOpChange(index: number, rule: ConditionRule, op: string) {
             </button>
           </div>
         </template>
+        <div v-if="collapsed && group.children.length > 1" class="vamis-cb-group__expand" @click="toggleCollapse">
+          <span>{{ env.translate('Condition.collapse') }}</span>
+        </div>
       </div>
-      <div class="vamis-cb-group__actions">
+      <div v-if="!collapsed" class="vamis-cb-group__actions">
         <Button
           v-if="addBtnVisible()"
           type="button"

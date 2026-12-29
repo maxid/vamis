@@ -391,9 +391,9 @@ describe('ConditionBuilder parity', () => {
     expect(value.children).toHaveLength(2)
     expect(value.children[1].conjunction).toBe('and')
     expect(value.children[1].children).toHaveLength(1)
-    const fieldSelects = host.querySelectorAll<HTMLSelectElement>('.vamis-cb-item__field')
-    fieldSelects[0].value = 'date'
-    fieldSelects[0].dispatchEvent(new Event('change', { bubbles: true }))
+    ;(host.querySelector('.vamis-cb-item__field .vamis-cb-picker__trigger') as HTMLButtonElement).click()
+    await flush(2)
+    ;(document.querySelector('[data-cb-option="date"]') as HTMLButtonElement).click()
     await flush(2)
     value = parseTpl<any>(host, 'CB=')
     expect(value.children[0].left.field).toBe('date')

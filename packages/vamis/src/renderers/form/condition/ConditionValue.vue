@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Input, VamisSwitch } from '@maxid-open/vamis-ui'
 import { useEnv, type SchemaObject } from '@maxid-open/vamis-core'
 import ConditionFormulaValue from './ConditionFormulaValue.vue'
+import ConditionPicker from './ConditionPicker.vue'
 
 const props = defineProps<{
   field: Record<string, any>
@@ -167,15 +168,15 @@ function rangeNumberInput(index: 0 | 1, value: string | number) {
       >
         <option v-for="item in multiValues" :key="item.idx" :value="String(item.idx)">{{ item.label }}</option>
       </select>
-      <select
+      <ConditionPicker
         v-else
-        class="vamis-native-select vamis-condition-value__select"
+        picker-class="vamis-condition-value__select"
+        :model-value="String(singleIndex)"
+        :options="singleOptions.map((item: any, idx: number) => ({ label: item.label, value: String(idx) }))"
+        :placeholder="env.translate('Select.placeholder')"
         :disabled="disabled"
-        :value="singleIndex"
-        @change="onSingleSelect"
-      >
-        <option v-for="(item, idx) in singleOptions" :key="idx" :value="idx">{{ item.label }}</option>
-      </select>
+        @update:model-value="(value) => onSingleSelect({ target: { value } } as unknown as Event)"
+      />
     </template>
     <template v-else-if="isRange">
       <template v-if="fieldType === 'number'">

@@ -118,6 +118,8 @@ describe('form extra helpers', () => {
       op: 'greater',
       right: 3,
     })
+    expect(normalizeConditionValue(undefined)).toEqual({ conjunction: 'and', children: [] })
+    expect(normalizeConditionValue({ conjunction: 'and', children: [] }).children).toEqual([])
   })
 
   it('flattens input-array rows to scalars', () => {

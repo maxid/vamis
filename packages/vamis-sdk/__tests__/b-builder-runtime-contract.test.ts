@@ -158,20 +158,25 @@ describe('B-Builder SDK runtime contract behavior', () => {
     expect(groups()[0].getAttribute('data-depth')).toBe('0')
     expect(groups()[1].getAttribute('data-depth')).toBe('1')
     expect(items()).toHaveLength(2)
-    expect(Array.from(host.querySelectorAll<HTMLSelectElement>('.vamis-cb-item__field')).map((s) => s.value))
+    expect(Array.from(host.querySelectorAll<HTMLElement>('.vamis-cb-item__field .vamis-cb-picker__trigger')).map((s) => s.dataset.value))
       .toEqual(['text', 'number'])
-    expect(Array.from(host.querySelectorAll<HTMLSelectElement>('.vamis-cb-item__op')).map((s) => s.value))
+    expect(Array.from(host.querySelectorAll<HTMLElement>('.vamis-cb-item__op .vamis-cb-picker__trigger')).map((s) => s.dataset.value))
       .toEqual(['equal', 'greater'])
     expect((host.querySelector('.vamis-cb-item .vamis-condition-value input') as HTMLInputElement | null)?.value).toBe(
       'old',
     )
 
     // 非按钮与且/或切换
-    expect(host.querySelector('.vamis-cb-group__toolbar button')?.textContent?.trim()).toBe('非')
-    ;(host.querySelector('.vamis-cb-group__toolbar button') as HTMLButtonElement).click()
+    const notButton = Array.from(host.querySelectorAll<HTMLButtonElement>('.vamis-cb-group__toolbar button')).find(
+      (btn) => btn.textContent?.trim() === '非',
+    )
+    expect(notButton?.textContent?.trim()).toBe('非')
+    notButton!.click()
     await flush(4)
     expect(formData(scoped, 'cb-rt-form').cb.not).toBe(true)
-    setInputValue(host.querySelector<HTMLSelectElement>('.vamis-cb-group__conjunction'), 'and')
+    ;(host.querySelector('.vamis-cb-group__conjunction .vamis-cb-picker__trigger') as HTMLButtonElement).click()
+    await flush(4)
+    ;(document.querySelector('[data-cb-option="and"]') as HTMLButtonElement).click()
     await flush(4)
     expect(formData(scoped, 'cb-rt-form').cb.conjunction).toBe('and')
 
@@ -182,7 +187,9 @@ describe('B-Builder SDK runtime contract behavior', () => {
     expect(formData(scoped, 'cb-rt-form').cb.children[0].right).toBe('newval')
 
     // 切换字段清值并按字段类型渲染
-    setInputValue(host.querySelector<HTMLSelectElement>('.vamis-cb-item__field'), 'number')
+    ;(host.querySelector('.vamis-cb-item__field .vamis-cb-picker__trigger') as HTMLButtonElement).click()
+    await flush(4)
+    ;(document.querySelector('[data-cb-option="number"]') as HTMLButtonElement).click()
     await flush(4)
     const afterField = formData(scoped, 'cb-rt-form').cb
     expect(afterField.children[0]).toMatchObject({
@@ -217,16 +224,22 @@ describe('B-Builder SDK runtime contract behavior', () => {
     expect(value.children).toHaveLength(3)
     expect(value.children[0].children[0].left.field).toBe('number')
     expect(Array.from(host.querySelectorAll('.vamis-cb-item'))).toHaveLength(3)
-    // 删除全部后仍保留空规则
-    for (let i = 0; i < 6; i += 1) {
+    // 删除全部后与 Amis 一样回到空组
+    for (let i = 0; i < 8; i += 1) {
+      const removeGroup = host.querySelector<HTMLButtonElement>('.vamis-cb-group__remove-group')
+      if (removeGroup) {
+        removeGroup.click()
+        await flush(2)
+        continue
+      }
       const remove = host.querySelector<HTMLButtonElement>('.vamis-cb-item__remove')
       if (!remove) break
       remove.click()
       await flush(2)
     }
     value = formData(scoped, 'cb-rt-form').cb
-    expect(Array.isArray(value.children)).toBe(true)
-    expect(host.querySelectorAll('.vamis-cb-item').length).toBeGreaterThanOrEqual(1)
+    expect(value.children).toEqual([])
+    expect(host.querySelector('.vamis-cb-group__placeholder')?.textContent?.trim()).toBe('空')
   }, 60000)
 
   it('condition-builder honors formula, add visibility expressions and clear/reset/setValue actions', async () => {
@@ -288,7 +301,8 @@ describe('B-Builder SDK runtime contract behavior', () => {
     await doAction({ actionType: 'clear' })
     await flush(6)
     expect(formData(scoped, 'cb-formula-form').cb).toBe('')
-    expect(host.querySelectorAll('.vamis-cb-item')).toHaveLength(1)
+    expect(host.querySelectorAll('.vamis-cb-item')).toHaveLength(0)
+    expect(host.querySelector('.vamis-cb-group__placeholder')?.textContent?.trim()).toBe('空')
   }, 60000)
 
   it('json-schema renders typed/nested schema members and writes object values plus host events', async () => {

@@ -319,7 +319,7 @@ export function isConditionGroup(value: unknown): value is ConditionGroup {
 }
 
 export function emptyConditionRule(): ConditionRule {
-  return { left: { type: 'field', field: '' }, op: 'equal', right: '' }
+  return { left: { type: 'field', field: '' }, op: '', right: '' }
 }
 
 export function emptyConditionGroup(): ConditionGroup {
@@ -343,7 +343,7 @@ export function normalizeConditionValue(value: unknown): ConditionGroup {
       return {
         ...(rule.id ? { id: String(rule.id) } : {}),
         left,
-        op: String(rule.op ?? 'equal'),
+        op: rule.op != null && rule.op !== '' ? String(rule.op) : '',
         right: rule.right !== undefined ? rule.right : rule.value !== undefined ? rule.value : '',
       }
     })
@@ -351,10 +351,10 @@ export function normalizeConditionValue(value: unknown): ConditionGroup {
       ...(obj.id ? { id: String(obj.id) } : {}),
       conjunction,
       ...(obj.not === true ? { not: true } : {}),
-      children: children.length ? children : [emptyConditionRule()],
+      children,
     }
   }
-  return emptyConditionGroup()
+  return { conjunction: 'and', children: [] }
 }
 
 export function inflateArrayRows(value: unknown, fieldName = 'item'): Record<string, unknown>[] {

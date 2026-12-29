@@ -6,7 +6,7 @@ outline: deep
 # ConditionBuilder 条件组合
 
 ::: warning 实现进度 60% · 进行中
-Amis 值格式 `{conjunction, not?, children:[{left:{type:"field",field},op,right}|group]}`、任意嵌套组、且/或/非、按字段类型过滤操作符（文本/数字/日期/时间/日期时间/下拉/布尔）、数字/范围/原生日期时间/多选下拉/布尔开关控件、增删规则/组、`addBtnVisibleOn` / `addGroupBtnVisibleOn`、基础公式值编辑器、clear/reset/setValue。未接：远程 `source`、`showIf`/`formulaForIf`、拖拽、搜索、`builderMode:simple`、`selectMode`。
+Amis 值格式 `{conjunction, not?, children:[{left:{type:"field",field},op,right}|group]}`、任意嵌套组、且/或/非、按字段类型过滤操作符（文本/数字/日期/时间/日期时间/下拉/布尔）、数字/范围/原生日期时间/多选下拉/布尔开关控件、增删规则/组、`addBtnVisibleOn` / `addGroupBtnVisibleOn`、基础公式值编辑器、clear/reset/setValue、空组占位、且/或悬停、行悬停显示删除与拖拽柄、`searchable` 字段搜索。未接：远程 `source`、`showIf`/`formulaForIf`、`builderMode:simple`、`selectMode`。
 :::
 
 `condition-builder` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1496,5 +1496,5 @@ interface InputSettings {
 ## 与 Amis 的差异
 
 - 值格式与递归组对齐 Amis 6.13.0 `AMISConditionGroupValue` / `AMISConditionRule`（兼容旧 Vamis `field/op/value` 输入归一化），`emptyConditionRule` / `normalizeConditionValue` 返回 `left/op/right`。
-- 差异/未接：字段/操作符/下拉/日期使用原生 `<select>` 与 `<input type=date|time|datetime-local>`，未复刻 Amis `Select`/`DatePicker`/`FormulaPicker` CodeMirror 外观；日期显示随浏览器 locale（实测 en-US 显示 12/23/2026，Amis 显示 2026-12-23）；公式值编辑器为 textarea 弹窗。
-- 未接：远程 fields `source`、`showIf`/`formulaForIf`、拖拽排序、`searchable` 字段搜索、`selectMode: tree/chained`、`builderMode: simple`、非内嵌弹窗；已实现 `showNot`、`uniqueFields` 未接。Amis 6.13 包装器仅 as-is dispatch 无独立事件表。
+- 差异/未接：日期仍用 `<input type=date|time|datetime-local>`，未复刻 Amis `DatePicker`；日期显示随浏览器 locale。公式值编辑器为 textarea 弹窗，不是 CodeMirror。字段/操作符/下拉已改成结果框加浮层，`searchable` 时字段菜单可检索。
+- 未接：远程 fields `source`、`showIf`/`formulaForIf`、`selectMode: tree/chained`、`builderMode: simple`、非内嵌弹窗；`uniqueFields` 未接。默认 `draggable` 可在同组内拖拽排序。Amis 6.13 包装器仅 as-is dispatch 无独立事件表。
