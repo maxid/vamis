@@ -1499,6 +1499,7 @@ watch(
         :target="rootEl"
         :container="overlayContainer"
         :gap="4"
+        layer-class="vamis-date-range__layer vamis-overlay--popover"
         @outside="cancelPanel"
       >
         <div class="vamis-date-picker__popover vamis-date-range__popover" :class="{ 'is-time': viewMode === 'time', 'is-datetime': isDateTimeRange }">

@@ -253,7 +253,7 @@ function clamp01(n: number) {
         v-if="!isMobile"
         :show="open && !disabled"
         :target="rootEl"
-        layer-class="vamis-color-popover"
+        layer-class="vamis-color-popover vamis-overlay--popover"
         @outside="open = false"
       >
         <ColorSketch

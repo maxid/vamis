@@ -61,7 +61,14 @@ export interface AdminStyleConfig {
 }
 
 type AdminPageSchema = SchemaObject | PageLayoutConfig | LoginPageConfig
-export type AdminRoute = { label: ProDisplayText; icon?: string; visible?: boolean } & (
+export type AdminRoute = {
+  label: ProDisplayText
+  icon?: string
+  visible?: boolean
+  flatMenu?: boolean
+  hideChildrenInMenu?: boolean
+  hideInBreadcrumb?: boolean
+} & (
   | { children: readonly AdminRoute[] }
   | ({ url: string; bare?: boolean; isDefaultPage?: boolean } & (
     | { schema: AdminPageSchema; schemaApi?: never }
@@ -141,6 +148,9 @@ function compileRoutes(pages: readonly AdminRoute[]) {
       try { putDisplay({}, 'label', item.label) } catch { fail(`${path}.label`) }
       if (item.icon !== undefined && typeof item.icon !== 'string') fail(`${path}.icon`)
       if (item.visible !== undefined && typeof item.visible !== 'boolean') fail(`${path}.visible`)
+      for (const key of ['flatMenu', 'hideChildrenInMenu', 'hideInBreadcrumb'] as const) {
+        if (item[key] !== undefined && typeof item[key] !== 'boolean') fail(`${path}.${key}`)
+      }
       if ('children' in item) {
         if ('url' in item || 'schema' in item || 'schemaApi' in item) fail(`${path}.children`)
         const { label, children, ...rest } = item

@@ -1,7 +1,9 @@
-import { getCurrentInstance, inject, provide, type Component, type InjectionKey } from 'vue'
+import { getCurrentInstance, inject, provide, type Component, type InjectionKey, type Ref } from 'vue'
 import type { AppIdentity, RendererEnv, SchemaObject } from '@maxid-open/vamis-core'
 import type { AdminRuntime } from '../runtime'
 import type { RememberAccountStorageAdapter } from '../remember-account'
+import type { ProAccessSubject } from '../access/rule'
+import type { ProPreferences } from '../preferences/prefs'
 
 export type ProFetcher = NonNullable<RendererEnv['fetcher']>
 
@@ -55,6 +57,8 @@ export interface ProRuntimeHooks {
   onMustChangePasswordChange?: (pending: boolean, ctx: ProHookContext) => void
   /** 记住账号写入存储后触发；`values` 为已存账号字段（未勾选/清除时为 `null`），绝不包含密码。 */
   onRememberAccountChange?: (values: Record<string, unknown> | null, ctx: ProHookContext) => void
+  /** 偏好抽屉点保存并写入持久化存储后触发一次；入参为合并后的纯数据偏好快照。 */
+  onPreferencesChange?: (prefs: ProPreferences, ctx: ProHookContext) => void
 }
 
 /** 子树局部可扩展的项（通过 `provideProExtensions` 注入）。 */
@@ -96,9 +100,30 @@ export interface ProAdminHostAdapter {
    * 宿主可借此拿到 `session` / `logout` / `mustChangePassword` 驱动外层演示控制或业务 UI，而无需自己另建会话。
    */
   onSessionContext?: (ctx: ProSessionContext) => void
+  /** `pro-admin` 建好访问控制上下文后同步回调一次（宿主可借此在壳外调用 setSubject/refresh）。 */
+  onAccessContext?: (ctx: ProAccessContext) => void
+  /** `pro-admin` 建好壳进度条上下文后同步回调一次（宿主可借此手动 start/doneAll）。 */
+  onProgressContext?: (ctx: ProProgressContext) => void
+}
+
+/** 壳进度条手动控制句柄：`useProProgress()` 在 `pro-admin` 子树内读取。 */
+export interface ProProgressContext {
+  /** 手动登记一个进度任务，返回幂等 done 释放函数；`progressBar` 关闭时返回 noop。 */
+  start(): () => void
+  doneAll(): void
+}
+
+/** 访问控制上下文：由 `pro-admin` provide，`useProAccess()` 在子树组件中读取并更新主体。 */
+export interface ProAccessContext {
+  subject: Readonly<Ref<ProAccessSubject | null>>
+  ready: Readonly<Ref<boolean>>
+  setSubject(next: ProAccessSubject): void
+  refresh(): Promise<void>
 }
 
 export const ProSessionContextKey: InjectionKey<ProSessionContext> = Symbol('vamis-pro-session-context')
+export const ProAccessContextKey: InjectionKey<ProAccessContext> = Symbol('vamis-pro-access-context')
+export const ProProgressContextKey: InjectionKey<ProProgressContext> = Symbol('vamis-pro-progress-context')
 export const ProLoginDefaultsKey: InjectionKey<{ rememberAccount?: unknown; loginEndpoints?: readonly string[]; basePath?: string }> = Symbol('vamis-pro-login-defaults')
 export const ProExtensionsKey: InjectionKey<ProExtensionOptions> = Symbol('vamis-pro-extensions')
 export const ProAdminHostKey: InjectionKey<ProAdminHostAdapter> = Symbol('vamis-pro-admin-host')
@@ -201,4 +226,22 @@ export function provideProAdminHost(adapter: ProAdminHostAdapter): void {
 /** 读取外层 `pro-admin` 注入的会话上下文；不在 `pro-admin` / `pro-login` 内时返回 `null`。 */
 export function useProSession(): ProSessionContext | null {
   return inject(ProSessionContextKey, null)
+}
+
+/** 在 `pro-admin` 子树读取访问控制上下文；外层不在 `pro-admin` 内时返回 `null`。 */
+export function useProAccess(): ProAccessContext | null {
+  return inject(ProAccessContextKey, null)
+}
+
+export function provideProAccess(ctx: ProAccessContext): void {
+  provide(ProAccessContextKey, ctx)
+}
+
+/** 在 `pro-admin` 子树读取壳进度条手动控制句柄。 */
+export function useProProgress(): ProProgressContext | null {
+  return inject(ProProgressContextKey, null)
+}
+
+export function provideProProgress(ctx: ProProgressContext): void {
+  provide(ProProgressContextKey, ctx)
 }

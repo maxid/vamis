@@ -872,6 +872,7 @@ watch(
         :target="rootEl"
         :container="overlayContainer"
         :gap="4"
+        layer-class="vamis-date-picker__layer vamis-overlay--popover"
         @outside="cancelDraft"
       >
         <div

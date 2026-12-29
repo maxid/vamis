@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, reactive, unref, watch } from 'vue'
 import {
   CustomStyle,
   SchemaRenderer,
@@ -47,6 +47,8 @@ import {
   DialogClose,
   DialogCloseButton,
   DialogContent,
+  ModalPortalTargetKey,
+  provideModalPortalTarget,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -63,6 +65,8 @@ import OverlayScope from './OverlayScope.vue'
 import { provideActionLoading } from './actionLoadingContext'
 
 const overlay = useOverlay()
+const outerModalPortalTarget = inject(ModalPortalTargetKey, undefined)
+provideModalPortalTarget(computed(() => overlay?.state?.modalPortalTarget || (outerModalPortalTarget ? unref(outerModalPortalTarget) : undefined) || undefined))
 const env = useEnv()
 const scoped = useScoped()
 const overlayOwner = useOverlayOwner()

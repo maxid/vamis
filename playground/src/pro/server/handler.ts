@@ -12,6 +12,7 @@ import {
   type OrderCenterScenario,
 } from './order-center'
 import { handleProAuth, proAuthLogSnapshot, resetProAuthLog, resetProFirstLogin } from './auth'
+import { benchmarkLogSnapshotForGlobal, handleBenchmarkMock, resetBenchmarkMock } from './benchmark-mock'
 
 export interface ProMockHandleInput {
   method: string
@@ -145,6 +146,11 @@ export function handleProMock(rawInput: ProMockHandleInput): ProMockPayload {
     return jsonRaw(404, { status: 404, msg: '未注册的 Pro Mock 控制端点' })
   }
 
+  // 演示对标基准资源网关（/api/pro-mock/benchmark/*，同享 currentScenario 全局场景与单次 mockScenario 覆盖）
+  if (sub === '/benchmark' || sub.startsWith('/benchmark/')) {
+    return handleBenchmarkMock({ method, pathname, query, body }, { globalScenario: currentScenario })
+  }
+
   // 后台壳与菜单 Schema 下发（模拟 LCDP 服务端按角色/外观配置下发纯 JSON Schema，前端只需 schemaUrl 拉取）
   if (sub === '/bootstrap') {
     if (method !== 'GET') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
@@ -213,6 +219,7 @@ export function resetProMock(): void {
   customControlLog = []
   resetProAuthLog()
   resetProFirstLogin()
+  resetBenchmarkMock()
 }
 
 /** 脱敏请求日志汇总（白名单 query 与去敏 body 字段，绝不包含 password/token 值）。 */
@@ -220,6 +227,7 @@ export function proMockRequestLog(): Array<OrderCenterMockRequestRecord | Record
   const items: Array<OrderCenterMockRequestRecord | Record<string, unknown>> = [
     ...orderMock.snapshotRequests(),
     ...proAuthLogSnapshot().map((r) => ({ method: r.method, path: r.path, role: r.role, bodyFields: r.bodyFields })),
+    ...benchmarkLogSnapshotForGlobal(),
     ...customControlLog.map((r) => ({ ...r })),
   ]
   return items

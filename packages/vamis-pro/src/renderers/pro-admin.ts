@@ -1,14 +1,19 @@
 import {
+  Fragment,
+  Teleport,
   computed,
   defineComponent,
+  getCurrentInstance,
   h,
   inject,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   provide,
   reactive,
   ref,
   shallowReactive,
+  shallowRef,
   watch,
   type PropType,
 } from 'vue'
@@ -16,12 +21,20 @@ import {
   EnvKey,
   SchemaRenderer,
   appAppearance,
+  applyThemeChrome,
   createAppHistoryBridge,
   createDefaultEnv,
+  createScope,
+  evalExpression,
   provideEnv,
+  provideScope,
   registerLocalePack,
+  requestApi,
+  setEnvCacheIdentity,
   syncAppAppearance,
   syncDocumentChromeRadius,
+  useOverlay,
+  useScope,
   type AppIdentity,
   type RendererEnv,
   type SchemaObject,
@@ -29,18 +42,52 @@ import {
 import { localizeProCompiledSchema } from './localize'
 import { createAdminApp, type AdminAppConfig } from '../layouts/admin'
 import { proLocalePack } from '../locale'
-import { createAdminRuntime, pickAdminSchemaPayload, type AdminRuntime } from '../runtime'
+import {
+  createAdminRuntime,
+  createProPreferencesStore,
+  pickAdminSchemaPayload,
+  type AdminRuntime,
+  type ProStorageAdapter,
+} from '../runtime'
+import {
+  createProPreferencesForm,
+  mergeProPreferences,
+  toThemeChrome,
+  type ProPreferenceExtensionField,
+  type ProPreferences,
+} from '../preferences/prefs'
 import { createMustChangePasswordController, type MustChangePasswordConfig } from '../must-change-password'
 import { joinBasePath, normalizeBasePath, stripBasePath, stripBasePathLocation } from '../path-prefix'
 import {
+  ProAccessContextKey,
   ProLoginDefaultsKey,
+  ProProgressContextKey,
   ProSessionContextKey,
   mergeActionHandlers,
   useProExtensions,
   ProAdminHostKey,
+  type ProAccessContext,
   type ProHookContext,
+  type ProProgressContext,
   type ProSessionContext,
 } from './context'
+import {
+  ProCompileError,
+} from '../error'
+import {
+  evaluateAccess,
+  compileNodeAccessInSchema,
+  type ProAccessConfig,
+  type ProAccessMode,
+  type ProAccessOnDeny,
+  type ProAccessRule,
+  type ProAccessRuleInput,
+  type ProAccessSubject,
+} from '../access/rule'
+import { assertSafeAccessExpr } from '../access/expression'
+import { mergeMixedAdminPages, projectAdminMenuTree } from '../layouts/admin-menu'
+import { createProProgressController, type ProProgressState } from '../progress-controller'
+import { normalizeProMenuStyle, normalizeProMotion, normalizeProProgressBar } from '../progress-config'
 import {
   DEFAULT_PRO_LOGIN_ENDPOINTS,
   DEFAULT_PRO_LOGIN_ROUTES,
@@ -49,6 +96,49 @@ import {
   inferProLoginEndpoints,
   normalizeProAdminPages,
 } from './routes'
+
+const PREFS_OPEN_ACTION = 'proPreferencesOpen'
+const PREFS_SAVE_ACTION = 'proPreferencesSave'
+const PREFS_DISCARD_ACTION = 'proPreferencesDiscard'
+
+const PREFS_APPEARANCE_KEYS = ['theme', 'dark', 'density', 'chromeRadius', 'brandColor'] as const
+const PREFS_LAYOUT_KEYS = [
+  'layout',
+  'brandPlacement',
+  'breadcrumbPlacement',
+  'asideDark',
+  'sidebarFolded',
+  'sidebarWidth',
+  'headerHeight',
+] as const
+
+let proPreferencesInstanceSeq = 0
+
+interface ProAdminPreferencesInput {
+  enabled?: boolean
+  namespace?: string
+  storageKey?: string
+  persistKeys?: string[]
+  defaults?: Partial<ProPreferences>
+  extensionFields?: ProPreferenceExtensionField[]
+  entryLabel?: string
+  entry?: 'header' | 'none'
+  withC9?: boolean
+  applyToDocument?: boolean
+  storage?: unknown
+}
+
+type PreferenceActionHandler = (
+  input: Record<string, unknown>,
+  ctx?: { data?: Record<string, unknown> },
+) => unknown
+
+function setLocalPreferenceAction(env: RendererEnv, name: string, fn: PreferenceActionHandler): void {
+  const handlers = env.actionHandlers
+  if (handlers instanceof Map) handlers.set(name, fn as never)
+  else if (handlers && typeof handlers === 'object') (handlers as Record<string, unknown>)[name] = fn
+  else env.actionHandlers = { [name]: fn as never }
+}
 
 const RUNTIME_CONFIG_KEYS = new Set([
   'type',
@@ -65,7 +155,268 @@ const RUNTIME_CONFIG_KEYS = new Set([
   'registerLocales',
   'mustChangePassword',
   'rememberAccount',
+  'access',
+  'preferences',
+  'progressBar',
+  'motion',
+  'menuStyle',
 ])
+
+function stripUndefinedPageSchemaKey(pages: unknown): unknown {
+  if (!Array.isArray(pages)) return pages
+  return pages.map((item) => {
+    if (!isPlainObject(item)) return item
+    const out: Record<string, unknown> = { ...item }
+    if (Array.isArray(out.children)) out.children = stripUndefinedPageSchemaKey(out.children)
+    if (out.schema === undefined && out.schemaApi !== undefined) delete out.schema
+    return out
+  })
+}
+
+function deepCloneJson<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => deepCloneJson(item)) as T
+  if (isPlainObject(value)) {
+    const out: Record<string, unknown> = {}
+    for (const [key, val] of Object.entries(value)) out[key] = deepCloneJson(val)
+    return out as T
+  }
+  return value
+}
+
+function joinRouteUrl(parent: string, raw: string): string {
+  if (!raw) return parent || '/'
+  if (raw.startsWith('/')) return raw
+  if (!parent) return `/${raw}`.replace(/^\/+/, '/')
+  return `${parent.replace(/\/+$/, '')}/${raw}`
+}
+
+function collectFullRouteUrls(pages: unknown, parentUrl = '', into = new Set<string>()): Set<string> {
+  if (!Array.isArray(pages)) return into
+  for (const item of pages) {
+    if (!isPlainObject(item)) continue
+    const raw = typeof item.url === 'string' ? item.url : ''
+    const path = raw ? joinRouteUrl(parentUrl, raw) : parentUrl
+    if (raw && !raw.includes(':')) into.add(path.split(/[?#]/)[0] || '/')
+    if (Array.isArray(item.children)) {
+      collectFullRouteUrls(item.children, path && !item.link ? path : parentUrl, into)
+    }
+  }
+  return into
+}
+
+function coerceSubject(raw: unknown): ProAccessSubject {
+  const rec = isPlainObject(raw) ? raw : {}
+  const roles = Array.isArray(rec.roles) ? rec.roles.filter((v): v is string => typeof v === 'string') : []
+  const codes = Array.isArray(rec.codes) ? rec.codes.filter((v): v is string => typeof v === 'string') : []
+  const out: ProAccessSubject = { roles: [...roles], codes: [...codes] }
+  if (typeof rec.userId === 'string' || typeof rec.userId === 'number') out.userId = rec.userId
+  if (typeof rec.permissionRevision === 'string' || typeof rec.permissionRevision === 'number') {
+    out.permissionRevision = rec.permissionRevision
+  }
+  if (isPlainObject(rec.attrs)) out.attrs = { ...(rec.attrs as ProAccessSubject['attrs']) }
+  return out
+}
+
+function subjectFingerprint(s: ProAccessSubject): string {
+  return JSON.stringify({
+    userId: s.userId ?? null,
+    roles: [...s.roles].sort(),
+    codes: [...s.codes].sort(),
+    attrs: s.attrs ?? null,
+  })
+}
+
+function matchApiPrefix(rawUrl: string, prefix: string): boolean {
+  if (rawUrl.startsWith(prefix)) return true
+  if (/^https?:\/\//i.test(rawUrl)) {
+    try {
+      return new URL(rawUrl).pathname.startsWith(prefix)
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
+function buildForbiddenSchema(): SchemaObject {
+  return {
+    type: 'page',
+    className: 'vamis-pro-access-forbidden vamis-exception-page--403',
+    body: [
+      {
+        type: 'alert',
+        level: 'error',
+        showClose: false,
+        title: '403',
+        body: [
+          { type: 'tpl', tpl: 'Pro.access.denied' },
+          { type: 'tpl', tpl: 'Pro.access.deniedNotice', className: 'mt-2 text-xs' },
+        ],
+      },
+    ],
+  }
+}
+
+function buildDefaultFallbackSchema(): SchemaObject {
+  return {
+    type: 'page',
+    className: 'vamis-pro-access-fallback',
+    body: [
+      {
+        type: 'alert',
+        level: 'warning',
+        showClose: false,
+        body: [{ type: 'tpl', tpl: 'Pro.access.fallbackDefault' }],
+      },
+    ],
+  }
+}
+
+function extractSubjectCandidate(result: { data?: unknown; payload?: unknown }): unknown {
+  const payload = isPlainObject(result.payload) ? result.payload : {}
+  const pool: unknown[] = [result.data, payload.data, payload]
+  for (const item of pool) {
+    if (!isPlainObject(item)) continue
+    if (isPlainObject(item.data) && !('roles' in item || 'codes' in item || 'userId' in item || 'permissionRevision' in item)) {
+      pool.push(item.data)
+    }
+    if ('roles' in item || 'codes' in item || 'userId' in item || 'permissionRevision' in item || 'attrs' in item) {
+      return item
+    }
+  }
+  return pool.find(isPlainObject) || {}
+}
+
+function compilePageBodyAccess(schema: unknown, rules: Record<string, ProAccessRule> | undefined): SchemaObject | undefined {
+  if (!isPlainObject(schema)) return undefined
+  const out = compileNodeAccessInSchema(schema, { rules, defaultOnDeny: 'hide' })
+  if (Array.isArray(out)) return { type: 'wrapper', body: out }
+  return out as SchemaObject
+}
+
+interface RouteAccessWalkOptions {
+  mode: ProAccessMode
+  accessCfg?: ProAccessConfig
+  subject: ProAccessSubject
+  loginRoutes: readonly string[]
+  backendUrls: Set<string>
+  applyBackendUnlisted: boolean
+}
+
+function walkProAdminPages(pages: unknown, opts: RouteAccessWalkOptions, path = 'pages', parentUrl = ''): unknown {
+  if (!Array.isArray(pages)) return pages
+  const loginSet = new Set(opts.loginRoutes)
+  const rules = opts.accessCfg?.rules
+  const defaultOnDeny = opts.accessCfg?.onDeny
+
+  return pages.map((raw, index) => {
+    if (!isPlainObject(raw)) return raw
+    const item = { ...raw }
+    const itemPath = `${path}[${index}]`
+    const rawUrl = typeof item.url === 'string' ? item.url : ''
+    const fullPath = rawUrl ? joinRouteUrl(parentUrl, rawUrl) : parentUrl
+    if (Array.isArray(item.children)) {
+      item.children = walkProAdminPages(item.children, opts, `${itemPath}.children`, rawUrl && !item.link ? fullPath : parentUrl)
+    }
+
+    const schemaBefore = isPlainObject(item.schema) ? item.schema : undefined
+    const isPublic = item.bare === true || item.isDefaultPage === true || isLoginLikeSchema(schemaBefore) || (rawUrl !== '' && loginSet.has(rawUrl))
+    const isGroup = Array.isArray(item.children)
+    const routeRule = item.access as ProAccessRuleInput | undefined
+    const routeExpr = typeof item.accessExpr === 'string' ? item.accessExpr : undefined
+    const hasRule = routeRule !== undefined || routeExpr !== undefined
+    const onDeny = (item.onDeny as ProAccessOnDeny | undefined)
+      ?? (item.accessOnDeny as ProAccessOnDeny | undefined)
+      ?? defaultOnDeny
+      ?? 'hide'
+
+    let denyAction: 'none' | 'hide' | 'forbidden' | 'fallback' = 'none'
+
+    if (opts.mode === 'backend') {
+      if (item.isDefaultPage === true && opts.applyBackendUnlisted && opts.accessCfg?.onRouteUnlisted !== 'allow') {
+        item.schema = buildForbiddenSchema()
+        delete item.schemaApi
+      }
+    } else if (opts.mode === 'mixed') {
+      if (!isPublic) {
+        const passesFrontend = !hasRule || evalRouteAccess(routeRule, routeExpr, opts.subject, rules, `${itemPath}.access`)
+        const inBackend = rawUrl ? opts.backendUrls.has(fullPath.split(/[?#]/)[0] || fullPath) : true
+        if (!inBackend || !passesFrontend) {
+          if (onDeny === 'disable') {
+            throw new ProCompileError('INVALID_ACCESS_RULE', `${itemPath}.onDeny`, '菜单不支持 disable 拒绝策略，请改用 forbidden')
+          }
+          denyAction = onDeny === 'fallback' ? 'fallback' : onDeny === 'forbidden' && inBackend ? 'forbidden' : 'hide'
+        }
+      }
+    } else {
+      if (hasRule && !isPublic) {
+        const allowed = evalRouteAccess(routeRule, routeExpr, opts.subject, rules, `${itemPath}.access`)
+        if (!allowed) {
+          if (onDeny === 'disable') {
+            throw new ProCompileError('INVALID_ACCESS_RULE', `${itemPath}.onDeny`, '菜单不支持 disable 拒绝策略，请改用 forbidden')
+          }
+          denyAction = onDeny === 'fallback' ? 'fallback' : onDeny === 'forbidden' ? 'forbidden' : 'hide'
+        }
+      }
+    }
+
+    if (denyAction !== 'none') {
+      if (denyAction === 'hide') item.visible = false
+      else if (item.visible === undefined) item.visible = true
+      if (!isGroup) {
+        if (denyAction === 'fallback') {
+          item.schema = deepCloneJson((item.fallback as SchemaObject | undefined) ?? opts.accessCfg?.fallback ?? buildDefaultFallbackSchema())
+        } else {
+          item.schema = buildForbiddenSchema()
+        }
+        delete item.schemaApi
+      }
+    }
+
+    if (item.schema !== undefined) {
+      const compiledBody = compilePageBodyAccess(item.schema, rules)
+      if (compiledBody) item.schema = compiledBody
+    }
+
+    delete item.access
+    delete item.accessExpr
+    delete item.accessOnDeny
+    delete item.onDeny
+    delete item.fallback
+    delete item.flatMenu
+    delete item.hideChildrenInMenu
+    return item
+  })
+}
+
+function isLoginLikeSchema(schema: Record<string, unknown> | undefined): boolean {
+  if (!schema) return false
+  return schema.type === 'pro-login' || schema.layout === 'login'
+}
+
+function evalRouteAccess(
+  routeRule: ProAccessRuleInput | undefined,
+  routeExpr: string | undefined,
+  subject: ProAccessSubject,
+  rules: Record<string, ProAccessRule> | undefined,
+  path: string,
+): boolean {
+  const accessExprEvaluator = (expr: string, subj: ProAccessSubject) =>
+    evalExpression(expr, { accessSubject: { ...subj } as Record<string, unknown> })
+  if (routeRule !== undefined) {
+    return evaluateAccess(routeRule, subject, {
+      rules,
+      path,
+      accessExpr: routeExpr,
+      accessExprEvaluator,
+    })
+  }
+  if (routeExpr !== undefined) {
+    const safe = assertSafeAccessExpr(routeExpr, path)
+    return evalExpression(safe, { accessSubject: { ...subject } as Record<string, unknown> })
+  }
+  return true
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -234,6 +585,203 @@ export const ProAdminRenderer = defineComponent({
       )
     }
 
+    // ---------- 壳偏好持久化（C5）：白名单 store + 实例内偏好状态 ----------
+    const componentInstance = getCurrentInstance()
+    const instanceSeq = ++proPreferencesInstanceSeq
+    const preferencesInput = (): ProAdminPreferencesInput | null => {
+      const raw = props.schema.preferences
+      if (raw === true) return { enabled: true }
+      if (isPlainObject(raw)) return raw as ProAdminPreferencesInput
+      return null
+    }
+    const prefsEnabled = computed(() => {
+      const raw = props.schema.preferences
+      if (raw === true) return true
+      if (isPlainObject(raw)) return raw.enabled !== false
+      return false
+    })
+    const prefsEntryEnabled = computed(() => {
+      if (!prefsEnabled.value) return false
+      const input = preferencesInput()
+      return input?.entry !== 'none'
+    })
+    const prefsApplyToDocument = computed(() => preferencesInput()?.applyToDocument === true)
+    const prefsPersistKeys = (() => {
+      const list = preferencesInput()?.persistKeys
+      return Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string') : undefined
+    })()
+    const prefsDefaults = mergeProPreferences(preferencesInput()?.defaults)
+    const prefsNamespace = (() => {
+      const ns = preferencesInput()?.namespace
+      if (typeof ns === 'string' && ns.trim()) return ns.trim()
+      return basePath ? `vamis-pro${basePath.replace(/[^a-zA-Z0-9_-]/g, '-')}` : 'vamis-pro'
+    })()
+    const prefStorageOption = (() => {
+      const s = preferencesInput()?.storage as Record<string, unknown> | undefined
+      if (s && typeof s.getItem === 'function' && typeof s.setItem === 'function' && typeof s.removeItem === 'function') {
+        return s as unknown as ProStorageAdapter
+      }
+      return undefined
+    })()
+    const prefsStore = createProPreferencesStore({
+      namespace: prefsNamespace,
+      ...(preferencesInput()?.storageKey ? { storageKey: preferencesInput()!.storageKey } : {}),
+      defaults: prefsDefaults,
+      ...(prefsPersistKeys ? { persistKeys: prefsPersistKeys } : {}),
+      ...(prefStorageOption !== undefined ? { storage: prefStorageOption } : {}),
+    })
+    const appliedPrefs = ref<ProPreferences>(prefsEnabled.value ? prefsStore.load() : mergeProPreferences(prefsDefaults))
+    const preferencesOpen = ref(false)
+    const prefsFormKey = ref(0)
+    const localDarkActive = ref(false)
+    const localPortalEl = shallowRef<HTMLElement | null>(null)
+
+    function ensureLocalPortalEl(): HTMLElement | null {
+      if (typeof document === 'undefined') return null
+      const shell = findShellRootEl()
+      if (!shell) return localPortalEl.value
+      if (localPortalEl.value && localPortalEl.value.parentElement === shell) return localPortalEl.value
+      localPortalEl.value?.parentNode?.removeChild(localPortalEl.value)
+      const el = document.createElement('div')
+      el.setAttribute('data-pro-local-portal', '')
+      shell.appendChild(el)
+      localPortalEl.value = el
+      return el
+    }
+
+    function releaseLocalPortalEl(): void {
+      localPortalEl.value?.parentNode?.removeChild(localPortalEl.value)
+      localPortalEl.value = null
+      localDarkActive.value = false
+    }
+
+    const overlayBridge = useOverlay()
+    function syncLocalModalPortalTarget(): void {
+      if (!overlayBridge) return
+      const mine = localPortalEl.value
+      if (localDarkActive.value) {
+        const target = ensureLocalPortalEl()
+        if (target) overlayBridge.state.modalPortalTarget = target
+      } else if (mine && overlayBridge.state.modalPortalTarget === mine) {
+        overlayBridge.state.modalPortalTarget = undefined
+      }
+    }
+
+    function effectivePrefsFormDefaults(): ProPreferences {
+      const appearanceIn = isPlainObject(props.schema.appearance) ? (props.schema.appearance as Record<string, unknown>) : {}
+      const motionNorm = (() => { try { return normalizeProMotion(props.schema.motion) } catch { return normalizeProMotion(false) } })()
+      const progressNorm = (() => { try { return normalizeProProgressBar(props.schema.progressBar) } catch { return normalizeProProgressBar(false) } })()
+      const baseDefaults: Record<string, unknown> = {
+        theme: typeof appearanceIn.theme === 'string' ? appearanceIn.theme : 'cxd',
+        dark: typeof appearanceIn.dark === 'boolean' ? appearanceIn.dark : false,
+        density: typeof appearanceIn.density === 'string' ? appearanceIn.density : 'compact',
+        chromeRadius: typeof appearanceIn.chromeRadius === 'string' ? appearanceIn.chromeRadius : 'default',
+        progressBar: progressNorm.enabled,
+        motion: motionNorm.sidebar !== false,
+        menuStyle: props.schema.menuStyle === 'indicator' ? 'indicator' : 'solid',
+      }
+      if (typeof appearanceIn.brandColor === 'string' && appearanceIn.brandColor) {
+        baseDefaults.brandColor = appearanceIn.brandColor
+      }
+      return mergeProPreferences(baseDefaults, prefsDefaults, prefsStore.load()) as ProPreferences
+    }
+
+    const prefsFormDefaults = ref<ProPreferences>(prefsEnabled.value ? effectivePrefsFormDefaults() : mergeProPreferences(prefsDefaults))
+    const prefsFormName = `proPreferencesForm${instanceSeq}`
+
+    function openPreferencesDrawer(): void {
+      if (!prefsEnabled.value) return
+      prefsFormDefaults.value = effectivePrefsFormDefaults()
+      prefsFormKey.value += 1
+      preferencesOpen.value = true
+    }
+
+    function closePreferencesDrawer(): void {
+      preferencesOpen.value = false
+      prefsFormKey.value += 1
+    }
+
+    watch(prefsEnabled, (enabled) => {
+      if (!enabled) {
+        preferencesOpen.value = false
+        return
+      }
+      appliedPrefs.value = prefsStore.load()
+    })
+
+    // ---------- 壳进度条配置与纯 TS 状态机（只计壳任务，不绑普通业务请求） ----------
+    const defaultDisabledProgress = normalizeProProgressBar(false)
+    const progressBarState = computed(() => {
+      try {
+        return { cfg: normalizeProProgressBar(props.schema.progressBar), error: '' }
+      } catch (err) {
+        return { cfg: defaultDisabledProgress, error: err instanceof Error ? err.message : String(err) }
+      }
+    })
+    const progressCfg = computed(() => {
+      const base = progressBarState.value.cfg
+      if (prefsEnabled.value && typeof appliedPrefs.value.progressBar === 'boolean') {
+        return { ...base, enabled: appliedPrefs.value.progressBar }
+      }
+      return base
+    })
+    const progressController = createProProgressController({
+      delayMs: progressCfg.value.delayMs,
+      minVisibleMs: progressCfg.value.minVisibleMs,
+    })
+    const progressState = ref<ProProgressState>(progressController.getState())
+    const unsubscribeProgress = progressController.subscribe((next) => {
+      progressState.value = next
+    })
+    const pendingTokens = new Map<string, () => void>()
+    const activeTaskReleases = new Set<() => void>()
+
+    function startProgressTask(): () => void {
+      if (!progressCfg.value.enabled) return () => {}
+      const releaseRaw = progressController.start()
+      let released = false
+      const release = () => {
+        if (released) return
+        released = true
+        activeTaskReleases.delete(release)
+        releaseRaw()
+      }
+      activeTaskReleases.add(release)
+      return release
+    }
+
+    watch(
+      () => [progressCfg.value.delayMs, progressCfg.value.minVisibleMs] as const,
+      ([delayMs, minVisibleMs]) => progressController.updateConfig({ delayMs, minVisibleMs }),
+    )
+    watch(
+      () => progressCfg.value.enabled,
+      (enabled) => {
+        if (!enabled) {
+          for (const release of [...activeTaskReleases]) release()
+          pendingTokens.clear()
+          progressController.doneAll()
+        }
+      },
+    )
+
+    const wrapFetcherWithProgress: (next: NonNullable<RendererEnv['fetcher']>) => NonNullable<RendererEnv['fetcher']> = (next) => {
+      const base = extensions.wrapFetcher ? extensions.wrapFetcher(next) : next
+      return async (api, data, options) => {
+        const cfg = progressCfg.value
+        const prefixes = cfg.includeApiUrls
+        const rawUrl = typeof api === 'string' ? api : String((api as { url?: unknown } | undefined)?.url || '')
+        const matched = cfg.enabled && prefixes.length > 0 && prefixes.some((prefix) => prefix && matchApiPrefix(rawUrl, prefix))
+        if (!matched) return base(api, data, options)
+        const release = startProgressTask()
+        try {
+          return await base(api, data, options)
+        } finally {
+          release()
+        }
+      }
+    }
+
     const isHostSession = Boolean(host?.session || host?.runtime)
     let runtime: AdminRuntime | null = null
     let session: AdminRuntime['session']
@@ -259,7 +807,7 @@ export const ProAdminRenderer = defineComponent({
         if (routeEnvFields[k] === undefined) delete routeEnvFields[k]
       }
       const baseFetcher = host?.env?.fetcher || parentEnv?.fetcher || session.fetcher
-      fetcher = extensions.wrapFetcher ? extensions.wrapFetcher(baseFetcher) : baseFetcher
+      fetcher = wrapFetcherWithProgress(baseFetcher)
     } else {
       const requestInterceptors = [
         ...(parentEnv?.apiRequestInterceptors || []),
@@ -281,7 +829,7 @@ export const ProAdminRenderer = defineComponent({
         storageKey: typeof props.schema.storageKey === 'string' ? props.schema.storageKey : undefined,
         protocol: isPlainObject(props.schema.protocol) ? (props.schema.protocol as never) : undefined,
         registerLocales: false,
-        wrapFetcher: extensions.wrapFetcher,
+        wrapFetcher: wrapFetcherWithProgress,
         routeBridge: {
           location: innerLocation,
           watchRouteChange: innerWatch,
@@ -394,6 +942,243 @@ export const ProAdminRenderer = defineComponent({
     // 注意：必须放进传给 createDefaultEnv 的 apiResponseInterceptors 初始数组，不能调 addResponseInterceptor（该闭包绑定外层 env）。
     provideEnv(childEnv)
 
+
+    const prefsFormSchema = computed<SchemaObject>(() => {
+      const input = preferencesInput()
+      const base = createProPreferencesForm({
+        name: prefsFormName,
+        defaults: prefsFormDefaults.value,
+        extensionFields: Array.isArray(input?.extensionFields) ? input.extensionFields : undefined,
+        withC9: input?.withC9 !== false,
+      })
+      return {
+        ...base,
+        title: 'Pro.preferences.title',
+        wrapWithPanel: true,
+        className: 'pro-preferences-form',
+        messages: { saveSuccess: 'Pro.preferences.saveSuccess' },
+        actions: [
+          {
+            type: 'button',
+            actionType: PREFS_DISCARD_ACTION,
+            label: 'Pro.preferences.cancel',
+            className: 'pro-preferences-cancel-btn',
+          },
+          {
+            type: 'submit',
+            actionType: 'submit',
+            label: 'Pro.preferences.save',
+            level: 'primary',
+            className: 'pro-preferences-save-btn',
+          },
+        ],
+        onEvent: {
+          submit: { actions: [{ actionType: PREFS_SAVE_ACTION }] },
+        },
+      }
+    })
+    const prefsFormFieldNames = computed<string[]>(() => {
+      const body = prefsFormSchema.value.body
+      if (!Array.isArray(body)) return []
+      return body
+        .filter((item): item is SchemaObject => isPlainObject(item) && typeof item.name === 'string')
+        .map((item) => String(item.name))
+    })
+    const localizedPrefsFormSchema = computed(() => {
+      void childEnv.locale
+      return localizeProCompiledSchema(prefsFormSchema.value, childEnv)
+    })
+
+    setLocalPreferenceAction(childEnv, PREFS_OPEN_ACTION, () => {
+      if (!prefsEnabled.value) return { ok: false, msg: 'preferences disabled' }
+      openPreferencesDrawer()
+      return { ok: true }
+    })
+    setLocalPreferenceAction(childEnv, PREFS_DISCARD_ACTION, () => {
+      closePreferencesDrawer()
+      return { ok: true }
+    })
+    setLocalPreferenceAction(childEnv, PREFS_SAVE_ACTION, (actionInput, actionCtx) => {
+      if (!prefsEnabled.value) return { ok: false, msg: 'preferences disabled' }
+      const source: Record<string, unknown> = {
+        ...(actionCtx?.data || {}),
+        ...(actionInput && Object.keys(actionInput).length ? actionInput : {}),
+      }
+      const patch: Record<string, unknown> = {}
+      for (const key of prefsFormFieldNames.value) {
+        if (source[key] !== undefined) patch[key] = source[key]
+      }
+      try {
+        toThemeChrome(mergeProPreferences(appliedPrefs.value, patch))
+      } catch (err) {
+        return { ok: false, msg: err instanceof Error ? err.message : String(err) }
+      }
+      const next = prefsStore.save(patch as Partial<ProPreferences> & Record<string, unknown>)
+      appliedPrefs.value = next
+      closePreferencesDrawer()
+      hooks.onPreferencesChange?.(mergeProPreferences(next), hookCtx('preferences'))
+      return { ok: true, value: mergeProPreferences(next) }
+    })
+
+    // ---------- ProAccess 主体、未就绪门控与权限修订缓存分区 ----------
+    const accessCfg = computed<ProAccessConfig | undefined>(() =>
+      isPlainObject(props.schema.access) ? (props.schema.access as ProAccessConfig) : undefined,
+    )
+    const accessMode = computed<ProAccessMode>(() => accessCfg.value?.accessMode ?? 'frontend')
+    const initialStaticSubject = accessCfg.value?.subject
+    const accessSubject = ref<ProAccessSubject | null>(
+      initialStaticSubject ? coerceSubject(initialStaticSubject) : { roles: [], codes: [] },
+    )
+    const subjectReady = ref(!accessCfg.value?.subjectApi)
+    const subjectLoading = ref(false)
+    const subjectError = ref('')
+    let subjectLoadSeq = 0
+    let autoRevision = 0
+    let lastPartitionIdentity = ''
+
+    // Scope 链注入 accessSubject：穿透内部 page/form/crud（scope:self）的 parentScope.resolved()，
+    // 让按钮/字段的 visibleOn/disabledOn 表达式随主体变化实时重算。
+    const outerScope = useScope()
+    const accessScope = createScope(
+      { accessSubject: { ...(accessSubject.value || { roles: [], codes: [] }) } },
+      outerScope.value,
+    )
+    if (props.schema.access) provideScope(accessScope)
+
+    function applySubject(nextRaw: unknown): void {
+      const next = coerceSubject(nextRaw)
+      const prev = accessSubject.value
+      const prevFp = prev ? subjectFingerprint(prev) : ''
+      const fp = subjectFingerprint(next)
+      if (next.permissionRevision === undefined) {
+        if (!prev || fp !== prevFp) autoRevision += 1
+        next.permissionRevision = prev && fp === prevFp && prev.permissionRevision !== undefined
+          ? prev.permissionRevision
+          : (autoRevision || (autoRevision = 1))
+      }
+      const partitionIdentity = JSON.stringify([next.userId ?? null, next.permissionRevision ?? null])
+      const shouldUpdateCache = partitionIdentity !== lastPartitionIdentity
+      lastPartitionIdentity = partitionIdentity
+      accessSubject.value = next
+      accessScope.merge(
+        { accessSubject: { ...next, roles: [...next.roles], codes: [...next.codes] } },
+        'override',
+      )
+      subjectError.value = ''
+      if (shouldUpdateCache) {
+        setEnvCacheIdentity(childEnv, {
+          userId: next.userId ?? null,
+          permissionRevision: next.permissionRevision ?? null,
+        })
+      }
+      subjectReady.value = true
+    }
+
+    async function loadSubject(): Promise<void> {
+      const subjectApi = accessCfg.value?.subjectApi
+      if (!subjectApi) {
+        subjectReady.value = true
+        return
+      }
+      const seq = ++subjectLoadSeq
+      subjectLoading.value = true
+      subjectError.value = ''
+      const release = startProgressTask()
+      const apiSpec = typeof subjectApi === 'string'
+        ? { url: subjectApi, method: 'get', cache: 0 }
+        : { ...subjectApi, cache: 0 }
+      try {
+        const result = await requestApi(
+          apiSpec as never,
+          { env: childEnv, data: {}, reason: 'init' },
+          { defaultMethod: 'get' },
+        )
+        if (seq !== subjectLoadSeq) return
+        if (result.skipped) throw new Error('SUBJECT_API_SKIPPED')
+        if (!result.ok) throw new Error(result.payload.msg || 'SUBJECT_API_FAILED')
+        applySubject(extractSubjectCandidate(result))
+      } catch (err) {
+        if (seq !== subjectLoadSeq) return
+        subjectError.value = err instanceof Error ? err.message : String(err)
+        subjectReady.value = false
+      } finally {
+        release()
+        if (seq === subjectLoadSeq) subjectLoading.value = false
+      }
+    }
+
+    const accessContext: ProAccessContext = {
+      subject: computed(() => accessSubject.value),
+      ready: computed(() => subjectReady.value),
+      setSubject(next: ProAccessSubject): void {
+        applySubject(next)
+      },
+      async refresh(): Promise<void> {
+        await loadSubject()
+      },
+    }
+    provide(ProAccessContextKey, accessContext)
+    host?.onAccessContext?.(accessContext)
+
+    const progressContext: ProProgressContext = {
+      start: () => startProgressTask(),
+      doneAll: () => {
+        if (!progressCfg.value.enabled) return
+        progressController.doneAll()
+      },
+    }
+    provide(ProProgressContextKey, progressContext)
+    host?.onProgressContext?.(progressContext)
+
+    const externalAppSchemaLoading = parentEnv?.onAppSchemaLoadingChange
+    childEnv.onAppSchemaLoadingChange = (loading, info) => {
+      try {
+        const kind = info?.kind
+        const key = info?.key
+        const phase = info?.phase
+        if (phase === 'reset') {
+          const prefix = kind ? `${kind}:` : undefined
+          for (const [id, release] of [...pendingTokens.entries()]) {
+            if (!prefix || id.startsWith(prefix)) {
+              pendingTokens.delete(id)
+              release()
+            }
+          }
+        } else if (loading === true && key !== undefined) {
+          const id = `${kind || 'route-schema'}:${String(key)}`
+          if (progressCfg.value.enabled) {
+            pendingTokens.get(id)?.()
+            pendingTokens.set(id, startProgressTask())
+          }
+        } else if (loading === false && key !== undefined) {
+          const id = `${kind || 'route-schema'}:${String(key)}`
+          pendingTokens.get(id)?.()
+          pendingTokens.delete(id)
+        }
+      } finally {
+        externalAppSchemaLoading?.(loading, info)
+      }
+    }
+
+    watch(
+      () => (isPlainObject(props.schema.access) ? (props.schema.access as ProAccessConfig).subject : undefined),
+      (next) => {
+        if (next) applySubject(next)
+      },
+      { deep: true },
+    )
+    watch(
+      () => accessCfg.value?.subjectApi,
+      (api, prev) => {
+        if (api === prev) return
+        subjectLoadSeq += 1
+        subjectReady.value = !api
+        subjectError.value = ''
+        if (api) void loadSubject()
+      },
+    )
+    if (accessCfg.value?.subjectApi) void loadSubject()
+
     if (parentEnv) {
       watch(
         () => [parentEnv.locale, parentEnv.translate, parentEnv.theme, parentEnv.direction] as const,
@@ -421,6 +1206,7 @@ export const ProAdminRenderer = defineComponent({
       const seq = ++loadSeq
       remoteLoading.value = true
       remoteError.value = ''
+      const releaseRemote = startProgressTask()
       try {
         const token = session.identity.value?.token
         const res = await fetch(url, {
@@ -469,6 +1255,7 @@ export const ProAdminRenderer = defineComponent({
         remoteError.value = err instanceof Error ? err.message : String(err)
         remoteConfig.value = null
       } finally {
+        releaseRemote()
         if (seq === loadSeq) remoteLoading.value = false
       }
     }
@@ -487,48 +1274,152 @@ export const ProAdminRenderer = defineComponent({
       { immediate: true },
     )
 
-    // ---------- 内层原生 App Schema 组装 ----------
+    // ---------- 内层原生 App Schema 组装（菜单投影、三模式 access、motion/menuStyle/progressBar 下传） ----------
     const compiledApp = computed<{ schema: SchemaObject | null; error: string }>(() => {
+      void childEnv.locale
+      void accessSubject.value
       const effectiveLoginRoutes = loginRoutesList.length ? [...loginRoutesList] : [...DEFAULT_PRO_LOGIN_ROUTES]
       const inlineCfg = withoutRuntimeKeys(toJsonObject(props.schema))
       const remote = remoteConfig.value
+      const progressBarCfg = progressCfg.value
+      const cfgAccess = accessCfg.value
+      const mode = accessMode.value
+      const subject = accessSubject.value || { roles: [], codes: [] }
 
       try {
+        if (progressBarState.value.error) throw new Error(progressBarState.value.error)
+        if (mode !== 'frontend' && mode !== 'backend' && mode !== 'mixed') {
+          throw new ProCompileError('INVALID_ACCESS_RULE', 'access.accessMode')
+        }
+        const motionCfg = normalizeProMotion(props.schema.motion)
+        const menuStyleCfg = normalizeProMenuStyle(props.schema.menuStyle)
+        const motionField = props.schema.motion === false ? false : motionCfg
+
+        if ((mode === 'backend' || mode === 'mixed') && props.schema.schemaUrl && !remote && !remoteError.value) {
+          return { schema: null, error: '' }
+        }
+
+        let appSchema: SchemaObject
+        let backendPagesForUrls: unknown = undefined
+
         if (remote && remote.type === 'app') {
           const pages = normalizeProAdminPages(remote.pages, { loginRoutes: effectiveLoginRoutes })
-          const appSchema = {
+          appSchema = {
             viewport: true,
             ...inlineCfg,
-            ...toJsonObject(remote),
+            ...withoutRuntimeKeys(toJsonObject(remote)),
             type: 'app',
             pages,
           } as SchemaObject
-          return { schema: localizeProCompiledSchema(appSchema, childEnv), error: '' }
+          backendPagesForUrls = remote.pages
+        } else {
+          const remoteCfg = remote
+            ? (() => {
+                const rest = withoutRuntimeKeys(toJsonObject(remote))
+                if (rest.type === 'pro-admin') delete rest.type
+                return rest
+              })()
+            : {}
+          const merged = { ...inlineCfg, ...remoteCfg } as Record<string, unknown>
+          backendPagesForUrls = remoteCfg.pages
+
+          if (mode === 'mixed' && Array.isArray(inlinePages) && remote && Array.isArray(remote.pages)) {
+            const localNorm = normalizeProAdminPages(inlinePages, { loginRoutes: effectiveLoginRoutes })
+            const remoteNorm = normalizeProAdminPages(remote.pages, { loginRoutes: effectiveLoginRoutes })
+            merged.pages = mergeMixedAdminPages(
+              localNorm as never,
+              remoteNorm as never,
+            )
+            backendPagesForUrls = remote.pages
+          } else if (mode === 'backend' && remote && Array.isArray(remote.pages)) {
+            const backendPages = normalizeProAdminPages(remote.pages, { loginRoutes: effectiveLoginRoutes }) as unknown[]
+            const backendUrls = collectFullRouteUrls(backendPages)
+            const localArr = Array.isArray(inlinePages) ? inlinePages : []
+            const missingLogins = localArr.filter((item) => {
+              if (!isPlainObject(item) || typeof item.url !== 'string') return false
+              const s = isPlainObject(item.schema) ? item.schema : undefined
+              const loginish = s?.type === 'pro-login' || s?.layout === 'login' || item.bare === true
+              return loginish && !backendUrls.has(item.url)
+            })
+            merged.pages = missingLogins.length ? [...backendPages, ...missingLogins] : backendPages
+          }
+
+          const normalizedPages = normalizeProAdminPages(merged.pages, { loginRoutes: effectiveLoginRoutes })
+
+          if (!Array.isArray(normalizedPages) || !normalizedPages.length) {
+            if (props.schema.schemaUrl) return { schema: null, error: '' }
+            throw new Error('SCHEMA_INVALID_PAYLOAD: pro-admin 需要非空 pages 或可用 schemaUrl')
+          }
+
+          const config = {
+            ...merged,
+            pages: stripUndefinedPageSchemaKey(normalizedPages),
+            brandName: merged.brandName || 'Vamis Pro',
+            showFooter: merged.showFooter ?? merged.footer !== undefined,
+            showAsideFooter: merged.showAsideFooter ?? merged.asideFooter !== undefined,
+          } as unknown as AdminAppConfig
+          appSchema = createAdminApp(config)
         }
 
-        const remoteCfg = remote
-          ? (() => {
-              const rest = { ...remote }
-              if (rest.type === 'pro-admin') delete rest.type
-              return rest
-            })()
-          : {}
-        const merged = { ...inlineCfg, ...remoteCfg } as Record<string, unknown>
-        const normalizedPages = normalizeProAdminPages(merged.pages, { loginRoutes: effectiveLoginRoutes })
+        const projectedPages = projectAdminMenuTree(
+          (Array.isArray(appSchema.pages) ? appSchema.pages : []) as Array<Record<string, unknown>>,
+        )
+        appSchema.pages = walkProAdminPages(projectedPages, {
+          mode,
+          accessCfg: cfgAccess,
+          subject,
+          loginRoutes: effectiveLoginRoutes,
+          backendUrls: collectFullRouteUrls(backendPagesForUrls),
+          applyBackendUnlisted: mode === 'backend' && (Boolean(props.schema.schemaUrl) ? Boolean(remote) : true),
+        }) as SchemaObject['pages']
 
-        if (!Array.isArray(normalizedPages) || !normalizedPages.length) {
-          if (props.schema.schemaUrl) return { schema: null, error: '' }
-          throw new Error('SCHEMA_INVALID_PAYLOAD: pro-admin 需要非空 pages 或可用 schemaUrl')
+        if (prefsEntryEnabled.value) {
+          const input = preferencesInput()
+          const entryLabel = typeof input?.entryLabel === 'string' && input.entryLabel
+            ? input.entryLabel
+            : 'Pro.preferences.entry'
+          const existingHeader = appSchema.header
+          const headerList: unknown[] = Array.isArray(existingHeader)
+            ? [...existingHeader]
+            : existingHeader
+              ? [existingHeader]
+              : []
+          headerList.push({
+            type: 'button',
+            label: entryLabel,
+            level: 'default',
+            className: 'pro-preferences-entry',
+            actionType: PREFS_OPEN_ACTION,
+          })
+          appSchema.header = headerList as SchemaObject['header']
         }
 
-        const config = {
-          ...merged,
-          pages: normalizedPages,
-          brandName: merged.brandName || 'Vamis Pro',
-          showFooter: merged.showFooter ?? merged.footer !== undefined,
-          showAsideFooter: merged.showAsideFooter ?? merged.asideFooter !== undefined,
-        } as unknown as AdminAppConfig
-        const appSchema = createAdminApp(config)
+        if (prefsEnabled.value) {
+          const prefs = appliedPrefs.value
+          for (const key of PREFS_LAYOUT_KEYS) {
+            const value = prefs[key]
+            if (value === undefined) continue
+            if (key === 'layout' && value !== 'side' && value !== 'top' && value !== 'mix') continue
+            if (key === 'brandPlacement' && value !== 'header' && value !== 'aside') continue
+            if (key === 'breadcrumbPlacement' && value !== 'main' && value !== 'header') continue
+            if ((key === 'asideDark' || key === 'sidebarFolded') && typeof value !== 'boolean') continue
+            if ((key === 'sidebarWidth' || key === 'headerHeight') && (typeof value !== 'number' || !Number.isFinite(value))) continue
+            appSchema[key] = value
+          }
+        }
+
+        appSchema.motion = prefsEnabled.value && typeof appliedPrefs.value.motion === 'boolean'
+          ? (appliedPrefs.value.motion ? (props.schema.motion === false ? normalizeProMotion(true) : motionCfg) : false)
+          : motionField
+        appSchema.menuStyle = prefsEnabled.value && (appliedPrefs.value.menuStyle === 'solid' || appliedPrefs.value.menuStyle === 'indicator')
+          ? appliedPrefs.value.menuStyle
+          : menuStyleCfg
+        if (progressBarCfg.enabled) {
+          appSchema.progressBar = false
+        } else {
+          delete appSchema.progressBar
+        }
+
         return { schema: localizeProCompiledSchema(appSchema, childEnv), error: '' }
       } catch (err) {
         return { schema: null, error: err instanceof Error ? err.message : String(err) }
@@ -543,6 +1434,190 @@ export const ProAdminRenderer = defineComponent({
       () => appearance.value?.chromeRadius ?? (childEnv.chromeRadius === 'round' ? 'round' : undefined),
     )
     watch(chromeRadius, (value) => syncDocumentChromeRadius(chromeOwner, value === 'round'), { immediate: true })
+
+    function findShellRootEl(): HTMLElement | null {
+      const raw = componentInstance?.vnode.el as Node | null | undefined
+      if (!raw) return null
+      if (raw.nodeType === 1) {
+        const el = raw as HTMLElement
+        if (el.matches('[data-vamis-app]')) return el
+        const nested = el.querySelector('[data-vamis-app]')
+        if (nested) return nested as HTMLElement
+      }
+      let cursor: Node | null = raw
+      for (let i = 0; i < 10 && cursor; i += 1, cursor = cursor.nextSibling) {
+        if (cursor.nodeType === 1) {
+          const el = cursor as HTMLElement
+          if (el.matches('[data-vamis-app]')) return el
+          const nested = el.querySelector('[data-vamis-app]')
+          if (nested) return nested as HTMLElement
+        }
+      }
+      return null
+    }
+
+    let prefsThemeObserver: MutationObserver | undefined
+    let prefsThemeObservedEl: HTMLElement | null = null
+
+    function localThemeCandidates(currentHost: HTMLElement, prefs: ProPreferences, baseAppearance: Record<string, unknown>) {
+      return {
+        theme: prefs.theme ?? (baseAppearance.theme as string | undefined) ?? currentHost.dataset.theme,
+        dark: typeof prefs.dark === 'boolean'
+          ? prefs.dark
+          : typeof baseAppearance.dark === 'boolean'
+            ? baseAppearance.dark
+            : currentHost.classList.contains('dark'),
+        density: prefs.density ?? (baseAppearance.density as string | undefined) ?? currentHost.dataset.density,
+      }
+    }
+
+    function ensurePrefsThemeObserver(shell: HTMLElement): void {
+      if (typeof MutationObserver === 'undefined') return
+      if (prefsThemeObservedEl === shell && prefsThemeObserver) return
+      prefsThemeObserver?.disconnect()
+      prefsThemeObservedEl = shell
+      prefsThemeObserver = new MutationObserver(() => {
+        if (!prefsEnabled.value) return
+        const baseAppearance = isPlainObject(compiledApp.value.schema?.appearance)
+          ? (compiledApp.value.schema!.appearance as Record<string, unknown>)
+          : {}
+        const candidate = localThemeCandidates(shell, appliedPrefs.value, baseAppearance)
+        const darkWanted = candidate.dark
+        if (shell.classList.contains('dark') !== darkWanted) shell.classList.toggle('dark', darkWanted)
+        if (darkWanted) ensureLocalPortalEl()
+        localDarkActive.value = !prefsApplyToDocument.value && shell.classList.contains('dark')
+        syncLocalModalPortalTarget()
+      })
+      prefsThemeObserver.observe(shell, { attributes: true, attributeFilter: ['class'] })
+    }
+
+    function applyLocalPreferencesTheme(): void {
+      if (!prefsEnabled.value || typeof document === 'undefined') return
+      const localTarget = findShellRootEl()
+      if (!localTarget && !prefsApplyToDocument.value) return
+      if (localTarget) ensurePrefsThemeObserver(localTarget)
+      const baseAppearance = isPlainObject(compiledApp.value.schema?.appearance)
+        ? (compiledApp.value.schema!.appearance as Record<string, unknown>)
+        : {}
+      const prefs = appliedPrefs.value
+      const currentHost = prefsApplyToDocument.value ? document.documentElement : localTarget!
+      const candidates = localThemeCandidates(currentHost, prefs, baseAppearance)
+      try {
+        const chrome = toThemeChrome({
+          ...prefs,
+          theme: candidates.theme as ProPreferences['theme'],
+          dark: candidates.dark,
+          density: candidates.density as ProPreferences['density'],
+        })
+        applyThemeChrome(chrome, prefsApplyToDocument.value ? undefined : localTarget!)
+        if (typeof prefs.brandColor === 'string' && /^#[\da-f]{6}$/i.test(prefs.brandColor)) {
+          currentHost.style.setProperty('--colors-brand-5', prefs.brandColor.toLowerCase())
+        } else if (!prefsApplyToDocument.value) {
+          currentHost.style.removeProperty('--colors-brand-5')
+        }
+        if (prefs.chromeRadius === 'round') currentHost.setAttribute('data-vamis-radius', 'round')
+        else if (prefs.chromeRadius === 'default' || !prefsApplyToDocument.value) currentHost.removeAttribute('data-vamis-radius')
+        if (!prefsApplyToDocument.value && localTarget?.classList.contains('dark')) ensureLocalPortalEl()
+        localDarkActive.value = !prefsApplyToDocument.value && !!localTarget?.classList.contains('dark')
+        syncLocalModalPortalTarget()
+      } catch {
+        // 非法主题输入由表单/编译层报错，已挂载壳保持原主题
+      }
+    }
+
+    watch(
+      [appliedPrefs, () => compiledApp.value.schema, prefsEnabled],
+      () => { applyLocalPreferencesTheme() },
+      { flush: 'post', immediate: true },
+    )
+
+    function tagPreferenceDomHooks(): void {
+      if (!prefsEnabled.value || typeof document === 'undefined') return
+      const shell = findShellRootEl()
+      const tagNode = (wrap: Element, attr: string) => {
+        if (!wrap.hasAttribute(attr)) wrap.setAttribute(attr, '')
+        const btn = wrap.tagName === 'BUTTON' ? wrap : wrap.querySelector('button')
+        if (btn && !btn.hasAttribute(attr)) btn.setAttribute(attr, '')
+      }
+      if (shell) shell.querySelectorAll('.pro-preferences-entry').forEach((el) => tagNode(el, 'data-pro-preferences-entry'))
+      document.querySelectorAll('[data-pro-preferences-drawer] .pro-preferences-save-btn')
+        .forEach((el) => tagNode(el, 'data-pro-preferences-save'))
+      document.querySelectorAll('[data-pro-preferences-drawer] .pro-preferences-cancel-btn')
+        .forEach((el) => tagNode(el, 'data-pro-preferences-cancel'))
+    }
+
+    let prefsDomObserver: MutationObserver | undefined
+    onMounted(() => {
+      if (!prefsEnabled.value || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
+      tagPreferenceDomHooks()
+      applyLocalPreferencesTheme()
+      prefsDomObserver = new MutationObserver(() => { tagPreferenceDomHooks() })
+      prefsDomObserver.observe(document.body, { childList: true, subtree: true })
+    })
+    onUpdated(() => {
+      if (prefsEnabled.value) {
+        tagPreferenceDomHooks()
+        applyLocalPreferencesTheme()
+      }
+    })
+
+    function renderPreferencesDrawer() {
+      const title = childEnv.translate('Pro.preferences.title') || 'Pro.preferences.title'
+      const cancelLabel = childEnv.translate('Pro.preferences.cancel') || 'Pro.preferences.cancel'
+      const drawerTarget = localDarkActive.value && localPortalEl.value ? localPortalEl.value : 'body'
+      return h(Teleport, { to: drawerTarget }, [
+        h(
+          'div',
+          {
+            class: 'pro-preferences-drawer fixed inset-0 flex justify-end',
+            style: { zIndex: 'var(--z-modal)' },
+            'data-pro-preferences-drawer': '',
+            role: 'presentation',
+          },
+          [
+            h('div', {
+              class: 'pro-preferences-drawer-mask absolute inset-0 bg-background/50',
+              'data-pro-preferences-mask': '',
+              onClick: () => { closePreferencesDrawer() },
+            }),
+            h(
+              'section',
+              {
+                class: 'pro-preferences-drawer-panel relative flex h-full w-full max-w-md flex-col border-l border-border bg-card text-card-foreground shadow-2xl',
+                role: 'dialog',
+                'aria-modal': 'true',
+                'aria-label': title,
+                onKeydown: (event: KeyboardEvent) => {
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    closePreferencesDrawer()
+                  }
+                },
+              },
+              [
+                h('div', { class: 'flex items-center justify-between border-b border-border px-5 py-4' }, [
+                  h('h2', { class: 'text-base font-semibold' }, title),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      class: 'rounded px-2 py-1 text-sm text-muted-foreground hover:bg-accent',
+                      'data-pro-preferences-close': '',
+                      'aria-label': cancelLabel,
+                      onClick: () => { closePreferencesDrawer() },
+                    },
+                    '×',
+                  ),
+                ]),
+                h('div', { class: 'min-h-0 flex-1 overflow-auto p-5' }, [
+                  h(SchemaRenderer, { key: prefsFormKey.value, schema: localizedPrefsFormSchema.value }),
+                ]),
+              ],
+            ),
+          ],
+        ),
+      ])
+    }
 
     // ---------- 会话生命周期钩子 ----------
     watch(
@@ -583,21 +1658,28 @@ export const ProAdminRenderer = defineComponent({
       const toPath = nextFull.split(/[?#]/)[0] || '/'
       const seq = ++navSeq
       void (async () => {
-        if (hooks.beforeRouteChange) {
-          const verdict = await hooks.beforeRouteChange(toPath, fromPath, hookCtx('route'))
+        const releaseGuard = startProgressTask()
+        try {
+          if (hooks.beforeRouteChange) {
+            const verdict = await hooks.beforeRouteChange(toPath, fromPath, hookCtx('route'))
+            if (seq !== navSeq) return
+            if (verdict === false) {
+              childEnv.updateLocation?.(fromFull, true)
+              return
+            }
+            if (typeof verdict === 'string' && verdict.trim() && verdict !== nextFull) {
+              childEnv.updateLocation?.(verdict, true)
+              return
+            }
+          }
           if (seq !== navSeq) return
-          if (verdict === false) {
-            childEnv.updateLocation?.(fromFull, true)
-            return
-          }
-          if (typeof verdict === 'string' && verdict.trim() && verdict !== nextFull) {
-            childEnv.updateLocation?.(verdict, true)
-            return
-          }
+          lastCommitted = nextFull
+          runGuard()
+        } catch {
+          lastCommitted = readFullLocation()
+        } finally {
+          releaseGuard()
         }
-        if (seq !== navSeq) return
-        lastCommitted = nextFull
-        runGuard()
       })()
     }
 
@@ -611,30 +1693,127 @@ export const ProAdminRenderer = defineComponent({
 
     onBeforeUnmount(() => {
       unwatchRoute?.()
+      prefsDomObserver?.disconnect()
+      prefsDomObserver = undefined
+      prefsThemeObserver?.disconnect()
+      prefsThemeObserver = undefined
+      prefsThemeObservedEl = null
+      if (overlayBridge && localPortalEl.value && overlayBridge.state.modalPortalTarget === localPortalEl.value) overlayBridge.state.modalPortalTarget = undefined
+      releaseLocalPortalEl()
       loadSeq += 1
       navSeq += 1
+      subjectLoadSeq += 1
+      for (const release of [...pendingTokens.values()]) release()
+      pendingTokens.clear()
+      for (const release of [...activeTaskReleases]) release()
+      activeTaskReleases.clear()
+      unsubscribeProgress()
+      progressController.dispose()
+      accessScope.dispose()
+      if (childEnv.onAppSchemaLoadingChange) childEnv.onAppSchemaLoadingChange = undefined
       syncDocumentChromeRadius(chromeOwner, false)
       syncAppAppearance(chromeOwner)
     })
 
     return () => {
-      const { schema, error } = compiledApp.value
-      if (schema) return h(SchemaRenderer, { schema })
-      const message = remoteError.value || error
-      if (message) {
-        return h(
-          'div',
-          { class: 'vamis-pro-admin-error p-6 text-sm text-destructive', role: 'alert', 'data-pro-admin-error': '' },
-          message,
+      void childEnv.locale
+      const progressBarCfg = progressCfg.value
+      const progressChildren = progressBarCfg.enabled
+        ? [
+            h(
+              'div',
+              {
+                class: [
+                  'vamis-pro-progress',
+                  progressBarCfg.scope === 'viewport' ? 'vamis-pro-progress--viewport' : '',
+                  progressState.value.status === 'idle'
+                    ? 'is-idle'
+                    : progressState.value.status === 'finishing'
+                      ? 'is-finishing'
+                      : 'is-active',
+                ],
+                'data-progress-state': progressState.value.status,
+                role: 'progressbar',
+                'aria-label': childEnv.translate('Pro.progress.loading') || 'Pro.progress.loading',
+                style: { height: `${progressBarCfg.height}px` },
+              },
+              [
+                h('div', {
+                  class: 'vamis-pro-progress__bar',
+                  onTransitionend: (event: TransitionEvent) => {
+                    if (!event.propertyName || event.propertyName === 'transform') progressController.ackFinished()
+                  },
+                }),
+                ...(progressBarCfg.showSpinner
+                  ? [h('span', { class: 'vamis-pro-progress__spinner', 'aria-hidden': 'true' })]
+                  : []),
+              ],
+            ),
+          ]
+        : []
+
+      const withProgress = (content: ReturnType<typeof h>) => {
+        const prefsDrawer = prefsEnabled.value && preferencesOpen.value ? renderPreferencesDrawer() : null
+        if (!prefsEnabled.value) {
+          return progressBarCfg.enabled ? h(Fragment, null, [...progressChildren, content]) : content
+        }
+        return h(Fragment, null, [...progressChildren, content, ...(prefsDrawer ? [prefsDrawer] : [])])
+      }
+
+      if (accessCfg.value?.subjectApi && !subjectReady.value) {
+        if (subjectError.value) {
+          const errTitle = childEnv.translate('Pro.access.subjectLoadFailed') || 'Pro.access.subjectLoadFailed'
+          return withProgress(
+            h(
+              'div',
+              {
+                class: 'vamis-pro-admin-error p-6 text-sm text-destructive',
+                role: 'alert',
+                'data-pro-access-error': '',
+                'data-pro-admin-error': '',
+              },
+              `${errTitle}: ${subjectError.value}`,
+            ),
+          )
+        }
+        const loadingSubjectText = childEnv.translate('Pro.access.subjectLoading') || 'Pro.access.subjectLoading'
+        return withProgress(
+          h(
+            'div',
+            {
+              class: 'vamis-pro-admin-loading p-6 text-sm text-muted-foreground',
+              role: 'status',
+              'data-pro-access-loading': '',
+            },
+            loadingSubjectText,
+          ),
         )
       }
-      // 读 childEnv.locale 建立响应式依赖，语言切换即时更新；词包走 core registerLocalePack，保留宿主覆盖。
-      void childEnv.locale
+
+      const extraData = accessCfg.value !== undefined
+        ? { accessSubject: accessSubject.value ? { ...accessSubject.value } : { roles: [], codes: [] } }
+        : undefined
+      const { schema, error } = compiledApp.value
+      if (schema) {
+        return withProgress(h(SchemaRenderer, { schema, ...(extraData ? { extraData } : {}) }))
+      }
+      const message = remoteError.value || error
+      if (message) {
+        return withProgress(
+          h(
+            'div',
+            { class: 'vamis-pro-admin-error p-6 text-sm text-destructive', role: 'alert', 'data-pro-admin-error': '' },
+            message,
+          ),
+        )
+      }
       const loadingText = childEnv.translate('Pro.runtime.loading')
-      return h(
-        'div',
-        { class: 'vamis-pro-admin-loading p-6 text-sm text-muted-foreground', role: 'status', 'data-pro-admin-loading': '' },
-        loadingText || 'Pro.runtime.loading',
+      return withProgress(
+        h(
+          'div',
+          { class: 'vamis-pro-admin-loading p-6 text-sm text-muted-foreground', role: 'status', 'data-pro-admin-loading': '' },
+          loadingText || 'Pro.runtime.loading',
+        ),
       )
     }
   },

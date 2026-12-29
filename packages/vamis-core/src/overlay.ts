@@ -17,6 +17,8 @@ export interface OverlayLayerState {
 }
 
 export interface OverlayState {
+  /** 壳级局部暗色主题下指定弹层 Teleport 目标容器（未设置时走默认 body），仅运行时内存状态。 */
+  modalPortalTarget?: HTMLElement
   dialog: SchemaObject | null
   drawer: SchemaObject | null
   dialogs?: OverlayLayerState[]

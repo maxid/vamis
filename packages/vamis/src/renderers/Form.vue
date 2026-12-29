@@ -779,6 +779,59 @@ async function validateAsync(extraRequired: string[] = []): Promise<boolean> {
   return ok
 }
 
+let errorJumpWindowTimer: ReturnType<typeof setTimeout> | null = null
+
+const ERROR_FOCUSABLE_SELECTOR =
+  'input:not([type="hidden"]):not([disabled]):not(:disabled), textarea:not([disabled]):not(:disabled), select:not([disabled]):not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+function jumpToFirstError() {
+  const root = rootEl.value
+  if (!root || typeof root.querySelector !== 'function') return
+  let itemEl = root.querySelector<HTMLElement>('.vamis-form-item.is-error')
+  if (!itemEl) {
+    const firstErrorName = Object.keys(store.errors).find((name) => name !== '__form' && store.errors[name])
+    if (firstErrorName) {
+      const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(firstErrorName)
+        : firstErrorName.replace(/["\\]/g, '\\$&')
+      const byName = root.querySelector<HTMLElement>(`.vamis-form-item[data-name="${escaped}"]`)
+      if (byName) itemEl = byName
+    }
+  }
+  if (!itemEl) itemEl = root.querySelector<HTMLElement>('.is-error')
+  if (!itemEl) return
+
+  const valueHost = itemEl.querySelector<HTMLElement>('.vamis-form-item__value') || itemEl
+  const focusEl = valueHost.querySelector<HTMLElement>(ERROR_FOCUSABLE_SELECTOR)
+    || itemEl.querySelector<HTMLElement>(ERROR_FOCUSABLE_SELECTOR)
+  if (focusEl && typeof focusEl.focus === 'function') {
+    try {
+      focusEl.focus()
+    } catch {
+      // 某些自定义控件 focus 可能抛错，不阻断滚动。
+    }
+  }
+  if (typeof itemEl.scrollIntoView === 'function') {
+    try {
+      itemEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    } catch {
+      // happy-dom / 旧宿主无平滑滚动实现时静默降级。
+    }
+  }
+}
+
+/** 对齐 Amis lazyJumpToErrorComponent：250ms 窗口内 leading 只跳一次。 */
+function scheduleJumpToFirstError() {
+  if (errorJumpWindowTimer !== null) return
+  errorJumpWindowTimer = setTimeout(() => {
+    errorJumpWindowTimer = null
+  }, 250)
+  void nextTick(() => {
+    if (!mounted) return
+    jumpToFirstError()
+  })
+}
+
 function reset() {
   store.data = cloneData(store.pristine || initialFormData)
   store.errors = {}
@@ -888,6 +941,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
     store.data = trimDeep(store.data) as Record<string, any>
   }
   if (!(await validateAsync())) {
+    scheduleJumpToFirstError()
     const message = validationFailedMessage()
     setDialogStatus({ loading: false, error: message })
     env.notify('error', message)
@@ -899,6 +953,7 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
     if (!(await runValidateApi(item))) remoteOk = false
   }
   if (!remoteOk) {
+    scheduleJumpToFirstError()
     setDialogStatus({ loading: false, error: validationFailedMessage() })
     env.notify('error', validationFailedMessage())
     return false
@@ -915,7 +970,14 @@ async function runSubmit(closeDialog = true): Promise<boolean> {
     if (props.schema.reload) {
       await scoped.reload(props.schema.reload, store.data)
     } else if (!dialogFormBound) {
-      env.notify('success', env.translate('Form.submitWithoutApi'))
+      const messages = props.schema.messages as Record<string, unknown> | undefined
+      const customSuccess = messages && typeof messages.saveSuccess === 'string' ? messages.saveSuccess : undefined
+      if (customSuccess !== undefined) {
+        const text = filterTpl(env.translate(customSuccess), store.data)
+        if (text) env.notify('success', text)
+      } else {
+        env.notify('success', env.translate('Form.submitWithoutApi'))
+      }
     }
     await runOnEvent(props.schema, 'submit', formEventCtx('submit'))
     closeOverlayDialog(store.data, closeDialog)
@@ -1236,6 +1298,10 @@ watch(
 )
 onBeforeUnmount(() => {
   mounted = false
+  if (errorJumpWindowTimer !== null) {
+    clearTimeout(errorJumpWindowTimer)
+    errorJumpWindowTimer = null
+  }
   clearInitInterval()
   stopAsyncPoll()
   window.removeEventListener('beforeunload', beforePageUnload)

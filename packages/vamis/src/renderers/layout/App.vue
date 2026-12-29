@@ -68,12 +68,15 @@ import {
   type AppLocationState,
   type AppNavItem,
   type AppRouteOwner,
+  type AppShellMotionConfig,
   type PlainObject,
+  type ProgressBarConfig,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { VamisIcon } from '@maxid-open/vamis-ui'
 import VamisOverlay from '../../overlay/VamisOverlay.vue'
 import AppAsideNav from './AppAsideNav.vue'
+import { createAppProgressController } from './appProgress'
 import IconMark from '../IconMark.vue'
 import { registerComponentRuntimeLocales, translateComponentRuntime } from '../../component-runtime-locale'
 import { APP_RUNTIME_LOCALES } from './App.locale'
@@ -90,6 +93,78 @@ const formApi = useFormApi()
 const rt = (key: string) => translateComponentRuntime(env, key)
 let mounted = false
 let disposed = false
+
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, Math.round(value)))
+}
+
+const progressBarConfig = computed(() => {
+  const raw = props.schema.progressBar
+  if (raw === true) {
+    return { height: 2, showSpinner: false, delayMs: 120, minVisibleMs: 200, scope: 'shell' as const }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const cfg = raw as ProgressBarConfig
+  if (cfg.enabled === false) return null
+  const delayMs = typeof cfg.delayMs === 'number' && Number.isFinite(cfg.delayMs) && cfg.delayMs >= 0 ? cfg.delayMs : 120
+  const minVisibleMs =
+    typeof cfg.minVisibleMs === 'number' && Number.isFinite(cfg.minVisibleMs) && cfg.minVisibleMs >= 0
+      ? cfg.minVisibleMs
+      : 200
+  return {
+    height: clampInt(cfg.height, 1, 4, 2),
+    showSpinner: cfg.showSpinner === true,
+    delayMs,
+    minVisibleMs,
+    scope: cfg.scope === 'viewport' ? ('viewport' as const) : ('shell' as const),
+  }
+})
+const progressBarCtl = createAppProgressController(() => ({
+  delayMs: progressBarConfig.value?.delayMs ?? 120,
+  minVisibleMs: progressBarConfig.value?.minVisibleMs ?? 200,
+}))
+const progressBarState = progressBarCtl.state
+
+type AppLoadingInfo = {
+  kind: 'route-schema' | 'app-api'
+  key?: string
+  phase: 'start' | 'success' | 'error' | 'skipped' | 'reset'
+}
+
+function emitAppLoading(loading: boolean, info: AppLoadingInfo) {
+  if (progressBarConfig.value) {
+    if (loading) progressBarCtl.start()
+    else if (info.phase === 'reset') progressBarCtl.reset()
+    else progressBarCtl.done()
+  }
+  if (typeof env.onAppSchemaLoadingChange === 'function') {
+    env.onAppSchemaLoadingChange(loading, info)
+  }
+}
+
+watch(
+  () => !!progressBarConfig.value,
+  (enabled, wasEnabled) => {
+    if (!enabled && wasEnabled) progressBarCtl.reset()
+  },
+)
+
+const resolvedMotion = computed(() => {
+  const raw = props.schema.motion
+  if (raw !== true && (!raw || typeof raw !== 'object' || Array.isArray(raw))) return null
+  const cfg = (raw === true ? {} : raw) as AppShellMotionConfig
+  const sidebar = cfg.sidebar !== false
+  return {
+    sidebar,
+    submenu: cfg.submenu !== undefined ? cfg.submenu === true : sidebar,
+    flyout: cfg.flyout !== undefined ? cfg.flyout === true : sidebar,
+    page: cfg.page === 'fade' || cfg.page === 'fade-slide' ? cfg.page : false,
+    durationMs: clampInt(cfg.durationMs, 100, 500, 280),
+    collapseWidth: clampInt(cfg.collapseWidth, 48, 96, 64),
+  }
+})
+const menuIndicator = computed(() => props.schema.menuStyle === 'indicator')
 
 const brand = computed(() => appBrandName(props.schema, data.value))
 const header = computed(() => appSlot(props.schema, 'header'))
@@ -166,11 +241,14 @@ async function reloadApp(extra?: PlainObject) {
   const serial = ++apiSerial
   apiLoading.value = true
   pagesReady.value = remotePages.value != null
+  emitAppLoading(true, { kind: 'app-api', key: 'app-api', phase: 'start' })
+  let outcome: 'success' | 'error' = 'success'
   try {
     const result = await requestApi(api, { env, data: data.value, reason: 'init' }, { defaultMethod: 'get' })
     if (serial !== apiSerial) return
     if (result.skipped) return
     if (!result.ok) {
+      outcome = 'error'
       const msg = result.payload.msg || rt('App.runtime.loadFailed')
       env.notify('error', msg)
       return
@@ -179,6 +257,7 @@ async function reloadApp(extra?: PlainObject) {
     const pages = extractPages(normalized)
     if (pages != null) remotePages.value = pages
   } catch (error) {
+    outcome = 'error'
     if (serial === apiSerial) {
       env.notify('error', error instanceof Error ? error.message : rt('App.runtime.loadFailed'))
     }
@@ -186,6 +265,7 @@ async function reloadApp(extra?: PlainObject) {
     if (serial === apiSerial) {
       apiLoading.value = false
       pagesReady.value = true
+      emitAppLoading(false, { kind: 'app-api', key: 'app-api', phase: outcome })
     }
   }
 }
@@ -556,6 +636,68 @@ const showAside = computed(() => !layout.value || (drawer.value || layout.value 
     || asideHeader.value.length > 0 || asideFooter.value.length > 0 || brandInAside.value))
 const collapsibleSidebar = computed(() => props.schema.collapsibleSidebar === true)
 const sidebarFolded = ref(false)
+const motionSuppressed = ref(true)
+const isExpanding = ref(false)
+let expandTimer: ReturnType<typeof setTimeout> | undefined
+let suppressRafFirst: number | undefined
+let suppressRafSecond: number | undefined
+let suppressFallbackTimer: ReturnType<typeof setTimeout> | undefined
+
+function clearExpandTimer() {
+  if (expandTimer !== undefined) {
+    clearTimeout(expandTimer)
+    expandTimer = undefined
+  }
+}
+
+function cancelSuppressRelease() {
+  if (typeof window !== 'undefined') {
+    if (suppressRafFirst !== undefined && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(suppressRafFirst)
+    }
+    if (suppressRafSecond !== undefined && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(suppressRafSecond)
+    }
+  }
+  suppressRafFirst = undefined
+  suppressRafSecond = undefined
+  if (suppressFallbackTimer !== undefined) {
+    clearTimeout(suppressFallbackTimer)
+    suppressFallbackTimer = undefined
+  }
+}
+
+function scheduleSuppressRelease() {
+  cancelSuppressRelease()
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    suppressRafFirst = window.requestAnimationFrame(() => {
+      suppressRafFirst = undefined
+      suppressRafSecond = window.requestAnimationFrame(() => {
+        suppressRafSecond = undefined
+        motionSuppressed.value = false
+      })
+    })
+    return
+  }
+  suppressFallbackTimer = setTimeout(() => {
+    suppressFallbackTimer = undefined
+    motionSuppressed.value = false
+  }, 0)
+}
+
+function suppressMotionBriefly() {
+  if (!resolvedMotion.value) return
+  motionSuppressed.value = true
+  scheduleSuppressRelease()
+}
+
+watch(
+  () => props.schema.sidebarFolded,
+  () => {
+    if (!mounted) return
+    suppressMotionBriefly()
+  },
+)
 watch(
   () => !!layout.value && props.schema.sidebarFolded === true,
   (next) => { sidebarFolded.value = next },
@@ -595,6 +737,69 @@ watch([rootEl, layout], ([root, mode], _, onCleanup) => {
   onCleanup(() => view.removeEventListener('resize', sync))
 })
 watch([drawer, showAside], () => closeMobileNav(false))
+watch(narrow, () => {
+  if (!mounted) return
+  suppressMotionBriefly()
+})
+watch(sidebarFolded, (next, prev) => {
+  clearExpandTimer()
+  isExpanding.value = false
+  if (next === false && prev === true && resolvedMotion.value?.sidebar && !motionSuppressed.value) {
+    isExpanding.value = true
+    expandTimer = setTimeout(() => {
+      expandTimer = undefined
+      isExpanding.value = false
+    }, resolvedMotion.value.durationMs)
+  }
+})
+watch(
+  () => !!resolvedMotion.value,
+  (enabled) => {
+    if (enabled) return
+    clearExpandTimer()
+    isExpanding.value = false
+  },
+)
+
+const appRootClass = computed(() => [
+  layout.value
+    ? {
+        'vamis-app--shell': !isBarePage.value,
+        'vamis-app--viewport': viewport.value,
+        'is-aside-brand': !isBarePage.value && brandInAside.value && !drawer.value,
+        'is-breadcrumb-header': !isBarePage.value && breadcrumbInHeader.value,
+      }
+    : 'w-full min-w-0 overflow-hidden rounded-lg border',
+  {
+    'vamis-app--motion': !!resolvedMotion.value,
+    'vamis-app--motion-sidebar': !!resolvedMotion.value?.sidebar,
+    'is-expanding': !!resolvedMotion.value && isExpanding.value,
+    'is-without-motion': !!resolvedMotion.value && motionSuppressed.value,
+    'vamis-app--progress-viewport': progressBarConfig.value?.scope === 'viewport',
+  },
+])
+const appRootStyle = computed(() => {
+  const base = layout.value && !isBarePage.value ? { ...shellStyle.value } : {}
+  const extra: Record<string, string> = {}
+  if (resolvedMotion.value) {
+    extra['--pro-motion-duration'] = `${resolvedMotion.value.durationMs}ms`
+    if (resolvedMotion.value.collapseWidth !== 64) {
+      extra['--app-folded-width'] = `${resolvedMotion.value.collapseWidth}px`
+    }
+  }
+  const merged = { ...base, ...extra }
+  return Object.keys(merged).length ? merged : undefined
+})
+const flyoutLayerClass = computed(() =>
+  resolvedMotion.value?.flyout
+    ? 'vamis-app__submenu-flyout vamis-app__submenu-flyout--motion'
+    : 'vamis-app__submenu-flyout',
+)
+const pageTransitionName = computed(() => {
+  const mode = resolvedMotion.value?.page
+  return mode === 'fade' || mode === 'fade-slide' ? `vamis-page-${mode}` : ''
+})
+const pageRoutePath = computed(() => loc.value.path || '/')
 
 const appLayoutClass = computed(() =>
   layout.value || collapsibleSidebar.value
@@ -878,6 +1083,7 @@ async function loadRouteSchema(
     error: '',
     version: existing?.version || 0,
   }
+  emitAppLoading(true, { kind: 'route-schema', key, phase: 'start' })
   const reqParams = { ...params }
   const reqQuery = { ...loc.value.query }
   try {
@@ -892,6 +1098,7 @@ async function loadRouteSchema(
     if (result.skipped) {
       current.loading = false
       current.error = 'skipped'
+      emitAppLoading(false, { kind: 'route-schema', key, phase: 'skipped' })
       return
     }
     if (!result.ok) {
@@ -899,6 +1106,7 @@ async function loadRouteSchema(
       current.loading = false
       current.error = msg
       env.notify('error', msg)
+      emitAppLoading(false, { kind: 'route-schema', key, phase: 'error' })
       return
     }
     const processed = applySchemaEnv(result.data, env.locale, schemaEnvIsMobile()) as unknown
@@ -914,6 +1122,7 @@ async function loadRouteSchema(
     current.loading = false
     current.error = ''
     current.version = ++schemaVersionSeed
+    emitAppLoading(false, { kind: 'route-schema', key, phase: 'success' })
   } catch (error) {
     if (disposed) return
     const current = schemaStore[key]
@@ -922,6 +1131,7 @@ async function loadRouteSchema(
     current.loading = false
     current.error = msg
     env.notify('error', msg)
+    emitAppLoading(false, { kind: 'route-schema', key, phase: 'error' })
   }
 }
 
@@ -1019,12 +1229,15 @@ let stopRemoteMenuWatch: (() => void) | undefined
 
 onMounted(async () => {
   mounted = true
+  scheduleSuppressRelease()
   stampInitialEntry()
   scoped?.register(scopedInstance as never)
   unsubscribeCacheInvalidation = onEnvCacheInvalidate(env, () => {
     if (disposed) return
     // 先丢弃旧菜单/Schema 的在途回写，再清 Schema 缓存、远端菜单和页面实例（草稿随实例卸载清空）。
     apiSerial++
+    emitAppLoading(false, { kind: 'route-schema', phase: 'reset' })
+    emitAppLoading(false, { kind: 'app-api', phase: 'reset' })
     for (const key of Object.keys(schemaStore)) delete schemaStore[key]
     if (props.schema.api) remotePages.value = null
     const resetToken = ++partitionResetSerial
@@ -1072,7 +1285,15 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   closeFlyout()
+  const hadRouteLoading = Object.values(schemaStore).some((entry) => entry.loading)
+  const hadApiLoading = apiLoading.value
   disposed = true
+  clearExpandTimer()
+  isExpanding.value = false
+  cancelSuppressRelease()
+  progressBarCtl.dispose()
+  if (hadRouteLoading) env.onAppSchemaLoadingChange?.(false, { kind: 'route-schema', phase: 'reset' })
+  if (hadApiLoading) env.onAppSchemaLoadingChange?.(false, { kind: 'app-api', phase: 'reset' })
   extNavToken++
   clearReverting()
   apiSerial++
@@ -1111,9 +1332,27 @@ defineExpose({
     ref="rootEl"
     data-vamis-app
     :data-app-layout="isBarePage ? undefined : layout"
-    :class="layout ? { 'vamis-app--shell': !isBarePage, 'vamis-app--viewport': viewport, 'is-aside-brand': !isBarePage && brandInAside && !drawer, 'is-breadcrumb-header': !isBarePage && breadcrumbInHeader } : 'w-full min-w-0 overflow-hidden rounded-lg border'"
-    :style="layout && !isBarePage ? shellStyle : undefined"
+    :data-menu-style="menuIndicator ? 'indicator' : undefined"
+    :class="appRootClass"
+    :style="appRootStyle"
   >
+    <div
+      v-if="progressBarConfig"
+      class="vamis-pro-progress"
+      :class="{
+        'vamis-pro-progress--viewport': progressBarConfig.scope === 'viewport',
+        'is-idle': progressBarState === 'idle',
+        'is-active': progressBarState === 'active',
+        'is-finishing': progressBarState === 'finishing',
+      }"
+      :data-progress-state="progressBarState"
+      role="progressbar"
+      :aria-label="rt('App.runtime.loading')"
+      :style="{ height: `${progressBarConfig.height}px` }"
+    >
+      <div class="vamis-pro-progress__bar"></div>
+      <span v-if="progressBarConfig.showSpinner" class="vamis-pro-progress__spinner" aria-hidden="true"></span>
+    </div>
     <template v-if="isBarePage">
       <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
       <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
@@ -1261,6 +1500,8 @@ defineExpose({
           :flyout-key="flyoutKey"
           :icon-of="iconOf"
           :nav-item-style="navItemStyle"
+          :motion-submenu="!!resolvedMotion?.submenu"
+          :motion-duration-ms="resolvedMotion?.durationMs ?? 280"
           @toggle="onAsideToggle"
           @flyout="onAsideFlyout"
           @select="onNavSelect"
@@ -1276,7 +1517,7 @@ defineExpose({
         :show="folded && !!flyoutItem"
         :target="flyoutTarget"
         placement="right"
-        layer-class="vamis-app__submenu-flyout"
+        :layer-class="flyoutLayerClass"
         @outside="closeFlyout"
       >
         <div
@@ -1329,20 +1570,42 @@ defineExpose({
             <span v-else>{{ crumb.label }}</span>
           </li>
         </ul>
-        <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
-        <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
-        <AppPageDefinitionsScope
-          v-else-if="!partitionResetting && !notFound && activeSchema && activeRoute"
-          :key="activePageKey"
-          :definitions="pageDefinitions"
-        >
-          <SchemaRenderer
-            :schema="activeSchema"
-            :extra-data="pageExtraData"
-          />
-        </AppPageDefinitionsScope>
-        <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
-        <p v-else class="vamis-app__empty">{{ rt('App.runtime.notFound') }}</p>
+        <template v-if="pageTransitionName">
+          <Transition :name="pageTransitionName" mode="out-in">
+            <div :key="pageRoutePath" class="vamis-app__page-transition">
+              <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
+              <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
+              <AppPageDefinitionsScope
+                v-else-if="!partitionResetting && !notFound && activeSchema && activeRoute"
+                :key="activePageKey"
+                :definitions="pageDefinitions"
+              >
+                <SchemaRenderer
+                  :schema="activeSchema"
+                  :extra-data="pageExtraData"
+                />
+              </AppPageDefinitionsScope>
+              <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
+              <p v-else class="vamis-app__empty">{{ rt('App.runtime.notFound') }}</p>
+            </div>
+          </Transition>
+        </template>
+        <template v-else>
+          <div v-if="activeSchemaLoading" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
+          <p v-else-if="activeSchemaError" class="vamis-app__empty">{{ activeSchemaError }}</p>
+          <AppPageDefinitionsScope
+            v-else-if="!partitionResetting && !notFound && activeSchema && activeRoute"
+            :key="activePageKey"
+            :definitions="pageDefinitions"
+          >
+            <SchemaRenderer
+              :schema="activeSchema"
+              :extra-data="pageExtraData"
+            />
+          </AppPageDefinitionsScope>
+          <div v-else-if="partitionResetting" class="vamis-app__empty" role="status">{{ rt('App.runtime.loading') }}</div>
+          <p v-else class="vamis-app__empty">{{ rt('App.runtime.notFound') }}</p>
+        </template>
       </div>
     </div>
     <div v-if="footer.length" :class="layout ? 'vamis-app__footer' : 'border-t px-4 py-3 text-center'" :inert="drawerOpen">

@@ -8,6 +8,8 @@ export interface ProDemoChromeModel {
   identity: unknown
   currentRole: 'admin' | 'viewer'
   loginLayout: LoginShellVariant
+  loginExpiredMode: 'page' | 'modal'
+  setLoginExpiredMode: (mode: 'page' | 'modal') => void
   delayInput: number
   scenarioInput: string
   designerOpen: boolean
@@ -121,6 +123,17 @@ onBeforeUnmount(() => {
           <option value="writeConflict">版本冲突</option>
         </select>
         <button type="button" data-demo-scenario-apply class="pro-demo-action-btn" @click="chrome.applyScenario">注入故障</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="pro-demo-label">登录过期</span>
+        <button
+          type="button"
+          class="pro-demo-action-btn"
+          data-demo-login-expired-toggle
+          :data-demo-login-expired-mode="chrome.loginExpiredMode"
+          :aria-pressed="chrome.loginExpiredMode === 'modal'"
+          @click="chrome.setLoginExpiredMode(chrome.loginExpiredMode === 'modal' ? 'page' : 'modal')"
+        >{{ chrome.loginExpiredMode === 'modal' ? '弹窗续登' : '跳登录页' }}</button>
       </div>
       <span class="pro-demo-sep" aria-hidden="true"></span>
       <div class="flex items-center gap-2">

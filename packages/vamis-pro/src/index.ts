@@ -68,3 +68,113 @@ export {
   putDisplay,
   type ProDisplayText,
 } from './locale'
+export type { ProErrorCode } from './error'
+export {
+  compileProDict,
+  compileProApiBinding,
+  dictOptionsToMap,
+  type ProApiBinding,
+  type ProApiMethod,
+  type ProApiObject,
+  type ProDictSpec,
+  type ProDictOption,
+  type CompiledProDict,
+} from './resource/dict'
+export {
+  compileProFields,
+  compileProDetailItem,
+  compileProAccessRuleExpr,
+  isProFilterField,
+  type ProResourceField,
+  type ProFieldView,
+  type ProFieldCompileMode,
+  type ProCompileFieldsOptions,
+} from './resource/fields'
+export {
+  mapSchemaNodes,
+  withResourceActionOverrides,
+} from './resource/overrides'
+export {
+  compileResourceCrud,
+  deriveProCrudName,
+  type ProCrudSpec,
+  type ProCrudActions,
+  type ProResourceActionBinding,
+  type ProCompileCrudOptions,
+} from './resource/compile-crud'
+export {
+  validateProBindings,
+  type ProBindingDiagnostic,
+  type ProValidateBindingsOptions,
+} from './resource/validate-pro'
+import { compileProDescriptions } from './presets/description'
+import { compileProStatFilterCards } from './presets/stat-cards'
+export { compileProDescriptions, compileProStatFilterCards }
+export type { ProCompileDescriptionsOptions } from './presets/description'
+export type { ProCompileStatFilterCardsOptions, ProStatFilterCardItem } from './presets/stat-cards'
+import type { AppShellMotionConfig, ProgressBarConfig } from '@maxid-open/vamis-core'
+export type { AppShellMotionConfig, ProgressBarConfig }
+export {
+  compileAccessExpr,
+  evaluateAccess,
+  evaluateAccessDetail,
+  buildAccessExpr,
+  projectAccessOnNode,
+  compileNodeAccessInSchema,
+} from './access/rule'
+export type {
+  ProAccessAllAnyList,
+  ProAccessConfig,
+  ProAccessMode,
+  ProAccessOnDeny,
+  ProAccessRule,
+  ProAccessRuleInput,
+  ProAccessSubject,
+  ProjectAccessOnNodeOptions,
+  CompileNodeAccessOptions,
+  AccessEvalOptions,
+} from './access/rule'
+export { assertAccessToken, assertSafeAccessExpr } from './access/expression'
+export {
+  projectAdminMenuTree,
+  mergeMixedAdminPages,
+  collectAdminPageUrls,
+} from './layouts/admin-menu'
+export {
+  normalizeProProgressBar,
+  normalizeProMotion,
+  normalizeProMenuStyle,
+} from './progress-config'
+export type {
+  NormalizedProProgressBar,
+  NormalizedProMotion,
+  ProShellMotionConfig,
+  ProMenuStyle,
+} from './progress-config'
+export { createProProgressController, PROGRESS_FINISH_DURATION_MS } from './progress-controller'
+export type {
+  ProProgressController,
+  ProProgressControllerOptions,
+  ProProgressConfigPatch,
+  ProProgressState,
+  ProProgressStatus,
+} from './progress-controller'
+export {
+  DEFAULT_PRO_PERSIST_KEYS,
+  mergeProPreferences,
+  pickPersistablePreferences,
+  toThemeChrome,
+  createProPreferencesForm,
+} from './preferences/prefs'
+export type {
+  ProPreferences,
+  ProPreferenceExtensionField,
+  ProPreferencesFormOptions,
+} from './preferences/prefs'
+import { PRO_CRUD_RESOURCE_TEMPLATE } from './presets/crud-template'
+import { PRO_DETAIL_TEMPLATE } from './presets/detail-template'
+import { PRO_PREFERENCES_FORM_TEMPLATE } from './presets/preferences-template'
+export { PRO_CRUD_RESOURCE_TEMPLATE, PRO_DETAIL_TEMPLATE, PRO_PREFERENCES_FORM_TEMPLATE }
+export type { CrudResourceTemplateParams } from './presets/crud-template'
+export type { DetailBasicTemplateParams } from './presets/detail-template'
+export type { PreferencesFormTemplateParams } from './presets/preferences-template'

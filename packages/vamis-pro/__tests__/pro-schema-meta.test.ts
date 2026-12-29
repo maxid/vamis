@@ -108,6 +108,11 @@ describe('Pro Schema Type 能力自述元数据（组件契约单一来源口径
       { layout: 'dashboard', title: 'B', metrics: [{ body: { type: 'tpl', tpl: 'm' } }], charts: { type: 'tpl', tpl: 'c' } },
       { layout: 'split', title: 'S', left: { type: 'tpl', tpl: 'l' }, right: { type: 'tpl', tpl: 'r' } },
       { layout: 'tree-table', title: 'T', tree: { type: 'tpl', tpl: 't' }, table: { type: 'crud', columns: [{ name: 'id' }] } },
+      { layout: 'detail', title: 'DF', fields: [{ name: 'status', label: '状态', dict: 'st' }], dicts: { st: { options: [{ label: '启用', value: 'on' }] } } },
+      {
+        layout: 'tree-table', title: 'TT', tree: { source: '/api/gb-meta-tree', field: 'deptId' },
+        crudSpec: { resource: 'MetaItem', fields: [{ name: 'id', label: 'ID' }], actions: { list: { url: '/api/gb-meta-items' } } },
+      },
       { layout: 'wizard', title: 'W', steps: [{ title: 'S1', body: { type: 'tpl', tpl: 's1' } }] },
       { layout: 'settings', title: 'Set', aside: { type: 'nav', items: [] }, body: { type: 'tpl', tpl: 'b' } },
       {
@@ -146,7 +151,7 @@ describe('Pro Schema Type 能力自述元数据（组件契约单一来源口径
     expect(checkKeysCall).toBeGreaterThanOrEqual(0)
     const close = resSrc.indexOf('])', checkKeysCall)
     for (const m of resSrc.slice(checkKeysCall, close).matchAll(/'([a-zA-Z]+)'/g)) allowed.add(m[1])
-    for (const k of ['pattern', 'version', 'binding', 'className']) allowed.add(k)
+    for (const k of ['pattern', 'version', 'binding', 'className', 'crudSpec']) allowed.add(k)
 
     const declared = Object.keys(PRO_RENDERER_META['pro-resource'].schema.properties || {})
     expect(declared.filter((k) => !allowed.has(k))).toEqual([])

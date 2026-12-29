@@ -370,20 +370,20 @@ export const CRUD_NON_PROPERTY_FIELDS: Record<string, CrudNonPropertyFieldMeta> 
     reason: '未实现初始化请求条件。',
   },
   interval: {
-    owner: 'Amis 文档属性；CRUD.vue 未消费',
-    reason: 'CRUD 无自动轮询实现。',
+    owner: 'CRUD.vue fetchData / schedulePolling',
+    reason: '成功后链式 setTimeout 自动轮询，间隔夹紧 Math.max(interval, 1000)，非正数或非法值不轮询。',
   },
   silentPolling: {
-    owner: 'Amis 文档属性；CRUD.vue 未消费',
-    reason: 'CRUD 无自动轮询实现。',
+    owner: 'CRUD.vue fetchData silent 参数',
+    reason: '轮询静默拉取不置 store.fetching，不闪 loading 遮罩，原地更新列表数据。',
   },
   stopAutoRefreshWhen: {
-    owner: 'Amis 文档属性；CRUD.vue 未消费',
-    reason: 'CRUD 无自动轮询实现。',
+    owner: 'CRUD.vue shouldStopPolling → evalExpression',
+    reason: '表达式为真时暂停自动轮询调度。',
   },
   stopAutoRefreshWhenModalIsOpen: {
-    owner: 'Amis 文档属性；CRUD.vue 未消费',
-    reason: 'CRUD 无自动轮询实现。',
+    owner: 'CRUD.vue overlay.state 监听 + shouldStopPolling',
+    reason: 'dialog/drawer 弹层打开时清除轮询 timer 并暂停，全部关闭后按间隔恢复轮询。',
   },
   draggable: {
     owner: 'Amis 文档属性；CRUD.vue 未消费（行拖拽排序 backlog #41）',

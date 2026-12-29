@@ -8,6 +8,13 @@ import {
   type SchemaObject,
 } from '@maxid-open/vamis-core/runtime'
 import { proLocalePack } from './locale'
+import { compileProApiBinding, type ProDictSpec } from './resource/dict'
+import {
+  DEFAULT_PRO_PERSIST_KEYS,
+  mergeProPreferences,
+  pickPersistablePreferences,
+  type ProPreferences,
+} from './preferences/prefs'
 
 /**
  * `@maxid-open/vamis-pro/runtime`：Pro 后台运行端接入组装（会话 + History 路由桥 + 认证 fetcher + 守卫）。
@@ -196,5 +203,199 @@ export function createAdminRuntime(options: AdminRuntimeOptions = {}): AdminRunt
     guard: () => session.guard(),
     logout: () => session.logout(),
     loadSchema,
+  }
+}
+
+export interface DictCacheInvalidateMatcher {
+  urlPrefix?: string | readonly string[]
+  operation?: string | readonly string[]
+}
+
+export interface DictCacheInvalidateEnv {
+  invalidateApiCache?: (matcher?: DictCacheInvalidateMatcher) => number
+}
+
+export interface DictCacheInvalidateTarget {
+  urlPrefix?: string | readonly string[]
+  operation?: string | readonly string[]
+  url?: string
+  api?: unknown
+}
+
+function matcherFromApi(api: Record<string, unknown>): DictCacheInvalidateMatcher | null {
+  if (typeof api.url === 'string' && api.url.trim()) return { urlPrefix: api.url }
+  if (typeof api.operation === 'string' && api.operation.trim()) return { operation: api.operation }
+  return null
+}
+
+/**
+ * 精确失效字典接口缓存（纯函数，内部只调 `env.invalidateApiCache`，不清空其它缓存分区）：
+ * - 字符串以 `/` 或 `http(s)://` 开头：按 `{ urlPrefix }` 匹配；
+ * - 字符串命中第三参 `dicts` 中的字典键：从该字典 `source`/`api` 显式绑定解析 `urlPrefix` 或 `operation`；
+ * - 其余含 `.` 的字符串按 `{ operation }` 处理，其它非空字符串按 `{ urlPrefix }` 前缀处理；
+ * - 对象形式支持 `{ urlPrefix }`、`{ operation }`、`{ url }` 或 `{ api: { url | operation } }`。
+ * 返回实际清除的缓存条数；env 未提供 `invalidateApiCache` 或目标无法解析时返回 0。
+ */
+export function invalidateDictCache(
+  env: DictCacheInvalidateEnv | null | undefined,
+  target: string | DictCacheInvalidateTarget,
+  dicts?: Record<string, ProDictSpec>,
+): number {
+  if (!env || typeof env.invalidateApiCache !== 'function') return 0
+  let matcher: DictCacheInvalidateMatcher | null = null
+  if (typeof target === 'string') {
+    const key = target.trim()
+    if (!key) return 0
+    if (dicts && Object.prototype.hasOwnProperty.call(dicts, target)) {
+      const spec = dicts[target]
+      const binding = spec?.source ?? spec?.api
+      if (binding !== undefined) {
+        matcher = matcherFromApi(compileProApiBinding(binding, `dicts.${target}`, 'get'))
+      }
+    } else if (key.startsWith('/') || /^https?:\/\//i.test(key)) {
+      matcher = { urlPrefix: key }
+    } else if (key.includes('.')) {
+      matcher = { operation: key }
+    } else {
+      matcher = { urlPrefix: key }
+    }
+  } else if (target && typeof target === 'object') {
+    if (target.operation !== undefined) matcher = { operation: target.operation }
+    else if (target.urlPrefix !== undefined) matcher = { urlPrefix: target.urlPrefix }
+    else if (typeof target.url === 'string' && target.url.trim()) matcher = { urlPrefix: target.url }
+    else if (target.api !== undefined) {
+      matcher = matcherFromApi(compileProApiBinding(target.api as never, 'api', 'get'))
+    }
+  }
+  if (!matcher) return 0
+  return env.invalidateApiCache(matcher) ?? 0
+}
+
+export { createProProgressController, PROGRESS_FINISH_DURATION_MS } from './progress-controller'
+export type {
+  ProProgressConfigPatch,
+  ProProgressController,
+  ProProgressControllerOptions,
+  ProProgressState,
+  ProProgressStatus,
+} from './progress-controller'
+
+export interface ProStorageAdapter {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+export interface ProPreferencesStoreOptions {
+  namespace: string
+  storageKey?: string
+  defaults?: Partial<ProPreferences>
+  persistKeys?: readonly string[]
+  storage?: ProStorageAdapter | null
+}
+
+export interface ProPreferencesStore {
+  readonly key: string
+  load(): ProPreferences
+  save(partial: Partial<ProPreferences> & Record<string, unknown>): ProPreferences
+  clear(): void
+}
+
+function defaultPreferencesStorage(): ProStorageAdapter | null {
+  try {
+    const ls = globalThis.localStorage
+    if (!ls) return null
+    return {
+      getItem: (key) => ls.getItem(key),
+      setItem: (key, value) => ls.setItem(key, value),
+      removeItem: (key) => ls.removeItem(key),
+    }
+  } catch {
+    return null
+  }
+}
+
+function isPlainPreferenceRecord(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+export function createProPreferencesStore(options: ProPreferencesStoreOptions): ProPreferencesStore {
+  const namespace = String(options?.namespace || 'vamis-pro')
+  const key = options?.storageKey || `${namespace}:pro:prefs`
+  const persistKeys = options?.persistKeys ?? DEFAULT_PRO_PERSIST_KEYS
+  const storage = options?.storage !== undefined
+    ? options.storage
+    : defaultPreferencesStorage()
+  let memoryValue: ProPreferences = mergeProPreferences(options?.defaults)
+  let storageDirty = false
+
+  function cloneCurrent(): ProPreferences {
+    return mergeProPreferences(memoryValue)
+  }
+
+  return {
+    key,
+    load(): ProPreferences {
+      if (!storage || storageDirty) return cloneCurrent()
+      let raw: string | null = null
+      try {
+        raw = storage.getItem(key)
+      } catch {
+        return cloneCurrent()
+      }
+      if (raw === null) return cloneCurrent()
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(raw)
+      } catch {
+        parsed = undefined
+      }
+      if (!isPlainPreferenceRecord(parsed)) {
+        try {
+          storage.removeItem(key)
+        } catch {
+          // 存储不可写时仅回退内存默认
+        }
+        memoryValue = mergeProPreferences(options?.defaults)
+        storageDirty = false
+        return cloneCurrent()
+      }
+      memoryValue = mergeProPreferences(
+        options?.defaults,
+        pickPersistablePreferences(parsed, persistKeys),
+      )
+      storageDirty = false
+      return cloneCurrent()
+    },
+    save(partial: Partial<ProPreferences> & Record<string, unknown>): ProPreferences {
+      const cleanPartial = pickPersistablePreferences(partial, persistKeys)
+      const next = mergeProPreferences(memoryValue, cleanPartial)
+      memoryValue = next
+      const serialized = JSON.stringify(pickPersistablePreferences(next, persistKeys))
+      if (storage) {
+        try {
+          storage.setItem(key, serialized)
+          storageDirty = false
+        } catch {
+          storageDirty = true
+        }
+      } else {
+        storageDirty = true
+      }
+      return cloneCurrent()
+    },
+    clear(): void {
+      if (storage) {
+        try {
+          storage.removeItem(key)
+        } catch {
+          // 忽略存储层清除失败
+        }
+      }
+      memoryValue = mergeProPreferences(options?.defaults)
+      storageDirty = false
+    },
   }
 }

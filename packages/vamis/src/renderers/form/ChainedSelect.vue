@@ -462,7 +462,7 @@ watch(values, (next, prev) => {
           v-if="!isMobile"
           :show="openIndex === index && !disabled"
           :target="triggers[index]"
-          layer-class="vamis-select__popover"
+          layer-class="vamis-select__popover vamis-overlay--popover"
           @outside="closeMenu"
         >
           <div

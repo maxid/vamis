@@ -1153,6 +1153,7 @@ watch(
         :container="ctl.overlayContainer.value"
         :gap="4"
         :placement="overlayPlacement"
+        layer-class="vamis-select__layer vamis-overlay--popover"
         @outside="closeMenu"
       >
         <div

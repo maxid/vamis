@@ -123,7 +123,47 @@ const LOAD_FAILED_KEY = 'CRUD.runtime.loadFailed'
 const crudTarget = String(props.schema.name || props.schema.id || store.id)
 
 const rawColumns = computed(() => (props.schema.columns || []) as SchemaObject[])
+/** Amis `persistKey`：与 Table.vue 同一存储格式（key 即 persistKey，值为 `{ unToggledColumns, columnOrder }`），未传时 0 读写。 */
+const persistKey = computed(() => {
+  const raw = props.schema.persistKey
+  return typeof raw === 'string' && raw ? String(filterTpl(raw, props.data || {}) || '') : ''
+})
+
+function persistColKey(col: SchemaObject, index: number): string {
+  return String(col.name || col.label || index)
+}
+
+function readPersistedHidden(): Set<string> | null {
+  if (!persistKey.value || typeof localStorage === 'undefined') return null
+  try {
+    const meta = JSON.parse(localStorage.getItem(persistKey.value) || 'null')
+    return Array.isArray(meta?.unToggledColumns) ? new Set<string>(meta.unToggledColumns.map(String)) : null
+  } catch {
+    return null
+  }
+}
+
+const persistedHidden = shallowRef<Set<string> | null>(readPersistedHidden())
+watch(persistKey, () => {
+  persistedHidden.value = readPersistedHidden()
+})
+
+function savePersistedHidden(visible: SchemaObject[]) {
+  if (!persistKey.value || typeof localStorage === 'undefined') return
+  const all = rawColumns.value
+  const hidden = all.filter((col) => !visible.includes(col)).map((col) => persistColKey(col, all.indexOf(col)))
+  try {
+    localStorage.setItem(
+      persistKey.value,
+      JSON.stringify({ unToggledColumns: hidden, columnOrder: all.map((col, i) => persistColKey(col, i)) }),
+    )
+  } catch {
+    // 隐私模式 / 配额满：忽略存储异常
+  }
+}
+
 const columnToggle = useColumnToggle(rawColumns, (visible) => {
+  savePersistedHidden(visible)
   const payload = { columns: visible }
   const event = createVamisEvent('columnToggled', payload)
   void runOnEvent(props.schema, 'columnToggled', {
@@ -136,7 +176,7 @@ const columnToggle = useColumnToggle(rawColumns, (visible) => {
     loading: actionLoading,
     event,
   })
-})
+}, (col, index) => (persistedHidden.value ? !persistedHidden.value.has(persistColKey(col, index)) : undefined))
 provideColumnToggle(columnToggle)
 const columns = computed(() => columnToggle.visibleColumns.value)
 const filterSchema = computed(() => props.schema.filter as SchemaObject | undefined)
@@ -1448,7 +1488,63 @@ function paginateLocal() {
   seedSelectionFromValue()
 }
 
+let pollTimer: ReturnType<typeof setTimeout> | undefined
+let disposed = false
+
+function pollIntervalMs(): number {
+  const raw = Number(props.schema.interval)
+  if (!Number.isFinite(raw) || raw <= 0) return 0
+  return Math.max(raw, 1000)
+}
+
+function clearPollTimer() {
+  if (pollTimer !== undefined) {
+    clearTimeout(pollTimer)
+    pollTimer = undefined
+  }
+}
+
+function hasModalOpenForPolling(): boolean {
+  const state = overlay?.state
+  if (!state) return false
+  const count = (state.dialogs?.length || 0) + (state.drawers?.length || 0)
+  if (count > 0) return true
+  return !!(state.dialog || state.drawer)
+}
+
+function shouldStopPolling(): boolean {
+  if (disposed || !pollIntervalMs()) return true
+  if (props.schema.stopAutoRefreshWhenModalIsOpen === true && hasModalOpenForPolling()) return true
+  const expr = props.schema.stopAutoRefreshWhen
+  if (typeof expr === 'string' && expr.trim()) {
+    try {
+      if (evalExpression(expr, { ...(props.data || {}), ...store.query, items: store.items })) return true
+    } catch {
+      // 表达式异常不中断既有周期调度
+    }
+  }
+  return false
+}
+
+/** 链式 setTimeout：上一次请求成功落定后才排下一次，避免请求重叠与多 timer 并存。 */
+function schedulePolling() {
+  clearPollTimer()
+  const ms = pollIntervalMs()
+  if (!ms || disposed || !props.schema.api || props.schema.loadDataOnce === true) return
+  if (shouldStopPolling()) return
+  pollTimer = setTimeout(() => {
+    pollTimer = undefined
+    if (disposed || shouldStopPolling()) return
+    void fetchData({}, props.schema.silentPolling === true)
+  }, ms)
+}
+
 async function reload(extra: Record<string, any> = {}) {
+  return fetchData(extra, false)
+}
+
+async function fetchData(extra: Record<string, any> = {}, silent = false) {
+  clearPollTimer()
   if (!props.schema.api) {
     listError.value = ''
     const queryPatch = sanitizeQuery(extra)
@@ -1459,7 +1555,7 @@ async function reload(extra: Record<string, any> = {}) {
     return
   }
   if (props.schema.loadDataOnce === true) {
-    store.fetching = true
+    if (!silent) store.fetching = true
     listError.value = ''
     await nextTick()
     const queryPatch = sanitizeQuery(extra)
@@ -1487,17 +1583,22 @@ async function reload(extra: Record<string, any> = {}) {
       listError.value = error instanceof Error ? error.message : LOAD_FAILED_KEY
       env.notify('error', t(listError.value))
     } finally {
-      store.fetching = false
+      if (!silent) store.fetching = false
     }
     return
   }
-  store.fetching = true
+  if (!silent) store.fetching = true
   listError.value = ''
   await nextTick()
+  if (disposed) {
+    if (!silent) store.fetching = false
+    return
+  }
   const queryPatch = sanitizeQuery(extra)
   store.query = { ...store.query, ...queryPatch }
   if (Object.keys(queryPatch).length) store.page = 1
   syncBridgeLocation()
+  let succeeded = false
   try {
     const query = {
       ...store.query,
@@ -1507,16 +1608,16 @@ async function reload(extra: Record<string, any> = {}) {
       orderDir: store.query.orderDir,
     }
     const result = await requestApi(props.schema.api, { env, data: query, reason: 'reload' }, { autoAppend: true })
-    if (result.skipped) return
+    if (result.skipped || disposed) return
     if (!result.ok) {
       listError.value = result.payload.msg || LOAD_FAILED_KEY
       env.notify('error', t(listError.value))
       return
     }
     let { items, total } = parseListPayload(result.data)
-    // 数据减少导致当前页超出最大有效页码且返回为空时，直接收敛到最后一页（最多补拉一次，不逐页循环试探）。
+    // 数据减少导致当前页超出最大有效页码且返回为空时，直接收敛到最后一页（轮询开启时不自动跳页，同 Amis !interval）。
     const lastPage = Math.max(1, Math.ceil(total / Math.max(1, store.perPage)))
-    if (!items.length && store.page > lastPage) {
+    if (!pollIntervalMs() && !items.length && store.page > lastPage) {
       const lastQuery = {
         ...store.query,
         page: lastPage,
@@ -1525,7 +1626,7 @@ async function reload(extra: Record<string, any> = {}) {
         orderDir: store.query.orderDir,
       }
       const retry = await requestApi(props.schema.api, { env, data: lastQuery, reason: 'reload' }, { autoAppend: true })
-      if (retry.skipped) return
+      if (retry.skipped || disposed) return
       if (!retry.ok) {
         listError.value = retry.payload.msg || LOAD_FAILED_KEY
         env.notify('error', t(listError.value))
@@ -1542,11 +1643,13 @@ async function reload(extra: Record<string, any> = {}) {
     store.total = total
     seedSelectionFromValue()
     if (!props.schema.keepItemSelectionOnPageChange) store.selectedItems = []
+    succeeded = true
   } catch (error) {
     listError.value = error instanceof Error ? error.message : LOAD_FAILED_KEY
     env.notify('error', t(listError.value))
   } finally {
-    store.fetching = false
+    if (!silent) store.fetching = false
+    if (succeeded) schedulePolling()
   }
 }
 
@@ -1587,17 +1690,98 @@ function sortMark(col: SchemaObject) {
   return store.query.orderDir === 'desc' ? ' ↓' : ' ↑'
 }
 
-function crudHeadStyle(col: SchemaObject) {
+function crudFixedOf(col: SchemaObject): '' | 'left' | 'right' {
+  return col.fixed === 'left' || col.fixed === 'right' ? col.fixed : ''
+}
+
+const crudContentEl = ref<HTMLElement | null>(null)
+const crudColPx = ref<number[]>([])
+
+const crudFixedSides = computed<Array<'' | 'left' | 'right'>>(() => columns.value.map(crudFixedOf))
+const hasCrudFixed = computed(() => crudFixedSides.value.some(Boolean))
+
+function crudColFallbackWidth(col: SchemaObject): number {
+  if (typeof col.width === 'number' && Number.isFinite(col.width)) return col.width
+  if (typeof col.width === 'string') {
+    const match = col.width.trim().match(/^(\d+(?:\.\d+)?)px$/)
+    if (match) return Number(match[1])
+  }
+  return 0
+}
+
+function crudColWidth(index: number): number {
+  return crudColPx.value[index] || crudColFallbackWidth(columns.value[index] || {}) || 0
+}
+
+function measureCrudFixedColumns() {
+  if (!hasCrudFixed.value || !crudContentEl.value) return
+  const allThs = Array.from(crudContentEl.value.querySelectorAll<HTMLElement>('thead th'))
+  const ths = selectable.value && multiple.value ? allThs.slice(1) : allThs
+  if (ths.length !== columns.value.length) return
+  const next = ths.map((th, index) => Math.round(th.getBoundingClientRect().width * 100) / 100)
+  if (next.some((w, i) => w > 0 && w !== crudColPx.value[i])) crudColPx.value = next
+}
+
+function crudSticky(colIndex: number, isHead: boolean): { className: string; style?: Record<string, string | number> } {
+  const fixed = crudFixedSides.value
+  const side = fixed[colIndex] || ''
+  if (!side) return { className: '' }
+  if (side === 'left') {
+    let left = 0
+    for (let k = 0; k < colIndex; k++) if (fixed[k] === 'left') left += crudColWidth(k)
+    const last = !fixed.slice(colIndex + 1).includes('left')
+    return {
+      className: `is-sticky is-sticky-left${last ? ' is-sticky-last-left' : ''}`,
+      style: {
+        position: 'sticky',
+        insetInlineStart: `${left}px`,
+        zIndex: isHead ? 21 : 20,
+        backgroundColor: isHead ? 'var(--table-thead-bg)' : 'var(--table-bg)',
+      },
+    }
+  }
+  let right = 0
+  for (let k = colIndex + 1; k < fixed.length; k++) if (fixed[k] === 'right') right += crudColWidth(k)
+  const first = !fixed.slice(0, colIndex).includes('right')
+  return {
+    className: `is-sticky is-sticky-right${first ? ' is-sticky-first-right' : ''}`,
+    style: {
+      position: 'sticky',
+      insetInlineEnd: `${right}px`,
+      zIndex: isHead ? 21 : 20,
+      backgroundColor: isHead ? 'var(--table-thead-bg)' : 'var(--table-bg)',
+    },
+  }
+}
+
+function crudHeadClass(col: SchemaObject, colIndex: number): string[] {
+  const sortClass = col.name && col.sortable !== false && col.type !== 'operation' ? 'cursor-pointer select-none' : ''
+  const stickyClass = crudSticky(colIndex, true).className
+  return [sortClass, stickyClass]
+}
+
+function crudCellClass(col: SchemaObject, colIndex: number): string[] {
   return [
-    columnWidthBoxStyle(col.width),
-    { textAlign: textAlignForDirection((col.headerAlign || col.align || 'left') as string, env.direction) },
+    isNested.value && colIndex === 0 ? 'vamis-table__primary-cell' : '',
+    crudSticky(colIndex, false).className,
   ]
 }
 
-function crudCellStyle(col: SchemaObject) {
+function crudHeadStyle(col: SchemaObject, colIndex?: number) {
+  const sticky = colIndex != null ? crudSticky(colIndex, true).style : undefined
+  return [
+    columnWidthBoxStyle(col.width),
+    { textAlign: textAlignForDirection((col.headerAlign || col.align || 'left') as string, env.direction) },
+    sticky,
+  ]
+}
+
+function crudCellStyle(col: SchemaObject, colIndex?: number) {
+  const sticky = colIndex != null ? crudSticky(colIndex, false).style : undefined
   return [
     columnWidthBoxStyle(col.width),
     { textAlign: textAlignForDirection((col.align || 'left') as string, env.direction) },
+    sticky,
   ]
 }
 
@@ -2076,6 +2260,7 @@ onMounted(() => {
     if (selectionBarEl.value) selectionFoldObserver.observe(selectionBarEl.value)
   }
   scheduleSelectionMeasure()
+  void nextTick(measureCrudFixedColumns)
 })
 watch(selectionBarEl, (el, prev) => {
   if (prev) selectionFoldObserver?.unobserve(prev)
@@ -2101,7 +2286,32 @@ watch(
   },
   { deep: true },
 )
+watch(
+  () => {
+    const state = overlay?.state
+    if (!state) return 0
+    return (state.dialogs?.length || 0) + (state.drawers?.length || 0) || (state.dialog || state.drawer ? 1 : 0)
+  },
+  (count, prev) => {
+    if (disposed || props.schema.stopAutoRefreshWhenModalIsOpen !== true || !pollIntervalMs()) return
+    if (count > 0) clearPollTimer()
+    else if (count === 0 && prev > 0) schedulePolling()
+  },
+)
+watch(
+  () => [props.schema.interval, props.schema.stopAutoRefreshWhen, props.schema.stopAutoRefreshWhenModalIsOpen],
+  () => {
+    if (disposed) return
+    if (props.schema.api) schedulePolling()
+  },
+)
+watch([columns, hasCrudFixed], () => {
+  if (hasCrudFixed.value) void nextTick(measureCrudFixedColumns)
+})
+
 onBeforeUnmount(() => {
+  disposed = true
+  clearPollTimer()
   if (selectionOverflowHideTimer) clearTimeout(selectionOverflowHideTimer)
   selectionFoldObserver?.disconnect()
   scoped?.unregister(crudApi)
@@ -2290,7 +2500,7 @@ onBeforeUnmount(() => {
       </span>
     </div>
     <div class="vamis-crud-body">
-    <div class="vamis-crud-content">
+    <div ref="crudContentEl" class="vamis-crud-content">
     <p v-if="listError && !store.fetching" class="vamis-crud__load-error vamis-crud__empty" data-crud-load-error role="alert">{{ t(listError) }}</p>
     <Cards v-if="isCardsMode" :schema="cardsChild" :data="cardsData" :items="store.items">
       <template v-if="cardsHeaderToolbarOpen" #headerToolbar>
@@ -2370,8 +2580,8 @@ onBeforeUnmount(() => {
           <TableHead
             v-for="(col, colIndex) in columns"
             :key="`${col.name || col.label || ''}`"
-            :class="col.name && col.sortable !== false && col.type !== 'operation' ? 'cursor-pointer select-none' : ''"
-            :style="crudHeadStyle(col)"
+            :class="crudHeadClass(col, colIndex)"
+            :style="crudHeadStyle(col, colIndex)"
             @click="toggleSort(col)"
           >
             <a
@@ -2426,8 +2636,8 @@ onBeforeUnmount(() => {
           <TableCell
             v-for="(col, colIndex) in columns"
             :key="`${col.name || col.label || ''}`"
-            :class="{ 'vamis-table__primary-cell': isNested && colIndex === 0 }"
-            :style="crudCellStyle(col)"
+            :class="crudCellClass(col, colIndex)"
+            :style="crudCellStyle(col, colIndex)"
           >
             <template v-if="isNested && colIndex === 0">
               <span

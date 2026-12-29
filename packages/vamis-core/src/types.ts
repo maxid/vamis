@@ -395,6 +395,37 @@ export interface RendererEnv {
    * Amis 文档站给根 props 传 `affixHeader: false`；Vamis 文档预览走这个开关，正式嵌入不用写。
    */
   affixHeader?: boolean
+  /**
+   * 壳级加载状态运行时通知桥（纯 JS 回调，不进 JSON Schema）：供外层 `pro-admin` 统一收集内层 `app` 远程页与远程菜单加载。
+   * `info.kind` 区分 `'route-schema'`（`schemaApi` 路由页拉取）与 `'app-api'`（App 根 `schema.api` 远程菜单拉取），`info.key` 标识任务实例供外层配对 token 释放。
+   */
+  onAppSchemaLoadingChange?: (
+    loading: boolean,
+    info?: {
+      kind?: 'route-schema' | 'app-api'
+      key?: string
+      phase?: 'start' | 'success' | 'error' | 'skipped' | 'reset'
+    },
+  ) => void
+}
+
+export interface ProgressBarConfig {
+  enabled?: boolean
+  height?: number
+  showSpinner?: boolean
+  delayMs?: number
+  minVisibleMs?: number
+  scope?: 'shell' | 'viewport'
+  includeApiUrls?: string[]
+}
+
+export interface AppShellMotionConfig {
+  sidebar?: boolean
+  submenu?: boolean
+  flyout?: boolean
+  page?: boolean | 'fade' | 'fade-slide'
+  durationMs?: number
+  collapseWidth?: number
 }
 
 export interface RenderContextValue {

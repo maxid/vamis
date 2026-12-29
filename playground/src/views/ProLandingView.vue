@@ -234,6 +234,10 @@ const matrixCards = computed(() => {
         : 'Three login shells, credential/SMS panels, multi-step 2FA, forced password change, profile and error pages — deep-cloned and ready to ship.',
       tags: isZh ? ['3 种登录外观', '多步骤 2FA', '异常结果页'] : ['3 login shells', 'Multi-step 2FA', 'Error & result pages'],
       icon: ['M7 11V7a5 5 0 0 1 10 0v4', 'M5 11h14v10H5z', 'M12 15v2'],
+      originBadge: 'pro-* 内聚',
+      verifyKey: 'auth-portal',
+      verifyTo: '/pro/demo/login',
+      benchmarkTo: '/pro/demo/login',
     },
     {
       title: isZh ? '多页应用壳与按需加载' : 'Multi-Page Shell & Lazy Loading',
@@ -242,6 +246,10 @@ const matrixCards = computed(() => {
         : 'One config builds a full-viewport admin shell with menus, collapsible sidebar and breadcrumbs. Pages load remotely via schemaApi on route demand.',
       tags: ['createAdminApp', 'schemaApi', isZh ? '分路登录' : 'Route modes'],
       icon: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M14 14h7v7h-7z', 'M3 14h7v7H3z'],
+      originBadge: 'pro-* 内聚',
+      verifyKey: 'app-shell',
+      verifyTo: '/pro/demo/dashboard',
+      benchmarkTo: '/pro/demo/menu-visibility',
     },
     {
       title: isZh ? '无缝对接既有后端协议' : 'Fit Your Existing Backend Protocol',
@@ -250,6 +258,10 @@ const matrixCards = computed(() => {
         : 'No backend rewrite required. createProtocolFetcher adapts custom success codes and envelope fields, handles 401 refreshSession retries, and localizes messages.',
       tags: [isZh ? '协议适配' : 'Protocol adapter', 'API-01', 'refreshSession'],
       icon: ['M4 17l6-5-6-5', 'M12 19h8'],
+      originBadge: '原生能力',
+      verifyKey: 'protocol-adapter',
+      verifyTo: '/pro/demo/form-basic',
+      benchmarkTo: '/pro/demo/form-basic',
     },
     {
       title: isZh ? '企业级权限与安全防线' : 'Enterprise-Grade Security & ACL',
@@ -258,6 +270,10 @@ const matrixCards = computed(() => {
         : 'Project menu and button visibility by permission while the server enforces authorization. Identity-scoped cache isolation prevents cross-user leaks, backed by slider checks and SM crypto.',
       tags: [isZh ? '权限隔离' : 'Permission ACL', 'ACL-01', 'SM2/3/4'],
       icon: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', 'M9 12l2 2 4-4'],
+      originBadge: 'pro-* 内聚',
+      verifyKey: 'security-acl',
+      verifyTo: '/pro/demo/access-lab',
+      benchmarkTo: '/pro/demo/menu-visibility',
     },
     {
       title: isZh ? '企业样式在线定制' : 'Live Enterprise Theming',
@@ -266,6 +282,10 @@ const matrixCards = computed(() => {
         : 'Built-in style designer for theme packs, brand color, light/dark mode, density, radius and shell layout — live preview with persistent config.',
       tags: [isZh ? '6 套主题包' : '6 theme packs', isZh ? '样式设计器' : 'Style designer', isZh ? '深浅双模' : 'Dark mode'],
       icon: ['M21 4h-7', 'M10 4H3', 'M21 12h-9', 'M8 12H3', 'M21 20h-5', 'M12 20H3', 'M14 2v4', 'M8 10v4', 'M16 18v4'],
+      originBadge: '宿主扩展示范',
+      verifyKey: 'style-designer',
+      verifyTo: '/pro/demo/settings',
+      benchmarkTo: '/pro/demo/settings',
     },
     {
       title: isZh ? '一次生成，随处运行' : 'Generate Once, Run Anywhere',
@@ -274,6 +294,10 @@ const matrixCards = computed(() => {
         : 'Every template compiles to serializable plain JSON Schema. Mount with VamisRoot in Vue apps or vamis.embed in legacy HTML — zero Pro runtime dependency.',
       tags: ['VamisRoot', 'vamis.embed', isZh ? '纯 JSON' : 'Plain JSON'],
       icon: ['M12 2l9 5-9 5-9-5 9-5z', 'M3 12l9 5 9-5', 'M3 17l9 5 9-5'],
+      originBadge: '原生能力',
+      verifyKey: 'runtime-mount',
+      verifyTo: '/pro/demo/blocks-lab',
+      benchmarkTo: '/pro/demo/crud-general',
     },
   ]
 })
@@ -290,6 +314,8 @@ const scenarios = computed(() => {
         : ['Ship customer, ticket and settings consoles fast', 'Consistent navigation, auth and profile UX', 'Store plain JSON pages and deliver per tenant'],
       link: '/pro/demo',
       cta: isZh ? '查看完整后台演示' : 'Explore full admin demo',
+      originBadge: '已内聚',
+      verifyTo: '/pro/demo/dashboard',
     },
     {
       tag: isZh ? '流程与风控协作' : 'Workflow & Governance',
@@ -300,6 +326,8 @@ const scenarios = computed(() => {
         : ['Distinct menus and reports per role', 'Permission-projected buttons with confirm modals', 'Server re-authorization and optimistic locking'],
       link: '/pro/demo/orders',
       cta: isZh ? '体验订单审核流程' : 'Try order approval flow',
+      originBadge: '宿主扩展示范',
+      verifyTo: '/pro/demo/access-lab',
     },
     {
       tag: isZh ? '存量系统现代化' : 'Legacy Modernization',
@@ -310,9 +338,36 @@ const scenarios = computed(() => {
         : ['Embed new modules via vamis.embed without rewrites', 'Keep existing backend envelopes and session model', 'Decouple delivery with on-demand schemaApi pages'],
       link: '/docs/pro/getting-started',
       cta: isZh ? '阅读嵌入接入指南' : 'Read integration guide',
+      originBadge: '原生能力',
+      verifyTo: '/pro/demo/crud-general',
     },
   ]
 })
+
+const benchmarkLabLinks = [
+  { key: 'crud-general', label: '通用 CRUD 标尺', to: '/pro/demo/crud-general' },
+  { key: 'access-lab', label: '权限实验室', to: '/pro/demo/access-lab' },
+  { key: 'menu-visibility', label: '菜单四态', to: '/pro/demo/menu-visibility' },
+  { key: 'system-dict', label: '字典同源', to: '/pro/demo/system/dict' },
+  { key: 'blocks-lab', label: 'Block 扩展', to: '/pro/demo/blocks-lab' },
+  { key: 'form-validation', label: '表单校验', to: '/pro/demo/form-validation' },
+]
+
+function capabilityOrigin(item: { id: string; status: 'supported' | 'planned'; presetExports?: readonly string[] }) {
+  if (item.status === 'planned') {
+    if (item.id === 'pro-02-03-04-roadmap') {
+      return {
+        originBadge: '规划内聚中（当前为宿主组装演示）',
+        verifyTo: '/pro/demo/crud-general',
+      }
+    }
+    return { originBadge: '规划中（未内聚）', verifyTo: '' }
+  }
+  return {
+    originBadge: item.presetExports?.length || item.id.startsWith('pro-') ? 'pro-* 内聚' : '原生能力',
+    verifyTo: '',
+  }
+}
 </script>
 
 <template>
@@ -590,6 +645,22 @@ const scenarios = computed(() => {
                 class="rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
               >{{ tag }}</span>
             </div>
+            <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3 text-xs">
+              <span
+                :data-pro-origin-badge="card.originBadge"
+                class="rounded-full border border-border bg-muted px-2.5 py-0.5 font-medium text-muted-foreground"
+              >{{ card.originBadge }}</span>
+              <RouterLink
+                :to="card.verifyTo"
+                :data-pro-verify-link="card.verifyKey"
+                class="font-semibold text-primary hover:underline"
+              >在线验证</RouterLink>
+              <RouterLink
+                :to="card.benchmarkTo"
+                :data-pro-benchmark-note="card.verifyKey"
+                class="text-muted-foreground hover:text-foreground hover:underline"
+              >对标说明</RouterLink>
+            </div>
           </article>
         </div>
       </div>
@@ -610,7 +681,13 @@ const scenarios = computed(() => {
             :key="sc.title"
             class="flex min-w-0 flex-col rounded-xl border bg-card p-6 text-card-foreground shadow-sm transition hover:shadow-md"
           >
-            <span class="self-start rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">{{ sc.tag }}</span>
+            <div class="flex flex-wrap items-center gap-2 self-start">
+              <span class="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">{{ sc.tag }}</span>
+              <span
+                :data-scenario-origin-badge="sc.originBadge"
+                class="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+              >{{ sc.originBadge }}</span>
+            </div>
             <h4 class="mt-4 text-lg font-semibold tracking-tight">{{ sc.title }}</h4>
             <p class="mt-1 text-xs text-muted-foreground">{{ sc.audience }}</p>
             <ul class="mt-5 flex-1 space-y-2.5 text-sm text-muted-foreground">
@@ -619,13 +696,39 @@ const scenarios = computed(() => {
                 <span>{{ pt }}</span>
               </li>
             </ul>
-            <RouterLink :to="sc.link" class="mt-6 inline-flex items-center gap-1.5 border-t pt-4 text-sm font-semibold text-primary hover:underline">
-              {{ sc.cta }}
-              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </RouterLink>
+            <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4">
+              <RouterLink :to="sc.link" class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+                {{ sc.cta }}
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </RouterLink>
+              <RouterLink
+                :to="sc.verifyTo"
+                data-pro-scenario-verify
+                class="text-xs font-semibold text-primary hover:underline"
+              >在线验证</RouterLink>
+            </div>
           </article>
+        </div>
+
+        <div data-pro-benchmark-lab class="mt-8 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-base font-semibold text-foreground">{{ lang === 'zh' ? '竞品对标验证台' : 'Benchmark Verification Labs' }}</h4>
+            <span class="text-xs text-muted-foreground">{{ lang === 'zh' ? '直达真实对标场景，逐项在线复核' : 'Jump straight into real benchmark scenarios' }}</span>
+          </div>
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <RouterLink
+              v-for="item in benchmarkLabLinks"
+              :key="item.key"
+              :to="item.to"
+              :data-pro-benchmark-link="item.key"
+              class="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm font-medium text-foreground transition hover:border-primary/40 hover:bg-accent/50"
+            >
+              <span>{{ item.label }}</span>
+              <span class="text-xs font-semibold text-primary">{{ lang === 'zh' ? '在线验证' : 'Try live' }}</span>
+            </RouterLink>
+          </div>
         </div>
       </div>
     </section>
@@ -738,6 +841,18 @@ const scenarios = computed(() => {
                   <div class="min-w-0">
                     <p class="break-words text-xs font-medium text-foreground">{{ item.label }}</p>
                     <p class="mt-1 break-words text-[11px] leading-relaxed text-muted-foreground">{{ item.note }}</p>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                      <span
+                        :data-cap-origin-badge="capabilityOrigin(item).originBadge"
+                        class="rounded border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      >{{ capabilityOrigin(item).originBadge }}</span>
+                      <RouterLink
+                        v-if="capabilityOrigin(item).verifyTo"
+                        :to="capabilityOrigin(item).verifyTo"
+                        data-cap-verify-link
+                        class="text-[11px] font-semibold text-primary hover:underline"
+                      >在线验证</RouterLink>
+                    </div>
                   </div>
                   <span
                     data-cap-badge

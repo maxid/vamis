@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import { appNavKind, type AppNavItem, type ResolvedIcon } from '@maxid-open/vamis-core'
 import { VamisCaret } from '@maxid-open/vamis-ui'
 import IconMark from '../IconMark.vue'
@@ -17,6 +18,8 @@ const props = defineProps<{
   flyoutKey: string
   iconOf: (item: AppNavItem) => ResolvedIcon
   navItemStyle: (item: AppNavItem, depth: number) => Record<string, string | number> | undefined
+  motionSubmenu?: boolean
+  motionDurationMs?: number
 }>()
 
 const emit = defineEmits<{
@@ -74,6 +77,64 @@ function onSubmenuClick(item: AppNavItem, event: MouseEvent) {
 function onEnter(item: AppNavItem, event: MouseEvent) {
   emit('enter', item, event.currentTarget as HTMLElement)
 }
+
+const mountedSubmenuKeys = reactive(new Set<string>())
+const submenuTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+function clearSubmenuTimer(key: string) {
+  const timer = submenuTimers.get(key)
+  if (timer !== undefined) {
+    clearTimeout(timer)
+    submenuTimers.delete(key)
+  }
+}
+
+function syncSubmenuMounts() {
+  if (!props.motionSubmenu || props.folded) {
+    for (const key of [...submenuTimers.keys()]) clearSubmenuTimer(key)
+    mountedSubmenuKeys.clear()
+    return
+  }
+  const validKeys = new Set(props.items.map((item) => item.key))
+  for (const key of [...mountedSubmenuKeys]) {
+    if (!validKeys.has(key)) {
+      clearSubmenuTimer(key)
+      mountedSubmenuKeys.delete(key)
+    }
+  }
+  const rawDuration = props.motionDurationMs
+  const duration = typeof rawDuration === 'number' && Number.isFinite(rawDuration) && rawDuration >= 0 ? rawDuration : 280
+  for (const item of props.items) {
+    if (isOpen(item)) {
+      clearSubmenuTimer(item.key)
+      mountedSubmenuKeys.add(item.key)
+      continue
+    }
+    if (!mountedSubmenuKeys.has(item.key) || submenuTimers.has(item.key)) continue
+    const timer = setTimeout(() => {
+      submenuTimers.delete(item.key)
+      mountedSubmenuKeys.delete(item.key)
+    }, duration)
+    submenuTimers.set(item.key, timer)
+  }
+}
+
+const submenuStateSignature = computed(() =>
+  props.items.map((item) => `${item.key}:${isOpen(item) ? 1 : 0}`).join('|'),
+)
+watch(
+  () => [props.motionSubmenu, props.folded, props.motionDurationMs, submenuStateSignature.value] as const,
+  syncSubmenuMounts,
+  { immediate: true },
+)
+
+function isSubmenuContentMounted(item: AppNavItem): boolean {
+  return mountedSubmenuKeys.has(item.key)
+}
+
+onBeforeUnmount(() => {
+  for (const key of [...submenuTimers.keys()]) clearSubmenuTimer(key)
+})
 </script>
 
 <template>
@@ -98,6 +159,8 @@ function onEnter(item: AppNavItem, event: MouseEvent) {
         :flyout-key="flyoutKey"
         :icon-of="iconOf"
         :nav-item-style="navItemStyle"
+        :motion-submenu="motionSubmenu"
+        :motion-duration-ms="motionDurationMs"
         @toggle="emit('toggle', $event)"
         @flyout="(node, el) => emit('flyout', node, el)"
         @select="emit('select', $event)"
@@ -124,7 +187,37 @@ function onEnter(item: AppNavItem, event: MouseEvent) {
         <VamisCaret v-if="!folded" class="vamis-app__submenu-caret" variant="tree" :open="isOpen(item)" />
       </button>
       <div
-        v-if="!folded && isOpen(item)"
+        v-if="motionSubmenu && !folded"
+        class="vamis-app__submenu-wrap"
+        :class="{ 'is-closed': !isOpen(item) }"
+        :inert="!isOpen(item)"
+        :aria-hidden="!isOpen(item) ? 'true' : undefined"
+      >
+        <div v-if="isSubmenuContentMounted(item)" class="vamis-app__submenu-children">
+          <AppAsideNav
+            :items="item.children"
+            :depth="depth + 1"
+            :prefixes="prefixes"
+            :folded="folded"
+            :collapsible="collapsible"
+            :layout="layout"
+            :active-path="activePath"
+            :closed="closed"
+            :flyout-key="flyoutKey"
+            :icon-of="iconOf"
+            :nav-item-style="navItemStyle"
+            :motion-submenu="motionSubmenu"
+            :motion-duration-ms="motionDurationMs"
+            @toggle="emit('toggle', $event)"
+            @flyout="(node, el) => emit('flyout', node, el)"
+            @select="emit('select', $event)"
+            @enter="(node, el) => emit('enter', node, el)"
+            @leave="emit('leave')"
+          />
+        </div>
+      </div>
+      <div
+        v-else-if="!folded && isOpen(item)"
         class="vamis-app__submenu-children"
       >
         <AppAsideNav
@@ -139,6 +232,8 @@ function onEnter(item: AppNavItem, event: MouseEvent) {
           :flyout-key="flyoutKey"
           :icon-of="iconOf"
           :nav-item-style="navItemStyle"
+          :motion-submenu="motionSubmenu"
+          :motion-duration-ms="motionDurationMs"
           @toggle="emit('toggle', $event)"
           @flyout="(node, el) => emit('flyout', node, el)"
           @select="emit('select', $event)"
@@ -157,6 +252,7 @@ function onEnter(item: AppNavItem, event: MouseEvent) {
       :title="folded ? item.label : undefined"
       :aria-label="layout && folded ? item.label : undefined"
       :aria-current="activePath === item.path ? 'page' : undefined"
+      :tabindex="motionSubmenu && !isOpen(item) ? -1 : undefined"
       @click="emit('select', item)"
     >
       <IconMark v-if="item.icon" :icon="iconOf(item)" img-class="vamis-app__nav-icon" />

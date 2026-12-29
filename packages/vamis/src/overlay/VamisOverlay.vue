@@ -33,6 +33,7 @@ const activePlacement = ref('')
 const tooltipSide = computed(() => overlayTooltipSide(activePlacement.value || props.placement || ''))
 const ready = ref(false)
 const to = computed(() => resolveOverlayContainer(props.container))
+const layerDarkClass = computed(() => (props.show && props.target?.closest?.('.dark') ? 'dark' : ''))
 const teleportTarget = computed(() => {
   if (!props.show) return null
   const target = to.value
@@ -140,7 +141,7 @@ onBeforeUnmount(() => {
       ref="layerEl"
       class="vamis-overlay"
       :dir="env.direction"
-      :class="[layerClass, ready ? 'is-placed' : '']"
+      :class="[layerClass, layerDarkClass, ready ? 'is-placed' : '']"
       data-vamis-overlay-layer
       :data-vamis-overlay-owner="overlayOwner || undefined"
       :style="{ top: `${coords.top}px`, left: `${coords.left}px`, visibility: ready ? 'visible' : 'hidden' }"

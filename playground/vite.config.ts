@@ -304,6 +304,8 @@ export default defineConfig({
       { find: '@maxid-open/vamis-editor', replacement: pkg('vamis-editor') },
       { find: '@maxid-open/vamis/lazy', replacement: path.join(pkg('vamis'), 'lazy.ts') },
       { find: '@maxid-open/vamis/contracts', replacement: path.join(pkg('vamis'), 'contracts.ts') },
+      { find: '@maxid-open/vamis/blocks', replacement: path.join(pkg('vamis'), 'blocks/index.ts') },
+      { find: '@maxid-open/vamis/template-panel', replacement: path.join(pkg('vamis'), 'template-panel/index.ts') },
       { find: '@maxid-open/vamis', replacement: path.join(pkg('vamis'), 'index.ts') },
       {
         find: 'monaco-editor/min/vs/editor/editor.main.css',

@@ -325,7 +325,10 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
     seedExpanded(next)
   }
 
+  let sourceLoadSeq = 0
+
   async function loadSourceOptions() {
+    const seq = ++sourceLoadSeq
     const source = schema.value.source
     if (!source) return
     if (isOptionsVariableSource(source)) {
@@ -348,9 +351,10 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
         data: data.value,
         reason: 'init',
       })
-      if (result.skipped || !result.ok) return
+      if (seq !== sourceLoadSeq || result.skipped || !result.ok) return
       applyRemoteOptions(optionsFromPayload(result.data).list)
     } catch (error) {
+      if (seq !== sourceLoadSeq) return
       env.notify('error', error instanceof Error ? error.message : t('Options.runtime.sourceLoadFailed'))
     }
   }
@@ -387,13 +391,22 @@ export function useTreeField(schema: Ref<SchemaObject>, disabled?: Ref<boolean |
 
   watch(
     () => schema.value.options,
-    () => {
+    (nextOptions, prevOptions) => {
+      if (nextOptions === undefined && prevOptions === undefined && schema.value.source) return
       localOptions.value = null
       remoteFiltered.value = null
       cancelEdit()
       seedExpanded(normalizeOptions(schema.value.options, labelField.value, valueField.value))
     },
     { deep: true, immediate: true },
+  )
+
+  watch(
+    () => schema.value,
+    (next, prev) => {
+      if (next === prev || !schema.value.source || schema.value.options !== undefined) return
+      void loadSourceOptions()
+    },
   )
 
   watch(

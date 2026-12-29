@@ -1,5 +1,6 @@
 /** App 多页。对齐 Amis AppStore：相对 url 拼父级；schemaApi/schema、api、hide/param 路由、redirect/rewrite、breadcrumb。 */
 
+import { isVisible } from '../expr'
 import { filterTpl } from '../formula'
 import type { SchemaNode, SchemaObject } from '../types'
 
@@ -27,6 +28,8 @@ export type AppNavItem = {
   visible: boolean
   /** 无壳页标记：仅当 pages[].bare === true 时附加，默认不写入该键。 */
   bare?: boolean
+  /** 面包屑隐藏标记：仅当 pages[].hideInBreadcrumb === true 时附加，不影响菜单与路由。 */
+  hideInBreadcrumb?: boolean
   remote: boolean
   children: AppNavItem[]
 }
@@ -96,8 +99,9 @@ export function appRoutes(
       redirect: typeof page.redirect === 'string' && page.redirect ? page.redirect : undefined,
       rewrite: typeof page.rewrite === 'string' && page.rewrite ? page.rewrite : undefined,
       isDefault: page.isDefaultPage === true,
-      visible: page.visible !== false,
+      visible: isVisible(page, data),
       ...(page.bare === true ? { bare: true } : {}),
+      ...(page.hideInBreadcrumb === true ? { hideInBreadcrumb: true } : {}),
       remote: !!schemaApi && schemaApi !== false && schemaApi !== '',
       children,
     })
@@ -112,7 +116,7 @@ export function appBrandName(schema: unknown, data: Record<string, unknown> = {}
 }
 
 /**
- * 导航树（visible:false 不进菜单；参数路由 `/x/:id` 自动不出现在菜单，同 Amis `AppStore.navigations`）。
+ * 导航树（visible:false / visibleOn / hiddenOn 隐藏的项不进菜单；参数路由 `/x/:id` 自动不出现在菜单，同 Amis `AppStore.navigations`）。
  * 递归时保留原始 parentUrl 行为。
  */
 export function appNav(schema: unknown, data: Record<string, unknown> = {}, parentUrl = ''): AppNavItem[] {
@@ -300,14 +304,14 @@ export function appBreadcrumb(
     item.path.includes(':') ? appReplaceUrlParams(item.path, params) : item.path
   let bcn: AppBreadcrumbItem[]
   if (options.showFullBreadcrumbPath) {
-    bcn = trail.filter((item) => item.label).map((item) => ({ label: item.label, path: resolvePath(item) }))
+    bcn = trail.filter((item) => item.label && item.hideInBreadcrumb !== true).map((item) => ({ label: item.label, path: resolvePath(item) }))
   } else {
     bcn = trail
       .slice(0, -1)
-      .filter((item) => item.path && item.label)
+      .filter((item) => item.path && item.label && item.hideInBreadcrumb !== true)
       .map((item) => ({ label: item.label, path: resolvePath(item) }))
     const current = trail[trail.length - 1]
-    if (current?.label) bcn.push({ label: current.label, path: '' })
+    if (current?.label && current.hideInBreadcrumb !== true) bcn.push({ label: current.label, path: '' })
   }
   if (options.showBreadcrumbHomePath !== false && bcn[0]?.path !== '/') {
     bcn.unshift({ label: options.homeLabel || '首页', path: '/' })

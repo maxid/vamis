@@ -494,6 +494,7 @@ function scheduleMeasure() {
         :container="overlayContainer"
         :gap="4"
         placement="auto"
+        layer-class="vamis-tree-select__layer vamis-overlay--popover"
         @outside="closeMenu"
       >
         <div class="vamis-select__popover vamis-tree-select__popover" :style="popoverStyle">

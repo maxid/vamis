@@ -9,6 +9,9 @@ import type { SchemaObject } from '@maxid-open/vamis-core'
 import { buildOrderCenterPages } from '../../examples/pro/order-center'
 import { putDisplay, type AdminRoute, type AdminStyleConfig, type LoginShellVariant, type PageLayoutConfig } from '@maxid-open/vamis-pro'
 import { buildDemoLoginPages, parseLoginLayout } from './login-schema'
+import { buildDashboardExtraTabsBody } from '../../examples/pro/benchmark-dashboard-page'
+import { buildBenchmarkHiddenRoutes, buildBenchmarkMenuGroups } from '../../examples/pro/benchmark-menu'
+import { buildDeclarativeMenuGroup } from '../../examples/pro/benchmark-declarative-pages'
 
 export interface ProDemoShellOptions {
   style?: AdminStyleConfig
@@ -112,31 +115,33 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
               ],
             })),
           },
-          {
-            type: 'container', bodyClassName: 'pro-analysis',
-            body: [
-              {
-                type: 'container', bodyClassName: 'pro-block',
-                body: [
-                  key({ type: 'tpl' }, 'tpl', 'ProDemo.chart.amount.title'),
-                  { type: 'container', bodyClassName: 'pro-bars', body: [1200, 2350, 890, 0, 5600, 1780, 3100].map((amount, i) => key({
-                    type: 'tpl',
-                    className: 'pro-bar', style: { '--bar-height': `${amount / 56}%` },
-                  }, 'tpl', `ProDemo.chart.bar.${i}`)) },
-                ],
-              },
-              {
-                type: 'container', bodyClassName: 'pro-block',
-                body: [
-                  key({ type: 'tpl' }, 'tpl', 'ProDemo.chart.rank.title'),
-                  ...['星河商贸', '青禾科技', '长风物流', '云杉贸易', '远山制造'].map((name, i) => ({
-                    type: 'tpl', className: 'pro-rank',
-                    tpl: `<b>${i + 1}</b><span>${name}</span><strong>${['5,600', '4,130', '3,100', '1,200', '890'][i]}</strong>`,
-                  })),
-                ],
-              },
-            ],
-          },
+          ...buildDashboardExtraTabsBody([
+            {
+              type: 'container', bodyClassName: 'pro-analysis',
+              body: [
+                {
+                  type: 'container', bodyClassName: 'pro-block',
+                  body: [
+                    key({ type: 'tpl' }, 'tpl', 'ProDemo.chart.amount.title'),
+                    { type: 'container', bodyClassName: 'pro-bars', body: [1200, 2350, 890, 0, 5600, 1780, 3100].map((amount, i) => key({
+                      type: 'tpl',
+                      className: 'pro-bar', style: { '--bar-height': `${amount / 56}%` },
+                    }, 'tpl', `ProDemo.chart.bar.${i}`)) },
+                  ],
+                },
+                {
+                  type: 'container', bodyClassName: 'pro-block',
+                  body: [
+                    key({ type: 'tpl' }, 'tpl', 'ProDemo.chart.rank.title'),
+                    ...['星河商贸', '青禾科技', '长风物流', '云杉贸易', '远山制造'].map((name, i) => ({
+                      type: 'tpl', className: 'pro-rank',
+                      tpl: `<b>${i + 1}</b><span>${name}</span><strong>${['5,600', '4,130', '3,100', '1,200', '890'][i]}</strong>`,
+                    })),
+                  ],
+                },
+              ],
+            },
+          ]),
         ],
       },
     },
@@ -358,6 +363,9 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
       brandName,
       parseLoginLayout(options.loginLayout),
     ),
+    ...(buildBenchmarkMenuGroups(role) as unknown as AdminRoute[]),
+    ...(buildBenchmarkHiddenRoutes() as unknown as AdminRoute[]),
+    buildDeclarativeMenuGroup() as unknown as AdminRoute,
   ]
 
   const identity = options.userName || (role === 'admin' ? 'ProDemo.identity.admin' : 'ProDemo.identity.guest')
