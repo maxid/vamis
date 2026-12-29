@@ -39,6 +39,7 @@ const GLOBAL_SPECS = [
   '2026-12-26-vamis-generic-flow-and-crypto-design.md',
   '2026-12-26-vamis-pro-design.md',
   '2026-12-28-vamis-extension-architecture-design.md',
+  '2026-12-29-vamis-designer-contract-support-plan.md',
   '2026-12-29-vamis-pro-industry-commonality-design.md',
 ]
 
