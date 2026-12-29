@@ -1,7 +1,11 @@
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { embed } from '../src/embed'
-import { setChartRuntimeLoader } from '../../vamis/src/renderers/chartRuntime'
+import {
+  resetChartBmapLoaders,
+  setChartBmapLoaders,
+  setChartRuntimeLoader,
+} from '../../vamis/src/renderers/chartRuntime'
 import { VAMIS_CHART_THEME } from '../../vamis/src/renderers/chartTheme'
 import '@maxid-open/vamis'
 
@@ -69,6 +73,7 @@ beforeEach(() => {
   chartState.themes.length = 0
   chartState.maps.length = 0
   chartState.order.length = 0
+  resetChartBmapLoaders()
 })
 
 afterEach(() => {
@@ -530,5 +535,44 @@ describe('Chart parity (Amis 6.13.0 Chart.tsx)', () => {
     source.scoped.updateProps({ data: { chartOption: { series: [{ type: 'bar', data: [2, 3] }] } } })
     await flush(4)
     expect(chartState.instances.at(-1).option.series[0].data).toEqual([2, 3])
+  })
+
+  it('loads the bmap extension and Baidu script before init when loadBaiduMap is set', async () => {
+    const calls: string[] = []
+    setChartBmapLoaders({
+      extension: async () => {
+        calls.push('bmap')
+      },
+      baiduMap: async (ak) => {
+        calls.push(`ak:${ak}`)
+      },
+    })
+    mount({
+      type: 'chart',
+      loadBaiduMap: true,
+      ak: 'demo-ak',
+      config: { bmap: { center: [116.414, 39.915], zoom: 14, roam: true } },
+    })
+    await flush()
+    expect(calls).toEqual(['bmap', 'ak:demo-ak'])
+    expect(chartState.instances).toHaveLength(1)
+    expect(chartState.order.indexOf('init:vamis-cxd')).toBeGreaterThan(-1)
+    expect(chartState.instances[0].option.bmap.zoom).toBe(14)
+  })
+
+  it('does not load Baidu Map when loadBaiduMap is absent', async () => {
+    const calls: string[] = []
+    setChartBmapLoaders({
+      extension: async () => {
+        calls.push('bmap')
+      },
+      baiduMap: async () => {
+        calls.push('baidu')
+      },
+    })
+    mount({ type: 'chart', config: { series: [{ type: 'bar', data: [1] }] } })
+    await flush()
+    expect(calls).toEqual([])
+    expect(chartState.instances).toHaveLength(1)
   })
 })

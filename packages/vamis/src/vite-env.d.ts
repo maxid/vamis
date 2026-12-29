@@ -1,5 +1,9 @@
 /// <reference types="vite/client" />
 
+declare module 'echarts/extension/bmap/bmap' {
+  export const version: string
+}
+
 declare module 'sortablejs' {
   export interface SortableEvent {
     item: HTMLElement

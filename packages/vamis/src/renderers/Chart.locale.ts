@@ -7,6 +7,7 @@ export const CHART_RUNTIME_LOCALES: Record<string, LocaleConfig> = {
     'Chart.runtime.configMissing': 'chart 需要 spec.config 或 spec.api 返回 ECharts option，当前未配置。',
     'Chart.runtime.renderFailed': 'chart 渲染失败',
     'Chart.runtime.apiFailed': 'chart api 加载失败',
+    'Chart.runtime.baiduMapFailed': '百度地图加载失败',
   },
   'en-US': {
     'Chart.runtime.echartsMissing':
@@ -15,6 +16,7 @@ export const CHART_RUNTIME_LOCALES: Record<string, LocaleConfig> = {
       'Chart requires spec.config or an ECharts option returned by spec.api, but none is configured.',
     'Chart.runtime.renderFailed': 'Chart rendering failed',
     'Chart.runtime.apiFailed': 'Failed to load chart API',
+    'Chart.runtime.baiduMapFailed': 'Failed to load Baidu Map',
   },
 }
 

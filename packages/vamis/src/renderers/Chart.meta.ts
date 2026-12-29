@@ -152,8 +152,8 @@ export const CHART_NON_PROPERTY_FIELDS: Record<string, ChartNonPropertyFieldMeta
     reason: '运行时由 config/chart/api/source 驱动，不虚报 body 子 Schema 属性。',
   },
   loadBaiduMap: {
-    owner: '运行时未消费 schema.loadBaiduMap：Chart.vue 仅读取 mapURL/mapName',
-    reason: '不虚报百度地图加载开关。',
+    owner: 'Chart.vue 在 init 前加载 echarts bmap 扩展与百度地图脚本（schema.ak）',
+    reason: '对齐 Amis Chart.tsx loadBaiduMap / ak。',
   },
   'clickAction.*': {
     owner: 'clickAction 动作对象经 runAction 消费（完整 ECharts 参数）',

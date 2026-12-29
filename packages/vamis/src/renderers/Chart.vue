@@ -24,7 +24,7 @@ import {
   type PlainObject,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
-import { isVamisDarkTheme, loadChartRuntime, type ChartRuntime } from './chartRuntime'
+import { isVamisDarkTheme, loadBaiduMap, loadChartBmapExtension, loadChartRuntime, type ChartRuntime } from './chartRuntime'
 import { VAMIS_CHART_THEME } from './chartTheme'
 import { registerComponentRuntimeLocales, translateComponentRuntime } from '../component-runtime-locale'
 import { CHART_RUNTIME_LOCALES } from './Chart.locale'
@@ -201,6 +201,19 @@ async function ensureChart(): Promise<void> {
     if (disposed || !el.value || chart) return
     if (props.schema.mapURL && props.schema.mapName) {
       await loadChartMapData()
+      if (disposed || !el.value || chart) return
+    }
+    if (props.schema.loadBaiduMap) {
+      try {
+        await loadChartBmapExtension()
+        if (disposed || !el.value || chart) return
+        await loadBaiduMap(String(props.schema.ak ?? ''))
+      } catch {
+        chart = null
+        missingKey.value = 'Chart.runtime.baiduMapFailed'
+        missingDetail.value = ''
+        return
+      }
       if (disposed || !el.value || chart) return
     }
     activeThemeKey = themeKey()

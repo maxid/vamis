@@ -4,7 +4,7 @@ import * as ns from '@maxid-open/vamis/contracts'
 
 const UNITS = [
   { type: 'calendar', prefix: 'Calendar', keys: 30, locales: 'CALENDAR_LOCALES' },
-  { type: 'chart', prefix: 'Chart', keys: 62, locales: 'CHART_LOCALES' },
+  { type: 'chart', prefix: 'Chart', keys: 63, locales: 'CHART_LOCALES' },
   { type: 'steps', prefix: 'Steps', keys: 31, locales: 'STEPS_LOCALES' },
   { type: 'property', prefix: 'Property', keys: 22, locales: 'PROPERTY_LOCALES' },
   { type: 'sparkline', prefix: 'Sparkline', keys: 18, locales: 'SPARKLINE_LOCALES' },
@@ -33,6 +33,7 @@ describe('B-DispChart pure contracts entry and 8 locale packs', () => {
       'Chart.runtime.configMissing',
       'Chart.runtime.renderFailed',
       'Chart.runtime.apiFailed',
+      'Chart.runtime.baiduMapFailed',
     ]) {
       expect(makeTranslator('zh-CN')(key)).toBe(key)
     }
