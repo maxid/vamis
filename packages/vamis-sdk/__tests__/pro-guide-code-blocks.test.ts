@@ -3,6 +3,7 @@ import { transformWithEsbuild } from 'vite'
 import * as proRoot from '@maxid-open/vamis-pro'
 import * as coreRoot from '@maxid-open/vamis-core'
 import menuTransitionDoc from '../../../website/src/pro/menu-transition.md?raw'
+import accessControlDoc from '../../../website/src/pro/access-control.md?raw'
 import configurationDoc from '../../../website/src/pro/configuration.md?raw'
 import protocolDoc from '../../../website/src/pro/protocol-integration.md?raw'
 import gettingStartedDoc from '../../../website/src/pro/getting-started.md?raw'
@@ -166,5 +167,106 @@ describe('Pro 文档站新增指南 ts 代码块从 Markdown 原样提取实跑'
     const { form } = factory(deps) as { form: Rec }
     expect(form.data).toEqual({ username: 'admin', password: 'demo-admin-pwd', agreement: true })
     expect(form.type).toBe('form')
+  })
+})
+
+describe('权限管理指南（access-control.md）ts 与 json 示例实跑核验', () => {
+  it('runProAccessRuleDemo：命名规则、对象规则、按钮/字段 access 编译产出的公式用 core evalExpression 真值求值一致', async () => {
+    const { runProAccessRuleDemo } = await loadTsExports<{
+      runProAccessRuleDemo: () => {
+        adminCanApprove: boolean
+        staffCanApprove: boolean
+        combinedExpr: string
+        compiled: { body: Array<Record<string, unknown>> }
+      }
+    }>(accessControlDoc, 'export function runProAccessRuleDemo', ['runProAccessRuleDemo'])
+
+    const r = runProAccessRuleDemo()
+    expect(r.adminCanApprove).toBe(false)
+    expect(r.staffCanApprove).toBe(true)
+
+    // combinedExpr: codes order:approve AND role admin
+    expect(coreRoot.evalExpression(r.combinedExpr, { accessSubject: { roles: ['admin'], codes: ['order:approve'] } })).toBe(true)
+    expect(coreRoot.evalExpression(r.combinedExpr, { accessSubject: { roles: ['admin'], codes: [] } })).toBe(false)
+    expect(coreRoot.evalExpression(r.combinedExpr, { accessSubject: { roles: ['staff'], codes: ['order:approve'] } })).toBe(false)
+
+    const [approveBtn, deleteBtn, remarkField] = r.compiled.body
+    expect('access' in approveBtn).toBe(false)
+    expect('accessOnDeny' in approveBtn).toBe(false)
+    expect(approveBtn.disabledOn).toBeTruthy()
+    expect(approveBtn.visibleOn).toBeUndefined()
+    expect(deleteBtn.visibleOn).toBeTruthy()
+    expect(remarkField.visibleOn).toBe('(ownerId == accessSubject.userId)')
+
+    const adminData = { ownerId: 'u9', accessSubject: { roles: ['admin'], codes: [], userId: 'u1' } }
+    const staffOwnRow = { ownerId: 'u2', accessSubject: { roles: ['staff'], codes: ['order:approve'], userId: 'u2' } }
+    expect(coreRoot.evalExpression(approveBtn.disabledOn as string, adminData)).toBe(true)
+    expect(coreRoot.evalExpression(approveBtn.disabledOn as string, staffOwnRow)).toBe(false)
+    expect(coreRoot.evalExpression(deleteBtn.visibleOn as string, staffOwnRow)).toBe(true)
+    expect(coreRoot.evalExpression(remarkField.visibleOn as string, staffOwnRow)).toBe(true)
+    expect(coreRoot.evalExpression(remarkField.visibleOn as string, { ownerId: 'u8', accessSubject: staffOwnRow.accessSubject })).toBe(false)
+
+    // accessExpr 危险赋值被 ProAccess 拒绝
+    expect(() => proRoot.compileNodeAccessInSchema(
+      { type: 'button', accessExpr: 'ownerId = accessSubject.userId' },
+    )).toThrowError(/INVALID_ACCESS_RULE|accessExpr/)
+  })
+
+  it('buildProtectedCrudSpec：动作按钮 access 生效位置、敏感字段不进筛选、表格列不消费 field.access 均与文档一致', async () => {
+    const { buildProtectedCrudSpec } = await loadTsExports<{
+      buildProtectedCrudSpec: () => Record<string, unknown>
+    }>(accessControlDoc, 'export function buildProtectedCrudSpec', ['buildProtectedCrudSpec'])
+
+    const crud = buildProtectedCrudSpec()
+    expect(crud.type).toBe('crud')
+
+    const filter = crud.filter as Record<string, unknown>
+    const filterNames = ((filter.body as Array<Record<string, unknown>>) || []).map((f) => f.name)
+    expect(filterNames).toContain('orderNo')
+    expect(filterNames).not.toContain('secretNote')
+
+    const columns = crud.columns as Array<Record<string, unknown>>
+    const amountCol = columns.find((c) => c.name === 'amount')!
+    expect(amountCol).toBeTruthy()
+    expect(amountCol.visibleOn).toBeUndefined()
+
+    const opCol = columns.find((c) => c.type === 'operation')!
+    const rowBtns = opCol.buttons as Array<Record<string, unknown>>
+    const updateBtn = rowBtns.find((b) => typeof b.visibleOn === 'string' && (b.visibleOn as string).includes('ownerId == accessSubject.userId'))!
+    const removeBtn = rowBtns.find((b) => typeof b.visibleOn === 'string' && (b.visibleOn as string).includes("order:delete"))!
+    expect(updateBtn).toBeTruthy()
+    expect(removeBtn).toBeTruthy()
+
+    const ownPending = { status: 'pending', ownerId: 'u2', accessSubject: { roles: ['staff'], codes: [], userId: 'u2' } }
+    const otherPending = { status: 'pending', ownerId: 'u9', accessSubject: { roles: ['staff'], codes: [], userId: 'u2' } }
+    const adminOther = { status: 'pending', ownerId: 'u9', accessSubject: { roles: ['admin'], codes: [], userId: 'u1' } }
+    expect(coreRoot.evalExpression(updateBtn.visibleOn as string, ownPending)).toBe(true)
+    expect(coreRoot.evalExpression(updateBtn.visibleOn as string, otherPending)).toBe(false)
+    expect(coreRoot.evalExpression(updateBtn.visibleOn as string, adminOther)).toBe(true)
+
+    const headerToolbar = crud.headerToolbar as Array<Record<string, unknown> | string>
+    const createBtn = headerToolbar.find((b) => typeof b === 'object' && b.disabledOn) as Record<string, unknown>
+    expect(createBtn).toBeTruthy()
+    expect(coreRoot.evalExpression(createBtn.disabledOn as string, { accessSubject: { codes: [] } })).toBe(true)
+    expect(coreRoot.evalExpression(createBtn.disabledOn as string, { accessSubject: { codes: ['order:create'] } })).toBe(false)
+
+    // crudSpec 对象 codes 含 '/' 会按文档拒绝（字符集不含 /）
+    expect(() => proRoot.compileResourceCrud({
+      resource: 'x',
+      fields: [{ name: 'a', access: { codes: ['menu:/x'] } }],
+      actions: { list: { url: '/api/x', method: 'get' } },
+    })).toThrowError()
+  })
+
+  it('权限管理表单 json 围栏可解析且关键字段与文档约定一致', () => {
+    const blocks = [...accessControlDoc.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]))
+    const form = blocks.find((b) => b && b.name === 'roleMenuForm' && b.type === 'form') as Record<string, unknown>
+    expect(form).toBeTruthy()
+    const tree = ((form.body as Array<Record<string, unknown>>).find((n) => n.type === 'input-tree'))!
+    expect(tree.joinValues).toBe(false)
+    expect(tree.extractValue).toBe(true)
+    expect(tree.name).toBe('menuIds')
+    const actions = ((form.onEvent as Record<string, unknown>).submitSucc as Record<string, unknown>).actions as Array<Record<string, unknown>>
+    expect(actions.some((a) => a.actionType === 'proReloadMenus')).toBe(true)
   })
 })

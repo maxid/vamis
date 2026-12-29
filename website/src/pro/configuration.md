@@ -108,8 +108,8 @@ const appSchema = createAdminApp({
 ### 3.1 登录页与登录/登出闭环（已落地）
 
 - **方式**：登录布局标成 `bare: true`、`visible: false`，表单由服务端 `playground/src/pro/server/login-schema.ts` 组装并经 `/api/pro-mock/bootstrap` 下发：密码页用 `panel` 插槽传入 `createCredentialForm` 生成的表单（`form.data` **默认预填 `username: 'admin'`、`password: 'demo-admin-pwd'` 并预勾协议 `agreement: true`**），同时在标题说明区提供「演示账号：admin | viewer」`setValue` 分段按钮可切换填入不同账号，可直接点登录也可改填 `viewer` / `demo-viewer-pwd`；其余登录页用 `mode` 预置面板。登录页 `rememberAccount` 按账号字段白名单（`username`/`phone`）写 `localStorage`，绝不存密码、不查 DOM。
-- **首次登录改密**：`admin` 在 Mock 演示库里尚未完成首次改密时，登录成功返回 `firstLogin: true`，`pro-admin` 内置 `mustChangePassword`（`field: 'firstLogin'`、`url: '/first-password'`）自动进入 `/pro/demo/first-password` 并写入 `sessionStorage` 待改密标记（硬刷新仍拦截）。提交改密接口成功后清除标记并跳回工作台；Mock 侧记录该账号已完成首登，之后登录返回 `firstLogin: false` 直达后台；「重置演示数据」会恢复首登状态。`viewer` 默认不触发首登改密（要免首登快速测退出闭环可用 `viewer` / `demo-viewer-pwd`）。
-- **演示账号**：密码页 `admin` / `demo-admin-pwd` 或 `viewer` / `demo-viewer-pwd`（同源 RBAC 也支持 `manager` 角色预览）；短信页 `/login/sms` 任意手机号 + 验证码 `246810`；二次验证页 `/login/verify` 先输账号再输动态口令 `888888`（滑块只挡该页提交）；SSO 页只做站内跳转，不连外部身份服务。
+- **首次登录改密**：密码登录支持 `admin` 和 `viewer` 两个账号，Mock 库里 `firstLoginDone` **初始对两者都为 `false`**——任一账号首次登录（且请求未带已完成的客户端标记）都返回 `firstLogin: true`，`pro-admin` 内置 `mustChangePassword`（`field: 'firstLogin'`、`url: '/first-password'`）自动进入 `/pro/demo/first-password` 并写入 `sessionStorage` 待改密标记（硬刷新仍拦截，改密完成前直达其它后台 URL 也会被守卫拦回改密页）。在改密页提交（调 `POST /api/pro-mock/auth/first-password`，按 `account` 或会话标记记录对应账号已完成）成功后清除标记并跳回原目标或工作台；此后该账号登录返回 `firstLogin: false` 直达后台；「重置演示数据」会把 `admin` 和 `viewer` 两个账号的首登状态一并重置。
+- **演示账号**：密码登录仅支持 `admin` / `demo-admin-pwd` 或 `viewer` / `demo-viewer-pwd`（其他用户名返回业务码 `4001`）；`manager`（部门主管）不是密码登录账号，通过登录后演示控制条切角色或「角色菜单权限」页的「以所选角色预览左侧导航」体验其菜单视角。短信页 `/login/sms` 任意手机号 + 验证码 `246810`；二次验证页 `/login/verify` 先输账号再输动态口令 `888888`（滑块只挡该页提交）；SSO 页只做站内跳转，不连外部身份服务。
 - **闭环规则**：未登录访问后台子页自动跳 `/pro/demo/login?redirect=...`；登录成功跳回安全的 `redirect` 原目标（默认 `/pro/demo/dashboard`）；会话只存 `sessionStorage`（token、角色、昵称，不存密码），刷新自动恢复；点击右上角用户名 →「退出登录」调用会话 `logout()`（触发 `/api/pro-mock/auth/logout` 后端登出并清理本地会话）返回登录页，登录表单仍保持预填。
 
 ### 3.2 异步菜单与场景转场示例（`/pro/scene-demo`）
@@ -184,7 +184,7 @@ const appSchema = createAdminApp({
 
 ## 6. 访问控制（`access` / `ProAccess`）
 
-`pro-admin` 的 `access` 字段开启内聚权限模型（不配 `access` 时不做权限投影，`accessMode` 缺省 `'frontend'`）：
+`pro-admin` 的 `access` 字段开启内聚权限模型（不配 `access` 时不做权限投影，`accessMode` 缺省 `'frontend'`）。权限模型分层、规则表达式与 `accessExpr` 安全限制、`crudSpec` 权限输入差异、以及「菜单权限管理」功能完整搭建闭环见专题指南[权限管理与访问控制](/pro/access-control)：
 
 ### 6.1 壳级 `access` 配置（`ProAccessConfig`）
 
@@ -213,7 +213,7 @@ const appSchema = createAdminApp({
 ### 6.3 节点级字段与 `onDeny` 行为
 
 - **路由 `pages[]` 节点**可写：`access`（`ProAccessRule` 对象、`rules` 命名键字符串，或直接写 `accessExpr` 表达式字符串——字符串先查 `rules` 键，查不到就当 `accessExpr` 处理，并经 `assertSafeAccessExpr` 安全字符校验）、`accessExpr`（单独写表达式）、`onDeny` 或 `accessOnDeny`（覆盖默认值）、`fallback`（`onDeny: 'fallback'` 时该路由的兜底 Schema）。这些权限字段在编译进内层 `app.pages` 前会被剥掉，内层只收到原生 `visible` 与替换后的 `schema`。
-- **页面内部 Schema 节点**（`pages[].schema` 里的按钮、表单项、列容器等）：`pro-admin` 自动调用 `compileNodeAccessInSchema(schema, { rules, defaultOnDeny: 'hide' })`，把节点上的 `access` / `accessExpr` / `accessOnDeny` 深度编译成底座原生 `visibleOn` / `disabledOn` / 替换节点（只遍历 Schema 子节点槽位，不会把业务 `data` 对象里的同名字段误当权限字段）。
+- **页面内部 Schema 节点**（`pages[].schema` 里的按钮、表单项、列容器等）：`pro-admin` 自动调用 `compileNodeAccessInSchema(schema, { rules, defaultOnDeny: 'hide' })`，把节点上的 `access` / `accessExpr` / `accessOnDeny`（内部节点用 `accessOnDeny`，不读 `onDeny`）深度编译成底座原生 `visibleOn` / `disabledOn` / 互斥兄弟节点（只遍历 Schema 子节点槽位，不会把业务 `data` 对象里的同名字段误当权限字段；内部节点上 `forbidden` 也映射为 `disabledOn` 禁用而非 403 页，四态对照表见[权限管理与访问控制](/pro/access-control) §5.2）。
 
 `onDeny` 各取值在**路由/菜单**上的表现：
 
@@ -240,7 +240,7 @@ const appSchema = createAdminApp({
 | --- | --- |
 | `resource` / `name` / `label` / `primaryField` | 资源名（必填）；CRUD 实例 `name`（缺省由 `resource` 派生如 `ordersCrud`，同页多实例可用 `options.idPrefix` 前缀区分，不用随机数）；显示名；主键字段默认 `'id'` |
 | `fields` | `ProResourceField[]`（必填）：每项 `{ name, label?, type?, options?, dict?, filterable?, sensitive?, required?, validations?, validationErrors?, requiredOn?, disabledOn?, visibleOn?, hiddenOn?, static?, placeholder?, editable?, formProps?, columnProps?, display?, views?, colSpan?, access?, accessOnDeny? }`；`sensitive: true` 字段强制不进 URL query 同步白名单 |
-| `actions` | `ProCrudActions`：`list`（`ProApiBinding` 必填）、`read` / `detail`、`create` / `update` / `remove` / `batchRemove`（别名 `bulkRemove`）/ `batchUpdate`（均为 `ProResourceActionBinding`）、`extra`（额外自定义按钮 Schema 数组） |
+| `actions` | `ProCrudActions`：`list`（`ProApiBinding` 必填）、`read` / `detail`、`create` / `update` / `remove` / `batchRemove`（别名 `bulkRemove`）/ `batchUpdate`（类型均已声明；当前 `batchUpdate` 仅做形状与接口绑定预检，尚未生成批量编辑按钮 UI）、`extra`（额外自定义按钮 Schema 数组） |
 | `dicts` | `Record<string, ProDictSpec>` 命名字典表，字段通过 `dict: 'statusDict'` 引用 |
 | `presentation` / `detail` | 写表单承载方式 `'dialog'`（默认）或 `'drawer'`；`detail` 详情开关与 `label`/`presentation`（或 `false` 关闭） |
 | `versionField` / `concurrency` | 乐观锁版本字段（写动作自动带版本参数） |
@@ -257,7 +257,7 @@ const appSchema = createAdminApp({
 - `compileProDict(dict)` / `dictOptionsToMap`：`ProDictSpec` 支持静态 `options` 或远端 `source` / `api`（`source` 与 `api` 互斥、`options` 与二者互斥，三选一必填），远端字典支持 `labelField`（默认 `'label'`）/ `valueField`（默认 `'value'`）与 `cacheKey`；编译返回 `{ kind: 'static' | 'remote', ... }`。字典接口缓存精确失效用 `@maxid-open/vamis-pro/runtime` 导出的 `invalidateDictCache(env, target, dicts?)`——内部只调 `env.invalidateApiCache` 按 `urlPrefix` 或 `operation` 精准清除对应字典缓存（`target` 可直接传字典键名、`/url` 前缀或 `{ operation }`），不清空其它缓存分区。
 - `compileProFields(fields, mode, options)`：把同一组 `ProResourceField` 按 `'filter' | 'search' | 'form' | 'create' | 'edit' | 'list' | 'column'` 等视角编译成对应 Schema 控件数组。
 - `compileProDescriptions(fields 或 options)` 与 `compileProStatFilterCards(options)`：分别编译详情描述列表与可点击筛选的指标卡区 Schema。
-- `validateProBindings(schema, options)`：静态校验 Schema 中接口/操作绑定与已知 `type`（支持 `knownTypes` / `customTypes`），返回 `ProBindingDiagnostic[]` 诊断列表（不抛异常，适合构建期 CI 检查）。
+- `validateProBindings(schema, options)`：静态预检 Schema 中的组件 `type` 是否在内置已注册 type 集合内（`options.knownTypes` / `options.customTypes` 追加白名单），返回 `{ path, type, level, message }` 形式的 `ProBindingDiagnostic[]` 诊断列表（未命中项 `level: 'error'`，不抛异常，适合构建期 CI 拦截未知组件 `type`）。
 - `mapSchemaNodes(schema, predicate, updater)` 与 `withResourceActionOverrides(schema, overrides)`：纯数据局部覆写助手（深拷贝不改原对象，做原型键与危险数据校验）。
 
 ### 7.2 E-1 预编译 `vamis.template/v1` 模板
