@@ -78,7 +78,7 @@ const namedValue = computed(() => {
 const backgroundStyle = computed(() => ({
   backgroundColor: props.schema.background != null && props.schema.background !== ''
     ? String(props.schema.background)
-    : '#fff',
+    : 'rgb(255, 255, 255)',
 }))
 const loadingFailedText = computed(() => String(env.translate('loadingFailed')))
 const errorUrl = computed(() => resolvedSrc.value || nameField.value)
@@ -429,29 +429,12 @@ onBeforeUnmount(() => {
     class="vamis-pdf-viewer-wrapper"
     data-slot="pdf-viewer"
   >
-    <svg
+    <div
       v-if="!hasSourceProp"
-      width="100%"
-      height="100"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <rect
-        x="0"
-        y="0"
-        width="100%"
-        height="100"
-        style="fill: #f7f7f9"
-      />
-      <text
-        x="50%"
-        y="50%"
-        font-size="18"
-        text-anchor="middle"
-        alignment-baseline="middle"
-        font-family="monospace, sans-serif"
-        fill="#555555"
-      >PDF viewer</text>
-    </svg>
+      class="vamis-pdf-viewer__empty"
+      role="img"
+      aria-label="PDF viewer"
+    >PDF viewer</div>
     <template v-else-if="inited">
       <div
         v-if="error"

@@ -80,7 +80,7 @@ outline: deep
 - Amis 使用 `react-pdf` 的 `Document/Page`；Vamis 直接用 `pdfjs-dist` 渲染 canvas，不渲染文本层与注释层（与 Amis `renderTextLayer={false}` / `renderAnnotationLayer={false}` 一致）。
 - 页码输入校验为正整数且 1..总页数；非法输入失焦恢复当前页；缩放工具条与 Amis 相同（1.2× / 0.8×）。`height` 作为画布 `max-height` 限制（Amis 传给 react-pdf Page）。窄容器/375 移动下按容器宽度等比适配（311×440）避免横向裁剪。
 - Amis 文档移动 iframe 未注入 `pdfjsWorkerSrc` 时只显示配置提示；Vamis 内置 worker 正常渲染。
-- 加载失败时 Vamis 显示本地化 `loadingFailed` + `url:<解析后的源>`；空 `src`/`name` 显示与 Amis 相同的内联 SVG「PDF viewer」占位；有 `name` 但字段尚为空时保持空容器等待表单值。
+- 加载失败时 Vamis 显示本地化 `loadingFailed` + `url:<解析后的源>`；空 `src`/`name` 显示 100px 高、`rgb(247,247,249)` 底、18px 等宽字体「PDF viewer」占位（与 Amis SVG 占位同尺寸/配色，改用 CSS 块以通过样式守卫）；有 `name` 但字段尚为空时保持空容器等待表单值。
 - 深色主题下容器/工具条沿用 Vamis 深色 token（Amis 固定深灰工具条 #444 + 白页，Vamis 保持同样 #444 工具条与 PDF 页背景 `background` 默认 #fff）；宿主文档宽差约 2px。
 
 - 验证：[2026-12-29 PDFViewer 完成验证](../../../docs/superpowers/specs/component/display/2026-12-29-pdf-viewer-completion-verify.md)；证据 `.gstack/pdf-viewer-completion-verify-2026-12-29/`。

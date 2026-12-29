@@ -113,13 +113,13 @@ describe('PdfViewer real preview parity', () => {
   it('renders empty SVG placeholder without src/name, empty wrapper for unresolved name, and loads ArrayBuffer from name field', async () => {
     const empty = mount({ type: 'pdf-viewer' })
     await flush(3)
-    expect(empty.host.querySelector('[data-slot="pdf-viewer"] svg')).toBeTruthy()
+    expect(empty.host.querySelector('[data-slot="pdf-viewer"] .vamis-pdf-viewer__empty')).toBeTruthy()
     expect(empty.host.textContent).toContain('PDF viewer')
     expect(empty.host.querySelector('.vamis-pdf-viewer')).toBeNull()
 
     const namedEmpty = mount({ type: 'pdf-viewer', name: 'file' })
     await flush(3)
-    expect(namedEmpty.host.querySelector('[data-slot="pdf-viewer"] svg')).toBeNull()
+    expect(namedEmpty.host.querySelector('[data-slot="pdf-viewer"] .vamis-pdf-viewer__empty')).toBeNull()
     expect(namedEmpty.host.textContent?.trim()).toBe('')
 
     const bytes = new Uint8Array([37, 80, 68, 70]).buffer

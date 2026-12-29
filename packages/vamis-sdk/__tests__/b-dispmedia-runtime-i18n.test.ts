@@ -170,11 +170,11 @@ describe('B-DispMedia runtime i18n, host overrides and locale switching', () => 
 
     const pdf = mount({ type: 'pdf-viewer' }, { locale: 'zh-CN' })
     await flush()
-    expect(pdf.host.querySelector('[data-slot="pdf-viewer"] svg')).toBeTruthy()
+    expect(pdf.host.querySelector('[data-slot="pdf-viewer"] .vamis-pdf-viewer__empty')).toBeTruthy()
     expect(pdf.host.textContent).toContain('PDF viewer')
     pdf.scoped.updateProps({ locale: 'en-US' })
     await flush()
-    expect(pdf.host.querySelector('[data-slot="pdf-viewer"] svg')).toBeTruthy()
+    expect(pdf.host.querySelector('[data-slot="pdf-viewer"] .vamis-pdf-viewer__empty')).toBeTruthy()
 
     try {
       registerLocale('en-US', { 'OfficeViewer.runtime.notConnected': 'HOST_OFFICE_HINT' })

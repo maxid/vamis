@@ -469,10 +469,10 @@ describe('B-DispMedia runtime contract: log / office / pdf / video', () => {
     const pdfNodes = host.querySelectorAll('[data-slot="pdf-viewer"]')
     expect(pdfNodes).toHaveLength(2)
     const pdf = pdfNodes[0]
-    expect(pdf.querySelector('svg')).toBeTruthy()
+    expect(pdf.querySelector('.vamis-pdf-viewer__empty')).toBeTruthy()
     expect(pdf.textContent).toContain('PDF viewer')
     const pdfByName = pdfNodes[1]
-    expect(pdfByName.querySelector('svg')).toBeNull()
+    expect(pdfByName.querySelector('.vamis-pdf-viewer__empty')).toBeNull()
     expect(pdfByName.textContent?.trim()).toBe('')
 
     const officeNode = office.closest('.vamis-node')!

@@ -10,7 +10,7 @@
 
 ## 1. 边界与优先级（先读）
 
-1. **来源**：`src` 优先（字符串或解析出 `{value}` 的表达式/对象），`url` 为别名，`name` 读数据域（File/Blob/ArrayBuffer，另支持字符串 URL）；无 `src/url/name` 显示内联 SVG「PDF viewer」占位；有 `name` 但字段为空时保持空容器等待表单值。
+1. **来源**：`src` 优先（字符串或解析出 `{value}` 的表达式/对象），`url` 为别名，`name` 读数据域（File/Blob/ArrayBuffer，另支持字符串 URL）；无 `src/url/name` 显示 100px 高「PDF viewer」CSS 占位块（与 Amis SVG 占位同尺寸/配色）；有 `name` 但字段为空时保持空容器等待表单值。
 2. **请求**：只走 `env.fetcher`，不在组件内直接 fetch；api 为 `{url, method:'get', responseType:'arraybuffer'}`；若 fetcher 声明第三参则传 `AbortSignal`；支持 `{ok:false}` / `ok:true,data` / 直接返回 ArrayBuffer/Blob；解析失败（PDF.js 打开失败）与读取失败均进入错误态（`loadingFailed` + `url:<解析后地址>`），不伪造空白页。
 3. **渲染**：PDF.js `getDocument` + `getPage` 单页 canvas；宽 `width` 优先，缺省 `max(wrapper.clientWidth - 100, 300)`；窄容器（含 375 移动）将目标宽度钳到容器宽避免裁剪；`height` 设为画布 `max-height`；`background` 页面背景色默认 `#fff`；DPR ≤ 2，canvas CSS 尺寸按 `Math.floor(viewport)` 与 Amis/react-pdf 500×707 对齐。
 4. **搬运与竞态**：每次换源/改名/卸载 abort 当前 fetch、取消 render task、销毁 PDFLoadingTask 与 PDFDocumentProxy；加载序号丢弃过期结果；`AbortError` 不显示错误。
@@ -73,14 +73,14 @@ schema.src/url/name + data
 - `.vamis-pdf-viewer__loading` 100% 居中 + spinner 32。
 - `.vamis-pdf-viewer__tool`：绝对底部 60px，padding 5px 15px，`#444` 底、10px 圆角、白字、不可选；实测 250.5×32（Amis 250.5×32.1）。
 - 图标 wrapper 20×1em（14px 高），左右 10px margin；hover `--colors-brand-5`；页码 input 40 宽、原生 inset 边框/白底黑字，自动高 22.1（与 Amis 一致）；gap 左右 4px。
-- 空态 SVG：100% 宽 × 100 高，底 `#f7f7f9`，居中 monospace 18px `#555` 文案「PDF viewer」。
+- 空态占位块 `.vamis-pdf-viewer__empty`：100% 宽 × 100 高，底 `rgb(247,247,249)`，居中 `var(--fontFamilyMonospace)` / `var(--fontSizeXl)` 文案「PDF viewer」。
 
 ## 6. 当前状态与差异
 
 - **已验证**：桌面浅色双站 2 示例：基本 canvas 500×707（Amis x455 y229.6 / Vamis x449 y216.9，页面偏移差）、根高 807、工具条 250.5×32 vs 32.1、4 图标；放大 600×849、再缩小 479×679 两站一致；页码输入 `5` 失焦恢复 `1` 一致；上传 `simple.pdf` 后两站 canvas 500×707、文本 `File 重新选择 simple.pdf /1` 一致；Vamis 0 pageerror。
 - 深色 2 例：两站 0 error，几何完全同浅色（工具条 `rgb(68,68,68)`、白页、阴影一致）。
 - 375 移动：Vamis 0 error、无横向溢出，按容器宽渲染 311×440（根 311×540，工具条 y480），不裁剪；Amis 移动文档 iframe 因未注入 `pdfjsWorkerSrc` 仅显示配置提示（Amis 文档移动壳限制）。
-- 自动化：新增 SDK `pdf-viewer-ui.test.ts` 4 条（空占位/name 空容器/Blob 读取、fetcher arraybuffer 与 canvas/工具条/翻页/页码校验/缩放、表达式 src/background/height 与换源销毁、错误本地化与 PDF 打开失败）；core `api.test.ts` 新增 arraybuffer 1 条（ok/404）；更新 `b-dispmedia-*` 契约/面板/writeback/roundtrip/i18n/runtime 测试（属性 6、总属性 108/auto72/custom36、locale 17、B-DispMedia 24 条通过）；SDK 相关 15 条通过。
+- 自动化：新增 SDK `pdf-viewer-ui.test.ts` 4 条（空占位块/name 空容器/Blob 读取、fetcher arraybuffer 与 canvas/工具条/翻页/页码校验/缩放、表达式 src/background/height 与换源销毁、错误本地化与 PDF 打开失败）；core `api.test.ts` 新增 arraybuffer 1 条（ok/404）；更新 `b-dispmedia-*` 契约/面板/writeback/roundtrip/i18n/runtime 测试（属性 6、总属性 108/auto72/custom36、locale 17、B-DispMedia 24 条通过）；SDK 相关 15 条通过。
 - `pnpm sdk:build` 通过（pdfjs-dynamic chunk 417KB / worker 1.79MB 独立产物）；compare 桌面/移动 **2/2**（移动端仅记录全局字号 16/24 vs 14/21 差）。
 - **可数差异**：① Vamis 自带 worker，无需 `setGlobalOptions({pdfjsWorkerSrc})`，`env.pdfjsWorkerSrc` 可覆盖；Amis 移动文档 iframe 未注入 worker 显示提示；② 窄容器下 Vamis 按容器宽等比适配（移动 311×440）；Amis 固定传给 canvas 宽度；③ `height` 以 max-height 生效（Amis 传 react-pdf Page）；④ 无 text/annotation layer（与 Amis `renderTextLayer=false`/`renderAnnotationLayer=false` 同）；⑤ 宿主宽 762 vs 764；移动 compare 全局字号/行高差；⑥ `themeCss`/`wrapperCustomStyle` 未接（styles=[]）；⑦ `value`/`api` 等非文档字段不消费。
 - 对照：TODO **80%**；规格见 [完成验证规格](../../../superpowers/specs/component/display/2026-12-29-pdf-viewer-completion-verify.md)；证据 `.gstack/pdf-viewer-completion-verify-2026-12-29/`。
