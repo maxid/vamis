@@ -1,6 +1,6 @@
 # Pro 配置说明与目录边界
 
-本篇说明 `createAdminApp` 的配置规则，以及 `vamis-pro` 的源码与示例边界。资源页写在页面 `mode: 'resource'` 里，由入口内部编译。
+本篇说明两层配置的用法与边界：**运行时纯 JSON 壳配置 `type: 'pro-admin'`**（由接口下发、`pro-admin` 直接消费，涵盖登录策略、信封、异步菜单/转场、权限、进度条、动效、偏好等壳能力）与**生成期编译器 `createAdminApp`**（在服务端/构建期生成 `app` 或页面 Schema）。同时说明 `vamis-pro` 包源码与文档站示例、Mock 后端的目录边界。
 
 ## 1. 后台骨架 createAdminApp
 
@@ -82,30 +82,252 @@ const appSchema = createAdminApp({
 - 审核操作（v1 仅放行 `approve`）的 URL 支持 `{param}` 路径参数，默认把 `id` 映射到行主键（可用 `primaryKey` 改）。`permission` 若声明了 `allowedPermissions` 白名单则必须在白名单内；`permissionFlag` 只是前端展示投影，后端仍需独立鉴权。
 - 详情抽屉与审核写均输出标准 `page` + `crud` Schema，运行端只用 `VamisRoot` 或 `embed` 即可渲染。
 - `compileResourcePage` 仍从包根导出，供旧调用使用；新工程不要把它当作接入主入口。
+- 若需要更完整的**增删改查 + 字典 + 字段权限 + 批量操作**元数据编译，推荐用包根新导出的 `compileResourceCrud(spec)`（`ProCrudSpec`），见下文 §7「元数据 CRUD、字典与 E-1 预编译模板」。
 
 ## 3. 源码与示例目录边界（已落地）
 
-当前文档站 Pro 交付状态：`/pro` 宣传页与 `/pro/demo` 全站示例（含独立外观无壳登录页、角色与故障注入控制条、业务页与双通道 Mock）均已落地，并通过开发环境中间件与生产静态 `installMockFetch` 两种模式下的真实 Chromium 全旅程验收（外部网络请求 0、console.error 0）。
+当前文档站 Pro 交付状态：`/pro` 宣传页、`/pro/demo` 全站示例（含独立外观无壳登录页、生产级同源 RBAC 菜单权限、角色与故障注入控制条、业务页与双通道 Mock）、`/pro/scene-demo` 异步菜单与场景转场示例均已落地。文档站两个示例都通过开发环境中间件与生产静态 `installMockFetch` 两种模式下的真实 Chromium 验收（外部网络请求 0、无未捕获页面错误）。
 
-- `packages/vamis-pro/src/` 只保留通用编译器与预置模板：`layouts/admin.ts`、`patterns/resource-management.ts`、`presets/*.ts`、`renderers/*.ts`、`runtime.ts`、`path-prefix.ts`、`must-change-password.ts`、`remember-account.ts`、`capabilities.ts`、`error.ts`，包根不导出 Mock 或具体订单业务模板。
-- 订单业务示例配方已移到文档站 `playground/src/examples/pro/`，模拟数据与后端业务 Schema 集中在文档站 Pro 专属后端目录 `playground/src/pro/server/`（原 `src/mock/pro/` 已整体迁入并移除，`src/mock/` 只保留传输适配）。目前[全站示例](/pro/demo)前端只用 `<VamisRoot>` 挂载一个 `type: 'pro-admin'` + `schemaUrl: '/api/pro-mock/bootstrap?...'` 纯 JSON 节点，由 `pro-admin` 拉取接口下发的菜单与页面 Schema 并通过内置 `basePath: '/pro/demo'` 接入 `/pro/demo/...` 子路径深链（如 `/pro/demo/dashboard`、`/pro/demo/orders`、`/pro/demo/reports`、`/pro/demo/profile`、`/pro/demo/states`、`/pro/demo/403` 等，非 hash 模式、不污染全局 `#/`），刷新可直接恢复当前子页。未登记的子路径（如 `/pro/demo/this-route-does-not-exist`）显示 404 异常页，地址保持原样。内部已接入上述 `/api/pro-mock/` 接口的完整业务页：工作台（指标卡与趋势占位均标注演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、`Order.approve` 弹窗审核写）、管理报表（角色菜单显隐与权限投影访问控制，支持 URL 带 `?role=viewer` 或 `?role=admin` 预览不同角色视角）、个人中心（资料回填编辑与修改密码）、403/404/500 异常页与 `/states` 加载/合法空/请求失败三态演示；URL `?role=` 参数会经请求拦截器自动附加到全部 `/api/pro-mock/` 请求上。外壳按分区落地：品牌和 Logo 默认在顶栏，样式设计器可把品牌落到侧栏；顶栏同时放全局搜索、通知、主题和账号入口。侧栏布局把「总部工作区」放在菜单上方的独立功能区，和品牌区分开。菜单区是分组图标菜单，并支持带子菜单；侧栏收缩后子菜单以浮动层打开。侧栏下部功能区默认隐藏，样式设计器打开后才显示用户卡片、设置、帮助与退出。正文上方是面包屑。样式设计器可以把面包屑放到顶栏；这时桌面折叠钮改挂顶栏，用传统菜单折叠图标分隔品牌区和面包屑。侧栏可单独设成深色，不打开整页深色。页脚默认隐藏，样式设计器打开后才显示演示版权，内容默认左右居中。默认桌面折叠钮仍是侧栏右缘中段那颗圆形按钮。顶栏布局没有侧栏，品牌仍在顶栏。
+- `packages/vamis-pro/src/` 只保留通用编译器、纯函数策略与预置模板：`layouts/`（`admin.ts`、`admin-menu.ts`、`login.ts`、`page.ts`）、`patterns/`（`resource-management.ts`）、`presets/`（登录、多步、资料/异常、CRUD/详情/偏好/描述/指标卡模板）、`resource/`（`compile-crud.ts`、`dict.ts`、`fields.ts`、`overrides.ts`、`validate-pro.ts`）、`access/`（`rule.ts`、`expression.ts`）、`preferences/`（`prefs.ts`）、`transition/`（`menu-transition.ts`）、`renderers/`（`pro-admin.ts`、`pro-login.ts`、`pro-page.ts`、`pro-resource.ts`、扩展上下文与 schema-meta）、`runtime.ts`、`path-prefix.ts`、`must-change-password.ts`、`remember-account.ts`、`envelope.ts`、`shell-actions.ts`、`progress-config.ts`、`progress-controller.ts`、`capabilities.ts`、`locale.ts`、`locales/`、`error.ts`。包根**不导出 Mock，也不内置任何特定后端的业务模板**。
+- **运行端与生成器入口分离**：浏览器运行端从 `@maxid-open/vamis-pro/renderers` 导入 `registerProRenderers` 等渲染器与上下文 API；纯 JSON 生成器、编译器与纯函数策略从包根 `@maxid-open/vamis-pro` 导入；独立会话运行时组装 `createAdminRuntime`、偏好存储工厂 `createProPreferencesStore` 与字典缓存失效工具 `invalidateDictCache` 从 `@maxid-open/vamis-pro/runtime` 导入。
+- **订单业务示例配方**位于文档站 `playground/src/examples/pro/`，模拟数据与后端业务 Schema 集中在文档站 Pro 专属后端目录 `playground/src/pro/server/`。前端目录 `playground/src/pro/` 除宿主挂载、演示控制与样式设计器等测试台 UI 外不 import `server/` 任何文件（由隔离守卫测试锁定）。
 
-### 3.1 登录页与登录/登出闭环（已落地主体）
+### 3.0 全站示例 `/pro/demo`（生产级菜单权限同源）
 
-- **方式**：登录布局由 `createAdminApp` 编译并标成 `bare: true`、`visible: false`，具体表单面板由服务端 Schema 组装（`playground/src/pro/server/login-schema.ts`，经 `/api/pro-mock/bootstrap` 下发）：密码页用 `panel` 插槽传入 `createCredentialForm` 生成的表单并在 `body` 前插入「演示账号：admin | viewer」`setValue` 分段按钮（只显示账号、点击自动在后台填入对应密码），其余页用 `mode` 预置面板；演示业务参数不进 `vamis-pro` 布局包。宿主深链是 `/pro/demo/login`、`/pro/demo/login/sms`、`/pro/demo/login/sso`、`/pro/demo/login/verify`。登录时不渲染后台侧栏与顶栏。演示默认外观是左右分栏 `split`：左侧约占 52%，Logo 和系统名在左上，品牌区用主色样式；右侧登录区无边框，输入框可配占位，并带记住账号和协议确认。记住账号由 `pro-admin` 内置 `rememberAccount` 策略按账号字段白名单写入 `localStorage`（只存账号字段、绝不存密码，也不查 DOM）。未登录时可用演示条切换 `center` / `split` / `background`，也会保留 `loginLayout` 查询参数。`center` 与 `background` 在卡片上显示 Logo 和页面标题。
-- **首次登录改密**：账号在演示库里尚未完成首次改密时，登录成功只进入 `/pro/demo/first-password`。该页说明这是演示流程，不会真正修改后端密码；由 `pro-admin` 内置 `mustChangePassword`（配 `field: 'firstLogin'`、`url: '/first-password'`）写入 `sessionStorage` 待改密标记并强制留在改密页（硬刷新仍拦截）；提交改密接口成功后自动清除标记并跳回工作台。Mock 侧同时记录账号已完成状态，同一账号再次登录返回 `firstLogin: false` 直接进入后台；控制条「重置演示数据」重置 Mock 侧状态，下一次登录重新进入改密页。
-- **演示账号**：密码页用 `admin` / `demo-admin-pwd` 或 `viewer` / `demo-viewer-pwd`。短信页 `/login/sms` 用任意手机号和验证码 `246810`。二次验证页 `/login/verify` 先输入账号，再输入动态口令 `888888`；滑块只挡这一页的提交。SSO 页只做站内跳转，不连接外部身份服务。
-- **闭环规则**：未登录访问 `/pro/demo/...` 后台页会自动跳转到 `/pro/demo/login` 并带上 `redirect` 参数；登录成功进入后台并跳回原 `redirect` 目标（默认 `/pro/demo/dashboard`）；演示会话仅存于浏览器 `sessionStorage`（只存 token、角色和昵称，绝不存密码），刷新不丢；点击右上角用户名 →「退出登录」清除会话并返回登录页。
+[全站示例](/pro/demo)前端只通过 `<VamisRoot>` 挂载一个 `type: 'pro-admin'` 节点（`playground/src/pro/schema.ts` 的 `buildProDemoAdminSchema`）+ `basePath: '/pro/demo'`，并通过 `provideProAdminHost({ onSessionContext })` 只读获取会话上下文、`provideProExtensions({ hooks: { transformSchema } })` 把本地样式设计器外观叠加到接口下发的配置上。壳配置关键点：
 
-登录后页面上方是宿主浮层，默认收起，不占后台高度。页顶常驻提示「点此或移到顶部打开演示控制」；点提示、把鼠标移到顶部，或从账号菜单点「演示控制」，都会展开左右居中的**演示控制条**：可一键切换 `admin`/`viewer` 角色（调用 `setEnvCacheIdentity` 清理缓存分区与在途请求、同步权限菜单与访问投影，viewer 视角自动离开管理报表页）、设置接口延时毫秒数、注入业务失败/500 HTML/401/403/版本冲突故障，以及「样式设计」主按钮、一键「重置演示数据」（恢复初始订单、零延时与 Mock 侧首登状态）、「返回产品页」和收起按钮。顶栏「样式设计」打开右侧抽屉，改主题、布局、页脚和侧栏下部区，自定义品牌色可取消并回到当前主题包默认色，不跟演示控制挤在顶部。主题包、浅深色和密度走 Vamis 默认命名空间的主题 API（`createThemeChrome`），与文档站顶栏同一套存储，进出演示不会把站点主题打回默认。语言切换统一做成地球图标按钮：未登录时在页内右上角（`.pro-login-locale-btn`），登录后在后台顶栏（`.pro-header-locale-btn`）；演示站切语言只改 `locale` 与 Schema 本地化文本，不重建会话。登录页同样靠页顶提示展开演示控制切换登录布局；登录页与登录后打开的「样式设计」共用同一只右侧抽屉。折叠与可访问性也已验证：显式开启 `collapsibleSidebar: true`，桌面侧栏可折叠为图标栏；窄屏（375px）下侧栏为抽屉式，打开自动聚焦首个菜单项、按 Esc 或点遮罩关闭后焦点回到菜单触发按钮，菜单项点击跳转后抽屉自动收起；交互按钮均为原生 `button` 可键盘 Tab 访问，颜色全部走主题 token（深浅色可读），长英文接口地址采用自动断行防横向溢出。
+- `schemaUrl: '/api/pro-mock/bootstrap?role=...&loginLayout=...'` 下发远端菜单/页面/插槽 JSON；`access` 配 `{ accessMode: 'frontend', subjectApi: '/api/pro-mock/auth/subject?role=...', onDeny: 'hide' }`；`progressBar: true`；`motion: { sidebar: true, submenu: true, flyout: true, page: 'fade', durationMs: 280 }`；`preferences` 开启并持久化白名单偏好（`namespace: 'vamis-pro-demo-prefs'`）；内置 `basePath: '/pro/demo'` 子路径深链（非 hash 模式、不污染全局 `#/`），支持 `/pro/demo/dashboard`、`/pro/demo/orders`、`/pro/demo/reports`、`/pro/demo/profile`、`/pro/demo/states` 等刷新直达。未登记路径显示 404，地址保持原样。
+- **菜单权限与左侧导航同源，不再用演示假树**：
+  - 权限目录树直接由左侧导航**同一份 `pages`** 在后端投影生成（`playground/src/pro/server/menu-rbac.ts` 的 `menuCatalogTree` / `annotatePagesWithMenuAccess`）：同层级、同中文标题、**同菜单图标**（`icon` 同步下发/投影并应用 `iconMap` 解析与目录/页面回退图标），权限 `value` 直接取该节点的菜单权限码（页面 `menu:/路径`，分组 `menu:group:...`）。
+  - 角色-菜单授权持久在 Mock 后端的角色授权表（`admin` 系统管理员 / `manager` 部门主管 / `viewer` 访客角色），保存时后端自动补全父目录闭包（`expandWithParentDirs`）并递增 `permissionRevision`（`roleMenuVersion`）。
+  - `/bootstrap` 下发的 `pages` 经 `annotatePagesWithMenuAccess` 给非登录节点标注 `access: { codes: [权限码] }`；`pro-admin` 内聚 `ProAccess` 用 `subjectApi` 拉到的当前角色 `codes` 统一判权：无权限菜单 `visible: false` 隐藏，**非分组叶子路由直接输入 URL 访问时内容同样被替换为 403 禁止访问页**；`/admin-report` 接口后端也同时按 `menu:/reports` 权限码鉴权，前端显隐与后端接口权限一致。
+  - 「菜单权限」页保存角色授权后，`onEvent.submitSucc` 动作链执行壳内聚动作 `proReloadMenus`，原地重拉左侧菜单与 `subjectApi` 权限主体（并失效相关接口缓存分区），无需刷新浏览器即可看到新权限生效；页面还提供「以所选角色预览左侧导航」一键切换会话角色体验真实效果。
+- **业务页面**：工作台（指标卡与趋势占位标注演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、弹窗审核写）、管理报表（权限码 `menu:/reports` 控制菜单与页面/接口访问）、个人中心（资料回填编辑与修改密码）、403/404/500 异常页与 `/states` 加载/合法空/请求失败三态演示。外壳支持品牌落点（`header`/`aside`）、面包屑落点、深色侧栏（`asideDark`）、侧栏收缩（桌面 64px 图标栏 + 浮层子菜单；375px 移动抽屉聚焦/Esc/遮罩/跳转自动收起）、侧栏下部功能区与页脚开关；「样式设计」右侧抽屉与顶栏主题/深浅色/密度 API 共用 `vamis-theme` 命名空间存储。语言切换按钮未登录时在登录页右上角、登录后在后台顶栏，切语言只改 `locale` 与本地化文本，不重建会话。
+- **演示控制条**：登录后页顶浮层默认收起，点顶部提示、移到顶部或从账号菜单点「演示控制」展开：可切换 `admin`/`manager`/`viewer` 角色（同步更新会话角色、`?role=` query、权限主体与缓存分区）、设置接口延时、注入业务失败/500 HTML/401/403/版本冲突故障、打开「样式设计」抽屉、一键「重置演示数据」（重置订单、延时、故障与角色授权及首登状态）与「返回产品页」。登录页同样可用页顶提示切换 `split`/`center`/`background` 外观（`loginLayout` 查询参数）。
 
-### 4. 文档站双通道 Mock（已落地 `/api/pro-mock/`）
+### 3.1 登录页与登录/登出闭环（已落地）
 
-全站示例配套 Mock 全部由文档站工程的 Pro 后端目录 `playground/src/pro/server/` 提供（**不进入 `vamis-pro` 包**；前端目录 `playground/src/pro/` 除演示控制与样式设计器等测试台 UI 外不 import `server/` 任何文件，由隔离守卫测试锁定）。`playground/src/mock/handler.ts` 对 `/api/pro-mock/` 前缀前置分发到 `handleProMock({ method, pathname, query, body })`，因此开发环境 Vite 中间件与生产静态站的 `installMockFetch` 命中同一份处理器，纯静态部署（如 GitHub Pages）无需后端即可返回数据：
+- **方式**：登录布局标成 `bare: true`、`visible: false`，表单由服务端 `playground/src/pro/server/login-schema.ts` 组装并经 `/api/pro-mock/bootstrap` 下发：密码页用 `panel` 插槽传入 `createCredentialForm` 生成的表单（`form.data` **默认预填 `username: 'admin'`、`password: 'demo-admin-pwd'` 并预勾协议 `agreement: true`**），同时在标题说明区提供「演示账号：admin | viewer」`setValue` 分段按钮可切换填入不同账号，可直接点登录也可改填 `viewer` / `demo-viewer-pwd`；其余登录页用 `mode` 预置面板。登录页 `rememberAccount` 按账号字段白名单（`username`/`phone`）写 `localStorage`，绝不存密码、不查 DOM。
+- **首次登录改密**：`admin` 在 Mock 演示库里尚未完成首次改密时，登录成功返回 `firstLogin: true`，`pro-admin` 内置 `mustChangePassword`（`field: 'firstLogin'`、`url: '/first-password'`）自动进入 `/pro/demo/first-password` 并写入 `sessionStorage` 待改密标记（硬刷新仍拦截）。提交改密接口成功后清除标记并跳回工作台；Mock 侧记录该账号已完成首登，之后登录返回 `firstLogin: false` 直达后台；「重置演示数据」会恢复首登状态。`viewer` 默认不触发首登改密（要免首登快速测退出闭环可用 `viewer` / `demo-viewer-pwd`）。
+- **演示账号**：密码页 `admin` / `demo-admin-pwd` 或 `viewer` / `demo-viewer-pwd`（同源 RBAC 也支持 `manager` 角色预览）；短信页 `/login/sms` 任意手机号 + 验证码 `246810`；二次验证页 `/login/verify` 先输账号再输动态口令 `888888`（滑块只挡该页提交）；SSO 页只做站内跳转，不连外部身份服务。
+- **闭环规则**：未登录访问后台子页自动跳 `/pro/demo/login?redirect=...`；登录成功跳回安全的 `redirect` 原目标（默认 `/pro/demo/dashboard`）；会话只存 `sessionStorage`（token、角色、昵称，不存密码），刷新自动恢复；点击右上角用户名 →「退出登录」调用会话 `logout()`（触发 `/api/pro-mock/auth/logout` 后端登出并清理本地会话）返回登录页，登录表单仍保持预填。
 
-- **Schema 下发端点**：`GET /api/pro-mock/bootstrap?role=admin|viewer&loginLayout=split|center|background`（返回 `{ status: 0, data: { schema } }` 信封，`schema` 为纯 JSON `pro-admin` 配置：含按角色裁剪的 `pages`、登录页配置、首登改密页、顶栏与侧栏插槽，前端 `pro-admin` 直接经 `schemaUrl` 拉取）。
-- **可用端点**：`GET /api/pro-mock/orders`（支持 `page`/`perPage`/`orderNo`/`status` 筛选与分页，`?role=admin|viewer` 控制角色）、`POST /api/pro-mock/orders/{id}/approve`（带 `version` 乐观锁审核写，viewer 直接 HTTP 403，版本或状态不符返回业务码 409）、`GET /api/pro-mock/menu?role=...`、`GET /api/pro-mock/admin-report?role=...`、`POST /api/pro-mock/auth/login`（演示口令：admin 为 `demo-admin-pwd`、viewer 为 `demo-viewer-pwd`；未完成首次改密时返回 `firstLogin: true`）、`POST /api/pro-mock/auth/first-password`（仅首次登录可调用，成功后不改演示口令）、`POST /api/pro-mock/auth/logout`、`GET /api/pro-mock/auth/profile`、`POST /api/pro-mock/auth/password`。
-- **演示控制与故障注入**：`POST /api/pro-mock/control/delay`（`{ delayMs }` 设置后续全局延时，或在任意订单请求加 `?delayMs=200` 单次延时）、`POST /api/pro-mock/control/scenario`（切换 `businessError`/`fail500`/`unauthorized401`/`forbidden403`/`writeConflict` 等场景）、`POST /api/pro-mock/control/reset`（重置数据、场景、延时、日志和 Mock 侧首次登录状态；客户端待改密标记由改密接口成功自动清除或重新登录时按服务端标记刷新）。
-- **隔离保证**：`/api/pro-mock/` 下未注册的端点直接返回 HTTP 404（方法不符 405），不会落入通用示例 Mock 兜底；原有 `/api/mock2/*` 等组件示例请求完全不受影响。请求日志仅记录白名单参数，不记录密码或令牌值。
+### 3.2 异步菜单与场景转场示例（`/pro/scene-demo`）
 
-继续阅读：[企业协议接入](/pro/protocol-integration) · [认证模板与密码保护](/pro/auth-templates) · [返回 Pro 宣传页](/pro)
+[`/pro/scene-demo`](/pro/scene-demo) 演示「低码平台管理菜单与页面 Schema」的三段式异步加载模型，前端 `SceneDemoView.vue` 只写壳字段、`apiEnvelope`、`menuApi`/`menuOptions`/`menuTransition`、`header` 用户下拉和登录 `panel` 插槽，**不内联任何业务页面 Schema**：
+
+- 外层 `pro-admin` 配 `basePath: '/pro/scene-demo'`、`schemaUrl: '/api/pro-mock/scene/shell'`、`logoutUrl: '/api/pro-mock/scene/auth/logout'`、`progressBar`（开启）、`motion`（`page: 'fade'`），以及 `apiEnvelope: { codeField: 'code', successCode: 2000000, successField: 'success', msgField: 'message', dataField: 'data' }`。
+- 登录页 `panel` 用 `createCredentialForm` 生成并预填 `admin` / `demo-admin-pwd`；顶栏 `header` 放 `dropdown-button` 提供三角色切换预览（宿主 `sceneSwitchPreviewRole` actionHandler 调 `/scene/auth/issue-role` 换新 token 后 `session.update`，`pro-admin` 监听到 token 变化自动重拉 `menuApi`）和「退出登录」按钮（`actionType: 'proLogout'`，调 `/scene/auth/logout` 并清会话回登录页）。
+- 菜单、转场与页面 Schema 接口契约详见[异步菜单与场景转场](/pro/menu-transition)。
+
+## 4. 壳级加载进度条、动效与菜单样式（progressBar / motion / menuStyle）
+
+### 4.1 `progressBar`：壳顶部加载进度条
+
+`pro-admin` 默认 `progressBar: false`（关闭）。设为 `true` 或配置对象开启：
+
+| 字段 | 默认值 / 约束 | 说明 |
+| --- | --- | --- |
+| `enabled` | `false`（写 `progressBar: true` 时为 `true`） | 是否启用 |
+| `height` | `2`（整数，`1`–`4`） | 进度条像素高度，超出范围抛 `ProCompileError('INVALID_SHELL_CONFIG', path)` |
+| `showSpinner` | `false` | 是否在进度条右端显示加载小圆环 |
+| `delayMs` | `120`（`>= 0`） | 普通任务延迟多少毫秒后才显示进度条（防快请求闪一下） |
+| `minVisibleMs` | `200`（`>= 0`） | 一旦显示的最短停留毫秒数，避免一闪而过 |
+| `scope` | `'shell'` 或 `'viewport'`，默认 `'shell'` | `'shell'` 定位在壳容器顶部；`'viewport'` 固定在浏览器视口顶部 |
+| `includeApiUrls` | `[]` | 额外纳入进度条的业务接口 URL 前缀列表（默认空，业务接口不追踪） |
+
+**追踪范围（壳级加载才亮条，CRUD 操作不闪条）**：
+
+- 自动追踪：壳 `schemaUrl` 远端配置拉取、`menuApi` 菜单拉取、`access.subjectApi` 权限主体拉取、`App` 路由页面 Schema（`schemaApi`）加载、内联 `pages` 前端路径切换（`route-nav`，纯 URL query 变化如翻页/筛选不触发）、`beforeRouteChange` 守卫钩子执行期任务。路由导航任务使用 `immediate: true` 跳过 `delayMs` 立即显示，仍遵守 `minVisibleMs`。
+- 业务 `CRUD` 翻页/筛选/提交、表单保存等普通接口**默认完全不触发**顶部进度条——`wrapFetcherWithProgress` 只包装 `includeApiUrls` 显式匹配到的接口前缀，避免每次点查询顶部都闪。
+- 实现内聚在壳内：纯 TS 状态机 `createProProgressController`（`idle` / `active` / `finishing`，`PROGRESS_FINISH_DURATION_MS = 200`）+ 壳内普通 `div` + CSS `@keyframes`，颜色取 `var(--primary)`，不引入第三方进度条 npm 包、不往 `document.body` 塞全局节点或 `!important` 样式。`pro-admin` 开启自己的进度条时会关掉内层 `app.progressBar`，避免双层条叠放。
+- JS 控制：组件内 `useProProgress()` 或宿主 `provideProAdminHost({ onProgressContext })` 拿到 `{ start(), doneAll() }`（`start()` 返回幂等 `done` 释放函数，可手动把宿主自定义的壳级加载任务接入进度条）。包根导出 `normalizeProProgressBar`、`createProProgressController`、`PROGRESS_FINISH_DURATION_MS` 与类型 `ProgressBarConfig`、`ProProgressState` 等。
+
+### 4.2 `motion` 与 `menuStyle`：侧栏/菜单转场与激活样式
+
+`motion` **默认开启**（`motion: false` 全部关闭并恢复瞬时切换），`motion: true` 或对象开启：
+
+| 字段 | 默认值 / 约束 | 说明 |
+| --- | --- | --- |
+| `sidebar` | `true` | 侧栏宽度/折叠过渡 |
+| `submenu` | 跟随 `sidebar` | 侧栏内联子菜单展开/收起过渡 |
+| `flyout` | 跟随 `sidebar` | 收缩态浮动子菜单过渡 |
+| `page` | `false`（可选 `true` / `false` / `'fade'` / `'fade-slide'`） | 主区页面切换过渡方式 |
+| `durationMs` | `280`（整数 `100`–`500`） | 统一时长 CSS 变量，所有布局动画共用一个时间轴 |
+| `collapseWidth` | `64`（整数 `48`–`96`） | 桌面侧栏折叠后的图标栏宽度（px） |
+
+单时间轴原则：展开侧栏时文字延迟约 `0.35 × duration` 淡入防止折行抖动，收起时文字立即隐藏（`opacity: 0`）避免挤压换行；桌面 `aside` 折叠时 `padding-inline` 同步过渡到 0 使图标中心对齐；移动抽屉位移独立走固定平滑时长不被桌面折叠规则覆盖。`menuStyle` 可选 `'solid'`（默认，实底激活块）或 `'indicator'`（左侧 3px 激活指示条）。包根导出 `normalizeProMotion`、`normalizeProMenuStyle`。
+
+## 5. 用户偏好设置（`preferences`）
+
+`preferences` 在 `pro-admin` **默认关闭**。设为 `true` 或对象开启后，默认在顶栏工具区追加「偏好设置」入口按钮，点击打开右侧偏好抽屉（外观/布局/动效等表单项由 `createProPreferencesForm` 生成），点保存才写入持久化存储并触发 `hooks.onPreferencesChange`。
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enabled` | `true`（传对象时）；`preferences: false` / 不传为关闭 | 总开关 |
+| `namespace` | `'vamis-pro'`（有 `basePath` 时 `'vamis-pro<basePath>'`） | 存储命名空间 |
+| `storageKey` | 由 `namespace` 派生默认键 | 自定义 `localStorage` 键名 |
+| `persistKeys` | `DEFAULT_PRO_PERSIST_KEYS` | 允许持久化的偏好键白名单：`theme`、`dark`、`density`、`chromeRadius`、`brandColor`、`layout`、`brandPlacement`、`breadcrumbPlacement`、`asideDark`、`sidebarFolded`（也可按需把 `progressBar`、`motion`、`menuStyle` 等加进白名单，如 `/pro/demo`） |
+| `defaults` | `{}`（经 `mergeProPreferences` 合并） | 默认偏好值 |
+| `extensionFields` | `[]` | 业务自定义偏好表单项（`{ name, label, type, options?, min?, max?, step?, required?, placeholder?, validations? }`） |
+| `entry` | `'header'` | `'header'` 自动在顶栏放入口；`'none'` 不自动放（改用壳动作自己放按钮） |
+| `entryLabel` | `'Pro.preferences.entry'` | 入口按钮文案（支持词包 key） |
+| `withC9` | 按 `createProPreferencesForm` 默认 | 表单是否包含进度条/动效开关项 |
+| `applyToDocument` | `false` | `false` 时主题/深浅色/品牌色只作用在当前壳根节点（壳内弹层用壳内局部 portal 跟随深色）；`true` 时写到 `document.documentElement` 全局生效 |
+| `storage` | `localStorage` | **仅 JS 可传**的自定义存储适配器（`getItem`/`setItem`/`removeItem`），不能写进 JSON |
+
+壳内同时注册了三个动作处理函数（在 `pro-admin` 子树内可用 `actionType` 调用）：`proPreferencesOpen`（打开抽屉）、`proPreferencesSave`（保存当前表单）、`proPreferencesDiscard`（放弃修改关闭）。`entry: 'none'` 时可自己放一个 `{ "type": "button", "label": "偏好设置", "actionType": "proPreferencesOpen" }`。
+
+持久化安全约束：写入存储前只挑选 `persistKeys` 白名单字段，并递归剔除键名匹配 `/token|password|secret/i` 的敏感字段与函数/`undefined`/`Symbol` 等非纯 JSON 值。
+
+包根纯函数导出：`DEFAULT_PRO_PERSIST_KEYS`、`mergeProPreferences`、`pickPersistablePreferences`、`toThemeChrome`（偏好转 `ThemeChrome`）、`createProPreferencesForm`（偏好表单 Schema）；存储工厂 `createProPreferencesStore` 从 `@maxid-open/vamis-pro/runtime` 导出。
+
+## 6. 访问控制（`access` / `ProAccess`）
+
+`pro-admin` 的 `access` 字段开启内聚权限模型（不配 `access` 时不做权限投影，`accessMode` 缺省 `'frontend'`）：
+
+### 6.1 壳级 `access` 配置（`ProAccessConfig`）
+
+| 字段 | 类型 / 默认值 | 说明 |
+| --- | --- | --- |
+| `accessMode` | `'frontend' \| 'backend' \| 'mixed'`，默认 `'frontend'` | 见 §6.2 三种模式语义 |
+| `subject` | `ProAccessSubject` | 静态权限主体（`{ roles: string[], codes: string[], userId?, permissionRevision?, attrs? }`），纯 JSON 可写；运行时变化也会自动同步 |
+| `subjectApi` | `string \| Record<string, unknown>` | 权限主体接口（如 `/api/auth/subject`）。强制 `cache: 0` 经 `requestApi` 请求，返回的 `data`（或直接主体对象）需含 `roles`/`codes` 等字段；配置后**主体未加载完成前不渲染菜单**，避免越权菜单闪现 |
+| `rules` | `Record<string, ProAccessRule>` | 命名规则表，节点写 `access: 'order.approve'` 时若命中 `rules` 同名键就引用该规则；规则形如 `{ codes?: string[] \| { all?, any? }, roles?: ..., mode?: 'all' \| 'any', accessExpr?: string }` |
+| `onDeny` | `'hide' \| 'disable' \| 'forbidden' \| 'fallback'`，路由默认 `'hide'` | 路由/菜单默认拒绝策略（注意菜单不支持 `disable`，配了会抛 `ProCompileError('INVALID_ACCESS_RULE', ...)`，见 §6.3） |
+| `onRouteUnlisted` | `'forbidden' \| 'allow'`，默认 `'forbidden'` | 仅 `accessMode: 'backend'` 生效：后端未下发该路由时，是否把 `App` 默认兜底路由（`isDefaultPage`）内容替换为 403 页；设 `'allow'` 保留原兜底行为 |
+| `fallback` | `SchemaObject` | `onDeny: 'fallback'` 时默认替换显示的兜底 Schema（路由节点自身的 `fallback` 字段优先于它） |
+
+`subjectApi` 返回主体的 `permissionRevision` 若缺省，`pro-admin` 会按主体内容指纹自动维护递增版本；每次应用主体时会把 `{ accessSubject }` 注入 Vue 数据链 Scope（穿透内部 `page`/`form`/`crud` 的 `parentScope.resolved()`），让按钮/字段的 `visibleOn` / `disabledOn` 公式直接引用 `accessSubject.codes` 等变量实时重算，并通过 `setEnvCacheIdentity(childEnv, { userId, permissionRevision })` 切换接口缓存分区、中止旧身份在途请求，防止串角色缓存数据。
+
+### 6.2 三种 `accessMode`
+
+| 模式 | 菜单来源与判权逻辑 |
+| --- | --- |
+| `frontend`（默认） | 菜单来自内联 `pages` 或 `menuApi`（或 `schemaUrl` 下发的 `pages`）；`pro-admin` 在本地用 `subject`/`subjectApi` 对每个非公开路由节点的 `access` / `accessExpr` 求值，按 `onDeny` 投影显隐与页面内容（适合后端只给「权限码集合 `subjectApi`」、前端按码判权的架构） |
+| `backend` | 菜单直接以后端 `schemaUrl` 下发的 `pages` 为准（后端已裁好菜单，本地不逐个判 `access`）；额外通过 `onRouteUnlisted` 把未下发路由的兜底页替换为 403，拦截手动拼 URL 直达。本地内联 `pages` 里未被后端覆盖的登录页（`bare`/登录类型）会自动补齐 |
+| `mixed` | 合并内联 `pages` 与远端 `schemaUrl` 的 `pages`（`mergeMixedAdminPages` 按路径与分组顺序匹配合并，本地节点的 `access`/`onDeny` 优先保留）；非公开路由**同时满足「在后端 `pages` URL 集合内」且「本地 `access` 规则通过」才放行**，任一不满足按 `onDeny` 处理 |
+
+登录页、`bare: true`、`isDefaultPage: true`（404）等公开节点不做权限裁剪（`backend` 模式例外处理兜底页见上表）。
+
+### 6.3 节点级字段与 `onDeny` 行为
+
+- **路由 `pages[]` 节点**可写：`access`（`ProAccessRule` 对象、`rules` 命名键字符串，或直接写 `accessExpr` 表达式字符串——字符串先查 `rules` 键，查不到就当 `accessExpr` 处理，并经 `assertSafeAccessExpr` 安全字符校验）、`accessExpr`（单独写表达式）、`onDeny` 或 `accessOnDeny`（覆盖默认值）、`fallback`（`onDeny: 'fallback'` 时该路由的兜底 Schema）。这些权限字段在编译进内层 `app.pages` 前会被剥掉，内层只收到原生 `visible` 与替换后的 `schema`。
+- **页面内部 Schema 节点**（`pages[].schema` 里的按钮、表单项、列容器等）：`pro-admin` 自动调用 `compileNodeAccessInSchema(schema, { rules, defaultOnDeny: 'hide' })`，把节点上的 `access` / `accessExpr` / `accessOnDeny` 深度编译成底座原生 `visibleOn` / `disabledOn` / 替换节点（只遍历 Schema 子节点槽位，不会把业务 `data` 对象里的同名字段误当权限字段）。
+
+`onDeny` 各取值在**路由/菜单**上的表现：
+
+| `onDeny` | 侧栏菜单表现 | 非分组叶子路由直达表现 |
+| --- | --- | --- |
+| `'hide'`（默认） | `visible: false` 从菜单隐藏 | 路由内容替换为 403 禁止访问页（删 `schemaApi`） |
+| `'forbidden'` | 菜单保留可见（若原本未隐藏） | 点击或直达均显示 403 禁止访问页 |
+| `'fallback'` | 菜单保留可见 | 页面替换为节点 `fallback` → `access.fallback` → 内置默认提示页 |
+| `'disable'` | **不支持**：抛 `ProCompileError('INVALID_ACCESS_RULE', ...)`，请改用 `'forbidden'` 或 `'hide'`（`disable` 只用于按钮/表单项等页面内部节点） | 同左 |
+
+> 安全边界：前端 `ProAccess` 负责菜单显隐、页面内容与交互收敛，**不能替代后端鉴权**。业务接口和页面 Schema 下发接口必须在后端独立校验权限（如 `/pro/scene-demo` 的 `/page-schema` 对未授权页面编码返回业务码 `40301`，`/pro/demo` 的 `/admin-report` 校验 `menu:/reports` 权限码）。
+
+包根纯函数与工具导出：`compileAccessExpr` / `buildAccessExpr`（规则转 `ARRAYINCLUDES(accessSubject.codes, ...)` 公式字符串）、`evaluateAccess` / `evaluateAccessDetail`（JS 侧求值）、`projectAccessOnNode`（单节点投影）、`compileNodeAccessInSchema`（子树编译）、`assertAccessToken` / `assertSafeAccessExpr`（安全校验），以及菜单投影辅助 `projectAdminMenuTree`、`mergeMixedAdminPages`、`collectAdminPageUrls`。运行时上下文用 `useProAccess()`（`/renderers` 导出）读取 `{ subject, ready, setSubject, refresh }`。
+
+## 7. 元数据 CRUD、字典与 E-1 预编译模板
+
+以下编译器与模板全部从 `@maxid-open/vamis-pro` **包根**导出（纯 JSON 进、纯 Schema JSON 出，不依赖 Vue，可在服务端或构建期执行）：
+
+### 7.1 `compileResourceCrud(spec)`（`ProCrudSpec`）
+
+相比 §2 的 `mode: 'resource'` 简版，`compileResourceCrud` 面向完整的列表/表单/详情元数据驱动场景：
+
+| `ProCrudSpec` 字段 | 说明 |
+| --- | --- |
+| `resource` / `name` / `label` / `primaryField` | 资源名（必填）；CRUD 实例 `name`（缺省由 `resource` 派生如 `ordersCrud`，同页多实例可用 `options.idPrefix` 前缀区分，不用随机数）；显示名；主键字段默认 `'id'` |
+| `fields` | `ProResourceField[]`（必填）：每项 `{ name, label?, type?, options?, dict?, filterable?, sensitive?, required?, validations?, validationErrors?, requiredOn?, disabledOn?, visibleOn?, hiddenOn?, static?, placeholder?, editable?, formProps?, columnProps?, display?, views?, colSpan?, access?, accessOnDeny? }`；`sensitive: true` 字段强制不进 URL query 同步白名单 |
+| `actions` | `ProCrudActions`：`list`（`ProApiBinding` 必填）、`read` / `detail`、`create` / `update` / `remove` / `batchRemove`（别名 `bulkRemove`）/ `batchUpdate`（均为 `ProResourceActionBinding`）、`extra`（额外自定义按钮 Schema 数组） |
+| `dicts` | `Record<string, ProDictSpec>` 命名字典表，字段通过 `dict: 'statusDict'` 引用 |
+| `presentation` / `detail` | 写表单承载方式 `'dialog'`（默认）或 `'drawer'`；`detail` 详情开关与 `label`/`presentation`（或 `false` 关闭） |
+| `versionField` / `concurrency` | 乐观锁版本字段（写动作自动带版本参数） |
+| `columnsTogglable` / `filterTogglable` / `filterDefaultVisible` / `persistColumnsKey` | 列显隐开关（映射原生列配置）、筛选区开关/默认展开、列显隐本地持久化键（映射原生 `persistKey`） |
+| `syncLocation` / `view` / `search` | URL query 同步（`view.syncLocation` 优先，顶层 `syncLocation` 兜底，默认 `true`；在 `app` 壳内由 `AppRouteOwner` 按字段白名单同步）、视图模式 `{ mode?: 'table' \| 'list' \| 'cards', pageSize? }`、搜索配置 |
+| `refresh` | 轮询刷新 `{ mode: 'manual' \| 'interval' \| 'event', intervalMs?, silent?, stopWhenModalOpen? }`（映射底座 CRUD 轮询能力，弹窗打开时可暂停） |
+| `toolbar` / `headerToolbar` / `unsavedGuard` | 工具栏槽位自定义项（字符串预置位或 Schema 节点）与表单未保存离开提醒 |
+
+`ProResourceActionBinding` 在 `ProApiBinding`（`url` 与 `operation` 二选一，平铺或 `{ api: { ... } }` 嵌套均可，不能同给或同缺）基础上支持：`enabled`（`false` 关闭该动作）、`label` / `confirmText` / `confirmTitle`、`presentation`（`create`/`update` 支持 `'dialog'`/`'drawer'`；`'page'`/`'inline'` 当前抛 `UNSUPPORTED_PATTERN`）、`afterSuccess`（`'stay'` / `'back'` / `'detail'`）与 `afterSuccessUrl`、`versionField`、`dataFields`（提交字段白名单）、`access` / `accessOnDeny`（`'hide'` 或 `'disable'`）以及 `visibleOn` / `disabledOn`。`batchRemove` 默认请求体为 `{ ids: '$ids' }`（原生批量主键），也可通过 `data` 自定义映射。
+
+配套包根导出：
+
+- `compileProApiBinding(binding, path, defaultMethod)`：把 `url` 或 `operation` 绑定归一成标准 `ApiObject`。
+- `compileProDict(dict)` / `dictOptionsToMap`：`ProDictSpec` 支持静态 `options` 或远端 `source` / `api`（`source` 与 `api` 互斥、`options` 与二者互斥，三选一必填），远端字典支持 `labelField`（默认 `'label'`）/ `valueField`（默认 `'value'`）与 `cacheKey`；编译返回 `{ kind: 'static' | 'remote', ... }`。字典接口缓存精确失效用 `@maxid-open/vamis-pro/runtime` 导出的 `invalidateDictCache(env, target, dicts?)`——内部只调 `env.invalidateApiCache` 按 `urlPrefix` 或 `operation` 精准清除对应字典缓存（`target` 可直接传字典键名、`/url` 前缀或 `{ operation }`），不清空其它缓存分区。
+- `compileProFields(fields, mode, options)`：把同一组 `ProResourceField` 按 `'filter' | 'search' | 'form' | 'create' | 'edit' | 'list' | 'column'` 等视角编译成对应 Schema 控件数组。
+- `compileProDescriptions(fields 或 options)` 与 `compileProStatFilterCards(options)`：分别编译详情描述列表与可点击筛选的指标卡区 Schema。
+- `validateProBindings(schema, options)`：静态校验 Schema 中接口/操作绑定与已知 `type`（支持 `knownTypes` / `customTypes`），返回 `ProBindingDiagnostic[]` 诊断列表（不抛异常，适合构建期 CI 检查）。
+- `mapSchemaNodes(schema, predicate, updater)` 与 `withResourceActionOverrides(schema, overrides)`：纯数据局部覆写助手（深拷贝不改原对象，做原型键与危险数据校验）。
+
+### 7.2 E-1 预编译 `vamis.template/v1` 模板
+
+包根内置三份深冻结的 `UiTemplate` 纯数据模板（`apiVersion: 'vamis.template/v1'`、`kind: 'UiTemplate'`，可在低码平台资产库或构建期直接注册复用）：
+
+| 常量 | `metadata.name` | 用途 |
+| --- | --- | --- |
+| `PRO_CRUD_RESOURCE_TEMPLATE` | `vamis-pro.preset.crud-resource` | 通用 CRUD 资源页（`listUrl`/`createUrl` 必填，`crudName`/`pageTitle`/`createButtonLabel`/`titleColumnLabel`/`perPage` 可配） |
+| `PRO_DETAIL_TEMPLATE` | `vamis-pro.preset.detail-basic` | 基础详情页骨架；详情接口 URL 为可选参数，省略时不硬造接口而进入 `pendingBindings` 返回骨架 |
+| `PRO_PREFERENCES_FORM_TEMPLATE` | `vamis-pro.preset.preferences-form` | 偏好设置表单页骨架 |
+
+模板实例化用 `@maxid-open/vamis-core` 导出的统一函数 `instantiateSchemaTemplate(template, params, options?)`（不是 Pro 专有函数）：
+
+- 先经 `validateTemplate` 校验模板结构与 `params` JSON Schema（含必填、正则 `pattern`、URL 安全协议校验如拒绝 `javascript:`），失败返回 `{ ok: false, code, jsonPointer, message, diagnostics }`。
+- 成功返回 `{ ok: true, schema, sourceMap, requirements, pendingBindings }`：`schema` 是可直接挂载的 `SchemaObject`（可继续过 `JSON.stringify`/`parse` 纯 JSON 下发），`pendingBindings` 列出未传 URL 参数而留待宿主补绑的槽位。
+
+```ts
+import { instantiateSchemaTemplate } from '@maxid-open/vamis-core'
+import { PRO_CRUD_RESOURCE_TEMPLATE, compileResourceCrud } from '@maxid-open/vamis-pro'
+
+// 方式一：元数据字段 + 动作绑定编译 CRUD
+export function buildOrderCrudPage() {
+  return compileResourceCrud({
+    resource: 'orders',
+    label: '订单中心',
+    fields: [
+      { name: 'orderNo', label: '订单号', filterable: true },
+      { name: 'status', label: '状态', filterable: true, options: [{ label: '待处理', value: 'pending' }, { label: '已完成', value: 'done' }] },
+    ],
+    actions: {
+      list: { url: '/api/orders', method: 'get' },
+      create: { url: '/api/orders', method: 'post', presentation: 'dialog' },
+      update: { url: '/api/orders/${id}', method: 'put', presentation: 'drawer' },
+    },
+  })
+}
+
+// 方式二：实例化 vamis.template/v1 预编译模板
+export function buildOrderCrudFromTemplate() {
+  const res = instantiateSchemaTemplate(PRO_CRUD_RESOURCE_TEMPLATE, {
+    listUrl: '/api/orders',
+    createUrl: '/api/orders',
+    pageTitle: '订单中心',
+  })
+  if (!res.ok) throw new Error(`${res.code}: ${res.message}`)
+  return res.schema
+}
+```
+
+## 8. 文档站双通道 Mock（已落地 `/api/pro-mock/`）
+
+全站示例配套 Mock 全部由文档站工程的 Pro 后端目录 `playground/src/pro/server/` 提供（**不进入 `vamis-pro` 包**）。`playground/src/mock/handler.ts` 对 `/api/pro-mock/` 前缀前置分发到 `handleProMock({ method, pathname, query, body, headers })`（并透传请求头供 scene 接口解析 Bearer 角色），因此开发环境 Vite 中间件与生产静态站的 `installMockFetch` 命中同一份处理器，纯静态部署（如 GitHub Pages）无需后端即可返回数据：
+
+- **壳与权限主体端点**：
+  - `GET /api/pro-mock/bootstrap?role=admin|manager|viewer&loginLayout=split|center|background`：返回 `{ status: 0, data: { schema } }`，`schema` 为纯 JSON 壳配置（含 `pages`、登录页、首登改密页、顶栏与侧栏插槽，且 `pages` 已由 `annotatePagesWithMenuAccess` 标注 `access.codes`）。
+  - `GET /api/pro-mock/auth/subject?role=...`：返回 `ProAccess` 权限主体 `{ roles, roleLabel, codes, permissionRevision }`（放在标准信封 `data` 内），供 `access.subjectApi` 消费。
+- **同源菜单权限 RBAC 端点**（挂在 `/api/pro-mock/benchmark/` 路由组内）：
+  - `GET /api/pro-mock/benchmark/menu-tree`：从左侧导航同一份 `pages` 投影的权限分配树（含节点 `icon`、`value` 权限码、`label` 中文标题与层级）。
+  - `GET /api/pro-mock/benchmark/role-menus?targetRole=...`：指定角色当前已授权的菜单码与最小勾选集合。
+  - `GET /api/pro-mock/benchmark/roles`：三个角色（`admin`/`manager`/`viewer`）及各自当前勾选菜单码列表。
+  - `POST /api/pro-mock/benchmark/roles/{role}/menus`：保存角色菜单授权，请求体 `{ menuIds: string[] }`（非数组返回业务码 `4006`），后端补全父目录闭包并递增权限版本。
+- **场景转场示例端点**（`/api/pro-mock/scene/*`，统一非标准信封 `{ code: 2000000, message, success: true, data }`，业务失败 HTTP 200 + 非成功 `code` + `success: false`）：
+  - `GET /scene/shell`：壳外观配置（不含 `header` 用户区，避免覆盖宿主内联 `header`）。
+  - `POST /scene/auth/login`（`admin`/`demo-admin-pwd`、`manager`/`demo-manager-pwd`、`viewer`/`demo-viewer-pwd`）、`POST /scene/auth/logout`（记录带 Bearer 的登出请求）、`POST /scene/auth/issue-role`（演示角色切换签发 token）。
+  - `POST /scene/menu/tree`：按当前 Bearer 角色授权过滤后的业务菜单树（含 `extend.type` `'0'` 目录 / `'1'` 菜单 / `'2'` 按钮 / `'3'` 转场容器）。
+  - `GET|POST /scene/page-schema?code=${key}`：按页面编码下发页面 Schema，同时校验当前角色授权（未授权返回业务码 `40301`，不存在返回 `40404`）。
+  - `/scene/projects`、`/scene/device-overview`、`/scene/devices` 业务数据接口，以及 `/scene/permission/menu-tree`、`/scene/permission/role-menus`、`POST /scene/permission/roles/{role}/menus` 权限管理接口（保存后 `grantVersion` 递增）。
+- **订单与业务网关**：`GET /api/pro-mock/orders`（分页与 `orderNo`/`status` 筛选）、`POST /api/pro-mock/orders/{id}/approve`（`version` 乐观锁审核，viewer 或无权限角色 HTTP 403，版本/状态冲突返回业务冲突码）、`GET /api/pro-mock/menu?role=...`、`GET /api/pro-mock/admin-report?role=...`（同时校验 `menu:/reports` 权限码）、`POST /api/pro-mock/auth/login`、`POST /api/pro-mock/auth/first-password`、`POST /api/pro-mock/auth/logout`、`GET /api/pro-mock/auth/profile`、`POST /api/pro-mock/auth/password` 以及 `/benchmark/*` 对标业务端点。
+- **演示控制与故障注入**：`POST /api/pro-mock/control/delay`（`{ delayMs }` 或单次 `?delayMs=200`）、`POST /api/pro-mock/control/scenario`（`businessError`/`fail500`/`unauthorized401`/`forbidden403`/`writeConflict` 等）、`POST /api/pro-mock/control/reset`（重置订单、场景、延时、日志、角色授权与 Mock 侧首登状态）、`GET /api/pro-mock/control/requests`（脱敏请求日志）。
+- **隔离保证**：`/api/pro-mock/` 下未注册的端点直接返回 HTTP 404（方法不符 405，scene 业务未定义按 scene 信封返回），不会落入通用示例 Mock 兜底；原有 `/api/mock2/*` 等组件示例请求完全不受影响。请求日志仅记录白名单参数，不记录密码或令牌值。
+
+继续阅读：[异步菜单与场景转场](/pro/menu-transition) · [企业协议接入](/pro/protocol-integration) · [认证模板与密码保护](/pro/auth-templates) · [全站示例](/pro/demo) · [返回 Pro 宣传页](/pro)

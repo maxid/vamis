@@ -200,4 +200,4 @@ const rows = PRO_CAPABILITY_MANIFEST.map((item) => ({
 
 清单项状态由契约测试与包导出、包 `private` 状态及执行计划勾选进度双向锁定；交付进度变化时必须同步更新常量状态，不要在宣传页另写冲突的手写标签。
 
-文档站 Pro 说明指南位于 `website/src/pro/`（接入指南、配置说明、企业协议接入、认证模板与密码保护，侧栏配置为 `website/nav.mjs` 的 `proNav`），在站点内对应 `/docs/pro/*` 路由，可直接跳转 `/pro` 与 `/pro/demo`。详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。
+文档站 Pro 说明指南位于 `website/src/pro/`（接入指南、配置说明、异步菜单与场景转场、企业协议接入、认证模板与密码保护，侧栏配置为 `website/nav.mjs` 的 `proNav`），在站点内对应 `/docs/pro/*` 路由，可直接跳转 `/pro`、`/pro/demo` 与 `/pro/scene-demo`（异步菜单 + 场景转场 + 非标准信封三段式低码演示）。详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。

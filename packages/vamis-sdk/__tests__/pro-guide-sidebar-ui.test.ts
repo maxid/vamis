@@ -23,12 +23,13 @@ type MountedApp = { app: App; host: HTMLElement; router: Router }
 
 const apps: MountedApp[] = []
 
-const GUIDE_SLUGS = ['getting-started', 'configuration', 'protocol-integration', 'auth-templates'] as const
+const GUIDE_SLUGS = ['getting-started', 'configuration', 'menu-transition', 'protocol-integration', 'auth-templates'] as const
 const GUIDE_TITLES: Record<(typeof GUIDE_SLUGS)[number], string> = {
-  'getting-started': '接入指南',
-  configuration: '配置说明',
-  'protocol-integration': '企业协议接入',
-  'auth-templates': '认证模板与密码保护',
+  'getting-started': 'Vamis Pro 接入指南',
+  configuration: 'Pro 配置说明与目录边界',
+  'menu-transition': '异步菜单与场景转场',
+  'protocol-integration': '企业后端协议接入',
+  'auth-templates': '认证模板与密码保护说明',
 }
 
 const proNav = (siteNav as unknown as { proNav?: { text: string; link: string }[] }).proNav
@@ -115,6 +116,7 @@ describe('§9.4.1 第 2 项：website/src/pro 指南、proNav 侧栏挂载与 /p
     }
     expect(links).toContain('/pro')
     expect(links).toContain('/pro/demo')
+    expect(links).toContain('/pro/scene-demo')
 
     const map = (siteNav as unknown as { sidebar: () => Record<string, unknown[]> }).sidebar()
     const proEntry = map['/pro/'] as Array<{ items?: unknown[] }>
@@ -129,6 +131,8 @@ describe('§9.4.1 第 2 项：website/src/pro 指南、proNav 侧栏挂载与 /p
     expect(playgroundHref('/pro/demo')).toBe('/pro/demo')
     expect(playgroundHref('/pro/demo/dashboard')).toBe('/pro/demo/dashboard')
     expect(playgroundHref('/pro/demo/orders#list')).toBe('/pro/demo/orders#list')
+    expect(playgroundHref('/pro/scene-demo')).toBe('/pro/scene-demo')
+    expect(playgroundHref('/pro/scene-demo/iot/project?projectName=x')).toBe('/pro/scene-demo/iot/project?projectName=x')
 
     for (const slug of GUIDE_SLUGS) {
       expect(playgroundHref(`/pro/${slug}`)).toBe(`/docs/pro/${slug}`)
@@ -161,12 +165,13 @@ describe('§9.4.1 第 2 项：website/src/pro 指南、proNav 侧栏挂载与 /p
     expect(groupsForPath('/components/crud')).toBe(componentGroups)
   })
 
-  it('4 篇指南均可经 resolveDoc 解析并渲染，内链 href 指向正确目标且不含禁词', async () => {
+  it('5 篇指南均可经 resolveDoc 解析并渲染，标题匹配、内链 href 指向正确目标且不含禁词', async () => {
     for (const slug of GUIDE_SLUGS) {
       const path = `/docs/pro/${slug}`
       const doc = await resolveDoc(path)
       expect(doc, `resolveDoc(${path}) must find website/src/pro/${slug}.md`).toBeTruthy()
       expect(doc!.rel).toBe(`/pro/${slug}.md`)
+      expect(doc!.raw.split('\n', 1)[0]).toBe(`# ${GUIDE_TITLES[slug]}`)
       expect(doc!.raw.length).toBeGreaterThan(700)
 
       for (const banned of ['fex', 'amis.example', '/passport', 'ckey']) {
