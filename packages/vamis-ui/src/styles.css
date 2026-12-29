@@ -18029,17 +18029,89 @@ svg.icon-fail {
   margin-inline-start: var(--gap-sm);
 }
 
+.fr-popup {
+  z-index: 2000 !important;
+}
+.vamis-rich-text-control {
+  position: relative;
+  width: 100%;
+  min-height: 200px;
+  border: 1px solid var(--input);
+  border-radius: var(--borders-radius-1);
+  box-sizing: border-box;
+  transition: border-color var(--animation-duration) ease-in-out;
+}
+.vamis-rich-text-control.is-focused {
+  border-color: var(--control-focus-border);
+}
+.vamis-rich-text-control--border-half {
+  border-top-color: transparent !important;
+  border-inline-start-color: transparent !important;
+  border-inline-end-color: transparent !important;
+}
+.vamis-rich-text-control--border-none {
+  border-color: transparent !important;
+}
 .vamis-rich-text {
-  font-family: var(--fontFamilyMonospace);
+  width: 100%;
+}
+.vamis-rich-text-control .tox-tinymce {
+  border: 0;
+  width: 100%;
+}
+.vamis-rich-text-control > textarea {
+  width: 100%;
+}
+.vamis-rich-text-control .fr-toolbar.fr-top {
+  box-shadow: none;
+  border: 0;
+  position: relative;
+}
+.vamis-rich-text-control .fr-box.fr-basic.fr-top:not(.fr-fullscreen) .fr-wrapper {
+  min-height: 150px;
+  max-height: 400px;
+  box-shadow: none;
+  overflow: auto;
+  border: none;
+}
+.vamis-rich-text-control .second-toolbar {
+  border: none;
+}
+.vamis-rich-text-control .fr-box.fr-basic .fr-element {
+  min-height: 150px;
+}
+.vamis-rich-text-control .fr-sticky-dummy {
+  position: absolute;
+}
+.vamis-rich-text-control__static {
+  width: 100%;
+  padding: 8px 12px;
   font-size: var(--fontSizeBase);
   line-height: var(--lineHeightBase);
+  color: var(--text-color);
 }
-.vamis-rich-text__hint {
-  margin-top: var(--gap-xs);
-  font-size: var(--fontSizeSm);
-  line-height: var(--lineHeightBase);
+.vamis-rich-text__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  pointer-events: none;
+}
+.vamis-rich-text__spinner {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
   color: var(--text-muted);
 }
+.vamis-rich-text__error {
+  padding: 16px;
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  color: var(--destructive);
+}
+
 
 .vamis-date-part-range__sep {
   font-size: var(--fontSizeSm);

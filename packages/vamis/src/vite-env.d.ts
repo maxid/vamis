@@ -37,3 +37,13 @@ declare module 'exceljs' {
   const ExcelJS: any
   export default ExcelJS
 }
+
+declare module 'froala-editor' {
+  const FroalaEditor: any
+  export default FroalaEditor
+}
+
+declare module 'froala-editor/*' {
+  const value: any
+  export default value
+}

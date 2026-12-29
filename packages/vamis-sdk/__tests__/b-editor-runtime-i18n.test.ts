@@ -11,6 +11,35 @@ vi.mock('../../vamis/src/renderers/display/code-highlight', async () =>
   (await import('../../vamis-editor/src/b-editor-code-highlight-fixtures')).bEditorCodeHighlightMock(),
 )
 
+const richMock = vi.hoisted(() => ({
+  fail: false,
+  calls: [] as any[],
+  handles: [] as any[],
+}))
+
+vi.mock('../../vamis/src/renderers/form/rich-text-editor', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    createRichTextEditor: vi.fn(async (opts: any) => {
+      if (richMock.fail) throw new Error('editor load failed')
+      richMock.calls.push(opts)
+      const handle = {
+        value: opts.value,
+        destroyed: false,
+        setContent(value: string) {
+          this.value = value
+        },
+        destroy() {
+          this.destroyed = true
+        },
+      }
+      richMock.handles.push(handle)
+      return handle
+    }),
+  }
+})
+
 const mounts: Array<{ scoped: ReturnType<typeof embed>; host: HTMLElement }> = []
 const rootMounts: Array<{ unmount: () => void; remove: () => void }> = []
 const restorePairs: Array<{ locale: 'zh-CN' | 'en-US'; key: string; value: string }> = []
@@ -30,6 +59,9 @@ afterEach(async () => {
     item.scoped.unmount()
     item.host.remove()
   }
+  richMock.fail = false
+  richMock.calls.length = 0
+  richMock.handles.length = 0
   bEditorFakeSessions.form.length = 0
   bEditorFakeSessions.diff.length = 0
   document.body.innerHTML = ''
@@ -162,27 +194,23 @@ describe('B-Editor runtime i18n', () => {
     expect(fullscreenButton(overridden.host).textContent?.trim()).toBe('HOST_OVERRIDE_Editor.runtime.fullscreen')
   })
 
-  it('switches rich-text fallback placeholder/hint live while keeping explicit placeholder and honors host translate', async () => {
+  it('localizes rich-text placeholder and load failure live, keeps explicit placeholder and honors host overrides', async () => {
     const { host, scoped } = mount(
       { type: 'input-rich-text', id: 'rich-i18n', name: 'rich', label: '业务富文本标签' },
       { locale: 'zh-CN' },
     )
-    await flush()
-    const textarea = host.querySelector<HTMLTextAreaElement>('textarea.vamis-rich-text')!
-    const hint = host.querySelector<HTMLElement>('.vamis-rich-text__hint')!
-    expect(textarea.getAttribute('placeholder')).toBe('输入 HTML / 纯文本（精简富文本，未引入 TinyMCE）')
-    expect(hint.textContent?.trim()).toBe('精简实现：多行文本，不加载 TinyMCE / Froala。')
+    await waitFor(() => richMock.calls.length === 1)
+    expect(richMock.calls[0].placeholder).toBe('请输入')
     expect(host.textContent).toContain('业务富文本标签')
 
     scoped.updateProps({ locale: 'en-US' })
-    await flush()
-    expect(textarea.getAttribute('placeholder')).toBe('Enter HTML / plain text (lightweight rich text, no TinyMCE)')
-    expect(hint.textContent?.trim()).toBe('Lightweight implementation: multi-line text without TinyMCE / Froala.')
+    await waitFor(() => richMock.calls.length === 2)
+    expect(richMock.calls[1].placeholder).toBe('Enter')
     expect(host.textContent).toContain('业务富文本标签')
 
     scoped.updateProps({ locale: 'zh-CN' })
-    await flush()
-    expect(textarea.getAttribute('placeholder')).toBe('输入 HTML / 纯文本（精简富文本，未引入 TinyMCE）')
+    await waitFor(() => richMock.calls.length === 3)
+    expect(richMock.calls[2].placeholder).toBe('请输入')
 
     const explicit = mount(
       {
@@ -194,34 +222,46 @@ describe('B-Editor runtime i18n', () => {
       },
       { locale: 'zh-CN' },
     )
-    await flush()
-    expect(explicit.host.querySelector('textarea')?.getAttribute('placeholder')).toBe('业务占位不翻译')
+    await waitFor(() => richMock.calls.some((call) => call.placeholder === '业务占位不翻译'))
+    const callsBefore = richMock.calls.length
     explicit.scoped.updateProps({ locale: 'en-US' })
-    await flush()
-    expect(explicit.host.querySelector('textarea')?.getAttribute('placeholder')).toBe('业务占位不翻译')
-    expect(explicit.host.querySelector('.vamis-rich-text__hint')?.textContent?.trim()).toBe(
-      'Lightweight implementation: multi-line text without TinyMCE / Froala.',
+    await waitFor(() => richMock.calls.length > callsBefore)
+    expect(richMock.calls[richMock.calls.length - 1].placeholder).toBe('业务占位不翻译')
+
+    richMock.fail = true
+    const failed = mount(
+      { type: 'input-rich-text', id: 'rich-i18n-fail', name: 'rich', label: '富文本' },
+      { locale: 'zh-CN' },
+    )
+    await waitFor(
+      () => failed.host.querySelector('.vamis-rich-text__error')?.textContent?.trim() === '富文本编辑器加载失败',
+    )
+    failed.scoped.updateProps({ locale: 'en-US' })
+    await waitFor(
+      () => failed.host.querySelector('.vamis-rich-text__error')?.textContent?.trim() === 'Failed to load rich text editor',
     )
 
-    overrideLocale('zh-CN', 'InputRichText.runtime.hint')
+    overrideLocale('zh-CN', 'InputRichText.runtime.loadFailed')
     const overridden = mount(
       { type: 'input-rich-text', id: 'rich-i18n-host', name: 'rich', label: '富文本' },
       { locale: 'zh-CN' },
     )
-    await flush()
-    expect(overridden.host.querySelector('.vamis-rich-text__hint')?.textContent?.trim()).toBe(
-      'HOST_OVERRIDE_InputRichText.runtime.hint',
+    await waitFor(
+      () =>
+        overridden.host.querySelector('.vamis-rich-text__error')?.textContent?.trim() ===
+        'HOST_OVERRIDE_InputRichText.runtime.loadFailed',
     )
 
     const root = mountRoot(
       { type: 'input-rich-text', id: 'rich-i18n-root', name: 'rich', label: '富文本' },
       {
         locale: 'en-US',
-        translate: (key) => (key === 'InputRichText.runtime.hint' ? 'HOST_ROOT_RICH_HINT' : key),
+        translate: (key) => (key === 'InputRichText.runtime.loadFailed' ? 'HOST_ROOT_RICH_FAILED' : key),
       },
     )
-    await flush()
-    expect(root.querySelector('.vamis-rich-text__hint')?.textContent?.trim()).toBe('HOST_ROOT_RICH_HINT')
+    await waitFor(
+      () => root.querySelector('.vamis-rich-text__error')?.textContent?.trim() === 'HOST_ROOT_RICH_FAILED',
+    )
   })
 
   it('leaves diff-editor free of invented runtime copy', async () => {

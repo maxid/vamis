@@ -4,6 +4,7 @@ import { VamisRoot, LazyComponent, parseSchemaText } from '@maxid-open/vamis'
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@maxid-open/vamis-ui'
 import { applySchemaScope, scopeAuthoringText } from '../docs/schema-scope'
 import { withBase } from '../docs/base'
+import { loadTinymcePlugin } from '../tinymce-example-plugin'
 import { docViewport } from '../docs/doc-viewport'
 import { PREVIEW_FRAME_PATH } from '../docs/preview-frame'
 import DocPhonePreview from './DocPhonePreview.vue'
@@ -106,7 +107,7 @@ onUnmounted(() => io?.disconnect())
       >
         <div v-if="!isMobile">
           <LazyComponent placeholder="加载中，请稍后。。。">
-            <VamisRoot :schema="parsed.value" :env="{ trusted: true, parseLocation: false, affixHeader: false, replaceText: { VAMIS_HOST: 'https://maxid.github.io/vamis/' } }" />
+            <VamisRoot :schema="parsed.value" :env="{ trusted: true, parseLocation: false, affixHeader: false, replaceText: { VAMIS_HOST: 'https://maxid.github.io/vamis/' }, loadTinymcePlugin }" />
           </LazyComponent>
         </div>
         <DocPhonePreview :schema="parsed.value" :active="phoneActive" :ratio="viewRatio" />

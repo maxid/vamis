@@ -10,6 +10,45 @@ vi.mock('../../vamis/src/renderers/display/code-highlight', async () =>
   (await import('../../vamis-editor/src/b-editor-code-highlight-fixtures')).bEditorCodeHighlightMock(),
 )
 
+const richMock = vi.hoisted(() => ({
+  fail: false,
+  calls: [] as any[],
+  handles: [] as any[],
+}))
+
+vi.mock('../../vamis/src/renderers/form/rich-text-editor', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    createRichTextEditor: vi.fn(async (opts: any) => {
+      if (richMock.fail) throw new Error('editor load failed')
+      richMock.calls.push(opts)
+      const handle = {
+        value: opts.value,
+        destroyed: false,
+        setContent(value: string) {
+          this.value = value
+        },
+        destroy() {
+          this.destroyed = true
+        },
+        emitChange(value: string) {
+          this.value = value
+          opts.onChange(value)
+        },
+        emitFocus() {
+          opts.onFocus?.()
+        },
+        emitBlur() {
+          opts.onBlur?.()
+        },
+      }
+      richMock.handles.push(handle)
+      return handle
+    }),
+  }
+})
+
 interface Captured {
   tag: string
   type: string
@@ -35,6 +74,9 @@ const mounts: Array<{ scoped: ReturnType<typeof embed>; host: HTMLElement }> = [
 
 afterEach(async () => {
   captured.length = 0
+  richMock.fail = false
+  richMock.calls.length = 0
+  richMock.handles.length = 0
   bEditorFakeSessions.form.length = 0
   bEditorFakeSessions.diff.length = 0
   while (mounts.length) {
@@ -233,7 +275,7 @@ describe('B-Editor runtime contract (events, payload and rich-text boundary)', (
     expect(hostEvents('click')[0].nativeType).toBe('click')
   })
 
-  it('input-rich-text writes value but has no own event; only host mouse events dispatch', async () => {
+  it('input-rich-text renders real editor host, dispatches change with value payload and host mouse events once', async () => {
     const { host, scoped } = mount({
       type: 'form',
       id: 'rich-rt-form',
@@ -258,32 +300,35 @@ describe('B-Editor runtime contract (events, payload and rich-text boundary)', (
         },
       ],
     })
-    await flush()
-    const textarea = host.querySelector<HTMLTextAreaElement>('textarea.vamis-rich-text')
-    expect(textarea).toBeTruthy()
-    expect(textarea!.getAttribute('placeholder')).toBe('输入 HTML')
+    await waitFor(() => richMock.handles.length === 1)
+    expect(richMock.calls[0].vendor).toBe('tinymce')
+    expect(richMock.calls[0].placeholder).toBe('输入 HTML')
+    expect(richMock.calls[0].value).toBe('<p>old</p>')
+    expect(host.querySelector('.vamis-rich-text-control .vamis-rich-text')).toBeTruthy()
+    expect(host.querySelector('.vamis-rich-text__loading')).toBeNull()
+    expect(host.textContent).toContain('Rich')
 
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, '<p>new</p>')
-    textarea!.dispatchEvent(new Event('input', { bubbles: true }))
-    await flush(6)
-    const formData = (
-      scoped.getComponentByName('rich-rt-form') as { getData?: () => Record<string, unknown> } | undefined
-    )?.getData?.()
-    expect(formData?.rich).toBe('<p>old</p>')
+    richMock.handles[0].emitFocus()
+    await flush(3)
+    expect(host.querySelector('.vamis-rich-text-control')?.classList.contains('is-focused')).toBe(true)
+    richMock.handles[0].emitBlur()
+    await flush(3)
+    expect(host.querySelector('.vamis-rich-text-control')?.classList.contains('is-focused')).toBe(false)
+    expect(hostEvents('focus')).toHaveLength(0)
+    expect(hostEvents('blur')).toHaveLength(0)
+
+    richMock.handles[0].emitChange('<p>new</p>')
     await waitFor(
       () =>
         (scoped.getComponentByName('rich-rt-form') as { getData?: () => Record<string, unknown> } | undefined)
           ?.getData?.().rich === '<p>new</p>',
     )
-    expect(hostEvents('change')).toHaveLength(0)
+    expect(hostEvents('change')).toHaveLength(1)
+    expect(hostEvents('change')[0].data.value).toBe('<p>new</p>')
+    expect(hostEvents('change')[0].data.rich).toBe('<p>new</p>')
+    expect(hostEvents('change')[0].nativeType).toBeUndefined()
 
-    textarea!.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
-    textarea!.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
-    await flush(4)
-    expect(hostEvents('focus')).toHaveLength(0)
-    expect(hostEvents('blur')).toHaveLength(0)
-
-    const node = textarea!.closest('.vamis-node')
+    const node = host.querySelector('.vamis-rich-text-control')?.closest('.vamis-node')
     dispatchMouse(node, 'mouseenter')
     dispatchMouse(node, 'click')
     dispatchMouse(node, 'mouseleave')

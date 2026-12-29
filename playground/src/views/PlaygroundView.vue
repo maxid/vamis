@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { VamisRoot, jsonToIr, parseSchemaText, yamlFromIr } from '@maxid-open/vamis'
+import { loadTinymcePlugin } from '../tinymce-example-plugin'
 import {
   Alert,
   AlertDescription,
@@ -106,7 +107,7 @@ function formatSource(kind: 'yaml' | 'json') {
         </Alert>
         <template v-else-if="parsed">
           <div v-if="!isMobile">
-            <VamisRoot :schema="parsed" :env="{ trusted: true, parseLocation: false }" />
+            <VamisRoot :schema="parsed" :env="{ trusted: true, parseLocation: false, loadTinymcePlugin }" />
           </div>
           <DocPhonePreview :schema="parsed" :active="isMobile" />
         </template>

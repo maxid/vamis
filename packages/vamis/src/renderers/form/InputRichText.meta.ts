@@ -5,10 +5,40 @@ import type {
   ComponentStyleContract,
 } from '../../component-contract'
 import { composeContractProperties, createFormItemProperties } from '../FormItem.meta'
-import { createHostMouseEvents } from '../host-mouse-events'
+import { createHostMouseEvents, valueEventDataSchema } from '../host-mouse-events'
+
+const INPUT_RICH_TEXT_VENDOR_OPTIONS = ['tinymce', 'froala'] as const
+const INPUT_RICH_TEXT_BORDER_OPTIONS = ['full', 'half', 'none'] as const
 
 const INPUT_RICH_TEXT_OWN_PROPERTIES: readonly ComponentPropertyContract[] = [
   { name: 'value', labelKey: 'InputRichText.property.value', valueType: 'string', edit: 'auto' },
+  {
+    name: 'vendor',
+    labelKey: 'InputRichText.property.vendor',
+    valueType: 'string',
+    edit: 'auto',
+    options: INPUT_RICH_TEXT_VENDOR_OPTIONS.map((value) => ({
+      labelKey: `InputRichText.property.vendor.option.${value}`,
+      value,
+    })),
+  },
+  { name: 'receiver', labelKey: 'InputRichText.property.receiver', valueType: 'object', edit: 'custom' },
+  { name: 'videoReceiver', labelKey: 'InputRichText.property.videoReceiver', valueType: 'object', edit: 'custom' },
+  { name: 'fileReceiver', labelKey: 'InputRichText.property.fileReceiver', valueType: 'object', edit: 'custom' },
+  { name: 'fileField', labelKey: 'InputRichText.property.fileField', valueType: 'string', edit: 'auto' },
+  {
+    name: 'borderMode',
+    labelKey: 'InputRichText.property.borderMode',
+    valueType: 'string',
+    edit: 'auto',
+    options: INPUT_RICH_TEXT_BORDER_OPTIONS.map((value) => ({
+      labelKey: `InputRichText.property.borderMode.option.${value}`,
+      value,
+    })),
+  },
+  { name: 'options', labelKey: 'InputRichText.property.options', valueType: 'object', edit: 'custom' },
+  { name: 'buttons', labelKey: 'InputRichText.property.buttons', valueType: 'array', edit: 'custom' },
+  { name: 'readOnly', labelKey: 'InputRichText.property.readOnly', valueType: 'boolean', edit: 'auto' },
 ]
 
 export const INPUT_RICH_TEXT_PROPERTIES: readonly ComponentPropertyContract[] = composeContractProperties([
@@ -18,7 +48,15 @@ export const INPUT_RICH_TEXT_PROPERTIES: readonly ComponentPropertyContract[] = 
 
 export const INPUT_RICH_TEXT_STYLES: readonly ComponentStyleContract[] = []
 
-export const INPUT_RICH_TEXT_EVENTS: readonly ComponentEventContract[] = createHostMouseEvents('InputRichText')
+export const INPUT_RICH_TEXT_EVENTS: readonly ComponentEventContract[] = [
+  {
+    eventName: 'change',
+    eventLabel: 'InputRichText.event.change',
+    description: 'InputRichText.event.change.description',
+    dataSchema: valueEventDataSchema('InputRichText', false),
+  },
+  ...createHostMouseEvents('InputRichText'),
+]
 
 export interface InputRichTextNonPropertyFieldMeta {
   owner: string
@@ -36,7 +74,7 @@ export const INPUT_RICH_TEXT_NON_PROPERTY_FIELDS: Record<string, InputRichTextNo
   },
   className: {
     owner: 'SchemaRenderer 外层 .vamis-node nodeClass 与外观通用 className 槽位',
-    reason: '通用节点类名，由外观通用槽位编辑；控件内部固定 vamis-rich-text 类。',
+    reason: '通用节点类名，由外观通用槽位编辑；控件内部固定 vamis-rich-text-control 类。',
   },
   style: {
     owner: 'SchemaRenderer 外层 .vamis-node nodeStyle 与外观通用 style.* 槽位',
@@ -51,44 +89,16 @@ export const INPUT_RICH_TEXT_NON_PROPERTY_FIELDS: Record<string, InputRichTextNo
     reason: 'InputRichText.vue 自身不调用 useCustomStyle 注入 wrapperCustomStyle，不声明 selectors。',
   },
   onEvent: {
-    owner: '事件页 EventEditor + INPUT_RICH_TEXT_EVENTS（仅 3 宿主鼠标）',
-    reason: '运行时无专有事件：只有 FormItem 外层 .vamis-node 的 click/mouseenter/mouseleave；Textarea v-model 写值不派发 onEvent.change。',
-  },
-  vendor: {
-    owner: 'Amis 富文本引擎选择（tinymce/froala）；Vamis InputRichText.vue 未实现',
-    reason: '设计文档明确精简非目标：仅多行 Textarea，不加载 TinyMCE/Froala；原值透传，不声明未消费属性。',
-  },
-  options: {
-    owner: 'Amis tinymce/froala 工具栏 / 编辑器配置；Vamis 未接',
-    reason: '工具栏/编辑器配置属于明确非目标边界，运行时未读取；不字符串化，不伪造 custom 编辑控件。',
-  },
-  receiver: {
-    owner: 'Amis 图片上传接口；Vamis 未接上传',
-    reason: '设计文档明确精简实现：无图片/视频/文件上传，运行时未读取，不声明未消费属性。',
-  },
-  videoReceiver: {
-    owner: 'Amis 视频上传接口（仅 froala）；Vamis 未接',
-    reason: '未实现富文本上传与视频插入，不声明未消费属性。',
-  },
-  fileField: {
-    owner: 'Amis 上传文件字段名；Vamis 未接上传',
-    reason: '未实现上传，不声明未消费属性。',
+    owner: '事件页 EventEditor + INPUT_RICH_TEXT_EVENTS（change + 3 宿主鼠标）',
+    reason: 'change 由编辑器内容变化派发（value payload，无 nativeEvent；preventDefault 阻止写值），宿主鼠标由外层 .vamis-node 派发。',
   },
   saveAsUbb: {
-    owner: 'Amis 富文本 ubb 输出选项；Vamis 未实现',
-    reason: '组件保存原始字符串，无 ubb 转换，不声明未消费属性。',
+    owner: 'Amis 6.13 文档属性表列出但运行时源码未消费（InputRichText.tsx 无引用）',
+    reason: '不虚报未实现属性；文档列出 saveAsUbb 仅作原值透传，不进入属性面板与契约。',
   },
-  buttons: {
-    owner: 'Amis froala 工具栏按钮列表；Vamis 未实现',
-    reason: '精简 Textarea 无富文本工具栏，不声明未消费属性。',
-  },
-  borderMode: {
-    owner: 'Amis 富文本边框模式；InputRichText.vue 未读取',
-    reason: '当前 Textarea 固定皮肤，未实现 borderMode 分支，不虚报属性。',
-  },
-  readOnly: {
-    owner: 'InputRichText.vue 未读取 schema.readOnly；仅消费 FormItem disabled',
-    reason: '仅把 props.disabled 传给 Textarea；不声明未生效只读字段。',
+  'options.*': {
+    owner: 'InputRichText.vue 将 options 整体传给 TinyMCE 配置 / Froala config（object custom JSON）',
+    reason: '编辑器配置项较多，不拆内部键为顶层属性，仍由 options JSON 承载。',
   },
 }
 

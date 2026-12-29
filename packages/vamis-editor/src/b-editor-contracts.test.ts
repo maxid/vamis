@@ -183,11 +183,37 @@ const UNITS: readonly UnitSpec[] = [
     type: 'input-rich-text',
     canonical: 'input-rich-text',
     prefix: 'InputRichText',
-    properties: [...FORM_ITEM_NAMES, 'value'],
-    auto: 28,
-    custom: 9,
-    events: [...HOST],
-    refs: [...BASIC_REFS_WITH_PLACEHOLDER, 'value', ...STATE_REFS, ...VALIDATION_REFS],
+    properties: [
+      ...FORM_ITEM_NAMES,
+      'value',
+      'vendor',
+      'receiver',
+      'videoReceiver',
+      'fileReceiver',
+      'fileField',
+      'borderMode',
+      'options',
+      'buttons',
+      'readOnly',
+    ],
+    auto: 32,
+    custom: 14,
+    events: ['change', ...HOST],
+    refs: [
+      ...BASIC_REFS_WITH_PLACEHOLDER,
+      'value',
+      'readOnly',
+      'vendor',
+      'borderMode',
+      'fileField',
+      'options',
+      'buttons',
+      'receiver',
+      'videoReceiver',
+      'fileReceiver',
+      ...STATE_REFS,
+      ...VALIDATION_REFS,
+    ],
     nonProperty: ns.INPUT_RICH_TEXT_NON_PROPERTY_FIELDS,
     requiredNonProperty: [
       'type',
@@ -197,15 +223,7 @@ const UNITS: readonly UnitSpec[] = [
       'themeCss',
       'wrapperCustomStyle',
       'onEvent',
-      'vendor',
-      'options',
-      'receiver',
-      'videoReceiver',
-      'fileField',
       'saveAsUbb',
-      'buttons',
-      'borderMode',
-      'readOnly',
     ],
   },
 ]
@@ -318,9 +336,10 @@ describe('B-Editor contracts, panels and event resolution', () => {
     const rich = ns.getComponentContract('input-rich-text')
     if (rich.status === 'found') {
       const props = rich.contract.properties || []
-      for (const notSupported of ['vendor', 'options', 'receiver', 'videoReceiver', 'fileField', 'saveAsUbb', 'buttons']) {
-        expect(props.some((prop) => prop.name === notSupported), notSupported).toBe(false)
+      for (const supported of ['vendor', 'options', 'receiver', 'videoReceiver', 'fileReceiver', 'fileField', 'buttons', 'borderMode', 'readOnly']) {
+        expect(props.some((prop) => prop.name === supported), supported).toBe(true)
       }
+      expect(props.some((prop) => prop.name === 'saveAsUbb')).toBe(false)
     }
   })
 
@@ -360,8 +379,12 @@ describe('B-Editor contracts, panels and event resolution', () => {
     if (rich.status === 'found') {
       expect(rich.locales['zh-CN']['InputRichText.property.value']).toBe('富文本内容')
       expect(rich.locales['en-US']['InputRichText.property.value']).toBe('Rich text content')
-      expect(rich.locales['zh-CN']['InputRichText.runtime.hint']).toContain('精简实现')
-      expect(rich.locales['en-US']['InputRichText.runtime.hint']).toContain('Lightweight')
+      expect(rich.locales['zh-CN']['InputRichText.property.vendor']).toBe('编辑器类型')
+      expect(rich.locales['en-US']['InputRichText.property.vendor']).toBe('Editor type')
+      expect(rich.locales['zh-CN']['InputRichText.event.change']).toBe('值变化')
+      expect(rich.locales['en-US']['InputRichText.event.change']).toBe('Value change')
+      expect(rich.locales['zh-CN']['InputRichText.runtime.loadFailed']).toBe('富文本编辑器加载失败')
+      expect(rich.locales['en-US']['InputRichText.runtime.loadFailed']).toBe('Failed to load rich text editor')
     }
   })
 
@@ -491,6 +514,7 @@ describe('B-Editor contracts, panels and event resolution', () => {
       'Blur',
     ])
     expect(eventsForType('input-rich-text', en).map((item) => item.label)).toEqual([
+      'Value change',
       'Click',
       'Mouse enter',
       'Mouse leave',

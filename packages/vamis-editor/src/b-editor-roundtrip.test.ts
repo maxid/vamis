@@ -10,7 +10,7 @@ vi.mock('../../vamis/src/renderers/display/code-highlight', async () =>
 
 const EDITOR_EVENTS = ['change', 'focus', 'blur', 'click', 'mouseenter', 'mouseleave']
 const DIFF_EDITOR_EVENTS = ['change', 'focus', 'blur', 'click', 'mouseenter', 'mouseleave']
-const RICH_TEXT_EVENTS = ['click', 'mouseenter', 'mouseleave']
+const RICH_TEXT_EVENTS = ['change', 'click', 'mouseenter', 'mouseleave']
 
 describe('B-Editor A/B and B->A->B fidelity', () => {
   it('editor upgrades auto-collected inline, size/full option and change event only in B while keeping unknown schema through A', async () => {
@@ -158,7 +158,7 @@ describe('B-Editor A/B and B->A->B fidelity', () => {
       aWrite: { kind: 'input', name: 'placeholder', value: 'A 占位', expectValue: 'A 占位' },
       eventTarget: (el) => el.querySelector('[data-editor-canvas] .vamis-rich-text')?.closest('.vamis-node') || null,
     })
-    expect(res.fullPropNames).toHaveLength(37)
+    expect(res.fullPropNames).toHaveLength(46)
     expect(res.aPropNames).not.toContain('inline')
     expect(res.aEvents).not.toContain('mouseenter')
     expect(res.b1Events).toEqual(RICH_TEXT_EVENTS)

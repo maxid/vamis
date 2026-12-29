@@ -1004,9 +1004,31 @@ function buildInputRichTextPanel(): SchemaObject[] {
       ),
       managedContractGroup(
         'Content',
-        [contractPropRef('value')],
+        [contractPropRef('value'), contractPropRef('readOnly')],
         'input-rich-text-content',
         'InputRichText.group.content',
+      ),
+      managedContractGroup(
+        'Editor',
+        [
+          contractPropRef('vendor', { clearable: true }),
+          contractPropRef('borderMode', { clearable: true }),
+          contractPropRef('fileField'),
+          contractPropRef('options', { customField: { type: 'json' } }),
+          contractPropRef('buttons', { customField: { type: 'json' } }),
+        ],
+        'input-rich-text-editor',
+        'InputRichText.group.editor',
+      ),
+      managedContractGroup(
+        'Upload',
+        [
+          apiConfigContractPropRef('receiver'),
+          apiConfigContractPropRef('videoReceiver'),
+          apiConfigContractPropRef('fileReceiver'),
+        ],
+        'input-rich-text-upload',
+        'InputRichText.group.upload',
       ),
       managedContractGroup(
         GROUP_TITLE_STATE,

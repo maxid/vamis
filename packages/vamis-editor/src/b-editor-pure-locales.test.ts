@@ -31,9 +31,11 @@ describe('B-Editor contracts and locale pure entry', () => {
         'InputRichText',
         [
           'InputRichText.property.value',
+          'InputRichText.property.vendor',
+          'InputRichText.event.change',
           'InputRichText.event.click',
-          'InputRichText.runtime.placeholder',
-          'InputRichText.runtime.hint',
+          'InputRichText.runtime.loadFailed',
+          'InputRichText.runtime.uploadFailed',
           'InputRichText.group.content',
         ],
       ],
@@ -59,12 +61,12 @@ describe('B-Editor contracts and locale pure entry', () => {
 
     expect(ns.EDITOR_RUNTIME_LOCALES['zh-CN']['Editor.runtime.exitFullscreen']).toBe('退出全屏')
     expect(ns.EDITOR_RUNTIME_LOCALES['en-US']['Editor.runtime.exitFullscreen']).toBe('Exit fullscreen')
-    expect(ns.INPUT_RICH_TEXT_RUNTIME_LOCALES['zh-CN']['InputRichText.runtime.placeholder']).toContain('HTML')
-    expect(ns.INPUT_RICH_TEXT_RUNTIME_LOCALES['en-US']['InputRichText.runtime.hint']).toContain('Lightweight')
+    expect(ns.INPUT_RICH_TEXT_RUNTIME_LOCALES['zh-CN']['InputRichText.runtime.loadFailed']).toBe('富文本编辑器加载失败')
+    expect(ns.INPUT_RICH_TEXT_RUNTIME_LOCALES['en-US']['InputRichText.runtime.uploadFailed']).toBe('Upload failed')
 
     expect(ns.EDITOR_NON_PROPERTY_FIELDS.onEvent.owner).toContain('EDITOR_EVENTS')
     expect(ns.DIFF_EDITOR_NON_PROPERTY_FIELDS.editorDidMount.reason).toContain('schema')
-    expect(ns.INPUT_RICH_TEXT_NON_PROPERTY_FIELDS.options.reason).toContain('非目标')
+    expect(ns.INPUT_RICH_TEXT_NON_PROPERTY_FIELDS.saveAsUbb.owner).toContain('未消费')
     expect(Object.keys(ns.INPUT_RICH_TEXT_NON_PROPERTY_FIELDS)).not.toContain('value')
   })
 })

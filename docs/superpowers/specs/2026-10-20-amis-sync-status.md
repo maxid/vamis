@@ -105,7 +105,7 @@
 |------|------|----------|
 | L1 可交互 | 接 api、事件、校验，能承担真实页面 | `form`、`crud`、`table` / `table2`、`tabs`、`dialog` / `drawer`、`service`、`action`、`formula`、`wizard` |
 | L2 最小可用 | 能渲染、能绑定表单值，缺高级配置或真实数据源 | `location-picker`（40%，真实地图未接）、`condition-builder`（60%）、`input-formula`（65%）、`json-schema`（60%）/ `json-schema-editor`（55%）、`nested-select`（75%） |
-| L3 占位 / 降级 | 明确提示未接入或仅精简替代 | `input-rich-text`（25%，多行文本替代 TinyMCE / Froala） |
+| L3 占位 / 降级 | 明确提示未接入或仅精简替代 | 暂无（`input-rich-text` 已接真实 TinyMCE/Froala 到 80%） |
 
 其他已知未实现：CRUD 的 `autoGenerateFilter`、列头 `searchable` / `filterable` 弹层、列拖拽排序；`PageDef` 仅在声明 `spec.schema` / `spec.type` 时透传，固定壳（LIST / TREE_LIST 等）仍为占位提示。CRUD 的 `quickEdit`、`loadDataOnce`、`syncLocation`、表达式与 `env.trusted` 下的 JS 函数 `matchFunc`、`quickSaveApi` / `quickSaveItemApi` 与工具栏关键字已接。
 

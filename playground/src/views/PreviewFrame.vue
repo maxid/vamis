@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { preloadLazyRenderers, VamisRoot } from '@maxid-open/vamis/lazy'
+import { loadTinymcePlugin } from '../tinymce-example-plugin'
 import {
   applyPreviewChrome,
   PREVIEW_PAINTED,
@@ -59,7 +60,7 @@ onUnmounted(() => {
       v-if="schema"
       :key="schemaKey"
       :schema="schema"
-      :env="{ trusted: true, mobileUI: true, parseLocation: false, affixHeader: false, replaceText: { VAMIS_HOST: 'https://maxid.github.io/vamis/' } }"
+      :env="{ trusted: true, mobileUI: true, parseLocation: false, affixHeader: false, replaceText: { VAMIS_HOST: 'https://maxid.github.io/vamis/' }, loadTinymcePlugin }"
     />
   </div>
 </template>

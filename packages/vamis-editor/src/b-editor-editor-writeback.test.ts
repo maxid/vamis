@@ -221,7 +221,7 @@ describe('B-Editor real VamisEditor writeback, undo/redo and readonly cards', ()
     await assertEventsMenu()
   }, 180000)
 
-  it('input-rich-text: writes value/placeholder and shows only host mouse events (no own event)', async () => {
+  it('input-rich-text: writes content/editor/upload controls and change + host mouse events', async () => {
     const initial: SchemaObject = {
       type: 'input-rich-text',
       id: 'rich-write-1',
@@ -229,6 +229,15 @@ describe('B-Editor real VamisEditor writeback, undo/redo and readonly cards', ()
       label: '富文本',
       placeholder: '旧占位',
       value: '<p>旧内容</p>',
+      vendor: 'tinymce',
+      receiver: '/api/upload/image-old',
+      videoReceiver: '/api/upload/video-old',
+      fileReceiver: '/api/upload/file-old',
+      fileField: 'file',
+      borderMode: 'full',
+      options: { height: 300 },
+      buttons: ['bold', 'italic'],
+      readOnly: false,
       disabled: false,
       unknownRich: { zero: 0, empty: '', flag: false, nil: null, list: [1, 'two', null] },
       unknownRichEnum: 'legacy-rich-value',
@@ -236,12 +245,34 @@ describe('B-Editor real VamisEditor writeback, undo/redo and readonly cards', ()
       wrapperCustomStyle: { '.keep-rich': { padding: '1px' } },
     }
     const { el, node, assertWrite, assertEventsMenu } = await setupUnit(initial)
-    for (const unavailable of ['vendor', 'options', 'receiver', 'videoReceiver', 'fileField', 'saveAsUbb', 'buttons', 'borderMode']) {
-      expect(fieldItems(el, unavailable), unavailable).toHaveLength(0)
+    expect(fieldItems(el, 'saveAsUbb')).toHaveLength(0)
+    for (const available of ['value', 'vendor', 'receiver', 'videoReceiver', 'fileReceiver', 'fileField', 'borderMode', 'options', 'buttons', 'readOnly']) {
+      expect(fieldItems(el, available), available).toHaveLength(1)
     }
 
     await assertWrite('value', () => setInputValue(fieldInput(el, 'value'), '<p>新内容</p>'), '<p>新内容</p>')
     await assertWrite('placeholder', () => setInputValue(fieldInput(el, 'placeholder'), '新占位'), '新占位')
+    await assertWrite('vendor', () => chooseSelectOption(el, 'vendor', 'Froala'), 'froala')
+    await assertWrite('borderMode', () => chooseSelectOption(el, 'borderMode', '半边框'), 'half')
+    await assertWrite('fileField', () => setInputValue(fieldInput(el, 'fileField'), 'upload'), 'upload')
+    await assertWrite(
+      'options',
+      () => writeJson(el, 'options', { height: 260, menubar: false }),
+      { height: 260, menubar: false },
+    )
+    await assertWrite('buttons', () => writeJson(el, 'buttons', ['bold', 'underline']), ['bold', 'underline'])
+    await assertWrite('receiver', () => setInputValue(fieldInput(el, 'receiver'), '/api/upload/image-new'), '/api/upload/image-new')
+    await assertWrite(
+      'videoReceiver',
+      () => setInputValue(fieldInput(el, 'videoReceiver'), '/api/upload/video-new'),
+      '/api/upload/video-new',
+    )
+    await assertWrite(
+      'fileReceiver',
+      () => setInputValue(fieldInput(el, 'fileReceiver'), '/api/upload/file-new'),
+      '/api/upload/file-new',
+    )
+    await assertWrite('readOnly', () => clickSwitch(el, 'readOnly'), true)
     await assertWrite('label', () => setInputValue(fieldInput(el, 'label'), '富文本标签'), '富文本标签')
     await assertWrite('disabled', () => clickSwitch(el, 'disabled'), true)
     await assertWrite('required', () => clickSwitch(el, 'required'), true)
