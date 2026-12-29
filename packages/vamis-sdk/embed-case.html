@@ -388,7 +388,7 @@
             // Amis 表单项不把 name 传到 input，但两端外壳都带 data-amis-name / data-name。
             // InputCity 是三级 Select/CityArea 组合，没有单一原生输入可挂 name；用 FormItem 外壳定位，
             // 否则 schema 带 id 时只剩 Vamis `.vamis-node` 的 id 命中，误报 Amis 未渲染。
-            if (node.type === 'input-city' || node.type === 'nested-select' || node.type === 'cascader-select' || node.type === 'transfer-picker' || node.type === 'tabs-transfer-picker') {
+            if (node.type === 'input-city' || node.type === 'nested-select' || node.type === 'cascader-select' || node.type === 'transfer-picker' || node.type === 'tabs-transfer-picker' || node.type === 'input-excel') {
               const esc = cssEscapeName(node.name)
               const item = document.querySelector(
                 '[data-amis-name="' + esc + '"], [data-name="' + esc + '"]'
@@ -533,7 +533,7 @@
             return node.schemaValue
           }
           // InputCity 是三级 Select / 移动 CityArea 组合，外壳文本不是值；取表单域或 schema 初值。
-          if (node.type === 'input-city' || node.type === 'nested-select' || node.type === 'cascader-select' || node.type === 'transfer-picker' || node.type === 'tabs-transfer-picker') {
+          if (node.type === 'input-city' || node.type === 'nested-select' || node.type === 'cascader-select' || node.type === 'transfer-picker' || node.type === 'tabs-transfer-picker' || node.type === 'input-excel') {
             if (node.name && formData && node.name in formData) return formData[node.name]
             return node.schemaValue
           }

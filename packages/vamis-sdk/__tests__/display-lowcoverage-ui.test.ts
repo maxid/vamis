@@ -271,7 +271,7 @@ describe('Property / Steps / Timeline / GridNav', () => {
     expect(firstRows[0].querySelectorAll('th').length).toBe(3)
     expect(firstRows[0].querySelectorAll('td').length).toBe(3)
     expect(firstRows[1].querySelector('td')?.getAttribute('colspan')).toBe('3')
-    expect(props[0].textContent).not.toContain('x')
+    expect(props[0].textContent).toContain('x')
     expect(props[1].classList.contains('vamis-property--simple')).toBe(true)
     expect(props[1].querySelector('td')?.textContent?.replace(/\s+/g, '')).toBe('a：b')
     expect(props[2].querySelector('th')?.getAttribute('style')).toContain('font-weight: bold')

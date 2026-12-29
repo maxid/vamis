@@ -22215,12 +22215,12 @@ svg.icon-fail {
   align-items: center;
   padding-block: var(--gap-xs, 4px);
   padding-inline: var(--gap-sm, 8px);
-  background: var(--muted, color-mix(in srgb, var(--card) 92%, var(--text-color) 8%));
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--colors-neutral-fill-8);
+  border: 0;
+  border-radius: 0;
 }
 .vamis-excel-control__item-info.is-invalid {
-  border-color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 12%, transparent);
 }
 .vamis-excel-control__item-icon {
   margin-inline-end: var(--gap-sm, 8px);

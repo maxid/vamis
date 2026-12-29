@@ -5,8 +5,8 @@ outline: deep
 
 # InputExcel Excel 解析
 
-::: warning 实现进度 70% · 进行中
-通过已安装 `exceljs` 真实解析 `.xlsx`：对象/二维数组、`allSheets`、`includeEmpty`、`plainText`（富文本/公式/超链接/错误值）、`parseImage`/`imageDataURI` 代码路径、`multiple`/`maxLength`、非 api `autoFill`、change 事件与 clear/reset/setValue；dropzone UI 对齐 Amis。
+::: warning 实现进度 80% · 进行中
+通过已安装 `exceljs` 真实解析 `.xlsx`：对象/二维数组、`allSheets`（跳过隐藏 sheet）、`includeEmpty`、`plainText`（富文本/公式/超链接/错误值）、`parseImage`/`imageDataURI`（单文件 `{data, images}`、allSheets 每 sheet images）、`multiple`/`maxLength`（多文件 `{fileName,data}` 列表与删除）、`autoFill`（`${filename}` 与共享表单 `autoFill.api`）、change 事件与 clear/reset/setValue；dropzone 与多文件列表盒模型对齐 Amis，文档 input-table 联动示例生效。
 :::
 
 `input-excel` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -444,10 +444,8 @@ interface InputExcelData {
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：**精简**：只记文件名/大小，不解析表格。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
-
-## 与 Amis 的差异
-
-- 双站上传同一 `.xlsx`：对象模式与数组 + allSheets 模式解析值逐项相等（含中文表头、数字、富文本/公式/超链接纯文本转换）；`parseMode` / `allSheets` / `includeEmpty` / `plainText` / `multiple` / `maxLength` / `autoFill` / change 已接。
-- 外部依赖/非目标：`.xls` 旧格式转换需要 `xlsx`（SheetJS）库，当前仓库未安装（Amis 6.13 `InputExcel.tsx` 动态 import `xlsx` + `exceljs`）；Vamis 不引入新依赖，`.xls` 明确报「暂不支持（需要 xlsx 转换库）」，只承诺 `.xlsx`。`autoFill.api` 与 `parseImage` 活示例未纳入本轮实测。
-- JSON 文本过滤输出 Amis `|json` 带空格、Vamis 紧凑；为全局 json filter 差异，非解析值差异。
+- 当前实现（80%）：通过已安装 `exceljs` 真实解析 `.xlsx`——`parseMode: object | array`、`allSheets`（跳过 hidden）、`includeEmpty`、`plainText`（富文本/公式/超链接/错误值转换）、`parseImage` / `imageDataURI`（单文件值 `{data, images}`，`allSheets` 时每 sheet 带 `images`，data URI 或裸 base64）、`multiple` / `maxLength`（截断并输出 `{fileName, data}` 列表、删除文件重算）、`autoFill`（单文件 `${filename}` 与共享表单 `autoFill.api` 管线）、`change` 事件（preventDefault 阻止写回）与 clear/reset/setValue；单文件 dropzone 与多文件列表（项高 29、fill-8 背景、列表高 66）对齐 Amis；配套 core 公式补纯 JS `data.xxx` 兼容入口，文档 `input-table` 的 `visibleOn: "data.excel"` 联动生效。
+- 桌面：11 个文档示例逐章双站一致（基本对象/对象+input-table 二次编辑/二维数组/allSheets/多文件/解析图片/富文本 `plainText:false`/autoFill/clear/reset/setValue）；注入 10 组场景值逐项相等（basic、array+allSheets、plainText true/false、parseImage dataURI/裸 base64、multiple、autoFill、includeEmpty true/false），autoFill 后 `operator/time/fileName` 字段两站语义一致（品牌值按站点 `vamis` vs `amis`）。
+- 移动/深色：375 移动上传 basic.xlsx 两站 0 error、文本 `已解析 basic.xlsx` 一致；深色多文件列表盒模型 85/29/167 一致，颜色走 Vamis 深色 token。
+- 与 Amis 6.13.0 的差异：① `.xls` 旧格式需要 SheetJS `xlsx` 转换库，当前仓库未引入，Vamis 仅支持 `.xlsx` 并在 `.xls` 上明确显示「.xls 暂不支持（需要 xlsx 转换库）」，Amis 源码 `InputExcel.tsx` 动态 import `xlsx` 后转 `.xlsx`；② 无效文件/解析失败 Vamis 在单文件 dropzone 显示明确错误文案，Amis 单文件视图静默保持占位；③ 多文件列表项 Vamis 保留 16px 文件 SVG 图标（文本起点右移 16px），Amis 文档 `file-excel` 图标字体未加载为 0 宽，行高/背景/根高度一致；④ 多文件错误态 Vamis 在列表项下显示错误进度块，Amis 仅 tooltip；⑤ `maxLength` 超限提示 tooltip 未接；⑥ 移动端宽度跟随 Vamis 移动表单值区（223.9 vs Amis 180.7）与全局移动字阶；⑦ 深色背景走 Vamis 深色 token；⑧ `themeCss` / `wrapperCustomStyle` 归全局 CustomStyle 管道未接；`accept` / `fileField` 非消费属性（meta 说明）。
+- 验证规格：[2026-12-29 InputExcel 完成验证](../../../docs/superpowers/specs/component/form/2026-12-29-input-excel-completion-verify.md)；前置批次证据 `.gstack/heavy-input-verify-2026-12-23/`。

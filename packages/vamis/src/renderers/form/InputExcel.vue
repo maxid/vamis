@@ -273,13 +273,7 @@ function currentFormValue(): unknown {
   }
   const file = parsed[0]
   if (props.schema.allSheets === true) {
-    if (props.schema.parseImage === true) return file.data
     return Array.isArray(file.data) ? file.data : [file.data]
-  }
-  if (props.schema.parseImage === true) {
-    return file.data && typeof file.data === 'object' && 'data' in (file.data as any)
-      ? (file.data as any).data
-      : file.data
   }
   return file.data
 }

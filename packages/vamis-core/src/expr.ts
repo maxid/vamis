@@ -247,11 +247,15 @@ export function evalExpression(
   options: ExprEvalOptions = {},
 ): boolean {
   if (!expression || typeof expression !== 'string') return false
-  const source =
-    expression.startsWith('${') && expression.endsWith('}')
-      ? expression.slice(2, -1)
-      : expression
-  const outcome = tryEvalFormula(source, data, options)
+  const wrapped = expression.startsWith('${') && expression.endsWith('}')
+  const source = wrapped ? expression.slice(2, -1) : expression
+  // Amis 纯 JS 表达式（visibleOn: "data.excel"）以 with(data) 执行，data 指向当前数据域；
+  // `${...}` 公式保持原数据域，不额外注入 data 别名（对齐 Amis 公式语义）。
+  const context =
+    !wrapped && data && typeof data === 'object' && !Array.isArray(data) && !Object.prototype.hasOwnProperty.call(data, 'data')
+      ? { ...data, data }
+      : data
+  const outcome = tryEvalFormula(source, context, options)
   return outcome.ok ? !!outcome.value : false
 }
 

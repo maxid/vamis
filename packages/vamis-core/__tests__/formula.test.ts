@@ -195,6 +195,14 @@ describe('evalExpression visibleOn', () => {
     expect(evalExpression("typeof data.id !== 'undefined'", { id: 1 })).toBe(false)
   })
 
+  it('supports Amis bare data.xxx expressions while ${data.xxx} keeps formula domain semantics', () => {
+    expect(evalExpression('data.excel', { excel: [{ name: 'a' }] })).toBe(true)
+    expect(evalExpression('data.excel', {})).toBe(false)
+    expect(evalExpression('data.count > 1', { count: 2 })).toBe(true)
+    expect(isVisible({ visibleOn: 'data.excel' }, { excel: [] })).toBe(true)
+    expect(evalExpression('this.count > 1', { count: 2 })).toBe(true)
+  })
+
   it('unescapes \\${xxx} to literal ${xxx} like Amis data mapping', () => {
     expect(resolveValue('\\${rick}', { rick: 'nope' })).toBe('${rick}')
     expect(resolveValue('hello \\${rick}', {})).toBe('hello ${rick}')
