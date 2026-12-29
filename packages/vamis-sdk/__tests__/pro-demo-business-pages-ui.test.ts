@@ -102,8 +102,9 @@ describe('§9.4.3 第 1 项：全站示例完整业务页面覆盖（接 /api/pr
     const findReport = (nodes: Array<Record<string, unknown>>): { visible?: boolean } | undefined => { for (const n of nodes) { if (n.url === '/reports') return n as { visible?: boolean }; if (Array.isArray(n.children)) { const r = findReport(n.children as Array<Record<string, unknown>>); if (r) return r } } return undefined }
     const viewerVisibleReport = findReport(viewerSchema.pages)
     const adminVisibleReport = findReport(adminSchema.pages)!
+    // 菜单显隐不再按角色写死在静态 pages.visible 上，改由运行期菜单权限码（ProAccess）统一驱动
     expect(adminVisibleReport.visible).not.toBe(false)
-    expect(viewerVisibleReport?.visible).toBe(false)
+    expect(viewerVisibleReport?.visible).toBe(true)
   })
 
   it('工作台：包含指标卡与趋势占位且明确标注演示数据，替换旧骨架占位文案', { timeout: 20000 }, async () => {
@@ -179,10 +180,15 @@ describe('§9.4.3 第 1 项：全站示例完整业务页面覆盖（接 /api/pr
     expect(adminMount.host.querySelector('.pro-demo-page-reports')?.textContent || '').not.toContain('403 无权访问')
 
     const viewerMount = await mountShellAt('/pro/demo/reports?role=viewer')
-    await vi.waitFor(() => expect(viewerMount.host.querySelector('.pro-demo-page-reports')).toBeTruthy(), { timeout: 10000 })
-    await vi.waitFor(() => expect(viewerMount.host.querySelector('.pro-demo-page-reports')?.textContent || '').toContain('403 无权访问管理报表'), { timeout: 10000 })
+    await vi.waitFor(() => expect(viewerMount.host.querySelector('.vamis-pro-access-forbidden')).toBeTruthy(), { timeout: 10000 })
+    expect(viewerMount.host.querySelector('.vamis-pro-access-forbidden')?.textContent || '').toContain('403')
     expect(viewerMount.host.querySelector('.vamis-app__nav[data-app-path="/reports"]')).toBeNull()
-    expect(viewerMount.host.querySelector('.pro-demo-page-reports')?.textContent || '').not.toContain('GROSS_REVENUE')
+    expect(viewerMount.host.textContent || '').not.toContain('GROSS_REVENUE')
+    // 后端报表数据接口同样按同一角色菜单授权判权：viewer 未授权 /reports 时 API 返回 403
+    const viewerApiRes = await window.fetch('/api/pro-mock/admin-report?role=viewer')
+    expect(viewerApiRes.status).toBe(403)
+    const adminApiRes = await window.fetch('/api/pro-mock/admin-report?role=admin')
+    expect(adminApiRes.status).toBe(200)
   })
 
   it('个人中心 Profile：资料 initApi 回填与编辑保存、修改密码表单交互全通', { timeout: 25000 }, async () => {

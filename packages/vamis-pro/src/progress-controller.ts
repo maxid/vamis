@@ -20,8 +20,8 @@ export interface ProProgressConfigPatch {
 }
 
 export interface ProProgressController {
-  /** 登记一个任务并返回幂等释放函数；重复调用释放函数只生效一次。 */
-  start(): () => void
+  /** 登记一个任务并返回幂等释放函数；重复调用释放函数只生效一次。`immediate` 跳过 delayMs 立即进入 active（用于路由切换）。 */
+  start(options?: { immediate?: boolean }): () => void
   /** 清空全部挂起任务（等价所有任务同时完成，仍遵守最短停留时长）。 */
   doneAll(): void
   /** 订阅状态快照：非 disposed 时立即回调一次当前快照，之后每次状态/计数变化回调；返回幂等取消订阅函数。 */
@@ -159,7 +159,7 @@ export function createProProgressController(
   }
 
   return {
-    start(): () => void {
+    start(options?: { immediate?: boolean }): () => void {
       if (disposed) return () => {}
       const token = Symbol('pro-progress-task')
       tokens.add(token)
@@ -167,10 +167,16 @@ export function createProProgressController(
       if (status === 'finishing') {
         clearFinish()
         clearMin()
+        clearDelay()
         shownAt = now()
         setStatus('active')
       } else if (status === 'active') {
         clearMin()
+      } else if (options?.immediate) {
+        clearDelay()
+        clearMin()
+        shownAt = now()
+        setStatus('active')
       } else if (delayTimer === null) {
         delayTimer = setTimeout(onDelayElapsed, delayMs)
       }

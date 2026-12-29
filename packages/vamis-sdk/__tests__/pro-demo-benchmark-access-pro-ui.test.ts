@@ -859,24 +859,25 @@ describe('D-B3 演示站 ProAccess 声明式对照与整壳内聚复测', () => 
       expect(btnByText(lab, '声明版-删除')).toBeUndefined()
     }, { timeout: 8000 })
 
-    // 原角色菜单勾选保存预览流程不受影响
+    // 角色菜单勾选保存后通过壳动作 proReloadMenus 真实驱动左侧导航（权限树与左侧同源）
     await vi.waitFor(() => expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').toContain('通用增删改查'), { timeout: 10000 })
-    expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').not.toContain('系统管理')
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/form-basic"]')).toBeTruthy()
     const treeBox = host.querySelector('.role-menu-input-tree')!
-    const sysLabel = [...treeBox.querySelectorAll<HTMLElement>('.vamis-tree__label')]
-      .find((el) => el.querySelector('.vamis-tree__text')?.textContent?.trim() === '系统管理')!
-    expect(sysLabel).toBeTruthy()
-    sysLabel.querySelector<HTMLElement>('.vamis-tree__check')!.click()
+    const basicLabel = [...treeBox.querySelectorAll<HTMLElement>('.vamis-tree__label')]
+      .find((el) => el.querySelector('.vamis-tree__text')?.textContent?.trim() === '基础表单')!
+    expect(basicLabel).toBeTruthy()
+    basicLabel.querySelector<HTMLElement>('.vamis-tree__check')!.click()
     await flushUi(4)
     await clickExactButton(host.querySelector('.role-menu-form')!, '保存角色菜单权限')
     await vi.waitFor(() => {
       const payload = handleProMock({ method: 'GET', pathname: `${BASE}/requests`, query: { onlyWrite: '1' }, body: {} }) as { data?: { items?: Array<Record<string, any>> } }
-      const posts = (payload.data?.items || []).filter((p) => String(p.path).includes('/roles/manager/menus'))
+      const posts = (payload.data?.items || []).filter((p) => String(p.path).includes('/roles/admin/menus'))
       expect(posts.length).toBe(1)
       expect(Array.isArray(posts[0]!.body.menuIds)).toBe(true)
-      expect(posts[0]!.body.menuIds).toContain('group-system')
+      expect(posts[0]!.body.menuIds).not.toContain('menu:/form-basic')
     }, { timeout: 10000, interval: 60 })
-    await vi.waitFor(() => expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').toContain('系统管理'), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/form-basic"]')).toBeNull(), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').not.toContain('基础表单'), { timeout: 10000 })
   })
 })
 

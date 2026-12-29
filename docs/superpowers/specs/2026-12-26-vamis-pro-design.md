@@ -376,3 +376,13 @@ Pro 封装常用布局，作者只写 `layout` 和配套参数。不注册 `pro-
 - OpenAPI 或业务 SDK 生成列和表单：公开分发前的生成能力，归 Pro-04 评估。
 - 独立的权限配置面（菜单、路由、按钮共用一份权限结果）：§9.7 先接上会话和受保护页；完整 `access` 配置随 Pro-02 的资源契约一起做。
 - OAuth2 / OIDC 换证客户端：保持规划中。§9.7 的 SSO 入口只负责跳转与回调页，不内置厂商 SDK。
+
+### 8.8 通用响应信封映射、异步菜单与菜单转场扩展（2026-12-29 增量）
+
+`pro-admin` 在保持**后端无关**的前提下新增四个纯 JSON 通用配置字段（均不含特定后端固定格式或业务字段名硬编码）：
+
+- `apiEnvelope`（`ApiEnvelopeConfig`）：声明响应信封的字段映射（`codeField`/`successCode`/`successField`/`successValue`/`msgField`/`dataField`）。`pro-admin` 默认协议会话将其合并进 `protocol.defaultService` 由 `createProtocolFetcher` 一次解包输出标准 `{status:0,msg,data}`（显式 `protocol.defaultService` 字段优先）；宿主裸 fetcher 模式下由 `requestApi` 的 `env.apiEnvelope`/`api.envelope` 处理。`vamis-core` 仅提供通用映射机制，默认无配置时仍是 Amis `status:0` 原行为，后端无需为 Vamis 改信封。
+- `menuApi` / `menuOptions`：异步菜单接口与菜单元数据映射（`format: 'pages' | 'tree'`、`dataPath`、`pageSchemaApi` 模板）。接口只下发菜单元数据，页面项编译出 `schemaApi` 由内层 `app` 按需异步加载页面 Schema；会话 token 变化自动重拉菜单，本地登录/bare 页始终可编译。菜单图标由后端随菜单元数据下发：支持完整类名（如 `fa fa-cog`、`iconfont icon-xxx`，经底座 `resolveIcon` 落 `<i>`）、含 `.` 的图片 URL（落 `<img>`）与 `<svg>` 内联源码（兼容保留，生产菜单推荐类名或 URL 而非大段 SVG 源码）；`iconField`（支持点路径）指定图标字段，`iconMap` 把业务图标枚举 key（如 `icon-project`）映射为类名或 URL（空串隐藏图标），未命中原样透传，场景头图标同样取编译后映射值。
+- `menuTransition`：菜单转场模式。触发条件是可配置的公式表达式 `condition`（默认值 `extend.type == "3"` 仅是可覆盖默认表达式，`extend.type` 属于业务数据字段而非底座契约字段），按钮节点由 `buttonCondition` 过滤；场景标题 `titleExpr`、返回行为 `backMode`（`'root'` 默认 / `'parent'` 弹栈）、返回文案词包 key 均可配。转场状态在 `pro-admin` 内由当前路由派生（刷新/深链自动恢复），内层 `app` 只接收通用 `pages` 投影、`hideInMenu` 通用菜单提升与通用 `asideHeader` 槽。
+
+纯函数实现位于 `packages/vamis-pro/src/transition/menu-transition.ts` 与 `src/envelope.ts`，实施与验收记录见[实施计划](../plans/2026-12-29-vamis-pro-menu-transition-and-async-schema-plan.md)。生产级演示见 `/pro/scene-demo`（三段式异步低码菜单/Schema + 转场）与 `/pro/demo` 菜单权限管理（权限树与左侧导航同源、授权真实驱动左侧菜单与 403）。

@@ -10,7 +10,7 @@ export interface AppProgressTiming {
 
 export interface AppProgressController {
   state: Ref<AppProgressState>
-  start: () => void
+  start: (options?: { immediate?: boolean }) => void
   done: () => void
   reset: () => void
   dispose: () => void
@@ -61,19 +61,27 @@ export function createAppProgressController(getTiming: () => AppProgressTiming):
     }, APP_PROGRESS_FINISH_MS)
   }
 
-  function start() {
+  function start(options?: { immediate?: boolean }) {
     if (disposed) return
     activeCount += 1
     const { minVisibleMs } = getTiming()
     if (state.value === 'finishing') {
       clearFinish()
       clearMin()
+      clearDelay()
       state.value = 'active'
       minVisibleDeadline = Date.now() + minVisibleMs
       return
     }
     if (state.value === 'active') {
       clearMin()
+      return
+    }
+    if (options?.immediate) {
+      clearDelay()
+      clearMin()
+      state.value = 'active'
+      minVisibleDeadline = Date.now() + minVisibleMs
       return
     }
     if (delayTimer !== undefined) return

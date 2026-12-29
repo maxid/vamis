@@ -39,6 +39,7 @@ const PRO_CORE_BRIDGE_EXPORTS = [
   'createProtocolFetcher',
   'createScope',
   'evalExpression',
+  'filterTpl',
   'provideEnv',
   'provideScope',
   'registerLocalePack',

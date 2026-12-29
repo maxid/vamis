@@ -1,6 +1,6 @@
 # Vamis Pro 业界共性能力提取与演进设计规划
 
-- 版本：1.4
+- 版本：1.6
 - 日期：2026-12-29
 - 模块：vamis-pro（业界 Pro 类产品共性能力提取、现状缺口与 vamis-pro 演进设计规划）
 - 状态：实现中
@@ -12,6 +12,10 @@
 > 2. **废弃上一版模仿竞品的词汇设计**：不再设计 Ant 式 `valueType`（`money`/`digit`/`formSet` 等）第二套字段类型枚举，不再设计 `layoutType: ModalForm/DrawerForm/...` 八形态竞品枚举，不引入 React `request` 函数 props 或 `actionRef` 概念，也不新增一批模仿竞品的运行时 `pro-*` 组件类型。字段直接沿用 Vamis/Amis 已注册的控件 `type`、`options`、`validations` 词表，优先扩展现有 4 个 `pro-*`（`pro-admin`/`pro-login`/`pro-page`/`pro-resource`）的输入契约与包根纯函数预置，编译产物为纯原生 Schema。
 > 3. **把「不破坏 Vamis 设计原则」写成逐条可机器验收的硬约束**（§3 与 §8 自查门禁表），而非口号：Amis 字段语义不改写、后端无关且接口不猜测、纯函数确定性、函数不进 Schema、复用底座请求/状态内核不引第二引擎、单一导航所有者、token 皮肤与 i18n 纪律、默认悲观写与权限非授权边界、轨道 A/B 双轨与高码为主模板为辅。
 > **v1.1 修订（2026-12-29，用户追加特性与自定义扩展通道）**：新增 **C9（§4.9）顶部页面加载进度条与左侧导航菜单转场**（核实顶部进度条主流高度为 **2px** 而非 1px：NProgress 官方默认 `.bar` `height: 2px`、Vben 5 `nprogress.css` 用 Tailwind `h-0.5`=2px、用户生产壳 `xdmp/web-shell` 未改高度即 2px，仅 RuoYi-Plus 自定义为 3px；菜单转场对齐 `web-shell` 实测的 `0.28s` 宽度轴、`:collapse-transition="false"` 单宽度驱动、280ms `is-expanding` 文字延迟显隐、`withoutAnimation` 程序化抑制与移动端 `translate3d` 抽屉）与 **C10（§4.10）业务自定义组件与行为扩展通道**（不另造第二套注册表，复用 `registerRenderer`、实例级 `:renderers`/`provideRendererScope` 与 E2 已交付的 Block `defineVamisBlock` 机制，明确表单 `type` 与列表展示列 `type` 的解耦映射优先级及设计器接入的真实边界）。同步补充 §5–§8 文件落点、探针 P-11/P-12、G-B/G-C/G-D 验收项与非目标。
+>
+> **v1.5 修订（2026-12-29，C9 实测收口回写）**：C9 已在 `/pro/demo` 真实 Chromium 复验中补齐可见性与单时间轴细节：① 内联 `pages` 前端路由 `pathname` 切换纳入壳进度白名单（`RendererEnv.onAppSchemaLoadingChange` 新增 `kind: 'route-nav'`，仅 `loc.value.path` 变化触发，纯 `query` 翻页/筛选不触发），进度控制器 `start({ immediate: true })` 跳过 `delayMs` 立即进入 `active` 并仍受 `minVisibleMs` 约束；② 进度条 CSS 改为 `active` 态立即满透明度 `opacity: 1`（`transition: none`，消除快速切页时容器 160ms 淡入未完成即被收束到 0.1 低透明度的问题），`finishing` 态先 `scaleX(1)` 铺满并保持满透明度 150ms 再做 `opacity 200ms` 淡出；③ 菜单文字/图标改为纯 CSS 单时间轴（不再用 JS `is-expanding` 计时器把文字压 0 满 280ms 后硬弹），展开 `opacity` 延迟 `0.35×durationMs` 用 `0.5×durationMs` 淡入防折行，收起立即 `opacity: 0`（`0s`）并同步过渡 `max-width`（`.vamis-app--motion` 内覆盖折叠 `display: none`，桌面 `@media (min-width: 1024px)` 隔离不影响移动抽屉 `transform`），折叠 `aside` 横向 `padding-inline` 过渡到 0 使图标中心精确对齐 64px 列中心；④ 演示站 `motion` 显式传 `page: 'fade'`（`pro-admin`/`app` 契约默认 `page: false` 不变），清理 `styles.css` 中重复的 C9 块。
+>
+> **v1.6 修订（2026-12-29，菜单转场模式与异步菜单/信封增量）**：用户明确「菜单转场」指进入业务子空间时侧栏切换为专属子菜单（`type='3'` 场景转场）而非折叠动画，并明确 `vamis` 必须业务无关、转场只由 `vamis-pro` 提供（`extend.type` 仅作业务条件）、菜单与页面 Schema 异步分离、`requestApi` 提供通用信封转换配置。已落地 `apiEnvelope`（`requestApi` + `protocol` 双通道通用映射）、通用 `pages[].hideInMenu`、 `pro-admin` 的 `menuApi`/`menuOptions`/`menuTransition` 与壳动作 `proReloadMenus`，并将 `/pro/demo` 菜单权限管理改为与左侧导航同源的生产级 RBAC，新增独立三段式异步演示 `/pro/scene-demo`。完整契约与证据见 [Vamis Pro 菜单转场模式与异步菜单实施计划](../plans/2026-12-29-vamis-pro-menu-transition-and-async-schema-plan.md)。
 > **v1.2 修订（2026-12-29，现有 Pro 示例页对标竞品以验证可行性）**：采纳示例页保留在 `playground` 的结论，将现有 `/pro` 与 `/pro/demo` 的定位升级为「**竞品对标的活体可行性验证台 + 宣传橱窗**」，新增 §9：基于 Ant Design Pro 官方预览路由源码、Vben 官方演示工程路由源码与在线预览、Refine 官方 CRM 示例、RuoYi 官方演示四组一手清单做页面级对标；给出保留旧 URL 的目标演示信息架构、「`vamis` 原生 Schema 独立运行 / `vamis-pro` 内聚降本（可证伪量化）/ 宿主 Block 扩展兜底」三线验证模型、每页诚实的承载透明标签，以及 D-B1（不依赖未实现 Pro 特性、可立即实施先拿实测结论）→ D-B4 的分批路线与旧测试保护约束。本轮仍为纯设计规划，未改示例页代码。
 > **v1.3 修订（2026-12-29，进入实施阶段）**：用户下达「将前面的交流成果编写实施计划，并开展实施」，授权 G-A～G-D、G-E（仅 E-1）、轨道 A（B0-1/B0-2 及探针发现的 Amis 原生底座缺口）与 D-B1～D-B4 实施；Pro-03/Pro-04/E-2 仍未授权、保持 `planned` 与未勾，`private: true` 不变，旧执行计划 Pro-02/03/04 不预勾。实施拆解与逐项证据 Checklist 见 [实施计划](../plans/2026-12-29-vamis-pro-commonality-and-benchmark-plan.md)。本版回填 P-01～P-15 全部探针实测结论（§6.2.1），并记录已完成的首批实施证据（G-A 轨道 B 纯编译核心、轨道 A 首轮底座补齐、D-B1 Mock 与配方第一批）；G-B～G-E 与 D-B1 剩余宿主集成正在分批推进，未验收项一律不预标完成。
 > **v1.4 修订（2026-12-29，批次实施与实测验收回填）**：已完成 B0 探针 P-01～P-15、轨道 A（B0-1 CRUD 轮询、B0-2 `app` 菜单 `visibleOn`，及探针确认的 Amis 原生缺口 Form 校验失败滚动聚焦、CRUD 列 `fixed` sticky）、G-A～G-D 全部共性内聚、G-E 的 **E-1** 低码模板复用，以及示例对标 **D-B1～D-B4** 与三线验证；同步修复实施/浏览器目检发现的边界缺陷（命名 `accessExpr` 解包、mixed 分组/URL 合并规则保留、筛选继承编辑 `required`、弹窗内下拉 z-index、局部深色浮层 token 提前解析、偏好初值与无 api 消息、`input-tree` schema 重建丢远程值）。详细实测数字与证据见 §7.8、§9.8 与 [实测报告](../reports/2026-12-29-vamis-pro-commonality-benchmark-report.md)。**E-2（Pro-03/Pro-04）与 `oauth2-vendor-sdk-builtins` 仍未获单独授权未启动、保持 `planned` 与未勾**，旧执行计划 Pro-02/03/04 未预勾，`private: true` 不变，故规划总状态保留 `实现中`。
@@ -470,7 +474,7 @@
     enabled?: boolean           // 也支持布尔简写 progressBar: true；pro-admin 默认 false（保快照），企业预置建议 true
     height?: number             // 像素整数，默认 2，合法区间 1–4（越界抛 ProCompileError）
     showSpinner?: boolean       // 右上角小圆环，默认 false（对齐 web-shell / RuoYi）
-    delayMs?: number            // 延迟出现阈值，默认 120ms（加载小于 120ms 直接完成则不显示进度条，防闪烁）
+    delayMs?: number            // 延迟出现阈值，默认 120ms（普通壳请求小于 120ms 直接完成则不显示；内联路由切换 route-nav 走 immediate 立即显示）
     minVisibleMs?: number       // 一旦显示，最短停留时长，默认 200ms（防一闪而过）
     scope?: 'shell' | 'viewport' // 默认 'shell'（相对应用视口顶部 fixed）；嵌入宿主已有顶栏时用 'viewport'（定位在壳内容区顶部，不盖宿主顶栏）
   }
@@ -494,12 +498,12 @@
      - NProgress 通过 `document.body.appendChild` 操作全局固定 `#nprogress` ID 节点并自带硬编码颜色 CSS 文件——违背多实例隔离（同页两个 `pro-admin` 会抢同一个 `#nprogress` DOM）、P-7 token 样式纪律（还要额外引外部 css 再 `!important` 覆盖）和嵌入隔离。
      - Vamis 已有完整 CSS transition/`@keyframes` 与 token 体系，用**纯 Vue 渲染一个壳内 `<div>` + 纯 TS 状态机**（约百行无依赖代码）即可等价实现，还能彻底去掉 NProgress 的高频 `setInterval` trickle 定时器。
   2. **状态机放哪、怎么守包边界**：纯 TS 状态机 `createProProgressController(options)` 放 `packages/vamis-pro/src/runtime.ts`（纯 TS、不 import `vue`，可放内部模块 `src/progress-controller.ts` 由 `runtime.ts` re-export，遵守 `package-boundary` 对 `runtime.ts` 闭包的规则）。它只管理 `Set<token>` 活跃任务集、`delayTimer`/`minTimer` 两个受管 `setTimeout` 与订阅回调，**无任何 DOM/window 依赖**，Node fake timer 可 100% 测。
-     - 接口：`start(): () => void`（返回该任务的幂等 `done` 释放函数，重复调用只生效一次）、`doneAll(): void`、`subscribe(fn): () => void`、`updateConfig(partial)`、`dispose(): void`（清空全部定时器、清空任务集、通知归零、清订阅）。
+     - 接口：`start(options?: { immediate?: boolean }): () => void`（返回该任务的幂等 `done` 释放函数，重复调用只生效一次；`immediate: true` 跳过 `delayTimer` 立即进入 `active` 并记录 `shownAt`，仍受 `minVisibleMs` 约束）、`doneAll(): void`、`subscribe(fn): () => void`、`updateConfig(partial)`、`dispose(): void`（清空全部定时器、清空任务集、通知归零、清订阅）。
      - **状态推导（基于真实计数，不伪造随机百分比）**：
        - 任务加入 → 若当前未显示，启动 `delayTimer`（`delayMs` 默认 120ms）；到点时若任务集仍非空 → 置 `visible = true` 并记录 `shownAt`。
        - 任务移除 → 若任务集归零且 `visible`：计算剩余最短停留 `max(0, minVisibleMs - (now - shownAt))`，用 `minTimer` 延迟到点后执行收束（`finishing = true` → CSS transition 把内条推到 `scaleX(1)` 并淡出）；`delayTimer` 未到点则直接取消计时器不显示。
        - `finishing` 动画结束（监听一次 `transitionend` + 300ms 兜底 timeout 双保险）后彻底移除可见状态回到 `idle`，中间若有新任务进来立即取消收束恢复流动态（连续切页条不断流）。
-     - **纯 CSS 流动动画，零 JS 轮询**：内条用 `transform: scaleX(...)`（GPU 合成，不改 `width` 避免 reflow；`[dir="rtl"]` 下 `transform-origin` 切到右侧）配合 CSS `@keyframes vamis-pro-progress-indeterminate` 做缓慢推进到 80% 区间往返流动，进入 `finishing` 态时 CSS transition `transform 180ms ease-out, opacity 160ms ease` 收束到 1 并透明。**全程 JS 只有上述 2 个低频 `setTimeout`**，卸载 `dispose` 清零，绝无游离 interval（守 P-5/P-9 与基线门禁）。
+     - **纯 CSS 流动动画，零 JS 轮询**：内条用 `transform: scaleX(...)`（GPU 合成，不改 `width` 避免 reflow；`[dir="rtl"]` 下 `transform-origin` 切到右侧）配合 CSS `@keyframes vamis-pro-progress-indeterminate` 做缓慢推进到 80% 区间往返流动，`active` 态外层容器立即满透明度 `opacity: 1`（`transition: none`，保证短任务也清晰可见），进入 `finishing` 态时内条 CSS transition `transform 180ms` 收束到 `scaleX(1)`、外层容器延迟 150ms 后 `opacity 200ms` 淡出（总可见约 450–500ms）。**全程 JS 只有上述 2 个低频 `setTimeout`**，卸载 `dispose` 清零，绝无游离 interval（守 P-5/P-9 与基线门禁）。
   3. **挂载位置与 `pro-admin` 接线（不改底座也能完整跑通 C9 主路径）**：
      - **外层壳进度条**：`pro-admin`（Vue 渲染器，本就在 `src/renderers/` 可用 Vue 与 DOM API）在自身根容器渲染一个进度条节点（`class="vamis-pro-progress"`，CSS 放 `packages/vamis-pro/styles.css`），驱动源只包含**壳级任务**：
        1. `pro-admin` `schemaUrl` 初始/变更拉取（接管 `remoteLoading`）；
@@ -508,7 +512,7 @@
      - **独立 `type: 'app'`（不走 `pro-admin`）**：若用户直接在原生 Schema 里给 `type: 'app'` 配 `progressBar: true`，由 `App.vue`（`packages/vamis`）自己渲染一根同 class 规范的原生进度节点（样式放 `vamis-ui/src/styles.css` 的 `app` chrome 规则区），此时 `pro-admin` 不参与；当 `pro-admin` 开启 `progressBar` 时，它在编译内层 `app` Schema 中**不向下传 `progressBar`**（或显式置 `false`），保证同一时刻 DOM 里只有一根可见进度条。
      - **保留当前页内容，不再整页闪纯文本**：`progressBar.enabled` 且壳已成功加载过一次（已有 `compiledApp.value.schema`）后，因 `schemaUrl` 重新拉取处于 `remoteLoading` 时，`pro-admin` 继续渲染已有壳 Schema（顶部进度条提示刷新中），仅在**首次尚无内容**时才显示带 `role="status"` 的加载容器（且不再只是干巴巴文字，带基础加载指示）。这是对 `pro-admin.ts:622` 现有分支的最小增量改进（仅在 `progressBar.enabled` 时走新分支，默认 `false` 完全走原分支）。
   4. **任务来源白名单（绝不绑所有 HTTP）**：
-     - 计入：壳 `schemaUrl` 拉取、路由切换页面 Schema 拉取（`app` 远程页 `schemaUrl`/`schemaApi`）、异步路由守卫（`beforeRouteChange` Promise、`ProAccess` 守卫 pending）、宿主 JS 手动调用 `useProProgress()`（由 `pro-admin` provide 的 `{ start, done }` JS API，供宿主大文件导出/批量任务等显式调用）。
+     - 计入：壳 `schemaUrl` 拉取、路由切换（内联 `pages` 前端路由 `loc.value.path` 变化发 `route-nav` 任务、`immediate` 立即显示并在 `nextTick`+下一帧释放；`app` 远程页 `schemaApi` 拉取发 `route-schema` 任务）、异步路由守卫（`beforeRouteChange` Promise、`ProAccess` 守卫 pending）、宿主 JS 手动调用 `useProProgress()`（由 `pro-admin` provide 的 `{ start, done }` JS API，供宿主大文件导出/批量任务等显式调用）。
      - **不计入**：CRUD 翻页/筛选/排序/轮询、Form 提交与校验、普通按钮 `ajax` 动作、字典 `source` 下拉加载——这些继续用底座组件自身的 `loading`/`Spinner`（对齐 Vben `transition.progress` 与业务 `loading` 分离，以及 P-5 不侵入 `requestApi` 内核）。提供配置项 `progressBar.includeApiUrls?: string[]`（默认空数组）供宿主显式点名少量特殊 URL 前缀纳入进度条（通过 `wrapFetcher` 只包装匹配前缀的请求并在 `finally` 调任务 `done`），默认不开启。
   5. **视觉、a11y 与样式归属**：
      - 结构：外层 `div.vamis-pro-progress`（`pointer-events: none`、`role="progressbar"`、`aria-label` 取 `Pro.progress.loading` 词包 key 经 `env.translate` 翻译、`aria-busy` 或数据属性标识活跃态；不确定态不设 `aria-valuenow`）→ 内层 `.vamis-pro-progress__bar`（`background: var(--primary)`）+ 可选 `.vamis-pro-progress__spinner`（`showSpinner: true` 时渲染，颜色 `var(--primary)`，`aria-hidden="true"`）。
@@ -525,10 +529,10 @@
      - 当 `motion.sidebar` 开启时，`App.vue` 根/布局容器加类 `vamis-app--motion` 并写内联 CSS 变量 `--pro-motion-duration: ${durationMs}ms`（CSS 侧用 `var(--pro-motion-duration, 280ms)` 与缓动 `cubic-bezier(0.2, 0, 0, 1)`，所有侧栏宽度、主内容、顶栏固定区宽度、折叠钮图标旋转统一引用这一个变量——消除 `web-shell` 里 `0.28s` 与 `.3s` 混用的轻微不同步）。
      - `.vamis-app--motion .vamis-app__layout` 在桌面媒体查询（`min-width: 1024px`）下加 `transition: grid-template-columns var(--pro-motion-duration) cubic-bezier(0.2, 0, 0, 1)`，列宽继续在 `13rem`（208px，或 `sidebarWidth` 配置值）与 `4rem`（64px，或 `motion.collapseWidth` 可配项，默认保持 Vamis `4rem`）间切换；B0 探针 P-11 用 Chromium 实测 `grid-template-columns` 插值帧率与最终计算宽度精确等于目标值（现代 Chromium 支持 grid 轨宽插值；若探针发现插值不平滑，再在 `vamis-app--motion` 下改 flex + `width` 过渡，只选一条主路径实现，不两套并存）。
      - 收起/展开态的类切换立即生效以保证路由与菜单激活态逻辑不变，纯视觉过渡交给 CSS。
-  3. **文字、分组标题与图标的显隐编排（解决 `overflow-wrap: anywhere` 断行挤压）**：
-     - `.vamis-app--motion` 下，`.vamis-app__aside` 与菜单项统一 `overflow: hidden`，`.vamis-app__nav` 与 `.vamis-app__nav-label` 强制 `white-space: nowrap`（覆盖壳模式 `overflow-wrap: anywhere` 的折行倾向，避免过渡中文字换行）。
-     - **收起时**：label 与分组标题立即隐藏（不等宽度动画结束，防止窄宽度下文字挤压换行）；菜单项进入折叠居中布局（图标居中、隐藏 caret）；图标本身不缩放、不位移抖动。
-     - **展开时（`is-expanding` 编排，移植并简化 `web-shell` `syncExpanding`）**：点击展开立即开始列宽过渡，同时在 `App.vue` 内设 `isExpanding = ref(true)` 并加根类 `is-expanding`；用单个受管 `expandTimer` 在 `durationMs`（默认 280ms）后把 `isExpanding` 置 `false`（`onBeforeUnmount` `clearTimeout`；连续点击先 `clearTimeout` 重设计时器，保证最终状态跟随最新一次目标）。`.vamis-app--motion.is-expanding .vamis-app__nav-label` 设 `opacity: 0`（同时保留占位可见性或折叠布局类，避免宽度抖动），`is-expanding` 结束后文字恢复 `opacity: 1` 并以 `transition: opacity 120ms ease` 平滑淡入。
+  3. **文字、分组标题与图标的显隐编排（单时间轴纯 CSS，不用 JS timer 硬卡文字）**：
+     - `.vamis-app--motion` 下，`.vamis-app__aside` 与菜单项统一 `overflow-x: hidden`，`.vamis-app__nav-label` 强制 `white-space: nowrap`（覆盖壳模式 `overflow-wrap: anywhere` 的折行倾向，避免过渡中文字换行）。
+     - **收起时（立即隐字）**：仅桌面 `@media (min-width: 1024px)` 内生效：`.vamis-app__nav-label` 覆盖折叠态旧规则为 `display: inline` + `opacity: 0`（`transition: opacity 0s linear 0s` 立即透明）+ `max-width` 从 `20rem` 平滑收到 `0`（过渡时长 `var(--pro-motion-duration)`），图标 `padding-inline`/`gap` 同步过渡至居中（折叠 `aside` 横向 `padding-inline` 过渡到 `0`，消除侧栏内边距造成的 8px 图标偏右），文字不折行、图标不瞬移、不挤压。移动端抽屉保持展开布局不受这些规则影响。
+     - **展开时（延迟淡入）**：纯 CSS `transition` 驱动——label 从 `max-width: 0; opacity: 0` 恢复到 `max-width: 20rem; opacity: 1`，其中 `max-width` 用 `var(--pro-motion-duration)` 全程插值，`opacity` 用 `calc(var(--pro-motion-duration) * 0.5)` 时长加 `calc(var(--pro-motion-duration) * 0.35)` 延迟（默认 280ms 时即约 98ms 侧栏已展开过半后开始淡入、约 238ms 完成），无需 JS 计时器压文字（`App.vue` 的 `is-expanding` 根类与受管 `expandTimer` 保留以兼容既有状态与测试，但 CSS 不再用它把文字锁为 `opacity: 0`）。
   4. **子菜单展开/收起高度过渡（不用 JS 量 scrollHeight，且守键盘可访问性）**：
      - `motion.submenu` 开启时，`AppAsideNav.vue` 把子菜单容器改为带状态类的外层网格容器：`<div class="vamis-app__submenu-wrap" :class="{ 'is-closed': !isOpen(item) }" :inert="!isOpen(item) ? '' : undefined">`（内层保留 `.vamis-app__submenu-children`），CSS 用现代纯 CSS `grid-template-rows` 插值：`grid-template-rows: 1fr` ↔ `0fr`，`transition: grid-template-rows var(--pro-motion-duration) cubic-bezier(0.2, 0, 0, 1)`，内层 `overflow: hidden; min-height: 0`。
      - **关闭态不可聚焦（关键 a11y 细节）**：`0fr` 高度为 0 但 DOM 还在，若不处理，键盘 `Tab` 会聚焦到看不见的子菜单按钮。因此在关闭态给外层设 `inert`（Chromium 原生支持 `inert` 属性阻止聚焦与点击）并在 `transition` 结束后（或兜底 timeout 后）置 `visibility: hidden`，展开开始前立即移除 `inert` 与 `visibility: hidden`；同时保留 `aria-expanded` 在触发按钮上的正确布尔值。未开启 `motion.submenu` 时继续走原 `v-if` 分支（零行为变化）。
@@ -544,7 +548,7 @@
      - `menuStyle: 'solid'`（默认）：保持现有 `background: var(--primary); color: var(--primary-foreground)` 不变。
      - `menuStyle: 'indicator'`（对应 `web-shell` 左侧 3px 指示条产品风格）：激活项 `.vamis-app__nav.is-active` 背景用 `var(--select-option-hover-bg)`（已核实 token）、文字与图标色用 `var(--primary)`，并在菜单项 `inset-inline-start: 0` 画一条宽 `3px`、高 `100%`（或上下各留 `6px` 内缩圆角条，默认高 `100%` 对齐 `web-shell`）、`background: var(--primary)` 的 `::before` 指示条（RTL 自动到右侧）；带 `submenu` 子级的激活子项同样显示该指示条；折叠态下指示条仍贴边显示而图标居中，不穿模。
   8. **`page` 页面内容切换过渡（可选，默认关闭）**：
-     - 对齐 Vben `transition.enable`/`name` 与 RuoYi-Plus `animationEnable`：仅当显式配置 `motion.page: 'fade' | 'fade-slide'` 时，`App.vue` 主内容区当前路由 Schema 容器包一层原生 Vue `<Transition mode="out-in">`（`fade` 为纯透明度 `160ms`；`fade-slide` 为 `opacity` + `translateY(8px)`，`200ms`），并配 `:key` 为规范化路由 path（不含敏感 query 全文，用 `routePath` key 避免改个筛选 query 就重播页面动画导致表单重建——**重要：query 变化同步 URL 时绝不因 key 变化重挂载业务页面**）。默认 `false` 时维持现有渲染结构不变。
+     - 对齐 Vben `transition.enable`/`name` 与 RuoYi-Plus `animationEnable`：仅当显式配置 `motion.page: 'fade' | 'fade-slide'` 时，`App.vue` 主内容区当前路由 Schema 容器包一层原生 Vue `<Transition mode="out-in">`（`fade` 为纯透明度 `160ms`；`fade-slide` 为 `opacity` + `translateY(8px)`，`200ms`），并配 `:key` 为规范化路由 path（`loc.value.path`，不含 query，避免改个筛选 query 就重播页面动画导致表单重建——**重要：query 变化同步 URL 时绝不因 key 变化重挂载业务页面**）。契约默认 `false` 维持现有渲染结构不变；Pro 演示站 `buildProDemoAdminSchema` 显式传 `motion: { sidebar: true, submenu: true, flyout: true, page: 'fade', durationMs: 280 }` 让菜单切页有轻淡入淡出转场。
 
 ---
 

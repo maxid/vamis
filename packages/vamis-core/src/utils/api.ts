@@ -1,4 +1,5 @@
 import type {
+  ApiEnvelopeConfig,
   ApiObject,
   ApiRequestInterceptor,
   ApiResponseInterceptor,
@@ -739,7 +740,77 @@ export function invalidateApiCache(
   return removed
 }
 
-export function normalizePayload(raw: unknown): Payload {
+function readEnvelopePath(body: PlainObject, path: string): unknown {
+  if (Object.prototype.hasOwnProperty.call(body, path)) return body[path]
+  let cur: unknown = body
+  for (const seg of path.split('.')) {
+    if (cur == null || typeof cur !== 'object') return undefined
+    cur = (cur as Record<string, unknown>)[seg]
+  }
+  return cur
+}
+
+function matchEnvelopeScalar(expected: unknown, actual: unknown): boolean {
+  if (typeof expected === 'boolean' || typeof actual === 'boolean') return expected === actual
+  if ((typeof expected === 'string' || typeof expected === 'number') &&
+      (typeof actual === 'string' || typeof actual === 'number')) {
+    return String(expected) === String(actual)
+  }
+  return expected === actual
+}
+
+function normalizeEnvelopePayload(body: PlainObject, cfg: ApiEnvelopeConfig): Payload {
+  const hasCodeRule = cfg.codeField !== undefined || cfg.successCode !== undefined
+  const hasFlagRule = cfg.successField !== undefined || cfg.successValue !== undefined
+  const codeField = typeof cfg.codeField === 'string' && cfg.codeField ? cfg.codeField : 'status'
+  const flagField = typeof cfg.successField === 'string' && cfg.successField ? cfg.successField : 'success'
+  const codeValue = readEnvelopePath(body, codeField)
+  let codeOk = true
+  if (hasCodeRule) {
+    const expected = cfg.successCode !== undefined ? cfg.successCode : 0
+    const list = Array.isArray(expected) ? expected : [expected]
+    codeOk = list.some((item) => matchEnvelopeScalar(item, codeValue))
+  }
+  let flagOk = true
+  if (hasFlagRule) {
+    const expected = cfg.successValue !== undefined ? cfg.successValue : true
+    flagOk = matchEnvelopeScalar(expected, readEnvelopePath(body, flagField))
+  }
+  const ok = hasCodeRule || hasFlagRule
+    ? codeOk && flagOk
+    : typeof body.status === 'number' ? body.status === 0 : true
+
+  const msgField = typeof cfg.msgField === 'string' && cfg.msgField ? cfg.msgField : ''
+  const rawMsg = msgField ? readEnvelopePath(body, msgField) : (body.msg ?? body.message)
+  const dataField = cfg.dataField !== undefined ? cfg.dataField : 'data'
+  const data = dataField === '' ? body : readEnvelopePath(body, dataField)
+
+  if (ok) {
+    return {
+      status: 0,
+      msg: rawMsg != null ? String(rawMsg) : undefined,
+      data,
+      ok: true,
+      defaultMsg: typeof body.defaultMsg === 'string' ? body.defaultMsg : undefined,
+    }
+  }
+  const numCode = typeof codeValue === 'number' ? codeValue : Number(codeValue)
+  const failStatus = Number.isFinite(numCode) && numCode !== 0 && numCode !== 200 ? numCode : 1
+  return {
+    status: failStatus,
+    msg: rawMsg != null ? String(rawMsg) : undefined,
+    data,
+    ok: false,
+  }
+}
+
+export function normalizePayload(raw: unknown, envelope?: ApiEnvelopeConfig): Payload {
+  if (envelope) {
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      return normalizeEnvelopePayload(raw as PlainObject, envelope)
+    }
+    return { status: 0, ok: true, data: raw }
+  }
   if (!raw || typeof raw !== 'object') {
     return { status: 0, ok: true, data: raw }
   }
@@ -1093,7 +1164,8 @@ async function fetchAndFinalize(api: InterceptorApi, ctx: ApiContext, handler?: 
 
 async function finalize(raw: unknown, api: InterceptorApi, ctx: ApiContext): Promise<ApiResult> {
   const adapted = await runResponseAdaptor(api.adaptor, raw, api, ctx.data, ctx.env.trusted)
-  const payload = normalizePayload(adapted)
+  const envelope = api.envelope ?? (api.mockResponse === undefined ? ctx.env.apiEnvelope : undefined)
+  const payload = normalizePayload(adapted, envelope)
   if (api.responseData && (payload.ok || payload.data != null)) {
     payload.data = dataMapping(
       api.responseData,

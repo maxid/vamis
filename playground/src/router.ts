@@ -5,6 +5,7 @@ const PlaygroundView = () => import('./views/PlaygroundView.vue')
 const EditorView = () => import('./views/EditorView.vue')
 const ProLandingView = () => import('./views/ProLandingView.vue')
 const ProDemoView = () => import('./pro/ProDemoView.vue')
+const SceneDemoView = () => import('./pro/SceneDemoView.vue')
 
 export const playgroundRoutes: RouteRecordRaw[] = [
   {
@@ -22,6 +23,8 @@ export const playgroundRoutes: RouteRecordRaw[] = [
   { path: '/pro', name: 'pro', component: ProLandingView },
   { path: '/pro/demo', name: 'pro-demo', component: ProDemoView },
   { path: '/pro/demo/:path(.*)*', name: 'pro-demo-sub', component: ProDemoView },
+  { path: '/pro/scene-demo', name: 'pro-scene-demo', component: SceneDemoView },
+  { path: '/pro/scene-demo/:path(.*)*', name: 'pro-scene-demo-sub', component: SceneDemoView },
   { path: '/docs', redirect: '/' },
   { path: '/docs/style', redirect: '/style/' },
   {

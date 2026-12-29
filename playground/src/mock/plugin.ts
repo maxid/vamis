@@ -61,7 +61,11 @@ function mockMiddleware(loadProModule?: () => Promise<ProMockModule>) {
       if (!loadProModule) return next()
       const pro = await loadProModule()
       await pro.waitProMockDelay({ pathname, query })
-      send(res, pro.handleProMock({ method, pathname, query, body }))
+      const reqHeaders: Record<string, string> = {}
+      for (const [k, v] of Object.entries(req.headers || {})) {
+        reqHeaders[k.toLowerCase()] = Array.isArray(v) ? v.join(',') : String(v ?? '')
+      }
+      send(res, pro.handleProMock({ method, pathname, query, body, headers: reqHeaders }))
       return
     }
 

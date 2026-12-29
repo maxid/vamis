@@ -3,6 +3,8 @@
 import { jsonRaw, type MockRaw } from '../../mock/raw-response'
 import type { MockPayload } from '../../mock/handler'
 import { buildProDemoBootstrapConfig } from './bootstrap-schema'
+import { annotatePagesWithMenuAccess, buildMenuAccessSubject, isMenuCodeGranted, normalizeMenuRbacRole } from './menu-rbac'
+import { handleSceneMock, resetSceneMock } from './scene-transition-mock'
 import { parseLoginLayout } from './login-schema'
 import {
   createOrderCenterMock,
@@ -19,6 +21,8 @@ export interface ProMockHandleInput {
   pathname: string
   query?: Record<string, string>
   body?: Record<string, unknown>
+  /** 请求头透传（小写键）：供按 Authorization Bearer 鉴权的生产级菜单 Mock 识别会话角色，可选不影响旧调用方。 */
+  headers?: Record<string, string>
 }
 
 export type ProMockPayload = MockPayload | MockRaw
@@ -71,7 +75,7 @@ function toMockPayload(reply: OrderCenterMockReply): ProMockPayload {
   return { __raw: true, httpStatus: reply.httpStatus, contentType: ct, body: reply.bodyText }
 }
 
-function callOrderGateway(method: string, gatewayPath: string, input: ProMockHandleInput, role: 'admin' | 'viewer'): ProMockPayload {
+function callOrderGateway(method: string, gatewayPath: string, input: ProMockHandleInput, role: 'admin' | 'viewer', canViewReport?: boolean): ProMockPayload {
   const url = new URL(gatewayPath, 'http://pro-mock.local')
   for (const [k, v] of Object.entries(input.query || {})) {
     url.searchParams.set(k, String(v))
@@ -81,6 +85,7 @@ function callOrderGateway(method: string, gatewayPath: string, input: ProMockHan
     url: `${url.pathname}${url.search}`,
     role,
     body: input.body,
+    ...(canViewReport !== undefined ? { canViewReport } : {}),
   }
   const override = String(input.query?.mockScenario || '') as OrderCenterScenario
   const prevScenario = currentScenario
@@ -105,6 +110,7 @@ export function handleProMock(rawInput: ProMockHandleInput): ProMockPayload {
     pathname,
     query: rawInput.query || {},
     body: rawInput.body || {},
+    ...(rawInput.headers ? { headers: rawInput.headers } : {}),
   }
 
   if (pathname !== '/api/pro-mock' && !pathname.startsWith('/api/pro-mock/')) {
@@ -147,6 +153,10 @@ export function handleProMock(rawInput: ProMockHandleInput): ProMockPayload {
   }
 
   // 演示对标基准资源网关（/api/pro-mock/benchmark/*，同享 currentScenario 全局场景与单次 mockScenario 覆盖）
+  if (sub === '/scene' || sub.startsWith('/scene/')) {
+    return handleSceneMock({ method, subPath: sub, query, body, headers: input.headers }) || jsonRaw(404, { code: 404, message: '未实现的场景 Mock 接口', success: false })
+  }
+
   if (sub === '/benchmark' || sub.startsWith('/benchmark/')) {
     return handleBenchmarkMock({ method, pathname, query, body }, { globalScenario: currentScenario })
   }
@@ -155,20 +165,34 @@ export function handleProMock(rawInput: ProMockHandleInput): ProMockPayload {
   if (sub === '/bootstrap') {
     if (method !== 'GET') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
     const bootstrapRole = query.role === 'viewer' ? 'viewer' : 'admin'
+    const cfg = buildProDemoBootstrapConfig({
+      role: bootstrapRole,
+      loginLayout: parseLoginLayout(query.loginLayout),
+    })
     return {
       status: 0,
       msg: 'ok',
       data: {
-        schema: buildProDemoBootstrapConfig({
-          role: bootstrapRole,
-          loginLayout: parseLoginLayout(query.loginLayout),
-        }),
+        schema: {
+          ...cfg,
+          pages: annotatePagesWithMenuAccess(cfg.pages),
+        },
       },
     }
   }
 
   // 认证端点
   if (sub.startsWith('/auth/')) {
+    if (sub === '/auth/subject') {
+      if (method !== 'GET') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+      const sessionRole = normalizeMenuRbacRole(query.role || body.role)
+      const rawPages = buildProDemoBootstrapConfig({ role: sessionRole === 'viewer' ? 'viewer' : 'admin' }).pages
+      return {
+        status: 0,
+        msg: 'ok',
+        data: buildMenuAccessSubject(rawPages, sessionRole),
+      }
+    }
     const reply = handleProAuth({ method, subPath: sub, query, body })
     if (reply) return reply
     return jsonRaw(404, { status: 404, msg: '未注册的 Pro Mock 认证端点' })
@@ -182,6 +206,11 @@ export function handleProMock(rawInput: ProMockHandleInput): ProMockPayload {
 
   if (sub === '/orders' || sub === '/admin-report') {
     if (method !== 'GET') return jsonRaw(405, { status: 405, msg: 'Method Not Allowed' })
+    if (sub === '/admin-report') {
+      const rawPages = buildProDemoBootstrapConfig({ role: 'admin' }).pages
+      const reportRole = normalizeMenuRbacRole(query.role)
+      return callOrderGateway(method, '/api/admin-report', input, reportRole === 'viewer' ? 'viewer' : 'admin', isMenuCodeGranted(rawPages, reportRole, 'menu:/reports'))
+    }
     return callOrderGateway(method, `/api${sub}`, input, role)
   }
 
@@ -202,6 +231,8 @@ export function proMockDelayMsFor(input: { pathname: string; query?: Record<stri
   const query = input.query || {}
   if (query.delayMs !== undefined) return clampDelay(query.delayMs)
   if (query.setDelay !== undefined) return clampDelay(query.setDelay)
+  // 低码平台页面 Schema 按需接口模拟真实网络耗时（便于稳定呈现顶部加载进度条，可用 delayMs 覆盖）
+  if (pathname.startsWith('/api/pro-mock/scene/page-schema')) return 180
   return defaultDelayMs
 }
 
@@ -220,6 +251,7 @@ export function resetProMock(): void {
   resetProAuthLog()
   resetProFirstLogin()
   resetBenchmarkMock()
+  resetSceneMock()
 }
 
 /** 脱敏请求日志汇总（白名单 query 与去敏 body 字段，绝不包含 password/token 值）。 */

@@ -101,6 +101,22 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
           title: '用户偏好设置',
           description: "true 或 { enabled, namespace, storageKey, persistKeys, defaults, extensionFields, entryLabel, applyToDocument }；开启后在顶栏工具区提供偏好入口并持久化白名单偏好",
         },
+        menuApi: {
+          title: '异步菜单接口',
+          description: '业务菜单数据接口（纯 JSON ApiObject 或字符串），接口只下发菜单元数据而不内联全部页面 Schema；与 menuOptions / menuTransition 配合按需加载页面',
+        },
+        menuOptions: {
+          title: '异步菜单解析配置',
+          description: "{ format: 'pages' | 'tree', dataPath, pageSchemaApi, labelField, urlField, visibleField, childrenField, metaField, iconField, iconMap }：业务菜单树到内层 app.pages 的映射与页面 schemaApi 模板；图标支持类名/URL/内联 SVG 透传及 iconMap 枚举映射",
+        },
+        menuTransition: {
+          title: '菜单转场模式',
+          description: "boolean 或 { condition (默认 extend.type == '3'), buttonCondition, titleExpr, backMode ('root' | 'parent'), backLabel, pageSchemaApi, iconField, iconMap, showContextTitle, showBreadcrumbHome }：业务菜单满足条件进入专属子菜单转场，pro-admin 内聚",
+        },
+        apiEnvelope: {
+          title: '接口响应信封映射',
+          description: 'ApiEnvelopeConfig：{ codeField, successCode, successField, successValue, msgField, dataField }；壳请求经协议层、宿主 fetcher 请求经 requestApi 按通用字段映射解包，后端无需改信封格式',
+        },
       },
     },
   },

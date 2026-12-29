@@ -192,15 +192,15 @@ const schema = computed(() => {
 
 const identity = computed(() => proSessionCtx.value?.session.identity.value ?? null)
 
-async function switchRole(nextRole: 'admin' | 'viewer') {
+async function switchRole(nextRole: 'admin' | 'manager' | 'viewer') {
   const session = proSessionCtx.value?.session
   const current = session?.identity.value
-  if (!session || !current || (nextRole !== 'admin' && nextRole !== 'viewer')) return
+  if (!session || !current || (nextRole !== 'admin' && nextRole !== 'viewer' && nextRole !== 'manager')) return
   setEnvCacheIdentity(proDemoCacheScope, { userId: nextRole, permissionRevision: `role-rev-${Date.now()}` })
   session.update({
     token: current.token,
     role: nextRole,
-    name: nextRole === 'admin' ? '系统管理员' : '访客用户',
+    name: nextRole === 'admin' ? '系统管理员' : nextRole === 'manager' ? '部门主管' : '访客用户',
   })
   const leavingAdminOnlyPage = nextRole === 'viewer' && route.path.replace(/\/+$/, '') === '/pro/demo/reports'
   const targetPath = leavingAdminOnlyPage ? '/pro/demo/dashboard' : route.path
@@ -245,6 +245,12 @@ const demoEnv: Partial<RendererEnv> = {
       hostState.toggleDemoLocale()
       return { ok: true }
     },
+    proDemoSwitchMenuPreviewRole: async (input: Record<string, unknown>) => {
+      const raw = input?.role
+      const nextRole = raw === 'viewer' || raw === 'manager' ? raw : 'admin'
+      await switchRole(nextRole)
+      return { ok: true, role: nextRole }
+    },
   },
 }
 
@@ -274,7 +280,7 @@ const chromeModel: ProDemoChromeModel = reactive({
   onDesignerKeydown,
   pinChrome,
   closeChrome,
-  switchRole: (r: 'admin' | 'viewer') => { void switchRole(r) },
+  switchRole: (r: 'admin' | 'manager' | 'viewer') => { void switchRole(r) },
   switchLoginLayout: hostState.switchLoginLayout,
   applyDelay,
   applyScenario,

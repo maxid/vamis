@@ -30,6 +30,8 @@ export type AppNavItem = {
   bare?: boolean
   /** 面包屑隐藏标记：仅当 pages[].hideInBreadcrumb === true 时附加，不影响菜单与路由。 */
   hideInBreadcrumb?: boolean
+  /** 菜单提升标记：仅当 pages[].hideInMenu === true 时附加；自身不进侧栏菜单、子项原位提升，路由与面包屑层级不变。 */
+  hideInMenu?: boolean
   remote: boolean
   children: AppNavItem[]
 }
@@ -102,6 +104,7 @@ export function appRoutes(
       visible: isVisible(page, data),
       ...(page.bare === true ? { bare: true } : {}),
       ...(page.hideInBreadcrumb === true ? { hideInBreadcrumb: true } : {}),
+      ...(page.hideInMenu === true ? { hideInMenu: true } : {}),
       remote: !!schemaApi && schemaApi !== false && schemaApi !== '',
       children,
     })
@@ -121,11 +124,20 @@ export function appBrandName(schema: unknown, data: Record<string, unknown> = {}
  */
 export function appNav(schema: unknown, data: Record<string, unknown> = {}, parentUrl = ''): AppNavItem[] {
   const routes = appRoutes(schema, data, parentUrl, [], false)
-  const prune = (items: AppNavItem[]): AppNavItem[] =>
-    items
-      .filter((item) => item.visible !== false)
-      .filter((item) => !(item.path && !/^https?:/i.test(item.path) && item.path.includes(':')))
-      .map((item) => ({ ...item, children: prune(item.children) }))
+  const prune = (items: AppNavItem[]): AppNavItem[] => {
+    const out: AppNavItem[] = []
+    for (const item of items) {
+      if (item.visible === false) continue
+      if (item.path && !/^https?:/i.test(item.path) && item.path.includes(':')) continue
+      const children = prune(item.children)
+      if (item.hideInMenu === true) {
+        out.push(...children)
+        continue
+      }
+      out.push({ ...item, children })
+    }
+    return out
+  }
   return prune(routes)
 }
 

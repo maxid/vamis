@@ -140,6 +140,26 @@ export interface ApiResponseInterceptorEntry {
 
 export type ApiResponseInterceptorInput = ApiResponseInterceptor | ApiResponseInterceptorEntry
 
+/**
+ * 通用接口响应信封字段映射配置（纯 JSON、业务无关）：让 `requestApi` 直接消费非 Amis `status:0` 的后端信封，
+ * 无需后端改格式或在 fetcher 出口手写拆包。默认不传时 `normalizePayload` 行为完全不变。
+ * 字段路径支持点路径（如 `'body.code'`）；成功码比较对标量字符串/数字按字符串值相等、布尔严格相等。
+ */
+export interface ApiEnvelopeConfig {
+  /** 业务状态码字段路径，默认 `'status'`；配置 `codeField` 或 `successCode` 即启用业务码判定（未配 `successCode` 时成功码默认 0）。 */
+  codeField?: string
+  /** 视为成功的业务码（单值或数组多值），支持字符串/数字等价匹配（如 `2000000` 或 `'0'`）。 */
+  successCode?: string | number | Array<string | number>
+  /** 成功标记字段路径（如 `'success'`）；与业务码规则同时配置时两者须同时满足（AND）。 */
+  successField?: string
+  /** `successField` 的期望成功值，默认 `true`（单独配 `successValue` 也会启用成功标记判定）。 */
+  successValue?: boolean | string | number
+  /** 消息字段路径；未配时回退读取 `msg` 再回退 `message`。 */
+  msgField?: string
+  /** 业务数据字段路径，默认 `'data'`；设为空字符串 `''` 表示整个响应体就是业务数据。 */
+  dataField?: string
+}
+
 export interface ApiObject {
   method?: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'jsonp' | 'js'
   url: string
@@ -151,6 +171,8 @@ export interface ApiObject {
   cache?: number
   requestAdaptor?: string | RequestAdaptor
   adaptor?: string | ResponseAdaptor
+  /** 单接口级响应信封字段映射，优先级高于 `env.apiEnvelope`（仅作用于响应报文，不受 `adaptor` 函数依赖）。 */
+  envelope?: ApiEnvelopeConfig
   responseData?: PlainObject
   replaceData?: boolean
   convertKeyToPath?: boolean
@@ -280,13 +302,16 @@ export interface ApiCacheInvalidateMatcher {
 
 export interface RendererEnv {
   /**
-   * 返回原始响应体，`requestApi` 经 `normalizePayload` 归一（自定义后端信封请在 fetcher 出口归一为标准结构，避免 Schema 写 adaptor 脚本）：
-   * - `errorCode`（msg 取 `errorMessage`/`errorMsg`/`msg`）→ `errno`（msg 取 `errmsg`/`errstr`/`msg`）→ `error`（`{code,message}` 或数字标量）→ 数字 `status`（0 成功；200 在 `requestApi` 结果 `ok` 中也判成功）；
-   * - 无数字 `status` 时顶层带 `items`/`rows`/`list` 数组或其它普通对象整体作为 `data`（`ok: true`）；裸 JS 数组请包成 `{ status: 0, data: list }` 或 `{ items: list }`；
+   * 返回原始响应体，`requestApi` 经 `normalizePayload` 归一：
+   * - 自定义后端信封（如 `{ code: 2000000, success: true, message, data }`）推荐配置 `env.apiEnvelope` 或单接口 `api.envelope` 声明字段映射，无需 fetcher 出口手工拆包；
+   * - 未配置 `apiEnvelope`/`envelope` 时的默认规则：`errorCode`（msg 取 `errorMessage`/`errorMsg`/`msg`）→ `errno`（msg 取 `errmsg`/`errstr`/`msg`）→ `error`（`{code,message}` 或数字标量）→ 数字 `status`（0 成功；200 在 `requestApi` 结果 `ok` 中也判成功）；
+   * - 默认规则下无数字 `status` 时顶层带 `items`/`rows`/`list` 数组或其它普通对象整体作为 `data`（`ok: true`）；裸 JS 数组请包成 `{ status: 0, data: list }` 或 `{ items: list }`；
    * - 分页请求字段 `page`/`perPage`/`orderBy`/`orderDir`；CRUD 分页响应读 `items`/`rows`/`list` 与 `total`（或 `count`），选项组件读 `data` 数组或 `options`/`items`；
    * - 可选第三参 `options.signal`（仅对声明 `length >= 3` 的 fetcher 传递）。
    */
   fetcher: (api: ApiObject, data?: PlainObject, options?: { signal?: AbortSignal }) => Promise<unknown>
+  /** 实例级默认响应信封字段映射（作用于经本 env `requestApi` 的 HTTP fetcher 响应；单接口 `api.envelope` 可覆盖）。 */
+  apiEnvelope?: ApiEnvelopeConfig
   /** 实例级精确失效当前缓存分区中 `cache > 0` 的数字接口缓存；返回清除条数（不影响其它实例分区或已加载的组件内存选项）。 */
   invalidateApiCache?: (matcher?: ApiCacheInvalidateMatcher) => number
   /** 实例级 SDK 操作表，按自有键精确匹配；未注册时拒绝请求，不回退到 fetcher。 */
@@ -396,13 +421,13 @@ export interface RendererEnv {
    */
   affixHeader?: boolean
   /**
-   * 壳级加载状态运行时通知桥（纯 JS 回调，不进 JSON Schema）：供外层 `pro-admin` 统一收集内层 `app` 远程页与远程菜单加载。
-   * `info.kind` 区分 `'route-schema'`（`schemaApi` 路由页拉取）与 `'app-api'`（App 根 `schema.api` 远程菜单拉取），`info.key` 标识任务实例供外层配对 token 释放。
+   * 壳级加载状态运行时通知桥（纯 JS 回调，不进 JSON Schema）：供外层 `pro-admin` 统一收集内层 `app` 远程页、路由切换与远程菜单加载。
+   * `info.kind` 区分 `'route-schema'`（`schemaApi` 路由页拉取）、`'route-nav'`（内联路由 path 切换，不含仅 query 变化）与 `'app-api'`（App 根 `schema.api` 远程菜单拉取），`info.key` 标识任务实例供外层配对 token 释放。
    */
   onAppSchemaLoadingChange?: (
     loading: boolean,
     info?: {
-      kind?: 'route-schema' | 'app-api'
+      kind?: 'route-schema' | 'route-nav' | 'app-api'
       key?: string
       phase?: 'start' | 'success' | 'error' | 'skipped' | 'reset'
     },

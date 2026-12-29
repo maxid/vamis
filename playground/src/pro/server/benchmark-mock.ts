@@ -10,8 +10,6 @@ import {
   BENCHMARK_ASSET_CATEGORIES,
   BENCHMARK_ASSET_PRIORITIES,
   BENCHMARK_DEPT_TREE,
-  BENCHMARK_MENU_TREE,
-  BENCHMARK_ROLE_SEEDS,
   BENCHMARK_THRESHOLD_DEFAULTS,
   collectDeptIdsWithDescendants,
   createAuditLogs,
@@ -19,16 +17,17 @@ import {
   createBenchmarkDictSeeds,
   createBenchmarkItemSeeds,
   createBenchmarkSchedules,
-  createInitialRoleMenus,
   createOrderDetail,
   createPipelineSeed,
-  flattenMenuTreeLabels,
   type ArticleSeed,
   type BenchmarkItem,
   type DictItemSeed,
   type PipelineCard,
   type ScheduleSeed,
 } from './benchmark-data'
+import { buildProDemoBootstrapConfig } from './bootstrap-schema'
+import { handleMenuRbacEndpoint, normalizeMenuRbacRole, resetMenuRbac } from './menu-rbac'
+import { menuRbacLabels } from '../../examples/pro/rbac-labels'
 
 export type BenchmarkPayload = MockPayload | MockRaw
 
@@ -195,8 +194,6 @@ let items: BenchmarkItem[] = []
 let articles: ArticleSeed[] = []
 let schedules: ScheduleSeed[] = []
 let dictSeed = createBenchmarkDictSeeds()
-let roleMenus: Record<string, string[]> = createInitialRoleMenus()
-let roleMenuVersion = 1
 let pipeline = createPipelineSeed()
 let savedThresholds: typeof BENCHMARK_THRESHOLD_DEFAULTS = clone(BENCHMARK_THRESHOLD_DEFAULTS)
 let thresholdVersion = 1
@@ -213,8 +210,7 @@ export function resetBenchmarkMock(): void {
   articles = createBenchmarkArticles()
   schedules = createBenchmarkSchedules()
   dictSeed = createBenchmarkDictSeeds()
-  roleMenus = createInitialRoleMenus()
-  roleMenuVersion = 1
+  resetMenuRbac()
   pipeline = createPipelineSeed()
   savedThresholds = clone(BENCHMARK_THRESHOLD_DEFAULTS)
   thresholdVersion = 1
@@ -529,46 +525,26 @@ function handleRoleMenus(input: BenchmarkHandleInput, rest: string, scenario: st
     const readGate = scenarioGate(scenario, false, role, true)
     if (readGate) return readGate
   }
-  if (rest === '/roles' && !isWrite) {
-    return ok({ items: clone(BENCHMARK_ROLE_SEEDS), total: BENCHMARK_ROLE_SEEDS.length })
-  }
-  if (rest === '/menu-tree' && !isWrite) {
-    return ok(clone(BENCHMARK_MENU_TREE))
-  }
-  if (rest === '/role-menus' && !isWrite) {
-    const readGate = scenarioGate(scenario, false, role, true)
-    if (readGate) return readGate
-    const r = str(input.query.targetRole || input.query.roleCode || 'admin') || 'admin'
-    const ids = roleMenus[r] || []
-    return ok({
-      role: r,
-      menuIds: [...ids],
-      menuLabels: flattenMenuTreeLabels(ids),
-      menuSummary: flattenMenuTreeLabels(ids).join('、') || '暂无已授权菜单',
-      roleMenuVersion,
-    })
-  }
-  const match = /^\/roles\/([^/]+)\/menus$/.exec(rest)
-  if (match && isWrite) {
+  const isManagedRoute =
+    rest === '/menu-tree' ||
+    rest === '/role-menus' ||
+    rest === '/roles' ||
+    /^\/roles\/([^/]+)\/menus$/.test(rest)
+  if (!isManagedRoute) return null
+
+  if (isWrite) {
     const gate = scenarioGate(scenario, true, role, false)
     if (gate) return gate
-    const targetRole = decodeURIComponent(match[1]!)
-    if (!Array.isArray(input.body.menuIds)) {
-      return bizFail(4006, 'menuIds 必须为字符串数组')
-    }
-    const menuIds = input.body.menuIds.map((v) => String(v))
-    roleMenus[targetRole] = menuIds
-    roleMenuVersion += 1
-    const labels = flattenMenuTreeLabels(menuIds)
-    return ok({
-      role: targetRole,
-      menuIds: [...menuIds],
-      menuLabels: labels,
-      menuSummary: labels.join('、') || '暂无已授权菜单',
-      roleMenuVersion,
-    }, '角色权限已保存')
   }
-  return null
+  const pages = buildProDemoBootstrapConfig({ role: 'admin' }).pages
+  const reply = handleMenuRbacEndpoint(pages, {
+    method: input.method,
+    rest,
+    query: input.query,
+    body: input.body,
+    sessionRole: normalizeMenuRbacRole(role),
+  }, menuRbacLabels)
+  return reply as BenchmarkPayload | null
 }
 
 function handleSchedules(input: BenchmarkHandleInput, rest: string, scenario: string, role: string, isWrite: boolean): BenchmarkPayload | null {

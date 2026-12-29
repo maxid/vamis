@@ -86,4 +86,5 @@ export const proLocaleEnUS: Record<string, string> = {
   'Pro.preferences.saveSuccess': 'Preferences saved',
   'Pro.preferences.discardConfirm': 'Unsaved preference changes will be discarded when closing',
   'Pro.preferences.extPageSize': 'Page size',
+  'Pro.transition.backToParent': 'Back to parent menu',
 }

@@ -6,7 +6,7 @@ export interface ProDemoChromeModel {
   chromeHintLabel: string
   localeSwitchLabel: string
   identity: unknown
-  currentRole: 'admin' | 'viewer'
+  currentRole: 'admin' | 'manager' | 'viewer'
   loginLayout: LoginShellVariant
   loginExpiredMode: 'page' | 'modal'
   setLoginExpiredMode: (mode: 'page' | 'modal') => void
@@ -21,7 +21,7 @@ export interface ProDemoChromeModel {
   onDesignerKeydown: (event: KeyboardEvent) => void
   pinChrome: () => void
   closeChrome: () => void
-  switchRole: (role: 'admin' | 'viewer') => void
+  switchRole: (role: 'admin' | 'manager' | 'viewer') => void
   switchLoginLayout: (variant: LoginShellVariant) => void
   applyDelay: () => void
   applyScenario: () => void
@@ -105,6 +105,7 @@ onBeforeUnmount(() => {
         <div class="pro-demo-seg-group">
           <button type="button" class="pro-demo-seg-btn" data-demo-role-btn="admin" :aria-pressed="chrome.currentRole === 'admin'" @click="chrome.switchRole('admin')">admin</button>
           <button type="button" class="pro-demo-seg-btn" data-demo-role-btn="viewer" :aria-pressed="chrome.currentRole === 'viewer'" @click="chrome.switchRole('viewer')">viewer</button>
+          <button type="button" class="pro-demo-seg-btn" data-demo-role-btn="manager" :aria-pressed="chrome.currentRole === 'manager'" @click="chrome.switchRole('manager')">manager</button>
         </div>
       </div>
       <div class="flex items-center gap-1.5">

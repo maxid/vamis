@@ -266,3 +266,37 @@
     min-width: 0;
   }
 }
+
+/* 菜单转场模式场景头部（pro-admin 生成 JSON Schema 挂载 class，全部使用 token） */
+.vamis-pro-scene-header {
+  margin-block-end: var(--gap-xs);
+  padding-inline: 0;
+}
+.vamis-pro-scene-back {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--gap-xs);
+}
+.vamis-pro-scene-title {
+  margin-block-start: var(--gap-sm);
+  padding: var(--gap-xs) var(--gap-base);
+  border-radius: var(--borderRadiusMd);
+  background: var(--accent);
+  color: var(--primary);
+  font-weight: 600;
+  overflow: hidden;
+}
+.vamis-pro-scene-title-body {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+.vamis-pro-scene-title-icon {
+  flex: none;
+}
+.vamis-pro-scene-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

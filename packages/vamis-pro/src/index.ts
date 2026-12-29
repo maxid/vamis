@@ -178,3 +178,30 @@ export { PRO_CRUD_RESOURCE_TEMPLATE, PRO_DETAIL_TEMPLATE, PRO_PREFERENCES_FORM_T
 export type { CrudResourceTemplateParams } from './presets/crud-template'
 export type { DetailBasicTemplateParams } from './presets/detail-template'
 export type { PreferencesFormTemplateParams } from './presets/preferences-template'
+export { mergeEnvelopeIntoProtocol } from './envelope'
+export {
+  DEFAULT_PRO_BUTTON_CONDITION,
+  DEFAULT_PRO_TRANSITION_CONDITION,
+  PRO_RELOAD_MENUS_ACTION,
+  applyMenuTransitionToPages,
+  buildMenuTransitionAsideHeader,
+  compileBusinessMenuTree,
+  extractMenuArrayFromData,
+  matchMenuRoutePattern,
+  normalizeProMenuSource,
+  normalizeProMenuTransition,
+  resolveMenuTransition,
+} from './transition/menu-transition'
+export type {
+  BusinessMenuEntry,
+  BusinessMenuIndex,
+  CompiledBusinessMenu,
+  NormalizedProMenuSource,
+  NormalizedProMenuTransition,
+  ProExpressionEvaluator,
+  ProMenuRuntimeHelpers,
+  ProMenuSourceOptions,
+  ProMenuTransitionConfig,
+  ProMenuTransitionState,
+  ProTemplateRenderer,
+} from './transition/menu-transition'

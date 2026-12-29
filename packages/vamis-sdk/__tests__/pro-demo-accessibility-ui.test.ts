@@ -145,9 +145,8 @@ describe('§9.4.3 第 4 项：演示壳可访问性、折叠、移动抽屉焦�
     const ordersNav = host.querySelector<HTMLButtonElement>('.vamis-app__nav[data-app-path="/orders"]')
     if (ordersNav) {
       ordersNav.click()
-      await flushUi(5)
+      await vi.waitFor(() => expect(host.querySelector('.pro-demo-page-orders')).toBeTruthy(), { timeout: 5000 })
       expect(host.querySelector('.vamis-app__aside')!.classList.contains('is-open')).toBe(false)
-      expect(host.querySelector('.pro-demo-page-orders')).toBeTruthy()
     }
   })
 

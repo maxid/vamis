@@ -458,6 +458,11 @@ function capabilityOrigin(item: { id: string; status: 'supported' | 'planned'; p
                 </svg>
               </RouterLink>
               <RouterLink
+                to="/pro/scene-demo"
+                data-pro-scene-demo-cta
+                class="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-sm transition hover:bg-accent"
+              >{{ lang === 'zh' ? '低码菜单转场演示' : 'Low-Code Menu Scene Demo' }}</RouterLink>
+              <RouterLink
                 to="/docs/pro/getting-started"
                 data-pro-guide-cta
                 class="inline-flex items-center rounded-lg border bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-sm transition hover:bg-accent"

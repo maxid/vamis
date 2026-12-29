@@ -54,7 +54,7 @@ export function buildBenchmarkMenuGroups(role: 'admin' | 'viewer'): Array<Record
         { label: 'ProDemo.nav.menuVisibility', url: '/menu-visibility', icon: ICON.list, schema: buildMenuVisibilityPage() },
         { label: 'ProDemo.nav.restrictedDemo', url: '/restricted-demo', icon: ICON.shield, visible: true, schema: buildRestrictedDemoPage(role) },
         { label: 'ProDemo.nav.systemDict', url: '/system/dict', icon: ICON.dict, schema: buildSystemDictPage() },
-        { label: 'ProDemo.nav.systemRoleMenu', url: '/system/role-menu', icon: ICON.role, schema: buildSystemRoleMenuPage() },
+        { label: 'ProDemo.nav.systemRoleMenu', url: '/system/role-menu', icon: ICON.role, schema: buildSystemRoleMenuPage(role) },
         {
           label: 'ProDemo.nav.visMatrixGroup',
           icon: ICON.tree,

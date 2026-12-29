@@ -86,4 +86,5 @@ export const proLocaleZhCN: Record<string, string> = {
   'Pro.preferences.saveSuccess': '偏好已保存',
   'Pro.preferences.discardConfirm': '有未保存的偏好修改，关闭将丢弃草稿并恢复原偏好',
   'Pro.preferences.extPageSize': '每页条数',
+  'Pro.transition.backToParent': '返回上级菜单',
 }

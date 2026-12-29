@@ -11,10 +11,11 @@ import { parseProDemoLoginLayout, proDemoCacheScope } from './schema'
 export function createProDemoHostState(options: { route: RouteLocationNormalizedLoaded; router: Router; getIdentityRole?: () => string | undefined }) {
   const { route, router } = options
 
-  const currentRole = computed<'admin' | 'viewer'>(() => {
+  const currentRole = computed<'admin' | 'manager' | 'viewer'>(() => {
     const q = route.query.role
-    if (q === 'viewer' || q === 'admin') return q
-    return options.getIdentityRole?.() === 'viewer' ? 'viewer' : 'admin'
+    if (q === 'viewer' || q === 'admin' || q === 'manager') return q
+    const ir = options.getIdentityRole?.()
+    return ir === 'viewer' || ir === 'manager' ? ir : 'admin'
   })
   const demoLocale = computed<'zh-CN' | 'en-US'>(() => (route.query.locale === 'en-US' ? 'en-US' : 'zh-CN'))
   const chromeHintLabel = computed(() => makeTranslator(demoLocale.value)('ProDemo.chrome.hint'))

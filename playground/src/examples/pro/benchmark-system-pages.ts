@@ -1,6 +1,6 @@
 /** 字典同源、角色菜单权限与日历专属视图纯 Schema 配方。 */
 
-import { compileAccessExpr, compileNodeAccessInSchema } from '@maxid-open/vamis-pro'
+import { PRO_RELOAD_MENUS_ACTION, compileAccessExpr, compileNodeAccessInSchema } from '@maxid-open/vamis-pro'
 import {
   BENCHMARK_COMPETITOR_URLS as URLS,
   SELF_CHECK_MODES as MODES,
@@ -146,7 +146,7 @@ export function buildSystemDictPage(): SchemaRec {
   )
 }
 
-export function buildSystemRoleMenuPage(): SchemaRec {
+export function buildSystemRoleMenuPage(currentRole: string = 'admin'): SchemaRec {
   const proRules = {
     userAdd: { codes: { all: ['system:user:add'] } },
     userEdit: { codes: { all: ['system:user:edit'] } },
@@ -205,44 +205,61 @@ export function buildSystemRoleMenuPage(): SchemaRec {
     subjectVar: 'roleMenuProSubject',
     defaultOnDeny: 'disable',
   })
+  const sessionRole = currentRole === 'viewer' || currentRole === 'manager' ? currentRole : 'admin'
   const selfCheck = buildBenchmarkSelfCheckCard({
-    competitorName: '若依角色菜单权限分配（doc.ruoyi.vip 角色管理章节）',
+    competitorName: '生产级 RBAC 角色菜单授权（菜单权限树与左侧导航同源）',
     competitorUrl: URLS.ruoyiDoc,
     mode: MODES.recipe,
-    verified: '角色选择驱动 Form initApi 与预览 service 重拉；input-tree multiple+cascade+joinValues=false+extractValue=true 输出 string[]；initApi 回填 menuIds 数组；保存 POST menuIds 数组到角色菜单接口；submitSucc reload 预览 service 立即展示最新已授权菜单标签集合。【D-B3 增量补充】本页底部新增 ProAccess 权限码声明投影对照区（.pro-role-menu-declarative-lab）：声明 system:user:add/edit/remove 权限码规则，经 vamis-pro 包根 compileNodeAccessInSchema 编译为原生 disabledOn/visibleOn 按钮组（声明版-新增/编辑/删除），由模拟 codes 切换按钮驱动主体变化；编译与规则投影由 vamis-pro 包根纯函数与 pro-admin 壳契约驱动。',
-    gaps: '权限指令与路由守卫自动重算由宿主 RBAC 接入负责（C-RBAC 缺口说明）。（D-B3 补充：整壳 ProAccess 三模式 access 声明与实时路由复核已在 pro-admin 内聚，页内对照区为纯原生编译产物演示。）',
+    verified: '角色选择驱动 Form initApi 回填 menuIds 数组；菜单权限分配树由左侧导航同一份 pages 菜单源在后端投影生成（同层级、同中文标题、同权限码）；保存写入后端角色-菜单授权表并递增权限版本；表单 submitSucc 触发壳内聚动作 proReloadMenus 原地重拉菜单配置与权限主体（ProAccess subjectApi），左侧导航与 403 路由拦截立即按新授权刷新；支持一键「以所选角色预览左侧导航」切换会话角色体验真实生效结果。',
+    gaps: '演示角色范围固定 admin/manager/viewer，授权持久化在内存 Mock（重开演示或重置 Mock 后恢复默认授权）。',
   })
   return buildBenchmarkPage(
     'ProDemo.systemRoleMenu.title',
     [
-      buildFieldSelect('selectedRoleCode', '选择要配置的角色', [
-        { label: '系统管理员（admin）', value: 'admin' },
-        { label: '部门主管（manager）', value: 'manager' },
-        { label: '访客角色（viewer）', value: 'viewer' },
-      ], { className: 'role-menu-role-select' }),
+      {
+        type: 'alert',
+        level: 'info',
+        showClose: false,
+        body: `当前登录角色为「${sessionRole === 'admin' ? '系统管理员（admin）' : sessionRole === 'manager' ? '部门主管（manager）' : '访客角色（viewer）'}」。权限树与左侧导航同源；编辑当前角色并保存后左侧导航立即更新，编辑其他角色可点击「以所选角色预览左侧导航」体验生效结果。`,
+      },
       {
         type: 'form',
         name: 'roleMenuForm',
         className: 'role-menu-form',
         wrapWithPanel: false,
         mode: 'normal',
-        initApi: { method: 'get', url: '/api/pro-mock/benchmark/role-menus?targetRole=${selectedRoleCode}' },
+        data: { role: sessionRole },
+        initApi: { method: 'get', url: '/api/pro-mock/benchmark/role-menus?targetRole=${role}' },
         api: {
           method: 'post',
           url: '/api/pro-mock/benchmark/roles/${role}/menus',
           dataType: 'json',
-          data: { role: '${role}', menuIds: '${menuIds}' },
+          data: { menuIds: '${menuIds}' },
         },
         onEvent: {
           submitSucc: {
-            actions: [{ actionType: 'reload', target: 'RoleMenuPreviewService' }],
+            actions: [
+              { actionType: 'reload', target: 'RoleMenuPreviewService' },
+              { actionType: PRO_RELOAD_MENUS_ACTION },
+            ],
           },
         },
         body: [
           {
+            type: 'select',
+            name: 'role',
+            label: '选择要配置的角色',
+            className: 'role-menu-role-select',
+            options: [
+              { label: '系统管理员（admin）', value: 'admin' },
+              { label: '部门主管（manager）', value: 'manager' },
+              { label: '访客角色（viewer）', value: 'viewer' },
+            ],
+          },
+          {
             type: 'input-tree',
             name: 'menuIds',
-            label: '授权菜单树（多选级联）',
+            label: '授权菜单树（与左侧导航同源，多选级联）',
             className: 'role-menu-input-tree',
             multiple: true,
             cascade: true,
@@ -255,16 +272,24 @@ export function buildSystemRoleMenuPage(): SchemaRec {
             source: '/api/pro-mock/benchmark/menu-tree',
           },
           { type: 'submit', label: '保存角色菜单权限', level: 'primary', className: 'role-menu-submit' },
-        ],
-      },
-      {
-        type: 'service',
-        name: 'RoleMenuPreviewService',
-        className: 'role-menu-preview-service',
-        api: '/api/pro-mock/benchmark/role-menus?targetRole=${selectedRoleCode}',
-        body: [
-          { type: 'alert', level: 'success', body: '以该角色视角预览（保存后立即刷新权限标签集合）' },
-          { type: 'tpl', className: 'role-menu-preview-summary', tpl: '已授权菜单：${menuSummary}' },
+          {
+            type: 'button',
+            label: '以所选角色预览左侧导航',
+            actionType: 'proDemoSwitchMenuPreviewRole',
+            args: { role: '${role}' },
+            level: 'default',
+            className: 'role-menu-preview-role-btn',
+          },
+          {
+            type: 'service',
+            name: 'RoleMenuPreviewService',
+            className: 'role-menu-preview-service',
+            api: '/api/pro-mock/benchmark/role-menus?targetRole=${role}',
+            body: [
+              { type: 'tpl', className: 'role-menu-preview-summary', tpl: '已授权菜单：${menuSummary}' },
+              { type: 'tpl', className: 'role-menu-version-tag', tpl: '菜单权限版本：v${roleMenuVersion}' },
+            ],
+          },
         ],
       },
       roleMenuDeclarative,
@@ -273,7 +298,7 @@ export function buildSystemRoleMenuPage(): SchemaRec {
     {
       className: 'pro-page-system-role-menu',
       data: {
-        selectedRoleCode: 'manager',
+        selectedRoleCode: sessionRole,
         roleMenuProSubject: {
           userId: 'u-manager',
           roles: ['manager'],

@@ -1152,3 +1152,105 @@ html.theme-changing .doc-chrome-switch .vamis-switch__slider::before {
   .pro-metrics,
   .pro-analysis { grid-template-columns: 1fr; }
 }
+
+/* Pro 低码异步菜单转场演示（/pro/scene-demo）宿主皮肤 */
+.scene-demo-host {
+  min-height: 100vh;
+}
+.scene-demo-banner {
+  padding: 18px 22px;
+  margin-block-end: 16px;
+  border-radius: var(--radius, 6px);
+  background: linear-gradient(95deg, color-mix(in srgb, var(--primary) 9%, var(--card)), color-mix(in srgb, var(--primary) 3%, var(--card)));
+  border: 1px solid color-mix(in srgb, var(--primary) 12%, var(--border));
+}
+.scene-demo-banner-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.scene-demo-banner-fa {
+  font-size: 18px;
+}
+.scene-demo-banner-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--foreground, var(--text-color));
+  line-height: 1.4;
+}
+.scene-demo-banner-desc {
+  margin-block-start: 4px;
+  font-size: 13px;
+  color: var(--muted-foreground, var(--text-secondary));
+}
+.scene-stat-strip {
+  margin-block-end: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  background: var(--card);
+}
+.scene-stat-item {
+  min-width: 180px;
+  padding-inline-end: 28px;
+  margin-inline-end: 28px;
+  border-inline-end: 1px solid var(--border);
+}
+.scene-stat-item:last-child {
+  border-inline-end: 0;
+}
+.scene-stat-label {
+  font-size: 12px;
+  color: var(--muted-foreground, var(--text-secondary));
+}
+.scene-stat-value {
+  margin-block-start: 4px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--foreground, var(--text-color));
+}
+.scene-permission-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-block-end: 10px;
+}
+.scene-page-code {
+  margin-block-end: 8px;
+  font-weight: 600;
+}
+
+.scene-demo-banner-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.scene-demo-banner-text-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.scene-demo-banner-icon {
+  margin-inline-end: 0;
+}
+.scene-stat-strip-body {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+.scene-stat-strip-body > * {
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 0;
+}
+.scene-stat-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

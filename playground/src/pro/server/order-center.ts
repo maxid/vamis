@@ -47,6 +47,7 @@ export interface OrderCenterMockHandleInput {
   method: string
   url: string
   role?: OrderCenterRole
+  canViewReport?: boolean
   /** 请求体（普通对象或 JSON 字符串），用于校验并发 version 与读取审核原因。 */
   body?: unknown
 }
@@ -274,7 +275,7 @@ export function createOrderCenterMock(options: { locale?: OrderCenterLocale; ena
     }
 
     if (path === '/api/admin-report') {
-      if (role !== 'admin' || scenario === 'forbidden403') {
+      if ((role !== 'admin' && input.canViewReport !== true) || scenario === 'forbidden403') {
         return jsonReply(403, { status: 403, msg: en(locale) ? 'Forbidden' : '无权访问管理报表' }, path)
       }
       return jsonReply(200, {

@@ -9,6 +9,7 @@ import { ProResourceRenderer } from './pro-resource'
 import { PRO_RENDERER_META } from './schema-meta'
 
 export { PRO_RENDERER_META } from './schema-meta'
+export { PRO_RELOAD_MENUS_ACTION } from '../transition/menu-transition'
 export type { ProRendererTypeMeta } from './schema-meta'
 
 export {

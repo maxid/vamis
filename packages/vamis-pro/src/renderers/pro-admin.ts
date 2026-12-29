@@ -26,6 +26,7 @@ import {
   createDefaultEnv,
   createScope,
   evalExpression,
+  filterTpl,
   provideEnv,
   provideScope,
   registerLocalePack,
@@ -35,6 +36,7 @@ import {
   syncDocumentChromeRadius,
   useOverlay,
   useScope,
+  type ApiEnvelopeConfig,
   type AppIdentity,
   type RendererEnv,
   type SchemaObject,
@@ -88,6 +90,21 @@ import { assertSafeAccessExpr } from '../access/expression'
 import { mergeMixedAdminPages, projectAdminMenuTree } from '../layouts/admin-menu'
 import { createProProgressController, type ProProgressState } from '../progress-controller'
 import { normalizeProMenuStyle, normalizeProMotion, normalizeProProgressBar } from '../progress-config'
+import { mergeEnvelopeIntoProtocol } from '../envelope'
+import {
+  PRO_RELOAD_MENUS_ACTION,
+  applyMenuTransitionToPages,
+  buildMenuTransitionAsideHeader,
+  compileBusinessMenuTree,
+  extractMenuArrayFromData,
+  normalizeProMenuSource,
+  normalizeProMenuTransition,
+  resolveMenuTransition,
+  type BusinessMenuIndex,
+  type ProMenuRuntimeHelpers,
+  type ProMenuSourceOptions,
+  type ProMenuTransitionConfig,
+} from '../transition/menu-transition'
 import {
   DEFAULT_PRO_LOGIN_ENDPOINTS,
   DEFAULT_PRO_LOGIN_ROUTES,
@@ -160,6 +177,10 @@ const RUNTIME_CONFIG_KEYS = new Set([
   'progressBar',
   'motion',
   'menuStyle',
+  'menuApi',
+  'menuOptions',
+  'menuTransition',
+  'apiEnvelope',
 ])
 
 function stripUndefinedPageSchemaKey(pages: unknown): unknown {
@@ -585,6 +606,25 @@ export const ProAdminRenderer = defineComponent({
       )
     }
 
+    const innerRoutePos = ref<{ path: string; search: string }>({
+      path: innerLocation.pathname || '/',
+      search: innerLocation.search || '',
+    })
+
+    function refreshInnerRoutePos() {
+      if (basePath) syncInner()
+      const nextPath = innerLocation.pathname || '/'
+      const nextSearch = innerLocation.search || ''
+      if (innerRoutePos.value.path !== nextPath || innerRoutePos.value.search !== nextSearch) {
+        innerRoutePos.value = { path: nextPath, search: nextSearch }
+      }
+    }
+
+    watch(
+      () => [outerLocation?.pathname, outerLocation?.search] as const,
+      () => { refreshInnerRoutePos() },
+    )
+
     // ---------- 壳偏好持久化（C5）：白名单 store + 实例内偏好状态 ----------
     const componentInstance = getCurrentInstance()
     const instanceSeq = ++proPreferencesInstanceSeq
@@ -736,9 +776,9 @@ export const ProAdminRenderer = defineComponent({
     const pendingTokens = new Map<string, () => void>()
     const activeTaskReleases = new Set<() => void>()
 
-    function startProgressTask(): () => void {
+    function startProgressTask(options?: { immediate?: boolean }): () => void {
       if (!progressCfg.value.enabled) return () => {}
-      const releaseRaw = progressController.start()
+      const releaseRaw = progressController.start(options)
       let released = false
       const release = () => {
         if (released) return
@@ -827,7 +867,10 @@ export const ProAdminRenderer = defineComponent({
         logoutUrl: typeof props.schema.logoutUrl === 'string' ? props.schema.logoutUrl : undefined,
         storage: isPlainObject(props.schema.storage) ? (props.schema.storage as Storage) : undefined,
         storageKey: typeof props.schema.storageKey === 'string' ? props.schema.storageKey : undefined,
-        protocol: isPlainObject(props.schema.protocol) ? (props.schema.protocol as never) : undefined,
+        protocol: mergeEnvelopeIntoProtocol(
+          isPlainObject(props.schema.apiEnvelope) ? (props.schema.apiEnvelope as unknown as ApiEnvelopeConfig) : undefined,
+          isPlainObject(props.schema.protocol) ? (props.schema.protocol as Record<string, unknown>) : undefined,
+        ) as never,
         registerLocales: false,
         wrapFetcher: wrapFetcherWithProgress,
         routeBridge: {
@@ -941,6 +984,126 @@ export const ProAdminRenderer = defineComponent({
     }
     // 注意：必须放进传给 createDefaultEnv 的 apiResponseInterceptors 初始数组，不能调 addResponseInterceptor（该闭包绑定外层 env）。
     provideEnv(childEnv)
+
+    // ---------- apiEnvelope（宿主 fetcher 模式）与 menuApi 异步菜单 / menuTransition 转场模式 ----------
+    watch(
+      () => props.schema.apiEnvelope,
+      (envCfg) => {
+        if (isHostSession && isPlainObject(envCfg)) childEnv.apiEnvelope = envCfg as ApiEnvelopeConfig
+        else delete childEnv.apiEnvelope
+      },
+      { immediate: true },
+    )
+
+    const menuTransitionNormState = computed(() => {
+      try {
+        return {
+          cfg: normalizeProMenuTransition(props.schema.menuTransition as boolean | ProMenuTransitionConfig | undefined),
+          error: '',
+        }
+      } catch (err) {
+        return { cfg: null, error: err instanceof Error ? err.message : String(err) }
+      }
+    })
+    const menuTransitionCfg = computed(() => menuTransitionNormState.value.cfg)
+    const menuSourceNorm = computed(() => {
+      const transitionEnabled = Boolean(menuTransitionCfg.value)
+      try {
+        return normalizeProMenuSource(
+          isPlainObject(props.schema.menuOptions) ? (props.schema.menuOptions as ProMenuSourceOptions) : undefined,
+          transitionEnabled,
+        )
+      } catch {
+        return normalizeProMenuSource(undefined, transitionEnabled)
+      }
+    })
+    const menuRuntimeHelpers: ProMenuRuntimeHelpers = {
+      evaluateExpression: (expr, data) => evalExpression(expr, data as Parameters<typeof evalExpression>[1]),
+      renderTemplate: (tpl, data) => filterTpl(tpl, data),
+    }
+
+    const remoteMenuTree = ref<unknown[] | null>(null)
+    const remoteMenuError = ref('')
+    const remoteMenuLoading = ref(false)
+    let menuLoadSeq = 0
+
+    async function fetchMenuTree(): Promise<void> {
+      const spec = (() => {
+        const raw = props.schema.menuApi
+        if (!raw) return null
+        if (typeof raw === 'string') return { method: menuTransitionCfg.value ? 'post' : 'get', url: raw, cache: 0 }
+        if (isPlainObject(raw)) return { ...raw, cache: 0 }
+        return null
+      })()
+      if (!spec) {
+        remoteMenuTree.value = null
+        remoteMenuError.value = ''
+        remoteMenuLoading.value = false
+        return
+      }
+      const seq = ++menuLoadSeq
+      remoteMenuLoading.value = true
+      const releaseMenu = startProgressTask()
+      try {
+        const queryObj = (() => {
+          const out: Record<string, string> = {}
+          const qs = String(innerLocation.search || '').replace(/^\?/, '')
+          if (qs) new URLSearchParams(qs).forEach((v, k) => { if (!(k in out)) out[k] = v })
+          return out
+        })()
+        const result = await requestApi(
+          spec as Parameters<typeof requestApi>[0],
+          { env: childEnv, data: { query: queryObj }, reason: 'init' },
+          { defaultMethod: menuTransitionCfg.value ? 'post' : 'get' },
+        )
+        if (seq !== menuLoadSeq) return
+        if (result.skipped) return
+        if (!result.ok) throw new Error(result.payload.msg || 'MENU_API_FAILED')
+        const arr = extractMenuArrayFromData(result.data, menuSourceNorm.value.dataPath)
+        if (!arr) throw new Error('SCHEMA_INVALID_PAYLOAD: menuApi 响应未包含菜单数组（可配置 menuOptions.dataPath）')
+        remoteMenuTree.value = arr
+        remoteMenuError.value = ''
+      } catch (err) {
+        if (seq !== menuLoadSeq) return
+        remoteMenuError.value = err instanceof Error ? err.message : String(err)
+      } finally {
+        releaseMenu()
+        if (seq === menuLoadSeq) remoteMenuLoading.value = false
+      }
+    }
+
+    watch(
+      () => session.identity.value?.token,
+      (token, prevToken) => {
+        if (token !== prevToken && props.schema.menuApi) void fetchMenuTree()
+      },
+    )
+
+    watch(
+      () => props.schema.menuApi,
+      (api) => {
+        if (api) void fetchMenuTree()
+        else {
+          menuLoadSeq += 1
+          remoteMenuTree.value = null
+          remoteMenuError.value = ''
+          remoteMenuLoading.value = false
+        }
+      },
+      { immediate: true, deep: true },
+    )
+
+    setLocalPreferenceAction(childEnv, PRO_RELOAD_MENUS_ACTION, async () => {
+      const tasks: Array<Promise<unknown>> = []
+      if (props.schema.menuApi) tasks.push(fetchMenuTree())
+      else if (typeof props.schema.schemaUrl === 'string' && props.schema.schemaUrl) {
+        tasks.push(fetchRemoteSchema(props.schema.schemaUrl))
+      }
+      if (accessCfg.value?.subjectApi) tasks.push(loadSubject())
+      await Promise.all(tasks)
+      refreshInnerRoutePos()
+      return { ok: true }
+    })
 
 
     const prefsFormSchema = computed<SchemaObject>(() => {
@@ -1148,7 +1311,7 @@ export const ProAdminRenderer = defineComponent({
           const id = `${kind || 'route-schema'}:${String(key)}`
           if (progressCfg.value.enabled) {
             pendingTokens.get(id)?.()
-            pendingTokens.set(id, startProgressTask())
+            pendingTokens.set(id, startProgressTask(kind === 'route-nav' ? { immediate: true } : undefined))
           }
         } else if (loading === false && key !== undefined) {
           const id = `${kind || 'route-schema'}:${String(key)}`
@@ -1275,6 +1438,23 @@ export const ProAdminRenderer = defineComponent({
     )
 
     // ---------- 内层原生 App Schema 组装（菜单投影、三模式 access、motion/menuStyle/progressBar 下传） ----------
+    const sceneContextQueryCache = new Map<string, Record<string, string>>()
+    const menuCompiled = computed<{ pages: Array<Record<string, unknown>>; index: BusinessMenuIndex | null }>(() => {
+      const tree = remoteMenuTree.value
+      if (!tree) return { pages: [], index: null }
+      return compileBusinessMenuTree(tree, { transition: menuTransitionCfg.value, menu: menuSourceNorm.value }, menuRuntimeHelpers)
+    })
+
+    function parseInnerQuery(search: string): Record<string, string> {
+      const out: Record<string, string> = {}
+      const qs = String(search || '').replace(/^\?/, '')
+      if (!qs) return out
+      new URLSearchParams(qs).forEach((v, k) => {
+        if (!(k in out) && k !== '__proto__' && k !== 'constructor') out[k] = v
+      })
+      return out
+    }
+
     const compiledApp = computed<{ schema: SchemaObject | null; error: string }>(() => {
       void childEnv.locale
       void accessSubject.value
@@ -1288,6 +1468,13 @@ export const ProAdminRenderer = defineComponent({
 
       try {
         if (progressBarState.value.error) throw new Error(progressBarState.value.error)
+        if (menuTransitionNormState.value.error) throw new Error(menuTransitionNormState.value.error)
+        const hasMenuApi = Boolean(props.schema.menuApi)
+        const currentInnerPath = innerRoutePos.value.path || '/'
+        const isCurrentLoginRoute = effectiveLoginRoutes.includes(currentInnerPath) || currentInnerPath === '/login'
+        if (hasMenuApi && !remoteMenuTree.value && !remoteMenuError.value && !isCurrentLoginRoute) {
+          return { schema: null, error: '' }
+        }
         if (mode !== 'frontend' && mode !== 'backend' && mode !== 'mixed') {
           throw new ProCompileError('INVALID_ACCESS_RULE', 'access.accessMode')
         }
@@ -1302,7 +1489,7 @@ export const ProAdminRenderer = defineComponent({
         let appSchema: SchemaObject
         let backendPagesForUrls: unknown = undefined
 
-        if (remote && remote.type === 'app') {
+        if (!hasMenuApi && remote && remote.type === 'app') {
           const pages = normalizeProAdminPages(remote.pages, { loginRoutes: effectiveLoginRoutes })
           appSchema = {
             viewport: true,
@@ -1343,6 +1530,21 @@ export const ProAdminRenderer = defineComponent({
             })
             merged.pages = missingLogins.length ? [...backendPages, ...missingLogins] : backendPages
           }
+          if (hasMenuApi && !menuCompiled.value.index) {
+            merged.pages = Array.isArray(inlinePages) ? inlinePages : []
+          } else if (hasMenuApi && menuCompiled.value.index) {
+            const bizPages = menuCompiled.value.pages
+            const bizUrls = collectFullRouteUrls(bizPages)
+            const localArr = Array.isArray(inlinePages) ? inlinePages : []
+            const extraLocal = localArr.filter((item) => {
+              if (!isPlainObject(item) || typeof item.url !== 'string' || bizUrls.has(item.url)) return false
+              const s = isPlainObject(item.schema) ? item.schema : undefined
+              const loginish = s?.type === 'pro-login' || s?.layout === 'login' || item.bare === true
+              return loginish
+            })
+            merged.pages = extraLocal.length ? [...bizPages, ...extraLocal] : bizPages
+            backendPagesForUrls = bizPages
+          }
 
           const normalizedPages = normalizeProAdminPages(merged.pages, { loginRoutes: effectiveLoginRoutes })
 
@@ -1358,7 +1560,17 @@ export const ProAdminRenderer = defineComponent({
             showFooter: merged.showFooter ?? merged.footer !== undefined,
             showAsideFooter: merged.showAsideFooter ?? merged.asideFooter !== undefined,
           } as unknown as AdminAppConfig
-          appSchema = createAdminApp(config)
+          if (hasMenuApi && menuCompiled.value.index) {
+            // menuApi 业务树允许「节点自身是页面（url/schemaApi）同时挂 children」（如页面下挂转场容器），
+            // 超出 createAdminApp 的纯分组/纯叶子二分契约；壳外观字段仍由 createAdminApp 组装，菜单树在此直接替换。
+            appSchema = createAdminApp({
+              ...config,
+              pages: [{ label: 'menu', url: '/__pro_menu_shell__', schema: { type: 'page' } }] as unknown as AdminAppConfig['pages'],
+            })
+            appSchema.pages = stripUndefinedPageSchemaKey(normalizedPages) as SchemaObject['pages']
+          } else {
+            appSchema = createAdminApp(config)
+          }
         }
 
         const projectedPages = projectAdminMenuTree(
@@ -1372,6 +1584,34 @@ export const ProAdminRenderer = defineComponent({
           backendUrls: collectFullRouteUrls(backendPagesForUrls),
           applyBackendUnlisted: mode === 'backend' && (Boolean(props.schema.schemaUrl) ? Boolean(remote) : true),
         }) as SchemaObject['pages']
+
+        const mtCfg = menuTransitionCfg.value
+        if (mtCfg && menuCompiled.value.index) {
+          const index = menuCompiled.value.index
+          const tState = resolveMenuTransition(
+            index,
+            innerRoutePos.value.path || '/',
+            parseInnerQuery(innerRoutePos.value.search),
+            ((outerScope as unknown as { data?: Record<string, unknown> } | undefined)?.data || {}) as Record<string, unknown>,
+            mtCfg,
+            menuRuntimeHelpers,
+            inferredHomeInternal || '/',
+            sceneContextQueryCache,
+          )
+          appSchema.pages = applyMenuTransitionToPages(
+            (Array.isArray(appSchema.pages) ? appSchema.pages : []) as Array<Record<string, unknown>>,
+            index,
+            tState,
+          ) as SchemaObject['pages']
+          if (tState.active) {
+            const sceneEntry = tState.sceneKey ? index.entries[tState.sceneKey] : undefined
+            const sceneAside = buildMenuTransitionAsideHeader(tState, mtCfg, sceneEntry?.icon)
+            const prevAsideRaw = appSchema.asideHeader
+            const prevAside: unknown[] = Array.isArray(prevAsideRaw) ? prevAsideRaw : prevAsideRaw ? [prevAsideRaw] : []
+            appSchema.asideHeader = [...sceneAside, ...prevAside] as SchemaObject['asideHeader']
+            appSchema.showBreadcrumbHomePath = mtCfg.showBreadcrumbHome
+          }
+        }
 
         if (prefsEntryEnabled.value) {
           const input = preferencesInput()
@@ -1651,6 +1891,7 @@ export const ProAdminRenderer = defineComponent({
     }
 
     function onRouteNotify() {
+      refreshInnerRoutePos()
       const nextFull = readFullLocation()
       if (!nextFull || nextFull === lastCommitted) return
       const fromFull = lastCommitted
@@ -1707,6 +1948,7 @@ export const ProAdminRenderer = defineComponent({
       pendingTokens.clear()
       for (const release of [...activeTaskReleases]) release()
       activeTaskReleases.clear()
+      sceneContextQueryCache.clear()
       unsubscribeProgress()
       progressController.dispose()
       accessScope.dispose()
@@ -1797,7 +2039,7 @@ export const ProAdminRenderer = defineComponent({
       if (schema) {
         return withProgress(h(SchemaRenderer, { schema, ...(extraData ? { extraData } : {}) }))
       }
-      const message = remoteError.value || error
+      const message = remoteError.value || remoteMenuError.value || error
       if (message) {
         return withProgress(
           h(

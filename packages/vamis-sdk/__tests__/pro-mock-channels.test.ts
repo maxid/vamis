@@ -365,7 +365,7 @@ describe('§9.4.4 文档站配套双通道 Mock（/api/pro-mock/ 前缀）', () 
     expect(profileViewer.data.canViewAdminReport).toBe(false)
   })
 
-  it('Schema 下发接口 GET /api/pro-mock/bootstrap 返回纯 JSON 并按角色裁剪菜单；非 GET 返回 405', async () => {
+  it('Schema 下发接口 GET /api/pro-mock/bootstrap 返回纯 JSON 并携带菜单权限规则（运行期按角色权限码裁剪）；非 GET 返回 405', async () => {
     const adminRes = handleProMock({ method: 'GET', pathname: '/api/pro-mock/bootstrap', query: { role: 'admin', loginLayout: 'split' }, body: {} }) as { status: number; data: { schema: Record<string, unknown> } }
     expect(adminRes.status).toBe(0)
     const adminSchema = adminRes.data.schema as { type: string; pages: Array<Record<string, unknown>> }
@@ -381,17 +381,24 @@ describe('§9.4.4 文档站配套双通道 Mock（/api/pro-mock/ 前缀）', () 
       }
       return undefined
     }
+    // 生产级 RBAC：静态 pages 不再按角色写死 visible，而是携带菜单权限码规则 access.codes，由壳 ProAccess 按 subjectApi 运行期裁剪
     expect(findReports(adminSchema.pages)?.visible).toBe(true)
+    expect((findReports(adminSchema.pages)?.access as { codes: string[] } | undefined)?.codes).toEqual(['menu:/reports'])
 
     const viewerRes = handleProMock({ method: 'GET', pathname: '/api/pro-mock/bootstrap', query: { role: 'viewer' }, body: {} }) as { data: { schema: { pages: Array<Record<string, unknown>> } } }
-    expect(findReports(viewerRes.data.schema.pages)?.visible).toBe(false)
+    expect(findReports(viewerRes.data.schema.pages)?.visible).toBe(true)
+    expect((findReports(viewerRes.data.schema.pages)?.access as { codes: string[] } | undefined)?.codes).toEqual(['menu:/reports'])
+    const viewerSubject = handleProMock({ method: 'GET', pathname: '/api/pro-mock/auth/subject', query: { role: 'viewer' }, body: {} }) as { status: number; data: { codes: string[] } }
+    const adminSubject = handleProMock({ method: 'GET', pathname: '/api/pro-mock/auth/subject', query: { role: 'admin' }, body: {} }) as { status: number; data: { codes: string[] } }
+    expect(viewerSubject.data.codes).not.toContain('menu:/reports')
+    expect(adminSubject.data.codes).toContain('menu:/reports')
 
-    // 三通道之 dev 中间件通道真实 HTTP 取到同一份 bootstrap
+    // 三通道之 dev 中间件通道真实 HTTP 取到同一份 bootstrap（同源权限规则一致）
     const viaDev = await viaDevMiddleware('/api/pro-mock/bootstrap?role=viewer')
     expect(viaDev.nextCalled).toBe(false)
     const body = JSON.parse(viaDev.bodyText) as { status: number; data: { schema: { pages: Array<Record<string, unknown>> } } }
     expect(body.status).toBe(0)
-    expect(findReports(body.data.schema.pages)?.visible).toBe(false)
+    expect((findReports(body.data.schema.pages)?.access as { codes: string[] } | undefined)?.codes).toEqual(['menu:/reports'])
 
     const wrongMethod = handleProMock({ method: 'POST', pathname: '/api/pro-mock/bootstrap', query: {}, body: {} })
     expect(isMockRaw(wrongMethod) && wrongMethod.httpStatus).toBe(405)

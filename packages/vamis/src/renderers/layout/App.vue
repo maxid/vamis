@@ -127,14 +127,14 @@ const progressBarCtl = createAppProgressController(() => ({
 const progressBarState = progressBarCtl.state
 
 type AppLoadingInfo = {
-  kind: 'route-schema' | 'app-api'
+  kind: 'route-schema' | 'route-nav' | 'app-api'
   key?: string
   phase: 'start' | 'success' | 'error' | 'skipped' | 'reset'
 }
 
 function emitAppLoading(loading: boolean, info: AppLoadingInfo) {
   if (progressBarConfig.value) {
-    if (loading) progressBarCtl.start()
+    if (loading) progressBarCtl.start(info.kind === 'route-nav' ? { immediate: true } : undefined)
     else if (info.phase === 'reset') progressBarCtl.reset()
     else progressBarCtl.done()
   }
@@ -1179,6 +1179,40 @@ const pageDefinitions = computed<Record<string, SchemaObject> | undefined>(() =>
 const partitionVersion = ref(0)
 const partitionResetting = ref(false)
 let partitionResetSerial = 0
+let activeRouteNavKey: string | undefined
+let routeNavSeq = 0
+
+function clearInlineRouteNav(emitReset: boolean) {
+  routeNavSeq++
+  const key = activeRouteNavKey
+  activeRouteNavKey = undefined
+  if (emitReset) emitAppLoading(false, { kind: 'route-nav', phase: 'reset' })
+  else if (key) emitAppLoading(false, { kind: 'route-nav', key, phase: 'success' })
+}
+
+// 仅追踪 path 级路由切换（内联 pages）；同 path 仅 query 变化（CRUD 翻页/筛选）与表单提交不触发顶部进度条。
+watch(() => loc.value.path, (next, prev) => {
+  if (disposed || !mounted || !prev || next === prev) return
+  clearInlineRouteNav(false)
+  const route = activeRoute.value
+  if (!route || (route.schemaApi && !route.schema)) return
+  const seq = routeNavSeq
+  activeRouteNavKey = next
+  emitAppLoading(true, { kind: 'route-nav', key: next, phase: 'start' })
+  void nextTick(() => {
+    if (disposed || seq !== routeNavSeq || activeRouteNavKey !== next) return
+    const finish = () => {
+      if (disposed || seq !== routeNavSeq || activeRouteNavKey !== next) return
+      activeRouteNavKey = undefined
+      emitAppLoading(false, { kind: 'route-nav', key: next, phase: 'success' })
+    }
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(finish)
+    } else {
+      setTimeout(finish, 16)
+    }
+  })
+})
 // 挂载时根域已有的键属于宿主会话/上下文（如权限标志），切换身份时保留；页面期间新增的草稿键清除。
 const baselineScopeKeys = new Set<string>(Object.keys(scope.value?.data || {}))
 const activePageKey = computed(
@@ -1238,6 +1272,7 @@ onMounted(async () => {
     apiSerial++
     emitAppLoading(false, { kind: 'route-schema', phase: 'reset' })
     emitAppLoading(false, { kind: 'app-api', phase: 'reset' })
+    clearInlineRouteNav(true)
     for (const key of Object.keys(schemaStore)) delete schemaStore[key]
     if (props.schema.api) remotePages.value = null
     const resetToken = ++partitionResetSerial
@@ -1292,8 +1327,10 @@ onBeforeUnmount(() => {
   isExpanding.value = false
   cancelSuppressRelease()
   progressBarCtl.dispose()
+  clearInlineRouteNav(false)
   if (hadRouteLoading) env.onAppSchemaLoadingChange?.(false, { kind: 'route-schema', phase: 'reset' })
   if (hadApiLoading) env.onAppSchemaLoadingChange?.(false, { kind: 'app-api', phase: 'reset' })
+  env.onAppSchemaLoadingChange?.(false, { kind: 'route-nav', phase: 'reset' })
   extNavToken++
   clearReverting()
   apiSerial++

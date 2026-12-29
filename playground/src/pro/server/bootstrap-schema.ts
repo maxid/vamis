@@ -36,15 +36,15 @@ export const PRO_DEMO_LOGIN_LOGO_URI =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ffffff"/><path d="M6 16H18L30 38L36 27L46 34L38 52H22Z" fill="#2563eb"/><path d="M39 23L45 12H57L49 30Z" fill="#2563eb"/></svg>',
   )
 
-const ICON_SVG = {
-  dashboard: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
-  orders: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>',
-  report: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-  settings: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
-  user: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
-  states: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>',
-  warn: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>',
-  globe: '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>',
+const NAV_ICONS = {
+  dashboard: 'fa fa-tachometer-alt',
+  orders: 'fa fa-clipboard-list',
+  report: 'fa fa-chart-bar',
+  settings: 'fa fa-cog',
+  user: 'fa fa-user',
+  states: 'fa fa-layer-group',
+  warn: 'fa fa-exclamation-triangle',
+  globe: 'fa fa-globe',
 }
 
 function key(node: SchemaObject, field: string, value: string): SchemaObject {
@@ -90,7 +90,7 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
     {
       label: 'ProDemo.nav.dashboard',
       url: '/dashboard',
-      icon: ICON_SVG.dashboard,
+      icon: NAV_ICONS.dashboard,
       schema: {
         ...key(
           key({ type: 'page' }, 'title', 'ProDemo.dashboard.title'),
@@ -150,12 +150,12 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
       children: [
         {
           label: 'ProDemo.nav.ordersCenter',
-          icon: ICON_SVG.orders,
+          icon: NAV_ICONS.orders,
           children: [
             {
               label: 'ProDemo.nav.orders',
               url: '/orders',
-              icon: ICON_SVG.orders,
+              icon: NAV_ICONS.orders,
               schema: key({
                 type: 'page',
                 className: 'pro-demo-page pro-demo-page-orders',
@@ -170,34 +170,29 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
         {
           label: 'ProDemo.nav.reports',
           url: '/reports',
-          icon: ICON_SVG.report,
-          visible: role === 'admin',
+          icon: NAV_ICONS.report,
+          visible: true,
           schema: key({
             type: 'page',
             className: 'pro-demo-page pro-demo-page-reports',
             initApi: { method: 'get', url: '/api/pro-mock/auth/profile' },
             body: [
-              key({
-                type: 'alert',
-                level: 'warning',
-                visibleOn: '!canViewAdminReport',
-              }, 'body', 'ProDemo.reports.forbidden'),
-              key({
+              {
                 type: 'crud',
                 api: { method: 'get', url: '/api/pro-mock/admin-report' },
-                visibleOn: 'canViewAdminReport',
+                title: 'ProDemo.reports.metricsTitle',
                 columns: [
-                  key({ name: 'metric' }, 'label', 'ProDemo.reports.metric'),
-                  key({ name: 'value' }, 'label', 'ProDemo.reports.value'),
+                  { name: 'metric', label: 'ProDemo.reports.metric' },
+                  { name: 'value', label: 'ProDemo.reports.value' },
                 ],
-              }, 'title', 'ProDemo.reports.metricsTitle'),
+              },
             ],
           }, 'title', 'ProDemo.nav.reports'),
         },
         {
           label: 'ProDemo.nav.settings',
           url: '/settings',
-          icon: ICON_SVG.settings,
+          icon: NAV_ICONS.settings,
           schema: key({
             type: 'page',
             className: 'pro-demo-page pro-demo-page-settings',
@@ -237,7 +232,7 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
         {
           label: 'ProDemo.nav.profile',
           url: '/profile',
-          icon: ICON_SVG.user,
+          icon: NAV_ICONS.user,
           schema: {
             ...profilePage,
             className: 'pro-demo-page pro-demo-page-profile',
@@ -246,7 +241,7 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
         {
           label: 'ProDemo.nav.states',
           url: '/states',
-          icon: ICON_SVG.states,
+          icon: NAV_ICONS.states,
           schema: key({
             type: 'page',
             className: 'pro-demo-page pro-demo-page-states',
@@ -281,12 +276,12 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
         },
         {
           label: 'ProDemo.nav.exceptions',
-          icon: ICON_SVG.warn,
+          icon: NAV_ICONS.warn,
           children: [
             {
               label: 'ProDemo.nav.403',
               url: '/403',
-              icon: ICON_SVG.warn,
+              icon: NAV_ICONS.warn,
               schema: {
                 layout: 'exception',
                 kind: '403',
@@ -298,7 +293,7 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
             {
               label: 'ProDemo.nav.404',
               url: '/404',
-              icon: ICON_SVG.warn,
+              icon: NAV_ICONS.warn,
               isDefaultPage: true,
               schema: {
                 layout: 'exception',
@@ -311,7 +306,7 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
             {
               label: 'ProDemo.nav.500',
               url: '/500',
-              icon: ICON_SVG.warn,
+              icon: NAV_ICONS.warn,
               schema: {
                 layout: 'exception',
                 kind: '500',
@@ -416,7 +411,7 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
           className: 'pro-header-locale-btn',
           size: 'sm',
           iconOnly: true,
-          icon: ICON_SVG.globe,
+          icon: NAV_ICONS.globe,
           actionType: 'invoke',
           handler: 'proDemoToggleLocale',
           tooltipPlacement: 'bottom',

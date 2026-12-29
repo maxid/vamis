@@ -23,7 +23,11 @@ export interface ProtocolServiceConfig {
   successCode?: number | string
   /** 成功码字段名；默认 `vamis` 为 `'status'`，`code-msg-data` 为 `'code'`。 */
   codeField?: string
-  /** 消息字段名，默认 `'msg'`。 */
+  /** 成功布尔/标记字段路径（如 `'success'`）；单独配置且未显式给 `codeField`/`successCode` 时不要求报文含 `code` 字段。 */
+  successField?: string
+  /** `successField` 的期望成功值，默认布尔 `true`（字符串/数字按精确相等）。 */
+  successValue?: string | number | boolean
+  /** 消息字段名，默认 `'msg'`（缺省时回退 `message`）。 */
   msgField?: string
   /** 业务数据字段路径（支持点路径），默认 `'data'`。 */
   dataField?: string
@@ -366,30 +370,39 @@ export function createProtocolFetcher(options: ProtocolFetcherOptions = {}) {
       return failureEnvelope(6004, msgText('invalidEnvelope', '接口响应协议格式不正确'), 'invalid_envelope', requestId, { httpStatus })
     }
 
+    const useFlagRule = typeof cfg.successField === 'string' && cfg.successField.length > 0
+    const requireCode = !useFlagRule || cfg.codeField !== undefined || cfg.successCode !== undefined
     const codeField = cfg.codeField || (cfg.format === 'code-msg-data' ? 'code' : 'status')
     const msgField = cfg.msgField || 'msg'
     const dataField = cfg.dataField || 'data'
     const successCode = cfg.format === 'code-msg-data' ? cfg.successCode : (cfg.successCode ?? 0)
 
-    if (!hasOwn(body, codeField)) {
+    if (requireCode && !hasOwn(body, codeField)) {
       return failureEnvelope(6004, msgText('missingCode', '接口响应缺少业务状态码'), 'unmapped_code', requestId, { httpStatus })
     }
     const rawCode = body[codeField]
-    if (typeof rawCode !== 'number' && typeof rawCode !== 'string') {
+    if (requireCode && typeof rawCode !== 'number' && typeof rawCode !== 'string') {
       return failureEnvelope(6004, msgText('unsupportedCodeType', '接口业务状态码类型不受支持'), 'unmapped_code', requestId, { httpStatus })
     }
-    const codeMatches = typeof rawCode === typeof successCode && rawCode === successCode
-    if (!codeMatches) {
-      const category: ProtocolErrorCategory = typeof rawCode !== typeof successCode ? 'unmapped_code' : 'business_error'
-      const msg = safeText(body[msgField], category === 'unmapped_code' ? msgText('unmappedCodeFallback', '未识别的业务状态码') : msgText('businessErrorFallback', '请求处理失败'))
-      const safeBusinessCode = rawCode
-      return failureEnvelope(failureStatus(rawCode), msg, category, requestId, {
+    const codeMatches = requireCode ? (typeof rawCode === typeof successCode && rawCode === successCode) : true
+    let flagMatches = true
+    if (useFlagRule) {
+      const expected = cfg.successValue !== undefined ? cfg.successValue : true
+      flagMatches = body[cfg.successField!] === expected
+    }
+    if (!codeMatches || !flagMatches) {
+      const category: ProtocolErrorCategory = requireCode && !codeMatches
+        ? (typeof rawCode !== typeof successCode ? 'unmapped_code' : 'business_error')
+        : 'business_error'
+      const msg = safeText(body[msgField] ?? (cfg.msgField === undefined ? body.message : undefined), category === 'unmapped_code' ? msgText('unmappedCodeFallback', '未识别的业务状态码') : msgText('businessErrorFallback', '请求处理失败'))
+      const safeBusinessCode = rawCode !== undefined ? rawCode : (flagMatches ? 1 : 0)
+      return failureEnvelope(failureStatus(safeBusinessCode), msg, category, requestId, {
         httpStatus,
-        businessCode: safeBusinessCode,
+        ...(rawCode !== undefined ? { businessCode: rawCode } : {}),
       })
     }
 
-    const msg = typeof body[msgField] === 'string' ? String(body[msgField]) : ''
+    const msg = typeof body[msgField] === 'string' ? String(body[msgField]) : (cfg.msgField === undefined && typeof body.message === 'string' ? body.message : '')
     const businessData = readPath(body, dataField)
     const isList = evalFlag(cfg.isList, api, false)
     if (isList) {

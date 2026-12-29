@@ -86,12 +86,25 @@ export function installMockFetch() {
     const query = Object.fromEntries(url.searchParams)
     await waitMockDelay(query)
     await waitProMockDelay({ pathname: url.pathname, query })
-    const payload = dispatchMock({
-      method,
-      pathname: url.pathname,
-      query,
-      body,
-    })
+    let headers: Record<string, string> | undefined
+    if (isProMockPath(url.pathname)) {
+      headers = {}
+      const rawH = init?.headers || (typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined)
+      if (rawH) {
+        if (typeof (rawH as Headers).forEach === 'function') {
+          ;(rawH as Headers).forEach((v, k) => { headers![k.toLowerCase()] = v })
+        } else if (Array.isArray(rawH)) {
+          for (const [k, v] of rawH as Array<[string, string]>) headers[k.toLowerCase()] = String(v)
+        } else {
+          for (const [k, v] of Object.entries(rawH as Record<string, unknown>)) {
+            if (v != null) headers[k.toLowerCase()] = String(v)
+          }
+        }
+      }
+    }
+    const payload = isProMockPath(url.pathname)
+      ? handleProMock({ method, pathname: url.pathname, query, body, headers })
+      : dispatchMock({ method, pathname: url.pathname, query, body })
     if (isMockRaw(payload)) {
       return new Response(payload.body, {
         status: payload.httpStatus,

@@ -16,7 +16,7 @@ export function parseProDemoLoginLayout(value: unknown): LoginShellVariant {
 }
 
 export function buildProDemoAdminSchema(input: {
-  role: 'admin' | 'viewer'
+  role: 'admin' | 'manager' | 'viewer'
   loginLayout: LoginShellVariant
   logo?: string
 }): SchemaObject {
@@ -28,10 +28,15 @@ export function buildProDemoAdminSchema(input: {
     loginRoutes: ['/login', '/login/sms', '/login/sso', '/login/verify', '/register', '/register-result'],
     loginEndpoints: ['/api/pro-mock/auth/login', '/api/pro-mock/auth/sms-login', '/api/pro-mock/auth/2fa/login'],
     storageKey: PRO_DEMO_SESSION_KEY,
+    access: {
+      accessMode: 'frontend',
+      subjectApi: `/api/pro-mock/auth/subject?role=${input.role}`,
+      onDeny: 'hide',
+    },
     logoutUrl: '/api/pro-mock/auth/logout',
     viewport: true,
     progressBar: true,
-    motion: true,
+    motion: { sidebar: true, submenu: true, flyout: true, page: 'fade', durationMs: 280 },
     preferences: {
       enabled: true,
       namespace: 'vamis-pro-demo-prefs',

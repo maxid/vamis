@@ -44,7 +44,11 @@ const density = ref<'compact' | 'comfortable'>('compact')
 const pack = ref<ThemePack>('cxd')
 
 function isProDemoRoute() {
-  return route.name === 'pro-demo' || route.name === 'pro-demo-sub'
+  return isProDemoRouteName(route.name)
+}
+
+function isProDemoRouteName(name: unknown) {
+  return name === 'pro-demo' || name === 'pro-demo-sub' || name === 'pro-scene-demo' || name === 'pro-scene-demo-sub'
 }
 
 const isProLanding = computed(() => route.name === 'pro')
@@ -195,8 +199,8 @@ function syncFavicon() {
 watch([pack, isProLanding], syncFavicon, { immediate: true })
 
 watch(() => route.name, (name, prev) => {
-  const demo = name === 'pro-demo' || name === 'pro-demo-sub'
-  const wasDemo = prev === 'pro-demo' || prev === 'pro-demo-sub'
+  const demo = isProDemoRouteName(name)
+  const wasDemo = isProDemoRouteName(prev)
   if (wasDemo && !demo) {
     void nextTick(() => {
       applySiteChromeRefs()
@@ -216,7 +220,7 @@ watch(
 </script>
 
 <template>
-  <RouterView v-if="route.name === 'pro-demo' || route.name === 'pro-demo-sub'" />
+  <RouterView v-if="isProDemoRoute()" />
   <div
     v-else
     :class="isProLanding ? 'min-h-full w-full bg-background text-foreground' : 'flex h-full flex-col overflow-hidden bg-background text-foreground'"

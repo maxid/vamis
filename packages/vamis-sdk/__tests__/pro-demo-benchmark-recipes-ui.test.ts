@@ -262,7 +262,8 @@ describe('D-B1 演示对标：Mock 网关、页面纯 Schema 配方、菜单与�
         }
         return undefined
       }
-      expect(findByUrl(shell.pages, '/reports')!.visible === false).toBe(role === 'viewer')
+      // /reports 菜单显隐由运行期 ProAccess 权限码决定，静态 pages.visible 默认 true
+      expect(findByUrl(shell.pages, '/reports')!.visible).not.toBe(false)
       expect(findByUrl(shell.pages, '/restricted-demo')!.visible).not.toBe(false)
       expect(findByUrl(shell.pages, '/register')).toMatchObject({ bare: true, visible: false })
       expect(findByUrl(shell.pages, '/register-result')).toMatchObject({ bare: true, visible: false })
@@ -695,33 +696,89 @@ describe('D-B1 演示对标：Mock 网关、页面纯 Schema 配方、菜单与�
     await vi.waitFor(() => expect(rowEl(document, 'AST-1001')?.textContent || '').toContain('在用资产'), { timeout: 10000 })
   })
 
-  it('/system/role-menu 加载角色 menuIds 回填树为数组、勾选保存数组 payload 并刷新预览权限标签', { timeout: 35000 }, async () => {
+  it('/system/role-menu 权限树与左侧导航同源：勾选保存当前角色后左侧导航实时隐藏并在恢复授权后重现', { timeout: 30000 }, async () => {
     const { host } = await mountShellAt('/pro/demo/system/role-menu')
     await vi.waitFor(() => {
-      const box = host.querySelector('.role-menu-input-tree')!
-      expect(box.querySelectorAll('[role="checkbox"]').length).toBeGreaterThan(3)
-      expect(box.querySelector('[role="checkbox"][aria-checked="true"]')).toBeTruthy()
+      const box = host.querySelector('.role-menu-input-tree')
+      expect(box).toBeTruthy()
+      expect(box!.querySelectorAll('[role="checkbox"]').length).toBeGreaterThan(5)
     }, { timeout: 10000 })
     await vi.waitFor(() => expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').toContain('通用增删改查'), { timeout: 10000 })
 
-    // 初始 manager 已含 dashboard 与 crud-general，预览包含「经营工作台」与「通用增删改查」但不含「系统管理」
-    expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').not.toContain('系统管理')
+    // 权限树叶子与左侧导航菜单同源同名：真实左侧存在「管理报表」，权限树中也必须有同名节点
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/reports"]')).toBeTruthy()
+    const findTreeLabel = (text: string) =>
+      [...host.querySelectorAll<HTMLElement>('.role-menu-input-tree .vamis-tree__label')]
+        .find((el) => el.querySelector('.vamis-tree__text')?.textContent?.trim() === text)
+    expect(findTreeLabel('管理报表')).toBeTruthy()
+    expect(findTreeLabel('通用增删改查')).toBeTruthy()
+    // 旧假树的「系统管理」分组不再是写死节点，真实分组为「权限与系统」
+    expect(findTreeLabel('权限与系统')).toBeTruthy()
 
-    const treeBox = host.querySelector('.role-menu-input-tree')!
-    const sysLabel = [...treeBox.querySelectorAll<HTMLElement>('.vamis-tree__label')].find((el) => el.querySelector('.vamis-tree__text')?.textContent?.trim() === '系统管理')!
-    expect(sysLabel).toBeTruthy()
-    sysLabel.querySelector<HTMLElement>('.vamis-tree__check')!.click()
+    // 取消勾选「管理报表」并保存（默认编辑当前登录角色 admin）→ 左侧导航立即隐藏 /reports
+    const reportLabel = findTreeLabel('管理报表')!
+    reportLabel.querySelector<HTMLElement>('.vamis-tree__check')!.click()
     await flushUi(4)
-
     await clickBtnByText(host.querySelector('.role-menu-form')!, '保存角色菜单权限')
+
+
     await vi.waitFor(() => {
       const payload = handleProMock({ method: 'GET', pathname: `${BASE}/requests`, query: { onlyWrite: '1' }, body: {} }) as { data?: { items?: Array<Record<string, any>> } }
-      const posts = (payload.data?.items || []).filter((p) => String(p.path).includes('/roles/manager/menus'))
-      expect(posts.length).toBe(1)
-      expect(Array.isArray(posts[0]!.body.menuIds)).toBe(true)
-      expect(posts[0]!.body.menuIds).toContain('group-system')
+      const posts = (payload.data?.items || []).filter((p) => String(p.path).includes('/roles/admin/menus'))
+      expect(posts.length).toBeGreaterThanOrEqual(1)
+      expect(Array.isArray(posts[posts.length - 1]!.body.menuIds)).toBe(true)
+      expect(posts[posts.length - 1]!.body.menuIds).not.toContain('menu:/reports')
     }, { timeout: 10000, interval: 60 })
-    await vi.waitFor(() => expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').toContain('系统管理'), { timeout: 10000 })
+
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/reports"]')).toBeNull(), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.role-menu-preview-summary')?.textContent || '').not.toContain('管理报表'), { timeout: 10000 })
+
+    // 恢复授权「管理报表」并保存 → 左侧导航重新出现 /reports
+    const reportLabelAfter = findTreeLabel('管理报表')
+    expect(reportLabelAfter).toBeTruthy()
+    reportLabelAfter!.querySelector<HTMLElement>('.vamis-tree__check')!.click()
+    await flushUi(4)
+    await clickBtnByText(host.querySelector('.role-menu-form')!, '保存角色菜单权限')
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/reports"]')).toBeTruthy(), { timeout: 10000 })
+  })
+
+  it('角色菜单授权隔离与跨角色预览：改 manager 不影响 admin，预览切换后左侧导航与 403 同步生效、切回恢复', { timeout: 40000 }, async () => {
+    const { host, router } = await mountShellAt('/pro/demo/system/role-menu')
+    await vi.waitFor(() => expect(host.querySelector('.role-menu-preview-summary')).toBeTruthy(), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/form-basic"]')).toBeTruthy(), { timeout: 10000 })
+
+    // 后端直接把 manager 授权收敛为「工作台 + 通用增删改查」（父目录闭包由后端自动补齐）
+    await window.fetch('/api/pro-mock/benchmark/roles/manager/menus?role=admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ menuIds: ['menu:/dashboard', 'menu:/crud-general'] }),
+    })
+
+    // 角色隔离：当前会话是 admin，manager 授权变化不影响 admin 左侧导航
+    await flushUi(4)
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/form-basic"]')).toBeTruthy()
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/orders"]')).toBeTruthy()
+
+    // 选择 manager 角色后点击「以所选角色预览左侧导航」
+    const form = host.querySelector('.role-menu-form')!
+    await chooseSelectField(form, 'role', '部门主管（manager）')
+    await flushUi(5)
+    const previewBtn = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent || '').includes('以所选角色预览左侧导航'))!
+    expect(previewBtn).toBeTruthy()
+    previewBtn.click()
+
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/dashboard"]')).toBeTruthy(), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/crud-general"]')).toBeTruthy(), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/form-basic"]')).toBeNull(), { timeout: 10000 })
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/orders"]')).toBeNull()
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/system/role-menu"]')).toBeNull()
+    // 当前仍停在未授权的 /system/role-menu URL，权限复核将其呈现为 403 禁止访问
+    await vi.waitFor(() => expect(host.querySelector('.vamis-pro-access-forbidden')).toBeTruthy(), { timeout: 10000 })
+
+    // 切回 admin 角色恢复全量菜单
+    await router.push('/pro/demo/dashboard?role=admin')
+    await vi.waitFor(() => expect(host.querySelector('.vamis-app__aside [data-app-path="/form-basic"]')).toBeTruthy(), { timeout: 10000 })
+    expect(host.querySelector('.vamis-app__aside [data-app-path="/orders"]')).toBeTruthy()
   })
 
   it('/form-step 跨步校验与数据保持、第三步摘要显示第 1 步值、最终提交生成单号结果', { timeout: 30000 }, async () => {
@@ -1001,6 +1058,7 @@ describe('D-B1 演示对标：Mock 网关、页面纯 Schema 配方、菜单与�
     expect(selfCheck.querySelector('.vamis-collapse__header')?.getAttribute('aria-expanded')).toBe('false')
     expect(selfCheck.querySelector('a.pro-benchmark-competitor-link, a[href^="https://"]')).toBeTruthy()
 
+    await unmountAll()
     await mountShellAt('/pro/demo/form-basic')
     await vi.waitFor(() => expect(document.querySelector('input[name="projectName"]')).toBeTruthy(), { timeout: 10000 })
     await setNamedInput(document, 'projectName', '基础表单验证项目')
