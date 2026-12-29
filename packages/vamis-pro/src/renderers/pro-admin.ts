@@ -105,6 +105,7 @@ import {
   type ProMenuSourceOptions,
   type ProMenuTransitionConfig,
 } from '../transition/menu-transition'
+import { PRO_LOGOUT_ACTION } from '../shell-actions'
 import {
   DEFAULT_PRO_LOGIN_ENDPOINTS,
   DEFAULT_PRO_LOGIN_ROUTES,
@@ -1092,6 +1093,11 @@ export const ProAdminRenderer = defineComponent({
       },
       { immediate: true, deep: true },
     )
+
+    setLocalPreferenceAction(childEnv, PRO_LOGOUT_ACTION, async () => {
+      await logoutFn()
+      return { ok: true }
+    })
 
     setLocalPreferenceAction(childEnv, PRO_RELOAD_MENUS_ACTION, async () => {
       const tasks: Array<Promise<unknown>> = []

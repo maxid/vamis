@@ -78,7 +78,7 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
           title: '记住账号（壳级默认）',
           description: 'true 或 { fields, checkbox, storageKey, autoCheckbox, storage }：开启后子级登录页默认按字段记忆回填，绝不存密码；可被单个 pro-login 的同名配置覆盖',
         },
-        logoutUrl: { title: '登出接口地址', description: '退出登录时调用的 POST 接口地址' },
+        logoutUrl: { title: '登出接口地址', description: "退出登录时调用的 POST 接口地址（失败也清本地会话并回登录路由）；纯 JSON 退出按钮可配 actionType: 'proLogout' 内聚触发" },
         storageKey: { title: '会话存储键名', description: 'sessionStorage 中保存会话的键名' },
         registerLocales: { title: '自动注册 Pro 词包', description: '默认 true：自动注册内置 proLocalePack（不覆盖宿主预置翻译）' },
         access: {
@@ -174,7 +174,7 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
         loginRoutes: { title: '独立登录路由', description: '独立挂载 pro-login 时识别为登录页的路由数组' },
         loginEndpoints: { title: '独立登录接口', description: '独立挂载 pro-login 时捕获建会话的接口白名单' },
         basePath: { title: '应用路径前缀', description: '独立挂载时会话安全跳转前缀' },
-        logoutUrl: { title: '登出接口地址', description: '独立挂载时退出登录调用的 POST 接口' },
+        logoutUrl: { title: '登出接口地址', description: '独立挂载时退出登录调用的 POST 接口（失败也清本地会话）' },
         storageKey: { title: '会话存储键名', description: '独立挂载时 sessionStorage 会话键名' },
       },
     },

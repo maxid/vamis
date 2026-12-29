@@ -6,9 +6,10 @@
  * 提供一个演示角色切换的命名动作（后端签发新角色 token → session.update → 壳按新 token 自动重拉 menuApi）。
  * 菜单树、页面 Schema、权限树、角色授权全部由后端 Mock 接口异步下发，前端不内联任何业务页面 Schema。
  */
-import { onBeforeUnmount, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { VamisRoot } from '@maxid-open/vamis'
+import { createCredentialForm, PRO_LOGOUT_ACTION } from '@maxid-open/vamis-pro'
 import type { RendererEnv, SchemaObject } from '@maxid-open/vamis-core'
 import {
   provideProAdminHost,
@@ -104,51 +105,77 @@ const demoEnv: Partial<RendererEnv> = {
   },
 }
 
-const sceneAdminSchema: SchemaObject = {
-  type: 'pro-admin',
-  schemaUrl: '/api/pro-mock/scene/shell',
-  basePath: SCENE_BASE,
-  storageKey: SCENE_STORAGE_KEY,
-  home: '/iot/project',
-  loginRoutes: ['/login'],
-  loginEndpoints: ['/api/pro-mock/scene/auth/login'],
-  viewport: true,
-  progressBar: { enabled: true, height: 2, delayMs: 20, minVisibleMs: 260 },
-  motion: { sidebar: true, submenu: true, flyout: true, page: 'fade', durationMs: 280 },
-  apiEnvelope: {
-    codeField: 'code',
-    successCode: 2000000,
-    successField: 'success',
-    msgField: 'message',
-    dataField: 'data',
-  },
-  menuApi: { method: 'post', url: '/api/pro-mock/scene/menu/tree', data: { async: false } },
-  menuOptions: {
-    format: 'tree',
-    iconField: 'icon',
-    iconMap: { ...SCENE_MENU_ICON_MAP },
-    pageSchemaApi: '/api/pro-mock/scene/page-schema?code=${key}',
-  },
-  menuTransition: {
-    condition: 'extend.type == "3"',
-    titleExpr: '${query.projectName}',
-    backMode: 'root',
-  },
-  pages: [
-    {
-      label: '登录',
-      url: '/login',
-      bare: true,
-      visible: false,
-      schema: {
-        type: 'pro-login',
-        mode: 'password',
-        api: '/api/pro-mock/scene/auth/login',
-        variant: 'center',
-      },
+const sceneLoginForm = createCredentialForm(
+  { remember: { show: true } },
+  { mode: 'password', submit: { url: '/api/pro-mock/scene/auth/login' } },
+)
+sceneLoginForm.data = { username: 'admin', password: 'demo-admin-pwd' }
+
+const sceneAdminSchema = computed<SchemaObject>(() => {
+  const identity = sessionCtx.value?.session.identity.value || null
+  const accountLabel = identity ? `${identity.name || '当前用户'}（${identity.role}）` : '未登录'
+  return {
+    type: 'pro-admin',
+    schemaUrl: '/api/pro-mock/scene/shell',
+    basePath: SCENE_BASE,
+    storageKey: SCENE_STORAGE_KEY,
+    logoutUrl: '/api/pro-mock/scene/auth/logout',
+    home: '/iot/project',
+    loginRoutes: ['/login'],
+    loginEndpoints: ['/api/pro-mock/scene/auth/login'],
+    viewport: true,
+    progressBar: { enabled: true, height: 2, delayMs: 20, minVisibleMs: 260 },
+    motion: { sidebar: true, submenu: true, flyout: true, page: 'fade', durationMs: 280 },
+    apiEnvelope: {
+      codeField: 'code',
+      successCode: 2000000,
+      successField: 'success',
+      msgField: 'message',
+      dataField: 'data',
     },
-  ],
-}
+    header: [
+      { type: 'tpl', tpl: '工业物联网低码平台演示', className: 'scene-header-note' },
+      {
+        type: 'dropdown-button',
+        className: 'scene-header-account',
+        label: accountLabel,
+        align: 'right',
+        level: 'link',
+        buttons: [
+          { type: 'button', label: '切换为 admin 预览', actionType: 'sceneSwitchPreviewRole', args: { role: 'admin' } },
+          { type: 'button', label: '切换为 manager 预览', actionType: 'sceneSwitchPreviewRole', args: { role: 'manager' } },
+          { type: 'button', label: '切换为 viewer 预览', actionType: 'sceneSwitchPreviewRole', args: { role: 'viewer' } },
+          { type: 'button', label: '退出登录', level: 'danger', className: 'scene-logout-btn', actionType: PRO_LOGOUT_ACTION },
+        ],
+      },
+    ],
+    menuApi: { method: 'post', url: '/api/pro-mock/scene/menu/tree', data: { async: false } },
+    menuOptions: {
+      format: 'tree',
+      iconField: 'icon',
+      iconMap: { ...SCENE_MENU_ICON_MAP },
+      pageSchemaApi: '/api/pro-mock/scene/page-schema?code=${key}',
+    },
+    menuTransition: {
+      condition: 'extend.type == "3"',
+      titleExpr: '${query.projectName}',
+      backMode: 'root',
+    },
+    pages: [
+      {
+        label: '登录',
+        url: '/login',
+        bare: true,
+        visible: false,
+        schema: {
+          type: 'pro-login',
+          variant: 'center',
+          panel: sceneLoginForm,
+        },
+      },
+    ],
+  }
+})
 
 onBeforeUnmount(() => {
   stopWatch()

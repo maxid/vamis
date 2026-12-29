@@ -166,7 +166,14 @@ function initialGrants(): Record<SceneRole, string[]> {
 let roleGrants: Record<SceneRole, string[]> = initialGrants()
 let grantVersion = 1
 
+const sceneLogoutCalls: Array<{ authorization: string }> = []
+
+export function getSceneLogoutCalls(): Array<{ authorization: string }> {
+  return sceneLogoutCalls.map((item) => ({ ...item }))
+}
+
 export function resetSceneMock(): void {
+  sceneLogoutCalls.length = 0
   roleGrants = initialGrants()
   grantVersion = 1
 }
@@ -537,10 +544,14 @@ export function handleSceneMock(input: SceneMockInput): Payload | null {
       logo: LOGO_SVG,
       collapsibleSidebar: true,
       showBreadcrumb: true,
-      header: [
-        { type: 'tpl', tpl: '工业物联网低码平台演示', className: 'scene-header-note' },
-      ],
     })
+  }
+
+  if (rest === '/auth/logout') {
+    if (method !== 'POST') return jsonRaw(405, { code: 405, message: 'Method Not Allowed', success: false })
+    const h = input.headers || {}
+    sceneLogoutCalls.push({ authorization: String(h.authorization || h.Authorization || '') })
+    return okData({ loggedOut: true }, '已退出登录')
   }
 
   if (rest === '/auth/login') {

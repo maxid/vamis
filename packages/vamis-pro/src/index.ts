@@ -179,6 +179,7 @@ export type { CrudResourceTemplateParams } from './presets/crud-template'
 export type { DetailBasicTemplateParams } from './presets/detail-template'
 export type { PreferencesFormTemplateParams } from './presets/preferences-template'
 export { mergeEnvelopeIntoProtocol } from './envelope'
+export { PRO_LOGOUT_ACTION } from './shell-actions'
 export {
   DEFAULT_PRO_BUTTON_CONDITION,
   DEFAULT_PRO_TRANSITION_CONDITION,

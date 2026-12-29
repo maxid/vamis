@@ -6,6 +6,7 @@ import AppShell from '../../../playground/src/App.vue'
 import { router as singletonRouter } from '../../../playground/src/router'
 import { installMockFetch } from '../../../playground/src/mock/install'
 import { handleProMock, resetProMock } from '../../../playground/src/pro/server/handler'
+import { getSceneLogoutCalls } from '../../../playground/src/pro/server/scene-transition-mock'
 import '../../../playground/src/register-pro-locales'
 
 type Router = typeof singletonRouter
@@ -236,4 +237,56 @@ describe('/pro/scene-demo 三段式异步低码菜单 + 转场 + 菜单权限同
     expect(deniedBody.code).toBe(40301)
     expect(deniedBody.success).toBe(false)
   })
+
+  it('登录页默认预填账号密码可直接一键登录；顶栏用户下拉含角色切换与退出登录，proLogout 调后端 logoutUrl 清会话回登录页', { timeout: 45000 }, async () => {
+    const { host } = await mountAt('/pro/scene-demo/login')
+    const userInput = await vi.waitFor(() => {
+      const el = host.querySelector<HTMLInputElement>('input[name="username"]')
+      expect(el).toBeTruthy()
+      return el!
+    }, { timeout: 10000 })
+    const pwdInput = host.querySelector<HTMLInputElement>('input[name="password"]')!
+    expect(userInput.value).toBe('admin')
+    expect(pwdInput.value).toBe('demo-admin-pwd')
+
+    // 直接点登录（无需手填）
+    const loginBtn = btnByText(host, '登录')!
+    expect(loginBtn).toBeTruthy()
+    loginBtn.click()
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/pro/scene-demo/iot/project'), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.scene-header-account')).toBeTruthy(), { timeout: 10000 })
+    expect(host.querySelector('.scene-header-account')?.textContent || '').toContain('系统管理员')
+
+    // 打开用户下拉点击退出登录
+    const trigger = host.querySelector<HTMLButtonElement>('.scene-header-account > button') || host.querySelector<HTMLButtonElement>('.scene-header-account button')
+    expect(trigger).toBeTruthy()
+    trigger!.click()
+    await flushUi(4)
+    const logoutBtn = [...document.querySelectorAll<HTMLButtonElement>('button, a')].find((el) => el.textContent?.trim() === '退出登录') as HTMLButtonElement | undefined
+    expect(logoutBtn, '退出登录菜单项存在').toBeTruthy()
+    logoutBtn!.click()
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/pro/scene-demo/login'), { timeout: 10000 })
+    await vi.waitFor(() => expect(sessionStorage.getItem(SESSION_KEY)).toBeNull(), { timeout: 10000 })
+    await vi.waitFor(() => expect(host.querySelector('.scene-permission-tree')).toBeNull(), { timeout: 10000 })
+    expect(host.querySelector('.vamis-app__aside')).toBeNull()
+
+    // 后端 logoutUrl 确实收到 POST 且带原 Bearer token
+    const calls = getSceneLogoutCalls()
+    expect(calls.length).toBeGreaterThanOrEqual(1)
+    expect(calls[calls.length - 1]!.authorization).toBe('Bearer scene-demo-token-admin')
+
+    // 回到登录页默认账号密码仍在，可再次一键登录
+    const userInput2 = await vi.waitFor(() => {
+      const el = host.querySelector<HTMLInputElement>('input[name="username"]')
+      expect(el).toBeTruthy()
+      return el!
+    }, { timeout: 10000 })
+    expect(userInput2.value).toBe('admin')
+    expect(host.querySelector<HTMLInputElement>('input[name="password"]')!.value).toBe('demo-admin-pwd')
+    btnByText(host, '登录')!.click()
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/pro/scene-demo/iot/project'), { timeout: 10000 })
+    expect(sessionStorage.getItem(SESSION_KEY)).toContain('scene-demo-token-admin')
+  })
+
 })

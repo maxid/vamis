@@ -53,6 +53,7 @@ function buildDemoPasswordPanel(): SchemaObject {
   }
   const fields = form.body
   if (Array.isArray(fields)) form.body = [quickRow, ...fields]
+  form.data = { username: 'admin', password: 'demo-admin-pwd', agreement: true }
   return form
 }
 

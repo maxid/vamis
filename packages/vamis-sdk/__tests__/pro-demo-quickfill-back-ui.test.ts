@@ -95,7 +95,10 @@ describe('ProDemo 登录快捷填入与返回产品页', () => {
     expect(cards.map(b => b.textContent?.trim())).toEqual(['admin', 'viewer'])
     const segWrappers = [...host.querySelectorAll('.pro-login-quick-account')].filter(el => el.classList.contains('vamis-node'))
     expect(segWrappers).toHaveLength(2)
-    expect(segWrappers.some(el => el.classList.contains('is-active'))).toBe(false)
+    // 默认预填 admin / demo-admin-pwd 方便直接点登录测试，admin 快捷分段初始即为激活态
+    expect(host.querySelector<HTMLInputElement>('input[name="username"]')!.value).toBe('admin')
+    expect(host.querySelector<HTMLInputElement>('input[name="password"]')!.value).toBe('demo-admin-pwd')
+    expect(segWrappers.map(el => el.classList.contains('is-active'))).toEqual([true, false])
 
     // 先勾选协议（及记住账号），验证填入只覆盖账号密码、不动其它表单项
     const item = [...host.querySelectorAll('.vamis-form-item')].find(el => (el.textContent || '').includes('演示协议'))
