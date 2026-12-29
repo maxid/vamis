@@ -116,6 +116,12 @@ alwaysApply: true
 - 触及：`iframe` `carousel` `timeline` `table` 事件动作
 - 规则：`website/scripts/rewrite-amis-doc.mjs`
 
+### 文档正文的 `{{...}}` 与裸 `Array<T>` 会进 VitePress 的 Vue 模板编译，`SKIP_TYPES` 页要防 `gen` 覆盖
+- 踩过：`office-viewer.md` 从 Amis 搬来的 `` `{{#users}}` ``、`` `{{/}}` `` 在 VitePress 里报 Vue 插值 Babel 解析错误阻断 `vitepress build`；`` `{{name}}` `` 这类能编过的又会被 Vue 当变量求值在 VitePress 里渲染成空白。正文未加反引号的 `Array<DropdownButton>` / `Array<Condition>` 也会被当成未闭合组件标签报 `Element is missing end tag`。另外 `office-viewer` 等在 `SKIP_TYPES` 却不在 `HANDWRITTEN` 的页面，每次跑 `gen-component-pages.mjs` 都会被 `stubMarkdown` 覆盖成占位桩。本地根路径图片 `/examples/...` 的静态文件在 `playground/public`，`website` 未配 `publicDir` 时 Vite 打包把它当模块 import 报 `Rollup failed to resolve import`。
+- 稳定做法：生成器统一走 `rewrite-amis-doc.mjs` 的 `escapeVueTemplateSyntax`（只处理围栏外文本：含 `{{` 的反引号行内代码转 `<code v-pre>` 并用实体转义内部字符，围栏外裸 `Array<...>` 转 `&lt;`/`&gt;`，幂等）；手写文档同样用 `<code v-pre>` 而非 `::: v-pre`（Playground `parseDoc` 只认 `info|tip|warning|danger` callout）。`gen` 主循环对 `SKIP_TYPES` 已存在文件直接跳过不覆盖；VitePress `vite.publicDir` 指到 `playground/public` 共用静态资源。VitePress 全量 SSG 246 页默认 4GB 堆可能 OOM，用 `NODE_OPTIONS=--max-old-space-size=8192` 跑；Playground 正文选择器是 `article`，VitePress 是 `.vp-doc`。
+- 触及：`office-viewer` `input-file` `location-picker` `dropdown-button` `combo` `i18n` 事件动作 文档生成器 VitePress
+- 规则：`website/scripts/rewrite-amis-doc.mjs`、`website/scripts/gen-component-pages.mjs`、`website/.vitepress/config.ts`
+
 ### 未接契约用 json 围栏，不要一次挂几十个活 schema
 - 踩过：事件动作页把 Amis 循环/并行/触发指定组件动作整段改成 ` ```schema `，DocView 首屏空白挂死；Chart / Table2 补齐几十个活示例后首屏也要等数秒才出内容。
 - 稳定做法：运行时未接的章节用 ` ```json ` 列契约。已接的才 ` ```schema `。手写页补 Amis 缺章时把新章节插在属性表前，不要堆到动作表后面。`custom` / office / pdf 继续占位。

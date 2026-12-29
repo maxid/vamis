@@ -710,7 +710,7 @@ combo 还有一个作用是增加层级，比如返回的数据是一个深层�
 }
 ```
 
-- `conditions` Array<Condition> 数组，每个成员是一种类型
+- `conditions` Array&lt;Condition&gt; 数组，每个成员是一种类型
 - `conditions[x].label` 类型名称
 - `conditions[x].test` 表达式，目标成员数据是否属于这个类型？
 - `conditions[x].scaffold` 初始数据，当新增的时候直接使用此数据。

@@ -6,6 +6,7 @@ export function dropVersionColumns(md: string): string
 export function rewriteLinks(md: string): string
 export function rewriteProse(md: string): string
 export function stripProductVersions(md: string): string
+export function escapeVueTemplateSyntax(md: string): string
 export function rewriteAmisBody(md: string): string
 export function extractH2(md: string, title: string): string
 export function hasH2(md: string, title: string): boolean

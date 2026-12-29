@@ -305,7 +305,7 @@ outline: deep
 
 - **输入框壳**：地址值 / placeholder（`onlySelectCurrentLoc` 时使用 `getLocationPlaceholder`）、`clearable`、focus/active/disabled、空格键切换弹层；值仍兼容旧字符串（仅有地址）与 `{address,lng,lat,city?,vendor}` 对象。
 - **百度地图弹层**：首次打开按 `ak`（支持 `${}` 表达式，缺省回退 `env.locationPickerAK`）动态加载 `BMap` JS API v3；地图高 200、导航控件可由 `hideViewControl` 关闭；点击地图添加 marker、`BMap.Geocoder.getLocation` 逆地理并列出当前位置 + 周边 POI；输入框 250ms 防抖走 `BMap.Autocomplete` 联想，点击联想后 `BMap.LocalSearch` 定位并选中；`coordinatesType: 'gcj02'` 经 `BMap.Convertor` 在 GCJ02 ↔ BD09 双向转换。
-- **定位与模式**：`autoSelectCurrentLoc` 在定位成功后自动写值；`onlySelectCurrentLoc` 隐藏搜索框、禁止地图点击选点，只保留当前位置结果；`showGeoLoc` 显示定位控件（静态嵌入透传）；`vendor` 仅 `baidu` 支持地图，其他值按 Amis 6.13 UI 显示「`{{vendor}}` 地图控件不支持」。
+- **定位与模式**：`autoSelectCurrentLoc` 在定位成功后自动写值；`onlySelectCurrentLoc` 隐藏搜索框、禁止地图点击选点，只保留当前位置结果；`showGeoLoc` 显示定位控件（静态嵌入透传）；`vendor` 仅 `baidu` 支持地图，其他值按 Amis 6.13 UI 显示「<code v-pre>{{vendor}}</code> 地图控件不支持」。
 - **静态展示**：`static: true` 保留 FormItem 静态地址；`staticSchema.embed: true` 内嵌 200 高地图并支持 `showAddress`（默认 true）、`showGeoLoc`（默认 false）、`mapStyle`（宽高等样式）。
 - **移动端**：`env.mobileUI` 或 ≤768px 自动使用 `VamisPopUp` 高 460（取消/确认顶栏），地图选择仅更新草稿，确认时提交 `change` 并写值，取消/遮罩丢弃；无地图搜索时保留定位与结果点选。
 - **事件 / 动作**：`change` 在地图选点、搜索结果选择、清除按钮、移动确认时经统一管线派发（payload `{...data, value, [name]}`，对象附带 `vendor`；`preventDefault()` 阻止写表单域）；`clear` / `reset` / `setValue`（兼容对象值）与内置 `setData` 直接写值不派 `change`。
@@ -318,7 +318,7 @@ outline: deep
 
 ## 与 Amis 的差异
 
-- `gaode` / `tenxun` 等非 `baidu` 厂商：与 Amis 6.13 UI `LocationPicker.tsx` 一致只显示「`{{vendor}}` 地图控件不支持」提示（源码保留的 `GaodeMapPicker` 未在 LocationPicker 分支启用）。
+- `gaode` / `tenxun` 等非 `baidu` 厂商：与 Amis 6.13 UI `LocationPicker.tsx` 一致只显示「<code v-pre>{{vendor}}</code> 地图控件不支持」提示（源码保留的 `GaodeMapPicker` 未在 LocationPicker 分支启用）。
 - 地图脚本加载失败时 Vamis 在地图区域显示「地图加载失败」；Amis 保持空白。空值打开弹层时 Vamis 仅在 `autoSelectCurrentLoc` / `onlySelectCurrentLoc` 调用定位，避免无意义权限弹窗（Amis 初始化会调用 geolocation control，实测其页面出现 `null.longitude` 异常）。
 - 桌面弹层通过共享 `VamisOverlay` Teleport 定位，宽高跟随输入框并距 4px；搜索联想展开后若超出视口会自适应翻到上方保持可见（Amis 固定向下）；初始弹层几何 738×242、搜索 42 / 地图 200 与 Amis 对齐。
 - 未接 `themeCss` / `wrapperCustomStyle` 自定义样式管道；`popOverContainer` 对象 prop 未接（支持 `popOverContainerSelector`）；`showSug` / `showGeoLoc` 仅静态内嵌消费（与 Amis 属性表一致仅列 `staticSchema.showGeoLoc`）。

@@ -195,10 +195,30 @@ export function stripProductVersions(md) {
   return mapOutsideFences(md, (text) => rewriteProse(rewriteLinks(dropVersionColumns(text))))
 }
 
+function escapeHtmlText(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+export function escapeVueTemplateSyntax(md) {
+  return mapOutsideFences(md, (text) =>
+    String(text)
+      .split(/(`[^`\n]+`)/g)
+      .map((seg) => {
+        if (seg.startsWith('`') && seg.endsWith('`') && seg.length >= 2) {
+          const inner = seg.slice(1, -1)
+          return inner.includes('{{') ? `<code v-pre>${escapeHtmlText(inner)}</code>` : seg
+        }
+        return seg.replace(/\bArray<([A-Za-z_$][\w$.[\] ]*)>/g, 'Array&lt;$1&gt;')
+      })
+      .join(''),
+  )
+}
+
 export function rewriteAmisBody(md) {
   let body = stripFrontmatter(md)
   body = rewriteSchemaFences(body)
   body = mapOutsideFences(body, (text) => rewriteProse(rewriteLinks(dropVersionColumns(text))))
+  body = escapeVueTemplateSyntax(body)
   return body.trim()
 }
 

@@ -6,7 +6,7 @@ outline: deep
 # OfficeViewer Word
 
 ::: warning 实现进度 80% · 进行中
-接入 `office-viewer@0.3.14`（Apache-2.0）真实解析/渲染 Word `.docx`（也自动识别 `.xlsx` 并转 Excel 渲染器，见 [Office Viewer Excel](./office-viewer-excel)）：`src`/`url`/`${}` 表达式经 `env.fetcher`（`responseType:'arraybuffer'`）读取、`name` 支持 `input-file asBlob:true` File/Blob/ArrayBuffer；Word 流式/分页渲染、`wordOptions`（padding/ignoreWidth/page/pageMarginBottom/pageBackground/pageShadow/pageWrap/pageWrapBackground/zoom/zoomFitWidth/bulletUseFont/fontMapping/forceLineHeight/classPrefix/printOptions）、变量替换 `{{name}}` 与 `trackExpression`/`enableVar`、表格行循环 `{{#users}}`、图片变量（替代文字）、`display:false` 不渲染仍可下载/打印、`loading:true` 加载遮罩、`saveAs`/`print` 组件动作；桌面示例、深色、375 移动与 SDK compare 核对。
+接入 `office-viewer@0.3.14`（Apache-2.0）真实解析/渲染 Word `.docx`（也自动识别 `.xlsx` 并转 Excel 渲染器，见 [Office Viewer Excel](./office-viewer-excel)）：`src`/`url`/`${}` 表达式经 `env.fetcher`（`responseType:'arraybuffer'`）读取、`name` 支持 `input-file asBlob:true` File/Blob/ArrayBuffer；Word 流式/分页渲染、`wordOptions`（padding/ignoreWidth/page/pageMarginBottom/pageBackground/pageShadow/pageWrap/pageWrapBackground/zoom/zoomFitWidth/bulletUseFont/fontMapping/forceLineHeight/classPrefix/printOptions）、变量替换 <code v-pre>{{name}}</code> 与 `trackExpression`/`enableVar`、表格行循环 <code v-pre>{{#users}}</code>、图片变量（替代文字）、`display:false` 不渲染仍可下载/打印、`loading:true` 加载遮罩、`saveAs`/`print` 组件动作；桌面示例、深色、375 移动与 SDK compare 核对。
 :::
 
 `office-viewer` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -91,7 +91,7 @@ Word 文档配置放在 `wordOptions` 下。支持基础文本样式、表格及
 
 ## 变量替换
 
-文档可定义 `{{name}}` 变量，通过 `wordOptions.enableVar` 开启，在实际渲染时根据上下文数据替换。变量也可以是 Amis 表达式，例如 `{{DATETOSTR(TODAY(), 'YYYY-MM-DD')}}`。
+文档可定义 <code v-pre>{{name}}</code> 变量，通过 `wordOptions.enableVar` 开启，在实际渲染时根据上下文数据替换。变量也可以是 Amis 表达式，例如 <code v-pre>{{DATETOSTR(TODAY(), 'YYYY-MM-DD')}}</code>。
 
 ```schema: scope="body"
 {
@@ -144,7 +144,7 @@ Word 文档配置放在 `wordOptions` 下。支持基础文本样式、表格及
 
 ### 表格行循环
 
-表格支持 `{{#users}}` 开始、`{{/}}` 结束的行循环（不支持嵌套），循环内变量取当前行数据。可通过 `trackExpression` 限制仅某个表达式变化时才重新渲染文档。
+表格支持 <code v-pre>{{#users}}</code> 开始、<code v-pre>{{/}}</code> 结束的行循环（不支持嵌套），循环内变量取当前行数据。可通过 `trackExpression` 限制仅某个表达式变化时才重新渲染文档。
 
 ```schema
 {
@@ -192,7 +192,7 @@ Word 文档配置放在 `wordOptions` 下。支持基础文本样式、表格及
 
 ### 图片中的变量
 
-图片可在 Word 中通过「查看可选文字」填入 `{{img}}` 变量标识，渲染时替换为图片 URL。
+图片可在 Word 中通过「查看可选文字」填入 <code v-pre>{{img}}</code> 变量标识，渲染时替换为图片 URL。
 
 ![word](/examples/static/word-alt.png)
 

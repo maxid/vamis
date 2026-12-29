@@ -265,8 +265,8 @@ buttons:
 
 | 事件名称   | 事件参数                     | 说明                                    |
 | ---------- | ---------------------------- | --------------------------------------- |
-| mouseenter | items: Array<DropdownButton> | 触发方式为 hover 模式下，鼠标移入时触发 |
-| mouseleave | items: Array<DropdownButton> | 触发方式为 hover 模式下，鼠标移出时触发 |
+| mouseenter | items: Array&lt;DropdownButton&gt; | 触发方式为 hover 模式下，鼠标移入时触发 |
+| mouseleave | items: Array&lt;DropdownButton&gt; | 触发方式为 hover 模式下，鼠标移出时触发 |
 
 ### mouseenter
 

@@ -3436,7 +3436,7 @@ const env = {
 
 #### 引用 http 请求返回的数据
 
-http 请求动作执行结束后，后面的动作可以通过 `${responseResult}`或`${{outputVar}}`来获取请求响应结果，响应结果的结构定义参考[发送 http 请求](/concepts/event-action#发送-http-请求)。
+http 请求动作执行结束后，后面的动作可以通过 `${responseResult}`或<code v-pre>${{outputVar}}</code>来获取请求响应结果，响应结果的结构定义参考[发送 http 请求](/concepts/event-action#发送-http-请求)。
 
 > `< 2.3.2 及以下版本 需要通过 ${event.data.{xxx}}`来获取以上信息，例如：${event.data.responseResult}
 

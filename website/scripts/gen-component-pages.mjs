@@ -708,6 +708,7 @@ for (const group of componentNav) {
       if (fs.existsSync(file) && appendMissingTables(file, item)) patched += 1
       continue
     }
+    if (item.type && SKIP_TYPES.has(item.type) && fs.existsSync(file)) continue
     ensureDir(file)
     fs.writeFileSync(file, pageMarkdown(item, group.text))
     written += 1

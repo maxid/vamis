@@ -80,6 +80,7 @@ export default defineConfig({
     },
   },
   vite: {
+    publicDir: path.join(repo, 'playground/public'),
     plugins: vitePlugins,
     resolve: {
       alias: [

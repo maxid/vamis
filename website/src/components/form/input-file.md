@@ -394,8 +394,8 @@ body:
 | documentation | `string` | | 文档内容 |
 | documentLink | `string` | | 文档链接 |
 | initAutoFill | `boolean` | `true` | 初表单反显时是否执行 autoFill |
-| invalidTypeMessage | `string` | | 校验格式失败后的提示。可以用 `{{}}` 取内部变量，如 `{{accept}}` |
-| invalidSizeMessage | `string` | | 校验文件大小失败时的文字。可以用 `{{}}` 取内部变量，如 `{{maxSize}}` |
+| invalidTypeMessage | `string` | | 校验格式失败后的提示。可以用 <code v-pre>{{}}</code> 取内部变量，如 <code v-pre>{{accept}}</code> |
+| invalidSizeMessage | `string` | | 校验文件大小失败时的文字。可以用 <code v-pre>{{}}</code> 取内部变量，如 <code v-pre>{{maxSize}}</code> |
 
 ## 事件表
 

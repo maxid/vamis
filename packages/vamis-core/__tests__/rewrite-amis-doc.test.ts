@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   dropVersionColumns,
+  escapeVueTemplateSyntax,
   insertBeforeDiff,
   isDiffHeading,
   moveDiffToEnd,
+  rewriteAmisBody,
   rewriteProse,
   stripProductVersions,
 } from '../../../website/scripts/rewrite-amis-doc.mjs'
@@ -93,5 +95,41 @@ describe('Amis difference section placement', () => {
     expect(insertBeforeDiff('## 和 Amis 文档的差异\n', '## 属性表')).toContain(
       '## 属性表\n\n## 和 Amis 文档的差异',
     )
+  })
+})
+
+describe('escapeVueTemplateSyntax', () => {
+  it('converts inline-code mustaches to v-pre code tags and escapes bare Array<...> outside inline code', () => {
+    const md = [
+      '变量替换 `{{name}}` 与行循环 `{{#users}}` / `{{/}}`，嵌套 `${{outputVar}}`。',
+      '类型 items: Array<DropdownButton>，行内代码 `Array<DropdownButton>` 保持反引号。',
+      '',
+      '```schema',
+      '{ "tpl": "{{name}}" }',
+      '```',
+      '',
+      '```ts',
+      'const s = `{{name}}`',
+      '```',
+    ].join('\n')
+    const out = escapeVueTemplateSyntax(md)
+    expect(out).toContain('<code v-pre>{{name}}</code>')
+    expect(out).toContain('<code v-pre>{{#users}}</code>')
+    expect(out).toContain('<code v-pre>{{/}}</code>')
+    expect(out).toContain('<code v-pre>${{outputVar}}</code>')
+    expect(out).toContain('Array&lt;DropdownButton&gt;')
+    expect(out).toContain('`Array<DropdownButton>`')
+    expect(out).toContain('{ "tpl": "{{name}}" }')
+    expect(out).toContain('const s = `{{name}}`')
+    expect(out.split('\n', 1)[0]).not.toContain('`{{name}}`')
+    expect(escapeVueTemplateSyntax(out)).toBe(out)
+  })
+
+  it('escapes HTML-sensitive chars inside v-pre code text and is applied by rewriteAmisBody', () => {
+    const out = escapeVueTemplateSyntax('`{{a < b && c}}`')
+    expect(out).toBe('<code v-pre>{{a &lt; b &amp;&amp; c}}</code>')
+    const body = rewriteAmisBody('---\ntitle: t\n---\n\n循环 `{{#users}}` 与 items: Array<Item>\n')
+    expect(body).toContain('<code v-pre>{{#users}}</code>')
+    expect(body).toContain('Array&lt;Item&gt;')
   })
 })
