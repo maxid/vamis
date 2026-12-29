@@ -5,8 +5,8 @@ outline: deep
 
 # InputVerificationCode 验证码
 
-::: warning 实现进度 75% · 进行中
-对齐 Amis 6.13.0 `VerificationCode`：`length`（默认 6）、`masked` 密码、`separator` 表达式（index/character，支持 null 跳过）、单格输入、粘贴从当前格填充、Backspace 删除前移、单击首空聚焦、填满自动失焦并派 `finish`、`change` 事件、readOnly/disabled、clear/reset/setValue；分格输入盒 35×31 对齐。
+::: warning 实现进度 80% · 进行中
+对齐 Amis 6.13.0 `VerificationCode`：`length`（默认 6）、`masked` 密码、`separator` 表达式（index/character，支持 null 跳过）、单格输入、粘贴从当前格填充、Backspace 删除前移、单击首空聚焦、填满自动失焦并派 `finish`、`change` 事件、readOnly/disabled、clear/reset/setValue；分格输入盒 35×31 对齐；无 `name` 时保留内部状态（文档 finish/change 示例可用），disabled 底色对齐。文档全部章节桌面浅/深与 375 移动双站核过，余全局文字/禁用色、深色 Input 皮肤与移动字阶差。
 :::
 
 `input-verification-code` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -166,9 +166,11 @@ change 输入值改变。可以尝试通过`${event.data.value}`获取填写的�
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：能分格输入。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现覆盖 Amis 文档全部章节：基本用法、密码模式、自定义分隔符、disabled/readOnly 状态、属性表（`length` / `masked` / `separator` + 公共表单项属性）与 `finish` / `change` 事件（无 `name` 的文档事件示例也会保留内部输入并派发事件）。
 
 ## 与 Amis 的差异
 
-- 双站键入 123456 与粘贴、退格、分隔符示例行为一致；`separator` 表达式 `${...}` 经 core `filterTpl` 求值，非字符串/空值跳过；值始终写完整字符串。
-- 非目标/差异：Amis 6.13.0 `InputVerificationCode.tsx` 与文档属性/事件表只有 length/masked/separator/finish/change，**没有发送验证码按钮或校验 API**，任务描述中的「验证码发送」按源码无对应字段不伪造（表单 required / 业务 onEvent finish 校验即可）；无独立验证码生成接口，需宿主用 `finish`/`change` 事件触发。输入高度 31 vs Vamis 目标一致，颜色 token 走 Vamis 全局文本色（Amis 默认纯黑）为既有全局差。
+- 双站键入、粘贴、退格、自动跳格、分隔符示例行为一致；`separator` 表达式 `${...}` 经 core `filterTpl` 求值，非字符串/空值跳过；值始终写完整字符串；分格输入盒 35×31、4px 间距、字号 14/行高 21、圆角 4 对齐。
+- 非目标/差异：Amis 6.13.0 `InputVerificationCode.tsx` 与文档属性/事件表只有 length/masked/separator/finish/change，**没有发送验证码按钮或校验 API**，不伪造字段（业务用 `onEvent.finish` / `change` 或 FormItem `required` 校验）。
+- 全局样式差异（已记录，非组件缺口）：正常/禁用文字色走 Vamis 文本 token（Amis 正常 `#000`、禁用 `#545454`）；深色 Input 皮肤走 Vamis dark token（Amis 深色白底、圆角 2，Vamis token 底、圆角 4）；375 移动字阶 Amis 16px / 格高 34 vs Vamis 14px / 格高 31；文档宿主宽 2px 差；`themeCss` / `wrapperCustomStyle` 未接（`styles: []`，归全局 CustomStyle 管道）。
+- 验证规格：[2026-12-29 InputVerificationCode 文档逐章双站验证](../../../docs/superpowers/specs/component/form/2026-12-29-input-verification-code-completion-verify.md)。

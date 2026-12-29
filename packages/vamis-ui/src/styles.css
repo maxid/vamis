@@ -21791,6 +21791,14 @@ svg.icon-fail {
   line-height: 21px;
   box-shadow: none;
 }
+.vamis-verification-code .vamis-verification-code__input:disabled {
+  background: var(--control-disabled-bg);
+  border-color: var(--input);
+  color: var(--control-disabled-color);
+  -webkit-text-fill-color: var(--control-disabled-color);
+  opacity: 1;
+  cursor: not-allowed;
+}
 .vamis-verification-code__separator {
   color: var(--text-color);
   line-height: var(--control-h);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Input } from '@maxid-open/vamis-ui'
 import {
   createVamisEvent,
@@ -35,8 +35,19 @@ const length = computed(() => {
   const raw = Number(props.schema.length)
   return raw > 0 ? Math.floor(raw) : 6
 })
+const innerValue = ref<string | null>(null)
+watch(
+  () => props.schema.value,
+  (v) => {
+    if (!name.value) innerValue.value = v == null ? '' : String(v)
+  },
+)
 const rawValue = computed(() => {
-  const v = name.value ? fieldApi.getValue(name.value) : props.schema.value
+  if (name.value) {
+    const v = fieldApi.getValue(name.value)
+    return v == null ? '' : String(v)
+  }
+  const v = innerValue.value !== null ? innerValue.value : props.schema.value
   return v == null ? '' : String(v)
 })
 const chars = computed(() => {
@@ -94,6 +105,7 @@ async function commitText(text: string) {
   if (nextText === rawValue.value) return
   if (!(await emitEvent('change', nextText))) return
   if (name.value) fieldApi.setValue(name.value, nextText, 'input')
+  else innerValue.value = nextText
   await nextTick()
   const nextChars = new Array(length.value).fill('').map((_, index) => nextText[index] ?? '')
   focusFirstEmpty(nextChars)
@@ -159,20 +171,28 @@ function separatorOf(index: number, character: string): string {
   return result == null ? '' : String(result)
 }
 
+function writeValue(value: unknown) {
+  if (name.value) {
+    fieldApi.setValue(name.value, value)
+    return
+  }
+  innerValue.value = value == null ? '' : String(value)
+}
+
 async function doAction(action: { actionType?: string; value?: unknown; args?: { value?: unknown } }) {
   if (locked.value) return
   const type = action?.actionType
   if (type === 'clear') {
-    if (name.value) fieldApi.setValue(name.value, '')
+    writeValue('')
     return
   }
   if (type === 'reset') {
     const resetValue = props.schema.resetValue !== undefined ? props.schema.resetValue : pristine
-    if (name.value) fieldApi.setValue(name.value, resetValue ?? '')
+    writeValue(resetValue ?? '')
     return
   }
-  if (type === 'setValue' && name.value) {
-    fieldApi.setValue(name.value, action.args?.value ?? action.value)
+  if (type === 'setValue') {
+    writeValue(action.args?.value ?? action.value)
   }
 }
 
