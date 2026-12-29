@@ -5,8 +5,8 @@ outline: deep
 
 # ConditionBuilder 条件组合
 
-::: warning 实现进度 60% · 进行中
-Amis 值格式 `{conjunction, not?, children:[{left:{type:"field",field},op,right}|group]}`、任意嵌套组、且/或/非、按字段类型过滤操作符（文本/数字/日期/时间/日期时间/下拉/布尔）、数字/范围/原生日期时间/多选下拉/布尔开关控件、增删规则/组、`addBtnVisibleOn` / `addGroupBtnVisibleOn`、基础公式值编辑器、clear/reset/setValue、空组占位、且/或悬停、行悬停显示删除与拖拽柄、`searchable` 字段搜索。未接：远程 `source`、`showIf`/`formulaForIf`、`builderMode:simple`、`selectMode`。
+::: warning 实现进度 80% · 进行中
+Amis 值格式 `{conjunction, not?, children:[{left:{type:"field",field},op,right}|group]}`、任意嵌套组、且/或/非、按字段类型过滤操作符（文本/数字/日期/时间/日期时间/下拉/布尔/custom）、数字/范围/原生日期时间/多选下拉/布尔开关控件、增删规则/组、`addBtnVisibleOn` / `addGroupBtnVisibleOn`、基础公式值编辑器与 `formula.inputSettings` 类型化输入（number/boolean/select/date/time/datetime + min/max/step/precision/options/multiple/trueLabel/falseLabel/defaultValue）、clear/reset/setValue、空组占位、且/或悬停、行悬停显示删除与拖拽柄、`searchable` 字段搜索、远程 fields `source`、字段级 `select.source`、`showIf` / `formulaForIf`、`builderMode: simple` + `showANDOR`、`selectMode: list/tree/chained`（树形可选分组节点）、非内嵌 Modal、`uniqueFields`、`type: custom` 字段自定义值（`field.value` / 操作符 `values` 多组件）。文档全部章节桌面逐章双站核过，SDK compare 桌面/移动 **21/21**；余公式编辑器 textarea 非 CodeMirror、日期原生 input、`funcs`/`config` 非文档扩展接口等可数差异。
 :::
 
 `condition-builder` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -1491,10 +1491,17 @@ interface InputSettings {
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：**精简**：基础规则组；缺公式/嵌套组/日期控件。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
+- 当前实现覆盖文档章节：基本用法、值格式、字段选项（分组/禁用）、支持字段类型（文本/数字/日期/时间/日期时间/下拉含 `source`/自定义 `field.value` 与操作符 `values` 多组件）、远程 `source`、`selectMode: list/tree/chained`、简易模式 + `showANDOR`、非内嵌模式、拖拽控制、公式编辑器与 `inputSettings`、`showIf` / `formulaForIf`、`uniqueFields`。
 
 ## 与 Amis 的差异
 
-- 值格式与递归组对齐 Amis 6.13.0 `AMISConditionGroupValue` / `AMISConditionRule`（兼容旧 Vamis `field/op/value` 输入归一化），`emptyConditionRule` / `normalizeConditionValue` 返回 `left/op/right`。
-- 差异/未接：日期仍用 `<input type=date|time|datetime-local>`，未复刻 Amis `DatePicker`；日期显示随浏览器 locale。公式值编辑器为 textarea 弹窗，不是 CodeMirror。字段/操作符/下拉已改成结果框加浮层，`searchable` 时字段菜单可检索。
-- 未接：远程 fields `source`、`showIf`/`formulaForIf`、`selectMode: tree/chained`、`builderMode: simple`、非内嵌弹窗；`uniqueFields` 未接。默认 `draggable` 可在同组内拖拽排序。Amis 6.13 包装器仅 as-is dispatch 无独立事件表。
+- 值格式与递归组对齐 Amis 6.13.0 `AMISConditionGroupValue` / `AMISConditionRule`（兼容旧 Vamis `field/op/value` 输入归一化）；`normalizeConditionValue` 保留规则 `if` / `disabled` 与组 `disabled`，`emptyConditionRule` / `normalizeConditionValue` 返回 `left/op/right`。
+- 日期/时间/日期时间值控件仍用 `<input type=date|time|datetime-local>`，未复刻 Amis `DatePicker`；显示随浏览器 locale；`inputSettings` 的 `format` / `inputFormat` / `timeFormat` 不回显自定义格式。
+- 公式值与 `formulaForIf` 编辑器为 textarea 弹窗（变量按钮、语法校验、确认/取消），不是 CodeMirror / FuncList；`showIf` 弹窗标题为「设置条件」（Amis 最外层为「公式编辑器」）。
+- `type: custom`：`field.value` 单值通过 `SchemaRenderer` 渲染（如 `input-color`），操作符 `values` 按对象 `{schema.name: value}` 双向写回；无 `operators` 时隐藏操作符/值。`operators.values` 多个控件按 `flex:1` 吃满行宽（Amis 单控件较窄）。
+- 远程 fields `source` 走 `requestApi`（兼容 `data.fields || data`、纯变量 `${var}` 直出、loading 禁用、URL 插值变化重拉）；`selectMode: chained` 按层级连续下拉（字段或 `source` 均可），`tree` 支持展开/收起、子串搜索与带 `type+name` 的分组节点直接选中（独立 caret 展开）。
+- `showIf: true` 在每条规则右侧显示 `if` 图标按钮（悬停提示、有值时高亮），点击打开「设置条件」弹窗写入 `rule.if`；后续编辑其它字段保留 `if`。
+- `builderMode: simple` 隐藏且/或工具栏（`showANDOR: true` 才显示）与「添加条件组」；`embed: false` 渲染结果框（占位默认「暂无数据」、已配置徽标、清除、`pickerIcon`）并在 800px Modal 中以草稿编辑（确认写值、取消丢弃）。
+- **未接/非文档扩展**：`funcs` 自定义函数集合与 `config` 自定义类型/操作符配置（Amis 文档属性表未列，仅源码接口）；`inputSettings.source` 远程选项、`fieldClassName`（Amis 6.13 `Field.tsx` 未消费）；`themeCss` / `wrapperCustomStyle` 归全局 CustomStyle 管道；`source` 加载中无单独 Spinner overlay（控件禁用）。
+- 字段/级联/树下拉与非内嵌 Modal 使用 Vamis 原生控件与 token 皮肤，非 Amis 原语像素级；文档宿主 2px 宽差与深色 token 为全局差。默认 `draggable` 可在同组内拖拽排序；Amis 6.13 包装器仅 as-is dispatch 无独立事件表。
+- 验证规格：[2026-12-29 完成验证](../../../docs/superpowers/specs/component/form/2026-12-29-condition-builder-completion-verify.md)、[2026-12-29 source/modes](../../../docs/superpowers/specs/component/form/2026-12-29-condition-builder-source-modes-verify.md)。

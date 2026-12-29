@@ -64,7 +64,7 @@ function pick(item: ConditionPickerOption) {
       </span>
       <VamisCaret v-if="!chip" class="vamis-cb-picker__caret" :open="open" />
     </button>
-    <VamisOverlay :show="open" :target="triggerEl" :gap="4" layer-class="vamis-cb-picker__overlay" @outside="close">
+    <VamisOverlay :show="open" :target="triggerEl" :gap="4" layer-class="vamis-cb-picker__overlay vamis-overlay--popover" @outside="close">
       <div class="vamis-cb-picker__menu" :class="{ 'is-chip-menu': chip }">
         <div v-if="searchable && !chip" class="vamis-cb-picker__search">
           <input

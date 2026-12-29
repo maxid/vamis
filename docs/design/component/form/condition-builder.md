@@ -1,12 +1,12 @@
 # ConditionBuilder 条件组合 · `condition-builder` 设计
 
-> 状态：**进行中 60%** · 复杂度：**XL 特重**
+> 状态：**进行中 80%** · 复杂度：**XL 特重**
 > 文档：[在线 API 手册](/components/form/condition-builder) · Amis：`/zh-CN/components/form/condition-builder`
 > 盘点日期：2026-11-18。本文是研发设计文档；完整属性表以在线文档为准。
 
 ## 0. 一页结论
 
-ConditionBuilder 当前是**精简规则组**（121 行）：字段 + 操作符 + 值 + 且/或，单层 children。没有嵌套组、公式、日期控件、远程 fields、拖拽、非内嵌模式、事件/动作。35% 是真实能力缺口。
+ConditionBuilder 已覆盖 Amis 6.13.0 文档全部章节：值格式与嵌套组、各字段类型与数量/范围/日期/时间/多选/布尔/custom 控件、`type: custom` 自定义值（`field.value` + 操作符 `values` 多组件）、公式值编辑与 `formula.inputSettings` 类型化输入、`addBtnVisibleOn` / `addGroupBtnVisibleOn`、拖拽、`searchable`、远程 fields `source`、字段级 `select.source`、`selectMode: list/tree/chained`（树形可选分组节点）、`builderMode: simple` + `showANDOR`、非内嵌 Modal 草稿、`showIf` / `formulaForIf`、`uniqueFields`、clear/reset/setValue。桌面 21 示例逐章双站 + SDK compare 桌面/移动 21/21；见 [完成验证规格](../../../superpowers/specs/component/form/2026-12-29-condition-builder-completion-verify.md)。余公式编辑器 textarea 非 CodeMirror、日期原生 input、`funcs`/`config` 非文档扩展接口等可数差异，TODO **80%**。
 
 ## 1. 边界与优先级（先读）
 
@@ -111,40 +111,39 @@ opsFor(field) 过滤操作符；fieldOptions(field) 决定 select/Input
 
 ## 6. 当前状态与缺口
 
-- 已接：单层规则、字段/操作符/值、且/或、增删、空规则兜底、options 值。
-- 未接：嵌套组、公式、日期/数字/区间控件、远程 fields、showNot、非内嵌/简易模式、拖拽、搜索、事件/动作。
-- 对照：TODO 35%；本轮未重跑。
+- 已接：值格式/嵌套组、且/或/非、字段类型与操作符、数字/范围/日期/时间/日期时间/多选/布尔/custom 控件、增删/拖拽/折叠、`searchable`、公式值编辑器与 `formula.inputSettings` 类型化输入、`addBtnVisibleOn` / `addGroupBtnVisibleOn`、clear/reset/setValue、远程 fields `source`、字段级 `select.source`、`selectMode: list/tree/chained`（树形可选分组节点 + caret 展开）、`builderMode: simple` + `showANDOR`、非内嵌 Modal、`showIf` / `formulaForIf`、`uniqueFields`、`type: custom`（`field.value` 单值 + 操作符 `values` 多组件）。
+- 未接/非文档扩展：`funcs` 自定义函数集合、`config` 自定义类型操作符配置（不在 Amis 文档属性表）；`inputSettings.source` 与 `format`/`inputFormat`/`timeFormat` 自定义日期格式未回显。
+- 差异：公式编辑器 textarea 非 CodeMirror/FuncList；日期原生 input 非 DatePicker；`showIf` 弹窗标题「设置条件」vs Amis 外层「公式编辑器」；custom 多值控件宽度 flex:1 吃满行宽；字段/级联/树下拉与 Modal 走 Vamis 原语与 token，非 Amis 像素级。
+- 对照：TODO **80%**；桌面 21 个文档示例/交互双站逐章 0 pageerror，深色与 375 移动注入组合 Schema 核对；`pnpm sdk:build` 后 `pnpm compare --page condition-builder` **21/21** 与 `--mobile` **21/21** 均 pass 0 fail 0 P0。
 
 ## 7. 验收计划与完成度
 
-### 验收清单（文档核对：3 / 12）
+### 验收清单（文档核对：12 / 12）
 
 - [x] Amis 入口 / 文档章节已定位
 - [x] Vamis ConditionBuilder / condition 工具已定位
 - [x] 复杂度、依赖、集成面已盘点
-- [ ] schema 属性 / 默认值逐项核对
-- [ ] 事件 / 动作逐项核对（当前无）
-- [ ] 边界用例逐项核对
-- [ ] 组件页活示例运行、无 console error
-- [ ] `pnpm test`（ConditionBuilder 相关）
-- [ ] `pnpm typecheck` 0
-- [ ] `pnpm compare --page condition-builder` 桌面
-- [ ] `pnpm compare --page condition-builder --mobile`
-- [ ] 深色 / 375px 窄屏
+- [x] schema 属性 / 默认值逐项核对
+- [x] 事件 / 动作逐项核对（宿主鼠标 + clear/reset/setValue）
+- [x] 边界用例逐项核对
+- [x] 组件页活示例运行、无 console error
+- [x] `pnpm test`（ConditionBuilder 相关：custom/formula 6 + modes 10 + 折叠/i18n/contract/heavy 36）
+- [x] `pnpm typecheck` 0
+- [x] `pnpm compare --page condition-builder` 桌面（21/21）
+- [x] `pnpm compare --page condition-builder --mobile`（21/21）
+- [x] 深色 / 375px 窄屏核对
 
 ### 验收重点
 
 - 值不可变更新/空规则
 - 字段切换清值
 - 无值操作符
-- 值控件类型
-- 嵌套/公式不要误标
+- 值控件类型（含 custom field.value / operators.values）
+- 嵌套/公式/inputSettings
 
 ## 8. 后续
 
-1. 先抽 `ConditionGroup` / `ConditionRule` 子件，为嵌套组做准备。
-2. 再按字段 type 接日期/数字/区间；值模型先定。
-3. 公式/远程 fields/拖拽单独立项，不混在 35% 基座里。
+1. 保持 80：如后续统一公式编辑器（CodeMirror/FuncList）、DatePicker 原语、非文档 `funcs`/`config` 接口或 `themeCss` 管道，可回补差异再评估 100%；custom 多值控件宽度与深色 token 归全局视觉任务。
 
 ---
 

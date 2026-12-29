@@ -1,7 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Input, VamisSwitch } from '@maxid-open/vamis-ui'
-import { useEnv, type SchemaObject } from '@maxid-open/vamis-core'
+import {
+  filterTpl,
+  isEffectiveApi,
+  reportDiagnostic,
+  requestApi,
+  resolveValue,
+  useData,
+  useEnv,
+  type SchemaObject,
+} from '@maxid-open/vamis-core'
+import ConditionCustomValue from './ConditionCustomValue.vue'
 import ConditionFormulaValue from './ConditionFormulaValue.vue'
 import ConditionPicker from './ConditionPicker.vue'
 
@@ -11,16 +21,124 @@ const props = defineProps<{
   value: unknown
   disabled?: boolean
   formula?: SchemaObject | null
+  inputSettings?: Record<string, unknown> | null
 }>()
 const emit = defineEmits<{ 'update:value': [value: unknown] }>()
 const env = useEnv()
+const data = useData()
+const remoteOptions = ref<any[] | null>(null)
+const PURE_VARIABLE = /^\s*\$\{[^{}]+\}\s*$/
 
 const needsValue = computed(() => !['is_empty', 'is_not_empty'].includes(props.op))
 const isRange = computed(() => ['between', 'not_between'].includes(props.op))
 const isMulti = computed(() => ['select_any_in', 'select_not_any_in'].includes(props.op))
 const fieldType = computed(() => String(props.field?.type || 'text'))
-const options = computed(() => {
+
+const sourceKey = computed(() => {
+  if (fieldType.value !== 'select') return ''
+  const src = props.field?.source
+  if (!src) return ''
+  if (typeof src === 'string' && PURE_VARIABLE.test(src)) {
+    return `var:${JSON.stringify(resolveValue(src, data.value) ?? null)}`
+  }
+  if (typeof src === 'string') return `url:${filterTpl(src, data.value)}`
+  if (src && typeof src === 'object') {
+    if ((src as Record<string, any>).autoRefresh === false) return `static:${JSON.stringify(src)}`
+    return `url:${filterTpl(String((src as Record<string, any>).url ?? ''), data.value)}`
+  }
+  return ''
+})
+
+let sourceSeq = 0
+watch(
+  sourceKey,
+  async (key) => {
+    const seq = ++sourceSeq
+    const src = props.field?.source
+    if (fieldType.value !== 'select' || !src) {
+      remoteOptions.value = null
+      return
+    }
+    let resolved: unknown = src
+    if (typeof src === 'string' && PURE_VARIABLE.test(src)) resolved = resolveValue(src, data.value)
+    if (Array.isArray(resolved)) {
+      remoteOptions.value = resolved
+      return
+    }
+    if (resolved && typeof resolved === 'object' && Array.isArray((resolved as Record<string, any>).options)) {
+      remoteOptions.value = (resolved as Record<string, any>).options
+      return
+    }
+    if (!isEffectiveApi(resolved as never, data.value)) {
+      remoteOptions.value = null
+      return
+    }
+    try {
+      const result = await requestApi(resolved as never, { env, data: data.value, reason: 'init' })
+      if (seq !== sourceSeq) return
+      if (!result.ok || result.skipped) return
+      const payload = result.data as any
+      const list = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.options)
+          ? payload.options
+          : Array.isArray(payload?.items)
+            ? payload.items
+            : []
+      remoteOptions.value = list
+    } catch (error) {
+      if (seq === sourceSeq) {
+        reportDiagnostic(env, {
+          type: 'api',
+          message: 'condition-builder field source 加载失败',
+          detail: { field: props.field?.name, source: src, key },
+          error,
+        })
+      }
+    }
+  },
+  { immediate: true },
+)
+
+const customOperatorValues = computed<any[] | null>(() => {
+  if (fieldType.value !== 'custom') return null
+  const raw = props.field?.operators
+  if (!Array.isArray(raw)) return null
+  const match = raw.find(
+    (item: any) => item && typeof item === 'object' && String(item.value) === String(props.op),
+  )
+  return match && Array.isArray(match.values) ? match.values : null
+})
+
+function customSubValue(schema: any): unknown {
+  const key = schema && typeof schema === 'object' ? String(schema.name ?? '') : ''
+  if (!key) return undefined
+  const current = props.value
+  if (current && typeof current === 'object' && !Array.isArray(current)) {
+    return (current as Record<string, unknown>)[key]
+  }
+  return undefined
+}
+
+function updateCustomSubValue(schema: any, next: unknown) {
+  const key = schema && typeof schema === 'object' ? String(schema.name ?? '') : ''
+  if (!key) return
+  const current = props.value
+  const base =
+    current && typeof current === 'object' && !Array.isArray(current)
+      ? { ...(current as Record<string, unknown>) }
+      : {}
+  base[key] = next
+  update(base)
+}
+
+const rawOptions = computed(() => {
+  if (props.field?.source && remoteOptions.value !== null) return remoteOptions.value
   const raw = props.field?.options
+  return Array.isArray(raw) ? raw : []
+})
+const options = computed(() => {
+  const raw = rawOptions.value
   if (!Array.isArray(raw)) return []
   return raw.map((item: any, index: number) => {
     if (item && typeof item === 'object') {
@@ -127,6 +245,7 @@ function rangeNumberInput(index: 0 | 1, value: string | number) {
         <ConditionFormulaValue
           :model-value="range[0]"
           :formula="formula"
+          :input-settings="(field.inputSettings as Record<string, unknown> | undefined) || inputSettings || null"
           :disabled="disabled"
           :placeholder="placeholder"
           @update:model-value="(value: unknown) => updateRange(0, value)"
@@ -135,6 +254,7 @@ function rangeNumberInput(index: 0 | 1, value: string | number) {
         <ConditionFormulaValue
           :model-value="range[1]"
           :formula="formula"
+          :input-settings="(field.inputSettings as Record<string, unknown> | undefined) || inputSettings || null"
           :disabled="disabled"
           :placeholder="placeholder"
           @update:model-value="(value: unknown) => updateRange(1, value)"
@@ -144,8 +264,29 @@ function rangeNumberInput(index: 0 | 1, value: string | number) {
         v-else
         :model-value="value"
         :formula="formula"
+        :input-settings="(field.inputSettings as Record<string, unknown> | undefined) || inputSettings || null"
         :disabled="disabled"
         :placeholder="placeholder"
+        @update:model-value="update"
+      />
+    </template>
+    <template v-else-if="fieldType === 'custom'">
+      <template v-if="customOperatorValues && customOperatorValues.length">
+        <template v-for="(customSchema, customIndex) in customOperatorValues" :key="customIndex">
+          <ConditionCustomValue
+            v-if="customSchema && typeof customSchema === 'object'"
+            :schema="customSchema as SchemaObject"
+            :model-value="customSubValue(customSchema)"
+            :disabled="disabled"
+            @update:model-value="(next: unknown) => updateCustomSubValue(customSchema, next)"
+          />
+        </template>
+      </template>
+      <ConditionCustomValue
+        v-else-if="field.value && typeof field.value === 'object'"
+        :schema="field.value as SchemaObject"
+        :model-value="value ?? field.defaultValue"
+        :disabled="disabled"
         @update:model-value="update"
       />
     </template>

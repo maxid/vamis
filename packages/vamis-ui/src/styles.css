@@ -3471,6 +3471,7 @@
   .vamis-overlay {
     position: absolute;
     z-index: var(--z-dropdown, 1000);
+    pointer-events: auto;
     /* Teleport 到 body 后不在 .vamis-root 内，字族/字号仍跟 SDK 根。 */
     font-family: var(--fontFamilyBase);
     font-size: var(--fontSizeBase);
@@ -22647,6 +22648,7 @@ svg.icon-fail {
   --cb-delete-color: var(--colors-neutral-text-5);
   --cb-row-gap: 10px;
   --cb-picker-min: 100px;
+  --cb-gap-sm: var(--gap-sm);
 }
 .vamis-condition-builder {
   width: 100%;
@@ -22864,6 +22866,210 @@ svg.icon-fail {
   width: 16px;
   height: 16px;
 }
+.vamis-cb-if-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: 10px;
+}
+.vamis-cb-if {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-h);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--cb-delete-color);
+  cursor: pointer;
+}
+.vamis-cb-if:hover,
+.vamis-cb-if.is-active {
+  color: var(--primary);
+}
+.vamis-cb-if:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.vamis-cb-if svg {
+  width: 16px;
+  height: 16px;
+}
+.vamis-cb-group__placeholder.is-simple {
+  padding-left: var(--cb-body-pad-right);
+}
+.vamis-cb-item.is-simple {
+  margin-bottom: var(--cb-gap-sm);
+}
+.vamis-cb-group.is-simple .vamis-cb-group__body > .vamis-cb-item:first-child:not(:has(~ .vamis-cb-item)) {
+  padding-left: var(--cb-body-pad-right);
+}
+.vamis-cb-field-picker {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 3px;
+  max-width: 100%;
+}
+.vamis-cb-field-picker .vamis-cb-picker {
+  margin: 0;
+}
+.vamis-cb-chained {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.vamis-cb-chained__level {
+  display: inline-flex;
+}
+.vamis-cb-tree__menu {
+  min-width: 180px;
+}
+.vamis-cb-tree__group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vamis-cb-tree__group:hover {
+  background: var(--cb-toolbar-bg);
+}
+.vamis-cb-tree__group-row {
+  display: flex;
+  align-items: center;
+}
+.vamis-cb-tree__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.vamis-cb-tree__toggle:disabled {
+  cursor: not-allowed;
+}
+.vamis-cb-picker__menu .vamis-cb-tree__group-label.vamis-cb-picker__option {
+  flex: 1;
+  width: auto;
+  padding-inline: 4px 10px;
+}
+.vamis-cb-picker__menu .vamis-cb-tree__group-label.is-active {
+  color: var(--primary);
+}
+.vamis-cb-tree__caret {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  color: var(--text-muted);
+}
+.vamis-cb-tree__empty {
+  padding: 8px 10px;
+  color: var(--text-muted);
+  font-size: var(--fontSizeSm);
+}
+.vamis-cb-result-wrap {
+  display: block;
+}
+.vamis-cb-result {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 4px 3px 4px 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  line-height: var(--lineHeightBase);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.vamis-cb-result.is-active,
+.vamis-cb-result:hover {
+  border-color: var(--primary);
+}
+.vamis-cb-result.is-disabled {
+  background: var(--control-disabled-bg);
+  cursor: not-allowed;
+}
+.vamis-cb-result__value {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 22px;
+  overflow: hidden;
+}
+.vamis-cb-result__placeholder {
+  color: var(--text-muted);
+}
+.vamis-cb-result__configured {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--cb-toolbar-bg);
+  color: var(--cb-toolbar-color);
+  font-size: var(--fontSizeSm);
+  line-height: 1.5;
+}
+.vamis-cb-result__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cb-delete-color);
+  cursor: pointer;
+}
+.vamis-cb-result__clear:hover {
+  color: var(--primary);
+}
+.vamis-cb-result__clear svg {
+  width: 14px;
+  height: 14px;
+}
+.vamis-cb-result__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cb-delete-color);
+  cursor: pointer;
+}
+.vamis-cb-result__trigger:hover {
+  color: var(--primary);
+}
+.vamis-cb-result__trigger:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.vamis-cb-result__trigger svg {
+  width: 16px;
+  height: 16px;
+}
+.vamis-cb-dialog {
+  width: min(800px, calc(100vw - 32px));
+  max-width: 800px;
+}
+.vamis-cb-dialog .vamis-picker__dialog-body {
+  max-height: 65vh;
+  overflow: auto;
+}
 .vamis-cb-item:hover > .vamis-cb-dragbar,
 .vamis-cb-item:hover > .vamis-cb-item__remove,
 .vamis-cb-group-row:hover > .vamis-cb-dragbar,
@@ -23018,6 +23224,29 @@ svg.icon-fail {
   color: var(--text-muted);
   flex: none;
 }
+.vamis-condition-custom-value {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: var(--cb-picker-min);
+  margin: 3px;
+}
+.vamis-condition-custom-value > .vamis-node {
+  flex: 1;
+  min-width: 0;
+}
+.vamis-condition-custom-value .vamis-form-item {
+  margin: 0;
+  padding: 0;
+}
+.vamis-condition-custom-value .vamis-form-item__value {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.vamis-condition-custom-value .vamis-form-item__value > .vamis-control--fluid {
+  min-width: 0;
+}
 .vamis-condition-formula-input {
   display: flex;
   align-items: center;
@@ -23026,7 +23255,10 @@ svg.icon-fail {
   min-width: 0;
 }
 .vamis-condition-formula-input > .vamis-input,
-.vamis-condition-formula-input > [data-slot='input'] {
+.vamis-condition-formula-input > [data-slot='input'],
+.vamis-condition-formula-input > .vamis-condition-formula-input__typed,
+.vamis-condition-formula-input > .vamis-cb-picker,
+.vamis-condition-formula-input > .vamis-condition-value__multi {
   flex: 1;
   min-width: 0;
 }

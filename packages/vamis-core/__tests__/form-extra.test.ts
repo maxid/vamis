@@ -14,6 +14,7 @@ import {
   inputKvsPipeIn,
   inputKvsPipeOut,
   kvRowsFromValue,
+  conditionUsedFields,
   ensureConditionIds,
   normalizeConditionValue,
   parseQuarter,
@@ -128,6 +129,38 @@ describe('form extra helpers', () => {
     expect(withIds.id).toMatch(/^[0-9a-f]{12}$/)
     expect(String((withIds.children[0] as { id?: string }).id)).toMatch(/^[0-9a-f]{12}$/)
     expect(ensureConditionIds(withIds)).toBe(withIds)
+  })
+
+  it('preserves condition rule if/disabled and collects used field names', () => {
+    const value = normalizeConditionValue({
+      conjunction: 'and',
+      disabled: true,
+      children: [
+        {
+          left: { type: 'field', field: 'status' },
+          op: 'equal',
+          right: 'on',
+          if: 'a > 1',
+          disabled: true,
+        },
+        {
+          conjunction: 'or',
+          not: true,
+          children: [
+            { left: { type: 'field', field: 'score' }, op: 'greater', right: 3 },
+            { left: { type: 'field', field: 'status' }, op: 'not_equal', right: 'off' },
+          ],
+        },
+      ],
+    })
+    expect(value.disabled).toBe(true)
+    const rule = value.children[0] as any
+    expect(rule.if).toBe('a > 1')
+    expect(rule.disabled).toBe(true)
+    const nested = value.children[1] as any
+    expect(nested.disabled).toBeUndefined()
+    expect(nested.not).toBe(true)
+    expect(conditionUsedFields(value).sort()).toEqual(['score', 'status'])
   })
 
   it('flattens input-array rows to scalars', () => {

@@ -298,6 +298,9 @@ export type ConditionRule = {
   left?: { type?: string; field?: string; [key: string]: unknown }
   op?: string
   right?: unknown
+  /** Amis `showIf`：规则级启动条件（公式串）。 */
+  if?: string
+  disabled?: boolean
   /** 兼容旧 Vamis 扁平结构，仅输入侧读取。 */
   field?: string
   value?: unknown
@@ -307,6 +310,7 @@ export type ConditionGroup = {
   id?: string
   conjunction: 'and' | 'or'
   not?: boolean
+  disabled?: boolean
   children: ConditionNode[]
 }
 
@@ -364,6 +368,8 @@ export function normalizeConditionValue(value: unknown): ConditionGroup {
         : { type: 'field', field: String(rule.field ?? '') }
       return {
         ...(rule.id ? { id: String(rule.id) } : {}),
+        ...(typeof rule.if === 'string' ? { if: rule.if } : {}),
+        ...(rule.disabled === true ? { disabled: true } : {}),
         left,
         op: rule.op != null && rule.op !== '' ? String(rule.op) : '',
         right: rule.right !== undefined ? rule.right : rule.value !== undefined ? rule.value : '',
@@ -373,10 +379,25 @@ export function normalizeConditionValue(value: unknown): ConditionGroup {
       ...(obj.id ? { id: String(obj.id) } : {}),
       conjunction,
       ...(obj.not === true ? { not: true } : {}),
+      ...(obj.disabled === true ? { disabled: true } : {}),
       children,
     }
   }
   return { conjunction: 'and', children: [] }
+}
+
+/** 收集条件树中已使用的字段名（对齐 Amis `uniqueFields` 的 `findTree` 判重口径）。 */
+export function conditionUsedFields(group: ConditionGroup): string[] {
+  const used = new Set<string>()
+  const walk = (node: ConditionNode) => {
+    if (isConditionGroup(node)) {
+      node.children.forEach(walk)
+      return
+    }
+    if (node.left?.type === 'field' && node.left.field) used.add(String(node.left.field))
+  }
+  walk(group)
+  return [...used]
 }
 
 export function inflateArrayRows(value: unknown, fieldName = 'item'): Record<string, unknown>[] {
