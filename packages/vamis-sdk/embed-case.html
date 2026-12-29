@@ -388,7 +388,7 @@
             // Amis 表单项不把 name 传到 input，但两端外壳都带 data-amis-name / data-name。
             // InputCity 是三级 Select/CityArea 组合，没有单一原生输入可挂 name；用 FormItem 外壳定位，
             // 否则 schema 带 id 时只剩 Vamis `.vamis-node` 的 id 命中，误报 Amis 未渲染。
-            if (node.type === 'input-city' || node.type === 'nested-select' || node.type === 'cascader-select' || node.type === 'transfer-picker' || node.type === 'tabs-transfer-picker' || node.type === 'input-excel') {
+            if (node.type === 'input-city' || node.type === 'nested-select' || node.type === 'cascader-select' || node.type === 'transfer-picker' || node.type === 'tabs-transfer-picker' || node.type === 'input-excel' || node.type === 'input-formula') {
               const esc = cssEscapeName(node.name)
               const item = document.querySelector(
                 '[data-amis-name="' + esc + '"], [data-name="' + esc + '"]'
@@ -536,6 +536,22 @@
           if (node.type === 'input-city' || node.type === 'nested-select' || node.type === 'cascader-select' || node.type === 'transfer-picker' || node.type === 'tabs-transfer-picker' || node.type === 'input-excel') {
             if (node.name && formData && node.name in formData) return formData[node.name]
             return node.schemaValue
+          }
+          // input-formula 外层是 CodeMirror(input-button) / 原生 input / 按钮；读编辑器真实模型值（Amis CodeMirror.getValue 与 Vamis 输入值同源，均已解转义）。
+          if (node.type === 'input-formula') {
+            const picker = document.querySelector('.cxd-FormulaPicker, .vamis-formula-picker')
+            const cmEl = picker && picker.querySelector('.CodeMirror')
+            if (cmEl && cmEl.CodeMirror && typeof cmEl.CodeMirror.getValue === 'function') {
+              try {
+                return cmEl.CodeMirror.getValue()
+              } catch (_err) {}
+            }
+            const nativeInput = picker && picker.querySelector('input')
+            if (nativeInput && 'value' in nativeInput) return nativeInput.value
+            if (node.name && formData && node.name in formData) return formData[node.name]
+            // Amis CodeMirror 懒加载块在对照页可能尚未挂载（容器为空）；schema 中 \${...} 转义值按 Amis 运行时解转义结果比较。
+            const raw = node.schemaValue
+            return typeof raw === 'string' ? raw.replace(/\\\$\{/g, '${') : raw
           }
           // 文件/图片输入的原生 input 才是真实控件值；别把表单域里 Amis 不暴露的初始值读成差异。
           if (node.type === 'input-file' || node.type === 'input-image') {

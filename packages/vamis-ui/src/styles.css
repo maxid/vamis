@@ -22278,6 +22278,7 @@ svg.icon-fail {
   min-width: 0;
   margin-inline-end: 10px;
   max-width: calc(100% - 42px);
+  font-size: var(--fontSizeBase);
 }
 .vamis-formula-picker__action {
   flex: none;
@@ -22304,6 +22305,10 @@ svg.icon-fail {
 .vamis-formula-picker__toggler {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 21px;
+  line-height: 21px;
   color: var(--text-color);
   cursor: pointer;
 }
@@ -22313,9 +22318,31 @@ svg.icon-fail {
 .vamis-formula-picker__icon {
   width: 14px;
   height: 14px;
+  line-height: 1;
 }
 .vamis-formula-picker.is-button .vamis-formula-picker__button {
   width: 100%;
+}
+.vamis-formula-picker.is-button .vamis-formula-picker__button.is-active {
+  border-color: var(--colors-brand-4);
+  color: var(--colors-brand-4);
+}
+.vamis-formula-picker__toggler .vamis-formula-picker__icon {
+  transform: scale(1.3);
+}
+.vamis-formula-picker__input--border-half {
+  border-color: transparent;
+  border-bottom-color: var(--input);
+}
+.vamis-formula-picker__input--border-none {
+  border-color: transparent;
+}
+.vamis-formula-picker.is-input-group.is-border-half {
+  border-color: transparent;
+  border-bottom-color: var(--input);
+}
+.vamis-formula-picker.is-input-group.is-border-none {
+  border-color: transparent;
 }
 .vamis-formula-dialog {
   width: min(94vw, 1080px);
@@ -22429,6 +22456,571 @@ svg.icon-fail {
   max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ---- InputFormula（FormulaPicker 弹窗 / FormulaEditor 三栏，对齐 Amis 6.13.0） ---- */
+.vamis-input-formula-dialog {
+  width: 1100px;
+  max-width: calc(100vw - 40px);
+  padding: 24px 0;
+  border-radius: 6px;
+}
+.vamis-input-formula-dialog__header {
+  min-height: 22px;
+  padding-block: 0;
+  padding-inline: 24px;
+  margin-bottom: 16px;
+  gap: 0;
+  align-items: flex-start;
+}
+.vamis-input-formula-dialog__header h2 {
+  margin: 0;
+  font-size: var(--fontSizeBase);
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+}
+.vamis-input-formula-dialog__body {
+  padding-block: 0;
+  padding-inline: 24px;
+}
+.vamis-input-formula-dialog__footer {
+  padding-block: 0;
+  padding-inline: 24px;
+  margin-top: 24px;
+  align-items: center;
+  gap: 8px;
+}
+.vamis-input-formula-dialog__footer > button {
+  min-width: 72px;
+}
+.vamis-input-formula-popup__inner {
+  width: 100%;
+  box-sizing: border-box;
+  padding-block: 0;
+  padding-inline: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.vamis-input-formula-popup__inner .vamis-input-formula-editor {
+  width: 1050px;
+}
+.vamis-input-formula-popup__inner .vamis-input-formula-editor__functions {
+  flex: 0 0 190px;
+}
+.vamis-input-formula-popup__inner .vamis-input-formula-editor__content {
+  flex: 0 0 528px;
+  width: 528px;
+  max-width: none;
+}
+.vamis-input-formula-popup__inner .vamis-input-formula-editor__variables {
+  flex: 0 0 332px;
+}
+.vamis-input-formula-popup__error {
+  padding-block: 8px;
+}
+.vamis-input-formula-editor {
+  margin-top: 10px;
+  box-sizing: content-box;
+  min-height: 450px;
+  overflow: visible;
+}
+.vamis-input-formula-editor__settings {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: stretch;
+  justify-content: space-between;
+  height: 450px;
+}
+.vamis-input-formula-editor__functions {
+  flex: none;
+  width: 190px;
+  height: 452px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 4px 0 0 4px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vamis-input-formula-editor__content {
+  flex: 1;
+  min-width: 0;
+  max-width: 530px;
+  height: 452px;
+  box-sizing: border-box;
+  border-block: 1px solid var(--border);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+}
+.vamis-input-formula-editor__variables {
+  flex: none;
+  width: 332px;
+  height: 452px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 0 4px 4px 0;
+  background: var(--card);
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+.vamis-input-formula-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 30px;
+  line-height: 30px;
+  padding-block: 0;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  background: var(--colors-neutral-fill-10);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightMd);
+  white-space: nowrap;
+}
+.vamis-input-formula-funclist {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.vamis-input-formula-funclist__main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.vamis-input-formula-funclist.with-doc .vamis-input-formula-funclist__main {
+  flex: 0 0 50%;
+  max-height: 50%;
+}
+.vamis-input-formula-funclist__box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.vamis-input-formula-funclist__search,
+.vamis-input-formula-varlist__search {
+  padding: 8px;
+  flex: none;
+  box-sizing: border-box;
+}
+.vamis-input-formula-funclist__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-block-end: 4px;
+}
+.vamis-input-formula-funclist__group-title {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding-block: 5px;
+  padding-inline: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightBold);
+  line-height: 18px;
+  text-align: start;
+  cursor: pointer;
+}
+.vamis-input-formula-funclist__chevron {
+  width: 8px;
+  height: 14px;
+  margin-inline-end: 6px;
+  flex: none;
+  transition: transform 0.2s;
+}
+.vamis-input-formula-funclist__group.is-open .vamis-input-formula-funclist__chevron {
+  transform: rotate(90deg);
+}
+.vamis-input-formula-funclist__items {
+  padding-block: 5px;
+}
+.vamis-input-formula-funclist__item {
+  display: block;
+  width: 100%;
+  height: 24px;
+  line-height: 24px;
+  padding-block: 0;
+  padding-inline: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+  text-align: start;
+  cursor: pointer;
+}
+.vamis-input-formula-funclist__item:hover,
+.vamis-input-formula-funclist__item.is-active {
+  background: var(--colors-neutral-fill-10);
+}
+.vamis-input-formula-funclist__doc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+}
+.vamis-input-formula-funclist__doc-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-block: 6px;
+  padding-inline: 10px;
+  font-size: var(--fontSizeSm);
+}
+.vamis-input-formula-funclist__doc-body pre {
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--colors-neutral-fill-10);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.vamis-input-formula-funclist__doc-body code {
+  color: var(--primary);
+  font-size: var(--fontSizeSm);
+}
+.vamis-input-formula-funclist__doc-desc {
+  color: var(--text-color);
+  line-height: 18px;
+  white-space: pre-wrap;
+}
+.vamis-input-formula-varlist {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.vamis-input-formula-varlist__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 30px;
+  line-height: 30px;
+  padding-block: 0;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  background: var(--colors-neutral-fill-10);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightMd);
+  white-space: nowrap;
+}
+.vamis-input-formula-varlist__header-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightNormal);
+}
+.vamis-input-formula-varlist__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vamis-input-formula-varlist__searchbox {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  box-sizing: border-box;
+  padding-inline: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+}
+.vamis-input-formula-varlist__searchbox input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 1px 2px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+}
+.vamis-input-formula-varlist__search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 24px;
+  color: var(--text-color);
+}
+.vamis-input-formula-varlist__search-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.vamis-input-formula-varlist__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-block-start: 4px;
+}
+.vamis-input-formula-varlist__group-label {
+  padding-block: 4px;
+  padding-inline: 12px;
+}
+.vamis-input-formula-varlist__item {
+  display: flex;
+  flex-flow: row nowrap;
+  justify-content: space-between;
+  align-items: center;
+  height: 18px;
+  line-height: 18px;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: var(--fontSizeSm);
+}
+.vamis-input-formula-varlist__group-label .vamis-input-formula-varlist__item {
+  color: var(--text-muted);
+}
+.vamis-input-formula-varlist__item > label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vamis-input-formula-varlist__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  box-sizing: border-box;
+  padding-block: 0;
+  padding-inline: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  text-align: start;
+  cursor: pointer;
+}
+.vamis-input-formula-varlist__row:hover {
+  background: var(--colors-neutral-fill-10);
+}
+.vamis-input-formula-varlist__row .vamis-input-formula-varlist__item {
+  flex: 1;
+  height: 32px;
+  line-height: 32px;
+}
+.vamis-input-formula-varlist__tag {
+  flex: none;
+  margin-inline-start: 0;
+  height: 24px;
+  line-height: 24px;
+  padding-block: 0;
+  padding-inline: 8px;
+  border-radius: 4px;
+  background: var(--colors-neutral-fill-10);
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+  vertical-align: middle;
+}
+.vamis-input-formula-varlist__tabs {
+  display: flex;
+  flex: none;
+  height: 30px;
+  padding-inline: 10px 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.vamis-input-formula-varlist__tab {
+  flex: none;
+  height: 30px;
+  line-height: 30px;
+  padding-block: 0;
+  padding-inline: 0 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  box-sizing: border-box;
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+  cursor: pointer;
+}
+.vamis-input-formula-varlist__tab.is-active {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+.vamis-input-formula-varlist__tab-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vamis-input-formula-varlist__list.is-tree {
+  padding-block-end: 4px;
+}
+.vamis-input-formula-varlist__tree-row {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  line-height: 24px;
+  padding-inline-end: 10px;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-size: var(--fontSizeSm);
+}
+.vamis-input-formula-varlist__tree-row:hover {
+  background: var(--colors-neutral-fill-10);
+}
+.vamis-input-formula-varlist__tree-row .vamis-input-formula-varlist__item {
+  flex: 1;
+  height: 24px;
+  line-height: 24px;
+  min-width: 0;
+}
+.vamis-input-formula-varlist__expand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 16px;
+  margin-inline-end: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.vamis-input-formula-varlist__expand svg {
+  width: 10px;
+  height: 10px;
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+}
+.vamis-input-formula-varlist__tree-row.is-expanded .vamis-input-formula-varlist__expand svg {
+  transform: rotate(-90deg);
+}
+.vamis-input-formula-editor__header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 30px;
+  line-height: 30px;
+  padding-block: 0;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  background: var(--colors-neutral-fill-10);
+  color: var(--text-color);
+  font-size: var(--fontSizeBase);
+  font-weight: var(--fontWeightMd);
+  white-space: nowrap;
+}
+.vamis-input-formula-editor__header-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vamis-input-formula-editor__toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 12px;
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightNormal);
+}
+.vamis-input-formula-editor__code {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding-block: 5px;
+  padding-inline: 5px 0;
+}
+.vamis-input-formula-editor__textarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fontSizeBase);
+  line-height: 21px;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+.vamis-input-formula-editor__code.is-source .vamis-input-formula-editor__textarea {
+  padding-inline-start: 6px;
+}
+.vamis-input-formula-editor__run-panel {
+  flex: none;
+  display: flex;
+  flex-flow: row nowrap;
+  height: 200px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--border);
+}
+.vamis-input-formula-editor__run-context,
+.vamis-input-formula-editor__run-result {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vamis-input-formula-editor__run-context {
+  border-inline-end: 1px solid var(--border);
+}
+.vamis-input-formula-editor__run-context > header,
+.vamis-input-formula-editor__run-result > header {
+  flex: none;
+  height: 30px;
+  line-height: 30px;
+  padding-block: 0;
+  padding-inline: 10px;
+  background: var(--colors-neutral-fill-10);
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+  font-weight: var(--fontWeightMd);
+}
+.vamis-input-formula-editor__run-context-input {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fontSizeSm);
+  line-height: 18px;
+}
+.vamis-input-formula-editor__run-result > div {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-block: 0;
+  padding-inline: 10px;
+  color: var(--text-color);
+  font-size: var(--fontSizeSm);
+  line-height: 18px;
+}
+.vamis-input-formula-editor__run-result.is-error > div {
+  color: var(--danger, var(--destructive));
 }
 
 /* ---- JsonSchema（Amis JSONSchemaObject / Member） ---- */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   Button,
   Dialog,
@@ -9,15 +9,18 @@ import {
   DialogTitle,
   Input,
   VamisIcon,
+  levelToVariant,
+  sizeToButtonSize,
 } from '@maxid-open/vamis-ui'
 import {
   createVamisEvent,
   eventEvalData,
-  filterTpl,
+  getFunctionsDoc,
+  overlayContainerFrom,
+  overlayIsMobile,
   parse,
   resolveValue,
   runOnEvent,
-  tryEvalFormula,
   useData,
   useEnv,
   useFormApi,
@@ -26,16 +29,16 @@ import {
   useScoped,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
-import { useFieldValue, useForm } from '../../formContext'
+import { useFieldValue } from '../../formContext'
 import FormItem from '../FormItem.vue'
+import VamisPopUp from '../../overlay/VamisPopUp.vue'
+import FormulaEditor from './input-formula/FormulaEditor.vue'
+import type { FormulaFunctionDoc, FormulaFunctionGroup } from './input-formula/FormulaFunctionList.vue'
+import type { FormulaVariableNode } from './input-formula/FormulaVariableList.vue'
 import { registerComponentRuntimeLocales } from '../../component-runtime-locale'
 import { INPUT_FORMULA_RUNTIME_LOCALES } from './InputFormula.locale'
 
-interface FormulaVariable { label: string; value: string; children?: FormulaVariable[] }
-interface FormulaFunction { label: string; value?: string; name?: string; children?: FormulaFunction[] }
-
 const props = defineProps<{ schema: SchemaObject; disabled?: boolean }>()
-const form = useForm()
 const fieldApi = useFieldValue(() => props.schema)
 const data = useData()
 const env = useEnv()
@@ -45,25 +48,22 @@ const scope = useScope()
 const overlay = useOverlay()
 const formApi = useFormApi()
 
-const DEFAULT_FUNCTIONS: FormulaFunction[] = [
-  { label: 'COUNT', value: 'COUNT' },
-  { label: 'SUM', value: 'SUM' },
-  { label: 'AVG', value: 'AVG' },
-  { label: 'MAX', value: 'MAX' },
-  { label: 'MIN', value: 'MIN' },
-  { label: 'IF', value: 'IF' },
-  { label: 'AND', value: 'AND' },
-  { label: 'OR', value: 'OR' },
-  { label: 'NOT', value: 'NOT' },
-  { label: 'NOW', value: 'NOW' },
-  { label: 'TODAY', value: 'TODAY' },
-  { label: 'DATETOSTR', value: 'DATETOSTR' },
-  { label: 'DATE', value: 'DATE' },
-  { label: 'CONCATENATE', value: 'CONCATENATE' },
-  { label: 'LEN', value: 'LEN' },
-  { label: 'UPPER', value: 'UPPER' },
-  { label: 'LOWER', value: 'LOWER' },
-]
+let builtInFunctionDocs: FormulaFunctionGroup[] | null = null
+const builtInFunctions = ref<FormulaFunctionGroup[]>([])
+async function loadBuiltInFunctions() {
+  if (builtInFunctionDocs) {
+    builtInFunctions.value = builtInFunctionDocs
+    return
+  }
+  try {
+    const docs = (await getFunctionsDoc()) as FormulaFunctionGroup[]
+    builtInFunctionDocs = docs
+    builtInFunctions.value = docs
+  } catch {
+    builtInFunctions.value = []
+  }
+}
+void loadBuiltInFunctions()
 
 const name = computed(() => (props.schema.name ? String(props.schema.name) : ''))
 const locked = computed(() => props.disabled === true || props.schema.disabled === true)
@@ -81,14 +81,24 @@ const inputMode = computed(() => {
   return ['button', 'input-button', 'input-group'].includes(mode) ? mode : 'input-button'
 })
 const allowInput = computed(() => props.schema.allowInput !== false)
+const variableMode = computed<'list' | 'tree' | 'tabs'>(() => {
+  const mode = String(props.schema.variableMode || '')
+  if (mode === 'tree' || mode === 'tabs') return mode
+  return 'list'
+})
+const borderMode = computed<'full' | 'half' | 'none'>(() => {
+  const mode = String(props.schema.borderMode || 'full')
+  if (mode === 'half' || mode === 'none') return mode
+  return 'full'
+})
+const isMobile = computed(() => overlayIsMobile(props.schema, env))
+const overlayContainer = computed(() =>
+  overlayContainerFrom({ popOverContainerSelector: props.schema.popOverContainerSelector }, env),
+)
+
 const open = ref(false)
 const draft = ref('')
 const error = ref('')
-const runResult = ref('')
-const runError = ref(false)
-const textarea = ref<HTMLTextAreaElement | null>(null)
-const variableKeyword = ref('')
-const functionKeyword = ref('')
 
 function asArray(value: unknown): unknown[] {
   if (Array.isArray(value)) return value
@@ -99,45 +109,104 @@ function asArray(value: unknown): unknown[] {
   return []
 }
 
-function flattenNodes(raw: unknown[]): FormulaVariable[] {
-  const out: FormulaVariable[] = []
+function normalizeVariables(raw: unknown[]): FormulaVariableNode[] {
+  const out: FormulaVariableNode[] = []
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue
     const rec = item as Record<string, unknown>
     const label = String(rec.label ?? rec.name ?? rec.value ?? '')
-    const value = String(rec.value ?? rec.name ?? label)
-    const children = Array.isArray(rec.children)
-      ? flattenNodes(rec.children as unknown[])
-      : undefined
-    out.push({ label, value, ...(children ? { children } : {}) })
+    const children = Array.isArray(rec.children) ? normalizeVariables(rec.children) : undefined
+    const rawValueField = rec.value ?? rec.name
+    const value =
+      rawValueField !== undefined && rawValueField !== null && rawValueField !== ''
+        ? String(rawValueField)
+        : children?.length
+          ? undefined
+          : label
+    out.push({
+      label,
+      ...(value !== undefined ? { value } : {}),
+      ...(rec.tag !== undefined && rec.tag !== null && rec.tag !== '' ? { tag: String(rec.tag) } : {}),
+      ...(rec.description != null ? { description: String(rec.description) } : {}),
+      ...(rec.selectMode === 'tree' || rec.selectMode === 'tabs' ? { selectMode: rec.selectMode } : {}),
+      ...(children ? { children } : {}),
+    })
   }
   return out
 }
 
-const variables = computed<FormulaVariable[]>(() => flattenNodes(asArray(props.schema.variables)))
-const functions = computed<FormulaFunction[]>(() => {
-  const configured = asArray(props.schema.functions)
-  const list = configured.length
-    ? configured.flatMap((item, index) => {
-        if (!item || typeof item !== 'object') return [{ label: String(item), value: String(item) }]
-        const rec = item as Record<string, unknown>
-        if (Array.isArray(rec.children)) return flattenNodes(rec.children as unknown[])
-        const fnName = String(rec.name ?? rec.value ?? rec.label ?? `fn${index}`)
-        return [{ label: String(rec.label ?? fnName), value: fnName }]
-      })
-    : DEFAULT_FUNCTIONS
-  return list
-})
+const variables = computed<FormulaVariableNode[]>(() => normalizeVariables(asArray(props.schema.variables)))
 
-const shownVariables = computed(() => {
-  const q = variableKeyword.value.trim().toLowerCase()
-  return q
-    ? variables.value.filter((item) => item.label.toLowerCase().includes(q) || item.value.toLowerCase().includes(q))
-    : variables.value
-})
-const shownFunctions = computed(() => {
-  const q = functionKeyword.value.trim().toLowerCase()
-  return q ? functions.value.filter((item) => item.label.toLowerCase().includes(q)) : functions.value
+function normalizeFunctionItems(raw: unknown[]): FormulaFunctionDoc[] {
+  const out: FormulaFunctionDoc[] = []
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      out.push({ name: item })
+      continue
+    }
+    if (!item || typeof item !== 'object') continue
+    const rec = item as Record<string, unknown>
+    if (Array.isArray(rec.items)) {
+      out.push(...normalizeFunctionItems(rec.items))
+      continue
+    }
+    if (Array.isArray(rec.children)) {
+      out.push(...normalizeFunctionItems(rec.children))
+      continue
+    }
+    const fnName = String(rec.name ?? rec.value ?? rec.label ?? '')
+    if (!fnName) continue
+    out.push({
+      ...rec,
+      name: fnName,
+      ...(rec.label !== undefined && rec.description === undefined ? { description: String(rec.label) } : {}),
+    })
+  }
+  return out
+}
+
+function normalizeFunctionGroups(raw: unknown[]): FormulaFunctionGroup[] {
+  const out: FormulaFunctionGroup[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const rec = item as Record<string, unknown>
+    if (Array.isArray(rec.items)) {
+      const items = normalizeFunctionItems(rec.items)
+      if (items.length) out.push({ groupName: String(rec.groupName ?? rec.label ?? '自定义函数'), items })
+      continue
+    }
+    if (Array.isArray(rec.children)) {
+      const items = normalizeFunctionItems(rec.children)
+      if (items.length) out.push({ groupName: String(rec.label ?? rec.groupName ?? '自定义函数'), items })
+      continue
+    }
+    const fn = normalizeFunctionItems([rec])
+    if (fn.length) {
+      const group = out.find((item) => item.groupName === '自定义函数')
+      if (group) group.items.push(...fn)
+      else out.push({ groupName: '自定义函数', items: fn })
+    }
+  }
+  return out
+}
+
+const functionGroups = computed<FormulaFunctionGroup[]>(() => {
+  const builtIn = builtInFunctions.value
+  const custom = normalizeFunctionGroups(asArray(props.schema.functions))
+  if (!custom.length) return builtIn
+  const merged = builtIn.map((group) => {
+    const hit = custom.find((item) => item.groupName === group.groupName)
+    if (!hit) return group
+    const customNames = new Set(hit.items.map((item) => item.name))
+    return {
+      ...group,
+      items: [...hit.items, ...group.items.filter((item) => !customNames.has(item.name))],
+    }
+  })
+  for (const group of custom) {
+    if (!merged.some((item) => item.groupName === group.groupName)) merged.push(group)
+  }
+  return merged
 })
 
 function value2EditorValue(value: unknown): string {
@@ -209,42 +278,22 @@ function openEditor() {
   if (locked.value) return
   draft.value = value2EditorValue(rawValue.value)
   error.value = ''
-  runResult.value = ''
-  runError.value = false
-  variableKeyword.value = ''
-  functionKeyword.value = ''
   open.value = true
-  void nextTick(() => textarea.value?.focus())
+}
+
+function closeEditor() {
+  open.value = false
+  error.value = ''
+}
+
+function onDialogToggle(value: boolean) {
+  if (value) open.value = true
+  else closeEditor()
 }
 
 function onInputChange(value: string | number) {
   if (locked.value || !allowInput.value) return
   void writeValue(String(value))
-}
-
-function insertText(text: string) {
-  const el = textarea.value
-  if (!el) {
-    draft.value += text
-    return
-  }
-  const start = el.selectionStart ?? draft.value.length
-  const end = el.selectionEnd ?? draft.value.length
-  draft.value = draft.value.slice(0, start) + text + draft.value.slice(end)
-  error.value = ''
-  void nextTick(() => {
-    el.focus()
-    const pos = start + text.length
-    el.setSelectionRange(pos, pos)
-  })
-}
-
-function insertVariable(item: FormulaVariable) {
-  insertText(evalMode.value || mixedMode.value ? item.value : item.value)
-}
-
-function insertFunction(item: FormulaFunction) {
-  insertText(`${item.value || item.label}(`)
 }
 
 function confirmEditor() {
@@ -278,30 +327,6 @@ function confirmEditor() {
   open.value = false
 }
 
-function runFormula() {
-  runError.value = false
-  if (!draft.value.trim()) {
-    runResult.value = ''
-    return
-  }
-  try {
-    if (mixedMode.value) {
-      const outcome = tryEvalFormula(`\${${draft.value}}`, data.value, { env, report: false })
-      if (!outcome.ok) throw outcome.error.error || new Error(outcome.error.message)
-      runResult.value = JSON.stringify(outcome.value)
-    } else if (evalMode.value) {
-      const outcome = tryEvalFormula(draft.value, data.value, { env, report: false })
-      if (!outcome.ok) throw outcome.error.error || new Error(outcome.error.message)
-      runResult.value = JSON.stringify(outcome.value)
-    } else {
-      runResult.value = filterTpl(draft.value, data.value)
-    }
-  } catch (err) {
-    runError.value = true
-    runResult.value = err instanceof Error ? err.message : String(err)
-  }
-}
-
 function validateControl() {
   return storedValidateText(rawValue.value) || true
 }
@@ -317,34 +342,69 @@ onBeforeUnmount(() => scoped?.unregister(api as never))
 
 const buttonLabel = computed(() => String(props.schema.btnLabel || env.translate('FormulaEditor.btnLabel')))
 const title = computed(() => String(props.schema.title || env.translate('FormulaEditor.title')))
-const placeholder = computed(() => String(props.schema.placeholder ?? ''))
-const btnVariant = computed(() => {
-  const level = String(props.schema.level || '')
-  if (level === 'primary') return 'default'
-  if (level === 'danger') return 'destructive'
-  if (level === 'link') return 'link'
-  return 'outline'
+const headerText = computed(() =>
+  props.schema.header
+    ? String(props.schema.header)
+    : props.schema.label
+      ? String(props.schema.label)
+      : env.translate('FormulaEditor.title'),
+)
+const placeholder = computed(() =>
+  props.schema.placeholder !== undefined && props.schema.placeholder !== null && props.schema.placeholder !== ''
+    ? String(props.schema.placeholder)
+    : env.translate('placeholder.enter'),
+)
+const btnVariant = computed(() => levelToVariant(props.schema.level))
+const btnSize = computed(() => (props.schema.btnSize ? sizeToButtonSize(props.schema.btnSize) : 'default'))
+const iconClass = computed(() => {
+  const icon = props.schema.icon
+  if (typeof icon === 'string' && icon.trim()) return icon.trim()
+  if (icon && typeof icon === 'object' && !Array.isArray(icon)) {
+    const rec = icon as Record<string, unknown>
+    const value = rec.icon ?? rec.value ?? rec.name
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return ''
 })
+const variableClassName = computed(() => (props.schema.variableClassName ? String(props.schema.variableClassName) : ''))
+const functionClassName = computed(() => (props.schema.functionClassName ? String(props.schema.functionClassName) : ''))
+
+watch(
+  () => props.schema.disabled,
+  (disabled) => {
+    if (disabled && open.value) closeEditor()
+  },
+)
 </script>
 
 <template>
   <FormItem :schema="schema">
-    <div class="vamis-formula-picker" :class="{ 'is-input-group': inputMode === 'input-group', 'is-button': inputMode === 'button' }">
+    <div
+      class="vamis-formula-picker"
+      :class="{
+        'is-input-group': inputMode === 'input-group',
+        'is-button': inputMode === 'button',
+        [`is-border-${borderMode}`]: true,
+      }"
+    >
       <template v-if="inputMode === 'button'">
         <Button
           type="button"
           class="vamis-formula-picker__button w-full"
+          :class="{ 'is-active': !!rawValue }"
           :variant="btnVariant"
+          :size="btnSize"
           :disabled="locked"
           @click="openEditor"
         >
-          <VamisIcon name="function" class="vamis-formula-picker__icon" />
+          <i v-if="iconClass" :class="iconClass" class="vamis-formula-picker__icon" />
           <span>{{ buttonLabel }}</span>
         </Button>
       </template>
       <template v-else>
         <Input
           class="vamis-formula-picker__input"
+          :class="`vamis-formula-picker__input--border-${borderMode}`"
           :model-value="String(rawValue)"
           :disabled="locked"
           :readonly="!allowInput"
@@ -360,7 +420,8 @@ const btnVariant = computed(() => {
           :aria-label="env.translate('FormulaEditor.btnLabel')"
           @click="openEditor"
         >
-          <VamisIcon name="function" class="vamis-formula-picker__icon" />
+          <i v-if="iconClass" :class="iconClass" class="vamis-formula-picker__icon" />
+          <VamisIcon v-else name="function" class="vamis-formula-picker__icon" />
         </Button>
         <a
           v-else
@@ -370,74 +431,65 @@ const btnVariant = computed(() => {
           @click="openEditor"
           @keydown.enter.prevent="openEditor"
         >
-          <VamisIcon name="function" class="vamis-formula-picker__icon" />
+          <i v-if="iconClass" :class="iconClass" class="vamis-formula-picker__icon" />
+          <VamisIcon v-else name="function" class="vamis-formula-picker__icon" />
         </a>
       </template>
 
-      <Dialog :open="open" @update:open="(v) => { if (!v) open = false }">
-        <DialogContent class="vamis-formula-dialog">
-          <DialogHeader>
+      <Dialog v-if="!isMobile" :open="open" @update:open="onDialogToggle">
+        <DialogContent class="vamis-formula-dialog vamis-input-formula-dialog">
+          <DialogHeader class="vamis-input-formula-dialog__header">
             <DialogTitle>{{ title }}</DialogTitle>
           </DialogHeader>
-          <div class="vamis-formula-editor">
-            <div class="vamis-formula-editor__main">
-              <textarea
-                ref="textarea"
-                v-model="draft"
-                class="vamis-formula-editor__textarea"
-                spellcheck="false"
-                :placeholder="env.translate('Condition.formula_placeholder')"
-                @input="error = ''"
-              />
-              <div class="vamis-formula-editor__runbar">
-                <Button type="button" variant="outline" size="sm" @click="runFormula">
-                  {{ env.translate('FormulaEditor.run') }}
-                </Button>
-                <span
-                  v-if="runResult || runError"
-                  class="vamis-formula-editor__run-result"
-                  :class="{ 'is-error': runError }"
-                >{{ runResult }}</span>
-              </div>
-            </div>
-            <aside v-if="variables.length" class="vamis-formula-editor__panel">
-              <div class="vamis-formula-editor__panel-header">{{ env.translate('FormulaEditor.variable') }}</div>
-              <div class="vamis-formula-editor__search">
-                <Input v-model="variableKeyword" :placeholder="env.translate('search')" />
-              </div>
-              <div class="vamis-formula-editor__list">
-                <button
-                  v-for="item in shownVariables"
-                  :key="item.value + item.label"
-                  type="button"
-                  class="vamis-formula-editor__list-item"
-                  @click="insertVariable(item)"
-                >{{ item.label }}</button>
-              </div>
-            </aside>
-            <aside class="vamis-formula-editor__panel">
-              <div class="vamis-formula-editor__panel-header">{{ env.translate('FormulaEditor.function') }}</div>
-              <div class="vamis-formula-editor__search">
-                <Input v-model="functionKeyword" :placeholder="env.translate('search')" />
-              </div>
-              <div class="vamis-formula-editor__list">
-                <button
-                  v-for="item in shownFunctions"
-                  :key="item.value + item.label"
-                  type="button"
-                  class="vamis-formula-editor__list-item"
-                  @click="insertFunction(item)"
-                >{{ item.label }}</button>
-              </div>
-            </aside>
+          <div class="vamis-input-formula-dialog__body">
+            <FormulaEditor
+              v-model="draft"
+              :header-text="headerText"
+              :eval-mode="evalMode"
+              :mixed-mode="mixedMode"
+              :variables="variables"
+              :functions="functionGroups"
+              :variable-mode="variableMode"
+              :variable-class-name="variableClassName"
+              :function-class-name="functionClassName"
+              :data="data"
+            />
           </div>
-          <DialogFooter class="vamis-formula-dialog__footer">
+          <DialogFooter class="vamis-input-formula-dialog__footer">
             <span v-if="error" class="vamis-formula-dialog__error">{{ error }}</span>
-            <Button type="button" variant="outline" @click="open = false">{{ env.translate('cancel') }}</Button>
+            <Button type="button" variant="outline" @click="closeEditor">{{ env.translate('cancel') }}</Button>
             <Button type="button" @click="confirmEditor">{{ env.translate('confirm') }}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <VamisPopUp
+        v-if="isMobile"
+        :show="open"
+        :height="580"
+        :container="overlayContainer"
+        panel-class-name="vamis-input-formula-popup"
+        @cancel="closeEditor"
+        @confirm="confirmEditor"
+      >
+        <div class="vamis-input-formula-popup__inner">
+          <FormulaEditor
+            v-model="draft"
+            :header-text="headerText"
+            :eval-mode="evalMode"
+            :mixed-mode="mixedMode"
+            :variables="variables"
+            :functions="functionGroups"
+            :variable-mode="variableMode"
+            :variable-class-name="variableClassName"
+            :function-class-name="functionClassName"
+            :data="data"
+          />
+          <div v-if="error" class="vamis-input-formula-popup__error">
+            <span class="vamis-formula-dialog__error">{{ error }}</span>
+          </div>
+        </div>
+      </VamisPopUp>
     </div>
   </FormItem>
 </template>

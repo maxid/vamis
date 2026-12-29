@@ -310,6 +310,15 @@ describe('initFormStoreData', () => {
     ).toEqual({ pick: ['A', 'B'] })
   })
 
+  it('unescapes leading \\${...} form defaults to literal ${...} like Amis', () => {
+    expect(
+      initFormStoreData([{ type: 'input-text', name: 'mix', value: '\\${SUM(1, 2)}' }], {}),
+    ).toEqual({ mix: '${SUM(1, 2)}' })
+    expect(
+      initFormStoreData([{ type: 'input-text', name: 'tpl', value: 'my name is \\${name}' }], {}),
+    ).toEqual({ tpl: 'my name is ${name}' })
+  })
+
   it('flattens public parent keys when inheritData is false', () => {
     expect(
       initFormStoreData(

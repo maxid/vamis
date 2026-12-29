@@ -434,12 +434,12 @@ describe('InputFormula editor parity', () => {
     await flush(2)
     const dialog = document.body.querySelector<HTMLElement>('.vamis-formula-dialog')!
     expect(dialog).toBeTruthy()
-    const textarea = dialog.querySelector<HTMLTextAreaElement>('textarea')!
+    const textarea = dialog.querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__textarea')!
     inputEvent(textarea, 'a +')
     clickByText(dialog, 'button', '确认')
     await flush(2)
     expect(document.body.querySelector('.vamis-formula-dialog__error')?.textContent).toContain('错误')
-    const variable = [...dialog.querySelectorAll<HTMLButtonElement>('.vamis-formula-editor__list-item')].find((b) => b.textContent === 'A')
+    const variable = [...dialog.querySelectorAll<HTMLButtonElement>('.vamis-input-formula-varlist__row')].find((b) => b.textContent?.trim() === 'A')
     variable?.click()
     await flush()
     expect(textarea.value).toBe('a +a')

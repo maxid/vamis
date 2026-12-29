@@ -18,6 +18,7 @@ export {
   registerFunction,
   registerFormula,
   extendsFilters,
+  getFunctionsDoc,
 } from '@maxid-open/vamis-formula'
 
 export {

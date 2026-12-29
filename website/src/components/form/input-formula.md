@@ -5,8 +5,8 @@ outline: deep
 
 # InputFormula 公式编辑器
 
-::: warning 实现进度 65% · 进行中
-独立 `InputFormula` 渲染器：`input-button` / `button` / `input-group`、`allowInput`、`btnLabel` / `level` / `btnSize` / `title`、`evalMode` / `mixedMode`、变量/函数列表插入、语法校验、运行预览、`validateControl` 校验；不再复用只读 Formula 外观。
+::: warning 实现进度 80% · 进行中
+独立 `InputFormula` 渲染器对齐 Amis FormulaPicker 三栏编辑弹层：弹层 1100×604（左函数列表内置全量函数文档 8 组折叠/搜索/自定义合并/悬停文档、中编辑区 528 带源码模式/运行开关与上下文运行面板、右变量面板 330 `variableMode` list/tree/tabs + 搜索过滤）、`inputMode` button/input-button/input-group、`header`/`title`/`btnLabel`/`btnSize`/`level`/`icon`/`borderMode`/`variableClassName`/`functionClassName`、`evalMode`/`mixedMode`、语法校验/`validateControl`、移动 `env.mobileUI` PopUp 580。
 :::
 
 `input-formula` 对齐 Amis 同名 schema。Vamis 用 YAML 或 JSON 书写，字段名不改写；UI 走 shadcn-vue / Tailwind：不搬 `cxd-` 前缀，cxd 的盒子、密度、交互尽量像素级落到 token 与 utility。
@@ -553,9 +553,9 @@ Tab 结构：
 
 - 作者态同时支持 YAML 与 JSON；YAML 字面量遵循 1.2 Core（`yes` / `On` / `012` 当字符串）。
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
-- 当前实现：**精简**：复用 Formula，无公式编辑器 UI。属性 / 事件 / 动作表按 Amis 主路径列出，运行时尚未接上的字段预览可能无对应行为。
-
-## 与 Amis 的差异
-
-- 实现对齐 Amis 6.13.0 `InputFormula.tsx` / Amis UI 的 `formula/Picker.tsx` 的 `evalMode`、`mixedMode`、`inputMode`、校验与确认转换（`${}` ↔ 表达式）；新增 `InputFormula.vue` 并在 `extras/rest.ts` 注册。
-- 差异/未接：Amis 输入框用 CodeMirror 高亮变量/函数 token（截图为 `A + B` 绿色标签），本实现显示纯文本输入；编辑弹窗用 textarea + 变量/函数列表（Amis CodeMirror + FuncList/变量面板）；未接变量 tabs/tree 分组完整 UI、函数文档、`formula` 运行上下文面板、移动 PopUp。
+- 当前实现（80%）：独立 `InputFormula.vue` + `input-formula/FormulaEditor.vue` / `FormulaVariableList.vue` / `FormulaFunctionList.vue` 对齐 Amis 6.13.0 `InputFormula.tsx` / FormulaPicker/Editor：桌面弹层 1100×604（设置区 450，左函数面板 190 / 中编辑区 528 / 右变量面板 332），函数列表使用 `getFunctionsDoc` 内置 8 组（逻辑/数学/文本/日期/数组/编码/其他/对象操作）折叠、搜索过滤、自定义 `functions` 同组合并去重与悬停文档面板（标题/示例/说明），变量面板支持 `variableMode` list（分组标签+32 行+tag）/tree（默认折叠、展开全部开关、逐节点箭头与缩进）/tabs（页签+搜索+内容列表）与搜索过滤，变量/函数插入按 Amis 语义（模板模式变量自动 `${}` 包裹、函数插入 `name()` 光标入参内），`header`/`title`/`label` 优先级、`btnSize`/`level`/`icon`/`borderMode`/`variableClassName`/`functionClassName`、`inputMode` button（仅配置 icon 时显示图标 + active 品牌色）/input-button/input-group、`placeholder` 默认 `请输入`、`allowInput`、运行开关面板（上下文 JSON 编辑 + 运行结果/错误）与源码模式开关、语法校验导致错误文案与 preventDefault 语义、移动 `env.mobileUI` `VamisPopUp` 580（取消/确认顶栏，编辑区 341×450，三栏 1050 横向滚动工作区，草稿确认/取消/校验错误）。
+- 桌面 7 个文档示例（基本列表 `SUM(1 , user.id)`、button `variableMode:tree`、input-group `tree`、tree 折叠/展开全部、tabs 页签切换、模板 `evalMode:false`、混合 `mixedMode`）双站逐章一致：弹层/三栏/tag/搜索/页签/函数分组/文档 hover 几何一致（1100×604、190/528/332×452、函数文档 188×225 y359），示例 3 展开全部后点击「文章名」确认写 `name`，示例 4 切「流程字段」点击「联系电话」确认写 `${telphone}`；模板/混合示例确认保持值 `my name is ${name}` / `${SUM(1, 2)}`。
+- 深色：两站弹层/编辑区几何一致、0 error，文字 `rgb(247,248,250)`；背景走 Vamis 深色 token（`rgb(24,34,48)` vs Amis `rgb(7,13,20)`，头部 `rgb(32,43,58)` vs `rgb(21,28,38)`）。
+- 移动：两站 PopUp **375×580 @ y232**、工具栏 60px、编辑器 341×450；Vamis 编辑区保持桌面三栏宽度（scrollWidth 1082）横向滚动可编辑，Amis 6.13.0 移动端把左右面板压至 178px、中栏宽 0。
+- 与 Amis 6.13.0 的差异：① 编辑器/触发器为原生 textarea/input，非 CodeMirror：无语法高亮、行号与变量标签自动映射（触发器显示原始表达式 `user.id`/`name`，Amis 显示 `人员对象.ID`/`文章名`；底层值与校验/计算一致）；② 移动 PopUp 编辑区保持桌面宽度横向滚动（Amis 移动将编辑区压为 0 宽）；③ 函数文档面板示例/说明已对齐，未做参数表 hover 表格；④ 源码模式开关只切换状态/样式（无 autoMark 可关）；⑤ 移动 PopUp 内编辑器 y 偏 2px（301 vs 303）；⑥ 深色 token；⑦ `themeCss`/`wrapperCustomStyle` 归全局 CustomStyle 管道未接；`selfVariableName` / `inputSettings` / `clearable` 未接（meta 说明）。
+- 验证规格：[2026-12-29 InputFormula 完成验证](../../../docs/superpowers/specs/component/form/2026-12-29-input-formula-completion-verify.md)；前置批次证据 `.gstack/heavy-input-verify-2026-12-23/`。

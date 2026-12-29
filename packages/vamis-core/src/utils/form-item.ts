@@ -40,7 +40,8 @@ export const FORM_ITEM_STATIC_WORDS_TYPES = new Set([
 export const FORM_ITEM_LAZY_CHANGE_MS = 250
 
 export function isFormValueExpr(value: unknown): boolean {
-  return typeof value === 'string' && value.includes('${') && !value.startsWith('\\${')
+  // resolveValue 自行区分表达式与 `\\${...}` 转义字面量，统一交给它处理避免转义值原样残留反斜杠。
+  return typeof value === 'string' && value.includes('${')
 }
 
 export function formItemRequired(schema: SchemaObject, data: PlainObject = {}): boolean {

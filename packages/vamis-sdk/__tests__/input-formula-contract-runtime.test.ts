@@ -85,21 +85,27 @@ describe('B-FormB2 input-formula runtime contract', () => {
 
     buttons()[0].click()
     await flush(8)
-    const headersZh = Array.from(dialogEl().querySelectorAll('.vamis-formula-editor__panel-header')).map((n) => n.textContent)
-    expect(headersZh).toEqual(['变量', '函数'])
+    const headersZh = Array.from(dialogEl().querySelectorAll('.vamis-input-formula-panel__header')).map((n) => n.textContent?.trim())
+    expect(headersZh).toEqual(['函数', '变量'])
     expect(dialogEl().textContent).toContain('公式编辑器')
-    expect(dialogEl().querySelector<HTMLTextAreaElement>('textarea')?.placeholder).toBe('请输入公式')
+    expect(dialogEl().querySelector('.vamis-input-formula-editor__header')?.textContent).toContain('公式业务标签')
+    expect(dialogEl().querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__textarea')).toBeTruthy()
 
     scoped.updateProps({ locale: 'en-US' })
     await flush(6)
-    const headersEn = Array.from(dialogEl().querySelectorAll('.vamis-formula-editor__panel-header')).map((n) => n.textContent)
-    expect(headersEn).toEqual(['Variable', 'Function'])
+    const headersEn = Array.from(dialogEl().querySelectorAll('.vamis-input-formula-panel__header')).map((n) => n.textContent?.trim())
+    expect(headersEn).toEqual(['Function', 'Variable'])
     expect(dialogEl().textContent).toContain('Formula Editor')
-    expect(dialogEl().querySelector<HTMLTextAreaElement>('textarea')?.placeholder).toBe('Please enter a formula')
 
-    const varBtns = Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-formula-editor__list-item')).map((b) => b.textContent)
+    const varBtns = Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-input-formula-varlist__row')).map((b) => b.textContent?.trim())
     expect(varBtns.slice(0, 2)).toEqual(['变量甲', '变量乙'])
-    expect(varBtns).toContain('SUM')
+    const funcTitles = Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-input-formula-funclist__group-title')).map((b) => b.textContent?.trim())
+    expect(funcTitles).toContain('数学函数')
+    const funcItems = Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-input-formula-funclist__item')).map((b) => b.textContent?.trim())
+    expect(funcItems).toContain('IF')
+    ;Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-input-formula-funclist__group-title')).find((b) => b.textContent?.trim() === '数学函数')!.click()
+    await flush(2)
+    expect(Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-input-formula-funclist__item')).map((b) => b.textContent?.trim())).toContain('SUM')
 
     clickDialogButton('Cancel')
     await flush(6)
@@ -114,15 +120,19 @@ describe('B-FormB2 input-formula runtime contract', () => {
 
     buttons()[0].click()
     await flush(8)
-    const area = dialogEl().querySelector<HTMLTextAreaElement>('textarea')!
-    const varBtn = Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-formula-editor__list-item')).find((b) => b.textContent === '变量甲')!
+    const area = dialogEl().querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__textarea')!
+    const varBtn = Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.vamis-input-formula-varlist__row')).find((b) => b.textContent?.trim() === '变量甲')!
     varBtn.click()
     await flush(3)
     expect(area.value).toBe('a')
 
-    clickDialogButton('Run')
-    await flush(4)
-    expect(dialogEl().querySelector('.vamis-formula-editor__run-result')?.textContent).toBe('2')
+    const runSwitch = dialogEl().querySelectorAll<HTMLInputElement>('.vamis-input-formula-editor__toolbar .vamis-switch__input')[1]
+    runSwitch.click()
+    await flush(3)
+    const contextArea = dialogEl().querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__run-context-input')!
+    setArea(contextArea, '{"a":2,"b":3}')
+    await flush(3)
+    expect(dialogEl().querySelector('.vamis-input-formula-editor__run-result > div')?.textContent).toBe('2')
 
     changes.length = 0
     setArea(area, 'SUM(')
@@ -147,7 +157,7 @@ describe('B-FormB2 input-formula runtime contract', () => {
 
     buttons()[0].click()
     await flush(8)
-    setArea(dialogEl().querySelector<HTMLTextAreaElement>('textarea')!, '  SUM(a, b)  ')
+    setArea(dialogEl().querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__textarea')!, '  SUM(a, b)  ')
     await flush(2)
     clickDialogButton('Confirm')
     await vi.waitFor(() => expect(data().fx).toBe('  SUM(a, b)  '), { timeout: 2000 })
@@ -211,7 +221,7 @@ it('honors input-group allowInput false outer guard, mixedMode wrapping, evalMod
     expect(actionBtn.getAttribute('aria-label')).toBe('Formula Edit')
     actionBtn.click()
     await flush(6)
-    const mixArea = dialogEl().querySelector<HTMLTextAreaElement>('textarea')!
+    const mixArea = dialogEl().querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__textarea')!
     expect(mixArea.value).toBe('"a + b"')
     setArea(mixArea, 'a + 10')
     await flush(2)
@@ -220,7 +230,7 @@ it('honors input-group allowInput false outer guard, mixedMode wrapping, evalMod
     await flush(4)
     actionBtn.click()
     await flush(6)
-    expect(dialogEl().querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('a + 10')
+    expect(dialogEl().querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__textarea')!.value).toBe('a + 10')
     clickDialogButton('Cancel')
     await flush(6)
 
@@ -228,7 +238,7 @@ it('honors input-group allowInput false outer guard, mixedMode wrapping, evalMod
     const tplPicker = Array.from(pickers).find((p) => p.querySelector('.vamis-formula-picker__toggler') && p !== groupPicker)!
     tplPicker.querySelector<HTMLElement>('.vamis-formula-picker__toggler')!.click()
     await flush(6)
-    const tplArea = dialogEl().querySelector<HTMLTextAreaElement>('textarea')!
+    const tplArea = dialogEl().querySelector<HTMLTextAreaElement>('.vamis-input-formula-editor__textarea')!
     expect(tplArea.value).toBe('plainPrefix')
     setArea(tplArea, '新前缀:${b}')
     await flush(2)
