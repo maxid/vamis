@@ -30,9 +30,9 @@ Style 是作者改观感的**四条通道**：`cssVars`、`className` helper、�
 | Box Alignment | 9 | justify/align/place × content/items/self | 90 |
 | Spacing | 3 | padding、margin、space-between | 90 |
 | Sizing | 2 | width、height | 90 |
-| Typography | 15 | family/size/style/weight/letter/line/list/align/color/decoration/transform/vertical/whitespace/break/overflow | 90（颜色 55） |
-| Background | 1 | background-color | 55 |
-| Border | 4 | radius、width、color、style | 90（颜色 55） |
+| Typography | 15 | family/size/style/weight/letter/line/list/align/color/decoration/transform/vertical/whitespace/break/overflow | 90 |
+| Background | 1 | background-color | 90 |
+| Border | 4 | radius、width、color、style | 90 |
 | Effect | 2 | box-shadow、opacity | 90 |
 
 ## 页面设计
@@ -159,29 +159,29 @@ Style 是作者改观感的**四条通道**：`cssVars`、`className` helper、�
 
 ## 4. 当前缺口
 
-- 快速开始只 50%：四条通道的边界和完整 demo 未收口。
+- 快速开始 50%：四条通道的边界和完整 demo 未收口（缺主题包活示例与失败态）。
+- CSS 变量 70%：Amis 文档 45 个变量中已覆盖 / 映射 21 个（页面 14 + alias 独有 7），`--black` / `--white` / `--light` / `--dark`、`onHover` / `onActive` 组合、字号与链接等 24 个尚未映射；`registerTheme` 只接入口。
 - 响应式 90%：Amis helper 全矩阵 `m:`/`pc:` 已生成（含色盘 / 状态组合），Vamis 语义色扩展已补两档，见 [验证规格](../../superpowers/specs/2026-12-29-style-responsive-design-verify.md)。
-- 背景/边框/文字三类颜色 90%：色盘表已逐档对齐 Amis 6.13.0（语义色走 token 的差异已记录）；余下差异均为设计选择。
-- CSS 变量 70%：完整 Amis 变量表未一一对照；`registerTheme` 只接了入口。
-- 深色/375px 下 helper/边框/阴影的视觉验收未成体系。
+- 全部 59 个生成 helper 页 + `state` 90% 已按类表计算值与 Amis 6.13.0 核对：1,994 条类表实际计算样式 0 差异，63 页浅 / 深与 375 视口 smoke 0 console / page error、937 个活示例全部渲染，见 [样式进度审计](../../superpowers/specs/2026-12-30-style-progress-audit.md)。
+- 375px 直接缩视口时文档壳侧栏挤压正文（`doc-prose` clientWidth 21），是全站文档壳既有布局问题；页面 `scrollWidth == innerWidth == 375` 不横向溢出，移动预览 iframe 未逐页验收。
 
-## 5. 验收清单（文档核对：4 / 12）
+## 5. 验收清单（文档核对：10 / 12）
 
 - [x] website/src/style 63 篇与 styleNav 已定位
 - [x] styles.css / themes.css / 样式规范已定位
 - [x] 四条通道与分组缺口已盘点
-- [ ] 每页类名/变量表与实现逐项核对
-- [ ] CSS 变量页 Amis 名 → token 映射补全
+- [x] 每页类名/变量表与实现逐项核对（1,994 条类表计算值 0 差异）
+- [ ] CSS 变量页 Amis 名 → token 映射补全（24 个未映射）
 - [x] 响应式页 `m:`/`pc:` 覆盖矩阵核对
 - [x] 三类颜色页色盘表对齐
-- [ ] 每页活示例运行、无 console error
-- [ ] 浅色/深色截图或可切换示例
-- [ ] 375px 下代码块与演示不溢出
-- [ ] `pnpm test`（package-boundary / helper 相关）
-- [ ] `pnpm typecheck` 0（只改文档时说明未跑）
+- [x] 每页活示例运行、无 console error（63 页 × 浅 / 深，937 个示例）
+- [x] 浅色/深色截图或可切换示例（深色 smoke 0 error）
+- [ ] 375px 下代码块与演示不溢出（文档壳侧栏挤压为全站既有问题）
+- [x] `pnpm test`（package-boundary / helper 相关）
+- [x] `pnpm typecheck` 0
 
 ## 6. 后续
 
 1. 先补快速开始四条通道。
-2. 颜色三页色盘表已对齐（2026-12-23）；CSS 变量页补 Amis 别名全表。
-3. 统一每页「相关组件 / 相关 token」尾部链接。
+2. CSS 变量页补 Amis 别名全表（余 24 个变量）并更新 70% 进度。
+3. 统一每页「相关组件 / 相关 token」尾部链接；处理文档壳 375px 侧栏挤压。

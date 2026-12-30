@@ -49,7 +49,7 @@
 
 已逐档核对（`style-palette.test.ts` 9 条守卫 + 双站计算样式 0 意外差异）；缺失的 `border-black` / `border-white` / `border-info` / `border-warning` / `border-light` / `border-dark` 已补表，`border-destructive` 已补 CSS。
 
-## 5. 验收清单（文档核对：3 / 12）
+## 5. 验收清单（文档核对：7 / 7）
 
 - [x] 页面、类表/变量表与实现入口已定位
 - [x] 通道/前缀/落点边界已盘点
