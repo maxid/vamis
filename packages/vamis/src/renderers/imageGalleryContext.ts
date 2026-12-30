@@ -1,6 +1,6 @@
 import type { InjectionKey } from 'vue'
 import type { SchemaObject } from '@maxid-open/vamis-core'
-import type { ImageGalleryItem } from '../overlay/ImageGallery.vue'
+import type { ImageGalleryItem } from '../overlay/image-gallery-types'
 
 /** Image 放大时交给外层的图集上下文（CRUD / Table 聚合多行图片）。 */
 export interface ImageEnlargeInfo extends ImageGalleryItem {

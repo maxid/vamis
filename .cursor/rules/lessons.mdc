@@ -44,6 +44,12 @@ alwaysApply: true
 
 ### 对标与验收
 
+### `.ts` 模块不要从 `.vue` 导入命名类型或纯函数
+- 踩过：把纯函数（如 `buildPanelData`）或类型写在 `.vue` 的 `<script>` 导出，`.ts`（尤其测试）从该 `.vue` 命名导入：`vue-tsc` 能过，但纯 `tsc --noEmit`（含 vitest typecheck / 非 Volar 工具链）命中 `vite/client` 的 `*.vue` 兜底声明，报 `TS2614`/`TS2339` `Module '"*.vue"' has no exported member`（纯 tsc 不检查 `.vue` 文件本身，只检查 `.ts` 消费者）。
+- 稳定做法：被 `.ts` 引用的纯函数、类型、接口统一放 `.ts` 模块；需要保持 `.vue` 既有命名导入兼容时，在原 SFC 普通 `<script lang="ts">` 块里仅做 `export { ... } from './xxx'` / `export type { ... } from './xxx'` 再导出，并在 `<script setup>` 显式 `import` 自用（不要靠跨 script 块共享类型变量），`.ts` 消费方一律从 `.ts` 导入。
+- 触及：`SchemaControls.vue` `panel-data.ts` `ImageGallery.vue` `TemplateParamsPanel.vue` `tsc` `vue-tsc`
+- 规则：本文；`tsconfig.json` / `tsconfig.typecheck.json`
+
 ### TypeScript 目录 include 会跳过点目录，文档站源码要逐条列入
 - 踩过：`tsconfig.typecheck.json` 写了 `"website/.vitepress"`，`pnpm typecheck` 仍是 0，但 `vue-tsc --listFilesOnly` 里没有 `config.ts` 和主题组件。TypeScript 的目录 include 不进入以 `.` 开头的目录，VitePress 源码一直没被检查。
 - 稳定做法：点目录里的 `.ts` / `.vue` 逐条写进 `include`（如 `website/.vitepress/config.ts`、`website/.vitepress/theme/**/*.vue`），收工用 `--listFilesOnly` 确认这些文件在程序里。VitePress 1 自带 Vite 5，工作区插件是 Vite 7，`vite.plugins` 按 VitePress 的 `UserConfig['vite']['plugins']` 收口，不要 `as any`。

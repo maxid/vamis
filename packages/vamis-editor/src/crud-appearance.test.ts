@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { buildPanelBody, crudPanelBody, dedicatedPanelTypes, formPanelBody } from './panel-metadata'
-import { collectPanelFields } from './SchemaControls.vue'
+import { collectPanelFields } from './panel-data'
 
 const SUPPORTED_CONTROLS = new Set([
   'tabs',

@@ -12,7 +12,7 @@ import { buildPanelBody, hasDedicatedPanel, legacyFieldsForPanel } from './panel
 import { fieldsForType, panelBodyForType, typeProps } from './panels'
 import { composePropertyContractPanel, resolveEditorProperties } from './property-contract'
 import { composeStyleContractPanel, resolveEditorStyles } from './style-contract'
-import { buildPanelData, collectPanelFields, convertPanelWriteValue } from './SchemaControls.vue'
+import { buildPanelData, collectPanelFields, convertPanelWriteValue } from './panel-data'
 import { EditorManager } from './manager'
 import './builtins'
 

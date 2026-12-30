@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { registerRenderer, type SchemaObject } from '@maxid-open/vamis-core'
 import { buildPanelBody, formPanelBody } from './panel-metadata'
 import { panelBodyForType } from './panels'
-import { buildPanelData, collectPanelFields, convertPanelWriteValue } from './SchemaControls.vue'
+import { buildPanelData, collectPanelFields, convertPanelWriteValue } from './panel-data'
 import { EditorManager } from './manager'
 import './builtins'
 

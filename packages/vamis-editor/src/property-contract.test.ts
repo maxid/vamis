@@ -12,7 +12,7 @@ import {
 } from './property-contract'
 import { fieldsForType, panelBodyForType, panelTabDescriptorsForBody } from './panels'
 import { collectTopLevelFields } from './panel-metadata'
-import { isPanelFieldNode } from './SchemaControls.vue'
+import { isPanelFieldNode } from './panel-data'
 import { CONTRACT_PROPERTY_READONLY_TYPE } from './contract-readonly'
 import { EditorManager } from './manager'
 import { BasePlugin } from './plugin'

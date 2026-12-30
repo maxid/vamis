@@ -1,3 +1,7 @@
+<script lang="ts">
+export type { ImageGalleryItem } from './image-gallery-types'
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -9,13 +13,7 @@ import {
   type ImageToolbarAction,
 } from '@maxid-open/vamis-core'
 import { VamisClose, VamisGalleryToolIcon, VamisIcon } from '@maxid-open/vamis-ui'
-
-export type ImageGalleryItem = {
-  src: string
-  originalSrc: string
-  title?: string
-  caption?: string
-}
+import type { ImageGalleryItem } from './image-gallery-types'
 
 const props = defineProps<{
   items: ImageGalleryItem[]

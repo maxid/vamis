@@ -80,7 +80,7 @@ describe('themeCss panel fields and runtime compilation (ED-P2-01 / ED-NP1-18)',
     expect(css.value).toContain('box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.15) !important;')
     expect(css.value).toContain('bodyControlClassName-abc:hover')
 
-    const { buildPanelData, collectPanelFields, convertPanelWriteValue } = await import('./SchemaControls.vue')
+    const { buildPanelData, collectPanelFields, convertPanelWriteValue } = await import('./panel-data')
     const appearance = tabByTitle(buildPanelBody('panel')!, '外观')
     const fields = collectPanelFields(appearance.body)
     expect(fields.has('className')).toBe(true)

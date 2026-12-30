@@ -1,3 +1,7 @@
+<script lang="ts">
+export type { TemplateParamsApplyPayload } from './types'
+</script>
+
 <script setup lang="ts">
 import { computed, inject, ref, watch, type PropType } from 'vue'
 import {
@@ -26,16 +30,7 @@ import {
 } from '@maxid-open/vamis-core/template'
 import { Button } from '@maxid-open/vamis-ui'
 import { registerTemplatePanelLocales } from './locale'
-
-export interface TemplateParamsApplyPayload {
-  params: PlainObject
-  schema: SchemaObject
-  hash: string
-  baseSchemaHash: string
-  forceReset: boolean
-  pendingBindings: string[]
-  sourceMap: Record<string, string>
-}
+import type { TemplateParamsApplyPayload } from './types'
 
 const props = defineProps({
   template: { type: Object as PropType<UiTemplate>, required: true },

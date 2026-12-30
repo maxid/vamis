@@ -6,12 +6,13 @@ import Collapse from '../../vamis/src/renderers/Collapse.vue'
 import Switch from '../../vamis/src/renderers/form/Switch.vue'
 import InputText from '../../vamis/src/renderers/form/InputText.vue'
 import Textarea from '../../vamis/src/renderers/form/Textarea.vue'
-import SchemaControls, {
+import SchemaControls from './SchemaControls.vue'
+import {
   buildPanelData,
   collectPanelFields,
   convertPanelWriteValue,
   isPanelFieldNode,
-} from './SchemaControls.vue'
+} from './panel-data'
 import { buildPanelBody, dedicatedPanelTypes } from './panel-metadata'
 import { listItemsField } from './list-items-control'
 

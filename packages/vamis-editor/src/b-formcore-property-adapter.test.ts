@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeTranslator, type SchemaObject } from '@maxid-open/vamis-core'
 import type { ComponentPropertyContract } from '@maxid-open/vamis/contracts'
 import { composePropertyContractPanel } from './property-contract'
-import { buildPanelData, collectPanelFields, convertPanelWriteValue } from './SchemaControls.vue'
+import { buildPanelData, collectPanelFields, convertPanelWriteValue } from './panel-data'
 
 describe('B-FormCore contract property adapter platform support', () => {
   it('resolves customField type json on custom array/object properties into one JSON editor that parses writes back to values', () => {
