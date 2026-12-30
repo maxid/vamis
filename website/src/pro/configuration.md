@@ -114,10 +114,11 @@ const appSchema = createAdminApp({
 
 ### 3.2 异步菜单与场景转场示例（`/pro/scene-demo`）
 
-[`/pro/scene-demo`](/pro/scene-demo) 演示「低码平台管理菜单与页面 Schema」的三段式异步加载模型，前端 `SceneDemoView.vue` 只写壳字段、`apiEnvelope`、`menuApi`/`menuOptions`/`menuTransition`、`header` 用户下拉和登录 `panel` 插槽，**不内联任何业务页面 Schema**：
+[`/pro/scene-demo`](/pro/scene-demo) 演示「低码平台管理菜单与页面 Schema」的三段式异步加载模型，前端 `SceneDemoView.vue` 只写壳字段、`apiEnvelope`、`menuApi`/`menuOptions`/`menuTransition`、`header` 返回入口与账号下拉以及登录 `body` 插槽，**不内联任何业务页面 Schema**：
 
 - 外层 `pro-admin` 配 `basePath: '/pro/scene-demo'`、`schemaUrl: '/api/pro-mock/scene/shell'`、`logoutUrl: '/api/pro-mock/scene/auth/logout'`、`progressBar`（开启）、`motion`（`page: 'fade'`），以及 `apiEnvelope: { codeField: 'code', successCode: 2000000, successField: 'success', msgField: 'message', dataField: 'data' }`。
-- 登录页 `panel` 用 `createCredentialForm` 生成并预填 `admin` / `demo-admin-pwd`；顶栏 `header` 放 `dropdown-button` 提供三角色切换预览（宿主 `sceneSwitchPreviewRole` actionHandler 调 `/scene/auth/issue-role` 换新 token 后 `session.update`，`pro-admin` 监听到 token 变化自动重拉 `menuApi`）和「退出登录」按钮（`actionType: 'proLogout'`，调 `/scene/auth/logout` 并清会话回登录页）。
+- 登录页 `body` 在 `createCredentialForm` 表单（预填 `admin` / `demo-admin-pwd`）下方提供「返回文档站」「返回宣传站」链接按钮；顶栏 `header` 也常驻这两个返回按钮（普通页面与菜单转场页面均可见）。返回按钮统一走宿主 `actionHandlers`（`sceneBackToDocs` → 外层 `router.push('/')`、`sceneBackToLanding` → 外层 `router.push('/pro')`），不经过内层 `basePath` 拼接，不会跳成 `/pro/scene-demo/pro` 这类内层 404 路由。
+- 顶栏 `header` 另放 `dropdown-button` 提供三角色切换预览（宿主 `sceneSwitchPreviewRole` actionHandler 调 `/scene/auth/issue-role` 换新 token 后 `session.update`，`pro-admin` 监听到 token 变化自动重拉 `menuApi`）和「退出登录」按钮（`actionType: 'proLogout'`，调 `/scene/auth/logout` 并清会话回登录页）。
 - 菜单、转场与页面 Schema 接口契约详见[异步菜单与场景转场](/pro/menu-transition)。
 
 ## 4. 壳级加载进度条、动效与菜单样式（progressBar / motion / menuStyle）

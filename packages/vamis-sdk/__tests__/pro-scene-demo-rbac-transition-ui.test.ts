@@ -289,4 +289,51 @@ describe('/pro/scene-demo 三段式异步低码菜单 + 转场 + 菜单权限同
     expect(sessionStorage.getItem(SESSION_KEY)).toContain('scene-demo-token-admin')
   })
 
+  it('登录页提供返回文档站与返回宣传站入口，外层路由直达 / 与 /pro 不被 basePath 劫持', { timeout: 45000 }, async () => {
+    const { host, router } = await mountAt('/pro/scene-demo/login')
+    await vi.waitFor(() => expect(host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
+    const exactBtn = (text: string) =>
+      [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent || '').trim() === text)
+
+    const landingBtn = exactBtn('返回宣传站')
+    expect(landingBtn, '登录页返回宣传站按钮存在').toBeTruthy()
+    expect(exactBtn('返回文档站'), '登录页返回文档站按钮存在').toBeTruthy()
+    landingBtn!.click()
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/pro'), { timeout: 10000 })
+    expect(router.currentRoute.value.path).toBe('/pro')
+    await vi.waitFor(() => expect(host.querySelector('.scene-login-back-links')).toBeNull(), { timeout: 10000 })
+
+    await router.push('/pro/scene-demo/login')
+    await vi.waitFor(() => expect(host.querySelector('input[name="username"]')).toBeTruthy(), { timeout: 10000 })
+    const docsBtn = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent || '').trim() === '返回文档站')!
+    expect(docsBtn).toBeTruthy()
+    docsBtn.click()
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/'), { timeout: 10000 })
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('壳内普通页与菜单转场态顶栏均常驻返回文档站/宣传站入口且点击直达站点根路径', { timeout: 45000 }, async () => {
+    seedAdminSession()
+    const { host, router } = await mountAt('/pro/scene-demo/iot/project')
+    await vi.waitFor(() => expect(host.querySelector('.scene-project-crud')).toBeTruthy(), { timeout: 15000 })
+    const exactBtn = (text: string) =>
+      [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent || '').trim() === text)
+
+    expect(exactBtn('返回文档站')).toBeTruthy()
+    expect(exactBtn('返回宣传站')).toBeTruthy()
+    exactBtn('返回宣传站')!.click()
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/pro'), { timeout: 10000 })
+    expect(router.currentRoute.value.path).toBe('/pro')
+
+    // 会话保持后回到场景页并进入项目转场侧栏，顶栏返回入口仍可用
+    await router.push('/pro/scene-demo/iot/project')
+    await vi.waitFor(() => expect(host.querySelector('.scene-enter-project-btn')).toBeTruthy(), { timeout: 15000 })
+    host.querySelector<HTMLElement>('.scene-enter-project-btn button, button.scene-enter-project-btn')!.click()
+    await vi.waitFor(() => expect(exactBtn('返回上级菜单')).toBeTruthy(), { timeout: 10000 })
+    expect(exactBtn('返回文档站')).toBeTruthy()
+    exactBtn('返回文档站')!.click()
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/'), { timeout: 10000 })
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
 })

@@ -43,6 +43,45 @@ function browserPath(): string {
 
 let rememberInstanceSeq = 0
 
+function lookupLocalHandler(source: Map<string, unknown> | Record<string, unknown> | undefined, key: string): unknown {
+  if (!source) return undefined
+  return source instanceof Map ? source.get(key) : source[key]
+}
+
+function hasLocalHandlerKey(source: Map<string, unknown> | Record<string, unknown> | undefined, key: string): boolean {
+  if (!source) return false
+  return source instanceof Map ? source.has(key) : Object.prototype.hasOwnProperty.call(source, key)
+}
+
+function localHandlerKeys(source: Map<string, unknown> | Record<string, unknown> | undefined): string[] {
+  if (!source) return []
+  return source instanceof Map ? [...source.keys()].map(String) : Object.keys(source)
+}
+
+/**
+ * 合并 rememberAccount 内部 handler 与外层 env.actionHandlers（Map/Record 均可），同名以内部 remember handler 优先。
+ * 用 Proxy 实时读两个来源：rememberHandlers 每次重编译原地增删键也能立即生效，同时不覆盖宿主 actionHandlers。
+ */
+function createLoginActionHandlers(
+  hostHandlers: () => Map<string, unknown> | Record<string, unknown> | undefined,
+  rememberHandlers: Record<string, unknown>,
+): RendererEnv['actionHandlers'] {
+  return new Proxy({}, {
+    get(_target, prop) {
+      if (typeof prop !== 'string') return undefined
+      return lookupLocalHandler(rememberHandlers, prop) ?? lookupLocalHandler(hostHandlers(), prop)
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      if (typeof prop !== 'string') return undefined
+      if (!hasLocalHandlerKey(rememberHandlers, prop) && !hasLocalHandlerKey(hostHandlers(), prop)) return undefined
+      return { enumerable: true, configurable: true, value: undefined }
+    },
+    ownKeys() {
+      return [...new Set([...localHandlerKeys(hostHandlers()), ...localHandlerKeys(rememberHandlers)])]
+    },
+  }) as RendererEnv['actionHandlers']
+}
+
 /** `type: 'pro-login'`：登录壳与认证面板 Schema type；可独立挂载，也可作为 `pro-admin` 的登录页路由。 */
 export const ProLoginRenderer = defineComponent({
   name: 'VamisProLogin',
@@ -153,7 +192,7 @@ export const ProLoginRenderer = defineComponent({
 
     const childEnv = shallowReactive<RendererEnv>({
       ...outerEnv,
-      actionHandlers: rememberHandlers as RendererEnv['actionHandlers'],
+      actionHandlers: createLoginActionHandlers(() => outerEnv.actionHandlers, rememberHandlers),
     })
     provideEnv(childEnv)
 

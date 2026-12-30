@@ -267,7 +267,7 @@ export function buildSceneTransitionPreview(currentPath: string, query: Record<s
 
 | 示例 | 地址 | 演示重点 |
 | --- | --- | --- |
-| 异步菜单与场景转场 | [`/pro/scene-demo`](/pro/scene-demo) | 三段式异步加载（壳 `/shell` + 菜单 `/menu/tree` + 页面 `/page-schema?code=...`）、非标准信封 `{ code: 2000000, message, success, data }` 经 `apiEnvelope` 直接解包、`iconMap` 图标枚举映射、行按钮进入「项目管理」专属侧栏（返回上级菜单 + 场景标题 + 面包屑）、按 Bearer 角色下发不同菜单与页面 Schema 鉴权、顶栏切换角色预览与退出登录 |
+| 异步菜单与场景转场 | [`/pro/scene-demo`](/pro/scene-demo) | 三段式异步加载（壳 `/shell` + 菜单 `/menu/tree` + 页面 `/page-schema?code=...`）、非标准信封 `{ code: 2000000, message, success, data }` 经 `apiEnvelope` 直接解包、`iconMap` 图标枚举映射、行按钮进入「项目管理」专属侧栏（返回上级菜单 + 场景标题 + 面包屑）、按 Bearer 角色下发不同菜单与页面 Schema 鉴权、顶栏切换角色预览与退出登录、顶栏与登录页均可一键返回文档站（`/`）或宣传站（`/pro`） |
 | 全站示例（菜单权限同源） | [`/pro/demo`](/pro/demo) | 左侧导航与「菜单权限」分配树同源（同一份 `pages` 投影，同层级、同标题、同图标、同权限码）、`ProAccess`（`subjectApi` + 节点 `access.codes`）驱动菜单显隐与 URL 直达 403、保存角色授权后 `proReloadMenus` 原地刷新 |
 
 `/pro/scene-demo` 密码登录页已默认填入 `admin` / `demo-admin-pwd`，直接点登录即可；后端预置三个角色：

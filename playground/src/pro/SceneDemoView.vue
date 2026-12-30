@@ -3,7 +3,8 @@
  * 【薄宿主】低码平台三段式异步菜单 + 菜单转场演示（`/pro/scene-demo`）。
  *
  * 宿主职责仅限：注册 pro-* 渲染器与词包、向 pro-admin 透传外层 vue-router 位置与跳转、
- * 提供一个演示角色切换的命名动作（后端签发新角色 token → session.update → 壳按新 token 自动重拉 menuApi）。
+ * 提供一个演示角色切换的命名动作（后端签发新角色 token → session.update → 壳按新 token 自动重拉 menuApi），
+ * 以及顶栏/登录页返回文档站与宣传站的宿主跳转动作（直接走外层 vue-router，绕过 pro-admin basePath 内层拼接）。
  * 菜单树、页面 Schema、权限树、角色授权全部由后端 Mock 接口异步下发，前端不内联任何业务页面 Schema。
  */
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
@@ -84,6 +85,14 @@ const demoEnv: Partial<RendererEnv> = {
     return () => { listeners.delete(fn) }
   },
   actionHandlers: {
+    sceneBackToDocs: async () => {
+      await router.push('/').catch(() => {})
+      return { ok: true }
+    },
+    sceneBackToLanding: async () => {
+      await router.push('/pro').catch(() => {})
+      return { ok: true }
+    },
     sceneSwitchPreviewRole: async (input, ctx) => {
       const rawRole = String(input?.role || 'admin')
       const role = rawRole === 'viewer' || rawRole === 'manager' ? rawRole : 'admin'
@@ -135,6 +144,8 @@ const sceneAdminSchema = computed<SchemaObject>(() => {
     },
     header: [
       { type: 'tpl', tpl: '工业物联网低码平台演示', className: 'scene-header-note' },
+      { type: 'button', label: '返回文档站', level: 'link', size: 'sm', className: 'scene-back-docs-btn', actionType: 'invoke', handler: 'sceneBackToDocs' },
+      { type: 'button', label: '返回宣传站', level: 'link', size: 'sm', className: 'scene-back-landing-btn', actionType: 'invoke', handler: 'sceneBackToLanding' },
       {
         type: 'dropdown-button',
         className: 'scene-header-account',
@@ -170,7 +181,18 @@ const sceneAdminSchema = computed<SchemaObject>(() => {
         schema: {
           type: 'pro-login',
           variant: 'center',
-          panel: sceneLoginForm,
+          body: [
+            sceneLoginForm,
+            {
+              type: 'container',
+              className: 'scene-login-back-links',
+              bodyClassName: 'mt-4 flex items-center justify-center gap-4',
+              body: [
+                { type: 'button', label: '返回文档站', level: 'link', size: 'sm', className: 'scene-login-back-docs-btn', actionType: 'invoke', handler: 'sceneBackToDocs' },
+                { type: 'button', label: '返回宣传站', level: 'link', size: 'sm', className: 'scene-login-back-landing-btn', actionType: 'invoke', handler: 'sceneBackToLanding' },
+              ],
+            },
+          ],
         },
       },
     ],

@@ -1896,7 +1896,18 @@ export const ProAdminRenderer = defineComponent({
       }
     }
 
+    function isOuterWithinBasePath(): boolean {
+      if (!basePath) return true
+      const p = String(outerLocation?.pathname || '/').replace(/\/+$/, '') || '/'
+      return p === basePath || p.startsWith(`${basePath}/`)
+    }
+
     function onRouteNotify() {
+      // 外层已离开本壳 basePath（宿主主动跳往其它顶层路由）：不作内层路由处理、不跑内层登录守卫，避免把宿主外层跳转拉回内层登录页
+      if (!isOuterWithinBasePath()) {
+        navSeq += 1
+        return
+      }
       refreshInnerRoutePos()
       const nextFull = readFullLocation()
       if (!nextFull || nextFull === lastCommitted) return

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, type App } from 'vue'
 import { createPinia } from 'pinia'
 import { VamisRoot } from '@maxid-open/vamis'
+import { createCredentialForm } from '@maxid-open/vamis-pro'
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { provideProExtensions, registerProRenderers, type ProExtensionOptions } from '@maxid-open/vamis-pro/renderers'
 import '@maxid-open/vamis'
@@ -172,6 +173,69 @@ describe('rememberAccount 内置记住账号（DOM 渲染闭环 + 存储/钩子�
     expect(savedCalls[0]).toEqual({ key: 'ui-rem-adapter', value: { username: 'bob' } })
     // 覆盖了 save 就不写默认 localStorage
     expect(localStorage.getItem('ui-rem-adapter')).toBeNull()
+  })
+})
+
+describe('pro-login 宿主 actionHandlers 与 rememberAccount 内部 handler 合并', () => {
+  it.each(['record', 'map'] as const)('宿主 actionHandlers 为 %s 时：登录面板内宿主命名动作可触发，且记住账号保存不被覆盖', async (kind) => {
+    const spy = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>
+      return new Response(JSON.stringify({
+        status: 0,
+        msg: 'ok',
+        data: { token: `tok-${String(body.username || '')}`, role: 'admin', name: 'Alice' },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    })
+    globalThis.fetch = spy as typeof fetch
+    window.fetch = spy as typeof fetch
+
+    const hostAction = vi.fn(async () => ({ ok: true }))
+    const onRememberAccountChange = vi.fn()
+    const actionHandlers = kind === 'map'
+      ? new Map([['hostAction', hostAction]])
+      : { hostAction }
+
+    const schema: SchemaObject = {
+      type: 'pro-login',
+      variant: 'center',
+      loginRoutes: ['/login'],
+      loginEndpoints: ['/api/pw-login'],
+      rememberAccount: { fields: ['username'], storageKey: 'merge-rem-key' },
+      body: [
+        createCredentialForm({ remember: { show: true } }, { mode: 'password', submit: { url: '/api/pw-login' } }),
+        { type: 'button', label: '宿主动作按钮', actionType: 'invoke', handler: 'hostAction' },
+      ],
+    }
+
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const ext: ProExtensionOptions = { hooks: { onRememberAccountChange } }
+    const Root = defineComponent({
+      setup() {
+        provideProExtensions(ext)
+        return () => h(VamisRoot, { schema, env: { actionHandlers } })
+      },
+    })
+    const app = createApp(Root)
+    app.use(createPinia())
+    app.mount(host)
+    mounted.push({ app, host })
+    await flushUi(5)
+
+    const customBtn = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent || '').trim() === '宿主动作按钮')
+    expect(customBtn).toBeTruthy()
+    customBtn!.click()
+    await flushUi(2)
+    expect(hostAction).toHaveBeenCalledTimes(1)
+
+    // 内部 rememberAccount 的 invoke handler 仍可通过合并后的 actionHandlers 找到并持久化账号
+    await typeInput(host.querySelector<HTMLInputElement>('input[name="username"]')!, 'bob')
+    await typeInput(host.querySelector<HTMLInputElement>('input[name="password"]')!, 'secret-pwd-123')
+    rememberCheckbox(host).click()
+    await flushUi(2)
+    host.querySelector<HTMLButtonElement>('button[type="submit"], .vamis-auth-panel__submit button')!.click()
+    await vi.waitFor(() => expect(localStorage.getItem('merge-rem-key')).toBeTruthy(), { timeout: 5000 })
+    expect(JSON.parse(localStorage.getItem('merge-rem-key')!)).toEqual({ username: 'bob' })
   })
 })
 

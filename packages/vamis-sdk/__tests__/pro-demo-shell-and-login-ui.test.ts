@@ -254,23 +254,23 @@ describe('企业后台标准外壳与独立登录页闭环（对标用户参考�
 
     // 从登录后深链刷新恢复验证（sessionStorage 保持会话）
     await router.push('/pro/demo/orders')
-    await flushUi(4)
-    expect(host.querySelector('.pro-demo-page-orders')).toBeTruthy()
+    await vi.waitFor(() => expect(host.querySelector('.pro-demo-page-orders')).toBeTruthy(), { timeout: 10000 })
     expect(router.currentRoute.value.path).toBe('/pro/demo/orders')
 
     // 右上角下拉退出登录
     const userDrop = accountDropdown(host)
     expect(userDrop, 'header account dropdown must exist').toBeTruthy()
     ;(userDrop!.querySelector<HTMLButtonElement>(':scope > button') || userDrop!.querySelector<HTMLButtonElement>('button'))!.click()
-    await flushUi(4)
-    const logoutItem = [...document.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent?.trim() === '退出登录')
-    expect(logoutItem, 'logout menu item must exist after opening user dropdown').toBeTruthy()
-    logoutItem!.click()
+    const logoutItem = await vi.waitFor(() => {
+      const item = [...document.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent?.trim() === '退出登录')
+      expect(item, 'logout menu item must exist after opening user dropdown').toBeTruthy()
+      return item!
+    }, { timeout: 10000 })
+    logoutItem.click()
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pro/demo/login'), { timeout: 10000 })
-    await flushUi(5)
+    await vi.waitFor(() => expect(host.querySelector('.vamis-login-shell--split')).toBeTruthy(), { timeout: 10000 })
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull()
-    expect(host.querySelector('.vamis-login-shell--split')).toBeTruthy()
     expect(host.querySelector('.vamis-app__nav')).toBeNull()
   })
 
