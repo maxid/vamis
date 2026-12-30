@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 940" width="1440" height="940" role="img" aria-labelledby="title desc">
+  <title id="title">非模板业务组装：空白模板 + 原生积木 + 自定义 Block</title>
+  <desc id="desc">以工作流设计器、驾驶舱大屏、安防消防管理为例，说明从空白模板起步，每块积木可置换，事件动作通过标准 onEvent 与 Block 契约打通。</desc>
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2468f2"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#5c5f66"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    .t-title { font: 700 26px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-sub { font: 400 14px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-band { font: 700 15px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-card { font: 700 14.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-body { font: 400 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #303540; }
+    .t-muted { font: 400 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-pill { font: 600 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #144bcc; }
+    .t-pill-green { font: 600 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #15803d; }
+    .t-pill-amber { font: 600 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #b45309; }
+    .t-white { font: 600 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #ffffff; }
+    .t-mono { font: 400 11.5px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #144bcc; }
+    .t-mono-dark { font: 500 11.5px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #151b26; }
+    .t-tree { font: 400 12px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #303540; }
+  </style>
+  <rect x="0" y="0" width="1440" height="940" fill="#f7f8fa"/>
+  <rect x="8" y="8" width="1424" height="924" rx="14" fill="#f7f8fa" stroke="#e8e9eb"/>
+  <text x="40" y="54" class="t-title">非模板业务怎么拼：从空白模板起步，每块积木都可替换</text>
+  <text x="40" y="82" class="t-sub">工作流设计器、驾驶舱大屏、安防/消防不需要特殊 Pro 结构 · 业务自定义能力封装为 Block · 大纲 1:1 暴露所有积木</text>
+  <rect x="1170" y="34" width="226" height="30" rx="15.0" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
+  <text x="1283.0" y="53.2" class="t-pill-green" text-anchor="middle">实例化后普通 Schema 树</text>
+  <rect x="40" y="102" width="440" height="580" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="40" y="102" width="6" height="580" rx="3" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="62" y="129" class="t-band">场景 A：工作流设计器</text>
+  <rect x="56" y="142" width="408" height="66" rx="8" fill="#f8fbff" stroke="#dbeafe" stroke-width="1.1"/>
+  <rect x="56" y="142" width="4.5" height="66" rx="2" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="72" y="166" class="t-card">起步：blank-workspace（空白工作区模板）</text>
+  <text x="72" y="180" class="t-muted">实例化为普通 page + 工具栏 + grid 容器，不含任何流程业务假设</text>
+  <rect x="56" y="220" width="408" height="262" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+  <text x="68" y="243" class="t-white">画布组件大纲（Schema 原树）  ──  业务人员在大纲里看到的样子</text>
+  <path d="M 72 285.5 L 72 436.0 M 94 328.5 L 94 393.0 M 116 350.0 L 116 350.0 M 138 371.5 L 138 371.5 M 94 393.0 L 94 393.0 M 116 414.5 L 116 414.5 M 72 436.0 L 72 436.0" stroke="#475569" stroke-width="1.2" fill="none"/>
+  <circle cx="72" cy="264" r="3" fill="#60a5fa"/>
+  <text x="83" y="268.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#ffffff">page（空白页 · 主题变量）</text>
+  <line x1="72" y1="285.5" x2="89" y2="285.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="94" cy="285.5" r="3" fill="#cbd5e1"/>
+  <text x="105" y="289.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">button-toolbar · 保存 / 发布按钮</text>
+  <line x1="72" y1="307.0" x2="89" y2="307.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="94" cy="307.0" r="3" fill="#cbd5e1"/>
+  <text x="105" y="311.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">grid（12 栅格自由分栏）</text>
+  <line x1="94" y1="328.5" x2="111" y2="328.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="116" cy="328.5" r="3" fill="#cbd5e1"/>
+  <text x="127" y="332.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">col span=9</text>
+  <line x1="116" y1="350.0" x2="133" y2="350.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="138" cy="350.0" r="4.5" fill="#f59e0b"/>
+  <text x="149" y="354.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#fcd34d">workflow-canvas  ★自定义 Block</text>
+  <line x1="138" y1="371.5" x2="155" y2="371.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="160" cy="371.5" r="3" fill="#cbd5e1"/>
+  <text x="171" y="375.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">props: { nodes, edges, mode }</text>
+  <line x1="94" y1="393.0" x2="111" y2="393.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="116" cy="393.0" r="3" fill="#cbd5e1"/>
+  <text x="127" y="397.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">col span=3</text>
+  <line x1="116" y1="414.5" x2="133" y2="414.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="138" cy="414.5" r="3" fill="#cbd5e1"/>
+  <text x="149" y="418.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">panel [节点属性] → form 表单</text>
+  <line x1="72" y1="436.0" x2="89" y2="436.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="94" cy="436.0" r="3" fill="#cbd5e1"/>
+  <text x="105" y="440.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">drawer（节点高级配置弹层）→ form</text>
+  <path d="M 72 285.5 L 72 436.0 M 94 328.5 L 94 393.0 M 116 350.0 L 116 350.0 M 138 371.5 L 138 371.5 M 94 393.0 L 94 393.0 M 116 414.5 L 116 414.5 M 72 436.0 L 72 436.0" stroke="#475569" stroke-width="1.2" fill="none"/>
+  <rect x="56" y="494" width="408" height="172" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="56" y="494" width="4.5" height="172" rx="2" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="72" y="518" class="t-card">积木间联动（全走标准 onEvent + Block 契约）</text>
+  <text x="72" y="534" class="t-body">① 画布选节点：workflow-canvas 事件 nodeSelected</text>
+  <text x="72" y="552" class="t-muted">   → setValue 写 nodeId / 展开右侧属性表单</text>
+  <text x="72" y="572" class="t-body">② 表单保存：form submitSucc → doAction</text>
+  <text x="72" y="592" class="t-mono">   → 调 Block actions.updateNode（useBlockActions）</text>
+  <text x="72" y="612" class="t-body">③ 点「保存」按钮 → doAction saveGraph（Block actions）</text>
+  <text x="72" y="630" class="t-pill-green">替换积木：workflow-canvas 整块右键「替换」或删掉换别的，</text>
+  <text x="72" y="648" class="t-muted">周边按钮与表单不感知画布内部实现，只看 props/events/actions</text>
+  <rect x="500" y="102" width="440" height="580" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="500" y="102" width="6" height="580" rx="3" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="522" y="129" class="t-band">场景 B：驾驶舱 / 数据大屏</text>
+  <rect x="516" y="142" width="408" height="66" rx="8" fill="#f8fbff" stroke="#dbeafe" stroke-width="1.1"/>
+  <rect x="516" y="142" width="4.5" height="66" rx="2" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="532" y="166" class="t-card">起步：blank-cockpit（空白大屏画布模板）</text>
+  <text x="532" y="180" class="t-muted">无 admin 侧栏/面包屑，全屏容器 + 深色 cssVars 变量，栅格自排</text>
+  <rect x="516" y="220" width="408" height="262" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+  <text x="528" y="243" class="t-white">画布组件大纲（Schema 原树）  ──  业务人员在大纲里看到的样子</text>
+  <path d="M 532 285.5 L 532 414.5 M 554 328.5 L 554 393.0 M 576 371.5 L 576 371.5 M 554 393.0 L 554 393.0 M 532 414.5 L 532 414.5" stroke="#475569" stroke-width="1.2" fill="none"/>
+  <circle cx="532" cy="264" r="3" fill="#60a5fa"/>
+  <text x="543" y="268.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#ffffff">container（全屏 · 深色 cssVars）</text>
+  <line x1="532" y1="285.5" x2="549" y2="285.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="554" cy="285.5" r="3" fill="#cbd5e1"/>
+  <text x="565" y="289.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">flex 顶部指标带 → 指标卡积木 × 4</text>
+  <line x1="532" y1="307.0" x2="549" y2="307.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="554" cy="307.0" r="3" fill="#cbd5e1"/>
+  <text x="565" y="311.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">grid（主体图表栅格）</text>
+  <line x1="554" y1="328.5" x2="571" y2="328.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="576" cy="328.5" r="3" fill="#cbd5e1"/>
+  <text x="587" y="332.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">col 6 → chart（原生 ECharts）</text>
+  <line x1="554" y1="350.0" x2="571" y2="350.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="576" cy="350.0" r="4.5" fill="#f59e0b"/>
+  <text x="587" y="354.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#fcd34d">col 6 → gis-map  ★自定义地图</text>
+  <line x1="576" y1="371.5" x2="593" y2="371.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="598" cy="371.5" r="3" fill="#cbd5e1"/>
+  <text x="609" y="375.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">props: { region, themeVars }</text>
+  <line x1="554" y1="393.0" x2="571" y2="393.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="576" cy="393.0" r="3" fill="#cbd5e1"/>
+  <text x="587" y="397.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">col 12 → chart（原生柱状图）</text>
+  <line x1="532" y1="414.5" x2="549" y2="414.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="554" cy="414.5" r="3" fill="#cbd5e1"/>
+  <text x="565" y="418.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">button → setAppearance（切主题）</text>
+  <path d="M 532 285.5 L 532 414.5 M 554 328.5 L 554 393.0 M 576 371.5 L 576 371.5 M 554 393.0 L 554 393.0 M 532 414.5 L 532 414.5" stroke="#475569" stroke-width="1.2" fill="none"/>
+  <rect x="516" y="494" width="408" height="172" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="516" y="494" width="4.5" height="172" rx="2" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="532" y="518" class="t-card">积木间联动与主题统一</text>
+  <text x="532" y="534" class="t-body">① 地图区域点击：gis-map 事件 regionClick</text>
+  <text x="532" y="552" class="t-muted">   → reload 目标图表（带 region 参数）或 setValue 过滤</text>
+  <text x="532" y="572" class="t-body">② 主题切换：button → setAppearance({ dark, pack })</text>
+  <text x="532" y="590" class="t-muted">   一次改变整屏 token，原生图表与 Block 共用 CSS 变量</text>
+  <text x="532" y="608" class="t-pill-green">③ 大屏积木替换：gis-map 可换成 iframe 地图或另一块 Block，</text>
+  <text x="532" y="626" class="t-muted">   模板外框只是普通 container，不会限制图表层级</text>
+  <rect x="960" y="102" width="440" height="580" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="960" y="102" width="6" height="580" rx="3" fill="#16a34a" stroke="#16a34a" stroke-width="0"/>
+  <text x="982" y="129" class="t-band">场景 C：安防管理 / 消防管理</text>
+  <rect x="976" y="142" width="408" height="66" rx="8" fill="#f8fbff" stroke="#dbeafe" stroke-width="1.1"/>
+  <rect x="976" y="142" width="4.5" height="66" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="0"/>
+  <text x="992" y="166" class="t-card">起步：blank-page（空白页模板，非 CRUD 模板）</text>
+  <text x="992" y="180" class="t-muted">只有干净 page 根，布局比例由业务自由决定</text>
+  <rect x="976" y="220" width="408" height="262" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+  <text x="988" y="243" class="t-white">画布组件大纲（Schema 原树）  ──  业务人员在大纲里看到的样子</text>
+  <path d="M 992 285.5 L 992 285.5 M 1014 307.0 L 1014 371.5 M 1036 350.0 L 1036 350.0 M 1014 371.5 L 1014 371.5" stroke="#475569" stroke-width="1.2" fill="none"/>
+  <circle cx="992" cy="264" r="3" fill="#60a5fa"/>
+  <text x="1003" y="268.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#ffffff">page（空白页 · 无预设 CRUD）</text>
+  <line x1="992" y1="285.5" x2="1009" y2="285.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1014" cy="285.5" r="3" fill="#cbd5e1"/>
+  <text x="1025" y="289.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">grid（左3 / 中6 / 右3 自由比例）</text>
+  <line x1="1014" y1="307.0" x2="1031" y2="307.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1036" cy="307.0" r="3" fill="#cbd5e1"/>
+  <text x="1047" y="311.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">col 3 → input-tree（区域树）</text>
+  <line x1="1014" y1="328.5" x2="1031" y2="328.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1036" cy="328.5" r="4.5" fill="#f59e0b"/>
+  <text x="1047" y="332.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#fcd34d">col 6 → video-wall ★视频矩阵</text>
+  <line x1="1036" y1="350.0" x2="1053" y2="350.0" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1058" cy="350.0" r="3" fill="#cbd5e1"/>
+  <text x="1069" y="354.2" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">props: { layout: &quot;2x2&quot; }</text>
+  <line x1="1014" y1="371.5" x2="1031" y2="371.5" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1036" cy="371.5" r="3" fill="#cbd5e1"/>
+  <text x="1047" y="375.7" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="12.5" font-weight="400" fill="#e2e8f0">col 3 → panel [告警处置表单]</text>
+  <path d="M 992 285.5 L 992 285.5 M 1014 307.0 L 1014 371.5 M 1036 350.0 L 1036 350.0 M 1014 371.5 L 1014 371.5" stroke="#475569" stroke-width="1.2" fill="none"/>
+  <rect x="976" y="494" width="408" height="172" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="976" y="494" width="4.5" height="172" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="0"/>
+  <text x="992" y="518" class="t-card">积木间联动（Vamis 标准动作直达 Block）</text>
+  <text x="992" y="534" class="t-body">① 点树节点：input-tree 事件 itemClick</text>
+  <text x="992" y="552" class="t-muted">   → 调 video-wall 动作 focusArea(areaId)</text>
+  <text x="992" y="572" class="t-body">② 视频墙事件 alarmClicked → 弹出 drawer 详情表单</text>
+  <text x="992" y="592" class="t-body">③ 处置表单提交成功 → reload 告警列表 / setValue 复位</text>
+  <text x="992" y="610" class="t-pill-green">④ 局部能力容器：可在右侧外包一层可见的权限容器积木，</text>
+  <text x="992" y="628" class="t-muted">   子组件仍原样显示在大纲里，随时可拆走</text>
+  <rect x="40" y="700" width="1360" height="212" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="40" y="700" width="6" height="212" rx="3" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="62" y="727" class="t-band">设计器统一能力（不管模板页还是非模板页，规则完全相同）</text>
+  <rect x="62" y="738" width="318" height="158" rx="8" fill="#f8fbff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="62" y="738" width="4.5" height="158" rx="2" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="78" y="762" class="t-card">1. 看层次（大纲即真源）</text>
+  <text x="78" y="778" class="t-body">大纲组件树与 Schema 完全一一对应，没有</text>
+  <text x="78" y="798" class="t-body">「运行时临时编译出来、树上看不见」的子节点。</text>
+  <text x="78" y="816" class="t-muted">自定义 Block 就是树上普通一个节点。</text>
+  <rect x="398" y="738" width="318" height="158" rx="8" fill="#f8fbff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="398" y="738" width="4.5" height="158" rx="2" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="414" y="762" class="t-card">2. 调属性 / 样式 / 事件</text>
+  <text x="414" y="778" class="t-body">原生积木走组件契约面板；自定义 Block 走</text>
+  <text x="414" y="798" class="t-body">BlockContract：propsSchema 出属性、slots 出</text>
+  <text x="414" y="818" class="t-body">插槽、events/actions 出事件与动作。</text>
+  <rect x="734" y="738" width="318" height="158" rx="8" fill="#f8fbff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="734" y="738" width="4.5" height="158" rx="2" fill="#d97706" stroke="#d97706" stroke-width="0"/>
+  <text x="750" y="762" class="t-card">3. 每块积木都能置换</text>
+  <text x="750" y="778" class="t-body">任何卡片、图表、按钮、甚至整个流程画布</text>
+  <text x="750" y="798" class="t-body">或地图，都可删除、换类型、改 span、换插槽、</text>
+  <text x="750" y="816" class="t-muted">外包一层容器，不影响其它积木。</text>
+  <rect x="1070" y="738" width="318" height="158" rx="8" fill="#f8fbff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="1070" y="738" width="4.5" height="158" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="0"/>
+  <text x="1086" y="762" class="t-card">4. 运行端干净落地</text>
+  <text x="1086" y="778" class="t-body">保存的是普通 Schema 积木树；纯积木页面</text>
+  <text x="1086" y="798" class="t-body">直接 VamisRoot / vamis.embed 运行，能力由</text>
+  <text x="1086" y="816" class="t-muted">宿主 env / 扩展点提供，运行端零 Pro 黑盒。</text>
+</svg>

@@ -244,6 +244,72 @@ detail: { presentation: drawer, source: currentRow }
 
 **交接样例**：为订单列表增加状态筛选时，先确认 `Order.list` 接受 `status`、字段具有枚举和查询权限，再生成筛选节点、对应业务词条和查询映射。来源记录应能从生成节点定位到 `list.filters` 和 `Order.status`。用户已手改金额列宽时保留该修改；用户也改了同一筛选节点时展示冲突。接受后撤销一次应同时恢复 Schema、词包和绑定，不改其他页面。多页拖拽编排不作为首个参考应用的前置条件。
 
+### 6.1 可视化设计器初版宿主侧适配记录（2026-12-30 初版，已被 §6.2 新原则取代）
+
+本节与上文平台级 `UiApplication` / IR / 三方冲突合并交接边界分开：上文平台级协同与 AI 交接仍属未授权的 Pro-03 / Pro-04 范围，`PRO_CAPABILITY_MANIFEST` 中 `pro-02-03-04-roadmap` 保持 `planned`、`vamis-pro` 保持 `private: true`。本节记录已交付的 `vamis-editor` 设计支持及其包归属：
+
+- **包边界**：`@maxid-open/vamis-editor`（公开开源包）不依赖 `@maxid-open/vamis-pro`（私有包），只提供通用扩展机制——`extraChildCollections`（`EditorManagerConfig` 与 `PluginInterface` 两级，统一驱动 `refreshNodes` 节点索引、预览克隆体 `__editorPath` 标注、占位注入、预览节点 ID 与大纲树）及 `RendererEnv.designMode`。Pro 专属插件、物料模板与示例作为消费方适配器放在宿主侧 `playground/src/editor/pro/`，由 `/editor`（`playground/src/views/EditorView.vue`）挂载 `registerProRenderers()` 并传入 `:plugins` 与 `:extra-child-collections`。
+- **路线 A（模板物料 → 普通 Schema）**：物料架「自定义组件」页签的 `Pro 页面模板`（12 种 `pro-page` `layout`）与 `Pro 业务模板`（`ProCrudSpec` CRUD 与三外观登录页）在插入画布前调用纯函数 `compileProPageNode` / `compileProResourceNode` / `compileProLoginNode` 编译为普通原生 Schema。进入设计器深改与落库的真源是普通 Schema，内部组件 100% 走原生面板与拖拽，运行端零 Pro 包依赖。
+- **路线 B（原生 `pro-*` 参数与插槽编辑）**：`pro-admin` / `pro-page` / `pro-login` / `pro-resource` 原生节点可直接放入画布，专用插件提供结构化属性/外观面板（不依赖 `vamis` 包 `ComponentContract`，避免反向包依赖）。插槽内的原生 Schema 子节点（含 `pro-admin.pages[i].schema` 普通页面内容、`groups[].body`、`steps[].body`、`items[].content` 等）携带指向原 Pro 树的真实 `__editorPath` 与 `$$id`，可直接在画布点选、拖入、改值与撤销重做；非数组单对象插槽（如 `pro-login.panel`）写入保持单对象形态，不受集合 splice 破坏。
+- **A ↔ B 单向桥与混合壳**：`pro-page` / `pro-resource` / `pro-login` 支持「展开为普通 Schema（可撤销）」（上下文菜单与节点悬浮工具栏按钮，替换节点并可 `undo`/`redo`）。推荐混合形态为壳保留原生 `pro-admin`（承载会话/路由/`basePath` 等壳能力），`pages[i].schema` 存普通原生 Schema（A）供画布内直接深改；设计态下点击壳菜单只切换壳内内存位置桥，不改浏览器地址，并提供 `pages` 路由项增删、`schemaApi` 与内联 `schema` 互斥切换。
+- **设计态隔离契约**：`RendererEnv.designMode = true` 时，Pro 编译入口剥离 `$$id`/`__editor*` 内部键与画布注入的 `__editorPlaceholder` 占位项，编辑器插件在 `beforeUpdate` 维护布局必填槽位与白名单及 `mode`/`panel`/`body` 互斥；`pro-admin` 使用内存位置桥与内存会话 Storage（不读写真实 `sessionStorage`），不跑登录/首登改密跳转守卫，不发起 `schemaUrl`/`menuApi`/`subjectApi` 拉取（仅含远程源时渲染可读壳骨架占位），临时配置不完整时渲染警告 Schema 而非抛错（非设计态仍抛原始编译错误）；外观配合 `appearanceScope: 'local'` 通过 `display: contents` 局部作用域层作用于画布内壳，不写全局 `document.documentElement`。
+- **设计器内部键约定**：`vamis-editor` 的 `JSONPipeIn` 只为根节点、带 `type` 的 Schema 节点与已索引集合键下的元素生成 `$$id`，不再向 `appearance`/`dicts`/`options`/`labels`/`style`/`data` 等普通配置袋注入 `$$id`；面板 `panelChangeValue` 保持精确写入值不额外注入 `$$id`，新增节点子树由对应 Pro 插件在 `beforeUpdate` 内局部补齐。
+
+
+### 6.2 目标架构原则：Pro = 模板 + 能力，组件结构层次零特殊处理（2026-12-30 定稿方向）
+
+> 本节原则由用户在 2026-12-30 明确拍板，**取代 §6.1 中「设计器把原生 `pro-*` 类型作为黑盒父节点编辑 + 专用插槽路径映射」的路线**。§6.1 对应初版代码仍在工作区未 commit，按本节原则列入 P0 收敛；`PRO_CAPABILITY_MANIFEST` 的 `pro-02-03-04-roadmap` 仍保持 `planned`、`vamis-pro` 仍为 `private: true`。
+
+![Vamis Pro「模板 + 能力 + 积木」设计器与运行时统一架构](../../../playground/public/diagrams/vamis-pro-blocks-architecture.svg)
+
+> 站点引用静态 URL 规则同前：`${import.meta.env.BASE_URL}diagrams/vamis-pro-blocks-architecture.svg`（源文件 `playground/public/diagrams/vamis-pro-blocks-architecture.svg`，自包含纯 SVG 矢量图，无 `foreignObject` 与外部资源）。
+
+#### 1. 一句话模型与四条硬原则
+
+- **定位**：`Vamis` 是积木与画布；`vamis-editor` 是业务人员看真实层次、调样式、配事件并替换积木的工作台；`vamis-pro` 只是**预置模板（Templates）+ 可插拔企业能力（Capabilities）**，不是设计器里的特殊结构层。应用不一定用 Pro，也不只有一种 admin layout。
+- **结构零特殊（One Tree）**：Schema 树就是画布渲染树，设计器里只有普通 Schema 积木节点（原生组件节点 + 宿主自定义 Block 节点）。作者态 Schema 不以 `pro-admin`/`pro-page`/`pro-login` 等「内部实时重编译、子树对原树不可见」的类型作为结构父节点。`pro-*` 紧凑运行时类型只保留给接口直发、纯运行端展示、不进设计器拆结构的场景。
+- **积木皆可置换**：顶栏、侧栏、菜单、面包屑、卡片、图表、表单、按钮乃至工作流画布、视频矩阵、GIS 地图都是积木；每一块都可删除、替换类型、换位、外包容器、改插槽。
+- **模板与能力分离**：
+  - **模板**只决定初始积木组合，载体为 `vamis.template/v1`（`params` + `slots` + `schema`）或纯函数模板生成器；实例化为普通 Schema 后插入即分叉、普通 Schema 是唯一真源，后续不被重编译覆盖，升级只走 `evaluateTemplateUpdate` 显式 Diff 或手动「从模板重置」。
+  - **能力**只提供运行服务与上下文（登录会话、守卫、首登改密、rememberAccount、路由桥、协议映射、权限规则），由 `createAdminRuntime`（`runtime.ts` 纯 TS 零 Vue）、`env` 扩展点、`provideProExtensions` / `provideProAdminHost` 或**显式可见、原样渲染 `body` 子树的能力容器积木**提供；绝不通过偷换内部子树来承载能力。
+- **空白优先（Blank First）**：必须提供不预设业务骨架的空白模板，让非模板业务能从零拼装积木。
+
+#### 2. 空白模板集与非模板业务支撑
+
+| 空白模板 | 实例化出的普通 Schema 骨架 | 适用非模板业务 |
+|---|---|---|
+| `blank-page` | `{ type: 'page', title: false, body: [] }` | 安防/消防自由分区、业务详情页 |
+| `blank-container` | `{ type: 'container', body: [] }` | 嵌入宿主已有壳、局部自由组合 |
+| `blank-cockpit` | 全屏 `container`（`height: 100%`、`cssVars` 深色变量）+ 可选 `grid` 骨架 | 驾驶舱/数据大屏（无 admin 侧栏与面包屑） |
+| `blank-app-shell` | 干净 `app`（`pages: []`）或「顶栏积木 + 侧栏导航积木 + 内容容器积木」普通组合 | 非 admin 风格壳、自定义门户壳 |
+| `blank-workspace` | 普通工具栏容器 + 主工作区容器（预留核心 Block 位置）+ 属性抽屉/侧栏位 | 工作流设计器、组态/表单设计器 |
+
+![非模板业务组装：空白模板 + 原生积木 + 自定义 Block](../../../playground/public/diagrams/vamis-pro-non-template-assembly.svg)
+
+非模板业务里的专用画布/组件（流程图、视频矩阵、GIS 点位图）由宿主以 `defineVamisBlock` 封装为自定义 Block，在 Schema 中就是一个普通 `{ type, props, name? }` 节点（宿主构建期静态 import 组件，禁止从 JSON 动态 `import` 路径）；节点联动通过标准 `onEvent` / 动作流（`setValue`/`reload`/`doAction` 调用 Block `actions`）完成。
+
+**关键缺口与通用传动轴**：当前 `BlockContract`（`propsSchema`/`slots`/`events`/`actions`）在 `vamis-editor` 生产代码引用为 0，且 `VamisEditor` 画布 `<VamisRoot>` 未透传 `:renderers` 局部积木表（仅传了 `env`）。落地一根通用桥接器把任意 `BlockContract` 自动转成编辑器物料（默认 `props`）、属性面板（`paramsToFormSchema` 转换 `propsSchema`）、插槽区域（`slots` → `regions` + `acceptTypes`）、事件与动作列表（`events`/`actions`），并给编辑器透传 `:renderers`（同时支持 `env.rendererResolver`），即可让任何宿主业务积木与 Vamis 原生积木同权编辑。
+
+#### 3. 运行时统一外观样式契约
+
+现状 4 条样式入口分散（`ThemeChrome` 管 `pack/dark/density`、`appAppearance` 只认 `app.viewport` 根、 `themeTokens` 仅 `VamisRoot` 合成、`cssVars` 为单节点局部；`themeCss`/`wrapperCustomStyle` 全局管道未收口）。统一为：
+
+- 一个纯数据契约 `RuntimeAppearanceConfig`：`pack`、`theme`（token 包名）、`dark`、`density`、`chromeRadius`、`brandColor`（派生 1–10 色阶）、`cssVars`。
+- 一个 core 纯函数执行引擎 `applyRuntimeAppearance(target, config)`：统一写 `data-theme`/`data-accent`/`data-density`/`.dark`/`data-vamis-radius`、`--colors-brand-*` 与 `cssVars`；`themeCss` 等样式块统一做实例级 `<style>` 注入与卸载清理。
+- 三层作用域（优先级由低到高）：① 应用实例默认外观（取消 `type === 'app'` 限制，任意根积木 `schema.appearance` 或 `VamisRoot` `appearance` prop 均可配；`appearanceScope: 'local' | 'document'`，默认 `local` 只写当前实例根；`namespace` 隔离偏好持久化键）；② 实例级动态 `setAppearance(partial)` 运行时受控切换；③ 单积木局部 `cssVars`/`className`/`style` 覆写。
+- `pro-admin` 收敛为这套统一外观的消费方之一，不再维护私有主题同步实现；设计器画布同样走 `appearanceScope: 'local'`，画布所见即运行时主题。
+
+#### 4. 对 2026-12-30 初版工作区代码的收敛原则与实施批次
+
+- **撤掉（结构特殊处理部分）**：4 个原生 `pro-*` 编辑器节点插件（`ProAdminPlugin`/`ProPagePlugin`/`ProLoginPlugin`/`ProResourcePlugin`）及其专用面板/插槽寻址归一逻辑、`proExtraChildCollections` 中针对 `pro-*` 内部键的映射、为黑盒 `pro-admin` 画布特设的守卫跳过/内存位置桥与 `RendererEnv.designMode` 旗标（预览跳转本由宿主画布 `env` 统一约束）。
+- **保留转正**：Pro 布局/CRUD/登录的默认参数与纯函数生成能力（收编为标准模板物料）、通用 `extraChildCollections`（供自定义 Block `slots` 插槽索引用）、`appearanceScope: 'local'` 局部外观作用域；`brandScaleVars` 的 SDK `proCore` 桥补齐继续保留（纯运行时合法增量）。
+- **实施批次（每步独立过门禁与浏览器实测）**：
+  - `P0`：设计器内撤销 4 个 `pro-*` 黑盒节点插件与 `designMode` 特判；`VamisEditor` 支持透传 `:renderers`。
+  - `P1`：5 种空白模板物料 + Pro 布局/CRUD/登录/壳全部改为标准模板物料（可选 `params` 参数表单，实例化为普通 Schema 插入）。
+  - `P2`：`BlockContract` → 设计器通用桥与 `:renderers` 画布闭环，配 3 个虚构通用示例 Block（工作流画布、驾驶舱地图、安防视频矩阵）在空白模板下拼装与事件联动的端到端测试。
+  - `P3`：core 落地 `RuntimeAppearanceConfig` / `applyRuntimeAppearance` / `setAppearance` 与三层作用域，收敛 `pro-admin` 外观并收口 `themeCss`/`wrapperCustomStyle` 实例级管道。
+
+
 ## 7. 分阶段验收
 
 > 执行进度与逐项验收 checklist 真源：[Vamis Pro 执行计划与验收清单](../plans/2026-12-26-vamis-pro-execution-plan.md)。本节定义各阶段目标与口径；具体执行到哪一刀、checklist 勾选与证据在计划文档中维护。

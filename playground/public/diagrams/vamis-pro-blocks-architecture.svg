@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1200" width="1440" height="1200" role="img" aria-labelledby="title desc">
+  <title id="title">Vamis Pro 模板 + 能力 + 积木统一架构</title>
+  <desc id="desc">Pro 只是模板与能力的组合，设计器与运行时共享同一棵普通 Schema 积木树，空白模板支撑非模板业务，运行时统一配置外观样式。</desc>
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2468f2"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#5c5f66"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    .t-title { font: 700 26px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-sub { font: 400 14px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-band { font: 700 15px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-card { font: 700 14.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #151b26; }
+    .t-body { font: 400 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #303540; }
+    .t-muted { font: 400 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #5c5f66; }
+    .t-pill { font: 600 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #144bcc; }
+    .t-pill-green { font: 600 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #15803d; }
+    .t-pill-amber { font: 600 12px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #b45309; }
+    .t-white { font: 600 12.5px 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif; fill: #ffffff; }
+    .t-mono { font: 400 11.5px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #144bcc; }
+    .t-mono-dark { font: 500 11.5px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #151b26; }
+    .t-tree { font: 400 12px 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; fill: #303540; }
+  </style>
+  <rect x="0" y="0" width="1440" height="1200" fill="#f7f8fa"/>
+  <rect x="8" y="8" width="1424" height="1184" rx="14" fill="#f7f8fa" stroke="#e8e9eb"/>
+  <text x="40" y="54" class="t-title">Vamis Pro「模板 + 能力 + 积木」设计器与运行时统一架构</text>
+  <text x="40" y="82" class="t-sub">结构层次零特殊处理 · 普通 Schema 积木树是唯一真源 · 空白模板支撑非模板业务 · 能力不改写结构 · 运行时统一样式</text>
+  <rect x="1160" y="34" width="240" height="30" rx="15.0" fill="#e6f0ff" stroke="#a8caff" stroke-width="1"/>
+  <text x="1280.0" y="53.2" class="t-pill" text-anchor="middle">目标架构 · 2026-12-30 定稿原则</text>
+  <rect x="40" y="102" width="1360" height="116" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="40" y="102" width="6" height="116" rx="3" fill="#5c5f66" stroke="#5c5f66" stroke-width="0"/>
+  <text x="62" y="129" class="t-band">三类作者 / 消费入口（设计器只认普通 Schema 积木树）</text>
+  <rect x="64" y="136" width="420" height="68" rx="8" fill="#f7f8fa" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="64" y="136" width="4.5" height="68" rx="2" fill="#5c5f66" stroke="#5c5f66" stroke-width="0"/>
+  <text x="80" y="160" class="t-card">业务人员 · 低码可视化搭建</text>
+  <text x="80" y="174" class="t-muted">看大纲层级、改样式、配事件、替换任意积木</text>
+  <rect x="510" y="136" width="420" height="68" rx="8" fill="#f7f8fa" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="510" y="136" width="4.5" height="68" rx="2" fill="#5c5f66" stroke="#5c5f66" stroke-width="0"/>
+  <text x="526" y="160" class="t-card">AI · 高码生成</text>
+  <text x="526" y="174" class="t-muted">直接产出普通 Schema，或选模板填参数实例化</text>
+  <rect x="956" y="136" width="420" height="68" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.1"/>
+  <rect x="956" y="136" width="4.5" height="68" rx="2" fill="#d97706" stroke="#d97706" stroke-width="0"/>
+  <text x="972" y="160" class="t-card">接口下发紧凑 JSON（纯运行端）</text>
+  <text x="972" y="174" class="t-pill-amber">运行端直吃 pro-* 渲染器 · 不进设计器拆结构</text>
+  <rect x="40" y="242" width="360" height="664" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="40" y="242" width="6" height="664" rx="3" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="62" y="269" class="t-band">① 模板层 Templates</text>
+  <text x="382" y="268" class="t-muted" text-anchor="end">实例化脚手架</text>
+  <text x="62" y="292" class="t-pill">空白模板集（非模板业务的起点）</text>
+  <rect x="60" y="302" width="320" height="196" rx="8" fill="#f8fbff" stroke="#bfdbfe" stroke-width="1.1"/>
+  <rect x="60" y="302" width="4.5" height="196" rx="2" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="76" y="326" class="t-card">5 种空白起步（可自由拼装一切）</text>
+  <text x="76" y="342" class="t-body">blank-page  空白页（无标题/面包屑干扰）</text>
+  <text x="76" y="362" class="t-body">blank-container  空白容器（嵌宿主壳）</text>
+  <text x="76" y="382" class="t-body">blank-cockpit  空白大屏画布（全屏）</text>
+  <text x="76" y="402" class="t-body">blank-app-shell  空白应用壳（通用壳）</text>
+  <text x="76" y="422" class="t-body">blank-workspace  自定义积木工作区</text>
+  <text x="62" y="522" class="t-pill">Pro 预置模板（加速器，不是父节点）</text>
+  <rect x="60" y="532" width="320" height="180" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="60" y="532" width="4.5" height="180" rx="2" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="76" y="556" class="t-card">纯函数模板生成器 / 预置模板包</text>
+  <text x="76" y="572" class="t-body">壳模板（多种排布，不只一种 admin）</text>
+  <text x="76" y="592" class="t-body">页面布局模板（12 种骨架 + 纯空白骨架）</text>
+  <text x="76" y="612" class="t-body">认证外观壳模板 + 业务区块模板</text>
+  <text x="76" y="632" class="t-mono">来源：compilePageLayout / createAdminApp</text>
+  <rect x="60" y="728" width="320" height="162" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="60" y="728" width="4.5" height="162" rx="2" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="76" y="752" class="t-card">标准模板契约 vamis.template/v1</text>
+  <text x="76" y="768" class="t-body">params：JSON Schema 声明模板参数</text>
+  <text x="76" y="788" class="t-body">slots：声明可填积木的插槽位置</text>
+  <text x="76" y="808" class="t-mono">paramsToFormSchema：参数自动出表单</text>
+  <text x="76" y="830" class="t-pill-green">实例化后普通 Schema 为真源，插入即分叉</text>
+  <rect x="424" y="242" width="592" height="664" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="424" y="242" width="6" height="664" rx="3" fill="#16a34a" stroke="#16a34a" stroke-width="0"/>
+  <text x="446" y="269" class="t-band">② 积木层与双端消费（唯一结构真源）</text>
+  <text x="998" y="268" class="t-muted" text-anchor="end">Schema 树 = 画布组件树</text>
+  <rect x="448" y="282" width="544" height="264" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="448" y="282" width="4.5" height="264" rx="2" fill="#2468f2" stroke="#2468f2" stroke-width="0"/>
+  <text x="464" y="306" class="t-card">设计器 vamis-editor（业务人员看真实层次）</text>
+  <text x="464" y="322" class="t-body">大纲组件树 1:1 呈现 Schema 树 · 点选任意积木即高亮对应节点</text>
+  <text x="464" y="342" class="t-body">右侧：属性面板 / 样式面板（cssVars）/ 事件面板（onEvent）</text>
+  <text x="464" y="362" class="t-body">左物料架：原生积木 + 空白模板 + Pro 模板 + Block 积木</text>
+  <rect x="466" y="384" width="508" height="146" rx="8" fill="#faf5ff" stroke="#ddd6fe" stroke-width="1.1"/>
+  <rect x="466" y="384" width="4.5" height="146" rx="2" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="482" y="408" class="t-card">通用传动轴：BlockContract → 设计器插件桥</text>
+  <text x="482" y="424" class="t-body">propsSchema → 属性控件（paramsToFormSchema）</text>
+  <text x="482" y="444" class="t-body">slots → regions 插槽区域（acceptTypes 约束）</text>
+  <text x="482" y="464" class="t-body">events / actions → 事件面板与组件动作列表</text>
+  <text x="482" y="484" class="t-mono">画布透传 :renderers 与 env.rendererResolver 渲染 Block</text>
+  <line x1="556" y1="548" x2="556" y2="571" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <line x1="568" y1="572" x2="568" y2="549" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <text x="586" y="564" class="t-muted">编辑与保存同一棵积木树（插入即分叉，不自动重编译覆盖）</text>
+  <rect x="448" y="574" width="544" height="124" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.1"/>
+  <rect x="448" y="574" width="4.5" height="124" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="0"/>
+  <text x="464" y="598" class="t-card">普通 Schema 积木树（唯一结构真源）</text>
+  <text x="464" y="614" class="t-body">节点只有两类：Vamis 原生组件 + 宿主自定义 Block</text>
+  <text x="464" y="634" class="t-body">每块积木都可删除 / 替换类型 / 换位 / 外包容器 / 改插槽</text>
+  <text x="464" y="654" class="t-body">标准字段：onEvent · cssVars/className · name/data</text>
+  <text x="464" y="674" class="t-pill-green">没有实时重编译替换内部子树的黑盒 pro-* 父节点</text>
+  <line x1="556" y1="701" x2="556" y2="725" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <line x1="568" y1="725" x2="568" y2="702" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <text x="586" y="717" class="t-muted">运行时按同一棵树逐节点渲染（SchemaRenderer）</text>
+  <rect x="448" y="728" width="544" height="164" rx="8" fill="#f8fcf9" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="448" y="728" width="4.5" height="164" rx="2" fill="#16a34a" stroke="#16a34a" stroke-width="0"/>
+  <text x="464" y="752" class="t-card">运行时 VamisRoot / vamis.embed（脱离设计器）</text>
+  <text x="464" y="768" class="t-mono">实例级 :renderers / env.rendererResolver 注入宿主自定义积木</text>
+  <text x="464" y="788" class="t-body">纯原生积木页面运行端零 Pro 模板包依赖；按需外挂右侧能力层</text>
+  <text x="464" y="808" class="t-body">模板升级防覆盖：evaluateTemplateUpdate 仅给显式 Diff</text>
+  <text x="464" y="826" class="t-pill-green">或用户手动「从模板重置」，绝不静默覆盖手工修改</text>
+  <rect x="1040" y="242" width="336" height="664" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="1040" y="242" width="6" height="664" rx="3" fill="#b45309" stroke="#b45309" stroke-width="0"/>
+  <text x="1062" y="269" class="t-band">③ 能力层 Capabilities</text>
+  <text x="1358" y="268" class="t-muted" text-anchor="end">不改结构</text>
+  <rect x="1058" y="282" width="300" height="196" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.1"/>
+  <rect x="1058" y="282" width="4.5" height="196" rx="2" fill="#d97706" stroke="#d97706" stroke-width="0"/>
+  <text x="1074" y="306" class="t-card">纯 TS 会话与认证引擎</text>
+  <text x="1074" y="322" class="t-mono-dark">createAdminRuntime（零 Vue）</text>
+  <text x="1074" y="342" class="t-body">登录会话捕获 / 持久化 / 登出</text>
+  <text x="1074" y="362" class="t-body">登录守卫 / 首登改密</text>
+  <text x="1074" y="382" class="t-body">rememberAccount 记住账号</text>
+  <text x="1074" y="402" class="t-body">basePath 路由桥（位置订阅）</text>
+  <text x="1074" y="420" class="t-pill-amber">挂在任意壳外，不改内部结构</text>
+  <rect x="1058" y="494" width="300" height="152" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="1058" y="494" width="4.5" height="152" rx="2" fill="#d97706" stroke="#d97706" stroke-width="0"/>
+  <text x="1074" y="518" class="t-card">接口协议与权限能力</text>
+  <text x="1074" y="534" class="t-body">apiEnvelope 通用信封映射</text>
+  <text x="1074" y="554" class="t-body">Bearer 注入 / wrapFetcher</text>
+  <text x="1074" y="574" class="t-body">ProAccess 权限主体与规则</text>
+  <text x="1074" y="592" class="t-pill-amber">全走扩展点，不写死业务后端</text>
+  <rect x="1058" y="662" width="300" height="230" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="1058" y="662" width="4.5" height="230" rx="2" fill="#b45309" stroke="#b45309" stroke-width="0"/>
+  <text x="1074" y="686" class="t-card">三种标准挂载位置</text>
+  <text x="1074" y="702" class="t-body">A. 宿主 env 环境注入（跨页全局）</text>
+  <text x="1074" y="722" class="t-mono">   fetcher / location / handlers</text>
+  <text x="1074" y="742" class="t-mono">B. provideProExtensions / Host</text>
+  <text x="1074" y="760" class="t-muted">   复用宿主会话与路由不造二壳</text>
+  <text x="1074" y="780" class="t-body">C. 显式能力容器积木（局部守卫）</text>
+  <text x="1074" y="800" class="t-body">   可见节点，body 原样渲染子树</text>
+  <text x="1074" y="818" class="t-pill-green">   子积木在大纲 100% 可见可删换</text>
+  <line x1="200" y1="204" x2="200" y2="240" stroke="#5c5f66" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <line x1="720" y1="204" x2="720" y2="240" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <line x1="400" y1="636" x2="446" y2="636" stroke="#2468f2" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <line x1="1058" y1="794" x2="992" y2="794" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <text x="1025" y="782" class="t-muted" text-anchor="middle">env</text>
+  <path d="M 1376 170 L 1400 170 L 1400 918 L 720 918 L 720 894" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrow-amber)"/>
+  <text x="1394" y="230" class="t-pill-amber" text-anchor="end">纯运行端直连 · 绕过设计器（不进设计器拆结构）</text>
+  <rect x="40" y="930" width="1360" height="242" rx="10" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.2"/>
+  <rect x="40" y="930" width="6" height="242" rx="3" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="62" y="957" class="t-band">④ 运行时统一外观样式层（一套契约 · 一个执行函数 · 三层作用域）</text>
+  <text x="1382" y="956" class="t-muted" text-anchor="end">向上作用于全部积木与双端 · 共用 CSS 变量体系</text>
+  <rect x="64" y="970" width="396" height="188" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="64" y="970" width="4.5" height="188" rx="2" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="80" y="994" class="t-card">统一契约 RuntimeAppearanceConfig</text>
+  <text x="80" y="1010" class="t-body">pack 主题包（cxd/antd/green...）· dark 深浅色</text>
+  <text x="80" y="1030" class="t-body">density 密度（compact/comfortable）</text>
+  <text x="80" y="1050" class="t-body">chromeRadius 圆角 · brandColor 品牌色阶</text>
+  <text x="80" y="1070" class="t-body">theme 自定义 token 包 · cssVars 任意 CSS 变量</text>
+  <text x="80" y="1088" class="t-muted">收敛 ThemeChrome / Appearance / themeTokens</text>
+  <rect x="484" y="970" width="430" height="188" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="484" y="970" width="4.5" height="188" rx="2" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="500" y="994" class="t-card">统一执行与运行时动态控制（core 纯函数）</text>
+  <text x="500" y="1010" class="t-mono-dark">applyRuntimeAppearance(target, config)</text>
+  <text x="500" y="1030" class="t-body">统一写 data-theme / data-density / .dark / 圆角 /</text>
+  <text x="500" y="1050" class="t-body">--colors-brand-* 与 cssVars 到目标根节点</text>
+  <text x="500" y="1070" class="t-body">实例级接口 setAppearance(partial)：运行时一键切换</text>
+  <text x="500" y="1090" class="t-body">themeCss 样式块统一作用域注入与卸载清理</text>
+  <rect x="938" y="970" width="438" height="188" rx="8" fill="#ffffff" stroke="#d4d6d9" stroke-width="1.1"/>
+  <rect x="938" y="970" width="4.5" height="188" rx="2" fill="#7c3aed" stroke="#7c3aed" stroke-width="0"/>
+  <text x="954" y="994" class="t-card">三层作用域与多实例隔离</text>
+  <text x="954" y="1010" class="t-body">1. 应用实例默认：任意根积木 appearance 字段</text>
+  <text x="954" y="1030" class="t-mono">   appearanceScope: local（默认，只写当前根）/ document</text>
+  <text x="954" y="1048" class="t-muted">   namespace 隔离持久化键，多套应用互不串主题</text>
+  <text x="954" y="1068" class="t-body">2. 运行时动态：setAppearance 实时覆盖并可选持久化</text>
+  <text x="954" y="1088" class="t-body">3. 单积木局部：节点 cssVars / className / style 微调</text>
+  <line x1="700" y1="928" x2="700" y2="908" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="3,2" marker-end="url(#arrow-gray)"/>
+  <line x1="1200" y1="928" x2="1200" y2="908" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="3,2" marker-end="url(#arrow-gray)"/>
+</svg>
