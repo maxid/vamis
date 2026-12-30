@@ -138,6 +138,7 @@ export default defineConfig({
   plugins: [vue(), tailwindcss(), workspaceBareResolve(repo), copySdkStatic()],
   resolve: {
     alias: [
+      { find: '@maxid-open/vamis-editor', replacement: path.join(pkg('vamis-editor'), 'index.ts') },
       { find: '@maxid-open/vamis-ui', replacement: pkg('vamis-ui') },
       { find: '@maxid-open/vamis-core', replacement: pkg('vamis-core') },
       { find: '@maxid-open/vamis-formula', replacement: pkg('vamis-formula') },

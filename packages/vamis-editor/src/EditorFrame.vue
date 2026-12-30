@@ -10,6 +10,7 @@ import {
   makeTranslator,
   normalizeLocale,
   type EditorSelection,
+  type LocalRendererEntry,
   type RendererEnv,
   type SchemaObject,
   type TranslateFn,
@@ -17,6 +18,7 @@ import {
 
 const props = defineProps<{
   schema: SchemaObject
+  renderers?: Record<string, LocalRendererEntry>
   env?: Partial<RendererEnv>
   selection?: EditorSelection
 }>()
@@ -158,6 +160,7 @@ function mountFrame() {
     render: () =>
       h(VamisRoot, {
         schema: state.schema,
+        renderers: props.renderers,
         env: {
           ...state.env,
           mobileUI: true,

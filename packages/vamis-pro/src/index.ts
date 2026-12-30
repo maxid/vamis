@@ -4,7 +4,7 @@ export {
   type AdminAppearance, type AdminStyleConfig,
 } from './layouts/admin'
 export { compileLoginPage, type LoginPageConfig, type PresetLoginPanelConfig } from './layouts/login'
-export type { PageLayoutConfig } from './layouts/page'
+export { compilePageLayout, type PageLayoutConfig } from './layouts/page'
 export {
   compileResourcePage,
   type ResourceActionPattern,

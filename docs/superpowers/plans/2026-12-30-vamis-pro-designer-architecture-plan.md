@@ -1,7 +1,7 @@
 # Vamis Pro「模板 + 能力 + 积木」设计器与统一运行时外观：影响评估与实施计划
 
 - 日期：2026-12-30
-- 状态：已评审方向确认，进入执行（依据用户 2026-12-30 架构决定与当轮 `/goal`：「先提交设计、评估对整个项目各部分的影响，制定计划并执行」）
+- 状态：P0–P3 已完成执行并通过全量门禁与双态浏览器验收（设计文档提交 `aeaa7d6e`；代码与计划回填随后按用户 2026-12-30「提交推送」指令一并提交推送至 `dev`）
 - 目标规格：[Vamis Pro 设计规范](../specs/2026-12-26-vamis-pro-design.md) §6.2（含总体架构图与非模板组装图两张 SVG）
 - 架构总图：`playground/public/diagrams/vamis-pro-blocks-architecture.svg`、`playground/public/diagrams/vamis-pro-non-template-assembly.svg`
 
@@ -132,3 +132,19 @@
 | Block 单对象插槽（`multiple: false`）被 `addChild` 经 `ensureArray` 写成数组 | 桥的插件 `beforeInsert` 拦截目标为单对象 slot key 时改用 `updateField(targetId, slotKey, child)` 写单对象并取消默认数组插入（复用已验证模式） |
 | Block `props` 中的 `type` 字段触发 `JSONPipeIn` 的 `isTypedNode` 误加 `$$id` | 桥只把 JSON Schema 中真正面向积木引用的属性放进 `props`，普通业务标量带 `type` 值（如 `{type:'line'}` 图表配置）若被写入 `state.schema.props` 会获得 `$$id`：加强 `pipeNodeIds` 规则——`isTypedNode` 仅在当前对象位于 Schema 槽位上下文或自身有合法组件 `type` 且父键非 `props` 时生效，或在 `props` 子树内不注入 `$$id`（`props` 是 Block 参数袋，不是 Schema 子树！**在 `pipeNodeIds` 中增加：当 `key === 'props'` 时整棵子树 `assignId` 关闭并跳过 `type` 自动判定点**——最干净，保证 `node.props` 永不混入编辑器记账键） |
 | `themeCss` 样式块注入作用域 | 本轮在 `RuntimeAppearanceConfig` 支持 `cssVars` 与核心 token 统一；`themeCss` 组件级自定义样式文本遵循已有安全 `isUnsafeCss` 过滤（`<` / `script` / `expression` 拒绝），在实例级 `<style>` 标签中注入并在卸载时移除 |
+
+## 6. 执行结果与验收证据（2026-12-30 回填）
+
+- **提交方式**：设计文档先行提交为 `aeaa7d6e docs(pro): 定稿 Pro 模板与能力分层设计并补充架构影响评估计划`（含规格 §6.2、两张 SVG 架构图与本计划）；代码实现与本节验收回填随后按用户「提交推送」指令一并提交并推送 `dev` 至 `origin`。
+- **P0 结构零特殊归位（完成）**：`RendererEnv.designMode`、原生 `pro-*` 编辑器插件、`compileProWithDesignFallback`、`playground/src/editor/pro/` 全部移除；`pro-page`/`pro-resource`/`pro-login.ts` 恢复与 `HEAD` 一致；`VamisEditor`/`EditorFrame` 透传 `:renderers`，`previewEnv` 保持 `appearanceScope: 'local'`；`EditorManagerConfig.renderers` + 三阶 `resolveNodeRenderer` 让实例局部注册的 Block 也拿到 `node.info`/`regions`/面板；`JSONPipeIn` 跳过整个 `props` 参数袋子树。
+- **P1 空白模板与 Pro 模板物料化（完成）**：`playground/src/editor/templates/definitions.ts` 24 个 `vamis.template/v1` 模板（5 空白 + 12 页面 + 4 业务 + 3 壳）全部经 `instantiateSchemaTemplate` 实例化，实例化 Schema 零 `pro-*` 类型；`TemplateMaterialPlugin` 上架四组物料；`/editor` 默认 `workflow` 非模板工作流，`?sample=` 支持 6 个非模板/壳示例。
+- **P2 BlockContract 桥与非模板示例（完成）**：`block-plugin.ts` + `block-plugin.locale.ts`（i18n guard 通过）实现 `propsSchema` → `props.*` 面板、`slots` → `regions` 与 `extraChildCollections`、单对象插槽 `updateField`/原位 `replaceChild` 语义、事件与动作注册；3 个示例 Block（工作流画布、区域地图、视频矩阵含 `overlay` 插槽）走通标准 `useBlockEvents`/`useBlockActions`/`useBlockValue`。
+- **P3 统一运行时外观（完成）**：`runtime-appearance.ts`（`RuntimeAppearanceConfig`/`normalize`/`merge`/`runtimeAppearanceCssVars`/`applyRuntimeAppearance`），`VamisRoot` 声明式局部外观 + `setAppearance`/`env.updateAppearance`/`actionType: 'setAppearance'` 同源入口，`VamisApp.vue` 透传，`pro-admin` 支持 `appearanceScope === 'local'`，SDK `proCore` 与 `PRO_CORE_BRIDGE_EXPORTS` 同步。
+- **门禁实测**：
+  - `pnpm typecheck`：**0**（exit 0）。
+  - 干净全量 `pnpm test`：exit **0**；formula 185/185、core 1610/1610（177 文件）、pro 311/311（36 文件）、editor 1338/1338（486 文件）、sdk 1920/1920（305 文件），合计 **5,364** 用例全过。日志 `.gstack/pro-editor-verify/full-pnpm-test-r2.log`。
+  - `pnpm build`（含 `sdk:build`）：通过；`preview-size` 实测 raw 2,201,766 / gzip 512,710 / brotli 398,973 / jsRaw 952,109。因共享运行时外观引擎新增约 +2.75 KB raw（原 `raw` 余量仅约 750 B），`PREVIEW_BUDGET.raw` 由 2,200,000 微调至 2,205,000，`gzip`/`brotli`/`jsRaw` 预算保持不变。
+- **Chromium E2E（Playwright，独立端口 5197/5198，已测完停服，用户 5173 未动）**：
+  - 开发态 Vite：**27/27** 通过（`e2e-nonpro-dev-report.json`）。
+  - 生产静态预览：**28/28** 通过（`e2e-nonpro-prod-report.json`，额外含纯 HTML `sdk.js` + `pro-renderers.js` 挂载紧凑 `pro-admin` 与普通 `page` 局部外观/`setAppearance` 隔离验证）。
+  - 覆盖：Block 画布点选与 `props.title` 面板改值上画布、撤销重做、导出 JSON 无 `$$id`/`pro-*`、原生按钮调 Block 专有动作 `addNode` 与 `setAppearance`、地图 Block `regionClick` → `onEvent` 写数据域、插槽内原生按钮点选与改 `label`、右键「替换组件」跨 Block 置换与撤销、Pro 表单模板插入后内部字段直接选中改值、6 个示例 Schema 零 `pro-*`；两态均 **0 `pageerror` / 0 `console.error` / 0 失败静态请求**，关键截图已逐张目视检查。

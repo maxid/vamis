@@ -20,6 +20,22 @@ export function toPlainSchema(value: unknown): Record<string, unknown> {
   return JSON.parse(JSON.stringify(value)) as Record<string, unknown>
 }
 
+/**
+ * 可视化编辑器画布注入到 Schema 上的内部记账键。
+ * 仅剥离 Pro 配置根层，不触碰业务 `data` / `api` 内部的合法 `$` 字段，也不递归改写原生插槽子树。
+ */
+export const PRO_EDITOR_INTERNAL_KEYS = [
+  '$$id',
+  '__editorPath',
+  '__editorId',
+  '__editorPlaceholder',
+  '__editorRegion',
+] as const
+
+function stripEditorInternalKeys(target: Record<string, unknown>): void {
+  for (const key of PRO_EDITOR_INTERNAL_KEYS) delete target[key]
+}
+
 function appendClassName(target: SchemaObject, className: unknown): SchemaObject {
   if (typeof className !== 'string' || !className.trim()) return target
   const prev = typeof target.className === 'string' ? target.className.trim() : ''
@@ -55,6 +71,15 @@ const LOGIN_RUNTIME_KEYS = [
 export function compileProLoginNode(schema: SchemaObject): SchemaObject {
   const raw = toPlainSchema(schema)
   for (const key of LOGIN_RUNTIME_KEYS) delete raw[key]
+  stripEditorInternalKeys(raw)
+  // 编辑器画布注入的空插槽占位节点（`__editorPlaceholder`）不是用户自定义面板，剥离后再判 `panel`/`body`/`mode` 互斥。
+  if (Array.isArray(raw.body)) {
+    const realBody = raw.body.filter(
+      (item) => !(item && typeof item === 'object' && (item as Record<string, unknown>).__editorPlaceholder === true),
+    )
+    if (realBody.length) raw.body = realBody
+    else delete raw.body
+  }
   return compileLoginPage(raw as unknown as LoginPageConfig)
 }
 
@@ -75,6 +100,7 @@ export function compileProPageNode(schema: SchemaObject): SchemaObject {
       delete raw[key]
     }
   }
+  stripEditorInternalKeys(raw)
 
   const fields = raw.fields as ProResourceField[] | undefined
   const dicts = raw.dicts as Record<string, ProDictSpec> | undefined
@@ -172,6 +198,9 @@ export function compileProResourceNode(schema: SchemaObject): SchemaObject {
       delete raw[key]
     }
   }
+  stripEditorInternalKeys(raw)
+  const idPrefixOption = typeof raw.idPrefix === 'string' && raw.idPrefix ? { idPrefix: raw.idPrefix } : {}
+  delete raw.idPrefix
   let compiled: SchemaObject
   if ('crudSpec' in raw) {
     if (!isPlainRecord(raw.crudSpec)) throw new ProCompileError('INVALID_RESOURCE_SPEC', 'crudSpec')
@@ -183,8 +212,7 @@ export function compileProResourceNode(schema: SchemaObject): SchemaObject {
     const spec = clonePlainData(raw.crudSpec) as unknown as ProCrudSpec
     if (spec.resource === undefined && typeof raw.resource === 'string') spec.resource = raw.resource
     if (spec.label === undefined && typeof raw.title === 'string') spec.label = raw.title
-    const idPrefix = typeof raw.idPrefix === 'string' && raw.idPrefix ? { idPrefix: raw.idPrefix } : {}
-    compiled = compileResourceCrud(spec, idPrefix)
+    compiled = compileResourceCrud(spec, idPrefixOption)
   } else if (raw.pattern === 'resource-management') {
     const { binding, ...pattern } = raw as { binding?: ResourceBinding } & Record<string, unknown>
     if (!binding || typeof binding !== 'object') {

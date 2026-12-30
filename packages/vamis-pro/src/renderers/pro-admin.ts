@@ -21,6 +21,7 @@ import {
   EnvKey,
   SchemaRenderer,
   appAppearance,
+  applyRuntimeAppearance,
   applyThemeChrome,
   createAppHistoryBridge,
   createDefaultEnv,
@@ -646,7 +647,7 @@ export const ProAdminRenderer = defineComponent({
       const input = preferencesInput()
       return input?.entry !== 'none'
     })
-    const prefsApplyToDocument = computed(() => preferencesInput()?.applyToDocument === true)
+    const prefsApplyToDocument = computed(() => childEnv.appearanceScope !== 'local' && preferencesInput()?.applyToDocument === true)
     const prefsPersistKeys = (() => {
       const list = preferencesInput()?.persistKeys
       return Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string') : undefined
@@ -1672,14 +1673,32 @@ export const ProAdminRenderer = defineComponent({
       }
     })
 
-    // ---------- 主题 / 深色 / 密度 / 品牌色同步（与 VamisRoot 的 appAppearance 同一实现） ----------
+    // ---------- 主题 / 深色 / 密度 / 品牌色同步（默认全局；appearanceScope === 'local' 时经统一外观引擎只写外层包裹节点） ----------
     const chromeOwner = Symbol('vamis-pro-admin')
     const appearance = computed(() => (compiledApp.value.schema ? appAppearance(compiledApp.value.schema) : undefined))
-    watch(appearance, (value) => syncAppAppearance(chromeOwner, value), { immediate: true })
+    const localAppearanceScope = () => childEnv.appearanceScope === 'local'
+    const localThemeWrapEl = ref<HTMLElement | null>(null)
+    watch(appearance, (value) => {
+      if (localAppearanceScope()) return
+      syncAppAppearance(chromeOwner, value)
+    }, { immediate: true })
     const chromeRadius = computed(
       () => appearance.value?.chromeRadius ?? (childEnv.chromeRadius === 'round' ? 'round' : undefined),
     )
-    watch(chromeRadius, (value) => syncDocumentChromeRadius(chromeOwner, value === 'round'), { immediate: true })
+    watch(chromeRadius, (value) => {
+      if (localAppearanceScope()) return
+      syncDocumentChromeRadius(chromeOwner, value === 'round')
+    }, { immediate: true })
+    watch([localThemeWrapEl, appearance, () => childEnv.appearanceScope], ([el], _old, onCleanup) => {
+      if (!el || !localAppearanceScope()) return
+      const a = appearance.value
+      const cfg = {
+        ...(a || {}),
+        pack: a?.theme,
+        chromeRadius: a?.chromeRadius ?? (childEnv.chromeRadius === 'round' ? 'round' : undefined),
+      }
+      onCleanup(applyRuntimeAppearance(el, cfg))
+    }, { immediate: true, flush: 'post' })
 
     function findShellRootEl(): HTMLElement | null {
       const raw = componentInstance?.vnode.el as Node | null | undefined
@@ -1970,8 +1989,10 @@ export const ProAdminRenderer = defineComponent({
       progressController.dispose()
       accessScope.dispose()
       if (childEnv.onAppSchemaLoadingChange) childEnv.onAppSchemaLoadingChange = undefined
-      syncDocumentChromeRadius(chromeOwner, false)
-      syncAppAppearance(chromeOwner)
+      if (!localAppearanceScope()) {
+        syncDocumentChromeRadius(chromeOwner, false)
+        syncAppAppearance(chromeOwner)
+      }
     })
 
     return () => {
@@ -2013,10 +2034,12 @@ export const ProAdminRenderer = defineComponent({
 
       const withProgress = (content: ReturnType<typeof h>) => {
         const prefsDrawer = prefsEnabled.value && preferencesOpen.value ? renderPreferencesDrawer() : null
-        if (!prefsEnabled.value) {
-          return progressBarCfg.enabled ? h(Fragment, null, [...progressChildren, content]) : content
-        }
-        return h(Fragment, null, [...progressChildren, content, ...(prefsDrawer ? [prefsDrawer] : [])])
+        const inner = !prefsEnabled.value
+          ? (progressBarCfg.enabled ? h(Fragment, null, [...progressChildren, content]) : content)
+          : h(Fragment, null, [...progressChildren, content, ...(prefsDrawer ? [prefsDrawer] : [])])
+        return localAppearanceScope()
+          ? h('div', { ref: localThemeWrapEl, style: { display: 'contents' }, 'data-pro-local-theme': '' }, [inner])
+          : inner
       }
 
       if (accessCfg.value?.subjectApi && !subjectReady.value) {

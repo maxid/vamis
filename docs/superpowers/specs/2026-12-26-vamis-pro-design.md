@@ -6,6 +6,7 @@
 - 依据：[AI 驱动的应用前端生成与协同编辑 §4–5](2026-12-26-vamis-ai-frontend-authoring-design.md)、[组件契约单一真源](2026-12-25-vamis-component-contract-single-source.md)、[App](../../design/component/functional/app.md)、[样式规范](2026-11-15-vamis-style-standard.md)。
 - 实现：[私有工作区模块](../../../packages/vamis-pro/README.md)。
 - 阅读约定：§3 是 Pro-00 的 v1 基线，§7.1 记录 Pro-01 验收，§8 是新工程的接入契约。旧签名保留用于迁移；阶段验收不等于全部企业能力已交付。
+- 设计器落地状态（2026-12-30）：§6.2「Pro = 模板 + 能力，组件结构层次零特殊处理」及统一运行时外观已按 [影响评估与实施计划](../plans/2026-12-30-vamis-pro-designer-architecture-plan.md) P0–P3 执行完毕并通过干净全量 `pnpm test` 与 Chromium 双态 E2E 验收（精确计数与证据见计划 §6）；§6.1 仅为已被取代的初版历史记录（首轮代码从未 commit，已移除/还原）。
 - 关联专项设计（已定稿并批准实施）：[通用动作流编排与数据变换扩展设计规范](2026-12-26-vamis-generic-flow-and-crypto-design.md)（包含通用原语规范与标注为「资料性示例」的企业认证消费方式；实施完成前以组件现状文档记载为准）。
 - 通用性边界衔接（2026-12-28）：Vamis Pro 保持后端无关，只通过扩展点（`env`、`hooks`、`wrapFetcher`、`override`/`wrap`/`types`、`provideProExtensions`、`provideProAdminHost` 等）与业务系统打通，不加特定后端信封、字段或接口路径定制。产品个性化作者态信封经消费方注册的 `EnvelopeCodec` 支持；与 Schema 模板、低频辅助设计器的衔接及与 Amis 水标双轨验收见 [Vamis 通用扩展点与架构完善设计规范](2026-12-28-vamis-extension-architecture-design.md)。本文 §8.1「作者入口 `createAdminApp` 与 `pro-admin` 运行时入口」分工保留为 Pro 既有契约，扩展工具链按上述新规范边界组合调用。
 - 业界共性演进规划与实施衔接（2026-12-29，实施中已落地主体批次）：[Vamis Pro 业界共性能力提取与演进设计规划](2026-12-29-vamis-pro-industry-commonality-design.md)（跨流派提取 C1–C10 共性域与 C9 进度条/菜单转场、C10 Block 扩展规则）及 [实施计划](../plans/2026-12-29-vamis-pro-commonality-and-benchmark-plan.md)。G-A～G-D、E-1 与示例对标 D-B1～D-B4 已实施并实测验收（证据见规划 §7.8/§9.8 与 `docs/reports/2026-12-29-vamis-pro-commonality-benchmark-report.md`）；E-2（Pro-03/Pro-04）未获单独授权未启动、保持 `planned` 与未勾，`private: true` 不变。
@@ -235,7 +236,7 @@ detail: { presentation: drawer, source: currentRow }
 
 <!-- PRO_CAPABILITY_TABLE_END -->
 
-## 6. Editor 与 AI 交接（待实施）
+## 6. Editor 与 AI 交接（§6.2 设计器结构原则已落地验收；AI 交接其余部分待实施）
 
 - 生成入口查询目标构建的组件契约，不维护第二份事件和属性目录。模式显式声明所需组件、字段、动作和适用版本。能力不明、接口缺失、作用域不匹配或权限未确认时返回待绑定项或错误。
 - 应用清单沿用 AI 规范 §5.2 的约束，先对齐 LCDP，再决定是否需要新 IR kind。编译前检查页面引用、重复路由、循环依赖、跨页参数、资源修订及业务词包。不得把候选 `UiApplication` 当成现有运行时 API。

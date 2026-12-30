@@ -1,7 +1,6 @@
 import { reactive } from 'vue'
 import {
   canInsertChild,
-  childCollections,
   cloneSchema,
   ensureArray,
   getNodeAt,
@@ -10,11 +9,13 @@ import {
   insertKeyFor,
   isAncestorPath,
   joinPath,
+  lookupLocalRendererMap,
   moveAt,
   pushToast,
   removeAt,
   resolveRenderer,
   setByPathCopy,
+  type LocalRendererEntry,
   type RendererConfig,
   type SchemaObject,
   type TranslateFn,
@@ -50,7 +51,9 @@ import {
   type SubRendererInfo,
   type ToolbarItem,
 } from './plugin'
+import type { SchemaNode } from '@maxid-open/vamis-core'
 import type { ComponentContractDiagnostic, ComponentPropertyContract, ComponentStyleContract } from '@maxid-open/vamis/contracts'
+import { mergeExtraChildCollections, type EditorChildCollection } from './child-collections'
 import {
   composePropertyContractPanel,
   hasContractPropertyReferences,
@@ -109,6 +112,10 @@ export interface EditorManagerConfig extends PluginEventListener {
   disableBuiltinPlugin?: boolean
   disablePluginList?: string[] | ((id: string, plugin: PluginClass) => boolean)
   plugins?: PluginRegistration[]
+  /** 宿主级额外子集合解析（与插件 `extraChildCollections` 叠加，用于自定义容器/壳插槽子节点索引）。 */
+  extraChildCollections?: (schema: SchemaObject) => EditorChildCollection[] | undefined | void
+  /** 实例级局部渲染表（与 `<VamisRoot :renderers>` 同源）：让仅局部注册的自定义积木/Block 也能被节点索引与面板识别。 */
+  renderers?: Record<string, LocalRendererEntry>
   isHiddenProps?: (key: string) => boolean
   translate?: TranslateFn
 }
@@ -555,12 +562,56 @@ export class EditorManager {
     return node.schema
   }
 
+  resolveChildCollections(schema: SchemaObject): EditorChildCollection[] {
+    return mergeExtraChildCollections(schema, [
+      ...this.plugins.map((plugin) =>
+        plugin.extraChildCollections ? plugin.extraChildCollections.bind(plugin) : undefined,
+      ),
+      this.config.extraChildCollections,
+    ])
+  }
+
+  /** 位于父节点非数组单对象 `schema` 属性槽（如路由项 `schema`）的子根：不可经集合 splice 删除/移动/替换。 */
+  private isSingleObjectSchemaSlot(node: EditorNode): boolean {
+    const raw = node.parent?.schema?.schema
+    return (
+      node.region === 'schema' &&
+      !!node.parent &&
+      !Array.isArray(raw) &&
+      !!raw &&
+      typeof raw === 'object'
+    )
+  }
+
+  /** 解析节点渲染器：实例 `:renderers` 优先于全局注册表；仅有 Block 插件声明契约时兜底为可索引配置。 */
+  private resolveNodeRenderer(schema: SchemaObject): RendererConfig | null {
+    const type = schema.type
+    if (type) {
+      const local = lookupLocalRendererMap(this.config.renderers, type)
+      if (local) return local
+    }
+    const globalRenderer = resolveRenderer(type, schema)
+    if (globalRenderer) return globalRenderer
+    if (
+      type &&
+      this.plugins.some(
+        (plugin) =>
+          !plugin.disabledRendererPlugin &&
+          plugin.rendererName &&
+          String(plugin.rendererName).toLowerCase() === String(type).toLowerCase(),
+      )
+    ) {
+      return { type, component: {} as RendererConfig['component'] }
+    }
+    return null
+  }
+
   private refreshNodes() {
     this.nodes.clear()
     const visit = (schema: SchemaObject, path: string, parent?: EditorNode, region = '', index = 0) => {
       const id = String(schema.$$id || '')
       if (!id) return
-      const renderer = resolveRenderer(schema.type, schema)
+      const renderer = this.resolveNodeRenderer(schema)
       const node: EditorNode = {
         id,
         path,
@@ -603,7 +654,14 @@ export class EditorManager {
       }
       this.nodes.set(id, node)
       parent?.children.push(node)
-      for (const collection of childCollections(schema)) {
+      if (this.isSingleObjectSchemaSlot(node)) {
+        node.removable = false
+        node.draggable = false
+        node.moveable = false
+        node.duplicatable = false
+        node.replaceable = false
+      }
+      for (const collection of this.resolveChildCollections(schema)) {
         collection.nodes.forEach((child, childIndex) => {
           if (child && typeof child === 'object') {
             visit(child as SchemaObject, joinPath(path, collection.key, childIndex), node, collection.key, childIndex)
@@ -1020,7 +1078,8 @@ export class EditorManager {
     }
     const child = JSONPipeIn(cloneSchema(json), true)
     if (!this.accept(target, region, child)) return null
-    const collection = ensureArray(target.schema, region)
+    const rawCollection = target.schema[region]
+    const collection = Array.isArray(rawCollection) ? rawCollection : rawCollection != null ? [rawCollection] : []
     const beforeIndex = beforeId
       ? collection.findIndex((item) => item && typeof item === 'object' && item.$$id === beforeId)
       : -1
@@ -1132,7 +1191,7 @@ export class EditorManager {
 
   private moveBy(direction: -1 | 1, id: string) {
     const node = this.getNodeById(id)
-    if (!node?.parent || !node.moveable) return false
+    if (!node?.parent || !node.moveable || this.isSingleObjectSchemaSlot(node)) return false
     const siblings = ensureArray(node.parent.schema, node.region || '')
     if (node.index + direction < 0 || node.index + direction >= siblings.length) return false
     const target = siblings[node.index + direction]
@@ -1157,6 +1216,7 @@ export class EditorManager {
     const target = this.getNodeById(id)
     const source = this.getNodeById(sourceId)
     if (!target || !source || source.id === target.id || isAncestorPath(source.path, target.path)) return false
+    if (this.isSingleObjectSchemaSlot(source)) return false
     if (!this.accept(target, region, source.schema, sourceId)) return false
     const context: MoveEventContext = {
       ...this.buildEventContext(target),
@@ -1189,7 +1249,10 @@ export class EditorManager {
   }
 
   del(ids: string | string[]) {
-    const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => this.getNodeById(id)?.path)
+    const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => {
+      const node = this.getNodeById(id)
+      return !!node?.path && !this.isSingleObjectSchemaSlot(node)
+    })
     if (!list.length) return false
     const first = this.getNodeById(list[0])!
     const context: DeleteEventContext = {
@@ -1216,7 +1279,7 @@ export class EditorManager {
     let duplicated: EditorNode | null = null
     for (const id of list) {
       const node = this.getNodeById(id)
-      if (!node?.parent || !node.duplicatable) continue
+      if (!node?.parent || !node.duplicatable || this.isSingleObjectSchemaSlot(node)) continue
       const siblings = ensureArray(node.parent.schema, node.region || '')
       const next = siblings[node.index + 1]
       duplicated = this.addChild(
@@ -1275,7 +1338,7 @@ export class EditorManager {
 
   replaceChild(id: string, json: SchemaObject, subRenderer?: SubRendererInfo | RendererInfo): boolean {
     const node = this.getNodeById(id)
-    if (!node?.replaceable) return false
+    if (!node?.replaceable || this.isSingleObjectSchemaSlot(node)) return false
     const replacement = JSONPipeIn(cloneSchema(json), true)
     const context: ReplaceEventContext = {
       ...this.buildEventContext(node),
@@ -1291,7 +1354,12 @@ export class EditorManager {
     } else {
       const info = getParentInfo(next, node.path)
       if (!info) return false
-      ensureArray(info.parent, info.key)[info.index] = event.context.data
+      if (info.parent[info.key] != null && !Array.isArray(info.parent[info.key])) {
+        // 非数组单对象插槽（如 Block `multiple: false` 插槽）：原位替换对象，保持非数组形态。
+        info.parent[info.key] = event.context.data
+      } else {
+        ensureArray(info.parent, info.key)[info.index] = event.context.data
+      }
       this.commit(next, String(event.context.data.$$id || ''))
     }
     this.trigger('after-replace', context)

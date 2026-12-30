@@ -31,7 +31,12 @@ import { useRendererHub, createStoreId } from './store/hub'
 import { isVamisDebugEnabled } from './diagnostic'
 import { acquireDebugPanel } from './debug-host'
 import { syncDocumentChromeRadius } from './chrome-radius'
-import { appAppearance, brandScaleVars, normalizeAppearanceFields, syncAppAppearance } from './utils/app-appearance'
+import { appAppearance, syncAppAppearance } from './utils/app-appearance'
+import {
+  mergeRuntimeAppearance,
+  runtimeAppearanceCssVars,
+  type RuntimeAppearanceConfig,
+} from './runtime-appearance'
 import { provideRendererScope } from './renderer-scope'
 import type { DebugDataLevel } from './debug'
 import SchemaRenderer from './SchemaRenderer.vue'
@@ -46,12 +51,14 @@ const props = defineProps<{
   env?: Partial<RendererEnv>
   renderers?: Record<string, LocalRendererEntry>
   appearanceScope?: 'local' | 'document'
+  /** 统一运行时外观配置（显式传入且未指定 appearanceScope 时默认按 `'local'` 作用域作用于当前实例）。 */
+  appearance?: RuntimeAppearanceConfig
 }>()
 
 provideRendererScope(() => props.renderers)
 
 const appearanceScopeMode = computed<'local' | 'document'>(
-  () => props.appearanceScope || props.env?.appearanceScope || 'document',
+  () => props.appearanceScope || props.env?.appearanceScope || (props.appearance ? 'local' : 'document'),
 )
 const currentLocale = computed(() => normalizeLocale(props.locale || props.env?.locale || getDefaultLocale()))
 const explicitDirection = computed<Direction | undefined>(() => normalizeDirection(props.direction))
@@ -165,7 +172,25 @@ onBeforeUnmount(() => {
   syncAppAppearance(chromeOwner)
 })
 
-defineExpose({ scoped })
+const runtimeAppearanceState = ref<RuntimeAppearanceConfig>({})
+function setAppearance(partial: Partial<RuntimeAppearanceConfig>): RuntimeAppearanceConfig {
+  runtimeAppearanceState.value = mergeRuntimeAppearance(runtimeAppearanceState.value, partial)
+  return runtimeAppearanceState.value
+}
+env.updateAppearance = setAppearance
+{
+  const localSetAppearance = (input: PlainObject) => {
+    setAppearance((input?.appearance && typeof input.appearance === 'object' ? input.appearance : input) as Partial<RuntimeAppearanceConfig>)
+    return { ok: true }
+  }
+  if (env.actionHandlers instanceof Map) {
+    if (!env.actionHandlers.has('setAppearance')) env.actionHandlers.set('setAppearance', localSetAppearance as never)
+  } else if (!env.actionHandlers?.setAppearance) {
+    env.actionHandlers = { ...env.actionHandlers, setAppearance: localSetAppearance as never }
+  }
+}
+
+defineExpose({ scoped, setAppearance })
 
 const mobileViewport = ref(schemaEnvIsMobile())
 let removeEnvMobileListener: (() => void) | undefined
@@ -209,10 +234,12 @@ const definitions = computed<Record<string, SchemaObject>>(() => {
 })
 provideDefinitions(definitions)
 const documentAppearance = computed(() => appAppearance(widget.value))
-const localAppearance = computed(() => {
+const localAppearance = computed<RuntimeAppearanceConfig>(() => {
   const raw = props.schema
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
-  return normalizeAppearanceFields((raw as PlainObject).appearance)
+  const schemaAppearance = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? (raw as PlainObject).appearance
+    : undefined
+  return mergeRuntimeAppearance(mergeRuntimeAppearance(schemaAppearance, props.appearance), runtimeAppearanceState.value)
 })
 const appearance = computed(() => (appearanceScopeMode.value === 'local' ? localAppearance.value : documentAppearance.value))
 const chromeRadius = computed(() => appearance.value?.chromeRadius ?? (env.chromeRadius === 'round' ? 'round' : undefined))
@@ -231,38 +258,17 @@ watch([documentAppearance, appearanceScopeMode], ([value, scope]) => {
   }
   syncAppAppearance(chromeOwner, value)
 }, { immediate: true })
-watch([rootEl, localAppearance, appearanceScopeMode], ([el, value, scope], _old, onCleanup) => {
-  if (scope !== 'local' || !el) return
-  const undo: Array<() => void> = []
-  const setAttr = (key: string, attrValue: string) => {
-    const prev = el.getAttribute(key)
-    undo.push(() => (prev === null ? el.removeAttribute(key) : el.setAttribute(key, prev)))
-    el.setAttribute(key, attrValue)
-  }
-  if (value?.theme) {
-    setAttr('data-theme', value.theme)
-    setAttr('data-accent', ['green', 'amber', 'gold'].includes(value.theme) ? value.theme : 'blue')
-  }
-  if (value?.dark !== undefined) {
-    const prevDark = el.classList.contains('dark')
-    undo.push(() => el.classList.toggle('dark', prevDark))
-    el.classList.toggle('dark', value.dark)
-  }
-  if (value?.brandColor) {
-    const dark = value.dark ?? el.classList.contains('dark')
-    for (const [key, color] of Object.entries(brandScaleVars(value.brandColor, dark))) {
-      const prev = el.style.getPropertyValue(key)
-      const priority = el.style.getPropertyPriority(key)
-      undo.push(() => el.style.setProperty(key, prev, priority))
-      el.style.setProperty(key, color)
-    }
-  }
-  onCleanup(() => undo.forEach(fn => fn()))
-}, { immediate: true, flush: 'post' })
+const localPack = computed(() => (appearanceScopeMode.value === 'local' ? localAppearance.value.pack : undefined))
+const localAccent = computed(() => {
+  const pack = localPack.value
+  return pack ? (pack === 'green' || pack === 'amber' || pack === 'gold' ? pack : 'blue') : undefined
+})
+const localDark = computed(() => appearanceScopeMode.value === 'local' && localAppearance.value.dark === true)
 const density = computed(() => appearance.value?.density ?? ir.value.metadata.style?.density)
 const rootVars = computed(() => resolveCssVars({
   ...themeTokens(env.theme),
   ...(ir.value.metadata.style?.cssVars || {}),
+  ...(appearanceScopeMode.value === 'local' ? runtimeAppearanceCssVars(localAppearance.value) : {}),
 }))
 </script>
 
@@ -270,6 +276,9 @@ const rootVars = computed(() => resolveCssVars({
   <div
     ref="rootEl"
     class="vamis-root w-full text-foreground"
+    :class="localDark ? 'dark' : undefined"
+    :data-theme="localPack"
+    :data-accent="localAccent"
     data-api-version="lcdp.ir/v1"
     :dir="rootDir"
     :data-density="density"

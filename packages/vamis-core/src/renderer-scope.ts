@@ -14,7 +14,7 @@ export function normalizeLocalRenderer(type: string, entry?: LocalRendererEntry 
   return { type: String(type || '').toLowerCase(), component: entry as RendererConfig['component'] }
 }
 
-function lookupLocalRendererMap(
+export function lookupLocalRendererMap(
   map: Record<string, LocalRendererEntry> | undefined,
   type?: string,
 ): RendererConfig | undefined {

@@ -1,4 +1,5 @@
 import { childCollections, ensureArray, joinPath, type SchemaObject, type TranslateFn } from '@maxid-open/vamis-core'
+import type { ChildCollectionResolver } from './child-collections'
 import type { EditorManager, EditorNode } from './manager'
 import { REGION_LABELS } from './tree'
 
@@ -137,10 +138,11 @@ export function applyActivePageRegionPlaceholders(
   root: SchemaObject,
   context: RegionActivationContext = {},
   translate?: TranslateFn,
+  resolveCollections: ChildCollectionResolver = childCollections,
 ): void {
   const visit = (node: SchemaObject, path: string) => {
     if (!node || typeof node !== 'object' || node.__editorPlaceholder) return
-    for (const { key, nodes } of childCollections(node)) {
+    for (const { key, nodes } of resolveCollections(node)) {
       nodes.forEach((child, index) => {
         if (child && typeof child === 'object') visit(child as SchemaObject, joinPath(path, key, index))
       })
@@ -215,12 +217,13 @@ export function injectRegionPlaceholders(
   manager: Pick<EditorManager, 'getNodeByPath'> | PlaceholderManager,
   context: RegionActivationContext = {},
   translate?: TranslateFn,
+  resolveCollections: ChildCollectionResolver = childCollections,
 ): RegionPlaceholder[] {
   const inserted: RegionPlaceholder[] = []
 
   const visit = (node: SchemaObject, path: string) => {
     if (!node || typeof node !== 'object' || node.__editorPlaceholder) return
-    const children = childCollections(node)
+    const children = resolveCollections(node)
     for (const { key, nodes } of children) {
       nodes.forEach((child, index) => {
         if (!child || typeof child !== 'object') return
@@ -284,13 +287,16 @@ export function injectRegionPlaceholders(
  * Amis 编辑器靠 `ensureSchemaId` 给每个节点补 `u:` id，`themeCss` 才会生成类与 `<style>`。
  * Vamis 不在业务 Schema 上强写 `id`，只在画布克隆体上按 path 生成确定性 id，避免回写污染导出。
  */
-export function ensurePreviewNodeIds(root: SchemaObject): void {
+export function ensurePreviewNodeIds(
+  root: SchemaObject,
+  resolveCollections: ChildCollectionResolver = childCollections,
+): void {
   const visit = (node: SchemaObject, path: string) => {
     if (!node || typeof node !== 'object' || node.__editorPlaceholder) return
     if (typeof node.type === 'string' && node.type && (node.id == null || node.id === '')) {
       node.id = `u:ve-${path === '' ? 'root' : path.replace(/[^a-zA-Z0-9_-]/g, '-')}`
     }
-    for (const { key, nodes } of childCollections(node)) {
+    for (const { key, nodes } of resolveCollections(node)) {
       nodes.forEach((child, index) => {
         if (child && typeof child === 'object') visit(child as SchemaObject, joinPath(path, key, index))
       })

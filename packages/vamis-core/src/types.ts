@@ -411,6 +411,8 @@ export interface RendererEnv {
   formulaFilters?: Record<string, (input: any, ...args: any[]) => any>
   /** 外观作用域：默认 `'document'` 保持原行为；`'local'` 时主题/深色/圆角/品牌色只写当前 VamisRoot 根元素。 */
   appearanceScope?: 'local' | 'document'
+  /** 实例级动态外观更新入口（由 `VamisRoot` 注入，合并增量到当前实例外观；多实例互不串扰）。 */
+  updateAppearance?: (partial: Partial<import('./runtime-appearance').RuntimeAppearanceConfig>) => void
   /** 对齐 Amis `env.customStyleClassPrefix`：themeCss / wrapperCustomStyle 规则加前缀（如 `.dark`）。 */
   customStyleClassPrefix?: string
   /** 对齐 Amis `env.mobileUI`。Remark 等只认这个开关，不要用 768 视口误判。 */

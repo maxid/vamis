@@ -1,5 +1,5 @@
 import type { VNode } from 'vue'
-import type { RendererConfig, SchemaCollection, SchemaObject } from '@maxid-open/vamis-core'
+import type { RendererConfig, SchemaCollection, SchemaNode, SchemaObject } from '@maxid-open/vamis-core'
 import type { ComponentPropertyContract, ComponentStyleContract } from '@maxid-open/vamis/contracts'
 import type { EditorManager, EditorNode } from './manager'
 import type { ActionGroup, EditorActionField } from './event-actions'
@@ -354,6 +354,8 @@ export interface PluginInterface extends PluginEventListener, Partial<BasicRende
     subRenderers: SubRendererInfo[],
     renderers: RendererConfig[],
   ) => BasicSubRenderInfo | BasicSubRenderInfo[] | void
+  /** 声明该插件关心的额外子集合键（core `CHILD_COLLECTION_KEYS` 之外的插槽，如自定义插槽、`pages`、`schema` 等），参与节点索引与 `__editorPath` 标注。 */
+  extraChildCollections?: (schema: SchemaObject) => Array<{ key: string; nodes: SchemaNode[] }> | undefined | void
   dispose?: () => void
 }
 
@@ -413,6 +415,7 @@ export abstract class BasePlugin implements PluginInterface {
   properties?: readonly ComponentPropertyContract[] | ((schema: SchemaObject) => readonly ComponentPropertyContract[])
   styles?: readonly ComponentStyleContract[] | ((schema: SchemaObject) => readonly ComponentStyleContract[])
   contractPanelLayout?: boolean
+  extraChildCollections?: (schema: SchemaObject) => Array<{ key: string; nodes: SchemaNode[] }> | undefined | void
 
   constructor(readonly manager: EditorManager) {}
 

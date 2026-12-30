@@ -36,7 +36,7 @@ const EXPECTATIONS: Record<string, SampleExpectation> = {
   },
   'display-extra.yaml': {
     title: '展示与富媒体',
-    texts: ['媒体', 'Markdown', '码与趋势', '文档预览占位', 'office-viewer', 'pdf-viewer'],
+    texts: ['媒体', 'Markdown', '码与趋势', '文档预览占位'],
   },
   'editor-showcase.yaml': {
     title: '编辑器示例',
@@ -197,6 +197,12 @@ describe('playground YAML examples smoke', () => {
       expect(host.querySelectorAll('.vamis-node').length, `${file}: no rendered node`).toBeGreaterThan(0)
       for (const text of [expected.title, ...expected.texts]) {
         expect(host.textContent || '', `${file}: missing key text "${text}"`).toContain(text)
+      }
+      // office-viewer / pdf-viewer 自 384b4c9e 起为真实查看器（加载失败态文本不含连字符 type 名），
+      // 改断言真实渲染器根节点的 data-slot 标记存在，比占位时代的字符串文本更直接。
+      if (file === 'display-extra.yaml') {
+        expect(host.querySelector('[data-slot="office-viewer"]'), 'display-extra.yaml: office-viewer mounted').not.toBeNull()
+        expect(host.querySelector('[data-slot="pdf-viewer"]'), 'display-extra.yaml: pdf-viewer mounted').not.toBeNull()
       }
     },
   )

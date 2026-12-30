@@ -4,7 +4,6 @@ import '@maxid-open/vamis'
 import { ToastHost, VamisRoot } from '@maxid-open/vamis'
 import {
   IR_API_VERSION,
-  annotateEditorPaths,
   applyEnvelopeSchema,
   canInsertChild,
   cloneSchema,
@@ -64,6 +63,7 @@ import EditorContextMenu from './EditorContextMenu.vue'
 import EditorInsertDrawer from './EditorInsertDrawer.vue'
 import EditorSubRendererPicker from './EditorSubRendererPicker.vue'
 import { applyActivePageRegionPlaceholders, ensurePreviewNodeIds, injectRegionPlaceholders } from './preview'
+import { annotateEditorChildPaths } from './child-collections'
 import {
   findOverlayNodeElement,
   isPlaceholderElement,
@@ -283,11 +283,12 @@ const previewWidget = computed(() => {
   const context = { activePath: selectedPath.value, dropPath: dropPath.value }
   const cloned = cloneSchema(manager.state.schema)
   const filtered = props.schemaFilter ? props.schemaFilter(cloned, isPreview.value) : cloned
-  annotateEditorPaths(filtered)
-  ensurePreviewNodeIds(filtered)
+  const resolveCollections = (schema: SchemaObject) => manager.resolveChildCollections(schema)
+  annotateEditorChildPaths(filtered, resolveCollections)
+  ensurePreviewNodeIds(filtered, resolveCollections)
   if (!isPreview.value) {
-    applyActivePageRegionPlaceholders(filtered, context, editorTranslate.value)
-    injectRegionPlaceholders(filtered, manager, context, editorTranslate.value)
+    applyActivePageRegionPlaceholders(filtered, context, editorTranslate.value, resolveCollections)
+    injectRegionPlaceholders(filtered, manager, context, editorTranslate.value, resolveCollections)
   }
   return filtered
 })
@@ -341,6 +342,8 @@ const previewEnv = computed<Partial<RendererEnv>>(() => {
     translate: canvasTranslate,
     theme: props.theme || props.vamisEnv?.theme || props.amisEnv?.theme,
     parseLocation: false,
+    // 画布局部外观：主题/圆角仅作用于画布根节点，不污染编辑器外壳。
+    appearanceScope: 'local',
     // 设计态拦截跳转（Nav/Breadcrumb 子项点击直接调 env.jumpTo，DOM preventDefault 拦不住）；预览态正常跳转。
     jumpTo: (to, opts) => {
       if (!isPreview.value) return
@@ -2209,6 +2212,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
               <EditorFrame
                 v-if="internalMobile"
                 :schema="previewWidget"
+                :renderers="props.renderers"
                 :env="previewEnv"
                 :selection="selectionApi"
                 :class="{ 'pointer-events-none': !!resizing }"
@@ -2220,7 +2224,7 @@ function startResize(kind: 'width' | 'height' | 'both', event: PointerEvent) {
                 @frame-context-menu="onCanvasContextMenu"
                 @frame-keydown="onKeydown"
               />
-              <VamisRoot v-else :schema="previewWidget" :env="previewEnv" :locale="canvasLocale" :translate="canvasTranslate" />
+              <VamisRoot v-else :schema="previewWidget" :renderers="props.renderers" :env="previewEnv" :locale="canvasLocale" :translate="canvasTranslate" />
               <div
                 v-if="!internalMobile"
                 class="vamis-editor-resize-handle vamis-editor-resize-handle--width"

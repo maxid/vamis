@@ -1,5 +1,6 @@
 import type { SchemaNode, SchemaObject } from '@maxid-open/vamis-core'
 import { childCollections } from '@maxid-open/vamis-core'
+import type { ChildCollectionResolver } from './child-collections'
 import type { EditorNode } from './manager'
 
 export interface SchemaTreeNode {
@@ -21,7 +22,7 @@ function objectId(schema: SchemaNode): string {
   return schema && typeof schema === 'object' ? String(schema.$$id || '') : ''
 }
 
-function walk(schema: SchemaNode, path: string): SchemaTreeNode | null {
+function walk(schema: SchemaNode, path: string, resolveCollections: ChildCollectionResolver): SchemaTreeNode | null {
   if (schema == null) return null
   if (typeof schema === 'string') {
     return {
@@ -46,18 +47,21 @@ function walk(schema: SchemaNode, path: string): SchemaTreeNode | null {
     schema: object,
     children: [],
   }
-  for (const { key, nodes } of childCollections(object)) {
+  for (const { key, nodes } of resolveCollections(object)) {
     nodes.forEach((child, index) => {
       const childPath = path ? `${path}.${key}.${index}` : `${key}.${index}`
-      const childNode = walk(child, childPath)
+      const childNode = walk(child, childPath, resolveCollections)
       if (childNode) node.children.push(childNode)
     })
   }
   return node
 }
 
-export function buildSchemaTree(schema: SchemaNode): SchemaTreeNode[] {
-  const root = walk(schema, '')
+export function buildSchemaTree(
+  schema: SchemaNode,
+  resolveCollections: ChildCollectionResolver = childCollections,
+): SchemaTreeNode[] {
+  const root = walk(schema, '', resolveCollections)
   return root ? [root] : []
 }
 
