@@ -12,7 +12,7 @@
 
 ## 项目概述
 
-**Vamis** 用 Vue 3 复刻百度 Amis 的 JSON 低代码运行时。作者态同时支持 **YAML 1.2 Core** 与 **JSON**（不强制 YAML）；信封对齐 LCDP IR（`apiVersion: lcdp.ir/v1`）。按 Amis **组件 type / schema 语义** 搬运；UI 原语是 **shadcn-vue**（reka-ui + CSS 变量 + Tailwind）。**不搬 `cxd-` 前缀和主题 SCSS**；cxd 的盒子、密度、helper、交互尽量像素级转写到这套设计语言。
+**Vamis** 是用 Vue 3 实现的低代码运行时与组件体系。**Amis 是 Vamis 启动阶段的水标原型**：启动期以 Amis 的 **组件 type / schema 语义** 建立兼容与对照基线（降低生态迁移成本），在此基础上**不断进行底层机制完善并超越 Amis**（组件即契约与标准注册同源、设计器结构零特殊、模板与能力分层、统一运行时外观等），不以 Amis 的既有实现为设计上限。作者态同时支持 **YAML 1.2 Core** 与 **JSON**（不强制 YAML）；信封对齐 LCDP IR（`apiVersion: lcdp.ir/v1`）；UI 原语是 **shadcn-vue**（reka-ui + CSS 变量 + Tailwind）。**不搬 `cxd-` 前缀和主题 SCSS**；cxd 的盒子、密度、helper、交互可借鉴并转写到这套设计语言，但机制设计以 Vamis 长期架构为准（组件开发总规范见 `docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md`）。
 
 **技术栈**：Vue 3.5 + TypeScript + Vite + pnpm workspace + Pinia + Tailwind + shadcn-vue + `@maxid-open/vamis-formula`（从 `amis-formula@6.13.0` 搬运）。
 
