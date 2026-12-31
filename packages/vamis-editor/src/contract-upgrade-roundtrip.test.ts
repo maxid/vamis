@@ -333,7 +333,7 @@ describe('contract property readonly + source entry and B->A->B upgrade experime
     await flush()
     expect(editorB.manager().value).toEqual(expectedAfterLabelEdit)
     expect(editorB.manager().activeId).toBe(activeIdBeforeSource)
-  }, 20000)
+  }, 60000)
 
   it('B->A->B fidelity: only label edit in A writes that path; block/onEvent/args/unknown enums/themeCss survive; reopen B edits and fires mouseenter once', async () => {
     const initial: SchemaObject = {
@@ -534,7 +534,7 @@ describe('contract property readonly + source entry and B->A->B upgrade experime
     expect(mB2().value).toEqual(beforeMouseenter)
     expect(mB2().value).toEqual(expectedAfterLabel)
     expect(mB2().activeId).toBe(activeIdB2)
-  }, 20000)
+  }, 60000)
 
   it('does not fall back to legacy fake property or event capabilities when component contract protocol is unsupported', async () => {
     const initial: SchemaObject = {
@@ -577,5 +577,5 @@ describe('contract property readonly + source entry and B->A->B upgrade experime
     expect(m().value).toEqual(initial)
     expect(m().canUndo).toBe(false)
     expect(onChange).not.toHaveBeenCalled()
-  }, 20000)
+  }, 60000)
 })

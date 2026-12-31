@@ -106,6 +106,9 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # vue-tsc 全仓检查峰值 RSS 约 2.4 GiB，超过 Node 默认 ~2GB 堆上限会在 runner 上 OOM。
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
