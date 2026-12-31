@@ -721,3 +721,64 @@
 .vamis-pro-page [data-vamis-grid] > [data-col] > .vamis-node > [data-vamis-panel] > .vamis-panel-body {
   flex: 1 1 auto;
 }
+
+/* 当前页 Schema 查看器：只读行号与语法高亮（全 token，跟随 .dark，行号横向滚动吸左固定） */
+.pro-schema-viewer-code {
+  --pro-sc-text: var(--text-color);
+  --pro-sc-num: var(--muted-foreground);
+  --pro-sc-key: var(--colors-brand-4, var(--primary));
+  --pro-sc-string: var(--colors-success-3, var(--success));
+  --pro-sc-number: var(--colors-warning-3, var(--warning));
+  --pro-sc-literal: var(--colors-error-4, var(--destructive));
+  --pro-sc-bg: var(--card);
+  background: var(--pro-sc-bg);
+  color: var(--pro-sc-text);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  font-size: var(--fontSizeBase, 14px);
+}
+.dark .pro-schema-viewer-code,
+[data-theme="dark"] .pro-schema-viewer-code {
+  --pro-sc-key: var(--colors-brand-6, var(--primary));
+  --pro-sc-string: var(--colors-success-3, var(--success));
+  --pro-sc-number: var(--colors-warning-3, var(--warning));
+  --pro-sc-literal: var(--colors-error-4, var(--destructive));
+}
+.pro-schema-viewer-code__scroll {
+  overflow: auto;
+}
+.pro-schema-viewer-code__line {
+  display: flex;
+  align-items: stretch;
+  min-width: max-content;
+  min-height: 20px;
+  line-height: 20px;
+  white-space: pre;
+}
+.pro-schema-viewer-code__num {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  width: 3.5em;
+  padding: 0 0.75em 0 0.5em;
+  text-align: right;
+  user-select: none;
+  color: var(--pro-sc-num);
+  background: var(--pro-sc-bg);
+  border-right: 1px solid var(--border);
+}
+.pro-schema-viewer-code__content {
+  flex: 1 1 auto;
+  padding: 0 1em 0 0.9em;
+  white-space: pre;
+}
+.pro-schema-viewer-code__tok--key { color: var(--pro-sc-key); }
+.pro-schema-viewer-code__tok--string { color: var(--pro-sc-string); }
+.pro-schema-viewer-code__tok--number { color: var(--pro-sc-number); }
+.pro-schema-viewer-code__tok--literal { color: var(--pro-sc-literal); }
+.pro-schema-viewer-code__tok--comment {
+  color: var(--pro-sc-num);
+  font-style: italic;
+}
+.pro-schema-viewer-code__tok--punct,
+.pro-schema-viewer-code__tok--plain { color: var(--pro-sc-text); }

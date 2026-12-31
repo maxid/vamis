@@ -107,6 +107,10 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
           title: '用户偏好设置',
           description: "true 或 { enabled, namespace, storageKey, persistKeys, defaults, extensionFields, entryLabel, applyToDocument }；开启后在顶栏工具区提供偏好入口并持久化白名单偏好",
         },
+        schemaViewer: {
+          title: '当前页 Schema 查看器',
+          description: "boolean 或 { enabled, entry: 'header' | 'none', entryLabel }；默认 false。开启后顶栏工具区提供「查看 Schema」入口（bare 无壳页如登录页提供右下角浮动入口），也可用 actionType: 'proViewSchema' 打开，抽屉内支持当前页/应用壳切换、YAML/JSON 双格式高亮、复制与下载",
+        },
         menuApi: {
           title: '异步菜单接口',
           description: '业务菜单数据接口（纯 JSON ApiObject 或字符串），接口只下发菜单元数据而不内联全部页面 Schema；与 menuOptions / menuTransition 配合按需加载页面',

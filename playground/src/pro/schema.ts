@@ -36,6 +36,7 @@ export function buildProDemoAdminSchema(input: {
     logoutUrl: '/api/pro-mock/auth/logout',
     viewport: true,
     progressBar: true,
+    schemaViewer: true,
     motion: { sidebar: true, submenu: true, flyout: true, page: 'fade', durationMs: 280 },
     preferences: {
       enabled: true,

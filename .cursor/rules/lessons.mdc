@@ -42,6 +42,12 @@ alwaysApply: true
 - 触及：`code`
 - 规则：本文；`packages/vamis-core/src/utils/code-language.ts`
 
+### Pro 抽屉展示 Schema 源码别直接塞 `type: 'code'`；壳回调状态更新必须值去重
+- 踩过：① 在 `pro-admin` 抽屉里嵌 `type: 'code'`（Monaco）展示当前页 Schema：一是 `Code.vue` 的 `readText` 对 `schema.value`/`source` 字符串会跑 `filterTpl`/`resolveValue`，把 Schema 里合法的 `"${orderNo}"` 模板占位提前求值成空串（改用 `name` + `extraData` 虽可绕开）；二是 Vite SDK 库模式把 `monaco-editor` 的 `editor.main.css` 与 `monaco-host.css` 收进了 `sdk.css`，纯 HTML 按文档只引 `pro.css` 时行号 CSS 缺失导致行号不可见、排版错位。② 外层壳在 `env` 回调里把子组件每次上报的新对象直接赋给响应式 ref：子组件重算产生新的 params/query 引用 → 重新上报 → 父壳重渲染 → 子组件再重算，形成自激递归更新（Maximum recursive updates exceeded）。
+- 稳定做法：壳内只读 Schema 源码展示用轻量纯 tokenizer + `h('span')` 文本节点渲染（防 XSS、秒开、无 Worker/额外 CSS 依赖），皮肤写 `vamis-pro/styles.css` 用色阶 token（注意色阶 1 深 10 浅）与 `.dark` 覆盖，行号横向滚动吸左用 `position: sticky; left: 0` 配不透明底；YAML/JSON 格式化用 core `formatSchemaAs`（引用新 core 运行时函数同步进 `vamis-sdk` `proCore` 袋与 `build-pro-renderers.mjs` 桥清单并重打 SDK）。跨层快照回调 watch 源用标量/字符串键而非易变的 params/query 对象引用，源头与接收端都按字段值相等去重后再写响应式状态。
+- 触及：`pro-admin` `app` `code` `pro.css` `pro-renderers` `RendererEnv`
+- 规则：`packages/vamis-pro/src/schema-viewer.ts`；`packages/vamis-pro/src/renderers/pro-admin.ts`；`packages/vamis/src/renderers/layout/App.vue`；`packages/vamis-sdk/__tests__/pro-renderers-bridge.test.ts`
+
 ### 对标与验收
 
 ### `.ts` 模块不要从 `.vue` 导入命名类型或纯函数

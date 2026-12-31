@@ -28,6 +28,7 @@ import {
   createScope,
   evalExpression,
   filterTpl,
+  formatSchemaAs,
   provideEnv,
   provideScope,
   registerLocalePack,
@@ -38,6 +39,7 @@ import {
   useOverlay,
   useScope,
   type ApiEnvelopeConfig,
+  type AppCurrentPageSnapshot,
   type AppIdentity,
   type RendererEnv,
   type SchemaObject,
@@ -111,7 +113,12 @@ import {
   type ProMenuSourceOptions,
   type ProMenuTransitionConfig,
 } from '../transition/menu-transition'
-import { PRO_LOGOUT_ACTION } from '../shell-actions'
+import { PRO_LOGOUT_ACTION, PRO_VIEW_SCHEMA_ACTION } from '../shell-actions'
+import {
+  normalizeProSchemaViewerConfig,
+  toJsonSafeValue,
+  tokenizeSchemaSource,
+} from '../schema-viewer'
 import {
   DEFAULT_PRO_LOGIN_ENDPOINTS,
   DEFAULT_PRO_LOGIN_ROUTES,
@@ -181,6 +188,7 @@ const RUNTIME_CONFIG_KEYS = new Set([
   'rememberAccount',
   'access',
   'preferences',
+  'schemaViewer',
   'progressBar',
   'motion',
   'menuStyle',
@@ -680,6 +688,7 @@ export const ProAdminRenderer = defineComponent({
     const appliedPrefs = ref<ProPreferences>(prefsEnabled.value ? prefsStore.load() : mergeProPreferences(prefsDefaults))
     const preferencesOpen = ref(false)
     const prefsFormKey = ref(0)
+    const currentPageSnapshot = shallowRef<AppCurrentPageSnapshot | null>(null)
     const localDarkActive = ref(false)
     const localPortalEl = shallowRef<HTMLElement | null>(null)
 
@@ -1335,6 +1344,27 @@ export const ProAdminRenderer = defineComponent({
       }
     }
 
+    const externalAppCurrentPageChange = childEnv.onAppCurrentPageChange
+    const handleAppCurrentPageChange = (snapshot: AppCurrentPageSnapshot | null) => {
+      const prev = currentPageSnapshot.value
+      const same = prev === snapshot || (!!prev && !!snapshot
+        && prev.path === snapshot.path
+        && prev.routePath === snapshot.routePath
+        && prev.label === snapshot.label
+        && prev.bare === snapshot.bare
+        && prev.notFound === snapshot.notFound
+        && prev.loading === snapshot.loading
+        && prev.error === snapshot.error
+        && prev.schema === snapshot.schema
+        && prev.schemaApi === snapshot.schemaApi
+        && JSON.stringify(prev.params) === JSON.stringify(snapshot.params)
+        && JSON.stringify(prev.query) === JSON.stringify(snapshot.query))
+      if (same) return
+      currentPageSnapshot.value = snapshot
+      externalAppCurrentPageChange?.(snapshot)
+    }
+    childEnv.onAppCurrentPageChange = handleAppCurrentPageChange
+
     watch(
       () => (isPlainObject(props.schema.access) ? (props.schema.access as ProAccessConfig).subject : undefined),
       (next) => {
@@ -1448,6 +1478,117 @@ export const ProAdminRenderer = defineComponent({
       },
       { immediate: true },
     )
+
+    // ---------- 当前页 Schema 查看器（schemaViewer）：快照来自内层 App onAppCurrentPageChange，默认关闭 ----------
+    function schemaViewerRaw(): unknown {
+      if (props.schema.schemaViewer !== undefined) return props.schema.schemaViewer
+      return isPlainObject(remoteConfig.value) ? (remoteConfig.value as Record<string, unknown>).schemaViewer : undefined
+    }
+    const schemaViewerCfg = computed(() => normalizeProSchemaViewerConfig(schemaViewerRaw()))
+    const schemaViewerEnabled = computed(() => schemaViewerCfg.value.enabled)
+    const schemaViewerEntryEnabled = computed(() => schemaViewerEnabled.value && schemaViewerCfg.value.entry !== 'none')
+    const schemaViewerEntryLabel = computed(() => schemaViewerCfg.value.entryLabel || 'Pro.schemaViewer.entry')
+    const schemaViewerOpen = ref(false)
+    const schemaViewerFormat = ref<'yaml' | 'json'>('yaml')
+    const schemaViewerScope = ref<'page' | 'shell'>('page')
+    const schemaViewerCopied = ref(false)
+    let schemaViewerCopyTimer: ReturnType<typeof setTimeout> | undefined
+
+    function viewerText(key: string): string {
+      return childEnv.translate(key) || key
+    }
+
+    function openSchemaViewer(input: Record<string, unknown> = {}): void {
+      if (!schemaViewerEnabled.value) return
+      const args = isPlainObject(input.args) ? input.args : undefined
+      const merged = { ...input, ...(args || {}) }
+      const format = merged.format ?? merged.tab
+      if (format === 'yaml' || format === 'json') schemaViewerFormat.value = format
+      const scope = merged.scope
+      if (scope === 'page' || scope === 'shell') schemaViewerScope.value = scope
+      schemaViewerCopied.value = false
+      schemaViewerOpen.value = true
+    }
+
+    function closeSchemaViewerDrawer(): void {
+      schemaViewerOpen.value = false
+    }
+
+    const schemaViewerSourceSchema = computed<SchemaObject | undefined>(() =>
+      schemaViewerScope.value === 'shell' ? (compiledApp.value.schema || undefined) : currentPageSnapshot.value?.schema,
+    )
+    const schemaViewerHasValue = computed(() => schemaViewerSourceSchema.value !== undefined)
+    const schemaViewerSafeValue = computed(() =>
+      schemaViewerSourceSchema.value !== undefined ? toJsonSafeValue(schemaViewerSourceSchema.value) : {},
+    )
+    const schemaViewerText = computed(() => formatSchemaAs(schemaViewerSafeValue.value, schemaViewerFormat.value))
+
+    function markSchemaViewerCopied(): void {
+      schemaViewerCopied.value = true
+      if (schemaViewerCopyTimer) clearTimeout(schemaViewerCopyTimer)
+      schemaViewerCopyTimer = setTimeout(() => {
+        schemaViewerCopied.value = false
+        schemaViewerCopyTimer = undefined
+      }, 1500)
+    }
+
+    async function copySchemaViewerText(): Promise<void> {
+      const text = schemaViewerText.value
+      let ok = false
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text)
+          ok = true
+        }
+      } catch {
+        ok = false
+      }
+      if (!ok && typeof document !== 'undefined' && typeof document.execCommand === 'function') {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        try {
+          ok = document.execCommand('copy')
+        } catch {
+          ok = false
+        } finally {
+          ta.remove()
+        }
+      }
+      if (ok) markSchemaViewerCopied()
+    }
+
+    function downloadSchemaViewerText(): void {
+      if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return
+      const ext = schemaViewerFormat.value === 'json' ? 'json' : 'yaml'
+      const rawSlug = schemaViewerScope.value === 'shell'
+        ? 'app-shell'
+        : (currentPageSnapshot.value?.path || 'page').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'page'
+      const blob = new Blob([schemaViewerText.value], {
+        type: ext === 'json' ? 'application/json;charset=utf-8' : 'text/yaml;charset=utf-8',
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${rawSlug}.${ext}`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+    }
+
+    watch(schemaViewerEnabled, (enabled) => {
+      if (!enabled) closeSchemaViewerDrawer()
+    })
+
+    setLocalPreferenceAction(childEnv, PRO_VIEW_SCHEMA_ACTION, (input) => {
+      if (!schemaViewerEnabled.value) return { ok: false, msg: 'schemaViewer disabled' }
+      openSchemaViewer(input || {})
+      return { ok: true }
+    })
 
     // ---------- 内层原生 App Schema 组装（菜单投影、三模式 access、motion/menuStyle/progressBar 下传） ----------
     const sceneContextQueryCache = new Map<string, Record<string, string>>()
@@ -1647,6 +1788,24 @@ export const ProAdminRenderer = defineComponent({
           appSchema.header = headerList as SchemaObject['header']
         }
 
+        if (schemaViewerEntryEnabled.value) {
+          const existingHeader = appSchema.header
+          const headerList: unknown[] = Array.isArray(existingHeader)
+            ? [...existingHeader]
+            : existingHeader
+              ? [existingHeader]
+              : []
+          headerList.push({
+            type: 'button',
+            label: schemaViewerEntryLabel.value,
+            level: 'link',
+            size: 'sm',
+            className: 'pro-schema-viewer-entry',
+            actionType: PRO_VIEW_SCHEMA_ACTION,
+          })
+          appSchema.header = headerList as SchemaObject['header']
+        }
+
         if (prefsEnabled.value) {
           const prefs = appliedPrefs.value
           for (const key of PREFS_LAYOUT_KEYS) {
@@ -1808,32 +1967,37 @@ export const ProAdminRenderer = defineComponent({
     )
 
     function tagPreferenceDomHooks(): void {
-      if (!prefsEnabled.value || typeof document === 'undefined') return
+      if ((!prefsEnabled.value && !schemaViewerEnabled.value) || typeof document === 'undefined') return
       const shell = findShellRootEl()
       const tagNode = (wrap: Element, attr: string) => {
         if (!wrap.hasAttribute(attr)) wrap.setAttribute(attr, '')
         const btn = wrap.tagName === 'BUTTON' ? wrap : wrap.querySelector('button')
         if (btn && !btn.hasAttribute(attr)) btn.setAttribute(attr, '')
       }
-      if (shell) shell.querySelectorAll('.pro-preferences-entry').forEach((el) => tagNode(el, 'data-pro-preferences-entry'))
-      document.querySelectorAll('[data-pro-preferences-drawer] .pro-preferences-save-btn')
-        .forEach((el) => tagNode(el, 'data-pro-preferences-save'))
-      document.querySelectorAll('[data-pro-preferences-drawer] .pro-preferences-cancel-btn')
-        .forEach((el) => tagNode(el, 'data-pro-preferences-cancel'))
+      if (shell && prefsEnabled.value) shell.querySelectorAll('.pro-preferences-entry').forEach((el) => tagNode(el, 'data-pro-preferences-entry'))
+      if (shell && schemaViewerEnabled.value) {
+        shell.querySelectorAll('.pro-schema-viewer-entry').forEach((el) => tagNode(el, 'data-pro-schema-viewer-entry'))
+      }
+      if (prefsEnabled.value) {
+        document.querySelectorAll('[data-pro-preferences-drawer] .pro-preferences-save-btn')
+          .forEach((el) => tagNode(el, 'data-pro-preferences-save'))
+        document.querySelectorAll('[data-pro-preferences-drawer] .pro-preferences-cancel-btn')
+          .forEach((el) => tagNode(el, 'data-pro-preferences-cancel'))
+      }
     }
 
     let prefsDomObserver: MutationObserver | undefined
     onMounted(() => {
-      if (!prefsEnabled.value || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
+      if ((!prefsEnabled.value && !schemaViewerEnabled.value) || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
       tagPreferenceDomHooks()
-      applyLocalPreferencesTheme()
+      if (prefsEnabled.value) applyLocalPreferencesTheme()
       prefsDomObserver = new MutationObserver(() => { tagPreferenceDomHooks() })
       prefsDomObserver.observe(document.body, { childList: true, subtree: true })
     })
     onUpdated(() => {
-      if (prefsEnabled.value) {
+      if (prefsEnabled.value || schemaViewerEnabled.value) {
         tagPreferenceDomHooks()
-        applyLocalPreferencesTheme()
+        if (prefsEnabled.value) applyLocalPreferencesTheme()
       }
     })
 
@@ -1892,6 +2056,224 @@ export const ProAdminRenderer = defineComponent({
             ),
           ],
         ),
+      ])
+    }
+
+    function renderSchemaViewerDrawer() {
+      const title = viewerText('Pro.schemaViewer.title')
+      const closeLabel = viewerText('Pro.schemaViewer.close')
+      const drawerTarget = localDarkActive.value && localPortalEl.value ? localPortalEl.value : 'body'
+      const snap = currentPageSnapshot.value
+      const metaParts: string[] = []
+      if (snap?.label) metaParts.push(String(snap.label))
+      if (schemaViewerScope.value === 'shell') {
+        metaParts.push(viewerText('Pro.schemaViewer.shellSource'))
+      } else if (snap?.schemaApi !== undefined) {
+        const apiText = typeof snap.schemaApi === 'string' ? snap.schemaApi : JSON.stringify(toJsonSafeValue(snap.schemaApi))
+        metaParts.push(`schemaApi: ${apiText}`)
+      } else {
+        metaParts.push(viewerText('Pro.schemaViewer.inlineSource'))
+      }
+      if (schemaViewerScope.value === 'page' && snap && Object.keys(snap.params || {}).length) {
+        metaParts.push(`params: ${JSON.stringify(snap.params)}`)
+      }
+
+      const segClass = (active: boolean) => [
+        'rounded px-2.5 py-1 font-medium transition-colors',
+        active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+      ]
+      const actionBtnClass = 'rounded border border-border bg-background px-2.5 py-1 text-foreground hover:bg-accent'
+
+      const notices: ReturnType<typeof h>[] = []
+      if (schemaViewerScope.value === 'page' && snap?.loading) {
+        notices.push(
+          h('div', {
+            role: 'status',
+            'data-pro-schema-viewer-loading': '',
+            class: 'mb-3 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground',
+          }, viewerText('Pro.schemaViewer.loading')),
+        )
+      }
+      if (schemaViewerScope.value === 'page' && snap?.error && snap.error !== 'skipped') {
+        notices.push(
+          h('p', {
+            role: 'alert',
+            'data-pro-schema-viewer-error': '',
+            class: 'mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive',
+          }, snap.error),
+        )
+      }
+
+      const bodyChildren = [...notices]
+      if (schemaViewerHasValue.value) {
+        const lines = tokenizeSchemaSource(schemaViewerText.value)
+        bodyChildren.push(
+          h(
+            'div',
+            {
+              class: 'pro-schema-viewer-code overflow-hidden rounded-md border border-border',
+              'data-pro-schema-viewer-code': '',
+              'data-lang': schemaViewerFormat.value,
+            },
+            [
+              h(
+                'div',
+                {
+                  class: 'pro-schema-viewer-code__scroll',
+                  style: { maxHeight: 'calc(100vh - 210px)' },
+                },
+                lines.map((tokens, idx) =>
+                  h('div', { class: 'pro-schema-viewer-code__line', key: `${schemaViewerScope.value}-${schemaViewerFormat.value}-${idx}` }, [
+                    h('span', { class: 'pro-schema-viewer-code__num', 'aria-hidden': 'true' }, String(idx + 1)),
+                    h(
+                      'span',
+                      { class: 'pro-schema-viewer-code__content' },
+                      tokens.map((token) =>
+                        h('span', { class: `pro-schema-viewer-code__tok--${token.kind}` }, token.text),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ],
+          ),
+        )
+      } else {
+        bodyChildren.push(
+          h('p', {
+            'data-pro-schema-viewer-empty': '',
+            class: 'py-8 text-center text-sm text-muted-foreground',
+          }, viewerText('Pro.schemaViewer.empty')),
+        )
+      }
+
+      return h(Teleport, { to: drawerTarget }, [
+        h(
+          'div',
+          {
+            class: 'pro-schema-viewer-drawer fixed inset-0 flex justify-end',
+            style: { zIndex: 'calc(var(--z-modal, 1050) + 10)' },
+            'data-pro-schema-viewer-drawer': '',
+            role: 'presentation',
+          },
+          [
+            h('div', {
+              class: 'pro-schema-viewer-mask absolute inset-0 bg-background/50',
+              'data-pro-schema-viewer-mask': '',
+              onClick: () => { closeSchemaViewerDrawer() },
+            }),
+            h(
+              'section',
+              {
+                class: 'pro-schema-viewer-panel relative flex h-full w-full flex-col border-l border-border bg-card text-card-foreground shadow-2xl',
+                style: { maxWidth: 'min(880px, 100vw)' },
+                role: 'dialog',
+                'aria-modal': 'true',
+                'aria-label': title,
+                onKeydown: (event: KeyboardEvent) => {
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    closeSchemaViewerDrawer()
+                  }
+                },
+              },
+              [
+                h('div', { class: 'flex items-center justify-between gap-3 border-b border-border px-5 py-4' }, [
+                  h('div', { class: 'flex min-w-0 items-baseline gap-2.5' }, [
+                    h('h2', { class: 'shrink-0 text-base font-semibold' }, title),
+                    schemaViewerScope.value === 'page' && snap?.path
+                      ? h('span', {
+                          class: 'truncate font-mono text-xs text-muted-foreground',
+                          'data-pro-schema-viewer-path': snap.path,
+                        }, snap.path)
+                      : null,
+                  ]),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      class: 'rounded px-2 py-1 text-sm text-muted-foreground hover:bg-accent',
+                      'data-pro-schema-viewer-close': '',
+                      'aria-label': closeLabel,
+                      onClick: () => { closeSchemaViewerDrawer() },
+                    },
+                    '×',
+                  ),
+                ]),
+                h('div', { class: 'flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-2.5 text-xs' }, [
+                  h('div', { class: 'flex items-center gap-1 rounded-md bg-muted/60 p-0.5', role: 'group' }, [
+                    h('button', {
+                      type: 'button',
+                      class: segClass(schemaViewerScope.value === 'page'),
+                      'data-pro-schema-viewer-scope': 'page',
+                      'aria-pressed': schemaViewerScope.value === 'page',
+                      onClick: () => { schemaViewerScope.value = 'page' },
+                    }, viewerText('Pro.schemaViewer.scopePage')),
+                    h('button', {
+                      type: 'button',
+                      class: segClass(schemaViewerScope.value === 'shell'),
+                      'data-pro-schema-viewer-scope': 'shell',
+                      'aria-pressed': schemaViewerScope.value === 'shell',
+                      onClick: () => { schemaViewerScope.value = 'shell' },
+                    }, viewerText('Pro.schemaViewer.scopeShell')),
+                  ]),
+                  h('div', { class: 'flex flex-wrap items-center gap-2' }, [
+                    h('div', { class: 'flex items-center gap-1 rounded-md bg-muted/60 p-0.5', role: 'group' }, [
+                      h('button', {
+                        type: 'button',
+                        class: segClass(schemaViewerFormat.value === 'yaml'),
+                        'data-pro-schema-viewer-format': 'yaml',
+                        'aria-pressed': schemaViewerFormat.value === 'yaml',
+                        onClick: () => { schemaViewerFormat.value = 'yaml' },
+                      }, 'YAML'),
+                      h('button', {
+                        type: 'button',
+                        class: segClass(schemaViewerFormat.value === 'json'),
+                        'data-pro-schema-viewer-format': 'json',
+                        'aria-pressed': schemaViewerFormat.value === 'json',
+                        onClick: () => { schemaViewerFormat.value = 'json' },
+                      }, 'JSON'),
+                    ]),
+                    h('button', {
+                      type: 'button',
+                      class: actionBtnClass,
+                      'data-pro-schema-viewer-copy': '',
+                      onClick: () => { void copySchemaViewerText() },
+                    }, schemaViewerCopied.value ? viewerText('Pro.schemaViewer.copied') : viewerText('Pro.schemaViewer.copy')),
+                    h('button', {
+                      type: 'button',
+                      class: actionBtnClass,
+                      'data-pro-schema-viewer-download': '',
+                      onClick: () => { downloadSchemaViewerText() },
+                    }, viewerText('Pro.schemaViewer.download')),
+                  ]),
+                ]),
+                h('div', {
+                  class: 'break-all border-b border-border bg-muted/30 px-5 py-2 font-mono text-[11px] text-muted-foreground',
+                  'data-pro-schema-viewer-meta': '',
+                }, metaParts.join(' · ')),
+                h('div', { class: 'min-h-0 flex-1 overflow-auto p-5', 'data-pro-schema-viewer-body': '' }, bodyChildren),
+              ],
+            ),
+          ],
+        ),
+      ])
+    }
+
+    function renderSchemaViewerBareEntry() {
+      if (!schemaViewerEntryEnabled.value || schemaViewerOpen.value || currentPageSnapshot.value?.bare !== true) return null
+      const label = schemaViewerEntryLabel.value === 'Pro.schemaViewer.entry'
+        ? viewerText('Pro.schemaViewer.entry')
+        : viewerText(schemaViewerEntryLabel.value)
+      const drawerTarget = localDarkActive.value && localPortalEl.value ? localPortalEl.value : 'body'
+      return h(Teleport, { to: drawerTarget }, [
+        h('button', {
+          type: 'button',
+          class: 'pro-schema-viewer-floating fixed bottom-5 right-5 z-40 inline-flex items-center rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-card-foreground shadow-lg transition-colors hover:bg-accent',
+          'data-pro-schema-viewer-floating': '',
+          'aria-label': label,
+          onClick: () => { openSchemaViewer() },
+        }, label),
       ])
     }
 
@@ -2000,6 +2382,14 @@ export const ProAdminRenderer = defineComponent({
       progressController.dispose()
       accessScope.dispose()
       if (childEnv.onAppSchemaLoadingChange) childEnv.onAppSchemaLoadingChange = undefined
+      if (childEnv.onAppCurrentPageChange === handleAppCurrentPageChange) {
+        childEnv.onAppCurrentPageChange = externalAppCurrentPageChange
+      }
+      currentPageSnapshot.value = null
+      if (schemaViewerCopyTimer) {
+        clearTimeout(schemaViewerCopyTimer)
+        schemaViewerCopyTimer = undefined
+      }
       if (!localAppearanceScope()) {
         syncDocumentChromeRadius(chromeOwner, false)
         syncAppAppearance(chromeOwner)
@@ -2045,9 +2435,16 @@ export const ProAdminRenderer = defineComponent({
 
       const withProgress = (content: ReturnType<typeof h>) => {
         const prefsDrawer = prefsEnabled.value && preferencesOpen.value ? renderPreferencesDrawer() : null
-        const inner = !prefsEnabled.value
+        const viewerDrawer = schemaViewerEnabled.value && schemaViewerOpen.value ? renderSchemaViewerDrawer() : null
+        const viewerBareEntry = renderSchemaViewerBareEntry()
+        const extras = [
+          ...(prefsDrawer ? [prefsDrawer] : []),
+          ...(viewerDrawer ? [viewerDrawer] : []),
+          ...(viewerBareEntry ? [viewerBareEntry] : []),
+        ]
+        const inner = !prefsEnabled.value && !extras.length
           ? (progressBarCfg.enabled ? h(Fragment, null, [...progressChildren, content]) : content)
-          : h(Fragment, null, [...progressChildren, content, ...(prefsDrawer ? [prefsDrawer] : [])])
+          : h(Fragment, null, [...progressChildren, content, ...extras])
         return localAppearanceScope()
           ? h('div', { ref: localThemeWrapEl, style: { display: 'contents' }, 'data-pro-local-theme': '' }, [inner])
           : inner

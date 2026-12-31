@@ -10,7 +10,7 @@ Vamis Pro 以 **Pro Schema Type（自定义渲染器 `type`）** 提供企业后
 
 | Schema `type` | 用途 | 主要字段 |
 | --- | --- | --- |
-| `pro-admin` | 企业后台应用壳（内部渲染原生 `App`，接管会话与路由） | `brandName`、`logo`、`layout`（`side`/`top`/`mix`）、`header` / `asideHeader` / `asideBefore` / `asideAfter` / `asideFooter` / `footer` 插槽、`pages` 或 `schemaUrl`、`home`、`loginRoutes`、`loginEndpoints`、`logoutUrl`、`basePath`、`mustChangePassword`、`rememberAccount`、`apiEnvelope`、`menuApi` / `menuOptions` / `menuTransition`、`access`、`progressBar` / `motion` / `menuStyle`、`preferences`、`pageChrome` |
+| `pro-admin` | 企业后台应用壳（内部渲染原生 `App`，接管会话与路由） | `brandName`、`logo`、`layout`（`side`/`top`/`mix`）、`header` / `asideHeader` / `asideBefore` / `asideAfter` / `asideFooter` / `footer` 插槽、`pages` 或 `schemaUrl`、`home`、`loginRoutes`、`loginEndpoints`、`logoutUrl`、`basePath`、`mustChangePassword`、`rememberAccount`、`apiEnvelope`、`menuApi` / `menuOptions` / `menuTransition`、`access`、`progressBar` / `motion` / `menuStyle`、`preferences`、`pageChrome`、`schemaViewer` |
 | `pro-login` | 登录外观壳与认证面板 | `variant`（`center`/`split`/`background`）、`panel`（单个 Schema）或 `body`（Schema 数组）自决表单；或 `mode`（`password`/`sms`/`sso`/`verify`）预置表单；`logo`、`title`、`brandTitle`、`navigation` 等 |
 | `pro-page` | 常用页面布局模板 | `layout`（`page`/`list`/`form`/`detail`/`dashboard`/`split`/`tree-table`/`wizard`/`settings`/`profile`/`result`/`exception`）及对应插槽字段、`title`、`description`、`pageChrome` |
 | `pro-resource` | 资源管理页模板 | `mode: 'resource'` 直连配置（`resource`、`title`、`list`、`fields` 等），或 `pattern: 'resource-management'` + `binding` 权限绑定声明，可选 `pageChrome` |
@@ -553,8 +553,8 @@ form.data = { username: 'admin', password: 'demo-admin-pwd', agreement: true }
 
 ## 5. 下一步
 
-- 想先看页面长什么样，可直接[打开全站示例](/pro/demo)。演示站前端目录 `playground/src/pro/` 只写 `type: 'pro-admin'` + `schemaUrl` 与演示测试台 UI；菜单、业务页与登录页 JSON 全部由后端目录 `playground/src/pro/server/` 的 `GET /api/pro-mock/bootstrap` 下发（本地改样式通过 `hooks.transformSchema` 叠加）。`/pro/demo` 的左侧菜单与「菜单权限」分配树同源（由同一份 `pages` 在后端投影权限码），统一由 `pro-admin` 内聚 `ProAccess` 驱动菜单显隐、URL 直达 403 与保存后 `proReloadMenus` 原地刷新，按生产级 RBAC 对待而非纯静态演示。
-- 想看「壳接口 → 菜单接口 → 页面 Schema 接口」三段式异步加载、后端图标映射、进入项目上下文后的场景转场侧栏与异步接口鉴权，请打开[异步菜单与场景转场示例](/pro/scene-demo)并阅读[异步菜单与场景转场](/pro/menu-transition)指南。
+- 想先看页面长什么样，可直接[打开全站示例](/pro/demo)。演示站前端目录 `playground/src/pro/` 只写 `type: 'pro-admin'` + `schemaUrl` 与演示测试台 UI；菜单、业务页与登录页 JSON 全部由后端目录 `playground/src/pro/server/` 的 `GET /api/pro-mock/bootstrap` 下发（本地改样式通过 `hooks.transformSchema` 叠加）。`/pro/demo` 的左侧菜单与「菜单权限」分配树同源（由同一份 `pages` 在后端投影权限码），统一由 `pro-admin` 内聚 `ProAccess` 驱动菜单显隐、URL 直达 403 与保存后 `proReloadMenus` 原地刷新，按生产级 RBAC 对待而非纯静态演示。两个 Pro 示例站（`/pro/demo` 与 `/pro/scene-demo`）都已开启 `schemaViewer`：业务页点顶栏「查看 Schema」、登录等 `bare` 页点右下角浮动「查看 Schema」，即可查看当前页 / 应用壳的 YAML/JSON Schema 并复制或下载（配置说明见[当前页 Schema 查看器](/pro/configuration) §1.2）。
+- 想看「壳接口 → 菜单接口 → 页面 Schema 接口」三段式异步加载、后端图标映射、进入项目上下文后的场景转场侧栏与异步接口鉴权，请打开[异步菜单与场景转场示例](/pro/scene-demo)并阅读[异步菜单与场景转场](/pro/menu-transition)指南（其顶栏与登录页同样支持查看当前页 Schema）。
 - 需要配置后台布局与资源页，请阅读[配置说明](/pro/configuration)。
 - 后端返回结构不是默认 `{ status: 0, data }` 时，请看[企业协议接入](/pro/protocol-integration)。
 - 登录方式、多步骤认证与密码加密见[认证模板与密码保护](/pro/auth-templates)。

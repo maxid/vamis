@@ -65,6 +65,7 @@ import {
   useOverlay,
   useScope,
   useScoped,
+  type AppCurrentPageSnapshot,
   type AppLocationState,
   type AppNavItem,
   type AppRouteOwner,
@@ -1153,6 +1154,66 @@ watch(
   },
   { immediate: true },
 )
+
+if (typeof env.onAppCurrentPageChange === 'function') {
+  let lastEmitted: AppCurrentPageSnapshot | null = null
+  watch(
+    () => [
+      activeRoute.value?.key,
+      activeRoute.value?.path,
+      activeRoute.value?.label,
+      loc.value.path,
+      stableParamsKey(activeParams.value),
+      stableParamsKey(activeQuery.value),
+      activeSchema.value,
+      activeSchemaLoading.value,
+      activeSchemaError.value,
+      notFound.value,
+      isBarePage.value,
+      env.locale,
+    ] as const,
+    () => {
+      if (typeof env.onAppCurrentPageChange !== 'function') return
+      const route = activeRoute.value
+      const next: AppCurrentPageSnapshot = {
+        path: loc.value.path || activeRoutePath.value || '/',
+        routePath: route?.path || loc.value.path || '/',
+        label: route && typeof route.label === 'string' ? route.label : undefined,
+        params: { ...activeParams.value },
+        query: { ...activeQuery.value },
+        bare: isBarePage.value,
+        notFound: notFound.value,
+        loading: activeSchemaLoading.value,
+        error: activeSchemaError.value,
+        ...(route?.schemaApi !== undefined ? { schemaApi: route.schemaApi } : {}),
+        ...(activeSchema.value ? { schema: activeSchema.value } : {}),
+      }
+      const prev = lastEmitted
+      if (
+        prev
+        && prev.path === next.path
+        && prev.routePath === next.routePath
+        && prev.label === next.label
+        && prev.bare === next.bare
+        && prev.notFound === next.notFound
+        && prev.loading === next.loading
+        && prev.error === next.error
+        && prev.schema === next.schema
+        && prev.schemaApi === next.schemaApi
+        && stableParamsKey(prev.params) === stableParamsKey(next.params)
+        && stableParamsKey(prev.query) === stableParamsKey(next.query)
+      ) {
+        return
+      }
+      lastEmitted = next
+      env.onAppCurrentPageChange(next)
+    },
+    { immediate: true },
+  )
+  onBeforeUnmount(() => {
+    env.onAppCurrentPageChange?.(null)
+  })
+}
 
 /* ---------- 面包屑 ---------- */
 const breadcrumb = computed(() =>

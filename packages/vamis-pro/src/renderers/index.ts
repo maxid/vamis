@@ -10,7 +10,8 @@ import { PRO_RENDERER_META } from './schema-meta'
 
 export { PRO_RENDERER_META } from './schema-meta'
 export { PRO_RELOAD_MENUS_ACTION } from '../transition/menu-transition'
-export { PRO_LOGOUT_ACTION } from '../shell-actions'
+export { PRO_LOGOUT_ACTION, PRO_VIEW_SCHEMA_ACTION } from '../shell-actions'
+export type { ProSchemaViewerConfig } from '../schema-viewer'
 export type { ProRendererTypeMeta } from './schema-meta'
 
 export {

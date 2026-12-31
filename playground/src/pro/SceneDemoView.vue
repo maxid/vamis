@@ -133,6 +133,7 @@ const sceneAdminSchema = computed<SchemaObject>(() => {
     loginRoutes: ['/login'],
     loginEndpoints: ['/api/pro-mock/scene/auth/login'],
     viewport: true,
+    schemaViewer: true,
     progressBar: { enabled: true, height: 2, delayMs: 20, minVisibleMs: 260 },
     motion: { sidebar: true, submenu: true, flyout: true, page: 'fade', durationMs: 280 },
     apiEnvelope: {

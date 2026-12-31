@@ -438,6 +438,35 @@ export interface RendererEnv {
       phase?: 'start' | 'success' | 'error' | 'skipped' | 'reset'
     },
   ) => void
+  /**
+   * 壳内当前页 Schema 快照回调（纯 JS 运行时钩子，不进 JSON Schema）：`app` 在路由或当前页 Schema 变化时上报，
+   * 组件卸载时上报 `null`。供外层 `pro-admin` 等壳容器查看「实际正在渲染的当前页 Schema」（含 `schemaApi` 解析结果）。
+   */
+  onAppCurrentPageChange?: (snapshot: AppCurrentPageSnapshot | null) => void
+}
+
+/** `App.vue` 向外层壳容器上报的当前页快照；`schema` 为实际传给当前页 `SchemaRenderer` 的 Schema。 */
+export interface AppCurrentPageSnapshot {
+  /** 当前地址内部 path（不含 query） */
+  path: string
+  /** 命中的路由配置 path（如 `/detail/:id`），未命中时回退当前 path */
+  routePath: string
+  /** 当前路由菜单/页面 label */
+  label?: string
+  params: Record<string, string>
+  query: Record<string, string>
+  /** 是否 bare 无壳页（如登录页） */
+  bare: boolean
+  /** 是否 404 未命中页 */
+  notFound: boolean
+  /** `schemaApi` 是否加载中 */
+  loading: boolean
+  /** `schemaApi` 加载错误信息（空串表示无错误） */
+  error: string
+  /** 当前路由的 `schemaApi` 原始配置（用于展示来源） */
+  schemaApi?: unknown
+  /** 当前实际渲染的页面 Schema；尚未解析出来时为 `undefined` */
+  schema?: SchemaObject
 }
 
 export interface ProgressBarConfig {

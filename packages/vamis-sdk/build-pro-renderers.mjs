@@ -42,6 +42,7 @@ const PRO_CORE_BRIDGE_EXPORTS = [
   'createScope',
   'evalExpression',
   'filterTpl',
+  'formatSchemaAs',
   'provideEnv',
   'provideScope',
   'registerLocalePack',
