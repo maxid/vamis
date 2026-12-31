@@ -122,6 +122,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # SDK / playground 生产构建的 Vite 打包峰值同样会超过 Node 默认 ~2GB 堆上限。
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
