@@ -118,7 +118,7 @@ Register once via `registerRenderer({ type, component, contract, contractLocales
 
 ## Relationship with Amis
 
-- **Role**: Amis serves as the early reference baseline and migration prototype (see "Why Vamis"), not the ceiling of Vamis's mechanism evolution.
+- **Role**: Amis serves as the compatibility baseline and early prototype reference for Vamis (see "Why Vamis"), not the ceiling of Vamis's mechanism evolution.
 - **License & originality**: Amis is Apache-2.0. Vamis is **not a fork** and does not copy Amis source code, logos or docs; the UI is natively rewritten with shadcn-vue / Tailwind. `@maxid-open/vamis-formula` is ported from MIT `amis-formula@6.13.0` (see [NOTICE](NOTICE)).
 - **Parity harness**: Playwright mounts the same schema in both engines and compares schema-tree rendering, `value`, `getComponentByName`, action results and box metrics (including 375px mobile). Cases come from P0 cases and doc `schema` fences via `pnpm compare` (`loadCatalog({ docs: true })` = **2,401** cases on 2026-12-31, excluding `--all` Amis-side doc harvest). Reference version: 6.13.0; recompute coverage with `pnpm status -- --amis ../amis` (see [sync status](docs/superpowers/specs/2026-10-20-amis-sync-status.md)).
 

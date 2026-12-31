@@ -19,7 +19,7 @@ Vamis 是用 Vue 3 + shadcn-vue 原生实现的 **Amis Schema 兼容**低代码�
 
 ## 为什么是 Vamis
 
-- **水标是起点，超越是主线。** Amis 是 Vamis 启动阶段的水标原型（提供 schema 语义与交互基线，方便存量迁移）；Vamis 稳定外部 Schema 兼容，内部机制持续按自身架构完善并超越原型。
+- **水标是起点，超越是主线。** Amis 是 Vamis 启动阶段的水标原型（提供 schema 语义与交互基线）；Vamis 稳定外部 Schema 兼容，内部机制持续按自身架构完善并超越原型。
 - **组件即契约，标准注册一次全链路同源。** 生产级组件携带 `ComponentContract` 与双语词包，经 `registerRenderer` 注册一次，即同时进入运行时渲染、`validateSchema` 校验、YAML/JSON 补全和设计器的物料、属性面板、插槽与事件动作——不需要专用编辑器插件。
 - **设计器结构零特殊，Pro 只是模板与能力。** 作者态 Schema 树 = 画布组件树 = 大纲树；`vamis-pro` 的布局、CRUD、登录与壳以「模板 + 能力」提供，插入即实例化为普通原生积木（插入即分叉），内置空白模板可组装工作流、驾驶舱大屏、安防等非模板业务。
 - **原生 Vue 3 与 token 化 UI。** 渲染器、Scope 数据链、动作与公式都在 Vue 内运行（Pinia 状态枢纽，无 React / MST / iframe 壳）；UI 采用 shadcn-vue / Tailwind token 皮肤，不搬 `cxd-` 前缀与主题 SCSS。
