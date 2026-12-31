@@ -83,6 +83,7 @@ pnpm contract:plan:check # 校验计划完整性、Checklist/状态一致性及�
 | 文档 | 用途 |
 |------|------|
 | [CONTEXT.md](CONTEXT.md) | 术语 + **进度 / 后续计划**（每刀一句交付 + 一条下一步） |
+| [组件开发规范](docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md) | **新组件开发主规范**（本体/契约/事件动作 + **强制同步文档站与设计器系统组件** + 门禁与可复制 Checklist）；按规则编号持续增补维护，新组件必读 |
 | [发布材料](docs/marketing/README.md) | 首发文案 / 检查清单 / 截图 / npm 清单（推广用，非运行时） |
 | [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md) | 155 项侧栏组件状态、百分比与实现复杂度表 |
 | [设计文档总索引](docs/design/README.md) | 组件 + 概念 / 样式 / 扩展 / 开始 / 类型六个文档域 |

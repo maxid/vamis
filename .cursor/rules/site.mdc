@@ -30,6 +30,8 @@ alwaysApply: true
 
 ## 新增组件同步文档站（强制）
 
+> 组件开发完整主规范见 `docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md` §6（`S-01`–`S-03` 文档站同步）与 §5（`D-01`–`D-05` 设计器系统组件同步）；本节是文档站侧的项目规则摘要，修改任一处须同步回写保持一致。
+
 用户明确要求（2026-12-31）：**新增了组件要同步添加到文档站**。任何新增渲染器 `type`（内建 `register.ts` / `extras/*`、轨道 B 扩展，或宿主经 `registerComponentContract` / `registerRenderer({ contract })` 登记的组件）都必须在同一刀完成以下四件事，缺一项不算交付：
 
 1. **文档页**：在 `website/src/components/` 下新建 `<type>.md`（分组组件放对应子目录），含 frontmatter、`# 标题` 正下方进度 banner、完整示例、属性表/事件表/动作表（无版本列）与最后一节「和 Amis 文档的差异」。轨道 B / Vamis 扩展（Amis 无同名项）进度 banner 用 `::: tip 实现进度 100% · 已完成` 并在首句注明「Vamis 扩展组件（Amis 无同名 type）」，或按真实缺口写百分比与状态；正文不写小写 `amis`/`fex`/`aisuda`，`schema` 围栏内任何大小写的 `Amis` 品牌自称都禁止（过 `mock-brand.test.ts`）。

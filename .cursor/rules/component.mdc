@@ -1,5 +1,5 @@
 ---
-description: 组件：组装容器用 div；默认自适应铺满；className 打在 vamis-node
+description: 组件开发规范：本体/契约/样式与「三同步」（本体 + 设计器系统组件 + 文档站）强制交付，主规范见组件开发规范 spec
 alwaysApply: true
 ---
 
@@ -17,9 +17,17 @@ alwaysApply: true
 - 执行计划仍放 `docs/superpowers/plans/`；计划里的 `Spec` 链接必须指向上述分类目录。
 - 长期设计文档 `docs/design/component/<分类>/<type>.md` 要链接对应增量 spec，迁移或改名时同步更新所有引用。
 
-## 新增组件必须同步文档站
+## 组件开发主规范与「三同步」强制交付
 
-用户明确要求（2026-12-31）：新增渲染器 `type`（含轨道 B 扩展）必须在同一刀补齐文档站组件页（`website/src/components/<type>.md`）、`website/nav.mjs` `componentNav` 侧栏项和 `gen-component-pages.mjs` `HANDWRITTEN` 防覆盖登记，并保证契约 `properties`/`slots`/`events`/`actions` 与运行时真实行为一致。完整清单、品牌约束、守卫测试与验收命令见 `.cursor/rules/site.mdc`「新增组件同步文档站（强制）」；作者 `className` 由 `SchemaRenderer` 外层 `div.vamis-node` 统一承载，不要在渲染器内层根节点重复绑定。
+用户明确要求（2026-12-31）：新增组件必须同步更新**文档站**和**设计器系统组件**，并沉淀一份持续完善的组件开发规范。主规范文档：`docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md`（已登记 `spec-layout.test.ts` 白名单，规则按 `P/C/E/K/D/S/T/V` 稳定编号，后续新增组件必读并在踩坑时持续回写完善）。
+
+任何新增渲染器 `type`（含轨道 B 扩展）必须在同一刀做到「三同步」，缺一项不算交付：
+
+1. **本体与标准契约**：生产级组件 + `ComponentContract` + `zh/en` 词包，经 `registerRenderer` / `registerComponentContract` 标准注册（禁玩具 `demo-*` 与编辑器插件旁路）；专有动作一律 `componentId`（对应目标 `id`）；宿主鼠标事件非 `SchemaRenderer` `SELF_*` 白名单时由外层 `div.vamis-node` 统一派发，组件内禁重复监听（防双弹）。
+2. **设计器系统组件同步（`D-01`–`D-05`）**：物料上架分组与默认 `scaffold`、标准契约属性/外观/事件面板、插槽 `regions` + 索引/大纲/`__editorPath`（`multiple:false` 单对象保护、`props` 无 `$$id`）、事件与专有动作进弹窗且跨组件 `componentId` 可用、Manager 节点索引与运行一致——不允许只把组件画出来而不进设计器组件体系。
+3. **文档站同步（`S-01`–`S-03`）**：`website/src/components/<slug>.md` 完整页（进度 banner、活示例、三表无版本列、末节差异说明、Vamis 品牌）+ `website/nav.mjs` `componentNav` 条目 + `gen-component-pages.mjs` `HANDWRITTEN` 防覆盖 + `amis-sync-status.md` 扩展计数同步（详见 `.cursor/rules/site.mdc`）。
+
+作者 `className` 由 `SchemaRenderer` 外层 `div.vamis-node` 统一承载，不要在渲染器内层根节点重复绑定。
 
 ## 组装容器：div 优先
 

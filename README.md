@@ -245,6 +245,7 @@ docs/marketing/         发布材料（首发文案 / 检查清单 / 截图）
 - [JS SDK](website/src/start/sdk.md)（[spec](docs/superpowers/specs/2026-10-21-vamis-js-sdk.md)）
 - [运行时与 IR 设计](docs/superpowers/specs/2026-10-20-vamis-vue3-runtime-design.md)
 - [运行时语义](docs/superpowers/specs/2026-10-20-vamis-runtime-semantics-design.md)（D1–D12）
+- [组件开发规范](docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md)（新组件三同步：本体与标准契约 + 设计器系统组件 + 文档站；持续维护）
 - [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)
 - [设计文档总索引](docs/design/README.md)（组件 + 概念 / 样式 / 扩展 / 开始 / 类型）
 - [组件设计文档](docs/design/component/README.md)（155 篇 · 按功能分组 · 复杂度 / 契约 / Vamis 实现）
