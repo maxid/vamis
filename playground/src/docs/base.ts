@@ -11,6 +11,24 @@ export function withBase(url: string, base = import.meta.env.BASE_URL || '/'): s
   return `${prefix}${url.slice(1)}`
 }
 
+const DOC_ASSET_PREFIXES = ['/examples/', '/audio/', '/diagrams/', '/pro-docs/'] as const
+
+/** 文档 schema 里的根路径静态资源要带 Vite base（GitHub Pages 为 `/vamis/`），其余字符串保持原样。 */
+export function withDocAssetBase<T>(value: T, base = import.meta.env.BASE_URL || '/'): T {
+  if (typeof value === 'string') {
+    return (DOC_ASSET_PREFIXES.some((prefix) => value.startsWith(prefix)) ? withBase(value, base) : value) as T
+  }
+  if (Array.isArray(value)) return value.map((item) => withDocAssetBase(item, base)) as T
+  if (value && typeof value === 'object') {
+    const next: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      next[key] = withDocAssetBase(item, base)
+    }
+    return next as T
+  }
+  return value
+}
+
 /** SDK 静态页（`/sdk/compare.html`）不是 Vue 路由。 */
 export function isStaticAssetHref(href: string): boolean {
   if (!href || /^(https?:|data:|blob:|mailto:|#|\/\/)/i.test(href)) return false

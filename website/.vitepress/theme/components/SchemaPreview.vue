@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { VamisRoot, LazyComponent, parseSchemaText } from '@maxid-open/vamis'
 import { applySchemaScope, scopeAuthoringText } from '../../../../playground/src/docs/schema-scope'
+import { withDocAssetBase } from '../../../../playground/src/docs/base'
 import SchemaSourceEditor from '../../../../playground/src/components/SchemaSourceEditor.vue'
 
 const props = withDefaults(
@@ -46,6 +47,8 @@ const parsed = computed(() => {
   }
 })
 
+const viewSchema = computed(() => withDocAssetBase(parsed.value.value))
+
 const minHeight = computed(() => Math.max(160, Number(props.height) || 200))
 const banner = computed(() => editError.value || (!parsed.value.ok ? parsed.value.error : ''))
 </script>
@@ -55,7 +58,7 @@ const banner = computed(() => editError.value || (!parsed.value.ok ? parsed.valu
     <div v-if="banner" class="vamis-preview__error">{{ banner }}</div>
     <div class="vamis-preview__canvas" :style="{ minHeight: `${minHeight}px` }">
       <LazyComponent placeholder="加载中，请稍后。。。">
-        <VamisRoot :schema="parsed.value" :env="{ trusted: true, parseLocation: false }" />
+        <VamisRoot :schema="viewSchema" :env="{ trusted: true, parseLocation: false }" />
       </LazyComponent>
     </div>
     <details class="vamis-preview__source" open>
