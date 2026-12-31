@@ -28866,3 +28866,19 @@ iframe.vamis-iframe {
   --tooltip-fg: var(--text-loud);
   --tree-hover-bg: var(--fill-10);
 }
+
+/* Track B extended component: watermark (token-based, non-blocking overlay) */
+.vamis-watermark {
+  position: relative;
+  --watermark-color: var(--muted-foreground);
+}
+.vamis-watermark__layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  background-repeat: repeat;
+}
+.vamis-watermark__layer.is-fixed {
+  position: fixed;
+}

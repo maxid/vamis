@@ -1,6 +1,8 @@
 import { getFilters, parse, Evaluator as FormulaEvaluator } from '@maxid-open/vamis-formula'
 import type { PlainObject, RendererEnv, SchemaObject } from './types'
-import type { BlockContract } from './block-types'
+import type { BlockContract, BlockSlotContract } from './block-types'
+import type { ComponentSlotContract } from './component-contract'
+import { getRuntimeComponentContract, listRuntimeComponentContracts } from './component-contract-registry'
 import { registerLocalePack, makeTranslator, type TranslateFn } from './locale'
 import { getAction, listActionTypes } from './actions/registry'
 import {
@@ -265,6 +267,21 @@ export function validateSchema(
       for (const key of Object.keys(context.env.actionHandlers)) customActionTypes.add(key)
     }
   }
+  // 组件契约声明的专有动作（支持 ComponentContract.actions 数组、BlockContract.actions Record 及运行时注册契约）：
+  // 事件动作挂在 A 节点上却可能调用目标 B 组件的专有动作，因此并入全部已声明专有动作集合避免误报 UNKNOWN_ACTION_TYPE。
+  const collectActionTypes = (entry: unknown) => {
+    if (!isPlainRecord(entry) || !('actions' in entry)) return
+    const actions = entry.actions
+    if (Array.isArray(actions)) {
+      for (const item of actions) {
+        if (isPlainRecord(item) && typeof item.actionType === 'string' && item.actionType) customActionTypes.add(item.actionType)
+      }
+    } else if (isPlainRecord(actions)) {
+      for (const key of Object.keys(actions)) if (key) customActionTypes.add(key)
+    }
+  }
+  for (const entry of Object.values(context.contracts || {})) collectActionTypes(entry)
+  for (const entry of listRuntimeComponentContracts()) collectActionTypes(entry.contract)
 
   const envPartial: Partial<RendererEnv> | undefined = context.env
   const envCapabilities = context.availableEnvCapabilities !== undefined
@@ -412,6 +429,29 @@ export function validateSchema(
     }
   }
 
+  type NormalizedSlotSpec = { minItems?: number; maxItems?: number; acceptTypes?: string[] }
+
+  const normalizeContractSlots = (contractEntry: unknown): Record<string, NormalizedSlotSpec> => {
+    if (!isPlainRecord(contractEntry)) return {}
+    const slots = contractEntry.slots
+    const out: Record<string, NormalizedSlotSpec> = {}
+    if (Array.isArray(slots)) {
+      for (const raw of slots as ComponentSlotContract[]) {
+        if (!raw || typeof raw.key !== 'string' || !raw.key) continue
+        const maxItems = raw.multiple === false
+          ? (raw.maxItems !== undefined ? Math.min(1, raw.maxItems) : 1)
+          : raw.maxItems
+        out[raw.key] = {
+          ...(raw.minItems !== undefined ? { minItems: raw.minItems } : {}),
+          ...(maxItems !== undefined ? { maxItems } : {}),
+          ...(raw.acceptTypes !== undefined ? { acceptTypes: [...raw.acceptTypes] } : {}),
+        }
+      }
+      return out
+    }
+    return out
+  }
+
   const slotKeysFor = (extra?: Record<string, unknown>): Set<string> => {
     const set = new Set(COMMON_SLOT_KEYS)
     if (extra) for (const k of Object.keys(extra)) set.add(k)
@@ -449,9 +489,15 @@ export function validateSchema(
       if (node.name != null && node.name !== '') names.add(String(node.name))
     }
 
-    const contractEntry = node.type ? contracts[node.type] || contracts[String(node.type).toLowerCase()] : undefined
+    const explicitEntry = node.type ? contracts[node.type] || contracts[String(node.type).toLowerCase()] : undefined
+    const contractEntry = explicitEntry || (node.type ? getRuntimeComponentContract(node.type) : undefined)
     const blockContract = isBlockContract(contractEntry) ? contractEntry : undefined
-    const extraSlots = blockContract?.slots
+    const mergedExtraSlots: Record<string, NormalizedSlotSpec> = {
+      ...(blockContract?.slots || {}),
+      ...normalizeContractSlots(contractEntry),
+    }
+    const hasMergedSlots = Object.keys(mergedExtraSlots).length > 0
+    const extraSlots: Record<string, BlockSlotContract | NormalizedSlotSpec> | undefined = hasMergedSlots ? mergedExtraSlots : undefined
     const slotSet = slotKeysFor(extraSlots)
 
     // 标量字段、API、脚本、URL、表达式检查
@@ -485,24 +531,26 @@ export function validateSchema(
           }
         }
       }
-      if (blockContract.slots) {
-        for (const [slotKey, slotCfg] of Object.entries(blockContract.slots)) {
-          const slotVal = node[slotKey]
-          if (slotVal === undefined || slotVal == null) continue
-          const items = Array.isArray(slotVal) ? slotVal : [slotVal]
-          if (slotCfg.maxItems !== undefined && items.length > slotCfg.maxItems) {
-            push('SLOT_CARDINALITY_INVALID', 'error', joinPointer(pointer, slotKey), 'SchemaValidate.slotCount', { slot: slotKey })
-          }
-          if (slotCfg.minItems !== undefined && items.length < slotCfg.minItems) {
-            push('SLOT_CARDINALITY_INVALID', 'error', joinPointer(pointer, slotKey), 'SchemaValidate.slotCount', { slot: slotKey })
-          }
-          if (Array.isArray(slotCfg.acceptTypes)) {
-            for (let i = 0; i < items.length; i++) {
-              const it = items[i]
-              if (isPlainRecord(it) && typeof it.type === 'string' && it.type && !slotCfg.acceptTypes.some((t) => t.toLowerCase() === it.type.toLowerCase())) {
-                const itemPtr = Array.isArray(slotVal) ? joinPointer(joinPointer(pointer, slotKey), i) : joinPointer(pointer, slotKey)
-                push('SLOT_TYPE_NOT_ALLOWED', 'error', joinPointer(itemPtr, 'type'), 'SchemaValidate.slotType', { slot: slotKey, type: it.type }, slotCfg.acceptTypes)
-              }
+    }
+
+    // 插槽基数与 acceptTypes 校验：BlockContract.slots（Record）与 ComponentContract.slots（数组）统一在此检查
+    if (extraSlots) {
+      for (const [slotKey, slotCfg] of Object.entries(extraSlots)) {
+        const slotVal = node[slotKey]
+        if (slotVal === undefined || slotVal == null) continue
+        const items = Array.isArray(slotVal) ? slotVal : [slotVal]
+        if (slotCfg.maxItems !== undefined && items.length > slotCfg.maxItems) {
+          push('SLOT_CARDINALITY_INVALID', 'error', joinPointer(pointer, slotKey), 'SchemaValidate.slotCount', { slot: slotKey })
+        }
+        if (slotCfg.minItems !== undefined && items.length < slotCfg.minItems) {
+          push('SLOT_CARDINALITY_INVALID', 'error', joinPointer(pointer, slotKey), 'SchemaValidate.slotCount', { slot: slotKey })
+        }
+        if (Array.isArray(slotCfg.acceptTypes) && slotCfg.acceptTypes.length) {
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i]
+            if (isPlainRecord(it) && typeof it.type === 'string' && it.type && !slotCfg.acceptTypes.some((t) => t.toLowerCase() === it.type.toLowerCase())) {
+              const itemPtr = Array.isArray(slotVal) ? joinPointer(joinPointer(pointer, slotKey), i) : joinPointer(pointer, slotKey)
+              push('SLOT_TYPE_NOT_ALLOWED', 'error', joinPointer(itemPtr, 'type'), 'SchemaValidate.slotType', { slot: slotKey, type: it.type }, slotCfg.acceptTypes as string[])
             }
           }
         }
@@ -515,12 +563,20 @@ export function validateSchema(
       const hostEvents = context.availableEvents
         ? context.availableEvents[String(node.type || '').toLowerCase()]
         : undefined
-      const availableEvents = contractEntry && !blockContract && isPlainRecord(contractEntry.events)
-        ? Object.keys(contractEntry.events as PlainObject)
-        : hostEvents !== undefined
-          ? [...hostEvents].map(String)
-          : undefined
-      const allowedEvents = evContract ? Object.keys(evContract) : availableEvents
+      // ComponentContract.events（数组，含 [] 显式空接管；undefined 未接管回退 hostEvents）
+      const componentEvents = contractEntry && !blockContract && Array.isArray(contractEntry.events)
+        ? (contractEntry.events as Array<{ eventName?: unknown }>).map((ev) => String(ev?.eventName || '')).filter(Boolean)
+        : undefined
+      const availableEvents = evContract
+        ? Object.keys(evContract)
+        : contractEntry && !blockContract && isPlainRecord(contractEntry.events)
+          ? Object.keys(contractEntry.events as PlainObject)
+          : componentEvents !== undefined
+            ? componentEvents
+            : hostEvents !== undefined
+              ? [...hostEvents].map(String)
+              : undefined
+      const allowedEvents = availableEvents
       for (const evName of Object.keys(node.onEvent)) {
         const evPtr = joinPointer(joinPointer(pointer, 'onEvent'), evName)
         if (allowedEvents && !allowedEvents.includes(evName)) {

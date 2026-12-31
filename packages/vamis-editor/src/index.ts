@@ -18,8 +18,10 @@ export { buildSchemaTree } from './tree'
 export type { SchemaTreeNode } from './tree'
 export { mergeExtraChildCollections, annotateEditorChildPaths } from './child-collections'
 export type { ChildCollectionResolver, EditorChildCollection } from './child-collections'
-export { createBlockEditorPlugins, collectBlockRenderers, blockDefaultProps } from './block-plugin'
-export type { BlockEditorSource, CreateBlockEditorPluginsOptions } from './block-plugin'
+export {
+  RegisteredComponentsPlugin,
+  isContractRegisteredComponentType,
+} from './registered-components-plugin'
 export { paletteGroups, snippetByType } from './palette'
 export type { PaletteGroup, PaletteItem } from './palette'
 export {

@@ -1,3 +1,5 @@
 export * from './block-types'
+export * from './component-contract'
+export * from './component-contract-registry'
 export * from './schema-patch'
 export * from './schema-validate'

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { VamisEditor, createBlockEditorPlugins } from '@maxid-open/vamis-editor'
+import { VamisEditor } from '@maxid-open/vamis-editor'
 import formPage from '../examples/form-page.yaml?raw'
 import showcasePage from '../examples/editor-showcase.yaml?raw'
-import { demoBlockRenderers, demoBlockSources } from '../examples/designer-blocks'
 import { createTemplateEditorPlugins } from '../editor/templates/materials'
 import {
   NON_PRO_SAMPLE_KEYS,
@@ -20,10 +19,9 @@ const baseSamples = {
 type BaseSampleKey = keyof typeof baseSamples
 type SampleKey = BaseSampleKey | NonProSampleKey
 
-const editorPlugins = [
-  ...createTemplateEditorPlugins(),
-  ...createBlockEditorPlugins(demoBlockSources, { defaultGroup: '自定义积木' }),
-]
+// 生产级组件（如经 Vamis registerRenderer + 契约注册的水印组件）已全局注册，设计器内建通用层自动识别；
+// 此处只需上架模板物料，不传任何组件专用编辑器插件或局部 renderers。
+const editorPlugins = createTemplateEditorPlugins()
 
 function resolveInitialSampleKey(): SampleKey {
   if (typeof window !== 'undefined' && window.location) {
@@ -34,7 +32,7 @@ function resolveInitialSampleKey(): SampleKey {
       return fromQuery as NonProSampleKey
     }
   }
-  return 'workflow'
+  return 'security'
 }
 
 function sampleText(key: SampleKey): string {
@@ -67,14 +65,13 @@ watch(sampleKey, (key) => {
         </option>
       </select>
       <span class="text-muted-foreground">
-        Schema 树 = 画布组件树 = 大纲树：每块积木（含壳菜单、自定义 Block 及 Block 插槽内组件）均可直接点选、替换与编辑；模板物料在左侧「自定义组件」页签。
+        Schema 树 = 画布组件树 = 大纲树：通过 Vamis 注册机制注册的生产级组件（如水印）与原生积木一视同仁，模板物料在左侧「自定义组件」页签。
       </span>
     </div>
     <VamisEditor
       v-model="modelValue"
       class="min-h-0 flex-1"
       :plugins="editorPlugins"
-      :renderers="demoBlockRenderers"
     />
   </div>
 </template>

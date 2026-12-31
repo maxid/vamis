@@ -36,6 +36,7 @@ export const RENDERER_LOADERS: Record<string, RendererLoader> = {
   'display/Slider.vue': () => import('./renderers/display/Slider.vue'),
   'display/Sparkline.vue': () => import('./renderers/display/Sparkline.vue'),
   'display/Video.vue': () => import('./renderers/display/Video.vue'),
+  'display/Watermark.vue': () => import('./renderers/display/Watermark.vue'),
   'Divider.vue': () => import('./renderers/Divider.vue'),
   'Drawer.vue': () => import('./renderers/Drawer.vue'),
   'Each.vue': () => import('./renderers/Each.vue'),

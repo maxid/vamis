@@ -335,46 +335,42 @@ export function buildOrderCrudFromTemplate() {
 - **演示控制与故障注入**：`POST /api/pro-mock/control/delay`（`{ delayMs }` 或单次 `?delayMs=200`）、`POST /api/pro-mock/control/scenario`（`businessError`/`fail500`/`unauthorized401`/`forbidden403`/`writeConflict` 等）、`POST /api/pro-mock/control/reset`（重置订单、场景、延时、日志、角色授权与 Mock 侧首登状态）、`GET /api/pro-mock/control/requests`（脱敏请求日志）。
 - **隔离保证**：`/api/pro-mock/` 下未注册的端点直接返回 HTTP 404（方法不符 405，scene 业务未定义按 scene 信封返回），不会落入通用示例 Mock 兜底；原有 `/api/mock2/*` 等组件示例请求完全不受影响。请求日志仅记录白名单参数，不记录密码或令牌值。
 
-## 9. 可视化设计器（vamis-editor）中的 Pro 设计支持
+## 9. 可视化设计器（vamis-editor）中的 Pro 设计与组件扩充
 
-文档站 `/editor` 采用**结构零特殊**模型：**作者态 Schema 树 = 画布组件树 = 大纲树**。设计态 Schema 只包含 Vamis 原生类型与自定义 Block 类型，不包含 `pro-admin` / `pro-page` / `pro-login` / `pro-resource` 黑盒父节点。Pro 页面与应用壳在编辑器里一律以「模板 + 能力」方式进入：模板在插入时实例化为普通 Schema（插入即分叉），每块内部积木都能单独点选、改属性、拖拽与替换。
+文档站 `/editor` 采用**结构零特殊**与**标准组件注册**模型：**作者态 Schema 树 = 画布组件树 = 大纲树**。设计态 Schema 只包含 Vamis 组件类型（原生组件与经 Vamis 注册机制注册的生产级组件），不包含 `pro-admin` / `pro-page` / `pro-login` / `pro-resource` 黑盒父节点，也不需要 `designMode` 旗标。Pro 在编辑器里以「模板 + 能力」方式进入，组件扩充则以 Vamis 标准组件注册机制进入。
 
 包边界与职责划分：
 
-- 开源包 `@maxid-open/vamis-editor` 不反向依赖私有包 `@maxid-open/vamis-pro`。编辑器只提供三类通用扩展能力：模板物料插件（任何 `UiTemplate` 实例化为普通 Schema 后上架）、`BlockContract` 通用桥 `createBlockEditorPlugins` / `collectBlockRenderers`、以及子集合扩展 `extraChildCollections`（插件级与配置级，驱动节点索引、预览 `__editorPath` 标注与大纲树）。
-- `vamis-pro` 保留两类纯消费方式：运行端直接消费紧凑 JSON 的 `pro-*` 渲染器（宿主调用 `registerProRenderers()`），以及供模板/宿主调用的纯编译函数与纯 TS 运行时能力（`compilePageLayout`、`compileResourceCrud`、`compileLoginPage`、`createAdminApp`、`createAdminRuntime` 等）。设计器侧模板生成不依赖 `registerProRenderers()`，也不需要给编辑器设置 `designMode` 旗标。
-- 宿主侧适配放在 `/editor` 消费层：模板定义与物料插件在 `playground/src/editor/templates/`（`definitions.ts`、`materials.ts`），非模板示例在 `playground/src/editor/samples.ts`，示例自定义 Block 在 `playground/src/examples/designer-blocks/`，统一由 `playground/src/views/EditorView.vue` 装配后传给 `<VamisEditor :plugins :renderers>`。
+- 开源包 `@maxid-open/vamis-editor` 不反向依赖私有包 `@maxid-open/vamis-pro`。编辑器只提供通用内建支持：模板物料插件（任何 `UiTemplate` 实例化为普通 Schema 后上架）与**已注册组件内建接管**（`RegisteredComponentsPlugin` 等通用能力）；不再提供也不推荐任何按 Block 类型逐个注册编辑器插件的旁路桥（`createBlockEditorPlugins` 已移除）。
+- `vamis-pro` 保留两类纯消费方式：运行端直接消费紧凑 JSON 的 `pro-*` 渲染器（宿主调用 `registerProRenderers()`），以及供模板/宿主调用的纯编译函数与纯 TS 运行时能力（`compilePageLayout`、`compileResourceCrud`、`compileLoginPage`、`createAdminApp`、`createAdminRuntime` 等）。设计器侧模板生成不依赖 `registerProRenderers()`。
+- 宿主模板物料与示例在 `playground/src/editor/templates/` 与 `playground/src/editor/samples.ts`，由 `playground/src/views/EditorView.vue` 只传模板物料插件给 `<VamisEditor>` 即可；业务组件自己在组件库侧完成 Vamis 标准注册。
 
-### 9.1 物料分组与空白模板（非模板业务起点）
+### 9.1 组件不断扩充的正道：通过 Vamis 注册机制注册生产级组件
 
-左侧物料架切到「自定义组件」页签可见四个模板分组与「自定义积木」分组：
+Vamis 扩充组件库的标准方式是让新组件走 **`registerRenderer` 标准注册机制**，同时登记标准组件契约（`ComponentContract`）与契约词包——组件一旦注册，就是 Vamis 组件目录的一员：运行时（`<VamisRoot>`、`vamis.embed`、SDK）、类型目录与代码补全、Schema 校验、AI 契约与设计器全部同源消费这一份注册信息。
 
-- **空白模板**：空白页、空白容器、空白驾驶舱画布（带背景参数与栅格起点）、空白积木壳（顶栏 + `nav` 菜单 + 内容容器，全部是可替换原生积木）、空白工作区。用于从零组装工作流设计器、驾驶舱大屏、安防管理、消防管理等非模板页面集，不预置后台布局壳。
-- **页面模板**：由 `compilePageLayout` 实例化的 12 种页面布局（通用页、列表、表单、详情、仪表盘骨架、左右分栏、左树右表、分步向导、设置、个人中心、结果、异常），插入后全部是 `page`/`panel`/`form`/`grid`/`crud` 等普通原生节点。
-- **业务模板**：由 `compileResourceCrud` 展开的 `ProCrudSpec` CRUD（筛选、表格列、新增/编辑弹窗均可直接改）和 `compileLoginPage` 生成的三种外观登录页（居中卡片、左右分栏、全屏背景）。
-- **应用壳模板**：由 `createAdminApp` 生成的原生 `type: 'app'` 壳（`side`/`top`/`mix` 三种排布），顶栏按钮使用 `actionType: 'setAppearance'` 切换当前实例外观。模板若在非根位置插入，也可直接把顶层节点改根或通过源码编辑载入。
-- **自定义积木**：示例 Block「工作流画布」「区域地图」「视频矩阵」，演示 `propsSchema` 参数面板、契约事件/动作、`name` 数据域绑定与开放插槽。
+- **内置生产级扩充组件示例：水印 `watermark`**（轨道 B 自有 `type`，分类展示 `display`，在 `packages/vamis/src/renderers/display/Watermark.vue` 实现，于 `packages/vamis/src/extras/display.ts` 随全量注册表调用 `registerRenderer({ type: 'watermark', component: Watermark })` 并 `registerComponentContract(WATERMARK_CONTRACT, { locales })`）：
+  - 容器结构：通过 `body` 插槽包裹任意原生或其他已注册子积木（子内容正常文档流渲染），水印覆盖层 `position: absolute`（或 `fullPage` 时 `fixed`）且 `pointer-events: none` 保证下层按钮/表单点击穿透；设计器中插槽里的子组件与画布外原生组件一样可以点选、改属性、拖入与替换。
+  - 可编辑属性（全部由标准契约面板渲染）：`content`（支持 `$` 模板变量与换行多行）、`image`（图片水印）、`rotate`、`fontSize`、`color`（留空读取 `--watermark-color` 主题令牌）、`opacity`、`tileWidth`、`tileHeight`、`imageWidth`、`imageHeight`、`zIndex`、`fullPage`。
+  - 离屏 Canvas 绘制与降级：图片水印异步加载完成后合成底图；无 `document`、无 2D Canvas context（如 SSR 与轻量测试环境）或 `toDataURL` 受限时安全降级，不抛错、不阻塞子组件。
+  - 专有动作：`updateWatermark`（运行时覆盖文字/旋转角/透明度，不改写 Schema）与 `refreshWatermark`（重新读取主题令牌重绘底图），通过标准组件动作机制（`actionType` + `componentId`/`target` + `args` 走组件 scoped `doAction`）触发。
+- **宿主扩充自己的生产级组件**：在自己的组件模块初始化时调一次 `registerRenderer`，把 `contract`（标准 `ComponentContract`）与 `contractLocales` 一并传入即可：
+  - 一次调用同步完成渲染器注册、运行时契约登记、词包 `registerLocalePack` 与 YAML/JSON 补全目录注册；
+  - 契约 `properties` 默认写回节点顶层同名字段；若字段值放在 `props` 参数袋（如 `schema.props.threshold`），在该属性上声明 `bindPath: 'props.threshold'` 即可让设计器面板与校验按此路径读写（`auto` 标量控件类型保持 string/number/boolean）；
+  - 契约 `slots` 声明子 Schema 插槽（`key`、`multiple`、`acceptTypes`、`minItems`、`maxItems`）：设计器自动生成插槽投放区（含类型/数量过滤）、把插槽子树索引进大纲与画布路径；`multiple: false` 插槽以单对象存储，支持原位替换子组件，禁止删除/移动把它变成数组；
+  - 契约 `events` / `actions` 自动进入事件与动作编辑器的候选列表；组件内部用标准 `useScoped().register({ doAction })` 响应专有动作即可被按钮真实调起。
 
-### 9.2 BlockContract 通用桥（宿主自定义积木接入）
+### 9.2 模板分组、物料分组与示例入口
 
-宿主已用 `defineVamisBlock` 定义的积木（返回 `{ renderer, contract }`），无需转成 `ComponentContract`，直接传给编辑器即可：
+- **物料上架规则**：内建 155 项 `paletteGroups`（轨道 A）仍走原有物料与面板插件，行为完全不变；通过 Vamis 标准注册机制扩充、带契约（或 `RendererSchema` 自述）且未进内建 `paletteGroups` 的组件（如 `watermark` 和宿主新注册的组件）由设计器内建通用层自动上架到「自定义组件」页签的对应分类分组，并自动获得属性/外观/事件三页签面板。只写 `{ type, component }` 的内部渲染控件不会被误上架为物料。
+- **模板物料四组**（左侧「自定义组件」页签，`vamis.template/v1` 插入即实例化为普通 Schema）：
+  - **空白模板**：空白页、空白容器、空白驾驶舱画布、空白积木壳（顶栏 + `nav` + 内容容器）、空白工作区，支撑工作流、审批、大屏、安防、消防等非模板业务从零组装。
+  - **页面模板**：`compilePageLayout` 实例化的 12 种布局，全部是原生 `page`/`panel`/`form`/`grid`/`crud` 积木。
+  - **业务模板**：`compileResourceCrud` 展开的 CRUD 与 `compileLoginPage` 三种外观登录页。
+  - **应用壳模板**：`createAdminApp` 生成的原生 `app` 壳（`side`/`top`/`mix`），顶栏按钮用 `actionType: 'setAppearance'` 切当前实例外观。
+- **示例入口**：打开 `/editor`（默认示例为 `security` 安防管理，同时展示水印容器与插槽内原生组件编辑），顶部下拉或 `?sample=<key>` 支持 `blank`（空白页）、`workflow`（流程审批组装 + 动态水印）、`cockpit`（驾驶舱大屏 + 水印动作与局部换肤）、`security`（安防管理 + 水印）、`shell-blocks`（纯积木拼装壳）、`app-shell`（原生 `app` 壳）。全部示例 Schema 零 `pro-*`、零临时玩具类型。宣传页 `/pro` 的 Hero 区已提供「在设计器中拼装」直达入口。
 
-1. 用 `createBlockEditorPlugins(blockSources)` 生成 `:plugins` 项，用 `collectBlockRenderers(blockSources)` 得到 `:renderers` 局部渲染表并传给 `<VamisEditor>`（只上架契约不传 `renderer` 时也可只出物料与面板，画布渲染由宿主 `:renderers` 或 `env.rendererResolver` 提供）。
-2. 属性面板：`contract.propsSchema` 经 `paramsToFormSchema` 自动生成表单控件并写到节点 `props.<key>`（字符串数组走 `input-tag` 且 `joinValues: false`，保持数组类型）；外观页签提供 `className`、`cssVars`、`style.width`/`style.height`；事件页签提供 `event-editor` 配置 `onEvent`。`props` 参数袋内即使含 `type` 字段的业务对象也不会被编辑器注入 `$$id`。
-3. 插槽：`contract.slots` 映射为 `regions`（支持 `acceptTypes`、`maxItems` 约束），同时注册到子集合索引与预览路径标注，因此插槽里的原生组件或其他 Block 在画布和大纲中都有真实路径、可直接选中改值。`multiple: false` 的单对象插槽以单个对象存于节点上（不是数组）：拖入时原位替换内容，不随普通删除变成数组。
-4. 事件与动作：`contract.events` 与 `contract.actions` 自动进入编辑器事件/动作选项；组件内部用 `useBlockEvents().emitEvent` 派发的事件走 `RendererApi.dispatch` 触发 `onEvent`（载荷在 `event.data`），外部按钮用非内置 `actionType` + `target`/`name`（`args` 支持表达式映射）调用 `useBlockActions` 注册的处理器。
-5. 编辑器节点索引对实例 `:renderers` 与全局注册表同源解析：只通过 `<VamisEditor :renderers>` 局部注册、未调用全局 `registerRenderer` 的 Block 类型，同样会生成 `node.info`、`regions` 与右侧属性面板。
-
-### 9.3 非模板示例入口
-
-打开 `/editor`（默认示例为非模板工作流设计器），顶部「示例」下拉或 URL 参数 `?sample=<key>` 可切换：
-
-- 基础示例：`form`（普通表单页面）、`showcase`（Form / CRUD / 事件动作）。
-- 非模板与模板起点示例：`blank`（空白页模板起步）、`workflow`（工作流设计器：工具栏 + 工作流 Block + 原生属性表单，Block 事件写回数据域）、`cockpit`（驾驶舱大屏：深色画布 + 指标积木 + 地图 Block + 局部换肤按钮）、`security`（安防管理：设备树 + 视频矩阵 Block 含 `overlay` 原生按钮插槽 + 处置表单）、`shell-blocks`（纯积木拼装壳）、`app-shell`（原生 `app` 壳模板）。
-
-以上全部示例 Schema 均不含 `pro-*` 类型；`?sample=pro-admin` 等初版临时参数不再对应黑盒 `pro-*` 画布节点（未知参数回退默认 `workflow`）。正式运行端若直接下发紧凑 `pro-*` JSON，仍由宿主在运行时调用 `registerProRenderers()` 正常渲染，两条路径互不干扰。
-
-### 9.4 统一运行时外观配置
+### 9.3 统一运行时外观配置
 
 运行时外观由 core 的 `RuntimeAppearanceConfig` 统一描述，字段为 `pack`（兼容旧字段 `theme` 主题包名）、`dark`、`density`、`chromeRadius`、`brandColor`、`cssVars`，统一由 `applyRuntimeAppearance(target, config)` 落到指定 DOM 元素并返回精确撤销函数。支持三个层级：
 

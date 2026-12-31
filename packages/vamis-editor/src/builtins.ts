@@ -24,6 +24,7 @@ import { buildPagePanel, commonStateGroup, dedicatedPanelTypes } from './panel-m
 import { PRESET_SCAFFOLD_ITEMS } from './presets'
 import { scaffoldFormForType } from './scaffold-forms'
 import { FallbackMetadataPlugin } from './fallback-plugin'
+import { RegisteredComponentsPlugin } from './registered-components-plugin'
 import { themeColorField } from './theme-base-builder'
 
 function regionsFor(scaffold: SchemaObject): RegionConfig[] | undefined {
@@ -692,4 +693,5 @@ registerEditorPlugin(TableColumnPlugin)
 registerEditorPlugin(PresetScaffoldPlugin)
 registerPalettePlugins()
 registerPanelOnlyPlugins()
+registerEditorPlugin(RegisteredComponentsPlugin)
 registerEditorPlugin(FallbackMetadataPlugin)

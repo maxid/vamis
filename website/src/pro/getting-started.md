@@ -4,6 +4,8 @@ Vamis Pro 以 **Pro Schema Type（自定义渲染器 `type`）** 提供企业后
 
 会话 token 存储与恢复、Bearer 请求头注入、History 路由桥、登录守卫、登录接口白名单、Pro 词包注册和外观主题同步全部内聚在 `pro-admin` 内部：**浏览器端不需要手写 `env`、拦截器或路由桥胶水**，Schema 完全由接口下发的纯 JSON 决定。
 
+> **两种消费路线的分工**：本文讲**运行端接口下发紧凑 JSON**的路线（`pro-*` Schema Type + `registerProRenderers()`），适合服务端直接下发 `pro-admin`/`pro-page`/`pro-login`/`pro-resource` 配置且内部结构不需在设计器里拆开的场景。**作者态 / 可视化设计器**的页面与组件组装不走黑盒 `pro-*` 父节点，而是「模板实例化为普通 Schema + 通过 Vamis `registerRenderer` 标准机制注册的生产级组件」——详见[配置说明](/pro/configuration)第 9 章。
+
 ## 1. 内置 Schema Type 与包边界
 
 | Schema `type` | 用途 | 主要字段 |

@@ -117,6 +117,7 @@ export const RENDERER_DEFS: readonly RendererDef[] = [
   { type: 'sparkline', file: 'display/Sparkline.vue' },
   { type: 'office-viewer', file: 'display/OfficeViewer.vue' },
   { type: 'pdf-viewer', file: 'display/PdfViewer.vue' },
+  { type: 'watermark', file: 'display/Watermark.vue' },
   { type: 'operation', file: 'data/Operation.vue' },
   { type: 'column-toggler', file: 'data/ColumnToggler.vue', alias: ['columns-toggler'] },
   { type: 'table2', file: 'data/Table2.vue' },

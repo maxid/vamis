@@ -10,6 +10,7 @@ import {
   unregisterTypeAlias,
 } from './schema-type-catalog'
 import type { RendererConfig, SchemaObject } from './types'
+import { registerComponentContract } from './component-contract-registry'
 
 export { isFormItemType } from './schema-type-catalog'
 
@@ -73,6 +74,9 @@ function forgetRendererIntellisense(renderer: RendererConfig) {
 }
 
 export function registerRenderer(config: RendererConfig): RendererConfig {
+  if (config.contract) {
+    registerComponentContract(config.contract, config.contractLocales ? { locales: config.contractLocales } : {})
+  }
   const type = config.type.toLowerCase()
   const renderer: RendererConfig = { ...config, type, weight: config.weight ?? 0 }
   const exists = byType.get(type)

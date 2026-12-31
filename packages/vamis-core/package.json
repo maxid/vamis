@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./runtime": "./src/runtime.ts",
     "./schema-ops": "./src/schema-ops.ts",
+    "./contract-registry": "./src/contract-registry.ts",
     "./template": "./src/template.ts",
     "./envelope": "./src/envelope.ts",
     "./authoring": "./src/authoring.ts"

@@ -50,7 +50,25 @@ export function clonePropertyContract(prop: ComponentPropertyContract): Componen
   if (prop.accepts !== undefined) copy.accepts = [...prop.accepts]
   if (prop.options !== undefined) copy.options = prop.options.map((option) => ({ ...option }))
   if (prop.types !== undefined) copy.types = [...prop.types]
+  if (prop.bindPath !== undefined) copy.bindPath = prop.bindPath
   return copy
+}
+
+export function contractPropertySchemaPath(prop: ComponentPropertyContract): string {
+  return typeof prop.bindPath === 'string' && prop.bindPath.trim() ? prop.bindPath.trim() : prop.name
+}
+
+function isBindableContractPath(path: string): boolean {
+  if (!path || path.startsWith('__editor')) return false
+  return path.split('.').every((segment) => Boolean(segment) && !segment.startsWith('__editor'))
+}
+
+/** 未显式给 `bindPath` 时严格沿用 `isTopLevelPropertyName(prop.name)` 原规则；仅显式 `bindPath` 允许 `props.x` 参数袋路径。 */
+function isBindableContractProperty(prop: ComponentPropertyContract): boolean {
+  if (typeof prop.bindPath === 'string' && prop.bindPath.trim()) {
+    return isBindableContractPath(prop.bindPath.trim())
+  }
+  return isTopLevelPropertyName(prop.name)
 }
 
 export function resolveEditorProperties(options: ResolveEditorPropertiesOptions): ResolvedEditorProperties {
@@ -159,12 +177,13 @@ export function propertyControlForContract(
   currentValue?: unknown,
   hasPipeIn = false,
 ): SchemaObject | null {
-  if (prop.edit !== 'auto' || !isTopLevelPropertyName(prop.name)) return null
+  const schemaPath = contractPropertySchemaPath(prop)
+  if (prop.edit !== 'auto' || !isBindableContractProperty(prop)) return null
   if (!hasPipeIn && !isContractValueRepresentable(prop, currentValue)) return null
   if (prop.valueType === 'boolean') {
     const node: SchemaObject = {
       type: 'switch',
-      name: prop.name,
+      name: schemaPath,
       label: translate(prop.labelKey),
       __editorLabelKey: prop.labelKey,
       __editorContractField: prop.name,
@@ -180,7 +199,7 @@ export function propertyControlForContract(
     if (Array.isArray(prop.options)) {
       return {
         type: 'select',
-        name: prop.name,
+        name: schemaPath,
         label: translate(prop.labelKey),
         options: propertyOptionsForContract(prop, translate),
         clearable: false,
@@ -190,7 +209,7 @@ export function propertyControlForContract(
     }
     const node: SchemaObject = {
       type: 'input-text',
-      name: prop.name,
+      name: schemaPath,
       label: translate(prop.labelKey),
       __editorLabelKey: prop.labelKey,
       __editorContractField: prop.name,
@@ -204,7 +223,7 @@ export function propertyControlForContract(
   if (prop.valueType === 'number') {
     const node: SchemaObject = {
       type: 'input-number',
-      name: prop.name,
+      name: schemaPath,
       label: translate(prop.labelKey),
       clearValueOnEmpty: true,
       precision: prop.editorPrecision ?? 10,
@@ -463,9 +482,9 @@ export function composePropertyContractPanel(
       if (node.type === CONTRACT_PROPERTY_REF_TYPE) {
         if (options.enabled === false) continue
         const name = typeof node.name === 'string' ? node.name : ''
-        const bindPath =
-          typeof node.bindPath === 'string' && node.bindPath ? node.bindPath : name
         const prop = name ? propByName.get(name) : undefined
+        const bindPath =
+          typeof node.bindPath === 'string' && node.bindPath ? node.bindPath : prop?.bindPath || name
         const currentValue = options.schema ? getByPath(options.schema, bindPath) : undefined
         const hasPipeIn = typeof node.pipeIn === 'function'
         const control =
@@ -495,7 +514,7 @@ export function composePropertyContractPanel(
             : 'current-value'
           out.push(readonlyPropertyControlForContract(prop, translate, reason))
         } else {
-          const controlNode = bindPath === prop.name ? control : { ...control, name: bindPath }
+          const controlNode = bindPath ? { ...control, name: bindPath } : control
           out.push(applyContractRefDisplayPrefs(node, controlNode, translate))
         }
         continue
@@ -548,8 +567,9 @@ export function composePropertyContractPanel(
         const remaining: SchemaObject[] = []
         const placed = new Set<string>()
         for (const prop of properties) {
+          const schemaPath = contractPropertySchemaPath(prop)
           if (
-            !isTopLevelPropertyName(prop.name) ||
+            !isBindableContractProperty(prop) ||
             placed.has(prop.name) ||
             consumedSet.has(prop.name) ||
             handWritten.has(prop.name) ||
@@ -557,7 +577,7 @@ export function composePropertyContractPanel(
           ) {
             continue
           }
-          const currentValue = options.schema ? options.schema[prop.name] : undefined
+          const currentValue = options.schema ? getByPath(options.schema, schemaPath) : undefined
           const control = propertyControlForContract(prop, translate, currentValue)
           placed.add(prop.name)
           if (!control) {

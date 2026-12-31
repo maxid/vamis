@@ -53,6 +53,7 @@ import {
 } from './plugin'
 import type { SchemaNode } from '@maxid-open/vamis-core'
 import type { ComponentContractDiagnostic, ComponentPropertyContract, ComponentStyleContract } from '@maxid-open/vamis/contracts'
+import { getComponentContract } from '@maxid-open/vamis/contracts'
 import { mergeExtraChildCollections, type EditorChildCollection } from './child-collections'
 import {
   composePropertyContractPanel,
@@ -409,7 +410,20 @@ export class EditorManager {
 
   getPluginActions(rendererName: string): RendererPluginAction[] | undefined {
     const list = this.pluginActions[rendererName]
-    return Array.isArray(list) ? list.map((item) => ({ ...item })) : undefined
+    if (Array.isArray(list)) return list.map((item) => ({ ...item }))
+    // 回退标准组件契约 actions（含运行时注册契约）：带契约注册的生产级组件无需写编辑器插件也能出专有动作。
+    const lookup = getComponentContract(rendererName)
+    if (lookup.status !== 'found' || !Array.isArray(lookup.contract.actions)) return undefined
+    const key = String(rendererName || '').toLowerCase()
+    const tr = (value: string) => (this.config.translate ? this.config.translate(value) || value : value)
+    const items = lookup.contract.actions
+      .filter((action) => !action.types || action.types.some((t: string) => String(t).toLowerCase() === key))
+      .map((action): RendererPluginAction => ({
+        actionType: action.actionType,
+        actionLabel: tr(action.actionLabel) || action.actionType,
+        ...(action.description ? { description: tr(action.description) } : {}),
+      }))
+    return items.length ? items : undefined
   }
 
   get activeId(): string {
@@ -581,6 +595,20 @@ export class EditorManager {
       !!raw &&
       typeof raw === 'object'
     )
+  }
+
+  /** 组件契约 `slots` 声明 `multiple: false` 的单对象插槽：以单对象存储而非数组。 */
+  private isContractSingleSlot(parentSchema: SchemaObject | undefined, region: string): boolean {
+    if (!parentSchema?.type || !region) return false
+    const lookup = getComponentContract(parentSchema.type)
+    if (lookup.status !== 'found') return false
+    return Boolean(lookup.contract.slots?.some((slot) => slot.key === region && slot.multiple === false))
+  }
+
+  private isContractSingleSlotChild(node: EditorNode): boolean {
+    if (!node.parent || !node.region) return false
+    const raw = node.parent.schema[node.region]
+    return raw != null && !Array.isArray(raw) && this.isContractSingleSlot(node.parent.schema, node.region)
   }
 
   /** 解析节点渲染器：实例 `:renderers` 优先于全局注册表；仅有 Block 插件声明契约时兜底为可索引配置。 */
@@ -822,6 +850,7 @@ export class EditorManager {
           const composed = composePropertyContractPanel(body, resolved.properties, {
             type,
             schema: node.schema,
+            translate: this.config.translate,
             autoCollect: isContractLayout,
             enabled: resolved.source === 'contract' || resolved.source === 'host',
             strict: false,
@@ -834,6 +863,7 @@ export class EditorManager {
           const composedStyles = composeStyleContractPanel(body, resolvedStyles.styles, {
             type,
             schema: node.schema,
+            translate: this.config.translate,
             autoCollect: isContractLayout,
             enabled: resolvedStyles.source === 'contract' || resolvedStyles.source === 'host',
             strict: false,
@@ -1095,6 +1125,13 @@ export class EditorManager {
     if (event.prevented) return null
     const next = cloneSchema(this.state.schema)
     const nextTarget = getNodeAt(next, target.path)
+    if (this.isContractSingleSlot(target.schema, region)) {
+      nextTarget[region] = event.context.data
+      const childId = String(event.context.data.$$id || '')
+      this.commit(next, childId)
+      this.trigger('after-insert', context)
+      return this.getNodeById(childId) || null
+    }
     const nextCollection = ensureArray(nextTarget, region)
     const index = beforeIndex < 0 ? nextCollection.length : beforeIndex
     nextCollection.splice(index, 0, event.context.data)
@@ -1191,7 +1228,7 @@ export class EditorManager {
 
   private moveBy(direction: -1 | 1, id: string) {
     const node = this.getNodeById(id)
-    if (!node?.parent || !node.moveable || this.isSingleObjectSchemaSlot(node)) return false
+    if (!node?.parent || !node.moveable || this.isSingleObjectSchemaSlot(node) || this.isContractSingleSlotChild(node)) return false
     const siblings = ensureArray(node.parent.schema, node.region || '')
     if (node.index + direction < 0 || node.index + direction >= siblings.length) return false
     const target = siblings[node.index + direction]
@@ -1216,7 +1253,7 @@ export class EditorManager {
     const target = this.getNodeById(id)
     const source = this.getNodeById(sourceId)
     if (!target || !source || source.id === target.id || isAncestorPath(source.path, target.path)) return false
-    if (this.isSingleObjectSchemaSlot(source)) return false
+    if (this.isSingleObjectSchemaSlot(source) || this.isContractSingleSlotChild(source)) return false
     if (!this.accept(target, region, source.schema, sourceId)) return false
     const context: MoveEventContext = {
       ...this.buildEventContext(target),
@@ -1251,7 +1288,7 @@ export class EditorManager {
   del(ids: string | string[]) {
     const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => {
       const node = this.getNodeById(id)
-      return !!node?.path && !this.isSingleObjectSchemaSlot(node)
+      return !!node?.path && !this.isSingleObjectSchemaSlot(node) && !this.isContractSingleSlotChild(node)
     })
     if (!list.length) return false
     const first = this.getNodeById(list[0])!
@@ -1279,7 +1316,7 @@ export class EditorManager {
     let duplicated: EditorNode | null = null
     for (const id of list) {
       const node = this.getNodeById(id)
-      if (!node?.parent || !node.duplicatable || this.isSingleObjectSchemaSlot(node)) continue
+      if (!node?.parent || !node.duplicatable || this.isSingleObjectSchemaSlot(node) || this.isContractSingleSlotChild(node)) continue
       const siblings = ensureArray(node.parent.schema, node.region || '')
       const next = siblings[node.index + 1]
       duplicated = this.addChild(
@@ -1331,7 +1368,7 @@ export class EditorManager {
     if (!node.replaceable) return null
     if (node.parent) {
       const parentRegion = node.region || insertKeyFor(node.parent.schema)
-      if (!Array.isArray(node.parent.schema[parentRegion])) return null
+      if (!Array.isArray(node.parent.schema[parentRegion]) && !this.isContractSingleSlot(node.parent.schema, parentRegion)) return null
     }
     return this.replaceChild(id, schema) ? this.getNodeById(this.state.activeId) || null : null
   }

@@ -1,17 +1,23 @@
 // @vitest-environment-options {"settings":{"disableIframePageLoading":true}}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, nextTick, type App } from 'vue'
+import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue'
 import { createPinia } from 'pinia'
 import {
-  blockContracts,
+  SchemaRenderer,
   getRenderers,
+  registerRenderer,
+  resolveRenderer,
+  unRegisterRenderer,
+  unregisterComponentContract,
+  useScoped,
+  type ComponentContract,
   type SchemaObject,
 } from '@maxid-open/vamis-core'
 import { validateSchema } from '@maxid-open/vamis-core/schema-ops'
 import '@maxid-open/vamis'
 import {
   VamisEditor,
-  createBlockEditorPlugins,
+  RegisteredComponentsPlugin,
   type EditorManager,
   type EditorNode,
   type PluginRegistration,
@@ -32,37 +38,24 @@ import {
   NON_PRO_SAMPLE_KEYS,
   createNonProSampleSchema,
 } from '../../../playground/src/editor/samples'
-import {
-  demoBlockRenderers,
-  demoBlockSources,
-} from '../../../playground/src/examples/designer-blocks'
 
 interface MountedEditor {
   host: HTMLElement
   app: App
   getManager: () => EditorManager
-  emitted: () => SchemaObject[]
   canvas: () => HTMLElement
 }
 
 const mounted: MountedEditor[] = []
-const SAMPLE_ROWS = [{ id: 1, engine: 'Trident', browser: 'Chrome', grade: 'A' }]
 const origFetch = globalThis.fetch
+const HOST_TYPE = 'host-quality-gauge'
 
 beforeEach(() => {
-  const impl = (async (input: RequestInfo | URL) => {
-    const url = String(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
-    if (url.includes('/api/mock2/sample')) {
-      return new Response(JSON.stringify({ status: 0, msg: '', data: { items: SAMPLE_ROWS, total: 1, count: 1 } }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-    return new Response(JSON.stringify({ status: 0, msg: '', data: {} }), {
+  const impl = (async () =>
+    new Response(JSON.stringify({ status: 0, msg: '', data: { items: [], total: 0 } }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
-    })
-  }) as typeof fetch
+    })) as typeof fetch
   globalThis.fetch = impl
   window.fetch = impl
 })
@@ -73,6 +66,8 @@ afterEach(async () => {
     item.app.unmount()
     item.host.remove()
   }
+  unRegisterRenderer(HOST_TYPE)
+  unregisterComponentContract(HOST_TYPE)
   await nextTick()
   document.body.innerHTML = ''
   globalThis.fetch = origFetch
@@ -96,13 +91,9 @@ async function mountEditor(schema: SchemaObject): Promise<MountedEditor> {
   const host = document.createElement('div')
   host.style.width = '1280px'
   document.body.appendChild(host)
-
-  const emitted: SchemaObject[] = []
   let editorVm: { manager: EditorManager } | null = null
-  const plugins: PluginRegistration[] = [
-    TemplateMaterialPlugin,
-    ...createBlockEditorPlugins(demoBlockSources, { defaultGroup: '自定义积木' }),
-  ]
+  // 不传任何组件专用编辑器插件，也不传 :renderers：验证组件仅经 Vamis 标准注册机制注册即可被设计器识别
+  const plugins: PluginRegistration[] = [TemplateMaterialPlugin]
 
   const app = createApp({
     render: () =>
@@ -110,8 +101,6 @@ async function mountEditor(schema: SchemaObject): Promise<MountedEditor> {
         ref: (vm: unknown) => { editorVm = vm as { manager: EditorManager } | null },
         modelValue: schema,
         plugins,
-        renderers: demoBlockRenderers,
-        'onUpdate:modelValue': (val: SchemaObject) => emitted.push(val),
       }),
   }).use(createPinia())
 
@@ -125,7 +114,6 @@ async function mountEditor(schema: SchemaObject): Promise<MountedEditor> {
       if (!editorVm) throw new Error('editor not mounted')
       return editorVm.manager
     },
-    emitted: () => emitted,
     canvas: () => {
       const el = host.querySelector<HTMLElement>('[data-editor-canvas]')
       if (!el) throw new Error('canvas not found')
@@ -148,8 +136,8 @@ function collectTypes(value: unknown, into: string[] = []): string[] {
   return into
 }
 
-function hasProType(schema: unknown): boolean {
-  return collectTypes(schema).some((t) => t.startsWith('pro-'))
+function hasTypePrefix(schema: unknown, prefixes: string[]): boolean {
+  return collectTypes(schema).some((t) => prefixes.some((p) => t.startsWith(p)))
 }
 
 function findNode(node: EditorNode | undefined, predicate: (n: EditorNode) => boolean): EditorNode | undefined {
@@ -162,44 +150,41 @@ function findNode(node: EditorNode | undefined, predicate: (n: EditorNode) => bo
   return undefined
 }
 
-function blockContractsMap() {
-  return blockContracts(...demoBlockSources.map((s) => s.contract))
+function collectPanelControls(value: unknown, into: Array<{ type?: string; name?: string }> = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectPanelControls(item, into)
+    return into
+  }
+  if (!value || typeof value !== 'object') return into
+  const obj = value as Record<string, unknown>
+  if (typeof obj.type === 'string' && (obj.name || obj.fieldName)) {
+    into.push({ type: String(obj.type), name: String(obj.name || obj.fieldName) })
+  }
+  for (const child of Object.values(obj)) collectPanelControls(child, into)
+  return into
 }
 
-describe('设计器结构零特殊：Pro 模板化、空白模板与 Block 积木组装', () => {
-  it('全部模板经 vamis.template/v1 校验并实例化为 100% 普通 Schema（零 pro-* 类型）', () => {
+function availableTypesAll() {
+  return getRenderers().flatMap((r) => [r.type, ...(r.alias || [])])
+}
+
+describe('Vamis 标准注册机制扩充生产级组件 + 模板实例化设计', () => {
+  it('全部模板实例化为 100% 普通 Schema（零 pro-* / demo-*）', () => {
     expect(TEMPLATE_MATERIAL_DEFINITIONS.length).toBeGreaterThanOrEqual(24)
     const groups = new Set(TEMPLATE_MATERIAL_DEFINITIONS.map((d) => d.group))
     expect(groups).toEqual(new Set(['空白模板', '页面模板', '业务模板', '应用壳模板']))
-
     for (const def of TEMPLATE_MATERIAL_DEFINITIONS) {
       const schema = instantiateTemplateDefinition(def)
       expect(schema && typeof schema.type === 'string', `${def.id} 缺 type`).toBe(true)
-      expect(hasProType(schema), `模板 ${def.id} 含 pro-* 类型: ${collectTypes(schema).join(',')}`).toBe(false)
+      expect(hasTypePrefix(schema, ['pro-', 'demo-']), `模板 ${def.id} 含特殊类型`).toBe(false)
     }
   })
 
-  it('所有非模板示例 Schema 零 pro-* 类型，且通过 validateSchema（含 Block propsSchema/slots 契约）静态校验', () => {
+  it('6 个示例 Schema 零 pro-* / demo-* 类型，且不传 contracts 直接通过 validateSchema（水印契约自动接管校验）', () => {
     for (const key of NON_PRO_SAMPLE_KEYS) {
       const schema = createNonProSampleSchema(key)
-      expect(hasProType(schema), `示例 ${key} 含 pro-*`).toBe(false)
-      const availableTypes = new Set<string>([
-        ...getRenderers().flatMap((r) => [r.type, ...(r.alias || [])]),
-        ...demoBlockSources.map((s) => s.contract.type),
-      ])
-      const res = validateSchema(schema, {
-        availableTypes,
-        contracts: blockContractsMap(),
-        customActionTypes: [
-          'addNode',
-          'updateNode',
-          'removeNode',
-          'focusRegion',
-          'clearRegion',
-          'setColumns',
-          'highlightChannel',
-        ],
-      })
+      expect(hasTypePrefix(schema, ['pro-', 'demo-']), `示例 ${key} 含 pro-* 或 demo-*`).toBe(false)
+      const res = validateSchema(schema, { availableTypes: availableTypesAll() })
       const errors = res.diagnostics.filter((d) => d.severity === 'error')
       expect(errors, `示例 ${key} 校验错误: ${JSON.stringify(errors)}`).toEqual([])
       expect(res.valid).toBe(true)
@@ -210,10 +195,7 @@ describe('设计器结构零特殊：Pro 模板化、空白模板与 Block 积�
     const editor = await mountEditor({ type: 'page', body: [] })
     const manager = editor.getManager()
     const materialGroups = new Set(manager.state.availableRenderers.flatMap((r) => (Array.isArray(r.tags) ? r.tags : [])))
-    expect(materialGroups.has('空白模板')).toBe(true)
-    expect(materialGroups.has('页面模板')).toBe(true)
-    expect(materialGroups.has('业务模板')).toBe(true)
-    expect(materialGroups.has('应用壳模板')).toBe(true)
+    for (const g of ['空白模板', '页面模板', '业务模板', '应用壳模板']) expect(materialGroups.has(g)).toBe(true)
 
     const formTpl = manager.state.availableRenderers.find((r) => r.name === 'Pro 表单页（分组）')
     expect(formTpl).toBeTruthy()
@@ -221,112 +203,220 @@ describe('设计器结构零特殊：Pro 模板化、空白模板与 Block 积�
     const inserted = manager.addElem(formTpl!)
     await flush(8)
     expect(inserted).toBeTruthy()
-    expect(hasProType(manager.value)).toBe(false)
+    expect(hasTypePrefix(manager.value, ['pro-'])).toBe(false)
 
     const inputNode = findNode(manager.getNodeByPath(''), (n) => n.schema?.type === 'input-text' && n.path.includes('body.'))
-    expect(inputNode, '模板内表单项在 manager.nodes 中可被直接寻址').toBeTruthy()
+    expect(inputNode).toBeTruthy()
     const oldLabel = String(inputNode!.schema.label)
     manager.updateField(inputNode!.id, 'label', '直接改模板里的字段标题')
     await flush(6)
     expect(editor.canvas().textContent).toContain('直接改模板里的字段标题')
-    expect(JSON.stringify(manager.value)).toContain('直接改模板里的字段标题')
     manager.undo()
     await flush(6)
     expect(JSON.stringify(manager.value)).toContain(oldLabel)
   })
 
-  it('非模板工作流示例：Schema 树即组件树，Block 面板改 props 实时上画布，整积木可 replace 置换并撤销', async () => {
-    const schema = createNonProSampleSchema('workflow')
-    const editor = await mountEditor(schema)
+  it('watermark 仅经 Vamis 标准注册机制登记，设计器无专用插件也自动上架物料、出契约面板与事件/动作', async () => {
+    const editor = await mountEditor({ type: 'page', body: [] })
     const manager = editor.getManager()
-    const canvas = editor.canvas()
+    expect(manager.plugins.some((p) => p instanceof RegisteredComponentsPlugin)).toBe(true)
 
-    expect(canvas.querySelector('.vamis-renderer-error')).toBeNull()
-    expect(canvas.textContent).toContain('设备接入审批流')
-    expect(canvas.textContent).toContain('提交申请')
+    const wmMaterial = manager.state.availableRenderers.find((r) => r.type === 'watermark')
+    expect(wmMaterial, 'watermark 应自动上架物料').toBeTruthy()
+    expect(wmMaterial!.name).toBe('水印')
+    expect(manager.state.availableRenderers.some((r) => String(r.type).startsWith('demo-'))).toBe(false)
 
-    // 画布上的原生按钮通过专有 actionType + target 调用 Block 内部动作
-    const addBtn = Array.from(canvas.querySelectorAll('button')).find((b) => b.textContent?.trim() === '新增节点')
-    expect(addBtn).toBeTruthy()
-    addBtn!.click()
+    manager.setActiveId(String(manager.state.schema.$$id))
+    const inserted = manager.addElem(wmMaterial!)
     await flush(8)
-    expect(canvas.textContent).toContain('扩展审批节点')
+    expect(inserted).toBeTruthy()
+    expect(inserted!.info?.plugin).toBeInstanceOf(RegisteredComponentsPlugin)
+    expect(inserted!.info?.regions?.map((r) => r.key)).toContain('body')
+    expect(editor.canvas().querySelector('.vamis-watermark')).toBeTruthy()
+    expect(editor.canvas().textContent).toContain('Vamis 内容区')
 
-    const blockNode = findNode(manager.getNodeByPath(''), (n) => n.schema?.type === 'demo-workflow-canvas')
-    expect(blockNode).toBeTruthy()
-    expect(blockNode!.info?.plugin.rendererName).toBe('demo-workflow-canvas')
-
-    manager.setActiveId(blockNode!.id)
+    manager.setActiveId(inserted!.id)
     await flush(4)
-    expect(manager.state.panels).toHaveLength(1)
-    const panelJson = JSON.stringify(manager.state.panels[0].body)
-    expect(panelJson).toContain('"name":"props.title"')
-    expect(panelJson).toContain('"name":"props.direction"')
-
-    manager.updateField(blockNode!.id, 'props.title', '面板改写的流程名')
-    await flush(8)
-    expect(canvas.textContent).toContain('面板改写的流程名')
-    expect(hasProType(manager.value)).toBe(false)
-
-    manager.undo()
-    await flush(8)
-    expect(canvas.textContent).toContain('设备接入审批流')
-    manager.redo()
-    await flush(8)
-    expect(canvas.textContent).toContain('面板改写的流程名')
-
-    const nodeBtn = canvas.querySelector<HTMLElement>('[data-wf-node-index="1"]')
-    expect(nodeBtn).toBeTruthy()
-    nodeBtn!.click()
-    await flush(6)
-
-    const path = blockNode!.path
-    expect(manager.replaceChild(blockNode!.id, { type: 'input-text', name: 'replacementField', label: '置换后的原生输入框' })).toBe(true)
-    await flush(8)
-    expect(canvas.textContent).toContain('置换后的原生输入框')
-    expect(canvas.querySelector('.vamis-block-workflow-canvas')).toBeNull()
-    expect(manager.getNodeByPath(path)?.schema.type).toBe('input-text')
-
-    manager.undo()
-    await flush(8)
-    expect(canvas.querySelector('.vamis-block-workflow-canvas')).toBeTruthy()
-  })
-
-  it('Block 插槽内的原生积木（视频矩阵 overlay 插槽按钮）在索引与画布 DOM 中可点选并改文案', async () => {
-    const schema = createNonProSampleSchema('security')
-    const editor = await mountEditor(schema)
-    const manager = editor.getManager()
-    const canvas = editor.canvas()
-
-    expect(canvas.querySelector('.vamis-block-video-wall')).toBeTruthy()
-    const overlayNode = findNode(
-      manager.getNodeByPath(''),
-      (n) => n.region === 'overlay' && n.schema?.type === 'button' && n.schema.label === '矩阵操作',
+    const panels = manager.state.panels
+    expect(panels).toHaveLength(1)
+    const controls = collectPanelControls(panels[0].body)
+    for (const field of ['content', 'rotate', 'opacity', 'fullPage']) {
+      const found = controls.find((c) => c.name === field)
+      expect(found, `面板应有 ${field} 控件: ${JSON.stringify(controls)}`).toBeTruthy()
+      expect(found!.type).not.toContain('readonly')
+    }
+    expect(manager.getPluginEvents('watermark')?.map((e) => e.eventName)).toEqual(
+      expect.arrayContaining(['click', 'mouseenter', 'mouseleave']),
     )
-    expect(overlayNode, 'overlay 插槽内按钮被通用 extraChildCollections 索引').toBeTruthy()
-    expect(overlayNode!.path).toContain('.overlay.')
+    expect(manager.getPluginActions('watermark')?.map((a) => a.actionType)).toEqual(
+      expect.arrayContaining(['updateWatermark', 'refreshWatermark']),
+    )
 
-    const domEl = canvas.querySelector(`[data-editor-id="${overlayNode!.id}"]`)
-    expect(domEl).toBeTruthy()
-    domEl!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    manager.updateField(inserted!.id, 'content', '机密水印文本')
     await flush(6)
-    expect(manager.state.activeId).toBe(overlayNode!.id)
-    expect(overlayNode!.info?.rendererName).toBe('button')
-
-    manager.updateField(overlayNode!.id, 'label', '插槽内改过的按钮')
-    await flush(8)
-    expect(canvas.textContent).toContain('插槽内改过的按钮')
+    expect(manager.getSchema(inserted!.id).content).toBe('机密水印文本')
     expect(JSON.stringify(manager.value)).not.toContain('$$id')
   })
 
-  it('Block 插件的事件与动作进入编辑器事件解析与动作查询（EventEditorRenderer 同源）', async () => {
-    const editor = await mountEditor({ type: 'page', body: [{ type: 'demo-workflow-canvas', props: {} }] })
+  it('示例中 watermark 插槽（body）内的原生积木被索引与标注路径，可在画布改文案', async () => {
+    const editor = await mountEditor(createNonProSampleSchema('security'))
     const manager = editor.getManager()
-    expect(manager.getPluginEvents('demo-workflow-canvas')?.map((e) => e.eventName)).toEqual(
-      expect.arrayContaining(['nodeSelected', 'structureChanged']),
+    const canvas = editor.canvas()
+    expect(canvas.querySelector('.vamis-renderer-error')).toBeNull()
+    expect(canvas.querySelector('.vamis-watermark')).toBeTruthy()
+
+    const wmNode = findNode(manager.getNodeByPath(''), (n) => n.schema?.type === 'watermark')
+    expect(wmNode).toBeTruthy()
+    const innerBtn = findNode(
+      wmNode,
+      (n) => n.schema?.type === 'button' && n.schema.label === '坐席二水印',
     )
-    expect(manager.getPluginActions('demo-workflow-canvas')?.map((a) => a.actionType)).toEqual(
-      expect.arrayContaining(['addNode', 'updateNode']),
+    expect(innerBtn, 'watermark 插槽树里的原生按钮应被通用索引收录').toBeTruthy()
+    expect(innerBtn!.path).toContain('body.')
+    expect(canvas.querySelector(`[data-editor-id="${innerBtn!.id}"]`)).toBeTruthy()
+
+    manager.setActiveId(innerBtn!.id)
+    await flush(6)
+    expect(manager.state.activeId).toBe(innerBtn!.id)
+    expect(manager.updateField(innerBtn!.id, 'label', '插槽内改过的按钮')).toBe(true)
+    await flush(8)
+    expect(canvas.textContent).toContain('插槽内改过的按钮')
+  })
+
+  it('宿主生产级组件仅调一次 registerRenderer（带 contract / bindPath / slots）即可被设计器识别并全链路可用', async () => {
+    const GaugeComp = defineComponent({
+      name: 'HostQualityGauge',
+      props: { schema: { type: Object, required: true } },
+      setup(props) {
+        const scoped = useScoped()
+        const calibrated = ref(false)
+        const api = {
+          get name() { return String((props.schema as SchemaObject).name || '') },
+          doAction(action: Record<string, unknown>) {
+            if (action?.actionType === 'calibrateMeter') calibrated.value = true
+          },
+        }
+        scoped?.register(api as never)
+        return () => {
+          const s = props.schema as SchemaObject
+          const bag = (s.props || {}) as Record<string, unknown>
+          const toolbar = s.toolbar && typeof s.toolbar === 'object'
+            ? h(SchemaRenderer as never, { schema: s.toolbar })
+            : null
+          const bodyItems = Array.isArray(s.body) ? s.body : s.body ? [s.body] : []
+          return h('div', { class: 'host-gauge', 'data-threshold': String(bag.threshold ?? ''), 'data-calibrated': String(calibrated.value) }, [
+            h('strong', String(s.label || '')),
+            toolbar,
+            ...bodyItems.map((item: unknown, i: number) => h(SchemaRenderer as never, { key: i, schema: item })),
+          ])
+        }
+      },
+    })
+
+    const contract: ComponentContract = {
+      protocol: 1,
+      type: HOST_TYPE,
+      labelKey: 'HG.name',
+      category: 'Host Components',
+      scaffold: {
+        type: HOST_TYPE,
+        name: 'gauge1',
+        label: '良率仪',
+        props: { threshold: 60 },
+        body: [{ type: 'tpl', tpl: '参数袋组件内容' }],
+      },
+      properties: [
+        { name: 'label', labelKey: 'HG.prop.label', valueType: 'string', edit: 'auto' },
+        { name: 'threshold', bindPath: 'props.threshold', labelKey: 'HG.prop.threshold', valueType: 'number', edit: 'auto', editorPrecision: 0 },
+      ],
+      slots: [
+        { key: 'toolbar', labelKey: 'HG.slot.toolbar', multiple: false },
+        { key: 'body', labelKey: 'HG.slot.body', multiple: true },
+      ],
+      events: [{ eventName: 'metricExceeded', eventLabel: 'HG.event.exceeded' }],
+      actions: [{ actionType: 'calibrateMeter', actionLabel: 'HG.action.calibrate' }],
+    }
+    registerRenderer({
+      type: HOST_TYPE,
+      component: GaugeComp,
+      contract,
+      contractLocales: {
+        'zh-CN': { 'HG.name': '良率仪表', 'HG.prop.label': '仪表名称', 'HG.prop.threshold': '告警阈值', 'HG.slot.toolbar': '工具角标', 'HG.slot.body': '内容区', 'HG.event.exceeded': '超阈值', 'HG.action.calibrate': '校准仪表' },
+        'en-US': { 'HG.name': 'Quality Gauge', 'HG.prop.label': 'Label', 'HG.prop.threshold': 'Threshold', 'HG.slot.toolbar': 'Toolbar', 'HG.slot.body': 'Body', 'HG.event.exceeded': 'Exceeded', 'HG.action.calibrate': 'Calibrate' },
+      },
+    })
+    expect(resolveRenderer(HOST_TYPE)).toBeTruthy()
+
+    const editor = await mountEditor({ type: 'page', body: [] })
+    const manager = editor.getManager()
+    const mat = manager.state.availableRenderers.find((r) => r.type === HOST_TYPE)
+    expect(mat, '宿主组件仅靠 registerRenderer 应自动上架物料').toBeTruthy()
+    expect(mat!.name).toBe('良率仪表')
+
+    manager.setActiveId(String(manager.state.schema.$$id))
+    const inserted = manager.addElem(mat!)
+    await flush(10)
+    expect(inserted).toBeTruthy()
+    expect(editor.canvas().querySelector('.host-gauge')).toBeTruthy()
+
+    // 1) 面板含 props.threshold 参数袋控件（input-number 非只读）且 props 内无 $$id
+    manager.setActiveId(inserted!.id)
+    await flush(4)
+    const controls = collectPanelControls(manager.state.panels[0]?.body)
+    const thresholdCtrl = controls.find((c) => c.name === 'props.threshold')
+    expect(thresholdCtrl).toBeTruthy()
+    expect(thresholdCtrl!.type).toBe('input-number')
+    expect(manager.updateField(inserted!.id, 'props.threshold', 88)).toBe(true)
+    await flush(8)
+    expect((manager.getSchema(inserted!.id).props as Record<string, unknown>).threshold).toBe(88)
+    expect(editor.canvas().querySelector('.host-gauge')?.getAttribute('data-threshold')).toBe('88')
+    expect(JSON.stringify(manager.getSchema(inserted!.id).props)).not.toContain('$$id')
+
+    // 2) multiple:false 插槽子树索引与非数组保护
+    manager.addChild(inserted!.id, 'toolbar', { type: 'button', label: '角标按钮' })
+    await flush(8)
+    const gaugeNow = manager.getNodeById(inserted!.id)!
+    const toolbarChild = findNode(gaugeNow, (n) => n.region === 'toolbar')
+    expect(toolbarChild, '契约 slots 声明的 toolbar 子节点应进 manager.nodes').toBeTruthy()
+    expect(toolbarChild!.path).toContain('.toolbar.0')
+    expect(manager.del(toolbarChild!.id)).toBe(false)
+    expect(Array.isArray(manager.getSchema(inserted!.id).toolbar)).toBe(false)
+    expect(manager.replaceChild(toolbarChild!.id, { type: 'tpl', tpl: '角标文本替换' })).toBe(true)
+    await flush(6)
+    expect(manager.getSchema(inserted!.id).toolbar).toBeTruthy()
+    expect(Array.isArray(manager.getSchema(inserted!.id).toolbar)).toBe(false)
+
+    // 3) 事件、专有动作与 validateSchema 自动接管（不传 contracts）
+    expect(manager.getPluginEvents(HOST_TYPE)?.map((e) => e.eventName)).toEqual(['metricExceeded'])
+    expect(manager.getPluginActions(HOST_TYPE)?.map((a) => a.actionType)).toEqual(['calibrateMeter'])
+    expect(manager.getPluginActions(HOST_TYPE)?.[0].actionLabel).toBe('校准仪表')
+
+    const good = validateSchema(
+      {
+        type: 'page',
+        body: [{
+          type: HOST_TYPE,
+          name: 'gauge1',
+          props: { threshold: 70 },
+          onEvent: { metricExceeded: { actions: [{ actionType: 'calibrateMeter', target: 'gauge1' }] } },
+        }],
+      },
+      { availableTypes: availableTypesAll() },
     )
+    expect(good.valid).toBe(true)
+
+    const bad = validateSchema(
+      {
+        type: 'page',
+        body: [{
+          type: HOST_TYPE,
+          onEvent: { unknownEv: { actions: [{ actionType: 'unknownAct' }] } },
+        }],
+      },
+      { availableTypes: availableTypesAll() },
+    )
+    const codes = bad.diagnostics.filter((d) => d.severity === 'error').map((d) => d.code)
+    expect(codes).toContain('UNKNOWN_COMPONENT_EVENT')
+    expect(codes).toContain('UNKNOWN_ACTION_TYPE')
   })
 })

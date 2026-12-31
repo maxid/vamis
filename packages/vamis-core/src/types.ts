@@ -263,6 +263,10 @@ export interface RendererConfig {
   description?: string
   /** 属性 / 事件 / 动作自述。`isFormItem` 自动带上表单项通用字段。 */
   schema?: RendererSchema
+  /** 组件标准契约：在 registerRenderer 时一并登记进运行时契约注册表与补全目录（实现「一次注册组件即成为 Vamis 组件」）。 */
+  contract?: import('./component-contract').ComponentContract
+  /** 随 `contract` 一起注册的契约词包（多语言映射），会经 `registerLocalePack` 写入全局词包。 */
+  contractLocales?: Record<string, import('./locale').LocaleConfig>
 }
 
 /** 实例级 `:renderers` 局部覆盖项：Vue 组件简写或完整 RendererConfig。 */

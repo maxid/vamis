@@ -1,4 +1,7 @@
-import { registerRenderer } from '@maxid-open/vamis-core'
+import { registerComponentContract, registerRenderer } from '@maxid-open/vamis-core'
+import Watermark from '../renderers/display/Watermark.vue'
+import { WATERMARK_CONTRACT } from '../renderers/display/Watermark.meta'
+import { WATERMARK_LOCALES } from '../renderers/display/Watermark.locale'
 import Video from '../renderers/display/Video.vue'
 import Audio from '../renderers/display/Audio.vue'
 import IFrame from '../renderers/display/IFrame.vue'
@@ -28,3 +31,7 @@ registerRenderer({ type: 'calendar', component: Calendar })
 registerRenderer({ type: 'sparkline', component: Sparkline })
 registerRenderer({ type: 'office-viewer', component: OfficeViewer })
 registerRenderer({ type: 'pdf-viewer', component: PdfViewer })
+// 轨道 B 生产级扩充组件：经 Vamis 标准 registerRenderer 注册渲染器并同步登记 ComponentContract 与契约词包。
+// 渲染器本体由 renderer-loaders 按需分块，契约纯数据仅进全量入口（register-lazy 不加载契约词包）。
+registerRenderer({ type: 'watermark', component: Watermark })
+registerComponentContract(WATERMARK_CONTRACT, { locales: WATERMARK_LOCALES })

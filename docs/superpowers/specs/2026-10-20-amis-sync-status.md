@@ -10,7 +10,7 @@
 ## 结论
 
 1. **上游 amis 3 个领先提交已复核（2026-12-25）**：本地 `master` 仍为 `43a33ee06`（2026-03-18，6.13.0）；`origin/master` 仍为 `b07b9e53a`（2026-12-07，领先 3 个提交），本轮 `git ls-remote` 无新增。2026-12-23 已逐项评估：**公式 CEIL / UPPERMONEY 浮点乘法修复 `9d75c38` 纳入并已回移**；**CityArea 移动端直辖区县值 `bfc107a` 暂不纳入**（InputCity 已接全国省市区数据，仍无 CityArea 移动端区县选择器）；**Drawer body 顶距 spacer `b07b9e5` 暂不纳入**（Vamis Drawer 未接 `themeCss` / `drawerBodyClassName`）。详见 [评估文档](2026-12-23-amis-upstream-3-commits-eval.md)。未合并 `../amis` 工作树。
-2. **type 名称覆盖 189 / 189（100.0%）**：Vamis 注册 type 163 + 独有别名 75 = 238；遗漏 0，Vamis 扩展 49。2026-12-20 补齐 4 项：`cascader-select` 复用 `NestedSelect` 按变体注册；`card-item-field` / `cell-field` 并入 `cell` 别名；`navigation` 并入 `nav` 别名。2026-12-24 Schema 内嵌渲染器主 type 改为 `vamis`，`amis` 改为兼容别名。本轮 `pnpm status -- --amis ../amis` 复算结果不变。
+2. **type 名称覆盖 189 / 189（100.0%）**：Vamis 注册 type 165 + 独有别名 75 = 240；遗漏 0，Vamis 扩展 51（2026-12-30 新增轨道 B 生产级扩展 `watermark` 水印容器，按 `scripts/amis-parity.mjs` 复算）。2026-12-20 补齐 4 项：`cascader-select` 复用 `NestedSelect` 按变体注册；`card-item-field` / `cell-field` 并入 `cell` 别名；`navigation` 并入 `nav` 别名。2026-12-24 Schema 内嵌渲染器主 type 改为 `vamis`，`amis` 改为兼容别名。本轮 `pnpm status -- --amis ../amis` 复算结果不变。
 3. **语义进度（2026-12-25）**：侧栏 155 项已完成 **17**（`container`、`hidden`、`toast`、`dialog`、`spinner`、`select`、`tree-select`、`input-tree`、`transfer`、`input-number`、`static`、`mapping`、`link`、`service`、`page`、`action`、`tabs`）/ 进行中 138 / 未开始 0；按 155 行主表重算均值 **85.5%**（各分类均：布局 87%、功能 92%、数据输入 84%、数据展示 84%、反馈 95%、其他 84%；≥80% **137**、≥50% **150**）。本轮只校正派生汇总，未调整任何组件行值；2026-11-16 打回虚高 80%+ 的口径继续生效。D1–D5 P0 已落地；D6 P0 已接；D7 RendererApi 注入与组件动作已接；D8 诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器已接。链接 worktree 的 Button 事件契约切片待评审、未合入，不纳入上述进度。
 4. **主要缺口仍是深度不是数量**：CRUD 高级行为、低覆盖重型输入、真实地图 / 富文本 / Office 预览，以及可视化编辑器的动画、DSBuilder、公式构建器等子系统未对齐。按文档侧栏拆开的语义进度见 [组件 P0 TODO](./2026-10-20-vamis-component-todo.md)（已注册 ≠ 语义完成）。任务级进度与下一步见仓库根 [CONTEXT.md](../../../CONTEXT.md)。
 
@@ -61,13 +61,13 @@
 | amis type 名 | 176 |
 | amis 独有别名 | 13（另有 2 个别名与 type 同名） |
 | amis 去重合计 | **189** |
-| Vamis 注册 type | 163（`register.ts` + `extras/*`） |
+| Vamis 注册 type | 165（`register.ts` + `extras/*`，含 2026-12-30 新增 `watermark`） |
 | Vamis 别名 | 75 |
-| Vamis 合计 | **238** |
+| Vamis 合计 | **240** |
 | 交集 | **189** |
 | 覆盖率 | **189 / 189 = 100.0%** |
 | 遗漏 | 0 |
-| Vamis 扩展 | 49 |
+| Vamis 扩展 | 51 |
 
 ### 3.1 遗漏明细（0）
 
@@ -82,11 +82,11 @@
 
 静态 schema 补全 / 文档映射同步加入 `schema-type-catalog.ts` / `schema-type-docs.ts`；`navigation` 加入 `SchemaRenderer` 的 `SELF_CLICK_TYPES` 防宿主 click 双派；`cascader-select` 加入表单项与 `schema-path` 叶子清单。
 
-### 3.2 Vamis 扩展（49）
+### 3.2 Vamis 扩展（51）
 
-语言族别名（`json-editor` 等）并入 `editor`（含 `js-editor` / `ts-editor`）。另有兼容别名：`columns-toggler`、`static-json`、`static-table`、`static-tpl`、`table-cell`、`tooltip`、`fieldSet`。
+语言族别名（`json-editor` 等）并入 `editor`（含 `js-editor` / `ts-editor`）。另有兼容别名：`columns-toggler`、`static-json`、`static-table`、`static-tpl`、`table-cell`、`tooltip`、`fieldSet`；轨道 B 自有生产级扩展组件如 `watermark`（2026-12-30 新增，水印容器，不混入 Amis 侧栏 155 统计）。
 
-这些是 Vamis 为常用写法补的别名或额外 type，不属于与 amis 的差异。
+这些是 Vamis 为常用写法补的别名、自有扩展组件或额外 type，不属于与 amis 的差异。
 
 ## 4. 实现深度（人工评估）
 

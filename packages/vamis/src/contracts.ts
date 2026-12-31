@@ -1,4 +1,5 @@
 import type { LocaleConfig } from '@maxid-open/vamis-core'
+import { getRuntimeComponentContract, getRuntimeComponentContractLocales } from '@maxid-open/vamis-core/contract-registry'
 import { ACTION_CONTRACT } from './renderers/Action.meta'
 import { ACTION_EVENT_LOCALES } from './renderers/Action.locale'
 import { DIVIDER_CONTRACT } from './renderers/Divider.meta'
@@ -310,6 +311,7 @@ import type {
   ComponentContractEntry,
   ComponentContractLocaleLookup,
   ComponentContractLookup,
+  ComponentSlotContract,
 } from './component-contract'
 
 export { ACTION_EVENT, ACTION_EVENTS, ACTION_PROPERTIES, ACTION_STYLES, ACTION_CONTRACT, ACTION_NON_PROPERTY_FIELDS } from './renderers/Action.meta'
@@ -1869,6 +1871,7 @@ export type {
   ComponentContractScalar,
   ComponentEventContract,
   ComponentPropertyContract,
+  ComponentSlotContract,
   ComponentStyleContract,
 } from './component-contract'
 
@@ -2170,6 +2173,7 @@ export function createComponentContractQuery(
 ): {
   getComponentContract: (type: string) => ComponentContractLookup
   getComponentContractLocales: (type: string) => ComponentContractLocaleLookup
+  validateContract: (contract: ComponentContract, requestedType: string) => ComponentContractDiagnostic[]
 } {
   const claimantsByKey = new Map<string, IndexedContract[]>()
   for (const entry of entries) {
@@ -2313,6 +2317,16 @@ export function createComponentContractQuery(
               reason: 'Property defaultValue must be a finite scalar (string, number, boolean or null)',
             })
           }
+          if (
+            item.bindPath !== undefined &&
+            (typeof item.bindPath !== 'string' || !item.bindPath.trim() || item.bindPath.startsWith('__editor'))
+          ) {
+            diagnostics.push({
+              type: requestedType,
+              path: `${base}.bindPath`,
+              reason: 'Property bindPath must be a non-empty non-editor field path string when present',
+            })
+          }
           const options = item.options
           if (options !== undefined) {
             if (!Array.isArray(options)) {
@@ -2424,6 +2438,44 @@ export function createComponentContractQuery(
         })
       }
     }
+
+    const slots = contract.slots
+    if (slots !== undefined) {
+      if (!Array.isArray(slots)) {
+        diagnostics.push({ type: requestedType, path: 'contract.slots', reason: 'contract.slots must be an array' })
+      } else {
+        const seenSlotKeys = new Set<string>()
+        ;(slots as readonly ComponentSlotContract[]).forEach((slot, index) => {
+          const base = `contract.slots[${index}]`
+          if (!slot || typeof slot !== 'object' || typeof slot.key !== 'string' || !slot.key.trim()) {
+            diagnostics.push({ type: requestedType, path: `${base}.key`, reason: 'Slot contract requires a non-empty string key' })
+            return
+          }
+          if (slot.key.startsWith('__') || slot.key === 'props' || slot.key === 'onEvent') {
+            diagnostics.push({ type: requestedType, path: `${base}.key`, reason: `Reserved slot key "${slot.key}"` })
+          }
+          if (seenSlotKeys.has(slot.key)) {
+            diagnostics.push({ type: requestedType, path: `${base}.key`, reason: `Duplicate slot key "${slot.key}" in contract.slots` })
+          }
+          seenSlotKeys.add(slot.key)
+          if (slot.multiple !== undefined && typeof slot.multiple !== 'boolean') {
+            diagnostics.push({ type: requestedType, path: `${base}.multiple`, reason: 'Slot multiple must be a boolean when present' })
+          }
+          if (slot.acceptTypes !== undefined && (!Array.isArray(slot.acceptTypes) || slot.acceptTypes.some((t: string) => typeof t !== 'string' || !t))) {
+            diagnostics.push({ type: requestedType, path: `${base}.acceptTypes`, reason: 'Slot acceptTypes must be an array of non-empty strings when present' })
+          }
+          for (const field of ['minItems', 'maxItems'] as const) {
+            const value = slot[field]
+            if (value !== undefined && (typeof value !== 'number' || !Number.isInteger(value) || value < 0)) {
+              diagnostics.push({ type: requestedType, path: `${base}.${field}`, reason: `Slot ${field} must be a non-negative integer when present` })
+            }
+          }
+        })
+      }
+    }
+    if (contract.scaffold !== undefined && (!contract.scaffold || typeof contract.scaffold !== 'object' || Array.isArray(contract.scaffold))) {
+      diagnostics.push({ type: requestedType, path: 'contract.scaffold', reason: 'contract.scaffold must be a plain object when present' })
+    }
     return diagnostics
   }
 
@@ -2469,10 +2521,44 @@ export function createComponentContractQuery(
     }
   }
 
-  return { getComponentContract, getComponentContractLocales }
+  return { getComponentContract, getComponentContractLocales, validateContract }
 }
 
 const defaultQuery = createComponentContractQuery()
 
-export const getComponentContract = defaultQuery.getComponentContract
-export const getComponentContractLocales = defaultQuery.getComponentContractLocales
+/**
+ * 组件契约查询：优先查运行时经 `registerComponentContract` / `registerRenderer({ contract })` 注册的契约
+ * （宿主显式注册的组件成为 Vamis 组件），未命中再查内建静态契约索引。
+ */
+export function getComponentContract(type: string): ComponentContractLookup {
+  const requestedType = String(type ?? '')
+  const key = requestedType.toLowerCase()
+  const runtimeContract = key ? getRuntimeComponentContract(key) : undefined
+  if (runtimeContract) {
+    const diagnostics = defaultQuery.validateContract(runtimeContract, requestedType)
+    if (diagnostics.length) {
+      return { status: 'unsupported', requestedType, canonicalType: runtimeContract.type, diagnostics }
+    }
+    return { status: 'found', requestedType, canonicalType: runtimeContract.type, contract: runtimeContract }
+  }
+  return defaultQuery.getComponentContract(type)
+}
+
+export function getComponentContractLocales(type: string): ComponentContractLocaleLookup {
+  const requestedType = String(type ?? '')
+  const key = requestedType.toLowerCase()
+  if (key && getRuntimeComponentContract(key)) {
+    const runtimeContract = getRuntimeComponentContract(key)!
+    const diagnostics = defaultQuery.validateContract(runtimeContract, requestedType)
+    if (diagnostics.length) {
+      return { status: 'unsupported', requestedType, canonicalType: runtimeContract.type, diagnostics }
+    }
+    return {
+      status: 'found',
+      requestedType,
+      canonicalType: runtimeContract.type,
+      locales: getRuntimeComponentContractLocales(key) ?? {},
+    }
+  }
+  return defaultQuery.getComponentContractLocales(type)
+}
