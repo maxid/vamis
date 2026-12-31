@@ -27,8 +27,8 @@ export type ProOverlayPresentation = 'dialog' | 'drawer'
 
 export interface ProResourceActionBinding extends ProApiBinding {
   enabled?: boolean
-  /** 写动作承载方式：create/update 支持 dialog（默认）与 drawer；page/inline 本批抛 UNSUPPORTED_PATTERN。 */
-  presentation?: ProOverlayPresentation | 'page' | 'inline'
+  /** 写动作承载方式：dialog（默认）或 drawer；纯 JS 运行时传 page/inline 仍抛 UNSUPPORTED_PATTERN。 */
+  presentation?: ProOverlayPresentation
   label?: ProDisplayText
   confirmText?: ProDisplayText
   confirmTitle?: ProDisplayText
@@ -159,6 +159,11 @@ function validateActionShape(binding: unknown, path: string): binding is ProReso
     }
   }
   return true
+}
+
+export {
+  detailConfigShape as validateProDetailConfigShape,
+  validateActionShape as validateProActionShape,
 }
 
 function applyActionExpr(btn: Rec, binding: ProResourceActionBinding, path: string): void {
@@ -481,7 +486,7 @@ export function compileResourceCrud(spec: ProCrudSpec, options: ProCompileCrudOp
   if (enabledActions.update) {
     const b = enabledActions.update
     const pres = b.presentation ?? defaultOverlay
-    if (pres === 'page' || pres === 'inline') throw new ProCompileError('UNSUPPORTED_PATTERN', `${actionPaths.update}.presentation`)
+    if (['page', 'inline'].includes(pres)) throw new ProCompileError('UNSUPPORTED_PATTERN', `${actionPaths.update}.presentation`)
     rowButtons.push(buildWriteForm('update', b, actionPaths.update!, pres))
   }
   if (enabledActions.remove) {
@@ -525,7 +530,7 @@ export function compileResourceCrud(spec: ProCrudSpec, options: ProCompileCrudOp
   if (enabledActions.create) {
     const b = enabledActions.create
     const pres = b.presentation ?? defaultOverlay
-    if (pres === 'page' || pres === 'inline') throw new ProCompileError('UNSUPPORTED_PATTERN', `${actionPaths.create}.presentation`)
+    if (['page', 'inline'].includes(pres)) throw new ProCompileError('UNSUPPORTED_PATTERN', `${actionPaths.create}.presentation`)
     if (!userToolbar) {
       headerToolbar.push(buildWriteForm('create', b, actionPaths.create!, pres))
     }

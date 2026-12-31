@@ -6,6 +6,14 @@ export {
 export { compileLoginPage, type LoginPageConfig, type PresetLoginPanelConfig } from './layouts/login'
 export { compilePageLayout, type PageLayoutConfig } from './layouts/page'
 export {
+  compileProLoginNode,
+  compileProPageNode,
+  compileProResourceNode,
+  compileProNode,
+  PRO_COMPILE_NODE_TYPES,
+  type ProCompileNodeType,
+} from './compile-node'
+export {
   compileResourcePage,
   type ResourceActionPattern,
   type ResourceApproveBinding,
@@ -108,6 +116,13 @@ export {
   type ProBindingDiagnostic,
   type ProValidateBindingsOptions,
 } from './resource/validate-pro'
+export {
+  validateProCrudSpec,
+  type ProCrudSpecDiagnostic,
+  type ProValidateCrudSpecOptions,
+} from './resource/validate-crud-spec'
+export { PRO_CRUD_SPEC_JSON_SCHEMA } from './resource/crud-spec-json-schema'
+export { PRO_FORM_FIELD_TYPES, isProFormFieldType } from './resource/field-types'
 import { compileProDescriptions } from './presets/description'
 import { compileProStatFilterCards } from './presets/stat-cards'
 export { compileProDescriptions, compileProStatFilterCards }

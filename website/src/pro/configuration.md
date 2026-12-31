@@ -250,7 +250,7 @@ const appSchema = createAdminApp({
 | `refresh` | 轮询刷新 `{ mode: 'manual' \| 'interval' \| 'event', intervalMs?, silent?, stopWhenModalOpen? }`（映射底座 CRUD 轮询能力，弹窗打开时可暂停） |
 | `toolbar` / `headerToolbar` / `unsavedGuard` | 工具栏槽位自定义项（字符串预置位或 Schema 节点）与表单未保存离开提醒 |
 
-`ProResourceActionBinding` 在 `ProApiBinding`（`url` 与 `operation` 二选一，平铺或 `{ api: { ... } }` 嵌套均可，不能同给或同缺）基础上支持：`enabled`（`false` 关闭该动作）、`label` / `confirmText` / `confirmTitle`、`presentation`（`create`/`update` 支持 `'dialog'`/`'drawer'`；`'page'`/`'inline'` 当前抛 `UNSUPPORTED_PATTERN`）、`afterSuccess`（`'stay'` / `'back'` / `'detail'`）与 `afterSuccessUrl`、`versionField`、`dataFields`（提交字段白名单）、`access` / `accessOnDeny`（`'hide'` 或 `'disable'`）以及 `visibleOn` / `disabledOn`。`batchRemove` 默认请求体为 `{ ids: '$ids' }`（原生批量主键），也可通过 `data` 自定义映射。
+`ProResourceActionBinding` 在 `ProApiBinding`（`url` 与 `operation` 二选一，平铺或 `{ api: { ... } }` 嵌套均可，不能同给或同缺）基础上支持：`enabled`（`false` 关闭该动作）、`label` / `confirmText` / `confirmTitle`、`presentation`（`create`/`update` 的 TS 类型为 `ProOverlayPresentation`，即 `'dialog'`（默认）或 `'drawer'`；纯 JS 绕过类型传 `'page'`/`'inline'` 时运行时仍抛 `UNSUPPORTED_PATTERN`）、`afterSuccess`（`'stay'` / `'back'` / `'detail'`）与 `afterSuccessUrl`、`versionField`、`dataFields`（提交字段白名单）、`access` / `accessOnDeny`（`'hide'` 或 `'disable'`）以及 `visibleOn` / `disabledOn`。`batchRemove` 默认请求体为 `{ ids: '$ids' }`（原生批量主键），也可通过 `data` 自定义映射。
 
 详情弹层方式的取值优先级（高到低）：`actions.read.presentation`（启用时）> `actions.detail.presentation` > `detail.presentation` > 顶层 `presentation` > `'dialog'`。详情与写表单的 `presentation` 只接受 `'dialog'` 或 `'drawer'`，传入其它值、`enabled` 非布尔或 `label` 为空串都会抛 `INVALID_RESOURCE_SPEC` 并精确指向对应的 `presentation` / `enabled` / `label` 路径，不会静默回退；抽屉表单在 `submitSucc` 时自动追加 `closeDrawer` 并定点 `reload` 列表，弹框表单沿用原生提交成功后自动关闭。
 

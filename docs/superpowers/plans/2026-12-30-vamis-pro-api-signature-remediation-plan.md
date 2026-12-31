@@ -3,7 +3,7 @@
 - 版本：1.0
 - 日期：2026-12-30
 - 模块：`packages/vamis-pro`（公开导出与签名）、`packages/vamis-sdk`（`__tests__` 文档实跑与集成回归，不改 SDK 产品代码）、`packages/vamis-core`（仅测试复用 `evalExpression` 验证公式，不改 core 代码）、`website/src/pro`（对应指南示例同步）、`packages/vamis-pro/README.md`
-- 状态：**计划待评审，未授权编码实施**（所有实施批次均为未勾选的 `planned` 项；本轮只新增本计划文档并在 `CONTEXT.md` 写一条交付与一条待授权指针，不改运行时行为、不改公开签名、不上调任何进度百分比、不动 `PRO_CAPABILITY_MANIFEST`）
+- 状态：**部分实施（仅 `SIG-04` 已于 2026-12-30 经用户授权随 CodeGen 私有产品地基 F2a 落地）；其余批次计划待评审、未授权编码实施**（除 Checklist 中已标注完成的 `SIG-04` 项外，其余批次均为未勾选的 `planned` 项；不上调任何进度百分比、不动 `PRO_CAPABILITY_MANIFEST`）
 - 实施基线：分支 `dev`，核查 HEAD `0e2f694f`（已含并行提交 `0301e9d8`/`bd29b3c4` 与 `670f7ac6` 详情承载方式改动）
 - 上位关联：[Vamis Pro 设计规范](../specs/2026-12-26-vamis-pro-design.md)、[Vamis Pro 业界共性能力设计](../specs/2026-12-29-vamis-pro-industry-commonality-design.md)、[Vamis Pro 执行计划](2026-12-26-vamis-pro-execution-plan.md)、[包分工规则](../../../.cursor/rules/packages.mdc)、[收工三档规则](../../../.cursor/rules/update-progress.mdc)
 
@@ -306,7 +306,7 @@
 - [ ] 完成 `SIG-01`（导出 `CredentialFormOptions` / `CredentialRequest`）。
 - [ ] 完成 `SIG-02`（`/renderers` 导出 `MustChangePasswordControllerOptions` / `NormalizePageOptions`）。
 - [ ] 完成 `SIG-03`（`createAdminApp` 旧重载返回 `SchemaObject`、`mergeMixedAdminPages` 返回 `Array<Record<string, unknown>>`）。
-- [ ] 完成 `SIG-04`（`ProResourceActionBinding.presentation` 类型收窄为 `ProOverlayPresentation`；保留全部运行时抛错校验）。
+- [x] 完成 `SIG-04`（`ProResourceActionBinding.presentation` 类型收窄为 `ProOverlayPresentation`；保留全部运行时抛错校验）——2026-12-30 经用户授权随 CodeGen 私有产品地基 F2a 先行落地（类型 `@ts-expect-error` 断言与运行时保护回归见 `packages/vamis-pro/__tests__/presentation-type-contract.test.ts`）。
 - [ ] 完成 `SIG-05`（`/renderers` 导出 `useProExtensions`）。
 - [ ] 新增 `packages/vamis-pro/__tests__/api-signature-contract.test.ts` 的编译期 `import type`/`Equal` 断言与 TS Compiler API 签名类型可见性扫描（若首跑暴露评审漏项，按 GR-03 最小等价方式补齐并记入执行记录）。
 - [ ] 门禁：`pnpm --filter @maxid-open/vamis-pro test`、`pnpm typecheck`（必须为 0）、`git diff --check`。

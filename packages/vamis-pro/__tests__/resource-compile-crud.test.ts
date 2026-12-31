@@ -416,7 +416,7 @@ describe('compileResourceCrud 负向校验精确 path', () => {
     const errPres = catchPro(() => compileResourceCrud({
       resource: 'r',
       fields: [{ name: 'a' }],
-      actions: { list: { url: '/a' }, create: { url: '/c', presentation: 'inline' } },
+      actions: { list: { url: '/a' }, create: { url: '/c', presentation: 'inline' as never } },
     }))
     expect(errPres.code).toBe('UNSUPPORTED_PATTERN')
     expect(errPres.path).toBe('actions.create.presentation')

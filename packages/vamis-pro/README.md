@@ -138,6 +138,15 @@ const flow = createMultiStepPanelTemplate({
 
 步骤子面板在条件不满足时直接卸载，隐藏分支表单的 `required` 不会阻塞当前步骤提交；步骤状态仅存外层 `page` Scope 内存数据域，不写入 URL query 或 `localStorage`。`createPasswordChangeLogoutSequence` 也可单独用于任何 `onEvent` 的 `actions` 列表。
 
+### Node / CodeGen 纯函数展开与前置校验（包根导出）
+
+以下入口全部为纯函数纯数据，包根闭包零 `.vue`、零 `vue` 运行时导入，可在 Node 工具链（构建脚本、CLI、私有 CodeGen 工具）直接消费；YAML/JSON 解析与 IR 转换请配合纯函数子路径 `@maxid-open/vamis-core/authoring`（`parseSchemaText` / `stringifyYaml` / `documentToWidget`）：
+
+- `compileProLoginNode(node)` / `compileProPageNode(node)` / `compileProResourceNode(node)`：整节点展开为普通 Schema，与浏览器运行端对应 `pro-*` 渲染器内部编译**同一函数实现**（含 `title`/`resource` 回填、`fields` 自动接线、`className`/`id`/`visibleOn` 回贴）。
+- `compileProNode(node)`：按 `node.type`（`pro-login` / `pro-page` / `pro-resource`，常量 `PRO_COMPILE_NODE_TYPES`）分发的统一入口；`pro-admin` 壳需会话运行时组装，传入其它 `type` 抛 `ProCompileError('UNSUPPORTED_PATTERN', 'type')`。
+- `validateProCrudSpec(spec, options?)`：`ProCrudSpec` 编译前静态预检，返回 `{ path, code, level, message }[]`（`path` 为输入侧 RFC 6901 JSON Pointer，根对象为 `''`）。除复用编译器全部结构/接口/字典规则外，额外拦截编译器静默放过的非法 `field.type`（白名单见 `PRO_FORM_FIELD_TYPES` / `isProFormFieldType`，可用 `options.customFieldTypes` 追加自定义 Block）、非 `'dialog'|'drawer'` 的 `presentation`、非法 `accessOnDeny`/布尔/枚举类型；`options.actionOverrides` 先套用再校验；未知键与重复字段名给 `warning` 不阻断。
+- `PRO_CRUD_SPEC_JSON_SCHEMA`：Draft 2020-12 严格 JSON Schema 常量（`additionalProperties: false`），可直接交 Ajv 等校验器或模型 Structured Output；与前置校验的差异（未知字段 warning vs Schema 硬拒绝、`customFieldTypes` 放宽）见常量 JSDoc。
+
 ### 社交/SSO 按钮片段、Profile/改密与异常/结果页模板
 
 以下四个纯函数均从本包根入口导出，只返回普通 Schema JSON：

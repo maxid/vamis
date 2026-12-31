@@ -10,7 +10,8 @@
     "./runtime": "./src/runtime.ts",
     "./schema-ops": "./src/schema-ops.ts",
     "./template": "./src/template.ts",
-    "./envelope": "./src/envelope.ts"
+    "./envelope": "./src/envelope.ts",
+    "./authoring": "./src/authoring.ts"
   },
   "scripts": {
     "test": "vitest run"
