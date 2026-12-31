@@ -1,17 +1,31 @@
 name: CI
 
+# push 到 main 由 pages.yml 经 workflow_call 调用，避免 CI 与 Pages 两套流程重复跑同一套全量测试。
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      site_base:
+        description: VITE_BASE for the production build (default '/'; Pages passes '/<repo>/')
+        type: string
+        default: '/'
+      upload_pages:
+        description: Upload playground/dist as the github-pages artifact
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
+  guards:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,7 +34,124 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm version:check
+      - run: node scripts/gen-renderer-defs.mjs --check
+
+  # 每个矩阵分片跑在独立的 GitHub runner 上（4 vCPU），包与包之间不共享 CPU。
+  # 不调用串行的根 `pnpm test`，避免 editor (maxWorkers=2) 与 SDK 在单机上排队 25 分钟以上。
+  test:
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: formula
+            filter: '@maxid-open/vamis-formula'
+            args: '--maxWorkers=2'
+          - label: core
+            filter: '@maxid-open/vamis-core'
+            args: '--maxWorkers=4'
+          - label: pro
+            filter: '@maxid-open/vamis-pro'
+            args: '--maxWorkers=4'
+          - label: crypto
+            filter: '@maxid-open/vamis-crypto'
+            args: '--maxWorkers=2'
+          - label: editor-1/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=1/8 --maxWorkers=4'
+          - label: editor-2/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=2/8 --maxWorkers=4'
+          - label: editor-3/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=3/8 --maxWorkers=4'
+          - label: editor-4/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=4/8 --maxWorkers=4'
+          - label: editor-5/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=5/8 --maxWorkers=4'
+          - label: editor-6/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=6/8 --maxWorkers=4'
+          - label: editor-7/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=7/8 --maxWorkers=4'
+          - label: editor-8/8
+            filter: '@maxid-open/vamis-editor'
+            args: '--shard=8/8 --maxWorkers=4'
+          - label: sdk-1/3
+            filter: '@maxid-open/vamis-sdk'
+            args: '--shard=1/3 --maxWorkers=4'
+          - label: sdk-2/3
+            filter: '@maxid-open/vamis-sdk'
+            args: '--shard=2/3 --maxWorkers=4'
+          - label: sdk-3/3
+            filter: '@maxid-open/vamis-sdk'
+            args: '--shard=3/3 --maxWorkers=4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run ${{ matrix.label }} tests
+        run: pnpm --filter "${{ matrix.filter }}" test --silent=passed-only --reporter=dot ${{ matrix.args }}
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Build and check preview size budget
         run: pnpm build
+        env:
+          VITE_BASE: ${{ inputs.site_base || '/' }}
+      - name: Upload Pages artifact
+        if: inputs.upload_pages == true
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: playground/dist
+
+  # 保留汇总 job id=check（CI / check 可作为分支保护门禁）；matrix 拆分后不依赖单一 check 运行全套测试。
+  check:
+    if: ${{ always() }}
+    needs:
+      - guards
+      - test
+      - typecheck
+      - build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all CI lanes passed
+        run: |
+          echo "guards=${{ needs.guards.result }} test=${{ needs.test.result }} typecheck=${{ needs.typecheck.result }} build=${{ needs.build.result }}"
+          test "${{ needs.guards.result }}" = "success" \
+            && test "${{ needs.test.result }}" = "success" \
+            && test "${{ needs.typecheck.result }}" = "success" \
+            && test "${{ needs.build.result }}" = "success"

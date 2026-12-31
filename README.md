@@ -205,7 +205,7 @@ registerRenderer({
 corepack enable                  # 启用 packageManager 指定的 pnpm@10.33.3
 pnpm install
 pnpm version:set <新版本>         # 统一根与全部 workspace 的 SemVer；pnpm version:check 检查漂移
-pnpm test                        # 版本与注册表一致性检查 + 五个测试包全量测试
+pnpm test                        # 版本与注册表一致性检查 + 六个测试包（formula/core/pro/crypto/editor/sdk）全量测试
 pnpm typecheck                   # vue-tsc --noEmit（CI 与提交门禁要求 0 错误）
 pnpm sdk:build                   # 构建 packages/vamis-sdk/dist
 pnpm build                       # SDK + playground 静态生产构建 + preview:size 预算门禁
@@ -218,7 +218,7 @@ pnpm status                      # 复算 Amis type 覆盖与 Vamis 扩展计数
 
 工程说明（细节均只在此处维护）：
 
-- CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)，Node 20）依次执行 `pnpm install --frozen-lockfile`、`pnpm test`、`pnpm typecheck`、`pnpm build`。
+- CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)，Node 20）用并行作业代替单机串行 `pnpm test`：`guards` 跑版本与注册表一致性检查；`test` 用 **15 路矩阵**在独立 runner 上按包 / 分片跑 vitest（editor 8 分片、sdk 3 分片，每片 `--maxWorkers=4` 并开启 `--silent=passed-only --reporter=dot` 降噪提速），同时并行跑 `typecheck` 与 `build`（含 `preview:size`），最后由 `check` 汇总门禁。push 到 `main` 时 Pages 工作流通过 `workflow_call` 复用同一套 CI（不再让 `CI` 与 `pages` 各跑一遍全量测试），`PR` 直接运行 `CI`；`workflow_call` 复用与 `check` 汇总 job 名称保留可用。实测见 [CI 提速报告](docs/reports/2026-12-31-github-pages-ci-speedup.md)。
 - 示例冒烟：SDK 测试通过 `import.meta.glob` 自动挂载 `playground/src/examples/*.yaml`（15 个），只验证初始渲染无「未知类型」占位与关键文案，不含交互与真实 Canvas 加载（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。
 - 移动预览 `preview-frame.html` 使用固定 375×812 单例 iframe 与 `@maxid-open/vamis/lazy` 按需分块；`preview:size` 预算为 **raw ≤ 2,205,000、gzip ≤ 520,000、brotli ≤ 410,000、JS raw ≤ 1,000,000**（见 `scripts/preview-size.mjs`）。
 - `pnpm build` 产出全静态目录，GitHub Pages 工作流见 [.github/workflows/pages.yml](.github/workflows/pages.yml)。本地按 Pages 子路径预览：`VITE_BASE=/vamis/ pnpm build && VITE_BASE=/vamis/ pnpm preview`（访问 `http://127.0.0.1:4173/vamis/`）。

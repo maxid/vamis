@@ -15,25 +15,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 复用 CI 门禁（矩阵分片测试 + typecheck + 带 preview:size 的生产构建，一次跑完，不再与 CI 重复）。
+  # 全部通过后 check job 成功，deploy 才会执行。
   build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm typecheck
-      - name: Build playground
-        run: pnpm build
-        env:
-          VITE_BASE: /${{ github.event.repository.name }}/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: playground/dist
+    uses: ./.github/workflows/ci.yml
+    with:
+      site_base: /${{ github.event.repository.name }}/
+      upload_pages: true
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
 
   deploy:
     needs: build

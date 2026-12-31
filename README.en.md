@@ -138,14 +138,14 @@ Commands and engineering notes:
 ```bash
 corepack enable
 pnpm install
-pnpm test          # version/registry checks + all five package test suites
+pnpm test          # version/registry checks + all six package suites (formula/core/pro/crypto/editor/sdk)
 pnpm typecheck     # vue-tsc --noEmit (must be 0)
 pnpm sdk:build     # build packages/vamis-sdk/dist
 pnpm build         # static production build + preview:size budget
 pnpm compare       # Playwright parity (--page <type> / --mobile)
 ```
 
-CI ([ci.yml](.github/workflows/ci.yml), Node 20) runs frozen install → `pnpm test` → `pnpm typecheck` → `pnpm build`. The SDK suite smoke-mounts 15 `playground/src/examples/*.yaml` samples via `import.meta.glob` (initial render only, see [spec](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)). `preview:size` budgets are **raw ≤ 2,205,000 / gzip ≤ 520,000 / brotli ≤ 410,000 / JS raw ≤ 1,000,000** ([preview-size.mjs](scripts/preview-size.mjs)). Static output works on GitHub Pages ([pages.yml](.github/workflows/pages.yml)); local Pages-path preview: `VITE_BASE=/vamis/ pnpm build && VITE_BASE=/vamis/ pnpm preview`.
+CI ([ci.yml](.github/workflows/ci.yml), Node 20) runs a **15-leg matrix** on separate GitHub runners instead of a single serial `pnpm test`: `guards` checks version/registry consistency; `test` shards editor (8 shards) and sdk (3 shards) plus formula/core/pro/crypto (`--maxWorkers=4` per heavy shard, `--silent=passed-only --reporter=dot`); `typecheck` and `build` (with `preview:size`) run concurrently with tests; `check` summarizes the gate. Pushes to `main` invoke this reusable CI from [pages.yml](.github/workflows/pages.yml) via `workflow_call` (no duplicate CI + Pages test runs on the same commit), while PRs run `CI` directly. See [speedup report](docs/reports/2026-12-31-github-pages-ci-speedup.md). The SDK suite smoke-mounts 15 `playground/src/examples/*.yaml` samples via `import.meta.glob` (initial render only, see [spec](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)). `preview:size` budgets are **raw ≤ 2,205,000 / gzip ≤ 520,000 / brotli ≤ 410,000 / JS raw ≤ 1,000,000** ([preview-size.mjs](scripts/preview-size.mjs)). Static output works on GitHub Pages ([pages.yml](.github/workflows/pages.yml)); local Pages-path preview: `VITE_BASE=/vamis/ pnpm build && VITE_BASE=/vamis/ pnpm preview`.
 
 ## Packages
 
