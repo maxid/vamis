@@ -86,6 +86,8 @@ flowchart LR
 
 **最近交付**
 
+- **InputFormula 内置函数分组用例等待竞态修复（2026-12-31，`dev`）**：SDK `input-formula-enhancements-ui.test.ts` 在自定义函数分组先于异步内置函数文档渲染时提前断言，导致 Pages 的 `sdk-1/3` 偶发失败；改为等待内置「逻辑函数」与「自定义函数」分组均出现后再断言。定向 SDK 用例 **4/4** 通过、`pnpm typecheck` **0**。
+
 - **发布后 OfficeViewer 等文档示例静态文件加载修复（2026-12-31，`dev`）**：发布站点 `VITE_BASE=/vamis/`，文档 schema 中的根路径静态资源（`/examples/static/*.docx|xlsx|pdf|png`、`/audio/demo.wav`）未带 base，请求落到站点根 `/examples/...` 返回 404。`playground/src/docs/base.ts` 新增 `withDocAssetBase`，递归给 `/examples/`、`/audio/`、`/diagrams/`、`/pro-docs/` 开头的字符串补 Vite base，并接入 Playground `SchemaPreview.vue`（桌面 + 移动 iframe）与 VitePress 主题 `SchemaPreview.vue`，业务路由与 API 路径保持原样；新增 core 单测 `doc-asset-base.test.ts` 1 条。验证：`pnpm typecheck` **0**，以 `VITE_BASE=/vamis/` 完整构建并在本地 `/vamis/` 子路径服务用 Playwright 滚动核验 OfficeViewer 页 9 个示例区块共 10 个 viewer 全部渲染、0 错误，docx 静态资源均从 `/vamis/examples/static/` 200 加载；待提交推送后在发布站复核。
 
 - **GitHub Pages CI 失败修复（2026-12-31，`dev`）**：复核 Pages 失败日志：`build / typecheck` 在 runner 上因 vue-tsc 峰值 RSS 约 2.4 GiB 超过 Node 默认约 2GB 堆上限而 OOM（exit 134）；`build / test (editor-6/8)` 的 `contract-upgrade-roundtrip.test.ts` 显式 20s 超时在分片负载下触发；首轮修复推送后 `build / build` 又在 SDK Vite 打包阶段触发同类堆 OOM（exit 134）。`.github/workflows/ci.yml` 的 `typecheck` 与 `build` job 均设置 `NODE_OPTIONS: --max-old-space-size=4096`，该测试文件三个用例的显式超时提高到 60s，并补齐 `CONTEXT.md` 交付记录。验证：`pnpm typecheck` **0**，按 CI 命令复跑 editor 分片 `--shard=6/8 --maxWorkers=4` **61 文件 189/189** 通过，`NODE_OPTIONS=--max-old-space-size=4096 pnpm build` 通过；推送后复核 Pages 全绿。

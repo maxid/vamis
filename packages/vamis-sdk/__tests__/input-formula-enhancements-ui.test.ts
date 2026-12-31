@@ -117,7 +117,12 @@ describe('InputFormula editor parity: functions, variable modes, properties', ()
     expect(d.querySelector('.vamis-input-formula-editor__header-title')?.textContent).toBe('自定义头部')
     expect(d.querySelector('.vamis-input-formula-editor__functions')?.classList.contains('my-fn-class')).toBe(true)
     expect(d.querySelector('.vamis-input-formula-editor__variables')?.textContent).toContain('变量')
-    await waitFor(() => !!d.querySelector('.vamis-input-formula-funclist__group-title'))
+    await waitFor(() => {
+      const titles = [...d.querySelectorAll<HTMLButtonElement>('.vamis-input-formula-funclist__group-title')].map(
+        (b) => b.textContent?.trim(),
+      )
+      return titles.includes('逻辑函数') && titles.includes('自定义函数')
+    })
     const groups = () =>
       [...d.querySelectorAll<HTMLButtonElement>('.vamis-input-formula-funclist__group-title')].map((b) =>
         b.textContent?.trim(),
