@@ -2,28 +2,28 @@
 
 **Amis schemas, natively on Vue 3.**
 
-Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue 3 with shadcn-vue. Keep your Amis schemas; drop the React runtime. Authoring is YAML or JSON, with an optional LCDP IR envelope (`apiVersion: lcdp.ir/v1`). Use `VamisRoot` in Vue, or `vamis.embed` on any HTML page.
+Vamis is a JSON/YAML low-code runtime and component system natively built with Vue 3 + shadcn-vue: keep your Amis schema assets and drop the React runtime. Authoring supports **YAML** and **JSON** (with an **LCDP IR** envelope, `apiVersion: lcdp.ir/v1`) and three usage paths: Vue `VamisRoot`, plain HTML `vamis.embed`, and the visual designer `/editor`.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-2936%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-5395%20passing-brightgreen.svg)](CONTEXT.md)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
 [Live demo](https://maxid.github.io/vamis/) · [Component docs](https://maxid.github.io/vamis/components) · [Amis side-by-side](https://maxid.github.io/vamis/sdk/compare.html) · [中文](README.md)
 
-![Vamis editor: component tree, live preview, properties and YAML/IR](assets/readme/editor.png)
+![Vamis visual designer: template materials on the left, watermark block canvas in the center, standard contract property panel on the right](assets/readme/editor.png)
 
 > [!WARNING]
-> **Early alpha. Unofficial project, not affiliated with Baidu.** 189/189 Amis component types are registered, but average semantic parity across the 155 sidebar components is **85.5%**. Use it for evaluation and feedback, not for critical production yet.
+> **Early alpha. Unofficial project, not affiliated with Baidu.** npm packages are not published yet (run from source or workspace) and **not recommended for critical production**. Suitable for evaluation and collaboration.
 
 ## Why Vamis
 
-- **Schemas are the asset; the runtime can change.** Field names and semantics follow Amis; the same schema renders side by side in Amis and Vamis for node-level comparison.
-- **Native Vue 3, not an iframe or a React shell.** Renderers, data scope, actions and formula evaluation all run in Vue; Vue components and Pinia devtools stay usable.
-- **YAML and JSON are equal authoring formats.** `parseSchemaText` detects the format; raw widget trees or IR envelopes both work.
-- **shadcn-vue / Tailwind design language.** No `cxd-` prefix or theme SCSS; tokens and helpers are transcribed.
-- **Two embedding entries.** Vue `VamisRoot` and `vamis.embed` for any HTML page share one kernel — no `amisRequire`.
+- **The reference prototype is the starting point, not the ceiling.** Amis is Vamis's early-phase reference prototype ("watermark") for schema semantics and interaction baselines; Vamis keeps external Schema compatibility while evolving its own mechanisms beyond it.
+- **Component as contract, registered once.** A production component with a `ComponentContract` and bilingual locales registered via `registerRenderer` automatically powers runtime rendering, `validateSchema`, completions and designer materials, property panels, slots and event/action editors — with no bespoke editor plugin.
+- **Transparent designer trees; Pro is templates + capabilities.** Authoring Schema tree = canvas tree = outline tree. Pro layouts, CRUD, login and shells instantiate into plain native Schema on insert ("fork on insert"), with blank templates for workflows, dashboards, security and other non-admin apps.
+- **Native Vue 3 with token-based UI.** Renderers, Scope data chain, actions and formulas run in Vue (Pinia hub, no React / MST / iframe wrapper); UI uses shadcn-vue / Tailwind token skins without `cxd-` prefixes or SCSS.
+- **Unified runtime appearance, isolated per instance.** `RuntimeAppearanceConfig`, root `appearance` with `appearanceScope: 'local'`, `setAppearance` and `actionType: 'setAppearance'` let multiple instances change theme without mutating global `document`.
 
 ![The same CRUD schema rendered by Amis (left) and Vamis (right)](assets/readme/compare-amis.png)
 
@@ -31,25 +31,24 @@ Vamis is an **Amis-compatible** JSON/YAML low-code runtime, reimplemented in Vue
 
 | Area | Status | Notes |
 |------|--------|-------|
-| Form / FormItem | In progress 95% / 95% | layout, validation, linkage, submit, `static`, 375 mobile |
-| CRUD / Table / Table2 | 80% / 95% / 86% | query, pagination, bulk actions, dialog editing; column semantics still landing |
-| Date / pickers | Dates 96–98% / core pickers 100% | desktop calendar, mobile wheel/calendar, ranges and shortcuts |
-| Data display | 84% avg | Card, List, Image, Calendar, Table View, … |
-| Feedback | 95% avg | Alert, Dialog, Drawer, Spinner, Toast |
-| Layout / functional | 87% / 92% avg | Page, Container, Tabs, Collapse, Action, Nav, … |
-| JS SDK | 90% | `vamis.embed`, `updateSchema`, `updateProps`, `doAction` |
-| Visual editor | 80% in progress | workspaces, dedicated panels, event actions, theme editor and YAML+JSON |
-| Styles | Home 50% / CSS variables 70% | helpers and palette tables 90%, dark mode and RTL |
+| Type coverage & extensions | Amis **189 / 189 (100%)**, 0 missing; **51** Vamis extensions | **165** registered types + **75** aliases = **240** total (includes Track B `watermark` container) |
+| 155 sidebar components | **88.5%** avg (**17** complete, 138 in progress, 0 not started) | ≥80%: **155** items; category averages: Layout 87%, Functional 92%, Data Input 88%, Data Display 89%, Feedback 95%, Other 84%. `form` 95%, `crud` 80%, `table` 95%, `table2` 86% |
+| Kernel & extension architecture | Kernel D1–D8 P0 landed; M1–M7 / E1–E4 **completed & accepted** (spec v1.6) | Data chain, formulas, API pipeline, actions, RendererApi & Debug inspector; instance `:renderers`, contract registry, `vamis.template/v1` & `EnvelopeCodec` fidelity, inspector tools & consumer sandbox |
+| Visual designer `/editor` | Main flows usable | Templates instantiate to plain Schema; standard contract-registered components get palette items, contract panels, slot regions and `componentId` action configuration out of the box |
+| Vamis Pro (private) | Supported items available; `planned` items marked honestly | Compact `pro-*` types (`./renderers`) + pure compilers (`createAdminApp`, `compilePageLayout`, `compileResourceCrud`, `compileLoginPage`, `compileProNode`) + `validateProCrudSpec` + `./runtime` pure-TS runtime; governed by `PRO_CAPABILITY_MANIFEST` |
+| JS SDK, UI & crypto | Usable | `vamis.embed`, `updateSchema` / `updateProps`, `doAction`, lookup APIs, themes & i18n (inline dayjs, lazy Monaco/ECharts); `@maxid-open/vamis-ui` standalone; private `vamis-crypto` pure SM2/SM3/SM4 primitives |
 
-Every component docs page shows its real implementation progress. "Registered" does not mean "semantically complete". See [CONTEXT.md](CONTEXT.md) and the [component TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md) (both in Chinese).
+Every component docs page shows its real progress ("registered ≠ complete"). See the [component TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md) (Chinese).
+
+**Quality gates (verified 2026-12-31)**: clean full `pnpm test` **5,395 passing across 1,021 test files** (formula 185 + core 1,616 + pro 328 + editor 1,332 + SDK 1,934), `pnpm typecheck` **0 errors**, `pnpm build` produces **252 static routes** (+ `404.html`) and passes the mobile preview size budget. Open gaps are mainly deep long-tail behaviors in heavy components, `themeCss` sub-scopes and `planned` roadmap stages.
 
 ## Quick start
 
-Currently run from source (npm packages are being prepared). Requires Node 20+ and pnpm.
+Run from source. Requires **Node >= 20** and **pnpm 10.33.3** (pinned in `packageManager`; run `corepack enable` first).
 
 ```bash
 pnpm install
-pnpm dev        # docs / components / examples / editor, http://127.0.0.1:5173
+pnpm dev        # docs / components / styles / examples / designer / Pro demos, http://127.0.0.1:5173
 ```
 
 ### Vue
@@ -57,16 +56,15 @@ pnpm dev        # docs / components / examples / editor, http://127.0.0.1:5173
 ```ts
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot } from '@maxid-open/vamis'
+import { VamisRoot } from '@maxid-open/vamis' // includes register side-effects
 import '@maxid-open/vamis-ui/styles.css'
-import '@maxid-open/vamis'
 
 const app = createApp({
   components: { VamisRoot },
   setup() {
     const schema = {
       type: 'page',
-      title: 'Hello',
+      title: 'Hello Vamis',
       body: [
         {
           type: 'form',
@@ -79,11 +77,11 @@ const app = createApp({
   },
   template: '<VamisRoot :schema="schema" />',
 })
-app.use(createPinia())
+app.use(createPinia()) // Pinia is required (state hub)
 app.mount('#app')
 ```
 
-Pinia is required — the internal state hub uses it (no MST).
+`/api/mock2/...` is the docs site's built-in mock API; replace it with your backend URLs or configure `env.fetcher` in a standalone project.
 
 ### Any HTML page (JS SDK)
 
@@ -103,115 +101,80 @@ Pinia is required — the internal state hub uses it (no MST).
 </script>
 ```
 
-Build the SDK with `pnpm sdk:build` → `packages/vamis-sdk/dist/`.
+Run `pnpm sdk:build` first → `packages/vamis-sdk/dist/`: `sdk.js` loader (global `vamis`), `sdk.esm.js`, lazy chunks and `sdk.css` (plus `pro-renderers.js` and `pro.css` for compact `pro-*` pages).
 
 ### YAML / JSON / IR
 
-```yaml
-type: page
-title: New user
-body:
-  - type: form
-    api: /api/mock2/form/saveForm
-    body:
-      - type: input-text
-        name: name
-        label: Name
-        required: true
-      - type: select
-        name: role
-        label: Role
-        options:
-          - label: Admin
-            value: admin
-          - label: Editor
-            value: editor
-```
-
 ```ts
 import { parseSchemaText } from '@maxid-open/vamis'
-const schema = parseSchemaText(text) // JSON if it starts with { or [, YAML otherwise
+const schema = parseSchemaText(text) // JSON when starting with { or [, YAML 1.2 Core otherwise
 ```
 
-IR envelopes are accepted too:
+`VamisRoot` and `vamis.embed` accept YAML strings, JSON strings, plain objects and IR envelopes (`apiVersion: lcdp.ir/v1` + `kind` + `metadata` + `spec`) on equal footing. Unknown `type` / unimplemented `kind` renders a non-crashing placeholder and reports `env.onDiagnostic`. See the collapsible YAML example and IR details in the Chinese [README](README.md#yaml--json--ir).
 
-```yaml
-apiVersion: lcdp.ir/v1
-kind: UiPage
-metadata:
-  name: form-page
-spec:
-  type: page
-  title: Form page
-  body: []
-```
+### Extending production components via standard contract registration
 
-Unknown `type` / unimplemented `kind` renders a placeholder instead of crashing.
+Register once via `registerRenderer({ type, component, contract, contractLocales })` with a `protocol: 1` `ComponentContract` and matching `zh-CN` / `en-US` `contractLocales` (copy-paste-ready snippet in the Chinese [扩充生产级组件](README.md#扩充生产级组件标准注册一次接入设计器)). The component then appears in `/editor` under "Custom Components → Display" with a contract panel, slot regions and `componentId`-targeted actions, no editor plugin required. Reference: [`watermark`](website/src/components/watermark.md) and the [component development guide](docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md).
 
-## How parity is verified
+## Relationship with Amis
 
-Playwright mounts the same schema with `amis.embed` and `vamis.embed` side by side, then compares schema-tree nodes — rendered or not, runtime `value`, `getComponentByName`, and action results — rather than whole-page screenshots. The local generated catalog has **2,276 comparison cases** (2026-12-22). See [CONTEXT.md](CONTEXT.md) and the comparison report for component-batch results; this status sync did not rerun comparisons. The same harness also checks box model and 375px mobile behavior.
-
-Progress is public: docs pages show implementation percentages, and every task updates `CONTEXT.md`.
-
-## Status (2026-12-25)
-
-- Amis type names covered: **189 / 189 (100.0%)**. Vamis registers 163 types and 75 aliases (238 total, 49 Vamis extensions); no Amis type names remain.
-- 155 sidebar components: **17 complete** (`container`, `hidden`, `toast`, `dialog`, `spinner`, `select`, `tree-select`, `input-tree`, `transfer`, `input-number`, `static`, `mapping`, `link`, `service`, `page`, `action`, `tabs`), 138 in progress, **85.5% average** semantic parity (137 at ≥80%, 150 at ≥50%).
-- Kernel D1–D5 P0 landed; D6 P0 (path values / `validateApi` / submit `errors` / `autoFill` / Combo child `api` / InputTable row validation and row-level APIs) is in; D7 registration metadata and RendererApi injection are in; D8 diagnostics, the render error boundary, and the visual debug panel with data-chain inspector (redacted, dev-switch gated) are in.
-- Tests: formula 185 + core 1376 + editor 354 + SDK 1021 = **2936 passing**; `pnpm typecheck` is **0**, and `pnpm build` (243 static routes) plus the preview-size budget pass (all rechecked 2026-12-25).
-- HEAD is `5ebc159a` (`main` is 2 commits ahead of `origin/main`, unpushed; the main worktree was clean before this sync, and the status-doc changes are uncommitted). The local Amis checkout remains at `43a33ee06` (6.13.0); `origin/master` is still `b07b9e53a` (2026-12-07, 3 commits ahead), rechecked read-only with no new changes. The three commits were evaluated previously and have not been merged or ported wholesale.
-- The linked worktree `vamis-component-contract` (branch `experiment/component-contract`, commit `5faca834`, one commit ahead of `main`) carries a committed Button event-contract single-source slice (verified in that worktree at 2939/2939 tests and typecheck 0, with its build passing); it is awaiting review, not merged, and not included in the main checkout's test or progress counts.
+- **Role**: Amis serves as the early reference baseline and migration prototype (see "Why Vamis"), not the ceiling of Vamis's mechanism evolution.
+- **License & originality**: Amis is Apache-2.0. Vamis is **not a fork** and does not copy Amis source code, logos or docs; the UI is natively rewritten with shadcn-vue / Tailwind. `@maxid-open/vamis-formula` is ported from MIT `amis-formula@6.13.0` (see [NOTICE](NOTICE)).
+- **Parity harness**: Playwright mounts the same schema in both engines and compares schema-tree rendering, `value`, `getComponentByName`, action results and box metrics (including 375px mobile). Cases come from P0 cases and doc `schema` fences via `pnpm compare` (`loadCatalog({ docs: true })` = **2,401** cases on 2026-12-31, excluding `--all` Amis-side doc harvest). Reference version: 6.13.0; recompute coverage with `pnpm status -- --amis ../amis` (see [sync status](docs/superpowers/specs/2026-10-20-amis-sync-status.md)).
 
 ## Development
 
-| Route | What |
-|-------|------|
-| `/` | Docs home |
-| `/components` | Component docs with live YAML/JSON preview |
-| `/style` | Style / CSS variables / helpers |
-| `/examples` | Examples: tree + preview + schema |
-| `/editor` | Visual editor workspaces, canvas, dedicated panels and YAML/JSON schema |
-| `/sdk/compare.html` | Amis vs Vamis side-by-side |
-| `/sdk/embed-case.html` | Single-engine embed page |
+Dev server routes (default `http://127.0.0.1:5173`):
+
+| Route | Purpose |
+|-------|---------|
+| `/` · `/components` · `/style` · `/examples` | Docs home, component docs with YAML/JSON live editing, styles catalog and examples |
+| `/editor` | Visual designer (templates & components, outline, canvas, contract panels, YAML/JSON source; `?sample=` supported) |
+| `/pro` · `/pro/demo` · `/pro/scene-demo` | Pro landing page, full-site demo (auth/permissions/CRUD), scene transition demo |
+| `/sdk/compare.html` · `/sdk/embed-case.html` | Amis vs Vamis comparison and single-engine embed page |
+
+Commands and engineering notes:
 
 ```bash
-pnpm version:set 0.1.0-alpha.2  # set one fixed SemVer across root + all workspaces
-pnpm version:check # check version drift; also runs before tests and npm publishing
-pnpm test        # formula + core + pro + editor + sdk (version check first)
-pnpm typecheck   # vue-tsc --noEmit; must stay 0
-pnpm sdk:build   # build packages/vamis-sdk/dist/sdk.js
-pnpm build       # SDK + playground production build
-pnpm compare     # Playwright parity run; --page <type> / --mobile
+corepack enable
+pnpm install
+pnpm test          # version/registry checks + all five package test suites
+pnpm typecheck     # vue-tsc --noEmit (must be 0)
+pnpm sdk:build     # build packages/vamis-sdk/dist
+pnpm build         # static production build + preview:size budget
+pnpm compare       # Playwright parity (--page <type> / --mobile)
 ```
 
-The `@maxid-open/vamis-sdk` test suite also mounts every `playground/src/examples/*.yaml` file (15 at the time of writing) through `import.meta.glob`, asserting no unknown-renderer placeholder and checking each sample's title and key copy. It covers initial YAML mounting/copy only — not `vamis-form.json`, interactions, real Canvas/iframe loading or visual parity. See the [verification spec](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md).
-
-`pnpm build` writes a fully static site (one `index.html` per route); the GitHub Pages workflow is in [.github/workflows/pages.yml](.github/workflows/pages.yml).
+CI ([ci.yml](.github/workflows/ci.yml), Node 20) runs frozen install → `pnpm test` → `pnpm typecheck` → `pnpm build`. The SDK suite smoke-mounts 15 `playground/src/examples/*.yaml` samples via `import.meta.glob` (initial render only, see [spec](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)). `preview:size` budgets are **raw ≤ 2,205,000 / gzip ≤ 520,000 / brotli ≤ 410,000 / JS raw ≤ 1,000,000** ([preview-size.mjs](scripts/preview-size.mjs)). Static output works on GitHub Pages ([pages.yml](.github/workflows/pages.yml)); local Pages-path preview: `VITE_BASE=/vamis/ pnpm build && VITE_BASE=/vamis/ pnpm preview`.
 
 ## Packages
 
-```
-packages/vamis-core     factory, IR, formula wrapper, Pinia hub, SchemaRenderer, env, per-type schema helpers
+```text
+packages/vamis-core     factory & registerRenderer, IR, formula, Pinia hub, SchemaRenderer, VamisRoot, contracts, runtime appearance, templates
 packages/vamis-formula  expression engine (ported from amis-formula 6.13.0, MIT)
-packages/vamis-ui       shadcn-vue primitives, chrome icons, theme tokens / helpers, default skins of all renderers (no workspace deps)
-packages/vamis          Amis type renderers, env-aware shared overlays, global hosts
-packages/vamis-pro      private admin app scaffold: layouts, patterns and templates emit plain schema
-packages/vamis-editor   visual editor (plugin manager / tree / preview / properties / YAML+JSON schema)
-packages/vamis-sdk      JS SDK (sdk.js + vamis.embed)
-playground              docs / components / styles / examples / editor (Vite, port 5173)
-website                 Markdown source for docs (optional VitePress export)
+packages/vamis-ui       shadcn-vue primitives, chrome icons, theme tokens/packs, default renderer skins (no workspace deps)
+packages/vamis          renderers (Track A register.ts + Track B extras/*.ts), meta/locales, overlays, hosts, public VamisRoot
+packages/vamis-editor   visual designer (manager, transparent canvas/outline, contract panels, event editor)
+packages/vamis-pro      private Pro module: ./renderers compact types, pure compilers/validators, ./runtime pure-TS runtime
+packages/vamis-crypto   private pure crypto primitives (SM2/SM3/SM4 & encoding, zero Vue/core deps)
+packages/vamis-sdk      JS SDK and Pro standalone render bundle build
+playground              docs / components / styles / examples / designer / Pro pages (Vite, port 5173)
+website                 Markdown docs & nav.mjs source shared by Playground and VitePress
+docs/superpowers/       cross-component specs & plans; component specs in specs/component/<category>/
 ```
+
+## Documentation
+
+Chinese docs are canonical; main links are grouped in the Chinese [README 文档](README.md#文档) list. Direct entry points: [Quick start](website/src/start/getting-started.md), [JS SDK](website/src/start/sdk.md), [Custom component extension](website/src/extend/custom.md), [Pro getting started](website/src/pro/getting-started.md), [Pro configuration](website/src/pro/configuration.md), [Component development guide](docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md).
 
 ## Contributing
 
-- Real Amis schemas that break, render incorrectly, or fail on mobile: open an issue with a redacted schema and expected behavior.
-- Components, docs, styles, English translations: PRs welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
-- Plans: [ROADMAP.md](ROADMAP.md) (milestones) and [CONTEXT.md](CONTEXT.md) (source of truth, Chinese).
-- Changes: [CHANGELOG.md](CHANGELOG.md); security reports: [SECURITY.md](SECURITY.md).
+- Open issues with a redacted schema and expected behavior for broken Amis schemas or mobile issues.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before submitting PRs. New components must follow the Component Development Guide to sync designer and docs.
+- Plans & changes: [ROADMAP.md](ROADMAP.md), [CHANGELOG.md](CHANGELOG.md); security: [SECURITY.md](SECURITY.md).
 
 ## License
 
-Apache-2.0. `@maxid-open/vamis-formula` is MIT, ported from `amis-formula@6.13.0`; UI primitives come from shadcn-vue (MIT). Amis concept and schema compatibility follow Apache-2.0; see [NOTICE](NOTICE).
+Apache-2.0; `@maxid-open/vamis-formula` is MIT (from `amis-formula@6.13.0`), UI primitives from shadcn-vue (MIT). Amis concepts and schema compatibility follow Apache-2.0, see [NOTICE](NOTICE).
 
 **Unofficial project, not affiliated with Baidu.** Do not copy Amis source, logos, or documentation into this repository.

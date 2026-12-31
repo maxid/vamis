@@ -2,28 +2,28 @@
 
 **Amis 的 Schema，原生跑在 Vue 3 上。**
 
-Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码运行时：同一份 Amis schema，不再套 React。作者态支持 **YAML** 与 **JSON**，信封对齐 **LCDP IR**（`apiVersion: lcdp.ir/v1`）；Vue 用 `VamisRoot`，任意 HTML 用 `vamis.embed`。
+Vamis 是用 Vue 3 + shadcn-vue 原生实现的 **Amis Schema 兼容**低代码运行时与组件体系：保留 Amis 的 schema 配置资产，去掉 React 运行时。作者态支持 **YAML** 与 **JSON**（信封对齐 **LCDP IR** `apiVersion: lcdp.ir/v1`），支持 Vue `VamisRoot`、纯 HTML `vamis.embed` 与可视化设计器 `/editor` 三条使用路径。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CONTEXT.md)
 [![Amis types](https://img.shields.io/badge/Amis%20types-189%2F189-brightgreen.svg)](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-[![Tests](https://img.shields.io/badge/tests-2936%20passing-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-5395%20passing-brightgreen.svg)](CONTEXT.md)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
 [在线 Demo](https://maxid.github.io/vamis/) · [组件文档](https://maxid.github.io/vamis/components) · [与 Amis 并排对照](https://maxid.github.io/vamis/sdk/compare.html) · [English](README.en.md)
 
-![Vamis 编辑器：左侧组件树、中间实时预览、右侧属性与 YAML/JSON](assets/readme/editor.png)
+![Vamis 可视化编辑器：左侧空白与页面模板物料、中间水印组件画布、右侧标准契约属性面板](assets/readme/editor.png)
 
 > [!WARNING]
-> **早期 alpha，非百度官方项目，与百度无关联。** 189 / 189 个 Amis type 名称已注册，侧栏组件语义平均 **85.5%**；适合评估、试用和参与共建，不建议直接用于关键生产。
+> **早期 alpha，非百度官方项目，与百度无关联。** npm 包尚未正式发布（当前从源码或 workspace 引用运行），**不建议直接用于关键生产**；适合评估、试用与参与共建。
 
 ## 为什么是 Vamis
 
-- **Schema 是资产，运行时可以换。** 字段名与 Amis 语义不改写；同一份 schema 可以在 Amis 与 Vamis 里并排渲染、逐结点对照。
-- **原生 Vue 3，不是 iframe / React 壳。** 渲染器、数据域、动作、公式都在 Vue 里；可复用 Vue 组件和 Pinia 调试链路。
-- **YAML 与 JSON 平权。** `parseSchemaText` 自动识别；裸 widget 或 IR 信封都能进运行时。
-- **shadcn-vue / Tailwind 设计语言。** 不搬 `cxd-` 前缀和主题 SCSS，按 token + helper 转写。
-- **两条嵌入入口。** Vue `VamisRoot` 与任意 HTML `vamis.embed`，同一套内核，不搬 `amisRequire`。
+- **水标是起点，超越是主线。** Amis 是 Vamis 启动阶段的水标原型（提供 schema 语义与交互基线，方便存量迁移）；Vamis 稳定外部 Schema 兼容，内部机制持续按自身架构完善并超越原型。
+- **组件即契约，标准注册一次全链路同源。** 生产级组件携带 `ComponentContract` 与双语词包，经 `registerRenderer` 注册一次，即同时进入运行时渲染、`validateSchema` 校验、YAML/JSON 补全和设计器的物料、属性面板、插槽与事件动作——不需要专用编辑器插件。
+- **设计器结构零特殊，Pro 只是模板与能力。** 作者态 Schema 树 = 画布组件树 = 大纲树；`vamis-pro` 的布局、CRUD、登录与壳以「模板 + 能力」提供，插入即实例化为普通原生积木（插入即分叉），内置空白模板可组装工作流、驾驶舱大屏、安防等非模板业务。
+- **原生 Vue 3 与 token 化 UI。** 渲染器、Scope 数据链、动作与公式都在 Vue 内运行（Pinia 状态枢纽，无 React / MST / iframe 壳）；UI 采用 shadcn-vue / Tailwind token 皮肤，不搬 `cxd-` 前缀与主题 SCSS。
+- **统一运行时外观，多实例互不污染。** `RuntimeAppearanceConfig` 统一描述主题包、暗色、密度、圆角与品牌色；支持根节点 `appearance` 配 `appearanceScope: 'local'`、运行时 `setAppearance` 和 Schema 动作 `actionType: 'setAppearance'`，同页多实例各自换肤不改全局 `document`。
 
 ![同一份 CRUD schema：Amis（左）与 Vamis（右）并排渲染](assets/readme/compare-amis.png)
 
@@ -31,26 +31,24 @@ Vamis 是用 Vue 3 + shadcn-vue 重实现的 **Amis 兼容** JSON/YAML 低代码
 
 | 能力 | 状态 | 说明 |
 |------|------|------|
-| 表单 / FormItem | 进行中 95% / 95% | 布局、校验、联动、提交、`static`、375 窄屏 |
-| CRUD / Table / Table2 | 80% / 95% / 86% | 查询、分页、批量、弹窗编辑；列语义仍在补 |
-| 日期 / 选择器 | 日期 96–98% / 选择器主路径 100% | 桌面月历 + 移动端滚轮 / 月历、范围与快捷项 |
-| 数据展示 | 84%（均） | Card / List / Image / Calendar / Table View 等 |
-| 反馈 | 95%（均） | Alert、Dialog、Drawer、Spinner、Toast |
-| 布局 / 功能 | 87% / 92%（均） | Page、Container、Tabs、Collapse、Action、Nav 等 |
-| JS SDK | 90% | `vamis.embed`、`updateSchema`、`updateProps`、`doAction` |
-| UI 原语 | 可独立使用 | `@maxid-open/vamis-ui` 直接提供 Vue Button / Input / Dialog 等，无 core / Pinia 依赖 |
-| 可视化编辑器 | 80%（进行中） | 工作区、专用面板、事件动作、主题外观与 YAML+JSON；高级子系统仍在补 |
-| 样式 | 首页 50% / CSS 变量 70% | 辅助类与色盘表 90%，支持深色与 RTL |
+| type 覆盖与扩展 | Amis **189 / 189（100%）**，遗漏 0；Vamis 扩展 **51** | Vamis 注册 type **165** + 独有别名 **75** = **240**（含轨道 B 标准注册生产级扩展示例 `watermark` 水印容器） |
+| 侧栏 155 组件语义 | 平均 **88.5%**（已完成 **17**、进行中 138、未开始 0） | ≥80% **155** 项；分类均值：布局 87%、功能 92%、数据输入 88%、数据展示 89%、反馈 95%、其他 84%。`form` 95%、`crud` 80%、`table` 95%、`table2` 86% |
+| 内核与通用扩展架构 | Kernel D1–D8 P0 已落地；扩展架构 M1–M7 / E1–E4 **已完成并验收**（规格 v1.6） | 数据链、公式、API 管线与校验、事件动作、RendererApi 与 Debug 检查器；实例 `:renderers` / `rendererResolver`、运行时契约注册表、`vamis.template/v1` 与 `EnvelopeCodec` 三级保真、Inspector 与独立消费方沙箱闭环 |
+| 可视化编辑器 `/editor` | 主路径可用（持续完善） | 模板物料（空白 / 页面布局 / CRUD·登录 / 原生 `app` 壳）插入即普通 Schema；标准契约注册组件自动上架物料、出契约面板与插槽区域并索引真实路径；专有动作在事件弹窗中按标准 `componentId` 配置 |
+| Vamis Pro（私有包） | 已支持项可用；规划项如实标 `planned` | 紧凑 `pro-*` 运行端 Schema Type（`./renderers`）+ 纯函数模板与编译（`createAdminApp`、`compilePageLayout`、`compileResourceCrud`、`compileLoginPage`、`compileProNode`）+ `validateProCrudSpec` + `./runtime` 纯 TS 会话/路由；`pro-02-03-04-roadmap` 等未授权项保持 `planned`（真源：`PRO_CAPABILITY_MANIFEST`） |
+| JS SDK、UI 原语与密码积木 | 已可用 | `vamis.embed`、`updateSchema` / `updateProps`、`doAction`、`getComponentByName` / `getComponentById`、主题与 i18n（dayjs 内联，Monaco / ECharts 按需）；`@maxid-open/vamis-ui` 原语与皮肤可独立使用；私有 `@maxid-open/vamis-crypto` 提供纯 SM2/SM3/SM4 积木（零 I/O 副作用） |
 
-每个组件文档页标题下都标了真实进度；`已注册 ≠ 语义完成`。完整状态见 [CONTEXT.md](CONTEXT.md) 与 [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)。
+每个组件文档页标题下都标了真实进度，`已注册 ≠ 语义完成`；逐项状态见 [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)。
+
+**质量门禁（2026-12-31 实测）**：干净全量 `pnpm test` **5,395 用例 / 1,021 个测试文件全部通过**（formula 185 + core 1,616 + pro 328 + editor 1,332 + SDK 1,934），`pnpm typecheck` **0 错误**，`pnpm build` 产出 **252 条静态路由**（另含 `404.html`）并通过移动预览载荷预算门禁。主要长尾缺口在重型组件深层行为、部分 `themeCss` 区域细分与 `planned` 规划阶段。
 
 ## 快速开始
 
-当前从源码运行（npm 包发布准备中）。需要 Node 20+ 与 pnpm。
+当前从源码运行。要求 **Node >= 20**、**pnpm 10.33.3**（`packageManager` 已锁定，先执行 `corepack enable` 即可）。
 
 ```bash
 pnpm install
-pnpm dev        # 文档 / 组件 / 示例 / 编辑器，http://127.0.0.1:5173
+pnpm dev        # 文档 / 组件 / 样式 / 示例 / 设计器 / Pro 演示，http://127.0.0.1:5173
 ```
 
 ### Vue
@@ -58,16 +56,15 @@ pnpm dev        # 文档 / 组件 / 示例 / 编辑器，http://127.0.0.1:5173
 ```ts
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { VamisRoot } from '@maxid-open/vamis'
+import { VamisRoot } from '@maxid-open/vamis' // 入口已内含 register 副作用
 import '@maxid-open/vamis-ui/styles.css'
-import '@maxid-open/vamis'
 
 const app = createApp({
   components: { VamisRoot },
   setup() {
     const schema = {
       type: 'page',
-      title: 'Hello',
+      title: 'Hello Vamis',
       body: [
         {
           type: 'form',
@@ -80,11 +77,11 @@ const app = createApp({
   },
   template: '<VamisRoot :schema="schema" />',
 })
-app.use(createPinia())
+app.use(createPinia()) // 必须挂 Pinia（内部状态枢纽）
 app.mount('#app')
 ```
 
-必须挂 Pinia：内部状态 hub 用它，不引入 MST。
+示例中的 `/api/mock2/...` 是文档站内置 Mock 接口；独立业务项目请替换为自己的接口地址或通过 `env.fetcher` 接入。
 
 ### 任意 HTML（JS SDK）
 
@@ -104,9 +101,19 @@ app.mount('#app')
 </script>
 ```
 
-构建 SDK：`pnpm sdk:build` → `packages/vamis-sdk/dist/`（`sdk.js` + `sdk.esm.js` + chunks + 基础样式 `sdk.css` + Pro 后台样式 `pro.css` + Pro 渲染器 `pro-renderers.js`）。
+先执行 `pnpm sdk:build` 生成 `packages/vamis-sdk/dist/`：`sdk.js`（loader，全局 `vamis`）、`sdk.esm.js`、按需 chunks 与 `sdk.css`；运行端紧凑 `pro-*` 页面额外加载 `pro-renderers.js` 与 `pro.css`。
 
 ### YAML / JSON / IR
+
+```ts
+import { parseSchemaText } from '@maxid-open/vamis'
+const schema = parseSchemaText(text) // 以 { / [ 开头走 JSON，否则按 YAML 1.2 Core 解析
+```
+
+`<VamisRoot>` 与 `vamis.embed` 同时接受 YAML 字符串、JSON 字符串、JS 对象和 IR 信封（`apiVersion: lcdp.ir/v1` + `kind` + `metadata` + `spec`），YAML 与 JSON 一等平权。未知 `type` / 未实现的 `kind` 显示占位并进入 `env.onDiagnostic`，不会崩页。
+
+<details>
+<summary>纯 YAML 示例与 LCDP IR 细节</summary>
 
 ```yaml
 type: page
@@ -123,145 +130,132 @@ body:
         name: role
         label: 角色
         options:
-          - label: 管理员
-            value: admin
-          - label: 编辑
-            value: editor
+          - { label: 管理员, value: admin }
+          - { label: 编辑, value: editor }
 ```
 
-```ts
-import { parseSchemaText } from '@maxid-open/vamis'
-const schema = parseSchemaText(text) // 以 { / [ 开头走 JSON，否则 YAML
-```
-
-也可以直接喂 IR 信封：
-
-```yaml
-apiVersion: lcdp.ir/v1
-kind: UiPage          # Vamis 扩展；LCDP IR 已有 TableDef / FormDef / PageDef…
-metadata:
-  name: form-page
-spec:
-  type: page          # 仍是 Amis 兼容的 widget 树
-  title: 表单页面
-  body: []
-```
-
-未知 `type` / 未实现的 `kind` 显示占位，不崩。
-
-<details>
-<summary>作者态与 IR 的更多细节</summary>
-
-- 裸 widget 或 IR 信封都可以；`jsonToIr()` 把裸树包成 `kind: UiPage`。
-- 运行时 `VamisRoot` 先 normalize 成 IR，再 `compileIrToWidget()` 得到 widget 树。
-- 未知 `type` / 未实现的 `kind` 显示占位，不崩。
-
-与 LCDP IR 的对接点：
-
-| 点 | 做法 |
-|----|------|
-| 信封 | 同 `apiVersion` / `kind` / `metadata` / `spec` |
-| `UiPage` | Vamis 扩展 kind，承载 widget 树；将来可挂到 `PageDef.spec.schema` 或 `pageKind: SCHEMA` |
-| `FormDef` / `TableDef` | 已能编译成 form / crud 预览 |
-| 存储 | 不实现 `lcdp_ir_def`；宿主把 `UiPage` 注册成 `LcdpIrKind` 即可收纳 |
-
-黄金样例（`playground/src/examples/`，共 15 个 YAML + 1 个 JSON）：`form-page.yaml`（从 Amis `examples/components/Page/Form.jsx` 转出）、`vamis-form.json`（原始 JSON）、`crud-page.yaml`（查询表 + 表格 + 弹窗编辑）。
+IR 信封中的 `kind: UiPage` 是 Vamis 扩展 kind，`spec` 直接放上述组件树（也支持 LCDP IR 的 `FormDef` / `TableDef` 编译预览）。`jsonToIr()` 把裸树包装为 `UiPage`，运行时先 normalize 为 IR 再 `compileIrToWidget()` 得到组件树；存储侧由宿主把 `UiPage` 注册成 `LcdpIrKind` 即可。仓库样例见 `playground/src/examples/`（15 个 YAML + 1 个 JSON）。
 
 </details>
 
+### 扩充生产级组件：标准注册一次接入设计器
+
+宿主或扩展包在初始化时调用一次 `registerRenderer` 并传入标准契约与词包（以下代码的 key 已按契约词包规范配齐中英双语）：
+
+```ts
+import { registerRenderer } from '@maxid-open/vamis-core'
+
+registerRenderer({
+  type: 'acme-card',
+  component: AcmeCardVue, // Vue 组件，props 为 { schema, data }
+  contract: {
+    protocol: 1,
+    type: 'acme-card',
+    labelKey: 'AcmeCard.meta.name',
+    category: 'AcmeCard.meta.category',
+    properties: [
+      { name: 'title', labelKey: 'AcmeCard.property.title', valueType: 'string', edit: 'auto' },
+    ],
+    slots: [{ key: 'body', labelKey: 'AcmeCard.slot.body', multiple: true }],
+    scaffold: {
+      type: 'acme-card',
+      title: '示例卡片',
+      body: [{ type: 'tpl', tpl: '注册后自动出现在设计器物料架' }],
+    },
+  },
+  contractLocales: {
+    'zh-CN': {
+      'AcmeCard.meta.name': '示例卡片',
+      'AcmeCard.meta.category': '展示组件',
+      'AcmeCard.property.title': '标题',
+      'AcmeCard.slot.body': '内容区',
+    },
+    'en-US': {
+      'AcmeCard.meta.name': 'Sample Card',
+      'AcmeCard.meta.category': 'Display',
+      'AcmeCard.property.title': 'Title',
+      'AcmeCard.slot.body': 'Body',
+    },
+  },
+})
+```
+
+组件专有动作在组件内用 `useScoped().register({ doAction })` 实现，外部按钮以 `{ actionType, componentId, args }` 调用（`componentId` 填目标组件的 `id`）。新增组件须同步设计器系统与文档站，详见 [组件开发规范](docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md) 与内置标杆 [watermark](website/src/components/watermark.md)。
+
 ## 和 Amis 的关系
 
-- **不是 fork，不复制 Amis 源码。** Amis 是 Apache-2.0，Vamis 只做 schema 语义兼容；公式引擎从 MIT 的 `amis-formula@6.13.0` 移植，署名见 [NOTICE](NOTICE)。
-- **不是"像素复制"。** 对齐的是盒模型、密度、交互和语义；UI 用 shadcn-vue / Tailwind 重新实现。
-- **对照是工程，不是感觉。** Playwright 用同一份 schema 在 Amis 与 Vamis 两边挂 iframe，按 schema 树结点比较渲染、`value`、`getComponentByName`、动作结果；当前本机目录 **2276** 条（2026-12-22）；组件批次结果见 [CONTEXT.md](CONTEXT.md) 与对照报告，本轮状态同步未重跑对照。
-- **进度公开。** 文档页显示实现进度，每刀收工回写 `CONTEXT.md` 一句交付 + 一条下一步；上游对齐 6.13.0。
-
-type 覆盖复算：`pnpm status -- --amis ../amis`。
-
-## 项目状态（2026-12-25）
-
-- amis type 名称覆盖 **189 / 189（100.0%）**：Vamis 注册 type 163、别名 75、合计 238，Vamis 扩展 49；遗漏 0。
-- 侧栏 155 个组件：已完成 **17**（`container` / `hidden` / `toast` / `dialog` / `spinner` / `select` / `tree-select` / `input-tree` / `transfer` / `input-number` / `static` / `mapping` / `link` / `service` / `page` / `action` / `tabs`），进行中 138，平均 **85.5%**（≥80% 137 项、≥50% 150 项）。
-- kernel D1–D5 P0 已落地；D6 P0（路径值 / `validateApi` / 提交 `errors` / `autoFill` / Combo 子项 api / InputTable 行内校验与行级 API）已接；D7 注册信息与 RendererApi 注入已接；D8 诊断、渲染错误边界与可视化 Debug 面板 / 数据链检查器已接（脱敏 + 开发开关）。
-- 测试：formula 185 + core 1376 + editor 354 + SDK 1021 = **2936**，全部通过；`pnpm typecheck` **0 错误**，`pnpm build`（243 条静态路由）与预览载荷预算通过（均于 2026-12-25 复核）。
-- HEAD 为 `5ebc159a`（`main` 领先 `origin/main` 2 个提交，未推送；同步前主工作区干净，本轮状态文档改动未提交）。本地参照仓 amis 仍为 `43a33ee06`（6.13.0）；`origin/master` 为 `b07b9e53a`（2026-12-07，领先 3 个提交），本轮只读复核无新增，既有 3 项已评估，未合并 / 搬运。
-- 链接 worktree `vamis-component-contract`（分支 `experiment/component-contract`，提交 `5faca834`，领先 `main` 1 个提交）已提交 Button 事件契约单一真源切片（该 worktree 复核根 `pnpm test` 2939/2939、`pnpm typecheck` 0，`pnpm build` 自测通过）；待评审、尚未合入，不计入主仓测试与进度。
+- **定位边界**：Amis 在 Vamis 中扮演的是兼容基线与早期原型参照（机制优势见「为什么是 Vamis」），不限制 Vamis 长期机制演进的上限。
+- **许可与原创边界**：Amis 为 Apache-2.0；Vamis **不是 fork、不复制 Amis 源码或 logo/文档原文**，UI 用 shadcn-vue / Tailwind 原生重写。公式引擎 `@maxid-open/vamis-formula` 从 MIT 的 `amis-formula@6.13.0` 移植，署名见 [NOTICE](NOTICE)。
+- **双站对照工程**：Playwright 把同一份 schema 分别在 Amis 与 Vamis 挂载，按 schema 树结点比较渲染状态、`value`、`getComponentByName`、动作结果与盒模型（含 375px 移动端）。`pnpm compare` 的用例由 P0 用例与文档 `schema` 围栏收割生成（`loadCatalog({ docs: true })` 于 2026-12-31 实算 **2,401** 条，不含 `--all` Amis 侧独立文档收割）。上游参照版本 6.13.0，type 覆盖用 `pnpm status -- --amis ../amis` 复算（结果见 [同步状态](docs/superpowers/specs/2026-10-20-amis-sync-status.md)）。
 
 ## 开发
 
-| 路由 | 做什么 |
-|------|--------|
-| `/` | 文档首页（开始 / 概念 / 类型 / 扩展） |
-| `/components` | 组件文档（侧栏对齐 Amis，YAML / JSON 实时预览） |
-| `/style` | 样式（CSS 变量 / 辅助类目录） |
-| `/examples` | 示例：分类树 + 预览 + Schema |
-| `/editor` | 可视化编辑器：组件 / 大纲 / 画布 / 插件属性面板 + YAML/JSON Schema |
-| `/sdk/compare.html` | Amis / Vamis SDK 对照。`?case=<id>&vp=mobile` 定位用例 |
-| `/sdk/embed-case.html` | 单引擎真机页 |
+本地开发服务（`http://127.0.0.1:5173`）路由：
+
+| 路由 | 用途 |
+|------|------|
+| `/` · `/components` · `/style` · `/examples` | 文档首页、组件文档（活示例 + YAML/JSON 双 Tab）、样式目录与示例中心 |
+| `/editor` | 可视化设计器（模板与组件物料 / 大纲 / 画布 / 契约属性·外观·事件面板 / 源码，`?sample=` 切换示例） |
+| `/pro` · `/pro/demo` · `/pro/scene-demo` | Pro 宣传页（含设计器入口）、全站示例（登录/权限/CRUD）、场景转场示例 |
+| `/sdk/compare.html` · `/sdk/embed-case.html` | Amis / Vamis 对照（`?case=<id>&vp=mobile` 定位单例）与单引擎嵌入页 |
+
+常用命令：
 
 ```bash
-pnpm version:set 0.1.0-alpha.2  # 统一根 + 全部 workspace 的 SemVer 固定版本
-pnpm version:check # 检查版本漂移；pnpm test 与 npm 发布脚本也会执行
-pnpm test        # formula + core + pro + editor + sdk（先检查版本一致性）
-pnpm typecheck   # vue-tsc --noEmit；必须 0 错误
-pnpm sdk:build   # 打 packages/vamis-sdk/dist/sdk.js
-pnpm build       # SDK + playground 生产构建
-pnpm compare     # Amis / Vamis Playwright 对照；--page <type> / --mobile
-pnpm preview:size    # 文档移动预览初始静态载荷预算门禁（pnpm build 末尾自动跑）
-pnpm registry:gen    # 改了 register.ts / extras/*.ts 后同步按需注册生成文件
+corepack enable                  # 启用 packageManager 指定的 pnpm@10.33.3
+pnpm install
+pnpm version:set <新版本>         # 统一根与全部 workspace 的 SemVer；pnpm version:check 检查漂移
+pnpm test                        # 版本与注册表一致性检查 + 五个测试包全量测试
+pnpm typecheck                   # vue-tsc --noEmit（CI 与提交门禁要求 0 错误）
+pnpm sdk:build                   # 构建 packages/vamis-sdk/dist
+pnpm build                       # SDK + playground 静态生产构建 + preview:size 预算门禁
+pnpm registry:gen                # 修改 register.ts / extras/*.ts 后同步按需注册生成文件
+pnpm registry:check              # 校验按需注册生成文件无漂移
+pnpm preview:size                # 单独复核移动预览首屏载荷预算
+pnpm compare                     # Playwright 双站对照（--page <type> / --mobile）
+pnpm status                      # 复算 Amis type 覆盖与 Vamis 扩展计数
 ```
 
-示例冒烟：`pnpm test` 的 `@maxid-open/vamis-sdk` 套件用 `import.meta.glob` 自动发现并挂载 `playground/src/examples/*.yaml`（当前 15 个），逐例断言无「未知类型」占位并检查标题 / 关键文案。只覆盖 YAML 初始挂载与文案，不含 `vamis-form.json`、交互、真实 Canvas / iframe 加载与双站视觉；见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)。
+工程说明（细节均只在此处维护）：
 
-文档移动预览的 `preview-frame.html` 是固定 375×812 的单例 iframe，入口走 `@maxid-open/vamis/lazy`（按需注册表 + 动态分块），不加载全量 `register.ts`；`preview-frame.css` 在生产构建里裁掉 `min-width>375px` 的桌面断点 / `pc:` helper。`pnpm registry:check`（`pnpm test` 开头）校验 `renderer-defs.ts` / `renderer-loaders.ts` 与全量注册表同步；`pnpm preview:size` 校验首屏静态载荷预算（raw ≤ 2.2MB、gzip ≤ 520KB、brotli ≤ 410KB、JS raw ≤ 1MB）。数字与双站证据见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-doc-mobile-preview-size-verify.md)。
-
-`pnpm build` 产出全静态目录，每个文档/组件路由都有 `index.html`；GitHub Pages 工作流见 [.github/workflows/pages.yml](.github/workflows/pages.yml)。本地按 Pages 路径预览：
-
-```bash
-VITE_BASE=/vamis/ pnpm build
-VITE_BASE=/vamis/ pnpm preview   # http://127.0.0.1:4173/vamis/
-```
+- CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)，Node 20）依次执行 `pnpm install --frozen-lockfile`、`pnpm test`、`pnpm typecheck`、`pnpm build`。
+- 示例冒烟：SDK 测试通过 `import.meta.glob` 自动挂载 `playground/src/examples/*.yaml`（15 个），只验证初始渲染无「未知类型」占位与关键文案，不含交互与真实 Canvas 加载（见 [验证规格](docs/superpowers/specs/component/other/2026-12-24-playground-yaml-smoke-verify.md)）。
+- 移动预览 `preview-frame.html` 使用固定 375×812 单例 iframe 与 `@maxid-open/vamis/lazy` 按需分块；`preview:size` 预算为 **raw ≤ 2,205,000、gzip ≤ 520,000、brotli ≤ 410,000、JS raw ≤ 1,000,000**（见 `scripts/preview-size.mjs`）。
+- `pnpm build` 产出全静态目录，GitHub Pages 工作流见 [.github/workflows/pages.yml](.github/workflows/pages.yml)。本地按 Pages 子路径预览：`VITE_BASE=/vamis/ pnpm build && VITE_BASE=/vamis/ pnpm preview`（访问 `http://127.0.0.1:4173/vamis/`）。
 
 ## 包结构
 
-```
-packages/vamis-core     工厂、IR、公式封装、Pinia hub、SchemaRenderer、env、按 type 的 schema 纯函数
+```text
+packages/vamis-core     工厂与 registerRenderer、IR、公式封装、Pinia hub、SchemaRenderer、VamisRoot、env/动作/作用域、契约注册表、统一外观、模板与信封
 packages/vamis-formula  表达式 / 过滤器 / 内置函数（amis-formula 6.13.0 MIT）
-packages/vamis-ui       shadcn-vue 原语（只留实际消费者在用的；Amis 渲染器走共享 Amis 配方）、chrome 图标、主题 token / helper、所有渲染器的默认皮肤（不依赖其它包）
-packages/vamis          Amis type 渲染器（register.ts + extras/*.ts）、带 env 的共享浮层件、全局 Host
-packages/vamis-pro      企业后台模块（私有）：Pro Schema Type 渲染器（./renderers）+ 纯 Schema 布局/模式/模板生成器
-packages/vamis-editor   可视化编辑器（插件管理器 / 树 / 预览 / 属性 / YAML+JSON Schema）
-packages/vamis-sdk      JS SDK（sdk.js + vamis.embed）
-playground              文档 / 组件 / 样式 / 示例 / 编辑器（同一 Vite，5173；Pro 全站示例在 src/pro/，其模拟后端与 Schema 接口集中在 src/pro/server/）
-website                 文档 Markdown 真源（可选 VitePress 静态导出）
-docs/superpowers/       specs / plans；组件增量规格在 specs/component/<分类>/
-docs/design/            组件设计文档（复杂度 / Amis 契约 / Vamis 实现）
-docs/marketing/         发布材料（首发文案 / 检查清单 / 截图）
+packages/vamis-ui       shadcn-vue 原语、chrome 图标、主题 token / 主题包、全部渲染器默认皮肤（不依赖其它 workspace 包）
+packages/vamis          渲染器（轨道 A register.ts + 轨道 B extras/*.ts）、meta 与词包、共享浮层件、全局 Host 与公开 VamisRoot（VamisApp）
+packages/vamis-editor   可视化设计器（管理器、画布/大纲索引、契约面板、事件动作设计器、标准注册组件通用插件）
+packages/vamis-pro      企业 Pro 模块（私有 private）：./renderers 紧凑 pro-* 类型、纯函数模板/编译/校验、./runtime 纯 TS 运行时
+packages/vamis-crypto   纯密码算法积木（私有 private）：SM2 / SM3 / SM4 与编码转换（零 Vue / core 依赖）
+packages/vamis-sdk      JS SDK 与 Pro 独立渲染产物构建
+playground              文档站 / 组件 / 样式 / 示例 / 设计器 / Pro 演示（Vite 默认 5173，Pro Mock 在 src/pro/server/）
+website                 文档 Markdown 与侧栏 nav.mjs 真源（Playground 与 VitePress 共用）
+docs/superpowers/       跨组件规格（含组件开发规范）与 plans；组件增量规格在 specs/component/<分类>/
+docs/design/            组件设计文档；docs/marketing/ 发布材料
 ```
 
 ## 文档
 
-- [快速开始](website/src/start/getting-started.md)
-- [JS SDK](website/src/start/sdk.md)（[spec](docs/superpowers/specs/2026-10-21-vamis-js-sdk.md)）
-- [运行时与 IR 设计](docs/superpowers/specs/2026-10-20-vamis-vue3-runtime-design.md)
-- [运行时语义](docs/superpowers/specs/2026-10-20-vamis-runtime-semantics-design.md)（D1–D12）
-- [组件开发规范](docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md)（新组件三同步：本体与标准契约 + 设计器系统组件 + 文档站；持续维护）
-- [组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)
-- [设计文档总索引](docs/design/README.md)（组件 + 概念 / 样式 / 扩展 / 开始 / 类型）
-- [组件设计文档](docs/design/component/README.md)（155 篇 · 按功能分组 · 复杂度 / 契约 / Vamis 实现）
-- [Amis 同步状态](docs/superpowers/specs/2026-10-20-amis-sync-status.md)
-- [主题 / 样式](docs/superpowers/specs/2026-10-21-vamis-theme-shadcn.md)
-- [在线文档](docs/superpowers/specs/2026-10-21-vamis-online-docs.md)
+- **入门与 SDK**：[快速开始](website/src/start/getting-started.md)、[JS SDK](website/src/start/sdk.md)
+- **组件开发与扩展**：[组件开发规范](docs/superpowers/specs/2026-12-31-vamis-component-development-guide.md)、[自定义组件扩展指南](website/src/extend/custom.md)、[通用扩展架构规范 v1.6](docs/superpowers/specs/2026-12-28-vamis-extension-architecture-design.md)
+- **Vamis Pro**：[接入指南](website/src/pro/getting-started.md)、[配置说明](website/src/pro/configuration.md)（含设计器与统一外观 §9）
+- **内核与样式设计**：[运行时与 IR](docs/superpowers/specs/2026-10-20-vamis-vue3-runtime-design.md)、[运行时语义](docs/superpowers/specs/2026-10-20-vamis-runtime-semantics-design.md)、[样式规范](docs/superpowers/specs/2026-11-15-vamis-style-standard.md)
+- **进度与索引**：[CONTEXT.md](CONTEXT.md)（进度真源）、[组件 P0 TODO](docs/superpowers/specs/2026-10-20-vamis-component-todo.md)、[同步状态](docs/superpowers/specs/2026-10-20-amis-sync-status.md)、[设计文档总索引](docs/design/README.md)
 
 ## 参与
 
-- 真实 Amis schema 跑不通、渲染不对、移动端有问题：开 issue，贴脱敏 schema 和期望。
-- 组件 / 文档 / 样式 / 英文翻译：欢迎 PR；先看 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [AGENTS.md](AGENTS.md) 的命令和约定。
-- 路线：[ROADMAP.md](ROADMAP.md)（阶段目标）与 [CONTEXT.md](CONTEXT.md)（进度真源）。
-- 变更记录：[CHANGELOG.md](CHANGELOG.md)；安全问题见 [SECURITY.md](SECURITY.md)。
+- 真实 Amis schema 跑不通、渲染不对或移动端异常：开 issue 并附脱敏 schema 与期望行为。
+- 组件 / 文档 / 样式 / 翻译贡献：先读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [AGENTS.md](AGENTS.md)；新增组件按《组件开发规范》完成同步交付。
+- 路线图与变更：[ROADMAP.md](ROADMAP.md)、[CHANGELOG.md](CHANGELOG.md)；安全问题：[SECURITY.md](SECURITY.md)。
 
 ## 许可
 
-Apache-2.0；公式层 `@maxid-open/vamis-formula` 为 MIT（来自 `amis-formula@6.13.0`），UI 原语来自 shadcn-vue（MIT）。Amis 概念与 schema 兼容性遵循 Apache-2.0，见 [NOTICE](NOTICE)。
+Apache-2.0；`@maxid-open/vamis-formula` 为 MIT（来自 `amis-formula@6.13.0`），UI 原语来自 shadcn-vue（MIT）。Amis 概念与 schema 兼容性遵循 Apache-2.0，见 [NOTICE](NOTICE)。
 
 **非百度官方项目，与百度无关联。** 不要在本仓库复制 Amis 源码、logo 或文档原文。
