@@ -50,6 +50,57 @@ body:
 
 JS SDK 宿主用同一套注册表：`vamis.registerRenderer({ type, component })`。非 Vue 页面也可以用已有 `custom` 的 `onMount` 往 DOM 插节点；`onMount` / `onUpdate` / `onUnmount` 的函数值由 JS 宿主传入，YAML / JSON 里的字符串函数体仅在 `env.trusted: true` 时编译（见 [Custom 自定义组件](/components/custom#安全边界)）。不提供 `amisRequire('react')`。
 
+## 带标准契约注册（扩充生产级组件推荐方式）
+
+给 `registerRenderer` 一并传 `contract`（标准 `ComponentContract`）与 `contractLocales`（或随后调用 `registerComponentContract(contract, { locales })`），就能把组件完整登记进 Vamis 组件目录，而不只是注册一个运行时渲染函数：
+
+```ts
+import { registerRenderer } from '@maxid-open/vamis-core'
+
+registerRenderer({
+  type: 'my-card',
+  component: MyCardVueComponent,
+  contract: {
+    protocol: 1,
+    type: 'my-card',
+    labelKey: 'MyCard.meta.name',
+    category: 'MyCard.meta.category',
+    slots: [{ key: 'body', labelKey: 'MyCard.slot.body', multiple: true }],
+    properties: [
+      { name: 'title', labelKey: 'MyCard.property.title', valueType: 'string', edit: 'auto' },
+    ],
+    events: [],
+    styles: [],
+    actions: [],
+    scaffold: { type: 'my-card', title: '标题', body: [] },
+  },
+  contractLocales: {
+    'zh-CN': {
+      'MyCard.meta.name': '示例卡片',
+      'MyCard.meta.category': '展示组件',
+      'MyCard.slot.body': '内容区',
+      'MyCard.property.title': '标题',
+    },
+    'en-US': {
+      'MyCard.meta.name': 'My Card',
+      'MyCard.meta.category': 'Display',
+      'MyCard.slot.body': 'Body',
+      'MyCard.property.title': 'Title',
+    },
+  },
+})
+```
+
+一次标准注册后，以下链路同源生效，不需要再写专用设计器插件：
+
+- 运行时：`<VamisRoot>` 与 JS SDK `vamis.embed` 直接渲染（`extras/*` 内建组件会进懒加载分块）。
+- 契约与校验：`getComponentContract` 先查运行时契约注册表（经统一契约校验），`validateSchema` 自动接管契约事件、插槽与专有动作合法集，YAML / JSON 补全目录同步生成。
+- 设计器（`/editor`）：内建通用插件自动把组件上架到物料对应分组、按契约生成属性面板（支持 `bindPath` 映射 `props.*`）、把 `slots` 映射为可拖拽插槽区域并生成大纲/`__editorPath`、把 `events` / `actions` 放进事件与动作编辑器。组件专有动作在 Vue 组件内用标准 `useScoped().register({ doAction })` 响应。
+
+完整生产级参考实现见内置组件 [Watermark 水印](/components/watermark)（源码位于 `packages/vamis/src/renderers/display/Watermark.*` 与 `watermark-tile.ts`）。
+
+**新增组件必须同步文档站**：任何新增 `type`（包括轨道 B 扩展与宿主标准契约注册组件）都必须在同一刀补齐 `website/src/components/<type>.md` 文档页、`website/nav.mjs` `componentNav` 侧栏项，并把文档页加入 `website/scripts/gen-component-pages.mjs` 的 `HANDWRITTEN` 防止 `docs:build` 生成器覆盖。仓内守卫测试 `packages/vamis-sdk/__tests__/registered-component-docs.test.ts` 会自动检查所有运行时契约注册组件的文档完整性、示例 `validateSchema` 校验与挂载渲染。
+
 ## 失败态
 
 - 未注册 type 会显示占位并进入诊断；先检查注册是否发生在 `VamisRoot` / `embed` 之前。

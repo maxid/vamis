@@ -93,6 +93,7 @@ const HANDWRITTEN = new Set([
   '/components/flex',
   '/components/grid',
   '/components/grid-2d',
+  '/components/watermark',
   '/components/hbox',
   '/components/pagination',
   '/components/progress',

@@ -832,7 +832,10 @@ export function changeActionType(action: SchemaObject, type: string, extraOption
   }
   if (action.componentId !== undefined) {
     const targetTypes = ['reload', 'setValue', 'copy', 'submit', 'reset', 'closeDialog', 'closeDrawer']
-    if (targetTypes.includes(type)) next.componentId = action.componentId
+    const option = extraOptions?.find((item) => item.type === type) || ACTION_MAP.get(type)
+    if (targetTypes.includes(type) || option?.fields.some((field) => field.key === 'componentId')) {
+      next.componentId = action.componentId
+    }
   }
   return next
 }

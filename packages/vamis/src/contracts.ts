@@ -2112,6 +2112,14 @@ function collectContractLocaleKeys(contract: ComponentContract): string[] {
       if (!action || typeof action !== 'object') continue
       addKey(action.actionLabel)
       addKey(action.description)
+      if (Array.isArray(action.fields)) {
+        for (const field of action.fields) {
+          if (!field || typeof field !== 'object') continue
+          addKey(field.labelKey)
+          addKey(field.placeholderKey)
+          addKey(field.descriptionKey)
+        }
+      }
     }
   }
   return [...keys]

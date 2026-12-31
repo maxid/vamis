@@ -107,11 +107,11 @@ describe('生产级水印组件 watermark（经 Vamis registerRenderer 标准注
     stubCanvas2d(fillTexts)
     const { host, state } = mountSchema({
       type: 'watermark',
-      name: 'wm1',
+      id: 'wm1',
       content: '初始水印',
       opacity: 0.2,
       body: [
-        { type: 'button', label: '改水印', actionType: 'updateWatermark', target: 'wm1', args: { content: '动态新水印' } },
+        { type: 'button', label: '改水印', actionType: 'updateWatermark', componentId: 'wm1', args: { content: '动态新水印' } },
       ],
     })
     await flush(12)
@@ -131,6 +131,75 @@ describe('生产级水印组件 watermark（经 Vamis registerRenderer 标准注
     await flush(10)
     expect(fillTexts.some((t) => t.includes('外部新文案'))).toBe(true)
     expect(fillTexts.some((t) => t.includes('动态新水印'))).toBe(false)
+  })
+
+  it('按钮顶层 actionType + componentId（Amis 主点击行为写法，不带 target/name）点击即触发水印专有动作', async () => {
+    const fillTexts: string[] = []
+    stubCanvas2d(fillTexts)
+    const { host } = mountSchema({
+      type: 'page',
+      body: [
+        {
+          type: 'watermark',
+          id: 'wmTopAction',
+          content: '顶层初始水印',
+          body: [{ type: 'panel', title: '内容卡片' }],
+        },
+        {
+          type: 'button',
+          label: '顶层动作改水印',
+          actionType: 'updateWatermark',
+          componentId: 'wmTopAction',
+          args: { content: '顶层动作生效水印' },
+        },
+      ],
+    })
+    await flush(12)
+    fillTexts.length = 0
+    const btn = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('顶层动作改水印'))!
+    btn.click()
+    await flush(10)
+    expect(fillTexts.some((t) => t.includes('顶层动作生效水印'))).toBe(true)
+  })
+
+  it('标准 componentId 按 schema.id 跨数据域与嵌套作用域定位（不受业务 name 干扰），且支持 ${} 动态表达式', async () => {
+    const fillTexts: string[] = []
+    stubCanvas2d(fillTexts)
+    // 水印放在 form 内、业务 name 与 id 不同；按钮放在外层 page 下，通过 componentId（含表达式）跨数据域定位 id。
+    const { host } = mountSchema({
+      type: 'page',
+      data: { targetWm: 'wmCrossId' },
+      body: [
+        {
+          type: 'form',
+          body: [
+            {
+              type: 'watermark',
+              id: 'wmCrossId',
+              name: 'businessFieldName',
+              content: '跨域初始水印',
+              body: [{ type: 'tpl', tpl: '表单内被水印包裹的内容' }],
+            },
+          ],
+        },
+        {
+          type: 'button',
+          label: '外层跨域改水印',
+          actionType: 'updateWatermark',
+          componentId: '${targetWm}',
+          args: { content: '跨域命中水印', rotate: -35 },
+        },
+      ],
+    })
+    await flush(12)
+    expect(fillTexts.some((t) => t.includes('跨域初始水印'))).toBe(true)
+
+    fillTexts.length = 0
+    const btn = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('外层跨域改水印'))!
+    btn.click()
+    await flush(10)
+    expect(fillTexts.some((t) => t.includes('跨域命中水印'))).toBe(true)
+    expect(fillTexts.some((t) => t.includes('businessFieldName'))).toBe(false)
   })
 
   it('buildWatermarkTileDataUrl 在无 document（SSR）与无 2D context 时安全返回空串，多行文本分行绘制', async () => {

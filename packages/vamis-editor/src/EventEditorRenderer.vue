@@ -3,7 +3,8 @@ import { computed, inject } from 'vue'
 import { getByPath, useData, useValueHost, type SchemaObject } from '@maxid-open/vamis-core'
 import EventEditor from './EventEditor.vue'
 import { EditorManagerKey } from './manager'
-import { editorActionOptionsFromPlugin, editorEventOptionsFromPlugin } from './event-actions'
+import { ACTION_OPTIONS, editorActionOptionsFromPlugin, editorEventOptionsFromPlugin } from './event-actions'
+import type { RendererPluginAction } from './plugin'
 import { useEditorTranslate } from './editor-i18n'
 
 const props = defineProps<{
@@ -38,13 +39,28 @@ const pluginEvents = computed(() => {
   }
   return undefined
 })
+const BUILTIN_ACTION_TYPES = new Set(ACTION_OPTIONS.map((item) => item.type))
 const pluginActions = computed(() => {
-  if (!manager) return undefined
+  const m = manager
+  if (!m) return undefined
+  let own: RendererPluginAction[] = []
   for (const name of rendererNames.value) {
-    const list = manager.getPluginActions(name)
-    if (list) return editorActionOptionsFromPlugin(list)
+    const list = m.getPluginActions(name)
+    if (list) {
+      own = list
+      break
+    }
   }
-  return undefined
+  // 跨组件专有动作：凡经标准运行时契约注册的组件动作，均可在任意按钮等节点的事件面板通过 componentId 调用。
+  const ownTypes = new Set(own.map((item) => String(item.actionType || '')))
+  const cross = m
+    .getComponentContractActions()
+    .filter((item) => {
+      const type = String(item.actionType || '')
+      return !!type && !ownTypes.has(type) && !BUILTIN_ACTION_TYPES.has(type)
+    })
+  const merged = [...own, ...cross]
+  return merged.length ? editorActionOptionsFromPlugin(merged) : undefined
 })
 const isDisabled = computed(() => props.disabled === true || props.schema.disabled === true)
 

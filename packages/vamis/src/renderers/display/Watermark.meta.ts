@@ -107,6 +107,28 @@ export const WATERMARK_ACTIONS = [
     actionType: 'updateWatermark',
     actionLabel: 'Watermark.action.updateWatermark',
     description: 'Watermark.action.updateWatermark.description',
+    fields: [
+      {
+        key: 'args.content',
+        labelKey: 'Watermark.property.content',
+        control: 'text',
+        placeholderKey: 'Watermark.action.contentPlaceholder',
+      },
+      {
+        key: 'args.opacity',
+        labelKey: 'Watermark.property.opacity',
+        control: 'number',
+        min: 0.01,
+        max: 1,
+      },
+      {
+        key: 'args.rotate',
+        labelKey: 'Watermark.property.rotate',
+        control: 'number',
+        min: -180,
+        max: 180,
+      },
+    ],
   },
   {
     actionType: 'refreshWatermark',

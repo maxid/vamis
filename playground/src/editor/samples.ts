@@ -52,7 +52,7 @@ export function createNonProSampleSchema(key: NonProSampleKey): SchemaObject {
         root.body = [
           {
             type: 'watermark',
-            name: 'processWatermark',
+            id: 'processWatermark',
             content: 'Vamis 流程审批 · ${applicant}',
             rotate: -20,
             opacity: 0.1,
@@ -82,7 +82,7 @@ export function createNonProSampleSchema(key: NonProSampleKey): SchemaObject {
                     ],
                     actions: [
                       { type: 'button', label: '提交审批', level: 'primary', actionType: 'toast', msg: '审批已提交至下一节点' },
-                      actionBtn('更新审批水印', 'updateWatermark', { content: '已复核 · ${applicant}' }, { target: 'processWatermark' }),
+                      actionBtn('更新审批水印', 'updateWatermark', { content: '已复核 · ${applicant}' }, { componentId: 'processWatermark' }),
                     ],
                   },
                 ],
@@ -124,7 +124,7 @@ export function createNonProSampleSchema(key: NonProSampleKey): SchemaObject {
                   {
                     type: 'button-toolbar',
                     buttons: [
-                      actionBtn('改为华北水印', 'updateWatermark', { content: '总控中心 · 华北态势' }, { target: 'cockpitWatermark' }),
+                      actionBtn('改为华北水印', 'updateWatermark', { content: '总控中心 · 华北态势' }, { componentId: 'cockpitWatermark' }),
                       actionBtn('切浅色绿主题', 'setAppearance', { dark: false, pack: 'green' }),
                     ],
                   },
@@ -134,7 +134,7 @@ export function createNonProSampleSchema(key: NonProSampleKey): SchemaObject {
           },
           {
             type: 'watermark',
-            name: 'cockpitWatermark',
+            id: 'cockpitWatermark',
             content: '${operator} · ${regionFocus}态势',
             color: '#38bdf8',
             opacity: 0.12,
@@ -168,8 +168,8 @@ export function createNonProSampleSchema(key: NonProSampleKey): SchemaObject {
                         {
                           type: 'button-toolbar',
                           buttons: [
-                            actionBtn('改为华南水印', 'updateWatermark', { content: '总控中心 · 华南态势' }, { target: 'cockpitWatermark' }),
-                            actionBtn('重绘水印底图', 'refreshWatermark', {}, { target: 'cockpitWatermark' }),
+                            actionBtn('改为华南水印', 'updateWatermark', { content: '总控中心 · 华南态势' }, { componentId: 'cockpitWatermark' }),
+                            actionBtn('重绘水印底图', 'refreshWatermark', {}, { componentId: 'cockpitWatermark' }),
                           ],
                         },
                         { type: 'tpl', tpl: '水印经 Vamis 标准 registerRenderer 注册为生产级组件，专有动作通过标准组件动作链执行。', className: 'text-xs opacity-75' },
@@ -189,7 +189,7 @@ export function createNonProSampleSchema(key: NonProSampleKey): SchemaObject {
         root.body = [
           {
             type: 'watermark',
-            name: 'securityWatermark',
+            id: 'securityWatermark',
             content: '${operatorName}',
             rotate: -24,
             opacity: 0.12,
@@ -238,7 +238,7 @@ export function createNonProSampleSchema(key: NonProSampleKey): SchemaObject {
                           type: 'button-toolbar',
                           className: 'mt-3',
                           buttons: [
-                            actionBtn('坐席二水印', 'updateWatermark', { content: '安防坐席-02' }, { target: 'securityWatermark' }),
+                            actionBtn('坐席二水印', 'updateWatermark', { content: '安防坐席-02' }, { componentId: 'securityWatermark' }),
                             actionBtn('局部换肤深色', 'setAppearance', { dark: true }),
                           ],
                         },

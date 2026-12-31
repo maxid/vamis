@@ -356,6 +356,7 @@ export const componentNav = [
       { text: 'Tpl 模板', link: '/components/tpl', type: 'tpl' },
       { text: 'Tag 标签', link: '/components/tag', type: 'tag' },
       { text: 'Video 视频', link: '/components/video', type: 'video' },
+      { text: 'Watermark 水印', link: '/components/watermark', type: 'watermark' },
       { text: 'Timeline 时间轴', link: '/components/timeline', type: 'timeline' },
       { text: 'Shape 形状', link: '/components/shape', type: 'shape' },
       { text: 'Slider 滑动条', link: '/components/slider', type: 'slider' },

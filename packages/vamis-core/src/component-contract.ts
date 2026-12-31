@@ -47,11 +47,32 @@ export interface ComponentEventContract {
   requiresCreatable?: boolean
 }
 
+/** 组件专有动作在设计器事件配置面板中的纯数据参数项（如 `args.content`）。 */
+export interface ComponentActionFieldContract {
+  /** 动作对象上的字段路径，通常以 `args.` 开头（如 `args.content`）。 */
+  key: string
+  labelKey?: string
+  label?: string
+  control?: 'text' | 'textarea' | 'number' | 'boolean' | 'json' | 'select'
+  options?: ReadonlyArray<{ label: string; value: string }>
+  placeholderKey?: string
+  placeholder?: string
+  defaultValue?: unknown
+  min?: number
+  max?: number
+  descriptionKey?: string
+  description?: string
+}
+
 export interface ComponentActionContract {
   actionType: string
   actionLabel: string
   description?: string
   types?: readonly string[]
+  /** 除默认 `componentId` 目标字段外，动作在设计器事件面板可编辑的参数（通常写入 `args.*`）。 */
+  fields?: readonly ComponentActionFieldContract[]
+  /** 默认 true：动作通过 `componentId`（目标组件 `id`）跨数据域定位执行；全局动作可设 false 隐藏 `componentId` 字段。 */
+  targetable?: boolean
 }
 
 /** 组件结构插槽契约：声明子 Schema 放在节点 `key` 属性上（单对象或数组），供设计器区域与索引、校验、补全同源消费。 */

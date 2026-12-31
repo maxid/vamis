@@ -9,12 +9,14 @@ import {
   insertKeyFor,
   isAncestorPath,
   joinPath,
+  listRuntimeComponentContracts,
   lookupLocalRendererMap,
   moveAt,
   pushToast,
   removeAt,
   resolveRenderer,
   setByPathCopy,
+  type ComponentContract,
   type LocalRendererEntry,
   type RendererConfig,
   type SchemaObject,
@@ -54,6 +56,7 @@ import {
 import type { SchemaNode } from '@maxid-open/vamis-core'
 import type { ComponentContractDiagnostic, ComponentPropertyContract, ComponentStyleContract } from '@maxid-open/vamis/contracts'
 import { getComponentContract } from '@maxid-open/vamis/contracts'
+import type { EditorActionField } from './event-actions'
 import { mergeExtraChildCollections, type EditorChildCollection } from './child-collections'
 import {
   composePropertyContractPanel,
@@ -414,16 +417,72 @@ export class EditorManager {
     // 回退标准组件契约 actions（含运行时注册契约）：带契约注册的生产级组件无需写编辑器插件也能出专有动作。
     const lookup = getComponentContract(rendererName)
     if (lookup.status !== 'found' || !Array.isArray(lookup.contract.actions)) return undefined
-    const key = String(rendererName || '').toLowerCase()
-    const tr = (value: string) => (this.config.translate ? this.config.translate(value) || value : value)
-    const items = lookup.contract.actions
-      .filter((action) => !action.types || action.types.some((t: string) => String(t).toLowerCase() === key))
-      .map((action): RendererPluginAction => ({
-        actionType: action.actionType,
-        actionLabel: tr(action.actionLabel) || action.actionType,
-        ...(action.description ? { description: tr(action.description) } : {}),
-      }))
+    const items = this.contractActionsToPluginActions(lookup.contract, rendererName)
     return items.length ? items : undefined
+  }
+
+  /** 汇总运行时契约注册组件的专有动作（供按钮等组件在设计器事件面板通过 `componentId` 跨组件调用）。 */
+  getComponentContractActions(excludeActionTypes?: Iterable<string>): RendererPluginAction[] {
+    const excluded = new Set<string>(excludeActionTypes ? Array.from(excludeActionTypes, (t) => String(t)) : [])
+    const seen = new Set<string>()
+    const out: RendererPluginAction[] = []
+    for (const entry of listRuntimeComponentContracts()) {
+      for (const item of this.contractActionsToPluginActions(entry.contract)) {
+        const type = String(item.actionType || '')
+        if (!type || excluded.has(type) || seen.has(type)) continue
+        seen.add(type)
+        out.push(item)
+      }
+    }
+    return out
+  }
+
+  private contractActionsToPluginActions(contract: ComponentContract, filterKey?: string): RendererPluginAction[] {
+    if (!Array.isArray(contract.actions)) return []
+    const key = String(filterKey || contract.type || '').toLowerCase()
+    const tr = (value: string) => (this.config.translate ? this.config.translate(value) || value : value)
+    return contract.actions
+      .filter((action) => !action.types || action.types.some((t: string) => String(t).toLowerCase() === key))
+      .map((action): RendererPluginAction => {
+        const fields: EditorActionField[] = []
+        if (action.targetable !== false) {
+          fields.push({
+            key: 'componentId',
+            label: tr('Editor.actionField.targetComponent.label'),
+            control: 'text',
+            placeholder: tr('Editor.actionField.placeholder.componentId'),
+          })
+        }
+        for (const field of action.fields || []) {
+          fields.push({
+            key: field.key,
+            label: field.labelKey ? tr(field.labelKey) : field.label || field.key,
+            control: (field.control || 'text') as EditorActionField['control'],
+            ...(field.options
+              ? { options: field.options.map((opt: { label: string; value: string }) => ({ label: opt.label, value: opt.value })) }
+              : {}),
+            ...(field.placeholderKey
+              ? { placeholder: tr(field.placeholderKey) }
+              : field.placeholder !== undefined
+                ? { placeholder: field.placeholder }
+                : {}),
+            ...(field.defaultValue !== undefined ? { defaultValue: field.defaultValue } : {}),
+            ...(field.min !== undefined ? { min: field.min } : {}),
+            ...(field.max !== undefined ? { max: field.max } : {}),
+            ...(field.descriptionKey
+              ? { description: tr(field.descriptionKey) }
+              : field.description !== undefined
+                ? { description: field.description }
+                : {}),
+          })
+        }
+        return {
+          actionType: action.actionType,
+          actionLabel: tr(action.actionLabel) || action.actionType,
+          fields,
+          ...(action.description ? { description: tr(action.description) } : {}),
+        }
+      })
   }
 
   get activeId(): string {

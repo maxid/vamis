@@ -353,12 +353,12 @@ Vamis 扩充组件库的标准方式是让新组件走 **`registerRenderer` 标�
   - 容器结构：通过 `body` 插槽包裹任意原生或其他已注册子积木（子内容正常文档流渲染），水印覆盖层 `position: absolute`（或 `fullPage` 时 `fixed`）且 `pointer-events: none` 保证下层按钮/表单点击穿透；设计器中插槽里的子组件与画布外原生组件一样可以点选、改属性、拖入与替换。
   - 可编辑属性（全部由标准契约面板渲染）：`content`（支持 `$` 模板变量与换行多行）、`image`（图片水印）、`rotate`、`fontSize`、`color`（留空读取 `--watermark-color` 主题令牌）、`opacity`、`tileWidth`、`tileHeight`、`imageWidth`、`imageHeight`、`zIndex`、`fullPage`。
   - 离屏 Canvas 绘制与降级：图片水印异步加载完成后合成底图；无 `document`、无 2D Canvas context（如 SSR 与轻量测试环境）或 `toDataURL` 受限时安全降级，不抛错、不阻塞子组件。
-  - 专有动作：`updateWatermark`（运行时覆盖文字/旋转角/透明度，不改写 Schema）与 `refreshWatermark`（重新读取主题令牌重绘底图），通过标准组件动作机制（`actionType` + `componentId`/`target` + `args` 走组件 scoped `doAction`）触发。
+  - 专有动作：`updateWatermark`（运行时覆盖文字/旋转角/透明度，不改写 Schema）与 `refreshWatermark`（重新读取主题令牌重绘底图），通过标准组件动作机制（`actionType` + `componentId` + `args`）触发：`componentId` 对应目标水印的 `id`（支持 `${}` 表达式，跨数据域全树查找），组件 scoped 注册与内置组件一致（`id` 为 `schema.id`，`name` 优先取 `schema.id`），走标准 `doAction`。
 - **宿主扩充自己的生产级组件**：在自己的组件模块初始化时调一次 `registerRenderer`，把 `contract`（标准 `ComponentContract`）与 `contractLocales` 一并传入即可：
   - 一次调用同步完成渲染器注册、运行时契约登记、词包 `registerLocalePack` 与 YAML/JSON 补全目录注册；
   - 契约 `properties` 默认写回节点顶层同名字段；若字段值放在 `props` 参数袋（如 `schema.props.threshold`），在该属性上声明 `bindPath: 'props.threshold'` 即可让设计器面板与校验按此路径读写（`auto` 标量控件类型保持 string/number/boolean）；
   - 契约 `slots` 声明子 Schema 插槽（`key`、`multiple`、`acceptTypes`、`minItems`、`maxItems`）：设计器自动生成插槽投放区（含类型/数量过滤）、把插槽子树索引进大纲与画布路径；`multiple: false` 插槽以单对象存储，支持原位替换子组件，禁止删除/移动把它变成数组；
-  - 契约 `events` / `actions` 自动进入事件与动作编辑器的候选列表；组件内部用标准 `useScoped().register({ doAction })` 响应专有动作即可被按钮真实调起。
+  - 契约 `events` 自动进入事件编辑器候选；契约 `actions` 既可在组件自身事件面板配置，也会汇总进其他节点（如按钮）的事件动作弹窗（默认分组「组件」，自动携带标准 `componentId` 目标组件字段），可在契约动作上用纯数据 `fields` 声明 `args.*` 参数控件（如 `args.content` 文本、`args.opacity` 数值），弹窗确认后生成 `{ actionType, componentId, args }` 标准动作；运行时按 `componentId`（对应 `schema.id`）跨数据域定位组件 scoped `doAction` 执行，与 Amis / Vamis 的 `componentId` 约定完全一致。
 
 ### 9.2 模板分组、物料分组与示例入口
 

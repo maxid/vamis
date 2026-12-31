@@ -17,6 +17,10 @@ alwaysApply: true
 - 执行计划仍放 `docs/superpowers/plans/`；计划里的 `Spec` 链接必须指向上述分类目录。
 - 长期设计文档 `docs/design/component/<分类>/<type>.md` 要链接对应增量 spec，迁移或改名时同步更新所有引用。
 
+## 新增组件必须同步文档站
+
+用户明确要求（2026-12-31）：新增渲染器 `type`（含轨道 B 扩展）必须在同一刀补齐文档站组件页（`website/src/components/<type>.md`）、`website/nav.mjs` `componentNav` 侧栏项和 `gen-component-pages.mjs` `HANDWRITTEN` 防覆盖登记，并保证契约 `properties`/`slots`/`events`/`actions` 与运行时真实行为一致。完整清单、品牌约束、守卫测试与验收命令见 `.cursor/rules/site.mdc`「新增组件同步文档站（强制）」；作者 `className` 由 `SchemaRenderer` 外层 `div.vamis-node` 统一承载，不要在渲染器内层根节点重复绑定。
+
 ## 组装容器：div 优先
 
 Amis 布局壳几乎全是 `div`。schema 渲染的组装容器同样用 `div`，不要为「语义化」改成 `header` / `aside` / `section`。作者 `className` 打在 SchemaRenderer 外层 **`div.vamis-node`**。

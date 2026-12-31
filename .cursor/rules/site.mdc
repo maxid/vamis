@@ -28,6 +28,21 @@ alwaysApply: true
 
 禁止：只有标题没有进度条；banner 放到文末或只写在 spec / CONTEXT。
 
+## 新增组件同步文档站（强制）
+
+用户明确要求（2026-12-31）：**新增了组件要同步添加到文档站**。任何新增渲染器 `type`（内建 `register.ts` / `extras/*`、轨道 B 扩展，或宿主经 `registerComponentContract` / `registerRenderer({ contract })` 登记的组件）都必须在同一刀完成以下四件事，缺一项不算交付：
+
+1. **文档页**：在 `website/src/components/` 下新建 `<type>.md`（分组组件放对应子目录），含 frontmatter、`# 标题` 正下方进度 banner、完整示例、属性表/事件表/动作表（无版本列）与最后一节「和 Amis 文档的差异」。轨道 B / Vamis 扩展（Amis 无同名项）进度 banner 用 `::: tip 实现进度 100% · 已完成` 并在首句注明「Vamis 扩展组件（Amis 无同名 type）」，或按真实缺口写百分比与状态；正文不写小写 `amis`/`fex`/`aisuda`，`schema` 围栏内任何大小写的 `Amis` 品牌自称都禁止（过 `mock-brand.test.ts`）。
+2. **侧栏注册**：在 `website/nav.mjs` 的 `componentNav` 对应分类分组里加 `{ text: '<Name> 中文名', link: '/components/<slug>', type: '<type>' }`（playground 与 VitePress 共用这一份侧栏，不需要各改一份）。
+3. **防生成器覆盖**：手写页必须加入 `website/scripts/gen-component-pages.mjs` 的 `HANDWRITTEN`（Amis 完全没有的扩展 `type` 也可同步考虑 `SKIP_TYPES`，但优先 `HANDWRITTEN`）。否则 `pnpm docs:build` 前置 `gen` 会直接 `writeFileSync` 把手写文档覆盖成模板。跑完 `gen` 后核 `git status`：若 `gen` 因本机 `../amis` 版本差异顺带改了无关对照页，提交前把无关生成改动还原，只提交本组件相关文件。
+4. **契约与运行兑现一致**：契约 `properties` / `slots` / `events` / `actions` 声明了什么，文档表格就写什么、组件运行时就真实兑现什么。宿主鼠标事件（`click` / `mouseenter` / `mouseleave`）不在 `SchemaRenderer.vue` 的 `SELF_CLICK_TYPES` / `SELF_POINTER_TYPES` 白名单里时，由 `SchemaRenderer` 外层 `div.vamis-node` 统一派发，**组件内禁止再写 `@click` / `@mouseenter` / `@mouseleave` 去 `runOnEvent` 或重复 `dispatch`**（DOM 冒泡会内外各执行一次导致 toast 双弹）；确需自定义载荷派发时才加入对应 `SELF_*` 集合并在组件内经 `rendererApi.dispatch` 派发。测试断言事件触发必须校验**精确次数为 1**（不能只断言 `toContain` 文案存在）。组件专有动作关联目标一律用标准 **`componentId`（对应目标节点 `id`）**，禁止在示例/文档默认写 `name` 或 `target` 关联（`componentId` 走跨数据域 `getComponentById`，`target` 仅兼容回退）；组件 `useScoped().register` 中 `id` 取 `schema.id`、`name` 取 `schema.id || schema.name`（对齐 `Carousel.vue`），契约 `actions` 用纯数据 `fields` 声明 `args.*` 参数控件。非内置 `actionType` 示例要实测按钮点击能调到组件 `doAction`；含 `fullPage` 等会遮挡整个文档视口的参数时，写进属性表与说明文字，不要放内联活示例。
+
+**验收与守卫**：
+
+- 自动守卫：`packages/vamis-sdk/__tests__/registered-component-docs.test.ts` 会遍历 `listRuntimeComponentContracts()`，校验每个运行时注册组件都有 `componentNav` 条目、对应 md 文件、`HANDWRITTEN` 保护、进度 banner，且所有 `schema` 围栏经 `parseSchemaText` + `applySchemaScope` 后通过 `validateSchema` 并在 `<VamisRoot>` 挂载无 `.vamis-renderer-error`。
+- 构建验证：`pnpm typecheck` 0；跑 `pnpm --filter @maxid-open/vamis-docs exec vitepress build`（验证 VitePress markdown/Vue 模板编译通过）；如跑了 `pnpm docs:build` 须按上面第 3 条清理无关生成 diff。
+- 浏览器实测：在浏览器打开 `/components/<slug>`，确认侧栏出现新组件、进度数字显示、所有活示例画布无红块且交互（点击/动作/事件）真实生效。
+
 ## 作者态：YAML 与 JSON 并列
 
 不强制 YAML。YAML 1.2 Core 和 JSON 都是一等作者态，解析后进同一棵 schema / IR。

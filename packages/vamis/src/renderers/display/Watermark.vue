@@ -126,7 +126,7 @@ const rootStyle = computed<CSSProperties>(() => ({
 
 const scopedApi = {
   get name() {
-    return String(props.schema?.name || props.schema?.id || '')
+    return String(props.schema?.id || props.schema?.name || '')
   },
   get id() {
     return props.schema?.id != null ? String(props.schema.id) : undefined

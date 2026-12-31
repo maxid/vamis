@@ -18,6 +18,8 @@ import '@maxid-open/vamis'
 import {
   VamisEditor,
   RegisteredComponentsPlugin,
+  changeActionType,
+  type EditorActionOption,
   type EditorManager,
   type EditorNode,
   type PluginRegistration,
@@ -251,6 +253,27 @@ describe('Vamis 标准注册机制扩充生产级组件 + 模板实例化设计'
     expect(manager.getPluginActions('watermark')?.map((a) => a.actionType)).toEqual(
       expect.arrayContaining(['updateWatermark', 'refreshWatermark']),
     )
+    // 契约专有动作在设计器事件弹窗默认带标准 componentId 目标字段，并按契约 fields 提供 args 参数表单
+    const contractActions = manager.getComponentContractActions()
+    const updateOpt = contractActions.find((a) => a.actionType === 'updateWatermark')!
+    const refreshOpt = contractActions.find((a) => a.actionType === 'refreshWatermark')!
+    expect(updateOpt).toBeTruthy()
+    expect(refreshOpt).toBeTruthy()
+    expect(updateOpt.fields?.map((f) => f.key)).toEqual(
+      expect.arrayContaining(['componentId', 'args.content', 'args.opacity', 'args.rotate']),
+    )
+    expect(refreshOpt.fields?.map((f) => f.key)).toEqual(['componentId'])
+
+    // 弹窗从其他动作切换到专有动作时保留已填写的 componentId（与内置 reload/setValue 同源）
+    const dialogOpts: EditorActionOption[] = contractActions.map((a) => ({
+      type: String(a.actionType),
+      label: a.actionLabel || String(a.actionType),
+      group: '组件',
+      fields: a.fields || [],
+    }))
+    const switched = changeActionType({ actionType: 'reload', componentId: 'wmKeepId' }, 'updateWatermark', dialogOpts)
+    expect(switched.componentId).toBe('wmKeepId')
+    expect(switched.actionType).toBe('updateWatermark')
 
     manager.updateField(inserted!.id, 'content', '机密水印文本')
     await flush(6)
