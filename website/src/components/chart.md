@@ -6,7 +6,7 @@ outline: deep
 # Chart 图表
 
 ::: warning 实现进度 88% · 进行中
-对照 Amis 6.13.0 `Chart.tsx` 与 `docs/zh-CN/components/chart.md`（21 个示例）补齐：`mapURL` / `mapName`（GeoJSON 注册地图）、`dataFilter`、`initFetch`、`config` 数据映射与 function 字符串恢复、`trackExpression`、`init` / `click` / `mouseover` / `legendselectchanged` / `finished` 事件、`reload` / `setValue`（Chart 本地数据域）与 ECharts `dispatchAction` 动作、cxd chartTheme / `chartTheme` / `themeCss` / `wrapperCustomStyle`、LazyComponent 与容器 resize。21 个 schema 示例与 Amis 文档 JSON 解析后一致；桌面 / 375px、浅 / 深色双站截图、计算样式与交互实测见验证规格。`loadBaiduMap` 会先注册 ECharts `bmap` 扩展再按 `ak` 加载百度地图脚本。余 echarts-stat / dataTool / wordcloud 与 `env.loadChartExtends()`（差异见文末「和 Amis 的差异」）。
+对照 Amis 6.13.0 `Chart.tsx` 与 `docs/zh-CN/components/chart.md`（21 个示例）补齐：`mapURL` / `mapName`（GeoJSON 注册地图）、`dataFilter`、`initFetch`、`config` 数据映射与 function 字符串恢复、`trackExpression`、`init` / `click` / `mouseover` / `legendselectchanged` / `finished` 事件、`reload` / `setValue`（Chart 本地数据域）与 ECharts `dispatchAction` 动作、cxd chartTheme / `chartTheme` / `themeCss` / `wrapperCustomStyle`、LazyComponent 与容器 resize。其中 20 个 schema 示例与 Amis 文档 JSON 解析后一致，「加载百度地图」示例改为输入 AK 确认后再加载（`ak` 支持 `${}` 数据映射、为空不加载）；桌面 / 375px、浅 / 深色双站截图、计算样式与交互实测见验证规格。`loadBaiduMap` 会先注册 ECharts `bmap` 扩展再按 `ak` 加载百度地图脚本。余 echarts-stat / dataTool / wordcloud 与 `env.loadChartExtends()`（差异见文末「和 Amis 的差异」）。
 :::
 
 图表走 echarts，配置格式与 echarts 相同。对齐 Amis 同名 schema；YAML 与 JSON 同等有效。属于侧栏分类 **数据展示**。
@@ -696,23 +696,62 @@ Vamis 的 Chart 通过动态 `import('echarts')` 按需加载 ECharts，不需�
 
 ## 加载百度地图
 
-配置 `loadBaiduMap` 后会加载百度地图，需要配置 `ak`
+配置 `loadBaiduMap` 后会加载百度地图，需要配置 `ak`（支持 `${}` 数据映射，解析为空字符串时不发起地图脚本请求）。下面示例先输入 AK，点击「加载地图」写入数据域后才挂载图表并加载地图，避免边输入边用残缺的 AK 拉取脚本。
 
 ```schema: scope="body"
 {
-  "type": "chart",
-  "loadBaiduMap": true,
-  "ak": "LiZT5dVbGTsPI91tFGcOlSpe5FDehpf7",
-  "config": {
-    "bmap": {
-      "center": [
-        116.414,
-        39.915
-      ],
-      "zoom": 14,
-      "roam": true
+  "type": "container",
+  "body": [
+    {
+      "type": "input-text",
+      "name": "akInput",
+      "label": "百度地图 AK",
+      "placeholder": "请输入百度地图 AK",
+      "clearable": true,
+      "trimContents": true,
+      "addOn": {
+        "type": "button",
+        "label": "加载地图",
+        "level": "primary",
+        "onEvent": {
+          "click": {
+            "actions": [
+              {
+                "actionType": "setValue",
+                "args": {
+                  "value": {
+                    "ak": "${akInput}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "tpl",
+      "tpl": "尚未加载地图：输入百度地图 AK 后点击「加载地图」。",
+      "className": "text-sm text-muted-foreground",
+      "hiddenOn": "${ak}"
+    },
+    {
+      "type": "chart",
+      "loadBaiduMap": true,
+      "ak": "${ak}",
+      "visibleOn": "${ak}",
+      "config": {
+        "bmap": {
+          "center": [
+            116.414,
+            39.915
+          ],
+          "zoom": 14,
+          "roam": true
+        }
+      }
     }
-  }
+  ]
 }
 ```
 
@@ -782,7 +821,8 @@ echarts 的 config 一般是静态配置的，支持简单的数据映射。如�
 | `dataFilter` | `string` | | 自定义 ECharts config 转换，函数签名 `function(config, echarts, data) { return config; }`，配置时直接写函数体。在数据映射之前执行；返回 falsy 沿用原 config；异常只 `console.warn` |
 | `mapURL` | [API](/types/api) | | 地图 GeoJSON 地址；与 `mapName` 一起在 init 前 `echarts.registerMap(mapName, geoJSON)`，`mapURL` 过期变化时重新注册 |
 | `mapName` | `string` | | 地图名称；支持数据域表达式（如 `${region}`） |
-| `loadBaiduMap` | `boolean` | | 为真时在 init 前加载 `echarts/extension/bmap/bmap`，再按 `ak` 加载百度地图 JS API v3 |
+| `loadBaiduMap` | `boolean` | | 为真时在 init 前加载 `echarts/extension/bmap/bmap`，再按 `ak` 加载百度地图 JS API v3（`ak` 解析为空时不加载） |
+| `ak` | `string` | | 百度地图 AK，支持 `${}` 数据映射；`loadBaiduMap` 为真时生效 |
 | `unMountOnHidden` | `boolean` | `false` | 滚出视口是否卸载画布。Amis 源码有、文档属性表未列 |
 | `chartTheme` | `object` | | ECharts 自定义主题：`echarts.registerTheme('custom', chartTheme)` 并以 `custom` 初始化。未设时浅色注入 Amis cxd `chartTheme`，深色回落 ECharts 默认（对齐 Amis 主题行为） |
 | `disableDataMapping` | `boolean` | `false` | 关闭 config 的 `${}` 数据映射（Amis `Chart.tsx` 消费的字段） |
@@ -1667,7 +1707,7 @@ echarts渲染完触发`finished`事件, version>6.11.0。
 
 ## 和 Amis 的差异
 
-- 作者态同时支持 YAML 1.2 Core 与 JSON，可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 中；`spec` 仍是这棵 widget 树。本篇上面 21 个 `schema` 示例与 Amis 6.13.0 文档逐项对应（JSON 解析后一致），JSON 缩进仅排版差异。
+- 作者态同时支持 YAML 1.2 Core 与 JSON，可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 中；`spec` 仍是这棵 widget 树。本篇 21 个示例章节与 Amis 6.13.0 文档逐项对应：其中 20 个 `schema` 示例与 Amis 文档 JSON 解析后一致（JSON 缩进仅排版差异）；「加载百度地图」按交互改进要求增加了 AK 输入框与「加载地图」按钮（`ak` 支持 `${}` 数据映射、`visibleOn` 非空才挂载，Amis 原版为内置固定 AK 直接加载），这是有意保留的示例交互差异。
 - ECharts 版本：Vamis 依赖 5.6.0，Amis 6.13.0 文档站锁 5.5.1（Amis UI 包 `package.json`）；同 option / 主题 / 尺寸下由 ECharts 画布绘制。本次双站 21 例中 19 个单图示例画布逐像素一致；版本差仍记录在此，后续升级时以双站像素复核。主题值对齐 Amis cxd `chartTheme`（Amis UI 主题 `themes/cxd.ts`）。
 - **未接**：Amis `Chart.tsx` 还加载 `echarts-stat` / `echarts/extension/dataTool` / `echarts-wordcloud` 并注册回归/直方图/聚类 transform，以及 `env.loadChartExtends()`（`Chart.tsx` 第 388–435 行）。Vamis 在 `loadBaiduMap` 为真时加载 `echarts/extension/bmap/bmap` 与百度地图脚本；其余扩展包仍未接。这是仍然存在的差异，故 Chart 不标 100%。
 - Amis 6.13.0 `Chart.tsx` 的 `initFetchOn` 只在类型声明里，渲染路径只读 `initFetch`（第 268 行）；Vamis 同源码行为，未额外消费 `initFetchOn`。

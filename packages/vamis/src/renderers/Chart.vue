@@ -204,10 +204,12 @@ async function ensureChart(): Promise<void> {
       if (disposed || !el.value || chart) return
     }
     if (props.schema.loadBaiduMap) {
+      const ak = String(resolveValue(props.schema.ak, currentData()) ?? '').trim()
+      if (!ak) return
       try {
         await loadChartBmapExtension()
         if (disposed || !el.value || chart) return
-        await loadBaiduMap(String(props.schema.ak ?? ''))
+        await loadBaiduMap(ak)
       } catch {
         chart = null
         missingKey.value = 'Chart.runtime.baiduMapFailed'

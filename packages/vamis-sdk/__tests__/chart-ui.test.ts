@@ -560,6 +560,112 @@ describe('Chart parity (Amis 6.13.0 Chart.tsx)', () => {
     expect(chartState.instances[0].option.bmap.zoom).toBe(14)
   })
 
+  it('resolves baidu map ak from data mapping and skips loading when ak is empty', async () => {
+    const calls: string[] = []
+    setChartBmapLoaders({
+      extension: async () => {
+        calls.push('bmap')
+      },
+      baiduMap: async (ak) => {
+        calls.push(`ak:${ak}`)
+      },
+    })
+    const config = { bmap: { center: [116.414, 39.915], zoom: 14, roam: true } }
+    mount({ type: 'chart', loadBaiduMap: true, ak: '${baiduAk}', config }, {})
+    await flush()
+    expect(calls).toEqual([])
+    expect(chartState.instances).toHaveLength(0)
+
+    mount({ type: 'chart', loadBaiduMap: true, ak: '  ${baiduAk}  ', config }, { baiduAk: 'resolved-ak' })
+    await flush()
+    expect(calls).toEqual(['bmap', 'ak:resolved-ak'])
+    expect(chartState.instances).toHaveLength(1)
+    expect(chartState.instances[0].option.bmap.zoom).toBe(14)
+  })
+
+  it('doc baidu map example loads only after non-empty ak is confirmed', async () => {
+    const calls: string[] = []
+    setChartBmapLoaders({
+      extension: async () => {
+        calls.push('bmap')
+      },
+      baiduMap: async (ak) => {
+        calls.push(`ak:${ak}`)
+      },
+    })
+    const { host } = mount({
+      type: 'page',
+      body: {
+        type: 'container',
+        body: [
+          {
+            type: 'input-text',
+            name: 'akInput',
+            label: '百度地图 AK',
+            placeholder: '请输入百度地图 AK',
+            clearable: true,
+            trimContents: true,
+            addOn: {
+              type: 'button',
+              label: '加载地图',
+              level: 'primary',
+              onEvent: {
+                click: {
+                  actions: [{ actionType: 'setValue', args: { value: { ak: '${akInput}' } } }],
+                },
+              },
+            },
+          },
+          {
+            type: 'tpl',
+            tpl: '尚未加载地图',
+            hiddenOn: '${ak}',
+          },
+          {
+            type: 'chart',
+            loadBaiduMap: true,
+            ak: '${ak}',
+            visibleOn: '${ak}',
+            config: { bmap: { center: [116.414, 39.915], zoom: 14, roam: true } },
+          },
+        ],
+      },
+    })
+    await flush()
+    expect(host.textContent).toContain('尚未加载地图')
+    expect(calls).toEqual([])
+    expect(chartState.instances).toHaveLength(0)
+
+    const input = host.querySelector('input')!
+    const loadButton = Array.from(host.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('加载地图'),
+    )!
+    input.value = 'partial'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+    expect(calls).toEqual([])
+    expect(chartState.instances).toHaveLength(0)
+
+    input.value = 'full-demo-ak'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+    expect(calls).toEqual([])
+    loadButton.click()
+    await flush(6)
+    expect(calls).toEqual(['bmap', 'ak:full-demo-ak'])
+    expect(chartState.instances).toHaveLength(1)
+    expect(host.textContent).not.toContain('尚未加载地图')
+
+    input.value = '   '
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+    loadButton.click()
+    await flush(6)
+    expect(calls).toEqual(['bmap', 'ak:full-demo-ak'])
+    expect(chartState.instances[0].disposed).toBe(true)
+    expect(host.textContent).toContain('尚未加载地图')
+  })
+
   it('does not load Baidu Map when loadBaiduMap is absent', async () => {
     const calls: string[] = []
     setChartBmapLoaders({
