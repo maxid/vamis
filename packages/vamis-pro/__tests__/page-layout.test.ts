@@ -14,6 +14,11 @@ describe('§8.6 页面外框', () => {
     expect(page).toStrictEqual({
       type: 'page', title: '概览', subTitle: '本月数据',
       toolbar: config.toolbar, body: config.body,
+      className: 'vamis-pro-page',
+    })
+    expect(compilePageLayout({ ...config, pageChrome: false })).toStrictEqual({
+      type: 'page', title: '概览', subTitle: '本月数据',
+      toolbar: config.toolbar, body: config.body,
     })
     expect(page.body).not.toBe(config.body)
     expect(page.toolbar[0]).not.toBe(config.toolbar[0])
@@ -35,10 +40,14 @@ describe('§8.6 页面外框', () => {
     const layout = { layout: 'list', query, toolbar, pagination } as const
     const cards = { type: 'cards', source: '${devices}' }
     expect(compilePageLayout({ ...layout, body: cards })).toStrictEqual({
-      type: 'page', toolbar, body: [query, cards, pagination],
+      type: 'page', toolbar, body: [query, cards, pagination], className: 'vamis-pro-page',
     })
     const crud = { type: 'crud', api: { method: 'get', operation: 'devices.list' }, columns: [{ name: 'code' }] }
     expect(compilePageLayout({ ...layout, body: crud })).toStrictEqual({
+      type: 'page', body: { ...crud, filter: query, headerToolbar: toolbar, footerToolbar: [pagination], className: 'vamis-pro-crud' },
+      className: 'vamis-pro-page',
+    })
+    expect(compilePageLayout({ ...layout, body: crud, pageChrome: false })).toStrictEqual({
       type: 'page', body: { ...crud, filter: query, headerToolbar: toolbar, footerToolbar: [pagination] },
     })
   })
@@ -140,15 +149,18 @@ describe('§8.6 页面外框', () => {
     expect(() => compilePageLayout({ layout: 'detail', items: [] })).toThrow(/INVALID_FIELDS: items/)
   })
 
-  it('个人中心、结果和异常布局沿用模板参数，输出与原模板完全兼容', () => {
+  it('个人中心、结果和异常布局沿用模板参数，默认带 Pro 页面外壳类，pageChrome: false 与原模板完全兼容', () => {
     const account = { profile: { url: '/profile' }, password: { url: '/password' } }
-    expect(compilePageLayout({ layout: 'profile', ...account })).toStrictEqual(createProfilePageTemplate(account))
+    expect(compilePageLayout({ layout: 'profile', ...account }).className).toBe('vamis-profile-page vamis-pro-page')
+    expect(compilePageLayout({ layout: 'profile', ...account, pageChrome: false })).toStrictEqual(createProfilePageTemplate(account))
     for (const kind of ['success', 'error', 'warning', 'info'] as const) {
       const result = { kind, actions: [{ label: '首页', url: '/home' }] }
-      expect(compilePageLayout({ layout: 'result', ...result })).toStrictEqual(createResultTemplate(result))
+      expect(compilePageLayout({ layout: 'result', ...result, pageChrome: false })).toStrictEqual(createResultTemplate(result))
+      expect(compilePageLayout({ layout: 'result', ...result }).className).toContain('vamis-pro-page')
     }
     for (const kind of ['403', '404', '500'] as const) {
-      expect(compilePageLayout({ layout: 'exception', kind })).toStrictEqual(createExceptionPageTemplate({ kind }))
+      expect(compilePageLayout({ layout: 'exception', kind, pageChrome: false })).toStrictEqual(createExceptionPageTemplate({ kind }))
+      expect(compilePageLayout({ layout: 'exception', kind }).className).toContain('vamis-pro-page')
     }
   })
 })

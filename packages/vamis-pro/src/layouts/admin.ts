@@ -5,6 +5,12 @@ import { isDisplayText, putDisplay, type ProDisplayText } from '../locale'
 import { assertSafeUrl, clonePlainJson, fail, nonEmptyText, requireObject } from '../presets/shared'
 import { compileLoginPage, type LoginPageConfig } from './login'
 import { compilePageLayout, type PageLayoutConfig } from './page'
+import {
+  applyProAdminShellChrome,
+  applyProPageChrome,
+  normalizeProPageChrome,
+  type ProPageChrome,
+} from './page-chrome'
 
 export interface AdminPage {
   label: ProDisplayText
@@ -58,6 +64,8 @@ export interface AdminStyleConfig {
   /** 默认隐藏侧栏下部功能区。`true` 时才把 `asideFooter` 槽写进 App Schema。 */
   showAsideFooter?: boolean
   appearance?: AdminAppearance
+  /** 默认页面外壳模板：`'blocks'`（默认分块白卡）| `'flat'`（整页白纸）| `false`（纯原生页）。 */
+  pageChrome?: ProPageChrome
 }
 
 type AdminPageSchema = SchemaObject | PageLayoutConfig | LoginPageConfig
@@ -102,6 +110,7 @@ function validateStyle(config: AdminStyleConfig) {
   if (config.asideDark !== undefined && typeof config.asideDark !== 'boolean') fail('asideDark')
   if (config.showFooter !== undefined && typeof config.showFooter !== 'boolean') fail('showFooter')
   if (config.showAsideFooter !== undefined && typeof config.showAsideFooter !== 'boolean') fail('showAsideFooter')
+  normalizeProPageChrome(config.pageChrome, 'pageChrome')
   for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96]] as const) {
     const n = config[key]
     if (n !== undefined && (!Number.isInteger(n) || n < min || n > max)) fail(key)
@@ -119,24 +128,30 @@ function validateStyle(config: AdminStyleConfig) {
   }
 }
 
-function compileInline(schema: AdminPageSchema, path: string): SchemaObject {
+function compileInline(schema: AdminPageSchema, path: string, pageChrome: ProPageChrome, isBare: boolean): SchemaObject {
   const raw = requireObject(schema, path)
   if ('type' in raw) {
     if (!nonEmptyText(raw.type)) fail(`${path}.type`)
+    if (isBare) return { schema }
+    if (raw.type === 'page') return { schema: applyProPageChrome(schema, pageChrome) }
+    if ((raw.type === 'pro-page' || raw.type === 'pro-resource') && raw.pageChrome === undefined) {
+      return { schema: { ...schema, pageChrome } }
+    }
     return { schema }
   }
   try {
     if (raw.layout === 'login' || ['password', 'sms', 'verify', 'sso'].includes(String(raw.mode))) {
       return { schema: compileLoginPage(schema as LoginPageConfig), bare: true, visible: false }
     }
-    return { schema: compilePageLayout(schema as PageLayoutConfig) }
+    const chrome = raw.pageChrome !== undefined ? normalizeProPageChrome(raw.pageChrome, `${path}.pageChrome`) : pageChrome
+    return { schema: applyProPageChrome(compilePageLayout(schema as PageLayoutConfig), chrome) }
   } catch (e) {
     if (e instanceof ProCompileError) throw new ProCompileError(e.code, `${path}.${e.path}`)
     throw e
   }
 }
 
-function compileRoutes(pages: readonly AdminRoute[]) {
+function compileRoutes(pages: readonly AdminRoute[], pageChrome: ProPageChrome) {
   const routes = new Set<string>()
   let fallback = false
   function visit(items: readonly AdminRoute[], prefix: string): SchemaObject[] {
@@ -177,7 +192,7 @@ function compileRoutes(pages: readonly AdminRoute[]) {
         return writeLabel({ ...rest }, label, `${path}.label`)
       }
       const { label, schema, ...rest } = item
-      return writeLabel({ ...rest, ...compileInline(schema, `${path}.schema`) }, label, `${path}.label`)
+      return writeLabel({ ...rest, ...compileInline(schema, `${path}.schema`, pageChrome, item.bare === true) }, label, `${path}.label`)
     })
   }
   const result = visit(pages, 'pages')
@@ -211,14 +226,15 @@ export function createAdminApp(input: ProDisplayText | AdminAppConfig, pages?: r
     fail('breadcrumbPlacement')
   }
   validateStyle(input)
-  const { mode, pages: entries, showFooter, showAsideFooter, footer, asideFooter, ...shell } = input
+  const { mode, pages: entries, showFooter, showAsideFooter, footer, asideFooter, pageChrome: rawPageChrome, ...shell } = input
+  const pageChrome = normalizeProPageChrome(rawPageChrome)
   if (mode === 'embed' && (!Array.isArray(entries) || entries.length !== 1 || !entries[0] || !('schema' in entries[0]))) fail('pages')
-  const routes = compileRoutes(clonePlainJson(entries, 'pages'))
+  const routes = compileRoutes(clonePlainJson(entries, 'pages'), pageChrome)
   if (mode === 'embed') return routes[0].schema
-  const app: SchemaObject = {
+  const app: SchemaObject = applyProAdminShellChrome({
     layout: 'side', collapsibleSidebar: true, showBreadcrumb: true,
     ...clonePlainJson(shell, 'config'), type: 'app', viewport: true, pages: routes,
-  }
+  }, pageChrome)
   if (showFooter === true && footer !== undefined) app.footer = clonePlainJson(footer, 'footer')
   if (showAsideFooter === true && asideFooter !== undefined) app.asideFooter = clonePlainJson(asideFooter, 'asideFooter')
   return putDisplay(app, 'brandName', input.brandName)

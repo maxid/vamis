@@ -182,13 +182,13 @@ const tourItems = computed(() => {
       image: dashboardShowcase,
       tag: isZh ? '数据概览' : 'Overview',
       title: isZh ? '运营工作台' : 'Operations Dashboard',
-      shortDesc: isZh ? '核心指标、趋势与排行一屏掌握' : 'KPIs, trends and rankings at a glance',
+      shortDesc: isZh ? '分块白卡、同行等高、趋势与排行一屏掌握' : 'Block cards with equal-height rows, trends and rankings',
       desc: isZh
-        ? '预置工作台外框与指标卡布局，配合迷你趋势线、柱状图与客户排行，开箱即是管理层看得懂的经营驾驶舱。'
-        : 'Preset dashboard frames combine metric cards, sparklines, bar charts and rankings into an executive-ready cockpit out of the box.',
+        ? '默认 pageChrome 分块模板外壳（灰底透明页头 + 独立白卡积木）配合指标卡、迷你趋势线、柱状图与客户排行，同行卡片自动等高对齐，开箱即是管理层看得懂的经营驾驶舱。'
+        : 'Default pageChrome block shell (gray canvas with ghost header and native white-card blocks) combines metric cards, sparklines, bar charts and rankings with auto equal-height rows.',
       points: isZh
-        ? ['指标卡与迷你趋势线开箱即用', '订单金额柱状趋势与客户排行联动呈现', '分组侧栏、面包屑与租户切换完整外壳']
-        : ['Metric cards with sparklines out of the box', 'Bar charts and customer ranking blocks', 'Grouped sidebar, breadcrumbs and workspace switcher'],
+        ? ['指标卡与迷你趋势线开箱即用、同排等高', '同行图表白卡与底部趋势/排行分块自动底边对齐', '默认分块样式来自 vamis-pro 模板与包级皮肤']
+        : ['Metric cards with sparklines and equal-height rows', 'Row-aligned chart, bar and ranking white cards', 'Default block styles from vamis-pro templates and package skin'],
       link: '/pro/demo/dashboard',
     },
     {
@@ -198,11 +198,11 @@ const tourItems = computed(() => {
       title: isZh ? '订单审批协作' : 'Order Approval Flow',
       shortDesc: isZh ? '筛选、详情与审核写全流程打通' : 'Filter, inspect and approve end-to-end',
       desc: isZh
-        ? '内置订单中心业务示例打通列表筛选、分页、详情抽屉与弹窗审核写，管理员与访客看到不同操作入口，写操作带并发校验。'
-        : 'The order center demo connects filtering, pagination, detail drawers and modal approvals, with role-aware actions and concurrency checks.',
+        ? '内置订单中心业务示例采用默认分块列表外壳：筛选独立成白卡、表格与工具栏在下方另一张白卡，打通分页、详情抽屉与弹窗审核写，写操作带并发校验。'
+        : 'Order center uses the default block list shell (separate filter and table white cards), connecting pagination, detail drawers and modal approvals with concurrency checks.',
       points: isZh
-        ? ['CRUD 筛选、分页与详情抽屉完整闭环', '按角色权限投影审核按钮，未授权不展示', '服务端独立鉴权与乐观锁 version 校验']
-        : ['Full CRUD filtering, pagination and detail drawers', 'Role-projected approve buttons hidden when unauthorized', 'Server-side re-authorization with optimistic locking'],
+        ? ['筛选白卡与表格白卡分离，块间距 16px', '按角色权限投影审核按钮，未授权不展示', '服务端独立鉴权与乐观锁 version 校验']
+        : ['Separate filter and table cards with 16px block gap', 'Role-projected approve buttons hidden when unauthorized', 'Server-side re-authorization with optimistic locking'],
       link: '/pro/demo/orders',
     },
     {
@@ -242,8 +242,8 @@ const matrixCards = computed(() => {
     {
       title: isZh ? '多页应用壳与按需加载' : 'Multi-Page Shell & Lazy Loading',
       desc: isZh
-        ? '一份配置生成铺满视口的整屏后台（菜单、折叠侧栏、面包屑齐全），业务页通过 schemaApi 按路由远程拉取，参数与查询分域互不串扰。'
-        : 'One config builds a full-viewport admin shell with menus, collapsible sidebar and breadcrumbs. Pages load remotely via schemaApi on route demand.',
+        ? '一份配置生成铺满视口的整屏后台（菜单、折叠侧栏、面包屑齐全），业务页通过 schemaApi 按路由远程拉取，默认 pageChrome 分块外壳开箱即用且可切 flat / 纯原生。'
+        : 'One config builds a full-viewport admin shell with menus, collapsible sidebar and breadcrumbs. Pages load via schemaApi with a default pageChrome block shell (switchable to flat or plain).',
       tags: ['createAdminApp', 'schemaApi', isZh ? '分路登录' : 'Route modes'],
       icon: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M14 14h7v7h-7z', 'M3 14h7v7H3z'],
       originBadge: 'pro-* 内聚',

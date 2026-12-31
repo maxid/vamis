@@ -1,6 +1,7 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { compileLoginPage, type LoginPageConfig } from './layouts/login'
 import { compilePageLayout, type PageLayoutConfig } from './layouts/page'
+import { applyProCrudChrome, applyProPageChrome, normalizeProPageChrome } from './layouts/page-chrome'
 import {
   compileResourceConfig,
   compileResourcePage,
@@ -83,7 +84,7 @@ export function compileProLoginNode(schema: SchemaObject): SchemaObject {
   return compileLoginPage(raw as unknown as LoginPageConfig)
 }
 
-const PAGE_META_KEYS = ['type', 'className', 'id', 'visibleOn'] as const
+const PAGE_META_KEYS = ['type', 'className', 'id', 'visibleOn', 'pageChrome'] as const
 
 function requireOptionalFieldsAndDicts(fields: unknown, dicts: unknown): void {
   if (fields !== undefined && !Array.isArray(fields)) throw new ProCompileError('INVALID_RESOURCE_SPEC', 'fields')
@@ -174,7 +175,10 @@ export function compileProPageNode(schema: SchemaObject): SchemaObject {
     raw.table = rightTable
   }
 
-  const compiled = compilePageLayout(raw as unknown as PageLayoutConfig)
+  const compiled = applyProPageChrome(
+    compilePageLayout(raw as unknown as PageLayoutConfig),
+    normalizeProPageChrome(meta.pageChrome, 'pageChrome'),
+  )
   return applyMeta(compiled, meta)
 }
 
@@ -221,6 +225,11 @@ export function compileProResourceNode(schema: SchemaObject): SchemaObject {
     compiled = compileResourcePage(pattern as unknown as ResourcePattern, binding)
   } else {
     compiled = compileResourceConfig({ mode: 'resource', ...raw } as unknown as ResourcePageConfig)
+  }
+  if (meta.pageChrome !== undefined) {
+    const chrome = normalizeProPageChrome(meta.pageChrome, 'pageChrome')
+    if (compiled.type === 'crud') compiled = applyProCrudChrome(compiled, chrome)
+    else compiled = applyProPageChrome(compiled, chrome)
   }
   return applyMeta(compiled, meta)
 }

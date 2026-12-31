@@ -101,7 +101,7 @@ describe('Pro Schema Type 能力自述元数据（组件契约单一来源口径
     const props = new Set(Object.keys(PRO_RENDERER_META['pro-page'].schema.properties || {}))
     const used = new Set<string>()
     const configs: Array<Record<string, unknown>> = [
-      { layout: 'page', title: 'T', description: 'D', data: { a: 1 }, toolbar: { type: 'tpl', tpl: 'bar' }, body: 'hi', className: 'c' },
+      { layout: 'page', title: 'T', description: 'D', data: { a: 1 }, toolbar: { type: 'tpl', tpl: 'bar' }, body: 'hi', className: 'c', pageChrome: 'blocks' },
       { layout: 'list', title: 'L', query: { type: 'form', body: [] }, body: { type: 'crud', columns: [{ name: 'id' }] }, pagination: { type: 'button' } },
       { layout: 'form', title: 'F', groups: [{ title: 'G1', body: [{ type: 'input-text', name: 'a' }] }], actions: [{ type: 'submit' }] },
       { layout: 'detail', title: 'D', items: [{ label: 'ID', content: '1' }], related: { type: 'tpl', tpl: 'r' }, back: { type: 'button' } },

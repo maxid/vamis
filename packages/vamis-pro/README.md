@@ -147,6 +147,15 @@ const flow = createMultiStepPanelTemplate({
 - `validateProCrudSpec(spec, options?)`：`ProCrudSpec` 编译前静态预检，返回 `{ path, code, level, message }[]`（`path` 为输入侧 RFC 6901 JSON Pointer，根对象为 `''`）。除复用编译器全部结构/接口/字典规则外，额外拦截编译器静默放过的非法 `field.type`（白名单见 `PRO_FORM_FIELD_TYPES` / `isProFormFieldType`，可用 `options.customFieldTypes` 追加自定义 Block）、非 `'dialog'|'drawer'` 的 `presentation`、非法 `accessOnDeny`/布尔/枚举类型；`options.actionOverrides` 先套用再校验；未知键与重复字段名给 `warning` 不阻断。
 - `PRO_CRUD_SPEC_JSON_SCHEMA`：Draft 2020-12 严格 JSON Schema 常量（`additionalProperties: false`），可直接交 Ajv 等校验器或模型 Structured Output；与前置校验的差异（未知字段 warning vs Schema 硬拒绝、`customFieldTypes` 放宽）见常量 JSDoc。
 
+### 默认页面外壳模板（`pageChrome`）与分块积木原语
+
+布局与分块样式内聚在包内默认模板与包级皮肤，不依赖宿主自定义 CSS：
+
+- **默认开启 `blocks`**：`compilePageLayout`（含 `profile` / `result` / `exception`）、`pro-page`、`compileResourceCrud`（`ProCrudSpec.pageChrome`）、`pro-resource`（`pageChrome` 或 `crudSpec.pageChrome`）、`compileResourcePage` / `compileResourceConfig`、`createAdminApp` 与 `pro-admin`（`AdminStyleConfig.pageChrome`）默认给产物挂上 `vamis-pro-page` / `vamis-pro-crud` / `vamis-pro-admin` 结构类，并按模板结构输出原生 `page` / `panel` / `form` / `crud` / `grid` 普通 Schema。
+- **三档可配**：`pageChrome: 'blocks'`（默认：灰画布、透明页头、独立白卡积木块、CRUD 筛选卡与表格卡分离）｜`'flat'`（整页白纸 `vamis-pro-page--flat`，保留页头分隔线）｜`false`（完全不加 Pro 外壳类，纯原生 `page`/`crud` 结构）。`bare` 路由与 `pro-login` 不注入页面外壳类；所有产物不残留 `pageChrome` 配置键。
+- **样式归属**：模板分块皮肤只写在 `packages/vamis-pro/styles.css`（引用 `@maxid-open/vamis-pro/styles.css` 或 SDK 预编译 `pro.css` 即生效；只消费 token，深色与 `RuntimeAppearanceConfig` 换肤自动跟随）。`.vamis-pro-page` 下原生 `grid` 的同行卡片（`panel` 等）沿 flex 拉伸链自动等高对齐，并自带 16px `row-gap` 行距（未指定 `valign` 时交叉轴 `stretch`；列内卡片底外边距归零由行距统一控制）。普通 Amis `type: 'page'` 若不带这些 Pro 类，全局默认皮肤完全不变。
+- **组合与二次扩展原语（包根纯函数/常量）**：`applyProPageChrome` / `applyProCrudChrome`（幂等类归一，保留业务 `className`）、`applyProAdminShellChrome` / `applyProAdminPagesChrome`、`normalizeProPageChrome`（非法值抛 `INVALID_RESOURCE_SPEC`）、`createProBlockCard(body, title?)`（包装为原生 `panel` 卡片积木，省略 `title` 即无标题白卡），以及类常量 `PRO_ADMIN_SHELL_CLASS` / `PRO_PAGE_BLOCK_CLASS` / `PRO_PAGE_FLAT_CLASS` / `PRO_CRUD_BLOCK_CLASS` / `PRO_TOOLBAR_CLASS` 与 `PRO_PAGE_CHROME_MODES`。横向紧凑工具条用 `vamis-pro-toolbar`（如 `container` 配 `wrapperBody: false` + `className: 'vamis-pro-toolbar'`）；自定义分区块直接包原生 `panel` 即可被 `.vamis-pro-page` 皮肤识别。
+
 ### 社交/SSO 按钮片段、Profile/改密与异常/结果页模板
 
 以下四个纯函数均从本包根入口导出，只返回普通 Schema JSON：

@@ -6,6 +6,21 @@ export {
 export { compileLoginPage, type LoginPageConfig, type PresetLoginPanelConfig } from './layouts/login'
 export { compilePageLayout, type PageLayoutConfig } from './layouts/page'
 export {
+  PRO_PAGE_CHROME_MODES,
+  PRO_ADMIN_SHELL_CLASS,
+  PRO_PAGE_BLOCK_CLASS,
+  PRO_PAGE_FLAT_CLASS,
+  PRO_CRUD_BLOCK_CLASS,
+  PRO_TOOLBAR_CLASS,
+  normalizeProPageChrome,
+  applyProCrudChrome,
+  applyProPageChrome,
+  applyProAdminShellChrome,
+  applyProAdminPagesChrome,
+  createProBlockCard,
+  type ProPageChrome,
+} from './layouts/page-chrome'
+export {
   compileProLoginNode,
   compileProPageNode,
   compileProResourceNode,

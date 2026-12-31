@@ -29,7 +29,8 @@ describe('企业应用配置入口', () => {
   it('默认侧栏，embed 直接返回单页，旧签名不启用整屏', () => {
     expect(createAdminApp(base).layout).toBe('side')
     expect(createAdminApp({ ...base, brandPlacement: 'header' }).brandPlacement).toBe('header')
-    expect(createAdminApp({ ...base, mode: 'embed' })).toEqual({ type: 'page', body: '开始' })
+    expect(createAdminApp({ ...base, mode: 'embed' })).toEqual({ type: 'page', body: '开始', className: 'vamis-pro-page' })
+    expect(createAdminApp({ ...base, mode: 'embed', pageChrome: false })).toEqual({ type: 'page', body: '开始' })
     const old = [{ ...page, schema: { type: 'page' } }]
     expect(createAdminApp('旧版', old)).toEqual({ type: 'app', brandName: '旧版', pages: old })
     const aside = createAdminApp({

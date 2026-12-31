@@ -44,6 +44,11 @@ import {
 } from '@maxid-open/vamis-core'
 import { localizeProCompiledSchema } from './localize'
 import { createAdminApp, type AdminAppConfig } from '../layouts/admin'
+import {
+  applyProAdminPagesChrome,
+  applyProAdminShellChrome,
+  normalizeProPageChrome,
+} from '../layouts/page-chrome'
 import { proLocalePack } from '../locale'
 import {
   createAdminRuntime,
@@ -1486,6 +1491,7 @@ export const ProAdminRenderer = defineComponent({
           throw new ProCompileError('INVALID_ACCESS_RULE', 'access.accessMode')
         }
         const motionCfg = normalizeProMotion(props.schema.motion)
+        const pageChrome = normalizeProPageChrome(props.schema.pageChrome)
         const menuStyleCfg = normalizeProMenuStyle(props.schema.menuStyle)
         const motionField = props.schema.motion === false ? false : motionCfg
 
@@ -1665,6 +1671,11 @@ export const ProAdminRenderer = defineComponent({
           appSchema.progressBar = false
         } else {
           delete appSchema.progressBar
+        }
+
+        if (appSchema.type === 'app' && Array.isArray(appSchema.pages)) {
+          appSchema.pages = applyProAdminPagesChrome(appSchema.pages, pageChrome) as SchemaObject['pages']
+          appSchema = applyProAdminShellChrome(appSchema, pageChrome)
         }
 
         return { schema: localizeProCompiledSchema(appSchema, childEnv), error: '' }

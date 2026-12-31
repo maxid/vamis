@@ -451,33 +451,38 @@ export function buildTreeMasterPage(options: OverlayPresentationOptions = {}): S
       buildOverlayPresentationSwitch(),
       {
         type: 'grid',
+        gap: 'md',
         columns: [
           {
             md: 4,
-            body: [
-              { type: 'button', label: '全部部门', actionType: 'reload', target: 'TreeMasterCrud', data: { deptId: '' }, className: 'tree-master-reset-btn', size: 'sm' },
-              {
-                type: 'input-tree',
-                name: 'masterDeptTree',
-                label: false,
-                className: 'tree-master-dept-input',
-                source: '/api/pro-mock/benchmark/depts',
-                labelField: 'label',
-                valueField: 'value',
-                initiallyOpen: true,
-                onEvent: {
-                  itemClick: {
-                    actions: [
-                      {
-                        actionType: 'reload',
-                        target: 'TreeMasterCrud',
-                        data: { deptId: '${event.data.item.value}' },
-                      },
-                    ],
+            body: {
+              type: 'panel',
+              title: false,
+              body: [
+                { type: 'button', label: '全部部门', actionType: 'reload', target: 'TreeMasterCrud', data: { deptId: '' }, className: 'tree-master-reset-btn mb-3', size: 'sm' },
+                {
+                  type: 'input-tree',
+                  name: 'masterDeptTree',
+                  label: false,
+                  className: 'tree-master-dept-input',
+                  source: '/api/pro-mock/benchmark/depts',
+                  labelField: 'label',
+                  valueField: 'value',
+                  initiallyOpen: true,
+                  onEvent: {
+                    itemClick: {
+                      actions: [
+                        {
+                          actionType: 'reload',
+                          target: 'TreeMasterCrud',
+                          data: { deptId: '${event.data.item.value}' },
+                        },
+                      ],
+                    },
                   },
                 },
-              },
-            ],
+              ],
+            },
           },
           {
             md: 8,

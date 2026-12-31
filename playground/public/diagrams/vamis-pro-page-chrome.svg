@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 640" width="1240" height="640" font-family="Inter, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <rect x="0.5" y="0.5" width="1239" height="639" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+
+  <text x="32" y="42" font-size="19" font-weight="700" fill="#0f172a">vamis-pro 默认页面外壳 pageChrome：三档可切换，产物都是普通原生 Schema</text>
+  <text x="32" y="66" font-size="13" fill="#64748b">皮肤统一来自包级 @maxid-open/vamis-pro/styles.css（SDK pro.css 同源），不依赖宿主覆盖 CSS，不改全局 .vamis-page</text>
+
+  <!-- Panel 1: blocks -->
+  <rect x="28" y="84" width="380" height="386" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="28" y="84" width="380" height="36" rx="10" fill="#2563eb"/>
+  <rect x="28" y="104" width="380" height="16" fill="#2563eb"/>
+  <text x="46" y="108" font-size="14" font-weight="700" fill="#ffffff">pageChrome: 'blocks'（默认）</text>
+
+  <rect x="46" y="134" width="344" height="272" rx="8" fill="#eef2f7" stroke="#e2e8f0"/>
+  <!-- ghost header -->
+  <text x="62" y="156" font-size="11" fill="#64748b">首页 / 工作台</text>
+  <text x="62" y="180" font-size="16" font-weight="700" fill="#0f172a">页面标题（透明页头）</text>
+  <rect x="308" y="166" width="68" height="22" rx="4" fill="#2563eb"/>
+  <text x="321" y="181" font-size="11" fill="#ffffff">主操作</text>
+
+  <!-- filter card -->
+  <rect x="62" y="192" width="312" height="72" rx="6" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="76" y="213" font-size="12" font-weight="600" fill="#0f172a">筛选白卡</text>
+  <rect x="76" y="223" width="92" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="180" y="223" width="92" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="324" y="223" width="40" height="20" rx="4" fill="#2563eb"/>
+
+  <!-- 16px gap marker -->
+  <line x1="366" y1="264" x2="366" y2="280" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="318" y="275" font-size="10" fill="#dc2626">16px</text>
+
+  <!-- table card -->
+  <rect x="62" y="280" width="312" height="112" rx="6" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="76" y="301" font-size="12" font-weight="600" fill="#0f172a">表格白卡（工具栏 + 表格 + 分页）</text>
+  <rect x="76" y="311" width="284" height="20" fill="#f1f5f9"/>
+  <line x1="76" y1="349" x2="360" y2="349" stroke="#e2e8f0"/>
+  <line x1="76" y1="369" x2="360" y2="369" stroke="#e2e8f0"/>
+
+  <text x="46" y="430" font-size="12" font-weight="600" fill="#1d4ed8">page 挂 vamis-pro-page · crud 挂 vamis-pro-crud</text>
+  <text x="46" y="452" font-size="12" fill="#334155">灰画布 + 透明页头 + 独立白卡积木，CRUD 筛选/表格分卡</text>
+
+  <!-- Panel 2: flat -->
+  <rect x="430" y="84" width="380" height="386" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="430" y="84" width="380" height="36" rx="10" fill="#475569"/>
+  <rect x="430" y="104" width="380" height="16" fill="#475569"/>
+  <text x="448" y="108" font-size="14" font-weight="700" fill="#ffffff">pageChrome: 'flat'</text>
+
+  <rect x="448" y="134" width="344" height="272" rx="8" fill="#eef2f7" stroke="#e2e8f0"/>
+  <rect x="464" y="150" width="312" height="240" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="480" y="176" font-size="15" font-weight="700" fill="#0f172a">整页标题（白底页头）</text>
+  <line x1="464" y1="192" x2="776" y2="192" stroke="#cbd5e1"/>
+  <rect x="480" y="210" width="280" height="34" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <rect x="480" y="256" width="280" height="34" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <rect x="480" y="302" width="280" height="34" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <line x1="480" y1="360" x2="760" y2="360" stroke="#e2e8f0"/>
+
+  <text x="448" y="430" font-size="12" font-weight="600" fill="#334155">page 挂 vamis-pro-page--flat（无 vamis-pro-crud）</text>
+  <text x="448" y="452" font-size="12" fill="#334155">连续白纸外壳，保留页头分隔线与原生块排布</text>
+
+  <!-- Panel 3: false -->
+  <rect x="832" y="84" width="380" height="386" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="832" y="84" width="380" height="36" rx="10" fill="#0f766e"/>
+  <rect x="832" y="104" width="380" height="16" fill="#0f766e"/>
+  <text x="850" y="108" font-size="14" font-weight="700" fill="#ffffff">pageChrome: false</text>
+
+  <rect x="850" y="134" width="344" height="272" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="5 4"/>
+  <text x="868" y="164" font-size="14" font-weight="700" fill="#0f172a">纯原生 Schema，不注入任何 Pro 类</text>
+  <rect x="868" y="184" width="308" height="82" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="884" y="210" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0f172a">{ type: 'page', title, body }</text>
+  <text x="884" y="236" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="#475569">className 仅保留业务自定义类</text>
+  <rect x="868" y="282" width="308" height="104" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="884" y="310" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0f172a">{ type: 'crud', filter, columns }</text>
+  <text x="884" y="338" font-size="12" fill="#475569">外观完全遵循 vamis / vamis-ui 原生默认皮肤</text>
+
+  <text x="850" y="430" font-size="12" font-weight="600" fill="#0f766e">不挂 vamis-pro-page / vamis-pro-crud</text>
+  <text x="850" y="452" font-size="12" fill="#334155">bare 路由与登录页在三档下均不注入页面外壳</text>
+
+  <!-- Pipeline -->
+  <text x="32" y="500" font-size="14" font-weight="700" fill="#0f172a">统一模板与皮肤链路（纯函数、pro-page / pro-resource / pro-admin 运行端同源）</text>
+
+  <rect x="32" y="514" width="272" height="98" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="48" y="540" font-size="13" font-weight="700" fill="#1d4ed8">1 · 默认模板 / 纯函数</text>
+  <text x="48" y="563" font-size="11.5" fill="#1e293b">compilePageLayout · compileResourceCrud</text>
+  <text x="48" y="583" font-size="11.5" fill="#1e293b">createAdminApp · pro-admin / pro-page</text>
+  <text x="48" y="602" font-size="11" fill="#64748b">pageChrome 在编译期解析为结构类</text>
+
+  <path d="M310 563 H332" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="338" y="514" width="272" height="98" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="354" y="540" font-size="13" font-weight="700" fill="#0f172a">2 · 普通原生 Schema</text>
+  <text x="354" y="563" font-size="11.5" fill="#1e293b">page / panel / form / crud / grid 积木</text>
+  <text x="354" y="583" font-size="11.5" fill="#1e293b">带 vamis-pro-* 结构类，无 pageChrome 键</text>
+  <text x="354" y="602" font-size="11" fill="#64748b">实例化后每块可直接修改替换</text>
+
+  <path d="M616 563 H638" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="644" y="514" width="272" height="98" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="660" y="540" font-size="13" font-weight="700" fill="#15803d">3 · 包级皮肤 + 同行等高</text>
+  <text x="660" y="563" font-size="11.5" fill="#1e293b">vamis-pro/styles.css · SDK pro.css</text>
+  <text x="660" y="583" font-size="11.5" fill="#1e293b">全 token（深色/换肤跟随）· 不碰全局皮肤</text>
+  <text x="660" y="602" font-size="11" fill="#64748b">grid 卡片行内 flex 拉伸等高 + 16px 行距</text>
+
+  <path d="M922 563 H944" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="950" y="514" width="258" height="98" rx="8" fill="#faf5ff" stroke="#e9d5ff"/>
+  <text x="966" y="540" font-size="13" font-weight="700" fill="#7e22ce">4 · 用户 / Agent 扩展</text>
+  <text x="966" y="563" font-size="11.5" fill="#1e293b">pageChrome · createProBlockCard</text>
+  <text x="966" y="583" font-size="11.5" fill="#1e293b">vamis-pro-toolbar · applyProPageChrome</text>
+  <text x="966" y="602" font-size="11" fill="#64748b">直接增删原生 panel / crud 积木</text>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+</svg>

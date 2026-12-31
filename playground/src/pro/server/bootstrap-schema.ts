@@ -117,27 +117,35 @@ export function buildProDemoBootstrapConfig(options: ProDemoShellOptions = {}): 
           },
           ...buildDashboardExtraTabsBody([
             {
-              type: 'container', bodyClassName: 'pro-analysis',
-              body: [
+              type: 'grid', className: 'pro-analysis-row', gap: 'md',
+              columns: [
                 {
-                  type: 'container', bodyClassName: 'pro-block',
-                  body: [
-                    key({ type: 'tpl' }, 'tpl', 'ProDemo.chart.amount.title'),
-                    { type: 'container', bodyClassName: 'pro-bars', body: [1200, 2350, 890, 0, 5600, 1780, 3100].map((amount, i) => key({
-                      type: 'tpl',
-                      className: 'pro-bar', style: { '--bar-height': `${amount / 56}%` },
-                    }, 'tpl', `ProDemo.chart.bar.${i}`)) },
-                  ],
+                  md: 7,
+                  xs: 12,
+                  body: key({
+                    type: 'panel',
+                    body: [
+                      { type: 'tpl', className: 'pro-chart-desc mb-2 text-xs text-muted-foreground', tpl: 'ProDemo.chart.amount.desc' },
+                      { type: 'container', bodyClassName: 'pro-bars', body: [1200, 2350, 890, 0, 5600, 1780, 3100].map((amount, i) => key({
+                        type: 'tpl',
+                        className: 'pro-bar', style: { '--bar-height': `${amount / 56}%` },
+                      }, 'tpl', `ProDemo.chart.bar.${i}`)) },
+                    ],
+                  }, 'title', 'ProDemo.chart.amount.name'),
                 },
                 {
-                  type: 'container', bodyClassName: 'pro-block',
-                  body: [
-                    key({ type: 'tpl' }, 'tpl', 'ProDemo.chart.rank.title'),
-                    ...['星河商贸', '青禾科技', '长风物流', '云杉贸易', '远山制造'].map((name, i) => ({
-                      type: 'tpl', className: 'pro-rank',
-                      tpl: `<b>${i + 1}</b><span>${name}</span><strong>${['5,600', '4,130', '3,100', '1,200', '890'][i]}</strong>`,
-                    })),
-                  ],
+                  md: 5,
+                  xs: 12,
+                  body: key({
+                    type: 'panel',
+                    body: [
+                      { type: 'tpl', className: 'pro-chart-desc mb-2 text-xs text-muted-foreground', tpl: 'ProDemo.chart.rank.desc' },
+                      ...['星河商贸', '青禾科技', '长风物流', '云杉贸易', '远山制造'].map((name, i) => ({
+                        type: 'tpl', className: 'pro-rank',
+                        tpl: `<b>${i + 1}</b><span>${name}</span><strong>${['5,600', '4,130', '3,100', '1,200', '890'][i]}</strong>`,
+                      })),
+                    ],
+                  }, 'title', 'ProDemo.chart.rank.name'),
                 },
               ],
             },

@@ -226,6 +226,7 @@ export const PRO_CRUD_SPEC_JSON_SCHEMA: JsonObj = {
       properties: { versionField: str() },
     },
     presentation: { $ref: '#/$defs/presentation' },
+    pageChrome: { enum: ['blocks', 'flat', false] },
     detail: {
       anyOf: [{ type: 'boolean' }, { $ref: '#/$defs/detailConfig' }],
     },

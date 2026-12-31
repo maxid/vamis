@@ -15,6 +15,11 @@ export interface ProRendererTypeMeta {
   schema: RendererSchema
 }
 
+const PAGE_CHROME_PROPERTY = {
+  title: '页面外壳模板',
+  description: "页面分块模板外壳：'blocks'（默认，灰画布透明页头 + 独立白卡积木块、CRUD 筛选卡与表格卡分离）| 'flat'（整页白纸）| false（纯原生不加 Pro 外壳类）",
+}
+
 const ADMIN_SHELL_PROPERTIES: RendererSchema['properties'] = {
   brandName: { title: '品牌名称', description: '后台品牌名（字符串字面量或词包 key）' },
   logo: { title: '品牌 Logo', description: '顶栏/侧栏品牌区 Logo 图片地址' },
@@ -41,6 +46,7 @@ const ADMIN_SHELL_PROPERTIES: RendererSchema['properties'] = {
   sidebarWidth: { title: '侧栏宽度', description: '侧栏展开宽度像素值（160–480）' },
   headerHeight: { title: '顶栏高度', description: '顶栏高度像素值（48–96）' },
   appearance: { title: '外观配置', description: '主题包 theme、dark 深色、brandColor 品牌色、density 密度、chromeRadius 壳圆角' },
+  pageChrome: PAGE_CHROME_PROPERTY,
 }
 
 export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
@@ -222,6 +228,7 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
         homeLabel: { title: '回首页文案', description: '异常页返回首页按钮文案' },
         backLabel: { title: '返回文案', description: '异常/结果页返回按钮文案' },
         showBack: { title: '显示返回按钮', description: '是否显示返回上一页按钮' },
+        pageChrome: PAGE_CHROME_PROPERTY,
         className: { title: '自定义根类名', description: '追加到编译后页面根节点的 className' },
       },
     },
@@ -250,6 +257,7 @@ export const PRO_RENDERER_META: Record<string, ProRendererTypeMeta> = {
         enums: { title: '枚举值声明', description: '字段枚举原值白名单（如 { status: [pending, approved] }）' },
         enumLabels: { title: '枚举词包标签', description: '枚举原值到各语言词包标签的映射' },
         allowedPermissions: { title: '允许权限白名单', description: '宿主放行的权限标识白名单，审核 permission 必须在其中' },
+        pageChrome: PAGE_CHROME_PROPERTY,
         className: { title: '自定义根类名', description: '追加到编译后页面根节点的 className' },
         crudSpec: {
           title: '元数据 CRUD 声明',

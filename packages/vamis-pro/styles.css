@@ -300,3 +300,424 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ================= Pro 默认页面 / CRUD / 壳模板分块皮肤（pageChrome） =================
+ * 仅消费模板生成的 Pro 外壳类（vamis-pro-admin / vamis-pro-page / vamis-pro-page--flat / vamis-pro-crud / vamis-pro-toolbar）
+ * 与原生组件结构类，不依赖宿主页面类；全部使用 token，深色 / 换肤 / RuntimeAppearanceConfig 同源生效。
+ * SDK 侧由 build-pro-css.mjs 同源编入 dist/pro.css。
+ */
+.vamis-pro-admin .vamis-app--shell > .vamis-app__layout > .vamis-app__main {
+  background: var(--background);
+  padding: 16px 24px 24px;
+}
+.vamis-pro-admin .vamis-app__main > .vamis-app__breadcrumb {
+  height: auto;
+  min-height: 20px;
+  line-height: 20px;
+  margin: 0 0 4px;
+  padding: 0;
+  border-bottom: 0;
+  color: var(--text-secondary);
+}
+
+/* 页外壳：透明 page + 页头落在灰画布上 */
+.vamis-pro-page > .vamis-page {
+  background: transparent;
+  border-radius: 0;
+}
+.vamis-pro-page > .vamis-page .vamis-page__header {
+  background: transparent;
+  padding: 0;
+}
+.vamis-pro-page > .vamis-page .vamis-page__main > .vamis-page__header,
+.vamis-pro-page > .vamis-page .vamis-page__main > .vamis-page__header-row {
+  border-bottom: 0;
+  padding-bottom: 16px;
+}
+.vamis-pro-page > .vamis-page .vamis-page__header-row .vamis-page__header,
+.vamis-pro-page > .vamis-page .vamis-page__header-row .vamis-page__toolbar {
+  padding: 0;
+}
+.vamis-pro-page > .vamis-page .vamis-page__title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--text-color);
+}
+.vamis-pro-page > .vamis-page .vamis-page__subtitle {
+  margin-top: 4px;
+  font-size: var(--fontSizeBase);
+  color: var(--text-secondary);
+}
+.vamis-pro-page > .vamis-page .vamis-page__body {
+  padding: 0;
+}
+
+/* pageChrome='flat'：整页白纸外壳 */
+.vamis-pro-page--flat > .vamis-page {
+  background: var(--page-main-bg);
+  border-radius: var(--page-radius);
+}
+.vamis-pro-page--flat > .vamis-page .vamis-page__header {
+  padding-block: var(--page-header-padding-y);
+  padding-inline: var(--page-header-padding-x);
+}
+.vamis-pro-page--flat > .vamis-page .vamis-page__main > .vamis-page__header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--page-header-padding-y);
+}
+.vamis-pro-page--flat > .vamis-page .vamis-page__main > .vamis-page__header-row {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+}
+.vamis-pro-page--flat > .vamis-page .vamis-page__body {
+  padding: var(--page-body-padding);
+}
+
+/* CRUD 块外壳：筛选独立上方白卡，工具栏 + 表格 + 分页合成下方白卡 */
+.vamis-pro-crud > .vamis-crud {
+  background: transparent;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter {
+  margin: 0 0 16px;
+  padding: 16px 20px 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-panel,
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-panel[data-slot="card"] {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-panel > [data-slot="card-header"],
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-panel__header {
+  width: 100%;
+  padding: 0 0 8px;
+  background: transparent;
+  border-bottom: 0;
+  border-radius: 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter [data-slot="card-title"] {
+  font-size: var(--fontSizeBase);
+  font-weight: 600;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-panel [data-slot="card-content"] {
+  flex: 1 1 auto;
+  width: auto;
+  padding: 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-item {
+  margin-bottom: 12px;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-footer-wrap {
+  flex: 0 0 auto;
+  width: auto;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-footer-wrap [data-slot="card-footer"],
+.vamis-pro-crud > .vamis-crud > .vamis-crud-filter .vamis-form-actions {
+  margin: 0;
+  padding: 0 0 12px;
+  background: transparent;
+  border: 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-table__head-toolbar {
+  margin: 0;
+  padding: 12px 20px 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius, 6px) var(--radius, 6px) 0 0;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+.vamis-pro-crud > .vamis-crud > .vamis-table__head-toolbar .vamis-crud-toolbar {
+  margin-top: 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-table__head-toolbar .vamis-crud-toolbar-item {
+  margin-top: 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-body {
+  margin: 0 0 16px;
+  padding: 12px 20px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+.vamis-pro-crud > .vamis-crud:has(> .vamis-table__head-toolbar) > .vamis-crud-body {
+  padding-top: 8px;
+  border-top: 0;
+  border-radius: 0 0 var(--radius, 6px) var(--radius, 6px);
+}
+.vamis-pro-crud > .vamis-crud__title {
+  margin: 0;
+  padding: 12px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius, 6px) var(--radius, 6px) 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.vamis-pro-crud > .vamis-crud:has(> .vamis-crud__title) > .vamis-crud-filter {
+  margin-top: -1px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-body .vamis-table-foot-toolbar {
+  padding: 16px 0 0;
+}
+.vamis-pro-crud > .vamis-crud > .vamis-crud-body .vamis-table-foot-toolbar .vamis-crud-toolbar {
+  margin-top: 0;
+}
+/* 卡片列表模式：去外层白壳，让每张卡片直接落灰画布 */
+.vamis-pro-crud > .vamis-crud > .vamis-crud-body:has(> .vamis-crud-content > .vamis-cards-wrap) {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* 面板卡片（排除面板内嵌套面板、折叠体内与 CRUD 筛选内面板） */
+.vamis-pro-page [data-vamis-panel]:not([data-vamis-overlay] *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-crud-filter *) {
+  --panel-radius: var(--radius, 6px);
+  --panel-margin-bottom: 16px;
+  margin: 0 0 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+  overflow: hidden;
+}
+.vamis-pro-page [data-vamis-panel] > .vamis-panel-heading:not([data-vamis-overlay] *) {
+  padding: 12px 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text-color);
+}
+.vamis-pro-page [data-vamis-panel] > .vamis-panel-heading [data-vamis-panel-title]:not([data-vamis-overlay] *) {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--text-color);
+}
+.vamis-pro-page [data-vamis-panel] > .vamis-panel-body:not([data-vamis-overlay] *) {
+  padding: 20px;
+}
+
+/* 带面板表单卡（排除 CRUD 筛选、面板内与折叠体内表单） */
+.vamis-pro-page .vamis-form-panel:not([data-vamis-overlay] *, .vamis-crud-filter *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-fieldset *) {
+  margin: 0 0 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+.vamis-pro-page .vamis-form-panel:not([data-vamis-overlay] *, .vamis-crud-filter *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-fieldset *) > [data-slot="card-header"] {
+  padding: 12px 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.vamis-pro-page .vamis-form-panel:not([data-vamis-overlay] *, .vamis-crud-filter *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-fieldset *) [data-slot="card-content"] {
+  padding: 20px;
+}
+.vamis-pro-page .vamis-form-panel:not([data-vamis-overlay] *, .vamis-crud-filter *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-fieldset *) .vamis-form-footer-wrap {
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.vamis-pro-page .vamis-form-panel:not([data-vamis-overlay] *, .vamis-crud-filter *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-fieldset *) .vamis-form-footer-wrap [data-slot="card-footer"] {
+  padding: 12px 20px;
+}
+
+/* 页级裸表单：无 fieldset 整表单白卡；含 fieldset 时由 fieldset 各自成卡 */
+.vamis-pro-page :is(.vamis-page__body, .vamis-tabs__pane) > .vamis-node > form.vamis-form:not(.vamis-form--inline, :has(> div > .vamis-node > fieldset.vamis-fieldset)) {
+  margin: 0 0 16px;
+  padding: 20px 24px 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+.vamis-pro-page :is(.vamis-page__body, .vamis-tabs__pane) > .vamis-node > form.vamis-form:not(.vamis-form--inline, :has(> div > .vamis-node > fieldset.vamis-fieldset)) > .vamis-form-actions {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.vamis-pro-page form.vamis-form:has(> div > .vamis-node > fieldset.vamis-fieldset) > div > .vamis-node:not(:has(> fieldset.vamis-fieldset), :has(> button, > span button)) {
+  margin: 0 0 16px;
+  padding: 16px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+.vamis-pro-page form.vamis-form:has(> div > .vamis-node > fieldset.vamis-fieldset) > div > .vamis-node:not(:has(> fieldset.vamis-fieldset), :has(> button, > span button)) > .vamis-form-item {
+  margin-bottom: 0;
+}
+.vamis-pro-page form.vamis-form:has(> div > .vamis-node > fieldset.vamis-fieldset) > div > .vamis-node:has(> button, > span button) {
+  margin: 0 0 16px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.vamis-pro-page form.vamis-form:has(> div > .vamis-node > fieldset.vamis-fieldset) > .vamis-form-actions {
+  margin: 0 0 16px;
+  padding: 12px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+}
+
+/* fieldset 分组与独立 fieldset 白卡，legend 去蓝条灰底 */
+.vamis-pro-page fieldset.vamis-fieldset:not([data-vamis-overlay] fieldset.vamis-fieldset, [data-vamis-panel-body] fieldset.vamis-fieldset, .vamis-collapse__body fieldset.vamis-fieldset, fieldset.vamis-fieldset fieldset.vamis-fieldset) {
+  display: block;
+  margin: 0 0 16px;
+  padding: 20px 24px 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+.vamis-pro-page .vamis-fieldset__legend:not([data-vamis-overlay] *) {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  float: left;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--text-color);
+}
+.vamis-pro-page .vamis-fieldset__body:not([data-vamis-overlay] *) {
+  clear: both;
+}
+
+/* 独立 Table / Property / Steps / Wizard 顶块白卡 */
+.vamis-pro-page :is(.vamis-table-wrap, .vamis-property, .vamis-steps, .vamis-wizard):not([data-vamis-overlay] *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-crud *, .vamis-fieldset *, [data-vamis-panel] *) {
+  margin: 0 0 16px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+}
+
+/* 通用紧凑工具条积木原语（放 container className + wrapperBody:false 或 bodyClassName） */
+.vamis-pro-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
+  color: var(--text-color);
+}
+.vamis-pro-toolbar .vamis-form-item {
+  margin-bottom: 0;
+}
+.vamis-pro-toolbar .vamis-node {
+  margin-bottom: 0;
+}
+
+/* 告警与提示文本间距 */
+.vamis-pro-page :is(.vamis-page__body, .vamis-tabs__pane) > .vamis-node > [data-vamis-alert]:not([data-vamis-overlay] *) {
+  margin-bottom: 16px;
+}
+.vamis-pro-page > .vamis-page .vamis-page__body > .vamis-node.inline {
+  display: block;
+  margin-bottom: 10px;
+}
+.vamis-pro-page > .vamis-page .vamis-page__body > .vamis-node.inline p {
+  margin: 0;
+}
+
+/* Tabs：透明线型页签落灰画布，内容区由各块白卡承接 */
+.vamis-pro-page > .vamis-page .vamis-page__body > .vamis-node > .vamis-tabs,
+.vamis-pro-page > .vamis-page .vamis-page__body > .vamis-node > div > .vamis-tabs {
+  margin: 0 0 16px;
+  background: transparent;
+}
+.vamis-pro-page .vamis-tabs__content:not([data-vamis-overlay] *) {
+  padding-top: 16px;
+  background: transparent;
+}
+.vamis-pro-page .vamis-tabs__pane:not([data-vamis-overlay] *) {
+  padding: 0;
+}
+
+/* 结果页单卡 / 异常页透明居中 */
+.vamis-pro-page.vamis-result-page > .vamis-page .vamis-page__body {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 32px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+}
+.vamis-pro-page.vamis-exception-page > .vamis-page .vamis-page__body {
+  padding: 64px 24px;
+  background: transparent;
+}
+
+@media (max-width: 767px) {
+  .vamis-pro-admin .vamis-app--shell > .vamis-app__layout > .vamis-app__main {
+    padding: 12px 16px 20px;
+  }
+}
+
+/* 同一行栅格卡片高度自适应（列内卡片/卡身沿 flex 拉伸链填满行高，不改动显式 valign 对齐） */
+.vamis-pro-page [data-vamis-grid]:not([data-valign]) {
+  align-items: stretch;
+}
+.vamis-pro-page [data-vamis-grid] {
+  row-gap: 16px;
+  margin-bottom: 16px;
+}
+.vamis-pro-page [data-vamis-grid] > [data-col] {
+  display: flex;
+  flex-direction: column;
+}
+.vamis-pro-page [data-vamis-grid] > [data-col] [data-vamis-panel] {
+  margin-bottom: 0;
+}
+.vamis-pro-page [data-vamis-grid] > [data-col] > .vamis-node:has(> [data-vamis-panel], > .vamis-table-wrap, > .vamis-property) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.vamis-pro-page [data-vamis-grid] > [data-col] > .vamis-node > :is([data-vamis-panel], .vamis-table-wrap, .vamis-property) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+.vamis-pro-page [data-vamis-grid] > [data-col] > .vamis-node > [data-vamis-panel] > .vamis-panel-body {
+  flex: 1 1 auto;
+}

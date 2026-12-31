@@ -25,11 +25,48 @@ createAdminApp({
 - 页面没有 `type` 时，登录页按 `layout: 'login'`（或带 `panel` / `body` / `mode: 'password' | 'sms' | 'sso' | 'verify'`）编译，其余按 `layout` 编译。页面外框包括 `page`、`list`、`form`、`detail`、`dashboard`、`split`、`tree-table`、`wizard`、`settings`、`profile`、`login`、`result`、`exception`。
 - 登录布局只管外观壳：`panel` / `body` 插槽传入用户自己的表单 Schema 即可决定字段、接口与交互（推荐，`mode` 与插槽不能同写）；未传插槽时的 `mode` 只是预置认证面板兼容入口。登录页由编译器标成 `bare: true`、`visible: false`。未写 `isDefaultPage` 时补一页隐藏 404。
 - `pages` 不能为空。站内路径可含 `:id`。重复或非法路径抛 `INVALID_ROUTE` / `DUPLICATE_ROUTE`。
-- 应用级样式写在 `appearance`：`theme`、`dark`、`density`、`chromeRadius`、`brandColor`。省略 `brandColor` 时沿用当前主题包默认品牌色。布局、品牌落点、面包屑落点、侧栏深色、页脚显隐、侧栏下部区显隐、侧栏宽度、顶栏高度和折叠仍用顶层字段。文档站顶栏与 `/pro/demo` 共用 `vamis-theme` / `vamis-density` / `vamis-theme-pack`：改一边的主题包、浅深色或密度，另一边立刻跟上。布局、壳圆角和自定义品牌色仍只存在演示配置里。`brandPlacement` 默认 `header`。`breadcrumbPlacement` 默认 `main`。`asideDark` 默认 `false`。`showFooter` 默认隐藏页脚。`showAsideFooter` 默认隐藏侧栏下部功能区。
+- 应用级样式写在 `appearance`：`theme`、`dark`、`density`、`chromeRadius`、`brandColor`。省略 `brandColor` 时沿用当前主题包默认品牌色。布局、品牌落点、面包屑落点、侧栏深色、页脚显隐、侧栏下部区显隐、侧栏宽度、顶栏高度和折叠仍用顶层字段。文档站顶栏与 `/pro/demo` 共用 `vamis-theme` / `vamis-density` / `vamis-theme-pack`：改一边的主题包、浅深色或密度，另一边立刻跟上。布局、壳圆角和自定义品牌色仍只存在演示配置里。`brandPlacement` 默认 `header`。`breadcrumbPlacement` 默认 `main`。`asideDark` 默认 `false`。`showFooter` 默认隐藏页脚。`showAsideFooter` 默认隐藏侧栏下部功能区。`pageChrome` 页面外壳模板见下节 §1.1。
 - 槽位 `header`、`asideHeader`、`asideBefore`、`asideAfter` 原样进入 App Schema。`asideFooter` 和 `footer` 由对应显隐开关决定是否写入。`brandPlacement` 默认 `header`，Logo 与系统名在顶栏。写成 `aside` 时，侧栏和混合布局把 Logo 与系统名放到独立的侧栏品牌区，桌面侧栏铺满壳高度，顶栏、主区和页脚只占右侧。`asideHeader` 是菜单上方的功能区，和工作区切换放在一起，不进品牌区。`showFooter` 只有 `true` 时才输出 `footer`。`showAsideFooter` 只有 `true` 时才输出 `asideFooter`。`breadcrumbPlacement: header` 时面包屑进顶栏，桌面折叠钮改挂顶栏，用传统菜单折叠图标分隔品牌区和面包屑。`asideDark: true` 时只让侧栏走深色，整页深色开关保持独立。默认仍用侧栏边缘圆形折叠按钮。
 - 旧签名 `createAdminApp(brandName, pages)` 继续按 v1 校验静态路径，不启用整屏壳。
 
 更多 `schemaApi`、参数路由见 [App 多页应用](/components/app)。起步代码见[接入指南](/pro/getting-started)。
+
+### 1.1 默认页面分块外壳（pageChrome）
+
+页面分块布局与样式由 **`vamis` 原生积木 + `vamis-pro` 默认模板与包级皮肤**提供，不需要宿主在自定义 CSS 里覆盖 `page` / `crud` 内部结构：
+
+- **模板侧**：`compilePageLayout`（全部布局，含 `profile`/`result`/`exception`）、`compileResourceCrud`、`compileResourcePage` / `compileResourceConfig`（`ResourcePageConfig.pageChrome`）与 `createAdminApp`（`AdminStyleConfig.pageChrome`）默认按 `blocks` 输出普通原生 Schema（`page` / `panel` / `form` / `crud` / `grid`），在节点 `className` 上挂 `vamis-pro-page` / `vamis-pro-crud` / `vamis-pro-admin` 结构类（保留业务自定义类名，幂等不重复）。
+- **运行端侧**：`pro-admin` 在输出内部 `app` Schema 前统一调用同一套 `applyProAdminPagesChrome` + `applyProAdminShellChrome`；`pro-page` / `pro-resource` 运行端与纯函数 `compileProPageNode` / `compileProResourceNode` / `compileProNode` 使用完全相同的编译函数，所以紧凑 JSON 直跑与预展开结果一致。`pageChrome` 只作为编译期输入，**不会残留在输出 Schema 字段里**；`bare: true` 路由与登录页不注入页面外壳类。
+- **皮肤侧**：模板分块皮肤只维护在 `packages/vamis-pro/styles.css`（Vue 引 `@maxid-open/vamis-pro/styles.css`；SDK 引预编译 `pro.css`，二者同源）。皮肤只消费 `vamis-pro-*` 包结构类和 token（`--card` / `--background` / `--border` / `--radius`），深色与样式设计器换肤自动跟随，**不改全局 `vamis-ui` `.vamis-page`**，不带这些 Pro 类的普通 `type: 'page'` 仍是原来的样子。
+
+| `pageChrome` 取值 | 注入的模板类 | 页面结构表现 | 适用场景 |
+| --- | --- | --- | --- |
+| `'blocks'`（默认） | `vamis-pro-page`、`vamis-pro-crud`（布局槽内 CRUD），壳为 `vamis-pro-admin` | 灰画布 + 透明页头（面包屑 + 标题/副标题/工具栏）+ 独立白卡积木块；CRUD 上方是单行筛选白卡、下方是「工具栏 + 表格 + 分页」合并白卡，块间距 16px | 对标 Ant Design Pro 分块风格的企业后台默认外观 |
+| `'flat'` | `vamis-pro-page--flat`（不挂 `vamis-pro-crud`） | 灰画布上的一张连续白纸 `page`，保留页头底部分隔线与原生 `body` 内边距 | 想要连续整页白底、不分卡的页面 |
+| `false` | 不注入任何 Pro 外壳类（只保留业务 `className`） | 纯原生 `type: 'page'` / `type: 'crud'` 结构与 `vamis-ui` 原生默认皮肤 | 完全自主接管页面外壳或严格只要原生结构时 |
+
+`pageChrome` 可写在以下位置（就近声明优先于壳级默认）：`pro-admin` / `AdminStyleConfig`、`pro-page` / `PageLayoutConfig`、`pro-resource` / `ResourcePageConfig`、`ProCrudSpec.pageChrome`。`ProCrudSpec.pageChrome` 已同步进入 `validateProCrudSpec` 预检与 `PRO_CRUD_SPEC_JSON_SCHEMA`（非法值预检报错、编译抛 `INVALID_RESOURCE_SPEC: pageChrome`）。
+
+![pageChrome 三种外壳对比与默认模板渲染链路](/diagrams/vamis-pro-page-chrome.svg)
+
+默认 `'blocks'` 外壳下，工作台各排卡片（4 张指标卡、同排 3 张图表卡、底部趋势与排行两卡）**同一行自动等高**；订单查询页的筛选区与表格区是分开的两张白卡：
+
+![默认 blocks 外壳工作台实拍：独立白卡分块与同行卡片等高](/pro-docs/dashboard-blocks.webp)
+
+![订单查询默认 blocks 外壳实拍：上方筛选白卡与下方表格白卡分离](/pro-docs/orders-blocks.webp)
+
+裸表单（`wrapWithPanel: false`）无 `fieldset` 时整体一张白卡；含 `fieldset` 分组（或页面直接放独立 `fieldset`）时各分组独立成白卡，组标题自动去默认色条：
+
+![基础表单默认 blocks 外壳实拍：fieldset 分组各自独立成白卡](/pro-docs/form-blocks.webp)
+
+**同行卡片等高规则**：在 `.vamis-pro-page` 下，原生 `grid`（`[data-vamis-grid]`）在未显式指定 `valign` 时交叉轴为 `stretch` 并带 `16px` 行距（`row-gap: 16px`），列与列内直接卡片（`panel` / 独立 `table` / `property`）沿 flex 拉伸链撑满同一行高度；因此内容行数不同的两张卡片也会底边齐平，且换行后的下一行同样保持 16px 间距。
+
+**用户 / Agent 扩展原语**（全部从 `@maxid-open/vamis-pro` 包根导出，纯函数不改入参）：
+
+- 外壳装饰与校验：`applyProPageChrome(page, chrome)`、`applyProCrudChrome(crud, chrome)`、`applyProAdminShellChrome(app, chrome)`、`applyProAdminPagesChrome(pages, chrome)`、`normalizeProPageChrome(value, path?)`。
+- 积木组合：`createProBlockCard(body, title?)` 把任意 Schema 节点/数组包成一张原生 `type: 'panel'` 卡片（省略 `title` 即无标题白卡），可直接放进 `page.body`；生成的卡片会被 `.vamis-pro-page` 皮肤统一识别。
+- 横向工具条原语：`vamis-pro-toolbar`（常量 `PRO_TOOLBAR_CLASS`）——给 `container` 配 `wrapperBody: false` 和 `className: 'vamis-pro-toolbar'`（可与业务类并列），即得到带白底、圆角、16px 底距且内部表单项去底距的横排工具条，内部按钮、开关、说明文本横向排布。
+- 结构类常量：`PRO_ADMIN_SHELL_CLASS`、`PRO_PAGE_BLOCK_CLASS`、`PRO_PAGE_FLAT_CLASS`、`PRO_CRUD_BLOCK_CLASS`、`PRO_TOOLBAR_CLASS` 与可选值常量 `PRO_PAGE_CHROME_MODES`（`['blocks', 'flat']`）。
 
 ## 2. 资源管理页
 
@@ -80,7 +117,7 @@ const appSchema = createAdminApp({
 - `list.columns` / `list.filters` 里的字段必须存在于 `fields`，否则抛 `UNKNOWN_FIELD`。省略 `fields` 时只按列与筛选键补标签。
 - 列表接口写 `list.url`，或只写 `list.operation`。同一处不能同时带 URL 和操作名。
 - 审核操作（v1 仅放行 `approve`）的 URL 支持 `{param}` 路径参数，默认把 `id` 映射到行主键（可用 `primaryKey` 改）。`permission` 若声明了 `allowedPermissions` 白名单则必须在白名单内；`permissionFlag` 只是前端展示投影，后端仍需独立鉴权。
-- `detail.presentation` 支持 `'drawer'`（抽屉，默认）或 `'dialog'`（弹框），`source` 固定为 `'currentRow'`（可省略）；详情弹层与审核写均输出标准 `page` + `crud` Schema，运行端只用 `VamisRoot` 或 `embed` 即可渲染。
+- `detail.presentation` 支持 `'drawer'`（抽屉，默认）或 `'dialog'`（弹框），`source` 固定为 `'currentRow'`（可省略）；详情弹层与审核写均输出标准 `page` + `crud` Schema（默认带 §1.1 的 `blocks` 外壳类 `vamis-pro-page` / `vamis-pro-crud`，也可用 `pageChrome` 覆盖），运行端只用 `VamisRoot` 或 `embed` 引入 `styles.css` / `pro.css` 即可渲染。
 - `compileResourcePage` 仍从包根导出，供旧调用使用；新工程不要把它当作接入主入口。
 - 若需要更完整的**增删改查 + 字典 + 字段权限 + 批量操作**元数据编译，推荐用包根新导出的 `compileResourceCrud(spec)`（`ProCrudSpec`），见下文 §7「元数据 CRUD、字典与 E-1 预编译模板」。
 
@@ -88,7 +125,7 @@ const appSchema = createAdminApp({
 
 当前文档站 Pro 交付状态：`/pro` 宣传页、`/pro/demo` 全站示例（含独立外观无壳登录页、生产级同源 RBAC 菜单权限、角色与故障注入控制条、业务页与双通道 Mock）、`/pro/scene-demo` 异步菜单与场景转场示例均已落地。文档站两个示例都通过开发环境中间件与生产静态 `installMockFetch` 两种模式下的真实 Chromium 验收（外部网络请求 0、无未捕获页面错误）。
 
-- `packages/vamis-pro/src/` 只保留通用编译器、纯函数策略与预置模板：`layouts/`（`admin.ts`、`admin-menu.ts`、`login.ts`、`page.ts`）、`patterns/`（`resource-management.ts`）、`presets/`（登录、多步、资料/异常、CRUD/详情/偏好/描述/指标卡模板）、`resource/`（`compile-crud.ts`、`dict.ts`、`fields.ts`、`overrides.ts`、`validate-pro.ts`）、`access/`（`rule.ts`、`expression.ts`）、`preferences/`（`prefs.ts`）、`transition/`（`menu-transition.ts`）、`renderers/`（`pro-admin.ts`、`pro-login.ts`、`pro-page.ts`、`pro-resource.ts`、扩展上下文与 schema-meta）、`runtime.ts`、`path-prefix.ts`、`must-change-password.ts`、`remember-account.ts`、`envelope.ts`、`shell-actions.ts`、`progress-config.ts`、`progress-controller.ts`、`capabilities.ts`、`locale.ts`、`locales/`、`error.ts`。包根**不导出 Mock，也不内置任何特定后端的业务模板**。
+- `packages/vamis-pro/src/` 只保留通用编译器、纯函数策略与预置模板：`layouts/`（`admin.ts`、`admin-menu.ts`、`login.ts`、`page.ts`、`page-chrome.ts` 默认页面外壳纯函数与类常量）、`patterns/`（`resource-management.ts`）、`presets/`（登录、多步、资料/异常、CRUD/详情/偏好/描述/指标卡模板）、`resource/`（`compile-crud.ts`、`dict.ts`、`fields.ts`、`overrides.ts`、`validate-pro.ts`）、`access/`（`rule.ts`、`expression.ts`）、`preferences/`（`prefs.ts`）、`transition/`（`menu-transition.ts`）、`renderers/`（`pro-admin.ts`、`pro-login.ts`、`pro-page.ts`、`pro-resource.ts`、扩展上下文与 schema-meta）、`runtime.ts`、`path-prefix.ts`、`must-change-password.ts`、`remember-account.ts`、`envelope.ts`、`shell-actions.ts`、`progress-config.ts`、`progress-controller.ts`、`capabilities.ts`、`locale.ts`、`locales/`、`error.ts`。包根**不导出 Mock，也不内置任何特定后端的业务模板**。Pro 默认模板的分块与同行等高皮肤归包内 `packages/vamis-pro/styles.css`（不在 `playground/src/style.css` 写页面/CRUD 外壳覆盖，文档站该文件仅保留指标条等业务局部样式）。
 - **运行端与生成器入口分离**：浏览器运行端从 `@maxid-open/vamis-pro/renderers` 导入 `registerProRenderers` 等渲染器与上下文 API；纯 JSON 生成器、编译器与纯函数策略从包根 `@maxid-open/vamis-pro` 导入；独立会话运行时组装 `createAdminRuntime`、偏好存储工厂 `createProPreferencesStore` 与字典缓存失效工具 `invalidateDictCache` 从 `@maxid-open/vamis-pro/runtime` 导入。
 - **订单业务示例配方**位于文档站 `playground/src/examples/pro/`，模拟数据与后端业务 Schema 集中在文档站 Pro 专属后端目录 `playground/src/pro/server/`。前端目录 `playground/src/pro/` 除宿主挂载、演示控制与样式设计器等测试台 UI 外不 import `server/` 任何文件（由隔离守卫测试锁定）。
 
@@ -102,7 +139,7 @@ const appSchema = createAdminApp({
   - 角色-菜单授权持久在 Mock 后端的角色授权表（`admin` 系统管理员 / `manager` 部门主管 / `viewer` 访客角色），保存时后端自动补全父目录闭包（`expandWithParentDirs`）并递增 `permissionRevision`（`roleMenuVersion`）。
   - `/bootstrap` 下发的 `pages` 经 `annotatePagesWithMenuAccess` 给非登录节点标注 `access: { codes: [权限码] }`；`pro-admin` 内聚 `ProAccess` 用 `subjectApi` 拉到的当前角色 `codes` 统一判权：无权限菜单 `visible: false` 隐藏，**非分组叶子路由直接输入 URL 访问时内容同样被替换为 403 禁止访问页**；`/admin-report` 接口后端也同时按 `menu:/reports` 权限码鉴权，前端显隐与后端接口权限一致。
   - 「菜单权限」页保存角色授权后，`onEvent.submitSucc` 动作链执行壳内聚动作 `proReloadMenus`，原地重拉左侧菜单与 `subjectApi` 权限主体（并失效相关接口缓存分区），无需刷新浏览器即可看到新权限生效；页面还提供「以所选角色预览左侧导航」一键切换会话角色体验真实效果。
-- **业务页面**：工作台（指标卡与趋势占位标注演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、弹窗审核写）、管理报表（权限码 `menu:/reports` 控制菜单与页面/接口访问）、个人中心（资料回填编辑与修改密码）、403/404/500 异常页与 `/states` 加载/合法空/请求失败三态演示。外壳支持品牌落点（`header`/`aside`）、面包屑落点、深色侧栏（`asideDark`）、侧栏收缩（桌面 64px 图标栏 + 浮层子菜单；375px 移动抽屉聚焦/Esc/遮罩/跳转自动收起）、侧栏下部功能区与页脚开关；「样式设计」右侧抽屉与顶栏主题/深浅色/密度 API 共用 `vamis-theme` 命名空间存储。语言切换按钮未登录时在登录页右上角、登录后在后台顶栏，切语言只改 `locale` 与本地化文本，不重建会话。
+- **业务页面**：统一由 `vamis-pro` 默认 `blocks` 模板外壳渲染（灰底透明页头、独立白卡分块、列表页筛选卡与表格卡分离、同行卡片自动等高，皮肤来自包内 `styles.css` 而非宿主覆盖 CSS）；工作台（指标卡与趋势占位标注演示数据）、订单中心（分页、`orderNo`/`status` 筛选、行详情抽屉、弹窗审核写）、管理报表（权限码 `menu:/reports` 控制菜单与页面/接口访问）、个人中心（资料回填编辑与修改密码）、403/404/500 异常页与 `/states` 加载/合法空/请求失败三态演示。外壳支持品牌落点（`header`/`aside`）、面包屑落点、深色侧栏（`asideDark`）、侧栏收缩（桌面 64px 图标栏 + 浮层子菜单；375px 移动抽屉聚焦/Esc/遮罩/跳转自动收起）、侧栏下部功能区与页脚开关；「样式设计」右侧抽屉与顶栏主题/深浅色/密度 API 共用 `vamis-theme` 命名空间存储。语言切换按钮未登录时在登录页右上角、登录后在后台顶栏，切语言只改 `locale` 与本地化文本，不重建会话。
 - **演示控制条**：登录后页顶浮层默认收起，点顶部提示、移到顶部或从账号菜单点「演示控制」展开：可切换 `admin`/`manager`/`viewer` 角色（同步更新会话角色、`?role=` query、权限主体与缓存分区）、设置接口延时、注入业务失败/500 HTML/401/403/版本冲突故障、打开「样式设计」抽屉、一键「重置演示数据」（重置订单、延时、故障与角色授权及首登状态）与「返回产品页」。登录页同样可用页顶提示切换 `split`/`center`/`background` 外观（`loginLayout` 查询参数）。
 
 ### 3.1 登录页与登录/登出闭环（已落地）
@@ -249,6 +286,7 @@ const appSchema = createAdminApp({
 | `syncLocation` / `view` / `search` | URL query 同步（`view.syncLocation` 优先，顶层 `syncLocation` 兜底，默认 `true`；在 `app` 壳内由 `AppRouteOwner` 按字段白名单同步）、视图模式 `{ mode?: 'table' \| 'list' \| 'cards', pageSize? }`、搜索配置 |
 | `refresh` | 轮询刷新 `{ mode: 'manual' \| 'interval' \| 'event', intervalMs?, silent?, stopWhenModalOpen? }`（映射底座 CRUD 轮询能力，弹窗打开时可暂停） |
 | `toolbar` / `headerToolbar` / `unsavedGuard` | 工具栏槽位自定义项（字符串预置位或 Schema 节点）与表单未保存离开提醒 |
+| `pageChrome` | CRUD 块外壳模板：`'blocks'`（默认，筛选卡与表格卡分离为独立白卡、CRUD 挂 `vamis-pro-crud` 类）｜`'flat'` 或 `false`（不挂 CRUD 块类，纯原生 CRUD 结构）；同步受 `validateProCrudSpec` 与 `PRO_CRUD_SPEC_JSON_SCHEMA` 约束 |
 
 `ProResourceActionBinding` 在 `ProApiBinding`（`url` 与 `operation` 二选一，平铺或 `{ api: { ... } }` 嵌套均可，不能同给或同缺）基础上支持：`enabled`（`false` 关闭该动作）、`label` / `confirmText` / `confirmTitle`、`presentation`（`create`/`update` 的 TS 类型为 `ProOverlayPresentation`，即 `'dialog'`（默认）或 `'drawer'`；纯 JS 绕过类型传 `'page'`/`'inline'` 时运行时仍抛 `UNSUPPORTED_PATTERN`）、`afterSuccess`（`'stay'` / `'back'` / `'detail'`）与 `afterSuccessUrl`、`versionField`、`dataFields`（提交字段白名单）、`access` / `accessOnDeny`（`'hide'` 或 `'disable'`）以及 `visibleOn` / `disabledOn`。`batchRemove` 默认请求体为 `{ ids: '$ids' }`（原生批量主键），也可通过 `data` 自定义映射。
 
@@ -262,6 +300,9 @@ const appSchema = createAdminApp({
 - `compileProDescriptions(fields 或 options)` 与 `compileProStatFilterCards(options)`：分别编译详情描述列表与可点击筛选的指标卡区 Schema。
 - `validateProBindings(schema, options)`：静态预检 Schema 中的组件 `type` 是否在内置已注册 type 集合内（`options.knownTypes` / `options.customTypes` 追加白名单），返回 `{ path, type, level, message }` 形式的 `ProBindingDiagnostic[]` 诊断列表（未命中项 `level: 'error'`，不抛异常，适合构建期 CI 拦截未知组件 `type`）。
 - `mapSchemaNodes(schema, predicate, updater)` 与 `withResourceActionOverrides(schema, overrides)`：纯数据局部覆写助手（深拷贝不改原对象，做原型键与危险数据校验）。
+- `validateProCrudSpec(spec, options?)` 与 `PRO_CRUD_SPEC_JSON_SCHEMA`：编译前一次性收集输入侧诊断（`path` 为输入侧 RFC 6901 JSON Pointer，根 `''`，含 `field.type` 词表、`presentation`、布尔/枚举与 `pageChrome` 校验；未知键与重复字段名给 `warning`）与 Draft 2020-12 严格 JSON Schema 常量（可直接交 Ajv 或模型 Structured Output）。
+- `compileProNode(node)` / `compileProPageNode` / `compileProResourceNode` / `compileProLoginNode`：与运行端 `pro-*` 渲染器同一实现的纯函数整节点展开器（详见[接入指南](/pro/getting-started)与 `packages/vamis-pro/README.md`）。
+- 页面外壳纯函数 `applyProPageChrome` / `applyProCrudChrome` / `createProBlockCard` 等：见 §1.1「用户 / Agent 扩展原语」。
 
 ### 7.2 E-1 预编译 `vamis.template/v1` 模板
 
@@ -365,7 +406,7 @@ Vamis 扩充组件库的标准方式是让新组件走 **`registerRenderer` 标�
 - **物料上架规则**：内建 155 项 `paletteGroups`（轨道 A）仍走原有物料与面板插件，行为完全不变；通过 Vamis 标准注册机制扩充、带契约（或 `RendererSchema` 自述）且未进内建 `paletteGroups` 的组件（如 `watermark` 和宿主新注册的组件）由设计器内建通用层自动上架到「自定义组件」页签的对应分类分组，并自动获得属性/外观/事件三页签面板。只写 `{ type, component }` 的内部渲染控件不会被误上架为物料。
 - **模板物料四组**（左侧「自定义组件」页签，`vamis.template/v1` 插入即实例化为普通 Schema）：
   - **空白模板**：空白页、空白容器、空白驾驶舱画布、空白积木壳（顶栏 + `nav` + 内容容器）、空白工作区，支撑工作流、审批、大屏、安防、消防等非模板业务从零组装。
-  - **页面模板**：`compilePageLayout` 实例化的 12 种布局，全部是原生 `page`/`panel`/`form`/`grid`/`crud` 积木。
+  - **页面模板**：`compilePageLayout` 实例化的 12 种布局，全部是原生 `page`/`panel`/`form`/`grid`/`crud` 积木（默认带 `pageChrome: 'blocks'` 结构类与包级分块/同行等高皮肤；宿主调用纯函数时也可传 `pageChrome: 'flat' | false` 生成其它外壳模板，插入画布后仍是可逐块编辑的普通节点）。
   - **业务模板**：`compileResourceCrud` 展开的 CRUD 与 `compileLoginPage` 三种外观登录页。
   - **应用壳模板**：`createAdminApp` 生成的原生 `app` 壳（`side`/`top`/`mix`），顶栏按钮用 `actionType: 'setAppearance'` 切当前实例外观。
 - **示例入口**：打开 `/editor`（默认示例为 `security` 安防管理，同时展示水印容器与插槽内原生组件编辑），顶部下拉或 `?sample=<key>` 支持 `blank`（空白页）、`workflow`（流程审批组装 + 动态水印）、`cockpit`（驾驶舱大屏 + 水印动作与局部换肤）、`security`（安防管理 + 水印）、`shell-blocks`（纯积木拼装壳）、`app-shell`（原生 `app` 壳）。全部示例 Schema 零 `pro-*`、零临时玩具类型。宣传页 `/pro` 的 Hero 区已提供「在设计器中拼装」直达入口。

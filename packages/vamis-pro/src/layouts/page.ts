@@ -1,5 +1,6 @@
 import type { SchemaNode, SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
+import { applyProPageChrome, type ProPageChrome } from './page-chrome'
 import { compileResourceConfig, type ResourcePageConfig } from '../patterns/resource-management'
 import {
   createExceptionPageTemplate,
@@ -24,6 +25,8 @@ interface PageFrame {
   description?: ProDisplayText
   data?: Readonly<Record<string, unknown>>
   toolbar?: Slot
+  /** 页面外壳模板：`'blocks'`（默认，灰画布透明页头 + 独立白卡积木块）| `'flat'`（整页白纸）| `false`（纯原生不加 Pro 外壳类）。 */
+  pageChrome?: ProPageChrome
 }
 
 interface DetailSlots {
@@ -42,12 +45,12 @@ type PlainPageConfig = { mode?: never } & (
   | (PageFrame & { layout: 'tree-table'; tree: Slot; table: Slot })
   | (PageFrame & { layout: 'wizard'; steps: readonly Section[] })
   | (PageFrame & { layout: 'settings'; aside: Slot; body: Slot })
-  | ({ layout: 'profile' } & ProfilePageOptions)
-  | ({ layout: 'result' } & ResultPageOptions)
-  | ({ layout: 'exception' } & ExceptionPageOptions)
+  | ({ layout: 'profile'; pageChrome?: ProPageChrome } & ProfilePageOptions)
+  | ({ layout: 'result'; pageChrome?: ProPageChrome } & ResultPageOptions)
+  | ({ layout: 'exception'; pageChrome?: ProPageChrome } & ExceptionPageOptions)
 )
 
-const FRAME_KEYS = ['layout', 'title', 'description', 'data', 'toolbar'] as const
+const FRAME_KEYS = ['layout', 'title', 'description', 'data', 'toolbar', 'pageChrome'] as const
 const LAYOUT_KEYS: Record<string, readonly string[]> = {
   page: [...FRAME_KEYS, 'body'],
   list: [...FRAME_KEYS, 'query', 'body', 'pagination'],
@@ -58,9 +61,9 @@ const LAYOUT_KEYS: Record<string, readonly string[]> = {
   'tree-table': [...FRAME_KEYS, 'tree', 'table'],
   wizard: [...FRAME_KEYS, 'steps'],
   settings: [...FRAME_KEYS, 'aside', 'body'],
-  profile: ['layout', 'profile', 'password', 'className'],
-  result: ['layout', 'kind', 'title', 'description', 'actions'],
-  exception: ['layout', 'kind', 'title', 'description', 'homeUrl', 'homeLabel', 'backLabel', 'showBack'],
+  profile: ['layout', 'profile', 'password', 'className', 'pageChrome'],
+  result: ['layout', 'kind', 'title', 'description', 'actions', 'pageChrome'],
+  exception: ['layout', 'kind', 'title', 'description', 'homeUrl', 'homeLabel', 'backLabel', 'showBack', 'pageChrome'],
 }
 
 export type PageLayoutConfig = { type?: never } & (PlainPageConfig | ResourcePageConfig)
@@ -107,7 +110,7 @@ function frame(config: PageFrame, body: Slot, toolbar = config.toolbar): SchemaO
   }
   if (config.title !== undefined) putDisplay(page, 'title', optionalDisplay(config.title, 'title'))
   if (config.description !== undefined) putDisplay(page, 'subTitle', optionalDisplay(config.description, 'description'))
-  return clonePlainJson(page, 'schema')
+  return applyProPageChrome(clonePlainJson(page, 'schema'), config.pageChrome)
 }
 
 /** 仅编译无 type 的页面配置，普通 Schema 和登录页由应用入口分流。 */
@@ -175,7 +178,7 @@ export function compilePageLayout(config: PageLayoutConfig): SchemaObject {
         if (card.body == null) fail(`metrics[${index}].body`)
         return { md: 6, xs: 12, body: card }
       })
-      const body: SchemaNode[] = [{ type: 'grid', columns }]
+      const body: SchemaNode[] = [{ type: 'grid', gap: 'md', columns }]
       if (config.charts !== undefined) body.push(...nodes(config.charts))
       return frame(config, { type: 'container', body })
     }
@@ -206,16 +209,16 @@ export function compilePageLayout(config: PageLayoutConfig): SchemaObject {
       )
     }
     case 'profile': {
-      const { layout: _layout, ...options } = config
-      return createProfilePageTemplate(options)
+      const { layout: _layout, pageChrome, ...options } = config
+      return applyProPageChrome(createProfilePageTemplate(options), pageChrome)
     }
     case 'result': {
-      const { layout: _layout, ...options } = config
-      return createResultTemplate(options)
+      const { layout: _layout, pageChrome, ...options } = config
+      return applyProPageChrome(createResultTemplate(options), pageChrome)
     }
     case 'exception': {
-      const { layout: _layout, ...options } = config
-      return createExceptionPageTemplate(options)
+      const { layout: _layout, pageChrome, ...options } = config
+      return applyProPageChrome(createExceptionPageTemplate(options), pageChrome)
     }
     default:
       throw new ProCompileError('UNSUPPORTED_PATTERN', 'layout')

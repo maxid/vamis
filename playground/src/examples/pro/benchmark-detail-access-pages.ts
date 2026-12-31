@@ -33,7 +33,8 @@ export function buildDetailBasicPage(): SchemaRec {
         body: [
           {
             type: 'container',
-            bodyClassName: 'detail-header-actions',
+            wrapperBody: false,
+            className: 'detail-header-actions vamis-pro-toolbar',
             body: [
               buildJumpButton('返回订单列表', '/orders', { className: 'detail-back-orders-btn' }),
               { type: 'button', label: '审核详情', actionType: 'dialog', size: 'sm', dialog: { title: '单据审核摘要', body: [{ type: 'tpl', tpl: '单据 ${orderNo} 当前状态：${statusLabel}' }] } },
@@ -241,7 +242,8 @@ export function buildAccessLabPage(): SchemaRec {
   }
   const declarativeRaw: SchemaRec = {
     type: 'container',
-    className: 'pro-access-declarative-lab',
+    wrapperBody: false,
+    className: 'pro-access-declarative-lab contents',
     body: [
       { type: 'fieldset', title: 'ProDemo.accessPro.labTitle', body: [
       { type: 'alert', level: 'info', body: 'ProDemo.accessPro.labIntro' },
@@ -381,54 +383,71 @@ export function buildAccessLabPage(): SchemaRec {
       },
       {
         type: 'grid',
+        gap: 'md',
         columns: [
           {
-            body: [
-              { type: 'alert', level: 'info', body: '① 全局角色判权' },
-              { type: 'button', label: '仅 admin 可见按钮', level: 'primary', size: 'sm', visibleOn: "simRole === 'admin'", className: 'acl-admin-only-btn' },
-              { type: 'button', label: '角色控制禁用按钮', size: 'sm', disabledOn: "simRole !== 'admin'", className: 'acl-role-disabled-btn' },
-            ],
+            body: [{
+              type: 'panel',
+              title: '① 全局角色判权',
+              body: [
+                { type: 'button', label: '仅 admin 可见按钮', level: 'primary', size: 'sm', visibleOn: "simRole === 'admin'", className: 'acl-admin-only-btn' },
+                { type: 'button', label: '角色控制禁用按钮', size: 'sm', disabledOn: "simRole !== 'admin'", className: 'acl-role-disabled-btn' },
+              ],
+            }],
           },
           {
-            body: [
-              { type: 'alert', level: 'info', body: '② 权限码判权（order:edit）' },
-              { type: 'button', label: '权限码控制编辑按钮', level: 'primary', size: 'sm', disabledOn: "simCodeOrderEdit !== 'yes'", className: 'acl-code-edit-btn' },
-              { type: 'tpl', tpl: "权限码状态：${simCodeOrderEdit === 'yes' ? '已授权 order:edit' : '未授权 order:edit'}", className: 'acl-code-state' },
-            ],
+            body: [{
+              type: 'panel',
+              title: '② 权限码判权（order:edit）',
+              body: [
+                {
+                  type: 'container',
+                  wrapperBody: false,
+                  className: 'flex items-center gap-2 flex-wrap',
+                  body: [
+                    { type: 'button', label: '权限码控制编辑按钮', level: 'primary', size: 'sm', disabledOn: "simCodeOrderEdit !== 'yes'", className: 'acl-code-edit-btn' },
+                    { type: 'tpl', tpl: "权限码状态：${simCodeOrderEdit === 'yes' ? '已授权 order:edit' : '未授权 order:edit'}", className: 'acl-code-state' },
+                  ],
+                },
+              ],
+            }],
           },
           {
-            body: [
-              { type: 'alert', level: 'info', body: '③ 行级 ownerId 判权' },
-              {
-                type: 'table',
-                className: 'acl-row-table',
-                data: [
-                  { id: 'acl-r1', docNo: 'DOC-MINE', ownerId: 'u-001', amount: 1200 },
-                  { id: 'acl-r2', docNo: 'DOC-OTHER', ownerId: 'u-999', amount: 2600 },
-                ],
-                columns: [
-                  { name: 'docNo', label: '单据号' },
-                  { name: 'ownerId', label: '归属人' },
-                  {
-                    type: 'operation',
-                    label: '行操作',
-                    buttons: [
-                      {
-                        type: 'button',
-                        label: '编辑单据',
-                        size: 'sm',
-                        level: 'link',
-                        actionType: 'toast',
-                        msg: '打开单据编辑',
-                        disabledOn: 'ownerId != simUserId',
-                        className: 'acl-row-edit-btn',
-                      },
-                    ],
-                  },
-                  { name: 'aclHint', type: 'tpl', label: '判权说明', tpl: "${ownerId == simUserId ? '本人单据可编辑' : '他人单据只读'}", width: 130 },
-                ],
-              },
-            ],
+            body: [{
+              type: 'panel',
+              title: '③ 行级 ownerId 判权',
+              body: [
+                {
+                  type: 'table',
+                  className: 'acl-row-table',
+                  data: [
+                    { id: 'acl-r1', docNo: 'DOC-MINE', ownerId: 'u-001', amount: 1200 },
+                    { id: 'acl-r2', docNo: 'DOC-OTHER', ownerId: 'u-999', amount: 2600 },
+                  ],
+                  columns: [
+                    { name: 'docNo', label: '单据号' },
+                    { name: 'ownerId', label: '归属人' },
+                    {
+                      type: 'operation',
+                      label: '行操作',
+                      buttons: [
+                        {
+                          type: 'button',
+                          label: '编辑单据',
+                          size: 'sm',
+                          level: 'link',
+                          actionType: 'toast',
+                          msg: '打开单据编辑',
+                          disabledOn: 'ownerId != simUserId',
+                          className: 'acl-row-edit-btn',
+                        },
+                      ],
+                    },
+                    { name: 'aclHint', type: 'tpl', label: '判权说明', tpl: "${ownerId == simUserId ? '本人单据可编辑' : '他人单据只读'}", width: 130 },
+                  ],
+                },
+              ],
+            }],
           },
         ],
       },
@@ -453,8 +472,14 @@ export function buildRestrictedDemoPage(role: 'admin' | 'viewer'): SchemaRec {
     'ProDemo.restricted.title',
     [
       { type: 'alert', level: allowed ? 'success' : 'error', body: allowed ? '当前角色为 admin，允许访问该受限业务页面（菜单可见、内容按角色切换）。' : '403 无权访问该受限页面：菜单项对 viewer 仍可见，进入后展示 403 拦截内容。' },
-      { type: 'tpl', className: 'restricted-page-code', tpl: allowed ? 'RESTRICTED_OK role=admin' : '403 Forbidden（menu-visible-403 演示）' },
-      buildJumpButton('返回菜单显隐说明', '/menu-visibility', { size: 'sm' }),
+      {
+        type: 'panel',
+        title: false,
+        body: [
+          { type: 'tpl', className: 'restricted-page-code mb-3', tpl: allowed ? 'RESTRICTED_OK role=admin' : '403 Forbidden（menu-visible-403 演示）' },
+          buildJumpButton('返回菜单显隐说明', '/menu-visibility', { size: 'sm' }),
+        ],
+      },
     ],
     { className: `pro-demo-restricted-403 ${allowed ? 'is-admin-allowed' : 'is-forbidden-403'}`.trim() },
   )
@@ -667,5 +692,12 @@ export function buildSimpleDirectPage(kind: 'hidden' | 'param' | 'open' | 'vis-h
     'vis-hidden': { title: '显隐矩阵隐藏子页', cls: 'menu-vis-hidden-body', text: '本页面在菜单中隐藏（visible:false），但 URL 直达正常渲染。' },
   } as const
   const item = map[kind]
-  return buildBenchmarkPage(item.title, [{ type: 'alert', level: 'info', body: item.text }, { type: 'tpl', className: `${item.cls}-text`, tpl: item.text }], { className: item.cls })
+  return buildBenchmarkPage(
+    item.title,
+    [
+      { type: 'alert', level: 'info', body: item.text },
+      { type: 'panel', title: false, body: [{ type: 'tpl', className: `${item.cls}-text`, tpl: item.text }] },
+    ],
+    { className: item.cls },
+  )
 }

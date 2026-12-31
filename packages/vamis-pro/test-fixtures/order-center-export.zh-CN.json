@@ -108,10 +108,12 @@
               "label": "OrderCenter.labels.operation"
             }
           ],
+          "className": "vamis-pro-crud",
           "perPage": 2,
           "alwaysShowPagination": true
         },
-        "title": "OrderCenter.orders.title"
+        "title": "OrderCenter.orders.title",
+        "className": "vamis-pro-page"
       },
       "label": "OrderCenter.pages.orders"
     },

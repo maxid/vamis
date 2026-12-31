@@ -25,7 +25,7 @@ export interface ProValidateCrudSpecOptions {
 const TOP_LEVEL_KEYS = new Set([
   'resource', 'name', 'label', 'primaryField', 'versionField', 'concurrency', 'presentation', 'detail',
   'columnsTogglable', 'filterTogglable', 'filterDefaultVisible', 'syncLocation', 'toolbar', 'headerToolbar',
-  'dicts', 'fields', 'actions', 'search', 'view', 'refresh', 'persistColumnsKey', 'unsavedGuard',
+  'dicts', 'fields', 'actions', 'search', 'view', 'refresh', 'persistColumnsKey', 'unsavedGuard', 'pageChrome',
 ])
 
 const ACTION_KEYS = new Set([
@@ -172,6 +172,9 @@ export function validateProCrudSpec(
 
   for (const key of ['columnsTogglable', 'filterTogglable', 'filterDefaultVisible', 'syncLocation', 'unsavedGuard'] as const) {
     checkBoolOpt(spec, key, base, 'crudSpec')
+  }
+  if (spec.pageChrome !== undefined && spec.pageChrome !== 'blocks' && spec.pageChrome !== 'flat' && spec.pageChrome !== false) {
+    push(ptrJoin(base, 'pageChrome'), 'INVALID_RESOURCE_SPEC', 'crudSpec.pageChrome 必须是 "blocks" | "flat" | false')
   }
 
   checkPresentation(spec.presentation, ptrJoin(base, 'presentation'))

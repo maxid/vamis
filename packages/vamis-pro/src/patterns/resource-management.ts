@@ -2,6 +2,7 @@ import type { SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
 import { isDisplayText, putDisplay, type ProDisplayText } from '../locale'
 import { fail, nonEmptyText, requireObject } from '../presets/shared'
+import { applyProPageChrome, normalizeProPageChrome, type ProPageChrome } from '../layouts/page-chrome'
 
 export interface ResourceActionPattern {
   operation: string
@@ -77,6 +78,8 @@ export interface ResourcePageConfig extends Pick<ResourceBinding,
   labels?: Partial<ResourceBinding['labels']>
   actions?: readonly { operation: 'approve'; placement?: 'row' }[]
   operations?: Pick<ResourceBinding['operations'], 'approve'>
+  /** 页面外壳模板：`'blocks'`（默认）| `'flat'` | `false`。 */
+  pageChrome?: ProPageChrome
 }
 
 const IDENT_RE = /^[a-zA-Z_]\w*$/
@@ -426,7 +429,7 @@ function compileResourceList(input: ResourcePattern, binding: ResourceBinding, l
     body: filters.map((field) => filterControlFor(field, binding)),
     actions: [writeDisplay({ type: 'submit' }, 'label', binding.labels.search, 'labels.search', 'resource.search')],
   }
-  return writeDisplay({
+  return applyProPageChrome(writeDisplay({
     type: 'page',
     body: {
       type: 'crud',
@@ -436,7 +439,7 @@ function compileResourceList(input: ResourcePattern, binding: ResourceBinding, l
       ...(filters.length ? { filter } : {}),
       columns,
     },
-  }, 'title', binding.title, 'title') satisfies SchemaObject
+  }, 'title', binding.title, 'title') satisfies SchemaObject)
 }
 
 /** 入口仅拆分模式与绑定；字段解析、抽屉与写操作仍由同一个 v1 编译器负责。 */
@@ -444,7 +447,7 @@ export function compileResourceConfig(config: ResourcePageConfig): SchemaObject 
   if (config.layout !== undefined && config.layout !== 'list') throw new ProCompileError('UNSUPPORTED_PATTERN', 'layout')
   checkKeys(config, [
     'mode', 'layout', 'resource', 'title', 'fields', 'list', 'detail', 'actions', 'operations',
-    'primaryKey', 'enums', 'enumLabels', 'allowedPermissions', 'labels',
+    'primaryKey', 'enums', 'enumLabels', 'allowedPermissions', 'labels', 'pageChrome',
   ])
   if (!nonEmptyText(config.resource)) throw new ProCompileError('UNBOUND_RESOURCE', 'resource')
   if (!isDisplayText(config.title)) fail('title')
@@ -472,7 +475,7 @@ export function compileResourceConfig(config: ResourcePageConfig): SchemaObject 
   const fields = config.fields ?? Object.fromEntries(
     [...columns, ...filters].filter(isIdentifier).map((name) => [name, name]),
   )
-  return compileResourceList({
+  const page = compileResourceList({
     pattern: 'resource-management', version: 1, resource: config.resource,
     list: { columns, filters },
     actions: config.actions,
@@ -488,4 +491,5 @@ export function compileResourceConfig(config: ResourcePageConfig): SchemaObject 
     operations: { list: { method, ...target }, approve: config.operations?.approve },
     labels: { ...config.labels },
   }, 'list')
+  return applyProPageChrome(page, normalizeProPageChrome(config.pageChrome))
 }

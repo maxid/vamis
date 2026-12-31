@@ -1071,6 +1071,13 @@ html.theme-changing .doc-chrome-switch .vamis-switch__slider::before {
   gap: var(--gap-base);
   margin-bottom: var(--gap-base);
 }
+.pro-metrics > .vamis-node {
+  display: flex;
+  flex-direction: column;
+}
+.pro-metrics .pro-stat {
+  flex: 1 1 auto;
+}
 .pro-stat,
 .pro-block {
   padding: var(--gap-base);

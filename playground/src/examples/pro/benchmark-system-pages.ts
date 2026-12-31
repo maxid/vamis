@@ -182,7 +182,8 @@ export function buildSystemRoleMenuPage(currentRole: string = 'admin'): SchemaRe
   })
   const roleMenuDeclarativeRaw: SchemaRec = {
     type: 'container',
-    className: 'pro-role-menu-declarative-lab',
+    wrapperBody: false,
+    className: 'pro-role-menu-declarative-lab contents',
     body: [
       { type: 'fieldset', title: 'ProDemo.accessPro.roleMenuTitle', body: [
         { type: 'alert', level: 'info', body: 'ProDemo.accessPro.roleMenuIntro' },
@@ -347,10 +348,11 @@ export function buildCalendarPage(): SchemaRec {
         body: [
           {
             type: 'container',
-            bodyClassName: 'calendar-toolbar-row',
+            wrapperBody: false,
+            className: 'calendar-toolbar-row vamis-pro-toolbar',
             body: [
               { type: 'tpl', className: 'calendar-selected-day', tpl: '当前选中日期：${calendarDayHint || selectedDay}' },
-              { type: 'input-text', name: 'calendarDayHint', id: 'calendarDayHint', label: false, className: 'calendar-day-hint-field', readOnly: true, placeholder: '点选日期后回显' },
+              { type: 'input-text', name: 'calendarDayHint', id: 'calendarDayHint', label: false, className: 'calendar-day-hint-field flex-1', readOnly: true, placeholder: '点选日期后回显' },
               buildWriteDialogButton({
                 label: '新增日程',
                 dialogTitle: '新增日程事项',
@@ -375,7 +377,7 @@ export function buildCalendarPage(): SchemaRec {
           {
             type: 'calendar',
             name: 'selectedDay',
-            className: 'benchmark-calendar',
+            className: 'benchmark-calendar rounded-md overflow-hidden mb-4',
             largeMode: true,
             schedules: '${schedules}',
             valueFormat: 'YYYY-MM-DD',

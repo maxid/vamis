@@ -1,5 +1,6 @@
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
+import { applyProCrudChrome, type ProPageChrome } from '../layouts/page-chrome'
 import type { ProDisplayText } from '../locale'
 import {
   compileProApiBinding,
@@ -86,6 +87,8 @@ export interface ProCrudSpec {
   refresh?: { mode: 'manual' | 'interval' | 'event'; intervalMs?: number; silent?: boolean; stopWhenModalOpen?: boolean }
   persistColumnsKey?: string
   unsavedGuard?: boolean
+  /** CRUD 块外壳：`'blocks'`（默认筛选卡与表格卡分离成独立白卡）| `'flat'` | `false`（纯原生 CRUD 无 Pro 块类）。 */
+  pageChrome?: ProPageChrome
 }
 
 export interface ProCompileCrudOptions {
@@ -586,5 +589,5 @@ export function compileResourceCrud(spec: ProCrudSpec, options: ProCompileCrudOp
     }
   }
 
-  return crud
+  return applyProCrudChrome(crud, spec.pageChrome)
 }

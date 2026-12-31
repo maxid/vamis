@@ -64,7 +64,7 @@ export interface SelfCheckCardOptions {
 export function buildBenchmarkSelfCheckCard(opts: SelfCheckCardOptions): SchemaRec {
   return {
     type: 'container',
-    className: 'pro-benchmark-self-check w-full min-w-0',
+    className: 'pro-benchmark-self-check w-full min-w-0 mb-4',
     body: [
       {
         type: 'collapse',
@@ -325,6 +325,7 @@ export function buildOverlayPresentationSwitch(
     type: 'radios',
     label,
     name,
+    mode: 'inline',
     className,
     optionType: 'button',
     inline: true,
@@ -336,7 +337,8 @@ export function buildOverlayPresentationSwitch(
   })
   return {
     type: 'container',
-    className: 'overlay-presentation-switch flex flex-wrap items-center gap-6',
+    wrapperBody: false,
+    className: 'overlay-presentation-switch vamis-pro-toolbar',
     body: opts.combinedVar
       ? [makeGroup('详情/编辑交互', opts.combinedVar, 'combined-overlay-radios')]
       : [

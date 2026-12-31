@@ -35,7 +35,8 @@ function buildAssetStatusDicts(): Record<string, ProDictSpec> {
 function buildDeclarativeCompareBanner(baselineUrl: string, linkLabelKey: string): SchemaRec {
   return {
     type: 'container',
-    className: 'decl-compare-banner w-full min-w-0 flex items-center gap-3 flex-wrap',
+    wrapperBody: false,
+    className: 'decl-compare-banner vamis-pro-toolbar',
     body: [
       { type: 'tpl', tpl: 'ProDemo.decl.compareHint' },
       { type: 'button', actionType: 'url', url: baselineUrl, label: linkLabelKey, size: 'sm', level: 'link', className: 'decl-baseline-link' },

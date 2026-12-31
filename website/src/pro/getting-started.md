@@ -10,17 +10,24 @@ Vamis Pro 以 **Pro Schema Type（自定义渲染器 `type`）** 提供企业后
 
 | Schema `type` | 用途 | 主要字段 |
 | --- | --- | --- |
-| `pro-admin` | 企业后台应用壳（内部渲染原生 `App`，接管会话与路由） | `brandName`、`logo`、`layout`（`side`/`top`/`mix`）、`header` / `asideHeader` / `asideBefore` / `asideAfter` / `asideFooter` / `footer` 插槽、`pages` 或 `schemaUrl`、`home`、`loginRoutes`、`loginEndpoints`、`logoutUrl`、`basePath`、`mustChangePassword`、`rememberAccount`、`apiEnvelope`、`menuApi` / `menuOptions` / `menuTransition`、`access`、`progressBar` / `motion` / `menuStyle`、`preferences` |
+| `pro-admin` | 企业后台应用壳（内部渲染原生 `App`，接管会话与路由） | `brandName`、`logo`、`layout`（`side`/`top`/`mix`）、`header` / `asideHeader` / `asideBefore` / `asideAfter` / `asideFooter` / `footer` 插槽、`pages` 或 `schemaUrl`、`home`、`loginRoutes`、`loginEndpoints`、`logoutUrl`、`basePath`、`mustChangePassword`、`rememberAccount`、`apiEnvelope`、`menuApi` / `menuOptions` / `menuTransition`、`access`、`progressBar` / `motion` / `menuStyle`、`preferences`、`pageChrome` |
 | `pro-login` | 登录外观壳与认证面板 | `variant`（`center`/`split`/`background`）、`panel`（单个 Schema）或 `body`（Schema 数组）自决表单；或 `mode`（`password`/`sms`/`sso`/`verify`）预置表单；`logo`、`title`、`brandTitle`、`navigation` 等 |
-| `pro-page` | 常用页面布局模板 | `layout`（`page`/`list`/`form`/`detail`/`dashboard`/`split`/`tree-table`/`wizard`/`settings`/`profile`/`result`/`exception`）及对应插槽字段、`title`、`description` |
-| `pro-resource` | 资源管理页模板 | `mode: 'resource'` 直连配置（`resource`、`title`、`list`、`fields` 等），或 `pattern: 'resource-management'` + `binding` 权限绑定声明 |
+| `pro-page` | 常用页面布局模板 | `layout`（`page`/`list`/`form`/`detail`/`dashboard`/`split`/`tree-table`/`wizard`/`settings`/`profile`/`result`/`exception`）及对应插槽字段、`title`、`description`、`pageChrome` |
+| `pro-resource` | 资源管理页模板 | `mode: 'resource'` 直连配置（`resource`、`title`、`list`、`fields` 等），或 `pattern: 'resource-management'` + `binding` 权限绑定声明，可选 `pageChrome` |
 
 - `@maxid-open/vamis-pro` 当前是仓库内的 **`private: true` 内部工作区包，尚未公开发布到 npm**（公开发布属 Pro-04 路线规划）。
 - **包根保持纯 JSON 生成器**：`createAdminApp` 等包根函数只用于构建期或服务端生成配置，浏览器运行端**不依赖包根生成器**，而是从 `@maxid-open/vamis-pro/renderers` 子路径导入渲染器注册与扩展 API。
 - **路由配置兼容两种写法**：`pages` 里节点的 `schema` 显式写 `type: 'pro-login'` / `'pro-page'` / `'pro-resource'` 时按对应类型渲染；不写 `type` 时，`pro-admin` 也会按规则自动补齐（登录外观 / `password` 等 `mode` / 匹配 `loginRoutes` 的路由补 `pro-login` 并标 `bare: true`、`visible: false`；`mode: 'resource'` 或 `pattern: 'resource-management'` 补 `pro-resource`；其余补 `pro-page`）。显式写了普通 `type`（如 `page`、`form`、`crud`）的 Schema 原样保留。
-- **样式引入**：Vue 工程引 `@maxid-open/vamis-pro/styles.css`（内含 `vamis-ui` 基底与 Pro 登录皮肤）。纯 HTML 用 JS SDK 时引 SDK 预编译的 **`pro.css`**（由 `vamis-pro/styles.css` 编译生成完整超集，Pro 皮肤源码只维护在 `vamis-pro/styles.css` 一处，不放进公共 `vamis-ui`）。只跑普通组件页时仍引基础 `sdk.css`。
+- **样式引入**：Vue 工程引 `@maxid-open/vamis-pro/styles.css`（内含 `vamis-ui` 基底、Pro 登录皮肤与 Pro 默认模板分块皮肤）。纯 HTML 用 JS SDK 时引 SDK 预编译的 **`pro.css`**（由 `vamis-pro/styles.css` 编译生成完整超集，Pro 皮肤源码只维护在 `vamis-pro/styles.css` 一处，不放进公共 `vamis-ui`）。只跑普通组件页时仍引基础 `sdk.css`。
+- **默认页面分块外壳（`pageChrome`）**：`pro-admin` 壳内页面、`pro-page` 与 `pro-resource`（以及纯函数 `compilePageLayout` / `compileResourceCrud` / `createAdminApp`）默认采用 `'blocks'` 分块模板外壳：灰画布 + 透明页头（面包屑 + 标题）+ 独立白卡积木块，CRUD 筛选卡与表格卡分离、间距 16px。产物只是带 `vamis-pro-page` / `vamis-pro-crud` / `vamis-pro-admin` 类的普通原生 Schema（`page`/`panel`/`form`/`crud`/`grid`），分块皮肤由包内 `styles.css` / SDK `pro.css` 提供，不需要宿主写覆盖 CSS。传 `pageChrome: 'flat'` 切回整页白纸外壳，传 `pageChrome: false` 则完全不注入 Pro 外壳类；`bare` 路由与登录页不注入。用户或 Agent 可在实例化后的普通 Schema 上直接增删 `panel` 卡片（或用包根 `createProBlockCard`）、给横向工具条容器加 `vamis-pro-toolbar`（配 `wrapperBody: false`）做二次扩展。
 - **纯生成器与运行时解耦**：服务端或 Mock API 直接返回普通 JSON 配置对象即可（也可以先用 `createAdminApp` 生成壳字段与 `pages`，再把顶层 `type` 改为 `'pro-admin'` 下发）。字段名、路由和提交原值保持业务语义不变；展示文案写字符串字面量或词包 key（如 `Pro.login.username`），由 `pro-admin` 注册的 `proLocalePack` 按当前 `locale` 自动匹配翻译。
 - **业务无关的分层边界**：`vamis-core` / `vamis` 不含任何 Pro 或转场业务概念，只提供通用能力（如 `pages[].hideInMenu` 侧栏隐藏但保留路由、`pages[].visibleOn` 菜单条件显隐、`pages[].schemaApi` 按需拉页面 Schema、`requestApi` 的 `apiEnvelope` 信封映射）；菜单元数据异步编译、场景转场判定与权限编排都内聚在 `pro-admin`。后端接口字段与信封格式不需要为 Vamis 专门改造，详见[异步菜单与场景转场](/pro/menu-transition)与[企业协议接入](/pro/protocol-integration)。
+
+下面两张图分别是默认 `'blocks'` 外壳的真实实拍与三档 `pageChrome` 结构对比（完整字段表、同行卡片等高规则与 `createProBlockCard` / `vamis-pro-toolbar` 等扩展原语见[配置说明 §1.1](/pro/configuration)）：
+
+![默认 blocks 页面外壳实拍：工作台灰底透明页头、独立白卡与同行卡片等高](/pro-docs/dashboard-blocks.webp)
+
+![pageChrome 三档外壳（blocks / flat / false）与默认模板渲染链路](/diagrams/vamis-pro-page-chrome.svg)
 
 ## 2. 起步工程（Schema 走 Mock API 下发）
 

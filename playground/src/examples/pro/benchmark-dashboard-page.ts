@@ -38,74 +38,90 @@ export function buildDashboardExtraTabsBody(existingBarsAndRank: unknown[]): Sch
             {
               type: 'grid',
               className: 'dashboard-native-charts-grid',
+              gap: 'md',
               columns: [
                 {
-                  body: [
-                    { type: 'tpl', tpl: '<h4>成交金额趋势（折线图）</h4>' },
-                    {
-                      type: 'chart',
-                      className: 'benchmark-dash-line-chart',
-                      height: 240,
-                      api: '/api/pro-mock/benchmark/dashboard-charts',
-                      config: {
-                        backgroundColor: 'transparent',
-                        animation: false,
-                        tooltip: { trigger: 'axis' },
-                        legend: { top: 0, textStyle: { color: '#707d91' } },
-                        grid: { left: 8, right: 16, top: 36, bottom: 24, containLabel: true },
-                        xAxis: { type: 'category', data: '${categories || []}', axisLabel: { color: '#707d91' } },
-                        yAxis: { type: 'value', axisLabel: { color: '#707d91' } },
-                        series: [{ type: 'line', name: '成交金额', smooth: true, data: '${lineSeries || []}' }],
-                      },
-                    },
-                  ],
-                },
-                {
-                  body: [
-                    { type: 'tpl', tpl: '<h4>新增订单柱状对比（柱状图）</h4>' },
-                    {
-                      type: 'chart',
-                      className: 'benchmark-dash-bar-chart',
-                      height: 240,
-                      api: '/api/pro-mock/benchmark/dashboard-charts',
-                      config: {
-                        backgroundColor: 'transparent',
-                        animation: false,
-                        tooltip: { trigger: 'axis' },
-                        legend: { top: 0, textStyle: { color: '#707d91' } },
-                        grid: { left: 8, right: 16, top: 36, bottom: 24, containLabel: true },
-                        xAxis: { type: 'category', data: '${categories || []}', axisLabel: { color: '#707d91' } },
-                        yAxis: { type: 'value', axisLabel: { color: '#707d91' } },
-                        series: [{ type: 'bar', name: '新增订单', data: '${barSeries || []}' }],
-                      },
-                    },
-                  ],
-                },
-                {
-                  body: [
-                    { type: 'tpl', tpl: '<h4>资产分类占比（饼图，点击扇区联动）</h4>' },
-                    {
-                      type: 'chart',
-                      className: 'benchmark-dash-pie-chart',
-                      height: 240,
-                      api: '/api/pro-mock/benchmark/dashboard-charts',
-                      config: {
-                        backgroundColor: 'transparent',
-                        animation: false,
-                        tooltip: { trigger: 'item' },
-                        series: [{ type: 'pie', name: '资产分类', radius: '60%', label: { color: '#707d91' }, data: '${pieData || []}' }],
-                      },
-                      onEvent: {
-                        click: {
-                          actions: [
-                            { actionType: 'setValue', target: 'selectedPie', value: '${event.data.name}' },
-                          ],
+                  md: 4,
+                  xs: 12,
+                  body: {
+                    type: 'panel',
+                    title: '成交金额趋势（折线图）',
+                    body: [
+                      {
+                        type: 'chart',
+                        className: 'benchmark-dash-line-chart',
+                        height: 240,
+                        api: '/api/pro-mock/benchmark/dashboard-charts',
+                        config: {
+                          backgroundColor: 'transparent',
+                          animation: false,
+                          tooltip: { trigger: 'axis' },
+                          legend: { top: 0, textStyle: { color: '#707d91' } },
+                          grid: { left: 8, right: 16, top: 36, bottom: 24, containLabel: true },
+                          xAxis: { type: 'category', data: '${categories || []}', axisLabel: { color: '#707d91' } },
+                          yAxis: { type: 'value', axisLabel: { color: '#707d91' } },
+                          series: [{ type: 'line', name: '成交金额', smooth: true, data: '${lineSeries || []}' }],
                         },
                       },
-                    },
-                    { type: 'input-text', name: 'selectedPie', label: false, className: 'pie-selected-input', placeholder: '点击饼图扇区选择资产分类' },
-                    { type: 'tpl', className: 'pie-selected-tpl', tpl: "当前饼图选中分类：${selectedPie || '全部资产'}" },
-                  ],
+                    ],
+                  },
+                },
+                {
+                  md: 4,
+                  xs: 12,
+                  body: {
+                    type: 'panel',
+                    title: '新增订单柱状对比（柱状图）',
+                    body: [
+                      {
+                        type: 'chart',
+                        className: 'benchmark-dash-bar-chart',
+                        height: 240,
+                        api: '/api/pro-mock/benchmark/dashboard-charts',
+                        config: {
+                          backgroundColor: 'transparent',
+                          animation: false,
+                          tooltip: { trigger: 'axis' },
+                          legend: { top: 0, textStyle: { color: '#707d91' } },
+                          grid: { left: 8, right: 16, top: 36, bottom: 24, containLabel: true },
+                          xAxis: { type: 'category', data: '${categories || []}', axisLabel: { color: '#707d91' } },
+                          yAxis: { type: 'value', axisLabel: { color: '#707d91' } },
+                          series: [{ type: 'bar', name: '新增订单', data: '${barSeries || []}' }],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  md: 4,
+                  xs: 12,
+                  body: {
+                    type: 'panel',
+                    title: '资产分类占比（饼图，点击扇区联动）',
+                    body: [
+                      {
+                        type: 'chart',
+                        className: 'benchmark-dash-pie-chart',
+                        height: 240,
+                        api: '/api/pro-mock/benchmark/dashboard-charts',
+                        config: {
+                          backgroundColor: 'transparent',
+                          animation: false,
+                          tooltip: { trigger: 'item' },
+                          series: [{ type: 'pie', name: '资产分类', radius: '60%', label: { color: '#707d91' }, data: '${pieData || []}' }],
+                        },
+                        onEvent: {
+                          click: {
+                            actions: [
+                              { actionType: 'setValue', target: 'selectedPie', value: '${event.data.name}' },
+                            ],
+                          },
+                        },
+                      },
+                      { type: 'input-text', name: 'selectedPie', label: false, className: 'pie-selected-input', placeholder: '点击饼图扇区选择资产分类' },
+                      { type: 'tpl', className: 'pie-selected-tpl', tpl: "当前饼图选中分类：${selectedPie || '全部资产'}" },
+                    ],
+                  },
                 },
               ],
             },
