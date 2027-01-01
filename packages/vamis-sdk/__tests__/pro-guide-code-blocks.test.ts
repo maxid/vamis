@@ -5,6 +5,7 @@ import * as coreRoot from '@maxid-open/vamis-core'
 import menuTransitionDoc from '../../../website/src/pro/menu-transition.md?raw'
 import accessControlDoc from '../../../website/src/pro/access-control.md?raw'
 import configurationDoc from '../../../website/src/pro/configuration.md?raw'
+import styleDesignDoc from '../../../website/src/pro/style-design.md?raw'
 import protocolDoc from '../../../website/src/pro/protocol-integration.md?raw'
 import gettingStartedDoc from '../../../website/src/pro/getting-started.md?raw'
 
@@ -66,6 +67,62 @@ function findByType(node: unknown, type: string): Rec | null {
 }
 
 describe('Pro 文档站新增指南 ts 代码块从 Markdown 原样提取实跑', () => {
+  it('style-design.md：buildProStyleConfigExamples 实调 createAdminApp / compilePageLayout / checkBrandColorContrast 结果一致', async () => {
+    const { buildProStyleConfigExamples } = await loadTsExports<{
+      buildProStyleConfigExamples: () => {
+        shellContentWidth: string
+        shellContentMaxWidth: number
+        shellFixedHeader: boolean
+        pageClassName: string
+        pageBodyFirstType: string
+        pageFooterClass?: string
+        contrastLevel: string
+        contrastOnBrandText: string
+      }
+    }>(styleDesignDoc, 'export function buildProStyleConfigExamples', ['buildProStyleConfigExamples'])
+
+    const res = buildProStyleConfigExamples()
+    expect(res.shellContentWidth).toBe('fixed')
+    expect(res.shellContentMaxWidth).toBe(1280)
+    expect(res.shellFixedHeader).toBe(true)
+    expect(res.pageBodyFirstType).toBe('tabs')
+    expect(res.pageFooterClass).toBe('vamis-pro-page-footer')
+    for (const cls of [
+      'vamis-pro-page', 'vamis-pro-page--fixed-header', 'vamis-pro-page--card-borderless',
+      'vamis-pro-page--card-gutter-lg', 'vamis-pro-page--card-header-bordered', 'vamis-pro-page--card-hoverable',
+    ]) {
+      expect(res.pageClassName.split(' ')).toContain(cls)
+    }
+    expect(res.contrastLevel).toBe('warning')
+    expect(res.contrastOnBrandText).toBe('#182230')
+  })
+
+  it('style-design.md：listProStyleExamples 消费分层 token 字典、预设主题与局部 cssVars 并返回一致结果', async () => {
+    const { listProStyleExamples } = await loadTsExports<{
+      listProStyleExamples: () => {
+        groupIds: string[]
+        groupCount: number
+        totalCount: number
+        semanticCount: number
+        primaryDefinedIn?: string
+        presetPack?: string
+        localCssVars: Record<string, string>
+      }
+    }>(styleDesignDoc, 'export function listProStyleExamples', ['listProStyleExamples'])
+
+    const res = listProStyleExamples()
+    expect(res.groupCount).toBeGreaterThanOrEqual(5)
+    expect(res.groupIds).toContain('brand-color')
+    expect(res.groupIds).toContain('page-chrome')
+    expect(res.totalCount).toBeGreaterThan(50)
+    expect(res.semanticCount).toBeGreaterThan(10)
+    expect(res.semanticCount).toBeLessThan(res.totalCount)
+    expect(res.primaryDefinedIn).toContain('vamis-ui/src/styles.css')
+    expect(res.presetPack).toBe('antd')
+    expect(res.localCssVars['--colors-brand-5']).toBe('#2468f2')
+    expect(res.localCssVars['--panel-radius']).toBe('10px')
+  })
+
   it('menu-transition.md：compileBusinessMenuTree + resolveMenuTransition + applyMenuTransitionToPages 示例行为与文档描述一致', async () => {
     const { buildSceneTransitionPreview } = await loadTsExports<{
       buildSceneTransitionPreview: (path: string, query?: Record<string, unknown>) => {

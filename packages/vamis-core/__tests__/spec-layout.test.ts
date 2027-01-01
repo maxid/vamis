@@ -45,6 +45,7 @@ const GLOBAL_SPECS = [
   '2026-12-30-style-progress-audit.md',
   '2026-12-30-vamis-component-gap-remediation-rules.md',
   '2026-12-31-vamis-component-development-guide.md',
+  '2026-12-31-vamis-pro-antd-pro-style-design-analysis.md',
 ]
 
 const COMPONENT_CATEGORIES = new Set([

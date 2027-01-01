@@ -25,7 +25,7 @@ createAdminApp({
 - 页面没有 `type` 时，登录页按 `layout: 'login'`（或带 `panel` / `body` / `mode: 'password' | 'sms' | 'sso' | 'verify'`）编译，其余按 `layout` 编译。页面外框包括 `page`、`list`、`form`、`detail`、`dashboard`、`split`、`tree-table`、`wizard`、`settings`、`profile`、`login`、`result`、`exception`。
 - 登录布局只管外观壳：`panel` / `body` 插槽传入用户自己的表单 Schema 即可决定字段、接口与交互（推荐，`mode` 与插槽不能同写）；未传插槽时的 `mode` 只是预置认证面板兼容入口。登录页由编译器标成 `bare: true`、`visible: false`。未写 `isDefaultPage` 时补一页隐藏 404。
 - `pages` 不能为空。站内路径可含 `:id`。重复或非法路径抛 `INVALID_ROUTE` / `DUPLICATE_ROUTE`。
-- 应用级样式写在 `appearance`：`theme`、`dark`、`density`、`chromeRadius`、`brandColor`。省略 `brandColor` 时沿用当前主题包默认品牌色。布局、品牌落点、面包屑落点、侧栏深色、页脚显隐、侧栏下部区显隐、侧栏宽度、顶栏高度和折叠仍用顶层字段。文档站顶栏与 `/pro/demo` 共用 `vamis-theme` / `vamis-density` / `vamis-theme-pack`：改一边的主题包、浅深色或密度，另一边立刻跟上。布局、壳圆角和自定义品牌色仍只存在演示配置里。`brandPlacement` 默认 `header`。`breadcrumbPlacement` 默认 `main`。`asideDark` 默认 `false`。`showFooter` 默认隐藏页脚。`showAsideFooter` 默认隐藏侧栏下部功能区。`pageChrome` 页面外壳模板见下节 §1.1，`schemaViewer` 当前页 Schema 查看器见 §1.2。
+- 应用级样式写在 `appearance`：`theme`、`dark`、`density`、`chromeRadius`、`brandColor`。省略 `brandColor` 时沿用当前主题包默认品牌色。布局、品牌落点、面包屑落点、侧栏深色、页脚显隐、侧栏下部区显隐、侧栏宽度、顶栏高度和折叠仍用顶层字段。文档站顶栏与 `/pro/demo` 共用 `vamis-theme` / `vamis-density` / `vamis-theme-pack`：改一边的主题包、浅深色或密度，另一边立刻跟上。布局、壳圆角和自定义品牌色仍只存在演示配置里。`brandPlacement` 默认 `header`。`breadcrumbPlacement` 默认 `main`。`asideDark` 默认 `false`。`showFooter` 默认隐藏页脚。`showAsideFooter` 默认隐藏侧栏下部功能区。`pageChrome` 页面外壳模板见下节 §1.1，`schemaViewer` 当前页 Schema 查看器见 §1.2。壳布局与页面外观扩展字段（S1–S4：`contentWidth`/`contentMaxWidth`、`showHeader`/`showMenu`/`menuHeader`/`fixedHeader`、`appearance.colorWeak`/`grayMode`，以及页面级 `tabs`/`fixedHeader`/`footer`/`cardVariant`/`cardGutter`/`cardHeaderBordered`/`cardHoverable`）的完整取值与默认值见 [样式设计规范](/pro/style-design)。
 - 槽位 `header`、`asideHeader`、`asideBefore`、`asideAfter` 原样进入 App Schema。`asideFooter` 和 `footer` 由对应显隐开关决定是否写入。`brandPlacement` 默认 `header`，Logo 与系统名在顶栏。写成 `aside` 时，侧栏和混合布局把 Logo 与系统名放到独立的侧栏品牌区，桌面侧栏铺满壳高度，顶栏、主区和页脚只占右侧。`asideHeader` 是菜单上方的功能区，和工作区切换放在一起，不进品牌区。`showFooter` 只有 `true` 时才输出 `footer`。`showAsideFooter` 只有 `true` 时才输出 `asideFooter`。`breadcrumbPlacement: header` 时面包屑进顶栏，桌面折叠钮改挂顶栏，用传统菜单折叠图标分隔品牌区和面包屑。`asideDark: true` 时只让侧栏走深色，整页深色开关保持独立。默认仍用侧栏边缘圆形折叠按钮。
 - 旧签名 `createAdminApp(brandName, pages)` 继续按 v1 校验静态路径，不启用整屏壳。
 
@@ -67,6 +67,7 @@ createAdminApp({
 - 积木组合：`createProBlockCard(body, title?)` 把任意 Schema 节点/数组包成一张原生 `type: 'panel'` 卡片（省略 `title` 即无标题白卡），可直接放进 `page.body`；生成的卡片会被 `.vamis-pro-page` 皮肤统一识别。
 - 横向工具条原语：`vamis-pro-toolbar`（常量 `PRO_TOOLBAR_CLASS`）——给 `container` 配 `wrapperBody: false` 和 `className: 'vamis-pro-toolbar'`（可与业务类并列），即得到带白底、圆角、16px 底距且内部表单项去底距的横排工具条，内部按钮、开关、说明文本横向排布。
 - 结构类常量：`PRO_ADMIN_SHELL_CLASS`、`PRO_PAGE_BLOCK_CLASS`、`PRO_PAGE_FLAT_CLASS`、`PRO_CRUD_BLOCK_CLASS`、`PRO_TOOLBAR_CLASS` 与可选值常量 `PRO_PAGE_CHROME_MODES`（`['blocks', 'flat']`）。
+- 页面修饰辅助（S4）：`proPageModifierClasses(options)` 由 `{ fixedHeader, cardVariant, cardGutter, cardHeaderBordered, cardHoverable }` 计算修饰类名；正常使用时直接传 `PageLayoutConfig` 或 `pro-page` 对应字段即可，无需手拼类名。等宽数字原语为 `className: 'vamis-pro-numeric'`（表格单元格已默认带 `tabular-nums`）。
 
 ### 1.2 当前页 Schema 查看器（schemaViewer）
 
@@ -461,4 +462,6 @@ Vamis 扩充组件库的标准方式是让新组件走 **`registerRenderer` 标�
 
 局部外观落点分两类：`VamisRoot` 根元素是自己的模板节点，局部外观（`data-theme`/`data-accent`/`.dark`/`data-density`/`data-vamis-radius`/CSS 变量）直接由声明式绑定驱动；`pro-admin` 的局部包裹层（`[data-pro-local-theme]`）用 `applyRuntimeAppearance(el, config)` 配合监听回调 `onCleanup` 先还原上一次写入。不要手动改内层子组件 DOM 的 class——子组件异步重渲染的 `:class` 补丁会把手改类名冲掉。
 
-继续阅读：[异步菜单与场景转场](/pro/menu-transition) · [企业协议接入](/pro/protocol-integration) · [认证模板与密码保护](/pro/auth-templates) · [全站示例](/pro/demo) · [返回 Pro 宣传页](/pro)
+外观分层 token、主题包/预设组合与覆盖优先级的完整规范见 [样式设计规范](/pro/style-design)（机器可读 token 字典由包根 `listProStyleTokens()` 导出）。
+
+继续阅读：[样式设计规范](/pro/style-design) · [异步菜单与场景转场](/pro/menu-transition) · [企业协议接入](/pro/protocol-integration) · [认证模板与密码保护](/pro/auth-templates) · [全站示例](/pro/demo) · [返回 Pro 宣传页](/pro)

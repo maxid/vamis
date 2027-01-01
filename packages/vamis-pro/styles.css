@@ -308,7 +308,33 @@
  */
 .vamis-pro-admin .vamis-app--shell > .vamis-app__layout > .vamis-app__main {
   background: var(--background);
-  padding: 16px 24px 24px;
+  padding: var(--pro-page-canvas-padding);
+}
+/* S1/S4 新增壳与分块 token：默认值保持原视觉不变，可在局部 appearance.cssVars 覆盖 */
+.vamis-pro-admin,
+.vamis-pro-page {
+  --pro-page-gutter: var(--gap-md);
+  --pro-motion-duration-fast: 0.1s;
+  --pro-motion-duration-mid: 0.2s;
+  --pro-motion-duration-slow: 0.3s;
+  --pro-motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+.vamis-pro-admin {
+  --pro-page-canvas-padding: 16px 24px 24px;
+}
+/* contentWidth='fixed'：约束主滚动容器内的面包屑、页面包裹层与页根宽度，滚动条仍贴视口右缘 */
+.vamis-app__main[data-content-width="fixed"] > :not(.vamis-app__mobile-bar),
+.vamis-app__main[data-content-width="fixed"] .vamis-app__page-transition,
+.vamis-app__main[data-content-width="fixed"] .vamis-app__page-transition > .vamis-node {
+  width: 100%;
+  max-width: var(--pro-content-max-width);
+  margin-inline: auto;
+}
+.vamis-pro-page--card-gutter-lg {
+  --pro-page-gutter: var(--gap-lg);
+}
+.vamis-pro-page--card-gutter-xl {
+  --pro-page-gutter: var(--gap-xl);
 }
 .vamis-pro-admin .vamis-app__main > .vamis-app__breadcrumb {
   height: auto;
@@ -332,7 +358,7 @@
 .vamis-pro-page > .vamis-page .vamis-page__main > .vamis-page__header,
 .vamis-pro-page > .vamis-page .vamis-page__main > .vamis-page__header-row {
   border-bottom: 0;
-  padding-bottom: 16px;
+  padding-bottom: var(--pro-page-gutter);
 }
 .vamis-pro-page > .vamis-page .vamis-page__header-row .vamis-page__header,
 .vamis-pro-page > .vamis-page .vamis-page__header-row .vamis-page__toolbar {
@@ -493,13 +519,54 @@
 /* 面板卡片（排除面板内嵌套面板、折叠体内与 CRUD 筛选内面板） */
 .vamis-pro-page [data-vamis-panel]:not([data-vamis-overlay] *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-crud-filter *) {
   --panel-radius: var(--radius, 6px);
-  --panel-margin-bottom: 16px;
-  margin: 0 0 16px;
+  --panel-margin-bottom: var(--pro-page-gutter);
+  margin: 0 0 var(--pro-page-gutter);
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius, 6px);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 6px -2px rgb(0 0 0 / 0.02);
   overflow: hidden;
+}
+/* S4 页面修饰类（仅消费 token，未传对应配置时不生效） */
+.vamis-pro-page.vamis-pro-page--fixed-header > .vamis-page .vamis-page__main > .vamis-page__header,
+.vamis-pro-page.vamis-pro-page--fixed-header > .vamis-page .vamis-page__main > .vamis-page__header-row {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--background);
+}
+.vamis-pro-page.vamis-pro-page--card-borderless [data-vamis-panel]:not([data-vamis-overlay] *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-crud-filter *) {
+  border-color: transparent;
+}
+.vamis-pro-page.vamis-pro-page--card-header-bordered [data-vamis-panel]:not([data-vamis-overlay] *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-crud-filter *) > [data-vamis-panel-heading] {
+  border-bottom: 1px solid var(--border);
+}
+.vamis-pro-page.vamis-pro-page--card-hoverable [data-vamis-panel]:not([data-vamis-overlay] *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-crud-filter *) {
+  transition: box-shadow var(--pro-motion-duration-mid) var(--pro-motion-ease);
+}
+.vamis-pro-page.vamis-pro-page--card-hoverable [data-vamis-panel]:not([data-vamis-overlay] *, [data-vamis-panel-body] *, .vamis-collapse__body *, .vamis-crud-filter *):hover {
+  box-shadow: var(--popup-shadow);
+}
+/* S4 页面底部工具条原语：右排对齐 */
+.vamis-pro-page-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gap-sm);
+  padding: var(--gap-md);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+}
+.vamis-pro-page-footer > .vamis-node {
+  margin: 0;
+}
+/* S2 等宽数字标尺：表格单元格与 `.vamis-pro-numeric` 工具原语 */
+.vamis-pro-page table td,
+.vamis-pro-crud table td,
+.vamis-pro-numeric {
+  font-variant-numeric: tabular-nums;
 }
 .vamis-pro-page [data-vamis-panel] > .vamis-panel-heading:not([data-vamis-overlay] *) {
   padding: 12px 20px;

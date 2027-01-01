@@ -3,8 +3,11 @@ import { hydrateSiteChrome, parseThemePack, PRO_APPEARANCE_KEY, writeSiteChrome 
 
 export { PRO_APPEARANCE_KEY }
 
-const STYLE_KEYS = ['layout', 'brandPlacement', 'breadcrumbPlacement', 'asideDark', 'sidebarWidth', 'headerHeight', 'sidebarFolded', 'showFooter', 'showAsideFooter', 'appearance'] as const
-const APPEARANCE_KEYS = ['theme', 'dark', 'density', 'chromeRadius', 'brandColor'] as const
+const STYLE_KEYS = [
+  'layout', 'brandPlacement', 'breadcrumbPlacement', 'asideDark', 'sidebarWidth', 'headerHeight', 'sidebarFolded', 'showFooter', 'showAsideFooter', 'appearance',
+  'contentWidth', 'contentMaxWidth', 'showHeader', 'showMenu', 'menuHeader', 'fixedHeader',
+] as const
+const APPEARANCE_KEYS = ['theme', 'dark', 'density', 'chromeRadius', 'brandColor', 'colorWeak', 'grayMode'] as const
 
 /** 各主题包 `--colors-brand-5`，取消自定义品牌色后取色器回显当前包默认色。 */
 export const THEME_BRAND_COLOR = {
@@ -47,11 +50,20 @@ export function parseAppearanceConfig(input: unknown): AdminStyleConfig {
     if (typeof input.asideDark !== 'boolean') throw new Error('INVALID_STYLE: asideDark')
     style.asideDark = input.asideDark
   }
-  for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96]] as const) {
+  for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96], ['contentMaxWidth', 960, 1920]] as const) {
     if (input[key] === undefined) continue
     const n = input[key]
     if (!Number.isInteger(n) || (n as number) < min || (n as number) > max) throw new Error(`INVALID_STYLE: ${key}`)
     style[key] = n as number
+  }
+  if (input.contentWidth !== undefined) {
+    if (input.contentWidth !== 'fluid' && input.contentWidth !== 'fixed') throw new Error('INVALID_STYLE: contentWidth')
+    style.contentWidth = input.contentWidth
+  }
+  for (const key of ['showHeader', 'showMenu', 'menuHeader', 'fixedHeader'] as const) {
+    if (input[key] === undefined) continue
+    if (typeof input[key] !== 'boolean') throw new Error(`INVALID_STYLE: ${key}`)
+    style[key] = input[key]
   }
   if (input.sidebarFolded !== undefined) {
     if (typeof input.sidebarFolded !== 'boolean') throw new Error('INVALID_STYLE: sidebarFolded')
@@ -75,6 +87,7 @@ export function parseAppearanceConfig(input: unknown): AdminStyleConfig {
       if (key === 'density' && value !== 'compact' && value !== 'comfortable') throw new Error('INVALID_STYLE: density')
       if (key === 'chromeRadius' && value !== 'default' && value !== 'round') throw new Error('INVALID_STYLE: chromeRadius')
       if (key === 'brandColor' && (typeof value !== 'string' || !/^#[\da-f]{6}$/i.test(value))) throw new Error('INVALID_STYLE: brandColor')
+      if ((key === 'colorWeak' || key === 'grayMode') && typeof value !== 'boolean') throw new Error(`INVALID_STYLE: ${key}`)
       Object.assign(appearance, { [key]: value })
     }
     style.appearance = appearance

@@ -46,6 +46,10 @@ export interface AdminAppearance {
   density?: 'compact' | 'comfortable'
   chromeRadius?: 'default' | 'round'
   brandColor?: string
+  /** 色弱辅助模式（降低饱和度并增强明暗对比，作用于 pro-admin 壳及其壳内浮层）。 */
+  colorWeak?: boolean
+  /** 灰色模式（全壳灰度滤镜，作用于 pro-admin 壳及其壳内浮层）。 */
+  grayMode?: boolean
 }
 
 export interface AdminStyleConfig {
@@ -64,6 +68,18 @@ export interface AdminStyleConfig {
   /** 默认隐藏侧栏下部功能区。`true` 时才把 `asideFooter` 槽写进 App Schema。 */
   showAsideFooter?: boolean
   appearance?: AdminAppearance
+  /** 内容区宽度模式：`'fluid'`（默认自适应）| `'fixed'`（居中限宽，宽上限取 `contentMaxWidth`，默认 1200px）。 */
+  contentWidth?: 'fluid' | 'fixed'
+  /** `contentWidth: 'fixed'` 时的内容区最大宽度 px（960–1920，缺省 1200）。 */
+  contentMaxWidth?: number
+  /** 是否显示应用顶栏（默认 true）。 */
+  showHeader?: boolean
+  /** 是否显示侧栏/导航菜单（默认 true）。 */
+  showMenu?: boolean
+  /** 是否显示顶栏/侧栏菜单头里的品牌 Logo 与名称（默认 true）。 */
+  menuHeader?: boolean
+  /** 壳顶栏吸顶（默认 false，保持原布局行为）。 */
+  fixedHeader?: boolean
   /** 默认页面外壳模板：`'blocks'`（默认分块白卡）| `'flat'`（整页白纸）| `false`（纯原生页）。 */
   pageChrome?: ProPageChrome
 }
@@ -111,7 +127,13 @@ function validateStyle(config: AdminStyleConfig) {
   if (config.showFooter !== undefined && typeof config.showFooter !== 'boolean') fail('showFooter')
   if (config.showAsideFooter !== undefined && typeof config.showAsideFooter !== 'boolean') fail('showAsideFooter')
   normalizeProPageChrome(config.pageChrome, 'pageChrome')
-  for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96]] as const) {
+  if (config.contentWidth !== undefined && config.contentWidth !== 'fluid' && config.contentWidth !== 'fixed') {
+    fail('contentWidth')
+  }
+  for (const key of ['showHeader', 'showMenu', 'menuHeader', 'fixedHeader'] as const) {
+    if (config[key] !== undefined && typeof config[key] !== 'boolean') fail(key)
+  }
+  for (const [key, min, max] of [['sidebarWidth', 160, 480], ['headerHeight', 48, 96], ['contentMaxWidth', 960, 1920]] as const) {
     const n = config[key]
     if (n !== undefined && (!Number.isInteger(n) || n < min || n > max)) fail(key)
   }
@@ -120,6 +142,7 @@ function validateStyle(config: AdminStyleConfig) {
   const choices: Record<string, readonly unknown[]> = {
     theme: ['cxd', 'antd', 'ang', 'green', 'amber', 'gold'],
     dark: [true, false], density: ['compact', 'comfortable'], chromeRadius: ['default', 'round'],
+    colorWeak: [true, false], grayMode: [true, false],
   }
   for (const [key, value] of Object.entries(style)) {
     if (key === 'brandColor') {
@@ -216,7 +239,7 @@ export function createAdminApp(input: ProDisplayText | AdminAppConfig, pages?: r
   try { putDisplay({}, 'brandName', input.brandName) } catch { fail('brandName') }
   if (input.mode !== undefined && input.mode !== 'admin' && input.mode !== 'embed') fail('mode')
   if (input.logo !== undefined && !nonEmptyText(input.logo)) fail('logo')
-  for (const key of ['sidebarFolded', 'collapsibleSidebar', 'showBreadcrumb', 'showFooter', 'showAsideFooter', 'asideDark'] as const) {
+  for (const key of ['sidebarFolded', 'collapsibleSidebar', 'showBreadcrumb', 'showFooter', 'showAsideFooter', 'asideDark', 'showHeader', 'showMenu', 'menuHeader', 'fixedHeader'] as const) {
     if (input[key] !== undefined && typeof input[key] !== 'boolean') fail(key)
   }
   if (input.brandPlacement !== undefined && input.brandPlacement !== 'header' && input.brandPlacement !== 'aside') {

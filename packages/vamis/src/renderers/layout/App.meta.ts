@@ -179,6 +179,12 @@ export const APP_NON_PROPERTY_FIELDS: Record<string, AppNonPropertyFieldMeta> = 
   'data.*': { owner: 'App 根数据域（通用 data 对象）', reason: 'data 内业务字段由数据域维护，不拆顶层属性。' },
   definitions: { owner: 'SchemaRenderer definitions 上下文与当前页 schema.definitions', reason: 'App.vue 仅消费当前页 definitions，顶层 App definitions 不单独编辑。' },
   'shellStyle.*': { owner: 'App.vue 内部 shellStyle（sidebarWidth/headerHeight 派生 --app-sidebar-width/--app-header-height）', reason: '仅派生内联 CSS 变量，不是 Schema 属性。' },
+  contentWidth: { owner: 'pro-admin / AdminStyleConfig.contentWidth（App.vue 消费）', reason: 'Pro 壳内容区宽度扩展字段；App.vue 真实消费（fixed 时居中限宽），不进入 Amis app 契约面板以保持既有面板属性集。' },
+  contentMaxWidth: { owner: 'pro-admin / AdminStyleConfig.contentMaxWidth（App.vue 消费）', reason: 'Pro 壳 fixed 内容宽度上限（px，默认 1200），内联写入 --pro-content-max-width，不进入 Amis app 契约面板。' },
+  showHeader: { owner: 'pro-admin / AdminStyleConfig.showHeader（App.vue 消费）', reason: 'Pro 壳顶栏显隐开关（默认 true），不进入 Amis app 契约面板。' },
+  showMenu: { owner: 'pro-admin / AdminStyleConfig.showMenu（App.vue 消费）', reason: 'Pro 壳导航侧栏显隐开关（默认 true，与 showAside 联动），不进入 Amis app 契约面板。' },
+  menuHeader: { owner: 'pro-admin / AdminStyleConfig.menuHeader（App.vue 消费）', reason: 'Pro 壳品牌 Logo/标题显隐开关（默认 true），不进入 Amis app 契约面板。' },
+  fixedHeader: { owner: 'pro-admin / AdminStyleConfig.fixedHeader（App.vue 消费）', reason: 'Pro 壳顶栏吸顶开关（默认 false），不进入 Amis app 契约面板。' },
 }
 
 export const APP_CONTRACT: ComponentContract = {

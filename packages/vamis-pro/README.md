@@ -218,4 +218,15 @@ const rows = PRO_CAPABILITY_MANIFEST.map((item) => ({
 
 清单项状态由契约测试与包导出、包 `private` 状态及执行计划勾选进度双向锁定；交付进度变化时必须同步更新常量状态，不要在宣传页另写冲突的手写标签。
 
-文档站 Pro 说明指南位于 `website/src/pro/`（接入指南、配置说明、权限管理与访问控制、异步菜单与场景转场、企业协议接入、认证模板与密码保护，侧栏配置为 `website/nav.mjs` 的 `proNav`），在站点内对应 `/docs/pro/*` 路由，可直接跳转 `/pro`、`/pro/demo`（同源 RBAC 菜单权限）与 `/pro/scene-demo`（异步菜单 + 场景转场 + 非标准信封三段式低码演示）。详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。
+## 样式设计规范与 token 字典
+
+Pro 外观遵循 `website/src/pro/style-design.md`《Vamis Pro 样式设计规范》（在线路径 `/docs/pro/style-design`，侧栏 `proNav` 已挂载）：分层 token（Seed/Scale/Semantic/Shell/Component）、六主题包与品牌色派生、`pageChrome` 三档、断点/间距/动效标尺与局部/全局覆盖优先级。包根提供纯数据导出（深冻结、不含 hex 色值真源、零 Vue/DOM 依赖）：`PRO_STYLE_TOKEN_LAYERS`、`PRO_STYLE_TOKEN_GROUPS`、`listProStyleTokens(layer?)`（按层过滤的纯函数）与 `PRO_STYLE_APPEARANCE_PRESETS`（命名预设主题组合，`theme` 自动被 `normalizeRuntimeAppearance` 归一为 `pack`）。
+
+S1–S4 已落地外观能力（全部默认不改变既有视觉）：
+
+- **壳布局与区域显隐（S1）**：`AdminStyleConfig` / `pro-admin` 新增 `contentWidth`（`fluid`/`fixed`）、`contentMaxWidth`（960–1920，默认 1200）、`showHeader`、`showMenu`、`menuHeader`、`fixedHeader`，由原生 `App.vue` 真实消费；分块间距与壳画布内边距支持 `--pro-page-gutter`、`--pro-page-canvas-padding` token 覆盖。
+- **品牌与可访问性（S2）**：纯函数 `checkBrandColorContrast(color, { surface?, minRatio? })`（非阻断对比度提示与自动字色）、`relativeLuminance`/`contrastRatio`/`brandOnColorText`；表格 td 与 `.vamis-pro-numeric` 工具原语等宽数字；`appearance.colorWeak`（`saturate(0.2) contrast(1.2)`）与 `appearance.grayMode`（`grayscale(1)`）作用于 `pro-admin` 壳并自动挂局部 portal 浮层。
+- **样式设置体验（S3）**：纯函数 `serializeProStyleUrlParams(flatPrefs)` / `parseProStyleUrlParams(query)` 与 `PRO_STYLE_URL_PARAM_KEYS` 提供白名单 URL 外观参数（扁平 `ProPreferences`）；`createProPreferencesForm` 默认包含扩展壳/辅助模式项（`withShellExtras: false` 可关，持久化仍按 `persistKeys` 白名单）。演示站「样式设计」抽屉含预设色板（来自 `THEME_BRAND_COLOR`）、复制配置、复制分享链接、恢复默认与「URL 预览不落盘 → 保存/放弃」闭环。
+- **页面/卡片与动效（S4）**：`compilePageLayout` / `pro-page` 支持页头 `tabs`（仅 `layout: 'page'`，与 `body` 互斥）、`fixedHeader`、`footer`（`vamis-pro-page-footer` 容器原语）与卡片修饰 `cardVariant`/`cardGutter`/`cardHeaderBordered`/`cardHoverable`（`pageChrome: false` 下不注入 Pro 类）；辅助函数 `proPageModifierClasses(options)` 与动效标尺 token `--pro-motion-duration-fast/mid/slow`、`--pro-motion-ease` 已落地。
+
+文档站 Pro 说明指南位于 `website/src/pro/`（接入指南、配置说明、样式设计规范、权限管理与访问控制、异步菜单与场景转场、企业协议接入、认证模板与密码保护，侧栏配置为 `website/nav.mjs` 的 `proNav`），在站点内对应 `/docs/pro/*` 路由，可直接跳转 `/pro`、`/pro/demo`（同源 RBAC 菜单权限）与 `/pro/scene-demo`（异步菜单 + 场景转场 + 非标准信封三段式低码演示）。详见[企业后台应用设计规范](../../docs/superpowers/specs/2026-12-26-vamis-pro-design.md)。

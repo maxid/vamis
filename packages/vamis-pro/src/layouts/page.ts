@@ -1,6 +1,15 @@
 import type { SchemaNode, SchemaObject } from '@maxid-open/vamis-core'
 import { ProCompileError } from '../error'
-import { applyProPageChrome, type ProPageChrome } from './page-chrome'
+import {
+  appendProPageModifierClasses,
+  applyProPageChrome,
+  normalizeProPageChrome,
+  proPageModifierClasses,
+  validateProPageModifiers,
+  type ProPageCardGutter,
+  type ProPageCardVariant,
+  type ProPageChrome,
+} from './page-chrome'
 import { compileResourceConfig, type ResourcePageConfig } from '../patterns/resource-management'
 import {
   createExceptionPageTemplate,
@@ -27,6 +36,18 @@ interface PageFrame {
   toolbar?: Slot
   /** 页面外壳模板：`'blocks'`（默认，灰画布透明页头 + 独立白卡积木块）| `'flat'`（整页白纸）| `false`（纯原生不加 Pro 外壳类）。 */
   pageChrome?: ProPageChrome
+  /** 页头吸顶（CSS sticky，默认 false）。 */
+  fixedHeader?: boolean
+  /** 页面底部工具条（元素右排，渲染为 `vamis-pro-page-footer` 容器原语）。 */
+  footer?: Slot
+  /** 分块卡片边框外观，默认 `'outlined'`。 */
+  cardVariant?: ProPageCardVariant
+  /** 分块间距档位 `'md'`（16px，默认）| `'lg'`（20px）| `'xl'`（24px）。 */
+  cardGutter?: ProPageCardGutter
+  /** 分块卡片标题下分割线，默认 false。 */
+  cardHeaderBordered?: boolean
+  /** 分块卡片悬浮阴影浮起，默认 false。 */
+  cardHoverable?: boolean
 }
 
 interface DetailSlots {
@@ -36,7 +57,8 @@ interface DetailSlots {
 }
 
 type PlainPageConfig = { mode?: never } & (
-  | (PageFrame & { layout?: 'page'; body?: Slot })
+  | (PageFrame & { layout?: 'page'; tabs: readonly Section[]; body?: never })
+  | (PageFrame & { layout?: 'page'; body?: Slot; tabs?: never })
   | (PageFrame & { layout: 'list'; query?: SchemaObject; body: Slot; pagination?: Slot })
   | (PageFrame & { layout: 'form'; actions?: readonly SchemaObject[] } & FormSlots)
   | (PageFrame & { layout: 'detail' } & DetailSlots)
@@ -50,9 +72,9 @@ type PlainPageConfig = { mode?: never } & (
   | ({ layout: 'exception'; pageChrome?: ProPageChrome } & ExceptionPageOptions)
 )
 
-const FRAME_KEYS = ['layout', 'title', 'description', 'data', 'toolbar', 'pageChrome'] as const
+const FRAME_KEYS = ['layout', 'title', 'description', 'data', 'toolbar', 'pageChrome', 'fixedHeader', 'footer', 'cardVariant', 'cardGutter', 'cardHeaderBordered', 'cardHoverable'] as const
 const LAYOUT_KEYS: Record<string, readonly string[]> = {
-  page: [...FRAME_KEYS, 'body'],
+  page: [...FRAME_KEYS, 'body', 'tabs'],
   list: [...FRAME_KEYS, 'query', 'body', 'pagination'],
   form: [...FRAME_KEYS, 'groups', 'body', 'actions'],
   detail: [...FRAME_KEYS, 'items', 'related', 'back'],
@@ -102,15 +124,20 @@ function pair(left: Slot, right: Slot, leftSpan: number, rightSpan: number): Sch
 }
 
 function frame(config: PageFrame, body: Slot, toolbar = config.toolbar): SchemaObject {
+  const resolvedBody: Slot = config.footer !== undefined
+    ? [...nodes(body), { type: 'container', className: 'vamis-pro-page-footer', body: nodes(config.footer) }]
+    : body
   const page: SchemaObject = {
     type: 'page',
     ...(config.data !== undefined && { data: requireObject(config.data, 'data') }),
     ...(toolbar !== undefined && { toolbar }),
-    body,
+    body: resolvedBody,
   }
   if (config.title !== undefined) putDisplay(page, 'title', optionalDisplay(config.title, 'title'))
   if (config.description !== undefined) putDisplay(page, 'subTitle', optionalDisplay(config.description, 'description'))
-  return applyProPageChrome(clonePlainJson(page, 'schema'), config.pageChrome)
+  const chromePage = applyProPageChrome(clonePlainJson(page, 'schema'), config.pageChrome)
+  if (normalizeProPageChrome(config.pageChrome) === false) return chromePage
+  return appendProPageModifierClasses(chromePage, proPageModifierClasses(config))
 }
 
 /** 仅编译无 type 的页面配置，普通 Schema 和登录页由应用入口分流。 */
@@ -136,10 +163,17 @@ export function compilePageLayout(config: PageLayoutConfig): SchemaObject {
     requireSlot((config as { body?: unknown }).body, 'body')
   }
   rejectUnknown(config, layout)
+  validateProPageModifiers(config as unknown as Record<string, unknown>, 'schema')
   switch (config.layout) {
     case undefined:
-    case 'page':
-      return frame(config, config.body ?? [])
+    case 'page': {
+      const pageConf = config as PageFrame & { tabs?: readonly Section[]; body?: Slot }
+      if (pageConf.tabs !== undefined) {
+        if (pageConf.body !== undefined && pageConf.body !== null && pageConf.body !== '') fail('tabs')
+        return frame(pageConf, { type: 'tabs', tabs: sections(pageConf.tabs, 'tabs') })
+      }
+      return frame(config, pageConf.body ?? [])
+    }
     case 'list': {
       const { body, query, toolbar, pagination, ...header } = config
       if (body == null) fail('body')

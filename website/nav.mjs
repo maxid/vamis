@@ -171,6 +171,7 @@ export const proNav = [
   { text: '场景转场示例', link: '/pro/scene-demo' },
   { text: '接入指南', link: '/pro/getting-started' },
   { text: '配置说明', link: '/pro/configuration' },
+  { text: '样式设计规范', link: '/pro/style-design' },
   { text: '权限管理与访问控制', link: '/pro/access-control' },
   { text: '异步菜单与场景转场', link: '/pro/menu-transition' },
   { text: '企业协议接入', link: '/pro/protocol-integration' },

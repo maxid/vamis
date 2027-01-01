@@ -18,7 +18,11 @@ export {
   applyProAdminShellChrome,
   applyProAdminPagesChrome,
   createProBlockCard,
+  proPageModifierClasses,
   type ProPageChrome,
+  type ProPageModifierOptions,
+  type ProPageCardVariant,
+  type ProPageCardGutter,
 } from './layouts/page-chrome'
 export {
   compileProLoginNode,
@@ -192,16 +196,30 @@ export type {
 } from './progress-controller'
 export {
   DEFAULT_PRO_PERSIST_KEYS,
+  PRO_STYLE_URL_PARAM_KEYS,
   mergeProPreferences,
   pickPersistablePreferences,
   toThemeChrome,
   createProPreferencesForm,
+  parseProStyleUrlParams,
+  serializeProStyleUrlParams,
 } from './preferences/prefs'
 export type {
   ProPreferences,
   ProPreferenceExtensionField,
   ProPreferencesFormOptions,
+  ProStyleUrlParamKey,
 } from './preferences/prefs'
+export {
+  checkBrandColorContrast,
+  relativeLuminance,
+  contrastRatio,
+  brandOnColorText,
+} from './brand-contrast'
+export type {
+  BrandContrastOptions,
+  BrandContrastResult,
+} from './brand-contrast'
 import { PRO_CRUD_RESOURCE_TEMPLATE } from './presets/crud-template'
 import { PRO_DETAIL_TEMPLATE } from './presets/detail-template'
 import { PRO_PREFERENCES_FORM_TEMPLATE } from './presets/preferences-template'
@@ -246,3 +264,14 @@ export type {
   ProMenuTransitionState,
   ProTemplateRenderer,
 } from './transition/menu-transition'
+export {
+  PRO_STYLE_TOKEN_LAYERS,
+  PRO_STYLE_TOKEN_GROUPS,
+  PRO_STYLE_APPEARANCE_PRESETS,
+  listProStyleTokens,
+  type ProStyleTokenLayer,
+  type ProStyleTokenLayerInfo,
+  type ProStyleTokenEntry,
+  type ProStyleTokenGroup,
+  type ProStyleAppearancePreset,
+} from './style-tokens'

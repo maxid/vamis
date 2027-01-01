@@ -16,8 +16,19 @@ export interface ProDemoChromeModel {
   style: AdminStyleConfig
   styleDraft: string
   styleError: string
+  styleNotice: string
+  hasUrlPreview: boolean
   appearance: NonNullable<AdminStyleConfig['appearance']>
   brandPickerValue: string
+  brandPresets: readonly { theme: string; color: string }[]
+  brandContrastWarning: string
+  resetStyle: () => void
+  saveStyleNow: () => void
+  discardUrlPreview: () => void
+  applyStyleFromUrl: (search?: string) => boolean
+  shareStyleUrl: () => string
+  copyStyleConfig: () => Promise<boolean>
+  copyShareUrl: () => Promise<boolean>
   onDesignerKeydown: (event: KeyboardEvent) => void
   pinChrome: () => void
   closeChrome: () => void
@@ -53,6 +64,7 @@ function onDocumentPointerDown(event: PointerEvent) {
 onMounted(() => {
   document.addEventListener('pointerdown', onDocumentPointerDown)
   document.addEventListener('keydown', props.chrome.onDesignerKeydown)
+  props.chrome.applyStyleFromUrl()
 })
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onDocumentPointerDown)
@@ -262,6 +274,23 @@ onBeforeUnmount(() => {
                 @click="chrome.clearBrandColor"
               >取消</button>
             </span>
+            <span class="mt-1 flex flex-wrap items-center gap-1.5" aria-label="预设品牌色">
+              <button
+                v-for="preset in chrome.brandPresets"
+                :key="preset.theme"
+                type="button"
+                data-style-brand-preset
+                :data-preset-color="preset.color"
+                :title="preset.theme"
+                :aria-label="'预设品牌色 ' + preset.theme"
+                :aria-pressed="chrome.appearance.brandColor === preset.color"
+                class="h-5 w-5 rounded-full border transition-transform hover:scale-110"
+                :class="chrome.appearance.brandColor === preset.color ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'border-border'"
+                :style="{ backgroundColor: preset.color }"
+                @click="chrome.patchStyle({ appearance: { brandColor: preset.color } })"
+              ></button>
+            </span>
+            <span v-if="chrome.brandContrastWarning" data-style-brand-warning class="text-xs leading-snug text-warning">{{ chrome.brandContrastWarning }}</span>
           </label>
           <label class="flex items-center gap-2">
             <input data-style-dark type="checkbox" :checked="chrome.appearance.dark === true" @change="chrome.patchStyle({ appearance: { dark: ($event.target as HTMLInputElement).checked } })" />
@@ -301,12 +330,47 @@ onBeforeUnmount(() => {
             <input data-style-aside-dark type="checkbox" :checked="chrome.style.asideDark === true" @change="chrome.patchStyle({ asideDark: ($event.target as HTMLInputElement).checked })" />
             侧栏深色
           </label>
+          <label class="flex flex-col gap-1">内容区宽度
+            <select data-style-content-width class="rounded border bg-background px-1 py-0.5" :value="chrome.style.contentWidth || 'fluid'" @change="chrome.patchStyle({ contentWidth: ($event.target as HTMLSelectElement).value as 'fluid' | 'fixed' })">
+              <option value="fluid">自适应</option>
+              <option value="fixed">居中限宽</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-2">
+            <input data-style-fixed-header type="checkbox" :checked="chrome.style.fixedHeader === true" @change="chrome.patchStyle({ fixedHeader: ($event.target as HTMLInputElement).checked })" />
+            顶栏吸顶
+          </label>
+          <label class="flex items-center gap-2">
+            <input data-style-show-header type="checkbox" :checked="chrome.style.showHeader !== false" @change="chrome.patchStyle({ showHeader: ($event.target as HTMLInputElement).checked })" />
+            显示顶栏
+          </label>
+          <label class="flex items-center gap-2">
+            <input data-style-show-menu type="checkbox" :checked="chrome.style.showMenu !== false" @change="chrome.patchStyle({ showMenu: ($event.target as HTMLInputElement).checked })" />
+            显示菜单
+          </label>
+          <label class="flex items-center gap-2">
+            <input data-style-color-weak type="checkbox" :checked="chrome.appearance.colorWeak === true" @change="chrome.patchStyle({ appearance: { colorWeak: ($event.target as HTMLInputElement).checked } })" />
+            色弱辅助
+          </label>
+          <label class="flex items-center gap-2">
+            <input data-style-gray-mode type="checkbox" :checked="chrome.appearance.grayMode === true" @change="chrome.patchStyle({ appearance: { grayMode: ($event.target as HTMLInputElement).checked } })" />
+            灰色模式
+          </label>
+        </div>
+        <div v-if="chrome.hasUrlPreview" class="mb-2 flex flex-wrap items-center gap-2 rounded border border-primary/40 bg-primary/5 p-2 text-xs" data-style-url-preview-bar>
+          <span>URL 外观预览中（尚未落盘）</span>
+          <button type="button" data-style-save class="rounded bg-primary px-2 py-0.5 text-primary-foreground" @click="chrome.saveStyleNow">保存外观</button>
+          <button type="button" data-style-discard class="rounded border px-2 py-0.5 hover:bg-accent" @click="chrome.discardUrlPreview">放弃预览</button>
         </div>
         <label class="mb-1 block font-semibold" for="pro-demo-style">应用样式配置</label>
         <textarea id="pro-demo-style" v-model="chrome.styleDraft" data-style-config class="mb-2 h-28 w-full rounded border bg-background p-2 font-mono" />
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-style-import class="rounded border px-2 py-0.5 hover:bg-accent" @click="chrome.applyStyleDraft">导入配置</button>
-          <span v-if="chrome.styleError" data-style-error>{{ chrome.styleError }}</span>
+          <button type="button" data-style-copy class="rounded border px-2 py-0.5 hover:bg-accent" @click="chrome.copyStyleConfig">复制配置</button>
+          <button type="button" data-style-share-url class="rounded border px-2 py-0.5 hover:bg-accent" @click="chrome.copyShareUrl">复制分享链接</button>
+          <button type="button" data-style-reset class="rounded border px-2 py-0.5 hover:bg-accent" @click="chrome.resetStyle">恢复默认</button>
+          <span v-if="chrome.styleError" data-style-error class="text-xs text-destructive">{{ chrome.styleError }}</span>
+          <span v-if="chrome.styleNotice" data-style-notice class="text-xs text-muted-foreground">{{ chrome.styleNotice }}</span>
         </div>
       </div>
     </aside>

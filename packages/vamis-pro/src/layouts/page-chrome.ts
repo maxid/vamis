@@ -11,6 +11,66 @@ import type { ProDisplayText } from '../locale'
  */
 export type ProPageChrome = 'blocks' | 'flat' | false
 
+export type ProPageCardVariant = 'outlined' | 'borderless'
+export type ProPageCardGutter = 'md' | 'lg' | 'xl'
+
+/** 页面级外观修饰白名单（S4）：仅对 `pageChrome` 分块/整页外壳生效，默认全部不改变既有视觉。 */
+export interface ProPageModifierOptions {
+  /** 页头吸顶（CSS sticky）。 */
+  fixedHeader?: boolean
+  /** 卡片边框样式：`'outlined'`（默认有边框）| `'borderless'`（去边框、保留轻阴影与 1px 占位防抖动）。 */
+  cardVariant?: ProPageCardVariant
+  /** 分块间距档位：`'md'`（16px，默认）| `'lg'`（20px）| `'xl'`（24px）。 */
+  cardGutter?: ProPageCardGutter
+  /** 分块卡片标题下方是否显示分割线（默认 false）。 */
+  cardHeaderBordered?: boolean
+  /** 分块卡片悬浮时阴影浮起（默认 false）。 */
+  cardHoverable?: boolean
+}
+
+const MODIFIER_CLASS_MAP: ReadonlyArray<readonly [keyof ProPageModifierOptions, string]> = [
+  ['fixedHeader', 'vamis-pro-page--fixed-header'],
+  ['cardHeaderBordered', 'vamis-pro-page--card-header-bordered'],
+  ['cardHoverable', 'vamis-pro-page--card-hoverable'],
+]
+
+/** 校验页面修饰字段合法性（纯函数，非法抛 `ProCompileError`）。 */
+export function validateProPageModifiers(options: Record<string, unknown>, path = ''): void {
+  const keyPath = (key: string) => (path ? `${path}.${key}` : key)
+  for (const key of ['fixedHeader', 'cardHeaderBordered', 'cardHoverable'] as const) {
+    const v = options[key]
+    if (v !== undefined && typeof v !== 'boolean') throw new ProCompileError('UNSUPPORTED_PATTERN', keyPath(key))
+  }
+  if (options.cardVariant !== undefined && options.cardVariant !== 'outlined' && options.cardVariant !== 'borderless') {
+    throw new ProCompileError('UNSUPPORTED_PATTERN', keyPath('cardVariant'))
+  }
+  if (options.cardGutter !== undefined && options.cardGutter !== 'md' && options.cardGutter !== 'lg' && options.cardGutter !== 'xl') {
+    throw new ProCompileError('UNSUPPORTED_PATTERN', keyPath('cardGutter'))
+  }
+}
+
+/** 由修饰配置计算修饰类名（固定顺序、确定性）。 */
+export function proPageModifierClasses(options: ProPageModifierOptions): string[] {
+  const out: string[] = []
+  for (const [key, cls] of MODIFIER_CLASS_MAP) {
+    if (options[key] === true) out.push(cls)
+  }
+  if (options.cardVariant === 'borderless') out.push('vamis-pro-page--card-borderless')
+  if (options.cardGutter === 'lg') out.push('vamis-pro-page--card-gutter-lg')
+  else if (options.cardGutter === 'xl') out.push('vamis-pro-page--card-gutter-xl')
+  return out
+}
+
+/** 在已编译 page 节点上追加修饰类（幂等去重、保留业务原有 className 顺序、不改入参）。 */
+export function appendProPageModifierClasses(page: SchemaObject, classes: readonly string[]): SchemaObject {
+  if (!classes.length) return page
+  const kept = typeof page.className === 'string' ? page.className.split(/\s+/).filter(Boolean) : []
+  for (const cls of classes) {
+    if (!kept.includes(cls)) kept.push(cls)
+  }
+  return { ...page, className: kept.join(' ') }
+}
+
 export const PRO_PAGE_CHROME_MODES = ['blocks', 'flat'] as const
 
 export const PRO_ADMIN_SHELL_CLASS = 'vamis-pro-admin'

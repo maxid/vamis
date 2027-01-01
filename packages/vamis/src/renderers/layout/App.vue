@@ -25,7 +25,7 @@ const AppPageDefinitionsScope = defineComponent({
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type CSSProperties } from 'vue'
 import {
   SchemaRenderer,
   appBrandName,
@@ -179,6 +179,19 @@ const brandInAside = computed(() =>
 )
 const breadcrumbInHeader = computed(() => !!layout.value && props.schema.breadcrumbPlacement === 'header')
 const asideDark = computed(() => props.schema.asideDark === true)
+const showHeaderVisible = computed(() => props.schema.showHeader !== false)
+const menuVisible = computed(() => props.schema.showMenu !== false)
+const menuHeaderVisible = computed(() => props.schema.menuHeader !== false)
+const fixedHeaderEnabled = computed(() => props.schema.fixedHeader === true)
+const fixedContentMaxWidth = computed(() => {
+  if (props.schema.contentWidth !== 'fixed') return undefined
+  const raw = props.schema.contentMaxWidth
+  const n = typeof raw === 'number' && Number.isFinite(raw) ? raw : 1200
+  return n > 0 ? n : 1200
+})
+const fixedHeaderStyle = computed<CSSProperties | undefined>(() =>
+  fixedHeaderEnabled.value ? { position: 'sticky', top: '0px', zIndex: 30 } : undefined,
+)
 // 显式布局可单独用于嵌入区域；只有 viewport 才占用整个视口。旧 Schema 保持原样。
 const viewport = computed(() => props.schema.viewport === true)
 const layout = computed(() => {
@@ -632,9 +645,9 @@ function select(item: AppNavItem) {
 const narrow = ref(typeof window !== 'undefined' && window.innerWidth < 1024)
 const drawer = computed(() => !!layout.value && narrow.value)
 const menu = computed(() => appLayoutNav(drawer.value ? 'side' : layout.value, nav.value, routes.value, activeNavPath.value))
-const showAside = computed(() => !layout.value || (drawer.value || layout.value !== 'top') &&
+const showAside = computed(() => menuVisible.value && (!layout.value || (drawer.value || layout.value !== 'top') &&
   (menu.value.aside.length > 0 || asideBefore.value.length > 0 || asideAfter.value.length > 0
-    || asideHeader.value.length > 0 || asideFooter.value.length > 0 || brandInAside.value))
+    || asideHeader.value.length > 0 || asideFooter.value.length > 0 || brandInAside.value)))
 const collapsibleSidebar = computed(() => props.schema.collapsibleSidebar === true)
 const sidebarFolded = ref(false)
 const motionSuppressed = ref(true)
@@ -787,6 +800,9 @@ const appRootStyle = computed(() => {
     if (resolvedMotion.value.collapseWidth !== 64) {
       extra['--app-folded-width'] = `${resolvedMotion.value.collapseWidth}px`
     }
+  }
+  if (fixedContentMaxWidth.value) {
+    extra['--pro-content-max-width'] = `${fixedContentMaxWidth.value}px`
   }
   const merged = { ...base, ...extra }
   return Object.keys(merged).length ? merged : undefined
@@ -1468,7 +1484,7 @@ defineExpose({
       <p v-else class="vamis-app__empty">{{ rt('App.runtime.notFound') }}</p>
     </template>
     <template v-else>
-    <div v-if="layout" class="vamis-app__header" :inert="drawerOpen">
+    <div v-if="layout && showHeaderVisible" class="vamis-app__header" :inert="drawerOpen" :style="fixedHeaderStyle">
       <button
         v-if="drawer && showAside"
         ref="mobileTriggerRef"
@@ -1481,8 +1497,8 @@ defineExpose({
       >
         <VamisIcon name="menu" />
       </button>
-      <img v-if="logoSrc && !brandInAside" :src="logoSrc" alt="" class="vamis-app__logo" />
-      <h1 v-if="brand && !brandInAside" class="vamis-app__brand">{{ brand }}</h1>
+      <img v-if="logoSrc && !brandInAside && menuHeaderVisible" :src="logoSrc" alt="" class="vamis-app__logo" />
+      <h1 v-if="brand && !brandInAside && menuHeaderVisible" class="vamis-app__brand">{{ brand }}</h1>
       <button
         v-if="showHeaderFold"
         type="button"
@@ -1528,7 +1544,7 @@ defineExpose({
       </div>
     </div>
     <div
-      v-else-if="brand || logoSrc || header.length"
+      v-else-if="showHeaderVisible && ((menuHeaderVisible && (brand || logoSrc)) || header.length)"
       class="flex items-center gap-2 border-b px-4 py-3"
     >
       <img v-if="logoSrc" :src="logoSrc" alt="" class="h-6 w-6 rounded object-cover" />
@@ -1578,7 +1594,7 @@ defineExpose({
             <IconMark v-else :icon="shellIcon('times')" img-class="vamis-app__toggle-icon" />
           </button>
         </div>
-        <div v-if="brandInAside" class="vamis-app__aside-brand">
+        <div v-if="brandInAside && menuHeaderVisible" class="vamis-app__aside-brand">
           <img v-if="logoSrc" :src="logoSrc" alt="" class="vamis-app__logo" />
           <span v-if="brand" class="vamis-app__brand">{{ brand }}</span>
         </div>
@@ -1641,7 +1657,7 @@ defineExpose({
         </div>
       </VamisOverlay>
       <div v-if="mobileNavOpen" class="vamis-app__backdrop" aria-hidden="true" @click="closeMobileNav(true)" />
-      <div class="vamis-app__main" :class="layout ? undefined : 'min-w-0 space-y-3 p-4'" :inert="drawerOpen">
+      <div class="vamis-app__main" :class="layout ? undefined : 'min-w-0 space-y-3 p-4'" :inert="drawerOpen" :data-content-width="fixedContentMaxWidth ? 'fixed' : undefined">
         <div v-if="!layout && collapsibleSidebar" class="vamis-app__mobile-bar">
           <button
             ref="mobileTriggerRef"

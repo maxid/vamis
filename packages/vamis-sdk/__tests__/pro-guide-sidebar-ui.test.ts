@@ -23,10 +23,11 @@ type MountedApp = { app: App; host: HTMLElement; router: Router }
 
 const apps: MountedApp[] = []
 
-const GUIDE_SLUGS = ['getting-started', 'configuration', 'access-control', 'menu-transition', 'protocol-integration', 'auth-templates'] as const
+const GUIDE_SLUGS = ['getting-started', 'configuration', 'style-design', 'access-control', 'menu-transition', 'protocol-integration', 'auth-templates'] as const
 const GUIDE_TITLES: Record<(typeof GUIDE_SLUGS)[number], string> = {
   'getting-started': 'Vamis Pro 接入指南',
   configuration: 'Pro 配置说明与目录边界',
+  'style-design': 'Vamis Pro 样式设计规范',
   'access-control': '权限管理与访问控制',
   'menu-transition': '异步菜单与场景转场',
   'protocol-integration': '企业后端协议接入',
@@ -166,7 +167,7 @@ describe('§9.4.1 第 2 项：website/src/pro 指南、proNav 侧栏挂载与 /p
     expect(groupsForPath('/components/crud')).toBe(componentGroups)
   })
 
-  it('6 篇指南均可经 resolveDoc 解析并渲染，标题匹配、内链 href 指向正确目标且不含禁词', async () => {
+  it('7 篇指南均可经 resolveDoc 解析并渲染，标题匹配、内链 href 指向正确目标且不含禁词', async () => {
     for (const slug of GUIDE_SLUGS) {
       const path = `/docs/pro/${slug}`
       const doc = await resolveDoc(path)

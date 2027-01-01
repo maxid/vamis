@@ -141,6 +141,12 @@ const PREFS_LAYOUT_KEYS = [
   'sidebarFolded',
   'sidebarWidth',
   'headerHeight',
+  'contentWidth',
+  'contentMaxWidth',
+  'showHeader',
+  'showMenu',
+  'menuHeader',
+  'fixedHeader',
 ] as const
 
 let proPreferencesInstanceSeq = 0
@@ -690,6 +696,7 @@ export const ProAdminRenderer = defineComponent({
     const prefsFormKey = ref(0)
     const currentPageSnapshot = shallowRef<AppCurrentPageSnapshot | null>(null)
     const localDarkActive = ref(false)
+    const localFilterActive = ref(false)
     const localPortalEl = shallowRef<HTMLElement | null>(null)
 
     function ensureLocalPortalEl(): HTMLElement | null {
@@ -715,7 +722,7 @@ export const ProAdminRenderer = defineComponent({
     function syncLocalModalPortalTarget(): void {
       if (!overlayBridge) return
       const mine = localPortalEl.value
-      if (localDarkActive.value) {
+      if (localDarkActive.value || localFilterActive.value) {
         const target = ensureLocalPortalEl()
         if (target) overlayBridge.state.modalPortalTarget = target
       } else if (mine && overlayBridge.state.modalPortalTarget === mine) {
@@ -735,6 +742,14 @@ export const ProAdminRenderer = defineComponent({
         progressBar: progressNorm.enabled,
         motion: motionNorm.sidebar !== false,
         menuStyle: props.schema.menuStyle === 'indicator' ? 'indicator' : 'solid',
+        contentWidth: props.schema.contentWidth === 'fixed' ? 'fixed' : 'fluid',
+        contentMaxWidth: typeof props.schema.contentMaxWidth === 'number' ? props.schema.contentMaxWidth : 1200,
+        showHeader: props.schema.showHeader !== false,
+        showMenu: props.schema.showMenu !== false,
+        menuHeader: props.schema.menuHeader !== false,
+        fixedHeader: props.schema.fixedHeader === true,
+        colorWeak: appearanceIn.colorWeak === true,
+        grayMode: appearanceIn.grayMode === true,
       }
       if (typeof appearanceIn.brandColor === 'string' && appearanceIn.brandColor) {
         baseDefaults.brandColor = appearanceIn.brandColor
@@ -1814,8 +1829,9 @@ export const ProAdminRenderer = defineComponent({
             if (key === 'layout' && value !== 'side' && value !== 'top' && value !== 'mix') continue
             if (key === 'brandPlacement' && value !== 'header' && value !== 'aside') continue
             if (key === 'breadcrumbPlacement' && value !== 'main' && value !== 'header') continue
-            if ((key === 'asideDark' || key === 'sidebarFolded') && typeof value !== 'boolean') continue
-            if ((key === 'sidebarWidth' || key === 'headerHeight') && (typeof value !== 'number' || !Number.isFinite(value))) continue
+            if ((key === 'asideDark' || key === 'sidebarFolded' || key === 'showHeader' || key === 'showMenu' || key === 'menuHeader' || key === 'fixedHeader') && typeof value !== 'boolean') continue
+            if ((key === 'sidebarWidth' || key === 'headerHeight' || key === 'contentMaxWidth') && (typeof value !== 'number' || !Number.isFinite(value))) continue
+            if (key === 'contentWidth' && value !== 'fluid' && value !== 'fixed') continue
             appSchema[key] = value
           }
         }
@@ -1960,6 +1976,66 @@ export const ProAdminRenderer = defineComponent({
       }
     }
 
+    // ---------- 辅助模式滤镜（S2 colorWeak / grayMode）：作用于 pro-admin 壳根节点，壳内浮层自动走局部 portal ----------
+    let filterHostEl: HTMLElement | null = null
+    let filterHostPrevStyle = ''
+    const shellFilterSource = computed(() => {
+      const inner = compiledApp.value.schema
+      const innerAppearance = inner && isPlainObject(inner.appearance) ? (inner.appearance as Record<string, unknown>) : {}
+      const ownAppearance = isPlainObject(props.schema.appearance) ? (props.schema.appearance as Record<string, unknown>) : {}
+      const appearanceIn = { ...ownAppearance, ...innerAppearance }
+      const pick = (key: 'colorWeak' | 'grayMode') => prefsEnabled.value && typeof appliedPrefs.value[key] === 'boolean'
+        ? appliedPrefs.value[key] === true
+        : appearanceIn[key] === true
+      const gray = pick('grayMode')
+      const weak = pick('colorWeak')
+      const parts: string[] = []
+      if (gray) parts.push('grayscale(1)')
+      if (weak) parts.push('saturate(0.2) contrast(1.2)')
+      return { css: parts.join(' '), gray, weak }
+    })
+
+    function syncShellFilter(): void {
+      if (typeof document === 'undefined') return
+      const source = shellFilterSource.value
+      const host = findShellRootEl() || localThemeWrapEl.value
+      if (filterHostEl && filterHostEl !== host) {
+        filterHostEl.style.filter = filterHostPrevStyle
+        if (!filterHostEl.style.filter) filterHostEl.style.removeProperty('filter')
+        filterHostEl = null
+      }
+      if (!host) return
+      if (!filterHostEl) {
+        filterHostEl = host
+        filterHostPrevStyle = host.style.filter
+      }
+      if (source.css) {
+        if (host.style.filter !== source.css) host.style.filter = source.css
+        localFilterActive.value = true
+        ensureLocalPortalEl()
+        syncLocalModalPortalTarget()
+      } else {
+        if (host.style.filter) host.style.filter = filterHostPrevStyle
+        if (!host.style.filter) host.style.removeProperty('filter')
+        localFilterActive.value = false
+        syncLocalModalPortalTarget()
+      }
+    }
+
+    function restoreShellFilter(): void {
+      if (filterHostEl) {
+        if (filterHostPrevStyle) filterHostEl.style.filter = filterHostPrevStyle
+        else filterHostEl.style.removeProperty('filter')
+      }
+      filterHostEl = null
+      localFilterActive.value = false
+      syncLocalModalPortalTarget()
+    }
+
+    watch(shellFilterSource, () => { syncShellFilter() }, { flush: 'post', immediate: true })
+    onMounted(() => { syncShellFilter() })
+    onBeforeUnmount(() => { restoreShellFilter() })
+
     watch(
       [appliedPrefs, () => compiledApp.value.schema, prefsEnabled],
       () => { applyLocalPreferencesTheme() },
@@ -1997,7 +2073,7 @@ export const ProAdminRenderer = defineComponent({
     onUpdated(() => {
       if (prefsEnabled.value || schemaViewerEnabled.value) {
         tagPreferenceDomHooks()
-        if (prefsEnabled.value) applyLocalPreferencesTheme()
+        applyLocalPreferencesTheme()
       }
     })
 
@@ -2368,6 +2444,7 @@ export const ProAdminRenderer = defineComponent({
       prefsThemeObserver?.disconnect()
       prefsThemeObserver = undefined
       prefsThemeObservedEl = null
+      restoreShellFilter()
       if (overlayBridge && localPortalEl.value && overlayBridge.state.modalPortalTarget === localPortalEl.value) overlayBridge.state.modalPortalTarget = undefined
       releaseLocalPortalEl()
       loadSeq += 1
