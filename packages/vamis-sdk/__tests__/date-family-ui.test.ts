@@ -262,8 +262,9 @@ describe('date family UI regressions', () => {
     const wheels = [...document.querySelectorAll('.vamis-date-sheet .vamis-cal-wheel')]
     expect(wheels).toHaveLength(2)
     const years = [...wheels[0].querySelectorAll('.vamis-cal-wheel-item')].map((el) => el.textContent?.trim() || '')
-    expect(years[0]).toBe('1926')
-    expect(years).not.toContain('1926年')
+    const expectedStartYear = String(new Date().getFullYear() - 100)
+    expect(years[0]).toBe(expectedStartYear)
+    expect(years.every((y) => !y.endsWith('年'))).toBe(true)
     expect(years).toContain('2021')
     const quarters = [...wheels[1].querySelectorAll('.vamis-cal-wheel-item')].map((el) => el.textContent?.trim())
     expect(quarters).toEqual(['Q1', 'Q2', 'Q3', 'Q4'])
