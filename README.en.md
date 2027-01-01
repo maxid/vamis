@@ -15,11 +15,11 @@ Vamis is a JSON/YAML low-code runtime and component system natively built with V
 ![Vamis visual designer: template materials on the left, watermark block canvas in the center, standard contract property panel on the right](assets/readme/editor.png)
 
 > [!WARNING]
-> **Early alpha. Unofficial project, not affiliated with Baidu.** npm packages are not published yet (run from source or workspace) and **not recommended for critical production**. Suitable for evaluation and collaboration.
+> **Early alpha — unofficial implementation (not endorsed by Baidu).** Vamis's schema semantics, component docs, and many examples are adapted from Amis (Apache-2.0), with thanks to the Amis team and contributors. npm packages are not published yet (run from source or workspace) and **not recommended for critical production**. Suitable for evaluation and collaboration.
 
 ## Why Vamis
 
-- **The reference prototype is the starting point, not the ceiling.** Amis is Vamis's early-phase reference prototype ("watermark") for schema semantics and interaction baselines; Vamis keeps external Schema compatibility while evolving its own mechanisms beyond it.
+- **Grounded in compatibility, refined over time.** Amis's schema semantics and interactions serve as Vamis's early reference and compatibility baseline; Vamis keeps external Schema compatibility while gradually improving its internals around Vue 3 and its own architecture.
 - **Component as contract, registered once.** A production component with a `ComponentContract` and bilingual locales registered via `registerRenderer` automatically powers runtime rendering, `validateSchema`, completions and designer materials, property panels, slots and event/action editors — with no bespoke editor plugin.
 - **Transparent designer trees; Pro is templates + capabilities.** Authoring Schema tree = canvas tree = outline tree. Pro layouts, CRUD, login and shells instantiate into plain native Schema on insert ("fork on insert"), with blank templates for workflows, dashboards, security and other non-admin apps.
 - **Native Vue 3 with token-based UI.** Renderers, Scope data chain, actions and formulas run in Vue (Pinia hub, no React / MST / iframe wrapper); UI uses shadcn-vue / Tailwind token skins without `cxd-` prefixes or SCSS.
@@ -118,8 +118,8 @@ Register once via `registerRenderer({ type, component, contract, contractLocales
 
 ## Relationship with Amis
 
-- **Role**: Amis serves as the compatibility baseline and early prototype reference for Vamis (see "Why Vamis"), not the ceiling of Vamis's mechanism evolution.
-- **License & originality**: Amis is Apache-2.0. Vamis is **not a fork** and does not copy Amis source code, logos or docs; the UI is natively rewritten with shadcn-vue / Tailwind. `@maxid-open/vamis-formula` is ported from MIT `amis-formula@6.13.0` (see [NOTICE](NOTICE)).
+- **Role**: Amis's schema semantics and interactions provide the compatibility baseline and early reference for Vamis (see "Why Vamis"); Vamis evolves its internal implementation around Vue 3 while keeping external Schema compatibility.
+- **License & provenance**: Runtime code is written natively with Vue 3 + shadcn-vue / Tailwind — Vamis is not a fork and does not use Amis's React/TSX renderer source files. At the same time, **component documentation sections and many `schema` examples are adapted from Amis docs**, and the administrative-division dataset, chart theme config, iconfont files and style helpers are taken from or adapted from Amis (Apache-2.0, which continues to apply to those portions). `@maxid-open/vamis-formula` is ported from MIT `amis-formula@6.13.0`. Full attribution and modification notices are in [NOTICE](NOTICE).
 - **Parity harness**: Playwright mounts the same schema in both engines and compares schema-tree rendering, `value`, `getComponentByName`, action results and box metrics (including 375px mobile). Cases come from P0 cases and doc `schema` fences via `pnpm compare` (`loadCatalog({ docs: true })` = **2,401** cases on 2026-12-31, excluding `--all` Amis-side doc harvest). Reference version: 6.13.0; recompute coverage with `pnpm status -- --amis ../amis` (see [sync status](docs/superpowers/specs/2026-10-20-amis-sync-status.md)).
 
 ## Development
@@ -175,6 +175,9 @@ Chinese docs are canonical; main links are grouped in the Chinese [README 文档
 
 ## License
 
-Apache-2.0; `@maxid-open/vamis-formula` is MIT (from `amis-formula@6.13.0`), UI primitives from shadcn-vue (MIT). Amis concepts and schema compatibility follow Apache-2.0, see [NOTICE](NOTICE).
+Vamis is licensed primarily under **Apache-2.0** — full text in [LICENSE](LICENSE), third-party copyrights and modification notices in [NOTICE](NOTICE):
 
-**Unofficial project, not affiliated with Baidu.** Do not copy Amis source, logos, or documentation into this repository.
+- **Amis-derived portions (Apache-2.0, `Copyright 2023 Baidu`)**: component docs and `schema` examples adapted from Amis, `cityData.ts` data, `chartTheme.ts` theme config, `iconfont` font files and style helpers remain under Apache-2.0.
+- **MIT portions & dependencies**: `@maxid-open/vamis-formula` is MIT (engine from `amis-formula@6.13.0`, see [packages/vamis-formula/LICENSE](packages/vamis-formula/LICENSE)); `@maxid-open/vamis-crypto` is MIT (its dependency `sm-crypto` is also MIT); shadcn-vue primitives are MIT. Font Awesome Free icons are CC BY 4.0, fonts SIL OFL 1.1, and code MIT.
+
+**Unofficial implementation, not endorsed by Baidu.** When redistributing, retain `LICENSE`, `NOTICE`, and copyright/source notices in source files, and do not use Baidu or Amis names, trademarks, or logos to imply official endorsement.

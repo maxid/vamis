@@ -7,13 +7,13 @@
 GitHub 的 description 上限 350 字符，中英可混排。推荐英文为主 + 中文补充，兼顾国际搜索和中文用户：
 
 ```
-Amis-compatible JSON/YAML low-code runtime for Vue 3. 189/189 Amis types, shadcn-vue UI, embeddable vamis.embed SDK. Unofficial; not affiliated with Baidu. 用 Vue 3 原生渲染 Amis schema 的低代码运行时。
+Amis-compatible JSON/YAML low-code runtime for Vue 3. 189/189 Amis types, shadcn-vue UI, embeddable vamis.embed SDK. Unofficial, not endorsed by Baidu. 用 Vue 3 原生渲染 Amis schema 的低代码运行时。
 ```
 
 短版（如果觉得太长）：
 
 ```
-Vue 3 原生的 Amis 兼容低代码运行时：同一份 JSON/YAML schema，189/189 types，shadcn-vue，可嵌入 SDK。非百度官方项目。
+Vue 3 原生的 Amis 兼容低代码运行时：同一份 JSON/YAML schema，189/189 types，shadcn-vue，可嵌入 SDK。非百度官方实现。
 ```
 
 **不要写**：
@@ -113,7 +113,7 @@ v0.1.0-alpha.1 — 第一次公开 alpha
 正文模板：
 
 ```markdown
-> ⚠️ Alpha. API 与组件语义仍会变；不建议直接用于关键生产。非百度官方项目。
+> ⚠️ Alpha. API 与组件语义仍会变；不建议直接用于关键生产。非百度官方实现。
 
 ## 这次有什么
 

@@ -1,21 +1,88 @@
 Vamis
 Copyright 2026 Vamis contributors
 
-This product includes conceptual design and schema compatibility with
-Baidu Amis (https://github.com/baidu/amis), licensed under the Apache License 2.0.
+Vamis is an independent implementation built with Vue 3. It is not an official
+Baidu project and is not endorsed by Baidu.
+
+This product includes materials adapted from Baidu Amis
+(https://github.com/baidu/amis, version 6.13.0), licensed under the
+Apache License, Version 2.0.
 
   Amis
-  Copyright Baidu
+  Copyright 2023 Baidu (and Amis contributors)
   Licensed under the Apache License, Version 2.0
   https://github.com/baidu/amis/blob/master/LICENSE
 
+  Notice of modifications (Apache License 2.0, Section 4(b)):
+
+  1. Schema semantics and runtime renderers:
+     Schema field names and semantics are kept compatible with Amis. Runtime
+     renderers in packages/vamis are written as Vue 3 components rather than
+     forked from Amis React/TSX renderer files.
+
+  2. Component documentation and live examples (website/src/components/ and
+     related generated docs):
+     Adapted from Amis documentation (docs/zh-CN/components/ and related pages).
+     Changes include rewriting and reorganizing prose, replacing brand names,
+     links, URLs and mock hosts with Vamis equivalents, converting examples to
+     JSON / YAML fences, and adding progress and compatibility notes.
+
+  3. Administrative division data (packages/vamis/src/data/cityData.ts):
+     Ported from packages/amis-ui/src/components/CityDB.ts (data table only;
+     source attribution comment added).
+
+  4. ECharts theme configuration
+     (packages/vamis/src/renderers/chartTheme.ts):
+     Palette and chart theme options taken from packages/amis-ui/src/themes/cxd.ts
+     and exported as VAMIS_CHART_THEME.
+
+  5. Iconfont font binaries and CSS (packages/vamis-ui/src/iconfont.woff,
+     packages/vamis-ui/src/iconfont.ttf, packages/vamis-ui/src/iconfont.css):
+     Font binaries are unmodified copies of Amis examples/static/iconfont.woff
+     and iconfont.ttf. iconfont.css is a subset of Amis examples/static/iconfont.css
+     with @font-face src rewritten to local woff/ttf URLs.
+
+  6. Style helpers and theme tokens (packages/vamis-ui/src/helpers*.css,
+     styles.css, themes.css):
+     Helper class naming, spacing / border / palette conventions and layout
+     helper rules translated from Amis style helpers into Tailwind v4 and plain
+     CSS custom properties without Amis cxd- class names or SCSS sources.
+
+  All adapted Amis materials listed above remain licensed under the Apache
+  License, Version 2.0 (full license text in LICENSE).
+
+The OfficeViewer Word / Excel renderer uses the npm package `office-viewer`
+(https://github.com/baidu/amis, declared license: Apache 2.0, Copyright Baidu
+and contributors; its npm tarball does not bundle a separate LICENSE file).
+`office-viewer` also embeds MIT-licensed third-party code, including
+xmlchars (copyright Louis-Dominique Dubeau, MIT) and other modules credited
+in its source file headers (e.g. Copyright 2017 Yanbin Ma under MIT). MIT
+license texts are reproduced in the SDK distribution's THIRD_PARTY_LICENSES.txt.
+
 Expression evaluation in packages/vamis-formula is adapted from
-amis-formula 6.13.0 (https://github.com/aisuda/amis-tpl), MIT.
+amis-formula 6.13.0 (https://github.com/aisuda/amis-tpl, also maintained at
+https://github.com/baidu/amis/tree/master/packages/amis-formula), MIT.
 Original engine source: Copyright (c) 2021 百度智能云爱速搭.
 Vamis packaging and later edits: Copyright 2026 Vamis contributors.
+Full MIT license text: packages/vamis-formula/LICENSE.
 
 UI primitives are adapted from shadcn-vue (https://github.com/unovue/shadcn-vue),
-licensed under the MIT License.
+licensed under the MIT License. Third-party dependency license texts are
+preserved in their respective packages and collected in the SDK distribution's
+THIRD_PARTY_LICENSES.txt.
+
+packages/vamis-crypto wraps sm-crypto (https://github.com/JuneAndGreen/sm-crypto),
+Copyright © 2018 june01, licensed under the MIT License. Vamis wrapper code in
+packages/vamis-crypto is MIT (packages/vamis-crypto/LICENSE).
+
+Font Awesome Free (https://fontawesome.com), Copyright (c) 2024 Fonticons, Inc.
+with Reserved Font Name "Font Awesome":
+  - Icons: Creative Commons Attribution 4.0 International (CC BY 4.0).
+  - Web fonts: SIL Open Font License 1.1 (OFL-1.1).
+  - Code / CSS: MIT License.
+Font Awesome CSS and webfonts are bundled into Vamis SDK CSS assets; full
+license text is included in Font Awesome's LICENSE.txt and in the generated
+SDK dist/THIRD_PARTY_LICENSES.txt alongside dist/assets/ fonts.
 
 The LCDP IR envelope (apiVersion / kind / metadata / spec) follows
 lcdp.ir/v1.

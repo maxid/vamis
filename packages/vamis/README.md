@@ -8,7 +8,7 @@ Schema 字段与语义对齐 Amis；作者态同时支持 YAML 1.2 与 JSON，�
 
 项目主页与文档：[GitHub](https://github.com/maxid/vamis) · [在线文档](https://maxid.github.io/vamis/)
 
-> 早期 alpha。非百度官方项目，与百度无关联。
+> 早期 alpha。非百度官方实现（未获百度背书）；Schema 语义保持兼容，组件文档与示例部分改编自 Amis（Apache-2.0），详见 [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE)。
 
 ## 安装
 
@@ -124,4 +124,4 @@ export default defineConfig({
 
 ## License
 
-Apache-2.0
+Apache-2.0（见 [LICENSE](https://github.com/maxid/vamis/blob/main/packages/vamis/LICENSE) 与根目录 [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE)）。文档示例与部分数据/主题/字体资源来自或改写自 Amis（Apache-2.0）；`@maxid-open/vamis-formula` 为 MIT。

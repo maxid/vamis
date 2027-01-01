@@ -82,4 +82,4 @@ cp -r node_modules/@maxid-open/vamis-sdk/dist public/vamis-sdk
 
 ## License
 
-Apache-2.0
+Apache-2.0 (see [LICENSE](https://github.com/maxid/vamis/blob/main/packages/vamis-sdk/LICENSE) and root [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE)). The build output `dist/` ships `LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES.txt` (including the `amis-formula` MIT notice and Font Awesome Free CC BY 4.0 / SIL OFL 1.1 / MIT texts).

@@ -86,3 +86,7 @@ const plainBack = sm4Decrypt(cipherHex, sessionKeyHex, { iv: ivHex })
 ## 底层库维护状态说明（透明告知）
 
 按已定稿设计规范 §11.3，本包底层封装 npm 包 **`sm-crypto`**（当前解析 `^0.5.9`）。安装时官方 npm 显示该仓库维护声明：**作者已标记整个仓库不再维护（含安全问题修复），并依赖 `jsbn`**。当前算法输出已通过 GM/T 公开标准向量与 Node OpenSSL 独立实现的交叉对拍验证，但**长期供应链维护风险客观存在**。若后续决定切换到仍在维护的国密实现（例如社区维护分支或其它库），属于设计规范 §11.3 的变更，需经用户再次确认后在**本包适配层单点替换**（对外纯函数签名不变），业务调用方无需改动。
+
+## License
+
+MIT（见 [LICENSE](https://github.com/maxid/vamis/blob/main/packages/vamis-crypto/LICENSE)）。底层调用 npm 依赖 `sm-crypto`（MIT，`Copyright © 2018 june01`）。

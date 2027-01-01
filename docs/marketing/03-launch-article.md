@@ -41,7 +41,7 @@ Amis 是百度开源的 JSON 低代码框架：用一份 schema 描述后台页�
 
 边界也先说清楚：
 
-- 不是 fork Amis，不复制 Amis 源码；Amis 是 Apache-2.0，Vamis 只做 schema 语义兼容。
+- 不是 fork Amis 的代码仓库，渲染器用 Vue 3 原生重写（不搬运 Amis TSX 渲染器源码）；Schema 语义对齐 Amis，组件文档、示例与部分数据/主题/字体资源改编自 Amis（Apache-2.0），来源与改动都写进了 NOTICE。
 - 公式引擎从 MIT 的 `amis-formula@6.13.0` 移植，署名写在 `NOTICE` 里。
 - UI 不搬 `cxd-` 前缀和主题 SCSS，用 shadcn-vue + Tailwind token 重写。
 - 不追求"像素级复制 Amis"，而是"盒模型、密度、交互对齐"，方便逐项对照。
@@ -252,7 +252,7 @@ pnpm dev        # http://127.0.0.1:5173
 - 在线 Demo：<https://maxid.github.io/vamis/>（自定义域名准备中）
 - 与 Amis 并排对照：<https://maxid.github.io/vamis/sdk/compare.html>
 - 组件进度：仓库 `CONTEXT.md` + `docs/superpowers/specs/2026-10-20-vamis-component-todo.md`
-- 许可：Apache-2.0；非百度官方项目，与百度无关联。
+- 许可：Apache-2.0（文档示例与部分资源改编自 Amis，遵循 Apache-2.0 并保留 NOTICE 署名）；非百度官方实现，未获百度背书。
 
 如果你也遇到过"Vue 团队想用 Amis"的场景，欢迎在评论区说说你们最后怎么解决的——这比 star 对我更有用。
 

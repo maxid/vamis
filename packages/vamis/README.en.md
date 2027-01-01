@@ -8,7 +8,7 @@ Schema field names and semantics align with Amis. The authoring format supports 
 
 Project links: [GitHub](https://github.com/maxid/vamis) · [Online Docs](https://maxid.github.io/vamis/)
 
-> Early alpha. Not an official Baidu project and unaffiliated with Baidu.
+> Early alpha. Not an official Baidu implementation and not endorsed by Baidu; schema semantics stay compatible, and parts of the docs and examples are adapted from Amis (Apache-2.0). See [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE).
 
 ## Installation
 
@@ -124,4 +124,4 @@ Other notes:
 
 ## License
 
-Apache-2.0
+Apache-2.0 (see [LICENSE](https://github.com/maxid/vamis/blob/main/packages/vamis/LICENSE) and root [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE)). Documentation examples and parts of the data/theme/font assets come from or are adapted from Amis (Apache-2.0); `@maxid-open/vamis-formula` is MIT.

@@ -89,4 +89,4 @@ export default {
 
 ## License
 
-MIT
+Apache-2.0 (see [LICENSE](https://github.com/maxid/vamis/blob/main/packages/vamis-ui/LICENSE) and root [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE)). Primitives adapted from shadcn-vue retain their upstream MIT license; `iconfont` font files and some style helpers come from or are adapted from Amis (Apache-2.0); Font Awesome Free icons are CC BY 4.0, fonts SIL OFL 1.1, and code MIT.

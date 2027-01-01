@@ -14,6 +14,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { writeDistLicenses } from './scripts/write-dist-licenses.mjs'
 
 const sdkDir = fileURLToPath(new URL('.', import.meta.url))
 const repo = path.resolve(sdkDir, '../..')
@@ -186,4 +187,5 @@ ${innerCode}
 `
 
 fs.writeFileSync(path.join(dist, 'pro-renderers.js'), wrapped, 'utf8')
+writeDistLicenses(dist)
 console.log(`pro-renderers.js built: ${(Buffer.byteLength(wrapped) / 1024).toFixed(1)} KB`)

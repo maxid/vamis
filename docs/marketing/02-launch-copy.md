@@ -20,7 +20,7 @@
 
 **必须带的一句**：
 
-> 非百度官方项目，与百度无关联；Apache-2.0；alpha 阶段，不建议直接用于关键生产。
+> 非百度官方实现，未获百度背书；Schema 兼容 Amis，组件文档与示例改编自 Amis（Apache-2.0，保留署名）；alpha 阶段，不建议直接用于关键生产。
 
 ## 1. 掘金（主阵地）
 
@@ -358,7 +358,7 @@ https://<demo>/?utm_source=<source>&utm_medium=<medium>&utm_campaign=launch-2026
 
 **「和百度什么关系？叫 Vamis 是不是蹭？」**
 
-> 非官方，与百度无关联。名字是 Vamis（Vue + Amis），README 和 About 都写了 unofficial；只做 schema 兼容，不复制 Amis 源码、logo 和文档原文，遵循 Apache-2.0 并保留 NOTICE。
+> 非官方实现，未获百度背书。名字是 Vamis（Vue + Amis），README 和 About 都写了 unofficial；渲染器用 Vue 3 原生重写（不搬 Amis TSX 源码、不用百度/Amis logo），schema 语义对齐 Amis，组件文档与大量示例、部分数据/字体资源改编自 Amis（Apache-2.0），仓库保留了完整 LICENSE、NOTICE 与来源署名。
 
 **「能商用吗？」**
 

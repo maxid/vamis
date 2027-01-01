@@ -59,12 +59,12 @@ Amis 语义差异请用「Amis 语义差异」模板，附 Amis 文档链接或�
 - Schema 字段名与 Amis 语义不改写；扩展只加新字段或新 IR `kind`。
 - 渲染器只消费 `schema` / `data` / `env`，禁止组件内直接 `fetch`。
 - 状态用 Pinia hub，不引入 MST。
-- 不复制 Amis 源码、logo、文档原文；公式层来自 MIT 的 `amis-formula@6.13.0`，见 [NOTICE](NOTICE)。
+- 运行时代码用 Vue 3 原生编写，不整段搬运 Amis 的 React/TSX 渲染器源码、不使用 Amis / 百度 logo；组件文档、示例、数据表、字体等沿用 Amis 内容本身是 Apache-2.0 允许的，但必须保留来源署名、在改动文件头部注明修改并在 [NOTICE](NOTICE) 登记。新增示例优先写 Vamis 业务场景与品牌，不冒称官方。公式层来自 MIT 的 `amis-formula@6.13.0`（见 [packages/vamis-formula/LICENSE](packages/vamis-formula/LICENSE)）。
 - 自定义组件走 Vue 组件或已有 `custom` DOM，不把 React 打进产物。
 
 ## 许可
 
-贡献即同意按 Apache-2.0 授权（`@maxid-open/vamis-formula` 为 MIT）。不需要签 CLA。
+贡献即同意按对应目录的许可证授权：主体为 Apache-2.0，`packages/vamis-crypto` 为 MIT，`packages/vamis-formula` 为 MIT（源自 `amis-formula` 的代码必须保留原 `百度智能云爱速搭` MIT 版权行）。不需要签 CLA。
 
 ## 沟通
 

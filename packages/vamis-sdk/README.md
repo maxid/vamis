@@ -84,4 +84,4 @@ cp -r node_modules/@maxid-open/vamis-sdk/dist public/vamis-sdk
 
 ## License
 
-Apache-2.0
+Apache-2.0（见 [LICENSE](https://github.com/maxid/vamis/blob/main/packages/vamis-sdk/LICENSE) 与根目录 [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE)）。构建产物 `dist/` 同时附带 `LICENSE`、`NOTICE` 与 `THIRD_PARTY_LICENSES.txt`（含 `amis-formula` MIT 声明及 Font Awesome Free 的 CC BY 4.0 / SIL OFL 1.1 / MIT 全文）。

@@ -89,4 +89,4 @@ export default {
 
 ## License
 
-MIT
+Apache-2.0（见 [LICENSE](https://github.com/maxid/vamis/blob/main/packages/vamis-ui/LICENSE) 与根目录 [NOTICE](https://github.com/maxid/vamis/blob/main/NOTICE)）。基于 shadcn-vue 的原语上游为 MIT（保留其署名）；`iconfont` 字体文件与部分样式 helper 来自或改写自 Amis（Apache-2.0）；Font Awesome Free 图标为 CC BY 4.0、字体为 SIL OFL 1.1、代码为 MIT。

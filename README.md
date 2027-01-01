@@ -15,11 +15,11 @@ Vamis 是用 Vue 3 + shadcn-vue 原生实现的 **Amis Schema 兼容**低代码�
 ![Vamis 可视化编辑器：左侧空白与页面模板物料、中间水印组件画布、右侧标准契约属性面板](assets/readme/editor.png)
 
 > [!WARNING]
-> **早期 alpha，非百度官方项目，与百度无关联。** npm 包尚未正式发布（当前从源码或 workspace 引用运行），**不建议直接用于关键生产**；适合评估、试用与参与共建。
+> **早期 alpha，非百度官方实现（未获百度背书）。** Vamis 的 Schema 语义、组件文档与大量示例借鉴并改编自 Amis（Apache-2.0），感谢 Amis 团队与社区的开源贡献。npm 包尚未正式发布（当前从源码或 workspace 引用运行），**不建议直接用于关键生产**；适合评估、试用与参与共建。
 
 ## 为什么是 Vamis
 
-- **水标是起点，超越是主线。** Amis 是 Vamis 启动阶段的水标原型（提供 schema 语义与交互基线）；Vamis 稳定外部 Schema 兼容，内部机制持续按自身架构完善并超越原型。
+- **立足兼容基线，持续打磨。** Amis 的 Schema 语义与交互是 Vamis 早期的重要参照和兼容基线；Vamis 在外部 Schema 上保持兼容，内部实现结合 Vue 3 技术栈与自身架构逐步完善。
 - **组件即契约，标准注册一次全链路同源。** 生产级组件携带 `ComponentContract` 与双语词包，经 `registerRenderer` 注册一次，即同时进入运行时渲染、`validateSchema` 校验、YAML/JSON 补全和设计器的物料、属性面板、插槽与事件动作——不需要专用编辑器插件。
 - **设计器结构零特殊，Pro 只是模板与能力。** 作者态 Schema 树 = 画布组件树 = 大纲树；`vamis-pro` 的布局、CRUD、登录与壳以「模板 + 能力」提供，插入即实例化为普通原生积木（插入即分叉），内置空白模板可组装工作流、驾驶舱大屏、安防等非模板业务。
 - **原生 Vue 3 与 token 化 UI。** 渲染器、Scope 数据链、动作与公式都在 Vue 内运行（Pinia 状态枢纽，无 React / MST / iframe 壳）；UI 采用 shadcn-vue / Tailwind token 皮肤，不搬 `cxd-` 前缀与主题 SCSS。
@@ -184,8 +184,8 @@ registerRenderer({
 
 ## 和 Amis 的关系
 
-- **定位边界**：Amis 在 Vamis 中扮演的是兼容基线与早期原型参照（机制优势见「为什么是 Vamis」），不限制 Vamis 长期机制演进的上限。
-- **许可与原创边界**：Amis 为 Apache-2.0；Vamis **不是 fork、不复制 Amis 源码或 logo/文档原文**，UI 用 shadcn-vue / Tailwind 原生重写。公式引擎 `@maxid-open/vamis-formula` 从 MIT 的 `amis-formula@6.13.0` 移植，署名见 [NOTICE](NOTICE)。
+- **定位边界**：Amis 的 Schema 语义与交互是 Vamis 的兼容基线和早期参考（见「为什么是 Vamis」）；Vamis 在兼容外部 Schema 的前提下，按自身技术栈演进内部实现。
+- **许可与来源边界**：运行时代码基于 Vue 3 + shadcn-vue / Tailwind 原生编写，不是 Amis 的 fork，也不使用 Amis 的 React/TSX 渲染器源码；同时**组件文档章节与大量 `schema` 示例改编自 Amis 文档**，行政区划数据表、图表主题配置、iconfont 字体与部分样式 helper 也取自或改写自 Amis（均为 Apache-2.0，继续遵循 Apache-2.0）。公式引擎 `@maxid-open/vamis-formula` 移植自 `amis-formula@6.13.0`（MIT）。完整来源与改动说明见 [NOTICE](NOTICE)。
 - **双站对照工程**：Playwright 把同一份 schema 分别在 Amis 与 Vamis 挂载，按 schema 树结点比较渲染状态、`value`、`getComponentByName`、动作结果与盒模型（含 375px 移动端）。`pnpm compare` 的用例由 P0 用例与文档 `schema` 围栏收割生成（`loadCatalog({ docs: true })` 于 2026-12-31 实算 **2,401** 条，不含 `--all` Amis 侧独立文档收割）。上游参照版本 6.13.0，type 覆盖用 `pnpm status -- --amis ../amis` 复算（结果见 [同步状态](docs/superpowers/specs/2026-10-20-amis-sync-status.md)）。
 
 ## 开发
@@ -256,6 +256,9 @@ docs/design/            组件设计文档；docs/marketing/ 发布材料
 
 ## 许可
 
-Apache-2.0；`@maxid-open/vamis-formula` 为 MIT（来自 `amis-formula@6.13.0`），UI 原语来自 shadcn-vue（MIT）。Amis 概念与 schema 兼容性遵循 Apache-2.0，见 [NOTICE](NOTICE)。
+Vamis 主体以 **Apache-2.0** 授权，完整条款见 [LICENSE](LICENSE)，第三方版权署名与修改说明见 [NOTICE](NOTICE)：
 
-**非百度官方项目，与百度无关联。** 不要在本仓库复制 Amis 源码、logo 或文档原文。
+- **Amis 来源部分（Apache-2.0，`Copyright 2023 Baidu`）**：改编自 Amis 的组件文档与 `schema` 示例、`cityData.ts` 行政区划数据、`chartTheme.ts` 图表主题配置、`iconfont` 字体文件及样式 helper 继续按 Apache-2.0 分发，不因仓库整体授权声明而改变。
+- **MIT 部分与依赖**：`@maxid-open/vamis-formula` 为 MIT（引擎来自 `amis-formula@6.13.0`，见 [packages/vamis-formula/LICENSE](packages/vamis-formula/LICENSE)）；`@maxid-open/vamis-crypto` 为 MIT（其依赖 `sm-crypto` 亦为 MIT）；shadcn-vue 原语为 MIT；Font Awesome Free 图标为 CC BY 4.0、字体为 SIL OFL 1.1、代码为 MIT。
+
+**非百度官方实现，未获百度背书。** 二次分发时请保留 `LICENSE`、`NOTICE` 及源文件中的版权与来源声明，不要使用百度或 Amis 的名称、商标或 logo 暗示官方背书。
