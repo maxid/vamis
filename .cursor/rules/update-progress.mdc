@@ -12,6 +12,7 @@ alwaysApply: true
 ## 档 1 · 每刀必做
 
 1. **`pnpm typecheck` 必须为 0。** 动过会被 `vue-tsc` 扫到的文件时收工再跑；非 0 先修。口径见 [typecheck.mdc](./typecheck.mdc)。
+   - 本地测试门禁用增量选测 `pnpm test:related`（只跑变更相关用例；枢纽改动自动回退整包/全量），**不要每次收工/推送在本地串行全跑根 `pnpm test`**——全量由 CI 15 个并行矩阵分片兜底。
 2. [CONTEXT.md](../../CONTEXT.md) 只改两处，**一句 / 一条**：
    - 「最近交付」本轮做了什么（一句）
    - 「后续计划」下一刀是什么（一条；已做完的划走）

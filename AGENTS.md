@@ -45,6 +45,7 @@ pnpm dev          # 文档（首页）/ 组件 / 示例，默认 http://127.0.0.
 pnpm dev -- --host  # 监听所有网卡；手机用终端 Network 地址（同 Wi-Fi）
 pnpm docs         # 同上（文档不另起端口）
 pnpm test         # formula + core + pro + crypto + editor + sdk vitest（CI 走矩阵分片并行）
+pnpm test:related # 本地增量影响面选测：只跑变更组件/模块相关测试 + 样式/品牌/边界守卫（秒级~半分钟；日常迭代与推送本地用这条）
 pnpm compare:p0   # Amis vs Vamis SDK 盒模型对照（Playwright；失败 exit 1）
 pnpm compare      # 对照 + 文档 schema 收割；用例按 Amis 侧栏 文档/组件/样式
                   # 全局修完必须全量重跑；组件修完只跑自身：`--page button`
@@ -107,6 +108,14 @@ pnpm contract:plan:check # 校验计划完整性、Checklist/状态一致性及�
 3. **档 3 批次**：该 type 告一段落、冲 80%、或改了探针能扫到的静态 schema / 全局 token 才 `pnpm sdk:build` + `pnpm compare --page <type>`。不要因为重组件「一批 1 刀」就每刀对照。见 `.cursor/rules/compare.mdc`。
 
 未合入的项保持原状态并注明阻塞。不要 git commit / push，除非用户当轮明确要求。未经当轮明确批准，禁止执行云端任务（Cloud Agent / 云端子代理）；规则见 `.cursor/rules/cloud-approval.mdc`。
+
+## 本地测试门禁（日常迭代/推送不要默认全跑根 `pnpm test`）
+
+- 根 `pnpm test` 用 `&&` 把 6 个包在本地串行跑全量（5,400+ 用例），只适合**核心枢纽变更、发版前验收或用户明确点名**时在本地跑。
+- **日常迭代与本地提交/推送前默认跑 `pnpm test:related`**（脚本 `scripts/test-related.mjs`）：
+  - 默认取工作区+暂存相对 `HEAD` 的改动与未跟踪新文件；推送前要看相对远端整批提交的影响面用 `pnpm test:related -- --base origin/dev`；只看已暂存用 `-- --cached`；先看计划不执行用 `-- --dry-run`。
+  - 组件改动按 `type` 精确选相关测试并附样式标尺/品牌/包边界/spec 布局守卫；纯 Markdown/规则改动直接跳过 vitest；`manager.ts` / `SchemaRenderer.vue` / `register.ts` / 根 `package.json` / 锁文件等枢纽改动会自动回退对应包全量或根全量 `pnpm test`（安全兜底）。
+- **全量测试门禁由 CI 矩阵兜底**：`.github/workflows/ci.yml` 在 `pull_request` 与合入 `main`（经 `pages.yml` `workflow_call`）把全量拆成 15 个分片在不同 runner 并行跑，分支保护门禁 `check` 全绿才可合入。本地收工档 1 仍以 `pnpm typecheck` 0 为必做。
 
 ## 提交说明
 

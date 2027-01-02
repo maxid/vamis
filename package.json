@@ -24,7 +24,8 @@
     "typecheck": "vue-tsc --noEmit",
     "status": "node scripts/amis-parity.mjs",
     "contract:plan": "node scripts/component-contract-plan.mjs",
-    "contract:plan:check": "node scripts/component-contract-plan.mjs --check"
+    "contract:plan:check": "node scripts/component-contract-plan.mjs --check",
+    "test:related": "node scripts/test-related.mjs"
   },
   "engines": {
     "node": ">=20"
