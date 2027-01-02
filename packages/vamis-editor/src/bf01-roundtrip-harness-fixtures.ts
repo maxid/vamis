@@ -3,6 +3,7 @@ import { createApp, h, nextTick, reactive, type App } from 'vue'
 import { createPinia } from '../../vamis-core/node_modules/pinia'
 import type { SchemaObject } from '@maxid-open/vamis-core'
 import { getComponentContract } from '@maxid-open/vamis/contracts'
+import * as contractsNamespace from '@maxid-open/vamis/contracts'
 import { cleanNodeSourceValue } from './node-source'
 import { filterBl01Contract, type Bl01VariantFilter } from './bl01-roundtrip-fixtures'
 import type { EditorManager } from './manager'
@@ -38,13 +39,19 @@ const mountedRefs: Array<{ el: HTMLElement; manager: () => EditorManager }> = []
 
 afterEach(async () => {
   await unmountBf01All()
-  vi.doUnmock('@maxid-open/vamis/contracts')
+  activeContractContext.canonical = ''
+  activeContractContext.filter = null
 })
 
-export async function bfFlush(rounds = 10) {
-  for (let i = 0; i < rounds; i += 1) await nextTick()
+/**
+ * 收敛 flush 轮数：Vue 同步响应式更新在首轮 nextTick 已刷新组件树，原 10+4 次连续无状态变更的 nextTick 大量为空转。
+ * 保留最多 2 次前置 nextTick + 1 次 setTimeout(0) 宏任务边界（排空异步 watcher / 定时器）+ 2 次收尾 nextTick。
+ */
+export async function bfFlush(rounds = 2) {
+  const count = Math.max(1, Math.min(rounds, 2))
+  for (let i = 0; i < count; i += 1) await nextTick()
   await new Promise((resolve) => setTimeout(resolve, 0))
-  for (let i = 0; i < 4; i += 1) await nextTick()
+  for (let i = 0; i < 2; i += 1) await nextTick()
 }
 
 export async function unmountBf01All() {
@@ -53,33 +60,53 @@ export async function unmountBf01All() {
   await bfFlush(3)
 }
 
-async function loadGeneration(canonical: string, variant: 'A' | 'B', filter: Filter) {
-  vi.resetModules()
-  vi.doMock('@maxid-open/vamis/contracts', async (importOriginal) => {
-    const actual = await importOriginal<ContractsModule>()
-    const wrapContract = (lookup: ReturnType<ContractsModule['getComponentContract']>) => {
-      if (lookup.status !== 'found' || lookup.canonicalType.toLowerCase() !== canonical.toLowerCase()) return lookup
-      const contract = variant === 'A' ? filterBl01Contract(lookup.contract, filter) : lookup.contract
-      return { ...lookup, contract }
-    }
-    return {
-      ...actual,
-      getComponentContract: (type: string) => wrapContract(actual.getComponentContract(type)),
-      getComponentContractLocales: (type: string) => {
-        const found = wrapContract(actual.getComponentContract(type))
-        if (found.status !== 'found') return actual.getComponentContractLocales(type)
-        const loc = actual.getComponentContractLocales(type)
-        return loc.status === 'found' ? { ...loc, locales: loc.locales } : loc
-      },
-    }
-  })
-  await import('@maxid-open/vamis')
-  const { default: VamisEditor } = await import('./VamisEditor.vue')
-  const propMod = await import('./property-contract')
-  return {
-    VamisEditor,
-    resolveProps: (type: string) => propMod.resolveEditorProperties({ type }).properties,
+/**
+ * 同一测试文件内模块图只加载一次，避免原实现每个用例的 B1/A/B2 三代各调一次 vi.resetModules() 并重导全量渲染器与编辑器。
+ * 通过 vi.spyOn 对共享的 contracts 命名空间对象做实时属性替换（Vite SSR 下所有模块每次调用都读取该命名空间属性），
+ * 因此即使宿主测试顶部已静态引入 panel-metadata / manager，也能实时按当前 A/B 上下文过滤契约，无需重载任何模块。
+ */
+const activeContractContext: { canonical: string; filter: Filter | null } = { canonical: '', filter: null }
+let contractSpiesInstalled = false
+let sharedGenerationBundle: Promise<{ VamisEditor: unknown; resolveProps: (type: string) => any }> | null = null
+
+function ensureContractSpies() {
+  if (contractSpiesInstalled) return
+  contractSpiesInstalled = true
+  const originalGet = contractsNamespace.getComponentContract.bind(contractsNamespace)
+  const originalGetLocales = contractsNamespace.getComponentContractLocales.bind(contractsNamespace)
+  const wrapContract = (lookup: ReturnType<ContractsModule['getComponentContract']>) => {
+    if (!activeContractContext.filter || lookup.status !== 'found' || lookup.canonicalType.toLowerCase() !== activeContractContext.canonical.toLowerCase()) return lookup
+    return { ...lookup, contract: filterBl01Contract(lookup.contract, activeContractContext.filter) }
   }
+  vi.spyOn(contractsNamespace, 'getComponentContract').mockImplementation((type: string) => wrapContract(originalGet(type)))
+  vi.spyOn(contractsNamespace, 'getComponentContractLocales').mockImplementation((type: string) => {
+    const found = wrapContract(originalGet(type))
+    if (found.status !== 'found') return originalGetLocales(type)
+    const loc = originalGetLocales(type)
+    return loc.status === 'found' ? { ...loc, locales: loc.locales } : loc
+  })
+}
+
+function getGenerationBundle() {
+  ensureContractSpies()
+  if (!sharedGenerationBundle) {
+    sharedGenerationBundle = (async () => {
+      await import('@maxid-open/vamis')
+      const { default: VamisEditor } = await import('./VamisEditor.vue')
+      const propMod = await import('./property-contract')
+      return {
+        VamisEditor,
+        resolveProps: (type: string) => propMod.resolveEditorProperties({ type }).properties,
+      }
+    })()
+  }
+  return sharedGenerationBundle
+}
+
+async function loadGeneration(canonical: string, variant: 'A' | 'B', filter: Filter) {
+  activeContractContext.canonical = canonical
+  activeContractContext.filter = variant === 'A' ? filter : null
+  return getGenerationBundle()
 }
 
 async function mountGeneration(VamisEditor: unknown, value: SchemaObject, extraProps: Record<string, unknown>) {

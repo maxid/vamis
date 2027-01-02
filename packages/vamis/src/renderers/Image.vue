@@ -42,6 +42,8 @@ import { ImageGalleryHostKey } from './imageGalleryContext'
 const props = defineProps<{
   schema: SchemaObject
   data?: Record<string, any>
+  /** SchemaRenderer 统一透传的禁用标记；声明为 prop 避免 fragment 根节点触发 fallthrough 警告（图片展示本身不据此改变行为）。 */
+  disabled?: boolean
   galleryItems?: ImageGalleryItem[]
   galleryIndex?: number
   /** Images sortType：Amis 把 position/width/height/transform 直接写在 Image 根。 */

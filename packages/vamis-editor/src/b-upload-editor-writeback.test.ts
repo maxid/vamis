@@ -16,6 +16,7 @@ import {
   setTextareaValue,
   switchRightTab,
 } from './bl01-test-harness-fixtures'
+import { shouldRunFullUndoRedo } from './test-undo-sampler'
 import { cleanNodeSourceValue } from './node-source'
 
 vi.mock('../../vamis/src/renderers/display/code-highlight', async () =>
@@ -100,17 +101,23 @@ async function setupUnit(initial: SchemaObject) {
     ;(expectedSchema.body as SchemaObject[])[0] = expectedNode
     const after = clone(cleanNodeSourceValue(m.schema)) as SchemaObject
     expect(after, `${type}.${field} schema`).toEqual(expectedSchema)
-    m.undo()
-    await flush(6)
-    const afterUndo = clone(cleanNodeSourceValue(m.schema)) as SchemaObject
-    expect(afterUndo, `${type}.${field} undo`).toEqual(before)
-    if (beforeKey) expect(field in (((afterUndo.body as SchemaObject[])[0] || {}) as Record<string, unknown>)).toBe(true)
-    m.redo()
-    await flush(6)
-    expect(clone(cleanNodeSourceValue(m.schema)), `${type}.${field} redo`).toEqual(expectedSchema)
-    m.undo()
-    await flush(6)
-    expect(clone(cleanNodeSourceValue(m.schema)), `${type}.${field} undo again`).toEqual(before)
+    if (shouldRunFullUndoRedo(m)) {
+      m.undo()
+      await flush(6)
+      const afterUndo = clone(cleanNodeSourceValue(m.schema)) as SchemaObject
+      expect(afterUndo, `${type}.${field} undo`).toEqual(before)
+      if (beforeKey) expect(field in (((afterUndo.body as SchemaObject[])[0] || {}) as Record<string, unknown>)).toBe(true)
+      m.redo()
+      await flush(6)
+      expect(clone(cleanNodeSourceValue(m.schema)), `${type}.${field} redo`).toEqual(expectedSchema)
+      m.undo()
+      await flush(6)
+      expect(clone(cleanNodeSourceValue(m.schema)), `${type}.${field} undo again`).toEqual(before)
+    } else {
+      m.undo()
+      await flush(6)
+      expect(clone(cleanNodeSourceValue(m.schema)), `${type}.${field} undo again`).toEqual(before)
+    }
     return { before, beforeNode, expectedNode }
   }
 

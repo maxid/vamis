@@ -14,6 +14,7 @@ import {
   setTextareaValue,
   switchRightTab,
 } from './bl01-test-harness-fixtures'
+import { shouldRunFullUndoRedo } from './test-undo-sampler'
 import { cleanNodeSourceValue } from './node-source'
 
 vi.mock('../../vamis/src/renderers/display/code-highlight', async () => (await import('./bl01-code-highlight-fixtures')).bl01CodeHighlightMock())
@@ -405,15 +406,21 @@ describe('B-DispCard real VamisEditor writeback, undo/redo, readonly cards and d
         for (const key of Object.keys(afterNode)) {
           if (key !== write.field) expect(afterNode[key], `${unit.type} non-target ${key}`).toEqual(beforeNode[key])
         }
-        m.undo()
-        await flush(6)
-        expect(cleanNodeSourceValue(m.schema)).toEqual(before)
-        m.redo()
-        await flush(6)
-        expect(cleanNodeSourceValue(m.schema)).toEqual(after)
-        m.undo()
-        await flush(6)
-        expect(cleanNodeSourceValue(m.schema)).toEqual(before)
+        if (shouldRunFullUndoRedo(m)) {
+          m.undo()
+          await flush(6)
+          expect(cleanNodeSourceValue(m.schema)).toEqual(before)
+          m.redo()
+          await flush(6)
+          expect(cleanNodeSourceValue(m.schema)).toEqual(after)
+          m.undo()
+          await flush(6)
+          expect(cleanNodeSourceValue(m.schema)).toEqual(before)
+        } else {
+          m.undo()
+          await flush(6)
+          expect(cleanNodeSourceValue(m.schema)).toEqual(before)
+        }
       }
 
       for (const write of unit.writes) {

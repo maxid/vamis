@@ -12,7 +12,6 @@ export interface EditorProps extends Omit<EditorManagerConfig, 'onChange'> {
   className?: string
   /** 实例级局部积木渲染表（与 `VamisRoot` 的 `renderers` 一致），透传给画布与移动端 iframe 内的 `VamisRoot`。 */
   renderers?: Record<string, LocalRendererEntry>
-  $schemaUrl?: string
   schemas?: Record<string, unknown>
   theme?: string
   schemaFilter?: (schema: SchemaObject, isPreview?: boolean) => SchemaObject

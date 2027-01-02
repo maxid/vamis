@@ -18,10 +18,11 @@ afterEach(async () => {
   document.body.innerHTML = ''
 })
 
-export async function flush(rounds = 10) {
-  for (let i = 0; i < rounds; i += 1) await nextTick()
+export async function flush(rounds = 2) {
+  const count = Math.max(1, Math.min(rounds, 2))
+  for (let i = 0; i < count; i += 1) await nextTick()
   await new Promise((resolve) => setTimeout(resolve, 0))
-  for (let i = 0; i < 4; i += 1) await nextTick()
+  for (let i = 0; i < 2; i += 1) await nextTick()
 }
 
 export async function mountBl01Editor(value: SchemaObject, extraProps: Record<string, unknown> = {}) {

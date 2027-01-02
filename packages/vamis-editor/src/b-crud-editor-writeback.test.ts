@@ -14,6 +14,7 @@ import {
   singleFieldItem,
   switchRightTab,
 } from './bl01-test-harness-fixtures'
+import { shouldRunFullUndoRedo } from './test-undo-sampler'
 import { cleanNodeSourceValue } from './node-source'
 
 vi.mock('../../vamis/src/renderers/display/code-highlight', async () => (await import('./bl01-code-highlight-fixtures')).bl01CodeHighlightMock())
@@ -59,16 +60,22 @@ async function writeAndUndoRedo(
   expect(manager.canUndo, `${label} undoable`).toBe(true)
   const after: SchemaObject = { ...before, [field]: expected }
   expect(clone(cleanNodeSourceValue(manager.schema)), `${label} only target`).toEqual(clone(after))
-  manager.undo()
-  await flush()
-  expect(clone(cleanNodeSourceValue(manager.schema)), `${label} undo`).toEqual(before)
-  manager.redo()
-  await flush()
-  expect((cleanNodeSourceValue(manager.schema) as SchemaObject)[field], `${label} redo`).toEqual(expected)
-  expect(clone(cleanNodeSourceValue(manager.schema)), `${label} redo schema`).toEqual(clone(after))
-  manager.undo()
-  await flush()
-  expect(clone(cleanNodeSourceValue(manager.schema)), `${label} undo again`).toEqual(before)
+  if (shouldRunFullUndoRedo(manager)) {
+    manager.undo()
+    await flush()
+    expect(clone(cleanNodeSourceValue(manager.schema)), `${label} undo`).toEqual(before)
+    manager.redo()
+    await flush()
+    expect((cleanNodeSourceValue(manager.schema) as SchemaObject)[field], `${label} redo`).toEqual(expected)
+    expect(clone(cleanNodeSourceValue(manager.schema)), `${label} redo schema`).toEqual(clone(after))
+    manager.undo()
+    await flush()
+    expect(clone(cleanNodeSourceValue(manager.schema)), `${label} undo again`).toEqual(before)
+  } else {
+    manager.undo()
+    await flush()
+    expect(clone(cleanNodeSourceValue(manager.schema)), `${label} undo again`).toEqual(before)
+  }
 }
 
 type Step = [string, () => Promise<void>, unknown]

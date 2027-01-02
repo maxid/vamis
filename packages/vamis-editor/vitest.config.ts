@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     environment: 'node',
-    maxWorkers: 2,
+    maxWorkers: 4,
     testTimeout: 30000,
+    setupFiles: ['./vitest.setup.ts'],
   },
 })
