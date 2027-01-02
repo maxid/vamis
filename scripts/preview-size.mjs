@@ -30,9 +30,12 @@ const dist = path.resolve(repo, distArg >= 0 ? argv[distArg + 1] || '' : process
  * 2027-01-01：`tabs.toolbar` 看板工具栏与 `ButtonGroupSelect` 外观扩展（横向排布/去表单间距与伪线/appearance separated、text 文字点选与 segmented 滑块皮肤/窄屏换行）
  * 净增约 2.8KB raw CSS（选择器已精简，原 2,205,000 raw 预算余量仅 453B，实测合计 2,207,762，gzip/brotli/JS 均有余量），
  * 仅将 raw 预算按最小步进微调 2,205,000 → 2,208,000；gzip / brotli / jsRaw 三项预算保持不变（当前实测均有 7KB–48KB 余量）。
+ * 2027-01-02：`segmented` 分段轨道高度对齐 `--control-h`（内边距 2px、内部按钮/滑块 calc(var(--control-h) - 4px)）与
+ * `tabs.toolbar` 底对齐防撑开（align-items: flex-end、底间距 4px）净增约 80B raw CSS（精简轨道冗余 height 后实测合计 raw 2,208,020，
+ * 超 2,208,000 预算仅 20B），仅将 raw 预算按最小步进微调 2,208,000 → 2,209,000；gzip / brotli / jsRaw 三项预算保持不变。
  */
 export const PREVIEW_BUDGET = {
-  raw: 2_208_000,
+  raw: 2_209_000,
   gzip: 520_000,
   brotli: 410_000,
   jsRaw: 1_000_000,

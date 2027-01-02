@@ -187,7 +187,7 @@ body:
 
 ## 分段选择器（滑动选中框）
 
-配置 `appearance: segmented` 呈现 Ant Design Pro 看板常见的分段选择器风格：浅灰轨道（`--bgs-segmented-track-bg`）内嵌白色浮起选中块（`--bgs-segmented-thumb-bg` 浅色取 `--card`，深色自动切换为更亮的填充色），按钮本体无边框透明底，选中文字 `--text-color`、未选中文字 `--text-secondary`。
+配置 `appearance: segmented` 呈现 Ant Design Pro 看板常见的分段选择器风格：浅灰轨道（`--bgs-segmented-track-bg`）内嵌白色浮起选中块（`--bgs-segmented-thumb-bg` 浅色取 `--card`，深色自动切换为更亮的填充色），按钮本体无边框透明底，选中文字 `--text-color`、未选中文字 `--text-secondary`。**分段选择器外框总高与日期选择器/输入框一致**：轨道内边距固定 `2px`，内部按钮与滑块高度为 `calc(var(--control-h) - 4px)`（默认 `28px`），轨道自适应总高即为 `var(--control-h)`（默认 `32px`，随控件高度 token 缩放），因此直接放进 `tabs.toolbar` 与日期范围选择器并排时二者严格等高，也不会把标签栏撑高。
 
 切换选项时白色选中块会**平滑滑动**到新选项位置（宽度也同步过渡），滑动阻尼直接复用 Tabs 下划线的 `--tabs-ink-duration`（`0.3s`）与 `--tabs-ink-ease`（`cubic-bezier(0.215, 0.61, 0.355, 1)`）：首次挂载直接就位不滑动，鼠标点击与外部 `setValue` / 数据变更都会驱动滑块滑动；`prefers-reduced-motion: reduce` 时自动关闭滑动动画，容器尺寸变化由 `ResizeObserver` 自动重定位，按钮本身位置不移动。
 

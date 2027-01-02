@@ -629,6 +629,45 @@ body:
 
 想让某个快捷项只对部分选项卡显示时，给 `tabs` 配 `name`（如 `name: activeTab` 把当前选项卡值写进数据域），再在工具栏子节点上用 `visibleOn` 按该字段判断即可。
 
+### 分段滑块工具栏（segmented 与日期范围等高）
+
+把 `button-group-select` 设为 `appearance: segmented` 放进 `toolbar` 时，分段轨道总高与日期选择器同为 `--control-h`（默认 `32px`），二者严格等高；标签栏本身不被拉伸，底部蓝线与灰线保持对齐。
+
+```schema
+type: page
+data:
+  channel: all
+  range:
+    - "2027-01-01"
+    - "2027-12-31"
+body:
+  - type: tabs
+    tabsMode: line
+    toolbar:
+      - type: button-group-select
+        name: channel
+        label: false
+        appearance: segmented
+        options:
+          - { label: 全部渠道, value: all }
+          - { label: 线上, value: online }
+          - { label: 门店, value: store }
+      - type: input-date-range
+        name: range
+        label: false
+        format: YYYY-MM-DD
+        joinValues: false
+    tabs:
+      - title: 销售额
+        body:
+          - type: tpl
+            tpl: "当前渠道：${channel}（${range[0]} 至 ${range[1]}）"
+      - title: 访问量
+        body:
+          - type: tpl
+            tpl: "访问量统计（渠道 ${channel}）"
+```
+
 ## 配置 hash
 
 单个 tab 可写 `hash`。来回切换都会同步地址栏 `#hash`，浏览器前进后退也会切回对应项。
@@ -1282,4 +1321,4 @@ collapseOnExceed: 3
 - **优化（不同于 Amis）**：`tabsMode: line` 的激活下划线切页时滑动到目标项（0.3s、`cubic-bezier(0.215, 0.61, 0.355, 1)` 先快后慢，对齐 Ant Design Tabs ink-bar）。Amis 是立刻换色。`prefers-reduced-motion: reduce` 时不动画。
 - **优化（不同于 Amis）**：溢出是默认行为，不用写字段。标签超出容器宽（横向）或高（`vertical` / `sidebar`）后可滚动且无滚动条，右侧或底部出「更多」。Amis 要写 `collapseOnExceed` 才折叠，默认不按容器裁切。
 - **优化（工具栏机制增强）**：Vamis 把 `toolbar` 放在标签滚动区之外、标签栏最右侧（`margin-inline-start: auto` 靠右对齐），作为独立横向 flex 容器垂直居中排列、清除内部表单项默认底间距，窄屏自动换行；`vertical` / `sidebar` 下排在标签列下方。Amis 把组件级 `toolbar` 放进 `<ul class="Tabs-links">` 内部末端：标签未占满宽度时工具栏紧跟最后一个标签而不是靠右，并随标签列表参与滚动/溢出计算。因此 Vamis 更适合「标签在左 + 快捷筛选/日期范围在右」的看板卡片头部。
-- **设计器增强（结构透明插槽）**：`toolbar` 同时声明在 `tabs` 契约的 `slots` 中（`key: 'toolbar'`），在设计器里工具栏子组件有真实节点索引与 `__editorPath`，可在画布点选、在大纲「工具栏」分组中查看与管理、拖拽新增/移动/删除与撤销重做；属性面板也提供 `toolbar` JSON 编辑。配合 Vamis 扩展的 `button-group-select`（`appearance: 'text'` 文字点选外观选中仅变主题色文字且零位移，或 `appearance: 'segmented'` 分段选择器滑块滑动风格），几行配置即可搭出工具栏右侧切换组。
+- **设计器增强（结构透明插槽）**：`toolbar` 同时声明在 `tabs` 契约的 `slots` 中（`key: 'toolbar'`），在设计器里工具栏子组件有真实节点索引与 `__editorPath`，可在画布点选、在大纲「工具栏」分组中查看与管理、拖拽新增/移动/删除与撤销重做；属性面板也提供 `toolbar` JSON 编辑。配合 Vamis 扩展的 `button-group-select`（`appearance: 'text'` 文字点选外观选中仅变主题色文字且零位移，或 `appearance: 'segmented'` 分段选择器滑块滑动风格——总高固定为 `--control-h` 与日期范围框等高，不会撑高标签栏），几行配置即可搭出工具栏右侧切换组。

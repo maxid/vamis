@@ -5899,7 +5899,7 @@
 .is-segmented {
   position: relative;
   gap: 2px;
-  padding: 4px;
+  padding: 2px;
   border-radius: calc(var(--radius) + 2px);
   background-color: var(--bgs-segmented-track-bg);
 }
@@ -5913,6 +5913,7 @@
 .is-segmented [data-slot='button'],
 .is-segmented [data-slot='button']:hover,
 .is-segmented [data-slot='button']:active {
+  height: calc(var(--control-h) - 4px);
   border: 0;
   background-color: transparent;
   color: var(--text-secondary);
@@ -11108,10 +11109,12 @@ svg.vamis-tag-default-icon {
 }
 .vamis-tabs__nav.is-toolbar {
   flex-wrap: wrap;
+  align-items: flex-end;
 }
 .vamis-tabs--vertical .vamis-tabs__nav.is-toolbar,
 .vamis-tabs--sidebar .vamis-tabs__nav.is-toolbar {
   flex-wrap: nowrap;
+  align-items: stretch;
 }
 .vamis-tabs__toolbar {
   flex: 0 1 auto;
@@ -11123,7 +11126,7 @@ svg.vamis-tag-default-icon {
   max-width: 100%;
   min-width: 0;
   margin-inline-start: auto;
-  padding-bottom: 8px;
+  padding-bottom: 4px;
 }
 .vamis-tabs__toolbar > .vamis-node {
   flex: 0 1 auto;
