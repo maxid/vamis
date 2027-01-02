@@ -407,3 +407,84 @@ describe('ButtonGroupSelect badge stacking and segmented track/thumb tokens', ()
     expect(css).toContain('.vamis-button-group__thumb.is-ready')
   })
 })
+
+describe('FormItem 错误提示共享容器与错误态 focus 光晕', () => {
+  function ruleOf(selector: string): string {
+    const idx = css.indexOf(selector)
+    expect(idx, selector).toBeGreaterThan(-1)
+    return css.slice(idx, css.indexOf('}', idx) + 1)
+  }
+
+  it('错误提示与 description 共用容器盒模型度量（--form-description-* token），错误色仅改 color', () => {
+    const box = ruleOf('.vamis-form-item .vamis-form-item__feedback {')
+    expect(box).toContain('margin: var(--form-description-gap) 0 0')
+    expect(box).toContain('font-size: var(--form-description-font-size)')
+    expect(box).toContain('line-height: var(--lineHeightBase)')
+    const err = ruleOf('.vamis-form-item__feedback.vamis-form__error {')
+    expect(err).toContain('color: var(--destructive)')
+  })
+
+  it('单份文字预算不与底距叠成两行：非末项有反馈时从 margin-bottom 吸收文字行高，末项/末行在项内预留 1 行 min-height，紧凑壳空态不占位', () => {
+    // 非末项有 description / error 时在 @layer components 内吸收 --form-item-gap 底距（24px→2px）
+    const absorbSel = '.vamis-form-item--text-budget.vamis-form-item--has-feedback {'
+    const absorbBody = ruleOf(absorbSel)
+    expect(absorbBody).toContain('margin-bottom: max(0px, calc(var(--form-item-gap) - var(--form-description-gap) - (var(--form-description-font-size) * var(--lineHeightBase))))')
+    const absorbIdx = css.indexOf(absorbSel)
+    // 必须在 @layer components 内（在末项 0,4,0 规则之后、form-group--hor 0,2,0 规则之前）
+    expect(css.lastIndexOf('@layer components {', absorbIdx)).toBeGreaterThan(-1)
+    expect(css.lastIndexOf('.vamis-form .vamis-node:last-child > .vamis-form-item {', absorbIdx)).toBeGreaterThan(-1)
+    expect(css.indexOf('.vamis-form-group--hor .vamis-form-item {', absorbIdx)).toBeGreaterThan(absorbIdx)
+
+    // 末项 / 末行把空态变量切为 block 预留 1 行，非末项默认 none 不占空槽
+    expect(ruleOf('.vamis-form-item--text-budget {')).toContain('--vamis-feedback-empty-display: none')
+    expect(css).toContain('.vamis-form .vamis-node:last-child > .vamis-form-item--text-budget,')
+    expect(css).toContain('.vamis-form-body--column-10 > .vamis-node:nth-last-child(-n + 10) > .vamis-form-item--text-budget {')
+    const lastVarBody = ruleOf('.vamis-form-body--column-10 > .vamis-node:nth-last-child(-n + 10) > .vamis-form-item--text-budget {')
+    expect(lastVarBody).toContain('--vamis-feedback-empty-display: block')
+
+    const empty = ruleOf('.vamis-form-item .vamis-form-item__feedback.is-empty {')
+    expect(empty).toContain('display: var(--vamis-feedback-empty-display, none)')
+    expect(empty).toContain('min-height: calc(var(--form-description-font-size) * var(--lineHeightBase))')
+    const whereIdx = css.indexOf(') .vamis-form-item__feedback.is-empty {')
+    expect(whereIdx).toBeGreaterThan(-1)
+    const whereStart = css.lastIndexOf(':where(', whereIdx)
+    const whereSel = css.slice(whereStart, whereIdx)
+    for (const compact of ["[data-slot='table-cell']", '.vamis-input-group', '.vamis-tabs__toolbar', '.vamis-editor-controls', '.vamis-table-search__body']) {
+      expect(whereSel).toContain(compact)
+    }
+    expect(css.slice(whereIdx, css.indexOf('}', whereIdx) + 1)).toContain('display: none !important')
+  })
+
+  it('错误边框落在真实带边框外盒（date-range 外盒而非内部 input），错误态 focus 用红色光晕 token 且不泛蓝', () => {
+    expect(css).toContain('--form-item-on-error-focus-glow: 0 0 0 3px color-mix(in srgb, var(--form-item-on-error-border-color) 18%, transparent)')
+
+    const baseBorder = ruleOf('.vamis-form-item.is-error .vamis-text-control__input,')
+    expect(baseBorder).toContain('border: 1px solid var(--form-item-on-error-border-color) !important')
+    const baseSelEnd = css.indexOf('{', css.indexOf('.vamis-form-item.is-error .vamis-text-control__input,'))
+    const baseSel = css.slice(css.indexOf('.vamis-form-item.is-error .vamis-text-control__input,'), baseSelEnd)
+    expect(baseSel).toContain('.vamis-form-item.is-error .vamis-date-range,')
+    expect(baseSel).not.toContain('.vamis-date-range__input')
+    expect(baseSel).not.toContain('.vamis-search-box__input')
+    expect(baseSel).toContain('.vamis-form-item.is-error .vamis-input-tag__control,')
+
+    // InputText：红光晕在外层整组壳（不加 !important，兼容组内抑制/移动端去 glow），内层输入盒 focus 不再叠一层 ring
+    const textOuter = ruleOf('.vamis-form-item.is-error .vamis-text-control.is-focused {')
+    expect(textOuter).toContain('box-shadow: var(--form-item-on-error-focus-glow);')
+    expect(textOuter).not.toContain('!important')
+    const textInner = ruleOf('.vamis-form-item.is-error .vamis-text-control__input:focus-within,')
+    expect(textInner).toContain('box-shadow: none')
+
+    // Number：红光晕在外层 number-control，内层 number 不叠 ring
+    const numOuter = ruleOf('.vamis-form-item.is-error .vamis-number-control:has(.vamis-number.is-focused),')
+    expect(numOuter).toContain('box-shadow: var(--form-item-on-error-focus-glow) !important')
+
+    // Select / Textarea / DateRange 等自带光晕控件 focus 红光晕 token
+    expect(css).toContain('.vamis-form-item.is-error .vamis-date-range.is-focused,')
+    const selfGlow = ruleOf('.vamis-form-item.is-error .vamis-textarea-control__native:focus,')
+    expect(selfGlow).toContain('border-color: var(--form-item-on-error-border-color) !important')
+    expect(selfGlow).toContain('box-shadow: var(--form-item-on-error-focus-glow)')
+
+    // InputTable / Combo 外壳报错时，嵌套未出错 FormItem 的外层包装光晕同样不刷红
+    expect(css).toContain('.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-text-control.is-focused {')
+  })
+})

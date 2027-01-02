@@ -33,9 +33,12 @@ const dist = path.resolve(repo, distArg >= 0 ? argv[distArg + 1] || '' : process
  * 2027-01-02：`segmented` 分段轨道高度对齐 `--control-h`（内边距 2px、内部按钮/滑块 calc(var(--control-h) - 4px)）与
  * `tabs.toolbar` 底对齐防撑开（align-items: flex-end、底间距 4px）净增约 80B raw CSS（精简轨道冗余 height 后实测合计 raw 2,208,020，
  * 超 2,208,000 预算仅 20B），仅将 raw 预算按最小步进微调 2,208,000 → 2,209,000；gzip / brotli / jsRaw 三项预算保持不变。
+ * 2027-01-02：FormItem 错误提示与 description 共用容器盒模型 + 单份文字预算（非末项底距吸收、末项/末行项内预留 1 行）+ 错误态 focus 红光晕
+ * （InputText/Number 红光晕落外层壳、DateRange 红框归外盒、addOn/unit 边色与嵌套非错误项复位）净增约 3.1KB raw CSS，
+ * 实测合计 raw 2,211,140（JS 954,364 不变，gzip 513,518 / brotli 400,342 均有余量），仅将 raw 预算最小步进微调 2,209,000 → 2,212,000。
  */
 export const PREVIEW_BUDGET = {
-  raw: 2_209_000,
+  raw: 2_212_000,
   gzip: 520_000,
   brotli: 410_000,
   jsRaw: 1_000_000,

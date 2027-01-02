@@ -351,6 +351,10 @@ export default defineConfig({
     fs: {
       allow: [repo],
     },
+    // dev 运行期间跑 pnpm build / vitepress build 时，产物与缓存写入不能灌进 watcher（fsevents 洪峰会卡死主线程）
+    watch: {
+      ignored: ['**/dist/**', '**/.vitepress/dist/**', '**/.vitepress/cache/**', '**/.gstack/**'],
+    },
   },
   preview: {
     ...lan,

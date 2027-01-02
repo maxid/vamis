@@ -896,6 +896,55 @@ body:
 }
 ```
 
+#### 校验提示不撑开表单、错误态 focus 保持红色
+
+Vamis 中校验错误文字与 `description` **共用同一个底部文字容器**（同一套 `--form-description-gap` / `--form-description-font-size` 排版度量）：
+
+- 配了 `description` 的字段：报错时直接在该容器位置把说明切换为红色错误文案，说明与错误不叠放，单行场景高度不变；清除错误后原容器恢复 `description`。
+- 没配 `description` 的常规（`normal`）/ 水平（`horizontal`）字段：**每个表单项只占一份一行文字预算，绝不把文字行与底距叠成两行间距**。非末项本身有 `--form-item-gap`（默认 24px）底距，空态不额外占位（输入框底到下一标签顶保持 24px，不会多出「22px 空槽 + 24px 底距 = 46px」的大空隙）；出现 `description` 或 `error` 时，文字块直接在这份间距带内呈现（`margin-bottom` 吸收等量行高），后续字段位置与表单总高不变。
+- **表单最后一项 / 多列末行同样预算文字高度**：末项 `margin-bottom` 为 `0`、无外侧底距可借，因此在项内预留一行文字槽位把验证/描述高度计入末项自身高度；末项报错原地填入该槽位，末项高度、表单总高、底部提交按钮栏位置全部零变化，错误文字也不会贴到面板底边或叠压按钮。
+- 紧凑嵌入场景（表格单元格、`input-group` 子项、`tabs.toolbar`、CRUD 筛选栏、Combo 子项、设计器属性面板等）不预占空槽位，保持原有紧凑高度。
+- 校验失败的红框字段在 focus / 下拉展开时仍保持红色边框与红光晕（`--form-item-on-error-focus-glow`），不会变回蓝色焦点环。`input-text` / `input-number` 的光晕与非错误态一样落在外层整组壳上（addOn / 单位同步红边），不会内外叠两层光晕；日期范围红框画在外盒上，内部输入段不会出现多余内框。
+
+下面示例点击底部「提交」触发必填 / 长度校验（最后一项「有效期」是表单真正的末项，走项内预留文字槽位；前两项走非末项底距吸收），可对比非末项间距恒定为一份、末项与底部按钮栏位置均不变；直接点击报错的输入框或日期范围可看到红色 focus 态：
+
+```schema: scope="body"
+{
+  "type": "form",
+  "api": "/api/mock2/form/saveForm",
+  "body": [
+    {
+      "type": "input-text",
+      "label": "无描述字段",
+      "name": "plainName",
+      "required": true,
+      "validationErrors": {
+        "isRequired": "请填写姓名"
+      }
+    },
+    {
+      "type": "input-text",
+      "label": "有描述字段",
+      "name": "account",
+      "required": true,
+      "validations": {
+        "minLength": 4
+      },
+      "validationErrors": {
+        "minLength": "账号至少 4 位字符"
+      },
+      "description": "4 位以上的字母或数字，用于登录"
+    },
+    {
+      "type": "input-date-range",
+      "label": "有效期（末项无描述）",
+      "name": "validRange",
+      "required": true
+    }
+  ]
+}
+```
+
 默认的校验信息如下，可以直接配置文字，也可用多语言中的 key。key 对应的 zh-CN 文案在 `@maxid-open/vamis-core` 的 `validateLocaleZh`。
 
 ```json
@@ -1526,3 +1575,4 @@ body:
 - 可包在 IR 信封 `apiVersion: lcdp.ir/v1` + `kind: UiPage` 里，`spec` 仍是这棵 widget 树。
 - 已接路径值、`requiredOn`、`validateOnChange`、`submitOnChange`、`clearValueOnHidden`、`static` / `staticOn` / `staticSchema`（选择器 `limit` → `tags` / `words`）、`staticClassName` / `staticLabelClassName` / `staticInputClassName`、事件动作 `static` / `nonstatic`、`disabled` / `hidden`、`validateApi`、提交 `errors` 与 Combo / Table 路径级报错、`autoFill`（映射 / `api` + `fillMapping` / `showSuggestion` 参照录入 / `silent`）、`debug`、`validations` / `validationErrors`（对象与逗号字符串、`$1`、默认 `validate.*` key、中文文案、`isUrl.schemes`）、表单项 `validate`（函数 / 受信任字符串，可 Promise）。未写 `label` 仍占水平表单标签列；`button-toolbar` 是表单项，`button` / `action` 不是。默认 `mode: normal` 标签在上；`mode: inline` 项并排且项内左右；`type: group` 把 `mode` 传给子项。链接走 `--link-color` `#2468f2`、无下划线。属性表四列对齐 Amis（类型链到 `/types/`、`/concepts/`），并保留 Vamis 字段（`mode` / `size` / `staticOn` / `hidden` / `validationErrors` 等）。没有 Amis 版本列，也不链到 Amis 示例页。
 - 与 Amis 的差异：`themeCss` / `wrapperCustomStyle` 走全局主题管道；作者 `className` 按全仓约定落 `.vamis-node` 包装层，静态态 `staticClassName` 落 `.vamis-form-item` 根并替换包装层 `className`；`autoFill.showSuggestion` 弹层复用 Vamis Picker / CRUD，不搬 Amis React schema；`autoFill.silent` 为对齐文档新增的静默开关（Amis 6.13.0 `Item.tsx` 只读 `autoFill.api.silent`），两者任一为 true 静默。
+- 校验提示与错误态 focus 为 Vamis 体验增强：Amis 6.13.0 同时叠放 `Form-feedback` 与 `Form-description` 且报错把后续字段外推 22px、focus 无错误光晕；Vamis 让错误提示与 `description` 共用同一容器节点与 `--form-description-*` 排版度量，并把每个表单项的文字预算统一为一份（非末项从 `--form-item-gap` 底距吸收文字行高、不与底距叠成两行间距；末项/多列末行在项内预留一行文字高度计入项高），常规场景报错时后续字段、末项与底部按钮栏、表单总高均不外推，错误态 focus 保留 Vamis 红光晕 token `--form-item-on-error-focus-glow`（非错误态的蓝色 `--control-focus-glow` 在 `is-error` 下不再出现）。

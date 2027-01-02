@@ -421,6 +421,7 @@
   --form-item-on-error-color: var(--text-secondary);
   --form-item-on-error-border-color: var(--destructive);
   --form-item-on-error-bg: var(--colors-neutral-fill-11);
+  --form-item-on-error-focus-glow: 0 0 0 3px color-mix(in srgb, var(--form-item-on-error-border-color) 18%, transparent);
   /* 对齐 Amis `--Form-description-*`（text-5 / size-8 / gap-xs）。 */
   --form-description-color: var(--text-tertiary);
   --form-description-font-size: var(--fontSizeSm);
@@ -1434,6 +1435,14 @@
   /* SchemaRenderer 每项外包一层 .vamis-node，FormItem 自己永远是 last-child。只清表单 body 里最后一个节点。 */
   .vamis-form .vamis-node:last-child > .vamis-form-item {
     margin-bottom: 0;
+  }
+  /*
+   * 有 description / error 时从 --form-item-gap 底距吸收 1 行文字块高度（默认 24px→2px）：
+   * 文字与底距共用一个间距带，不再叠成「22px 文字 + 24px 底距 = 46px」两行空隙。
+   * 放 @layer components 且 (0,2,0)：上方末项 (0,4,0)、下方 form-group--hor 等 margin-bottom:0 规则照旧优先。
+   */
+  .vamis-form-item--text-budget.vamis-form-item--has-feedback {
+    margin-bottom: max(0px, calc(var(--form-item-gap) - var(--form-description-gap) - (var(--form-description-font-size) * var(--lineHeightBase))));
   }
   /* Form 管布局：horizontal / normal 包装层块级 100%。叶子（Image）的 inline-block 留在内层。 */
   .vamis-form .vamis-node:has(> .vamis-form-item--horizontal),
@@ -5984,36 +5993,63 @@
 /*
  * Amis `Form-item.is-error` 是验证态的唯一传递点：
  * 控件边框 / focus 跟 `--Form-item-onError-*` 走，错误文案继续用 destructive。
+ * 边框只画在真实带边框的盒子上（date-range 外盒，不给内部无边框 input 加框；TreeSearchBox 原生 input 同理不画）。
  */
 .vamis-form-item.is-error .vamis-text-control__input,
 .vamis-form-item.is-error .vamis-textarea-control__native,
 .vamis-form-item.is-error .vamis-select__input,
 .vamis-form-item.is-error .vamis-number,
-.vamis-form-item.is-error .vamis-date-range__input,
+.vamis-form-item.is-error .vamis-date-range,
 .vamis-form-item.is-error .vamis-input-tree__control,
-.vamis-form-item.is-error .vamis-search-box__input,
+.vamis-form-item.is-error .vamis-input-tag__control,
+.vamis-form-item.is-error .vamis-color-picker,
 .vamis-form-item.is-error [data-slot='input'],
 .vamis-form-item.is-error [data-slot='textarea'],
 .vamis-form-item.is-error [data-slot='select-trigger'] {
   border: 1px solid var(--form-item-on-error-border-color) !important;
   background-color: var(--form-item-on-error-bg);
 }
+/* addOn / 数字单位只改边色，保留拼缝 0 边宽。 */
+.vamis-form-item.is-error .vamis-text-control__addon--text,
+.vamis-form-item.is-error .vamis-text-control__addon--button [data-slot='button'],
+.vamis-form-item.is-error .vamis-number__unit {
+  border-color: var(--form-item-on-error-border-color) !important;
+}
 .vamis-form-item.is-error > .vamis-form-item__label {
   color: var(--form-item-on-error-color);
 }
 
+/*
+ * 错误态 focus 保持红色光晕、不变蓝：
+ * - InputText / Number 非错误 glow 在外层整组壳（lessons「focus glow 包整组」），错误态红光晕同样落外层壳、内层盒清 ring 防双层叠光；
+ *   外层 text-control 不加 !important，让 input-group 内层抑制与 ≤767px 去 glow 规则继续生效。
+ * - Select / Textarea / DateRange 等自带光晕的控件在自身画红光晕（unlayered 压过 @layer utilities 与低优先级规则，不加 !important 以兼容组内抑制）。
+ */
+.vamis-form-item.is-error .vamis-text-control.is-focused {
+  box-shadow: var(--form-item-on-error-focus-glow);
+}
 .vamis-form-item.is-error .vamis-text-control__input:focus-within,
+.vamis-form-item.is-error .vamis-number.is-focused {
+  box-shadow: none;
+}
+.vamis-form-item.is-error .vamis-number-control:has(.vamis-number.is-focused),
+.vamis-form-item.is-error .vamis-number-control.is-unit-focus {
+  box-shadow: var(--form-item-on-error-focus-glow) !important;
+}
 .vamis-form-item.is-error .vamis-textarea-control__native:focus,
 .vamis-form-item.is-error .vamis-select__input.is-focused,
-.vamis-form-item.is-error .vamis-number.is-focused,
-.vamis-form-item.is-error .vamis-date-range__input:focus-within,
+.vamis-form-item.is-error .vamis-date-range.is-focused,
+.vamis-form-item.is-error .vamis-date-range:focus-within,
 .vamis-form-item.is-error .vamis-input-tree__control:focus-within,
-.vamis-form-item.is-error .vamis-search-box__input:focus-within,
+.vamis-form-item.is-error .vamis-input-tag__control:focus-within,
+.vamis-form-item.is-error .vamis-input-tag.is-focused .vamis-input-tag__control,
+.vamis-form-item.is-error .vamis-color-picker.is-focused,
+.vamis-form-item.is-error .vamis-color-picker.is-open,
 .vamis-form-item.is-error [data-slot='input']:focus,
 .vamis-form-item.is-error [data-slot='textarea']:focus,
 .vamis-form-item.is-error [data-slot='select-trigger']:focus-visible {
   border-color: var(--form-item-on-error-border-color) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-item-on-error-border-color) 18%, transparent);
+  box-shadow: var(--form-item-on-error-focus-glow);
 }
 
 /*
@@ -6025,9 +6061,10 @@
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-textarea-control__native,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-select__input,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-number,
-.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-date-range__input,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-date-range,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-input-tree__control,
-.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-search-box__input,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-input-tag__control,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-color-picker,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='input'],
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='textarea'],
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='select-trigger'] {
@@ -6035,18 +6072,31 @@
   background-color: var(--card);
   box-shadow: none;
 }
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-text-control__addon--text,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-text-control__addon--button [data-slot='button'],
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-number__unit {
+  border-color: var(--input) !important;
+}
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-text-control__input:focus-within,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-textarea-control__native:focus,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-select__input.is-focused,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-number.is-focused,
-.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-date-range__input:focus-within,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-date-range.is-focused,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-input-tree__control:focus-within,
-.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-search-box__input:focus-within,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-input-tag__control:focus-within,
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-color-picker.is-focused,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='input']:focus,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='textarea']:focus,
 .vamis-form-item.is-error .vamis-form-item:not(.is-error) [data-slot='select-trigger']:focus-visible {
   border-color: var(--control-focus-border) !important;
   box-shadow: var(--control-focus-glow);
+}
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-text-control.is-focused {
+  box-shadow: var(--control-focus-glow);
+}
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-number-control:has(.vamis-number.is-focused),
+.vamis-form-item.is-error .vamis-form-item:not(.is-error) .vamis-number-control.is-unit-focus {
+  box-shadow: var(--control-focus-glow) !important;
 }
 
 /* 对齐 Amis `.Form-description`：字符串 description 走 innerHTML，不要 muted 工具类。 */
@@ -6058,6 +6108,64 @@
   line-height: var(--lineHeightBase);
   margin-top: var(--form-description-gap);
   font-size: var(--form-description-font-size);
+}
+
+/* 错误提示与 description 共用同一容器节点与排版 token：切换只换文案与颜色，不换盒模型度量。 */
+.vamis-form-item .vamis-form-item__feedback {
+  display: block;
+  word-break: break-word;
+  margin: var(--form-description-gap) 0 0;
+  font-size: var(--form-description-font-size);
+  font-weight: var(--fontWeightNormal);
+  line-height: var(--lineHeightBase);
+}
+.vamis-form-item__feedback.vamis-form__error {
+  color: var(--destructive);
+}
+
+/*
+ * 空态槽位只在「底距为 0 无外侧预算可借」的末项 / 末行显示并预留 1 行 min-height（文字高度计入项内）；
+ * 其余预算项空态 display:none 不占位（间距由上方 margin-bottom 规则统一保持一份 --form-item-gap）。
+ * 变量由 .vamis-form-item--text-budget 自身显式定义，嵌套内层表单项各读各的根变量，不串值。
+ */
+.vamis-form-item--text-budget {
+  --vamis-feedback-empty-display: none;
+}
+.vamis-form .vamis-node:last-child > .vamis-form-item--text-budget,
+.vamis-panel-body > .vamis-node:last-child > .vamis-form-item--text-budget,
+.vamis-form-body--column-1 > .vamis-node:nth-last-child(-n + 1) > .vamis-form-item--text-budget,
+.vamis-form-body--column-2 > .vamis-node:nth-last-child(-n + 2) > .vamis-form-item--text-budget,
+.vamis-form-body--column-3 > .vamis-node:nth-last-child(-n + 3) > .vamis-form-item--text-budget,
+.vamis-form-body--column-4 > .vamis-node:nth-last-child(-n + 4) > .vamis-form-item--text-budget,
+.vamis-form-body--column-5 > .vamis-node:nth-last-child(-n + 5) > .vamis-form-item--text-budget,
+.vamis-form-body--column-6 > .vamis-node:nth-last-child(-n + 6) > .vamis-form-item--text-budget,
+.vamis-form-body--column-7 > .vamis-node:nth-last-child(-n + 7) > .vamis-form-item--text-budget,
+.vamis-form-body--column-8 > .vamis-node:nth-last-child(-n + 8) > .vamis-form-item--text-budget,
+.vamis-form-body--column-9 > .vamis-node:nth-last-child(-n + 9) > .vamis-form-item--text-budget,
+.vamis-form-body--column-10 > .vamis-node:nth-last-child(-n + 10) > .vamis-form-item--text-budget {
+  --vamis-feedback-empty-display: block;
+}
+.vamis-form-item .vamis-form-item__feedback.is-empty {
+  display: var(--vamis-feedback-empty-display, none);
+  min-height: calc(var(--form-description-font-size) * var(--lineHeightBase));
+}
+:where(
+  [data-slot='table-cell'],
+  .vamis-input-group,
+  .vamis-tabs__toolbar,
+  .vamis-table-search__body,
+  .vamis-combo-item-inner,
+  .vamis-form-group--hor,
+  .vamis-card-fieldValue,
+  .vamis-crud-page-switch,
+  .vamis-quick-edit-popover__body,
+  .vamis-auto-fill-suggestion,
+  .vamis-editor-controls,
+  .vamis-editor-right-panel,
+  .vamis-event-schema-form,
+  .vamis-event-setting-body
+) .vamis-form-item__feedback.is-empty {
+  display: none !important;
 }
 
 /* 压过 utilities `.inline-block`：Form-item--normal/horizontal 即使在 page body 也是块级 100%（Amis wrapControl）。不要只挂 `.vamis-form` 里。 */
@@ -19963,7 +20071,7 @@ svg.icon-fail {
 .vamis-form-item.is-error .vamis-input-group:focus-within,
 .vamis-form-item.is-error .vamis-input-group:has(.is-focused),
 .vamis-form-item.is-error .vamis-input-group:has(.is-opened) {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-item-on-error-border-color) 18%, transparent);
+  box-shadow: var(--form-item-on-error-focus-glow);
 }
 .vamis-form-item:has(.vamis-input-group),
 .vamis-form-item:has(.vamis-input-group) > .vamis-form-item__value {

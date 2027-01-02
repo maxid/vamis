@@ -244,6 +244,23 @@ const isStatic = computed(() =>
     statusStaticOf(props.schema, itemData.value),
   ),
 )
+/**
+ * 常规/水平字段参与底部文字预算：每个表单项只占一份 1 行文字空间，不与全量底距叠成两行。
+ * - 非末项：底距本身作预算，空态不占位；有 description/error 时由 CSS 从 margin-bottom 吸收文字行高。
+ * - 末项 / 末行（margin-bottom 为 0）：在项内预留 1 行槽位把文字高度计入项高，报错原地填入不外推底部。
+ * 紧凑嵌入壳由 CSS 让空槽位 display:none 不占位。
+ */
+const budgetFeedback = computed(
+  () =>
+    !props.container
+    && (layout.value === 'normal' || layout.value === 'horizontal')
+    && !isStatic.value
+    && props.schema.type !== 'button-toolbar'
+    && props.schema.type !== 'control',
+)
+const hasDescriptionContent = computed(() => !!(descriptionNode.value || descriptionHtml.value))
+const hasFeedbackContent = computed(() => !!error.value || hasDescriptionContent.value)
+const showFeedbackBox = computed(() => hasFeedbackContent.value || budgetFeedback.value)
 const { themeClass: formItemThemeClass, wrapperClass: formItemWrapperClass } = useCustomStyle(
   () => props.schema,
   { inject: false },
@@ -370,7 +387,7 @@ const paintLabel = computed(() => {
   <div
     ref="rootEl"
     class="vamis-form-item"
-    :class="[itemLayoutClass, itemStaticClass, formItemWrapperClass, { 'is-error': !!error, 'is-disabled': props.schema.disabled === true, 'vamis-form-item--has-label-width': !!labelWidthStyle }]"
+    :class="[itemLayoutClass, itemStaticClass, formItemWrapperClass, { 'is-error': !!error, 'is-disabled': props.schema.disabled === true, 'vamis-form-item--has-label-width': !!labelWidthStyle, 'vamis-form-item--text-budget': budgetFeedback, 'vamis-form-item--has-feedback': hasFeedbackContent }]"
     :style="labelWidthVarStyle"
     :data-name="schema.inputOnly ? undefined : schema.name"
     @focusin="onItemFocusIn"
@@ -435,20 +452,19 @@ const paintLabel = computed(() => {
       <div v-if="controlRemark" class="vamis-form-item__control-remark shrink-0" data-form-item-remark="control">
         <SchemaRenderer :schema="controlRemark" :extra-data="itemData" />
       </div>
-      <p v-if="error" :class="['vamis-form__error', controlRemark && 'w-full']">{{ error }}</p>
       <div
-        v-else-if="descriptionNode"
-        class="vamis-form-description"
-        :class="[descriptionClass, formItemDescThemeClass('descriptionClassName'), controlRemark && 'w-full']"
+        v-if="showFeedbackBox"
+        class="vamis-form-item__feedback"
+        :class="error
+          ? ['vamis-form__error', controlRemark && 'w-full']
+          : hasDescriptionContent
+            ? ['vamis-form-description', descriptionClass, formItemDescThemeClass('descriptionClassName'), controlRemark && 'w-full']
+            : ['is-empty', controlRemark && 'w-full']"
       >
-        <SchemaRenderer :schema="descriptionNode" :extra-data="itemData" />
+        <template v-if="error">{{ error }}</template>
+        <SchemaRenderer v-else-if="descriptionNode" :schema="descriptionNode" :extra-data="itemData" />
+        <div v-else-if="descriptionHtml" class="vamis-form-item__feedback-html" v-html="descriptionHtml" />
       </div>
-      <div
-        v-else-if="descriptionHtml"
-        class="vamis-form-description"
-        :class="[descriptionClass, formItemDescThemeClass('descriptionClassName'), controlRemark && 'w-full']"
-        v-html="descriptionHtml"
-      />
     </div>
     <AutoFillSuggestion
       v-if="suggestionOpen"
