@@ -273,4 +273,11 @@ export const TABS_CONTRACT: ComponentContract = {
   properties: TABS_PROPERTIES,
   styles: TABS_STYLES,
   events: TABS_EVENTS,
+  slots: [
+    {
+      key: 'toolbar',
+      labelKey: 'Tabs.slot.toolbar',
+      multiple: true,
+    },
+  ],
 }

@@ -43,6 +43,32 @@ export function mergeExtraChildCollections(
 }
 
 /**
+ * 组件契约 `slots` 声明的子插槽集合（含轨道 A 已声明 `slots` 的内建组件，如 `tabs.toolbar`）：
+ * 只产出 schema 上实际存在的非空集合；数组保留原始元素下标，单对象包装成单元素节点列表以便 `getNodeAt` 按 `key.0` 还原。
+ */
+export function slotsChildCollections(
+  schema: SchemaObject,
+  slots?: readonly { key: string }[],
+): EditorChildCollection[] | undefined {
+  if (!schema || typeof schema !== 'object' || !Array.isArray(slots) || !slots.length) return undefined
+  const out: EditorChildCollection[] = []
+  const seen = new Set<string>()
+  for (const slot of slots) {
+    const key = slot && typeof slot.key === 'string' ? slot.key : ''
+    if (!key || seen.has(key)) continue
+    const raw = schema[key]
+    if (Array.isArray(raw)) {
+      out.push({ key, nodes: raw as SchemaNode[] })
+      seen.add(key)
+    } else if (raw && typeof raw === 'object') {
+      out.push({ key, nodes: [raw as SchemaNode] })
+      seen.add(key)
+    }
+  }
+  return out.length ? out : undefined
+}
+
+/**
  * 按编辑器扩展后的子集合标注 `__editorPath`（语义与 core `annotateEditorPaths` 一致：所有对象均写路径）。
  * 只作用于预览克隆体，不回写 `manager.state.schema`。
  */

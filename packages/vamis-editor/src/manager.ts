@@ -57,7 +57,7 @@ import type { SchemaNode } from '@maxid-open/vamis-core'
 import type { ComponentContractDiagnostic, ComponentPropertyContract, ComponentStyleContract } from '@maxid-open/vamis/contracts'
 import { getComponentContract } from '@maxid-open/vamis/contracts'
 import type { EditorActionField } from './event-actions'
-import { mergeExtraChildCollections, type EditorChildCollection } from './child-collections'
+import { mergeExtraChildCollections, slotsChildCollections, type EditorChildCollection } from './child-collections'
 import {
   composePropertyContractPanel,
   hasContractPropertyReferences,
@@ -637,6 +637,11 @@ export class EditorManager {
 
   resolveChildCollections(schema: SchemaObject): EditorChildCollection[] {
     return mergeExtraChildCollections(schema, [
+      (target) => {
+        if (!target?.type) return undefined
+        const lookup = getComponentContract(target.type)
+        return lookup.status === 'found' ? slotsChildCollections(target, lookup.contract.slots) : undefined
+      },
       ...this.plugins.map((plugin) =>
         plugin.extraChildCollections ? plugin.extraChildCollections.bind(plugin) : undefined,
       ),

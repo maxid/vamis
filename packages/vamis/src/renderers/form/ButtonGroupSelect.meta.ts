@@ -27,6 +27,13 @@ const BTN_LEVEL_OPTIONS = actionLevelValues().map((value) => ({
   value,
 }))
 
+const APPEARANCE_OPTIONS = [
+  { labelKey: 'ButtonGroupSelect.property.appearance.option.default', value: 'default' },
+  { labelKey: 'ButtonGroupSelect.property.appearance.option.separated', value: 'separated' },
+  { labelKey: 'ButtonGroupSelect.property.appearance.option.text', value: 'text' },
+  { labelKey: 'ButtonGroupSelect.property.appearance.option.segmented', value: 'segmented' },
+]
+
 const BUTTON_GROUP_SELECT_OWN_PROPERTIES: readonly ComponentPropertyContract[] = [
   { name: 'btnLevel', labelKey: 'ButtonGroupSelect.property.btnLevel', valueType: 'string', edit: 'auto', options: BTN_LEVEL_OPTIONS.map((o) => ({ ...o })) },
   { name: 'btnActiveLevel', labelKey: 'ButtonGroupSelect.property.btnActiveLevel', valueType: 'string', edit: 'auto', options: BTN_LEVEL_OPTIONS.map((o) => ({ ...o })) },
@@ -35,6 +42,7 @@ const BUTTON_GROUP_SELECT_OWN_PROPERTIES: readonly ComponentPropertyContract[] =
   { name: 'vertical', labelKey: 'ButtonGroupSelect.property.vertical', valueType: 'boolean', edit: 'auto' },
   { name: 'tiled', labelKey: 'ButtonGroupSelect.property.tiled', valueType: 'boolean', edit: 'auto' },
   { name: 'block', labelKey: 'ButtonGroupSelect.property.block', valueType: 'boolean', edit: 'auto' },
+  { name: 'appearance', labelKey: 'ButtonGroupSelect.property.appearance', valueType: 'string', edit: 'auto', options: APPEARANCE_OPTIONS.map((o) => ({ ...o })) },
   { name: 'badge', labelKey: 'ButtonGroupSelect.property.badge', valueType: 'object', edit: 'custom' },
   { name: 'buttons', labelKey: 'ButtonGroupSelect.property.buttons', valueType: 'array', edit: 'custom' },
   ...createOptionReadOnlyProperties('ButtonGroupSelect'),

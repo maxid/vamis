@@ -59,7 +59,7 @@ describe('B-L02 CCP-012 tabs canonical contract', () => {
 })
 
 describe('B-L02 tabs panel property layout T-R2', () => {
-  it('replaces handwritten tabsMode/defaultKey/activeKey/source controls with contract refs, keeps one list-items-editor for tabs and readonly toolbar with zero diagnostics', () => {
+  it('replaces handwritten tabsMode/defaultKey/activeKey/source controls with contract refs, keeps one list-items-editor for tabs and json toolbar editor with zero diagnostics', () => {
     expect(TABS_PROPERTIES.map((p) => p.name)).toEqual(
       expect.arrayContaining(['tabs', 'source', 'defaultKey', 'activeKey', 'toolbar']),
     )
@@ -85,7 +85,7 @@ describe('B-L02 tabs panel property layout T-R2', () => {
     expect((dk.pipeOut as (v: unknown) => unknown)('tab-a')).toBe('tab-a')
     const ak = bNodes.find((n) => n.name === 'activeKey')!
     expect((ak.pipeOut as (v: unknown, data?: unknown) => unknown)('', {})).toBe('')
-    expect(bNodes.find((n) => n.__editorContractField === 'toolbar')?.type).toBe('contract-property-readonly')
+    expect(bNodes.find((n) => n.__editorContractField === 'toolbar')?.type).toBe('json')
 
     const arrSourceBuilt = buildPanelBody('tabs', { schema: { type: 'tabs', source: ['a'] } })!
     expect(allNodes(arrSourceBuilt).find((n) => n.__editorContractField === 'source')?.type).toBe('contract-property-readonly')

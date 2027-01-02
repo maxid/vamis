@@ -27,10 +27,12 @@ const dist = path.resolve(repo, distArg >= 0 ? argv[distArg + 1] || '' : process
  * 优化前基线（同一口径）：raw 3,911,322 / gzip 997,308 / brotli ~764,000 / JS raw 2,497,027。
  * 2026-12-30：core 统一运行时外观引擎（RuntimeAppearanceConfig / applyRuntimeAppearance）进入共享 chunk，
  * 实测增量约 +2.75KB raw / +1KB gzip（原 raw 余量仅约 750B），raw 预算微调 2,200,000 → 2,205,000；
- * gzip / brotli / jsRaw 三项预算保持不变（当前实测均有 7KB–48KB 余量）。
+ * 2027-01-01：`tabs.toolbar` 看板工具栏与 `ButtonGroupSelect` 外观扩展（横向排布/去表单间距与伪线/appearance separated、text 文字点选与 segmented 滑块皮肤/窄屏换行）
+ * 净增约 2.8KB raw CSS（选择器已精简，原 2,205,000 raw 预算余量仅 453B，实测合计 2,207,762，gzip/brotli/JS 均有余量），
+ * 仅将 raw 预算按最小步进微调 2,205,000 → 2,208,000；gzip / brotli / jsRaw 三项预算保持不变（当前实测均有 7KB–48KB 余量）。
  */
 export const PREVIEW_BUDGET = {
-  raw: 2_205_000,
+  raw: 2_208_000,
   gzip: 520_000,
   brotli: 410_000,
   jsRaw: 1_000_000,

@@ -24,7 +24,7 @@ alwaysApply: true
 任何新增渲染器 `type`（含轨道 B 扩展）必须在同一刀做到「三同步」，缺一项不算交付：
 
 1. **本体与标准契约**：生产级组件 + `ComponentContract` + `zh/en` 词包，经 `registerRenderer` / `registerComponentContract` 标准注册（禁玩具 `demo-*` 与编辑器插件旁路）；专有动作一律 `componentId`（对应目标 `id`）；宿主鼠标事件非 `SchemaRenderer` `SELF_*` 白名单时由外层 `div.vamis-node` 统一派发，组件内禁重复监听（防双弹）。
-2. **设计器系统组件同步（`D-01`–`D-05`）**：物料上架分组与默认 `scaffold`、标准契约属性/外观/事件面板、插槽 `regions` + 索引/大纲/`__editorPath`（`multiple:false` 单对象保护、`props` 无 `$$id`）、事件与专有动作进弹窗且跨组件 `componentId` 可用、Manager 节点索引与运行一致——不允许只把组件画出来而不进设计器组件体系。
+2. **设计器系统组件同步（`D-01`–`D-06`）**：物料上架分组与默认 `scaffold`、标准契约属性/外观/事件面板、插槽 `regions` + 索引/大纲/`__editorPath`（`multiple:false` 单对象保护、`props` 无 `$$id`）、事件与专有动作进弹窗且跨组件 `componentId` 可用、Manager 节点索引与运行一致；可放 Schema 子节点的插槽字段必须声明进契约 `slots` 并经 `resolveChildCollections` 索引（`D-06`），禁止只在 `properties` 声明 `custom` 落成只读卡与零索引；容器工具栏类插槽皮肤遵守 `C-06`（横向 flex 换行、去表单项底间距与标签列、靠右独立于标签滚动区）——不允许只把组件画出来而不进设计器组件体系。
 3. **文档站同步（`S-01`–`S-03`）**：`website/src/components/<slug>.md` 完整页（进度 banner、活示例、三表无版本列、末节差异说明、Vamis 品牌）+ `website/nav.mjs` `componentNav` 条目 + `gen-component-pages.mjs` `HANDWRITTEN` 防覆盖 + `amis-sync-status.md` 扩展计数同步（详见 `.cursor/rules/site.mdc`）。
 
 作者 `className` 由 `SchemaRenderer` 外层 `div.vamis-node` 统一承载，不要在渲染器内层根节点重复绑定。

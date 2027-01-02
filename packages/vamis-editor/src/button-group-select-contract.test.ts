@@ -22,10 +22,10 @@ describe('B-Opt1 U4 button-group-select canonical contract', () => {
     expect(Object.keys(loc.locales['zh-CN'])).toEqual(Object.keys(loc.locales['en-US']))
 
     const props = lookup.contract.properties || []
-    expect(props).toHaveLength(59)
+    expect(props).toHaveLength(60)
     const names = props.map((p) => p.name)
-    expect(new Set(names).size).toBe(59)
-    expect(props.filter((p) => p.edit === 'auto')).toHaveLength(45)
+    expect(new Set(names).size).toBe(60)
+    expect(props.filter((p) => p.edit === 'auto')).toHaveLength(46)
     expect(props.filter((p) => p.edit === 'custom')).toHaveLength(14)
 
     const expectedG4 = [
@@ -41,9 +41,10 @@ describe('B-Opt1 U4 button-group-select canonical contract', () => {
     expect(byName.btnLevel.options?.map((o) => o.value)).toEqual(actionLevelValues)
     expect(byName.btnActiveLevel.options?.map((o) => o.value)).toEqual(actionLevelValues)
     expect(byName.btnLevel.options?.[0].labelKey.startsWith('ButtonGroupSelect.property.btnLevel.option.')).toBe(true)
-    for (const own of ['btnClassName', 'btnActiveClassName', 'vertical', 'tiled', 'block', 'badge', 'buttons']) {
+    for (const own of ['btnClassName', 'btnActiveClassName', 'vertical', 'tiled', 'block', 'appearance', 'badge', 'buttons']) {
       expect(byName[own].labelKey.startsWith('ButtonGroupSelect.property.')).toBe(true)
     }
+    expect(byName.appearance.options?.map((o) => o.value)).toEqual(['default', 'separated', 'text', 'segmented'])
     expect(names).toContain('placeholder')
     expect(names).toContain('size')
     expect(names).toContain('multiple')

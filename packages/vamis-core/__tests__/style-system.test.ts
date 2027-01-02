@@ -374,3 +374,30 @@ describe('style ruler: renderers (legacy ceilings, shrink only)', () => {
     expect(count(SEMANTIC_COLOR)).toBeLessThanOrEqual(RENDERER_CEILING.semanticColor)
   })
 })
+
+describe('ButtonGroupSelect badge stacking and segmented track/thumb tokens', () => {
+  it('keeps button-group badges above buttons in both rest and hover/focus-within (z-index: 2 badge vs z-index: 1 button, wrapper z-index: auto)', () => {
+    expect(css).toContain('[data-vamis-button-group] :is(.vamis-badge__text, .vamis-badge__dot, .vamis-badge__ribbon-out, .vamis-badge__ribbon)')
+    const bIdx = css.indexOf('[data-vamis-button-group] :is(.vamis-badge__text')
+    expect(css.slice(bIdx, css.indexOf('}', bIdx) + 1)).toContain('z-index: 2')
+
+    // 包装层 hover / focus-within / active 不得带 z-index（防层叠上下文困住角标），提层只在按钮上
+    const hIdx = css.indexOf('[data-vamis-button-group] > .vamis-node:hover [data-slot=\'button\']')
+    expect(hIdx).toBeGreaterThan(-1)
+    const hRule = css.slice(hIdx, css.indexOf('}', hIdx) + 1)
+    expect(hRule).toContain(':focus-within [data-slot=')
+    expect(hRule).toContain('z-index: 1')
+    const wrapperOnlyHover = css.match(/\[data-vamis-button-group\] > \.vamis-node:hover\s*\{[^}]*z-index/g)
+    expect(wrapperOnlyHover).toBeNull()
+  })
+
+  it('defines segmented track/thumb tokens for light and dark and reuses tabs ink damping tokens', () => {
+    expect(css).toContain('--bgs-segmented-track-bg: var(--muted);')
+    expect(css).toContain('--bgs-segmented-thumb-bg: var(--card);')
+    expect(css).toContain('--bgs-segmented-thumb-bg: var(--colors-neutral-fill-9);')
+    expect(css).toContain('background-color: var(--bgs-segmented-track-bg)')
+    expect(css).toContain('background-color: var(--bgs-segmented-thumb-bg)')
+    expect(css).toContain('transform var(--tabs-ink-duration) var(--tabs-ink-ease)')
+    expect(css).toContain('.vamis-button-group__thumb.is-ready')
+  })
+})

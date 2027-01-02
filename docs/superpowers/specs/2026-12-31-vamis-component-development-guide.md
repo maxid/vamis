@@ -1,6 +1,6 @@
 # Vamis 组件开发规范（持续完善版）
 
-- **状态**：现行强制规范（living specification，持续增补维护，当前版本 v1.1）
+- **状态**：现行强制规范（living specification，持续增补维护，当前版本 v1.2）
 - **定位总则**：**Amis 是 Vamis 启动阶段的水标原型**（用于快速建立 schema 语义与交互基线、降低存量生态迁移成本），**不是 Vamis 的长期设计上限**。Vamis 在 Amis 原型基础上持续进行底层机制完善并超越 Amis（标准契约驱动、结构透明、统一注册即设计器、模板与能力分层、统一运行时外观等）。所有架构取舍、组件契约与文档表述都须遵循这一定位（见 `P-07`）。
 - **首次定稿**：2026-12-31（依据 `watermark` 生产级组件从扩充机制、设计器接入、文档站到浏览器验收全过程沉淀）
 - **适用范围**：Vamis 仓库所有新增或重大改动的 Schema 组件 / 渲染器 `type`，包括：
@@ -93,6 +93,20 @@
 - **资源清理**：定时器、监听器、`scoped.register` 注册项、订阅、动画帧都必须在 `onBeforeUnmount` 中清理（scoped 注销用 `scoped?.unregister(api)`）。
 - **异步竞态保护**：绘制、图片加载等异步任务用递增 `generation` 序号或取消标记防止旧请求覆盖新状态（参考 `Watermark.vue` `const current = ++generation`）。
 - **SSR 与能力降级安全**：无 `document` / `window`、Canvas `getContext('2d')` 返回 `null`、图片加载失败、`toDataURL` 抛 SecurityError 受限（跨域未开 CORS 污染画布）时，**必须 try/catch 安全降级返回空结果且不抛异常**，不能白屏或冒泡成 `pageerror`（参考 `buildWatermarkTileDataUrl`）。
+
+### 2.6 容器型插槽与工具栏皮肤（`C-06`【强制】）
+
+把任意子组件交给 `<SchemaRenderer>` 渲染的插槽（如 `toolbar`、操作区、扩展区），不能假设子项自己会横排、自己会紧凑：
+
+1. **子项包装层是块级 `.vamis-node`**：`v-for` 逐项渲染 `<SchemaRenderer>` 后，每个子项外层是块级 `div.vamis-node`；若插槽容器只有 `flex: none` 之类的盒属性而没有 `display: flex`，多个工具子项会上下竖排堆叠。工具栏类插槽默认皮肤（写在 `vamis-ui/styles.css`）必须显式声明横向 `display: flex`、`flex-wrap: wrap`（窄屏换行不硬挤）、`align-items: center` 与 token 间距 `gap`。
+2. **表单项默认带表单网格间距、伪元素分隔线与标签列**：插槽内放 `input-date-range` / `button-group-select` 等表单控件时，`FormItem` 默认带 `margin-bottom: var(--form-item-gap)`，移动端/窄屏下 `.vamis-form-item::after` 还会画一条 `scaleY(0.5)` 的底部伪元素分隔线，且控件继承外层 `form` 的 `horizontal`（28% 标签列）或 `normal`（标签在上）排版。工具栏皮肤必须覆盖插槽内 `.vamis-form-item` 为行内 flex、清除 `margin-bottom`、加 `.vamis-form-item::after { content: none }` 去掉分隔伪元素、约束 label/value 子节点宽度。像日期范围这种内部隔 `.vamis-control--fluid` 且双输入框为 `<input size=20>` 的控件，**只给内层设百分比宽度不够**——flex 容器计算外层 `.vamis-node`（`width: auto`）的 max-content flex-basis 时会忽略子树百分比宽度，回落到两个原生 input 的 `size=20` 固有宽度之和（实测 484px）把假想宽度撑大导致提前换行；必须在插槽直接子项 `.vamis-node:has(.vamis-date-range)` 上显式给 `width: 236px`（`max-width: 100%`）作为 flex-basis，内部表单项 `width: 100%` 填满。选择器优先级注意盖过移动端 media query 里的 `.vamis-form-item.vamis-form-item--horizontal...` 规则。
+3. **靠右、窄屏换行与多模式落点**：标签栏右侧工具栏应放在标签滚动容器之外（不是塞进可滚动的标签 `<ul>` 里跟着滚走），容器 `flex: 1 1 auto; min-width: 0` 占满剩余空间，工具栏 `margin-inline-start: auto` 靠右。横向工具栏导航容器要开 `flex-wrap: wrap`（`nav.is-toolbar`）且工具栏自身 `max-width: 100%`：如果让工具栏 `flex: 0 0 auto` 不换行，窄屏下不可收缩的工具栏会把 `links-wrap` 压到 `0` 宽，误触 `measureAutoOverflow` 渲染出「更多」按钮，反过来把工具栏挤出标签栏右边界。改成 `nav.is-toolbar { flex-wrap: wrap }` 后，宽屏时工具栏与标签同一行靠右、标签区占满剩余空间；窄屏时整组工具栏落到标签下一行内部右对齐排布，`links-wrap` 在第一行恢复满宽不会误触「更多」。`vertical` / `sidebar` 竖向模式保持 `flex-wrap: nowrap` 并给工具栏全宽对齐规则。横向工具栏内需要「一排文字点选钮 + 当前项文字高亮」（如「今日/本周/本月/本年」快捷区间）时，**优先扩展并复用 `button-group-select` 的 `appearance` 外观枚举**（Vamis 扩展：`default` 连体默认 / `separated` 分开排布的边框按钮组 / `text` 文字点选按钮组），配 `name` 绑定值与 `onEvent.change`（`setValue` 条件 `expression` 或联动字段）实现零 `className` 组合，不要拆成多个 `button` 手写 `className` 三元拼高亮，也不要把 `ghost` 塞进 `btnLevel` 或为此改 `levelToVariant` / `buttonVariants.ghost`（`ghost` 是按钮自身专门调配的 variant，不属于 Amis level，原有按钮样式映射与 CSS 必须保持原样）。
+
+**文字点选选中态的零位移纪律（盒模型守恒）**：`text` 外观下所有选项使用同一个恒定壳（`border-0`、背景恒 `transparent`、字重恒定 `font-weight`、`font-size` 与 `padding` 完全一致），选中态仅通过 `.ButtonGroup-button--active` 改 `color: var(--primary)`（未选中 `var(--text-color)`、hover 仅改 `color`）。严禁在选中态引入边框（0px ↔ 1px 会让 `box-border` 按钮宽度跳变 2px）、改 `padding`、改背景块或加粗字体（`font-weight` 变大同样加宽文字把相邻项挤移位）—— 切换 variant 引入边框差导致位移是 `ghost`/`light`/`primary` 互切时的典型坑（`light`/`default` 有 `border` 1px 而 `ghost` 边框 0px，实测切换时相邻按钮左移 2px），验收必须用浏览器逐按钮测 `left/width` 与文本范围 `getBoundingClientRect()` 在切换前后差值 `≈ 0`。
+
+同时注意：`button-group-select` 属于 `SchemaRenderer` `fillsLayoutSlot` 类型，外层 `.vamis-node` 会被注入 Tailwind `w-full`（`width: 100%`）——工具栏皮肤若不给 `.vamis-tabs__toolbar > .vamis-node` 显式 `width: auto`，该项会独占整行把后面的日期范围挤到第二行；显式写 `width: auto`（作者内联 `style.width` 可覆盖）才能让包装层按内容收缩。不要在 `tabs` 示例上为了装饰卡片去加 `className: 'rounded-lg border border-border bg-card px-4'` 这类包装样式（外框卡片属于外层容器职责，`tabs` 保持原生简洁外观即可）。
+
+分段选择器滑块外观（`appearance: 'segmented'`）规范：浅灰轨道 `var(--bgs-segmented-track-bg)`（`:root` 取 `--muted`）+ 浮起选中块 `var(--bgs-segmented-thumb-bg)`（`:root` 取 `--card`、`.dark` 在 token 区覆盖为更亮的 `--colors-neutral-fill-9`，**禁止写 `.dark` 组件选择器或硬编码 hex**，否则深色下滑块比轨道暗反而陷进去）；轨道圆角 `calc(var(--radius) + 2px)`、内滑块圆角 `var(--radius)`、`padding: 4px`。滑块是容器首位子元素 `<div class="vamis-button-group__thumb" aria-hidden="true">`（`position: absolute; pointer-events: none; z-index: 0`，按钮项 `z-index: 1`），定位逻辑与 `Tabs.vue` 的 `placeInk` 同源：首帧 `transition: none` 直接就位后 `requestAnimationFrame` 置 `thumbReady`（CSS `.is-ready` 挂 `transform` / `width` / `height` 过渡，时长与缓动**直接复用 `--tabs-ink-duration` 与 `--tabs-ink-ease` 不另立曲线**），切换、外部数据值变更、`ResizeObserver` 重定位都走统一 `placeThumb`，无激活项时 `opacity: 0` 隐藏，`prefers-reduced-motion: reduce` 同时由 CSS 媒体查询与 JS `matchMedia` 双重降级为无动画。按钮本身位置在切换中不得变化（滑块承担唯一视觉反馈）。
 
 ---
 
@@ -269,6 +283,24 @@ registerRenderer({
   - `EditorManager` 解析渲染器的顺序为：`lookupLocalRendererMap(config.renderers)`（实例 `:renderers`）→ 全局 `resolveRenderer` → 非兜底插件 `rendererName` 匹配兜底。
   - 这意味着即使宿主通过 `<VamisEditor :renderers="...">` 局部提供渲染器而未全局 `registerRenderer`，`refreshNodes` 依然能拿到 `node.info`、`regions` 和右侧属性面板。但**生产级内置/扩充组件默认推荐走全局 `registerRenderer` 标准注册**，使所有 `<VamisEditor>` 实例零配置识别。
 
+### 5.2 插槽字段必须入 `slots` 与子集合索引（`D-06`【强制】）
+
+一个字段只要能放任意 Schema 子组件（`SchemaNode` 或 `SchemaNode[]`），就**必须同时声明进契约 `slots`** 并能被 `manager.resolveChildCollections` 返回；**禁止只在 `properties` 里声明 `valueType: 'array'/'object'` + `edit: 'custom'` 就当作完成**（`tabs.toolbar` 2027-01-01 实测踩坑）。
+
+- **踩坑现象**：
+  - 契约 `properties` 写了 `toolbar`（`edit: 'custom'`），但 `panel-metadata.ts` 里 `contractPropRef('toolbar')` 未给 `customField` 时，`customFieldControlForContract` 返回 `null`，面板退化成只读卡 `contract-property-readonly`。
+  - core `CHILD_COLLECTION_KEYS` 只有 `body/columns/tabs/steps/items/actions/controls/buttons/links`（加 `filter`），不含 `toolbar`；若契约 `slots` 也没声明 `toolbar`（且组件不是走 `RegisteredComponentsPlugin.extraChildCollections` 的轨道 B 组件），`resolveChildCollections` 就不会返回 `toolbar` 集合：
+    - 工具栏子项拿不到 `EditorNode`（`getNodeById` 查不到、`getNodeByPath` 抛 `missing node at ...`）；
+    - `annotateEditorChildPaths` 走 `resolveChildCollections`，预览克隆体上工具栏子项**没有 `__editorPath`**，画布点击无法映射回 Schema 选中；
+    - 大纲树（`buildOutlineNodes` 基于 `node.children`）看不到工具栏子项；
+    - `addChild(tabsId, 'toolbar', child)` 虽然把节点写进了 `schema.toolbar` 数组，但 `commit → refreshNodes` 没索引它，`getNodeById(childId)` 为 `undefined`，**返回 `null`**，随后 `setActiveId` 也选不中。
+- **标准做法与落地机制**：
+  1. 契约声明 `slots: [{ key: 'toolbar', labelKey: 'Tabs.slot.toolbar', multiple: true }]`，词包补齐 `zh-CN` / `en-US`（`slots[].labelKey` 参与 `collectContractLocaleKeys` 双语检查）。`properties` 与 `slots` 同名不冲突（契约校验只禁止 `__` 前缀、`props`、`onEvent` 等保留键与重复 `slot.key`）。
+  2. `EditorManager.resolveChildCollections` 已统一通过 `slotsChildCollections(schema, lookup.contract.slots)`（`packages/vamis-editor/src/child-collections.ts`）合并 `getComponentContract(schema.type)` 的 `slots`（`getComponentContract` 运行时契约与轨道 A 静态 `DEFAULT_ENTRIES` 都查，不依赖 `RegisteredComponentsPlugin` 是否认领该内建类型）。数组保留原始下标；多值插槽允许写**单对象**时，包装成 `[raw]` 供 `refreshNodes` / `annotateEditorChildPaths` 按 `key.0` 索引与标注，而 core `getNodeAt` 用 `asArray(current[key])[index]` 能精确还原 `key.0` 路径；`del` 清空最后一项时 `removeAt` 会删掉该键，`replaceChild` 对非数组值原位替换保持单对象形态（不会意外数组化）。
+  3. 属性面板给该插槽配 `contractPropRef('toolbar', { customField: { type: 'json' } })`（走 `panel-data.ts` 的 `__editorJson` 序列化/`JSON.parse` 写回通道，非法 JSON 返回 `{ ok: false }` 拦截），画布拖拽/点选/大纲负责结构化增删改，JSON 面板负责批量粘贴。
+  4. **遵守 `D-03` `$$id` 边界**：`panelChangeValue` 保持原样精确提交、**不额外注入 `$$id`**，因此经面板 JSON 直接写入的全新子节点此刻无 `$$id`（不会被 `refreshNodes` 索引，这是规则使然而非 bug）；经 `addChild` 插入的节点会走 `JSONPipeIn` 立即获得 `$$id` 与索引；经 JSON 面板写入的树在重新载入（`setSchema`）时经 `JSONPipeIn` 补齐 `$$id` 并完整索引。测试断言不要期待 `panelChangeValue` 注入 `$$id`。
+  5. 契约 `slots` 或面板可编辑项数量变化会改变契约执行计划对应行摘要（例如 `面P21(专)` → `面P22(专)`），必须运行官方 `pnpm contract:plan` 重新生成 `docs/superpowers/plans/2026-12-26-vamis-component-contract-execution-plan.md` 并核对 diff 只落在对应组件行，过 `contract-drift-guard.test.ts`。
+
 ---
 
 ## 6. 文档站同步规范（强制）（S）
@@ -399,6 +431,7 @@ registerRenderer({
 - [ ] `D-02` 属性/外观/事件三页签面板正常，契约属性生成可编辑控件并实时回写画布与正确 Schema 路径
 - [ ] `D-03` 插槽生成 `regions` 与索引/`__editorPath`，插槽子组件在画布和大纲可直接点选改值撤销；`multiple:false` 单对象插槽不被数组化；`props` 无 `$$id` 污染，导出 Schema 零 `$$id`
 - [ ] `D-04` 契约事件与专有动作进事件编辑器与动作弹窗（含按钮跨组件调用），动作弹窗含 `componentId` 与 `args.*` 字段，保存后 Schema 为 `componentId` 关联且无 `target`，运行时按钮动作真实生效
+- [ ] `D-06` 可放 Schema 子节点的插槽字段已声明进契约 `slots` 并经 `resolveChildCollections` 索引（子节点有 `EditorNode`、预览 `__editorPath`、大纲分组，`addChild` 返回真实节点并选中），属性面板有 `customField` 可编辑控件而非只读卡
 - [ ] 无需给 `<VamisEditor>` 传组件专用插件或局部 `:renderers`（内建扩展组件）
 
 ### 9.3 文档站同步（强制）
@@ -446,3 +479,4 @@ registerRenderer({
 | --- | --- | --- | --- |
 | 2026-12-31 | v1.0 | 首次定稿组件开发规范（`P-01`–`P-06`、`C-01`–`C-05`、`E-01`–`E-03`、`K-01`–`K-06`、`D-01`–`D-05`、`S-01`–`S-03`、`T-01`–`T-02`、`V-01`–`V-03`），明确「同步文档站」与「同步设计器系统组件」为强制交付项，并挂接自动守卫与规则文件 | `watermark` 组件开发全流程复盘与用户连续评审意见（标准注册扩充、禁 Block 旁路、`componentId` 动作关联、同步文档站、一次点击双 toast 修复） |
 | 2026-12-31 | v1.1 | 新增定位总则与 `P-07`「水标原型定位：对齐是起点，机制完善与超越是主线」；修订 `P-04`（明确轨道 A 稳定的是外部 Schema 兼容基线而非内部机制冻结，内部机制随 Vamis 统一架构持续升级）与 `S-01`（差异节对增强/超越项按机制优势口径书写）；顺手修正 `P-04` 原引用的错误编号 `S-04`→`S-02`；同步更新 `AGENTS.md` 项目概述定位表述（既有规则编号零重排） | 用户 2026-12-31 明确战略定位：「amis 是 vamis 启动阶段的水标原型，vamis 在此基础上不断进行机制完善和超越」 |
+| 2027-01-01 | v1.2 | 新增 `C-06`（容器型插槽/工具栏皮肤须处理 `.vamis-node` 块包装、FormItem 底间距与标签列、内部分宽控件默认宽度及靠右/竖向落点）与 `D-06`（可放 Schema 子节点的插槽字段必须入契约 `slots` 与 `resolveChildCollections`，禁止仅 `properties` `custom` 只读卡；含单对象 `key.0` 索引路径、`customField: json` 兜底、`panelChangeValue` 不注 `$$id` 边界与 `pnpm contract:plan` 同步）；§9.2 Checklist 增补 `D-06` 勾选项；同步 `component.mdc` 与 `lessons.mdc`（既有编号零重排） | `tabs` `toolbar` 支持「今日/本周/本月/本年」快捷区间 + 日期范围看板工具栏（用户 2027-01-01 提供 Ant Design Pro 看板截图需求）：复现确认 `toolbar` 只声明 `properties.custom` 导致只读卡、子节点零 `EditorNode`、无 `__editorPath`、大纲缺失、`addChild` 写入后返回 `null`，以及工具栏多项竖排堆叠和表单项底间距错位 |

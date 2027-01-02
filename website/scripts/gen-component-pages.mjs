@@ -80,6 +80,8 @@ const HANDWRITTEN = new Set([
   '/components/form/radio',
   '/components/form/switch',
   '/components/form/hidden',
+  // button-group-select 含 Vamis 扩展 separated / btnLevel:ghost 手写章节，不能被生成器覆盖。
+  '/components/form/button-group-select',
   '/components/form/input-file',
   '/components/form/input-image',
   '/components/form/textarea',

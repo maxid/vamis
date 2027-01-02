@@ -4748,6 +4748,7 @@ function buildButtonGroupSelectPanel(): SchemaObject[] {
         contractPropRef('btnActiveClassName'),
         contractPropRef('vertical'),
         contractPropRef('tiled'),
+        contractPropRef('appearance', { clearable: true }),
         contractPropRef('badge'),
         contractPropRef('buttons'),
       ], 'bgs-buttons', 'ButtonGroupSelect.group.buttons'),
@@ -5487,7 +5488,7 @@ function buildTabsPanel(): SchemaObject[] {
       {
         ...group('数据源与工具栏', [
           contractPropRef('source', { placeholder: '${tabs}' }),
-          contractPropRef('toolbar'),
+          contractPropRef('toolbar', { customField: { type: 'json' } }),
         ], 'tabs-data'),
         __editorTitleKey: 'Tabs.group.data',
       },

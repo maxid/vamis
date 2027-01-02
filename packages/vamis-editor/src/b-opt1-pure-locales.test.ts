@@ -8,7 +8,7 @@ const UNITS = [
   { type: 'select', pascal: 'Select', props: 106, auto: 76, styles: [] as string[], events: 10, sample: 'Select.property.selectMode' },
   { type: 'checkboxes', pascal: 'Checkboxes', props: 57, auto: 42, styles: [] as string[], events: 5, sample: 'Checkboxes.property.optionType' },
   { type: 'radios', pascal: 'Radios', props: 50, auto: 38, styles: ['radiosControlClassName', 'radiosClassName', 'radiosCheckedInnerClassName', 'radiosShowClassName'], events: 4, sample: 'Radios.property.optionType' },
-  { type: 'button-group-select', pascal: 'ButtonGroupSelect', props: 59, auto: 45, styles: [] as string[], events: 4, sample: 'ButtonGroupSelect.property.btnLevel' },
+  { type: 'button-group-select', pascal: 'ButtonGroupSelect', props: 60, auto: 46, styles: [] as string[], events: 4, sample: 'ButtonGroupSelect.property.btnLevel' },
   { type: 'list-select', pascal: 'ListSelect', props: 56, auto: 42, styles: [] as string[], events: 4, sample: 'ListSelect.property.itemSchema' },
   { type: 'chart-radios', pascal: 'ChartRadios', props: 47, auto: 34, styles: [] as string[], events: 4, sample: 'ChartRadios.property.chartValueField' },
   { type: 'input-tag', pascal: 'InputTag', props: 54, auto: 41, styles: [] as string[], events: 6, sample: 'InputTag.property.enableBatchAdd' },
@@ -93,8 +93,8 @@ describe('B-Opt1 pure contracts entry and 8 locale pack invariants', () => {
       expect(lookup.contract.actions || []).toEqual([])
     }
 
-    expect(totalP).toBe(475)
-    expect(totalAuto).toBe(350)
+    expect(totalP).toBe(476)
+    expect(totalAuto).toBe(351)
     expect(totalCustom).toBe(125)
     expect(totalE).toBe(41)
 

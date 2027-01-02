@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { Button, levelToVariant, sizeToButtonSize } from '@maxid-open/vamis-ui'
 import {
   SchemaRenderer,
@@ -35,6 +35,10 @@ const multiple = computed(() => ctl.config.value.multiple)
 const vertical = computed(() => props.schema.vertical === true)
 const tiled = computed(() => props.schema.tiled === true)
 const fill = computed(() => vertical.value || tiled.value || props.schema.block === true)
+const appearance = computed(() => {
+  const value = String(props.schema.appearance || 'default')
+  return value === 'separated' || value === 'text' || value === 'segmented' ? value : 'default'
+})
 const btnLevel = computed(() => {
   if (props.schema.btnClassName) return levelFromClassName(props.schema.btnClassName)
   return String(props.schema.btnLevel || 'default')
@@ -60,6 +64,7 @@ function isActive(option: OptionItem): boolean {
 }
 
 function activeVariant(option: OptionItem) {
+  if (appearance.value === 'text' || appearance.value === 'segmented') return 'link'
   const active = isActive(option)
   const optionLevel = option.level ? String(option.level) : ''
   const level = active
@@ -117,16 +122,118 @@ function buttonSchema(button: SchemaObject): SchemaObject {
     ...badgeSchema(button),
   }
 }
+
+const groupEl = ref<HTMLElement | null>(null)
+const thumbEl = ref<HTMLElement | null>(null)
+const thumbReady = ref(false)
+const activeIndex = computed(() => options.value.findIndex((o) => isActive(o)))
+let thumbObserver: ResizeObserver | null = null
+let thumbRaf = 0
+
+function thumbReducedMotion() {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** 与 Tabs 下划线 placeInk 同源的滑动定位：首帧直接就位（transition: none），就绪后切换才滑动。 */
+function placeThumb(animate: boolean) {
+  if (typeof document === 'undefined' || appearance.value !== 'segmented') return
+  const group = groupEl.value
+  const thumb = thumbEl.value
+  if (!group || !thumb) return
+  const index = activeIndex.value
+  const target = index >= 0
+    ? group.querySelector<HTMLElement>(`:scope > .vamis-node[data-option-index="${index}"] [data-slot="button"]`)
+    : null
+  if (!target) {
+    thumb.style.opacity = '0'
+    return
+  }
+  const groupRect = group.getBoundingClientRect()
+  const box = target.getBoundingClientRect()
+  const left = box.left - groupRect.left - group.clientLeft
+  const top = box.top - groupRect.top - group.clientTop
+  const run = animate && thumbReady.value && !thumbReducedMotion()
+  thumb.style.opacity = '1'
+  if (run) {
+    if (thumb.style.transition === 'none') void thumb.offsetWidth
+    thumb.style.transition = ''
+  } else {
+    thumb.style.transition = 'none'
+  }
+  thumb.style.width = `${box.width}px`
+  thumb.style.height = `${box.height}px`
+  thumb.style.transform = `translate3d(${left}px, ${top}px, 0)`
+  if (!thumbReady.value) {
+    if (typeof requestAnimationFrame === 'function') {
+      thumbRaf = requestAnimationFrame(() => {
+        thumbRaf = 0
+        thumbReady.value = true
+      })
+    } else {
+      thumbReady.value = true
+    }
+  }
+}
+
+onMounted(() => {
+  void nextTick(() => {
+    placeThumb(false)
+    if (typeof ResizeObserver !== 'undefined' && groupEl.value) {
+      thumbObserver = new ResizeObserver(() => { placeThumb(false) })
+      thumbObserver.observe(groupEl.value)
+    }
+  })
+})
+
+watch(
+  () => [
+    appearance.value,
+    activeIndex.value,
+    vertical.value,
+    tiled.value,
+    props.schema.size,
+    options.value.map((option) => optionLabel(option)).join('\0'),
+  ] as const,
+  () => {
+    void nextTick(() => {
+      if (appearance.value !== 'segmented') thumbReady.value = false
+      else placeThumb(thumbReady.value)
+    })
+  },
+)
+
+onBeforeUnmount(() => {
+  thumbObserver?.disconnect()
+  thumbObserver = null
+  if (thumbRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(thumbRaf)
+  thumbRaf = 0
+})
 </script>
 
 <template>
   <FormItem :schema="schema">
     <div
+      ref="groupEl"
       data-vamis-button-group
-      :class="{ 'is-vertical': vertical, 'is-tiled': tiled }"
+      :class="{
+        'is-vertical': vertical,
+        'is-tiled': tiled,
+        'is-separated': appearance === 'separated',
+        'is-text-options': appearance === 'text',
+        'is-segmented': appearance === 'segmented',
+      }"
     >
+      <div
+        v-if="appearance === 'segmented'"
+        ref="thumbEl"
+        class="vamis-button-group__thumb"
+        :class="{ 'is-ready': thumbReady }"
+        aria-hidden="true"
+      />
       <template v-if="options.length">
-        <span v-for="option in options" :key="String(option.value)" class="vamis-node">
+        <span v-for="(option, index) in options" :key="String(option.value)" class="vamis-node" :data-option-index="appearance === 'segmented' ? index : undefined">
           <BadgeHost :schema="badgeSchema(option)" :data="data">
             <Button
               type="button"

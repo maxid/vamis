@@ -472,7 +472,11 @@ body:
 
 ## 配置顶部工具栏
 
-配置 `toolbar` 实现顶部工具栏。
+配置 `toolbar` 实现顶部工具栏。`toolbar` 接受单个 `SchemaNode` 对象或节点数组（单对象会自动按一项处理）。
+
+横向标签模式（`line` / `card` / `simple` / `strong` / `tiled` / `radio` 等）下，工具栏排在标签栏右侧同一行，多个子节点横向排布、垂直居中，`line` 底线贯通整个标签栏，窄屏空间不足时工具栏内部自动换行；`vertical` / `sidebar` 下工具栏排在标签列下方。工具栏内的表单项默认不显示底部表单间距，写 `label: false` 可隐藏标签占位。
+
+工具栏子节点与选项卡面板共享当前数据域：未包在 `form` 里时，表单项的 `name` 直接读写当前 scope 数据，按钮的 `setValue` 动作也会合并进当前 scope。外层标签切换不会销毁 `toolbar` 节点，因此工具栏里的筛选状态在切换选项卡后保持。
 
 ```schema: scope="body"
 {
@@ -501,6 +505,129 @@ body:
     ]
 }
 ```
+
+### 数据看板工具栏（快捷区间 + 日期范围联动）
+
+看板卡片常见形态：左侧「销售额 / 访问量」选项卡，右侧同一行放「今日 / 本周 / 本月 / 本年」按钮点选组和日期范围选择。
+
+快捷区间直接用 [`button-group-select`](/components/form/button-group-select) 配合 `name: preset` 绑定值即可：`appearance: text`（Vamis 扩展的文字点选外观）让选项呈现为无边框无底色的文字按钮，选中项只把文字变为主题色（不改背景、边框或字重，切换时选项与相邻文字位置完全不移动），不需要配置 `ghost` 或手写任何按钮 `className`。再通过 `onEvent.change` 按 `value` 条件写入日期范围 `range`（公式 `STARTOF` / `ENDOF` 计算起止日期）；日期范围选择器用 `name: range`、`format: YYYY-MM-DD`、`joinValues: false` 绑定同一数组，手动改选日期时把 `preset` 清空取消快捷高亮。两个选项卡内容实时读取同一组 `range` / `preset`。
+
+```schema
+type: page
+data:
+  preset: week
+  range:
+    - "2027-01-04"
+    - "2027-01-10"
+  monthSales:
+    - { month: 1月, value: 578 }
+    - { month: 2月, value: 331 }
+    - { month: 3月, value: 345 }
+    - { month: 4月, value: 965 }
+    - { month: 5月, value: 728 }
+    - { month: 6月, value: 931 }
+    - { month: 7月, value: 742 }
+    - { month: 8月, value: 842 }
+    - { month: 9月, value: 901 }
+    - { month: 10月, value: 1052 }
+    - { month: 11月, value: 662 }
+    - { month: 12月, value: 765 }
+  monthVisits:
+    - { month: 1月, value: 420 }
+    - { month: 2月, value: 380 }
+    - { month: 3月, value: 512 }
+    - { month: 4月, value: 760 }
+    - { month: 5月, value: 690 }
+    - { month: 6月, value: 845 }
+    - { month: 7月, value: 733 }
+    - { month: 8月, value: 910 }
+    - { month: 9月, value: 880 }
+    - { month: 10月, value: 1120 }
+    - { month: 11月, value: 795 }
+    - { month: 12月, value: 932 }
+  rankRows:
+    - { name: 城东旗舰店, value: "323,234" }
+    - { name: 滨江路店, value: "323,234" }
+    - { name: 高新区门店, value: "323,234" }
+    - { name: 中山路店, value: "323,234" }
+    - { name: 西湖文化广场店, value: "323,234" }
+    - { name: 临港新城店, value: "323,234" }
+    - { name: 软件园店, value: "323,234" }
+body:
+  - type: tabs
+    tabsMode: line
+    toolbar:
+      - type: button-group-select
+        name: preset
+        label: false
+        appearance: text
+        options:
+          - { label: 今日, value: today }
+          - { label: 本周, value: week }
+          - { label: 本月, value: month }
+          - { label: 本年, value: year }
+        onEvent:
+          change:
+            actions:
+              - { actionType: setValue, expression: "value === 'today'", args: { range: ["${STARTOF(TODAY(), 'day', 'YYYY-MM-DD')}", "${STARTOF(TODAY(), 'day', 'YYYY-MM-DD')}"] } }
+              - { actionType: setValue, expression: "value === 'week'", args: { range: ["${STARTOF(TODAY(), 'week', 'YYYY-MM-DD')}", "${ENDOF(TODAY(), 'week', 'YYYY-MM-DD')}"] } }
+              - { actionType: setValue, expression: "value === 'month'", args: { range: ["${STARTOF(TODAY(), 'month', 'YYYY-MM-DD')}", "${ENDOF(TODAY(), 'month', 'YYYY-MM-DD')}"] } }
+              - { actionType: setValue, expression: "value === 'year'", args: { range: ["${STARTOF(TODAY(), 'year', 'YYYY-MM-DD')}", "${ENDOF(TODAY(), 'year', 'YYYY-MM-DD')}"] } }
+      - type: input-date-range
+        name: range
+        label: false
+        format: YYYY-MM-DD
+        joinValues: false
+        onEvent:
+          change:
+            actions:
+              - actionType: setValue
+                args:
+                  preset: ""
+    tabs:
+      - title: 销售额
+        body:
+          - type: tpl
+            tpl: "当前统计区间：${range[0]} 至 ${range[1]}（${preset || '自定义'}，共 ${DAYS(STRTODATE(range[1], 'YYYY-MM-DD'), STRTODATE(range[0], 'YYYY-MM-DD')) + 1} 天）"
+          - type: grid
+            columns:
+              - body:
+                  - type: table
+                    title: 月度销售额
+                    source: $monthSales
+                    columns:
+                      - { name: month, label: 月份 }
+                      - { name: value, label: 销售额（万） }
+              - body:
+                  - type: table
+                    title: 门店销售额排名
+                    source: $rankRows
+                    columns:
+                      - { name: name, label: 门店 }
+                      - { name: value, label: 销售额 }
+      - title: 访问量
+        body:
+          - type: tpl
+            tpl: "当前统计区间：${range[0]} 至 ${range[1]}（${preset || '自定义'}，共 ${DAYS(STRTODATE(range[1], 'YYYY-MM-DD'), STRTODATE(range[0], 'YYYY-MM-DD')) + 1} 天）"
+          - type: grid
+            columns:
+              - body:
+                  - type: table
+                    title: 月度访问量
+                    source: $monthVisits
+                    columns:
+                      - { name: month, label: 月份 }
+                      - { name: value, label: 访问量 }
+              - body:
+                  - type: table
+                    title: 门店访问量排名
+                    source: $rankRows
+                    columns:
+                      - { name: name, label: 门店 }
+                      - { name: value, label: 访问量 }
+```
+
+想让某个快捷项只对部分选项卡显示时，给 `tabs` 配 `name`（如 `name: activeTab` 把当前选项卡值写进数据域），再在工具栏子节点上用 `visibleOn` 按该字段判断即可。
 
 ## 配置 hash
 
@@ -894,7 +1021,7 @@ collapseOnExceed: 3
 | tabsMode | `string` | `"line"` | `line` / `card` / `radio` / `vertical` / `chrome` / `simple` / `strong` / `tiled` / `sidebar`。也可写 `mode` |
 | tabs | `Array` | | 选项卡列表 |
 | source | `string` | | 关联数据后重复生成选项卡 |
-| toolbar | [`SchemaNode`](/types/schemanode) | | 顶部工具栏 |
+| toolbar | [`SchemaNode`](/types/schemanode) | | 工具栏节点（单个 `SchemaNode` 对象或 `SchemaNode[]` 数组）。横向模式排在标签栏右侧，与选项卡内容共享当前数据域；`vertical` / `sidebar` 下排在标签列下方 |
 | toolbarClassName | [`ClassName`](/types/classname) | | 工具栏 class |
 | tabs[x].title | `string` \| [`SchemaNode`](/types/schemanode) | | 标题；为 SchemaNode 时不支持 `editable` 双击改名 |
 | tabs[x].icon | `icon` | | 图标 |
@@ -1154,3 +1281,5 @@ collapseOnExceed: 3
 - 示例：Vamis 文档用严格 JSON（Amis 文档「可编辑标签名」「配置超出折叠」两例带尾随逗号）；多一组「作为表单项的值」YAML（`name` 回显）与「超出容器」纵 / 横联动活示例；`deleteTab` 示例接收方 id 用 `tabs-delete-receiver`（Amis 为 `tabs-change-receiver`，语义相同）。其余 Amis 33 个主路径示例与 Vamis 对应示例字段 / 结构 / 取值一致。
 - **优化（不同于 Amis）**：`tabsMode: line` 的激活下划线切页时滑动到目标项（0.3s、`cubic-bezier(0.215, 0.61, 0.355, 1)` 先快后慢，对齐 Ant Design Tabs ink-bar）。Amis 是立刻换色。`prefers-reduced-motion: reduce` 时不动画。
 - **优化（不同于 Amis）**：溢出是默认行为，不用写字段。标签超出容器宽（横向）或高（`vertical` / `sidebar`）后可滚动且无滚动条，右侧或底部出「更多」。Amis 要写 `collapseOnExceed` 才折叠，默认不按容器裁切。
+- **优化（工具栏机制增强）**：Vamis 把 `toolbar` 放在标签滚动区之外、标签栏最右侧（`margin-inline-start: auto` 靠右对齐），作为独立横向 flex 容器垂直居中排列、清除内部表单项默认底间距，窄屏自动换行；`vertical` / `sidebar` 下排在标签列下方。Amis 把组件级 `toolbar` 放进 `<ul class="Tabs-links">` 内部末端：标签未占满宽度时工具栏紧跟最后一个标签而不是靠右，并随标签列表参与滚动/溢出计算。因此 Vamis 更适合「标签在左 + 快捷筛选/日期范围在右」的看板卡片头部。
+- **设计器增强（结构透明插槽）**：`toolbar` 同时声明在 `tabs` 契约的 `slots` 中（`key: 'toolbar'`），在设计器里工具栏子组件有真实节点索引与 `__editorPath`，可在画布点选、在大纲「工具栏」分组中查看与管理、拖拽新增/移动/删除与撤销重做；属性面板也提供 `toolbar` JSON 编辑。配合 Vamis 扩展的 `button-group-select`（`appearance: 'text'` 文字点选外观选中仅变主题色文字且零位移，或 `appearance: 'segmented'` 分段选择器滑块滑动风格），几行配置即可搭出工具栏右侧切换组。

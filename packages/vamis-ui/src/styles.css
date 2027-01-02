@@ -177,6 +177,8 @@
   /* 切页 ink 滑动：Ant Design easeOut（先快后慢），不是 Amis。 */
   --tabs-ink-duration: 0.3s;
   --tabs-ink-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --bgs-segmented-track-bg: var(--muted);
+  --bgs-segmented-thumb-bg: var(--card);
   --tabs-pane-pad: var(--gap-base);
   --tabs-close: #83868c;
   --tabs-icon-gap: var(--gap-sm);
@@ -1137,6 +1139,7 @@
   --secondary-foreground: var(--colors-neutral-text-2);
   --muted: var(--colors-neutral-fill-10);
   --muted-foreground: var(--colors-neutral-text-6);
+  --bgs-segmented-thumb-bg: var(--colors-neutral-fill-9);
   --cal-between-bg: var(--colors-neutral-fill-8);
   --tree-checked-bg: var(--colors-brand-3);
   --date-range-sep: var(--colors-neutral-line-7);
@@ -5781,10 +5784,10 @@
 }
 
 /*
-  对齐 Amis `.ButtonGroup`：邻钮 -1px 叠边，hover / focus 把当前项抬到上层，
-  否则后一个 `.vamis-node` 盖住前钮的 hover 描边（缺边）。
-  负 margin 打在 flex 子项 `.vamis-node` 上，不要打在内层 button 上
-  （button 的 z-index 出不了包装层）。不是 table 那种 collapse + border-box 吃 1px。
+  对齐 Amis `.ButtonGroup`：邻钮 -1px 叠边，hover / focus 把当前按钮描边抬到上层。
+  z-index 只加在内层 button 上、包装层保持 z-index:auto（不生成层叠上下文）：
+  否则包装层形成 z-index:1 层叠上下文后，选中 C（:focus-within）再 hover B（:hover）会同为 1 按 DOM 序 C 盖 B，
+  把 B 包装层里 z-index:2 的角标也一起盖住。角标 z-index:2 在同一层叠空间恒高于按钮 z-index:1。
 */
 [data-vamis-button-group] {
   position: relative;
@@ -5796,9 +5799,9 @@
   position: relative;
   flex: 0 1 auto;
 }
-[data-vamis-button-group] > .vamis-node:hover,
-[data-vamis-button-group] > .vamis-node:focus-within,
-[data-vamis-button-group] > .vamis-node:active {
+[data-vamis-button-group] > .vamis-node:hover [data-slot='button'],
+[data-vamis-button-group] > .vamis-node:focus-within [data-slot='button'],
+[data-vamis-button-group] > .vamis-node:active [data-slot='button'] {
   z-index: 1;
 }
 [data-vamis-button-group] [data-slot='button'] {
@@ -5809,6 +5812,10 @@
 }
 [data-vamis-button-group] > .vamis-node + .vamis-node {
   margin-inline-start: -1px;
+}
+/* 对齐 Amis `.ButtonGroup .Badge-* { z-index: 2 }`：角标跨在右上边缘，避免被后渲染的相邻按钮背景盖住。 */
+[data-vamis-button-group] :is(.vamis-badge__text, .vamis-badge__dot, .vamis-badge__ribbon-out, .vamis-badge__ribbon) {
+  z-index: 2;
 }
 [data-vamis-button-group] > .vamis-node:not(:last-child) [data-slot='button'] {
   border-start-end-radius: 0;
@@ -5857,6 +5864,88 @@
 }
 [data-vamis-button-group].is-tiled [data-slot='button'] {
   width: 100%;
+}
+[data-vamis-button-group].is-separated {
+  gap: 4px;
+}
+[data-vamis-button-group].is-separated > .vamis-node + .vamis-node {
+  margin-inline-start: 0;
+  margin-top: 0;
+}
+[data-vamis-button-group].is-separated > .vamis-node [data-slot='button'],
+[data-vamis-button-group].is-separated.is-vertical > .vamis-node [data-slot='button'] {
+  border-radius: var(--button-radius);
+}
+.is-text-options {
+  gap: 4px;
+}
+.is-text-options > .vamis-node + .vamis-node {
+  margin-inline-start: 0;
+  margin-top: 0;
+}
+/* 文字点选：选中只改文字颜色，边框/底色/字重/内边距恒定，切换零盒模型位移 */
+.is-text-options [data-slot='button'],
+.is-text-options [data-slot='button']:hover,
+.is-text-options [data-slot='button']:active {
+  border: 0;
+  background-color: transparent;
+  color: var(--text-color);
+}
+.is-text-options [data-slot='button']:hover,
+.is-text-options [data-slot='button'].ButtonGroup-button--active,
+.is-text-options [data-slot='button'].ButtonGroup-button--active:hover {
+  color: var(--primary);
+}
+.is-segmented {
+  position: relative;
+  gap: 2px;
+  padding: 4px;
+  border-radius: calc(var(--radius) + 2px);
+  background-color: var(--bgs-segmented-track-bg);
+}
+.is-segmented > .vamis-node {
+  z-index: 1;
+}
+.is-segmented > .vamis-node + .vamis-node {
+  margin-inline-start: 0;
+  margin-top: 0;
+}
+.is-segmented [data-slot='button'],
+.is-segmented [data-slot='button']:hover,
+.is-segmented [data-slot='button']:active {
+  border: 0;
+  background-color: transparent;
+  color: var(--text-secondary);
+}
+.is-segmented [data-slot='button'].ButtonGroup-button--active,
+.is-segmented [data-slot='button'].ButtonGroup-button--active:hover {
+  background-color: transparent;
+  color: var(--text-color);
+}
+.vamis-button-group__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--bgs-segmented-thumb-bg);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 6px rgba(0, 0, 0, 0.05);
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, width;
+}
+.vamis-button-group__thumb.is-ready {
+  transition:
+    transform var(--tabs-ink-duration) var(--tabs-ink-ease),
+    width var(--tabs-ink-duration) var(--tabs-ink-ease),
+    height var(--tabs-ink-duration) var(--tabs-ink-ease),
+    opacity 0.15s var(--tabs-ink-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vamis-button-group__thumb.is-ready {
+    transition: none;
+  }
 }
 
 /*
@@ -11017,9 +11106,65 @@ svg.vamis-tag-default-icon {
   font: inherit;
   background: transparent;
 }
+.vamis-tabs__nav.is-toolbar {
+  flex-wrap: wrap;
+}
+.vamis-tabs--vertical .vamis-tabs__nav.is-toolbar,
+.vamis-tabs--sidebar .vamis-tabs__nav.is-toolbar {
+  flex-wrap: nowrap;
+}
 .vamis-tabs__toolbar {
-  flex: none;
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline-start: auto;
   padding-bottom: 8px;
+}
+.vamis-tabs__toolbar > .vamis-node {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+}
+.vamis-tabs__toolbar .vamis-form-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  margin-bottom: 0;
+}
+.vamis-tabs__toolbar .vamis-form-item::after {
+  content: none;
+}
+.vamis-tabs__toolbar .vamis-form-item .vamis-form-item__label {
+  width: auto;
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+.vamis-tabs__toolbar .vamis-form-item > .vamis-form-item__value {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+.vamis-tabs__toolbar > .vamis-node:has(.vamis-date-range) {
+  width: 236px;
+  max-width: 100%;
+}
+.vamis-tabs__toolbar .vamis-form-item:has(.vamis-date-range) {
+  width: 100%;
+}
+.vamis-tabs--vertical .vamis-tabs__toolbar,
+.vamis-tabs--sidebar .vamis-tabs__toolbar {
+  width: 100%;
+  justify-content: flex-start;
+  margin-inline-start: 0;
+  padding: 8px;
 }
 .vamis-tabs__more {
   appearance: none;

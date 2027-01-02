@@ -1,5 +1,5 @@
 import { nextTick } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { embed } from '../src/embed'
 import '@maxid-open/vamis'
 
@@ -202,5 +202,104 @@ describe('ButtonGroupSelect extended contract', () => {
     expect(items[0]?.getAttribute('data-variant')).toBe('destructive')
     expect(items[0]?.className).toContain('ButtonGroup-button--active')
     expect(items[0]?.className).not.toContain('text-danger')
+  })
+})
+
+describe('ButtonGroupSelect appearance 外观枚举扩展', () => {
+  it('default 保持连体；separated 分开排布；text 文字点选切换选中态与写值且 variant 恒定', async () => {
+    const plain = mount({
+      type: 'button-group-select',
+      name: 'plain',
+      label: false,
+      options: [{ label: '甲', value: 'a' }, { label: '乙', value: 'b' }],
+    })
+    await flush()
+    const plainGroup = plain.host.querySelector('[data-vamis-button-group]')!
+    expect(plainGroup.classList.contains('is-separated')).toBe(false)
+    expect(plainGroup.classList.contains('is-text-options')).toBe(false)
+
+    const sep = mount({
+      type: 'page',
+      data: { preset: 'week' },
+      body: [{
+        type: 'button-group-select',
+        name: 'preset',
+        label: false,
+        appearance: 'separated',
+        btnLevel: 'default',
+        btnActiveLevel: 'primary',
+        options: [{ label: '今日', value: 'today' }, { label: '本周', value: 'week' }],
+      }],
+    })
+    await flush()
+    expect(sep.host.querySelector('[data-vamis-button-group]')?.classList.contains('is-separated')).toBe(true)
+    expect(sep.host.querySelector('.ButtonGroup-button--active')?.textContent?.trim()).toBe('本周')
+
+    const text = mount({
+      type: 'page',
+      data: { preset: 'week' },
+      body: [{
+        type: 'button-group-select',
+        name: 'preset',
+        label: false,
+        appearance: 'text',
+        options: [
+          { label: '今日', value: 'today' },
+          { label: '本周', value: 'week' },
+          { label: '本月', value: 'month' },
+        ],
+      }],
+    })
+    await flush()
+    const tGroup = text.host.querySelector('[data-vamis-button-group]')!
+    expect(tGroup.classList.contains('is-text-options')).toBe(true)
+    expect(tGroup.classList.contains('is-separated')).toBe(false)
+    const tBtns = buttons(text.host)
+    expect(tBtns.map((b) => b.getAttribute('data-variant'))).toEqual(['link', 'link', 'link'])
+    expect(tGroup.querySelector('.ButtonGroup-button--active')?.textContent?.trim()).toBe('本周')
+
+    tBtns[2].click()
+    await vi.waitFor(() => {
+      expect(tGroup.querySelector('.ButtonGroup-button--active')?.textContent?.trim()).toBe('本月')
+    })
+    expect(tBtns.map((b) => b.getAttribute('data-variant'))).toEqual(['link', 'link', 'link'])
+  })
+})
+
+describe('ButtonGroupSelect appearance: segmented 分段滑块选择器', () => {
+  it('渲染灰轨道与滑动选中块 thumb，切换选中项更新 name 与 active class，切离档位移除 thumb', async () => {
+    const { host } = mount({
+      type: 'page',
+      data: { channel: 'all' },
+      body: [
+        {
+          type: 'button-group-select',
+          name: 'channel',
+          label: false,
+          appearance: 'segmented',
+          options: [
+            { label: '全部渠道', value: 'all' },
+            { label: '线上', value: 'online' },
+            { label: '门店', value: 'store' },
+          ],
+        },
+      ],
+    })
+    await flush()
+    await new Promise((r) => setTimeout(r, 30))
+    await nextTick()
+    const group = host.querySelector('[data-vamis-button-group]')!
+    expect(group.classList.contains('is-segmented')).toBe(true)
+    const thumbs = group.querySelectorAll('.vamis-button-group__thumb')
+    expect(thumbs).toHaveLength(1)
+    expect(thumbs[0].getAttribute('aria-hidden')).toBe('true')
+    expect(group.querySelector('.ButtonGroup-button--active')?.textContent?.trim()).toBe('全部渠道')
+    expect(host.querySelectorAll('[data-option-index]')).toHaveLength(3)
+    expect(buttons(host).map((b) => b.getAttribute('data-variant'))).toEqual(['link', 'link', 'link'])
+
+    buttons(host)[1].click()
+    await vi.waitFor(() => {
+      expect(group.querySelector('.ButtonGroup-button--active')?.textContent?.trim()).toBe('线上')
+    })
   })
 })
